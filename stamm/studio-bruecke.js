@@ -280,12 +280,18 @@ class AnazhRealm_studio_bruecke {
             this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-banner", { kern: datei, grund }));
             return new Error(text);
         };
-        if (!/^stamm\/[\w-]+\.js$/.test(String(datei)) || datei === "stamm/dirigent-kern.js")
-            throw bruch("kein tauschbares Buch des Stamms (stamm/<buch>.js; die Naht selbst lädt kalt)");
+        // ein Buch ist, was die Seite als Skript lädt: stamm/<buch>.js oder ein Buch der Wurzel (welt-licht.js); die Naht lädt kalt
+        const wurzel = /^[\w-]+\.js$/.test(String(datei));
+        const geladen = [...document.scripts].some((s) => (s.getAttribute("src") || "").replace(/\?.*$/, "") === datei);
+        if ((!wurzel && !/^stamm\/[\w-]+\.js$/.test(String(datei))) || datei === "stamm/dirigent-kern.js" || !geladen)
+            throw bruch(
+                "kein tauschbares Buch der Seite (stamm/<buch>.js oder ein Buch der Wurzel; die Naht selbst lädt kalt)"
+            );
         const url = new URL(datei + "?v=" + AnazhRealm.VERSION, location.href).href;
         const antwort = await fetch(url, { cache: "no-cache" });
         if (!antwort.ok) throw bruch(url + " antwortet " + antwort.status);
         const text = await antwort.text();
+        if (wurzel) return this._wurzelTausch(datei, url, text, bruch, t0);
         const A = AnazhRealm;
         if (!Object.prototype.hasOwnProperty.call(A, "_stammGlieder"))
             Object.defineProperty(A, "_stammGlieder", { value: new Map(), enumerable: false });
@@ -354,12 +360,29 @@ class AnazhRealm_studio_bruecke {
                 if (jetzt && (jetzt.configurable || jetzt.writable)) Object.defineProperty(A, k, d);
             }
         };
+        // EIN GESETZ, DAS NICHT KONFIGURIERBAR STEHT (`Object.defineProperty(AnazhRealm, "KOERPER_DIAL_MAP", { get })` in koerper-leib,
+        // bau-teile, koerper-seele, kreatur-leben): die Hülle reicht dem Buch ein `Object`, dessen `defineProperty` an AnazhRealm einen
+        // gleichen Getter stehen lässt (dasselbe Gesetz, nichts zu tauschen) und einen geänderten beim Namen bricht — bis hier warf
+        // jeder Tausch von koerper-leib „Cannot redefine property: KOERPER_DIAL_MAP“
+        T.objekt = new Proxy(Object, {
+            get: (o, k) =>
+                k !== "defineProperty"
+                    ? Reflect.get(o, k)
+                    : (ziel, name, d) => {
+                          const jetzt = Object.getOwnPropertyDescriptor(ziel, name);
+                          if (ziel !== A || !jetzt || jetzt.configurable) return Object.defineProperty(ziel, name, d);
+                          if (["get", "set", "value"].every((f) => String(jetzt[f]) === String(d[f]))) return ziel;
+                          throw new TypeError(
+                              `${String(name)} steht nicht konfigurierbar und trägt ein neues Gesetz — die Naht des Buchs braucht configurable: true`
+                          );
+                      },
+        });
         // die Klassen der Seite vor dem ersten Tausch: ihr Name steht nur im globalen Gültigkeitsraum, die Hülle liest ihn AUSSEN —
         // und in DERSELBEN Zeile wie die erste des Buchs: ein Wurf nennt die Zeile der Datei
         const vorn = namen.map((n) => `__T.alt.${n} = typeof ${n} === "function" ? ${n} : null;`).join(" ");
         try {
             await AnazhRealm._skriptLaden(
-                `{ const __T = globalThis.__stammTausch; ${vorn} }(function (_stammZonen) {${text}\n})(globalThis.__stammTausch.zonen);`,
+                `{ const __T = globalThis.__stammTausch; ${vorn} }(function (_stammZonen, Object) {${text}\n})(globalThis.__stammTausch.zonen, globalThis.__stammTausch.objekt);`,
                 url
             );
             if (!T.gerufen) throw new Error("der Text trägt keinen Naht-Ruf (_stammZonen)");
@@ -379,10 +402,99 @@ class AnazhRealm_studio_bruecke {
                 zustand++;
             }
         }
+        // DIE ERZEUGNISSE DES ALTEN GESETZES (`_dslEffectsCache`, ein Memo einer Tafel): was das Buch selbst faul baut und beim Namen
+        // Cache oder Memo nennt (`if (this.X) return this.X`, `this.X || (this.X = …)`, `??=`, `||=`), fällt am Tausch — der nächste
+        // Leser baut es aus dem neuen Gesetz; sein Name steht in der Antwort (`neu`), nie still alt
+        const faul = new Set();
+        for (const m of text.matchAll(
+            /\b(this|AnazhRealm)\.(_\w+(?:Cache|Memo))\b(?:\s*(?:\|\||\?\?)=| \|\| \(\1\.\2 =)|if \((this|AnazhRealm)\.(_\w+(?:Cache|Memo))\) return \3\.\4\b/g
+        ))
+            faul.add((m[1] || m[3]) + "." + (m[2] || m[4]));
+        // — ein Register (Map, Set: die Eigentümerschaft der Ofen-Güsse in `_tierOfenMemo`, die rohen Güsse in `_ofenRohMemo`) hält
+        // Gegossenes, das ein Leib trägt: es bleibt, bis sein Halter geht — gefüllt steht es als ALT im Bruch-Buch, mit Zahl; ein
+        // WeakMap-Memo (`_leibVolumenMemo`) hält nur Gerechnetes und fällt wie jeder Cache
+        const [neu, bleibt] = [[], []];
+        for (const f of faul) {
+            const [wer, k] = f.split(".");
+            const o = wer === "this" ? this : A;
+            if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
+            const name = f.replace(/^this\./, "r.");
+            if (o[k] instanceof Map || o[k] instanceof Set) {
+                if (o[k].size) bleibt.push(`${name} (${o[k].size})`);
+            } else if (delete o[k]) neu.push(name);
+        }
+        // — die Stoffe (THREE.Material), die das Buch in ein eigenes Feld schrieb (`_foundryMats`, `_stlWegeMat`, `_treeShadowTwinMats`):
+        // ein Netz der Welt trägt sie; der nächste Bau nähme sie wieder — sie stehen mit Zahl beim Namen als alt, nie still
+        const stoff = (v) => typeof THREE !== "undefined" && v instanceof THREE.Material;
+        const stoffe = (v) =>
+            stoff(v)
+                ? 1
+                : v instanceof Map || Array.isArray(v) || (v && Object.getPrototypeOf(v) === Object.prototype)
+                  ? [...(v instanceof Map ? v.values() : Object.values(v))].filter(stoff).length
+                  : 0;
+        const geschrieben = new Set();
+        for (const m of text.matchAll(/\b(this|AnazhRealm)\.(_\w+)\s*(?:\|\||\?\?)?=(?!=)/g))
+            geschrieben.add(m[1] + "." + m[2]);
+        for (const f of geschrieben) {
+            const [wer, k] = f.split(".");
+            const o = wer === "this" ? this : A;
+            if (faul.has(f) || !Object.prototype.hasOwnProperty.call(o, k)) continue;
+            const n = stoffe(o[k]);
+            if (n) bleibt.push(`${f.replace(/^this\./, "r.")} (${n} Stoff${n > 1 ? "e" : ""})`);
+        }
+        if (bleibt.length)
+            this._bruchMelden(
+                `STAMM-TAUSCH ${datei}: alt bleibt, was das alte Gesetz schon goss — ${bleibt.join(", ")}; es trägt das alte Gesetz bis zum Abschied seines Halters`
+            );
         this._kernBanner("kern-tausch-banner", null);
         const ms = Math.round(performance.now() - t0);
-        this.log(`STAMM-TAUSCH ${datei}: ${T.rueck.length} Griffe, ${zustand} Zustand bleibt (${ms} ms)`, "INFO");
-        return { datei, griffe: T.rueck.length, zustand, ms, alt: [] };
+        this.log(
+            `STAMM-TAUSCH ${datei}: ${T.rueck.length} Griffe, ${zustand} Zustand bleibt${neu.length ? `, neu gebaut: ${neu.join(", ")}` : ""}${bleibt.length ? `, Register bleiben: ${bleibt.join(", ")}` : ""} (${ms} ms)`,
+            "INFO"
+        );
+        return { datei, griffe: T.rueck.length, zustand, neu, bleibt, ms, alt: [] };
+    }
+    // DER TAUSCH EINES BUCHS DER WURZEL (welt-licht.js: `var __weltLicht = (function () { … })()`, das Licht der Welt und der Bühne):
+    // sein Text läuft ein zweites Mal und setzt seinen Namensraum neu — jeder Leser, der ihn beim Ruf liest (`__weltLicht.himmelSicht`),
+    // liest das neue Gesetz; jedes Buch des Stamms, das eine Tafel bei seinem Laden ABSCHRIEB (`AnazhRealm.X = __weltLicht.X`,
+    // bild-himmel), tauscht mit. Ein Kern (`__xCore`) tauscht durch `kernTausch`. FAIL-CLOSED: wirft der Text oder ein Leser, steht der
+    // alte Namensraum wieder, die schon getauschten Leser lesen ihn erneut, der Grund steht beim Namen
+    async _wurzelTausch(datei, url, text, bruch, t0) {
+        const m = /^var (__\w+) = /m.exec(text);
+        if (!m || /Core$/.test(m[1]))
+            throw bruch("kein Namensraum eines Buchs der Wurzel (`var __name = …`; ein Kern tauscht durch kernTausch)");
+        const ns = m[1];
+        const alt = globalThis[ns];
+        try {
+            await AnazhRealm._skriptLaden(text, url);
+            if (!globalThis[ns] || globalThis[ns] === alt) throw new Error("der Text setzt " + ns + " nicht neu");
+        } catch (e) {
+            globalThis[ns] = alt;
+            throw bruch("der neue Text wirft beim Laden — " + ((e && e.message) || e));
+        }
+        const abschrift = new RegExp("^AnazhRealm\\.\\w+\\s*=[^\\n]*\\b" + ns + "\\.", "m");
+        const leser = [];
+        for (const s of document.scripts) {
+            const src = (s.getAttribute("src") || "").replace(/\?.*$/, "");
+            if (!/^stamm\/[\w-]+\.js$/.test(src)) continue;
+            if (abschrift.test(await (await fetch(s.getAttribute("src"))).text())) leser.push(src);
+        }
+        const mit = [];
+        try {
+            for (const d of leser) mit.push((await this.stammTausch(d)).datei);
+        } catch (e) {
+            globalThis[ns] = alt;
+            const zurueck = [];
+            for (const d of mit) await this.stammTausch(d).catch((f) => zurueck.push(`${d}: ${(f && f.message) || f}`));
+            throw bruch(
+                `ein Leser des Namensraums bricht (${(e && e.message) || e}) — ${ns} steht wieder alt` +
+                    (zurueck.length ? `; der Rücktausch brach an ${zurueck.join(" · ")}` : "")
+            );
+        }
+        this._kernBanner("kern-tausch-banner", null);
+        const ms = Math.round(performance.now() - t0);
+        this.log(`STAMM-TAUSCH ${datei}: ${ns} neu, mit ihm ${mit.join(", ") || "kein Leser"} (${ms} ms)`, "INFO");
+        return { datei, griffe: 1, zustand: 0, neu: [ns], mit, ms, alt: [] };
     }
     // DIE FÄDEN DES GESETZES TRAGEN DAS NEUE BUCH (heiss-tausch-1, `kernTausch`): Voxel, Boden, die Neben-Fäden (Wald, Streu, Fern,
     // Feld, Ort, Kamm), Planet und Gau entstehen aus EINEM Blob der Quelle, vorn die Tafel ihrer Datei-Adressen (`_fadenQuelle`) —

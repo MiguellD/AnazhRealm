@@ -4032,14 +4032,17 @@ async function nervBefehl(wort) {
 // DER PLAN EINER FOLGE (rein): je geänderter Datei, was die offene Welt tut — `kerne` tauschen heiß, `laden` lädt die Seite neu
 // EIN BUCH DES STAMMS (heiss-tausch-2): es tauscht heiß (`stammTausch`), nie lädt seine Landung die Seite neu
 const STAMM_BUCH = /^stamm\/[\w-]+\.js$/;
-function folgePlan(dateien, manifest) {
+// DIE BÜCHER DER WURZEL (heiss-tausch-2 k4): was index.html als Skript der Wurzel lädt und kein Kern des Manifests ist (welt-licht.js)
+const wurzelBuecher = (html, manifest) =>
+    [...String(html).matchAll(/src="([\w-]+\.js)[?"]/g)].map((m) => m[1]).filter((d) => !manifest.some((c) => c.scripts.includes(d)));
+function folgePlan(dateien, manifest, wurzel = []) {
     const kerne = [];
     const laden = [];
     const stamm = [];
     for (const d of dateien) {
         const z = manifest.find((c) => c.scripts.includes(d));
         if (z) kerne.includes(z.id) || kerne.push(z.id);
-        else if (STAMM_BUCH.test(d)) stamm.push(d);
+        else if (STAMM_BUCH.test(d) || wurzel.includes(d)) stamm.push(d);
         else if (!FOLGE_OHNE_WELT.test(d)) laden.push(d);
     }
     return { kerne, laden, stamm };
@@ -4201,7 +4204,8 @@ async function folgeSchritt(lebt, von) {
     // Welt, die lange läuft, trägt am Dorf ≈ 305000 Dreiecke und 92 Zeichen-Aufrufe, dieselbe Welt frisch geladen ≈ 384000 und 103
     // (die Ursache ist nicht gelesen). Lädt die Landung die Seite neu, dann lädt die Folge sie VORHER einmal am alten Code — beide
     // Seiten des Vergleichs sind frisch geladen und zur Ruhe gekommen; ein heißer Tausch vergleicht die laufende Welt mit sich selbst
-    const plan = folgePlan(dateien, JSON.parse(gitText("show", `${ziel}:cores.manifest.json`)));
+    const manifestZiel = JSON.parse(gitText("show", `${ziel}:cores.manifest.json`));
+    const plan = folgePlan(dateien, manifestZiel, wurzelBuecher(gitText("show", `${ziel}:index.html`), manifestZiel));
     const beruehrt = plan.kerne.length || plan.laden.length || plan.stamm.length;
     const stand = () => folgeStand(lebt);
     const vor = !beruehrt ? null : plan.laden.length ? await rufe("/reload").then(() => folgeRuhe(stand), folgeOhneStand) : await stand().catch(folgeOhneStand);
@@ -4260,7 +4264,7 @@ async function folgeBefehl() {
             { id: "phyto", scripts: ["phyto-core.js", "foundry-core.js"] },
         ];
         const soll = (dateien, kerne, laden, stamm = "") => {
-            const p = folgePlan(dateien, M);
+            const p = folgePlan(dateien, M, wurzelBuecher(`<script src="koerper-core.js?v=1"></script><script src="welt-licht.js?v=1" defer></script>`, M)); // prettier-ignore
             if (p.kerne.join() !== kerne || p.laden.join() !== laden || p.stamm.join() !== stamm) f.push(`folgePlan(${dateien.join(", ")}) = [${p.kerne.join()}] [${p.laden.join()}] [${p.stamm.join()}], Soll [${kerne}] [${laden}] [${stamm}]`); // prettier-ignore
         };
         soll(["koerper-core.js", "scripts/werkbank.cjs", "CLAUDE.md", "package.json"], "koerper", "");
@@ -4268,6 +4272,7 @@ async function folgeBefehl() {
         soll(["koerper-core.js", "stamm/dienst.js", ".github/workflows/check.yml", "spec/abnahme/soll-tafel.json"], "koerper", "", "stamm/dienst.js");
         soll(["stamm/siedlung-bewohner.js", "index.html"], "", "index.html", "stamm/siedlung-bewohner.js");
         soll(["index.html", "worlds/fachwerk/index.html", ".gitignore"], "", "index.html,worlds/fachwerk/index.html");
+        soll(["welt-licht.js", "koerper-core.js"], "koerper", "", "welt-licht.js");
         // DIE PROBE DER LANDUNG in einem Wegwerf-Klon: Vorlauf (keine Probe) · sauberer Dreiweg · echter Konflikt beim Pfad ·
         // gelöscht ↔ geändert · ein Wurf von git ist ein Werkzeug-Fehler, nie ein Konflikt
         {
@@ -4458,7 +4463,9 @@ hauptLauf(async () => {
         const w = String(a[0] || "");
         const zeile = jsonLesen("cores.manifest.json").find((c) => c.id === w || c.scripts.includes(path.basename(w)));
         // ein Buch des Stamms (heiss-tausch-2): `tausch stamm/<buch>.js` — die Seite tauscht sein Gesetz, sein Zustand bleibt
-        const buch = !zeile && STAMM_BUCH.test(w.replace(/\\/g, "/")) ? w.replace(/\\/g, "/") : null;
+        const wb = w.replace(/\\/g, "/");
+        // ein Buch der Wurzel (kein Kern des Manifests) prüft die Seite selbst an ihren Skripten (stammTausch)
+        const buch = !zeile && (STAMM_BUCH.test(wb) || /^[\w-]+\.js$/.test(wb)) ? wb : null;
         if (!zeile && !buch) throw new Error(`tausch: „${w}" ist weder ein Kern des Manifests (cores.manifest.json) noch ein Buch des Stamms`);
         nervImpuls();
         o = buch
