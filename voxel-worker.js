@@ -450,7 +450,9 @@ function nachricht(e) {
             if (!self.__koerperCore) importScripts(QUELLE.spaet.koerper);
             const form = (f) => ({
                 bindMatrix: { elements: f.bind },
+                userData: { __lage: f.lage },
                 geometry: {
+                    userData: { __lageAn: f.lageAn },
                     index: f.idx ? { array: f.idx } : null,
                     attributes: {
                         position: { array: f.pos, count: f.n },
