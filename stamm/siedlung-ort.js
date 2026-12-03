@@ -732,7 +732,37 @@ class AnazhRealm_siedlung_ort {
                 }
             return true;
         };
-        const T = pz ? KC.tafelnAmPlatz(pz, leute, frei) : [];
+        // DER AUFSTAND DER TAFEL (haus-saum-1, `TAFEL_AUFSTAND`): ihre Füße (die Ecken der Form) und ihre Plätze stehen auf dem Boden,
+        // den sie hat — streut er unter ihnen mehr als `neigung` × die Diagonale der Form, wird der Ort verworfen (seine Mitte fällt aus
+        // dem Freien, die Würfe des Kerns gehen zum nächsten). Bis hier stand die Tafel, wo der Plan sie warf: im Dorf (Messort) bei
+        // -711/-926 über der Kante des Hausgrunds, Boden 0,81 m Streuung, die Bank halb im Hang. Der Boden ist der der Welt
+        // (`_voxelSurfaceY`, mit dem Erdbau des Orts); steht er unter einer Ecke noch nicht, wartet die Tafel (nicht gemerkt).
+        const F = KC.tafelForm();
+        const o = plan.ort || { x: 0, z: 0 };
+        const tol = AnazhRealm.TAFEL_AUFSTAND.neigung * 2 * Math.hypot(F.hu, F.hw);
+        let wartet = false;
+        const steht = (t) => {
+            const [c, s] = [Math.cos(t.th), Math.sin(t.th)];
+            const pts = [[-F.hu, -F.hw], [F.hu, -F.hw], [-F.hu, F.hw], [F.hu, F.hw]].map(([u, w]) => [t.x + u * c + w * s, t.z - u * s + w * c]); // prettier-ignore
+            let [lo, hi] = [Infinity, -Infinity];
+            for (const [x, z] of pts.concat(t.plaetze.map((p) => [p.x, p.z]))) {
+                const h = this._voxelSurfaceY(o.x + x, o.z + z);
+                if (!Number.isFinite(h)) return !(wartet = true);
+                [lo, hi] = [Math.min(lo, h), Math.max(hi, h)];
+            }
+            return hi - lo <= tol;
+        };
+        const weg = new Set();
+        const frei2 = (x, z) => !weg.has(x + "," + z) && frei(x, z);
+        let T = [];
+        for (let runde = 0; pz && runde < AnazhRealm.TAFEL_AUFSTAND.runden; runde++) {
+            T = KC.tafelnAmPlatz(pz, leute, frei2);
+            const fall = T.filter((t) => !steht(t));
+            if (wartet) return [];
+            if (!fall.length) break;
+            for (const t of fall) weg.add(t.x + "," + t.z);
+            T = T.filter((t) => !fall.includes(t));
+        }
         M.set(plan, T);
         return T;
     }
@@ -4678,6 +4708,10 @@ AnazhRealm.ORT_AUSSTATTUNG = Object.freeze({
 // DAS WACHSTUM DER ORTE IN DER WELT (siedlung.K4 Staffel 2, `_ortWachstumTakt`): je so viele s der Welt-Uhr rechnet ein naher
 // Ort sein Gesetz (fachwerk `wachstum`, taktfrei: ein seltenerer Takt holt nach) und zeigt, was gewachsen ist
 AnazhRealm.SIEDLUNG_WACHS = Object.freeze({ taktS: 300 });
+// DER AUFSTAND DER TAFEL (`_ortTafeln`): der Boden unter Füßen und Plätzen streut höchstens `neigung` × die Diagonale der Form — die
+// Neigung des Platzes am Tisch nach ADA Standards 2010 §305.2 (≤ 1:48; die Tafel 2,38 × 2,5 m: 7,2 cm); `runden` = so oft wirft der
+// Kern neu, wenn Orte fallen (je Runde fällt mindestens einer)
+AnazhRealm.TAFEL_AUFSTAND = Object.freeze({ neigung: 1 / 48, runden: 24 });
 // DAS REICH EINES KOMMENDEN ORTS (`_imReichEinesOrts`): so viele Zellen um die eigene fragt die Geburt. Der Anker einer Zelle
 // liegt in ihrer Mitte ± ¼ Zelle (fachwerk `siedlungsZelle`), ihre Stelle bis zur weitesten Probe daneben (`siteProbeR` 0,3 Zelle)
 // — eine Zelle k Zellen fort trägt ihren Ort mindestens (k − 1,05) × 256 m weit, die nächste jenseits von 3 also ≥ 755 m; die

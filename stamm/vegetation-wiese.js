@@ -146,6 +146,8 @@ class AnazhRealm_vegetation_wiese {
             AnazhRealm.Gesetz("terrain:groundCover", null) || AnazhRealm._kernPflichtBruch("terrain:groundCover");
         const WT = AnazhRealm.Gesetz("terrain:wiesenTint", null) || AnazhRealm._kernPflichtBruch("terrain:wiesenTint");
         const out = [];
+        // der Tritt am Fuß (`_wieseGrund` `aus.tritt`) kürzt das Büschel (`NAH_WIESE.trittKuerzt`, haus-saum-1)
+        const [grundAus, NW_TRITT] = [{ tritt: 0 }, NW.trittKuerzt];
         const Gb = globalThis.__gelaendeCore;
         const E = this._erdbauLage();
         // die gemähten Büschel (halten.K3, `_maehen`) fehlen, bis ihre Tat heilt — Identität ist die Gitter-Zelle gi|gj
@@ -186,7 +188,7 @@ class AnazhRealm_vegetation_wiese {
                 // der Grund der Wiese (`_wieseGrund`: Grün, Pfad, Asche, Wasser) — die Ferne zeichnet dieselben Büschel. Das Grün ist
                 // das des Gesetzes am Fuß (`_bodenGruenAt`), nie das der Boden-Karte einer Stufe (w28-pop-treue: am Wechsel der
                 // Stufe warf die neu gebaute Kachel an derselben Zelle ein anderes Büschel, gate:pop „DER WURF DER STUFE“)
-                const wg = this._wieseGrund(x, z, y, this._bodenGruenAt(x, y, z, hang));
+                const wg = this._wieseGrund(x, z, y, this._bodenGruenAt(x, y, z, hang), grundAus);
                 if (!(wg > 0)) continue;
                 const m = this._feuchteAt ? this._feuchteAt(x, z, y) : 0;
                 // das Licht der STEHENDEN Kronen (dasselbe Register wie die Laub-Streu): in der Mitte einer Krone 0,43, an
@@ -202,7 +204,7 @@ class AnazhRealm_vegetation_wiese {
                 const p = p0 * nv;
                 if (wurf >= p) continue;
                 const hoch = nv === 1 ? 1 : (nv * Math.min(1, p0)) / Math.min(1, p);
-                const sb = sk * (m > 0.8 ? 1.45 : 1) * hoch;
+                const sb = sk * (m > 0.8 ? 1.45 : 1) * hoch * (1 - grundAus.tritt * NW_TRITT);
                 // der Kreis des Büschels vor dem Grund der Häuser (S4, `erdbauGrund`: jede Box des Körper-Satzes), sein
                 // Radius die Weite der gezeichneten Vorlagen
                 if (Gb.erdbauGrund(E, x, z, reich * sb)) continue;
@@ -1058,14 +1060,16 @@ class AnazhRealm_vegetation_wiese {
     // eines Brands trägt keinen Halm, bis sie nachgrünt (`_ascheAt`, stoffe.K2#2), die Decke der Lava nie (`_lavaDeckeAt`,
     // stoffe.K3-2: glühend und erstarrt Stein), im Wasser steht nie einer (`_nassAt`, das EINE Urteil wie die Nah-Streu). Der
     // Wurf der Nähe liest es (× das Gesetz der Bodenschicht); die Ferne zeichnet dieselben Büschel — dieselben Masken.
-    _wieseGrund(x, z, y, gruen) {
+    // `aus` (optional): `aus.tritt` = das Pfad-Feld am Fuß (der Tritt kürzt das Büschel, `NAH_WIESE.trittKuerzt`).
+    _wieseGrund(x, z, y, gruen, aus) {
         // wo die Decke der Lava liegt, auch in ihrem dünnen Rand, steht kein Halm (w28-lava-zuendet: bis hier dünnte sie nur —
         // Büschel standen grün im glühenden Rand)
         if (!(gruen > 0) || this._nassAt(x, z, 0.1, y) || this._lavaDeckeAt(x, z) > 0) return 0;
         // DER ACKER TRÄGT KEINE WIESE (acker-kette 2, `_ackerGrund`): auf ihm steht die Frucht, nie ein Halm des Felds
         if (this._ackerGrund(x, z)) return 0;
-        const pfad = 1 - this._pfadFeldAt(x, z, y) * AnazhRealm.NAH_WIESE.pfadDuennt;
-        return gruen * pfad * (1 - this._ascheAt(x, z));
+        const tritt = this._pfadFeldAt(x, z, y);
+        if (aus) aus.tritt = tritt;
+        return gruen * (1 - tritt * AnazhRealm.NAH_WIESE.pfadDuennt) * (1 - this._ascheAt(x, z));
     }
 
     // DIE KACHEL DER FERNE BEGINNT ERST, WENN DA IST, WAS SIE LIEST (w25-ankunft-block-2, die Klasse „ein Bau fällt auf null“): die

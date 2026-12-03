@@ -746,8 +746,16 @@ class AnazhRealm_siedlung_wege {
 
     // Das Gewicht EINER Form am Punkt (0 … 1): voll ab −rand innen, 0 ab +rand außen, dazwischen smoothstep — an der Kante 0,5.
     // Leser: der Maler (`_wegeKarteMale`) und die Linse des Vorplatzes (gate:settlement Teil O) — DIESELBE Zahl.
-    static _wegeFormGewicht(f, px, pz, rand) {
-        const q = (rand - AnazhRealm._wegeFormAbstand(f, px, pz)) / (2 * rand);
+    // `aussen` (optional, ≥ rand): DER SAUM DES TRITTS (haus-saum-1, `WEGE_KARTE.saum.aussenM`) — außerhalb der Kante fällt das Gewicht
+    // von ½ nicht über `rand`, sondern über `aussen` auf 0 (½ · smoothstep), innen bleibt die Rampe: die Form behält ihre Kante (½),
+    // die Wiese dünnt vor ihr über die Zone des Tritts aus.
+    static _wegeFormGewicht(f, px, pz, rand, aussen = rand) {
+        const d = AnazhRealm._wegeFormAbstand(f, px, pz);
+        if (d > 0 && aussen > rand) {
+            const s = 1 - d / aussen;
+            return s <= 0 ? 0 : 0.5 * s * s * (3 - 2 * s);
+        }
+        const q = (rand - d) / (2 * rand);
         if (q <= 0) return 0;
         return q >= 1 ? 1 : q * q * (3 - 2 * q);
     }
@@ -839,7 +847,11 @@ class AnazhRealm_siedlung_wege {
         if (f.saum) f = f._mal || (f._mal = { ...f, halb: f.halb + f.saum, saum: 0 });
         const x0w = stufe.mitteX - S.fensterM / 2;
         const z0w = stufe.mitteZ - S.fensterM / 2;
-        const ausdehnung = AnazhRealm._wegeFormRadius(f) + Math.max(rand, fahrRand - (fahr ? fahr.saum || 0 : 0));
+        const wert = f.wert || 1;
+        // die getretene Erde (Kanal 0 +) trägt den Saum des Tritts außerhalb ihrer Kante (`_wegeFormGewicht` `aussen`)
+        const erde = f.kanal === 0 && wert > 0;
+        const aussen = erde ? Math.max(WK.saum.aussenM, rand) : rand;
+        const ausdehnung = AnazhRealm._wegeFormRadius(f) + Math.max(aussen, fahrRand - (fahr ? fahr.saum || 0 : 0));
         const minX = Math.min(f.ax, f.bx) - ausdehnung;
         const maxX = Math.max(f.ax, f.bx) + ausdehnung;
         const minZ = Math.min(f.az, f.bz) - ausdehnung;
@@ -854,7 +866,6 @@ class AnazhRealm_siedlung_wege {
         stufe.wegeLeer = false;
         const daten = stufe.daten;
         const { voll, null: nul } = WK;
-        const wert = f.wert || 1;
         const stein = f.kanal === WK.belag.pflaster.kanal && wert === WK.belag.pflaster.wert;
         // DER BELAG SCHLÄGT DEN ACKER (markt-planum 5): wo eine Fläche eines Plans Belag trägt — getretene Erde (Kanal 0 +: Gasse,
         // Vorplatz, der Grund der Häuser) oder Pflaster (Kanal 1 −: Platz, Saum, Zwickel, Gasse) —, liegt kein Acker, gleich welcher
@@ -863,12 +874,11 @@ class AnazhRealm_siedlung_wege {
         // eines Nachbar-Orts lag über dem Pflaster des Markts (stadt-voll nach dem Weg über stadt, main 9551b2fb: 405 Zellen des
         // Platzes, 2 373 Halme der Frucht zwischen den Ständen). Im Kanal 0 schlägt weiter die Erde den Rasen (der Weg über die Wiese).
         const acker = f.kanal === 1 && wert > 0;
-        const erde = f.kanal === 0 && wert > 0;
         for (let j = j0; j <= j1; j++) {
             const pz = z0w + (j + 0.5) * t;
             for (let i = i0; i <= i1; i++) {
                 const px = x0w + (i + 0.5) * t;
-                const q = AnazhRealm._wegeFormGewicht(f, px, pz, rand);
+                const q = AnazhRealm._wegeFormGewicht(f, px, pz, rand, aussen);
                 if (!(q > 0)) continue;
                 const k0 = (j * N + i) * 2;
                 const k = k0 + f.kanal;
@@ -3679,7 +3689,10 @@ AnazhRealm.WEGE_KARTE = Object.freeze({
     // Rampen-Inneren (4 · e · (kern − e) / kern²), die volle Wiese und der KERN des Pfads (ab `kern` blanke Erde: die Wiese vor der
     // Tür hält ≥ 0,9, diag-settlement) bleiben — Dale & Weaver 1974: der Tritt wirkt bis ≈ 2 m vom Rand des Pfads, der Saum ist
     // eine Zone, keine Linie.
-    saum: Object.freeze({ amp: 0.75, freq: 0.7, schicht: 3.3, kern: 0.9 }),
+    // `aussenM` (haus-saum-1): außerhalb ihrer Kante fällt die Erde über 1,4 m aus (`_wegeFormGewicht` `aussen`) — mit der inneren
+    // Rampe (randM 0,6) ist die Zone des Tritts 2 m breit (Dale & Weaver 1974); die Wiese dünnt und kürzt sich in ihr
+    // (`NAH_WIESE.trittKuerzt`). Bis hier kippte der Rand über ±0,6 m.
+    saum: Object.freeze({ amp: 0.75, freq: 0.7, schicht: 3.3, kern: 0.9, aussenM: 1.4 }),
     bauRate: 12, // der Wege-Bau eines Orts in Raten: je so viele Gassen eine Rate des Gangs (`_stlWegeRaten`, w28-stadt-netz)
     voll: 127,
     null: 127,
