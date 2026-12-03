@@ -17586,10 +17586,10 @@
    "summe": {
     "kriterien": 33,
     "sprossen": 213,
-    "heute": 30,
+    "heute": 31,
     "kern": 1,
     "kernDazu": 1,
-    "anteilHeute": 13.4,
+    "anteilHeute": 14,
     "anteilKern": 1
    },
    "perspektiven": [
@@ -18737,7 +18737,7 @@
        "richter": "100 Taten: Folge in ≥ 3 Perspektiven ≥ 90 %; Mutante = 0"
       }
      ],
-     "heute": 1,
+     "heute": 2,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Ring 8–9 neuer Häuser, Median 22 m um das Spielerhaus, beide Geräte (siedlung.K4) — KARTE: 0 — das Wachstum (siedlung.K4) hebt den Kern von mensch.zeit.palimpsest, das benutzte Werk (bauen.K5) den von erleben.spieler.rolle (R9, Z6); der eigene Lauf mit Gegenlauf fehlt.",
@@ -20101,11 +20101,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 184,
+  "heute": 185,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
-  "anteilHeute": 9.7,
+  "anteilHeute": 9.8,
   "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20116,7 +20116,7 @@
   },
   "gliederLeitern": 9,
   "beide": 81,
-  "nachwache": 103
+  "nachwache": 104
  },
  "zusammengelegt": [
   {
