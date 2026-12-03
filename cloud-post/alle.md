@@ -1,3 +1,7 @@
+## 3.12. 07:14 — Zug: MAIN ROT: Weg-Boden (der Siedlungs-Weg ist Boden, kein schwebendes Quad) seit 6254b532
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47042973972, Job 144042190247); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 06:46 — Zug: MAIN ROT: Das Haus der Welt Teil 2 (die übrigen Selbsttest-Welten — jede Basis-Zeile macht genau ihre Probe rot) seit 8ef752de
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47041244005, Job 144031855737); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
