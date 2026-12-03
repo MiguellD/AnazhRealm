@@ -717,12 +717,21 @@ var __weltLicht = (function () {
                 thr.mulAssign(tr);
             });
             // DAS STERNEN-LICHT (D3-2, `ATMO_GESETZ.nacht`): über dem Horizont leuchtet der Nachthimmel selbst — schräg durch die
-            // leuchtende Schicht gesehen länger (van Rhijn), gedämpft durch dieselbe Luft wie jeder Strahl (`thr`, der Durchlass
-            // bis zum Rand). Der Boden unter dem Horizont: Lambert mit der Welt-Albedo im Licht von Sonne und Mond.
+            // leuchtende Schicht gesehen länger (van Rhijn: X = 1 ÷ √(1 − q² sin² z), q das Verhältnis der Radien von Auge und Schicht),
+            // und die Luft nimmt davon nur, was sie NICHT zurückstreut (silhouette-land): eine leuchtende Schicht über der ganzen Luft
+            // erhellt sie von allen Seiten — was ein Strahl aus der Schicht verliert, streuen die Nachbarn in ihn hinein. Das Gesetz
+            // des dunklen Himmels (Krisciunas & Schaefer 1991, PASP 103:1033, Gl. 2): B(z) = B_zen · X · 10^(−0,4 k (X − 1)) — die
+            // Dämpfung k ist die des Zenits (hier der Durchlass der EINEN Luft vom Auge senkrecht hinauf, je Kanal), sie wirkt mit
+            // X − 1, und `nacht` bleibt, was sein Gesetz sagt: die Zenit-Leuchtdichte am Auge. Der Horizont steht so 2,6–3,6 × heller als
+            // der Zenit (die Natur: der Ring des Luftleuchtens um 10° über dem Horizont, K&S Abb. 2), die Silhouette des Lands steht
+            // davor. Bis hier dämpfte der Durchlass des GANZEN Strahls (`thr`, am Horizont ~38 Luftmassen bis zum Rand) das Leuchten:
+            // GTX 1050, Dorf 00 Uhr, Blick nach Westen aus 40 m — der Himmel fiel von Luma 14–16 auf 1 unter 5° Höhe, das Land davor
+            // war Schwarz auf Schwarz. Der Boden unter dem Horizont: Lambert mit der Welt-Albedo im Licht von Sonne und Mond.
             If(boden.not(), () => {
                 const q = r0.div(RG + G.nacht.glutHoeheM / 1000);
-                const vanRhijn = float(1).div(sqrt(max(float(1).sub(q.mul(q).mul(float(1).sub(mu.mul(mu)))), 1e-4)));
-                L.addAssign(nacht.mul(vanRhijn).mul(thr));
+                const vanRhijn = float(1).div(sqrt(max(float(1).sub(q.mul(q).mul(float(1).sub(mu.mul(mu)))), 1e-4))).toVar();
+                const zenit = max(durchlass(r0, float(1)), vec3(1e-6));
+                L.addAssign(nacht.mul(vanRhijn).mul(exp(T.log(zenit).mul(vanRhijn.sub(1)))));
             });
             If(boden, () => {
                 const gp = vec3(v.x.mul(tMax), r0.add(v.y.mul(tMax)), v.z.mul(tMax)).toVar();
