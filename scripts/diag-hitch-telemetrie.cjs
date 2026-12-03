@@ -836,6 +836,39 @@ hauptLauf(async () => {
                 const p0 = performance.now.bind(performance);
                 let plus = 0;
                 const je = {};
+                // DAS GANZE IN DER ARENA (stand-ruht): kopiert ein gefüllter Block seine Instanzen neu, weil die Welt-Matrix seines
+                // Glieds wechselte (`_block`: die Arena backt sie in jede Instanz), heißt er `ganz:<Glied>` — in zwei Bildern des
+                // Stands ist das ein Glied, das sich als Ganzes bewegt und bei seinem Zeichner stehen müsste (`_arenaGanzBewegt`)
+                const arena = A.__arenen && A.__arenen.size ? Object.getPrototypeOf(A.__arenen.values().next().value) : null;
+                const block = arena && arena._block;
+                if (block)
+                    arena._block = function (m, z, n) {
+                        const e = m.matrixWorld.elements;
+                        let i = 0;
+                        while (i < 16 && z.mw[i] === e[i]) i++;
+                        const ganz = i < 16 && z.n >= 0;
+                        const neu = block.call(this, m, z, n);
+                        if (neu && ganz) {
+                            const k = "ganz:" + (m.name || m.type);
+                            je[k] = (je[k] || 0) + 1;
+                        }
+                        return neu;
+                    };
+                // die Mutante: das Glied, das sich als Ganzes bewegt, bleibt in der Arena (der Ausgang zum Zeichner fällt, jede
+                // Marke fällt — es tritt im Einlauf wieder ein); die Linse MUSS es beim Namen nennen
+                const ganzRoh = A._arenaGanzBewegt;
+                // und ein Glied der Arena dreht je Bild um 1 mrad (eines ohne Frustum-Wahl zieht in jedem Pass, sonst das größte) —
+                // so steht der Täter zu jeder Uhr, nie nur, wenn das Sternfeld zeichnet
+                let dreh = null;
+                if (mutante === "ganz") {
+                    A._arenaGanzBewegt = () => {};
+                    st.scene.traverse((o) => {
+                        if (o.__arenaGanz) o.__arenaGanz = null;
+                    });
+                    const glieder = [...(A.__arenen || new Map()).values()].flatMap((a) => a.glieder).filter((m) => (m.count | 0) > 0 && m.visible);
+                    dreh = glieder.find((m) => m.frustumCulled === false) || glieder.sort((a, b) => b.count - a.count)[0] || null;
+                }
+                const dreh0 = dreh ? dreh.rotation.y : 0;
                 const alt = q.writeBuffer;
                 q.writeBuffer = function (b, off, data, dOff, size) {
                     const sz = size != null ? size * (data.BYTES_PER_ELEMENT || 1) : (data && data.byteLength) || 0;
@@ -859,6 +892,10 @@ hauptLauf(async () => {
                         if (i === 2) for (const k in je) delete je[k]; // zwei Bilder Einlauf
                         if (mutante === "kehraus") for (const L of A.__lager ? A.__lager.values() : []) L.taktT = Infinity;
                         if (mutante === "lage" && A.__wahlGpu) A.__wahlGpu.jeKamera = new WeakMap();
+                        if (dreh) {
+                            dreh.rotation.y += 1e-3;
+                            dreh.updateMatrix();
+                        }
                         plus += 2500;
                         r._gameLoopTick(performance.now());
                         await rend.backend.device.queue.onSubmittedWorkDone();
@@ -866,22 +903,34 @@ hauptLauf(async () => {
                     }
                 } finally {
                     q.writeBuffer = alt;
+                    if (block) arena._block = block;
+                    A._arenaGanzBewegt = ganzRoh;
+                    if (dreh) {
+                        dreh.rotation.y = dreh0;
+                        dreh.updateMatrix();
+                    }
                     performance.now = p0;
                     if (eigen) r._nexusPerfActuate = akt;
                     else delete r._nexusPerfActuate;
                 }
+                const ganz = Object.entries(je).filter(([k, n]) => k.startsWith("ganz:") && n >= 2);
+                for (const k in je) if (k.startsWith("ganz:")) delete je[k];
                 const verboten = Object.entries(je).filter(([k]) => k.startsWith("pass-wahl") || /(^|<)kopie(<|$)/.test(k));
                 return {
                     stehtNicht,
                     bilder,
                     kbJeBild: +(Object.values(je).reduce((a, b) => a + b, 0) / 1024 / Math.max(1, bilder)).toFixed(1),
-                    verboten: verboten.map(([k, b]) => `${k} ${(b / 1024 / Math.max(1, bilder)).toFixed(1)} KB`),
+                    verboten: [
+                        ...verboten.map(([k, b]) => `${k} ${(b / 1024 / Math.max(1, bilder)).toFixed(1)} KB`),
+                        ...ganz.map(([k, n]) => `${k} in ${n} von ${bilder} Bildern`),
+                    ],
                     top: Object.entries(je).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, b]) => `${k} ${(b / 1024 / Math.max(1, bilder)).toFixed(1)} KB`),
                 };
             }, mutante);
         out.stand = await stand("erst");
         out.standKehraus = await stand("kehraus");
         out.standLage = await stand("lage");
+        out.standGanz = await stand("ganz");
         out.standDanach = await stand(null);
     }
     // DIE ERST-ZEICHNUNG: Installation, Probe, Gegen-Lauf, Neubau, Neubau ohne Gedächtnis — je ein Aufruf
@@ -1055,18 +1104,22 @@ hauptLauf(async () => {
     // Band 4b — DER STAND LÄDT NICHTS: kein Byte der Wahl der GPU, keine Kopie eines Lagers in vier Bildern Stand (je Bild
     // 2,5 s), beim Namen; die beiden Mutanten MÜSSEN ihren Schreiber nennen, und danach steht der Stand wieder.
     const leer = { verboten: [], top: [] };
-    const [sx, sk, sl, sd] = [out.stand, out.standKehraus, out.standLage, out.standDanach].map((x) => x || leer);
+    // Seit stand-ruht nennt er auch das Glied, das sich als Ganzes bewegt und in der Arena blieb (`ganz:<Glied>`, je Bild n × mat4 und
+    // n × 64 Bytes) — die dritte Mutante (der Ausgang zum Zeichner fällt, ein Glied dreht je Bild) MUSS es nennen.
+    const [sx, sk, sl, sg, sd] = [out.stand, out.standKehraus, out.standLage, out.standGanz, out.standDanach].map((x) => x || leer);
     bandIn(1)(
         !sx.stehtNicht &&
             sx.bilder === 4 &&
             sx.verboten.length === 0 &&
             sd.verboten.length === 0 &&
             sk.verboten.some((v) => /kopie/.test(v)) &&
-            sl.verboten.some((v) => /^pass-wahl-auftraege/.test(v)),
+            sl.verboten.some((v) => /^pass-wahl-auftraege/.test(v)) &&
+            sg.verboten.some((v) => /^ganz:/.test(v)),
         "STAND LÄDT NICHTS (Lehre 25)",
         `${sx.stehtNicht ? "DIE WELT STEHT NICHT: " + sx.stehtNicht + " | " : ""}Stand ${sx.kbJeBild} KB je Bild · verboten ${sx.verboten.join(", ") || "keins"} · Top ${(sx.top || []).join(" · ")} | ` +
             `Mutante Kehraus der Wanduhr: ${sk.verboten.join(", ") || "STUMPF (keine Kopie genannt)"} | Mutante Lage vergessen: ` +
-            `${sl.verboten.join(", ") || "STUMPF (keine Wahl genannt)"} | danach ${sd.verboten.join(", ") || "keins"}`
+            `${sl.verboten.join(", ") || "STUMPF (keine Wahl genannt)"} | Mutante Ganzes bleibt: ` +
+            `${sg.verboten.filter((v) => /^ganz:/.test(v)).join(", ") || "STUMPF (kein Glied genannt)"} | danach ${sd.verboten.join(", ") || "keins"}`
     );
 
     // Band 5 — der Trace trägt alle vier Zähler (dieselbe Prüf-Funktion wie der Selbst-Test).
