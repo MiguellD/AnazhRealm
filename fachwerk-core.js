@@ -16493,23 +16493,154 @@
             }
             return best;
         };
+        // DER LAUF JEDES WEGS VOR SEINEN HÖHEN: Länge, Grund, Wasser und die geglättete Höhe je Punkt (das Fenster `glaettM` über
+        // den trockenen Grund; ein nasser Punkt, dessen Fenster nur Wasser sieht, trägt null — das Brücken-Deck gibt sie ihm) und
+        // seine ANKER: die Punkte, deren Höhe nicht der Weg setzt — die getragene Höhe (`y`), das Tor der Kachel, der Platz (`fest`)
+        // und die Scheibe einer Kreuzung (`g`, ihre Gruppe), in der Folge, in der der Weg sie unten liest.
+        var steigung = function (rd) {
+            // die Treppengasse der Stadt folgt dem Hang (STADT_DICHTE), die Fahr-Trasse dem Wagen (`fahr`), jeder andere Weg dem Fuß
+            return rd.treppe ? O.treppe : (rd.w || 0) >= VERKEHR_GESETZ.breiteM ? O.fahr : O.gefaelle;
+        };
+        var kreuzungAm = function (P, k) {
+            var kz = inKreuzung(P[k].x, P[k].z);
+            if (kz < 0 && k > 0) kz = inKreuzung(P[k - 1].x, P[k - 1].z);
+            if (kz < 0 && k < P.length - 1) kz = inKreuzung(P[k + 1].x, P[k + 1].z);
+            return kz;
+        };
+        // DER TORPLATZ, AN DEM EINE TRASSE ENDET (1a oben: ihr erster oder letzter Punkt liegt an seiner Front), ist eine Fläche wie
+        // die Scheibe einer Kreuzung (der Knoten `t<i>`): er beginnt auf der Höhe, mit der die erste Trasse ihn erreicht, und jeder
+        // Weg, der ihn berührt, trägt sie. Ein Torplatz ohne endende Trasse trägt keine Höhe (keine Platte).
+        var torKnoten = function (tz) {
+            return tz && tz.knoten !== undefined ? tz.knoten : null;
+        };
+        lagen.forEach(function (l, ri) {
+            var P = l.lage.pts;
+            if (P.length < 2 || (roads[ri].w || 0) < VERKEHR_GESETZ.breiteM || !tore.length) return;
+            [0, P.length - 1].forEach(function (e0) {
+                var tz = torAn(P[e0].x, P[e0].z, l.hw);
+                if (!tz || tz.knoten !== undefined) return;
+                var e = e0;
+                var schritt = e0 ? -1 : 1;
+                while (e + schritt >= 0 && e + schritt < P.length && torAn(P[e + schritt].x, P[e + schritt].z, l.hw) === tz) e += schritt;
+                tz.knoten = "t" + tore.indexOf(tz);
+                tz.ein = { ri: ri, k: e };
+            });
+        });
+        var wegLaeufe = lagen.map(function (l) {
+            var P = l.lage.pts;
+            var m = P.length;
+            var L = { sw: [], roh: [], nass: [], glatt: [], anker: [] };
+            var trocken = 0;
+            for (var j = 0; j < m; j++) {
+                L.sw.push(j ? L.sw[j - 1] + Math.hypot(P[j].x - P[j - 1].x, P[j].z - P[j - 1].z) : 0);
+                L.roh.push(H(P[j].x, P[j].z));
+                L.nass.push(!!(ctx.wasserAt && ctx.wasserAt(ox + P[j].x, oz + P[j].z)));
+                if (!L.nass[j]) trocken++;
+            }
+            for (j = 0; j < m; j++) {
+                var sum = 0;
+                var cnt = 0;
+                for (var i = 0; i < m; i++)
+                    if (Math.abs(L.sw[i] - L.sw[j]) <= O.glaettM && (!L.nass[i] || !trocken)) {
+                        sum += L.roh[i];
+                        cnt++;
+                    }
+                L.glatt.push(cnt ? sum / cnt : null);
+            }
+            for (j = 0; j < m; j++) {
+                if (typeof P[j].y === "number" && isFinite(P[j].y)) L.anker.push({ k: j, fest: r6(P[j].y) });
+                else if (plan.kachel && Math.max(Math.abs(P[j].x), Math.abs(P[j].z)) > plan.kachel.m / 2 - 0.01) L.anker.push({ k: j, fest: r6(H(P[j].x, P[j].z)) });
+                else if (imPlatz(P[j].x, P[j].z, l.hw)) L.anker.push({ k: j, fest: platzY });
+                else if (torKnoten(tore.length ? torAn(P[j].x, P[j].z, l.hw) : null)) L.anker.push({ k: j, g: torKnoten(torAn(P[j].x, P[j].z, l.hw)) });
+                else {
+                    var kz = kreuzungAm(P, j);
+                    if (kz >= 0) L.anker.push({ k: j, g: kreuzungen[kz].g });
+                }
+            }
+            return L;
+        });
+        // DIE HÖHEN DER KREUZUNGEN, UNTEREINANDER IM GEFÄLLE IHRER WEGE (Leiter mensch.netz.gestalt S1): jede Scheibe beginnt auf
+        // der Höhe, mit der der erste Weg durch sie sie erreicht (sein Punkt nächst ihrer Mitte), dann zieht jedes Paar benachbarter
+        // Anker eines Wegs, das das Gefälle seiner Klasse nicht hält (|Δy| > Steigung × Lauf zwischen ihnen), seine Scheiben
+        // zueinander — beide je zur Hälfte, an einem festen Anker (Platz, Kachel, getragene Höhe) die Scheibe allein —, bis jedes
+        // Paar hält (die Projektion auf die Bänder, in der Folge der Wege: rein). Bis hier gab der erste Weg seiner Scheibe die
+        // Höhe allein, und ein späterer Weg zwischen zwei Scheiben zweier Hangstraßen stieg, wie sie lagen: in Lusi (Ort-Zeichen)
+        // 59 Schritte der Fußgasse bis 68,5 % und 21 der Treppe bis 70 % über ihrer Kappe. Band: ASR A1.8 Tab. 1 (Schrägrampe im
+        // Einzelfall ≤ 12,5 %, Regelfall 8 %) — die Fußgasse ≤ 12 %, die Fahrbahn ≤ 8 %, die Treppengasse ≤ 30 % (unter dem
+        // Steigungswinkel 24° jeder Treppe, ASR A1.8 4.5: eine Gasse mit Stufen, keine Treppe).
+        var amPlatz = {}; // die Scheiben am Platz (oben): ihre Höhe ist die seine
+        for (var gp in kreuzungY) amPlatz[gp] = true;
+        wegLaeufe.forEach(function (L, ri) {
+            var P = lagen[ri].lage.pts;
+            var naechst = {};
+            L.anker.forEach(function (a) {
+                if (typeof a.g !== "number" || kreuzungY[a.g] !== undefined || L.glatt[a.k] === null) return; // die Kreuzungen (ein Torplatz unten)
+                var q = kreuzungen[a.g];
+                var d = Math.hypot(P[a.k].x - q.x, P[a.k].z - q.z);
+                if (!naechst[a.g] || d < naechst[a.g].d) naechst[a.g] = { d: d, y: L.glatt[a.k] };
+            });
+            for (var gn in naechst) kreuzungY[gn] = naechst[gn].y;
+        });
+        kreuzungen.forEach(function (q, j) {
+            if (q.g === j && kreuzungY[j] === undefined) kreuzungY[j] = H(q.x, q.z); // kein trockener Weg-Punkt: der Grund ihrer Mitte
+        });
+        tore.forEach(function (t) {
+            if (t.knoten === undefined) return;
+            var y0 = wegLaeufe[t.ein.ri].glatt[t.ein.k];
+            kreuzungY[t.knoten] = y0 !== null ? y0 : H(t.q.cx, t.q.cz);
+        });
+        var baender = [];
+        wegLaeufe.forEach(function (L, ri) {
+            var gfL = steigung(roads[ri]);
+            for (var ai = 1; ai < L.anker.length; ai++) {
+                var a = L.anker[ai - 1];
+                var b = L.anker[ai];
+                if (a.g !== undefined && a.g === b.g) continue;
+                if (a.g === undefined && b.g === undefined) continue;
+                baender.push({ a: a, b: b, c: gfL * (L.sw[b.k] - L.sw[a.k]) });
+            }
+        });
+        var ankerY = function (a) {
+            return a.g === undefined ? a.fest : kreuzungY[a.g];
+        };
+        var frei = function (a) {
+            return a.g !== undefined && !amPlatz[a.g];
+        };
+        for (var runde = 0; runde < 2000 && baender.length; runde++) {
+            var zuviel = 0;
+            for (var bi = 0; bi < baender.length; bi++) {
+                var bd = baender[bi];
+                var dy = ankerY(bd.b) - ankerY(bd.a);
+                if (Math.abs(dy) <= bd.c) continue;
+                var ue = Math.abs(dy) - Math.max(0, bd.c - 1e-5); // ins Band, 0,01 mm innen (r6 rundet nie hinaus)
+                var fa = frei(bd.a);
+                var fb = frei(bd.b);
+                if (!fa && !fb) continue;
+                zuviel = Math.max(zuviel, ue);
+                var sg = dy > 0 ? 1 : -1;
+                var anA = fa && fb ? ue / 2 : fa ? ue : 0;
+                if (fa) kreuzungY[bd.a.g] += sg * anA;
+                if (fb) kreuzungY[bd.b.g] -= sg * (ue - anA);
+            }
+            if (!zuviel) break;
+        }
+        for (var gk in kreuzungY) kreuzungY[gk] = r6(kreuzungY[gk]);
+        tore.forEach(function (t) {
+            if (t.knoten !== undefined) t.y = kreuzungY[t.knoten];
+        });
         for (var ri = 0; ri < roads.length; ri++) {
             var rd = roads[ri];
             var hw = lagen[ri].hw;
-            // die Treppengasse der Stadt folgt dem Hang (STADT_DICHTE), die Fahr-Trasse dem Wagen (`fahr`), jeder andere Weg dem Fuß
-            var gf = rd.treppe ? O.treppe : (rd.w || 0) >= VERKEHR_GESETZ.breiteM ? O.fahr : O.gefaelle;
+            var gf = steigung(rd);
             var lage = lagen[ri].lage;
             var pts = lage.pts;
             var n = pts.length;
-            var sw = [];
-            var roh = [];
+            var sw = wegLaeufe[ri].sw;
             var pin = [];
-            var offen = []; // [Punkt, Kreuzung] der Kreuzungen ohne Höhe: dieser Weg gibt sie ihnen
-            var torK = []; // {t, a, b}: die Punkte a..b dieser Trasse an einem Torplatz ohne Höhe — sie gibt sie ihm
+            var deckt = []; // die Höhe eines früheren Wegs, dessen Fläche der Punkt deckt (unten)
             for (k = 0; k < n; k++) {
-                sw.push(k ? sw[k - 1] + Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z) : 0);
-                roh.push(H(pts[k].x, pts[k].z));
                 pin.push(null);
+                deckt.push(null);
                 // DER GEPINNTE PUNKT (der Genesis-Ort): ein Weg-Punkt, der seine Höhe trägt (`y`, absolut), liegt auf ihr — der
                 // Weg, der an einer Platte des Plans endet (Terrasse, Ufer), tritt auf ihrer Höhe an; kein Dorf-Weg trägt sie
                 if (typeof pts[k].y === "number" && isFinite(pts[k].y)) {
@@ -16528,28 +16659,24 @@
                     pin[k] = platzY;
                     continue;
                 }
-                // am Torplatz: seine Höhe, sobald seine Trasse sie gab (unten) — bis dahin sammelt die Trasse ihre Punkte an ihm
+                // am Torplatz, an dem eine Trasse endet: seine Höhe (oben, im Gefälle mit allen Wegen an ihm)
                 var tz = tore.length ? torAn(pts[k].x, pts[k].z, hw) : null;
                 if (tz && tz.y !== null) {
                     pin[k] = tz.y;
                     continue;
                 }
-                if (tz && (rd.w || 0) >= VERKEHR_GESETZ.breiteM) {
-                    if (!torK.length || torK[0].t !== tz) torK.unshift({ t: tz, a: k, b: k });
-                    torK[0].b = k;
-                }
-                var kz = inKreuzung(pts[k].x, pts[k].z);
-                if (kz < 0 && k > 0) kz = inKreuzung(pts[k - 1].x, pts[k - 1].z);
-                if (kz < 0 && k < n - 1) kz = inKreuzung(pts[k + 1].x, pts[k + 1].z);
+                // in der Scheibe einer Kreuzung: ihre Höhe (oben, mit allen Wegen durch sie im Gefälle)
+                var kz = kreuzungAm(pts, k);
                 if (kz >= 0) {
-                    if (kreuzungY[kreuzungen[kz].g] !== undefined) pin[k] = kreuzungY[kreuzungen[kz].g];
-                    else offen.push([k, kz]);
+                    pin[k] = kreuzungY[kreuzungen[kz].g];
                     continue;
                 }
                 // WO SICH DIE FLÄCHEN ZWEIER WEGE DECKEN (der Abstand seines Punkts zum Lauf eines früheren Wegs unter beiden
                 // halben Breiten samt Säumen, mindestens 1,5 m), trägt der Punkt dessen Höhe — der Lauf zwischen seinen Punkten,
                 // nie nur ein Punkt (zwei Wege, die 2–3 m nebeneinander laufen, trugen sonst je ihre Höhe, und der spätere legte
-                // Stufen von 0,6 m längs der Fahrbahn)
+                // Stufen von 0,6 m längs der Fahrbahn). Sie ist kein Anker: sie liegt im Gefälle dieses Wegs wie sein Grund (das
+                // Kappen unten) — der spätere Weg, der schräg neben einem früheren läuft, misst dessen Steigung auf seinem kürzeren
+                // Lauf und stieg sonst über seine Kappe (Lusi: die Gassen 74, 77, 78 neben 73, 12,4–13,2 %)
                 var best = Infinity;
                 var nah = profilNah(pts[k].x, pts[k].z, profilR + hw + 2 * O.saumM + profilL / 2);
                 for (var qi = 0; qi < nah.length; qi++) {
@@ -16565,40 +16692,21 @@
                         var d = Math.hypot(pts[k].x - A[0] - bx * bt, pts[k].z - A[1] - bz * bt);
                         if (d <= Math.max(1.5, A[3] + hw + 2 * O.saumM) && d < best) {
                             best = d;
-                            pin[k] = r6(A[2] + (B[2] - A[2]) * bt);
+                            deckt[k] = r6(A[2] + (B[2] - A[2]) * bt);
                         }
                     }
                     var d0 = Math.hypot(pts[k].x - profil[q][0], pts[k].z - profil[q][1]);
                     if (d0 <= Math.max(1.5, profil[q][3]) && d0 < best) {
                         best = d0;
-                        pin[k] = profil[q][2];
+                        deckt[k] = profil[q][2];
                     }
                 }
             }
             // das Welt-Wasser unter dem Weg (ctx.wasserAt, das Brücken-Etikett unten): sein Grund ist das Bett, nie der Weg —
-            // die Glättung liest nur trockene Punkte
-            var nass = [];
-            var trocken = 0;
-            for (k = 0; k < n; k++) {
-                nass.push(!!(ctx.wasserAt && ctx.wasserAt(ox + pts[k].x, oz + pts[k].z)));
-                if (!nass[k]) trocken++;
-            }
+            // die Glättung liest nur trockene Punkte (`wegLaeufe`)
+            var nass = wegLaeufe[ri].nass;
             var ys = [];
-            for (k = 0; k < n; k++) {
-                if (pin[k] !== null) {
-                    ys.push(pin[k]);
-                    continue;
-                }
-                var sum = 0;
-                var cnt = 0;
-                for (var m = 0; m < n; m++)
-                    if (Math.abs(sw[m] - sw[k]) <= O.glaettM && (!nass[m] || !trocken)) {
-                        sum += roh[m];
-                        cnt++;
-                    }
-                // ein nasser Punkt, dessen Fenster nur Wasser sieht, hat noch keine Höhe: das Brücken-Deck unten gibt sie ihm
-                ys.push(cnt ? sum / cnt : null);
-            }
+            for (k = 0; k < n; k++) ys.push(pin[k] !== null ? pin[k] : deckt[k] !== null ? deckt[k] : wegLaeufe[ri].glatt[k]);
             // das Gefälle gekappt gegen den letzten Punkt MIT Höhe (eine Spanne ohne Höhe trägt die Brücke, nie ein NaN)
             var kappen = function () {
                 var pv = -1;
@@ -16621,55 +16729,6 @@
                 }
             };
             kappen();
-            // die Kreuzungen ohne Höhe (in der Folge des Wegs) tragen die dieses Wegs an seinem Punkt nächst ihrer Mitte —
-            // gekappt in das Gefälle zu den festen Punkten davor und danach (die Fläche liegt, wo der Weg sie erreicht: bis
-            // dahin hob die Scheibe am Ende eines Hangs den Weg vor ihr, und an der Platte des Platzes riss eine Stufe von 1,4 m);
-            // dann trägt der Weg sie über die ganze Scheibe, gekappt wie jede Höhe
-            if (offen.length) {
-                var scheiben = [];
-                offen.forEach(function (o) {
-                    var q = kreuzungen[o[1]];
-                    var d = Math.hypot(pts[o[0]].x - q.x, pts[o[0]].z - q.z);
-                    var sch = scheiben.filter(function (c) {
-                        return c.g === q.g;
-                    })[0];
-                    if (!sch) scheiben.push((sch = { g: q.g, k: [], d: Infinity, y: null }));
-                    sch.k.push(o[0]);
-                    if (ys[o[0]] !== null && d < sch.d) [sch.d, sch.y] = [d, ys[o[0]]];
-                });
-                scheiben.forEach(function (sch) {
-                    if (sch.y === null) return;
-                    var a = Math.min.apply(null, sch.k);
-                    var b = Math.max.apply(null, sch.k);
-                    var lo = -Infinity;
-                    var hi = Infinity;
-                    for (var ip = a - 1; ip >= 0; ip--)
-                        if (pin[ip] !== null) {
-                            lo = pin[ip] - gf * (sw[a] - sw[ip]);
-                            hi = pin[ip] + gf * (sw[a] - sw[ip]);
-                            break;
-                        }
-                    for (var iq = b + 1; iq < n; iq++)
-                        if (pin[iq] !== null) {
-                            lo = Math.max(lo, pin[iq] - gf * (sw[iq] - sw[b]));
-                            hi = Math.min(hi, pin[iq] + gf * (sw[iq] - sw[b]));
-                            break;
-                        }
-                    kreuzungY[sch.g] = r6(lo <= hi ? Math.min(hi, Math.max(lo, sch.y)) : (lo + hi) / 2);
-                    sch.k.forEach(function (kk) {
-                        pin[kk] = ys[kk] = kreuzungY[sch.g];
-                    });
-                });
-                kappen();
-            }
-            // DIE TRASSE ENDET EBEN (der Torplatz, oben): endet sie an ihm (ihr erster oder letzter Punkt liegt an seiner Front),
-            // trägt er die Höhe, mit der sie ihn erreicht, und sie liegt bis an ihr Ende auf ihr — fest wie am Platz
-            torK.forEach(function (o) {
-                var ein = o.b === n - 1 ? o.a : o.a === 0 ? o.b : -1;
-                if (ein < 0 || ys[ein] === null || o.t.y !== null) return;
-                o.t.y = r6(ys[ein]);
-                for (var kt = o.a; kt <= o.b; kt++) pin[kt] = ys[kt] = o.t.y;
-            });
             // zwischen zwei festen Punkten, die das Gefälle nicht verbindet (zwei Flächen, deren Höhe andere Wege setzten),
             // steigt der Weg gleichmäßig — nie eine Stufe am Rand der einen
             for (var p0 = -1, p1 = 0; p1 < n; p1++) {
