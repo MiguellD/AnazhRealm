@@ -1,13 +1,13 @@
 {
   "stand": "2026-12-03",
-  "kopf": "423b4624",
-  "version": "V18.546.567",
+  "kopf": "e8838630",
+  "version": "V18.546.568",
   "skala": "2.0",
   "summe": 218,
   "max": 330,
   "maschine": {
-    "kopf": "423b4624",
-    "zeit": "2026-12-03T15:47:43.040Z",
+    "kopf": "e8838630",
+    "zeit": "2026-12-03T16:16:52.694Z",
     "kriterien": [
       "affekt.K1",
       "affekt.K2",
@@ -4606,7 +4606,7 @@
     },
     {
       "stand": "2026-12-03",
-      "kopf": "423b4624",
+      "kopf": "e8838630",
       "summe": 218,
       "max": 330,
       "skala": "2.0",
@@ -4614,7 +4614,7 @@
     }
   ],
   "text": {
-    "titel": "MEISTERKARTE 2.0 des Ultiversums — Stand 03.12.2026, Kopf main 423b4624 (V18.546.567)",
+    "titel": "MEISTERKARTE 2.0 des Ultiversums — Stand 03.12.2026, Kopf main e8838630 (V18.546.568)",
     "einleitung": [
       "Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend.",
       "",
