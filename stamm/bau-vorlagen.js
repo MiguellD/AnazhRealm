@@ -1040,7 +1040,7 @@ class AnazhRealm_bau_vorlagen {
             // DIE FREIEN KÖRPER (physik.K3) AUS NORMTEILEN (baukasten K2): die Kiste aus 22 Brettern und vier Leisten, das Fass aus 34
             // Dauben-Stücken, zwei Böden und sechs Reifen — die Teile-Liste und ihre Masse kommen aus dem EINEN Satz der Normteile
             // (fachwerk-core `normGestalt`: DIN 4074-1, der Böttcher). Der Löser (`_freiKoerperSetzen`) trägt die Hülle (`huelle`: der
-            // Kasten 0,6 m, der Zylinder ⌀ 0,6 × 0,9 m) mit der Masse ihrer Teile (Kiste 29,3 kg, Fass 40,1 kg bei ρ der Eiche) — bis K2
+            // Kasten 0,6 m, der Zylinder ⌀ 0,6 × 0,9 m) mit der Masse ihrer Teile (Kiste 17,2 kg in Fichte, Fass 40,7 kg in Eiche: die Art ihrer Verwendung, `holzWahl`) — bis K2
             // stand je EIN Quader und EIN Zylinder mit 3 cm Hohlwand, eigene Masse 39,5 und 41,9 kg.
             kiste: Object.assign(
                 { name: "kiste", etikett: ["bau.kiste"], builtIn: true, frei: true },

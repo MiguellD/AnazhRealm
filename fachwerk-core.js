@@ -404,7 +404,7 @@
             var Y = Math.pow((L + 16) / 116, 3), si = GEFUEGE_GESETZ.silber, sY = 0.2126 * si[0] + 0.7152 * si[1] + 0.0722 * si[2];
             var grau = [(si[0] * Y) / sY, (si[1] * Y) / sY, (si[2] * Y) / sY];
             var teer = !!S.teer.rollen[b.rolle];
-            var frisch = { holz: _linHex(_holzHex(col.holz != null ? col.holz : DEFCOL.holz, alter)), blockholz: _linHex(col.blockholz != null ? _holzHex(col.blockholz, alter) : _blockholzHex(col, alter)) };
+            var frisch = { holz: _linHex(_holzHex(col.holz != null ? col.holz : DEFCOL.holz, alter)), blockholz: _linHex(_holzHex(col.blockholz != null ? col.blockholz : _wandbrettSpec(col), alter)) };
             frisch.stamm = _linHex(_holzHex(col.stamm != null ? col.stamm : DEFCOL.stamm, alter));
             for (var r in frisch) {
                 if (teer && r !== "stamm") setze(r, _holzGesetz().holzDecke(frisch[r], "geteert"));
@@ -3511,16 +3511,14 @@
     // prettier-ignore
     function _setzeHex(k,hx){ _HEX[k]=hx; M[k].color.setHex(hx).convertSRGBToLinear(); _karteEins(M[k]); }   // die Karte trägt nur ihr Relief (`_karte`): die Toenung steht EINMAL
     // prettier-ignore
-    function tintM(col){ materials(); for(const k in DEFCOL){ if(M[k]) _setzeHex(k,_holzHex((col&&col[k]!=null)?col[k]:DEFCOL[k])); } if(M.blockholz) _setzeHex('blockholz',(col&&col.blockholz!=null)?col.blockholz:_blockholzHex(col)); }
-    // DIE BOHLE DER WAND (Rolle blockholz; haus-stoff-1): sie steht im Holz der Kultur, um `BLOCKHOLZ_HELL` heller als ihr Gerüst (die
-    // gesägte Fläche gegen den gebeilten Balken) — EIN Gesetz für das Labor (`tintM`) und den Bake (`_colFor`). Bis hier stand es nur
-    // in `tintM`: der Bake der Welt las die Farbe des Stoffs beim Laden (0x8a6a3e) — die Wand JEDES Holzbaus (Stil huette und stroh:
-    // sieben Kulturen von holzhuette bis schwarzwald, das Falunrot der skandinavischen eingeschlossen) trug in der Welt denselben Ton.
+    function tintM(col){ materials(); for(const k in DEFCOL){ if(M[k]) _setzeHex(k,_holzHex((col&&col[k]!=null)?col[k]:DEFCOL[k])); } if(M.blockholz) _setzeHex('blockholz',_holzHex((col&&col.blockholz!=null)?col.blockholz:_wandbrettSpec(col))); }
+    // DIE BOHLE DER WAND (Rolle blockholz; haus-stoff-1, baukasten-holz K4): das Wandbrett steht im Gesetz des Holzes — die Art der
+    // Verwendung (schmiede-core `HOLZ.verwendung.wandbrett`: Fichte, die Schalung des Handwerks), die Behandlung, die die Kultur aufträgt
+    // (das Falunrot der skandinavischen — Wikipedia „Falu red“ #801818 —, das Umbra der norwegischen, das Öl der Hütte; `holzWahl` mit
+    // `auftrag`), außen roh gelassen vergraut sie (die Lage); das Alter des Baus mischt das Grau (`stoffAlter`). Bis K4 leitete die Bohle sich aus dem Gerüst × 1,4 her, unter einer Albedo-Decke 0,225
+    // (`_blockholzHex`) — ein Holz-Wert außerhalb der Tafel. EIN Gesetz für Labor (`tintM`), Bake (`_colFor`) und Alter.
     // prettier-ignore
-    const BLOCKHOLZ_HELL=1.4, BLOCKHOLZ_DECKE=0.225;   // DECKE: die Bohle bleibt im Band des Holzes (Albedo der Holz-Klasse ≤ 0,25, diag-albedo-zensus; 0,225 lässt dem Ton je Feld und dem Alter 10 %) — mit 1,4 allein stand die Wand des hellen Holzes (alpenchalet 0x8a6638) bei 0,31, heller als ihr eigener Innenraum
-    // prettier-ignore
-    function _blockholzHex(col,alter){ const c=_holzHex((col&&col.holz!=null)?col.holz:DEFCOL.holz,alter), hx=f=>(Math.min(255,((c>>16&255)*f)|0)<<16)|(Math.min(255,((c>>8&255)*f)|0)<<8)|Math.min(255,((c&255)*f)|0);
-      let h=hx(BLOCKHOLZ_HELL); for(let i=1;i<=20;i++){ const l=_linHex(h); if(0.2126*l[0]+0.7152*l[1]+0.0722*l[2]<=BLOCKHOLZ_DECKE) break; h=hx(BLOCKHOLZ_HELL-i*0.02); } return h; }
+    function _wandbrettSpec(col){ const v=(col&&col.holz!=null)?col.holz:DEFCOL.holz; return _holzGesetz().holzWahl('wandbrett',null,typeof v==='string'?_holzGesetz().holzSpec(v).beh:'roh'); }
     // prettier-ignore
     function kulturFromSeed(seed){ const idx=((Math.round(seed*131+7)*2654435761)>>>0)%KULTNAMES.length; return KULTNAMES[idx]; }
     // ═══════════════════════════════════════════════════════════════════════
@@ -3944,7 +3942,7 @@
     function _noise01(x,y,z){ const h=Math.round(Math.sin(x*12.9898+y*78.233+z*37.719)*1e9)/1e9*43758.5453; return h-Math.floor(h); }
     // prettier-ignore
     function _colFor(role,kol){   // DAS KARTEN-GESETZ (A6, Kopf (d)): der Vertex trägt die Farbe IMMER — im Labor wie im Worker (die Welt liest nur ihn), die Karte nur ihr Relief (`_karte`)
-  const hx=_holzHex((kol&&kol[role]!=null)?kol[role]:((DEFCOL[role]!=null)?DEFCOL[role]:(role==='blockholz'?_blockholzHex(kol):(_HEX[role]!=null?_HEX[role]:0xffffff))));   // die Bohle folgt dem Holz der Kultur (`_blockholzHex`)
+  const hx=_holzHex((kol&&kol[role]!=null)?kol[role]:((DEFCOL[role]!=null)?DEFCOL[role]:(role==='blockholz'?_wandbrettSpec(kol):(_HEX[role]!=null?_HEX[role]:0xffffff))));   // die Bohle: Fichte im Auftrag der Kultur (`_wandbrettSpec`)
   let r=((hx>>16)&255)/255, g=((hx>>8)&255)/255, b=(hx&255)/255;
   if(role==='holz'||role==='stamm'||role==='blockholz'){ const lum=(r+g+b)/3;                 // BALKEN-LICHT-GESETZ: dunkle Holz-Paletten saufen unter Beleuchtung×ACES ins Schwarz ab (Michis „schwarze Balken auf weißer Fassade"); Luminanz-Boden 0.14 hebt sanft, Farbton bleibt, Kultur-Hierarchie bleibt (dunkel-Rolle unberührt)
     if(lum<0.14&&lum>0.001){ const f=0.14/lum; r=Math.min(1,r*f); g=Math.min(1,g*f); b=Math.min(1,b*f); } }
@@ -12198,10 +12196,12 @@
         balken: { d: [0.1, 0.4], hMin: 0.2, hZuB: 3 },
         daube: { d: [0.018, 0.035], b: [0.04, 0.14] },
         reif: { d: [0.0015, 0.006], b: [0.02, 0.06], stoff: "eisen" },
-        fuge: 0.003,
+        // die Fuge Brett an Brett: die offene Schattenfuge der Schalung, 7–10 mm (HFA-Merkblatt Holzfassaden 2024: Rhombusprofile
+        // 7–10 mm; Lignum: Schattenfuge 10 mm) — aus 4 m ein Pixel Schatten (bis K3 3 mm: unter dem Pixel, die Kiste las als Würfel)
+        fuge: 0.008,
         // die Gestalten aus Normteilen: die Kiste (Bretter 2 cm, Leisten innen), das Fass (Barrique-Verhältnis, 6 Reifen)
-        kiste: { L: 0.6, B: 0.6, H: 0.6, d: 0.02, reihe: 0.15, leiste: 0.04, holz: "eiche:geoelt" },
-        fass: { H: 0.9, D: 0.6, kopf: 0.79, d: 0.025, daube: 0.11, reif: [0.05, 0.13, 0.4, 0.6, 0.87, 0.95], reifB: 0.035, reifD: 0.003, boden: 0.03, kimme: 0.04, holz: "eiche:geoelt" },
+        kiste: { L: 0.6, B: 0.6, H: 0.6, d: 0.02, reihe: 0.15, leiste: 0.04, verwendung: "kiste" },
+        fass: { H: 0.9, D: 0.6, kopf: 0.79, d: 0.025, daube: 0.11, reif: [0.05, 0.13, 0.4, 0.6, 0.87, 0.95], reifB: 0.035, reifD: 0.003, boden: 0.03, kimme: 0.04, verwendung: "daube" },
     };
     function _normBand(art, wert, band, was) {
         if (!(wert >= band[0] - 1e-9 && wert <= band[1] + 1e-9))
@@ -12223,7 +12223,7 @@
         var vol = L * b * d, achse = m.achse || "y", quer = m.quer || (achse === "x" ? "y" : "x");
         var size = { x: d, y: d, z: d };
         size[achse] = L;
-        size[quer] = b;
+        size[quer] = m.bSicht || b; // die Daube ist ein Keil: am Bauch `bSicht`, das Volumen aus der mittleren Breite b
         // die Tragkraft (N, gleichmäßig über L, auf zwei Stützen): Biegung M = qL²/8 ≤ σ_B/3 · W (W = b d²/6) und Durchbiegung
         // 5 q L⁴ / (384 E I) ≤ L/300 (I = b d³/12) — die flache Lage (die Last quer zur Breite)
         var W = (b * d * d) / 6, I = (b * d * d * d) / 12;
@@ -12244,6 +12244,7 @@
     // Leisten innen in den Ecken (die Latte, an der die Bretter genagelt sind). Die Hülle: der Kasten L × H × B.
     function _normKiste(p) {
         var K = Object.assign({}, NORMTEIL.kiste, p || {}), d = K.d, f = NORMTEIL.fuge, T = [], i;
+        if (!K.holz) K.holz = _holzGesetz().holzWahl(K.verwendung); // die Art steht bei der Verwendung (schmiede-core `holzWahl`)
         var Hw = K.H - 2 * d, n = Math.max(1, Math.round(Hw / K.reihe)), bw = (Hw - (n - 1) * f) / n;
         var m = Math.max(1, Math.round(K.B / 0.2)), bb = (K.B - (m - 1) * f) / m;
         for (i = 0; i < m; i++) {
@@ -12268,12 +12269,16 @@
     // Zahl der Dauben aus dem Umfang (π D ÷ `daube`), zwei Böden in der Kimme, sechs Reifen auf dem Umriss.
     function _normFass(p) {
         var F = Object.assign({}, NORMTEIL.fass, p || {}), d = F.d, T = [], i;
+        if (!F.holz) F.holz = _holzGesetz().holzWahl(F.verwendung);
         var R = F.D / 2, r0 = (F.D * F.kopf) / 2, n = Math.max(8, Math.round((Math.PI * F.D) / F.daube)), b = (Math.PI * (R + r0)) / n;
         var h2 = F.H / 2, t = Math.atan2(R - r0, h2), lS = Math.hypot(h2, R - r0), rM = (R + r0) / 2 - d / 2;
+        // die Daube schließt am Bauch (die Sehne des n-Ecks, 2 R tan(π/n)) und überlappt zum Kopf hin innen; die zwei Hälften greifen
+        // am Bauch um 2 d tan t ineinander (der Knick lässt sonst eine Kerbe), ihre Mitte rückt um die Hälfte zum Bauch
+        var bS = 2 * R * Math.tan(Math.PI / n), e = 2 * d * Math.tan(t), dy = (e / 2) * Math.cos(t), dr = (e / 2) * Math.sin(t);
         for (i = 0; i < n; i++) {
             var a = (i / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-            T.push(normteil("daube", { L: lS, b: b, d: d, achse: "y", quer: "z", pos: [c * rM, h2 / 2, s * rM], rot: [0, -a, -t], holz: F.holz }));
-            T.push(normteil("daube", { L: lS, b: b, d: d, achse: "y", quer: "z", pos: [c * rM, (3 * h2) / 2, s * rM], rot: [0, -a, t], holz: F.holz }));
+            T.push(normteil("daube", { L: lS + e, b: b, bSicht: bS, d: d, achse: "y", quer: "z", pos: [c * (rM + dr), h2 / 2 + dy, s * (rM + dr)], rot: [0, -a, -t], holz: F.holz }));
+            T.push(normteil("daube", { L: lS + e, b: b, bSicht: bS, d: d, achse: "y", quer: "z", pos: [c * (rM + dr), (3 * h2) / 2 - dy, s * (rM + dr)], rot: [0, -a, t], holz: F.holz }));
         }
         var rAn = function (y) { return r0 + (R - r0) * (1 - Math.abs(y - h2) / h2); };
         for (i = 0; i < 2; i++) {
@@ -12281,8 +12286,11 @@
             T.push(normteil("brett", { L: 2 * rAn(yb) - 2 * d, b: 0.3, d: F.boden, achse: "x", quer: "z", pos: [0, yb, 0], zyl: { D: 2 * rAn(yb) - 2 * d, h: F.boden, seg: n, voll: true }, holz: F.holz }));
         }
         for (i = 0; i < F.reif.length; i++) {
-            var yr = F.reif[i] * F.H, Dr = 2 * (rAn(yr) + F.reifD);
-            T.push(normteil("reif", { L: Math.PI * Dr, b: F.reifB, d: F.reifD, achse: "x", pos: [0, yr, 0], zyl: { D: Dr, h: F.reifB, seg: n } }));
+            // der Reif liegt AUF den Dauben: sein n-Eck dreht auf ihre Kanten (ry = π/2 − π/n: three legt die Ecke k bei π/2 − 2πk/n)
+            // und seine Flanke steht um reifD über der Daube (die Ecke auf rAn + reifD ÷ cos(π/n)) — bis K3 lag die Flanke in der Daube,
+            // die Ecken stachen als dunkle Dreiecke zwischen den Dauben heraus
+            var yr = F.reif[i] * F.H, Dr = (2 * (rAn(yr) + F.reifD)) / Math.cos(Math.PI / n);
+            T.push(normteil("reif", { L: Math.PI * Dr, b: F.reifB, d: F.reifD, achse: "x", pos: [0, yr, 0], rot: [0, Math.PI / 2 - Math.PI / n, 0], zyl: { D: Dr, h: F.reifB, seg: n } }));
         }
         return _normGestalt(T, { shape: "cylinder", material: "holz", segments: n, size: { x: F.D, y: F.H, z: F.D }, position: { x: 0, y: h2, z: 0 } });
     }
