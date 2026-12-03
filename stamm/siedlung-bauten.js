@@ -1011,12 +1011,15 @@ class AnazhRealm_siedlung_bauten {
         const posOut = new Float32Array(totalVerts * 3);
         const norOut = new Float32Array(totalVerts * 3);
         const colOut = new Float32Array(totalVerts * 3);
+        // die Faser des Holzes (`faser`, baukasten-holz K3): trägt EIN Teil sie, trägt die Gruppe sie (die anderen 0)
+        const fasOut = geometries.some((g) => g.attributes.faser) ? new Float32Array(totalVerts * 3) : null;
         // 2. Pro Eingangs-Geometry: Vertices in den Output schreiben.
         let cursor = 0;
         for (const g of geometries) {
             const posIn = g.attributes.position.array;
             const norIn = g.attributes.normal ? g.attributes.normal.array : null;
             const colIn = g.attributes.color ? g.attributes.color.array : null;
+            const fasIn = fasOut && g.attributes.faser ? g.attributes.faser.array : null;
             const idx = g.index ? g.index.array : null;
             const vCount = idx ? idx.length : g.attributes.position.count;
             for (let i = 0; i < vCount; i++) {
@@ -1036,6 +1039,11 @@ class AnazhRealm_siedlung_bauten {
                     colOut[o3 + 1] = colIn[s3 + 1];
                     colOut[o3 + 2] = colIn[s3 + 2];
                 }
+                if (fasIn) {
+                    fasOut[o3] = fasIn[s3];
+                    fasOut[o3 + 1] = fasIn[s3 + 1];
+                    fasOut[o3 + 2] = fasIn[s3 + 2];
+                }
             }
             cursor += vCount;
         }
@@ -1043,6 +1051,7 @@ class AnazhRealm_siedlung_bauten {
         merged.setAttribute("position", new THREE.BufferAttribute(posOut, 3));
         merged.setAttribute("normal", new THREE.BufferAttribute(norOut, 3));
         merged.setAttribute("color", new THREE.BufferAttribute(colOut, 3));
+        if (fasOut) merged.setAttribute("faser", new THREE.BufferAttribute(fasOut, 3));
         merged.computeBoundingBox();
         merged.computeBoundingSphere();
         return merged;
@@ -1052,7 +1061,12 @@ class AnazhRealm_siedlung_bauten {
     // → 2 Draw-Calls). Part-Farbe → Per-Vertex-Color, Part-Transform per applyMatrix4 gebacken; Leaves
     // tragen Identity-localMatrix (`_archInstanceAdd` schreibt die Entry-Matrix). TAG-NEUTRAL: bp.parts
     // bleibt unverändert (computeCompoundTags liest sie) — reine Render-Optimierung.
-    _mergeBlueprintByMaterial(bp) {
+    // DAS WERK (`werk`, der gesetzte Bau aus `_buildArchMeshMerged`; baukasten-holz K3): die Farbe der Ecke IST seine Albedo — linear
+    // (wie der Stoff des einzelnen Teils, `color.setHex` im Farbraum der Welt) und ohne die Geologie des Bodens. Bis K3 lief jeder
+    // verschmolzene Bau durch den Boden-Zweig des Stoffs (`_terrainGeologyAlbedo`: Korn, Ton-Flecken, Kavität und Schmutz der Erde
+    // über der sRGB-Zahl als lineare Farbe) — Fass und Kiste lasen grau wie Erde (Fass L* 19,8 C* 12,3 im Bild, Eiche roh 46,6 · 23,7);
+    // der Bau aus weniger als sechs Teilen trug dieselbe Zahl als Stoff-Farbe richtig — zwei Bilder für denselben Bauplan.
+    _mergeBlueprintByMaterial(bp, werk = false) {
         if (!bp || !Array.isArray(bp.parts) || bp.parts.length === 0) return null;
         // Parts nach Material-Schlüssel gruppieren (ohne `material` → "_default"). Nested Baupläne
         // (shape:"blueprint") werden NICHT gemergt → unmergebar, Per-Part-Pfad.
@@ -1071,8 +1085,10 @@ class AnazhRealm_siedlung_bauten {
         const tmpVec = new THREE.Vector3();
         const tmpEuler = new THREE.Euler();
         const tmpMatrix = new THREE.Matrix4();
+        const tmpFarbe = new THREE.Color();
         for (const parts of groups.values()) {
             const geomsInGroup = [];
+            let hatFaser = false;
             for (const part of parts) {
                 const geom = this._makePartGeometry(part);
                 if (!geom || !geom.attributes || !geom.attributes.position) continue;
@@ -1094,9 +1110,26 @@ class AnazhRealm_siedlung_bauten {
                 // tintedColor — Spiegel zu _archLeafMaterial Brightness-Formel).
                 let baseColor = typeof part.color === "number" ? part.color : null;
                 // ein Teil aus Holz trägt die Farbe seiner Art und Behandlung (`part.holz`, das Holz-Gesetz) — derselbe Leser wie der
-                // Bau des einzelnen Teils (bau-teile); bis Kopf 2 fiel die Art im verschmolzenen Blatt auf das Welt-Holz zurück
-                if (baseColor === null && part.material === "holz" && typeof part.holz === "string")
-                    baseColor = globalThis.__schmiedeCore.STOFF_GESETZ.holzBild(part.holz).hex;
+                // Bau des einzelnen Teils (bau-teile); bis Kopf 2 fiel die Art im verschmolzenen Blatt auf das Welt-Holz zurück.
+                // DAS STÜCK (baukasten-holz K3, `holzStueck`): jedes Brett im Wurf seiner Nummer im Bauplan, sein Stirnholz (die Ecken,
+                // deren Normale längs der langen Achse der Kiste-Box steht) dunkler — Brett an Brett liest als Bretter, nicht als Fläche
+                let stirnColor = null,
+                    faser = null;
+                const holzStk =
+                    part.material === "holz" && typeof part.holz === "string" && typeof part.color !== "number";
+                if (holzStk) {
+                    const SG = globalThis.__schmiedeCore.STOFF_GESETZ,
+                        k = bp.parts.indexOf(part);
+                    baseColor = SG.holzStueck(part.holz, k, false);
+                    const sz = part.size || {};
+                    if (part.shape === "box" && sz.x > 0 && sz.y > 0 && sz.z > 0) {
+                        stirnColor = SG.holzStueck(part.holz, k, true);
+                        const ax = sz.x >= sz.y && sz.x >= sz.z ? 0 : sz.y >= sz.z ? 1 : 2;
+                        faser = new THREE.Vector3(ax === 0 ? 1 : 0, ax === 1 ? 1 : 0, ax === 2 ? 1 : 0).applyQuaternion(
+                            tmpQuat
+                        );
+                    }
+                }
                 const partMatDef =
                     typeof part.material === "string" && this.state.materials
                         ? this.state.materials[part.material]
@@ -1107,17 +1140,35 @@ class AnazhRealm_siedlung_bauten {
                 if (baseColor === null) baseColor = 0xffffff;
                 const precision = this.computePartPrecision(part);
                 const brightness = 0.6 + 0.4 * Math.max(0, Math.min(1, precision));
-                const r = (((baseColor >> 16) & 0xff) * brightness) / 255;
-                const g = (((baseColor >> 8) & 0xff) * brightness) / 255;
-                const b = ((baseColor & 0xff) * brightness) / 255;
+                const lin = (hex, k) =>
+                    werk
+                        ? tmpFarbe
+                              .setHex(hex)
+                              .toArray()
+                              .map((v) => v * brightness)
+                        : [(hex >> 16) & 0xff, (hex >> 8) & 0xff, hex & 0xff][k] * (brightness / 255);
+                const [r, g, b] = werk ? lin(baseColor) : [0, 1, 2].map((k) => lin(baseColor, k));
                 const vCount = geom.attributes.position.count;
                 const colArr = new Float32Array(vCount * 3);
+                const nor = faser ? geom.attributes.normal : null;
+                const [sr, sg, sb] =
+                    stirnColor === null ? [r, g, b] : werk ? lin(stirnColor) : [0, 1, 2].map((k) => lin(stirnColor, k));
                 for (let i = 0; i < vCount; i++) {
-                    colArr[i * 3] = r;
-                    colArr[i * 3 + 1] = g;
-                    colArr[i * 3 + 2] = b;
+                    const st =
+                        nor && Math.abs(nor.getX(i) * faser.x + nor.getY(i) * faser.y + nor.getZ(i) * faser.z) > 0.9;
+                    colArr[i * 3] = st ? sr : r;
+                    colArr[i * 3 + 1] = st ? sg : g;
+                    colArr[i * 3 + 2] = st ? sb : b;
                 }
                 geom.setAttribute("color", new THREE.BufferAttribute(colArr, 3));
+                // die Faser je Ecke (die lange Achse des Bretts im Raum des Baus): der Stoff streckt die Maserung längs ihr
+                if (faser && werk) {
+                    const fa = new Float32Array(vCount * 3);
+                    for (let i = 0; i < vCount; i++)
+                        ((fa[i * 3] = faser.x), (fa[i * 3 + 1] = faser.y), (fa[i * 3 + 2] = faser.z));
+                    geom.setAttribute("faser", new THREE.BufferAttribute(fa, 3));
+                    hatFaser = true;
+                }
                 geomsInGroup.push(geom);
             }
             if (geomsInGroup.length === 0) continue;
@@ -1134,7 +1185,8 @@ class AnazhRealm_siedlung_bauten {
                 typeof refPart.material === "string" && this.state.materials
                     ? this.state.materials[refPart.material]
                     : null;
-            const matOpts = { vertexColors: true };
+            const matOpts = werk ? { vertexColors: true, vertexColorAlbedo: true } : { vertexColors: true };
+            if (hatFaser) matOpts.faser = true;
             if (refMatDef && refMatDef.tags) {
                 matOpts.tags = refMatDef.tags;
                 matOpts.stoff = refPart.material; // die Optik der Zeile (material.K5)
@@ -1176,7 +1228,7 @@ class AnazhRealm_siedlung_bauten {
         if (!quelle) {
             let merged = null;
             try {
-                merged = this._mergeBlueprintByMaterial(bp);
+                merged = this._mergeBlueprintByMaterial(bp, true);
             } catch (_e) {
                 throw this._stoffBruch("der Bauplan-Merge (Stoff-Gruppen)", _e);
             }

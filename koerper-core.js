@@ -11150,10 +11150,18 @@
                 sw = A.skinWeight,
                 pa = leibGussLage(o),
                 be = o.bindMatrix.elements;
-            // das Gewicht, wie der Shader der Welt es liest (Uint16 normiert, stamm `_hautGewicht`; das Labor trägt Float32):
-            // Welt und Labor rechnen dieselbe Zahl (Labor = Welt im Takt, gate:tier-gang)
+            // das Gewicht, wie der Shader der Welt es liest (Uint16 normiert, `hautGewichtGanz` über stamm `_hautGewicht`; das
+            // Labor trägt Float32): Welt und Labor rechnen dieselbe Zahl (Labor = Welt im Takt, gate:tier-gang)
+            var gw4 = new Float64Array(4),
+                gwN = -1,
+                gwU = null;
             var gew = function (n, k) {
-                return Math.round(Math.min(1, Math.max(0, komp(sw, n, k))) * 65535) / 65535;
+                if (n !== gwN) {
+                    for (var j = 0; j < 4; j++) gw4[j] = komp(sw, n, j);
+                    gwU = hautGewichtGanz(gw4, 4);
+                    gwN = n;
+                }
+                return gwU[k] / 65535;
             };
             var E = idx.map(function (b) {
                 if (b < 0) return null;
@@ -12359,6 +12367,39 @@
         for (var i = 0; i < arr.length; i++) o[i] = arr[i] / mx;
         return o;
     }
+    // DIE GEWICHTE GANZ (leib-ruhe 28, mensch.leib.stoff): die Haut-Gewichte einer Ecke als Uint16 (normiert, der Shader liest
+    // u/65 535), ihre Summe GENAU 65 535 — die größten Reste nehmen, was das Abrunden ließ (Hare-Niemeyer). Die Knochen der
+    // Welt tragen ihren Ort (Welt-Matrix × Bindungs-Inverse): eine Ecke mit Σw = 1 − ε rückt um ε × ihren Abstand vom Ursprung
+    // der Welt. Khronos glTF 2.0 §3.7.3.3: die Summe normierter unsigned-short-Gewichte MUSS vor der Normierung 65 535 sein.
+    // Bis hier rundete jedes Gewicht für sich: an 3–4 % der Ecken von Hemd und Hose fehlte ein Bit (ε = 1/65 535), auf der
+    // Wiese (1,08 km vom Ursprung) 1,7 cm — die Hose stach im Stand am Saum des Hemds durch, dieselben Ecken in der Bindung
+    // 4–11 mm innen (zehn Samen, Gang: Hose durch Hemd 2 158 → 204, Haut durch Stoff im Dorf 323 → 18). `w` die Gewichte
+    // (Float, je `s` eine Ecke); Antwort Uint16.
+    function hautGewichtGanz(w, s) {
+        s = s || 4;
+        var out = new Uint16Array(w.length),
+            r = new Float64Array(s);
+        for (var o = 0; o + s <= w.length; o += s) {
+            var sum = 0,
+                ganz = 0,
+                k;
+            for (k = 0; k < s; k++) sum += Math.min(1, Math.max(0, w[o + k]));
+            if (!(sum > 0)) continue;
+            for (k = 0; k < s; k++) {
+                var x = (65535 * Math.min(1, Math.max(0, w[o + k]))) / sum;
+                out[o + k] = Math.floor(x);
+                r[k] = x - out[o + k];
+                ganz += out[o + k];
+            }
+            for (var rest = 65535 - ganz; rest > 0; rest--) {
+                var b = 0;
+                for (k = 1; k < s; k++) if (r[k] > r[b]) b = k;
+                out[o + b]++;
+                r[b] = -1;
+            }
+        }
+        return out;
+    }
     // Die Bindungs-Matrix eines Meshes (three `bindMatrix`) auf eine Ruhe-Lage: v' = bM · v (der Raum der Knochen-Inversen)
     function _tuchBind(mesh, pos, n, nrm) {
         var e = mesh.bindMatrix.elements,
@@ -12404,7 +12445,7 @@
                 k = ga.position.count,
                 bnd = _tuchBind(m, ga.position.array, k, ga.normal ? ga.normal.array : null),
                 art = G.webe[(webe && webe[si]) || "_"] || G.webe._;
-            teile.push({ n: k, off: n, ruhe: Float32Array.from(ga.position.array), r: bnd.r, nrm: bnd.n, bInv: bnd.inv, bi: ga.skinIndex.array, bw: _tuchGewichte(ga.skinWeight), art: art, idx: m.geometry.index ? m.geometry.index.array : null });
+            teile.push({ n: k, off: n, ruhe: Float32Array.from(ga.position.array), r: bnd.r, nrm: bnd.n, bInv: bnd.inv, bi: ga.skinIndex.array, bw: _tuchGewichte(ga.skinWeight), art: art, idx: m.geometry.index ? m.geometry.index.array : null, lage: m.userData && m.userData.__lage > 0 ? m.userData.__lage : 0, lageAn: m.geometry.userData.__lageAn || null });
             n += k;
         });
         var masse = new Float64Array(n),
@@ -12657,17 +12698,29 @@
             return [];
         });
         for (j = 0; j < np; j++) punkteVon[Q.teilVon[idx[j]]].push(j);
-        var folger = function (r, k, ti) {
-            var L = punkteVon[ti],
-                Z = Math.max(0.04, zE),
-                fach = new Map(),
-                zk = function (a, b, c) {
-                    return (a + 4096) * 67108864 + (b + 4096) * 8192 + (c + 4096);
-                };
-            L.forEach(function (pj) {
-                var key = zk(Math.floor(ruheP[3 * pj] / Z), Math.floor(ruheP[3 * pj + 1] / Z), Math.floor(ruheP[3 * pj + 2] / Z));
-                (fach.get(key) || fach.set(key, []).get(key)).push(pj);
-            });
+        // DIE GEDECKTE ECKE FOLGT DER LAGE ÜBER IHR (leib-ruhe 28, mensch.leib.stoff): sie häutet mit ihr (`_lageHaeuten`; `an`
+        // je Ecke die Lage, deren Gewichte sie trägt) und nimmt ihre Eltern aus deren Punkten — so trägt sie die Abweichung des
+        // Deckenden, und der Abstand der Ruhe hält in jedem Schritt des Lösers (die Lagen stoßen einander im Takt nicht, nur die Haut)
+        var Z = Math.max(0.04, zE),
+            zk = function (a, b, c) {
+                return (a + 4096) * 67108864 + (b + 4096) * 8192 + (c + 4096);
+            },
+            faecher = [],
+            fachVon = function (t3) {
+                if (faecher[t3]) return faecher[t3];
+                var f3 = new Map();
+                punkteVon[t3].forEach(function (pj) {
+                    var key = zk(Math.floor(ruheP[3 * pj] / Z), Math.floor(ruheP[3 * pj + 1] / Z), Math.floor(ruheP[3 * pj + 2] / Z));
+                    (f3.get(key) || f3.set(key, []).get(key)).push(pj);
+                });
+                return (faecher[t3] = f3);
+            },
+            teilDerLage = function (l) {
+                for (var t2 = 0; t2 < teile.length; t2++) if (teile[t2].lage > 0 && Math.abs(teile[t2].lage - l) < 1e-6) return t2;
+                return -1;
+            };
+        var folger = function (r, k, ti0, an) {
+            var L, fach, ti;
             var eltern = new Int32Array(3 * k),
                 gew = new Float32Array(3 * k),
                 best,
@@ -12677,6 +12730,10 @@
                     best.sort(function (A, B) { return A[1] - B[1] || A[0] - B[0]; });
                 };
             for (var v = 0; v < k; v++) {
+                ti = an && an[v] > 0 ? teilDerLage(an[v]) : -1;
+                if (ti < 0 || ti === ti0) ti = ti0;
+                L = punkteVon[ti];
+                fach = fachVon(ti);
                 var x = r[3 * v], y = r[3 * v + 1], zz = r[3 * v + 2],
                     cx = Math.floor(x / Z), cy = Math.floor(y / Z), cz = Math.floor(zz / Z),
                     d2f = function (uu) {
@@ -12716,7 +12773,7 @@
             tiefe: new Float64Array(np).fill(G.tiefeM),
             ruheP: ruheP,
             simF: teile.map(function (T, ti) {
-                return folger(T.r, T.n, ti);
+                return folger(T.r, T.n, ti, T.lageAn);
             }),
             folgeF: Q.folge.map(function (F) {
                 return folger(F.r, F.n, F.teil);
@@ -13519,6 +13576,8 @@
                 sw[4 * v + s] = q;
                 rest -= q;
             }
+            // die Lage, mit der sie häutet: ihr folgt sie auch im Löser (`tuchGitter`, die Eltern aus deren Punkten)
+            (geo.userData.__lageAn || (geo.userData.__lageAn = new Float32Array(treffer.length)))[v] = O.lage;
             k++;
         }
         if (k) {
@@ -14002,6 +14061,7 @@
         MOTION_RIG_MAP: MOTION_RIG_MAP,
         leibGesetz: leibGesetz,
         leibMassstab: leibMassstab,
+        hautGewichtGanz: hautGewichtGanz,
         leibMasse: leibMasse,
         leibGroesse: leibGroesse,
         leibWerte: leibWerte,

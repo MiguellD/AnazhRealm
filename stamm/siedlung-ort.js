@@ -4288,14 +4288,18 @@ class AnazhRealm_siedlung_ort {
     // DER ORT WIRD AM NEUEN JAHR WELT (siedlung.K4 Staffel 2): der Export am Jahr seines Gedächtnisses (`_ortDp`) wird an genau
     // seinem Ort gewählt (`_ortNeuPlanen`: derselbe Weg, auf dem seine Gasse einem gesetzten Haus weicht — Erdbau, das Objekt des
     // Plans, Wege, das Netz der Bewohner). Vor dem Tausch fällt jedes Haus, dessen Slot der neue Plan nicht trägt (Same, Kultur,
-    // Ort: das Los wird neu bebaut), und die Ausstattung des alten (ihre Nummern wechseln); danach steht die Mauer neu, wenn sie
+    // Ort, Höhe: das Los wird neu bebaut), und die Ausstattung des alten (ihre Nummern wechseln); danach steht die Mauer neu, wenn sie
     // wechselt (der Ring des Schnitts wächst, nach MAUER_BIS fällt er), und der Zug hebt die neuen Häuser und die Ausstattung
     // (`_dorfZugOffen`, `_dorfErlebnis`: was steht, bleibt); ist er durch, stellen sich die Bewohner neu auf (`_tickAutoSettlement`).
     async _ortWaechst(k, c, alt, grund) {
         const plan = await this._foundryRequestSettlement(this._ortDp(k, c));
         if (!plan) return false;
         const mauer = JSON.stringify(alt.mauer || null);
-        const id = (s) => `${s.seed >>> 0}:${s.kultur}@${Math.round(s.x * 20)},${Math.round(s.z * 20)}`;
+        // DIE HÖHE GEHÖRT ZUM LOS (Fresnid nach dem Akt: 3 Türen am Kreisrand ohne Weg): der neue Erdbau setzt den Boden eines
+        // stehenden Hauses neu (`slot.y`) — blieb es in seiner alten Höhe, stand es 3,6 m über oder 1,3 m unter dem Boden, und
+        // seine Tür lag in der eigenen Treppe; kalt geladen steht es auf dem neuen
+        const id = (s) =>
+            `${s.seed >>> 0}:${s.kultur}@${Math.round(s.x * 20)},${Math.round(s.z * 20)},${Number.isFinite(s.y) ? Math.round(s.y * 20) : "-"}`;
         const vorTausch = (a, neu) => {
             const [traegt, weg] = [new Set(neu.slots.map(id)), []];
             for (const s of a.slots) {
