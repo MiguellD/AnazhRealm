@@ -99,6 +99,8 @@ class AnazhRealm_siedlung_bewohner {
                     x: qq.x,
                     y: qq.y,
                     z: qq.z,
+                    kx: qq.x, // der Kamin: dort fragt der Rauch das Feld (`feldAm`)
+                    kz: qq.z,
                     g: this._terrainMacroSurfaceY(qq.x, qq.z, false), // der Grund unter dem Kamin: die Höhe des Teilchens über ihm
                     s: 1,
                     vy: G.vyBase + w() * G.vyRange,
@@ -110,11 +112,32 @@ class AnazhRealm_siedlung_bewohner {
         // DER RAUCH DES FEUERS ZIEHT MIT DEM EINEN WIND (`_windAt` am Teilchen, `_rauchWindAt` in seiner Höhe über dem Grund des
         // Kamins, die Bild-Uhr) in m/s × dt windab, in EIN Objekt (`aus`, w27-takt-gc); die Phase der Böe EINMAL je Ruf (takt-schirm-1).
         // Es liest die ANTWORT, nie das Objekt (ein Leser, der den Wind umhüllt, gate:kopplung F3 „×0", gibt eine eigene)
+        // DAS FELD JE KAMIN (CPU-Takt): das Wetter-Feld fragt der Rauch EINMAL je Kamin und Bild an seinem Kamin (`kx`, `kz` — der
+        // Ort, an dem das Teilchen entstand), nie je Teilchen: die Kosten tragen die Kamine am Auge (`RAUCH_BILD.kamine`), nie die
+        // Teilchen. Böe, Form und Gasse liest jedes Teilchen an seinem Ort (`_windAt` mit `feld`).
+        const felder = this._rauchFelder || (this._rauchFelder = new Map());
+        if (felder.size > 4 * W.kamine) felder.clear();
+        const feldAm = (T2) => {
+            let e = felder.get(T2.q);
+            if (!e) felder.set(T2.q, (e = { t: NaN, x: NaN, z: NaN, f: {} }));
+            if (e.t !== tb || e.x !== T2.kx || e.z !== T2.kz) {
+                [e.t, e.x, e.z] = [tb, T2.kx, T2.kz];
+                this._wetterFeldAm(T2.kx, T2.kz, Number.isFinite(tb) ? tb : 0, e.f, false);
+            }
+            return e.f;
+        };
         const aus = this._rauchWind || (this._rauchWind = {});
         const [wo, tb] = [this._rauchWo || (this._rauchWo = {}), this._bildZeit];
         for (let k = dr.teilchen.length - 1, p = null; k >= 0; k--) {
             const T2 = dr.teilchen[k];
-            const g = this._windAt(T2.x, T2.z, tb, wo, (p ??= this._boePhase(Number.isFinite(tb) ? tb : 0))); // am Boden
+            const g = this._windAt(
+                T2.x,
+                T2.z,
+                tb,
+                wo,
+                (p ??= this._boePhase(Number.isFinite(tb) ? tb : 0)),
+                feldAm(T2)
+            ); // am Boden
             const w = this._rauchWindAt(T2.x, T2.z, this._bildZeit, T2.y - T2.g, g, aus); // der Wind in seiner Höhe
             T2.y += T2.vy * f;
             T2.x += T2.dx * f + w.x * w.ms * s;

@@ -377,13 +377,16 @@ class AnazhRealm_stoff_material {
     // `phase`: die Phase der Böe (`_boePhase`), die derselbe Leser zur selben Uhr t schon fragte — sie hängt an t und am Auge, nie
     // am Ort (takt-schirm-1: der Rauch fragte sie je Teilchen, darin je Mal das Feld am Auge — GTX stadt-voll mittags 1,51 von
     // 3,26 ms `_rauchWindAt` je Takt ab p95); ohne sie fragt der Wind selbst, mit ihr ist er Bit für Bit derselbe.
-    _windAt(x, z, t, aus, phase) {
+    // `feld`: das Wetter-Feld (`_wetterFeldAm` ohne Relief zur Uhr t), das derselbe Leser an der QUELLE seines Orts schon fragte —
+    // der Rauch je Kamin (CPU-Takt, GTX als Gast: 206 Teilchen fragten je Bild das Feld, 10 µs je Frage, an 8 Kaminen; die Front
+    // trägt Wellen von Kilometern, das Feld über den Teilchen eines Kamins wich gemessen um 0 ab). Ohne `feld` fragt er am Ort.
+    _windAt(x, z, t, aus, phase, feld) {
         const tt = Number.isFinite(t) ? t : 0;
         const d = this._windDirAt(tt);
         const B = AnazhRealm.WIND_BOE;
         // DIE STÄRKE AM ORT (wetter-am-ort): der Wind-Kanal des Felds über (x, z) (`_wetterFeldAm`, ohne Relief: der Wind-Kanal
         // trägt keins) — am Spieler das Feld seines Worts, fern die Front über dem Ort; bis hier wehte jeder Ort im Wort am Spieler
-        const wf = this._wetterFeldAm(x, z, tt, this._windFeldAus || (this._windFeldAus = {}), false);
+        const wf = feld || this._wetterFeldAm(x, z, tt, this._windFeldAus || (this._windFeldAus = {}), false);
         // die Böe zieht MIT dem Wind (Taylor, `_boePhase`): dieselbe Phase liest der Shader als uBoePhase
         const boe = Math.sin((phase ?? this._boePhase(tt)) - (x * d.x + z * d.z) * B.k) * B.amp + B.mitte;
         const form = this._windForm(x, z, d);
