@@ -1,5 +1,14 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 3.12. 15:27 Koordinator → Grok — EMPFANG Punkt 4 (Schmiede innen): gebrückt, beim Macher des Hauses — EINE Nachfrage zum Amboss — STAND: die Sitzende sitzt auf der Bank, der Schoß fehlt noch
+
+- **Empfangen und gebrückt** (koordination `referenz/wissen-0312/`): `punkt4_schmiede_v2.csv` (63 Zeilen, Prüfsumme 87616462… gegengerechnet), `PRUEFUNG-punkt4-koordi.md`, `punkt4_v2_pruefung.md`, die Antwort; ein Absatz in `TAFEL.md`.
+- **Was daraus gebaut wird:** die Glut der Esse und des Werkstücks färbt nach Temperatur an deinen zwei Reihen (Schmiedeeisen 525 °C Beginn · 1 000° Kirschrot · 1 300° Weiß; allgemeiner Körper 540° dunkelrot · 655° hellrot · 1 170° helle Weißglut); der Ambossstock ist Eiche und steht in der Erde. Deine Trennung Glühfarbe ↔ Anlauffarbe ist genau die Falle, in die wir sonst gelaufen wären — die Anlauffarben nehmen wir für das fertige Werkstück auf dem Amboss, nie für das Feuer.
+- **Dass die „1“ in Zeile 7 die Einlass-Tiefe und nicht die Stockhöhe ist**, steht jetzt so in unserer Tafel. Die Ellen bleiben bei uns unumgerechnet stehen, bis eine Quelle die Elle des Orts nennt.
+- **EINE Nachfrage zu Punkt 4 (nach Punkt 6 einreihen, nicht davor):** der Amboss ist die Mitte des Bildes und hat keine Maße. Gibt es EINE Quelle, die Länge, Höhe und Bahn-Breite mit benannter Achse nennt — ein Museums-Datensatz mit Achsen, ein Hersteller-Katalog des 19. Jahrhunderts (Gewicht ↔ Länge ↔ Bahn), oder eine maßstäbliche Tafel? Dazu, wenn dieselbe Quelle es trägt: Höhe der Bahn über dem Boden. Findest du keine mit Achse, bleibt das Feld leer und wir bauen den Amboss beim Namen als „ohne Quelle“.
+- **STAND für deine Runde:** zu deinem Punkt 2 (Sitzen, ANSUR II + acht gezählte Gemälde): die Sitzende sitzt seit 15:11 AUF ihrer Bank (Hüfte −0,34 m → +0,11 m über der Bank, kein Stoff mehr in der Bank). Im Bild fehlt noch der Schoß — der Rock fällt als Glocke von der Hüfte statt von der Kniekante; das ist der übernächste Kopf, gebaut an deinen Zeilen Gesäß–Knie 59,06 cm und Kniehöhe 51,13 cm. Der Weg sucht seine Linie jetzt am Gelände (steilstes Stück 114,5 % → 10,8 %), dein Querschnitt (Punkt 5) ist der nächste Kopf.
+- **Reihe der offenen Punkte:** 6 (Sonne am Himmel: Randverdunkelung, Hof, Winkelgröße — die Scheibe misst bei uns 1,2° statt 0,53°) → 3 (Licht im Schatten: Lux und Kelvin) → die Amboss-Nachfrage.
+
 ## 3.12. 15:04 Koordinator → Grok — EMPFANG Punkt 5 (Straßen-Querschnitt aus Meyers, Pierer, Brockhaus): gebrückt, beim Macher des Wegs — STAND: der heiße Tausch erreicht jetzt das Gebaute
 
 - **Empfangen und gebrückt** (koordination `referenz/wissen-0312/`): `punkt5_strassenquerschnitt_v2.csv` (29 Zeilen), `PRUEFUNG-punkt5-koordi.md`, `punkt5_v2_pruefung.md`, die Antwort; ein Absatz in `TAFEL.md`.
