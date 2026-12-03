@@ -1926,11 +1926,64 @@ class AnazhRealm_siedlung_ort {
     _siedlungBaut(seed) {
         return (((seed >>> 0 || 1) >>> 12) & 0xffff) / 65536 < this._gelaende().ort.siedlung.bau;
     }
-    // DIE TRASSEN DER WELT (w28-trasse-ort): was der Welt-Akt `trasse` legte, [x0, z0, x1, z1] je Trasse im Stand
-    // (`worldMeta.trassen`, er reist mit der Welt). Leser: die Rang-Welt (`_siedlungRang`).
+    // DIE ZEILEN DER TRASSEN (w28-trasse-ort): was der Welt-Akt `trasse` legte, [x0, z0, x1, z1, jahr] je Trasse im Stand
+    // (`worldMeta.trassen`, er reist mit der Welt) — zwei Punkte, die Linie dazwischen findet das Gesetz (`_trasseLinie`).
     _trassenDerWelt() {
         const t = this.state.worldMeta && this.state.worldMeta.trassen;
         return Array.isArray(t) ? t : AnazhRealm.STAND_LEER;
+    }
+    // DIE BEINE DER TRASSEN (w28-trasse-linie): je Zeile die Beine ihrer gefundenen Linie, [x0, z0, x1, z1, jahr] je Bein — die
+    // Leser (die Rang-Welt `_siedlungRang`, der Boden, die Wege-Karte, die Orte an ihr) lesen Beine wie bis hier gerade Trassen;
+    // `_trassenDerWelt` bleibt die Zeile des Akts (die Station mensch.kopplung.antwort#2 liest dort ihre zwei Punkte).
+    // Ein Feld je Stand der Zeilen (das Gedächtnis der Rang-Welt erkennt es am Feld).
+    _trassenBeine() {
+        const roh = this._trassenDerWelt();
+        const M = this._trassenBeineMemo;
+        if (M && M.roh === roh) return M.beine;
+        const beine = [];
+        for (const z of roh) for (const b of this._trasseLinie(z).beine) beine.push(b);
+        this._trassenBeineMemo = { roh, beine: roh.length ? beine : AnazhRealm.STAND_LEER };
+        return this._trassenBeineMemo.beine;
+    }
+    // DIE LINIE EINER ZEILE (w28-trasse-linie): stadt-core `trasseLinie` über dem Makro-Gelände (`_terrainMacroSurfaceY`, die Höhe,
+    // an der die Station NETZ das Gefälle misst), Wasser teuer (`_landAt`) — {pts, beine, knoten}, je Zeile einmal je Sitzung
+    // (`_trasseLinien`; REIN: dieselbe Welt ⇒ dieselbe Linie, der Stand trägt nur die zwei Punkte). Zwei Punkte näher als zwei Schritte
+    // der feinen Suche bleiben die gerade Linie.
+    _trasseLinie(z) {
+        const key = z.join(",");
+        const M = this._trasseLinien || (this._trasseLinien = new Map());
+        if (M.has(key)) return M.get(key);
+        // die Suche hängt an den zwei Punkten allein (das Jahr färbt nur die Beine): EINE Suche je Strecke, ob gelegt oder nur gefragt
+        const S = this._trasseSuchen || (this._trasseSuchen = new Map());
+        const sk = z.slice(0, 4).join(",");
+        const SC = globalThis.__stadtCore;
+        const r =
+            S.get(sk) ||
+            S.set(
+                sk,
+                SC.trasseLinie(
+                    z[0],
+                    z[1],
+                    z[2],
+                    z[3],
+                    (x, zz) => this._terrainMacroSurfaceY(x, zz),
+                    (x, zz) => !this._landAt(x, zz, AnazhRealm.WERK_LAND_M)
+                )
+            ).get(sk);
+        const f = (v) => Math.round(v * 10) / 10;
+        const beine = [];
+        for (let i = 0; i + 1 < r.pts.length; i++)
+            beine.push([
+                f(r.pts[i][0]),
+                f(r.pts[i][1]),
+                f(r.pts[i + 1][0]),
+                f(r.pts[i + 1][1]),
+                z[4] == null ? null : z[4],
+            ]);
+        const v = { pts: r.pts, beine, knoten: r.knoten, zeile: z };
+        M.set(key, v);
+        for (const b of beine) (this._trasseBeinZeile || (this._trasseBeinZeile = new Map())).set(b.join(","), v);
+        return v;
     }
     // DIE TRASSE IM BODEN (w28-trasse-ort-k2): jede gelegte Trasse (`worldMeta.trassen`) liegt als Weg im Boden — über den Wege-Hebel
     // (`_stlWegeBuild`, Schlüssel „trasse:x0,z0,x1,z1“: die Wege-Karte malt sie, die Natur-Wand hält sie frei, über Wasser bleibt
@@ -1938,7 +1991,7 @@ class AnazhRealm_siedlung_ort {
     // passieren. Ihr Querschnitt ist der der Landstraße in ihrem Jahr (fachwerk `landstrasseQuerschnitt` über `wegQuerschnitt`: ab
     // dem gebundenen Belag 6 m Fahrbahn, davor der Erd-/Schotterweg). Je Trasse einmal je Sitzung; Leser: der Takt der Orte.
     _trassenBauen() {
-        const T = this._trassenDerWelt();
+        const T = this._trassenBeine();
         if (!T.length || !this.state.scene) return;
         const d = AnazhRealm.TRASSE_BAND.stueckM;
         for (const g of T) {
@@ -1958,48 +2011,78 @@ class AnazhRealm_siedlung_ort {
     // das Steilstück, beim Namen in `steil` [{ vonM, bisM, laengeM, gefaelle }] (der Akt nennt es laut, `_trasseLegen`). Je Trasse
     // einmal je Sitzung (`_trasseProfile`). Leser: ihr Boden (`_trasseBoden`), die Orte an ihr (`_trassenIm`), der Akt.
     _trasseProfil(g) {
-        const key = "trasse:" + g.join(",");
+        const key = g.join(",");
+        const v = this._trasseBeinZeile && this._trasseBeinZeile.get(key);
+        const R = this._trasseRoute(v ? v.zeile : g);
+        const b = R.beine.get(v ? key : R.erstes) || R.beine.values().next().value;
+        return { P: R.P.slice(b.ab, b.bis + 1), ds: b.ds, steil: R.steil };
+    }
+    // DAS PROFIL DER GANZEN LINIE einer Zeile z (w28-trasse-linie): je Bein `bodenM`-Punkte, die Ecke teilen zwei Beine — die
+    // Kappung läuft über die ganze Linie (die Ecke trägt EINE Höhe, nie eine Stufe zwischen zwei Beinen); `steil` nennt die
+    // Stücke in Metern längs der Linie. {P, beine: Map(Bein → {ab, bis, ds}), steil, laengeM}
+    _trasseRoute(z) {
+        const key = "route:" + z.join(",");
         const M = this._trasseProfile || (this._trasseProfile = new Map());
         if (M.has(key)) return M.get(key);
         const B = AnazhRealm.TRASSE_BAND;
-        const L = Math.hypot(g[2] - g[0], g[3] - g[1]);
-        const n = Math.max(1, Math.ceil(L / B.bodenM));
+        const fahr = B.gefaelle;
         const P = [];
-        for (let k = 0; k <= n; k++) {
-            const [x, z] = [g[0] + ((g[2] - g[0]) * k) / n, g[1] + ((g[3] - g[1]) * k) / n];
-            const h = this._landAt(x, z, AnazhRealm.WERK_LAND_M) ? this._voxelSurfaceY(x, z) : null;
-            P.push({ x, z, h: Number.isFinite(h) ? h : null, y: Number.isFinite(h) ? h : null });
+        const beine = new Map();
+        let erstes = null;
+        for (const g of this._trasseLinie(z).beine) {
+            const L = Math.hypot(g[2] - g[0], g[3] - g[1]);
+            const n = Math.max(1, Math.ceil(L / B.bodenM));
+            const ab = P.length ? P.length - 1 : 0;
+            for (let k = P.length ? 1 : 0; k <= n; k++) {
+                const [x, zz] = [g[0] + ((g[2] - g[0]) * k) / n, g[1] + ((g[3] - g[1]) * k) / n];
+                const h = this._landAt(x, zz, AnazhRealm.WERK_LAND_M) ? this._voxelSurfaceY(x, zz) : null;
+                P.push({ x, z: zz, h: Number.isFinite(h) ? h : null, y: Number.isFinite(h) ? h : null, ds: L / n });
+            }
+            beine.set(g.join(","), { ab, bis: P.length - 1, ds: L / n });
+            if (erstes === null) erstes = g.join(",");
         }
-        const [ds, fahr] = [L / n, B.gefaelle];
+        // der Schritt k → k+1 trägt die Weite seines Beins (`ds` des Punkts k+1)
         for (let runde = 0; runde < B.runden; runde++)
-            for (const Q of [P, P.slice().reverse()]) {
+            for (const rueck of [false, true]) {
                 let v = null;
-                for (const q of Q) {
+                for (let j = 0; j < P.length; j++) {
+                    const k = rueck ? P.length - 1 - j : j;
+                    const q = P[k];
                     if (q.y === null) v = null;
                     else {
-                        if (v) q.y = Math.min(v.y + fahr * ds, Math.max(v.y - fahr * ds, q.y));
+                        if (v) {
+                            const ds = P[rueck ? v.k : k].ds;
+                            q.y = Math.min(v.q.y + fahr * ds, Math.max(v.q.y - fahr * ds, q.y));
+                        }
                         q.y = Math.min(q.h + B.tiefeM, Math.max(q.h - B.tiefeM, q.y));
-                        v = q;
+                        v = { q, k };
                     }
                 }
             }
         const steil = [];
-        for (let k = 0; k < n; k++) {
+        let s0m = 0;
+        for (let k = 0; k + 1 < P.length; k++) {
+            const ds = P[k + 1].ds;
             const gr = P[k].y !== null && P[k + 1].y !== null ? Math.abs(P[k + 1].y - P[k].y) / ds : 0;
             P[k].steil = gr > fahr + 1e-6;
-            const s0 = steil[steil.length - 1];
-            if (!P[k].steil) continue;
-            if (s0 && s0.bis === k) ((s0.bis = k + 1), (s0.max = Math.max(s0.max, gr)));
-            else steil.push({ von: k, bis: k + 1, max: gr });
+            const q0 = steil[steil.length - 1];
+            if (P[k].steil) {
+                if (q0 && q0.bis === k) ((q0.bis = k + 1), (q0.max = Math.max(q0.max, gr)), (q0.bisM = s0m + ds));
+                else steil.push({ bis: k + 1, max: gr, vonM: s0m, bisM: s0m + ds, wo: [P[k].x, P[k].z] });
+            }
+            s0m += ds;
         }
         const r = {
             P,
-            ds,
+            beine,
+            erstes,
+            laengeM: Math.round(s0m),
             steil: steil.map((q) => ({
-                vonM: Math.round(q.von * ds),
-                bisM: Math.round(q.bis * ds),
-                laengeM: Math.round((q.bis - q.von) * ds),
+                vonM: Math.round(q.vonM),
+                bisM: Math.round(q.bisM),
+                laengeM: Math.round(q.bisM - q.vonM),
                 gefaelle: Math.round(q.max * 1000) / 1000,
+                wo: q.wo.map(Math.round),
             })),
         };
         M.set(key, r);
@@ -2031,7 +2114,7 @@ class AnazhRealm_siedlung_ort {
     _trassenIm(ort, r, T) {
         const [lo, hi, out] = [r.x0, r.x0 + (r.n - 1) * r.d, []];
         const f = (v) => Math.round(v * 10) / 10;
-        for (const g of T || this._trassenDerWelt()) {
+        for (const g of T || this._trassenBeine()) {
             const { P } = this._trasseProfil(g);
             for (let k0 = 0; k0 + 1 < P.length;) {
                 let k1 = k0 + 1;
@@ -2087,7 +2170,7 @@ class AnazhRealm_siedlung_ort {
     // sie auf — sein Export an seinem Ort mit ihr als Weg (`_ortWaechst`, derselbe Weg wie sein Wachstum): ein Haus, dessen Los
     // das neue Layout nicht trägt (der Korridor der Trasse), wird abgetragen und sein Los neu bebaut; der Zug hebt die neuen
     // Häuser, danach stellen sich die Bewohner neu auf. Die Orte rechnen nacheinander (`_trasseOrteFlug`).
-    _trasseOrteNeu(g) {
+    _trasseOrteNeu(beine) {
         const [cells, FC] = [(this.state.worldMeta || {}).settlementCells || {}, globalThis.__fachwerkCore];
         let kette = this._trasseOrteFlug || Promise.resolve();
         for (const k in cells) {
@@ -2095,13 +2178,13 @@ class AnazhRealm_siedlung_ort {
             const alt = c && this._stlWegeKeys && this._stlWegeKeys.has(k) && this._ortPlaene.get(c.ort);
             if (!alt || !alt.ort) continue;
             const dp = this._ortDp(k, c);
-            if (!this._trassenIm(alt.ort, FC.trasseRahmen(dp.nH, dp.kachel), [g]).length) continue;
+            if (!this._trassenIm(alt.ort, FC.trasseRahmen(dp.nH, dp.kachel), beine).length) continue;
             kette = kette.then(() => this._ortWaechst(k, c, alt, "trasse"));
         }
         // der Vorrat einer Zelle, die noch nicht erwachte (`_dorfVorraete`, sein Plan rechnete ohne diese Trasse), fällt samt seinem
         // Grund — ihr Erwachen rechnet ihn neu, mit der Trasse als Weg
         for (const [vk, v] of this._dorfVorraete || new Map()) {
-            if (!v || !Number.isFinite(v.x) || !this._trassenIm(v, FC.trasseRahmen(v.nH), [g]).length) continue;
+            if (!v || !Number.isFinite(v.x) || !this._trassenIm(v, FC.trasseRahmen(v.nH), beine).length) continue;
             if (v.grund) this._dorfVorratGrundFaellt(v);
             this._dorfVorraete.delete(vk);
         }
@@ -2166,25 +2249,35 @@ class AnazhRealm_siedlung_ort {
         // ihr Profil und ihr Boden zuerst (die Orte, die sie aufnehmen, lesen ihn in ihrem Höhen-Raster), dann die Orte; ein
         // Steilstück (das Band schlug das Gefälle) nennt der Akt laut — Länge und größtes Gefälle
         const neu = wm.trassen[wm.trassen.length - 1];
-        const { steil } = this._trasseProfil(neu);
-        ctx.log.push({ event: "trasse", trasse: neu, n: wm.trassen.length, steil });
+        const linie = this._trasseLinie(neu);
+        const { steil, laengeM } = this._trasseRoute(neu);
+        ctx.log.push({
+            event: "trasse",
+            trasse: neu,
+            n: wm.trassen.length,
+            steil,
+            linie: { ecken: linie.pts.length, laengeM, knoten: linie.knoten },
+        });
         if (steil.length)
             this.log(
                 `TRASSE: ${steil.length} Steilstück(e) über ${Math.round(100 * B.gefaelle)} % — ` +
                     steil
-                        .map((q) => `${q.vonM}–${q.bisM} m (${q.laengeM} m, ${Math.round(q.gefaelle * 100)} %)`)
+                        .map(
+                            (q) =>
+                                `bei ${q.wo.join("/")} ${q.vonM}–${q.bisM} m (${q.laengeM} m, ${Math.round(q.gefaelle * 100)} %)`
+                        )
                         .join(" · "),
                 "WARN"
             );
-        this._trasseBoden(neu, "trasse:" + neu.join(","));
-        this._trasseOrteNeu(neu);
+        for (const b of linie.beine) this._trasseBoden(b, "trasse:" + b.join(","));
+        this._trasseOrteNeu(linie.beine);
         if (typeof this._scheduleEditSave === "function") this._scheduleEditSave();
         return true;
     }
     // DIE RANG-WELT DIESER SAAT: der Zell-Hash (FNV-1a über „<Welt-Same>:dorf:cx,cz") und das Gedächtnis je Welt-Same, die
     // `siedlungsZelle` und `siedlungsStaedte` teilen — {hash, M}
     _siedlungRang() {
-        const [ws, tr, bau] = [AnazhRealm._saatJe(this), this._trassenDerWelt(), this._gelaende().ort.siedlung.bau];
+        const [ws, tr, bau] = [AnazhRealm._saatJe(this), this._trassenBeine(), this._gelaende().ort.siedlung.bau];
         const fz = (this.state.worldMeta && this.state.worldMeta.trassenFest) || AnazhRealm.STAND_LEER;
         // das Gedächtnis gilt je Welt-Same, Trassen-Stand (der Akt legt ein neues Feld) und Bau-Anteil (das Los einer Trasse liest ihn)
         const Z0 = this._siedlungZellMemo; // Instanz-Feld (die _editSaveTimer-Klasse)
