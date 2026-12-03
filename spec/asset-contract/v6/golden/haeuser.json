@@ -15,12 +15,12 @@
     "alemannisch-s7-L2": {
       "objects": 8,
       "vertices": 6596,
-      "sha256": "8f0014a5d3ea1cc5920e987b92713cf60096db2cebdf2595fbf09d570d630051"
+      "sha256": "fdd068a7798defa38a61122b86559a11d796dbe4a513813abc5f87ea8606872a"
     },
     "alemannisch-s7-L3": {
       "objects": 1,
       "vertices": 128,
-      "sha256": "fa945dec29d83c181226e23dcbaa00499feda7dc48c65944809f9d841c5a0c84"
+      "sha256": "97b63650fe5e097d59c9284ff16f2e41bd50a95ab8404761729733898a4f6a6e"
     },
     "alemannisch-s12345-L0": {
       "objects": 21,
@@ -35,12 +35,12 @@
     "alemannisch-s12345-L2": {
       "objects": 8,
       "vertices": 6604,
-      "sha256": "e583a18f66848cb8b820bd4f60bbde94705806df2e7652101622c9e331e72291"
+      "sha256": "49385de5764aead712406945917e64fe60ef7d1aed43b723abafd8138d22b684"
     },
     "alemannisch-s12345-L3": {
       "objects": 1,
       "vertices": 128,
-      "sha256": "0d8a59ccbf9e99d784a0982784f99cf2a0f44bf03f294aa2b3a1e35ed2319290"
+      "sha256": "fce2251d0802cf56b2f4ba7b5bb860bc3982831d02777f4f32ac8b92d060e275"
     },
     "fraenkisch-s7-L0": {
       "objects": 21,
@@ -55,12 +55,12 @@
     "fraenkisch-s7-L2": {
       "objects": 8,
       "vertices": 7228,
-      "sha256": "9893fa0b99c5e37590afba68377d0a3eab179beaa80d12ba6a33ed9914afe850"
+      "sha256": "afa17a70fd9f28fdc5d02f35e0afda415c09a1b5fe444aa78699210d8dbedd36"
     },
     "fraenkisch-s7-L3": {
       "objects": 1,
       "vertices": 128,
-      "sha256": "5c1b4c90cdad591940ba6a45dba2f11177b36e0474975b47f494ca26f99bb6f4"
+      "sha256": "43e8a518890e15a7146ff3d1d8466608ec25c7a16c959538d7c7cb0a4c4f88c4"
     },
     "fraenkisch-s12345-L0": {
       "objects": 21,
@@ -75,12 +75,12 @@
     "fraenkisch-s12345-L2": {
       "objects": 8,
       "vertices": 7232,
-      "sha256": "c7d6b75be7c7ca41b1598fdd75ee6c37bd0eff13b8a78b0ea70222402ca10295"
+      "sha256": "e5b1ee7bd0491bc1bd7b81959d8a0bdb88c4724b74fea0ce11f23fe8c35a23c1"
     },
     "fraenkisch-s12345-L3": {
       "objects": 1,
       "vertices": 128,
-      "sha256": "fc6545dd9cc235179d2ee7b90f3dfc3a638d40ecdbcf5e65f2f46e0b3b753ec7"
+      "sha256": "1d5f8b7d25c27602abe517565b20b192ec6dd6a943c654f0a7bb8e3c1e270af5"
     },
     "niedersaechsisch-s7-L0": {
       "objects": 21,
@@ -95,12 +95,12 @@
     "niedersaechsisch-s7-L2": {
       "objects": 8,
       "vertices": 6212,
-      "sha256": "e018e3f52f8edcc4ad10af4b17176475182028d978160090cc025cbd35167b81"
+      "sha256": "77659f141a73eea4e8082cd56109d70f2cbd339f12a848d07ead65d25ac7b786"
     },
     "niedersaechsisch-s7-L3": {
       "objects": 1,
       "vertices": 128,
-      "sha256": "aff55ac529b884f03ffc3953aa5547852906526e398962dd1156ecf45ebb1e3a"
+      "sha256": "b629f34a88aa48de8ad23c58160a4464dfd8db1f2292e2a34c1ec32cfa8991ea"
     },
     "niedersaechsisch-s12345-L0": {
       "objects": 21,
@@ -115,12 +115,12 @@
     "niedersaechsisch-s12345-L2": {
       "objects": 8,
       "vertices": 6208,
-      "sha256": "eb29fed53fdc2bd44748b16e38a4c936ad530531dc27a2c1f4ae82566862a5f3"
+      "sha256": "bc9ec928dcb555715e5445afa484dc2b6edc9c297059928e2343f58485206164"
     },
     "niedersaechsisch-s12345-L3": {
       "objects": 1,
       "vertices": 128,
-      "sha256": "834cc97cd9f5c37931506117bc6936af56f4b794d84697f12eee3200748346e5"
+      "sha256": "097b9b55e9bc1341745f921bd6af2a3ac45c3cfe9c8ff84e18cc72829c5efd15"
     },
     "mittelalterlich-s7-L0": {
       "objects": 21,
@@ -135,12 +135,12 @@
     "mittelalterlich-s7-L2": {
       "objects": 8,
       "vertices": 3796,
-      "sha256": "520d3cc222eacc8691ffff199362056cab51d68b4a2129dd6fe773aeb1a72014"
+      "sha256": "82d6a2cb85f3b9d2b51a7ea44a7c6e748d8dcc8c63a6e2a0df143669421d95eb"
     },
     "mittelalterlich-s7-L3": {
       "objects": 1,
       "vertices": 112,
-      "sha256": "ba0e3577de6096b32bc2dfa1875d1f247f96559a4e54632c9ce162069e34586d"
+      "sha256": "4fdc6d0fc1d3e108c3acb2078678c99dd2a41ddfd3dfdf817118a0bd310fdccc"
     },
     "mittelalterlich-s12345-L0": {
       "objects": 21,
@@ -155,12 +155,12 @@
     "mittelalterlich-s12345-L2": {
       "objects": 8,
       "vertices": 3804,
-      "sha256": "cd77159b2cada6e9f693b9dc809cc38ea53827c2519dadf0748a91069bbd08af"
+      "sha256": "ce90e02cb9315fc97265db793cb073b5acfa70f22f911323102ec8ffa75b1352"
     },
     "mittelalterlich-s12345-L3": {
       "objects": 1,
       "vertices": 112,
-      "sha256": "b336610585d52768ba86192ba190578bbf2afea921aa72761c64d19ea863734f"
+      "sha256": "4267f844f9c88a1e49f5afa546fa8eb47acfc4e6e20ccc2f448fcda51ea318c2"
     },
     "holzhuette-s7-L0": {
       "objects": 18,
@@ -455,12 +455,12 @@
     "tudor-s7-L2": {
       "objects": 8,
       "vertices": 3796,
-      "sha256": "cdec7c0fcf41cf1cfdc12c68e40278001f9d4fc466d428c670b375aec36b6904"
+      "sha256": "47f33ff2ce3389040688c65aec324851523ee3220d8fa59c5e9a8c3dade557dc"
     },
     "tudor-s7-L3": {
       "objects": 1,
       "vertices": 112,
-      "sha256": "6d9ece1f583f1b0c51d6cc902248535e65d70f362119abcc0cafd157ab928aee"
+      "sha256": "9a8ba2d4084b912715ecbc1cb67b335beca98778355f2da48c4a47d99e06fd12"
     },
     "tudor-s12345-L0": {
       "objects": 21,
@@ -475,12 +475,12 @@
     "tudor-s12345-L2": {
       "objects": 8,
       "vertices": 3804,
-      "sha256": "1b889df065094350c068ca7528c96bfbe182a25c84bcbbd24dcf9752e22f5120"
+      "sha256": "c468206accb6d18b0bbcd0c6d0d8011c26db74a23ed3e4d90a0181edade47f51"
     },
     "tudor-s12345-L3": {
       "objects": 1,
       "vertices": 112,
-      "sha256": "4975348c52d0b292aa0f94340381cf20d507c841f972702988bcda601856e1bb"
+      "sha256": "49b038b73c4a0960e9ca6bd04a83f1ab1581406357460220466eada64d4c29dc"
     },
     "alpenchalet-s7-L0": {
       "objects": 18,
@@ -535,12 +535,12 @@
     "hollaendisch-s7-L2": {
       "objects": 6,
       "vertices": 1276,
-      "sha256": "5d528f8321bc6c1c0610a9d02197440e7cac9c93a694c32d0a2507282182bcfc"
+      "sha256": "f2b1e52d99e33f3f3f23ec9017d63cf1734a872e8fbb94caa8341c1bebec67be"
     },
     "hollaendisch-s7-L3": {
       "objects": 1,
       "vertices": 128,
-      "sha256": "fb43bae1d2a43fbc49ff002d431c274a6438ed10636f37ebeb8e23acdcbf55c1"
+      "sha256": "69cfbe237819b2b4352c9134f66c8f2bc170349e986c27a823128145872a9325"
     },
     "hollaendisch-s12345-L0": {
       "objects": 16,
@@ -555,12 +555,12 @@
     "hollaendisch-s12345-L2": {
       "objects": 6,
       "vertices": 1296,
-      "sha256": "2030656ec503a9029498b6d0c474cb3b21e545148da95103c868dedfdb392efc"
+      "sha256": "41da5709a4385132f093cb9a312ea71a83a222a0f0de2c4adeccbedef9fb97c0"
     },
     "hollaendisch-s12345-L3": {
       "objects": 1,
       "vertices": 128,
-      "sha256": "af8d4d83efff88936e57e241970a2b00f3d2cd5c5bc6081375d4339f60c83c47"
+      "sha256": "03f013866d37e29a1a00ef9f82fbfa8a6561538a2a5becb4cdeffc28b5245fcb"
     },
     "hanseatisch-s7-L0": {
       "objects": 16,
@@ -575,12 +575,12 @@
     "hanseatisch-s7-L2": {
       "objects": 6,
       "vertices": 1640,
-      "sha256": "d82191d4126530d4feb811e43454ff2280156d5caf82afec10b7c3e17554c789"
+      "sha256": "14d819b227261c9c56d3cd29a54a4f1e0708039d2224b1e119a9ae2a50b2bec1"
     },
     "hanseatisch-s7-L3": {
       "objects": 1,
       "vertices": 128,
-      "sha256": "c591013f27750545cbc7b6b9431ad7a38a6e0a133329e59beb78d99a1fd2f1a9"
+      "sha256": "459ec962894df371ca783cf7aea9e2b65a68172198c1895a7858f5e94ff96b11"
     },
     "hanseatisch-s12345-L0": {
       "objects": 16,
@@ -595,12 +595,12 @@
     "hanseatisch-s12345-L2": {
       "objects": 6,
       "vertices": 1664,
-      "sha256": "c378292db4cf8c9385199f6612f67f3841b051f7b582bdc651fe93ba9feb0863"
+      "sha256": "1085a5f05ac9a6f9bbaf319188cf39241f1aea4e5ca789f026a8c496b6bd5be1"
     },
     "hanseatisch-s12345-L3": {
       "objects": 1,
       "vertices": 128,
-      "sha256": "2fb850378871a1ed37d9e5ca5ba68a70c7327cbaef364a58f681673cfb1b9caf"
+      "sha256": "29df13eebbc475249a00e2bb1853db5c8c1bcbbd90a884baa3ac5864d45e6eff"
     },
     "georgian-s7-L0": {
       "objects": 17,
@@ -615,12 +615,12 @@
     "georgian-s7-L2": {
       "objects": 6,
       "vertices": 2592,
-      "sha256": "8e30d1506061ca79a01a7415603e384f93a4aefc9c081953257012eeb5763c47"
+      "sha256": "5bf1f93543d0c4b676b737c18d4434b4adcb79115b5667cb872ac7e56c200851"
     },
     "georgian-s7-L3": {
       "objects": 1,
       "vertices": 180,
-      "sha256": "5f93b3555818612830b96cf7a7c08e3014432a6e462688dcc41c9de54224c898"
+      "sha256": "aee85bd89cefc32363dd15b151ac2097cab01873d0bf5eafee994be9eaf4b4e0"
     },
     "georgian-s12345-L0": {
       "objects": 17,
@@ -635,12 +635,12 @@
     "georgian-s12345-L2": {
       "objects": 6,
       "vertices": 2588,
-      "sha256": "d641e9ce20d1e69e7c24fadad68abd79e58e10eecef49278af6f1a8f67dfeda9"
+      "sha256": "552c96ffd3c665152423765ff6ec5dcd9b63c645c3d7050321a4c8bbd9b97eb2"
     },
     "georgian-s12345-L3": {
       "objects": 1,
       "vertices": 180,
-      "sha256": "0ede652e07319a19c8dd8bf3c66a15dac69b7d08bb74035c7ddf83c77bbca254"
+      "sha256": "b0a002d7dc7d3c6ca145f9d917d0e78a7373fe2b1c059a8e587a2a5d61bda3b8"
     },
     "viktorianisch-s7-L0": {
       "objects": 16,
@@ -655,12 +655,12 @@
     "viktorianisch-s7-L2": {
       "objects": 7,
       "vertices": 2444,
-      "sha256": "6a40872c26c328bd2b701af77a6ebc3ea37ad8da32feec891ae91a9a03ebe989"
+      "sha256": "64bdf1e389e8b2cff48a3ed2031dfe8a79c1666057c832abfc9609e41ffa7348"
     },
     "viktorianisch-s7-L3": {
       "objects": 1,
       "vertices": 200,
-      "sha256": "5ced2bf03a9ea140ced58175c3644a4c30299228305fc8c690fbde7b31594d63"
+      "sha256": "fd88fe7ae177ff48283cc6eb4615737dd6d60373dc60c0540fb8df7d530b5531"
     },
     "viktorianisch-s12345-L0": {
       "objects": 16,
@@ -675,12 +675,12 @@
     "viktorianisch-s12345-L2": {
       "objects": 7,
       "vertices": 2448,
-      "sha256": "d3a2e5bca57abdcce0cd20f8924ecc10c847c31ca5102e062ef171d0765c9a79"
+      "sha256": "121d7474692fe496e042c3fecbe344c338cc66786a73fd0c14f9f21eb6536da5"
     },
     "viktorianisch-s12345-L3": {
       "objects": 1,
       "vertices": 200,
-      "sha256": "cd63bafacce19b1dc6b3d466f6a82f07529f28a49696eacb780b2175b9c64dca"
+      "sha256": "1b22f5f036a290207962e3f65ca32a4a4da5ac415247369ded4a3c9bdc6f20b7"
     },
     "griechisch-s7-L0": {
       "objects": 17,
