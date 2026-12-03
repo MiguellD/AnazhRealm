@@ -2408,8 +2408,12 @@ class AnazhRealm_bild_himmel {
         if (sunUp) {
             dl.color.setRGB(a.col.r * tint.lightColor.r, a.col.g * tint.lightColor.g, a.col.b * tint.lightColor.b);
             // das gesamte Licht der Wetter-Zeile (`lightIntensity`) × der Anteil, den die Decke direkt lässt (`direkt`); bis
-            // w28-licht-regen lightMul in Farbe UND Stärke (lightMul²) ohne Anteil — der harte Schatten stand im Regen
-            dl.intensity = AnazhRealm.KEY_BASE * AnazhRealm.LEGACY_LICHT * a.lum * tint.lightIntensity * tint.direkt;
+            // w28-licht-regen lightMul in Farbe UND Stärke (lightMul²) ohne Anteil — der harte Schatten stand im Regen.
+            // DAS RICHTLICHT TRÄGT E0 · DURCHLASS (welt-licht `e0`, die Sonne der Zeit `_atmoE0`: × L der Epoche, karte2
+            // planet.kosmos.sterne#1). Bis Sonnen-Kopf 2 baute es E0 hier noch einmal ohne L: die Tafeln trugen den Stern der
+            // Zeit, das Richtlicht den von heute — Reise +1000 Ma, Breite −51°, Mittag: E0 × 1,0959, Richtlicht × 0,9969,
+            // die Belichtung am Boden (`_waagrechtIrradianz`) × 1,034 statt × L
+            dl.intensity = this._atmoE0(tint) * a.lum * tint.direkt;
         } else {
             const M = AnazhRealm.MOONLIGHT;
             // Mond-Pfad: Richtung aus der EINEN Quelle, Intensität MOONLIGHT·Wetter·sein Durchlass; `atm.col`
