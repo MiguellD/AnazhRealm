@@ -4312,15 +4312,71 @@
         }
         return D < 0 ? 1 : D;
     }
+    // DIE FLÄCHE IM VERBAND, WIE DER STOFF SIE ZEIGT (haus-ton-1): ihre Ecke trägt Stein ÷ `eins` (`_baseFor`: das Mittel aus Stein
+    // und Fuge, die Fuge ganz gesehen), der Stoff zeigt sie × `eins` × Muster — und im Muster sieht das Auge von der Fuge nur
+    // k = 1 − tiefe · |Blick · Achse| ÷ |Blick · Normale| ÷ Breite der Fuge (die Kante des Steins, studio-stoff `sicht`), nur wo die
+    // Fläche steht (`steht`). Die Messung je Blick rechnet dasselbe Mittel: je Ecke der Fläche × `eins` × (1 − cU + cU · fU) ·
+    // (1 − cV + cV · fV) + cU · cV · (min(fU, fV) − fU · fV), f = 1 + (ton − 1) · k (der Stein für Stein und sein Bett tragen
+    // ihre Farbe selbst: GEFUEGE_GESETZ.stein/bett). Bis hier las sie die Fuge aus jedem Blick ganz: das Gefach der Flächen-Stufe
+    // stand heller als seine Steine in der L0, und das Soll der fernen Stufe mit ihm (tudor/s1 L1/L0 1,035, L2/L0 1,055).
+    // Eine LIEGENDE Fläche im Verband (|n.y| ab 0,65: Gesims, Mauerkrone, Sohlbank) zeigt kein Muster — sie trägt ihr Mittel aus
+    // Stein und Fuge, wie ihre Ecke es hält (der Faktor 1; studio-stoff: `eins` nur, wo der Verband in der Wand steht).
+    function _verbandSicht(G, rolle) {
+        var r = verbandReihe(rolle),
+            z = r > 0 ? verbandZeilen()[r] : null;
+        if (!z || !(z.tiefe > 0) || !G.faser) return null;
+        var fa = G.faser,
+            flach = new Uint8Array(fa.length);
+        for (var e = 0; e < fa.length; e++) flach[e] = fa[e] === GEFUEGE_GESETZ.stein.nr || fa[e] === GEFUEGE_GESETZ.bett.nr ? 0 : 1;
+        return { z: z, flach: flach, cU: (2 * z.fugeU) / z.lM, cV: (2 * z.fugeV) / z.hM };
+    }
+    function _verbandFaktor(V, P, c0, c1, c2, fb, f) {
+        var z = V.z,
+            e1x = P[c1] - P[c0],
+            e1y = P[c1 + 1] - P[c0 + 1],
+            e1z = P[c1 + 2] - P[c0 + 2],
+            e2x = P[c2] - P[c0],
+            e2y = P[c2 + 1] - P[c0 + 1],
+            e2z = P[c2 + 2] - P[c0 + 2],
+            nx = e1y * e2z - e1z * e2y,
+            ny = e1z * e2x - e1x * e2z,
+            nz = e1x * e2y - e1y * e2x,
+            nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        nx /= nl;
+        ny /= nl;
+        nz /= nl;
+        var hl = Math.sqrt(nz * nz + nx * nx),
+            tx = hl > 0.02 ? nz / hl : 1,
+            tz = hl > 0.02 ? -nx / hl : 0,
+            sx = ny * tz,
+            sy = nz * tx - nx * tz,
+            sz = -ny * tx,
+            a = Math.abs(ny),
+            steht = 1 - (a <= 0.35 ? 0 : a >= 0.65 ? 1 : ((a - 0.35) / 0.3) * ((a - 0.35) / 0.3) * (3 - (2 * (a - 0.35)) / 0.3)),
+            nah = Math.max(0.05, Math.abs(fb[0] * nx + fb[1] * ny + fb[2] * nz)),
+            kU = Math.min(1, Math.max(1e-3, 1 - (z.tiefe * Math.abs(fb[0] * tx + fb[2] * tz)) / nah / (2 * z.fugeU))),
+            kV = Math.min(1, Math.max(1e-3, 1 - (z.tiefe * Math.abs(fb[0] * sx + fb[1] * sy + fb[2] * sz)) / nah / (2 * z.fugeV))),
+            cU = V.cU * steht,
+            cV = V.cV * steht;
+        for (var k = 0; k < 3; k++) {
+            var fU = 1 + (z.tonU[k] - 1) * kU,
+                fV = 1 + (z.tonV[k] - 1) * kV;
+            f[k] = 1 + (z.eins[k] * ((1 - cU + cU * fU) * (1 - cV + cV * fV) + cU * cV * (Math.min(fU, fV) - fU * fV)) - 1) * steht;
+        }
+        return f;
+    }
     function sichtTon(geoms, karte, marke) {
         var Gs = [],
-            Rn = [];
+            Rn = [],
+            Vb = [];
         for (var rolle in geoms) {
             var G = geoms[rolle];
             if (!G || !G.idx || !G.idx.length || !_tonTraegt(rolle)) continue;
             Gs.push(G);
             Rn.push(rolle);
+            Vb.push(_verbandSicht(G, rolle));
         }
+        var vf = [1, 1, 1];
         var aus = { k: [[0, 0, 0, 0], [0, 0, 0, 0]], alle: [0, 0, 0, 0] };
         if (karte) {
             aus.teil = new Float64Array(karte.n * 8);
@@ -4380,8 +4436,10 @@
                         wz = v0 * Pp[c0 + 2] + v1 * Pp[c1 + 2] + v2 * Pp[c2 + 2] + kk * nz - (lg.z || 0);
                     raum = _raumHimmelAm(dk, wx * lcs - wz * lsn, v0 * Pp[c0 + 1] + v1 * Pp[c1 + 1] + v2 * Pp[c2 + 1] + kk * ny - (lg.y || 0), wx * lsn + wz * lcs);
                 }
+                var Vt = Vb[tri[t2]],
+                    vfa = Vt && Vt.flach[tri[t2 + 1]] ? _verbandFaktor(Vt, Gs[tri[t2]].pos, c0, c1, c2, SICHT_BLICKE[b], vf) : null;
                 for (var ch = 0; ch < 3; ch++) {
-                    cv[ch] = (v0 * C2[c0 + ch] + v1 * C2[c1 + ch] + v2 * C2[c2 + ch]) * raum;
+                    cv[ch] = (v0 * C2[c0 + ch] + v1 * C2[c1 + ch] + v2 * C2[c2 + ch]) * raum * (vfa ? vfa[ch] : 1);
                     S[ch] += cv[ch];
                     aus.alle[ch] += cv[ch];
                 }
@@ -4519,8 +4577,10 @@
     // Soll dort zeigt — Soll-Mittel × Pixel der Stufe = Körper × Faktor + was die Stufe dort sonst zeichnet: ihre echten Teile und
     // Fern-Fenster in ihrer eigenen Farbe (kein Faktor färbt sie), die Körper ANDERER Teile mit deren Faktor (`paar`; darum `TON_LAEUFE` Läufe über alle
     // Flächen, jeder mit den Faktoren des vorigen). Der Faktor bleibt im Band ½..2 um Soll-Mittel/Körper-Mittel (was die Stufe sonst
-    // zeichnet, verschiebt ihn, es färbt ihn nie um) und in 1/64..16, auf dem Raster 2^-10 — eine Drift der Eingänge um 1 ULP kippt
-    // fast nie einen Faktor (Plattform-Probe). Ein Körper, den das Auge nur in der Fläche eines ANDEREN Teils sieht (der Deckel der
+    // zeichnet, verschiebt ihn, es färbt ihn nie um) und in 1/64..64, auf dem Raster 2^-10 — eine Drift der Eingänge um 1 ULP kippt
+    // fast nie einen Faktor (Plattform-Probe). Bis haus-ton-1 endete das Band bei 16: der weiße Giebel-Keil des Georgian trägt in der
+    // L2 den Körper im Ton des Backsteins (0,157 · 0,042 · 0,023) und braucht 5 · 17 · 26 — Grün und Blau klemmten, der Giebel
+    // stand in der Ferne gelb (b* 8,8 → 27,3, georgian/s1 L2 Wand ΔE 1,6). Ein Körper, den das Auge nur in der Fläche eines ANDEREN Teils sieht (der Deckel der
     // Wand unter einer Lücke der Dachhaut), trägt die Farbe, die das Soll dort zeigt, wo er am meisten steht; eine Fläche unter
     // `TON_PIXEL` gesehenen Pixeln bleibt, wie ihr Stoff sie färbt (der Stoff des Teils kommt aus dem Soll).
     var TON_PIXEL = 4,
@@ -4537,7 +4597,7 @@
             e;
         if (S.length !== I.length) throw new Error("fachwerk: das Soll des Stufen-Stoffs kennt " + S.length / 8 + " Teile, die Stufe " + R / 2);
         var band = function (x) {
-            return Math.min(16, Math.max(1 / 64, x));
+            return Math.min(64, Math.max(1 / 64, x));
         };
         var misst = function (q) {
             return S[q * 4 + 3] >= TON_PIXEL && E[q * 4 + 3] >= TON_PIXEL;
