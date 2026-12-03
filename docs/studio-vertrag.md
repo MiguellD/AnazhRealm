@@ -1246,7 +1246,8 @@ Umzug aus `fachwerk-core.js`): die Existenz der Orte `SIEDLUNG` und ihre Größe
 `rangSchluessel`, `RANG_WAND`, `rangWand`, `siedlungsGroesse`, die Stufen `stufeBis`, das Reich `siedlungsReich`, die Epoche
 `siedlungsEpoche`, die Zelle `siedlungsZelle`, die Städte `siedlungsStaedte`, die Dörfer an der Trasse `trassenOrte`, die Linie der Trasse `TRASSE_LINIE` und
 `trasseLinie` und die Rang-Welt `rangWelt`; die Stadt als Netz von Kacheln —
-`STADT_FUNKTION`, `STADT_NETZ`, `netzHash`, `kachelTore`, `kachelHaupt`, `kachelNetz`, die Ringe `stadtRinge`; ihre Form —
+`STADT_FUNKTION`, `STADT_NETZ`, `netzHash`, `kachelTore`, `kachelHaupt`, `kachelNetz`, der Wiederaufbau eines gefallenen
+Viertels `STADT_AUFBAU` und `aufbauNetz`, die Ringe `stadtRinge`; ihre Form —
 `STADT_FORM`, `stadtFormMemo`, `stadtProfil`, `stadtRadius`, `stadtLambda`, `stadtPlan`, `stadtFormAm`; ihr Ton — `stadtTonFeld`,
 `stadtTonAn`, `STADT_TON_ROLLEN`, `stadtTon`, `stadtKachelZahl`, `viertelWort`; die Leute eines Hauses `LEUTE_GESETZ` und `leuteVon`.
 Rein. Das Haus-Buch liest es je Ruf beim Namen (`stadtKern()` in fachwerk-core.js), es selbst liest Epochen, Dorf-Norm und Nutzung beim

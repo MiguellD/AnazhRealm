@@ -295,13 +295,24 @@ async function probe(GESCHICKT) {
     const JE = { weather: "rainy", set_season: "herbst", gravity: -9.8, terrain_steepness: 1, player_soul: "wesen", spawn_blueprint: "stein_block" };
     // der Leib wiegt nur im Band seines Gesetzes (`AnazhRealm.DSL_WERTE`): die Probe nimmt den Rand des Bands
     for (const [op, stat] of [["player_jump_power", "jumpPower"], ["player_speed", "speed"]]) JE[op] = r._koerperGesetzBand(stat).min;
+    // das erste Haus eines Orts, der als Plan v2 steht (der Kreis des Viertels liegt um es; ohne Ort steht der Kreis am Spieler und fällt laut)
+    const haus = (() => {
+        const C = st.worldMeta.settlementCells || {};
+        for (const k in C) {
+            const v = r._ortPlaene && r._ortPlaene.get(C[k].ort);
+            if (v && v.version === 2 && v.slots.length) return { x: v.ort.x + v.slots[0].x, z: v.ort.z + v.slots[0].z };
+        }
+        return null;
+    })();
     const W = (op, n) => ({
         name: JE[op] || (/^define_/.test(op) ? "wache_" + op.slice(7) : rolle(/^equip_/.test(op) ? op.slice(6) : "consumable")),
         value: JE[op] ?? (op === "terrain_base_height" ? st.terrainBaseHeight : 8), blueprintName: /boost/.test(op) ? rolle("consumable") : "wache_blueprint",
         archId: op === "remove_architecture" ? ["number", "string"].map((a) => bau(a)) : undefined, indexOrId: [0, st.creatures[0].userData.netId],
-        positionNode: wild(40), x: ich.x, y: ich.y - 1, z: ich.z + 3, count: 1, seed: 4711, radius: 1.5, t: 0.4, gier: 0,
+        positionNode: wild(40), x: op === "viertel_faellt" && haus ? haus.x : ich.x, y: ich.y - 1, z: op === "viertel_faellt" && haus ? haus.z : ich.z + 3, count: 1, seed: 4711, radius: 1.5, t: 0.4, gier: 0,
         // die Trasse (`trasse` x0 z0 x1 z1): ein Los lang (300 m ≥ SIEDLUNG.cellM 256), 300 m abseits des Spielers in der Wildnis
         x0: ich.x + 300, z0: ich.z + 300, x1: ich.x + 600, z1: ich.z + 300,
+        // das Viertel (`viertel_faellt` x z r): ein Kreis von 40 m um das erste Haus eines Orts, der steht (`haus`) — seine Häuser fallen
+        r: 40,
         color: "#88aaff", emotion: "happy", kind: "kiefer", what: "baum", height: 30, size: 8, durationSeconds: 30, scale: 1.2, label: "Probe",
         worldId: Object.keys(K.WORLD_REGISTRY)[0], slot: "tool", mode: "pfad", taskName: "wait", amount: 1, armorName: rolle("armor"), toolName: Object.keys(st.tools)[0],
         tagBonus: { lebendig: 0.2 }, tags: ["lebendig"], opClass, opName: K.OP_NAME_BY_CLASS[opClass], type: op === "apply_connection" ? "nail" : "tree",
