@@ -637,6 +637,9 @@ const foundryKanal = (() => {
         // DIE EINE PIPE: das animierte Gelenk des Meshes reist mit (Kreatur-Assets;
         // Pflanzen tragen das Feld nie — additiv, must-ignore).
         if (mesh.userData && mesh.userData.__assetJoint) out.joint = mesh.userData.__assetJoint;
+        // DIE LAGE DES STOFFS REIST MIT (leib-ruhe 23, additiv, must-ignore): seine Dicke über der Haut (foundry-core `__lage`) — das
+        // Drapieren legt die Stoffe eines Leibs in ihrer Folge (koerper `tuchDrapieren`). Andere Teile tragen das Feld nie.
+        if (mesh.userData && mesh.userData.__lage > 0) out.lage = mesh.userData.__lage;
         // DER SCHATTEN-TEIL REIST MIT (S3, 09.10., additiv, must-ignore): die Baum-L1 liefert ihren Wurf als eigenes Teil
         // (foundry-core tree[1].wurf, `teil: "schatten"`, Attribut aDeckt) — der Wirt zeichnet es nur in den Kaskaden.
         // Andere Teile tragen das Feld nie (ihre Replies bleiben byte-alt). Der drawRange-Vorsatz (`wurf`) ist gefallen.

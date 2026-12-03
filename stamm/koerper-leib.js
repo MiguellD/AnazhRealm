@@ -1315,6 +1315,7 @@ class AnazhRealm_koerper_leib {
             mesh.userData.sharedGeom = true;
             // Die Seh-Klasse des Stoffs steht am Teil: die Gelenk-Gestalt wählt mit ihr den Wurf-Teil (`wurf.seh`, S3).
             if (m.mat && typeof m.mat.seh === "string") mesh.userData.__seh = m.mat.seh;
+            if (m.lage > 0) mesh.userData.__lage = m.lage; // die Lage des Stoffs über der Haut (der Ofen, `__lage`)
             (teile[m.joint] || teile[rootName] || root).add(mesh);
             gebaut++;
         }
@@ -1529,6 +1530,7 @@ class AnazhRealm_koerper_leib {
         const kl = mat.userData && mat.userData.__klasse;
         const out = { kind: typeof kl === "string" && globalThis.__phytoCore.budgetLook(kl) ? kl : "unknown" };
         if (mesh.userData && mesh.userData.__assetJoint) out.joint = mesh.userData.__assetJoint;
+        if (mesh.userData && mesh.userData.__lage > 0) out.lage = mesh.userData.__lage; // die Folge der Lagen (koerper `tuchDrapieren`)
         out.mat = {
             roughness: typeof mat.roughness === "number" ? mat.roughness : 0.7,
             metalness: typeof mat.metalness === "number" ? mat.metalness : 0,
