@@ -2860,10 +2860,12 @@ async function starte() {
                 // nennt den Grund (das alte Buch bleibt); eine Linse, die am Wirt das alte Buch findet (`alt`), ebenso.
                 if (req.url === "/tausch") {
                     const t0 = Date.now();
-                    // ein Buch des Stamms (`datei`, heiss-tausch-2) tauscht durch `stammTausch`, ein Kern durch `kernTausch`
+                    // ein Buch des Stamms (`datei`, heiss-tausch-2) tauscht durch `stammTausch`, der Faden des Gesetzes durch
+                    // `fadenTausch`, ein Kern durch `kernTausch`
                     const o = await page.evaluate(
                         async (id, datei) => {
                             try {
+                                if (datei && datei === AnazhRealm.FADEN_QUELLE.faden) return { ok: await r.fadenTausch(datei) };
                                 return { ok: datei ? await r.stammTausch(datei) : await r.kernTausch(id) };
                             } catch (e) {
                                 return { fehler: String((e && e.message) || e) };
@@ -4035,6 +4037,9 @@ const STAMM_BUCH = /^stamm\/[\w-]+\.js$/;
 // DIE BÜCHER DER WURZEL (heiss-tausch-2 k4): was index.html als Skript der Wurzel lädt und kein Kern des Manifests ist (welt-licht.js)
 const wurzelBuecher = (html, manifest) =>
     [...String(html).matchAll(/src="([\w-]+\.js)[?"]/g)].map((m) => m[1]).filter((d) => !manifest.some((c) => c.scripts.includes(d)));
+// DER FADEN DES GESETZES (heiss-tausch-2 Scheibe D): die Datei, aus der Voxel-, Neben-, Planet- und Gau-Faden entstehen (stamm
+// `FADEN_QUELLE.faden`, gelesen am Stand der Landung) — sie tauscht heiß (`stammTausch` → `_fadenTausch`), nie lädt sie die Seite neu
+const fadenBuch = (quelle) => [...String(quelle).matchAll(/FADEN_QUELLE = Object\.freeze\(\{\s*faden: "([\w-]+\.js)"/g)].map((m) => m[1]);
 function folgePlan(dateien, manifest, wurzel = []) {
     const kerne = [];
     const laden = [];
@@ -4205,7 +4210,8 @@ async function folgeSchritt(lebt, von) {
     // (die Ursache ist nicht gelesen). Lädt die Landung die Seite neu, dann lädt die Folge sie VORHER einmal am alten Code — beide
     // Seiten des Vergleichs sind frisch geladen und zur Ruhe gekommen; ein heißer Tausch vergleicht die laufende Welt mit sich selbst
     const manifestZiel = JSON.parse(gitText("show", `${ziel}:cores.manifest.json`));
-    const plan = folgePlan(dateien, manifestZiel, wurzelBuecher(gitText("show", `${ziel}:index.html`), manifestZiel));
+    const faeden = fadenBuch(gitText("show", `${ziel}:stamm/gelaende-chunks.js`));
+    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(gitText("show", `${ziel}:index.html`), manifestZiel), ...faeden]); // prettier-ignore
     const beruehrt = plan.kerne.length || plan.laden.length || plan.stamm.length;
     const stand = () => folgeStand(lebt);
     const vor = !beruehrt ? null : plan.laden.length ? await rufe("/reload").then(() => folgeRuhe(stand), folgeOhneStand) : await stand().catch(folgeOhneStand);
@@ -4224,7 +4230,12 @@ async function folgeSchritt(lebt, von) {
     } else
         for (const [arg, kern] of [...plan.kerne.map((k) => [{ kern: k }, k]), ...plan.stamm.map((d) => [{ datei: d }, d])]) {
             const t = await rufe("/tausch", arg);
-            if (t.fehler) o.rot.push(`Tausch ${kern}: ${t.fehler}`);
+            if (t.fehler && faeden.includes(kern)) {
+                // DER FADEN, DER NICHT TAUSCHT (Scheibe D): die Welt spielt nie den alten Faden weiter — sie lädt neu, laut beim Namen
+                o.rot.push(`Tausch ${kern}: ${t.fehler}`);
+                await rufe("/reload");
+                o.tat.push(`neu geladen (${kern} — der Tausch des Fadens fiel)`);
+            } else if (t.fehler) o.rot.push(`Tausch ${kern}: ${t.fehler}`);
             else {
                 if (t.alt && t.alt.length) o.rot.push(`Tausch ${kern}: am Wirt hält das alte Buch — ${t.alt.join(", ")}`);
                 o.tat.push(t.neuGeladen ? `${kern} neu geladen (${t.stehtMs} ms)` : `${kern} heiß getauscht (${t.stehtMs} ms)`);
@@ -4273,6 +4284,13 @@ async function folgeBefehl() {
         soll(["stamm/siedlung-bewohner.js", "index.html"], "", "index.html", "stamm/siedlung-bewohner.js");
         soll(["index.html", "worlds/fachwerk/index.html", ".gitignore"], "", "index.html,worlds/fachwerk/index.html");
         soll(["welt-licht.js", "koerper-core.js"], "koerper", "", "welt-licht.js");
+        // der Faden des Gesetzes tauscht heiß: sein Name kommt aus der Quelle des Stamms, nie aus einer Liste der Werkbank
+        const faden = fadenBuch('AnazhRealm.FADEN_QUELLE = Object.freeze({\n    faden: "voxel-worker.js",\n    kerne: []');
+        if (faden.join() !== "voxel-worker.js") f.push(`fadenBuch = [${faden.join()}], Soll [voxel-worker.js]`);
+        {
+            const p = folgePlan(["voxel-worker.js", "stamm/dienst.js"], M, faden);
+            if (p.laden.length || p.stamm.join() !== "voxel-worker.js,stamm/dienst.js") f.push(`folgePlan(voxel-worker.js) = laden [${p.laden.join()}] stamm [${p.stamm.join()}], Soll laden [] stamm [voxel-worker.js,stamm/dienst.js]`); // prettier-ignore
+        }
         // DIE PROBE DER LANDUNG in einem Wegwerf-Klon: Vorlauf (keine Probe) · sauberer Dreiweg · echter Konflikt beim Pfad ·
         // gelöscht ↔ geändert · ein Wurf von git ist ein Werkzeug-Fehler, nie ein Konflikt
         {

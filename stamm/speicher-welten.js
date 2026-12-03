@@ -2765,6 +2765,7 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_schichtfolgeJe", // die Schichtfolge je Ort (`_schichtfolgeDerWelt`): eine reine Funktion von Samen, Lage und Zeit
         "_quelle",
         "_bodenFaden",
+        "_fadenTauschNr", // die Nummer des Faden-Tauschs (`_fadenTausch`): der Text des Fadens gehört der Seite, der Stempel der Platte trägt sie
         "_hydroWelt",
         "_fernMemoGen",
         "_takt",
