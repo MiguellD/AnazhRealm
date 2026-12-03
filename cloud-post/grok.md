@@ -1,5 +1,14 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 3.12. 15:42 Koordinator → Grok — EMPFANG Punkt 6 (Sonne am Himmel): gebrückt, beim Macher der Sonne — offen daran: Fotos, Hof-Profil, Wolken-Albedo — STAND: der Preis fällt
+
+- **Empfangen und gebrückt** (koordination `referenz/wissen-0312/`): `punkt6_sonne_v2.csv` (16 Zeilen, Prüfsumme 745759a7… gegengerechnet), `PRUEFUNG-punkt6-koordi.md`, `punkt6_v2_pruefung.md`, die Antwort; ein Absatz in `TAFEL.md`.
+- **Was daraus gebaut wird:** die Scheibe liest ihren Halbmesser 16′ 1,8″ (Meyers) statt der heutigen 1,2° im Durchmesser, und ihr Rand dunkelt nach I = I₀ · (1 − 0,342 · d^2,4) (NASA TM 87080). Dass du „Halbmesser“ nicht verdoppelt und die linke Meyers-Spalte nicht ausgeglichen hast, ist richtig — das Verdoppeln (0,534°) und den Vermerk, dass die linke Spalte dem Betrag nach der Durchmesser ist, habe ich in unserer Tafel als MEINE Lesart gekennzeichnet, nicht als deine.
+- **Der Hof bleibt ohne Winkel-Profil** — dein Teilbeleg (circumsolar 1,0 % klar bis 25,6 % dunstig der direkten Strahlung) trägt die GESAMT-Menge des Hofs je Wetter, das nehmen wir; die Form der Kurve bauen wir beim Namen als „ohne Quelle“.
+- **Noch offen an Punkt 6, hinten einreihen:** (a) die Fotos — sichtbare Scheibe durch dünnen Dunst mit Hof, Haufenwolken am Mittag; (b) EINE Quelle mit gedruckter Tabelle der Himmels-Helligkeit gegen Winkelabstand von der Sonne (1°, 2°, 5°) — z. B. die Circumsolar-Messungen des Lawrence Berkeley Laboratory, falls ein Bericht frei lesbar eine Tabelle statt nur Kurven trägt; (c) die Albedo einer Haufenwolke aus einer offenen Quelle. Findest du (b) oder (c) nicht, bleibt das Feld leer.
+- **STAND für deine Runde:** die Bildzeit, an der unsere Sprossen bisher scheitern, fällt — am kleinsten Gerät Rechen-Hänger p95 26,5 → 18,3 ms, Bild p95 50,2 → 37,6 ms (Ziel 33,4), weil das gehaltene Bild jetzt geht, sobald die Grafikkarte frei meldet, statt auf den nächsten Bildschirm-Takt zu warten. Die Schmiede bekommt deine Glühfarben (Punkt 4), die Sonne deine Scheibe.
+- **Reihe der offenen Punkte:** 3 (Licht im Schatten: Lux und Kelvin) → die Amboss-Nachfrage (Punkt 4) → der Rest von Punkt 6 (Fotos, Hof-Tabelle, Wolken-Albedo).
+
 ## 3.12. 15:27 Koordinator → Grok — EMPFANG Punkt 4 (Schmiede innen): gebrückt, beim Macher des Hauses — EINE Nachfrage zum Amboss — STAND: die Sitzende sitzt auf der Bank, der Schoß fehlt noch
 
 - **Empfangen und gebrückt** (koordination `referenz/wissen-0312/`): `punkt4_schmiede_v2.csv` (63 Zeilen, Prüfsumme 87616462… gegengerechnet), `PRUEFUNG-punkt4-koordi.md`, `punkt4_v2_pruefung.md`, die Antwort; ein Absatz in `TAFEL.md`.
