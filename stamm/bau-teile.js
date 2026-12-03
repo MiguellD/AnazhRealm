@@ -44,6 +44,16 @@ class AnazhRealm_bau_teile {
                 sanitized.refName = p.refName;
             }
             if (typeof p.color === "number") sanitized.color = p.color | 0;
+            // DAS HOLZ DES TEILS (baukasten-holz K1): "art:behandlung" des Holz-Gesetzes (schmiede-core `holzSpec` urteilt; ein
+            // unbekanntes Wort fällt mit dem Teil-Wort, nie still auf ein anderes Holz)
+            if (typeof p.holz === "string") {
+                try {
+                    globalThis.__schmiedeCore.STOFF_GESETZ.holzSpec(p.holz);
+                    sanitized.holz = p.holz;
+                } catch (e) {
+                    return { ok: false, reason: "holz_unbekannt:" + p.holz };
+                }
+            }
             if (Number.isFinite(p.opacity) && p.opacity > 0 && p.opacity <= 1) sanitized.opacity = p.opacity;
             // Welle 4 Phase 1 — Material-Referenz. Muss auf eine registrierte
             // Material-Definition zeigen; unbekannter Name fällt still auf
@@ -1857,14 +1867,14 @@ class AnazhRealm_bau_teile {
         add("cone", bodyMat, 0, 2.85, -0.45, 1.9, 1.3, 1.5, { color: stoneCol });
         add("cylinder", bodyMat, 0, 3.8, -0.45, 0.55, 1.1, 0.55, { segments: 10, color: stoneCol });
         // (4) Amboss — eisen-Block + Horn auf einem Holz-Stumpf, neben dem Herd.
-        add("cylinder", "holz", 1.55, 0.45, 0.6, 0.55, 0.9, 0.55, { segments: 8, color: 0x6e4a28 });
+        add("cylinder", "holz", 1.55, 0.45, 0.6, 0.55, 0.9, 0.55, { segments: 8, holz: "buche:roh" });
         add("box", anvilMat, 1.55, 1.05, 0.6, 0.5, 0.32, 1.0, { color: anvilCol });
         add("cone", anvilMat, 1.55, 1.05, 1.32, 0.32, 0.7, 0.32, {
             rotation: { x: Math.PI / 2, y: 0, z: 0 },
             color: anvilCol,
         });
         // (5) Blasebalg — ein Holz-Keil an der Herd-Seite (die Luft-Pumpe).
-        add("box", "holz", -1.15, 0.8, 0, 0.5, 0.6, 1.1, { color: 0x6e4a28 });
+        add("box", "holz", -1.15, 0.8, 0, 0.5, 0.6, 1.1, { holz: "buche:geoelt" });
         return P;
     }
 
@@ -2110,7 +2120,6 @@ class AnazhRealm_bau_teile {
         parts.push({
             shape: "cylinder",
             material: "holz",
-            color: 0x6e4a28,
             position: { x: 0, y: bodyY + bodyH * 0.49, z: 0 },
             size: { x: 0.14, y: 0.11, z: 0.14 },
             segments: 8,
@@ -2231,6 +2240,9 @@ class AnazhRealm_bau_teile {
             // Farbe: explizites part.color (Werkstatt-Wahl) vor der Material-Farbe, sonst Weiß. Präzision
             // moduliert die Helligkeit (0.6 + 0.4·precision) — roh gebaut wirkt matt, poliert voll.
             let baseColor = typeof part.color === "number" ? part.color : null;
+            // ein Teil aus Holz trägt die Farbe seiner Art und Behandlung (baukasten-holz K1: das Holz-Gesetz, `part.holz`)
+            if (baseColor === null && part.material === "holz" && typeof part.holz === "string")
+                baseColor = globalThis.__schmiedeCore.STOFF_GESETZ.holzBild(part.holz).hex;
             const partMatDef =
                 typeof part.material === "string" && this.state.materials ? this.state.materials[part.material] : null;
             if (baseColor === null && partMatDef && typeof partMatDef.color === "number") {

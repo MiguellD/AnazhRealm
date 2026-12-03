@@ -129,9 +129,10 @@
                 metalness: 0.05,
                 envMapIntensity: 0.4,
             }),
+            // der Schaft ist geölte Esche (das Holz-Gesetz, baukasten-holz K1; bis K1 0x6b4a2a ohne Art)
             wood: new THREE.MeshStandardMaterial({
-                color: 0x6b4a2a,
-                roughness: 0.66,
+                color: STOFF_GESETZ.holzBild("esche:geoelt").hex,
+                roughness: STOFF_GESETZ.holzBild("esche:geoelt").rauheit,
                 metalness: 0.05,
                 envMapIntensity: 0.6,
             }),
@@ -453,7 +454,18 @@
     // kg/m³ — Längen in m ⇒ Masse in kg (realer Maßstab). Die Nicht-Metalle (Schaft, Griff-Wicklung); jedes Metall wiegt
     // nach der EINEN Stoff-Zeile MAT (metallRho) — halten-gesetz 22.10.: RHO.stahl und RHO.bronze fielen, die Masse einer
     // Bronze-Klinge (Urvolk) wog als Stahl, ihre Schneide (edgeBeta) urteilte schon als Bronze.
-    const RHO = { holz: 720, griff: 2600 };
+    // RHO.holz: der Schaft jedes Werkzeugs und jeder Waffe ist ESCHE (der Stiel des Werkzeugs, The Wood Database: „tool handles“) —
+    // ein Zugriff auf ihre Zeile im Stoff-Gesetz (baukasten-holz K1; bis dahin stand hier 720 ohne Art).
+    const RHO = { griff: 2600 };
+    Object.defineProperty(RHO, "holz", {
+        enumerable: true,
+        get: function () {
+            return STOFF_GESETZ.zeile("esche").rho;
+        },
+        set: function (v) {
+            STOFF_GESETZ.zeile("esche").rho = +v;
+        },
+    });
 
     // ════════════════════════════════════════════════════════════════════
     // LOFT — die Klinge: Schnittringe entlang der (evtl. gekrümmten) Mittellinie
@@ -849,10 +861,14 @@
     //   Schaft (langer Holzgriff) + montierter Kopf am +X-Ende. Masse → Integral.
     // ════════════════════════════════════════════════════════════════════
     // Holz: Maserung (Faser-Streifen entlang X) + Griff-Verschleiß (Handpolitur, dunkel wo gehalten)
+    // DIE MASERUNG DES SCHAFTS liest die Art (baukasten-holz K1, STOFF_GESETZ `holzMaser` der Esche): der Streifen der Fladerung
+    // längs im Takt ihrer Breite `fleder[0]`, das feine Korn im Takt zweier Jahrringe, die Stärke der Kontrast Früh- gegen Spätholz.
+    // Bis K1 standen hier 36 und 150 je Meter und ± 20 % ohne Art.
     function holzHaut(ang, x, gf) {
+        const H = STOFF_GESETZ.holzMaser("esche");
         const streak =
-            hnoise(Math.cos(ang) * 2.4, Math.sin(ang) * 2.4, x * 36) * 0.5 + hnoise(1.7, 0.3, x * 150) * 0.28;
-        const lite = 1 + streak * 0.2;
+            hnoise(Math.cos(ang) * 2.4, Math.sin(ang) * 2.4, x / H.fleder[0]) * 0.5 + hnoise(1.7, 0.3, x / (2 * H.ring)) * 0.28;
+        const lite = 1 + streak * H.kontrast;
         // W5: die Holz-Haut ist die MODULATION um die Stoff-Farbe (Maserung ±20 %, Politur) — die Albedo trägt der Stoff
         // (M.wood, FARB-GESETZ), gebacken in `woodColors`. Bis W5 stand hier ein eigenes Braun (0,4/0,285/0,16), das das
         // Labor noch einmal mit der Holz-Farbe multiplizierte (0,10) und die Welt roh trug (0,30).
@@ -2834,7 +2850,14 @@
     } // die Kultur-Metalle koppeln an die Material-Gesetze
     // ── BOGENMAT: elastische Konstanten der Wurfarm-Materialien (E=Steifigkeit, dehnung=max Biegung vor Bruch) ──
     const BOGENMAT = {
-        holz: { E: 1.0, dehnung: 1.0, rho: 720 },
+        // die Dichte des Holz-Arms ist die Zeile der Esche (baukasten-holz K1; bis K1 720 ohne Art)
+        holz: {
+            E: 1.0,
+            dehnung: 1.0,
+            get rho() {
+                return STOFF_GESETZ.zeile("esche").rho;
+            },
+        },
         eibe: { E: 0.85, dehnung: 1.35, rho: 670 },
         horn_sehne: { E: 1.35, dehnung: 1.8, rho: 1050 },
     };
@@ -2895,8 +2918,21 @@
             blech:      [null,                 "metall",      null,  7e10,    1.5e8,  2.5e8,  null,   null, 460,  1723,   0.001, 0.44],
             // Gestein und Gewachsenes: gemessen als Ganzes (ihr Gefüge ist kein Massen-Anteil zweier Phasen)
             stein:      [null,                 "gestein",     2650,  5e10,    1.3e8,  1e7,    null,   null, 790,  1500,   0.01, 0.85],
-            holz:       [null,                 "faser",       null,  1.1e10,  5e7,    9e7,    null,   null, 1700, null,   0.01, 0.84],
-            leder:      [null,                 "faser",       860,   2e8,     1e7,    2e7,    null,   null, 1500, null,   0.1, 0.4],
+            // DIE HOLZARTEN (baukasten-holz K1): je Art EINE Zeile, die Zahlen gemessen an fehlerfreien Proben bei 12 % Feuchte
+            // (The Wood Database, R. B. Meier — die Mittel der Literatur je Art): ρ das Darr-Gewicht bei 12 %, E der E-Modul
+            // längs, σ_y die Druckfestigkeit längs der Faser (das gedrungene Glied zerdrückt an ihr), σ_B die Biege-Bruchfestigkeit
+            // (MOR). Eiche (Quercus robur) 675 · 10,6 GPa · 46,3 · 97,1 MPa; Buche (Fagus sylvatica) 710 · 14,31 · 57 · 110,1;
+            // Esche (Fraxinus excelsior) 680 · 12,31 · 51 · 103,6; Fichte (Picea abies) 405 · 9,7 · 35,5 · 63; Kiefer (Pinus
+            // sylvestris) 550 · 10,08 · 41,5 · 83,3; Lärche (Larix decidua) 575 · 11,8 · 52 · 90. Die Wärme c 1 700 J/(kg·K) und
+            // die Dämpfung η 0,01 (Eiche 0,008–0,01, Cremer–Heckl) gelten der Klasse — je Art ohne Quelle; die Rauheit 0,84 ohne
+            // Exemplar (MERL kennt kein rohes Holz). `holz` ist keine Zeile mehr: der Name nennt die Art der Vorgabe (`HOLZ.vorgabe`).
+            eiche:      [null,                 "faser",       675,   1.06e10, 4.63e7, 9.71e7, null,   null, 1700, null,   0.01, 0.84],
+            buche:      [null,                 "faser",       710,   1.431e10, 5.7e7, 1.101e8, null,  null, 1700, null,   0.01, 0.84],
+            esche:      [null,                 "faser",       680,   1.231e10, 5.1e7, 1.036e8, null,  null, 1700, null,   0.01, 0.84],
+            fichte:     [null,                 "faser",       405,   9.7e9,   3.55e7, 6.3e7,  null,   null, 1700, null,   0.01, 0.84],
+            kiefer:     [null,                 "faser",       550,   1.008e10, 4.15e7, 8.33e7, null,  null, 1700, null,   0.01, 0.84],
+            laerche:    [null,                 "faser",       575,   1.18e10, 5.2e7,  9e7,    null,   null, 1700, null,   0.01, 0.84],
+            leder:     [null,                 "faser",       860,   2e8,     1e7,    2e7,    null,   null, 1500, null,   0.1, 0.4],
             knochen:    [null,                 "faser",       1900,  1.8e10,  1.7e8,  1.3e8,  null,   null, 1300, null,   0.02, 0.9],
             fleisch:    [null,                 "gewebe",      null,  1e6,     1e5,    3e5,    null,   null, 3500, null,   0.3, 0.9],
             leib:       [null,                 "gewebe",      null,  1e6,     1e5,    3e5,    null,   null, 3500, null,   0.3, 0.9],
@@ -2916,7 +2952,7 @@
             gras:       [null,                 "faser",       350,   5e7,     1e6,    1e7,    null,   null, 1800, null,   0.3, 0.9]
         };
         // die Dichte als Eintrag eines anderen Gesetzbuchs (der Wirt verbindet sie beim Bau seiner Tafel) bzw. dieses Kerns
-        var RHO_VON = { wasser: "vehicle:FAHR.wasser.rho", blech: "vehicle:FAHR.huelleDichte × FAHR.wasser.rho", fleisch: "tetrapoda:MASSSTAB.dichteKgM3", leib: "koerper:LEIB.dichteKgM3", holz: "schmiede:RHO.holz" };
+        var RHO_VON = { wasser: "vehicle:FAHR.wasser.rho", blech: "vehicle:FAHR.huelleDichte × FAHR.wasser.rho", fleisch: "tetrapoda:MASSSTAB.dichteKgM3", leib: "koerper:LEIB.dichteKgM3" };
         var SPALTEN = ["rho", "E", "sigY", "sigB", "n", "abbe", "c", "tSchmelz", "eta", "rauheit", "q"];
         // LEGIERUNG UND VERBUND: `teile` Massen-Anteile von Zeilen. Stahl und Schmiede-Eisen sind Eisen mit `C` Massen-%
         // Kohlenstoff, gebunden als Zementit (die Stöchiometrie aus den molaren Massen, `karbid`); in der Bronze löst sich das
@@ -3368,9 +3404,132 @@
         });
         // der Gefrierpunkt des Wassers IST die Phasen-Grenze des Eises (EINE Zahl an zwei Zeilen)
         Object.defineProperty(ZEILEN.eis, "tSchmelz", { enumerable: true, get: function () { return ZEILEN.wasser.tSchmelz; }, set: function (v) { ZEILEN.wasser.tSchmelz = v; } });
-        // das Holz wiegt, was dieser Kern wiegt (RHO.holz — ein Zugriff, keine zweite Zahl)
-        Object.defineProperty(ZEILEN.holz, "rho", { enumerable: true, get: function () { return RHO.holz; }, set: function (v) { RHO.holz = +v; } });
+        // ════ DAS HOLZ (baukasten-holz K1) — EIN Werkstoff, viele Arten: die Zeile der Art trägt Physik UND Bild ════
+        //   `holz` ist der Name der Vorgabe-Art (jeder Aufrufer, der „holz“ sagt, liest die Zeile der Eiche — Spalte für Spalte ein
+        //   Zugriff, kein Zwilling). Das BILD der Art: die Farbe der frisch gehobelten Fläche in CIELAB (D65), gemessen —
+        //   Eiche L* 68,1 a* 10,2 b* 21,4 (Dzurenda 2018, BioResources 13(1) 1525, Tab. 3, unbehandelt) · Buche 75,96 · 6,62 · 17,63
+        //   (Liu, Keller u. a. 2005, „Studies on European beech, Part 1“, Kernholz-frei) · Fichte 84,16 · 3,72 · 19,54 und Kiefer
+        //   81,19 · 3,65 · 23,93 (Oberhofnerová u. a. 2017, Maderas 19(4), Tab. 1, vor der Bewitterung) · Lärche L* 71 (Kržišnik u. a.
+        //   2018, Forests 9(8) 488 — der Literaturwert am Beginn; a*, b* ohne Quelle) · Esche ohne Quelle (hell, „light brown“).
+        //   DIE MASERUNG der Art (`maser`): Jahrring-Breite `ring` (m) und der Kontrast Früh- gegen Spätholz `kontrast` (Anteil der
+        //   Helligkeit) — ringporig/Nadelholz kräftig, zerstreutporig (Buche) schwach; `fleder` die Fladerung des Tangentialschnitts
+        //   [quer, längs] in m (3–6 cm × 0,5–1,5 m, die Zahl des Fachwerk-Gefüges; Holzbau-Handbuch). Ring und Kontrast ohne Quelle.
+        //   Die Shader bleiben je Ort (der Kern meshfrei, der Stoff der Welt in TSL), ihre Zahlen kommen von hier (`holzMaser`).
+        //   DIE BEHANDLUNG ist keine Zeile, sie ist eine Ableitung der Zeile (`holzBild`): roh · geölt (Leinöl feuert an: dunkler
+        //   und satter — qualitativ gemessen an Leinöl auf Buche und Fichte, die Zahl ohne Quelle) · geteert, gekalkt und die
+        //   Anstriche (Falunrot, Ochsenblut, Umbra) decken die Fläche mit ihrem Pigment (Lab, ohne Messung: die Töne der Paletten
+        //   bis K1) · verwittert (das Silber des bewitterten Holzes, USDA Wood Handbook 2021 Kap. 16, Feist 1983: sRGB 0x6b665e, das
+        //   Grau-Ende L* 53–57 nach Kržišnik 2018: Fichte ΔL* 26,5 in vier Jahren). DAS ALTER unter Dach dunkelt das Holz nach
+        //   (Licht + Oxidation: Vergilben) — L* sinkt um den Anteil `nach.anteil` 0,32, Zeitmaß `nach.jahre` 25 a: ohne Quelle (die Eiche
+        //   endet bei L* 46, der Zahl, die das Haus-Buch als `STOFF_ALTER.holz.dunkel` trug; jede Art behält ihren Abstand). Ohne Wort steht ein Holz im Alter des Bestands
+        //   (`bestand` 100 a). Eine Spec ist "art:behandlung" (Teile ohne Wort: die Vorgabe) — EIN Schlüssel für Haus, Wagen,
+        //   Werkstatt, Arena.
+        var HOLZ = {
+            vorgabe: "eiche",
+            // ohne Wort ist ein Holz im Gebrauch geölt (Leinöl, Wachs: das Möbel, das Werkzeug, der Wagen — ohne Quelle)
+            behandlung: "geoelt",
+            bestand: 100,
+            arten: {
+                eiche: { lab: [68.1, 10.2, 21.4], maser: { ring: 0.003, kontrast: 0.12, fleder: [0.045, 0.9] } },
+                buche: { lab: [75.96, 6.62, 17.63], maser: { ring: 0.003, kontrast: 0.05, fleder: [0.03, 0.6] } },
+                esche: { lab: [78, 5, 18], maser: { ring: 0.003, kontrast: 0.12, fleder: [0.045, 0.9] } },
+                fichte: { lab: [84.16, 3.72, 19.54], maser: { ring: 0.004, kontrast: 0.18, fleder: [0.05, 1.1] } },
+                kiefer: { lab: [81.19, 3.65, 23.93], maser: { ring: 0.004, kontrast: 0.2, fleder: [0.05, 1.0] } },
+                laerche: { lab: [71, 9, 24], maser: { ring: 0.003, kontrast: 0.22, fleder: [0.045, 1.0] } }
+            },
+            nach: { anteil: 0.32, jahre: 25 },
+            // das Öl: L* × `L`, Chroma × `chroma`, die Rauheit der geölten Fläche `rauheit` (die Zahl des Schafts der Schmiede bis K1)
+            oel: { L: 0.78, chroma: 1.1, rauheit: 0.66 },
+            silber: 0x6b665e,
+            // das Wetter: 95 % des Grau nach `jahre` (Gang 1 − e^(−3t/jahre)), das Grau-Ende L* `hell` (Kržišnik 2018); über die
+            // Jahrhunderte dunkelt das Grau nach L* `dunkel` in `dunkelJahre` (ohne Messung, die Zahl des Haus-Buchs)
+            wetter: { jahre: 4, hell: [53, 57], dunkel: 46, dunkelJahre: 250 },
+            // die deckenden Behandlungen: das Pigment in Lab und der Anteil, den es deckt
+            decke: {
+                geteert: { lab: [22, 6, 12], deckung: 0.9 },
+                gekalkt: { lab: [92, 0, 5], deckung: 0.85 },
+                falunrot: { lab: [38.1, 38.7, 30.7], deckung: 0.95 },
+                ochsenblut: { lab: [30, 28, 20], deckung: 0.9 },
+                umbra: { lab: [31.3, 5.5, 15.3], deckung: 0.85 }
+            },
+            behandlungen: ["roh", "geoelt", "geteert", "gekalkt", "falunrot", "ochsenblut", "umbra", "verwittert"]
+        };
+        Object.keys(HOLZ.arten).forEach(function (a) { if (!ZEILEN[a]) throw new Error("STOFF-GESETZ: die Holzart " + a + " trägt keine Zeile"); });
+        // `holz` IST die Vorgabe-Art in ihrer Vorgabe-Behandlung: jede Spalte ein Zugriff auf ihre Zeile (wer `holz` setzt, setzt die
+        // Eiche) — nur die Rauheit ist die der behandelten Fläche (geölt: `HOLZ.oel.rauheit`, sonst die Zeile), dieselbe Zahl, die
+        // `holzBild("holz")` dem Bild gibt (bis dahin las der Welt-Stoff die rohe Spalte 0,84 unter der Farbe des geölten Holzes)
+        ZEILEN.holz = (function () {
+            var z = { name: "holz", art: HOLZ.vorgabe, rhoVon: null };
+            var oel = function () { return HOLZ.behandlung === "geoelt"; };
+            ["formel", "bindung"].concat(SPALTEN, ["schall", "metall"]).forEach(function (k) {
+                if (k === "rauheit")
+                    return Object.defineProperty(z, k, { enumerable: true, get: function () { return oel() ? HOLZ.oel.rauheit : ZEILEN[HOLZ.vorgabe].rauheit; }, set: function (v) { if (oel()) HOLZ.oel.rauheit = v; else ZEILEN[HOLZ.vorgabe].rauheit = v; } });
+                Object.defineProperty(z, k, { enumerable: true, get: function () { return ZEILEN[HOLZ.vorgabe][k]; }, set: function (v) { ZEILEN[HOLZ.vorgabe][k] = v; } });
+            });
+            return z;
+        })();
+        // CIELAB (D65) → lineares sRGB, geklemmt (IEC 61966-2-1, CIE 15:2004)
+        function labLin(lab) {
+            var fi = function (t) { return t > 6 / 29 ? t * t * t : 3 * (6 / 29) * (6 / 29) * (t - 4 / 29); };
+            var fy = (lab[0] + 16) / 116, X = 0.95047 * fi(fy + lab[1] / 500), Y = fi(fy), Z = 1.08883 * fi(fy - lab[2] / 200);
+            return [3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z, -0.969266 * X + 1.8760108 * Y + 0.041556 * Z, 0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z].map(function (v) { return Math.max(0, Math.min(1, v)); });
+        }
+        function linLab(c) {
+            var f = function (t) { return t > Math.pow(6 / 29, 3) ? Math.cbrt(t) : t / (3 * (6 / 29) * (6 / 29)) + 4 / 29; };
+            var X = (0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2]) / 0.95047, Y = 0.2126729 * c[0] + 0.7151522 * c[1] + 0.072175 * c[2], Z = (0.0193339 * c[0] + 0.119192 * c[1] + 0.9503041 * c[2]) / 1.08883;
+            return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
+        }
+        function hexLin(h) {
+            return [(h >> 16) & 255, (h >> 8) & 255, h & 255].map(function (v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+        }
+        function linHex(c) {
+            var h = 0;
+            for (var k = 0; k < 3; k++) { var v = c[k] <= 0.0031308 ? c[k] * 12.92 : 1.055 * Math.pow(c[k], 1 / 2.4) - 0.055; h = h * 256 + Math.max(0, Math.min(255, Math.round(v * 255))); }
+            return h;
+        }
+        // die Spec "art:behandlung" → { art, beh } (ohne Art die Vorgabe, `holz` ist die Vorgabe); ein unbekanntes Wort bricht laut
+        function holzSpec(spec) {
+            var t = String(spec == null ? "" : spec).split(":"), art = t[0] || HOLZ.vorgabe, beh = t[1] || HOLZ.behandlung;
+            if (art === "holz") art = HOLZ.vorgabe;
+            if (!HOLZ.arten[art]) throw new Error("HOLZ: die Art „" + art + "“ steht nicht in der Tafel (" + Object.keys(HOLZ.arten).join(" · ") + ")");
+            if (HOLZ.behandlungen.indexOf(beh) < 0) throw new Error("HOLZ: die Behandlung „" + beh + "“ kennt das Gesetz nicht (" + HOLZ.behandlungen.join(" · ") + ")");
+            return { art: art, beh: beh };
+        }
+        // DAS BILD EINES HOLZES: Art × Behandlung × Alter (Jahre unter Dach; ohne Wort der Bestand) → { lab, lin, hex, rauheit }
+        function holzBild(spec, alter) {
+            var s = holzSpec(spec), A = HOLZ.arten[s.art], t = alter == null ? HOLZ.bestand : Math.max(0, +alter);
+            if (s.beh === "verwittert") {
+                var si = hexLin(HOLZ.silber), sL = linLab(si), L0 = 0.5 * (HOLZ.wetter.hell[0] + HOLZ.wetter.hell[1]);
+                var lv = labLin([L0, sL[1], sL[2]]);
+                return { art: s.art, beh: s.beh, lab: [L0, sL[1], sL[2]], lin: lv, hex: linHex(lv), rauheit: ZEILEN[s.art].rauheit };
+            }
+            var g = 1 - Math.exp(-t / HOLZ.nach.jahre);
+            var lab = [A.lab[0] * (1 - HOLZ.nach.anteil * g), A.lab[1], A.lab[2]], rau = ZEILEN[s.art].rauheit;
+            if (s.beh === "geoelt") (lab = [lab[0] * HOLZ.oel.L, lab[1] * HOLZ.oel.chroma, lab[2] * HOLZ.oel.chroma]), (rau = HOLZ.oel.rauheit);
+            var D = HOLZ.decke[s.beh];
+            if (D) lab = [0, 1, 2].map(function (i) { return lab[i] + (D.lab[i] - lab[i]) * D.deckung; });
+            var lin = labLin(lab);
+            return { art: s.art, beh: s.beh, lab: lab, lin: lin, hex: linHex(lin), rauheit: rau };
+        }
+        // eine deckende Behandlung über einer gegebenen Farbe (linear): der Teer der Kirche über dem Holz des Wetters
+        function holzDecke(lin, beh) {
+            var D = HOLZ.decke[beh];
+            if (!D) throw new Error("HOLZ: „" + beh + "“ ist keine deckende Behandlung (" + Object.keys(HOLZ.decke).join(" · ") + ")");
+            var lab = linLab(lin);
+            return labLin([0, 1, 2].map(function (i) { return lab[i] + (D.lab[i] - lab[i]) * D.deckung; }));
+        }
+        // die Maserung der Art (die Zahlen jedes Maser-Shaders) und die Zeile ihrer Physik
+        function holzMaser(spec) { return HOLZ.arten[holzSpec(spec).art].maser; }
+        // DIE TRAGENDE LÄNGE eines Bretts (first principles, baukasten-holz K1): der Balken auf zwei Stützen unter der Last q (N/m je
+        //   m Breite) biegt bis σ_B ÷ Sicherheit: M = q·L²/8 = σ·W, W = b·h²/6 → L = √(8·σ·h² ÷ (6·q)) je Meter Breite; die
+        //   Durchbiegung L/300 (5·q·L⁴ ÷ (384·E·I)) begrenzt ebenso — das Kleinere. `sicher` des Rufers (Holz: 3).
+        function holzSpann(spec, h, q, sicher) {
+            var z = ZEILEN[holzSpec(spec).art], s = z.sigB / (sicher > 0 ? sicher : 3), I = (h * h * h) / 12;
+            var Lb = Math.sqrt((8 * s * h * h) / (6 * q)), Ld = Math.cbrt((384 * z.E * I) / (5 * q * 300));
+            return Math.min(Lb, Ld);
+        }
         return {
+            HOLZ: HOLZ, holzSpec: holzSpec, holzBild: holzBild, holzDecke: holzDecke, hexLin: hexLin, linHex: linHex, holzMaser: holzMaser, holzSpann: holzSpann, labLin: labLin, linLab: linLab,
             ELEMENTE: ELEMENTE, SPALTEN: SPALTEN, ZEILEN: ZEILEN, LINIE: LINIE, KANAL: KANAL,
             zeile: zeile, molMasse: molMasse, mische: mische, brechzahl: brechzahl, kanaele: kanaele, fresnel0: fresnel0,
             bogenGrad: bogenGrad, schall: schall, tragSpannung: tragSpannung, verbinde: verbinde,
@@ -4543,7 +4702,8 @@
     // urteilt das Mittel je Stoff): die Hölzer der Gestelle, Stroh und Seil, das Leder der Polster, die Lacke der Ziele.
     // prettier-ignore
     var ARENA_FARBE = {
-        holz: 0x6b4f2f, holzDunkel: 0x5a4430, holzHell: 0x8e7860, weide: 0x9a8a4a, bambus: 0x86a544, bambusKnoten: 0x5f7e2c,
+        // die Hölzer der Gestelle sind Arten des Holz-Gesetzes (baukasten-holz K1; bis K1 drei Brauntöne ohne Art)
+        holz: STOFF_GESETZ.holzBild("fichte:geoelt").hex, holzDunkel: STOFF_GESETZ.holzBild("eiche:umbra").hex, holzHell: STOFF_GESETZ.holzBild("fichte:roh").hex, weide: 0x9a8a4a, bambus: 0x86a544, bambusKnoten: 0x5f7e2c,
         stroh: 0xb89a52, tatami: 0xb8a27c, seil: 0x8a7240, seilDunkel: 0x6e5a3a, leder: 0x6e4a2c, polster: 0x6e4a32,
         ball: 0x5a4a40, sack: 0x6e5a38, sackKappe: 0x5a4a2e, leinen: 0xb6a06a, papier: 0xd6c596, gambeson: 0x6a5840,
         haut: 0x8a6a4a, kapuze: 0x4a3e30, lackRot: 0x8a3a28, lackSchwarz: 0x2e2626, rot: 0xc23b2b, weiss: 0xe8e2d4,
