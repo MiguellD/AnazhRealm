@@ -665,8 +665,9 @@ function ENGINE_THREE() {
 // w3s-sukzession lud jede Linse three und Kern in eigenen Zeilen (fünfzehn Mal).
 // DIE KERNE, DIE EIN KERN BEIM NAMEN LIEST — sie laden vor ihm (in Node wie im Faden des Wirts, `FADEN_QUELLE.spaet`): das
 // Technik-Gesetz des Fachwerks (TECHNIK) liest T_schmelz der Stoff-Zeile der Schmiede (schmiede-core `STOFF_GESETZ`); das Haus-Buch
-// liest die Stadt (stadt-core `stadtKern()`: Rang, Kacheln, die Leute eines Hauses — stadt-core-1)
-const KERN_LIEST = { "fachwerk-core.js": ["stadt-core.js", "schmiede-core.js"] };
+// liest die Stadt (stadt-core `stadtKern()`: Rang, Kacheln, die Leute eines Hauses — stadt-core-1); das Fahr-Buch liest das Holz des
+// Stellmachers aus der Zeile seiner Art (schmiede-core `STOFF_GESETZ.holzBild`, baukasten-holz K1)
+const KERN_LIEST = { "fachwerk-core.js": ["stadt-core.js", "schmiede-core.js"], "vehicle-core.js": ["schmiede-core.js"] };
 function studioKern(datei, name, frisch) {
     global.THREE ||= ENGINE_THREE();
     require(path.join(ROOT, "samen-core.js")); // der Samen-Baum vor jedem Kern (Welle SAMEN: jeder Strom zieht aus ihm)
@@ -1397,7 +1398,7 @@ const profilTaeterVon = (wer, d, k) =>
 const tempNeu = (name = "profil", pid = process.pid) => fs.mkdtempSync(path.join(os.tmpdir(), `anazh-${pid}-${name}-`));
 const signalEnde = (s) => process.exit(128 + os.constants.signals[s]);
 // DAS SICHTBARE FENSTER (Schöpfer 08./09.11.: „die GPU-Proben mit offenem Fenster, dann sehe ich, was geschieht“): LINSE_SICHTBAR=1
-// (gpu-probe.yml je Läufer) öffnet JEDEN Browser dieses Starters als Fenster — Werkbank und Gates gehen beide hier durch. Die Drossel
+// (am Gerät des Machers) öffnet JEDEN Browser dieses Starters als Fenster — Werkbank und Gates gehen beide hier durch. Die Drossel
 // verdeckter Fenster schaltet Puppeteer selbst ab (ChromeLauncher-Vorgaben); der Weg der Welt bleibt derselbe.
 // DER TOD DER SEITE BEIM NAMEN (w28-seiten-tod — die Geburt jeder Seite, Werkbank und Linsen): stirbt ein Seiten-Prozess, schweigt
 // Puppeteer. Gemessen an einer leeren Seite (11.11., kopflos): am V8-OOM eines Arbeits-Fadens kein `error`, kein
@@ -2493,7 +2494,7 @@ async function gebrochenProbe() {
     const a = [await r._foundryRequest("mensch", 0, 0, ov, 5), await r._foundryRequest("mensch", 0, 0, ov, 5)];
     Object.assign(r, { _standGeht: () => null, _weltOffen: () => ({}) });
     r._weltStandTakt();
-    return { posts, leer: a.every((x) => x === null), grund: r._weltStand.grund, laut: logs.some((t) => /^DER BAU IST GEBROCHEN: mensch L0: LEIB-HAUT/.test(t)) };
+    return { posts, leer: a.every((x) => x === null), grund: r._weltStand.grund, laut: logs.some((t) => /^DER BAU IST GEBROCHEN: mensch L0: LEIB-HAUT/.test(t)), buch: [...(r._bruchBuch || new Map()).keys()].filter((t) => /^DER BAU IST GEBROCHEN: mensch L0/.test(t)).length };
 }
 async function selbsttest() {
     const gb = await gebrochenProbe();
@@ -3086,8 +3087,8 @@ async function selbsttest() {
         [/EADDRINUSE/.test(start) && startMs < 5000, `Start auf belegtem Port: ${start} (${startMs} ms)`],
         [/^werkbank\.cjs ABSTURZ: Error: listen EADDRINUSE/.test(wbWort), `Fehler-Wort der Werkbank (die ABSTURZ-Zeile, nicht Chromes ERROR davor): ${wbWort}`],
         [
-            gb.posts === 1 && gb.leer && gb.laut && /^GEBROCHEN: mensch L0: LEIB-HAUT/.test(gb.grund || ""),
-            `Guss wirft (Mutante): ${gb.posts} Auftrag im Faden (Soll 1, keine Neubestellung), Welt: ${gb.grund}, laut ${gb.laut}`,
+            gb.posts === 1 && gb.leer && gb.laut && gb.buch === 1 && /^GEBROCHEN: mensch L0: LEIB-HAUT/.test(gb.grund || ""),
+            `Guss wirft (Mutante): ${gb.posts} Auftrag im Faden (Soll 1, keine Neubestellung), Welt: ${gb.grund}, laut ${gb.laut}, im Bruch-Buch ${gb.buch} (Soll 1)`,
         ],
         [![belegt, frei].some((p) => p === 4312 || p === 4313) && belegt !== frei, `eigene Ports ${belegt}, ${frei}`],
         ...todWand,

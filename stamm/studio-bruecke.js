@@ -2461,9 +2461,11 @@ class AnazhRealm_studio_bruecke {
             .then((meshes) => {
                 if (!(meshes && meshes.bruch)) return meshes;
                 const G = f.gebrochen || (f.gebrochen = new Map());
+                // durch den EINEN Melder ins Bruch-Buch (leib-ruhe 28): bis hier stand der Bruch nur in der Konsole — die offene Welt
+                // zeichnete den Körper still nicht, ihr Buch und ihr Streifen schwiegen (der Kopf-Ring in L1, 3.12.)
                 if (!G.has(kennung)) {
                     G.set(kennung, meshes.bruch);
-                    this.log(`DER BAU IST GEBROCHEN: ${meshes.bruch} (${kennung.slice(0, 80)})`, "ERROR");
+                    this._bruchMelden(`DER BAU IST GEBROCHEN: ${meshes.bruch} (${kennung.slice(0, 80)})`);
                 }
                 return null;
             })

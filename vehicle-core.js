@@ -339,9 +339,12 @@
     // licht) und seine Seh-Klasse; die Paletten-Hex sind sRGB-Absichten wie in der heutigen Tafel. Die Stufe „heute" trägt
     // keine Tafel: der Bau liest `materials()` selbst (byte-gleich).
     const EPOCHE_STOFF_ART = {
-        holz: { color: 0x75583c, roughness: 0.82, metalness: 0, stoff: "holz", seh: "stoff" },
-        holzDunkel: { color: 0x56412d, roughness: 0.76, metalness: 0, stoff: "holz", seh: "stoff" },
-        lackholz: { color: 0x643523, roughness: 0.3, metalness: 0, stoff: "holz", seh: "stoff" }, // geölt und lackiert: der Kasten der Kutsche
+        // DIE HÖLZER DES STELLMACHERS (baukasten-holz K1): Art und Behandlung des Holz-Gesetzes (schmiede-core `holzBild`), Farbe und
+        // Rauheit aus der Zeile der Art — Eiche geölt (Kasten, Rad), Eiche in Umbra (Leisten, Rahmen), der Kasten der Kutsche in
+        // Ochsenblut unter dem Lack (seine Rauheit 0,3 ist die des Lacks, nicht des Holzes). Bis K1 drei Brauntöne ohne Art.
+        holz: { holz: "eiche:geoelt", metalness: 0, stoff: "holz", seh: "stoff" },
+        holzDunkel: { holz: "eiche:umbra", metalness: 0, stoff: "holz", seh: "stoff" },
+        lackholz: { holz: "eiche:ochsenblut", roughness: 0.3, metalness: 0, stoff: "holz", seh: "stoff" }, // geölt und lackiert: der Kasten der Kutsche
         leder: { color: 0x5c3420, roughness: 0.58, metalness: 0, stoff: "leder", seh: "stoff" },
         bronze: { color: 0xb58a4a, roughness: 0.38, metalness: 0.9, stoff: "buntmetall", seh: "metall" },
         messing: { color: 0xc9a45a, roughness: 0.3, metalness: 0.92, stoff: "buntmetall", seh: "metall" },
@@ -370,6 +373,14 @@
     function epocheStoff(art) {
         if (EPOCHE_STOFF_GEBAUT[art]) return EPOCHE_STOFF_GEBAUT[art];
         const a = EPOCHE_STOFF_ART[art];
+        if (a.holz && a.color == null) {
+            const S = globalThis.__schmiedeCore;
+            if (!S || !S.STOFF_GESETZ || !S.STOFF_GESETZ.holzBild)
+                throw new Error("vehicle: das Holz des Stellmachers liest die Zeile seiner Art (schmiede-core STOFF_GESETZ.holzBild) — der Kern ist nicht geladen");
+            const b = S.STOFF_GESETZ.holzBild(a.holz);
+            a.color = b.hex;
+            if (a.roughness == null) a.roughness = b.rauheit;
+        }
         const m = new THREE.MeshStandardMaterial({ color: a.color, roughness: a.roughness, metalness: a.metalness });
         if (a.emissive != null) {
             m.emissive.setHex(a.emissive);

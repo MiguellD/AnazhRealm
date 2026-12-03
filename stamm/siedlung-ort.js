@@ -4323,7 +4323,7 @@ class AnazhRealm_siedlung_ort {
                   ? `ORT: „${alt.name || "?"}" (${k}) baut ein Viertel neu (r ${alt.wiederaufbau.r} m, Jahr ${alt.wiederaufbau.jahr}): ` +
                     `${alt.wiederaufbau.abriss} Lose fielen, ${alt.wiederaufbau.neubau} neu — Breite ${alt.wiederaufbau.alt.breiteM} → ` +
                     `${alt.wiederaufbau.neu.breiteM} m, gerade ${alt.wiederaufbau.alt.geradeProzent} → ${alt.wiederaufbau.neu.geradeProzent} %, ` +
-                    `Knoten ${alt.wiederaufbau.alt.knotenJeHa} → ${alt.wiederaufbau.neu.knotenJeHa} je ha.`
+                    `Knoten ${alt.wiederaufbau.alt.knotenJeHa} → ${alt.wiederaufbau.neu.knotenJeHa} je ha, im Band ${alt.wiederaufbau.bandProzent} % (${alt.wiederaufbau.recht}).`
                   : `Siedlung „${alt.name || "?"}" (${k}) wächst ins Jahr ${c.wachs.jahr}: ${alt.slots.length} Slots.`,
             "INFO"
         );

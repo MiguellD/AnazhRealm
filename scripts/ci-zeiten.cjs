@@ -51,8 +51,8 @@ function schritteAus(doc) {
 }
 
 // DIE ZEIT JE TOR (kreatur-takt, 24.11.): je npm-Skript gate:*, dessen JEDER Befehl ein gemessener Schritt der Batterie ist (oder
-// das ganze Skript ein Schritt `npm run <name>`), die Summe seiner Schritte (s). Der Einlass der GPU-Probe liest sie und weist ein
-// Tor ab, das länger misst als der Deckel je Probe (gpu-probe.yml PROBE_DECKEL_S): gate:kreatur-takt (Null-Welt, keine GPU) maß in
+// das ganze Skript ein Schritt `npm run <name>`), die Summe seiner Schritte (s). Ihr Leser war der Einlass der GPU-Probe (er wies
+// ein Tor ab, das länger maß als der Deckel je Probe; er fiel mit gpu-probe.yml, 3.12.) — die Tafel bleibt die Zeit je Tor: gate:kreatur-takt (Null-Welt, keine GPU) maß in
 // der Cloud 742 + 937 + 596 s und brach auf der GTX 1050 dreimal stumm am Deckel 960 s (1 134 · 1 127 · 1 115 s), auf der OMEN am
 // Deckel 480 s — kein Läufer hält es, sein Richter sind die drei Teile der Cloud
 function skriptZeiten(doc, schritte, skripte) {

@@ -77,6 +77,11 @@ class AnazhRealm_bau_vorlagen {
         ];
         // KIESEL-Streu der Scatter-Schicht „rock" (steile, trockene Hänge): 2–3 noiserock-Steine (stein).
         // Instanced für HISM, NICHT promotable (reine Deko).
+        // die Gestalt aus Normteilen als Bauplan: die Teile (bp.parts) und die Hülle des Lösers mit der Masse der Teile
+        const normBauplan = (name) => {
+            const G = globalThis.__fachwerkCore.normGestalt(name);
+            return { parts: G.parts, huelle: G.huelle };
+        };
         const kieselParts = [
             {
                 shape: "noiserock",
@@ -1032,39 +1037,19 @@ class AnazhRealm_bau_vorlagen {
                 instanced: true,
                 parts: kieselParts,
             },
-            // DIE FREIEN KÖRPER (physik.K3): EIN Teil, `frei` — der Löser (`_freiSchritt`) trägt sie, die Statik des Werks nicht.
-            // Holz mit 3 cm Wand (`wand`): die Kiste 0,6 m wiegt 42 kg, das Fass ⌀ 0,6 × 0,9 m 45 kg (ρ 720 der Stoff-Zeile).
-            kiste: {
-                name: "kiste",
-                etikett: ["bau.kiste"],
-                builtIn: true,
-                frei: true,
-                parts: [
-                    {
-                        shape: "box",
-                        material: "holz",
-                        wand: 0.03,
-                        size: { x: 0.6, y: 0.6, z: 0.6 },
-                        position: { x: 0, y: 0.3, z: 0 },
-                    },
-                ],
-            },
-            fass: {
-                name: "fass",
-                etikett: ["bau.fass"],
-                builtIn: true,
-                frei: true,
-                parts: [
-                    {
-                        shape: "cylinder",
-                        material: "holz",
-                        wand: 0.03,
-                        segments: 16,
-                        size: { x: 0.6, y: 0.9, z: 0.6 },
-                        position: { x: 0, y: 0.45, z: 0 },
-                    },
-                ],
-            },
+            // DIE FREIEN KÖRPER (physik.K3) AUS NORMTEILEN (baukasten K2): die Kiste aus 22 Brettern und vier Leisten, das Fass aus 34
+            // Dauben-Stücken, zwei Böden und sechs Reifen — die Teile-Liste und ihre Masse kommen aus dem EINEN Satz der Normteile
+            // (fachwerk-core `normGestalt`: DIN 4074-1, der Böttcher). Der Löser (`_freiKoerperSetzen`) trägt die Hülle (`huelle`: der
+            // Kasten 0,6 m, der Zylinder ⌀ 0,6 × 0,9 m) mit der Masse ihrer Teile (Kiste 29,3 kg, Fass 40,1 kg bei ρ der Eiche) — bis K2
+            // stand je EIN Quader und EIN Zylinder mit 3 cm Hohlwand, eigene Masse 39,5 und 41,9 kg.
+            kiste: Object.assign(
+                { name: "kiste", etikett: ["bau.kiste"], builtIn: true, frei: true },
+                normBauplan("kiste")
+            ),
+            fass: Object.assign(
+                { name: "fass", etikett: ["bau.fass"], builtIn: true, frei: true },
+                normBauplan("fass")
+            ),
             // DAS DONNERFASS (same.physik.reaktion#2): ein freier Körper aus Donnerkorn, ⌀ 0,4 × 0,55 m — 62 kg mal q der Zeile
             // (1 MJ/kg) sind 62 MJ, die Welle von 14,9 kg des Energie-Maßes. Erreicht ihn das Feuer, setzt er um (`_ladungZuenden`).
             donnerfass: {
@@ -1957,7 +1942,9 @@ class AnazhRealm_bau_vorlagen {
                 wärmeleitung: 0.25,
                 resoniert: 0.3,
             }),
-            make("holz", "stoff.holz", 0x5e3a1c, {
+            // das Holz der Welt ist die Vorgabe-Art des Holz-Gesetzes im Gebrauch (schmiede-core `holzBild`: Eiche, geölt, im
+            // Bestand — baukasten-holz K1); bis K1 stand hier ein eigenes Braun 0x5e3a1c ohne Art
+            make("holz", "stoff.holz", SG.holzBild("holz").hex, {
                 härte: 0.2,
                 dichte: 0.4,
                 zähigkeit: 0.6,
@@ -2197,6 +2184,11 @@ class AnazhRealm_bau_vorlagen {
         const FELS = globalThis.__gelaendeCore && globalThis.__gelaendeCore.FELS;
         if (!FELS || !FELS.moos || !FELS.flechte) AnazhRealm._kernPflichtBruch("gelaende:FELS.moos/flechte");
         const MOOS = FELS.moos.slice(0, 3);
+        // das Silber des bewitterten Holzes trägt das Holz-Gesetz (schmiede-core `HOLZ.silber`, baukasten-holz K1)
+        const SC = globalThis.__schmiedeCore;
+        if (!SC || !SC.STOFF_GESETZ || !SC.STOFF_GESETZ.HOLZ)
+            AnazhRealm._kernPflichtBruch("schmiede:STOFF_GESETZ.HOLZ");
+        const HOLZ_SILBER = SC.STOFF_GESETZ.HOLZ.silber;
         const lin = (h) =>
             [16, 8, 0].map((k) => {
                 const c = ((h >> k) & 0xff) / 255;
@@ -2204,7 +2196,7 @@ class AnazhRealm_bau_vorlagen {
             });
         // prettier-ignore
         const ALTER = {
-            holz: [{ ziel: lin(0x6b665e), zeitTage: 200, nassTage: 40, lage: "regen" }],
+            holz: [{ ziel: lin(HOLZ_SILBER), zeitTage: 200, nassTage: 40, lage: "regen" }],
             eisen: [{ ziel: lin(0x8c5426), zeitTage: null, nassTage: 10, lage: "frei" }],
             stein: [
                 { ziel: MOOS, zeitTage: null, nassTage: 40, lage: "nord" },

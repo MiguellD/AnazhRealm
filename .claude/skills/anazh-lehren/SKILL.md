@@ -211,7 +211,7 @@ den gemessenen Bruch gegen das Gesetz, den Beleg trägt die Systemkarte (`git sh
   Version; gemergt bei grüner Zweig-CI.
 - CI (`.github/workflows/check.yml`): Puls in 2 Gruppen je Push; die volle Batterie in 18 CPU-Gruppen (Playtest = Gruppe 1) auf
   main (die Nachwache nach jeder Landung, nie blockierend, ihr Rot nennt die Nachwache des Zug-Diensts beim Namen der Landungen),
-  hinter dem Kopf-Richter — EIN URTEIL AM MAIN (2.12.): der Vorprüf-Kopf trägt weder `[ci voll]` noch `[gpu-probe: …]`, er landet auf dem Puls;
+  hinter dem Kopf-Richter — EIN URTEIL AM MAIN (2.12.): der Vorprüf-Kopf trägt kein `[ci voll]`, er landet auf dem Puls;
   wer `[ci voll]` an den Kopf schreibt, lässt die Batterie dort fahren und wartet auf n/n. LANDUNG ≤ 10 MIN: im Zug urteilen nur
   kopf und Puls; die GPU-Klasse fährt NUR auf der Karte (Job `echt`, drei Beine: omen · radeon · gtx1050,
   Läufer-Label `<karte>-gpu`, je Wand GENAU eine Stelle, nie swiftshader) und nur auf Abruf — den Beweis am echten Gerät trägt das
@@ -221,13 +221,9 @@ den gemessenen Bruch gegen das Gesetz, den Beleg trägt die Systemkarte (`git sh
   Streiflicht auf der EINEN Bühne (Engine, Licht und Stoff der Welt), swiftshader ~8–11 s; ein Studio: `npm run blick:studio -- <name>`.
 - GPU-Zeit nur `werkbank gpu-bank` (OMEN = GTX 1060; die Radeon 890M lokal per `werkbank --echt`), A/B bei gleicher Szene oder ≥ 4 Boots
   je Seite; Aufträge und Berichte der Messplätze leben im Zweig `koordination`, nie in main.
-- Bild-Urteile auf ECHTER GPU aus jedem Zweig (`.github/workflows/gpu-probe.yml`): die Kopf-Commit-Message trägt
-  `[gpu-probe: gate:<npm-skript>, bild:<messort>@<uhr>]` (höchstens drei, ohne `[skip ci]`), ein freier Läufer mit dem Label gpu-probe
-  fährt sie unter dem GPU-Schloss; ein Gate mit Zeit-Urteil (ms, Takt, Ankunft) ruft `zeit:gate:<npm-skript>` und fährt nur auf einem
-  Band-Gerät (Label gpu-zeit: OMEN, Radeon — der dritte Läufer gtx1050-desktop liegt 3- bis 8-mal über jedem Budget); Urteil und Bild
-  stehen in `origin/koordination:probe-post/<zweig>/<sha8>.md` (je Probe ihr Läufer), die Zeile oben in
-  `cloud-post/<zweig>.md`, 2–3 min ab dem Push (07.11.: Radeon 108 s, OMEN 195 s samt npm ci; gate:apparat Klinge 7 hält den Einlass:
-  nur push, nur die drei Formen, `zeit:` nur auf gpu-zeit). Der Stempel (Push „Abgabe …“ auf w2*) fährt KEINEN Job — Puls, Kopf und
-  Einlass ruhen unter der einen Bedingung (gate:ci-deckung (V) STEMPEL); sein Urteil erbt der Zug-Dienst über den Baum des Elters
-  (`zug.sh erbe <zweig>@<sha>`: Baum gleich, ein Elter, dessen Code-Check (der Puls; fuhr die Batterie, dann n/n) und GPU-Probe grün; abgebrochen ist kein Urteil).
+- Bild-Urteile auf ECHTER GPU: das Bild des Machers am eigenen Gerät im heißen Tausch (`werkbank.cjs tausch <kern>` → `bild`).
+  Die GPU-Probe je Zweig (ein Tag in der Kopf-Message, ein Läufer je Probe) FIEL am 3.12. (w28-ci-faellt-k2) mit dem Cloud-Lauf am
+  Kopf: check.yml läuft nur auf main, kein anderer Workflow weckt einen push-Lauf (gate:ci-deckung (V) AUSLÖSER). Den Puls eines
+  Kopfs fährt sein Macher am eigenen Gerät mit `--notiz` (git-Notiz am Baum); der Zug-Dienst erbt ihn über den Baum
+  (`zug.sh erbe <zweig>@<sha>`), der Zweig-Name `…-k<n>` ist der Stempel.
 - Commits klein, deutsch, emoji-frei, die Message ist der Chronik-Eintrag; PR nur auf Wunsch. Docs: `docs/README.md` ist die EINE Karte.

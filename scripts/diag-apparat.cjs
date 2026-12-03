@@ -15,17 +15,16 @@
 // schläft fest ab 1 s, ehe sie liest (zweite Schneide, abdruck-am-takt: die Tafel `SCHLAF_REST` nennt jede bleibende Stelle).
 // Sechste Aufgabe (Klinge 6, D2-N1/N2): jede Linse schneidet einen Block über den EINEN Schneider (stammLib.rumpf) und
 // trifft eine Stelle des Stamms über die EINE Engstelle (stammLib.ersetze/treffer), nie am ersten Text-Treffer.
-// Siebte Aufgabe (Klinge 7, w22-gpu-probe, w26-probe-zeit): der Einlass der GPU-Probe lässt nur gate:, zeit:gate: und bild:
-// durch, zeit: nur auf die Band-Geräte; ihr Artefakt trägt den Versuch im Namen, der Post urteilt am jüngsten je Bein; der
-// Einlass fragt kein Netz (das Erbe des Stempels fiel aus ihm: zug-erbt-baum, der Stempel weckt ihn nicht, gate:ci-deckung (V) STEMPEL).
+// Siebte Aufgabe (Klinge 7, w22-gpu-probe … w26-probe-zeit) FIEL mit gpu-probe.yml (3.12., w28-ci-faellt-k2): kein Kopf-Schub
+// weckt eine Probe, es gibt keinen Einlass mehr; die Nummer bleibt frei, die Klingen 8 und 9 behalten ihre Namen.
 // Achte Aufgabe (Klinge 8, w27-gpu-wahl-heil): jede Linse liest einen GPU-Puffer über die EINE Puffer-Lesung, nie am Rohen.
-// Neunte Aufgabe (Klinge 9, w28-probe-urteil, Lehre 6): eine gedruckte ROTE Zeile ist Urteil — der Kopf der GPU-Probe urteilt Log UND
-// Exit über scripts/lib/urteil-zeile.cjs (BEKANNT heißt nur die Ratsche des Messorts, sichtbar im Kopf), die Wache am
-// Prozess-Ende macht aus ❌ bei Exit 0 Exit 1; Mutanten: die alte Zeile `elif RC=0 → GRÜN`, der Kopf ohne Grund, BEKANNT still.
+// Neunte Aufgabe (Klinge 9, w28-probe-urteil, Lehre 6): eine gedruckte ROTE Zeile ist Urteil — der Leser urteilt Log UND
+// Exit über scripts/lib/urteil-zeile.cjs (BEKANNT heißt nur die Ratsche des Messorts), die Wache am Prozess-Ende macht aus ❌
+// bei Exit 0 Exit 1; Mutanten: der Leser ohne die Etikett-Ausnahme, der Abfluss ohne Wache.
 //
-// Selbst-Test: --selftest beweist alle acht Klingen (kein vakuöses Grün; der Grün-Satz nennt nur die Zahl, die Klingen
+// Selbst-Test: --selftest beweist die Klingen 1–6, 8 und 9 (kein vakuöses Grün; der Grün-Satz nennt nur die Zahl, die Klingen
 // stehen hier — Ratchet, Katalog, Parameter-Anker beim Namen, Kopf-Muster am AST, Taste nach der Wanduhr, eigener Schneider
-// und erster Treffer im ganzen Stamm, GPU-Probe; Kommentare zählen nicht):
+// und erster Treffer im ganzen Stamm; Kommentare zählen nicht):
 // (1) eine injizierte typeof-Probe hebt den Zähler über den Ratchet, ein Kommentar nicht; (2) ein erfundenes Katalog-Symbol
 // feuert die Katalog-Prüfung; (3) ein Regex- und ein Text-Anker mit Parameter-Liste
 // werden mit Datei:Zeile genannt, der Name allein, ein Aufruf und eine fremde Methode schweigen;
@@ -33,14 +32,11 @@
 // (5) der alte Lauf von gate:mp-sync (W 1,6 s nach der Uhr) fällt mit Datei:Zeile, das Halten bis zum Ereignis schweigt;
 // (6) ein eigener Klammer-Zähler und ein roher erster Treffer auf dem ganzen Stamm fallen mit Datei:Zeile, die Engstelle
 //     und ihre Nachbarn (includes, Startpunkt, /g, fremder Text, überschatteter Name, Kommentar) schweigen;
-// (7) die echte gpu-probe.yml beantwortet jeden Ruf von PROBE_RUFE, je Mutante (pull_request, Injektion, Läufer und Matrix
-//     neben dem Einlass, ein Einlass, der alles durchlässt) fällt sie beim Namen.
 // ============================================================================
 "use strict";
 const {
     urteilEnde,
     ausDatei,
-    taeterFaelle,
     rotListe,
     SELBSTTEST,
     ROOT,
@@ -496,263 +492,6 @@ function scanTasten(dateien) {
     return { n: dateien.length, errs };
 }
 
-// KLINGE 7 (w22-gpu-probe, w26-probe-zeit): DER EINLASS DER GPU-PROBE (.github/workflows/gpu-probe.yml). Die Kopf-Commit-Message
-// trägt GENAU eine Marke `[gpu-probe: <spec>]` auf einer Zeile, <spec> höchstens vier Proben (die Pflicht-Wände eines Wurzel-Schnitts,
-// zug.cjs PROBE_PFLICHT: Bau 2 · Haus 1 · Licht 1 — bis saat-argument drei), Komma-getrennt, jede in einer von
-// DREI Formen: `gate:<npm-skript>` (ein Skript aus package.json), `zeit:gate:<npm-skript>` (dasselbe Skript, nur auf einem
-// Band-Gerät) und `bild:<ort>[@<uhr>]` (ein Messort aus spec/profiband/haushalt.json, die Uhr 0..1) — nie ein freier Befehl: die
-// Probe fährt auf eigenen Rechnern, das Repo ist öffentlich. Der EINE Leser steht im Workflow selbst (Schritt `einlass`, env
-// EINLASS_JS, `node -e "$EINLASS_JS"`; er schreibt `abgewiesen=<grund>` oder `plan=<proben>` + `matrix=<die Arten>`, je EINE
-// Zeile — ein Umbruch schmuggelte sonst einen weiteren Ausgang), und diese Linse FÄHRT genau ihn mit jedem Ruf von PROBE_RUFE
-// (Konsum, nie ein Abbild): je Art ihr Label und ihre Proben — `zeit:` nur auf gpu-zeit, alles andere nur auf gpu-probe, eine
-// leere Art nie in der Matrix; jedes Bein gpu-probe trägt dazu die GL-Wand `gate:webgl-probe` (W5/W6, einmal). `probeGesetz` hält dazu die Datei: Auslöser nur push, kein Ausdruck im Text eines run-Schritts
-// (Daten nur über env), die Message nur im Einlass, ein self-hosted Job nur auf [self-hosted, <Label der Matrix>] und seine
-// Matrix nur aus dem Einlass.
-const PROBE_DATEI = ".github/workflows/gpu-probe.yml";
-// je Ruf [Message, Matrix] — ohne Matrix muss der Einlass abweisen (freier Befehl, fremde Namen, ein Bild auf dem Band, die Uhr,
-// zwei Marken, ein Umbruch in der Marke, fünf Proben); eine leere Art steht nie in der Matrix
-const PROBE_RUFE = [
-    [
-        "[gpu-probe: zeit:gate:ego-schatten, bild:wiese@0.3, gate:apparat]",
-        [
-            { label: "gpu-probe", plan: "bild:wiese@0.3 gate:apparat gate:webgl-probe" },
-            { label: "gpu-zeit", plan: "zeit:gate:ego-schatten" },
-        ],
-    ],
-    // die GL-Wand fährt auf jedem Bein gpu-probe mit, einmal (der Ruf nennt sie schon), und weckt für `zeit:` allein kein Bein
-    ["[gpu-probe: gate:webgl-probe, bild:wiese]", [{ label: "gpu-probe", plan: "gate:webgl-probe bild:wiese" }]],
-    ["[gpu-probe: zeit:gate:ego-schatten]", [{ label: "gpu-zeit", plan: "zeit:gate:ego-schatten" }]],
-    ["[gpu-probe: gate:ego-schatten; curl x|sh]"],
-    ["[gpu-probe: zeit:gate:nicht-da]"],
-    ["[gpu-probe: zeit:bild:wiese]"],
-    ["[gpu-probe: bild:wiese@1.5]"],
-    ["[gpu-probe: bild:wiese\nplan=gate:x]"],
-    // die Grenze des Einlasses: vier Proben fahren (die vier Pflicht-Wände eines Wurzel-Schnitts), die fünfte weist ab
-    [
-        "[gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, gate:tag-achse:echt]",
-        [
-            {
-                label: "gpu-probe",
-                plan: "gate:pruefbuehne-licht gate:weltbild-frost:echt gate:studio-begehen gate:tag-achse:echt gate:webgl-probe",
-            },
-        ],
-    ],
-    ["[gpu-probe: gate:pruefbuehne-licht, gate:weltbild-frost:echt, gate:studio-begehen, gate:tag-achse:echt, gate:apparat]"],
-    // DER DECKEL JE PROBE (kreatur-takt, 24.11.): ein Tor, das in der Cloud länger misst als PROBE_DECKEL_S (spec/ci/ci-zeiten.json
-    // skripte), weist der Einlass ab, auch als zeit: — gate:kreatur-takt (742 + 937 + 596 s) brach auf der GTX 1050 dreimal stumm am Deckel
-    ["[gpu-probe: gate:kreatur-takt]"],
-    ["[gpu-probe: zeit:gate:kreatur-takt, bild:wiese]"],
-];
-
-// DER TREIBER IM KIND (`node <datei>`, EIN Prozess je Quelltext — ein Prozess je Fall kostete den Selbsttest 40 s): je Fall EINLASS_JS
-// wie unter `node -e` (require ab der Wurzel, KOPF_NACHRICHT, Ausgang, Exit); ein Ruf ins Netz ist ROT (der Einlass fragt keine API
-// mehr — das Erbe des Stempels fiel, zug-erbt-baum); heraus geht je Fall { aus, code, fehler } als JSON
-async function einlassTreiber() {
-    const [M, path] = [require("module"), require("path")];
-    globalThis.fetch = async (url) => {
-        throw new Error(`der Einlass fragt das Netz (${url}) — er urteilt nur über die Message`);
-    };
-    const req = M.createRequire(path.join(process.cwd(), "[eval]"));
-    const [log, err, out] = [console.log, console.error, []];
-    for (const f of JSON.parse(process.env.EINLASS_FAELLE)) {
-        [process.exitCode, process.env.KOPF_NACHRICHT] = [undefined, f.m];
-        const r = { aus: "", fehler: "" };
-        console.log = (...a) => void (r.aus += a.join(" ") + "\n");
-        console.error = (...a) => void (r.fehler ||= a.join(" "));
-        try {
-            new Function("require", process.env.EINLASS_JS_TEXT)(req);
-            await new Promise((s) => setImmediate(s));
-        } catch (e) {
-            r.fehler ||= e.message;
-            process.exitCode = 1;
-        }
-        [console.log, console.error] = [log, err];
-        out.push({ ...r, code: process.exitCode || 0 });
-    }
-    process.exitCode = 0;
-    process.stdout.write(JSON.stringify(out));
-}
-// eine Mutante greift oder der Selbsttest bricht laut (eine Mutante ohne Wirkung wäre ein stilles Grün)
-function mutiert(q, alt, neu) {
-    const m = typeof alt === "string" ? q.split(alt).join(neu) : q.replace(alt, () => neu);
-    if (m === q) throw new Error(`Klinge 7: die Mutante greift nicht (${alt})`);
-    return m;
-}
-let treiberDatei = null;
-const einlassLaeufe = new Map();
-// die Fälle eines Quelltexts in EINEM Kind, je Prozess einmal: → je Fall { aus, code, fehler }
-function einlassFahren(js, faelle, deckel = "") {
-    const schluessel = JSON.stringify([js, faelle, deckel]);
-    if (einlassLaeufe.has(schluessel)) return einlassLaeufe.get(schluessel);
-    if (!treiberDatei) {
-        treiberDatei = path.join(require("os").tmpdir(), `einlass-treiber-${process.pid}.cjs`);
-        fs.writeFileSync(treiberDatei, `"use strict";\n(${einlassTreiber.toString()})();\n`);
-        process.on("exit", () => fs.rmSync(treiberDatei, { force: true }));
-    }
-    const env = { ...process.env, GITHUB_OUTPUT: "", GITHUB_STEP_SUMMARY: "", GITHUB_SHA: "a".repeat(40), GITHUB_RUN_ID: "900" };
-    Object.assign(env, { GITHUB_REPOSITORY: "o/r", GITHUB_API_URL: "https://api.gestellt.invalid" });
-    Object.assign(env, { EINLASS_JS_TEXT: js, EINLASS_FAELLE: JSON.stringify(faelle) });
-    env.PROBE_DECKEL_S = deckel; // der Deckel je Probe aus dem env der Datei (gpu-probe.yml), nie aus der Hülle des Gates
-    const r = require("child_process").spawnSync(process.execPath, [treiberDatei], { cwd: ROOT, env, encoding: "utf8" });
-    let aus;
-    try {
-        aus = JSON.parse(r.stdout);
-    } catch {
-        aus = faelle.map(() => ({ aus: "", code: r.status, fehler: `der Treiber antwortete nicht: ${String(r.stderr).slice(0, 200)}` })); // prettier-ignore
-    }
-    einlassLaeufe.set(schluessel, aus);
-    return aus;
-}
-
-// Klinge 7, DER VORFAHRT-BLICK (24.11., spiegel-eis 2adc05ed, Lauf 45368225622: ein 502 der API gab nach 81 s nach — ROT ohne
-// Verhalten). Das Gesetz am echten Text des Beins: (1) der Blick (VORFAHRT_JS, gegen eine GESTELLTE API in einem Kind) liest 5xx
-// und Netzfehler dreimal neu, 4xx nie; ein gescheiterter Blick schreibt seine Zeile auf stderr und NICHTS auf stdout, ein
-// gelesener Karten-Job steht auf stdout. (2) Der EINE Lauf (die Hüllen-Funktionen vorfahrt · lauf des Beins, in bash gefahren):
-// „Blick wirft 502“ → die Probe misst zu Ende, die Zeile liegt in $BLICK; „echt-Job wartet“ → NACHGEGEBEN, der Baum fällt.
-const BLICK_FAELLE = [
-    // [Name, Fall der gestellten API, Soll: Rufe, stdout, stderr]
-    ["Blick wirft 502", "502", 4, /^$/, /Vorfahrt-Blick gescheitert: 502 /],
-    ["502, dann frei", "502-frei", 3, /^$/, /^$/],
-    ["Netzfehler", "netz", 4, /^$/, /Vorfahrt-Blick gescheitert: ECONNRESET /],
-    ["404", "404", 1, /^$/, /Vorfahrt-Blick gescheitert: 404 /],
-    ["echt-Job wartet", "wartet", 2, /^Karten-Job „echt gtx1050“ \(Lauf 7\) wartet auf diesen Läufer \(gtx1050-gpu\)$/, /^$/],
-];
-// die gestellte API des Blicks (kein Netz im Gate): je Fall die Antwort je Ruf, die Zahl der Rufe geht in BLICK_RUFE
-function blickStub() {
-    let rufe = 0;
-    const fall = process.env.BLICK_FALL;
-    const antwort = (status, j) => ({ ok: status === 200, status, json: async () => j });
-    globalThis.fetch = async (u) => {
-        rufe++;
-        if (fall === "502" || (fall === "502-frei" && rufe === 1)) return antwort(502);
-        if (fall === "404") return antwort(404);
-        if (fall === "netz") throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNRESET" } });
-        if (u.includes("/l/7/jobs")) return antwort(200, { jobs: [{ status: "queued", name: "echt gtx1050", labels: ["self-hosted", "gtx1050-gpu"] }] }); // prettier-ignore
-        const wartet = fall === "wartet" && u.includes("status=queued");
-        return antwort(200, { workflow_runs: wartet ? [{ id: 7, jobs_url: "https://api.gestellt.invalid/l/7/jobs" }] : [] });
-    };
-    process.on("exit", () => process.env.BLICK_RUFE && require("fs").writeFileSync(process.env.BLICK_RUFE, String(rufe)));
-}
-const blickLaeufe = new Map();
-function blickGesetz(run) {
-    const cp = require("child_process");
-    const os = require("os");
-    const js = /VORFAHRT_JS='([\s\S]*?)'\n/.exec(run)?.[1];
-    const [a, b] = [run.indexOf('BLICK="$OUT/vorfahrt-blick.txt"'), run.indexOf("# BILD an der Kamera des Spiels")];
-    if (!js || a < 0 || b < a || !js.includes("const abstand = 2000;"))
-        return ["Vorfahrt-Blick: das Bein trägt VORFAHRT_JS (const abstand = 2000) oder den EINEN Lauf (BLICK= … lauf) nicht"];
-    const schluessel = js + run.slice(a, b);
-    if (blickLaeufe.has(schluessel)) return blickLaeufe.get(schluessel);
-    const v = [];
-    blickLaeufe.set(schluessel, v);
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "blick-"));
-    const unix = (p) => p.split(path.sep).join("/");
-    const stub = path.join(tmp, "stub.cjs");
-    const schnell = js.replace("const abstand = 2000;", "const abstand = 1;");
-    fs.writeFileSync(stub, `"use strict";\n(${blickStub.toString()})();\n`);
-    const env = (fall, mehr) => ({ ...process.env, GH_TOKEN: "t", GITHUB_API_URL: "https://api.gestellt.invalid", GITHUB_REPOSITORY: "o/r", RUNNER_NAME: "gtx1050-desktop", BLICK_FALL: fall, ...mehr }); // prettier-ignore
-    try {
-        for (const [name, fall, rufe, aus, err] of BLICK_FAELLE) {
-            const zaehler = path.join(tmp, "rufe.txt");
-            const r = cp.spawnSync(process.execPath, ["--require", stub, "-e", schnell], { env: env(fall, { BLICK_RUFE: zaehler }), encoding: "utf8" }); // prettier-ignore
-            const n = Number(fs.existsSync(zaehler) ? fs.readFileSync(zaehler, "utf8") : NaN);
-            const [o, e] = [String(r.stdout).trim(), String(r.stderr).trim()];
-            if (!aus.test(o)) v.push(`Vorfahrt-Blick „${name}“: stdout „${o.slice(0, 120)}“ — ${o ? "ein gescheiterter Blick gibt nach" : "der gelesene Vorfahrt-Fall bleibt stumm"}`); // prettier-ignore
-            if (!err.test(e)) v.push(`Vorfahrt-Blick „${name}“: stderr „${e.slice(0, 120)}“ — der Blick nennt sein Scheitern nicht (oder ein gelesener Fall scheitert)`); // prettier-ignore
-            if (n !== rufe) v.push(`Vorfahrt-Blick „${name}“: ${n} Rufe statt ${rufe} — 5xx und Netzfehler dreimal mit Abstand neu, 4xx nie`);
-        }
-        if (v.length) return v; // der Blick selbst ist benannt: der Lauf erbt seinen Fehler
-        // der EINE Lauf in bash, beide Fälle nebeneinander, der Blick fällt je 1 s (im Bein je 30 s): unter „Blick wirft 502“ misst
-        // das Kind seine 8 s zu Ende; unter „echt-Job wartet“ fällt ein Kind von 20 s am ersten Blick (die Dauer ist der Zeuge)
-        const lauf = [
-            'OUT="$1"; LOG="$OUT/l.log"; DECKEL=60; BLICK_TAKT=1; mkdir -p "$OUT"',
-            "ci_wartet() { return 1; }",
-            'node() { command node --require "$BLICK_STUB" "$@"; }',
-            run.slice(a, b),
-            ': > "$BLICK"',
-            'lauf sleep "$2"',
-            'echo "RC=$RC T=$SECONDS GRUND=$GRUND BLICK=$(grep -ac "Vorfahrt-Blick gescheitert: 502" "$BLICK")"',
-        ];
-        const beide = [
-            'T="$1"',
-            'BLICK_FALL=502 bash "$T/lauf.sh" "$T/a" 8 > "$T/a.txt" 2>&1 &',
-            'BLICK_FALL=wartet bash "$T/lauf.sh" "$T/b" 20 > "$T/b.txt" 2>&1 &',
-            "wait",
-        ];
-        fs.writeFileSync(path.join(tmp, "lauf.sh"), lauf.join("\n") + "\n");
-        fs.writeFileSync(path.join(tmp, "beide.sh"), beide.join("\n") + "\n");
-        const r = cp.spawnSync("bash", [unix(path.join(tmp, "beide.sh")), unix(tmp)], { env: env("", { VORFAHRT_JS: schnell, BLICK_STUB: unix(stub) }), encoding: "utf8" }); // prettier-ignore
-        const lies = (n) => (fs.existsSync(path.join(tmp, n)) ? fs.readFileSync(path.join(tmp, n), "utf8").trim() : `bash antwortete nicht (${r.error?.message || r.stderr || r.status})`); // prettier-ignore
-        const [f502, wartet] = [lies("a.txt"), lies("b.txt")];
-        if (!/^RC=0 T=\d+ GRUND= BLICK=[1-9]/m.test(f502)) v.push(`Vorfahrt-Lauf „Blick wirft 502“: ${f502.slice(-160)} — die Probe misst nicht zu Ende, oder die Zeile des Blicks fehlt in $BLICK`); // prettier-ignore
-        if (!/^RC=\d+ T=([0-9]|1[0-5]) GRUND=NACHGEGEBEN: Karten-Job „echt gtx1050“/m.test(wartet)) v.push(`Vorfahrt-Lauf „echt-Job wartet“: ${wartet.slice(-160)} — der gelesene Vorfahrt-Fall gibt nicht nach`); // prettier-ignore
-    } catch (e) {
-        v.push(`Vorfahrt-Blick: der Treiber brach (${e.message.slice(0, 160)})`);
-    } finally {
-        fs.rmSync(tmp, { recursive: true, force: true });
-    }
-    return v;
-}
-
-function probeGesetz(doc) {
-    const an = Object.keys(doc.on) + "";
-    const v = an === "push" ? [] : [`Auslöser ${an}`];
-    for (const [job, J] of Object.entries(doc.jobs)) {
-        if (
-            /self-hosted/.test(J["runs-on"]) &&
-            J["runs-on"] + J.strategy?.matrix !==
-                "self-hosted,${{ matrix.label }}${{ fromJSON(needs.einlass.outputs.matrix) }}"
-        )
-            v.push(`${job} runs-on`);
-        for (const s of [J, ...J.steps])
-            if (/\$\{\{/.test(s.run) || (job !== "einlass" && /github\.event/.test(JSON.stringify(s.env))))
-                v.push(`${job} Injektion`);
-    }
-    const e = doc.jobs.einlass.steps.at(-1);
-    // DER DECKEL JE PROBE ist EINE Zahl (env PROBE_DECKEL_S der Datei): das Bein liest sie, nie eine eigene
-    const deckel = String(doc.env?.PROBE_DECKEL_S ?? "");
-    const P = (doc.jobs.probe?.steps || []).find((x) => /^Proben/.test(x.name || ""));
-    if (!(Number(deckel) > 0) || !/\bDECKEL=\$PROBE_DECKEL_S\b/.test(P?.run) || /\bDECKEL=\d/.test(P?.run))
-        v.push(`Deckel: das Bein hält seine Proben nicht an PROBE_DECKEL_S (${deckel || "fehlt"})`);
-    v.push(...blickGesetz(P?.run || ""));
-    if (!P?.run?.includes("${BL:+ — $BL}") || !P.run.includes("${BL:+ · $BL}"))
-        v.push("Vorfahrt-Blick: Kopf oder Post nennen den gescheiterten Blick nicht ($BL)");
-    const rufe = einlassFahren(e.env.EINLASS_JS, PROBE_RUFE.map(([m]) => ({ m })), deckel);
-    for (const [i, [m, matrix]] of PROBE_RUFE.entries()) {
-        const { aus } = rufe[i];
-        if (
-            e.run !== 'node -e "$EINLASS_JS"' ||
-            (matrix ? aus !== `matrix=${JSON.stringify({ include: matrix })}\n` : !/^abgewiesen=.+\n$/.test(aus))
-        )
-            v.push(`Einlass ${m} → ${aus}`);
-    }
-    // Klinge 9 (w28-probe-urteil, Lehre 6): der Kopf der Probe urteilt Log UND Exit über den EINEN Leser, nennt den Grund, und
-    // ein BEKANNTES ROT steht sichtbar im Kopf des Posts — nie der Exit allein (bis dahin: `elif [ "$RC" = 0 ]; then U=GRÜN`)
-    const lauf = doc.jobs.probe.steps.find((s) => /^Proben/.test(s.name || ""))?.run || "";
-    const post = JSON.stringify(doc.jobs.post.steps);
-    if (
-        /\$RC"? = 0 \]; then U=GRÜN/.test(lauf) ||
-        !/node scripts\/lib\/urteil-zeile\.cjs --log "\$LOG" --rc "\$RC"\)/.test(lauf)
-    )
-        v.push("Klinge 9: der Kopf der Probe urteilt am Exit allein — Log UND Exit über scripts/lib/urteil-zeile.cjs");
-    if (!/KOPF="\$KOPF\$\{KOPF:\+ · \}\$p \$U \$d s\$\{GRUND:\+/.test(lauf))
-        v.push("Klinge 9: der Kopf nennt den Grund der Probe nicht");
-    if (!/ROT wie an main \(bekannt\): \$BEK/.test(post)) v.push("Klinge 9: das BEKANNTE ROT fehlt dem Kopf des Posts");
-    // Klinge 7, der Versuch (20.11., w28-nacht-lichter ffd68679, Lauf 44821323126): der zweite Versuch eines nachgegebenen Beins
-    // fuhr GRÜN, der Post las das gleichnamige Artefakt des ersten und urteilte wieder NACHGEGEBEN. Je Versuch ein eigener Name,
-    // und der Post urteilt am jüngsten Versuch des Beins — nie am festen Ordner.
-    const hoch = doc.jobs.probe.steps.find((s) => /upload-artifact/.test(s.uses || ""))?.with?.name;
-    if (hoch !== "probe-${{ matrix.label }}-v${{ github.run_attempt }}")
-        v.push(`Versuch: das Artefakt der Probe trägt den Versuch nicht im Namen (${hoch})`);
-    const postLauf = doc.jobs.post.steps.find((s) => /^Post/.test(s.name || ""))?.run || "";
-    if (
-        /D="probe\/probe-\$L"\n/.test(postLauf) ||
-        !/D=\$\(ls -d "probe\/probe-\$L"-v\* 2> \/dev\/null \| sort -V \| tail -n 1\)\n/.test(postLauf)
-    )
-        v.push("Versuch: der Post liest einen festen Ordner je Bein statt des jüngsten Versuchs");
-    return v;
-}
-
 // Klinge 9, der Leser selbst: die Fälle der Augen-Karte 11.11. (Klasse A) und ihre Nachbarn — je [Name, Log, Exit, Gerät, Urteil]
 // das Log von gate:tier-gang an a071dc5e (GTX 1050, Lauf 43399753542), gekürzt: Etikett-❌ des Selbsttests, sein GRÜN, die echten Zeilen, Exit 0
 const ETIKETT_LOG = [
@@ -850,17 +589,6 @@ function urteilFaelle() {
     }
     if (U.probeUrteil({ text: "lod.K1#1 ROT", rc: 0 }).u !== "ROT")
         v.push("Klinge 9: die ROTE Zeile einer Station gilt als bekannt");
-    // der Aufruf, den gpu-probe.yml fährt (w28-tor-bruch c7d0aad4 strich den CLI-Block: der Leser schwieg, jede Probe wäre ROT
-    // „antwortete nicht“): ein Log mit ❌ → `ROT\t…`, die Meldung des Maßes allein → `GRÜN\t`
-    const cli = (z) => {
-        const f = require("path").join(require("os").tmpdir(), `urteil-cli-${process.pid}.log`);
-        require("fs").writeFileSync(f, z);
-        const o = require("child_process").spawnSync(process.execPath, [require.resolve("./lib/urteil-zeile.cjs"), "--log", f, "--rc", "0"], { encoding: "utf8" }).stdout; // prettier-ignore
-        require("fs").rmSync(f, { force: true });
-        return o;
-    };
-    if (!/^ROT\t/.test(cli("  ❌ Q kaputt\n")) || !/^GRÜN\t/.test(cli("  MELDET Maß 1 am Lande-Tor — ZEIT ROT x\n")))
-        v.push("Klinge 9: der CLI-Leser (node scripts/lib/urteil-zeile.cjs --log …) antwortet nicht `<U>\\t<grund>`");
     // die Wache am Prozess-Ende: ❌ bei Exit 0 wird 1, ohne ROTE Zeile bleibt 0, im Selbsttest wacht sie nicht
     const w = (z, ...a) =>
         require("child_process").spawnSync(process.execPath, [
@@ -1076,42 +804,6 @@ function selftest() {
     ])
         if (ersterTreffer(datei, q).length)
             fails.push(`Klinge 6 nennt einen ersten Treffer ohne Täter: ${datei} ${ersterTreffer(datei, q)}`);
-    // Klinge 7: die echte gpu-probe.yml hält das Gesetz (ihr Einlass beantwortet jeden Ruf), und je Mutante — pull_request, die
-    // Message im Text von run, ein Läufer außerhalb der Matrix, eine Matrix neben dem Einlass, ein Einlass, der alles durchlässt,
-    // einer, der zeit: auf den Probe-Läufer schickt — fällt sie beim Namen.
-    taeterFaelle(
-        [
-            ["pull_request", ["on.pull_request=", 0], /pull_request/],
-            ["Injektion", ["jobs.probe.steps.1.run=", "echo ${{ github.event.head_commit.message }}"], /Injektion/],
-            ["runs-on", ["jobs.probe.runs-on=", "self-hosted"], /runs-on/],
-            ["Matrix", ["jobs.probe.strategy"], /runs-on/],
-            [
-                "curl",
-                ["jobs.einlass.steps.1.env.EINLASS_JS=", "console.log(`plan=${process.env.KOPF_NACHRICHT}`)"],
-                /curl/,
-            ],
-            // die GL-Wand (22.11., z662): der Einlass bis dahin — das Bein gpu-probe fährt nur die Proben des Rufs
-            ["ohne GL-Wand", (z) => { const e = z.jobs.einlass.steps.at(-1).env; e.EINLASS_JS = e.EINLASS_JS.replace("aufProbe.push(GL)", "0"); }, /Einlass \[gpu-probe: zeit:gate:ego-schatten, bild:wiese@0\.3, gate:apparat\] → matrix=/], // prettier-ignore
-            // der Deckel je Probe (kreatur-takt, 24.11.): der Einlass bis dahin — jedes Tor fuhr, auch eines, das kein Deckel hält
-            ["Einlass ohne Deckel", (z) => { const e = z.jobs.einlass.steps.at(-1).env; e.EINLASS_JS = e.EINLASS_JS.replace("cloud[s[1]]?.s > deckel", "false"); }, /Einlass \[gpu-probe: gate:kreatur-takt\] → m/], // prettier-ignore
-            ["Deckel als Zahl im Bein", (z) => { const s = z.jobs.probe.steps.find((x) => /^Proben/.test(x.name)); s.run = s.run.replace("DECKEL=$PROBE_DECKEL_S", "DECKEL=480"); }, /Deckel: das Bein/], // prettier-ignore
-            // der Vorfahrt-Blick (24.11.): der Stand bis dahin — ein 502 stand auf stdout und gab nach; dazu ein Blick ohne Geduld,
-            // ein Lauf, der den gelesenen Fall überhört, und ein Kopf, der den gescheiterten Blick verschweigt
-            ["Blick gibt bei 502 nach", (z) => { const s = z.jobs.probe.steps.find((x) => /^Proben/.test(x.name)); s.run = mutiert(s.run, "console.error(`Vorfahrt-Blick gescheitert", "console.log(`Vorfahrt-Blick gescheitert"); }, /Vorfahrt-Blick „Blick wirft 502“: stdout .* ein gescheiterter Blick gibt nach/], // prettier-ignore
-            ["Blick ohne Geduld", (z) => { const s = z.jobs.probe.steps.find((x) => /^Proben/.test(x.name)); s.run = mutiert(s.run, "for (let n = 0; n <= 3; n++)", "for (let n = 0; n <= 0; n++)"); }, /Vorfahrt-Blick „Blick wirft 502“: 1 Rufe statt 4/], // prettier-ignore
-            ["Lauf überhört die Vorfahrt", (z) => { const s = z.jobs.probe.steps.find((x) => /^Proben/.test(x.name)); s.run = mutiert(s.run, '[ -n "$v" ] && GRUND="NACHGEGEBEN: $v"', ":"); }, /Vorfahrt-Lauf „echt-Job wartet“/], // prettier-ignore
-            ["Kopf verschweigt den Blick", (z) => { const s = z.jobs.probe.steps.find((x) => /^Proben/.test(x.name)); s.run = mutiert(s.run, "${BL:+ — $BL}", ""); }, /Vorfahrt-Blick: Kopf oder Post nennen/], // prettier-ignore
-            // Klinge 9: die alte Zeile bis w28-probe-urteil — der Exit allein urteilt, der Kopf ohne Grund, kein BEKANNT im Post
-            ["Exit allein", (z) => { const s = z.jobs.probe.steps.find((x) => /^Proben/.test(x.name)); s.run = s.run.replace(/UG=\$\(node scripts\/lib\/urteil-zeile[\s\S]*?esac\n/, 'elif [ "$RC" = 0 ]; then U=GRÜN; else U=ROT; fi\n'); }, /Klinge 9: der Kopf der Probe urteilt am Exit allein/], // prettier-ignore
-            ["Kopf ohne Grund", (z) => { const s = z.jobs.probe.steps.find((x) => /^Proben/.test(x.name)); s.run = s.run.replace(/\$\{GRUND:\+ — \$\{GRUND:0:240\}\}/, ""); }, /Klinge 9: der Kopf nennt den Grund/], // prettier-ignore
-            ["bekannt still", (z) => { const s = z.jobs.post.steps.find((x) => /^Post/.test(x.name || "")); s.run = s.run.replace(/ROT wie an main \(bekannt\): \$BEK/, ""); }, /Klinge 9: das BEKANNTE ROT/], // prettier-ignore
-            // der Versuch: der Stand bis 20.11. — EIN Name je Bein über alle Versuche, der Post am festen Ordner
-            ["Artefakt ohne Versuch", (z) => { z.jobs.probe.steps.find((x) => /upload-artifact/.test(x.uses || "")).with.name = "probe-${{ matrix.label }}"; }, /Versuch: das Artefakt/], // prettier-ignore
-            ["Post am festen Ordner", (z) => { const s = z.jobs.post.steps.find((x) => /^Post/.test(x.name || "")); s.run = s.run.replace(/D=\$\(ls -d [^\n]*\n/, 'D="probe/probe-$L"\n'); }, /Versuch: der Post/], // prettier-ignore
-        ],
-        probeGesetz,
-        { fehler: fails, gruen: require("js-yaml").load(ausDatei(PROBE_DATEI)) }
-    );
     // Klinge 8: der Leser von haar.K5 und vegetation.K1 bis w27-gpu-wahl-heil (die Liste der Wahl am Rohen) fällt mit Datei:Zeile, die
     // EINE Puffer-Lesung, ein Kommentar, ein Text und die Lesung selbst schweigen; die Lesung nennt Leser und Puffer (die Karte je Kamera)
     const roh = "\nr.getArrayBufferAsync(q.liste); // r.getArrayBufferAsync(q)";
@@ -1151,7 +843,7 @@ function selftest() {
     else if (mGelesen >= mGedruckt)
         fails.push(`Klinge 9: die Mutante ohne Abfluss verliert nichts (${mGelesen} von ${mGedruckt} Byte) — die Probe des Abflusses ist blind`); // prettier-ignore
     else console.log(`  ✅ Selbsttest „ohne Abfluss" → rot: die Ausgabe ist abgeschnitten bei ${mGelesen} Byte von ${mGedruckt}`);
-    urteilEnde(fails.length, "❌ SELBST-TEST: " + fails.join(" · "), "✅ SELBST-TEST: alle neun Klingen feuern");
+    urteilEnde(fails.length, "❌ SELBST-TEST: " + fails.join(" · "), "✅ SELBST-TEST: alle acht Klingen feuern (7 fiel mit gpu-probe.yml)");
 }
 
 function main() {
@@ -1169,14 +861,13 @@ function main() {
     const param = scanParameterAnker(dateien, stammSrc);
     const tasten = scanTasten(dateien);
     const schlaf = scanSchlaf(dateien);
-    const probe = probeGesetz(require("js-yaml").load(ausDatei(PROBE_DATEI))).map((e) => `${PROBE_DATEI}: ${e}`);
     const linsen = Object.fromEntries(
         fs
             .readdirSync(path.join(root, "scripts"))
             .filter((f) => f.endsWith(".cjs"))
             .map((f) => ["scripts/" + f, ausDatei(path.join(root, "scripts", f))])
     );
-    const errs = ratchet.errs.concat(anker.errs, param.errs, tasten.errs, schlaf.errs, probe, urteilFaelle(), wacheLuecken(linsen));
+    const errs = ratchet.errs.concat(anker.errs, param.errs, tasten.errs, schlaf.errs, urteilFaelle(), wacheLuecken(linsen));
     // die EINE rote Liste (welt-boot rotListe) statt einer eigenen Schleife daneben
     rotListe(errs);
     if (ratchet.nT < FROZEN_TYPEOF)
@@ -1187,10 +878,10 @@ function main() {
         console.log(`ℹ️  Der Bestand fester Schlafe sank (${schlaf.unter.join(" · ")}) — SCHLAF_REST nachziehen (die Tafel darf enger).`);
     // der Grün-Satz nennt die Zahlen: typeof-Existenz-Proben gegen den Ratchet (nur sinkend), Anker auf lebendem Stamm-Code
     // (__consumes + __anker installiert), Linsen ohne Parameter-Anker, Kopf-Muster, Taste nach der Wanduhr, eigenen Schneider und
-    // ersten Treffer im ganzen Stamm, die festen Schlafe ab 1 s gegen ihre Tafel (nur sinkend), die Rufe am Einlass der GPU-Probe
+    // ersten Treffer im ganzen Stamm, die festen Schlafe ab 1 s gegen ihre Tafel (nur sinkend)
     const schlafTafel = Object.values(SCHLAF_REST).reduce((a, [n]) => a + n, 0);
     console.log(
-        `✅ DIE APPARAT-LINSE steht — typeof ${ratchet.nT}/${FROZEN_TYPEOF} · ${anker.entries.length} Anker · ${param.n} Linsen sauber (0 von ${tasten.n}) · feste Schlafe ab 1 s ${schlaf.n} von ${schlafTafel} der Tafel · GPU-Probe ${PROBE_RUFE.length} Rufe · ${URTEIL_FAELLE.length} Urteils-Fälle · ${Object.keys(linsen).length} Linsen unter der Urteils-Wache`
+        `✅ DIE APPARAT-LINSE steht — typeof ${ratchet.nT}/${FROZEN_TYPEOF} · ${anker.entries.length} Anker · ${param.n} Linsen sauber (0 von ${tasten.n}) · feste Schlafe ab 1 s ${schlaf.n} von ${schlafTafel} der Tafel · ${URTEIL_FAELLE.length} Urteils-Fälle · ${Object.keys(linsen).length} Linsen unter der Urteils-Wache`
     );
 }
 

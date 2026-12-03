@@ -6,10 +6,9 @@
 //                    Ein Vermerk heißt nie ROT/❌.
 //   wache()          (welt-boot und jede Linse ohne welt-boot) am Prozess-Ende: eine gedruckte ROTE Zeile bei Exit 0 wird Exit 1,
 //                    beim Namen — der Exit trägt, was die Zeile sagt (sonst stünde die Zeile als Vermerk ohne ROT/❌).
-//   probeUrteil(...) (der Kopf der GPU-Probe, gpu-probe.yml) Log UND Exit: GRÜN nur ohne ROTE Zeile und mit Exit 0; jede ROTE
+//   probeUrteil(...) (bis 3.12. der Kopf der GPU-Probe) Log UND Exit: GRÜN nur ohne ROTE Zeile und mit Exit 0; jede ROTE
 //                    Zeile reißt, und der Kopf nennt die erste; BEKANNT heißt nur die Ratsche des Messorts (ORT_BEKANNT unten).
-// CLI (gpu-probe.yml): node scripts/lib/urteil-zeile.cjs --log <datei> --rc <exit>
-//   → EINE Zeile `<U>\t<grund>`, U ∈ GRÜN · BEKANNT · ROT. Gate: gate:apparat Klinge 9 (Selbsttest mit Mutanten).
+// Gate: gate:apparat Klinge 9 (Selbsttest mit Mutanten). Der CLI-Leser (`--log <datei> --rc <exit>`) fiel mit gpu-probe.yml (3.12.).
 "use strict";
 
 const ROT_RE = /❌|⛔|(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/;
@@ -140,17 +139,3 @@ function mass(art, ok, befund) {
 }
 
 module.exports = { istRotZeile, rotZeilen, probeUrteil, wache, abfluss, mass, alsSelbsttest };
-
-if (require.main === module) {
-    const fs = require("fs");
-    const a = process.argv.slice(2);
-    const opt = (k) => (a.indexOf(k) >= 0 ? a[a.indexOf(k) + 1] : undefined);
-    let text = "";
-    try {
-        text = fs.readFileSync(opt("--log"), "utf8");
-    } catch (e) {
-        text = `❌ das Log der Probe ist nicht lesbar: ${e.message}`;
-    }
-    const r = probeUrteil({ text, rc: opt("--rc") ?? 1 });
-    console.log(`${r.u}\t${r.grund.replace(/[\t\r\n]+/g, " ")}`);
-}
