@@ -666,12 +666,25 @@ function ENGINE_THREE() {
 // DIE KERNE, DIE EIN KERN BEIM NAMEN LIEST — sie laden vor ihm (in Node wie im Faden des Wirts, `FADEN_QUELLE.spaet`): das
 // Technik-Gesetz des Fachwerks (TECHNIK) liest T_schmelz der Stoff-Zeile der Schmiede (schmiede-core `STOFF_GESETZ`); das Haus-Buch
 // liest die Stadt (stadt-core `stadtKern()`: Rang, Kacheln, die Leute eines Hauses — stadt-core-1); das Fahr-Buch liest das Holz des
-// Stellmachers aus der Zeile seiner Art (schmiede-core `STOFF_GESETZ.holzBild`, baukasten-holz K1)
-const KERN_LIEST = { "fachwerk-core.js": ["stadt-core.js", "schmiede-core.js"], "vehicle-core.js": ["schmiede-core.js"] };
+// Stellmachers aus der Zeile seiner Art (schmiede-core `STOFF_GESETZ.holzBild`, baukasten-holz K1). Die EINE Zeile der
+// Abhängigkeit ist das Manifest (cores.manifest.json `liest`: die Kerne, die ein Kern beim Namen liest, in der Folge des Ladens);
+// diese Tafel ist ihr Bild je Datei. Bis hier stand sie hier von Hand, das Labor (worlds/koerperstudio) lud das Fachwerk ohne
+// die Schmiede — die Palette warf beim ersten Haus (gate:tier-gang, GTX 3.12.).
+let KERN_LIEST_T = null;
+function kernLiest(datei) {
+    if (!KERN_LIEST_T) {
+        const M = jsonLesen("cores.manifest.json");
+        KERN_LIEST_T = {};
+        for (const c of M)
+            if (Array.isArray(c.liest))
+                for (const s of c.scripts) KERN_LIEST_T[s] = c.liest.flatMap((id) => M.find((d) => d.id === id).scripts);
+    }
+    return KERN_LIEST_T[datei] || [];
+}
 function studioKern(datei, name, frisch) {
     global.THREE ||= ENGINE_THREE();
     require(path.join(ROOT, "samen-core.js")); // der Samen-Baum vor jedem Kern (Welle SAMEN: jeder Strom zieht aus ihm)
-    for (const d of KERN_LIEST[datei] || []) require(path.join(ROOT, d));
+    for (const d of kernLiest(datei)) require(path.join(ROOT, d));
     if (frisch) delete require.cache[require.resolve(path.join(ROOT, datei))];
     require(path.join(ROOT, datei));
     return globalThis[name];
@@ -686,9 +699,9 @@ const OFEN_KERNE = ["phyto-core.js", "koerper-core.js", "tetrapoda-core.js", "fo
 // three r184, kein Linsen-Scope auf einer zweiten three. Vor den Quellen steht der Samen-Baum (samen-core.js, die erste Zeile
 // des Manifests: jeder Faden lädt ihn vor jedem Kern).
 // DIE QUELLEN EINES FADENS (anatomie-r4-heil — die EINE Liste: `fadenScope` lädt sie, der Ruhe-Schlüssel der Batterie liest sie,
-// ci-klasse `r6Kerne`): der Samen-Baum zuerst, vor jedem Kern die Kerne, die er beim Namen liest (KERN_LIEST)
+// ci-klasse `r6Kerne`): der Samen-Baum zuerst, vor jedem Kern die Kerne, die er beim Namen liest (`kernLiest`: das Manifest)
 function fadenQuellen(quellen) {
-    const mit = quellen.flatMap((f) => [...(KERN_LIEST[f] || []).filter((d) => !quellen.includes(d)), f]);
+    const mit = quellen.flatMap((f) => [...kernLiest(f).filter((d) => !quellen.includes(d)), f]);
     return mit.includes("samen-core.js") ? mit : ["samen-core.js", ...mit];
 }
 function fadenScope(quellen) {

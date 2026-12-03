@@ -18,7 +18,8 @@
         "id": "vehicle",
         "scripts": ["vehicle-core.js"],
         "vertrag": "vehicle-core.js",
-        "ns": "__vehicleCore"
+        "ns": "__vehicleCore",
+        "liest": ["schmiede"]
     },
     {
         "id": "porta",
@@ -43,7 +44,8 @@
         "id": "fachwerk",
         "scripts": ["fachwerk-core.js"],
         "vertrag": "fachwerk-core.js",
-        "ns": "__fachwerkCore"
+        "ns": "__fachwerkCore",
+        "liest": ["stadt", "schmiede"]
     },
     {
         "id": "klang",

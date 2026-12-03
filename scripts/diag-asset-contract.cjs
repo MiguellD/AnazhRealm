@@ -11,7 +11,7 @@
 //   npm run gate:asset-contract
 const { runWithWorker, fingerprintMeshes, DATEN_KANAELE, ersteAbweichung, KLASSE, kanalImVm, gegenZeile, winterAufSommer, goldenAufloesen, goldenLesen } = require("./lib/asset-worker-harness.cjs"); // prettier-ignore
 const { probeWand } = require("./lib/plattform-probe.cjs");
-const { hauptLauf, wandEnde, jsonLesen, jsonSchreiben, jsonKlon, ausDatei, path, fs } = require("./lib/welt-boot.cjs");
+const { hauptLauf, wandEnde, jsonLesen, jsonSchreiben, jsonKlon, ausDatei, path, fs, studioKern } = require("./lib/welt-boot.cjs");
 const {
     dek,
     bildDeckung,
@@ -433,8 +433,8 @@ function wurfUrteil(mess, budget) {
 //   quelle     Emissiv der Seh-Klasse `glut`: die Lichter des Studios (die Zahl der Studio-Tafel in der Einheit der Welt);
 //   rest       Emissiv der Seh-Klasse `auge`: der EINE Rest ohne Gesetz, das Tierauge (Rückstrahl, kein Strahler).
 // Alles andere ist ROT beim Namen: Emissiv ohne Quellen-Datum außerhalb der Klasse.
-require("../fachwerk-core.js");
-const FC = globalThis.__fachwerkCore;
+// das Fachwerk über den EINEN Lader: vor ihm die Kerne, die es beim Namen liest (cores.manifest.json `liest`)
+const FC = studioKern("fachwerk-core.js", "__fachwerkCore");
 function leuchtUrteil(flaechen, fc = FC) {
     const zahl = { licht: 0, leucht: 0, tor: 0, quelle: 0, rest: 0 };
     const [roh, rest] = [[], new Map()];
