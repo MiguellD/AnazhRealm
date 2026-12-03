@@ -242,6 +242,7 @@ class AnazhRealm_feld_dsl {
                 "klee",
                 // schwere Struktur-Spawns (zu teuer für eine wiederholt feuernde Regel)
                 "spawn_village",
+                "trasse",
                 "spawn_temple",
                 "spawn_waterfall",
                 "spawn_fractal",
@@ -1166,6 +1167,12 @@ class AnazhRealm_feld_dsl {
             // das verwendete Seed ein, damit alle Peers DIESELBEN Häuser sehen. spawn_village hebt das
             // fachwerk-Dorf (spawnSettlement → exportSettlement über den EINEN Worker); ein Spawn-Akt je Op —
             // die Häuser deckelt nH, den Nexus-Hort der autonomous-Cap.
+            // DIE TRASSE (w28-trasse-ort, Karte 2 mensch.kopplung.antwort#2): der Mensch legt eine Straße von (x0, z0) nach (x1, z1)
+            // — ein Welt-Akt wie jeder (sein Stand `worldMeta.trassen`, zum Mitspieler als Programm); die Dörfer in ihrem Band
+            // rücken an ihre Flanke (stadt-core `siedlungsZelle`, `SIEDLUNG.trasse`). Der Schreiber ist `_trasseLegen`.
+            trasse: ([x0, z0, x1, z1], ctx) => {
+                this._trasseLegen([x0, z0, x1, z1], ctx);
+            },
             spawn_village: ([positionNode, seed, gier, tanH, jahr], ctx) => {
                 // Eine GROSSE Struktur nie AUF den Spieler: das misst der Akt am Plan selbst (`_siedlungsAnker` — die Mitte
                 // und der Radius seiner Häuser); die Schätzung „haus_basis × 3" davor ist gefallen. Trägt das Programm den
@@ -2519,6 +2526,7 @@ AnazhRealm.DSL_WELTAKTE = Object.freeze([
     "spawn_tree",
     "spawn_studio",
     "spawn_village",
+    "trasse",
     "spawn_temple",
     "spawn_waterfall",
     "spawn_blueprint",
