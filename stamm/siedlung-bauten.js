@@ -1557,18 +1557,27 @@ class AnazhRealm_siedlung_bauten {
     }
     // DAS ROTE BANNER EINES KERNS (die Kern-Pflicht-Wand; der heiße Tausch, `kernTausch`): EIN Streifen je Name über dem Spiel —
     // `text` null nimmt ihn ab (der nächste Tausch gelang). Er liegt ÜBER dem Ladeschirm (index.html #ladeschirm, z 2147483000):
-    // ein Bruch, der die Welt am Erwachen hindert, stand sonst unter „Die Welt erwacht …“ und keiner las ihn (2.12., welt-nerv 1)
+    // ein Bruch, der die Welt am Erwachen hindert, stand sonst unter „Die Welt erwacht …“ und keiner las ihn (2.12., welt-nerv 1).
+    // Die Streifen stehen UNTEREINANDER in EINER Säule: jeder lag fest bei top 0, der Streifen des Tauschs deckte den des Nervs
+    // ganz zu — das Rot des Reflexes (Buch, Glied, Zeile) stand im DOM und keiner sah es (3.12., reflex 1)
     _kernBanner(id, text) {
         if (typeof document === "undefined" || !document.body) return;
         let b = document.getElementById(id);
         if (text == null) return void (b && b.remove());
+        let saeule = document.getElementById("kern-banner-saeule");
+        if (!saeule) {
+            saeule = document.createElement("div");
+            saeule.id = "kern-banner-saeule";
+            saeule.style.cssText =
+                "position:fixed;top:0;left:0;right:0;z-index:2147483600;display:flex;flex-direction:column";
+            document.body.appendChild(saeule);
+        }
         if (!b) {
             b = document.createElement("div");
             b.id = id;
             b.style.cssText =
-                "position:fixed;top:0;left:0;right:0;z-index:2147483600;background:#7a1010;color:#fff;" +
-                "font:14px monospace;padding:8px 12px;text-align:center";
-            document.body.appendChild(b);
+                "background:#7a1010;color:#fff;font:14px monospace;padding:8px 12px;text-align:center;border-bottom:1px solid #000";
+            saeule.appendChild(b);
         }
         b.textContent = text;
     }
