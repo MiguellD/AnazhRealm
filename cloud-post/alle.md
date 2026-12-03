@@ -1,3 +1,7 @@
+## 4.12. 00:38 — Zug: MAIN ROT: Mensch-Anatomie (Welle 5 — Hand, Arm, Kopf, Gesicht, Fuß gegen die Anthropometrie) seit 1f0bc14d
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47221035411, Job 144672079960); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 00:37 — Zug: MAIN ROT: Die Kreatur-Linse Teil 2 seit 1f0bc14d
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47221035411, Job 144672079927); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
