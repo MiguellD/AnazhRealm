@@ -18,6 +18,7 @@ const H={Authorization:"Bearer "+process.env.TOKEN,"User-Agent":"k",Accept:"appl
 (async()=>{let r=(((await (await fetch(R+"/runs?head_sha="+process.argv[1]+"&per_page=5",{headers:H})).json()).workflow_runs)||[]).filter(x=>x.name==="Code-Check")[0];
 if(!r)r=(((await (await fetch(R+"/runs?per_page=100",{headers:H})).json()).workflow_runs)||[]).filter(x=>x.name==="Code-Check"&&x.head_sha===process.argv[1])[0]; // der Filter der API hinkt (2.12.)
 if(!r)return console.log("keine");
+if(r.status==="completed"&&r.conclusion==="skipped")return console.log("success"); // 3.12.: der Stempel MIT Inhalt (check.yml STEMPEL überspringt ihn) fährt — der Dienst ließ ihn ein, die Fahrt urteilt am Kandidaten (w28-trasse-weg-k1 93418895)
 const p=(((await (await fetch(R+"/runs/"+r.id+"/jobs?per_page=100",{headers:H})).json()).jobs)||[]).filter(j=>/^puls /.test(j.name));
 if(!p.length||p.some(j=>j.status!=="completed"))return console.log("laeuft");
 if(p.every(j=>j.conclusion==="success"))return console.log("success");
