@@ -345,11 +345,17 @@ async function selbsttest() {
     if (re.erg[0].code !== 0) f.push(`(f) der ehrliche Reflex fiel: ${re.erg[0].aus.slice(-200)}`);
     if (!(re.erg[1].code && /REFLEX-FELD .*las CLAUDE\.md/.test(re.erg[1].aus))) f.push(`(f) der Reflex, der ein fremdes Buch las, stand nicht rot beim Namen: ${re.erg[1].aus.slice(-160)}`);
     if (!(re.erg[2].code && /REFLEX-FELD .*las \*git/.test(re.erg[2].aus))) f.push(`(f) der Reflex, der git fragte, stand nicht rot beim Namen: ${re.erg[2].aus.slice(-160)}`);
+    // (f) ein Buch, das beim letzten Impuls vom Kopf abwich und nun zur Basis zurückkehrte, hat sich bewegt (sein Tausch feuert)
+    const sd = path.join(os.tmpdir(), `nerv-stand-probe-${process.pid}.json`);
+    fs.writeFileSync(sd, JSON.stringify({ "stamm/zurueck-zur-basis.js": "1:1" }));
+    const zb = bewegt(sd).dateien;
+    fs.rmSync(sd, { force: true });
+    if (!zb.includes("stamm/zurueck-zur-basis.js")) f.push(`(f) das zur Basis zurückgekehrte Buch hat sich für den Nerv nicht bewegt: ${JSON.stringify(zb).slice(0, 120)}`);
     if (f.length) {
         console.log("GLIEDER-LAUF SELBSTTEST ROT:\n  " + f.join("\n  "));
         process.exit(1);
     }
-    console.log("GLIEDER-LAUF SELBSTTEST GRÜN: && in Anführungszeichen bleibt ein Glied, npm run löst auf, das Urteil nennt das Rot der Ketten-Ordnung (#2 vor dem früher fertigen #4), grün nur ganz, unter fremdem GPU-Schloss höchstens 2 Glieder zugleich; der Vorlader schreibt das gelesene Feld eines Glieds mit; der Schub feuert nur die Reflexe seiner Bücher, ein Reflex außerhalb seines Felds steht rot beim Namen");
+    console.log("GLIEDER-LAUF SELBSTTEST GRÜN: && in Anführungszeichen bleibt ein Glied, npm run löst auf, das Urteil nennt das Rot der Ketten-Ordnung (#2 vor dem früher fertigen #4), grün nur ganz, unter fremdem GPU-Schloss höchstens 2 Glieder zugleich; der Vorlader schreibt das gelesene Feld eines Glieds mit; der Schub feuert nur die Reflexe seiner Bücher, ein Reflex außerhalb seines Felds steht rot beim Namen, ein zur Basis zurückgekehrtes Buch hat sich bewegt");
 }
 // DER NERV: die geänderten Dateien → die Glieder, deren Feld sie berührt → ihr Urteil in nerv-letzt.json. Die roten Zeilen eines
 // Glieds sind SEINE Worte (die letzten Zeilen mit ❌ oder ROT), der Nerv deutet nichts
@@ -371,7 +377,9 @@ function bewegt(standDatei) {
         } catch (e) {}
         jetzt[d] = m;
     }
-    return { dateien: Object.keys(jetzt).filter((d) => stand[d] !== jetzt[d]), jetzt };
+    // ein Buch, das zur Basis ZURÜCK kehrt, fällt aus dem Diff — und hat sich doch bewegt: sein Tausch feuert seine Reflexe (der
+    // Beweis 3.12.: die Heilung von stamm/bild-kosten.js feuerte nur die offenen Wunden, nie die übrigen Reflexe ihres Felds)
+    return { dateien: [...Object.keys(jetzt).filter((d) => stand[d] !== jetzt[d]), ...Object.keys(stand).filter((d) => !(d in jetzt))], jetzt };
 }
 async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     const faeden = Math.min(faedenGeraet, NERV_FAEDEN);
