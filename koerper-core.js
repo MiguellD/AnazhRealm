@@ -1450,7 +1450,10 @@
         // der Nase — Neandertaler-Wulst über einer Schnauze, der Nasen-Schatten lag bei 56° Sonne auf dem Mund.
         profil: Object.freeze({ glabellaVor: 0.043, randVor: 0.046, pgHinterSn: 0.0145, aKehle: 0.01, konvex: 12, nasofazial: 36, nasionUnterG: 0.08, nasionHinterG: 0.035,
             spitzeUeberSn: 0.05, snSto: 0.32, lippeVor: Object.freeze([0.0145, 0.0097]) }),
-        lippe: 0.4, naseSpitze: 0.8, naseFluegel: 1.05, naseRuecken: Object.freeze([0.025, 0.065]), oberkiefer: 0.78, untenAnker: 0.05,
+        // DIE BREITEN NACH MASS (leib-ruhe 25; Farkas, nordamerikanische Erwachsene, Mann: Mundbreite ch-ch 53,3 ± 3,3 mm, Nasenbreite
+        // al-al 34,7 ± 2,6 mm): die Oberlippe trägt ch-ch (mundBreite: 52,6 mm, mit dem Genom mund 51,0–55,7), die Flügel al-al (34,5 mm).
+        // Bis hier 56,0 mm (mit dem Genom bis 59,3: der breite Mund als Schnabel) und 31,8 mm (die gekniffene Nase).
+        lippe: 0.4, naseSpitze: 0.8, naseFluegel: 1.14, mundBreite: 1.23, naseRuecken: Object.freeze([0.025, 0.065]), oberkiefer: 0.78, untenAnker: 0.05,
             // DIE WANGE (w28-wange; die Quelle des Solls: KOPF_SOLL orbitaUnten · wangeVor): ihre Kuppe (`wangeKuppe`: die Masse vom unteren
             // Höhlenrand bis neben den Mund, oben vorgeneigt um `neig`) und die Wange darunter (`wange`, bis zum Kiefer) — je Halbachsen
             // `mass` × Radius `r` an `lage` [x, t, z], die Höhe t zwischen Kiefer (0) und Wangen-Höhe cheekY (1). Bis hier trug die Wange
@@ -1681,6 +1684,8 @@
     // steht ~2,5 cm über dem Mittel), nie unter dem Schädel. Bei 1 ist die Kappe die des Stils, Byte für Byte; die Strähnen
     // (haarStreu) wurzeln auf DERSELBEN Kappe. Bis studios.K1 trug hairVol nur die Zahl der Strähnen (das Bild 0,45 %).
     var HAAR_VOLUMEN = 0.2;
+    // die Dicke der Kappe, bis zu der sie den Kopf in der Höhe umschließt (die glatten Stile bis lang 0,09); darüber wächst sie nach oben
+    var HAAR_ANSATZ_DICKE = 0.09;
     // DER LEIB-RAUM (w25-leib-raum, rein additiv, Steuer-Passagier `__kappe`): die Kappe eines Stils ist ihr Tripel [Dicke, Höhe,
     // Front] — der Ofen fragt die Kappe an einem Punkt ZWISCHEN den Stilen (die Achsen des Leib-Raums); ohne `__kappe` Byte für Byte
     // die des Stils.
@@ -1701,7 +1706,12 @@
         // DIE KAPPE TRÄGT DIE KALOTTE (w28-kopf-kalotte): ihre Breite (`schaedel.breit`) und ihre Lage hinter der Mitte des Kopfs
         // (`schaedel.hinten`) sind die des Schädels (bauMensch), um die Dicke gehoben
         var SCH = MENSCH_GESTALT.schaedel;
-        return [{ c: [0, P.skullCY + SH / 2 + t[1] + ansatz, -z - SCH.hinten], r: r, sc: [SCH.breit + dk, sy + dk, 1 + dk] }];
+        // DIE KAPPE SITZT AM HAAR-ANSATZ (leib-ruhe 25, mensch.leib.gesicht#1): was ihre Dicke über HAAR_ANSATZ_DICKE hinaus trägt,
+        // wächst nach OBEN, nie über die Braue — ihr unterer Rand bleibt der der dünnen Kappe. Bis hier senkte die Dicke den Rand
+        // um r · Dicke: die Kappe des Afro (0,24) und der Locken (0,14) legte sich über Stirn und Brauen, die Haut der Höhle lag
+        // in ihr (Radeon, Same k2-gesicht:0 auf 0,7 m: hoehleL −22,8 mit Afro, −16,2 mit kurzem Haar; hoehleA −5,2 gegen −0,1)
+        var hub = r * Math.max(0, dk - HAAR_ANSATZ_DICKE);
+        return [{ c: [0, P.skullCY + SH / 2 + t[1] + ansatz + hub, -z - SCH.hinten], r: r, sc: [SCH.breit + dk, sy + dk, 1 + dk] }];
     }
 
     // DIE GRENZE DES HAARS (w28-gesicht, Kopf-Raum [z, y]): die Kappe einer Frisur ist ein volles Ellipsoid um den Schädel — ihr Ton
@@ -2823,10 +2833,10 @@
         { const ng=_zylinderZwischen([0,PF.N[0],PF.N[1]-0.02],[0,nY+0.02,PF.Prn[1]-0.04]);const grat=c(0.028,0.02,ng.L,matSkin);grat.position.set(ng.mitte[0],ng.mitte[1],ng.mitte[2]);grat.rotation.set(ng.rot[0],ng.rot[1],ng.rot[2]);headGroup.add(grat); }   // leib-ruhe 18: der nasen-GRAT vom nasion zur spitze (der registrierte ruecken bleibt senkrecht, F11)
         { const col=s(0.02,matSkin,[0.9,0.7,2.2]);col.position.set(0,PF.Sn[0]+0.012,PF.Sn[1]+0.035);headGroup.add(col); }   // leib-ruhe 18: die COLUMELLA von Sn zur spitze -- sie stellt den nasolabial-winkel (Legan & Burstone 102 +- 8 grad; die runde spitze hing bis unter Sn, der winkel las 124-148 grad)
         [-1,1].forEach(sd=>{const n2=reg('noseA'+(sd===1?'1':'-1'),s(0.035*GS.naseFluegel,matSkin,[1,0.6,1]));n2.position.set(sd*0.05*GS.naseFluegel,PF.Sn[0]+0.015,PF.Sn[1]-0.01);headGroup.add(n2);});
-        const upperLip=s(0.12,matLips,[1.31,0.42*GS.lippe,0.62*GS.lippe]);upperLip.position.set(0,PF.Ls[0],PF.Ls[1]-0.12*0.62*GS.lippe);headGroup.add(upperLip);upperLipRef=upperLip;
+        const upperLip=s(0.12,matLips,[GS.mundBreite,0.42*GS.lippe,0.62*GS.lippe]);upperLip.position.set(0,PF.Ls[0],PF.Ls[1]-0.12*0.62*GS.lippe);headGroup.add(upperLip);upperLipRef=upperLip;
         const lowerLip=s(0.14,matLips,[0.95,0.48*GS.lippe,0.64*GS.lippe]);lowerLip.position.set(0,lipY-0.052*GS.lippe,PF.Li[1]-0.14*0.64*GS.lippe);headGroup.add(lowerLip);lowerLipRef=lowerLip;
         const philtrum=s(0.03,matShadow,[0.5,1.0,0.8]);philtrum.position.set(0,lipY+0.08,PF.linie(lipY+0.08)-0.017);headGroup.add(philtrum);
-        [-1,1].forEach(sd=>{const mc=s(0.025,matSkin,[0.8,0.8,1.0]);mc.position.set(sd*0.15,lipY-0.01,PF.Ls[1]-0.055);headGroup.add(mc);});   // leib-ruhe 8: DER MUND ENDET AM WINKEL -- die oberlippe traegt die breite des munds (ch-ch, Farkas 1994: 50-54 mm, die unterlippe schmaler), der winkel (cheilion) sitzt an ihrem ende; bis hier lag er 0.095 innen, die unterlippe ragte als rote kuppe 0.06 ueber ihn hinaus (die geschwollenen mundwinkel)
+        [-1,1].forEach(sd=>{const mc=s(0.025,matSkin,[0.8,0.8,1.0]);mc.position.set(sd*0.12*GS.mundBreite*0.95,lipY-0.01,PF.Ls[1]-0.055);headGroup.add(mc);});   // leib-ruhe 8: DER MUND ENDET AM WINKEL -- die oberlippe traegt die breite des munds (ch-ch, Farkas 1994: 50-54 mm, die unterlippe schmaler), der winkel (cheilion) sitzt an ihrem ende; bis hier lag er 0.095 innen, die unterlippe ragte als rote kuppe 0.06 ueber ihn hinaus (die geschwollenen mundwinkel)
         [-1,1].forEach(sd=>{const e=F.gruppe(),em=F.gruppe();const helix=s(0.12,matSkin,[0.35,1.7,0.95]);em.add(helix);const concha=s(0.09,matSocket,[0.55,0.95,0.5]);concha.position.set(sd*-0.02,0.0,0.03);e.add(concha);const tragus=s(0.042,matSkin,[0.6,0.75,0.5]);tragus.position.set(sd*-0.065,-0.03,0.07);em.add(tragus);const lobe=s(0.055,matSkin,[0.5,0.75,1]);lobe.position.set(sd*-0.01,-0.17,0.02);em.add(lobe);em.rotation.z=sd*-MENSCH_GESTALT.ohr.neig;e.add(em);e.position.set(sd*(kalSeite(eyeY-0.04-MENSCH_GESTALT.ohr.tiefer,-0.03)+MENSCH_GESTALT.ohr.ab),eyeY-0.04-MENSCH_GESTALT.ohr.tiefer,-0.03);e.scale.setScalar(MENSCH_GESTALT.ohr.mass);e.rotation.y=sd*-0.45;headGroup.add(e);});   // w28-kopf-kalotte: die NEIGUNG des ohrs (ohr.neig) traegt die gruppe seiner HAUT-formen (muschel, tragus, laeppchen); die mulde (ton der hoehle) bleibt in der gruppe des ohrs -- mit ihr gedreht kippte ihre normale in der grobstufe an +-1 ULP von cos und sin (plattform-probe: mensch-L1|socket)
         [-1,1].forEach(sd=>{const g=F.gruppe();for(let i=0;i<5;i++){const b=c(0.012,0.012,0.07,matHair);b.position.set((i-2)*0.032,-Math.abs(i-2)*0.008,0);b.rotation.z=sd*0.2;g.add(b);}g.position.set(sd*aD/2,bY+0.03,0.35);g.rotation.z=sd*-0.1;headGroup.add(g);if(sd<0)browL=g;else browR=g;});
         torsoG.add(headGroup);
