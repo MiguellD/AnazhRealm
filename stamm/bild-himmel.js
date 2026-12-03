@@ -2487,9 +2487,11 @@ class AnazhRealm_bild_himmel {
     // DIE ÖRTLICHE ADAPTION IN DIE KETTE (sehen-dunkel): die Stützstellen des Gesetzes (welt-licht `belichtungOrt`) in die
     // Uniformen der Kette (`_ortAdaption`), ihre Stufen mal dem Auge der Nacht (`nightFactor`: die Stäbchen passen sich örtlich an,
     // am Tag steht jeder Fleck bei der Blende des Orts — der Zweig fällt, das Bild bleibt bitgleich). Ohne Lesung, ohne Nacht oder
-    // ohne Stufe über 0 steht `an` auf 0: der Pass zeichnet nicht, jedes Pixel trägt die Blende 1.
+    // ohne Stufe über 0 steht `an` auf 0: der Pass zeichnet nicht, jedes Pixel trägt die Blende 1. Der Schreiber baut nichts: die
+    // Uniformen legt der erste Leser an (die Kette, das Sternfeld) — ein Wirt ohne Leser (der Selbsttest der Tag-Kurve) hat nichts zu tragen.
     _ortAdaptionSetzen(o) {
-        const U = this._ortAdaption(null);
+        const U = this._ortAdaptionU;
+        if (!U) return;
         const pu = this.state.postProcessingUniforms;
         const nacht = pu && pu.nightFactor ? pu.nightFactor.value : 0;
         const v = o && nacht > 0 ? o.v.map((x) => x * nacht) : null;
