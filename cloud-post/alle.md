@@ -1,3 +1,7 @@
+## 3.12. 02:00 — Zug: MAIN ROT: Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK") seit 67f00f99
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47002400808, Job 143902093565); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 01:32 — Zug: MAIN ROT: Regler wirkt Teil 1 (W1 d — jede PARAMS-Zeile bewegt den Bau am Kanal der Werkstatt, tote Regler beim Namen) seit dfe63fe9
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 46998179834, Job 143890014439); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
