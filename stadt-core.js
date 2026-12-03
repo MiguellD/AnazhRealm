@@ -698,8 +698,15 @@
     // in 26,6°-Stufen, nie nur im Achsen-Kreuz), die Linie danach vereinfacht (Douglas-Peucker, `glattM`). A* mit der Luftlinie als
     // Schätzung (c ≥ L: zulässig). REIN: dieselben a, b, H, nass ⇒ dieselbe Linie. Leser: der Wirt (`_trasseLinie`: der Akt `trasse`
     // nimmt zwei Punkte und legt den Weg dazwischen selbst) und das Wegenetz des Haus-Buchs (Scheibe C) — EINE Linien-Suche.
+    // DER KNICK IST DIE KEHRE (k4 der Gasse am Hang): der Schritt über s0 kostet mindestens so viel wie die Kehre, die ihn unter
+    // s0 trägt — die Längenentwicklung Δh / s0, je Länge also s / s0 = 1 + u / s0 (Wiebeking 1804: die Kunststraße steigt nie über
+    // ihre Zeile, sie wächst in die Länge; Galin u. a. 2010, Eurographics: über der Schwelle der Steigung kostet der Schritt
+    // unendlich). Das Quadrat 1 + k · u² holt die Kehre ab `duldU` ein, k = 1 / (s0 · duldU); darunter trägt der Einschnitt des
+    // Profils (`TRASSE_BAND.tiefeM`). Bis hier k = 400 (1 % über der Zeile kostete 4 %, die Kehre 18 %): Welt anazh-realm-seed,
+    // 64 Trassen zwischen 12 Orten, 4 793 m über der Kappe in 15 Trassen, steilstes Stück 23,7 % — mit k aus s0 (1 786) 0 m,
+    // die Länge 67 → 79 km
     var TRASSE_LINIE = Object.freeze({
-        k: 400,
+        duldU: 0.01,
         nassFaktor: 8,
         grobM: 64,
         feinM: 16,
@@ -869,6 +876,7 @@
     function trasseLinie(ax, az, bx, bz, H, nass, opt) {
         var L = Object.assign({}, TRASSE_LINIE, opt);
         if (!(L.s0 > 0)) throw new Error("stadt trasseLinie: das Gefälle der Fahrbahn fehlt (opt.s0, fachwerk ORT_GESETZ.fahr)");
+        L.k = 1 / (L.s0 * L.duldU);
         var len = Math.hypot(bx - ax, bz - az);
         if (!(len > 2 * L.feinM) || typeof H !== "function") return { pts: [[ax, az], [bx, bz]], kosten: len, knoten: 0 };
         var rand = Math.max(L.randMinM, L.randAnteil * len);
