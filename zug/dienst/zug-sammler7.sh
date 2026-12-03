@@ -36,7 +36,11 @@ while true; do
         # »Abgabe …« keinen Puls mehr (zug-erbt-baum), dieser Leser las ihn weiter am Stempel): das Urteil des Stempels ist `zug.sh erbe`
         # wie im Dienst (bereit) — 0 grün · 1 wartet · 3 erbt nichts: nur dann urteilt der eigene Lauf des Kopfs (ci) · 2 API-Fehler wartet
         sh artifacts/profiband/werkzeug/zug.sh erbe "$n@$s" >/dev/null 2>&1; e=$?
-        case $e in 0) c=success;; 3) c=$(ci $s);; *) c=laeuft;; esac
+        # DER EINLASS URTEILT EINMAL, IM DIENST (3.12., z898: der Dienst ließ zwei Stempel um 02:30 ein — bereit(), „EIN Urteil, am
+        # Kandidaten“ —, dieser Leser las »ERBE WARTET« als laeuft und schlief zweimal 300 s, der Bau begann 02:41; Stempel → main
+        # 24 und 34 min statt 9): ein Stempel, den der Dienst einließ, fährt — ob sein Erbe grün ist (0) oder noch wartet (1). Wer am
+        # Elter schon ROT steht, kommt aus bereit() nie hierher; nur der API-Fehler (2) wartet.
+        case $e in 0 | 1) c=success;; 3) c=$(ci $s);; *) c=laeuft;; esac
         [ -z "$c" ] && c=laeuft; [ $zwang = 1 ] && c=success;   # 04.11. z203: eine leere API-Antwort liess w9-gruss still fallen git fetch -q origin "+refs/heads/$n:refs/remotes/origin/$n" 2>/dev/null
         mt=$(git merge-tree --write-tree $M $s >/dev/null 2>&1 && echo frei || echo konflikt)
         bericht="$bericht $n=${c}/${mt}"
