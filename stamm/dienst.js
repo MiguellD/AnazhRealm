@@ -2325,12 +2325,25 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
             Object.freeze({ was: "die Leute der wachen Orte: Gruppen am Platz, der Zug", leser: "_bewohnerFortAlle" }),
         ]),
     }),
-    // DIE BÜCHER OHNE LESER IN DER SITZUNG: was sie erzeugen (Tiere, Fahrzeuge, Tore, Stoffe, Klang, Leben), leitet bis hier
+    // DIE BÜCHER OHNE LESER IN DER SITZUNG: was sie erzeugen (Tiere, Fahrzeuge, Tore, Klang, Leben), leitet bis hier
     // kein Leser einzeln neu ab — sie laden laut neu, bis ihre Zeile `produkte` trägt
     tetrapoda: Object.freeze({ neuLaden: "die Tiere tragen noch keinen Leser des Tauschs" }),
     vehicle: Object.freeze({ neuLaden: "die Fahrzeuge tragen noch keinen Leser des Tauschs" }),
     porta: Object.freeze({ neuLaden: "die Tore tragen noch keinen Leser des Tauschs" }),
-    schmiede: Object.freeze({ neuLaden: "die Stoffe und Klingen tragen noch keinen Leser des Tauschs" }),
+    // das Buch der Stoffe und Klingen: die Gedächtnisse der Arena und des Alters (das Silber des Holzes) fallen, keine Vorlage im
+    // Ofen — neu entstehen die Werke seiner Rezepte (Klingen, Geräte, Dojo: `_kernWerkeNeu`) und die Stoffe der Welt (die Zeilen
+    // lesen das neue Stoff-Gesetz, die Geräte-Kapseln fallen, die Häuser wählen ihr Holz neu: `_stoffeNeu`)
+    schmiede: Object.freeze({
+        memo: Object.freeze(["_arenaGesetzMemo", "_alterGesetzMerk"]),
+        ofen: Object.freeze([]),
+        produkte: Object.freeze([
+            Object.freeze({ was: "die Werke seiner Rezepte: Klingen, Geräte, Dojo", leser: "_kernWerkeNeu" }),
+            Object.freeze({
+                was: "die Stoffe der Welt: Zeilen, Optik, Geräte-Kapseln, das Holz der Häuser",
+                leser: "_stoffeNeu",
+            }),
+        ]),
+    }),
     klang: Object.freeze({ neuLaden: "der Klang trägt noch keinen Leser des Tauschs" }),
     leben: Object.freeze({ neuLaden: "das Erbe und der Leib über das Alter tragen noch keinen Leser des Tauschs" }),
     // das Stadt-Buch (stadt-core-1): kein Gedächtnis am Wirt hält es (das Haus-Buch liest es je Ruf, `stadtKern()`; das Siedlungs-Gesetz

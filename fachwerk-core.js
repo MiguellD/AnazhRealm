@@ -3959,9 +3959,10 @@
     // Bis K1 stand je Kultur ein eigenes Braun (zwölf Hex-Zahlen, dazu DEFCOL), ohne Art und ohne Zeile.
     // prettier-ignore
     function _holzGesetz(){ const S=globalThis.__schmiedeCore; if(!S||!S.STOFF_GESETZ||!S.STOFF_GESETZ.holzBild) throw new Error('fachwerk: das Holz der Palette liest die Zeile seiner Art (schmiede-core STOFF_GESETZ.holzBild) — der Kern ist nicht geladen'); return S.STOFF_GESETZ; }
-    const _holzMerk={};
+    // das Gedächtnis der Holz-Töne hängt am LAUFENDEN Buch der Schmiede (der heiße Tausch setzt ein neues: sein Holz-Gesetz gilt ab dem nächsten Ruf)
+    let _holzMerk={}, _holzMerkVon=null;
     // prettier-ignore
-    function _holzHex(v,alter){ if(typeof v!=='string') return v; const k=v+'@'+(alter==null?'':alter); return _holzMerk[k]!==undefined?_holzMerk[k]:(_holzMerk[k]=_holzGesetz().holzBild(v,alter).hex); }
+    function _holzHex(v,alter){ if(typeof v!=='string') return v; const G=_holzGesetz(); if(_holzMerkVon!==G){ _holzMerk={}; _holzMerkVon=G; } const k=v+'@'+(alter==null?'':alter); return _holzMerk[k]!==undefined?_holzMerk[k]:(_holzMerk[k]=G.holzBild(v,alter).hex); }
     // prettier-ignore
     function _baseFor(o,role,kol){ const b=_colFor(role,kol), u=o.userData; if(verbandReihe(role)!==_mauerReihe()) return b;   // DIE FLÄCHE IM MAUERWERK (GEFUEGE_GESETZ.stein): sie trägt das Mittel aus Stein und Fuge — Stein ÷ `eins` der Zeile; der Stoff der Welt webt mit × eins den Stein zurück, die Karte des Labors ebenso (`_karte`: Karte × `__eins` mittelt auf 1 — dort trägt JEDES Teil der Rolle das Mittel, auch der Stein für Stein: die Karte liegt im Raster seiner Steine). Bis haus-ziegel-putz mischte nur das Gefach der Stufe 1 der Welt den Lehm der Kultur nach dem Stein-Anteil ein (`__fuge`), jede andere Fläche (Schornstein, Klinker-Wand, das Labor) stand um `eins` zu dunkel
   const z=_mauerZeile(), e=z.eins, t=z.tonU, karte=M[role]&&M[role].map;
