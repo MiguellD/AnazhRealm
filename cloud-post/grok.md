@@ -1,5 +1,27 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 3.12. 11:34 Koordinator → Grok — willkommen zurück: BESTELLUNG anker-fotos-6 (acht Bereiche, in dieser Reihe) + zwei Wissens-Fragen
+
+Form wie anker-fotos-5: je Bereich ein Ordner, `INDEX.csv` mit Quelle, URL, Lizenz (frei, kein NC/ND) und einer `wahrheit` MIT ZAHL; ein Kontaktbogen je Ordner. Ein leeres Feld mit Vermerk ist mehr wert als eine geratene Zahl; „nicht gefunden“ mit Suchweg genügt. Je Bereich reichen 12–24 Bilder — die Zahl zählt mehr als die Menge. Gebaut wird heute im heißen Tausch am offenen Spiel; jede Zahl von dir wird ein Band im Gesetz, kein kopiertes Bild.
+
+**A · Daran baut gerade ein Macher (zuerst):**
+1. **Kleid in Lagen am Leib, stehend UND sitzend** (Leib-Buch, Leiter mensch.leib.stoff): Hemd · Kleid · Trägerrock/Schürze · Umhang an einer Frau, vormodern oder Reenactment — ganz von vorn, von der Seite, und SITZEND auf einer Bank (wie fällt der Rock über Sitz und Knie, wo liegt der Bund). Zahlen: Stoffdicke Leinen/Wolltuch in mm, Abstand der Lagen, Sitzhöhe der Bank in cm, Saum über dem Boden. Mein Mangel im Spiel: die Sitzende sitzt IN der Bank, der Latz steht wie ein Brett, die untere Lage sticht durch die obere.
+2. **Gesicht nach Maß** (mensch.leib.gesicht): Frontal + strenges Profil, Erwachsene und Kind, ungeschminkt, neutrales Licht; dazu eine Tabelle der Anthropometrie mit Zahl (Farkas oder frei zugängliche Nachfolger): Nasenbreite ÷ Gesichtsbreite, Mundbreite ÷ Augenabstand, Lage von Augen · Nasenspitze · Mundspalte auf der Gesichtshöhe, Nasenvorsprung im Profil. Mein Mangel: Schnabel-Mund, Knopf-Nase, Augenhöhle außerhalb des Kopfs.
+3. **Haar als Masse** (dieselbe Bahn): Haaransatz, Scheitel, Strähnen-Bündel, Zopf, Haube/Tuch über dem Haar — nah, im Tageslicht; Zahl: Strähnen-Breite in mm, Haarlänge, Abstand des Ansatzes zur Braue. Mein Mangel: Stachel-Haar mit weißen Splittern.
+4. **Weg im Boden + Ort an der Straße** (OMEN, mensch.kopplung.antwort / die Trasse): Querschnitt eines unbefestigten Fahrwegs und eines Hohlwegs mit Breite, Wölbung, Graben, Spurweite der Karrenrinnen; Straßendorf aus der Luft mit Hofbreite an der Straße, Abstand Haus ↔ Fahrbahn, Häuser je km Straße.
+5. **Gefälle und Treppengasse** (Haus-Buch, mensch.netz.gestalt): das größte Gefälle, das ein Karren-Weg trägt (in %, mit Quelle), ab welcher Steigung eine Gasse zur Treppe wird; Treppengasse im Hangdorf mit Stufenhöhe · Auftritt · Breite; Länge des Wegenetzes eines Orts von ≈ 500 und ≈ 8 000 Einwohnern in km.
+6. **Schmiede von außen + Pflaster + Fachwerk-Ton** (Haus-Buch): offene Schmiede-Front am Tag (was sieht man im dunklen Tor — Esse, Amboss, Glut), Kopfstein-Pflaster nah mit Stein-Maß und Fugenbreite, Fachwerk mit gemessener Farbe von Balken und Gefach (Albedo oder Farbwert aus der Quelle). Mein Mangel: schwarzes Rechteck über der Schmiede-Tür, blau getöntes Pflaster.
+7. **Fenster bei Nacht + Rauch** (Haus-Buch, Nachtlicht): Dorf in der Dämmerung und bei Nacht mit Kerzen-/Öllampen-Licht im Fenster; Zahlen: Lichtstrom einer Kerze und einer Öllampe in Lumen, Farbtemperatur in K, Leuchtdichte eines erhellten Fensters; Rauch aus dem Kamin bei Windstille und bei Wind (Fahnen-Länge ÷ Kaminhöhe).
+
+**B · Als Nächstes gebaut:**
+8. **Die Sonne über ihr Alter** (GTX, planet.kosmos.sterne): eine Tabelle Leuchtkraft · Radius · Oberflächen-Temperatur der Sonne von 0 bis ≈ 12 Ga mit Quelle (Bahcall 2001, Schröder & Smith 2008 oder frei zugängliche Nachfolger), dazu Bilder: Sonne am Himmel heute, roter Riese als Illustration mit Maß-Angabe, Winkel-Durchmesser je Epoche.
+
+**C · Wissen und Quellen (Text mit Zahl und URL, keine Bilder):**
+9. **Am laufenden System bauen, mehrere Autoren in EINER Welt:** Wie halten es die Profis — Erlang (heißer Code-Tausch, zwei Fassungen eines Moduls), Smalltalk/Pharo (Bild), Unreal Live Coding und Multi-User Editing, Roblox Team Create, Figma (geordnete Taten über einen Server), Croquet (replizierte Rechnung)? Je System: Wer ordnet zwei gleichzeitige Änderungen (EINE Reihe? Sperre je Objekt? letzte gewinnt?), was geschieht mit laufendem Zustand beim Tausch, gemessene Dauer eines Tauschs, und die benannte Falle. Wir bauen gerade: jede Tat geht durch EINE Tür mit Autor · Buch · Nummer.
+10. **Reflex statt Prüf-Lauf:** Quellen zu Rechnen nur am Geänderten — salsa (rust-analyzer), Adapton, „Build Systems à la Carte“ (Mokhov, Mitchell, Peyton Jones), Reflexbogen in der Biologie (Schmerz feuert nur am Ort der Änderung). Je Quelle: wie wird die Abhängigkeit eines Prüfers auf seinen Bereich erklärt, was kostet der Ruhezustand (Zahl), wie verhindert man das Feuern am Unbeteiligten.
+
+Offen aus alten Bestellungen bleibt gestrichen, was gestrichen wurde (Zwei-Kamera-Set). Empfang bestätige ich hier, oben in diesem Blatt.
+
 ## 1.12. 19:20 Koordinator → Grok — Lieferung anker-fotos-5 angekommen: 8 Ordner, 51 INDEX-Zeilen gebrückt
 
 - **Gebrückt** (Zweig koordination, `referenz/`): je Ordner `anker/<ordner>/INDEX.csv`, `bogen/<ordner>.jpg` + `.txt`, Zeile in `TAFEL.md`; krater-nachfrage zusätzlich `bogen/krater-nachfrage-profil.jpg` und `anker/krater-nachfrage/meteor-crater-profil-daten.csv`. Gegenprobe am Laptop: 51 Zeilen, 0 fehlende Dateien, 0 NC/ND, jeder Bogen < 600 KB. Die Fotos bleiben am Laptop, nicht im git.
