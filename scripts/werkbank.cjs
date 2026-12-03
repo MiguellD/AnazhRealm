@@ -873,6 +873,26 @@ async function starte() {
     if (START_ORT) await ortZug(page, START_ORT);
     const fehler = [];
     const zerstoert = { n: 0 };
+    // DIE TAUSCHE SEIT DEM LADEN DER SEITE (omen-c, der Leser an der stehenden Welt): jeder Tausch der Tür mit Autor, Datei und der
+    // Prüfsumme der Fassung, die die Seite las (`tauschMerken`) — `/akt` nennt je Eintrag, ob sie am Kopf gebucht ist. Ein neues
+    // Dokument (`load`) beginnt die Liste neu; eine Datei der Welt, die der Baum beim Laden ungebucht trug, steht als Autor „laden“
+    const tauschSeitLaden = [];
+    page.on("load", () => {
+        tauschSeitLaden.splice(0);
+        if (ECHT) return; // die echte Seite liest nicht aus diesem Baum
+        const kopf = gitRuf("rev-parse", "HEAD").stdout.trim();
+        require("child_process").execFile("git", ["--no-optional-locks", "status", "--porcelain", "--untracked-files=no"], { cwd: root, maxBuffer: 1 << 24 }, (e, aus) => {
+            for (const z of e ? [] : String(aus).split("\n")) {
+                const datei = z.slice(3).trim().replace(/^.* -> /, "");
+                if (!datei || FOLGE_OHNE_WELT.test(datei)) continue;
+                let blob = null;
+                try {
+                    blob = gitBlob(datei, fs.readFileSync(path.join(root, datei)));
+                } catch {}
+                tauschSeitLaden.push({ nr: null, autor: "laden", datei, seit: Date.now(), kopf, blob, amKopf: gitRuf("rev-parse", "-q", "--verify", `${kopf}:${datei}`).stdout.trim() }); // prettier-ignore
+            }
+        });
+    });
     // Der Zeuge des vollen Stempel-Pools (r184 warnt nur EINMAL je Seite — warnOnce): die Zahl zählt
     // `__stempelWache` (scripts/lib/zerlege-linse.cjs), die Warnung belegt, dass es geschah.
     const stempelWarnung = { n: 0 };
@@ -2280,6 +2300,33 @@ async function starte() {
     // `je`: das Gedächtnis der Tür je Autor (sein letzter Akt: Nummer, Befehl, Beginn) — `werkbank wer` liest es an `/akt`
     const tuer = { nr: 0, halter: null, reihe: [], je: new Map() };
     const TUER_FREI = new Set(["/akt", "/stop"]);
+    // ein Tausch merkt sich die Fassung, die der Server der Seite JETZT trägt (git-Prüfsumme, Zeilenenden wie der Baum), und den Kopf;
+    // ein Griff, der nicht liest, bleibt ohne Prüfsumme — ungebucht (fail-closed)
+    const tauschMerken = async (akt, dateien) => {
+        const kopf = gitRuf("rev-parse", "HEAD").stdout.trim();
+        for (const u of dateien) {
+            let datei = String(u), blob = null;
+            try {
+                const basis = new URL(".", page.url()), url = new URL(u, basis);
+                datei = decodeURIComponent(url.pathname).slice(decodeURIComponent(basis.pathname).length);
+                const r = await fetch(url.origin + url.pathname, { cache: "no-store" });
+                if (r.ok) blob = gitBlob(datei, Buffer.from(await r.arrayBuffer()));
+            } catch {}
+            tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei, seit: Date.now(), kopf, blob, amKopf: gitRuf("rev-parse", "-q", "--verify", `${kopf}:${datei}`).stdout.trim() }); // prettier-ignore
+        }
+    };
+    // gebucht: die getauschte Fassung ist Byte für Byte die des Kopfs von jetzt — oder die des Kopfs von damals, und der von jetzt
+    // trägt dieselbe Datei bis auf die Nummer der Versions-Stufe (`folgeGleich`); das Urteil je (Kopf damals, jetzt, Datei, Fassung) einmal
+    const tauschGebucht = new Map();
+    const tauschBild = () => {
+        if (!tauschSeitLaden.length) return [];
+        const jetzt = gitRuf("rev-parse", "HEAD").stdout.trim();
+        return tauschSeitLaden.map((t) => {
+            const k = [t.kopf, jetzt, t.datei, t.blob].join("|");
+            if (!tauschGebucht.has(k)) tauschGebucht.set(k, !!t.blob && (t.blob === gitRuf("rev-parse", "-q", "--verify", `${jetzt}:${t.datei}`).stdout.trim() || (t.blob === t.amKopf && folgeGleich(t.kopf, jetzt, t.datei)))); // prettier-ignore
+            return { nr: t.nr, autor: t.autor, datei: t.datei, ...(t.methode ? { methode: t.methode } : {}), seitS: Math.round((Date.now() - t.seit) / 1000), kopf: t.kopf.slice(0, 10), gebucht: tauschGebucht.get(k) }; // prettier-ignore
+        });
+    };
     const aktBild = (a) => a && { nr: a.nr, autor: a.autor, was: a.was, id: a.id, seitS: Math.round((Date.now() - (a.seit || a.ankunft)) / 1000) }; // prettier-ignore
     const aktZeile = (a) => `Akt ${a.nr}: ${a.autor} · ${a.was}, seit ${Math.round((Date.now() - a.seit) / 1000)} s`;
     const tuerWeiter = () => {
@@ -2308,7 +2355,7 @@ async function starte() {
                 b = d ? JSON.parse(d) : {};
             } catch {}
             const t0 = Date.now();
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild() }); // prettier-ignore
             if (!TUER_FREI.has(req.url)) {
                 const ding = b.kern || (STAMM_BUCH.test(String(b.datei)) ? b.datei : "") || b.ort || b.name || ""; // das getauschte Buch, der Ort — nie die Datei eines Bilds
                 akt = { nr: ++tuer.nr, autor: String(req.headers["x-autor"] || "unbenannt"), was: req.url.slice(1) + (ding ? " " + ding : ""), id: String(req.headers["x-akt-id"] || ""), ankunft: Date.now() }; // prettier-ignore
@@ -2888,6 +2935,7 @@ async function starte() {
                         await loopAus();
                         return send(Object.assign(o.ok, { neuGeladen: true, stehtMs: Date.now() - t0 }));
                     }
+                    await tauschMerken(akt, b.datei ? [o.ok.datei || b.datei, ...(o.ok.mit || [])] : o.ok.dateien || []);
                     const takte = await page.evaluate(() => __weltStehtNach(__werkTakt));
                     return send(Object.assign(o.ok, { takte, stehtMs: Date.now() - t0 }));
                 }
@@ -2924,6 +2972,9 @@ async function starte() {
                         src,
                         !!b.terrain
                     );
+                    // eine Methode ist kein Buch am Kopf: sie steht ohne Prüfsumme in den Tauschen seit dem Laden — ungebucht
+                    const quelleD = b.quelle ? path.relative(root, path.resolve(b.quelle)).replace(/\\/g, "/") : "(Baum)";
+                    tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei: quelleD, methode: b.name, seit: Date.now(), kopf: gitRuf("rev-parse", "HEAD").stdout.trim(), blob: null, amKopf: "" }); // prettier-ignore
                     return send(o);
                 }
                 if (req.url === "/albedo" && b.nahFern) {
@@ -4060,6 +4111,26 @@ function folgePlan(dateien, manifest, wurzel = []) {
 }
 const gitRuf = (...arg) => require("child_process").spawnSync("git", arg, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
 const gitZeile = (g) => String(g.stderr || g.stdout || "").trim().split("\n")[0];
+// die git-Prüfsumme eines Inhalts unter dem Pfad `d` (dieselben Filter wie der Baum: eol=lf) — der Vergleich mit dem Blob des Kopfs
+const gitBlob = (d, inhalt) => {
+    const g = require("child_process").spawnSync("git", ["hash-object", "--path=" + d, "--stdin"], { cwd: root, input: inhalt, encoding: "utf8" });
+    return g.status === 0 ? g.stdout.trim() : null;
+};
+// EINE Datei zweier Stände gleich bis auf die Nummer der Versions-Stufe (die Regel von `folgeGeaendert`): ein gebuchter Tausch
+// bleibt gebucht, wenn die Folge danach nur die Nummer weiterschrieb
+function folgeGleich(basis, ziel, d) {
+    if (basis === ziel) return true;
+    try {
+        const text = (ref) => {
+            const g = gitRuf("show", `${ref}:${d}`);
+            return g.status === 0 ? g.stdout.split(JSON.parse(gitText("show", `${ref}:package.json`)).version).join("§V") : null;
+        };
+        const a = text(basis);
+        return a != null && a === text(ziel);
+    } catch {
+        return false;
+    }
+}
 const gitText = (...arg) => {
     const g = gitRuf(...arg);
     if (g.status !== 0) throw new Error(`git ${arg.join(" ")}: ${gitZeile(g)}`);
