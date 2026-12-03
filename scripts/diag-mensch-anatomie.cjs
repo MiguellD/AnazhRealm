@@ -1678,7 +1678,11 @@ if (SELBSTTEST) {
         const B = K.bauMensch(F), r = B.parts.neckMain;
         const oben = new r.position.constructor(0, r.geometry.parameters.height / (2 * K.MENSCH_GESTALT.hals.laenge), 0).applyQuaternion(r.quaternion).add(r.position); // prettier-ignore
         const d = F.zylinder(0.1, 0.11, 0.05, "skin");
-        d.position.set(0, oben.y - 0.025 + 0.7 * 0.033, 0); // leib-ruhe 18: der Mund steht am Profil 0,033 Kopf-Einheiten höher — der Deckel folgt ihm unter die Lippe
+        // leib-ruhe 18: der Kiefer steht am Profil (koerper `_kopfProfil`, Pg′) weiter vorn — der Deckel folgt ihm (seine Mitte lag
+        // unter dem Kiefer-Körper bei z 0,15 des Kopfs) und sitzt 2,5 cm Körper-Raum tiefer unter ihm: an der alten Lage las die
+        // Mutante mundFalte 0 (vakuös), hier 0,03–0,06 über dy −0,01 … −0,04 (Soll ≤ 0,01)
+        const kv = B.parts.head.scale.z * (B.parts.jaw.position.z - 0.15);
+        d.position.set(0, oben.y - 0.05, kv);
         r.parent.add(d);
         return B;
     } }); // prettier-ignore
