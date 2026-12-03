@@ -1,3 +1,7 @@
+## 3.12. 15:55 — Zug: MAIN ROT: Die Kreatur-Linse Teil 5 seit e8fe04f2
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47119316236, Job 144308268716); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 15:55 — Zug: MAIN ROT: Die Kreatur-Linse Teil 1 seit e8fe04f2
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47119316236, Job 144308268714); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
