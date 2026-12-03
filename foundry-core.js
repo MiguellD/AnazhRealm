@@ -8240,7 +8240,7 @@ function __leibRaumFeld(prims, vox, x, y, z) {
         if (d2 > pext * pext) continue;
         const bl = p.blend || MM.blend;
         if (Math.sqrt(d2) - (pext - bl - 2 * vox) >= a + bl) continue;
-        const b = K ? __kettenRoehre(K, x, y, z) : p.dickeWeg ? __tierAbstand(p, x, y, z) + p.dickeWeg(x, y, z) : __tierAbstand(p, x, y, z); // prettier-ignore
+        const b = K ? __kettenRoehre(K, x, y, z) : __tierAbstand(p, x, y, z);
         const dab = a > b ? a - b : b - a;
         if (dab >= bl) {
             if (b < a) a = b;
@@ -8774,21 +8774,9 @@ function __leibHaut(kern, B, dials, gelenkVon, skinJoints, fein) {
         for (const p of P) if (p.kopf && p.node.material.userData.__klasse !== "haarKappe") h = Math.min(h, hoehe(p.c) - halbN(p));
         return h - LH.naht.unterKinn;
     };
-    // DIE DICKE ENDET ÜBER DER NAHT (Nacharbeit w21-leib-bau, gate:kamera-leib:echt K6 und gate:mensch-anatomie LEIB hautSplitter):
-    // die Haut-Dicke liegt über den Muskeln des Leibs — bis hier trug sie jedes Primitiv des Halses auch im Kopf (die Röhre bis
-    // `hals.inKopf`, die Kopfnicker bis zum Warzenfortsatz, der Nacken): ihr um die Dicke geweitetes Ende (mehr als ihr eigener
-    // Radius, über den genäherten Abstand) stieß hinter dem Ohr und unter dem Mund durch die Haut des Kopfs — Überschläge, deren
-    // Rückseite der Stoff verwirft (die Kamera sah durch den Kopf den Grund: die Third-Kamera am Prüfplatz sieht ihn von hinten),
-    // und Kanten mit vier Dreiecken. Über der Naht schwindet die Dicke glatt im Band `naht.band` — demselben, in dem unter ihr das
-    // Gewicht des Kopfs wächst; an der Naht und darunter gilt sie ganz (beide Raster tragen dort dasselbe Feld). `dickeAb` ist die
-    // Naht des Gusses (je Stufe aus ihren Kopf-Primitiven), das Feld zählt die Dicke über ihr zurück (`p.dickeWeg`, `__tierFeld`).
-    let dickeAb = Infinity;
-    const dickeWeg = (x, y, z) => {
-        const t = (nN[0] * x + nN[1] * y + nN[2] * z - dickeAb) / LH.naht.band;
-        if (!(t > 0)) return 0;
-        if (t >= 1) return LH.dicke;
-        return LH.dicke * t * t * (3 - 2 * t);
-    };
+    // (DIE DICKE ÜBER DER NAHT ist gefallen, leib-ruhe 29: seit dem schmalen Hals von leib-ruhe 20 — Rohr 0,09 E, der Kopfwender
+    // oben 0,10 E zur Seite — liegt das um die Dicke geweitete Primitiv des Halses ganz unter der Haut des Kopfs; ohne ihr Schwinden
+    // im Band trug der Guss an acht Körpern, an den Rändern von Masse, Muskel, Alter und Hals, dieselben Überschläge wie mit ihm oder weniger.)
     // die Primitive EINES Gesetzes je Raster (ihr Ausschluss winziger Teile hängt am Raster): der Leib trägt die Haut-Dicke über
     // seinen Muskeln (bis über die Naht), das Gesicht keine; je Primitiv seine Verrundung (die Ordnung des Felds ist dieselbe in
     // beiden Rastern)
@@ -8801,7 +8789,6 @@ function __leibHaut(kern, B, dials, gelenkVon, skinJoints, fein) {
             if (!p.kopf) {
                 p.auf += LH.dicke;
                 p.ext += LH.dicke;
-                p.dickeWeg = dickeWeg;
             }
         }
         return P;
@@ -8860,7 +8847,6 @@ function __leibHaut(kern, B, dials, gelenkVon, skinJoints, fein) {
     const dN = nahtVon(P0),
         dB = dN - voxL,
         dW = dN - LH.naht.band;
-    dickeAb = dN;
     const ebeneN = { n: nN, d: dN },
         ebeneB = { n: nN, d: dB };
     // das Raster des Kopfs: der Kopf und was über die Naht reicht (der Hals unter dem Kinn) — nie ein Glied; sein Kasten ist der
@@ -9948,8 +9934,7 @@ function __tierFeld(prims, vox, blend, anker, rahmen) {
                     const x = lo[0] + i * vox,
                         ex = x - cx;
                     if (Math.sqrt(ex * ex + eyz) - R >= a + bl) continue;
-                    // die Dicke, die hier nicht gilt (`p.dickeWeg`: die Haut des Leibs über der Naht, `__leibHaut`), kehrt zurück
-                    const b = K ? __kettenRoehre(K, x, y, z) : p.dickeWeg ? __tierAbstand(p, x, y, z) + p.dickeWeg(x, y, z) : __tierAbstand(p, x, y, z); // prettier-ignore
+                    const b = K ? __kettenRoehre(K, x, y, z) : __tierAbstand(p, x, y, z);
                     // polynomiales smin (IQ): die Naht verrundet mit Radius ~blend
                     const dab = a > b ? a - b : b - a;
                     if (dab >= bl) {
