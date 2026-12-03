@@ -1,3 +1,7 @@
+## 3.12. 13:48 — Zug: MAIN ROT: Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch) seit 78598277
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47102002513, Job 144243223545); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 13:47 — Zug: MAIN ROT: Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK") seit 57b463d7
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47102002513, Job 144243223486); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
