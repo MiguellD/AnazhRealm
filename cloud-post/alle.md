@@ -1,3 +1,7 @@
+## 3.12. 04:38 — Zug: MAIN ROT: Die Kreatur-Linse Teil 1 seit 047abd98
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47022871625, Job 143973597159); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 04:37 — Zug: MAIN ROT: Mensch-Anatomie (Welle 5 — Hand, Arm, Kopf, Gesicht, Fuß gegen die Anthropometrie) seit 047abd98
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47022871625, Job 143973597102); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
