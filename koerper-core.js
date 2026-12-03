@@ -1461,8 +1461,15 @@
             brauHoch: 0.028, kiefer: 0.72, kieferBreite: 0.78, kieferTiefe: 0.85, unten: 0.84 }),
         schulter: Object.freeze({ gelenk: 0.82 }),
         bein: Object.freeze({ abstand: 0.55 }),
-        hals: Object.freeze({ r: 0.13, tief: 0.92, unten: 0.08, inKopf: 0.12, laenge: 1.3, z: Object.freeze([-0.04, -0.01]),
-            scm: Object.freeze([Object.freeze([0.04, -0.01, 0.12]), Object.freeze([0.17, 0.17, -0.05]), 0.035]) }),
+        // DER HALS IST TIEFER ALS BREIT UND SCHMALER ALS DER KIEFER (leib-ruhe 20): von vorn 88,8 ± 10 mm breit (zwischen den
+        // Kopfwicker-Wülsten), 126,9 mm tief (Ringknorpel bis Dornfortsatz; die Kontrollgruppe einer Schlafapnoe-Studie der Hals-Maße),
+        // der Kiefer am Gonion 106 ± 7 mm (Mann), 97,7 ± 6,5 mm (Frau; CT-Studie, 110 Erwachsene, dergipark) — Band: Breite 0,050–0,058 H, Tiefe ÷
+        // Breite 1,2–1,45, der Kieferwinkel steht frei über ihm. Der Kopfwender (`scm`) setzt hinter dem Ohr am Warzenfortsatz an,
+        // von vorn hinter dem Kieferwinkel. Bis hier: Rohr 0,13 E, Tiefe 0,92 der Breite, der Kopfwender oben 0,17 E zur Seite — der
+        // Hals stand am Start 0,42 E breit (0,069 H), 0,39 tief, so breit wie das Untergesicht bis zum Ohr (eine Säule); jetzt 0,345 E
+        // (0,057 H), 0,41 tief, der Kopf springt darüber auf 0,52 E. „Trapez zum Hals“ (LEIB_RELIEF.lappen) hebt sich 0,5 → 0,55.
+        hals: Object.freeze({ r: 0.09, tief: 1.4, unten: 0.08, inKopf: 0.12, laenge: 1.3, z: Object.freeze([-0.04, -0.01]),
+            scm: Object.freeze([Object.freeze([0.04, -0.01, 0.12]), Object.freeze([0.10, 0.17, -0.05]), 0.03]) }),
         leibHaut: Object.freeze({ vox: 0.06, blend: 0.06, dicke: 0.06, reich: 0.6, naht: Object.freeze({ unterKinn: 0.01, neigung: 0.25, band: 0.3, zylinder: 1.4 }) }),
         kopfHaut: Object.freeze({ vox: 0.026, voxGrob: 1.25, blend: 0.055, mundSpalt: 0.15, hoehleSaum: 0.4, brauSaum: Object.freeze([0.05, 0.008]),
             brauBogen: 0.04, verdeckung: Object.freeze({ schritt: 0.05, stufen: 4, staerke: 1.0, frei: 0.97, oben: 1,
@@ -3067,6 +3074,12 @@
     // 0,085 E, die dickste Zone der Tunika), unter der Achsel liegt der Oberarm am Stoff der Tunika — die Schulter löst ohne ihn,
     // Ellbogen und Unterarm mit ihm (`_armRuhe`). Bis hier hob das Band der Taille den ganzen Arm: an der Probe der Menge stand
     // das Kind der Tracht (Schulter −2,2 σ) im Mittel des Stands bis 37,7° ab (gate:mensch-anatomie haltung.band, Band 25°).
+    // EINE LAGE STOFF ZWISCHEN ARM UND RUMPF (leib-ruhe 21): der Ärmel trägt seine Lage; der Stoff des Rumpfs WEICHT dem
+    // aufliegenden Arm (`armAnlage` — seit leib-ruhe 21 in der Bind-Pose UND im Stand der Welt) wie Haut und Depot. `dicke` ist der
+    // Abstand der Hülle über der Haut (die Tunika 0,05 E ≈ 1,4 cm), kein Tuch dieser Stärke. Band: im entspannten Stand hängt der
+    // Oberarm 4,5° ab (Glenohumeral, Median, IQR 0,9–7,8°; Yoshida et al. 2022, J Orthop Surg Res 17:239, aufrechtes CT). Bis hier
+    // zählte die Luft beide Lagen (2 · dicke): der Start in der Tunika hing 9,4° ab, nackt 0,6° — die Menge stand als A (Median
+    // 12,8°, haltung.band max 30,5°); eine Lage allein stieß den Arm im Stand in den Rumpf, solange die Mulde nur der Bind-Pose wich.
     function _armLuft(dials, ohneGuertel) {
         var st = 0;
         kleidZonen(dials || {}).forEach(function (z) {
@@ -3074,7 +3087,7 @@
             if (z.dicke > st) st = z.dicke;
         });
         var fett = fettDepot(dials);
-        return MENSCH_GESTALT.leibHaut.dicke + 2 * st + ARM_RUHE.hauch + (fett && fett.d > 0 ? ARM_RUHE.depot * fett.d * fett.gelenk.torso : 0);
+        return MENSCH_GESTALT.leibHaut.dicke + st + ARM_RUHE.hauch + (fett && fett.d > 0 ? ARM_RUHE.depot * fett.d * fett.gelenk.torso : 0);
     }
     var _ARM_RICHTUNG = null;
     function _armRuhe(B, dials) {
@@ -4051,7 +4064,9 @@
             ["rumpf", 0.41, 0, 0.06, 13, -0.25, "Magengrube"], ["rumpf", 0.25, 14, 0.15, 12, 0.25, "gerader Bauchmuskel"],
             ["rumpf", 0.25, 88, 0.06, 25, -0.4, "Flanke"], ["rumpf", 0.22, 165, 0.2, 8, 0.7, "Rückenstrecker"],
             ["rumpf", 0.68, 142, 0.09, 15, 1.1, "Schulterblatt"], ["rumpf", 0.57, 155, 0.04, 10, 0.6, "Schulterblatt-Winkel"],
-            ["rumpf", 0.835, 150, 0.04, 28, 0.5, "Trapez zum Hals"],
+            // (leib-ruhe 20: 0,5 → 0,55 — der Trapez steigt hinten zum schmaleren Hals; bei 0,5 überschlug sich links über dem
+            // Schulterblatt EINE Kante der Haut, x −0,1 · y 4,89 E, LEIB_SOLL hautUeberschlag 1; 0,55–0,6 tragen 0, 0,65 trägt 3)
+            ["rumpf", 0.835, 150, 0.04, 28, 0.55, "Trapez zum Hals"],
             ["rumpf", 0.87, 180, 0.03, 10, 0.4, "siebter Halswirbel"], ["rumpf", 0.08, 165, 0.035, 8, -0.4, "Kreuzbein-Grübchen"],
             ["rumpf", -0.06, 150, 0.09, 24, 1.2, "Gesäß"],
             ["rumpf", -0.1, 180, 0.08, 6, -1.0, "Gesäß-Spalte"], ["rumpf", -0.03, 90, 0.05, 20, -0.3, "Hüft-Delle"],
@@ -5270,6 +5285,22 @@
                 var M = _affVon(kg.n, W);
                 E.push({ li: _m3inv(M, 0, new Float64Array(9)), t: [M[9], M[10], M[11]], r: kg.r, R: kg.r * Math.max(laenge(M[0], M[1], M[2]), laenge(M[3], M[4], M[5]), laenge(M[6], M[7], M[8])) });
             });
+            // DIE MULDE GILT AUCH DEM STAND (leib-ruhe 21): der Unterarm samt Hand auch in seiner Lage im Stand der Welt
+            // (`leibRigPose`, STAND.ruhe: gebeugt, in der Mittelstellung, der Fall zum Lot — dieselbe Rechnung wie `_armRuhe`) — die
+            // Hülle des Rumpfs weicht beiden Lagen. Bis hier wich sie nur der Bind-Pose: der Stand drehte die Hand aus der Mulde in
+            // den Stoff des Rumpfs (gate:mensch-anatomie innenStand)
+            var ebS = P["elbow" + sd].rotation, ex = ebS.x, ey = ebS.y, ez = ebS.z, pyS = (si ? 1 : -1) * STAND.ruhe.pronation, dS = leibEllbogenLot(ez, pyS, si); // prettier-ignore
+            ebS.x = ex - STAND.ruhe.ellbogen + (dS ? dS[0] : 0);
+            ebS.y = ey + pyS;
+            ebS.z = ez + (dS ? dS[1] : 0);
+            B.kugeln.forEach(function (kg) {
+                if (A.klassen.indexOf(kg.k) < 0 || !unter(kg.n, P["elbow" + sd])) return;
+                var M = _affVon(kg.n, W);
+                E.push({ li: _m3inv(M, 0, new Float64Array(9)), t: [M[9], M[10], M[11]], r: kg.r, R: kg.r * Math.max(laenge(M[0], M[1], M[2]), laenge(M[3], M[4], M[5]), laenge(M[6], M[7], M[8])) });
+            });
+            ebS.x = ex;
+            ebS.y = ey;
+            ebS.z = ez;
             var S = _affVon(P["arm" + sd], W), El = _affVon(P["elbow" + sd], W), H = _affVon(P["hand" + sd], W),
                 ax = El[9] - S[9], ay = El[10] - S[10], az = El[11] - S[11], l2 = ax * ax + ay * ay + az * az;
             var Z = {
