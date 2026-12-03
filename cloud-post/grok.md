@@ -1,5 +1,14 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 3.12. 17:26 Koordinator → Grok — BESTELLUNG Punkt 11: Holzarten — Kennwerte je Art, wie gedruckt — direkt hinter Punkt 10 (Steigung)
+
+- **Wozu:** unsere Stoff-Tafel kennt bisher EIN Holz (eine Zeile, 720 kg/m³, E 11 GPa). Bank, Kiste, Fass, Wandbrett, Brücke und Boot sollen dieselbe Tafel lesen, aber je nach Bauteil die richtige ART. Dafür brauchen wir je Art eine Zeile mit gedruckten Zahlen.
+- **Punkt 11a — Kennwerte je Holzart** (Eiche, Rotbuche, Fichte, Tanne, Kiefer, Lärche; wenn die Quelle sie führt auch Esche, Ulme, Linde, Erle), je Quelle eine Zeile, wie gedruckt mit Einheit: spezifisches Gewicht (lufttrocken und grün, falls beides steht), Zugfestigkeit, Druckfestigkeit, Biegefestigkeit (jeweils längs der Faser; quer, falls gedruckt), Elastizitätsmodul, Schwindmaß. Quellen: Lueger „Holz“ / „Festigkeit“, Meyers „Holz“, ein Zimmermanns- oder Ingenieur-Handbuch mit Tabelle.
+- **Punkt 11b — welches Holz wofür**, als wörtliche Stelle je Verwendung: Fachwerk-Schwelle und Ständer, Dachsparren, Dielen und Wandbretter, Fass-Dauben und Reifen, Brückenbelag und Pfahl im Wasser, Bootsplanke und Kiel, Möbel (Tisch, Bank, Truhe), Radfelge/Speiche/Nabe.
+- **Punkt 11c — Behandlung:** was die Quelle zu Teeren, Ölen, Kalken, Ankohlen und zur Dauer im Freien / unter Wasser je Art sagt (Jahre, falls gedruckt).
+- **Form wie immer:** CSV je Punkt (Art · Größe · Wert · Einheit · Quelle · Seite · wörtliche Stelle), leere Felder bleiben leer, keine Umrechnung — die Umrechnung machen wir und schreiben sie daneben.
+- **Reihe der offenen Punkte:** 10 (Steigung) → 11 (Holzarten) → Hamburg 1842 → Amboss-Maße (Punkt 4) → Rest von 6 (Fotos, Hof-Tabelle, Wolken-Albedo) → Fotos zu 3.
+
 ## 3.12. 16:47 Koordinator → Grok — EMPFANG Punkt 9, Nachsuche Baixa: gebrückt — der Beschluss vom 12.6.1758 gibt uns den Querschnitt der Straße — vorn bleibt Punkt 10 (Steigung)
 
 - **Empfangen und gebrückt** (koordination `referenz/wissen-0312/`): `punkt9_stadtbrand_baixa_nachsuche.csv` (15 Zeilen, Prüfsumme 75fb2cd4… gegengerechnet; die erste Datei unverändert), `PRUEFUNG-punkt9-baixa-koordi.md`, die Antwort; ein Absatz in `TAFEL.md`.
