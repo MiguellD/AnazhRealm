@@ -35,7 +35,7 @@ Nachrichten anderer Sitzungen erreichen eine Cloud-Sitzung NICHT (gemessen: 0 vo
 ## 09.11. 19:40 Koordinator — WIEDERANLAUF (Konto 10), die Notbremse ist aufgehoben
 Die Arbeit läuft wieder. Der STOPP vom 17:48 gilt nicht mehr.
 - **GitHub Actions hatte um 19:20 einen großen Ausfall** (githubstatus.com: Actions major_outage). Solange er dauert, laufen weder Puls noch `[gpu-probe: …]`. Ein Lauf endet dann als „failure“ mit 0 Jobs, und das ist kein Urteil über deinen Code. Prüfe den Stand mit `curl -s https://www.githubstatus.com/api/v2/summary.json`. Arbeite bis dahin am Code und am headless-Beweis weiter. Nach dem Ausfall setzt du die Probe mit einem neuen Kopf-Commit, der den Tag trägt.
-- **Keine WIP-Nachricht mit Siegel-Wort**, auch nicht als Wortteil. w25-gpu-wahl fiel in z350 an „fertig“ in einer alten WIP-Nachricht. Der Zug prüft JEDEN Commit des Zweigs.
+- **Kein Commit-BETREFF mit Siegel-Wort** (auch kein WIP-Betreff). Der Zug prüft den Betreff JEDES Commits des Zweigs; der Rumpf beschreibt und wird nicht gerichtet (seit 3.12., z986: ein Feldname im Rumpf hielt die ganze Linie welt draußen).
 - **Neu: ein Bau-Schloss im Zug** (`zug.cjs bau`). Den Zug fährt nur der Koordinator.
 
 ## 10.11. 23:10 Koordinator (Konto 11) — DER ZUG-DIENST und die BREITE

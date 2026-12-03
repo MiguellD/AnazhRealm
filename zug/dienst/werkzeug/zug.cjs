@@ -890,13 +890,17 @@ function siegel(s) {
     const m = s.match(SIEGEL_CI) || s.match(SIEGEL_CS);
     return m ? m[0] : null;
 }
+// DER BETREFF IST DIE BEHAUPTUNG (3.12., z986: ein Feldname im RUMPF des Wege-Schnitts 90b77fae hielt die ganze Linie welt draußen —
+// jeder spätere Kopf trägt ihn, die Linie schreibt keinen Verlauf um). Die Wand richtet das Siegel im Betreff; der Rumpf beschreibt
+// (Feldnamen, Zitate). Eintrag = "%h %s\0%B": der Teil vor \0.
+const siegelBetreff = (m) => siegel(m.split("\0")[0]);
 // SIEGEL IM VERLAUF, VOR DER BATTERIE (26.11., z742: der grüne Stempel w28-tages-gesetz fiel im Bau an „bis zum Schluss 11 Uhr“ in einem
 // WIP-Betreff — 50 min Batterie und 18 min Zug standen vor dem Urteil, sechs Köpfe dahinter). Dieselbe Wand wie der Bau (siegel über das,
 // was der Merge brächte), nur früher: `zug.sh verlauf` (früher probe-tag) ruft der Macher vor dem Stempel.
 // log = git log --format="%h %s%x00%B%x01" <basis>..<sha>
 function siegelImVerlauf(log) {
-    const sc = log.split("\x01").find((m) => siegel(m));
-    return sc ? `Siegel-Wort „${siegel(sc)}" im Commit ${sc.trim().split("\0")[0].slice(0, 100)} — der Zug hält diesen Verlauf draussen: den Baum als EINEN Commit auf main abgeben (neuer Zweig-Name)` : null;
+    const sc = log.split("\x01").find((m) => siegelBetreff(m));
+    return sc ? `Siegel-Wort „${siegelBetreff(sc)}" im Commit ${sc.trim().split("\0")[0].slice(0, 100)} — der Zug hält diesen Verlauf draussen: den Baum als EINEN Commit auf main abgeben (neuer Zweig-Name)` : null;
 }
 const undListe = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} und ${a[a.length - 1]}`);
 function laufe(cmd, args, env = {}) {
@@ -1078,9 +1082,9 @@ function mergeAlle(basis, zweige) {
         }
         // 01.11. z118: ein Rumpf MITTEN im Cloud-Zweig trug das Siegel, der GANZE Kandidat fiel am Ende („Siegel-Wort in Merge-
         // oder Stufen-Message“) — nun fällt nur der Zweig, der es bringt, beim Commit genannt (was der Merge brächte: HEAD..sha)
-        const sc = git(["log", "--format=%h %s%x00%B%x01", `HEAD..${sha}`], ZUG).split("\x01").find((m) => siegel(m));
+        const sc = git(["log", "--format=%h %s%x00%B%x01", `HEAD..${sha}`], ZUG).split("\x01").find((m) => siegelBetreff(m));
         if (sc) {
-            zeilen.push(`gefallen ${z}@${sha.slice(0, 8)}: Siegel-Wort „${siegel(sc)}" im Commit ${sc.trim().split("\0")[0].slice(0, 100)}`);
+            zeilen.push(`gefallen ${z}@${sha.slice(0, 8)}: Siegel-Wort „${siegelBetreff(sc)}" im Commit ${sc.trim().split("\0")[0].slice(0, 100)}`);
             continue;
         }
         const r = mergeEinen(z, sha);
@@ -1433,7 +1437,7 @@ function bauRumpf(args, { trocken = false } = {}) {
             return 1;
         }
     }
-    const merges = git(["log", "--format=%B", `${basis}..HEAD`]);
+    const merges = git(["log", "--format=%s", `${basis}..HEAD`]);
     if (siegel(msg) || siegel(merges)) {
         console.log(`KANDIDAT ROT: Siegel-Wort „${siegel(msg) || siegel(merges)}" in Merge- oder Stufen-Message`);
         return 1;
@@ -2407,7 +2411,9 @@ function selbsttestTaeter(pr) {
     pr("Siegel im Verlauf: verlauf nennt den Commit beim Namen (WIP-Betreff mit dem Wort der Wand als Sach-Wort → ROT), ein sauberer Verlauf und das Wort im Kompositum gehen durch, das Großbuchstaben-Siegel nur groß",
         /^Siegel-Wort „Schluss" im Commit 73fef2f082 WIP tages-gesetz: /.test(siegelImVerlauf("347bdb6552 Vorprüfung tages-gesetz 4: x\0Vorprüfung tages-gesetz 4: x\n\x01\n73fef2f082 WIP tages-gesetz: dauerH 0,5 bis zum Schluss 11 Uhr [skip ci]\0WIP tages-gesetz: dauerH 0,5 bis zum Schluss 11 Uhr [skip ci]\n\x01\n") || "") &&
             siegelImVerlauf("aaaaaaaaaa WIP x: die Ladenschlusszeit 11 Uhr, rund 20 im Einkauf\0WIP x: die Ladenschlusszeit 11 Uhr, rund 20 im Einkauf\n\x01\n") === null &&
-            /^Siegel-Wort „RUND" /.test(siegelImVerlauf("bbbbbbbbbb WIP y: alles RUND\0WIP y: alles RUND\n\x01\n") || "") && siegelImVerlauf("") === null);
+            /^Siegel-Wort „RUND" /.test(siegelImVerlauf("bbbbbbbbbb WIP y: alles RUND\0WIP y: alles RUND\n\x01\n") || "") && siegelImVerlauf("") === null &&
+            // z986 (3.12.): das Wort als Feldname im RUMPF ist keine Behauptung — der Betreff richtet
+            siegelImVerlauf("cccccccccc wege: Netz 8 → 26 km\0wege: Netz 8 → 26 km\n\nLeser: Map → {a, b, pts, fertig}\n\x01\n") === null);
     const b = taeterUrteil({ zid: "z637", stempel, waende, geraete: ["omen"], lauf: gestellt(() => false) });
     pr("Täter-Suche (b) kein Stempel allein rot → KEIN TÄTER AN DIESER KARTE (das rote Bein omen beim Namen), kein neuer Kopf",
         !b.neu.length && b.zeilen.filter((z) => /^UNSCHULDIG /.test(z)).length === 3 && b.zeilen[3] === "KEIN TÄTER AN DIESER KARTE (radeon): kein Stempel allein rot — Kombination oder Gerät (rot fiel am Bein omen), nichts gestempelt");
