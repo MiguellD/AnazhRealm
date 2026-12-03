@@ -665,7 +665,9 @@ class AnazhRealm_bild_himmel {
     // DIE LAGE DES FELDS AM HIMMEL DES ORTS (stern-lage, `__weltLicht.feldLage`): die Drehung Feld → Welt aus DERSELBEN Bahn wie
     // Sonne und Mond (`_sonnenBahn`; der stetige Winkel der Uhr `__weltLicht.sonnenWinkel`, nie die Stufe der Schatten; die
     // Sonne des Felds `kosmosZeit(...).sonne`) — die Sterne drehen um den Pol der Breite des Orts, die Sonne des Felds steht auf
-    // der Sonne, das Jahr dreht den Himmel der Mitternacht.
+    // dem Stundenkreis der Sonne, die Sternzeit läuft auf der Uhr des Kosmos (der Tag des Felds), nie auf der gerafften Saison:
+    // die Fixsterne behalten ihre Deklination, das Jahr des Kosmos dreht den Himmel der Mitternacht. Bis stern-lage 2 hing die
+    // Länge der Sterne an der Sonne der Saison (δ des Zentrums −15,7° · +7,3° · +31,2° · +6,9° über die vier Saisons).
     // Mit ihr DIE LAGE DES BANDS: Welt → Galaxie = Eᵀ · Rᵀ (E die Zeilen galaktisch → Feld, `kosmosSystem(…).ebene`), dieselbe Lage
     // wie jeder Punkt. Der EINE Schreiber beider: je Bild (`_loopRender`) und mit jedem Stand des Tags (`_dayNightApplyStarField`) —
     // bis stern-bild drehte nur das Bild, ein neu gebautes Feld stand bis zum nächsten Bild ungedreht neben seinem Band; bis

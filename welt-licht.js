@@ -1037,7 +1037,6 @@ var __weltLicht = (function () {
         breite: Math.atan(0.4 * Math.SQRT1_2),
         dekl: 0,
         drehsinn: 1,
-        laenge: 0,
         schiefe: 0,
         mond: Object.freeze({ dekl: 0, stunde: Math.PI, nah: 0 }),
     });
@@ -1114,7 +1113,6 @@ var __weltLicht = (function () {
             breite,
             dekl: hem * Math.asin(Math.sin(koerper.neigungRad) * Math.sin(2 * Math.PI * phase)),
             drehsinn: koerper.drehsinn < 0 ? -1 : 1,
-            laenge: lS,
             schiefe: koerper.neigungRad,
             mond: { dekl: Math.asin(Math.max(-1, Math.min(1, zm))), stunde, nah: koerper.radiusKm / mond.abstandKm },
         };
@@ -1133,29 +1131,33 @@ var __weltLicht = (function () {
     }
 
     // DAS FELD AM HIMMEL DES ORTS (stern-lage): die Sterne, das Band und die Planeten stehen auf DERSELBEN Bahn des Himmels wie
-    // Sonne und Mond — jede Richtung d des Felds (die Ekliptik des Heim-Systems, ŷ … −Pol, Längen im Sinn der Bahnen x → z) trägt ihre
-    // Länge gegen die Sonne, wie die Heimat sie sieht (`sonneFeld` = −r der Heimat, `kosmosZeit(...).sonne`), und ihre Breite −d.y;
-    // an die Länge der Sonne der Bahn gestellt (λ = λ☉ + Δλ, `bahn.laenge`), in den Äquator gedreht (Schiefe ε `bahn.schiefe`,
-    // Meeus Kap. 13: α, δ) und an ihren Stundenwinkel H = H☉ + α☉ − α (wie der Mond, `mondRichtung`) — der Ort am Himmel des Orts
-    // (`himmelsOrt`). Die Sonne des Felds fällt so genau auf `sonnenRichtung`; das Jahr dreht den Himmel der Mitternacht (die
-    // Sternzeit: ein Umlauf mehr je Jahr). → die Drehung Feld → Welt, Zeilen (`out`, 9 Zahlen). Fail-closed: eine Bahn ohne Länge
-    // und Schiefe bricht. Bis stern-lage drehte das Feld um eine feste Neigung (Euler 0,4 · 2π·Uhr · 0,15): jede Mitternacht des Jahrs
-    // zeigte denselben Himmel, die Sonne des Felds stand neben der Sonne der Bahn, das Band der Galaxie lag um Mitternacht am Horizont
-    // (GTX 1050, Dorf, Sommer: sein hellstes Licht über dem Horizont bei 6° Höhe).
+    // Sonne und Mond — jede Richtung d des Felds (die Ekliptik des Heim-Systems, ŷ … −Pol, Längen im Sinn der Bahnen x → z) trägt
+    // ihre Länge vom Frühlingspunkt des Felds (`FELD_FRUEHLING`, die x-Achse: der Kosmos trägt kein Azimut der Achse des Planeten —
+    // eine Konstante, damit die Fixsterne FEST stehen) und ihre Breite −d.y; in den Äquator gedreht (Schiefe ε `bahn.schiefe`, Meeus
+    // Kap. 13: α, δ) und an ihren Stundenwinkel H = H☉ + α☉ − α gesetzt, α☉ die der Sonne des Felds (`sonneFeld` = −r der Heimat,
+    // `kosmosZeit(...).sonne`) — die Sternzeit geht auf der Uhr des Kosmos, die auch Planeten und Mond trägt: ein Umlauf mehr je Jahr
+    // des Kosmos (`jahrTage` Tage der Welt), die Mitternacht wandert ≈ 1° je Tag. Die Uhr der Saison (`bahn.dekl`, gerafft
+    // `jahreJeTag` Jahre je Spieltag) dreht die Sterne NICHT: an ihr hingen sie bis stern-lage 2 (λ = λ☉ + Δλ zur Sonne des Felds) —
+    // die Deklination eines Fixsterns lief mit dem Jahr der Saison (das Zentrum der Galaxie −15,7° · +7,3° · +31,2° · +6,9°), es
+    // kulminierte in jeder Saison zur selben Uhr 0,63. Die Sonne des Felds steht so auf dem Stundenkreis der Sonne (H☉), ihre Höhe
+    // trägt die Deklination des Kosmos, nicht die der gerafften Saison. → die Drehung Feld → Welt, Zeilen (`out`, 9 Zahlen).
+    // Fail-closed: eine Bahn ohne Breite und Schiefe bricht. Bis stern-lage drehte das Feld um eine feste Neigung (Euler 0,4 ·
+    // 2π·Uhr · 0,15), neben jeder Bahn des Himmels.
+    const FELD_FRUEHLING = 0;
     function feldLage(winkel, bahn, sonneFeld, out = new Array(9)) {
-        if (!bahn || ![bahn.breite, bahn.laenge, bahn.schiefe].every(Number.isFinite) || !sonneFeld || !sonneFeld.every(Number.isFinite))
+        if (!bahn || ![bahn.breite, bahn.schiefe].every(Number.isFinite) || !sonneFeld || !sonneFeld.every(Number.isFinite))
             throw new Error(
-                "DAS FELD AM HIMMEL: ohne die Länge und Schiefe der Bahn (`sonnenBahn`) und die Sonne des Felds (`kosmosZeit(...).sonne`) steht kein Stern, nie " +
+                "DAS FELD AM HIMMEL: ohne Breite und Schiefe der Bahn (`sonnenBahn`) und die Sonne des Felds (`kosmosZeit(...).sonne`) steht kein Stern, nie " +
                     JSON.stringify({ bahn, sonneFeld })
             );
         const ce = Math.cos(bahn.schiefe),
             se = Math.sin(bahn.schiefe);
-        const dl = bahn.laenge - Math.atan2(sonneFeld[2], sonneFeld[0]);
-        const h0 = (winkel - Math.PI / 2) * (bahn.drehsinn < 0 ? -1 : 1) + Math.atan2(ce * Math.sin(bahn.laenge), Math.cos(bahn.laenge));
+        const lS = Math.atan2(sonneFeld[2], sonneFeld[0]) - FELD_FRUEHLING;
+        const h0 = (winkel - Math.PI / 2) * (bahn.drehsinn < 0 ? -1 : 1) + Math.atan2(ce * Math.sin(lS), Math.cos(lS));
         for (let c = 0; c < 3; c++) {
             const sb = c === 1 ? -1 : 0,
                 cb = c === 1 ? 0 : 1,
-                l = (c === 2 ? Math.PI / 2 : 0) + dl;
+                l = (c === 2 ? Math.PI / 2 : 0) - FELD_FRUEHLING;
             const x = cb * Math.cos(l),
                 y = cb * Math.sin(l) * ce - sb * se,
                 z = cb * Math.sin(l) * se + sb * ce;
