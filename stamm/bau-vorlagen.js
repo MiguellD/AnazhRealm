@@ -2147,6 +2147,33 @@ class AnazhRealm_bau_vorlagen {
         for (const m of list) out[m.name] = AnazhRealm._etikett(m);
         return out;
     }
+    // DIE STOFFE DES GETAUSCHTEN SCHMIEDE-BUCHS (heiss-tausch, `KERN_TAUSCH.schmiede`, `kernTausch`): jede Zeile der Welt liest ab
+    // jetzt die Zeile des NEUEN Stoff-Gesetzes — die Zeilen entstehen neu (kein Leser hält eine über den Ruf hinaus: jeder fragt
+    // `state.materials[name]`), ihre Spalten zeigen auf das neue Buch (`_defaultMaterials` baut die Zugriffe und verbindet die
+    // Dichten der anderen Bücher neu). Der Stoff-Stand zählt (jedes Gedächtnis der Masse fällt), die gebauten Stoffe tragen Rauheit und Metall der neuen Zeile, das Wasser seine Optik;
+    // die Kapseln der Geräte fallen (sie entstehen beim nächsten Stoß aus dem neuen Buch), und die Häuser bauen neu — ihr Holz
+    // wählt das Holz-Gesetz der Schmiede (`holzWahl`, `holzBild`). Bis hier lud jede Sitzung bei jedem Schmiede-Schub neu.
+    _stoffeNeu() {
+        const neu = this._defaultMaterials();
+        const st = this.state;
+        const mats = st.materials || (st.materials = {});
+        for (const name of Object.keys(neu)) mats[name] = neu[name];
+        AnazhRealm._stoffStand = (AnazhRealm._stoffStand || 0) + 1;
+        for (const name of Object.keys(neu)) this._stoffOptikWirkt(name);
+        this._wasserOptikWirkt();
+        let kaps = 0;
+        for (const e of st.architectures || [])
+            if (e && e._geraetKaps) {
+                e._geraetKaps = null;
+                kaps++;
+            }
+        const haeuser = this._kernWerkeNeu("fachwerk");
+        this.log(
+            `KERN-TAUSCH schmiede: ${Object.keys(neu).length} Stoff-Zeilen neu gebunden, ${kaps} Geräte-Kapseln, ${haeuser} Häuser warten`,
+            "INFO"
+        );
+        return haeuser;
+    }
 
     // DAS GESETZ DES ALTERS (stoffe.K4, `_werkAlter` → `_alterKern`) — EINE Tafel je Art, die verwittert: Holz, Eisen, Stein, Putz.
     // Je Art ihre SCHICHTEN — je Schicht das Ziel der Fläche (lineare Albedo), die Tage, in denen Zeit und Nässe-Dosis sie 63 %
