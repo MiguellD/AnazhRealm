@@ -1,3 +1,7 @@
+## 3.12. 04:25 — Zug: MAIN ROT: Der Settlement-Kanal N5.7 (W-A5b — exportSettlement + spawnSettlement) seit 9ea55eaa
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47020399158, Job 143962501105); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 04:25 — Zug: MAIN ROT: Mensch-Anatomie (Welle 5 — Hand, Arm, Kopf, Gesicht, Fuß gegen die Anthropometrie) seit 9ea55eaa
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47020399158, Job 143962501090); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
