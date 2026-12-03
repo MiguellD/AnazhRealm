@@ -15175,6 +15175,11 @@
             pflastergasse: { belag: "pflaster", bord: false, kant: true },
             strasse: { belag: "pflaster", bord: true, kant: true },
             platz: { belag: "pflaster", bord: false, kant: true },
+            // DIE LANDSTRASSE (w28-trasse-ort-k2, der Welt-Akt `trasse`): ab `abJahr` gebunden — 1902 das Patent des Teer-Makadams
+            // (Hooley, „Tarmac“), die Fahrbahn `fahrM` 6,0 m nach RAL 2012 (Entwurfsklasse EKL 4, einbahnig); davor der Erd- und
+            // Schotterweg (Art `pfad`), so breit, wie zwei Wagen einander passieren (`VERKEHR_GESETZ.breiteM`). Der gebundene Belag
+            // malt bis zu einem eigenen Belag der Wege-Karte als Pflaster.
+            landstrasse: { belag: "pflaster", bord: false, kant: true, abJahr: 1902, fahrM: 6 },
         },
     };
     function wegArt(plan, rd, feldweg) {
@@ -15185,6 +15190,7 @@
     // der Querschnitt eines Wegs → { art, belag, fahrM (die Fahrbahn), gehM (der Gehweg je Seite, 0 ohne Pflaster), bordM (die
     // Höhe des Bords, 0 ohne ihn), kant }. Leser: der Maler der Wege-Karte und das Band der Ferne.
     function wegQuerschnitt(plan, rd, feldweg) {
+        if (rd.landstrasse) return landstrasseQuerschnitt(plan.jahr);
         var art = wegArt(plan, rd, feldweg),
             A = WEG_GESETZ.art[art];
         return {
@@ -15192,6 +15198,23 @@
             belag: A.belag,
             fahrM: rd.w,
             gehM: A.belag === "pflaster" ? gehwegVon(plan, rd) : 0,
+            bordM: A.bord ? WEG_GESETZ.bord.hochM : 0,
+            kant: A.kant,
+        };
+    }
+    // DER QUERSCHNITT DER LANDSTRASSE OHNE PLAN (w28-trasse-ort-k2): die Straße zwischen den Orten im Jahr `jahr` — gebunden ab
+    // `WEG_GESETZ.art.landstrasse.abJahr` (Fahrbahn `fahrM`), davor der Erd-/Schotterweg der Art `pfad` (zwei Wagen breit); ohne Jahr
+    // der Weg davor. Dieselbe Form wie `wegQuerschnitt` (sie ruft hier für jeden Weg mit `landstrasse`). Leser: die Trasse im Boden
+    // (Stamm `_trassenBauen` über den Wege-Hebel).
+    function landstrasseQuerschnitt(jahr) {
+        var L = WEG_GESETZ.art.landstrasse,
+            gebunden = isFinite(jahr) && jahr >= L.abJahr,
+            A = gebunden ? L : WEG_GESETZ.art.pfad;
+        return {
+            art: gebunden ? "landstrasse" : "pfad",
+            belag: A.belag,
+            fahrM: gebunden ? L.fahrM : VERKEHR_GESETZ.breiteM,
+            gehM: 0,
             bordM: A.bord ? WEG_GESETZ.bord.hochM : 0,
             kant: A.kant,
         };
@@ -18271,6 +18294,7 @@
         WEG_GESETZ: WEG_GESETZ,
         wegArt: wegArt,
         wegQuerschnitt: wegQuerschnitt,
+        landstrasseQuerschnitt: landstrasseQuerschnitt,
         platzBelag: platzBelag,
         belagAm: belagAm,
         lichtFlackern: lichtFlackern,
