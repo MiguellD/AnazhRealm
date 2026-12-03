@@ -226,7 +226,7 @@ function stufeBei(K, d, id) {
         S = K.PORTAL_RENDER_CONFIG.lod.kindStages.gate;
     const grenzen = S.slice(1)
         .filter((st) => art[st] && art[st].nurWurf !== true)
-        .map((st) => ({ stufe: st, ab: WIRT._wechselGesetz("gate", st, 1, 0, undefined, id) }));
+        .map((st) => ({ stufe: st, ab: WIRT._wechselGesetz("gate", st, 1, 0, id) }));
     return WIRT._stufeNachGrenzen(d, undefined, { erste: S[0], grenzen, h: art.hyst }, 1);
 }
 const stoffKey = (m) =>

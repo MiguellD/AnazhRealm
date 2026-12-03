@@ -1529,7 +1529,7 @@ class AnazhRealm_dienst {
         const wm = st.weltMarch;
         const pm = st.playerMesh && st.playerMesh.position;
         if (!wm || !pm) return null;
-        const N = AnazhRealm.ANALOG_NAH_M;
+        const N = this._feldGrenzen(false).ein; // die Nah-Grenze des Felds am lebenden Schirm
         const L = wm.listeDaten;
         const K = wm.kapselDaten;
         const jetzt = performance.now();
