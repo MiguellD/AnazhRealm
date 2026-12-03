@@ -343,11 +343,19 @@ async function menschBuehnen() {
         // und hinaus), auch die aus der Hülle oder der Spur gerückten — sonst findet, wer Platz machte, seinen Stand nie frei,
         // und wer heimkommt, steht vor dem Stehenden (w28-stadt-grammatik: 3 Steckenbleiber vor wohnhaus #91693). Zwei Stände
         // DERSELBEN Gruppe am Platz (`kreis`, menge `kreis`) halten den Abstand der Gruppe (menge `GRUPPE.abstandM`, Hall 1966) —
-        // bis hier las die Probe auch die Nachbarn im Kreis als gestapelt (Stadt 23, Start-Dorf 21 Paare, je 1,00 oder 1,41 m)
+        // bis hier las die Probe auch die Nachbarn im Kreis als gestapelt (Stadt 23, Start-Dorf 21 Paare, je 1,00 oder 1,41 m). Ebenso
+        // zwei Stellen DESSELBEN Blocks der Andacht (`reihe` am selben `anker`, koerper `andachtBlock`): sie stehen zwei Kapseln
+        // voneinander (`_bewohnerListe` RAUM_REIHE) — bis hier las die Probe die Reihen als gestapelt (Stadt 74 von 101)
         const standRaum = (liste) => {
             const staende = [...new Set(liste.flatMap((b) => Object.values(b.orte)))].filter((o) => o?.ur);
             const tueren = [...new Set(liste.map((b) => b.orte.vor))];
-            const raum = (p, q) => (p.kreis && p.kreis === q.kreis ? globalThis.__mengeCore.GRUPPE.abstandM : A.BEWOHNER.raumM);
+            const block = (p, q) => p.reihe && q.reihe && p.anker && q.anker && p.anker.x === q.anker.x && p.anker.z === q.anker.z;
+            const raum = (p, q) =>
+                p.kreis && p.kreis === q.kreis
+                    ? globalThis.__mengeCore.GRUPPE.abstandM
+                    : block(p, q)
+                      ? 2 * globalThis.__koerperCore.LEIB.kapsel.radiusM + 0.01
+                      : A.BEWOHNER.raumM;
             const nah = (p, q) => (ab(p, q) < raum(p, q) - 1e-6 ? [`${q3(p.x)}/${q3(p.z)}${q.ur ? "" : " vor einer Tür"}`] : []); // prettier-ignore
             return staende.flatMap((p, i) => [...staende.slice(i + 1), ...tueren].flatMap((q) => nah(p, q)));
         };
