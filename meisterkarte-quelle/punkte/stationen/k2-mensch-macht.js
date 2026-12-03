@@ -638,7 +638,7 @@ module.exports = (F) => [
     // ein Zeuge, der dem Spieler nachgeht (auf ≤ 3 m, um ≥ 3 m näher), der Spieler versetzt (≥ 2 m ohne Eingabe), eine Akte des Orts;
     // die Wache: wer die Rolle waechter/nachtwaechter trägt (koerper TAGES_GESETZ) und ob sie auf die Tat in ihrer Sicht zugeht.
     F.leiter("mensch.macht.recht", {
-        sek: 55,
+        sek: 230,
         mutiert: true,
         pfad: ["stamm/siedlung-bewohner.js", "stamm/kreatur-leben.js", "stamm/siedlung-verkehr.js", "koerper-core.js", "fachwerk-core.js"],
         messe: async (H, K) => {
