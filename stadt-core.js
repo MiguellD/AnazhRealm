@@ -50,6 +50,16 @@
         { zellen: 16, nH: 96 },
     ];
     SIEDLUNG.reichM = { kern: 30, jeWurzel: 22 };
+    // ── DIE TRASSE ZIEHT DEN ORT (w28-trasse-ort, Karte 2 mensch.kopplung.antwort#2): eine gelegte Trasse (der Welt-Akt `trasse`,
+    // `worldMeta.trassen`) ist der billige Weg zum Markt — von Thünen (Der isolierte Staat, 1826): die Rente einer Stelle fällt mit
+    // der Fracht je km zum Markt, die Straße ist die Linie der kleinsten Fracht. DAS BAND `zugM` 1 000 m: so nah liegt ein Ort, der
+    // im Netz der Straßen steht (Lewis 2021, J. Roman Archaeology 34: die kleinen Städte Britanniens gelten ≤ 1 km zur römischen
+    // Straße als in ihr Netz eingebunden; Dalgaard, Kaarsen, Olsson & Selaya 2022, J. Comp. Econ. 50(4) 896–916: mehr römische
+    // Straße je Fläche → mehr Siedlung 500 n. Chr. und Licht heute). Ein Dorf (Stufe 0) in diesem Band rückt an die Flanke der
+    // Trasse: je Los (eine Zellen-Länge `cellM` längs der Trasse) und Seite das ranghöchste, das dort lebt — sein Rand berührt den
+    // Straßenrand (`randM` + seine Reichweite), die übrigen bleiben, wo ihre Zelle sie hinlegt (das Straßendorf: eine Zeile Orte je
+    // Seite). Städte (Stufe ≥ 1) stehen im Raster ihres Rangs.
+    SIEDLUNG.trasse = { zugM: 1000, randM: 4 };
     // je Größen-Klasse des DORF die Häuserzahl, die eine Epoche ohne Zahl verlangt (jede liegt in ihrer Klasse, gate:settlement Z)
     var GROESSE_N = { weiler: 6, dorf: 12, markt: 21, stadt: 36, grossstadt: 90, metropole: 220 };
     // die Wand des Ziel-Gesetzes: so viele Häuser verlangt eine Stadt höchstens (DORF nZiel, die oberste Rang-Stufe)
@@ -111,14 +121,141 @@
     }
     // DIE ZELLE DER WELT (siedlung.K2): `zellHash(cx, cz)` reicht der Wirt (FNV-1a über „<Welt-Same>:dorf:cx,cz"), der Kern
     // entscheidet Existenz (1 von `rarity`), Anker (die Zell-Mitte ± ¼ Zelle aus den Bits >>>8 und >>>16), Stufe, Größe, Reichweite
-    // und die Verdrängung. `memo` (eine Map je Welt-Same) hält Orte, Sieger und Urteile. Rückgabe {seed, nH, stufe, x, z, reichM}
-    // oder null (kein Dorf, verdrängt).
-    function siedlungsZelle(S, cx, cz, zellHash, memo) {
-        var R = rangWelt(S, zellHash, memo);
+    // und die Verdrängung. `memo` (eine Map je Welt-Same und Trassen-Stand) hält Orte, Sieger und Urteile. `T` (die Trassen der
+    // Welt): {segs: [[x0, z0, x1, z1] …], lebt(seed)} — das Dorf im Band einer Trasse rückt an ihre Flanke (`SIEDLUNG.trasse`,
+    // `trasseLos`). Rückgabe {seed, nH, stufe, x, z, reichM, trasse} oder null (kein Dorf, verdrängt).
+    function siedlungsZelle(S, cx, cz, zellHash, memo, T) {
+        var M = memo || new Map();
+        var R = rangWelt(S, zellHash, M);
         var o = R.ort(cx, cz);
         if (!o || !R.steht(o)) return null;
-        var nH = R.groesse(o);
-        return { seed: o.h || 1, nH: nH, stufe: R.stufeVon(o), x: o.x, z: o.z, reichM: siedlungsReich(S, nH) };
+        var nH = R.groesse(o),
+            st = R.stufeVon(o),
+            reich = siedlungsReich(S, nH),
+            x = o.x,
+            z = o.z,
+            a = T && T.segs && T.segs.length && !st ? trasseAm(S, T.segs, x, z) : null;
+        if (a) {
+            var f = trasseFlanke(S, R, M, T, a.i, a.k, a.s, a);
+            if (f && f.o === o) {
+                x = f.x;
+                z = f.z;
+            } else {
+                // DER ORT AN DER FLANKE VERDRÄNGT (wie der Rang, `steht`): wer sein Los verlor und in der Reichweite eines Dorfs an
+                // der Flanke liegt (sein Los und die Nachbarn, beide Seiten), steht nicht — sonst lägen zwei Orte ineinander
+                for (var dk = -1; dk <= 1; dk++)
+                    for (var s = -1; s <= 1; s += 2) {
+                        var w = trasseFlanke(S, R, M, T, a.i, a.k + dk, s, a);
+                        if (w && w.o !== o && Math.hypot(w.x - x, w.z - z) < w.reich + reich) return null;
+                    }
+                a = null;
+            }
+        }
+        return { seed: o.h || 1, nH: nH, stufe: st, x: x, z: z, reichM: reich, trasse: a ? a.i : -1 };
+    }
+    // DAS DORF AN DER FLANKE von Los k, Seite s der Trasse i: der Sieger des Loses (`trasseLos`) an seinem Ort — die Mitte des
+    // Loses auf der Trasse, um `randM` + seine Reichweite zur Seite — {o, x, z, reich} oder null (kein Los dort, kein Sieger)
+    function trasseFlanke(S, R, M, T, i, k, s, a) {
+        var g = T.segs[i],
+            t = (k + 0.5) * S.cellM;
+        if (k < 0 || t > Math.hypot(g[2] - g[0], g[3] - g[1])) return null;
+        var o = trasseLos(S, R, M, T, { i: i, k: k, s: s, ux: a.ux, uz: a.uz });
+        if (!o) return null;
+        var reich = siedlungsReich(S, R.groesse(o)),
+            d = s * (S.trasse.randM + reich);
+        return { o: o, x: g[0] + a.ux * t - a.uz * d, z: g[1] + a.uz * t + a.ux * d, reich: reich };
+    }
+    // DIE TRASSE AM PUNKT (x, z): die nächste der Trassen `segs`, auf deren Länge er fällt und die näher als `zugM` liegt —
+    // {i, k, s, d, ux, uz}: ihr Index, das Los k (Zellen-Längen ab ihrem Anfang, seine Mitte liegt auf ihr), die Seite s (±1 zur
+    // Normalen (−uz, ux)), der Abstand und ihre Richtung — oder null
+    function trasseAm(S, segs, x, z) {
+        var best = null;
+        for (var i = 0; i < segs.length; i++) {
+            var g = segs[i],
+                L = Math.hypot(g[2] - g[0], g[3] - g[1]);
+            if (!(L > 0)) continue;
+            var ux = (g[2] - g[0]) / L,
+                uz = (g[3] - g[1]) / L,
+                t = (x - g[0]) * ux + (z - g[1]) * uz,
+                d = (z - g[1]) * ux - (x - g[0]) * uz,
+                k = Math.floor(t / S.cellM);
+            if (t < 0 || (k + 0.5) * S.cellM > L || Math.abs(d) > S.trasse.zugM) continue;
+            if (!best || Math.abs(d) < best.d) best = { i: i, k: k, s: d < 0 ? -1 : 1, d: Math.abs(d), ux: ux, uz: uz };
+        }
+        return best;
+    }
+    // DIE DÖRFER AN DEN FLANKEN IM RECHTECK [x0, x1] × [z0, z1]: ein Dorf an der Flanke liegt bis `zugM` fern von seiner Zelle —
+    // die Ringe der Zellen um den Spieler (der Wirt, `_tickAutoSettlement`) fänden es nie; er fragt hier nach ihren Zellen.
+    // Je Trasse die Lose, deren Mitte das Rechteck trifft, je Seite der Sieger (`trasseFlanke`) — [[cx, cz] …]
+    function trassenOrte(S, x0, z0, x1, z1, zellHash, memo, T) {
+        var aus = [];
+        if (!T || !T.segs || !T.segs.length) return aus;
+        var M = memo || new Map(),
+            R = rangWelt(S, zellHash, M),
+            C = S.cellM,
+            Rand = S.trasse.randM + C;
+        for (var i = 0; i < T.segs.length; i++) {
+            var g = T.segs[i],
+                L = Math.hypot(g[2] - g[0], g[3] - g[1]);
+            if (!(L > 0)) continue;
+            var a = { ux: (g[2] - g[0]) / L, uz: (g[3] - g[1]) / L },
+                t0 = Infinity,
+                t1 = -Infinity,
+                d0 = Infinity,
+                d1 = -Infinity;
+            for (var p = 0; p < 4; p++) {
+                var x = p & 1 ? x1 : x0,
+                    z = p & 2 ? z1 : z0,
+                    t = (x - g[0]) * a.ux + (z - g[1]) * a.uz,
+                    d = (z - g[1]) * a.ux - (x - g[0]) * a.uz;
+                t0 = Math.min(t0, t);
+                t1 = Math.max(t1, t);
+                d0 = Math.min(d0, d);
+                d1 = Math.max(d1, d);
+            }
+            if (d0 > Rand || d1 < -Rand) continue; // die Flanken liegen nah an der Trasse (`randM` + eine Reichweite)
+            for (var k = Math.max(0, Math.floor(t0 / C) - 1); k <= Math.floor(t1 / C); k++)
+                for (var s = -1; s <= 1; s += 2) {
+                    var f = trasseFlanke(S, R, M, T, i, k, s, a);
+                    if (f && f.x >= x0 && f.x <= x1 && f.z >= z0 && f.z <= z1) aus.push([f.o.cx, f.o.cz]);
+                }
+        }
+        return aus;
+    }
+    // DAS LOS EINER TRASSE (Trasse a.i, Los a.k, Seite a.s): das ranghöchste Dorf, das steht, lebt (`T.lebt`, der Mensch baut dort)
+    // und dessen Anker in diesem Los liegt — es rückt an die Flanke; gemerkt in `M` (Schlüssel w)
+    function trasseLos(S, R, M, T, a) {
+        var key = "w" + a.i + ":" + a.k + ":" + a.s;
+        if (M.has(key)) return M.get(key);
+        var g = T.segs[a.i],
+            C = S.cellM,
+            Z = S.trasse.zugM,
+            x0 = Infinity,
+            x1 = -Infinity,
+            z0 = Infinity,
+            z1 = -Infinity;
+        for (var p = 0; p < 2; p++)
+            for (var q = 0; q < 2; q++) {
+                var t = (a.k + p) * C,
+                    d = a.s * q * Z,
+                    px = g[0] + a.ux * t - a.uz * d,
+                    pz = g[1] + a.uz * t + a.ux * d;
+                x0 = Math.min(x0, px);
+                x1 = Math.max(x1, px);
+                z0 = Math.min(z0, pz);
+                z1 = Math.max(z1, pz);
+            }
+        // der Anker liegt in seiner Zelle ± ¼ Zelle um die Mitte (`rangWelt` roh): die Zellen, deren Anker das Rechteck trifft
+        var best = null;
+        for (var cx = Math.floor((x0 + C / 4) / C) - 1; cx <= Math.floor((x1 - C / 4) / C); cx++)
+            for (var cz = Math.floor((z0 + C / 4) / C) - 1; cz <= Math.floor((z1 - C / 4) / C); cz++) {
+                var o = R.ort(cx, cz);
+                if (!o || (best && o.rang <= best.rang) || R.stufeVon(o) || !T.lebt(o.h || 1) || !R.steht(o)) continue;
+                var b = trasseAm(S, T.segs, o.x, o.z);
+                if (b && b.i === a.i && b.k === a.k && b.s === a.s) best = o;
+            }
+        M.set(key, best);
+        return best;
     }
     // DIE STÄDTE ÜBER DER WAND um die Zelle (cx, cz) (stadt-groesse-1): die Sieger der obersten Stufe in den 3 × 3 Blöcken um
     // ihren Block, die stehen und mehr Häuser tragen, als EIN Plan fasst (`STADT_FUNKTION.voll`) — [{cx, cz, seed, nH, x, z}];
@@ -487,6 +624,7 @@
         siedlungsEpoche,
         siedlungsZelle,
         siedlungsStaedte,
+        trassenOrte,
         rangWelt,
         STADT_FUNKTION,
         STADT_NETZ,

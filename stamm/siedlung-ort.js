@@ -1901,11 +1901,8 @@ class AnazhRealm_siedlung_ort {
         const v = this._viertelInfo(cx, cz); // die Zelle als Viertel einer Stadt des Worts oder des Rangs (w28-stadt-funktion)
         if (v) return v;
         const R = this._siedlungRang();
-        const z = AnazhRealm.Gesetz("stadt:siedlungsZelle")(A, cx, cz, R.hash, R.M);
-        if (!z) return null;
-        // DER MENSCH BAUT, WO ER LEBT (Reise, w28-reise-ort: `ortGesetz(teil).siedlung.bau`, die Heimat 1): vor seiner Zeit und im
-        // Dauer-Frost trägt keine Zelle ein Dorf — ihr Rang aus ihrem Samen gegen den Anteil des Orts
-        if (((z.seed >>> 12) & 0xffff) / 65536 >= this._gelaende().ort.siedlung.bau) return null;
+        const z = AnazhRealm.Gesetz("stadt:siedlungsZelle")(A, cx, cz, R.hash, R.M, R.trasse);
+        if (!z || !this._siedlungBaut(z.seed)) return null;
         if (this._viertelInfo(cx, cz, z) === null) return null; // im Reich des Kerns oder eines Viertels einer Stadt des Worts
         return {
             key: cx + "," + cz,
@@ -1915,13 +1912,64 @@ class AnazhRealm_siedlung_ort {
             mehrM: this._siedlungMehrM(z.nH),
             x: z.x,
             z: z.z,
+            trasse: z.trasse,
         };
+    }
+    // DER MENSCH BAUT, WO ER LEBT (Reise, w28-reise-ort: `ortGesetz(teil).siedlung.bau`, die Heimat 1): vor seiner Zeit und im
+    // Dauer-Frost trägt keine Zelle ein Dorf — ihr Rang aus ihrem Samen gegen den Anteil des Orts. Leser: die Zelle, die Städte
+    // des Rangs und das Los einer Trasse (stadt-core `trasseLos`, `T.lebt`).
+    _siedlungBaut(seed) {
+        return (((seed >>> 0 || 1) >>> 12) & 0xffff) / 65536 < this._gelaende().ort.siedlung.bau;
+    }
+    // DIE TRASSEN DER WELT (w28-trasse-ort): was der Welt-Akt `trasse` legte, [x0, z0, x1, z1] je Trasse im Stand
+    // (`worldMeta.trassen`, er reist mit der Welt). Leser: die Rang-Welt (`_siedlungRang`).
+    _trassenDerWelt() {
+        const t = this.state.worldMeta && this.state.worldMeta.trassen;
+        return Array.isArray(t) ? t : AnazhRealm.STAND_LEER;
+    }
+    // DER WELT-AKT TRASSE (DSL `trasse` x0 z0 x1 z1): der Mensch legt eine Straße — eine Zeile in `worldMeta.trassen` (ein neues
+    // Feld je Akt: das Gedächtnis der Rang-Welt erkennt den neuen Stand, `_siedlungRang`), gesichert wie jeder Edit
+    // (`_scheduleEditSave`); zum Mitspieler reist er als Programm (`p2pBroadcastDsl`) und wirkt dort durch dieselbe Op. Das Band
+    // (`TRASSE_BAND`): eine Trasse trägt mindestens ein Los (eine Zelle), höchstens `maxM`; die Welt hält höchstens `max`, die
+    // älteste fällt zuerst. Ein Wert außerhalb ist `invalid_wert` beim Namen.
+    _trasseLegen(args, ctx) {
+        const [S, B] = [AnazhRealm._siedlungGesetz(), AnazhRealm.TRASSE_BAND];
+        const g = args.slice(0, 4).map((v) => (v == null || v === "" ? NaN : Number(v)));
+        const L = g.length === 4 && g.every(Number.isFinite) ? Math.hypot(g[2] - g[0], g[3] - g[1]) : NaN;
+        if (!S || !(L >= S.cellM && L <= B.maxM) || g.some((v) => Math.abs(v) > B.randM)) {
+            ctx.log.push({
+                event: "invalid_wert",
+                op: "trasse",
+                wert: args.slice(0, 4),
+                grund: [
+                    "dsl.grund.gesetz",
+                    { op: "trasse", band: `Länge ${S ? S.cellM : "?"}–${B.maxM} m, |x|, |z| ≤ ${B.randM}` },
+                ],
+            });
+            return false;
+        }
+        const wm = this.state.worldMeta;
+        wm.trassen = this._trassenDerWelt()
+            .concat([g.map((v) => Math.round(v * 10) / 10)])
+            .slice(-B.max);
+        ctx.log.push({ event: "trasse", trasse: wm.trassen[wm.trassen.length - 1], n: wm.trassen.length });
+        if (typeof this._scheduleEditSave === "function") this._scheduleEditSave();
+        return true;
     }
     // DIE RANG-WELT DIESER SAAT: der Zell-Hash (FNV-1a über „<Welt-Same>:dorf:cx,cz") und das Gedächtnis je Welt-Same, die
     // `siedlungsZelle` und `siedlungsStaedte` teilen — {hash, M}
     _siedlungRang() {
-        const ws = AnazhRealm._saatJe(this);
-        if (!this._siedlungZellMemo || this._siedlungZellMemo.ws !== ws) this._siedlungZellMemo = { ws, M: new Map() }; // Instanz-Feld (die _editSaveTimer-Klasse)
+        const [ws, tr, bau] = [AnazhRealm._saatJe(this), this._trassenDerWelt(), this._gelaende().ort.siedlung.bau];
+        // das Gedächtnis gilt je Welt-Same, Trassen-Stand (der Akt legt ein neues Feld) und Bau-Anteil (das Los einer Trasse liest ihn)
+        const Z0 = this._siedlungZellMemo; // Instanz-Feld (die _editSaveTimer-Klasse)
+        if (!Z0 || Z0.ws !== ws || Z0.tr !== tr || Z0.bau !== bau)
+            this._siedlungZellMemo = {
+                ws,
+                tr,
+                bau,
+                M: new Map(),
+                trasse: { segs: tr, lebt: (s) => this._siedlungBaut(s) },
+            };
         const Z = this._siedlungZellMemo;
         if (!Z.hash)
             Z.hash = (x, z) => {
@@ -1944,12 +1992,11 @@ class AnazhRealm_siedlung_ort {
         const A = AnazhRealm._siedlungGesetz();
         if (!A) return AnazhRealm.STAND_LEER;
         const R = this._siedlungRang();
-        const bau = this._gelaende().ort.siedlung.bau;
         const ringe = AnazhRealm.Gesetz("stadt:stadtRinge");
         const aus = [];
         for (const s of AnazhRealm.Gesetz("stadt:siedlungsStaedte")(A, cx, cz, R.hash, R.M, r)) {
             const seed = s.seed >>> 0 || 1;
-            if (((seed >>> 12) & 0xffff) / 65536 >= bau) continue;
+            if (!this._siedlungBaut(seed)) continue;
             aus.push({
                 key: s.cx + "," + s.cz,
                 seed,
@@ -3542,13 +3589,28 @@ class AnazhRealm_siedlung_ort {
         const [vx, vz] = this._bedarfTempo();
         const ringe = 2 + Math.ceil((Math.hypot(vx, vz) * (A.bereitS + (this._dorfRate ? A.bauZeitMaxS : 0))) / cellM);
         const reihe = [];
-        for (let dz = -ringe; dz <= ringe; dz++)
-            for (let dx = -ringe; dx <= ringe; dx++) {
-                const key = pcx + dx + "," + (pcz + dz);
-                if ((cells && cells[key]) || this._autoSettlementRejected.has(key)) continue;
-                const info = this._autoSettlementCellInfo(pcx + dx, pcz + dz);
-                reihe.push([info ? this._spielerD2(info.x, info.z) : 0, pcx + dx, pcz + dz]);
-            }
+        const frage = (cx, cz) => {
+            const key = cx + "," + cz;
+            if ((cells && cells[key]) || this._autoSettlementRejected.has(key)) return;
+            const info = this._autoSettlementCellInfo(cx, cz);
+            reihe.push([info ? this._spielerD2(info.x, info.z) : 0, cx, cz]);
+        };
+        for (let dz = -ringe; dz <= ringe; dz++) for (let dx = -ringe; dx <= ringe; dx++) frage(pcx + dx, pcz + dz);
+        // DIE DÖRFER AN DER TRASSE (w28-trasse-ort): ein Dorf an ihrer Flanke liegt bis `zugM` fern von seiner Zelle — im Rechteck
+        // der Ringe fragt die Rang-Welt nach ihren Zellen (stadt-core `trassenOrte`), die außerhalb der Ringe stehen
+        const RT = this._siedlungRang();
+        if (RT.tr.length)
+            for (const [cx, cz] of AnazhRealm.Gesetz("stadt:trassenOrte")(
+                SGz,
+                (pcx - ringe) * cellM,
+                (pcz - ringe) * cellM,
+                (pcx + ringe + 1) * cellM,
+                (pcz + ringe + 1) * cellM,
+                RT.hash,
+                RT.M,
+                RT.trasse
+            ))
+                if (Math.abs(cx - pcx) > ringe || Math.abs(cz - pcz) > ringe) frage(cx, cz);
         reihe.sort((a, b) => a[0] - b[0]);
         // DER VORRAT FOLGT DEM ZUG (stadt-am-schirm, Gebot 7): ein Ort wird gebraucht, wenn die Bahn seinen Ring erreicht UND der
         // Zug ihn nimmt — der Zug hebt EINEN Ort zur Zeit, vor dem nächsten liegen sein Rest und jeder Vorrat, der schon wartet
@@ -4744,6 +4806,8 @@ AnazhRealm.AUTO_SETTLEMENT = Object.freeze({
 // DER EINE SIEDLUNGS-GESETZ-LESER (Zensus 17.07.): das Memo setzt der Buch-Ingest (`_foundryIngestSiedlung`, validiert
 // ganz-oder-gar-nicht); kaltes Buch → null: ohne Gesetz entsteht kein Dorf (fail-closed, die Leser prüfen), nie ein
 // Ersatz-Gesetz.
+// DAS BAND DES WELT-AKTS TRASSE (`_trasseLegen`): die längste Trasse (m), der Rand der Welt-Koordinaten (m), wie viele die Welt hält
+AnazhRealm.TRASSE_BAND = Object.freeze({ maxM: 20000, randM: 1e6, max: 64 });
 AnazhRealm._siedlungGesetz = function () {
     return AnazhRealm._siedlungGesetzMemo || null;
 };

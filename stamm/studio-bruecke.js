@@ -731,7 +731,11 @@ class AnazhRealm_studio_bruecke {
             s.rang.every((r) => r && r.zellen >= 1 && Number.isInteger(r.zellen) && r.nH >= 1) &&
             s.reichM &&
             Number.isFinite(s.reichM.kern) &&
-            Number.isFinite(s.reichM.jeWurzel)
+            Number.isFinite(s.reichM.jeWurzel) &&
+            // DIE TRASSE ZIEHT DEN ORT (w28-trasse-ort): das Band, in dem ein Dorf an die Flanke einer Trasse rückt
+            s.trasse &&
+            s.trasse.zugM > 0 &&
+            Number.isFinite(s.trasse.randM)
         ) {
             AnazhRealm._siedlungGesetzMemo = s;
         }
