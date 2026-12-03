@@ -400,6 +400,16 @@ function nachricht(e) {
             self.postMessage(
                 Object.assign({ type: "planet-anker-result", requestId: msg.requestId }, planetAnker(msg))
             );
+        } else if (msg.type === "planet-sonne") {
+            // DIE SONNE DER ZEIT (karte2 planet.kosmos.sterne#1, planet-core `sternEpoche`): der Stern des Körpers zur Zeit der Welt
+            // gegen heute — L, R, T_eff; dieselbe Funktion, aus der das Klima den Fluss liest
+            const plan = planetPlanVon(msg.samen);
+            self.postMessage(
+                Object.assign(
+                    { type: "planet-sonne-result", requestId: msg.requestId, samen: msg.samen, zeitMa: msg.zeitMa },
+                    self.__planetCore.sternEpoche(plan.koerper, msg.zeitMa)
+                )
+            );
         } else if (msg.type === "planet-luft") {
             // DIE LUFT DES PLANETEN ÜBER DIE ÄONEN (karte2.leben.oeko.stoffe#6, planet-core `sauerstoffGeschichte`): nur der Plan des
             // Samens (kein Anker, keine Scheibe) — der Sprung, die Bändereisen und O₂ in PAL zur Zeit der Frage

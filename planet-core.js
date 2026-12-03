@@ -95,6 +95,15 @@
     if (k < -1020) return s * pow2(k + 60) * pow2(-60);
     return s * pow2(k);
   }
+  // der natürliche Logarithmus für x > 0 (der Stern: L^a = kexp(a·kln L)): x = m·2^k mit m in [√½, √2], ln m = 2·atanh(z),
+  // z = (m − 1)/(m + 1), |z| ≤ 0,172 — 13 Glieder der Reihe tragen 1e-17
+  function kln(x) {
+    if (!(x > 0)) return x === 0 ? -Infinity : NaN;
+    let k = 0; while (x > 1.4142135623730951) { x *= 0.5; k++; } while (x < 0.7071067811865476) { x *= 2; k--; }
+    const z = (x - 1) / (x + 1), z2 = z * z; let s = 0;
+    for (let i = 12; i >= 0; i--) s = 1 / (2 * i + 1) + z2 * s;
+    return k * LN2_HI + (2 * z * s + k * LN2_LO);
+  }
   function katanKern(a) { const a2 = a * a; let s = 0; for (let k = 13; k >= 0; k--) s = ((k & 1) ? -1 : 1) / (2 * k + 1) + a2 * s; return a * s; }
   function katan(x) {
     if (x !== x) return x;
@@ -2347,8 +2356,22 @@
   // über 12 (60°) bis 18 (70°) — die Quelle sagt das Gegenteil (Guendelman & Kaspi 2019).
   // Die Bahn der Zeit (oben): die Neigung schwingt um dEps, das Jahresmittel der Einstrahlung folgt der Exzentrizität ((1 − e²)^−½,
   // flussE gegen heute), das Hochglazial hebt die Ausstrahlung um dA — heute dEps 0, flussE 1, dA 0: dieselben Bytes wie zuvor.
+  // DER STERN ÜBER SEIN ALTER (karte2 planet.kosmos.sterne#1) — die EINE Quelle für Klima und Licht: der Stern des Körpers `kp`
+  // (heute `kp.alterMa` alt) zur Zeit `zeitMa` gegen heute. L nach Gough 1981 (Solar Physics 74, 21: L(t)/L_jetzt = 1/(1 + 0,4·(1 −
+  // t/t_jetzt))), R aus L ∝ R^2,5 (Bahcall, Pinsonneault & Basu 2001, ApJ 555, 990, Gl. 1: ±4 % von der ZAMS bis 8 Gyr), T_eff aus
+  // L = R²·T⁴ (T ∝ L^0,05). Gegen die Tafeln des Standard-Modells (BP2001 Tab. 1–3, 0–8 Gyr; Schröder & Smith 2008, MNRAS 386, 155,
+  // Tab. 1: 10,0 Gyr L 1,84 · R 1,37 · 5 751 K): L −0,4 … +4,8 % (ZAMS +5,5 %, 10 Gyr +3,6 %), R ±1,1 % bis 8 Gyr (10 Gyr −5,5 %),
+  // T_eff ≤ 1,8 % bis 8 Gyr (10 Gyr +3,7 %) — die Linse STERN-EPOCHE (diag-planet) hält das Band. Gültig von der ZAMS (Alter 0) bis zum
+  // Ende der Hauptreihe (10 Gyr); `nenner` steht für das Klima, das den Fluss als Quotient liest (dieselben Bytes wie vor dem Schnitt).
+  function sternEpoche(kp, zeitMa) {
+    const nenner = 1 - 0.4 * zeitMa / kp.alterMa;
+    if (!(nenner > 0)) throw new Error('sternEpoche: ' + zeitMa + ' Ma liegt hinter dem Gesetz des Sterns (Alter ' + kp.alterMa + ' Ma)');
+    const L = 1 / nenner;
+    const lnL = kln(L);
+    return { nenner, L, R: kexp(0.4 * lnL), T: kexp(0.05 * lnL), alterMa: kp.alterMa + zeitMa };
+  }
   function klimaStrahlung(kp, zeitMa, dEps, flussE, dA) {
-    const fluss = kp.sternFluss / (1 - 0.4 * zeitMa / kp.alterMa);     // Gough: L(t)/L_jetzt = 1 / (1 + 0,4·(1 − t/t_jetzt))
+    const fluss = kp.sternFluss / sternEpoche(kp, zeitMa).nenner;        // der Stern zur Zeit (`sternEpoche`, Gough 1981)
     const Qs = KLIMA.q0 * fluss, Q = Qs * flussE;                        // der Thermostat gleicht den Stern, nie die Bahn (100 ka)
     const cb = kcos(kp.neigungRad + dEps), s2 = -0.625 * (3 * cb * cb - 1) * 0.5;   // Jahres-Einstrahlung s(x) = 1 + s2·P2(x)
     // Walker-Thermostat (Karbonat-Silikat-Kreislauf, Walker et al. 1981): über Ma gleicht das CO₂ den Sternfluss zum Anteil γ aus —
@@ -3421,7 +3444,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA,
+    planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA, sternEpoche,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),
   });
