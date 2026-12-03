@@ -2795,14 +2795,19 @@ async function starte() {
                 // nennt den Grund (das alte Buch bleibt); eine Linse, die am Wirt das alte Buch findet (`alt`), ebenso.
                 if (req.url === "/tausch") {
                     const t0 = Date.now();
-                    const o = await page.evaluate(async (id) => {
-                        try {
-                            return { ok: await r.kernTausch(id) };
-                        } catch (e) {
-                            return { fehler: String((e && e.message) || e) };
-                        }
-                    }, b.kern);
-                    if (o.fehler) return send({ kern: b.kern, fehler: o.fehler, ms: Date.now() - t0 });
+                    // ein Buch des Stamms (`datei`, heiss-tausch-2) tauscht durch `stammTausch`, ein Kern durch `kernTausch`
+                    const o = await page.evaluate(
+                        async (id, datei) => {
+                            try {
+                                return { ok: datei ? await r.stammTausch(datei) : await r.kernTausch(id) };
+                            } catch (e) {
+                                return { fehler: String((e && e.message) || e) };
+                            }
+                        },
+                        b.kern || null,
+                        b.datei || null
+                    );
+                    if (o.fehler) return send({ kern: b.kern || b.datei, fehler: o.fehler, ms: Date.now() - t0 });
                     // ein Buch, das die Sitzung nicht tauscht (`KERN_TAUSCH[id].neuLaden`), sagt es laut — die Werkbank lädt die Seite
                     // neu, die Antwort trägt den Grund und die Zeit (nie ein stiller Rückfall)
                     if (o.ok.neuLaden) {
@@ -3947,15 +3952,19 @@ async function nervBefehl(wort) {
     if (u.rot.length) process.exit(1);
 }
 // DER PLAN EINER FOLGE (rein): je geänderter Datei, was die offene Welt tut — `kerne` tauschen heiß, `laden` lädt die Seite neu
+// EIN BUCH DES STAMMS (heiss-tausch-2): es tauscht heiß (`stammTausch`), nie lädt seine Landung die Seite neu
+const STAMM_BUCH = /^stamm\/[\w-]+\.js$/;
 function folgePlan(dateien, manifest) {
     const kerne = [];
     const laden = [];
+    const stamm = [];
     for (const d of dateien) {
         const z = manifest.find((c) => c.scripts.includes(d));
         if (z) kerne.includes(z.id) || kerne.push(z.id);
+        else if (STAMM_BUCH.test(d)) stamm.push(d);
         else if (!FOLGE_OHNE_WELT.test(d)) laden.push(d);
     }
-    return { kerne, laden };
+    return { kerne, laden, stamm };
 }
 const gitRuf = (...arg) => require("child_process").spawnSync("git", arg, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
 const gitZeile = (g) => String(g.stderr || g.stdout || "").trim().split("\n")[0];
@@ -4056,7 +4065,7 @@ async function folgeSchritt(lebt, von) {
     // (die Ursache ist nicht gelesen). Lädt die Landung die Seite neu, dann lädt die Folge sie VORHER einmal am alten Code — beide
     // Seiten des Vergleichs sind frisch geladen und zur Ruhe gekommen; ein heißer Tausch vergleicht die laufende Welt mit sich selbst
     const plan = folgePlan(dateien, JSON.parse(gitText("show", `${ziel}:cores.manifest.json`)));
-    const beruehrt = plan.kerne.length || plan.laden.length;
+    const beruehrt = plan.kerne.length || plan.laden.length || plan.stamm.length;
     const stand = () => folgeStand(lebt);
     const vor = !beruehrt ? null : plan.laden.length ? await rufe("/reload").then(() => folgeRuhe(stand), folgeOhneStand) : await stand().catch(folgeOhneStand);
     const m = gitRuf("merge", "--no-edit", "-q", ziel);
@@ -4072,8 +4081,8 @@ async function folgeSchritt(lebt, von) {
         await rufe("/reload");
         o.tat.push(`neu geladen (${plan.laden.slice(0, 4).join(", ")}${plan.laden.length > 4 ? ` … ${plan.laden.length}` : ""})`);
     } else
-        for (const kern of plan.kerne) {
-            const t = await rufe("/tausch", { kern });
+        for (const [arg, kern] of [...plan.kerne.map((k) => [{ kern: k }, k]), ...plan.stamm.map((d) => [{ datei: d }, d])]) {
+            const t = await rufe("/tausch", arg);
             if (t.fehler) o.rot.push(`Tausch ${kern}: ${t.fehler}`);
             else {
                 if (t.alt && t.alt.length) o.rot.push(`Tausch ${kern}: am Wirt hält das alte Buch — ${t.alt.join(", ")}`);
@@ -4113,13 +4122,14 @@ async function folgeBefehl() {
             { id: "koerper", scripts: ["koerper-core.js"] },
             { id: "phyto", scripts: ["phyto-core.js", "foundry-core.js"] },
         ];
-        const soll = (dateien, kerne, laden) => {
+        const soll = (dateien, kerne, laden, stamm = "") => {
             const p = folgePlan(dateien, M);
-            if (p.kerne.join() !== kerne || p.laden.join() !== laden) f.push(`folgePlan(${dateien.join(", ")}) = [${p.kerne.join()}] [${p.laden.join()}], Soll [${kerne}] [${laden}]`); // prettier-ignore
+            if (p.kerne.join() !== kerne || p.laden.join() !== laden || p.stamm.join() !== stamm) f.push(`folgePlan(${dateien.join(", ")}) = [${p.kerne.join()}] [${p.laden.join()}] [${p.stamm.join()}], Soll [${kerne}] [${laden}] [${stamm}]`); // prettier-ignore
         };
         soll(["koerper-core.js", "scripts/werkbank.cjs", "CLAUDE.md", "package.json"], "koerper", "");
         soll(["phyto-core.js", "foundry-core.js"], "phyto", "");
-        soll(["koerper-core.js", "stamm/dienst.js", ".github/workflows/check.yml", "spec/abnahme/soll-tafel.json"], "koerper", "stamm/dienst.js");
+        soll(["koerper-core.js", "stamm/dienst.js", ".github/workflows/check.yml", "spec/abnahme/soll-tafel.json"], "koerper", "", "stamm/dienst.js");
+        soll(["stamm/siedlung-bewohner.js", "index.html"], "", "index.html", "stamm/siedlung-bewohner.js");
         soll(["index.html", "worlds/fachwerk/index.html", ".gitignore"], "", "index.html,worlds/fachwerk/index.html");
         // WAS DIE WELT NEU MELDET: eine alte Zeile schweigt, eine neue steht beim Namen, derselbe Wurf zählt nicht zweimal
         const st = (vor, nach, soll, was) => {
@@ -4163,7 +4173,7 @@ async function folgeBefehl() {
         urteil({ dreiecke: 600000 }, /500000 → 600000 Dreiecke/, "+20 % Dreiecke ROT beim Namen");
         urteil({ dc: 140, ms: 47 }, /Bildzeit springt: 30 → 47 ms/, "Bildzeit MIT der Arbeit ROT");
         urteil({ ms: 61 }, /Bildzeit springt: 30 → 61 ms/, "Bildzeit über dem Doppelten allein ROT");
-        return selbsttestEnde(f, "das Urteil der Folge: die Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke) nennt den Sprung, die Bildzeit nur mit ihr oder über dem Doppelten, die Mitlast steht beim Namen und urteilt nie; der Plan der Folge: das Buch eines Kerns tauscht heiß (zwei Dateien eines Kerns EIN Tausch), eine Datei des Stamms lädt neu, Werkzeug · Soll · Blätter berühren die Welt nicht");
+        return selbsttestEnde(f, "das Urteil der Folge: die Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke) nennt den Sprung, die Bildzeit nur mit ihr oder über dem Doppelten, die Mitlast steht beim Namen und urteilt nie; der Plan der Folge: das Buch eines Kerns tauscht heiß (zwei Dateien eines Kerns EIN Tausch), ein Buch des Stamms tauscht heiß (sein Gesetz neu, sein Zustand bleibt), eine Seite (index.html) lädt neu, Werkzeug · Soll · Blätter berühren die Welt nicht");
     }
     const takt = Math.max(10, Number(opt("--takt", 60))) * 1000;
     const lebt = hat("lebt");
@@ -4259,9 +4269,13 @@ hauptLauf(async () => {
         // `tausch <datei|kern>`: die Datei nennt ihren Kern über das Manifest (cores.manifest.json `scripts`)
         const w = String(a[0] || "");
         const zeile = jsonLesen("cores.manifest.json").find((c) => c.id === w || c.scripts.includes(path.basename(w)));
-        if (!zeile) throw new Error(`tausch: „${w}" ist kein Kern des Manifests (cores.manifest.json)`);
+        // ein Buch des Stamms (heiss-tausch-2): `tausch stamm/<buch>.js` — die Seite tauscht sein Gesetz, sein Zustand bleibt
+        const buch = !zeile && STAMM_BUCH.test(w.replace(/\\/g, "/")) ? w.replace(/\\/g, "/") : null;
+        if (!zeile && !buch) throw new Error(`tausch: „${w}" ist weder ein Kern des Manifests (cores.manifest.json) noch ein Buch des Stamms`);
         nervImpuls();
-        o = await unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }));
+        o = buch
+            ? await unterStimme(`tausch ${buch}`, () => rufe("/tausch", { datei: buch }))
+            : await unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }));
         if (o.fehler || (o.alt && o.alt.length)) {
             console.log(JSON.stringify(o, null, 1));
             process.exit(1);
