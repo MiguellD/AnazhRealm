@@ -1685,8 +1685,18 @@ class AnazhRealm_siedlung_bewohner {
             tore.push({ x: S.ox + gx * k, z: S.oz + gz * k, fort: Math.atan2(gx, gz) });
         }
         const amPlatz = pz ? { x: S.ox + pz.cx, z: S.oz + pz.cz } : null;
-        const posten = [...tore.slice(0, 1), ...(amPlatz ? [amPlatz] : []), ...tore.slice(1)];
-        const nPosten = Math.max(tore.length ? 1 : 0, Math.round(liste.length / WL.jeKoepfe));
+        // DIE WACHE IST IHR POSTEN (Meisterkarte 2 mensch.macht.megastadt#1): trägt der Plan einen Bau der Wache (fachwerk
+        // BAU_NUTZUNG.wache), ist die Tür jedes solchen Baus ein Posten vor allen anderen, den Blick vom Bau fort — die Zahl der
+        // Posten mindestens die der Wachen. Bis hier nannten allein Tore und Platz die Posten: die Megastadt hat keins von beiden,
+        // und keiner rückte aus der Wache aus (die Station: „1 Bauten mit der Rolle Wache … 0 davon bewaffnet“).
+        const anWache = new Map();
+        for (const b of liste)
+            if (b.rolle === "wache" && !anWache.has(b.heim)) {
+                const t = b.orte.tuer;
+                anWache.set(b.heim, { x: t.x, z: t.z, fort: t.blick + Math.PI });
+            }
+        const posten = [...anWache.values(), ...tore.slice(0, 1), ...(amPlatz ? [amPlatz] : []), ...tore.slice(1)];
+        const nPosten = Math.max(anWache.size, tore.length ? 1 : 0, Math.round(liste.length / WL.jeKoepfe));
         // DER POSTEN IM FREIEN IST EINE FUNKTION VON PLAN UND BAUTEN (jaeger-stand): sein Wurf fragt nur die Bauten (`frei` mit
         // `bauten`), die Natur richtet der Stand selbst vom Ursprung (`_bewohnerStandPruefen`). Bis hier las der Wurf das
         // Blocker-Netz, wie es beim Werk der Liste stand: die erste Liste gab dem Jäger am Revier den Ursprung 118,2/−192,3 (Stufe 1
@@ -1740,6 +1750,7 @@ class AnazhRealm_siedlung_bewohner {
         // Knoten einmal gemessen) — je Punkt ein Stand am Rand der Gasse (`postenStand`, der Blick fort vom Posten)
         const laengen = new Map();
         const lang = (i) => laengen.get(i) || laengen.set(i, TC.wegLaengen(NG.knoten.length, NG.kanten, i)).get(i);
+        const waechter = [];
         for (let pi = 0; pi < nPosten && posten.length; pi++) {
             const P = posten[pi % posten.length];
             for (const rolle of WL.rollen) {
@@ -1775,8 +1786,17 @@ class AnazhRealm_siedlung_bewohner {
                 }
                 if (!runde.length) this._bruchMelden(`BEWOHNER: der Posten ${pi} in „${plan.name || "?"}" — keine Runde (kein Punkt des Netzes um ihn)`); // prettier-ignore
                 wer.orte.streife = runde;
+                // (der Weg der Runde über das Netz: vom Stand am Posten Punkt um Punkt und zurück — `_bewohnerStreifeRuft` liest ihn)
+                const pfad = [st, ...runde, st];
+                let streifeM = 0;
+                for (let j = 1; j < pfad.length; j++) {
+                    const [a, c] = [realm._bewohnerTuerAm(NG, pfad[j - 1]), realm._bewohnerTuerAm(NG, pfad[j])];
+                    streifeM += a && c ? a.d + lang(a.i)[c.i] + c.d : Infinity;
+                }
+                waechter.push({ b: wer, posten: { x: st.x, z: st.z }, pfad, streifeM });
             }
         }
+        S.streife = { waechter, antworten: [] };
         // DER JÄGER UND DER FISCHER (rollen-des-tages, koerper TAGES_GESETZ.rollen.jaeger · fischer, `tagesJagdWahl`): je Ort des
         // Plans, der eine Tat anbietet (`werkAm`: das Revier hinter dem Saum der Äcker, das Ufer am Steg), so viele Haushalte, wie das
         // Gesetz nennt — je der erste Erwachsene eines Wohnhauses (nie die ersten zwei eines Hauses der Stadt), dessen Tür dem Ort am
@@ -3382,12 +3402,66 @@ class AnazhRealm_siedlung_bewohner {
                 quellen: [],
                 belegt: null,
             };
+            this._bewohnerStreifeRuft(S, o);
             if (!sah) continue;
             const c = cells[S.key];
             if (!c || !c.wachs) continue;
             c.akten = (c.akten || []).concat([{ t: this.state.spielZeit, type: "gewalt" }]);
             c.akten.splice(0, c.akten.length - globalThis.__fachwerkCore.WACHSTUM.aktenMax);
         }
+    }
+    // DIE STREIFE ANTWORTET (Meisterkarte 2 mensch.macht.megastadt#1): die Tat am Ort o ruft die Wache des Viertels — die Welt
+    // führt sie in `S.streife` (je Wächter sein Posten, der Pfad seiner Runde und ihr Weg `streifeM` über das Netz, `_bewohnerListe`;
+    // je Antwort der Weg `wegM`, die Dauer `dauerS` und `imSicht`). Jeder Wächter im Dienst (die Stunden seines Werks, koerper
+    // TAGES_GESETZ.rollen · versatzH) steht auf seiner Runde am Punkt, der ihm am nächsten liegt; sein Weg zur Tat ist der über das
+    // Netz (tetrapoda `wegLaengen` vom Knoten der Tat), seine Dauer die Reaktion (koerper `schreckZeit`) und der Weg in seinem
+    // Schritt. Er SIEHT die Tat, wenn ein Punkt seiner Runde binnen `sichtM` ohne Wand vor ihr liegt. Es antwortet, wer sie sieht,
+    // sonst wer sie gerufen am schnellsten erreicht — steht sein Leib draußen, trägt der Schreck seine Frist (`_bewohnerSchreckTakt`
+    // → `_bewohnerNahen`), und er geht den Weg selbst. Bis hier nahte nur, wer die Tat selbst binnen gefahrM sah (`_bewohnerZeuge`):
+    // die Runde rief keiner.
+    _bewohnerStreifeRuft(S, o) {
+        const W = S.streife;
+        const NG = S.netzGrund;
+        if (!W || !W.waechter.length || !NG) return null;
+        const [KC, TC] = [window.__koerperCore, globalThis.__tetrapodaCore];
+        const WL = AnazhRealm.LEBENSLAUF.wache;
+        const A = WL.antwort;
+        const ao = this._bewohnerTuerAm(NG, { x: o.x, z: o.z });
+        if (!ao) return null;
+        const vonO = TC.wegLaengen(NG.knoten.length, NG.kanten, ao.i);
+        const tg = this.state.timeOfDay;
+        const stunde = ((((Number.isFinite(tg) ? tg : 0.5) % 1) + 1) % 1) * 24;
+        let wahl = null;
+        for (const w of W.waechter) {
+            const b = w.b;
+            if (!WL.rollen.includes(b.rolle)) continue;
+            const R = KC.TAGES_GESETZ.rollen[b.rolle];
+            const h = (((stunde - (R.versatzH || 0)) % 24) + 24) % 24;
+            // (wer nicht im Dienst ist, ruht — der Wächter bei Nacht, die Nachtwache am Tag)
+            if (!(h >= R.werk[0] && h < R.werk[1])) continue;
+            const p = b.leib && !b.drinnen ? b.leib.position : w.posten;
+            let [q, dq] = [null, Infinity];
+            let imSicht = false;
+            for (const P of w.pfad) {
+                const d = Math.hypot(P.x - p.x, P.z - p.z);
+                if (d < dq) [q, dq] = [P, d];
+                if (!imSicht && Math.hypot(P.x - o.x, P.z - o.z) <= A.sichtM && !this._bewohnerWand(P, o))
+                    imSicht = true;
+            }
+            const a = this._bewohnerTuerAm(NG, q);
+            const wegM = a ? a.d + vonO[a.i] + ao.d : Infinity;
+            if (!Number.isFinite(wegM)) continue;
+            const dauerS = KC.schreckZeit(b.same) + wegM / (b.tempo > 0 ? b.tempo : A.schrittMs);
+            if (!wahl || imSicht > wahl.imSicht || (imSicht === wahl.imSicht && dauerS < wahl.dauerS)) wahl = { b, wegM, dauerS, imSicht }; // prettier-ignore
+        }
+        if (!wahl) return null;
+        const { b, wegM, dauerS, imSicht } = wahl;
+        W.antworten.push({ ort: { x: o.x, z: o.z }, wer: b.seed, wegM, dauerS, imSicht, ab: this.state.spielZeit });
+        W.antworten.splice(0, W.antworten.length - A.merkN);
+        const K = S.schreck;
+        if (K && b.leib && !b.drinnen && !K.frist.has(b) && !K.erschrak.has(b))
+            K.frist.set(b, K.uhr + KC.schreckZeit(b.same));
+        return wahl;
     }
     // die Distanz, in der einer die Gefahr sieht — die Tat und jeden, der sichtbar vor ihr flieht (koerper SCHRECK_GESETZ.gefahrM)
     _bewohnerSchreckSieht() {
@@ -6392,6 +6466,10 @@ AnazhRealm.LEBENSLAUF = Object.freeze({
         // gegangen in Schritten zu `schrittM` (der größte Halt des Grunds, `_bewohnerSchritt`; `postenStand`, rollen-des-tages)
         ring: Object.freeze({ r0M: 1.5, stufeM: 1.2, jeStufe: 12, alle: 120, schrittM: 0.5 }),
         waffe: Object.freeze([Object.freeze({ bis: 1829, art: "langschwert" }), Object.freeze({ bis: Infinity, art: "keule" })]), // prettier-ignore
+        // die Antwort der Streife (`_bewohnerStreifeRuft`): sie sieht, was binnen `sichtM` geschieht (Gehl 1971, Leben zwischen
+        // Häusern: auf 70–100 m erkennt man, was ein Mensch tut), sie geht im Schritt `schrittMs` (Bohannon 1997: das bequeme
+        // Gehen Erwachsener 1,27–1,46 m/s), wer noch keinen Leib trug; die Welt merkt die letzten `merkN` Antworten
+        antwort: Object.freeze({ sichtM: 70, schrittMs: 1.4, merkN: 50 }),
     }),
 });
 // DIE GETTER DES SATZES (bewohner-satz): jeder Satz der Liste (`_bewohnerListe`) trägt sie als EIGENE Felder — sie rechnen beim
