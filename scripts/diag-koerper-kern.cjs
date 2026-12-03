@@ -21,14 +21,14 @@
 // und beweist, dass die Linse feuert (kein vakuoeses Gruen).
 // ============================================================================
 "use strict";
-const { urteilEnde, SELBSTTEST } = require("./lib/welt-boot.cjs");
+const { urteilEnde, SELBSTTEST, studioKern } = require("./lib/welt-boot.cjs");
 
 require("../koerper-core.js");
 require("../samen-core.js"); // der Samen-Baum vor jedem Kern (Welle SAMEN)
 require("../phyto-core.js");
 require("../gelaende-core.js"); // die Land-Klasse des Ackers (C5: ackerHangTraegt · ackerGefaelle)
 require("../tetrapoda-core.js"); // die Froude-Einheit des Gangs (das Können, K3)
-require("../fachwerk-core.js"); // die Maschine der Mühle (Teil M: muehleTrieb · muehlenFuer)
+studioKern("fachwerk-core.js", "__fachwerkCore"); // (über den EINEN Lader: vor ihm Stadt und Schmiede, cores.manifest.json `liest`) die Maschine der Mühle (Teil M: muehleTrieb · muehlenFuer)
 require("../schmiede-core.js"); // das Stoff-Gesetz der Stoffstrom-Kette (Verhüttung, das Eisen des Werkzeugs, Teil D)
 const RS = require("./lib/reihen-spektrum.cjs"); // der Leser der Reihen im Bild (C7, die Station frucht S1)
 const core = globalThis.__koerperCore;

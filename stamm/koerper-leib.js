@@ -407,17 +407,15 @@ class AnazhRealm_koerper_leib {
     // beide Klone; die Grobstufe (lod 1) bindet in der Ruhe-Pose an die Knochen der feinen — EIN Skelett je Gestalt (der
     // Ofen bindet jedes ihrer Teile, auch die starren mit Gewicht 1). Den Wurf liest sie aus der Kern-Zeile (`_ofenZeile`):
     // Stufe 0 wirft über `schatten` (1 = die Grobstufe ist ihr Zwilling), die Grobstufe wirft mit ihrem Teil `wurf.seh`,
-    // jeder andere Teil nie; die Stufen-Grenze (`ab` × Größe, `hyst`) kommt aus derselben Zeile. Die Grobstufe ist Pflicht:
+    // jeder andere Teil nie; die Hysterese `hyst` kommt aus derselben Zeile, die Grenze aus dem Gesetz des Wechsels (`_gelenkGrenzen`:
+    // LOD_SCHIRM.fehler je Art × Größe, nie das `ab` der Zeile). Die Grobstufe ist Pflicht:
     // fehlt sie, ihre Zeile oder die Bindung eines Teils, schreit der Bau und liefert nichts (fail-closed).
     _gelenkGestalt(core, kind, wrap, klon, teile, t1) {
         const z0 = this._ofenZeile(core, kind, 0);
         const z1 = this._ofenZeile(core, kind, 1);
         const s1 = z1.zeile;
-        if (!t1 || !t1.root || !z0.zeile || z1.stufe !== 1 || !s1 || !(s1.ab > 0) || !(z0.hyst > 0 && z0.hyst < 0.5)) {
-            this.log(
-                `GELENK-GESTALT ${kind}: die Grobstufe oder ihre Kern-Zeile (ab, hyst) fehlt — fail-closed`,
-                "ERROR"
-            );
+        if (!t1 || !t1.root || !z0.zeile || z1.stufe !== 1 || !s1 || !(z0.hyst > 0 && z0.hyst < 0.5)) {
+            this.log(`GELENK-GESTALT ${kind}: die Grobstufe oder ihre Kern-Zeile (hyst) fehlt — fail-closed`, "ERROR");
             return null;
         }
         const fern = t1.root.clone(true);
@@ -468,7 +466,6 @@ class AnazhRealm_koerper_leib {
             fern,
             meshes,
             art: kind,
-            abM: s1.ab,
             hyst: z0.hyst,
             zwilling: z0.zeile.schatten === 1,
             istFern: true,
