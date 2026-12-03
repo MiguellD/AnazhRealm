@@ -3074,6 +3074,12 @@
     // 0,085 E, die dickste Zone der Tunika), unter der Achsel liegt der Oberarm am Stoff der Tunika — die Schulter löst ohne ihn,
     // Ellbogen und Unterarm mit ihm (`_armRuhe`). Bis hier hob das Band der Taille den ganzen Arm: an der Probe der Menge stand
     // das Kind der Tracht (Schulter −2,2 σ) im Mittel des Stands bis 37,7° ab (gate:mensch-anatomie haltung.band, Band 25°).
+    // EINE LAGE STOFF ZWISCHEN ARM UND RUMPF (leib-ruhe 21): der Ärmel trägt seine Lage; der Stoff des Rumpfs WEICHT dem
+    // aufliegenden Arm (`armAnlage` — seit leib-ruhe 21 in der Bind-Pose UND im Stand der Welt) wie Haut und Depot. `dicke` ist der
+    // Abstand der Hülle über der Haut (die Tunika 0,05 E ≈ 1,4 cm), kein Tuch dieser Stärke. Band: im entspannten Stand hängt der
+    // Oberarm 4,5° ab (Glenohumeral, Median, IQR 0,9–7,8°; Yoshida et al. 2022, J Orthop Surg Res 17:239, aufrechtes CT). Bis hier
+    // zählte die Luft beide Lagen (2 · dicke): der Start in der Tunika hing 9,4° ab, nackt 0,6° — die Menge stand als A (Median
+    // 12,8°, haltung.band max 30,5°); eine Lage allein stieß den Arm im Stand in den Rumpf, solange die Mulde nur der Bind-Pose wich.
     function _armLuft(dials, ohneGuertel) {
         var st = 0;
         kleidZonen(dials || {}).forEach(function (z) {
@@ -3081,7 +3087,7 @@
             if (z.dicke > st) st = z.dicke;
         });
         var fett = fettDepot(dials);
-        return MENSCH_GESTALT.leibHaut.dicke + 2 * st + ARM_RUHE.hauch + (fett && fett.d > 0 ? ARM_RUHE.depot * fett.d * fett.gelenk.torso : 0);
+        return MENSCH_GESTALT.leibHaut.dicke + st + ARM_RUHE.hauch + (fett && fett.d > 0 ? ARM_RUHE.depot * fett.d * fett.gelenk.torso : 0);
     }
     var _ARM_RICHTUNG = null;
     function _armRuhe(B, dials) {
@@ -5279,6 +5285,22 @@
                 var M = _affVon(kg.n, W);
                 E.push({ li: _m3inv(M, 0, new Float64Array(9)), t: [M[9], M[10], M[11]], r: kg.r, R: kg.r * Math.max(laenge(M[0], M[1], M[2]), laenge(M[3], M[4], M[5]), laenge(M[6], M[7], M[8])) });
             });
+            // DIE MULDE GILT AUCH DEM STAND (leib-ruhe 21): der Unterarm samt Hand auch in seiner Lage im Stand der Welt
+            // (`leibRigPose`, STAND.ruhe: gebeugt, in der Mittelstellung, der Fall zum Lot — dieselbe Rechnung wie `_armRuhe`) — die
+            // Hülle des Rumpfs weicht beiden Lagen. Bis hier wich sie nur der Bind-Pose: der Stand drehte die Hand aus der Mulde in
+            // den Stoff des Rumpfs (gate:mensch-anatomie innenStand)
+            var ebS = P["elbow" + sd].rotation, ex = ebS.x, ey = ebS.y, ez = ebS.z, pyS = (si ? 1 : -1) * STAND.ruhe.pronation, dS = leibEllbogenLot(ez, pyS, si); // prettier-ignore
+            ebS.x = ex - STAND.ruhe.ellbogen + (dS ? dS[0] : 0);
+            ebS.y = ey + pyS;
+            ebS.z = ez + (dS ? dS[1] : 0);
+            B.kugeln.forEach(function (kg) {
+                if (A.klassen.indexOf(kg.k) < 0 || !unter(kg.n, P["elbow" + sd])) return;
+                var M = _affVon(kg.n, W);
+                E.push({ li: _m3inv(M, 0, new Float64Array(9)), t: [M[9], M[10], M[11]], r: kg.r, R: kg.r * Math.max(laenge(M[0], M[1], M[2]), laenge(M[3], M[4], M[5]), laenge(M[6], M[7], M[8])) });
+            });
+            ebS.x = ex;
+            ebS.y = ey;
+            ebS.z = ez;
             var S = _affVon(P["arm" + sd], W), El = _affVon(P["elbow" + sd], W), H = _affVon(P["hand" + sd], W),
                 ax = El[9] - S[9], ay = El[10] - S[10], az = El[11] - S[11], l2 = ax * ax + ay * ay + az * az;
             var Z = {
