@@ -261,6 +261,129 @@ class AnazhRealm_studio_bruecke {
         );
         return { kern: id, dateien: urls, faeden, alt: halter };
     }
+    // DER HEISSE TAUSCH EINES STAMM-BUCHS (heiss-tausch-2; Wort des Schöpfers 3.12.: „im system arbeiten … alles fällt weg durch die
+    // selbsthaltung“): die Seite liest `datei` (stamm/<buch>.js) wie der Server sie JETZT trägt und führt sie ein zweites Mal aus —
+    // in einer Hülle, deren Naht-Ruf `_stammZonen` der Tausch selbst hält (die Naht bleibt byte-gleich, scripts/lib/stamm.cjs): das
+    // GESETZ des Buchs (Methoden, Accessoren, Zahlen, gefrorene Tafeln, `AnazhRealm.X` des Buchs) ist danach das neue, sein ZUSTAND
+    // (jedes veränderliche statische Feld und jede veränderliche `AnazhRealm.X`; die Welt selbst, `this` und `state`) bleibt — der
+    // nächste Ruf jeder Methode läuft im neuen Text (Erlang/OTP `code_change`: zwei Fassungen, der voll qualifizierte Ruf nimmt die
+    // neue, der Zustand wandert). Bis hier lud jede Landung eines Stamm-Buchs die Seite neu (Folge-Welt 3.12.: ≈ 30 von 37 Folgen
+    // kalt, siedlung-bewohner 11×). Ein Glied gehört dem Buch, das es zuletzt trug (`_stammGlieder`; vor dem ersten Tausch die Klasse
+    // der Seite) — ein neues Glied, das ein ANDERES Buch trägt, bleibt ein Zwilling und bricht laut.
+    // FAIL-CLOSED: ein Text, der beim Laden wirft, ein Buch ohne Naht-Ruf, ein Zwilling — jeder Griff geht zurück (`rueck`, die
+    // Tafel von AnazhRealm), das alte Buch bleibt ganz, der Grund steht beim Namen (der EINE Melder und das rote Banner).
+    async stammTausch(datei) {
+        const t0 = performance.now();
+        const bruch = (grund) => {
+            const text = "STAMM-TAUSCH " + datei + ": " + grund + " — das alte Buch bleibt";
+            this._bruchMelden(text);
+            this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-banner", { kern: datei, grund }));
+            return new Error(text);
+        };
+        if (!/^stamm\/[\w-]+\.js$/.test(String(datei)) || datei === "stamm/dirigent-kern.js")
+            throw bruch("kein tauschbares Buch des Stamms (stamm/<buch>.js; die Naht selbst lädt kalt)");
+        const url = new URL(datei + "?v=" + AnazhRealm.VERSION, location.href).href;
+        const antwort = await fetch(url, { cache: "no-cache" });
+        if (!antwort.ok) throw bruch(url + " antwortet " + antwort.status);
+        const text = await antwort.text();
+        const A = AnazhRealm;
+        if (!Object.prototype.hasOwnProperty.call(A, "_stammGlieder"))
+            Object.defineProperty(A, "_stammGlieder", { value: new Map(), enumerable: false });
+        const reg = A._stammGlieder;
+        const zustandWert = (v) => v !== null && typeof v === "object" && !Object.isFrozen(v);
+        const tafel = new Map(Reflect.ownKeys(A).map((k) => [k, Object.getOwnPropertyDescriptor(A, k)]));
+        const namen = [...text.matchAll(/^class (AnazhRealm_\w+)\b/gm)].map((m) => m[1]);
+        const T = (globalThis.__stammTausch = { alt: {}, rueck: [], glieder: [], gerufen: false });
+        const ohne = ["constructor", "length", "name", "prototype"];
+        const glieder = (Z) => ({
+            proto: new Set(Reflect.ownKeys(Z.prototype).filter((k) => !ohne.includes(k))),
+            stat: new Set(Reflect.ownKeys(Z).filter((k) => !ohne.includes(k))),
+        });
+        const setze = (ort, k, d) => {
+            T.rueck.push([ort, k, Object.getOwnPropertyDescriptor(ort, k) || null]);
+            if (d) Object.defineProperty(ort, k, d);
+            else delete ort[k];
+        };
+        // DIE NAHT DES TAUSCHS — dieselbe Ordnung wie `_stammZonen` (erst Methoden und Accessoren, dann die statischen Felder)
+        T.zonen = (Ziel, zonen) => {
+            T.gerufen = true;
+            const eigen = zonen.map((Z) => {
+                const vor = T.alt[Z.name];
+                const alt = reg.get(Z.name) || (vor ? glieder(vor) : { proto: new Set(), stat: new Set() });
+                return { Z, alt, neu: glieder(Z) };
+            });
+            const tragen = (quelle, ziel, mein, felder) => {
+                for (const k of Reflect.ownKeys(quelle)) {
+                    if (ohne.includes(k)) continue;
+                    const d = Object.getOwnPropertyDescriptor(quelle, k);
+                    if (felder !== (d.enumerable === true)) continue;
+                    const da = Object.prototype.hasOwnProperty.call(ziel, k);
+                    if (da && !mein.has(k))
+                        throw new Error(`Stamm-Zwilling: ${String(k)} (${quelle.name || quelle.constructor.name})`);
+                    if (felder && da && zustandWert(ziel[k])) continue;
+                    setze(ziel, k, d);
+                }
+            };
+            for (const { Z, alt } of eigen) {
+                tragen(Z.prototype, Ziel.prototype, alt.proto, false);
+                tragen(Z, Ziel, alt.stat, false);
+            }
+            for (const { Z, alt } of eigen) tragen(Z, Ziel, alt.stat, true);
+            // was die alte Fassung trug und die neue nicht mehr, fällt (das Gesetz ist das neue, kein Rest der alten)
+            for (const { Z, alt, neu } of eigen) {
+                for (const k of alt.proto) if (!neu.proto.has(k)) setze(Ziel.prototype, k, null);
+                for (const k of alt.stat) if (!neu.stat.has(k)) setze(Ziel, k, null);
+                T.glieder.push([Z.name, reg.get(Z.name) || null]);
+                reg.set(Z.name, neu);
+            }
+        };
+        const zurueck = () => {
+            for (let i = T.rueck.length - 1; i >= 0; i--) {
+                const [ort, k, d] = T.rueck[i];
+                if (d) Object.defineProperty(ort, k, d);
+                else delete ort[k];
+            }
+            for (let i = T.glieder.length - 1; i >= 0; i--) {
+                const [name, alt] = T.glieder[i];
+                if (alt) reg.set(name, alt);
+                else reg.delete(name);
+            }
+            for (const k of Reflect.ownKeys(A)) if (!tafel.has(k)) delete A[k];
+            for (const [k, d] of tafel) {
+                const jetzt = Object.getOwnPropertyDescriptor(A, k);
+                if (jetzt && (jetzt.configurable || jetzt.writable)) Object.defineProperty(A, k, d);
+            }
+        };
+        // die Klassen der Seite vor dem ersten Tausch: ihr Name steht nur im globalen Gültigkeitsraum, die Hülle liest ihn AUSSEN —
+        // und in DERSELBEN Zeile wie die erste des Buchs: ein Wurf nennt die Zeile der Datei
+        const vorn = namen.map((n) => `__T.alt.${n} = typeof ${n} === "function" ? ${n} : null;`).join(" ");
+        try {
+            await AnazhRealm._skriptLaden(
+                `{ const __T = globalThis.__stammTausch; ${vorn} }(function (_stammZonen) {${text}\n})(globalThis.__stammTausch.zonen);`,
+                url
+            );
+            if (!T.gerufen) throw new Error("der Text trägt keinen Naht-Ruf (_stammZonen)");
+        } catch (e) {
+            zurueck();
+            throw bruch("der neue Text wirft beim Laden — " + ((e && e.message) || e));
+        } finally {
+            delete globalThis.__stammTausch;
+        }
+        // DER ZUSTAND DES BUCHS BLEIBT: eine Zeile `AnazhRealm.X = …` des Buchs, die ein veränderliches Feld neu setzte (eine Liste,
+        // ein Gedächtnis), nimmt das alte zurück — was das Buch hält, ist nicht sein Gesetz
+        let zustand = 0;
+        for (const [k, d] of tafel) {
+            const jetzt = Object.getOwnPropertyDescriptor(A, k);
+            if ("value" in d && zustandWert(d.value) && jetzt && jetzt.value !== d.value && jetzt.writable) {
+                A[k] = d.value;
+                zustand++;
+            }
+        }
+        this._kernBanner("kern-tausch-banner", null);
+        const ms = Math.round(performance.now() - t0);
+        this.log(`STAMM-TAUSCH ${datei}: ${T.rueck.length} Griffe, ${zustand} Zustand bleibt (${ms} ms)`, "INFO");
+        return { datei, griffe: T.rueck.length, zustand, ms, alt: [] };
+    }
     // DIE FÄDEN DES GESETZES TRAGEN DAS NEUE BUCH (heiss-tausch-1, `kernTausch`): Voxel, Boden, die Neben-Fäden (Wald, Streu, Fern,
     // Feld, Ort, Kamm), Planet und Gau entstehen aus EINEM Blob der Quelle, vorn die Tafel ihrer Datei-Adressen (`_fadenQuelle`) —
     // bis hier behielt jeder stehende Faden das Buch, das er lud (der Voxel-Faden das alte Fachwerk für `wegZwischen`, den alten
