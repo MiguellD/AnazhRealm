@@ -1,0 +1,20 @@
+{
+ "leiter": "planet.kosmos.sternhimmel",
+ "sprosse": 1,
+ "sha": "8667ab647717cc7774f2393dc907708a00b99cdf",
+ "datum": "2026-12-03T01:27:01.117Z",
+ "soll": "Zahl sichtbarer Sterne je Sonnenhöhe folgt der Grenzgrößen-Tafel",
+ "station": "karte2.planet.kosmos.sternhimmel#1",
+ "geraete": [
+  {
+   "geraet": "GTX 1050",
+   "adapter": "NVIDIA GeForce GTX 1050",
+   "richter": {
+    "wert": "❌ genesis: 0 Uhren, Tag 0 · Dämmerung 0 · Nacht 0 (die Tafel braucht jede Stufe) · ❌ wiese: 0 Uhren, Tag 0 · Dämmerung 0 · Nacht 0 (die Tafel braucht jede Stufe) · ❌ genesis:third: 0 Uhren, Tag 0 · Dämmerung 0 · Nacht 0 (die Tafel braucht jede Stufe) · ❌ wiese:third: 0 Uhren, Tag 0 · Dämmerung 0 · Nacht 0 (die Tafel braucht jede Stufe) · WEG der Sterne ROT 0 von 4 Nacht-Zeilen · Boden (Lesewert) keine Zeile gegen die Geschichte · [linse-gpu] nvidia/pascal",
+    "urteil": "ROT"
+   },
+   "preis": null,
+   "ohnePreis": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)"
+  }
+ ]
+}
