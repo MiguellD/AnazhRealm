@@ -9499,8 +9499,11 @@
     // DIE SORTEN DER LEUCHTE (leuchten-sorte): der LICHTSTROM je Sorte aus einer Quelle mit Zahl — die EINE Tafel, aus der jede
     // Leuchte des Orts ihr Datum zieht (`leuchteDatum`: Lichtstärke, Kern, Reichweite, die Leuchtdichte ihres Glases). Der Plan
     // nennt je Laterne ihre `sorte` (der Haus-Macher, `laternen.push`), die Welt stellt die Gestalt der Sorte (`leuchteGestalt`).
-    //   kienspan     10 lm — Hypothese mit Band 5–15 lm (die Flamme eines Kienspans in der Größe einer Kerze; keine Messung gefunden)
-    //   talglicht    13 lm — die Kerze, ≈ 1 cd × 4π (Nordhaus 1997, „The History of Lighting“: die Kerze rund 13 lm)
+    //   kienspan   1094 lm — der Feuerkorb aus dem BRENN-GESETZ (`flammenStrom`): 1,5 kg Kien je Stunde (Band 1–2) × 15 MJ/kg
+    //                         = 6,25 kW × 0,175 lm/W; Band 600–1 300 lm, 50–100 cd. Bis hier 10 lm (eine Kerze, Hypothese): der Korb
+    //                         stand als oranger Punkt ohne Licht auf Boden und Wand
+    //   talglicht    13 lm — die Kerze aus demselben Gesetz: 6 g/h × 43 MJ/kg = 72 W × 0,175 lm/W = 12,5 lm (Nordhaus 1997,
+    //                         „The History of Lighting“: die Kerze rund 13 lm)
     //   oellampe    100 lm — der Docht-Brenner nach Argand (1780) mit Zylinder, 6–10 Kerzen; die Petroleum-Laterne ≈ 100 lm
     //   gaslicht    201 lm — der offene Gas-Brenner (Schnitt-/Fledermausbrenner) 16 Kerzen, × 12,57 lm (Bell 1912, „The Art of
     //                         Illumination“ S. 155; Band 10–30 cd, das Gesetz bis nacht-gasse-licht trug 25,7 cd)
@@ -9511,9 +9514,16 @@
     // Die Farbe: die Flammen 1 900 K (das Nordstern-Soll); der Glühstrumpf trägt bis zu seiner Messung die Farbe der Flamme (der
     // Glühkörper der Quelle Marx misst 2 983 K — offen, wie bisher); die Glühlampe 2 700 K. Leser: `leuchteDatum` (LICHT_GESETZ je
     // Sorte), `leuchteGestalt` (die Gestalt je Sorte), die Welt (`_laterneBauplan`).
+    // DAS BRENN-GESETZ DER OFFENEN FLAMME: Lichtstrom = Brennstoff je Stunde × Heizwert × Ausbeute der rußenden Diffusionsflamme.
+    // Die Ausbeute eicht die Kerze: sie verbrennt 0,1 g/min (NIST, Kerzen-Brandversuche) bei 43 kJ/g (NPL, Paraffin) = 72 W und
+    // trägt 1 cd = 12,57 lm — 0,175 lm/W. Leser: `LEUCHTEN_SORTE` (kienspan, talglicht).
+    var FLAMME_AUSBEUTE_LM_W = 0.175;
+    function flammenStrom(kgJeH, mjJeKg) {
+        return Math.round(((kgJeH * mjJeKg * 1e6) / 3600) * FLAMME_AUSBEUTE_LM_W);
+    }
     var LEUCHTEN_SORTE = Object.freeze({
-        kienspan: Object.freeze({ lm: 10, kelvin: 1900 }),
-        talglicht: Object.freeze({ lm: 13, kelvin: 1900 }),
+        kienspan: Object.freeze({ lm: flammenStrom(1.5, 15), kelvin: 1900 }),
+        talglicht: Object.freeze({ lm: flammenStrom(0.006, 43), kelvin: 1900 }),
         oellampe: Object.freeze({ lm: 100, kelvin: 1900 }),
         gaslicht: Object.freeze({ lm: 201, kelvin: 1900 }),
         gluehstrumpf: Object.freeze({ lm: 2000, kelvin: 1900 }),
