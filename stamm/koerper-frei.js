@@ -639,7 +639,7 @@ class AnazhRealm_koerper_frei {
                             this._freiSchluessel(K, null) + i / 3
                         );
                 }
-            n = this._freiVier(n0, n);
+            n = this._freiVier(n0, n, dt, g);
             for (const Z of K.bauten) {
                 if (!this._freiKastenNah(K, Z, K.weg)) continue;
                 const m0 = n;
@@ -648,7 +648,7 @@ class AnazhRealm_koerper_frei {
                 n = K.kiste
                     ? this._freiPaarKisten(n, K, Z, mu, K.weg)
                     : this._freiPaar(this._freiPaar(n, K, Z, mu, o, K.weg), Z, K, mu, o, K.weg);
-                n = this._freiVier(m0, n);
+                n = this._freiVier(m0, n, dt, g);
             }
         }
         for (let k = 0; k < P.length; k += 2) {
@@ -664,10 +664,10 @@ class AnazhRealm_koerper_frei {
                 Z.zeile || (Z.zeile = this._stoff(Z.stoff, "der freie Körper aus „" + Z.stoff + "“ prallt nicht")),
                 SJ
             );
-            if (A.kiste && Z.kiste) n = this._freiVier(n0, this._freiPaarKisten(n, A, Z, mu, rand));
+            if (A.kiste && Z.kiste) n = this._freiVier(n0, this._freiPaarKisten(n, A, Z, mu, rand), dt, g);
             else {
-                n = this._freiVier(n0, this._freiPaar(n, A, Z, mu, o, rand));
-                n = this._freiVier(n, this._freiPaar(n, Z, A, mu, o, rand));
+                n = this._freiVier(n0, this._freiPaar(n, A, Z, mu, o, rand), dt, g);
+                n = this._freiVier(n, this._freiPaar(n, Z, A, mu, o, rand), dt, g);
             }
         }
         // vorbereiten (Hebel, Tangenten, wirksame Massen, die Feder, das Tempo vor dem Stoß), der Warmstart aus dem vorigen Schritt
@@ -687,11 +687,14 @@ class AnazhRealm_koerper_frei {
             this._freiGang(G, n, X, invH, false, F.schubMs, false);
         }
         // der Prall: wer schneller als FREI.prallMs aufschlug und getragen wurde, springt mit der Stoßzahl seiner Stoffe zurück
-        // (je Kontakt, `_freiPrallZahl`)
+        // (je Kontakt, `_freiPrallZahl`) — in FREI.prall.gaenge Gängen: EIN Gang gab dem ersten Kontakt der Fläche den ganzen
+        // Rück-Stoß an seiner Ecke, den übrigen den Rest (Gauß-Seidel in Reihe) — das flach landende Fass sprang aus 4 m mit
+        // 0,72 rad/s Kipp-Drall, lag nach 0,6 s Flug 20° schief auf dem Rand und taumelte 2–4 s; die Gänge laufen zur Lösung der
+        // ganzen Fläche (der Kipp-Drall 0,72 → 0 rad/s)
         const prall = this._freiPrall || (this._freiPrall = {});
         prall.ab = F.prallMs;
         prall.thornton = F.prall.thornton;
-        this._freiGang(G, n, X, invH, false, F.schubMs, false, prall);
+        for (let i = 0; i < F.prall.gaenge; i++) this._freiGang(G, n, X, invH, false, F.schubMs, false, prall);
         // zurück aus dem Puffer: Bewegung und Lage in die Körper
         for (const K of W) {
             const x = K.slot;
@@ -960,10 +963,50 @@ class AnazhRealm_koerper_frei {
     // DIE VIER (die Mannigfaltigkeit einer Berührung): von ihren Kontakten [n0 … n) im Puffer bleiben höchstens vier — der
     // tiefste, der weiteste von ihm, der mit ihnen das größte Dreieck spannt, und der jenseits ihrer Kante am weitesten; die
     // Fläche trägt wie mit allen, die Gänge kosten ein Viertel (das stehende Fass trug 16 Rand-Punkte am Boden).
-    _freiVier(n0, n) {
+    // `dt`, `g`: der Schritt und die Schwere (`_freiSchritt`) — die Frage, welcher Kontakt im Schritt schließt.
+    _freiVier(n0, n, dt, g) {
         if (n - n0 <= 4) return n;
         const G = this._freiG;
         const CS = AnazhRealm.FREI_KONTAKT;
+        // WAS IM SCHRITT SCHLIESST, FÄLLT NIE (same.physik.koerper#1): ein spekulativer Kontakt (Catto, Box2D: er zählt, solange
+        // sein Spalt im Schritt schließen kann) zählt nur, wenn sein Spalt binnen dt zugeht — Spalt ≤ (Annäherung längs n + |g| dt)
+        // · dt, die Annäherung aus v + ω × r beider —; die Wahl der vier läuft unter ihnen. Vorher wählte sie unter allen Punkten
+        // im Weg des Körpers (Tempo · dt + 2 cm): am taumelnden Fass nahm sie den tiefsten und den weitesten (21 mm über dem
+        // Grund, er trägt nie) und warf den Nachbarn des tiefsten (1,6 mm, er senkt sich im Schritt auf den Grund): der sank
+        // ungehalten 2–4,6 mm ein, die Feder hob ihn heraus — +0,05–0,2 J je Schritt, das Fass taumelte ohne Ende (15 s ohne
+        // Schlaf an 10 von 11 Orten der Stadt-Pose). Schließt keiner, bleibt die Wahl unter allen.
+        if (dt > 0) {
+            const X = this._freiX;
+            const gh = Math.abs(g) * dt;
+            let m = n0;
+            for (let k = n0; k < n; k++) {
+                const c = k * CS;
+                const a = G[c + 58] | 0;
+                const b = G[c + 59] | 0;
+                const r0 = G[c + 65];
+                const r1 = G[c + 66];
+                const r2 = G[c + 67];
+                let u0 = X[a] + X[a + 4] * r2 - X[a + 5] * r1;
+                let u1 = X[a + 1] + X[a + 5] * r0 - X[a + 3] * r2;
+                let u2 = X[a + 2] + X[a + 3] * r1 - X[a + 4] * r0;
+                if (b >= 0) {
+                    const q0 = G[c + 71];
+                    const q1 = G[c + 72];
+                    const q2 = G[c + 73];
+                    u0 -= X[b] + X[b + 4] * q2 - X[b + 5] * q1;
+                    u1 -= X[b + 1] + X[b + 5] * q0 - X[b + 3] * q2;
+                    u2 -= X[b + 2] + X[b + 3] * q1 - X[b + 4] * q0;
+                }
+                const vn = u0 * G[c] + u1 * G[c + 1] + u2 * G[c + 2];
+                if (-G[c + 75] > (Math.max(0, -vn) + gh) * dt) continue;
+                if (m !== k) G.copyWithin(m * CS, k * CS, k * CS + CS);
+                m++;
+            }
+            if (m > n0) {
+                n = m;
+                if (n - n0 <= 4) return n;
+            }
+        }
         // WAS ÜBER EINEM TIEFEREN LIEGT, TRÄGT NICHT (same.physik.reaktion#2): ein Kontakt, in dessen Lot ein tieferer derselben
         // Berührung liegt (näher an seiner Normalen als quer zu ihr: |Δ|² ≤ 2 (Δ·n)²), ist derselbe Stütz-Punkt eine Lage weiter —
         // er fällt vor der Wahl. Am flachen Körper (dünner als der Spalt: die Scherbe, das Brett) sind Ober- und Unterseite zugleich
@@ -1792,6 +1835,10 @@ _stammZonen(AnazhRealm, [AnazhRealm_koerper_frei]);
 // unteren), dazu sein Weg im Schritt; ab prallMs Aufprall prallt der Körper mit der Stoßzahl seiner Stoffe (`_freiPrallZahl`); ruhig, solange seine
 // drei Testpunkte binnen ½ ruheMs · ruheS (0,75 cm) bleiben (`_freiRuhig`, die Kugeln nach Jolt), nach ruheS schläft er; ein Fass trägt je Rand rundPunkte Punkte; die Hülle stempelt neu nach huelleM Weg (dazwischen folgt sie an Ort und Stelle); Grund und
 // Bauten gelten umweltM (m) Weg (`_freiUmwelt`).
+// DIE GÄNGE je Teil-Schritt (same.physik.koerper#1): 4 Teil-Schritte × 4 Gänge = 16 Gänge der Geschwindigkeit je Sim-Schritt, wie
+// Jolt (PhysicsSettings mNumVelocitySteps 10) und Bullet (btContactSolverInfo m_numIterations 10) iterieren — mit EINEM Gang trug
+// der erste Kontakt der Fläche den Aufschlag allein (Gauß-Seidel in Reihe): das flach landende Fass (2,5 m/s) drehte 3,5 rad/s um
+// seinen Rand, mit vier 0,6 rad/s. Die Kosten mit 100 fallenden Fässern (Werkbank, Stadt) 0,78 → 0,99 ms je Schritt.
 // Die Kosten je Schritt mit 100 wachen Kisten (Median; physik.K3#2, Null-Renderer an der Mess-Wiese): das Trümmerfeld (aus 2–4 m
 // gefallen) main 4,8 → 0,7 ms, der Haufen 4 hoch main 8,8 → 1,2 ms; die Bank (Node, flacher Boden) 4,2 → 0,93 ms; der Schlaf
 // kostet nichts (ruht jeder, rechnet der Löser nicht).
@@ -1802,7 +1849,7 @@ AnazhRealm.FREI_OHNE_DREHUNG = Object.freeze([null, null, null, null]);
 AnazhRealm.FREI_KOERPER = 50;
 AnazhRealm.FREI = Object.freeze({
     teile: 4,
-    gaenge: 1,
+    gaenge: 4,
     hertz: 30,
     daempfung: 10,
     schubMs: 3,
@@ -1845,7 +1892,9 @@ AnazhRealm.FREI = Object.freeze({
     }),
     // DER PRALL (same.physik.flug#2, `_freiPrallZahl`): der weichere fließt, wo die Hertz-Pressung p₀ das fliessDruck-fache
     // seiner Streckgrenze σ_Y erreicht (Tabor; Johnson 1985, §6.2); darüber e_σ = thornton · (V_Y / V)^¼ (Thornton 1997).
-    prall: Object.freeze({ fliessDruck: 1.6, thornton: 1.185 }),
+    // Der Rück-Stoß löst die Fläche in gaenge Gängen, wie Bullet die Stoßzahl im Geschwindigkeits-Löser mit allen Kontakten
+    // zugleich iteriert (btContactSolverInfo m_numIterations 10; Box2D v2 löste die Zwei-Punkt-Fläche im Block, Catto/Gregorius).
+    prall: Object.freeze({ fliessDruck: 1.6, thornton: 1.185, gaenge: 10 }),
     // DAS WASSER AM KÖRPER (same.physik.flug#3, `_freiWasserPacken`, `_freiAuftrieb`): Spiegel und Strömung gelten leseM quer
     // und leseS lang (das Ufer ändert den Spiegel auf Metern, die Welle in Zehntel-Sekunden); der Auftrieb rechnet je Zelle
     // der Hülle, zellen je Achse (`_freiZellen`: die aufrechte Kiste trägt damit exakt, die gekippte und die Walze je Zelle
