@@ -1359,6 +1359,10 @@ async function starte() {
                 lz = gpos ? gpos[5] : Number(k.lz);
             const py = gpos ? gpos[1] : boden(px, pz, k.py),
                 ly = gpos ? gpos[4] : boden(lx, lz, k.ly);
+            // DIE POSE IST ENDLICH (GTX 3.12.: ein `/bild` ohne Pose stellte die Kamera auf NaN, jeder Takt warf vor dem Zeichnen, die
+            // Welt fror ohne rote Zeile ein — an der EINEN Welt eines Geräts hält das jeden Macher an): der Akt fällt vor dem Griff
+            if (![px, py, pz, lx, ly, lz].every((v) => Number.isFinite(v)))
+                throw new Error("bild: die Pose ist nicht endlich (Ort " + [px, py, pz].join("/") + ", Ziel " + [lx, ly, lz].join("/") + ") — sechs Zahlen `px py pz lx ly lz` oder `--gesicht`/`--arm`");
             rend.setAnimationLoop(null);
             // DIE KLASSE (die Soll-Tafel): das Bild in voller Puffer-Größe — Dither und Kanten leben im Pixel des Schirms
             if (k.klasse) {
@@ -4450,7 +4454,11 @@ hauptLauf(async () => {
         selbsttestEnde(await AA.bildLinsenSelbsttest(), "die Bild-Linsen nennen den Leib vor der Linse, das leere Ziel, Gras in Magenta, die hochgerechnete Leinwand, den Fuß unter dem Bild, den Baum des Samens ohne Stufe, den Baum, der nach dem Sprung im Saum seines Orts fällt, und den nahen Leib ohne sein Teil ROT beim Namen, jede Mutante von main besteht nicht");
         selbsttestEnde(await SP.fensterSelbsttest(), "`/fenster` antwortet am gleichen Fenster ohne Takt, auch wenn die Welt nicht steht, und lässt sie nach einem Wechsel des Schirms an ihm leben; die Mutanten (main 01a6714a, der Stand vor w28-probe-schirm) bestehen nicht");
         process.exit(0);
-    } else if (cmd === "bild")
+    } else if (cmd === "bild") {
+        // die Pose fällt schon am Rufer (er trägt das Werkzeug seines Baums, die offene Welt das ihres Starts): ohne `--gesicht`/`--arm`
+        // sind Ort und Ziel in x und z Zahlen, die Höhen genannt
+        if (opt("--gesicht") == null && opt("--arm") == null && !([0, 2, 3, 5].every((i) => a[i] != null && Number.isFinite(Number(a[i]))) && a[1] != null && a[4] != null))
+            throw new Error("bild: die Pose fehlt oder ist keine Zahl (" + a.slice(0, 6).join(" ") + ") — `bild px py pz lx ly lz` oder `--gesicht`/`--arm`; die Welt bleibt unberührt");
         o = await rufe("/bild", {
             px: a[0],
             py: a[1],
@@ -4480,7 +4488,7 @@ hauptLauf(async () => {
             bewegung: opt("--bewegung"),
             regler: opt("--regler"),
         });
-    else if (cmd === "methode")
+    } else if (cmd === "methode")
         o = await rufe("/methode", { name: a[0], terrain: hat("terrain"), quelle: opt("--quelle") });
     else if (cmd === "tausch") {
         // `tausch <datei|kern>`: die Datei nennt ihren Kern über das Manifest (cores.manifest.json `scripts`)
