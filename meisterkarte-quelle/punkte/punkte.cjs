@@ -4797,9 +4797,9 @@ function ortDerWelt(baum, ort, spieler) {
 }
 // DER BAUM DER WELT AM KOPF: HEAD und der Stand der verfolgten Dateien, ohne das Index-Schloss zu nehmen (--no-optional-locks: die
 // Folge der Welt merged im selben Baum); dazu die Identität — die Seite der Welt liefert cores.manifest.json Byte für Byte wie der Baum;
-// und die Tür der Werkbank (/akt, frei: nie in der Reihe): JEDER Tausch seit dem letzten Laden der Seite (`tausch`: [{ autor, datei|was,
-// nr }]) — einer, den nicht die Folge tat (`folge` tauscht, was im Baum gebucht steht), ist ein ungebuchter Tausch: die Welt trägt
-// fremden Code. Nie der letzte Akt je Autor (`je`): A tauschte am 3.12. stamm/siedlung-bewohner.js in die 4851 und rief danach leere
+// und die Tür der Werkbank (/akt, frei: nie in der Reihe): JEDER Tausch seit dem letzten Laden der Seite (`tausch`: [{ autor, datei,
+// nr, gebucht }], omen-c) — einer, dessen Fassung nicht am Kopf gebucht ist (`gebucht` nicht wahr; Autor „laden“: eine Datei, die der
+// Baum beim Laden ungebucht trug), ist ein ungebuchter Tausch: die Welt trägt fremden Code. Nie der letzte Akt je Autor (`je`): A tauschte am 3.12. stamm/siedlung-bewohner.js in die 4851 und rief danach leere
 // evals — sein letzter Akt war kein Tausch, die Welt trug den Code doch. Nennt die Tür das Feld nicht, ist der Tausch unlesbar (null).
 async function weltBaumStand(baum, W, seite) {
     const st = { baum };
@@ -4821,7 +4821,7 @@ async function weltBaumStand(baum, W, seite) {
     st.dieser = !!ist && !!soll && ist.equals(soll);
     const akt = await rufFrist(W, "/akt", {}, 10000).catch(() => null);
     st.tausch = akt && Array.isArray(akt.tausch)
-        ? akt.tausch.filter((x) => x && x.autor !== "folge").map((x) => x.autor + ", " + (x.datei || x.was) + (x.nr != null ? " (Akt " + x.nr + ")" : ""))
+        ? akt.tausch.filter((x) => x && x.gebucht !== true).map((x) => x.autor + ", " + (x.datei || x.was) + (x.nr != null ? " (Akt " + x.nr + ")" : ""))
         : null;
     st.tuer = akt ? (akt.halter ? "hält Akt " + akt.halter.nr + " " + akt.halter.autor + " · " + akt.halter.was + " seit " + akt.halter.seitS + " s" : "frei") : "unlesbar";
     return st;
@@ -4854,7 +4854,9 @@ async function fahreStehend(gruppen, ctx, melde) {
         " · Spieler " + (blick.spieler || ["—"]).join(", ") + " · [linse-gpu] " + blick.adapter + " · Tür " + b.tuer);
     if (b.grund) return alleOhne(b.grund);
     if (b.kopf !== ctx.sha) return alleOhne("die stehende Welt :" + W + " trägt den Kopf " + b.kopf.slice(0, 8) + ", nicht " + ctx.sha.slice(0, 8));
-    if (!b.sauber) return alleOhne("der Baum der Welt " + baum + " steht nicht sauber am Kopf: " + b.anders.join(" | "));
+    // DIE WAND: die WELT trägt keinen ungebuchten Tausch (die Tür nennt jeden seit dem Laden, mit `gebucht`) — ein Baum mit fremder Arbeit
+    // trägt sie nicht in die Seite. Nur eine Tür, die ihre Tausche nicht nennt, fällt auf die alte Wand zurück: der Baum steht sauber am Kopf
+    if (b.tausch == null && !b.sauber) return alleOhne("der Baum der Welt " + baum + " steht nicht sauber am Kopf: " + b.anders.join(" | "));
     if (!b.dieser) return alleOhne("der Baum " + baum + " ist nicht der der Welt :" + W + " (cores.manifest.json der Seite :" + blick.seite + " ≠ Baum)");
     if (b.tausch && b.tausch.length) return alleOhne("ungebuchter Tausch in der Welt :" + W + " seit dem Laden der Seite (" + b.tausch.join(" · ") + ")");
     // eine Werkbank, deren Tür ihre Tausche seit dem Laden nicht nennt (/akt ohne `tausch`): der Tausch ist UNLESBAR — die Akte nennt es
@@ -4915,7 +4917,7 @@ async function fahreStehend(gruppen, ctx, melde) {
         const s = +((Date.now() - tp) / 1000).toFixed(1);
         kopf.proben++;
         kopf.probenS.push({ probe: id, s });
-        const welt = { zeile: "stehende Welt, Port " + W + ", Kopf " + ctx.sha.slice(0, 8) + ", Gerät " + ctx.geraet, stehend: true, port: W, seite: blick.seite, kopf: ctx.sha, geraet: ctx.geraet, baum, sauber: true, ort: ort || null, ...(ort ? { ortM: o.m } : {}), spieler: blick.spieler, tausch: kopf.stehend.tausch && kopf.stehend.tausch.length ? kopf.stehend.tausch : "kein ungebuchter Tausch" };
+        const welt = { zeile: "stehende Welt, Port " + W + ", Kopf " + ctx.sha.slice(0, 8) + ", Gerät " + ctx.geraet, stehend: true, port: W, seite: blick.seite, kopf: ctx.sha, geraet: ctx.geraet, baum, sauber: !!b.sauber, ...(b.anders ? { anders: b.anders } : {}), ort: ort || null, ...(ort ? { ortM: o.m } : {}), spieler: blick.spieler, tausch: kopf.stehend.tausch && kopf.stehend.tausch.length ? kopf.stehend.tausch : "kein ungebuchter Tausch" };
         const urteile = es.map((e) => ({ ...e, welt }));
         await melde(g, urteile, aus, zeit);
         weltAkten(g, urteile, { von: Date.parse(zeit), bis: Date.now(), sha: ctx.sha, geraet: ctx.geraet, adapter: k2.roh, welt: { ...welt, adapter: blick.adapter, s } });
