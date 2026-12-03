@@ -1,3 +1,7 @@
+## 3.12. 03:23 — Zug: MAIN ROT: Die Kreatur-Linse Teil 5 seit d2205434
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47011987568, Job 143938708104); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 02:56 — Zug: MAIN ROT: Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung) seit bfd27200
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47009261456, Job 143926547635); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
