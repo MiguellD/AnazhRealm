@@ -227,7 +227,7 @@ const LEITERN = [];
 
     // ─────────── planet.kosmos.sternhimmel — Der Sternhimmel: vom Punkt zur Galaxie ───────────
     // S1 trägt bestehend g3.js (karte2.planet.kosmos.sternhimmel#1). Die Probe liest das EINE Sternfeld (`state.starField`, InstancedMesh,
-    // stamm/bild-himmel.js:315/453/471): Zahl, Größenklassen (`aMag`, :465), die Abstände der Instanzen (Kuppel ↔ Raum), den größten
+    // stamm/bild-himmel.js:315/453/471): Zahl, Größenklassen (`userData.mags`, :610), die Abstände der Instanzen (Kuppel ↔ Raum), den größten
     // Anteil der Sterne in ±10° um einen Großkreis (das Band; gleichverteilt ≈ 0,17), ob die Wandelsterne über 100 Tage gegen das Feld
     // wandern, und die Galaxien-Körper der Szene. Je Sprosse urteilt der Umfang an der gezählten Zahl.
     LEITERN.push(
@@ -272,7 +272,7 @@ const LEITERN = [];
                     `const st = r.state, sf = st.starField, A = r.constructor, wm = st.worldMeta;
                     if (!sf) throw new Error("das Sternfeld ist nicht gebaut (state.starField null, stamm/bild-himmel.js:471)");
                     const a = sf.instanceMatrix.array, n = sf.count;
-                    const mag = sf.geometry.attributes.aMag ? sf.geometry.attributes.aMag.array : null;
+                    const mag = sf.userData.mags || null; // die Größenklassen an der Quelle des Felds (stamm/bild-himmel.js:610), nie das tote Attribut aMag
                     let hell = 0;
                     if (mag) for (let i = 0; i < n; i++) if (mag[i] <= 6) hell++;
                     const R = [], D = [];
@@ -322,7 +322,7 @@ const LEITERN = [];
                 const galaxien = z.galax > 0 || z.band >= 0.3 ? 1 : 0;
                 const kuppel = "die " + z.n + " Sterne liegen auf der Kuppel (" + z.kuppelM + " m um das Auge, stamm/bild-himmel.js:453), " + z.raum + " mit Ort im Raum";
                 await L.je(2, async () =>
-                    L.umfang(2, z.hell, z.hell + " Sterne bis mag 6 im Feld (aMag, stamm/bild-himmel.js:465); " + z.gewandert + " von " + z.n + " Punkten wandern über 100 Tage gegen das Feld — die " + z.wandel + " Wandelsterne sind feste Punkte (stamm/bild-himmel.js:312)")
+                    L.umfang(2, z.hell, z.hell + " Sterne bis mag 6 im Feld (userData.mags, stamm/bild-himmel.js:610); " + z.gewandert + " von " + z.n + " Punkten wandern über 100 Tage gegen das Feld — die " + z.wandel + " Wandelsterne sind feste Punkte (stamm/bild-himmel.js:312)")
                 );
                 await L.je(3, async () =>
                     L.umfang(3, galaxien, "kein Milchstraßen-Band: höchstens " + z.band + " der Sterne in ±10° um einen Großkreis (gleichverteilt ≈ 0,17, ein Band ab 0,3), " + z.galax + " Galaxien-Körper in der Szene; die „Galaxy-Skybox“ zeichnet nur die Atmosphäre (stamm/bild-himmel.js:234)")
@@ -338,7 +338,7 @@ const LEITERN = [];
 
     // ─────────── planet.kosmos.sterne — Sterne: Geburt, Leben, Tod ───────────
     // Die Probe zählt die Sterne mit Ort im Raum (Instanz-Matrizen des Sternfelds, stamm/bild-himmel.js:453) und fährt 30 Halte à 10 Tage
-    // der Welt (`worldMeta.tag`), ob sich eine Größenklasse (`aMag`, :465) ändert — eine Lichtkurve. Die eigene Sonne trägt keine Epoche
+    // der Welt (`worldMeta.tag`), ob sich eine Größenklasse (`userData.mags`, :610) ändert — eine Lichtkurve. Die eigene Sonne trägt keine Epoche
     // (`e0(staerke)`, welt-licht.js:691) und eine feste Scheibe (`HIMMEL.sonneWinkelGrad`, stamm/bild-himmel.js:3328): S1/S2 leser;
     // kompakte Überreste und Generationen tragen keine Umfang-Zahl (leser, Richter unklar).
     LEITERN.push(
@@ -381,8 +381,8 @@ const LEITERN = [];
                     for (let i = 0; i < n; i++) R.push(Math.hypot(a[i * 16 + 12], a[i * 16 + 13], a[i * 16 + 14]));
                     const m = R.slice().sort((p, q) => p - q)[n >> 1];
                     const raum = R.filter((x) => Math.abs(x - m) > 1).length;
-                    const attr = sf.geometry.attributes.aMag;
-                    const mag0 = attr ? Float32Array.from(attr.array) : null;
+                    const attr = sf.userData.mags; // die Quelle des Felds (stamm/bild-himmel.js:610), _kosmosFeldZeit schreibt sie an Ort und Stelle
+                    const mag0 = attr ? Float32Array.from(attr) : null;
                     const hatTag = !!wm && Object.prototype.hasOwnProperty.call(wm, "tag"), tag0 = wm ? wm.tag : undefined;
                     let halte = 0, wechsel = 0;
                     try {
@@ -390,7 +390,7 @@ const LEITERN = [];
                             if (wm) wm.tag = (tag0 || 0) + 10 * k;
                             r._applyDayNightToScene();
                             halte++;
-                            const b = sf.geometry.attributes.aMag.array;
+                            const b = sf.userData.mags;
                             for (let i = 0; i < b.length; i++)
                                 if (b[i] !== mag0[i]) {
                                     wechsel++;
@@ -418,8 +418,8 @@ const LEITERN = [];
                 );
                 await L.je(3, async () => L.umfang(3, z.raum, kuppel + " — kein Nebel, kein Haufen"));
                 await L.je(4, async () => {
-                    if (!z.halte) throw new Error("das Sternfeld trägt keine Größenklassen (aMag fehlt, stamm/bild-himmel.js:465)");
-                    L.umfang(4, 10 * z.wechsel, "in " + z.halte + " Halten à 10 Tage (" + 10 * z.halte + " Tage der Welt) ändert sich die Helligkeit an " + z.wechsel + " Halten (aMag wird einmal gesetzt, stamm/bild-himmel.js:368) — kein Stern stirbt");
+                    if (!z.halte) throw new Error("das Sternfeld trägt keine Größenklassen (userData.mags fehlt, stamm/bild-himmel.js:610)");
+                    L.umfang(4, 10 * z.wechsel, "in " + z.halte + " Halten à 10 Tage (" + 10 * z.halte + " Tage der Welt) ändert sich die Helligkeit an " + z.wechsel + " Halten (die Veränderlichen schreibt _kosmosFeldZeit, stamm/bild-himmel.js:689) — kein Stern stirbt");
                 });
                 await L.je(5, async () =>
                     L.leser(5, "Umfang nicht erzeugbar (der Umfang „kompakte Überreste“ trägt keine Zahl): " + kuppel + " — kein Körper mit eigener Raumkrümmung, keine Linsung im Bild (welt-licht.js:989)")

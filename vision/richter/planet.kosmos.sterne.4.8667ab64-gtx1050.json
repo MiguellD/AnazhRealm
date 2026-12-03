@@ -1,0 +1,20 @@
+{
+ "leiter": "planet.kosmos.sterne",
+ "sprosse": 4,
+ "sha": "8667ab647717cc7774f2393dc907708a00b99cdf",
+ "datum": "2026-12-03T01:41:32.221Z",
+ "soll": "Lichtkurve über 300 Tage ±0,3 mag; Überrest dehnt sich ±20 %",
+ "station": "karte2.planet.kosmos.sterne#4",
+ "geraete": [
+  {
+   "geraet": "GTX 1050",
+   "adapter": "NVIDIA GeForce GTX 1050",
+   "richter": {
+    "wert": "S4 · ROT die Probe widerspricht sich: Umfang nicht erzeugbar, doch verlangt 300 Tage mit Lichtwechsel, die Welt erzeugte 300",
+    "urteil": "ROT"
+   },
+   "preis": null,
+   "ohnePreis": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)"
+  }
+ ]
+}
