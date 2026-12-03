@@ -6887,9 +6887,18 @@
   if(DP.erbe&&isFinite(DP.erbe.jahr)&&isFinite(DP.erbe.spanne)){ if(!leg&&REGION_HIST[DP.erbe.region]) region=DP.erbe.region; jahr=DP.erbe.jahr; spanne=DP.erbe.spanne; if(leg) d=jahr-leg.jahr; }   /*DAS ERBE DES KERNS (w28-stadt-funktion, `viertelWort`): das Viertel einer Stadt steht in Region, Jahr und Spanne ihres Kerns — sein eigener Same wuerfelt weiter (der Strom bleibt), die Zeit ist die der Stadt*/
   return {samenT:samenT, E0:E0, TS0:TS0, ep0:ep0, leg0:leg0, achse:achse, chronik:chronik, leg:leg, region:region, jahr:jahr, spanne:spanne, d:d};
 }
+    // DER WÜRFEL DES DORFS (DORF und `regionVon`, mensch.kultur.diffusion S1): EIN Strom aus dem Samen des Orts — wer die Region
+    // eines Nachbarn liest, würfelt dieselbe Folge wie dessen Dorf
+    function dorfWuerfel(seed) {
+        var s = (Math.round((seed || 1) * 613 + 29) * 2654435761) >>> 0;
+        return function () {
+            s = (s * 1664525 + 1013904223) >>> 0;
+            return s / 4294967296;
+        };
+    }
     // prettier-ignore
     function DORF(DP){
-  let s=((Math.round((DP.seed||1)*613+29)*2654435761)>>>0); const rnd=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
+  const rnd=dorfWuerfel(DP.seed);
   const RK=dorfRegion(DP, rnd), {samenT, E0, TS0, ep0, leg0, achse, chronik, leg}=RK; let {region, jahr, spanne, d}=RK;
   const TS=TS0&&TS0.region===region?TS0:technikStand(samenT,region), stand=TS.stand;   /*der Stand in der Region des Orts (mit Legende ihre)*/
   const nZiel=Math.max(4,Math.min(stadtKern().STADT_FUNKTION.voll,DP.nH||(leg&&stadtKern().GROESSE_N[leg.groesse])||18));         // ZIEL-GESETZ: der Regler IST die Stadt; ohne Regler die Klasse der Epoche (EPOCHEN.groesse, siedlung.K2), sonst 18 (bis K2 der Export-Zwilling 18 neben 24 hier)
@@ -15199,11 +15208,7 @@
         var epo = typeof dp.epoche === "string" ? dp.epoche : undefined;
         var kw = kachel ? stadtKern().viertelWort(kachel.samen, kachel.nH, kachel.i, kachel.k, epo, dp.klima) : null;
         var DP = { seed: kw ? kw.seed : isFinite(dp.seed) ? Number(dp.seed) : 1, epoche: epo, erbe: kw ? kw.erbe : dp.erbe && typeof dp.erbe === "object" ? dp.erbe : undefined, klima: dp.klima };
-        var s = (Math.round((DP.seed || 1) * 613 + 29) * 2654435761) >>> 0;
-        return dorfRegion(DP, function () {
-            s = (s * 1664525 + 1013904223) >>> 0;
-            return s / 4294967296;
-        }).region;
+        return dorfRegion(DP, dorfWuerfel(DP.seed)).region;
     }
     // der Wurf je Haus und Nachbar (0 … 1): Same des Hauses, Name der Region — fern vom Würfel des Orts (der Plan bleibt, wie er lag)
     function grenzWurf(seed, wort) {
