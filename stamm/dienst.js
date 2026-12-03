@@ -611,9 +611,10 @@ class AnazhRealm_dienst {
         const rot = M.filter((m) => m.wert === null || !(m.richtung === "≤" ? m.wert <= m.soll : m.wert >= m.soll));
         const alt = stand.get(id);
         const hielt = !!alt && !alt.rot.length && alt.wo === (wo || "");
-        // `seit`: der Augenblick, seit dem die Sprosse so steht (hält oder reißt), am selben Ort; `akt` der Akt der Werkbank, in dem sie kippte
+        // `seit`: der Augenblick der WELT-UHR (`spielZeit`, Sekunden), seit dem die Sprosse so steht (hält oder reißt), am selben Ort;
+        // `akt` der Akt der Werkbank, in dem sie kippte
         const gleich = !!alt && !alt.rot.length === !rot.length && alt.wo === (wo || "");
-        stand.set(id, { masse: M, rot: rot.map((m) => m.wort), wo: wo || "", seit: gleich ? alt.seit : performance.now(), akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
+        stand.set(id, { masse: M, rot: rot.map((m) => m.wort), wo: wo || "", seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
         if (rot.length && (!wo || hielt))
             this._bruchMelden(
                 `SPROSSE ${id} ROT: ${rot.map((m) => `${m.wort} ${m.wert} (Soll ${m.richtung} ${m.soll})`).join(", ")}${wo ? " · am Ort " + wo : ""}`
