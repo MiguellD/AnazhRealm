@@ -2592,7 +2592,37 @@ class AnazhRealm_siedlung_ort {
         const c = AnazhRealm._siedlungGesetz().cellM;
         const o = m ? { x: (+m[1] + 0.5) * c, z: (+m[2] + 0.5) * c } : key === "start" ? this._genesisMitte() : null;
         if (!o) throw new Error(`ORT: die Zelle „${key}" trägt keinen Ort für ihre Mundart (start ohne Genesis-Ort?)`);
-        return Object.assign(z, { klima: this._siedlungKlima(), mundart: this._mundartAm(o.x, o.z) });
+        const klima = this._siedlungKlima();
+        const nachbarn = this._zellNachbarn(key, seed, o, z, klima);
+        return Object.assign(z, { klima, mundart: this._mundartAm(o.x, o.z) }, nachbarn.length ? { nachbarn } : null);
+    }
+    // DIE NACHBARN FREMDER REGION (mensch.kultur.diffusion S1): je Zelle binnen fachwerk `NACHBAR_M` um den Ort `o` der Zelle `key`,
+    // die ein Dorf trägt (`_autoSettlementCellInfo`), die Region, die ihr Plan trüge (fachwerk `regionVon` aus ihrem Eingang:
+    // Same, Zeit, Klima — ohne sie zu bauen oder zu laden), die Richtung zu ihrer Mitte und ihr Abstand; nur, wessen Region
+    // nicht die des Orts ist. Leser: der Eingang der Zelle (`dp.nachbarn` → fachwerk `grenzKultur`, die Häuser zum Nachbarn hin).
+    // Ohne fremden Nachbarn trägt der Eingang kein Feld — der Plan bleibt byte-derselbe.
+    _zellNachbarn(key, seed, o, zeit, klima) {
+        const FC = globalThis.__fachwerkCore;
+        const SG = AnazhRealm._siedlungGesetz();
+        if (!FC || typeof FC.regionVon !== "function" || !SG || !o) return [];
+        const [M, c] = [FC.NACHBAR_M, SG.cellM];
+        const eigen = FC.regionVon({ seed, ...zeit, klima });
+        const [cx0, cz0, R] = [Math.floor(o.x / c), Math.floor(o.z / c), Math.ceil(M / c)];
+        const aus = [];
+        for (let i = cx0 - R; i <= cx0 + R; i++)
+            for (let k = cz0 - R; k <= cz0 + R; k++) {
+                const k2 = i + "," + k;
+                if (k2 === key) continue;
+                const q = { x: (i + 0.5) * c, z: (k + 0.5) * c };
+                const d = Math.hypot(q.x - o.x, q.z - o.z);
+                if (!(d > 0 && d < M)) continue;
+                const info = this._autoSettlementCellInfo(i, k);
+                if (!info) continue;
+                const region = FC.regionVon({ seed: info.seed, nH: info.nH, ...this._zellZeit(k2, info.seed), klima });
+                if (region && region !== eigen)
+                    aus.push({ region, ux: (q.x - o.x) / d, uz: (q.z - o.z) / d, d: Math.round(d) });
+            }
+        return aus;
     }
     // DIE MUNDART AM ORT (fachwerk `mundartVon`, sprache#4): der Weg des Wassers bis zur Senke seines Tals (gelaende-core `talWeg`
     // auf der Lage der Welt), dort liest das Gesetz der Welt-Saat die Blätter des Stammbaums — der Ort spricht, was sein Tal spricht.
@@ -4380,6 +4410,70 @@ class AnazhRealm_siedlung_ort {
             abriss: c.abriss, // die Viertel, die fielen (`_viertelFaellt`): der Ort steht mit ihrem Neubau wieder auf
             ort: Number.isFinite(c.wx) && Number.isFinite(c.wz) ? { x: c.wx, z: c.wz } : undefined,
         };
+    }
+    // DER FERNE ORT AUS DEM GESETZ (mensch.stadt.vertikal S2): ein Ort der Welt, den kein Spieler trägt, liest sich ohne
+    // Umstellen — sein Export und seine Ort-Wahl wie im Vorlauf (`_dorfBereiten`: `_ortMitTrasse`, Wunsch der Zelle, ohne
+    // Erdbau, ohne Spieler), sein höchster Bau aus dem Mass-Bau des Gesetzbuchs (fachwerk `hausParams` · `massBau`, der Stapel
+    // `stapelBau`, wie `_grundrissVon`). Die Dach-Höhe steht über dem Boden des Slots (`slot.y`, der Bauplan-Boden) bei der
+    // Traufe des obersten Hauptkörpers. Der Ort bleibt unberührt: der Plan v2 der Lesung fällt aus `_ortPlaene`, die Masse der
+    // Wahl kehren zurück. DAS GEDÄCHTNIS DER LESUNG (`_fernOrte`): dieselbe Zelle am selben Kern (`__fachwerkCore`) antwortet
+    // aus ihm — die erste Lesung zahlt Export und Wahl im Faden. Bis hier las ein Messort 4 km vor dem Spieler (hochhaus-dach)
+    // seine Höhe nur nach `umstellen`.
+    async _fernOrt(key) {
+        const t0 = performance.now();
+        const m = /^(-?\d+),(-?\d+)$/.exec(String(key));
+        const info = m ? this._autoSettlementCellInfo(+m[1], +m[2]) : null;
+        if (!info) return { key, ort: null, grund: "keine Zelle des Gesetzes" };
+        const gesetz = globalThis.__fachwerkCore;
+        const G = this._fernOrte || (this._fernOrte = new Map());
+        const da = G.get(key);
+        if (da && da.gesetz === gesetz)
+            return Object.assign({}, da.antwort, { ms: Math.round(performance.now() - t0), gedaechtnis: true });
+        const dp = { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed) };
+        const P = this._ortPlaene || (this._ortPlaene = new Map());
+        const [vorher, wm, tm] = [new Set(P.keys()), this._ortWahlMass, this._ortTrasseMass];
+        let b;
+        try {
+            b = await this._ortMitTrasse(dp, info, null, false, !!info.fest);
+        } finally {
+            [this._ortWahlMass, this._ortTrasseMass] = [wm, tm];
+        }
+        const k2 = b && b.plan ? AnazhRealm._ortSchluessel(b.plan, b.ort) : null;
+        const v2 = k2 ? P.get(k2) : null;
+        for (const k of [...P.keys()]) if (!vorher.has(k)) P.delete(k);
+        if (!v2) return { key, ort: null, grund: "keine Ort-Wahl", ms: Math.round(performance.now() - t0) };
+        const [hausParams, massBau] = ["hausParams", "massBau"].map((n) => AnazhRealm.Gesetz("fachwerk:" + n));
+        const geschosse = (s) => (s.ov && Number.isFinite(s.ov.storeys) ? s.ov.storeys : 0);
+        const gMax = Math.max(0, ...v2.slots.map(geschosse));
+        let turm = null;
+        for (const [i, s] of v2.slots.entries()) {
+            const g = this._grundrissGesetz(this._slotBauplan(s, this._foundry));
+            if (!gMax || geschosse(s) < gMax || !g || g.rec.kind !== "haus" || !Number.isFinite(s.y)) continue;
+            const p = hausParams(g.pre, s.ov);
+            if (!(s.ov && s.ov.seed != null)) p.seed = this._foundryVariantFor(s.seed || 0, g.preset);
+            const k = this._foundryWorldScaleMatrix(g.preset).elements[0] || 1;
+            const traufe = Math.max(
+                ...massBau(p)
+                    .masse.filter((q) => q.art === "haupt")
+                    .map((q) => q.eY)
+            );
+            const dach = +(s.y + traufe * k).toFixed(2);
+            if (!turm || dach > turm.dach)
+                turm = {
+                    slot: i,
+                    kultur: s.kultur,
+                    stil: s.ov.stil,
+                    geschosse: gMax,
+                    x: +(v2.ort.x + s.x).toFixed(1),
+                    z: +(v2.ort.z + s.z).toFixed(1),
+                    boden: +s.y.toFixed(2),
+                    dach,
+                };
+        }
+        const ort = { x: +v2.ort.x.toFixed(1), z: +v2.ort.z.toFixed(1) };
+        const antwort = { key, seed: info.seed, nH: info.nH, epoche: dp.epoche, ort, haeuser: v2.slots.length, turm };
+        G.set(key, { gesetz, antwort });
+        return Object.assign({}, antwort, { ms: Math.round(performance.now() - t0) });
     }
     // DER ORT OHNE ÄNDERUNG IST EINE FUNKTION (speicher.K3, Gebot 7: die Datei wächst mit den Änderungen, nie mit dem Weg): das
     // Gedächtnis `c` einer Zelle der Welt `k` ("cx,cz") reist nicht, wenn es nur trägt, was ihr Gesetz ihr gibt — Same und Zahl
