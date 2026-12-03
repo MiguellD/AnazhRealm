@@ -2659,10 +2659,25 @@ class AnazhRealm_kreatur_verhalten {
     // Jenseits der Grenze friert nur ein Tier, das STEHT (Welle LF, der ferne Gang): wer läuft (laeuft), wird auf der
     // Stufe 1/8 weiter ausgewertet (nie gröber als ein Viertel seines Takts) — seine Knochen tragen die gelenkige
     // Grobstufe (EIN Skelett, S3) und die Glieder-Kapseln.
-    _creatureAnimDiv(dist, fernDist, omega, frameDt, laeuft, tast) {
+    // DER TAKT AUS DEM SCHIRM (Schöpfer 03.12. 23:00: „leitet es sauber ab über wie genau man hinschaut, wie fern? einheitliche
+    // analoge lod ableitung“): die Rate folgt dem Bildpunkt, nie einer Meter-Tafel. Bis hier stufte eine eigene Leiter in
+    // Bruchteilen der Grenze (½ → 2, ¾ → 4, jenseits 8) — die sechste Ableitung der Ferne neben `_wechselGesetz`. Jetzt: ein
+    // ausgelassener Takt hält die Pose, während die Glieder weiterwandern — der Fehler am Schirm ist ihr Weg je Bild in
+    // Bildpunkten (Tempo × Takt × Brennweite / Abstand, die EINE Brennweite `_brennweite` des EINEN Schirms), und die Pose darf
+    // so viele Bilder stehen, wie der erlaubte Fehler `LOD_SCHIRM.px` trägt. Das Tempo der Glieder: der Gang (`tempo`, der Fuß
+    // wandert relativ zum Leib mit dem Leib) oder die Haltung (H1: kritisch gedämpft mit ω = √(g/L), ein Sprung um höchstens
+    // eine Beinlänge L wandert mit höchstens L·ω/e = √(gL)/e). Die Grenze `fernDist` (aus `_wechselGesetz`) friert nur, wer steht.
+    _creatureAnimDiv(dist, fernDist, omega, frameDt, laeuft, tast, tempo, beinL) {
         if (!(fernDist > 0) || !(dist >= 0)) return 1;
         if (dist >= fernDist && laeuft !== true) return 0;
-        const div = dist >= fernDist ? 8 : dist >= fernDist * 0.75 ? 4 : dist >= fernDist * 0.5 ? 2 : 1;
+        if (!(beinL > 0)) throw new Error("KNOCHEN-TAKT: die Beinlänge des Leibs fehlt (" + beinL + ")");
+        const G = globalThis.__tetrapodaCore;
+        if (!G || !G.GANG_GESETZ) AnazhRealm._kernPflichtBruch("tetrapoda:GANG_GESETZ");
+        const L = Math.max(0.05, beinL);
+        const u = Math.max(tempo > 0 ? tempo : 0, Math.sqrt(G.GANG_GESETZ.g * L) / Math.E);
+        const proBild =
+            frameDt > 0 ? (u * frameDt * AnazhRealm._brennweite(this._schirm().hoehe)) / Math.max(dist, L) : 0;
+        const div = proBild > 0 ? 1 + Math.floor(AnazhRealm.LOD_SCHIRM.px / proBild) : 1;
         // Der Gang wird nie gröber als ein Viertel seines STANDS abgetastet (ω und Tastgrad des Gang-Gesetzes aus der
         // letzten Auswertung; ohne Tastgrad ein Viertel des Takts): ein Fuchs im schnellen Trab (Takt 0,24 s) traf bei 30 fps
         // und Stufe 1/4 (0,133 s je Auswertung) seine Stand-Phase nie zweimal — die Beine sprangen (gate:tier-gang unter
@@ -3332,7 +3347,18 @@ class AnazhRealm_kreatur_verhalten {
                     // der Kreatur-Takt kostete mit jedem fernen Läufer 0,78 ms statt 0,41)
                     const laeuft = this._kreaturLaeuft(creature) && (inFrustum || dAuge < fernDist);
                     const tastGang = tBA && tBA._gang ? tBA._gang.tast : 0;
-                    let animDiv = this._creatureAnimDiv(dAuge, fernDist, omegaGang, dt, laeuft, tastGang);
+                    const tempoLeib = creature.userData._laufV || 0;
+                    const hueftL = this._kreaturHueftL(creature);
+                    let animDiv = this._creatureAnimDiv(
+                        dAuge,
+                        fernDist,
+                        omegaGang,
+                        dt,
+                        laeuft,
+                        tastGang,
+                        tempoLeib,
+                        hueftL
+                    );
                     // ein offener Biss braucht seine Pose in jedem Takt (Posten 5): ob das Maul den Leib berührt, entscheidet
                     // der geneigte Kopf (_kreaturBissTakt), auch ungesehen — die Kosten trägt nur der Ansprung (unter 1 s)
                     const VAb = creature.userData._verhaltenAktion;
@@ -3348,7 +3374,16 @@ class AnazhRealm_kreatur_verhalten {
                         tBA &&
                         (U._haltZ !== U._motionZustand || U._haltA !== haltA || tBA._haltRuht === false)
                     )
-                        animDiv = this._creatureAnimDiv(dAuge, fernDist, omegaGang, dt, true, tastGang);
+                        animDiv = this._creatureAnimDiv(
+                            dAuge,
+                            fernDist,
+                            omegaGang,
+                            dt,
+                            true,
+                            tastGang,
+                            tempoLeib,
+                            hueftL
+                        );
                     if (animDiv === 0) {
                         if (!creature.userData._animEingefroren) {
                             creature.userData._animEingefroren = true;

@@ -2941,7 +2941,16 @@ class AnazhRealm_siedlung_bewohner {
                     b.gehDt = (b.gehDt || 0) + delta;
                     const div = Math.max(
                         1,
-                        this._creatureAnimDiv(Math.sqrt(ad2), this._bewohnerGelenkAb(S, b), 0, delta, true)
+                        this._creatureAnimDiv(
+                            Math.sqrt(ad2),
+                            this._bewohnerGelenkAb(S, b),
+                            0,
+                            delta,
+                            true,
+                            0,
+                            b.tempoJetzt ?? b.tempo,
+                            b.beinL
+                        )
                     );
                     if ((b.gehTakt = ((b.gehTakt || 0) + 1) % div) === 0) {
                         const dt = b.gehDt;
@@ -3081,7 +3090,16 @@ class AnazhRealm_siedlung_bewohner {
                 if (!this._gelenkStufe(g, auge, b.lageAuge)) {
                     const geht = !!b.weg;
                     const om = b._gait ? b._gait.omega : 0;
-                    const div = this._creatureAnimDiv(Math.sqrt(b.dA2), this._gelenkAb(g), om, delta, geht);
+                    const div = this._creatureAnimDiv(
+                        Math.sqrt(b.dA2),
+                        this._gelenkAb(g),
+                        om,
+                        delta,
+                        geht,
+                        0,
+                        geht ? (b.tempoJetzt ?? b.tempo) : 0,
+                        b.beinL
+                    );
                     if (div !== 0 && (b.takt = (b.takt + 1) % div) === 0) {
                         const dtA = Math.min(0.25, b.animDt);
                         b.animDt = 0;
@@ -4197,7 +4215,7 @@ class AnazhRealm_siedlung_bewohner {
         const ST = window.__koerperCore.STAND;
         const div = Math.min(
             4,
-            this._creatureAnimDiv(Math.sqrt(b.dA2 || 0), this._bewohnerGelenkAb(S, b), 0, delta, true)
+            this._creatureAnimDiv(Math.sqrt(b.dA2 || 0), this._bewohnerGelenkAb(S, b), 0, delta, true, 0, 0, b.beinL)
         );
         if (Number.isFinite(b.standUhr) && b.uhr - b.standUhr < (div * ST.zyklus) / ST.zeilen / 2) return false;
         b.standUhr = b.uhr;
