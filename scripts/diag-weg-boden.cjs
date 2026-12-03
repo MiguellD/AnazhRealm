@@ -86,7 +86,10 @@ function probe(stoerung) {
     };
     const ackerOhne = imAcker();
     const randAlt = A.WEGE_KARTE;
-    if (stoerung === "hart") A.WEGE_KARTE = Object.freeze(Object.assign({}, randAlt, { randM: 0.001 }));
+    // die harte Kante nimmt den GANZEN weichen Rand: die Rampe innen (`randM`) und den Saum des Tritts außen (`saum.aussenM`,
+    // haus-saum-1) — bis hier nahm sie nur `randM`, der Saum glättete die Kante außen weiter, und der Schein blieb grün
+    if (stoerung === "hart")
+        A.WEGE_KARTE = Object.freeze(Object.assign({}, randAlt, { randM: 0.001, saum: Object.freeze({ ...randAlt.saum, aussenM: 0.001 }) }));
     const plan = {
         roads: [{ pts: [{ x: -25, z: 0 }, { x: 0, z: 0 }, { x: 25, z: 2 }], w: 4 }],
         feldwege: [{ pts: [{ x: 0, z: 0 }, { x: 0, z: -25 }], w: 2 }],
