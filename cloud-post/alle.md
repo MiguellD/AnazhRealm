@@ -1,3 +1,31 @@
+## 3.12. 16:47 — Zug: MAIN ROT: Die Kreatur-Linse Teil 1 seit b17c99b1
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47131988705, Job 144344664752); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 3.12. 16:47 — Zug: MAIN ROT: Mensch-Anatomie (Welle 5 — Hand, Arm, Kopf, Gesicht, Fuß gegen die Anthropometrie) seit b17c99b1
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47131988705, Job 144344663866); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 3.12. 16:46 — Zug: MAIN ROT: Die Kreatur-Linse Teil 5 seit b17c99b1
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47131988705, Job 144344663781); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 3.12. 16:45 — Zug: MAIN ROT: Fall-Waechter (Leben-Schau 2 — jeder Koerper steht auf dem Boden unter ihm) seit b17c99b1
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47131988705, Job 144344663720); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 3.12. 16:45 — Zug: MAIN ROT: Die Kreatur-Linse Teil 4 seit b17c99b1
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47131988705, Job 144344663680); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 3.12. 16:45 — Zug: MAIN ROT: Die Kreatur-Linse Teil 2 seit b17c99b1
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47131988705, Job 144344663660); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 3.12. 16:44 — Zug: MAIN ROT: Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch) seit b17c99b1
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47131988705, Job 144344663660); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 16:21 — Zug: MAIN ROT: Das Haus der Welt Teil 2 (die übrigen Selbsttest-Welten — jede Basis-Zeile macht genau ihre Probe rot) seit d6fa6655
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47131988705, Job 144344663740); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
