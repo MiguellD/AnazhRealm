@@ -2170,12 +2170,14 @@ class AnazhRealm_siedlung_wege {
     // (setColorAt); Standard (rau, nicht-metallisch) liest den EINEN Himmel — r184-Lambert liest scene.environment nie diffus,
     // die Wege-Kisten standen im Schatten schwarz.
     _kistenPool(name, cap, geo = this._stlWegeGeo || (this._stlWegeGeo = new THREE.BoxGeometry(1, 1, 1))) {
-        let mat = this._stlWegeMat;
-        if (!mat) {
-            mat = new THREE.MeshStandardNodeMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
-            mat.userData.naesseFarbe = THREE.TSL.varyingProperty("vec3", "vInstanceColor"); // die Farbe ist die der Instanz
-            this._stlWegeMat = this._leuchtStoff(mat, null); // der Licht-Pool (K11) und die Nässe
-        }
+        // der Stoff ist ein Memo des Buchs: der Tausch räumt ihn mit jedem `…Memo ??=` (studio-bruecke `faul`), der nächste Pool
+        // gießt ihn aus dem neuen Gesetz — nie alt über den Tausch
+        this._stlWegeMatMemo ??= (() => {
+            const m = new THREE.MeshStandardNodeMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
+            m.userData.naesseFarbe = THREE.TSL.varyingProperty("vec3", "vInstanceColor"); // die Farbe ist die der Instanz
+            return this._leuchtStoff(m, null); // der Licht-Pool (K11) und die Nässe
+        })();
+        const mat = this._stlWegeMatMemo;
         const mesh = AnazhRealm._poolKennung(AnazhRealm._instanzMesh(geo, mat, cap), name);
         // instanceColor-Buffer anlegen SOLANGE count == cap (r128: setColorAt
         // alloziert count*3 — nach count=0 wäre der Buffer leer, GEMESSEN).

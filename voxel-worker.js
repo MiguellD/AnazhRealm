@@ -2616,7 +2616,7 @@ function hydrosphereLakeAt(x, z, L = state) {
 // der Beipack `__krone` des Foundry-Workers über das Kronen-Buch des Wirts). Rückgabe: `hoehen` RGBA-Halbfloat über `bezug` (die
 // untere Fläche, Basis und Dach der Kronen-Schicht, ihre Gestalt + 1), `stoff` RGBA8 (die Albedo der unteren Fläche linear als
 // Wurzel — die EINE Boden-Farbe `attachFieldColors` = `_bodenFarbeAt`, das Laub der Gestalt, der Wasser-Körper R∞ —, A die Art:
-// 0 Boden, 1 Wasser, 2 Laub) und je Block die Höchste.
+// 0 Boden, 1 Wasser, 2 Laub, 3 Bau: der Kasten eines Baus, `msg.bauten`) und je Block die Höchste.
 const spiegelGestalten = [];
 // der GEBAUTE Boden an (x, z): die Nullstelle der Spalten-Dichte, zwei Newton-Schritte von der Gesetz-Höhe aus
 function spiegelBoden(x, z) {
@@ -2675,6 +2675,44 @@ function spiegelFeldBacken(msg) {
     // (das Raster der Mitten ließ zwischen den Laub-Ballen Löcher, durch die der Spiegel den Himmel las)
     const saum = msg.kronenSaum;
     if (!Number.isFinite(saum)) throw new Error("spiegelFeldBacken: kronenSaum fehlt im Auftrag");
+    // DIE BAUTEN (w28 Glasturm): je Kasten des Box-Satzes eines Baus [minX, minZ, maxX, maxZ, Oberkante, Albedo r, g, b] hebt
+    // die untere Fläche jeder Zelle, die er berührt, auf seine Oberkante (Art 3) — die dünne Wand (0,3 m) zählt in jeder Zelle,
+    // die sie schneidet, nie erst an deren Mitte. Bis hier kannte das Feld keinen Bau: der Strahl der Scheibe lief durch das
+    // Haus gegenüber in den Wald dahinter. Die Krone über dem Dach bleibt Schicht, die bis an das Dach reicht Säule.
+    // Je Kasten [Mitte x, z, Halbachse u (x, z), Halbachse v (x, z), Oberkante, Albedo r, g, b]: gedreht, wie der Bau steht.
+    const BT = msg.bauten;
+    const bauFarbe = new Map();
+    const halb = texel / 2;
+    for (let t = 0; BT && t + 9 < BT.length; t += 10) {
+        const cx = BT[t],
+            cz = BT[t + 1],
+            ux = BT[t + 2],
+            uz = BT[t + 3],
+            vx = BT[t + 4],
+            vz = BT[t + 5],
+            oben = BT[t + 6];
+        const lu = Math.hypot(ux, uz),
+            lv = Math.hypot(vx, vz);
+        if (!(lu > 0) || !(lv > 0)) continue;
+        const ex = Math.abs(ux) + Math.abs(vx) + halb,
+            ez = Math.abs(uz) + Math.abs(vz) + halb;
+        const ia = Math.max(0, Math.floor((cx - ex - x0) / texel)),
+            ib = Math.min(W2 - 1, Math.floor((cx + ex - x0) / texel)),
+            ja = Math.max(0, Math.floor((cz - ez - z0) / texel)),
+            jb = Math.min(H2 - 1, Math.floor((cz + ez - z0) / texel));
+        for (let jj = ja; jj <= jb; jj++)
+            for (let ii = ia; ii <= ib; ii++) {
+                const dx = x0 + (ii + 0.5) * texel - cx,
+                    dz = z0 + (jj + 0.5) * texel - cz;
+                if (Math.abs(dx * ux + dz * uz) / lu > lu + halb || Math.abs(dx * vx + dz * vz) / lv > lv + halb)
+                    continue;
+                const p = jj * W2 + ii;
+                if (oben <= unten[p]) continue;
+                unten[p] = oben;
+                art[p] = 3;
+                bauFarbe.set(p, t);
+            }
+    }
     for (let t = 0; B && t + 6 < B.length; t += 7) {
         const gi = B[t + 6];
         const g = spiegelGestalten[gi];
@@ -2751,7 +2789,14 @@ function spiegelFeldBacken(msg) {
             hoehen[o + 1] = zuHalb(basis[p] - bezug);
             hoehen[o + 2] = zuHalb(dach[p] - bezug);
             hoehen[o + 3] = zuHalb(krone[p]);
-            const f = art[p] === 1 ? wk : art[p] === 2 ? laubFarbe.get(p) : [F[p * 3], F[p * 3 + 1], F[p * 3 + 2]];
+            const f =
+                art[p] === 1
+                    ? wk
+                    : art[p] === 2
+                      ? laubFarbe.get(p)
+                      : art[p] === 3
+                        ? BT.subarray(bauFarbe.get(p) + 7, bauFarbe.get(p) + 10)
+                        : [F[p * 3], F[p * 3 + 1], F[p * 3 + 2]];
             stoff[o] = wurzel(f[0]);
             stoff[o + 1] = wurzel(f[1]);
             stoff[o + 2] = wurzel(f[2]);
