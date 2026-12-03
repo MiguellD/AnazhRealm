@@ -14811,6 +14811,8 @@
     var AUFBAU_RAND = 8;
     // so nah liegen zwei Wege, die sich kreuzen (das Netz der Bewohner, BEWOHNER.kreuzM): die Teile des Netzes am Kreis (`viertelNeu`)
     var AUFBAU_KREUZ_M = 3;
+    // der Belag des Bodens zwischen den Losen des Neubaus (Hof und Garten, `viertelNeu`): der Rasen der Wege-Karte
+    var AUFBAU_BODEN = "gras";
     // DIE TEILE EINER WEG-LISTE: je Weg die Nummer seines Teils — zwei Wege hängen zusammen, wo zwei ihrer Punkte näher als `m` liegen
     function wegTeile(rds, m) {
         var up = rds.map(function (_, i) { return i; }), wurzel = function (i) { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, zelle = new Map();
@@ -14890,6 +14892,10 @@
             lay.roads = lay.roads.concat(L.roads.filter(function (rd) { return rd.pts.some(function (q) { return inK(q.x, q.z); }); }).map(function (rd) { return Object.assign({}, rd, { aufbau: true }); }));
             lay.laternen = lay.laternen.concat(L.laternen.filter(function (l) { return l.wand ? los[l.haus] >= 0 && steht[l.haus] : inK(l.x, l.z); }).map(function (l) { return l.wand ? Object.assign({}, l, { haus: los[l.haus] }) : l; }));
             ["trees", "brunnen"].forEach(function (k) { if (lay[k] && L[k]) lay[k] = lay[k].concat(L[k].filter(function (q) { return inK(isFinite(q.x) ? q.x : q.cx, isFinite(q.z) ? q.z : q.cz); })); });
+            // DER BODEN DES NEUBAUS (Koordinator 3.12.: zwischen den Losen lag nach dem Neubau Hang-Geröll, wo Feld und Hof waren):
+            // das Feld fiel mit dem Viertel, das Raster legt keinen Acker — der Neubau räumt seinen Boden, Hof und Garten tragen den
+            // Rasen (`AUFBAU_BODEN`), Straße und Pflaster liegen darüber (der Maler `_stlWegeBuild`: die positive Art deckt)
+            (lay.zonen || (lay.zonen = [])).push(zoneVon("aufbau", "flaeche", "kreis", { cx: A.x, cz: A.z, r: A.r }, AUFBAU_BODEN, { viertel: "aufbau" }));
         } else lay.roads = lay.roads.concat(G.edges);
         // DAS BAND (STADT_AUFBAU): der Anteil der Länge des neuen Netzes im Kreis, dessen Breite im Band realer Pläne liegt
         var BB = aufbauBand(), LN = 0, LB = 0;
@@ -15391,6 +15397,8 @@
         // DIE STADT DER GRAMMATIK (STADT_GRAMMATIK, `dorfLayout`): ihre Viertel {rolle, x, z, r, lose}, ihre Flächen (`zonen`: der
         // Friedhof mit seinem Belag — der Leser ist der Boden des Wirts, `_stlWegeBuild`) und die Gegenstände ihrer Viertel
         // {art, viertel, x, z, th} (der Leser: `_dorfErlebnis` über ORT_AUSSTATTUNG, das Labor über `ausstattungAm`)
+        // der Boden des Wiederaufbaus (`viertelNeu`: Zone `aufbau`) reist auch im Dorf mit dem Plan
+        if (!lay.viertel && (lay.zonen || []).some(function (q) { return q.viertel === "aufbau"; })) aus.zonen = lay.zonen;
         if (lay.viertel) {
             aus.viertel = lay.viertel;
             aus.lage = lay.lage; // die Lage des Plans: was sein Ort tragen kann (der Hafen nur mit Wasser am Ring)
