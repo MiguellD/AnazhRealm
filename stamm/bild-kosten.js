@@ -1629,6 +1629,218 @@ class AnazhRealm_bild_kosten {
         return new GodrayStufe();
     }
 
+    // DIE ÖRTLICHE ADAPTION (sehen-dunkel): das Auge sieht jeden Fleck mit der Blende SEINER Anpassung — Larson, Rushmeier,
+    // Piatko 1997 (IEEE TVCG 3(4)): die Anpassung gilt je Fixationspunkt über 1° (§4.2: das Bild der Fovea in Pixeln von 1°, Breite
+    // S = 2·tan(θ/2) ÷ 0,01745, Kasten-Filter), korrigiert um den SCHLEIER der Blendung im Auge (§5.1, Holladay 1926, Moon &
+    // Spencer 1945: La = 0,913·L_i + L_v, L_v = 0,087 · Σ L_j·cos θ_ij/θ_ij² ÷ Σ cos θ_ij/θ_ij², Gl. 9 und 12). Drei kleine
+    // Pässe je Bild: die Fovea (1°, 4×4 bilineare Abtastungen je Texel), die Zellen (`zelle` × `zelle` Fovea-Texel, ihr Mittel)
+    // und die Anpassung (je Fovea-Texel Gl. 9: das Nahfeld Texel für Texel, das Fernfeld Zelle für Zelle). Die Blende je Pixel ist das Gesetz der Belichtung an der Karte
+    // seiner Anpassung (E = La × π ÷ 0,18): die Stützstellen `v` (welt-licht `belichtungOrt`, `_ortAdaptionSetzen`) log-linear
+    // gelesen, 2^v — zwischen der Blende des Messers (der Korb) und der Nacht des Orts ohne seine Leuchten. Neben der Flamme hebt
+    // ihr Schleier die Anpassung: dort öffnet das Auge nicht. Ohne Stufe (`an` 0) zeichnet kein Pass, die Blende ist 1.
+    // Bis hier sah das Auge die ganze Nacht mit der Blende des Feuers: Hang, Dach und Weg abseits des Korbs lagen schwarz
+    // (Fresnid Uhr 0,02, GTX 1050: 52 % des Bilds unter Luma 6, der Messer las 0,10 lx am Pool gegen 8,2·10⁻⁴ lx des Himmels).
+    _ortAdaption(pp, farbe) {
+        const T = THREE.TSL;
+        const U =
+            this._ortAdaptionU ||
+            (this._ortAdaptionU = {
+                an: T.uniform(0),
+                lo: T.uniform(0),
+                schritt: T.uniform(1),
+                v0: T.uniform(new THREE.Vector4()),
+                v1: T.uniform(new THREE.Vector4()),
+                tan: T.uniform(new THREE.Vector2(1, 1)),
+                fovea: T.uniform(new THREE.Vector2(1, 1)),
+                zellen: T.uniform(new THREE.Vector2(1, 1)),
+                laeufe: 0,
+            });
+        if (!pp) return U;
+        const Quad = pp._quadMesh && pp._quadMesh.constructor;
+        if (typeof Quad !== "function" || typeof THREE.TempNode !== "function" || !THREE.NodeUpdateType)
+            throw new Error("ORT-ADAPTION: Quad der Post-Kette, TempNode oder NodeUpdateType fehlt (Vendor-Drift)");
+        const OA = AnazhRealm.ORT_ADAPTION;
+        const { Fn, float, vec2, vec3, vec4, texture, screenUV, luminance } = T;
+        // die Ziele sind Halb-Float: L × k (`_vorBelichtung`) endet am Deckel 32 768 unter dem Format (65 504)
+        const realm = this;
+        const ziel = (name) => {
+            const z = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+            z.name = z.texture.name = name;
+            z.texture.minFilter = z.texture.magFilter = THREE.LinearFilter;
+            z.texture.generateMipmaps = false;
+            return z;
+        };
+        const [zF, zS, zA] = [ziel("ort:fovea"), ziel("ort:zelle"), ziel("ort:anpassung")];
+        const quad = (name, frag) => {
+            const m = new THREE.MeshBasicNodeMaterial();
+            m.name = name;
+            m.fog = false;
+            m.depthTest = false;
+            m.depthWrite = false;
+            m.fragmentNode = frag;
+            const q = new Quad(m);
+            q.name = name;
+            return q;
+        };
+        // die Fovea: je Texel (1°) 4×4 bilineare Abtastungen über seine Fläche (jede mittelt 2×2 Pixel) — der Kasten-Filter (§4.2)
+        const bild = texture(farbe.value);
+        let fovea = null;
+        for (const dy of [-0.375, -0.125, 0.125, 0.375])
+            for (const dx of [-0.375, -0.125, 0.125, 0.375]) {
+                const l = luminance(bild.sample(screenUV.add(vec2(dx, dy).div(U.fovea))).rgb);
+                fovea = fovea ? fovea.add(l) : l;
+            }
+        const qF = quad("ort:fovea", vec4(vec3(fovea.mul(1 / 16)), 1));
+        const foveaT = texture(zF.texture);
+        const zelleT = texture(zS.texture);
+        // die Ganzzahlen der Texel-Rechnung stehen als int (eine Zahl ohne Typ wäre float: i32 gegen f32 bricht den Shader)
+        const [Z, N, null_, eins] = [T.int(OA.zelle), T.int(OA.nah), T.int(0), T.int(1)];
+        const fGr = T.ivec2(U.fovea);
+        const imFeld = (p) =>
+            p.x
+                .greaterThanEqual(null_)
+                .and(p.y.greaterThanEqual(null_))
+                .and(p.x.lessThan(fGr.x))
+                .and(p.y.lessThan(fGr.y));
+        const klemm = (p) => T.max(T.min(p, fGr.sub(eins)), T.ivec2(null_, null_));
+        // die Zellen des Fernfelds: je Zelle das Mittel ihrer Z × Z Fovea-Texel (r) und ihre Zahl im Feld (g)
+        const qS = quad(
+            "ort:zelle",
+            Fn(() => {
+                const c = T.ivec2(screenUV.mul(U.zellen).floor());
+                const [s, n] = [float(0).toVar(), float(0).toVar()];
+                T.Loop(OA.zelle, OA.zelle, ({ i, j }) => {
+                    const p = c.mul(Z).add(T.ivec2(j, i));
+                    const d = imFeld(p).select(float(1), float(0));
+                    s.addAssign(foveaT.load(klemm(p)).r.mul(d));
+                    n.addAssign(d);
+                });
+                return vec4(s.div(n.max(1)), n, 0, 1);
+            })()
+        );
+        // die Richtung eines Schirm-Punkts im Raum der Kamera (y nach unten wie `screenUV`; die Winkel sind symmetrisch) und das
+        // Gewicht der Gl. 9 zwischen zwei Richtungen: cos θ ÷ θ² (θ aus der Sehne, 2·asin(|a − b| ÷ 2): genau auch bei 1°)
+        const richtung = (uv) =>
+            vec3(uv.x.mul(2).sub(1).mul(U.tan.x), float(1).sub(uv.y.mul(2)).mul(U.tan.y), float(-1)).normalize();
+        const gewichtVon = (a, b) => {
+            const th = T.asin(a.sub(b).length().mul(0.5).min(1)).mul(2);
+            return T.dot(a, b).max(0).div(th.mul(th).max(1e-8));
+        };
+        // die Anpassung je Fovea-Texel i: das Nahfeld (die (2·`nah` + 1)² Zellen um die Zelle von i) Texel für Texel ohne i
+        // selbst, das Fernfeld Zelle für Zelle mit dem Gewicht ihrer Mitte × ihrer Zahl — gegen die volle Summe über jedes Texel
+        // (Gl. 9 bei 1°, offline am Bild der Kamera weit) p5 0,983 · Median 1,003 · p95 1,036 (das Raster 24 × 16 davor: 0,04–7,7);
+        // im Shader zurückgelesen (GTX 1050, 28 Punkte): gegen die Emulation 0,999–1,000, gegen die volle Summe 0,92–1,04
+        const nahN = (2 * OA.nah + 1) * OA.zelle;
+        const qA = quad(
+            "ort:anpassung",
+            Fn(() => {
+                const pi = T.ivec2(screenUV.mul(U.fovea).floor());
+                const di = richtung(vec2(pi).add(0.5).div(U.fovea)).toVar();
+                const ci = pi.div(Z);
+                const [summe, gewicht] = [float(0).toVar(), float(0).toVar()];
+                T.Loop(nahN, nahN, ({ i, j }) => {
+                    const p = ci.sub(N).mul(Z).add(T.ivec2(j, i));
+                    const selbst = p.x.equal(pi.x).and(p.y.equal(pi.y));
+                    const w = imFeld(p)
+                        .and(selbst.not())
+                        .select(gewichtVon(di, richtung(vec2(p).add(0.5).div(U.fovea))), float(0));
+                    summe.addAssign(foveaT.load(klemm(p)).r.mul(w));
+                    gewicht.addAssign(w);
+                });
+                T.Loop(T.int(U.zellen.y), T.int(U.zellen.x), ({ i, j }) => {
+                    const c = T.ivec2(j, i);
+                    const nah = c.x.sub(ci.x).abs().lessThanEqual(N).and(c.y.sub(ci.y).abs().lessThanEqual(N));
+                    const z = zelleT.load(c);
+                    const dj = richtung(
+                        vec2(c)
+                            .mul(OA.zelle)
+                            .add(OA.zelle / 2)
+                            .div(U.fovea)
+                    );
+                    const w = nah.select(float(0), gewichtVon(di, dj).mul(z.g));
+                    summe.addAssign(z.r.mul(w));
+                    gewicht.addAssign(w);
+                });
+                const la = foveaT
+                    .load(pi)
+                    .r.mul(OA.fovea)
+                    .add(summe.div(gewicht.max(1e-12)).mul(OA.schleier));
+                return vec4(vec3(la), 1);
+            })()
+        );
+        const VB = this._vorBelichtung();
+        class OrtAdaption extends THREE.TempNode {
+            constructor() {
+                super("float");
+                this.updateBeforeType = THREE.NodeUpdateType.FRAME;
+                this._generation = 0;
+            }
+            updateBefore(frame) {
+                if (U.an.value === 0) return;
+                const r = frame.renderer;
+                const sch = realm._schirm();
+                const cam = realm.state.camera;
+                const ty = Math.tan(((cam && cam.fov ? cam.fov : 75) * Math.PI) / 360),
+                    tx = (ty * sch.breite) / Math.max(1, sch.hoehe);
+                U.tan.value.set(tx, ty);
+                const fw = Math.max(1, Math.round((2 * tx) / OA.gradRad)),
+                    fh = Math.max(1, Math.round((2 * ty) / OA.gradRad));
+                U.fovea.value.set(fw, fh);
+                const [zw, zh] = [Math.ceil(fw / OA.zelle), Math.ceil(fh / OA.zelle)];
+                U.zellen.value.set(zw, zh);
+                for (const [z, w, h] of [
+                    [zF, fw, fh],
+                    [zS, zw, zh],
+                    [zA, fw, fh],
+                ])
+                    if (z.width !== w || z.height !== h) {
+                        z.setSize(w, h);
+                        r.initRenderTarget(z);
+                        r._textures.get(z.texture).generation = z.name + ":" + ++this._generation;
+                    }
+                bild.value = farbe.value;
+                const vor = r.getRenderTarget(),
+                    mrt = r.getMRT(),
+                    rof = r.getRenderObjectFunction(),
+                    autoClear = r.autoClear;
+                r.setMRT(null);
+                r.setRenderObjectFunction(null);
+                r.autoClear = true;
+                for (const [z, q] of [
+                    [zF, qF],
+                    [zS, qS],
+                    [zA, qA],
+                ]) {
+                    r.setRenderTarget(z);
+                    q.render(r);
+                }
+                r.setRenderTarget(vor);
+                r.setMRT(mrt);
+                r.setRenderObjectFunction(rof);
+                r.autoClear = autoClear;
+                U.laeufe++;
+            }
+            setup(builder) {
+                farbe.build(builder);
+                // die Karte der Anpassung (÷ k: Leuchtdichte der Welt) → die Stufen des Gesetzes, log-linear zwischen den Stützstellen;
+                // ohne Stufe (`an` 0) die Blende 1 (ein `If` hier im Bau des Knotens hätte keinen Stapel: es fiel still)
+                const la = texture(zA.texture).sample(screenUV).r.div(VB.k);
+                const x = T.log2(la.mul(Math.PI / 0.18).max(1e-30))
+                    .sub(U.lo)
+                    .div(U.schritt)
+                    .clamp(0, 7);
+                const vs = [U.v0.x, U.v0.y, U.v0.z, U.v0.w, U.v1.x, U.v1.y, U.v1.z, U.v1.w];
+                let v = null;
+                vs.forEach((vi, i) => {
+                    const h = float(1).sub(x.sub(i).abs()).max(0).mul(vi);
+                    v = v ? v.add(h) : h;
+                });
+                return T.select(U.an.notEqual(float(0)), T.exp2(v), float(1));
+            }
+        }
+        return new OrtAdaption();
+    }
+
     // DIE ZEITLICHE HOCHSKALIERUNG (K50, TAAU): die Szene rendert in der EINEN Szenen-Skala (`_szeneSkalaWirk`, der
     // Szenen-Pass `setResolutionScale`), die zeitliche Auflösung löst auf die AUSGABE-Auflösung auf. Die Kamera springt je Frame
     // um einen Halton-Versatz in EINGANGS-Pixeln (die Folge des Knotens, `setViewOffset` mit der Eingangs-Größe), jedes
@@ -2611,8 +2823,14 @@ class AnazhRealm_bild_kosten {
             // Bestrahlung in Welt-Einheiten). Es ist die EINE Sättigung der Kette und nur ein Knoten der Nacht: am Tag
             // (`nightFactor` 0) fällt der Zweig (`nurBeiStaerke`), das Bild geht unberührt in die Tonkurve.
             const gesehen = combined.add(nurBeiStaerke(this._nachtAuge(combined), u.nightFactor));
+            // DIE ÖRTLICHE ADAPTION (`_ortAdaption`): die Blende je Pixel über der des Orts — 1, wo das Auge den Ort sieht wie der
+            // Messer, bis zur Nacht ohne die Leuchten, wo es einen dunklen Fleck ansieht; jede Ausgabe trägt sie
+            const ortBlende = this._ortAdaption(pp, sceneColor);
             // das Ende der Vor-Belichtung (`_vorBelichtung`): die Kette gibt L weiter, die Tonkurve des Renderers belichtet
-            const graded = gesehen.max(vec3(0, 0, 0)).div(VB.k);
+            const graded = gesehen
+                .max(vec3(0, 0, 0))
+                .div(VB.k)
+                .mul(ortBlende);
             // DIE FARBSICHT (spielgang.K4, `AnazhRealm.FARBSICHT`): die Daltonisierung als die LETZTE Abbildung des Lichts vor der
             // Tonkurve, Δ = v · max(e · Bild, 0) — Weiß-treu (Grau trägt e = 0) und je Seite linear: sie vertauscht mit dem Versatz
             // der Tonkurve (PBR Neutral zieht unter ihrem Knie nur einen grauen Sockel ab), im Mittelbereich ist sie dieselbe wie
@@ -2632,12 +2850,14 @@ class AnazhRealm_bild_kosten {
                 farbsicht: gesehen
                     .add(farbsichtDelta)
                     .max(vec3(0, 0, 0))
-                    .div(VB.k),
+                    .div(VB.k)
+                    .mul(ortBlende),
                 // die Welt durch die Zapfen einer Art: der Himmel mit (das Tier sieht ihn), dieselbe Skala ÷ k
                 auge: u.augeBild
                     .mul(gesehen)
                     .max(vec3(0, 0, 0))
-                    .div(VB.k),
+                    .div(VB.k)
+                    .mul(ortBlende),
             };
 
             // Die Ausgabe-Wandlung (die Tonkurve Khronos PBR Neutral + sRGB, `_ensureRenderer`) macht die Pipeline selbst im
@@ -3172,6 +3392,19 @@ AnazhRealm.FLACKER = Object.freeze({ kante: 0.02, rate: 0.125, an: Object.freeze
 // Sicht (× `_godrayFrameGate` × Sonne im Bild, `_loopRender`) — Licht, nie Last (sonnenbahn: bis hier zog der Regler sie zwischen
 // 0 und 0,8 mit der Bildzeit, `_godrayScale`; die Stufe kostet nur, wenn sie zeigt, dazwischen sparte er nichts und pumpte das Bild).
 AnazhRealm.GODRAY = Object.freeze({ skala: 0.25, schritte: 20, pegel: 0.8 });
+// DIE ÖRTLICHE ADAPTION (`_ortAdaption`, Larson, Rushmeier, Piatko 1997): `gradRad` das Feld der Fovea (1° = 0,01745 rad, §4.2 Gl. 1),
+// `fovea` und `schleier` die Anteile der Anpassung (0,913 und 0,087, §5.1 Gl. 9/12, Holladay-Konstante K 0,0096); die Summe der
+// Gl. 9 je Fovea-Texel: Zellen aus `zelle` × `zelle` Texeln, das Nahfeld die (2·`nah` + 1)² Zellen um die eigene Texel für Texel
+// (offline gegen die volle Summe: nah 1 p5–p95 0,983–1,036, nah 2 0,984–1,023), `knoten` die Stützstellen des Gesetzes
+// (welt-licht `belichtungOrt`, zwei vec4 der Kette).
+AnazhRealm.ORT_ADAPTION = Object.freeze({
+    gradRad: 0.01745,
+    fovea: 0.913,
+    schleier: 0.087,
+    zelle: 4,
+    nah: 1,
+    knoten: 8,
+});
 // Der Kamera-Sprung der zeitlichen Auflösung (K68, `_traaReprojektion`): weiter in EINEM Frame beginnt die Geschichte neu und
 // läuft als Mittel an — der Wagen bei 200 km/h und 15 fps legt 3,7 m je Frame zurück, ein Tor oder ein Umsetzen viele Meter.
 AnazhRealm.ZEIT_SPRUNG_M = 6;

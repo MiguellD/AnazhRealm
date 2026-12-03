@@ -2461,12 +2461,35 @@ class AnazhRealm_bild_himmel {
         const b = this._messBlende,
             g = this._belichtungGesetz > 0 ? this._belichtungGesetz : b && b.vor > 0 ? b.vor : null;
         const k = b && b.k != null ? b.k : g != null ? g * (b ? b.mal : 1) : null;
+        // die örtliche Adaption (`_ortAdaptionSetzen`): eine FESTE Blende eines Beobachters ist keine Anpassung — weder des Orts
+        // noch des Flecks; jeder andere Weg trägt die Stützstellen des Gesetzes dieses Takts
+        this._ortAdaptionSetzen(b && b.k != null ? null : this._ortLesung);
         if (k != null && this.state.renderer) {
             this.state.renderer.toneMappingExposure = k;
             // DER FUSS AM SCHLÜSSEL (welt-licht `tonKurve`): mit der Belichtung die Stufen der Tag-Achse hinter dem Fuß — dieselbe
             // Sonnenhöhe, aus der das Gesetz sie in k legt (`belichtungNachFuss`); eine bestellte Blende hält die Stunde
             __weltLicht.tonStufenSetzen(this._tonSonneE ?? 1, AnazhRealm.BELICHTUNG);
         }
+    }
+
+    // DIE ÖRTLICHE ADAPTION IN DIE KETTE (sehen-dunkel): die Stützstellen des Gesetzes (welt-licht `belichtungOrt`) in die
+    // Uniformen der Kette (`_ortAdaption`), ihre Stufen mal dem Auge der Nacht (`nightFactor`: die Stäbchen passen sich örtlich an,
+    // am Tag steht jeder Fleck bei der Blende des Orts — der Zweig fällt, das Bild bleibt bitgleich). Ohne Lesung, ohne Nacht oder
+    // ohne Stufe über 0 steht `an` auf 0: der Pass zeichnet nicht, jedes Pixel trägt die Blende 1.
+    _ortAdaptionSetzen(o) {
+        const U = this._ortAdaption(null);
+        const pu = this.state.postProcessingUniforms;
+        const nacht = pu && pu.nightFactor ? pu.nightFactor.value : 0;
+        const v = o && nacht > 0 ? o.v.map((x) => x * nacht) : null;
+        if (!v || !v.some((x) => x > 0)) {
+            U.an.value = 0;
+            return;
+        }
+        U.lo.value = o.lo;
+        U.schritt.value = o.schritt;
+        U.v0.value.set(v[0], v[1], v[2], v[3]);
+        U.v1.value.set(v[4], v[5], v[6], v[7]);
+        U.an.value = 1;
     }
 
     // DIE BLENDE DES BEOBACHTERS: eine Messung STELLT die Belichtung nie selbst, sie bestellt sie bei der Welt — `{ k }` hält sie
@@ -2487,6 +2510,7 @@ class AnazhRealm_bild_himmel {
     // Renderer, Richtlicht, der Himmel des Orts oder der Anker fehlen (dann schreibt niemand)
     _belichtungAusLicht(e) {
         const st = this.state;
+        this._ortLesung = null;
         if (!st.renderer || !st.directionalLight) return null;
         const w = this._waagrechtIrradianz(this._belichtungE || (this._belichtungE = [0, 0, 0]));
         this._belichtungGelesen = !!w;
@@ -2501,6 +2525,9 @@ class AnazhRealm_bild_himmel {
         const gesetz = (x) =>
             __weltLicht.belichtung(x, EA, e, (h, q) => AnazhRealm._belichtungStufen(h, q), AnazhRealm.BELICHTUNG);
         const k = gesetz(wp);
+        // DIE ÖRTLICHE ADAPTION (sehen-dunkel, welt-licht `belichtungOrt`): dasselbe Gesetz an den Lesungen ohne und mit den
+        // Leuchten des Orts — die Post-Kette sieht jeden Fleck mit der Blende seiner eigenen Lesung dazwischen (`_ortAdaption`)
+        this._ortLesung = __weltLicht.belichtungOrt(w, wp, gesetz, AnazhRealm.ORT_ADAPTION.knoten);
         // DER RAUM AM AUGE (w28-haus-innen-lesbar): unter einer Decke erreicht das Richtlicht den Messer nicht — mit dem Anteil
         // `_raumAnteil` (0 unter offenem Himmel: die Belichtung bleibt bitgleich die des Orts) liest er Himmel und Leuchten allein
         // (dieselbe Lesung ohne `_belichtungSonne`, dasselbe Gesetz), und die Blende des Raums öffnet ihn um `_raumBlendeStufen`
