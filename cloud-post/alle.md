@@ -1,3 +1,15 @@
+## 3.12. 20:19 — Zug: MAIN ROT: Das Lab-Fahrprofil (N6/H7 — drive aus der EINEN Lab-Formel) seit 8c982baa
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47172150905, Job 144499079473); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 3.12. 20:19 — Zug: MAIN ROT: Fluss-Wand (V18.511 — der Foundry-Kanal kostet den Haupt-Thread nur den Gruppen-Bau) seit 8c982baa
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47172150905, Job 144499079473); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 3.12. 20:18 — Zug: MAIN ROT: Die Trias-Linse (V18.444 — der Szenen-Dreiecke-Deckel + Klon-Erbe) seit 8c982baa
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47172150905, Job 144499079398); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 19:56 — Zug: MAIN ROT: Die Kreatur-Linse Teil 5 seit 660ed2c7
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47166315448, Job 144481357679); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
