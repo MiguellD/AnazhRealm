@@ -2149,6 +2149,7 @@ hauptLauf(async () => {
             fremdBauten: 0,
             gtWeg: 76.4,
             quellenGasse: 5,
+            lichtLuecken: { n: 0, fern: { x: 0, z: 0, d: 97.4, soll: 103.6, t: 0.94 } },
             poolGasse: 4,
             poolPlaetze: 4,
         });
@@ -2221,10 +2222,23 @@ hauptLauf(async () => {
                 reihe,
                 hfov
             );
+            // DIE DECKUNG (haus-planum-1, fachwerk `lichtLuecken`): ein Weg von 300 m, das Herdfeuer (R aus dem Gesetz) am Anfang
+            // und 100 m weiter, Häuser 20 m neben dem Weg bei 150 m und 10 m neben seinem Ende — bis 2 R hinter dem zweiten Feuer
+            // ist jeder Punkt gedeckt, der Rest des Wegs und das letzte Haus sind die Lücke (ROT, beim fernsten Punkt); ein drittes
+            // Feuer bei 250 m schließt sie (grün); ohne das letzte Haus endet der Ort bei 150 m, der Weg dahinter ist Landstraße (grün)
+            const Rf = FC.LICHT_GESETZ.feuer.reichweiteM;
+            const lang = [];
+            for (let x = 0; x <= 300; x += 2) lang.push([x, 0]);
+            const hof = [[150, 20, 5], [300, 10, 5]];
+            const loch = FC.lichtLuecken([[0, 0, Rf], [100, 0, Rf]], lang, hof, [0, 0]);
+            const zu3 = FC.lichtLuecken([[0, 0, Rf], [100, 0, Rf], [250, 0, Rf]], lang, hof, [0, 0]);
+            const land = FC.lichtLuecken([[0, 0, Rf], [100, 0, Rf]], lang, hof.slice(0, 1), [0, 0]);
+            const offen = lang.filter(([x]) => x > 100 + 2 * Rf).length + 1;
+            const vl = ortVerdikt(Object.assign({}, gut, { lichtLuecken: loch })).join(" · ");
             const vg = ortVerdikt(Object.assign({}, gut, { quellenGasse: 3, poolGasse: 0 })).join(" · ");
             const vp = ortVerdikt(Object.assign({}, gut, { quellenGasse: 4, poolGasse: 1 })).join(" · ");
             check(
-                "Selbst-Test 16: die Gasse sieht die Laternen am Weg, ein Haus verdeckt sie, ohne Quellen bleibt 0, die Wandlaterne zählt an der Wand zum Weg und nie an der Rückwand, das Verdikt nennt Gasse und Pool",
+                "Selbst-Test 16: die Gasse sieht die Laternen am Weg, ein Haus verdeckt sie, ohne Quellen bleibt 0, die Wandlaterne zählt an der Wand zum Weg und nie an der Rückwand, das Verdikt nennt die Lücke über 2 R ROT (drei sichtbare Quellen allein nie) und den Pool",
                 frei.n >= 4 &&
                     zu.n < frei.n &&
                     zu.verdeckt > 0 &&
@@ -2232,7 +2246,13 @@ hauptLauf(async () => {
                     vorn.n === 3 &&
                     hinten.n === 0 &&
                     hinten.verdeckt === 3 &&
-                    /Dorf-Licht der Gasse nachts 3 sichtbare Quellen/.test(vg) &&
+                    loch.n === offen &&
+                    offen > 0 &&
+                    loch.fern.x === 300 &&
+                    zu3.n === 0 &&
+                    land.n === 0 &&
+                    new RegExp(`Dorf-Licht nachts ${offen} Weg-Punkte und Häuser weiter als die doppelte Reichweite`).test(vl) &&
+                    !/Dorf-Licht/.test(vg) &&
                     /Licht-Pool der Gasse nachts 0/.test(vg) &&
                     /Licht-Pool der Gasse nachts 1 Quellen des Orts \(Soll ≥ 4\)/.test(vp),
                 JSON.stringify({
@@ -2242,6 +2262,11 @@ hauptLauf(async () => {
                     leer: leer.n,
                     wandVorn: vorn.n,
                     wandHinten: hinten.n,
+                    loch: loch.n,
+                    offen,
+                    zu3: zu3.n,
+                    land: land.n,
+                    vl,
                 })
             );
             // Selbst-Test 16b (`poolZaehlen`, der Rang des Pools): vier sichtbare Laternen A 8 m · B 21 m · C 35 m · D 43 m, die
@@ -5087,7 +5112,7 @@ hauptLauf(async () => {
                                         (r._lichtDatumDerGestalt(q.id) || r._glutFlaeche(q.id) > 0) &&
                                         Math.hypot(q.x - anker.x, q.z - anker.z) < 250
                                 )
-                                .map((q) => [q.x, q.z]);
+                                .map((q) => [q.x, q.z, q.L.reichweiteM]); // (die Reichweite ihres Datums: die Deckung, fachwerk `lichtLuecken`)
                         const qs = brennend();
                         r._lichtZeitplan = () => 0;
                         let dunkel;
@@ -5102,6 +5127,7 @@ hauptLauf(async () => {
                             dunkel,
                             wege: (P.roads || []).map((w) => (w.pts || []).map((p) => [anker.x + p.x, anker.z + p.z])),
                             haeuser: dachW,
+                            mitte: [anker.x, anker.z],
                             hfov: 2 * Math.atan(Math.tan((st.camera.fov * Math.PI) / 360) * (16 / 9)),
                         };
                     }
@@ -5192,6 +5218,14 @@ hauptLauf(async () => {
                 verdeckt: g.verdeckt,
                 brennend: gi.qs.length,
                 schein: gassenLicht(gi.dunkel, gi.wege, gi.haeuser, gi.hfov).n,
+                // DIE DECKUNG (haus-planum-1, das Ziel statt der Zahl): jeder Weg-Punkt und jede Mitte eines Hauses gegen die brennenden
+                // Quellen des Orts und ihre Reichweite — dasselbe Gesetz, das das Licht des Orts setzt (fachwerk `lichtLuecken`)
+                luecken: FC.lichtLuecken(
+                    gi.qs,
+                    [].concat(...gi.wege),
+                    gi.haeuser.map((h) => [h.cx, h.cz, Math.hypot(h.ex, h.ez)]),
+                    gi.mitte
+                ),
             };
             if (g.pose)
                 Object.assign(
@@ -5499,6 +5533,7 @@ hauptLauf(async () => {
             gtSteckt: gtO.steckt || null,
             gtEnde: gtO.endeNachS,
             quellenGasse: outO.gasse ? outO.gasse.n : null,
+            lichtLuecken: outO.gasse ? outO.gasse.luecken : null,
             poolGasse: outO.gasse ? outO.gasse.poolOrt : null,
             poolPlaetze: outO.gasse ? outO.gasse.plaetze : null,
         });

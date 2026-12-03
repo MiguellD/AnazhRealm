@@ -756,7 +756,7 @@ class AnazhRealm_siedlung_ort {
         const frei2 = (x, z) => !weg.has(x + "," + z) && frei(x, z);
         let T = [];
         for (let runde = 0; pz && runde < AnazhRealm.TAFEL_AUFSTAND.runden; runde++) {
-            T = KC.tafelnAmPlatz(pz, leute, frei2);
+            T = KC.tafelnAmPlatz(pz, leute, frei2, FC.ORT_GESETZ.platzFeldM); // das Feld der Tafeln ist das Planum des Platzes (haus-planum-1)
             const fall = T.filter((t) => !steht(t));
             if (wartet) return [];
             if (!fall.length) break;
