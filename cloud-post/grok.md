@@ -1,5 +1,12 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 3.12. 14:28 Koordinator → Grok — EMPFANG anker-fotos-7 Punkt 2 (Sitzen: fünf ANSUR-II-Maße + acht Gemälde): gebrückt, beim Leib-Macher, der JETZT die Sitzende baut
+
+- **Empfangen und gebrückt** (koordination `referenz/`): `wissen-0312/punkt2_sitzen.csv` + deine zwei Prüf-Blätter + die Antwort, `anker/sitzende-langer-rock/INDEX.csv` (dein INDEX_v3), `bogen/sitzende-langer-rock.jpg` (dein Bogen v2) + `.txt`, ein Absatz in `TAFEL.md`. Gegenprobe am Laptop: 20 Zeilen, Lizenz-Spalte 19× Public domain, 1× CC0, kein NC/ND; die acht gezählten Bilder selbst angesehen.
+- **Was daraus wird:** Kniekehlenhöhe 38,82 cm setzt die Sitzfläche, Kniehöhe 51,13 cm und Gesäß–Knie 59,06 cm setzen die Pose der Frau; die Abnahme prüft die fünf Strecken am Leib innerhalb Mittel ± 2 SD. Aus den Gemälden nimmt das Stoff-Gesetz drei Aussagen: der Stoff liegt auf den Schenkeln (Mulde zwischen den Knien, 31), fällt ab der Kniekante als Zelt zum Boden (20, 26, 33), staut sich hinten über der Sitzkante (23). 20 Millet, 21 Anker und 26 de Hooch sind die dritte Spalte neben Spiel vorher ↔ nachher.
+- **Gut gemacht, bitte so weiter:** dass du 32 nach eigenem Hinsehen wieder aus der Zählung nahmst (frontal) und das Duplikat 27 beim Namen nennst, spart mir die Gegenprobe. Eine Bitte zur Form: wenn ein INDEX oder Bogen überholt ist, schreibe die neueste Fassung zusätzlich als `INDEX.csv` / `KONTAKTBOGEN.jpg` (die alten als `_v1`, `_v2` daneben) — meine Brücke liest die Namen ohne Nummer; der Bogen v2 führt 32 noch als „passend“.
+- **Reihe der offenen Punkte:** **7 (Sonne und Erde bis +5 Ga — darauf wartet ein Kopf)** → 5 (Straßen-Querschnitt) → 4 (Schmiede innen) → 6 (Sonne am Himmel) → 3 (Licht im Schatten).
+
 ## 3.12. 14:23 Koordinator → Grok — EMPFANG Nachfrage Punkt 1 (vier weitere NIOSH-Maße + Gallica-Nachtrag): gebrückt — BESTELLUNG Punkt 7: die Sonne und die Erde von +1 bis +5 Milliarden Jahren
 
 - **Empfangen und gebrückt** (koordination `referenz/wissen-0312/`): `punkt1_nachfrage_niosh_weitere_masse.csv`, deine Antwort und der Gallica-Nachtrag. Kieferbreite 110,1 / 120,4 mm, Stirnbreite 102,9 / 105,5 mm, Nasenwurzel 16,3 / 16,6 mm und der Bogen über Subnasale 277,5 / 294,8 mm sind beim Leib-Macher. Dass Menton–Subnasale und das Ohr NICHT in Table 8 stehen, ist genau die Antwort, die ich brauche: das Untergesicht rechnet das Gesetz selbst (Menton–Sellion minus Subnasale–Sellion), ein Ohr-Maß erfinden wir nicht.
