@@ -3822,9 +3822,9 @@ async function abdruckBefehl() {
 // die schnellen Teams führen fortlaufend in EINEN Stamm, kein Zweig lebt einen Tag) ──────────────────────────────────────────
 // Bis hier erreichte die Arbeit eines Geräts die offene Welt der anderen erst über Kopf → Puls → Zug → main → von Hand holen → neu
 // laden, und den Bruch einer Landung nannte die CI Minuten bis Stunden später. `folge` holt main im Takt und führt ihn in den
-// Arbeitsbaum — FAIL-CLOSED: ein Konflikt mit dem eigenen Zweig hält VOR dem ersten Griff (`git merge-tree`), eigene ungebuchte
+// Arbeitsbaum — FAIL-CLOSED: ein Konflikt mit dem eigenen Zweig hält VOR dem ersten Griff (`folgeKonflikt`), eigene ungebuchte
 // Arbeit an derselben Datei hält git selbst, der Baum bleibt ganz, der Grund steht beim Namen. Die offene Welt nimmt die Landung
-// in derselben Sitzung: das Buch eines Kerns tauscht heiß (`/tausch`, die EINE Tür `kernTausch`), eine andere Datei der Seite
+// in derselben Sitzung: das Buch eines Kerns und des Stamms tauscht heiß (`/tausch`: `kernTausch`, `stammTausch`), eine andere Datei der Seite
 // lädt sie neu (`/reload`), alles Übrige berührt sie nicht. Davor und danach liest `folge` die Stimme der Welt selbst — das
 // Bruch-Buch, den Wurf des Loops (`__werkWurf`), die Arbeit am Schirm, die Bildzeit: ein neuer Bruch, ein Wurf oder ein Sprung
 // der Arbeit steht ROT beim Namen der Landungen, in der Konsole UND als Streifen über dem Spiel (`_kernBanner`).
@@ -4036,6 +4036,62 @@ async function folgeRuhe(stand) {
     }
     return s.fehlt ? s : { ...s, fenster, ruhig };
 }
+// GIT IN EINEM BAUM (die Probe der Folge und ihr Selbsttest): `git(arg, env)` → { status, stdout, stderr }, ohne Shell
+const folgeGit = (cwd) => (arg, env) =>
+    require("child_process").spawnSync("git", arg, {
+        cwd,
+        encoding: "utf8",
+        maxBuffer: 1 << 28,
+        env: env ? { ...process.env, ...env } : process.env,
+    });
+// DIE PROBE DER LANDUNG AN JEDER git-FASSUNG (3.12., OMEN git 2.30.1: `merge-tree --write-tree` gibt es erst ab 2.38 — die Folge
+// hielt an jeder Landung mit einem „Konflikt“, der ein `usage:` war): null — die Landung mischt sich sauber; { an: [Pfade] } — ein
+// Konflikt beim Namen; { werkzeug } — git selbst warf (nie als Konflikt verkleidet, mit seiner Fassung). Ist HEAD Vorfahr des Ziels
+// (die Folge-Welt ohne eigene Commits), ist kein Konflikt möglich: keine Probe. Sonst der Dreiweg in einem WEGWERF-Index
+// (`read-tree -m --aggressive`, der Arbeitsbaum bleibt unberührt): je ungemischtem Pfad die drei Fassungen durch `merge-file` —
+// ein Rest oder eine fehlende Fassung (gelöscht ↔ geändert) ist ein Konflikt an diesem Pfad
+function folgeKonflikt(git, basis, ziel) {
+    if (git(["merge-base", "--is-ancestor", "HEAD", ziel]).status === 0) return null;
+    const fs = require("fs");
+    const os = require("os");
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "folge-probe-"));
+    const werkzeug = (g, was) => {
+        const v = git(["--version"]).stdout.trim();
+        return { werkzeug: `git ${was} (${v}): ${String(g.stderr || g.stdout || "").trim().split("\n")[0]}` };
+    };
+    try {
+        const env = { GIT_INDEX_FILE: path.join(tmp, "index") };
+        const lesen = git(["read-tree", "-m", "--aggressive", basis, "HEAD", ziel], env);
+        if (lesen.status !== 0) return werkzeug(lesen, "read-tree");
+        const offen = git(["ls-files", "-u", "-z"], env);
+        if (offen.status !== 0) return werkzeug(offen, "ls-files");
+        const je = new Map();
+        for (const z of offen.stdout.split("\0").filter(Boolean)) {
+            const [kopf, pfad] = z.split("\t");
+            const [, sha, stufe] = kopf.split(" ");
+            (je.get(pfad) || je.set(pfad, {}).get(pfad))[stufe] = sha;
+        }
+        const an = [];
+        for (const [pfad, s] of je) {
+            if (!s[1] && s[2] && s[2] === s[3]) continue; // beide fügten dieselbe Datei hinzu
+            if (!s[1] || !s[2] || !s[3]) {
+                an.push(pfad);
+                continue;
+            }
+            const f = ["1", "2", "3"].map((n) => {
+                const blob = git(["cat-file", "blob", s[n]]);
+                const d = path.join(tmp, "stufe" + n);
+                fs.writeFileSync(d, blob.stdout);
+                return d;
+            });
+            const m = git(["merge-file", "-p", "--quiet", f[1], f[0], f[2]]);
+            if (m.status !== 0) an.push(pfad);
+        }
+        return an.length ? { an } : null;
+    } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+    }
+}
 // EIN SCHRITT DER FOLGE: null — der Baum trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
 async function folgeSchritt(lebt, von) {
     // `von` am Remote (origin/<zweig>) holt der Schritt selbst; ein lokaler Stand steht schon im Klon
@@ -4048,11 +4104,14 @@ async function folgeSchritt(lebt, von) {
     const landungen = gitText("log", "--no-merges", "--format=%h %an: %s", `${basis}..${ziel}`).split("\n").filter(Boolean).map((z) => z.slice(0, 150)); // prettier-ignore
     const o = { ziel, landungen, tat: [], rot: [], haelt: null };
     const dateien = folgeGeaendert(basis, ziel);
-    // der Konflikt mit dem eigenen Zweig hält, BEVOR git den Baum anfasst (`merge-tree` schreibt nur Objekte)
-    const probe = gitRuf("merge-tree", "--write-tree", "--name-only", "HEAD", ziel);
-    if (probe.status !== 0) {
-        const an = probe.stdout.split("\n\n")[0].split("\n").slice(1).filter(Boolean);
-        o.haelt = `Konflikt des eigenen Zweigs mit ${von} an ${an.join(", ") || gitZeile(probe)} — von Hand führen`;
+    // der Konflikt mit dem eigenen Zweig hält, BEVOR git den Baum anfasst (`folgeKonflikt`: ein Wegwerf-Index, nie der Baum)
+    const k = folgeKonflikt(folgeGit(root), basis, ziel);
+    if (k && k.werkzeug) {
+        o.haelt = `Werkzeug-Fehler der Probe (kein Konflikt): ${k.werkzeug}`;
+        return o;
+    }
+    if (k) {
+        o.haelt = `Konflikt des eigenen Zweigs mit ${von} an ${k.an.join(", ")} — von Hand führen`;
         return o;
     }
     // DIE FOLGE ÜBERLEBT EINEN main, DER NICHT STEHT (2.12. 23:13, main f2250502: die Welt stand 57 min nicht; die Schleife fiel am
@@ -4131,6 +4190,55 @@ async function folgeBefehl() {
         soll(["koerper-core.js", "stamm/dienst.js", ".github/workflows/check.yml", "spec/abnahme/soll-tafel.json"], "koerper", "", "stamm/dienst.js");
         soll(["stamm/siedlung-bewohner.js", "index.html"], "", "index.html", "stamm/siedlung-bewohner.js");
         soll(["index.html", "worlds/fachwerk/index.html", ".gitignore"], "", "index.html,worlds/fachwerk/index.html");
+        // DIE PROBE DER LANDUNG in einem Wegwerf-Klon: Vorlauf (keine Probe) · sauberer Dreiweg · echter Konflikt beim Pfad ·
+        // gelöscht ↔ geändert · ein Wurf von git ist ein Werkzeug-Fehler, nie ein Konflikt
+        {
+            const fs = require("fs");
+            const d = fs.mkdtempSync(path.join(require("os").tmpdir(), "folge-selbst-"));
+            const git = folgeGit(d);
+            const g = (...a) => {
+                const r = git(a);
+                if (r.status !== 0) throw new Error(`Selbsttest git ${a.join(" ")}: ${r.stderr}`);
+                return r.stdout.trim();
+            };
+            const schreib = (n, t) => fs.writeFileSync(path.join(d, n), t);
+            const zeilen = (n, a, b) => [...Array(n)].map((_, i) => (i === a ? b : "z" + i)).join("\n") + "\n";
+            try {
+                g("init", "-q", "-b", "basis");
+                g("config", "user.email", "folge@selbst");
+                g("config", "user.name", "folge");
+                schreib("a.txt", zeilen(20, -1));
+                schreib("b.txt", "b\n");
+                g("add", "-A");
+                g("commit", "-q", "-m", "basis");
+                const basis = g("rev-parse", "HEAD");
+                schreib("a.txt", zeilen(20, 2, "main"));
+                g("commit", "-q", "-am", "main");
+                const ziel = g("rev-parse", "HEAD");
+                const pruef = (wo, soll) => {
+                    const k = folgeKonflikt(git, g("merge-base", "HEAD", wo), wo);
+                    const ist = JSON.stringify(k && (k.werkzeug ? "werkzeug" : k.an));
+                    if (ist !== JSON.stringify(soll)) f.push(`folgeKonflikt ${JSON.stringify(soll)}: ${ist}`);
+                };
+                g("checkout", "-q", basis);
+                pruef(ziel, null); // Vorlauf: HEAD ist Vorfahr
+                g("checkout", "-q", "-b", "eigen", basis);
+                schreib("a.txt", zeilen(20, 17, "eigen"));
+                g("commit", "-q", "-am", "eigen sauber");
+                pruef(ziel, null); // sauberer Dreiweg in derselben Datei
+                schreib("a.txt", zeilen(20, 2, "anders"));
+                g("commit", "-q", "-am", "eigen Konflikt");
+                pruef(ziel, ["a.txt"]); // dieselbe Zeile, zwei Fassungen
+                g("checkout", "-q", "-b", "weg", basis);
+                g("rm", "-q", "a.txt");
+                g("commit", "-q", "-m", "weg");
+                pruef(ziel, ["a.txt"]); // gelöscht ↔ geändert
+                const k = folgeKonflikt(git, "0000000000000000000000000000000000000000", ziel);
+                if (!(k && k.werkzeug && /git read-tree \(git version/.test(k.werkzeug))) f.push(`folgeKonflikt Wurf: ${JSON.stringify(k)}`);
+            } finally {
+                fs.rmSync(d, { recursive: true, force: true });
+            }
+        }
         // WAS DIE WELT NEU MELDET: eine alte Zeile schweigt, eine neue steht beim Namen, derselbe Wurf zählt nicht zweimal
         const st = (vor, nach, soll, was) => {
             const z = stimmeNeu({ bruch: [], wurf: null, ...vor }, { bruch: [], wurf: null, ...nach }).join(" | ");
@@ -4173,7 +4281,7 @@ async function folgeBefehl() {
         urteil({ dreiecke: 600000 }, /500000 → 600000 Dreiecke/, "+20 % Dreiecke ROT beim Namen");
         urteil({ dc: 140, ms: 47 }, /Bildzeit springt: 30 → 47 ms/, "Bildzeit MIT der Arbeit ROT");
         urteil({ ms: 61 }, /Bildzeit springt: 30 → 61 ms/, "Bildzeit über dem Doppelten allein ROT");
-        return selbsttestEnde(f, "das Urteil der Folge: die Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke) nennt den Sprung, die Bildzeit nur mit ihr oder über dem Doppelten, die Mitlast steht beim Namen und urteilt nie; der Plan der Folge: das Buch eines Kerns tauscht heiß (zwei Dateien eines Kerns EIN Tausch), ein Buch des Stamms tauscht heiß (sein Gesetz neu, sein Zustand bleibt), eine Seite (index.html) lädt neu, Werkzeug · Soll · Blätter berühren die Welt nicht");
+        return selbsttestEnde(f, "das Urteil der Folge: die Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke) nennt den Sprung, die Bildzeit nur mit ihr oder über dem Doppelten, die Mitlast steht beim Namen und urteilt nie; der Plan der Folge: das Buch eines Kerns tauscht heiß (zwei Dateien eines Kerns EIN Tausch), ein Buch des Stamms tauscht heiß (sein Gesetz neu, sein Zustand bleibt), eine Seite (index.html) lädt neu, Werkzeug · Soll · Blätter berühren die Welt nicht; die Probe der Landung trägt an jeder git-Fassung (Vorlauf ohne Probe, Dreiweg im Wegwerf-Index, Konflikt beim Pfad, ein Wurf von git als Werkzeug-Fehler)");
     }
     const takt = Math.max(10, Number(opt("--takt", 60))) * 1000;
     const lebt = hat("lebt");
