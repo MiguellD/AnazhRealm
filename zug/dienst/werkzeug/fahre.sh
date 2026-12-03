@@ -120,8 +120,19 @@ NW=--nachwache
 [ "${FAHRT_NACHWACHE:-1}" = 0 ] && NW=
 l=$(sh "$W/zug.sh" landen "$K" $NW 2>&1)
 rc=$?
-[ $rc = 0 ] || rot landen "$(echo "$l" | tail -1)"
-say "$(echo "$l" | tail -1)"
+# EIN ROT NENNT SEINEN GRUND (z883, 3.12. 00:00:10: „FAHRT ROT landen:“ ohne ein Wort — jeder Weg in zug.cjs landen druckt eine
+# Zeile, also starb der Prozess vor seiner ersten; der Kandidat 1ce79ef2 mit grünem Puls fiel aus der Fahrt): stirbt die Stufe
+# stumm, ruft die Fahrt sie EINMAL laut noch einmal (landen ist ohne Nebenwirkung bis zum Push); das Wort ist die letzte
+# nicht-leere Zeile, sonst Ausgang und Länge der Ausgabe
+if [ $rc != 0 ] && [ -z "$(echo "$l" | tr -d '[:space:]')" ]; then
+    say "landen starb stumm (Ausgang $rc, ${#l} Zeichen Ausgabe) — ein zweiter Ruf"
+    l=$(sh "$W/zug.sh" landen "$K" $NW 2>&1)
+    rc=$?
+fi
+g=$(echo "$l" | grep -v '^[[:space:]]*$' | tail -1)
+[ -n "$g" ] || g="zug.sh landen endete mit Ausgang $rc ohne ein Wort (${#l} Zeichen Ausgabe)"
+[ $rc = 0 ] || rot landen "$g"
+say "$g"
 
 # Punkte: gemessen wird je Takt vom Radeon- und OMEN-Dienst, gebucht je Scheibe von buche.sh — EINE Buchung, EIN Schreiber im Baum
 # koordination. Die Stufe 6 dieser Fahrt (eine zweite Buchung im selben Baum: Merge ohne Seite, kein Wort bei gefallenem Push) stand
