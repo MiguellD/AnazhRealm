@@ -3389,7 +3389,10 @@ class AnazhRealm_siedlung_bewohner {
                 if (!b.leib || b.drinnen) continue;
                 const d2 = (b.leib.position.x - o.x) ** 2 + (b.leib.position.z - o.z) ** 2;
                 if (d2 < R2) sah = true;
-                if (d2 < g2) frist.set(b, KC.schreckZeit(b.same));
+                // DIE WACHE ANTWORTET AUF JEDE TAT, DIE SIE BEZEUGT (Meisterkarte 2 mensch.macht.recht#1): wer die Waffe der Wache
+                // trägt, erhält auf `zeugeM` seine Frist wie der, der die Tat sieht — der Schreck lässt ihn nahen (`_bewohnerNahen`),
+                // nicht weichen. Bis hier schaute die Wache jenseits `gefahrM` (7,6 m) nur: an stadt-voll 0 Antworten der Wache
+                if (d2 < g2 || (b.waffe && d2 < R2)) frist.set(b, KC.schreckZeit(b.same));
                 else if (d2 < h2) schaut.add(b);
             }
             if (!sah && !schaut.size) continue;
@@ -3502,6 +3505,13 @@ class AnazhRealm_siedlung_bewohner {
             K.frist.delete(b);
             K.schaut.delete(b);
             if (!b.leib || b.drinnen) continue;
+            // (die Wache, die ihre Ankunft noch stellt — `ankunft`, je Takt `ankunftJeTakt` —, naht, sobald sie steht: ihre Frist
+            // rückt um `reaktS`. Bis hier schied sie als „erschrocken“ aus, ohne je zu nahen: an stadt-voll die erste Tat nach dem
+            // Sprung der Uhr, Wächter 7:33:4 7,7 m neben ihr)
+            if (b.waffe && b.ankunft) {
+                K.frist.set(b, K.uhr + G.reaktS);
+                continue;
+            }
             const [px, pz] = [b.leib.position.x, b.leib.position.z];
             const d = Math.hypot(px - o.x, pz - o.z) || 1;
             // der Fortlauf: gerade von der Tat weg über freies Land, sonst wie das Tier ±0,5, ±1 rad daneben (`_bewohnerWeichen`) —
