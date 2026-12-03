@@ -1107,7 +1107,9 @@ class AnazhRealm_dirigent_regler {
     // sammelt die Sitzung den Bild-Abstand und die CPU-Zeit, solange die Welt nicht strömt (kein Rückstau, kein Lade-Takt, kein
     // Nachlauf) und der Spieler keine eigene Skala gesetzt hat (`state.szeneSkala` gewinnt immer); nach `SZENE_SKALA_MESSUNG.
     // fensterMs` Bild-Zeit urteilt sie EIN Fenster: p95 über `zielMs` und an die GPU gebunden (die Leine hielt ≥ `leineAnteil` der Bilder und
-    // CPU p50 unter `cpuRaum` des Ziels; das Ankunfts-Fenster mit 23 ms CPU bei 55 ms Bild urteilt so nicht)
+    // CPU p50 unter `cpuRaum` des Ziels; bis Sonnen-Kopf 2 stand er bei 0,5: die GTX 1050 als Gast der Meister-Welt, Leine 100 %, CPU
+    // 22,5 ms bei Bild p50 47,6 / p95 55 ms, hieß „an die CPU gebunden“ und blieb auf 0,75 — die Ablation im Wechsel sagt Füllung: 0,75
+    // p50 52 / p95 62–67, 0,625 42 / 48, 0,5 36 / 47 ms)
     // → hinab, in EINEM Schritt bis zu der Stufe, an der das Ziel hielte, wäre das Bild ganz Füllung; p95 so tief, dass die
     // nächste Stufe hinauf selbst bei voller Füllungs-Last (Bild × Pixel-Verhältnis) unter `aufAnteil` · zielMs bliebe → eine
     // hinauf, nie über SZENE_SKALA. Höchstens EIN Schritt je Fenster; der klare Fall wartet es nicht ab (der frühe Abstieg nach
@@ -2128,7 +2130,7 @@ AnazhRealm.PERF_TARGET_MS = 17;
 // DIE EINMESSUNG DER SKALA (w28-bild-preis, `_szeneSkalaMessen`): je Fenster von `fensterMs` gezeichneter Bild-Zeit (≥ 10 s:
 // höchstens ein Schritt je Fenster) urteilt die Sitzung ihr Bild — p95 über `zielMs` (34: die Preis-Treppe am Raster des
 // Schirms, 4 Takte bei 120 Hz = 33,5 ms, 2 bei 60 Hz = 33,3 ms) die GPU-Leine hielt ≥ `leineAnteil` der Bilder und CPU p50 liegt
-// unter `cpuRaum` des Ziels (an die GPU gebunden: die CPU hält das Ziel allein; Radeon an der Wiese: Leine 65–87 %, CPU 0,18–0,27 des Bilds; GTX 1050 am Dorf: Leine 100 %, CPU 12,3 ms) → hinab bis zu der Stufe, an der p95 × Pixel-Verhältnis das Ziel hielte; hinauf nur, wenn das Bild × Pixel-Verhältnis unter `aufAnteil` · zielMs bliebe.
+// unter `cpuRaum` des Ziels (an die GPU gebunden: die CPU hält das Ziel allein; Radeon an der Wiese: Leine 65–87 %, CPU 0,18–0,27 des Bilds; GTX 1050 am Dorf: Leine 100 %, CPU 12,3 ms; GTX 1050 als Gast der Meister-Welt: Leine 100 %, CPU 22,5 ms bei Bild 47,6 ms — Skala 0,75 → 0,5 trägt p50 52 → 36 ms) → hinab bis zu der Stufe, an der p95 × Pixel-Verhältnis das Ziel hielte; hinauf nur, wenn das Bild × Pixel-Verhältnis unter `aufAnteil` · zielMs bliebe.
 // DER FRÜHE ABSTIEG (w28-wiese-takt): nach `abMs` Bild-Zeit und mindestens `abBilder` Bildern urteilt das Fenster einmal vorab —
 // liegt schon das `abQuantil` seiner Bilder über zielMs (jedes fünfte Bild; Radeon an der Wiese bei 0,75: 37 % über 4 Takten von
 // 120 Hz, bei 0,5: 2 %) und ist es an die GPU gebunden, geht die Skala sofort. Hinauf urteilt nur das ganze Fenster. `ablage`:
@@ -2137,7 +2139,7 @@ AnazhRealm.SZENE_SKALA_MESSUNG = Object.freeze({
     stufen: Object.freeze([0.75, 0.625, 0.5]),
     fensterMs: 10000,
     zielMs: 34,
-    cpuRaum: 0.5,
+    cpuRaum: 0.75,
     leineAnteil: 0.5,
     aufAnteil: 0.85,
     abMs: 3000,
