@@ -105,8 +105,8 @@ function lesart(jobs) {
 // oder sein Erbe · der Kandidat), 588 Fahrten im Log, 231 rot. Seit hier weckt ein Kopf-Schub keinen Cloud-Lauf (check.yml nur auf
 // main, gpu-probe.yml fiel mit k2): der Macher fährt puls-lokal.cjs --notiz an seinem Baum (EINE Quelle: der Job `puls` aus check.yml),
 // das Urteil steht als git-Notiz am BAUM (refs/notes/puls) — der Stempel `commit-tree $T` trägt denselben Baum und erbt es ohne
-// Kette. Der Einlass liest NUR sie: grün → ERBE GRÜN (die Zeilen in der Form von ci.sh), rot → WARTET „… ist ROT“ beim Schritt,
-// keine Notiz → WARTET ohne Rot: zug-dienst.sh bereit lässt den Kopf im selben Takt fahren, der Puls am Zug-Gerät urteilt am
+// Kette. Der Einlass liest NUR sie: grün → ERBE GRÜN (die Zeilen in der Form von ci.sh), rot → WARTET, erbt nicht,
+// keine Notiz → WARTET: zug-dienst.sh bereit lässt den Kopf im selben Takt fahren, der Puls am Zug-Gerät urteilt am
 // Kandidaten (fahre.sh, puls-am-geraet.sh) — nie ein Warten auf einen Cloud-Lauf. Gefallen mit dem Cloud-Lauf am Kopf: `bereit`
 // (die Läufe am Zweig-Kopf), die Kette der Code-Checks am Elter (zug-erbt-baum 26.11.), das geerbte Rot des main, die Lese-Quelle.
 // Leser: zug-dienst.sh bereit(). Linse: selbsttestErbe (ein echter git-Baum mit Notizen).
@@ -137,11 +137,14 @@ function erbeUrteil({ kopf, notiz }) {
     const [s8, t8] = [kopf.sha.slice(0, 8), kopf.tree.slice(0, 8)];
     const u = pulsUrteil(notiz, `Puls des Machers, Notiz am Baum ${t8}`);
     if (!u) return { wort: "WARTET", grund: `keine Notiz am Baum ${t8} — der Kopf fährt, der Puls am Zug-Gerät urteilt am Kandidaten`, zeilen: [] }; // prettier-ignore
-    if (u.wort !== "GRUEN") return { wort: "WARTET", grund: `der Puls des Machers am Baum ${t8} ist ROT — ${u.zeile}`, zeilen: [] };
+    // EINE ROTE NOTIZ ERBT NUR NICHT (3.12. 19:55: w28-haus-netz-hang-k1 stand 37 min draußen, weil sein Puls auf altem main unter
+    // 7-facher Wand an vier Zeit-Selbsttests des Apparats rot notierte — der ehrliche rote Puls stand schlechter als gar keiner).
+    // Der Richter eines Kopfs ohne grünes Erbe ist der Kandidat am Zug-Gerät; ein echter Täter fällt dort beim Namen.
+    if (u.wort !== "GRUEN") return { wort: "WARTET", grund: `der Puls des Machers am Baum ${t8} stand rot und erbt nicht (${u.zeile}) — der Kopf fährt, der Puls am Zug-Gerät urteilt am Kandidaten`, zeilen: [] }; // prettier-ignore
     const wo = u.zeile.replace(/^GRUEN · /, "");
     return { wort: "GRUEN", grund: `${wo} — die volle Batterie richtet am main (Nachwache)`, zeilen: [`  Code-Check: completed success (${s8}: ${wo})`, "    voll: 0/0"] }; // prettier-ignore
 }
-// erbe <zweig@sha> — Exit 0 „ERBE GRÜN …“ (bereit im selben Takt) · 1 „ERBE WARTET …“ (rot: draußen beim Namen; ohne Notiz: fährt) · 2 die Maschine
+// erbe <zweig@sha> — Exit 0 „ERBE GRÜN …“ (bereit im selben Takt) · 1 „ERBE WARTET …“ (rot oder ohne Notiz: fährt, der Kandidat urteilt) · 2 die Maschine
 async function erbe(args) {
     const [z, s] = String(args[0] || "").split("@");
     if (!z || !s) throw new Error("Aufruf: erbe <zweig@sha>");
@@ -2217,7 +2220,7 @@ function selbsttestErbe(pr) {
         const u2 = urteil(S);
         pr(`Erbe (2) der Stempel auf ein anderes main, Betreff ohne »Abgabe« → erbt am Baum (${u2.grund})`, u2.wort === "GRUEN" && code(u2));
         const u3 = urteil(R);
-        pr(`Erbe (3) der Puls des Machers rot → WARTET „ist ROT“ beim Schritt, bleibt draußen (${u3.grund})`, u3.wort === "WARTET" && / ist ROT/.test(u3.grund) && /puls 2\/2\/ESLint/.test(u3.grund) && !faehrt(u3)); // prettier-ignore
+        pr(`Erbe (3) der Puls des Machers rot → erbt nicht, nennt den Schritt, der Kopf fährt zum Kandidaten (${u3.grund})`, u3.wort === "WARTET" && /stand rot und erbt nicht/.test(u3.grund) && /puls 2\/2\/ESLint/.test(u3.grund) && faehrt(u3)); // prettier-ignore
         const u4 = urteil(N);
         pr(`Erbe (4) keine Notiz → WARTET ohne Rot: der Kopf fährt, nie ein Warten auf einen Cloud-Lauf (${u4.grund})`, u4.wort === "WARTET" && faehrt(u4)); // prettier-ignore
         notiere(TN, [{ gruppe: 1, name: "Statik", exit: 0 }], T);

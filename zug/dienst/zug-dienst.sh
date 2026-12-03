@@ -344,7 +344,7 @@ bereit() {
         # DAS URTEIL DES KOPFS IST DER PULS SEINES MACHERS (w28-ci-faellt-k1, 3.12.): kein Kopf-Schub weckt mehr einen Cloud-Lauf
         # (check.yml nur auf main; gpu-probe.yml fiel mit w28-ci-faellt-k2).
         # `zug.sh erbe` liest die Notiz am Baum (refs/notes/puls, puls-lokal.cjs --notiz):
-        # GRÜN fährt, ein ROTER Puls des Machers bleibt beim Schritt draußen, ohne Notiz fährt der Kopf im selben Takt — der Puls am
+        # GRÜN erbt, ein roter Puls des Machers oder keine Notiz erbt nicht und fährt im selben Takt (3.12. 19:55) — der Puls am
         # Zug-Gerät urteilt am Kandidaten (fahre.sh), mehrere fahren als EIN Bündel. Gefallen mit dem Cloud-Lauf am Kopf: der Weg über
         # ci.sh am eigenen SHA (ERBE KEINS), „Code-Check nicht GRÜN“, der übersprungene Check des Stempels mit Inhalt, die Wand „die
         # volle Batterie fuhr am Kopf und steht nicht n/n“ (an keinem Kopf fährt sie mehr) und heim.sh je rotem Cloud-Check.
@@ -352,13 +352,7 @@ bereit() {
         # des Machers im heißen Tausch, die volle Batterie richtet am main.
         e=$(sh "$WZ/zug.sh" erbe "$b@$sha" </dev/null 2>&1)
         case "$e" in
-        "ERBE GRÜN "* | "ERBE WARTET "*)
-            case "$e" in
-            "ERBE WARTET "*" ist ROT"*)
-                echo "$b ${sha:0:8}: $(echo "$e" | head -1 | cut -c13-400)" >>"$W/zug-nie-leer.wartet"
-                continue ;;
-            esac
-            echo "$b" ;;
+        "ERBE GRÜN "* | "ERBE WARTET "*) echo "$b" ;;
         *) echo "$b ${sha:0:8}: das Erbe urteilte nicht — $(echo "$e" | tail -1 | cut -c1-200)" >>"$W/zug-nie-leer.wartet" ;;
         esac
     done <"$W/zug-nie-leer.offen"
