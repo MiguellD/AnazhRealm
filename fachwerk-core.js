@@ -8435,8 +8435,8 @@
         if(!lage) continue;
         const f={cx:lage.x, cz:lage.z, phi:Math.atan2(-uz,ux), ex:T.halbM, ez:T.halbM};
         tore.push(f); obbs.push({i:'torplatz',o:f}); zonen.push(zoneVon('torplatz','flaeche','kasten',f,'weg',{viertel:'tor'})); } } }
-  if(stadt){                                                                                 /*GASSEN-GESETZ (STADT_DICHTE): das Gewebe im Mauerring — von jeder Strasse und Seitenstrasse zweigt je `gasseTeilung` m beidseits (versetzt) eine Fussgasse quer ab, gerade, so weit der Grund sie traegt (ueber dem Fuss ORT_GESETZ.gefaelle ist sie Treppengasse `treppe`, bis ORT_GESETZ.treppe), bis sie eine andere Strasse trifft (der Anschluss: ein Block schliesst sich) oder `gasseLangM` erreicht; von jeder Gasse zweigt ab `gasseHinterM` die Hintergasse ab. An ihnen stehen die Lose der zweiten und dritten Reihe. Bis hier trug ein Los nur die Front an Baum und Quergasse (am Hang von stadt-voll keine einzige): 119 von 307 Haeusern standen im Ring, 188 an den Ausfallstrassen davor*/
-    const fuss=ORT_GESETZ.gefaelle, steil=ORT_GESETZ.treppe, nR=roads.length, K=roads.map(rd=>wegKasten(rd.pts));
+  if(stadt){                                                                                 /*GASSEN-GESETZ (STADT_DICHTE): das Gewebe im Mauerring — von jeder Strasse und Seitenstrasse zweigt je `gasseTeilung` m beidseits (versetzt) eine Fussgasse quer ab, gerade, wo der Grund sie im Fuss traegt, sonst schraeg am Hang (unten) (ueber dem Fuss ORT_GESETZ.gefaelle ist sie Treppengasse `treppe`, bis ORT_GESETZ.treppe), bis sie eine andere Strasse trifft (der Anschluss: ein Block schliesst sich) oder `gasseLangM` erreicht; von jeder Gasse zweigt ab `gasseHinterM` die Hintergasse ab. An ihnen stehen die Lose der zweiten und dritten Reihe. Bis hier trug ein Los nur die Front an Baum und Quergasse (am Hang von stadt-voll keine einzige): 119 von 307 Haeusern standen im Ring, 188 an den Ausfallstrassen davor*/
+    const fuss=ORT_GESETZ.gefaelle, steil=ORT_GESETZ.treppe, schraeg=ORT_GESETZ.schraeg, nR=roads.length, K=roads.map(rd=>wegKasten(rd.pts));
     const hang=(pts)=>{ let m=0; if(H) for(let k=1;k<pts.length;k++) m=Math.max(m,Math.abs(H(pts[k].x,pts[k].z)-H(pts[k-1].x,pts[k-1].z))/Math.max(1,Math.hypot(pts[k].x-pts[k-1].x,pts[k].z-pts[k-1].z))); return m; };
     { const pr=platz.ex+SD.gasseM/2+0.2, zN=platz.cz-platz.ez-1, zS=platz.cz+platz.ez+SD.gasseM/2+0.2;   /*DER RAHMEN DES MARKTS: an den drei Kanten ohne Strasse eine Gasse — an ihrer Aussenseite stehen die Fassaden, die den Platz fassen (bis hier oeffnete er sich auf drei Seiten in die Wiese)*/
       for(const [ax,az,bx,bz] of [[-pr,zN,-pr,zS],[-pr,zS,pr,zS],[pr,zS,pr,zN]]){ const d=Math.hypot(bx-ax,bz-az), th=Math.atan2(bz-az,bx-ax), pts=[];
@@ -8444,14 +8444,14 @@
         const st=hang(pts); if(st>steil) continue;
         roads.push({a:-1,b:-1,pts,w:SD.gasseM,gen:2,len:d,quer:true,durch:true,gasse:true,treppe:st>fuss}); edepth.push(1); } }
     const nah=(x,z,ohne,d)=>{ for(let m=0;m<roads.length;m++){ if(m===ohne) continue; if(m<nR?fernKasten(x,z,K[m],d):false) continue; if(punktAuf(roads[m],x,z).d<d) return m; } return -1; };
-    const gasse=(i,P,th)=>{ const rd=roads[i], cs=Math.cos(th), sn=Math.sin(th), pts=[{x:P.x,z:P.z,th}]; let x=P.x, z=P.z, durch=false;
-      for(let s=DS; s<=SD.gasseLangM; s+=DS){ const nx=x+cs*DS, nz=z+sn*DS;
+    const gasse=(i,P,th0)=>{ const rd=roads[i], pts=[{x:P.x,z:P.z,th:th0}]; let x=P.x, z=P.z, durch=false, th=th0, zus=0;
+      for(let s=DS; s<=SD.gasseLangM; s+=DS){ if(H&&Math.abs(H(x+Math.cos(th)*DS,z+Math.sin(th)*DS)-H(x,z))/DS>fuss) th=th0+Math.max(-schraeg,Math.min(schraeg,trasseLenk(H,x,z,th,DS)-th0)); const nx=x+Math.cos(th)*DS, nz=z+Math.sin(th)*DS;   /*DIE GASSE FOLGT DEM HANG (Leiter mensch.netz.gestalt S1): wo ihr naechster Schritt steiler als der Fuss stiege, lenkt sie wie jede Strasse des Gerippes (`trasseLenk`, ORT_GESETZ.trasse) in die Schraege — hoechstens `schraeg` aus ihrer Querrichtung, die Lose stehen an ihr; was dann noch steigt, ist Treppengasse und steigt in Laeufen (`ortPlan`). Bis hier lief sie gerade die Falllinie hinauf: an Lusi 28 Treppengassen, 338 Schritte (15,6 %)*/
         if(Math.hypot(nx,nz)>Rw-SD.mauerM||(H&&Math.abs(H(nx,nz)-H(x,z))/DS>steil)||distPunktOBB(nx,nz,platzObb)<1||nassAm(nx,nz,SD.wasserM)||imTor(nx,nz,1)) break;
         if(s>2*DS&&punktAuf(rd,nx,nz).d<s*0.6) return;                                        /*die Gasse laeuft nicht an ihrer eigenen Strasse entlang (die Kurve)*/
         const m=nah(nx,nz,i,SD.fluchtM);
-        if(m>=0){ if(s<SD.gasseMinM) return; const q=punktAuf(roads[m],nx,nz); pts.push({x:q.x,z:q.z,th}); durch=true; break; }
+        if(m>=0){ if(s<SD.gasseMinM) return; const ux=Math.cos(th), uz=Math.sin(th), Pm=roads[m].pts; let q=null; for(let k=0;k+1<Pm.length;k++){ const ax=Pm[k].x-x, az=Pm[k].z-z, ex=Pm[k+1].x-Pm[k].x, ez=Pm[k+1].z-Pm[k].z, den=ux*ez-uz*ex; if(Math.abs(den)<1e-9) continue; const t=(ax*ez-az*ex)/den, u=(ax*uz-az*ux)/den; if(u>=0&&u<=1&&t>0&&t<=SD.fluchtM+DS&&(!q||t<q.t)) q={t,x:x+ux*t,z:z+uz*t}; } if(!q) q=punktAuf(roads[m],nx,nz); const tq=Math.atan2(q.z-z,q.x-x), nq=Math.max(1,Math.ceil(Math.hypot(q.x-x,q.z-z)/DS)); for(let j=1;j<nq;j++) pts.push({x:x+(q.x-x)*j/nq, z:z+(q.z-z)*j/nq, th:tq}); pts.push({x:q.x,z:q.z,th:tq}); zus=nq-1; durch=true; break; }   /*DER ANSCHLUSS IN SCHRITTEN (mensch.netz.gestalt S1): die Gasse laeuft in ihrer Richtung weiter, bis sie die andere Strasse schneidet (der Fusspunkt nur, wo sie parallel laeuft), und das Stueck traegt Punkte je DS in SEINER Richtung — das Los liest seine Front (`at`, die Richtung des Punkts) und die Freiheit der Wege nur an Punkten. Bis hier war es EIN Schritt mit der Richtung der Gasse: an Lusi kam die schraeg anlaufende Gasse mit 7,7 m seitab an, das Haus daneben stand 0,67 m neben ihrer Achse*/
         x=nx; z=nz; pts.push({x,z,th}); }
-      const len=(pts.length-1)*DS; if(len<SD.gasseMinM) return;
+      const len=(pts.length-1-zus)*DS; if(len<SD.gasseMinM) return;   /*die Laenge zaehlt den Anschluss als EINEN Schritt (der Vorrang der Kurzgassen, `ordn`)*/
       roads.push({a:-1,b:-1,pts,w:SD.gasseM,gen:2,len,quer:true,durch,gasse:true,treppe:hang(pts)>fuss}); edepth.push(edepth[i]+1); };
     const zweige=(i0,i1,ab)=>{ for(let i=i0;i<i1;i++){ const rd=roads[i]; if(rd.vor) continue; const L=(rd.pts.length-1)*DS;
       for(const sg of [1,-1]) for(let u=ab+(sg<0?SD.gasseTeilung/2:0); u<L-ab/2; u+=SD.gasseTeilung){ const P=at(rd,u);
@@ -8493,8 +8493,8 @@
         for(let r2=0;r2<roads.length&&ok;r2++){ const rr=roads[r2], own=(r2===cu.rd);
           const frei5=staedt&&rr.w>=VERKEHR_GESETZ.breiteM?gehwegVon(plan,rr)-jitAmp-0.01:0.25;
           if(wegK&&fernKasten(oL.cx,oL.cz,wegK[r2],rr.w/2+frei5+rL)) continue;   /*DER GEHWEG DER FAHRSTRASSE GILT JEDER WAND (STADT_DICHTE.gehwegFahrM): auch die Flanke des Hauses einer Gasse haelt ihn — bis hier 0,25 m vom Bord (die Giebelseite von wohnhaus #918856 stand 1,1 m neben der Hauptstrasse: zwei Kapseln im Gegenverkehr, keine kam vorbei)*/
-          for(let k5=0;k5<rr.pts.length;k5++){ const q2=rr.pts[k5], thr=(own&&Math.abs(k5-k0)<=kw)?(rr.w/2+0.02):(rr.w/2+frei5);
-            if(!fernOBB(q2.x,q2.z,oL,thr)&&distPunktOBB(q2.x,q2.z,oL)<thr){ ok=false; break; } } } }
+          for(let h5=0;h5<2*rr.pts.length-1;h5++){ const k5=h5>>1, A5=rr.pts[k5], B5=rr.pts[(h5+1)>>1], qx=(A5.x+B5.x)/2, qz=(A5.z+B5.z)/2, thr=(own&&Math.abs(k5-k0)<=kw)?(rr.w/2+0.02):(rr.w/2+frei5);   /*DER WEG IN HALBEN SCHRITTEN (mensch.netz.gestalt S1): jeder Punkt und die Mitte jedes Schritts — die Ecke eines Loses, das schraeg zum Weg steht (die Gasse am Hang, ihr Anschluss), fand zwischen zwei Punkten im Abstand DS bis 1,31 m an die Achse (die halbe Gasse: 1,4 m); in halben Schritten bleibt sie ueber 1,47 m*/
+            if(!fernOBB(qx,qz,oL,thr)&&distPunktOBB(qx,qz,oL)<thr){ ok=false; break; } } } }
       if(ok){ const tx=ccx-(lcx*c+lcz*s2), tz=ccz-(-lcx*s2+lcz*c);
         const fmx=q.x+cu.side*q.nx*(rd.w/2+gw+jit), fmz=q.z+cu.side*q.nz*(rd.w/2+gw+jit);
         pl[i]={x:tx,z:tz,phi,obb:o,fm:[fmx,fmz],rd:cu.rd,fr:rd.w/2+gw,jit}; if(hof) pl[i].hof=hof;
@@ -15234,9 +15234,18 @@
     var ORT_GESETZ = {
         glaettM: 6, // halbe Fensterbreite der Weg-Glättung (m)
         gefaelle: 0.12, // die Fuß-Gasse (Nordstern §6: Fuß ≤ 12 %)
-        fahr: 0.08, // die Fahr-Trasse (Weg ab `VERKEHR_GESETZ.breiteM`, haus-netz-1): RASt 06 angebaute Stadtstraße max s 8,0 % (Ausnahme 12,0 % — die Fuß-Gasse oben)
+        // DIE EINE ZEILE DER FAHRBAHN (Weg ab `VERKEHR_GESETZ.breiteM`; Leser: `ortPlan`, der Wirt `_trasseRoute` und `_trasseLinie` — die
+        // Kappe des Profils und der Knick der Linien-Suche, stadt-core `trasseLinie` opt.s0): das stärkste Gefälle der gebauten
+        // Fahrstraße 5,6 % — Wiebeking 1804 „vier Zoll auf die Klafter die stärkste Steigung … einer wahren Kunststraße“ und Umpfenbach
+        // 1830 „8 Zoll … das stärkste Gefälle“ (auf die Ruthe), gerechnet (Klafter 72 Zoll, Ruthe 144 Zoll angenommen); Regel 4,2 %,
+        // Gebirge 7 % (Laissle, Meyers 1889). Bis hier 8 % (RASt 06, die moderne Stadtstraße) im Ort, 6 % an der Trasse und als Knick.
+        fahr: 0.056,
         treppe: 0.3, // die Treppengasse der Stadt am Hang (`treppe` des Wegs, STADT_DICHTE): so steil folgt sie dem Grund
-        trasse: 0.09, // so steil darf der Lauf einer Gasse steigen (`trasseLenk`; die Marge zum Fuß trägt die Feinform zwischen den Raster-Punkten)
+        laufM: 2, // so weit bleibt das Podest der Treppengasse hinter dem Grund, bevor sie im Lauf steigt (`ortPlan`; ein Lauf, DIN 18065: ≤ 18 × 0,17 m)
+        schraeg: 0.4, // so weit (rad) dreht die Gasse der Dichte am Hang aus ihrer Querrichtung in die Schräge (`dorfLayout`; gemessen an Lusi, Lose: 0,3 → 294 · 0,4 → 302 · 0,6 → 287 · 0,7 → 275)
+        trasse: 0.09, // so steil darf der Lauf einer Gasse steigen (`trasseLenk`) — und das Soll jedes Fuß-Wegs im Profil (`ortPlan`): NZTA Pedestrian
+        // Network Guidance (Rampe ab mittlerem Gefälle 5 %, wo machbar ≤ 1:14 = 7 %, nie über 1:12 = 8 %), ASR A1.8 Tab. 1 (Regel 8 %); die
+        // Fußgasse über ihm (`gefaelle` 12 %) ist die Ausnahme, die die Linse urteilt, nie das Soll
         saumM: 0.6, // so weit steht eine Platte über den Grundriss, eine Trasse über den Weg hinaus
         platzFeldM: 3, // so weit reicht das Planum des Platzes über sein Rechteck: das Feld seiner Tafeln (Leser: `ortPlan`, der Wirt `_ortTafeln`)
         vorplatzM: 1.6, // Tiefe des Vorplatzes vor der Haustür (mindestens: er reicht bis zur Gasse des Hauses)
@@ -16498,8 +16507,9 @@
         // seine ANKER: die Punkte, deren Höhe nicht der Weg setzt — die getragene Höhe (`y`), das Tor der Kachel, der Platz (`fest`)
         // und die Scheibe einer Kreuzung (`g`, ihre Gruppe), in der Folge, in der der Weg sie unten liest.
         var steigung = function (rd) {
-            // die Treppengasse der Stadt folgt dem Hang (STADT_DICHTE), die Fahr-Trasse dem Wagen (`fahr`), jeder andere Weg dem Fuß
-            return rd.treppe ? O.treppe : (rd.w || 0) >= VERKEHR_GESETZ.breiteM ? O.fahr : O.gefaelle;
+            // die Treppengasse der Stadt folgt dem Hang (STADT_DICHTE), die Fahr-Trasse dem Wagen (`fahr`), jeder andere Weg dem Soll des
+            // Fußes (`trasse` 9 %; bis hier die Ausnahme `gefaelle` 12 %: an Lusi 777 von 1 608 Fuß-Schritten über 9,5 %)
+            return rd.treppe ? O.treppe : (rd.w || 0) >= VERKEHR_GESETZ.breiteM ? O.fahr : O.trasse;
         };
         var kreuzungAm = function (P, k) {
             var kz = inKreuzung(P[k].x, P[k].z);
@@ -16737,6 +16747,31 @@
                     for (var pm = p0 + 1; pm < p1; pm++)
                         if (ys[pm] !== null) ys[pm] = pin[p0] + ((pin[p1] - pin[p0]) * (sw[pm] - sw[p0])) / (sw[p1] - sw[p0]);
                 p0 = p1;
+            }
+            // DIE TREPPENGASSE STEIGT IN LÄUFEN (Leiter mensch.netz.gestalt S1, „die Treppe ist die kurze Verbindung“): zwischen zwei
+            // festen Punkten (Scheibe, Platz, Enden) geht sie auf dem Podest im Gefälle des Fußes (`trasse`) und bleibt hinter dem Grund
+            // zurück, bis er `laufM` vor ihr liegt — dann steigt sie im Lauf (bis `treppe`) zu ihm auf; nie so weit, dass sie ihr Ende
+            // nicht mehr im Lauf erreicht. Bis hier folgte sie dem Grund in jedem Schritt: am Hang von Lusi (16 %) lag jeder Schritt
+            // über dem Fuß (172 von 338). Band: ASR A1.8 4.5 (Treppe 24–36°, die Gasse mit Stufen ≤ 30 %), DIN 18065 (Podest nach
+            // höchstens 18 Steigungen) — der Lauf ist kurz, das Podest trägt den Gang.
+            if (rd.treppe && (rd.w || 0) < VERKEHR_GESETZ.breiteM) { // nie die steile Fahr-Trasse (`treppe` der Landstraße): der Wagen fährt keinen Lauf
+                var grenzen = [];
+                for (k = 0; k < n; k++) if (ys[k] !== null && (pin[k] !== null || !grenzen.length || k === n - 1)) grenzen.push(k);
+                for (var gi2 = 1; gi2 < grenzen.length; gi2++) {
+                    var ga = grenzen[gi2 - 1];
+                    var gb = grenzen[gi2];
+                    var lauf = gb > ga + 1 && Math.abs(ys[gb] - ys[ga]) <= gf * (sw[gb] - sw[ga]);
+                    for (k = ga + 1; k < gb && lauf; k++) if (ys[k] === null) lauf = false;
+                    if (!lauf) continue;
+                    var yv = ys[ga];
+                    for (k = ga + 1; k < gb; k++) {
+                        var dk = sw[k] - sw[k - 1];
+                        var vor = ys[k] - yv;
+                        var yk = yv + (Math.abs(vor) <= O.laufM ? Math.max(-O.trasse * dk, Math.min(O.trasse * dk, vor)) : Math.sign(vor) * Math.min(Math.abs(vor), gf * dk));
+                        var rest = gf * (sw[gb] - sw[k]);
+                        yv = ys[k] = Math.min(ys[gb] + rest, Math.max(ys[gb] - rest, yk));
+                    }
+                }
             }
             // DAS BRÜCKEN-ETIKETT: wo der Weg Welt-Wasser kreuzt (ctx.wasserAt), trägt er eine Brücke — ihr Deck spannt gerade
             // von Widerlager zu Widerlager (den trockenen Punkten davor und danach), unter ihr legt der Erdbau keine Trasse, und

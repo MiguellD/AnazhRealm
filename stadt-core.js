@@ -667,14 +667,14 @@
     // DIE LINIE DER TRASSE (w28-trasse-linie, Koordinator 3.12.: „die gerade Linie ist der Täter, nicht das Band“): zwischen zwei
     // Punkten a, b (Welt, m) die Linie der kleinsten Kosten über dem Gelände H(x, z) — je Schritt der Länge L mit dem Gefälle
     // s = |Δh| / L: c = L · (1 + k · max(0, s − s0)²) (die Vorarbeit des Haus-Machers am Netz der Gassen, Koordination 3.12.;
-    // s0 die Entwurfsgrenze der Chaussee 6 %, Grok 3.12. referenz/wissen-0312), über Wasser (`nass(x, z)`) × `nassFaktor` (die Brücke
+    // s0 das Gefälle der Fahrbahn — kein Wert dieses Kerns: der Leser reicht ihn als `opt.s0` aus der EINEN Zeile, fachwerk
+    // `ORT_GESETZ.fahr`; ohne ihn wirft die Suche), über Wasser (`nass(x, z)`) × `nassFaktor` (die Brücke
     // ist teuer, nie verboten). Erst grob (`grobM`, das Rechteck um a–b samt Rand `randAnteil` der Länge, mindestens `randMinM`), dann
     // fein (`feinM`) im Band `feinBandM` um die grobe Linie; die Schritte gehen in 16 Richtungen (je Achse 1 und 2: der Weg lenkt
     // in 26,6°-Stufen, nie nur im Achsen-Kreuz), die Linie danach vereinfacht (Douglas-Peucker, `glattM`). A* mit der Luftlinie als
     // Schätzung (c ≥ L: zulässig). REIN: dieselben a, b, H, nass ⇒ dieselbe Linie. Leser: der Wirt (`_trasseLinie`: der Akt `trasse`
     // nimmt zwei Punkte und legt den Weg dazwischen selbst) und das Wegenetz des Haus-Buchs (Scheibe C) — EINE Linien-Suche.
     var TRASSE_LINIE = Object.freeze({
-        s0: 0.06,
         k: 400,
         nassFaktor: 8,
         grobM: 64,
@@ -843,7 +843,8 @@
         return best;
     }
     function trasseLinie(ax, az, bx, bz, H, nass, opt) {
-        var L = opt ? Object.assign({}, TRASSE_LINIE, opt) : TRASSE_LINIE;
+        var L = Object.assign({}, TRASSE_LINIE, opt);
+        if (!(L.s0 > 0)) throw new Error("stadt trasseLinie: das Gefälle der Fahrbahn fehlt (opt.s0, fachwerk ORT_GESETZ.fahr)");
         var len = Math.hypot(bx - ax, bz - az);
         if (!(len > 2 * L.feinM) || typeof H !== "function") return { pts: [[ax, az], [bx, bz]], kosten: len, knoten: 0 };
         var rand = Math.max(L.randMinM, L.randAnteil * len);
