@@ -1608,10 +1608,8 @@ if (SELBSTTEST) {
         ["L6 die Delle im Bauch", (m, k, j, pa) => { if (k !== "haut" || j !== "mensch") return; let bi = -1, bd = Infinity; for (let i = 0; i < pa.count; i++) { const d = Math.hypot(pa.getX(i), pa.getY(i) - 3.9); if (pa.getZ(i) > 0 && d < bd) [bd, bi] = [d, i]; } for (let i = 0; i < pa.count; i++) if (pa.getZ(i) > 0 && (i === bi || Math.hypot(pa.getX(i), pa.getY(i) - 3.9) < 0.08)) pa.setZ(i, pa.getZ(i) - 0.1); }, /^bauchKnick/], // prettier-ignore
     ])
         pruefe(name + " wird erkannt", amGuss(f), muster, "leib");
-    // (L7) der Guss vor der Nacharbeit: die Dicke des Halses schwindet über der Naht nie (ihr Band unendlich) — sie stößt hinter dem Ohr
-    // und unter dem Mund durch die Haut des Kopfs (Überschläge, Kanten mit vier Dreiecken; gate:kamera-leib:echt K6)
-    const ohneBand = (K) => ({ ...K, MENSCH_GESTALT: { ...K.MENSCH_GESTALT, leibHaut: { ...K.MENSCH_GESTALT.leibHaut, naht: { ...K.MENSCH_GESTALT.leibHaut.naht, band: 1e9 } } } }); // prettier-ignore
-    pruefe("L7 die Dicke des Halses im Kopf (der Guss vor der Nacharbeit) wird erkannt", { kern: ohneBand }, /^haut(Mehrfach|Ueberschlag) /, "leib"); // prettier-ignore
+    // (L7 fiel mit dem Gesetz, das es prüfte — leib-ruhe 29: die Dicke über der Naht schwand seit dem schmalen Hals von leib-ruhe 20
+    // nirgends mehr sichtbar; sein Täter, das Band unendlich, trug am Guss dieselben Überschläge wie das Gesetz, foundry `__leibHaut`)
     // DAS KLEID (w28-leib-nah): je Täter das Gesetz, wie es bis dahin stand — (KL1) der Poncho ohne Dicke (der Ofen bläst ihn als
     // Hülle über den Teil-Kugeln auf: kein Rand), (KL2) das Oberteil ohne die Linie seines Saums (sein Rand die Grenze der
     // Haut-Region: zwei Ringe um die Schenkel), (KL3) die Hose ohne die Linie ihres Bunds, (KL4/KL5) der Poncho ohne Weite (ein
