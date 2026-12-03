@@ -923,12 +923,17 @@ class AnazhRealm_siedlung_bewohner {
                 if (Math.abs(realm._koerperBodenUnter(x + dx * lippeM, NaN, z + dz * lippeM) - h) > band) return true;
             return false;
         };
-        const frei0 = function* (x, z, amRand = true, tuer = null, bauten = false, raumR = BW.raumM) {
+        // (`eigene`: die Stellen, gegen die allein `raumR` gilt — die Reihen der Andacht stehen zwei Kapseln voneinander, gegen jeden
+        // fremden Stand aber im Raum der Liste, `raumM`. Bis hier nahm der Block seinen engen Raum gegen jeden vergebenen Stand: in
+        // der Stadt der Kreatur-Linse lagen Heim, Werk und Platz von 27 Fremden binnen 1,5 m der Reihen der Kirche bei 648.7/429.3)
+        const frei0 = function* (x, z, amRand = true, tuer = null, bauten = false, raumR = BW.raumM, eigene = null) {
             const [ix, iz] = [Math.floor(x / BW.raumM), Math.floor(z / BW.raumM)];
             for (let i = -1; i <= 1; i++)
                 for (let j = -1; j <= 1; j++)
-                    for (let n = 0, l = belegt.get(raumZelle(ix + i, iz + j)) || []; n < l.length; n += 2)
-                        if ((l[n] - x) ** 2 + (l[n + 1] - z) ** 2 < raumR * raumR) return false;
+                    for (let n = 0, l = belegt.get(raumZelle(ix + i, iz + j)) || []; n < l.length; n += 2) {
+                        const r = !eigene || eigene.has(`${l[n]},${l[n + 1]}`) ? raumR : BW.raumM;
+                        if ((l[n] - x) ** 2 + (l[n + 1] - z) ** 2 < r * r) return false;
+                    }
             for (const p of seine || []) if (p && (p.x - x) ** 2 + (p.z - z) ** 2 < BW.gangM * BW.gangM) return false;
             if (amRand && amWeg(x, z)) return false;
             // (kein Stand in einem Stück des Platzes: der Tritt eines Marktstands, der Kreis eines Brunnens — aus dem PLAN, die
@@ -1370,7 +1375,7 @@ class AnazhRealm_siedlung_bewohner {
             if (!B) {
                 // (die Lage des Blocks gilt für alle — kein Stand eines Einzelnen, `seine`, entscheidet sie)
                 const [mein, R] = [seine, KC.TAGES_GESETZ.andacht.reihe];
-                B = { stellen: [], n: 0, vor: 0, quer: 0, k: 0 };
+                B = { stellen: [], n: 0, vor: 0, quer: 0, k: 0, eigene: new Set() };
                 seine = null;
                 try {
                     suche: for (let r = R.reihen; r >= 1; r--)
@@ -1378,11 +1383,11 @@ class AnazhRealm_siedlung_bewohner {
                             const st = [];
                             for (const A of KC.andachtBlock(r, vor, quer)) {
                                 const [x, z] = stelle(A);
-                                if (!(yield* frei(x, z, false, tuer, false, RAUM_REIHE))) break;
+                                if (!(yield* frei(x, z, false, tuer, false, RAUM_REIHE, B.eigene))) break;
                                 st.push({ x, z, kn: freiKnoten, rang: st.length + 1 });
                             }
                             if (st.length < r * R.je) continue;
-                            for (const p of st) legen(p.x, p.z);
+                            for (const p of st) (legen(p.x, p.z), B.eigene.add(`${p.x},${p.z}`));
                             Object.assign(B, { stellen: st, vor, quer, k: r * R.je });
                             break suche;
                         }
@@ -1402,8 +1407,8 @@ class AnazhRealm_siedlung_bewohner {
             for (; B.k < 60; B.k++) {
                 const A = KC.andachtPlatz(B.k);
                 const [x, z] = stelle({ vor: A.vor + B.vor, quer: A.quer + B.quer });
-                if (yield* frei(x, z, false, tuer, false, RAUM_REIHE))
-                    return (B.k++, stand(x, z, freiKnoten, 1000 + B.k));
+                if (yield* frei(x, z, false, tuer, false, RAUM_REIHE, B.eigene))
+                    return (B.k++, B.eigene.add(`${x},${z}`), stand(x, z, freiKnoten, 1000 + B.k));
                 yield;
             }
             return null;
