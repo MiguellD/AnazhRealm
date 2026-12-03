@@ -392,6 +392,17 @@ bereit() {
                 continue
                 ;;
             *)
+                # EIN STEMPEL-NAME OHNE »Abgabe« RUHT NIE STILL (3.12. 09:47: w28-haus-netz-1-k1 b3f4546f trug als Selbst-Stempel den
+                # Betreff seines Elters — der Dienst legte ihn wortlos ins Ruhe-Register, der Macher wartete, 10 min bis zum Fund):
+                # ein Zweig der Form …-k<n>, der nicht in main liegt, steht beim Namen in der Warteliste
+                case "$b" in
+                    *-k[0-9] | *-k[0-9][0-9])
+                        if [ -n "$t" ] && ! git -C $R merge-base --is-ancestor "$sha" origin/main 2>/dev/null; then
+                            echo "$b ${sha:0:8}: STEMPEL OHNE »Abgabe« im Betreff (er beginnt mit »${t:0:14}«) — der Zug sieht ihn nicht; neu stempeln als Folgekopf" >>"$W/zug-nie-leer.wartet"
+                            continue
+                        fi
+                        ;;
+                esac
                 # nur ein GELESENER Betreff ruht: ein leerer hieße, der Kopf fehlt noch — er wird wieder angesehen
                 [ -n "$t" ] && echo "$b $sha" >>"$ruht"
                 continue
