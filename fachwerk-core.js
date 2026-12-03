@@ -8498,9 +8498,10 @@
     const rd=roads[cu.rd], gw=gehwegVon(plan,rd), e=ext[i], exH=(e.x1-e.x0)/2, ezH=(e.z1-e.z0)/2, lcx=(e.x0+e.x1)/2, lcz=(e.z0+e.z1)/2;
     const QD=(globalThis.__qd=globalThis.__qd||{t:0,mauer:0,obb:0,laen:0,ok:0}); if(rd.quer)QD.t++;
     /*DIE FRONT DER STADT BLEIBT (STADT_DICHTE): der Zeiger sucht bis ans Ende seines Wegs und steht, wo er stand, wenn das Los nicht passt — `eng` merkt die schmalste Breite, die scheiterte (was davor steht, wird nie weniger: so breit passt hier nichts mehr). Ausser der Stadt 26 Versuche zu 1,1 m, und jeder gescheiterte verbrauchte sie: an stadt-voll trug eine Strasse im Ring ein Haus je 46 m Front (die Vorstadt eines je 20 m)*/
-    const cur0=cu.cur; if(stadt&&cu.eng+ENG_FUGE<=2*exH) return null;   /*DIE BREITE EINES ANDEREN LOSES URTEILT ERST UEBER DER FUGE (w28-bau-rezept-tuer, Welle SAMEN): `eng` ist die Breite eines anderen Loses, das hier scheiterte — mit seinem eigenen Wurf (Versatz je Versuch) und seiner Tiefe; bei GLEICHER Breite (die Lose wuerfeln auf das halbe Meter) hing das Ja an seinem Zentimeter: an dorf 7/30 machte Los 17 um 1 cm breiter sechs Haeuser neu (Wuerfel je Los 19 Verletzungen, im Plan 17). Mit der Fuge urteilt die Breite nur ueber ein Los, das um ENG_FUGE breiter ist*/
-    for(let tr=0;tr<(stadt?1e4:26);tr++){
-      const sc=cu.cur+exH; if(sc>rd.pts.length*DS-(rd.quer?2.8:6)){ if(rd.quer)QD.laen++; if(stadt){ cu.cur=cur0; cu.eng=2*exH; } return null; }   /*quer nutzt die volle Laenge*/
+    const cur0=cu.cur; if(stadt&&cu.eng+ENG_FUGE<=2*exH) return null;
+    const bleibt=stadt||!!plan.aufbau; if(!stadt&&bleibt&&cu.eng+ENG_FUGE<=2*exH) return null;   /*DIE FRONT DES WIEDERAUFBAUS BLEIBT wie die der Stadt (`viertelNeu` `aufbau`): ein Los, das an keinem Zeiger passt, verbrauchte im Dorf-Gesetz je Zeiger 26 Versuche zu 1,1 m — 28,6 m Front je Zeiger fuer ein Haus, das nicht stand (7/120: 13 von 21 Losen, der Rest Brache an Strassen des Rasters)*/   /*DIE BREITE EINES ANDEREN LOSES URTEILT ERST UEBER DER FUGE (w28-bau-rezept-tuer, Welle SAMEN): `eng` ist die Breite eines anderen Loses, das hier scheiterte — mit seinem eigenen Wurf (Versatz je Versuch) und seiner Tiefe; bei GLEICHER Breite (die Lose wuerfeln auf das halbe Meter) hing das Ja an seinem Zentimeter: an dorf 7/30 machte Los 17 um 1 cm breiter sechs Haeuser neu (Wuerfel je Los 19 Verletzungen, im Plan 17). Mit der Fuge urteilt die Breite nur ueber ein Los, das um ENG_FUGE breiter ist*/
+    for(let tr=0;tr<(bleibt?1e4:26);tr++){
+      const sc=cu.cur+exH; if(sc>rd.pts.length*DS-(rd.quer?2.8:6)){ if(rd.quer)QD.laen++; if(bleibt){ cu.cur=cur0; cu.eng=2*exH; } return null; }   /*quer nutzt die volle Laenge*/
       const q=at(rd,sc), jit=(wurf()-0.5)*2*jitAmp;
       const phi=Math.atan2(cu.side*q.nx, cu.side*q.nz);
       const c=Math.cos(phi), s2=Math.sin(phi);
@@ -8520,6 +8521,7 @@
         if(stadt){ const b=obbs[j2].o, dx=b.cx-oL.cx, dz=b.cz-oL.cz, R=rL+Math.hypot(b.ex,b.ez)+1.5*gap+0.01; if(dx*dx+dz*dz>R*R) continue; }
         if(obbSep(oL,obbs[j2].o)<gap-1e-6){ ok=false; if(rd.quer)QD.obb++; break; } }
       if(ok&&platzObb&&obbSep(oL,platzObb)<0.5) ok=false;
+      if(ok&&plan.aufbau&&Math.hypot(ccx-plan.aufbau.x,ccz-plan.aufbau.z)>=plan.aufbau.r) ok=false;   /*das Los des Wiederaufbaus steht mit seiner Mitte im Kreis, der fiel (`viertelNeu`): ein Los davor nahm eine Front ausserhalb, die Luecke im Kreis blieb*/
       if(ok){ const k0=(sc/DS)|0, kw=(((exH+rd.w/2+gw+4)/DS)|0)+1;
         for(let r2=0;r2<roads.length&&ok;r2++){ const rr=roads[r2], own=(r2===cu.rd);
           const frei5=staedt&&rr.w>=VERKEHR_GESETZ.breiteM?gehwegVon(plan,rr)-jitAmp-0.01:0.25;
@@ -8625,12 +8627,15 @@
       const bx=q.x+cu.side*q.nx*(wegRand(roads[cu.rd])+0.6), bz=q.z+cu.side*q.nz*(wegRand(roads[cu.rd])+0.6);
       if(!imTor(bx,bz,VERKEHR_GESETZ.abzweigZulaufM)) brunnen.push({x:bx, z:bz}); }   /*DER ZULAUF DER WENDE TRAEGT KEINEN BRUNNEN (Welle SAMEN, los-wurf): Los, Gasse und Laterne hielten das Geviert des Torplatzes frei, der Brunnen nicht — an 11/200 stand er nach dem Wurf je Los 2,7 m vor dem Geviert im Zulauf der Wende, mit dem Haus daneben trug sie eine Enge (an main hielt es der Zufall des EINEN Stroms); der Zulauf ist VERKEHR_GESETZ.abzweigZulaufM lang*/
   }
+  if(plan.aufbau) for(const i of folge){ const P0=pl[i]; if(plan.houses[i].rolle==='scheune'||(P0&&Math.abs(P0.obb.cz)<5000)) continue;   /*DIE NACHLESE DES WIEDERAUFBAUS (`viertelNeu` `aufbau`): ein Los, das an keinem Zeiger stand, sucht jede Front des Rasters von ihrem Anfang — der Zeiger laeuft nur vor: wo ein grosses Los ueber eine Luecke hinweg weiterlief, blieb sie Brache*/
+    for(const r of ordn){ let cu=null; for(const vers of [0,0.37,0.73]) for(const side of [1,-1]){ if(cu) break; const c0={rd:r, side, cur:vers+((edepth[r]===0&&platz)? platz.ex*0.7 : (roads[r].gen===2&&(roads[r].len||99)<=44? 1.6 : 2.5))}; if(tryPlace(i,c0,-1)) cu=c0; }   /*je Front drei Laeufe, um ein Drittel des Schritts (1,1 m) versetzt*/
+      if(cu){ curs.push(cu); break; } } }
   const gradK=new Array(G.nodes.length).fill(0); if(stadt) for(const rd of roads) if(rd.a>=0&&rd.b>=0){ gradK[rd.a]++; gradK[rd.b]++; }
   roads.forEach((rd,r)=>{ rd.leer=!!rd.gasse&&!rd.durch&&!curs.some(cu=>cu.rd===r&&cu.lastEnd!=null); });   /*die Sackgasse der Dichte ohne ein Haus ist kein Weg*/
   const amK=new Array(G.nodes.length).fill(0); for(const rd of roads) if(!rd.leer){ if(rd.a>=0) amK[rd.a]++; if(rd.b>=0) amK[rd.b]++; }   /*DIE STRASSE REICHT BIS ZU IHREM ABZWEIG: je Knoten die Wege, die an ihm beginnen oder enden — der Export kuerzte die Strasse auf ihre Haeuser, und die Gasse, die an ihrem Ende-Knoten abzweigt, hing 7 m frei daneben (Stadt dorf 7 30: das Patrizierhaus #22772 an einem Netz-Teil von 21 Knoten, die Naht von einem Brunnen gesperrt, sein Bewohner ohne Besuch)*/
   for(let r=0;r<roads.length;r++){ let mx=8; const rd=roads[r];
     for(const cu of curs) if(cu.rd===r) mx=Math.max(mx,cu.cur+4);
-    const ganz=rd.durch||(rd.b>=0&&!rd.leer&&amK[rd.b]>=2)||(stadt&&rd.a>=0&&rd.b>=0&&((gradK[rd.a]>=2&&gradK[rd.b]>=2)||(rd.w||0)>=VERKEHR_GESETZ.breiteM));   /*DIE STRASSE ZWISCHEN ZWEI KNOTEN TRAEGT IHRE GANZE LAENGE (die Stadt der Grammatik), die Trasse der Wagen bis an ihr Ende (dort liegt ihr Torplatz): bis hier reichte jede Strasse so weit wie ihr Zeiger — im Dorf laeuft er mit jedem Versuch, in der Stadt nur mit einem Haus (der Lauf ohne Brand); an stadt-voll endeten drei Arme der Hauptstrasse 12–15 m vor ihrem Knoten, das Netz der Wagen zerfiel (672 → 255 m, 13 → 5 Plaetze an den Wenden, kein Wagen fuhr)*/
+    const ganz=rd.durch||rd.aufbau||(rd.b>=0&&!rd.leer&&amK[rd.b]>=2)||(stadt&&rd.a>=0&&rd.b>=0&&((gradK[rd.a]>=2&&gradK[rd.b]>=2)||(rd.w||0)>=VERKEHR_GESETZ.breiteM));   /*DIE STRASSE ZWISCHEN ZWEI KNOTEN TRAEGT IHRE GANZE LAENGE (die Stadt der Grammatik), die Trasse der Wagen bis an ihr Ende (dort liegt ihr Torplatz): bis hier reichte jede Strasse so weit wie ihr Zeiger — im Dorf laeuft er mit jedem Versuch, in der Stadt nur mit einem Haus (der Lauf ohne Brand); an stadt-voll endeten drei Arme der Hauptstrasse 12–15 m vor ihrem Knoten, das Netz der Wagen zerfiel (672 → 255 m, 13 → 5 Plaetze an den Wenden, kein Wagen fuhr)*/
     rd.len=ganz?(rd.pts.length-1)*DS:Math.min(mx, rd.pts.length*DS-3); }   /*der Anschluss (`durch`) traegt seine ganze Laenge: er verbindet zwei Strassen*/
   for(let r=roads.length-1;r>=0;r--) if(roads[r].leer) roads.splice(r,1);
   if(stadt){ const need=new Array(roads.length).fill(0);                                       /*DER ABZWEIG HAELT SEINEN STAMM (die Stadt der Grammatik): jeder Weg reicht mindestens bis zum Anfang jedes Wegs, der an ihm beginnt (ein Anschluss `durch` auch an seinem Ende) — sein Zeiger steht am letzten Haus der EIGENEN Front. An stadt-voll endete die Ausfallstrasse im Westen nach 143 von 228 m, ihre Abzweige bei 174 und 224 m hingen frei: der Fahrer des Hauses dort fand keinen Weg zu seinem Wagen (gate:fahr-leben VK „DER BAU STEHT NICHT“)*/
@@ -8729,7 +8734,7 @@
     plan.houses.forEach((h,i)=>{ const q=pl[i]; if(h.viertel&&q&&q.obb&&Math.abs(q.obb.cz)<5000) (V[h.viertel]=V[h.viertel]||[]).push(q.obb); });
     viertel=Object.keys(V).map(rolle=>{ const L=V[rolle], x=L.reduce((a,o)=>a+o.cx,0)/L.length, z=L.reduce((a,o)=>a+o.cz,0)/L.length;
       return {rolle, x, z, r:L.reduce((a,o)=>Math.max(a,Math.hypot(o.cx-x,o.cz-z)+Math.hypot(o.ex,o.ez)),0), lose:L.length}; }); }
-  return Object.assign({pl, roads:roads.map(rd=>({pts:rd.pts.filter((_,k2)=>k2*DS<=(rd.len||0)+DS), w:rd.w, gen:rd.gen, len:rd.len||0, licht:rd.licht, quer:rd.quer||false, vor:rd.vor||undefined, treppe:rd.treppe||undefined, ring:rd.ring||undefined, landstrasse:rd.landstrasse||undefined, jahr:rd.landstrasse?rd.jahr:undefined, geh:rd.aufbau?rd.geh:undefined})),   /*der Fußweg der Strasse des Wiederaufbaus (`aufbauQuerschnitt`) reist mit ihr*/   /*Whitelist +quer — das Flag starb an dieser Kopie (#1-Sonde: 0 Gassen im lay)*/
+  return Object.assign({pl, roads:roads.map(rd=>({pts:rd.pts.filter((_,k2)=>k2*DS<=(rd.len||0)+DS), w:rd.w, gen:rd.gen, len:rd.len||0, licht:rd.licht, quer:rd.quer||false, vor:rd.vor||undefined, treppe:rd.treppe||undefined, ring:rd.ring||undefined, landstrasse:rd.landstrasse||undefined, jahr:rd.landstrasse?rd.jahr:undefined, geh:rd.aufbau?rd.geh:undefined, stumpf:rd.stumpf||undefined})),   /*der Fußweg der Strasse des Wiederaufbaus (`aufbauQuerschnitt`) reist mit ihr*/   /*Whitelist +quer — das Flag starb an dieser Kopie (#1-Sonde: 0 Gassen im lay)*/
           feldwege, platz, brunnen, fences, felder, staende, spawn:{x:sp.x,z:sp.z}, trees, jitAmp, DS, mauer,
           laternen, marken, laterneNeben, wegRand, leuchte,
           graph:{nV:G.nodes.length+sack, nE:roads.length, zyklen:Math.max(0,nzyk)},
@@ -14795,7 +14800,18 @@
     // das Land jenseits des Kreises) in den Losen, die fielen, und was darüber hinaus steht, in neuen Losen am Ende; wer keinen
     // Platz findet oder einen stehenden Grundriss berührt, steht nicht. Was außerhalb steht, bleibt dasselbe Objekt.
     var AUFBAU_QUELLE = "London 1666 (Statutes of the Realm Bd. 5 S. 607, 610, 668): Gasse ab 14 ft, benannte Straße 24 ft · Lissabon, Plano 12.6.1758 (Collecção das leis D. José I. Bd. 1 S. (4)–(5)): Hauptstraße 60 palmos (40 Wagen, je 10 Fußweg), Travessa 40 (20, je 10)";
-    var AUFBAU_RAND = 8; // so weit ragt ein Haus des Neubaus über den Kreis (die halbe Tiefe eines Hauses der Stadt: 16 m)
+    var AUFBAU_RAND = 8;
+    // so nah liegen zwei Wege, die sich kreuzen (das Netz der Bewohner, BEWOHNER.kreuzM): die Teile des Netzes am Kreis (`viertelNeu`)
+    var AUFBAU_KREUZ_M = 3;
+    // DIE TEILE EINER WEG-LISTE: je Weg die Nummer seines Teils — zwei Wege hängen zusammen, wo zwei ihrer Punkte näher als `m` liegen
+    function wegTeile(rds, m) {
+        var up = rds.map(function (_, i) { return i; }), wurzel = function (i) { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, zelle = new Map();
+        rds.forEach(function (rd, i) { (rd.pts || []).forEach(function (q) { if (!q || !isFinite(q.x) || !isFinite(q.z)) return;
+            var cx = Math.floor(q.x / m), cz = Math.floor(q.z / m);
+            for (var u = -1; u <= 1; u++) for (var v = -1; v <= 1; v++) (zelle.get((cx + u) + "," + (cz + v)) || []).forEach(function (e) { if (Math.hypot(e.x - q.x, e.z - q.z) < m) up[wurzel(e.i)] = wurzel(i); });
+            var k = cx + "," + cz; (zelle.get(k) || (zelle.set(k, []), zelle.get(k))).push({ x: q.x, z: q.z, i: i }); }); });
+        return rds.map(function (_, i) { return wurzel(i); });
+    } // so weit ragt ein Haus des Neubaus über den Kreis (die halbe Tiefe eines Hauses der Stadt: 16 m)
     // prettier-ignore
     function viertelNeu(lay, A, plan, Bs, ext, Htr, fasse, neuPlan) {
         var inK = function (x, z) { return Math.hypot(x - A.x, z - A.z) < A.r; }, gap = plan.norm.gap, stadt = !!plan.schnitt.staedtisch;
@@ -14812,11 +14828,16 @@
             if (lauf.length) stuecke.push(lauf);
             if (stuecke.length === 1 && stuecke[0].length === P.length) { wege.push(rd); return; }
             stuecke.forEach(function (S) {
-                if (S !== stuecke[0] || P[0] !== S[0]) an.push({ x: S[0].x, z: S[0].z });
-                if (S[S.length - 1] !== P[P.length - 1]) an.push({ x: S[S.length - 1].x, z: S[S.length - 1].z });
+                var w0 = S.length >= 2 ? wege.length : -1;
+                if (S !== stuecke[0] || P[0] !== S[0]) an.push({ x: S[0].x, z: S[0].z, w: rd.w, weg: w0 });
+                if (S[S.length - 1] !== P[P.length - 1]) an.push({ x: S[S.length - 1].x, z: S[S.length - 1].z, w: rd.w, weg: w0 });
                 if (S.length >= 2) wege.push(Object.assign({}, rd, { a: -1, b: -1, pts: S, len: (S.length - 1) * 3 }));
             });
         });
+        // DIE TEILE DES NETZES, DAS STEHT (bis `kreuzM` nah wie das Netz der Bewohner, fachwerk `wegeNetz`): je Stumpf am Kreis sein Teil —
+        // jeder Teil schließt an das Raster an (`aufbauNetz`), sonst hing ein Stumpf ohne Weg (Fresnid: 64 Zeilen „kein Weg im Dorf-Plan“)
+        var teilVon = wegTeile(wege.concat(lay.feldwege || []), AUFBAU_KREUZ_M);
+        an.forEach(function (q, k) { q.teil = q.weg >= 0 ? teilVon[q.weg] : -1 - k; });
         var th = Math.atan2(sz, sx) / 4, rest = lay.pl.filter(Boolean).map(function (q) { return q.obb; });
         var platz = lay.platz ? [lay.platz] : []; // der Platz bleibt (der Markt der Stadt steht über dem Brand): kein Haus des Neubaus auf ihm, die Straße quert ihn
         var frei = function (x, z, hw) { return rest.every(function (o) { return distPunktOBB(x, z, o) >= hw + gap; }); };
@@ -14844,7 +14865,7 @@
             (lay.fences || []).forEach(function (f) { if (nah(f.x0, f.z0) || nah(f.x1, f.z1)) kranz.push(kasten({ x: f.x0, z: f.z0 }, { x: f.x1, z: f.z1 }, 0.3)); });
             (lay.felder || []).concat(lay.zonen || [], platz).forEach(function (o) { if (isFinite(o.ex) && nah(o.cx, o.cz)) kranz.push({ cx: o.cx, cz: o.cz, phi: o.phi || 0, ex: o.ex, ez: o.ez }); });
             for (var j = 0; j < N; j++) { var a = (2 * Math.PI * j) / N; kranz.push({ cx: A.x + Math.cos(a) * (R2 + D), cz: A.z + Math.sin(a) * (R2 + D), phi: -a, ex: D, ez: (R2 + D) * Math.tan(Math.PI / N) + 1 }); }
-            var p = Object.assign({}, plan, { houses: H2, lose: H2.map(function () { return null; }), netz: G, belegt: rest.concat(kranz), kernel: "kreuzung", nGestalt: H2.length, jahr: A.jahr, ringFiel: null, trassen: undefined });
+            var p = Object.assign({}, plan, { houses: H2, lose: H2.map(function () { return null; }), netz: G, belegt: rest.concat(kranz), kernel: "kreuzung", nGestalt: H2.length, jahr: A.jahr, ringFiel: null, trassen: undefined, aufbau: { x: A.x, z: A.z, r: A.r } });
             var L = fasse(B2, dorfLayout(p, e2, (plan.seed ^ 0x5ed1a0f3) >>> 0, Htr), p);
             // je Haus des Neubaus sein Los im Plan: die Lose, die fielen, dann neue am Ende (die Scheune steht nur mit ihrem Hof)
             var los = [], steht = [], alt0 = rest.slice(); // die stehenden Grundrisse (die Häuser des Neubaus rückt das Labor selbst aneinander)
@@ -14865,7 +14886,7 @@
         // DAS BAND (STADT_AUFBAU): der Anteil der Länge des neuen Netzes im Kreis, dessen Breite im Band realer Pläne liegt
         var BB = aufbauBand(), LN = 0, LB = 0;
         lay.roads.forEach(function (rd) {
-            if (!rd.aufbau) return;
+            if (!rd.aufbau || rd.stumpf) return; // der Stumpf, der in seiner alten Breite anschließt (`aufbauNetz`), ist kein Neubau
             for (var k = 0; k + 1 < rd.pts.length; k++) { if (!inK((rd.pts[k].x + rd.pts[k + 1].x) / 2, (rd.pts[k].z + rd.pts[k + 1].z) / 2)) continue; var d = Math.hypot(rd.pts[k + 1].x - rd.pts[k].x, rd.pts[k + 1].z - rd.pts[k].z); LN += d; var wg = rd.w + 2 * (isFinite(rd.geh) ? rd.geh : 0); if (wg >= BB[0] - 1e-6 && wg <= BB[1] + 1e-6) LB += d; }
         });
         return { jahr: A.jahr, x: A.x, z: A.z, r: A.r, abriss: fiel.length, neubau: neubau, alt: alt, neu: netzMass(lay.roads, A), richtung: Math.round(th * 1000) / 1000, teilungM: Math.round(G.teilungM * 100) / 100,
@@ -15587,7 +15608,10 @@
                 haupt: { fahr: 40, geh: 10 }, // ebd. S. (4) Abs. 15: 60 palmos, „quarenta delles fiquem livres no meio para as carruagens“, je Seite 10 „para a passagem da gente de pé, com seus colunellos“
                 quer: { fahr: 20, geh: 10 }, // ebd. S. (4)–(5) Abs. 18: Travessas 40 palmos, „vinte delles livres para as carruagens, e dez por cada banda“; Abs. 21 „e naõ mais“
             },
-            ohneQuelle: ["Breite vor dem Brand", "gebaute Breite der Baixa", "Anteil gerader Straßen", "Kreuzungen je ha", "Blockgröße"],
+            ohneQuelle: ["Breite vor dem Brand", "gebaute Breite der Baixa", "Anteil gerader Straßen", "Kreuzungen je ha", "Blockgröße", "Los-Fläche"],
+            // DIE ZAHL DER LOSE: Los-Zahl folgt aus der Fläche, Quelle bestellt — der Neubau trägt, was das Viertel nach seinen Straßen fasst
+            // (die Häuser des Gesetzes im Jahr des Neubaus, ohne schmalere Lose, nie über die Zahl, die fiel; `viertelNeu`)
+            lose: "Los-Zahl folgt aus der Fläche, Quelle bestellt",
         },
     };
     // DER QUERSCHNITT DER STRASSE DES WIEDERAUFBAUS im Jahr `jahr`, Rang "haupt" (die Achse) oder "gasse" (jede andere) → { fahrM
