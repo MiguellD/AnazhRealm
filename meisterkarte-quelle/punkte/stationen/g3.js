@@ -799,6 +799,11 @@ const TAG_RUHE = [
         "                m0 = m;\n" +
         "            }",
 ];
+// DIE SZENE DES WEGS IST DIE DER LINSE (sternhimmel#1, 03.12.): leser-rest-1 (15808f2df, 01.12.) nahm die eine Umkehr der Kurve
+// `vor(d)` aus der Tag-Kurve und gab jedem Schuss seinen Leser `const vor = roh()` (r, g, b → Szene, NaN auf Bild-Weiß) — erst NACH dem
+// Anker dieses Texts deklariert: der Weg las `vor` vor seiner Deklaration („Cannot access 'vor' before initialization“), jede Kurve
+// der Tag-Achse stand blind (sternhimmel#1, licht.K1#1, himmelsmechanik#1 ROT „0 Uhren“ seit 8667ab64). Der Weg holt den Leser selbst
+// (`roh()`, derselbe der Linse) und mittelt wie sie ohne Bild-Weiß.
 const TAG_WEG = [
     'const u8 = (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung" })).u8;',
     'const u8 = (await window.__aufnahmeRuhig(W, H, 1, { satz: "messung" })).u8;\n' +
@@ -811,7 +816,7 @@ const TAG_WEG = [
         "                const rb = window.__ruheBilder;\n" +
         "                P.bilder.push(rb);\n" +
         "                if (P.uhren.includes(u)) {\n" +
-        "                    const masse = (b) => { const q = [0, 0, 0, 0, 0]; let n = 0; for (let i = (H / 2) * W * 4; i < W * H * 4; i += 4, n++) { q[0] += luma709(b, i); for (let c = 0; c < 3; c++) q[c + 1] += lin[b[i + c]]; q[4] += vor(luma709([lin[b[i]], lin[b[i + 1]], lin[b[i + 2]]])); } return [q[0] / n, luma709(q.slice(1)) / n, q[4] / n, q[1] / Math.max(q[3], 1e-9)]; };\n" +
+        "                    const masse = (b) => { const q = [0, 0, 0, 0, 0], sz = roh(); let n = 0; for (let i = (H / 2) * W * 4; i < W * H * 4; i += 4, n++) { q[0] += luma709(b, i); for (let c = 0; c < 3; c++) q[c + 1] += lin[b[i + c]]; const x = sz(lin[b[i]], lin[b[i + 1]], lin[b[i + 2]]); if (x === x) q[4] += x; } return [q[0] / n, luma709(q.slice(1)) / n, q[4] / n, q[1] / Math.max(q[3], 1e-9)]; };\n" +
         '                    const v8 = (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung" })).u8, oben = (b) => sternPunkte((x, y) => luma709(b, (y * W + x) * 4));\n' +
         "                    const sf = st.starField, zeigt = !!(sf && sf.visible && sf.parent); let ok = null, ov = null;\n" +
         '                    if (zeigt) { const par = sf.parent; par.remove(sf); try { ok = (await window.__aufnahmeRuhig(W, H, 1, { satz: "messung" })).u8; ov = (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung" })).u8; } finally { par.add(sf); } }\n' +
