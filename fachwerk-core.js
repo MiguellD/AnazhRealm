@@ -4733,6 +4733,12 @@
         if (c.gebaelk) c.gebaelk = { y0: c.gebaelk.y0 + dy, y1: c.gebaelk.y1 + dy, z0: c.gebaelk.z0, z1: c.gebaelk.z1 };
         return c;
     }
+    // DIE FUGE DES STAPELS (mensch.stadt.vertikal S2): der Aufsatz steht mit seinem Boden (dims.baseY) auf der Traufe des Teils
+    // darunter (dims.eaveY) — dieselbe Zahl in Guss und Mass-Bau. Bis hier las die Naht die Box3 des gebauten Teils: im Guss trug sie
+    // den Kamin der Basis (9 m über dem Dach), im Mass-Bau (LOD1F ohne Herd) nicht — der Turm schwebte je Fuge 9 m, Station ≠ Gesetz.
+    function stapelFuge(unten, oben) {
+        return unten.dims.eaveY - oben.dims.baseY;
+    }
     // prettier-ignore
     function stapelDrei(hp, flags, backe, st){
   const ohneEG=Object.assign({},hp.nur||{}, {tueren:false, veranda:false, anbau:false, terrasse:false, pilotis:false, hof:false});
@@ -4741,12 +4747,12 @@
   const pT=Object.assign({},hp,{storeys:st-2*STAPEL_TEIL, turm:0, portikus:0, arkade:0, nur:ohneEG});
   const base=HAUS(THREE,mat,pB), gB=base.build(flags), g=new THREE.Group(); g.add(gB);
   if(backe) backe(g);
-  const off1=new THREE.Box3().setFromObject(gB).max.y-0.12;
   const mid=HAUS(THREE,mat,pM), gM=mid.build(Object.assign({},flags,{fundament:false}));
-  const off2=off1+new THREE.Box3().setFromObject(gM).max.y-0.12;
+  const off1=stapelFuge(base, mid);
   const wM=new THREE.Group(); wM.position.y=off1; wM.add(gM); g.add(wM);
   if(backe) backe(g);
   const top=HAUS(THREE,mat,pT), gT=top.build(Object.assign({},flags,{fundament:false}));
+  const off2=off1+stapelFuge(mid, top);
   const wT=new THREE.Group(); wT.position.y=off2; wT.add(gT); g.add(wT);
   if(backe) backe(g);
   const topH=Object.assign(Object.create(Object.getPrototypeOf(top)), top);
@@ -4763,10 +4769,9 @@
   const pT=Object.assign({},hp,{storeys:st-11, turm:0, portikus:0, arkade:0,
     nur:Object.assign({},hp.nur||{}, {tueren:false, veranda:false, anbau:false, terrasse:false, pilotis:false, hof:false})});   // der Aufsatz ist KEIN Erdgeschoss: Türen/Veranden/Anbauten schwebten auf Nahthöhe („fliegende Eingänge")
   const base=HAUS(THREE,mat,pB), gB=base.build(flags);
-  const bb=new THREE.Box3().setFromObject(gB), off=bb.max.y-0.12;
   const g=new THREE.Group(); g.add(gB);
   if(backe) backe(g);                                                                         // DER STAPEL BÄCKT JE TEIL (hochhaus-dach-speicher): wer die Gestalt nur gebacken liest, bäckt die Basis, bevor der Aufsatz wächst — derselbe Lauf der Teile, dieselben Bytes; lebend steht nur noch ein Teil (modern 22 Geschosse: Spitze 600–1 000 MB je Faden, vier Werk-Fäden im EINEN Renderer rissen am Hochhaus-Dach den Speicher)
-  const top=HAUS(THREE,mat,pT), gT=top.build(Object.assign({},flags,{fundament:false}));
+  const top=HAUS(THREE,mat,pT), gT=top.build(Object.assign({},flags,{fundament:false})), off=stapelFuge(base, top);
   const wrapT=new THREE.Group(); wrapT.position.y=off; wrapT.add(gT);
   g.add(wrapT);
   if(backe) backe(g);
