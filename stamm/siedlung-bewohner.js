@@ -117,7 +117,16 @@ class AnazhRealm_siedlung_bewohner {
         // Teilchen. Böe, Form und Gasse liest jedes Teilchen an seinem Ort (`_windAt` mit `feld`).
         const felder = this._rauchFelder || (this._rauchFelder = new Map());
         if (felder.size > 4 * W.kamine) felder.clear();
+        // ein Teilchen, das vor dem Feld je Kamin entstand (heißer Tausch, ein Stand aus der Ablage), trägt kein `kx`: es nimmt den
+        // Ort seines Kamins aus den Quellen dieses Bilds (`q` = die Id des Kamins); steht sein Kamin nicht mehr, ist sein Ort der Ort
+        // des Teilchens (das Feld dort, wie bis zum Feld je Kamin)
+        let jeId = null;
         const feldAm = (T2) => {
+            if (T2.kx === undefined) {
+                jeId = jeId || new Map(quellen.map((qq) => [qq.id, qq]));
+                const qq = jeId.get(T2.q);
+                [T2.kx, T2.kz] = qq ? [qq.x, qq.z] : [T2.x, T2.z];
+            }
             let e = felder.get(T2.q);
             if (!e) felder.set(T2.q, (e = { t: NaN, x: NaN, z: NaN, f: {} }));
             if (e.t !== tb || e.x !== T2.kx || e.z !== T2.kz) {
