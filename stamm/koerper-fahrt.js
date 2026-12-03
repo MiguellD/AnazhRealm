@@ -407,6 +407,10 @@ class AnazhRealm_koerper_fahrt {
                 swN: !!ga.skinWeight.normalized,
                 idx: m.geometry.index ? kopie(m.geometry.index.array) : null,
                 bind: Array.from(m.bindMatrix.elements),
+                // die Lage des Kleids und je Ecke die Lage, mit der sie häutet (`_lageHaeuten`): der Kern liest sie in `tuchGitter`
+                lage: m.userData && m.userData.__lage > 0 ? m.userData.__lage : 0,
+                lageAn:
+                    m.geometry.userData && m.geometry.userData.__lageAn ? kopie(m.geometry.userData.__lageAn) : null,
             };
         };
         const msg = {
