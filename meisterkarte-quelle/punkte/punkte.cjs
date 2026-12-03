@@ -4767,7 +4767,9 @@ async function fahreSitzung(gruppen0, ctx, melde) {
 // frische Sitzung, sondern ZWEI Geräte am selben Kopf (`richter-welt --a <akte> --b <akte>`).
 // Die Urteile stehen in messung/welt/ (wie die Drossel: nie in der Mess-Datei des Geräts), die Akten in vision/richter/welt/ (buche-2
 // liest nur vision/richter/*.json) — gebucht wird erst über den Richter zweier Geräte.
-const GAST_RIEGEL = /^\/(stop|reload|tausch|methode|umstellen)\b/;
+// /bild: die Werkbank bricht ein Bild an der Frist des Rufers nicht ab — am 4.12. 00:21 hielt das Bild von mensch.bau.innen#3 (die
+// Probe tot an ihrer Frist, 64 s) die Tür der 4851 über 6 min, jede Probe danach stand an ihrem Deckel; ein Auge urteilt hier nicht
+const GAST_RIEGEL = /^\/(stop|reload|tausch|methode|umstellen|bild)\b/;
 const GAST_WECHSEL = /processChatCommand\(\s*["'`]\s*neue welt|switchToWorld\(|deleteWorld\(|location\.reload|importWorldBeside\(|_weltWechsel\(|_weltBeitritt\(|_setWeather\(|__wetterSetzen\(|\.timeOfDay\s*=(?!=)|\.season\s*=(?!=)|\.perfTargetMs\s*=(?!=)/;
 // der Blick auf die stehende Welt (EIN /eval): die Seite, der Spieler, der Adapter der Seite (dieselbe Frage wie scripts/lib/software-gpu.cjs)
 const WELT_BLICK = "/* __punkteWeltBlick */ const s = r.state, p = s.playerMesh && s.playerMesh.position; let adapter = null; " +
