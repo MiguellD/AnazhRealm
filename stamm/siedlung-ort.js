@@ -1927,30 +1927,68 @@ class AnazhRealm_siedlung_ort {
         const t = this.state.worldMeta && this.state.worldMeta.trassen;
         return Array.isArray(t) ? t : AnazhRealm.STAND_LEER;
     }
-    // DER WELT-AKT TRASSE (DSL `trasse` x0 z0 x1 z1): der Mensch legt eine Straße — eine Zeile in `worldMeta.trassen` (ein neues
+    // DIE TRASSE IM BODEN (w28-trasse-ort-k2): jede gelegte Trasse (`worldMeta.trassen`) liegt als Weg im Boden — über den Wege-Hebel
+    // (`_stlWegeBuild`, Schlüssel „trasse:x0,z0,x1,z1“: die Wege-Karte malt sie, die Natur-Wand hält sie frei, über Wasser bleibt
+    // Wasser), in Stücken von `TRASSE_BAND.stueckM` (das Raster der Formen, `_wegeFormenIm`), so breit, wie zwei Wagen einander
+    // passieren. Ihr Querschnitt ist der der Landstraße in ihrem Jahr (fachwerk `landstrasseQuerschnitt` über `wegQuerschnitt`: ab
+    // dem gebundenen Belag 6 m Fahrbahn, davor der Erd-/Schotterweg). Je Trasse einmal je Sitzung; Leser: der Takt der Orte.
+    _trassenBauen() {
+        const T = this._trassenDerWelt();
+        if (!T.length || !this.state.scene) return;
+        const d = AnazhRealm.TRASSE_BAND.stueckM;
+        for (const g of T) {
+            const key = "trasse:" + g.join(",");
+            if (this._stlWegeKeys && this._stlWegeKeys.has(key)) continue;
+            const n = Math.max(1, Math.ceil(Math.hypot(g[2] - g[0], g[3] - g[1]) / d));
+            const pts = [];
+            for (let k = 0; k <= n; k++) pts.push({ x: ((g[2] - g[0]) * k) / n, z: ((g[3] - g[1]) * k) / n });
+            this._stlWegeBuild({ roads: [{ pts, w: 0, landstrasse: true }], jahr: g[4] }, { x: g[0], z: g[1] }, key);
+        }
+    }
+    // DER WELT-AKT TRASSE (DSL `trasse` x0 z0 x1 z1 [jahr]): der Mensch legt eine Straße — eine Zeile [x0, z0, x1, z1, jahr] in
+    // `worldMeta.trassen`; ihr Jahr (die Art ihres Belags) nennt der Akt oder es ist die Gegenwart des nächsten Orts, der steht
+    // (`plan.jahr` + `plan.spanne`), sonst keines (der Weg vor dem gebundenen Belag). Ein neues
     // Feld je Akt: das Gedächtnis der Rang-Welt erkennt den neuen Stand, `_siedlungRang`), gesichert wie jeder Edit
     // (`_scheduleEditSave`); zum Mitspieler reist er als Programm (`p2pBroadcastDsl`) und wirkt dort durch dieselbe Op. Das Band
     // (`TRASSE_BAND`): eine Trasse trägt mindestens ein Los (eine Zelle), höchstens `maxM`; die Welt hält höchstens `max`, die
     // älteste fällt zuerst. Ein Wert außerhalb ist `invalid_wert` beim Namen.
+    // die Gegenwart des Orts, der der Mitte der Trasse g am nächsten steht (`plan.jahr` + `plan.spanne`) — oder null
+    _trasseJahr(g) {
+        const [mx, mz] = [(g[0] + g[2]) / 2, (g[1] + g[3]) / 2];
+        let best = null;
+        for (const S of (this._bewohnerSiedlungen || new Map()).values())
+            if (S && S.plan && Number.isFinite(S.plan.jahr) && (!best || Math.hypot(S.ox - mx, S.oz - mz) < best.d))
+                best = { d: Math.hypot(S.ox - mx, S.oz - mz), jahr: S.plan.jahr + (S.plan.spanne || 0) };
+        return best ? Math.round(best.jahr) : null;
+    }
     _trasseLegen(args, ctx) {
         const [S, B] = [AnazhRealm._siedlungGesetz(), AnazhRealm.TRASSE_BAND];
         const g = args.slice(0, 4).map((v) => (v == null || v === "" ? NaN : Number(v)));
         const L = g.length === 4 && g.every(Number.isFinite) ? Math.hypot(g[2] - g[0], g[3] - g[1]) : NaN;
-        if (!S || !(L >= S.cellM && L <= B.maxM) || g.some((v) => Math.abs(v) > B.randM)) {
+        const j = args[4] == null || args[4] === "" ? null : Number(args[4]);
+        if (
+            !S ||
+            !(L >= S.cellM && L <= B.maxM) ||
+            g.some((v) => Math.abs(v) > B.randM) ||
+            (j !== null && !(j >= B.jahr[0] && j <= B.jahr[1]))
+        ) {
             ctx.log.push({
                 event: "invalid_wert",
                 op: "trasse",
-                wert: args.slice(0, 4),
+                wert: args.slice(0, 5),
                 grund: [
                     "dsl.grund.gesetz",
-                    { op: "trasse", band: `Länge ${S ? S.cellM : "?"}–${B.maxM} m, |x|, |z| ≤ ${B.randM}` },
+                    {
+                        op: "trasse",
+                        band: `Länge ${S ? S.cellM : "?"}–${B.maxM} m, |x|, |z| ≤ ${B.randM}, Jahr ${B.jahr[0]}–${B.jahr[1]}`,
+                    },
                 ],
             });
             return false;
         }
         const wm = this.state.worldMeta;
         wm.trassen = this._trassenDerWelt()
-            .concat([g.map((v) => Math.round(v * 10) / 10)])
+            .concat([g.map((v) => Math.round(v * 10) / 10).concat([j !== null ? Math.round(j) : this._trasseJahr(g)])])
             .slice(-B.max);
         ctx.log.push({ event: "trasse", trasse: wm.trassen[wm.trassen.length - 1], n: wm.trassen.length });
         if (typeof this._scheduleEditSave === "function") this._scheduleEditSave();
@@ -3452,6 +3490,7 @@ class AnazhRealm_siedlung_ort {
     _tickAutoSettlement(playerPos) {
         const st = this.state;
         if (!playerPos || !this._dorfTaktLebt()) return;
+        this._trassenBauen(); // die gelegten Trassen liegen als Weg im Boden
         this._stadtFerneTakt(playerPos); // die Kacheln der Stadt, die nicht stehen, tragen ihre Massen
         // DER ORT LIEGT VOR SEINEM WALD (w28-ort-vor-wald): der Vorlauf (`_dorfVorlauf`: die Vorräte, ihr Wasser, ihr Grund und der
         // nächste fällige Ort) geht in JEDEM Takt vor dem Akt — ein Zug, ein Export unterwegs, die Wiederkehr hielten ihn an
@@ -4806,8 +4845,15 @@ AnazhRealm.AUTO_SETTLEMENT = Object.freeze({
 // DER EINE SIEDLUNGS-GESETZ-LESER (Zensus 17.07.): das Memo setzt der Buch-Ingest (`_foundryIngestSiedlung`, validiert
 // ganz-oder-gar-nicht); kaltes Buch → null: ohne Gesetz entsteht kein Dorf (fail-closed, die Leser prüfen), nie ein
 // Ersatz-Gesetz.
-// DAS BAND DES WELT-AKTS TRASSE (`_trasseLegen`): die längste Trasse (m), der Rand der Welt-Koordinaten (m), wie viele die Welt hält
-AnazhRealm.TRASSE_BAND = Object.freeze({ maxM: 20000, randM: 1e6, max: 64 });
+// DAS BAND DES WELT-AKTS TRASSE (`_trasseLegen`): die längste Trasse (m), der Rand der Welt-Koordinaten (m), wie viele die Welt hält;
+// das Stück, in dem sie im Boden liegt (`_trassenBauen`, m), das Band ihres Jahrs
+AnazhRealm.TRASSE_BAND = Object.freeze({
+    maxM: 20000,
+    randM: 1e6,
+    max: 64,
+    stueckM: 32,
+    jahr: Object.freeze([-10000, 3000]),
+});
 AnazhRealm._siedlungGesetz = function () {
     return AnazhRealm._siedlungGesetzMemo || null;
 };

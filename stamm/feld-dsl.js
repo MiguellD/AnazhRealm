@@ -1170,8 +1170,8 @@ class AnazhRealm_feld_dsl {
             // DIE TRASSE (w28-trasse-ort, Karte 2 mensch.kopplung.antwort#2): der Mensch legt eine Straße von (x0, z0) nach (x1, z1)
             // — ein Welt-Akt wie jeder (sein Stand `worldMeta.trassen`, zum Mitspieler als Programm); die Dörfer in ihrem Band
             // rücken an ihre Flanke (stadt-core `siedlungsZelle`, `SIEDLUNG.trasse`). Der Schreiber ist `_trasseLegen`.
-            trasse: ([x0, z0, x1, z1], ctx) => {
-                this._trasseLegen([x0, z0, x1, z1], ctx);
+            trasse: ([x0, z0, x1, z1, jahr], ctx) => {
+                this._trasseLegen([x0, z0, x1, z1, jahr], ctx);
             },
             spawn_village: ([positionNode, seed, gier, tanH, jahr], ctx) => {
                 // Eine GROSSE Struktur nie AUF den Spieler: das misst der Akt am Plan selbst (`_siedlungsAnker` — die Mitte
