@@ -877,6 +877,18 @@ class AnazhRealm_siedlung_ort {
             for (const b of flaechen)
                 if (Math.abs(b.cx - a.cx) < R + b.hx + b.hz && Math.abs(b.cz - a.cz) < R + b.hx + b.hz)
                     if (this._rechteckeSchneiden(a, b)) return false;
+            // DER FUSS LIEGT AUF KEINER GASSE (mensch.netz.gestalt S1): die Spanne der Flügel (der Fuß) hält die Fahrbahn jedes Wegs
+            // des Plans frei, nicht nur ihr Sockel — bis hier fragte die Mühle die Gasse nur an ihrer Mitte (`bodenM` + 2 m): an
+            // Lusi strich das Kreuz der Bockwindmühle 0,04 m über eine Gasse am Hang, ihr Knoten fiel aus dem Netz des Orts
+            const ob = { obb: { cx: a.cx, cz: a.cz, hx: a.hx, hz: a.hz, c, s } };
+            for (const rd of plan.roads || [])
+                for (let i = 0, P = rd.pts || []; i + 1 < P.length; i++)
+                    if (
+                        Math.abs(P[i].x - a.cx) < R + 12 &&
+                        Math.abs(P[i].z - a.cz) < R + 12 &&
+                        this._streckeBoxAbstand2(ob, P[i].x, P[i].z, P[i + 1].x, P[i + 1].z) < ((rd.w || 0) / 2) ** 2
+                    )
+                        return false;
             // die Wasser-Wand jedes Werks (`_werkImWasser`: das Fundament `grund` des Gesetzbuchs ganz auf dem Land), dieselbe, die
             // die Wurzel `spawnArchitecture` fragt — die Windmühle des Ufer-Dorfs stand mit 35 von 44 Punkten 0,65 m im Wasser
             if (this._werkImWasser(typ, p, { rotationY: ry })) return false;
@@ -1967,7 +1979,8 @@ class AnazhRealm_siedlung_ort {
                     z[2],
                     z[3],
                     (x, zz) => this._terrainMacroSurfaceY(x, zz),
-                    (x, zz) => !this._landAt(x, zz, AnazhRealm.WERK_LAND_M)
+                    (x, zz) => !this._landAt(x, zz, AnazhRealm.WERK_LAND_M),
+                    { s0: AnazhRealm.Gesetz("fachwerk:ORT_GESETZ.fahr") } // der Knick der Kosten: die EINE Zeile der Fahrbahn
                 )
             ).get(sk);
         const f = (v) => Math.round(v * 10) / 10;
@@ -2005,9 +2018,9 @@ class AnazhRealm_siedlung_ort {
         }
     }
     // DAS PROFIL DER TRASSE (w28-trasse-boden): je `TRASSE_BAND.bodenM` ein Punkt auf dem Grund (`_voxelSurfaceY`; über Wasser,
-    // `_landAt`, keiner — das Stück bleibt offen, nie ein Damm), das Gefälle gekappt mit dem der Chaussee (`TRASSE_BAND.gefaelle`,
-    // 6 %; der Ort pinnt sie auf dieses Profil, `_trassenIm`) vorwärts und rückwärts, Einschnitt und Damm
-    // im Band `TRASSE_BAND.tiefeM`. Halten 6 % und das Band nicht zugleich, GEWINNT DAS BAND: der Weg folgt dort dem Hang steiler —
+    // `_landAt`, keiner — das Stück bleibt offen, nie ein Damm), das Gefälle gekappt mit dem der Fahrbahn (die EINE Zeile
+    // fachwerk `ORT_GESETZ.fahr`; der Ort pinnt sie auf dieses Profil, `_trassenIm`) vorwärts und rückwärts, Einschnitt und Damm
+    // im Band `TRASSE_BAND.tiefeM`. Halten Gefälle und Band nicht zugleich, GEWINNT DAS BAND: der Weg folgt dort dem Hang steiler —
     // das Steilstück, beim Namen in `steil` [{ vonM, bisM, laengeM, gefaelle }] (der Akt nennt es laut, `_trasseLegen`). Je Trasse
     // einmal je Sitzung (`_trasseProfile`). Leser: ihr Boden (`_trasseBoden`), die Orte an ihr (`_trassenIm`), der Akt.
     _trasseProfil(g) {
@@ -2025,7 +2038,7 @@ class AnazhRealm_siedlung_ort {
         const M = this._trasseProfile || (this._trasseProfile = new Map());
         if (M.has(key)) return M.get(key);
         const B = AnazhRealm.TRASSE_BAND;
-        const fahr = B.gefaelle;
+        const fahr = AnazhRealm.Gesetz("fachwerk:ORT_GESETZ.fahr");
         const P = [];
         const beine = new Map();
         let erstes = null;
@@ -2324,7 +2337,7 @@ class AnazhRealm_siedlung_ort {
         });
         if (steil.length)
             this.log(
-                `TRASSE: ${steil.length} Steilstück(e) über ${Math.round(100 * B.gefaelle)} % — ` +
+                `TRASSE: ${steil.length} Steilstück(e) über ${+(100 * AnazhRealm.Gesetz("fachwerk:ORT_GESETZ.fahr")).toFixed(1)} % — ` +
                     steil
                         .map(
                             (q) =>
@@ -4292,7 +4305,7 @@ class AnazhRealm_siedlung_ort {
                   ? `ORT: „${alt.name || "?"}" (${k}) baut ein Viertel neu (r ${alt.wiederaufbau.r} m, Jahr ${alt.wiederaufbau.jahr}): ` +
                     `${alt.wiederaufbau.abriss} Lose fielen, ${alt.wiederaufbau.neubau} neu — Breite ${alt.wiederaufbau.alt.breiteM} → ` +
                     `${alt.wiederaufbau.neu.breiteM} m, gerade ${alt.wiederaufbau.alt.geradeProzent} → ${alt.wiederaufbau.neu.geradeProzent} %, ` +
-                    `Knoten ${alt.wiederaufbau.alt.knotenJeHa} → ${alt.wiederaufbau.neu.knotenJeHa} je ha.`
+                    `Knoten ${alt.wiederaufbau.alt.knotenJeHa} → ${alt.wiederaufbau.neu.knotenJeHa} je ha, im Band ${alt.wiederaufbau.bandProzent} % (${alt.wiederaufbau.recht}).`
                   : `Siedlung „${alt.name || "?"}" (${k}) wächst ins Jahr ${c.wachs.jahr}: ${alt.slots.length} Slots.`,
             "INFO"
         );
@@ -5211,9 +5224,8 @@ AnazhRealm.AUTO_SETTLEMENT = Object.freeze({
 // das Stück, in dem sie im Boden liegt (`_trassenBauen`, m), das Band ihres Jahrs; der Abstand der Punkte ihres Erdbaus (m: das
 // Raster der Erdbau-Zellen, gelaende-core `ERDBAU.zelleM`), das kürzeste Stück, das ein Ort als Weg führt (m: zwei Schritte seines
 // Layouts, fachwerk `dorfLayout` DS 3 m); das Band für Einschnitt und Damm (m: der Hohlweg des Sauerlands 4–5 m, „bis zu 10 m“, im Löss
-// des Kaiserstuhls bis 20 m — Grok 3.12., koordination referenz/wissen-0312; der Entscheid des Koordinators: höchstens 5 m), das größte
-// Gefälle der Kunststraße (die Entwurfsgrenze der Chaussee 6 %, Pierer 3–5 % — eine Regel des Entwurfs, kein Messwert; dieselbe Quelle)
-// und die Runden, in denen Gefälle und Band sich einigen
+// des Kaiserstuhls bis 20 m — Grok 3.12., koordination referenz/wissen-0312; der Entscheid des Koordinators: höchstens 5 m) und die
+// Runden, in denen Gefälle und Band sich einigen. Das Gefälle selbst ist die EINE Zeile der Fahrbahn (fachwerk `ORT_GESETZ.fahr`).
 AnazhRealm.TRASSE_BAND = Object.freeze({
     maxM: 20000,
     randM: 1e6,
@@ -5223,7 +5235,6 @@ AnazhRealm.TRASSE_BAND = Object.freeze({
     bodenM: 16,
     imOrtM: 6,
     tiefeM: 5,
-    gefaelle: 0.06,
     runden: 3,
 });
 AnazhRealm._siedlungGesetz = function () {

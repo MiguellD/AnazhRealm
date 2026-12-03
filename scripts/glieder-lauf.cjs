@@ -11,15 +11,15 @@
 // artifacts/glieder-lauf/<skript>.json), ohne Zeiten die Ketten-Ordnung. Ein Glied, das läuft und schweigt, nennt die
 // Herzschlag-Zeile alle 60 s beim Namen (ein hängendes Glied hielt die serielle Kette ebenso — hier steht es mit Name da).
 //
-//   node scripts/glieder-lauf.cjs <npm-skript> [--faeden n]   (n: GLIEDER_FAEDEN, sonst die Hälfte der logischen Kerne, ≥ 2)
+//   node scripts/glieder-lauf.cjs <npm-skript> [--faeden n] [--alle | --schub a,b]   (n: GLIEDER_FAEDEN, sonst die Hälfte der
+//       logischen Kerne, ≥ 2). Ein REFLEX (package.json `reflexe`, s. u.) feuert nur, wenn der Schub ein Buch seines Felds bewegt.
 //   node scripts/glieder-lauf.cjs --selbsttest                 (in check:statik: das Urteil der Ketten-Ordnung, die Auflösung)
-//   node scripts/glieder-lauf.cjs <npm-skript> --nerv [a,b|lerne]  DER NERV (welt-nerv 1): nur die Glieder feuern, deren
-//       EMPFANGSFELD eine geänderte Datei berührt. Das Feld je Glied lernt der Läufer selbst (scripts/lib/nerv-feld.cjs schreibt
-//       mit, was ein Glied liest; artifacts/glieder-lauf/<skript>.feld.json, am Gerät, nie im Baum). Ohne Liste: die Dateien des
-//       Kopfs gegen origin/main samt ungebuchter Arbeit, die sich seit dem letzten Impuls bewegt haben (.nerv-stand.json);
-//       `lerne` feuert jedes Glied einmal. Das Urteil steht in artifacts/glieder-lauf/nerv-letzt.json (Leser: werkbank.cjs nerv —
-//       der Schmerz steht als Zeile im Bruch-Buch der offenen Welt und als Streifen über dem Spiel). Die Kette selbst
-//       (`check:statik`, der Puls) läuft unverändert OHNE Vorlader.
+//   node scripts/glieder-lauf.cjs <npm-skript> --nerv [a,b|ganz]  DER NERV (welt-nerv 1): ein Reflex feuert nur, wenn eine
+//       geänderte Datei sein ERKLÄRTES Feld berührt, jedes andere Glied (es fragt git) bei jedem Impuls. Ohne Liste: die Dateien
+//       des Kopfs gegen origin/main samt ungebuchter Arbeit, die sich seit dem letzten Impuls bewegt haben (.nerv-stand.json);
+//       `ganz` feuert jedes Glied. Das Urteil steht in artifacts/glieder-lauf/nerv-letzt.json (Leser: werkbank.cjs nerv — der
+//       Schmerz steht als Zeile im Bruch-Buch der offenen Welt und als Streifen über dem Spiel). Ein feuernder Reflex läuft am
+//       Impuls wie in der Kette (`check:statik`, der Puls) unter dem Vorlader scripts/lib/nerv-feld.cjs, der sein Feld prüft.
 "use strict";
 const { spawn } = require("child_process");
 const fs = require("fs");
@@ -101,11 +101,68 @@ function schlossHalter() {
     return wer === process.env.GLIEDER_SCHLOSS_ICH ? null : wer;
 }
 // Der Lauf: höchstens n Glieder zugleich, das längste zuerst. `still` unterdrückt die Ausgabe (Selbsttest).
-// DAS FELD (rein): feuert ein Glied auf diese Dateien? Ohne gelerntes Feld ja (es lernt dabei), mit `*git` immer; ein gelistetes
-// Verzeichnis ("stamm/") trägt jede Datei direkt darin (eine neue Datei ist eine Änderung seiner Liste)
+// DAS FELD (rein): deckt ein Feld die Datei (oder die Liste eines Verzeichnisses, „dir/“)? Ein gelistetes Verzeichnis („stamm/“)
+// trägt jede Datei direkt darin (eine neue Datei ist eine Änderung seiner Liste), „dir/**“ jede Datei und Liste darunter
+function deckt(feld, d) {
+    if (feld.includes(d)) return true;
+    if (!d.endsWith("/") && feld.includes(d.slice(0, d.lastIndexOf("/") + 1) || "/")) return true;
+    return feld.some((e) => e.endsWith("/**") && d.startsWith(e.slice(0, -2)));
+}
+// feuert ein Glied auf diese Dateien? Ohne Feld ja (es lernt dabei), mit `*git` immer
 function feuert(feld, dateien) {
     if (!dateien || !Array.isArray(feld) || feld.includes("*git")) return true;
-    return dateien.some((d) => feld.includes(d) || feld.includes(d.slice(0, d.lastIndexOf("/") + 1) || "/"));
+    return dateien.some((d) => deckt(feld, d));
+}
+// DER REFLEX (reflex 1, 3.12.; Wort des Schöpfers: „schmerz löst nur aus, wenn etwas den bereich ändert … eine selbsthaltung, die
+// merkt, auch wenn nicht gerade aktiv“): ein Glied, das nur benannte Bücher liest, nennt sein Feld an EINER Stelle, im Register
+// der Glieder — package.json `reflexe` { "<glied>": "liest: <buch> <dir/> <dir/**> …" }. Es feuert nur, wenn der Schub (der Kopf
+// gegen die Merge-Basis mit origin/main samt ungebuchter Arbeit) oder der Impuls des Nervs ein Buch seines Felds bewegt, sein
+// Feld neu steht oder das Instrument selbst (LAEUFER) sich bewegt; sonst schweigt es und kostet nichts. Ehrlich hält das Feld der
+// Lauf selbst: ein feuernder Reflex läuft unter nerv-feld.cjs — liest er ein Buch außerhalb seines Felds oder fragt er git, ist er
+// ROT beim Namen (ein neues Buch im Skript bewegt das Skript, also feuert er genau dann und nennt es).
+// Band: Mokhov, Mitchell, Peyton Jones 2018 (Build Systems à la Carte, ICFP, Minimalität): eine Aufgabe läuft höchstens einmal je
+// Bau und nur, wenn sie transitiv von einer geänderten Eingabe abhängt — mit erklärten, am Lauf geprüften Abhängigkeiten fängt die
+// Wahl 100 % (die vorhersagende Wahl bei Machalica et al. 2019 fängt ≥ 99,9 % der Fehl-Änderungen mit einem Drittel der Tests).
+const LAEUFER = ["scripts/glieder-lauf.cjs", "scripts/lib/nerv-feld.cjs"];
+function reflexFelder(reflexe) {
+    const m = new Map();
+    for (const [cmd, s] of Object.entries(reflexe || {})) {
+        const t = /^liest:\s*(\S.*)$/.exec(String(s));
+        if (!t) throw new Error(`glieder-lauf: das Feld des Reflexes „${cmd}“ beginnt nicht mit „liest: <buch> …“`);
+        m.set(cmd, t[1].trim().split(/\s+/));
+    }
+    return m;
+}
+// was ein feuernder Reflex außerhalb seines Felds las (rein; der Vorlader selbst zählt nie)
+const fremdGelesen = (feld, gelesen) => gelesen.filter((r) => r !== LAEUFER[1] && (r === "*git" || !deckt(feld, r)));
+function ehrlich(x, feld) {
+    if (!feld) return;
+    // ein Reflex ohne mitgeschriebenes Feld (kein node-Prozess, kein Vorlader) ist nicht prüfbar — also kein Reflex
+    const f = x.feld ? fremdGelesen(feld, x.feld) : ["(kein Feld mitgeschrieben)"];
+    if (!f.length) return;
+    x.code = x.code || 1;
+    x.fremd = f;
+    x.aus += `\n❌ REFLEX-FELD ${x.cmd}: las ${f.slice(0, 5).join(", ")}${f.length > 5 ? ` (und ${f.length - 5} weitere)` : ""} — sein Feld (package.json reflexe) nennt es nicht\n`;
+}
+// DER SCHUB (rein bis auf git): die Bücher des Kopfs gegen die Merge-Basis mit origin/main samt ungebuchter Arbeit; ohne Basis null
+// (dann feuert jeder Reflex, laut). Dazu die Reflexe, deren erklärtes Feld an der Basis anders stand (ein neues Feld feuert einmal)
+function schub() {
+    const basis = git("merge-base", "HEAD", "origin/main");
+    if (basis.status !== 0) return null;
+    const von = basis.stdout.trim();
+    const dateien = [...git("diff", "--name-only", von).stdout.split("\n"), ...git("ls-files", "-o", "--exclude-standard").stdout.split("\n")].filter(Boolean);
+    let alt = {};
+    try {
+        alt = JSON.parse(git("show", `${von}:package.json`).stdout).reflexe || {};
+    } catch (e) {}
+    return { von, dateien: [...new Set(dateien)], alt };
+}
+// die Wahl am Schub (rein): je Reflex feuern oder schweigen; die Glieder ohne Feld feuern immer
+function reflexWahl(liste, reflexe, s) {
+    const felder = reflexFelder(reflexe);
+    const instrument = !s || s.dateien.some((d) => LAEUFER.includes(d));
+    const feuernd = (cmd) => !felder.has(cmd) || instrument || s.alt[cmd] !== reflexe[cmd] || feuert(felder.get(cmd), s.dateien);
+    return { felder, feuern: liste.filter(feuernd), schweigen: liste.filter((c) => !feuernd(c)) };
 }
 // DIE WORTE EINES ROTEN GLIEDS (rein): seine eigenen roten Zeilen (❌ oder ROT), sonst seine letzten zwei. Ein Lint-Fehler steht
 // bei eslint als `  Zeile:Spalte  error  Text  Regel` unter der Zeile seiner Datei — der Nerv fügt beides zu `datei:zeile Text`
@@ -128,7 +185,7 @@ function nervWorte(aus) {
 const NERV_KURZ_MS = 60000;
 const NERV_FAEDEN = 3;
 const VORLADER = path.join(__dirname, "lib", "nerv-feld.cjs").split(path.sep).join("/");
-async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(), schloss = schlossHalter, feld = null, kurzZuerst = false, fertig = null }) {
+async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(), schloss = schlossHalter, feld = null, feldNur = null, felder = null, kurzZuerst = false, fertig = null }) {
     const ord = liste.map((cmd, i) => ({ i, cmd }));
     // die Kette packt die langen Glieder zuerst (kürzeste Wand); der Nerv feuert die kurzen zuerst (der früheste Schmerz)
     const reihe = ord.slice().sort((a, b) => ((zeiten[b.cmd] || 0) - (zeiten[a.cmd] || 0)) * (kurzZuerst ? -1 : 1) || a.i - b.i);
@@ -161,7 +218,7 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
             laeuft.set(g.i, Date.now());
             maxZugleich = Math.max(maxZugleich, laeuft.size);
             // unter dem Nerv schreibt jedes Glied (und jedes node-Kind) sein Feld in seine eigene Datei
-            const fd = feld && path.join(feld, g.i + ".jsonl");
+            const fd = feld && (!feldNur || feldNur.has(g.cmd)) && path.join(feld, g.i + ".jsonl");
             const r = await fahre(g.cmd, fd ? Object.assign({}, env, { NERV_FELD_DATEI: fd, NODE_OPTIONS: `${env.NODE_OPTIONS || ""} --require "${VORLADER}"`.trim() }) : env);
             laeuft.delete(g.i);
             erg[g.i] = Object.assign({ cmd: g.cmd, i: g.i }, r);
@@ -171,10 +228,13 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
                 } catch (e) {
                     erg[g.i].feld = null; // kein node-Prozess schrieb (ein Glied ohne node): es bleibt ohne Feld und feuert immer
                 }
+            // der Reflex liest nur sein Feld — sonst ist er rot beim Namen, bevor ein Leser sein Urteil sieht
+            if (felder) ehrlich(erg[g.i], felder.get(g.cmd));
             if (fertig) fertig(erg[g.i]);
             if (!still) {
-                process.stdout.write(`\n── [#${g.i + 1}/${liste.length}] ${r.code === 0 ? "GRÜN" : "ROT " + r.code} ${(r.ms / 1000).toFixed(1)} s · ${g.cmd}\n`);
-                process.stdout.write(r.aus.endsWith("\n") || !r.aus ? r.aus : r.aus + "\n");
+                const x = erg[g.i];
+                process.stdout.write(`\n── [#${g.i + 1}/${liste.length}] ${x.code === 0 ? "GRÜN" : "ROT " + x.code} ${(x.ms / 1000).toFixed(1)} s · ${g.cmd}\n`);
+                process.stdout.write(x.aus.endsWith("\n") || !x.aus ? x.aus : x.aus + "\n");
             }
         }
     };
@@ -231,7 +291,7 @@ async function selbsttest() {
     if (frei.maxZugleich !== 4) f.push(`(d) ohne Schloss liefen ${frei.maxZugleich} zugleich, Soll 4 (die Probe wäre vakuös)`);
     if (fremd.maxZugleich > LEISE || fremd.rot.length) f.push(`(d) unter fremdem Schloss liefen ${fremd.maxZugleich} zugleich, Soll ≤ ${LEISE}`);
     if (geht.maxZugleich <= LEISE || geht.rot.length) f.push(`(d) das frei gewordene Schloss gab die Fäden nicht frei (${geht.maxZugleich} zugleich)`);
-    // (e) der Nerv: ein Glied lernt sein Feld beim Lauf (die gelesene Datei steht darin, die ungelesene nicht), und `feuert` trifft
+    // (e) das gelesene Feld: der Vorlader schreibt es beim Lauf mit (die gelesene Datei steht darin, die ungelesene nicht), `feuert` trifft
     // nur das berührte Feld — ein Glied ohne Feld und eines mit *git feuern immer, ein gelistetes Verzeichnis trägt seine Dateien
     const fdir = fs.mkdtempSync(path.join(os.tmpdir(), "nerv-"));
     const ne = await lauf([n("require('fs').readFileSync('package.json')"), n("require('fs').readdirSync('scripts/lib')")], { faeden: 2, still: true, schloss: () => null, feld: fdir });
@@ -254,11 +314,48 @@ async function selbsttest() {
     const dw = nervWorte("✅ a\n❌ der Name _x fehlt\nEnde").join(" | ");
     if (dw !== "❌ der Name _x fehlt") f.push(`(e) nervWorte nennt die rote Zeile nicht: „${dw}“`);
     for (const [ist, soll, was] of fz) if (ist !== soll) f.push(`(e) feuert: ${was} — ${ist}, Soll ${soll}`);
+    // (f) der Reflex: der Schub wählt nur die Reflexe, deren erklärtes Feld er bewegt (ein Glied ohne Feld feuert immer, das bewegte
+    // Instrument, ein neu erklärtes Feld und ein Schub ohne Basis feuern jeden); ein feuernder Reflex, der ein Buch außerhalb seines
+    // Felds liest oder git fragt, ist ROT beim Namen — die Mutante „das Feld nie prüfen“ bliebe hier grün
+    const rx = { a: "liest: package.json", b: "liest: scripts/lib/** CLAUDE.md" };
+    const rk = ["a", "b", "c"];
+    const wahl = (dateien, alt = rx) => reflexWahl(rk, rx, dateien && { von: "x", dateien, alt }).feuern.join(",");
+    const fw = [
+        [wahl(["package.json"]), "a,c", "das bewegte Buch feuert seinen Reflex, das fremde schweigt"],
+        [wahl(["scripts/lib/tief/x.cjs"]), "b,c", "„dir/**“ trägt jede Datei darunter"],
+        [wahl(["stamm/dienst.js"]), "c", "ein fremdes Buch: jeder Reflex schweigt"],
+        [wahl([LAEUFER[0]]), "a,b,c", "das bewegte Instrument feuert jeden"],
+        [wahl([], { a: rx.a }), "b,c", "ein neu erklärtes Feld feuert einmal"],
+        [wahl(null), "a,b,c", "ohne Basis feuert jeder"],
+    ];
+    for (const [ist, soll, was] of fw) if (ist !== soll) f.push(`(f) Reflex-Wahl: ${was} — „${ist}“, Soll „${soll}“`);
+    try {
+        reflexFelder({ x: "package.json" });
+        f.push("(f) ein Feld ohne „liest:“ brach nicht");
+    } catch (e) {}
+    const rdir = fs.mkdtempSync(path.join(os.tmpdir(), "reflex-"));
+    const rl = [n("require('fs').readFileSync('package.json')"), n("require('fs').readFileSync('CLAUDE.md')"), n("require('child_process').spawnSync('git',['--version'])")];
+    const rf = new Map([
+        [rl[0], ["package.json"]],
+        [rl[1], ["package.json"]],
+        [rl[2], ["package.json"]],
+    ]);
+    const re = await lauf(rl, { faeden: 3, still: true, schloss: () => null, feld: rdir, feldNur: rf, felder: rf });
+    fs.rmSync(rdir, { recursive: true, force: true });
+    if (re.erg[0].code !== 0) f.push(`(f) der ehrliche Reflex fiel: ${re.erg[0].aus.slice(-200)}`);
+    if (!(re.erg[1].code && /REFLEX-FELD .*las CLAUDE\.md/.test(re.erg[1].aus))) f.push(`(f) der Reflex, der ein fremdes Buch las, stand nicht rot beim Namen: ${re.erg[1].aus.slice(-160)}`);
+    if (!(re.erg[2].code && /REFLEX-FELD .*las \*git/.test(re.erg[2].aus))) f.push(`(f) der Reflex, der git fragte, stand nicht rot beim Namen: ${re.erg[2].aus.slice(-160)}`);
+    // (f) ein Buch, das beim letzten Impuls vom Kopf abwich und nun zur Basis zurückkehrte, hat sich bewegt (sein Tausch feuert)
+    const sd = path.join(os.tmpdir(), `nerv-stand-probe-${process.pid}.json`);
+    fs.writeFileSync(sd, JSON.stringify({ "stamm/zurueck-zur-basis.js": "1:1" }));
+    const zb = bewegt(sd).dateien;
+    fs.rmSync(sd, { force: true });
+    if (!zb.includes("stamm/zurueck-zur-basis.js")) f.push(`(f) das zur Basis zurückgekehrte Buch hat sich für den Nerv nicht bewegt: ${JSON.stringify(zb).slice(0, 120)}`);
     if (f.length) {
         console.log("GLIEDER-LAUF SELBSTTEST ROT:\n  " + f.join("\n  "));
         process.exit(1);
     }
-    console.log("GLIEDER-LAUF SELBSTTEST GRÜN: && in Anführungszeichen bleibt ein Glied, npm run löst auf, das Urteil nennt das Rot der Ketten-Ordnung (#2 vor dem früher fertigen #4), grün nur ganz, unter fremdem GPU-Schloss höchstens 2 Glieder zugleich; der Nerv lernt das Feld eines Glieds beim Lauf und feuert nur das berührte");
+    console.log("GLIEDER-LAUF SELBSTTEST GRÜN: && in Anführungszeichen bleibt ein Glied, npm run löst auf, das Urteil nennt das Rot der Ketten-Ordnung (#2 vor dem früher fertigen #4), grün nur ganz, unter fremdem GPU-Schloss höchstens 2 Glieder zugleich; der Vorlader schreibt das gelesene Feld eines Glieds mit; der Schub feuert nur die Reflexe seiner Bücher, ein Reflex außerhalb seines Felds steht rot beim Namen, ein zur Basis zurückgekehrtes Buch hat sich bewegt");
 }
 // DER NERV: die geänderten Dateien → die Glieder, deren Feld sie berührt → ihr Urteil in nerv-letzt.json. Die roten Zeilen eines
 // Glieds sind SEINE Worte (die letzten Zeilen mit ❌ oder ROT), der Nerv deutet nichts
@@ -280,27 +377,24 @@ function bewegt(standDatei) {
         } catch (e) {}
         jetzt[d] = m;
     }
-    return { dateien: Object.keys(jetzt).filter((d) => stand[d] !== jetzt[d]), jetzt };
+    // ein Buch, das zur Basis ZURÜCK kehrt, fällt aus dem Diff — und hat sich doch bewegt: sein Tausch feuert seine Reflexe (der
+    // Beweis 3.12.: die Heilung von stamm/bild-kosten.js feuerte nur die offenen Wunden, nie die übrigen Reflexe ihres Felds)
+    return { dateien: [...Object.keys(jetzt).filter((d) => stand[d] !== jetzt[d]), ...Object.keys(stand).filter((d) => !(d in jetzt))], jetzt };
 }
-async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort) {
+async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     const faeden = Math.min(faedenGeraet, NERV_FAEDEN);
     // EIN Feld-Buch je Gerät (ein Glied liest dasselbe, in welcher Kette es auch steht) und die Zeiten jeder Kette am Gerät:
     // der Nerv ordnet nach der kürzesten bekannten Zeit und schreibt seine eigenen fort
     const dir = path.dirname(zdatei);
-    const fdatei = path.join(dir, "feld.json");
     try {
         for (const d of fs.readdirSync(dir)) {
-            if (!/^[\w-]+\.json$/.test(d) || d === "feld.json" || d === "nerv-letzt.json" || d === path.basename(zdatei)) continue;
+            if (!/^[\w-]+\.json$/.test(d) || d === "nerv-letzt.json" || d === path.basename(zdatei)) continue;
             const z = JSON.parse(fs.readFileSync(path.join(dir, d), "utf8"));
             for (const c of liste) if (typeof z[c] === "number" && !(c in zeiten)) zeiten[c] = z[c];
         }
     } catch (e) {}
     const sdatei = zdatei.replace(/\.json$/, ".nerv-stand.json");
     const letzt = path.join(path.dirname(zdatei), "nerv-letzt.json");
-    let karte = {};
-    try {
-        karte = JSON.parse(fs.readFileSync(fdatei, "utf8"));
-    } catch (e) {}
     const ganz = wort === "ganz" || wort === "lerne";
     if (wort === "ganz") wort = "";
     const b = wort && wort !== "lerne" ? null : bewegt(sdatei);
@@ -312,7 +406,12 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort) {
         const alt = JSON.parse(fs.readFileSync(letzt, "utf8"));
         if (alt.skript === name) wunde = alt.rot.map((x) => x.cmd);
     } catch (e) {}
-    const beruehrt = liste.filter((cmd) => wunde.includes(cmd) || (dateien && !dateien.length ? false : feuert(karte[cmd], dateien)));
+    // ein Reflex feuert an seinem ERKLÄRTEN Feld, jedes andere Glied bei jedem Impuls: das gelernte Feld je Gerät (feld.json, ein
+    // neuer Baum lernte ≈ 6 min) fiel mit reflex 1 — jedes Glied ohne Reflex fragt git, sein gelerntes Feld war immer „*git“
+    const felder = reflexFelder(reflexe);
+    const instrument = dateien && dateien.some((d) => LAEUFER.includes(d));
+    const feldVon = (cmd) => (felder.has(cmd) && !instrument ? felder.get(cmd) : undefined);
+    const beruehrt = liste.filter((cmd) => wunde.includes(cmd) || (dateien && !dateien.length ? false : feuert(feldVon(cmd), dateien)));
     const lang = ganz ? [] : beruehrt.filter((cmd) => !wunde.includes(cmd) && zeiten[cmd] > NERV_KURZ_MS);
     const wahl = beruehrt.filter((cmd) => !lang.includes(cmd));
     try {
@@ -347,15 +446,13 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort) {
         else o.rot.push({ cmd: x.cmd, ausgang: x.code, s: +(x.ms / 1000).toFixed(1), worte: worte(x.aus) });
         schreibe();
     };
-    const r = wahl.length ? await lauf(wahl, { faeden, zeiten, still: true, feld: fdir, kurzZuerst: true, fertig }) : { erg: [], rot: [], wandMs: 0 };
+    const r = wahl.length ? await lauf(wahl, { faeden, zeiten, still: true, feld: fdir, feldNur: felder, felder, kurzZuerst: true, fertig }) : { erg: [], rot: [], wandMs: 0 };
     fs.rmSync(fdir, { recursive: true, force: true });
     // ein grünes Glied schreibt sein Feld neu; ein rotes kann früh gehalten haben — es behält, was es je las
-    for (const x of r.erg) if (x.feld) karte[x.cmd] = x.code === 0 ? x.feld : [...new Set([...(karte[x.cmd] || []), ...x.feld])].sort();
     for (const x of r.erg) zeiten[x.cmd] = x.ms;
     fs.writeFileSync(zdatei, JSON.stringify(zeiten, null, 1));
     o.laeuft = 0;
-    o.ohneFeld = liste.filter((c) => !Array.isArray(karte[c])).length;
-    fs.writeFileSync(fdatei, JSON.stringify(karte, null, 1));
+    o.ohneFeld = liste.filter((c) => !felder.has(c)).length;
     schreibe();
     if (b) fs.writeFileSync(sdatei, JSON.stringify(b.jetzt, null, 1));
     const was = dateien ? `${dateien.length} bewegte Datei(en)${dateien.length ? ` (${dateien.slice(0, 4).join(", ")}${dateien.length > 4 ? " …" : ""})` : ""}` : "lernt jedes Glied";
@@ -375,8 +472,9 @@ async function main() {
     // ohne Wort die Hälfte der logischen Kerne (i7-950: 4 Kerne mit je 2 Fäden), nie unter 2 — der GitHub-Läufer zeigt 2 vCPU
     const n = os.cpus().length;
     const faeden = Math.max(1, Number(fi >= 0 ? a[fi + 1] : process.env.GLIEDER_FAEDEN) || Math.min(n, Math.max(2, Math.floor(n / 2))));
-    const skripte = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).scripts;
-    const liste = glieder(name, skripte);
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+    const skripte = pkg.scripts;
+    const ganzeKette = glieder(name, skripte);
     const zdatei = path.join(ROOT, "artifacts", "glieder-lauf", name.replace(/[^\w.-]/g, "_") + ".json");
     let zeiten = {};
     try {
@@ -391,13 +489,28 @@ async function main() {
         console.log(`[glieder-lauf] Priorität nicht gesenkt: ${e.message}`);
     }
     const ni = a.indexOf("--nerv");
-    if (ni >= 0) return nerv(name, liste, zeiten, zdatei, faeden, a[ni + 1] && !a[ni + 1].startsWith("--") ? a[ni + 1] : "");
+    if (ni >= 0) return nerv(name, ganzeKette, zeiten, zdatei, faeden, a[ni + 1] && !a[ni + 1].startsWith("--") ? a[ni + 1] : "", pkg.reflexe);
+    // DER SCHUB WÄHLT DIE REFLEXE: nur die, deren Feld er bewegt; `--alle` (oder REFLEXE_ALLE=1) feuert jeden, `--schub a,b` nennt
+    // die Bücher selbst (die Messung eines fremden Kopfs: `git diff --name-only` seiner Landung)
+    const alle = a.includes("--alle") || process.env.REFLEXE_ALLE === "1";
+    const si = a.indexOf("--schub");
+    const s = alle ? null : si >= 0 ? { von: "--schub", dateien: String(a[si + 1] || "").split(",").filter(Boolean), alt: pkg.reflexe || {} } : schub();
+    const { felder, feuern: liste, schweigen } = reflexWahl(ganzeKette, pkg.reflexe, s);
+    const reflexN = ganzeKette.filter((c) => felder.has(c)).length;
+    if (reflexN)
+        console.log(
+            `[glieder-lauf] REFLEXE: ${reflexN - schweigen.length} von ${reflexN} feuern${alle ? " (--alle)" : s ? ` — der Schub trägt ${s.dateien.length} Bücher gegen ${s.von.slice(0, 8)}` : " — ohne Merge-Basis mit origin/main feuert jeder"}${schweigen.length ? ` · es schweigen ${schweigen.length}` : ""}`
+        );
+    // `--trocken`: nur die Wahl (die Messung eines Schubs ohne Lauf), je Zeile das Glied und ob es feuert
+    if (a.includes("--trocken")) return console.log(ganzeKette.map((c) => `${liste.includes(c) ? "FEUERT " : "SCHWEIGT"} ${zeiten[c] ? (zeiten[c] / 1000).toFixed(1) : "?"} s · ${c}`).join("\n"));
     const halter = schlossHalter();
     console.log(`[glieder-lauf] ${name}: ${liste.length} Glieder auf ${faeden} Fäden${Object.keys(zeiten).length ? " (das längste zuerst)" : ""}${halter ? ` — das GPU-Schloss hält „${halter}“: höchstens ${LEISE} zugleich, bis es frei ist` : ""}`);
-    const r = await lauf(liste, { faeden, zeiten });
+    const fdir = fs.mkdtempSync(path.join(os.tmpdir(), "reflex-"));
+    const r = await lauf(liste, { faeden, zeiten, feld: fdir, feldNur: felder, felder });
+    fs.rmSync(fdir, { recursive: true, force: true });
     try {
         fs.mkdirSync(path.dirname(zdatei), { recursive: true });
-        fs.writeFileSync(zdatei, JSON.stringify(Object.fromEntries(r.erg.map((x) => [x.cmd, x.ms])), null, 1));
+        fs.writeFileSync(zdatei, JSON.stringify(Object.assign(zeiten, Object.fromEntries(r.erg.map((x) => [x.cmd, x.ms]))), null, 1));
     } catch (e) {}
     const top = r.erg.slice().sort((x, y) => y.ms - x.ms).slice(0, 5);
     console.log(`\n[glieder-lauf] die längsten: ${top.map((x) => `#${x.i + 1} ${(x.ms / 1000).toFixed(0)} s ${x.cmd.slice(0, 60)}`).join(" · ")}`);

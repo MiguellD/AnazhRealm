@@ -1735,7 +1735,7 @@ AnazhRealm.KIND_SUBSTANCE = Object.freeze({
             {
                 shape: "cylinder",
                 material: "holz",
-                color: 7227944,
+                holz: "esche:geoelt",
                 position: { x: 0, y: 0.6867654114030302, z: 0 },
                 size: { x: 0.1, y: 1.3735308228060603, z: 0.1 },
                 segments: 6,
@@ -1829,7 +1829,7 @@ AnazhRealm.KIND_SUBSTANCE = Object.freeze({
             {
                 shape: "box",
                 material: "holz",
-                color: 5913890,
+                holz: "eiche:umbra",
                 position: { x: -0.7116815652279184, y: 1.32, z: 0.92 },
                 size: { x: 0.12852911676524673, y: 0.62, z: 0.12852911676524673 },
                 opChain: [{ tool: "hände", op: "hand_knap", cap: 0.4, at: 0 }],
@@ -1837,7 +1837,7 @@ AnazhRealm.KIND_SUBSTANCE = Object.freeze({
             {
                 shape: "box",
                 material: "holz",
-                color: 5913890,
+                holz: "eiche:umbra",
                 position: { x: 0.7116815652279184, y: 1.32, z: 0.92 },
                 size: { x: 0.12852911676524673, y: 0.62, z: 0.12852911676524673 },
                 opChain: [{ tool: "hände", op: "hand_knap", cap: 0.4, at: 0 }],
@@ -1845,7 +1845,7 @@ AnazhRealm.KIND_SUBSTANCE = Object.freeze({
             {
                 shape: "box",
                 material: "holz",
-                color: 5913890,
+                holz: "eiche:umbra",
                 position: { x: -0.7116815652279184, y: 1.32, z: -0.92 },
                 size: { x: 0.12852911676524673, y: 0.62, z: 0.12852911676524673 },
                 opChain: [{ tool: "hände", op: "hand_knap", cap: 0.4, at: 0 }],
@@ -1853,7 +1853,7 @@ AnazhRealm.KIND_SUBSTANCE = Object.freeze({
             {
                 shape: "box",
                 material: "holz",
-                color: 5913890,
+                holz: "eiche:umbra",
                 position: { x: 0.7116815652279184, y: 1.32, z: -0.92 },
                 size: { x: 0.12852911676524673, y: 0.62, z: 0.12852911676524673 },
                 opChain: [{ tool: "hände", op: "hand_knap", cap: 0.4, at: 0 }],
@@ -1862,7 +1862,7 @@ AnazhRealm.KIND_SUBSTANCE = Object.freeze({
             {
                 shape: "box",
                 material: "holz",
-                color: 5913890,
+                holz: "eiche:umbra",
                 position: { x: 0, y: 0.49, z: 0.8 },
                 size: { x: 1.5818968217261136, y: 0.38, z: 0.14830282703682313 },
                 opChain: [{ tool: "hände", op: "hand_knap", cap: 0.4, at: 0 }],
@@ -1870,7 +1870,7 @@ AnazhRealm.KIND_SUBSTANCE = Object.freeze({
             {
                 shape: "box",
                 material: "holz",
-                color: 5913890,
+                holz: "eiche:umbra",
                 position: { x: 0, y: 0.49, z: -0.8 },
                 size: { x: 1.5818968217261136, y: 0.38, z: 0.14830282703682313 },
                 opChain: [{ tool: "hände", op: "hand_knap", cap: 0.4, at: 0 }],
@@ -1878,7 +1878,7 @@ AnazhRealm.KIND_SUBSTANCE = Object.freeze({
             {
                 shape: "box",
                 material: "holz",
-                color: 5913890,
+                holz: "eiche:umbra",
                 position: { x: 0, y: 0.62, z: 1.95 },
                 size: { x: 0.12852911676524673, y: 0.13, z: 1.7796339244418777 },
                 opChain: [{ tool: "hände", op: "hand_knap", cap: 0.4, at: 0 }],
@@ -1886,7 +1886,7 @@ AnazhRealm.KIND_SUBSTANCE = Object.freeze({
             {
                 shape: "box",
                 material: "holz",
-                color: 5913890,
+                holz: "eiche:umbra",
                 position: { x: 0, y: 0.62, z: 2.78 },
                 size: { x: 0.9392512378998799, y: 0.11, z: 0.10875540649367031 },
                 opChain: [{ tool: "hände", op: "hand_knap", cap: 0.4, at: 0 }],
