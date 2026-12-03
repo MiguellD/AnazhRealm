@@ -3987,9 +3987,14 @@ class AnazhRealm_siedlung_bewohner {
         const k = b.kette;
         const v = b.gangTempo ?? b.tempo;
         const S = b.sied;
-        // prettier-ignore
-        if (k && k.regen === regen && k.krank === b.krank && k.rolle === b.rolle && k.werk === o.werk && k.platz === o.platz && k.besuch === o.besuch && k.spiel === o.spiel && k.einkauf === o.einkauf && k.einkaufFuer === o.einkaufFuer && k.runde === o.einkaufRunde && k.v === v && k.pfade.every((w) => this._bewohnerPfadM(S, b, w.a, w.e) === w)) return k.K;
+        // DIE GEHZEIT IN STUNDEN TRÄGT DIE LÄNGE DER STUNDE (`sek`): wer die Länge des Tags stellt (der Regler, die Aufnahme mit
+        // stehender Uhr), dem gilt die Kette von vorher nicht mehr — bis hier blieb sie gemerkt, und die stehende Uhr der Aufnahme
+        // (1e12 min, Gehzeit 0) trug sie in den Tag von 60 min: an stadt-voll gingen um 10 Uhr 14 von 89 Kindern
+        // (jedes vierte der Liste) noch zu ihrem Spiel, aufgebrochen zur Wende statt um die Gehzeit davor (bevoelkerung#2: „kind
+        // spiel 233,8 m“)
         const sek = this._bewohnerStundeSek();
+        // prettier-ignore
+        if (k && k.sek === sek && k.regen === regen && k.krank === b.krank && k.rolle === b.rolle && k.werk === o.werk && k.platz === o.platz && k.besuch === o.besuch && k.spiel === o.spiel && k.einkauf === o.einkauf && k.einkaufFuer === o.einkaufFuer && k.runde === o.einkaufRunde && k.v === v && k.pfade.every((w) => this._bewohnerPfadM(S, b, w.a, w.e) === w)) return k.K;
         // DER WEG OHNE PFAD ZÄHLT BEIM NAMEN, nie still als null Gehzeit: ein Abschnitt ohne Stand (`ohne.ort`) oder ohne Weg
         // (`_bewohnerPfadM` → Infinity, `ohne.netz`) trägt die Kette als Zahl mit dem Paar der Orte (`K.ohne`) — die Probe liest sie
         const ohne = { ort: 0, netz: 0, wo: [] };
@@ -4008,7 +4013,7 @@ class AnazhRealm_siedlung_bewohner {
         };
         const K = KC.tagesKette(b.same, b.rolle, o, regen, b.krank, geh);
         K.ohne = ohne;
-        if (v > 0) b.kette = { K, regen, krank: b.krank, rolle: b.rolle, werk: o.werk, platz: o.platz, besuch: o.besuch, spiel: o.spiel, einkauf: o.einkauf, einkaufFuer: o.einkaufFuer, runde: o.einkaufRunde, v, pfade }; // prettier-ignore
+        if (v > 0) b.kette = { K, sek, regen, krank: b.krank, rolle: b.rolle, werk: o.werk, platz: o.platz, besuch: o.besuch, spiel: o.spiel, einkauf: o.einkauf, einkaufFuer: o.einkaufFuer, runde: o.einkaufRunde, v, pfade }; // prettier-ignore
         return K;
     }
     // DER REGEN HÄLT BIS ZUR WENDE (mensch.menge.bevoelkerung#2): wen der Regen an seiner Tür heim schickte, der geht nicht in
