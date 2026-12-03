@@ -1,3 +1,7 @@
+## 3.12. 14:13 — Zug: MAIN ROT: Ofen-Vertrag (S1 Waende — Tier- und Mensch-Bake je Stoff-Klasse x Gelenk byte-eingefroren) seit 660ed2c7
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47107719794, Job 144259220353); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 3.12. 13:59 — Zug: MAIN ROT: Mensch-Anatomie (Welle 5 — Hand, Arm, Kopf, Gesicht, Fuß gegen die Anthropometrie) seit f87e4255
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47102002513, Job 144243224163); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
