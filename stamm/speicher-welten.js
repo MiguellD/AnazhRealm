@@ -2802,7 +2802,7 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_szeneTiefeWert",
         "_phantomTintU",
         "_ghostMatCache",
-        "_stlWegeMat",
+        "_stlWegeMatMemo",
         "_membranGraphen",
         "_kaskadenS",
         "_blendeK",
