@@ -4444,6 +4444,24 @@ hauptLauf(async () => {
     if (cmd === "folge") return folgeBefehl();
     // DER NERV: `nerv [a,b|lerne]` feuert die berührten Glieder der Statik und spricht ihr Rot in die offene Welt
     if (cmd === "nerv") return nervBefehl(a[0] && !String(a[0]).startsWith("--") ? a[0] : "");
+    // DIE TAFEL DER SPROSSEN: nur, was die Gesetze selbst sagen — der Stand (`_sprossenStand`, stamm/dienst.js `_sprosse`) und ihre
+    // Zeilen im Bruch-Buch; kein Mess-Code. Eine Sprosse, deren Gesetz noch nicht sprach (kein Fall, kein Takt), steht nicht da
+    if (cmd === "karte") {
+        const t = await evalRuf(
+            "const S = r._sprossenStand || new Map(); const jetzt = performance.now(); return { sprossen: [...S].map(([id, s]) => ({ id, ...s, seitS: Math.round((jetzt - s.seit) / 1000) })), bruch: __bruchZeilen().filter((z) => z.startsWith('SPROSSE ')), sprosse: typeof r._sprosse };"
+        );
+        const k = t && t.ergebnis;
+        if (!k) throw new Error(`karte: die offene Welt an Port ${PORT} antwortet nicht — ${String((t && t.fehler) || "leer").slice(0, 200)}`);
+        if (k.sprosse !== "function") throw new Error("karte: die Welt trägt `_sprosse` nicht (stamm/dienst.js) — kein Gesetz kann seine Sprosse nennen");
+        console.log(`KARTE an Port ${PORT}: ${k.sprossen.length} Sprossen sprechen aus ihrem Gesetz`);
+        for (const s of k.sprossen) {
+            const m = s.masse.map((x) => `${x.wort} ${x.wert === null ? "ohne Zahl" : x.wert} (${x.richtung} ${x.soll})`).join(" · ");
+            const akt = s.akt ? ` · Akt ${s.akt.nr} ${s.akt.autor} ${String(s.akt.was).slice(0, 40)}` : "";
+            console.log(`  ${s.rot.length ? "ROT " : "GRÜN"} ${s.id}: ${m}${s.wo ? " · am Ort " + s.wo : ""} · so seit ${s.seitS} s${akt}`);
+        }
+        for (const z of k.bruch) console.log("  BRUCH-BUCH: " + z.slice(0, 300));
+        return endeMit("", !k.sprossen.some((s) => s.rot.length));
+    }
     if (cmd === "status") o = await rufe("/status");
     else if (cmd === "umstellen")
         o = await umstellen({ x: a[0], z: a[1], ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht") });

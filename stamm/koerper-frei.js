@@ -127,6 +127,9 @@ class AnazhRealm_koerper_frei {
             welt: false,
             schlaf: entry.ruht === true,
             ruhe: 0,
+            // der Fall seit dem Wecken (`_freiSprosse`): flog — ohne Kontakt, ehe er lag; liegt — Sekunden seit dem ersten Aufsetzen
+            flog: false,
+            liegt: 0,
             // die Kugeln der drei Testpunkte der Ruhe (`_freiRuhig`: je Mitte und Radius; −1: neu beginnen)
             kugel: Float64Array.of(0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1),
             stempel: null,
@@ -740,12 +743,18 @@ class AnazhRealm_koerper_frei {
                     ? K.ruhe + dt
                     : 0;
         for (const K of W) {
+            // der Fall: ohne Kontakt, ehe er lag, fliegt er; ab dem ersten Aufsetzen zählt jede Sekunde bis zum Schlaf (auch ein Sprung)
+            if (!K.welt && !(K.liegt > 0)) K.flog = true;
+            else if (K.flog) K.liegt = (K.liegt || 0) + dt; // ein Körper aus der Zeit vor dem Tausch trägt das Feld noch nicht
             let still = K.ruhe >= F.ruheS;
             for (let j = 0; still && j < K.nachbarn.length; j++)
                 still = K.nachbarn[j].schlaf || K.nachbarn[j].ruhe >= F.ruheS;
             if (still) {
                 K.schlaf = true;
                 K.v[0] = K.v[1] = K.v[2] = K.w[0] = K.w[1] = K.w[2] = 0;
+                if (K.flog) this._freiSprosse(K);
+                K.flog = false;
+                K.liegt = 0;
             }
         }
         for (const K of W) this._freiZeigen(K);
@@ -1152,6 +1161,33 @@ class AnazhRealm_koerper_frei {
         K.schlaf = false;
         K.ruhe = 0;
         K.kugel[3] = -1;
+        K.flog = false; // geweckt am Ort (ein Stoß, ein Nachbar): kein Fall, bis er abhebt
+        K.liegt = 0;
+    }
+
+    // DER FALL KOMMT ZUR RUHE (same.physik.koerper S1, das Soll der Station k2-same.js: Ruhe ≤ 2 s, Zittern ≤ 1 cm, Spalt zum
+    // Boden im Bild ≤ 5 cm): ein Körper, der flog und auf dem Grund des Gesetzes einschläft, nennt seine Sprosse (`_sprosse`, der
+    // EINE Melder) — mit den Zahlen, die der Löser in diesem Augenblick kennt: die Sekunden vom ersten Aufsetzen bis zum Schlaf
+    // (`liegt`), der Radius der Ruhe-Kugel seiner Mitte (Jolt `Sphere::EncapsulatePoint`, `_freiRuhig`: das Zittern der Ruhe,
+    // binnen der er schlief; Jolt PhysicsSettings: mTimeBeforeSleep 0,5 s × mPointVelocitySleepThreshold 0,03 m/s / 2 = 0,75 cm) und der Spalt seines tiefsten Punkts zum GEZEICHNETEN Boden (`_bodenSichtAt`, schwebt + / steckt −:
+    // der Betrag; der Grund des Gesetzes und das Bild sind zwei Bücher — einmal je Schlaf gelesen). Liegt er auf einem Bau oder
+    // einem Körper (sein tiefster Punkt > 10 cm über der Ebene des Grunds), ist es nicht der Fall der Sprosse: er schweigt.
+    _freiSprosse(K) {
+        const pw = K.pw;
+        const eb = K.ebene;
+        let grund = Infinity;
+        let spalt = Infinity;
+        for (let i = 0, j = 0; i < pw.length; i += 3, j += 4) {
+            if (eb[j] === eb[j]) grund = Math.min(grund, pw[i + 1] - eb[j]);
+            const b = typeof this._bodenSichtAt === "function" ? this._bodenSichtAt(pw[i], pw[i + 2]) : NaN;
+            if (Number.isFinite(b)) spalt = Math.min(spalt, pw[i + 1] - b);
+        }
+        if (!(grund <= 0.1)) return;
+        this._sprosse("same.physik.koerper", 1, [
+            { wort: "ruhe_s", wert: K.liegt, richtung: "≤", soll: 2 },
+            { wort: "zittern_cm", wert: 100 * K.kugel[3], richtung: "≤", soll: 1 },
+            { wort: "spalt_cm", wert: 100 * Math.abs(spalt), richtung: "≤", soll: 5 },
+        ]);
     }
 
     // EIN KONTAKT in den Puffer (`_freiG`, je Kontakt FREI_KONTAKT Zahlen, er wächst und lebt weiter): Körper a (wach, sein Platz im
