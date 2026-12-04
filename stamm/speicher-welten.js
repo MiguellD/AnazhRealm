@@ -2830,6 +2830,11 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_weltWechselSperre",
         "_weltTausch",
     ]),
+    // DIE SAMMLER DES WIRTS (Koordinator 4.12., Fund von „form“: `_sprossenStand` und `_seglerSchlaege` fielen mit jedem Wechsel, eine
+    // Ort-Zeile begann danach bei null und sah nie ihre drei Orte): der Nerv und jeder passive Sammler gehören dem Wirt, nicht der
+    // Welt-Füllung. Ein Sammler trägt sich beim Anlegen selbst ein (`this._wirtSammler(name, neu)`, stamm/dienst.js) — keine Liste
+    // von Hand; der Abschied (`_weltAbschied`) lässt jedes eingetragene Feld stehen wie `wirt`
+    sammler: new Set(),
     geburt: Object.freeze(["visibility", "creator"]),
     platz: Object.freeze(["worldId", "slug", "bornAt"]),
     gedaechtnis: Object.freeze([

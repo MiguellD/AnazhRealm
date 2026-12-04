@@ -454,7 +454,7 @@ async function probe(page, welt, mitAbdruck, zwilling = false) {
                         [rad[k], ang[k], q[k]] = [rad[nF + k], ang[nF + k], q[nF + k]] = [rr, a, 1.1];
                         ht[nF + k] = hr[nF + k] = (Math.PI * rr) / FP.az;
                     }
-                const kopf = { ax: pm.x, az: pm.z };
+                const kopf = { ax: pm.x, az: pm.z, augeY: r._fernAugeY() };
                 const feld = await r._fernAuftrag("feld", {
                     ...kopf,
                     punkte: pF.slice(),
