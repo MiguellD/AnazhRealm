@@ -5419,6 +5419,150 @@ function richterBuch(o, { A, B, gA, gB, zeile, richter }) {
     return 0;
 }
 
+// ── DIE BUCHUNG AUS DEM NERV (Hebel 1, Koordinator 4.12. 12:36/12:45) ─────────────────────────────────────────────────────────────────
+// Die offene Welt jedes Geräts schreibt ihre Tafel-Akte selbst (`werkbank folge --tafel`, scripts/lib/tafel-akte.cjs im Spiel): die
+// Zeile `_sprosse` der nächsten Sprosse einer Leiter GRÜN an einem sauberen Kopf von welt oder main, mit dem Hash des Worts im Buch
+// (`tafel.richter`), ihrem Soll (`tafel.soll`, wie das Gesetz es zur Laufzeit trägt) und dem Preis aus derselben Welt (welt-preis).
+// TAFEL-BUCH (`tafel-buch`, der Buch-Dienst ruft es vor buche-2): je Sprosse zwei GRÜNE Tafel-Akten zweier Geräte VERSCHIEDENER
+// Klasse an verwandten Köpfen, die zur Buch-Zeit beide im origin/main liegen, mit demselben Soll und dem Wort des Buchs von heute →
+// EINE Akte in buche-2-Form nach vision/richter/<leiter>.<n>.<sha8>-tafel.json (der jüngere Kopf; je Gerät der Richter GRÜN mit der
+// Zeile und sein Preis). Keine Station, keine Abbildung, keine Fahrt: das Soll steht in der Gesetz-Zeile. Ändert sich das Buch oder
+// fehlt das Wort, bucht nichts; eine „erkannt“-Sprosse (R11 Prüfer der Tafel) erst mit der Akte des Blind-Richters.
+const TAFEL_KERNE = 3; // das Ruhe-Tor der stehenden Welt: die eigenen Kerne (Werkbank, Browser) ≤ 3 (Koordinator 4.12. 12:40)
+const richterHash12 = (text) => require("crypto").createHash("sha256").update(String(text), "utf8").digest("hex").slice(0, 12);
+// hält die Akte ihr Soll an ihren eigenen Zahlen? (rein) → [Wort …], die reißen oder fehlen
+const tafelReisst = (T) => (T.soll || []).filter((s) => { const w = (T.masse || {})[s.wort]; return typeof w !== "number" || !(s.richtung === "≤" ? w <= s.soll : w >= s.soll); }).map((s) => s.wort); // prettier-ignore
+// DAS URTEIL DER TAFEL-BUCHUNG (rein bis auf den Kopf-Leser `kopf`: { inMain(sha), verwandt(a, b), neuer(a, b) → sha }):
+// akten = [{ datei, akte }] (Tafel-Akten der Welt, neue Form mit tafel.richter), buch = Map leiter → { heute, sprossen: { n: { richter } } },
+// erkannt(leiter, n) → true, wenn die Sprosse den Blind-Richter braucht; blind(leiter, n) → trägt seine Akte
+// → [{ leiter, n, buch: { datei, akte } } | { leiter, n, kein: [Grund …] }]
+function tafelBuchUrteil(akten, buch, kopf, o = {}) {
+    const je = new Map();
+    for (const a of akten) {
+        const A = a.akte;
+        if (!A || !A.tafel || !A.tafel.richter || !A.welt || !A.welt.stehend) continue; // eine Akte alter Form (Leser B) bucht hier nie
+        const k = A.leiter + " S" + A.sprosse;
+        (je.get(k) || je.set(k, []).get(k)).push(a);
+    }
+    const aus = [];
+    for (const [k, L] of je) {
+        const { leiter, sprosse: n } = L[0].akte, B = buch.get(leiter), S = B && B.sprossen[n], kein = [];
+        if (!S) {
+            aus.push({ leiter, n, kein: ["die Sprosse steht nicht im Buch"] });
+            continue;
+        }
+        if (B.heute >= n) continue; // schon gebucht: still
+        if (o.erkannt && o.erkannt(leiter, n) && !(o.blind && o.blind(leiter, n))) kein.push("erkannt: die Sprosse bucht erst mit der Akte des Blind-Richters (vision/pruefer/akten)");
+        const h = richterHash12(S.richter), gut = [];
+        for (const a of L) {
+            const A = a.akte, T = A.tafel, r = tafelReisst(T), wer = a.datei;
+            if (T.richter !== h) kein.push(wer + ": das Buch änderte sich (Akte " + T.richter + ", Buch " + h + " „" + S.richter + "“)");
+            else if (!/^GRÜN /.test(String(T.zeile || ""))) kein.push(wer + ": die Zeile ist nicht GRÜN");
+            else if (r.length) kein.push(wer + ": das Soll reißt an den eigenen Zahlen (" + r.join(", ") + ")");
+            else if (!kopf.inMain(A.sha)) kein.push(wer + ": der Kopf " + String(A.sha).slice(0, 8) + " liegt (noch) nicht im origin/main");
+            else gut.push(a);
+        }
+        const klassen = [...new Set(gut.map((a) => a.akte.welt.geraet))];
+        if (klassen.length < 2) kein.push("GRÜN im main nur an " + (klassen.join(", ") || "keinem Gerät") + " — es braucht zwei Klassen");
+        // das jüngste verwandte Paar zweier Klassen mit demselben Soll
+        const soll = (a) => JSON.stringify([...a.akte.tafel.soll].sort((x, y) => (x.wort < y.wort ? -1 : 1)));
+        let paar = null;
+        const nach = [...gut].sort((x, y) => String(y.akte.datum).localeCompare(String(x.akte.datum)));
+        for (const a of nach) for (const b of nach) if (!paar && a.akte.welt.geraet < b.akte.welt.geraet && kopf.verwandt(a.akte.sha, b.akte.sha) && soll(a) === soll(b)) paar = [a, b];
+        if (!paar && klassen.length >= 2) kein.push("kein Paar zweier Klassen an verwandten Köpfen mit demselben Soll");
+        if (kein.length || !paar) {
+            aus.push({ leiter, n, kein });
+            continue;
+        }
+        const sha = kopf.neuer(paar[0].akte.sha, paar[1].akte.sha);
+        const NAME = { radeon: "Radeon 890M", gtx: "GTX 1060" };
+        const akte = { leiter, sprosse: n, sha, datum: [paar[0].akte.datum, paar[1].akte.datum].sort().pop(), soll: S.richter,
+            geraete: paar.map((a) => ({ geraet: a.akte.welt.name || NAME[a.akte.welt.geraet] || a.akte.welt.geraet, richter: { wert: a.akte.tafel.zeile, urteil: "GRÜN" }, preis: a.akte.preis || { fehlt: "die Tafel-Akte trägt keinen Preis" } })),
+            nerv: { tafeln: paar.map((a) => a.datei), koepfe: paar.map((a) => a.akte.sha), richter: h, quelle: "tafel-buch: zwei Tafel-Akten der stehenden Welt (werkbank folge --tafel), kein Stations-Lauf" } }; // prettier-ignore
+        aus.push({ leiter, n, buch: { datei: leiter + "." + n + "." + String(sha).slice(0, 8) + "-tafel.json", akte } });
+    }
+    return aus;
+}
+function tafelBuchCli(o) {
+    const weltDir = path.resolve(String(o.weltDir || path.join(KOORD, "vision", "richter", "welt"))), buchDir = path.resolve(String(o.buchDir || path.join(KOORD, "vision", "richter")));
+    const karte = JSON.parse(fs.readFileSync(String(o.karte || path.join(KOORD, "vision", "meisterkarte-2.json")), "utf8"));
+    const buch = new Map();
+    for (const g of karte.gruppen || []) for (const L of g.kriterien || []) buch.set(L.id, { heute: Number(L.heute) || 0, sprossen: Object.fromEntries(L.sprossen.map((s) => [s.nr, s])) });
+    const repo = spielRepo();
+    if (!o.ohneFetch) try { git(["fetch", "-q", "origin", "main"], repo); } catch (_e) { /* der Kopf-Leser urteilt am bekannten Stand */ } // prettier-ignore
+    const main = voll(repo, o.main || "origin/main");
+    const ahn = (a, b) => { try { git(["merge-base", "--is-ancestor", String(a), String(b)], repo); return true; } catch (_e) { return false; } }; // prettier-ignore
+    const kopf = { inMain: (s) => ahn(s, main), verwandt: (a, b) => ahn(a, b) || ahn(b, a), neuer: (a, b) => (ahn(a, b) ? b : a) };
+    const tafel = (() => { try { return JSON.parse(fs.readFileSync(path.join(KOORD, "vision", "richter-tafel.json"), "utf8")).zeilen; } catch (_e) { return []; } })(); // prettier-ignore
+    const pdir = path.join(KOORD, "vision", "pruefer", "akten");
+    const erkannt = (l, n) => tafel.some((z) => z.leiter === l && z.sprosse === n && z.richter === "fehlt" && /^R11 Prüfer/.test(z.grund || ""));
+    const blind = (l, n) => fs.existsSync(pdir) && fs.readdirSync(pdir).some((d) => d.startsWith(l + "." + n + "."));
+    const akten = !fs.existsSync(weltDir) ? [] : fs.readdirSync(weltDir).filter((d) => d.endsWith(".json")).map((d) => ({ datei: d, akte: (() => { try { const j = JSON.parse(fs.readFileSync(path.join(weltDir, d), "utf8")); return Array.isArray(j) ? j[j.length - 1] : j; } catch (_e) { return null; } })() })); // prettier-ignore
+    const U = tafelBuchUrteil(akten, buch, kopf, { erkannt, blind });
+    let n = 0;
+    for (const u of U) {
+        if (u.kein) {
+            console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + ": kein Buch — " + u.kein.join(" · "));
+            continue;
+        }
+        const ziel = path.join(buchDir, u.buch.datei), text = JSON.stringify(u.buch.akte, null, 1) + "\n";
+        const alt = fs.existsSync(ziel) ? fs.readFileSync(ziel, "utf8") : null;
+        const gleich = alt && JSON.stringify({ ...JSON.parse(alt), datum: 0 }) === JSON.stringify({ ...u.buch.akte, datum: 0 });
+        if (!gleich && !o.trocken) fs.writeFileSync(ziel, text);
+        if (!gleich) n++;
+        const p = u.buch.akte.geraete.map((g) => g.geraet + " Preis " + (g.preis.fehlt ? "fehlt" : "p95 " + g.preis.bild_p95_ms + " ms")).join(" · ");
+        console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + ": GRÜN an " + u.buch.akte.nerv.tafeln.join(" + ") + " am " + String(u.buch.akte.sha).slice(0, 8) + " · " + p + (gleich ? " (steht schon)" : o.trocken ? " (trocken)" : " → " + ziel));
+    }
+    console.log("TAFEL-BUCH: " + akten.length + " Tafel-Akten · " + U.length + " Sprossen · " + U.filter((u) => u.buch).length + " buchbar, " + n + " neu" + (o.trocken ? " (trocken)" : ""));
+    return 0;
+}
+// DER PREIS DER STEHENDEN WELT (`welt-preis --port <p>`, Leser: werkbank folge --tafel): die Tore des Preis-Laufs an der Welt, wie
+// sie steht — das Ruhe-Tor der eigenen Kerne (die Werkbank am Port und ihr Browser, ≤ TAFEL_KERNE) vor und nach, der GC davor, der Lauf
+// mit Einschwingen und Ruhe (/lauf, PREIS_S wie der Preis-Lauf), mindestens MIN_BILDER Bilder, die Posten nach dem GC. Hält ein Tor
+// nicht, steht `fehlt` beim Grund, nie eine schwache Zahl. Ausgabe: EINE JSON-Zeile { preis } | { fehlt }, dazu { geraet } des Rechners
+function werkbankPid(port) {
+    if (process.platform !== "win32") return null;
+    const r = spawnSync("netstat", ["-ano", "-p", "tcp"], { encoding: "utf8", windowsHide: true, timeout: 30000 });
+    const z = String(r.stdout || "").split(/\r?\n/).find((l) => new RegExp("^\\s*TCP\\s+\\S+:" + Number(port) + "\\s+\\S+\\s+LISTENING\\s+(\\d+)").test(l));
+    return z ? Number(z.trim().split(/\s+/).pop()) : null;
+}
+async function weltPreisCli(o) {
+    const port = Number(o.port), aus = (x) => console.log(JSON.stringify(x));
+    let RA = null;
+    try {
+        RA = require(path.join(KOORD, "vision", "richter-akte.cjs"));
+    } catch (e) {
+        return aus({ fehlt: "richter-akte.cjs fehlt: " + String(e.message).slice(0, 120) });
+    }
+    const g = RA.geraetVon(o.geraet || (/(NVIDIA|GeForce)/i.test(((RA.adapterLesen() || {}).namen || []).join(" ")) ? "gtx" : "radeon"), RA.adapterLesen());
+    const geraet = { klasse: g.klasse, name: g.name, preis: g.preis };
+    if (!port) return aus({ fehlt: "welt-preis ohne --port", geraet });
+    if (!g.preis) return aus({ fehlt: g.grund || "kein Preis-Gerät", geraet });
+    const pid = werkbankPid(port);
+    if (!pid) return aus({ fehlt: "keine Werkbank lauscht an Port " + port + " (netstat)", geraet });
+    const zeuge = fremdZeuge({ wurzel: pid });
+    try {
+        await zeuge.bereit();
+        const tor = () => ruheTor(zeuge, { kerne: TAFEL_KERNE });
+        const vor = await tor();
+        if (!vor.ruhig) return aus({ fehlt: "Tor vor: " + torText(vor), geraet });
+        await rufFrist(port, "/puffer", { top: 1 }, 120000).catch(() => null);
+        const r = await rufFrist(port, "/lauf", { sek: RA.PREIS_S, ein: 30, ruhe: PREIS_RUHE_S }, (RA.PREIS_S + 90 + PREIS_RUHE_S) * 1000).catch((e) => ({ fehler: String((e && e.message) || e) }));
+        if (!r || r.fehler) return aus({ fehlt: "der Lauf: " + String((r && r.fehler) || "keine Antwort").split("\n")[0].slice(0, 160), geraet });
+        if (!r.ruhe || !r.ruhe.ruhig) return aus({ fehlt: "Einlauf: die Welt kam nicht zur Ruhe" + (r.ruhe ? " nach " + r.ruhe.sek + " s" : " (der Lauf nennt keine Ruhe)"), geraet });
+        if (!r.frameMs || !(r.frames >= RA.MIN_BILDER)) return aus({ fehlt: "Bilder: " + (r.frames || 0) + " im Stück, der Preis-Lauf verlangt ≥ " + RA.MIN_BILDER, geraet });
+        const nach = await tor();
+        if (!nach.ruhig) return aus({ fehlt: "Tor nach: " + torText(nach), geraet });
+        const P = await preisPosten(port);
+        if (P.fehler) return aus({ fehlt: "Posten: " + P.fehler, geraet });
+        return aus({ geraet, preis: { bild_p95_ms: r.frameMs.p95, bild_max_ms: r.frameMs.max, vram_mb: P.vram_mb, heap_mb: P.heap_mb, bilder: r.frames, sekunden: r.sekunden,
+            tor: { vor: { kerne: vor.kerne, s: vor.s, soll: vor.soll }, nach: { kerne: nach.kerne, s: nach.s, soll: nach.soll } }, ruhe: { sek: r.ruhe.sek },
+            quelle: "die stehende Welt :" + port + " (welt-preis): Ruhe-Tor eigene Kerne ≤ " + TAFEL_KERNE + " vor und nach, GC davor, /lauf " + RA.PREIS_S + " s nach Einschwingen und Ruhe, Posten nach GC" } }); // prettier-ignore
+    } finally {
+        zeuge.stop();
+    }
+}
+
 // DIE FORTSETZUNG DER FAHRT (04.11., deckel-wurzel; Radeon 2674ff9a: die Fahrt riss 1 800 s vor halten.K5#1, 23 Proben standen „die Fahrt
 // riss — offen, UNGEMESSEN“, bis ein Mensch `run --offen` rief): riss die Fahrt, misst eine NEUE Sitzung (eigener Boot, eigene Uhr
 // ≤ FAHRT_MAX_S) die offenen Läufe aus gruppen (kopf.offen); fährt sie ein `ende`, fährt sie jeden `anfang` mit (der Strom lebt eine
@@ -10976,6 +11120,41 @@ async function selbsttest(o = {}) {
                 G.rufe.filter((r) => /^Name/.test(r.als || "")).length === 2 && gesetzSoll("mensch.stadt.vertikal", 4, voll(spielRepo(), "c0a91153")).woerter.join() === "begehbare Ebenen",
             JSON.stringify([kurz, SR.erklaert, G && [G.rufe.length, G.grep, G.erklaert, G.ungeklaert]]));
     }
+    // DIE BUCHUNG AUS DEM NERV (Hebel 1, tafelBuchUrteil): zwei GRÜNE Tafel-Akten zweier Klassen an verwandten Köpfen im main mit
+    // demselben Soll → EINE Akte in buche-2-Form (der jüngere Kopf, je Gerät Richter GRÜN + Preis); ein Kopf nur auf welt, ein
+    // geändertes Buch, eine Klasse allein, ein anderes Soll, ein Soll, das an den eigenen Zahlen reißt, eine „erkannt“-Sprosse ohne
+    // Blind-Richter buchen nie — der Grund beim Namen; eine gebuchte Sprosse schweigt
+    {
+        const wort = "20 Standbilder aus freier Lage: Bild ganz (Lücke ≤ 2 %), Schärfe und Licht wie im Spiel", h = richterHash12(wort);
+        const buch = new Map([["a.kamera", { heute: 0, sprossen: { 1: { nr: 1, richter: wort } } }], ["a.alt", { heute: 1, sprossen: { 1: { nr: 1, richter: "x" } } }]]);
+        const soll = [{ wort: "standbilder", richtung: "≥", soll: 20 }, { wort: "luecke %", richtung: "≤", soll: 2 }];
+        const ak = (geraet, sha, o = {}) => ({ datei: "a.kamera.1." + sha.slice(0, 8) + "-" + geraet + ".json", akte: { leiter: "a.kamera", sprosse: 1, sha, gelandet: true, datum: "2026-12-04T12:0" + (o.min || 0) + ":00Z",
+            welt: { stehend: true, port: 1, geraet }, tafel: { masse: { standbilder: 20, "luecke %": o.luecke != null ? o.luecke : 1.25 }, soll: o.soll || soll, richter: o.richter || h, zeile: "GRÜN a.kamera S1: …" },
+            preis: { bild_p95_ms: 30, bild_max_ms: 80, vram_mb: 200, heap_mb: 400 } } }); // prettier-ignore
+        // die Köpfe: m1 ← m2 im main, w3 nur auf welt (Nachfahr von m2), f4 fremd
+        const ahnen = { m1: [], m2: ["m1"], w3: ["m1", "m2"], f4: [] };
+        const ist = (a, b) => a === b || (ahnen[b] || []).includes(a);
+        const kopf = { inMain: (s) => s === "m1" || s === "m2", verwandt: (a, b) => ist(a, b) || ist(b, a), neuer: (a, b) => (ist(a, b) ? b : a) };
+        const u = (akten, o) => tafelBuchUrteil(akten, buch, kopf, o)[0] || null;
+        const gut = u([ak("radeon", "m1"), ak("gtx", "m2", { min: 5 })]);
+        const kein = (x) => (x && x.kein ? x.kein.join(" · ") : "BUCH");
+        const faelle = [
+            ["nur welt", kein(u([ak("radeon", "m1"), ak("gtx", "w3")])), /liegt \(noch\) nicht im origin\/main/],
+            ["Buch änderte sich", kein(u([ak("radeon", "m1", { richter: "000000000000" }), ak("gtx", "m2")])), /das Buch änderte sich/],
+            ["eine Klasse", kein(u([ak("radeon", "m1"), ak("radeon", "m2")])), /nur an radeon — es braucht zwei Klassen/],
+            ["anderes Soll", kein(u([ak("radeon", "m1"), ak("gtx", "m2", { soll: [{ wort: "standbilder", richtung: "≥", soll: 10 }, soll[1]] })])), /kein Paar zweier Klassen/],
+            ["reißt an den eigenen Zahlen", kein(u([ak("radeon", "m1", { luecke: 2.5 }), ak("gtx", "m2")])), /reißt an den eigenen Zahlen \(luecke %\)/],
+            ["fremde Köpfe", kein(u([ak("radeon", "m1"), ak("gtx", "f4")])), /nicht im origin\/main|kein Paar/],
+            ["erkannt ohne Blind-Richter", kein(u([ak("radeon", "m1"), ak("gtx", "m2")], { erkannt: () => true, blind: () => false })), /erkannt: die Sprosse bucht erst mit der Akte des Blind-Richters/],
+        ];
+        const still = tafelBuchUrteil([{ datei: "a.alt.1.m1-gtx.json", akte: { ...ak("gtx", "m1").akte, leiter: "a.alt" } }], buch, kopf).length;
+        const B = gut && gut.buch;
+        pruef("TAFEL-BUCH zwei GRÜNE Tafel-Akten zweier Klassen im main mit demselben Soll → EINE Akte (jüngerer Kopf, Richter + Preis je Gerät, soll = Wort des Buchs); nur welt, Buch geändert, eine Klasse, anderes Soll, Soll reißt, fremde Köpfe, erkannt ohne Blind-Richter: nie, beim Namen; gebucht: still",
+            !!B && B.datei === "a.kamera.1.m2-tafel.json" && B.akte.sha === "m2" && B.akte.soll === wort && B.akte.geraete.map((g) => g.geraet).sort().join() === "GTX 1060,Radeon 890M" &&
+                B.akte.geraete.every((g) => g.richter.urteil === "GRÜN" && g.preis.bild_p95_ms === 30) && faelle.every(([, t, re]) => re.test(t)) && still === 0 &&
+                !tafelReisst({ masse: { a: 2 }, soll: [{ wort: "a", richtung: "≤", soll: 2 }] }).length && tafelReisst({ masse: {}, soll: [{ wort: "a", richtung: "≥", soll: 1 }] }).join() === "a",
+            JSON.stringify([B && B.datei, faelle.filter(([, t, re]) => !re.test(t)).map(([n, t]) => n + ": " + t), still]));
+    }
     // DIE KANDIDATEN DER PREIS-FAHRT (4.12.): zwei Ladungen GRÜN mit dem Abdruck von heute + die Tafel GRÜN → Kandidat; eine Ladung
     // einer älteren Probe zählt nie, eine ROTE Ladung und eine Sprosse ohne Tafel stehen beim Namen (am gelandeten fc3cbd95, die Tafel
     // faf40bc7 der Radeon — beide im Spiel-Klon)
@@ -11261,6 +11440,8 @@ if (require.main === module) {
         else if (verb === "richter-welt") process.exitCode = richterWeltCli(o);
         else if (verb === "kandidaten") kandidatenCli(o);
         else if (verb === "gesetz-rufe") gesetzRufeCli(o);
+        else if (verb === "tafel-buch") process.exitCode = tafelBuchCli(o);
+        else if (verb === "welt-preis") await weltPreisCli(o);
         else if (verb === "referenz") process.exitCode = await referenzCli(o);
         else {
             console.log("Verben: run --sha <sha> --geraet radeon|gtx|headless [--nur id,id] [--offen] [--eich] [--trocken] [--bahnen 3] [--port-basis 7700] [--farm <name>] [--welt <port> --welt-baum <pfad> [--welt-solo]] · richter-welt --a <akte> --b <akte> [--preis <akte> [--buch-dir <dir>]] · kandidaten --kopf <sha> [--geraet gtx] [--welt-dir <dir>] [--tafel-dir <dir>] [--karte <datei>] · gruppen --geraet <g> [--nur id,id] · scheiben --sha <sha> --geraet headless [--jobs 12] [--offen|--nur …] · vereine --sha <voll> --geraet headless --farm <name> --teile <dir> [--scheiben <json>] [--beginn <s>] · beruehrt --basis <sha> --kopf <sha> [--json] · buchen --kopf <sha> [--trocken] · liste [--kopf <sha>] · eichtafel --geraet radeon|gtx [--sha a,b] [--schreibe] · behalte --sha <sha> --geraet <g> --bis <ISO> · selbsttest [--ohne 3c] · fremdlast [--sek 60] [--takt 2000] · referenz [--n 5] [--umfeld allein|sitzung]");
@@ -11272,7 +11453,7 @@ if (require.main === module) {
     });
 }
 
-module.exports = { gesetzSoll, gesetzRufe, sprosseRufeIn, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
+module.exports = { tafelBuchUrteil, tafelReisst, gesetzSoll, gesetzRufe, sprosseRufeIn, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
     frischUrteil, stempelDateien, stempelDiff, r6Quelle, beruehrt, konsumFalten, konsumVon, konsumTreffer, skriptVon, skriptZeilen, r6Zaehlung, linsenVon, ladeGeprueft, ladeMessungen, spielRepo, voll, git, schluessel, geraeteVon, hilfeText,
     griffeVon, toteAnker, ankerLeser, acornVon, seitenBindungen,
     // DER STROM für die Probe der Sitzung (require(process.env.PUNKTE_MASCHINE)): EIN Zapfen, EINE Marke, EIN Leser, der Ruf mit Frist
