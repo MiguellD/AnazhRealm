@@ -1381,10 +1381,13 @@ class AnazhRealm_feld_leben {
                                     { wort: "orte", wert: pr.orte, richtung: "≥", soll: 20 },
                                     { wort: "deklinationen", wert: pr.deklinationen, richtung: "≥", soll: 2 },
                                 ], wo, bau, "welt"); // prettier-ignore
+                                // die Wörter des Buchs (plan/worte.json): das Oval in GEOMAGNETISCHER Breite (um den Pol des Felds, halbe
+                                // Helligkeit über die Nacht, planet-core `planetFeldProbe`; Feldstein: Oval der Erde 67–75° geomagnetisch, HGSS 5, 81, 2014) und
+                                // die Nadel gegen die Großkreis-Peilung zu DEMSELBEN Pol
                                 this._sprosse("erleben.sinne.feld", 1, [
-                                    { wort: "polarlicht_breite_min_grad", wert: pr.ovalMinGrad, richtung: "≥", soll: 60 },
-                                    { wort: "polarlicht_breite_max_grad", wert: pr.ovalMaxGrad, richtung: "≤", soll: 75 },
-                                    { wort: "kompassPolAbwGrad", wert: pr.kompassPolAbwGrad, richtung: "≤", soll: 5 },
+                                    { wort: "polarlicht_um_magnetischen_pol_min_grad", wert: pr.ovalMinGrad, richtung: "≥", soll: 60, einheit: "°" },
+                                    { wort: "polarlicht_um_magnetischen_pol_max_grad", wert: pr.ovalMaxGrad, richtung: "≤", soll: 75, einheit: "°" },
+                                    { wort: "kompass_abw_magnetpol_grad", wert: pr.kompassPolAbwGrad, richtung: "≤", soll: 5, einheit: "°" },
                                 ], wo, bau, "welt"); // prettier-ignore
                                 // DER MESSFLUG (inneres#2): die Umpolung im Gestein des Ozeanbodens über fünf Saaten (`planet-streifen`)
                                 return this._planetAuftrag({ type: "planet-streifen", samen }, "Satz").then((st) => {
