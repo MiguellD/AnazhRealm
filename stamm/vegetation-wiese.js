@@ -1161,25 +1161,26 @@ class AnazhRealm_vegetation_wiese {
     // Landpflanze (Ellenberg 1996: Röhricht und Wasserpflanzen ab der Linie, das Grünland endet an ihr; gelaende-core `flussSohle`
     // voll ab 0,3 m). Je Büschel die GRENZE seiner Waagrechten: die trockene Weite vom Fuß bis zum nächsten nassen Boden
     // (`_nassAt` über `_bodenSichtAt` — das gezeichnete Wasser, der EINE Spiegel des Körpers) durch seine Weite (reich × s),
-    // ohne Wasser in der Kachel `skalaMax`² (die Grenze bindet nie). Die Weite misst `_wieseNassAbstand` über dem Rechteck samt
+    // ohne Wasser in der Kachel `skalaMax`² (die Grenze bindet nie). DER WEG IST EIN UFER (`weg`): wo die Wege-Karte getretenen Grund
+    // trägt (`_wegeFeldAt` ≥ ½: Pflaster, Gasse, Platz, Tafel — der Boden zeichnet dort Stein oder Erde, die Nähe trägt keinen Halm),
+    // endet die Waagrechte ebenso; bis hier lag die Ferne bei skala 2,5 über 686 von 1 438 m² Pflaster um Nami (47,7 %). Die Weite misst `_wieseNassAbstand` über dem Rechteck samt
     // der größten Streuung — nur Kacheln, deren Netze Wasser tragen, zahlen sein Gitter. Leser: die vierte Zeile der Instanz (Element 15), der Stoff `_halmFerne`.
     // In Raten (ein Generator im Lauf der Kachel, `_nahWieseFernKachel`): das Gitter je Zeile, die Büschel je 128.
     *_wieseUferGrenze(bueschel, reich, wasser, rechteck) {
         const F = AnazhRealm.NAH_WIESE.fern;
         const frei = F.skalaMax * F.skalaMax;
         const g = new Float32Array(bueschel.length).fill(frei);
-        let netz = false;
-        for (let i = 6; i < wasser.length; i += 3) if (wasser[i]) netz = true;
-        if (!netz || !bueschel.length) return g;
+        if (!bueschel.length) return g;
         let sMax = 0;
         for (const b of bueschel) if (b.s > sMax) sMax = b.s;
-        // die Weite misst `_wieseNassAbstand` (das grobe Gitter findet das Wasser, das feine tastet die Linie)
+        // die Weite misst `_wieseNassAbstand` (das grobe Gitter findet das Wasser und den Weg, das feine tastet die Linie)
         const ab = yield* this._wieseNassAbstand(
             rechteck[0],
             rechteck[1],
             rechteck[2],
             rechteck[3],
-            reich * sMax * frei
+            reich * sMax * frei,
+            true
         );
         if (!ab) return g;
         for (let n = 0; n < bueschel.length; n++) {
@@ -1203,15 +1204,18 @@ class AnazhRealm_vegetation_wiese {
     // an seinem Rand). Bis hier maß die Ferne über die Fasen-Distanz des groben Gitters allein (Rosenfeld & Pfaltz 1966): am Bach
     // der Mühle von Fresnid reichten 222 Büschel bis 0,6 m über die Linie. In Raten (ein Generator in den Läufen der Kacheln): das
     // grobe Gitter je Zeile, die Linie je 8 Zellen — bis hier am Stück, an der Ferne am Wasser bis 900 Proben in einem Schritt.
-    *_wieseNassAbstand(x0, z0, x1, z1, rand) {
+    // `weg` (die Ferne, `_wieseUferGrenze`): auch der getretene Grund der Wege-Karte (`_wegeFeldAt` ≥ ½) gilt als Grenze.
+    *_wieseNassAbstand(x0, z0, x1, z1, rand, weg = false) {
         const W = this._wasserKennungen(x0 - rand, z0 - rand, x1 + rand, z1 + rand);
         let netz = false;
         for (let i = 6; i < W.length; i += 3) if (W[i]) netz = true;
-        if (!netz) return null;
+        if (!netz && !weg) return null;
         const [gx, gz] = [x0 - rand, z0 - rand];
         const nx = Math.ceil(x1 - x0 + 2 * rand) + 1;
         const nz = Math.ceil(z1 - z0 + 2 * rand) + 1;
         const nassAm = (x, z) => {
+            if (weg && this._wegeFeldAt(x, z) >= 0.5) return true;
+            if (!netz) return false;
             const y = this._bodenSichtAt(x, z);
             return y !== null && this._nassAt(x, z, 0, y);
         };
