@@ -3849,7 +3849,8 @@
      "mindest_grund": "max(3, Zahl des Buchs 3)",
      "raum_grund": "Φ und Kohäsion je Schwarm",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "schweigt": true
     },
     {
      "leiter": "leben.tiere.wanderung",
@@ -3960,7 +3961,8 @@
      "raum_grund": "Fraß-Paare je Wald",
      "schwach": "die untere Kante 2 ohne Tafel-Beleg (Dunne 2002 nennt L/S je Netz) — zusammen mit der oberen zu ersetzen",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "schweigt": true
     },
     {
      "leiter": "leben.oeko.netz",
@@ -3983,7 +3985,8 @@
      "raum_grund": "Fraß-Paare je Wald",
      "schwach": "Platzhalter: die obere Kante 10 ist vorläufig — zu ersetzen durch Tafel 1 von Dunne, Williams & Martinez 2002 (L/S realer Netze); bis dahin keine Annahme empfohlen",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "schweigt": true
     },
     {
      "leiter": "leben.oeko.stoffe",
@@ -4006,7 +4009,8 @@
      "raum_grund": "C-Vorrat je Bestand (Tropenwald, Steppe)",
      "schwach": "±25 % GEWÄHLT um den Buchwert (~200 t C); IPCC 2000 LULUCF deckt es, nennt aber kein Band",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "schweigt": true
     },
     {
      "leiter": "leben.oeko.stoffe",
@@ -4029,7 +4033,8 @@
      "raum_grund": "C-Vorrat je Bestand (Tropenwald, Steppe)",
      "schwach": "±25 % GEWÄHLT (wie min)",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "schweigt": true
     },
     {
      "leiter": "leben.oeko.stoffe",
@@ -4052,7 +4057,8 @@
      "raum_grund": "C-Vorrat je Bestand (Tropenwald, Steppe)",
      "schwach": "±25 % GEWÄHLT um ~10 t C",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "schweigt": true
     },
     {
      "leiter": "leben.oeko.stoffe",
@@ -4075,7 +4081,8 @@
      "raum_grund": "C-Vorrat je Bestand (Tropenwald, Steppe)",
      "schwach": "±25 % GEWÄHLT um ~10 t C",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "schweigt": true
     },
     {
      "leiter": "leben.evolution.fremde-physik",
@@ -4097,7 +4104,8 @@
      "mindest_grund": "50 Saaten (Welten) aus dem Wortlaut",
      "raum_grund": "Regression über Saaten je g",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "ersetzt": "durch saaten_je_g ≥ 50 · steigung_statik_abw_pct ≤ 20 (das strengere Paar, „planet“)"
     },
     {
      "leiter": "leben.evolution.fremde-physik",
@@ -4119,7 +4127,8 @@
      "mindest_grund": "50 Saaten (Welten) aus dem Wortlaut",
      "raum_grund": "Regression über Saaten je g",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "ersetzt": "durch saaten_je_g ≥ 50 · steigung_statik_abw_pct ≤ 20 (das strengere Paar, „planet“)"
     },
     {
      "leiter": "planet.kopplung.land-meer-luft",
@@ -4274,7 +4283,8 @@
      "raum_grund": "Flucht und Tod je Konflikt",
      "schwach": "„im Band“ verlangt zwei Kanten — die obere fehlt (kein Beleg gefunden); ohne sie ist die Zeile milder als ihr Wort",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "schweigt": true
     },
     {
      "leiter": "mensch.kultur.erzaehlkunst",
@@ -4495,7 +4505,8 @@
      "raum_grund": "Albedo der Stoffe und Halbschatten der Sonne: Gesetz des Bilds",
      "schwach": "±0,05 GEWÄHLT um den Tafelwert 0,17 der Station",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "schweigt": true
     },
     {
      "leiter": "erleben.bild.flaeche",
@@ -4518,7 +4529,8 @@
      "raum_grund": "Albedo der Stoffe und Halbschatten der Sonne: Gesetz des Bilds",
      "schwach": "±0,05 GEWÄHLT",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "schweigt": true
     },
     {
      "leiter": "erleben.bild.flaeche",
@@ -4541,7 +4553,8 @@
      "raum_grund": "Albedo der Stoffe und Halbschatten der Sonne: Gesetz des Bilds",
      "schwach": "±0,05 GEWÄHLT, enger als die Quelle 0,10–0,30 (strenger, aber gewählt)",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "schweigt": true
     },
     {
      "leiter": "erleben.bild.flaeche",
@@ -4564,7 +4577,8 @@
      "raum_grund": "Albedo der Stoffe und Halbschatten der Sonne: Gesetz des Bilds",
      "schwach": "±0,05 GEWÄHLT",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "schweigt": true
     },
     {
      "leiter": "erleben.bild.flaeche",
@@ -4587,7 +4601,8 @@
      "raum_grund": "Albedo der Stoffe und Halbschatten der Sonne: Gesetz des Bilds",
      "schwach": "±0,05 um 0,095 ist breiter als das Band der Karte 0,07–0,12 (milder als die Quelle) — strenger: 0,07–0,12",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "schweigt": true
     },
     {
      "leiter": "erleben.bild.flaeche",
@@ -4610,7 +4625,8 @@
      "raum_grund": "Albedo der Stoffe und Halbschatten der Sonne: Gesetz des Bilds",
      "schwach": "wie albedo_holz_min: strenger 0,12",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "schweigt": true
     },
     {
      "leiter": "erleben.bild.flaeche",
@@ -4633,7 +4649,8 @@
      "raum_grund": "Albedo der Stoffe und Halbschatten der Sonne: Gesetz des Bilds",
      "schwach": "ZIRKEL: 0,0717 ist die im Spiel gesetzte Hautfarbe — die Zeile prüft das Spiel gegen sich selbst. Braucht eine äußere Quelle (Jacques 2013, Haut-Reflexion)",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "faellt": "Zirkel: das Band um den eigenen Spielwert fällt ganz — neu erst gegen eine gedruckte Haut-Reflexion (Koordinator 4.12.)"
     },
     {
      "leiter": "erleben.bild.flaeche",
@@ -4656,7 +4673,8 @@
      "raum_grund": "Albedo der Stoffe und Halbschatten der Sonne: Gesetz des Bilds",
      "schwach": "ZIRKEL wie albedo_haut_min",
      "heute_gruen": false,
-     "heute": "keine Akte — die Welt misst die Zeile noch nicht"
+     "heute": "keine Akte — die Welt misst die Zeile noch nicht",
+     "faellt": "Zirkel: das Band um den eigenen Spielwert fällt ganz — neu erst gegen eine gedruckte Haut-Reflexion (Koordinator 4.12.)"
     },
     {
      "leiter": "same.physik.feuer",
@@ -4922,7 +4940,10 @@
      "heute_gruen": false,
      "heute": "keine Akte — die Welt misst die Zeile noch nicht"
     }
-   ]
+   ],
+   "wort": "Koordinator 4.12.: alle schwachen Bänder schweigen (dazu tiere.masse S2 kohaesion_hauptschwarm_pct), die Haut fällt ganz (Zirkel), fremde-physik nimmt das strengere Paar von „planet“, die Bänder mit Zahl im Buch-Satz gelten",
+   "schweigt": 14,
+   "faellt": 2
   }
  ]
 }
