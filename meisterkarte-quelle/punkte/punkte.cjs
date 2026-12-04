@@ -5214,7 +5214,10 @@ function richterBuch(o, { A, B, gA, gB, zeile, richter }) {
     }
     const nein = [P.welt ? "die Preis-Akte stammt aus der stehenden Welt (" + o.preis + ")" : null,
         !gP ? "die Preis-Akte trägt kein " + gA.geraet + " (" + (P.geraete || []).map((g) => g.geraet).join(" + ") + ")" : null,
-        gP && !gP.preis ? "die Preis-Akte trägt keinen Preis an " + gA.geraet : null,
+        // ein Preis mit `fehlt` (richter-akte.cjs preisFehlt) oder ohne Bild-p95 ist KEIN Preis (4.12.: fc3cbd95 „kein Strom im Stück“ —
+        // die Naht hätte ihn als Preis genommen, buche-2 ihn als Kern gebucht)
+        gP && (!gP.preis || gP.preis.fehlt || !Number.isFinite(gP.preis.bild_p95_ms))
+            ? "die Preis-Akte trägt keinen Preis an " + gA.geraet + (gP.preis && gP.preis.fehlt ? " (fehlt: " + String(gP.preis.fehlt).slice(0, 120) + ")" : "") : null,
         !vorfahr ? "der Lese-Kopf " + String(A.sha).slice(0, 8) + " ist kein Vorfahr des Preis-Kopfs " + String(P.sha).slice(0, 8) : null].filter(Boolean); // prettier-ignore
     if (nein.length) {
         console.log("BUCH-NAHT: kein Buch — " + nein.join(" · "));
