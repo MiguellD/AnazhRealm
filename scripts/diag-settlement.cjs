@@ -840,7 +840,7 @@ function mundartOrte() {
         SN = SNm.SimplexNoise || SNm,
         { gitter: G, schrittM: D, stich } = MUNDART_RAUM;
     _mundartOrte = MUNDART_RAUM.saaten.map((saat) => {
-        const L = GC.lageGrund(saat, SN),
+        const L = Object.assign(GC.lageGrund(saat, SN), { ort: GC.ortGesetz(null) }), // die Heimat (das Ort-Gesetz ist Pflicht der Lage, `ortDer`)
             H = (x, z) => GC.hoehe(L, x, z, false),
             orte = [];
         for (let i = 0; i < G; i++)
@@ -1680,7 +1680,7 @@ function feldwegQuertUrteil(FC) {
 // Ackers am Land des Orts) · AH2 kein Acker des Pflugs über der Pflug-Grenze, jede Bank in ihrem Band, nichts über 47 % · AH3 kein
 // Acker auf Haus, Platz oder Weg · AH4 keiner im Teich · AH5 derselbe Same → byte-derselbe Plan · AH6 der Plan v2 trägt die Flur
 // (`felder` · `flur`) · AH7 mit Fremd-Slot und Feldweg wirft der Plan nicht (der Schritt teilt keinen Namen mit dem Rumpf von
-// `ortPlan`). Leser: fachwerk `ortPlan` über `ctx.ackerLand` (gelaende-core `ortCtx`) — er allein (der Wirt urteilt den Hang nie
+// `ortPlan`) · AH8 jede Bank liegt eben im Boden des Orts (der Erdbau des Plans v2 über der Natur, quer ≤ `querMax`, erdbau S3). Leser: fachwerk `ortPlan` über `ctx.ackerLand` (gelaende-core `ortCtx`) — er allein (der Wirt urteilt den Hang nie
 // ein zweites Mal, gate:altlasten).
 function flurUrteil(FC, Gb) {
     const hoeheAt = (x, z) => (x >= 0 ? x * 0.02 : x > -120 ? -x * 0.3 : 36 + (-x - 120) * 0.6) + z * 0.01;
@@ -1728,6 +1728,21 @@ function flurUrteil(FC, Gb) {
     if (haus) fehl.push(`AH3 ${haus} Äcker auf Haus oder Weg`);
     if (nass) fehl.push(`AH4 ${nass} Äcker im Teich`);
     if (JSON.stringify(fl) !== JSON.stringify(fl2)) fehl.push("AH5 derselbe Same trägt zwei Fluren");
+    // AH8 die Bank im Boden: der Erdbau des Plans (gelaende-core `erdbauY` über der Natur) — quer an drei Stellen längs
+    const E = Gb.erdbauNormal(v2.erdbau);
+    const boden = (x, z) => Gb.erdbauY(E, x, z, hoeheAt(x, z));
+    let schief = 0;
+    for (const q of fl.parzellen.filter((p) => p.terrasse)) {
+        const [c, s, w] = [Math.cos(q.phi), Math.sin(q.phi), 0.7 * q.ez];
+        for (const t of [-0.5, 0, 0.5]) {
+            const [x, z] = [q.cx + t * q.ex * c, q.cz - t * q.ex * s];
+            if (Math.abs(boden(x + w * s, z + w * c) - boden(x - w * s, z - w * c)) / (2 * w) > F.terrasse.querMax + 1e-9) {
+                schief++;
+                break;
+            }
+        }
+    }
+    if (bank && schief > 0.2 * bank) fehl.push(`AH8 ${schief} von ${bank} Bänken schief im Boden (Soll ≥ 80 % eben, quer ≤ ${F.terrasse.querMax})`);
     if (JSON.stringify(v2.felder) !== JSON.stringify(fl.parzellen) || JSON.stringify(v2.flur) !== JSON.stringify(fl.mass))
         fehl.push("AH6 der Plan v2 trägt nicht die Flur des Gesetzes");
     // AH7 DER SCHRITT TEILT KEINEN NAMEN MIT DEM RUMPF: derselbe Plan mit einem Fremd-Slot (`ctx.fest`) und einem Feldweg — der
@@ -1749,6 +1764,7 @@ function flurUrteil(FC, Gb) {
         wo: fehl.join(" · "),
         parzellen: fl.parzellen.length,
         baenke: bank,
+        schief,
         km2: +(m.flaecheM2 / 1e6).toFixed(4),
         ks: m.ks,
     };
@@ -1859,7 +1875,7 @@ function zwickelUrteil(FC, GC, o = {}) {
     const SNm = require(path.join(root, "vendor/simplex-noise.js"));
     const SN = SNm.SimplexNoise || SNm;
     const S = globalThis.__samenCore || studioKern("samen-core.js", "__samenCore");
-    const L = GC.lageGrund(S.EINGANG, SN);
+    const L = Object.assign(GC.lageGrund(S.EINGANG, SN), { ort: GC.ortGesetz(null) }); // die Heimat (das Ort-Gesetz ist Pflicht der Lage, `ortDer`)
     const aus = { je: [], zellen: 0, ueber: 0, max: 0, wo: "", gruen: true, ohneStoff: 0, stoffWo: "", stoff: [] };
     const [tief, saumM, g] = [FC.STADT_DICHTE.platzFassM, 0.6, ZW.zelleM];
     for (const [name, seed, nH, ax, az] of o.orte || ZW.orte) {
@@ -2490,6 +2506,14 @@ hauptLauf(async () => {
                 ah.gruen && !!u && !u.gruen && /AH2/.test(u.wo),
                 `Gesetz: ${ah.wo || "grün"} · Mutante: ${u ? u.wo || "grün (die Linse sieht ihn nicht)" : m.fehlt}`
             );
+            // der Kern ohne den Erdbau der Flur: die Bank bleibt der Hang
+            const m3 = kernMutante(kernText(), [["        erdbauListe = flurErdbau(flur.parzellen, ox, oz, H).concat(erdbauListe);", ""]]);
+            const u3 = m3.text ? flurUrteil(kernAusText(m3.text, "flur-ohne-erdbau"), globalThis.__gelaendeCore) : null;
+            check(
+                "Selbst-Test AH8 DIE BANK IST EBEN: der Kern, dessen Flur keinen Erdbau legt, ROT beim Namen",
+                !!u3 && !u3.gruen && /AH8/.test(u3.wo),
+                `Mutante: ${u3 ? u3.wo || "grün (die Linse sieht ihn nicht)" : m3.fehlt}`
+            );
             // die Täter-Form von 9b55dfa7: ein `var` des Schritts im Rumpf von `ortPlan` überschreibt die Feldweg-Funktion `gelegt`
             const m2 = kernMutante(kernText(), [
                 ["        var flur = flurPlan(plan, ox, oz, ctx);", "        var gelegt = [];\n        var flur = flurPlan(plan, ox, oz, ctx);"],
@@ -2856,9 +2880,9 @@ hauptLauf(async () => {
         console.log("=== TEIL AH: DIE FLUR LIEGT, WO DER HANG TRÄGT (mensch.nahrung.flur S2 · erdbau S3) ===");
         require(path.join(root, "gelaende-core.js"));
         const AH = flurUrteil(FC, globalThis.__gelaendeCore);
-        console.log("FLUR " + JSON.stringify({ parzellen: AH.parzellen, baenke: AH.baenke, km2: AH.km2, ks: AH.ks }));
+        console.log("FLUR " + JSON.stringify({ parzellen: AH.parzellen, baenke: AH.baenke, schief: AH.schief, km2: AH.km2, ks: AH.ks }));
         check(
-            `AH FLUR AM HANG: das Soll (Höfe × Hufe, Anteil am Land) liegt, kein Pflug-Acker über der Pflug-Grenze, jede Bank in ihrem Band, nichts auf Haus, Weg oder Teich, derselbe Same derselbe Plan, v2 trägt die Flur; AH7 mit Fremd-Slot und Feldweg wirft der Plan nicht — ${AH.wo || "grün"}`,
+            `AH FLUR AM HANG: das Soll (Höfe × Hufe, Anteil am Land) liegt, kein Pflug-Acker über der Pflug-Grenze, jede Bank in ihrem Band, nichts auf Haus, Weg oder Teich, derselbe Same derselbe Plan, v2 trägt die Flur; AH7 mit Fremd-Slot und Feldweg wirft der Plan nicht; AH8 ≥ 80 % der Bänke eben im Boden — ${AH.wo || "grün"}`,
             AH.gruen
         );
         if (process.argv.includes("--nur-ah")) process.exit(errs.length ? 1 : 0);
@@ -5912,7 +5936,7 @@ hauptLauf(async () => {
     // C-K3: die Vorräte am Mess-Ort, das Auto-Dorf und der Akt am Hang — jeder Plan steht am Ort seines Rasters und hält das Gefälle
     require(path.join(root, "gelaende-core.js"));
     const GN = globalThis.__gelaendeCore;
-    const Lw = GN.lageGrund(K5b.welt, require(path.join(root, "vendor/simplex-noise.js")));
+    const Lw = Object.assign(GN.lageGrund(K5b.welt, require(path.join(root, "vendor/simplex-noise.js"))), { ort: GN.ortGesetz(null) });
     // der Selbsttest der Trasse (`fremd`): dieselben Gassen am Grund 24 m daneben — eine Trasse, die einem anderen Boden folgt
     const trassen = [...K5b.trasse, OA.outO.trasse, O.outO.trasse];
     for (const t of [...trassen, ...H.trasse, ...HS.trasse].filter((q) => q?.v2)) {
