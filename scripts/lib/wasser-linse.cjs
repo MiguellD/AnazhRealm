@@ -315,7 +315,7 @@ async function wasserKoerper(o = {}) {
                 const anker = r._sonnenAnker;
                 const bett = r._voxelSurfaceY(x, z);
                 const tiefe = r._koerperWasser(x, z, bett) - bett;
-                const chlKern = GK.planktonRef(g.art)
+                const chlKern = GK.planktonTraeger(g.art)
                     ? GK.planktonTyp(
                           g.art,
                           anker ? anker.breite : window.__weltLicht.BUEHNE_BAHN.breite,

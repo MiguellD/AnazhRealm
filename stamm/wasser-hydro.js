@@ -842,7 +842,7 @@ class AnazhRealm_wasser_hydro {
         if (!g.art && this._koerperWasser(x, z, grund) > grund) g = { art: "see", abfluss: 1 };
         if (!g.art) return null;
         let chl = null;
-        if (K.planktonRef(g.art)) {
+        if (K.planktonTraeger(g.art)) {
             const A = this._sonnenAnker;
             const breite = A ? A.breite : __weltLicht.BUEHNE_BAHN.breite;
             const neigung = A ? A.koerper.neigungRad : 0;
