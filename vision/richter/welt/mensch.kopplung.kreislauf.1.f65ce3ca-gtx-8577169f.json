@@ -1,0 +1,53 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "f65ce3caf10512ad82e6333274fc64aed656a72d",
+ "gelandet": false,
+ "datum": "2026-12-04T23:18:32.895Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "mahl_feld_pct": 91.96
+  },
+  "soll": [
+   {
+    "wort": "mahl_feld_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6ee0a8248098",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.kopplung.kreislauf S1: mahl_feld_pct 91.96 (≥ 90) · am Ort 4014218534",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: spiegel 20, leute 1, spielZeit 877 s)",
+  "fenster": {
+   "bild_p95_ms": 123.24,
+   "bild_max_ms": 7159.39,
+   "bilder": 872,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: spiegel 20, leute 1, spielZeit 877 s)",
+   "brach": [
+    "Welt steht nicht (offen: spiegel 20, leute 1, spielZeit 877 s)",
+    "Akt 31 himmel · eval"
+   ],
+   "vram_mb": 187.2,
+   "heap_mb": 697.9
+  }
+ }
+}
