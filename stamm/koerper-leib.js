@@ -1218,9 +1218,13 @@ class AnazhRealm_koerper_leib {
                 bi = this.boneInverses,
                 s = ++stempel;
             let neu = B.__knochenVer === undefined,
-                welt = false;
+                welt = false,
+                weg = 0,
+                leibR = 0;
             for (let i = 0; i < bones.length; i++) {
                 const r = bones[i] ? rel(bones[i], R, s) : null;
+                if (r && this.__leibR === undefined)
+                    leibR = Math.max(leibR, Math.hypot(r.elements[12], r.elements[13], r.elements[14]));
                 if (r) m.multiplyMatrices(r, bi[i]);
                 else {
                     // ein Knochen außerhalb der Wurzel: W_Wurzel⁻¹ · Welt — richtig, aber nicht Bit für Bit stehend
@@ -1231,15 +1235,25 @@ class AnazhRealm_koerper_leib {
                 const o = i * 16;
                 for (let k = 0; k < 16; k++)
                     if (B[o + k] !== f[k]) {
+                        if (k >= 12 && k < 15 && Math.abs(f[k] - B[o + k]) > weg) weg = Math.abs(f[k] - B[o + k]);
                         B[o + k] = f[k];
                         neu = true;
                     }
             }
+            if (this.__leibR === undefined) {
+                this.__leibR = leibR;
+                this.__poseWeg = 0;
+            } else if (weg > 0) this.__poseWeg += weg;
+            // DER LEIB ZIEHT SEINEN SCHATTEN (bild-schatten `_loopShadowUpdate`): wer in diesem Bild seine Reihe rechnete, lebt im
+            // Schatten — mit dem Bild, dem Weg seiner Pose (Wurzel-Einheiten, die Summe der größten Verschiebung je Rechnung) und
+            // seinem Radius um die Wurzel (die Kette der Bind-Pose)
+            AnazhRealm._knochenLebend.set(this, AnazhRealm._schattenBild | 0);
             if (neu) {
                 B.__knochenVer = (B.__knochenVer | 0) + 1;
                 if (this.boneTexture) this.boneTexture.needsUpdate = true;
             }
         };
+        AnazhRealm._knochenLebend = new Map();
         S.__anazhWurzel = true;
     }
     // EIN SKELETT JE LEIB (CPU-Takt, GTX 1050 als Gast der Meister-Welt, 1 987 Werke): jede Haut band nur die Gelenke ihrer

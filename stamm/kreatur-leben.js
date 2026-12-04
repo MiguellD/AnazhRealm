@@ -3220,6 +3220,17 @@ class AnazhRealm_kreatur_leben {
             }
             this._tierSatzPlaetze(Z.platzB, sicht);
             this._tierSatzPlaetze(Z.platzW, wurf);
+            // der Wurf eines Satz-Tiers ist ein Leib im Schatten wie jeder (bild-schatten „DER LEIB ZIEHT SEINEN SCHATTEN“): die Wurzel
+            // ist das Tier, der Radius seine Körper-Kugel (`_kreaturAusserBlick`) in Wurzel-Einheiten; die Pose des Satzes geht mit
+            // dem Weg (`_tierSatzStempel`), ihr eigener Weg zählt nicht
+            const lebend = AnazhRealm._knochenLebend;
+            if (lebend)
+                for (const cr of wurf) {
+                    const u = cr.userData;
+                    const w = u._satzWurzel || (u._satzWurzel = { __wurzel: cr, __poseWeg: 0, __leibR: 0 });
+                    w.__leibR = (u._ruheKugelR + u._ruheKugelH) / (cr.scale.x || 1) || 0;
+                    lebend.set(w, AnazhRealm._schattenBild | 0);
+                }
         }
     }
     // DIE PLÄTZE EINER SENKEN-ART des Satzes (Auge oder Wurf: `platz.senken`): dicht je Tier der Liste; ein Platz schreibt
