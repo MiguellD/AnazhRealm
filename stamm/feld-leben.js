@@ -1484,7 +1484,15 @@ class AnazhRealm_feld_leben {
                         this._planetAnker("Satz"),
                         this._fadenQuelle().then(() =>
                             this._planetAuftrag(
-                                { type: "planet-ort", samen, breite, laenge, zeitMa, gross: true },
+                                {
+                                    type: "planet-ort",
+                                    samen,
+                                    breite,
+                                    laenge,
+                                    zeitMa,
+                                    gross: true,
+                                    koerper: this._planetKoerper(),
+                                },
                                 "Satz"
                             )
                         ),
@@ -1893,6 +1901,15 @@ class AnazhRealm_feld_leben {
     // Belegung `state.keybindings` über `DEFAULT_KEYBINDINGS`, benannt mit `KEYBINDING_LABELS`). Vorher war „hilfe"
     // unbekannt, und die Liste hinter „help" stand von Hand im Text (11 Beispiele, kein v1-Satz). Zuerst die Regeln mit
     // `hilfe` (die v1-Sätze: der Studio-Satz, das Dorf), dann alle.
+    // DER KÖRPER DES PLANETEN DER WELT (Karte 2 leben.evolution.fremde-physik#1): die Welt steht auf ihrem Planeten, also trägt
+    // der Planet die Schwere ihres Gesetzes (`_weltGesetz` schwere) — der Planet-Faden rechnet Relief, Luft und Krater unter
+    // diesem g (planet-core `gS` = 9,81/g: Gipfel ∝ 1/g, Weisskopf 1975 h_max = σ/(ρ·g); Mars 3,71 m/s² trägt den Olympus Mons
+    // 21,9 km gegen den Everest 8,85 km, Verhältnis 2,47 bei g-Verhältnis 2,64). An der Erde KEIN Körper (undefined): der Plan
+    // der Erde Bit für Bit, derselbe Merker im Faden. → { g } | undefined
+    _planetKoerper() {
+        const s = AnazhRealm._weltGesetz(this.state.worldMeta).schwere;
+        return s === AnazhRealm.WELT_GESETZ_ERDE.schwere ? undefined : { g: -s };
+    }
     _hilfeZeilen() {
         const dsl = this.chatDslPatterns;
         const kb = this.state.keybindings || AnazhRealm.DEFAULT_KEYBINDINGS;

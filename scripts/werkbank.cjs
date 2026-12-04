@@ -5214,9 +5214,9 @@ function reflexZeiten() {
 // DER PLAN DES REFLEXES (rein): `dateien` die getauschten Bücher → { kurz, lang, ohne } aus der Kette, den Feldern und den Zeiten. Ein
 // Glied ohne erklärtes Feld fragt git und feuert immer (wie im Nerv); ein Glied ohne bekannte Zeit feuert und lernt sie
 function reflexPlan(dateien, skripte, reflexe, zeiten, kurzMs = REFLEX.kurzMs) {
-    const { glieder, reflexFelder, feuert } = GL();
+    const { glieder, reflexFelder, feuert, feuertGlied } = GL();
     const felder = reflexFelder(reflexe);
-    const beruehrt = glieder("check:vorab", skripte).filter((c) => !felder.has(c) || feuert(felder.get(c), dateien));
+    const beruehrt = glieder("check:vorab", skripte).filter((c) => !felder.has(c) || feuertGlied(c, felder.get(c), dateien));
     const form = (c) => REFLEX.form[c] || c;
     const lang = beruehrt.filter((c) => !REFLEX.form[c] && zeiten[c] > kurzMs);
     const voll = beruehrt.filter((c) => REFLEX.form[c]);
@@ -5433,8 +5433,47 @@ hauptLauf(async () => {
     if (cmd === "folge") return folgeBefehl();
     // DER NERV: `nerv [a,b|lerne]` feuert die berührten Glieder der Statik und spricht ihr Rot in die offene Welt
     if (cmd === "nerv") return nervBefehl(a[0] && !String(a[0]).startsWith("--") ? a[0] : "");
+    // DER REFLEX OHNE WELT (koordinator 4.12.: kein Macher fährt mehr `check:vorab` ganz — 1,8 GB Spitze, Minuten): dieselbe Wahl wie am
+    // Tausch (`reflexPlan`: die Glieder der Vorab-Statik, deren Feld die Bücher berührt, ein Selbsttest nur an seinem Prüfer), binnen
+    // REFLEX.fristMs; ohne Bücher die geänderten des Baums. Rot = Exit 1
+    if (cmd === "reflex") {
+        const dateien = a.length ? a : [...gitText("diff", "--name-only", "HEAD").split("\n"), ...gitText("ls-files", "-o", "--exclude-standard").split("\n")].filter(Boolean); // prettier-ignore
+        if (!dateien.length) return console.log("REFLEX: kein Buch bewegt — nichts zu prüfen");
+        const reflex = reflexStart(dateien);
+        reflex.was = `ohne Welt (${dateien.length} Bücher)`;
+        const r = await reflex.bericht;
+        if (r.rot.length) process.exitCode = 1;
+        return;
+    }
     // DIE TAFEL DER SPROSSEN: nur, was die Gesetze selbst sagen — der Stand (`_sprossenStand`, stamm/dienst.js `_sprosse`) und ihre
     // Zeilen im Bruch-Buch; kein Mess-Code. Eine Sprosse, deren Gesetz noch nicht sprach (kein Fall, kein Takt), steht nicht da
+    // DIE SPROSSEN AM BUCH (`karte --buch <datei>`, ohne Welt): je Sprosse, die das Buch trägt (Gesetz-Zeile `_sprosse`) oder deren Front
+    // es nennt, die Maß-Namen, die ihr Gesetz tragen muss — gelesen aus der EINEN Wortliste der Punkte-Maschine (`plan/worte.json`, von
+    // `punkte.cjs worte` aus dem Richter der Karte 2), nie eine zweite; je Wort, ob das Buch es schon schreibt. So weiß der Macher vor dem
+    // ersten Tausch, welches Wort seiner Sprosse fehlt
+    if (cmd === "karte" && hat("buch")) {
+        const d = String(opt("--buch", "")).replace(/\\/g, "/");
+        if (!d) throw new Error("karte --buch <datei>: welches Buch?");
+        const K = karteStand();
+        const W = K.lies("plan/worte.json");
+        if (!W) throw new Error(`karte --buch: ${K.ref} trägt plan/worte.json nicht — die Wortliste der Punkte-Maschine fehlt`);
+        let text = "";
+        try {
+            text = fs.readFileSync(path.join(root, d), "utf8");
+        } catch {
+            throw new Error(`karte --buch: das Buch ${d} liegt nicht im Baum`);
+        }
+        const { gesetz, front } = leiternAmBuch(d, K.fronten);
+        const je = new Map(W.sprossen.map((s) => [`${s.leiter}#${s.n}`, s]));
+        const ziele = [...gesetz.map((x) => ({ l: x.l, n: x.n, wo: `Gesetz-Zeile :${x.zeile}` })), ...front.map((f) => ({ l: f.l, n: f.front, wo: "Wort der Front" }))];
+        console.log(`KARTE AM BUCH ${d} (Stand ${K.ref} vor ${K.alterMin ?? "?"} min, Wortliste ${W.sprossen.length} Sprossen): ${ziele.length} Sprossen`);
+        for (const z of ziele.filter((z, i, a) => a.findIndex((y) => y.l === z.l && y.n === z.n) === i)) {
+            const s = je.get(`${z.l}#${z.n}`);
+            const worte = s ? s.woerter.map((w) => `${text.includes(w.wort) ? "trägt" : "FEHLT"} ${w.wort} (${w.richtung} ${w.soll}${w.einheit ? " " + w.einheit : ""})`) : [];
+            console.log(`  ${z.l} S${z.n} (${z.wo}): ${!s ? "nicht in der Wortliste" : worte.length ? worte.join(" · ") : `kein eindeutiges Maß — ${s.grund || "der Richter nennt keins"}`}`);
+        }
+        return;
+    }
     if (cmd === "karte") {
         const t = await nebenRuf(
             "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; return { sprossen: [...S].map(([id, s]) => ({ id, ...s, seitS: Math.round(jetzt - s.seit) })), bruch: __bruchZeilen().filter((z) => z.startsWith('SPROSSE ') || z.startsWith('TÜR:') || z.includes('FOLGE HÄLT')), sprosse: typeof r._sprosse };"
