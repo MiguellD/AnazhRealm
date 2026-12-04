@@ -5331,7 +5331,10 @@ const frontenLesen = () => {
 // `form`: die schnelle Form eines langen Glieds — am Tausch fährt sie, das volle Glied feuert der Nerv (diag-profiband: das Gelände der
 // Orte trägt 9 der 10 s, die Wände der Wiese 1 s). `faeden`: so viele zugleich, das kürzeste zuerst (an der Meister-Welt teilt der
 // Reflex die Kerne mit der Welt, den Nerven und den anderen Machern — 15 zugleich trugen am 4.12. jedes Glied über das Fünffache)
-const REFLEX = Object.freeze({ fristMs: 10000, kurzMs: 12000, faeden: 8, leser: 6, zeiten: "artifacts/glieder-lauf/reflex.json", form: { "node scripts/diag-profiband.cjs": "node scripts/diag-profiband.cjs --nur-wiese" } }); // prettier-ignore
+// `schubMs`: die Frist des Reflexes IM SCHUB (scripts/hooks/pre-push, Koordinator 4.12. Kopf 12) — jedes berührte Glied, auch ein langes
+// (diag-studio-vertrag allein 17,6 s an der Radeon), gegen 274–337 s der Vorab-Statik je Fahrt des Zugs; reißt sie, lässt der Haken
+// laut durch (die Kette des Zugs fängt es) — ein hängender Haken wäre die neue Schlange
+const REFLEX = Object.freeze({ fristMs: 10000, schubMs: 40000, kurzMs: 12000, faeden: 8, leser: 6, zeiten: "artifacts/glieder-lauf/reflex.json", form: { "node scripts/diag-profiband.cjs": "node scripts/diag-profiband.cjs --nur-wiese" } }); // prettier-ignore
 const GL = () => require("./glieder-lauf.cjs");
 // die bekannten Zeiten je Glied (ms): die KÜRZESTE, die eine Kette des Geräts je maß (glieder-lauf schreibt je Skript eine Datei, der
 // Reflex die seine) — die Mitlast bläht jede Zeit (am 4.12. unter 74 % Last das Fünffache); lang ist, was auch im besten Lauf lang war
@@ -5355,11 +5358,16 @@ function reflexPlan(dateien, skripte, reflexe, zeiten, kurzMs = REFLEX.kurzMs) {
     const form = (c) => REFLEX.form[c] || c;
     const lang = beruehrt.filter((c) => !REFLEX.form[c] && zeiten[c] > kurzMs);
     const voll = beruehrt.filter((c) => REFLEX.form[c]);
-    // das Buch allein durch Lint und Format: eslint nur, wenn das Lint-Glied der Kette (`lint`) das Buch in seinem Feld trägt
+    // das Buch allein durch Lint und Format: eslint nur über die Bücher, die das Lint-Glied der Kette (`lint`) SELBST lintet — seine
+    // Pfade sind die EINE Liste (OMEN A 4.12.: der Reflex lintete jedes bewegte Buch, sobald eines im Feld lag, und rief zwei falsche
+    // Rote, die `lint` nie sieht: scripts/lib/verkehrsnetz-proben.cjs `__dirname`, stadt-core.js `self` — Node- und Worker-Bücher
+    // außerhalb seiner Liste); dieselbe eslint.config.mjs, kein zweites Profil
     const lint = glieder("lint", skripte).find((c) => c.startsWith("eslint "));
     const buecher = dateien.filter((d) => /\.(c?js|mjs)$/.test(d));
+    const lintPfade = lint ? lint.split(/\s+/).slice(1).filter((x) => !x.startsWith("-")).map((x) => x.replace(/\/+$/, "")) : [];
+    const gelintet = buecher.filter((d) => lintPfade.some((p) => d === p || d.startsWith(p + "/")));
     const eigen = [
-        ...(lint && felder.has(lint) && buecher.some((d) => feuert(felder.get(lint), [d])) ? [`eslint ${buecher.join(" ")}`] : []),
+        ...(gelintet.length ? [`eslint ${gelintet.join(" ")}`] : []),
         ...(buecher.length ? [`prettier --check ${buecher.join(" ")}`] : []),
     ];
     const kurz = beruehrt.filter((c) => !lang.includes(c)).map(form);
@@ -5368,13 +5376,13 @@ function reflexPlan(dateien, skripte, reflexe, zeiten, kurzMs = REFLEX.kurzMs) {
 // DER LAUF DES REFLEXES: REFLEX.faeden Glieder zugleich, das kürzeste zuerst; an der Frist bricht er die Übrigen ab (nur eigene
 // PIDs) und nennt sie beim Namen — ihre Zeit lernt er als lang, das nächste Mal feuert sie der Nerv. `bericht` spricht zum Autor,
 // SOBALD das Urteil steht oder die Frist fällt — nie erst nach dem Tausch (der Akt wartet an der Tür und schwingt ein: 42 s am 4.12.)
-function reflexStart(dateien) {
+function reflexStart(dateien, { fristMs = REFLEX.fristMs, kurzMs = REFLEX.kurzMs } = {}) {
     const cp = require("child_process");
     const t0 = Date.now();
     const pkg = jsonLesen("package.json");
     const zeiten = reflexZeiten();
     dateien = dateien.map((d) => String(d).replace(/\\/g, "/"));
-    const plan = reflexPlan(dateien, pkg.scripts, pkg.reflexe, zeiten);
+    const plan = reflexPlan(dateien, pkg.scripts, pkg.reflexe, zeiten, kurzMs);
     const env = GL().umgebung();
     const laeuft = new Map();
     const fertig = [];
@@ -5400,7 +5408,7 @@ function reflexStart(dateien) {
     };
     const alle = Promise.all(Array.from({ length: Math.min(REFLEX.faeden, reihe.length) }, faden));
     const urteil = (async () => {
-        await Promise.race([alle, sleep(REFLEX.fristMs)]);
+        await Promise.race([alle, sleep(fristMs)]);
         aus = true;
         const ab = [...laeuft.keys(), ...reihe];
         for (const [, p] of laeuft) {
@@ -5414,7 +5422,7 @@ function reflexStart(dateien) {
             for (const x of fertig) if (!/^(eslint|prettier) /.test(x.cmd) && !Object.values(REFLEX.form).includes(x.cmd)) alt[x.cmd] = Math.min(alt[x.cmd] || Infinity, x.ms); // prettier-ignore
             jsonAb(path.join(root, REFLEX.zeiten), alt);
         } catch {}
-        return { ms: Date.now() - t0, plan, zeiten, rot: fertig.filter((x) => x.code !== 0), gruen: fertig.filter((x) => x.code === 0), ab };
+        return { ms: Date.now() - t0, fristMs, plan, zeiten, rot: fertig.filter((x) => x.code !== 0), gruen: fertig.filter((x) => x.code === 0), ab };
     })();
     // der Bericht an den Autor: zuerst der Einfluss (git, während die Glieder laufen), dann das Urteil
     const bericht = (async (was) => {
@@ -5422,7 +5430,7 @@ function reflexStart(dateien) {
         for (const z of einflussZeilen(dateien)) console.log(z);
         const r = await urteil;
         const s = (ms) => (ms / 1000).toFixed(1) + " s";
-        console.log(`REFLEX ${was()} · ${s(r.ms)}: ${r.plan.n} Glieder der Vorab-Statik am Buch, ${r.rot.length ? r.rot.length + " ROT" : "kein Rot"} · ${r.gruen.length} grün${r.ab.length ? ` · über der Frist ${s(REFLEX.fristMs)} nicht geurteilt (der Nerv feuert sie): ${r.ab.map(gliedName).join(", ")}` : ""}`); // prettier-ignore
+        console.log(`REFLEX ${was()} · ${s(r.ms)}: ${r.plan.n} Glieder der Vorab-Statik am Buch, ${r.rot.length ? r.rot.length + " ROT" : "kein Rot"} · ${r.gruen.length} grün${r.ab.length ? ` · über der Frist ${s(r.fristMs)} nicht geurteilt (der Nerv feuert sie): ${r.ab.map(gliedName).join(", ")}` : ""}`); // prettier-ignore
         for (const x of r.rot) console.log(`  ROT ${gliedName(x.cmd)} (${s(x.ms)})\n    ${GL().nervWorte(x.aus).join("\n    ")}`);
         if (r.gruen.length) console.log(`  GRÜN: ${r.gruen.map((x) => `${gliedName(x.cmd)} ${s(x.ms)}`).join(" · ")}`);
         const lang = [...r.plan.lang.map((c) => `${gliedName(c)} ${s(r.zeiten[c])}`), ...r.plan.voll.map((c) => `${gliedName(c)} voll (am Tausch: ${gliedName(REFLEX.form[c])})`)]; // prettier-ignore
@@ -5655,8 +5663,18 @@ async function blickNehmen({ blind = false } = {}) {
     }
 }
 
+// DER HAKEN SETZT SICH SELBST (Koordinator 4.12. Kopf 12): `start`, `folge` und `reflex` setzen `core.hooksPath` auf scripts/hooks,
+// wenn der Klon keinen trägt (alle Arbeitsbäume eines Klons erben ihn), und sagen es in EINER Zeile; ein anderer Pfad bleibt, beim Namen
+function hakenSetzen() {
+    const ist = gitRuf("config", "--get", "core.hooksPath").stdout.trim();
+    if (ist === "scripts/hooks") return;
+    if (ist) return console.log(`HAKEN: core.hooksPath steht auf „${ist}“ — der Reflex im Schub (scripts/hooks/pre-push) bleibt aus`);
+    const g = gitRuf("config", "core.hooksPath", "scripts/hooks");
+    console.log(g.status === 0 ? "HAKEN: core.hooksPath = scripts/hooks gesetzt — ein Schub auf welt fährt ab jetzt den Reflex (scripts/hooks/pre-push)" : `HAKEN: core.hooksPath nicht gesetzt — ${gitZeile(g)}`); // prettier-ignore
+}
 hauptLauf(async () => {
     const cmd = argv[0];
+    if (["start", "folge", "reflex"].includes(cmd) && !SELBST) hakenSetzen();
     if (cmd === "start") return starte();
     // der Autor des Akts (die EINE Tür): `--autor`, `WERKBANK_AUTOR`, die Folge heißt sonst „folge“ — kein Ruf ohne Namen
     if (cmd === "folge" && !process.env.WERKBANK_AUTOR) process.env.WERKBANK_AUTOR = "folge";
@@ -5680,8 +5698,10 @@ hauptLauf(async () => {
     if (cmd === "reflex") {
         const dateien = a.length ? a : [...gitText("diff", "--name-only", "HEAD").split("\n"), ...gitText("ls-files", "-o", "--exclude-standard").split("\n")].filter(Boolean); // prettier-ignore
         if (!dateien.length) return console.log("REFLEX: kein Buch bewegt — nichts zu prüfen");
-        const reflex = reflexStart(dateien);
-        reflex.was = `ohne Welt (${dateien.length} Bücher)`;
+        // DER SCHUB (`--schub`, der Haken scripts/hooks/pre-push): jedes berührte Glied, auch ein langes, binnen REFLEX.schubMs
+        const schub = hat("schub");
+        const reflex = reflexStart(dateien, schub ? { fristMs: REFLEX.schubMs, kurzMs: Infinity } : {});
+        reflex.was = `${schub ? "im Schub" : "ohne Welt"} (${dateien.length} Bücher)`;
         const r = await reflex.bericht;
         if (r.rot.length) process.exitCode = 1;
         return;
@@ -5835,6 +5855,8 @@ hauptLauf(async () => {
         soll(p.kurz, ["eslint stamm/b.js", "prettier --check stamm/b.js", "node scripts/x.cjs", "node scripts/frei.cjs"], "das Buch des Stamms feuert sein Feld, das Glied ohne Feld, Lint und Format des Buchs allein");
         soll(p.lang, ["node scripts/lang.cjs"], "das lange Glied steht bei den langen");
         soll(reflexPlan(["b.json"], sk, rx, {}, 12000).kurz, ["node scripts/frei.cjs"], "ein Blatt ohne Feld: nur das Glied, das git fragt");
+        // eslint nur über die Bücher der Liste des Lint-Glieds: ein Node-Buch (scripts/) und ein Kern außerhalb der Liste nie (OMEN A 4.12.)
+        soll(reflexPlan(["stamm/b.js", "scripts/lib/c.cjs", "stadt-core.js", "a.js"], sk, rx, {}, 12000).kurz[0], "eslint stamm/b.js a.js", "eslint nur über die Liste des Lint-Glieds"); // prettier-ignore
         soll(sprossenWechsel([["a S1", ""], ["b S2", ""]], [["a S1", "x"], ["b S2", ""], ["c S1", ""]]), ["SPROSSE a S1: GRÜN → ROT (x)", "SPROSSE c S1: ohne Zeile → GRÜN"], "die gekippten Sprossen"); // prettier-ignore
         const pkg = jsonLesen("package.json");
         const echt = (d) => reflexPlan([d], pkg.scripts, pkg.reflexe, {}, Infinity).kurz.map(gliedName);
