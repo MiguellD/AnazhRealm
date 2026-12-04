@@ -1889,9 +1889,13 @@ class AnazhRealm_bild_himmel {
     // 0,5 Mittag), die auch Mond, Sterne, Godrays, Tier-Nacht, Feld-Sonne, Umwelt-Klang und das Brennglas lesen (die Welle
     // L-F schrieb sie ein zweites Mal ohne Stufen aus — die spätere Klassen-Methode hätte die Stufen still überschrieben;
     // Integration V18.536: EINE Methode, jeder Leser ruft sie mit der Tageszeit des Spiels).
+    // Je Uhr EINE Rechnung (Gebot 7): bis hier fragten Licht, Luft, Klang, Schatten und Belichtung die Sonne 19-mal je Bild und
+    // die Bahn 63-mal (Radeon, Meister-Welt) — dieselbe Uhr gibt denselben Winkel, bis sie geht oder die Stufe fällt.
     _sonnenWinkel(t) {
+        const s = this.state._sonne || (this.state._sonne = { winkel: NaN, stufe: 0, stufen: 0, t: NaN });
+        if (s.t === t && Number.isFinite(s.winkel)) return s.winkel;
+        s.t = t;
         const w = __weltLicht.sonnenWinkel(t);
-        const s = this.state._sonne || (this.state._sonne = { winkel: NaN, stufe: 0, stufen: 0 });
         s.stufe = this._sonnenStufe();
         if (Number.isFinite(s.winkel)) {
             const a = this._dayNightSunDirection(s.winkel);
@@ -2364,11 +2368,10 @@ class AnazhRealm_bild_himmel {
         // das Sternen-Licht hängt allein an der Höhe der Sonne (die Dämmerung) — der Schlüssel der Himmels-Sicht trägt es mit;
         // Sonne, Mond und Sterne in der Einheit der Tafeln (`__weltLicht.tafelLicht`: das Licht der Stunde)
         __weltLicht.tafelLicht(U, E0, [Mo.r * mi, Mo.g * mi, Mo.b * mi], this._atmoSternenLicht(sunDir.y));
-        const s = st._sonne;
-        // der Mond trägt seine eigene Stufe (die Zeit des Kosmos): die Himmels-Sicht zeichnet mit seiner Richtung neu
-        // ... und die Lichtglocke des Orts ihre Stufe (`_atmoSternenLicht`): die Nacht über den Leuchten zeichnet mit ihr neu
+        // die Höhe des Auges, das Medium und die Stufe der Lichtglocke des Orts (`_atmoSternenLicht`: die Nacht über den Leuchten)
+        // zeichnen die Himmels-Sicht neu; Sonne und Mond, wenn sie um eine Stufe der Tafel weiterzogen (`_atmoSichtGilt`)
         const glocke = this._atmoGlocke ? this._atmoGlocke.stufe : -Infinity;
-        const schluessel = `${s ? s.winkel : 0}:${h}:${A.mediumBeta}:${moonDir.x}:${moonDir.y}:${moonDir.z}:${glocke}`;
+        const schluessel = `${h}:${A.mediumBeta}:${glocke}`;
         const rend = st.renderer;
         if (!rend || rend._isHeadlessNull || !st.rendererReady) return A;
         // DIE LEINE FRAGT DIE TAFELN (wie das Bild, die Karte und die Umgebung, `_gpuLeineStraff`): an gespannter Leine zeichnet
@@ -2392,9 +2395,10 @@ class AnazhRealm_bild_himmel {
             A.himmelSchluessel = null;
             A.tafelSchluessel = null;
         }
-        if (A.himmelSchluessel !== schluessel) {
+        if (sprung || A.himmelSchluessel !== schluessel || !this._atmoSichtGilt()) {
             if (!this._atmoZeichne(A.qSV, A.rtSV)) return A;
             A.himmelSchluessel = schluessel;
+            A.himmelLage = { sonne: U.sonne.value.clone(), mond: U.mond.value.clone() };
             A.himmelVersion++;
         }
         // die Bestrahlungs-Tafel je Medium und je 100 m Höhe des Auges (sie hängt nicht an der Sonne: jede Stunde liest sie)
@@ -2408,6 +2412,22 @@ class AnazhRealm_bild_himmel {
         }
         this._horizontKarteTakt();
         return A;
+    }
+
+    // GILT DIE HIMMELS-SICHT NOCH (Gebot 7: Kosten an Änderung, nie je Bild)? Sie ist eine Tafel von `rtSV.width` Spalten über
+    // den Azimut (Hillaire 2020: 192 × 108, eine Spalte 1,875°), bilinear gelesen; Sonne und Mond, mit denen sie gezeichnet wurde
+    // (`himmelLage`), tragen sie, bis einer von beiden um `ATMO_SICHT_TEILUNG`-tel einer Spalte weiterzog. Bis hier zeichnete sie
+    // neu, sobald die Stufe der Sonne fiel (1 Bildpunkt in der Bildecke, `_sonnenStufe`: 0,016° — 4 je s) oder der Mond sich um
+    // irgendetwas drehte (seine Richtung stand ungestuft im Schlüssel): an der Radeon (Meister-Welt, 400 109 20, Mittag) 111
+    // Neuzeichnungen in 145 Bildern, und jede zog über die Version die Umgebung mit (Equirekt, PMREM, Rücklesung — an der Drossel
+    // `SKY_ENV_REGEN_MIN_MS` vorbei): Tag und Nacht 4,3 ms je Bild, die Umgebung allein 2,4 ms. Die Sonnenscheibe liest ihre
+    // Richtung als Uniform je Bild, nie aus der Tafel. Leser: `_atmoTakt`, die Wasser-Linse (ihr Himmel steht).
+    _atmoSichtGilt() {
+        const A = this.state.atmoLut;
+        const L = A && A.himmelLage;
+        if (!L || A.himmelSchluessel == null || !A.rtSV) return false;
+        const c = Math.cos((2 * Math.PI) / A.rtSV.width / AnazhRealm.ATMO_SICHT_TEILUNG);
+        return L.sonne.dot(A.U.sonne.value) >= c && L.mond.dot(A.U.mond.value) >= c;
     }
 
     // DIE BESTRAHLUNGS-TAFEL AUF DIE CPU (je Neuzeichnung, EINMAL je Medium und Höhe): je Sonnenhöhe die Bestrahlung einer
@@ -4515,6 +4535,10 @@ AnazhRealm.BELICHTUNG = __weltLicht.BELICHTUNG; // welt-licht.js — kurve Neutr
 // 0,230 EV/s, takt24c). Im steilsten Anstieg (β ×1,13 je Sekunde) wächst er 0,11 EV je Sekunde: eine halbe Welt-Sekunde hält
 // jede Stufe der Umgebung bei 0,05 EV, höchstens zwei PMREM je Sekunde und nur im Übergang, auf jedem Gerät dieselbe Folge.
 AnazhRealm.SKY_ENV_REGEN_MIN_MS = 500;
+// Die Himmels-Sicht zeichnet neu, wenn Sonne oder Mond um 1/16 einer Spalte ihrer Tafel weiterzogen (`_atmoSichtGilt`; 192
+// Spalten: 0,117°, am Schirm 1080 Zeilen und 75° Sichtfeld ≈ 3 Bildpunkte eines Verlaufs, der sich über Hunderte erstreckt) — am
+// Standard-Tag (60 min, 0,1° je s) einmal je 1,2 s.
+AnazhRealm.ATMO_SICHT_TEILUNG = 16;
 // Die Obergrenze der Sonnen-Stufe (`_sonnenStufe`): N·L ändert sich bei einer Drehung um α höchstens um α — unter einer
 // 8-bit-Stufe ist sie unsichtbar.
 AnazhRealm.SONNEN_STUFE_SCHATTIERUNG = 1 / 255;

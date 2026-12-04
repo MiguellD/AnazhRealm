@@ -5467,6 +5467,25 @@ async function folgeBefehl() {
                         const zz = [Math.round(geschrieben / 120), P.sauber, P.bilder >= 1795 && P.bilder <= 1805, P.bild_p95_ms >= 33 && P.bild_p95_ms <= 40].join(" | ");
                         if (zz !== "30 | true | true | true") f.push("_bildRingTick bei 30 Bildern/s und " + hz + " Takten/s: " + zz + " (" + JSON.stringify(P).slice(0, 160) + ")");
                     }
+                    // DER RING TRÄGT 60 s BEI JEDER BILDRATE (Koordinator 4.12., Radeon an c1d17345 „trägt nur 45.7 s“): 300 Bilder/s über
+                    // 120 s — 16 von 17 Bildern 0,6–1,6 ms, jedes 17. 30–48 ms (Mittel ≈ 3,3 ms) — ⇒ das Fenster ist ganz und sauber, p95
+                    // und max gleich denen der VOLLEN Liste, die Zahl der Bilder bis auf einen Platz am Rand
+                    {
+                        const fr = {}, voll = [];
+                        let jetzt = 1e6;
+                        for (let k = 0; k < 300 * 120; k++) {
+                            const ms = k % 17 === 0 ? 30 + (k % 7) * 3 : 0.6 + (k % 11) / 10;
+                            jetzt += ms;
+                            tick(fr, ms, jetzt, jetzt);
+                            voll.push([jetzt, ms]);
+                        }
+                        const fenster = voll.filter(([t]) => t >= jetzt - 60000).map(([, ms]) => ms).sort((x, y) => x - y);
+                        const P = pf2.call({ state: { flightRecorder: fr } });
+                        const r2 = (x) => Math.round(x * 100) / 100;
+                        const hz = Math.round(voll.length / ((jetzt - 1e6) / 1000));
+                        const zz = [hz >= 290, P.sauber, P.bild_p95_ms === r2(fenster[Math.ceil(0.95 * fenster.length) - 1]), P.bild_max_ms === r2(fenster[fenster.length - 1]), Math.abs(P.bilder - fenster.length) <= 16].join(" | "); // prettier-ignore
+                        if (zz !== "true | true | true | true | true") f.push("_bildRingTick bei " + hz + " Bildern/s: " + zz + " (" + JSON.stringify(P).slice(0, 200) + ", voll p95 " + fenster[Math.ceil(0.95 * fenster.length) - 1] + " max " + fenster[fenster.length - 1] + " n " + fenster.length + ")"); // prettier-ignore
+                    }
                 }
             }
         }
