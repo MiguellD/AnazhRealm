@@ -1,0 +1,61 @@
+{
+ "leiter": "mensch.sport.arena",
+ "sprosse": 2,
+ "sha": "f65ce3caf10512ad82e6333274fc64aed656a72d",
+ "gelandet": false,
+ "datum": "2026-12-04T23:17:58.488Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1496180800",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "lautstaerke_spitze_s": 0.61
+  },
+  "soll": [
+   {
+    "wort": "lautstaerke_spitze_s",
+    "richtung": "≤",
+    "soll": 0.5,
+    "einheit": "s"
+   }
+  ],
+  "richter": "9ed714181ee3",
+  "wort": "plan/worte.json",
+  "wo": "1496180800",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.sport.arena S2: lautstaerke_spitze_s 0.61 (≤ 0.5) · am Ort 1496180800 · das Soll des Buchs reißt: lautstaerke_spitze_s 0.61 s (≤ 0.5) · Akt 272 omen-a",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "leute kreist (Welt steht nicht: leute 1)",
+  "fenster": {
+   "bild_p95_ms": 82.63,
+   "bild_max_ms": 3058.56,
+   "bilder": 955,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "leute kreist (Welt steht nicht: leute 1)",
+   "brach": [
+    "leute kreist (Welt steht nicht: leute 1)",
+    "Akt 402 omen-a · eval",
+    "Akt 401 omen-a · bild",
+    "Akt 400 omen-a · eval",
+    "Akt 398 omen-a · bild",
+    "Akt 396 omen-a · eval",
+    "Akt 394 omen-a · bild",
+    "Akt 392 omen-a · eval",
+    "Akt 390 omen-a · bild",
+    "Akt 388 omen-a · eval"
+   ],
+   "vram_mb": 222.6,
+   "heap_mb": 1044.1
+  }
+ }
+}
