@@ -1433,6 +1433,9 @@ class AnazhRealm_bild_kosten {
     // sonst nimmt der Pass es nicht (`renderBundles`), und am Auge der Welt merkt der Leib `_leibGanz` false — sein Wurf baut
     // dann ohne Draw (`_leibWerdend`, die Erst-Zeichnung), bis die nächste Aufnahme ganz ist. Die Zahl steht still:
     // `leibHalbN` (unganze Aufnahmen, nicht abgespielt) und `leibWerden` (Leiber am Auge im Werden, letztes Bild).
+    // DER GAST IST KEIN LEIB DER WELT (`_vorbauGast`, Maßstab 0): sein Bündel nimmt dieselbe Prüfung — unganz spielt es nicht ab,
+    // und seine Teile bauen mit dem Vortritt (`_leibWerdend`: der Gast der Ankunft ist der Leib, den das Auge gleich sieht) —,
+    // aber er steht in keiner Zahl: weder `leibHalbN` noch `leibWerden` zählt ihn.
     _leibGanz(rend, bundles, liste) {
         const E = this._erstZeichnungStand();
         const auge = this.state.camera;
@@ -1440,6 +1443,7 @@ class AnazhRealm_bild_kosten {
         for (const b of bundles) {
             const bg = b.bundleGroup;
             if (bg.userData._creatureSkin !== true) continue;
+            const gast = bg.matrixWorld.determinant() === 0;
             const a = rend.backend.get(rend._bundles.get(bg, b.camera, rend._currentRenderContext));
             const drin = a.renderObjects || [];
             const L = b.renderList.opaque;
@@ -1452,10 +1456,10 @@ class AnazhRealm_bild_kosten {
             if (b.camera === auge) {
                 bg.userData._leibGanz = ganz;
                 if (werden < 0) werden = 0;
-                if (!ganz) werden++;
+                if (!ganz && !gast) werden++;
             }
             if (ganz) continue;
-            E.leibHalbN++;
+            if (!gast) E.leibHalbN++;
             const k = liste.lastIndexOf(a.bundleGPU);
             if (k >= 0) liste.splice(k, 1);
         }

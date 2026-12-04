@@ -2249,7 +2249,9 @@ class AnazhRealm_koerper_bewegung {
     // DAS STANDBILD DER WELT (erleben.bild.kamera S1): das nächste gezeichnete Bild der Leinwand als PNG — der Zeichner nimmt es
     // im Takt seines Bilds (`_standbildNehmen`: WebGPU gibt die Leinwand nur dort her). In der freien Sicht löst der Hieb aus
     // (`_standbildSpeichern`: die Datei des Spielers). Das Gesetz nennt seine Sprosse selbst: je Standbild aus freier Lage (eine
-    // andere als die des letzten, mit Zeichnung: mehr als ein Ton im Bild) eines — die letzten 20 verlangten zählen.
+    // andere als die des letzten, mit Zeichnung: mehr als ein Ton im Bild) eines — die letzten 20 verlangten zählen, und mit ihnen
+    // die LÜCKE je Klasse (`_standbildLuecke`: was im Kegel des Auges da ist und nicht gezeichnet wird, Soll ≤ 2 %), die Orte im
+    // Ring des Auges ohne ihre Leute und die leeren Bilder (ein Ton): fehlt etwas, steht die Sprosse ROT.
     standbild() {
         return new Promise((ok) => (this._standbildWunsch || (this._standbildWunsch = [])).push(ok));
     }
@@ -2261,6 +2263,44 @@ class AnazhRealm_koerper_bewegung {
             a.click();
             return url;
         });
+    }
+    // DIE LÜCKE DES STANDBILDS („die Welt bleibt ganz: kein fehlendes Ding“): je Klasse [da, gezeichnet] im Kegel der Kamera
+    // dieses Bilds — die ORTE im Ring des Daseins (`_daseinAuge`, nearM) und die mit lebender Liste; die MENSCHEN draußen (geboren,
+    // nicht am Steuer) und wen die Nah-Wahl als Leib oder der Satz der Menge zeichnet; die WAGEN und die HÄUSER (jeder Bau) und
+    // wer in seiner Stufe im Bild steht (`_archImBild`); die WARE der Stände im Kreis ihres Bilds (BESTAND_BILD.nahM vom Auge)
+    // und wessen Kisten dem Bestand folgen. Einmal je Standbild, nie je Takt.
+    _standbildLuecke() {
+        const st = this.state;
+        const F = this._frustumVon(st.camera); // der EINE Bau des Sichtkegels (stamm/dirigent-takt.js) — einmal je Standbild
+        const K = this._standbildK || (this._standbildK = new THREE.Sphere());
+        const im = (p, r, h = 0) => (K.center.set(p.x, (p.y || 0) + h, p.z), (K.radius = r), F.intersectsSphere(K));
+        const z = { orte: [0, 0], menschen: [0, 0], wagen: [0, 0], haeuser: [0, 0], ware: [0, 0] };
+        const zaehl = (k, ja) => (z[k][0]++, ja && z[k][1]++);
+        const [a, s] = [this._daseinAuge(), this._lodAuge()];
+        const [nah, wareM] = [AnazhRealm.AUTO_SETTLEMENT.nearM, AnazhRealm.BESTAND_BILD.nahM];
+        for (const S of this._bewohnerSiedlungen && a ? this._bewohnerSiedlungen.values() : []) {
+            if (S.gemeldet || (S.ox - a.x) ** 2 + (S.oz - a.z) ** 2 > nah * nah) continue;
+            zaehl("orte", !!S.liste);
+            for (const b of S.liste || []) {
+                const [g, H, G] = [b.leib, b.bestand, b.bestandBild];
+                const w = b.orte && b.orte.werk;
+                if (
+                    H &&
+                    H.art === "stand" &&
+                    w &&
+                    Math.hypot(w.x - s.x, w.z - s.z) < wareM &&
+                    im({ x: w.x, y: s.y, z: w.z }, wareM)
+                )
+                    zaehl("ware", !!G && G.userData.kisten >= 0);
+                if (!g || b.drinnen || b.amSteuer || !im(g.position, 1, 1)) continue;
+                zaehl("menschen", b.nah ? g.visible : !!(S.satz && b.satzOrt && b.satzOrt.some((i) => i >= 0)));
+            }
+            for (const W of S.verkehr ? S.verkehr.wagen : [])
+                if (W.entry && im(W.entry.position, (W.hl || 2) + 1, 1)) zaehl("wagen", this._archImBild(W.entry));
+        }
+        for (const e of st.architectures || [])
+            if (e && e.position && !e._verkehrWagen && im(e.position, 6, 3)) zaehl("haeuser", this._archImBild(e));
+        return z;
     }
     _standbildNehmen() {
         const W = this._standbildWunsch;
@@ -2285,14 +2325,31 @@ class AnazhRealm_koerper_bewegung {
         const lage = Array.from(this.state.camera.matrixWorld.elements, (e) => Math.round(e * 100)).join(",");
         const frei = this.state.cameraMode === "frei" && lage !== this._standbildLage && toene > 1;
         this._standbildLage = lage;
-        const R = this._standbildReihe || (this._standbildReihe = []);
-        R.push(frei);
+        // die Reihe der letzten 20 verlangten: frei und gezeichnet · leer (ein Ton) · die Lücke je Klasse (`_standbildLuecke`)
+        let R = this._standbildReihe || (this._standbildReihe = []);
+        if (R.length && typeof R[0] !== "object") R = this._standbildReihe = []; // (die Reihe vor dem Maß der Lücke: sie zählte nur)
+        R.push({ frei, leer: toene <= 1, z: this._standbildLuecke() });
         if (R.length > 20) R.shift();
-        if (R.length === 20)
-            this._sprosse("erleben.bild.kamera", 1, [
-                { wort: "sichten", wert: AnazhRealm.SICHTEN.length - 2, richtung: "≥", soll: 1 },
-                { wort: "standbilder", wert: R.filter(Boolean).length, richtung: "≥", soll: 20 },
-            ]);
+        // (jedes Standbild nennt den Stand: bis 20 freie Bilder stehen, hält das Maß „standbilder“ die Sprosse ROT)
+        // die Lücke einer Klasse: das schlechteste Bild der Reihe, in Prozent dessen, was dort da ist
+        const luecke = (k) => Math.max(...R.map((e) => (e.z[k][0] ? (100 * (e.z[k][0] - e.z[k][1])) / e.z[k][0] : 0)));
+        this._sprosse("erleben.bild.kamera", 1, [
+            { wort: "sichten", wert: AnazhRealm.SICHTEN.length - 2, richtung: "≥", soll: 1 },
+            { wort: "standbilder", wert: R.filter((e) => e.frei).length, richtung: "≥", soll: 20 },
+            { wort: "leere standbilder", wert: R.filter((e) => e.leer).length, richtung: "≤", soll: 0 },
+            {
+                wort: "orte ohne leute",
+                wert: R.reduce((n, e) => Math.max(n, e.z.orte[0] - e.z.orte[1]), 0),
+                richtung: "≤",
+                soll: 0,
+            },
+            ...["menschen", "wagen", "haeuser", "ware"].map((k) => ({
+                wort: "luecke " + k + " %",
+                wert: luecke(k),
+                richtung: "≤",
+                soll: 2,
+            })),
+        ]);
         for (const ok of W) ok(url);
     }
     // DAS EINE SICHTFELD (H3): der EINZIGE Schreiber von camera.fov in der Welt, je Bild aus dem Rig gerufen — die Ruhe

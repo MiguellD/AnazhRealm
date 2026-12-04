@@ -2572,7 +2572,7 @@ class AnazhRealm_siedlung_bewohner {
     _bewohnerHuellenDa(S) {
         const samen = S.hausSamen || (S.hausSamen = new Set(S.plan.slots.map((sl) => sl.seed >>> 0)));
         const offen = [];
-        const p = this.state.playerMesh ? this.state.playerMesh.position : null;
+        const p = this._daseinAuge();
         const R = this.state.architectureCullingRadius;
         const imSchirm = (e) =>
             !p ||
@@ -2718,6 +2718,7 @@ class AnazhRealm_siedlung_bewohner {
         let wege = 0;
         let ankuenfte = 0;
         const auge = this._lodAuge() || p; // das Auge der Stufen: Feld, Nah-Wahl, Stufe und Takt der Leiber messen von ihm
+        const da = this._daseinAuge();
         // DER SPIELER IST EIN LEIB (mensch.K5, „Ausweichen ohne Berührung"): sein Lauf dieses Takts (`_spielerLageAlt`, der
         // Kreatur-Takt rechnet ihn vor diesem) und sein Weg `ausweichS` voraus (`voraus`) — jeder Bewohner weicht ihm wie einem
         // Gehenden mit Vorrang (`_bewohnerAusweichen`), wer steht, macht ihm Platz (`_bewohnerPlatz`); steht er (unter 0,2 m/s,
@@ -2737,7 +2738,7 @@ class AnazhRealm_siedlung_bewohner {
             2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01 + BW.spielerRaumM * (1 + FG.deckel * FG.fluchtJeFurcht);
         for (const S of alle.values()) {
             if (S.gemeldet) continue; // ein gemeldeter Nachbar (`_bewohnerMelden`): Plan und Namen, seine Leute leben erst mit seinem Erlebnis
-            const d2 = (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2;
+            const d2 = (S.ox - da.x) ** 2 + (S.oz - da.z) ** 2; // der Ring des Daseins misst am lebenden Auge (`_daseinAuge`)
             if (d2 > (A.nearM * BW.fernFaktor) ** 2) {
                 if (S.liste || S.listeWerk) this._bewohnerFort(S);
                 continue;
@@ -2826,7 +2827,7 @@ class AnazhRealm_siedlung_bewohner {
             if (S.planSoll >= N) S.planSoll = 0;
             // DIE FRONT DES BRANDS (`_bewohnerBrandSchau`): je Stand des Brand-Felds flieht, wer in der Gefahr steht oder hingeht
             if (this._bewohnerBrandSchau(S, stunde)) anders = true;
-            this._bewohnerVorlagen(S, p);
+            this._bewohnerVorlagen(S, da);
             if (S.koerperNeu && this._bewohnerKoerperNeu(S, memo)) anders = true; // der heiße Tausch des Körper-Buchs, sobald seine Vorlagen da sind
             if (this._bewohnerGangBacken(S, BW.gangJeTakt)) anders = true;
             // in der Reihe der Liste (wer geweckt oder besucht wurde, kam hinten dazu)
@@ -3216,7 +3217,7 @@ class AnazhRealm_siedlung_bewohner {
         const pm = this.state.playerMesh;
         if (!alle || !alle.size || !pm) return;
         const bis = performance.now() + ms;
-        const [p, nah, q] = [pm.position, AnazhRealm.AUTO_SETTLEMENT.nearM, this._autoSettlementQueue];
+        const [p, nah, q] = [this._daseinAuge(), AnazhRealm.AUTO_SETTLEMENT.nearM, this._autoSettlementQueue];
         const tag = Number.isFinite(this.state.timeOfDay) ? this.state.timeOfDay : 0.5;
         for (const S of alle.values()) {
             const R = S.lebt ? nah * AnazhRealm.BEWOHNER.fernFaktor : nah; // ein Werk der Wache, so weit die Leute leben

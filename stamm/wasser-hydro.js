@@ -1241,11 +1241,15 @@ class AnazhRealm_wasser_hydro {
     // (`_terrainMacroSurfaceY`) trocken liegt (das EINE Urteil „ist hier Wasser", `_nassAt` über diesem Boden — nie der Bezug der
     // Ufer-Bänder: der trägt den Meeresspiegel überall und den See 3×3 geweitet, die Welle liefe über trockenes Land) oder
     // `streichM` endet — gemittelt nach cos θ (die effektive Streichlänge der Küsteningenieure, SPM 1977: der Wind trägt die
-    // Welle nur in seiner Richtung). Leser: `_anlegerOrt`.
+    // Welle nur in seiner Richtung). Das Wasser ist das der Bemessung (`_anlegerBemessung`), nie das gezeichnete der Stunde;
+    // liegt ein Strahl auf einer Kachel, die noch nicht da ist, ist sie bestellt und die Länge offen (undefined). Leser: `_anlegerOrt`.
     _anlegerStreich(x0, z0, ux, uz) {
         const A = AnazhRealm.ANLEGER;
+        const K = globalThis.__gelaendeCore;
+        const Lb = this._anlegerBemessung();
         let summe = 0,
-            gewicht = 0;
+            gewicht = 0,
+            fehlt = 0;
         for (let k = -A.strahlen; k <= A.strahlen; k++) {
             const th = (k / A.strahlen) * A.faecherRad,
                 [c, s] = [Math.cos(th), Math.sin(th)],
@@ -1253,12 +1257,55 @@ class AnazhRealm_wasser_hydro {
             let d = A.streichSchrittM;
             for (; d < A.streichM; d += A.streichSchrittM) {
                 const [x, z] = [x0 + rx * d, z0 + rz * d];
-                if (!this._nassAt(x, z, undefined, this._terrainMacroSurfaceY(x, z, false))) break;
+                if (this._ensureHydroTilesAround(x, z, 0)) {
+                    fehlt++;
+                    break;
+                }
+                const g = this._terrainMacroSurfaceY(x, z, false);
+                if (!(Number.isFinite(g) && g < K.atlasSpiegel(Lb, x, z, g) - 0.05)) break;
             }
             summe += d * c;
             gewicht += c;
         }
-        return summe / gewicht;
+        return fehlt ? undefined : summe / gewicht;
+    }
+
+    // DER BEMESSUNGS-WASSERSTAND DES ANLEGERS (mensch.fahrzeug.medium#3, planet.kopplung.siedlungslage#1): der Ort eines Anlegers
+    // ist eine FUNKTION der Welt (Same + Wasser-Gesetz), nie des Wassers, das gerade gezeichnet ist — die Lage der Welt mit der
+    // Gezeit am tiefsten Niedrigwasser (`GEZEIT_TIEF`, die Springebbe) und dem Pegel der Seen und Flüsse in Ruhe (ohne die Tafel
+    // des Wetters: Hub 0 = der mittlere Abfluss). Das ist das Seekarten-Null der Hydrographen: LAT, der niedrigste Wasserstand,
+    // den die Gezeit unter MITTLEREN meteorologischen Bedingungen erreicht (über den Knoten-Zyklus des Monds von 18,6 Jahren
+    // gerechnet) — die Tiefe am Liegeplatz gilt ab ihm. Bis hier las der Anleger das gezeichnete Wasser (`_koerperWasser`): an
+    // derselben Welt wechselten 6 von 70 Orten der Sitzung ihren Anleger zwischen dem Wasser der Stunde und der Ruhe (Lusi
+    // einmal 348 m West, eine Minute später 312 m Ost). Leser: `_anlegerSaeule`, `_anlegerStreich`.
+    _anlegerBemessung() {
+        const L = this._gelaende();
+        const c = this._anlegerBemessungL;
+        if (c && c.basis === L) return c.lage;
+        const tief = globalThis.__gelaendeCore.GEZEIT_TIEF;
+        const lage = Object.create(L, {
+            pegel: { value: null },
+            gezeit: {
+                get() {
+                    return L.gezeit ? tief : L.gezeit;
+                },
+            },
+        });
+        this._anlegerBemessungL = { basis: L, lage };
+        return lage;
+    }
+
+    // DIE SÄULE DER BEMESSUNG an (x, z): { s: Spiegel, g: Grund } (`_voxelSurfaceY`), wo das Wasser der Bemessung über dem Grund
+    // steht, sonst null — zuerst die Obergrenze über jedem Grund (der Rand und die volle Breite des Flusses, wie
+    // `_koerperWasserSpiegel` ohne Chunk), dann der Spiegel über diesem Grund.
+    _anlegerSaeule(x, z) {
+        const K = globalThis.__gelaendeCore;
+        const Lb = this._anlegerBemessung();
+        if (!(K.atlasSpiegel(Lb, x, z, -1e9) > -Infinity)) return null;
+        const g = this._voxelSurfaceY(x, z);
+        if (g === null || !Number.isFinite(g)) return null;
+        const s = K.atlasSpiegel(Lb, x, z, g);
+        return s > g ? { s, g } : null;
     }
 
     // DER ORT DES ANLEGERS am Ufer bei (x0, z0): je Richtung (`ANLEGER.richtungen`) vom Ort hinaus das Ufer (ein nasser Punkt
@@ -1266,16 +1313,14 @@ class AnazhRealm_wasser_hydro {
     // längs neben seinem Kopf das Boot (die Säule an seiner Mitte trägt es) — die nächste Richtung gewinnt. Trägt das Wasser
     // hinter diesem Ufer das Boot nicht (ein Sumpf, ein Tümpel), geht die Suche über sein fernes Ufer weiter hinaus zum nächsten
     // Wasser: der Anleger steht am TRAGENDEN Wasser oder gar nicht (bis hier gab die erste Pfütze die Richtung auf — Lusi, 7–11 cm
-    // Sumpf, blieb ohne Anleger, das Wasser von 0,5–0,6 m 325 m westlich lag hinter der Suche). Rückgabe
-    // { a, b, y, phi, hs, F, boot: { x, z, phi, grund, T, ov } } oder null (kein tragendes Wasser binnen `sucheM`).
+    // Sumpf, blieb ohne Anleger, das Wasser von 0,5–0,6 m 325 m westlich lag hinter der Suche). Das Wasser ist das der
+    // Bemessung (`_anlegerSaeule`): derselbe Ort aus jeder Spieler-Lage, zu jeder Stunde, bei jedem Wetter. Rückgabe
+    // { a, b, y, phi, hs, F, boot: { x, z, phi, grund, T, ov } }, null (kein tragendes Wasser binnen `sucheM`) oder undefined
+    // (eine Hydro-Kachel der Suche fehlt — bestellt, der Anleger ist offen, nichts gemerkt).
     _anlegerOrt(x0, z0) {
         const A = AnazhRealm.ANLEGER;
-        const saeule = (x, z) => {
-            const s = this._koerperWasser(x, z, -Infinity);
-            if (!(s > -Infinity)) return null;
-            const g = this._voxelSurfaceY(x, z);
-            return g !== null && Number.isFinite(g) && s > g ? { s, g } : null;
-        };
+        if (this._ensureHydroTilesAround(x0, z0, A.sucheM + A.stegMaxM)) return undefined;
+        const saeule = (x, z) => this._anlegerSaeule(x, z);
         let best = null;
         for (let k = 0; k < A.richtungen; k++) {
             const [ux, uz] = [Math.cos((2 * Math.PI * k) / A.richtungen), Math.sin((2 * Math.PI * k) / A.richtungen)];
@@ -1283,6 +1328,7 @@ class AnazhRealm_wasser_hydro {
                 while (d <= A.sucheM && !saeule(x0 + ux * d, z0 + uz * d)) d += A.schrittM;
                 if (d > A.sucheM || (best && d >= best.d)) break;
                 const b = this._anlegerAmUfer(x0, z0, ux, uz, d, saeule);
+                if (b === undefined) return undefined;
                 if (b) {
                     best = b;
                     break;
@@ -1295,13 +1341,15 @@ class AnazhRealm_wasser_hydro {
     }
 
     // DER ANLEGER AM UFER in Richtung u, d Meter vom Ort (der erste nasse Punkt): der Steg ab `landM` auf dem Ufer hinaus, bis die
-    // Säule das Boot trägt, das Boot längs an seinem Kopf. Rückgabe wie `_anlegerOrt` oder null (kein tragender Platz am Steg).
+    // Säule das Boot trägt, das Boot längs an seinem Kopf. Rückgabe wie `_anlegerOrt`: null (kein tragender Platz am Steg),
+    // undefined (die Streichlänge wartet auf eine Kachel).
     _anlegerAmUfer(x0, z0, ux, uz, d, saeule) {
         const A = AnazhRealm.ANLEGER;
         const VC = globalThis.__vehicleCore;
         const SG = AnazhRealm.Gesetz("fachwerk:STEG_GESETZ");
         const [ax, az] = [x0 + ux * (d - A.landM), z0 + uz * (d - A.landM)];
         const F = this._anlegerStreich(ax, az, ux, uz);
+        if (F === undefined) return undefined;
         const hs = VC.bootWelle(F);
         const ov0 = { welle: hs, last: A.last };
         const R = VC.bootRumpf(ov0);
@@ -1361,8 +1409,14 @@ class AnazhRealm_wasser_hydro {
         const bp = this.state.blueprints || {};
         if (!bp[A.steg] || !bp[A.boot])
             return this._wartetAufBauplan([A.steg, A.boot], () => this._anlegerLegen(x, z, schluessel));
-        M.set(schluessel, null);
         const a = this._anlegerOrt(x, z);
+        if (a === undefined) {
+            // eine Kachel der Suche fehlt (bestellt): der Anleger wartet, bis die Kacheln der Welt sich ändern (`_anlegerTakt`)
+            const W = this._anlegerWarten || (this._anlegerWarten = new Map());
+            W.set(schluessel, { x, z, kacheln: this.state.hydroTiles ? this.state.hydroTiles.size : 0 });
+            return null;
+        }
+        M.set(schluessel, null);
         if (!a) return null;
         const same = this._rollGenome(schluessel, "anleger");
         const SG = AnazhRealm.Gesetz("fachwerk:STEG_GESETZ");
@@ -1396,13 +1450,22 @@ class AnazhRealm_wasser_hydro {
         const e = { a, felder, boot };
         M.set(schluessel, e);
         // DIE SPROSSE (mensch.fahrzeug.medium#3): das Wasserfahrzeug eines Orts liegt am tragenden Wasser — die Zahl der Anleger
-        // mit Boot und die Luft unter seinem Kiel (Säule − Tiefgang, Soll `luftM`)
-        let n = 0;
-        for (const v of M.values()) if (v && v.boot) n++;
-        const kiel = this._koerperWasser(a.boot.x, a.boot.z, -Infinity) - a.boot.grund - a.boot.T;
+        // mit Boot, die Luft unter seinem Kiel am Wasser der Bemessung (Säule − Tiefgang, Soll `luftM`) und die Boote der Sitzung,
+        // die am Wasser der Stunde (`_koerperWasser`, das der Fuß liest) weniger Luft haben (auf dem Trockenen, Soll 0)
+        let n = 0,
+            trocken = 0;
+        for (const v of M.values()) {
+            if (!v || !v.boot) continue;
+            n++;
+            const b = v.a.boot;
+            if (!(this._koerperWasser(b.x, b.z, -Infinity) - b.grund - b.T >= A.luftM)) trocken++;
+        }
+        const q = this._anlegerSaeule(a.boot.x, a.boot.z);
+        const kiel = q ? q.s - a.boot.grund - a.boot.T : NaN;
         this._sprosse("mensch.fahrzeug.medium", 3, [
             { wort: "wasserfahrzeuge", wert: boot ? n : 0, richtung: "≥", soll: 1 },
             { wort: "luft_unter_kiel_m", wert: kiel, richtung: "≥", soll: A.luftM },
+            { wort: "boote_trocken", wert: trocken, richtung: "≤", soll: 0 },
         ], schluessel, { werk: A.boot, ufer_m: a.d, felder: felder.length, F_m: Math.round(a.F) }); // prettier-ignore
         return e;
     }
@@ -1410,6 +1473,15 @@ class AnazhRealm_wasser_hydro {
     // DER TAKT DES ANLEGERS (im Sim-Schritt): je Anleger die Lage des Boots am Spiegel; weicht es um mehr als `ANLEGER.folgtM` ab,
     // folgt es — Höhe, Hülle und Bild. Der Steg steht auf seinen Jochen. Ohne Anleger zahlt er einen Vergleich.
     _anlegerTakt() {
+        const W = this._anlegerWarten;
+        if (W && W.size) {
+            const n = this.state.hydroTiles ? this.state.hydroTiles.size : 0;
+            for (const [k, w] of W)
+                if (w.kacheln !== n) {
+                    W.delete(k);
+                    this._anlegerLegen(w.x, w.z, k);
+                }
+        }
         if (!this._anleger || !this._anleger.size) return;
         const eps = AnazhRealm.ANLEGER.folgtM;
         for (const A of this._anleger.values()) {

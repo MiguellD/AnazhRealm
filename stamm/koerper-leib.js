@@ -353,14 +353,24 @@ class AnazhRealm_koerper_leib {
     // zeigt (Third, der Blick auf sich) — bis hier stand der Mensch am Ende hinter jeder Tier-Art, und sein Leib baute seine
     // sieben Programme der Welt erst, als die Tiere standen (dorf Ego, GTX 1050 eab8e8b3: 50,5–52,3 s nach der Ankunft, die
     // Ich-Bühne hatte dieselben Stoffe für ihr eigenes Ziel schon bei 9 s gebaut); jetzt baut er gleich nach ihr.
-    _leibVorwaermen() {
+    // DIE TIERE DER WELT ALS GAST DER ANKUNFT (Buch Tier): der Leib einer Tier-Seele IST der Leib des Welt-Tiers (die EINE
+    // Leib-Wahl baut `bp_koerper_<tier>` über `_buildCreatureGroup`) — sein Programm ist nicht, was die nächste Eingabe zeigt,
+    // sondern was die Welt zeigt, sobald ein Tier ans Auge kommt. Bis hier wärmte er als Gast der Bedienung zuletzt, hinter Tuch,
+    // stehender Welt, Geistern, Ich-Bühne und Ich (GTX 1050 kalt: `_leibWarm` 6 min nach dem Boot nicht gesetzt), und der erste
+    // Bär baute sein Programm am Auge: kalt am Bären (1400/−3568) 58 Bilder ohne Leib. Jetzt geht jede Tier-Art als Gast der
+    // Ankunft (`_vorbauGast` "ankunft") gleich nach dem Bild, sobald der Ofen-Vorrat liegt — die eigene Seele zuerst, wenn sie
+    // ein Tier ist —, ohne auf die ruhende Eingabe zu warten (`ankunft`: der Ruf der Ankunft, `_vorbauBedienung` vor jedem
+    // Tor). Der Mensch bleibt Gast der Bedienung (`bedienung`: der letzte Schritt des Planers) und kommt nach den Tieren: er
+    // ist der Leib des Spielers, den die Welt ohnehin zeichnet. true: nichts mehr für diesen Ruf.
+    _leibVorwaermen(bedienung = true) {
         const st = this.state;
         if (st._leibWarm) return true;
         if (!st._leibVorwaermung) {
             if (!this._ofenVorratSteht) return false;
-            const offen = [...Object.keys(AnazhRealm.TETRAPODA_SOUL_MAP).map((a) => "bp_koerper_" + a), "human"];
-            const eigen = offen.indexOf((st.player && st.player.soul) || "human");
+            const offen = Object.keys(AnazhRealm.TETRAPODA_SOUL_MAP).map((a) => "bp_koerper_" + a);
+            const eigen = offen.indexOf(st.player && st.player.soul);
             if (eigen > 0) offen.unshift(...offen.splice(eigen, 1));
+            offen.push("human");
             st._leibVorwaermung = {
                 offen,
                 leib: null,
@@ -368,6 +378,7 @@ class AnazhRealm_koerper_leib {
             };
         }
         const V = st._leibVorwaermung;
+        if (!bedienung && (V.leib ? V.leib.name === "vorwaermen:human" : V.offen[0] === "human")) return true;
         if (V.leib) {
             const fehlt = this._vorbauFehlt(V.leib);
             // ein Leib, der in VORBAU_TAKTE Takten nicht ganz steht, ist ein Bruch der Erst-Zeichnung — laut, der nächste kommt
@@ -381,6 +392,8 @@ class AnazhRealm_koerper_leib {
             V.leib = null;
         }
         if (!this._ofenVorratSteht) return false;
+        // der Mensch wartet auf den Ruf der Bedienung (die ruhende Eingabe, `_vorbauBedienung`)
+        if (V.offen[0] === "human" && !bedienung) return true;
         const name = V.offen.shift();
         if (!name) {
             st._leibWarm = true;
@@ -398,8 +411,12 @@ class AnazhRealm_koerper_leib {
             this._bruchMelden(`LEIB-VORWÄRMEN: kein Leib für „${name}"`);
             return false;
         }
-        // er baut ohne Draw, höchstens einen Bau je Bild, nie mitten in der Eingabe — als Gast ohne Raum (`_vorbauGast`)
-        Object.assign(V, { leib: this._vorbauGast(leib, "vorwaermen:" + name), takte: 0 });
+        // er baut ohne Draw als Gast ohne Raum (`_vorbauGast`): das Tier der Welt gleich nach dem Bild, der Mensch nie mitten
+        // in der Eingabe
+        Object.assign(V, {
+            leib: this._vorbauGast(leib, "vorwaermen:" + name, name === "human" || "ankunft"),
+            takte: 0,
+        });
         return false;
     }
 

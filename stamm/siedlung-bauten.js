@@ -451,15 +451,21 @@ class AnazhRealm_siedlung_bauten {
         if (!this._archStufeWaehlt(entry)) return Infinity;
         const st = this.state;
         const treeLike = !!entry._lodSpecies && Number.isFinite(entry._lodVariantIndex);
+        // DER GERITTENE STEHT IN DER L0 (die Geritten-Wand, `_gerittenesWerk`): der Reiter sitzt in ihm, sein Abstand ist 0 — für die
+        // Wahl und ihr Band, an jedem Schirm, in jedem Arm der Kamera (die Maske blendet das Paar am Auge). Bis hier maß er vom Auge
+        // wie jeder Bau: seit die Ferne der Pixel-Term allein ist (fcefe972, ohne den Haushalt 12 m) liegt die L0-Grenze am Schirm
+        // 600 bei 6,67 m, die Verfolger-Kamera 7,7 m hinter dem GT — er fuhr L1, seine L0 kam nie (gate:fahr-leben T4 „DER BAU
+        // STEHT NICHT: fahrzeug_gt#1046 nach 819 Takten“, T1 stufe 1).
+        const geritten = this._gerittenesWerk(entry);
         // der Abstand der Bahn (der EINE Rang, w7-rang): die Stufe, die die Bahn binnen des Vorlaufs verlangt, steht vor ihr
-        const dist = this._bedarfAbstand(entry.position.x, entry.position.z, pm, z.bahn);
+        const dist = geritten ? 0 : this._bedarfAbstand(entry.position.x, entry.position.z, pm, z.bahn);
         // DAS BAND MISST VOM AUGE DER MASKE (w22-pop-heil): der Partner der Stufe und ihr Halt füllen, was die Maske JETZT am Auge
         // blendet (`_lodCrossfadeMaskNode` misst `uLodAuge` zum Ursprung der Instanz) — nie den Ort der Bahn in BEDARF.vorlaufS.
         // Bis hier las die Band-Pflege den Abstand der Bahn: im Gehen (4 m/s, 12 m Vorlauf) fiel die Karte einer Birke in 20 m
         // aus ihrem Band, während die Maske sie dort zur Hälfte zeigte (f1 0,25), und die L1 hielt voll — der Rand der Krone sprang
         // (lod.K2#1 Radeon 95ba6fd6: Schritt 7 725 Pop-Pixel, die Probe dieser Karte 1038 an Birke 75 [1,2] → [1,null]). Die Stufe
         // selbst wählt weiter die Bahn: sie steht, bevor die Bahn ankommt, und ihre Maske blendet sie bis dahin am Auge.
-        const distAuge = Math.hypot(entry.position.x - pm.x, entry.position.z - pm.z);
+        const distAuge = geritten ? 0 : Math.hypot(entry.position.x - pm.x, entry.position.z - pm.z);
         // V18.387 — Baum-Einträge reichen ihre Sichthöhe durch → Wahrnehmungs-
         // Distanz-LOD (größere Bäume schalten später, unter Last alle früher).
         const visH = this._lodTreeVisHeight(entry);
@@ -548,9 +554,9 @@ class AnazhRealm_siedlung_bauten {
             // Flag-Wand zuerst (foundryCrossfade aus → billiger Tick).
             if (st.foundryCrossfade === true && this._updateFoundryLodBand(entry, distAuge)) z.switches++;
             if (entry._lodHaltWartet === true) z.offen++; // der Partner lädt: die Stufe hält, die Wahl bleibt wach
-            return z.switches + z.regung + z.offen === z0
-                ? this._archStufeSpiel(entry, dist, visH, grenzen, wahl, occlOn, distAuge)
-                : -1;
+            // der Gerittene hat keinen Spielraum am Auge: seine Stufe wählt kein Abstand, erst sein Schritt oder Abstieg weckt ihn
+            if (z.switches + z.regung + z.offen !== z0) return -1;
+            return geritten ? Infinity : this._archStufeSpiel(entry, dist, visH, grenzen, wahl, occlOn, distAuge);
         }
         // LOD-Switch — re-allocate
         const vorher = entry._lodLevel;
@@ -1466,23 +1472,28 @@ class AnazhRealm_siedlung_bauten {
     // Schritt trägt mehr als ein Stück: das Tuch-Gitter rechnet der Faden (`_tuchVorbau`), Rezeptbuch und Werkstatt bauen je
     // Stück bis zur Frist (`_rezeptBau`, `_werkstattTeile`).
     // DER LEIB ZUERST (w20-leib-takt): trägt der Leib des Spielers nah noch die Grobstufe und kam die feine (roh, `_ofenRoh`),
-    // gießt und tauscht der erste Schritt sie (`_leibFeinTausch`) — vor jedem anderen, auch unter Kienspan (ein Bau des Leibs,
+    // gießt und tauscht der erste Schritt sie (`_leibFeinTausch`) — vor jedem anderen der Bedienung, auch unter Kienspan (ein Bau des Leibs,
     // kein Vorbau einer Pipeline): jeder Schritt danach (das Tuch, der Leib im Vorwärmen) liest den Leib, der bleibt. Die Sicht
     // auf Third, die Hand und der Sitz schalten danach nur, was da ist (`setCameraMode`, `equipHeld`).
+    // DIE TIERE DER WELT ZUERST (Buch Tier, `_leibVorwaermen`): ihre Leiber sind Gäste der Ankunft — ihr Ruf geht vor jedem Tor
+    // der Bedienung (ruhende Eingabe, Leib-Tausch, Tuch, stehende Welt), gleich nach dem Bild; der Mensch kommt im letzten Schritt.
     _vorbauBedienung() {
         const st = this.state;
         const R = st.renderer;
-        if (!st._weltbildDa || !this._eingabeRuht()) return;
+        if (!st._weltbildDa) return;
+        const vorbau = st._holzProfil !== "kienspan" && !!R && !!R.__anazhErstZeichnung;
+        const tiere = vorbau && this._leibVorwaermen(false);
+        if (!this._eingabeRuht()) return;
         const g = st.playerMesh && st.playerMesh.userData._gelenk;
         const z = this._spielerVorlagen;
         if (g && g.nahStufe === 1 && z && z.feinDa === true && !st._deferredAvatarSoul) {
             if (this._weltSteht()) this._leibFeinTausch();
             return;
         }
-        if (st._holzProfil === "kienspan" || !R || !R.__anazhErstZeichnung) return;
+        if (!vorbau) return;
         // das eigene Tuch wartet nur auf die ruhende Eingabe, nie auf die stehende Welt: es liest keinen Auftrag der Welt
         if (!this._tuchVorbau() || !this._weltSteht()) return;
-        if (this._geistVorbau() && this._ichVorbau() && this._uiVorbau()) this._leibVorwaermen();
+        if (this._geistVorbau() && this._ichVorbau() && this._uiVorbau() && tiere) this._leibVorwaermen(true);
     }
 
     // DIE GEISTER IM VORBAU (ein Schritt von `_vorbauBedienung`): je Hotbar-Bauplan EIN Geist — seine Studio-Gestalt am Ort

@@ -958,6 +958,18 @@ class AnazhRealm {
         else r.pl.set(0, 0, 0);
         r.stand = 2;
     }
+    // DAS LEBENDE AUGE DES DASEINS (erleben.bild.kamera S1, „die Welt bleibt ganz“): der EINE Ort, von dem jeder Leser misst, WER
+    // DA IST — die Leute einer Siedlung, ihr Werk, ihre Hüllen, ihre Wagen und Stände (der Ring nearM × fernFaktor). Unter einem
+    // Rig der Leib des Spielers (das Rig hängt das Auge an ihn; die Stufen messen am Auge, `_lodAuge`), in der freien Sicht das
+    // Auge, das zeichnet: die Welt ist eine Funktion (f(Same, t), `_bewohnerAnkunft`), wer dem Auge naht, steht, wo sein Tag ihn
+    // sieht. Bis hier las jeder dieser Leser den Leib: über dem Markt von Lusi (Auge 846 64 470, der Leib 290–334 m fern) standen
+    // Häuser, Stände und Turm — kein Mensch, kein Wagen, keine Ware. Was der Leib ERLEBT (Ausweichen, Platz, Begegnung, Tausch),
+    // misst weiter an ihm.
+    _daseinAuge() {
+        const st = this.state;
+        if (st.cameraMode === "frei" && st.camera) return st.camera.position;
+        return st.playerMesh ? st.playerMesh.position : null;
+    }
 
     // DAS MASS DES SPIEGEL-ZIELS: 1/teil des Schirms aus der EINEN Quelle (`_schirm`, Gebot 7 — gate:schirm-monotonie Q);
     // ohne Zeichenpuffer ein Texel, bis der Pass es mit dem Schirm neu anlegt.
