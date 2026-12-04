@@ -3968,10 +3968,45 @@ class AnazhRealm_siedlung_bewohner {
         this._flurSchnittMessen(S, stunde);
         this._bevoelkerungStichprobe(S, stunde); // (die Menge am Ort ihres Plans, je Stunde der Welt)
         const sek = this._bewohnerStundeSek();
+        this._spielEloTakt(S, tag, sek); // (das Buch bis gestern vor dem Programm von heute: es paart dessen Tische)
         if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
         S.spielJetzt = g ? S.spiel.welt(g.x, g.z) : null;
         this._erzaehlTakt(S, g);
+    }
+    // DAS BUCH DER TISCHE (koerper SPIEL_GESETZ.arten.brett.elo, Meisterkarte 2 mensch.sport.geistspiel S2 „Elo 800–2 000, Rang ↔
+    // Übung ρ ≥ 0,6“): der Verein des Orts wertet jede Partie seiner Tische (koerper `spielEloAbend`, Elo 1978 mit dem K der FIDE) —
+    // das Buch ist eine FUNKTION seiner Abende: die `tage` Abende vor dem heutigen sind dasselbe Programm des Kerns an ihrem Tag
+    // (`spielProgramm`, die Gäste von heute, gepaart nach dem Buch jenes Abends); der Abend, den die Welt spielte, geht so ins Buch,
+    // wie er stand. Je Takt höchstens `jeTakt` Abende (die Kosten an der Änderung, nie am Takt). Leser: die Paarung des nächsten
+    // Abends (`_spielProgramm` → koerper `spielProgramm`: die obere Hälfte der Wertung gegen die untere) — und ist das Buch bis
+    // gestern voll, nennt es seine Sprosse (`_sprosse`, je Ort und Tag EINE Zeile)
+    _spielEloTakt(S, tag, sek) {
+        const KC = window.__koerperCore;
+        if (typeof KC.spielEloAbend !== "function") return AnazhRealm._kernPflichtBruch("koerper:spielEloAbend");
+        const sp = S.spiel;
+        if (!sp || S.spielListe !== S.liste) return;
+        const E = KC.SPIEL_GESETZ.arten.brett.elo;
+        let B = S.elo;
+        if (!B || B.liste !== S.liste) B = S.elo = { liste: S.liste, buch: {}, bis: tag - E.tage - 1, gesprochen: null, live: new Map() }; // prettier-ignore
+        B.live.set(S.spielTag, sp); // (der Abend, den die Welt an seinem Tag spielte)
+        if (B.bis < tag - E.tage - 1) B.bis = tag - E.tage - 1; // (die Uhr sprang: die Abende davor sind fort)
+        for (const d of B.live.keys()) if (d <= B.bis) B.live.delete(d);
+        const wert = (g) => (B.buch[g.same >>> 0] || { r: E.start }).r;
+        for (let k = 0; k < 3 && B.bis < tag - 1; k++) {
+            const d = ++B.bis;
+            const L = B.live.get(d);
+            B.live.delete(d);
+            const G = (L || sp).gaeste.map((g) => Object.assign({}, g, { elo: wert(g) }));
+            const P = L ? L.programm : KC.spielProgramm(S.plan.seed >>> 0, d, G, sp.feld, sek);
+            if (P) KC.spielEloAbend(B.buch, P, L ? L.gaeste : G);
+        }
+        if (B.bis < tag - 1 || B.gesprochen === tag) return;
+        B.gesprochen = tag;
+        const ue = Object.fromEntries(sp.gaeste.map((g) => [g.same >>> 0, g.brett]));
+        const Z = KC.spielEloSpreizung(B.buch, ue);
+        const partien = Object.values(B.buch).reduce((n, x) => n + x.n, 0) / 2;
+        this._sprosse("mensch.sport.geistspiel", 2, [{ wort: "elo_min", wert: Z.eloMin, richtung: "≥", soll: 800, einheit: "zahl" }, { wort: "elo_max", wert: Z.eloMax, richtung: "≤", soll: 2000, einheit: "zahl" }, { wort: "rang_uebung_rho", wert: Z.rho, richtung: "≥", soll: 0.6, einheit: "zahl" }], String(S.plan.seed >>> 0), { spieler: Z.spieler, imBuch: Object.keys(B.buch).length, partien, abende: E.tage, tische: KC.SPIEL_GESETZ.arten.brett.tische, paarung: "nach Wertung (FIDE C.04.3)" }); // prettier-ignore
     }
     // DAS STÜCK DES ABENDS (koerper SPIEL_GESETZ.arten.erzaehlen, Meisterkarte 2 mensch.kultur.erzaehlkunst S1): läuft ein Stück, trägt
     // die Siedlung seine Sekunde (`S.erzaehlJetzt`) — der Zuhörer im Ring zeigt seine Stelle (`_bewohnerKopf`, koerper `erzaehlPose`);
@@ -4217,6 +4252,9 @@ class AnazhRealm_siedlung_bewohner {
         const RO = KC.TAGES_GESETZ.rollen;
         const [gaeste, wer] = [[], []];
         const kand = L0.filter((b) => b.koennen && b.genom && !(RO[b.rolle] && RO[b.rolle].regenfest));
+        // (die Wertung des Buchs, ist es bis gestern voll: die Tische paaren nach ihr — `_spielEloTakt`, koerper `spielProgramm`)
+        const EB = S.elo && S.elo.liste === L0 && S.elo.bis >= tag - 1 ? S.elo.buch : null;
+        const elo = (b) => (EB ? (EB[b.same >>> 0] || { r: KC.SPIEL_GESETZ.arten.brett.elo.start }).r : undefined);
         const wo = kand.map((b) => ({ abend: b.orte.abend, heim: b.orte.heim, same: b.same }));
         for (const i of KC.spielGaesteWahl(wo, mx, mz, R)) {
             const b = kand[i];
@@ -4224,7 +4262,7 @@ class AnazhRealm_siedlung_bewohner {
             const P = KC.labProportionen(d);
             const U = b.uebung;
             // die Klasse nach dem Geschlecht, das sein Leib zeigt (`_bewohnerZeigt`); Masse, Beine und Kraft sind die seines Genoms
-            gaeste.push({ same: b.same, rolle: b.rolle, mann: this._bewohnerZeigt(b).sex <= 0.5, alterJ: b.alter, masse: d.mass, beinM: (P.thighLen + P.calfLen) * KC.leibMassstab(), kraft: b.koennen.kraft, kampf: U.kampf.koennen, brett: U.brett.koennen, orte: b.orte }); // prettier-ignore
+            gaeste.push({ same: b.same, rolle: b.rolle, mann: this._bewohnerZeigt(b).sex <= 0.5, alterJ: b.alter, masse: d.mass, beinM: (P.thighLen + P.calfLen) * KC.leibMassstab(), kraft: b.koennen.kraft, kampf: U.kampf.koennen, brett: U.brett.koennen, elo: elo(b), orte: b.orte }); // prettier-ignore
             wer.push(b);
         }
         // DER GRUND TRÄGT DEN STAND (leib-ruhe 2): Land, kein Stück des Platzes, kein Bau — und keine Wand am Leib (die EINE Frage

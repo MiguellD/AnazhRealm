@@ -8102,7 +8102,13 @@
                     Object.freeze({ zone: "bein", anteil: 0.05, wo: "bein" }),
                 ]),
             }),
-            brett: Object.freeze({ teil: Object.freeze([2, 2]), mass: "reihe", sieg: "gross", feld: 9, reihe: 5, zugS: 8, tische: 4 }),
+            // DIE WERTUNG AM BRETT (`elo`, Meisterkarte 2 mensch.sport.geistspiel S2 „Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6“; `spielElo…`):
+            // die Stärke ist ein Maß der ERGEBNISSE, nie ein Wert des Spiels — der Verein führt sie wie FIDE (Elo 1978: E = 1 / (1 +
+            // 10^(ΔR / skala)); FIDE Handbuch B.02, 2024: K kNeu 40 bis zur 30. Partie, danach kAlt 20 unter 2 400). start: der Wert
+            // des Neuen (1 400, ANGENOMMEN: die Mitte des Bands des Buchs — Elo misst die Spreizung, nie den Ort); tage: so viele
+            // Abende vor dem heutigen trägt das Buch eines Orts (der Verein ist eine Funktion seiner Abende); minPartien: ab so vielen
+            // Partien zählt ein Spieler in der Spreizung (die Station: ≥ 3)
+            brett: Object.freeze({ teil: Object.freeze([2, 2]), mass: "reihe", sieg: "gross", feld: 9, reihe: 5, zugS: 8, tische: 4, elo: Object.freeze({ start: 1400, skala: 400, kNeu: 40, kAlt: 20, neuPartien: 30, tage: 30, minPartien: 3 }) }), // prettier-ignore
             // DAS ERZÄHLEN (Meisterkarte 2 mensch.kultur.erzaehlkunst S1 „Stück mit Anfang, Wende, Ende im Bild; Lachen und Stille des
             // Publikums folgen den Stellen des Stücks (r ≥ 0,5)“; `erzaehlStueck`, `erzaehlPose`, `erzaehlTonR`): nach den Gängen
             // erzählt der Älteste der Gäste ab `alterJ`, der frei ist, in der Mitte des Felds ein Stück — seine Stellen folgen in den
@@ -8718,6 +8724,18 @@
             .filter(function (gi) {
                 return !belegt[gi].length && gaeste[gi].alterJ >= 12 && kann(gi, P.ab, ende) && traegt(gi, [{ von: P.ab, bis: ende }]);
             });
+        // DIE PAARUNG NACH WERTUNG (geistspiel S2, `elo`): wer an die Tische kommt, sagt das Los (die ersten 2 · tische Freien);
+        // tragen alle eine Wertung (`elo`, das Buch des Wirts), spielen sie nach dem holländischen System des Schweizer Turniers
+        // (FIDE C.04.3: die obere Hälfte der Wertung gegen die untere, 1 gegen n/2 + 1) — ohne Wertung in der Folge des Loses
+        amTisch = amTisch.slice(0, 2 * Math.min(AB.tische, amTisch.length >> 1));
+        if (amTisch.length && amTisch.every(function (gi) { return Number.isFinite(gaeste[gi].elo); })) { // prettier-ignore
+            var nach = amTisch.slice().sort(function (a, b) {
+                    return gaeste[b].elo - gaeste[a].elo || a - b;
+                }),
+                hh = nach.length >> 1;
+            amTisch = [];
+            for (var hi = 0; hi < hh; hi++) amTisch.push(nach[hi], nach[hi + hh]);
+        }
         // (EINE Partie je Tisch und Abend; ihre Züge rechnet `spielTischPartie`, wenn einer sie liest — nie im Programm)
         for (var ti = 0; ti + 1 < amTisch.length && tische.length < AB.tische; ti += 2) {
             var x = (tische.length - (AB.tische - 1) / 2) * 3,
@@ -8877,6 +8895,65 @@
     // DIE PARTIE EINES TISCHS (`spielProgramm` tische): gerechnet beim ersten Lesen, gemerkt am Tisch
     function spielTischPartie(T) {
         return T.partie || (T.partie = spielBrett(T.u[0], T.u[1], T.same));
+    }
+    // DIE ERWARTUNG (Elo 1978, SPIEL_GESETZ.arten.brett.elo): der Anteil der Punkte, den der Spieler mit der Wertung ra gegen rb erwartet
+    function spielEloErwartung(ra, rb) {
+        return 1 / (1 + Math.pow(10, (rb - ra) / SPIEL_GESETZ.arten.brett.elo.skala));
+    }
+    // DER ABEND IM BUCH: die Partien der Tische des Programms P (`spielTischPartie`: 0 · 1 · −1 Remis) gehen in das Buch `buch`
+    // ({ same → { r, n } }, der Neue mit `start`) — je Partie R' = R + K (S − E), K nach der Zahl seiner Partien (FIDE: kNeu bis
+    // neuPartien, dann kAlt); beide Seiten rechnen mit den Wertungen VOR der Partie. gaeste: die Gäste, auf die `teil` zeigt.
+    // Liefert die Zahl der gewerteten Partien.
+    function spielEloAbend(buch, P, gaeste) {
+        var E = SPIEL_GESETZ.arten.brett.elo,
+            n = 0;
+        var von = function (s) {
+            return buch[s] || (buch[s] = { r: E.start, n: 0 });
+        };
+        (P && P.tische ? P.tische : []).forEach(function (T) {
+            var a = von(gaeste[T.teil[0]].same >>> 0),
+                b = von(gaeste[T.teil[1]].same >>> 0),
+                p = spielTischPartie(T),
+                s = p.sieger === 0 ? 1 : p.sieger === 1 ? 0 : 0.5,
+                e = spielEloErwartung(a.r, b.r),
+                ka = a.n < E.neuPartien ? E.kNeu : E.kAlt,
+                kb = b.n < E.neuPartien ? E.kNeu : E.kAlt;
+            a.r += ka * (s - e);
+            b.r += kb * (1 - s - (1 - e));
+            a.n++;
+            b.n++;
+            n++;
+        });
+        return n;
+    }
+    // DIE SPREIZUNG DES BUCHS (geistspiel S2): die Spieler mit wenigstens `minPartien` Partien — ihre kleinste und größte Wertung und
+    // die Rang-Korrelation (Spearman) der Wertung gegen ihre Übung am Brett (`uebung`: same → Übung, der Lebenslauf des Wirts); unter
+    // drei Spielern ohne ρ
+    function spielEloSpreizung(buch, uebung) {
+        var E = SPIEL_GESETZ.arten.brett.elo,
+            Z = Object.keys(buch).filter(function (s) {
+                return buch[s].n >= E.minPartien && Number.isFinite(uebung[s]);
+            });
+        if (!Z.length) return { spieler: 0, eloMin: null, eloMax: null, rho: null };
+        var r = Z.map(function (s) {
+                return buch[s].r;
+            }),
+            u = Z.map(function (s) {
+                return uebung[s];
+            });
+        var rang = function (A) {
+            var R = new Array(A.length);
+            A.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).forEach(function (x, k) { R[x[1]] = k; }); // prettier-ignore
+            return R;
+        };
+        var ra = rang(r),
+            rb = rang(u),
+            m = (Z.length - 1) / 2,
+            q = 0,
+            qa = 0,
+            qb = 0;
+        for (var i = 0; i < Z.length; i++) (q += (ra[i] - m) * (rb[i] - m)), (qa += (ra[i] - m) * (ra[i] - m)), (qb += (rb[i] - m) * (rb[i] - m));
+        return { spieler: Z.length, eloMin: Math.min.apply(null, r), eloMax: Math.max.apply(null, r), rho: Z.length >= 3 && qa > 0 && qb > 0 ? q / Math.sqrt(qa * qb) : null }; // prettier-ignore
     }
     // DER PUNKT DES GESCHEHENS zur Stunde h (Koordinaten des Felds): im Lauf der Erste auf der Bahn (vor dem Start die Linie, nach
     // dem Ziel das Ziel), im Zweikampf die Mitte zwischen den Ringern — oder null, wo kein Gang läuft. Leser: der Kopf des Zuschauers.
@@ -14902,6 +14979,9 @@
         spielProgramm: spielProgramm,
         TRAUBE: TRAUBE,
         spielTischPartie: spielTischPartie,
+        spielEloErwartung: spielEloErwartung,
+        spielEloAbend: spielEloAbend,
+        spielEloSpreizung: spielEloSpreizung,
         spielGeschehen: spielGeschehen,
         erzaehlStueck: erzaehlStueck,
         erzaehlStelle: erzaehlStelle,
