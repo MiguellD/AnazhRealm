@@ -1,0 +1,50 @@
+{
+ "leiter": "mensch.macht.grenze",
+ "sprosse": 2,
+ "sha": "266df094b1f160954945ff407da7188969386c27",
+ "gelandet": false,
+ "datum": "2026-12-04T16:36:07.341Z",
+ "welt": {
+  "stehend": false,
+  "kern": true,
+  "geraet": "node",
+  "saat": "grenze-s17"
+ },
+ "tafel": {
+  "masse": {
+   "kamm_verlegt_grenze_folgt_pct": 100,
+   "grenzzeichen": 192,
+   "versuche": 38
+  },
+  "soll": [
+   {
+    "wort": "kamm_verlegt_grenze_folgt_pct",
+    "richtung": "≥",
+    "soll": 70,
+    "einheit": "%"
+   },
+   {
+    "wort": "grenzzeichen",
+    "richtung": "≥",
+    "soll": 1,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "versuche",
+    "richtung": "≥",
+    "soll": 10,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "1c3d03560522",
+  "wort": "plan/worte.json",
+  "wo": null,
+  "saat": "grenze-s17",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": null,
+  "zeile": "GRÜN mensch.macht.grenze S2: kamm_verlegt_grenze_folgt_pct 100 (≥ 70) · grenzzeichen 192 (≥ 1) · versuche 38 (≥ 10) · Saat grenze-s17",
+  "quelle": "Kern-Lauf des Machers (node, saatAkte): je Saat eine Akte — die Mechanik des Gesetzes, nie das Erlebnis"
+ },
+ "preis": null
+}
