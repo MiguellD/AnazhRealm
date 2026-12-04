@@ -984,7 +984,11 @@ class AnazhRealm_siedlung_ort {
                     const tief = Number.isFinite(y) ? this._muehleRadImLauf(bpW, x, y, z, Math.atan2(-uz, ux)) : 0;
                     if (!(tief > 0)) continue;
                     const [lx, lz] = [p.lx + t * ux, p.lz + t * uz];
-                    hier.push({ p: t ? { x, z, y, r: p.r, lx, lz, gasse: gasseM(lx, lz) } : p, ry: Math.atan2(-uz, ux), tief });
+                    hier.push({
+                        p: t ? { x, z, y, r: p.r, lx, lz, gasse: gasseM(lx, lz) } : p,
+                        ry: Math.atan2(-uz, ux),
+                        tief,
+                    });
                 }
                 // je Richtung das tiefste Wasser am Rad zuerst (der Fuß fragt danach `frei`)
                 hier.sort((u, v) => v.tief - u.tief);
@@ -1061,7 +1065,8 @@ class AnazhRealm_siedlung_ort {
         const [wx, wz] = [x + R.x * c, z - R.x * s];
         const mitte = this._hydroRiverAt(wx, wz);
         if (!mitte || !(mitte.surfaceY > y + R.y - R.r)) return 0;
-        if (!this._hydroRiverAt(wx + R.r * s, wz + R.r * c) || !this._hydroRiverAt(wx - R.r * s, wz - R.r * c)) return 0;
+        if (!this._hydroRiverAt(wx + R.r * s, wz + R.r * c) || !this._hydroRiverAt(wx - R.r * s, wz - R.r * c))
+            return 0;
         const boden = this._bodenSichtAt(wx, wz);
         const tief = mitte.surfaceY - (boden === null ? this.getTerrainHeightAt(wx, wz) : boden);
         return tief > 0 ? tief : 0;
