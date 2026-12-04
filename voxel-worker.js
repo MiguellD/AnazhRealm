@@ -422,6 +422,22 @@ function nachricht(e) {
                     { o2Pal: P.sauerstoffPal(plan, msg.zeitMa) }
                 )
             );
+        } else if (msg.type === "planet-feld") {
+            // DAS FELD DES PLANETEN (Karte 2 planet.geologie.inneres#1, erleben.sinne.feld#1; planet-core `planetMagnetfeld`): nur der
+            // Plan des Samens — das Feld am Ort (Grad) für die Nadel des Kompasses und das Polarlicht, dazu die Probe des Gesetzes an
+            // 20 Orten der Kugel (`planetFeldProbe`: Inklination gegen den Dipol, Deklinationen, Oval, Nadel gegen den Pol).
+            // Leser: der Satz „kompass“ der Konsole (stamm/feld-leben.js)
+            const plan = planetPlanVon(msg.samen, msg.koerper);
+            const P = self.__planetCore;
+            const RAD = Math.PI / 180;
+            self.postMessage({
+                type: "planet-feld-result",
+                requestId: msg.requestId,
+                samen: msg.samen,
+                version: P.VERSION,
+                feld: P.planetMagnetfeld(plan, msg.breite * RAD, msg.laenge * RAD),
+                probe: P.planetFeldProbe(plan, 20),
+            });
         } else if (msg.type === "planet-ort") {
             // DER ORT AUF DEM PLANETEN (Reise, `planetOrtAuftrag`): bestellt vom Satz „reise <Breite> <Länge> [<Zeit>]“
             self.postMessage(
@@ -1718,6 +1734,7 @@ const KOERPER_FELDER = [
     "alterMa",
     "bodenAlterMaxMa",
     "shelfKm",
+    "kernAnteil",
 ];
 function planetKoerper(k, erde) {
     if (k === undefined || k === null) return null;
@@ -1815,6 +1832,9 @@ function planetOrtAuftrag(msg) {
         // die Stauchung s_v des Orts (planetOrt: Spiel-m = s_v · Erd-m, aus dem Ort-Gesetz gelesen): der Leser rechnet das Meer in
         // Erd-Metern mit der Zahl des Kerns, nie mit einer eigenen (Karte 2 planet.zeit.klimageschichte#2: −21 ka gegen −120 m)
         stauchung: o.stauchung,
+        // DAS FELD DES ORTS (Karte 2 planet.geologie.inneres#1, planet-core `planetMagnetfeld`: der Dipol des Kerns, schief zur
+        // Drehachse) — Nord/Ost/Unten in nT, Inklination, Deklination, der geomagnetische Pol und das Polarlicht-Oval
+        feld: P.planetMagnetfeld(plan, msg.breite * RAD, msg.laenge * RAD),
         // DIE ZONE DES ORTS (Karte 2 planet.geologie.gebirge#1): Kollision (das aktive Orogen) oder Kraton (alte Kruste ohne Orogen) —
         // der Leser der Station misst daran das Einfallen der Wände (gelaende-core `felsEinfall`); dieselbe Probe wie `hoeheM`
         orogenAktiv: p.orogenAktiv,
