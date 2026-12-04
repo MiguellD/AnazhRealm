@@ -1,0 +1,58 @@
+{
+ "leiter": "mensch.kultur.glaube",
+ "sprosse": 1,
+ "sha": "48348fe759d4115f844763d3427afc3a0c3a09b3",
+ "gelandet": false,
+ "datum": "2026-12-04T16:06:13.163Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "1347497186",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "glaeubigen_kultbau_pct": 54.05,
+   "festtag_x": 20
+  },
+  "soll": [
+   {
+    "wort": "glaeubigen_kultbau_pct",
+    "richtung": "≥",
+    "soll": 30,
+    "einheit": "%"
+   },
+   {
+    "wort": "festtag_x",
+    "richtung": "≥",
+    "soll": 3,
+    "einheit": "×"
+   }
+  ],
+  "richter": "46d881101c6a",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "1347497186",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 3,
+  "zeile": "GRÜN mensch.kultur.glaube S1: glaeubigen_kultbau_pct 54.05 (≥ 30) · festtag_x 20 (≥ 3) · am Ort 1347497186",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 114 folge · eval",
+  "fenster": {
+   "bild_p95_ms": 79.03,
+   "bild_max_ms": 178.06,
+   "bilder": 1267,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 114 folge · eval"
+   ],
+   "vram_mb": 189.1,
+   "heap_mb": 598.6
+  }
+ }
+}
