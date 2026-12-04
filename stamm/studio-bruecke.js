@@ -1401,6 +1401,9 @@ class AnazhRealm_studio_bruecke {
                 if (bps[name]._foundryAutoSpecies && typeof bps[name].studioGestalt !== "string") {
                     bps[name].studioGestalt = id;
                 }
+                // Heilung: ein Auto-Blueprint, geboren, bevor der Durchlass mit der Substanz reiste, trägt ihn nach
+                if (bps[name]._foundryAutoSpecies && pol.substanz && pol.substanz.durchlass === true)
+                    bps[name].durchlass = true;
                 // Heilung persistierter Alt-Klone: die role-Zeile der Policy (gate → "portal") nachstempeln, damit
                 // ein altes tor_* zum Welt-Tor wird (Affordances stehender Einträge ziehen Spawn/setBlueprintAsPortal
                 // nach).
@@ -1503,7 +1506,15 @@ class AnazhRealm_studio_bruecke {
                 continue;
             }
             vergeben.add(z.prefix);
-            const substanz = JSON.parse(JSON.stringify({ label: s.label, parts: s.parts }));
+            // DER DURCHLASS REIST MIT (die Brücke, fachwerk `werkSubstanz`: `durchlass` — unter ihr fließt das Wasser, ihre Pfähle
+            // stehen im Bach): die Hülle des Werks stempelt keine Wasser-Zelle (`_populateBlockerAABBs`, `stempelfrei`). Bis hier
+            // reisten nur label und parts — jedes Jochfeld stand als Damm und als Wand im Fahrkorridor seiner Gasse (stadt-voll:
+            // 216 von 252 Boxen der 36 Felder ohne die Marke; OMEN, mensch.netz.gestalt S1: 89 Wand-Stellen an EINER Brücke).
+            const substanz = JSON.parse(
+                JSON.stringify(
+                    Object.assign({ label: s.label, parts: s.parts }, s.durchlass === true ? { durchlass: true } : {})
+                )
+            );
             neu[kind] = Object.freeze({
                 prefix: z.prefix,
                 substanz,
