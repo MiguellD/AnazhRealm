@@ -2678,7 +2678,7 @@ class AnazhRealm_vegetation_baum {
         c.feld = null;
         if (!this._waldFadenLebt()) return null;
         const [mx, mz] = [(c.cx + 0.5) * span, (c.cz + 0.5) * span];
-        const p = this.state.playerMesh && this.state.playerMesh.position;
+        const p = this._daseinAuge(); // der Laub-Radius des lebenden Auges (der Leib unter einem Rig; erleben.bild.kamera S1)
         if (
             !p ||
             (Math.hypot(mx - p.x, mz - p.z) <= AnazhRealm.PERF_FOLIAGE_RADIUS_MAX &&
@@ -2869,8 +2869,8 @@ class AnazhRealm_vegetation_baum {
         const nahOffen = this._archNahOffen || (this._archNahOffen = []);
         const ohneFeld = !!(this.state.renderer && this.state.renderer._isHeadlessNull); // Null-Renderer: kein Feld
         // DER KARTEN-HORIZONT: die Karte eines gesetzten Karten-Dings trägt bis zu SEINEM Rand (`_archKartenHorizont`, im
-        // Saum vor `SCATTER.outerM`, dem Rand der Deko-Streu); geräumt wird erst ein Totband dahinter (kein Flattern). Ein Wurf
-        // des Felds tritt ungezeichnet erst an seinem Rand im Saum vor dem Laub-Rand ein (der Eintritt, w22-wald-geburt).
+        // Saum vor `SCATTER.outerM`, dem Rand der Deko-Streu); geräumt wird erst ein Totband dahinter (kein Flattern). Der Wurf
+        // des Felds tritt an demselben Rand ein, an dem er geräumt wird (erleben.bild.kamera S1).
         const totband = AnazhRealm.CULL_TOTBAND_M;
         // DIE WACHE DES CULLS (pbk4-fahrt, Gebot 7): der Gang geht die WACHEN Einträge (`_cullWache`), nie den Bestand. Ein
         // Eintrag, dessen Urteil steht (nichts offen, kein Mesh der Mesh-Zone, kein Beweger), schläft, bis der Weg des Spielers
@@ -2882,19 +2882,16 @@ class AnazhRealm_vegetation_baum {
         // Vorlaufs fährt (`_bedarfAbstand`, w14-strom-tempo: bis dahin am näheren ihrer Endpunkte); was die Bahn binnen des
         // Vorlaufs in der Mesh-Zone oder diesseits des Karten-Horizonts braucht, steht, bevor sie ankommt. Der Weg der Wache zählt
         // den weiteren der Wege beider Enden (ein Schlaf in Metern hält: kein Punkt der Strecke ging weiter). Das Wachsen des
-        // Laub-Rands zählt wie das des Radius: der Eintritt eines Wurfs des Felds liegt im Saum vor seinem Rand (der Laub-Rand,
-        // nie diesseits der Mesh-Zone, unter dem Ladeschirm der Karten-Horizont, `_archKartenHorizont`) — er wächst nie weiter als er.
+        // Radius zählt wie ein Weg; der Rand jedes Karten-Dings (`_archKartenHorizont`) hängt an keinem Rand der Welt, den ein
+        // Takt verschöbe (sein Wechsel am Schirm weckt unten jeden Schläfer).
         const vb = this._bedarfVoraus(auge) || auge;
         const K = this._cullWache();
-        const SR = AnazhRealm.SCATTER.outerM;
-        const laub = this._ladeTakt() ? SR : Math.min(SR, Math.max(radius, this._laubRand()));
         K.odo +=
             K.px === null
                 ? 0
                 : Math.max(Math.hypot(auge.x - K.px, auge.z - K.pz), Math.hypot(vb.x - K.vx, vb.z - K.vz)) +
-                  Math.max(0, radius - K.R) +
-                  Math.max(0, laub - K.F);
-        [K.px, K.pz, K.vx, K.vz, K.R, K.F] = [auge.x, auge.z, vb.x, vb.z, radius, laub];
+                  Math.max(0, radius - K.R);
+        [K.px, K.pz, K.vx, K.vz, K.R] = [auge.x, auge.z, vb.x, vb.z, radius];
         const Q = AnazhRealm.CULL_EIMER_M;
         const jetzt = Math.floor(K.odo / Q);
         const wecke = (b) => {
@@ -2908,9 +2905,17 @@ class AnazhRealm_vegetation_baum {
         if (jetzt - K.ab > K.eimer.size) for (const b of [...K.eimer.keys()]) b <= jetzt && wecke(b);
         else for (let b = K.ab; b <= jetzt; b++) if (K.eimer.has(b)) wecke(b);
         K.ab = jetzt + 1;
+        // DER SCHIRM WECKT DIE WACHE (erleben.bild.kamera S1): der Horizont eines gesetzten Karten-Dings ist eine Grenze am Schirm
+        // (`_archKartenHorizont`) — wechselt die Brennweite (Zeilen, Sichtfeld, Fernglas), wächst er, ohne dass der Weg der Wache ihn
+        // zählt: jeder Schläfer der Eimer fragt neu. Bis hier schlief ein Baum jenseits seines alten Rands, bis der Spieler zu ihm ging.
+        const wahl = this._schirm().wahl;
+        if (K.wahl !== wahl) {
+            K.wahl = wahl;
+            for (const b of [...K.eimer.keys()]) wecke(b);
+        }
         const beweger = this._blockerNetz().beweger;
         const schlaf = (entry, rest) => {
-            if (!(rest >= Q) || beweger.has(entry)) return;
+            if (!(rest >= Q) || rest === Infinity || beweger.has(entry)) return; // (ein Horizont ohne Maß schläft nicht: sein Bau misst ihn)
             const b = Math.floor((K.odo + rest) / Q);
             entry._cullEimer = b;
             K.wach.delete(entry);
@@ -2969,14 +2974,14 @@ class AnazhRealm_vegetation_baum {
                     this._archZiegelTod(entry);
                     regung++;
                 }
-                // der Eintrag fragt SEINEN Rand: ungezeichnet den des Eintritts, gezeichnet seinen Karten-Horizont. DER EINTRITT
+                // der Eintrag fragt SEINEN Rand, den Karten-Horizont: ungezeichnet tritt er diesseits ein. DER EINTRITT
                 // EINES WURFS DES FELDS MISST VOM SPIELER (w22-wald-geburt-heil), am Ort, an dem `_weltbildFehlt` ihn in der
                 // Mesh-Zone zählt und an dem der Weg der Wache schläft: die Bahn bereitet vor (die Saat) — an ihr trat beim ersten
                 // Schritt alles ein, was ihr Vorlauf überholte (GPU-Probe 6ee4408f, GTX: 21 Karten ab 186 m in EINEM Schritt, 480
                 // Pop-Pixel) —, und das Auge wandert ohne Weg der Wache um den Spieler (Third: 6–10 m; vom Auge gemessen lag ein Baum
                 // vor dem Spieler in der Mesh-Zone jenseits seines Rands, das Weltbild wartete auf ihn). Die Karte blendet ab dem
                 // Eintritt in Welt-Takten ein (`aEin`, `_archInstanceAdd`), an keinem Ort des Auges.
-                let rand = this._archKartenHorizont(entry, !this._archIsRendered(entry));
+                const rand = this._archKartenHorizont(entry);
                 const dEin =
                     entry.feldWurf === true
                         ? Math.hypot(entry.position.x - auge.x, entry.position.z - auge.z)
@@ -2991,7 +2996,6 @@ class AnazhRealm_vegetation_baum {
                     this._cullArchitectureMesh(entry);
                     entry._einTakt = undefined; // geräumt: tritt er wieder ein, blendet seine Karte von neuem ein
                     regung++;
-                    rand = this._archKartenHorizont(entry, true);
                 }
                 // der Schlaf: gezeichnet bis hinter das Totband, ungezeichnet bis an seinen Rand des Eintritts (der Weg der Wache
                 // zählt den Spieler, die Bahn und das Wachsen beider Ränder); eine Stufe ohne Studio-Asset (`instFoundry`) hebt der
@@ -3208,7 +3212,7 @@ class AnazhRealm_vegetation_baum {
         if (!weg || !this._foundryEnabled() || !(this._bedarfZeit(e.x, e.z, R, bahn) <= AnazhRealm.BEDARF.vorbauS))
             return weg;
         const preset = this._foundryPresetForEntry(entry);
-        const p = this.state.playerMesh.position;
+        const p = this._daseinAuge(); // die Bahn ist das lebende Auge (`_bedarfBahn`)
         const k = Math.min(1, R / (Math.hypot(p.x - e.x, p.z - e.z) || 1));
         if (preset)
             this._foundryFlattenFor(
@@ -3242,7 +3246,6 @@ class AnazhRealm_vegetation_baum {
             px: null,
             pz: null,
             R: 0,
-            F: 0, // der Laub-Rand des letzten Gangs (sein Wachsen zählt wie das des Radius)
         });
     }
 
@@ -3253,7 +3256,13 @@ class AnazhRealm_vegetation_baum {
     _cullWecken(entry, art) {
         // sein Urteil liest Lage, Typ und Stufe: die gemerkte Bereitschaft (`_bereitStand`) und sein Schlaf (`_schlafen`) gelten
         // nicht mehr
-        if (entry) entry._platzNein = entry._dockNein = entry._schlaf = entry._ziegelSchlaf = undefined;
+        if (entry)
+            entry._platzNein =
+                entry._dockNein =
+                entry._schlaf =
+                entry._ziegelSchlaf =
+                entry._kartenRandWahl =
+                    undefined;
         this._stadtMasseRegt(entry, art); // das Haus einer Stadt: seine Masse steht, wo es kein eigenes Bild trägt
         this._stufeWecken(entry, art); // die Stufen-Wahl liest dasselbe (`_stufenWache`): EIN Weckruf für beide Bau-Takte
         const K = this._cullWacheStand;
@@ -3283,7 +3292,7 @@ class AnazhRealm_vegetation_baum {
         const autos = [];
         for (const e of this._cullWache().autos) autos.push(e);
         if (autos.length <= cap) return;
-        const pp = playerPos || (this.state.playerMesh ? this.state.playerMesh.position : null);
+        const pp = playerPos || this._daseinAuge();
         const distSq = (e) => {
             if (!pp) return -(typeof e.id === "number" ? e.id : 0); // ohne Spieler: ältestes zuerst
             const dx = e.position.x - pp.x;

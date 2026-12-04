@@ -2252,8 +2252,16 @@ class AnazhRealm_koerper_bewegung {
     // andere als die des letzten, mit Zeichnung: mehr als ein Ton im Bild) eines — die letzten 20 verlangten zählen, und mit ihnen
     // die LÜCKE je Klasse (`_standbildLuecke`: was im Kegel des Auges da ist und nicht gezeichnet wird, Soll ≤ 2 %), die Orte im
     // Ring des Auges ohne ihre Leute und die leeren Bilder (ein Ton): fehlt etwas, steht die Sprosse ROT.
+    // DAS STANDBILD IST EIN BILD IN VOLLER AUFLÖSUNG: solange es verlangt ist, rendert die Szene in Skala 1 (`_szeneSkalaWirk`
+    // liest den Wunsch), die Geschichte der zeitlichen Auflösung beginnt mit dem Wunsch neu (`_traaR.neu`) und das Bild fällt
+    // erst, wenn sie das Mittel aus STANDBILD_MITTEL zitternden Bildern in dieser Skala trägt (`_standbildNehmen`) — danach
+    // gilt wieder die Skala des Spiels. Bis hier nahm es das laufende Bild: Skala 0,75 an der Radeon, die Fenster als Treppen.
     standbild() {
-        return new Promise((ok) => (this._standbildWunsch || (this._standbildWunsch = [])).push(ok));
+        if (!this._standbildWunsch) {
+            this._standbildWunsch = Object.assign([], { takte: 0 });
+            if (this.state._traaR) this.state._traaR.neu = true;
+        }
+        return new Promise((ok) => this._standbildWunsch.push(ok));
     }
     _standbildSpeichern() {
         return this.standbild().then((url) => {
@@ -2266,15 +2274,27 @@ class AnazhRealm_koerper_bewegung {
     }
     // DIE LÜCKE DES STANDBILDS („die Welt bleibt ganz: kein fehlendes Ding“): je Klasse [da, gezeichnet] im Kegel der Kamera
     // dieses Bilds — die ORTE im Ring des Daseins (`_daseinAuge`, nearM) und die mit lebender Liste; die MENSCHEN draußen (geboren,
-    // nicht am Steuer) und wen die Nah-Wahl als Leib oder der Satz der Menge zeichnet; die WAGEN und die HÄUSER (jeder Bau) und
+    // nicht am Steuer) und wen die Nah-Wahl als Leib oder der Satz der Menge zeichnet; die WAGEN, die HÄUSER (jeder Bau) und die
+    // BÄUME (jedes Karten-Ding, `_archKartenPreset`: ihr Horizont ist der Schirm, `_archKartenHorizont` — eigen gezählt) und
     // wer in seiner Stufe im Bild steht (`_archImBild`); die WARE der Stände im Kreis ihres Bilds (BESTAND_BILD.nahM vom Auge)
-    // und wessen Kisten dem Bestand folgen. Einmal je Standbild, nie je Takt.
+    // und wessen Kisten dem Bestand folgen; das WASSER — die Zellen des Fern-Blatts (ein Viertel-Chunk) im Kreis seines Ankers um
+    // das lebende Auge, über deren Spalte das Gesetz mehr Wasser trägt, als das Fern-Blatt unter dem Spiegel liegt (FAR_WATER.drop:
+    // dort stünde selbst das fernste Blatt über dem Grund), und die das Blatt ihres Chunks (`_wasserBildAt`) oder das Fern-Blatt
+    // (`_fernWasserDeckt`) zeichnet. Einmal je Standbild, nie je Takt.
     _standbildLuecke() {
         const st = this.state;
         const F = this._frustumVon(st.camera); // der EINE Bau des Sichtkegels (stamm/dirigent-takt.js) — einmal je Standbild
         const K = this._standbildK || (this._standbildK = new THREE.Sphere());
         const im = (p, r, h = 0) => (K.center.set(p.x, (p.y || 0) + h, p.z), (K.radius = r), F.intersectsSphere(K));
-        const z = { orte: [0, 0], menschen: [0, 0], wagen: [0, 0], haeuser: [0, 0], ware: [0, 0] };
+        const z = {
+            orte: [0, 0],
+            menschen: [0, 0],
+            wagen: [0, 0],
+            haeuser: [0, 0],
+            baeume: [0, 0],
+            wasser: [0, 0],
+            ware: [0, 0],
+        };
         const zaehl = (k, ja) => (z[k][0]++, ja && z[k][1]++);
         const [a, s] = [this._daseinAuge(), this._lodAuge()];
         const [nah, wareM] = [AnazhRealm.AUTO_SETTLEMENT.nearM, AnazhRealm.BESTAND_BILD.nahM];
@@ -2299,11 +2319,32 @@ class AnazhRealm_koerper_bewegung {
                 if (W.entry && im(W.entry.position, (W.hl || 2) + 1, 1)) zaehl("wagen", this._archImBild(W.entry));
         }
         for (const e of st.architectures || [])
-            if (e && e.position && !e._verkehrWagen && im(e.position, 6, 3)) zaehl("haeuser", this._archImBild(e));
+            if (e && e.position && !e._verkehrWagen && im(e.position, 6, 3))
+                zaehl(this._archKartenPreset(e) ? "baeume" : "haeuser", this._archImBild(e));
+        const FW = AnazhRealm.FAR_WATER;
+        const sp = this._voxelChunkConfig(0).span; // das Blatt ankert im Chunk des Auges (`_ensureFarWaterSheet`): ≤ span·√2 fern
+        const [m, R] = [sp / 4, FW.maxRadius - sp * Math.SQRT2];
+        for (let x = a ? (Math.floor((a.x - R) / m) + 0.5) * m : Infinity; a && x < a.x + R; x += m)
+            for (let y = (Math.floor((a.z - R) / m) + 0.5) * m; y < a.z + R; y += m) {
+                if ((x - a.x) ** 2 + (y - a.z) ** 2 > R * R || !(this._atlasWaterLevelAt(x, y, -Infinity) > -Infinity))
+                    continue;
+                const grund = this._voxelSurfaceY(x, y);
+                if (grund === null || !Number.isFinite(grund) || !im({ x, y: grund, z: y }, m)) continue;
+                if (this._atlasWaterLevelAt(x, y, grund) > grund + FW.drop)
+                    zaehl("wasser", typeof this._wasserBildAt(x, y) === "number" || this._fernWasserDeckt(x, y));
+            }
         return z;
     }
     _standbildNehmen() {
         const W = this._standbildWunsch;
+        // das Mittel der Geschichte seit dem Wunsch (`_anlauf`: Bilder seit ihrem Neubeginn); ein Lade-Takt, der sie je Bild neu
+        // beginnt, hält es höchstens 4 × STANDBILD_MITTEL Bilder auf — das Bild nennt dann sein Mittel (das Maß „schärfe“)
+        const tr = this.state.traaNode;
+        const K = AnazhRealm.STANDBILD_MITTEL;
+        const mittel = tr && tr._anlauf ? tr._anlauf.value + 1 : K;
+        if (mittel < K && ++W.takte < 4 * K) return;
+        const sp = this.state.scenePass;
+        const skala = sp ? sp.getResolutionScale() : 1;
         this._standbildWunsch = null;
         const c = this.state.renderer && this.state.renderer.domElement;
         let url = null;
@@ -2325,10 +2366,11 @@ class AnazhRealm_koerper_bewegung {
         const lage = Array.from(this.state.camera.matrixWorld.elements, (e) => Math.round(e * 100)).join(",");
         const frei = this.state.cameraMode === "frei" && lage !== this._standbildLage && toene > 1;
         this._standbildLage = lage;
-        // die Reihe der letzten 20 verlangten: frei und gezeichnet · leer (ein Ton) · die Lücke je Klasse (`_standbildLuecke`)
+        // die Reihe der letzten 20 verlangten: frei und gezeichnet · leer (ein Ton) · unscharf (unter Skala 1 oder ohne das volle
+        // Mittel) · die Lücke je Klasse (`_standbildLuecke`)
         let R = this._standbildReihe || (this._standbildReihe = []);
-        if (R.length && typeof R[0] !== "object") R = this._standbildReihe = []; // (die Reihe vor dem Maß der Lücke: sie zählte nur)
-        R.push({ frei, leer: toene <= 1, z: this._standbildLuecke() });
+        if (R.length && !(R[0].z && R[0].z.wasser && R[0].skala)) R = this._standbildReihe = []; // (die Reihe vor ihren Klassen)
+        R.push({ frei, leer: toene <= 1, skala, mittel, z: this._standbildLuecke() });
         if (R.length > 20) R.shift();
         // (jedes Standbild nennt den Stand: bis 20 freie Bilder stehen, hält das Maß „standbilder“ die Sprosse ROT)
         // die Lücke einer Klasse: das schlechteste Bild der Reihe, in Prozent dessen, was dort da ist
@@ -2338,12 +2380,18 @@ class AnazhRealm_koerper_bewegung {
             { wort: "standbilder", wert: R.filter((e) => e.frei).length, richtung: "≥", soll: 20 },
             { wort: "leere standbilder", wert: R.filter((e) => e.leer).length, richtung: "≤", soll: 0 },
             {
+                wort: "unscharfe standbilder",
+                wert: R.filter((e) => e.skala < 1 || e.mittel < K).length,
+                richtung: "≤",
+                soll: 0,
+            },
+            {
                 wort: "orte ohne leute",
                 wert: R.reduce((n, e) => Math.max(n, e.z.orte[0] - e.z.orte[1]), 0),
                 richtung: "≤",
                 soll: 0,
             },
-            ...["menschen", "wagen", "haeuser", "ware"].map((k) => ({
+            ...["menschen", "wagen", "haeuser", "baeume", "wasser", "ware"].map((k) => ({
                 wort: "luecke " + k + " %",
                 wert: luecke(k),
                 richtung: "≤",
@@ -2911,6 +2959,10 @@ AnazhRealm.KAMERA_SPIEL_M = 0.05;
 // der weiteste Versatz (m, zwei Arme der Chase-Cam), der gleitet — ein Sprung des Spielers (Tor, Rettung) bleibt ein Schnitt;
 // das Sichtfeld gleitet mit dem Deckel fovGradS (°/s: 0,4° im längsten Bild von 33 ms, ein Tempo-FOV von 9° in ~0,8 s).
 AnazhRealm.KAMERA_UEBERGANG = Object.freeze({ ruheS: 0.15, vMax: 6, maxM: 20, fovGradS: 12 });
+// DAS MITTEL DES STANDBILDS (`_standbildNehmen`): so viele zitternde Bilder in Skala 1 trägt die Geschichte, bevor das Standbild
+// fällt — ein voller Umlauf der Halton-Folge des Zeit-Knotens (vendor/TRAANode.js `_haltonOffsets`, 32). Quelle: Epic, Movie
+// Render Queue (Unreal-Doku „Cinematic Rendering Image Quality“): ab 8 gemittelten zitternden Bildern gleicht das Bild dem AA ohne seine Mängel.
+AnazhRealm.STANDBILD_MITTEL = 32;
 // DAS GESETZ DES STEIGENS (same.massstab.spanne#1, `_augeSchritt`): das Auge steigt, wie Cesium es fährt — das Camera-Tutorial
 // bewegt die Kamera je Bild um ihre Höhe / 100 (`moveRate = cameraHeight / 100.0`, 60 Hz), also da/dt = k·a mit k = 60·ln 1,01
 // ≈ 0,597/s: jede Größenordnung 3,9 s, 0,5 → 700 m in 12,1 s. maxM: so hoch trägt der gezeichnete Grund — der Fern-Ring endet

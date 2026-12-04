@@ -422,6 +422,27 @@ function nachricht(e) {
                     { o2Pal: P.sauerstoffPal(plan, msg.zeitMa) }
                 )
             );
+        } else if (msg.type === "planet-feld") {
+            // DAS FELD DES PLANETEN (Karte 2 planet.geologie.inneres#1, erleben.sinne.feld#1; planet-core `planetMagnetfeld`): nur der
+            // Plan des Samens — das Feld am Ort (Grad) für die Nadel des Kompasses und das Polarlicht, dazu die Probe des Gesetzes an
+            // 20 Orten der Kugel (`planetFeldProbe`: Inklination gegen den Dipol, Deklinationen, Oval, Nadel gegen den Pol).
+            // Leser: der Satz „kompass“ der Konsole (stamm/feld-leben.js)
+            const plan = planetPlanVon(msg.samen, msg.koerper);
+            const P = self.__planetCore;
+            const RAD = Math.PI / 180;
+            self.postMessage({
+                type: "planet-feld-result",
+                requestId: msg.requestId,
+                samen: msg.samen,
+                version: P.VERSION,
+                feld: P.planetMagnetfeld(plan, msg.breite * RAD, msg.laenge * RAD),
+                probe: P.planetFeldProbe(plan, 20),
+            });
+        } else if (msg.type === "planet-drift") {
+            // DIE DRIFT DER JAHRE (`planetDriftAuftrag`): bestellt von der Reise in die Jahre
+            self.postMessage(
+                Object.assign({ type: "planet-drift-result", requestId: msg.requestId }, planetDriftAuftrag(msg))
+            );
         } else if (msg.type === "planet-ort") {
             // DER ORT AUF DEM PLANETEN (Reise, `planetOrtAuftrag`): bestellt vom Satz „reise <Breite> <Länge> [<Zeit>]“
             self.postMessage(
@@ -1718,6 +1739,7 @@ const KOERPER_FELDER = [
     "alterMa",
     "bodenAlterMaxMa",
     "shelfKm",
+    "kernAnteil",
 ];
 function planetKoerper(k, erde) {
     if (k === undefined || k === null) return null;
@@ -1797,15 +1819,17 @@ function planetOrtAuftrag(msg) {
     const p = {};
     P.planetPunkt(S, msg.breite * RAD, msg.laenge * RAD, 16, p);
     const d = o.delta;
+    // die Küste der Zeit (planet-core `planetKuesteDerZeit`): Land und Küste am Meer der Zeit (Eis der Bahn + Treibhaus), nie am Meer der Scheibe
+    const k = P.planetKuesteDerZeit(p.hoeheM, p.kont, o.meer.versatzErdM);
     return {
         samen: msg.samen,
         version: P.VERSION,
         breite: msg.breite,
         laenge: msg.laenge,
         zeitMa: msg.zeitMa,
-        land: p.hoeheM > 0,
+        land: k.land,
         hoeheM: p.hoeheM,
-        kuesteKm: p.kont,
+        kuesteKm: k.kuesteKm,
         // DER WALD UND SEIN REGEN (karte2.leben.oeko.stoffe#5): der Niederschlag des Orts (Erd-mm im Jahr), sein Wald (0 … 1, roh — das Δ
         // unter `delta.wuchs` ist das Verhältnis zum Anker) und wohin der Wind weht (Spiel-x Ost, z Süd) — die Station misst daran das Lee einer Rodung
         // DIE LUFT DER ZEIT (karte2.leben.oeko.stoffe#6, planet-core `sauerstoffGeschichte`): O₂ in PAL zur Zeit der Frage, der Sprung
@@ -1815,6 +1839,9 @@ function planetOrtAuftrag(msg) {
         // die Stauchung s_v des Orts (planetOrt: Spiel-m = s_v · Erd-m, aus dem Ort-Gesetz gelesen): der Leser rechnet das Meer in
         // Erd-Metern mit der Zahl des Kerns, nie mit einer eigenen (Karte 2 planet.zeit.klimageschichte#2: −21 ka gegen −120 m)
         stauchung: o.stauchung,
+        // DAS FELD DES ORTS (Karte 2 planet.geologie.inneres#1, planet-core `planetMagnetfeld`: der Dipol des Kerns, schief zur
+        // Drehachse) — Nord/Ost/Unten in nT, Inklination, Deklination, der geomagnetische Pol und das Polarlicht-Oval
+        feld: P.planetMagnetfeld(plan, msg.breite * RAD, msg.laenge * RAD),
         // DIE ZONE DES ORTS (Karte 2 planet.geologie.gebirge#1): Kollision (das aktive Orogen) oder Kraton (alte Kruste ohne Orogen) —
         // der Leser der Station misst daran das Einfallen der Wände (gelaende-core `felsEinfall`); dieselbe Probe wie `hoeheM`
         orogenAktiv: p.orogenAktiv,
@@ -1855,7 +1882,76 @@ function planetOrtAuftrag(msg) {
         // kalten Auftrieb des Rand-Stroms (planet-core `auftrieb`, × 1 m/d über 30 m Schicht: Huyer 1983, 1–10 m/d) — der Monat der
         // Blüte nach dem lokalen Frühjahr und die Tiefe der Streuschicht am Mittag und um Mitternacht der Tag-und-Nacht-Gleiche
         // (phase 0). An Land null. Leser: der Satz der Reise auf das Meer (stamm `chat.befehl.reise.meer`).
-        plankton: p.hoeheM > 0 ? null : planktonAmOrt(msg.breite * RAD, plan.koerper, -p.hoeheM, o.auftrieb),
+        plankton: k.land
+            ? null
+            : planktonAmOrt(msg.breite * RAD, plan.koerper, o.meer.versatzErdM - p.hoeheM, o.auftrieb),
+    };
+}
+// DIE DRIFT DER JAHRE IM FADEN (Karte 2 planet.zeit.klimageschichte#1, planet-core `treibhausDrift`): derselbe Ort heute und nach
+// `jahre` Jahren an 48 Orten gleicher Fläche (planetOrt → die Tafel des Gelände-Kerns `ortGesetz`: Sommer, Winter, Schneegrenze) und
+// an 20 Küsten-Orten (0,5–30 km zur Küste, gesucht am Relief-Punkt, nach den Jahren auf demselben Boden) — die Erwärmung im Mittel, der Weg der Schneegrenze in Erd-Metern
+// (Spiel-m ÷ Stauchung) und der Rückzug der Küste gegen Δh ÷ Neigung (beide in Erd-Metern). Leser: die Reise in die Jahre (stamm/feld-leben.js).
+function planetDriftAuftrag(msg) {
+    const plan = planetPlanVon(msg.samen);
+    const P = self.__planetCore;
+    const RAD = Math.PI / 180;
+    const og = G.ortGesetz();
+    const Z = [0, msg.jahre / 1e6];
+    const S = Z.map((z) => P.planetScheibe(plan, z));
+    const ort = (i, b, l) => {
+        const o = P.planetOrt(S[i], b * RAD, l * RAD, og, undefined, plan);
+        const p = {};
+        P.planetPunkt(S[i], b * RAD, l * RAD, 16, p);
+        const k = P.planetKuesteDerZeit(p.hoeheM, p.kont, o.meer.versatzErdM);
+        const T = G.ortGesetz({
+            samen: msg.samen,
+            version: P.VERSION,
+            breite: b,
+            laenge: l,
+            zeitMa: Z[i],
+            delta: o.delta,
+        });
+        return { o, p, k, T };
+    };
+    const n = 48;
+    let dT = 0;
+    let dS = 0;
+    let nS = 0;
+    for (let i = 0; i < n; i++) {
+        const b = (Math.asin(1 - (2 * (i + 0.5)) / n) * 180) / Math.PI;
+        const l = ((i * 137.508) % 360) - 180;
+        const [a, c] = [ort(0, b, l), ort(1, b, l)];
+        dT += (c.T.klimaHeute.sommer + c.T.klimaHeute.winter - a.T.klimaHeute.sommer - a.T.klimaHeute.winter) / 2 / n;
+        if (a.k.land && c.k.land) {
+            dS += (c.T.schneeBandM - a.T.schneeBandM) / a.o.stauchung;
+            nS++;
+        }
+    }
+    const R = [];
+    for (let k0 = 0; R.length < 20 && k0 < 800; k0++) {
+        const b = (Math.asin(((k0 * 0.6180339887) % 1) * 2 - 1) * 180) / Math.PI;
+        const l = ((k0 * 137.508) % 360) - 180;
+        const p = {};
+        P.planetPunkt(S[0], b * RAD, l * RAD, 16, p);
+        if (!(Math.abs(p.kont) < 30 && Math.abs(p.kont) > 0.5)) continue;
+        // derselbe Boden nach den Jahren (planet-core `planetOrtDerZeit`): die Küste fährt mit ihrer Platte (≈ 3 m in 100 a) — gemessen
+        // wird ihr Weg auf dem Boden, nie die Drift der Platte unter einer festen Lage
+        const q = P.planetOrtDerZeit(plan, b * RAD, l * RAD, 0, Z[1]);
+        if (!q.existiert) continue;
+        const [a, c] = [ort(0, b, l), ort(1, q.breite / RAD, q.laenge / RAD)];
+        const ist = Math.abs(c.k.kuesteKm - a.k.kuesteKm) * 1000;
+        const dh = Math.abs(c.o.meer.versatzErdM - a.o.meer.versatzErdM);
+        const neig = Math.abs(a.p.hoeheM) / Math.max(1, Math.abs(a.k.kuesteKm) * 1000);
+        if (dh > 0 && neig > 0) R.push(ist / (dh / neig));
+    }
+    return {
+        jahre: msg.jahre,
+        dTGrad: dT,
+        schneegrenzeDeltaErdM: nS ? dS / nS : NaN,
+        landPunkte: nS,
+        kuesteJeSoll: R.length ? R.reduce((u, v) => u + v, 0) / R.length : NaN,
+        kuestenPunkte: R.length,
+        meerDeltaErdM: P.planetKlimaGlobal(plan, Z[1]).meerTreibhausM,
     };
 }
 function planktonAmOrt(breite, koerper, tiefeM, auftrieb) {

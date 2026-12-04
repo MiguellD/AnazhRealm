@@ -77,7 +77,7 @@ nächste Welle erfinden · Schöpfer-Abhängigkeit erfinden — ist ROT. Die Wan
    Scope und Ship, nie jeden Pixel.
 5. **SCOPE ZU nur bei Karte 2 = 1 718 von 1 718** — danach kein Feature-Commit mehr (nur Format/Fix auf Zuruf).
 
-## Stand (V18.546.631 — main = integ-probe ff88b82d, 18.10.; offen ist NUR, was die Meisterkarte 2 trägt; die Chronik ist `git log`)
+## Stand (V18.546.640 — main = integ-probe ff88b82d, 18.10.; offen ist NUR, was die Meisterkarte 2 trägt; die Chronik ist `git log`)
 
 **ZIELLINIE (docs/roadmap.md §0.v1):** v1.0 = EIN gespielter Pfad — ankommen · laufen+sehen · in der Werkstatt bauen · mit der KI erschaffen
 (Satz → DSL-Op `spawn_studio` → EIN Stempel `_studioStampFor`; offen: der LLM-Lauf mit Schlüssel, Drehbuch-Schritt 18) · benutzen/teilen — bei
@@ -91,8 +91,8 @@ p95 ≤ 33 ms auf JEDEM Standardgerät (Richter: das Profi-Band). Feature-Stopp 
   steht im `PLAN.md` (`git show origin/koordination:PLAN.md`).
 - **Der Takt — die Linie `welt`** (Schöpfer 3.12.: „die Radeon öffnet eine Art Mastersitzung … der Druck kommt von innen, nicht
   mehr von außen“): bauen in der STEHENDEN Welt im heißen Tausch (`werkbank.cjs tausch <kern>` → `bild`, ≈ 10 s) bis zur Zahl der
-  Sprosse → EIN Kopf je Klasse → Prettier, `npm run -s stamm:lint` und `node scripts/diag-atlas.cjs --check` über das Berührte
-  (≈ 5 s) + das eigene Bild (vorher · nachher · Referenz) → `git push origin HEAD:welt`. Jede offene Welt folgt der Linie im
+  Sprosse → EIN Kopf je Klasse → Prettier, `npm run -s stamm:lint` und `npm run -s check:vorab` (die Vorab-Statik des Zugs
+  selbst, 72 s) + das eigene Bild (vorher · nachher · Referenz) → `git push origin HEAD:welt`. Jede offene Welt folgt der Linie im
   15-s-Takt (`werkbank.cjs folge --von origin/welt`) und nennt jedes Rot mit dem Schnitt beim Namen; die Radeon hält die
   Meister-Welt. EIN Gerät, EINE offene Welt, EIN Baum. Das Bild des Machers am echten Gerät ist die Abnahme.
 - **Buchhaltung im Hintergrund:** die Schleife `welt-landet.sh` (Zweig koordination, `bericht/0412-werkzeug/`) stempelt den Stand

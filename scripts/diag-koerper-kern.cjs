@@ -24,6 +24,10 @@
 const { urteilEnde, SELBSTTEST, studioKern } = require("./lib/welt-boot.cjs");
 
 require("../koerper-core.js");
+// DER TAG DER LINSE (koerper TAGES_GESETZ.woche, `_tagesWoche`): der Plan eines Menschen braucht den Tag der Welt und sein Alter —
+// die Linse liest einen Montag (Tag 0, Werktag) eines Fünfunddreißigjährigen; an ihm ruht das Werk nach dem Soll (ATUS) bei ≈ 23 %
+const TAG_LINSE = 0;
+const JAHRE_LINSE = 35;
 require("../samen-core.js"); // der Samen-Baum vor jedem Kern (Welle SAMEN)
 require("../phyto-core.js");
 require("../gelaende-core.js"); // die Land-Klasse des Ackers (C5: ackerHangTraegt · ackerGefaelle)
@@ -183,7 +187,7 @@ function runVergleich(morphFn, labPropFn, labLandmarksFn) {
 // 7,2 h und 0 h je 1 000 von 1 000 an ihrem Werk). Bis w4-bewohner-wache schlief um 0 h jeder Bewohner drinnen (`h ≥ ruhe`):
 // die Nacht-Zellen von mensch-kopf und haar standen ohne Bild (am alten Kern 217 459 von 480 000 Proben ohne Wache). Leser:
 // der Wirt (`_bewohnerSoll` → tagesPlan). Täter (Selbsttest): die Nacht-Wache ohne Versatz.
-const wacheLeer = (P, b = "nachtwaechter", a = "waechter", W = {}, O = { heim: 0, werk: W, platz: W, besuch: {} }) => {
+const wacheLeer = (P, b = "nachtwaechter", a = "waechter", W = {}, O = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: 0, werk: W, platz: W, besuch: {} }) => {
     let n = 0;
     for (let s = 0; s < 2000; s += 2)
         for (let h = 0; h < 24; h += 0.05) n += P(s, a, h, O).ort !== W && P(s + 1, b, h, O).ort !== W;
@@ -194,7 +198,7 @@ const wacheLeer = (P, b = "nachtwaechter", a = "waechter", W = {}, O = { heim: 0
 // Stadt um 12 Uhr — 2000 Samen, wer draußen steht (`tagesPlan`), steht in der Haltung seines Akts; Soll ≥ 2 Klassen mit je
 // ≥ 10 % der Leiber draußen. Täter (Selbsttest): das Gesetz ohne Haltung (jeder steht neutral, der Stand vor w28-mensch-menge).
 // Die Orte sind die der Bindung (w28-ziel-plan: koerper `tagesBindung`, je Bedürfnis ein Ort — der Tisch des Mittags draußen).
-const verbKlassen = (P, H, stunde = 12, O = { heim: {}, werk: {}, platz: {}, mahl: {}, abend: {}, besuch: null }) => {
+const verbKlassen = (P, H, stunde = 12, O = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: {}, werk: {}, platz: {}, mahl: {}, abend: {}, besuch: null }) => {
     const z = {};
     let n = 0;
     for (let s = 0; s < 2000; s++) {
@@ -250,7 +254,7 @@ function satzUrteil(mutante = null) {
     const { r, A, st, ctx } = require("./lib/stamm.cjs").grundWirt(path.join(__dirname, ".."), null, eingriff);
     const K = ctx.__koerperCore, FC = ctx.__fachwerkCore; // prettier-ignore
     const rot = [], aus = {}; // prettier-ignore
-    const O = { heim: {}, werk: {}, platz: {}, mahl: {}, abend: {}, besuch: null };
+    const O = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: {}, werk: {}, platz: {}, mahl: {}, abend: {}, besuch: null };
     const gut = (k) => ({ haupt: "handwerk", handwerk: { h: 7500, koennen: k }, tanz: { h: 7500, koennen: k }, kampf: { h: 7500, koennen: k }, brett: { h: 7500, koennen: k } }); // prettier-ignore
     // L1 der Kranke
     let [n1, anders] = [0, 0];
@@ -474,20 +478,23 @@ function satzUrteil(mutante = null) {
 // „ausWerk“ (der Einkäufer steht vor dem Markt am Werk: der Gang vom Werk zum Markt und zurück, der Stand vor heute) ·
 // „spaeterMarkt“ (die Leute des Markts kommen mit dem Werk der Stadt) · „kindKauft“ (der Einkäufer ist ein Kind) ·
 // „fuerSich“ (er kauft eine halbe Stunde, als kaufte er für sich allein: der Stand vor heute).
-const EINKAUF_BASIS = { heim: { o: "heim" }, werk: { o: "werk" }, platz: { o: "platz" }, mahl: { o: "mahl" }, abend: { o: "abend" }, besuch: null };
+const EINKAUF_BASIS = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: { o: "heim" }, werk: { o: "werk" }, platz: { o: "platz" }, mahl: { o: "mahl" }, abend: { o: "abend" }, besuch: null };
 const einkaufUrteil = (C, P = C.tagesPlan, E = C.tagesEinkaeufer) => {
     const K = C.TAGES_GESETZ.einkauf, B = EINKAUF_BASIS;
     const [mit, ohne] = [Object.assign({}, B, { einkauf: B.platz }), Object.assign({}, B, { einkauf: null })];
     let [n, fenster, danach, fremd, ausWerk] = [0, 0, 0, 0, 0];
     for (let s = 0; s < 1000; s++) {
         let [e0, e1, w0, w0o, amMarkt] = [null, null, null, null, false];
-        const mitS = Object.assign({}, mit, { einkaufFuer: 1 + (s % 4) }),
+        // (der Einkauf ist ein Gesetz des Werktags: der erste Tag der Woche, an dem sein Werk nicht ruht — koerper `tagesFrei`)
+        const tagW = Array.from({ length: 28 }, (_, d) => TAG_LINSE + d).find((d) => !C.tagesFrei || (!C.tagesFrei(s, "wohnhaus", Object.assign({}, mit, { einkaufFuer: 1 + (s % 4), tag: d })) && !C.tagesFrei(s, "wohnhaus", Object.assign({}, ohne, { tag: d })))); // prettier-ignore
+        const mitS = Object.assign({}, mit, { einkaufFuer: 1 + (s % 4), tag: tagW }),
+            ohneS = Object.assign({}, ohne, { tag: tagW }),
             Z = C.TAGES_GESETZ.zuege[C.tagesZug(s)],
             dauer = K.dauerH * mitS.einkaufFuer * (Z.morgenMal != null ? Z.morgenMal : 1);
         for (let i = 150; i < 700; i++) {
             const h = i / 50,
                 p = P(s, "wohnhaus", h, mitS),
-                q = P(s, "wohnhaus", h, ohne);
+                q = P(s, "wohnhaus", h, ohneS);
             if (p.akt === "einkauf") [e0, e1] = [e0 == null ? h : e0, h + 0.02];
             if (w0 == null && p.akt === "arbeit") w0 = h;
             if (w0o == null && q.akt === "arbeit") w0o = h;
@@ -545,7 +552,7 @@ const kindKauftVon = (E) => (gl) => (gl.some((g) => g.rolle === "kind") ? gl.fin
 // kein Aufbruch liegt vor der Ankunft am vorigen Ort, und das Ziel jeder Stunde ist ein Abschnitt der Kette; `eng` zählt die
 // Abschnitte, deren Aufenthalt der Weg frisst. M4: kein Leser im Stamm liest den Plan mit eigener Uhr (`tagesPlan(` ohne die
 // Kette). Täter (Selbsttest): „zurWende" (der Aufbruch zur Wende, der Stand vor menge-bild) · „eigeneUhr" (ein Leser des Plans).
-const ANKUNFT_ORTE = { heim: { o: "heim" }, werk: { o: "werk" }, platz: { o: "platz" }, mahl: { o: "mahl" }, abend: { o: "abend" }, besuch: { o: "besuch" } };
+const ANKUNFT_ORTE = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: { o: "heim" }, werk: { o: "werk" }, platz: { o: "platz" }, mahl: { o: "mahl" }, abend: { o: "abend" }, besuch: { o: "besuch" } };
 const ankunftUrteil = (C, gehH, mutante = null) => {
     const geh = (von, nach) => (von === nach ? 0 : gehH);
     let [n, frueh, monoton, eng, ohneAbschnitt] = [0, 0, 0, 0, 0];
@@ -1220,7 +1227,7 @@ function linseZahl(same, wort) {
 // die Orte eines Gasts der Linse (je Gast eigene, je ein Gang auseinander): Heim, Markt, Werk, Treff, je zur Hälfte Mittagstisch und Besuch
 function spielOrte(i, z) {
     const ort = (k) => ({ x: 10 * i, z: 10 * k });
-    return { heim: ort(1), platz: ort(2), werk: ort(3), mahl: z("mahl" + i) < 0.5 ? ort(4) : null, abend: ort(5), besuch: z("besuch" + i) < 0.5 ? ort(6) : null }; // prettier-ignore
+    return { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: ort(1), platz: ort(2), werk: ort(3), mahl: z("mahl" + i) < 0.5 ? ort(4) : null, abend: ort(5), besuch: z("besuch" + i) < 0.5 ? ort(6) : null }; // prettier-ignore
 }
 // E7: die Wege eines Tags am Plan der Stunde — je 0,05 h und an jeder Grenze eines Auftritts, ein Weg = ein neuer Ort (drinnen oder davor)
 function planWege(C0, g, orte) {
@@ -1555,7 +1562,7 @@ function rollenUrteil(C, m = null) {
         for (const rolle of ["waechter", "nachtwaechter"]) {
             const v = G.rollen[rolle].versatzH || 0;
             for (let s = 0; s < 1000; s++) {
-                const O = { heim: { x: 9, z: 9 }, werk: W, platz: W, besuch: {}, streife: runde };
+                const O = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: { x: 9, z: 9 }, werk: W, platz: W, besuch: {}, streife: runde };
                 let seit = null;
                 for (let h = 0; h < 24; h += 0.05) {
                     const p = P(s, rolle, h + v, O);
@@ -1572,7 +1579,7 @@ function rollenUrteil(C, m = null) {
         if (!r.streife) rot.push(`R1 die Wache geht keine Streife: ${r.posten} Proben am Posten, 0 in der Runde`);
         else if (Math.abs(anteil - (1 - R.dauerH / R.jeH)) > 0.1) rot.push(`R2 die Runde kehrt nicht an den Posten: ${(100 * anteil).toFixed(1)} % des Werks am Posten (Soll ${(100 * (1 - R.dauerH / R.jeH)).toFixed(0)} ± 10 %)`); // prettier-ignore
         if (r.streife && (!r.runden || r.rundenOhne)) rot.push(`R3 die Runde trägt nicht jeden Punkt: ${r.rundenOhne} von ${r.runden} Runden`);
-        const K = typeof C.tagesKette === "function" ? C.tagesKette(7, "waechter", { heim: { x: 9, z: 9 }, werk: W, platz: W, besuch: {}, streife: runde }, 0, false, () => 0.02) : null; // prettier-ignore
+        const K = typeof C.tagesKette === "function" ? C.tagesKette(7, "waechter", { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: { x: 9, z: 9 }, werk: W, platz: W, besuch: {}, streife: runde }, 0, false, () => 0.02) : null; // prettier-ignore
         const an = new Set(((K && K.kette) || []).map((e) => runde.indexOf(e.p.ort)).filter((k) => k >= 0));
         r.kette = an.size;
         if (r.streife && an.size < runde.length) rot.push(`R4 die Kette des Tags legt ${an.size} von ${runde.length} Punkten der Runde (koerper tagesKette)`); // prettier-ignore
@@ -1584,7 +1591,7 @@ function rollenUrteil(C, m = null) {
         Object.assign(r, { spaetMax: 0, gefallen: 0, aus: 0 });
         for (const rolle of ["waechter", "nachtwaechter"])
             for (let s = 0; s < 200 && KK && typeof KK.tagesKette === "function"; s++) {
-                const O = { heim: { x: 9, z: 9 }, werk: W, platz: W, besuch: {}, streife: runde };
+                const O = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: { x: 9, z: 9 }, werk: W, platz: W, besuch: {}, streife: runde };
                 const frei = (K) => K.kette.filter((e) => e.p.akt !== "arbeit" && e.p.akt !== "streife");
                 const K1 = KK.tagesKette(s, rolle, O, 0, false, gehR), [e0, e1] = [frei(KK.tagesKette(s, rolle, O, 0, false, () => 0.02)), frei(K1)]; // prettier-ignore
                 r.aus += K1.aus || 0;
@@ -1630,7 +1637,9 @@ function rollenUrteil(C, m = null) {
             const Bj = C.tagesBindung(globalThis.__tetrapodaCore, saat, rolle, 1, orte, () => false);
             const wk = m === "bindungAmPlatz" ? orte.findIndex((o) => o.art === "platz") : Bj.werk;
             if (wk !== i) j.bindungFalsch++;
-            const O = { heim: orte[1], werk: orte[i], platz: orte.find((o) => o.art === "platz"), besuch: null };
+            const O = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: orte[1], werk: orte[i], platz: orte.find((o) => o.art === "platz"), besuch: null };
+            // (der Tag der Tat: der erste Werktag der Woche, an dem sein Werk nicht ruht — koerper `tagesFrei`)
+            while (C.tagesFrei && C.tagesFrei(saat * 101, rolle, O) && O.tag < TAG_LINSE + 27) O.tag++;
             let t = 0;
             for (let h = 0; h < 24; h += 0.05) t += P(saat * 101, rolle, h, O).akt === G.rollen[rolle].tat && P(saat * 101, rolle, h, O).ort === O.werk ? 0.05 : 0; // prettier-ignore
             L.push(+t.toFixed(2));

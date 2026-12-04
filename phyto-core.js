@@ -1775,7 +1775,80 @@
     // (Anteil des Achsen-Zuschlags), ±`drehung` rad um die eigene Achse und ±`laenge` Länge, gewürfelt aus dem Ort
     // (kein rnd()-Zug: L0 und L2 bleiben dasselbe Individuum). Die Drehung rechnet als Reihe (plattformgleich, kein
     // sin/cos auf dem Würfel).
-    const BLUETEN_BLATT = { potenz: 1.6, grundBis: 0.38, biegen: 0.35, neigung: 0.45, drehung: 0.4, laenge: 0.14 };
+    const BLUETEN_BLATT = { grundBis: 0.38, biegen: 0.35, neigung: 0.45, drehung: 0.4, laenge: 0.14 };
+
+    // DAS SAFTMAL (karte2.erleben.kopplung.wahrnehmung#3, Wuchs): das Mal am Grund der Blüte entsteht aus dem Sinn ihres Bestäubers.
+    // DER SINN DER BIENE: drei Rezeptoren mit dem Gipfel bei 344 · 436 · 544 nm (Peitsch et al. 1992), ihre Empfindlichkeit die
+    // A1-Schablone (Govardovskii et al. 2000, α- und β-Bande) an den Wellenlängen der sRGB-Primärfarben (611 · 549 · 464 nm) und dem
+    // UV der Blüte (360 nm); die Erregung E = q/(q + 1) gegen das Laub (von-Kries-Anpassung an `laub`), der Ort im Farb-Sechseck
+    // x = √3/2 · (E_G − E_UV), y = E_B − (E_UV + E_G)/2, der Abstand ist der Kontrast (Chittka 1992). DER BESTÄUBER: eine Blüte, die
+    // der Biene vor dem Laub nicht leuchtet (Kontrast unter `schwelle` ohne UV — das „bienenschwarze“ Rot), ist eine Vogelblume
+    // (Chittka & Waser 1997): sie trägt kein Mal (ihr Grund ist ihr Blatt). DAS MAL der Bienenblume: der Rand spiegelt UV (`uvRand`),
+    // der Grund schluckt es (`uvGrund`) — das Bullauge, das häufigste UV-Muster der Blüten (Koski & Ashman 2014, Functional Ecology
+    // 28:868; UV-Muster tragen 25–35 % der Bedecktsamer) —, und die sichtbare Farbe des Grunds ist unter den Pigmenten `male` (das
+    // Gelb der Carotinoide: Vergissmeinnicht, Veilchen; das verdichtete Anthocyan der eigenen Farbe: Fingerhut) die, deren Kontrast
+    // zum Rand im Sechseck der Biene am größten ist. Ein Mal unter `schwelle` (0,1 Einheiten, die Unterscheidungs-Schwelle der Biene
+    // ohne Strafe-Lernen: Dyer & Chittka 2004) zählt nicht. Leser: die Blüte der Foundry (`grund` des Blütenblatts), der Bestäuber
+    // (tetrapoda `bestaeuberBesuch`), der Nerv der Streu (`_saftmalSprosse`).
+    const SAFTMAL_GESETZ = Object.freeze({
+        rezeptoren: Object.freeze([344, 436, 544]),
+        primaer: Object.freeze([611, 549, 464]),
+        uvNm: 360,
+        laub: Object.freeze({ rgb: Object.freeze([0.078, 0.195, 0.027]), uv: 0.04 }),
+        uvRand: 0.3,
+        uvGrund: 0.03,
+        schwelle: 0.1,
+        male: Object.freeze({ gelb: Object.freeze([0.888, 0.565, 0.023]), dicht: 2.2 }),
+    });
+    function _bieneSchablone(lm, l) {
+        const x = lm / l,
+            a = 0.8795 + 0.0459 * Math.exp(-((lm - 300) * (lm - 300)) / 11940);
+        const alpha =
+            1 / (Math.exp(69.7 * (a - x)) + Math.exp(28 * (0.922 - x)) + Math.exp(-14.9 * (1.104 - x)) + 0.674);
+        const lb = 189 + 0.315 * lm,
+            bb = -40.5 + 0.195 * lm;
+        return alpha + 0.26 * Math.exp(-((l - lb) / bb) * ((l - lb) / bb));
+    }
+    let _bieneM = null;
+    function _bieneOrt(rgb, uv) {
+        const G = SAFTMAL_GESETZ;
+        if (!_bieneM) {
+            const W = G.primaer.concat([G.uvNm]);
+            _bieneM = G.rezeptoren.map((lm) => W.map((l) => _bieneSchablone(lm, l)));
+            const L = G.laub;
+            _bieneM.laub = _bieneM.map((z) => z[0] * L.rgb[0] + z[1] * L.rgb[1] + z[2] * L.rgb[2] + z[3] * L.uv);
+        }
+        const E = _bieneM.map((z, i) => {
+            const q = (z[0] * rgb[0] + z[1] * rgb[1] + z[2] * rgb[2] + z[3] * uv) / _bieneM.laub[i];
+            return q / (q + 1);
+        });
+        return { x: (Math.sqrt(3) / 2) * (E[2] - E[0]), y: E[1] - 0.5 * (E[0] + E[2]) };
+    }
+    function _bieneAbstand(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+    // die Blüte der Farbe `rgb` (linear, 0 … 1) → { biene (die Biene ist ihr Bestäuber), saftmal (ihr Mal zählt für die Biene),
+    // grund (die sichtbare Farbe des Grunds, linear), kontrast (Rand ↔ Grund im Sechseck der Biene; die Vogelblume: 0), blume (die
+    // Blüte ↔ Laub ohne UV) }
+    function bluetenSaftmal(rgb) {
+        if (!(rgb && rgb.length === 3 && rgb.every((v) => v >= 0 && v <= 1)))
+            throw new Error("bluetenSaftmal: die Farbe der Blüte ist kein lineares Tripel 0 … 1");
+        const G = SAFTMAL_GESETZ,
+            blume = _bieneAbstand(_bieneOrt(rgb, G.uvGrund), _bieneOrt(G.laub.rgb, G.laub.uv));
+        if (blume < G.schwelle) return { biene: false, saftmal: false, grund: rgb.slice(), kontrast: 0, blume: blume };
+        const rand = _bieneOrt(rgb, G.uvRand),
+            dicht = rgb.map((v) => Math.pow(v, G.male.dicht));
+        const kg = _bieneAbstand(rand, _bieneOrt(G.male.gelb, G.uvGrund)),
+            kd = _bieneAbstand(rand, _bieneOrt(dicht, G.uvGrund));
+        const k = kg >= kd ? kg : kd;
+        return {
+            biene: true,
+            saftmal: k >= G.schwelle,
+            grund: kg >= kd ? G.male.gelb.slice() : dicht,
+            kontrast: k,
+            blume: blume,
+        };
+    }
 
     // DIE BLATT-UNTERSEITE (05.10.): die Spreite ist unten heller und matter als oben (Palisaden- gegen Schwamm-
     // Gewebe, die Behaarung) — und von unten gegen den Himmel scheint sie durch. Die Krone liest das über die
@@ -8246,6 +8319,61 @@
         var p = (((phase - ACKER_GESETZ.saatPhase) % 1) + 1) % 1;
         return p * jahrTage;
     }
+    // DAS RIFF (karte2.leben.wasser.rhythmen#4, Wuchs): die Korallen-Deckung eines Riffs über die Jahre aus der Wärme der See.
+    // Die Wärme kommt als HotSpot je Woche (K über dem wärmsten Monatsmittel MMM der See am Riff — die Quelle ist die Temperatur
+    // der See des Planeten, nie ein Wert hier). DIE GRAD-WOCHEN (NOAA Coral Reef Watch, DHW): die Summe der HotSpots ≥ `hotspotK`
+    // über die letzten `fensterWochen` Wochen, in °C-Wochen. DIE BLEICHE: ab `bleiche[0]` °C-Wochen bleicht das Riff, ab
+    // `bleiche[1]` riffweit (glatt dazwischen) — der Anteil der gebleichten Kolonien des Jahrs. DER TOD: die Sterblichkeit des
+    // Jahrs steigt linear von 0 bei `tod[0]` bis zum Riff ohne lebende Koralle bei `tod[1]` (NOAA CRW: 4 Bleiche, 8 Bleiche mit
+    // Tod empfindlicher Arten, 12 Tod vieler Arten, ≥ 16 Tod von mehr als der Hälfte, 20 fast vollständig — die Gerade trägt
+    // 8 → 25 %, 12 → 50 %, 16 → 75 %, 20 → 100 %). DIE ERHOLUNG: logistisch, je Jahr C += `wuchs` · C · (1 − C/`traegt`) aus den
+    // Überlebenden plus `larven` · (1 − C/`traegt`) aus fremden Riffen (ohne sie bliebe ein ganz totes Riff tot). Band: Gilmour et
+    // al. 2013 (Science 340:69), Scott Reef nach der Bleiche 1998: Deckung 9 → 44 % in 12 Jahren — `wuchs` ist daran geeicht
+    // (0,279 bei `traegt` 0,5, `larven` 0,002); Gegenprobe AIMS LTMP 2022, nördliches Great Barrier Reef 27 → 36 % in einem Jahr
+    // (das Gesetz trägt 27 → 30,5 %, Verhältnis 0,85). Leser (offen): das Riff im Wasser der Welt, die Fische am Riff.
+    var RIFF_GESETZ = Object.freeze({
+        hotspotK: 1,
+        fensterWochen: 12,
+        bleiche: Object.freeze([4, 8]),
+        tod: Object.freeze([4, 20]),
+        wuchs: 0.279,
+        traegt: 0.5,
+        larven: 0.002,
+    });
+    // die Grad-Wochen je Woche (Float64Array) aus den HotSpots je Woche (K über MMM): die Summe der HotSpots ≥ `hotspotK` im
+    // Fenster der letzten `fensterWochen` Wochen (die Woche selbst eingeschlossen)
+    function riffGradWochen(hotspots) {
+        var R = RIFF_GESETZ,
+            n = hotspots.length,
+            dhw = new Float64Array(n),
+            s = 0;
+        for (var i = 0; i < n; i++) {
+            var h = hotspots[i];
+            if (!Number.isFinite(h)) throw new Error("riffGradWochen: der HotSpot der Woche " + i + " ist keine Zahl");
+            s += h >= R.hotspotK ? h : 0;
+            var alt = i - R.fensterWochen;
+            if (alt >= 0 && hotspots[alt] >= R.hotspotK) s -= hotspots[alt];
+            dhw[i] = s;
+        }
+        return dhw;
+    }
+    // EIN JAHR DES RIFFS: die Deckung `deckung` (0 … `traegt`) zu Beginn, `dhw` die höchsten Grad-Wochen des Jahrs → { deckung (am
+    // Ende des Jahrs), bleiche (Anteil der Kolonien, die im Jahr bleichten), tod (Anteil der Deckung, der starb) }
+    function riffJahr(deckung, dhw, aus) {
+        var R = RIFF_GESETZ;
+        if (!(deckung >= 0 && deckung <= R.traegt))
+            throw new Error("riffJahr: die Deckung " + deckung + " liegt nicht in 0 … " + R.traegt);
+        if (!(dhw >= 0)) throw new Error("riffJahr: die Grad-Wochen " + dhw + " sind keine Zahl ≥ 0");
+        var o = aus || {},
+            b = lageGlatt(R.bleiche[0], R.bleiche[1], dhw),
+            tod = Math.min(1, Math.max(0, (dhw - R.tod[0]) / (R.tod[1] - R.tod[0]))),
+            c = deckung * (1 - tod),
+            frei = 1 - c / R.traegt;
+        o.deckung = Math.min(R.traegt, c + R.wuchs * c * frei + R.larven * frei);
+        o.bleiche = b;
+        o.tod = tod;
+        return o;
+    }
     // Die GLSL-Algebra des Terms (Laub- und Rinden-Shader des Labors, r128): jeder Ausdruck ist Text.
     var WIND_GLSL = Object.freeze({
         k: (n) => "(" + (Number.isInteger(n) ? n.toFixed(1) : String(n)) + ")",
@@ -8732,7 +8860,9 @@
         BLATT_ATLAS_WEIDE: BLATT_ATLAS_WEIDE, // der Atlas-Steckbrief der Weiden-Zelle (Integration 05.10.)
         BLATT_ATLAS_GROSS: BLATT_ATLAS_GROSS, // der Atlas-Steckbrief der Großblatt-Zelle (05.10.)
         WEDEL_ZWEIG: WEDEL_ZWEIG, // der Wedel der Wedel-Zelle (Pixel-Maße des Malers, S3 09.10.)
-        BLUETEN_BLATT: BLUETEN_BLATT, // das Blütenblatt: Saftmal-Grund, Rückbiegung, Würfel je Blatt (05.10.)
+        BLUETEN_BLATT: BLUETEN_BLATT, // das Blütenblatt: Grund-Verlauf, Rückbiegung, Würfel je Blatt (05.10.)
+        SAFTMAL_GESETZ: SAFTMAL_GESETZ, // erleben.kopplung.wahrnehmung#3 — das Saftmal aus dem Sinn der Biene (Farb-Sechseck)
+        bluetenSaftmal: bluetenSaftmal,
         BLATT_UNTERSEITE: BLATT_UNTERSEITE, // die hellere, mattere Blatt-Unterseite — Labor-Shader und Welt-Stoff (05.10.)
         BIRKEN_RINDE: BIRKEN_RINDE, // die papierene Rinde: Lentizellen-Zeilen, Fuß-Borke, Zweig-Rinde (05.10.)
         RINDEN_GITTER: RINDEN_GITTER, // das Gitter-Gesetz der Rinde: Plattenrisse nur, was die Ringe tragen (05.10.)
@@ -8792,6 +8922,9 @@
         ACKER_GESETZ: ACKER_GESETZ, // acker-kette — der bestellte Acker: Furchen des Pflugs, die Kulturpflanze in Reihen, ihr Wuchs je Tag
         ackerStand: ackerStand, // acker-kette — der Stand des Ackers n Tage nach der Saat (Höhe, Reife, Deckung, Stoppel, Farbe)
         ackerTage: ackerTage, // acker-kette — die Tage seit der Saat des Dorfs zur Phase des Jahrs
+        RIFF_GESETZ: RIFF_GESETZ, // leben.wasser.rhythmen#4 — das Riff: Grad-Wochen (NOAA CRW), Bleiche, Tod, Erholung (Gilmour 2013)
+        riffGradWochen: riffGradWochen,
+        riffJahr: riffJahr,
         ackerBestand: ackerBestand, // getreide-feld — Pflanzen und Halme je m² aus Saat × Feldaufgang × Bestockung, die Drillreihe
         WIND_GLSL: WIND_GLSL, // K19 — die GLSL-Algebra des Terms (Labor)
         LAUB_LICHT: LAUB_LICHT, // K19 — Durchlass des Blatts (tau = T/R je Laub/Nadel) und die Vorwärts-Keule

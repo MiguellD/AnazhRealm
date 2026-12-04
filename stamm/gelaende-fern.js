@@ -184,7 +184,7 @@ class AnazhRealm_gelaende_fern {
         for (const k of L.geht) G.geht.add(k);
         const geht = G.geht;
         const { pcx, pcz, vcx, vcz, R, span } = L;
-        const p = st.playerMesh && st.playerMesh.position;
+        const p = this._daseinAuge(); // die Reichweite der Leser um das lebende Auge (der Leib unter einem Rig)
         const ueber = (a0, a1, b0, b1) => a0 <= b1 && b0 <= a1;
         const behalten = (x0, z0, x1, z1, rw) => {
             const c0 = Math.floor(x0 / span);
@@ -319,9 +319,11 @@ class AnazhRealm_gelaende_fern {
             if (s.farWater) this._disposeFarWaterSheet();
             return;
         }
-        const pmesh = s.playerMesh;
-        if (!pmesh) return;
-        const pm = pmesh.position;
+        // DER ANKER IST DAS LEBENDE AUGE (erleben.bild.kamera S1, `_daseinAuge`: der EINE Anker, an dem der Ring des Bodens steht): das
+        // Loch folgt dem Ring, wo er gebaut wird. Bis hier ankerte das Blatt am Leib — stand das freie Auge fern von ihm (Auge 700 150
+        // 330, der Leib 464 m fern), lag das Loch um den Leib, wo kein Chunk mehr Wasser trug, und am Auge das Fern-Blatt über dem nahen.
+        const pm = this._daseinAuge();
+        if (!pm) return;
         const cfg0 = this._voxelChunkConfig(0);
         const span = cfg0.span;
         const ringR = this._voxelChunkConfig().ringRadius;
@@ -343,9 +345,15 @@ class AnazhRealm_gelaende_fern {
             m.pegel === pegel &&
             m.gezeit === gezeit
         ) {
-            const dx = pm.x - m.anchorX,
-                dz = pm.z - m.anchorZ;
-            if (dx * dx + dz * dz < F.reanchorDist * F.reanchorDist) return; // steady: No-op
+            // DAS LOCH IST DER RING DES AUGES (erleben.bild.kamera S1): steady, solange das Auge im Chunk seines Ankers steht — das
+            // Loch des Blatts (der Ring um den Anker-Chunk, unten) ist dann genau der Ring, den der Strom um das Auge baut. Bis hier
+            // ankerte es erst nach 86,4 m (zwei Chunks): das Auge am Bach (580 48 620, Anker 560 700) sah drei Zellen des Bachs in
+            // 254–275 m ohne Wasser — im Loch des alten Ankers, außerhalb des gebauten Rings (Lücke Wasser 6 %).
+            if (
+                Math.floor(pm.x / span) === Math.floor(m.anchorX / span) &&
+                Math.floor(pm.z / span) === Math.floor(m.anchorZ / span)
+            )
+                return;
         }
         if (s._frameOverBudget && m) return; // der Rebuild wartet auf einen gesunden Frame
         const t0 = performance.now();
@@ -456,6 +464,20 @@ class AnazhRealm_gelaende_fern {
             quads: indices.length / 6,
             builtMs: +(performance.now() - t0).toFixed(1),
         };
+    }
+
+    // DECKT DAS FERN-BLATT DIE ZELLE (erleben.bild.kamera S1, der Leser `_standbildLuecke`)? Es steht im Bild, und die Zelle liegt
+    // außerhalb seines Lochs (der Ring um seinen Anker) in seinem Kreis. Eine Frage, kein Bau.
+    _fernWasserDeckt(x, z) {
+        const m = this.state.farWater;
+        if (!m || !m.mesh || !m.mesh.visible || !m.mesh.parent) return false;
+        const span = this._voxelChunkConfig(0).span;
+        const [dx, dz] = [
+            Math.floor(x / span) - Math.floor(m.anchorX / span),
+            Math.floor(z / span) - Math.floor(m.anchorZ / span),
+        ];
+        if (Math.max(Math.abs(dx), Math.abs(dz)) <= m.builtRing) return false;
+        return (x - m.anchorX) ** 2 + (z - m.anchorZ) ** 2 <= m.builtOutR * m.builtOutR;
     }
 
     _disposeFarWaterSheet() {
@@ -2017,16 +2039,17 @@ class AnazhRealm_gelaende_fern {
     _fernKroneNahTakt() {
         const st = this.state;
         const k = st.fernKroneNah || this._fernKroneNahEnsure();
-        const pm = st.playerMesh;
+        // (die Karte der nahen Krone ankert am lebenden Auge wie der Ring, den sie deckt — `_daseinAuge`, erleben.bild.kamera S1)
+        const pm = this._daseinAuge();
         if (!k || !pm) return;
         const K = AnazhRealm.FERN_KRONE_NAH;
         k.U.waldR.value = this._laubRand() - AnazhRealm.KARTEN_HORIZONT_SAUM_M; // die innere Kante des Dachs: der Saum des Eintritts
-        k.U.spieler.value.set(pm.position.x, pm.position.z);
+        k.U.spieler.value.set(pm.x, pm.z);
         const ring = Math.max(1, Math.min(12, st.chunkRingRadius || 4));
         const span = this._voxelChunkConfig().span;
         const groesse = span * (2 * ring + 1 + K.rand);
-        const mx = (Math.floor(pm.position.x / span) + 0.5) * span;
-        const mz = (Math.floor(pm.position.z / span) + 0.5) * span;
+        const mx = (Math.floor(pm.x / span) + 0.5) * span;
+        const mz = (Math.floor(pm.z / span) + 0.5) * span;
         const a = k.anker;
         if (k.job || (a && a.x === mx && a.z === mz && a.groesse === groesse) || !this._nebenFaden("fern")) return;
         // DIE KARTE AUS DEM FADEN (B2): je Texel die Teile am ganzzahligen Punkt (Wasser ohne Krone) — der Fern-Faden packt sie
@@ -2498,14 +2521,13 @@ _stammZonen(AnazhRealm, [AnazhRealm_gelaende_fern]);
 // FAR_WATER — grobes Atlas-Wasser-Sheet jenseits des Voxel-Rings bis `maxRadius` (dahinter trägt der
 // Fern-Ring den Spiegel flach, die Luft dunstet beide): `step` = span/4 (Grid auf Chunk-Grenzen), `drop` = Spiegel knapp unter der
 // Nah-Kräusel-Zone, `dip` taucht Ufer-Anker unters Terrain (edgeFade), `depth` = konstante
-// Tiefen-Farbe (O(1)-Bau), `reanchorDist`/`rebuildDelta` = Rebuild-Hysterese.
+// Tiefen-Farbe (O(1)-Bau), `rebuildDelta` = Rebuild-Hysterese des Aussenradius; der Anker folgt dem Chunk des Auges.
 AnazhRealm.FAR_WATER = Object.freeze({
     step: 10.8,
     maxRadius: 720,
     drop: 0.35,
     dip: 3.5,
     depth: 3.5,
-    reanchorDist: 86.4,
     rebuildDelta: 80,
 });
 // DIE MASCHE DES FERN-RINGS (K16): je Schale so viele geometrische Reihen, dass eine Masche radial höchstens `seite`-mal so

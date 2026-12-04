@@ -2806,9 +2806,13 @@ class AnazhRealm_studio_bruecke {
         return ((a + (b * w) / v0) / s) * v0;
     }
     // DER STAND DER BAHN für einen Gang: Spieler, Tempo (`_bedarfTempo`) und Gier zu Fuß — EIN Objekt je Welt, je Ruf neu gefüllt.
+    // DIE BAHN IST DAS LEBENDE AUGE (erleben.bild.kamera S1, `_daseinAuge`): unter einem Rig der Leib wie bisher, in der freien Sicht
+    // das Auge, das zeichnet — jede Schlange der Welt (Foundry, Wuchs, Saat, Karten, Bauten, Streu, Boden) rangiert und lässt zu,
+    // wo das Bild entsteht. Bis hier maß die Bahn in allen sieben Lesern am Leib: über der Stadt (Auge 700 150 330, der Leib 464 m
+    // fern) warteten 91 von 94 Chunks des Rings am Auge auf ihre Saat, kein Wald stand (1 Wurf des Felds im Bestand).
     _bedarfBahn() {
         const B = this._bedarfBahnStand || (this._bedarfBahnStand = { e: null, vx: 0, vz: 0, v0: 1 });
-        B.e = this.state.playerMesh ? this.state.playerMesh.position : null;
+        B.e = this._daseinAuge();
         [B.vx, B.vz] = this._bedarfTempo();
         B.v0 = this._bedarfFuss();
         return B;
@@ -2823,7 +2827,7 @@ class AnazhRealm_studio_bruecke {
     // Tempo, das der Spieler nie hat), geglättet mit BEDARF.tauS. Ein Sprung (`_bedarfSprung`: Teleport, Tor) oder eine Lücke
     // über 1 s setzt ihn auf 0 — die Bahn beginnt neu, nie ein Tempo aus dem Sprung.
     _bedarfTakt() {
-        const e = this.state.playerMesh && this.state.playerMesh.position;
+        const e = this._daseinAuge();
         if (!e) return;
         const t = Number(this.state.spielZeit) || 0;
         const B = this._bedarf || (this._bedarf = { x: e.x, z: e.z, t, vx: 0, vz: 0 });
@@ -2874,7 +2878,7 @@ class AnazhRealm_studio_bruecke {
     // Bodens und seine Pflege, die Stufe eines Chunks, die Mesh-Zone der Bauten, die Reichweite der Streu, der Laub-Rand), lässt zu,
     // was an `p` JETZT oder an diesem Punkt im Radius liegt: was die Bahn binnen des Vorlaufs braucht, steht. `weg` = der Weg dahin.
     _bedarfVoraus(p) {
-        const e = p || (this.state.playerMesh && this.state.playerMesh.position);
+        const e = p || this._daseinAuge();
         if (!e) return null;
         const T = AnazhRealm.BEDARF.vorlaufS;
         const [vx, vz] = this._bedarfTempo();
@@ -2885,7 +2889,7 @@ class AnazhRealm_studio_bruecke {
     // bleibt, bis sie vorbei ist. Bis w14-strom-tempo galt der nähere Endpunkt: im GT fiel die L1 eines Baums der Streckenmitte
     // (95 m von beiden) zurück auf die Karte. `bahn` (optional, `_bedarfBahn`): sein Tempo, EINMAL je Gang gelesen.
     _bedarfAbstand(x, z, auge, bahn) {
-        const e = auge || (this.state.playerMesh && this.state.playerMesh.position);
+        const e = auge || this._daseinAuge();
         if (!e) return Infinity;
         const [qx, qz] = [x - e.x, z - e.z];
         const [vx, vz] = bahn ? [bahn.vx, bahn.vz] : this._bedarfTempo();
@@ -2898,7 +2902,7 @@ class AnazhRealm_studio_bruecke {
     // DER KASTEN-ABSTAND DER BAHN zu [x0, x1] × [z0, z1] von `p` (sonst der Spieler) längs derselben Strecke: Chebyshev (die Stufe
     // eines Chunks, `_voxelChunkLodFor`) oder `euklid` (`_streuRegionInReichweite`), konvex: `_konvexMin` findet ihn.
     _bedarfKasten(x0, x1, z0, z1, p, euklid = false) {
-        const e = p || (this.state.playerMesh && this.state.playerMesh.position);
+        const e = p || this._daseinAuge();
         if (!e) return Infinity;
         const k = (x, z) => {
             const [dx, dz] = [Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)];
@@ -2914,7 +2918,7 @@ class AnazhRealm_studio_bruecke {
     // `B` nahe kommt — 0 schon dort, Infinity nicht binnen zweier Vorläufe; das Minimum (`_konvexMin`), davor die Halbierung.
     // Leser: die Reihe des Boden-Strom (`_tickVoxelChunkStreaming`).
     _bedarfKastenZeit(x0, x1, z0, z1, B, p) {
-        const e = p || (this.state.playerMesh && this.state.playerMesh.position);
+        const e = p || this._daseinAuge();
         if (!e) return Infinity;
         const k = (x, z) => Math.max(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
         if (k(e.x, e.z) <= B) return 0;
@@ -2934,7 +2938,7 @@ class AnazhRealm_studio_bruecke {
     // (`AUTO_SETTLEMENT.vorlaufM` 160 m): im GT (16 m/s) lag sein Grund erst 269–301 m vor dem Anker, der Wald im Kegel fiel.
     // `bahn` (optional, `_bedarfBahn`): Spieler und Tempo, EINMAL je Gang gelesen.
     _bedarfZeit(x, z, r, bahn) {
-        const e = bahn ? bahn.e : this.state.playerMesh && this.state.playerMesh.position;
+        const e = bahn ? bahn.e : this._daseinAuge();
         if (!e) return Infinity;
         const qx = x - e.x,
             qz = z - e.z;
@@ -3871,27 +3875,46 @@ class AnazhRealm_studio_bruecke {
     // 05.10.: der Horizont-Schwund der Welle (eine Distanz-Blende 352–384 m in der Karten-Maske, für JEDE Karte des
     // Atlas) ließ jeden Baum, der im Band STAND, dauerhaft halb durchsichtig — am Grat der Mess-Wiese Geister, und die
     // ganze Streu dort mit. Die Streu hat ihren eigenen Rand (`_scatterRegion`, outerM ab dem Erzeugungs-Ort).
-    // DER EINTRITT AM LAUB-RAND (w22-wald-geburt, lod.K2#1): ein Wurf des Felds (`feldWurf`: der Wald, sein Strauch-Teppich, sein
-    // Nachwuchs) entsteht, wo der Laub-Rand die Saat seines Chunks erreicht (`_foliageChunkInRadius`: die Mitte des Chunks) — sein
-    // Rand des EINTRITTS (`eintritt`, solange er ungezeichnet ist) liegt im Saum vor dem Laub-Rand (`_laubRand`), aus demselben
-    // Samen; gezeichnet hält er bis zu seinem Karten-Horizont. So tritt der Wald eines Chunks Karte um Karte ein, wie er am Horizont
-    // ausdünnt. Bis hierher trat jede Karte des Chunks bei der Saat zugleich ein, bis 30 m diesseits des Laub-Rands (die halbe
-    // Diagonale des Chunks): an der Mess-Wiese 16 Bäume als EIN Ring vor dem Himmel (Radeon, lod.K2#1 Schritt 7: 662 von 727
-    // Pop-Pixeln, Koordinator 07.11.).
-    // DER EINTRITT LIEGT NIE IN DER MESH-ZONE (w22-wald-geburt-heil): was der Spieler in ihr braucht (`architectureCullingRadius`,
-    // derselbe Rand, an dem `_weltbildFehlt` jeden Baum im Blick zählt), tritt ein — und unter dem Ladeschirm tritt jedes Ding an
-    // seinem Karten-Horizont ein (kein Bild sieht dort einen Eintritt, das erste Weltbild trägt den ganzen gesäten Wald). Bis hier
-    // stand der Laub-Rand unter dem Ladeschirm am gebauten Boot-Ring (Ring 2: 129,6 m), der Eintritt bei 97–130 m, die Mesh-Zone
-    // bei 150 m: die Bäume dazwischen traten nie ein, das Weltbild wartete auf sie, der Ladeschirm wich nie, und die Pflanz-Schlange
-    // hielt ihre Bäume außer Blick für immer (K6 Strafe am Prüfplatz, Radeon, 3 von 5 Läufen: „Wald offen 36“, Ring 2, Laub-Rand
-    // 129,6 m, 2 Bäume im Weltbild offen; z311 Kamera-Leib K2 und Fenster-Linse: „12 / 6 Bäume und Bauten wachsen“).
-    _archKartenHorizont(entry, eintritt = false) {
+    // DER WURF DES FELDS STEHT BIS AN SEINEN HORIZONT (erleben.bild.kamera S1, Schöpfer 3.12.: „einheitliche analoge lod ableitung
+    // für alle systeme“): ein Wurf des Felds (`feldWurf`: der Wald, sein Strauch-Teppich, sein Nachwuchs) entsteht mit der Saat
+    // seines Chunks (`_foliageChunkInRadius`) und steht als Karte bis an seinen Rand im Saum vor `SCATTER.outerM`, wo das Dach des
+    // Walds ihn trägt — gleich, wo das Auge war; seine Karte blendet ab dem Eintritt in Welt-Takten ein (`aEin`,
+    // KARTEN_EINTRITT_TAKTE). Bis hier trat er erst im Saum vor dem Laub-Rand ein (216 m − Saum) und hielt danach bis zum Horizont:
+    // ob ein gesäter Baum zwischen 184 und 384 m stand, entschied der Weg des Auges — das freie Auge am Bach (600 50 650) sah 5 von
+    // 21 gesäten Bäumen in 267–303 m nicht (Lücke 23,8 %), der Wald endete als stehendes Ding bei 216 m, wo ein 10-m-Baum 27 px trägt.
+    // DER HORIZONT DES GESETZTEN DINGS IST DER SCHIRM (erleben.bild.kamera S1, Schöpfer 3.12.: „einheitliche analoge lod ableitung
+    // für alle systeme“): ein gesetzter Baum, Strauch oder Wagen (kein Wurf des Felds: der Baum der Stadt, der gepflanzte) steht als
+    // Karte im Bild, bis seine Sichthöhe unter LOD_SCHIRM.px fällt (`_schirmGrenze`, die EINE Ableitung der Ferne; Karis 2021,
+    // Nanite: Fehler ≤ 1 px) — jenseits trägt ihn keine andere Stufe, kein Dach des Walds steht für ihn. Bis hier endete er am
+    // Meter-Rand der Deko-Streu (356–384 m): über den Dächern (Auge 700 150 330) standen die fernen Städte ohne einen Baum. Die
+    // Höhe liest er aus dem Höhen-Buch seines Körpers, ohne zu bestellen; solange sie fehlt, tritt er ein (sein Bau misst sie —
+    // wie der erste Satz eines Typs, `_archSatzHorizont`). Der WURF DES FELDS hält den Rand, an dem das Dach des Walds ihn trägt
+    // (stamm/gelaende-fern.js `waldR`, der Saum vor `SCATTER.outerM`): seine fernste Stufe ist das Dach, nicht die Karte.
+    _archKartenHorizont(entry) {
+        if (entry.feldWurf !== true) {
+            const wahl = this._schirm().wahl;
+            if (entry._kartenRandWahl === wahl) return entry._kartenRand;
+            const preset = this._archKartenPreset(entry);
+            const f = this._foundry;
+            const gestalt = preset && f ? this._foundryGestaltFor(entry, preset) : null;
+            const h0 =
+                gestalt != null && f.hoehen
+                    ? f.hoehen.get(
+                          this._foundryKoerperKey(
+                              preset,
+                              gestalt,
+                              this._foundryHoehenStufe(preset),
+                              this._artifactStudioOv(entry)
+                          )
+                      )
+                    : undefined;
+            if (!(h0 > 0)) return Infinity;
+            const s = Number.isFinite(entry.scale) && entry.scale > 0 ? entry.scale : 1;
+            entry._kartenRandWahl = wahl;
+            return (entry._kartenRand = AnazhRealm._schirmGrenze(h0 * s, this._schirm().hoehe));
+        }
         const u = this._pcg2d(entry.seed >>> 0, AnazhRealm.KARTEN_HORIZONT_SALZ) / 4294967296;
-        const saum = AnazhRealm.KARTEN_HORIZONT_SAUM_M * u;
-        const h = AnazhRealm.SCATTER.outerM - saum;
-        if (!eintritt || entry.feldWurf !== true || this._ladeTakt()) return h;
-        const R = this.state.architectureCullingRadius;
-        return Math.min(h, Math.max(Number.isFinite(R) ? R : 0, this._laubRand() - saum));
+        return AnazhRealm.SCATTER.outerM - AnazhRealm.KARTEN_HORIZONT_SAUM_M * u;
     }
 
     // Foundry-Fit eines gesetzten Studio-Dings ohne Karte (Fels, Kristall): der Box-Satz (_archBoxFit) über eine
@@ -4109,9 +4132,11 @@ class AnazhRealm_studio_bruecke {
     }
     // Steht der Bau (ohne Mesh, ohne Satz) jenseits seines Pixel-Horizonts — vom Auge der Stufen gemessen? Dort wählt seine Kette
     // kein Bild; der Leser `_archImBild` (die Abnahme des Blicks) zählt ihn nicht als fehlend.
+    // Das Karten-Ding fragt SEINEN Horizont (`_archKartenHorizont`): jenseits liegt das gesetzte unter dem Pixel, den Wurf des Felds
+    // trägt das Dach des Walds.
     _archUnterPixel(entry) {
         if (!entry || !entry.position || entry._ziegelSlot) return false;
-        const h = this._archSatzHorizont(entry);
+        const h = this._archKartenPreset(entry) ? this._archKartenHorizont(entry) : this._archSatzHorizont(entry);
         const auge = h === Infinity ? null : this._lodAuge();
         return !!auge && Math.hypot(entry.position.x - auge.x, entry.position.z - auge.z) > h;
     }

@@ -133,6 +133,8 @@ class AnazhRealm_koerper_frei {
             // die Kugeln der drei Testpunkte der Ruhe (`_freiRuhig`: je Mitte und Radius; −1: neu beginnen)
             kugel: Float64Array.of(0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1),
             stempel: null,
+            // DER FLÜGEL (form#3): ein Plan mit `flug` trägt die Polare seiner Teile (`_flugPolare`) — der Löser hebt ihn mit ihr
+            flug: bp.flug ? this._flugPolare(bp) : null,
         });
         delete entry.ruht;
         (this._freiImTakt || (this._freiImTakt = new Set())).add(entry);
@@ -717,6 +719,7 @@ class AnazhRealm_koerper_frei {
                 K.p[d] = X[x + 6 + d];
             }
             for (let d = 0; d < 4; d++) K.q[d] = X[x + 12 + d];
+            if (K.leine) this._freiLeine(K);
         }
         // der Warmstart des nächsten Schritts (die Zelle wandert mit, kein Müll)
         const neu = this._freiWarmNeu || (this._freiWarmNeu = new Map());
@@ -743,7 +746,8 @@ class AnazhRealm_koerper_frei {
                     ? K.ruhe + dt
                     : 0;
         for (const K of W) {
-            this._freiSchwimmt(K); // das Werk des Wassers nennt seine Sprosse, wo es ruhig schwimmt (medium#3)
+            this._freiSchwimmt(K); // das Werk des Wassers misst seine Grenze, wo es ruhig schwimmt (form#3)
+            this._freiFliegt(K, dt); // das Werk mit Flügel misst seine Grenze im Gleiten (form#3)
             // der Fall: ohne Kontakt, ehe er lag, fliegt er; ab dem ersten Aufsetzen zählt jede Sekunde bis zum Schlaf (auch ein Sprung)
             if (!K.welt && !(K.liegt > 0)) K.flog = true;
             else if (K.flog) K.liegt = (K.liegt || 0) + dt; // ein Körper aus der Zeit vor dem Tausch trägt das Feld noch nicht
@@ -1166,11 +1170,13 @@ class AnazhRealm_koerper_frei {
         K.liegt = 0;
     }
 
-    // DAS WERK SCHWIMMT (mensch.fahrzeug.medium#3): ein Werk des Mediums Wasser (Bauplan `medium`, das Floß), das ohne Kontakt am
-    // Spiegel ruhig liegt (sein Heben unter FREI.ruheMs — es schläft nie: die Strömung trägt es weiter), nennt seine Sprosse,
-    // höchstens einmal je Sekunde der Welt-Uhr: die Zahl der Wasserfahrzeuge im Löser und seinen Tiefgang (Spiegel − tiefster
-    // Punkt der Hülle) gegen Archimedes T = m ÷ (ρ_Wasser · A), A die Wasserlinie der Teile (`huelle.wasserlinie`), Band ±15 %
-    // wie die Station.
+    // DAS WERK SCHWIMMT (mensch.fahrzeug.form#3): ein Werk des Mediums Wasser (Bauplan `medium`, das Floß), das ohne Kontakt am
+    // Spiegel ruhig liegt (sein Heben unter FREI.ruheMs — es schläft nie: die Strömung trägt es weiter), misst höchstens einmal
+    // je Sekunde der Welt-Uhr seinen Tiefgang (Spiegel − tiefster Punkt der Hülle) und nennt die GRENZE sinkt ↔ schwimmt: die
+    // Last, bei der das Wasser die Stämme ganz deckt, aus dem gemessenen Tiefgang (m · d ÷ T) gegen Archimedes (ρ_Wasser · A · d,
+    // A die Wasserlinie der Teile, `huelle.wasserlinie`) — das Verhältnis ist T_Archimedes ÷ T_gemessen, Band ±15 % wie die
+    // Station. Die Zahl trägt die EINE Sprosse der gebauten Hülle (`_huelleSprosse`); das Wasserfahrzeug des Orts (medium#3)
+    // nennt der Anleger allein (`_anlegerLegen`).
     _freiSchwimmt(K) {
         const S = K.wasser ? K.wasser[3] : -Infinity;
         const uhr = this.state.spielZeit;
@@ -1188,14 +1194,204 @@ class AnazhRealm_koerper_frei {
         const T = K.tiefgang || (K.tiefgang = [0, 0]);
         [T[0], T[1]] = [T[0] + S - tief, T[1] + 1];
         if (T[1] < 5) return;
-        const q = T[0] / T[1] / soll;
-        let n = 0;
-        for (const e of this._freiImTakt) if ((bp[e.type] || {}).medium === "wasser") n++;
-        this._sprosse("mensch.fahrzeug.medium", 3, [
-            { wort: "wasserfahrzeuge", wert: n, richtung: "≥", soll: 1 },
-            { wort: "tiefgangQ_unten", wert: q, richtung: "≥", soll: 0.85 },
-            { wort: "tiefgangQ_oben", wert: q, richtung: "≤", soll: 1.15 },
-        ], null, { werk: K.e.type, masse_kg: Math.round(K.m), tiefgang_m: +(T[0] / T[1]).toFixed(3), proben: T[1], archimedes_m: +soll.toFixed(3) }); // prettier-ignore
+        const H = this._huelleStand || (this._huelleStand = {});
+        H.floss = { q: soll / (T[0] / T[1]), masse_kg: Math.round(K.m), tiefgang_m: +(T[0] / T[1]).toFixed(3), archimedes_m: +soll.toFixed(3), proben: T[1], x: Math.round(K.p[0]), z: Math.round(K.p[2]) }; // prettier-ignore
+        this._huelleSprosse();
+    }
+
+    // DER FLUG DES WERKS (mensch.fahrzeug.form#3): ein Werk mit Flügel (`K.flug`, `_flugPolare`), das ohne Kontakt durch die Luft
+    // gleitet, misst je Schritt ab FREI.flug.messAbS im Flug (ein Kontakt beginnt den Flug neu) die Gleitzahl über die
+    // ENERGIE-Höhe — der Weg durch die Luft ÷ die Höhe, die er dafür gibt: Δs ÷ −Δ(y + |u|² ÷ 2g), u gegen den EINEN Wind; so zählt
+    // das Pendeln um den Gleitpfad (das Phugoid) nie als Gewinn — und die GRENZE fällt ↔ fliegt: sein Tempo durch die Luft gegen
+    // das Tempo, bei dem der Auftrieb seines Anstellwinkels das Gewicht trägt (√(2 m g cos γ ÷ (ρ S c_L(α)))), als Mittel über
+    // die Zeit √⟨(u ÷ v_Soll)²⟩ = √⟨Auftrieb ÷ Gewicht⟩ (im Pendeln trägt der Flügel einmal mehr, einmal weniger, im Mittel
+    // das Gewicht). Nach je einer Sekunde der Welt-Uhr ab messAbS und einer Periode des Phugoids Zahl der EINEN Sprosse der gebauten Hülle (`_huelleSprosse`).
+    _freiFliegt(K, dt) {
+        const F = K.flug;
+        if (!F) return;
+        if (K.welt) {
+            K.flugS = 0;
+            K.flugProben = null;
+            return;
+        }
+        K.flugS = (K.flugS || 0) + dt;
+        if (K.flugS < AnazhRealm.FREI.flug.messAbS) return;
+        const w = K.wind || [0, 0, 0, 0, 0];
+        const [ux, uy, uz] = [K.v[0] - w[3], K.v[1], K.v[2] - w[4]];
+        const u = Math.hypot(ux, uy, uz);
+        if (!(u > 0)) return;
+        const g = Math.abs(this.state.gravity); // die Schwere der Welt (`WELT_GESETZ_ERDE.schwere`, ein Wort des Spielers ändert sie)
+        const R = K.R;
+        const cL = this._flugBeiwerte(
+            F,
+            Math.atan2(-(ux * R[1] + uy * R[4] + uz * R[7]), ux * R[0] + uy * R[3] + uz * R[6])
+        )[0];
+        // die Energie-Höhe und der Weg durch die Luft seit der ersten Probe dieses Flugs; Auftrieb ÷ Gewicht · cos γ über die Zeit
+        const P =
+            K.flugProben ||
+            (K.flugProben = { weg: 0, e0: K.p[1] + (u * u) / (2 * g), lg: 0, t: 0, v: 0, uhr: this.state.spielZeit });
+        P.weg += Math.hypot(ux, uz) * dt;
+        P.lg += ((F.rho * F.S * cL * u * u) / (2 * K.m * g * (Math.hypot(ux, uz) / u))) * dt;
+        P.v += u * dt;
+        P.t += dt;
+        const uhr = this.state.spielZeit;
+        // erst nach einer Periode des Phugoids (Lanchester 1908: T = π √2 · v* ÷ g, v* das Tempo des besten Gleitens, bei 10,5 m/s
+        // 4,8 s): im Abfangen trägt der Flügel mehr als das Gewicht und die Zahl fällt, über der Kuppe weniger und sie steigt — erst
+        // die ganze Schwingung misst das Gleiten (vorher meldete die erste Sekunde über der Kuppe 4,96 bei E 4,0)
+        if (P.t < (Math.PI * Math.SQRT2 * Math.sqrt(g / (F.k * F.cLs))) / g || uhr - P.uhr < 1) return;
+        P.uhr = uhr;
+        const fall = P.e0 - (K.p[1] + (u * u) / (2 * g));
+        if (!(fall > 0)) return;
+        const H = this._huelleStand || (this._huelleStand = {});
+        H.gleiter = { gleitzahl: P.weg / fall, q: Math.sqrt(P.lg / P.t), tempo_ms: +(P.v / P.t).toFixed(2), weg_m: Math.round(P.weg), energie_fall_m: +fall.toFixed(1), mess_s: +P.t.toFixed(1), masse_kg: Math.round(K.m), S_m2: +F.S.toFixed(2), streckung: +F.AR.toFixed(2), E_polare: +F.E.toFixed(2), x: Math.round(K.p[0]), y: Math.round(K.p[1]), z: Math.round(K.p[2]) }; // prettier-ignore
+        this._huelleSprosse();
+    }
+
+    // DIE SPROSSE DER GEBAUTEN HÜLLE (mensch.fahrzeug.form#3, „Rumpf, Segel, Flügel aus Teilen") — ihr EINER Schreiber: die Werke
+    // aus Teilen, die sich als Körper unter Kraft bewegen und ihre Grenze gemessen haben (das Floß im Wasser `_freiSchwimmt`, der
+    // Gleiter in der Luft `_freiFliegt`, Soll 2), je Werk die Grenze ÷ Formel (Band ±15 % der Station) und die Gleitzahl im Band
+    // der Quelle (FREI.flug.gleitzahl).
+    _huelleSprosse() {
+        const H = this._huelleStand || {};
+        const [f, l] = [H.floss, H.gleiter];
+        const G = AnazhRealm.FREI.flug.gleitzahl;
+        this._sprosse("mensch.fahrzeug.form", 3, [
+            { wort: "werke_mit_huelle", wert: (f ? 1 : 0) + (l ? 1 : 0), richtung: "≥", soll: 2 },
+            { wort: "flossQ_unten", wert: f ? f.q : NaN, richtung: "≥", soll: 0.85 },
+            { wort: "flossQ_oben", wert: f ? f.q : NaN, richtung: "≤", soll: 1.15 },
+            { wort: "gleiterQ_unten", wert: l ? l.q : NaN, richtung: "≥", soll: 0.85 },
+            { wort: "gleiterQ_oben", wert: l ? l.q : NaN, richtung: "≤", soll: 1.15 },
+            { wort: "gleitzahl_unten", wert: l ? l.gleitzahl : NaN, richtung: "≥", soll: +(G.soll * (1 - G.tol)).toFixed(2) },
+            { wort: "gleitzahl_oben", wert: l ? l.gleitzahl : NaN, richtung: "≤", soll: +(G.soll * (1 + G.tol)).toFixed(2) },
+        ], null, { floss: f || null, gleiter: l || null }); // prettier-ignore
+    }
+
+    // DIE POLARE EINES FLÜGELS AUS TEILEN (mensch.fahrzeug.form#3): das Gesetz liest die gebauten Teile des Plans — die Bespannung
+    // (`fluegel`: ihre Fläche S, in der Draufsicht, und ihre Spannweite b), die Stäbe quer zur Strömung (ihre Stirnfläche mal c_w
+    // der Walze, FREI.luft.cwWalzeQuer) und den Flieger (`flug.lastCwA`) — und die Masse der Hülle (Teile + Flieger,
+    // `huelle.masse`). Daraus: die Streckung Λ = b² ÷ S, der Anstieg des Auftriebs nach Helmbold (1942) a = 2πΛ ÷ (2 + √(Λ² + 4)),
+    // der Nullauftriebswinkel der gewölbten Platte α₀ = −2 f/c (Theorie der dünnen Profile, Wölbung `flug.woelbung`), der
+    // Oswald-Faktor nach Raymer (Aircraft Design 2012, Gl. 12.48: e = 1,78 (1 − 0,045 Λ^0,68) − 0,64), der Nullwiderstand
+    // c_D0 = c_d,Profil + Σ c_w A_Stirn ÷ S. Der Flieger trimmt auf das beste Gleiten: c_L* = √(c_D0 π e Λ), E* = c_L* ÷ 2 c_D0
+    // (Anderson, Introduction to Flight, §6.13). Gemerkt je Plan. Leser: der Löser (`_freiKoerperSetzen`), der Startplatz.
+    _flugPolare(bp) {
+        const M = this._flugPolareMerk || (this._flugPolareMerk = new WeakMap());
+        if (M.has(bp)) return M.get(bp);
+        const L = AnazhRealm.FREI.flug;
+        const rho = AnazhRealm._fahrSchrittGesetz().vc.FAHR.luft.rho;
+        let [S, b, cwA] = [0, 0, bp.flug.lastCwA];
+        for (const p of bp.parts) {
+            const [s, o, d] = [p.size, p.position, p.rotation || {}];
+            if (p.fluegel) {
+                S += s.x * Math.cos(d.z || 0) * s.z;
+                b = Math.max(b, 2 * (Math.abs(o.z) + s.z / 2));
+            } else if (!p.leitwerk) cwA += AnazhRealm.FREI.luft.cwWalzeQuer * s.y * s.z;
+        }
+        const AR = (b * b) / S;
+        const e = 1.78 * (1 - 0.045 * Math.pow(AR, 0.68)) - 0.64;
+        const cd0 = L.cdProfil + cwA / S;
+        const cLs = Math.sqrt(cd0 * Math.PI * e * AR);
+        const P = {
+            S,
+            b,
+            AR,
+            e,
+            rho,
+            a: (2 * Math.PI * AR) / (2 + Math.sqrt(AR * AR + 4)),
+            a0: -2 * bp.flug.woelbung,
+            cd0,
+            cLs,
+            E: cLs / (2 * cd0),
+            k: (0.5 * rho * S) / bp.huelle.masse, // ½ ρ S ÷ m
+        };
+        P.alpha = P.a0 + cLs / P.a; // der Anstellwinkel des besten Gleitens
+        P.gamma = Math.atan(1 / P.E); // der Gleitwinkel
+        M.set(bp, P);
+        return P;
+    }
+
+    // DIE BEIWERTE DES FLÜGELS beim Anstellwinkel α (rad, `_flugPolare`): bis zum Abriss (|α| ≤ FREI.flug.abrissRad) die gerade
+    // c_L = a (α − α₀) mit dem Widerstand c_D0 + c_L² ÷ (π e Λ); darüber die abgerissene Platte (Hoerner 1965, 3-16): die
+    // Normalkraft c_N = c_w,Platte sin α, ihr Teil quer zur Anströmung c_N |cos α|, längs c_N sin α. Rückgabe [c_L, c_D].
+    _flugBeiwerte(P, al) {
+        if (Math.abs(al) <= AnazhRealm.FREI.flug.abrissRad) {
+            const cL = P.a * (al - P.a0);
+            return [cL, P.cd0 + (cL * cL) / (Math.PI * P.e * P.AR)];
+        }
+        const cN = AnazhRealm.FREI.luft.cwPlatte * Math.sin(al);
+        return [cN * Math.abs(Math.cos(al)), P.cd0 + cN * Math.sin(al)];
+    }
+
+    // DER FLÜGEL IM TEIL-SCHRITT (`_freiZiehen`, statt des Widerstands der Quer-Fläche): u das Tempo durch die Luft (gegen den
+    // Wind), α der Winkel der Anströmung zur Sehne (die Achse x des Körpers, die Hoch-Achse y), q = ½ ρ S |u|² ÷ m: der Auftrieb
+    // q c_L quer zu u in der Ebene der Hoch-Achse, der Widerstand q c_D gegen u (implizit). Was im Wasser liegt (`nass`), trägt
+    // die Luft nicht. DAS LEITWERK: frei in der Luft (kein Kontakt im Schritt) dreht die Flosse am Schwanz den Körper in den Wind
+    // — die Nase um α* (das beste Gleiten, `_flugPolare`) über der Anströmung, die Flügel waagrecht — mit der Zeitkonstante
+    // FREI.flug.leitwerkS (die Drehung ω = Fehler-Winkel ÷ τ; die statische Stabilität des Flugzeugs: ein Anstellwinkel, zu dem
+    // es von selbst zurückkehrt, Anderson §7.3); so fängt ein abgerissener Fall sich, wenn das Tempo wieder trägt.
+    _freiFlug(X, x, K, nass, h) {
+        const F = K.flug;
+        const [wx, wz] = [X[x + 41], X[x + 42]];
+        const [ux, uy, uz] = [X[x] - wx, X[x + 1], X[x + 2] - wz];
+        const u2 = ux * ux + uy * uy + uz * uz;
+        if (!(u2 > 1e-12)) return;
+        const [ox, oy, oz] = [X[x + 17], X[x + 20], X[x + 23]];
+        const uo = ux * ox + uy * oy + uz * oz;
+        const [cL, cD] = this._flugBeiwerte(F, Math.atan2(-uo, ux * X[x + 16] + uy * X[x + 19] + uz * X[x + 22]));
+        const q = F.k * (1 - nass) * h;
+        const s = uo / u2;
+        const [lx, ly, lz] = [ox - s * ux, oy - s * uy, oz - s * uz];
+        const ll = Math.sqrt(lx * lx + ly * ly + lz * lz);
+        const k = ll > 1e-9 ? (q * cL * u2) / ll : 0;
+        const d = 1 / (1 + q * cD * Math.sqrt(u2));
+        X[x] = wx + (ux + k * lx) * d;
+        X[x + 1] = (uy + k * ly) * d;
+        X[x + 2] = wz + (uz + k * lz) * d;
+        if (X[x + 26]) return;
+        // das Leitwerk: das Ziel der Lage aus der Anströmung (û, die Senkrechte zu ihr in der Lotebene ĥ), der Fehler je Achse
+        const u = Math.sqrt(u2);
+        const [ax, ay, az] = [ux / u, uy / u, uz / u];
+        const [hx, hy, hz] = [-ay * ax, 1 - ay * ay, -ay * az];
+        const hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
+        if (!(hl > 1e-3)) return;
+        // DER FLIEGER HÄLT DIE LAGE (Lilienthal steuerte mit dem Leib; Etkin & Reid 1996, §6: das Halten der Längslage dämpft
+        // das Phugoid): die Nase bleibt um α* − γ* über der Waagrechten — sinkt er steiler als γ* (Fahrt holt er), wächst α um
+        // den Unterschied, steigt er, sinkt α —, im Rahmen ± (abrissRad − α*) um α*: nie in den Abriss
+        const rand = AnazhRealm.FREI.flug.abrissRad - F.alpha;
+        const al = F.alpha + Math.max(-rand, Math.min(rand, Math.asin(Math.max(-1, Math.min(1, -ay))) - F.gamma));
+        const [c, sn] = [Math.cos(al), Math.sin(al)];
+        const f = [c * ax + (sn * hx) / hl, c * ay + (sn * hy) / hl, c * az + (sn * hz) / hl];
+        const o = [-sn * ax + (c * hx) / hl, -sn * ay + (c * hy) / hl, -sn * az + (c * hz) / hl];
+        const z = [f[1] * o[2] - f[2] * o[1], f[2] * o[0] - f[0] * o[2], f[0] * o[1] - f[1] * o[0]];
+        const tau = 2 * AnazhRealm.FREI.flug.leitwerkS;
+        for (let i = 0; i < 3; i++) {
+            const [a1, a2] = [(i + 1) % 3, (i + 2) % 3];
+            // ½ Σ_Achse (ist × soll): die Achsen x, y, z des Körpers sind die Spalten der Dreh-Matrix (16 + 3 Zeile + Spalte)
+            let e = 0;
+            for (let j = 0; j < 3; j++) {
+                const t = j === 0 ? f : j === 1 ? o : z;
+                e += X[x + 16 + 3 * a1 + j] * t[a2] - X[x + 16 + 3 * a2 + j] * t[a1];
+            }
+            X[x + 3 + i] = e / tau;
+        }
+    }
+
+    // DIE LEINE (mensch.fahrzeug.form#3): ein Werk, das an einem Pfahl liegt (`K.leine`: x, z, Länge — das Floß am Steg, der
+    // Gleiter an seinem Pflock), trägt sie straff nur auf Zug: steht sein Schwerpunkt quer weiter als ihre Länge vom Pfahl, holt
+    // sie ihn auf den Kreis zurück und nimmt das Tempo nach außen (die Leine dehnt sich nicht); lose wirkt sie nicht.
+    _freiLeine(K) {
+        const L = K.leine;
+        const [dx, dz] = [K.p[0] - L.x, K.p[2] - L.z];
+        const r = Math.hypot(dx, dz);
+        if (!(r > L.l)) return;
+        const [nx, nz] = [dx / r, dz / r];
+        K.p[0] = L.x + nx * L.l;
+        K.p[2] = L.z + nz * L.l;
+        const vr = K.v[0] * nx + K.v[2] * nz;
+        if (vr > 0) {
+            K.v[0] -= vr * nx;
+            K.v[2] -= vr * nz;
+        }
     }
 
     // DER FALL KOMMT ZUR RUHE (same.physik.koerper S1, das Soll der Station k2-same.js: Ruhe ≤ 2 s, Zittern ≤ 1 cm, Spalt zum
@@ -1204,8 +1400,13 @@ class AnazhRealm_koerper_frei {
     // (`liegt`), der Radius der Ruhe-Kugel seiner Mitte (Jolt `Sphere::EncapsulatePoint`, `_freiRuhig`: das Zittern der Ruhe,
     // binnen der er schlief; Jolt PhysicsSettings: mTimeBeforeSleep 0,5 s × mPointVelocitySleepThreshold 0,03 m/s / 2 = 0,75 cm) und der Spalt seines tiefsten Punkts zum GEZEICHNETEN Boden (`_bodenSichtAt`, schwebt + / steckt −:
     // der Betrag; der Grund des Gesetzes und das Bild sind zwei Bücher — einmal je Schlaf gelesen). Liegt er auf einem Bau oder
-    // einem Körper (sein tiefster Punkt > 10 cm über der Ebene des Grunds), ist es nicht der Fall der Sprosse: er schweigt.
+    // einem Körper (sein tiefster Punkt > 10 cm über der Ebene des Grunds), ist es nicht der Fall der Sprosse: er schweigt. Ebenso,
+    // wo unter keinem seiner Punkte ein Boden gezeichnet ist (fern vom Bild: der Gleiter am Hang 600 m vom Ort setzt sich nach
+    // seiner Geburt) — das Bild, gegen das der Spalt misst, steht dort nicht (bis form#3 riss die Sprosse an „spalt_cm ohne Zahl").
+    // Ein Flügel (`K.flug`) fällt nicht: am Grund hält ihn der Wind an seiner Fläche (13,6 m² gegen 20 kg), er ruht erst, wenn die
+    // Böe ruht — seine Landung misst sein eigenes Gesetz (`_freiFliegt`, form#3); die Station fällt ein Fass aus 4 m (k2-same S1).
     _freiSprosse(K) {
+        if (K.flug) return;
         const pw = K.pw;
         const eb = K.ebene;
         let grund = Infinity;
@@ -1215,7 +1416,7 @@ class AnazhRealm_koerper_frei {
             const b = typeof this._bodenSichtAt === "function" ? this._bodenSichtAt(pw[i], pw[i + 2]) : NaN;
             if (Number.isFinite(b)) spalt = Math.min(spalt, pw[i + 1] - b);
         }
-        if (!(grund <= 0.1)) return;
+        if (!(grund <= 0.1) || !(spalt < Infinity)) return;
         this._sprosse("same.physik.koerper", 1, [
             { wort: "ruhe_s", wert: K.liegt, richtung: "≤", soll: 2 },
             { wort: "zittern_cm", wert: 100 * K.kugel[3], richtung: "≤", soll: 1 },
@@ -1347,7 +1548,7 @@ class AnazhRealm_koerper_frei {
     // am Beginn, Quaternion, Dreh-Matrix (0–24), der Rollwiderstand je Drehung und ob er die Welt berührt (25, 26), die inverse
     // Masse und die Welt-Trägheit⁻¹ (27–36), ob er eine Kugel ist (37: ihre Anker drehen nicht mit, `_freiKontaktBereit`), die
     // Luft je Fläche, der Magnus-Kraft und der Wind (38–42, `_freiLuftPacken`), der Zerfall des Dralls (43), das Wasser
-    // (44–49, `_freiWasserPacken`); sein
+    // (44–49, `_freiWasserPacken`), ob er einen Flügel trägt (50, `_freiFlug`); sein
     // Platz (`slot`) steht in jedem seiner Kontakte. Je Kontakt FREI_KONTAKT Zahlen
     // (`_freiKontakt`, `_freiKontaktBereit`): die Jacobi-Zeilen der Normalen und der zwei Tangenten (je 15), die wirksamen Massen
     // (45), die Impulse (48), Trennung, Feder, μ, der größte Normal-Impuls und das Tempo vor dem Stoß (51–57), die Plätze seiner
@@ -1566,6 +1767,7 @@ class AnazhRealm_koerper_frei {
         }
         X[x + 41] = M[3];
         X[x + 42] = M[4];
+        X[x + 50] = K.flug ? 1 : 0; // der Flügel (`_freiFlug`)
     }
     // c_w einer Fläche aus ihrer Tiefe durch ihre Breite: die Platte (0) bis der Würfel (≥ 1), dazwischen gerade
     _freiLuftZahl(tiefe, breite) {
@@ -1713,6 +1915,11 @@ class AnazhRealm_koerper_frei {
                 // DAS WASSER (`_freiWasserPacken`, `_freiAuftrieb`): wer in den Spiegel reicht, trägt seinen Auftrieb und den
                 // Widerstand im Wasser; die Luft trägt den Teil über dem Spiegel
                 const nass = X[x + 44] > -Infinity ? this._freiAuftrieb(X, x, W[x / KS], -g, h, X[x + 44]) : 0;
+                // DER FLÜGEL (`_freiFlug`, form#3): ein Werk mit Flügel trägt Auftrieb und Widerstand seiner Polare statt der Quer-Fläche
+                if (X[x + 50]) {
+                    this._freiFlug(X, x, W[x / KS], nass, h);
+                    continue;
+                }
                 // DER WIDERSTAND DER LUFT (`_freiLuftPacken`): Δv = −c · |u| u · h, u das Tempo durch die Luft (gegen den Wind),
                 // c = ½ ρ c_w A / m der Quer-Fläche — implizit, stabil bei jedem h
                 const ux = X[x] - X[x + 41];
@@ -1903,6 +2110,127 @@ class AnazhRealm_koerper_frei {
         K.w[1] += i1 * j;
         K.w[2] += i2 * j;
     }
+
+    // DER STARTPLATZ DES GLEITERS (mensch.fahrzeug.form#3): am Ort bei (x0, z0) die Kante, von der ein Gleiter in den Wind
+    // abfliegt — eine FUNKTION der Welt (Same, Gelände-Gesetz, Grundrichtung des Winds) und des Werks (seine Hülle und die Polare
+    // seiner Teile, `_flugPolare`). Je Richtung (STARTPLATZ.richtungen) alle schrittM bis sucheM vom Ort die Höhe des Gesetzes;
+    // ein Platz auf Land, vor dem der Grund gegen den Wind (−d, phyto-core `windGrund`: Lilienthal lief in den Wind) binnen
+    // kanteM um mehr als kanteTiefM fällt und unter dessen Hülle beim Anlauf (der Flieger trägt die Stange an der Hüfte, ihr
+    // Boden hueftM über dem Grund) der Grund am Schwanz (die halbe Sehne im Rücken) und an beiden Spitzen (die halbe Spannweite)
+    // tiefer liegt — der Hang im Rücken darf steigen, solange die Hülle ihn nicht streift —, fliegt zur Probe (`_gleitBahn`):
+    // der Flug des Gesetzes ohne Wind aus dem Anlauf, die Bahn ist der Weg, bis er den Grund berührt. Der Platz mit der längsten
+    // Bahn gewinnt, ab bahnMinM. Rückgabe { x, z, y, phi, bahn } oder null.
+    _startplatzOrt(x0, z0, bp) {
+        const P = AnazhRealm.STARTPLATZ;
+        const F = this._flugPolare(bp);
+        const d = globalThis.__phytoCore.windGrund(AnazhRealm._saatJe(this));
+        const H = (x, z) => this._terrainMacroSurfaceY(x, z);
+        const [hx, hu, hz] = [bp.huelle.size.x / 2, bp.huelle.size.y / 2, bp.huelle.size.z / 2];
+        let best = null;
+        for (let k = 0; k < P.richtungen; k++) {
+            const [cx, cz] = [Math.cos((2 * Math.PI * k) / P.richtungen), Math.sin((2 * Math.PI * k) / P.richtungen)];
+            for (let r = P.schrittM; r <= P.sucheM; r += P.schrittM) {
+                const [x, z] = [x0 + cx * r, z0 + cz * r];
+                const y = H(x, z);
+                if (!(H(x - d.x * P.kanteM, z - d.z * P.kanteM) < y - P.kanteTiefM)) continue;
+                const huelle = Math.max(
+                    H(x + d.x * hx, z + d.z * hx),
+                    H(x + d.z * hz, z - d.x * hz),
+                    H(x - d.z * hz, z + d.x * hz)
+                );
+                if (!(huelle < y + P.hueftM)) continue;
+                const s = this._gleitBahn(x, z, y, -d.x, -d.z, F, H, [hx, hu, hz]);
+                if (s < P.bahnMinM || (best && s <= best.bahn) || !this._landAt(x, z, 0.2)) continue;
+                best = { x, z, y, phi: Math.atan2(d.z, -d.x), bahn: s };
+            }
+        }
+        return best;
+    }
+
+    // DER FLUG ZUR PROBE (`_startplatzOrt`): der Gleiter als Punkt in der Lotebene längs (ex, ez) — seine Mitte die halbe Höhe
+    // der Hülle hu über ihrem Boden, der Boden an der Hüfte des Fliegers (STARTPLATZ.hueftM über dem Grund y) — mit dem Anlauf
+    // laufMs, der Auftrieb und Widerstand seiner Polare beim Anstellwinkel des besten Gleitens (c_L*, c_D = 2 c_D0: das Leitwerk
+    // hält ihn, `_freiFlug`), die Schwere der Welt; je probeDtS Schritt bis probeS. Rückgabe der Weg (m), bis der Boden seiner
+    // Hülle (die halben Maße [hx, hu, hz], längs der Anströmung geneigt) an der Nase, am Schwanz oder an einer Spitze den Grund des Gesetzes berührt (oder der Weg am Ende der Probe).
+    _gleitBahn(x, z, y, ex, ez, F, H, [hx, hu, hz]) {
+        const P = AnazhRealm.STARTPLATZ;
+        const [g, dt] = [Math.abs(this.state.gravity), P.probeDtS];
+        const [kL, kD] = [F.k * F.cLs, F.k * 2 * F.cd0];
+        let [s, h, vs, vh] = [0, y + P.hueftM + hu, P.laufMs, 0];
+        for (let t = 0; t < P.probeS; t += dt) {
+            const u = Math.hypot(vs, vh);
+            [vs, vh] = [vs + (-kD * u * vs - kL * u * vh) * dt, vh + (-kD * u * vh + kL * u * vs - g) * dt];
+            [s, h] = [s + vs * dt, h + vh * dt];
+            // die Hülle folgt der Anströmung (das Leitwerk): im Sinken um γ geneigt senkt sich ihre Nase um hx sin γ
+            const [ax, az, cg, sg] = [
+                x + ex * s,
+                z + ez * s,
+                vs / Math.hypot(vs, vh),
+                Math.max(0, -vh) / Math.hypot(vs, vh),
+            ];
+            const boden = h - hu * cg;
+            if (boden - hx * sg < H(ax + ex * hx * cg, az + ez * hx * cg)) return s;
+            if (boden < H(ax - ex * hx, az - ez * hx)) return s; // der Schwanz: das Leitwerk dreht ihn erst in τ, er hängt noch
+            if (boden < Math.max(H(ax + ez * hz, az - ex * hz), H(ax - ez * hz, az + ex * hz))) return s;
+        }
+        return s;
+    }
+
+    // DER GLEITER STEHT AM STARTPLATZ (mensch.fahrzeug.form#3): an der Kante des Orts (`_startplatzOrt`) das Werk `STARTPLATZ.werk` als
+    // freier Körper auf dem Grund, die Nase gegen den Wind, an einem Pflock (`_freiLeine`, leineM Lose) — die Luft hebt ihn, wenn
+    // sie ihn trägt (`_freiFlug`), die Leine hält ihn, bis der Flieger anläuft (`_gleiterStart`). Je Schlüssel einmal je Sitzung.
+    // Leser: der Ort (`_anlegerLegen`, sein Erlebnis), die Linse. Rückgabe der Eintrag oder null.
+    _startplatzLegen(x, z, schluessel) {
+        const M = this._startplatz || (this._startplatz = new Map());
+        if (M.has(schluessel)) return M.get(schluessel);
+        const P = AnazhRealm.STARTPLATZ;
+        const bp = (this.state.blueprints || {})[P.werk];
+        M.set(schluessel, null);
+        if (!bp) return null;
+        const o = this._startplatzOrt(x, z, bp);
+        if (!o) return null;
+        const same = this._rollGenome(schluessel, "startplatz");
+        const e = this.spawnArchitecture(
+            P.werk,
+            { x: o.x, y: this._terrainMacroSurfaceY(o.x, o.z) + 0.55, z: o.z },
+            {
+                seed: Math.floor(same.axis("gleiter") * 4294967296) >>> 0,
+                rotationY: o.phi,
+                silent: true,
+                precise: true,
+                ausGesetz: true,
+            }
+        );
+        if (e && e._frei) e._frei.leine = { x: o.x, z: o.z, l: P.leineM };
+        const s = e ? { e, ort: o } : null;
+        M.set(schluessel, s);
+        return s;
+    }
+
+    // DER FLIEGER LÄUFT AN (mensch.fahrzeug.form#3): der Pflock gibt den Gleiter frei, der Flieger stellt ihn auf den Anstellwinkel
+    // des besten Gleitens über dem Gleitpfad (die Nase um α* − γ* über die Waagrechte, `_flugPolare`; die Lage hält er im Flug)
+    // hebt ihn an die Hüfte (STARTPLATZ.hueftM) und läuft mit laufMs gegen den Wind los. Danach trägt ihn nur die Kraft der Luft (`_freiFlug`).
+    _gleiterStart(e) {
+        const K = e && e._frei;
+        if (!K || !K.flug) return false;
+        const P = AnazhRealm.STARTPLATZ;
+        const q = K.q;
+        const phi = Math.atan2(-K.R[6], K.R[0]); // die Gier der Nase (die Achse x des Körpers, wie er am Hang lag)
+        const th = K.flug.alpha - K.flug.gamma;
+        const [cy, sy, cp, sp] = [Math.cos(phi / 2), Math.sin(phi / 2), Math.cos(th / 2), Math.sin(th / 2)];
+        [q[0], q[1], q[2], q[3]] = [cy * cp, sy * sp, sy * cp, cy * sp];
+        K.leine = null;
+        K.v[0] = Math.cos(phi) * P.laufMs;
+        K.v[1] = 0;
+        K.v[2] = -Math.sin(phi) * P.laufMs;
+        K.w[0] = K.w[1] = K.w[2] = 0;
+        K.p[1] = this._terrainMacroSurfaceY(K.p[0], K.p[2]) + P.hueftM + K.halb[1]; // der Boden der Hülle an der Hüfte
+        K.flugS = 0;
+        K.flugProben = null;
+        this._freiWecken(K);
+        this._freiLage(K);
+        return true;
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_koerper_frei]);
 
@@ -1925,7 +2253,7 @@ _stammZonen(AnazhRealm, [AnazhRealm_koerper_frei]);
 AnazhRealm.FREI_KONTAKT = 78;
 // die Marke eines Baus ohne freien Körper (die Stand-Tafel, `architectures`): vier leere Plätze der Drehung
 AnazhRealm.FREI_OHNE_DREHUNG = Object.freeze([null, null, null, null]);
-AnazhRealm.FREI_KOERPER = 50;
+AnazhRealm.FREI_KOERPER = 51;
 AnazhRealm.FREI = Object.freeze({
     teile: 4,
     gaenge: 4,
@@ -1979,4 +2307,37 @@ AnazhRealm.FREI = Object.freeze({
     // der Hülle, zellen je Achse (`_freiZellen`: die aufrechte Kiste trägt damit exakt, die gekippte und die Walze je Zelle
     // gerade geschnitten).
     wasser: Object.freeze({ leseM: 0.5, leseS: 0.1, zellen: 4 }),
+    // DER FLÜGEL (mensch.fahrzeug.form#3, `_flugPolare`, `_freiFlug`): der Profil-Widerstand der einlagig bespannten, gewölbten
+    // Fläche c_d 0,08 (ANNAHME: die offene Rippe mit Tuch, ohne Unterseite, bei c_L ≈ 1), der Abriss über |α| 15° (ANNAHME: die
+    // dünne gewölbte Platte), das Leitwerk dreht den Körper mit τ 0,3 s in den Wind (ANNAHME), gemessen wird ab 3 s im Flug (das
+    // Anlaufen klingt ab). Das Band der Gleitzahl: der Normalsegelapparat
+    // Lilienthals, 6,7 m Spannweite, 13,6 m², 20 kg — DLR 2016 (der Nachbau im Windkanal DNW-LLF): Gleitzahl 3,6 bis knapp 4,
+    // das Mittel 3,8 ± 15 % (die Toleranz der Station).
+    flug: Object.freeze({
+        cdProfil: 0.08,
+        abrissRad: (15 * Math.PI) / 180,
+        leitwerkS: 0.3,
+        messAbS: 3,
+        gleitzahl: Object.freeze({ soll: 3.8, tol: 0.15 }),
+    }),
+});
+
+// DER STARTPLATZ DES GLEITERS (mensch.fahrzeug.form#3, `_startplatzOrt`, `_gleitBahn`, `_startplatzLegen`, `_gleiterStart`):
+// 16 Richtungen je 10 m bis 800 m vom Ort (ANNAHME); die Kante fällt binnen 5 m um mehr als 2 m (die Vorwahl, ehe die Probe
+// fliegt); die Probe je 0,05 s bis 60 s; die Bahn mindestens 60 m (ANNAHME) — Lilienthal flog vom Gollenberg aus 70 m Höhe
+// rund 250 m weit (DLR 2016); die Hüfte des Fliegers 0,93 m über dem Grund (Drillis & Contini 1966: Hüfthöhe 0,530 der
+// Körperhöhe, bei 1,75 m), der Pflock lässt 0,5 m Lose, der Flieger läuft mit 5 m/s an (ANNAHME: wenige Schritte bergab).
+AnazhRealm.STARTPLATZ = Object.freeze({
+    werk: "gleiter",
+    richtungen: 16,
+    sucheM: 800,
+    schrittM: 10,
+    kanteM: 5,
+    kanteTiefM: 2,
+    probeDtS: 0.05,
+    probeS: 60,
+    bahnMinM: 60,
+    hueftM: 0.93,
+    leineM: 0.5,
+    laufMs: 5,
 });

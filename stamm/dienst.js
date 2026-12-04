@@ -605,6 +605,9 @@ class AnazhRealm_dienst {
     // — der Rückfall an DEMSELBEN Ort; eine ohne Ort bricht an jedem Riss. Zwei Stellen gerundet: derselbe Riss ist dieselbe Zeile.
     // `bau` (frei, ohne Urteil): was die Zahl trägt, beim Namen — die vertikale Stadt nennt dort ihren Turm (Slot, Lage, Boden,
     // Dach), damit Leser und Gesetz denselben Bau meinen.
+    // DAS WORT DES BUCHS (Hebel 1, Koordinator 4.12.: „die Buchung folgt dem Nerv“): je Sprosse, deren Gesetz das Feld `richter` der
+    // Meisterkarte 2 ganz misst, steht der Hash dieses Worts in SPROSSE_RICHTER — der Stand trägt ihn, `werkbank folge --tafel` schreibt
+    // aus ihm die Tafel-Akte. Ändert sich das Buch oder fehlt das Wort, schreibt sie keine.
     _sprosse(leiter, n, masse, wo, bau) {
         const stand = this._sprossenStand || (this._sprossenStand = new Map());
         const id = leiter + " S" + n;
@@ -616,7 +619,9 @@ class AnazhRealm_dienst {
         // `seit`: der Augenblick der WELT-UHR (`spielZeit`, Sekunden), seit dem die Sprosse so steht (hält oder reißt), am selben Ort;
         // `akt` der Akt der Werkbank, in dem sie kippte
         const gleich = !!alt && !alt.rot.length === !rot.length && alt.wo === (wo || "");
-        stand.set(id, { masse: M, rot: rot.map((m) => m.wort), wo: wo || "", bau: bau || null, seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
+        // `richter`: der Hash des Worts im Buch, gegen das dieses Gesetz geschrieben ist (SPROSSE_RICHTER) — oder null
+        const richter = AnazhRealm.SPROSSE_RICHTER[id] || null;
+        stand.set(id, { masse: M, rot: rot.map((m) => m.wort), wo: wo || "", bau: bau || null, richter, seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
         if (rot.length && (!wo || hielt))
             this._bruchMelden(
                 `SPROSSE ${id} ROT: ${rot.map((m) => `${m.wort} ${m.wert} (Soll ${m.richtung} ${m.soll})`).join(", ")}${wo ? " · am Ort " + wo : ""}`
@@ -2502,3 +2507,12 @@ AnazhRealm.SPRACH_ZEICHNER = Object.freeze([
     "llmRefreshProviderUI",
     "_populateCompanionVoiceSelect",
 ]);
+// DAS WORT DES BUCHS JE SPROSSE (`_sprosse`, Leser: scripts/lib/tafel-akte.cjs): „<leiter> S<n>“ → die ersten 12 Zeichen des
+// sha256 über das Feld `richter` der Sprosse in vision/meisterkarte-2.json (Zweig punkte-maschine), wörtlich so, wie das Gesetz es misst.
+// Ein Eintrag sagt: dieses Gesetz misst DIESES Wort ganz — erst dann bucht die Karte aus dem Nerv (Tafel-Akte, `tafel-buch`).
+AnazhRealm.SPROSSE_RICHTER = Object.freeze({
+    // (erleben.bild.kamera S1 NICHT: das Buch verlangt „… Schärfe und Licht wie im Spiel“ — das Gesetz `_standbildNehmen` misst die
+    // Schärfe („unscharfe standbilder“), aber kein Licht-Wort; der Eintrag kommt mit dem Licht-Maß, Hash dann 07faede0ea84)
+    // „Floß sinkt/schwimmt, Gleiter fällt/fliegt an der Formel-Grenze ± 15 %“ (stamm/koerper-frei.js)
+    "mensch.fahrzeug.form S3": "09916c2491d2",
+});

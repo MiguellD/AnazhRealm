@@ -84,6 +84,92 @@ class AnazhRealm_bau_vorlagen {
             const G = globalThis.__fachwerkCore.normGestalt(name);
             return { parts: G.parts, huelle: G.huelle, gesetzbuch: { kern: "fachwerk", art: "ausstattung" } };
         };
+        // DER GLEITER AUS TEILEN (mensch.fahrzeug.form#3): der Normalsegelapparat Lilienthals als Bauplan — 6,7 m Spannweite,
+        // 13,6 m² Fläche, 20 kg (DLR 2016, der Nachbau im Windkanal; der Flieger des Nachbaus 89 kg) —, gebaut aus Latten des
+        // Holz-Baukastens (fachwerk `normteil("latte")`, Holz der Verwendung `gestell`) und der Bespannung: je Flügel-Hälfte
+        // `felder` Felder zwischen Rippen, die Sehne elliptisch über der Spannweite (c₀ so, dass die Felder S ergeben), jede Rippe
+        // und jedes Feld zwei gerade Stücke mit der Wölbung f/c = 1/12 (Lilienthal, Der Vogelflug als Grundlage der Fliegekunst,
+        // 1889), der Holm längs der Spannweite, der Kiel, das Trapez des Fliegers (zwei Steher, die Querstange) und das
+        // Leitwerk (Höhen- und Seitenflosse am Schwanz-Stab). Die Bespannung trägt `fluegel` (die Fläche liest die Polare,
+        // koerper-frei `_flugPolare`), das Leitwerk `leitwerk`; ihre Masse: die Fläche mal FLAECHE_KG (Baumwoll-Shirting
+        // 0,15 kg/m², ANNAHME), als Haut aus der Leder-Zeile (die Stoff-Tafel trägt kein Tuch) mit der Dicke, die dieselbe Masse
+        // gibt. Die Hülle des Lösers: der Kasten Sehne × Trapez-Höhe × Spannweite mit der Masse aller Teile und des Fliegers.
+        const gleiterGestalt = () => {
+            const N = globalThis.__fachwerkCore.normteil;
+            const holz = globalThis.__schmiedeCore.STOFF_GESETZ.holzWahl("gestell");
+            const G = { b: 6.7, S: 13.6, felder: 6, kiel: 0.15, woelbung: 1 / 12, yW: 1.2, trapez: 1.1, flaecheKg: 0.15, flieger: 89, fliegerCwA: 1.15 * 0.55 }; // prettier-ignore
+            const haut = G.flaecheKg / 860; // die Dicke der Haut aus der Leder-Zeile (ρ 860) mit der Flächenmasse des Tuchs
+            const tuch = 0xd9cfb2;
+            const halb = G.b / 2;
+            const w = (halb - G.kiel) / G.felder;
+            const ell = (z) => Math.sqrt(Math.max(0, 1 - (z / halb) ** 2));
+            let summe = 0;
+            for (let i = 0; i < G.felder; i++) summe += 2 * w * ell(G.kiel + (i + 0.5) * w);
+            const c0 = G.S / summe;
+            const beta = Math.asin(2 * G.woelbung);
+            const T = [];
+            const P = [];
+            let masse = 0;
+            const latte = (m) => {
+                const t = N("latte", Object.assign({ holz }, m));
+                T.push(t.teil);
+                masse += t.masse;
+            };
+            // ein Stück der gewölbten Sehne c an z: vorn (s = +1) steigt es von der Nase zur Mitte, hinten fällt es zur Kante
+            const stueck = (c, s) => ({ x: (s * c) / 4, y: G.yW + (c / 4) * Math.sin(beta), rz: -s * beta, L: c / 2 });
+            for (const sz of [1, -1]) {
+                for (let i = 0; i <= G.felder; i++) {
+                    const z = G.kiel + i * w;
+                    const c = c0 * ell(Math.min(z, halb - 0.15));
+                    for (const s of [1, -1]) {
+                        const t = stueck(c, s);
+                        latte({
+                            L: t.L,
+                            b: 0.03,
+                            d: 0.015,
+                            achse: "x",
+                            quer: "y",
+                            pos: [t.x, t.y, sz * z],
+                            rot: [0, 0, t.rz],
+                        });
+                    }
+                }
+                for (let i = 0; i < G.felder; i++) {
+                    const z = G.kiel + (i + 0.5) * w;
+                    const c = c0 * ell(z);
+                    for (const s of [1, -1]) {
+                        const t = stueck(c, s);
+                        P.push({ shape: "box", material: "leder", color: tuch, fluegel: true, size: { x: t.L, y: haut, z: w }, position: { x: t.x, y: t.y + 0.012, z: sz * z }, rotation: { x: 0, y: 0, z: t.rz } }); // prettier-ignore
+                        masse += t.L * w * G.flaecheKg;
+                    }
+                }
+                // der Holm (die Hälfte der Spannweite, unter den Rippen in der Mitte der Sehne) und der Steher des Trapezes
+                latte({ L: halb, b: 0.06, d: 0.03, achse: "z", quer: "y", pos: [0, G.yW - 0.045, (sz * halb) / 2] });
+                latte({
+                    L: G.trapez,
+                    b: 0.03,
+                    d: 0.03,
+                    achse: "y",
+                    quer: "x",
+                    pos: [0.1, G.yW - G.trapez / 2, sz * 0.35],
+                });
+            }
+            latte({ L: c0 * 1.05, b: 0.05, d: 0.03, achse: "x", quer: "y", pos: [0, G.yW - 0.02, 0] }); // der Kiel
+            latte({ L: 0.8, b: 0.03, d: 0.03, achse: "z", quer: "y", pos: [0.1, G.yW - G.trapez, 0] }); // die Querstange
+            latte({ L: 2.2, b: 0.04, d: 0.025, achse: "x", quer: "y", pos: [-c0 / 2 - 1.0, G.yW, 0] }); // der Schwanz-Stab
+            // das Leitwerk: die Höhenflosse (waagrecht, 1,0 × 1,6 m) und die Seitenflosse (senkrecht, 0,9 × 0,8 m) am Ende des Stabs
+            const xL = -c0 / 2 - 1.7;
+            P.push({ shape: "box", material: "leder", color: tuch, leitwerk: true, size: { x: 1.0, y: haut, z: 1.6 }, position: { x: xL, y: G.yW + 0.02, z: 0 } }); // prettier-ignore
+            P.push({ shape: "box", material: "leder", color: tuch, leitwerk: true, size: { x: 0.9, y: 0.8, z: haut }, position: { x: xL, y: G.yW + 0.42, z: 0 } }); // prettier-ignore
+            masse += (1.0 * 1.6 + 0.9 * 0.8) * G.flaecheKg;
+            const leer = masse;
+            return {
+                parts: T.concat(P),
+                huelle: { shape: "box", material: "holz", size: { x: c0, y: G.yW + 0.1, z: G.b }, position: { x: 0, y: (G.yW + 0.1) / 2, z: 0 }, masse: leer + G.flieger, leer }, // prettier-ignore
+                flug: { woelbung: G.woelbung, last: G.flieger, lastCwA: G.fliegerCwA },
+                gesetzbuch: { kern: "fachwerk", art: "ausstattung" },
+            };
+        };
         const kieselParts = [
             {
                 shape: "noiserock",
@@ -1059,6 +1145,13 @@ class AnazhRealm_bau_vorlagen {
                 { name: "floss", etikett: ["bau.floss"], builtIn: true, frei: true, medium: "wasser" },
                 normBauplan("floss")
             ),
+            // DER GLEITER (mensch.fahrzeug.form#3): Rippen, Holm, Kiel, Trapez und Leitwerk aus Latten, die Bespannung aus Feldern
+            // (`gleiterGestalt`) — der freie Körper trägt seine Hülle mit der Masse der Teile und des Fliegers, die Luft trägt ihn
+            // mit der Polare seiner Teile (koerper-frei `_flugPolare`, `_freiFlug`).
+            gleiter: Object.assign(
+                { name: "gleiter", etikett: ["bau.gleiter"], builtIn: true, frei: true, medium: "luft" },
+                gleiterGestalt()
+            ),
             // DAS DONNERFASS (same.physik.reaktion#2): ein freier Körper aus Donnerkorn, ⌀ 0,4 × 0,55 m — 62 kg mal q der Zeile
             // (1 MJ/kg) sind 62 MJ, die Welle von 14,9 kg des Energie-Maßes. Erreicht ihn das Feuer, setzt er um (`_ladungZuenden`).
             donnerfass: {
@@ -1116,7 +1209,7 @@ class AnazhRealm_bau_vorlagen {
                 globalThis.__fachwerkCore.muehleSubstanz(globalThis.__fachwerkCore.MUEHLE_BAUPLAENE.muehle_turm.form)
             ),
             muehle_wasser: Object.assign(
-                { name: "muehle_wasser", etikett: ["bau.wassermuehle"], builtIn: true },
+                { name: "muehle_wasser", etikett: ["bau.wassermuehle"], builtIn: true, durchlass: true },
                 { gesetzbuch: { kern: "fachwerk", art: "muehle" } },
                 globalThis.__fachwerkCore.muehleSubstanz(globalThis.__fachwerkCore.MUEHLE_BAUPLAENE.muehle_wasser.form)
             ),
