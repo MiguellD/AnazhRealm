@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.wirtschaft.technik",
+ "sprosse": 2,
+ "sha": "db8e63b30b14ee091334b84fd3ed907583e19e97",
+ "gelandet": false,
+ "datum": "2026-12-04T17:57:01.323Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "-280,-1046",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "plausible_pfadfolgen": 32,
+   "erfindungsjahre_streuen_pct": 23.3
+  },
+  "soll": [
+   {
+    "wort": "plausible_pfadfolgen",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "erfindungsjahre_streuen_pct",
+    "richtung": "≥",
+    "soll": 10,
+    "einheit": "%"
+   }
+  ],
+  "richter": "b25588732caa",
+  "wort": "plan/worte.json",
+  "wo": "-280,-1046",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN mensch.wirtschaft.technik S2: plausible_pfadfolgen 32 (≥ 5) · erfindungsjahre_streuen_pct 23.3 (≥ 10) · am Ort -280,-1046 · Akt 303 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 309 folge · eval · Akt 308 himmel · probe · Akt 307 folge · eval · Akt 306 himmel · probe · Akt 305 folge · eval",
+  "fenster": {
+   "bild_p95_ms": 45.84,
+   "bild_max_ms": 1268.28,
+   "bilder": 1942,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 309 folge · eval",
+    "Akt 308 himmel · probe",
+    "Akt 307 folge · eval",
+    "Akt 306 himmel · probe",
+    "Akt 305 folge · eval"
+   ],
+   "vram_mb": 123.6,
+   "heap_mb": 329
+  }
+ }
+}
