@@ -734,7 +734,9 @@ class AnazhRealm_dirigent_takt {
             const p = this._daseinAuge(); // der Ring des Daseins (`_tickBewohner`)
             const nah = AnazhRealm.AUTO_SETTLEMENT.nearM;
             for (const S of this._bewohnerSiedlungen.values()) {
-                if (S.listeWerk && (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 <= nah * nah)
+                // (das Werk einer Liste, die noch nicht lebt — das der Wache an einer lebenden prüft Stände, deren Leute stehen: bis
+                // w28-leute-funktion zählte es 1 + Stände, an der Meister-Welt 4.12. je paar Sekunden 1, nach dem Zug 139 für ein Bild)
+                if (S.listeWerk && !S.lebt && (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 <= nah * nah)
                     o.leute += 1 + Math.max(0, S.listeRest | 0);
                 o.leute += S.leibOffen | 0;
                 o.leute += this._bewohnerOffen(S); // ungeboren oder in der Ankunft, wen der Blick trägt (`_bewohnerBraucht`)
