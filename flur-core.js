@@ -98,8 +98,10 @@
         // DIE BÖSCHUNG DER ACKERTERRASSE (die Hang-Form, ihr eigenes Band): das Inventar der Ackerterrassen des Kantons Thurgau
         // (Stiftung Landschaftsschutz Schweiz 2009/10, Begleitheft) zählt 2 275 Böschungen auf gegen 250 km, je Böschung rund 10 m
         // bis über 500 m lang, 0,5–8 m hoch — die Länge der Bank (ihr Lauf längs der Höhenlinie trägt EINE Böschung) lognormal:
-        // das Mittel 250 km / 2 275 = 110 m, die Spanne 10–500 m die Extreme von 2 275 (σ = ln(500/10) / 2·Φ⁻¹(1 − 1/2 275))
-        terrasse: Object.freeze({ hangMax: 0.35, bankM: Object.freeze([4.6, 20]), U: 1 / 0.6, stufeMaxM: 8, querMax: 0.05,
+        // das Mittel 250 km / 2 275 = 110 m, die Spanne 10–500 m die Extreme von 2 275 (σ = ln(500/10) / 2·Φ⁻¹(1 − 1/2 275)).
+        // `warte`: so viele Bänke warten auf ihren Lauf (flur12, `flurBankLaenge`) — an 280 Hang-Bühnen (7 Samen × Neigung 20–34 % ×
+        // Hangbreite 60–960 m) hält 80 die Flur bei 95,4 % des Solls (6: 71 %, der Rest der Läufe bliebe Gras) und ksHang ≤ 0,11
+        terrasse: Object.freeze({ hangMax: 0.35, bankM: Object.freeze([4.6, 20]), U: 1 / 0.6, stufeMaxM: 8, querMax: 0.05, warte: 80,
             boeschung: Object.freeze({ n: 2275, summeM: 250000, minM: 10, maxM: 500 }) }), // prettier-ignore
     });
     // die Normalverteilung Φ(z) (Abramowitz & Stegun 7.1.26, |Fehler| < 1,5·10⁻⁷)
@@ -141,6 +143,21 @@
         while (z1 - z0 > 1e-6) flurPhi((z0 + z1) / 2) < 1 - 1 / B.n ? (z0 = (z0 + z1) / 2) : (z1 = (z0 + z1) / 2);
         var s = Math.log(B.maxM / B.minM) / (2 * z0);
         return { median: (B.summeM / B.n) * Math.exp((-s * s) / 2), sigma: s, minM: B.minM, maxM: B.maxM };
+    }
+    // DIE LÄNGE DER BANK k (flur12, die Hang-Form, rein): das Quantil u der Böschungen des Inventars (`flurBoeschung`) an der
+    // Folge von van der Corput (Basis 2), um `dreh` (0 … 1, der Strom des Orts) gedreht (Cranley–Patterson) — jede Folge der
+    // ersten n Bänke deckt das Vorbild bis auf ≈ log₂ n / n, wo n Würfe des Zufalls um 1 / √n streuen (an 6 Bänken KS ≈ 0,3, das
+    // Band 0,25 fiel am Zufall). Leser: `flurPlan` (die Bänke längs des Laufs), gemessen von `flurMass` am selben Vorbild.
+    function flurBankLaenge(k, dreh) {
+        var Bb = flurBoeschung(),
+            u = 0,
+            f = 0.5;
+        for (var n = k + 1; n > 0; n >>= 1, f /= 2) if (n & 1) u += f;
+        u = (u + (dreh || 0)) % 1;
+        var z0 = -8,
+            z1 = 8;
+        while (z1 - z0 > 1e-9) flurPhi((z0 + z1) / 2) < u ? (z0 = (z0 + z1) / 2) : (z1 = (z0 + z1) / 2);
+        return Math.max(Bb.minM, Math.min(Bb.maxM, Bb.median * Math.exp(Bb.sigma * z0)));
     }
     // DIE ROLLE EINER ZELGE (rein, `FLUR_GESETZ.zelgenJahr`): die Zelge `zelge` (0 … zelgen − 1, `flurPlan`) im Jahr `jahr` der Welt,
     // `t` Tage nach der Sommersaat (phyto `ackerTage`), das Jahr `jahrTage` Tage lang. → { rolle: "brache" | "winter" | "sommer",
@@ -618,7 +635,11 @@
         var welt = function (u, v) {
             return { x: u * cT - v * sT, z: u * sT + v * cT };
         };
-        var offenM = 0, // die Böschung, die noch ihre Bank sucht (die Hang-Form: der Besitz wartet auf den Lauf, der ihn trägt)
+        // DIE BÄNKE, DIE IHREN LAUF SUCHEN (die Hang-Form, `flurBankLaenge`): je Bank die Länge ihres Quantils `bankNr`, gedreht
+        // um den Strom des Orts; wer im Rest des Laufs nicht liegt, wartet (höchstens `terrasse.warte`) auf den nächsten Lauf
+        var warte = [],
+            bankNr = 0,
+            bankDreh = S("bank")(),
             parzellen = [],
             summe = 0,
             G2 = {};
@@ -779,20 +800,27 @@
                 }
                 off += teilung;
                 if (!L) continue;
-                // DIE BANK IN IHREN BÖSCHUNGEN (die Hang-Form): längs der Bank je Besitz eine Böschung ihres Bands (`flurBoeschung`,
-                // lognormal), je zwei getrennt vom Rain (2–3 Furchen); trägt der Rest des Laufs die nächste nicht, bleibt er Rain
-                // (Gras am Ende der Bank) — nur ein Lauf, der schon die erste nicht trägt, ist selbst die Böschung. Der Streifen des
-                // Gewanns ist EIN Stück.
+                // DIE BANK IN IHREN BÖSCHUNGEN (die Hang-Form): längs der Bank je Besitz eine Böschung ihres Bands (`flurBankLaenge`
+                // aus `flurBoeschung`, dasselbe Vorbild, an dem `flurMass` sie misst), je zwei getrennt vom Rain (2–3 Furchen); den Rest
+                // des Laufs trägt die erste wartende Bank, die in ihm liegt — trägt ihn keine, bleibt er Rain (Gras am Ende der Bank).
+                // Bis flur12 wurde ein Lauf, der die eine wartende Länge nicht trug, GANZ zur Bank: die Läufe des Gewanns (um 188 m)
+                // lagen als Bänke statt der Böschungen (Median 130 statt 92 m) — die Hang-Bühne ksHang im Median 0,274, schlechtester
+                // Ort 0,81 gegen das Band 0,25. Der Streifen des Gewanns ist EIN Stück.
                 var stuecke = [[L.ta, L.tb]];
                 if (terr) {
-                    var Bb = flurBoeschung();
+                    stuecke = [];
                     for (var tq = L.ta; ; ) {
-                        if (!(offenM > 0)) offenM = lognormal(gauss(B), Bb.median, Bb.sigma, Bb.minM, Bb.maxM);
-                        if (L.tb - tq < offenM) break;
-                        if (tq === L.ta) stuecke = [];
-                        stuecke.push([tq, tq + offenM]);
-                        tq += offenM + furcheM * (F.rainFurchen[0] + Math.floor(B() * (F.rainFurchen[1] - F.rainFurchen[0] + 1)));
-                        offenM = 0;
+                        var rest = L.tb - tq,
+                            wi2 = -1;
+                        for (;;) {
+                            for (var qw = 0; qw < warte.length && wi2 < 0; qw++) if (warte[qw] <= rest) wi2 = qw;
+                            if (wi2 >= 0 || warte.length >= T.warte) break;
+                            warte.push(flurBankLaenge(bankNr++, bankDreh));
+                        }
+                        if (wi2 < 0) break;
+                        var lang = warte.splice(wi2, 1)[0];
+                        stuecke.push([tq, tq + lang]);
+                        tq += lang + furcheM * (F.rainFurchen[0] + Math.floor(B() * (F.rainFurchen[1] - F.rainFurchen[0] + 1)));
                     }
                 }
                 for (var sq = 0; sq < stuecke.length; sq++) {
@@ -962,6 +990,7 @@
         flurPhi: flurPhi,
         flurKS: flurKS,
         flurBoeschung: flurBoeschung,
+        flurBankLaenge: flurBankLaenge,
         flurZelge: flurZelge,
         GARTEN_GESETZ: GARTEN_GESETZ,
         gartenKlima: gartenKlima,

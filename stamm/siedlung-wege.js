@@ -2463,14 +2463,14 @@ class AnazhRealm_siedlung_wege {
                         if (alt) [e.strassen, e.box, e.band] = [alt.strassen, alt.box, alt.band];
                         F.je.set(key, e);
                     } else if (!e && darf) {
-                        // die Stadt des Worts: ohne Klima, unter dem gehaltenen Himmel
+                        // die Stadt im Klima ihres Orts (wie der Eingang ihrer Kachel, `_zellEingang`), unter dem gehaltenen Himmel
                         const m = AnazhRealm.Gesetz("fachwerk:kachelMassen")(
                             s.seed,
                             s.nH,
                             i,
                             k,
                             s.epoche,
-                            undefined,
+                            this._siedlungKlima(),
                             this._himmelDesPlans()
                         );
                         e = this._stadtFerneBauen(F, m, s.x + i * M, s.z + k * M, null);
@@ -2488,14 +2488,14 @@ class AnazhRealm_siedlung_wege {
                     // eine Kachel, die ihren Plan ohne Stufe 1 bekam (der Reload: die Sitzung kennt ihre Siedlung), holt die
                     // Gassen ihres Netzes für das Band, sobald sie jenseits `bandAbM` liegt
                     if (!e.strassen && e.los && darf && d > A.bandAbM) {
-                        // die Stadt des Worts: ohne Klima, unter dem gehaltenen Himmel
+                        // die Stadt im Klima ihres Orts (wie der Eingang ihrer Kachel, `_zellEingang`), unter dem gehaltenen Himmel
                         const m = AnazhRealm.Gesetz("fachwerk:kachelMassen")(
                             s.seed,
                             s.nH,
                             i,
                             k,
                             s.epoche,
-                            undefined,
+                            this._siedlungKlima(),
                             this._himmelDesPlans()
                         );
                         e.strassen = m ? m.strassen : [];

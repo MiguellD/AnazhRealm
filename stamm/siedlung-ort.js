@@ -2997,7 +2997,7 @@ class AnazhRealm_siedlung_ort {
                 const [dx, dz] = [cx - s.cx, cz - s.cz];
                 const drin = Math.max(Math.abs(dx), Math.abs(dz)) <= s.ringe * SF.schritt;
                 if (!drin || (!dx && !dz && !s.rang) || dx % SF.schritt || dz % SF.schritt) continue;
-                const w = wort(s.seed, s.nH, dx / SF.schritt, dz / SF.schritt, s.epoche); // die Stadt des Worts oder des Rangs: ihr Plan ohne Klima (`_foundryRequestSettlement`)
+                const w = wort(s.seed, s.nH, dx / SF.schritt, dz / SF.schritt, s.epoche); // die Stadt des Worts oder des Rangs (ihr Klima trägt der Eingang der Kachel, `_zellEingang`)
                 if (w)
                     aus = {
                         key: cx + "," + cz,
@@ -3037,14 +3037,16 @@ class AnazhRealm_siedlung_ort {
         const [qx, qz] = [Math.min(t.x + h, Math.max(t.x - h, p.x)), Math.min(t.z + h, Math.max(t.z - h, p.z))];
         return [qx, qz, AnazhRealm.STADT_FERNE.nahM, true];
     }
-    // DER EINGANG EINER ZELLE (haus-gestalt): ihre Zeit (`_zellZeit`), dazu das Klima ihres Orts, wenn kein Wort sie plant — das Viertel
-    // einer Stadt des Worts (`kachel`) trägt keins. Leser: der Export der Zelle (`_dorfBereiten`) und ihres Gedächtnisses (`_ortDp`).
+    // DER EINGANG EINER ZELLE (haus-gestalt): ihre Zeit (`_zellZeit`), dazu das Klima ihres Orts — auch das Viertel einer Stadt
+    // (`kachel`): es steht im selben Klima wie jedes Dorf (flur12; seine Massen der Ferne lesen dasselbe, `_stadtFerneTakt`). Bis
+    // hier trug die Kachel keins: ihre Gärtnerei baute ohne Klima-Urteil (Bruch „GARTEN … klima fehlt am Ort 601109835“, Daetert),
+    // und ihre Region und Mitte fielen aus dem Würfel statt aus dem Klima (stadt-core `viertelWort`). Leser: der Export der Zelle (`_dorfBereiten`) und ihres Gedächtnisses (`_ortDp`).
     // Dazu die MUNDART ihres Orts (Karte 2 mensch.kultur.sprache#4, `_mundartAm`): gelesen an der Mitte der Zelle („cx,cz“, die
     // Zelle von `SIEDLUNG.cellM`) oder am Genesis-Ort („start“) — EIN Punkt je Schlüssel, damit der Export und das Gedächtnis
     // denselben Plan rechnen (der Plan-Hash Studio = Welt); die Stelle des Dorfs liegt im selben Tal.
     _zellEingang(key, seed) {
         const z = this._zellZeit(key, seed);
-        if (z.kachel) return z;
+        if (z.kachel) return Object.assign(z, { klima: this._siedlungKlima() });
         const m = /^(-?\d+),(-?\d+)$/.exec(key);
         const c = AnazhRealm._siedlungGesetz().cellM;
         const o = m ? { x: (+m[1] + 0.5) * c, z: (+m[2] + 0.5) * c } : key === "start" ? this._genesisMitte() : null;
