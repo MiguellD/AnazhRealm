@@ -1,3 +1,7 @@
+## 4.12. 13:25 — Zug: MAIN ROT: Die Trias-Linse (V18.444 — der Szenen-Dreiecke-Deckel + Klon-Erbe) seit 71217160
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47327682477, Job 145025098996); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 13:25 — Zug: MAIN ROT: Das Lab-Fahrprofil (N6/H7 — drive aus der EINEN Lab-Formel) seit 71217160
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47327682477, Job 145025098996); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
