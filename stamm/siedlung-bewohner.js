@@ -1501,7 +1501,7 @@ class AnazhRealm_siedlung_bewohner {
         const binden = function* (P, namen) {
             for (let v = 0, neu = true; neu && v < 8; v++) {
                 // (`freund`: ein Haus, das Besuch bietet, nimmt ihn nur, wenn dort einer der Seinen wohnt — unten, der Besuch)
-                P.bind = KC.tagesBindung(TC, P.same, P.rolle, P.heimI, orte, (o, i) => P.voll.has(i) || (i !== P.heimI && ortTeil[i] !== P.heimTeil) || (P.freund && i !== P.heimI && o.bietet && o.bietet.besuch > 0 && !P.freund.has(i)), wegZu, P.jahre); // prettier-ignore
+                P.bind = KC.tagesBindung(TC, P.same, P.rolle, P.heimI, orte, (o, i) => P.voll.has(i) || (i !== P.heimI && ortTeil[i] !== P.heimTeil) || (P.freund && i !== P.heimI && o.bietet && o.bietet.besuch > 0 && !P.freund.has(i)), wegZu, P.jahre, P.bauer); // prettier-ignore
                 neu = false;
                 for (const wo of namen) {
                     const i = P.bind[wo];
@@ -1607,12 +1607,14 @@ class AnazhRealm_siedlung_bewohner {
                 voll: new Set(),
                 freund: null,
                 bind: null,
+                bauer: false,
+                pendelI: -1,
             };
             const ort = yield* binden(P, ["werk", "mahl", "abend", "andacht"]);
             const bind = P.bind;
             // (der Weg zum Werk, den er geht — die Pendel-Form der Siedlung, `pendelKS` unten)
             if (bind.werk >= 0 && bind.werk !== heimI && !kind(P))
-                pendel.push(wegZu(orte[heimI], orte[bind.werk], bind.werk));
+                P.pendelI = pendel.push(wegZu(orte[heimI], orte[bind.werk], bind.werk)) - 1;
             const werk = ort("werk") || (bind.werk === heimI && rolle !== "wohnhaus" ? heim : null);
             // der Beruf nennt das Werk: die Rolle seines Hauses, der Markt, der Acker, die Art des Orts — ohne Ort der Hof
             const wA = werk && bind.werk !== heimI ? orte[bind.werk].art : rolle;
@@ -1920,6 +1922,48 @@ class AnazhRealm_siedlung_bewohner {
                 wer.orte.werk = st;
             }
         }
+        // DIE HÄNDE DER FLUR (koerper `tagesBauern`, TAGES_GESETZ.bauern; mensch.kopplung.kreislauf S1): je Hof (die Scheune,
+        // `_hofTore`; ohne Scheune der Ort) legt der Kern so viele seiner Erwachsenen auf den Acker, wie seine Esser brauchen. Wer
+        // eine Rolle des Tags trägt (Händler, Wache, Jäger — ihr Gesetz wählte oben), bleibt bei ihr, ebenso der Erste jedes Hauses
+        // mit eigenem Werk (der Meister hält Schmiede, Schenke, Kirche) und in der Stadt die ersten zwei eines Hauses (der Wagen);
+        // die Leute der Höfe der Flur (fachwerk FLUR_GESETZ.hofRollen) zuerst, die nächsten am Acker vor den fernen. Sein Werk ist
+        // der Acker seiner Wahl (`tagesBindung` `bauer`), sein Beruf „feld“: er erntet in die Scheune seines Hofs.
+        {
+            if (typeof KC.tagesBauern !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesBauern");
+            const hofRollen = window.__fachwerkCore.FLUR_GESETZ.hofRollen;
+            const aecker = orte.map((o, i) => (o.art === "feld" ? i : -1)).filter((i) => i >= 0);
+            const tore = this._hofTore(tueren);
+            const hoefe = new Map();
+            for (const [i, b] of liste.entries()) {
+                const [B, hi] = [geboren[i], this._hofAnTuer(tore, geboren[i].tuer)];
+                const H = hoefe.get(hi) || hoefe.set(hi, { esser: 0, erw: 0, kand: [], wer: [] }).get(hi);
+                H.esser++;
+                if (b.rolle !== "kind") H.erw++;
+                const hof = hofRollen.includes(B.rolle);
+                if (!aecker.length || b.rolle === "kind" || b.rolle !== B.rolle || B.k < frueh || (!hof && B.k < 1))
+                    continue;
+                let d = Infinity;
+                for (const a of aecker) d = Math.min(d, wegZu(orte[B.heimI], orte[a], a));
+                H.kand.push({ same: b.same, rolle: b.rolle, d, rang: hof ? 0 : 1 });
+                H.wer.push(i);
+                yield;
+            }
+            for (const H of hoefe.values())
+                for (const j of KC.tagesBauern(H.kand, H.esser, H.erw)) {
+                    const [b, P, B] = [liste[H.wer[j]], besuche[H.wer[j]], geboren[H.wer[j]]];
+                    P.bauer = true;
+                    const ort = yield* binden(P, ["werk"]);
+                    const w = P.bind.werk >= 0 && orte[P.bind.werk].art === "feld" ? ort("werk") : null;
+                    if (!w) {
+                        P.bauer = false; // (kein Stand an einem Acker seines Teils: er bleibt an seinem Werk)
+                        continue;
+                    }
+                    [b.orte.werk, b.beruf] = [w, "feld"];
+                    const m = wegZu(orte[B.heimI], orte[P.bind.werk], P.bind.werk);
+                    if (P.pendelI >= 0) pendel[P.pendelI] = m;
+                    else P.pendelI = pendel.push(m) - 1;
+                }
+        }
         // DIE RUNDE AM TISCH (koerper `tafelRunde`, TAGES_GESETZ.tafel): der Haushalt sitzt zusammen — am Mittag zuerst, wer zur
         // Stunde der Tafel dort isst (koerper `tafelIsst`), Haus für Haus, die größte Runde zuerst, dann die übrigen Plätze des
         // Mittags; am Abend ebenso, von der ersten Tafel an. Die Liste vergab die Plätze, wie die Bindung kam (um 12.30 Uhr saßen am
@@ -2107,35 +2151,43 @@ class AnazhRealm_siedlung_bewohner {
         if (!this.state.materials || !this.state.materials[ware])
             throw new Error(`SCHEUNE: die Ware ${ware} des Ackers ist kein Stoff der Welt`);
         const h = this._weltStunde();
-        const vorM = AnazhRealm.BEWOHNER.vorM;
-        const hoefe = tueren
-            .filter((T) => T.sl.rolle === "scheune")
-            .map((T) => ({
-                slot: T.si,
-                orte: { werk: { x: T.tx + T.ux * vorM, z: T.tz + T.uz * vorM, blick: Math.atan2(-T.ux, -T.uz) } },
-                leute: [],
-                werke: [],
-                bestand: null,
-                bestandBild: null,
-            }));
+        const tore = this._hofTore(tueren);
+        const hoefe = tore.map((werk) => ({ slot: werk.slot, orte: { werk }, leute: [], werke: [], bestand: null, bestandBild: null })); // prettier-ignore
         const von = this._scheuneVon || (this._scheuneVon = new WeakMap());
         if (hoefe.length)
             for (const b of liste) {
-                const t = b.orte.tuer;
-                let best = null;
-                for (const H of hoefe) {
-                    const d = Math.hypot(H.orte.werk.x - t.x, H.orte.werk.z - t.z);
-                    if (!best || d < best.d) best = { H, d };
-                }
-                best.H.leute.push(b);
-                (this._hofVon || (this._hofVon = new WeakMap())).set(b, best.H); // (das Gedeck der Tafel liest seinen Hof)
-                if (b.bestand && b.bestand.art === "werk" && b.bestand.ware === ware) best.H.werke.push(b.bestand);
+                const H = hoefe[this._hofAnTuer(tore, b.orte.tuer)];
+                H.leute.push(b);
+                (this._hofVon || (this._hofVon = new WeakMap())).set(b, H); // (das Gedeck der Tafel liest seinen Hof)
+                if (b.bestand && b.bestand.art === "werk" && b.bestand.ware === ware) H.werke.push(b.bestand);
             }
         for (const H of hoefe) {
             H.bestand = KC.scheuneHalter(ware, h, 0, H.leute.length);
             for (const W of H.werke) von.set(W, H);
         }
         S.scheunen = hoefe;
+    }
+    // DIE TORE DER HÖFE (die Scheune `_scheuneAnlegen`, die Hände der Flur `_bewohnerListe`): je stehende Scheune des Plans der
+    // Stand vor ihrem Tor {slot, x, z, blick}; der Hof einer Tür ist die Scheune, deren Tor ihr am nächsten liegt (`_hofAnTuer`:
+    // der Index in `tore`, −1 ohne Scheune)
+    _hofTore(tueren) {
+        const vorM = AnazhRealm.BEWOHNER.vorM;
+        return tueren
+            .filter((T) => T.sl.rolle === "scheune")
+            .map((T) => ({
+                slot: T.si,
+                x: T.tx + T.ux * vorM,
+                z: T.tz + T.uz * vorM,
+                blick: Math.atan2(-T.ux, -T.uz),
+            }));
+    }
+    _hofAnTuer(tore, t) {
+        let [best, bd] = [-1, Infinity];
+        for (let i = 0; i < tore.length; i++) {
+            const d = Math.hypot(tore[i].x - t.x, tore[i].z - t.z);
+            if (d < bd) [best, bd] = [i, d];
+        }
+        return best;
     }
 
     // DIE ERNTE BIS JETZT (koerper `scheuneFassen`): die Scheune des Hofs legt jede Ernte seit ihrer Uhr an — vor jedem Leser

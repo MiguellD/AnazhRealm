@@ -5982,6 +5982,15 @@
         // Eine Jagd zählt, wo sie den Bestand erreicht (der Wirt `_wildJagd` an den Tagen mit Beute, 0,27): die Woche trägt jeTag × 7
         // solcher Jagden, also Tage der Tat × 0,27 — bis hier zählte die Zeile die Tage des Plans (0,75 je Tag), der Wald sah 0,2.
         jagd: Object.freeze({ anteil: 0.06, anteilMax: 0.15, jeTag: 1, revierM: 60, beute: Object.freeze({ jagd: 0.27 }) }),
+        // DIE HÄNDE DER FLUR (Meisterkarte 2 mensch.kopplung.kreislauf S1 „Mahl bis Feld ≥ 90 %“; Leser: `tagesBauern`, der Wirt
+        // `_bewohnerListe`): die Arbeit eines Hofs folgt seinem BEDARF — so viele Hände auf den Acker, wie seine Esser brauchen
+        // (der Ertrag je Hand: BESTAND_GESETZ.herstellung.feld über ihr Fenster, `tagesFenster`; je Esser BESTAND_GESETZ.mahl).
+        // Das Band der Profis: in England arbeiteten 1381 78 % der erwachsenen Männer in der Landwirtschaft, 1601 64 %, 1701 47 %
+        // (Shaw-Taylor 2024, Cambridge Group, Occupational Structure of Britain; 1381 nach R. Smith aus der Kopfsteuer) —
+        // `anteilMax` ist der Rand des Mittelalters: mehr Hände als dieser Anteil der Erwachsenen eines Hofs nimmt die Flur nie.
+        // Bis hier wählte jeder sein Werk nach dem Gewicht des Angebots (der Acker 1 gegen Scheune 2, Sonst 3, Platz 5): am Ort
+        // 1496180800 (88 Köpfe, 6 Scheunen, 309 liegende Äcker) stand keiner am Acker, die Scheunen blieben leer.
+        bauern: Object.freeze({ anteilMax: 0.78 }),
         // DER CHARAKTERZUG (Meisterkarte 2 mensch.geist.absicht S1; Leser: `tagesPlan` und `tagesBindung`, ihr Wirt
         // `_bewohnerSoll` und `binden`): jeder Mensch trägt aus seinem Samen EINEN Zug (`tagesZug`, die Anteile `anteil`), und
         // der Zug ändert die Wenden und die Ortswahl seines Tags. Der Zug ist die EINE Quelle der Abweichung, streuH bleibt das
@@ -6505,6 +6514,33 @@
         }
         return out;
     }
+    // DIE WAHL DER BAUERN (TAGES_GESETZ.bauern): aus den Erwachsenen eines Hofs, die seinen Acker bestellen können (`kand`, je
+    // {same, rolle, d, rang} — d der Weg von ihrer Tür zum nächsten Acker, der in der Welt liegt, Infinity: keiner; rang 0 die
+    // Leute eines Hofs der Flur, 1 die übrigen), der kleinere Rang zuerst, in ihm die nächsten, bis ihr Ertrag je Tag die
+    // `esser` des Hofs nährt (je Hand die Herstellung `feld` über die Fenster ihrer Arbeit, je Fenster
+    // höchstens ein Lager des Werks — so trägt sie es in die Scheune, `scheuneFassen`; je Esser `mahl.jeKopfTag`) — höchstens
+    // `anteilMax` der `erwachsenen` des Hofs (das Band zählt ALLE erwachsenen Männer, nicht nur die Freien; ohne Zahl die kand;
+    // wenigstens einer). Ohne Acker in Reichweite keiner: das Angebot der Flur, nie ein Gewicht. Liefert die Indizes in `kand`.
+    function tagesBauern(kand, esser, erwachsene) {
+        if (!kand || !kand.length || !(esser > 0)) return [];
+        var B = BESTAND_GESETZ,
+            P = B.herstellung.feld,
+            soll = esser * B.mahl.jeKopfTag,
+            hi = Math.max(1, Math.round((erwachsene > 0 ? erwachsene : kand.length) * TAGES_GESETZ.bauern.anteilMax)),
+            ix = [],
+            out = [],
+            summe = 0;
+        for (var i = 0; i < kand.length; i++) if (kand[i] && isFinite(kand[i].d)) ix.push(i);
+        ix.sort(function (a, b) {
+            return (kand[a].rang || 0) - (kand[b].rang || 0) || kand[a].d - kand[b].d || a - b;
+        });
+        for (var k = 0; k < ix.length && out.length < hi && summe < soll; k++) {
+            var F = tagesFenster(kand[ix[k]].same, kand[ix[k]].rolle);
+            for (var j = 0; j < F.length; j++) summe += Math.min(B.lager.werk, (F[j][1] - F[j][0]) * P.jeStunde);
+            out.push(ix[k]);
+        }
+        return out;
+    }
     // DER GRUSS (Meisterkarte 2 mensch.kultur.verstaendigung S1 „≥ 90 % antworten; Gruß-Form trennbar ≥ 80 %“; Leser: der Wirt
     // `_bewohnerKopf` — wem der Spieler nahe kommt, der antwortet in der Form seiner Region, `plan.region`): die Geste (das Nicken
     // des Kopfs, das Heben des Kopfs, die Verbeugung des Rumpfs), ihre Tiefe (rad), wie oft, in `dauerS`. Die Verbeugung trägt die
@@ -6694,22 +6730,25 @@
     // keiner) — die Nähe jeder Wahl misst ihn (tetrapoda `zielWahl` `weg`), ohne ihn die Luftlinie.
     // jahre = das Alter des Menschen (der Wirt: `_bewohnerJahre`) — das Kind hilft erst ab TAGES_GESETZ.kindHilftAbJ; ohne Alter hilft keins.
     // Liefert dazu hilft = das Kind hilft am Werk seines Hauses (der Wirt reicht es dem Plan als orte.hilft).
-    function tagesBindung(TC, same, rolle, heimI, orte, ohne, weg, jahre) {
+    // bauer = der Hof legt ihn auf den Acker (`tagesBauern`): sein Werk ist der Acker seiner Wahl, kein anderer Ort.
+    function tagesBindung(TC, same, rolle, heimI, orte, ohne, weg, jahre, bauer) {
         var G = TAGES_GESETZ,
             H = orte[heimI],
             Z = G.zuege[tagesZug(same)];
         // der Zug am Abend: das eigene Haus (daheimTreff) und jeder Treff außer Haus (treffMal)
         var daheimAbend = Z.daheimTreff != null ? { mahl: G.daheim.mahl, treff: Z.daheimTreff } : G.daheim;
         var treffMal = Z.treffMal != null ? Z.treffMal : 1;
-        var wahl = function (art, von, wort, daheim, fern, amWerk, mal) {
+        var wahl = function (art, von, wort, daheim, fern, amWerk, mal, nur) {
             var drang = {};
             drang[art] = 1;
             var z = TC.zielWahl(drang, orte, von.x, von.z, {
                 same: same,
                 wort: wort,
                 halbM: G.wegM[art],
-                // nicht zu haben: was der Wirt nicht trägt — und, wo `fern` Orte nennt, was näher als besuchFernM an einem liegt
+                // nicht zu haben: was der Wirt nicht trägt — und, wo `fern` Orte nennt, was näher als besuchFernM an einem liegt;
+                // wo `nur` eine Art nennt, jeder Ort einer anderen
                 ohne: function (o, i) {
+                    if (nur && o.art !== nur) return true;
                     if (ohne && ohne(o, i)) return true;
                     for (var k = 0; fern && k < fern.length; k++)
                         if (fern[k] && Math.hypot(o.x - fern[k].x, o.z - fern[k].z) < G.besuchFernM) return true;
@@ -6755,7 +6794,7 @@
         // (das helfende Kind hilft nur am Werk seines eigenen Hauses und erst ab kindHilftAbJ — sonst spielt es, TAGES_GESETZ.kindHilftAbJ)
         if (kind === "hilft" && !(eigen && jahre >= G.kindHilftAbJ)) kind = null;
         var spielt = R.spiel && kind !== "hilft";
-        var werk = am >= 0 ? am : spielt ? (kind === "daheim" ? heimI : wahl("spiel", H, "werk", null)) : eigen ? heimI : wahl("arbeit", H, "werk", null);
+        var werk = am >= 0 ? am : spielt ? (kind === "daheim" ? heimI : wahl("spiel", H, "werk", null)) : bauer ? wahl("arbeit", H, "werk", null, null, null, null, "feld") : eigen ? heimI : wahl("arbeit", H, "werk", null); // prettier-ignore
         if (werk < 0) werk = heimI;
         var platz = wahl("markt", H, "markt", null);
         var besuch = wahl("besuch", H, "besuch", null, [H, orte[platz]]);
@@ -14945,6 +14984,7 @@
         tagesStreife: tagesStreife,
         tagesJagdHaushalte: tagesJagdHaushalte,
         tagesJagdWahl: tagesJagdWahl,
+        tagesBauern: tagesBauern,
         tagesBeute: tagesBeute,
         GRUSS_GESETZ: GRUSS_GESETZ, // mensch.kultur.verstaendigung S1 — die Form des Grußes je Region, wer antwortet
         grussForm: grussForm,
