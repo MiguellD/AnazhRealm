@@ -3952,6 +3952,14 @@ class AnazhRealm_bild_himmel {
     // gezeichneten Chunks, deren Höhen das Band der Grenze zwischen altem und neuem Versatz treffen (die Form `SCHNEE` samt
     // ihrer Zungen), ihre Netze im Vorrat fallen; der Fern-Ring färbt die Punkte im selben Band neu, das Feld-Panorama malt neu
     // (`_feldSaisonDrift`). Es kostet, was die Grenze überstreicht (Gebot 7) — die Welt darunter und darüber nie.
+    // NEU GEBAUT WIRD, WAS MAN SIEHT (auge 9, same.preis S1 „die Welt steht“): nicht jeder Chunk, dessen Höhen das Band samt der
+    // ±25 m Zungen streift — am Dorf (128 m über dem Meer, der Saum der Grenze 140 m) traf das 82 von 98 Chunks je Stufe, und die
+    // Welt des STEHENDEN Spielers baute sie bei klarem Mittag neu, obwohl auf den meisten kein Vertex seinen Schnee änderte. Je
+    // Vertex das Gesetz selbst (`waldStufe` × `SCHNEE.start` ist die Höhe der Grenze am Ort mit ihren Zungen, `schnee` ihr Anteil):
+    // ein Chunk baut neu, wenn die Stufe vom Versatz, mit dem er gebaut ist, die Leuchtdichte eines Vertex um die Weber-Schwelle
+    // ändert (ΔY/Y ≥ 1 %: Fechner, Valberg 2005 — darunter sieht das Auge keinen Unterschied); sonst trägt er seinen Versatz weiter
+    // (`schneeGebaut`), und die nächste Stufe misst gegen ihn — die Grenze summiert nie still. Die Netze im Vorrat fallen, wo
+    // sich ein Anteil ändert (sie bauen erst, wenn der Ring sie braucht).
     _schneeTakt() {
         const alt = this._schneeVersatzGilt;
         if (alt === undefined) return;
@@ -3961,30 +3969,55 @@ class AnazhRealm_bild_himmel {
         this._voxelZustandPost({ type: "state-update", delta: { schneeVersatz: neu } });
         const K = globalThis.__gelaendeCore;
         const L = this._gelaende();
+        const S = K.SCHNEE;
         // das Band des Orts (Reise): `schneeBandM` der Tafel `ortGesetz` (die Heimat 0)
         const wl = L.waterLevel + L.ort.schneeBandM;
-        const zunge = K.SCHNEE.zungen.reduce((s, o) => s + o.a, 0);
-        const lo = wl + K.SCHNEE.start + Math.min(alt, neu) - zunge;
-        const hi = wl + K.SCHNEE.voll + Math.max(alt, neu) + zunge;
-        const trifft = (y0, y1) => y1 >= lo && y0 <= hi;
+        const zunge = S.zungen.reduce((s, o) => s + o.a, 0);
+        const lo = wl + S.start + Math.min(alt, neu) - zunge;
+        const hi = wl + S.voll + Math.max(alt, neu) + zunge;
+        const WEBER = 0.01;
+        const glatt = (v) => {
+            const t = Math.min(1, Math.max(0, (v - S.start) / (S.voll - S.start)));
+            return t * t * (3 - 2 * t);
+        };
+        const lum = (c, i) => 0.2126 * c[i] + 0.7152 * c[i + 1] + 0.0722 * c[i + 2];
+        const ys = lum(K.ortErde(AnazhRealm.BODEN_FARBE, L).schnee, 0);
+        // ändert die Stufe g → neu den Schnee eines Vertex der Lage p (Farbe c; ohne Farbe: jeder Anteil zählt)?
+        const aendert = (p, c, g) => {
+            const [a, b] = [Math.min(g, neu), Math.max(g, neu)];
+            for (let i = 0; i < p.length; i += 3) {
+                const y = p[i + 1] - wl;
+                if (y + zunge - b <= S.start || y - zunge - a >= S.voll) continue; // ohne Schnee oder ganz weiß, unter beiden
+                const h = K.waldStufe(L, p[i + 1], p[i], p[i + 2]) * S.start;
+                const [sg, sn] = [glatt(h - g), glatt(h - neu)];
+                if (sg === sn) continue;
+                if (!c || sg >= 1) return true;
+                const y0 = lum(c, i);
+                if ((Math.abs(sn - sg) * Math.abs(ys - y0)) / (1 - sg) >= WEBER * Math.max(y0, 1e-4)) return true;
+            }
+            return false;
+        };
         const st = this.state;
         if (st.voxelChunks && st.voxelChunks.size) {
             if (!st.dirtyVoxelChunks) st.dirtyVoxelChunks = new Set();
             for (const [key, ch] of st.voxelChunks) {
                 const g = ch && ch.mesh && ch.mesh.geometry;
                 if (!g) continue;
+                const gebaut = ch.schneeGebaut ?? alt;
                 if (!g.boundingBox) g.computeBoundingBox();
-                if (trifft(g.boundingBox.min.y, g.boundingBox.max.y)) st.dirtyVoxelChunks.add(key);
+                const bb = g.boundingBox;
+                const an = bb.max.y >= wl + S.start + Math.min(gebaut, neu) - zunge;
+                // außerhalb des Bands trägt er den Schnee von `neu` schon (beide Anteile 0 oder 1) — ohne eigenen Versatz
+                if (!an || bb.min.y > wl + S.voll + Math.max(gebaut, neu) + zunge) ch.schneeGebaut = undefined;
+                else if (aendert(g.attributes.position.array, g.attributes.color && g.attributes.color.array, gebaut)) {
+                    st.dirtyVoxelChunks.add(key);
+                    ch.schneeGebaut = undefined; // der Neubau färbt mit dem Versatz, den die Welt dann trägt
+                } else ch.schneeGebaut = gebaut;
             }
         }
         if (st.voxelMeshCache)
-            for (const [key, m] of st.voxelMeshCache) {
-                const p = m && m.positions;
-                if (!p) continue;
-                let [y0, y1] = [Infinity, -Infinity];
-                for (let i = 1; i < p.length; i += 3) [y0, y1] = [Math.min(y0, p[i]), Math.max(y1, p[i])];
-                if (trifft(y0, y1)) st.voxelMeshCache.delete(key);
-            }
+            for (const [key, m] of st.voxelMeshCache)
+                if (m && m.positions && aendert(m.positions, null, alt)) st.voxelMeshCache.delete(key);
         this._fernMemoGen = (this._fernMemoGen | 0) + 1;
         if (st.fernRing) this._fernRingSchnee(st.fernRing, lo, hi); // der Horizont färbt, was das Band trifft (Anker und Edits stehen)
     }
