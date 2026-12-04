@@ -3823,12 +3823,13 @@ class AnazhRealm_siedlung_wege {
             st.autoSeason === false
                 ? 0
                 : Math.round(this._kalenderZeit(st.spielZeit) / this._kalender().jahrK - dorf / jahrTage);
-        const ernte = P.ACKER_GESETZ.frucht.ernteTag;
         const wk = st.wegeKarte;
         const wg = AnazhRealm.WIESEN_GRUND.farbe;
         return [0, 1, 2].map((k) => {
-            const r = FC.flurZelge(k, jahr, dorf, jahrTage, ernte);
-            const stand = r.weide ? null : P.ackerStand(r.tage);
+            const r = FC.flurZelge(k, jahr, dorf, jahrTage);
+            const stand = r.weide
+                ? null
+                : P.ackerStand(r.tage, r.frucht === "winter" ? P.ACKER_GESETZ.winter : undefined);
             if (wk && wk.zelgen) {
                 const c = stand ? AnazhRealm._srgbHexLinear(stand.farbe) : wg;
                 wk.zelgen.farbe[k].value.set(c[0], c[1], c[2]);

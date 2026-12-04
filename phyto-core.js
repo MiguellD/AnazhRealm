@@ -8492,6 +8492,32 @@
             reif: 0xc9a456,
             stoppelFarbe: 0xb3a174,
         }),
+        // DIE WINTERFRUCHT (flur S2, Dreifelderwirtschaft — die Zelge der Winterfrucht, fachwerk `flurZelge`): Winterweizen,
+        // gesät zu Michaeli (29.9.), geerntet ab Jakobi (25.7., `ernteTag` 299 Tage nach der Saat; die Tage der Flur, fachwerk
+        // FLUR_GESETZ.zelgenJahr) — die Stützen [Tag nach der Saat, Höhe m, Reife, Deckung der Reihe] nach dem BBCH-Gang des Winters:
+        // Auflaufen BBCH 10 im Spätherbst (~24.10., DWD: das Auflaufen des Winterweizens zeigt den phänologischen Spätherbst),
+        // Bestockung 21–25 vor dem Frost (~Ende November), die Winterruhe ohne Wuchs bis zum Vegetationsbeginn (~Mitte März),
+        // Schossen 30–39 im Erstfrühling (~22.4., DWD: Winterweizen-Schossen zeigt den Erstfrühling), Ährenschieben 51 im
+        // Frühsommer, ab der Ähre bis zur Ernte die Kornfüllung des Sommerweizens dieses Gesetzes (95 → 140: 45 Tage), Gelbreife
+        // im Hochsommer. Farben wie die Sommerfrucht (dieselbe Art). Leser: der Wirt (`_zelgenTakt` über fachwerk `flurZelge`).
+        winter: Object.freeze({
+            art: "winterweizen",
+            stuetzen: Object.freeze([
+                Object.freeze([0, 0, 0, 0]),
+                Object.freeze([25, 0.04, 0, 0.12]),
+                Object.freeze([60, 0.12, 0, 0.35]),
+                Object.freeze([170, 0.14, 0, 0.4]),
+                Object.freeze([205, 0.3, 0, 0.6]),
+                Object.freeze([254, 0.9, 0.1, 0.8]),
+                Object.freeze([284, 0.9, 0.6, 0.8]),
+                Object.freeze([294, 0.85, 1, 0.8]),
+            ]),
+            ernteTag: 299,
+            stoppel: Object.freeze({ hoeheM: 0.14, deckung: 0.35 }),
+            gruen: 0x55732e,
+            reif: 0xc9a456,
+            stoppelFarbe: 0xb3a174,
+        }),
         // DER BESTAND (getreide-feld, frucht S1 „Bestand in Reihen“): die Halme je m² sind Saatstärke × Feldaufgang × Bestockung
         // (350 Körner/m² gedrillt, 80 % laufen auf, 2 ährentragende Halme je Pflanze → 560 Ähren/m²; Band 500–750 Ähren/m²:
         // WUR NJAS — 506 bei 50, 600 bei 100 Pflanzen/m²; Oklahoma State PSS-2149 60–70 Ähren/ft² ≈ 650–750/m²), die Drillreihe
@@ -8523,10 +8549,11 @@
     // DER HANG, DEN EIN PFLUG TRÄGT, ist die Land-Klasse des Grunds (gelaende-core `ACKER_LAND` · `ackerHangTraegt`): der Plan, der den
     // Acker legt (fachwerk `ortPlan`), liest sie dort — bis getreide-feld 5 stand das Maß hier, wo der Plan es nicht sah
     // DER STAND DES ACKERS `tage` nach seiner Saat (rein): { tage, hoeheM, reife, deckung, stoppel, farbe (sRGB-Zahl) } — vor der
-    // Saat (tage < 0) und nie bestellt: null (der Acker liegt brach, nur sein gemalter Grund)
-    function ackerStand(tage) {
+    // Saat (tage < 0) und nie bestellt: null (der Acker liegt brach, nur sein gemalter Grund). `frucht` (optional): die Zeile der
+    // Frucht (`ACKER_GESETZ.winter`); ohne sie die Sommerfrucht `ACKER_GESETZ.frucht`
+    function ackerStand(tage, frucht) {
         if (!(tage >= 0)) return null;
-        var F = ACKER_GESETZ.frucht,
+        var F = frucht || ACKER_GESETZ.frucht,
             S = F.stuetzen;
         var mische = function (a, b, t) {
             var r = 0,

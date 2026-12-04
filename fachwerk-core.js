@@ -16842,8 +16842,9 @@
         // DAS JAHR DER ZELGEN (Dreifelderwirtschaft, `flurZelge`): Brache → Winterfrucht → Sommerfrucht, je Jahr rückt jede Zelge
         // eine Rolle weiter. Die Tage zählen ab der Sommersaat (Georgi 26.4.): die Brache ist Viehweide bis Johanni (24.6., +59) und
         // wird dann umgebrochen (Univ. Münster, Wirtschafts- und Sozialgeschichte, Skript „Traditionelle Nutzungssysteme“), die
-        // Winterfrucht fällt ab Jakobi (25.7., +90), die nächste wird zu Michaeli gesät (29.9., +156)
-        zelgenJahr: Object.freeze({ weideBis: 59, winterErnte: 90, winterSaat: 156 }),
+        // nächste Winterfrucht wird zu Michaeli gesät (29.9., +156); sie fällt ab Jakobi (25.7.) — ihr eigener Stand (phyto
+        // `ACKER_GESETZ.winter`, `ernteTag` nach ihrer Saat)
+        zelgenJahr: Object.freeze({ weideBis: 59, winterSaat: 156 }),
         // DER PFLUG QUER ZUM HANG (USDA NRCS, Conservation Practice Standard 330 „Contour Farming“, 2017: wirksam auf 2–10 %
         // Gefälle): ab 2 % liegt der Streifen längs der Höhenlinie
         konturHang: 0.02,
@@ -16906,22 +16907,21 @@
         return { median: (B.summeM / B.n) * Math.exp((-s * s) / 2), sigma: s, minM: B.minM, maxM: B.maxM };
     }
     // DIE ROLLE EINER ZELGE (rein, `FLUR_GESETZ.zelgenJahr`): die Zelge `zelge` (0 … zelgen − 1, `flurPlan`) im Jahr `jahr` der Welt,
-    // `t` Tage nach der Sommersaat (phyto `ackerTage`), das Jahr `jahrTage` Tage lang, die Frucht geerntet am Tag `ernteTag` ihres
-    // Stands (phyto `ACKER_GESETZ.frucht`). → { rolle: "brache" | "winter" | "sommer", weide (die Brache trägt Gras), tage (die
-    // Tage des Stands der Frucht, phyto `ackerStand`; 0 der umgebrochene Acker; null die Weide) }. Die Winterfrucht steht `t`
-    // Tage nach der Sommersaat im Stand ernteTag − winterErnte + t (sie fällt zu Jakobi); auf der Brache wächst sie ab Michaeli
-    // stetig auf diesen Stand zu (die Ruhe des Winters, kein Sprung am Wechsel der Rolle). Leser: der Wirt (der Boden-Stoff der
-    // Flur und der Körper des Ackers, `_zelgenTakt`).
-    function flurZelge(zelge, jahr, t, jahrTage, ernteTag) {
+    // `t` Tage nach der Sommersaat (phyto `ackerTage`), das Jahr `jahrTage` Tage lang. → { rolle: "brache" | "winter" | "sommer",
+    // frucht: "sommer" | "winter" (die Zeile des Stands, phyto `ACKER_GESETZ.frucht` | `.winter`), weide (die Brache trägt Gras),
+    // tage (die Tage des Stands nach der Saat seiner Frucht, phyto `ackerStand`; 0 der umgebrochene Acker; null die Weide) }. Die
+    // Winterfrucht steht die Tage seit ihrer Saat zu Michaeli (`winterSaat`): auf der Brache ab Michaeli t − winterSaat, im Jahr
+    // ihrer Rolle jahrTage − winterSaat + t (stetig über den Wechsel der Rolle; ihr eigener Stand trägt die Winterruhe und fällt
+    // zu Jakobi). Leser: der Wirt (der Boden-Stoff der Flur und der Körper des Ackers, `_zelgenTakt`).
+    function flurZelge(zelge, jahr, t, jahrTage) {
         var Z = FLUR_GESETZ.zelgenJahr,
             n = FLUR_GESETZ.zelgen,
-            rolle = ["brache", "winter", "sommer"][((((zelge + jahr) % n) + n) % n) % 3],
-            vor = ernteTag - Z.winterErnte;
-        if (rolle === "sommer") return { rolle: rolle, weide: false, tage: t };
-        if (rolle === "winter") return { rolle: rolle, weide: false, tage: vor + t };
-        if (t < Z.weideBis) return { rolle: rolle, weide: true, tage: null };
-        if (t < Z.winterSaat || !(jahrTage > Z.winterSaat)) return { rolle: rolle, weide: false, tage: 0 };
-        return { rolle: rolle, weide: false, tage: (vor * (t - Z.winterSaat)) / (jahrTage - Z.winterSaat) };
+            rolle = ["brache", "winter", "sommer"][((((zelge + jahr) % n) + n) % n) % 3];
+        if (rolle === "sommer") return { rolle: rolle, frucht: "sommer", weide: false, tage: t };
+        if (rolle === "winter") return { rolle: rolle, frucht: "winter", weide: false, tage: jahrTage - Z.winterSaat + t };
+        if (t < Z.weideBis) return { rolle: rolle, frucht: "winter", weide: true, tage: null };
+        if (t < Z.winterSaat) return { rolle: rolle, frucht: "winter", weide: false, tage: 0 };
+        return { rolle: rolle, frucht: "winter", weide: false, tage: t - Z.winterSaat };
     }
     // DER GARTEN DES ORTS (Karte 2 mensch.nahrung.jenseits S1 „Gewächshaus und Garten im Ort … nur in passendem Klima“, rein): je
     // Frucht des Gartens ihre Zeile im FAO-EcoCrop (Temperatur absolut `tmin`–`tmax`, Niederschlag des Jahrs `rmin`–`rmax` mm, die
