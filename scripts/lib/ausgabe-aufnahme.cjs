@@ -340,7 +340,17 @@ async function weltStehtWarten(max) {
         cam.updateMatrixWorld(true);
     };
     // steht sie schon, schießt die Bühne ohne Takt (ein Takt rendert und tickt, was die Linse für den Schuss gesetzt hat)
-    const n = r._weltSteht() ? 0 : await __weltStehtNach(takt, max);
+    // DIE LEBENDE WELT STEHT NIE (koordinator 4.12., gemessen von „form“: 120 von 120 Takten Regung aus `_pflanzGang`, `_kronenStreu`,
+    // `_tickVoxelChunkStreaming`; ein Bild an der Meister-Welt endete dreimal an der 60-s-Wand der Tür): trägt die Werkbank eine Frist
+    // (`__standBis`, gesetzt nur unter `folge --lebt`), taktet der Schuss bis zur Ruhe ODER zur Frist und nennt danach, was noch strömte
+    // (`__standStroemte` → `buehne.stroemte` in der Abnahme) — nie still, nie ohne Ende
+    const bis = window.__standBis || 0;
+    let n = 0;
+    let stroemte = null;
+    if (!r._weltSteht() && bis) {
+        while (!r._weltSteht() && performance.now() < bis) (await takt(), n++);
+        if (!r._weltSteht()) stroemte = `${(r._weltStand || {}).grund || "?"} (nach ${n} Takten an der Frist — die Welt lebt)`;
+    } else if (!r._weltSteht()) n = await __weltStehtNach(takt, max);
     if (st.timeOfDay !== uhr) r._uhrSetzen(uhr, "regler");
     // DER HIMMEL DES SCHUSSES (A9-n2): die Umgebung frisch aus der Stunde, die jetzt gilt (die Drift-Schwelle hielt sonst die
     // Malung des Boots: Belichtung Erst-Boot 0,9935, Zweit-Boot 0,9904), das Gemüt ruhig wie in der Bühne
@@ -349,7 +359,11 @@ async function weltStehtWarten(max) {
     await r._himmelFrisch();
     r._applyDayNightToScene();
     const W = r._weltStand || {};
-    if (!r._weltSteht()) throw new Error(`DIE WELT STEHT NICHT nach dem Himmel des Schusses: zuletzt brach sie: ${W.grund}`);
+    if (stroemte) window.__standStroemte = stroemte;
+    else if (!r._weltSteht()) {
+        if (!bis) throw new Error(`DIE WELT STEHT NICHT nach dem Himmel des Schusses: zuletzt brach sie: ${W.grund}`);
+        window.__standStroemte = `${W.grund} (nach dem Himmel des Schusses — die Welt lebt)`;
+    }
     return n;
 }
 
@@ -391,6 +405,8 @@ function buehne(o) {
     // setzt sie nie, die Grundstellung der Sitzung trägt sie zurück. Bis w14-lod-uebergang ging der Tag unter der Bühne nach der
     // Wanduhr weiter: lod.K2#1 (Radeon, 1–3 s Wanduhr je Schuss-Paar) drehte die Sonne zwischen zwei Schüssen derselben Pose, jede
     // Stufe der Sonne schob die Halm-Schatten der ganzen Wiese — im Stand 55 000 von 60 000 Pop-Pixeln je Schritt.
+    // was die Bühne der Welt nimmt, merkt sie sich beim ersten Mal (`__buehneAus` gibt es zurück)
+    if (!window.__buehneVor) window.__buehneVor = { tag: st.dayLengthMinutes };
     st.dayLengthMinutes = 1e12;
     // die Nässe der Bühne: `o.naesse` Sekunden des Worts (die Linse `werkbank licht --naesse`), sonst sein Ruhezustand
     r._naesseTakt(o?.naesse ?? 1e6);
@@ -422,6 +438,26 @@ function buehne(o) {
         if (buehnenTiere() < o.tiere) throw new Error(`DIE BÜHNE: ${buehnenTiere()} von ${o.tiere} Tieren stehen`);
     }
     return { saison: st.season, phase: st.seasonPhase, wetter: st.weather, tiere: buehnenTiere() };
+}
+
+// DIE BÜHNE GEHT (koordinator 4.12., die Welt der Folge LEBT): die Bühne gilt für die Takte eines Akts, nie dazwischen. `__buehneAus`
+// gibt der Welt zurück, was die Bühne hielt: den Gang des Tags (die Tag-Länge vor der ersten Bühne, sonst die des Spiels), das Jahr
+// (`autoSeason`), das Wetter (der Halt auf 0 wie im Spiel — Wetter-Zug und Welt-Akte der DSL gehen wieder) und die Bild- und
+// Wolken-Uhr (wieder Daten, der Takt schreibt sie weiter). Bis hier stand die Meister-Welt nach dem ersten Bild für immer auf der
+// Bühne — Uhr Mittag, Saison fest; Tages-, Verkehrs-, Nacht- und Jahres-Gesetze feuerten nie. Zurück: ob eine Bühne stand
+function buehneAus() {
+    const r = window.anazhRealm;
+    const st = r.state;
+    const vor = window.__buehneVor;
+    const S = window.__buehneUhr;
+    const gehalten = ["_bildZeit", "_wolkenZeit"].filter((u) => Object.getOwnPropertyDescriptor(r, u)?.get?.__buehne);
+    if (!vor && !gehalten.length) return false;
+    const tag = vor && vor.tag > 0 && vor.tag < 1e9 ? vor.tag : AnazhRealm.DAY_LENGTH_DEFAULT_MINUTES;
+    st.dayLengthMinutes = tag;
+    st.autoSeason = true;
+    if (st.weatherEffectTime < 0) st.weatherEffectTime = 0;
+    for (const u of gehalten) Object.defineProperty(r, u, { configurable: true, enumerable: true, writable: true, value: S ? S.T : 0 });
+    return true;
 }
 
 // DIE TIERE DER BÜHNE im Selbsttest (ohne Welt, Attrappen; Land nur östlich des Spielers): 50 Tiere stehen im Ring 15–60 m auf
@@ -484,6 +520,18 @@ function buehneSelbsttest() {
         window.__ortZeit = { uhr: 0.3, wetter: "foggy", saison: "autumn" };
         const amOrt = [uhr({}), r.state.weather, saison.at(-1), uhr({ uhr: 0.6, wetter: "sunny", saison: "winter" }), r.state.weather, saison.at(-1)];
         if (amOrt.join(" ") !== "0.3 foggy autumn 0.6 sunny winter") v.push(`die Zeit des Orts in der Bühne: ${amOrt.join(" ")}`);
+        // DIE BÜHNE GEHT: der Tag geht wieder in seiner Länge vor der Bühne, das Jahr läuft, der Halt des Wetters steht auf 0, die
+        // Bild-Uhr ist wieder ein Wert, den der Takt schreibt; ohne Bühne gibt es nichts zurück
+        Object.assign(r.state, { autoSeason: false, weatherEffectTime: -1e9 });
+        const A0 = global.AnazhRealm;
+        global.AnazhRealm = { DAY_LENGTH_DEFAULT_MINUTES: 24 }; // die Tag-Länge des Spiels (die Attrappe trug vor der Bühne keine)
+        window.__buehneUhr = { T: 12.5 };
+        Object.defineProperty(r, "_bildZeit", { configurable: true, get: Object.assign(() => 12.5, { __buehne: true }), set() {} });
+        const aus = buehneAus();
+        r._bildZeit = 99;
+        const nach = [aus, r.state.dayLengthMinutes, r.state.autoSeason, r.state.weatherEffectTime, r._bildZeit, buehneAus() && window.__buehneVor ? "gibt" : "-"].join(" "); // prettier-ignore
+        if (nach !== "true 24 true 0 99 gibt") v.push(`die Bühne geht: ${nach}`);
+        global.AnazhRealm = A0;
     } finally {
         global.window = w0;
     }
@@ -1071,6 +1119,8 @@ function ausgabeAufnahme(W, H, warm, opt) {
         // die Abnahme vor jedem Speichern, und den Täter (bauSatz 45 m, P06) sah niemand.
         const abnahme = (u8, W2, H2, m) => {
             m.buehne.weltTakte = weltTakte; // so viele Takte wartete der Schuss, bis die Welt stand (A9)
+            const strom = [window.__standRegler, window.__standStroemte].filter(Boolean).join(" · ");
+            if (strom) m.buehne.stroemte = strom; // die lebende Welt: was an der Frist noch strömte
             m.bild = window.__bildMasse(u8, W2, H2);
             if (wahl) m.wahl = wahl;
             // (der Schirm der Welt, `schirmRot`: die Zeilen ihres letzten Takts gegen die des Bilds)
@@ -2302,7 +2352,7 @@ module.exports = {
         `window.__uhrHalten = ${uhrHalten};` +
         require("./welt-boot.cjs").WARTEN_SEITE +
         `window.__weltStehtWarten = ${weltStehtWarten};` +
-        `window.__buehne = ${buehne};` +
+        `window.__buehne = ${buehne}; window.__buehneAus = ${buehneAus};` +
         `window.__halten = ${halten}; window.__halteQuellen = "spiegel zitter uhr tiere bewohner wagen leib".split(" ");` +
         `window.__membranOhneFilm = ${membranOhneFilm};` +
         `(${saisonFest})();`,

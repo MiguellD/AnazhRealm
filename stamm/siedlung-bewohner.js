@@ -854,21 +854,24 @@ class AnazhRealm_siedlung_bewohner {
         const plan = S.plan;
         const belegt = new Map(); // das Raster des Raums (`frei`): je Zelle x, z, x, z …
         // DIE GASSE BLEIBT FREI (mensch.K3 Staffel 2): kein Stand näher als `gasseFreiM` an der Mitte einer Straße oder eines
-        // Feldwegs des Plans — wer steht, steht am Rand, die Spuren der Gehenden (`spurM`) gehen an ihm vorbei
+        // Feldwegs des Plans — wer steht, steht am Rand, die Spuren der Gehenden (`spurM`) gehen an ihm vorbei. DIE FAHRBAHN IST
+        // KEIN STAND: die Gasse reicht so weit wie ihre Breite (`rd.w` / 2 + die Kapsel des Leibs, wenigstens `gasseFreiM`), und
+        // kein Stand gibt sie auf. Bis hier hielt jede Gasse 1,6 m von ihrer Mitte frei — die Straße des Dorfs ist 3,9–5 m breit —,
+        // und wer am Rand keinen fand, stand zuletzt IN ihr: an 8 Plänen (dorf 1 30 … 7 300) 257 Stände vor der Tür auf der
+        // Fahrbahn, 185 in der Gasse
         const gassen = [];
         const knoten = []; // die Knoten des Wege-Netzes (`_bewohnerNetz`: je Punkt der Straßen und Feldwege)
         for (const rd of (plan.roads || []).concat(plan.feldwege || []))
             for (let i = 0; i < (rd.pts || []).length; i++) {
                 const [a, e] = [rd.pts[i - 1], rd.pts[i]];
                 if (e && Number.isFinite(e.x) && Number.isFinite(e.z)) knoten.push({ x: S.ox + e.x, z: S.oz + e.z });
-                if (a && e) gassen.push([S.ox + a.x, S.oz + a.z, S.ox + e.x, S.oz + e.z]);
+                if (a && e) gassen.push([S.ox + a.x, S.oz + a.z, S.ox + e.x, S.oz + e.z, Math.max(BW.gasseFreiM, (rd.w || 0) / 2 + AnazhRealm.PLAYER_WALL_RADIUS)]); // prettier-ignore
             }
         // DIE NÄCHSTEN KNOTEN AUS DEM RASTER (Lehre 25: der billige Filter zuerst): je Zelle (`gasseZelleM` × 3) ihre Knoten; die
         // Frage eines Punkts geht Ring um Ring, bis seine n nächsten näher liegen als der nächste Ring — dieselben n wie die
         // Reihe über alle, nah zuerst. Bis w28-ziel-plan ordnete jede Probe eines Stands jeden Knoten des Plans (an der
         // Metropole 1 765), mit den Ständen der Bindung (bis zu drei mehr je Kopf) trug die Liste 135 statt 80 s Probe.
         const knotenRaster = AnazhRealm._knotenRaster;
-        const G2 = BW.gasseFreiM * BW.gasseFreiM;
         // DAS RASTER DER GASSEN (Lehre 25: der billige Filter zuerst, nie über alle): jede Gasse liegt in jeder Zelle
         // (`gasseZelleM`), die ihr Rahmen samt `gasseFreiM` deckt — die Frage eines Punkts liest nur die Gassen seiner Zelle, das
         // Urteil je Gasse ist dasselbe. Bis hier ging jede Frage jede Gasse des Plans durch: an der Stadt (`dorf 7 120`, 531
@@ -876,15 +879,11 @@ class AnazhRealm_siedlung_bewohner {
         const GZ = BW.gasseZelleM;
         const gassenRaster = new Map();
         for (const g of gassen) {
-            const [ax, az, ex, ez] = g;
-            for (
-                let i = Math.floor((Math.min(ax, ex) - BW.gasseFreiM) / GZ);
-                i <= Math.floor((Math.max(ax, ex) + BW.gasseFreiM) / GZ);
-                i++
-            )
+            const [ax, az, ex, ez, r] = g;
+            for (let i = Math.floor((Math.min(ax, ex) - r) / GZ); i <= Math.floor((Math.max(ax, ex) + r) / GZ); i++)
                 for (
-                    let j = Math.floor((Math.min(az, ez) - BW.gasseFreiM) / GZ);
-                    j <= Math.floor((Math.max(az, ez) + BW.gasseFreiM) / GZ);
+                    let j = Math.floor((Math.min(az, ez) - r) / GZ);
+                    j <= Math.floor((Math.max(az, ez) + r) / GZ);
                     j++
                 ) {
                     const k = i * 2097152 + j;
@@ -898,12 +897,12 @@ class AnazhRealm_siedlung_bewohner {
             if (!zelle) return false;
             const pkt = { minX: x, maxX: x, minZ: z, maxZ: z };
             return zelle.some(
-                ([ax, az, ex, ez]) =>
-                    x > Math.min(ax, ex) - BW.gasseFreiM &&
-                    x < Math.max(ax, ex) + BW.gasseFreiM &&
-                    z > Math.min(az, ez) - BW.gasseFreiM &&
-                    z < Math.max(az, ez) + BW.gasseFreiM &&
-                    this._streckeBoxAbstand2(pkt, ax, az, ex, ez) < G2
+                ([ax, az, ex, ez, r]) =>
+                    x > Math.min(ax, ex) - r &&
+                    x < Math.max(ax, ex) + r &&
+                    z > Math.min(az, ez) - r &&
+                    z < Math.max(az, ez) + r &&
+                    this._streckeBoxAbstand2(pkt, ax, az, ex, ez) < r * r
             );
         };
         // DER PUNKT VOR JEDER TÜR BLEIBT FREI (mensch.K3 Staffel 2): über ihn geht jeder hinein und hinaus (`vorM`). Die
@@ -1076,36 +1075,35 @@ class AnazhRealm_siedlung_bewohner {
             const masten = gang
                 ? (plan.laternen || []).filter((l) => l && !l.wand && Number.isFinite(l.x) && Number.isFinite(l.z))
                 : [];
-            for (const amRand of [true, false])
-                for (let v = 0; v < 40; v++) {
-                    // (die Bude nach ihrem Zug: der Wurf fällt in ihren Anteil an der Summe)
-                    let j = 0;
-                    for (let u = g.axis(`${v}:stand:markt`) * summe; j < vorn.length - 1 && u >= zug[j]; j++)
-                        u -= zug[j];
-                    const P = vorn[j];
-                    // DER KUNDE STEHT AN DER THEKE (leib-ruhe 4, BEWOHNER.kundeTiefM): der Punkt einer Runde liegt am nahen Rand der
-                    // Fläche vor der Bude, eine Armlänge tief und vor ihrer Theke (ohne den Saum seitlich, MARKT_GESETZ.seitM) — bis
-                    // hier stand er irgendwo in ihren 3,2 m (stadt-voll: 3,4–4,5 m vor der Mitte seiner Bude, bis 2,4 m neben ihr)
-                    const a =
-                        (g.axis(`${v}:quer:markt`) * 2 - 1) *
-                        (gang ? Math.max(0, P.halb[0] - FC.MARKT_GESETZ.seitM) : P.halb[0]);
-                    const b = gang
-                        ? -P.halb[1] + g.axis(`${v}:laengs:markt`) * Math.min(BW.kundeTiefM, 2 * P.halb[1])
-                        : (g.axis(`${v}:laengs:markt`) * 2 - 1) * P.halb[1];
-                    const [lx, lz] = [P.x + P.qx * a + P.fx * b, P.z + P.qz * a + P.fz * b];
-                    const [x, z] = [S.ox + lx, S.oz + lz];
-                    if (
-                        !FC.imPlatzStueck(plan, lx, lz, FC.MARKT_GESETZ.saumM, true) &&
-                        !masten.some((l) => Math.hypot(lx - l.x, lz - l.z) < mastR) &&
-                        (yield* frei(x, z, amRand, null, false, raumR))
-                    ) {
-                        const zu = { x: S.ox + P.zu.x, z: S.oz + P.zu.z };
-                        const st = { x, z, blick: Math.atan2(zu.x - x, zu.z - z), anker: zu, theke: P.stand };
-                        budeVon.set(st, P);
-                        return gang ? st : nimm(Object.assign(st, { gilt: amPlatzRand }), amRand);
-                    }
-                    yield;
+            const amRand = true;
+            for (let v = 0; v < 40; v++) {
+                // (die Bude nach ihrem Zug: der Wurf fällt in ihren Anteil an der Summe)
+                let j = 0;
+                for (let u = g.axis(`${v}:stand:markt`) * summe; j < vorn.length - 1 && u >= zug[j]; j++) u -= zug[j];
+                const P = vorn[j];
+                // DER KUNDE STEHT AN DER THEKE (leib-ruhe 4, BEWOHNER.kundeTiefM): der Punkt einer Runde liegt am nahen Rand der
+                // Fläche vor der Bude, eine Armlänge tief und vor ihrer Theke (ohne den Saum seitlich, MARKT_GESETZ.seitM) — bis
+                // hier stand er irgendwo in ihren 3,2 m (stadt-voll: 3,4–4,5 m vor der Mitte seiner Bude, bis 2,4 m neben ihr)
+                const a =
+                    (g.axis(`${v}:quer:markt`) * 2 - 1) *
+                    (gang ? Math.max(0, P.halb[0] - FC.MARKT_GESETZ.seitM) : P.halb[0]);
+                const b = gang
+                    ? -P.halb[1] + g.axis(`${v}:laengs:markt`) * Math.min(BW.kundeTiefM, 2 * P.halb[1])
+                    : (g.axis(`${v}:laengs:markt`) * 2 - 1) * P.halb[1];
+                const [lx, lz] = [P.x + P.qx * a + P.fx * b, P.z + P.qz * a + P.fz * b];
+                const [x, z] = [S.ox + lx, S.oz + lz];
+                if (
+                    !FC.imPlatzStueck(plan, lx, lz, FC.MARKT_GESETZ.saumM, true) &&
+                    !masten.some((l) => Math.hypot(lx - l.x, lz - l.z) < mastR) &&
+                    (yield* frei(x, z, amRand, null, false, raumR))
+                ) {
+                    const zu = { x: S.ox + P.zu.x, z: S.oz + P.zu.z };
+                    const st = { x, z, blick: Math.atan2(zu.x - x, zu.z - z), anker: zu, theke: P.stand };
+                    budeVon.set(st, P);
+                    return gang ? st : nimm(Object.assign(st, { gilt: amPlatzRand }), amRand);
                 }
+                yield;
+            }
             return null;
         };
         // der Stand auf dem Platz (ein gedrehtes Rechteck um seine Mitte, zur Mitte gewandt); ist er voll, der Rand des Platzes
@@ -1163,71 +1161,71 @@ class AnazhRealm_siedlung_bewohner {
                 return imK(stand(o.x, o.z, o.blick, amRand, zu), o, K);
             };
             // erst die Gruppe ganz, über den Platz und seinen Rand; trägt er sie nirgends, die kleinere — allein auch am Rand der
-            // Gassen. Erst am Rand der Gassen (Platz, sein Rand, die Gassen an ihm), dann auch in ihnen
-            for (let n = n0; n >= 1; n--)
-                for (const amRand of [true, false]) {
-                    for (let v = 0; v < 64; v++) {
-                        const lx = (g.axis(`${v}:quer:platz`) * 2 - 1) * pz.ex;
-                        const lz = (g.axis(`${v}:laengs:platz`) * 2 - 1) * pz.ez;
-                        const x = mx + lx * pc + lz * ps;
-                        const z = mz - lx * ps + lz * pc;
-                        const st = yield* imKreis(x, z, amRand, n);
-                        if (st) return st;
-                        yield;
-                    }
-                    for (let v = 0; v < 192; v++) {
-                        const rand = 0.6 + ((v >> 5) / 5) * BW.platzRandM * 0.5;
-                        const ex = pz.ex + rand;
-                        const ez = pz.ez + rand;
-                        let u = g.axis(`${v}:rand:platz`) * 4 * (ex + ez);
-                        let lx;
-                        let lz;
-                        if (u < 2 * ex) [lx, lz] = [u - ex, ez];
-                        else if ((u -= 2 * ex) < 2 * ez) [lx, lz] = [ex, u - ez];
-                        else if ((u -= 2 * ez) < 2 * ex) [lx, lz] = [ex - u, -ez];
-                        else [lx, lz] = [-ex, ez - (u - 2 * ex)];
-                        const x = mx + lx * pc + lz * ps;
-                        const z = mz - lx * ps + lz * pc;
-                        const st = yield* imKreis(x, z, amRand, n);
-                        if (st) return st;
-                        yield;
-                    }
-                    if (n > 1) continue;
-                    for (const rd of plan.roads || [])
-                        for (let i = 1; i < (rd.pts || []).length; i++) {
-                            const a = rd.pts[i - 1];
-                            const e = rd.pts[i];
-                            const l = Math.hypot(e.x - a.x, e.z - a.z);
-                            if (!(l > 0.5)) continue;
-                            const nx = -(e.z - a.z) / l;
-                            const nz = (e.x - a.x) / l;
-                            // das Stück fern vom Platz zieht keine Würfe (Lehre 25): sein Kasten im Raum des Platzes, um den Abstand
-                            // der Seite gewachsen, liegt weiter als `platzRandM` vom Rechteck — kein Punkt auf ihm steht am Platz
-                            const ecken = [a, e].map((q) => [S.ox + q.x - mx, S.oz + q.z - mz]);
-                            const [kx, kz] = [0, 1].map((m) =>
-                                ecken.map(([x, z]) => (m ? x * ps + z * pc : x * pc - z * ps))
-                            );
-                            const fernX = Math.max(0, Math.min(...kx) - pz.ex, -pz.ex - Math.max(...kx));
-                            const fernZ = Math.max(0, Math.min(...kz) - pz.ez, -pz.ez - Math.max(...kz));
-                            if (Math.hypot(fernX, fernZ) > BW.platzRandM + (rd.w || 3) / 2 + 0.81) continue;
-                            for (let v = 0; v < 12; v++) {
-                                const t = g.axis(`${i}:${v}:lauf:gasse`);
-                                const sd = g.axis(`${i}:${v}:seite:gasse`) < 0.5 ? -1 : 1;
-                                const qx = S.ox + a.x + (e.x - a.x) * t;
-                                const qz = S.oz + a.z + (e.z - a.z) * t;
-                                const o = (rd.w || 3) / 2 + 0.8;
-                                const x = qx + sd * nx * o;
-                                const z = qz + sd * nz * o;
-                                if (!amPlatz(x, z)) continue;
-                                if (yield* frei(x, z, amRand))
-                                    return stand(x, z, Math.atan2(-sd * nx, -sd * nz), amRand, {
-                                        x: qx - sd * nx * o,
-                                        z: qz - sd * nz * o,
-                                    });
-                                yield;
-                            }
-                        }
+            // Gassen (Platz, sein Rand, die Gassen an ihm), nie in ihnen
+            const amRand = true;
+            for (let n = n0; n >= 1; n--) {
+                for (let v = 0; v < 64; v++) {
+                    const lx = (g.axis(`${v}:quer:platz`) * 2 - 1) * pz.ex;
+                    const lz = (g.axis(`${v}:laengs:platz`) * 2 - 1) * pz.ez;
+                    const x = mx + lx * pc + lz * ps;
+                    const z = mz - lx * ps + lz * pc;
+                    const st = yield* imKreis(x, z, amRand, n);
+                    if (st) return st;
+                    yield;
                 }
+                for (let v = 0; v < 192; v++) {
+                    const rand = 0.6 + ((v >> 5) / 5) * BW.platzRandM * 0.5;
+                    const ex = pz.ex + rand;
+                    const ez = pz.ez + rand;
+                    let u = g.axis(`${v}:rand:platz`) * 4 * (ex + ez);
+                    let lx;
+                    let lz;
+                    if (u < 2 * ex) [lx, lz] = [u - ex, ez];
+                    else if ((u -= 2 * ex) < 2 * ez) [lx, lz] = [ex, u - ez];
+                    else if ((u -= 2 * ez) < 2 * ex) [lx, lz] = [ex - u, -ez];
+                    else [lx, lz] = [-ex, ez - (u - 2 * ex)];
+                    const x = mx + lx * pc + lz * ps;
+                    const z = mz - lx * ps + lz * pc;
+                    const st = yield* imKreis(x, z, amRand, n);
+                    if (st) return st;
+                    yield;
+                }
+                if (n > 1) continue;
+                for (const rd of plan.roads || [])
+                    for (let i = 1; i < (rd.pts || []).length; i++) {
+                        const a = rd.pts[i - 1];
+                        const e = rd.pts[i];
+                        const l = Math.hypot(e.x - a.x, e.z - a.z);
+                        if (!(l > 0.5)) continue;
+                        const nx = -(e.z - a.z) / l;
+                        const nz = (e.x - a.x) / l;
+                        // das Stück fern vom Platz zieht keine Würfe (Lehre 25): sein Kasten im Raum des Platzes, um den Abstand
+                        // der Seite gewachsen, liegt weiter als `platzRandM` vom Rechteck — kein Punkt auf ihm steht am Platz
+                        const ecken = [a, e].map((q) => [S.ox + q.x - mx, S.oz + q.z - mz]);
+                        const [kx, kz] = [0, 1].map((m) =>
+                            ecken.map(([x, z]) => (m ? x * ps + z * pc : x * pc - z * ps))
+                        );
+                        const fernX = Math.max(0, Math.min(...kx) - pz.ex, -pz.ex - Math.max(...kx));
+                        const fernZ = Math.max(0, Math.min(...kz) - pz.ez, -pz.ez - Math.max(...kz));
+                        if (Math.hypot(fernX, fernZ) > BW.platzRandM + (rd.w || 3) / 2 + 0.81) continue;
+                        for (let v = 0; v < 12; v++) {
+                            const t = g.axis(`${i}:${v}:lauf:gasse`);
+                            const sd = g.axis(`${i}:${v}:seite:gasse`) < 0.5 ? -1 : 1;
+                            const qx = S.ox + a.x + (e.x - a.x) * t;
+                            const qz = S.oz + a.z + (e.z - a.z) * t;
+                            const o = (rd.w || 3) / 2 + 0.8;
+                            const x = qx + sd * nx * o;
+                            const z = qz + sd * nz * o;
+                            if (!amPlatz(x, z)) continue;
+                            if (yield* frei(x, z, amRand))
+                                return stand(x, z, Math.atan2(-sd * nx, -sd * nz), amRand, {
+                                    x: qx - sd * nx * o,
+                                    z: qz - sd * nz * o,
+                                });
+                            yield;
+                        }
+                    }
+            }
             return null;
         };
         // der Stand im Ring vor der Tür (`wort` trennt den Heim-Stand von der Station des Werks) am Rand der Gasse, sonst in ihr
@@ -1242,11 +1240,12 @@ class AnazhRealm_siedlung_bewohner {
             const tuer = { x: tx + ux * BW.vorM, z: tz + uz * BW.vorM }; // der Punkt vor der Tür: dort geht jeder Weg hinein
             // (die Maße des Rings: BEWOHNER.ring — dieselbe Tafel liest gate:kreatur-takt zielplan als Schranke eines Stands). Der Gast (`nurRand`) geht am Rand ALLE Ringe bis an die Schranke: bis hier endete er nach `amRand` Versuchen (±9 m), an der 9,3-m-Gasse vor gasthaus #846868 (die Stadt dorf 7 30) fand 19 von 22 keinen Stand, kein Fremder kam an (zielplan) // prettier-ignore
             const RG = BW.ring;
-            // (zuletzt, wo der Plan vor der Tür nur Spur trägt, steht er dort wie die Wache ihn lässt — der Wagen hält vor ihm,
-            // `_bewohnerStandPruefen`; am Plan „dorf 8 300“ (node) drei Leute des Hauses #614620, 502 von 784 Punkten binnen 12 m Spur)
-            const phasen = nurRand ? [[true, true]] : [[true, true], [false, true], [false, false]]; // prettier-ignore
-            for (const [amRand, spurFrei] of phasen)
-                for (let v = 0; v < (amRand && !nurRand ? RG.amRand : RG.alle); v++) {
+            // (zuletzt, wo der Plan vor der Tür nur Spur trägt, steht er am Rand der Spur wie die Wache ihn lässt — der Wagen hält
+            // vor ihm, `_bewohnerStandPruefen`; am Plan „dorf 8 300“ (node) drei Leute des Hauses #614620, 502 von 784 Punkten binnen
+            // 12 m Spur) — nie auf der Fahrbahn, nie in der Gasse: alle Ringe am Rand
+            const amRand = true;
+            for (const spurFrei of nurRand ? [true] : [true, false])
+                for (let v = 0; v < RG.alle; v++) {
                     const stufe = Math.floor(v / RG.jeStufe);
                     const rr = RG.vor0M + stufe * RG.stufeM + g.axis(wort + "vor" + v) * RG.streuM;
                     const th = (g.axis(wort + "quer" + v) * 2 - 1) * RG.winkelRad;
@@ -1270,15 +1269,16 @@ class AnazhRealm_siedlung_bewohner {
                 }
             return null;
         };
-        // der Stand im Acker F (fachwerk: die lange Achse des Ackers längs cos/sin seines phi)
+        // der Stand im Acker F (fachwerk `flurErdbau`: die lange Achse ex längs (cos φ, −sin φ), welt = mitte + (lx·c + lz·s,
+        // −lx·s + lz·c) — bis hier drehte der Stand den Acker gegen den Plan: an schmalen Streifen stand er neben ihm)
         const feldStand = function* (g, F) {
             const c = Math.cos(F.phi || 0);
             const s = Math.sin(F.phi || 0);
             for (let v = 0; v < 32; v++) {
                 const lx = (g.axis(`${v}:quer:feld`) * 2 - 1) * F.ex * 0.85;
                 const lz = (g.axis(`${v}:laengs:feld`) * 2 - 1) * F.ez * 0.85;
-                const x = S.ox + F.cx + lx * c - lz * s;
-                const z = S.oz + F.cz + lx * s + lz * c;
+                const x = S.ox + F.cx + lx * c + lz * s;
+                const z = S.oz + F.cz - lx * s + lz * c;
                 if (yield* frei(x, z)) return nimm({ x, z, blick: g.axis("fdreh") * Math.PI * 2 });
                 yield;
             }
@@ -1412,7 +1412,7 @@ class AnazhRealm_siedlung_bewohner {
             if (!T) return null;
             const tuer = { x: T.ex + T.ux * BW.vorM, z: T.ez + T.uz * BW.vorM };
             const stelle = (A) => [T.ex + T.ux * A.vor - T.uz * A.quer, T.ez + T.uz * A.vor + T.ux * A.quer];
-            const stand = (x, z, kn, rang) => nimm({ x, z, blick: Math.atan2(-T.ux, -T.uz), anker: { x: T.tx, z: T.tz }, reihe: rang, ...(knoten.length && { tuerVor: tuer, tuerKnoten: kn }) }, false); // prettier-ignore
+            const stand = (x, z, kn, rang) => nimm({ x, z, blick: Math.atan2(-T.ux, -T.uz), anker: { x: T.tx, z: T.tz }, reihe: rang, ...(knoten.length && { tuerVor: tuer, tuerKnoten: kn }) }); // prettier-ignore
             let B = reihenBlock.get(i);
             if (!B) {
                 // (die Lage des Blocks gilt für alle — kein Stand eines Einzelnen, `seine`, entscheidet sie)
@@ -1425,7 +1425,7 @@ class AnazhRealm_siedlung_bewohner {
                             const st = [];
                             for (const A of KC.andachtBlock(r, vor, quer)) {
                                 const [x, z] = stelle(A);
-                                if (!(yield* frei(x, z, false, tuer, false, RAUM_REIHE, B.eigene))) break;
+                                if (!(yield* frei(x, z, true, tuer, false, RAUM_REIHE, B.eigene))) break;
                                 st.push({ x, z, kn: freiKnoten, rang: st.length + 1 });
                             }
                             if (st.length < r * R.je) continue;
@@ -1449,7 +1449,7 @@ class AnazhRealm_siedlung_bewohner {
             for (; B.k < 60; B.k++) {
                 const A = KC.andachtPlatz(B.k);
                 const [x, z] = stelle({ vor: A.vor + B.vor, quer: A.quer + B.quer });
-                if (yield* frei(x, z, false, tuer, false, RAUM_REIHE, B.eigene))
+                if (yield* frei(x, z, true, tuer, false, RAUM_REIHE, B.eigene))
                     return (B.k++, B.eigene.add(`${x},${z}`), stand(x, z, freiKnoten, 1000 + B.k));
                 yield;
             }
@@ -1892,7 +1892,8 @@ class AnazhRealm_siedlung_bewohner {
                 kand.map((b) => b.orte.tuer),
                 nHaus,
                 P,
-                tageDerTat
+                tageDerTat,
+                R.tat
             ).map((i) => kand[i])) {
                 const st = yield* postenStand(this._rollGenome(wer.seed, rolle), P);
                 if (!st) {
@@ -2015,6 +2016,7 @@ class AnazhRealm_siedlung_bewohner {
             }
             for (const b of L) b.orte.einkaufRunde = R;
         }
+        this._kultbauPlaetze(S, liste, orte, tuerVon);
         this._scheuneAnlegen(S, liste, tueren);
         this._stoffstromAnlegen(S, liste);
         S.listeRest = 0;
@@ -3815,6 +3817,14 @@ class AnazhRealm_siedlung_bewohner {
         if (!KC || typeof KC.spielProgramm !== "function") return AnazhRealm._kernPflichtBruch("koerper:spielProgramm");
         const tag = Math.floor(this._weltTag());
         this._tagesWocheTakt(S); // DIE WOCHE (koerper TAGES_GESETZ.woche): der Tag der Welt in jedem Plan, vor dem Programm des Abends
+        // DER TAG DER FLUR (`_flurTag`): je Tag des Ackerjahrs (phyto `ackerTage`, die EINE Uhr des Jahrs `seasonPhase`)
+        const PC = globalThis.__phytoCore;
+        const jt = this._gelaende().ort.klimaHeute.jahrTage;
+        const ft = Math.floor(PC.ackerTage(this.state.seasonPhase || 0, jt));
+        if (S.flurTage !== ft || S.flurListe !== S.liste) {
+            [S.flurTage, S.flurListe] = [ft, S.liste];
+            this._flurTag(S, ft, jt);
+        }
         const sek = this._bewohnerStundeSek();
         if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
@@ -3830,12 +3840,14 @@ class AnazhRealm_siedlung_bewohner {
     // Zeitverwendung der Stadt (koerper `tagesAtus`: je Mensch ab 15 J die Kette seines Tags gegen die Zeile der Erhebung, BLS ATUS
     // 2025) an höchstens `erwachsene` Erwachsenen, die größte Abweichung je Kategorie ≤ 0,2, ≥ 12 Akte, die Stadt ≥ 1 000 Bewohner;
     // mensch.kopplung.sport S1 — der Anteil im Spiel am Abend (koerper `tagesSpielAnteil`, die Stunden der Station 17,5–21 Uhr) an
-    // höchstens `alle` Menschen jeden Alters, Soll 5–15 %, und die Wahl folgt dem Alter (das Kind spielt öfter als der Erwachsene).
+    // höchstens `alle` Menschen jeden Alters, Soll 5–15 %, und die Wahl folgt dem Alter (das Kind spielt öfter als der Erwachsene);
+    // mensch.kultur.glaube S1 — an denselben je Tag, wer zu seiner Messe im Kultbau ist (koerper `tagesGottesdienstZahl`).
     _tagesWocheTakt(S) {
         const KC = window.__koerperCore;
-        if (!KC || typeof KC.tagesAtus !== "function" || typeof KC.tagesSpielAnteil !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesAtus"); // prettier-ignore
+        if (!KC || typeof KC.tagesAtus !== "function" || typeof KC.tagesSpielAnteil !== "function" || typeof KC.tagesGottesdienstZahl !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesAtus"); // prettier-ignore
         const L = S.liste;
         if (!L || !L.length) return;
+        this._jagdWoche();
         const tag = Math.floor(+(this.state.worldMeta && this.state.worldMeta.tag) || 0);
         if (S.wocheTag !== tag || S.wocheListe !== L) for (const b of L) b.orte.tag = tag;
         S.wocheTag = tag;
@@ -3847,7 +3859,7 @@ class AnazhRealm_siedlung_bewohner {
                 L.filter((b) => b.rolle !== "kind" && b.orte.jahre >= 15),
                 N0.erwachsene
             );
-            S.wocheNerv = { erw, alle: zieh(L, N0.alle), tag0: tag, k: 0, atus: null, spiel: null };
+            S.wocheNerv = { erw, alle: zieh(L, N0.alle), tag0: tag, k: 0, atus: null, spiel: null, glaube: null };
         }
         const N = S.wocheNerv;
         if (!N || N.k < 0) return;
@@ -3861,8 +3873,11 @@ class AnazhRealm_siedlung_bewohner {
         } else if (N.k < nA + nS) {
             const [P, T] = stueck(N.alle, N.k - nA);
             N.spiel = KC.tagesSpielAnteil(P, T, [17.5, 18, 18.5, 19, 19.5, 20, 20.5, 21], N.spiel && N.spiel.summe);
+        } else {
+            const [P, T] = stueck(N.alle, N.k - nA - nS);
+            N.glaube = KC.tagesGottesdienstZahl(P, T, N.glaube && N.glaube.summe);
         }
-        if (++N.k < nA + nS) return;
+        if (++N.k < nA + 2 * nS) return;
         N.k = -1;
         const [A, Sp, wo] = [N.atus, N.spiel, String(S.plan.seed >>> 0)];
         S.wocheAtus = A;
@@ -3871,14 +3886,94 @@ class AnazhRealm_siedlung_bewohner {
         // im Bau: Tage, Akte, die Liste)
         const pz = (v) => (Number.isFinite(v) ? 100 * v : null);
         this._sprosse("mensch.geist.tag", 2, [{ wort: "akte_stunde_atus_profil_pct", wert: pz(A.abweichung), richtung: "≤", soll: 20, einheit: "%" }], wo, { tage: A.tage, akte: A.akte, gefolgt: L.length, kat: A.kat, freiAnteil: A.freiAnteil, stichprobe: N.erw.length }); // prettier-ignore
-        // mensch.nahrung.tier S2 (der Teil des Dorfs): die Jagden je Tag im Mittel der Woche — je Jäger der Liste seine Tage der Tat
-        // (koerper `tagesFrei`); „Wildbestand sinkt“ ist der letzte ganze Tag der Jagd (`_jagdTagZuletzt`, die EINE Buchung `_wildJagd`):
-        // der Bestand der bejagten Reviere vor der ersten Jagd des Tags gegen den am Morgen danach (das Maß ≥ 1 Kopf ist ein Vorschlag
-        // ans Buch, das keins nennt); ohne ganzen Tag der Jagd hat das Wort keine Zahl und reißt
-        const WB = this._jagdTagZuletzt;
-        const tat = (rolle) => L.filter((b) => b.rolle === rolle).reduce((n, b) => n + [0, 1, 2, 3, 4, 5, 6].filter((d) => !KC.tagesFrei(b.same, rolle, Object.assign({}, b.orte, { tag: N.tag0 + d }))).length, 0) / 7; // prettier-ignore
-        if (L.some((b) => b.rolle === "jaeger")) this._sprosse("mensch.nahrung.tier", 2, [{ wort: "jagden_je_tag", wert: tat("jaeger"), richtung: "≥", soll: 1, einheit: "zahl" }, { wort: "wildbestand_sinkt", wert: WB ? WB.vorher - WB.nachher : null, richtung: "≥", soll: 1, einheit: "zahl" }], wo, { jaeger: L.filter((b) => b.rolle === "jaeger").length, fischfangJeTag: tat("fischer"), jagdTag: WB || null }); // prettier-ignore
+        // mensch.kultur.glaube S1: zur Stunde des Gottesdienstes je Tag der Woche die Menschen im Kultbau — der Festtag (der Tag mit
+        // den meisten) gegen den Median der übrigen sechs (ein leerer Werktag zählt als 1: das Maß bleibt endlich)
+        const G = N.glaube;
+        const tg = Object.keys(G.n).sort((a, b) => (G.jeTag[b] || 0) - (G.jeTag[a] || 0));
+        const [fest, werk] = [
+            G.jeTag[tg[0]] || 0,
+            tg
+                .slice(1)
+                .map((t) => G.jeTag[t] || 0)
+                .sort((a, b) => a - b),
+        ];
+        const wMed = werk.length ? werk[werk.length >> 1] : 0;
+        this._sprosse("mensch.kultur.glaube", 1, [{ wort: "glaeubigen_kultbau_pct", wert: pz(fest / (G.n[tg[0]] || 1)), richtung: "≥", soll: 30, einheit: "%" }, { wort: "festtag_x", wert: fest / Math.max(1, wMed), richtung: "≥", soll: 3, einheit: "×" }], wo, { festtag: +tg[0], imKultbau: fest, werktagMedian: wMed, proben: G.n[tg[0]], mitPlatz: L.filter((b) => b.orte.kultbau).length, leute: L.length }); // prettier-ignore
         this._sprosse("mensch.kopplung.sport", 1, [{ wort: "anteil_spiel_min_pct", wert: pz(Sp.anteil), richtung: "≥", soll: 5, einheit: "%" }, { wort: "anteil_spiel_max_pct", wert: pz(Sp.anteil), richtung: "≤", soll: 15, einheit: "%" }], wo, { kind: pz(Sp.kind), erwachsen: pz(Sp.erwachsen), kindJeErwachsener: Sp.erwachsen > 0 ? Sp.kind / Sp.erwachsen : null, proben: Sp.n }); // prettier-ignore
+    }
+    // DER TAG DER FLUR (Meisterkarte 2 mensch.nahrung.hand S3 „50 Bewohner arbeiten sichtbar; Erntetag gegen Foto ≤ 65 %; Fläche je
+    // Stunde ± 30 %“): am Tag `tage` des Ackerjahrs nennt fachwerk `flurArbeit` die Tat (Pflug, Ernte) und je Acker, wie viele Köpfe
+    // an ihm arbeiten — die Feldarbeiter der Liste (beruf „feld“; die Gespanne: die Höfe des Plans, `flur.hoefe`) gehen DORTHIN,
+    // nie an einen Acker eigener Rechnung: die ersten `personen` an den ersten Acker des Abschnitts, in Reihen quer über ihn
+    // (koerper TAGES_GESETZ.flur), den Blick längs seiner langen Achse; ihr Werk trägt die Tat (`flur`), der Kern hält ihren Tag
+    // (`_tagesWendenOrt`). Ohne Tat steht jeder am Acker seiner Bindung (`feldWerk`). Am Erntetag nennt die Zeile die Fläche je
+    // Stunde: das Tagwerk der Köpfe (FLUR_GESETZ.arbeit.ernteHaTag) durch ihre Stunden der Arbeit am Acker (koerper `tagesPlan`)
+    // gegen das Tagwerk durch den Erntetag der Quelle (flur.stundenH); „Erntetag gegen Foto“ urteilt der Blind-Richter am Bild.
+    // → flurArbeit oder null (kein Acker).
+    _flurTag(S, tage, jahrTage) {
+        const [FC, KC, PC] = [window.__fachwerkCore, window.__koerperCore, globalThis.__phytoCore];
+        if (!FC || typeof FC.flurArbeit !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:flurArbeit");
+        const [L, plan] = [S.liste, S.plan];
+        if (!L || !plan || !plan.felder || !plan.felder.length) return null;
+        // (die Leute des Tags: wer heute am Werk ist — wessen Tag frei ist (koerper `tagesFrei`), zählt nicht als Kopf der Flur)
+        const alle = L.filter((b) => b.beruf === "feld");
+        for (const b of alle) if (!b.feldWerk) b.feldWerk = b.orte.werk;
+        const leute = alle.filter((b) => !KC.tagesFrei(b.same, b.rolle, Object.assign({}, b.orte, { werk: Object.assign({}, b.feldWerk, { flur: "flur" }) }))); // prettier-ignore
+        for (const b of alle) if (!leute.includes(b)) b.orte.werk = b.feldWerk;
+        const st = PC.ACKER_GESETZ.frucht.stuetzen;
+        const kal = { jahrTage, reifTag: st[st.length - 1][0], leute: leute.length, gespanne: (plan.flur && plan.flur.hoefe) || 0 }; // prettier-ignore
+        const A = FC.flurArbeit(plan.felder, tage, kal);
+        const R = KC.TAGES_GESETZ.flur;
+        let k = 0;
+        for (const e of A.je) {
+            const F = plan.felder[e.feld];
+            const [c, s] = [Math.cos(F.phi || 0), Math.sin(F.phi || 0)];
+            const quer = Math.max(0, F.ez - R.randM);
+            const jeReihe = Math.max(1, Math.floor((2 * quer) / R.abstandM) + 1);
+            for (let h = 0; h < e.personen && k < leute.length; h++, k++) {
+                const [r, q] = [Math.floor(h / jeReihe), h % jeReihe];
+                const nq = Math.min(jeReihe, e.personen - r * jeReihe);
+                const lz = (q - (nq - 1) / 2) * R.abstandM;
+                const lx = Math.min(F.ex - R.randM, -F.ex + R.randM + r * R.reiheM);
+                const [x, z] = [S.ox + F.cx + lx * c + lz * s, S.oz + F.cz - lx * s + lz * c];
+                const b = leute[k];
+                const w = b.orte.werk;
+                if (!(w && w.flur === A.tat && w.x === x && w.z === z)) b.orte.werk = { x, z, blick: Math.atan2(c, -s), feld: e.feld, flur: A.tat }; // prettier-ignore
+            }
+        }
+        for (; k < leute.length; k++) leute[k].orte.werk = leute[k].feldWerk;
+        if (A.tat !== "ernte" || !A.personen) return A;
+        // die Stunden der Arbeit am Acker (je Viertelstunde das Ziel seiner Kette, der EINE Leser `tagesZiel`) und wer um 10 Uhr dort arbeitet
+        const [am, ha] = [leute.slice(0, A.personen), FC.FLUR_GESETZ.arbeit.ernteHaTag];
+        let [stunden, um10] = [0, 0];
+        for (const b of am) {
+            const [o, K] = [b.orte, KC.tagesKette(b.same, b.rolle, b.orte, 0, false, () => 0)]; // (die Kette ohne Weg: die Stunden am Acker)
+            for (let v = 0; v < 96; v++) {
+                const p = KC.tagesZiel(K, v / 4);
+                if (p.ort === o.werk && p.akt === "arbeit") [stunden, um10] = [stunden + 0.25, um10 + (v === 40)];
+            }
+        }
+        const [ist, soll] = [stunden > 0 ? (ha * am.length) / stunden : 0, ha / R.stundenH];
+        this._sprosse("mensch.nahrung.hand", 3, [{ wort: "erntetag_foto_pct", wert: null, richtung: "≤", soll: 65, einheit: "%" }, { wort: "flaeche_stunde_abw_pct", wert: (100 * Math.abs(ist - soll)) / soll, richtung: "≤", soll: 30, einheit: "%" }], String(plan.seed >>> 0), { tag: A.tag, fenster: A.fenster, personen: A.personen, aecker: A.je.length, um10, haStunde: ist, haStundeSoll: soll, stundenJeKopf: stunden / am.length, leute: leute.length }); // prettier-ignore
+        return A;
+    }
+    // DIE JAGDEN DER WOCHE (mensch.nahrung.tier S2 „8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt“) aus den TREFFERN, nie aus dem
+    // Plan: je geschlossenem Tag der Jagd (`_jagdTagZuletzt`, die EINE Buchung `_wildJagd` legt ihn ab) die Jagden, die den Bestand
+    // erreichten, und sein Sinken (vorher − nachher je bejagtem Revier); über die letzten 7 Tage der Welt — ein Tag ohne Jagd zählt
+    // 0 (die Spanne vom ersten zum letzten Tag im Fenster). Das Maß des Sinkens (≥ 1 Kopf) ist ein Vorschlag ans Buch, das keins
+    // nennt. Je neuem Tag EINE Zeile; ohne geschlossenen Tag keine.
+    _jagdWoche() {
+        const WB = this._jagdTagZuletzt;
+        if (!WB || WB === this._jagdWocheZuletzt) return;
+        this._jagdWocheZuletzt = WB;
+        const W = (this._jagdWocheTage = (this._jagdWocheTage || []).filter(
+            (t) => t.tag > WB.tag - 7 && t.tag !== WB.tag
+        ));
+        W.push(WB);
+        const spanne = WB.tag - Math.min(...W.map((t) => t.tag)) + 1;
+        const jagden = W.reduce((n, t) => n + t.jagden, 0);
+        const sinkt = W.reduce((n, t) => n + t.vorher - t.nachher, 0);
+        this._sprosse("mensch.nahrung.tier", 2, [{ wort: "jagden_je_tag", wert: jagden / spanne, richtung: "≥", soll: 1, einheit: "zahl" }, { wort: "wildbestand_sinkt", wert: sinkt, richtung: "≥", soll: 1, einheit: "zahl" }], "welt", { tage: spanne, jagden, beute: W.reduce((n, t) => n + t.beute, 0), reviere: WB.reviere, vorher: WB.vorher, nachher: WB.nachher, tag: WB.tag }); // prettier-ignore
     }
     // DAS PROGRAMM DES TAGS an der Siedlung S: das Feld ist der Platz ihres Plans (seine lange Achse, `randM` und der Ring der Zuschauer
     // innerhalb seines Rechtecks), die Gäste wählt der Kern (`spielGaesteWahl`: wer seinen Abend auf ihm hat — die Bindung `abend` —, und
@@ -4616,6 +4711,18 @@ class AnazhRealm_siedlung_bewohner {
     // Weg, aus dem Samen). null: kein Weg (laut, `_bewohnerStrecke`). Seine zwei Leser: der Gang (`_bewohnerWeg`) und die
     // Gehzeit der Kette seines Tags (`_bewohnerPfadM`) — EIN Weg, den der Leib geht und den die Kette misst.
     _bewohnerPfad(S, b, von, ziel) {
+        // DER WEG DURCH DIE TÜR EINES BAUS (`durch`: der Platz im Schiff, `_kultbauPlaetze`): wer zu ihm geht, geht über den Punkt
+        // vor der Tür und die Tür hinein, wer von ihm geht, auf demselben Weg hinaus — die Strecke liegt draußen
+        if ((ziel && ziel.durch) || (von && von.durch && von !== ziel)) {
+            const [ein, aus] = [ziel && ziel.durch, von && von.durch && von !== ziel ? von.durch : null];
+            const [a, e] = [aus ? aus[0] : von, ein ? ein[0] : ziel];
+            const spur = (((b.same >>> 8) & 255) / 255 - 0.5) * 2 * AnazhRealm.BEWOHNER.spurM;
+            const strecke = a === e ? [] : this._bewohnerStrecke(S, a, e, spur, Math.sign(spur), true, b);
+            if (!strecke) return null;
+            const pts = (aus ? [aus[1], aus[0]] : []).concat(strecke);
+            if (ein) pts.push(ein[1], ziel);
+            return pts;
+        }
         const o = b.orte;
         const [lx, lz, px, pz] = o.ein ? [o.ein.x - o.tuer.x, o.ein.z - o.tuer.z, von.x - o.tuer.x, von.z - o.tuer.z] : [0, 0, 0, 0]; // prettier-ignore
         const L2 = lx * lx + lz * lz, t = L2 > 0 && von !== o.tuer ? (px * lx + pz * lz) / L2 : -1, hof = t > -0.05 && t < 1 && (px * lz - pz * lx) ** 2 < 2.25 * L2; // prettier-ignore
@@ -6436,6 +6543,55 @@ class AnazhRealm_siedlung_bewohner {
         S.listeRest = 0;
     }
 
+    // DIE PLÄTZE IM SCHIFF (mensch.kultur.glaube S1, koerper `schiffPlaetze` · `_tagesGottesdienst`): je Ort des Plans, der Andacht
+    // bietet (koerper `tagesOrte` bietet.andacht — Kirche, Kapelle, Tempel), seine Plätze in den Reihen seines Baus: von der Tür
+    // (ihr Punkt und ihre Richtung, `tuerVon`) so tief und so breit, wie der Grundriss (`sl.obb`) reicht, jeder zum Altar gewandt;
+    // jeder Mensch der Liste bekommt den freien Platz im Bau nahe seiner Tür (`orte.kultbau`, sein Weg geht durch die Tür,
+    // `durch`) und seine Messe (`messe`: ist das Schiff in der ersten voll, die nächste der Folge, koerper
+    // TAGES_GESETZ.gottesdienst.messen) — so viele, wie Reihen × Messen tragen; wer keinen hat, geht am Festtag nicht (der Kern liest
+    // `orte.kultbau`). Bis hier stand an keinem Tag ein Mensch im Kultbau: die Andacht des Abends steht vor dem Portal, die
+    // Station las im Schiff 0. (Die Kirche der Stadt „dorf s 300“ trägt 192–312 Plätze für 1 352–1 420 Leute, node.)
+    _kultbauPlaetze(S, liste, orte, tuerVon) {
+        const KC = window.__koerperCore;
+        if (typeof KC.schiffPlaetze !== "function") return AnazhRealm._kernPflichtBruch("koerper:schiffPlaetze");
+        const bauten = [];
+        for (const o of orte) {
+            const T =
+                o.bietet && o.bietet.andacht > 0 && o.art !== "platz" && o.art !== "feld" ? tuerVon.get(o.slot) : null;
+            const B = T && T.sl.obb;
+            if (!B) continue;
+            const [c, sn] = [Math.cos(B.phi || 0), Math.sin(B.phi || 0)];
+            const drin = (x, z) => {
+                const [dx, dz] = [x - S.ox - B.cx, z - S.oz - B.cz];
+                return Math.abs(dx * c - dz * sn) <= B.ex && Math.abs(dx * sn + dz * c) <= B.ez;
+            };
+            // (die Tiefe auf der Achse der Tür hinein, die halbe Breite quer in ihrer Mitte — je 0,25 m, bis der Grundriss endet)
+            const strahl = (x, z, dx, dz) => {
+                let t = 0;
+                while (t < 400 && drin(x + dx * (t + 0.25), z + dz * (t + 0.25))) t += 0.25;
+                return t;
+            };
+            const tief = strahl(T.tx, T.tz, -T.ux, -T.uz);
+            const [mx, mz] = [T.tx - (T.ux * tief) / 2, T.tz - (T.uz * tief) / 2];
+            const halb = Math.min(strahl(mx, mz, -T.uz, T.ux), strahl(mx, mz, T.uz, -T.ux));
+            const tuer = { x: T.tx, z: T.tz };
+            const durch = [
+                { x: T.tx + T.ux * AnazhRealm.BEWOHNER.vorM, z: T.tz + T.uz * AnazhRealm.BEWOHNER.vorM },
+                tuer,
+            ];
+            const blick = Math.atan2(-T.ux, -T.uz);
+            const plaetze = KC.schiffPlaetze(tief, halb).map((p) => ({ x: T.tx - T.ux * p.tief - T.uz * p.quer, z: T.tz - T.uz * p.tief + T.ux * p.quer, blick, anker: tuer, durch })); // prettier-ignore
+            if (plaetze.length) bauten.push({ tuer, plaetze, k: 0, n: plaetze.length * KC.TAGES_GESETZ.gottesdienst.messen.length }); // prettier-ignore
+        }
+        if (!bauten.length) return;
+        const fern = (b, K) => Math.hypot(b.orte.tuer.x - K.tuer.x, b.orte.tuer.z - K.tuer.z);
+        const nah = (b) => Math.min(...bauten.map((K) => fern(b, K)));
+        for (const b of liste.slice().sort((p, q) => nah(p) - nah(q))) {
+            const K = bauten.filter((K) => K.k < K.n).sort((P, Q) => fern(b, P) - fern(b, Q))[0];
+            b.orte.kultbau = K ? Object.assign({ messe: Math.floor(K.k / K.plaetze.length) }, K.plaetze[K.k++ % K.plaetze.length]) : null; // prettier-ignore
+        }
+    }
+
     // DIE SPUREN DES PLANS (`_bewohnerListe` frei): das Raster der Spuren jeder freien Strecke des Netzes der Wagen (fachwerk
     // `verkehrsBoden`, `plan.verkehr`) in der Form, die `_verkehrAufSpur` liest (je Zelle `rasterM` die Stücke a, b und ihr
     // Ausscheren 0) — die Liste fragt das EINE Gesetz der Fahrbahn, bevor der Verkehr der Stadt steht (`_verkehrAnlegen` baut
@@ -6839,7 +6995,7 @@ AnazhRealm.BEWOHNER = Object.freeze({
     auswegM: 3,
     // DER RING EINES STANDS VOR EINER TÜR (`_bewohnerListe` ringStand): Versuch v liegt vor0M + ⌊v / jeStufe⌋ · stufeM (+ bis streuM
     // aus dem Samen) von der Tür, im Winkel bis winkelRad (80°) zu beiden Seiten ihrer Richtung, nie näher als vorMinM an ihrer Wand
-    // (der Saum des Grundrisses samt Kapsel); amRand Versuche am Rand der Gasse, dann alle. Seine Schranke: der größte Radius.
+    // (der Saum des Grundrisses samt Kapsel); alle am Rand der Gasse (erst frei von der Spur, dann an ihr). Seine Schranke: der größte Radius.
     // Bis w28-stadt-grammatik standen die Zahlen im Rumpf der Schleife, und die Linse des Ziel-Plans las einen eigenen Ring
     // (20 m, der Wirt reicht bis 30,8 m).
     ring: Object.freeze({
@@ -6849,7 +7005,6 @@ AnazhRealm.BEWOHNER = Object.freeze({
         winkelRad: 1.4,
         vorMinM: 0.6,
         jeStufe: 8,
-        amRand: 64,
         alle: 128,
     }),
     spurAuswegM: 15,

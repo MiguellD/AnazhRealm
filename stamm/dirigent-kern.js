@@ -2509,6 +2509,7 @@ class AnazhRealm {
     // reist: recipes.json), sonst für jede Glut (Brenn-Fläche > 0) das Herdfeuer des Gesetzbuchs, sonst für ein Haus mit wachem
     // Glas (`_fensterVon`, nacht-fenster-glas) das Fenster des Gesetzbuchs. null: keine Leuchtquelle.
     _lichtDatum(entry) {
+        if (entry && entry._netz && this._laterneDunkel(entry)) return null; // die Leitung getrennt: kein Licht (mensch.netz.stoffwechsel S1)
         const FC = globalThis.__fachwerkCore;
         const L = this._lichtDatumDerGestalt(entry);
         if (L) return L;
@@ -2696,7 +2697,7 @@ function _stammZonen(Ziel, zonen) {
 // gelesen. Bei Version-Bumps nur HIER editieren + parallel zu
 // `package.json`/`index.html` mitziehen (Doku-Disziplin).
 // V18.491.88 — vehicle LEHREN Host-Leser/Chat (Spiegel porta-messen); iframe-Crossfade = Redesign later.
-AnazhRealm.VERSION = "18.546.650";
+AnazhRealm.VERSION = "18.546.653";
 // Die Terme des ersten Weltbilds (`_weltbildLuecken`, K60): je Leser des ersten Frames ein Name — gate:ankunft L2a stellt je
 // Term einen Fall her, ein Term ohne Fall ist ROT.
 AnazhRealm.WELTBILD_TERME = Object.freeze([
