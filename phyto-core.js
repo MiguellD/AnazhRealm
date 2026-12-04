@@ -3052,7 +3052,7 @@
     // Bis hier rodete eine Gauß-Glocke σ 2,5 km je Ort nach der Dichte des Einzugs: ein Dorf von 590 Köpfen verschmierte seine
     // Tat zu 18 % über 20 km² (ΔE an der Tat 0,42, Soll ≥ 5) — die Kurve der Länder (Kaplan) ist das Mittel der Scheiben, nie
     // das Bild um einen Ort. `umkreisM` 5 km ist der Umkreis des Worts (die Wegstunde des Bauern, Vita-Finzi & Higgs 1970).
-    // DIE ORTE DER RODUNG sind je Ort [x, z, nH] — die Mitte seines Rands und die Häuser seines Plans v2 (`rodungOrte` aus der
+    // DIE ORTE DER RODUNG sind je Ort [x, z, nH, rand] — die Mitte seines Rands, die Häuser seines Plans v2 und sein Rand (`rodungOrte` aus der
     // EINEN Liste der Ränder, dem Wirt `_ortRaender`; der Faden `state.rodung`). Die Köpfe zählen die Häuser des Plans, nie den
     // Rand: seit der Rand sein fernstes Haus trägt (w28-orte-horizont, max(Gesetz, fernstes Haus)), sagt er nicht mehr, wie viele
     // dort wohnen — ein Ort von 14 Häusern rodete mit einem Haus am Rand das Land von mehr Köpfen, als er trägt. Der Saum
@@ -3076,8 +3076,20 @@
     function rodungRadius(nH) {
         return Math.sqrt((rodungKoepfe(nH) * RODUNG_GESETZ.jeKopfM2) / Math.PI);
     }
-    // DIE ORTE DER RODUNG aus den Rändern: je Eintrag der Liste `raender` ([x, z, rand], der Wirt `_ortRaender`) [x, z, nH] mit
-    // den Häusern seines Plans v2 (`randVon` Schlüssel → Eintrag, `plaene` Schlüssel → Plan v2). Der Eintrag merkt seine Häuser,
+    // DER RING DER TAT (von Thünen 1826: Feld und Weide beginnen am Hof): das Land eines Orts beginnt, wo sein Rand und dessen Saum
+    // enden (`innen` = rand + `FOREST_PACK.bestand.saum`, der Rand des Ort-Gesetzes, den der Wald liest) und hat die Fläche
+    // Köpfe × jeKopfM2 (`aussen` = √(innen² + Fläche/π)). Bis hier lag die Scheibe der Fläche um die Mitte: ihr innerer Teil war
+    // der Ort selbst (kein Baum mit und ohne Rodung, ΔE 0), und seit der Rand sein fernstes Haus trägt, wuchs dieser Teil gegen
+    // die Köpfe — an 14 Orten der GTX 785b424e 9 GRÜN / 5 ROT. `o` der Eintrag [x, z, nH, rand] (`rodungOrte`).
+    function rodungRing(o) {
+        if (!Array.isArray(o) || !(o[3] >= 0))
+            throw new Error("rodungRing: der Ort trägt keinen Rand (Eintrag [x, z, nH, rand] aus rodungOrte)");
+        const innen = o[3] + FOREST_PACK.bestand.saum,
+            r = rodungRadius(o[2]);
+        return [innen, Math.sqrt(innen * innen + r * r)];
+    }
+    // DIE ORTE DER RODUNG aus den Rändern: je Eintrag der Liste `raender` ([x, z, rand], der Wirt `_ortRaender`) [x, z, nH, rand]
+    // mit den Häusern seines Plans v2 und dem Rand, an dem sein Land beginnt (`rodungRing`) (`randVon` Schlüssel → Eintrag, `plaene` Schlüssel → Plan v2). Der Eintrag merkt seine Häuser,
     // sobald er mit seinem Plan gesehen ist (der Plan darf danach fallen, der Rand bleibt); die Liste gilt je Liste der Ränder.
     // Ein Rand ohne gesehenen Plan ist ein Bruch beim Namen, nie still ein Ort ohne Köpfe.
     const _rodungListen = typeof WeakMap === "function" ? new WeakMap() : null;
@@ -3098,30 +3110,35 @@
                 throw new Error(
                     "rodungOrte: der Rand " + r[0] + "/" + r[1] + " trägt keinen Plan v2 (seine Häuser fehlen)"
                 );
-            return Object.freeze([r[0], r[1], nH]);
+            return Object.freeze([r[0], r[1], nH, r[2]]);
         });
         _rodungListen.set(raender, L);
         return L;
     }
-    // die Radien einer Liste (gemerkt an der Liste)
+    // die Grenzen einer Liste (gemerkt an der Liste): je Ort [voll, null] — gerodet bis `aussen` des Rings − saum/2·Radius, glatt
+    // auf 0 bei `aussen` + saum/2·Radius (der Rand symmetrisch um die Grenze des Rings: die Fläche bleibt)
     const _rodungMemo = typeof WeakMap === "function" ? new WeakMap() : null;
     function rodungRadien(orte) {
         let F = _rodungMemo && _rodungMemo.get(orte);
         if (F) return F;
-        F = Float64Array.from(orte, (o) => rodungRadius(o[2]));
+        const s = RODUNG_GESETZ.saum / 2;
+        F = new Float64Array(orte.length * 2);
+        orte.forEach((o, i) => {
+            const [aussen, r] = [rodungRing(o)[1], rodungRadius(o[2])];
+            [F[2 * i], F[2 * i + 1]] = [aussen - s * r, aussen + s * r];
+        });
         if (_rodungMemo) _rodungMemo.set(orte, F);
         return F;
     }
-    // DER GERODETE ANTEIL am Ort (x, z) vor dem Hang: die Vereinigung der Scheiben der Orte [[x, z, rand] …], je Scheibe 1 bis
-    // (1 − saum/2)·Radius, glatt auf 0 bei (1 + saum/2)·Radius (der Rand symmetrisch um den Radius: die Fläche bleibt)
+    // DER GERODETE ANTEIL am Ort (x, z) vor dem Hang: die Vereinigung der Länder der Orte [[x, z, nH, rand] …] — der Ort und sein
+    // Ring (`rodungRing`) gerodet, der Rand des Rings glatt (`rodungRadien`)
     function rodungAnteil(orte, x, z) {
         if (!orte || !orte.length) return 0;
-        const Rd = rodungRadien(orte),
-            s = RODUNG_GESETZ.saum / 2;
+        const Rd = rodungRadien(orte);
         let bleibt = 1;
         for (let i = 0; i < orte.length; i++) {
             const o = orte[i],
-                [a, b] = [Rd[i] * (1 - s), Rd[i] * (1 + s)],
+                [a, b] = [Rd[2 * i], Rd[2 * i + 1]],
                 dx = x - o[0],
                 dz = z - o[1],
                 d2 = dx * dx + dz * dz;
@@ -3145,7 +3162,7 @@
     // (|∇h|, die EINE Höhe), gefragt nur, wo ein Ort rodet. Leere Liste → 1 (die Welt ohne Menschen).
     function rodungFaktor(orte, x, z, hangAt) {
         if (orte === undefined) return 1; // das Lab der Phytogenese trägt keine Orte
-        if (!Array.isArray(orte)) throw new Error("rodungFaktor: `orte` ist keine Liste [[x, z, nH] …]");
+        if (!Array.isArray(orte)) throw new Error("rodungFaktor: `orte` ist keine Liste [[x, z, nH, rand] …]");
         const c = rodungAnteil(orte, x, z);
         if (!(c > 0)) return 1;
         if (typeof hangAt !== "function")
@@ -9180,6 +9197,7 @@
         rodungKoepfe: rodungKoepfe,
         rodungRadius: rodungRadius,
         rodungOrte: rodungOrte,
+        rodungRing: rodungRing,
         rodungAnteil: rodungAnteil,
         rodungLeute: rodungLeute,
         rodungFaktor: rodungFaktor,

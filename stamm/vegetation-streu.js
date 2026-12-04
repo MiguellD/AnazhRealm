@@ -1994,8 +1994,8 @@ class AnazhRealm_vegetation_streu {
     // `RODUNG_GESETZ.umkreisM`) der Rodungs-Anteil 1 − Σ Deckung mit ÷ Σ Deckung ohne (Raster 500 m) gegen die Köpfe der Orte in
     // ihm (phyto-core `rodungLeute`), r = Pearson über die Kreise. Bis hier lag je ORT ein Kreis — drei Dörfer binnen 1 km gaben
     // drei gleiche Kreise (log-Dichte 0,904–0,907), r las das Rauschen (−0,78 … +0,77).
-    // Das Bildpaar (phyto-core `rodungBildpaar`, aus 10 km ≈ 10 m je Pixel): die Tat eines Orts ist die Scheibe seines Lands
-    // (`rodungRadius`, Raster ⅕ Radius), `delta_e_tat` ihr Mittel; sonst jede Stelle des Rasters binnen 10 km um ihn außerhalb
+    // Das Bildpaar (phyto-core `rodungBildpaar`, aus 10 km ≈ 10 m je Pixel): die Tat eines Orts ist der Ring seines Lands
+    // (`rodungRing`, Raster ⅕ außen), `delta_e_tat` ihr Mittel; sonst jede Stelle des Rasters binnen 10 km um ihn außerhalb
     // des Umkreises JEDES Orts, `sonst_max` ihr größtes ΔE. Je Ort (die `ringe` größten) eine Zeile am Ort.
     _rodungSprosse() {
         const P = globalThis.__phytoCore,
@@ -2018,12 +2018,17 @@ class AnazhRealm_vegetation_streu {
             for (let j = -weit / rasterM; j <= weit / rasterM; j++)
                 if (Math.hypot(i, j) * rasterM <= weit)
                     (punkte.push(C[0] + i * rasterM, C[1] + j * rasterM), stelle.push(-1));
+        // die Tat ist der Ring des Lands (phyto-core `rodungRing`: innen Rand + Saum, außen die Fläche der Köpfe, Raster außen/5);
+        // das alte Maß, die Scheibe der Fläche um die Mitte (Index t + Zahl der Taten), steht daneben in `bau.scheibe`
         mitten.forEach((o, t) => {
-            const Rt = P.rodungRadius(o[2]),
-                s = Rt / 5;
+            const [[Ri, Ra], Rs] = [P.rodungRing(o), P.rodungRadius(o[2])];
             for (let i = -5; i <= 5; i++)
-                for (let j = -5; j <= 5; j++)
-                    if (Math.hypot(i, j) * s <= Rt) (punkte.push(o[0] + i * s, o[1] + j * s), stelle.push(t));
+                for (let j = -5; j <= 5; j++) {
+                    const d = Math.hypot(i, j);
+                    if (d * Ra >= 5 * Ri && d <= 5)
+                        (punkte.push(o[0] + (i * Ra) / 5, o[1] + (j * Ra) / 5), stelle.push(t));
+                    if (d <= 5) (punkte.push(o[0] + (i * Rs) / 5, o[1] + (j * Rs) / 5), stelle.push(t + mitten.length));
+                }
         });
         Z.bild = "fliegt";
         Promise.all([
@@ -2060,11 +2065,12 @@ class AnazhRealm_vegetation_streu {
             Z.bild = { r, kreise: X.length, je: [] };
             // das Bildpaar je Tat
             mitten.forEach((o, t) => {
-                const [an, sonst] = [[], []];
+                const [an, sonst, scheibe] = [[], [], []];
                 for (let k = 0; k < stelle.length; k++) {
                     if (mit.nass[k]) continue; // das Wasser trägt keine Fern-Farbe des Walds
                     const [x, z] = [punkte[2 * k], punkte[2 * k + 1]];
                     if (stelle[k] === t) an.push(P.rodungBildpaar(mit.teile, ohne.teile, k));
+                    else if (stelle[k] === t + mitten.length) scheibe.push(P.rodungBildpaar(mit.teile, ohne.teile, k));
                     else if (
                         stelle[k] === -1 &&
                         Math.hypot(x - o[0], z - o[1]) <= bildM &&
@@ -2072,7 +2078,7 @@ class AnazhRealm_vegetation_streu {
                     )
                         sonst.push(P.rodungBildpaar(mit.teile, ohne.teile, k));
                 }
-                const B = { an: an.length ? mw(an) : 0, sonst: sonst.length ? Math.max(...sonst) : 0 };
+                const B = { wo: Math.round(o[0]) + "," + Math.round(o[1]), an: an.length ? mw(an) : 0, scheibe: scheibe.length ? mw(scheibe) : 0, sonst: sonst.length ? Math.max(...sonst) : 0 }; // prettier-ignore
                 Z.bild.je.push(B);
                 this._sprosse(
                     "same.kopplung.aufwaerts",
@@ -2095,7 +2101,9 @@ class AnazhRealm_vegetation_streu {
                         leuteMax: Math.round(Math.max(...X)),
                         gerodetMax: Math.max(...Y),
                         koepfe: Math.round(P.rodungKoepfe(o[2])),
-                        radiusM: Math.round(P.rodungRadius(o[2])),
+                        radiusM: Math.round(P.rodungRing(o)[1]),
+                        innenM: Math.round(P.rodungRing(o)[0]),
+                        scheibe: Math.round(B.scheibe * 100) / 100, // das alte Maß (Scheibe um die Mitte), nur gelesen
                         tatPunkte: an.length,
                         sonstPunkte: sonst.length,
                     }
