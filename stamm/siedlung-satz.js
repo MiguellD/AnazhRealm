@@ -1266,8 +1266,11 @@ class AnazhRealm_siedlung_satz {
         const merk = M || (this._alterSprosseMerk = { tag, n: 0, gesehen: new WeakSet(), werke: new Map() });
         merk.n = gruppen.size;
         const st = this.state;
-        const tagS = this._kalender().tagS;
-        const regen30 = this._regenSprung(st.spielZeit, st.spielZeit + 30 * tagS);
+        // der Regen der Front über die nächsten 30 d: EINMAL je Tag, erst wenn ein Werk altert (der Wald trägt keines)
+        const regen = () =>
+            merk.regen30 != null
+                ? merk.regen30
+                : (merk.regen30 = this._regenSprung(st.spielZeit, st.spielZeit + 30 * this._kalender().tagS));
         const neu = new Set();
         for (const g of gruppen.values()) {
             if (merk.gesehen.has(g) || !g.satz || !((g.liveCount || 0) > 0) || !g.mesh || !g.geom) continue;
@@ -1279,7 +1282,7 @@ class AnazhRealm_siedlung_satz {
             const sts = st.satzStoffe ? st.satzStoffe.get(g.satz) : null;
             if (!e || !e.position || !sts || !sts.mat) continue;
             const jetzt = this._werkAlter(e);
-            const dann = { zeit: jetzt.zeit + 30 * e._nass, nass: jetzt.nass + regen30 * e._nass };
+            const dann = { zeit: jetzt.zeit + 30 * e._nass, nass: jetzt.nass + regen() * e._nass };
             const P0 = al.schichten.map((a) => AnazhRealm._werkAlterStufe(a, jetzt));
             const P1 = al.schichten.map((a) => AnazhRealm._werkAlterStufe(a, dann));
             const m = AnazhRealm._alterSprosseMass(g.geom, g.mesh.instanceMatrix.array, g.mesh.instanceColor, sts.mat.color, al, P0, P1); // prettier-ignore
@@ -1306,7 +1309,7 @@ class AnazhRealm_siedlung_satz {
             this._sprosse(T.leiter, 1, [
                 { wort: "delta_albedo_30d", wert: w.albedo, richtung: "≥", soll: T.albedo, einheit: "zahl" },
                 { wort: "nord_wetterseite_delta_e_ab", wert: w.seiten, richtung: "≥", soll: T.seiten, einheit: "zahl" },
-            ], k, { tag, regen30: Math.round(regen30 * 100) / 100, stoffe: [...w.stoffe], teile: w.teile }); // prettier-ignore
+            ], k, { tag, regen30: Math.round(merk.regen30 * 100) / 100, stoffe: [...w.stoffe], teile: w.teile }); // prettier-ignore
         }
     }
     // DAS MASS DES ALTERS (rein, `_alterSprosse`): die Ecken der Gestalt `geo` unter der ersten Instanz (`im`, `ic`) — jede
