@@ -4773,6 +4773,9 @@ const GAST_RIEGEL = /^\/(stop|reload|tausch|methode|umstellen|bild)\b/;
 // DIE SOLO-WELT (`--welt-solo`, Koordinator 4.12. 01:27): die stehende Welt gehört dem Lauf allein (gleicher Same, gleicher Kopf wie die
 // frische Sitzung — die zweite Lesung als unabhängige Welt). Kein Gast: die Probe stellt ihren Messort selbst (/umstellen läuft durch,
 // ein fehlender Messort wird VOR dem Deckel gestellt), Zeit und Wetter darf sie setzen; was die Welt verlässt oder neu lädt, bleibt verriegelt
+// /bild in der Solo-Welt (Koordinator 4.12. 01:40): ein Blick, keine Tat — frei; nach einem /bild oder /umstellen liest der Lauf die
+// Spieler-Pose neu (WELT_BLICK), wie nach dem Umstellen vor dem Deckel. Verriegelt bleiben /stop /reload /tausch /methode
+const SOLO_RIEGEL = /^\/(stop|reload|tausch|methode)\b/;
 const SOLO_WECHSEL = /processChatCommand\(\s*["'`]\s*neue welt|switchToWorld\(|deleteWorld\(|location\.reload|importWorldBeside\(|_weltWechsel\(|_weltBeitritt\(/;
 const GAST_WECHSEL = /processChatCommand\(\s*["'`]\s*neue welt|switchToWorld\(|deleteWorld\(|location\.reload|importWorldBeside\(|_weltWechsel\(|_weltBeitritt\(|_setWeather\(|__wetterSetzen\(|\.timeOfDay\s*=(?!=)|\.season\s*=(?!=)|\.perfTargetMs\s*=(?!=)/;
 // der Blick auf die stehende Welt (EIN /eval): die Seite, der Spieler, der Adapter der Seite (dieselbe Frage wie scripts/lib/software-gpu.cjs)
@@ -4876,12 +4879,13 @@ async function fahreStehend(gruppen, ctx, melde) {
     const log = path.join(dir, "welt.log");
     fs.writeFileSync(log, "[linse-gpu] " + blick.adapter + "\n");
     const solo = !!ctx.stehend.solo;
+    let poseNeu = false; // SOLO: ein /bild oder /umstellen ging durch — nach der Probe wird die Pose des Spielers neu gelesen
     let ortJetzt = null; // der Messort, an dem die Welt für die laufende Probe steht (die Tür antwortet sein /umstellen)
     const riegel = (weg, q) => {
         if (weg === "/umstellen" && ortJetzt && q && q.ort === ortJetzt)
             return { ort: ortJetzt, sicht: q.sicht || null, takte: 0, chunks: null, anlauf: "stehend (Gast-Tür: die Welt steht am Ort, kein Umstellen)" };
-        if (solo && weg === "/umstellen") return null;
-        if (GAST_RIEGEL.test(weg)) return { fehler: "Gast-Regel: " + weg + (q && q.ort ? " " + q.ort : "") + " an der stehenden Welt :" + W + " — die Probe gehört in die frische Sitzung" };
+        if (solo && (weg === "/umstellen" || weg === "/bild")) return ((poseNeu = true), null);
+        if ((solo ? SOLO_RIEGEL : GAST_RIEGEL).test(weg)) return { fehler: "Gast-Regel: " + weg + (q && q.ort ? " " + q.ort : "") + " an der stehenden Welt :" + W + " — die Probe gehört in die frische Sitzung" };
         const code = q && typeof q.code === "string" ? q.code : "";
         const m = code && (solo ? SOLO_WECHSEL : GAST_WECHSEL).exec(code);
         if (m) return { fehler: "Gast-Regel: /eval mit „" + m[0] + "“ an der stehenden Welt :" + W + " — die Probe gehört in die frische Sitzung" };
@@ -4942,6 +4946,13 @@ async function fahreStehend(gruppen, ctx, melde) {
         const es = await fahreGruppe(g, { ...ctx, ...aus, baum, port: blick.seite, zeuge,
             sitzung: { log, zeuge: log, grund: "", probe: id, anteilS: 0, fahrtMaxS: FAHRT_MAX_S, lebt: () => 0, schritt: () => 0, rufPort: tuer.port, ruf: () => tuer.steht(), gast: ":" + W } });
         ortJetzt = null;
+        if (solo && poseNeu) {
+            poseNeu = false;
+            const nb = await rufFrist(W, "/eval", { code: WELT_BLICK }, 60000).catch(() => null);
+            const neu = nb && nb.ergebnis && nb.ergebnis.spieler;
+            if (neu) blick.spieler = neu;
+            console.log("  WELT SOLO: die Pose nach " + id + (neu ? " neu gelesen" : " — der Blick schwieg, die alte Pose gilt"));
+        }
         const s = +((Date.now() - tp) / 1000).toFixed(1);
         kopf.proben++;
         kopf.probenS.push({ probe: id, s });
