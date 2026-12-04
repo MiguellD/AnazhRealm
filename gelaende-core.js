@@ -4143,7 +4143,9 @@
         const h = new Float32Array(n * n);
         for (let j = 0; j < n; j++)
             for (let i = 0; i < n; i++) h[i + j * n] = hoeheGrund(L, ox + r.x0 + i * r.d, oz + r.z0 + j * r.d, true);
-        return { x0: r.x0, z0: r.z0, d: r.d, n, h };
+        // die Höhenstufe am Grund des Orts (`waldStufe` an ox, oz; ≥ 1 über der Schneegrenze): der Export setzt danach seine
+        // Gärtnerei (fachwerk `exportSettlement` garten, mensch.nahrung.jenseits S1) — der Plan bleibt eine Funktion seines Eingangs
+        return { x0: r.x0, z0: r.z0, d: r.d, n, h, stufe: waldStufe(L, hoeheGrund(L, ox, oz, true), ox, oz) };
     }
     function ortCtx(L, wasserAt) {
         return {
