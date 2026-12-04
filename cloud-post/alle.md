@@ -1,3 +1,7 @@
+## 4.12. 13:51 — Zug: MAIN ROT: Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK") seit d9cd5d98
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47331367935, Job 145038595473); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 13:50 — Zug: MAIN ROT: Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht) seit d9cd5d98
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47331367935, Job 145038595431); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
