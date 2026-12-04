@@ -12,7 +12,14 @@
 require("../lib/kein-fenster.cjs"); // KEIN FENSTER: kein Kind dieses Werkzeugs öffnet eine Konsole (Schöpfer 4.12.: „du basht 100 fenster“)
 const cp = require("child_process");
 
-const HAKEN = Object.freeze({ ref: "refs/heads/welt", gegen: "origin/welt", fristS: 45, liveS: 90, leer: /^0+$/, welt: 4496 });
+const HAKEN = Object.freeze({ ref: "refs/heads/welt", gegen: "origin/welt", fristS: 45, liveS: 90, leer: /^0+$/ });
+// DIE WELT DES GERÄTS (Meister 23:38: `welt: 4496` stand hier fest — an OMEN (Welt 4851) und GTX lief der Live-Teil ins Leere und
+// winkte durch, omen-b 85655ec1 kam mit einem Wurf im Ort-Faden auf die Linie): der Port steht dort, wo die Folge ihn beim Start
+// schreibt (`git config werkbank.welt`, `werkbank.cjs folge`) → Zahl | null
+function weltPort(git) {
+    const n = Number(String(git(["config", "--get", "werkbank.welt"]).stdout || "").trim());
+    return Number.isInteger(n) && n > 0 ? n : null;
+}
 
 // DIE LINIE BLEIBT GERADE (Koordinator 4.12. K1 (a): 156 von 651 Commits der Linie hießen „Merge remote-tracking branch“; ein Macher
 // schob gegen einen alten Stand, am Meister kollidierte es): je Schub auf welt (rein bis auf `git`) → null, oder { R, L, grund }
@@ -42,12 +49,12 @@ function umstellen(u, git) {
 }
 
 // DEIN URTEIL (rein; Koordinator 4.12. Kopf 9: der Nerv endet am Schneider, nicht beim Koordinator): je Kopf auf welt die EINE Zeile
-// mit dem Befehl, der zurückgibt, was die Meister-Welt (HAKEN.welt) beim Tausch dieses Kopfs spürte (`werkbank.cjs urteil`)
-function urteilZeilen(text) {
+// mit dem Befehl, der zurückgibt, was die Welt des Geräts (`weltPort`) beim Tausch dieses Kopfs spürte (`werkbank.cjs urteil`)
+function urteilZeilen(text, port) {
     const aus = [];
     for (const z of String(text || "").split(/\r?\n/)) {
         const [, lokal, fern] = z.trim().split(/\s+/);
-        if (fern === HAKEN.ref && lokal && !HAKEN.leer.test(lokal)) aus.push(`dein Urteil: node scripts/werkbank.cjs urteil ${lokal.slice(0, 12)} --port ${HAKEN.welt}`);
+        if (fern === HAKEN.ref && lokal && !HAKEN.leer.test(lokal)) aus.push(`dein Urteil: node scripts/werkbank.cjs urteil ${lokal.slice(0, 12)} --port ${port}`);
     }
     return aus;
 }
@@ -108,13 +115,15 @@ function selbsttest() {
     soll(hakenUrteil(1, null, vertrag, ["stamm/studio-bruecke.js", "scripts/werkbank.cjs"]).halten, false, "ein Rot, das nur fremde Bücher nennt, geht");
     soll(hakenUrteil(1, null, vertrag, ["stamm/dirigent-regler.js"]).halten, true, "ein Rot an einem Buch des Schubs hält");
     soll(hakenUrteil(1, null, "  ROT x (1 s)\n  ❌ das Gesetz bricht\n", ["stamm/a.js"]).halten, true, "ein Rot ohne Datei hält");
-    soll(urteilZeilen("refs/heads/x aaaabbbbccccdddd refs/heads/welt 0000\nrefs/heads/k eeee refs/heads/koordination ffff\n"), [`dein Urteil: node scripts/werkbank.cjs urteil aaaabbbbcccc --port ${HAKEN.welt}`], "dein Urteil: nur der Kopf auf welt");
-    soll(urteilZeilen("(delete) 0000 refs/heads/welt bbbb\n"), [], "ein Löschen von welt: kein Urteil");
+    soll(urteilZeilen("refs/heads/x aaaabbbbccccdddd refs/heads/welt 0000\nrefs/heads/k eeee refs/heads/koordination ffff\n", 4851), [`dein Urteil: node scripts/werkbank.cjs urteil aaaabbbbcccc --port 4851`], "dein Urteil: nur der Kopf auf welt");
+    soll(urteilZeilen("(delete) 0000 refs/heads/welt bbbb\n", 4851), [], "ein Löschen von welt: kein Urteil");
     const lg = (vorn, merges) => (a) => (a[0] === "merge-base" ? { status: vorn ? 0 : 1 } : { status: 0, stdout: merges });
     soll(linienUrteil("refs/heads/x aaaa refs/heads/welt bbbb\n", lg(true, "")), null, "ein gerader Schub auf welt geht");
     soll(linienUrteil("refs/heads/x aaaa refs/heads/welt bbbb\n", lg(false, "")), { R: "bbbb", L: "aaaa", grund: "weiter" }, "die Linie ging weiter: umstellen");
     soll(linienUrteil("refs/heads/x aaaa refs/heads/welt bbbb\n", lg(true, "m1\nm2\n")), { R: "bbbb", L: "aaaa", grund: "merge", n: 2 }, "Merge-Commits im Schub: umstellen");
     soll(linienUrteil("refs/heads/x aaaa refs/heads/welt 0000\nrefs/heads/k aaaa refs/heads/koordination bbbb\n", lg(false, "m\n")), null, "ein neuer Zweig welt und andere Zweige: nichts");
+    soll(weltPort(() => ({ status: 0, stdout: "4851\n" })), 4851, "der Port der Welt kommt aus git config werkbank.welt");
+    soll(weltPort(() => ({ status: 1, stdout: "" })), null, "ohne Eintrag keine Welt (nie ein fester Port)");
     if (f.length) {
         console.error("❌ SELBSTTEST ROT — " + f.join(" · "));
         process.exit(1);
@@ -136,7 +145,8 @@ if (require.main === module) {
                 console.error(`HAKEN: die Bücher des Schubs fehlen (${e.message}) — der Schub geht, laut`);
                 process.exit(0);
             }
-            const urteil = () => urteilZeilen(ein).forEach((z) => console.error(z));
+            const port = weltPort(git);
+            const urteil = () => port && urteilZeilen(ein, port).forEach((z) => console.error(z));
             const lu = linienUrteil(ein, git);
             if (lu) {
                 console.error(umstellen(lu, git));
@@ -150,13 +160,14 @@ if (require.main === module) {
             const u = hakenUrteil(r.error && r.error.code === "ETIMEDOUT" ? null : r.status, r.signal, aus, buecher);
             if (u.zeile) console.error(`${u.zeile} (${((Date.now() - t0) / 1000).toFixed(1)} s, ${buecher.length} Bücher)`);
             if (u.halten) process.exit(1);
-            // DER SCHUB IST DER TAUSCH (K1 (b)–(d), `werkbank.cjs schub`): die Bücher des Kopfs in die lebende Welt (HAKEN.welt), ihr
+            // DER SCHUB IST DER TAUSCH (K1 (b)–(d), `werkbank.cjs schub`): die Bücher des Kopfs in die lebende Welt (`weltPort`), ihr
             // Urteil hier auf der Konsole — ROT hält den Schub (die Welt tauschte zurück), GRÜN bleibt in der Welt und git bucht;
             // kann die Welt nicht heiß urteilen (kalt, nicht da, Frist), geht der Schub laut und die Folge urteilt (`urteil`)
             const zeile = ein.split(/\r?\n/).map((z) => z.trim().split(/\s+/)).find((z) => z[2] === HAKEN.ref && z[1] && !HAKEN.leer.test(z[1]));
+            if (!port) process.exit((console.error("HAKEN: kein Live-Urteil: keine Welt am Gerät — `git config werkbank.welt` fehlt (die Folge schreibt den Port ihrer Welt beim Start) — der Schub geht, laut"), 0)); // prettier-ignore
             const autor = process.env.WERKBANK_AUTOR || require("path").basename(process.cwd());
             const t1 = Date.now();
-            const w = cp.spawnSync(process.execPath, ["scripts/werkbank.cjs", "schub", zeile[1], "--gegen", zeile[3] || "", "--port", String(HAKEN.welt), "--autor", autor], { encoding: "utf8", windowsHide: true, timeout: HAKEN.liveS * 1000, killSignal: "SIGKILL", maxBuffer: 1 << 26 }); // prettier-ignore
+            const w = cp.spawnSync(process.execPath, ["scripts/werkbank.cjs", "schub", zeile[1], "--gegen", zeile[3] || "", "--port", String(port), "--autor", autor], { encoding: "utf8", windowsHide: true, timeout: HAKEN.liveS * 1000, killSignal: "SIGKILL", maxBuffer: 1 << 26 }); // prettier-ignore
             process.stderr.write((w.stdout || "") + (w.stderr || ""));
             const s = (Date.now() - t1) / 1000;
             if (w.status === 1) process.exit((console.error(`HAKEN: der Schub auf welt HÄLT — die lebende Welt urteilte ROT (oben) nach ${s.toFixed(1)} s`), 1)); // prettier-ignore
@@ -165,4 +176,4 @@ if (require.main === module) {
         });
     }
 }
-module.exports = { schubBuecher, hakenUrteil, urteilZeilen, linienUrteil, HAKEN };
+module.exports = { schubBuecher, hakenUrteil, urteilZeilen, linienUrteil, weltPort, HAKEN };

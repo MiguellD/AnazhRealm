@@ -206,8 +206,15 @@ function schiebe(git, akten, o = {}) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tafel-akte-"));
     const env = { GIT_INDEX_FILE: path.join(tmp, "index") };
     const zeile = (r) => String(r.stderr || r.stdout || "").trim().split("\n")[0].slice(0, 200);
+    // DER SCHUB SETZT NEU AUF, BIS ER STEHT (fluss 6): ein abgewiesener Schub, weil der Zweig weiterlief (non-fast-forward · fetch
+    // first · cannot lock ref), holt neu und setzt neu auf — bis zur Frist, mit einer Pause, die die Rennenden entzerrt. Bis hier
+    // gab er nach drei Versuchen auf („3× abgewiesen“) und die Akte der Folge fehlte; jeder andere Fehler endet sofort beim Namen
+    const frist = Date.now() + (o.fristMs || 180000);
+    const rennen = /non-fast-forward|fetch first|rejected|cannot lock ref|failed to update ref|stale info/i;
+    let zuletzt = "";
     try {
-        for (let v = 0; v < (o.versuche || 3); v++) {
+        for (let v = 0; v === 0 || Date.now() < frist; v++) {
+            if (v) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.min(1500, 150 * v + Math.floor(Math.random() * 250)));
             const f = git(["fetch", "-q", fern, zweig]);
             if (f.status !== 0) return { fehler: "git fetch " + fern + " " + zweig + ": " + zeile(f) };
             const basis = git(["rev-parse", "FETCH_HEAD"]).stdout.trim();
@@ -243,9 +250,11 @@ function schiebe(git, akten, o = {}) {
             const c = git(["commit-tree", baum.stdout.trim(), "-p", basis, "-m", nachricht]);
             if (c.status !== 0) return { fehler: "git commit-tree: " + zeile(c) };
             const p = git(["push", "-q", fern, c.stdout.trim() + ":refs/heads/" + zweig]);
-            if (p.status === 0) return { commit: c.stdout.trim(), neu: neu.map((a) => a.datei) };
+            if (p.status === 0) return { commit: c.stdout.trim(), neu: neu.map((a) => a.datei), ...(v ? { versuche: v + 1 } : {}) };
+            zuletzt = String(p.stderr || p.stdout || "");
+            if (!rennen.test(zuletzt)) return { fehler: "git push " + fern + " " + zweig + ": " + zeile(p) };
         }
-        return { fehler: "der Schub nach " + zweig + " wurde " + (o.versuche || 3) + "× abgewiesen" };
+        return { fehler: "der Schub nach " + zweig + " stand binnen " + Math.round((o.fristMs || 180000) / 1000) + " s nicht — zuletzt: " + zuletzt.trim().split("\n")[0].slice(0, 200) }; // prettier-ignore
     } finally {
         fs.rmSync(tmp, { recursive: true, force: true });
     }
@@ -492,6 +501,24 @@ function selbsttest() {
         const da4 = pflicht(G, "ls-tree", "--name-only", "origin/" + TAFEL.zweig, TAFEL.dir + "/").split("\n").filter((x) => /-b\d\.json$/.test(x));
         if (!r4.commit || da4.length !== 5) f.push("schiebe (Bündel): " + da4.length + " von 5 Akten auf dem Zweig " + JSON.stringify(r4));
         if (!schiebe(G, fuenf, { buendel: 2 }).nichts) f.push("schiebe (Bündel): getragene Akten fuhren erneut");
+        // DAS RENNEN: vor jedem der ersten fünf Schübe zieht ein fremder Commit den Zweig weiter (non-fast-forward) — die Akte steht
+        // am Ende trotzdem, alle fünf fremden Commits darunter (bis hier: „3× abgewiesen“, die Akte fehlte)
+        let rennt = 5;
+        const Gr = (arg, env) => {
+            if (arg[0] === "push" && rennt-- > 0) {
+                pflicht(G2, "pull", "-q", "--rebase", "origin", TAFEL.zweig);
+                fs.writeFileSync(path.join(k2, "r" + rennt + ".txt"), "r\n");
+                pflicht(G2, "add", "-A");
+                pflicht(G2, "commit", "-q", "-m", "rennt " + rennt);
+                pflicht(G2, "push", "-q", "origin", "HEAD:refs/heads/" + TAFEL.zweig);
+            }
+            return G(arg, env);
+        };
+        const b5 = { ...a, datei: "a.b.kamera.1.5f5b8f81-rennen.json" };
+        const r5 = schiebe(Gr, [b5], { fristMs: 60000 });
+        pflicht(G, "fetch", "-q", "origin");
+        const log5 = pflicht(G, "log", "--format=%s", "origin/" + TAFEL.zweig);
+        if (!r5.commit || (log5.match(/^rennt /gm) || []).length !== 5) f.push("schiebe (Rennen): die Akte stand nicht nach fünf Abweisungen " + JSON.stringify(r5));
     } catch (e) {
         f.push("schiebe (Fixtur): " + String(e.message).slice(0, 200));
     } finally {

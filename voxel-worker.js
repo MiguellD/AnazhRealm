@@ -54,11 +54,17 @@ function fachwerkLaden() {
 
 // K09a — DAS GELÄNDE-GESETZBUCH (gelaende-core.js): die EINE 2D-Höhe. Der Worker reicht seinen `state` als Gelände-Lage (seed ·
 // noise · baseHeight · waterLevel · erbgut · regionSize). Fehlt der Kern, wirft der Worker beim Laden (fail-closed, nie still eine
-// eigene Höhe).
-const G = self.__gelaendeCore;
-if (!G || typeof G.hoehe !== "function") throw new Error("voxel-worker: gelaende-core fehlt");
-// die Zahlen je Segment des gepackten Kanal-Index (gelaende-core `hydroBuildCarveIndex`)
-const KANAL_FELDER = G.KANAL_FELDER;
+// eigene Höhe). DIE BINDUNG FOLGT DEM TAUSCH (fluss 6, Meister 23:42: ein Zug fachwerk + flur + gelaende warf im Faden
+// „ctx.klimaAt fehlt“ — `G` hielt das ALTE gelaende-core neben dem neuen flur-core): `gelaendeBinden` läuft beim Laden und nach
+// jedem `kern-neu`; jedes Glied des Fadens liest `G` und `KANAL_FELDER` erst beim Rechnen
+let G, KANAL_FELDER;
+function gelaendeBinden() {
+    G = self.__gelaendeCore;
+    if (!G || typeof G.hoehe !== "function") throw new Error("voxel-worker: gelaende-core fehlt");
+    // die Zahlen je Segment des gepackten Kanal-Index (gelaende-core `hydroBuildCarveIndex`)
+    KANAL_FELDER = G.KANAL_FELDER;
+}
+gelaendeBinden();
 
 // State-Container — wird per init-Message gesetzt + per state-update-Delta gepflegt.
 const state = {
@@ -165,6 +171,7 @@ function nachricht(e) {
             // (an derselben Stelle der Reihe: jeder Auftrag dahinter liest das neue Buch). Wirft der Text, bricht es beim Namen.
             if (msg.name && QUELLE.spaet[msg.name]) QUELLE.spaet[msg.name] = msg.url;
             if (self[msg.ns]) importScripts(msg.url);
+            gelaendeBinden(); // die Bindungen beim Laden folgen dem neuen Buch (sonst rechnet der Faden gemischt alt + neu)
             // das Gesetz der neuen Tafel (die Quelle rechnet es über den neuen Text): der Stempel der Platte trägt es (`platteAuf`)
             if (typeof msg.gesetz === "string") QUELLE.gesetz = msg.gesetz;
         } else if (msg.type === "hydro-an") {

@@ -2777,9 +2777,19 @@ async function starte() {
                 }
                 const k = b.kopf && gitRuf("rev-parse", "-q", "--verify", `${b.kopf}^{commit}`).stdout.trim();
                 if (k) welt.kopf = k;
+                welt.geteilt = true; // eine Folge meldet sich: die Welt ist geteilt (die Tür des Orts gehört dem Meister)
                 return send(k || !b.kopf ? { welt: welt.kopf, lebt: !!welt.lebt } : { fehler: `kein Kopf: ${b.kopf}` });
             }
             const imAkt = req.headers["x-akt-geheim"] === IM_AKT_GEHEIM && tuer.halter && String(tuer.halter.nr) === String(req.headers["x-im-akt"]); // prettier-ignore
+            // DIE TÜR SAGT DIE WAHRHEIT (fluss 6): an der geteilten Welt (eine Folge meldete sich, oder der Meister startete sie) stellt
+            // NUR der Meister den Spieler um — jeder andere Rufer fällt beim Namen, der Spieler bleibt, wo er steht
+            const rufer = String(req.headers["x-autor"] || "unbenannt");
+            if (req.url === "/umstellen" && (welt.geteilt || process.env.WERKBANK_AUTOR === "meister") && rufer !== "meister")
+                return send({ fehler: `umstellen nimmt die geteilte Welt nur vom Meister — „${rufer}“ abgelehnt, der Spieler bleibt, wo er steht` }); // prettier-ignore
+            // ein Tausch ohne Ziel (weder kern noch datei noch zug) kommt von einem Rufer, der neuer ist als diese Tür: sein Wort
+            // fällt mit dem Satz statt mit `kernTausch(null)` und dem Wurf des Banners
+            if (req.url === "/tausch" && !b.kern && !b.datei && !b.zug && !b.dateien && !b.selbsttest)
+                return send({ fehler: "Rufer neuer als die Tür — Werkbank neu starten (der Tausch trägt weder kern noch datei)", ohneZiel: true }); // prettier-ignore
             if (!TUER_FREI.has(req.url) && !imAkt) {
                 const ding = b.kern || (STAMM_BUCH.test(String(b.datei)) ? b.datei : "") || b.ort || b.name || ""; // das getauschte Buch, der Ort — nie die Datei eines Bilds
                 akt = { nr: ++tuer.nr, autor: String(req.headers["x-autor"] || "unbenannt"), was: req.url.slice(1) + (ding ? " " + ding : ""), id: String(req.headers["x-akt-id"] || ""), ankunft: Date.now() }; // prettier-ignore
@@ -3486,6 +3496,9 @@ async function starte() {
                             hin.push(x);
                             if (o.ok.neuLaden) throw new Error(`${x.kern || x.datei} tauscht nicht heiß (${o.ok.neuLaden}) — die Probe trägt nur heiß tauschbare Bücher`);
                             aus.tausch.push(`${x.kern || x.datei} ${o.ok.ms || ""}`.trim());
+                            // ein Bauer der Welt (`stammTausch` → `amOrt`): die Welt kam am Ort neu an, der Zustand reiste — vorher ↔ nachher
+                            // stehen in zwei Ankünften, das sagt die Antwort beim Namen (der Rücktausch kommt ebenso am Ort an)
+                            if (o.ok.amOrt) (aus.amOrt = aus.amOrt || []).push(`${x.datei}: ${o.ok.amOrt}`);
                         }
                         if (b.innen) {
                             const rest = frist - (Date.now() - t0);
@@ -4872,6 +4885,56 @@ function kaltBuecher(ref = "HEAD") {
 const KALT_WEG = "der kalte Weg: schiebe den Kopf auf welt — die Folge lädt die Seite neu — oder probiere an deiner eigenen Welt (`werkbank.cjs start --port <frei>`, `reload`)"; // prettier-ignore
 // die Absage ist eine Zeile und Exit 1, nie ein ABSTURZ mit Stapel: die Welt blieb unberührt
 const kaltNein = (text) => (console.error("KALT " + text), process.exit(1));
+// DIE EINE REGEL DER FÄDEN IM SELBSTTEST (`tausch --selbsttest`, die Klasse des Baums im vm, `stammLib.ladeKlasse`; `teile` ein
+// anderer Stand des Stamms): ein Kommentar ist kein neues Gesetz (`_codeKern`), Leeren ist kein Bauen (`_bauerWarum`), ein Bauer der
+// Welt nimmt die Ankunft am Ort (`_kammKroneMesh`: das Netz der Kamm-Krone, sein Rufer legt es in `state.kammKrone`; `_rauchZeichnen`
+// über die Tafel des Takts), ein Bauer der Seite lädt laut (`_windUniformsEnsure`: `state.windUniforms` reist mit jeder Welt;
+// `_weltNaht`: `_weltNahtKnoten` am Wirt) — und die Mutante, die die Seite nicht fragt, besteht nicht
+function stammRegelSelbsttest(teile) {
+    const f = [];
+    let K;
+    try {
+        K = stammLib.ladeKlasse(root, teile ? { teile } : {});
+    } catch (e) {
+        return [`die Klasse lädt nicht: ${String(e.message).slice(0, 160)}`];
+    }
+    const A = K.AnazhRealm;
+    const r = require("vm").runInContext("new AnazhRealm()", K.ctx);
+    if (typeof A._codeKern !== "function" || typeof r._bauerFaden !== "function" || typeof r._stammHerkunft !== "function")
+        return ["die Naht trägt die Regel nicht (`_codeKern`, `_stammHerkunft`, `_bauerFaden`): jeder geänderte Bauer ohne Faden beim Namen lädt die Welt neu"]; // prettier-ignore
+    const gleich = (a, b, soll, was) => (A._codeKern(a) === A._codeKern(b)) === soll || f.push(`_codeKern: ${was}`);
+    gleich("f() {\n    // alt\n    return 1; // x\n}", "f() {\n    // neu, zwei Zeilen\n    // lang\n    return 1;\n}", true, "nur Kommentar und Umbruch trennt sie — derselbe Code");
+    gleich("f() { return 1; }", "f() { return 2; }", false, "eine Zahl ändert den Code");
+    gleich('f() { return "a // b"; }', 'f() { return "a // c"; }', false, "ein // in einer Zeichenkette ist kein Kommentar");
+    gleich("f(s) { return s.replace(/\\/\\/x/g, 1); }", "f(s) { return s.replace(/\\/\\/y/g, 1); }", false, "ein regulärer Ausdruck mit // bleibt");
+    gleich("f(a) { return `${a /* c */}x`; }", "f(a) { return `${a}x`; }", true, "ein Kommentar in ${…} einer Schablone fällt");
+    gleich("f(a) { return `${a}//x`; }", "f(a) { return `${a}//y`; }", false, "ein // in einer Schablone bleibt");
+    gleich("f(a) {\n    return a\n    (b);\n}", "f(a) {\n    return a (b);\n}", false, "ein Zeilenwechsel bleibt ein Zeichen (ASI)");
+    r.state.farWater = { isObject3D: true };
+    const w1 = r._bauerWarum("x() { this.state.farWater = null; }").join();
+    const w2 = r._bauerWarum("x() { this.state.farWater = m; }").join();
+    if (w1 !== "" || w2 !== "state.farWater") f.push(`_bauerWarum: Leeren ${JSON.stringify(w1)} (Soll ""), Setzen ${JSON.stringify(w2)} (Soll "state.farWater")`); // prettier-ignore
+    delete r.state.farWater;
+    // die Seite wie nach init: die Felder, die der Konstruktor schrieb; die Szene leer
+    r._seite = { felder: new Set(Object.keys(r)), zustand: [], szene: new Set() };
+    const H = r._stammHerkunft();
+    const regel = (k, H2 = H) => r._bauerFaden(k, H2);
+    for (const k of ["_kammKroneMesh", "_kammKroneTakt", "_rauchZeichnen"]) {
+        const u = regel(k);
+        if (!u.amOrt) f.push(`${k}: ein Bauer der Welt nimmt die Ankunft am Ort, nicht ${JSON.stringify(u)}`);
+    }
+    for (const [k, glied] of [["_windUniformsEnsure", "state.windUniforms"], ["_weltNaht", "r._weltNahtKnoten"]]) {
+        const u = regel(k);
+        if (!u.grund || !u.grund.includes(glied)) f.push(`${k}: ein Bauer der Seite lädt laut beim Namen ${glied}, nicht ${JSON.stringify(u)}`); // prettier-ignore
+    }
+    const blind = { ...H, greift: (m) => ({ seite: [], welt: H.greift(m).welt.concat(H.greift(m).seite) }) };
+    if (!regel("_windUniformsEnsure", blind).amOrt) f.push("die Mutante, die die Seite nicht fragt, besteht nicht — die Probe trägt sie nicht");
+    const ohneSeite = Object.create(r);
+    ohneSeite._seite = undefined;
+    const u0 = ohneSeite._bauerFaden("_kammKroneMesh", ohneSeite._stammHerkunft());
+    if (!u0.grund) f.push("ohne `_seite` (die Seite stand nie) gehört alles der Seite — die Regel nahm die Ankunft: " + JSON.stringify(u0)); // prettier-ignore
+    return f;
+}
 // DIE BÜCHER DER WURZEL (heiss-tausch-2 k4): was index.html als Skript der Wurzel lädt und kein Kern des Manifests ist (welt-licht.js)
 const wurzelBuecher = (html, manifest) =>
     [...String(html).matchAll(/src="([\w-]+\.js)[?"]/g)].map((m) => m[1]).filter((d) => !manifest.some((c) => c.scripts.includes(d)));
@@ -5597,7 +5660,10 @@ async function schubBefehl(was, gegen) {
     // DIE FRISCHE KOPIE ZUERST (Figma, „How Figma's multiplayer technology works“: nach der Trennung lädt der Client eine frische Kopie und
     // legt die eigenen Änderungen obenauf; Unreal Multi-User lässt einen Client mit anderem Stand nicht in die Sitzung): trägt die Welt
     // Köpfe der Linie, die dein Kopf nicht trägt, tauschte die Probe deine ältere Fassung über ihre — der Schub fällt mit ihrer Zahl
-    const tuerJetzt = await rufe("/akt").catch(() => ({}));
+    // KEINE WELT, KEIN STILLES DURCHWINKEN (Meister 23:38: an OMEN lief der Live-Teil gegen einen festen Port ins Leere, omen-b 85655ec1
+    // kam warf-fähig auf die Linie): antwortet am Port keine Welt, sagt der Schub es in EINER Zeile und endet mit 2 (der Haken geht laut)
+    const tuerJetzt = await rufe("/akt").catch(() => null);
+    if (!tuerJetzt) return ohne(`SCHUB ${k8}: kein Live-Urteil: keine Welt am Port ${PORT} — der Schub geht, die Folge urteilt`);
     const welt = tuerJetzt.welt;
     // DIE WELT HEILT (fluss 3, `heilen` der Werkbank): der Schub wartet in der Tür hinter der Heilung, laut — nie ein Abweisen
     if (tuerJetzt.tot) return ohne(`SCHUB ${k8}: ${tuerJetzt.tot} — der Schub geht, die Folge urteilt`);
@@ -6980,6 +7046,9 @@ function hakenSetzen() {
 hauptLauf(async () => {
     const cmd = argv[0];
     if (["start", "folge", "reflex"].includes(cmd) && !SELBST) hakenSetzen();
+    // DIE STEHENDE WELT DES GERÄTS (Meister 23:38): die Folge schreibt den Port der Welt, der sie folgt, an DIE Stelle, an der der Haken
+    // ihn liest (`git config werkbank.welt`, neben core.hooksPath, alle Bäume des Klons) — nie ein fester Port im Haken
+    if (cmd === "folge" && !SELBST) gitRuf("config", "werkbank.welt", String(PORT));
     if (cmd === "start") return starte();
     // der Autor des Akts (die EINE Tür): `--autor`, `WERKBANK_AUTOR`, die Folge heißt sonst „folge“ — kein Ruf ohne Namen
     if (cmd === "folge" && !process.env.WERKBANK_AUTOR) process.env.WERKBANK_AUTOR = "folge";
@@ -7176,7 +7245,8 @@ hauptLauf(async () => {
             ["fachwerk-core.js", "diag-settlement --nur-golden", "Golden der Siedlung"],
         ])
             if (!echt(d).includes(g)) f.push(`${klasse}: der Tausch von ${d} feuert ${g} nicht (${echt(d).join(", ")})`);
-        selbsttestEnde(f, "der Reflex wählt am Tausch die Glieder der Vorab-Statik, deren Feld das Buch trägt, und Lint und Format des Buchs allein; ein Langes steht beim Namen; P-Ferne, WANDUHR, Schwere als Literal und das Golden der Siedlung feuern am Tausch ihres Buchs"); // prettier-ignore
+        f.push(...stammRegelSelbsttest(process.env.STAMM_REGEL_GEGEN ? stammLib.teileVon(root, process.env.STAMM_REGEL_GEGEN) : null)); // prettier-ignore
+        selbsttestEnde(f, "der Reflex wählt am Tausch die Glieder der Vorab-Statik, deren Feld das Buch trägt, und Lint und Format des Buchs allein; ein Langes steht beim Namen; P-Ferne, WANDUHR, Schwere als Literal und das Golden der Siedlung feuern am Tausch ihres Buchs; die EINE Regel der Fäden: ein Kommentar baut nichts neu, Leeren ist kein Bauen, ein Bauer der Welt kommt am Ort neu an, ein Bauer der Seite lädt laut beim Namen"); // prettier-ignore
         process.exit(0);
     } else if (cmd === "tausch") {
         // `tausch <datei|kern>`: die Datei nennt ihren Kern über das Manifest (cores.manifest.json `scripts`)

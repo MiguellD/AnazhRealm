@@ -3344,10 +3344,21 @@ class AnazhRealm_siedlung_bewohner {
     // ihn und seinen Lauf neu. Neu gebaut wird darum nichts: der Faden setzt den Leib von jetzt und nennt, wie viele Halter er trug
     // (die Identität des Halters bleibt — `b.platz` des Stehenden, der dem Spieler Platz macht, zeigt auf ihn). Bis hier trug der
     // Takt keinen Faden: jeder Tausch von siedlung-bewohner.js, der `_tickBewohner` änderte, lud jede offene Welt neu (6,4 s am Meister)
+    // … und die LEBENDEN LISTEN des Takts (`_bewohnerListenNeu`): wer wacht und wer ruht, entschied das alte Gesetz
     _bewohnerSpielerFaden() {
         const SP = this._bewohnerSpieler;
         if (SP && this.state.playerMesh) SP.leib = this.state.playerMesh;
-        return SP ? 1 : 0;
+        return (SP ? 1 : 0) + this._bewohnerListenNeu();
+    }
+    // DIE LEBENDEN LISTEN NEU (der Tausch des Leute-Gesetzes: Buch `koerper` oder siedlung-bewohner.js; Fund von „tag“ 4.12.): wer wacht
+    // (`S.aktiv`), wer ruht (`S.ruhend`) und das Raster entschied der Takt nach dem ALTEN Gesetz — ein Ruhender schlief bis zu `fernS`
+    // weiter nach ihm. Der nächste Takt richtet jede Siedlung ein wie eine neue Liste (`S.aktivListe` fällt): alle wach, jeder wird nach
+    // dem neuen Gesetz geprüft; Identität, Ort, Plan und Gang bleiben. → die Zahl der Siedlungen mit Liste
+    _bewohnerListenNeu() {
+        let n = 0;
+        for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : [])
+            if (S.liste) [S.aktivListe, n] = [null, n + 1];
+        return n;
     }
 
     // DIE WACHE (mensch.K3): wechselt eine Hülle im Rechteck der Wege, prüft ein WERK der Siedlung (`listeWerk`) jeden Stand, den
@@ -7447,6 +7458,7 @@ class AnazhRealm_siedlung_bewohner {
             );
             S.koerperNeu = true;
         }
+        this._bewohnerListenNeu();
     }
     // … und im Takt, sobald jede Vorlage der Siedlung im Memo liegt: die Leiber gehen (auch der des Backens), der Satz fällt,
     // je Gestalt misst ein neuer Leib ihr Maß (wie bei der Geburt), jeder Bewohner liest seine Zahlen neu, der Satz entsteht am ersten
