@@ -1914,6 +1914,8 @@ class AnazhRealm_siedlung_bauten {
                 this._weltMarchGezeichnet() &&
                 this._weltFeldZeichnet(entry._ziegelSlot)
             ) ||
+            // das dritte Glied der Kette eines Stadt-Hauses: seine MASSE an seinem Los (`_stadtMasseSteht`, erleben.bild.kamera S1)
+            this._stadtMasseSteht(entry) ||
             // jenseits seines Pixel-Horizonts wählt die Kette KEIN Bild (w28-march-schirm, `_archUnterPixel`): dort fehlt nichts
             this._archUnterPixel(entry)
         );

@@ -2720,6 +2720,17 @@ class AnazhRealm_siedlung_wege {
         }
         F.schmutz.clear();
     }
+    // STEHT DIE MASSE DES HAUSES IM BILD (der Leser `_archImBild`): sein Los trägt sie (`anH`, `_stadtMasseStand` schrieb sie in den
+    // Pool der Wände), ihre Kiste ist keine Null-Kiste (ein Haus im Wasser trägt keine), und der Pool wird gezeichnet. Bis hier
+    // kannte der Leser nur Mesh und Satz: über dem Markt von Lusi hießen 38 von 197 Bauten im Kegel „in keiner Stufe“, die jenseits
+    // der Mesh-Zone als Masse mit Fassade im Bild standen (150–295 m, `an` 1 von 1). Das Maß der Kette bleibt der Fehler am Schirm:
+    // Karis 2021 (Nanite, SIGGRAPH „A Deep Dive into Nanite“): eine Stufe gilt, solange ihr Fehler projiziert ≤ 1 px bleibt.
+    _stadtMasseSteht(entry) {
+        const F = this.state.stadtFerne;
+        const m = F && entry && entry._masse === true ? F.von.get(entry) : null;
+        if (!m || !m.e.anH[m.j] || !m.e.wand || !F.wand) return false;
+        return m.e.wand.matrizen[m.j * 16 + 5] !== 0 && F.wand.mesh.visible && !!F.wand.mesh.parent;
+    }
     _stadtMasseSchreiben(F, e, j, an) {
         e.anH[j] = an ? 1 : 0;
         for (const art of ["wand", "dach"]) {
