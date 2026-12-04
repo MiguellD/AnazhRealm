@@ -2412,6 +2412,35 @@
   let HADLEY_ERDE = null;   // die Kante des Körpers der Erde heute (einmal je Kern): der Nenner der Eichung (KLIMA.hadleyErdeRad)
   let T2_ERDE = null;       // das Gefälle des Körpers der Erde heute (einmal je Kern): der Nenner der Wirbel (planetKlimaR, bahn-klima#2)
   let KAPPE_ERDE = null;    // die Eis-Kappe des Körpers der Erde heute ohne Glazial (1 − x_s): der Nenner der tiefen Zeit (EIS_BAHN)
+  // DIE TREIBHAUS-DRIFT IN JAHREN (Karte 2 planet.zeit.klimageschichte#1): die Gegenwart der Saat (t = 0) ist der Beginn des Feuers —
+  // nach ihr wächst das CO₂ exponentiell bis zum Vierfachen; der Pfad ist der der Sprosse, „+100 a bei +2 °C“: bei TCR 1,8 K je
+  // Verdopplung trägt das 2^(2/1,8) = × 2,16 in 100 a, 0,77 % je Jahr — zwischen SSP2-4.5 (0,47 %/a) und SSP3-7.0 (0,93 %/a, 2020–2100,
+  // Meinshausen et al. 2020; der Versuch 1pctCO2 der CMIP6, Eyring et al. 2016, 1 %/a), danach fällt der Überschuss: 70 % mit dem Ozean in ~2 ka, der Rest mit der Verwitterung in ~100 ka (Archer
+  // et al. 2009: 20–35 % bleiben nach 2–20 ka). Die Erwärmung folgt dem Logarithmus (je Verdopplung): auf der Rampe die transiente
+  // Antwort TCR 1,8 K, danach strebt sie mit der Zeitkonstante des tiefen Ozeans (~300 a, Held et al. 2010) zur Gleichgewichts-Antwort
+  // ECS 3,0 K (IPCC AR6, Forster et al. 2021: TCR 1,8 [1,4–2,2], ECS 3 [2,5–4]). Das Meer steigt semi-empirisch mit 3,4 mm/a je K über
+  // dem Ausgang (Rahmstorf 2007), höchstens bis zur Verpflichtung 2,3 m je K (Levermann et al. 2013). Vor der Gegenwart 0 — die
+  // Geschichte bleibt Bit für Bit. → { dT (K), meerM (Erd-m), co2 (× Ausgang) }; die Wärme reist als Strahlungs-Antrieb −B·dT in die
+  // Bilanz (klimaStrahlung), das Eis der Pole verstärkt sie dort.
+  const TREIBHAUS = Object.freeze({ zielK: 2, zielA: 100, faktorMax: 4, tcrK: 1.8, ecsK: 3.0, tiefA: 300, ozeanA: 2000, ozeanAnteil: 0.7, gesteinA: 1e5,
+    meerMmJeAK: 3.4, meerMJeK: 2.3, sperreCo2: 300 / 280 });
+  const TH_LEER = Object.freeze({ dT: 0, meerM: 0, co2: 1 });
+  function treibhausDrift(jahre) {
+    if (!(jahre > 0)) return TH_LEER;
+    const T = TREIBHAUS, LN2 = kln(2), lnRate = LN2 * T.zielK / (T.tcrK * T.zielA), rampe = kln(T.faktorMax) / lnRate;
+    const dTbei = (t) => {
+      if (t <= rampe) return T.tcrK * t * lnRate / LN2;
+      const d = t - rampe, c = 1 + (T.faktorMax - 1) * (T.ozeanAnteil * kexp(-d / T.ozeanA) + (1 - T.ozeanAnteil) * kexp(-d / T.gesteinA));
+      return (kln(c) / LN2) * (T.ecsK - (T.ecsK - T.tcrK) * kexp(-d / T.tiefA));
+    };
+    // das Integral der Wärme über die Jahre (Simpson, 64 Schritte; jenseits von 10 ka trägt die Decke 2,3 m/K)
+    const n = 64, h = jahre / n; let s = dTbei(0) + dTbei(jahre);
+    for (let i = 1; i < n; i++) s += (i & 1 ? 4 : 2) * dTbei(i * h);
+    const dT = dTbei(jahre), int = (s * h) / 3, steig = (T.meerMmJeAK / 1000) * int, deckel = T.meerMJeK * dT;
+    const d = jahre - rampe;
+    const co2 = jahre <= rampe ? kexp(jahre * lnRate) : 1 + (T.faktorMax - 1) * (T.ozeanAnteil * kexp(-d / T.ozeanA) + (1 - T.ozeanAnteil) * kexp(-d / T.gesteinA));
+    return { dT, meerM: steig < deckel ? steig : deckel, co2 };
+  }
   function planetKlimaGlobal(plan, zeitMa) {
     if (!plan || !plan.koerper) throw new Error('planetKlimaGlobal: plan fehlt (K10)');
     abschnittIndex(plan, zeitMa);
@@ -2424,8 +2453,19 @@
     // höchstens die der Erde heute: die Eichung (−130 m, −6,1 K) reicht bis zu ihr, darüber trägt keine Quelle das Maß (Neigung 0 mit
     // der Kappe bis 59,7°: × 4,6 vorher, das Glazial lief mit der Eis-Albedo davon)
     const kappe = KAPPE_ERDE || (KAPPE_ERDE = 1 - klimaStrahlung(PLANET_ERDE, 0, 0, 1, 0).xs), K0 = klimaStrahlung(kp, zeitMa, 0, 1, 0), fk = (1 - K0.xs) / kappe;
-    const meerGlazialM = (fk < 1 ? fk : 1) * eisMeerM(EIS_BAHN.mJeEinheit * (eisZustand(kb, tKa) - kb.y0));
-    const glazial = meerGlazialM / EIS_BAHN.meerLgmM, dA = EIS_BAHN.glazialWm2 * glazial;
+    // die Treibhaus-Drift nach der Gegenwart (treibhausDrift): solange ihr CO₂ über 300/280 ppm steht, wächst kein Eis über das von
+    // heute (Ganopolski, Winkelmann & Schellnhuber 2016: die Vereisung beginnt nur unter der Schwelle aus Einstrahlung und CO₂ — schon
+    // 500 Gt C schieben die nächste um 50–100 ka)
+    const TH = treibhausDrift(zeitMa * 1e6), eisRoh = (fk < 1 ? fk : 1) * eisMeerM(EIS_BAHN.mJeEinheit * (eisZustand(kb, tKa) - kb.y0));
+    const meerGlazialM = TH.co2 > TREIBHAUS.sperreCo2 && eisRoh < 0 ? 0 : eisRoh;
+    const glazial = meerGlazialM / EIS_BAHN.meerLgmM, dA0 = EIS_BAHN.glazialWm2 * glazial;
+    // ihr Antrieb in derselben Bilanz wie das Eis der Bahn: TCR und ECS sind Antworten des GANZEN Klimas (mit dem Eis der Pole) — der
+    // Antrieb wird einmal an der Antwort der Bilanz geeicht, sodass das Mittel des Planeten um genau dT steigt (das Eis verteilt sie)
+    let dA = dA0;
+    if (TH.dT !== 0) {
+      const Ka = klimaStrahlung(kp, zeitMa, dEps, flussE, dA0), Kb = klimaStrahlung(kp, zeitMa, dEps, flussE, dA0 - KLIMA.olrB * TH.dT);
+      dA = dA0 - KLIMA.olrB * TH.dT * TH.dT / (Kb.T0 - Ka.T0);
+    }
     const K = dEps !== 0 || flussE !== 1 || dA !== 0 ? klimaStrahlung(kp, zeitMa, dEps, flussE, dA) : K0, neigung = kp.neigungRad + dEps, h = hadleyMass(kp, plan.R, K, neigung);
     const E = HADLEY_ERDE || (HADLEY_ERDE = hadleyMass(PLANET_ERDE, PLANET_ERDE.radiusKm, klimaStrahlung(PLANET_ERDE, 0, 0, 1, 0), PLANET_ERDE.neigungRad));
     // das Verhältnis zur Kante der Erde (am Körper der Erde x/x = 1 genau: die Heimat steht Bit für Bit)
@@ -2437,6 +2477,7 @@
       eisBreite: K.xs >= 1 ? HALBPI : katan2(K.xs, Math.sqrt(1 - K.xs * K.xs)), eisX: K.xs,
       zellBreite, zellen, deltaH: K.dH,
       neigung, exzentrizitaet: b[1], perihel: b[2], dPraez, insolation65N: EIS_BAHN.s0 * kp.sternFluss * juniQ(kb, tKa), meerGlazialM, glazial,
+      treibhausK: TH.dT, meerTreibhausM: TH.meerM, co2Faktor: TH.co2,
     });
     M.klimaG.set(zeitMa, G); return G;
   }
@@ -3332,7 +3373,10 @@
     // das Meer der Zeit: das Becken (meerKm, 10-Ma-Fächer) und das Eis der Bahn (planetKlimaGlobal meerGlazialM, Erd-Meter) — beide in der
     // Stauchung des Ort-Gesetzes; heute ist das Eis 0 (dieselben Bytes)
     const G = planetKlimaGlobal(plan, S.zeitMa);
-    o.meer = { waterLevelM: -og.meerUnterBasisM + sv * (S.meerKm - S0.meerKm) * 1000 + sv * G.meerGlazialM };
+    // das Meer der Jahre: der Anstieg der Treibhaus-Drift (G.meerTreibhausM) in derselben Summe; `versatzErdM` ist das Meer der Zeit über
+    // dem der Scheibe in Erd-Metern — die Küste der Zeit liest es (planetKuesteDerZeit)
+    const versatz = G.meerGlazialM + G.meerTreibhausM;
+    o.meer = { waterLevelM: -og.meerUnterBasisM + sv * (S.meerKm - S0.meerKm) * 1000 + sv * versatz, versatzErdM: versatz };
     // der Jahres-Gang am Meer: die Luft zum Sonnen-Hoch und zum Sonnen-Tief der Halbkugel. „Sommer“ ist die WÄRMERE der beiden und
     // trägt ihre Phase — wo die Winter-Advektion die Spanne dreht (Tropen, roh bis −0,39 K), liegt der Sommer des Orts im Sonnen-Tief
     const tHoch = K.tSommerC + KLIMA.lapse * hk, tTief = K.tWinterC + KLIMA.lapse * hk, warmHoch = tHoch >= tTief;
@@ -3546,6 +3590,16 @@
     return { orte, inklinationAbwGrad: abw, deklinationen: D.size, ovalMinGrad: oMax > 0 ? oMin : NaN, ovalMaxGrad: oMax > 0 ? oMax : NaN, kompassPolAbwGrad: nadel };
   }
 
+  // DIE KÜSTE DER ZEIT (Karte 2 planet.zeit.klimageschichte#1–#2): das Meer der Zeit steht um `versatzErdM` (Eis der Bahn + Treibhaus,
+  // planetOrt `meer.versatzErdM`) über dem der Scheibe; die Wasserlinie wandert längs des mittleren Hangs zwischen Ort und Küste
+  // (Höhe ÷ Abstand) — Rückzug = Δh ÷ Neigung (die Bilanz der Überflutung, der Rahmen der Bruun-Regel, Bruun 1962). Land heißt: über
+  // dem Meer der Zeit; ein Schelf unter einem gefallenen Meer wird Land (die Landbrücke der Kaltzeit). → { land, kuesteKm }
+  function planetKuesteDerZeit(hoeheM, kuesteKm, versatzErdM) {
+    if (!Number.isFinite(hoeheM) || !Number.isFinite(kuesteKm) || !Number.isFinite(versatzErdM)) throw new Error('planetKuesteDerZeit: Höhe, Küste oder Versatz fehlt (K10)');
+    const h = hoeheM - versatzErdM;
+    return { land: h > 0, kuesteKm: hoeheM !== 0 ? kuesteKm * h / hoeheM : kuesteKm };
+  }
+
   // ── DIE WÄRME DER SEE IN JAHREN (für den Regen der Fernwirkung `wetterAt` und die Bleiche der Riffe) ───────────────────────────────
   // Die Schwingung des größten Beckens: ein ONI-artiger Index aus drei Schwingern der Saat mit Perioden 2–7 Jahre (NOAA: El Niño kehrt
   // alle 2–7 Jahre wieder), Streuung 0,8 K (ONI 1950–2020, NOAA CPC; Schwelle El Niño ≥ +0,5 K, La Niña ≤ −0,5 K über drei Monate),
@@ -3609,7 +3663,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA, sternEpoche,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),
