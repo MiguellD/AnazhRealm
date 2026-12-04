@@ -8561,6 +8561,59 @@
         for (q = 0; q < Zn.riegel.length; q++) _mgTeil(S, "riegel", "kasten", "lattung", _mgKasten(S.steig, 0, Zn.riegel[q], 0, Zn.riegelDick, Zn.riegelHoch, lang), null, [0, S.steig, 1]);
         return _mgAus(S);
     }
+    // DER MARKT IST EIN ORT, KEINE KREUZUNG (Leiter mensch.netz.verkehr S2): jede Trasse der Wagen (ab VERKEHR_GESETZ.breiteM), die
+    // den Platz quert (ihre Achse tiefer als ihr halbes Band in ihm), läuft an seinem Rand entlang — AUF der Fläche des Platzes, die
+    // Achse ein halbes Band innen vor der Kante (der Saum nimmt die Fläche vom Platz, nie von den Losen); der Weg um die Box ist
+    // gespannt (je Ecke die kürzere Seite), und wo er neben einer Trasse läuft, die den Rand schon trägt, beginnt er an ihr. Der Platz
+    // der Füße (`fuss`) ist die Box ohne das Band jeder Trasse (je Stück die Kante quer zu seinem Lauf). Bis hier lief an stadt-voll
+    // die Trasse SW 31 m quer über den Markt (834,8/441 → 821,5/462,7, Fahrbahn auf dem Platz 35 m), 6 von 21 Wagen standen mit der
+    // Mitte auf ihm. → die Box der Füße {cx, cz, ex, ez} (sonst null: keine Trasse berührt den Platz). Leser: dorfLayout v5 (der
+    // Saum vor jedem Los, die Box der Füße ab den Laternen des Platzes und im Plan).
+    // prettier-ignore
+    function marktSaum(roads, platz, DS, H){
+      const V=VERKEHR_GESETZ, cx=platz.cx, cz=platz.cz, ex=platz.ex, ez=platz.ez;
+      const distSeg=(q,A,B)=>{ const dx=B.x-A.x, dz=B.z-A.z, l2=dx*dx+dz*dz, t=l2>0?Math.max(0,Math.min(1,((q.x-A.x)*dx+(q.z-A.z)*dz)/l2)):0; return {d:Math.hypot(q.x-A.x-dx*t,q.z-A.z-dz*t), x:A.x+dx*t, z:A.z+dz*t}; };
+      const tr=roads.filter(rd=>(rd.w||0)>=V.breiteM&&rd.pts&&rd.pts.length>=2);
+      const wegUm=(rd)=>{ const h=rd.w/2, EX=ex-h, EZ=ez-h; if(!(EX>0&&EZ>0)) return null;
+        const x0=cx-EX, x1=cx+EX, z0=cz-EZ, z1=cz+EZ, U=4*(EX+EZ);
+        const drin=(x,z)=>x>x0+1e-3&&x<x1-1e-3&&z>z0+1e-3&&z<z1-1e-3;
+        const quer=(A,B)=>{ for(let k=1;k<16;k++){ const f=k/16; if(drin(A.x+(B.x-A.x)*f,A.z+(B.z-A.z)*f)) return true; } return false; };
+        if(!rd.pts.some(q=>drin(q.x,q.z))) return null;
+        const rand=(q)=>{ if(!drin(q.x,q.z)) return {x:Math.min(x1,Math.max(x0,q.x)), z:Math.min(z1,Math.max(z0,q.z))};
+          const d=[q.z-z0, x1-q.x, z1-q.z, q.x-x0], m=Math.min(...d);
+          return m===d[0]?{x:q.x,z:z0}:m===d[1]?{x:x1,z:q.z}:m===d[2]?{x:q.x,z:z1}:{x:x0,z:q.z}; };
+        const um=(b)=>Math.abs(b.z-z0)<1e-6?b.x-x0:Math.abs(b.x-x1)<1e-6?2*EX+b.z-z0:Math.abs(b.z-z1)<1e-6?2*EX+2*EZ+x1-b.x:4*EX+2*EZ+z1-b.z;   /*der Ort auf dem Umlauf: ab NW im Uhrzeigersinn*/
+        const ecken=[[x0,z0,0],[x1,z0,2*EX],[x1,z1,2*EX+2*EZ],[x0,z1,4*EX+2*EZ]];
+        const W=[]; let zone=[Infinity,-1];
+        rd.pts.forEach((q)=>{ const innen=drin(q.x,q.z), b=innen?rand(q):{x:q.x,z:q.z};
+          if(W.length&&quer(W[W.length-1],b)){ const ta=um(rand(W[W.length-1])), tb=um(rand(b)), vor=((tb-ta)%U+U)%U<=U/2, ab=vor?((tb-ta)%U+U)%U:((ta-tb)%U+U)%U;
+            const lauf=ecken.map(e=>({x:e[0],z:e[1],t:vor?((e[2]-ta)%U+U)%U:((ta-e[2])%U+U)%U})).filter(e=>e.t>1e-6&&e.t<ab-1e-6).sort((p,q2)=>p.t-q2.t);
+            for(const e of lauf){ W.push({x:e.x,z:e.z}); zone=[Math.min(zone[0],W.length-1),W.length-1]; } }
+          W.push({x:b.x,z:b.z}); if(innen) zone=[Math.min(zone[0],W.length-1),W.length-1]; });
+        const a0=Math.max(0,zone[0]-1), a1=Math.min(W.length-1,zone[1]+3), G=W.slice(0,a0+1);   /*gespannt (samt drei Punkten dahinter): je Punkt der fernste, den die Gerade ohne den Platz erreicht*/
+        for(let i=a0;i<a1;){ let j=a1; while(j>i+1&&quer(W[i],W[j])) j--; G.push(W[j]); i=j; }
+        for(let i=a1+1;i<W.length;i++) G.push(W[i]);
+        return G; };
+      const fuehre=(rd,G)=>{ const h=rd.w, andere=tr.filter(t=>t!==rd);   /*neben einer Trasse, die den Rand traegt, beginnt (endet) der Saum an ihr*/
+        const nah=(q)=>{ let b=null; for(const t of andere) for(let i=1;i<t.pts.length;i++){ const r=distSeg(q,t.pts[i-1],t.pts[i]); if(!b||r.d<b.d) b=r; } return b&&b.d<h?b:null; };
+        const neben=(A,B)=>nah(A)&&nah(B)&&nah({x:(A.x+B.x)/2,z:(A.z+B.z)/2});
+        while(G.length>2&&neben(G[0],G[1])){ const A=G[0], B=G[1], d=Math.hypot(B.x-A.x,B.z-A.z); let k=0; while(k<d&&nah({x:A.x+(B.x-A.x)*k/d,z:A.z+(B.z-A.z)*k/d})) k+=0.5;
+          if(k>=d){ G.shift(); continue; } const P={x:A.x+(B.x-A.x)*(k-0.5)/d, z:A.z+(B.z-A.z)*(k-0.5)/d}; G[0]=P; break; }
+        if(G.length>=2){ const f=nah(G[0]); if(f&&Math.hypot(f.x-G[0].x,f.z-G[0].z)>1e-6) G.unshift({x:f.x,z:f.z}); }
+        const P=[]; for(let i=1;i<G.length;i++){ const A=G[i-1], B=G[i], d=Math.hypot(B.x-A.x,B.z-A.z), th=Math.atan2(B.z-A.z,B.x-A.x), n=Math.max(1,Math.ceil(d/DS-1e-6));
+          for(let u=0;u<n;u++) P.push({x:A.x+(B.x-A.x)*u/n, z:A.z+(B.z-A.z)*u/n, th}); }
+        const Z=G[G.length-1]; P.push({x:Z.x, z:Z.z, th:P.length?P[P.length-1].th:0}); return P; };
+      for(const rd of tr){   /*DER SAUM BRAUCHT PLATZ: quert die Trasse einen Platz, der schmaler ist als zwei ihrer Baender (ihr Band und die Fuesse daneben), saeumt er keinen — sie quert ihn wie zuvor, der Platz traegt keine Fuss-Flaeche. Bis hier legte der Saum am Hangdorf -1,-12 (Platz 6,5 m tief, Trasse 5 m) die Trasse in einen Kasten von 1,5 m und ihre Ecke in eine Mulde: 26,5 %, Gassen p95 11,2 → 16,9 %*/
+        if(Math.min(ex,ez)<rd.w&&rd.pts.some(q=>Math.abs(q.x-cx)<ex&&Math.abs(q.z-cz)<ez)) return null; }
+      for(const rd of tr){ const G=wegUm(rd); if(!G) continue; rd.pts=fuehre(rd,G); }
+      const b={x0:cx-ex, x1:cx+ex, z0:cz-ez, z1:cz+ez}; let eng=false;   /*DER PLATZ DER FUESSE: die Box ohne das Band jeder Trasse — je Stueck die Kante quer zu seinem Lauf*/
+      for(const rd of tr){ const h=rd.w/2, P=rd.pts;
+        for(let i=1;i<P.length;i++){ const A=P[i-1], B=P[i], d=Math.hypot(B.x-A.x,B.z-A.z), n=Math.max(1,Math.ceil(d/0.5)), laengs=Math.abs(B.x-A.x)>=Math.abs(B.z-A.z);
+          for(let k=0;k<=n;k++){ const q={x:A.x+(B.x-A.x)*k/n, z:A.z+(B.z-A.z)*k/n};
+            if(Math.hypot(Math.max(b.x0-q.x,0,q.x-b.x1),Math.max(b.z0-q.z,0,q.z-b.z1))>=h-1e-6) continue;
+            eng=true; if(laengs){ if(q.z<(b.z0+b.z1)/2) b.z0=q.z+h; else b.z1=q.z-h; } else { if(q.x<(b.x0+b.x1)/2) b.x0=q.x+h; else b.x1=q.x-h; } } } }
+      if(!eng||!(b.x1-b.x0>2&&b.z1-b.z0>2)) return null;
+      return {cx:(b.x0+b.x1)/2, cz:(b.z0+b.z1)/2, ex:(b.x1-b.x0)/2, ez:(b.z1-b.z0)/2}; }
     // ════════════ dorfLayout v5 — GRAPH-WACHSTUM + MAUER ════════════
     // prettier-ignore
     function dorfLayout(plan, ext, seed, H){
@@ -8647,12 +8700,13 @@
           else for(let u=0;u<=40+rnd()*22;u+=DS){ qp.push({x:qx+Math.cos(qth)*u, z:qz+Math.sin(qth)*u, th:qth}); }
           roads.push({a:-1,b:-1,pts:qp,w:lw,gen:2,vor:true}); edepth.push(8); } } } }
   const pl=new Array(n), obbs=(plan.belegt||[]).map(o=>({i:'belegt',o})), brunnen=[], fences=[], felder=[], staende=[];   /*belegt: Grundrisse, die vor jedem Haus stehen (der Kern eines Rings, `ringUm`)*/
-  let platz=null;
+  let platz=null, platzFuss=null;   /*die Box der Fuesse, wo eine Trasse den Markt saeumt (`marktSaum`)*/
   const nassAm=(x,z,saum)=>!!(H&&H.nass&&H.nass(x,z,saum));
   const SG=STADT_GRAMMATIK, SD=STADT_DICHTE, stadt=walled&&plan.kernel==='markt'&&!!plan.grammatik;   /*DIE STADT DER GRAMMATIK (DORF `grammatik`) in ihrem Ring um ihren Markt: Viertel, Gewebe, Flaechen und Gegenstaende*/
   const zonen=[], dinge=[];                                                                   /*die Flaechen (`zoneVon`) und die Gegenstaende der Viertel*/
   if(!staedt||plan.kernel==='markt'){ const PW=Math.max(7,5+Math.min(nG,40)*0.30), PD=stadt?Math.max(SD.marktTief[0],Math.min(SD.marktTief[1],PW*SD.marktJeBreite)):Math.max(6,PW*0.55);   /*der Markt der Stadt ist ein Platz, kein Streifen (stadt-voll: 34 × 9,4 m → 34 × 22 m)*/
     platz={cx:0,cz:sW/2+PD/2, phi:0, ex:PW, ez:PD/2, typ:(plan.kernel==='anger'||(staedt&&plan.jahr>1840))?'gras':'weg'};   // PARK-GESETZ der Moderne brunnen.push({x:0,z:sW/2+PD/2});
+    if(platz.typ==='weg'&&(platzFuss=marktSaum(roads,platz,DS,H))) platz.fuss=platzFuss;                                         /*DER MARKT IST EIN ORT, KEINE KREUZUNG: die Trasse, die ihn queert, saeumt ihn auf seiner Flaeche — vor seinen Staenden und jedem Los*/
     if(platz.typ==='weg'){ const MS=AUSSTATTUNG.marktstand.tritt, rS=Math.hypot(MS.ex,MS.ez), zt=plan.schnitt||plan;
       const standFrei=(s)=>roads.every(rd=>{ const trasse=!zt.staedtisch||(rd.w||0)>=VERKEHR_GESETZ.breiteM;   /*DER STAND STEHT AUCH IN DER STADT NIE AUF DER GASSE (haus-netz-1): jeder Weg haelt seine Breite samt dem Tritt des Stands frei, die Trasse dazu `standTrasseM` — bis hier fragte die Stadt nur die Trasse, und an stadt-voll standen Staende des Markts 0,76–1,19 m neben der Achse einer Gasse von 3,2 m (844/448, 839/458), im Band, das die Gasse traegt*/ /*DER STAND STEHT NIE AUF DEM WEG (Welle SAMEN): im Dorf jeder Weg mit seiner Breite, in der Stadt die Trasse samt standTrasseM — bis hier stand der Stand des Dorfs ohne Frage; am Würfel je Los lief ein Hauptweg des Auto-Dorfs −4,−4 über den Platz, der GT stand nach 1,8 m vor dem Stand (gate:settlement O)*/ const P=rd.pts; for(let k=0;k+1<P.length;k++){ const A=P[k], B=P[k+1], dx=B.x-A.x, dz=B.z-A.z, L2=dx*dx+dz*dz; let t=L2>1e-9?((s.x-A.x)*dx+(s.z-A.z)*dz)/L2:0; t=t<0?0:t>1?1:t; if(Math.hypot(s.x-A.x-dx*t, s.z-A.z-dz*t)<rd.w/2+rS+(stadt&&trasse?SD.standTrasseM:0)) return false; } return true; });   /*DER STAND STEHT NIE IN DER TRASSE (Leiter mensch.netz.verkehr): in der Stadt haelt sein Tritt (der Umkreis seines Kastens) jede Strasse ab `breiteM` frei — bis hier stand der mittlere Stand jeder Metropole auf der Achse der Strasse, die vom Markt nach Norden geht (0/10,2), und der linke 1,9 m neben ihr: ihre Spuren wichen ihm aus, bis eine Laterne die andere Seite sperrte (die Strecke fiel), oder die Strecke trug eine Enge am Markt*/
       const reihen=stadt&&SG.viertel.markt.dinge.find(q=>q.art==='marktstand');                 /*DER MARKT DER STADT traegt die Staende seiner Zeile: Reihen im Raster ueber dem Platz, ausser der Trasse (bis hier zwei bis drei Staende an festen Bruchteilen des Platzes)*/
