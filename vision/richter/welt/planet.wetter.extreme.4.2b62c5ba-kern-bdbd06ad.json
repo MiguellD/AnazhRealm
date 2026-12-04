@@ -1,0 +1,36 @@
+{
+ "leiter": "planet.wetter.extreme",
+ "sprosse": 4,
+ "sha": "2b62c5bac273f249d98b622e53569b7f11c3c650",
+ "gelandet": false,
+ "datum": "2026-12-04T15:38:29.173Z",
+ "welt": {
+  "stehend": false,
+  "kern": true,
+  "geraet": "node",
+  "saat": "wetter-s73"
+ },
+ "tafel": {
+  "masse": {
+   "index_regen_entfernt_r": 0.48
+  },
+  "soll": [
+   {
+    "wort": "index_regen_entfernt_r",
+    "richtung": "≥",
+    "soll": 0.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "5d158da9e8db",
+  "wort": "plan/worte.json",
+  "wo": null,
+  "saat": "wetter-s73",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": null,
+  "zeile": "GRÜN planet.wetter.extreme S4: index_regen_entfernt_r 0.48 (≥ 0.3) · Saat wetter-s73",
+  "quelle": "Kern-Lauf des Machers (node, saatAkte): je Saat eine Akte — die Mechanik des Gesetzes, nie das Erlebnis"
+ },
+ "preis": null
+}

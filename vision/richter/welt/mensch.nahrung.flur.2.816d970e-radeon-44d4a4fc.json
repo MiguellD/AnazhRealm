@@ -1,0 +1,49 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "816d970e71bf5cd4dc2e36bc1aa30d87f8f3d1b2",
+ "gelandet": false,
+ "datum": "2026-12-04T15:42:48.391Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "716,-62"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 1
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "716,-62",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.nahrung.flur S2: verteilung_reale_flur_ks 1 (≤ 0.25) · am Ort 716,-62 · das Soll des Buchs reißt: verteilung_reale_flur_ks 1 zahl (≤ 0.25) · Akt 41 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "bild_p95_ms": 104.96,
+  "bild_max_ms": 3256.75,
+  "bilder": 1056,
+  "sekunden": 60,
+  "vram_mb": 125.1,
+  "heap_mb": 724.4,
+  "fenster": {
+   "sauber": true
+  },
+  "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+ }
+}
