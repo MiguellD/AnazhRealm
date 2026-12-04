@@ -5405,6 +5405,34 @@
         aus.tiefeM = S.datumY - s;
         return aus;
     }
+    // DIE FUNDE EINER LAGE (Karte 2 leben.evolution.fossil S1–S2): das Fossil ist ein Zeuge des Baums — die Lage `lage` der
+    // Schichtfolge `S` (der Index, wie `schichtfolgeAn` ihn nennt) trägt jede Art des Baums, die in ihrem Milieu lebte, solange
+    // sie abgelagert wurde (Steno 1669: die Lage schließt ein, was zu ihrer Zeit lebte; Smith 1816: die Lage folgt ihren Fossilien).
+    // Nur abgelagertes Gestein trägt Funde: das Grundgebirge (`lage` −1) und der Abtrag (keine Lage) tragen keine. Der Baum des
+    // Samens gehört dem Leben, nie dem Gelände — er kommt als Argument: `baum` = [{ art, vonMa, bisMa, milieu }] (Ma in der Zeit der
+    // Schichtfolge; ohne `bisMa` lebt die Art bis zur Zeit der Welt; `milieu` eines oder eine Liste aus meer · wueste · land wie
+    // `SCHICHT_FAZIES`). Fehlt der Baum oder die Lage, gibt es keinen Fund und keinen Wurf; eine Art ohne Namen, Anfang oder Milieu
+    // bricht laut. → [{ art, alterMa, tiefeM, lage, fazies, gestein, milieu }]: das Alter in der Mitte der Zeit, die Art und Lage
+    // teilen, die Tiefe (Spiel-m unter dem Kopf) aus dem Alter, linear in der Lage wie `schichtfolgeAn` — der jüngere Fund liegt
+    // höher (die Superposition).
+    function fossilAn(S, lage, baum) {
+        const l = S && Array.isArray(S.lagen) && Array.isArray(baum) ? S.lagen[lage] : null;
+        if (!l || !l.milieu) return [];
+        const funde = [];
+        for (const a of baum) {
+            const ms = a && (Array.isArray(a.milieu) ? a.milieu : [a.milieu]);
+            if (!a || typeof a.art !== "string" || !Number.isFinite(a.vonMa) || !ms.every((m) => m === "meer" || m === "wueste" || m === "land"))
+                throw new Error(`gelaende-core fossilAn: die Art ${a && a.art} trägt Namen, Anfang (vonMa) oder Milieu nicht`);
+            if (!ms.includes(l.milieu)) continue;
+            const von = Math.max(l.vonMa, a.vonMa);
+            const bis = Math.min(l.bisMa, Number.isFinite(a.bisMa) ? a.bisMa : S.jetztMa);
+            if (!(bis > von)) continue;
+            const alterMa = (von + bis) / 2;
+            const u = (l.bisMa - alterMa) / Math.max(1e-9, l.bisMa - l.vonMa);
+            funde.push({ art: a.art, alterMa, tiefeM: l.obenM + (l.untenM - l.obenM) * u, lage, fazies: l.fazies, gestein: l.gestein, milieu: l.milieu }); // prettier-ignore
+        }
+        return funde;
+    }
     // In der Kluft (0..1, 1 = Mitte): u in Kluft-Abständen, b die halbe Breite.
     const inKluftO = (o, u, b) => o.clamp01(o.sub(1, o.div(o.abs(o.sub(u, o.floor(o.add(u, 0.5)))), b)));
     // Die Kanten und Klüfte an einer Lage: die Kehle über der Fuge (dunkel), die Oberkante unter der nächsten (hell), die
@@ -10829,6 +10857,7 @@
         schichtZeiten: schichtZeiten,
         schichtfolgeAn: schichtfolgeAn,
         schichtfolgeBei: schichtfolgeBei,
+        fossilAn: fossilAn,
         felsMittelWerte: felsMittelWerte,
         felsBankung: felsBankung,
         felsFein: felsFeinO,
