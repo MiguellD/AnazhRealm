@@ -1,0 +1,66 @@
+{
+ "leiter": "erleben.kopplung.wahrnehmung",
+ "sprosse": 3,
+ "sha": "652b86a7d16a2d3480fb2f1d9ae38f50f7d6c1bc",
+ "gelandet": false,
+ "datum": "2026-12-04T17:14:56.910Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "blumen",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "saftmal_bestaeubung_pct": 34.82,
+   "bienenbestaeubte_blueten_saftmal_bienenspektrum": 1,
+   "saaten": 50
+  },
+  "soll": [
+   {
+    "wort": "saftmal_bestaeubung_pct",
+    "richtung": "≥",
+    "soll": 30
+   },
+   {
+    "wort": "bienenbestaeubte_blueten_saftmal_bienenspektrum",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten",
+    "richtung": "≥",
+    "soll": 50
+   }
+  ],
+  "richter": "b61f152e3f46",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "blumen",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN erleben.kopplung.wahrnehmung S3: saftmal_bestaeubung_pct 34.82 (≥ 30) · bienenbestaeubte_blueten_saftmal_bienenspektrum 1 (≥ 0.6) · saaten 50 (≥ 50) · am Ort blumen · Akt 5 omen",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 26 omen · eval · Akt 23 omen · eval · Akt 15 omen · tausch stamm/vegetation-wiese.js · Akt 14 omen · tausch stamm/siedlung-wege.js",
+  "fenster": {
+   "bild_p95_ms": 376.67,
+   "bild_max_ms": 641.65,
+   "bilder": 995,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 26 omen · eval",
+    "Akt 23 omen · eval",
+    "Akt 15 omen · tausch stamm/vegetation-wiese.js",
+    "Akt 14 omen · tausch stamm/siedlung-wege.js"
+   ],
+   "vram_mb": 123.2,
+   "heap_mb": 493.6
+  }
+ }
+}
