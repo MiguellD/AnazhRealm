@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.menge.rhythmus",
+ "sprosse": 3,
+ "sha": "61bb966dab24ebb410d5e825d4aebc60daf79292",
+ "gelandet": false,
+ "datum": "2026-12-04T16:31:48.505Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "1347497186",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "pendeldistanz_zensus_ks": null,
+   "saaten_ks_gehalten_anteil": null
+  },
+  "soll": [
+   {
+    "wort": "pendeldistanz_zensus_ks",
+    "richtung": "≤",
+    "soll": 0.15,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten_ks_gehalten_anteil",
+    "richtung": "≥",
+    "soll": 0.8,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "755b3cb8b9f6",
+  "wort": "plan/worte.json",
+  "wo": "1347497186",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.menge.rhythmus S3: pendeldistanz_zensus_ks ohne Zahl (≤ 0.15) · saaten_ks_gehalten_anteil ohne Zahl (≥ 0.8) · am Ort 1347497186 · das Soll des Buchs reißt: pendeldistanz_zensus_ks null zahl (≤ 0.15) · das Soll des Buchs reißt: saaten_ks_gehalten_anteil null zahl (≥ 0.8)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: der Ring trägt nur 39.4 s (Bildrate über 144/s) · Akt 67 folge · tausch stamm/siedlung-ort.js · Akt 66 folge · tausch fachwerk",
+  "fenster": {
+   "bild_p95_ms": 91.96,
+   "bild_max_ms": 21711.6,
+   "bilder": 371,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "der Ring trägt nur 39.4 s (Bildrate über 144/s)",
+    "Akt 67 folge · tausch stamm/siedlung-ort.js",
+    "Akt 66 folge · tausch fachwerk"
+   ],
+   "vram_mb": 180.3,
+   "heap_mb": 388.5
+  }
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "61bb966dab24ebb410d5e825d4aebc60daf79292",
+ "gelandet": false,
+ "datum": "2026-12-04T16:31:48.505Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "856,-294",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.11
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "856,-294",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.11 (≤ 0.25) · am Ort 856,-294 · Akt 54 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: der Ring trägt nur 39.4 s (Bildrate über 144/s) · Akt 67 folge · tausch stamm/siedlung-ort.js · Akt 66 folge · tausch fachwerk",
+  "fenster": {
+   "bild_p95_ms": 91.96,
+   "bild_max_ms": 21711.6,
+   "bilder": 371,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "der Ring trägt nur 39.4 s (Bildrate über 144/s)",
+    "Akt 67 folge · tausch stamm/siedlung-ort.js",
+    "Akt 66 folge · tausch fachwerk"
+   ],
+   "vram_mb": 180.3,
+   "heap_mb": 388.5
+  }
+ },
+ "blindPosten": {
+  "datei": "artifacts/werkbank/blind-posten/mensch.nahrung.flur.2/61bb966d-radeon-856_-294-20261204T163152.jpg",
+  "sha256": "bb51fae249518298df72d6d2ff58051e5b8f0f222b48950ca9a4bfd351bc3cf3",
+  "bytes": 1367048,
+  "ms": 1084,
+  "pose": {
+   "kamera": [
+    856,
+    92.18,
+    -294
+   ],
+   "blick": [
+    0,
+    0,
+    1
+   ],
+   "fov": 75,
+   "gier": 0,
+   "nick": 0,
+   "uhr": 0.503,
+   "saison": "summer",
+   "wetter": "sunny"
+  },
+  "referenz": []
+ }
+}
