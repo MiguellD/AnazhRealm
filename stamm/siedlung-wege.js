@@ -3863,29 +3863,35 @@ class AnazhRealm_siedlung_wege {
             );
     }
 
-    // DIE SPROSSE DES GARTENS (Meisterkarte 2 mensch.nahrung.jenseits S1 „Gewächshaus und Garten im Ort … nur in passendem Klima“,
-    // das Wort des Buchs wörtlich): je Gärtnerei des Plans (die Rolle `gaertnerei`, STADT_GRAMMATIK) zwei Orte des Anbaus — die Beete
-    // vor der Front (im Freien) und das Glashaus am Giebel (unter Glas) —, und ob das Klima des Orts trägt, was dort wächst (fachwerk
-    // `gartenKlima`, die Früchte an ihrer Zeile im FAO-EcoCrop): das Beet trägt, wo eine Frucht im Freien wächst; das Glas, wo eine
-    // im Freien oder erst unter Glas wächst. Das Klima ist das der Welt am Grund des Orts (gelaende-core `temperaturFeld`: das Mittel
-    // des Jahrs − die Kühlung der Höhe, die halbe Spanne; der Regen des Orts `klimaHeute.niederschlagMm`).
+    // DIE SPROSSE DES GARTENS (Meisterkarte 2 mensch.nahrung.jenseits S1, das vorbild der Karte: „Bildpaar realer Bauerngarten und
+    // Gewächshaus (Mitteleuropa): ≤ 65 % trennbar, nur in passendem Klima“): je Gärtnerei des Plans (die Rolle `gaertnerei`,
+    // STADT_GRAMMATIK) zwei Orte des Anbaus — die Beete vor der Front (im Freien) und das Glashaus am Giebel (unter Glas) —, und ob
+    // GEBAUT steht, was das Klima des Orts nicht trägt (flur-core `gartenKlima`, die Früchte an ihrer Zeile im FAO-EcoCrop: das Beet
+    // im Freien, das Glas im Freien oder erst unter Glas). Gebaut ist, was HAUS zeichnet: der Garten des Loses (`ov.garten`, flur-core
+    // `flurPlan`), ohne ihn beide. Das Klima ist DASSELBE wie das des Plans (gelaende-core `ortCtx` `klimaAt`: das Klima des Orts,
+    // über der Schneegrenze trägt es nichts). Bis hier maß das Wort `anbau_in_ecocrop_klima_pct`, was das Klima am Grund (die Kühlung
+    // der gestauchten Höhe) tragen KÖNNTE (50 an 573,−290) — es bleibt Nebenzahl der Akte (`klimaTraegtPct`, nun im Klima des Orts);
+    // das Wort ist der gebaute Anbau außerhalb seines Klimas.
     _gartenSprosse(plan, origin, key) {
         const gaerten = (plan.slots || []).filter((sl) => sl.rolle === "gaertnerei");
         if (!gaerten.length) return;
-        const GC = globalThis.__gelaendeCore;
-        const L = this._gelaende();
-        const y = this.getTerrainHeightAt(origin.x, origin.z);
-        const F = GC.temperaturFeld(L, y);
-        const regen = L.ort.klimaHeute.niederschlagMm;
-        const k = globalThis.__fachwerkCore.gartenKlima(F.mittel - F.kuehlung, F.jahr.amp, regen);
-        const beet = k.freiland.length > 0;
-        const glas = beet || k.glas.length > 0;
+        const [mittelC, ampK, regenMm, schnee] = globalThis.__gelaendeCore
+            .ortCtx(this._gelaende())
+            .klimaAt(origin.x, origin.z);
+        const k = globalThis.__fachwerkCore.gartenKlima(mittelC, ampK, regenMm);
+        const [frei, glas] = [!schnee && k.freiland.length > 0, !schnee && k.freiland.length + k.glas.length > 0];
+        let [gebaut, ausser] = [0, 0];
+        for (const sl of gaerten) {
+            const g = sl.ov && sl.ov.garten;
+            if (!g || g.freiland) [gebaut, ausser] = [gebaut + 1, ausser + (frei ? 0 : 1)];
+            if (!g || g.glas) [gebaut, ausser] = [gebaut + 1, ausser + (glas ? 0 : 1)];
+        }
         this._sprosse(
             "mensch.nahrung.jenseits",
             1,
-            [{ wort: "anbau_in_ecocrop_klima_pct", wert: 50 * ((beet ? 1 : 0) + (glas ? 1 : 0)), richtung: "≥", soll: 100, einheit: "%" }], // prettier-ignore
+            [{ wort: "anbau_ausser_klima_pct", wert: gebaut ? (100 * ausser) / gebaut : 0, richtung: "≤", soll: 0, einheit: "%" }], // prettier-ignore
             String(plan.seed >>> 0), // der Ort beim Samen seines Plans: fern gemeldet und wach EIN Ort
-            { gaertnereien: gaerten.length, mittelC: Math.round((F.mittel - F.kuehlung) * 10) / 10, ampK: Math.round(F.jahr.amp * 10) / 10, regenMm: regen, freiland: k.freiland, glas: k.glas, keine: k.keine } // prettier-ignore
+            { gaertnereien: gaerten.length, gebaut, ausser, schnee, klimaTraegtPct: 50 * ((frei ? 1 : 0) + (glas ? 1 : 0)), mittelC: Math.round(mittelC * 10) / 10, ampK: Math.round(ampK * 10) / 10, regenMm, freiland: k.freiland, glas: k.glas, keine: k.keine } // prettier-ignore
         );
     }
 
