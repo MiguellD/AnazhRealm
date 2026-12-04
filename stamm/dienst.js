@@ -2511,8 +2511,8 @@ AnazhRealm.SPRACH_ZEICHNER = Object.freeze([
 // sha256 über das Feld `richter` der Sprosse in vision/meisterkarte-2.json (Zweig punkte-maschine), wörtlich so, wie das Gesetz es misst.
 // Ein Eintrag sagt: dieses Gesetz misst DIESES Wort ganz — erst dann bucht die Karte aus dem Nerv (Tafel-Akte, `tafel-buch`).
 AnazhRealm.SPROSSE_RICHTER = Object.freeze({
-    // „20 Standbilder aus freier Lage: Bild ganz (Lücke ≤ 2 %), Schärfe und Licht wie im Spiel“ (stamm/koerper-bewegung.js `_standbildNehmen`)
-    "erleben.bild.kamera S1": "07faede0ea84",
+    // (erleben.bild.kamera S1 NICHT: das Buch verlangt „… Schärfe und Licht wie im Spiel“ — das Gesetz `_standbildNehmen` misst die
+    // Schärfe („unscharfe standbilder“), aber kein Licht-Wort; der Eintrag kommt mit dem Licht-Maß, Hash dann 07faede0ea84)
     // „Floß sinkt/schwimmt, Gleiter fällt/fliegt an der Formel-Grenze ± 15 %“ (stamm/koerper-frei.js)
     "mensch.fahrzeug.form S3": "09916c2491d2",
 });
