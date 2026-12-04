@@ -861,7 +861,7 @@ class AnazhRealm_kreatur_fauna {
     }
     // DIE BESTÄUBER (luftwasser.K4, tetrapoda BESTAEUBER_GESETZ): je Takt die Aktivität aus dem Feld am Auge — der Tag (Sonne),
     // der EINE Wind (`_windAt`), der Regen des Wetter-Felds — und je GEZEICHNETER Blüte (`_bestaeuberBlueten`) ihr Wurf im
-    // Fenster mit dem Nektar aus der Feuchte und dem Leben am Ort (`bestaeuberBesuch`; das Leben je Kachel und Takt aus `auraAt`:
+    // Fenster mit dem Nektar aus der Feuchte und dem Leben am Ort (`bestaeuberBesuch`; das Leben je Kachel und FENSTER aus `auraAt`:
     // die Pflege-Geste zieht sie, luftwasser.K4#2), der Gast auf seiner Bahn gegen den Wind
     // (`bestaeuberBahn`). Die Kosten hängen an den Blüten im Ring der Nah-Streu, nie an der Welt; EIN Pool (tier:bestaeuber).
     _bestaeuberTakt(dt) {
@@ -881,11 +881,30 @@ class AnazhRealm_kreatur_fauna {
         const aktiv = (this._bestaeuberAktiv =
             a0 === undefined ? soll : a0 + (soll - a0) * Math.min(1, Math.max(0, dt || 0) / B.traegS));
         let n = 0;
+        // DER GAST AM SCHIRM (Gebot 7): ein Gast trägt am Schirm erst diesseits der Grenze, an der sein Leib LOD_SCHIRM.px
+        // Bildpunkte trägt (`_schirmGrenze`, die EINE Brennweite) — eine Blüte jenseits rechnet keinen Besuch (ihr Gast wäre
+        // kein Bildpunkt); vorher ging jede Blüte der Nah-Streu je Bild, mit dem Leben ihrer Kachel
+        const auge = st.camera ? st.camera.position : pm.position;
+        const G = B.leib.groesse;
+        const D = AnazhRealm._schirmGrenze(Math.max(G[0], G[1], G[2]), this._schirm().hoehe);
         if (aktiv > 0)
             for (const e of this._bestaeuberBlueten()) {
-                // das Leben des Orts je Kachel und Takt (die Pflege-Geste hebt es sofort, `auraAt` — der EINE Leser des Felds)
-                const leben = e.n ? this.auraAt(e.cx, e.cz).lebendig : 0;
+                // DAS LEBEN DES ORTS JE KACHEL UND FENSTER (`auraAt` — der EINE Leser des Felds): der Gast entscheidet seinen Besuch,
+                // wenn sein Fenster aufgeht (`bestaeuberBesuch` würfelt je Fenster fensterS), so liest die Kachel ihr Leben einmal
+                // je Fenster — in der Phase ihres ersten Wurfs, nie alle Kacheln im selben Bild — und hält es, bis das nächste aufgeht
+                // (die Pflege-Geste zieht die Gäste ab dem nächsten Fenster); gefragt, sobald eine ihrer Blüten am Schirm trägt. Vorher
+                // las jede Kachel ihr Leben je Bild (GTX 1050, wiese: 76 Kacheln · 7 µs = 0,55 ms je Bild)
+                const fk = e.n ? Math.floor((t + (e.h[0] / 4294967296) * B.fensterS) / B.fensterS) : 0;
+                let leben = e.lebenK === fk ? e.leben : -1;
                 for (let i = 0; i < e.n; i++) {
+                    const ax = e.p[3 * i] - auge.x,
+                        ay = e.p[3 * i + 1] - auge.y,
+                        az = e.p[3 * i + 2] - auge.z;
+                    if (ax * ax + ay * ay + az * az > D * D) continue;
+                    if (leben < 0) {
+                        leben = e.leben = this.auraAt(e.cx, e.cz).lebendig;
+                        e.lebenK = fk;
+                    }
                     const g = BG.besuch(e.h[i], t, aktiv, e.feuchte, B, o, leben, e.mal);
                     const tp = o.tp;
                     for (let j = 0; j < g; j++) {
