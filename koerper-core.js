@@ -8148,6 +8148,48 @@
             // Abende vor dem heutigen trägt das Buch eines Orts (der Verein ist eine Funktion seiner Abende); minPartien: ab so vielen
             // Partien zählt ein Spieler in der Spreizung (die Station: ≥ 3)
             brett: Object.freeze({ teil: Object.freeze([2, 2]), mass: "reihe", sieg: "gross", feld: 9, reihe: 5, zugS: 8, tische: 4, elo: Object.freeze({ start: 1400, skala: 400, kNeu: 40, kAlt: 20, neuPartien: 30, tage: 30, minPartien: 3 }) }), // prettier-ignore
+            // DAS BALLSPIEL (Meisterkarte 2 mensch.sport.mannschaft S2 „Passquote und Ballbesitzkette gegen Amateur-Statistik ± 20 %“ ·
+            // regeln S2 „20 Partien: richtige Pfiffe ≥ 90 %“ · arena S2 „Lautstärke-Spitze ≤ 0,5 s nach dem Tor“; `spielBallPartie`,
+            // `spielBallJubel`, `spielBallBilanz`): nach den Gängen spielen zwei Mannschaften von teil[0]–teil[1] (5 gegen 5) auf dem
+            // Feld, gewählt wie auf jedem Schulhof (die Stärksten zuerst, im Wechsel), und der Älteste der Freien ab `schiri.alterJ`
+            // pfeift. DIE PARTIE ist eine Funktion der Stärken und des Samens: je `aktS` Sekunden spielt der Ballführer — im Drittel
+            // vor dem Tor schießt er (`schuss`), sonst passt er; der Pass gelingt nach dem Verhältnis der Stärken von Passgeber und
+            // Gegner (Bradley-Terry wie der Zweikampf, bei Gleichen `pass`), der Schuss trifft ebenso (bei Gleichen `tor`). Ein
+            // missglückter Pass geht ins Aus (`aus`) oder in den Zweikampf; darin foult der Gegner (`foul`). DIE KETTE: so viele
+            // Pässe gelangen, bis die Mannschaft den Ball verlor, schoss oder der Pfiff kam — das Band ist Reep & Benjamin 1968
+            // (J R Stat Soc A 131:581, 578 Ligaspiele 1953–67): 91,5 % der Züge tragen ≤ 3 Pässe (`reep.bisDrei`); endet ein Zug
+            // am verlorenen Pass, ist P(≥ 4) = q⁴ = 0,085 → die Passquote q 0,54 (`reep.passquote`) — die Liga der Fünfziger als
+            // Amateur-Band (ANGENOMMEN; die Profis der MLS 2015–18: 52 % ≤ 3, americansocceranalysis „Reep Revisited“ 2019).
+            // DER PFIFF: jede Entscheidung des Schiris über Aus und Tor trifft mit `pfiff.klar` (PGMO: ≈ 245 Entscheidungen je
+            // Spiel, ≈ 5 Fehler → 98 %); den Zweikampf SIEHT er aus seinem Abstand d (er läuft die Seitenlinie mit dem Ball): mit
+            // `pfiff.sicht` [bis d m, Anteil] erkennt er, ob es ein Foul war, und pfeift, was er erkennt — so trifft der Foul-Pfiff
+            // Mallo et al. 2012 (J Sports Sci 30:1437, 380 Fouls, Confed-Cup 2009: ≈ 14 % Fehler, die kleinsten bei 11–15 m;
+            // ferner 64 % bei 10–20 m und 50 % jenseits 20 m, Frontiers Sports 2020 fspor.2020.595703): bei Foul-Anteil 0,25 im
+            // Zweikampf ergibt die Sicht 0,95 → 86 % richtige Foul-Pfiffe. DER JUBEL: am Tor setzt jeder Zuschauer nach seiner
+            // Reaktionszeit ein (Woods et al. 2015, Front Hum Neurosci 9:131: einfache Reaktion 213 ms, + 0,55 ms je Lebensjahr um 30 J — die Mitte ANGENOMMEN;
+            // Streuung 96,5 ms, Krieg et al. 2001 in derselben Tafel) und dem Weg des Schalls zum Tor (343 m/s); seine Stimme
+            // steigt in `jubel.anstiegS` und klingt in `jubel.abklingS` auf `jubel.halt` (ANGENOMMEN: die Form eines Rufs) — die
+            // Spitze der Summe am Tor ist die Lautstärke-Spitze. dauerS: die Partie in Sekunden der Welt (der Abend trägt 3 Stunden
+            // der Uhr, ANGENOMMEN 2 × 60 s), minLaengeM: das kürzeste Feld des Spiels — die Hälfte des kürzesten Futsal-Felds (FIFA Futsal-Regeln,
+            // Regel 1: 25–42 × 16–25 m; ANGENOMMEN: das Spiel auf dem Dorfplatz trägt die Hälfte), anstossS die Pause nach dem Tor, aus/foul ANGENOMMEN (das Verhältnis Fouls ÷ Aus ≈ 0,3
+            // eines Ligaspiels: ≈ 22 Fouls zu ≈ 70 Einwürfen, Abstößen, Ecken)
+            ball: Object.freeze({
+                teil: Object.freeze([3, 5]),
+                minLaengeM: 12,
+                dauerS: 120,
+                aktS: 2.5,
+                anstossS: 6,
+                pass: 0.55,
+                raum: 0.14,
+                schuss: 0.3,
+                tor: 0.3,
+                aus: 0.45,
+                foul: 0.25,
+                reep: Object.freeze({ bisDrei: 0.915, passquote: 0.54 }),
+                pfiff: Object.freeze({ klar: 0.98, sicht: Object.freeze([Object.freeze([15, 0.95]), Object.freeze([20, 0.84]), Object.freeze([Infinity, 0.75])]) }), // prettier-ignore
+                schiri: Object.freeze({ alterJ: 25, seiteM: 0.3 }),
+                jubel: Object.freeze({ reaktS: 0.213, jeJahrS: 0.00055, alterJ: 30, streuS: 0.0965, anstiegS: 0.1, abklingS: 1, halt: 0.3, schallMS: 343, fensterS: 3, schrittS: 0.01 }), // prettier-ignore
+            }),
             // DAS ERZÄHLEN (Meisterkarte 2 mensch.kultur.erzaehlkunst S1 „Stück mit Anfang, Wende, Ende im Bild; Lachen und Stille des
             // Publikums folgen den Stellen des Stücks (r ≥ 0,5)“; `erzaehlStueck`, `erzaehlPose`, `erzaehlTonR`): nach den Gängen
             // erzählt der Älteste der Gäste ab `alterJ`, der frei ist, in der Mitte des Felds ein Stück — seine Stellen folgen in den
@@ -8634,7 +8676,9 @@
             AR = S.arten.ringen,
             AB = S.arten.brett;
         if (!(stundeSek > 0)) throw new Error("KERN-PFLICHT verletzt: spielProgramm ohne die Sekunden der Stunde");
-        if (!gaeste || gaeste.length < P.minGaeste || !(feld && feld.L >= S.feld.minLaengeM && feld.B > 0)) return null;
+        // (das Feld trägt den Abend, wo es ein Spiel trägt: den Lauf ab minLaengeM, das Ballspiel ab ball.minLaengeM — kürzer fällt nur
+        // der Lauf; bis hier fiel der ganze Abend mit dem Lauf: am Dorf des Spielers, Feld 15 × 6 m, kein Tisch, kein Gang, kein Ring)
+        if (!gaeste || gaeste.length < P.minGaeste || !(feld && feld.L >= Math.min(S.feld.minLaengeM, S.arten.ball.minLaengeM) && feld.B > 0)) return null; // prettier-ignore
         if (gaeste.some(function (g) { return !g.orte; })) throw new Error("KERN-PFLICHT verletzt: spielProgramm ohne die Orte der Gäste (der Abend trägt den Weg, `tagesGaenge`)"); // prettier-ignore
         var s0 = ((same >>> 0) ^ Math.imul(tag | 0, 0x9e3779b1)) >>> 0;
         // das Los des Abends: die Gäste in der Folge ihres Loses
@@ -8682,7 +8726,7 @@
             if (!gruppen[k]) reihe.push(k);
             (gruppen[k] = gruppen[k] || []).push(gi);
         });
-        for (var r = 0; r < reihe.length && gaenge.length < AL.gaenge; r++) {
+        for (var r = 0; L >= S.feld.minLaengeM && r < reihe.length && gaenge.length < AL.gaenge; r++) {
             var G = gruppen[reihe[r]];
             for (var o = 0; o < G.length && gaenge.length < AL.gaenge; o += AL.teil[1]) {
                 var von = t,
@@ -8788,6 +8832,73 @@
             auftritte[B2].push({ von: P.ab, bis: ende, akt: "brett", x: x, z: -Bz + S.feld.standM / 2, blick: Math.PI });
             belegt[A2].push([P.ab, ende]);
             belegt[B2].push([P.ab, ende]);
+        }
+        // DAS BALLSPIEL (arten.ball) NACH DEN GÄNGEN: wer zum Lauf antritt (seine Klasse, sein Leib) und für die ganze Partie frei
+        // ist, ohne Tisch, in der Folge des Loses bis 2 × teil[1]; gewählt wie auf dem Schulhof (die Stärksten zuerst, im Wechsel
+        // A B B A …); der Älteste der übrigen Freien ab schiri.alterJ pfeift. Ohne zwei Mannschaften ≥ teil[0] und ohne Schiri
+        // fällt das Spiel an diesem Abend aus. Die Mannschaft A steht in der Hälfte −x (Torwart an ihrer Linie), B gespiegelt;
+        // der Schiri an der Seitenlinie −z
+        // DIE STUNDE DES ANSTOSSES: der Anstoß fällt in die erste Viertelstunde ab dem Ende der Gänge (bis zum Ende des Programms),
+        // in der die meisten Spieler frei sind — wer früher Feierabend hat, wartet nicht, wer später kommt, verpasst nicht
+        var AF = S.arten.ball,
+            dauerB = h(AF.dauerS + AF.anstossS + AF.aktS + 2 * P.pauseS),
+            alleB = los
+                .map(function (e) {
+                    return e[1];
+                })
+                .filter(function (gi) {
+                    return spielKlasse("lauf", gaeste[gi]) !== null && spielLeistung("lauf", gaeste[gi], tag) !== null;
+                }),
+            vonB = t,
+            kandB = [];
+        for (var vB = t; vB === t || vB + dauerB <= P.bis; vB += 0.25) {
+            var kB = alleB.filter(function (gi) {
+                return kann(gi, vB, vB + dauerB) && traegt(gi, [{ von: vB, bis: vB + dauerB }]);
+            });
+            if (Math.min(AF.teil[1], kB.length >> 1) > Math.min(AF.teil[1], kandB.length >> 1)) ((kandB = kB), (vonB = vB));
+        }
+        var startB = vonB + h(P.pauseS);
+        var nB = Math.min(AF.teil[1], kandB.length >> 1),
+            schiri = null;
+        if (nB >= AF.teil[0]) {
+            var wahlB = kandB.slice(0, 2 * nB).sort(function (a, b) {
+                    return spielLeistung("lauf", gaeste[b], tag) - spielLeistung("lauf", gaeste[a], tag) || a - b;
+                }),
+                MB = [[], []];
+            wahlB.forEach(function (gi, i) {
+                MB[i % 4 === 0 || i % 4 === 3 ? 0 : 1].push(gi);
+            });
+            kandB.slice(2 * nB).concat(los.map(function (e) { return e[1]; })).forEach(function (gi) { // prettier-ignore
+                if (schiri === null && wahlB.indexOf(gi) < 0 && !belegt[gi].length && gaeste[gi].alterJ >= AF.schiri.alterJ && kann(gi, vonB, vonB + dauerB) && traegt(gi, [{ von: vonB, bis: vonB + dauerB }])) schiri = gi; // prettier-ignore
+            });
+            if (schiri !== null) {
+                var partie = spielBallPartie(
+                    MB[0].map(function (gi) {
+                        return { s: spielLeistung("lauf", gaeste[gi], tag) };
+                    }),
+                    MB[1].map(function (gi) {
+                        return { s: spielLeistung("lauf", gaeste[gi], tag) };
+                    }),
+                    (s0 ^ 0x42414c4c) >>> 0,
+                    { L: L, B: feld.B }
+                );
+                var bisB = startB + h(partie.ball[partie.ball.length - 1].t + P.pauseS);
+                gaenge.push({ art: "ball", von: vonB, start: startB, bis: bisB, teil: MB[0].concat(MB[1]), mannschaften: MB, schiri: schiri, partie: partie }); // prettier-ignore
+                MB.forEach(function (Tm, ti) {
+                    var sg = ti === 0 ? -1 : 1,
+                        m = Tm.length - 1;
+                    Tm.forEach(function (gi, j) {
+                        var x = j === 0 ? sg * (L / 2 - 1) : sg * (L / 2) * ((j - 1) % 2 === 0 ? 0.55 : 0.2),
+                            z = j === 0 || m <= 1 ? 0 : (feld.B / 2 - 1) * ((2 * (j - 1)) / (m - 1) - 1);
+                        auftritte[gi].push({ von: vonB, bis: bisB, akt: "wettkampf", x: x, z: z, blick: -sg * (Math.PI / 2) });
+                        belegt[gi].push([vonB, bisB]);
+                    });
+                });
+                auftritte[schiri].push({ von: vonB, bis: bisB, akt: "wettkampf", x: 0, z: -(feld.B / 2 + AF.schiri.seiteM), blick: 0 });
+                belegt[schiri].push([vonB, bisB]);
+                t = bisB;
+                ende = Math.max(ende, bisB);
+            }
         }
         // DAS ERZÄHLEN (arten.erzaehlen) SCHLIESST DEN ABEND: nach dem Programm (die Gänge, die Partien bis `ende`) erzählt der Älteste
         // ab alterJ, der für das ganze Stück frei ist, in der Mitte des Felds; der Ring steht bis zum Ende des Stücks (`endeRing`).
@@ -8994,13 +9105,170 @@
         for (var i = 0; i < Z.length; i++) (q += (ra[i] - m) * (rb[i] - m)), (qa += (ra[i] - m) * (ra[i] - m)), (qb += (rb[i] - m) * (rb[i] - m));
         return { spieler: Z.length, eloMin: Math.min.apply(null, r), eloMax: Math.max.apply(null, r), rho: Z.length >= 3 && qa > 0 && qb > 0 ? q / Math.sqrt(qa * qb) : null }; // prettier-ignore
     }
+    // DIE SICHT DES SCHIRIS (arten.ball.pfiff.sicht) aus dem Abstand d (m): der Anteil der Zweikämpfe, die er richtig erkennt
+    function spielBallSicht(d) {
+        var S = SPIEL_GESETZ.arten.ball.pfiff.sicht;
+        for (var i = 0; i < S.length; i++) if (d <= S[i][0]) return S[i][1];
+        return S[S.length - 1][1];
+    }
+    // DIE PARTIE DES BALLSPIELS (arten.ball) zweier Mannschaften A, B ([{ s: Stärke }], A spielt nach +x) aus dem Samen `same` auf
+    // dem Feld {L, B} (die Mitte im Ursprung). Liefert { ball: [{ t, x, z }] (der Ort des Balls je Aktion, t in s), zuege: [Pässe je
+    // Zug], versucht, gelungen, pfiffe: [{ t, art: aus|tor|foul, richtig, d }], szenen (die Zweikämpfe), tore: [{ t, team, x, z }] }.
+    // Der Schiri steht an der Seitenlinie −z auf der Höhe des Balls (`schiri.seiteM` vor dem Feld): sein Abstand zum Zweikampf ist
+    // der quer über das Feld.
+    function spielBallPartie(A, B, same, feld) {
+        var G = SPIEL_GESETZ.arten.ball,
+            M = [A, B],
+            L = feld.L,
+            W = feld.B;
+        if (!(A.length >= G.teil[0] && B.length >= G.teil[0])) throw new Error("KERN-PFLICHT verletzt: spielBallPartie ohne zwei Mannschaften ≥ " + G.teil[0]); // prettier-ignore
+        var R = { ball: [], zuege: [], versucht: 0, gelungen: 0, pfiffe: [], szenen: 0, tore: [] };
+        var bt = function (p0, sa, sd) {
+            var o = (p0 / (1 - p0)) * (sa / sd);
+            return o / (1 + o);
+        };
+        var team = _tagZahl(same, "ball:anstoss") < 0.5 ? 0 : 1,
+            x = 0,
+            z = 0,
+            paesse = 0,
+            t = 0,
+            k = 0;
+        var vor = function (tm) {
+            return tm === 0 ? 1 : -1;
+        };
+        var wer = function (tm, w) {
+            var T = M[tm];
+            return T[Math.min(T.length - 1, Math.floor(_tagZahl(same, w) * T.length))].s;
+        };
+        var zugEnde = function (neu) {
+            R.zuege.push(paesse);
+            paesse = 0;
+            team = neu;
+        };
+        var pfeife = function (art, richtig, d) {
+            R.pfiffe.push({ t: t, art: art, richtig: richtig, d: d });
+        };
+        var rand = L / 2 - 1;
+        R.ball.push({ t: 0, x: 0, z: 0 });
+        while (t < G.dauerS) {
+            var w = "ball:" + ++k,
+                sa = wer(team, w + ":a"),
+                sd = wer(1 - team, w + ":d"),
+                dS = Math.abs(z + W / 2 + G.schiri.seiteM);
+            if (vor(team) * x > L / 6 && _tagZahl(same, w + ":s") < G.schuss) {
+                // DER SCHUSS: Tor (Anstoß der anderen), sonst hält der Torwart oder der Ball geht ins Aus (Abstoß)
+                if (_tagZahl(same, w + ":t") < bt(G.tor, sa, sd)) {
+                    R.tore.push({ t: t, team: team, x: vor(team) * (L / 2), z: 0 });
+                    pfeife("tor", _tagZahl(same, w + ":k") < G.pfiff.klar, dS);
+                    zugEnde(1 - team);
+                    ((x = 0), (z = 0), (t += G.anstossS));
+                } else {
+                    if (_tagZahl(same, w + ":o") < 0.5) pfeife("aus", _tagZahl(same, w + ":k") < G.pfiff.klar, dS);
+                    zugEnde(1 - team);
+                    x = vor(team) * -rand;
+                }
+            } else {
+                R.versucht++;
+                if (_tagZahl(same, w + ":p") < bt(G.pass, sa, sd)) {
+                    R.gelungen++;
+                    paesse++;
+                    x = Math.max(-rand, Math.min(rand, x + vor(team) * G.raum * L * (0.5 + _tagZahl(same, w + ":x"))));
+                    z = (W / 2 - 0.5) * (2 * _tagZahl(same, w + ":z") - 1);
+                } else if (_tagZahl(same, w + ":a2") < G.aus) {
+                    pfeife("aus", _tagZahl(same, w + ":k") < G.pfiff.klar, dS);
+                    zugEnde(1 - team);
+                } else {
+                    // DER ZWEIKAMPF: ein Foul (der Gegner foult) oder keins; der Schiri pfeift, was er aus seinem Abstand erkennt
+                    R.szenen++;
+                    var foul = _tagZahl(same, w + ":f") < G.foul,
+                        sieht = _tagZahl(same, w + ":r") < spielBallSicht(dS);
+                    if (foul === sieht) {
+                        // (er erkennt ein Foul: der Pfiff — richtig, wo es eins war; der Gefoulte behält den Ball)
+                        pfeife("foul", foul, dS);
+                        zugEnde(team);
+                    } else zugEnde(1 - team);
+                }
+            }
+            t += G.aktS;
+            R.ball.push({ t: t, x: x, z: z });
+        }
+        R.zuege.push(paesse);
+        return R;
+    }
+    // DER JUBEL AM TOR (arten.ball.jubel): zuschauer [{ x, z, alterJ, same }] (Koordinaten des Felds), das Tor {x, z} → die Sekunde
+    // der Lautstärke-Spitze nach dem Tor am Tor (null ohne Zuschauer). Jede Stimme setzt nach Reaktion und Schallweg ein, steigt,
+    // klingt auf ihren Halt; die Summe der Intensitäten (1/r², r ≥ 1 m) über das Fenster, ihr Maximum ist die Spitze.
+    function spielBallJubel(zuschauer, tor) {
+        var J = SPIEL_GESETZ.arten.ball.jubel;
+        if (!zuschauer.length) return null;
+        var v = zuschauer.map(function (q) {
+            var r = Math.max(1, Math.hypot(q.x - tor.x, q.z - tor.z));
+            var re = Math.max(0.1, J.reaktS + J.jeJahrS * (q.alterJ - J.alterJ) + J.streuS * _spielNormal(q.same >>> 0, "jubel:" + tor.x + ":" + tor.t)); // prettier-ignore
+            return { t0: re + r / J.schallMS, w: 1 / (r * r) };
+        });
+        var best = -1,
+            spitze = null;
+        for (var t = 0; t <= J.fensterS + 1e-9; t += J.schrittS) {
+            var I = 0;
+            for (var i = 0; i < v.length; i++) {
+                var a = t - v[i].t0;
+                if (a <= 0) continue;
+                I += v[i].w * (a < J.anstiegS ? a / J.anstiegS : J.halt + (1 - J.halt) * Math.exp(-(a - J.anstiegS) / J.abklingS));
+            }
+            if (I > best + 1e-12) ((best = I), (spitze = t));
+        }
+        return spitze;
+    }
+    // DIE BILANZ DES BALLSPIELS eines Programms P (gaeste: die Gäste, auf die `teil` zeigt) — null ohne Ballspiel: { versucht,
+    // gelungen, zuege, bisDrei, pfiffe, richtig, foulPfiffe, foulRichtig, tore: [Spitze s je Tor], zuschauer }. Die Zuschauer eines
+    // Tors sind, wer zu seiner Stunde im Ring steht (der Auftritt „zuschauen“ des Programms)
+    function spielBallBilanz(P, gaeste, stundeSek) {
+        var g = null;
+        for (var i = 0; P && i < P.gaenge.length; i++) if (P.gaenge[i].art === "ball") g = P.gaenge[i];
+        if (!g) return null;
+        var R = g.partie,
+            B = { versucht: R.versucht, gelungen: R.gelungen, zuege: R.zuege.length, bisDrei: 0, pfiffe: R.pfiffe.length, richtig: 0, foulPfiffe: 0, foulRichtig: 0, tore: [], zuschauer: 0 }; // prettier-ignore
+        R.zuege.forEach(function (n) {
+            if (n <= 3) B.bisDrei++;
+        });
+        R.pfiffe.forEach(function (p) {
+            if (p.richtig) B.richtig++;
+            if (p.art === "foul") (B.foulPfiffe++, p.richtig && B.foulRichtig++);
+        });
+        R.tore.forEach(function (T) {
+            var h = g.start + T.t / stundeSek,
+                Z = [];
+            P.auftritte.forEach(function (A, gi) {
+                for (var a = 0; a < A.length; a++) if (A[a].akt === "zuschauen" && A[a].von <= h && h < A[a].bis) Z.push({ x: A[a].x, z: A[a].z, alterJ: gaeste[gi].alterJ, same: gaeste[gi].same }); // prettier-ignore
+            });
+            B.zuschauer = Math.max(B.zuschauer, Z.length);
+            var s = spielBallJubel(Z, { x: T.x, z: T.z, t: T.t });
+            if (s !== null) B.tore.push(s);
+        });
+        return B;
+    }
     // DER PUNKT DES GESCHEHENS zur Stunde h (Koordinaten des Felds): im Lauf der Erste auf der Bahn (vor dem Start die Linie, nach
     // dem Ziel das Ziel), im Zweikampf die Mitte zwischen den Ringern — oder null, wo kein Gang läuft. Leser: der Kopf des Zuschauers.
+    // Im Ballspiel der Ball (zwischen zwei Aktionen gleitend); `jubel` steht `jubel.fensterS` nach jedem Tor.
     function spielGeschehen(P, h, stundeSek) {
         for (var i = 0; P && i < P.gaenge.length; i++) {
             var g = P.gaenge[i];
             if (g.art === "brett" || !(h >= g.von && h < g.bis)) continue;
             if (g.art === "ringen") return { x: 0, z: 0, gang: g };
+            if (g.art === "ball") {
+                var sb = (h - g.start) * stundeSek,
+                    Bb = g.partie.ball,
+                    J = SPIEL_GESETZ.arten.ball.jubel,
+                    jb = g.partie.tore.some(function (T) {
+                        return sb >= T.t && sb < T.t + J.fensterS;
+                    });
+                if (sb <= 0) return { x: 0, z: 0, gang: g, jubel: false };
+                for (var bi = 1; bi < Bb.length - 1 && Bb[bi].t <= sb; bi++);
+                var b0 = Bb[bi - 1],
+                    b1 = Bb[bi],
+                    f = b1.t > b0.t ? Math.max(0, Math.min(1, (sb - b0.t) / (b1.t - b0.t))) : 1;
+                return { x: b0.x + f * (b1.x - b0.x), z: b0.z + f * (b1.z - b0.z), gang: g, jubel: jb };
+            }
             // (der Erzähler in der Mitte; s = die Sekunde seines Stücks, vor dem Beginn negativ)
             if (g.art === "erzaehlen") return { x: 0, z: 0, gang: g, s: (h - g.start) * stundeSek };
             var s = Math.max(0, (h - g.start) * stundeSek),
@@ -15056,6 +15324,10 @@
         spielEloAbend: spielEloAbend,
         spielEloSpreizung: spielEloSpreizung,
         spielGeschehen: spielGeschehen,
+        spielBallPartie: spielBallPartie,
+        spielBallJubel: spielBallJubel,
+        spielBallBilanz: spielBallBilanz,
+        spielBallSicht: spielBallSicht,
         erzaehlStueck: erzaehlStueck,
         erzaehlStelle: erzaehlStelle,
         erzaehlPose: erzaehlPose,

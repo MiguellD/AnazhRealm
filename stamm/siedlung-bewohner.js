@@ -4074,7 +4074,7 @@ class AnazhRealm_siedlung_bewohner {
         this._spielEloTakt(S, tag, sek); // (das Buch bis gestern vor dem Programm von heute: es paart dessen Tische)
         if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
-        S.spielJetzt = g ? S.spiel.welt(g.x, g.z) : null;
+        S.spielJetzt = g ? Object.assign(S.spiel.welt(g.x, g.z), { jubel: g.jubel === true }) : null;
         this._erzaehlTakt(S, g);
     }
     // DAS BUCH DER TISCHE (koerper SPIEL_GESETZ.arten.brett.elo, Meisterkarte 2 mensch.sport.geistspiel S2 „Elo 800–2 000, Rang ↔
@@ -4092,15 +4092,17 @@ class AnazhRealm_siedlung_bewohner {
         if (!sp && S.spielTag === tag && S.spielListe === S.liste && S.eloStill !== tag && S.plan) {
             S.eloStill = tag;
             const pz = S.plan.platz;
-            this._sprosse("mensch.sport.geistspiel", 2, [{ wort: "elo_min", wert: null, richtung: "≥", soll: 800, einheit: "zahl" }, { wort: "elo_max", wert: null, richtung: "≤", soll: 2000, einheit: "zahl" }, { wort: "rang_uebung_rho", wert: null, richtung: "≥", soll: 0.6, einheit: "zahl" }], String(S.plan.seed >>> 0), null, undefined, "kein Programm am Platz " + (pz ? Math.round(2 * pz.ex) + " × " + Math.round(2 * pz.ez) + " m (koerper spielProgramm: das Feld trägt keinen Lauf ≥ " + KC.SPIEL_GESETZ.feld.minLaengeM + " m)" : "— der Ort hat keinen Platz")); // prettier-ignore
+            this._sprosse("mensch.sport.geistspiel", 2, [{ wort: "elo_min", wert: null, richtung: "≥", soll: 800, einheit: "zahl" }, { wort: "elo_max", wert: null, richtung: "≤", soll: 2000, einheit: "zahl" }, { wort: "rang_uebung_rho", wert: null, richtung: "≥", soll: 0.6, einheit: "zahl" }], String(S.plan.seed >>> 0), null, undefined, "kein Programm am Platz " + (pz ? Math.round(2 * pz.ex) + " × " + Math.round(2 * pz.ez) + " m (koerper spielProgramm: das Feld trägt kein Spiel ≥ " + KC.SPIEL_GESETZ.arten.ball.minLaengeM + " m oder der Treff keine " + KC.SPIEL_GESETZ.programm.minGaeste + " Gäste)" : "— der Ort hat keinen Platz")); // prettier-ignore
         }
         if (!sp || S.spielListe !== S.liste) return;
         const E = KC.SPIEL_GESETZ.arten.brett.elo;
         let B = S.elo;
-        if (!B || B.liste !== S.liste) B = S.elo = { liste: S.liste, buch: {}, bis: tag - E.tage - 1, gesprochen: null, live: new Map() }; // prettier-ignore
+        // (ein Buch ohne Ballspiel rechnet neu: Wertung und Partien sind EINE Funktion derselben Abende)
+        if (!B || B.liste !== S.liste || !B.ball) B = S.elo = { liste: S.liste, buch: {}, bis: tag - E.tage - 1, gesprochen: null, live: new Map(), ball: new Map() }; // prettier-ignore
         B.live.set(S.spielTag, sp); // (der Abend, den die Welt an seinem Tag spielte)
         if (B.bis < tag - E.tage - 1) B.bis = tag - E.tage - 1; // (die Uhr sprang: die Abende davor sind fort)
         for (const d of B.live.keys()) if (d <= B.bis) B.live.delete(d);
+        for (const d of B.ball.keys()) if (d < tag - E.tage) B.ball.delete(d);
         const wert = (g) => (B.buch[g.same >>> 0] || { r: E.start }).r;
         for (let k = 0; k < 3 && B.bis < tag - 1; k++) {
             const d = ++B.bis;
@@ -4109,6 +4111,9 @@ class AnazhRealm_siedlung_bewohner {
             const G = (L || sp).gaeste.map((g) => Object.assign({}, g, { elo: wert(g) }));
             const P = L ? L.programm : KC.spielProgramm(S.plan.seed >>> 0, d, G, sp.feld, sek);
             if (P) KC.spielEloAbend(B.buch, P, L ? L.gaeste : G);
+            // (DAS BALLSPIEL des Abends geht in dasselbe Buch: seine Bilanz je Tag, `_spielBallSprossen`)
+            const bil = P && KC.spielBallBilanz(P, L ? L.gaeste : G, sek);
+            if (bil) B.ball.set(d, bil);
         }
         if (B.bis < tag - 1 || B.gesprochen === tag) return;
         B.gesprochen = tag;
@@ -4116,6 +4121,28 @@ class AnazhRealm_siedlung_bewohner {
         const Z = KC.spielEloSpreizung(B.buch, ue);
         const partien = Object.values(B.buch).reduce((n, x) => n + x.n, 0) / 2;
         this._sprosse("mensch.sport.geistspiel", 2, [{ wort: "elo_min", wert: Z.eloMin, richtung: "≥", soll: 800, einheit: "zahl" }, { wort: "elo_max", wert: Z.eloMax, richtung: "≤", soll: 2000, einheit: "zahl" }, { wort: "rang_uebung_rho", wert: Z.rho, richtung: "≥", soll: 0.6, einheit: "zahl" }], String(S.plan.seed >>> 0), { spieler: Z.spieler, imBuch: Object.keys(B.buch).length, partien, abende: E.tage, tische: KC.SPIEL_GESETZ.arten.brett.tische, paarung: "nach Wertung (FIDE C.04.3)" }); // prettier-ignore
+        this._spielBallSprossen(S, B);
+    }
+    // DAS BALLSPIEL IM BUCH (koerper SPIEL_GESETZ.arten.ball, `spielBallBilanz`): über die Partien der `tage` Abende des Buchs je Ort
+    // EINE Zeile je Sprosse — mensch.sport.regeln S2 (die Entscheidungen des Schiris, ab 20 Partien), mensch.sport.mannschaft S2
+    // (Passquote und Kette gegen Reep & Benjamin 1968, die Abweichung des Ferneren), mensch.sport.arena S2 (die späteste Spitze
+    // des Jubels über alle Tore des Buchs: jede Spitze hält, oder die Zeile reißt)
+    _spielBallSprossen(S, B) {
+        const KC = window.__koerperCore;
+        const AF = KC.SPIEL_GESETZ.arten.ball;
+        const wo = String(S.plan.seed >>> 0);
+        const P = [...B.ball.values()];
+        const sum = (k) => P.reduce((a, x) => a + x[k], 0);
+        const [pf, ri, ve, ge, zu, d3] = ["pfiffe", "richtig", "versucht", "gelungen", "zuege", "bisDrei"].map(sum);
+        const tore = P.flatMap((x) => x.tore);
+        const leer = P.length ? null : `kein Ballspiel im Buch (${KC.SPIEL_GESETZ.arten.brett.elo.tage} Abende: zwei Mannschaften ≥ ${AF.teil[0]} und ein Schiri frei nach den Gängen)`; // prettier-ignore
+        const bau = { partien: P.length, pfiffe: pf, foulPfiffe: sum("foulPfiffe"), foulRichtig: sum("foulRichtig"), paesse: ve, zuege: zu, tore: tore.length, zuschauerMax: Math.max(0, ...P.map((x) => x.zuschauer)) }; // prettier-ignore
+        this._sprosse("mensch.sport.regeln", 2, [{ wort: "richtige_pfiffe_pct", wert: pf ? (100 * ri) / pf : null, richtung: "≥", soll: 90, einheit: "%" }], wo, bau, undefined, leer || (P.length < 20 ? P.length + " von 20 Partien im Buch" : undefined)); // prettier-ignore
+        const q = ve ? ge / ve : null;
+        const a3 = zu ? d3 / zu : null;
+        const abw = q === null || a3 === null ? null : 100 * Math.max(Math.abs(q - AF.reep.passquote) / AF.reep.passquote, Math.abs(a3 - AF.reep.bisDrei) / AF.reep.bisDrei); // prettier-ignore
+        this._sprosse("mensch.sport.mannschaft", 2, [{ wort: "passquote_ballbesitzkette_amateur_statistik_abw_pct", wert: abw, richtung: "≤", soll: 20, einheit: "%" }], wo, { ...bau, passquote: q, bisDrei: a3, reep: AF.reep }, undefined, leer); // prettier-ignore
+        this._sprosse("mensch.sport.arena", 2, [{ wort: "lautstaerke_spitze_s", wert: tore.length ? Math.max(...tore) : null, richtung: "≤", soll: 0.5, einheit: "s" }], wo, { ...bau, spitzeMedian: tore.length ? [...tore].sort((a, b) => a - b)[tore.length >> 1] : null }, undefined, leer || (tore.length ? undefined : "kein Tor in " + P.length + " Partien")); // prettier-ignore
     }
     // DAS STÜCK DES ABENDS (koerper SPIEL_GESETZ.arten.erzaehlen, Meisterkarte 2 mensch.kultur.erzaehlkunst S1): läuft ein Stück, trägt
     // die Siedlung seine Sekunde (`S.erzaehlJetzt`) — der Zuhörer im Ring zeigt seine Stelle (`_bewohnerKopf`, koerper `erzaehlPose`);
@@ -4353,8 +4380,7 @@ class AnazhRealm_siedlung_bewohner {
     // DIE JAGDEN DER WOCHE (mensch.nahrung.tier S2 „8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt“) aus den TREFFERN, nie aus dem
     // Plan: je geschlossenem Tag der Jagd (`_jagdTagZuletzt`, die EINE Buchung `_wildJagd` legt ihn ab) die Jagden, die den Bestand
     // erreichten, und sein Sinken (vorher − nachher je bejagtem Revier); über die letzten 7 Tage der Welt — ein Tag ohne Jagd zählt
-    // 0 (die Spanne vom ersten zum letzten Tag im Fenster). Das Maß des Sinkens (≥ 1 Kopf) ist ein Vorschlag ans Buch, das keins
-    // nennt. Je neuem Tag EINE Zeile; ohne geschlossenen Tag keine.
+    // 0 (die Spanne vom ersten zum letzten Tag im Fenster). Je neuem Tag EINE Zeile; ohne geschlossenen Tag keine.
     _jagdWoche() {
         const WB = this._jagdTagZuletzt;
         if (!WB || WB === this._jagdWocheZuletzt) return;
@@ -4365,8 +4391,12 @@ class AnazhRealm_siedlung_bewohner {
         W.push(WB);
         const spanne = WB.tag - Math.min(...W.map((t) => t.tag)) + 1;
         const jagden = W.reduce((n, t) => n + t.jagden, 0);
-        const sinkt = W.reduce((n, t) => n + t.vorher - t.nachher, 0);
-        this._sprosse("mensch.nahrung.tier", 2, [{ wort: "jagden_je_tag", wert: jagden / spanne, richtung: "≥", soll: 1, einheit: "zahl" }, { wort: "wildbestand_sinkt", wert: sinkt, richtung: "≥", soll: 1, einheit: "zahl" }], "welt", { tage: spanne, jagden, beute: W.reduce((n, t) => n + t.beute, 0), reviere: WB.reviere, vorher: WB.vorher, nachher: WB.nachher, tag: WB.tag }); // prettier-ignore
+        // DAS WORT DES BUCHS (plan/worte.json): wildbestand_netto_aenderung < 0 — nachher − vorher über die Tage des Fensters, Geburt
+        // und Wanderung eingerechnet; der Ort ist die SAAT der Welt (`worldMeta.seed`, „8 Saaten“), der Raum die Welt: die Jagd zählt je
+        // Welt, die Saaten sammelt das Buch (bis hier „welt“ als Text und „wildbestand_sinkt“ ≥ 1 — die Zeile sah nie eine zweite Saat)
+        const netto = W.reduce((n, t) => n + t.nachher - t.vorher, 0);
+        const saat = String(((this.state.worldMeta || {}).seed ?? 0) >>> 0);
+        this._sprosse("mensch.nahrung.tier", 2, [{ wort: "jagden_je_tag", wert: jagden / spanne, richtung: "≥", soll: 1, einheit: "zahl" }, { wort: "wildbestand_netto_aenderung", wert: netto, richtung: "<", soll: 0, einheit: "zahl" }], saat, { tage: spanne, jagden, beute: W.reduce((n, t) => n + t.beute, 0), reviere: WB.reviere, vorher: WB.vorher, nachher: WB.nachher, tag: WB.tag }, "welt"); // prettier-ignore
     }
     // DAS PROGRAMM DES TAGS an der Siedlung S: das Feld ist der Platz ihres Plans (seine lange Achse, `randM` und der Ring der Zuschauer
     // innerhalb seines Rechtecks), die Gäste wählt der Kern (`spielGaesteWahl`: wer seinen Abend auf ihm hat — die Bindung `abend` —, und
@@ -5040,15 +5070,19 @@ class AnazhRealm_siedlung_bewohner {
         const tag = Math.floor(this._weltTag());
         // (er sitzt, wenn er an seinem Platz der Tafel angekommen ist — `sitz`, `_bewohnerListe`; unterwegs geht er)
         const sitzt = !!(b.da && !b.drinnen && b.ziel && b.ziel.sitz === true);
+        // DER JUBEL AM TOR (koerper SPIEL_GESETZ.arten.ball, `spielGeschehen` jubel): wer im Ring steht, trägt nach einem Tor des
+        // Ballspiels `jubel.fensterS` lang die Haltung des Spiels (die Arme zum Jubel) — danach steht er wieder ruhig
+        const akt =
+            b.akt === "zuschauen" && b.da && b.sied && b.sied.spielJetzt && b.sied.spielJetzt.jubel ? "spiel" : b.akt;
         if (
             g.schluessel === null ||
-            g.schluessel.akt !== b.akt ||
+            g.schluessel.akt !== akt ||
             g.schluessel.rolle !== b.rolle ||
             g.schluessel.tag !== tag ||
             g.schluessel.sitzt !== sitzt
         ) {
-            g.haltung = KC.tagesHaltung(b.akt, b.rolle, b, sitzt);
-            g.schluessel = { akt: b.akt, rolle: b.rolle, tag, sitzt };
+            g.haltung = KC.tagesHaltung(akt, b.rolle, b, sitzt);
+            g.schluessel = { akt, rolle: b.rolle, tag, sitzt };
             this._bewohnerGang(b); // (der Gang liest denselben Satz am selben Tag)
         }
         g.sorrow = g.chaos = b.leib ? Math.max(0, this._kreaturFurchtErinnert(b.leib)) : 0;
