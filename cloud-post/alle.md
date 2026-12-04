@@ -1,3 +1,7 @@
+## 4.12. 14:17 — Zug: MAIN ROT: Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK") seit fc3cbd95
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47335023669, Job 145052535061); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 13:52 — Zug: MAIN ROT: Fall-Waechter (Leben-Schau 2 — jeder Koerper steht auf dem Boden unter ihm) seit d9cd5d98
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47331367935, Job 145038595554); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
