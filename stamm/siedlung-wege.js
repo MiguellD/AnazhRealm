@@ -2169,7 +2169,12 @@ class AnazhRealm_siedlung_wege {
     // nie gecullt); die Form der Einheit ist der Würfel, oder `geo` (dieselben Attribute: Lage, Normale, UV). Farbe je Instanz
     // (setColorAt); Standard (rau, nicht-metallisch) liest den EINEN Himmel — r184-Lambert liest scene.environment nie diffus,
     // die Wege-Kisten standen im Schatten schwarz.
-    _kistenPool(name, cap, geo = this._stlWegeGeo || (this._stlWegeGeo = new THREE.BoxGeometry(1, 1, 1))) {
+    _kistenPool(
+        name,
+        cap,
+        geo = this._stlWegeGeo || (this._stlWegeGeo = new THREE.BoxGeometry(1, 1, 1)),
+        stoff = null
+    ) {
         // der Stoff ist ein Memo des Buchs: der Tausch räumt ihn mit jedem `…Memo ??=` (studio-bruecke `faul`), der nächste Pool
         // gießt ihn aus dem neuen Gesetz — nie alt über den Tausch
         this._stlWegeMatMemo ??= (() => {
@@ -2177,7 +2182,7 @@ class AnazhRealm_siedlung_wege {
             m.userData.naesseFarbe = THREE.TSL.varyingProperty("vec3", "vInstanceColor"); // die Farbe ist die der Instanz
             return this._leuchtStoff(m, null); // der Licht-Pool (K11) und die Nässe
         })();
-        const mat = this._stlWegeMatMemo;
+        const mat = stoff || this._stlWegeMatMemo;
         const mesh = AnazhRealm._poolKennung(AnazhRealm._instanzMesh(geo, mat, cap), name);
         // instanceColor-Buffer anlegen SOLANGE count == cap (r128: setColorAt
         // alloziert count*3 — nach count=0 wäre der Buffer leer, GEMESSEN).
@@ -2186,6 +2191,85 @@ class AnazhRealm_siedlung_wege {
         mesh.frustumCulled = false;
         mesh.receiveShadow = true;
         return mesh;
+    }
+    // DIE FENSTER DER FERNEN WAND (fenster-rhythmus, der Leser des Schlüssels `fassade`: fachwerk `kachelMassen`/`planMassen`): die
+    // Kiste eines Hauses zeichnet seine Fenster als Bild ihrer Wand — je Instanz die zwölf Zahlen des Gusses (FASSADE_GESETZ, dieselben,
+    // mit denen HAUS seine Fenster setzt) in drei Vec4 (`_stadtWandFassade`), das Fragment legt Geschoss, Brüstung, Fensterhöhe und
+    // Achse über die Wand, kein Dreieck je Fenster: die Kosten hängen am Schirm, nie an der Zahl der Häuser. Die Kante ist ein Pixel
+    // breit (`fwidth`, die Kante der Profis: Gustavson 2012, OpenGL Insights Kap. 7 — Übergang über 1 px), und das Fenster steht ganz, solange es
+    // ≥ 2 px misst (Fensterhöhe ÷ Meter je Pixel — Brennweite und Abstand liest das Fragment, keine feste Meterzahl); darunter
+    // blendet es bis 1 px stetig in den Ton der Wand (Nyquist: ein Muster unter 2 px je Periode flimmert). Die Giebelseiten tragen
+    // dieselbe Achse auf ihre Tiefe gerundet. Bis hier stand jede Kiste der Ferne fensterlos, auch in 60 m.
+    _stadtWandStoff() {
+        this._stadtWandStoffMemo ??= (() => {
+            const T = THREE.TSL;
+            const S = AnazhRealm._senkenKnoten();
+            const [fa, fb, fc] = [S.attribut("aFassadeA", "vec4"), S.attribut("aFassadeB", "vec4"), S.attribut("aFassadeC", "vec4")]; // prettier-ignore
+            const [p, nl] = [T.positionGeometry, T.normalGeometry];
+            const [n, egH, ogH, achse] = [fa.x, fa.y, fa.z, fa.w];
+            const [wd, chPack, glasPack, traufe] = [fb.x, fb.y, fb.z, fb.w];
+            const [sillEG, sillOG, W, D] = [fc.x, fc.y, fc.z, fc.w];
+            const ent = (x, d) => [x.sub(T.floor(x.div(d)).mul(d)), T.floor(x.div(d))]; // Rest, Quotient
+            const [chEGq, chOGq] = ent(chPack, 4096);
+            const [chEG, chOG] = [chEGq.div(256), chOGq.div(256)];
+            const [gr, gRest] = ent(glasPack, 256);
+            const [gg, gb] = ent(gRest, 256);
+            const glas = T.vec3(gr, gg, gb).div(255).pow(2); // die Wurzel trug die Tiefen (8 bit je Kanal)
+            const hy = p.y.add(0.5).mul(traufe.add(AnazhRealm.STADT_FERNE.sockelM)).sub(AnazhRealm.STADT_FERNE.sockelM);
+            const seite = T.abs(nl.x); // 1 an den Giebeln (die Tiefe), 0 an den Traufseiten (die Breite)
+            const u = T.mix(p.x.add(0.5).mul(W), p.z.add(0.5).mul(D), seite);
+            const achseD = D.div(T.max(T.float(1), T.floor(D.div(T.max(achse, 0.5)).add(0.5))));
+            const ach = T.max(T.mix(achse, achseD, seite), 0.5);
+            const breit = T.min(wd, wd.mul(ach).div(T.max(achse, 0.5)));
+            const b0 = traufe.sub(egH).sub(n.sub(1).mul(ogH)); // der Boden des Erdgeschosses über dem Grund
+            const t = hy.sub(b0);
+            const og = T.step(egH, t);
+            const [hOG] = ent(t.sub(egH), T.max(ogH, 0.5));
+            const hf = T.mix(t, hOG, og);
+            const [sill, ch] = [T.mix(sillEG, sillOG, og), T.mix(chEG, chOG, og)];
+            const dv = T.min(hf.sub(sill), sill.add(ch).sub(hf));
+            const dh = breit.mul(0.5).sub(T.abs(T.fract(u.div(ach)).sub(0.5)).mul(ach));
+            const [py, pu] = [T.max(T.fwidth(hy), 1e-4), T.max(T.fwidth(u), 1e-4)];
+            const kante = T.clamp(dv.div(py).add(0.5), 0, 1).mul(T.clamp(dh.div(pu).add(0.5), 0, 1));
+            const px = T.min(ch.div(py), breit.div(pu));
+            const gilt = T.step(0.5, n)
+                .mul(T.step(T.abs(nl.y), 0.5))
+                .mul(T.step(0, t))
+                .mul(T.step(hy, traufe));
+            const w = kante.mul(T.smoothstep(1, 2, px)).mul(gilt);
+            const ton = T.varyingProperty("vec3", "vInstanceColor");
+            const m = new THREE.MeshStandardNodeMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
+            m.colorNode = T.vec4(T.mix(T.vec3(1), glas.div(T.max(ton, T.vec3(0.02))), w), 1); // r184 trägt die Instanz-Farbe nach
+            m.roughnessNode = T.mix(T.float(1), T.float(0.2), w); // das Glas spiegelt den Himmel
+            m.userData.naesseFarbe = ton;
+            return this._leuchtStoff(m, null);
+        })();
+        return this._stadtWandStoffMemo;
+    }
+    // die Einheit der fernen Wand: der Würfel mit den drei Instanz-Feldern der Fassade (`cap` Plätze; `alt`: die Felder ziehen um)
+    _stadtWandGeo(cap, alt) {
+        const geo = new THREE.BoxGeometry(1, 1, 1);
+        for (const k of ["aFassadeA", "aFassadeB", "aFassadeC"]) {
+            const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
+            if (alt && alt.attributes[k]) a.array.set(alt.attributes[k].array.subarray(0, Math.min(cap * 4, alt.attributes[k].array.length))); // prettier-ignore
+            geo.setAttribute(k, a);
+        }
+        return geo;
+    }
+    // die zwölf Zahlen der Fassade eines Hauses (fachwerk FASSADE_FELDER) in die drei Felder am Platz `j` (ohne Fassade: Geschosse 0,
+    // die Wand bleibt ohne Fenster)
+    _stadtWandFassade(geo, j, f, traufe, W, D) {
+        const [A, B, C] = [
+            geo.attributes.aFassadeA.array,
+            geo.attributes.aFassadeB.array,
+            geo.attributes.aFassadeC.array,
+        ];
+        if (!f || !(f[0] > 0)) return void [A.fill(0, j * 4, j * 4 + 4), B.fill(0, j * 4, j * 4 + 4), C.fill(0, j * 4, j * 4 + 4)]; // prettier-ignore
+        const q = (v, s) => Math.max(0, Math.min(s - 1, Math.round(v)));
+        const g = (c) => q(Math.sqrt(Math.max(0, c)) * 255, 256);
+        A.set([f[0], f[1], f[2], f[3]], j * 4);
+        B.set([f[4], q(f[5] * 256, 4096) + q(f[6] * 256, 4096) * 4096, g(f[9]) + g(f[10]) * 256 + g(f[11]) * 65536, traufe], j * 4); // prettier-ignore
+        C.set([f[7], f[8], W, D], j * 4);
     }
     // DIE FERNE DER STADT (w28-stadt-netz, Stufe 1 im Bild): jede Kachel einer Stadt, die in dieser Sitzung nicht steht, trägt
     // ihre Häuser als MASSEN — die Liste des Gesetzbuchs (fachwerk `kachelMassen`: Zahl, Maße, Geschosse, Ton der Kachel an den
@@ -2675,7 +2759,8 @@ class AnazhRealm_siedlung_wege {
             geo.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(28), 2));
             geo.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 11, 12, 13]);
         }
-        const mesh = this._kistenPool("stadt-ferne-" + art, 1024, geo);
+        if (art === "wand") geo = this._stadtWandGeo(1024); // die Wand trägt die Fassade ihrer Häuser
+        const mesh = this._kistenPool("stadt-ferne-" + art, 1024, geo, art === "wand" ? this._stadtWandStoff() : null);
         this.state.scene.add(mesh);
         return (F[art] = { mesh, cap: 1024, top: 0, geo, frei: [] });
     }
@@ -2693,7 +2778,13 @@ class AnazhRealm_siedlung_wege {
         if (P.top + n > P.cap) {
             let cap = P.cap;
             while (P.top + n > cap) cap *= 2;
-            const neu = this._kistenPool(P.mesh.name, cap, P.geo);
+            // die Felder der Fassade ziehen mit (die Wand: eine neue Einheit mit `cap` Plätzen, die alte geht nach dem Bild)
+            const alt = P.geo && P.geo.attributes.aFassadeA ? P.geo : null;
+            if (alt) {
+                P.geo = this._stadtWandGeo(cap, alt);
+                globalThis.setTimeout(() => alt.dispose(), 0);
+            }
+            const neu = this._kistenPool(P.mesh.name, cap, P.geo, alt ? this._stadtWandStoff() : null);
             neu.instanceMatrix.array.set(P.mesh.instanceMatrix.array);
             neu.instanceColor.array.set(P.mesh.instanceColor.array);
             this.state.scene.add(neu);
@@ -2749,6 +2840,13 @@ class AnazhRealm_siedlung_wege {
             return { a, n, matrizen };
         };
         [e.wand, e.dach] = [lege("wand", wm, 0), lege("dach", dm, 3)];
+        // die Fassade jedes Hauses an seinen Platz der Wand (die zwölf Zahlen des Gusses, `_stadtWandStoff` zeichnet sie)
+        const [G, FF] = [F.wand.geo, AnazhRealm.Gesetz("fachwerk:FASSADE_FELDER")];
+        for (let h = 0; h < n; h++) {
+            const f = m.fassade && L[h * 7 + 3] > 0 ? m.fassade.subarray(h * FF, h * FF + FF) : null;
+            this._stadtWandFassade(G, e.wand.a + h, f, L[h * 7 + 5], L[h * 7 + 3], L[h * 7 + 4]);
+        }
+        for (const k of ["aFassadeA", "aFassadeB", "aFassadeC"]) G.attributes[k].needsUpdate = true;
         // die Häuser, die schon stehen (der Wege-Bau nach dem Reload, der Akt): jedes bindet sich an sein Los
         if (plan) for (const entry of this.state.architectures || []) if (entry && entry._masse !== true) [(entry._masse = undefined), this._stadtMasseRegt(entry)]; // prettier-ignore
         return e;
