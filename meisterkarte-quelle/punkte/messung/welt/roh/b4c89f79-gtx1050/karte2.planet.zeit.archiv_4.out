@@ -1,0 +1,16 @@
+$ C:\Users\User\AppData\Local\Programs\node-v24.22.2-win-x64\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@PUNKTE@@ ZEIT planet.zeit.klimageschichte 88.6 s
+
+--- stderr ---
+[tür] /eval wartet auf Akt 577: punkte-welt · eval, seit 86 s
+[tür] /eval wartet auf Akt 579: punkte-welt · eval, seit 1 s
+[tür] /eval wartet auf Akt 579: punkte-welt · eval, seit 16 s
+[tür] /eval wartet auf Akt 579: punkte-welt · eval, seit 31 s
+[tür] /eval wartet auf Akt 581: punkte-welt · eval, seit 1 s
+[tür] /bild wartet auf Akt 584: punkte-welt · eval, seit 1 s
+[tür] /eval wartet auf Akt 585: punkte-welt · bild wiese, seit 1 s
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal

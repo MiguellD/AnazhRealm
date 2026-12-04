@@ -1,0 +1,15 @@
+$ C:\Users\User\AppData\Local\Programs\node-v24.22.2-win-x64\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 0.1 s · Systeme der Sitzung: {"koerper":["himmel-sonne","himmel-mond"],"planeten":0,"monde":1,"saat":"anazh-realm-seed","wandel":["fels","fels","fels","fels","gasriese","gasriese","gasriese","gasriese"]}
+@@ 0.3 s · planet.kosmos.systeme S1 warf: werkbank eval: Gast-Regel: /eval mit „.timeOfDay =“ an der stehenden Welt :4490 — die Probe gehört in die frische Sitzung []
+@@ 1.1 s · Systeme S2: {"stabil":1000,"schnee":1000,"nMin":3,"nMax":11,"dMin":9.999999999999966,"himmel":8}
+@@ 1.1 s · planet.kosmos.systeme S2 gemessen {"art":"gemessen","werte":{"gleich_pct":100},"erzeugt":3,"welt":{"gezaehlt":2},"taeter":"1 000 Saaten: 1000 Heim-Systeme ohne Paar unter Δ 10 Hill-Radien (kleinstes Δ 10), Schneegrenze trennt 1000, 3–11 Planeten je Syste
+@@ 1.1 s · planet.kosmos.systeme S3 umfang {"art":"umfang","erzeugt":0,"was":"kein Riesenplanet: 0 Planeten, also 0 Monde je Riese (der EINE Mond der Welt kreist um keinen Riesen)","t":1.1}
+@@ 1.2 s · planet.kosmos.systeme S4 umfang {"art":"umfang","erzeugt":1,"was":"die Welt trägt EIN System (Saat anazh-realm-seed): Körper himmel-sonne, himmel-mond, 0 Planeten mit eigener Bahn — die Wandelsterne [\"fels\",\"fels\",\"fels\",\"fels\",\"gasriese\",\"g
+@@ 1.2 s · planet.kosmos.systeme S5 umfang {"art":"umfang","erzeugt":1,"was":"die Welt trägt EIN System (Saat anazh-realm-seed): Körper himmel-sonne, himmel-mond, 0 Planeten mit eigener Bahn — die Wandelsterne [\"fels\",\"fels\",\"fels\",\"fels\",\"gasriese\",\"g
+@@ 1.2 s · planet.kosmos.systeme S6 leser {"art":"leser","fehlt":"die Mondbahn ist eine feste Kepler-Bahn (welt-licht KOSMOS.mond: 384 400 km, 27,3217 d, kosmos-bahn) ohne Gezeiten: die Halbachse hängt an keiner Epoche, die Reise in die Zeit (stamm/feld-leben.js
+@@ 1.2 s · planet.kosmos.systeme S7 umfang {"art":"umfang","erzeugt":1,"was":"die Welt trägt EIN System (Saat anazh-realm-seed): Körper himmel-sonne, himmel-mond, 0 Planeten mit eigener Bahn — die Wandelsterne [\"fels\",\"fels\",\"fels\",\"fels\",\"gasriese\",\"g
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal

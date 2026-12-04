@@ -1,0 +1,38 @@
+{
+ "leiter": "planet.kosmos.systeme",
+ "sprosse": 2,
+ "sha": "b4c89f7992258742b658d5416bde916c4db68fef",
+ "datum": "2026-12-04T00:20:09.536Z",
+ "soll": "1 000 Saaten: über 10⁹ a dieselben Planeten am Himmel in ≥ 95 %",
+ "station": "karte2.planet.kosmos.systeme#2",
+ "geraete": [
+  {
+   "geraet": "GTX 1050",
+   "adapter": "NVIDIA GeForce GTX 1050",
+   "richter": {
+    "wert": "S2 · GRÜN ✅ gleich_pct 100 (Soll ≥ 95) · ✅ Umfang verlangt 3 Planeten im System, die Welt erzeugte 3",
+    "urteil": "GRÜN"
+   },
+   "preis": null,
+   "ohnePreis": "stehende Welt: der Preis ist eine Eigenschaft des Kopfs — er fährt in frischer Sitzung"
+  }
+ ],
+ "welt": {
+  "zeile": "stehende Welt, Port 4490, Kopf b4c89f79, Gerät gtx",
+  "stehend": true,
+  "port": 4490,
+  "seite": 4312,
+  "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+  "geraet": "gtx",
+  "baum": "C:\\mess\\himmel2",
+  "sauber": true,
+  "ort": null,
+  "spieler": [
+   0,
+   0
+  ],
+  "tausch": "unlesbar: die Tür der Welt :4490 nennt ihre Tausche seit dem Laden nicht (/akt ohne tausch)",
+  "adapter": "nvidia/pascal",
+  "s": 1.4
+ }
+}
