@@ -1262,7 +1262,8 @@ class AnazhRealm_feld_leben {
                                 .then((o) => {
                                     // steht der Spieler schon an diesem Ort, misst der Satz die Welt, in der er steht
                                     const b = this._reiseBetreten(o);
-                                    if (!b.ok && b.reason !== "der Spieler steht schon an diesem Ort") throw new Error(b.reason);
+                                    if (!b.ok && b.reason !== "der Spieler steht schon an diesem Ort")
+                                        throw new Error(b.reason);
                                     return b.ok ? this.erwacht : null;
                                 })
                                 .then(() => {
