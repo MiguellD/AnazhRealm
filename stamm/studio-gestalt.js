@@ -895,7 +895,7 @@ class AnazhRealm_studio_gestalt {
         if (!f || !f.ready) return 0; // erst wenn das Studio antwortet (sonst wuerde jeder Eintrag verhungern)
         const archs = menge || this.state.architectures;
         if (!archs) return 0;
-        const pm = this.state.playerMesh ? this.state.playerMesh.position : null;
+        const pm = this._daseinAuge(); // das Nachwärmen der Mesh-Zone am lebenden Auge (der Leib unter einem Rig; erleben.bild.kamera S1)
         const rad = this.state.architectureCullingRadius || 200;
         const radiusSq = rad * rad;
         // Zwei Budgets, nie 0: gedockte Assets sind billige WebGPU-Instances → placeBudget (gesund
