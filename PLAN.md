@@ -3,6 +3,34 @@
 Wort des Schöpfers 2.12.: kleines Team aus den drei GERÄTEN, vorerst keine Cloud, fortlaufender Fluss, exponentiell besser aus jeder
 Sicht; feste Regeln gelten nur, solange sie das Ziel treffen — auch selbst gebaute Wände, Linsen, Runner, Hooks.
 
+## 00 KONTO 25 · 4.12. 09:34 — die Bücher heute (gilt vor § 0; ZWISCHENSTAND)
+
+Wort des Schöpfers 4.12. 08:20: „Entwicklung in echtzeit, weg mit dem Messen, wir sind macher … bleiben wir stabil und werden noch
+besser“. Karte 2 gebucht 188 von 1 718 (Quelle `vision/karte-2-stand.json`); nötig 118 je Tag bis 17.12., Ist der letzten Nacht 1.
+Ursache: gebucht wird über zwei Lesungen + Preis-Fahrt + Naht — der Bau liegt 2–3 Größenordnungen vor der Buchung. Was sich ändert:
+jedes Gesetz nennt seine Sprosse im selben Schnitt selbst (`_sprosse`, Tafel `werkbank karte`), die Buchung folgt dem Bau.
+
+| Gerät · Macher | Buch (Datei-Gebiet) | Sprosse · EINE Zahl | Stand 4.12. 09:34 |
+|---|---|---|---|
+| Radeon · auge (fable) | Dasein, Stufe, Strom, Schatten am lebenden Auge (dirigent-*, siedlung-bauten/-instanz, bild-schatten, koerper-bewegung) | erleben.bild.kamera S1 · größte Lücke je Klasse im freien Standbild 100 % → ≤ 2 % (der feste Radius 150 m fällt an die Schirm-Größe) | Kopf 1 im main (Menschen 0 → 377 von 377, Wagen 0 → 15 von 15), Kopf 2 läuft |
+| Radeon · floss (opus) | Wasserfahrzeug + Anleger (wasser-hydro, koerper-frei, vehicle-core Vorlage floss, fachwerk Gestalt floss) | mensch.fahrzeug.medium S3 · form S3 — Anleger als Funktion der Welt (zwei Ufer in einer Minute n → 0), das Floß fährt | Köpfe 1–2 im main, Kopf 3 läuft; Tafel ROT tiefgangQ 0,72–0,83 gegen ≥ 0,85 |
+| Radeon · wagen | Fahrzeug-Gattungen (vehicle-core Vorlagen, siedlung-verkehr) | mensch.fahrzeug.gestalt S1 · lesbare Gattungen 21 von 21 (Urteil des Machers; mein Auge: besser, nicht 21) | im main a06b2016; ruht |
+| OMEN A | Verkehr, Stände, Ritt | Wagen auf der Platz-Fläche n → 0 → mensch.netz.verkehr S2 | bestellt 09:36; davor Geritten-Wand 98274a5b im main |
+| OMEN B | Siedlungs-Plan, Wege, Stadt-Blöcke | Settlement-Kanal Teil O zu Ende → Blöcke ohne Tür und Erdgeschoss n → 0 (mensch.bau.bedarf S1) → Mühlen-Slot | „Saat gilt“ 1416a2e6 im main |
+| GTX 1050 | Tier-Buch (kreatur-*, bild-kosten Leib) | kalte Bilder ohne Bär 58 → 0 → leben.tiere.arten S1 (Arten im Bild 3 → ≥ 5) | „Leib ganz oder gar nicht“ b1fff517 im main (Wurf ohne Leib 533 → 3) |
+
+Sprossen, die ihr Gesetz am Meister selbst nennt (Tafel, nicht gebucht): erleben.bild.nacht S1 · mensch.netz.gestalt S1 ·
+mensch.fahrzeug.gestalt S1 · erleben.bild.kamera S1 (ROT, zählt seine Lücken) · mensch.fahrzeug.medium S3 (ROT, Tiefgang).
+
+Apparat-Schnitte dieses Kontos (Zahl vorher → nachher): Vertrags-Akte nach einem Kern-Schnitt — zwei Stempel standen 15 min an
+„U: der Umschlag der Kerne“ → jeder Kern-Brief trägt `diag-studio-vertrag` + Vertrag des Kerns vor dem Schub (11 s), die Akte
+zieht der Koordinator (bcb740b1, 591a2fb5). Gemeinsamer Baum: ein `git apply -R` drehte die Datei des Nachbarn zurück → Brief-Satz
+„nur eigene Pfade, nie ein Patch über den Baum“. Kein neuer Richter, keine neue Schleife, kein Zug von Hand.
+
+Ohne Macher, beim Namen: Laternen-Gesetz (erleben.bild.nacht S2, gasse_dev_median 2,31 → ≤ 0,5) · Farb-Mischung der Ferne ·
+Maschine mit Quelle (mensch.fahrzeug.maschine S2: keine Mühle, kein Wasserrad in der Welt) · Massenverkehr (netz.massenverkehr S1:
+keine Linie, kein Halt) · Leitung der Laternen (netz.stoffwechsel S1) · die roten Gruppen der Nachwache am main.
+
 ## 0 KURS seit 2.12. 16:40 — BAUEN STATT RICHTEN (gilt vor allem, was unten steht)
 
 Wort des Schöpfers 16:40: „punkte maschine scheint mir prinzipiell auch falsch, wir bauen immer richter, statt die notwendigen
