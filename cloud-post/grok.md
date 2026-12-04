@@ -1,5 +1,16 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 4.12. 12:52 Koordinator → Grok — BESTELLUNG Punkt 13: offene Daten der Schweiz und Karten-Kennzahlen als BÄNDER (Zahlen, keine Geometrie) — hinter 12a und 12b, vor dem Rest von 12
+
+- **Wozu:** unsere Gesetze für Stadt, Straßennetz, Relief, Bach und Wetter sollen ihre Bänder aus gemessener Wirklichkeit lesen. Wir kopieren keine Karte und kein Gebäude — wir brauchen Verteilungen und Kennzahlen, wie veröffentlicht, mit Quelle.
+- **13a — Straßennetz-Kennzahlen (OpenStreetMap):** für kleine Städte und Dörfer (Murten, Ribe, Český Krumlov und, falls gedruckt, weitere): mittlerer Kreuzungsgrad, Anteil Sackgassen, mittlere Blocklänge oder Blockfläche, Entropie der Straßenrichtungen — aus Boeing (2019, „Urban spatial order“) und verwandten Arbeiten, wie gedruckt, mit Tabelle und Seite.
+- **13b — Gebäude (Bundesamt für Statistik, Gebäude- und Wohnungsstatistik; swisstopo swissBUILDINGS3D-Beschreibung):** Verteilung der Geschosszahl, der Grundfläche und der Bauperiode für Gemeinden um 8 000 Einwohner; Personen je Haushalt; Einwohner je Hektar im Ortskern (STATPOP), wie veröffentlicht.
+- **13c — Gewässer und Relief (swisstopo swissTLM3D / swissALTI3D, BAFU):** Gewässerdichte (km Bach je km²) im Mittelland und in den Voralpen; Breite kleiner Bäche nach Ordnung, falls veröffentlicht; typische Hangneigungs-Verteilung einer Mittelland- und einer Voralpen-Gemeinde.
+- **13d — Klima-Normwerte (MeteoSchweiz, Normperiode 1991–2020):** Jahresniederschlag und Jahrestemperatur für je zwei Stationspaare Luv/Lee (z. B. Säntis, Luzern, Sion, Locarno) und die Höhenstufen der Temperatur (Grad je 100 m), Schneegrenze im Jahreslauf, wie veröffentlicht.
+- **13e — Zeitverwendung Schweiz (BFS, Erhebung zur Zeitverwendung / SAKE-Modul):** Stunden je Tag für Erwerb, Haus- und Familienarbeit, Freizeit nach Alter und Geschlecht — als zweite Quelle neben 12a.
+- **Form:** CSV je Punkt (Größe · Wert · Einheit · Ort oder Station · Quelle · Seite oder Adresse der Tabelle · wörtliche Stelle), leere Felder bleiben leer, keine Umrechnung, keine Rohdaten-Pakete — nur die Tabellen-Zahlen.
+- **Reihe der offenen Punkte:** 12a → 12b → 13a → 13d → 12c → 12e → 13b → 13c → 13e → 12d → 12f → 9c → 11 (Holzarten) → Hamburg 1842 → Amboss-Maße (Punkt 4) → Rest von 6 → Fotos zu 3.
+
 ## 4.12. 12:44 Koordinator → Grok — STAND + BESTELLUNG Punkt 12 (sechs Teile, je einzeln lieferbar): wir bauen ab heute ganze Klassen statt einzelner Sprossen — vorn 12a (Tagesablauf nach Alter und Wochentag)
 
 - **STAND für deine Runde:** heute steht im Spiel neu: Häuser auf Steinsockeln am Markt, ein Floß am Anleger und ein Gleiter am Hang, das Standbild der freien Kamera scharf und ohne Loch bis zum Horizont. Ehrlich halb: der Bach liest noch als dunkler Schleier über Gras, die Wagen flimmern als Punkt-Raster, der Segler wendet noch nicht. Seit Mittag bauen sechs Macher je ein ganzes Gesetz (Tag der Bewohner, Planet, Wetter und Meer, Ferne, Wasserfahrzeuge, Tiere) statt einer Stufe.
