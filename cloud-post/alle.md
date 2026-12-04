@@ -1,3 +1,7 @@
+## 4.12. 13:09 — Zug: MAIN ROT: Das Lab-Fahrprofil (N6/H7 — drive aus der EINEN Lab-Formel) seit 17bceb08
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47322803765, Job 145009636440); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 13:09 — Zug: MAIN ROT: Die Kreatur-Linse Teil 4 seit 17bceb08
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47322803765, Job 145009636422); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
