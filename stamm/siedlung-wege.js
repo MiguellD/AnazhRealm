@@ -2283,14 +2283,13 @@ class AnazhRealm_siedlung_wege {
         const st = this.state;
         // die Städte des Worts und des Rangs (stadt-groesse-1, `_staedteUm`): zwei Blöcke der obersten Rang-Stufe um den Spieler
         // tragen jede Mitte, deren Ringe in `reichM` reichen (Block 4 096 m, Fassung 15 Ringe × 256 m + 3 000 m < 8 192 m)
+        // ohne das Gesetz der Siedlung (noch nicht geladen) trägt die Welt keine Zellen: die Ferne hat nichts, woran sie steht
         const SG = AnazhRealm._siedlungGesetz();
-        const staedte = SG
-            ? this._staedteUm(Math.floor(playerPos.x / SG.cellM), Math.floor(playerPos.z / SG.cellM), 2)
-            : this._staedte();
-        if (!st.scene) return;
+        if (!st.scene || !SG) return;
+        const staedte = this._staedteUm(Math.floor(playerPos.x / SG.cellM), Math.floor(playerPos.z / SG.cellM), 2);
         const A = AnazhRealm.STADT_FERNE;
         const F = this._stadtFerneStand();
-        const [B, q, M] = [this._bewohnerSiedlungen, this._autoSettlementQueue, AnazhRealm._siedlungGesetz().cellM];
+        const [B, q, M] = [this._bewohnerSiedlungen, this._autoSettlementQueue, SG.cellM];
         const V = this._dorfVorraete;
         let darf = ++F.takt % A.jeTakte === 0;
         let weg = F.takt % A.jeTakte === 3; // EINE Kachel je Takt-Runde legt oder löst ihre Straßen
