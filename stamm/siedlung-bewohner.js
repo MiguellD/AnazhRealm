@@ -3477,6 +3477,8 @@ class AnazhRealm_siedlung_bewohner {
                 [r.spine.rotation.x, neu] = [r.spine.rotation.x + nk, true];
             // (die Spur des Gezeigten: die Winkel, wie das Skelett sie nach allem trägt — die Probe der Trennbarkeit liest nur sie)
             b.gruss.spur.push([k.rotation.x, r.spine ? r.spine.rotation.x : 0]);
+            // (das Tempo, in dem er die Neigung zeigt — wo sie über der Hälfte ihrer Tiefe steht —, gegen das Tempo davor)
+            if (b.gruss.v0 > 0 && Math.abs(nk) >= 0.5 * F.tiefeRad) [b.gruss.vs, b.gruss.vn] = [b.gruss.vs + (b.tempoJetzt || 0), b.gruss.vn + 1]; // prettier-ignore
             if (this.state.spielZeit - b.gruss.t0 >= F.dauerS) this._bewohnerGrussEnde(b); // (am Ende steht die Neigung auf 0)
         }
         // DAS STÜCK (koerper `erzaehlPose`, `_erzaehlTakt`): wer im Ring steht, während erzählt wird, lacht am Ende einer heiteren
@@ -3504,14 +3506,14 @@ class AnazhRealm_siedlung_bewohner {
             G.antwort++;
             const r = b.leib && b.leib.userData.rig;
             const spur = [[r && r.head ? r.head.rotation.x : 0, r && r.spine ? r.spine.rotation.x : 0]];
-            b.gruss = { F: KC.grussForm(S.plan.region, b.same), t0: this.state.spielZeit, spur };
+            b.gruss = { F: KC.grussForm(S.plan.region, b.same), t0: this.state.spielZeit, spur, v0: b.weg ? b.tempoJetzt || 0 : 0, vs: 0, vn: 0 }; // prettier-ignore
         }
         if (G.begegnet % 10) return;
         if (typeof KC.grussTrenner !== "function") return AnazhRealm._kernPflichtBruch("koerper:grussTrenner");
         const P = this._grussProben || [];
         const T = KC.grussTrenner(P);
         const regionen = new Set(P.map((p) => p.region)).size;
-        this._sprosse("mensch.kultur.verstaendigung", 1, [{ wort: "antworten_pct", wert: (100 * G.antwort) / G.begegnet, richtung: "≥", soll: 90, einheit: "%" }, { wort: "gruss_form_trennbar_pct", wert: T == null ? null : 100 * T, richtung: "≥", soll: 80, einheit: "%" }], String(S.plan.seed >>> 0), { begegnet: G.begegnet, antwort: G.antwort, gezeigt: P.length, regionen, region: S.plan.region || null, zuordnung: "angenommen" }); // prettier-ignore
+        this._sprosse("mensch.kultur.verstaendigung", 1, [{ wort: "antworten_pct", wert: (100 * G.antwort) / G.begegnet, richtung: "≥", soll: 90, einheit: "%" }, { wort: "gruss_form_trennbar_pct", wert: T == null ? null : 100 * T, richtung: "≥", soll: 80, einheit: "%" }], String(S.plan.seed >>> 0), { begegnet: G.begegnet, antwort: G.antwort, gezeigt: P.length, regionen, region: S.plan.region || null, zuordnung: "angenommen", schrittImGruss: G.schritt && G.schritt.length ? [...G.schritt].sort((x, y) => x - y)[G.schritt.length >> 1] : null, schrittBand: "angenommen" }); // prettier-ignore
     }
     // DAS ENDE DES GRUSSES: das Merkmal seiner Spur (koerper `grussMerkmal`) geht unter der Region seiner Siedlung in die Proben
     // der Welt (die letzten `grussProben`) — der Trenner (`grussTrenner`, der nächste Schwerpunkt ohne den Gruß selbst) ordnet
@@ -3520,8 +3522,14 @@ class AnazhRealm_siedlung_bewohner {
     _bewohnerGrussEnde(b) {
         const KC = window.__koerperCore;
         if (typeof KC.grussMerkmal !== "function") return AnazhRealm._kernPflichtBruch("koerper:grussMerkmal");
-        const [S, spur] = [b.sied, b.gruss.spur];
+        const [S, spur, Gr] = [b.sied, b.gruss.spur, b.gruss];
         b.gruss = null;
+        // (der Schritt im Gruß, `grussSchritt`: Tempo in der Neigung ÷ Tempo davor, je Gehendem — die letzten grussProben)
+        if (Gr.v0 > 0.3 && Gr.vn) {
+            const V = S.gruss.schritt || (S.gruss.schritt = []);
+            V.push(Gr.vs / Gr.vn / Gr.v0);
+            if (V.length > AnazhRealm.BEWOHNER.grussProben) V.shift();
+        }
         const P = this._grussProben || (this._grussProben = []);
         P.push({ region: S.plan.region || "mitteleuropa", v: KC.grussMerkmal(spur) });
         if (P.length > AnazhRealm.BEWOHNER.grussProben) P.shift();
@@ -5373,11 +5381,14 @@ class AnazhRealm_siedlung_bewohner {
         const rueck = (b.rueck = Number.isFinite(b.wegRest) ? Math.min(roh, b.wegRest) : roh);
         const mehr = Math.min(Math.sqrt(2 * SG.brems * gE * Math.abs(rueck)), Math.abs(rueck) / dt);
         const v0 = b.tempoJetzt > 0 && Number.isFinite(b.tempoTag) ? b.tempoTag : b.tempo;
+        // DER GRUSS NIMMT DEN SCHRITT ZURÜCK (koerper `grussSchritt`): für die Dauer seines Grußes geht er den Anteil des Gesetzes,
+        // gebremst und wieder angefahren nach dem Steuer-Gesetz — bis hier nickte er im vollen Schritt, das Nicken las sich nicht
+        const gr = b.gruss ? window.__koerperCore.grussSchritt(b.gruss.F, this.state.spielZeit - b.gruss.t0) : 1;
         const soll = Math.max(
             v0 - SG.brems * gE * dt,
-            Math.min(v0 + SG.beschl * gE * dt, b.tempo + Math.sign(rueck) * mehr)
+            Math.min(v0 + SG.beschl * gE * dt, gr < 1 ? b.tempo * gr : b.tempo + Math.sign(rueck) * mehr)
         );
-        b.tempoTag = Math.max(b.tempo / 2, Math.min(b.tempo * (1 + BW.aufholen), soll));
+        b.tempoTag = Math.max(b.tempo * Math.min(0.5, gr), Math.min(b.tempo * (1 + BW.aufholen), soll));
         const dtW = (dt * b.tempoTag) / b.tempo;
         const [weg0, rest0] = [b.weg, b.wegRest];
         let lenk = b.drinnen || !(dt > 0) ? null : b.zugIn ? this._zugLenk(S, b, x0, z0, dt / dtW) : this._bewohnerAusweichen(S, b, dtW); // prettier-ignore

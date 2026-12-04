@@ -6525,6 +6525,11 @@
         }),
         streu: 0.15,
         dauerS: 1.2,
+        // DER SCHRITT IM GRUSS (`grussSchritt`): wer grüßt, nimmt den Schritt zurück — erst der Blick, dann die Neigung im fast
+        // stehenden Leib (Kendon & Ferber 1973: die Nah-Begrüßung folgt der Annäherung, der Gruß im vollen Gang ist keiner);
+        // `anteil` = Tempo im Gruß ÷ Tempo davor, Band angenommen (keine gedruckte Zahl gefunden) — Anfahren und Bremsen trägt
+        // das Steuer-Gesetz des Wirts (tetrapoda STEUER_GESETZ)
+        schritt: Object.freeze({ anteil: 0.25 }),
         stumm: Object.freeze(["schlaf", "hieb", "streife"]),
     });
     // die Form des Grußes des Menschen (same) aus der Region → { geste, tiefeRad, mal, dauerS }
@@ -6536,6 +6541,11 @@
     // antwortet der Mensch (same) in seinem Akt dem, der ihm begegnet
     function grussAntwort(same, akt) {
         return GRUSS_GESETZ.stumm.indexOf(akt) < 0;
+    }
+    // der Anteil seines Tempos, den der Grüßende zur Zeit t (s) seit dem Beginn des Grußes F geht: `schritt.anteil` für die Dauer
+    // des Grußes, sonst 1
+    function grussSchritt(F, t) {
+        return F && t >= 0 && t < F.dauerS ? GRUSS_GESETZ.schritt.anteil : 1;
     }
     // die Neigung (rad, + vor) zur Zeit t (s) seit dem Beginn des Grußes F: je Mal ein Bogen sin² — 0 außerhalb der Dauer
     function grussNeigung(F, t) {
@@ -14863,6 +14873,7 @@
         grussForm: grussForm,
         grussAntwort: grussAntwort,
         grussNeigung: grussNeigung,
+        grussSchritt: grussSchritt,
         grussMerkmal: grussMerkmal,
         grussTrenner: grussTrenner,
         flurSchnittBahn: flurSchnittBahn,
