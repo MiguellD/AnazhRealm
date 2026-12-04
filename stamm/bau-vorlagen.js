@@ -1702,6 +1702,22 @@ class AnazhRealm_bau_vorlagen {
                         studioGestalt: id,
                     });
                 }
+            // DIE FARBE JEDER LEUCHTE (laternen-farbe, erleben.bild.nacht S1): das Licht der Gestalt jeder Sorte trägt die
+            // Farbtemperatur ihres Brennstoffs (fachwerk `LEUCHTEN_SORTE`, `_lichtLinear` färbt den Pool daraus) — die Abweichung des
+            // Datums vom Brennstoff ist das Wort der Station (`kelvin_abw`, Soll ≤ 200); ein Datum ohne Kelvin reißt (kein Wert)
+            const ohne = [];
+            let abw = 0;
+            for (const sorte of Object.keys(FC.LEUCHTEN_SORTE))
+                for (const wand of [false, true]) {
+                    const id = FC.leuchteGestalt(sorte, wand),
+                        L = FC.PRESETS[id] && FC.PRESETS[id].fx && FC.PRESETS[id].fx.licht;
+                    const d = L && L.kelvin > 0 ? Math.abs(L.kelvin - FC.LEUCHTEN_SORTE[sorte].kelvin) : NaN;
+                    if (!(d <= 200)) ohne.push(id);
+                    abw = Math.max(abw, d);
+                }
+            this._sprosse("erleben.bild.nacht", 1, [{ wort: "kelvin_abw", wert: abw, richtung: "≤", soll: 200 }], "", {
+                ohneFarbe: ohne,
+            });
         }
         // ALT-DOPPEL (Tabelle AnazhRealm.ALT_DOPPEL): Alt-Blueprints mit Studio-Pendant bleiben funktional
         // (Worldgen · Saves · embody · spawnArchitecture · Hotbar), verschwinden aber über donorOnly aus jeder
