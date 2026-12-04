@@ -5708,10 +5708,10 @@
                 ueberhangH: 0.92,
                 radR: 0.34,
                 fahrhoehe: 0.13,
-                guertel: 0.72,
+                guertel: 0.79,
                 dach: 1.2,
                 kabineMitte: -0.28,
-                kabineLaenge: 1.7,
+                kabineLaenge: 1.2,
                 tumblehome: 0.13,
                 taille: 0.1,
                 tueren: 2,
@@ -5726,6 +5726,8 @@
                 pillarProfile: 0.024,
                 haunch: 0.035,
                 hoodArc: 0.028,
+                windshieldRake: 2.05,
+                backlightRake: 2.75,
             },
             fx: { sig: "hook" },
         },
@@ -5744,7 +5746,7 @@
                 guertel: 0.74,
                 dach: 1.12,
                 kabineMitte: -0.34,
-                kabineLaenge: 1.55,
+                kabineLaenge: 1.2,
                 tumblehome: 0.17,
                 taille: 0.13,
                 tueren: 2,
@@ -5759,6 +5761,8 @@
                 pillarProfile: 0.03,
                 haunch: 0.05,
                 hoodArc: 0.02,
+                windshieldRake: 2.25,
+                backlightRake: 2.5,
             },
             // V18.491.151 — first recipe grip≠1 so export gripK = 6*0.85 = 5.1; Lab garage already uses P.grip.
             fx: { sig: "split", grip: 0.85 },
@@ -5775,10 +5779,10 @@
                 ueberhangH: 1.0,
                 radR: 0.34,
                 fahrhoehe: 0.14,
-                guertel: 0.84,
+                guertel: 0.92,
                 dach: 1.42,
-                kabineMitte: -0.34,
-                kabineLaenge: 2.05,
+                kabineMitte: -0.5,
+                kabineLaenge: 1.7,
                 tumblehome: 0.11,
                 taille: 0.07,
                 tueren: 4,
@@ -5793,7 +5797,8 @@
                 pillarProfile: 0.014,
                 haunch: 0.02,
                 hoodArc: 0.016,
-                windshieldRake: 0.55,
+                windshieldRake: 1.73,
+                backlightRake: 1.2,
             },
             fx: { sig: "blade" },
         },
@@ -5809,10 +5814,10 @@
                 ueberhangH: 0.52,
                 radR: 0.32,
                 fahrhoehe: 0.135,
-                guertel: 0.84,
+                guertel: 0.92,
                 dach: 1.44,
                 kabineMitte: -0.1,
-                kabineLaenge: 1.95,
+                kabineLaenge: 1.2,
                 tumblehome: 0.1,
                 taille: 0.05,
                 tueren: 4,
@@ -5827,7 +5832,8 @@
                 pillarProfile: 0.012,
                 haunch: 0.015,
                 hoodArc: 0.012,
-                windshieldRake: 0.52,
+                windshieldRake: 1.6,
+                backlightRake: 0.55,
             },
             fx: { sig: "c", heck: "steil" },
         },
@@ -5843,10 +5849,10 @@
                 ueberhangH: 0.86,
                 radR: 0.41,
                 fahrhoehe: 0.22,
-                guertel: 0.88,
+                guertel: 1.06,
                 dach: 1.66,
                 kabineMitte: -0.22,
-                kabineLaenge: 2.0,
+                kabineLaenge: 1.2,
                 tumblehome: 0.08,
                 taille: 0.04,
                 tueren: 4,
@@ -5861,7 +5867,8 @@
                 pillarProfile: 0.008,
                 haunch: 0.026,
                 hoodArc: 0.012,
-                windshieldRake: 0.45,
+                windshieldRake: 1.54,
+                backlightRake: 0.4,
             },
             fx: { sig: "brow", heck: "steil" },
         },
@@ -5886,7 +5893,7 @@
                 guertel: 1.15,
                 dach: 2.0,
                 kabineMitte: 0.15,
-                kabineLaenge: 2.4,
+                kabineLaenge: 1.21,
                 tumblehome: 0.04,
                 taille: 0.02,
                 tueren: 2,
@@ -5901,7 +5908,7 @@
                 pillarProfile: 0.006,
                 haunch: 0.01,
                 hoodArc: 0.02,
-                windshieldRake: 0.3,
+                windshieldRake: 1.0,
             },
             fx: { sig: "blade", heck: "steil", kasten: true },
         },
@@ -5953,6 +5960,38 @@
             [out[i], out[j]] = [out[j], out[i]];
         }
         return out;
+    }
+    // ── DAS BAND DER GATTUNG (mensch.fahrzeug.gestalt S1): woran das Auge die Gattung eines Wagens auf der Straße liest — Länge,
+    // Höhe, Radstand, der Glas-Anteil der Flanke und die Neigung der Frontscheibe — als Band der Vorbilder. Quellen: Wikipedia-
+    // Infobox VW Golf 8 4 284 · 1 456 · 2 636 mm, VW Tiguan II 4 486 · 1 673 · 2 681 mm, Volvo XC60 4 708 · 1 651 · 2 865 mm;
+    // Luccarelli et al. (nach TUM 2014): Glashaus : Körper ≈ 1 : 2 (DLO ≈ 0,33, Vans ausgenommen); TRL-Erhebung 2000 an 27 Pkw:
+    // Frontscheibe 27–34° über der Waagrechten, der Land Rover als Ausreißer 49°. Bis hier standen alle sechs Scheiben 61–73°
+    // (windshieldRake 0,3–0,55) über einem Glashaus von 40–47 % der Höhe: jede Gattung las als Kasten der Fünfziger, der Kleinwagen
+    // als Geländewagen, der SUV als flacher Kombi (stadt-voll 4.12., 12 m vor dem Wagen: 5 von 21 lesbar). Leser: der Verkehr der
+    // Siedlung (`_verkehrAnlegen`, die Sprosse im Gesetz). → { vorbild, mass, aus: die Maße außerhalb ihres Bands } | null.
+    const GATTUNG_BAND = {
+        kompakt_fwd: { vorbild: "Kleinwagen", L: [3.8, 4.4], H: [1.4, 1.52], WB: [2.45, 2.7], dlo: [0.3, 0.38], scheibe: [26, 36] },
+        limousine: { vorbild: "Limousine", L: [4.6, 5.1], H: [1.4, 1.52], WB: [2.75, 3.1], dlo: [0.3, 0.38], scheibe: [26, 36] },
+        suv: { vorbild: "SUV", L: [4.3, 4.9], H: [1.6, 1.8], WB: [2.6, 2.95], dlo: [0.3, 0.38], scheibe: [26, 38], frei: [0.18, 0.26] },
+        transporter: { vorbild: "Lieferwagen", L: [4.8, 5.4], H: [1.9, 2.1], WB: [3.0, 3.4], dlo: [0.34, 0.44], scheibe: [35, 50] },
+        gt: { vorbild: "Sportwagen", L: [4.0, 4.8], H: [1.1, 1.32], WB: [2.4, 2.95], dlo: [0.28, 0.36], scheibe: [20, 32] },
+        supersport: { vorbild: "Sportwagen", L: [4.0, 4.8], H: [1.1, 1.32], WB: [2.4, 2.95], dlo: [0.28, 0.36], scheibe: [20, 32] },
+    };
+    function gattungBand(id) {
+        const B = GATTUNG_BAND[id],
+            pre = PRESETS[id];
+        if (!B || !pre) return null;
+        const P = Object.assign({}, DEFAULT_P, BASE_P, pre.s, pre.fx);
+        const mass = {
+            L: P.radstand + P.ueberhangV + P.ueberhangH,
+            H: P.dach,
+            WB: P.radstand,
+            dlo: (P.dach - P.guertel) / P.dach,
+            scheibe: (Math.atan2(1, P.windshieldRake) * 180) / Math.PI,
+            frei: P.fahrhoehe,
+        };
+        const aus = Object.keys(mass).filter((k) => B[k] && !(mass[k] >= B[k][0] && mass[k] <= B[k][1]));
+        return { vorbild: B.vorbild, mass, aus };
     }
     // Der Regler-Grundzustand (Original garage.js Z.712–714) + die Preset-Klick-Basis
     // (Z.816: heck/windshieldRake reset) — die Shell UND buildInstance mergen identisch.
@@ -6290,6 +6329,8 @@
         GATTUNGEN: GATTUNGEN,
         FLOTTE: FLOTTE,
         flotte: flotte,
+        GATTUNG_BAND: GATTUNG_BAND,
+        gattungBand: gattungBand,
         PARAMS_BY_KIND: { vehicle: PARAMS },
         // B8 — der Stammbaum (studios.K5): wie das Buch sich und seine Arten nennt (der Wirt leitet den EINEN Baum ab)
         STAMMBAUM: { studio: "Garage", arten: { vehicle: "Fahrzeuge" } },

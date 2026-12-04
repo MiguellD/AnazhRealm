@@ -399,7 +399,8 @@ class AnazhRealm_siedlung_verkehr {
         // gemischt mit dem Samen der Stadt) — der Wagen w fährt die Gattung w. Bis fahrzeug-gattungen wählte der Same jedes Fahrers
         // aus einer Tafel des Wirts (Kleinwagen, Limousine, SUV): die Stadt am Messort stadt-voll fuhr 3 Gattungen.
         const vcF = globalThis.__vehicleCore;
-        if (!vcF || typeof vcF.flotte !== "function") return AnazhRealm._kernPflichtBruch("vehicle:flotte");
+        if (!vcF || typeof vcF.flotte !== "function" || typeof vcF.gattungBand !== "function")
+            return AnazhRealm._kernPflichtBruch("vehicle:flotte");
         const flotte = vcF.flotte(von.slots.length, seed);
         for (const [w, si] of von.slots.entries()) {
             const b = frei(si, 0);
@@ -495,6 +496,25 @@ class AnazhRealm_siedlung_verkehr {
         // sitzen, trägt er (bis hier zahlte die erste Fahrt der Stadt ihn im Sim-Takt, 1,23 gegen 0,91 ms)
         if (VK.wagen.length) this._verkehrBoden(S, VK.wagen[0].entry);
         this._verkehrLieferung(S);
+        // DIE GESTALT DER FLOTTE (mensch.fahrzeug.gestalt S1, vehicle-core `gattungBand`): je Wagen, ob seine Gattung im Band ihres
+        // Vorbilds steht (Länge, Höhe, Radstand, Glas-Anteil, Neigung der Frontscheibe) — der Anteil der Wagen, die ihre Gattung
+        // tragen, und die Zahl der Vorbilder auf der Straße; `bau` nennt je Gattung die Maße außer Band. Am Ort der Stadt: eine
+        // Siedlung mit wenigen Wagen fährt weniger Vorbilder, ohne zu reißen
+        if (VK.wagen.length) {
+            const band = new Map(VK.wagen.map((W) => [W.typ, vcF.gattungBand(W.typ)]));
+            const traegt = VK.wagen.filter((W) => band.get(W.typ) && !band.get(W.typ).aus.length).length;
+            const vorbilder = new Set([...band.values()].filter(Boolean).map((b) => b.vorbild)).size;
+            this._sprosse(
+                "mensch.fahrzeug.gestalt",
+                1,
+                [
+                    { wort: "imBand", wert: traegt / VK.wagen.length, richtung: "≥", soll: 0.9 },
+                    { wort: "vorbilder", wert: vorbilder, richtung: "≥", soll: 5 },
+                ],
+                "verkehr:" + S.key,
+                Object.fromEntries([...band].map(([g, b]) => [g, b ? b.aus.join(" ") || "im Band" : "ohne Band"]))
+            );
+        }
         return VK;
     }
     // DIE GATTUNGEN, DIE DIE STRASSE FÄHRT (`FLOTTE`; koordinator, 4.12.): das Boot und der Leiterwagen stehen am Ufer und im Hof, nie
