@@ -347,9 +347,18 @@ async function weltStehtWarten(max) {
     const bis = window.__standBis || 0;
     let n = 0;
     let stroemte = null;
+    // an der lebenden Welt wartet der Schuss nur auf den Boden und die Bauten in Arbeit (`_weltOffen` chunks · foundry — der Spieler steht,
+    // was im Blick strömt, kommt an), nie auf die Ruhe des Walds und der Fege-Takte
+    const angekommen = () => {
+        const o = r._weltOffen();
+        return r._weltSteht() || (!o.chunks && !o.foundry);
+    };
     if (!r._weltSteht() && bis) {
-        while (!r._weltSteht() && performance.now() < bis) (await takt(), n++);
-        if (!r._weltSteht()) stroemte = `${(r._weltStand || {}).grund || "?"} (nach ${n} Takten an der Frist — die Welt lebt)`;
+        while (!angekommen() && performance.now() < bis) (await takt(), n++);
+        if (!angekommen()) {
+            const o = r._weltOffen();
+            stroemte = `Chunks ${o.chunks} · Bauten ${o.foundry} offen (nach ${n} Takten an der Frist — die Welt lebt)`;
+        }
     } else if (!r._weltSteht()) n = await __weltStehtNach(takt, max);
     if (st.timeOfDay !== uhr) r._uhrSetzen(uhr, "regler");
     // DER HIMMEL DES SCHUSSES (A9-n2): die Umgebung frisch aus der Stunde, die jetzt gilt (die Drift-Schwelle hielt sonst die
@@ -360,7 +369,7 @@ async function weltStehtWarten(max) {
     r._applyDayNightToScene();
     const W = r._weltStand || {};
     if (stroemte) window.__standStroemte = stroemte;
-    else if (!r._weltSteht()) {
+    else if (bis ? !angekommen() : !r._weltSteht()) {
         if (!bis) throw new Error(`DIE WELT STEHT NICHT nach dem Himmel des Schusses: zuletzt brach sie: ${W.grund}`);
         window.__standStroemte = `${W.grund} (nach dem Himmel des Schusses — die Welt lebt)`;
     }

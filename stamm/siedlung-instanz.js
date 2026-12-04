@@ -710,6 +710,9 @@ class AnazhRealm_siedlung_instanz {
                 g.mesh.setColorAt(slot, slotColor);
                 if (g.mesh.instanceColor) g.mesh.instanceColor.needsUpdate = true;
             }
+            // das Glas einer Laterne, deren Leitung getrennt ist, ohne Glut (mensch.netz.stoffwechsel S1, `_laterneGlas`)
+            if (entry._netz || g._netzGlas)
+                this._laterneGlas(g, ref, !!entry._netz && this._laterneDunkel(entry), slotColor);
             // boundingSphere invalidieren (V18.358: THREE cacht sie sonst stale → spät platzierte Bauten
             // cullen im Blickfeld; Raycast-Cull, s. _archGroupFree).
             g.mesh.boundingSphere = null;

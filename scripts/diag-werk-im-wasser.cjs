@@ -82,11 +82,30 @@ const brueckeLage = (tiefe, x0, z0, ry, S) => {
 // tiefer steht, als sein Pfahl reicht — dieselbe Lesart wie am Joch der Brücke. `tiefeMax` = das tiefste Wasser unter seiner Hülle.
 const stegLage = (tiefeMax, S) =>
     tiefeMax > S.pfahlM ? { wo: "steht tiefer als sein Pfahl,", tiefe: tiefeMax, punkte: `der Pfahl trägt ${S.pfahlM} m` } : null;
+// DIE ART DES WERKS (Z, rein — dieselbe Funktion in der Seite und im Selbsttest): ein Werk trägt seine Art im Bauplan — ein
+// Werk des Mediums Wasser (`medium: "wasser"`, das Floß am Anleger) SCHWIMMT: sein Soll ist der Tiefgang nach Archimedes
+// (m ÷ (ρ_Wasser · A_Wasserlinie), dasselbe Gesetz wie koerper-frei `_freiSchwimmt`), Band ± schwimmTol wie die Station form#3;
+// Befund ist das Werk, das nicht schwimmt oder tiefer/flacher liegt. Jedes andere Werk STEHT: Befund ist Wasser über seinem
+// Fundament (tiefeFundament). Die Nachwache an 6891ab4f nannte das Floß wie ein Haus: „Fundament 0,66 m im Wasser (28 von 28)“.
+// `M`: { max, nass, n } des Fundaments, { tiefgang, archimedes } des schwimmenden Werks.
+const werkLage = (bp, M, S) => {
+    if (bp && bp.medium === "wasser") {
+        const a = M.archimedes;
+        if (!(M.tiefgang > 0) || !(a > 0))
+            return { wo: "schwimmt nicht:", tiefe: Math.max(0, M.tiefgang || 0), punkte: `Tiefgang nach Archimedes ${(a || 0).toFixed(3)} m` }; // prettier-ignore
+        const q = a / M.tiefgang;
+        return Math.abs(q - 1) > S.schwimmTol
+            ? { wo: "schwimmt mit Tiefgang", tiefe: M.tiefgang, punkte: `Archimedes ${a.toFixed(3)} m, Band ± ${100 * S.schwimmTol} %` } // prettier-ignore
+            : null;
+    }
+    return M.max > S.tiefeFundament ? { wo: "Fundament", tiefe: M.max, punkte: `${M.nass} von ${M.n} Punkten der Hülle` } : null; // prettier-ignore
+};
 const { messort } = require("./lib/welt-orte.cjs");
 
 const SCHWELLE = {
     tiefeStamm: 0.05, // m sichtbares Wasser über dem Fuß eines Stamms
     tiefeFundament: 0.1, // m sichtbares Wasser über dem Boden an einem Raster-Punkt des Fundaments
+    schwimmTol: 0.15, // Tiefgang eines schwimmenden Werks gegen Archimedes (die Station form#3: ± 15 %)
     caChunks: 0, // Chunks, die der Wasser-Automat nach den Bauten am Ufer rechnet
     hainMin: 6, // Stämme, die der Satz setzen muss (sonst prüft die Probe nichts)
     zensusMin: 40, // Werke im Zensus (Wald + Hain + Dorf), sonst LEER
@@ -614,6 +633,16 @@ async function probe(A) {
     const FCw = globalThis.__fachwerkCore;
     const brueckeLage = (0, eval)("(" + A.brueckeLageSrc + ")");
     const stegLage = (0, eval)("(" + A.stegLageSrc + ")");
+    const werkLage = (0, eval)("(" + A.werkLageSrc + ")");
+    // das schwimmende Werk (`werkLage`): sein Tiefgang am Spiegel des Gesetzes (`K.wasser`, wie `_freiSchwimmt`), ruhig gelegen
+    const schwimmt = (e) => st.blueprints?.[e.type]?.medium === "wasser";
+    const schwimmMass = (e) => {
+        const K = e._frei;
+        const bp = st.blueprints[e.type];
+        if (!K || !K.wasser || !bp.huelle) return { tiefgang: NaN, archimedes: NaN };
+        const A = bp.huelle.wasserlinie * K.s * K.s;
+        return { tiefgang: K.wasser[3] - (K.p[1] - K.hy * K.R[4]), archimedes: K.m / (r._stoff("wasser").rho * A) };
+    };
     // der Steg beim Namen seines Gesetzes (der Wirt: `ANLEGER.steg`; ein Stand ohne Anleger kennt keinen)
     const STEG_TYP = (r.constructor.ANLEGER || {}).steg;
     const anDerWand = (e) => {
@@ -645,7 +674,9 @@ async function probe(A) {
                 ? !!traegerHaus(w.e)
                 : /^haus_/.test(w.e.type)
                   ? !!w.e._hausHuelle
-                  : !!w.e.blockerAABBs?.length);
+                  : schwimmt(w.e)
+                    ? !!(w.e._frei && w.e._frei.wasser && Math.abs(w.e._frei.v[1]) < r.constructor.FREI.ruheMs)
+                    : !!w.e.blockerAABBs?.length);
         // das EINE Warten auf den Bau (welt-boot `__gebautNach`): steht ein Werk nicht, nennt es der Zensus
         for (const w of werke)
             await __gebautNach(w.e, { fertig: () => fertig(w), takt: takte30 }).catch(() => null);
@@ -676,6 +707,12 @@ async function probe(A) {
             }
             // DIE MÜHLE AM LAUF (energie#2, fachwerk `muehleSubstanz` · grund): nennt das Gesetzbuch des Bauplans sein Fundament
             // (`grund`, lokal), zählen nur die Boxen darin — Rad und Gerinne der Wassermühle stehen nach dem Gesetz im Bett des Laufs
+            if (schwimmt(e)) {
+                const lage = werkLage(st.blueprints[e.type], schwimmMass(e), A);
+                if (lage && zensus.imWasser.length < 40)
+                    zensus.imWasser.push({ typ: e.type, id: e.id, x: e.position.x, z: e.position.z, ...lage, quelle: w.quelle });
+                continue;
+            }
             const gr = st.blueprints?.[e.type]?.gesetzbuch ? st.blueprints[e.type].grund : null;
             const imGrund = (b) => {
                 if (!gr) return true;
@@ -716,17 +753,9 @@ async function probe(A) {
                     zensus.imWasser.push({ typ: e.type, id: e.id, x: e.position.x, z: e.position.z, ...lage, quelle: w.quelle });
                 continue;
             }
-            if (max > A.tiefeFundament && zensus.imWasser.length < 40)
-                zensus.imWasser.push({
-                    typ: e.type,
-                    id: e.id,
-                    x: e.position.x,
-                    z: e.position.z,
-                    wo: "Fundament",
-                    tiefe: max,
-                    punkte: `${nass} von ${n} Punkten der Hülle`,
-                    quelle: w.quelle,
-                });
+            const lage = werkLage(st.blueprints?.[e.type], { max, nass, n }, A);
+            if (lage && zensus.imWasser.length < 40)
+                zensus.imWasser.push({ typ: e.type, id: e.id, x: e.position.x, z: e.position.z, ...lage, quelle: w.quelle });
         }
         zensus.gemessen = werke.filter((w) => w.done).length;
     };
@@ -2278,6 +2307,22 @@ function selbsttest() {
         },
         { fehler }
     );
+    // DIE ART DES WERKS (`werkLage`, rein): das Floß (medium wasser) mit 0,66 m Wasser unter allen Punkten schwimmt nach
+    // Archimedes (0,132 ↔ 0,131 m) — kein Befund; ein Floß, das 0,66 m tief liegt, ist einer; das Haus mit 0,66 m im Wasser
+    // bleibt rot (die Mutante: wer die Art an jedes Werk legt, fällt am dritten Fall GRÜN; wer sie nicht liest, am ersten ROT).
+    const S0 = { tiefeFundament: SCHWELLE.tiefeFundament, schwimmTol: SCHWELLE.schwimmTol };
+    taeterFaelle(
+        [
+            { name: "Z Floß schwimmt nach Archimedes (0,66 m unter 28 von 28 Punkten)", z: [{ medium: "wasser" }, { max: 0.66, nass: 28, n: 28, tiefgang: 0.132, archimedes: 0.131 }] },
+            { name: "Z Floß liegt zu tief (0,66 m gegen 0,131 m)", z: [{ medium: "wasser" }, { max: 0.66, nass: 28, n: 28, tiefgang: 0.66, archimedes: 0.131 }], muss: /floss schwimmt mit Tiefgang 0\.66 m im Wasser \(Archimedes 0\.131 m, Band ± 15 %\)/ },
+            { name: "Z Haus mit 0,66 m im Wasser bleibt rot", z: [{}, { max: 0.66, nass: 28, n: 28, tiefgang: 0.132, archimedes: 0.131 }], muss: /haus_x Fundament 0\.66 m im Wasser \(28 von 28 Punkten der Hülle\)/ },
+        ],
+        ([bp, M]) => {
+            const u = werkLage(bp, M, S0);
+            return u ? [`Z: ${bp.medium ? "floss" : "haus_x"} ${u.wo} ${u.tiefe.toFixed(2)} m im Wasser (${u.punkte})`] : [];
+        },
+        { fehler }
+    );
     selbsttestEnde(fehler);
     process.exit(0);
 }
@@ -2464,6 +2509,8 @@ async function lauf() {
             gitterR: 18,
             brueckeLageSrc: brueckeLage.toString(),
             stegLageSrc: stegLage.toString(),
+            werkLageSrc: werkLage.toString(),
+            schwimmTol: SCHWELLE.schwimmTol,
             brueckeSuchM: 40, // Z: so weit sucht ein nasses Brückenfeld sein Ufer (längs und quer zu seiner Achse)
             brueckeQuer: 0.5, // Z: liegt das Ufer quer näher als dieser Bruchteil des Wegs längs, liegt die Brücke im Wasser, statt es zu queren
             wandM: 0.6, // Z: so weit liegt die Hülle des tragenden Hauses höchstens von der Achse eines Werks an der Wand (armM 0,4 m)
