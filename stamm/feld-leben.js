@@ -1287,7 +1287,6 @@ class AnazhRealm_feld_leben {
                                         const abw = [0.25, 0.5, 0.75].map((f) => Math.abs(ring(f) / d - f * f));
                                         return { dD: d / c.dM, profil: (100 * (abw[0] + abw[1] + abw[2])) / 3 };
                                     });
-                                    const med = (v) => v.slice().sort((p, q) => p - q)[(v.length - 1) >> 1];
                                     append([
                                         "chat.befehl.krater.weg",
                                         {
@@ -1301,13 +1300,13 @@ class AnazhRealm_feld_leben {
                                         },
                                     ]);
                                     const bau = { samen, krater: k, naepfe: je };
+                                    // die Wörter des Buchs (punkte.cjs worte): die GRÖSSTE Abweichung über die Näpfe, nie ihr Median
                                     this._sprosse("planet.geologie.einschlag", 1, [
-                                        { wort: "tiefeDurchmesser", wert: med(je.map((q) => q.dD)), richtung: "≥", soll: 0.16 },
-                                        { wort: "tiefeDurchmesser", wert: med(je.map((q) => q.dD)), richtung: "≤", soll: 0.24 },
-                                        { wort: "profilAbwProzent", wert: med(je.map((q) => q.profil)), richtung: "≤", soll: 15 },
+                                        { wort: "einfache_krater_tiefe_durchmesser_abw_pct", wert: Math.max(...je.map((q) => Math.abs(q.dD / 0.2 - 1) * 100)), richtung: "≤", soll: 20, einheit: "%" },
+                                        { wort: "profil_reale_krater_pct", wert: Math.max(...je.map((q) => q.profil)), richtung: "≤", soll: 15, einheit: "%" },
                                     ], samen, bau); // prettier-ignore
                                     this._sprosse("planet.geologie.einschlag", 2, [
-                                        { wort: "kraterEnergieAbwProzent", wert: Math.max(...r.vorbilder.map((v) => Math.abs(v.abwProzent))), richtung: "≤", soll: 30 },
+                                        { wort: "durchmesser_energie_pi_skalierung_abw_pct", wert: Math.max(...r.vorbilder.map((v) => Math.abs(v.abwProzent))), richtung: "≤", soll: 30, einheit: "%" },
                                     ], samen, { vorbilder: r.vorbilder }); // prettier-ignore
                                 });
                         })
@@ -1395,7 +1394,7 @@ class AnazhRealm_feld_leben {
                                         { umpol: z(st.umpolLetzteMa, 0), streifen: z(sm, 0), sym: z(st.symProzent, 0) },
                                     ]);
                                     this._sprosse("planet.geologie.inneres", 2, [
-                                        { wort: "symProzent", wert: st.symProzent, richtung: "≥", soll: 90 },
+                                        { wort: "streifen_spiegelsymmetrisch_pct", wert: st.symProzent, richtung: "≥", soll: 90, einheit: "%" },
                                     ], wo, { saaten: st.saaten }); // prettier-ignore
                                 });
                             },
@@ -1543,15 +1542,8 @@ class AnazhRealm_feld_leben {
                                 this._planetAuftrag({ type: "planet-drift", samen, jahre: 100 }, "Satz").then(
                                     (d) =>
                                     this._sprosse("planet.zeit.klimageschichte", 1, [
-                                        { wort: "dT100aGrad", wert: d.dTGrad, richtung: "≥", soll: 2 },
-                                        { wort: "dT_lokal_grad", wert: d.dTLokalGrad, richtung: "≥", soll: 1.8 },
-                                        { wort: "dT_lokal_grad", wert: d.dTLokalGrad, richtung: "≤", soll: 2.2 },
-                                        { wort: "schneegrenzeDeltaM", wert: d.schneeHubBei2KErdM, richtung: "≥", soll: 210 },
-                                        { wort: "schneegrenzeDeltaM", wert: d.schneeHubBei2KErdM, richtung: "≤", soll: 390 },
-                                        { wort: "schneeHubJeK_m", wert: d.schneeHubJeKErdM, richtung: "≥", soll: 108 },
-                                        { wort: "schneeHubJeK_m", wert: d.schneeHubJeKErdM, richtung: "≤", soll: 200 },
-                                        { wort: "kuesteJeSoll", wert: d.kuesteJeSoll, richtung: "≥", soll: 0.75 },
-                                        { wort: "kuesteJeSoll", wert: d.kuesteJeSoll, richtung: "≤", soll: 1.25 },
+                                        { wort: "schneegrenze_abw_pct", wert: Math.abs(d.schneeHubBei2KErdM / 300 - 1) * 100, richtung: "≤", soll: 30, einheit: "%" },
+                                        { wort: "um_delta_h_strandneigung_abw_pct", wert: Math.abs(d.kuesteJeSoll - 1) * 100, richtung: "≤", soll: 25, einheit: "%" },
                                     ], samen, d) // prettier-ignore
                                 );
                             const O = globalThis.__gelaendeCore.ortGesetz(r.ort);

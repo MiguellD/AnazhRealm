@@ -126,7 +126,7 @@ function epocheVerdict(e) {
 function streckeMessen(VC, GC) {
     const S = jsonLesen("spec/pruefbuehne/strecke.json"),
         T = GC.erbgutNormal(S.erbgut),
-        L = { erbgut: { terme: T }, baseHeight: 0 },
+        L = { erbgut: { terme: T }, baseHeight: 0, ort: GC.ortGesetz(null) }, // die Heimat: jede Lage trägt ihren Ort (`ortDer`)
         b = { ...T[1], am: (x, z, ab) => GC.bahnAm(T[1], x, z, ab) },
         G = VC.fahrGesetz(VC.exportDrive(VC.presetPatch(S.soll.gattung))),
         lauf = () => VC.pruefFahrt(G, b, (x, z) => GC.hoehe(L, x, z, false), 2, 1 / 60),

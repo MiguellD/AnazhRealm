@@ -1859,10 +1859,104 @@ class AnazhRealm_vegetation_streu {
             }
         );
     }
+    // DAS RIFF DER WELT (karte2.leben.wasser.rhythmen#4, „Korallendeckung über die Zeit gegen Feld-Zeitreihen ±50 %“): das Riff
+    // ihres Planeten am nächsten Punkt des Riff-Gürtels auf der Länge der Welt (die Heimat am Anker `_planetAnker` — gelesen aus
+    // seinem Gedächtnis, das die Sonne füllt, nie ein eigener Weck-Ruf des Fadens —, eine Reise-Welt am Ort ihres Teils), 100
+    // Jahre der Deckung aus den HotSpots der See dort (planet-core `planetMeerWaerme`, phyto-core `riffReihe`), das Mittel nach 30
+    // Jahren Anlauf gegen das Feld (`RIFF_GESETZ.feldDeckung`). EINMAL je Stand der Kerne und Samen; `this._riff` trägt die
+    // Reihe (Leser: der Nerv; die Fische am Riff lesen `mittel`).
+    _riffSprosse() {
+        const P = globalThis.__phytoCore,
+            M = globalThis.__planetCore,
+            samen = this._planetSamen(),
+            teil = this._gelaende().ort.teil;
+        let r = this._riff;
+        if (!r || r.P !== P || r.M !== M || r.samen !== samen) {
+            const anker = teil ? null : this._planetAnkerJe && this._planetAnkerJe.get(samen);
+            if (!teil && !anker) return; // die Sonne hat den Anker noch nicht gefragt: die Welt kennt ihren Ort noch nicht
+            r = this._riff = {
+                P,
+                M,
+                samen,
+                ort: teil ? { breite: teil.breite, laenge: teil.laenge } : null,
+                mittel: NaN,
+            };
+            if (anker)
+                anker.then((a) => {
+                    if (this._riff === r)
+                        r.ort = { breite: (a.breite * 180) / Math.PI, laenge: (a.laenge * 180) / Math.PI };
+                });
+        }
+        if (!r.ort || Number.isFinite(r.mittel)) return;
+        const R = P.RIFF_GESETZ,
+            breite = Math.max(-R.breiteMaxGrad, Math.min(R.breiteMaxGrad, r.ort.breite)),
+            laenge = r.ort.laenge,
+            jahre = 100,
+            anlauf = 30;
+        // der Sturm des Riffs: die Sturm-Worte des Wetters der Welt je Jahr (phyto-core `wetterAt` mit dem Δ des Orts und dem Jahr,
+        // im Takt des Wetter-Zugs) gegen den Sturm des Klimas (`wetterSturmKlima`)
+        const Z = AnazhRealm.WETTER_ZUG_SEK,
+            K = this._kalender(),
+            jeJahr = Math.round(K.jahrK / Z),
+            ortW = this._gelaende().ort.wetter,
+            saat = this._saat(),
+            klima = P.wetterSturmKlima(ortW);
+        const sturmVon = (j) => {
+            let n = 0;
+            for (let i = 0; i < jeJahr; i++) {
+                const t = (j * jeJahr + i) * Z;
+                if (P.wetterAt(saat, 0, 0, t, ortW, t / K.jahrK).zeile === "sturm") n++;
+            }
+            return n / jeJahr / klima;
+        };
+        const reihe = P.riffReihe(
+            (j) => M.planetMeerWaerme(samen, j, breite, laenge).hotspotsK,
+            jahre,
+            R.feldDeckung,
+            sturmVon,
+            samen + "@" + breite.toFixed(1) + "," + laenge.toFixed(1)
+        );
+        let summe = 0,
+            bleiche = 0,
+            dornen = 0,
+            sturm = 0;
+        for (let j = anlauf; j < jahre; j++) summe += reihe.deckung[j];
+        for (let j = 0; j < jahre; j++) {
+            if (reihe.dhw[j] >= R.bleiche[0]) bleiche++;
+            dornen += reihe.dornen[j];
+            sturm += reihe.verlust[j] / jahre;
+        }
+        r.mittel = summe / (jahre - anlauf);
+        this._sprosse(
+            "leben.wasser.rhythmen",
+            4,
+            [
+                {
+                    wort: "ueber_zeit_feld_zeitreihen_abw_pct",
+                    wert: (100 * Math.abs(r.mittel - R.feldDeckung)) / R.feldDeckung,
+                    richtung: "≤",
+                    soll: 50,
+                    einheit: "%",
+                },
+            ],
+            breite.toFixed(1) + "," + laenge.toFixed(1), // das Riff hat einen Ort: es bricht nur, wo es schon hielt
+            {
+                breite,
+                laenge,
+                mittelPct: 100 * r.mittel,
+                feldPct: 100 * R.feldDeckung,
+                jahre,
+                bleichJahre: bleiche,
+                dornenJahre: dornen,
+                verlustMittel: sturm,
+            }
+        );
+    }
     _tickScatterStreaming(playerPos, deadlineMs) {
         if (!playerPos) return 0;
         this._saftmalSprosse();
         this._meerFerneSprosse();
+        this._riffSprosse();
         const SC = AnazhRealm.SCATTER;
         const map = this._ensureScatterRegionMap();
         const pRegX = Math.floor(playerPos.x / SC.regionM);

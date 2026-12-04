@@ -16831,23 +16831,8 @@
             });
             var B = S("gewann:" + W.i + ":" + W.j);
             var imGewann = [];
-            for (var off = n0; off < n1; ) {
-                var w, teilung;
-                if (terr) {
-                    // die Bank: so breit, dass die Stufe ≤ stufeMaxM bleibt (VI = S·Wb/(100 − S·U), S in %)
-                    var Sp = gm * 100,
-                        wbMax = Math.min(T.bankM[1], (T.stufeMaxM * (100 - Sp * T.U)) / Sp);
-                    w = T.bankM[0] + (Math.max(T.bankM[0], wbMax) - T.bankM[0]) * B();
-                    var vi = (Sp * w) / (100 - Sp * T.U);
-                    teilung = w + vi * T.U; // die Bank und ihre Böschung
-                } else {
-                    w = lognormal(gauss(B), F.breiteM, F.breiteSigma, F.breiteMinM, F.breiteMaxM);
-                    teilung = w;
-                }
-                var mitte = off + w / 2;
-                off += teilung;
-                if (mitte > n1) break;
-                // die Linie mitte·n + t·r, beschnitten auf das Gewann (Liang–Barsky)
+            // die Sehne der Linie mitte·n + t·r: beschnitten auf das Gewann (Liang–Barsky) und das Land des Orts (der Kreis rLand)
+            var sehne = function (mitte) {
                 var t0 = -Infinity,
                     t1 = Infinity,
                     pu = mitte * nu,
@@ -16865,12 +16850,22 @@
                     t0 = Math.max(t0, Math.min(a, b));
                     t1 = Math.min(t1, Math.max(a, b));
                 });
-                if (!(t1 - t0 >= F.laengeMinM)) continue;
-                // der Lauf: je Schritt frei · trocken · tragend, der längste Lauf wird der Acker
+                var h = rLand * rLand - mitte * mitte; // |p|² = mitte² + t² (r ⟂ n)
+                if (!(h > 0)) return [0, -1];
+                return [Math.max(t0, -Math.sqrt(h)), Math.min(t1, Math.sqrt(h))];
+            };
+            var phi = Math.atan2(-dz, dx);
+            // der Lauf des Streifens mitte·n + t·r der Breite w: je Schritt frei · trocken · tragend, der längste Lauf → [ta, tb] oder null
+            var lauf = function (mitte, w) {
+                var st = sehne(mitte),
+                    t0 = st[0],
+                    t1 = st[1],
+                    pu = mitte * nu,
+                    pv = mitte * nv;
+                if (!(t1 - t0 >= F.laengeMinM)) return null;
                 var nS = Math.max(1, Math.round((t1 - t0) / F.schrittM)),
-                    sL = (t1 - t0) / nS,
-                    phi = Math.atan2(-dz, dx);
-                var lauf = 0,
+                    sL = (t1 - t0) / nS;
+                var n = 0,
                     best = 0,
                     bestEnde = -1;
                 for (var k = 0; k < nS; k++) {
@@ -16882,16 +16877,43 @@
                         frei(o) &&
                         !(nass && nass(ox + P.x, oz + P.z)) &&
                         gefaelle(P.x, P.z) <= (terr ? T.hangMax : hangAcker);
-                    lauf = ok ? lauf + 1 : 0;
-                    if (lauf > best) {
-                        best = lauf;
+                    n = ok ? n + 1 : 0;
+                    if (n > best) {
+                        best = n;
                         bestEnde = k;
                     }
                 }
-                if (best * sL < F.laengeMinM) continue;
-                var ta = t0 + (bestEnde + 1 - best) * sL,
-                    tb = t0 + (bestEnde + 1) * sL,
-                    M = welt(pu + ((ta + tb) / 2) * ru, pv + ((ta + tb) / 2) * rv);
+                if (best * sL < F.laengeMinM) return null;
+                return { ta: t0 + (bestEnde + 1 - best) * sL, tb: t0 + (bestEnde + 1) * sL, pu: pu, pv: pv };
+            };
+            for (var off = n0; off < n1; ) {
+                var w, teilung, L;
+                if (terr) {
+                    // die Bank: so breit, dass die Stufe ≤ stufeMaxM bleibt (VI = S·Wb/(100 − S·U), S in %)
+                    var Sp = gm * 100,
+                        wbMax = Math.min(T.bankM[1], (T.stufeMaxM * (100 - Sp * T.U)) / Sp);
+                    w = T.bankM[0] + (Math.max(T.bankM[0], wbMax) - T.bankM[0]) * B();
+                    var vi = (Sp * w) / (100 - Sp * T.U);
+                    teilung = w + vi * T.U; // die Bank und ihre Böschung
+                    if (off + w / 2 > n1) break;
+                    L = lauf(off + w / 2, w);
+                } else {
+                    // DER ANTEIL (Flurzwang): jeder Hof hält im Gewann einen Streifen seines Anteils — die Fläche des Streifens ist das
+                    // Maß (das Vorbild 0,1–0,4 ha), seine Breite folgt der Länge, die Gewann, Land und Hindernis ihm lassen (der
+                    // kurze Lauf trägt den breiten Streifen: ein Anteil aus mehreren Beeten von je 4,6–20 m, nie breiter als lang);
+                    // gelegt wird in der Breite des Anteils
+                    var flaeche = lognormal(gauss(B), F.parzelleM2, F.parzelleSigma, 0, Infinity);
+                    if (off + F.breiteM / 2 > n1) break;
+                    var L0 = lauf(off + F.breiteM / 2, F.breiteM);
+                    w = L0 ? Math.max(F.breiteMinM, Math.min(L0.tb - L0.ta, flaeche / (L0.tb - L0.ta))) : F.breiteM;
+                    teilung = w;
+                    L = L0 && lauf(off + w / 2, w);
+                }
+                off += teilung;
+                if (!L) continue;
+                var ta = L.ta,
+                    tb = L.tb,
+                    M = welt(L.pu + ((ta + tb) / 2) * ru, L.pv + ((ta + tb) / 2) * rv);
                 var parz = { cx: r6(M.x), cz: r6(M.z), phi: r6(phi), ex: r6((tb - ta) / 2), ez: r6(w / 2) };
                 var wi = ((Math.atan2(M.z, M.x) - th) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
                 parz.zelge = Math.min(F.zelgen - 1, Math.floor((wi / (2 * Math.PI)) * F.zelgen));
@@ -16973,7 +16995,8 @@
                 var lm = -q.ex + ((a + b) / 2) * l,
                     x = q.cx + lm * c,
                     z = q.cz - lm * s;
-                liste.push({ art: "platte", cx: r6(ox + x), cz: r6(oz + z), phi: q.phi, ex: r6(((b - a) * l) / 2), ez: q.ez, y: r6((lo + hi) / 2) });
+                // die Böschung zur nächsten Bank aus Erde von Hand: U : 1 (FAO 0,75 : 1), als Neigung ihres Kegels (tan = 1 / U)
+                liste.push({ art: "platte", cx: r6(ox + x), cz: r6(oz + z), phi: q.phi, ex: r6(((b - a) * l) / 2), ez: q.ez, y: r6((lo + hi) / 2), boeschung: r6(1 / F.terrasse.U) }); // prettier-ignore
                 a = b;
             }
         }

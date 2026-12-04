@@ -564,8 +564,37 @@ class AnazhRealm_kreatur_erbe {
         const A = this._bestandArt(key, g);
         if (!A) return null;
         const tier = A.tiere.find((t) => !t.leib) || null;
+        this._jagdTag(key, g, A.n, !!tier); // (vor dem Ausgang: der Tag davor schließt ohne diese Jagd)
         if (tier) this._bestandAus({ userData: { _bestand: tier } });
         return { key, g, n: A.n, K: A.K, tier };
+    }
+    // DER TAG DER JAGD (mensch.nahrung.tier S2, „8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt“): je Welt-Tag die Jagden, die mit Beute
+    // und je bejagtem Revier sein Bestand VOR der ersten Jagd des Tags; ist der Tag um (die erste Jagd eines neuen Tags), liest der
+    // EINE Leser (`_bestandArt`) jedes dieser Reviere JETZT — Geburt, Wanderung und Alter des Tags inbegriffen — und legt den Tag
+    // ab: `_jagdTagZuletzt` = { tag, jagden, beute, vorher, nachher, reviere }. Leser: die EINE Zeile der Sprosse (die Woche des
+    // Dorfs, `_tagesWocheTakt`: wildbestand_sinkt = vorher − nachher).
+    _jagdTag(key, g, n, beute) {
+        const tag = Math.floor(this._weltTag());
+        let T = this._jagdTagStand;
+        if (T && T.tag !== tag) {
+            let [vorher, nachher] = [0, 0];
+            for (const [k, v] of T.vor) {
+                const A = this._bestandArt(k, v.g);
+                if (A) [vorher, nachher] = [vorher + v.n, nachher + A.n];
+            }
+            this._jagdTagZuletzt = {
+                tag: T.tag,
+                jagden: T.jagden,
+                beute: T.beute,
+                vorher,
+                nachher,
+                reviere: T.vor.size,
+            };
+        }
+        if (!T || T.tag !== tag) T = this._jagdTagStand = { tag, jagden: 0, beute: 0, vor: new Map() };
+        T.jagden++;
+        T.beute += beute;
+        if (!T.vor.has(key)) T.vor.set(key, { g, n });
     }
     // DIE KAPAZITÄT EINER GATTUNG über dem Feld `feld` einer Region (`_bestandFeld`), bei der Beute-Dichte `beute` (0..1): Köpfe je
     // ha × Σ je Zelle Lebensraum der Boden-Klasse × Fläche × Nahrung nach der Kost an der Äsung (tetrapoda BESTAND_GESETZ).
