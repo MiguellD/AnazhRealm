@@ -5175,9 +5175,9 @@ function reflexZeiten() {
 // DER PLAN DES REFLEXES (rein): `dateien` die getauschten Bücher → { kurz, lang, ohne } aus der Kette, den Feldern und den Zeiten. Ein
 // Glied ohne erklärtes Feld fragt git und feuert immer (wie im Nerv); ein Glied ohne bekannte Zeit feuert und lernt sie
 function reflexPlan(dateien, skripte, reflexe, zeiten, kurzMs = REFLEX.kurzMs) {
-    const { glieder, reflexFelder, feuert } = GL();
+    const { glieder, reflexFelder, feuert, feuertGlied } = GL();
     const felder = reflexFelder(reflexe);
-    const beruehrt = glieder("check:vorab", skripte).filter((c) => !felder.has(c) || feuert(felder.get(c), dateien));
+    const beruehrt = glieder("check:vorab", skripte).filter((c) => !felder.has(c) || feuertGlied(c, felder.get(c), dateien));
     const form = (c) => REFLEX.form[c] || c;
     const lang = beruehrt.filter((c) => !REFLEX.form[c] && zeiten[c] > kurzMs);
     const voll = beruehrt.filter((c) => REFLEX.form[c]);
@@ -5394,6 +5394,18 @@ hauptLauf(async () => {
     if (cmd === "folge") return folgeBefehl();
     // DER NERV: `nerv [a,b|lerne]` feuert die berührten Glieder der Statik und spricht ihr Rot in die offene Welt
     if (cmd === "nerv") return nervBefehl(a[0] && !String(a[0]).startsWith("--") ? a[0] : "");
+    // DER REFLEX OHNE WELT (koordinator 4.12.: kein Macher fährt mehr `check:vorab` ganz — 1,8 GB Spitze, Minuten): dieselbe Wahl wie am
+    // Tausch (`reflexPlan`: die Glieder der Vorab-Statik, deren Feld die Bücher berührt, ein Selbsttest nur an seinem Prüfer), binnen
+    // REFLEX.fristMs; ohne Bücher die geänderten des Baums. Rot = Exit 1
+    if (cmd === "reflex") {
+        const dateien = a.length ? a : [...gitText("diff", "--name-only", "HEAD").split("\n"), ...gitText("ls-files", "-o", "--exclude-standard").split("\n")].filter(Boolean); // prettier-ignore
+        if (!dateien.length) return console.log("REFLEX: kein Buch bewegt — nichts zu prüfen");
+        const reflex = reflexStart(dateien);
+        reflex.was = `ohne Welt (${dateien.length} Bücher)`;
+        const r = await reflex.bericht;
+        if (r.rot.length) process.exitCode = 1;
+        return;
+    }
     // DIE TAFEL DER SPROSSEN: nur, was die Gesetze selbst sagen — der Stand (`_sprossenStand`, stamm/dienst.js `_sprosse`) und ihre
     // Zeilen im Bruch-Buch; kein Mess-Code. Eine Sprosse, deren Gesetz noch nicht sprach (kein Fall, kein Takt), steht nicht da
     if (cmd === "karte") {
