@@ -1,0 +1,43 @@
+{
+ "leiter": "erleben.kopplung.wahrnehmung",
+ "sprosse": 3,
+ "sha": "f78328fb74406fa9559ab72c148cefabe27e4937",
+ "gelandet": false,
+ "datum": "2026-12-04T23:34:23.163Z",
+ "welt": {
+  "stehend": false,
+  "kern": true,
+  "geraet": "node",
+  "saat": "blume-1"
+ },
+ "tafel": {
+  "masse": {
+   "saftmal_bestaeubung_pct": 33.33,
+   "bienenbestaeubte_blueten_saftmal_bienenspektrum": 1
+  },
+  "soll": [
+   {
+    "wort": "saftmal_bestaeubung_pct",
+    "richtung": "≥",
+    "soll": 30,
+    "einheit": "%"
+   },
+   {
+    "wort": "bienenbestaeubte_blueten_saftmal_bienenspektrum",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "b61f152e3f46",
+  "wort": "plan/worte.json",
+  "wo": null,
+  "saat": "blume-1",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": null,
+  "zeile": "GRÜN erleben.kopplung.wahrnehmung S3: saftmal_bestaeubung_pct 33.33 (≥ 30) · bienenbestaeubte_blueten_saftmal_bienenspektrum 1 (≥ 0.6) · Saat blume-1",
+  "quelle": "Kern-Lauf des Machers (node, saatAkte): je Saat eine Akte — die Mechanik des Gesetzes, nie das Erlebnis"
+ },
+ "preis": null
+}
