@@ -1897,6 +1897,10 @@ function planetOrtAuftrag(msg) {
         land: k.land,
         hoeheM: p.hoeheM,
         kuesteKm: k.kuesteKm,
+        // DIE SCHWERE DES PLANETEN (Karte 2 leben.evolution.fremde-physik#1): die Schwere des Körpers, unter dem dieser Planet gerechnet
+        // ist (`plan.koerper.g`, im Zeichen des Welt-Gesetzes: m/s² nach unten) — die Reise-Welt liest ihre Schwere HIER (netz-portal
+        // `_reiseBetreten`), so steht ihr Leib unter demselben g wie das Relief ihres Planeten (Gipfel ∝ 1/g, Weisskopf 1975)
+        schwere: -plan.koerper.g,
         // DER WALD UND SEIN REGEN (karte2.leben.oeko.stoffe#5): der Niederschlag des Orts (Erd-mm im Jahr), sein Wald (0 … 1, roh — das Δ
         // unter `delta.wuchs` ist das Verhältnis zum Anker) und wohin der Wind weht (Spiel-x Ost, z Süd) — die Station misst daran das Lee einer Rodung
         // DIE LUFT DER ZEIT (karte2.leben.oeko.stoffe#6, planet-core `sauerstoffGeschichte`): O₂ in PAL zur Zeit der Frage, der Sprung
