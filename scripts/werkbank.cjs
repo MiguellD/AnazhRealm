@@ -2410,6 +2410,8 @@ async function starte() {
     // Rufer bekommt den Fehler mit Namen und Dauer (nie 0 byte), das Bruch-Buch und `/akt` (`laut`) nennen ihn; ausgenommen der
     // Umzug (ein halber zerbricht die Welt) und die Folge (sie hat Vorrang und führt die Welt an die Linie)
     const TUER_HALT_MS = 60000;
+    // die Frist eines Bilds an der lebenden Welt (Regler und Ruhe zusammen): Nielsen 1993, 10 s — die Grenze, an der der Autor bei seiner Aufgabe bleibt
+    const BILD_FRIST_MS = 10000;
     const tuerLaut = [];
     // die Akte, die ihren Rufer nicht überleben (unten, KEIN AKT ÜBERLEBT SEINEN RUFER): 4 s Gnade, der Abbruch antwortet binnen 1 s
     // AUCH DER EVAL (koordinator, 4.12. 02:25 am Meister): Akt 185 (holz · eval) hielt die Tür 369 s nach dem Tod seines Rufers — ein
@@ -2968,6 +2970,10 @@ async function starte() {
                     if (!/^(voll|frei)$/.test(regler)) throw new Error(`--regler erwartet voll oder frei, nicht „${regler}“`);
                     let o;
                     let voll = null;
+                    // DIE FRIST DES BILDS AN DER LEBENDEN WELT (koordinator 4.12.: ein Bild an der Meister-Welt endete an der 60-s-Wand —
+                    // es wartete auf eine Welt ohne Regung, die unter `folge --lebt` nie kommt): ab hier BILD_FRIST_MS für Regler und
+                    // Ruhe zusammen, danach schießt es und nennt, was noch strömte. Die Tafel (`--ist`) schreibt nur eine stehende Welt
+                    await page.evaluate((f) => ((window.__standBis = f ? performance.now() + f : 0), (window.__standStroemte = window.__standRegler = null)), welt.lebt && !b.ist ? BILD_FRIST_MS : 0); // prettier-ignore
                     try {
                         lebt("vor dem Bild");
                         if (regler === "voll")
@@ -2986,7 +2992,10 @@ async function starte() {
                                     // das EINE Warten (welt-boot `deckel`, jeder Gang zählt: 240 × 250 ms): wächst der Regler nicht zur vollen
                                     // Welt, wirft der Deckel beim Namen — die Decke steht dann wieder, wo sie war
                                     try {
-                                        for (const weiter = __deckel("der Regler wächst zur vollen Welt (loadScale 1, Laub-Dichte 1)", 240, false); !istVoll(stand()) && weiter(); ) await sleep(250);
+                                        // an der lebenden Welt endet das Warten an der Frist des Bilds und steht beim Namen (`__standStroemte`)
+                                        const bis = window.__standBis || 0;
+                                        for (const weiter = __deckel("der Regler wächst zur vollen Welt (loadScale 1, Laub-Dichte 1)", 240, false); !istVoll(stand()) && !(bis && performance.now() > bis - 4000) && weiter(); ) await sleep(250); // prettier-ignore
+                                        if (!istVoll(stand())) window.__standRegler = `der Regler stand an der Frist bei ${JSON.stringify(stand())}`;
                                     } catch (e) {
                                         s.perfTargetMs = decke;
                                         throw e;
@@ -3015,6 +3024,7 @@ async function starte() {
                     if (iu) rot.push(...iu.rot), (m.inhalt = iu);
                     const U = AA.ortUrteil(rot, spec?.ort.bekannt, b.ort);
                     [m.zeile, m.urteil] = [U.kopf + m.zeile.slice(kopfAlt.length) + (iu ? ` · ${iu.zeile}` : ""), U.u];
+                    if (m.buehne && m.buehne.stroemte) m.zeile += ` · STRÖMTE an der Frist ${BILD_FRIST_MS / 1000} s: ${m.buehne.stroemte}`;
                     if (b.ist && U.u !== "GRÜN") throw new Error(`--ist ${b.ist}: das Bild ist nicht GRÜN, die Tafel bleibt — ${m.zeile}`);
                     const datei = zeitAblage(b.datei, "bild", "png").replace(/\.png$/i, U.u === "GRÜN" ? ".png" : "-rot.png");
                     ordnerFuer(datei);
