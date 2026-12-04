@@ -702,7 +702,7 @@ class AnazhRealm_netz_portal {
         const snap = this._buildEmptyWorldSnapshot(meta, true);
         snap.worldMeta.voxelTerrain = true;
         snap.worldMeta.gesetz = {
-            schwere: heim.schwere,
+            schwere: o.schwere, // die Schwere des Planeten des Orts (planet-ort `schwere`), nie eine Abschrift der Heimat
             himmel: { rayleighTiefe: heim.himmel.rayleighTiefe.slice() },
             wetter: Object.assign({}, heim.wetter),
             gelaende: K.ortErbgut(
