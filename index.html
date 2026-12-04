@@ -9999,6 +9999,9 @@
         <!-- DAS NEUE KLEID Welle 0: der gesetz-wahre Phyto-Wuchs-Kern. MUSS vor dem Stamm
              laden (defer bewahrt die Reihenfolge) — der Baum-Bau liest das globale
              __phytoCore.growSkeleton. Derselbe Code läuft im voxel-worker + im Terrain-Portal. -->
+        <!-- DIE WÄRME DER SEE (planet.wetter.extreme#4): das Wetter am Ort (phyto-core `wetterAt`) liest den Index des Beckens aus
+             planet-core `planetMeerWaerme` zum Jahr der Welt-Uhr — EINE reine Funktion, im Haupt-Faden wie im Planet-Faden. -->
+        <script src="planet-core.js?v=18.546.644" defer></script>
         <script src="phyto-core.js?v=18.546.644" defer></script>
         <!-- K09a — DAS GELÄNDE-GESETZBUCH: die EINE 2D-Höhe (Erbgut-Terme, Wildnis-Term, Makro-Anker, Rauheit) als
              reine Funktion der Lage; Stamm, voxel-worker (importScripts) und Foundry-Worker (Manifest) lesen DIESE
