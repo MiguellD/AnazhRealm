@@ -1,0 +1,466 @@
+{
+ "sha": "b4c89f7992258742b658d5416bde916c4db68fef",
+ "geraet": "gtx",
+ "zeit": "2026-12-04T00:30:56.262Z",
+ "host": "LAPTOP-4BN3RL0L",
+ "je": {
+  "karte2.same.massstab.physik#1": {
+   "gruen": true,
+   "zahl": "Fall aus 10 m 1.433 s gegen √(2h/g) 1.428 s (+0.4 %, Soll ±5 %), 86 Sim-Schritte zu 16.7 ms, Schwere des Spiels 9.81 m/s² (Welt-Gesetz 9.81) · Bremsweg 11.99 m gegen v²/(2μg) 12.28 m (-2.4 %, Soll ±10 %), μ 0.8 (Reibkreis 1 × Boden 0.8), 50 → 1.1 km/h, Δh 0 m, 103 Schritte, rollDecel 1 m/s² · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.05,
+   "gpu": "nvidia/pascal",
+   "konsum": "k519cff018324",
+   "konsumN": 0,
+   "konsumSeite": true,
+   "s": 3,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "welt": {
+    "zeile": "stehende Welt (solo), Port 4851, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "solo": true,
+    "port": 4851,
+    "seite": 4347,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "D:\\omen\\wt\\offen",
+    "sauber": true,
+    "ort": null,
+    "spieler": [
+     844,
+     451.8
+    ],
+    "tausch": "kein ungebuchter Tausch"
+   },
+   "zeit": "2026-12-04T00:28:40.939Z",
+   "abdruck": "9968df88e906",
+   "port": 4851,
+   "bahn": "welt",
+   "modus": "welt"
+  },
+  "karte2.planet.kosmos.systeme#2": {
+   "gruen": true,
+   "zahl": "S2 · GRÜN ✅ gleich_pct 100 (Soll ≥ 95) · ✅ Umfang verlangt 3 Planeten im System, die Welt erzeugte 3",
+   "exit": 0,
+   "minuten": 0.38,
+   "gpu": "nvidia/pascal",
+   "konsum": "k519cff018324",
+   "konsumN": 0,
+   "konsumSeite": true,
+   "s": 22.8,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "welt": {
+    "zeile": "stehende Welt (solo), Port 4851, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "solo": true,
+    "port": 4851,
+    "seite": 4347,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "D:\\omen\\wt\\offen",
+    "sauber": true,
+    "ort": null,
+    "spieler": [
+     844,
+     451.8
+    ],
+    "tausch": "kein ungebuchter Tausch"
+   },
+   "zeit": "2026-12-04T00:28:44.007Z",
+   "abdruck": "8aae2a045ce3",
+   "port": 4851,
+   "bahn": "welt",
+   "modus": "welt"
+  },
+  "karte2.mensch.fahrzeug.medium#2": {
+   "gruen": true,
+   "zahl": "S2 GRÜN · Anteil der Saaten mit Bremsweg 100 → 0 × (μ + f_r) auf dem Boden der Saat in 30–50 m 1 (Soll ≥ 1) · Anteil der Saaten mit Bremsweg 50 → 0 × (μ + f_r) auf dem Boden der Saat in 7,5–12,5 m 1 (Soll ≥ 1) · Anteil der Saaten mit Kurvengrenze a_quer ÷ μ·g im Kreis in 0,95–1,01 1 (Soll ≥ 1) · Welt-Fahrten 100 → 0, die ohne Kuppe abheben (der Boden fiel nie weiter als den Federweg unter den Wagen) 0 (Soll ≤ 0) · Spurrinne nach 10 Durchfahrten in m 0.006 (Soll > 0) · Anteil der Zellen der Spur, die die Wege-Karte nach 10 Durchfahrten als Pfad malt 1 (Soll ≥ 1) · Umfang 20 (Soll ≥ 20 Saaten bis 130 km/h mit eigener Physik) · 20 Fahrten je Rezept über 20 Saaten · Prüfstand auf dem Boden der Saat (eben, 49 CFR 571.135 S6.2.2): Weg × (μ + f_r) im Band 100→0 100 % (38.14–45.02 m), 50→0 100 % · die Kurvengrenze im Kreis 0.992–0.997 μ·g (μ 0.4–0.6), im Band 0,95–1,01 100 % · die Welt: Bremsweg 100→0 64.28–103.07 m am Ort (Gef · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.2,
+   "gpu": "nvidia/pascal",
+   "konsum": "k519cff018324",
+   "konsumN": 0,
+   "konsumSeite": true,
+   "s": 11.9,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "welt": {
+    "zeile": "stehende Welt (solo), Port 4851, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "solo": true,
+    "port": 4851,
+    "seite": 4347,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "D:\\omen\\wt\\offen",
+    "sauber": true,
+    "ort": "stadt-voll",
+    "ortM": 15.7,
+    "spieler": [
+     844,
+     451.8
+    ],
+    "tausch": "kein ungebuchter Tausch"
+   },
+   "zeit": "2026-12-04T00:29:07.437Z",
+   "abdruck": "91208d8698f9",
+   "port": 4851,
+   "bahn": "welt",
+   "modus": "welt"
+  }
+ },
+ "konsumTafel": {
+  "k519cff018324": "q64FAA==",
+  "kd9af97a7ee9b": "q1YqTi7KLCgp1s/JTNIvzk8rKU8sStVNLyjVS84qVrJSSjVJNTU3tVLSQVVYkpibC1VhnGpskWiMrqK0qCQ1M0e3KjUzJxVmlGWiQaKxlbOLiS2a4vLUnBLdpPz8EqjKNCMLM+NEK0dKgIdFgFItAA=="
+ },
+ "ungemessen": {
+  "karte2.mensch.geist.generationen#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 0.1 s · S1 warf: das Alter der Stadt: keine Bewohner mit Gestalt am Messort",
+   "exit": 0,
+   "minuten": 0,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 0.1 s · S1 warf: das Alter der Stadt: keine Bewohner mit Gestalt am Messort",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 0.3,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "welt": {
+    "zeile": "stehende Welt (solo), Port 4851, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "solo": true,
+    "port": 4851,
+    "seite": 4347,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "D:\\omen\\wt\\offen",
+    "sauber": true,
+    "ort": "stadt-voll",
+    "ortM": 15.7,
+    "spieler": [
+     844,
+     451.8
+    ],
+    "tausch": "kein ungebuchter Tausch"
+   },
+   "zeit": "2026-12-04T00:29:06.878Z",
+   "abdruck": "521765e15635",
+   "port": 4851,
+   "bahn": "welt",
+   "modus": "welt"
+  },
+  "karte2.mensch.geist.absicht#1": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 0 s · S1 warf: der Zensus der Stadt: keine Bewohner am Messort",
+   "exit": 0,
+   "minuten": 0,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S1: keine Messung der Sprosse) · Täter: @@ 0 s · S1 warf: der Zensus der Stadt: keine Bewohner am Messort",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 0.2,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "welt": {
+    "zeile": "stehende Welt (solo), Port 4851, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "solo": true,
+    "port": 4851,
+    "seite": 4347,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "D:\\omen\\wt\\offen",
+    "sauber": true,
+    "ort": "stadt-voll",
+    "ortM": 15.7,
+    "spieler": [
+     844,
+     451.8
+    ],
+    "tausch": "kein ungebuchter Tausch"
+   },
+   "zeit": "2026-12-04T00:29:07.184Z",
+   "abdruck": "97b49f43a353",
+   "port": 4851,
+   "bahn": "welt",
+   "modus": "welt"
+  },
+  "karte2.mensch.geist.absicht#2": {
+   "gruen": false,
+   "zahl": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@ 0 s · S2 warf: das Ziel über ein Spieljahr: keine Bewohner am Messort",
+   "exit": 0,
+   "minuten": 0,
+   "grund": "die Urteils-Zeile fehlt — kein Urteil, UNGEMESSEN (die Probe sah: S2: keine Messung der Sprosse) · Täter: @@ 0 s · S2 warf: das Ziel über ein Spieljahr: keine Bewohner am Messort",
+   "gpu": "nvidia/pascal",
+   "ungemessen": true,
+   "s": 0.2,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "welt": {
+    "zeile": "stehende Welt (solo), Port 4851, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "solo": true,
+    "port": 4851,
+    "seite": 4347,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "D:\\omen\\wt\\offen",
+    "sauber": true,
+    "ort": "stadt-voll",
+    "ortM": 15.7,
+    "spieler": [
+     844,
+     451.8
+    ],
+    "tausch": "kein ungebuchter Tausch"
+   },
+   "zeit": "2026-12-04T00:29:07.184Z",
+   "abdruck": "4d36fe5002d4",
+   "port": 4851,
+   "bahn": "welt",
+   "zwilling": "karte2.mensch.geist.absicht#1",
+   "modus": "welt"
+  },
+  "karte2.planet.geologie.gebirge#2": {
+   "gruen": false,
+   "zahl": "karte2.planet.geologie.gebirge#2 Gast-Regel: die Tür wies /bild auge-geologie-gebirge.png, /bild auge-geologie-platten.png, /bild auge-geologie-vulkan.png, /bild auge-geologie-unterwelt.png, /bild auge-geologie-lagerstaette.png, /bild auge-geologie-inneres.png, /bild auge-geologie-einschlag.png ab — das Urteil entstand ohne den Ruf — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "gpu": "nvidia/pascal",
+   "konsum": "kd9af97a7ee9b",
+   "konsumN": 4,
+   "konsumSeite": true,
+   "s": 96.6,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "ungemessen": true,
+   "grund": "karte2.planet.geologie.gebirge#2 Gast-Regel: die Tür wies /bild auge-geologie-gebirge.png, /bild auge-geologie-platten.png, /bild auge-geologie-vulkan.png, /bild auge-geologie-unterwelt.png, /bild auge-geologie-lagerstaette.png, /bild auge-geologie-inneres.png, /bild auge-geologie-einschlag.png ab — das Urteil entstand ohne den Ruf — offen, UNGEMESSEN",
+   "vorher": "S2 profilAbwProzent 8,224 % gegen Soll ≤ 20 % ✓ · Zeuge: die Welt geändert",
+   "welt": {
+    "zeile": "stehende Welt (solo), Port 4851, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "solo": true,
+    "port": 4851,
+    "seite": 4347,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "D:\\omen\\wt\\offen",
+    "sauber": true,
+    "ort": null,
+    "spieler": [
+     844,
+     451.8
+    ],
+    "tausch": "kein ungebuchter Tausch"
+   },
+   "zeit": "2026-12-04T00:29:19.404Z",
+   "abdruck": "c42b44950ed4",
+   "port": 4851,
+   "bahn": "welt",
+   "modus": "welt",
+   "offen": 1,
+   "fahrt": "8472@mx88wnn7"
+  },
+  "karte2.planet.zeit.archiv#1": {
+   "gruen": false,
+   "zahl": "karte2.planet.zeit.archiv#1 Gast-Regel: die Tür wies /bild auge-zeit-klima-s9.png, /bild auge-zeit-archiv-s2.png, /bild auge-zeit-archiv-s6.png, /bild auge-zeit-archiv-s7.png ab — das Urteil entstand ohne den Ruf — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "gpu": "nvidia/pascal",
+   "konsum": "kd9af97a7ee9b",
+   "konsumN": 4,
+   "konsumSeite": true,
+   "s": 79.2,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "ungemessen": true,
+   "grund": "karte2.planet.zeit.archiv#1 Gast-Regel: die Tür wies /bild auge-zeit-klima-s9.png, /bild auge-zeit-archiv-s2.png, /bild auge-zeit-archiv-s6.png, /bild auge-zeit-archiv-s7.png ab — das Urteil entstand ohne den Ruf — offen, UNGEMESSEN",
+   "vorher": "S1 kliffGrad 62,421 ° gegen Soll 60–85 ° ✓ · Zeuge: ≥ 3 Tafelland-Saaten mit Kliff und Schutthang im Raster",
+   "welt": {
+    "zeile": "stehende Welt (solo), Port 4851, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "solo": true,
+    "port": 4851,
+    "seite": 4347,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "D:\\omen\\wt\\offen",
+    "sauber": true,
+    "ort": null,
+    "spieler": [
+     844,
+     451.8
+    ],
+    "tausch": "kein ungebuchter Tausch"
+   },
+   "zeit": "2026-12-04T00:30:56.262Z",
+   "abdruck": "f42643b76bd5",
+   "port": 4851,
+   "bahn": "welt",
+   "modus": "welt",
+   "offen": 1,
+   "fahrt": "8472@mx88wnn7"
+  },
+  "karte2.planet.zeit.archiv#4": {
+   "gruen": false,
+   "zahl": "karte2.planet.zeit.archiv#1 Gast-Regel: die Tür wies /bild auge-zeit-klima-s9.png, /bild auge-zeit-archiv-s2.png, /bild auge-zeit-archiv-s6.png, /bild auge-zeit-archiv-s7.png ab — das Urteil entstand ohne den Ruf — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "gpu": "nvidia/pascal",
+   "konsum": "kd9af97a7ee9b",
+   "konsumN": 4,
+   "konsumSeite": true,
+   "s": 79.2,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "ungemessen": true,
+   "grund": "karte2.planet.zeit.archiv#1 Gast-Regel: die Tür wies /bild auge-zeit-klima-s9.png, /bild auge-zeit-archiv-s2.png, /bild auge-zeit-archiv-s6.png, /bild auge-zeit-archiv-s7.png ab — das Urteil entstand ohne den Ruf — offen, UNGEMESSEN",
+   "vorher": "S4 saeulen 1000 gegen Soll ≥ 1000 ✓ · lueckenTrefferProzent 100 % gegen Soll ≥ 100 % ✓ · Zeuge: 1 000 Säulen, Lücken gefunden, jede einer Phase zugeordnet",
+   "welt": {
+    "zeile": "stehende Welt (solo), Port 4851, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "solo": true,
+    "port": 4851,
+    "seite": 4347,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "D:\\omen\\wt\\offen",
+    "sauber": true,
+    "ort": null,
+    "spieler": [
+     844,
+     451.8
+    ],
+    "tausch": "kein ungebuchter Tausch"
+   },
+   "zeit": "2026-12-04T00:30:56.262Z",
+   "abdruck": "d3e9f21ebcb3",
+   "port": 4851,
+   "bahn": "welt",
+   "zwilling": "karte2.planet.zeit.archiv#1",
+   "modus": "welt",
+   "offen": 1,
+   "fahrt": "8472@mx88wnn7"
+  }
+ },
+ "sitzung": {
+  "start": "2026-12-04T00:28:40.780Z",
+  "ordner": "sitzung-20261204-012840",
+  "stehend": {
+   "port": 4851,
+   "baum": "D:\\omen\\wt\\offen",
+   "seite": 4347,
+   "spieler": [
+    844,
+    451.8
+   ],
+   "kamera": "first",
+   "adapter": "nvidia/pascal",
+   "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+   "sauber": true,
+   "dieser": true,
+   "tausch": [],
+   "tuer": "frei"
+  },
+  "proben": 7,
+  "probenS": [
+   {
+    "probe": "karte2.same.massstab.physik#1",
+    "s": 3
+   },
+   {
+    "probe": "karte2.planet.kosmos.systeme#2",
+    "s": 22.8
+   },
+   {
+    "probe": "karte2.mensch.geist.generationen#1",
+    "s": 0.3
+   },
+   {
+    "probe": "karte2.mensch.geist.absicht#1",
+    "s": 0.2
+   },
+   {
+    "probe": "karte2.mensch.fahrzeug.medium#2",
+    "s": 11.9
+   },
+   {
+    "probe": "karte2.planet.geologie.gebirge#2",
+    "s": 96.8
+   },
+   {
+    "probe": "karte2.planet.zeit.archiv#1",
+    "s": 79.2
+   }
+  ],
+  "riegel": [
+   {
+    "weg": "/bild",
+    "name": "auge-geologie-gebirge.png",
+    "grund": "Gast-Regel: /bild an der stehenden Welt :4851 — die Probe gehört in die frische Sitzung"
+   },
+   {
+    "weg": "/bild",
+    "name": "auge-geologie-platten.png",
+    "grund": "Gast-Regel: /bild an der stehenden Welt :4851 — die Probe gehört in die frische Sitzung"
+   },
+   {
+    "weg": "/bild",
+    "name": "auge-geologie-vulkan.png",
+    "grund": "Gast-Regel: /bild an der stehenden Welt :4851 — die Probe gehört in die frische Sitzung"
+   },
+   {
+    "weg": "/bild",
+    "name": "auge-geologie-unterwelt.png",
+    "grund": "Gast-Regel: /bild an der stehenden Welt :4851 — die Probe gehört in die frische Sitzung"
+   },
+   {
+    "weg": "/bild",
+    "name": "auge-geologie-lagerstaette.png",
+    "grund": "Gast-Regel: /bild an der stehenden Welt :4851 — die Probe gehört in die frische Sitzung"
+   },
+   {
+    "weg": "/bild",
+    "name": "auge-geologie-inneres.png",
+    "grund": "Gast-Regel: /bild an der stehenden Welt :4851 — die Probe gehört in die frische Sitzung"
+   },
+   {
+    "weg": "/bild",
+    "name": "auge-geologie-einschlag.png",
+    "grund": "Gast-Regel: /bild an der stehenden Welt :4851 — die Probe gehört in die frische Sitzung"
+   },
+   {
+    "weg": "/bild",
+    "name": "auge-zeit-klima-s9.png",
+    "grund": "Gast-Regel: /bild wiese an der stehenden Welt :4851 — die Probe gehört in die frische Sitzung"
+   },
+   {
+    "weg": "/bild",
+    "name": "auge-zeit-archiv-s2.png",
+    "grund": "Gast-Regel: /bild an der stehenden Welt :4851 — die Probe gehört in die frische Sitzung"
+   },
+   {
+    "weg": "/bild",
+    "name": "auge-zeit-archiv-s6.png",
+    "grund": "Gast-Regel: /bild an der stehenden Welt :4851 — die Probe gehört in die frische Sitzung"
+   },
+   {
+    "weg": "/bild",
+    "name": "auge-zeit-archiv-s7.png",
+    "grund": "Gast-Regel: /bild wiese an der stehenden Welt :4851 — die Probe gehört in die frische Sitzung"
+   }
+  ],
+  "tuerSelbst": 3,
+  "minuten": 3.58
+ }
+}
