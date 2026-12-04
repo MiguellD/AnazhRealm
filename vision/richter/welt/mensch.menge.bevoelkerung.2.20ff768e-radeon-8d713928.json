@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "20ff768eb4faeb9f847f038f1716b23386829a8e",
+ "gelandet": false,
+ "datum": "2026-12-04T19:23:10.792Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "930286066",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "stichproben_personen_abw_m": 1
+  },
+  "soll": [
+   {
+    "wort": "stichproben_personen_abw_m",
+    "richtung": "≤",
+    "soll": 2,
+    "einheit": "Erd-m"
+   }
+  ],
+  "richter": "861e7c12a12c",
+  "wort": "plan/worte.json",
+  "wo": "930286066",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "GRÜN mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 1 (≤ 2) · am Ort 930286066 · Akt 278 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 39, wald 986, spiegel 9, blende 23, leute 2, spielZeit 1746 s)",
+  "fenster": {
+   "bild_p95_ms": 108.75,
+   "bild_max_ms": 6645.7,
+   "bilder": 752,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 39, wald 986, spiegel 9, blende 23, leute 2, spielZeit 1746 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 39, wald 986, spiegel 9, blende 23, leute 2, spielZeit 1746 s)",
+    "Akt 304 wetter · eval",
+    "Akt 303 flur · eval",
+    "Akt 302 tag · eval",
+    "Akt 301 wetter · probe",
+    "Akt 300 flur · eval",
+    "Akt 299 flur · eval",
+    "Akt 298 fluss2 · eval",
+    "Akt 297 flur · bild"
+   ],
+   "vram_mb": 148.5,
+   "heap_mb": 608.5
+  }
+ }
+}
