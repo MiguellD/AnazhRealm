@@ -1,0 +1,53 @@
+{
+ "leiter": "planet.wetter.extreme",
+ "sprosse": 4,
+ "sha": "739e504243adc262b65acb92bc5320caf628d413",
+ "gelandet": false,
+ "datum": "2026-12-04T21:57:18.726Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "-1168,-652",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "index_regen_entfernt_r": 0.33
+  },
+  "soll": [
+   {
+    "wort": "index_regen_entfernt_r",
+    "richtung": "≥",
+    "soll": 0.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "5d158da9e8db",
+  "wort": "plan/worte.json",
+  "wo": "-1168,-652",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN planet.wetter.extreme S4: index_regen_entfernt_r 0.33 (≥ 0.3) · am Ort -1168,-652",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 8, spielZeit 1603 s)",
+  "fenster": {
+   "bild_p95_ms": 41.44,
+   "bild_max_ms": 836.09,
+   "bilder": 2368,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 8, spielZeit 1603 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 8, spielZeit 1603 s)",
+    "Akt 47 omen · tausch"
+   ],
+   "vram_mb": 166.4,
+   "heap_mb": 504.9
+  }
+ }
+}
