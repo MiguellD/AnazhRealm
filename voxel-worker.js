@@ -2450,6 +2450,7 @@ function ortFrei(x, z, T) {
     for (const i of liste) {
         const p = E.splats[i];
         if (p.frei) continue;
+        if (p.acker) continue; // wie der Wirt: die Bank der Terrasse ist Acker, nie der Grund des Orts
         let d;
         if (p.platte) {
             const dx = x - p.cx;
