@@ -3051,7 +3051,7 @@
         // Ringwade ⟨N⟩_P = schwarmT 40,73 t (ebd.: Thunfisch 11,69 t, Hering akustisch 7,2–10,9). Daraus: je m² stehen
         // Biomasse der Auftriebs-Provinz ÷ schwarmT Schwärme, überall gleich viele; ihr Leib trägt die Biomasse des Orts. Die
         // Zelle trägt einen Schwarm mit der Wahrscheinlichkeit Fische je Zelle ÷ Fische je Schwarm (die Biomasse bleibt die des
-        // Gesetzes, nie ein Anteil der Provinz); je Schwarm stehen höchstens schwarmNah Fische als Einzel-Leib (die Kosten am Auge).
+        // Gesetzes, nie ein Anteil der Provinz); wie viele Fische des Schwarms das Bild trägt, sagt der Schirm (stamm `_fischSchwarm`).
         // DER SCHWARM AM RIFF (karte2.leben.wasser.rhythmen#4, der Leser der Deckung): am Riff hängt der Anteil riffAbhaengig der
         // Fische an lebender Koralle, der Rest nicht — die Dichte = (1 − a) + a · Deckung ÷ volles Riff. Geeicht an Jones, McCormick,
         // Srinivasan & Eagle 2004 (PNAS 101:8251, Kimbe Bay): die Deckung fiel 66 → 7 % (0,106 des Ausgangs), die Hälfte der Arten
@@ -3063,7 +3063,6 @@
             nassJeC: 10,
             pb: 1,
             schwarmT: 40.73,
-            schwarmNah: 64,
             riffAbhaengig: 0.56,
         }),
         // DAS GRÖSSENSPEKTRUM (karte2.leben.wasser.netz#4, fischSpektrum): die vierte Spalte der Provinzen ist der Durchmesser der

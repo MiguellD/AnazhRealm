@@ -1211,11 +1211,22 @@
         return stauSpiegel(L, x, z, y) > y ? { art: "see", abfluss: 1 } : { art: null, abfluss: 0 };
     }
     const GEWAESSER_AUS = { meer: 0, koerper: 0 };
+    // DER ABFLUSS DES LAUFS (Q/Q̄) an seiner Stelle `rv` (`flussAm`): Manning umgekehrt aus dem Pegel, (1 + Hub/T)^(1/0,6)
+    // (`pegelBett`) — eine Größe des Laufs, nicht der Stelle: das Rad am trockenen Ufer liest ihn wie das im Strom (`_muehleTrieb`)
+    function laufAbfluss(L, rv) {
+        return rv.hub ? Math.pow(Math.max(0, 1 + rv.hub / pegelBett(L)[0]), 1 / 0.6) : 1;
+    }
+    // DER LAUF TRÄGT, WO SEIN SPIEGEL ÜBER DEM BETT STEHT (w28-ufer-trocken): die Krone des Laufs (`flussAm`) reicht bis zur
+    // Bankvoll-Breite samt Bank — dort, wo der Spiegel unter dem Bett liegt (`boden`, ohne ihn der Kanal des Gesetzes
+    // `flussKanal` unter `hoehe`), ist das Ufer trocken, und die Frage geht weiter wie an jeder Stelle ohne Lauf. Bis hier hieß
+    // jede Stelle der Krone „bach“: über die Saat (−600…600 m, 3 m) 200 von 3 015 nassen Punkten mit dem Spiegel unter dem Bett,
+    // das Bild trocken über ihnen (am Floß dorf:2,−1 45 von 346).
     function gewaesserAm(L, x, z, boden) {
         const rv = flussAm(L, x, z);
         if (rv) {
-            const tf = rv.hub ? pegelBett(L)[0] : 1;
-            return { art: gewaesserArt(rv.breite), abfluss: rv.hub ? Math.pow(Math.max(0, 1 + rv.hub / tf), 1 / 0.6) : 1 };
+            const k = Number.isFinite(boden) ? null : flussKanal(L, x, z);
+            const bett = Number.isFinite(boden) ? boden : Math.min(hoehe(L, x, z), k ? k.P : Infinity);
+            if (rv.surfaceY > bett) return { art: gewaesserArt(rv.breite), abfluss: laufAbfluss(L, rv) };
         }
         const h = hydroRegion(L, x, z);
         if (!(h && h.ready && h.water && h.water.waterKind)) return gewaesserFern(L, x, z, boden);
@@ -1258,8 +1269,20 @@
             see: Object.freeze({ band: Object.freeze([2, 16]), mass: "secchi", fliesst: false, salz: false }),
             // Tieflandfluss: schwarze Scheibe 1–1,5 m (Davies-Colley & Smith 2001)
             fluss: Object.freeze({ band: Object.freeze([1, 1.5]), mass: "scheibe", fliesst: true, salz: false }),
-            // das Küstenmeer: Secchi der zentralen Ostsee im Sommer heute 4–5 m (HELCOM 2009, Fleming-Lehtinen & Kaartokallio)
-            meer: Object.freeze({ band: Object.freeze([4, 5]), mass: "secchi", fliesst: false, salz: true }),
+            // DAS MEER IST CASE 1 (Morel & Prieur 1977): seine Optik ist sein Phytoplankton — kein Band, kein Schwebstoff-Rest; das
+            // Chlorophyll trägt Absorption und Streuung (`phyto`), die Trophie der offene Ozean des Plankton-Gesetzes (`planktonTyp`).
+            // Bis meer-klar stand hier die zentrale Ostsee im Sommer (Secchi 4–5 m, HELCOM 2009 — ein Case-2-Meer), über den
+            // Trophie-Index der SEEN (Carlson 1977) Chl 2,22 für jedes Meer der Welt: c(550) 1,3–1,9 /m, Sicht unter Wasser 2–3 m.
+            // Das Band der Probe: die Secchi-Tiefe des Case-1-Wassers je Chl (Morel et al. 2007, RSE 111:69, Gl. 17, Γ = 5,5 —
+            // gegen 30 531 NODC-Sichttiefen geprüft): Z_sd = 8,50 − 12,6 X + 7,36 X² − 1,43 X³, X = log₁₀ Chl (0,03–20 mg/m³)
+            meer: Object.freeze({
+                fall1: true,
+                mass: "secchi",
+                fliesst: false,
+                salz: true,
+                secchiChl: Object.freeze([8.5, -12.6, 7.36, -1.43]),
+                gamma: 5.5,
+            }),
         }),
         // CDOM [a_g(440) 1/m, S 1/nm]: das klarste Binnenwasser 0,42 dekadisch (Kirk 1976) × ln 10, S 0,0176 (Babin 2003);
         // das Meer im Mittel 0,06, S 0,015 (Davies-Colley 1992)
@@ -1296,6 +1319,7 @@
         const aG = kanalNm.map((l, k) => w.a[k] + ag * Math.exp(-S * (l - 440)));
         // der Anker bei 550 nm (der grüne Kanal): c des Bands, der Schwebstoff ist der Rest
         const g = kanalNm.reduce((m, l, k) => (Math.abs(l - 550) < Math.abs(kanalNm[m] - 550) ? k : m), 0);
+        if (A.fall1) return optikFall1(G, w, aG, kanalNm, chl == null ? planktonAnker(art) : chl, art);
         const psi = A.mass === "scheibe" ? Math.sqrt(G.psiScheibe * -Math.log(kontrast)) : G.psiSecchi;
         const cAnker = psi / Math.sqrt(A.band[0] * A.band[1]);
         const bpEins = (l) => G.bpSpez * Math.pow(555 / l, G.bpExp);
@@ -1326,6 +1350,35 @@
         const kd = aG.map((a, k) => Math.sqrt(a * a + G.kirk.G * a * b[k]) / G.kirk.mu0);
         return { a: aG, b, bb, c, kd, ss };
     }
+    // die Form des Phytoplanktons â(λ)/â(440) (Prieur & Sathyendranath 1981), linear zwischen den Stützstellen
+    function phytoForm(F, l) {
+        let i = 1;
+        while (i < F.formNm.length - 1 && F.formNm[i] < l) i++;
+        const t = (l - F.formNm[i - 1]) / (F.formNm[i] - F.formNm[i - 1]);
+        return F.form[i - 1] + (F.form[i] - F.form[i - 1]) * Math.max(0, Math.min(1, t));
+    }
+    // DAS CASE-1-WASSER (das Meer): reine Phase + CDOM (`aG`) + das Phytoplankton bei `chl` selbst — a_ph(λ) = 0,0654 · Chl^0,728 · â(λ)
+    // (Bricaud 1998), b_p(λ) = 0,416 · Chl^0,766 · 550/λ (Loisel & Morel 1998), B_p das Petzold-Mittel; kein mineralischer Schwebstoff
+    function optikFall1(G, w, aG, kanalNm, chl, art) {
+        if (!(chl > 0)) throw new Error("gelaende-core gewaesserOptik: " + art + " ist Case 1 und trägt sein Chlorophyll (chl > 0)");
+        const F = G.phyto;
+        const ap = F.a440 * Math.pow(chl, F.aExp);
+        const bp = F.b550 * Math.pow(chl, F.bExp);
+        const a = aG.map((x, k) => x + ap * phytoForm(F, kanalNm[k]));
+        const b = kanalNm.map((l, k) => w.b[k] + bp * (550 / l));
+        const bb = kanalNm.map((l, k) => w.bb[k] + G.bpRueck * bp * (550 / l));
+        const c = a.map((x, k) => x + b[k]);
+        const kd = a.map((x, k) => Math.sqrt(x * x + G.kirk.G * x * b[k]) / G.kirk.mu0);
+        return { a, b, bb, c, kd, ss: 0 };
+    }
+    // DIE SECCHI-TIEFE DES CASE-1-WASSERS (m) bei `chl` (mg/m³): das gedruckte Band (Morel et al. 2007, Gl. 17) — der Leser ist die
+    // Probe der Optik (die Sicht des Gesetzes Γ/(c + K_d) bei 550 nm gegen dieses Band); null, wo der Typ kein Case 1 ist
+    function secchiFall1(art, chl) {
+        const A = GEWAESSER_OPTIK.arten[art];
+        if (!A || !A.fall1 || !(chl > 0)) return null;
+        const X = Math.log10(chl);
+        return A.secchiChl.reduce((s, k, i) => s + k * Math.pow(X, i), 0);
+    }
 
     // DAS PLANKTON (karte2.leben.wasser.netz#2, rhythmen#2) — EIN Gesetz als FUNKTION von Ort und Zeit, nie ein gespeichertes Feld:
     // das Phytoplankton der durchmischten Schicht über ein Jahr und die Streuschicht des Zooplanktons im Tag. Die Säule (Breite φ,
@@ -1339,7 +1392,11 @@
     // die KRITISCHE Einstrahlung I_c = 1,3 mol m⁻² d⁻¹ (Siegel, Doney & Yoder 2002, Science 296:730 — Sverdrup 1953: die Blüte
     // beginnt, wenn Ī über I_c steigt; im Dunkel ruht die Zelle, ihre Verluste fallen mit dem Licht), dazu der Fraß, der mit der
     // Beute wächst (m₂ · P, die quadratische Schließung, Steele & Henderson 1992); was stirbt, kehrt bis auf den Export (e 0,3,
-    // Laws 2000: 0,1–0,5) als Nährstoff zurück — reicht die Schicht bis zum Grund, kehrt alles zurück (das Sediment). Vertieft sich
+    // Laws 2000: 0,1–0,5) als Nährstoff zurück — reicht die Schicht bis zum Grund, kehrt alles zurück (das Sediment). Der Export
+    // bleibt in der Säule: er sinkt unter die Schicht und auf den Grund, wird dort zu Nitrat (die Remineralisierung, Martin et al. 1987;
+    // das Sediment des Schelfs gibt 20–80 % des Bedarfs zurück, Rowe et al. 1975 · Nixon 1981) und kehrt mit der nächsten
+    // Einmischung zurück, im Anteil der Lage an der Säule unter ihr (`R`) — bis hier verließ er die Welt: die Säule von 13,6 m
+    // zehrte ihr Nitrat in vier Jahren auf Chl 0,002, die von 30 m auf 0,000, der Schelf trug weniger als der offene Ozean. Vertieft sich
     // die Schicht, mischt sie Wasser von unten ein
     // (Nitrat N(z) = N_tief · (1 − e^(−z/z_N))) und verdünnt das Plankton; Auftrieb und Mündung (`zufuhr`, 1/d) ziehen N zu N_tief.
     // Das Jahr ist periodisch eingeschwungen (vier Jahre, gelesen das letzte). Die Bänder: die Blüte des Nordatlantiks bei 50° N im
@@ -1388,6 +1445,10 @@
         // die Säule des Typs, wenn der Leser keinen Ort reicht: das Meer der offene Ozean, im Mittel 3 682 m (Charette & Smith 2010,
         // Oceanography 23:112), der See im Mittel 3,9 m (Messager et al. 2016, Nat. Commun. 7:13603, HydroLAKES)
         saeule: Object.freeze({ meer: 3682, see: 3.9 }),
+        // der Ort des Typs, wenn der Leser keinen reicht (ein Studio ohne Welt, `gewaesserOptik` ohne chl): die Breite der Bühne
+        // (welt-licht BUEHNE_BAHN, atan(0,4 · √½) = 15,8°) unter der Schiefe der Erde (23,44°, Laskar 1986 — die Bühne trägt Schiefe 0,
+        // ein Jahr ohne Jahreszeit mischt nie: Chl 0,000) und der Norm-Schwere 9,80665 m/s² → der offene Ozean Chl 0,253
+        ohneOrt: Object.freeze({ breite: Math.atan(0.4 * Math.SQRT1_2), neigung: 0.4091, g: 9.80665 }),
         // die Streuschicht: E_iso 10⁻⁷ µmol m⁻² s⁻¹ (Aksnes 2017); das Licht am Spiegel: die Sonne (1 361 · sin h · 0,54 · 0,43 ·
         // 4,57 µmol), im Horizont 7,6 µmol (400 lx, 53 lx je µmol), die Dämmerung fällt 0,4 Dekaden je Grad (Rozenberg 1966), das
         // Sternlicht 2·10⁻⁵ µmol (10⁻³ lx)
@@ -1439,7 +1500,8 @@
         const dt = 1 / P.schritte;
         let h = Math.min(tQ, P.hMin),
             N = nAt(h),
-            Ph = 0.1;
+            Ph = 0.1,
+            R = 0;
         const chl = new Float64Array(T);
         const hs = new Float64Array(T);
         let pp = 0;
@@ -1457,7 +1519,10 @@
                 if (h2 > h) {
                     // die Einmischung: das Nitrat der Lage h … h2 (das Integral von N(z)), das Plankton verdünnt
                     const nE = (P.nTief * (h2 - h) - P.nTief * P.zN * (Math.exp(-h / P.zN) - Math.exp(-h2 / P.zN))) / (h2 - h);
-                    N = (N * h + nE * (h2 - h)) / h2;
+                    // dazu der Export, der unter der Schicht liegt (`R`), im Anteil der eingemischten Lage
+                    const r = (R * (h2 - h)) / (tQ - h);
+                    R -= r;
+                    N = (N * h + nE * (h2 - h) + r) / h2;
                     Ph = (Ph * h) / h2;
                 }
                 h = h2;
@@ -1471,6 +1536,7 @@
                     if (j === P.jahre - 1) pp += mu * Ph * dt * h;
                     const e = h < tQ ? P.export : 0;
                     N = Math.max(0, N + (-mu * Ph + (1 - e) * m * Ph) * dt + zQ * (P.nTief - N) * dt);
+                    R += e * m * Ph * dt * h;
                     Ph = Math.max(1e-4, Ph + dP);
                 }
                 if (j === P.jahre - 1) {
@@ -1502,7 +1568,7 @@
     // den Gang des Jahrs — chl = chlRef · chl(t)/chl̄; chlRef der Trophie-Index des Bands (Carlson 1977: TSI = 10 · (6 − ln SD/ln 2)
     // = 10 · (6 − (2,04 − 0,68 · ln Chl)/ln 2)). Fließendes Wasser trägt kein Plankton (die Verweilzeit, Reynolds 1994): null.
     function planktonTyp(art, breite, neigung, phase, tiefeM, g) {
-        const r = planktonRef(art);
+        const r = planktonAnker(art, breite, neigung, g);
         if (!r) return null;
         const t = tiefeM > 0 ? tiefeM : PLANKTON_GESETZ.saeule[art];
         const o = plankton(breite, neigung, phase, t, 0, g);
@@ -1512,14 +1578,30 @@
     // der Typ trägt seine Trophie, das Gesetz die Säule); fließendes Wasser: null. Leser: der Schwarm im stehenden Wasser (stamm
     // `_fischZelle` → tetrapoda `fischNetz`).
     function produktionTyp(art, breite, neigung, tiefeM, g) {
-        const r = planktonRef(art);
+        const r = planktonAnker(art, breite, neigung, g);
         if (!r) return null;
         const J = planktonJahr(breite, neigung, tiefeM > 0 ? tiefeM : PLANKTON_GESETZ.saeule[art], 0, g);
         return (J.pp * r) / J.mittel;
     }
+    // trägt der Typ Plankton (stehendes Wasser: See und Meer)? Der Leser des Wirts vor `planktonTyp`
+    function planktonTraeger(art) {
+        const A = GEWAESSER_OPTIK.arten[art];
+        return !!A && !A.fliesst;
+    }
+    // DIE TROPHIE DES TYPS (mg/m³ im Jahresmittel): das Meer der OFFENE OZEAN des Gesetzes an der Breite der Welt (die Säule
+    // saeule.meer, ohne Zufuhr; ohne Ort `ohneOrt`) — Case 1, kein Band; der See sein Band (`planktonRef`)
+    function planktonAnker(art, breite, neigung, g) {
+        const A = GEWAESSER_OPTIK.arten[art];
+        const O = PLANKTON_GESETZ.ohneOrt;
+        if (A && A.fall1)
+            return breite == null
+                ? planktonJahr(O.breite, O.neigung, PLANKTON_GESETZ.saeule[art], 0, O.g).mittel
+                : planktonJahr(breite, neigung, PLANKTON_GESETZ.saeule[art], 0, g).mittel;
+        return planktonRef(art);
+    }
     function planktonRef(art) {
         const A = GEWAESSER_OPTIK.arten[art];
-        if (!A || A.fliesst) return null;
+        if (!A || A.fliesst || A.fall1) return null;
         const sd = Math.sqrt(A.band[0] * A.band[1]);
         const tsi = 10 * (6 - Math.log(sd) / Math.LN2);
         return Math.exp((2.04 - (6 - tsi / 10) * Math.LN2) / 0.68);
@@ -10677,6 +10759,7 @@
         GEWAESSER_ART: GEWAESSER_ART,
         gewaesserArt: gewaesserArt,
         gewaesserAm: gewaesserAm,
+        laufAbfluss: laufAbfluss,
         GEWAESSER_OPTIK: GEWAESSER_OPTIK,
         gewaesserOptik: gewaesserOptik,
         PLANKTON_GESETZ: PLANKTON_GESETZ,
@@ -10685,6 +10768,9 @@
         planktonTyp: planktonTyp,
         produktionTyp: produktionTyp,
         planktonRef: planktonRef,
+        planktonTraeger: planktonTraeger,
+        planktonAnker: planktonAnker,
+        secchiFall1: secchiFall1,
         streuSchicht: streuSchicht,
         VERSION: VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik

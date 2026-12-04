@@ -615,7 +615,9 @@ class AnazhRealm_dienst {
         AnazhRealm.WELT_GRENZE.sammler.add(name);
         return this[name] || (this[name] = neu());
     }
-    _sprosse(leiter, n, masse, wo, bau, raum) {
+    // `still` (frei): ein Grund, aus dem die Zeile jetzt SCHWEIGT (kein GRÜN, kein ROT, kein Bruch) — die Zeile same.preis in einer
+    // Welt, die nicht steht („Welt steht nicht (offen: …)“, „leute kreist“)
+    _sprosse(leiter, n, masse, wo, bau, raum, still) {
         const stand = this._wirtSammler("_sprossenStand", () => new Map());
         const id = leiter + " S" + n;
         const z = (v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
@@ -644,7 +646,7 @@ class AnazhRealm_dienst {
                 ? orte.get(id)
                 : (orte.set(id, { sig, je: new Map() }), orte.get(id));
         const altOrt = O.je.get(ort);
-        O.je.set(ort, M);
+        if (!still) O.je.set(ort, M); // eine stille Lesung (die Welt steht nicht) ist kein Ort der Erinnerung
         const schlechter = (m, x) =>
             x.wert === null ||
             (m.wert !== null && (m.richtung === "≤" || m.richtung === "<" ? x.wert > m.wert : x.wert < m.wert));
@@ -662,7 +664,11 @@ class AnazhRealm_dienst {
         // urteilt erst über MINDESTENS DREI Orte (das Buch kann mehr verlangen — das hält tafel-buch); darunter SCHWEIGT sie: kein GRÜN,
         // kein ROT, nur „n von 3 Orten gesehen“
         const R = raum === "welt" ? "welt" : "ort";
-        const schweigt = R === "ort" && O.je.size < 3 ? O.je.size + " von 3 Orten gesehen" : null;
+        const schweigt = still
+            ? String(still)
+            : R === "ort" && O.je.size < 3
+              ? O.je.size + " von 3 Orten gesehen"
+              : null;
         const rotS = schweigt ? [] : S.filter((m) => !haelt(m));
         const alt = stand.get(id);
         const hielt = !!altOrt && !altOrt.some((m) => !haelt(m));

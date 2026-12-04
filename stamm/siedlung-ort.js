@@ -1376,20 +1376,21 @@ class AnazhRealm_siedlung_ort {
     }
     // DER TRIEB DER MÜHLE (fachwerk `muehleTrieb`): die Form trägt ihr Bauplan (`muehle`), ein anderes Werk mit Rad dreht im Strom
     // als Wasserrad, sonst im Wind; der Wind am Ort (`_windAt` · ms, der EINE Wind samt Böe und Gasse), der Abfluss des Laufs am Rad
-    // (gelaende `gewaesserAm` · abfluss, Q/Q̄ — ohne Lauf am Rad steht es)
+    // (gelaende `laufAbfluss`, Q/Q̄ des Laufs an der Krone — ohne Lauf am Rad steht es)
     _muehleTrieb(entry, t) {
         const bp = this.state.blueprints && this.state.blueprints[entry.type];
         const p = entry.position;
         const ry = entry.rotationY || 0;
         const radX = bp && bp.muehle === "wasser" ? 4.3 : 0;
         const [wx, wz] = [p.x + Math.cos(ry) * radX, p.z - Math.sin(ry) * radX];
-        const imStrom = !!this._hydroRiverAt(wx, wz);
+        const lauf = this._hydroRiverAt(wx, wz);
+        const imStrom = !!lauf;
         const form = bp && bp.muehle ? bp.muehle : imStrom ? "wasser" : "wind";
         let x =
             form === "wind"
                 ? this._windAt(p.x, p.z, t).ms
                 : imStrom
-                  ? globalThis.__gelaendeCore.gewaesserAm(this._gelaende(), wx, wz).abfluss
+                  ? globalThis.__gelaendeCore.laufAbfluss(this._gelaende(), lauf)
                   : 0;
         // der Teich (`_muehlTeichAn`): über seinem Niedrigwasser und unter Mittelwasser läuft das Rad in den Mahlstunden voll, so
         // lange der Zufluss des Tags (24·q Stunden Rad-Wasser) sie füllt — im Mittel min(1, 24·q / mahlStunden)
@@ -4348,9 +4349,8 @@ class AnazhRealm_siedlung_ort {
                     `Siedlung „${q.plan.name || "?"}" gewachsen (Zelle ${q.cellKey}, ${q.plan.slots.length} Slots).`,
                     "INFO"
                 );
-                // nach dem Wachstum (`_ortWaechst`) stellen sich die Bewohner aus dem neuen Plan auf: ihre Liste ist seine Funktion
-                const S = q.waechst && this._bewohnerSiedlungen && this._bewohnerSiedlungen.get(q.cellKey);
-                if (S) this._bewohnerFort(S);
+                // (nach dem Wachstum, `_ortWaechst`, stellen sich die Bewohner aus dem neuen Plan auf, sobald seine Häuser stehen —
+                // der Tausch des Plans nannte es ihnen, `_bewohnerUmzug`; bis w28-leute-funktion gingen sie hier ein zweites Mal)
             }
             return;
         }
@@ -4818,11 +4818,10 @@ class AnazhRealm_siedlung_ort {
         if (JSON.stringify(alt.mauer || null) !== mauer) this._stlMauerNeu(alt);
         const so = { key: k, autonomous: !!c.autonomous };
         const gang = this._dorfErlebnis(alt, { x: alt.ort.x, z: alt.ort.z }, so);
+        // (der Zug trägt nur, was nicht steht, `_dorfZugOffen`: das Haus behält im Wachstum seine Nummer und seinen Ort, die neuen
+        // kommen hinten — er wartet wie jeder Zug auf den Spieler in ihrem Grund; bis w28-leute-funktion hob er sie um ihn, `wieder`)
         const q = this._dorfZug(this._dorfZugOffen(alt, alt.ort), alt.ort, k, gang);
-        (this._ortWachsHaeuser || (this._ortWachsHaeuser = new Map())).set(
-            k,
-            Object.assign(q, { so, wieder: true, waechst: true })
-        );
+        (this._ortWachsHaeuser || (this._ortWachsHaeuser = new Map())).set(k, Object.assign(q, { so }));
         if (typeof this._scheduleEditSave === "function") this._scheduleEditSave();
         this.log(
             grund === "trasse"
@@ -4832,7 +4831,7 @@ class AnazhRealm_siedlung_ort {
                     `${alt.wiederaufbau.abriss} Lose fielen, ${alt.wiederaufbau.neubau} neu — Breite ${alt.wiederaufbau.alt.breiteM} → ` +
                     `${alt.wiederaufbau.neu.breiteM} m, gerade ${alt.wiederaufbau.alt.geradeProzent} → ${alt.wiederaufbau.neu.geradeProzent} %, ` +
                     `Knoten ${alt.wiederaufbau.alt.knotenJeHa} → ${alt.wiederaufbau.neu.knotenJeHa} je ha, im Band ${alt.wiederaufbau.bandProzent} % (${alt.wiederaufbau.recht}).`
-                  : `Siedlung „${alt.name || "?"}" (${k}) wächst ins Jahr ${c.wachs.jahr}: ${alt.slots.length} Slots.`,
+                  : `Siedlung „${alt.name || "?"}" (${k}) wächst ins Jahr ${c.wachs.jahr}: ${q.plan.slots.length} von ${alt.slots.length} Häusern neu.`,
             "INFO"
         );
         return true;

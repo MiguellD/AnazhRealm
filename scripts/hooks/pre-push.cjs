@@ -11,7 +11,18 @@
 "use strict";
 const cp = require("child_process");
 
-const HAKEN = Object.freeze({ ref: "refs/heads/welt", gegen: "origin/welt", fristS: 45, leer: /^0+$/ });
+const HAKEN = Object.freeze({ ref: "refs/heads/welt", gegen: "origin/welt", fristS: 45, leer: /^0+$/, welt: 4496 });
+
+// DEIN URTEIL (rein; Koordinator 4.12. Kopf 9: der Nerv endet am Schneider, nicht beim Koordinator): je Kopf auf welt die EINE Zeile
+// mit dem Befehl, der zurückgibt, was die Meister-Welt (HAKEN.welt) beim Tausch dieses Kopfs spürte (`werkbank.cjs urteil`)
+function urteilZeilen(text) {
+    const aus = [];
+    for (const z of String(text || "").split(/\r?\n/)) {
+        const [, lokal, fern] = z.trim().split(/\s+/);
+        if (fern === HAKEN.ref && lokal && !HAKEN.leer.test(lokal)) aus.push(`dein Urteil: node scripts/werkbank.cjs urteil ${lokal.slice(0, 12)} --port ${HAKEN.welt}`);
+    }
+    return aus;
+}
 
 // DIE BÜCHER DES SCHUBS (rein bis auf `git`): je Zeile auf welt die Dateien zwischen der Gabel mit dem fernen Stand und dem lokalen
 // (ACMR: ein gelöschtes Buch hat nichts zu prüfen); ohne fernen Stand im Klon gilt HAKEN.gegen
@@ -53,11 +64,13 @@ function selbsttest() {
     soll(hakenUrteil(null, "SIGTERM", "").halten, false, "die gerissene Frist geht, laut");
     soll(hakenUrteil(2, null, "werkbank.cjs ABSTURZ: x").halten, false, "ein Absturz des Reflexes geht, laut");
     soll(/nicht jedes Glied/.test(hakenUrteil(0, null, "über der Frist 40.0 s nicht geurteilt").zeile), true, "ungeurteilte Glieder stehen beim Namen");
+    soll(urteilZeilen("refs/heads/x aaaabbbbccccdddd refs/heads/welt 0000\nrefs/heads/k eeee refs/heads/koordination ffff\n"), [`dein Urteil: node scripts/werkbank.cjs urteil aaaabbbbcccc --port ${HAKEN.welt}`], "dein Urteil: nur der Kopf auf welt");
+    soll(urteilZeilen("(delete) 0000 refs/heads/welt bbbb\n"), [], "ein Löschen von welt: kein Urteil");
     if (f.length) {
         console.error("❌ SELBSTTEST ROT — " + f.join(" · "));
         process.exit(1);
     }
-    console.log("✅ SELBSTTEST GRÜN — der Haken prüft nur einen Schub auf welt (die Bücher seit der Gabel, ohne gelöschte, ein unbekannter ferner Stand gegen origin/welt), ROT hält, eine gerissene Frist und ein fallender Reflex gehen laut");
+    console.log("✅ SELBSTTEST GRÜN — der Haken prüft nur einen Schub auf welt (die Bücher seit der Gabel, ohne gelöschte, ein unbekannter ferner Stand gegen origin/welt), ROT hält, eine gerissene Frist und ein fallender Reflex gehen laut, jeder Schub auf welt nennt den Befehl seines Urteils");
 }
 
 if (require.main === module) {
@@ -74,15 +87,17 @@ if (require.main === module) {
                 console.error(`HAKEN: die Bücher des Schubs fehlen (${e.message}) — der Schub geht, laut`);
                 process.exit(0);
             }
-            if (!buecher.length) process.exit(0);
+            const urteil = () => urteilZeilen(ein).forEach((z) => console.error(z));
+            if (!buecher.length) process.exit((urteil(), 0));
             const t0 = Date.now();
             const r = cp.spawnSync(process.execPath, ["scripts/werkbank.cjs", "reflex", ...buecher, "--schub"], { encoding: "utf8", windowsHide: true, timeout: HAKEN.fristS * 1000, killSignal: "SIGKILL", maxBuffer: 1 << 26 }); // prettier-ignore
             const aus = (r.stdout || "") + (r.stderr || "");
             process.stderr.write(aus);
             const u = hakenUrteil(r.error && r.error.code === "ETIMEDOUT" ? null : r.status, r.signal, aus);
             if (u.zeile) console.error(`${u.zeile} (${((Date.now() - t0) / 1000).toFixed(1)} s, ${buecher.length} Bücher)`);
+            if (!u.halten) urteil();
             process.exit(u.halten ? 1 : 0);
         });
     }
 }
-module.exports = { schubBuecher, hakenUrteil, HAKEN };
+module.exports = { schubBuecher, hakenUrteil, urteilZeilen, HAKEN };

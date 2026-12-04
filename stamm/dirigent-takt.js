@@ -737,7 +737,7 @@ class AnazhRealm_dirigent_takt {
                 if (S.listeWerk && (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 <= nah * nah)
                     o.leute += 1 + Math.max(0, S.listeRest | 0);
                 o.leute += S.leibOffen | 0;
-                for (const b of S.liste || []) if (b.leib == null || b.ankunft) o.leute++;
+                o.leute += this._bewohnerOffen(S); // ungeboren oder in der Ankunft, wen der Blick trägt (`_bewohnerBraucht`)
             }
         }
         return o;
