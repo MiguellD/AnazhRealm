@@ -240,7 +240,217 @@ class AnazhRealm_bild_himmel {
     _himmelSicht(vDir) {
         const HG =
             AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
-        return __weltLicht.himmelSicht(this._atmoLutBau(), HG, this._himmelUniformen(), vDir);
+        const k = __weltLicht
+            .himmelSicht(this._atmoLutBau(), HG, this._himmelUniformen(), vDir)
+            .add(this._polarlicht(vDir));
+        (this._polarlichtKnoten || (this._polarlichtKnoten = new WeakSet())).add(k);
+        return k;
+    }
+
+    // DAS POLARLICHT AM HIMMEL (erleben.sinne.feld S1: „Polarlicht um den MAGNETISCHEN Pol“) — ein Leser des Felds des Planeten
+    // (planet-core `planetMagnetfeld` · `polarlichtStaerke`, der Auftrag `planet-feld` am Ort der Welt, `_sonnenAnkerFragen`): der
+    // Sehstrahl `vDir` durchläuft die leuchtende Schicht (POLARLICHT.hoehenKm) in Proben; jede Probe liegt in der Höhe h über dem
+    // Boden-Punkt im Abstand s (die Krümmung des Planeten: h = s·tan e + s²/2R), dessen geomagnetische Breite der Weg zum Pol
+    // trägt (λ = |λm| + s/R·cos(Azimut − Pol)); dort leuchtet das Band des Gesetzes (Gauß um die Mitte des Ovals zur Stunde,
+    // ± Halbbreite) mit dem Höhenprofil der Linien (grün 557,7 nm am Fuß, rot 630 nm darüber), längs des Ovals gefaltet und in
+    // Strahlen gestreift (der Vorhang), und der Weg durch die Schicht hebt den Saum am Horizont (das Band von der Seite).
+    // So steht es, wo das Gesetz es hinlegt: unter dem Oval die Krone im Zenit, 500 km davor ein Bogen tief im Pol-Himmel,
+    // jenseits von ≈ 1 200 km nur noch der rote Saum am Horizont. Die Kosten tragen nur die Himmels-Pixel der Nacht, in deren
+    // Reichweite ein Oval leuchtet (`an` 0: ein Zweig, keine Probe); die Wolke davor deckt es (`_wolkenMenge`).
+    _polarlicht(vDir) {
+        const T = THREE.TSL;
+        const U = this._polarlichtUniformen();
+        const zeit = this._himmelUniformen().time;
+        const P = AnazhRealm.POLARLICHT;
+        return T.Fn(() => {
+            const L = T.vec3(0).toVar();
+            T.If(U.an.greaterThan(0).and(vDir.y.greaterThan(-0.05)), () => {
+                const quer = T.max(T.length(vDir.xz), 1e-4);
+                const tanE = vDir.y.div(quer).toVar();
+                const dAz = T.atan(vDir.x, vDir.z.negate()).sub(U.polAz).toVar(); // Spiel-x Ost, Spiel-z Süd
+                const [cP, sP] = [T.cos(dAz).toVar(), T.sin(dAz).toVar()];
+                const [o557, o630] = [T.float(0).toVar(), T.float(0).toVar()]; // die Linien des Sauerstoffs (nm)
+                const [h0, dh] = [P.hoehenKm[0], (P.hoehenKm[1] - P.hoehenKm[0]) / P.proben];
+                // der Punkt der Schicht in der Höhe h (km) längs des Sehstrahls: sein Boden-Abstand s, sein Weg längs des Ovals, seine
+                // Lage im Band (u, in Halbbreiten) und unter den Bögen (n, in Bogen-Abständen quer zum Oval; der Abstand atmet längs)
+                const lage = (h) => {
+                    const q = tanE.mul(tanE).add(h.mul(2).div(U.R)).toVar();
+                    const s = U.R.mul(T.sqrt(q).sub(tanE)).toVar();
+                    const laengs = s.mul(sP).toVar();
+                    const falte = T.mx_noise_float(T.vec3(laengs.div(P.falteKm), zeit.mul(P.falteHz), 0.5));
+                    const grad = U.lm
+                        .add(
+                            s
+                                .div(U.R)
+                                .mul(180 / Math.PI)
+                                .mul(cP)
+                        )
+                        .sub(U.mitte)
+                        .sub(falte.mul(P.falteGrad));
+                    const n = grad.mul(U.R.mul(Math.PI / 180).div(P.bogenAbstandKm)).add(falte.mul(P.bogenAtmen));
+                    return { q, laengs, u: grad.div(U.halb), n: n.toVar() };
+                };
+                // DIE BÖGEN IM OVAL: das Gauß-Band des Gesetzes ist die Zone, in der dünne Bögen stehen (`bogenDickeKm` breit, alle
+                // `bogenAbstandKm` quer zum Oval) — die Probe trägt das Mittel der Bögen über IHREN Abschnitt des Strahls (von der
+                // vorigen Probe bis zu ihr: das Integral der Bogen-Treppe C(n) = ⌊n⌋ + Rampe(n − ⌊n⌋), nie ein Punkt, der zwischen zwei
+                // Proben einen Bogen verfehlt); über viele Bögen trägt sie das Band, nie mehr, nie weniger
+                const kb = (0.5 * P.bogenDickeKm) / P.bogenAbstandKm;
+                const treppe = (n) => T.floor(n).add(T.smoothstep(0.5 - kb, 0.5 + kb, T.fract(n)));
+                // DER VERSATZ DER PROBEN (interleaved gradient noise je Bildpunkt, je Bild um den goldenen Schnitt verschoben): die Proben
+                // stehen je Pixel und Bild in anderen Höhen — die Geschichte des Bilds (TRAA) mittelt die Schicht stetig, statt sie in
+                // `proben` Stufen zu schichten
+                const j = T.fract(
+                    T.float(52.9829189)
+                        .mul(T.fract(T.dot(T.screenCoordinate.xy, T.vec2(0.06711056, 0.00583715))))
+                        .add(T.float(T.frameId).mul(0.618034))
+                ).toVar();
+                const nVor = lage(j.sub(0.5).mul(dh).add(h0)).n.toVar();
+                T.Loop(P.proben, ({ i }) => {
+                    const h = T.float(i).add(j).mul(dh).add(h0).toVar();
+                    const { q, laengs, u, n } = lage(h);
+                    const band = T.exp(u.mul(u).negate());
+                    const [mitteN, halbN] = [n.add(nVor).mul(0.5), T.max(n.sub(nVor).abs(), kb * 0.5).mul(0.5)];
+                    const bogen = treppe(mitteN.add(halbN))
+                        .sub(treppe(mitteN.sub(halbN)))
+                        .div(halbN.mul(2));
+                    nVor.assign(n);
+                    const strahl = T.mx_noise_float(T.vec3(laengs.div(P.strahlKm), zeit.mul(P.strahlHz), 7.5))
+                        .mul(P.strahlTiefe)
+                        .add(1);
+                    // der Weg durch die Schicht je Höhe: ds/dh = √((1 + q) ÷ q), bis zum Deckel des Bands von der Seite
+                    const weg = T.min(T.sqrt(q.add(1).div(T.max(q, 1e-6))), P.wegMax)
+                        .mul(band)
+                        .mul(bogen);
+                    const [ug, uo] = [h.sub(P.gruenKm).div(P.gruenFussKm), h.sub(P.gruenKm).div(P.gruenKopfKm)];
+                    const eG = T.select(h.lessThan(P.gruenKm), T.exp(ug.mul(ug).negate()), T.exp(uo.negate()));
+                    const ur = h.sub(P.rotKm).div(P.rotHalbKm);
+                    o557.addAssign(eG.mul(weg).mul(strahl));
+                    o630.addAssign(T.exp(ur.mul(ur).negate()).mul(weg));
+                });
+                // die Spalte im Zenit über der Mitte des Bands trägt `an` (die Summe des Profils, POLARLICHT.norm); die Luft am
+                // Horizont dämpft (τ je Luftmasse), die Wolke davor deckt
+                const luft = T.exp(T.float(P.tauLuft).div(T.max(vDir.y, 0.02)).negate());
+                const k = U.an
+                    .mul(luft)
+                    .mul(T.float(1).sub(this._wolkenMenge(vDir)))
+                    .div(P.norm);
+                L.assign(
+                    T.vec3(...P.gruenTon)
+                        .mul(o557)
+                        .add(T.vec3(...P.rotTon).mul(o630.mul(P.rotJeGruen)))
+                        .mul(k)
+                );
+            });
+            return L;
+        })();
+    }
+
+    // DIE UNIFORMS DES POLARLICHTS (`_polarlicht`, `_polarlichtTakt`): in derselben geteilten Heimat wie die des Himmels
+    _polarlichtUniformen() {
+        const u = this._himmelUniformen();
+        if (u.polarlicht) return u.polarlicht;
+        const { uniform } = THREE.TSL;
+        u.polarlicht = this._uniformHeimatTeilen({
+            an: uniform(0), // die Leuchtdichte des grünen Bands über dem Oval (Einheiten der EINEN Skala), 0: kein Polarlicht
+            polAz: uniform(0), // das Azimut zum geomagnetischen Pol der eigenen Halbkugel (rad, von Nord über Ost)
+            lm: uniform(0), // der Betrag der geomagnetischen Breite des Orts (Grad)
+            mitte: uniform(67), // die Mitte des Ovals zur Stunde (Grad geomagnetisch)
+            halb: uniform(3), // die Halbbreite des Bands (Grad)
+            R: uniform(6371), // der Radius des Planeten (km)
+        });
+        return u.polarlicht;
+    }
+    // DIE KUPPEL TRÄGT DAS POLARLICHT: ein Himmel, dessen Knoten vor dem Gesetz gebaut wurde (ein heißer Tausch dieses Buchs: die
+    // Kuppel steht, ihr Knoten ist der alte), bekommt EINMAL den Knoten der Himmels-Sicht neu (`_himmelSicht`) — nie GRÜN mit dem
+    // alten Himmel; der Spiegel des Wassers liest seine Sicht beim nächsten Bau
+    _polarlichtKuppel() {
+        const m = this.state.skybox && this.state.skybox.material;
+        if (!m || (this._polarlichtKnoten && this._polarlichtKnoten.has(m.colorNode))) return;
+        m.colorNode = this._himmelSicht(THREE.TSL.normalize(THREE.TSL.positionLocal));
+        m.needsUpdate = true;
+    }
+
+    // DER TAKT DES POLARLICHTS (im Takt der Kuppel, `_dayNightApplySkybox`): das Feld am Ort (`_polarlichtFeld`, einmal je Welt, am Merker
+    // der Frage dieser Welt) und die Stunde → die Mitte des Ovals, die Richtung zum Pol, die Leuchtdichte; jenseits seiner Reichweite (der rote Kopf
+    // unter dem Horizont) und am Tag des Gesetzes steht `an` auf 0. Die Mitte aus dem Gesetz (MAGNET_GESETZ, wie
+    // `polarlichtStaerke`): die Sprosse vergleicht das gezeichnete Band am Ort mit der Stärke des Gesetzes (Abweichung 0).
+    _polarlichtTakt(u) {
+        this._polarlichtKuppel();
+        const U = this._polarlichtUniformen();
+        // das Feld gehört der Frage dieser Welt (`_sonnenAnkerFrage` fällt mit ihr, `WELT_GRENZE.gedaechtnis`)
+        // DAS FELD AM ORT: steht der Anker der Welt (`_sonnenAnkerFragen`), fragt der Himmel den Planeten EINMAL je Frage nach
+        // seinem Feld an diesem Ort (planet-core `planetMagnetfeld`, Grad; die Heimat am Anker, eine Reise-Welt an ihrem Teil) —
+        // dieselbe Frage wie die der Nadel (`_kompassNadel`); bis zur Antwort steht kein Polarlicht
+        const frage = this._sonnenAnkerFrage;
+        const pf = this._polarlichtFeld;
+        if (frage && this._sonnenAnker && (!pf || pf.frage !== frage)) {
+            const t = frage.teil;
+            const [samen, grad] = [this._planetSamen(), 180 / Math.PI];
+            this._polarlichtFeld = { frage, feld: null };
+            (t
+                ? Promise.resolve({ breite: t.breite, laenge: t.laenge })
+                : this._planetAnker("Sonne").then((a) => ({ breite: a.breite * grad, laenge: a.laenge * grad }))
+            )
+                .then((l) =>
+                    this._planetAuftrag({ type: "planet-feld", samen, breite: l.breite, laenge: l.laenge }, "Sonne")
+                )
+                .then(
+                    (o) =>
+                        this._polarlichtFeld &&
+                        this._polarlichtFeld.frage === frage &&
+                        (this._polarlichtFeld.feld = o.feld)
+                )
+                .catch((e) =>
+                    this._bruchMelden("POLARLICHT: das Feld am Ort fehlt — " + String((e && e.message) || e))
+                );
+        }
+        const F = pf && pf.frage === frage ? pf.feld : null;
+        const M = globalThis.__planetCore;
+        const A = this._sonnenAnker;
+        if (!U || !F || !M || !A || !(A.koerper.radiusKm > 0)) return U && (U.an.value = 0);
+        const G = M.MAGNET_GESETZ;
+        const P = AnazhRealm.POLARLICHT;
+        const stunde = (((this.state.timeOfDay % 1) + 1) % 1) * 24;
+        const c = Math.cos((stunde * 2 * Math.PI) / 24);
+        const lm = Math.abs(F.geomagBreiteGrad);
+        const mitte = G.ovalDaemmerungGrad - (G.ovalDaemmerungGrad - G.ovalNachtGrad) * Math.max(0, c);
+        const R = A.koerper.radiusKm;
+        const reichKm = Math.sqrt(2 * R * P.hoehenKm[1]) + 3 * G.ovalHalbGrad * (Math.PI / 180) * R;
+        const nah = Math.abs(mitte - lm) * (Math.PI / 180) * R < reichKm;
+        const zumPol = F.geomagBreiteGrad >= 0 ? F.deklinationGrad : F.deklinationGrad + 180;
+        U.polAz.value = (zumPol * Math.PI) / 180;
+        U.lm.value = lm;
+        U.mitte.value = mitte;
+        U.halb.value = G.ovalHalbGrad;
+        U.R.value = R;
+        U.an.value = c >= 0 && nah ? (P.kR * P.cdJeKR) / __weltLicht.EINHEIT_LX : 0;
+        // DIE SPROSSE (erleben.sinne.feld S1) je Stunde der Nacht: das Oval steht 60–75° geomagnetisch, das Band am Ort folgt dem
+        // Gesetz (`polarlichtStaerke`), und der Himmel weist zum selben Pol wie die Nadel (`_kompassStand`, dieselbe Deklination)
+        const schl = `${F.geomagBreiteGrad.toFixed(2)}/${Math.round(stunde)}`;
+        if (c < 0 || this._polarlichtSprosse === schl) return;
+        this._polarlichtSprosse = schl;
+        const band = Math.exp(-(((lm - mitte) / G.ovalHalbGrad) ** 2));
+        const K = this._kompassStand;
+        const nadel =
+            K && Number.isFinite(K.dekl) ? Math.abs(((((K.dekl - F.deklinationGrad) % 360) + 540) % 360) - 180) : null;
+        this._sprosse(
+            "erleben.sinne.feld",
+            1,
+            [
+                { wort: "polarlicht oval geomagnetisch grad", wert: mitte, richtung: "≥", soll: 60 },
+                { wort: "polarlicht oval geomagnetisch grad", wert: mitte, richtung: "≤", soll: 75 },
+                {
+                    wort: "polarlicht band gegen gesetz",
+                    wert: Math.abs(band - M.polarlichtStaerke(lm, stunde)),
+                    richtung: "≤",
+                    soll: 0.01,
+                },
+                ...(nadel == null ? [] : [{ wort: "kompass pol abw grad", wert: nadel, richtung: "≤", soll: 0.1 }]),
+            ],
+            "",
+            null,
+            "welt"
+        ); // Geltungsraum: das Feld des Planeten ist EINES je Welt
     }
 
     // ### Skybox ###
@@ -2298,6 +2508,7 @@ class AnazhRealm_bild_himmel {
             else u.zug.value.set(W.ms[0] * k, W.ms[1] * k);
         }
         if (u.sonneKlar) u.sonneKlar.value = 1 / Math.max(tint.lightMul, 1e-3);
+        this._polarlichtTakt(u);
     }
 
     // Stern-Feld: die Dämmerung setzt die Grenzgröße (Physik der Sichtbarkeit, nie ein Nacht-Faktor; der Kanal `grenze` der
@@ -4303,3 +4514,57 @@ AnazhRealm.JAHRESZEITEN = Object.freeze({
     autumn: "autumn",
     winter: "winter",
 });
+// DAS GESETZ DES POLARLICHTS AM HIMMEL (`_polarlicht`, erleben.sinne.feld S1) — die Bänder der Profis:
+// · die Linien: grün 557,7 nm (atomarer Sauerstoff O(¹S)) mit dem Fuß bei ≈ 100 km und der Spitze um 110 km, darüber abklingend;
+//   rot 630,0 nm (O(¹D)) über 200 km (≈ 200–400 km) — darunter löschen Stöße den langlebigen Zustand (NASA ARES „Auroras“; NOAA SWPC
+//   Aurora Tutorial); so steht ein fernes Oval nur noch als roter Saum am Horizont.
+// · die Leuchtdichte: 1 kR bei 557,7 nm = 10⁹/4π Photonen s⁻¹ cm⁻² sr⁻¹ = 2,83·10⁻⁷ W m⁻² sr⁻¹ × 682 lm/W ≈ 1,93·10⁻⁴ cd/m²; die
+//   Helligkeits-Klassen IBC I–IV = 1 · 10 · 100 · 1 000 kR (I: die Milchstraße, II: dünne Zirren im Mondlicht, III: Haufenwolken
+//   im Mondlicht) — das ruhige Oval (Kp 1–2, `MAGNET_GESETZ`) trägt in seiner Mitte `kR` 30 (zwischen II und III), der
+//   Nachthimmel daneben 1,6·10⁻⁴ cd/m² (`welt-licht.js`): das Band steht ≈ 36-mal heller als der Himmel ohne Mond.
+// · rot 630 nm trägt je Photon 0,885 der Energie und V(630) = 0,265 des Auges: `rotJeGruen` = das Verhältnis der Linien in
+//   Photonen (≈ 0,07 je Höhe, integriert ≈ 0,15 — I(630)/I(557,7) 0,1–0,3 im gewöhnlichen Polarlicht) × 0,235 in Leuchtdichte.
+// · der Ton: 557,7 nm in CIE 1931 (x 0,34 · y 0,66) → lineares sRGB (0,13 · 1,38 · 0) mit dem Blau des N₂⁺ (427,8 nm) am Fuß;
+//   630 nm → (1 · 0 · 0); beide auf Luma 1 (Rec. 709, wie `_lichtLinear`).
+// · die Formen: im Oval stehen dünne Bögen (`bogenDickeKm` 18 km quer — stabile Bögen im Mittel 18 km breit, scharfe Grenze
+//   bei 8 km, Knudsen u. a. 2001 —, `bogenAbstandKm` 120 km voneinander; ein Band ≈ 100 km trägt mehrere), das Oval faltet sich
+//   längs (`falteKm` 400 km, ± `falteGrad`), seine Strahlen stehen `strahlKm` 6 km breit (der Vorhang); Bogen, Band und Vorhang
+//   sind dieselbe Schicht aus verschiedenem Abstand. τ der Luft je Luftmasse 0,12 (V-Band).
+AnazhRealm.POLARLICHT = (() => {
+    const P = {
+        hoehenKm: [90, 330],
+        proben: 16,
+        gruenKm: 110,
+        gruenFussKm: 10,
+        gruenKopfKm: 40,
+        rotKm: 250,
+        rotHalbKm: 60,
+        rotJeGruen: 0.07 * 0.235,
+        kR: 30,
+        cdJeKR: 1.93e-4,
+        gruenTon: [0.133, 1.326, 0.33],
+        rotTon: [1 / 0.2126, 0, 0],
+        falteKm: 400,
+        bogenDickeKm: 18,
+        bogenAbstandKm: 120,
+        bogenAtmen: 0.5,
+        falteHz: 0.003,
+        falteGrad: 0.6,
+        strahlKm: 6,
+        strahlHz: 0.05,
+        strahlTiefe: 0.5,
+        wegMax: 30,
+        tauLuft: 0.12,
+    };
+    // die Summe des grünen Profils über die Proben im Zenit (der Weg 1 je Höhe): sie trägt `an`
+    const dh = (P.hoehenKm[1] - P.hoehenKm[0]) / P.proben;
+    let norm = 0;
+    for (let i = 0; i < P.proben; i++) {
+        const h = P.hoehenKm[0] + (i + 0.5) * dh;
+        norm +=
+            h < P.gruenKm
+                ? Math.exp(-(((h - P.gruenKm) / P.gruenFussKm) ** 2))
+                : Math.exp(-(h - P.gruenKm) / P.gruenKopfKm);
+    }
+    return Object.freeze(Object.assign(P, { norm }));
+})();

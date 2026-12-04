@@ -591,6 +591,7 @@ class AnazhRealm_studio_bruecke {
         _spiegelUmgebung: "_umgebungNeuBauen",
         _umgebungNeuBauen: "_umgebungNeuBauen",
         _tickBewohner: "_bewohnerSpielerFaden", // der Bewohner-Takt: er hält den Leib des Spielers (`_bewohnerSpieler`)
+        _ensureHydroSurfaceMaterial: "_tiefenKnotenTausch", // der Stoff des Wassers: neu gebaut aus dem Gesetz von jetzt, an jedem Netz
     });
     // DER TEXT EINES BUCHS DER WURZEL, WIE DIE SEITE IHN TRÄGT: nach einem Tausch der getauschte, sonst der, den der Browser beim
     // Laden der Seite speicherte (`only-if-cached`: nie ein neuer Abruf) — fehlt er, ist er unbekannt (null)

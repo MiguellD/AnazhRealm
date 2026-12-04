@@ -2256,10 +2256,10 @@ class AnazhRealm_koerper_bewegung {
     // liest den Wunsch), die Geschichte der zeitlichen Auflösung beginnt mit dem Wunsch neu (`_traaR.neu`) und das Bild fällt
     // erst, wenn sie das Mittel aus STANDBILD_MITTEL zitternden Bildern in dieser Skala trägt (`_standbildNehmen`) — danach
     // gilt wieder die Skala des Spiels. Bis hier nahm es das laufende Bild: Skala 0,75 an der Radeon, die Fenster als Treppen.
-    // DAS LICHT WIE IM SPIEL: das erste Bild nach dem Wunsch ist noch das SPIELBILD (Skala und Geschichte des Spiels, `voll`
-    // false) — sein Licht ist das Maß, an dem das Standbild steht (`_standbildLicht`); erst danach gilt die volle Skala.
+    // DAS LICHT WIE IM SPIEL: das Bild NACH dem Standbild ist wieder das SPIELBILD (Skala und Geschichte des Spiels, `voll`
+    // false) — sein Licht ist das Maß, an dem das Standbild steht (`_standbildBuchen`), einen Takt neben ihm.
     standbild() {
-        if (!this._standbildWunsch) this._standbildWunsch = Object.assign([], { takte: 0, voll: false, spiel: null });
+        if (!this._standbildWunsch) this._standbildWunsch = Object.assign([], { takte: 0, voll: false });
         return new Promise((ok) => this._standbildWunsch.push(ok));
     }
     // DIE PROBE DER LEINWAND (im Takt des Bilds): eine 32 × 18-Verkleinerung — ihre Töne (eine leere Leinwand trägt einen) und
@@ -2354,9 +2354,14 @@ class AnazhRealm_koerper_bewegung {
     }
     _standbildNehmen() {
         const W = this._standbildWunsch;
-        // DIE POSE HÄLT: das Licht misst Standbild gegen Spielbild an DERSELBEN Pose — wechselt die Sicht oder springt das Auge
-        // (weiter als ZEIT_SPRUNG_M in einem Bild, das Maß der Geschichte), beginnt der Wunsch am Spielbild der neuen Pose neu;
-        // wer geht, behält seinen Wunsch (die Geschichte folgt ihm)
+        // DAS SPIELBILD DANACH (erleben.bild.kamera S1, derselbe Zustand): das Licht des Standbilds misst sich am Spielbild des
+        // NÄCHSTEN Bilds — dieselbe Pose, dieselbe Welt bis auf einen Takt, wieder in der Skala und Geschichte des Spiels. Bis
+        // hier maß es das Spielbild VOR dem Mittel: zwischen beiden lagen ≥ STANDBILD_MITTEL Bilder (1–4 s), in denen die lebende
+        // Welt nachlud (gemessen am Markt nach dem Sprung: 77 Regungen in 3 s, `_naturSetzen` und die Nah-Wiese) — so wich das
+        // Licht ab, ohne dass das Standbild anders belichtet war
+        if (W.nach) return this._standbildBuchen(W);
+        // DIE POSE HÄLT: wechselt die Sicht oder springt das Auge (weiter als ZEIT_SPRUNG_M in einem Bild, das Maß der
+        // Geschichte), beginnt das Mittel neu; wer geht, behält seinen Wunsch (die Geschichte folgt ihm)
         const e = this.state.camera.matrixWorld.elements;
         const pose = [e[12], e[13], e[14], this.state.cameraMode];
         const P = W.pose;
@@ -2369,12 +2374,7 @@ class AnazhRealm_koerper_bewegung {
             [W.voll, W.takte] = [false, 0];
         W.pose = pose;
         if (!W.voll) {
-            // das Spielbild an dieser Pose in diesem Takt: sein Licht ist das Maß; danach volle Skala und neue Geschichte
-            try {
-                W.spiel = this._standbildLicht();
-            } catch (err) {
-                this._bruchMelden("STANDBILD: die Leinwand gab kein Spielbild her (" + (err && err.message) + ")");
-            }
+            // ab hier volle Skala und neue Geschichte
             W.voll = true;
             if (this.state._traaR) this.state._traaR.neu = true;
             return;
@@ -2386,35 +2386,58 @@ class AnazhRealm_koerper_bewegung {
         const mittel = tr && tr._anlauf ? tr._anlauf.value + 1 : K;
         if (mittel < K && ++W.takte < 4 * K) return;
         const sp = this.state.scenePass;
-        const skala = sp ? sp.getResolutionScale() : 1;
-        this._standbildWunsch = null;
         const c = this.state.renderer && this.state.renderer.domElement;
-        let url = null;
-        let toene = 0;
-        let licht = null;
+        const N = (W.nach = { skala: sp ? sp.getResolutionScale() : 1, mittel, url: null, toene: 0, L: 0 });
+        N.streamt = !this._weltSteht(); // lud die Welt noch nach (`_weltSteht`): die Zahl „beim streamen“, ohne Urteil
         try {
-            url = c.toDataURL("image/png");
+            N.url = c.toDataURL("image/png");
             const P = this._standbildLicht(); // die Zeichnung im Bild (Töne) und sein Licht
-            toene = P.toene;
-            // DAS LICHT WIE IM SPIEL: |log2(Leuchtdichte Standbild ÷ Spielbild)| in Blendenstufen (EV), Soll ≤ 0,1 — ein
-            // Zehntel einer Stufe liegt unter der Unterscheidungsschwelle des Auges für Helligkeit (Weber-Bruch ≈ 1–2 %,
-            // 0,1 EV = 7 %); ohne Spielbild (leer) bleibt das Maß offen
-            if (W.spiel && W.spiel.L > 0 && P.L > 0) licht = Math.abs(Math.log2(P.L / W.spiel.L));
+            [N.toene, N.L] = [P.toene, P.L];
         } catch (err) {
             this._bruchMelden("STANDBILD: die Leinwand gab kein Bild her (" + (err && err.message) + ")");
         }
         const lage = Array.from(this.state.camera.matrixWorld.elements, (e) => Math.round(e * 100)).join(",");
-        const frei = this.state.cameraMode === "frei" && lage !== this._standbildLage && toene > 1;
+        N.frei = this.state.cameraMode === "frei" && lage !== this._standbildLage && N.toene > 1;
         this._standbildLage = lage;
+        N.z = this._standbildLuecke();
+        W.voll = false; // das nächste Bild ist wieder das Spielbild
+    }
+    _standbildBuchen(W) {
+        const N = W.nach;
+        this._standbildWunsch = null;
+        let licht = null;
+        try {
+            // DAS LICHT WIE IM SPIEL: |log2(Leuchtdichte Standbild ÷ Spielbild)| in Blendenstufen (EV), Soll ≤ 0,1 — ein
+            // Zehntel einer Stufe liegt unter der Unterscheidungsschwelle des Auges für Helligkeit (Weber-Bruch ≈ 1–2 %,
+            // 0,1 EV = 7 %); ohne Bild (leer) bleibt das Maß offen
+            const S = this._standbildLicht();
+            if (S.L > 0 && N.L > 0) licht = Math.abs(Math.log2(N.L / S.L));
+        } catch (err) {
+            this._bruchMelden("STANDBILD: die Leinwand gab kein Spielbild her (" + (err && err.message) + ")");
+        }
+        const [K, frei, skala, mittel] = [AnazhRealm.STANDBILD_MITTEL, N.frei, N.skala, N.mittel];
+        const url = N.url;
         // die Reihe der letzten 20 verlangten: frei und gezeichnet · leer (ein Ton) · unscharf (unter Skala 1 oder ohne das volle
         // Mittel) · die Lücke je Klasse (`_standbildLuecke`)
         let R = this._standbildReihe || (this._standbildReihe = []);
-        if (R.length && !(R[0].z && R[0].z.wasser && R[0].skala && "licht" in R[0])) R = this._standbildReihe = []; // (die Reihe vor ihren Klassen)
-        R.push({ frei, leer: toene <= 1, skala, mittel, licht, z: this._standbildLuecke() });
+        if (R.length && !(R[0].z && R[0].z.wasser && R[0].skala && "streamt" in R[0])) R = this._standbildReihe = []; // (die Reihe vor ihren Klassen)
+        R.push({
+            frei,
+            leer: N.toene <= 1,
+            skala,
+            mittel,
+            licht,
+            streamt: N.streamt,
+            z: N.z,
+        });
         if (R.length > 20) R.shift();
         // (jedes Standbild nennt den Stand: bis 20 freie Bilder stehen, hält das Maß „standbilder“ die Sprosse ROT)
         // die Lücke einer Klasse: das schlechteste Bild der Reihe, in Prozent dessen, was dort da ist
         const luecke = (k) => Math.max(...R.map((e) => (e.z[k][0] ? (100 * (e.z[k][0] - e.z[k][1])) / e.z[k][0] : 0)));
+        // DIE SPROSSE URTEILT ÜBER DIE VOLLE REIHE: vor dem zwanzigsten Bild schweigt sie (bis hier rief jedes Bild ROT
+        // „standbilder 2 … 6 (Soll ≥ 20)“ ins Bruch-Buch); „beim streamen“ steht frei daneben (`bau`: wie viele der 20 fielen,
+        // während die Welt nachlud — ihr Licht misst sich trotzdem am Spielbild des nächsten Takts)
+        if (R.length < 20) return void W.forEach((ok) => ok(url));
         this._sprosse(
             "erleben.bild.kamera",
             1,
@@ -2455,7 +2478,7 @@ class AnazhRealm_koerper_bewegung {
                 })),
             ],
             "",
-            null,
+            `standbilder beim streamen ${R.filter((e) => e.streamt).length} von ${R.length}`,
             "welt"
         ); // Geltungsraum: die Kamera ist EINE je Welt
         for (const ok of W) ok(url);

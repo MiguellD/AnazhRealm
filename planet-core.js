@@ -358,6 +358,8 @@
     });
     if (koerper.regime !== 'platten') throw new Error('planetPlan: Regime "' + koerper.regime + '" ist nicht gebaut (nur "platten", K10)');
     const R = radiusKm;
+    // die Schwere trägt das Relief (gS: Gipfel ∝ 1/g, Weisskopf 1975) — ein Körper ohne Schwere hat kein Relief, er bricht beim Namen
+    if (!(koerper.g > 0 && koerper.g <= 30)) throw new Error('planetPlan: der Körper trägt keine Schwere im Band 0–30 m/s² (g ' + koerper.g + ')');
     const gS = 9.81 / koerper.g;
     const nS = ki.schollenZahl !== undefined ? ki.schollenZahl : 20 + Math.floor(Z(2, 0) * 21);
     const nO = ki.ozeanPlatten !== undefined ? ki.ozeanPlatten : 3 + Math.floor(Z(3, 0) * 4);
