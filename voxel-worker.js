@@ -450,7 +450,13 @@ function nachricht(e) {
             const saaten = [msg.samen, 1, 2, 3, 4].map((s, i) => (i ? msg.samen + "#" + s : s));
             const je = saaten.map((s) => {
                 const r = P.planetStreifenProbe(planetPlanVon(s, msg.koerper), 5);
-                return { samen: s, fluege: r.fluege, symMedian: r.symMedian, streifenMittel: r.streifenMittel };
+                return {
+                    samen: s,
+                    fluege: r.fluege,
+                    symMedian: r.symMedian,
+                    breitenAsym: r.breitenAsymMedian,
+                    streifenMittel: r.streifenMittel,
+                };
             });
             let umpol = 0;
             for (let t = 0, v = 1; t >= -1; t -= 0.001) {
@@ -1555,11 +1561,20 @@ function ortWahl(msg) {
     const t0 = self.performance.now(); // `ms` je Antwort liest der Wirt (`_ortWahlImFaden` → `_ortWahlMass.ms`, gate:settlement `ortMass`)
     // DER ORT, DER WELT IST, RECHNET NEU (bauen.K2 Staffel 2, `_ortNeuPlanen`): `ohne` [von, bis) nimmt seinen eigenen Erdbau aus
     // der Höhe — wie bei seiner Wahl, bevor er lag; `fest` sind die Fremd-Slots seines Umkreises (fachwerk `ortPlan` ctx.fest)
-    const L = msg.ohne
-        ? Object.assign({}, state, {
-              erdbau: G.erdbauNormal((state.erdbauRoh || []).filter((_p, i) => i < msg.ohne[0] || i >= msg.ohne[1])),
-          })
-        : state;
+    // DER PLAN LIEST DEN GRUND DER BAUTEN, NIE DIE BÄNKE (gate:settlement O, mensch.nahrung.flur S2): die Bänke der Terrassen
+    // früherer Orte (`acker`, fachwerk `flurErdbau`) sind Acker — ein Ort, der über sie wächst, baut auf dem Grund (der Belag
+    // schlägt den Acker), sein Plan liest sie nie. Bis hier las er sie: die Bänke des Nachbarn (-7,-7) hoben die Gassen des
+    // Auto-Dorfs, sein Plan wich vom Studio (roads 8/8 verschieden). Die Liste ohne Bänke hält der Faden je Stand der Reihe.
+    const roh = state.erdbauRoh || [];
+    let L = state;
+    if (msg.ohne)
+        L = Object.assign({}, state, {
+            erdbau: G.erdbauNormal(roh.filter((p, i) => !p.acker && (i < msg.ohne[0] || i >= msg.ohne[1]))),
+        });
+    else if (roh.some((p) => p.acker)) {
+        if (state.erdbauBauVon !== roh) [state.erdbauBau, state.erdbauBauVon] = [G.erdbauNormal(roh.filter((p) => !p.acker)), roh]; // prettier-ignore
+        L = Object.assign({}, state, { erdbau: state.erdbauBau });
+    }
     const ctx = Object.assign(
         G.ortCtx(L, (x, z) => ortNass(msg, null, x, z, L)),
         { fest: msg.fest || [] }
