@@ -2445,6 +2445,7 @@ async function starte() {
     // ein Griff, der nicht liest, bleibt ohne Prüfsumme — ungebucht (fail-closed)
     const tauschMerken = async (akt, dateien) => {
         const kopf = gitRuf("rev-parse", "HEAD").stdout.trim();
+        const genannt = [];
         for (const u of dateien) {
             let datei = String(u), blob = null;
             try {
@@ -2453,8 +2454,10 @@ async function starte() {
                 const r = await fetch(url.origin + url.pathname, { cache: "no-store" });
                 if (r.ok) blob = gitBlob(datei, Buffer.from(await r.arrayBuffer()));
             } catch {}
+            genannt.push(datei);
             tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei, seit: Date.now(), kopf, blob, amKopf: gitRuf("rev-parse", "-q", "--verify", `${kopf}:${datei}`).stdout.trim() }); // prettier-ignore
         }
+        return genannt;
     };
     // DER TAUSCH IN DER SEITE (die EINE Naht für `/tausch` und `/probe`): `stammTausch` · `fadenTausch` · `kernTausch` lesen ihren Text
     // wie immer über `fetch` — trägt der Akt den Text selbst (`texte`: Pfad → Inhalt, aus dem Baum des Rufers oder vom Kopf der Welt),
@@ -3211,6 +3214,7 @@ async function starte() {
                     const t0 = Date.now();
                     const lebt = await page.evaluate(() => (__loop(), !!window.__weltLebt));
                     const zug = [];
+                    const griffDateien = [];
                     const name = (x) => x.kern || x.datei;
                     try {
                         for (const x of b.zug) {
@@ -3221,12 +3225,12 @@ async function starte() {
                                 await loopAus();
                                 return send(Object.assign(o.ok, { kern: name(x), zug, neuGeladen: true, stehtMs: Date.now() - t0 }));
                             }
-                            await tauschMerken(akt, x.datei ? [o.ok.datei || x.datei, ...(o.ok.mit || [])] : o.ok.dateien || []);
+                            griffDateien.push(...(await tauschMerken(akt, x.datei ? [o.ok.datei || x.datei, ...(o.ok.mit || [])] : o.ok.dateien || [])));
                             zug.push({ kern: name(x), ms: o.ok.ms, alt: o.ok.alt || [] });
                         }
                         const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
                         if (t) return send({ kern: zug.map((z) => z.kern).join(" + "), fehler: `der erste Takt nach dem Zug (${zug.length} Bücher) warf: ${t}`, zug, ms: Date.now() - t0 }); // prettier-ignore
-                        return send({ zug, takte: 1, stehtMs: Date.now() - t0 });
+                        return send({ zug, takte: 1, stehtMs: Date.now() - t0, griff: griffZeilen(tauschBild(), griffDateien, akt.autor) });
                     } finally {
                         if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
                     }
@@ -3244,14 +3248,14 @@ async function starte() {
                         await loopAus();
                         return send(Object.assign(o.ok, { neuGeladen: true, stehtMs: Date.now() - t0 }));
                     }
-                    await tauschMerken(akt, b.datei ? [o.ok.datei || b.datei, ...(o.ok.mit || [])] : o.ok.dateien || []);
+                    const griffDateien = await tauschMerken(akt, b.datei ? [o.ok.datei || b.datei, ...(o.ok.mit || [])] : o.ok.dateien || []);
                     // NACH DEM TAUSCH STEHT DIE WELT, WENN DAS BUCH GELADEN IST UND DER NÄCHSTE TAKT OHNE WURF LIEF (koordinator 4.12.,
                     // gemessen von „form“: ein Türhalt von 390 s lag nicht im Tausch, er lag in `__weltStehtNach` — eine lebende Welt
                     // regt sich immer, 120 von 120 Takten Regung aus `_pflanzGang`, `_kronenStreu`, `_tickVoxelChunkStreaming`). Das
                     // Einschwingen gehört dem, der danach misst (`bild`, die Stimme der Folge) — nie der Tür des Tauschs
                     const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
                     if (t) return send({ kern: b.kern || b.datei, fehler: `der erste Takt nach dem Tausch warf: ${t}`, ms: Date.now() - t0 });
-                    return send(Object.assign(o.ok, { takte: 1, stehtMs: Date.now() - t0 }));
+                    return send(Object.assign(o.ok, { takte: 1, stehtMs: Date.now() - t0, griff: griffZeilen(tauschBild(), griffDateien, akt.autor) }));
                 }
                 // DIE PROBE (koordinator 4.12., Wort des Schöpfers „keine warteschlangen, wir dürfen nicht träge werden“): der Macher
                 // bringt den INHALT seiner Dateien aus dem eigenen Baum (`texte`), die Welt tauscht ihn heiß, fährt den inneren Akt
@@ -3335,7 +3339,7 @@ async function starte() {
                         aus.zurueck = hin.map((x) => x.kern || x.datei);
                         if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
                     }
-                    return send(Object.assign(aus, { probeMs: Date.now() - t0 }));
+                    return send(Object.assign(aus, { probeMs: Date.now() - t0, griff: griffZeilen(tauschBild(), Object.keys(texte), akt.autor) }));
                 }
                 if (req.url === "/methode") {
                     // `--quelle <datei>`: die Methode aus einem anderen Stand (die Basis eines A/B in EINER Welt)
@@ -5206,6 +5210,7 @@ async function schubBefehl(was, gegen) {
     const leitern = urteilLeitern(Object.values(texte));
     const kopfZeile = `SCHUB ${k8} in der Welt :${PORT} (Kopf ${o.kopf}, ${((Date.now() - t0) / 1000).toFixed(1)} s): ${(o.tausch || []).join(" + ") || "nichts getauscht"}${n ? ` · Bildzeit ${v.ms} → ${n.ms} ms` : ""}`; // prettier-ignore
     console.log(kopfZeile);
+    for (const g of o.griff || []) console.log(`  GRIFF: ${g} — kein Schloss; sprich mit ihm, bevor einer den anderen überschreibt`);
     for (const z of n ? sprossenWechsel(v.sprossen || [], n.sprossen || []) : []) if (leitern.has(z.replace(/^SPROSSE (\S+) S\d+:.*$/, "$1")) || /: GRÜN → ROT/.test(z)) console.log("  " + z); // prettier-ignore
     const gesetz = n ? urteilGesetz(n.sprossen || [], leitern) : [];
     for (const g of gesetz) console.log(`  GESETZ ${g.id} ${g.urteil}${g.wort ? ": " + g.wort : ""}`);
@@ -5218,6 +5223,20 @@ async function schubBefehl(was, gegen) {
     }
     if (!o.bleibt) return ohne(`SCHUB ${k8}: die Welt kennt den bleibenden Tausch nicht (ihre Werkbank läuft vor dem Neustart) — sie tauschte zurück, die Folge urteilt`); // prettier-ignore
     console.log(`SCHUB ${k8} GRÜN — der Tausch BLEIBT in der Welt, git bucht ihn; die Folge erkennt die Fassung und tauscht nicht noch einmal`);
+}
+// DER GRIFF (Koordinator 4.12. K2, Band: Unreal Multi-User Editing — ein Asset, das ein anderer in der Sitzung geändert und nicht
+// gespeichert hat, trägt sein Zeichen im Content Browser, wer es dennoch ändert, sieht WER; das Schloss bleibt freiwillig): je Datei
+// eines Tauschs die anderen Autoren, deren Tausch derselben Datei ungelandet (`gebucht` falsch) jünger als GRIFF_MS in der Welt
+// steht, je Autor der jüngste — rein über `tauschBild`; kein Schloss, nur der Name
+const GRIFF_MS = 1800000;
+function griffZeilen(bild, dateien, autor) {
+    const je = new Map();
+    for (const t of bild || []) {
+        if (!dateien.includes(t.datei) || t.autor === autor || t.autor === "laden" || t.gebucht || t.seitS * 1000 >= GRIFF_MS) continue;
+        const k = t.datei + "|" + t.autor;
+        if (!je.has(k) || je.get(k).seitS > t.seitS) je.set(k, t);
+    }
+    return [...je.values()].map((t) => `${t.datei} hält ${t.autor} seit ${Math.max(1, Math.round(t.seitS / 60))} min (Kopf ${String(t.kopf).slice(0, 8)}, ungelandet)`); // prettier-ignore
 }
 // trägt die Welt diese Fassung (rein): der letzte Tausch je Datei seit dem Laden (`/akt` tausch, mit Blob) gleich der Fassung am Ziel
 function folgeTraegt(tausch, amZiel) {
@@ -5431,7 +5450,20 @@ async function folgeBefehl() {
             const s3 = folgeStreifen({ ...o, tat: ["keine Datei der Seite"], rot: [] });
             if (!/^FOLGE ROT · der Stand-Akt der Folge, nicht die Landung \(Zug auf 49ff06e4\) · DIE WELT STEHT NICHT MEHR/.test(s1) || s2 !== "FOLGE ROT · 49ff06e4db wetter: x · Bildzeit 8 → 40 ms" || s3 !== undefined || folgeStreifen({ ...o, tat: ["a", "b"], rot: [] }) !== null) f.push(`folgeStreifen: ${s1} | ${s2} | ${s3}`); // prettier-ignore
             const fiel = "Tausch stamm/dirigent-takt.js + stamm/siedlung-bewohner.js: der erste Takt nach dem Zug (2 Bücher) warf: x";
-            const s4 = folgeStreifen({ ...o, tat: ["a", "neu geladen (… der Tausch fiel)"], rot: [fiel], tauschFiel: fiel });
+            {
+            const bild = [
+                { autor: "tag", datei: "stamm/x.js", seitS: 720, kopf: "abcdef1234", gebucht: false },
+                { autor: "tag", datei: "stamm/x.js", seitS: 900, kopf: "0000000000", gebucht: false },
+                { autor: "flur", datei: "stamm/x.js", seitS: 60, kopf: "1111111111", gebucht: true },
+                { autor: "wald", datei: "stamm/x.js", seitS: 2400, kopf: "2222222222", gebucht: false },
+                { autor: "laden", datei: "stamm/x.js", seitS: 30, kopf: "3333333333", gebucht: false },
+                { autor: "fluss", datei: "stamm/x.js", seitS: 10, kopf: "4444444444", gebucht: false },
+                { autor: "dorf", datei: "stamm/y.js", seitS: 10, kopf: "5555555555", gebucht: false },
+            ];
+            const g = griffZeilen(bild, ["stamm/x.js"], "fluss");
+            if (g.join("|") !== "stamm/x.js hält tag seit 12 min (Kopf abcdef12, ungelandet)") f.push("der Griff nennt nur den ungelandeten fremden Tausch derselben Datei unter 30 min, je Autor den jüngsten: " + JSON.stringify(g)); // prettier-ignore
+        }
+        const s4 = folgeStreifen({ ...o, tat: ["a", "neu geladen (… der Tausch fiel)"], rot: [fiel], tauschFiel: fiel });
             const s5 = folgeStreifen({ ...o, tat: ["a", "b"], rot: [fiel, "Bruch-Buch: y"], tauschFiel: fiel });
             if (s4 !== null || !/Bruch-Buch: y$/.test(s5)) f.push(`folgeStreifen nach geheiltem Tausch: ${s4} | ${s5}`);
             const g = new Map();
