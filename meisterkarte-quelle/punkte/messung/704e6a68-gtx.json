@@ -1,0 +1,142 @@
+{
+ "sha": "704e6a68391ad30ff0c8839f83155c0c26d8e093",
+ "geraet": "gtx",
+ "zeit": "2026-12-04T03:19:46.093Z",
+ "host": "LAPTOP-4BN3RL0L",
+ "je": {
+  "karte2.mensch.stadt.vertikal#2": {
+   "gruen": true,
+   "zahl": "S2 GRÜN · höchstes Gebäude m 102.85 (Soll ≥ 100) · Umfang 31 (Soll ≥ 30 Geschosse des höchsten Turms) · der höchste Turm des Orts 2,-14 (slot 9) bei 691.14, -3587.16 (modern, klinker): 31 Geschosse, Traufe 214.39 − Boden 111.54 = 102.85 m (Spitze 221.32) · _sprossenStand S2 Geschosse des höchsten Turms 31, höchstes Gebäude m 102.85 · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.28,
+   "gpu": "nvidia/pascal",
+   "konsum": "k64d2f22db9d2",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k8efa81db88c4",
+   "s": 15.7,
+   "fremd": {
+    "s": 20.2,
+    "takte": 9,
+    "fremdS": 2.38,
+    "kerne": 0.117,
+    "fensterKerne": 0.156,
+    "namen": [
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      0.38
+     ],
+     [
+      "LightStudio-background.exe InvokerPRAID: AD2F1837.OMENLightStudio",
+      0.31
+     ],
+     [
+      "SoftLandingTask.exe -Embedding",
+      0.3
+     ]
+    ],
+    "dienerS": 3.58,
+    "diener": [
+     [
+      "WmiPrvSE.exe",
+      1.42
+     ],
+     [
+      "System",
+      1.11
+     ]
+    ],
+    "geraetS": 3.09,
+    "geraet": [
+     [
+      "svchost.exe",
+      1.56
+     ],
+     [
+      "MsMpEng.exe",
+      1.52
+     ],
+     [
+      "OmenCommandCenterBackground.exe",
+      0.02
+     ]
+    ],
+    "eigenS": 50.45,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-04T03:19:46.093Z",
+   "abdruck": "1a0bddfa0475",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ },
+ "konsumTafel": {
+  "k64d2f22db9d2": "bVXbjpswEP2XPHbLTrgFY2kfTIi0kbpVVmo/YAxjICEQ2RCqVP33iiRsAsm8gMw5nuMzM+bv7IDJDjN63Zq6mvHZt9n3mcEjWYb0kfTr1sz4LExsh1wuLgFCiGUPS3RxaAyUhQSUFeZ7slrdUFG+JmeaClMvXHDoVkJsAAC28N69vU2ppaS0thpUNBDn5PqM+BTYmgwlWdiqc7IrGCn0cMHhHCwWHzFcIwNgQqxjiGALk80kVulYrW2HuAi46NZLIT6nKtMCqbHKojJDXjsNQjXnQzLoPh44GjvrhJSXpK8kYrbtyUFs1NuZbWAqTpWtMaNkzE19h3GAcIrNyBRJ3lgHXUuqrnAZOoGNPHp0Ozu0lrpXhFIik1Ovc6QqIz3SMHcTtbA5/GHTTXe4J41WhfmwqZ06Ad68AQD1qKU8Cz+nGIQzuQgmxL6o0CVnnwDYuxBrcYu461djCAbs+2U96u5A60lik+SF3o8tUx45c5f/eJRpckxJW7vaNF9olwJvLi8TsY7h/NywaMq8HXA4HyKyu6YBBuL9wU9Tq6ZDTVZ2aIfG8cgPfC7E+gHc4H7/Jctl6E6LaZq+2e9lOKHyfY8DvFyG5fHQl9GwTlSUA4lCnKPLl7GYgo8a9xbKTBdKXcGh9BMVPmvYjsrGknXdDMY7bOEiBxeq+6If+1vjvtJCiJefUZb9FtPInmWodTMIlyhdz+MqixkAU1N0oRurwyQf4IEridxnfX4iXVJG46lQASYO7zv0KzZeNLzCcdTJUzNOBfUmV6Y1g8sJetLnT8rSkd5JrHZX4MJjTnhpwehDbEaOrEUcCia6fmRObOzW5tfG/lz1bysmVqNPS3FJeKAEDrpWRX9LQo6tybFsbr+If/8B",
+  "k8efa81db88c4": "lVXLkpswEPwXH5OwYx42QlV7EMtm7YMr3kM+YAQjwMbgksCknMq/p8DGD8glcwFUPTOtVo/4PTtivMeUXnamKmd89mX2bWbwRJYhfSL9sjMzPgti2yGXi0uAEOKjg8U6P9YGilwCyhKzA1mNrikvXuI+TQWJFyw5tO9CbAEAdrBqxS3exevruEwhKamsGhUNRebkLhjxMbAxKUqysFF94ysYKfBwyaEPFolNBNdIAZgQ6whC2MGomMQyeWZu2wEufS7atRDic8wyyZFqq8hLM/S1Ez9Qcz40g3YzydHYWmekrCB9TSJm254cyIadJOkWxuRU0Rjz1Iy5ycJhHCAYY1MyeZzV1lFXksorXAaObyMP24na6bGx1CMjlBKZHGudIZUp6ScOczdWS5vDLzYuuscDabRKzIaiduL4eNcGANSUS9ET71sMxJlc+qPE7lChjUXb24mthFjf/SSitluNwB+wq8t6+GA6sR41NnGW68OzZMojZ+6OdTAZJqStfWXqG9Il35vLy2SsI+ifWxaOM++bG/aGiOzBMMBArCZamkrVLWqy0mMzmMajhb/gIp04zNR4ONxouQynG6g7oz/ScAK1WHgc4OtlUKbnchkL60x5MSRRgHN0+VvkjcEnjQcLZapzpa7gQC5iFfzLrC0VtSWrqh5Ed9jSRQ4ulI8Hfmo/hNg8HKAIxdfke+783HviKcJKpBP+fZdK1wN5idL1PK7aiAEwNUbnurZajLMB7ruSaCLkmXRBKT1PhPIxdnjnzltsvXB4hdOTi8dinHPqRC5NYwaVY/Tk4uKQq3/XzxdmS3ovsdxfE5Yec4LOilEqNmL7IMwPsU5P8MnE/0Y/XG/377crgSPFcNSVyrubEzJsTIZFff+F/PkL"
+ },
+ "sitzung": {
+  "start": "2026-12-04T03:15:14.894Z",
+  "ordner": "sitzung-20261204-041514",
+  "port": 7804,
+  "warten": 0.03,
+  "bootS": 6.5,
+  "grundstellungS": [],
+  "proben": 1,
+  "freigaben": [],
+  "geraet": {
+   "name": "GTX 1060",
+   "adapter": "NVIDIA GeForce GTX 1060",
+   "preis": true
+  },
+  "orte": [
+   {
+    "ort": "hochhaus-dach",
+    "vor": "karte2.mensch.stadt.vertikal#2",
+    "s": 258.8,
+    "takte": 9907,
+    "chunks": 90,
+    "nach": null
+   }
+  ],
+  "wegeTueren": [],
+  "wirt": [
+   {
+    "probe": "karte2.mensch.stadt.vertikal#2",
+    "anders": [
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     588.1,
+     616.9
+    ],
+    "ungemessen": null
+   }
+  ],
+  "ciBlicke": 0,
+  "strom": {
+   "datei": "strom.ndjson",
+   "bilder": 3750,
+   "frameP95": 25.95,
+   "taktP95": 18.23,
+   "vramMax": 253.3,
+   "seiten": 1,
+   "marken": 0,
+   "fehler": 0,
+   "verloren": 0,
+   "ortImDeckel": [],
+   "zapfen": 15,
+   "luecken": 34,
+   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
+  },
+  "fahrtS": 372.9,
+  "minuten": 6.35
+ }
+}
