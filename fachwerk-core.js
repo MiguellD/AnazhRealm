@@ -16620,7 +16620,12 @@
         // pflügt“ (Definition des acre); ein Schnitter schneidet mit der Sichel ½–⅔ acre am Tag = 0,20–0,27 ha, hier die Mitte (Collins,
         // Tools & Tillage 3, 1976–79: Lincoln 1841, „heavy“ ½, „light“ ⅔ acre)
         arbeit: Object.freeze({ pflugHaTag: 0.405, ernteHaTag: 0.235 }),
-        terrasse: Object.freeze({ hangMax: 0.47, bankM: Object.freeze([2.5, 5]), U: 0.75, stufeMaxM: 2, querMax: 0.05 }),
+        // DIE BÖSCHUNG DER ACKERTERRASSE (die Hang-Form, ihr eigenes Band): das Inventar der Ackerterrassen des Kantons Thurgau
+        // (Stiftung Landschaftsschutz Schweiz 2009/10, Begleitheft) zählt 2 275 Böschungen auf gegen 250 km, je Böschung rund 10 m
+        // bis über 500 m lang, 0,5–8 m hoch — die Länge der Bank (ihr Lauf längs der Höhenlinie trägt EINE Böschung) lognormal:
+        // das Mittel 250 km / 2 275 = 110 m, die Spanne 10–500 m die Extreme von 2 275 (σ = ln(500/10) / 2·Φ⁻¹(1 − 1/2 275))
+        terrasse: Object.freeze({ hangMax: 0.47, bankM: Object.freeze([2.5, 5]), U: 0.75, stufeMaxM: 2, querMax: 0.05,
+            boeschung: Object.freeze({ n: 2275, summeM: 250000, minM: 10, maxM: 500 }) }), // prettier-ignore
     });
     // die Normalverteilung Φ(z) (Abramowitz & Stegun 7.1.26, |Fehler| < 1,5·10⁻⁷)
     function flurPhi(z) {
@@ -16632,7 +16637,9 @@
     // DAS MASS DER FELDGRÖSSEN (flur S2): der Abstand nach Kolmogorow–Smirnow zwischen den Flächen `m2` (m²) und der Parzelle des
     // Vorbilds (lognormal, `parzelleM2` · `parzelleSigma`) — 0 gleich, 1 fremd; ohne Fläche 1. Leser: der Wirt (die Sprosse
     // mensch.nahrung.flur S2), gate:settlement Teil AH.
-    function flurKS(m2) {
+    function flurKS(m2, median, sigma) {
+        var med = median > 0 ? median : FLUR_GESETZ.parzelleM2,
+            sig = sigma > 0 ? sigma : FLUR_GESETZ.parzelleSigma;
         var a = (m2 || []).filter(function (v) {
             return v > 0;
         });
@@ -16640,14 +16647,45 @@
         a.sort(function (p, q) {
             return p - q;
         });
-        var F = FLUR_GESETZ,
-            n = a.length,
+        var n = a.length,
             D = 0;
         for (var i = 0; i < n; i++) {
-            var f = flurPhi(Math.log(a[i] / F.parzelleM2) / F.parzelleSigma);
+            var f = flurPhi(Math.log(a[i] / med) / sig);
             D = Math.max(D, f - i / n, (i + 1) / n - f);
         }
         return D;
+    }
+    // DIE FORM DER FLUR UND IHR MASS (flur S2, der Hang wählt die Form): trägt die Bank der Terrasse mehr Fläche als der Pflug,
+    // ist die Flur eine HANG-Flur, gemessen an ihrem Band (die Länge jeder Bank gegen die Böschungen des Thurgauer Inventars,
+    // `terrasse.boeschung`); sonst eine Gewannflur, gemessen an der Parzelle des Vorbilds (`flurKS`). `felder`: die Äcker
+    // {ex, ez, terrasse?}. → { form "hang" | "gewann", ks, ksGewann, ksHang }. Leser: `flurPlan` (mass), der Wirt (`_flurSprosse`).
+    function flurBoeschung() {
+        var B = FLUR_GESETZ.terrasse.boeschung,
+            z0 = 0,
+            z1 = 8;
+        while (z1 - z0 > 1e-6) flurPhi((z0 + z1) / 2) < 1 - 1 / B.n ? (z0 = (z0 + z1) / 2) : (z1 = (z0 + z1) / 2);
+        var s = Math.log(B.maxM / B.minM) / (2 * z0);
+        return { median: (B.summeM / B.n) * Math.exp((-s * s) / 2), sigma: s, minM: B.minM, maxM: B.maxM };
+    }
+    function flurMass(felder) {
+        var gew = [],
+            bank = [],
+            aG = 0,
+            aB = 0;
+        (felder || []).forEach(function (q) {
+            var a = 4 * q.ex * q.ez;
+            if (q.terrasse) {
+                bank.push(2 * q.ex);
+                aB += a;
+            } else {
+                gew.push(a);
+                aG += a;
+            }
+        });
+        var Bb = flurBoeschung(),
+            ksG = flurKS(gew),
+            ksH = flurKS(bank, Bb.median, Bb.sigma);
+        return { form: aB > aG ? "hang" : "gewann", ks: aB > aG ? ksH : ksG, ksGewann: ksG, ksHang: ksH };
     }
     function flurPlan(plan, ox, oz, ctx) {
         var F = FLUR_GESETZ,
@@ -17073,15 +17111,32 @@
                 }
                 off += teilung;
                 if (!L) continue;
-                var ta = L.ta,
-                    tb = L.tb,
-                    M = welt(L.pu + ((ta + tb) / 2) * ru, L.pv + ((ta + tb) / 2) * rv);
-                var parz = { cx: r6(M.x), cz: r6(M.z), phi: r6(phi), ex: r6((tb - ta) / 2), ez: r6(w / 2) };
-                var wi = ((Math.atan2(M.z, M.x) - th) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
-                parz.zelge = Math.min(F.zelgen - 1, Math.floor((wi / (2 * Math.PI)) * F.zelgen));
-                if (rain) parz.rainM = r6(rain);
-                if (terr) parz.terrasse = { bankM: r6(w), stufeM: r6((gm * 100 * w) / (100 - gm * 100 * T.U)), hang: r6(gm) };
-                imGewann.push(parz);
+                // DIE BANK IN IHREN BÖSCHUNGEN (die Hang-Form): längs der Bank je Besitz eine Böschung ihres Bands (`flurBoeschung`,
+                // lognormal), je zwei getrennt vom Rain (2–3 Furchen); trägt der Rest des Laufs die nächste nicht, bleibt er Rain
+                // (Gras am Ende der Bank) — nur ein Lauf, der schon die erste nicht trägt, ist selbst die Böschung. Der Streifen des
+                // Gewanns ist EIN Stück.
+                var stuecke = [[L.ta, L.tb]];
+                if (terr) {
+                    var Bb = flurBoeschung();
+                    for (var tq = L.ta; ; ) {
+                        var lq = lognormal(gauss(B), Bb.median, Bb.sigma, Bb.minM, Bb.maxM);
+                        if (L.tb - tq < lq) break;
+                        if (tq === L.ta) stuecke = [];
+                        stuecke.push([tq, tq + lq]);
+                        tq += lq + furcheM * (F.rainFurchen[0] + Math.floor(B() * (F.rainFurchen[1] - F.rainFurchen[0] + 1)));
+                    }
+                }
+                for (var sq = 0; sq < stuecke.length; sq++) {
+                    var ta = stuecke[sq][0],
+                        tb = stuecke[sq][1],
+                        M = welt(L.pu + ((ta + tb) / 2) * ru, L.pv + ((ta + tb) / 2) * rv);
+                    var parz = { cx: r6(M.x), cz: r6(M.z), phi: r6(phi), ex: r6((tb - ta) / 2), ez: r6(w / 2) };
+                    var wi = ((Math.atan2(M.z, M.x) - th) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+                    parz.zelge = Math.min(F.zelgen - 1, Math.floor((wi / (2 * Math.PI)) * F.zelgen));
+                    if (rain) parz.rainM = r6(rain);
+                    if (terr) parz.terrasse = { bankM: r6(w), stufeM: r6((gm * 100 * w) / (100 - gm * 100 * T.U)), hang: r6(gm) };
+                    imGewann.push(parz);
+                }
             }
             var hofNah = new Map();
             imGewann.forEach(function (p) {
@@ -17115,18 +17170,13 @@
         mass.rainM2 = r6(mass.rainM2);
         mass.randM = r6(mass.randM);
         mass.hoehen = Hm.size;
-        // das Maß der Feldgrößen liest die Äcker des Pflugs (die Bank der Terrasse ist keine Parzelle des Vorbilds, erdbau S3)
-        mass.ks = r6(
-            flurKS(
-                parzellen
-                    .filter(function (q) {
-                        return !q.terrasse;
-                    })
-                    .map(function (q) {
-                        return 4 * q.ex * q.ez;
-                    })
-            )
-        );
+        // das Maß der Feldgrößen an der Form der Flur (`flurMass`: die Gewannflur an der Parzelle des Vorbilds, die Hang-Flur an
+        // den Böschungen ihres Inventars)
+        var fm = flurMass(parzellen);
+        mass.form = fm.form;
+        mass.ks = r6(fm.ks);
+        mass.ksGewann = r6(fm.ksGewann);
+        mass.ksHang = r6(fm.ksHang);
         return { parzellen: parzellen, mass: mass };
     }
     // DER ERDBAU DER FLUR (Karte 2 mensch.nahrung.erdbau S3, rein): je Bank einer Terrasse (`flurPlan`, `terrasse`) ihre ebenen
@@ -19962,6 +20012,7 @@
         flurPlan: flurPlan, // mensch.nahrung.flur S2 — die Flur eines Orts (`ortPlan` Schritt 5: v2.felder · v2.flur)
         flurArbeit: flurArbeit, // mensch.nahrung.hand S3 — wer an welchem Acker arbeitet, am Tag seit der Saat (der Tag der Bewohner)
         flurErdbau: flurErdbau, // mensch.nahrung.erdbau S3 — die ebenen Bänke der Terrassen als Platten des Erdbaus (ortPlan)
+        flurMass: flurMass, // die Form der Flur und ihr Maß (Gewann · Hang) — Leser: der Wirt `_flurSprosse`
         flurKS: flurKS, // mensch.nahrung.flur S2 — der KS-Abstand der Feldgrößen zum Vorbild (die Sprosse, gate:settlement AH)
         // klima-kontinent (stadtklima#1) — die Häuser als Rauigkeit und Kanal des Winds: das Netz der Schluchten je Plan, der Wind darin
         GASSEN_WIND: GASSEN_WIND,
