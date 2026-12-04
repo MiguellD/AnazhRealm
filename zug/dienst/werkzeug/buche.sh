@@ -12,6 +12,10 @@ KO=/c/Users/micha/AnazhRealm-profiband/.claude/worktrees/koordination
 CO="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 say() { echo "$(date +%H:%M:%S) [buche] $*"; }
 PAUSE=10
+# DIE AKTEN DES BUCHS (buch 4.12.): tafel-buch schreibt je Sprosse eine Richter-Akte -tafel.json (GRÜN) oder -tafelrot.json (die ROT-Akte
+# der Nachwache) und löscht eine ROT-Akte, deren Tafeln still oder verwaist sind. Bis hier stufte `ls vision/richter/*-tafel.json` nur die
+# grünen und keine Löschung — im Dienst-Baum lagen 109 ROT-Akten der Nachwache ungebucht. Ein Glob über den Index fasst alle drei.
+stufeTafel() { git -C "$1" add -A -- ':(glob)vision/richter/*-tafel*.json'; }
 # DER BAUM HOLT BEIDE SEITEN AN EINER STELLE, MIT SEITE — Anfang UND Push rufen dieselbe Funktion. Zwei Schritte statt Oktopus
 # (10.11. 22:28: die OMEN pusht dieselbe Mess-Datei getrennt nach koordination und punkte-maschine; traf die Buchung zwischen beide
 # Pushes, fiel der Oktopus an „both added“ und ließ den Baum im Konflikt stehen). Die Messung gehört punkte-maschine: gegen
@@ -87,8 +91,14 @@ selbsttest() {
     rm -f "$o/hooks/pre-receive"
     a=$(veroeffentliche 1/330) || { rot "(4) der Push fällt ohne Abweisung: $a"; return 1; }
     [ "$(g -C "$o" rev-parse koordination)" = "$(g -C "$KO" rev-parse HEAD)" ] && [ "$(g -C "$o" rev-parse punkte-maschine)" = "$(g -C "$KO" rev-parse HEAD)" ] || { rot "(4) der Ursprung trägt den Kopf des Baums nicht"; return 1; }
+    # (5) die Akten des Buchs: eine neue ROT-Akte, eine neue GRÜNE und eine gelöschte ROT-Akte werden gestuft, eine Welt-Akte nicht
+    mkdir -p "$KO/vision/richter/welt" && echo r >"$KO/vision/richter/a.1.alt-tafelrot.json" && g -C "$KO" add -A && g -C "$KO" commit -q -m alt &&
+        rm "$KO/vision/richter/a.1.alt-tafelrot.json" && echo r >"$KO/vision/richter/b.2.neu-tafelrot.json" && echo g >"$KO/vision/richter/c.3.neu-tafel.json" &&
+        echo w >"$KO/vision/richter/welt/c.3.neu-radeon-tafel.json" && stufeTafel "$KO" || { rot "(5) Fixtur oder Stufe fällt"; return 1; }
+    a=$(g -C "$KO" diff --cached --no-renames --name-status | tr '\t\n' ' ;')
+    [ "$a" = "D vision/richter/a.1.alt-tafelrot.json;A vision/richter/b.2.neu-tafelrot.json;A vision/richter/c.3.neu-tafel.json;" ] || { rot "(5) gestuft ist nicht genau ROT neu, GRÜN neu und ROT gelöscht: $a"; return 1; }
     rm -rf "$t"
-    echo "buche.sh SELBSTTEST GRÜN (hole mit Seite, Streit beim Namen, Push-Wand)"
+    echo "buche.sh SELBSTTEST GRÜN (hole mit Seite, Streit beim Namen, Push-Wand, Akten des Buchs: ROT neu, GRÜN neu, ROT gelöscht)"
 }
 [ "${1:-}" = "--selbsttest" ] && { selbsttest; exit $?; }
 if [ "${1:-}" = "--warte" ]; then
@@ -161,7 +171,8 @@ K2Z=$(printf '%s' "$K2" | sed -E 's/^KARTE 2: ([0-9]+) von.*/\1/')
 say "$K2"
 printf '%s\n' "$k2" | grep -E 'heute [0-9]+ → [0-9]+' | cut -c1-200 | while IFS= read -r z; do say "Karte 2 bewegt:$z"; done
 sed -i "\$ s/\$/ karte2=$K2Z/" "$KO/zug/budget.txt"
-git -C "$KO" add -A meisterkarte-quelle MEISTERKARTE.md meisterkarte.json meisterkarte.html zug/budget.txt vision/meisterkarte-2.json vision/meisterkarte-2.html vision/karte-2-stand.json $(cd "$KO" && ls vision/richter/*-tafel.json 2>/dev/null) 2>/dev/null
+git -C "$KO" add -A meisterkarte-quelle MEISTERKARTE.md meisterkarte.json meisterkarte.html zug/budget.txt vision/meisterkarte-2.json vision/meisterkarte-2.html vision/karte-2-stand.json 2>/dev/null
+stufeTafel "$KO" 2>/dev/null || say "ROT: die Akten des Buchs (vision/richter/*-tafel*.json) lassen sich nicht stufen"
 git -C "$KO" commit -q -m "Meisterkarte $S am Kopf ${KOPF:0:8} (V$V) · Karte 2 $K2Z von 1718: Buchung aus allen Mess-Dateien und Akten (buche.sh)" -m "$CO" || say "nichts zu committen"
 veroeffentliche "$S" || exit 1
 say "GEBUCHT $S am Kopf ${KOPF:0:8} · $K2 — Artifact: meisterkarte.html veröffentlichen"
