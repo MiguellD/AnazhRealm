@@ -856,6 +856,23 @@ function planktonUrteil(quelle, kern) {
     const ref = G.planktonRef("see");
     if (JSON.stringify(optik(ref)) !== JSON.stringify(optik())) v.push("die Optik verlässt am Band (chl = chlRef) ihre Bytes");
     if (!(optik(4 * ref).c[1] > optik(ref).c[1] * 1.2)) v.push(`das Plankton trübt den See nicht: c(550) ${optik(ref).c[1].toFixed(3)} → ${optik(4 * ref).c[1].toFixed(3)} 1/m bei 4 × chlRef`);
+    // DAS MEER IST CASE 1 (meer-klar): seine Sicht folgt seinem Chlorophyll — die Secchi-Tiefe des Gesetzes Γ/(c + K_d) bei 550 nm
+    // (Γ 5,5) liegt an Chl 0,3 … 10 mg/m³ binnen ±25 % am gedruckten Band (Morel et al. 2007, Gl. 17; gemessen 0,92 … 1,08 — im
+    // klaren Ende weicht der EINE 550-nm-Kanal von der photopischen Faltung ab: 0,79 bei 0,1, 0,61 bei 0,03, OFFEN), und die Trophie des Meers ist der offene Ozean
+    // des Gesetzes (`planktonAnker` = Jahresmittel der Säule 3 682 m), nie ein Band
+    const A = G.GEWAESSER_OPTIK.arten.meer;
+    const meer = (chl) => G.gewaesserOptik("meer", (salz) => SG.medium("wasser", salz), SG.KANAL.map((l) => l * 1e9), 1, 0.008, chl);
+    aus.meer = [0.3, 1, 3, 10].map((chl) => {
+        const o = meer(chl);
+        const sd = A.gamma / (o.c[1] + o.kd[1]);
+        const soll = G.secchiFall1("meer", chl);
+        if (!(soll > 0 && Math.abs(Math.log(sd / soll)) <= Math.log(1.25)))
+            v.push(`das Meer ist kein Case 1: bei Chl ${chl} sieht es ${sd.toFixed(1)} m gegen ${soll && soll.toFixed(1)} m (Morel 2007, ±25 %)`);
+        return [chl, Math.round((sd / soll) * 1000) / 1000];
+    });
+    const offen = G.planktonJahr(-50.5 * RAD, 0.4091, 3682, 0, g).mittel;
+    const anker = G.planktonAnker("meer", -50.5 * RAD, 0.4091, g);
+    if (!(Math.abs(anker / offen - 1) < 1e-9)) v.push(`die Trophie des Meers ist ${anker} mg/m³, nicht der offene Ozean des Gesetzes ${offen.toFixed(3)}`);
     if (stammLib.fehlt("_wasserMedium", /\.planktonTyp\(/, quelle)) v.push("der Wirt ohne Plankton: `_wasserMedium` liest `planktonTyp` nicht");
     if (stammLib.fehlt("_dayNightApplyLuft", /this\._wasserTypTakt\(\)/, quelle)) v.push("der Wasser-Stoff folgt dem Plankton nicht (`_dayNightApplyLuft` ruft `_wasserTypTakt` nicht)");
     return { v, aus };
@@ -1566,8 +1583,10 @@ function selbsttest() {
         const m = planktonUrteil((t) => t.replace(/\.planktonTyp\(/g, ".planktonRef("));
         const f = planktonUrteil(null, (G) => Object.assign({}, G, { planktonJahr: (b, n, t, z, g) => { const J = G.planktonJahr(b, n, t, z, g); const c = new Float64Array(J.chl.length).fill(J.mittel); return { chl: c, h: J.h, mittel: J.mittel }; } })); // prettier-ignore
         const w = planktonUrteil(null, (G) => Object.assign({}, G, { planktonJahr: (b, n, t, z, g) => { if (!(g > 0)) throw new Error("keine Schwere der Welt (g)"); return G.planktonJahr(b, n, t, z, g); } })); // prettier-ignore
-        const ok = !p.v.length && m.v.some((x) => x.startsWith("der Wirt ohne Plankton")) && f.v.some((x) => x.startsWith("keine Blüte")) && w.v.some((x) => x.startsWith("das Gesetz wirft")); // prettier-ignore
-        console.log(`  ${ok ? "✅" : "❌"} B12 PLANKTON an der Quelle: ${p.v.join(" · ") || `Blüte 50,5° S im Monat ${p.aus[-50.5].monat} (×${p.aus[-50.5].hub}), 50° N im Monat ${p.aus[50].monat}, Streuschicht-Hub ${p.aus.hubM} m`} · Mutante Wirt ohne Plankton → ${m.v.find((x) => x.startsWith("der Wirt")) ? "ist ROT" : "blieb grün"} · Mutante Jahr ohne Jahreszeit → ${f.v.find((x) => x.startsWith("keine Blüte")) ? "ist ROT" : "blieb grün"} · Mutante Wurf bei g = 0 → ${w.v.find((x) => x.startsWith("das Gesetz wirft")) ? "ist ROT" : "blieb grün"}`); // prettier-ignore
+        // die Mutante „das Meer am Ostsee-Band“ (bis meer-klar: Chl 2,22 aus dem Band jedes Meers, die Optik liest sein Chlorophyll nicht)
+        const o = planktonUrteil(null, (G) => Object.assign({}, G, { gewaesserOptik: (a, s, k, q, ko, chl) => G.gewaesserOptik(a, s, k, q, ko, a === "meer" ? 2.22 : chl) })); // prettier-ignore
+        const ok = !p.v.length && m.v.some((x) => x.startsWith("der Wirt ohne Plankton")) && f.v.some((x) => x.startsWith("keine Blüte")) && w.v.some((x) => x.startsWith("das Gesetz wirft")) && o.v.some((x) => x.startsWith("das Meer ist kein Case 1")); // prettier-ignore
+        console.log(`  ${ok ? "✅" : "❌"} B12 PLANKTON an der Quelle: ${p.v.join(" · ") || `Blüte 50,5° S im Monat ${p.aus[-50.5].monat} (×${p.aus[-50.5].hub}), 50° N im Monat ${p.aus[50].monat}, Streuschicht-Hub ${p.aus.hubM} m`} · Mutante Wirt ohne Plankton → ${m.v.find((x) => x.startsWith("der Wirt")) ? "ist ROT" : "blieb grün"} · Mutante Jahr ohne Jahreszeit → ${f.v.find((x) => x.startsWith("keine Blüte")) ? "ist ROT" : "blieb grün"} · Mutante Wurf bei g = 0 → ${w.v.find((x) => x.startsWith("das Gesetz wirft")) ? "ist ROT" : "blieb grün"} · Meer Case 1 Sicht ÷ Morel ${p.aus.meer ? p.aus.meer.map((x) => x.join(":")).join(" ") : "—"} · Mutante Meer am Ostsee-Band → ${o.v.find((x) => x.startsWith("das Meer ist kein")) ? "ist ROT" : "blieb grün"}`); // prettier-ignore
         if (!ok) fehler.push("B12 PLANKTON: " + (p.v[0] || "eine Mutante fiel nicht"));
     }
     // B13 NETZ an der Quelle (ohne Browser): der Schwarm folgt der Primärproduktion über die Provinzen Rythers, der Wirt und der

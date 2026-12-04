@@ -535,12 +535,12 @@ hauptLauf(async () => {
                         await null; // DER BODEN-STROM (Kappe 3 Stück): bis zur Frist darüber, im selben Frame danach nur die Kappe
                         const strom = (ms = 1e9, n = 3) => { const n0 = aus9.stromBau; Object.assign(st, { voxelChunks: new Map(), _voxelStreamBudgetMs: ms, _voxelStreamMaxPerFrame: n }); r._tickVoxelChunkStreaming({ x: 0, y: 0, z: 0 }); return aus9.stromBau - n0; }; // prettier-ignore
                         [aus9.strom, aus9.stromGleich] = [strom(), strom()];
-                        // RING-BODEN und FERN-RING (Lade-Takt, K60) nach der Frist: der Ring springt auf den Boden (`_ringWaechst`), der Fern-Ring fliegt (Selbsttest: die Drossel des Spiels)
+                        // RING-BODEN und FERN-RING (Lade-Takt, K60) nach der Frist: der Ring springt an sein Ziel (`_ringWaechst`), der Fern-Ring fliegt (Selbsttest: die Drossel des Spiels)
                         const zst = Object.assign(Object.create(st), { renderer: {}, chunkRingRadius: 4, _activeRingRadius: null, voxelMeshPending: new Set([1]) }); // prettier-ignore
                         r._ringWaechst.call(Object.assign(Object.create(r), { state: zst, _ladeTakt: () => !selbst }));
                         r._ladeTakt = () => !selbst;
                         st.fernRing = { flug: 0, auftrag: 0, cursor: 0, totalVerts: AnazhRealm.FERN_RING.scheibe * 40, einhaengen: [], gen: 0, anchorX: 0, anchorZ: 0 }; // prettier-ignore
-                        Object.assign(aus9, { ring: zst._activeRingRadius, ringSoll: AnazhRealm.RING_EXIST_FLOOR, fern: (r._fernRingRefresh(), st.fernRing.flug), fernKappe: AnazhRealm.FERN_RING.scheibenImFlug }); // prettier-ignore
+                        Object.assign(aus9, { ring: zst._activeRingRadius, ringSoll: zst.chunkRingRadius, fern: (r._fernRingRefresh(), st.fernRing.flug), fernKappe: AnazhRealm.FERN_RING.scheibenImFlug }); // prettier-ignore
                         await null; // DER BODEN-STROM an der ms-Kappe (4 ms, Stück frei): bis zur Frist darüber, danach im selben Frame nur sie
                         [aus9.stromMs, aus9.stromMsGleich] = [strom(4, 1e9), strom(4, 1e9)];
                         // DER NAH-GANG außerhalb des Lade-Takts: 30 Ladende, die auf die Ankunfts-Generation warten, verbrauchen keinen Versuch,

@@ -3508,7 +3508,7 @@ class AnazhRealm_gelaende_boden {
     // DER RING IST EXISTENZ (Lehre 13): der aktive Ring wächst bis zu seinem Ziel (`chunkRingRadius`, der Regler des Spielers
     // unter dem Holz-Deckel), eine Schale, sobald die jetzige steht (gebaut, kein Rückstau, das Gras nach) — nie an Bildrate
     // oder Regler und nie zurück unter Last (Gebot 7: die Kosten tragen Schirm und Änderung, nie die Größe der Welt). Unter
-    // dem Ladeschirm springt er auf den Boden des ersten Weltbilds (`RING_EXIST_FLOOR`), die Arbeit trägt der Strom; headless
+    // dem Ladeschirm springt er an sein Ziel (der Blick des ersten Bilds), die Arbeit trägt der Strom; headless
     // steht er sofort am Ziel. Der Strom ruft ihn je Takt (prio 0). Bis hierher wuchs er im Aktuator des PID: über dem Boden
     // nur bei anhaltendem Kopfraum (frameMs < 13 ms, an 60 Hz nie) und gar nicht bei ruhendem Regler (`__weltStehtNach`) —
     // die Mess-Wiese stand auf der Radeon mit Ring 2 von 4 und 89–95 Streu-Kontakten (gelaende.K5#2).
@@ -3524,7 +3524,11 @@ class AnazhRealm_gelaende_boden {
         const ziel = Math.max(1, Math.min(12, st.chunkRingRadius || 4));
         let ring = Math.min(ziel, st._activeRingRadius ?? AnazhRealm.RING_RAMP_START);
         if (st.renderer && st.renderer._isHeadlessNull) ring = ziel;
-        else if (this._ladeTakt()) ring = Math.max(ring, Math.min(ziel, AnazhRealm.RING_EXIST_FLOOR));
+        // DER RING DES ERSTEN BILDS IST SEIN ZIEL (same.preis P1): unter dem Ladeschirm springt er ganz — der Blick steht mit
+        // seinem Laub-Rand (`_laubRand`, ring+1 Schalen), bevor das Bild weicht. Bis hier sprang er auf RING_EXIST_FLOOR, und
+        // Schale 3–4 kam erst nach dem Bild: Radeon, Meister-Welt 4.12. 17:58, Weltbild nach 18,5 s mit Ring 2, danach Ring 4 bei
+        // t 56 s und 264 Bäume im Blick offen bis über t 100 s (der Laub-Rand 129,6 → 216 m, die EINE Scheibe je Bild)
+        else if (this._ladeTakt()) ring = ziel;
         else if (
             ring < ziel &&
             st._nachlauf == null &&
