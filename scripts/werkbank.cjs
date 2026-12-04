@@ -4837,6 +4837,55 @@ async function folgeSchritt(lebt, von) {
 // nach punkte-maschine — nur an einem sauberen Kopf von origin/welt oder origin/main (`gelandet`: liegt er schon im main), der Preis
 // aus derselben Welt (`punkte.cjs welt-preis` im pm-Baum). Ein Grund ohne Akte steht je Kopf und Wortlaut EINMAL in der Zeile.
 const tafelGemeldet = new Set();
+// DER BILD-POSTEN DES BLIND-RICHTERS (koordinator 4.12., Kopf 10: 346 Sprossen der Karte 2 tragen einen Blind-Teil, `tafel-buch`
+// hält sie bis zur Akte des Blind-Richters — und kein Bild kam passiv): trägt eine neue Ort-Akte der Folge den Blind-Teil ihrer
+// Wortliste (`tafel.blind`) und steht die Welt an ihrem Ort, nimmt die Folge mit dem Weg von `blick` EIN Bild (kein Akt, kein Türhalt,
+// keine Kamera) und legt es mit Kopf, Ort, Pose, Uhr der Welt und der Referenz (referenz/TAFEL.md am Zweig koordination: die Ordner,
+// die die Leiter richten) als Posten nach artifacts/werkbank/blind-posten/<leiter>.<n>/ — dort liest ihn der Blind-Richter
+// (vision/pruefer/paare.cjs `--spiel`). Die Akte trägt Pfad, Hash und Maße des Postens. Ein Ort ohne Lage (ein Name statt x,z) oder
+// mehr als BLIND_POSTEN.nahM neben dem Spieler bekommt keinen Posten — beim Namen
+const BLIND_POSTEN = Object.freeze({ nahM: 32, dir: "blind-posten", referenz: "origin/koordination:referenz/TAFEL.md" });
+function referenzFuer(tafelMd, leiter) {
+    const aus = [];
+    for (const z of String(tafelMd || "").split("\n")) {
+        const c = z.split("|").map((x) => x.trim());
+        const ordner = /^`([^`]+)`$/.exec(c[1] || "");
+        if (ordner && (c[5] || "").split(/\s*·\s*/).includes(leiter)) aus.push(`referenz/bogen/${ordner[1]}.jpg`);
+    }
+    return aus;
+}
+async function blindPosten(akten, k, k8, geraet) {
+    const blind = akten.filter((a) => a.akte.tafel && Array.isArray(a.akte.tafel.blind) && a.akte.tafel.blind.length);
+    if (!blind.length) return [];
+    const zahlen = (s) => (String(s || "").match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+    const [px, pz] = zahlen(k.ort);
+    const amOrt = (a) => {
+        const z = zahlen(a.akte.welt.ort);
+        if (z.length < 2) return a.akte.welt.ort ? `der Ort „${a.akte.welt.ort}“ nennt keine Lage` : null;
+        const d = Math.hypot(z[z.length - 2] - px, z[z.length - 1] - pz);
+        return d <= BLIND_POSTEN.nahM ? null : `der Ort ${a.akte.welt.ort} liegt ${Math.round(d)} m neben dem Spieler`;
+    };
+    const hier = blind.filter((a) => !amOrt(a));
+    const zeilen = blind.filter((a) => amOrt(a)).map((a) => `${a.id} kein Bild-Posten — ${amOrt(a)}`);
+    if (!hier.length) return zeilen;
+    const t0 = Date.now();
+    const pose = await leseRuf("const c = r.state.camera; const d = c.getWorldDirection(new THREE.Vector3()); return { kamera: c.position.toArray().map((v) => +v.toFixed(2)), blick: d.toArray().map((v) => +v.toFixed(3)), fov: c.fov, gier: +r.state.yaw.toFixed(3), nick: +r.state.pitch.toFixed(3), uhr: +r.state.timeOfDay.toFixed(4), saison: r.state.season, wetter: r.state.weather };").then((t) => t.ergebnis); // prettier-ignore
+    const jpg = await blickNehmen({ blind: true });
+    const ms = Date.now() - t0;
+    const sha = require("crypto").createHash("sha256").update(jpg).digest("hex");
+    const md = gitRuf("show", BLIND_POSTEN.referenz);
+    const name = `${k8}-${geraet}-${px}_${pz}-${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}`;
+    for (const a of hier) {
+        const dir = ablage(BLIND_POSTEN.dir, `${a.akte.leiter}.${a.akte.sprosse}`);
+        fs.mkdirSync(dir, { recursive: true });
+        const posten = { leiter: a.akte.leiter, sprosse: a.akte.sprosse, sha: a.akte.sha, geraet, ort: a.akte.welt.ort || k.ort, spieler: k.ort, pose, blind: a.akte.tafel.blind, urteil: a.akte.tafel.urteil, referenz: md.status === 0 ? referenzFuer(md.stdout, a.akte.leiter) : [], bild: { datei: name + ".jpg", sha256: sha, bytes: jpg.length, ms, quelle: "werkbank blick (Page.captureScreenshot, kein Akt)" } }; // prettier-ignore
+        fs.writeFileSync(path.join(dir, name + ".jpg"), jpg);
+        fs.writeFileSync(path.join(dir, name + ".json"), JSON.stringify(posten, null, 1));
+        a.akte.blindPosten = { datei: path.relative(root, path.join(dir, name + ".jpg")).split(path.sep).join("/"), sha256: sha, bytes: jpg.length, ms, pose, referenz: posten.referenz }; // prettier-ignore
+        zeilen.push(`${a.id} BILD-POSTEN ${a.akte.blindPosten.datei} (${Math.round(jpg.length / 1024)} KB, ${ms} ms, kein Akt) · Blind: ${a.akte.tafel.blind.join(" · ").slice(0, 80)} · Referenz ${posten.referenz.join(", ") || "keine in referenz/TAFEL.md"}`); // prettier-ignore
+    }
+    return zeilen;
+}
 async function folgeTafel(pm, geraet, uhr) {
     const T = require("./lib/tafel-akte.cjs");
     const sag = (was) => (tafelGemeldet.has(was) ? null : (tafelGemeldet.add(was), console.log(`FOLGE ${uhr()} TAFEL: ${was}`)));
@@ -4889,6 +4938,8 @@ async function folgeTafel(pm, geraet, uhr) {
             ? { fehlt: "das Fenster brach: " + F.brach.join(" · "), fenster: { ...F, vram_mb: pe.vram_mb, heap_mb: pe.heap_mb } }
             : { preis: { bild_p95_ms: F.bild_p95_ms, bild_max_ms: F.bild_max_ms, bilder: F.bilder, sekunden: F.sekunden, vram_mb: pe.vram_mb, heap_mb: pe.heap_mb, fenster: { sauber: true }, quelle: "passiv: der Bild-Zeit-Ring der Welt (" + F.sekunden + " s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt" } }; // prettier-ignore
     for (const a of neu) a.akte.preis = p.preis || { fehlt: p.fehlt || "der Ring ohne Preis", ...(p.fenster ? { fenster: p.fenster } : {}) };
+    // der Bild-Posten des Blind-Richters (nach dem Preis: das Bild bricht kein Fenster, es ist kein Akt); reißt er, steht der Grund
+    for (const z of await blindPosten(neu, k, k8, geraet).catch((e) => [`kein Bild-Posten — ${e.message}`])) console.log(`FOLGE ${uhr()} TAFEL ${z}`); // prettier-ignore
     const s = T.schiebe(folgeGit(root), neu, { nachricht: `tafel: ${neu.map((a) => a.id).join(" · ")} GRÜN am ${k8}${gelandet ? " (gelandet)" : " (welt)"} · ${geraet} · Preis ${p.preis ? "p95 " + p.preis.bild_p95_ms + " ms" : "fehlt"}` }); // prettier-ignore
     if (s.fehler) return console.log(`FOLGE ${uhr()} TAFEL ROT: ${s.fehler}`);
     for (const a of neu) tafelGemeldet.add(a.datei);
@@ -5140,6 +5191,10 @@ async function folgeBefehl() {
             }
         }
         f.push(...require("./lib/tafel-akte.cjs").selbsttest().map((x) => "Tafel-Akte: " + x));
+        // die Referenz des Bild-Postens: die Ordner aus referenz/TAFEL.md, deren Spalte „richtet“ die Leiter nennt — nie ein Teilwort
+        const rt = "| Ordner | a | b | c | richtet |\n|---|---|---|---|---|\n| `gebaeude-epoche` | x | y | z | mensch.bau.huelle · mensch.stadt.form |\n| `licht` | x | y | z | erleben.bild.nacht |"; // prettier-ignore
+        const rz = [referenzFuer(rt, "mensch.bau.huelle").join(","), referenzFuer(rt, "mensch.bau").length, referenzFuer(rt, "erleben.bild.nacht").join(",")].join(" | "); // prettier-ignore
+        if (rz !== "referenz/bogen/gebaeude-epoche.jpg | 0 | referenz/bogen/licht.jpg") f.push("referenzFuer: " + rz);
         // die Helligkeit des Blicks: ein PNG je Filter (0 · 1 Sub · 2 Up · 3 Mittel · 4 Paeth) liest dieselben Pixel; ein schwarzes
         // Bild liegt unter BLICK_SCHWARZ, ein graues (Luma 128) darüber
         const pngAus = (pix, W, H, filter) => {
