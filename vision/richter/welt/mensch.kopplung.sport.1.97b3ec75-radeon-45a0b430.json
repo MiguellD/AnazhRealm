@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "97b3ec75d82333f6c4a48665de886ba6b1d6e9fb",
+ "gelandet": false,
+ "datum": "2026-12-04T18:56:06.598Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "1939795180",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "anteil_spiel_min_pct": 6.69,
+   "anteil_spiel_max_pct": 6.69
+  },
+  "soll": [
+   {
+    "wort": "anteil_spiel_min_pct",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "%"
+   },
+   {
+    "wort": "anteil_spiel_max_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "9635b991bc91",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "1939795180",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.kopplung.sport S1: anteil_spiel_min_pct 6.69 (≥ 5) · anteil_spiel_max_pct 6.69 (≤ 15) · am Ort 1939795180 · Akt 99 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 11, wald 651, karten 20, spiegel 24, blende 25, spielZeit 921 s)",
+  "fenster": {
+   "bild_p95_ms": 247.2,
+   "bild_max_ms": 342.33,
+   "bilder": 562,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 11, wald 651, karten 20, spiegel 24, blende 25, spielZeit 921 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 11, wald 651, karten 20, spiegel 24, blende 25, spielZeit 921 s)",
+    "Akt 111 AnazhRealm-leib-ruhe · probe",
+    "Akt 110 tag · eval",
+    "Akt 109 tag · eval"
+   ],
+   "vram_mb": 240.5,
+   "heap_mb": 387.1
+  }
+ }
+}

@@ -1,0 +1,85 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "1e9dc2b331127965cef3103c479f881d0312517b",
+ "gelandet": false,
+ "datum": "2026-12-04T18:57:05.457Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-1168,-652",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.18
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "-1168,-652",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.18 (≤ 0.25) · am Ort -1168,-652 · Akt 72 tag",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 1, wald 31, karten 20, spiegel 17, dorf 15, horizont 16, spielZeit 966 s)",
+  "fenster": {
+   "bild_p95_ms": 242.62,
+   "bild_max_ms": 5377.33,
+   "bilder": 519,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 1, wald 31, karten 20, spiegel 17, dorf 15, horizont 16, spielZeit 966 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 1, wald 31, karten 20, spiegel 17, dorf 15, horizont 16, spielZeit 966 s)",
+    "Akt 118 flur · eval",
+    "Akt 117 flur · eval",
+    "Akt 116 meister · umstellen dorf",
+    "Akt 112 flur · eval",
+    "Akt 111 AnazhRealm-leib-ruhe · probe"
+   ],
+   "vram_mb": 240,
+   "heap_mb": 509.9
+  }
+ },
+ "blindPosten": {
+  "datei": "artifacts/werkbank/blind-posten/mensch.nahrung.flur.2/1e9dc2b3-radeon--1168_-652-20261204T185718.jpg",
+  "sha256": "97bffb8df20aaca17ca68c8d9c6db5b7cddb5ccf29dda82c93ee8b0c04b38fef",
+  "bytes": 898493,
+  "ms": 9322,
+  "pose": {
+   "kamera": [
+    -1168,
+    134.95,
+    -652
+   ],
+   "blick": [
+    0,
+    0,
+    1
+   ],
+   "fov": 75,
+   "gier": 0,
+   "nick": 0,
+   "uhr": 0.5009,
+   "saison": "summer",
+   "wetter": "sunny"
+  },
+  "referenz": []
+ }
+}

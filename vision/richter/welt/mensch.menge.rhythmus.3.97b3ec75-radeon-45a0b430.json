@@ -1,0 +1,65 @@
+{
+ "leiter": "mensch.menge.rhythmus",
+ "sprosse": 3,
+ "sha": "97b3ec75d82333f6c4a48665de886ba6b1d6e9fb",
+ "gelandet": false,
+ "datum": "2026-12-04T18:56:06.598Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "1939795180",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "pendeldistanz_zensus_ks": null,
+   "saaten_ks_gehalten_anteil": null
+  },
+  "soll": [
+   {
+    "wort": "pendeldistanz_zensus_ks",
+    "richtung": "≤",
+    "soll": 0.15,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten_ks_gehalten_anteil",
+    "richtung": "≥",
+    "soll": 0.8,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "755b3cb8b9f6",
+  "wort": "plan/worte.json",
+  "wo": "1939795180",
+  "saat": "anazh-realm-seed",
+  "urteil": "UNANWENDBAR",
+  "unanwendbar": [
+   "pendeldistanz_zensus_ks"
+  ],
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "UNANWENDBAR mensch.menge.rhythmus S3: das Maß ist an dieser Saat nicht anwendbar (pendeldistanz_zensus_ks) · pendeldistanz_zensus_ks ohne Zahl (≤ 0.15) · saaten_ks_gehalten_anteil ohne Zahl (≥ 0.8) · am Ort 1939795180 · Akt 74 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 11, wald 651, karten 20, spiegel 24, blende 25, spielZeit 921 s)",
+  "fenster": {
+   "bild_p95_ms": 247.2,
+   "bild_max_ms": 342.33,
+   "bilder": 562,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 11, wald 651, karten 20, spiegel 24, blende 25, spielZeit 921 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 11, wald 651, karten 20, spiegel 24, blende 25, spielZeit 921 s)",
+    "Akt 111 AnazhRealm-leib-ruhe · probe",
+    "Akt 110 tag · eval",
+    "Akt 109 tag · eval"
+   ],
+   "vram_mb": 240.5,
+   "heap_mb": 387.1
+  }
+ }
+}

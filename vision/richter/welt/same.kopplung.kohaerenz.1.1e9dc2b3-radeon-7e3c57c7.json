@@ -1,0 +1,58 @@
+{
+ "leiter": "same.kopplung.kohaerenz",
+ "sprosse": 1,
+ "sha": "1e9dc2b331127965cef3103c479f881d0312517b",
+ "gelandet": false,
+ "datum": "2026-12-04T18:57:57.644Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-1168,-720",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "wasserlaeufe_bergab_senke_meer_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "wasserlaeufe_bergab_senke_meer_pct",
+    "richtung": "≥",
+    "soll": 95,
+    "einheit": "%"
+   }
+  ],
+  "richter": "fb4a8e232ef5",
+  "wort": "plan/worte.json",
+  "wo": "-1168,-720",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN same.kopplung.kohaerenz S1: wasserlaeufe_bergab_senke_meer_pct 100 (≥ 95) · am Ort -1168,-720",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 4, wald 1743, karten 8, spiegel 13, horizont 1, zeichnung 1, leute 47, spielZeit 989 s)",
+  "fenster": {
+   "bild_p95_ms": 354.47,
+   "bild_max_ms": 16139.96,
+   "bilder": 317,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 4, wald 1743, karten 8, spiegel 13, horizont 1, zeichnung 1, leute 47, spielZeit 989 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 4, wald 1743, karten 8, spiegel 13, horizont 1, zeichnung 1, leute 47, spielZeit 989 s)",
+    "der Ring trägt nur 55.6 s (der Ring ist voll)",
+    "Akt 122 wetter · eval",
+    "Akt 121 flur · bild",
+    "Akt 120 flur · eval",
+    "Akt 119 meister · umstellen",
+    "Akt 118 flur · eval"
+   ],
+   "vram_mb": 286,
+   "heap_mb": 757.4
+  }
+ }
+}
