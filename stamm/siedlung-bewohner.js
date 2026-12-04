@@ -2587,13 +2587,16 @@ class AnazhRealm_siedlung_bewohner {
     // DIE VORLAGEN DER GESTALTEN im Faden (der Mensch-Ofen der Foundry, nah zuerst — nie ein Guss im Haupt-Faden): je Stufe
     // EIN Auftrag; die Antwort legt die Vorlage `fest` ins Memo (die Geburt bindet sie, `_bewohnerFort` gibt sie frei).
     // Die Vorlagen des Leib-Raums (Stufen 2 und 3, `_bewohnerRaeume`) gehen denselben Weg.
+    // (das Memo der Güsse `_tierOfenMemo` gehört dem Leib-Buch, `_ofenVorlage` legt es an und füllt es — dieses Buch liest es nur.
+    // Bis hier legte es das Memo auch selbst an, und der Tausch dieses Buchs hielt es für sein Erzeugnis: „alt bleibt …
+    // AnazhRealm._tierOfenMemo (30)“, jeder Schub von siedlung-bewohner.js stand an jeder folgenden Welt ROT)
     _bewohnerVorlagen(S, wo) {
-        const memo = AnazhRealm._tierOfenMemo || (AnazhRealm._tierOfenMemo = new Map());
+        const memo = AnazhRealm._tierOfenMemo;
         for (const [G, stufe0] of [...S.gestalten.map((G) => [G, 0]), ...S.raeume.map((R) => [R, 2])])
             for (let i = 0; i < G.keys.length; i++) {
                 const key = G.keys[i];
                 const lod = stufe0 + i;
-                if (G.bestellt[i] || memo.has(key)) continue;
+                if (G.bestellt[i] || (memo && memo.has(key))) continue;
                 G.bestellt[i] = true;
                 this._foundryRequest(
                     "mensch",
