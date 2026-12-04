@@ -2509,6 +2509,7 @@ class AnazhRealm {
     // reist: recipes.json), sonst für jede Glut (Brenn-Fläche > 0) das Herdfeuer des Gesetzbuchs, sonst für ein Haus mit wachem
     // Glas (`_fensterVon`, nacht-fenster-glas) das Fenster des Gesetzbuchs. null: keine Leuchtquelle.
     _lichtDatum(entry) {
+        if (entry && entry._netz && this._laterneDunkel(entry)) return null; // die Leitung getrennt: kein Licht (mensch.netz.stoffwechsel S1)
         const FC = globalThis.__fachwerkCore;
         const L = this._lichtDatumDerGestalt(entry);
         if (L) return L;

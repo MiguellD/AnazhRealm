@@ -77,6 +77,7 @@ class AnazhRealm_siedlung_ort {
     }
 
     _tickHausTueren(currentTime) {
+        this._netzMessungLesen(); // die Trennung einer Leitung wartet auf das Dunkel (mensch.netz.stoffwechsel S1), je Takt
         const st = this.state;
         const pm = st.playerMesh;
         if (!pm || !Array.isArray(st.architectures)) return;
@@ -625,8 +626,10 @@ class AnazhRealm_siedlung_ort {
         return new Set(Object.keys(FC.LEUCHTEN_SORTE).map((s) => FC.leuchteGestalt(s, true) + "_dorf"));
     }
     // Die Laterne des Plans steht: Same je Siedlung und Nummer `k`, gedreht nach ihrem Plan (`th`).
+    // Brennt sie Gas oder Strom, hängt sie am Netz ihres Orts (`_ortNetz`, mensch.netz.stoffwechsel S1): der Eintrag kennt
+    // seine Laterne des Plans und das Netz, das Netz seinen Eintrag (die Trennung findet ihn).
     _dorfLaterneSetzen(plan, l, ort, k, so) {
-        return this.spawnArchitecture(
+        const e = this.spawnArchitecture(
             ort.typ,
             { x: ort.x, y: ort.y, z: ort.z },
             {
@@ -637,6 +640,98 @@ class AnazhRealm_siedlung_ort {
                 ausGesetz: true,
             }
         );
+        const N = e && so && so.key && AnazhRealm.ORT_NETZ.medium[l.sorte] ? this._ortNetz(plan) : null;
+        if (N && N.alle.has(l)) [e._netz, e._netzLaterne, N.key] = [N, l, so.key], N.eintraege.set(l, e); // prettier-ignore
+        return e;
+    }
+    // DAS NETZ EINES PLANS (`ortNetzBau`), gemerkt je Plan
+    _ortNetz(plan) {
+        const M = this._ortNetzMerk || (this._ortNetzMerk = new WeakMap());
+        if (!M.has(plan)) M.set(plan, AnazhRealm.ortNetzBau(plan));
+        return M.get(plan);
+    }
+    // DIE LATERNE OHNE STROM (S1, Leser: `_lichtDatum`): ihre Leitung ist getrennt — sie wirft kein Licht. Die Laterne, die nie
+    // eine Leitung fand (`ohne`), brennt weiter und zählt (`_ortNetzStand`); keine verschwindet still.
+    _laterneDunkel(e) {
+        return !!(e._netz && e._netz.tot.has(e._netzLaterne));
+    }
+    // DIE TRENNUNG (mensch.netz.stoffwechsel S1, „Leitung getrennt: abhängige Lichter dunkel ≤ 1 s, Rest brennt“): die Leitung des
+    // Orts `key` ist an ihrer Ecke nächst (x, z) (Welt) getrennt — jede Laterne stromab ist tot. Die Messung beginnt, wenn
+    // Lichter beider Seiten im Bild brennen (der Licht-Pool um das Auge, `_leuchtPool.alle`): der Takt des Orts liest, wann die
+    // abhängigen dunkel sind (`_netzMessungLesen`). Rückgabe: was getrennt ist, oder `grund`.
+    _leitungTrennen(key, x, z) {
+        const S = this._bewohnerSiedlungen && this._bewohnerSiedlungen.get(key);
+        if (!S || !S.plan) return { grund: "kein Ort " + key };
+        const N = this._ortNetz(S.plan);
+        const [v, d] = N.naechste(x - S.ox, z - S.oz, (i) => N.genutzt[i] === 1 && i !== N.quelle);
+        if (v < 0) return { grund: "der Ort " + key + " trägt keine Leitung" };
+        N.schnitte.add(v);
+        AnazhRealm.ortNetzTot(N);
+        const an = new Set(((this._leuchtPool && this._leuchtPool.alle) || []).map((q) => q.id));
+        const [abh, rest] = [[], []];
+        for (const [l, e] of N.eintraege) if (an.has(e)) (N.tot.has(l) ? abh : rest).push(e);
+        const aus = { schnitt: [S.ox + N.X[v], S.oz + N.Z[v]], abstandM: d, abhaengig: N.tot.size, abhaengigImBild: abh.length, restImBild: rest.length }; // prettier-ignore
+        if (!abh.length || !rest.length) return Object.assign(aus, { grund: "ungemessen: im Licht-Pool brennen nicht beide Seiten (Nacht, Auge am Ort)" }); // prettier-ignore
+        this._netzMessung = { key, N, t0: performance.now(), abh, rest };
+        return aus;
+    }
+    // DIE LEITUNG GEFLICKT: jeder Schnitt des Orts fällt, jede Laterne brennt wieder (das Verzeichnis „licht“ stempelt neu)
+    _leitungFlicken(key) {
+        const S = this._bewohnerSiedlungen && this._bewohnerSiedlungen.get(key);
+        if (!S || !S.plan) return 0;
+        const N = this._ortNetz(S.plan);
+        N.schnitte.clear();
+        AnazhRealm.ortNetzTot(N);
+        for (const e of N.eintraege.values()) this._blockerNameSetzen(e, "licht", !!this._lichtDatum(e));
+        return N.eintraege.size;
+    }
+    // DIE MESSUNG DER TRENNUNG (je Takt des Orts, `_tickHausTueren`): dunkel ist eine Laterne, die weder gewählt ist noch einen Platz
+    // mit Blende hält noch einen Fleck in der Licht-Karte trägt. Sind alle abhängigen dunkel (oder ist `messungS` um), schreibt
+    // das Gesetz seine Sprosse: die Zeit bis dunkel, der Anteil des Rests, der brennt, und die Laternen ohne Leitung des Orts.
+    _netzMessungLesen() {
+        const m = this._netzMessung;
+        if (!m) return;
+        const [P, K] = [this._leuchtPool, this._lichtKarteZ];
+        const flecken = (B, e) => !!(B && B.beitrag && B.beitrag.has(e));
+        const brennt = (e) =>
+            (!!P && (P.alle.some((q) => q.id === e) || P.halter.some((h, k) => h && h.id === e && P.blende[k] > 0))) ||
+            flecken(K, e) ||
+            flecken(K && K.bau, e);
+        const s = (performance.now() - m.t0) / 1000;
+        const dunkel = m.abh.every((e) => !brennt(e));
+        if (!dunkel && s < AnazhRealm.ORT_NETZ.messungS) return;
+        this._netzMessung = null;
+        const st = this._ortNetzStand(m.key);
+        this._sprosse("mensch.netz.stoffwechsel", 1, [
+            { wort: "Leitung getrennt", wert: m.N.schnitte.size, richtung: "≥", soll: 1 },
+            { wort: "abhängige Lichter dunkel s", wert: s, richtung: "≤", soll: 1 },
+            { wort: "Rest brennt Anteil", wert: m.rest.filter(brennt).length / m.rest.length, richtung: "≥", soll: 1 },
+            { wort: "Laternen ohne Leitung", wert: st.unversorgt, richtung: "≤", soll: 0 },
+        ], m.key, Object.assign(st, { abhaengigImBild: m.abh.length, restImBild: m.rest.length, glas: "OFFEN: das Glas der getrennten Laterne glüht weiter (EIN Uniform je Licht-Art, lichtGlut)" })); // prettier-ignore
+    }
+    // DER STAND DER NETZE (Leser: die Sprosse, `werkbank eval`): je Ort mit Plan die Laternen, die stehen (gesamt), die Gas
+    // oder Strom brennen (netz), davon versorgt und unversorgt, die Leitungen (Stücke, km, Anschlüsse) und die toten
+    _ortNetzStand(nur) {
+        const aus = { orte: 0, laternen: 0, netz: 0, versorgt: 0, unversorgt: 0, leitungen: 0, leitungKm: 0, tot: 0 };
+        const lat = new Set(Object.keys(globalThis.__fachwerkCore.LEUCHTEN_SORTE).flatMap((s) => [false, true].map((w) => globalThis.__fachwerkCore.leuchteGestalt(s, w) + "_dorf"))); // prettier-ignore
+        const da = new Set();
+        for (const e of this.state.architectures || []) if (e && lat.has(e.type)) (aus.laternen++, da.add(e));
+        for (const [key, S] of this._bewohnerSiedlungen || []) {
+            const N = S && S.plan && (!nur || key === nur) && this._ortNetzMerk && this._ortNetzMerk.get(S.plan);
+            if (!N || !N.eintraege.size) continue;
+            const stehen = [...N.eintraege].filter(([, e]) => da.has(e));
+            const ohne = stehen.filter(([l]) => !N.laternen.has(l)).length;
+            aus.orte++;
+            aus.netz += stehen.length;
+            aus.unversorgt += ohne;
+            aus.versorgt += stehen.length - ohne;
+            aus.leitungen += N.leitungen;
+            aus.leitungKm += N.leitungM / 1000;
+            aus.tot += N.tot.size;
+            if (nur) Object.assign(aus, { ort: key, quelle: [S.ox + N.X[N.quelle], S.oz + N.Z[N.quelle]], anschlussKm: N.anschlussM / 1000 }); // prettier-ignore
+        }
+        aus.leitungKm = Math.round(aus.leitungKm * 100) / 100;
+        return aus;
     }
     // DER SAME EINES STÜCKS DER AUSSTATTUNG (Laterne · Brunnen · Stand · Hof-Baum): je Siedlung, Art und Nummer `k` im Plan
     // (`ORT_AUSSTATTUNG`) — der Leser ist das Erlebnis (`_dorfErlebnis`, `_dorfLaterneSetzen`) und sein Abbau
@@ -5721,3 +5816,165 @@ AnazhRealm.SICHT_GELAENDE_M = 0.25;
 // DER STAND VOR DEM SCHILD (`_ortPose` „zeichen"): die Abstände vor der Wand, der erste freie gilt — 8 m zuerst (näher als 8 m
 // füllte eine Fassade 24–36 % des Bilds als Vordergrund, die Regel „trasse"), dann nach und nach weiter weg und wieder näher
 AnazhRealm.ZEICHEN_POSE = Object.freeze({ abstandM: Object.freeze([8, 7, 9, 6, 10, 5, 11, 12]) });
+// DIE NETZE DER ORTE (mensch.netz.stoffwechsel S1): welche Sorte des Lichts an einer Leitung brennt (fachwerk LEUCHTEN_SORTE:
+// Gaslicht und Glühstrumpf am Gas, die Glühlampe am Strom; Kienspan, Talg und Öl füllt der Laternenwärter, sie brauchen keine);
+// `messungS`: so lange wartet die Messung der Trennung auf das Dunkel — das Fünffache des Solls (1 s); was dann noch brennt, reißt mit
+// seiner Zahl
+AnazhRealm.ORT_NETZ = Object.freeze({
+    medium: Object.freeze({ gaslicht: "gas", gluehstrumpf: "gas", elektrisch: "strom" }),
+    messungS: 5,
+});
+// DAS NETZ EINES ORTS (mensch.netz.stoffwechsel S1, rein): je Ort, dessen Laternen Gas oder Strom brennen (`ORT_NETZ.medium`),
+// EIN Baum von Leitungen unter seinen Wegen — die Ecken jedes Wegs (plan.roads, plan-lokal) sind die Knoten, ihre Stücke die
+// Leitungen; zwei Wege sind verbunden, wo das Ende des einen die Fläche des anderen berührt (halbe Breiten + das halbe Stück
+// an der Ecke des anderen). Die Quelle (Gaswerk, Kraftwerk) steht am Rand des größten Netzes (sein fernster Punkt von der
+// Mitte des Plans); der Baum ist der kürzeste Weg jeder Ecke zu ihr (Dijkstra). Jede Laterne hängt mit ihrem Anschluss an der
+// nächsten erreichbaren Ecke; die ohne erreichbare Ecke steht in `ohne` (unversorgt, sie brennt weiter und zählt). Die Leitungen
+// sind die Stücke, die eine Laterne trägt. Rückgabe das Netz (`schnitte`, `tot`: die Trennung, `ortNetzTot`).
+AnazhRealm.ortNetzBau = function (plan) {
+    const MED = AnazhRealm.ORT_NETZ.medium;
+    const LAT = (plan.laternen || []).filter((l) => l && MED[l.sorte] && Number.isFinite(l.x) && Number.isFinite(l.z));
+    const [X, Z, W, nb] = [[], [], [], []];
+    const kante = (i, j) => {
+        const d = Math.hypot(X[i] - X[j], Z[i] - Z[j]);
+        nb[i].push(j, d);
+        nb[j].push(i, d);
+    };
+    const ende = [];
+    for (const rd of plan.roads || []) {
+        if (!rd || !Array.isArray(rd.pts) || !rd.pts.length) continue;
+        const a = X.length;
+        for (const p of rd.pts) if (Number.isFinite(p.x) && Number.isFinite(p.z)) X.push(p.x), Z.push(p.z), W.push(rd.w || 0), nb.push([]); // prettier-ignore
+        for (let k = a + 1; k < X.length; k++) kante(k - 1, k);
+        if (X.length > a) ende.push([a, a, X.length - 1], [X.length - 1, a, X.length - 1]);
+    }
+    const n = X.length;
+    // das Raster der Ecken (je 8 m): die nächste Ecke ohne Suche über alle
+    const ZM = 8,
+        raster = new Map(),
+        zk = (x, z) => Math.floor(x / ZM) + "," + Math.floor(z / ZM);
+    for (let i = 0; i < n; i++) {
+        const k = zk(X[i], Z[i]);
+        (raster.get(k) || raster.set(k, []).get(k)).push(i);
+    }
+    let [gx0, gx1, gz0, gz1] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (let i = 0; i < n; i++) (gx0 = Math.min(gx0, Math.floor(X[i] / ZM))), (gx1 = Math.max(gx1, Math.floor(X[i] / ZM))), (gz0 = Math.min(gz0, Math.floor(Z[i] / ZM))), (gz1 = Math.max(gz1, Math.floor(Z[i] / ZM))); // prettier-ignore
+    const ringMax = (cx, cz) =>
+        Math.max(Math.abs(cx - gx0), Math.abs(cx - gx1), Math.abs(cz - gz0), Math.abs(cz - gz1));
+    const naechste = (x, z, gilt, maxR = Infinity) => {
+        let [best, bd] = [-1, Infinity];
+        const [cx, cz] = [Math.floor(x / ZM), Math.floor(z / ZM)];
+        const zelle = (gx, gz) => {
+            for (const i of raster.get(gx + "," + gz) || []) {
+                const d = Math.hypot(X[i] - x, Z[i] - z);
+                if (d < bd && d <= maxR && gilt(i)) [best, bd] = [i, d];
+            }
+        };
+        for (let r = 0; (r - 1) * ZM <= Math.min(bd, maxR) && r <= ringMax(cx, cz); r++)
+            for (let d = -r; d <= r; d++) {
+                zelle(cx + d, cz - r);
+                if (r) zelle(cx + d, cz + r);
+                if (Math.abs(d) < r) (zelle(cx - r, cz + d), zelle(cx + r, cz + d));
+            }
+        return [best, bd];
+    };
+    // die Fugen: das Ende eines Wegs an der nächsten Ecke eines ANDEREN Wegs, wo ihre Flächen sich berühren
+    const stueck = (i) => {
+        let m = 0;
+        for (let k = 1; k < nb[i].length; k += 2) m = Math.max(m, nb[i][k]);
+        return m;
+    };
+    for (const [i, a, b] of ende) {
+        const [j, d] = naechste(X[i], Z[i], (j) => j < a || j > b, (W[i] + Math.max(...W)) / 2 + 8);
+        if (j >= 0 && d <= (W[i] + W[j]) / 2 + stueck(j) / 2) kante(i, j);
+    }
+    // die Teile des Netzes; die Quelle am Rand des größten
+    const teil = new Int32Array(n).fill(-1),
+        groesse = [];
+    for (let s = 0; s < n; s++) {
+        if (teil[s] >= 0) continue;
+        const [t, Q] = [groesse.length, [s]];
+        teil[s] = t;
+        groesse.push(0);
+        while (Q.length) {
+            const i = Q.pop();
+            groesse[t]++;
+            for (let k = 0; k < nb[i].length; k += 2) if (teil[nb[i][k]] < 0) ((teil[nb[i][k]] = t), Q.push(nb[i][k]));
+        }
+    }
+    const gross = groesse.indexOf(Math.max(...groesse));
+    let quelle = -1;
+    for (let i = 0; i < n; i++)
+        if (teil[i] === gross && (quelle < 0 || Math.hypot(X[i], Z[i]) > Math.hypot(X[quelle], Z[quelle]))) quelle = i;
+    // der Baum: der kürzeste Weg jeder Ecke zur Quelle (Dijkstra, binärer Haufen)
+    const dist = new Float64Array(n).fill(Infinity),
+        par = new Int32Array(n).fill(-1),
+        H = [];
+    const hoch = (e) => {
+        H.push(e);
+        for (let c = H.length - 1, p; c > 0 && H[(p = (c - 1) >> 1)][0] > H[c][0]; c = p) [H[p], H[c]] = [H[c], H[p]];
+    };
+    const runter = () => {
+        const top = H[0],
+            last = H.pop();
+        if (H.length) {
+            H[0] = last;
+            for (let c = 0; ;) {
+                const [l, r] = [2 * c + 1, 2 * c + 2];
+                let m = c;
+                if (l < H.length && H[l][0] < H[m][0]) m = l;
+                if (r < H.length && H[r][0] < H[m][0]) m = r;
+                if (m === c) break;
+                [H[m], H[c]] = [H[c], H[m]];
+                c = m;
+            }
+        }
+        return top;
+    };
+    if (quelle >= 0) ((dist[quelle] = 0), hoch([0, quelle]));
+    while (H.length) {
+        const [d, i] = runter();
+        if (d > dist[i]) continue;
+        for (let k = 0; k < nb[i].length; k += 2) {
+            const j = nb[i][k],
+                dj = d + nb[i][k + 1];
+            if (dj < dist[j]) ((dist[j] = dj), (par[j] = i), hoch([dj, j]));
+        }
+    }
+    // die Anschlüsse und die Leitungen, die eine Laterne trägt
+    const laternen = new Map(),
+        ohne = [],
+        genutzt = new Uint8Array(n);
+    let [leitungen, leitungM, anschlussM] = [0, 0, 0];
+    for (const l of LAT) {
+        const [v, d] = naechste(l.x, l.z, (i) => dist[i] < Infinity);
+        if (v < 0) {
+            ohne.push(l);
+            continue;
+        }
+        laternen.set(l, { v, medium: MED[l.sorte], anschlussM: d });
+        anschlussM += d;
+        for (let i = v; i !== quelle && !genutzt[i]; i = par[i]) {
+            genutzt[i] = 1;
+            leitungen++;
+            leitungM += dist[i] - dist[par[i]];
+        }
+        if (quelle >= 0) genutzt[quelle] = 1;
+    }
+    return { X, Z, par, dist, quelle, genutzt, laternen, ohne, alle: new Set(LAT), leitungen, leitungM, anschlussM, schnitte: new Set(), tot: new Set(), eintraege: new Map(), naechste }; // prettier-ignore
+};
+// DIE TRENNUNG (S1): eine Laterne ist tot, wenn ein Schnitt (die Ecke, an der die Leitung zu ihrem Vater getrennt ist) auf
+// ihrem Weg zur Quelle liegt — je Ecke einmal entschieden (0 offen, 1 versorgt, 2 getrennt)
+AnazhRealm.ortNetzTot = function (N) {
+    const st = new Uint8Array(N.par.length),
+        weg = [];
+    N.tot = new Set();
+    for (const [l, { v }] of N.laternen) {
+        let i = v;
+        while (i >= 0 && !st[i] && !N.schnitte.has(i)) (weg.push(i), (i = N.par[i]));
+        const s = i < 0 ? 1 : st[i] || 2;
+        while (weg.length) st[weg.pop()] = s;
+        if (s === 2) N.tot.add(l);
+    }
+    return N.tot;
+};
