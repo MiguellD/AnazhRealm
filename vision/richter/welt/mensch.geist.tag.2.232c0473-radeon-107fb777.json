@@ -1,0 +1,54 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "232c04732e7bb5ddad30894a5cd00df1325caad8",
+ "gelandet": false,
+ "datum": "2026-12-04T16:23:16.664Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "1347497186",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 63.11
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "1347497186",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 63.11 (≤ 20) · am Ort 1347497186 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 63.11 % (≤ 20) · Akt 41 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 48 folge · tausch stamm/siedlung-bewohner.js · Akt 47 folge · tausch stamm/feld-leben.js · Akt 46 folge · tausch stamm/bild-himmel.js · Akt 45 folge · tausch koerper",
+  "fenster": {
+   "bild_p95_ms": 93.51,
+   "bild_max_ms": 418.51,
+   "bilder": 1118,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 48 folge · tausch stamm/siedlung-bewohner.js",
+    "Akt 47 folge · tausch stamm/feld-leben.js",
+    "Akt 46 folge · tausch stamm/bild-himmel.js",
+    "Akt 45 folge · tausch koerper"
+   ],
+   "vram_mb": 187.4,
+   "heap_mb": 473.3
+  }
+ }
+}
