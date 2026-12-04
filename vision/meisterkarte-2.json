@@ -2985,10 +2985,10 @@
    "summe": {
     "kriterien": 33,
     "sprossen": 223,
-    "heute": 31,
+    "heute": 32,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 17,
+    "anteilHeute": 17.8,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -4340,7 +4340,7 @@
        "richter": "100 Planeten: Wanderung und Blüte folgen Einstrahlung und Gezeit r ≥ 0,8"
       }
      ],
-     "heute": 3,
+     "heute": 4,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Sekunden: Schwanzschlag, Flucht, Heimkehr nach 8 s — headless, Preis nie gemessen; keine Tagesuhr für Fische.",
@@ -5567,10 +5567,10 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 75,
+    "heute": 77,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 12.8,
+    "anteilHeute": 13.2,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -8991,7 +8991,7 @@
        "richter": "Leistung je Masse steigt; Ahnen im Nachfahren erkannt ≥ 70 %"
       }
      ],
-     "heute": 3,
+     "heute": 4,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Teile-Werk fährt mit seiner Hülle (stamm/koerper-fahrt.js:550), Preis nicht gemessen",
@@ -9061,7 +9061,7 @@
        "richter": "zwischen ≥ 95 % unterscheidbar, innerhalb Familie ≥ 80 %"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "5 Gattungen, EPOCHE_GESETZ 6 Stufen über EINER Wagen-Vorlage (vehicle-core.js:4523, 4725); Blind-Erkennung nie gefahren",
@@ -17586,10 +17586,10 @@
    "summe": {
     "kriterien": 33,
     "sprossen": 213,
-    "heute": 31,
+    "heute": 32,
     "kern": 1,
     "kernDazu": 1,
-    "anteilHeute": 14,
+    "anteilHeute": 14.3,
     "anteilKern": 1
    },
    "perspektiven": [
@@ -19647,7 +19647,7 @@
        "richter": "1 000 Fremd-Saaten: Siedlungen mit sichtbarer Ursache (Wasser, Pass, Stoff, Schutz) ≥ 90 %"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Stream-Power-Flüsse und EIN Wasser-Spiegel (gelaende-core.js, gelaende.K4); die Siedlung liest Wasser nur als Verbot und Kosten, nicht als Ursache des Standorts; die 100-Saaten-Stichprobe wurde nie gefahren.",
@@ -20101,11 +20101,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 194,
+  "heute": 198,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
-  "anteilHeute": 10.1,
+  "anteilHeute": 10.3,
   "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20115,8 +20115,8 @@
    "ungemessen": 113
   },
   "gliederLeitern": 9,
-  "beide": 80,
-  "nachwache": 114
+  "beide": 83,
+  "nachwache": 115
  },
  "zusammengelegt": [
   {
