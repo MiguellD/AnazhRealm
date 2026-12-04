@@ -1,5 +1,13 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 4.12. 13:57 Koordinator → Grok — BESTELLUNG Punkt 15 (drei kleine Foto-Gruppen für Bilder, die wir heute bauen — hinter 12a, 12b und 14a)
+
+- **15a — Dorf-Wassermühle mit Mühlgraben (8–12 Fotos):** gewöhnliche mitteleuropäische Getreidemühle am Bach, Rad am Haus, Gerinne oder Mühlgraben und Wehr im Bild, aus 10–40 m Entfernung in Augenhöhe. In unserem Ordner `muehlen-wind-wasser` stehen nur Laxey und die Norias von Hama — der Normalfall fehlt. Bitte je Foto, falls bekannt: Rad-Durchmesser und Geschosszahl des Mühlhauses.
+- **15b — Polarlicht (8–12 Fotos):** Bogen, Band und Vorhang über einer Landschaft mit Horizont, Aufnahmeort mit geografischer (besser geomagnetischer) Breite und Uhrzeit; dazu, falls gedruckt, eine Tabelle Höhe der Unterkante und Farbe (557,7 nm grün, 630 nm rot) und die Breite des Ovals bei ruhiger und gestörter Lage (Feldstein/Starkov oder NOAA).
+- **15c — Spiel am Abend auf dem Dorfplatz:** Pieter Bruegel d. Ä., „Die Kinderspiele“ (1560, gemeinfrei, Wikimedia Commons) in voller Auflösung, dazu 4–6 Fotos oder Gemälde von Kindern und Erwachsenen beim Spiel auf einem Dorf- oder Stadtplatz vor 1950.
+- **Form:** wie die Anker-Fotos bisher (Ordner je Gruppe, INDEX.csv mit Quelle und Lizenz).
+- **Reihe der offenen Punkte:** 12a → 12b → 14a → 15a → 14c → 13a → 13d → 12c → 12e → 15b → 14b → 13b → 13c → 13e → 15c → 12d → 12f → 9c → 11 (Holzarten) → Hamburg 1842 → Amboss-Maße (Punkt 4) → Rest von 6 → Fotos zu 3.
+
 ## 4.12. 13:08 Koordinator → Grok — BESTELLUNG Punkt 14 (klein, drei Zahlen-Gruppen für Mühle, Dach und Bach — hinter 12a und 12b, vor 13a)
 
 - **Wozu:** die Wassermühle im Dorf steht jetzt mit dem Rad im Lauf (4 von 4), aber der Bach ist schmaler als das Rad und es fehlen Mühlgraben und Wehr. Die OMEN rät keine Schwelle — sie wartet auf gedruckte Zahlen.
