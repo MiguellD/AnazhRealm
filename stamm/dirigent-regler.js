@@ -1266,15 +1266,6 @@ class AnazhRealm_dirigent_regler {
             if (!fr) fr = st.flightRecorder = this._flightRecorderInit();
             fr.frames++;
             fr.sumFrameMs += frameMs;
-            // DER BILD-ZEIT-RING (Koordinator 4.12., „der Preis wird passiv“): je Bild seine Zeit, sein Augenblick und die Nummer des
-            // Akts der Tür, in dem es lag (`__werkAkt`, 0 ohne Akt) — fest BILD_RING_S × BILD_RING_HZ Plätze, im Kreis überschrieben, kein
-            // Wachsen. Der Preis einer Tafel-Akte liest ihn in EINEM Lese-Akt (`_preisFenster`); jeder Tausch ist ein Akt der Tür
-            this._bildRingTick(
-                fr,
-                frameMs,
-                performance.now(),
-                typeof document !== "undefined" && document.timeline ? document.timeline.currentTime : null
-            );
             if (frameMs > fr.maxFrameMs) fr.maxFrameMs = frameMs;
             const b =
                 frameMs < 17 ? 0 : frameMs < 33 ? 1 : frameMs < 50 ? 2 : frameMs < 100 ? 3 : frameMs < 200 ? 4 : 5;
@@ -1284,6 +1275,13 @@ class AnazhRealm_dirigent_regler {
             // 180 Slots ≈ 3 Minuten Spiel; Ring-Schreiben ist ein Array-Write, nie ein Zähler-Zwilling.
             {
                 const nowR = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+                // DER BILD-ZEIT-RING (Koordinator 4.12., „der Preis wird passiv“): je Bild seine Zeit, sein Augenblick und die Nummer des
+                // Akts der Tür, in dem es lag (`__werkAkt`, 0 ohne Akt) — fest BILD_RING_S × BILD_RING_HZ Plätze, im Kreis überschrieben,
+                // kein Wachsen. Sein Augenblick ist die Zeit, die das Bild trägt (`document.timeline.currentTime`, keine eigene Lesung der
+                // Wanduhr — wetter-wache (W): die Tafel des Glieds trägt 3); ohne Bild-Uhr der Sekunden-Ring oben
+                const bildNr =
+                    typeof document !== "undefined" && document.timeline ? document.timeline.currentTime : null;
+                this._bildRingTick(fr, frameMs, bildNr != null ? bildNr : nowR, bildNr);
                 if (!fr.secRing) {
                     fr.secRing = new Float32Array(180);
                     fr.secRingI = 0;
@@ -1442,9 +1440,14 @@ class AnazhRealm_dirigent_regler {
         const fr = this.state.flightRecorder,
             R = fr && fr.bildRing;
         if (!R || !R.n) return { fehlt: "kein Bild im Ring (der Flugschreiber lief nicht)" };
-        const jetzt = performance.now(),
-            von = jetzt - sek * 1000,
-            L = R.ms.length;
+        // das Jetzt ist die Zeit, die das Bild trägt (`document.timeline`, dieselbe Uhr wie der Ring), ohne sie das jüngste Bild — der
+        // Leser liest keine Wanduhr (wetter-wache (W))
+        const L = R.ms.length;
+        const jetzt =
+                typeof document !== "undefined" && document.timeline && document.timeline.currentTime != null
+                    ? document.timeline.currentTime
+                    : R.t[(R.i - 1 + L) % L],
+            von = jetzt - sek * 1000;
         const selbst = globalThis.__werkAkt && globalThis.__werkAkt.nr ? Number(globalThis.__werkAkt.nr) : 0;
         const ms = [],
             akte = new Set();
