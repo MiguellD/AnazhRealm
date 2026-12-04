@@ -1,0 +1,36 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "b7d4479f27f97bedb6a277c53ba876bd991bd935",
+ "gelandet": false,
+ "datum": "2026-12-04T14:03:46.088Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "ferne:-1,-5:3245211698:-147,-1145"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.22
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.22 (≤ 0.25) · am Ort ferne:-1,-5:3245211698:-147,-1145 · so seit 248 s · Akt 17 folge",
+  "quelle": "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)"
+ },
+ "preis": {
+  "fehlt": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)"
+ }
+}
