@@ -1,0 +1,86 @@
+{
+ "leiter": "mensch.macht.grenze",
+ "sprosse": 2,
+ "sha": "266df094b1f160954945ff407da7188969386c27",
+ "datum": "2026-12-04T16:36:07.341Z",
+ "soll": "Fluss/Kamm verlegt → Grenze folgt ≥ 70 % von 32 Saaten; ≥ 1 Grenzzeichen",
+ "geraete": [
+  {
+   "geraet": "Kern (node)",
+   "richter": {
+    "wert": "GRÜN mensch.macht.grenze S2: kamm_verlegt_grenze_folgt_pct 100 (≥ 70) · grenzzeichen 192 (≥ 1) · versuche 50 (≥ 10) · Saat grenze-s28",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Tafel-Akte trägt keinen Preis"
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.macht.grenze.2.266df094-kern-f4adca61.json"
+  ],
+  "koepfe": [
+   "266df094b1f160954945ff407da7188969386c27"
+  ],
+  "richter": "1c3d03560522",
+  "orte": [
+   "anazh-realm-seed",
+   "grenze-s1",
+   "grenze-s10",
+   "grenze-s11",
+   "grenze-s12",
+   "grenze-s13",
+   "grenze-s14",
+   "grenze-s15",
+   "grenze-s16",
+   "grenze-s17",
+   "grenze-s18",
+   "grenze-s19",
+   "grenze-s2",
+   "grenze-s20",
+   "grenze-s21",
+   "grenze-s22",
+   "grenze-s23",
+   "grenze-s24",
+   "grenze-s25",
+   "grenze-s26",
+   "grenze-s27",
+   "grenze-s28",
+   "grenze-s29",
+   "grenze-s3",
+   "grenze-s30",
+   "grenze-s31",
+   "grenze-s4",
+   "grenze-s5",
+   "grenze-s6",
+   "grenze-s7",
+   "grenze-s8",
+   "grenze-s9"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "kamm_verlegt_grenze_folgt_pct": {
+    "wert": 90.32,
+    "ort": "grenze-s1"
+   },
+   "grenzzeichen": {
+    "wert": 182,
+    "ort": "grenze-s15"
+   },
+   "versuche": {
+    "wert": 18,
+    "ort": "grenze-s27"
+   }
+  },
+  "anteil": {
+   "gruen": 32,
+   "saaten": 32,
+   "x": 0.7,
+   "richtung": "≥"
+  },
+  "akten": 64,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

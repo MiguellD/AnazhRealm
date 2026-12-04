@@ -1,0 +1,86 @@
+{
+ "leiter": "erleben.sinne.feld",
+ "sprosse": 1,
+ "sha": "d3eabd6dbf1c4523343db3f3433eea86a91a5ccc",
+ "datum": "2026-12-04T16:33:13.674Z",
+ "soll": "Polarlicht um den MAGNETISCHEN Pol (60–75° geomagnetisch auf erdähnlichen Saaten); Kompass weist zum selben Pol",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "GRÜN erleben.sinne.feld S1: polarlicht_um_magnetischen_pol_min_grad 65.38 (≥ 60) · polarlicht_um_magnetischen_pol_max_grad 70.38 (≤ 75) · polarlicht band gegen gesetz 0 (≤ 0.01) · kompass_abw_magnetpol_grad 0 (≤ 5) · am Ort 836,452 · Akt 76 tag",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: der Ring trägt nur 52.4 s (Bildrate über 144/s) · Akt 74 folge · tausch stamm/siedlung-bewohner.js · Akt 73 folge · tausch koerper",
+    "fenster": {
+     "bild_p95_ms": 99.84,
+     "bild_max_ms": 10239.09,
+     "bilder": 749,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "der Ring trägt nur 52.4 s (Bildrate über 144/s)",
+      "Akt 74 folge · tausch stamm/siedlung-bewohner.js",
+      "Akt 73 folge · tausch koerper"
+     ],
+     "vram_mb": 179.2,
+     "heap_mb": 384.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "erleben.sinne.feld.1.d3eabd6d-radeon-ed75c7eb.json"
+  ],
+  "koepfe": [
+   "d3eabd6dbf1c4523343db3f3433eea86a91a5ccc"
+  ],
+  "richter": "dfd4df46dba8",
+  "orte": [
+   "anazh-realm-seed",
+   "feld-s1",
+   "feld-s10",
+   "feld-s11",
+   "feld-s12",
+   "feld-s13",
+   "feld-s14",
+   "feld-s15",
+   "feld-s16",
+   "feld-s17",
+   "feld-s18",
+   "feld-s19",
+   "feld-s2",
+   "feld-s3",
+   "feld-s4",
+   "feld-s5",
+   "feld-s6",
+   "feld-s7",
+   "feld-s8",
+   "feld-s9"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "polarlicht_um_magnetischen_pol_min_grad": {
+    "wert": 64.51,
+    "ort": "feld-s14"
+   },
+   "polarlicht_um_magnetischen_pol_max_grad": {
+    "wert": 72.5,
+    "ort": "feld-s14"
+   },
+   "kompass_abw_magnetpol_grad": {
+    "wert": 0,
+    "ort": "feld-s4"
+   },
+   "polarlicht band gegen gesetz": {
+    "wert": 0,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 21,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
