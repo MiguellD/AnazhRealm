@@ -3114,7 +3114,55 @@ class AnazhRealm_werkstatt_hud {
 
     // Der Ablauf im Takt des Lebens-HUD (10 Hz): eine Zeile, die nicht aufgefrischt wurde, blendet in ihrer letzten
     // halben Sekunde aus und fällt.
+    // DIE NADEL DES KOMPASSES (Karte 2 planet.geologie.inneres#1, erleben.sinne.feld#1): oben in der Mitte des Schirms weist eine
+    // Nadel (rot Nord, hell Süd) nach magnetisch Nord gegen den Blick des Spielers — die Deklination des Felds am Ort dieser Welt
+    // (planet-core `planetMagnetfeld`, der Auftrag `planet-feld`; die Heimat am Anker, eine Reise-Welt an ihrem Teil `ort`), EINMAL je
+    // Welt gefragt, sobald der Planet-Faden lebt (ihn weckt die Sonne, nie die Nadel); bis dahin steht keine Nadel. Takt: der der
+    // Lebens-Leiste (10 Hz, `_untertitelTakt`).
+    _kompassNadel() {
+        if (typeof document === "undefined" || !this.state.camera) return;
+        const welt = this.state.worldMeta && this.state.worldMeta.worldId;
+        const K = this._kompassStand || (this._kompassStand = { welt: null, dekl: NaN, el: null });
+        if (K.welt !== welt && this._planetFadenStand) {
+            K.welt = welt;
+            K.dekl = NaN;
+            const teil = this._gelaende().ort.teil;
+            const samen = this._planetSamen();
+            const grad = (rad) => (rad * 180) / Math.PI;
+            const lage = teil
+                ? Promise.resolve({ breite: teil.breite, laenge: teil.laenge })
+                : this._planetAnker("Sonne").then((q) => ({ breite: grad(q.breite), laenge: grad(q.laenge) }));
+            lage.then((l) =>
+                this._planetAuftrag({ type: "planet-feld", samen, breite: l.breite, laenge: l.laenge }, "Sonne")
+            )
+                .then((o) => K.welt === welt && (K.dekl = o.feld.deklinationGrad))
+                .catch((e) => this._bruchMelden("KOMPASS: das Feld am Ort fehlt — " + ((e && e.message) || e)));
+        }
+        if (!K.el) {
+            K.el = document.createElement("div");
+            K.el.id = "kompass-nadel";
+            K.el.setAttribute("aria-hidden", "true");
+            K.el.style.cssText =
+                "position:fixed;top:10px;left:50%;width:34px;height:34px;margin-left:-17px;pointer-events:none;z-index:20;display:none";
+            K.el.innerHTML =
+                '<svg viewBox="-17 -17 34 34" width="34" height="34"><circle r="16" fill="rgba(10,14,20,0.55)" stroke="rgba(255,255,255,0.5)"/>' +
+                '<polygon points="0,-14 4,0 -4,0" fill="#e0453a"/><polygon points="0,14 4,0 -4,0" fill="#e8e4da"/></svg>';
+            document.body.appendChild(K.el);
+        }
+        if (!Number.isFinite(K.dekl)) {
+            if (K.el.style.display !== "none") K.el.style.display = "none";
+            return;
+        }
+        const v = this._kompassBlick || (this._kompassBlick = new THREE.Vector3());
+        this.state.camera.getWorldDirection(v);
+        let rel = K.dekl - (Math.atan2(v.x, -v.z) * 180) / Math.PI;
+        rel -= 360 * Math.floor((rel + 180) / 360);
+        const t = "rotate(" + rel.toFixed(1) + "deg)";
+        if (K.el.style.transform !== t) K.el.style.transform = t;
+        if (K.el.style.display !== "block") K.el.style.display = "block";
+    }
     _untertitelTakt() {
+        this._kompassNadel();
         const buch = this.state._untertitel;
         if (!buch || !buch.offen.size) return;
         const jetzt = performance.now();
