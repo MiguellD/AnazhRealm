@@ -3575,8 +3575,14 @@ class AnazhRealm_gelaende_boden {
         const st = this.state;
         const ziel = Math.max(1, Math.min(12, st.chunkRingRadius || 4));
         let ring = Math.min(ziel, st._activeRingRadius ?? AnazhRealm.RING_RAMP_START);
+        // DER RING WÄCHST AUCH UNTER DEM LADESCHIRM (auge 8, same.preis S1 „die Welt steht“): nach dem Sprung auf den Existenz-Boden
+        // Schale um Schale nach demselben Gesetz wie im Spiel — der Ladeschirm trägt die Arbeit mit seinem Budget ohne Frist. Bis
+        // hier stand er dort auf dem Boden (2), während der Schirm noch 30 s auf anderes wartete (Meister-Welt 4.12. 21:05: Ring 2
+        // bis 7 s nach dem Bild, dann 819 Würfe der Schalen 3–4 im Spiel — der Wald stand erst 92 s nach dem Laden). So lädt die
+        // Ankunft wie die Profis: was im Lade-Bereich liegt, steht, wenn der Schirm weicht (Unreal World Partition: Loading Range).
         if (st.renderer && st.renderer._isHeadlessNull) ring = ziel;
-        else if (this._ladeTakt()) ring = Math.max(ring, Math.min(ziel, AnazhRealm.RING_EXIST_FLOOR));
+        else if (this._ladeTakt() && ring < Math.min(ziel, AnazhRealm.RING_EXIST_FLOOR))
+            ring = Math.min(ziel, AnazhRealm.RING_EXIST_FLOOR);
         else if (
             ring < ziel &&
             st._nachlauf == null &&
