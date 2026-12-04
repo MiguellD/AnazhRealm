@@ -433,17 +433,24 @@ class AnazhRealm_bild_himmel {
         const K = this._kompassStand;
         const nadel =
             K && Number.isFinite(K.dekl) ? Math.abs(((((K.dekl - F.deklinationGrad) % 360) + 540) % 360) - 180) : null;
-        this._sprosse("erleben.sinne.feld", 1, [
-            { wort: "polarlicht oval geomagnetisch grad", wert: mitte, richtung: "≥", soll: 60 },
-            { wort: "polarlicht oval geomagnetisch grad", wert: mitte, richtung: "≤", soll: 75 },
-            {
-                wort: "polarlicht band gegen gesetz",
-                wert: Math.abs(band - M.polarlichtStaerke(lm, stunde)),
-                richtung: "≤",
-                soll: 0.01,
-            },
-            ...(nadel == null ? [] : [{ wort: "kompass pol abw grad", wert: nadel, richtung: "≤", soll: 0.1 }]),
-        ]);
+        this._sprosse(
+            "erleben.sinne.feld",
+            1,
+            [
+                { wort: "polarlicht oval geomagnetisch grad", wert: mitte, richtung: "≥", soll: 60 },
+                { wort: "polarlicht oval geomagnetisch grad", wert: mitte, richtung: "≤", soll: 75 },
+                {
+                    wort: "polarlicht band gegen gesetz",
+                    wert: Math.abs(band - M.polarlichtStaerke(lm, stunde)),
+                    richtung: "≤",
+                    soll: 0.01,
+                },
+                ...(nadel == null ? [] : [{ wort: "kompass pol abw grad", wert: nadel, richtung: "≤", soll: 0.1 }]),
+            ],
+            "",
+            null,
+            "welt"
+        ); // Geltungsraum: das Feld des Planeten ist EINES je Welt
     }
 
     // ### Skybox ###
@@ -4519,9 +4526,10 @@ AnazhRealm.JAHRESZEITEN = Object.freeze({
 //   Photonen (≈ 0,07 je Höhe, integriert ≈ 0,15 — I(630)/I(557,7) 0,1–0,3 im gewöhnlichen Polarlicht) × 0,235 in Leuchtdichte.
 // · der Ton: 557,7 nm in CIE 1931 (x 0,34 · y 0,66) → lineares sRGB (0,13 · 1,38 · 0) mit dem Blau des N₂⁺ (427,8 nm) am Fuß;
 //   630 nm → (1 · 0 · 0); beide auf Luma 1 (Rec. 709, wie `_lichtLinear`).
-// · die Formen: im Oval stehen dünne Bögen (`bogenDickeKm` 18 km quer, `bogenAbstandKm` 120 km voneinander — diskrete Bögen
-//   stabile Bögen im Mittel 18 km breit, scharfe Grenze bei 8 km, Knudsen u. a. 2001; ein Band ≈ 100 km mit mehreren Bögen), das Oval faltet sich längs (`falteKm` 400 km, ± `falteGrad`), seine Strahlen stehen
-//   `strahlKm` 6 km breit (der Vorhang); Bogen, Band und Vorhang sind dieselbe Schicht aus verschiedenem Abstand. τ der Luft je Luftmasse 0,12 (V-Band).
+// · die Formen: im Oval stehen dünne Bögen (`bogenDickeKm` 18 km quer — stabile Bögen im Mittel 18 km breit, scharfe Grenze
+//   bei 8 km, Knudsen u. a. 2001 —, `bogenAbstandKm` 120 km voneinander; ein Band ≈ 100 km trägt mehrere), das Oval faltet sich
+//   längs (`falteKm` 400 km, ± `falteGrad`), seine Strahlen stehen `strahlKm` 6 km breit (der Vorhang); Bogen, Band und Vorhang
+//   sind dieselbe Schicht aus verschiedenem Abstand. τ der Luft je Luftmasse 0,12 (V-Band).
 AnazhRealm.POLARLICHT = (() => {
     const P = {
         hoehenKm: [90, 330],
