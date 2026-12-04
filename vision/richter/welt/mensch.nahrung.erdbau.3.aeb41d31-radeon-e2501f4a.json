@@ -1,0 +1,52 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "aeb41d31461015eb9b2af0b1ff622a8f1275ba30",
+ "gelandet": false,
+ "datum": "2026-12-04T15:39:11.481Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "ferne:3,-2:1347497186:854,-407"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 10.91
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "ferne:3,-2:1347497186:854,-407",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 4,
+  "zeile": "ROT mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 10.91 (≥ 80) · am Ort ferne:3,-2:1347497186:854,-407 · das Soll des Buchs reißt: terrassen_ueber_schwelle_pct 10.91 % (≥ 80) · Akt 30 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: der Ring trägt nur 58.6 s (Bildrate über 144/s)",
+  "fenster": {
+   "bild_p95_ms": 163.66,
+   "bild_max_ms": 3591.91,
+   "bilder": 725,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "der Ring trägt nur 58.6 s (Bildrate über 144/s)"
+   ],
+   "vram_mb": 155.5,
+   "heap_mb": 645.2
+  }
+ }
+}

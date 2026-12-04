@@ -1,0 +1,40 @@
+{
+ "leiter": "mensch.kultur.glaube",
+ "sprosse": 1,
+ "sha": "52706bca2e51124d862530be78383d584c98b419",
+ "gelandet": false,
+ "datum": "2026-12-04T15:36:30.577Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "4014218534"
+ },
+ "tafel": {
+  "masse": {
+   "glaeubigen_kultbau_pct": 60,
+   "festtag_x": 51
+  },
+  "soll": [
+   {
+    "wort": "glaeubigen_kultbau_pct",
+    "richtung": "≥",
+    "soll": 30,
+    "einheit": "%"
+   },
+   {
+    "wort": "festtag_x",
+    "richtung": "≥",
+    "soll": 3,
+    "einheit": "×"
+   }
+  ],
+  "richter": "46d881101c6a",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "zeile": "GRÜN mensch.kultur.glaube S1: glaeubigen_kultbau_pct 60 (≥ 30) · festtag_x 51 (≥ 3) · am Ort 4014218534 · so seit 96 s · Akt 144 folge",
+  "quelle": "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)"
+ },
+ "preis": {
+  "fehlt": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)"
+ }
+}
