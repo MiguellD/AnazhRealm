@@ -407,11 +407,12 @@ class AnazhRealm_gelaende_kollision {
     // Oberkante, ohne Hülle der Grundriss, das Werk sein Fuß; ohne Hülle sperrt er in jeder Höhe, Oberkante ∞) —, je Box neun
     // Zahlen: Mitte cx, cz, Drehung phi, halbe Maße, Oberkante, der Ort des Eintrags px, pz und seine Reichweite. `stufe`: die
     // Stufe des Leibs, um die eine Box den Boden des Hauses überragen darf. Leser: die Ort-Wahl (`_ortWahlImFaden` → fachwerk
-    // `ortImBau`, der Vor-Filter des Fadens; das Urteil am Sieger bleibt `_ortTraegtWirt`).
-    _ortBauten(o, R) {
+    // `ortImBau`, der Vor-Filter des Fadens; das Urteil am Sieger bleibt `_ortTraegtWirt`). `eigen`: die Bauten des Orts selbst
+    // (`_ortEigen`), sie belegen ihn nicht.
+    _ortBauten(o, R, eigen) {
         const quader = [];
         for (const e of this._blockerUmPlatz(o.x, o.z, R, [])) {
-            if (!e || !e.position || this._weichtDemBau(e)) continue;
+            if (!e || !e.position || this._weichtDemBau(e) || (eigen && eigen.has(e))) continue;
             const ende = [e.position.x, e.position.z, e._blockerReach || 0];
             if (e.blockerAABBs && e.blockerAABBs.length) {
                 for (const b of e.blockerAABBs) {

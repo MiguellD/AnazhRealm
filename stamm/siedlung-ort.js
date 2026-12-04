@@ -343,7 +343,8 @@ class AnazhRealm_siedlung_ort {
     // Chat-Akt „dorf" sein Dorf vor dem Spieler — an der Start-Plattform stand ein Haus 3,6 m tief in ihr (die Treppe
     // versperrt), ein zweites mit der Haustür an ihrer Wand (gate:haus-welt W1/W3/W7). Gibt false, wenn ein Bau im Weg ist.
     // `nur`: die Wand gegen DIESEN Bau allein, ob er weicht oder nicht (die Räumung, `_naturRaeumen`: trifft der Wurf den Bau?).
-    _bauFrei(x, z, ry, fp, tuer, bodenY, nur) {
+    // `eigen`: die Bauten, die die Wand übergeht (der eigene Ort der Wahl, `_ortEigen`).
+    _bauFrei(x, z, ry, fp, tuer, bodenY, nur, eigen) {
         const c = Math.cos(ry);
         const s = Math.sin(ry);
         const T = 0.05;
@@ -373,6 +374,7 @@ class AnazhRealm_siedlung_ort {
             const r = R + (e._blockerReach || 0) + 8;
             if (Math.abs(e.position.x - x) > r || Math.abs(e.position.z - z) > r) continue;
             if (!nur && this._weichtDemBau(e)) continue; // Natur und die Würfe des Felds weichen dem Haus (`_naturRaeumen`)
+            if (eigen && eigen.has(e)) continue;
             const boxen = e.blockerAABBs;
             if (boxen && boxen.length) {
                 for (const b of boxen) {
@@ -3327,8 +3329,10 @@ class AnazhRealm_siedlung_ort {
             // ersten steht (`_ortTraegtWirt`). Bis siedlung-k3-heil hob der Akt den stehenden Plan ein zweites Mal — sein Zug
             // wartete ohne Ende auf den Slot unter dem Spieler (gate:haus-welt W7: 900 s), jeder abgewiesene Slot nähme dem
             // stehenden Haus den Grund (`_erdbauGrundFaellt`).
+            // Die Zelle der Welt (`frei` null: Vorlauf, ferne Lesung) liest den stehenden Ort: ihre Wahl übergeht den eigenen Ort
+            // (`_ortEigen`) und trifft denselben Plan — sie tauscht den lebenden Plan v2 nie gegen eine zweite Wahl.
             const wm = this.state.worldMeta;
-            if (wm && wm.erdbau && wm.erdbau[AnazhRealm._ortSchluessel(plan, ort)] && this._ortPlaene)
+            if (frei !== null && wm && wm.erdbau && wm.erdbau[AnazhRealm._ortSchluessel(plan, ort)] && this._ortPlaene)
                 this._ortPlaene.delete(AnazhRealm._ortSchluessel(plan, ort));
             await this._ortWahl(plan, o, false, frei, fest); // `fest`: die Kachel einer Stadt steht an ihrem Platz (die Wahl rückt sie nie)
             const U = this._ortWahlUnberuehrt;
@@ -4760,6 +4764,41 @@ class AnazhRealm_siedlung_ort {
             q && Number.isInteger(q.slot) ? Object.assign({}, q, { slot: neu.has(q.slot) ? neu.get(q.slot) : -1 }) : q
         );
         return Object.assign({}, plan, { slots, laternen, gegenstaende });
+    }
+    // DER EIGENE ORT EINES SAMENS (Plan einer Zelle = Same + Gesetz): die Pläne v2 `ort:<same>:…`, deren Erdbau liegt — ihre
+    // Häuser (je Slot `_dorfHaus`) und ihre Ausstattung (`_ausstattungSame`, im Rahmen des Plans) als `bauten`, dazu die Stelle
+    // ihres Erdbaus in der Reihe (`ohne` [von, bis), wie `_ortNeuRechnen`). Leser: die Wahl der Zelle der Welt (`_ortWahlImFaden`).
+    _ortEigen(same) {
+        const [P, E, A] = [this._ortPlaene, (this.state.worldMeta || {}).erdbau || {}, AnazhRealm.ORT_AUSSTATTUNG];
+        const pre = "ort:" + (same >>> 0) + ":";
+        const bauten = new Set();
+        let ohne = null;
+        for (const [k, v] of P || []) {
+            if (!k.startsWith(pre) || !E[k] || !v || !v.ort || !Array.isArray(v.slots)) continue;
+            let ab = 0;
+            for (const q of this._erdbauReihe(E)) {
+                if (q === k) break;
+                ab += E[q].length;
+            }
+            ohne = [ab, ab + E[k].length];
+            const S = new Set();
+            for (const art in A)
+                for (let i = 0; i < (A[art].kappe || (v.laternen || []).length); i++)
+                    S.add(this._ausstattungSame(v, art, i));
+            for (const Z of this._ortStuecke(v))
+                for (const [, i] of Z.amHaus) S.add(this._ausstattungSame(v, Z.art, i));
+            for (const s of v.slots) {
+                const e = this._dorfHaus(v.ort.x + s.x, v.ort.z + s.z, s.seed >>> 0);
+                if (e) bauten.add(e);
+            }
+            const [o, w] = [v.ort, v.welt];
+            for (const e of this.state.architectures) {
+                const p = e && e._ausGesetz && S.has(e.seed >>> 0) && e.position;
+                if (p && (!w || (p.x >= o.x + w.x0 && p.x <= o.x + w.x1 && p.z >= o.z + w.z0 && p.z <= o.z + w.z1)))
+                    bauten.add(e);
+            }
+        }
+        return { bauten, ohne };
     }
     // Der Bau eines Orts (sein Same `same`) an (x, z), oder undefined. Der Zug, der wiederkehrt, hebt nur, was nicht steht; das
     // Wachstum nimmt, was sein neuer Plan nicht trägt (`_ortWaechst`).
