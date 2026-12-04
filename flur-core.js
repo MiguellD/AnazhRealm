@@ -240,6 +240,62 @@
             ksH = flurKS(bank, Bb.median, Bb.sigma);
         return { form: aB > aG ? "hang" : "gewann", ks: aB > aG ? ksH : ksG, ksGewann: ksG, ksHang: ksH };
     }
+    // DER WEILER TEILT DIE GEMARKUNG (flur10, Karte 2 mensch.nahrung.flur S2, rein): Orte, die enger liegen als der Radius des Lands
+    // EINES Dorfs (√(siedlungsLand/π), 722 m), sind EIN Ackerland — der kleinere (weniger Häuser, bei gleicher Zahl der höhere Same)
+    // ist ein Weiler ohne eigene Gemarkung, seine Höfe pflügen in der Flur des größeren. „Ein Dorf – eine Gemarkung“ seit dem
+    // Hochmittelalter, davor teilten weilerartige Kleinsiedlungen eine (de.wikipedia „Gemarkung“: Deutschland 44 528 Gemarkungen auf
+    // 357 600 km² ≈ 8,0 km², Bayern 7 859 auf 70 542 km² ≈ 9,0 km² je Gemarkung). Bis hier schnitt die Mittelsenkrechte jeden
+    // Nachbarn gleich: Orte 341 m auseinander hielten je eine halbe Gemarkung, der eine Ort lag bei 0,25 km² Flur von 0,53 km² Soll.
+    // `orte` [{seed, x, z, nH}] absolut — alle Orte, die der Wirt um den Ort kennt (so weit, dass jeder Nachbar seine eigenen
+    // Nachbarn im Radius trägt); `seed` der eigene Same, `o` {x, z} der Wunsch, `R` die Reichweite der Ausgabe, `landM2` das Land
+    // eines Dorfs. → `plan.gemarkung` {anker, nachbarn [{x, z}] (die Hauptorte: die Mittelsenkrechte), weiler [{x, z, nH, mein}] (die
+    // Weiler im Land: ihr Reich bleibt frei, `mein` — ihr nächster Hauptort ist der Ort, ihre Höfe zählen in sein Soll), hauptort
+    // {x, z} (nur am Weiler: er legt keine Flur)}. Leser: der Wirt (`_gemarkungAnker`) → `flurPlan`.
+    function flurGemarkung(orte, seed, o, R, landM2) {
+        var D = Math.sqrt(landM2 / Math.PI),
+            eigen = seed >>> 0,
+            je = new Map(),
+            selbst = null;
+        (orte || []).forEach(function (q) {
+            var s = q.seed >>> 0;
+            if (!isFinite(q.x) || !isFinite(q.z)) return;
+            var k = s + "@" + Math.round(q.x) + "," + Math.round(q.z);
+            if (!je.has(k)) je.set(k, { seed: s, x: q.x, z: q.z, nH: q.nH > 0 ? q.nH : 0 });
+        });
+        var L = Array.from(je.values());
+        // der eigene Anker: der nächste Ort mit dem eigenen Samen in der Reichweite
+        L.forEach(function (a) {
+            if (a.seed === eigen && Math.hypot(a.x - o.x, a.z - o.z) <= R && (!selbst || Math.hypot(a.x - o.x, a.z - o.z) < Math.hypot(selbst.x - o.x, selbst.z - o.z))) selbst = a; // prettier-ignore
+        });
+        var groesser = function (a, b) {
+            return a.nH > b.nH || (a.nH === b.nH && a.seed < b.seed);
+        };
+        L.forEach(function (a) {
+            a.haupt = !L.some(function (b) {
+                return b !== a && Math.hypot(b.x - a.x, b.z - a.z) < D && groesser(b, a);
+            });
+        });
+        var naechsterHaupt = function (a) {
+            var best = null,
+                bd = Infinity;
+            L.forEach(function (b) {
+                var d = Math.hypot(b.x - a.x, b.z - a.z);
+                if (b.haupt && b !== a && (d < bd || (d === bd && best && b.seed < best.seed))) (best = b), (bd = d);
+            });
+            return best;
+        };
+        var aus = { anker: selbst && { x: selbst.x, z: selbst.z }, nachbarn: [], weiler: [] };
+        if (selbst && !selbst.haupt) {
+            var h = naechsterHaupt(selbst);
+            if (h) aus.hauptort = { x: h.x, z: h.z };
+        }
+        L.forEach(function (b) {
+            if (b === selbst || b.seed === eigen || Math.hypot(b.x - o.x, b.z - o.z) > R) return;
+            if (b.haupt) aus.nachbarn.push({ x: b.x, z: b.z });
+            else aus.weiler.push({ x: b.x, z: b.z, nH: b.nH, mein: !!selbst && naechsterHaupt(b) === selbst });
+        });
+        return aus;
+    }
     function flurPlan(plan, ox, oz, ctx) {
         var F = FLUR_GESETZ,
             T = F.terrasse;
@@ -253,10 +309,20 @@
         // das Land je Ort ist das EINE Gesetz des Siedlungs-Kerns (`siedlungsLand`: das Feld eines Dorfs bei 40 Menschen/km²,
         // McEvedy & Jones 1978) — bis hier `cellM`² · `rarity` (0,13 km², 7,6 Orte/km²): die Flur je Ort 0,046 km² für 6–7 Höfe
         var landM2 = fachwerkKern().stadtKern().siedlungsLand(SG);
-        var sollM2 = Math.min(hoefe * F.hufeM2, F.anteilAcker * landM2);
+        // DER WEILER (flur10, `flurGemarkung`): trägt die Gemarkung einen Hauptort, pflügen die Höfe des Orts in dessen Flur — der Ort
+        // legt keine; der Hauptort trägt die Höfe seiner Weiler (`mein`) im Soll, nach dem Anteil der Höfe an seinen eigenen Häusern
+        var GM = plan.gemarkung || {};
+        var weiler = Array.isArray(GM.weiler) ? GM.weiler : [];
+        var weilerHoefe = 0;
+        weiler.forEach(function (w) {
+            if (w.mein && slots.length) weilerHoefe += ((w.nH > 0 ? w.nH : 0) * hoefe) / slots.length;
+        });
+        var sollM2 = GM.hauptort ? 0 : Math.min((hoefe + weilerHoefe) * F.hufeM2, F.anteilAcker * landM2);
         var mass = {
             hoefe: hoefe,
-            bedarfM2: hoefe * F.hufeM2,
+            weilerHoefe: r6(weilerHoefe),
+            weiler: GM.hauptort ? 1 : 0,
+            bedarfM2: (hoefe + weilerHoefe) * F.hufeM2,
             landM2: landM2,
             sollM2: r6(sollM2),
             flaecheM2: 0,
@@ -444,7 +510,6 @@
         // Auftrag wie Klima und Trassen (der Wirt `_ortGemarkung` legt sie in den Export am Ort und in jede Wahl), nie der ctx eines
         // Rufers — wer den Plan mit demselben Export nachrechnet, legt dieselbe Flur. Bis hier las nur der Ort-Faden der Welt die
         // Nachbarn (ctx.nachbarn): das Studio legte an fünf Orten der Siedlungs-Wand 345 Streifen, die Welt 175.
-        var GM = plan.gemarkung || {};
         var ax = GM.anker && isFinite(GM.anker.x) ? GM.anker.x : ox,
             az = GM.anker && isFinite(GM.anker.z) ? GM.anker.z : oz;
         var nachbarn = [];
@@ -455,7 +520,16 @@
             if (l > 1e-6 && l < 2 * rLand)
                 nachbarn.push(nx / l, nz / l, l / 2 - grenzM - ((ox - ax) * nx + (oz - az) * nz) / l);
         });
+        // DAS REICH DER WEILER (flur10): ihre Häuser stehen in der Gemarkung — kein Streifen liegt in ihrem Reich (stadt-core
+        // `siedlungsReich` ihrer Häuser) samt dem freien Rand
+        var enklaven = [];
+        weiler.forEach(function (w) {
+            var r = fachwerkKern().stadtKern().siedlungsReich(SG, Math.max(1, w.nH || SG.nHMin)) + F.freiM;
+            if (Math.hypot(w.x - ox, w.z - oz) < rLand + r) enklaven.push(w.x - ox, w.z - oz, r);
+        });
         var gemarkung = function (o) {
+            for (var k = 0; k < enklaven.length; k += 3)
+                if (fachwerkKern().distPunktOBB(enklaven[k], enklaven[k + 1], o) < enklaven[k + 2]) return false;
             if (!nachbarn.length) return true;
             var E = ecken(o);
             for (var k = 0; k < nachbarn.length; k += 3)
@@ -516,6 +590,10 @@
         for (var hi = 0; hi < slots.length; hi++)
             if (slots[hi] && F.hofRollen.indexOf(slots[hi].rolle) >= 0 && isFinite(slots[hi].x))
                 hofU.push(slots[hi].x * cT + slots[hi].z * sT, -slots[hi].x * sT + slots[hi].z * cT);
+        // die Höfe der eigenen Weiler (flur10): ihr Acker liegt vor ihrem Ort, nicht hinter dem Hauptort
+        weiler.forEach(function (w) {
+            if (w.mein) hofU.push((w.x - ox) * cT + (w.z - oz) * sT, -(w.x - ox) * sT + (w.z - oz) * cT);
+        });
         var hofWeit = function (u0, u1, v0, v1) {
             var m = Infinity;
             for (var k = 0; k < hofU.length; k += 2)
@@ -888,6 +966,7 @@
         GARTEN_GESETZ: GARTEN_GESETZ,
         gartenKlima: gartenKlima,
         flurMass: flurMass,
+        flurGemarkung: flurGemarkung,
         flurPlan: flurPlan,
         flurErdbau: flurErdbau,
         flurArbeit: flurArbeit,

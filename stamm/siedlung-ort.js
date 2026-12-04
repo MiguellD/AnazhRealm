@@ -3090,16 +3090,22 @@ class AnazhRealm_siedlung_ort {
     // (`_ortWahlImFaden` → voxel-worker `ortWahl` ctx → flur-core `flurPlan`: das Land endet an der Mittelsenkrechten zweier Anker).
     // Bis flur4 floss kein Nachbar in den Plan: in der lebenden Welt lagen am Dorf −1168/−652 188 von 336 Streifen im Land eines
     // Nachbarn, an 15 Orten 1 243 von 4 411.
+    // DER WEILER (flur10): die Anker tragen ihre Häuser (`nH`), und der Kreis reicht um den Radius des Lands EINES Dorfs weiter — so
+    // kennt jeder Nachbar seine eigenen Nachbarn, und flur-core `flurGemarkung` urteilt an beiden Orten gleich, wer Hauptort und wer
+    // Weiler ist (der Weiler legt keine Flur, sein Reich bleibt frei in der des Hauptorts).
     _gemarkungAnker(seed, o, reich) {
         const SG = AnazhRealm._siedlungGesetz();
-        if (!SG || !o) return { anker: null, nachbarn: [] };
+        const FL = globalThis.__flurCore;
+        if (!SG || !o || !FL) return { anker: null, nachbarn: [], weiler: [] };
         const c = SG.cellM;
-        const R = 2 * Math.hypot(reich || 0, Math.sqrt(AnazhRealm.Gesetz("stadt:siedlungsLand")(SG) / Math.PI)) + c;
-        const [i0, i1, k0, k1] = [o.x - R, o.x + R, o.z - R, o.z + R].map((v) => Math.floor(v / c));
+        const landM2 = AnazhRealm.Gesetz("stadt:siedlungsLand")(SG);
+        const R = 2 * Math.hypot(reich || 0, Math.sqrt(landM2 / Math.PI)) + c;
+        const RW = R + Math.sqrt(landM2 / Math.PI);
+        const [i0, i1, k0, k1] = [o.x - RW, o.x + RW, o.z - RW, o.z + RW].map((v) => Math.floor(v / c));
         const orte = [];
         const zelle = (i, k) => {
             const q = this._autoSettlementCellInfo(i, k);
-            if (q) orte.push([q.seed >>> 0, q.x, q.z]);
+            if (q) orte.push({ seed: q.seed >>> 0, x: q.x, z: q.z, nH: q.nH });
         };
         for (let i = i0; i <= i1; i++) for (let k = k0; k <= k1; k++) zelle(i, k);
         const RT = this._siedlungRang();
@@ -3120,18 +3126,9 @@ class AnazhRealm_siedlung_ort {
         for (const k in zellen) {
             const q = zellen[k];
             if ((k === "start" || k.startsWith("d:")) && q && Number.isFinite(q.x) && Number.isFinite(q.z))
-                orte.push([q.seed >>> 0, q.x, q.z]);
+                orte.push({ seed: q.seed >>> 0, x: q.x, z: q.z, nH: q.nH });
         }
-        const eigen = seed >>> 0;
-        let anker = null;
-        const nachbarn = [];
-        for (const [s, x, z] of orte) {
-            const d = Math.hypot(x - o.x, z - o.z);
-            if (d > R) continue;
-            if (s !== eigen) nachbarn.push({ x, z });
-            else if (!anker || d < anker.d) anker = { x, z, d };
-        }
-        return { anker: anker && { x: anker.x, z: anker.z }, nachbarn };
+        return FL.flurGemarkung(orte, seed, o, R, landM2);
     }
     // DIE GEMARKUNG IST EIN EINGANG DES PLANS (flur9, Karte 2 mensch.nahrung.flur S2): der Export `plan` am Ort `o` trägt sie als
     // `plan.gemarkung` (flur-core `flurPlan` liest nur sie) — die Anker um den Ort so weit, wie seine Häuser samt 16 m reichen (die
