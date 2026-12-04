@@ -438,6 +438,40 @@ function nachricht(e) {
                 feld: P.planetMagnetfeld(plan, msg.breite * RAD, msg.laenge * RAD),
                 probe: P.planetFeldProbe(plan, 20),
             });
+        } else if (msg.type === "planet-krater") {
+            // DER NÄCHSTE NAPF (Karte 2 planet.geologie.einschlag#1, #2; planet-core `planetKraterNaechst`): der nächste frische
+            // einfache Krater vom Ort, den der Boden der Welt trägt (frisch ≥ 0,95, D ≥ 200 m, Tiefe ≤ 100 m), mit dem Punkt seines
+            // Ost-Rands (Grad: dort setzt die Reise den Spieler ab), dazu die Pi-Skalierung an den drei Vorbildern (`kraterVorbildAbw`).
+            // Leser: der Satz „krater“ der Konsole (stamm/feld-leben.js)
+            const plan = planetPlanVon(msg.samen, msg.koerper);
+            const P = self.__planetCore;
+            const RAD = Math.PI / 180;
+            const k = P.planetKraterNaechst(plan, msg.breite * RAD, msg.laenge * RAD, msg.zeitMa, 12800, {
+                frischMin: 0.95,
+                dMinM: 200,
+                tiefeMaxM: 100,
+            });
+            const rM = plan.koerper.radiusKm * 1000;
+            self.postMessage({
+                type: "planet-krater-result",
+                requestId: msg.requestId,
+                samen: msg.samen,
+                version: P.VERSION,
+                krater: k && {
+                    breite: k.breite / RAD,
+                    laenge: k.laenge / RAD,
+                    randBreite: k.breite / RAD,
+                    randLaenge: (k.laenge + k.dM / 2 / (rM * Math.cos(k.breite))) / RAD,
+                    abstandKm: Math.sqrt(k.x * k.x + k.z * k.z) / 1000,
+                    dM: k.dM,
+                    tiefeM: k.tiefeM,
+                    randM: k.randM,
+                    alterMa: k.alterMa,
+                    impaktorM: k.impaktorM,
+                    energieMt: k.energieMt,
+                },
+                vorbilder: P.kraterVorbildAbw(),
+            });
         } else if (msg.type === "planet-drift") {
             // DIE DRIFT DER JAHRE (`planetDriftAuftrag`): bestellt von der Reise in die Jahre
             self.postMessage(
@@ -1868,6 +1902,8 @@ function planetOrtAuftrag(msg) {
             wuchs: { decke: d.wuchs.decke, wald: d.wuchs.wald },
             eis: { zeit: d.eis.zeit },
             wildnis: Object.assign({}, d.wildnis),
+            // die Krater der Kachel (planet-core `planetKrater`; Leser gelaende-core `kraterY` an der Höhe der Reise-Welt)
+            krater: d.krater.map((k) => Object.assign({}, k)),
         },
         // DER KOHLENSTOFF DER PFLANZEN am Ort (karte2.leben.oeko.stoffe#3, planet-core `pflanzenKohlenstoff`): t C je Hektar, die
         // Produktion (g Trockenmasse je m² und Jahr) und ihre Verweilzeit — der Satz der Reise nennt ihn
