@@ -1,0 +1,55 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "aec882b29c48f0c948314d193e0c9ac9089fa6b9",
+ "gelandet": false,
+ "datum": "2026-12-04T23:45:50.311Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "601109835",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.2
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "601109835",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 4,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.2 (≤ 0.25) · am Ort 601109835 · Akt 1 meister",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 12, spielZeit 303 s)",
+  "fenster": {
+   "bild_p95_ms": 39.83,
+   "bild_max_ms": 15638.35,
+   "bilder": 1262,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 12, spielZeit 303 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 12, spielZeit 303 s)"
+   ],
+   "vram_mb": 224.7,
+   "heap_mb": 1259.8
+  }
+ }
+}
