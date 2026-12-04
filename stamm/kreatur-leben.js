@@ -1850,9 +1850,12 @@ class AnazhRealm_kreatur_leben {
     }
 
     // TRÄGT DER GRUND EIN GEBORENES TIER? Die Geburt ist ein Wurf des Felds (`_wildnisTraegt`) und weicht dem Bau wie jeder
-    // Wurf (`_weichtDemBau`): nie im Grundriss eines Baus und nie auf der Lichtung des Genesis-Platzes (`_imGrundriss`),
-    // nie in der Hülle eines Dorfs (`wegeKarte.siedlungen`: Wege, Plätze, Äcker und die Häuser zwischen ihnen). Bis G4a
-    // fragte die Geburt nur die Wildnis — ein Rudel hätte im Start-Dorf (110–170 m vom Genesis-Ort) geboren werden können.
+    // Wurf (`_weichtDemBau`): nie im Grundriss eines Baus, auf einer Form der Wege-Karte (Weg, Platz, Acker) oder auf der Lichtung
+    // des Genesis-Platzes (`_imGrundriss`), nie im Reich eines Orts (`_imReichEinesOrts`, unten). Bis G4a fragte die Geburt nur
+    // die Wildnis — ein Rudel hätte im Start-Dorf (110–170 m vom Genesis-Ort) geboren werden können. Bis arten-S1 urteilte über
+    // einen erwachten Ort der Kasten seiner Formen (`wegeKarte.siedlungen` x0…z1, die Kulling-Hülle des Malers): der Plan des
+    // Genesis-Orts trägt Zoo, Arena und Spielplatz an Feldwegen, sein Kasten 398 × 476 m schloss den Wald um den Platz ein — an den
+    // Orten des Lesers Wald 60/0 und Waldrand −60/0 erschien kein Leib (Bär 14 m, Rehe 43 m, Füchse 70 m fern ohne Leib).
     // Und nur auf dem LAND (`_landAt`, die EINE Frage jedes Wurfs: das gezeichnete Wasser und das des Gesetzes über dem Boden;
     // zuletzt, die teuerste): bis w13-pegel-heil fragte keine Geburt das Wasser — der Bestand ankerte Tiere im See und zeichnete
     // sie auf seinem Grund (gate:werk-im-wasser am Seeufer 1849/−6111: am main Fuchs und drei Wölfe 3,64 m, an 43584419 sechs
@@ -1862,8 +1865,6 @@ class AnazhRealm_kreatur_leben {
     // hinter der Böschung).
     _kreaturGrundFrei(x, z) {
         if (!this._wildnisTraegt(x, z) || this._imGrundriss(x, z)) return false;
-        const wk = this.state.wegeKarte;
-        if (wk) for (const b of wk.siedlungen) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) return false;
         if (this._imReichEinesOrts(x, z)) return false;
         return this._landAt(x, z);
     }
@@ -2803,7 +2804,11 @@ class AnazhRealm_kreatur_leben {
             if (c.userData._ohneTier) {
                 // der gebundene Leib bleibt (sein Kopf verließ das Bild des Gaus: er geht mit dem Spieler, außerhalb des Gesetzes)
                 if (!(c.userData.bond > 0) && this._bestandAusserBlick(c)) this.removeCreature(c);
-            } else if (!bleibt.has(c) && !soll.has(c.userData._bestand) && this._bestandAusserBlick(c))
+            } else if (
+                !bleibt.has(c) &&
+                (!soll.has(c.userData._bestand) || this._bestandEntlaufen(c)) &&
+                this._bestandAusserBlick(c)
+            )
                 this._bestandEntkoerpern(c);
         // je Takt höchstens drei Orts-Suchen; eine Gruppe ohne Ort (fern, außer Blick, frei) fragt erst sechs Takte später wieder
         let suchen = 3;
@@ -2857,11 +2862,17 @@ class AnazhRealm_kreatur_leben {
     // Ein Leib jenseits seines Pixel-Horizonts (geparkt, `_weltLeibTakt`: `_kzFern` −1, unsichtbar) trägt kein Bild — er steht
     // außer Blick, auch im Kegel. Bis w28-halter-register hielt ihn der Frustum: nach der Runde reise standen 5 Leiber 2,6 bis
     // 5,7 km fern im Bestand und in `leibFern` (Radeon, Wiese; samt `_tierBaum` im Heap), kein Grund hielt sie.
+    // DER PUNKT GEHT, WIE ER KAM (Johnson 1958, `_bestandPunkt`): ein Leib im Kegel, dessen Höhe am Schirm höchstens erscheinenPx
+    // Bildpunkte misst, trägt für das Auge kein Tier — er darf gehen, wie ein Leib dieser Höhe erscheinen darf (`_bestandErscheint`).
+    // Bis hier hielt der Kegel jeden Punkt: nach dem Ort-Wechsel des Lesers (Wald 60/0) standen 16 von 20 Leibern 180–215 m fern im
+    // Kegel (das Reh dort 3 px hoch), die Kappe war voll, und der Bär 14 m und die Rehe 43 m fern blieben ohne Leib.
     _bestandAusserBlick(c) {
         if (c.userData._kzFern === -1) return true;
         const fr = this._frustumCache;
         const rand = this._kreaturBlickRand();
-        return !fr || (rand >= 0 && this._kreaturAusserBlick(c, fr, rand));
+        if (!fr || (rand >= 0 && this._kreaturAusserBlick(c, fr, rand))) return true;
+        const g = this._kreaturGattung(c);
+        return this._bestandPunkt(c.position.x, c.position.z, g, c.userData.bodySize);
     }
     // DER PLATZ FÜR EINEN AKT (`spawnCreatureAt` an der vollen Kappe): der gezeichnete Leib des Bestands, der gehen darf, außer
     // Blick (`_bestandAusserBlick`, wie in der Zeichnung) und am fernsten vom Spieler (die Zeichnung hält die nahen Gruppen) —
@@ -2879,6 +2890,15 @@ class AnazhRealm_kreatur_leben {
             if (d > fern) [wer, fern] = [c, d];
         }
         return wer;
+    }
+    // DER LEIB STEHT, WO SEIN TIER STEHT — NICHT NUR BEI DER GEBURT (`_bestandLeiber`): steht ein Leib weiter als die halbe Seite
+    // einer Region (das Maß der Ankunft, `_bestandAnkunftTakt`) von seinem Tier, hat das Tier ihn verlassen (der Gau zieht seine
+    // Herde, das Verzeichnis sein Tier) — außer Blick geht er, und die Zeichnung setzt ihn an sein Tier. Bis hier hielt die Gruppe
+    // ihren Leib, wo er stand: am Hang -146/-106 standen die Rehe 44–152 m, die Bären 197 m, die Füchse 178 m von ihrem Tier, und am
+    // Wald 60/0 trugen der Bär 14 m und die Rehe 43 m fern ihre Leiber am Hang, 190 m weit.
+    _bestandEntlaufen(c) {
+        const t = c.userData._bestand;
+        return !!t && Math.hypot(t.x - c.position.x, t.z - c.position.z) > this._bestandSeite() / 2;
     }
     _bestandEntkoerpern(c) {
         const t = c.userData._bestand;
@@ -2928,6 +2948,11 @@ class AnazhRealm_kreatur_leben {
         const p = this._daseinAuge(); // der Raum des lebenden Auges (`_bestandHier`)
         if (Math.hypot(x - p.x, z - p.z) < AnazhRealm.CREATURE_SPAWN_CLEAR_M) return false;
         if (this._bestandAnkunft || !this._kreaturLeibImBlick(x, z, g, bs)) return true;
+        return this._bestandPunkt(x, z, g, bs);
+    }
+    // DER PUNKT (Johnson 1958, BESTAND_REGION.erscheinenPx): misst ein Leib der Gattung `g` in der Größe `bs` an (x, z) am Schirm
+    // höchstens erscheinenPx Bildpunkte Höhe, erkennt das Auge kein Tier — die EINE Schwelle des Erscheinens und des Gehens.
+    _bestandPunkt(x, z, g, bs) {
         const cam = this.state.camera;
         const stell = this._geburtsStell || (this._geburtsStell = { rotation: { y: 0 } });
         const h = this._kreaturLeib(

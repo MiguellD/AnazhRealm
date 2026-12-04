@@ -406,7 +406,7 @@ class AnazhRealm_kreatur_fauna {
                 mesh.setColorAt(i, farbe.setHex(i % je < L.teile.length ? L.teile[i % je].farbe : L.fluegel.farbe));
             mesh.instanceColor.needsUpdate = true;
             st.scene.add(mesh);
-            P = st[feld] = { mesh, cap };
+            P = st[feld] = { mesh, cap, je };
         }
         const A = P.mesh.instanceMatrix.array;
         let o = 0;
@@ -581,6 +581,7 @@ class AnazhRealm_kreatur_fauna {
                         v.z = glied[3 * j + 1];
                         v.gier = glied[3 * j + 2];
                         v.g = f.mass > 1 ? FG.gliederLachs[j] : gm[j];
+                        v.tier = f;
                         n++;
                     }
                 }
@@ -841,7 +842,7 @@ class AnazhRealm_kreatur_fauna {
             for (let i = 0; i < cap; i++) mesh.setColorAt(i, farbe);
             mesh.instanceColor.needsUpdate = true;
             st.scene.add(mesh);
-            P = st[feld] = { mesh, cap };
+            P = st[feld] = { mesh, cap, tier: [] };
         }
         const A = P.mesh.instanceMatrix.array;
         for (let i = 0; i < liste.length; i++) {
@@ -850,6 +851,7 @@ class AnazhRealm_kreatur_fauna {
             const c = Math.cos(v.gier);
             const s = Math.sin(v.gier);
             const k = 16 * i;
+            P.tier[i] = v.tier === undefined ? v : v.tier;
             A.fill(0, k, k + 16);
             A[k] = c * gx;
             A[k + 2] = -s * gx;
@@ -861,6 +863,7 @@ class AnazhRealm_kreatur_fauna {
             A[k + 14] = v.z;
             A[k + 15] = 1;
         }
+        P.tier.length = liste.length;
         AnazhRealm._instanzZahl(P.mesh, liste.length);
         if (liste.length) P.mesh.instanceMatrix.needsUpdate = true;
     }
@@ -919,46 +922,57 @@ class AnazhRealm_kreatur_fauna {
             heute.add(art);
         }
         const m4 = this._artenM4 || (this._artenM4 = new THREE.Matrix4());
+        // die Pools tragen je Instanz ein TEIL des Leibs (der Vogel Rumpf, Kopf, Schwanz und zwei Schwingen: `je` Plätze je Vogel;
+        // der Fisch je Glied seiner Welle: `tier` je Platz) — die Maske eines Tiers ist die Box seines GANZEN Leibs, wie bei den
+        // Tieren des Bestands (`setFromObject`); bis hier deckte EIN Teil die Art, der Rumpf des Sängers allein ab ~8 m nicht mehr
+        const T = this._artenT || (this._artenT = new THREE.Box3());
         for (const [feld, art] of A.pools) {
             const P = st[feld];
             const m = P && P.mesh;
             if (!m || !m.count || !m.visible || heute.has(art)) continue;
             if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+            const wer = (i) => (P.je ? Math.floor(i / P.je) : P.tier ? P.tier[i] : i);
+            T.makeEmpty();
             for (let i = 0; i < m.count; i++) {
                 m.getMatrixAt(i, m4).premultiply(m.matrixWorld);
-                if (flaeche(B.copy(m.geometry.boundingBox).applyMatrix4(m4)) < A.minPx) continue;
-                heute.add(art);
-                break;
+                T.union(B.copy(m.geometry.boundingBox).applyMatrix4(m4));
+                if (i + 1 < m.count && wer(i + 1) === wer(i)) continue;
+                if (flaeche(T) >= A.minPx) {
+                    heute.add(art);
+                    break;
+                }
+                T.makeEmpty();
             }
         }
         for (const art of heute) S.arten.set(art, t);
         S.biome.set(this._bodenKlasseAt(auge.x, auge.z), t);
         for (const K of [S.arten, S.biome]) for (const [k, z] of K) if (z < t - stunde) K.delete(k);
         const stunden = (t - S.seit) / stunde;
-        if (!(stunden >= 1) || S.biome.size < A.biome) return;
-        this._sprosse(
-            "leben.tiere.arten",
-            1,
-            [
-                { wort: "arten im bild", wert: S.arten.size, richtung: "≥", soll: A.arten },
-                { wort: "biome", wert: S.biome.size, richtung: "≥", soll: A.biome },
-            ],
-            "spielgang",
-            { arten: [...S.arten.keys()].sort(), biome: [...S.biome.keys()].sort() }
-        );
+        // DAS WORT DES BUCHS ALS ZAHLEN (Station leben.tiere.arten S1: „Spielgang 1 h an 3 Biomen: ≥ 5 Arten im Bild (Klassen-Maske
+        // ≥ 200 px)“) — jedes Soll steht hier als Zahl, die Zeile ist seine EINE Quelle (die Schwelle des Gangs liest sie); die Maske
+        // nennt, mit welcher Schwelle das Gesetz zählt (`minPx`)
+        const masse = [
+            { wort: "arten_im_bild", wert: S.arten.size, richtung: "≥", soll: 5 },
+            { wort: "biome", wert: S.biome.size, richtung: "≥", soll: 3 },
+            { wort: "spielstunden", wert: +stunden.toFixed(2), richtung: "≥", soll: 1 },
+            { wort: "min_px", wert: A.minPx, richtung: "≥", soll: 200 },
+        ];
+        if (!(stunden >= masse[2].soll) || S.biome.size < masse[1].soll) return;
+        this._sprosse("leben.tiere.arten", 1, masse, "spielgang", {
+            arten: [...S.arten.keys()].sort(),
+            biome: [...S.biome.keys()].sort(),
+        });
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_kreatur_fauna]);
 
 // ===== ATLAS · Kreatur/fauna — Außen-Konstanten =====
-// DIE ARTEN IM BILD (`_artenImBild`): das Maß der Station leben.tiere.arten S1 — Klassen-Maske minPx am Maß refW × refH, Soll
-// arten über biome Biome in einer Spielstunde, je taktMs ein Blick; die Pools der Luft und des Wassers mit ihrer Art.
+// DIE ARTEN IM BILD (`_artenImBild`): das Maß der Station leben.tiere.arten S1 — Klassen-Maske minPx am Maß refW × refH, je
+// taktMs ein Blick; die Pools der Luft und des Wassers mit ihrer Art (das Soll der Station steht als Zahl in der Zeile der Sprosse).
 AnazhRealm.ARTEN_IM_BILD = Object.freeze({
     minPx: 200,
     refW: 1920,
     refH: 1080,
-    arten: 5,
-    biome: 3,
     taktMs: 1000,
     pools: Object.freeze([
         ["vogelPool", "singvogel"],
