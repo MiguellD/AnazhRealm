@@ -1,0 +1,59 @@
+{
+ "leiter": "same.kopplung.kohaerenz",
+ "sprosse": 1,
+ "sha": "717cd219692c8b7ac7f97e329c216b2b660361f5",
+ "gelandet": false,
+ "datum": "2026-12-04T18:36:31.325Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "-280,-1046",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "wasserlaeufe_bergab_senke_meer_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "wasserlaeufe_bergab_senke_meer_pct",
+    "richtung": "≥",
+    "soll": 95,
+    "einheit": "%"
+   }
+  ],
+  "richter": "fb4a8e232ef5",
+  "wort": "plan/worte.json",
+  "wo": "-280,-1046",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN same.kopplung.kohaerenz S1: wasserlaeufe_bergab_senke_meer_pct 100 (≥ 95) · am Ort -280,-1046 · Akt 323 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 1, spielZeit 11776 s)",
+  "fenster": {
+   "bild_p95_ms": 64.75,
+   "bild_max_ms": 429.55,
+   "bilder": 1561,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 1, spielZeit 11776 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 1, spielZeit 11776 s)",
+    "Akt 329 folge · eval",
+    "Akt 328 folge · eval",
+    "Akt 327 folge · eval",
+    "Akt 326 folge · eval",
+    "Akt 325 folge · eval",
+    "Akt 324 folge · eval",
+    "Akt 323 folge · eval"
+   ],
+   "vram_mb": 128.3,
+   "heap_mb": 343.6
+  }
+ }
+}

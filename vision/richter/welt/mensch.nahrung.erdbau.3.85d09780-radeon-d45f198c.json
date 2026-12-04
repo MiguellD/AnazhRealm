@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "85d097802317f31dde1ae79faf755ad3c0ab3e8a",
+ "gelandet": false,
+ "datum": "2026-12-04T18:36:33.991Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "ferne:-3,2:3044522844:-610,636",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 18.72
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "ferne:-3,2:3044522844:-610,636",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 3,
+  "zeile": "ROT mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 18.72 (≥ 80) · am Ort ferne:-3,2:3044522844:-610,636 · das Soll des Buchs reißt: terrassen_ueber_schwelle_pct 18.72 % (≥ 80)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 13, wald 2416, karten 8, blende 29, zeichnung 1, spielZeit 26 s)",
+  "fenster": {
+   "bild_p95_ms": 610.57,
+   "bild_max_ms": 32450.24,
+   "bilder": 321,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 13, wald 2416, karten 8, blende 29, zeichnung 1, spielZeit 26 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 13, wald 2416, karten 8, blende 29, zeichnung 1, spielZeit 26 s)",
+    "der Ring trägt nur 55.3 s (der Ring ist voll)",
+    "Akt 5 tag · probe",
+    "Akt 3 wetter · umstellen",
+    "Akt 2 tag · probe"
+   ],
+   "vram_mb": 160.8,
+   "heap_mb": 443.7
+  }
+ }
+}

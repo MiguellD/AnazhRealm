@@ -1,0 +1,58 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "85d097802317f31dde1ae79faf755ad3c0ab3e8a",
+ "gelandet": false,
+ "datum": "2026-12-04T18:37:35.922Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "d:822913027@573,-290",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 50
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "d:822913027@573,-290",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 3,
+  "zeile": "ROT mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 50 (≥ 100) · am Ort d:822913027@573,-290 · das Soll des Buchs reißt: anbau_in_ecocrop_klima_pct 50 % (≥ 100)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 6, wald 114, spiegel 15, blende 32, zeichnung 2, leute 26, spielZeit 72 s)",
+  "fenster": {
+   "bild_p95_ms": 160.87,
+   "bild_max_ms": 5652.23,
+   "bilder": 520,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 6, wald 114, spiegel 15, blende 32, zeichnung 2, leute 26, spielZeit 72 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 6, wald 114, spiegel 15, blende 32, zeichnung 2, leute 26, spielZeit 72 s)",
+    "Akt 8 tag · eval",
+    "Akt 7 wetter · bild",
+    "Akt 6 tag · eval"
+   ],
+   "vram_mb": 215.3,
+   "heap_mb": 1059.4
+  }
+ }
+}

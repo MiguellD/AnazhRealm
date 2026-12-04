@@ -1,0 +1,69 @@
+{
+ "leiter": "same.kopplung.aufwaerts",
+ "sprosse": 2,
+ "sha": "85d097802317f31dde1ae79faf755ad3c0ab3e8a",
+ "gelandet": false,
+ "datum": "2026-12-04T18:37:35.922Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "690,-110",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "rodung_bevoelkerung_r": -0.78,
+   "bildpaar_10km_delta_e_tat": 0.1,
+   "bildpaar_10km_delta_e_sonst_max": 0.03
+  },
+  "soll": [
+   {
+    "wort": "rodung_bevoelkerung_r",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "bildpaar_10km_delta_e_tat",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "ΔE"
+   },
+   {
+    "wort": "bildpaar_10km_delta_e_sonst_max",
+    "richtung": "≤",
+    "soll": 1,
+    "einheit": "ΔE"
+   }
+  ],
+  "richter": "03e1601e000e",
+  "wort": "plan/worte.json",
+  "wo": "690,-110",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT same.kopplung.aufwaerts S2: rodung_bevoelkerung_r -0.78 (≥ 0.6) · bildpaar_10km_delta_e_tat 0.1 (≥ 5) · bildpaar_10km_delta_e_sonst_max 0.03 (≤ 1) · am Ort 690,-110 · das Soll des Buchs reißt: rodung_bevoelkerung_r -0.78 zahl (≥ 0.6) · das Soll des Buchs reißt: bildpaar_10km_delta_e_tat 0.1 ΔE (≥ 5)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 6, wald 114, spiegel 15, blende 32, zeichnung 2, leute 26, spielZeit 72 s)",
+  "fenster": {
+   "bild_p95_ms": 160.87,
+   "bild_max_ms": 5652.23,
+   "bilder": 520,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 6, wald 114, spiegel 15, blende 32, zeichnung 2, leute 26, spielZeit 72 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 6, wald 114, spiegel 15, blende 32, zeichnung 2, leute 26, spielZeit 72 s)",
+    "Akt 8 tag · eval",
+    "Akt 7 wetter · bild",
+    "Akt 6 tag · eval"
+   ],
+   "vram_mb": 215.3,
+   "heap_mb": 1059.4
+  }
+ }
+}
