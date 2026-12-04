@@ -3521,9 +3521,9 @@ class AnazhRealm_siedlung_wege {
     }
 
     // DIE SPROSSE DER FLUR (Meisterkarte 2 mensch.nahrung.flur S2 „Flur eines Dorfs ≈ 1 km²“, Richter „Feldgrößen-Verteilung gegen
-    // reale Flur KS ≤ 0,25“): was der Boden des Orts als Acker malt (die Äcker des Plans, die liegen — `_ackerLiegt`, dasselbe Urteil
-    // wie der Maler) — die Fläche in km² (Soll ≥ 0,5: „≈ 1“ im Faktor 2) und der KS-Abstand ihrer Feldgrößen zum Vorbild (fachwerk
-    // `flurKS`, die Äcker des Pflugs; die Bank der Terrasse zählt erdbau S3). `bau`: das Soll des Plans und warum (Höfe × Hufe,
+    // reale Flur KS ≤ 0,25“, die Worte des Buchs wörtlich): was der Boden des Orts als Acker malt (die Äcker des Plans, die liegen —
+    // `_ackerLiegt`, dasselbe Urteil wie der Maler) — der KS-Abstand ihrer Feldgrößen zum Vorbild (fachwerk
+    // `flurKS`, die Äcker des Pflugs; die Bank der Terrasse zählt erdbau S3). `bau`: die Fläche in km², das Soll des Plans und warum (Höfe × Hufe,
     // der Anteil des Ackers am Land des Orts — fachwerk `flurPlan`).
     _flurSprosse(plan, origin, key) {
         const FC = globalThis.__fachwerkCore;
@@ -3534,12 +3534,9 @@ class AnazhRealm_siedlung_wege {
         this._sprosse(
             "mensch.nahrung.flur",
             2,
-            [
-                { wort: "Flur km²", wert: m2 / 1e6, richtung: "≥", soll: 0.5 },
-                { wort: "KS Feldgrößen", wert: ks, richtung: "≤", soll: 0.25 },
-            ],
+            [{ wort: "verteilung_reale_flur_ks", wert: ks, richtung: "≤", soll: 0.25, einheit: "zahl" }],
             key,
-            { hoefe: F.hoefe, bedarfKm2: F.bedarfM2 / 1e6, landKm2: F.landM2 / 1e6, sollKm2: F.sollM2 / 1e6, aecker: liegt.length, terrassen: F.terrassen, randM: F.randM } // prettier-ignore
+            { flurKm2: m2 / 1e6, hoefe: F.hoefe, bedarfKm2: F.bedarfM2 / 1e6, landKm2: F.landM2 / 1e6, sollKm2: F.sollM2 / 1e6, aecker: liegt.length, terrassen: F.terrassen, randM: F.randM } // prettier-ignore
         );
         // DIE BANK IST EBEN (mensch.nahrung.erdbau S3 „Terrassen über Schwelle ≥ 80 %“): je Bank der Terrasse (der Acker über der
         // Pflug-Grenze, fachwerk `flurErdbau` → der Erdbau des Orts) ihr Quergefälle am Boden der Welt (`getTerrainHeightAt`, der
@@ -3561,7 +3558,15 @@ class AnazhRealm_siedlung_wege {
             this._sprosse(
                 "mensch.nahrung.erdbau",
                 3,
-                [{ wort: "Bänke eben", wert: eben / baenke.length, richtung: "≥", soll: 0.8 }],
+                [
+                    {
+                        wort: "terrassen_ueber_schwelle_pct",
+                        wert: (100 * eben) / baenke.length,
+                        richtung: "≥",
+                        soll: 80,
+                        einheit: "%",
+                    },
+                ],
                 key,
                 {
                     baenke: baenke.length,
