@@ -1,3 +1,7 @@
+## 4.12. 12:56 — Zug: MAIN ROT: Die Studio-Dither-Blende (W5.3+W5.4 — Masken-Quelle + CPU-Doppel-Mitgliedschaft) seit bc9d4798
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47322803765, Job 145009636476); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 12:55 — Zug: MAIN ROT: Das Lab-Fahrprofil (N6/H7 — drive aus der EINEN Lab-Formel) seit bc9d4798
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47322803765, Job 145009636440); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
