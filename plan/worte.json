@@ -1112,7 +1112,7 @@
     },
     {
      "wort": "fehlplatzierung_pct",
-     "richtung": "≤",
+     "richtung": "<",
      "soll": 5,
      "einheit": "%",
      "aus": "< 5 %"
@@ -1618,7 +1618,7 @@
     },
     {
      "wort": "bucht_m",
-     "richtung": "≥",
+     "richtung": ">",
      "soll": 8,
      "einheit": "Erd-m",
      "aus": "> 8 m"
@@ -2429,7 +2429,7 @@
    "woerter": [
     {
      "wort": "sichtbarer_widerspruch_pct",
-     "richtung": "≤",
+     "richtung": "<",
      "soll": 95,
      "einheit": "%",
      "aus": "≥ 95 %"
@@ -2463,7 +2463,7 @@
    "woerter": [
     {
      "wort": "sicht_sandsturm_m",
-     "richtung": "≤",
+     "richtung": "<",
      "soll": 100,
      "einheit": "Erd-m",
      "aus": "< 100 m"
@@ -3554,7 +3554,7 @@
    "woerter": [
     {
      "wort": "ks_p",
-     "richtung": "≥",
+     "richtung": ">",
      "soll": 0.05,
      "einheit": "zahl",
      "aus": "> 0,05"
@@ -3673,7 +3673,7 @@
    "woerter": [
     {
      "wort": "archiv_beobachtungs_bias_p",
-     "richtung": "≥",
+     "richtung": ">",
      "soll": 0.05,
      "einheit": "zahl",
      "aus": "> 0,05"
@@ -4065,8 +4065,18 @@
      "richtung": "≤",
      "soll": 5,
      "einheit": "%",
-     "aus": "±5 %"
+     "aus": "Messwerte aus dem Bild folgen dem Gesetz der Welt ±5 % (jeder der 20 Versuche)"
+    },
+    {
+     "wort": "erd_gesetz_abw_benannt",
+     "richtung": "≥",
+     "soll": 1,
+     "einheit": "zahl",
+     "aus": "weichen vom Erd-Gesetz ab: mindestens ein benanntes Gesetz (Fall, Wurf, Pendel) mit Differenz Welt ↔ Erde > Messrauschen"
     }
+   ],
+   "blind": [
+    "weichen vom Erd-Gesetz ab: der Spieler sieht die Abweichung"
    ]
   },
   {
@@ -5257,7 +5267,7 @@
    "teil": [
     {
      "wort": "bild_flicker_sichtgrenze_pct",
-     "richtung": "≤",
+     "richtung": "<",
      "soll": 1,
      "einheit": "%",
      "aus": "< 1 %"
@@ -5485,7 +5495,7 @@
    "woerter": [
     {
      "wort": "fehlplatzierung_pct",
-     "richtung": "≤",
+     "richtung": "<",
      "soll": 5,
      "einheit": "%",
      "aus": "< 5 %"
@@ -5507,7 +5517,7 @@
    "teil": [
     {
      "wort": "fehlplatzierung_pct",
-     "richtung": "≤",
+     "richtung": "<",
      "soll": 5,
      "einheit": "%",
      "aus": "< 5 %"
@@ -6033,14 +6043,14 @@
    "woerter": [
     {
      "wort": "streu_halbwertzeit_tropen",
-     "richtung": "≤",
+     "richtung": "<",
      "soll": 1,
      "einheit": "zahl",
      "aus": "< 1"
     },
     {
      "wort": "boreal",
-     "richtung": "≥",
+     "richtung": ">",
      "soll": 5,
      "einheit": "zahl",
      "aus": "> 5"
@@ -9082,7 +9092,7 @@
    "teil": [
     {
      "wort": "gedraenge_zellen",
-     "richtung": "≥",
+     "richtung": ">",
      "soll": 5,
      "einheit": "zahl",
      "aus": "> 5"
@@ -9119,14 +9129,14 @@
      "richtung": "≤",
      "soll": 0.15,
      "einheit": "zahl",
-     "aus": "≤ 0,15"
+     "aus": "Pendeldistanz gegen Zensus KS ≤ 0,15 (je Saat)"
     },
     {
-     "wort": "saaten",
+     "wort": "saaten_ks_gehalten_anteil",
      "richtung": "≥",
      "soll": 0.8,
      "einheit": "zahl",
-     "aus": "≥ 0,8"
+     "aus": "in ≥ 0,8 von 20 Saaten"
     }
    ]
   },
@@ -9140,7 +9150,7 @@
    "woerter": [
     {
      "wort": "uhr_p_m_uhr",
-     "richtung": "≤",
+     "richtung": "<",
      "soll": 0.05,
      "einheit": "zahl",
      "aus": "< 0,05"
@@ -9342,19 +9352,30 @@
      "richtung": "≥",
      "soll": 100,
      "einheit": "zahl",
-     "aus": "≥ 100"
+     "aus": "im Blick gezählt ≥ 100"
+    },
+    {
+     "wort": "gassenbreiten_band_realer_marktstaedte_abw_pct",
+     "richtung": "≤",
+     "soll": 30,
+     "einheit": "%",
+     "aus": "Gassenbreiten im Band realer Marktstädte ±30 %"
     },
     {
      "wort": "parzellen_band_realer_marktstaedte_abw_pct",
      "richtung": "≤",
      "soll": 30,
      "einheit": "%",
-     "aus": "±30 %"
+     "aus": "Parzellen im Band realer Marktstädte ±30 %"
     }
    ],
    "blind": [
     "2AFC Straßen- und Luftbild ≤ 85 %"
-   ]
+   ],
+   "schweigt": {
+    "gassenbreiten_band_realer_marktstaedte_abw_pct": "das Band realer Marktstädte hat keine Datei mit Herkunft je Wert (Grok Punkt 18)",
+    "parzellen_band_realer_marktstaedte_abw_pct": "das Band realer Marktstädte hat keine Datei mit Herkunft je Wert (Grok Punkt 18)"
+   }
   },
   {
    "leiter": "mensch.stadt.groesse",
@@ -10784,7 +10805,7 @@
     },
     {
      "wort": "hoehe_wind",
-     "richtung": "≥",
+     "richtung": ">",
      "soll": 0,
      "einheit": "zahl",
      "aus": "> 0"
@@ -11700,19 +11721,15 @@
    "richter": "Erntetag gegen Foto ≤ 65 %; Fläche je Stunde ± 30 %",
    "woerter": [
     {
-     "wort": "erntetag_foto_pct",
-     "richtung": "≤",
-     "soll": 65,
-     "einheit": "%",
-     "aus": "≤ 65 %"
-    },
-    {
      "wort": "flaeche_stunde_abw_pct",
      "richtung": "≤",
      "soll": 30,
      "einheit": "%",
-     "aus": "± 30 %"
+     "aus": "Fläche je Stunde ± 30 %"
     }
+   ],
+   "blind": [
+    "Erntetag gegen Foto ≤ 65 %"
    ]
   },
   {
@@ -12493,7 +12510,7 @@
    "woerter": [
     {
      "wort": "lebensdauer_seshat_ks_p",
-     "richtung": "≥",
+     "richtung": ">",
      "soll": 0.05,
      "einheit": "zahl",
      "aus": "> 0,05"
@@ -14958,25 +14975,25 @@
    "richter": "Gang 2 min je Gerät: Taste → erstes Bild mit Leib-Antwort p95 ≤ 50 ms, Fuß p95 ≤ 3 cm, 0 Bilder mit Kamera im Fels",
    "woerter": [
     {
-     "wort": "bild_leib_antwort_p_ms",
+     "wort": "bild_leib_antwort_p95_ms",
      "richtung": "≤",
      "soll": 50,
      "einheit": "ms",
-     "aus": "≤ 50 ms"
+     "aus": "Taste → erstes Bild mit Leib-Antwort p95 ≤ 50 ms"
     },
     {
-     "wort": "fuss_p_cm",
+     "wort": "fuss_p95_cm",
      "richtung": "≤",
      "soll": 3,
      "einheit": "Erd-cm",
-     "aus": "≤ 3 cm"
+     "aus": "Fuß p95 ≤ 3 cm"
     },
     {
-     "wort": "bilder",
+     "wort": "bilder_kamera_im_fels",
      "richtung": "≤",
      "soll": 0,
      "einheit": "zahl",
-     "aus": "0 Bilder"
+     "aus": "0 Bilder mit Kamera im Fels"
     }
    ]
   },
@@ -15974,7 +15991,7 @@
    "teil": [
     {
      "wort": "wege_ueber_neuen_weg",
-     "richtung": "≥",
+     "richtung": ">",
      "soll": 0,
      "einheit": "zahl",
      "aus": "> 0"
@@ -16861,21 +16878,14 @@
      "richtung": "≤",
      "soll": 20,
      "einheit": "%",
-     "aus": "≤ 20 %"
+     "aus": "tote Minuten ≤ 20 %"
     },
     {
-     "wort": "minuten",
-     "richtung": "≥",
-     "soll": 3,
-     "einheit": "zahl",
-     "aus": "> 3"
-    },
-    {
-     "wort": "gleichzeitigen_anspruechen_pct",
+     "wort": "minuten_ueber_3_ansprueche_pct",
      "richtung": "≤",
      "soll": 10,
      "einheit": "%",
-     "aus": "≤ 10 %"
+     "aus": "Minuten mit > 3 gleichzeitigen Ansprüchen ≤ 10 %"
     }
    ]
   },
@@ -18136,25 +18146,18 @@
    "richter": "Anteil sichtbarer Quellen in 50 m mit Bodenfleck ≥ 1 EV über Umgebung ≥ 0,9; Gassen-Histogramm gegen Fotosatz ΔEV-Median ≤ 0,5",
    "woerter": [
     {
-     "wort": "anteil_sichtbarer_quellen_bodenfleck_ev",
-     "richtung": "≥",
-     "soll": 1,
-     "einheit": "EV",
-     "aus": "≥ 1 EV"
-    },
-    {
-     "wort": "ueber_umgebung",
+     "wort": "quellen_50m_bodenfleck_1ev_anteil",
      "richtung": "≥",
      "soll": 0.9,
      "einheit": "zahl",
-     "aus": "≥ 0,9"
+     "aus": "Anteil sichtbarer Quellen in 50 m mit Bodenfleck ≥ 1 EV über Umgebung ≥ 0,9 (1 EV je Quelle, das Buch druckt die Rate)"
     },
     {
-     "wort": "fotosatz_delta_ev_median",
+     "wort": "gassen_fotosatz_delta_ev_median",
      "richtung": "≤",
      "soll": 0.5,
-     "einheit": "zahl",
-     "aus": "≤ 0,5"
+     "einheit": "EV",
+     "aus": "ΔEV-Median ≤ 0,5 (das Buch sagt Median)"
     }
    ]
   },
@@ -21016,7 +21019,7 @@
     },
     {
      "wort": "jitter_objekts_m_ursprung_px",
-     "richtung": "≤",
+     "richtung": "<",
      "soll": 0.5,
      "einheit": "px",
      "aus": "< 0,5 px"
@@ -21285,15 +21288,19 @@
    "richter": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
    "woerter": [
     {
-     "wort": "delta_e_ab",
+     "wort": "delta_albedo_30d",
+     "richtung": "≥",
+     "soll": 0.02,
+     "einheit": "zahl",
+     "aus": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02"
+    },
+    {
+     "wort": "nord_wetterseite_delta_e_ab",
      "richtung": "≥",
      "soll": 2.3,
      "einheit": "zahl",
-     "aus": "≥ 2,3"
+     "aus": "Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3); beide Geräte = zwei Klassen"
     }
-   ],
-   "blind": [
-    "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02"
    ]
   },
   {
@@ -21717,7 +21724,7 @@
     },
     {
      "wort": "staedte",
-     "richtung": "≥",
+     "richtung": ">",
      "soll": 10,
      "einheit": "zahl",
      "aus": "> 10"
@@ -22550,7 +22557,7 @@
     },
     {
      "wort": "eis",
-     "richtung": "≤",
+     "richtung": "<",
      "soll": 0,
      "einheit": "zahl",
      "aus": "< 0"
@@ -23560,22 +23567,26 @@
    "richter": "Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥ 0,6); Bildpaar aus 10 km ΔE ≥ 5 an der Tat, sonst ≤ 1",
    "woerter": [
     {
-     "wort": "r",
+     "wort": "rodung_bevoelkerung_r",
      "richtung": "≥",
      "soll": 0.6,
      "einheit": "zahl",
-     "aus": "≥ 0,6"
+     "aus": "Waldanteil fällt mit der Bevölkerung (r ≥ 0,6): Rodungs-Anteil = 1 − Wald gegen Bevölkerung im Einzugsgebiet"
     },
     {
-     "wort": "sonst",
+     "wort": "bildpaar_10km_delta_e_tat",
+     "richtung": "≥",
+     "soll": 5,
+     "einheit": "ΔE",
+     "aus": "Bildpaar aus 10 km ΔE ≥ 5 an der Tat"
+    },
+    {
+     "wort": "bildpaar_10km_delta_e_sonst_max",
      "richtung": "≤",
      "soll": 1,
-     "einheit": "zahl",
-     "aus": "≤ 1"
+     "einheit": "ΔE",
+     "aus": "sonst ≤ 1 (an keiner anderen Stelle mehr)"
     }
-   ],
-   "blind": [
-    "Bildpaar aus 10 km ΔE ≥ 5 an der Tat"
    ]
   },
   {

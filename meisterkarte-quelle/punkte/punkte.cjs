@@ -5169,7 +5169,7 @@ function gesetzSoll(leiter, n, sha) {
         const liste = ruf.masse.replace(/\.\.\.\s*\[([^\]]*)\]\.map\(\(?\s*(\w+)\s*\)?\s*=>\s*\(\{([^{}]*)\}\)\)/g, (_, glieder, v, rumpf) =>
             [...glieder.matchAll(/["'`]([^"'`]*)["'`]/g)].map((g) => "{" + rumpf.replace(new RegExp("[\"'`]\\s*\\+\\s*" + v + "\\s*\\+\\s*[\"'`]", "g"), g[1]) + "}").join(", ")); // prettier-ignore
         for (const e of liste.match(/\{[^{}]*\}/g) || []) {
-            const w = /wort:\s*["'`]([^"'`]+)["'`]/.exec(e), r = /richtung:\s*["'`]([≤≥])["'`]/.exec(e), s = /soll:\s*(-?[\d.]+)\s*[,}]/.exec(e);
+            const w = /wort:\s*["'`]([^"'`]+)["'`]/.exec(e), r = /richtung:\s*["'`]([≤≥<>])["'`]/.exec(e), s = /soll:\s*(-?[\d.]+)\s*[,}]/.exec(e);
             if (!w) continue;
             woerter.add(w[1]);
             if (!r || !s) {
@@ -5259,7 +5259,7 @@ function tafelUrteil(A, B, gA, o = {}) {
     if (kein.length) return { kein };
     const masse = Object.entries(SA.soll).filter(([w]) => nimm(w)).map(([w, s]) => {
         const v = M[w], zahl = typeof v === "number" && Number.isFinite(v);
-        const haelt = zahl && (s.richtung === "≤" ? v <= s.soll : v >= s.soll);
+        const haelt = zahl && richtungHaelt(s.richtung, v, s.soll);
         const inZeile = zahl && new RegExp("(^|[\\s:·])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " " + String(v).replace(".", "\\.") + " \\(").test(zeile);
         return { w, v, s, haelt, inZeile, text: w + " " + (zahl ? v : "ohne Zahl") + " " + s.richtung + " " + s.soll + (zahl && !inZeile ? " (nicht wörtlich in der Zeile)" : "") };
     });
@@ -5448,7 +5448,7 @@ const listeReisst = (T, W) => {
     if (fehlt.length) return ["die Zeile trägt die Wörter der Liste nicht: fehlt " + fehlt.join(", ")];
     const fremd = W.woerter.filter((w) => w.einheit && E.get(w.wort) !== w.einheit).map((w) => w.wort + " misst in " + (E.get(w.wort) || "—") + ", die Liste in " + w.einheit); // prettier-ignore
     if (fremd.length) return ["die Einheit weicht ab: " + fremd.join(", ")];
-    return W.woerter.filter((w) => typeof M[w.wort] !== "number" || !(w.richtung === "≤" ? M[w.wort] <= w.soll : M[w.wort] >= w.soll)).map((w) => "das Soll des Buchs reißt: " + w.wort + " " + M[w.wort] + " " + w.einheit + " (" + w.richtung + " " + w.soll + ")"); // prettier-ignore
+    return W.woerter.filter((w) => typeof M[w.wort] !== "number" || !richtungHaelt(w.richtung, M[w.wort], w.soll)).map((w) => "das Soll des Buchs reißt: " + w.wort + " " + M[w.wort] + " " + w.einheit + " (" + w.richtung + " " + w.soll + ")"); // prettier-ignore
 };
 // DIE MINDESTZAHL DER ORTE (Koordinator 4.12., Schranke b): eine Ort-Zeile bucht mit dem schlechtesten Wert über MINDESTENS DREI
 // Orte; nennt der Buch-Text selbst eine Zahl (16 Saaten, 64 Welten, 100 Zufallslandungen, 10 Kulturen, 20 Gäste), gilt sie, nie
@@ -5467,7 +5467,7 @@ const orteMindest = (richter) => {
     for (const x of String(richter || "").matchAll(ORTE_IM_BUCH)) m = Math.max(m, Number(x[1].replace(/[^\d]/g, "")) || 0);
     return m;
 };
-const tafelReisst = (T) => (T.soll || []).filter((s) => { const w = (T.masse || {})[s.wort]; return typeof w !== "number" || !(s.richtung === "≤" ? w <= s.soll : w >= s.soll); }).map((s) => s.wort); // prettier-ignore
+const tafelReisst = (T) => (T.soll || []).filter((s) => { const w = (T.masse || {})[s.wort]; return typeof w !== "number" || !richtungHaelt(s.richtung, w, s.soll); }).map((s) => s.wort); // prettier-ignore
 // DAS URTEIL DER TAFEL-BUCHUNG (rein bis auf den Kopf-Leser `kopf`: { inMain(sha), verwandt(a, b), neuer(a, b) → sha }):
 // akten = [{ datei, akte }] (Tafel-Akten der Welt, neue Form mit tafel.richter), buch = Map leiter → { heute, sprossen: { n: { richter } } },
 // erkannt(leiter, n) → true, wenn die Sprosse den Blind-Richter braucht; blind(leiter, n) → trägt seine Akte
@@ -5495,6 +5495,8 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
         const W = o.worte ? o.worte(leiter, n) : null, mitListe = !!(W && W.woerter && W.woerter.length);
         if (W && W.blind && W.blind.length && !(o.blind && o.blind(leiter, n)) && !kein.some((x) => /^erkannt/.test(x))) kein.push("erkannt: die Sprosse bucht erst mit der Akte des Blind-Richters (vision/pruefer/akten) — der Blind-Teil der Wortliste: " + W.blind.join(" · ")); // prettier-ignore
         if (mitListe && W.hash !== h) kein.push("die Wortliste ist älter als das Buch (plan/worte.json " + W.hash + ", Buch " + h + ")");
+        // DAS STILLE WORT (Koordinator 4.12., stadt.groesse S2: „beide Band-Wörter SCHWEIGEN, bis die Datei mit Herkunft je Wert liegt“)
+        if (mitListe && W.schweigt && Object.keys(W.schweigt).length) kein.push("schweigt: " + Object.entries(W.schweigt).map(([w, g]) => w + " (" + g + ")").join(" · ")); // prettier-ignore
         // DIE ORTE ÜBER DIE AKTEN (Koordinator 4.12.: `_sprossenOrte` lebt nur im Gedächtnis der Seite — Neustart, Neu-Laden, Tausch
         // löschen es): die Folge schreibt je gesehenem Ort eine ORT-AKTE, GRÜN oder ROT, mit den Werten DIESES Orts (`tafel.wo`,
         // `tafel.urteil`); tafel-buch sammelt über alle gültigen Akten der Sprosse (Wort des Buchs, Liste, Kopf im main), über beide
@@ -5540,7 +5542,7 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
             for (const g of o2.jung)
                 for (const s of g.a.akte.tafel.soll || []) {
                     const w = (g.a.akte.tafel.masse || {})[s.wort], alt = schlecht[s.wort];
-                    if (typeof w === "number" && (!alt || (s.richtung === "≤" ? w > alt.wert : w < alt.wert))) schlecht[s.wort] = { wert: w, ort: o2.wo };
+                    if (typeof w === "number" && (!alt || (s.richtung === "≤" || s.richtung === "<" ? w > alt.wert : w < alt.wert))) schlecht[s.wort] = { wert: w, ort: o2.wo };
                 }
         // DIE KLASSEN SIND GERÄTE DER WELT (Koordinator 4.12.: „headless beweist Mechanik, nie das Erlebnis“): eine Kern-Akte (node, je
         // Saat, `welt.kern`) zählt ihre Saat, nie als Klasse — gebucht wird erst mit einer GRÜNEN Welt-Akte jeder der zwei Klassen
@@ -5657,8 +5659,8 @@ function wortTeil(teil) {
         if (m[1] !== "±" && NEIN.test(name) && name.replace(NEIN, "")) [name, nein] = [name.replace(NEIN, ""), true];
         ab = m.index + m[0].length;
         if (!name) { fehlName = m[0].trim(); continue; } // prettier-ignore
-        let [richtung, wort] = m[1] === "±" ? ["≤", mit(name + "_abw", e)] : [{ "<": "≤", "≤": "≤", ">": "≥", "≥": "≥" }[m[1]], mit(name, e)];
-        if (nein) richtung = richtung === "≤" ? "≥" : "≤";
+        let [richtung, wort] = m[1] === "±" ? ["≤", mit(name + "_abw", e)] : [m[1], mit(name, e)];
+        if (nein) richtung = RICHTUNG_NEIN[richtung];
         woerter.push({ wort, richtung, soll: wortZahl(m[2]), einheit: einheit(e), aus: m[0].trim() });
     }
     for (const m of t.matchAll(new RegExp("(^|[^\\d,≤≥<>±→])" + Z + "\\s*[–]\\s*" + Z + E, "g"))) {
@@ -5677,6 +5679,13 @@ function wortTeil(teil) {
 // als `≥ 5`, eine Begriffs-Schwelle („Sprung heißt Luma > 5 %“, „0 Hänger > 100 ms“) als eigenes Soll —, steht hier je Sprosse
 // die wörtliche Lesung. Sie gilt NUR am Hash ihres Wortlauts: ändert das Buch den Satz, fällt sie und der Leser liest neu. Kein
 // Maß-Entscheid (neue Wörter, Bild ↔ Maß) steht hier — die wartet auf das Wort des Koordinators
+// DIE STRENGE RICHTUNG (Koordinator 4.12., Klasse Lesefehler: „Höhe gegen den Wind > 0“ stand als ≥ 0 und hielt bei 0): „<“ und „>“
+// halten nur echt darunter oder darüber, „≤“ und „≥“ auch an der Grenze; der Leser trägt sie wörtlich, die Verneinung kehrt sie ganz
+// um (nicht > ⇒ ≤, nicht ≥ ⇒ <)
+function richtungHaelt(r, x, soll) {
+    return r === "≤" ? x <= soll : r === "<" ? x < soll : r === ">" ? x > soll : x >= soll;
+}
+const RICHTUNG_NEIN = { "≤": ">", "<": "≥", ">": "≤", "≥": "<" };
 const LESE_KORREKTUR = {
     "erleben.kopplung.bild 1": { hash: "91192a387f3c", woerter: [{ wort: "stufenwechsel_sprung_max_pct", richtung: "≤", soll: 5, einheit: "%", aus: "an keinem Stufenwechsel > 5 %" }] }, // prettier-ignore
     "erleben.schoepfen.satz 1": { hash: "2831d38f3fc1", ohne: ["ausgabebild_brueche_haenger_ms"], aus: { haenger: "0 Hänger > 100 ms" } },
@@ -5685,6 +5694,17 @@ const LESE_KORREKTUR = {
     "erleben.bild.auge 6": { hash: "c66486ac2d22", woerter: [{ wort: "anteil_ohne_bruch", richtung: "≥", soll: 0.9, einheit: "zahl", aus: "Anteil ohne Bruch ≥ 0,9 (Bruch heißt Luma-Sprung > 5 % oder Positionssprung > 1 % zwischen zwei Bildern)" }] }, // prettier-ignore
     "planet.wasser.seegang 6": { hash: "08254a93a35f", ohne: ["h"], aus: { hs_rayleigh_abw_pct: "H > 2·Hs in 1 h gegen Rayleigh ±50 %" } },
     "planet.geologie.platten 4": { hash: "986e47f04a32", ohne: ["gipfel_km"], aus: { konvergenz_pct: "Gipfel > 2 km an Konvergenz ≥ 90 %" } },
+    // DAS WORT DES KOORDINATORS ZU 3–12 (4.12.): `blind` setzt den Bild-Teil der Zeile (ein Bildpaar mit Zahl ist ein MASS, eine
+    // Prüfer-Rate gegen ein Foto ist Bild), `schweigt` nennt ein Wort, das dasteht, aber nie bucht, bis seine Quelle liegt
+    "erleben.sinn.takt 2": {"hash":"ce94300940f5","woerter":[{"wort":"tote_minuten_pct","richtung":"≤","soll":20,"einheit":"%","aus":"tote Minuten ≤ 20 %"},{"wort":"minuten_ueber_3_ansprueche_pct","richtung":"≤","soll":10,"einheit":"%","aus":"Minuten mit > 3 gleichzeitigen Ansprüchen ≤ 10 %"}]}, // prettier-ignore
+    "erleben.bild.nacht 2": {"hash":"f7090237421d","woerter":[{"wort":"quellen_50m_bodenfleck_1ev_anteil","richtung":"≥","soll":0.9,"einheit":"zahl","aus":"Anteil sichtbarer Quellen in 50 m mit Bodenfleck ≥ 1 EV über Umgebung ≥ 0,9 (1 EV je Quelle, das Buch druckt die Rate)"},{"wort":"gassen_fotosatz_delta_ev_median","richtung":"≤","soll":0.5,"einheit":"EV","aus":"ΔEV-Median ≤ 0,5 (das Buch sagt Median)"}]}, // prettier-ignore
+    "same.kopplung.aufwaerts 2": {"hash":"03e1601e000e","blind":[],"woerter":[{"wort":"rodung_bevoelkerung_r","richtung":"≥","soll":0.6,"einheit":"zahl","aus":"Waldanteil fällt mit der Bevölkerung (r ≥ 0,6): Rodungs-Anteil = 1 − Wald gegen Bevölkerung im Einzugsgebiet"},{"wort":"bildpaar_10km_delta_e_tat","richtung":"≥","soll":5,"einheit":"ΔE","aus":"Bildpaar aus 10 km ΔE ≥ 5 an der Tat"},{"wort":"bildpaar_10km_delta_e_sonst_max","richtung":"≤","soll":1,"einheit":"ΔE","aus":"sonst ≤ 1 (an keiner anderen Stelle mehr)"}]}, // prettier-ignore
+    "same.gedaechtnis.alter 1": {"hash":"93b491ce4fb2","blind":[],"woerter":[{"wort":"delta_albedo_30d","richtung":"≥","soll":0.02,"einheit":"zahl","aus":"Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02"},{"wort":"nord_wetterseite_delta_e_ab","richtung":"≥","soll":2.3,"einheit":"zahl","aus":"Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3); beide Geräte = zwei Klassen"}]}, // prettier-ignore
+    "planet.kosmos.eigengesetz 1": {"hash":"f8b5e3f04f1c","blind":["weichen vom Erd-Gesetz ab: der Spieler sieht die Abweichung"],"woerter":[{"wort":"bild_folgen_gesetz_welt_abw_pct","richtung":"≤","soll":5,"einheit":"%","aus":"Messwerte aus dem Bild folgen dem Gesetz der Welt ±5 % (jeder der 20 Versuche)"},{"wort":"erd_gesetz_abw_benannt","richtung":"≥","soll":1,"einheit":"zahl","aus":"weichen vom Erd-Gesetz ab: mindestens ein benanntes Gesetz (Fall, Wurf, Pendel) mit Differenz Welt ↔ Erde > Messrauschen"}]}, // prettier-ignore
+    "mensch.stadt.groesse 2": {"hash":"8381a88defdd","schweigt":{"gassenbreiten_band_realer_marktstaedte_abw_pct":"das Band realer Marktstädte hat keine Datei mit Herkunft je Wert (Grok Punkt 18)","parzellen_band_realer_marktstaedte_abw_pct":"das Band realer Marktstädte hat keine Datei mit Herkunft je Wert (Grok Punkt 18)"},"woerter":[{"wort":"blick_gezaehlt","richtung":"≥","soll":100,"einheit":"zahl","aus":"im Blick gezählt ≥ 100"},{"wort":"gassenbreiten_band_realer_marktstaedte_abw_pct","richtung":"≤","soll":30,"einheit":"%","aus":"Gassenbreiten im Band realer Marktstädte ±30 %"},{"wort":"parzellen_band_realer_marktstaedte_abw_pct","richtung":"≤","soll":30,"einheit":"%","aus":"Parzellen im Band realer Marktstädte ±30 %"}]}, // prettier-ignore
+    "mensch.nahrung.hand 3": {"hash":"0e10d3f05a46","blind":["Erntetag gegen Foto ≤ 65 %"],"woerter":[{"wort":"flaeche_stunde_abw_pct","richtung":"≤","soll":30,"einheit":"%","aus":"Fläche je Stunde ± 30 %"}]}, // prettier-ignore
+    "erleben.spieler.praesenz 1": {"hash":"b6af5568f12e","woerter":[{"wort":"bild_leib_antwort_p95_ms","richtung":"≤","soll":50,"einheit":"ms","aus":"Taste → erstes Bild mit Leib-Antwort p95 ≤ 50 ms"},{"wort":"fuss_p95_cm","richtung":"≤","soll":3,"einheit":"Erd-cm","aus":"Fuß p95 ≤ 3 cm"},{"wort":"bilder_kamera_im_fels","richtung":"≤","soll":0,"einheit":"zahl","aus":"0 Bilder mit Kamera im Fels"}]}, // prettier-ignore
+    "mensch.menge.rhythmus 3": {"hash":"755b3cb8b9f6","woerter":[{"wort":"pendeldistanz_zensus_ks","richtung":"≤","soll":0.15,"einheit":"zahl","aus":"Pendeldistanz gegen Zensus KS ≤ 0,15 (je Saat)"},{"wort":"saaten_ks_gehalten_anteil","richtung":"≥","soll":0.8,"einheit":"zahl","aus":"in ≥ 0,8 von 20 Saaten"}]}, // prettier-ignore
 };
 function leseKorrektur(leiter, n, hash, woerter) {
     const K = LESE_KORREKTUR[leiter + " " + n];
@@ -5721,10 +5741,12 @@ function worteAus(karte) {
                 if (!naechste && !woerter.length) continue; // eine höhere Sprosse ohne Maß im Text steht nicht in der Liste
                 const doppelt = woerter.map((w) => w.wort).filter((w, i, x) => x.indexOf(w) !== i);
                 if (doppelt.length) unklar.push("zwei Maße unter einem Namen: " + [...new Set(doppelt)].join(", "));
-                const blind = teile.filter((x, i) => T[i].blind).map((x) => x.trim());
+                const LK = LESE_KORREKTUR[L.id + " " + s.nr], lk = LK && LK.hash === richterHash12(text) ? LK : null;
+                const blind = lk && lk.blind ? lk.blind.slice() : teile.filter((x, i) => T[i].blind).map((x) => x.trim());
+                const schweigt = lk && lk.schweigt ? { ...lk.schweigt } : null;
                 if (!unklar.length && !woerter.length) unklar.push(blind.length ? "nur der Blind-Richter urteilt — kein Wort des Gesetzes" : "der Text nennt kein Maß mit Zahl");
                 sprossen.push({ leiter: L.id, n: s.nr, heute: Number(L.heute) || 0, naechste, hash: richterHash12(text), richter: text,
-                    woerter: unklar.length ? [] : woerter, ...(unklar.length ? { grund: unklar.join(" · "), teil: woerter } : {}), ...(blind.length ? { blind } : {}) }); // prettier-ignore
+                    woerter: unklar.length ? [] : woerter, ...(unklar.length ? { grund: unklar.join(" · "), teil: woerter } : {}), ...(blind.length ? { blind } : {}), ...(schweigt ? { schweigt } : {}) }); // prettier-ignore
             }
         }
     const naechste = sprossen.filter((s) => s.naechste);
@@ -11568,6 +11590,9 @@ async function selbsttest(o = {}) {
             ["Liste alt", u([ak("radeon", "m1", { luecke_pct: 1.2 }, "%"), ak("gtx", "m2", { luecke_pct: 1.5 }, "%")], { worte: W({ hash: "000000000000" }) }), /Wortliste ist älter als das Buch/],
             ["Übergang ohne Liste", u([ak("radeon", "m1", { luecke: 1.2 }, "%"), ak("gtx", "m2", { luecke: 1.5 }, "%")].map((a) => ({ ...a, akte: { ...a.akte, tafel: { ...a.akte.tafel, wort: "AnazhRealm.SPROSSE_RICHTER" } } })), { worte: W() }), /^BUCH$/], // prettier-ignore
             ["blind", u([ak("radeon", "m1", { luecke_pct: 1.2 }, "%"), ak("gtx", "m2", { luecke_pct: 1.5 }, "%")], { worte: W({ blind: ["Blindpaar x"] }), blind: () => false }), /erkannt: die Sprosse bucht erst/],
+            ["schweigt", u([ak("radeon", "m1", { luecke_pct: 1.2 }, "%"), ak("gtx", "m2", { luecke_pct: 1.5 }, "%")], { worte: W({ schweigt: { luecke_pct: "keine Quelle des Bands" } }) }), /^schweigt: luecke_pct \(keine Quelle des Bands\)$/], // prettier-ignore
+            ["streng > an der Grenze", u([ak("radeon", "m1", { luecke_pct: 1.2 }, "%"), ak("gtx", "m2", { luecke_pct: 1.5 }, "%")], { worte: W({ woerter: [{ wort: "luecke_pct", richtung: "<", soll: 1.5, einheit: "%" }] }) }), /Soll des Buchs reißt: luecke_pct 1\.5/], // prettier-ignore
+            ["streng: Leser > und kein >", [wortTeil("Höhe gegen den Wind > 0").woerter[0].richtung, wortTeil("kein Sprung > 5 %").woerter[0].richtung, wortTeil("kein Sprung ≥ 5 %").woerter[0].richtung, richtungHaelt(">", 0, 0), richtungHaelt("≥", 0, 0), richtungHaelt("<", 0, 0)].join(), /^>,≤,<,false,true,false$/], // prettier-ignore
         ];
         pruef("WORTE: der Name vor dem Vergleich mit Einheit (Erd-/Spiel-Länge, %, zahl), ± → _abw, a–b → _min/_max, 0 Name; Blind-Teil, Bedingung, offen beim Grund; die Liste je nächster und höherer Sprosse mit Hash und Zahl; tafel-buch prüft die Liste nach (Wort fehlt, fremde Einheit, Buch strenger, Liste alt, blind: nie)",
             T.every(([, ist, soll]) => ist === soll) && listeGut && B.every(([, t, re]) => re.test(t)),
@@ -11905,7 +11930,7 @@ if (require.main === module) {
     });
 }
 
-module.exports = { orteMindest, saatenImBuch, lauschendePids, WELT_PREIS_PASSIV, worteAus, wortTeil, listeReisst, tafelBuchUrteil, tafelReisst, gesetzSoll, gesetzRufe, sprosseRufeIn, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
+module.exports = { orteMindest, saatenImBuch, richtungHaelt, lauschendePids, WELT_PREIS_PASSIV, worteAus, wortTeil, listeReisst, tafelBuchUrteil, tafelReisst, gesetzSoll, gesetzRufe, sprosseRufeIn, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
     frischUrteil, stempelDateien, stempelDiff, r6Quelle, beruehrt, konsumFalten, konsumVon, konsumTreffer, skriptVon, skriptZeilen, r6Zaehlung, linsenVon, ladeGeprueft, ladeMessungen, spielRepo, voll, git, schluessel, geraeteVon, hilfeText,
     griffeVon, toteAnker, ankerLeser, acornVon, seitenBindungen,
     // DER STROM für die Probe der Sitzung (require(process.env.PUNKTE_MASCHINE)): EIN Zapfen, EINE Marke, EIN Leser, der Ruf mit Frist
