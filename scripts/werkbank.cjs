@@ -256,8 +256,11 @@ const evalRuf = (code) => rufe("/eval", { code });
 let nebenWeg = null;
 const nebenRuf = async (code) => {
     if (nebenWeg === null) nebenWeg = Array.isArray((await rufe("/akt").catch(() => ({}))).laut) ? "/lesen" : "/eval";
-    return rufe(nebenWeg, { code });
+    return rufe(nebenWeg, nebenWeg === "/eval" ? { code, art: "liest" } : { code });
 };
+// DER LESE-RUF DER TAFEL (Koordinator 4.12.): Stand und Preis der Folge gehen NUR über `/lesen` — nie ein Akt der Tür, nie ein Bruch des
+// Fensters; eine Werkbank ohne `/lesen` gibt keine Akte (der Grund steht), nie ein eval an seiner Stelle
+const leseRuf = (code) => rufe("/lesen", { code });
 // DER NAME EINES eval-TEXTS (w28-seiten-stille): `werkbank/eval/<Name>.js` — der Name des Rufers (`name`), sonst die erste benannte
 // Funktion des Texts (die Probe der Punkte-Maschine: „return (async function startDorfInnen(o) {…})(r, T, …)"), sonst die Nummer des Rufs
 let evalNummer = 0;
@@ -2562,6 +2565,10 @@ async function starte() {
                 const ding = b.kern || (STAMM_BUCH.test(String(b.datei)) ? b.datei : "") || b.ort || b.name || ""; // das getauschte Buch, der Ort — nie die Datei eines Bilds
                 akt = { nr: ++tuer.nr, autor: String(req.headers["x-autor"] || "unbenannt"), was: req.url.slice(1) + (ding ? " " + ding : ""), id: String(req.headers["x-akt-id"] || ""), ankunft: Date.now() }; // prettier-ignore
                 akt.weg = req.url;
+                // DIE ART DES AKTS (Koordinator 4.12., der Ring der Meister-Welt brach an jedem Lese-Takt der Folge): „liest“ nur ein eval,
+                // dessen Rufer es so erklärt (`art: "liest"`, der Neben-Ruf einer Werkbank ohne `/lesen`); jeder andere Akt ändert die Welt
+                // oder führt die Kamera (tausch, probe, bild, umstellen, reload, eval …) und bricht das Fenster des Preises
+                akt.art = req.url === "/eval" && b && b.art === "liest" ? "liest" : "aendert";
                 akt.laut = (text) => send({ fehler: text, laut: true });
                 const vor = tuer.halter;
                 const drin = new Promise((ja) => (akt.los = ja));
@@ -2580,7 +2587,7 @@ async function starte() {
                 const wartete = Date.now() - akt.ankunft;
                 console.log(`[tür] Akt ${akt.nr} beginnt: ${akt.autor} · ${akt.was}${wartete > 500 ? ` (wartete ${Math.round(wartete / 1000)} s)` : ""}`);
                 tuer.je.set(akt.autor, { nr: akt.nr, was: akt.was, seit: Date.now() });
-                const zeichen = { nr: akt.nr, autor: akt.autor, was: akt.was };
+                const zeichen = { nr: akt.nr, autor: akt.autor, was: akt.was, art: akt.art };
                 await page
                     .evaluate((a) => {
                         window.__werkAkt = a;
@@ -4831,9 +4838,9 @@ async function folgeTafel(pm, geraet, uhr) {
     const gelandet = auf("main");
     if (!gelandet && !auf("welt")) return sag(`${k8} keine Akte — der Kopf liegt weder auf origin/welt noch auf origin/main`);
     // DER STAND OHNE BAU (4.12., 4496 14:22: „TAFEL WIRFT: read ECONNRESET“ — der Ruf trug je Sprosse ihr ganzes `bau`): nur, was
-    // die Akte liest; reißt der Neben-Weg (/lesen), einmal durch die Tür (/eval); reißt auch sie, steht der Grund — nie ein Wurf
+    // die Akte liest; nur über /lesen (kein Akt, kein Bruch des Preis-Fensters); reißt er, steht der Grund — nie ein Wurf, nie ein eval
     const STAND = "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, masse: s.masse, rot: s.rot, wo: s.wo, orte: s.orte, raum: s.raum, schweigt: s.schweigt, jeOrt: s.jeOrt, richter: s.richter, akt: s.akt, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z) };"; // prettier-ignore
-    const t = await nebenRuf(STAND).catch((e1) => evalRuf(STAND).catch((e2) => ({ fehler: `/lesen: ${e1.message} · /eval: ${e2.message}` }))); // prettier-ignore
+    const t = await leseRuf(STAND).catch((e) => ({ fehler: `/lesen: ${e.message}` }));
     const k = t && t.ergebnis;
     if (!k) return sag(`${k8} keine Akte — die Welt gibt ihren Stand nicht (${String((t && t.fehler) || "leer").slice(0, 120)})`);
     const buch = T.buchAus(JSON.parse(gitText("show", `origin/${T.TAFEL.zweig}:${T.TAFEL.karte}`)));
@@ -4851,7 +4858,7 @@ async function folgeTafel(pm, geraet, uhr) {
     // (performance.memory, ohne GC: strenger). Brach ein Akt, ein Tausch oder ein Neu-Laden das Fenster, fehlt der Preis beim Namen der
     // Marke — die Zahlen stehen als Zeuge daneben (die Mitlast der Macher ist nie der Preis des Spiels). Der Preis wirft nie die Akte
     const PREIS = "const F = typeof r._preisFenster === 'function' ? r._preisFenster() : { fehlt: 'die Welt trägt den Ring nicht (stamm/dirigent-regler.js _preisFenster)' }; const v = window.__vram, m = performance.memory; return { F, vram_mb: v && v.nTexturen + v.nPuffer > 0 ? Math.round((v.puffer + v.texturen) / 104857.6) / 10 : null, heap_mb: m ? Math.round(m.usedJSHeapSize / 104857.6) / 10 : null };"; // prettier-ignore
-    const pr = await nebenRuf(PREIS).catch((e) => ({ fehler: "/lesen: " + e.message }));
+    const pr = await leseRuf(PREIS).catch((e) => ({ fehler: "/lesen: " + e.message }));
     const pe = pr && pr.ergebnis,
         F = pe && pe.F;
     const p = !F
@@ -5072,7 +5079,7 @@ async function folgeBefehl() {
             else {
                 const pf = new Function("AnazhRealm", "return function " + q.slice(a + 4, e + 6))({ BILD_RING_S: 60, BILD_RING_HZ: 144 });
                 const ring = (alter, akt) => {
-                    const L = 8640, R = { ms: new Float32Array(L), t: new Float64Array(L), akt: new Int32Array(L), i: 0, n: 0, start: performance.now() - alter * 1000, akte: new Map([[7, "holz · tausch stamm/x.js"], [9, "folge · lesen"]]) }; // prettier-ignore
+                    const L = 8640, R = { ms: new Float32Array(L), t: new Float64Array(L), akt: new Int32Array(L), i: 0, n: 0, start: performance.now() - alter * 1000, akte: new Map([[7, { name: "holz · tausch stamm/x.js", art: "aendert" }], [9, { name: "folge · lesen", art: "aendert" }], [11, { name: "folge · eval", art: "liest" }]]) }; // prettier-ignore
                     for (let k = 0; k < 1800; k++) {
                         R.ms[R.i] = k === 900 ? 120 : 20 + (k % 10);
                         R.t[R.i] = performance.now() - (1800 - k) * 33;
@@ -5087,8 +5094,29 @@ async function folgeBefehl() {
                 const p3 = pf.call(ring(600, 9));
                 globalThis.__werkAkt = null;
                 const p4 = pf.call(ring(20, 0));
-                const z = [p1.sauber, p1.bild_p95_ms, p1.bild_max_ms, p2.sauber, p2.brach.join(), p3.sauber, p4.sauber, /^Neu-Laden vor 20/.test(p4.brach[0] || "")].join(" | "); // prettier-ignore
-                if (z !== "true | 29 | 120 | false | Akt 7 holz · tausch stamm/x.js | true | false | true") f.push("_preisFenster: " + z);
+                const p5 = pf.call(ring(600, 11)); // ein Akt der Art „liest“ (der Neben-Ruf der Folge) bricht nicht
+                const z = [p1.sauber, p1.bild_p95_ms, p1.bild_max_ms, p2.sauber, p2.brach.join(), p3.sauber, p4.sauber, /^Neu-Laden vor 20/.test(p4.brach[0] || ""), p5.sauber].join(" | "); // prettier-ignore
+                if (z !== "true | 29 | 120 | false | Akt 7 holz · tausch stamm/x.js | true | false | true | true") f.push("_preisFenster: " + z);
+                // DER RING TRÄGT GEZEICHNETE BILDER (Koordinator 4.12.): 30 Bilder/s des Browsers, 100 und 200 Takte/s (Warten der Werkbank
+                // treibt Takte ohne Bild) ⇒ je Bild EIN Platz, die Takt-Zeit gesammelt; die Deckung 60 s, das p95 die Zeit je Bild (≈ 33 ms)
+                const ta = q.indexOf("    _bildRingTick(fr, frameMs, jetzt, bildNr) {");
+                const te = ta < 0 ? -1 : q.indexOf("\n    }\n", ta);
+                if (ta < 0 || te < 0) f.push("_bildRingTick fehlt in stamm/dirigent-regler.js am Kopf");
+                else {
+                    const AR = { BILD_RING_S: 60, BILD_RING_HZ: 144 };
+                    const tick = new Function("AnazhRealm", "return function " + q.slice(ta + 4, te + 6))(AR);
+                    const pf2 = new Function("AnazhRealm", "const performance = { now: () => globalThis.__ringUhr }; return function " + q.slice(a + 4, e + 6))(AR); // prettier-ignore
+                    for (const hz of [100, 200]) {
+                        const fr = {}, dt = 1000 / hz;
+                        let jetzt = 1e6, geschrieben = 0;
+                        for (let k = 0; k < hz * 120; k++) (jetzt += dt), (geschrieben += tick(fr, dt, jetzt, Math.floor(jetzt / (1000 / 30))) ? 1 : 0); // prettier-ignore
+                        globalThis.__ringUhr = jetzt;
+                        const P = pf2.call({ state: { flightRecorder: fr } });
+                        globalThis.__ringUhr = undefined;
+                        const zz = [Math.round(geschrieben / 120), P.sauber, P.bilder >= 1795 && P.bilder <= 1805, P.bild_p95_ms >= 33 && P.bild_p95_ms <= 40].join(" | ");
+                        if (zz !== "30 | true | true | true") f.push("_bildRingTick bei 30 Bildern/s und " + hz + " Takten/s: " + zz + " (" + JSON.stringify(P).slice(0, 160) + ")");
+                    }
+                }
             }
         }
         f.push(...require("./lib/tafel-akte.cjs").selbsttest().map((x) => "Tafel-Akte: " + x));
