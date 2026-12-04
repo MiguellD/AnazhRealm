@@ -3402,6 +3402,7 @@ class AnazhRealm_siedlung_wege {
         }
         if (plan.flur && key) this._flurSprosse(plan, origin, key, box); // die Flur des Orts nennt ihre Sprosse (mensch.nahrung.flur S2)
         if (key) this._gartenSprosse(plan, origin, key); // der Garten des Orts nennt seine (mensch.nahrung.jenseits S1)
+        if (key) this._flotteSprosse(plan); // die Flotte des Orts nennt ihre (mensch.fahrzeug.gestalt S1)
         if (box.formen.length) {
             wk.raeumen.push(box); // was schon auf Weg, Platz und Acker wuchs, räumt der Takt (`_wegeRaeumen`)
             this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1); // die Natur-Wand kennt die neue Fläche (`_aufWeg`)
@@ -3587,20 +3588,19 @@ class AnazhRealm_siedlung_wege {
         // gerade trägt, und schweigt, solange weniger als drei gelesen sind
         // EIN ORT OHNE FLUR IST KEINE FLUR (Nachwache 4.12.: KS 1 „keine Flur oder ein Akt“): ein Plan ohne Parzelle (die Stadt eines
         // Akts, der Weiler ohne Land) steht nicht in der Reihe — ein Plan MIT Parzellen, von denen keine liegt, steht mit KS 1 darin
-        if (box && (plan.felder || []).length) box.flur = { key, ks, m2, aecker: liegt.length, hoefe: F.hoefe, sollM2: F.sollM2, landM2: F.landM2, terrassen: F.terrassen }; // prettier-ignore
-        const wk = this.state.wegeKarte;
-        const orte = new Map();
-        for (const b of wk ? wk.siedlungen : []) if (b.flur) orte.set(b.flur.key, b.flur);
-        if (box && box.flur) orte.set(key, box.flur);
-        if (orte.size >= 3) {
-            const alle = [...orte.values()];
-            const schlecht = alle.reduce((a, b) => (b.ks > a.ks ? b : a));
+        // DER ORT IST SEIN PLAN (Klasse „1 von 3 Orten gesehen“, Koordinator 4.12.): die Zeile nennt jeden Ort beim Samen seines Plans
+        // (`ort`) — derselbe Ort, ob fern gemeldet (`ferne:…`) oder wach, zählt einmal — und urteilt über die Orte selbst (`_sprosse`
+        // trägt den schlechtesten, schweigt unter drei). Bis hier schrieb sie den schlechtesten aller Orte ohne Ort (`wo` null): ihr
+        // Gedächtnis kannte EINEN Ort, und die Zeile schwieg „1 von 3 Orten gesehen“ bei KS 0,23
+        if (box && (plan.felder || []).length) box.flur = { key, ort: String(plan.seed >>> 0), ks, m2, aecker: liegt.length, hoefe: F.hoefe, sollM2: F.sollM2, landM2: F.landM2, terrassen: F.terrassen }; // prettier-ignore
+        if (box && box.flur) {
+            const o = box.flur;
             this._sprosse(
                 "mensch.nahrung.flur",
                 2,
-                [{ wort: "verteilung_reale_flur_ks", wert: schlecht.ks, richtung: "≤", soll: 0.25, einheit: "zahl" }],
-                null,
-                { orte: alle.length, schlechtesterOrt: schlecht.key, flurKm2: schlecht.m2 / 1e6, hoefe: schlecht.hoefe, sollKm2: schlecht.sollM2 / 1e6, landKm2: schlecht.landM2 / 1e6, aecker: schlecht.aecker, terrassen: schlecht.terrassen, ksJeOrt: alle.map((o) => [o.key, Math.round(o.ks * 100) / 100]) } // prettier-ignore
+                [{ wort: "verteilung_reale_flur_ks", wert: o.ks, richtung: "≤", soll: 0.25, einheit: "zahl" }],
+                o.ort,
+                { flurKm2: o.m2 / 1e6, hoefe: o.hoefe, sollKm2: o.sollM2 / 1e6, landKm2: o.landM2 / 1e6, aecker: o.aecker, terrassen: o.terrassen } // prettier-ignore
             );
         }
         // DIE BANK IST EBEN (mensch.nahrung.erdbau S3 „Terrassen über Schwelle ≥ 80 %“): je Bank der Terrasse (der Acker über der
@@ -3632,7 +3632,7 @@ class AnazhRealm_siedlung_wege {
                         einheit: "%",
                     },
                 ],
-                key,
+                String(plan.seed >>> 0), // der Ort beim Samen seines Plans: fern gemeldet und wach EIN Ort
                 {
                     baenke: baenke.length,
                     bankM2: F.terrasseM2,
@@ -3662,7 +3662,7 @@ class AnazhRealm_siedlung_wege {
             "mensch.nahrung.jenseits",
             1,
             [{ wort: "anbau_in_ecocrop_klima_pct", wert: 50 * ((beet ? 1 : 0) + (glas ? 1 : 0)), richtung: "≥", soll: 100, einheit: "%" }], // prettier-ignore
-            key,
+            String(plan.seed >>> 0), // der Ort beim Samen seines Plans: fern gemeldet und wach EIN Ort
             { gaertnereien: gaerten.length, mittelC: Math.round((F.mittel - F.kuehlung) * 10) / 10, ampK: Math.round(F.jahr.amp * 10) / 10, regenMm: regen, freiland: k.freiland, glas: k.glas, keine: k.keine } // prettier-ignore
         );
     }

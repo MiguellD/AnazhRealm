@@ -1521,7 +1521,7 @@ class AnazhRealm_dirigent_regler {
         const brach = [];
         // DIE STEHENDE WELT ZUERST (Koordinator 4.12.): offen in den letzten PREIS_RUHE_S Sekunden ⇒ kein Preis, beim Grund — ein offenes
         // `leute` allein „leute kreist“; nie ein ROT aus einer Welt im Bau (die Boot-Lesung mit 50 ms ist kein Preis)
-        const ruhe = (AnazhRealm.PREIS_RUHE_S || 65) * 1000;
+        const ruhe = AnazhRealm.PREIS_RUHE_S * 1000;
         const steht = R.offenBis != null && jetzt - R.offenBis < ruhe ? (R.offenNurLeute ? "leute kreist (Welt steht nicht: " + R.offenWas + ")" : "Welt steht nicht (offen: " + R.offenWas + (R.offenSpiel != null ? ", spielZeit " + R.offenSpiel + " s" : "") + ")") : null; // prettier-ignore
         if (steht) brach.push(steht);
         if (jetzt - R.start < sek * 1000) brach.push("Neu-Laden vor " + ((jetzt - R.start) / 1000).toFixed(1) + " s");

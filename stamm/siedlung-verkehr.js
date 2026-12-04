@@ -496,43 +496,46 @@ class AnazhRealm_siedlung_verkehr {
         // sitzen, trägt er (bis hier zahlte die erste Fahrt der Stadt ihn im Sim-Takt, 1,23 gegen 0,91 ms)
         if (VK.wagen.length) this._verkehrBoden(S, VK.wagen[0].entry);
         this._verkehrLieferung(S);
-        // DIE GESTALT DER FLOTTE (mensch.fahrzeug.gestalt S1, „≥ 90 % erkannt“, vehicle-core `gattungBand`): je Wagen, ob das Auge
-        // ihn BLIND aus seinen Maßen (Länge, Höhe, Radstand, Glas-Anteil, Neigung der Frontscheibe, Bodenfreiheit) als Wagen seiner
-        // Gattung liest — genau sein Vorbild hält jedes Maß, kein zweites. `bau` nennt je Gattung, was das Auge liest, und die
-        // Vorbilder auf der Straße (das Umfang-Maß „5 Gattungen“). Am Ort der Stadt
-        if (VK.wagen.length) {
-            const band = new Map(VK.wagen.map((W) => [W.typ, vcF.gattungBand(W.typ)]));
-            const erkannt = VK.wagen.filter((W) => band.get(W.typ) && band.get(W.typ).erkannt).length;
-            const vorbilder = [...new Set([...band.values()].filter(Boolean).map((b) => b.vorbild))];
-            this._sprosse(
-                "mensch.fahrzeug.gestalt",
-                1,
-                [
-                    {
-                        wort: "erkannt_pct",
-                        wert: (100 * erkannt) / VK.wagen.length,
-                        richtung: "≥",
-                        soll: 90,
-                        einheit: "%",
-                    },
-                ],
-                "verkehr:" + S.key,
-                Object.assign(
-                    { vorbilder: vorbilder.join(" "), wagen: VK.wagen.length },
-                    Object.fromEntries(
-                        [...band].map(([g, b]) => [
-                            g,
-                            b
-                                ? "liest " +
-                                  (b.liest.join("/") || "nichts") +
-                                  (b.aus.length ? " · außer Band " + b.aus.join(" ") : "")
-                                : "ohne Band",
-                        ])
-                    )
-                )
-            );
-        }
+        // (die Gestalt der Flotte nennt ihre Sprosse am Plan jedes Orts, den die Sitzung kennt: `_flotteSprosse`)
         return VK;
+    }
+    // DIE GESTALT DER FLOTTE (mensch.fahrzeug.gestalt S1, „≥ 90 % erkannt“, vehicle-core `gattungBand`): je Wagen, ob das Auge ihn
+    // BLIND aus seinen Maßen (Länge, Höhe, Radstand, Glas-Anteil, Neigung der Frontscheibe, Bodenfreiheit) als Wagen seiner Gattung
+    // liest — genau sein Vorbild hält jedes Maß, kein zweites. `bau` nennt je Gattung, was das Auge liest, und die Vorbilder auf der
+    // Straße (das Umfang-Maß „5 Gattungen“). DER ORT IST SEIN PLAN (Klasse „1 von 3 Orten gesehen“, Koordinator 4.12.): die Flotte
+    // ist Gesetz des Plans (fachwerk `verkehrVon` → vehicle-core `flotte`, dieselbe Wahl wie `_verkehrAnlegen`), die Zeile liest
+    // sie an jedem Ort, den die Sitzung kennt (`_stlWegeRaten`: der wache und der fern gemeldete), beim Samen seines Plans. Bis
+    // hier las sie nur die Wagen der wachen Stadt und schwieg „1 von 3 Orten gesehen“ bei 100 %.
+    _flotteSprosse(plan) {
+        const [FC, vcF] = [globalThis.__fachwerkCore, globalThis.__vehicleCore];
+        if (!FC || typeof FC.verkehrVon !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:verkehrVon");
+        if (!vcF || typeof vcF.flotte !== "function" || typeof vcF.gattungBand !== "function")
+            return AnazhRealm._kernPflichtBruch("vehicle:flotte");
+        const von = FC.verkehrVon(plan);
+        if (!von.n || !von.slots.length) return;
+        const typen = vcF.flotte(von.slots.length, plan.seed >>> 0).slice(0, von.slots.length);
+        const band = new Map(typen.map((t) => [t, vcF.gattungBand(t)]));
+        const erkannt = typen.filter((t) => band.get(t) && band.get(t).erkannt).length;
+        const vorbilder = [...new Set([...band.values()].filter(Boolean).map((b) => b.vorbild))];
+        this._sprosse(
+            "mensch.fahrzeug.gestalt",
+            1,
+            [{ wort: "erkannt_pct", wert: (100 * erkannt) / typen.length, richtung: "≥", soll: 90, einheit: "%" }],
+            String(plan.seed >>> 0),
+            Object.assign(
+                { vorbilder: vorbilder.join(" "), wagen: typen.length },
+                Object.fromEntries(
+                    [...band].map(([g, b]) => [
+                        g,
+                        b
+                            ? "liest " +
+                              (b.liest.join("/") || "nichts") +
+                              (b.aus.length ? " · außer Band " + b.aus.join(" ") : "")
+                            : "ohne Band",
+                    ])
+                )
+            )
+        );
     }
     // DIE GATTUNGEN, DIE DIE STRASSE FÄHRT (`FLOTTE`; koordinator, 4.12.): das Boot und der Leiterwagen stehen am Ufer und im Hof, nie
     // im Ring. EINE Liste [Gattung, Fahr-Export] — der Bauer (Wendekreis, längste Hülle, Ausscheren im Raster) und `_verkehrWendeR`
