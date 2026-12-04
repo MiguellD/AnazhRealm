@@ -1,0 +1,67 @@
+{
+ "leiter": "erleben.kopplung.wahrnehmung",
+ "sprosse": 3,
+ "sha": "ce3a92643530235df174f23b64a5d2ad0ac7b0dd",
+ "gelandet": false,
+ "datum": "2026-12-04T14:55:37.726Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "blumen"
+ },
+ "tafel": {
+  "masse": {
+   "saftmal_bestaeubung_pct": 34.82,
+   "bienenbestaeubte_blueten_saftmal_bienenspektrum": 1,
+   "saaten": 50
+  },
+  "soll": [
+   {
+    "wort": "saftmal_bestaeubung_pct",
+    "richtung": "≥",
+    "soll": 30
+   },
+   {
+    "wort": "bienenbestaeubte_blueten_saftmal_bienenspektrum",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten",
+    "richtung": "≥",
+    "soll": 50
+   }
+  ],
+  "richter": "b61f152e3f46",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "blumen",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN erleben.kopplung.wahrnehmung S3: saftmal_bestaeubung_pct 34.82 (≥ 30) · bienenbestaeubte_blueten_saftmal_bienenspektrum 1 (≥ 0.6) · saaten 50 (≥ 50) · am Ort blumen · Akt 46 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Neu-Laden vor 53.5 s · Akt 51 folge · eval · Akt 50 folge · eval · Akt 49 folge · eval · Akt 48 folge · eval · Akt 47 folge · eval · Akt 46 folge · tausch planet",
+  "fenster": {
+   "bild_p95_ms": 123.09,
+   "bild_max_ms": 1389.95,
+   "bilder": 940,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Neu-Laden vor 53.5 s",
+    "Akt 51 folge · eval",
+    "Akt 50 folge · eval",
+    "Akt 49 folge · eval",
+    "Akt 48 folge · eval",
+    "Akt 47 folge · eval",
+    "Akt 46 folge · tausch planet"
+   ],
+   "vram_mb": 125.5,
+   "heap_mb": 350.1
+  }
+ }
+}
