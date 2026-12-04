@@ -106,7 +106,7 @@
 const { fehlerText, statikServer, startePuppeteer, werkbankRuf, werkbankTor, seitenAbbruch, ROOT: root, selbsttestEnde, sleep, hauptLauf, argOpt: opt, pngDatei, WARTEN_SEITE, ausDatei, path, fs, stammLib, jsonLesen, jsonSchreiben, ortZug, halteBis } = require("./lib/welt-boot.cjs");
 const http = require("http");
 const AA = require("./lib/ausgabe-aufnahme.cjs");
-const { AUSGABE_INSTALL, wetterUrteil, buehneSelbsttest, nahFolgtSelbsttest } = AA;
+const { AUSGABE_INSTALL, wetterUrteil, buehneSelbsttest, nahFolgtSelbsttest, schussSelbsttest } = AA;
 const LL = require("./lib/licht-linsen.cjs");
 // die Fälle eines Selbsttests [ist, soll] (soll: Wert oder Muster), die nicht treffen — Nässe und Laub-Licht
 const istSoll = (f) => f.filter(([ist, soll]) => (soll instanceof RegExp ? !soll.test(ist) : ist !== soll));
@@ -5140,6 +5140,32 @@ async function folgeBefehl() {
             }
         }
         f.push(...require("./lib/tafel-akte.cjs").selbsttest().map((x) => "Tafel-Akte: " + x));
+        // die Helligkeit des Blicks: ein PNG je Filter (0 · 1 Sub · 2 Up · 3 Mittel · 4 Paeth) liest dieselben Pixel; ein schwarzes
+        // Bild liegt unter BLICK_SCHWARZ, ein graues (Luma 128) darüber
+        const pngAus = (pix, W, H, filter) => {
+            const zeilen = [];
+            for (let y = 0; y < H; y++) {
+                const z = pix.subarray(y * W * 3, (y + 1) * W * 3), v = y ? pix.subarray((y - 1) * W * 3, y * W * 3) : Buffer.alloc(W * 3); // prettier-ignore
+                const k = Buffer.alloc(W * 3);
+                for (let i = 0; i < W * 3; i++) {
+                    const a = i >= 3 ? z[i - 3] : 0, b = v[i], c = i >= 3 ? v[i - 3] : 0, p = a + b - c; // prettier-ignore
+                    const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); // prettier-ignore
+                    k[i] = (z[i] - [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][filter]) & 255;
+                }
+                zeilen.push(Buffer.from([filter]), k);
+            }
+            const stueck = (art, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); return Buffer.concat([l, Buffer.from(art, "latin1"), d, Buffer.alloc(4)]); }; // prettier-ignore
+            const ihdr = Buffer.alloc(13);
+            ihdr.writeUInt32BE(W, 0), ihdr.writeUInt32BE(H, 4), (ihdr[8] = 8), (ihdr[9] = 2);
+            return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), stueck("IHDR", ihdr), stueck("IDAT", require("zlib").deflateSync(Buffer.concat(zeilen))), stueck("IEND", Buffer.alloc(0))]); // prettier-ignore
+        };
+        const bunt = Buffer.alloc(5 * 4 * 3);
+        for (let i = 0; i < bunt.length; i++) bunt[i] = (i * 37 + 11) & 255;
+        const hSoll = JSON.stringify(pngHelle(pngAus(bunt, 5, 4, 0)));
+        for (const fi of [1, 2, 3, 4]) if (JSON.stringify(pngHelle(pngAus(bunt, 5, 4, fi))) !== hSoll) f.push(`pngHelle: Filter ${fi} liest ${JSON.stringify(pngHelle(pngAus(bunt, 5, 4, fi)))} statt ${hSoll}`); // prettier-ignore
+        const schwarz = pngHelle(pngAus(Buffer.alloc(48), 4, 4, 0)), grau = pngHelle(pngAus(Buffer.alloc(48, 128), 4, 4, 2)); // prettier-ignore
+        const istSchwarz = (h) => h.mittel < BLICK_SCHWARZ.mittel && h.max < BLICK_SCHWARZ.max;
+        if (!istSchwarz(schwarz) || istSchwarz(grau) || grau.mittel !== 128) f.push(`BLICK_SCHWARZ: schwarz ${JSON.stringify(schwarz)} · grau ${JSON.stringify(grau)}`); // prettier-ignore
         return selbsttestEnde(f, "das Urteil der Folge: die Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke) nennt den Sprung, die Bildzeit nur mit ihr oder über dem Doppelten, die Mitlast steht beim Namen und urteilt nie; der Plan der Folge: das Buch eines Kerns tauscht heiß (zwei Dateien eines Kerns EIN Tausch), ein Buch des Stamms tauscht heiß (sein Gesetz neu, sein Zustand bleibt), eine Seite (index.html) lädt neu, Werkzeug · Soll · Blätter berühren die Welt nicht; die Probe der Landung trägt an jeder git-Fassung (Vorlauf ohne Probe, Dreiweg im Wegwerf-Index, Konflikt beim Pfad, ein Wurf von git als Werkzeug-Fehler)");
     }
     const takt = Math.max(10, Number(opt("--takt", 60))) * 1000;
@@ -5465,6 +5491,112 @@ function sprossenWechsel(vor, nach) {
     return aus;
 }
 
+// DIE HELLIGKEIT EINES PNG (`pngHelle(puffer)` → { mittel, max, n } in Luma 0–255, Rec. 709): 8 bit, RGB oder RGBA, ohne Zeilensprung
+// — der kleine Schnappschuss der Leinwand-Mitte, an dem der Blick ein schwarzes Bild beim Namen nennt (kein Dekoder im Baum)
+function pngHelle(png) {
+    if (png.readUInt32BE(0) !== 0x89504e47) throw new Error("pngHelle: kein PNG");
+    let o = 8, W = 0, H = 0, typ = 0, tiefe = 0; // prettier-ignore
+    const idat = [];
+    while (o < png.length) {
+        const len = png.readUInt32BE(o), art = png.toString("latin1", o + 4, o + 8); // prettier-ignore
+        if (art === "IHDR") (W = png.readUInt32BE(o + 8)), (H = png.readUInt32BE(o + 12)), (tiefe = png[o + 16]), (typ = png[o + 17]);
+        if (art === "IDAT") idat.push(png.subarray(o + 8, o + 8 + len));
+        o += 12 + len;
+    }
+    const bpp = typ === 6 ? 4 : typ === 2 ? 3 : 0;
+    if (tiefe !== 8 || !bpp) throw new Error(`pngHelle: Farbtyp ${typ} · ${tiefe} bit wird nicht gelesen`);
+    const roh = require("zlib").inflateSync(Buffer.concat(idat));
+    const z = W * bpp;
+    let vor = Buffer.alloc(z), summe = 0, max = 0; // prettier-ignore
+    for (let y = 0; y < H; y++) {
+        const f = roh[y * (z + 1)];
+        const zl = Buffer.from(roh.subarray(y * (z + 1) + 1, (y + 1) * (z + 1)));
+        for (let i = 0; i < z; i++) {
+            const a = i >= bpp ? zl[i - bpp] : 0, b = vor[i], c = i >= bpp ? vor[i - bpp] : 0; // prettier-ignore
+            const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); // prettier-ignore
+            zl[i] = (zl[i] + [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f]) & 255;
+        }
+        for (let x = 0; x < W; x++) {
+            const l = 0.2126 * zl[x * bpp] + 0.7152 * zl[x * bpp + 1] + 0.0722 * zl[x * bpp + 2];
+            (summe += l), (max = Math.max(max, l));
+        }
+        vor = zl;
+    }
+    return { mittel: +(summe / (W * H)).toFixed(2), max: Math.round(max), n: W * H };
+}
+// DAS SCHWARZE BILD IST KEIN ERFOLG (4851 4.12.: über der Leinwand stand `#webgpu-gate`, obwohl die Welt in WebGPU zeichnete; ohne
+// das Tor war die Leinwand im Schnappschuss schwarz — der Blick meldete es als Bild): ein sichtbares Tor oder eine Mitte der Leinwand
+// unter BLICK_SCHWARZ (die Luma eines unbeleuchteten Bildschirms; die dunkelste Nacht trägt Himmel, Sterne, Lichter darüber) wirft
+const BLICK_SCHWARZ = Object.freeze({ mittel: 2, max: 12 });
+// DER BLICK OHNE AKT (die EINE Naht für `blick` und den Bild-Posten der Folge): das Bild der Welt, wie sie gerade steht —
+// `Page.captureScreenshot` über den DevTools-Port des Profils der Sitzung (`/status` nennt es, frei an der Tür), keine Kamera, keine
+// Bühne, kein Takt, keine Tür. → JPEG-Puffer; bricht beim Namen, nie still
+async function blickNehmen({ blind = false } = {}) {
+    const s = await rufe("/status");
+    const profil = s && s.boot && s.boot.profil;
+    if (!profil) throw new Error(`blick: die Werkbank :${PORT} nennt kein Profil — ${JSON.stringify(s).slice(0, 160)}`);
+    let dt;
+    try {
+        dt = fs.readFileSync(path.join(profil, "DevToolsActivePort"), "utf8").split(/\r?\n/);
+    } catch (e) {
+        throw new Error(`blick: das Profil ${profil} trägt keinen DevTools-Port — ${e.message}`);
+    }
+    // über den Browser-Endpunkt (der Endpunkt der Seite weist eine zweite Verbindung ab): die Welt-Seite suchen, flach anhängen,
+    // das Bild nehmen, lösen — der Browser und die Seite der Werkbank bleiben unberührt
+    const ws = new WebSocket(`ws://127.0.0.1:${dt[0]}${dt[1]}`);
+    const offen = new Map();
+    let nr = 0;
+    const cdp = (method, params, sessionId) =>
+        new Promise((ja, nein) => {
+            const id = ++nr;
+            offen.set(id, { ja, nein, method });
+            ws.send(JSON.stringify({ id, method, params: params || {}, ...(sessionId ? { sessionId } : {}) }));
+        });
+    ws.onmessage = (m) => {
+        const d = JSON.parse(m.data);
+        const o = offen.get(d.id);
+        if (!o) return;
+        offen.delete(d.id);
+        if (d.error) o.nein(new Error(`blick: ${o.method} — ${d.error.message}`));
+        else o.ja(d.result);
+    };
+    await new Promise((ja, nein) => ((ws.onopen = ja), (ws.onerror = (e) => nein(new Error(`blick: der DevTools-Port ${dt[0]} nahm die Verbindung nicht — ${e.message || "Fehler"}`))))); // prettier-ignore
+    let uhr;
+    const frist = new Promise((_, nein) => (uhr = setTimeout(() => (ws.close(), nein(new Error("blick: die Seite gab binnen 15 s kein Bild"))), 15000)));
+    const nimm = async () => {
+        const { targetInfos } = await cdp("Target.getTargets");
+        const seite = targetInfos.find((t) => t.type === "page" && /\/index\.html/.test(t.url));
+        if (!seite) throw new Error(`blick: keine Welt-Seite im Browser (${targetInfos.map((t) => t.type + " " + t.url).join(" | ").slice(0, 200)})`);
+        const { sessionId } = await cdp("Target.attachToTarget", { targetId: seite.targetId, flatten: true });
+        // BLIND (der Bild-Posten): nur die Leinwand — die Bänder von NERV und FOLGE nennen Kopf und Macher (4496 4.12.: „FOLGE ROT ·
+        // fe50b3c784 micha: omen-a …“ stand über dem Bild), das HUD nennt Welt und Werkzeug; ein Urteil ohne Namen sieht keins davon.
+        // `visibility` (kein Umbau des Layouts, die Leinwand bleibt sichtbar unter verborgenen Eltern), nach dem Bild wieder weg
+        const BLIND_CSS = "(() => { let s = document.getElementById('__blindPosten'); if (!s) { s = document.createElement('style'); s.id = '__blindPosten'; s.textContent = '* { visibility: hidden !important } canvas { visibility: visible !important }'; document.head.appendChild(s); } })()"; // prettier-ignore
+        const SICHT = "(() => { const g = document.getElementById('webgpu-gate'); const s = g && getComputedStyle(g); const tor = g && s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0 && g.getClientRects().length ? g.textContent.replace(/\\s+/g, ' ').trim().slice(0, 100) : null; const c = [...document.querySelectorAll('canvas')].map((x) => x.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; return JSON.stringify({ tor, c: c && [c.x, c.y, c.width, c.height] }); })()"; // prettier-ignore
+        const sicht = JSON.parse((await cdp("Runtime.evaluate", { expression: SICHT, returnByValue: true }, sessionId)).result.value);
+        if (sicht.tor) throw new Error(`blick ROT: über der Welt steht das Tor #webgpu-gate („${sicht.tor}“) — kein Bild der Welt`);
+        if (!sicht.c || sicht.c[2] < 2) throw new Error("blick ROT: die Seite trägt keine Leinwand");
+        if (blind) await cdp("Runtime.evaluate", { expression: BLIND_CSS }, sessionId);
+        try {
+            // die Mitte der Leinwand (die Hälfte je Achse, ohne Bänder und Leiste), auf 64 px Breite: ihre Helligkeit
+            const [cx, cy, cw, ch] = sicht.c;
+            const probe = (await cdp("Page.captureScreenshot", { format: "png", clip: { x: cx + cw / 4, y: cy + ch / 4, width: cw / 2, height: ch / 2, scale: 64 / (cw / 2) } }, sessionId)).data; // prettier-ignore
+            const h = pngHelle(Buffer.from(probe, "base64"));
+            if (h.mittel < BLICK_SCHWARZ.mittel && h.max < BLICK_SCHWARZ.max) throw new Error(`blick ROT: die Leinwand ist schwarz (Luma der Mitte ${h.mittel} im Mittel, ${h.max} hellstes Pixel, ${h.n} Pixel) — die Seite gab kein Bild der Welt`); // prettier-ignore
+            return Buffer.from((await cdp("Page.captureScreenshot", { format: "jpeg", quality: 90, optimizeForSpeed: true }, sessionId)).data, "base64"); // JPEG: ein PNG der vollen Leinwand kam an der Radeon binnen 20 s nicht, JPEG in 0,5 s
+        } finally {
+            if (blind) await cdp("Runtime.evaluate", { expression: "document.getElementById('__blindPosten')?.remove()" }, sessionId);
+            await cdp("Target.detachFromTarget", { sessionId });
+        }
+    };
+    try {
+        return await Promise.race([frist, nimm()]);
+    } finally {
+        clearTimeout(uhr);
+        ws.close();
+    }
+}
+
 hauptLauf(async () => {
     const cmd = argv[0];
     if (cmd === "start") return starte();
@@ -5507,48 +5639,7 @@ hauptLauf(async () => {
     // nennt es, frei an der Tür), keine Kamera, keine Bühne, kein Takt. Für jeden, der nur SEHEN will, was die Welt gerade zeigt
     if (cmd === "blick") {
         const t0 = Date.now();
-        const s = await rufe("/status");
-        const profil = s && s.boot && s.boot.profil;
-        if (!profil) throw new Error(`blick: die Werkbank :${PORT} nennt kein Profil — ${JSON.stringify(s).slice(0, 160)}`);
-        let dt;
-        try {
-            dt = fs.readFileSync(path.join(profil, "DevToolsActivePort"), "utf8").split(/\r?\n/);
-        } catch (e) {
-            throw new Error(`blick: das Profil ${profil} trägt keinen DevTools-Port — ${e.message}`);
-        }
-        // über den Browser-Endpunkt (der Endpunkt der Seite weist eine zweite Verbindung ab): die Welt-Seite suchen, flach anhängen,
-        // das Bild nehmen, lösen — der Browser und die Seite der Werkbank bleiben unberührt
-        const ws = new WebSocket(`ws://127.0.0.1:${dt[0]}${dt[1]}`);
-        const offen = new Map();
-        let nr = 0;
-        const cdp = (method, params, sessionId) =>
-            new Promise((ja, nein) => {
-                const id = ++nr;
-                offen.set(id, { ja, nein, method });
-                ws.send(JSON.stringify({ id, method, params: params || {}, ...(sessionId ? { sessionId } : {}) }));
-            });
-        ws.onmessage = (m) => {
-            const d = JSON.parse(m.data);
-            const o = offen.get(d.id);
-            if (!o) return;
-            offen.delete(d.id);
-            if (d.error) o.nein(new Error(`blick: ${o.method} — ${d.error.message}`));
-            else o.ja(d.result);
-        };
-        await new Promise((ja, nein) => ((ws.onopen = ja), (ws.onerror = (e) => nein(new Error(`blick: der DevTools-Port ${dt[0]} nahm die Verbindung nicht — ${e.message || "Fehler"}`))))); // prettier-ignore
-        const uhr = setTimeout(() => (ws.close(), console.error("blick: die Seite gab binnen 15 s kein Bild"), process.exit(1)), 15000);
-        let png;
-        try {
-            const { targetInfos } = await cdp("Target.getTargets");
-            const seite = targetInfos.find((t) => t.type === "page" && /\/index\.html/.test(t.url));
-            if (!seite) throw new Error(`blick: keine Welt-Seite im Browser (${targetInfos.map((t) => t.type + " " + t.url).join(" | ").slice(0, 200)})`);
-            const { sessionId } = await cdp("Target.attachToTarget", { targetId: seite.targetId, flatten: true });
-            png = Buffer.from((await cdp("Page.captureScreenshot", { format: "jpeg", quality: 90, optimizeForSpeed: true }, sessionId)).data, "base64"); // JPEG: ein PNG der vollen Leinwand kam an der Radeon binnen 20 s nicht, JPEG in 0,5 s
-            await cdp("Target.detachFromTarget", { sessionId });
-        } finally {
-            clearTimeout(uhr);
-            ws.close();
-        }
+        const png = await blickNehmen({ blind: hat("blind") }); // `--blind`: nur die Leinwand, wie der Bild-Posten
         const datei = zeitAblage(opt("--datei", ""), "blick", "jpg");
         ordnerFuer(datei);
         fs.writeFileSync(datei, png);
@@ -6573,7 +6664,7 @@ hauptLauf(async () => {
         endeMit(kaputt.length ? `BÜHNE ROT: ${kaputt.join(" · ")}` : "BÜHNE GRÜN — sie misst; das Soll S1–S5 steht oben", !kaputt.length); // prettier-ignore
     } else if (cmd === "lauf") {
         if (SELBST) {
-            selbsttestEnde([...ZL.zweiGipfelSelbsttest(), ...ZL.belegungSelbsttest(), ...buehneSelbsttest(), ...nahFolgtSelbsttest()], "die Pass-Teilung trennt zwei Gipfel " +
+            selbsttestEnde([...ZL.zweiGipfelSelbsttest(), ...ZL.belegungSelbsttest(), ...buehneSelbsttest(), ...nahFolgtSelbsttest(), ...schussSelbsttest().map((x) => "Schuss: " + x)], "die Pass-Teilung trennt zwei Gipfel " +
                 "(rein = der untere, anteilOben genau) und lässt einhöckrige Pässe ganz; die Belegung nennt eine Pflicht-Last je " +
                 "Bild beim Klassen-Namen über dem Boden des Geräts (Spiel ohne Last auf einem schnellen und einem langsamen GRÜN, mit 1,0 ms " +
                 "Last auf beiden ROT, mit 0,3 ms GRÜN, ohne Leer-Messung UNGEMESSEN beim Namen) und lässt vertagbare Zeitgeber im " +
