@@ -1,3 +1,7 @@
+## 4.12. 10:52 — Zug: MAIN ROT: Wasser-Wand (Welle L — Q6 + Q7, die Proben rufen die Chokepoints selbst) seit d9cd5d98
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47303524599, Job 144948105315); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 09:55 — Zug: MAIN ROT: Die Trias-Linse (V18.444 — der Szenen-Dreiecke-Deckel + Klon-Erbe) seit 45beaf44
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47297474133, Job 144920887010); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
