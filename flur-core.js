@@ -63,8 +63,13 @@
         // eine Rolle weiter. Die Tage zählen ab der Sommersaat (Georgi 26.4.): die Brache ist Viehweide bis Johanni (24.6., +59) und
         // wird dann umgebrochen (Univ. Münster, Wirtschafts- und Sozialgeschichte, Skript „Traditionelle Nutzungssysteme“), die
         // nächste Winterfrucht wird zu Michaeli gesät (29.9., +156); sie fällt ab Jakobi (25.7.) — ihr eigener Stand (phyto
-        // `ACKER_GESETZ.winter`, `ernteTag` nach ihrer Saat)
-        zelgenJahr: Object.freeze({ weideBis: 59, winterSaat: 156 }),
+        // `ACKER_GESETZ.winter`, `ernteTag` nach ihrer Saat). DIE STOPPELWEIDE (`stoppelGruen`, `flurZelge` gruen): nach der Ernte
+        // geht das Vieh des Dorfs auf die Stoppel, Ausfallkorn und Kraut laufen auf und begrünen sie bis zum Umbruch — nach
+        // 15–30 Tagen steht der Aufwuchs (Univ. Nebraska CropWatch 2019: Stoppel 15–30 Tage nach der Ernte spritzen, wenn Ausfall-
+        // weizen und Kraut aufgelaufen sind), nach 6–8 Wochen ist die Saat am Boden aufgelaufen oder tot (top agrar: > 90 % der
+        // Samen nicht mehr keimfähig); das Band [15, 56] Tage trägt den Anteil 0 → 1 des Grüns zwischen den Halmen der Stoppel,
+        // ebenso auf der Brache nach ihrem Umbruch (der gewendete Grund lässt Kraut und Ausfallkorn auflaufen)
+        zelgenJahr: Object.freeze({ weideBis: 59, winterSaat: 156, stoppelGruen: Object.freeze([15, 56]) }),
         // DER PFLUG QUER ZUM HANG (USDA NRCS, Conservation Practice Standard 330 „Contour Farming“, 2017: wirksam auf 2–10 %
         // Gefälle): ab 2 % liegt der Streifen längs der Höhenlinie
         konturHang: 0.02,
@@ -138,16 +143,33 @@
     // tage (die Tage des Stands nach der Saat seiner Frucht, phyto `ackerStand`; 0 der umgebrochene Acker; null die Weide) }. Die
     // Winterfrucht steht die Tage seit ihrer Saat zu Michaeli (`winterSaat`): auf der Brache ab Michaeli t − winterSaat, im Jahr
     // ihrer Rolle jahrTage − winterSaat + t (stetig über den Wechsel der Rolle; ihr eigener Stand trägt die Winterruhe und fällt
-    // zu Jakobi). Leser: der Wirt (der Boden-Stoff der Flur und der Körper des Ackers, `_zelgenTakt`).
-    function flurZelge(zelge, jahr, t, jahrTage) {
+    // zu Jakobi). `ernte` (optional, phyto `ACKER_GESETZ` ernteTag je Frucht: { sommer, winter }) trägt `gruen` 0 … 1: das Grün
+    // der Stoppelweide nach der Ernte ihrer Frucht und der Brache nach dem Umbruch (`zelgenJahr.stoppelGruen`; die Weide der
+    // Brache 1, der bestellte Acker 0).
+    // Leser: der Wirt (der Boden-Stoff der Flur und der Körper des Ackers, `_zelgenTakt`).
+    function flurZelge(zelge, jahr, t, jahrTage, ernte) {
         var Z = FLUR_GESETZ.zelgenJahr,
             n = FLUR_GESETZ.zelgen,
             rolle = ["brache", "winter", "sommer"][((((zelge + jahr) % n) + n) % n) % 3];
-        if (rolle === "sommer") return { rolle: rolle, frucht: "sommer", weide: false, tage: t };
-        if (rolle === "winter") return { rolle: rolle, frucht: "winter", weide: false, tage: jahrTage - Z.winterSaat + t };
-        if (t < Z.weideBis) return { rolle: rolle, frucht: "winter", weide: true, tage: null };
-        if (t < Z.winterSaat) return { rolle: rolle, frucht: "winter", weide: false, tage: 0 };
-        return { rolle: rolle, frucht: "winter", weide: false, tage: t - Z.winterSaat };
+        // der Aufwuchs `d` Tage nach dem Öffnen des Bodens (die Ernte, der Umbruch der Brache): 0 … 1 im Band `stoppelGruen`
+        var auf = function (d) {
+            var G = Z.stoppelGruen;
+            return Math.max(0, Math.min(1, (d - G[0]) / (G[1] - G[0])));
+        };
+        var aus = function (frucht, weide, tage, gruen) {
+            return { rolle: rolle, frucht: frucht, weide: weide, tage: tage, gruen: gruen };
+        };
+        var stoppel = function (frucht, tage) {
+            var e = ernte && ernte[frucht];
+            return aus(frucht, false, tage, e > 0 ? auf(tage - e) : 0);
+        };
+        if (rolle === "sommer") return stoppel("sommer", t);
+        if (rolle === "winter") return stoppel("winter", jahrTage - Z.winterSaat + t);
+        if (t < Z.weideBis) return aus("winter", true, null, 1);
+        // die Brache nach dem Umbruch zu Johanni: das Kraut läuft auf dem gewendeten Grund auf (dasselbe Band), bis die
+        // Saatfurche zu Michaeli ihn für die Winterfrucht wendet
+        if (t < Z.winterSaat) return aus("winter", false, 0, ernte ? auf(t - Z.weideBis) : 0);
+        return aus("winter", false, t - Z.winterSaat, 0);
     }
     // DER GARTEN DES ORTS (Karte 2 mensch.nahrung.jenseits S1 „Gewächshaus und Garten im Ort … nur in passendem Klima“, rein): je
     // Frucht des Gartens ihre Zeile im FAO-EcoCrop (Temperatur absolut `tmin`–`tmax`, Niederschlag des Jahrs `rmin`–`rmax` mm, die

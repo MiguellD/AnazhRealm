@@ -4008,17 +4008,25 @@ class AnazhRealm_siedlung_wege {
                 : Math.round(this._kalenderZeit(st.spielZeit) / this._kalender().jahrK - dorf / jahrTage);
         const wk = st.wegeKarte;
         const wg = AnazhRealm.WIESEN_GRUND.farbe;
+        const AG = P.ACKER_GESETZ;
+        const ernte = { sommer: AG.frucht.ernteTag, winter: AG.winter.ernteTag };
         return [0, 1, 2].map((k) => {
-            const r = FC.flurZelge(k, jahr, dorf, jahrTage);
-            const stand = r.weide
-                ? null
-                : P.ackerStand(r.tage, r.frucht === "winter" ? P.ACKER_GESETZ.winter : undefined);
+            const r = FC.flurZelge(k, jahr, dorf, jahrTage, ernte);
+            const stand = r.weide ? null : P.ackerStand(r.tage, r.frucht === "winter" ? AG.winter : undefined);
+            // DIE STOPPELWEIDE (fachwerk `flurZelge` gruen): zwischen den Halmen der Stoppel deckt das Grün des Aufwuchses den
+            // Grund (nah unter dem Körper wie fern), seine Farbe die der Wiese — die Decke der Stoppel steigt mit ihm auf 1, ihre
+            // Farbe mischt Stroh und Grün nach ihrer Fläche. Bis hier lag die Stoppel bis zum nächsten Umbruch zu 65 % als nackte
+            // Erde (Debaunert im Herbst: zwei Drittel der Flur braun)
+            const g = stand ? r.gruen || 0 : 1;
             if (wk && wk.zelgen) {
-                const c = stand ? AnazhRealm._srgbHexLinear(stand.farbe) : wg;
+                const s = stand ? AnazhRealm._srgbHexLinear(stand.farbe) : wg;
+                const d = stand ? stand.deckung : 1;
+                const dg = d + (1 - d) * g;
+                const c = [0, 1, 2].map((i) => (s[i] * d + wg[i] * (dg - d)) / Math.max(1e-6, dg));
                 wk.zelgen.farbe[k].value.set(c[0], c[1], c[2]);
-                wk.zelgen.deck[k].value.set(stand ? 0 : 1, stand ? stand.deckung : 1);
+                wk.zelgen.deck[k].value.set(stand ? g : 1, dg);
             }
-            return { rolle: r.rolle, weide: r.weide, stand, jahr };
+            return { rolle: r.rolle, weide: r.weide, gruen: g, stand, jahr };
         });
     }
     // DER FADEN DES ACKER-KÖRPERS (`STAMM_FAEDEN._ackerKoerperTakt`, flur3): was der Takt gebaut hat, sind zwei Pools der Kiste
