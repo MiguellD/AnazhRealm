@@ -873,6 +873,18 @@ class AnazhRealm_siedlung_ort {
                 }
             return m;
         };
+        // die Kanten des Wege-Netzes der Bewohner in der Welt [ax, az, ex, ez] (je Paar einmal; der Grund wie `_bewohnerNetz` ihn hält)
+        let kantenW = null;
+        const netzKanten = () => {
+            if (kantenW) return kantenW;
+            const G = S.netzGrund || (S.netzGrund = this._wegeNetzGrund(S.plan, S.ox, S.oz));
+            kantenW = [];
+            G.kanten.forEach((K, i) => {
+                for (let e = 0; e < K.length; e += 2)
+                    if (K[e] > i) kantenW.push([G.knoten[i].x, G.knoten[i].z, G.knoten[K[e]].x, G.knoten[K[e]].z]);
+            });
+            return kantenW;
+        };
         // steht der Fuß `f` der Mühle mit der Gier ry am Ort p frei — im Plan und in der Welt?
         const frei = (typ, p, ry) => {
             const f = bps[typ].fuss;
@@ -895,6 +907,21 @@ class AnazhRealm_siedlung_ort {
                         this._streckeBoxAbstand2(ob, P[i].x, P[i].z, P[i + 1].x, P[i + 1].z) < ((rd.w || 0) / 2) ** 2
                     )
                         return false;
+            // DER FUSS SPERRT KEINEN WEG DER BEWOHNER (omen-b 4.12.): keine Kante ihres Wege-Netzes (`_wegeNetzGrund`, die Knoten der
+            // Straßen und Feldwege samt Nähten — das Netz, das `_bewohnerNetz` geht) läuft näher als die Kapsel eines Gehenden
+            // (`PLAYER_WALL_RADIUS`) am Fuß vorbei. Bis hier fragte die Mühle nur die Fahrbahnen des Plans: die Wassermühle von Daumun
+            // stand quer über zwei Kanten, das Netz zerfiel in 3 Teile („kein freier Schritt bis 25 m“).
+            const wo = { obb: { cx: origin.x + a.cx, cz: origin.z + a.cz, hx: a.hx, hz: a.hz, c, s } };
+            const RW = AnazhRealm.PLAYER_WALL_RADIUS;
+            for (const [ax, az, ex, ez] of netzKanten())
+                if (
+                    Math.max(ax, ex) > wo.obb.cx - R - RW &&
+                    Math.min(ax, ex) < wo.obb.cx + R + RW &&
+                    Math.max(az, ez) > wo.obb.cz - R - RW &&
+                    Math.min(az, ez) < wo.obb.cz + R + RW &&
+                    this._streckeBoxAbstand2(wo, ax, az, ex, ez) < RW * RW
+                )
+                    return false;
             // die Wasser-Wand jedes Werks (`_werkImWasser`: das Fundament `grund` des Gesetzbuchs ganz auf dem Land), dieselbe, die
             // die Wurzel `spawnArchitecture` fragt — die Windmühle des Ufer-Dorfs stand mit 35 von 44 Punkten 0,65 m im Wasser
             if (this._werkImWasser(typ, p, { rotationY: ry })) return false;
@@ -934,14 +961,34 @@ class AnazhRealm_siedlung_ort {
         plaetze.sort((a, b) => b.wind - a.wind || a.r - b.r);
         const gegenWind = Math.atan2(d.z, -d.x); // das Kreuz (lokal +x) gegen den Wind
         const gieren = [0, 1, -1, 2, -2, 3, -3, 4].map((k) => gegenWind + (k * Math.PI) / 4);
-        // der Lauf im Ring: JEDER Platz, dessen Ufer (6 m) im Strom liegt, je Richtung zum Wasser (das Rad zeigt dorthin), in der
-        // Reihe der Plätze — bis hier nur der erste: trug er die Mühle nicht (eine Gasse, ein Haus im Fuß), blieb der Ort ohne sie
-        // (am main 3.12.: Fresnid und Pelhenert „keiner der 1 Plätze … trägt muehle_wasser“)
+        // der Lauf im Ring: JEDER Platz, dessen Rad im Strom steht, je Richtung zum Wasser (das Rad zeigt dorthin), in der Reihe der
+        // Plätze — bis hier nur der erste: trug er die Mühle nicht (eine Gasse, ein Haus im Fuß), blieb der Ort ohne sie (am main 3.12.:
+        // Fresnid und Pelhenert „keiner der 1 Plätze … trägt muehle_wasser“).
+        // DAS RAD STEHT IM LAUF (omen-b 4.12., der Bach ist Gras): der Platz fragt die Stelle des Rads (`_muehleRadImLauf`: seine Mitte
+        // und beide Enden seines Kranzes im Strom, der Spiegel über seiner Unterkante) und rückt dafür längs der Richtung zum Wasser
+        // um ganze Meter bis zum Abstand des Rads vor oder zurück (das Fundament fragt danach `frei`, die Wasser-Wand jedes Werks).
+        // Bis hier fragte er das Ufer 6 m vor der Mitte, das Rad steht 4,3 m davor: an Fresnid stand es 0,28 m tief am Saum, halb
+        // auf dem Land.
         const ufer = [];
+        const bpW = bps.muehle_wasser;
+        const radW = this._muehleRad(bpW);
+        const schub = [0];
+        for (let t = 1; radW && t <= Math.ceil(radW.x); t++) schub.push(t, -t);
         for (const p of plaetze)
             for (let k = 0; k < 8; k++) {
                 const [ux, uz] = [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)];
-                if (this._hydroRiverAt(p.x + 6 * ux, p.z + 6 * uz)) ufer.push({ p, ry: Math.atan2(-uz, ux) });
+                const hier = [];
+                for (const t of schub) {
+                    const [x, z] = [p.x + t * ux, p.z + t * uz];
+                    const y = t ? this.getTerrainHeightAt(x, z) : p.y;
+                    const tief = Number.isFinite(y) ? this._muehleRadImLauf(bpW, x, y, z, Math.atan2(-uz, ux)) : 0;
+                    if (!(tief > 0)) continue;
+                    const [lx, lz] = [p.lx + t * ux, p.lz + t * uz];
+                    hier.push({ p: t ? { x, z, y, r: p.r, lx, lz, gasse: gasseM(lx, lz) } : p, ry: Math.atan2(-uz, ux), tief });
+                }
+                // je Richtung das tiefste Wasser am Rad zuerst (der Fuß fragt danach `frei`)
+                hier.sort((u, v) => v.tief - u.tief);
+                ufer.push(...hier);
             }
         // den Wind trägt jeder Ort (die Windmühlen nach dem Bedarf), das Wasser nur der am Lauf: er mahlt dazu am Rad
         const reihe = Array.from({ length: soll }, () => ({ typ: "muehle_wind" }));
@@ -995,6 +1042,29 @@ class AnazhRealm_siedlung_ort {
             e._muehleOrt = so.key;
             S.muehlen.push(e);
         }
+    }
+    // DAS RAD DER MÜHLE aus ihrem Bauplan (fachwerk `muehleSubstanz`, Teil 0 der Wassermühle: das Speichen-Rad längs +x): seine
+    // Mitte lokal (x vor dem Grund, y über ihm) und sein Halbmesser — null für einen Bauplan ohne Rad.
+    _muehleRad(bp) {
+        const t = bp && Array.isArray(bp.parts) ? bp.parts.find((q) => q && q.shape === "spokeWheel") : null;
+        if (!t || !t.position || !t.size) return null;
+        return { x: t.position.x, y: t.position.y, r: Math.max(t.size.x, t.size.z) / 2 };
+    }
+    // STEHT DAS RAD IM LAUF? Die Mühle mit dem Grund (x, y, z) und der Gier ry: die Mitte des Rads und beide Enden seines Kranzes
+    // (± Halbmesser quer zur Welle) liegen im Strom (`_hydroRiverAt`), und der Spiegel an der Mitte steht über der Unterkante des
+    // Rads (die Schaufeln tauchen). → die Tiefe des Wassers an der Mitte des Rads (m), 0 wo es nicht im Lauf steht. Leser:
+    // `_muehlenSetzen` (die Wahl des Platzes: das tiefste Wasser je Richtung zuerst) und die Messung der Mühlen.
+    _muehleRadImLauf(bp, x, y, z, ry) {
+        const R = this._muehleRad(bp);
+        if (!R) return 0;
+        const [c, s] = [Math.cos(ry), Math.sin(ry)];
+        const [wx, wz] = [x + R.x * c, z - R.x * s];
+        const mitte = this._hydroRiverAt(wx, wz);
+        if (!mitte || !(mitte.surfaceY > y + R.y - R.r)) return 0;
+        if (!this._hydroRiverAt(wx + R.r * s, wz + R.r * c) || !this._hydroRiverAt(wx - R.r * s, wz - R.r * c)) return 0;
+        const boden = this._bodenSichtAt(wx, wz);
+        const tief = mitte.surfaceY - (boden === null ? this.getTerrainHeightAt(wx, wz) : boden);
+        return tief > 0 ? tief : 0;
     }
     // DER KERN DES ORTS für die Mühle (plan-lokal, um seinen Ursprung): der Ring seiner Mauer (`plan.mauer.R`), ohne Mauer der
     // Abstand, hinter dem vier Fünftel seiner Häuser stehen (Mitte + halbe Diagonale des Grundrisses). Leser: `_muehlenSetzen`.

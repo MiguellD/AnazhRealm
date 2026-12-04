@@ -3452,7 +3452,8 @@ class AnazhRealm_bild_himmel {
             x,
             z,
             t,
-            this._gelaende().ort.wetter
+            this._gelaende().ort.wetter,
+            this._kalenderZeit(t) / this._kalender().jahrK // das Jahr der Welt-Uhr: die Länge des Jahrs aus dem Kalender
         ).zeile;
         const wort = AnazhRealm._weltGesetz(wm).wetter[zeile]; // die Wetter-Tafel des Gesetzes DIESER Welt (ultiversum.K1)
         if (!wort)
@@ -3480,7 +3481,8 @@ class AnazhRealm_bild_himmel {
         }
         const sicht = (wm.tag || 0) + st.timeOfDay + ((t || 0) - (st.spielZeit || 0)) / this._kalender().tagS;
         const uhr = sicht - Math.floor(sicht);
-        const w = P.wetterAt(AnazhRealm._saatVon(wm), x, z, t, this._gelaende().ort.wetter);
+        const jahr = this._kalenderZeit(t) / this._kalender().jahrK; // dasselbe Jahr wie `_wetterAmOrt`
+        const w = P.wetterAt(AnazhRealm._saatVon(wm), x, z, t, this._gelaende().ort.wetter, jahr);
         const feld = this._wetterFeldAm(x, z, t);
         const F = this._temperaturFeld(this._terrainMacroSurfaceY(x, z));
         const waerme = this._luftmasseWaerme(x, z);
