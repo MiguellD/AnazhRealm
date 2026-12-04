@@ -1,13 +1,13 @@
 {
-  "stand": "2026-12-03",
-  "kopf": "a74d7fd8",
-  "version": "V18.546.600",
+  "stand": "2026-12-04",
+  "kopf": "00bb23f8",
+  "version": "V18.546.601",
   "skala": "2.0",
   "summe": 218,
   "max": 330,
   "maschine": {
-    "kopf": "a74d7fd8",
-    "zeit": "2026-12-03T23:53:30.548Z",
+    "kopf": "00bb23f8",
+    "zeit": "2026-12-04T00:00:52.778Z",
     "kriterien": [
       "affekt.K1",
       "affekt.K2",
@@ -4605,8 +4605,8 @@
       "was": "Mess-Takt 2 an 4a5f5e2c (Züge 26 und 28b: Gelände K1/K4 im Kern, Huf, Herde, Treffer-kalt, Temperatur aus EINER Quelle mit Stefan-Eis, Werkstatt-Bühnen über _buehneRenderer, Fahr-Gesetz in der Welt, Tore-Abdruck; headless 63/2, Radeon in Ruhe nachgemessen, GTX 28/8): gelaende.K1 und K4 → 2, feld.K2, tore.K3, fahrzeug.K1 und K4 → 2, speicher.K4 je +1; leib.K1 2 → 1 (zwei Hiebe ohne Treffer-Ereignis an der Radeon, Karte leib-k1-hieb)."
     },
     {
-      "stand": "2026-12-03",
-      "kopf": "a74d7fd8",
+      "stand": "2026-12-04",
+      "kopf": "00bb23f8",
       "summe": 218,
       "max": 330,
       "skala": "2.0",
@@ -4614,7 +4614,7 @@
     }
   ],
   "text": {
-    "titel": "MEISTERKARTE 2.0 des Ultiversums — Stand 03.12.2026, Kopf main a74d7fd8 (V18.546.600)",
+    "titel": "MEISTERKARTE 2.0 des Ultiversums — Stand 04.12.2026, Kopf main 00bb23f8 (V18.546.601)",
     "einleitung": [
       "Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend.",
       "",
