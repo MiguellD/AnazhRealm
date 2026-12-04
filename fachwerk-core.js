@@ -4745,24 +4745,33 @@
     function tonUebertrag(geoms, B, marken) {
         var soll = B.sichtTon;
         if (!soll || !soll.teil || !soll.alle[3] || !marken || !marken.length) return geoms;
-        var marke = {};
+        var marke = {},
+            gewebe = {};
         for (var i = 0; i < marken.length; i++) {
             var m = marken[i];
             if (!marke[m.rolle]) marke[m.rolle] = new Int16Array(geoms[m.rolle].vo).fill(-1);
             marke[m.rolle].fill(m.teil, m.von, m.von + m.n);
+            if (m.gewebe) (gewebe[m.rolle] || (gewebe[m.rolle] = new Uint8Array(geoms[m.rolle].vo))).fill(1, m.von, m.von + m.n);
         }
+        // DAS GEFACH IST DER GRUND DER FERNEN FACHWERK-WAND (fachwerk_fern_kontrast): die Wand, die das Gefüge webt (lod2Koerper
+        // `gewebe`, die Zeile „fachwerk“), trägt ihr Gefach ÷ `eins` — der Stoff zeigt das Feld × `eins` im Ton des Gefachs, Ständer
+        // und Riegel dunkeln es (`tonU`: das Holz gegen das Gefach). Bis hier trug sie das Mittel ihres Solls (das Gerüst der L0 mit
+        // allen Streben gemittelt) und das Gewebe dunkelte DAS: ab 34 m stand das Feld im Braun des Mittels, nie im Gefach.
+        var zF = verbandZeilen()[VERBAND_GESETZ.reihe.indexOf("fachwerk")],
+            gefachGrund = [1 / zF.eins[0], 1 / zF.eins[1], 1 / zF.eins[2]];
         var T = tonFaktoren(soll, sichtTon(geoms, koerperKarte(B), marke)),
             F = T.teil,
             grau = [T.ganz, T.ganz, T.ganz];
         for (var rolle in geoms) {
             var G = geoms[rolle],
-                mk = marke[rolle];
+                mk = marke[rolle],
+                gw = gewebe[rolle];
             if (!G || !G.col || !_tonTraegt(rolle)) continue;
             for (var v = 0, w = 0; w < G.vo; v += 3, w++) {
                 var n0 = G.nrm[v],
                     n1 = G.nrm[v + 1],
                     n2 = G.nrm[v + 2];
-                var f = mk && mk[w] >= 0 ? F[2 * mk[w] + _sichtKlasse(n1, Math.sqrt(n0 * n0 + n1 * n1 + n2 * n2))] : grau;
+                var f = gw && gw[w] ? gefachGrund : mk && mk[w] >= 0 ? F[2 * mk[w] + _sichtKlasse(n1, Math.sqrt(n0 * n0 + n1 * n1 + n2 * n2))] : grau;
                 G.col[v] *= f[0];
                 G.col[v + 1] *= f[1];
                 G.col[v + 2] *= f[2];
@@ -5616,7 +5625,7 @@
     if(rahmen) bg.setAttribute('aWand',new THREE.Float32BufferAttribute(_wandLage(G, rahmen, gefuege),3));
     if(nass){ let y0=Infinity, y1=-Infinity; for(let i=1;i<G.pos.length;i+=3){ if(G.pos[i]<y0)y0=G.pos[i]; if(G.pos[i]>y1)y1=G.pos[i]; } const c=new Float32Array(G.pos.length); for(let i=0;i<G.pos.length;i+=3){ const f=1+nass*(2*(y1>y0?(G.pos[i+1]-y0)/(y1-y0):0.5)-1); c[i]=c[i+1]=c[i+2]=f; } bg.setAttribute('color',new THREE.Float32BufferAttribute(c,3)); }
     const mat=M[rolle]||M.putz, r=_roleByMat.get(mat)||'holz', n=G.pos.length/3; if(lauf[r]==null) lauf[r]=geoms[r]?geoms[r].vo:0;
-    marken.push({rolle:r, teil:teil, von:lauf[r], n:n}); lauf[r]+=n;
+    marken.push({rolle:r, teil:teil, von:lauf[r], n:n, gewebe:!!rahmen&&gefuege==='fachwerk'}); lauf[r]+=n;
     grp2.add(new THREE.Mesh(bg, mat)); };
   if(gefuege) for(const x of liste) if(x.rolle===wr&&x.teil.art==='box') waende.push(kasten(x.teil));
   for(let k=0;k<liste.length;k++){ const x=liste[k];
@@ -5651,9 +5660,15 @@
     function koerperTeile(B) {
         if (B.koerperTeile) return B.koerperTeile;
         var S = sollTon(B).teil;
+        // DIE FERNE FACHWERK-WAND (fachwerk_fern_kontrast): die Wand-Box des Fachwerk-Stils (`alt`, Rolle `gefach`) trägt das Mittel,
+        // das ihre L2 zeigt — das Gefach ÷ `eins` (`tonUebertrag` `gefachGrund`, das Gewebe gemittelt) —, nie das Mittel des Solls
+        // (das Gerüst der L0 mit allen Streben: ab 150 m stand die Wand im Braun, heller wird sie erst mit dem Gefach)
+        var zF = (B.p || {}).stil === "alt" ? verbandZeilen()[VERBAND_GESETZ.reihe.indexOf("fachwerk")] : null;
         var teile = koerperListe(B).map(function (x, k) {
             var t = x.teil,
                 n = S ? S[k * 8 + 3] + S[k * 8 + 7] : 0;
+            if (zF && x.rolle === "gefach" && t.art === "box" && t.farbe)
+                return Object.assign({}, t, { farbe: _hr3([0, 1, 2].map((c) => t.farbe[c] / zF.eins[c])) });
             if (!t.farbe || !(n >= TON_PIXEL)) return t;
             var neu = Object.assign({}, t);
             neu.farbe = _hr3(
