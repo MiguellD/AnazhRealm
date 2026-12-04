@@ -2551,6 +2551,17 @@ class AnazhRealm_siedlung_bewohner {
     // Haus seine Tür-Zeile, bis es naht (die Wache prüft die Stände, sobald die Hülle kommt). Bis hier wartete die Liste auf JEDES Haus
     // des Plans: an stadt-gross bestellte sie die Stufe 3 von 766 Häusern einzeln (Median 13,8 s je Auftrag im Worker, 0,4 je s) —
     // die Schlange der Foundry wuchs mit der Stadt (1 096 wartend nach 240 s), die Welt stand nie.
+    // STEHT DIE MENGE DER SIEDLUNG? (Koordinator 4.12., der Leser des Messorts mit `imBild.bewohner`): ihre Liste steht und der Job
+    // `bewohner` ist mit ihr fertig — kein Werk der Liste läuft mehr (`listeWerk`: die Liste, die Prüfung der Stände, die Pfade),
+    // `_bewohnerWerkTakt`). Ein reiner Leser: er fragt, er wartet nie; wer auf die Menge wartet, gibt der Welt Takte, bis er ja sagt.
+    // `S`: die Siedlung oder ihr Schlüssel. Bis hier las der Messort stadt-voll seine Leute gleich nach dem Umstellen: die Liste
+    // entsteht erst im Takt, wenn der Spieler naht (`_tickBewohner`), und zwischen zwei Befehlen der Werkbank steht die Welt —
+    // absicht#1, absicht#2 und generationen#1 lasen „keine Bewohner am Messort“
+    _bewohnerMengeSteht(S) {
+        const T = typeof S === "string" ? this._bewohnerSiedlungen && this._bewohnerSiedlungen.get(S) : S;
+        return !!(T && T.liste && !T.listeWerk && T.lebt);
+    }
+
     _bewohnerHuellenDa(S) {
         const samen = S.hausSamen || (S.hausSamen = new Set(S.plan.slots.map((sl) => sl.seed >>> 0)));
         const offen = [];
