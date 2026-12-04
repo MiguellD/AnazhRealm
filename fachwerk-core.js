@@ -16496,8 +16496,9 @@
         freiM: 1, // so weit steht ein Streifen frei von Haus, Platz, Weg, Zaun, Brunnen, Stand, Hof-Baum und Mauer
         eimerM: 20, // die Zelle des Hindernis-Rasters (die Probe je Schritt liest nur die Eimer um ihn)
         // DIE TERRASSE (FAO, Watershed Management Field Manual, Kap. 7 „Bench terraces“): von Hand auf 7–25° (12–47 %), die Bank
-        // 2,5–5 m, die Stufe nie über 2 m; die Stufe VI = S·Wb / (100 − S·U) (S in %, U 0,75 die Böschung aus Erde von Hand)
-        terrasse: Object.freeze({ hangMax: 0.47, bankM: Object.freeze([2.5, 5]), U: 0.75, stufeMaxM: 2 }),
+        // 2,5–5 m, die Stufe nie über 2 m; die Stufe VI = S·Wb / (100 − S·U) (S in %, U 0,75 die Böschung aus Erde von Hand); quer ist
+        // die Bank eben bis 5 % Gegengefälle (`querMax`, der Richter von erdbau S3)
+        terrasse: Object.freeze({ hangMax: 0.47, bankM: Object.freeze([2.5, 5]), U: 0.75, stufeMaxM: 2, querMax: 0.05 }),
     });
     // die Normalverteilung Φ(z) (Abramowitz & Stegun 7.1.26, |Fehler| < 1,5·10⁻⁷)
     function flurPhi(z) {
@@ -16925,6 +16926,52 @@
             )
         );
         return { parzellen: parzellen, mass: mass };
+    }
+    // DER ERDBAU DER FLUR (Karte 2 mensch.nahrung.erdbau S3, rein): je Bank einer Terrasse (`flurPlan`, `terrasse`) ihre ebenen
+    // Platten längs der Höhenlinie, je Schritt des Laufs (`FLUR_GESETZ.schrittM`) eine — die Höhe der Platte die Natur an ihrer
+    // Mitte (oben Abtrag, unten Auftrag, gleich viel), die Stufe zur nächsten Bank trägt die Böschung des Geländes (gelaende-core
+    // `ERDBAU`). Band: die Bank eben, quer höchstens 5 % (FAO Watershed Management Field Manual Kap. 7: Gegengefälle 5 %, nach
+    // außen 3 %). `H(x, z)` die Natur plan-lokal; die Platten absolut (`ox`, `oz`) im Rahmen des Erdbaus (welt = mitte +
+    // (lx·c + lz·s, −lx·s + lz·c)). Leser: `ortPlan` (die Platten der Flur liegen VOR allen Flächen des Orts — Haus, Weg und
+    // Platz gewinnen, wo sie sich decken).
+    function flurErdbau(parzellen, ox, oz, H) {
+        var F = FLUR_GESETZ,
+            liste = [];
+        var r6 = function (v) {
+            return Math.round(v * 1e6) / 1e6;
+        };
+        for (var i = 0; i < parzellen.length; i++) {
+            var q = parzellen[i];
+            if (!q.terrasse) continue;
+            var n = Math.max(1, Math.round((2 * q.ex) / F.schrittM)),
+                l = (2 * q.ex) / n,
+                c = Math.cos(q.phi),
+                s = Math.sin(q.phi);
+            var hs = [];
+            for (var k = 0; k < n; k++) {
+                var lk = -q.ex + (k + 0.5) * l;
+                hs.push(H(q.cx + lk * c, q.cz - lk * s));
+            }
+            // die Schritte einer Platte: solange Abtrag und Auftrag längs der Bank die halbe Stufe nicht übersteigen (die Bank
+            // gräbt nie in die obere, schwebt nie über der unteren), sonst beginnt die nächste — so viele Platten, wie die
+            // Höhenlinie sich gegen die Richtung des Gewanns biegt
+            for (var a = 0; a < n; ) {
+                var lo = hs[a],
+                    hi = hs[a],
+                    b = a + 1;
+                while (b < n && Math.max(hi, hs[b]) - Math.min(lo, hs[b]) <= q.terrasse.stufeM) {
+                    lo = Math.min(lo, hs[b]);
+                    hi = Math.max(hi, hs[b]);
+                    b++;
+                }
+                var lm = -q.ex + ((a + b) / 2) * l,
+                    x = q.cx + lm * c,
+                    z = q.cz - lm * s;
+                liste.push({ art: "platte", cx: r6(ox + x), cz: r6(oz + z), phi: q.phi, ex: r6(((b - a) * l) / 2), ez: q.ez, y: r6((lo + hi) / 2) });
+                a = b;
+            }
+        }
+        return liste;
     }
     function ortPlan(plan, origin, ctx) {
         if (plan && plan.art === "genesis") return genesisOrtPlan(plan, origin, ctx); // der Genesis-Ort (GENESIS_ORT unten)
@@ -18149,6 +18196,7 @@
             return a.y - b.y;
         });
         var erdbauListe = wegSaeume.concat(hausPlatten, wegKerne, erdbau, hausGruende, hausWaende, vorplaetze, freiSplats);
+        erdbauListe = flurErdbau(flur.parzellen, ox, oz, H).concat(erdbauListe); // die Bänke der Terrassen (erdbau S3) zuerst
         var endBoden = ctx.flaeche(erdbauListe);
         slots = slots.map(function (s2) {
             var bx = s2.grund && s2.grund.boxen && s2.grund.boxen.length ? s2.grund.boxen : null;
@@ -19610,6 +19658,7 @@
         ortPlan: ortPlan, // K10 — der Plan v2 auf der Gelände-Funktion (der Wirt reicht ctx.hoeheAt)
         FLUR_GESETZ: FLUR_GESETZ, // mensch.nahrung.flur S2 — die Gewannflur: Hufe, Anteil des Ackers, Streifen, Terrasse
         flurPlan: flurPlan, // mensch.nahrung.flur S2 — die Flur eines Orts (`ortPlan` Schritt 5: v2.felder · v2.flur)
+        flurErdbau: flurErdbau, // mensch.nahrung.erdbau S3 — die ebenen Bänke der Terrassen als Platten des Erdbaus (ortPlan)
         flurKS: flurKS, // mensch.nahrung.flur S2 — der KS-Abstand der Feldgrößen zum Vorbild (die Sprosse, gate:settlement AH)
         // klima-kontinent (stadtklima#1) — die Häuser als Rauigkeit und Kanal des Winds: das Netz der Schluchten je Plan, der Wind darin
         GASSEN_WIND: GASSEN_WIND,

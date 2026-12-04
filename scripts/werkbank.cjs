@@ -249,6 +249,15 @@ const ABRUF_MUSTER = opt("--abruf-muster", "");
 // ── Client ──────────────────────────────────────────────────────────────────────────────────────
 const rufe = (weg, nutzlast) => werkbankRuf(PORT, weg, nutzlast);
 const evalRuf = (code) => rufe("/eval", { code });
+// DER RUF NEBEN DEM HALTENDEN AKT (die Tür, koordinator 4.12. „keine warteschlangen“): was die Welt nur LIEST oder nur ihre Stimme
+// setzt (Bruch-Buch, Streifen) — die Karte, die Stimme vor und nach dem Tausch, der Nerv, das Tafel-Lesen der Folge — geht über
+// `/lesen` an der Reihe vorbei; nur tausch · probe · umstellen · reload · bild · eval halten die Tür. Eine Werkbank vor ihrem
+// Neustart (ihr `/akt` trägt kein `laut`) kennt den Weg nicht — dann durch die Tür
+let nebenWeg = null;
+const nebenRuf = async (code) => {
+    if (nebenWeg === null) nebenWeg = Array.isArray((await rufe("/akt").catch(() => ({}))).laut) ? "/lesen" : "/eval";
+    return rufe(nebenWeg, { code });
+};
 // DER NAME EINES eval-TEXTS (w28-seiten-stille): `werkbank/eval/<Name>.js` — der Name des Rufers (`name`), sonst die erste benannte
 // Funktion des Texts (die Probe der Punkte-Maschine: „return (async function startDorfInnen(o) {…})(r, T, …)"), sonst die Nummer des Rufs
 let evalNummer = 0;
@@ -2554,7 +2563,8 @@ async function starte() {
             // Deckel Bild um Bild weiter wartete: „Kontext gehalten“, aufwaerts#1 UNGEMESSEN)
             const lauf = { weg: req.url, name: "", tot: 0, fertig: false };
             lauf.ende = new Promise((ja) => (lauf.endet = ja));
-            if (req.headers["x-rufer"] === "traegt") {
+            // ein freier Ruf (`/lesen`, `/status`) läuft neben dem Halter: stirbt SEIN Rufer, bricht nichts ab — der Abbruch träfe die Arbeit des Halters
+            if (req.headers["x-rufer"] === "traegt" && !TUER_FREI.has(req.url)) {
                 totArbeit.add(lauf);
                 res.on("close", async () => {
                     if (res.writableEnded || lauf.fertig) return;
@@ -4239,7 +4249,7 @@ function stimmeNeu(vor, nach) {
 }
 // die Stimme der offenen Welt JETZT, ohne Takt (der Tausch geht seine Takte selbst): das Bruch-Buch und der Wurf
 // und je Sprosse ihr Urteil (`_sprossenStand`: die Wörter, die reißen; leer heißt GRÜN) — der Reflex nennt, welche Leiter am Tausch kippte
-const weltStimme = async () => (await evalRuf("return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.rot.join(', ')]) };")).ergebnis; // prettier-ignore
+const weltStimme = async () => (await nebenRuf("return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.rot.join(', ')]) };")).ergebnis; // prettier-ignore
 // der Tausch des Machers unter der Stimme der Welt: `tat` tauscht oder lädt; ein neuer Bruch steht ROT in der Konsole UND als
 // Streifen über dem Spiel (`_kernBanner`), der Ausgang ist 1 — eine Kette `tausch && bild` hält am Bruch
 async function unterStimme(was, tat, reflex = null) {
@@ -4258,7 +4268,7 @@ async function unterStimme(was, tat, reflex = null) {
     const alle = stimmeNeu(vor, nach);
     const rot = alle.filter((z) => !fremdAkt(z));
     for (const z of alle.filter(fremdAkt)) console.log("  fremd (nicht dein Akt): " + z.split("\n")[0].slice(0, 240));
-    await evalRuf(`r._kernBanner("tausch-banner", ${JSON.stringify(rot.length ? `${was} ROT · ${rot[0].slice(0, 160)}` : null)}); return true;`);
+    await nebenRuf(`r._kernBanner("tausch-banner", ${JSON.stringify(rot.length ? `${was} ROT · ${rot[0].slice(0, 160)}` : null)}); return true;`);
     if (reflex) await reflexEnde(was, reflex, vor, nach);
     if (rot.length) {
         console.log(JSON.stringify(o, null, 1));
@@ -4315,7 +4325,7 @@ async function nervBefehl(wort) {
         for (const z of neu) gesagt.add(z), console.log(z);
         const rest = u.laeuft ? ` · noch ${u.laeuft} Glieder feuern` : "";
         const streifen = zeilen.length ? `NERV ROT (${zeilen.length} ${zeilen.length === 1 ? "Glied" : "Glieder"}${rest}) · ${zeilen[0].slice(5, 215)}` : null;
-        await evalRuf(`for (const z of ${JSON.stringify(neu)}) r._bruchMelden(z); r._kernBanner("nerv-banner", ${JSON.stringify(streifen)}); return true;`).catch((e) => console.log(`nerv: keine offene Welt an Port ${PORT} (${String(e.message).slice(0, 80)}) — der Schmerz steht nur hier`));
+        await nebenRuf(`for (const z of ${JSON.stringify(neu)}) r._bruchMelden(z); r._kernBanner("nerv-banner", ${JSON.stringify(streifen)}); return true;`).catch((e) => console.log(`nerv: keine offene Welt an Port ${PORT} (${String(e.message).slice(0, 80)}) — der Schmerz steht nur hier`));
     };
     try {
         do {
@@ -4334,7 +4344,7 @@ async function nervBefehl(wort) {
             // der Läufer endete mitten im Feuer: kein grüner Nerv, sondern ein Bruch des Nervs selbst — er steht im Streifen
             if (u.laeuft) {
                 const text = `NERV: der Glieder-Läufer endete mit ${u.laeuft} ausstehenden Gliedern (Ausgang ${kind.exitCode})`;
-                await evalRuf(`r._bruchMelden(${JSON.stringify(text)}); r._kernBanner("nerv-banner", ${JSON.stringify(text)}); return true;`).catch(() => {});
+                await nebenRuf(`r._bruchMelden(${JSON.stringify(text)}); r._kernBanner("nerv-banner", ${JSON.stringify(text)}); return true;`).catch(() => {});
                 throw new Error(text);
             }
         } while (fs.existsSync(nochmal));
@@ -4651,7 +4661,7 @@ async function folgeSchritt(lebt, von) {
         const z = wip.konflikt.map((k) => `${k.d} (WIP ${k.autor || "ohne Autor"}, Linie ${k.linie.join("/")}: ${k.grund})`).join(", ");
         o.haelt = `Konflikt des WIP mit ${von} an ${z} — nichts angefasst, der Autor führt (git merge-file <datei> HEAD:<datei> ${von}:<datei>)`;
         for (const k of wip.konflikt)
-            await evalRuf(`r._bruchMelden(${JSON.stringify(`an ${k.autor || "den Autor des WIP"}: FOLGE HÄLT an ${k.d} — dein WIP und ${k.linie.join("/")} auf der Linie (${k.grund}); mische dreiseitig und speichere, die Folge zieht im nächsten Takt`)}); return 1;`).catch(() => null); // prettier-ignore
+            await nebenRuf(`r._bruchMelden(${JSON.stringify(`an ${k.autor || "den Autor des WIP"}: FOLGE HÄLT an ${k.d} — dein WIP und ${k.linie.join("/")} auf der Linie (${k.grund}); mische dreiseitig und speichere, die Folge zieht im nächsten Takt`)}); return 1;`).catch(() => null); // prettier-ignore
         return o;
     }
     // der Konflikt mit dem eigenen Zweig hält, BEVOR git den Baum anfasst (`folgeKonflikt`: ein Wegwerf-Index, nie der Baum)
@@ -4765,7 +4775,7 @@ async function folgeTafel(pm, geraet, uhr) {
     const auf = (z) => gitRuf("merge-base", "--is-ancestor", kopf, "origin/" + z).status === 0;
     const gelandet = auf("main");
     if (!gelandet && !auf("welt")) return sag(`${k8} keine Akte — der Kopf liegt weder auf origin/welt noch auf origin/main`);
-    const t = await evalRuf("const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, ...s, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z) };"); // prettier-ignore
+    const t = await nebenRuf("const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, ...s, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z) };"); // prettier-ignore
     const k = t && t.ergebnis;
     if (!k) return sag(`${k8} keine Akte — die Welt gibt ihren Stand nicht (${String((t && t.fehler) || "leer").slice(0, 120)})`);
     const buch = T.buchAus(JSON.parse(gitText("show", `origin/${T.TAFEL.zweig}:${T.TAFEL.karte}`)));
@@ -4959,7 +4969,7 @@ async function folgeBefehl() {
     const geraet = String(opt("--geraet", ""));
     if (tafel && !require("./lib/tafel-akte.cjs").TAFEL.klassen.includes(geraet)) throw new Error(`folge --tafel: --geraet ${require("./lib/tafel-akte.cjs").TAFEL.klassen.join("|")} fehlt (die Klasse des Geräts, die Akte trägt sie)`);
     const uhr = () => new Date().toTimeString().slice(0, 5);
-    const banner = (text) => evalRuf(`r._kernBanner("folge-banner", ${JSON.stringify(text)}); return true;`);
+    const banner = (text) => nebenRuf(`r._kernBanner("folge-banner", ${JSON.stringify(text)}); return true;`);
     if (lebt) await evalRuf("__loop(true); return true;");
     console.log(`FOLGE ${uhr()}: die offene Welt (Port ${PORT}) folgt ${von} — Takt ${takt / 1000} s${lebt ? ", die Welt lebt" : ""}${tafel ? ` · Tafel-Akten (${geraet}, Preis aus ${tafel})` : ""}`);
     let gehalten = null;
@@ -5166,7 +5176,7 @@ async function reflexEnde(was, reflex, vor, nach) {
         const w = GL().nervWorte(x.aus);
         return `NERV ${gliedName(x.cmd)}: ${(w[w.length - 1] || "Ausgang " + x.code).slice(0, 300)}`;
     });
-    if (zeilen.length) await evalRuf(`for (const z of ${JSON.stringify(zeilen)}) r._bruchMelden(z); return true;`).catch((e) => console.log(`REFLEX: das Bruch-Buch der Welt an Port ${PORT} nahm die Zeilen nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
+    if (zeilen.length) await nebenRuf(`for (const z of ${JSON.stringify(zeilen)}) r._bruchMelden(z); return true;`).catch((e) => console.log(`REFLEX: das Bruch-Buch der Welt an Port ${PORT} nahm die Zeilen nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
     nervImpuls();
     return r;
 }
@@ -5295,12 +5305,7 @@ hauptLauf(async () => {
     // DIE TAFEL DER SPROSSEN: nur, was die Gesetze selbst sagen — der Stand (`_sprossenStand`, stamm/dienst.js `_sprosse`) und ihre
     // Zeilen im Bruch-Buch; kein Mess-Code. Eine Sprosse, deren Gesetz noch nicht sprach (kein Fall, kein Takt), steht nicht da
     if (cmd === "karte") {
-        // die Karte LIEST neben dem haltenden Akt (`/lesen`, frei an der Tür); eine Werkbank vor ihrem Neustart (ihr `/akt` trägt kein
-        // `laut`) kennt den Weg nicht — dann durch die Tür, und die Zeile sagt es
-        const neben = Array.isArray((await rufe("/akt").catch(() => ({}))).laut);
-        if (!neben) console.error("[tür] karte: die Werkbank liest erst nach ihrem Neustart neben dem Akt — jetzt durch die Tür");
-        const lies = (code) => (neben ? rufe("/lesen", { code }) : evalRuf(code));
-        const t = await lies(
+        const t = await nebenRuf(
             "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; return { sprossen: [...S].map(([id, s]) => ({ id, ...s, seitS: Math.round(jetzt - s.seit) })), bruch: __bruchZeilen().filter((z) => z.startsWith('SPROSSE ') || z.startsWith('TÜR:') || z.includes('FOLGE HÄLT')), sprosse: typeof r._sprosse };"
         );
         const k = t && t.ergebnis;
@@ -5329,7 +5334,7 @@ hauptLauf(async () => {
         const macher = macherDerLinie();
         const tuer = await rufe("/akt").catch((e) => ({ fehler: e.message }));
         const je = tuer.je || null;
-        const gast = await werkbankRuf(PORT, "/eval", { code: "const P = r.state.p2p && r.state.p2p.peers; return P ? [...P].map(([id, e]) => ({ id: String(id).slice(0, 10), name: e.soulName || e.avatarName || null, rolle: e.worldRole, regtS: e.lastMovedAt ? Math.round((performance.now() - e.lastMovedAt) / 1000) : null })) : [];" }, AbortSignal.timeout(1500)).catch(() => null); // prettier-ignore
+        const gast = await werkbankRuf(PORT, "/lesen", { code: "const P = r.state.p2p && r.state.p2p.peers; return P ? [...P].map(([id, e]) => ({ id: String(id).slice(0, 10), name: e.soulName || e.avatarName || null, rolle: e.worldRole, regtS: e.lastMovedAt ? Math.round((performance.now() - e.lastMovedAt) / 1000) : null })) : [];" }, AbortSignal.timeout(1500)).catch(() => null); // prettier-ignore
         const min = (ms) => Math.round((Date.now() - ms) / 60000);
         console.log(`WER an der Linie ${L.von} (Schub binnen ${L.aktivH} h) und an der Tür :${PORT}: ${macher.length} Macher beim Namen`);
         for (const k of macher.sort((a, b) => a.vorMin - b.vorMin)) {
@@ -5466,6 +5471,8 @@ hauptLauf(async () => {
         selbsttestEnde(f, "der eval-Text der Werkbank trägt seinen Namen in jedem Stapel (werkbank/eval/probe.js), der alte Rahmen bricht am End-Kommentar (" + alt + ")");
         return;
     } else if (cmd === "eval") o = await evalRuf(a[0]);
+    // `lesen "<code>"`: ein eval, der die Welt nur liest — neben dem haltenden Akt, nie in der Reihe
+    else if (cmd === "lesen") o = await rufe("/lesen", { code: a[0] });
     else if (cmd === "probe") {
         // `probe <datei …> [--port n] -- <eval "<code>" | bild px py pz lx ly lz … | schirm | karte>`: der Inhalt der Dateien aus DIESEM
         // Baum geht in die Welt, der innere Akt fährt, der Kopf der Welt kommt zurück — EIN Türhalt (der Server, `/probe`)
