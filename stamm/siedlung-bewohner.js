@@ -5763,8 +5763,9 @@ class AnazhRealm_siedlung_bewohner {
         b.tempoJetzt = b.weg ? Math.hypot(b.vx, b.vz) : 0; // der Gang geht das Tempo, das er geht
         // (die Probe der Kurve: der Gehende über 0,3 m/s bei seiner Dichte, je Klasse von 0,5 P/m² gewogen mit der Zeit —
         // `_dichteSprosse` urteilt sie)
-        if (rho >= 0.5 && rho <= 4 && b.tempoJetzt > 0.3 && dt > 0) {
-            const D = S.dichteProbe || (S.dichteProbe = { t0: this.state.spielZeit, k: new Map() });
+        const D = rho > 0 ? S.dichteProbe || (S.dichteProbe = { t0: this.state.spielZeit, k: new Map(), max: 0 }) : null; // prettier-ignore
+        if (D && b.tempoJetzt > 0.3) D.max = Math.max(D.max, rho);
+        if (D && rho >= 0.5 && rho <= 4 && b.tempoJetzt > 0.3 && dt > 0) {
             const k = Math.floor(rho * 2);
             const c = D.k.get(k) || (D.k.set(k, { s: 0, rho: 0, v: 0 }), D.k.get(k));
             [c.s, c.rho, c.v] = [c.s + dt, c.rho + rho * dt, c.v + b.tempoJetzt * dt];
@@ -5798,9 +5799,9 @@ class AnazhRealm_siedlung_bewohner {
         const K = [...D.k.entries()].filter(([, c]) => c.s >= BW.dichteKlasseS).sort((a, b) => a[0] - b[0]);
         const kl = K.map(([k, c]) => ({ von: k / 2, rho: c.rho / c.s, v: c.v / c.s, s: c.s }));
         for (const c of kl) c.ab = (100 * Math.abs(c.v - W(c.rho))) / W(c.rho);
-        const still = kl.length ? null : "keine Klasse 0,5–4 P/m² mit " + BW.dichteKlasseS + " Gehenden-Sekunden";
         const rd = (x) => Math.round(x * 100) / 100;
-        this._sprosse("mensch.menge.dichte", 3, [{ wort: "v_rho_abw_pct", wert: kl.length ? Math.max(...kl.map((c) => c.ab)) : null, richtung: "≤", soll: 15, einheit: "%" }, { wort: "v_rho_weidmann_kurve_min", wert: kl.length ? kl[0].rho : null, richtung: "≥", soll: 0.5, einheit: "zahl" }, { wort: "v_rho_weidmann_kurve_max", wert: kl.length ? kl[kl.length - 1].rho : null, richtung: "≤", soll: 4, einheit: "zahl" }], String(S.plan.seed >>> 0), { klassen: kl.map((c) => c.von + ": ρ " + rd(c.rho) + " v " + rd(c.v) + " W " + rd(W(c.rho)) + " (" + Math.round(c.s) + " s)").join(" · "), gemessen: kl.length + " von 7 Klassen", sekunden: BW.dichteS }, undefined, still); // prettier-ignore
+        const still = kl.length ? null : "keine Klasse 0,5–4 P/m² mit " + BW.dichteKlasseS + " Gehenden-Sekunden (die größte Dichte eines Gehenden " + rd(D.max) + " P/m²)"; // prettier-ignore
+        this._sprosse("mensch.menge.dichte", 3, [{ wort: "v_rho_abw_pct", wert: kl.length ? Math.max(...kl.map((c) => c.ab)) : null, richtung: "≤", soll: 15, einheit: "%" }, { wort: "v_rho_weidmann_kurve_min", wert: kl.length ? kl[0].rho : null, richtung: "≥", soll: 0.5, einheit: "zahl" }, { wort: "v_rho_weidmann_kurve_max", wert: kl.length ? kl[kl.length - 1].rho : null, richtung: "≤", soll: 4, einheit: "zahl" }], String(S.plan.seed >>> 0), { klassen: kl.map((c) => c.von + ": ρ " + rd(c.rho) + " v " + rd(c.v) + " W " + rd(W(c.rho)) + " (" + Math.round(c.s) + " s)").join(" · "), gemessen: kl.length + " von 7 Klassen", groessteDichte: D.max, sekunden: BW.dichteS }, undefined, still); // prettier-ignore
     }
 
     // DAS AUSWEICHEN (mensch.K3 Staffel 2, das Muster der Menge: Geschwindigkeit abtasten, Zeit bis zur Berührung): je Leib im
