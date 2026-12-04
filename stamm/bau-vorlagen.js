@@ -1209,7 +1209,7 @@ class AnazhRealm_bau_vorlagen {
                 globalThis.__fachwerkCore.muehleSubstanz(globalThis.__fachwerkCore.MUEHLE_BAUPLAENE.muehle_turm.form)
             ),
             muehle_wasser: Object.assign(
-                { name: "muehle_wasser", etikett: ["bau.wassermuehle"], builtIn: true },
+                { name: "muehle_wasser", etikett: ["bau.wassermuehle"], builtIn: true, durchlass: true },
                 { gesetzbuch: { kern: "fachwerk", art: "muehle" } },
                 globalThis.__fachwerkCore.muehleSubstanz(globalThis.__fachwerkCore.MUEHLE_BAUPLAENE.muehle_wasser.form)
             ),

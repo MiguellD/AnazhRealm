@@ -270,8 +270,10 @@
   const FIB = Object.create(null);
 
   // ── Tafeln ───────────────────────────────────────────────────────────────────────────────────────────────
+  // kernAnteil: der Radius des Eisenkerns ÷ Radius des Planeten (Erde 3 480 / 6 371 km = 0,546, PREM: Dziewonski & Anderson 1981) —
+  // die Quelle des Felds (planetMagnetfeld)
   const PLANET_ERDE = Object.freeze({ radiusKm: 6371, g: 9.81, wasserKm: 2.62, krustenAnteil: 0.41, neigungRad: 0.4091,
-    tagStunden: 24, jahrTage: 365, drehsinn: 1, sternFluss: 1, alterMa: 4570 });   // das Jahr der Erde ist das Jahr des Ort-Gesetzes (R5)
+    tagStunden: 24, jahrTage: 365, drehsinn: 1, sternFluss: 1, alterMa: 4570, kernAnteil: 0.546 });   // das Jahr der Erde ist das Jahr des Ort-Gesetzes (R5)
   const RAND_ART = Object.freeze({ innen: 0, divergent: 1, transform: 2, konvergent: 3 });
   const KRUSTE = Object.freeze({ ozean: 0, hang: 1, schelf: 2, kontinent: 3 });
   const VULKAN_ART = Object.freeze({ keiner: 0, bogen: 1, hotspot: 2, ruecken: 3, trapp: 4 });
@@ -349,6 +351,9 @@
       alterMa: zahl(ki.alterMa, 3000 + 3000 * Z(1, 11)),
       bodenAlterMaxMa: zahl(ki.bodenAlterMaxMa, 180 + 20 * Z(1, 12)),
       shelfKm: zahl(ki.shelfKm, 0.12 + 0.18 * Z(1, 13)),
+      // der Kern: Kern-Massenanteil 0,15–0,50 (Mars 0,24 · Erde 0,32 · Venus 0,30), Radius-Anteil ≈ √Massenanteil (Zeng & Jacobsen 2016,
+      // ± 0,03 für Gesteins-Planeten) → 0,39–0,71
+      kernAnteil: zahl(ki.kernAnteil, Math.sqrt(0.15 + 0.35 * Z(1, 14))),
       regime: ki.regime === undefined ? 'platten' : ki.regime,
     });
     if (koerper.regime !== 'platten') throw new Error('planetPlan: Regime "' + koerper.regime + '" ist nicht gebaut (nur "platten", K10)');
@@ -2833,8 +2838,8 @@
   const KOHLENSTOFF_GESETZ = Object.freeze({ npp: Object.freeze({ max: 3000, a: 1.315, b: 0.119, c: 0.000664 }), verweilGras: 2, verweilWald: 20, cAnteil: 0.47 });
   // DIE EINE NPP (Miami): das Wärme-Glied an der Temperatur `t` des Orts — IHRER Höhe (planetKlima trägt die Höhe nach KLIMA.lapse,
   // `tJahrC` ist die Luft am Ort, nie am Meer) — und das Wasser-Glied am Niederschlag; der Kohlenstoff und die Säge lesen sie hier
-  function nppWaerme(t) { const n = KOHLENSTOFF_GESETZ.npp; return n.max / (1 + Math.exp(n.a - n.b * t)); }
-  function pflanzenNpp(tJ, P) { const n = KOHLENSTOFF_GESETZ.npp; return Math.max(0, Math.min(nppWaerme(tJ), n.max * (1 - Math.exp(-n.c * Math.max(0, P))))); }
+  function nppWaerme(t) { const n = KOHLENSTOFF_GESETZ.npp; return n.max / (1 + kexp(n.a - n.b * t)); }
+  function pflanzenNpp(tJ, P) { const n = KOHLENSTOFF_GESETZ.npp; return Math.max(0, Math.min(nppWaerme(tJ), n.max * (1 - kexp(-n.c * Math.max(0, P))))); }
   // DER KOHLENSTOFF DES BODENS UND DIE BILANZ (Karte 2 leben.oeko.stoffe#3, additiv): der Boden ist der Eintrag der Pflanzen (dieselbe
   // NPP: über das Jahr fällt sie ganz als Streu und Wurzel, im Gleichgewicht = der Abbau) geteilt durch die Rate seines Abbaus k — der
   // Vorrat C_B = NPP·cAnteil / k (das Ein-Topf-Modell, Jenkinson 1990, Phil. Trans. R. Soc. B 329:361). k folgt der Wärme mit Q10 2
@@ -2855,14 +2860,14 @@
     const w = Math.max(0, Math.min(1, wald)), verweil = B.verweilGras + w * (B.verweilWald - B.verweilGras);
     // g/m² → t/ha ist ÷ 100
     const pflanze = (nppG / 100) * verweil * B.cAnteil, r = P / petMm(tJ), moor = glatt(BC.nass[0], BC.nass[1], r);
-    const abbau = BC.kRef * Math.pow(BC.q10, (tJ - BC.tRef) / 10) * (BC.trockenMin + (1 - BC.trockenMin) * glatt(BC.trocken[0], BC.trocken[1], r)) * (1 - (1 - BC.nassAbbau) * moor);
+    const abbau = BC.kRef * kexp(((tJ - BC.tRef) / 10) * kln(BC.q10)) * (BC.trockenMin + (1 - BC.trockenMin) * glatt(BC.trocken[0], BC.trocken[1], r)) * (1 - (1 - BC.nassAbbau) * moor);
     const boden = (nppG / 100) * B.cAnteil / abbau;
     const frei = pflanze * BC.oberirdisch * (BC.verbrenntGras + w * (BC.verbrenntWald - BC.verbrenntGras));
     return { nppG, verweilJahre: verweil, pflanzeTHa: pflanze, bodenTHa: boden, summeTHa: pflanze + boden, moor, abbauJe: abbau, brandFreiTHa: frei };
   }
   // die Bilanz `jahre` nach einem Brand am Ort: die Pflanze trägt, was das Feuer ließ, und wächst mit ihrer Verweilzeit zurück
   function kohlenstoffNachBrand(k, jahre) {
-    const pflanze = k.pflanzeTHa - k.brandFreiTHa * Math.exp(-Math.max(0, jahre) / k.verweilJahre);
+    const pflanze = k.pflanzeTHa - k.brandFreiTHa * kexp(-Math.max(0, jahre) / k.verweilJahre);
     return Object.assign({}, k, { pflanzeTHa: pflanze, summeTHa: pflanze + k.bodenTHa, jahreNachBrand: jahre });
   }
   // DIE CO₂-SÄGE (Karte 2 leben.oeko.stoffe#4, additiv): das Land atmet im Jahr — im Sommer der Halbkugel bindet es mehr, als es im
@@ -3433,6 +3438,166 @@
     o.existiert = true; o.breite = katan2(_oz3[1] / l, Math.sqrt(_oz3[0] * _oz3[0] + _oz3[2] * _oz3[2]) / l); o.laenge = katan2(_oz3[2], _oz3[0]);
     return o;
   }
+  // ── DAS FELD (Karte 2 planet.geologie.inneres#1, erleben.sinne.feld#1) ──────────────────────────────────────────────────────────
+  // Ein zentrierter Dipol aus dem Kern, schief zur Drehachse: die Gauß-Koeffizienten n = 1 (g₁⁰, g₁¹, h₁¹) des IGRF-13 (Alken et al.
+  // 2021, Epoche 2020: g₁⁰ −29 405 nT, g₁¹ −1 451, h₁¹ 4 653 → 29,8 µT am Äquator, Pol 80,7° N · 72,7° W, Kippung 9,4°). Die Kippung
+  // und die Länge des Pols sind eine Eigenschaft der Saat wie ihre Geographie (Kippung 4–16°: Erde 9,4°, Jupiter 9,6°; die
+  // Eis-Riesen mit 47–59° tragen kein Dipol-Gesetz), die Stärke folgt dem Kern: Elsasser-Zahl Λ ≈ 1 im Kern (magnetostrophisches
+  // Gleichgewicht, Stevenson 2003: B²_Kern ∝ ρ·η·Ω) ⇒ B ∝ √Ω, an der Oberfläche × (r_Kern/R)³ (der Dipol fällt mit r⁻³) — am Körper der
+  // Erde genau b0ErdeNT. B = B₀·[3(m̂·r̂)r̂ − m̂], m̂ = −p̂ (das Moment weist zum Süd-Pol; der geomagnetische NORD-Pol p̂ ist der, an dem
+  // die Feldlinien eintauchen): tan I = 2·tan λm, die Nadel weist längs des Großkreises zum Pol p̂.
+  // DAS POLARLICHT folgt dem Pol des Felds, nie der Drehachse: das ruhige Oval (Kp 1–2) liegt nachts bei 67° geomagnetischer Breite,
+  // in der Morgen- und Abend-Dämmerung bei 70° (Feldstein & Starkov 1967; Starkov 1994: der Äquator-Rand wandert ≈ 2° je Kp-Stufe),
+  // Breite des Bands ± 3°; es leuchtet in 100–120 km Höhe — gesehen bis zum Großkreis-Abstand d, an dem seine Höhe den Horizont
+  // schneidet (Erhebung atan(h/d − d/2R), Erde ≈ 1 190 km).
+  const MAGNET_GESETZ = Object.freeze({
+    b0ErdeNT: 29404.8, kippMinGrad: 4, kippSpanneGrad: 12,
+    ovalNachtGrad: 67, ovalDaemmerungGrad: 70, ovalHalbGrad: 3, polarlichtHoeheKm: 110,
+  });
+  // der Pol des Felds je Plan (Memo-frei: zwei Zufalls-Zahlen der Saat, eine Wurzel) → [px, py, pz] geomagnetischer Nord-Pol, B₀ in nT
+  function feldPol(plan, out) {
+    const kp = plan.koerper;
+    if (!(kp.kernAnteil > 0 && kp.kernAnteil < 1)) throw new Error('planetMagnetfeld: der Körper trägt keinen Kern-Anteil (' + kp.kernAnteil + ') (K10)');
+    const kipp = (MAGNET_GESETZ.kippMinGrad + MAGNET_GESETZ.kippSpanneGrad * planetZufall(plan.k, 120, 0, 0)) * GRAD;
+    const lam = TAU * planetZufall(plan.k, 121, 0, 0) - PI, pb = HALBPI - kipp, cb = kcos(pb);
+    out[0] = cb * kcos(lam); out[1] = ksin(pb); out[2] = cb * ksin(lam);
+    const k = kp.kernAnteil / PLANET_ERDE.kernAnteil;
+    out[3] = MAGNET_GESETZ.b0ErdeNT * Math.sqrt(PLANET_ERDE.tagStunden / kp.tagStunden) * k * k * k;
+    return out;
+  }
+  const _mfP = new Float64Array(4);
+  // die Stärke des Polarlichts (0 … 1) an der geomagnetischen Breite |λm| (Grad) zur Orts-Zeit des Felds (Stunden, 0 = Mitternacht):
+  // die Mitte des Ovals wandert von 67° um Mitternacht zu 70° in der Dämmerung (6 h und 18 h), Gauß-Band ± ovalHalbGrad; am Tag 0
+  function polarlichtStaerke(geomagBetragGrad, stunde) {
+    const M = MAGNET_GESETZ, w = (stunde % 24) * (TAU / 24), c = kcos(w);   // c = 1 Mitternacht, 0 Dämmerung, −1 Mittag
+    if (c < -1e-9) return 0;
+    const mitte = M.ovalDaemmerungGrad - (M.ovalDaemmerungGrad - M.ovalNachtGrad) * c, u = (geomagBetragGrad - mitte) / M.ovalHalbGrad;
+    return kexp(-u * u);
+  }
+  // planetMagnetfeld(plan, breite, laenge, aus?) → { nordOstUnten [nT], staerkeNT, inklinationGrad, deklinationGrad, polBreite,
+  // polLaenge (Grad, der geomagnetische Nord-Pol), geomagBreiteGrad, polarlicht { ovalGrad [Nacht, Dämmerung], abstandKm (zum Oval
+  // der Nacht, Großkreis), richtungGrad (Azimut zum Oval: zum Pol, oder vom Pol fort jenseits des Ovals), erhebungGrad (des Bands
+  // über dem Horizont; < 0 unsichtbar) } }. Eine reine Funktion des Plans und der Lage (rad); kostet 1 Wurzel und 6 Winkel.
+  function planetMagnetfeld(plan, breite, laenge, aus) {
+    if (!plan || !plan.koerper) throw new Error('planetMagnetfeld: plan fehlt (K10)');
+    const P = feldPol(plan, _mfP), px = P[0], py = P[1], pz = P[2], B0 = P[3];
+    const sb = ksin(breite), cb = kcos(breite), sl = ksin(laenge), cl = kcos(laenge);
+    const rx = cb * cl, ry = sb, rz = cb * sl;                      // r̂
+    const mr = -(px * rx + py * ry + pz * rz);                      // m̂·r̂ = −sin λm
+    const bx = B0 * (3 * mr * rx + px), by = B0 * (3 * mr * ry + py), bz = B0 * (3 * mr * rz + pz);
+    const X = bx * (-sb * cl) + by * cb + bz * (-sb * sl);          // Nord
+    const Y = bx * (-sl) + bz * cl;                                 // Ost
+    const Zd = -(bx * rx + by * ry + bz * rz);                      // Unten
+    const H = Math.sqrt(X * X + Y * Y), o = aus || {};
+    o.nordOstUnten = [X, Y, Zd];
+    o.staerkeNT = Math.sqrt(H * H + Zd * Zd);
+    o.inklinationGrad = katan2(Zd, H) / GRAD;
+    o.deklinationGrad = katan2(Y, X) / GRAD;
+    o.polBreite = katan2(py, Math.sqrt(px * px + pz * pz)) / GRAD;
+    o.polLaenge = katan2(pz, px) / GRAD;
+    const sm = -mr, lm = katan2(sm, Math.sqrt(1 - sm * sm));       // geomagnetische Breite (rad)
+    o.geomagBreiteGrad = lm / GRAD;
+    // das Oval der Nacht auf der Halbkugel des Orts: Großkreis-Abstand längs des magnetischen Meridians
+    const M = MAGNET_GESETZ, R = plan.koerper.radiusKm, ovalRad = (lm < 0 ? -1 : 1) * M.ovalNachtGrad * GRAD;
+    const dRad = ovalRad - lm, dKm = (dRad < 0 ? -dRad : dRad) * R, h = M.polarlichtHoeheKm;
+    // zum Pol: das Azimut des Pols der eigenen Halbkugel ist die Deklination (Nord) bzw. ihr Gegenteil (Süd); jenseits des Ovals fort
+    const zumPol = lm >= 0 ? o.deklinationGrad : o.deklinationGrad + 180, fort = (lm >= 0) === (dRad < 0);
+    let az = fort ? zumPol + 180 : zumPol; az = az - 360 * Math.floor((az + 180) / 360);
+    o.polarlicht = {
+      ovalGrad: [M.ovalNachtGrad, M.ovalDaemmerungGrad],
+      halbGrad: M.ovalHalbGrad,
+      abstandKm: dKm,
+      richtungGrad: az,
+      erhebungGrad: dKm > 0 ? katan(h / dKm - dKm / (2 * R)) / GRAD : 90,
+      staerkeMitternacht: polarlichtStaerke(lm < 0 ? -o.geomagBreiteGrad : o.geomagBreiteGrad, 0),
+    };
+    return o;
+  }
+  // DIE PROBE DES FELDS an n Orten der Fibonacci-Kugel (die Sprossen inneres#1 und sinne.feld#1 an IHREM Gesetz): je Ort die Inklination
+  // des Vektors gegen den Dipol tan I = 2·tan λm, die Deklination (wie viele verschiedene, auf 0,1° gerundet), das Polarlicht-Oval
+  // (geomagnetisch) und die Nadel gegen den Großkreis zum Pol des Ovals → { orte, inklinationAbwGrad (max), deklinationen,
+  // ovalMinGrad, ovalMaxGrad, kompassPolAbwGrad (max) }
+  const _mfO = {};
+  function planetFeldProbe(plan, n) {
+    const F = fib(n), D = new Set();
+    let abw = 0, nadel = 0, orte = 0;
+    for (let i = 0; i < n; i++) {
+      const y = F[3 * i + 1], br = katan2(y, Math.sqrt(1 - y * y)), la = katan2(F[3 * i + 2], F[3 * i]);
+      const o = planetMagnetfeld(plan, br, la, _mfO), lm = o.geomagBreiteGrad * GRAD;
+      const dip = katan(2 * ksin(lm) / kcos(lm)) / GRAD, a = o.inklinationGrad - dip;
+      if (a > abw) abw = a; else if (-a > abw) abw = -a;
+      D.add(Math.floor(o.deklinationGrad * 10 + 0.5));
+      // der Großkreis zum Pol des Felds (Peilung nach der sphärischen Trigonometrie) gegen die Nadel
+      const pb = o.polBreite * GRAD, dl = o.polLaenge * GRAD - la;
+      const peil = katan2(ksin(dl) * kcos(pb), kcos(br) * ksin(pb) - ksin(br) * kcos(pb) * kcos(dl)) / GRAD;
+      let w = o.deklinationGrad - peil; w -= 360 * Math.floor((w + 180) / 360); if (w < 0) w = -w;
+      if (w > nadel) nadel = w;
+      orte++;
+    }
+    // das Oval: an 2 000 Orten der Kugel je Stunde der Nacht (18–6 h Orts-Zeit des Felds) die Stärke des Polarlichts; die geomagnetische
+    // Breite, wo es mindestens halb so hell leuchtet wie am hellsten (min/max über beide Halbkugeln, Betrag)
+    const G = fib(2000);
+    let oMin = 90, oMax = 0;
+    for (let i = 0; i < 2000; i++) {
+      const y = G[3 * i + 1], br = katan2(y, Math.sqrt(1 - y * y)), la = katan2(G[3 * i + 2], G[3 * i]);
+      const gm = planetMagnetfeld(plan, br, la, _mfO).geomagBreiteGrad, ag = gm < 0 ? -gm : gm;
+      for (let s = 0; s <= 12; s++) if (polarlichtStaerke(ag, 18 + s) >= 0.5) { if (ag < oMin) oMin = ag; if (ag > oMax) oMax = ag; }
+    }
+    return { orte, inklinationAbwGrad: abw, deklinationen: D.size, ovalMinGrad: oMax > 0 ? oMin : NaN, ovalMaxGrad: oMax > 0 ? oMax : NaN, kompassPolAbwGrad: nadel };
+  }
+
+  // ── DIE WÄRME DER SEE IN JAHREN (für den Regen der Fernwirkung `wetterAt` und die Bleiche der Riffe) ───────────────────────────────
+  // Die Schwingung des größten Beckens: ein ONI-artiger Index aus drei Schwingern der Saat mit Perioden 2–7 Jahre (NOAA: El Niño kehrt
+  // alle 2–7 Jahre wieder), Streuung 0,8 K (ONI 1950–2020, NOAA CPC; Schwelle El Niño ≥ +0,5 K, La Niña ≤ −0,5 K über drei Monate),
+  // im Nord-Winter am stärksten (Phasen-Kopplung an den Jahres-Gang: Hüllkurve 1 + 0,3·cos, Gipfel Mitte Dezember). Die Zunge liegt
+  // am Äquator an der Länge der Saat (e-Faltung 15° Breite, das Muster cos Δλ: warm im Osten des Beckens, kalt im Westen) plus eine
+  // tropische Nachwärme 0,3 (e-Faltung 25°); gesetzt nach dem Bild der Regression SST ↔ Niño-3.4 (Trenberth 1997).
+  // Die HotSpots (NOAA Coral Reef Watch, Liu et al. 2014): je Woche die See-Wärme über dem wärmsten Monatsmittel (MMM) der Klimatologie
+  // des Orts — der Jahres-Gang der See mit halber Spanne 0,5 + 0,08·|φ°| K (Tropen 1–2 K, Mittelbreiten 3–4 K), wärmste Woche ≈ 9
+  // Wochen nach der Sonnwende der Halbkugel; MMM = halbe Spanne × sinc(π/12) (das Monatsmittel um den Gipfel). Bleiche ab HotSpot ≥ 1 K,
+  // Grad-Wochen ≥ 4 (DHW) bedeutend. Eine reine Funktion von Samen, Jahr und Ort (Grad) — kein Plan, keine Scheibe.
+  const MEER_WAERME = Object.freeze({ streuK: 0.8, schwelleK: 0.5, periodeMinA: 2, periodeMaxA: 7, schwinger: 3, saisonHub: 0.3, gipfelJahr: 11.5 / 12,
+    zungeGrad: 15, nachGrad: 25, nachAnteil: 0.3, spanneK: 0.5, spanneJeGradK: 0.08, gipfelWochen: 9, wochen: 52 });
+  const MW_K = new Map();
+  function meerSchwinger(samen) {
+    let s = MW_K.get(samen);
+    if (s) return s;
+    const k = planetHash('meer-waerme|' + samen), M = MEER_WAERME, n = M.schwinger;
+    s = new Float64Array(3 * n + 1); let q = 0;
+    for (let i = 0; i < n; i++) {
+      s[3 * i] = M.periodeMinA + (M.periodeMaxA - M.periodeMinA) * planetZufall(k, 1, i, 0);
+      s[3 * i + 1] = TAU * planetZufall(k, 2, i, 0);
+      s[3 * i + 2] = 0.5 + planetZufall(k, 3, i, 0); q += s[3 * i + 2] * s[3 * i + 2];
+    }
+    // Streuung der Summe: √(Σa²/2) × die Hülle √(1 + h²/2) ⇒ normiert auf streuK
+    const f = M.streuK / Math.sqrt(q / 2 * (1 + M.saisonHub * M.saisonHub / 2));
+    for (let i = 0; i < n; i++) s[3 * i + 2] *= f;
+    s[3 * n] = TAU * planetZufall(k, 4, 0, 0) - PI;   // die Länge der Zunge (rad)
+    if (MW_K.size > 64) MW_K.clear();
+    MW_K.set(samen, s); return s;
+  }
+  function meerIndex(s, jahr) {
+    const M = MEER_WAERME, n = M.schwinger; let v = 0;
+    for (let i = 0; i < n; i++) v += s[3 * i + 2] * ksin(TAU * jahr / s[3 * i] + s[3 * i + 1]);
+    return v * (1 + M.saisonHub * kcos(TAU * (jahr - M.gipfelJahr)));
+  }
+  function planetMeerWaerme(samen, jahr, breite, laenge) {
+    if (typeof samen !== 'string' || !samen) throw new Error('planetMeerWaerme: samen fehlt (K10)');
+    if (!Number.isFinite(jahr) || !Number.isFinite(breite) || !Number.isFinite(laenge)) throw new Error('planetMeerWaerme: jahr, breite, laenge sind keine Zahlen (K10)');
+    const M = MEER_WAERME, s = meerSchwinger(samen), n = M.schwinger, GR = PI / 180;
+    const ab = breite < 0 ? -breite : breite, uz = breite / M.zungeGrad, un = breite / M.nachGrad;
+    const muster = kexp(-uz * uz) * kcos(laenge * GR - s[3 * n]) + M.nachAnteil * kexp(-un * un);
+    const halb = M.spanneK + M.spanneJeGradK * ab, x = PI / 12, mmm = halb * ksin(x) / x;
+    // die wärmste Woche: 9 Wochen nach der Sonnwende der Halbkugel (Woche 25 im Norden, Woche 51 im Süden)
+    const gipfel = ((breite < 0 ? 51 : 25) + M.gipfelWochen) % M.wochen;
+    const j0 = Math.floor(jahr), hot = new Float64Array(M.wochen);
+    for (let w = 0; w < M.wochen; w++) {
+      const t = j0 + (w + 0.5) / M.wochen;
+      hot[w] = halb * kcos(TAU * (w - gipfel) / M.wochen) + muster * meerIndex(s, t) - mmm;
+    }
+    return { indexK: meerIndex(s, jahr), hotspotsK: hot };
+  }
+
   function scheibeBytes(S) {
     let n = 0; for (const key of ['sw', 'sm', 'sr', 'sAus', 'sgrp', 'qS', 'pz', 'pom', 'rho', 'nbStart', 'nbList', 'ketten', 'kettenIdx', 'nahtAmp', 'randTafel', 'zKopf', 'zListe', 'zLB', 'zF', 'kKopf', 'kAnz', 'kListe', 'sKopf', 'sListe', 'paarTafel', 'paarZeilen']) if (S[key]) n += S[key].byteLength;
     return n + 128;
@@ -3444,6 +3609,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA, sternEpoche,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),

@@ -1223,6 +1223,84 @@ class AnazhRealm_feld_leben {
                 },
             },
             {
+                // DER KOMPASS (Karte 2 planet.geologie.inneres#1, erleben.sinne.feld#1): das Feld des Planeten am Ort dieser Welt
+                // (planet-core `planetMagnetfeld` im Planet-Faden, `planet-feld`: der Dipol des Kerns, schief zur Drehachse) — wohin die
+                // Nadel weist (Deklination), wie tief sie sich neigt (Inklination), wo magnetisch Nord gegen den Blick des Spielers liegt,
+                // der Pol des Felds und das Polarlicht-Oval um ihn. Die Heimat am Anker, eine Reise-Welt an ihrem Teil `ort`. Die Sprossen
+                // nennen ihr Maß an der Probe desselben Gesetzes über 20 Orte der Kugel (`planetFeldProbe`).
+                example: "kompass",
+                re: /^kompass$/i,
+                run: (m, append) => {
+                    const teil = this._gelaende().ort.teil;
+                    const samen = this._planetSamen();
+                    const grad = (rad) => (rad * 180) / Math.PI;
+                    const lage = teil
+                        ? Promise.resolve({ breite: teil.breite, laenge: teil.laenge })
+                        : this._planetAnker("Satz").then((a) => ({ breite: grad(a.breite), laenge: grad(a.laenge) }));
+                    return lage
+                        .then((l) =>
+                            this._planetAuftrag(
+                                { type: "planet-feld", samen, breite: l.breite, laenge: l.laenge },
+                                "Satz"
+                            )
+                        )
+                        .then(
+                            (o) => {
+                                const f = o.feld;
+                                const pr = o.probe;
+                                const pl = f.polarlicht;
+                                // der Blick des Spielers (Azimut von Nord über Ost; Spiel-x Ost, Spiel-z Süd)
+                                const v = new THREE.Vector3();
+                                this.state.camera.getWorldDirection(v);
+                                const blick = grad(Math.atan2(v.x, -v.z));
+                                let rel = f.deklinationGrad - blick;
+                                rel -= 360 * Math.floor((rel + 180) / 360);
+                                const z = (x, n) => this._reiseZahl(Math.abs(x), n);
+                                append([
+                                    "chat.befehl.kompass.feld",
+                                    {
+                                        dekl: z(f.deklinationGrad, 1),
+                                        dow: f.deklinationGrad < 0 ? "W" : ["chat.befehl.reise.ost"],
+                                        inkl: z(f.inklinationGrad, 1),
+                                        staerke: z(f.staerkeNT / 1000, 1),
+                                        rel: z(rel, 0),
+                                        seite: [rel < 0 ? "chat.befehl.kompass.links" : "chat.befehl.kompass.rechts"],
+                                        polB: z(f.polBreite, 1),
+                                        pns: f.polBreite < 0 ? "S" : "N",
+                                        polL: z(f.polLaenge, 1),
+                                        pow: f.polLaenge < 0 ? "W" : ["chat.befehl.reise.ost"],
+                                        geomag: z(f.geomagBreiteGrad, 1),
+                                        oval: z(pl.abstandKm, 0),
+                                        richtung: z(pl.richtungGrad < 0 ? pl.richtungGrad + 360 : pl.richtungGrad, 0),
+                                        sicht: [
+                                            pl.erhebungGrad >= 0
+                                                ? "chat.befehl.kompass.oval-sichtbar"
+                                                : "chat.befehl.kompass.oval-unsichtbar",
+                                            { erhebung: z(pl.erhebungGrad, 0) },
+                                        ],
+                                    },
+                                ]);
+                                const wo = samen;
+                                const bau = { samen, pol: [f.polBreite, f.polLaenge], staerkeNT: f.staerkeNT };
+                                this._sprosse("planet.geologie.inneres", 1, [
+                                    { wort: "inklinationAbwGrad", wert: pr.inklinationAbwGrad, richtung: "≤", soll: 5 },
+                                    { wort: "orte", wert: pr.orte, richtung: "≥", soll: 20 },
+                                    { wort: "deklinationen", wert: pr.deklinationen, richtung: "≥", soll: 2 },
+                                ], wo, bau); // prettier-ignore
+                                this._sprosse("erleben.sinne.feld", 1, [
+                                    { wort: "polarlicht_breite_min_grad", wert: pr.ovalMinGrad, richtung: "≥", soll: 60 },
+                                    { wort: "polarlicht_breite_max_grad", wert: pr.ovalMaxGrad, richtung: "≤", soll: 75 },
+                                    { wort: "kompassPolAbwGrad", wert: pr.kompassPolAbwGrad, richtung: "≤", soll: 5 },
+                                ], wo, bau); // prettier-ignore
+                            },
+                            (e) => {
+                                append(["chat.befehl.reise.ohne-ort", { grund: String((e && e.message) || e) }]);
+                                throw e;
+                            }
+                        );
+                },
+            },
+            {
                 // DER ORT DER WELT (Reise): „reise“ ohne Ziel sagt, wo diese Welt auf ihrem Planeten liegt — eine Reise-Welt aus
                 // dem Teil `ort` ihres Gesetzes (Lage und Zeit, ohne Rechnung), die Heimat aus dem Anker (`_planetAnker`, im
                 // Planet-Faden, geboren mit diesem Satz). Trägt der Planet des Samens keinen Anker (oder fiel der Faden), hört der
