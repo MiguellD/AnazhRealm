@@ -518,21 +518,23 @@ class AnazhRealm_dirigent_takt {
                                       ? `Felder offen ${o.felder}`
                                       : o.dorf
                                         ? `Dorf offen ${o.dorf}`
-                                        : o.leib
-                                          ? "Leib offen"
-                                          : o.leute
-                                            ? `Leute offen ${o.leute}`
-                                            : o.wesen
-                                              ? `Wesen offen ${o.wesen} (Wiederkehr ${o.wesen - this._geburtenAusstehend()} · Geburten ${this._geburtenAusstehend()})`
-                                              : o.huellen
-                                                ? `Hüllen offen ${o.huellen}`
-                                                : o.ankunft
-                                                  ? `Ankunft gleitet ${o.ankunft}`
-                                                  : o.tore
-                                                    ? `Tore offen ${o.tore} (das Fenster wartet auf sein Ziel)`
-                                                    : o.zeichnung
-                                                      ? `Zeichnung offen ${o.zeichnung}: ${this._zeichnungZeuge()}`
-                                                      : null;
+                                        : o.haeuser
+                                          ? `Häuser ohne Hülle ${o.haeuser}: ${this._haeuserZeuge()}`
+                                          : o.leib
+                                            ? "Leib offen"
+                                            : o.leute
+                                              ? `Leute offen ${o.leute}`
+                                              : o.wesen
+                                                ? `Wesen offen ${o.wesen} (Wiederkehr ${o.wesen - this._geburtenAusstehend()} · Geburten ${this._geburtenAusstehend()})`
+                                                : o.huellen
+                                                  ? `Hüllen offen ${o.huellen}`
+                                                  : o.ankunft
+                                                    ? `Ankunft gleitet ${o.ankunft}`
+                                                    : o.tore
+                                                      ? `Tore offen ${o.tore} (das Fenster wartet auf sein Ziel)`
+                                                      : o.zeichnung
+                                                        ? `Zeichnung offen ${o.zeichnung}: ${this._zeichnungZeuge()}`
+                                                        : null;
         // DER SCHIRM DIESES TAKTS (w28-probe-schirm): die Zeilen, an denen er wählte — wechselten sie seit dem letzten, bricht das die
         // Ruhe wie eine Regung (`_weltSteht` fragt zwischen den Takten selbst, ob der Schirm seither wechselte)
         // (stufe-ein-auge: `zeilen` bleibt die Zahl, die das Bild liest; `wahl` trägt dazu das Sichtfeld der EINEN Brennweite)
@@ -550,6 +552,17 @@ class AnazhRealm_dirigent_takt {
             W.grund = grund;
             W.ruhe = 0;
         } else W.ruhe++;
+    }
+    // das erste Haus ohne Hülle, auf das eine Liste wartet, beim Namen (Art, Same, Abstand zum Auge)
+    _haeuserZeuge() {
+        for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : [])
+            if (!S.listeWerk && S.huellenOffen && S.huellenZeuge) {
+                const e = S.huellenZeuge;
+                const a = this._daseinAuge();
+                const d = a && e.position ? Math.round(Math.hypot(e.position.x - a.x, e.position.z - a.z)) : "?";
+                return `${this._foundryPresetForEntry(e) || e.type} #${e.seed >>> 0} in ${d} m`;
+            }
+        return "?";
     }
     // Die Fege-Takte mitten in ihrer Runde, beim Namen (`wartet`: auf ein Budget oder ein Asset, sonst gegangen/Runde) — null,
     // wenn jeder schläft.
@@ -581,6 +594,7 @@ class AnazhRealm_dirigent_takt {
                 felder: 0,
                 leiber: 0,
                 dorf: 0,
+                haeuser: 0,
                 leib: 0,
                 ankunft: 0,
                 stau: 0,
@@ -651,6 +665,12 @@ class AnazhRealm_dirigent_takt {
         o.spiegel = sf ? sf.auftraege.length + (sf.imFlug ? 1 : 0) : 0;
         o.felder = this._weltBakeSchuld();
         o.dorf = this._dorfOffen();
+        // DIE HÄUSER OHNE HÜLLE (w28-huelle-kegel): eine Liste der Bewohner im Nah-Ring wartet auf die Hüllen ihrer Häuser
+        // (`_bewohnerHuellenDa`) — bis jedes Haus sie trägt, steht die Welt nicht. Bis hier schwieg sie: das Start-Dorf stand mit
+        // 11 von 18 Häusern ohne Hülle, „die Welt hat nichts mehr offen“ (bewohner, Null-Renderer)
+        o.haeuser = 0;
+        if (this._bewohnerSiedlungen)
+            for (const S of this._bewohnerSiedlungen.values()) if (!S.listeWerk) o.haeuser += S.huellenOffen | 0;
         // DER LEIB DES SPIELERS (Lehre 13, Existenz vor Framerate): auf echter GPU gießt der Loop den Avatar erst, wenn seine
         // Vorlagen im Memo liegen (`_deferredAvatarSoul` → `applyPlayerSoul`) — bis dahin ist der Spieler der leere Anker, und
         // die Welt steht nicht (mensch.K1 Radeon: die Probe hielt den Anker, die Stadt lag 735 m vom Spieler)
@@ -717,7 +737,7 @@ class AnazhRealm_dirigent_takt {
                 if (S.listeWerk && (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 <= nah * nah)
                     o.leute += 1 + Math.max(0, S.listeRest | 0);
                 o.leute += S.leibOffen | 0;
-                for (const b of S.liste || []) if (b.leib == null || b.ankunft) o.leute++;
+                o.leute += this._bewohnerOffen(S); // ungeboren oder in der Ankunft, wen der Blick trägt (`_bewohnerBraucht`)
             }
         }
         return o;

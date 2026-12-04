@@ -1123,7 +1123,7 @@ class AnazhRealm_dirigent_ankunft {
     }
 
     // Was dem ersten Weltbild fehlt — leer heißt: es steht. Je Lücke ein Satz für die Stand-Zeile (mit ihrer Zahl, die sinkt,
-    // solange die Welt wächst): der Boden bis zum Existenz-Boden des Rings (RING_EXIST_FLOOR, sein Sprung unter dem Ladeschirm), der
+    // solange die Welt wächst): der Boden bis zum aktiven Ring (sein Sprung ans Ziel unter dem Ladeschirm, nie unter RING_EXIST_FLOOR), der
     // Horizont, der Leib, das Buch der Studios — und IM BLICK (`_imErstenBlick`, B3d) jeder Bau und Baum der Mesh-Zone
     // (`architectureCullingRadius`) gezeichnet, jede Streu-Region, die der Streamer holt, gebaut (`_streuWartet`: keine fehlt,
     // keine wartet auf ihr Asset), keine Karte offen, deren Leser im Blick steht, kein Dorf der Ankunft im Werden (fällig, im
@@ -1170,7 +1170,9 @@ class AnazhRealm_dirigent_ankunft {
         // Bis B-Blick wartete das Bild auf den Boden hinter dem Spieler (GTX kalt: 40 von 122 Ring-Rufen und 10 von 44 Einbauten
         // außer Blick, 0,8 s Haupt-Faden; p3/n2010/blick/f5.txt).
         const pc = st.lastPlayerVoxelChunk;
-        const F = AnazhRealm.RING_EXIST_FLOOR;
+        // (bis zum aktiven Ring: unter dem Ladeschirm steht er an seinem Ziel, `_ringWaechst` — sein Laub-Rand trägt den Wald
+        // des Blicks; der Existenz-Boden ist die Untergrenze)
+        const F = Math.max(AnazhRealm.RING_EXIST_FLOOR, st._activeRingRadius | 0);
         let boden = pc ? 0 : 1;
         for (let dz = -F; pc && dz <= F; dz++)
             for (let dx = -F; dx <= F; dx++) {
@@ -1303,6 +1305,15 @@ class AnazhRealm_dirigent_ankunft {
                     saat++;
             }
         }
+        // DER PLAN DES WALDS IM BLICK, AUCH JENSEITS DER MESH-ZONE (same.preis P1): jede bestellte Zelle der Schlange des Walds
+        // (`_waldPlanSchlange`, bestellt von ihren Lesern: Streu, Promotion, Karte), deren Kasten der Blick der Ankunft schneidet
+        // — ohne ihren Plan trägt sie weder Baum noch Karte. Bis hier wich der Ladeschirm, sobald die Mesh-Zone stand: Radeon,
+        // Meister-Welt kalt 4.12. 17:34, das Weltbild nach 33,2 s, danach 1 980 offene Stücke des Walds (t 144 s), 1 690 (t 183 s),
+        // gebaut nur noch in der EINEN Scheibe je Bild (die Frist stand 10 ms vor dem Kopf) — der Wald wuchs im Bild nach.
+        const C = AnazhRealm.FOREST.cell;
+        const dartMemo = this._forestDartMemo;
+        for (const [k, g] of this._waldPlanSchlange || [])
+            if (!(dartMemo && dartMemo.has(k)) && imBlick((g[0] + 0.5) * C, (g[1] + 0.5) * C, C * Math.SQRT1_2)) saat++;
         if (gesetzt || saat)
             luecke(
                 "pflanzung",
@@ -1315,7 +1326,11 @@ class AnazhRealm_dirigent_ankunft {
                         ].filter(Boolean),
                     },
                 ],
-                false,
+                // DIE PFLANZUNG ARBEITET (same.preis P1): ihr Bauer pflanzt in jedem Lade-Takt, ihr Plan reist im Wald-Faden — die
+                // Ruhe-Uhr steht, solange sie offen ist, und nur der Deckel (WELTBILD_DECKEL_MS) gibt das Bild ohne sie frei. Bis hier
+                // wich der Ladeschirm nach 15 s gleicher Zahl: Radeon, Meister-Welt kalt 4.12. 17:43, das Weltbild nach 39,5 s mit
+                // „183 Bäume werden gepflanzt“, danach 264 Bäume im Blick offen bis t 196 s (die EINE Scheibe je Bild)
+                true,
                 gesetzt + saat
             );
         const SC = AnazhRealm.SCATTER;

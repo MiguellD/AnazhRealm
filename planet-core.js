@@ -55,7 +55,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = 'planet-h2-17';
+  const VERSION = 'planet-h2-18';
 
   // ── planetMathe (K9) ───────────────────────────────────────────────────────────────────────────────────
   const PI = 3.141592653589793, HALBPI = 1.5707963267948966, TAU = 6.283185307179586;
@@ -1985,8 +1985,11 @@
     return K;
   }
   function meerSetzen(S, plan, zeitMa, fuellSd) {
+    // DAS MEER AUS DER KRUSTE: der Spiegel löst über dem UNGEFÜLLTEN Grund (sd = ∞) — Füllung und Keil verdrängen kein Meer, das Wasser,
+    // das sie nehmen, gibt die Tiefsee (`keilSetzen`). Vorher löste er über dem gefüllten Grund: +19,4 m an anazh-realm-seed, die Küste
+    // 14 km näher am Anker, sein Winter −4,73 → −2,91 °C, und mit dem Bezug rückte das Klima JEDES Orts (diag-settlement R10).
     S.schelfSd = fuellSd;
-    const m = planetMeer(plan, zeitMa, 0, fuellSd);
+    const m = planetMeer(plan, zeitMa, 0, Infinity);
     S.meerKm = m.meerKm; S.sigmaKm = m.sigmaKm; S.refKm = m.refKm; S.eisKm = m.eisKm; S.landAnteil = m.landAnteil; S.ozeanAlterMittel = m.ozeanAlterMa;
     // Krustenfeld-Wert der Küste: wo die innen-Rampe den Spiegel der Zeit kreuzt
     const fb = plan.koerper.freibordKm, sd = plan.koerper.shelfKm, ziel = (sd + S.meerKm) / (sd + fb);
@@ -2001,7 +2004,7 @@
   // Meer, Sediment füllt ihn bis zur Wellenbasis — unter dem Meer liegt der Rand höchstens `kanteKm` tief, bis `breiteKm` seewärts der
   // Krusten-Kante (km aus dem Feld: fS = srM·R), dahinter fällt der Hang mit `hangTan` bis zum alten Boden. Schelfkante im Mittel
   // 130–133 m (Britannica „shelf break“ 133 m; Ross & Emery, WHOI 1983: 130 m), Breite des Schelfs ≈ 75 km (WHOI, Penn State EARTH 107;
-  // 65–80 km je Quelle), Hang ≈ 4° (3–6°, ungeprüft). Der Keil hebt nur Boden UNTER dem Meer und nie bis an den Spiegel: Land, Küste und das Meer der Zeit
+  // 65–80 km je Quelle), Hang im Mittel ≈ 4° (Britannica „continental slope“: im Mittel etwa 4°; LibreTexts Oceanography 101: 1–25°, Mittel 4°). Der Keil hebt nur Boden UNTER dem Meer und nie bis an den Spiegel: Land, Küste und das Meer der Zeit
   // bleiben Bit für Bit (der Spiegel kommt aus dem alten Grund, `planetMeer`). Das Wasser, das der Keil verdrängt, nimmt die Tiefsee:
   // ihr Boden sinkt um Δ × glatt(2, 4 km Tiefe), Δ so gelöst, dass das Volumen unter dem Spiegel der Proben gleich bleibt (ETOPO1,
   // 0,5°-Gitter der NOAA, flächen-gewichtet: Schelf 0 … −200 m 5,34 %, 4–5 km 22,6 %, 5–6 km 14,2 % der Erde).
@@ -2019,7 +2022,7 @@
   function keilSetzen(S, plan, zeitMa) {
     const P = hueleProben(plan, klemmZeit(plan, Math.floor(zeitMa / 10) * 10), PROBEN_SPIEGEL), sig = S.sigmaKm, sd = S.schelfSd;
     const g = new Float64Array(P.N); let w0 = 0;
-    for (let i = 0; i < P.N; i++) { g[i] = bodenGefuellt(P.a[i], P.bw[i], P.hs[i], sd, S.refKm, sig); if (g[i] < sig) w0 += sig - g[i]; }
+    for (let i = 0; i < P.N; i++) { const g0 = P.a[i] + P.bw[i] * S.refKm; g[i] = bodenGefuellt(P.a[i], P.bw[i], P.hs[i], sd, S.refKm, sig); if (g0 < sig) w0 += sig - g0; }   // das Volumen über dem Grund der Kruste
     const vol = (dl) => { let v = 0; for (let i = 0; i < P.N; i++) { const h = bodenKeil(S, g[i], P.fk[i], P.fs[i], dl); if (h < sig) v += sig - h; } return v; };
     let lo = 0, hi = 3;
     for (let it = 0; it < 50; it++) { const m = 0.5 * (lo + hi); if (vol(m) < w0) lo = m; else hi = m; }
@@ -2055,7 +2058,10 @@
   }
   const _r3 = new Float64Array(3);
   function planetPunkt(S, breite, laenge, fussKm, aus) { planetRichtung(breite, laenge, _r3); return planetPunktR(S, _r3[0], _r3[1], _r3[2], fussKm, aus); }
-  function planetHuelle(S, x, y, z) { pruefScheibe(S); punktKern(S, x, y, z, 400, true); return bodenKeil(S, bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm), PK.fK, PK.fS, S.keilDelta) - S.sigmaKm; }
+  // DIE HÜLLE DES KLIMAS liest die Stufe der Kruste: ihr Fuß (400 km) sieht keinen Schelf von 75 km — Füllung, Keil und das Sinken der
+  // Tiefsee formen die Küste unter dem Meer, nie die Luft über ihr (vorher rückte der Keil Regen und Lee an 10 von 400 Land-Orten der
+  // Heimat-Saat, bis 494 → 413 mm). Reihenfolge wie beim Anker: Klima = f(Kruste, Meer), Schelf = g(Kruste, Meer).
+  function planetHuelle(S, x, y, z) { pruefScheibe(S); punktKern(S, x, y, z, 400, true); return PK.hA + PK.hB * S.refKm - S.sigmaKm; }
 
   // ── Vulkane: Abtastung der Kappe im Takt der Kegel, eindeutig je Kegel-Id ──────────────────────────────
   function planetVulkane(S, breite, laenge, radiusKm, aus) {
