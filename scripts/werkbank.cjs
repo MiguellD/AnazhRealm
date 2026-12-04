@@ -5268,7 +5268,9 @@ async function folgeTafel(pm, geraet, uhr, zu = []) {
         ? { fehlt: "der Ring der Bildzeit gab nichts (" + String((pr && pr.fehler) || "leer").slice(0, 160) + ")" }
         : F.fehlt
           ? { fehlt: F.fehlt }
-          : !F.sauber
+          : F.stehtNicht
+            ? { fehlt: F.stehtNicht, fenster: { ...F, vram_mb: pe.vram_mb, heap_mb: pe.heap_mb } }
+            : !F.sauber
             ? { fehlt: "das Fenster brach: " + F.brach.join(" · "), fenster: { ...F, vram_mb: pe.vram_mb, heap_mb: pe.heap_mb } }
             : { preis: { bild_p95_ms: F.bild_p95_ms, bild_max_ms: F.bild_max_ms, bilder: F.bilder, sekunden: F.sekunden, vram_mb: pe.vram_mb, heap_mb: pe.heap_mb, fenster: { sauber: true }, quelle: "passiv: der Bild-Zeit-Ring der Welt (" + F.sekunden + " s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt" } }; // prettier-ignore
     for (const a of neu) a.akte.preis = p.preis || { fehlt: p.fehlt || "der Ring ohne Preis", ...(p.fenster ? { fenster: p.fenster } : {}) };
@@ -5556,6 +5558,17 @@ async function folgeBefehl() {
                 sp.call(W, "t.flur", 2, M(0.2), "ort-c");
                 const s3 = S();
                 if (!(s3.schweigt === null && s3.rot.join() === "ks" && s3.masse[0].wert === 1 && s3.masse[0].ort === "ort-b" && s3.orte === 3)) f.push("_sprosse drei Orte, einer schlecht ⇒ ROT am schlechtesten: " + JSON.stringify(s3)); // prettier-ignore
+                // DIE STILLE ZEILE (Koordinator 4.12., same.preis): `still` ⇒ die Zeile schweigt mit dem Grund, ein Wert über dem Soll ist kein
+                // ROT und kein Bruch (die Boot-Lesung mit 50 ms)
+                {
+                    const n0 = W.meld.length;
+                    sp.call(W, "t.preis", 1, [{ wort: "bild_p95_ms", wert: 50, richtung: "≤", soll: 34 }], undefined, null, "welt", "Welt steht nicht (offen: wald 1200, spielZeit 67 s)"); // prettier-ignore
+                    const st = W._sprossenStand.get("t.preis S1");
+                    if (!(st && st.schweigt === "Welt steht nicht (offen: wald 1200, spielZeit 67 s)" && !st.rot.length && W.meld.length === n0)) f.push("_sprosse still: " + JSON.stringify(st) + " · Melder " + (W.meld.length - n0)); // prettier-ignore
+                    sp.call(W, "t.preis", 1, [{ wort: "bild_p95_ms", wert: 50, richtung: "≤", soll: 34 }], undefined, null, "welt");
+                    const st2 = W._sprossenStand.get("t.preis S1");
+                    if (!(st2.schweigt === null && st2.rot.join() === "bild_p95_ms" && W.meld.length === n0 + 1)) f.push("_sprosse ohne still (stehende Welt): " + JSON.stringify(st2)); // prettier-ignore
+                }
                 // die Ort-Akte: je Ort die Werte DIESES Orts (`jeOrt`), daraus schreibt die Folge je Ort eine Akte
                 const jo = JSON.stringify((s3.jeOrt || []).map((x) => [x.ort, x.masse[0].wert]));
                 if (jo !== '[["ort-a",0.1],["ort-b",1],["ort-c",0.2]]') f.push("_sprosse je Ort die eigenen Werte (jeOrt): " + jo);
@@ -5639,6 +5652,33 @@ async function folgeBefehl() {
                         const r2 = (x) => Math.round(x * 100) / 100;
                         const hz = Math.round(voll.length / ((jetzt - 1e6) / 1000));
                         const zz = [hz >= 290, P.sauber, P.bild_p95_ms === r2(fenster[Math.ceil(0.95 * fenster.length) - 1]), P.bild_max_ms === r2(fenster[fenster.length - 1]), Math.abs(P.bilder - fenster.length) <= 16].join(" | "); // prettier-ignore
+                        // DIE STEHENDE WELT ZUERST (Koordinator 4.12.): 120 s Boot mit 50 ms je Bild und offenem Wald ⇒ kein Preis, „Welt steht
+                        // nicht (offen: wald 1200, spielZeit 67 s)“; nur leute offen ⇒ „leute kreist“; danach 80 s leer ⇒ sauber. Die Zeile
+                        // same.preis (`_preisZeile`) gibt den Grund als `still` an _sprosse — nie ROT
+                        {
+                            const ARp = { BILD_RING_S: 60, BILD_RING_HZ: 144, PREIS_RUHE_S: 65, PREIS_ZEILE: { leiter: "same.preis", p95: 34, max: 101, takt: 10 } }; // prettier-ignore
+                            const tickP = amNamen("_bildRingTick", ARp), pfP = amNamen("_preisFenster", ARp), pz = amNamen("_preisZeile", ARp); // prettier-ignore
+                            if (!pz) f.push("_preisZeile fehlt in stamm/dirigent-regler.js am Kopf");
+                            else {
+                                let offen = { wald: 1200, leute: 0 }, t0 = 1e6;
+                                const welt = { state: { spielZeit: 67, flightRecorder: {} }, _weltOffen: () => offen, rufe: [], _sprosse(...a) { this.rufe.push(a); } }; // prettier-ignore
+                                welt._preisFenster = pfP;
+                                welt._preisZeile = pz;
+                                const lauf = (s) => { for (let k = 0; k < s * 20; k++) (t0 += 50), tickP.call(welt, welt.state.flightRecorder, 50, t0, t0); }; // prettier-ignore
+                                lauf(120);
+                                const boot = pfP.call(welt);
+                                const zBoot = welt.rufe[welt.rufe.length - 1] || [];
+                                offen = { wald: 0, leute: 2882 };
+                                lauf(30);
+                                const leute = pfP.call(welt);
+                                offen = { wald: 0, leute: 0 };
+                                lauf(80);
+                                const steht = pfP.call(welt);
+                                const zSteht = welt.rufe[welt.rufe.length - 1] || [];
+                                const zp = [boot.sauber, boot.stehtNicht, zBoot[6], leute.stehtNicht, steht.sauber, steht.bild_p95_ms, zSteht[6] === null, zSteht[0], zSteht[5]].join(" | "); // prettier-ignore
+                                if (zp !== "false | Welt steht nicht (offen: wald 1200, spielZeit 67 s) | Welt steht nicht (offen: wald 1200, spielZeit 67 s) | leute kreist (Welt steht nicht: leute 2882) | true | 50 | true | same.preis | welt") f.push("Preis an der stehenden Welt: " + zp); // prettier-ignore
+                            }
+                        }
                         if (zz !== "true | true | true | true | true") f.push("_bildRingTick bei " + hz + " Bildern/s: " + zz + " (" + JSON.stringify(P).slice(0, 200) + ", voll p95 " + fenster[Math.ceil(0.95 * fenster.length) - 1] + " max " + fenster[fenster.length - 1] + " n " + fenster.length + ")"); // prettier-ignore
                     }
                 }

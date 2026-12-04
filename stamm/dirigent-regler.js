@@ -1426,6 +1426,29 @@ class AnazhRealm_dirigent_regler {
         R.sammel += Number.isFinite(frameMs) ? frameMs : 0;
         if (bildNr != null && bildNr === R.bildNr) return false;
         R.bildNr = bildNr;
+        // DIE WELT STEHT (Koordinator 4.12.: die Radeon lud 28-mal neu, die 1060 las 50 ms im Boot an „start“): je Sekunde EINE Lesung von
+        // `_weltOffen` — was offen war, zuletzt wann (`offenBis`) und bei welcher spielZeit. Der Preis liest sie, nie der Takt
+        if (this && typeof this._weltOffen === "function" && !(jetzt - (R.offenT || -1e12) < 1000)) {
+            R.offenT = jetzt;
+            const o = this._weltOffen() || {},
+                offen = Object.keys(o).filter((k) => o[k] > 0);
+            if (offen.length) {
+                R.offenBis = jetzt;
+                R.offenWas = offen.map((k) => k + " " + o[k]).join(", ");
+                R.offenNurLeute = offen.length === 1 && offen[0] === "leute";
+                R.offenSpiel =
+                    this.state && Number.isFinite(this.state.spielZeit) ? Math.round(this.state.spielZeit) : null;
+            }
+        }
+        // DIE ZEILE same.preis je PREIS_ZEILE.takt Sekunden (aus dem Ring, rein lesend: das Urteil schreibt _sprosse)
+        if (
+            this &&
+            typeof this._preisZeile === "function" &&
+            !(jetzt - (R.zeileT || -1e12) < AnazhRealm.PREIS_ZEILE.takt * 1000)
+        ) {
+            R.zeileT = jetzt;
+            this._preisZeile();
+        }
         const a = globalThis.__werkAkt;
         const nr = a && a.nr ? Number(a.nr) || 0 : 0;
         const ms = R.sammel;
@@ -1496,6 +1519,11 @@ class AnazhRealm_dirigent_regler {
                 break;
             }
         const brach = [];
+        // DIE STEHENDE WELT ZUERST (Koordinator 4.12.): offen in den letzten PREIS_RUHE_S Sekunden ⇒ kein Preis, beim Grund — ein offenes
+        // `leute` allein „leute kreist“; nie ein ROT aus einer Welt im Bau (die Boot-Lesung mit 50 ms ist kein Preis)
+        const ruhe = (AnazhRealm.PREIS_RUHE_S || 65) * 1000;
+        const steht = R.offenBis != null && jetzt - R.offenBis < ruhe ? (R.offenNurLeute ? "leute kreist (Welt steht nicht: " + R.offenWas + ")" : "Welt steht nicht (offen: " + R.offenWas + (R.offenSpiel != null ? ", spielZeit " + R.offenSpiel + " s" : "") + ")") : null; // prettier-ignore
+        if (steht) brach.push(steht);
         if (jetzt - R.start < sek * 1000) brach.push("Neu-Laden vor " + ((jetzt - R.start) / 1000).toFixed(1) + " s");
         else if (aeltest - von > 1000) brach.push("der Ring trägt nur " + ((jetzt - aeltest) / 1000).toFixed(1) + " s (der Ring ist voll)"); // prettier-ignore
         for (const nr of akte) brach.push("Akt " + nr + " " + ((R.akte.get(nr) || {}).name || ""));
@@ -1506,8 +1534,32 @@ class AnazhRealm_dirigent_regler {
             bilder,
             sekunden: sek,
             sauber: !brach.length,
+            ...(steht ? { stehtNicht: steht } : {}),
             brach,
         };
+    }
+
+    // DIE ZEILE same.preis (Koordinator 4.12.: „der Preis ist EINE Zahl der Welt — rot bis p95 ≤ 34 ms in stehender Welt an jedem
+    // Gerät, Ship-Tor von v1.0, kein Tor vor jeder Sprosse“): der Ring urteilt als Gesetz-Zeile der Tafel (`_sprosse`, raum „welt“).
+    // Steht die Welt nicht (`_weltOffen` in den letzten PREIS_RUHE_S Sekunden nicht leer), brach ein Akt oder ein Neu-Laden das
+    // Fenster, oder fehlt der Ring, SCHWEIGT die Zeile mit dem Grund („Welt steht nicht (offen: …)“, „leute kreist (…)“) — kein GRÜN,
+    // kein ROT, kein Bruch; nur das Fenster der stehenden Welt urteilt. Rein lesend am Ring; der Ring ruft sie je PREIS_ZEILE.takt s
+    _preisZeile() {
+        if (typeof this._sprosse !== "function") return null;
+        const F = this._preisFenster();
+        const T = AnazhRealm.PREIS_ZEILE;
+        const masse = [
+            { wort: "bild_p95_ms", wert: F.bild_p95_ms, richtung: "≤", soll: T.p95, einheit: "ms" },
+            { wort: "bild_max_ms", wert: F.bild_max_ms, richtung: "≤", soll: T.max, einheit: "ms" },
+        ];
+        const still = F.fehlt
+            ? F.fehlt
+            : F.stehtNicht
+              ? F.stehtNicht
+              : !F.sauber
+                ? "das Fenster brach: " + F.brach.join(" · ")
+                : null;
+        return this._sprosse(T.leiter, 1, masse, undefined, null, "welt", still);
     }
 
     // Die Momentaufnahme eines schlimmen Frames: die ROHEN CPU-Phasen DIESES Frames
@@ -2295,6 +2347,10 @@ AnazhRealm.FLIGHT_RECORDER_PROBE_MS = 4000;
 // Platz (größtes Bild + Zahl), fest 2 × 60 × 144 = 17 280 Plätze ≈ 480 KB, kein Wachsen
 AnazhRealm.BILD_RING_S = 60;
 AnazhRealm.BILD_RING_HZ = 144;
+// der Preis erst, wenn `_weltOffen` so lange leer ist (Koordinator 4.12.: leer plus ≥ 65 s Ruhe; das Fenster selbst ist 60 s)
+AnazhRealm.PREIS_RUHE_S = 65;
+// die Zeile same.preis (`_preisZeile`): das Soll des Preises (Klasse Ort: p95 ≤ 34 ms, größtes Bild ≤ 101 ms) und ihr Takt in Sekunden
+AnazhRealm.PREIS_ZEILE = Object.freeze({ leiter: "same.preis", p95: 34, max: 101, takt: 10 });
 // PID-Gewichte (velocity-Form auf loadScale). Konservativ: stabil > schnell.
 AnazhRealm.PERF_PID = Object.freeze({ p: 0.25, i: 0.5, d: 0 });
 // Die Stellgrößen-Bänder [min(=max gedrosselt), max(=volle Qualität)]. Der
