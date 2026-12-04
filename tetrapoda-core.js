@@ -3208,6 +3208,82 @@
         }
         return { klassen: klassen, ppmr: ppmr, zelleUm: d * 1e4 };
     }
+    // DER BEIN-QUERSCHNITT AN DER HAUT (Karte 2 leben.evolution.fremde-physik S1, die Gesetz-Zeile der Welt und ihre Probe): je
+    // Unterarm/Schienbein (flL→flP · frL→frP · hlC→hlP · hrC→hrP) der Schnitt der Haut quer zur Glied-Achse in ihrer Mitte, die
+    // kleinste geschlossene Schleife um die Achse — derselbe Schnitt wie der Stations-Leser (k2-leben `FP_AN`). P = die Ecken der
+    // Haut (x, y, z je Ecke), I = ihr Index (oder null), lage(name) = [x, y, z] des Gelenks im selben Raum. Liefert { A (die
+    // Summe der vier Flächen; NaN, wenn ein Glied keine Schleife trägt), beine, ringe }.
+    function beinQuerschnitt(P, I, lage) {
+        var paare = [["flL", "flP"], ["frL", "frP"], ["hlC", "hlP"], ["hrC", "hrP"]],
+            beine = [],
+            ringe = [];
+        var nT = I ? I.length / 3 : P.length / 9;
+        for (var b = 0; b < 4; b++) {
+            var po = lage(paare[b][0]),
+                pu = lage(paare[b][1]);
+            if (!po || !pu) return { A: NaN, beine: beine, ringe: ringe };
+            var ax = [pu[0] - po[0], pu[1] - po[1], pu[2] - po[2]],
+                la = Math.hypot(ax[0], ax[1], ax[2]);
+            var n = [ax[0] / la, ax[1] / la, ax[2] / la],
+                c = [po[0] + 0.5 * ax[0], po[1] + 0.5 * ax[1], po[2] + 0.5 * ax[2]];
+            var u0 = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+            var w = [n[1] * u0[2] - n[2] * u0[1], n[2] * u0[0] - n[0] * u0[2], n[0] * u0[1] - n[1] * u0[0]],
+                lw = Math.hypot(w[0], w[1], w[2]);
+            w = [w[0] / lw, w[1] / lw, w[2] / lw];
+            var u = [w[1] * n[2] - w[2] * n[1], w[2] * n[0] - w[0] * n[2], w[0] * n[1] - w[1] * n[0]];
+            var d = function (i) {
+                return (P[3 * i] - c[0]) * n[0] + (P[3 * i + 1] - c[1]) * n[1] + (P[3 * i + 2] - c[2]) * n[2];
+            };
+            var pt = {},
+                nach = new Map();
+            for (var t = 0; t < nT; t++) {
+                var id = I ? [I[3 * t], I[3 * t + 1], I[3 * t + 2]] : [3 * t, 3 * t + 1, 3 * t + 2],
+                    ein = [];
+                for (var k = 0; k < 3; k++) {
+                    var p = id[k],
+                        q = id[(k + 1) % 3],
+                        dp = d(p),
+                        dq = d(q);
+                    if (dp < 0 === dq < 0) continue;
+                    var key = p < q ? p + "_" + q : q + "_" + p;
+                    if (!pt[key]) {
+                        var f = dp / (dp - dq),
+                            v = [0, 1, 2].map(function (j) {
+                                return P[3 * p + j] + f * (P[3 * q + j] - P[3 * p + j]) - c[j];
+                            });
+                        pt[key] = [v[0] * u[0] + v[1] * u[1] + v[2] * u[2], v[0] * w[0] + v[1] * w[1] + v[2] * w[2]];
+                    }
+                    ein.push({ key: key, auf: dp < 0 });
+                }
+                if (ein.length === 2) nach.set((ein[0].auf ? ein[0] : ein[1]).key, (ein[0].auf ? ein[1] : ein[0]).key);
+            }
+            var besucht = new Set(),
+                best = null;
+            nach.forEach(function (_v, k0) {
+                if (besucht.has(k0)) return;
+                var ring = [],
+                    kk = k0;
+                while (kk && !besucht.has(kk)) besucht.add(kk), ring.push(pt[kk]), (kk = nach.get(kk));
+                if (kk !== k0 || ring.length < 3) return;
+                var A = 0,
+                    um = false;
+                for (var i = 0; i < ring.length; i++) {
+                    var a = ring[i],
+                        e = ring[(i + 1) % ring.length];
+                    A += a[0] * e[1] - e[0] * a[1];
+                    if (a[1] > 0 !== e[1] > 0 && a[0] + ((0 - a[1]) * (e[0] - a[0])) / (e[1] - a[1]) > 0) um = !um;
+                }
+                A = Math.abs(A) / 2;
+                if (um && (!best || A < best.A)) best = { A: A, n: ring.length };
+            });
+            beine.push(best ? best.A : 0);
+            ringe.push(best ? best.n : 0);
+        }
+        var sum = 0,
+            ok = true;
+        for (var j = 0; j < 4; j++) (sum += beine[j]), (ok = ok && ringe[j] >= 3);
+        return { A: ok ? sum : NaN, beine: beine, ringe: ringe };
+    }
     // Die Welle bei dem Tempo U (m/s) des Leibs durch das Wasser: { hz, A (Schwanz-Ausschlag Spitze–Spitze, m), lambdaM, cMs, st }
     // (st null ohne Tempo — der stehende Fisch schlägt nicht). s = das Maß des Leibs gegen den des Gesetzes (f.mass, der Lachs 2):
     // Welle und Ausschlag wachsen mit dem GEZEICHNETEN Leib (fischLeib zeichnet L × mass) — mit dem Leib des Gesetzes lief die
@@ -6296,6 +6372,7 @@
         fischSchritt: fischSchritt,
         fischFlucht: fischFlucht,
         fischWelle: fischWelle,
+        beinQuerschnitt: beinQuerschnitt,
         fischLeib: fischLeib,
         BESTAEUBER_GESETZ: BESTAEUBER_GESETZ,
         bestaeuberAktiv: bestaeuberAktiv,

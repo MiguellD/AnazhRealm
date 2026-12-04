@@ -1250,6 +1250,7 @@ class AnazhRealm_kreatur_fauna {
                 ], "bestand " + k); // prettier-ignore
         this._tierStreifTakt(t);
         this._tierGruppenTakt(t);
+        this._fremdePhysikZeile(t);
     }
     // DAS STREIFGEBIET AM LEBENDEN TIER (leben.tiere.wanderung S3, „Spur über 7 Spieltage: Streifgebiet im Band der Telemetrie
     // ±Faktor 2“): je Tier eine Ortung je Spielstunde (ein Vierundzwanzigstel des Tags der Welt-Uhr); nach tageStreif Spieltagen
@@ -1283,6 +1284,103 @@ class AnazhRealm_kreatur_fauna {
                 { wort: "streifgebiet_verhaeltnis_max", wert: Math.max(...R.streif), richtung: "≤", soll: 2, einheit: "zahl" },
             ], "bestand " + S.ort); // prettier-ignore
         }
+    }
+    // DIE SCHWERE IM BEIN AM LEBENDEN TIER (leben.evolution.fremde-physik S1, „Regression aus 50 Saaten je g aus Bildern: Steigung
+    // im Band der Statik“): je lebendem Vierbeiner der Querschnitt seiner vier Läufe an der Haut, die er trägt (tetrapoda
+    // `beinQuerschnitt` an der Bind-Lage seiner Haut — dieselbe Fläche, die die Haut zeichnet), gegen den Querschnitt seiner Art
+    // unter der Schwere der Erde (`_beinQuerErde`); die Steigung log A gegen log g der Welt, ihre Abweichung von der Statik (1,
+    // Biewener 2005: Glied-Querschnitt ∝ Last) in %. Ein Lauf ohne geschlossenen Ring hat keine Zahl — die Zeile reißt dort. An der
+    // Erde trägt der Leib keine Steigung: die Zeile schweigt. saaten_je_g: die Saaten, die diese Sitzung unter dieser Schwere
+    // gemessen hat. Der Ort: der Bestand des Tiers. Je TIER_ZEILEN.fremdeS der Welt-Uhr.
+    _fremdePhysikZeile(t) {
+        const T = AnazhRealm.TIER_ZEILEN;
+        if (this._fremdeNaechst !== undefined && t < this._fremdeNaechst && t >= this._fremdeNaechst - T.fremdeS)
+            return;
+        this._fremdeNaechst = t + T.fremdeS;
+        const st = this.state;
+        const gRel = -st.gravity / -AnazhRealm.WELT_GESETZ_ERDE.schwere;
+        if (!(Math.abs(Math.log(gRel)) > T.fremdeLogG)) return;
+        const saaten = this._fremdeSaaten || (this._fremdeSaaten = new Map());
+        const gk = gRel.toFixed(3);
+        if (!saaten.has(gk)) saaten.set(gk, new Set());
+        saaten.get(gk).add(AnazhRealm._saatJe(this));
+        const orte = new Map();
+        for (const c of st.creatures || []) {
+            const tb = c.userData && c.userData._tierBaum;
+            const art = c.userData && AnazhRealm.TETRAPODA_SOUL_MAP[c.userData.soul];
+            if (!art || !tb || !tb.teile || !tb.teile.flL) continue;
+            const A1 = this._beinQuerErde(art);
+            if (A1 === undefined) continue; // die Erd-Gestalt ist im Werk bestellt: der nächste Takt misst
+            if (tb._beinQuer === undefined) tb._beinQuer = this._beinQuerLeib(c, tb);
+            const k = this._bestandKey(c.position.x, c.position.z);
+            const abw = Math.abs(Math.log(tb._beinQuer / A1) / Math.log(gRel) - 1) * 100;
+            orte.set(k, orte.has(k) ? Math.max(orte.get(k), abw) : abw); // NaN (kein Ring) bleibt der schlechteste
+        }
+        for (const [k, abw] of orte)
+            this._sprosse("leben.evolution.fremde-physik", 1, [
+                { wort: "saaten_je_g", wert: saaten.get(gk).size, richtung: "≥", soll: 50, einheit: "zahl" },
+                { wort: "steigung_statik_abw_pct", wert: abw, richtung: "≤", soll: 20, einheit: "%" },
+            ], "bestand " + k); // prettier-ignore
+    }
+    // Der Bein-Querschnitt eines Leibs an seiner Haut in Bind-Lage: die Ecken der geskinnten Haut (ohne Fell-Schale) durch ihre
+    // bindMatrix, die Gelenke aus den inversen Bind-Matrizen ihres Skeletts — der Raum, in dem die Haut gebunden wurde.
+    _beinQuerLeib(gruppe, tb) {
+        let haut = null;
+        gruppe.traverse((n) => {
+            if (!n.isSkinnedMesh || n.geometry.attributes.aSchale || !n.skeleton.bones.includes(tb.teile.flL)) return;
+            if (!haut || n.geometry.attributes.position.count > haut.geometry.attributes.position.count) haut = n;
+        });
+        if (!haut) return NaN;
+        const pa = haut.geometry.attributes.position;
+        const e = haut.bindMatrix.elements;
+        const P = new Float64Array(pa.count * 3);
+        for (let i = 0; i < pa.count; i++) {
+            const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i); // prettier-ignore
+            for (let k = 0; k < 3; k++) P[3 * i + k] = e[k] * x + e[4 + k] * y + e[8 + k] * z + e[12 + k];
+        }
+        const sk = haut.skeleton;
+        const M = new THREE.Matrix4();
+        const lage = (name) => {
+            const i = sk.bones.indexOf(tb.teile[name]);
+            if (i < 0) return null;
+            const m = M.copy(sk.boneInverses[i]).invert().elements;
+            return [m[12], m[13], m[14]];
+        };
+        const I = haut.geometry.index ? haut.geometry.index.array : null;
+        return globalThis.__tetrapodaCore.beinQuerschnitt(P, I, lage).A;
+    }
+    // Der Querschnitt der Art unter der Schwere der Erde (undefined, solange er im Werk ist): ihre Gestalt mit den Dials der Erde
+    // (`_ofenKreaturDials` unter `state.gravity` der Erde — die Schwere der Welt reist nicht), EINMAL je Art aus dem Werk der
+    // Foundry (`_foundryRequest`, nie ein Guss im Haupt-Faden, Lehre 14), zusammengesetzt wie jede Vorlage (`_ofenAssembleAsset`),
+    // gemessen und gleich entsorgt — sie betritt das Ofen-Memo nie (sie verdrängte dort die Vorlagen eines Stands).
+    _beinQuerErde(art) {
+        const E = this._fremdeErde || (this._fremdeErde = new Map());
+        if (E.has(art)) return E.get(art);
+        const s = this.state;
+        const g0 = s.gravity;
+        let d;
+        try {
+            s.gravity = AnazhRealm.WELT_GESETZ_ERDE.schwere;
+            d = this._ofenKreaturDials(art, null);
+        } finally {
+            s.gravity = g0;
+        }
+        if (!d) return NaN;
+        E.set(art, undefined);
+        this._foundryRequest(art, 0, 0, d.istDefault ? null : d.dials)
+            .then((meshes) => {
+                const v = meshes && meshes.length ? this._ofenAssembleAsset(meshes) : null;
+                if (!v) return void E.delete(art); // kein Werk, keine Antwort: der nächste Takt bestellt wieder
+                E.set(art, this._beinQuerLeib(v.root, v));
+                v.root.traverse((n) => {
+                    if (n.geometry) this._queueDispose(n.geometry);
+                });
+            })
+            .catch((e) => {
+                E.delete(art);
+                this._stoffBruch("die Erd-Gestalt der Gattung " + art, e);
+            });
+        return undefined;
     }
     // DIE GRUPPE UND DER RÄUBER (leben.evolution.zivilisation S2, „Gruppengröße steigt mit Räuberdichte (Spearman ρ über die
     // Gruppen der Saat)“): je Spielstunde jede Gruppe der Pflanzen- und Allesfresser (die Glieder eines Verbands, `verband`; ohne
@@ -1360,6 +1458,8 @@ AnazhRealm.TIER_ZEILEN = Object.freeze({
     fussBilder: 400,
     taktS: 1,
     tageStreif: 7,
+    fremdeS: 10,
+    fremdeLogG: 0.05,
 });
 // DER VOGEL (tetrapoda VOGEL_GESETZ + vogelWurf · vogelRevier · vogelLied · vogelBahn, Klang K1): Revier, Lied, Singflug und
 // Leib — gelesen vom Vogel-Takt und vom Klang-Zensus (die Teile je Vogel); dazu der Schwarm (schwarmRevier · schwarmZentrum ·
