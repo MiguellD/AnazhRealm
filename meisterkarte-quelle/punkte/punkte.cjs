@@ -11299,6 +11299,9 @@ async function selbsttest(o = {}) {
             ["c.K1#1", "c.K1#2"].every((id) => r6.es[id].ungemessen === true && /^die Fahrt riss 8 s \(in b\.K1#1\) — offen, UNGEMESSEN$/.test(r6.es[id].grund)) &&
             JSON.stringify(r6.kopf.offen) === JSON.stringify(["b.K1#1", "c.K1#1", "c.K1#2"]) && /^die Fahrt riss 8 s in b\.K1#1 — offen: b\.K1#1, c\.K1#1, c\.K1#2$/.test(r6.kopf.grund) &&
             r6.kopf.fahrtS < 14 && r6.z.filter((l) => l === "start").length === 1 && r6.z[r6.z.length - 1] === "stop", JSON.stringify([r6.es, r6.kopf, r6.z]));
+        // OFFEN (4.12., selbsttest-23, OMEN-C): unter eigener Last (reflex, wetter-wache und folge-Selbsttest daneben) brauchte der Hänger b
+        // 7,6 s gegen seinen 7-s-Deckel, die 12-s-Fahrt riss vor ihm — b stand „offen“ statt UNGEMESSEN; am selben Code 24 GRÜN. Zeit-Flocke,
+        // ungeheilt: die Uhr der Fahrt (12 s) hat gegen a + b (7 s Deckel) unter Last zu wenig Rand
         // DIE FORTSETZUNG DER FAHRT (04.11., deckel-wurzel; Radeon 2674ff9a: 23 Proben „die Fahrt riss — offen“): reißt die Fahrt (hier 12 s),
         // misst eine NEUE Sitzung die offenen Läufe (c braucht 5 s, d) — keine bleibt still offen; die Probe, die wirklich hängt (b, Deckel
         // 7 s), reißt ihren Deckel, ist nie offen und fährt nie nach: UNGEMESSEN beim Grund, auch nach der Fortsetzung
