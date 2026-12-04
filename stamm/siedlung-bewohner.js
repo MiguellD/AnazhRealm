@@ -2537,7 +2537,10 @@ class AnazhRealm_siedlung_bewohner {
             return [w.x + fz * a + fx * d, w.z - fx * a + fz * d];
         };
         const fuss = (j) => (j % 3) + 3 * Math.floor(j / 6); // der Platz der Kiste j am Boden (die Folge der freien Füße)
-        const n = m > 0 ? fuss(m - 1) + 1 : 0;
+        // (die Folge der Füße steigt nicht: j = 3–5 stehen auf 0–2 als zweite Lage — die Füße zählt der GRÖSSTE über alle Kisten;
+        // bis hier nahm n den Fuß der letzten: ein Stand mit 4–5 Kisten hatte 1–2 Füße und warf je Frame an `lage(2)`, OMEN)
+        let n = 0;
+        for (let j = 0; j < m; j++) n = Math.max(n, fuss(j) + 1);
         const plaetze = [];
         for (let q = 0; q < n; q++) plaetze.push([q % 3, -Math.floor(q / 3)]);
         const feld = [];
@@ -4103,7 +4106,7 @@ class AnazhRealm_siedlung_bewohner {
         if (!sp && S.spielTag === tag && S.spielListe === S.liste && S.eloStill !== tag && S.plan) {
             S.eloStill = tag;
             const pz = S.plan.platz;
-            this._sprosse("mensch.sport.geistspiel", 2, [{ wort: "elo_min", wert: null, richtung: "≥", soll: 800, einheit: "zahl" }, { wort: "elo_max", wert: null, richtung: "≤", soll: 2000, einheit: "zahl" }, { wort: "rang_uebung_rho", wert: null, richtung: "≥", soll: 0.6, einheit: "zahl" }], String(S.plan.seed >>> 0), null, undefined, "kein Programm am Platz " + (pz ? Math.round(2 * pz.ex) + " × " + Math.round(2 * pz.ez) + " m (koerper spielProgramm: das Feld trägt kein Spiel ≥ " + KC.SPIEL_GESETZ.arten.ball.minLaengeM + " m oder der Treff keine " + KC.SPIEL_GESETZ.programm.minGaeste + " Gäste)" : "— der Ort hat keinen Platz")); // prettier-ignore
+            this._sprosse("mensch.sport.geistspiel", 2, [{ wort: "elo_min", wert: null, richtung: "≥", soll: 800, einheit: "zahl" }, { wort: "elo_max", wert: null, richtung: "≤", soll: 2000, einheit: "zahl" }, { wort: "rang_uebung_rho", wert: null, richtung: "≥", soll: 0.6, einheit: "zahl" }], String(S.plan.seed >>> 0), null, undefined, "kein Programm am Platz " + (pz ? Math.round(2 * pz.ex) + " × " + Math.round(2 * pz.ez) + " m (koerper spielProgramm: der Treff trägt keine " + KC.SPIEL_GESETZ.programm.minGaeste + " Gäste)" : "— der Ort hat keinen Platz")); // prettier-ignore
         }
         if (!sp || S.spielListe !== S.liste) return;
         const E = KC.SPIEL_GESETZ.arten.brett.elo;
@@ -4146,7 +4149,8 @@ class AnazhRealm_siedlung_bewohner {
         const sum = (k) => P.reduce((a, x) => a + x[k], 0);
         const [pf, ri, ve, ge, zu, d3] = ["pfiffe", "richtig", "versucht", "gelungen", "zuege", "bisDrei"].map(sum);
         const tore = P.flatMap((x) => x.tore);
-        const leer = P.length ? null : `kein Ballspiel im Buch (${KC.SPIEL_GESETZ.arten.brett.elo.tage} Abende: zwei Mannschaften ≥ ${AF.teil[0]} und ein Schiri frei nach den Gängen)`; // prettier-ignore
+        const kurz = S.spiel && S.spiel.feld.L < AF.minLaengeM ? `das Feld ${Math.round(S.spiel.feld.L * 10) / 10} × ${Math.round(S.spiel.feld.B * 10) / 10} m trägt kein Ballspiel (≥ ${AF.minLaengeM} m: das halbe Futsal-Feld, koerper SPIEL_GESETZ.arten.ball)` : null; // prettier-ignore
+        const leer = P.length ? null : kurz || `kein Ballspiel im Buch (${KC.SPIEL_GESETZ.arten.brett.elo.tage} Abende: zwei Mannschaften ≥ ${AF.teil[0]} und ein Schiri frei nach den Gängen)`; // prettier-ignore
         const bau = { partien: P.length, pfiffe: pf, foulPfiffe: sum("foulPfiffe"), foulRichtig: sum("foulRichtig"), paesse: ve, zuege: zu, tore: tore.length, zuschauerMax: Math.max(0, ...P.map((x) => x.zuschauer)) }; // prettier-ignore
         this._sprosse("mensch.sport.regeln", 2, [{ wort: "richtige_pfiffe_pct", wert: pf ? (100 * ri) / pf : null, richtung: "≥", soll: 90, einheit: "%" }], wo, bau, undefined, leer || (P.length < 20 ? P.length + " von 20 Partien im Buch" : undefined)); // prettier-ignore
         const q = ve ? ge / ve : null;
@@ -4895,7 +4899,14 @@ class AnazhRealm_siedlung_bewohner {
                 return { ok: d <= 2 && gez, d, wie: "kette", akt: z.akt };
             }
         }
-        if (z.drinnen) return { ok: !!b.drinnen || !!(g && g.userData._drinnen), d: null, wie: "drinnen", akt: z.akt };
+        // DRINNEN HEISST: IM HAUS ODER AN SEINER TÜR (das Ziel jedes Drinnen, `orte.tuer`): wer laut Plan drinnen ist und draußen
+        // steht, misst seinen Abstand zur Tür — an ihr (≤ 2 m) tritt er eben ein, weiter fort trägt die Zeile die Meter. Bis hier
+        // hatte er keinen Abstand (null → ∞): an Sewert (GTX, 12 Uhr) 7 von 20 angetroffen, der weiteste „kind drinnen mittag“ ohne Zahl
+        if (z.drinnen) {
+            if (b.drinnen || (g && g.userData._drinnen)) return { ok: true, d: null, wie: "drinnen", akt: z.akt };
+            const d = g && z.ziel ? ab(g.position, z.ziel) : null;
+            return { ok: d != null && d <= 2 && gez, d, wie: "drinnen", akt: z.akt };
+        }
         if (amWagen) {
             const d = g ? ab(g.position, b.wagen.gleitJetzt || b.wagen.entry.position) : null;
             return { ok: !!b.amSteuer && d != null && d <= 2, d, wie: "wagen", akt: z.akt };

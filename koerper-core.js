@@ -8676,9 +8676,10 @@
             AR = S.arten.ringen,
             AB = S.arten.brett;
         if (!(stundeSek > 0)) throw new Error("KERN-PFLICHT verletzt: spielProgramm ohne die Sekunden der Stunde");
-        // (das Feld trägt den Abend, wo es ein Spiel trägt: den Lauf ab minLaengeM, das Ballspiel ab ball.minLaengeM — kürzer fällt nur
-        // der Lauf; bis hier fiel der ganze Abend mit dem Lauf: am Dorf des Spielers, Feld 15 × 6 m, kein Tisch, kein Gang, kein Ring)
-        if (!gaeste || gaeste.length < P.minGaeste || !(feld && feld.L >= Math.min(S.feld.minLaengeM, S.arten.ball.minLaengeM) && feld.B > 0)) return null; // prettier-ignore
+        // (JEDE ART TRÄGT IHR EIGENES FELD: der Lauf ab feld.minLaengeM, das Ballspiel ab ball.minLaengeM — die Tische, der Zweikampf
+        // und das Stück brauchen keine Bahn, nur den Platz. Bis hier fiel der ganze Abend mit dem Ballspiel: Daetert, Platz 20,8 ×
+        // 13,5 m, Feld 11,8 m < 12 — 32 Gäste am Treff, kein Tisch, kein Gang, kein Ring, das Buch der Tische leer; davor fiel er mit dem Lauf)
+        if (!gaeste || gaeste.length < P.minGaeste || !(feld && feld.L > 0 && feld.B > 0)) return null; // prettier-ignore
         if (gaeste.some(function (g) { return !g.orte; })) throw new Error("KERN-PFLICHT verletzt: spielProgramm ohne die Orte der Gäste (der Abend trägt den Weg, `tagesGaenge`)"); // prettier-ignore
         var s0 = ((same >>> 0) ^ Math.imul(tag | 0, 0x9e3779b1)) >>> 0;
         // das Los des Abends: die Gäste in der Folge ihres Loses
@@ -8860,7 +8861,7 @@
         var startB = vonB + h(P.pauseS);
         var nB = Math.min(AF.teil[1], kandB.length >> 1),
             schiri = null;
-        if (nB >= AF.teil[0]) {
+        if (nB >= AF.teil[0] && L >= AF.minLaengeM) {
             var wahlB = kandB.slice(0, 2 * nB).sort(function (a, b) {
                     return spielLeistung("lauf", gaeste[b], tag) - spielLeistung("lauf", gaeste[a], tag) || a - b;
                 }),
