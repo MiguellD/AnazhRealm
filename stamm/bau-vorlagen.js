@@ -84,6 +84,31 @@ class AnazhRealm_bau_vorlagen {
             const G = globalThis.__fachwerkCore.normGestalt(name);
             return { parts: G.parts, huelle: G.huelle, gesetzbuch: { kern: "fachwerk", art: "ausstattung" } };
         };
+        // DER LEIB IN TEILEN (der Flieger des Gleiters, der Segler des Floßes — EIN Maß): Kopf, Rumpf, Oberarm, Unterarm nach vorn,
+        // Schenkel und Unterschenkel aus der Körperhöhe K (Drillis & Contini 1966: Knie 0,285 · Hüfte 0,530 · Ellbogen 0,630 ·
+        // Schulter 0,818 · Scheitel 1,0 K); `sitzt`: auf dem Boden, die Beine nach vorn gestreckt, Rumpf, Arme und Kopf von der
+        // Hüfte an. Jedes Teil trägt `leib` (die Polare zählt es nicht; seine Masse und sein Widerstand stehen beim Werk).
+        // Ursprung: unter der Mitte der Schultern auf der Sohle (stehend) bzw. auf dem Boden unter dem Gesäß (sitzend).
+        const leibTeile = (Kh, [x, y, z], sitzt) => {
+            const T = [];
+            const [rock, hose, haut] = [0x3a3530, 0x2e2b28, 0xd2a07a];
+            const box = (f, s, p) => T.push({ shape: "box", material: "leder", color: f, leib: true, size: { x: s[0], y: s[1], z: s[2] }, position: { x: x + p[0], y: y + p[1], z: z + p[2] } }); // prettier-ignore
+            const yH = sitzt ? 0.07 : 0.53 * Kh;
+            const [yS, yA] = [yH + (0.818 - 0.53) * Kh, yH + (0.63 - 0.53) * Kh];
+            T.push({ shape: "sphere", material: "leder", color: haut, leib: true, size: { x: 0.22, y: 0.22, z: 0.22 }, position: { x, y: y + yH + 0.47 * Kh - 0.11, z } }); // prettier-ignore
+            box(rock, [0.24, yS - yH, 0.38], [0, (yS + yH) / 2, 0]);
+            for (const sz of [1, -1]) {
+                box(rock, [0.09, yS - yA, 0.09], [0, (yS + yA) / 2, sz * 0.24]); // der Oberarm
+                box(rock, [0.3, 0.08, 0.08], [0.1, yA + 0.06, sz * 0.27]); // der Unterarm nach vorn
+                if (sitzt)
+                    box(hose, [0.53 * Kh, 0.15, 0.15], [0.265 * Kh, 0.075, sz * 0.1]); // das gestreckte Bein
+                else {
+                    box(hose, [0.16, yH - 0.285 * Kh, 0.16], [0, (yH + 0.285 * Kh) / 2, sz * 0.1]); // der Schenkel
+                    box(hose, [0.13, 0.285 * Kh, 0.13], [0, (0.285 * Kh) / 2, sz * 0.1]); // der Unterschenkel
+                }
+            }
+            return T;
+        };
         // DAS FLOSS UNTER SEGEL (mensch.fahrzeug.medium#3): das Gestör der Flößer (fachwerk `normGestalt("floss")`) mit dem Rigg
         // der Jangada, des Floßes, das gegen den Wind kreuzt — ein Mast, ein Dreieck-Segel am Mast mit Baum (das Tuch und den Baum
         // zeichnet und dreht der Löser um den Mast, `_segelZeigen`: das Segel schwingt mit dem Bug durch den Wind), ein Schwert
@@ -122,6 +147,9 @@ class AnazhRealm_bau_vorlagen {
             const flaeche = 0.5 * R.baum * (yK - yT);
             masse += flaeche * R.tuchKg;
             const tiefe = -unten; // das Schwert unter dem Boden der Stämme
+            // DER SEGLER sitzt am Heck an der Pinne des Steuer-Riemens, hinter dem Ende des Baums (`leibTeile`, 1,75 m); seine Masse
+            // trägt der Sprung an Bord (FREI.segel.seglerKg, `_seglerLos`)
+            T.push(...leibTeile(1.75, [heck + 0.15, R.deck, 0], true));
             return {
                 parts: G.parts.concat(T),
                 huelle: Object.assign({}, G.huelle, { masse: G.huelle.masse + masse }),
@@ -253,7 +281,7 @@ class AnazhRealm_bau_vorlagen {
             // zwischen den Wurzel-Rippen über dem Tuch, die Beine frei (er steuerte mit dem Schwerpunkt). Seine Sohle ist der Boden des
             // Plans; die Hülle des Lösers beginnt an seiner Hüfte (STARTPLATZ.hueftM): wo er steht und läuft, trägt er sie dort.
             const Kh = G.koerper;
-            const [yA, yH, yS] = [0.63 * Kh, AnazhRealm.STARTPLATZ.hueftM, 0.818 * Kh];
+            const [yA, yH] = [0.63 * Kh, AnazhRealm.STARTPLATZ.hueftM];
             // DAS GESTELL: die Armlatten längs, die Steher zur Nabe, die Querlatte hinten, der Schwanz-Stab
             for (const sz of [1, -1]) {
                 stab([0.55, yA, sz * 0.27], [-0.4, yA, sz * 0.27], 0.04, 0.03);
@@ -262,16 +290,7 @@ class AnazhRealm_bau_vorlagen {
             }
             stab([-0.4, yA, 0.27], [-0.4, yA, -0.27], 0.03, 0.03);
             stab([-0.4, yA, 0], [xT, G.yW, 0], 0.04, 0.025);
-            const [rock, hose, haut] = [0x3a3530, 0x2e2b28, 0xd2a07a];
-            const leib = (f, s, p) => teile.push({ shape: "box", material: "leder", color: f, flieger: true, size: { x: s[0], y: s[1], z: s[2] }, position: { x: p[0], y: p[1], z: p[2] } }); // prettier-ignore
-            teile.push({ shape: "sphere", material: "leder", color: haut, flieger: true, size: { x: 0.22, y: 0.22, z: 0.22 }, position: { x: 0.1, y: Kh - 0.11, z: 0 } }); // prettier-ignore
-            leib(rock, [0.24, yS - yH, 0.38], [0.1, (yS + yH) / 2, 0]);
-            for (const sz of [1, -1]) {
-                leib(rock, [0.09, yS - yA, 0.09], [0.1, (yS + yA) / 2, sz * 0.24]); // der Oberarm
-                leib(rock, [0.3, 0.08, 0.08], [0.2, yA + 0.06, sz * 0.27]); // der Unterarm auf der Armlatte
-                leib(hose, [0.16, yH - 0.285 * Kh, 0.16], [0.1, (yH + 0.285 * Kh) / 2, sz * 0.1]); // der Schenkel
-                leib(hose, [0.13, 0.285 * Kh, 0.13], [0.1, (0.285 * Kh) / 2, sz * 0.1]); // der Unterschenkel
-            }
+            teile.push(...leibTeile(Kh, [0.1, 0, 0], false));
             const leer = masse;
             return {
                 parts: teile,

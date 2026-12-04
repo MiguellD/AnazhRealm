@@ -4991,10 +4991,10 @@ async function folgeTafel(pm, geraet, uhr) {
     for (const a of neu) a.akte.preis = p.preis || { fehlt: p.fehlt || "der Ring ohne Preis", ...(p.fenster ? { fenster: p.fenster } : {}) };
     // der Bild-Posten des Blind-Richters (nach dem Preis: das Bild bricht kein Fenster, es ist kein Akt); reißt er, steht der Grund
     for (const z of await blindPosten(neu, k, k8, geraet).catch((e) => [`kein Bild-Posten — ${e.message}`])) console.log(`FOLGE ${uhr()} TAFEL ${z}`); // prettier-ignore
-    const s = T.schiebe(folgeGit(root), neu, { nachricht: `tafel: ${neu.map((a) => a.id).join(" · ")} GRÜN am ${k8}${gelandet ? " (gelandet)" : " (welt)"} · ${geraet} · Preis ${p.preis ? "p95 " + p.preis.bild_p95_ms + " ms" : "fehlt"}` }); // prettier-ignore
+    const s = T.schiebe(folgeGit(root), neu, { nachricht: `tafel: ${neu.map((a) => a.id + " " + a.akte.tafel.urteil).join(" · ")} am ${k8}${gelandet ? " (gelandet)" : " (welt)"} · ${geraet} · Preis ${p.preis ? "p95 " + p.preis.bild_p95_ms + " ms" : "fehlt"}` }); // prettier-ignore
     if (s.fehler) return console.log(`FOLGE ${uhr()} TAFEL ROT: ${s.fehler}`);
     for (const a of neu) tafelGemeldet.add(a.datei);
-    for (const a of neu) console.log(`FOLGE ${uhr()} TAFEL-AKTE ${a.id} GRÜN am ${k8}${gelandet ? " (gelandet)" : " (welt)"} · Preis ${a.akte.preis.fehlt ? "FEHLT: " + a.akte.preis.fehlt : "p95 " + a.akte.preis.bild_p95_ms + " ms, max " + a.akte.preis.bild_max_ms + " ms, VRAM " + a.akte.preis.vram_mb + " MB"} → ${T.TAFEL.zweig} ${String(s.commit || "").slice(0, 8)} ${T.TAFEL.dir}/${a.datei}`); // prettier-ignore
+    for (const a of neu) console.log(`FOLGE ${uhr()} TAFEL-AKTE ${a.id} ${a.akte.tafel.urteil}${a.akte.tafel.wo ? " am Ort " + a.akte.tafel.wo : ""} · Kopf ${k8}${gelandet ? " (gelandet)" : " (welt)"} · Preis ${a.akte.preis.fehlt ? "FEHLT: " + a.akte.preis.fehlt : "p95 " + a.akte.preis.bild_p95_ms + " ms, max " + a.akte.preis.bild_max_ms + " ms, VRAM " + a.akte.preis.vram_mb + " MB"} → ${T.TAFEL.zweig} ${String(s.commit || "").slice(0, 8)} ${T.TAFEL.dir}/${a.datei}`); // prettier-ignore
     return s;
 }
 // `folge [--takt 60] [--einmal] [--lebt] [--tafel <pm-baum> --geraet <klasse>]`: die Schleife (still, solange der Baum main trägt; ein Halt steht je Stand einmal)
