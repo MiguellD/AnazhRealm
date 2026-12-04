@@ -4646,7 +4646,8 @@ for (let i = 0; i < 45; i++) { const a = performance.now(); await __werkTakt(); 
 t.sort((x, y) => x - y);
 const z0 = performance.now(); const klassen = (${blickKlassen})();
 if (${!!lebt}) { if (window.__buehneAus) __buehneAus(); __loop(true); }
-return { bruch: __bruchZeilen(), wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45, klassen, zensusMs: Math.round(performance.now() - z0) };`
+const offen = typeof r._weltOffen === "function" ? Object.fromEntries(Object.entries(r._weltOffen()).filter((e) => e[1])) : null;
+return { bruch: __bruchZeilen(), wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45, klassen, zensusMs: Math.round(performance.now() - z0), offen };`
     );
     // die Welt gibt keinen Stand (ein Wurf im Mess-Takt, die Seite mitten im Laden): ihr eigener Fehler steht beim Namen — am 2.12.
     // 23:14 fiel die Schleife hier an „reading 'dc' of undefined“ und folgte dem main zwölf Minuten nicht, ohne dass es jemand las
@@ -4655,7 +4656,7 @@ return { bruch: __bruchZeilen(), wurf: window.__werkWurf, takte: t, dc: dc / 45,
     // der Zähler fehlt (kein Renderer, ein anderer Name): laut, nie ein stilles 0 → 0, das jeden Sprung verschluckt
     if (!(s.dc > 0 && s.dreiecke > 0)) throw new Error(`folge: der Zähler des Renderers gibt keine Arbeit je Bild (Zeichen-Aufrufe ${s.dc}, Dreiecke ${s.dreiecke})`);
     // der Median ist der EINE Rang (welt-boot `rang`), nie ein Griff von Hand in die Reihe
-    return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1), dc: Math.round(s.dc), dreiecke: Math.round(s.dreiecke), klassen: s.klassen, zensusMs: s.zensusMs }; // prettier-ignore
+    return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1), dc: Math.round(s.dc), dreiecke: Math.round(s.dreiecke), klassen: s.klassen, zensusMs: s.zensusMs, offen: s.offen }; // prettier-ignore
 };
 // DIE WELT IST BEREIT FÜR DEN STAND (Koordinator 4.12. 17:17: nach dem Neu-Laden von phyto hielt der Stand-Akt der Folge — Akt 38,
 // ein eval — die Tür 60 s und fiel an ihrer Frist, die Welt stand ab 17:18; der Streifen „DIE WELT STEHT NICHT MEHR“ blieb stehen und
@@ -4905,9 +4906,12 @@ async function folgeSchritt(lebt, von, w = {}) {
     if (baumDa && welt === kopf) return null;
     const basis = gitText("merge-base", welt, ziel);
     const landungen = gitText("log", "--no-merges", "--format=%h %an: %s", `${basis}..${baumDa ? kopf : ziel}`).split("\n").filter(Boolean).map((z) => z.slice(0, 150)); // prettier-ignore
-    const o = { ziel, landungen, tat: [], rot: [], haelt: null };
+    // die Köpfe dieses Schritts beim ganzen Namen (auch die Merges): je Kopf legt die Folge ihr Urteil ab (`urteilAblegen`)
+    const koepfe = gitText("rev-list", `${basis}..${baumDa ? kopf : ziel}`).split("\n").filter(Boolean);
+    const o = { ziel, landungen, koepfe, tat: [], rot: [], haelt: null };
     if (welt !== kopf) o.tat.push(`die Welt stand an ${welt.slice(0, 8)}, der Baum an ${kopf.slice(0, 8)} — sie holt ${gitText("rev-list", "--count", `${welt}..${kopf}`)} Köpfe nach`); // prettier-ignore
     const dateien = [...new Set([...folgeGeaendert(basis, ziel), ...(welt !== kopf ? folgeGeaendert(welt, kopf) : [])])];
+    o.dateien = dateien;
     // DIE UNGEBUCHTE ARBEIT DES BAUMS (`folgeWip`): ihr Autor ist der letzte Tausch der Welt an der Datei; ein echter Konflikt hält,
     // VOR jedem Griff, und steht beim Autor (Bruch-Buch `an <autor>:`, `werkbank karte`)
     const autorVon = (d) => [...(akt.tausch || [])].reverse().map((t) => t.datei === d && !/^(laden|folge)$/.test(t.autor) ? t.autor : null).find(Boolean) || null; // prettier-ignore
@@ -4997,6 +5001,7 @@ async function folgeSchritt(lebt, von, w = {}) {
     // frisch geladenen Welt, keine Landung trug den Sprung): verglichen wird das erste Fenster, das seinem Vorgänger gleicht
     // (`folgeRuhe`); kommt die Welt in FOLGE_RUHE_FENSTER nicht zur Ruhe, steht DAS beim Namen in der Zeile
     const nach = await folgeRuhe(stand);
+    Object.assign(o, { vor, nach });
     // eine Welt, die dieser Schritt neu lud (geplant oder weil ein Tausch ins Neu-Laden fiel), ist das frische Vorher des nächsten
     if (!nach.fehlt && o.tat.some((t) => t.startsWith("neu geladen"))) o.frisch = { kopf: gitText("rev-parse", "HEAD"), stand: nach };
     const steht = folgeSteht(vor.fehlt, nach.fehlt);
@@ -5021,6 +5026,104 @@ async function folgeSchritt(lebt, von, w = {}) {
     const ruhe = (wer, s) => (s.ruhig ? `${wer} ruhig im Fenster ${s.fenster}` : `${wer} NICHT zur Ruhe gekommen in ${s.fenster} Fenstern — der Vergleich steht an einer Welt im Bau`);
     o.tat.push(plan.laden.length ? `frisch gegen frisch: ${ruhe("vorher", vor)}, ${ruhe("nachher", nach)}` : ruhe("nachher", nach));
     return o;
+}
+// DAS URTEIL DER WELT JE KOPF (Koordinator 4.12. Kopf 9, Wort des Schöpfers: „beim hotswap müssen wir es direkt merken … hätten die
+// macher bei der integration, den hotswaps ihre einflüsse direkt gesehen, hätten sie es beheben können“): die Folge schrieb je
+// Schritt alles, was die Welt am Tausch spürt, in EIN Log, das nur der Koordinator las — der Nerv endete bei ihm statt beim Schneider
+// (flur erfuhr 20 min später, dass seine Flur als Strichcode über den Hängen lag). Jetzt legt sie je gezogenem Kopf EIN Urteil ab:
+// Tausch-Art und Grund, Bildzeit · Aufrufe · Dreiecke · `_weltOffen` vorher → nachher in derselben Welt, die Gesetz-Zeilen der Leitern
+// der berührten Bücher GRÜN/ROT mit Wort, die Zeilen der Tafel samt Bild-Posten, das Alter der Welt — `urteil <kopf>` gibt es dem
+// Autor zurück, der Haken nennt den Befehl am Ende jedes Schubs. Der Ort ist der gemeinsame git-Ordner aller Bäume
+// (`--git-common-dir`): ein Kopf heißt in jedem Baum gleich — kein Zeiger, kein Server-Weg. Kein Prüfer, keine Messung: Zustellung
+const URTEIL = Object.freeze({ dir: "werkbank-urteil", wartMs: 1200000, taktMs: 3000 });
+const urteilOrt = (port = PORT) => path.join(path.resolve(root, gitText("rev-parse", "--git-common-dir")), URTEIL.dir, String(port));
+const urteilKurz = (s) => (!s ? null : s.fehlt ? { fehlt: s.fehlt } : { ms: s.ms, dc: s.dc, dreiecke: s.dreiecke, offen: s.offen || null });
+// die Leitern, deren Gesetz ein Buch spricht (`_sprosse("<leiter>", n, …)`, stamm/dienst.js) — rein
+function urteilLeitern(texte) {
+    const aus = new Set();
+    for (const t of texte) for (const m of String(t || "").matchAll(/_sprosse\(\s*["'`]([\w.]+)["'`]/g)) aus.add(m[1]);
+    return aus;
+}
+// die Gesetz-Zeilen dieser Leitern im Stand der Welt (`[id, wort]` wie `weltStimme`: leer GRÜN, „STILL: …“, sonst die reißenden Wörter) — rein
+const urteilGesetz = (sprossen, leitern) =>
+    (sprossen || []).filter(([id]) => leitern.has(String(id).replace(/ S\d+$/, ""))).map(([id, w]) => ({ id, urteil: !w ? "GRÜN" : /^STILL: /.test(w) ? "STILL" : "ROT", ...(w ? { wort: w } : {}) })); // prettier-ignore
+// das Urteil eines Schritts (rein): `stand` getauscht · sammelt · haelt; ein vorläufiges überschreibt nie ein getauschtes
+function urteilAus(o, welt = {}, zeit = new Date().toISOString()) {
+    const stand = o.sammelt ? "sammelt" : o.haelt ? "haelt" : "getauscht";
+    return { stand, grund: o.sammelt || o.haelt || null, schritt: o.ziel, tat: o.tat, rot: o.rot, vorher: urteilKurz(o.vor), nachher: urteilKurz(o.nach), gesetz: welt.gesetz || [], weltAlterS: welt.alterS == null ? null : welt.alterS, tafel: [], landungen: o.landungen, zeit }; // prettier-ignore
+}
+function urteilAblegen(koepfe, u, ort = urteilOrt()) {
+    fs.mkdirSync(ort, { recursive: true });
+    for (const k of koepfe) {
+        const d = path.join(ort, k + ".json");
+        if (u.stand !== "getauscht" && fs.existsSync(d) && JSON.parse(fs.readFileSync(d, "utf8")).stand === "getauscht") continue;
+        fs.writeFileSync(d, JSON.stringify({ kopf: k, ...u }, null, 1));
+    }
+}
+const URTEIL_SEITE = "const S = r._sprossenStand || new Map(); return { sprossen: [...S].map(([id, s]) => [id, s.schweigt ? 'STILL: ' + s.schweigt : s.rot.join(', ')]), alterS: Math.round((Date.now() - performance.timeOrigin) / 1000) };"; // prettier-ignore
+// die Welt nach dem Schritt (EIN Lese-Ruf, keine Tür): die Gesetz-Zeilen der Leitern, deren Bücher der Schritt berührte, und ihr Alter
+async function urteilWelt(o) {
+    const texte = (o.dateien || []).filter((d) => /\.js$/.test(d)).map((d) => gitRuf("show", `HEAD:${d}`).stdout);
+    const w = (await leseRuf(URTEIL_SEITE)).ergebnis || {};
+    return { gesetz: urteilGesetz(w.sprossen, urteilLeitern(texte)), alterS: w.alterS };
+}
+// die Zeilen für den Autor (rein)
+function urteilZeilen(u) {
+    const z = (s) => (!s ? "—" : s.fehlt ? `kein Stand (${s.fehlt.slice(0, 80)})` : null);
+    const offen = (s) => (s && s.offen ? Object.entries(s.offen).map(([k, v]) => `${k} ${v}`).join(", ") || "nichts" : "?");
+    const v = u.vorher, n = u.nachher; // prettier-ignore
+    const aus = [`URTEIL ${u.kopf.slice(0, 8)} — ${u.stand === "getauscht" ? `die Welt zog ihn im Schritt ${String(u.schritt).slice(0, 8)}${u.weltAlterS == null ? "" : `, die Welt ist ${u.weltAlterS} s alt`}` : `${u.stand === "sammelt" ? "die Folge sammelt" : "die Folge hält"}: ${u.grund}`} (${u.zeit})`]; // prettier-ignore
+    if (u.stand !== "getauscht") return aus;
+    aus.push(`  ${u.tat.join(" · ")}`);
+    if (v || n) aus.push(z(v) || z(n) ? `  vorher ${z(v) || v.ms + " ms"} → nachher ${z(n) || n.ms + " ms"}` : `  Bildzeit ${v.ms} → ${n.ms} ms · ${v.dc} → ${n.dc} Aufrufe · ${v.dreiecke} → ${n.dreiecke} Dreiecke · offen ${offen(v)} → ${offen(n)}`); // prettier-ignore
+    for (const r of u.rot) aus.push(`  ROT: ${r}`);
+    for (const g of u.gesetz) aus.push(`  GESETZ ${g.id} ${g.urteil}${g.wort ? ": " + g.wort : ""}`);
+    if (!u.gesetz.length) aus.push("  GESETZ: kein `_sprosse` in den berührten Büchern");
+    for (const t of u.tafel) aus.push(`  TAFEL ${t}`);
+    return aus;
+}
+// `urteil [<kopf>] --port <n>`: EIN Lese-Ruf je Takt (die Ablage und `/akt`, frei an der Tür), bis die Folge den Kopf getauscht hat;
+// Ausgang 1 bei ROT der Welt oder eines Gesetzes, 2 ohne Urteil
+async function urteilBefehl(was) {
+    const ohneUrteil = (z) => (console.log(z), process.exit(2));
+    const kopf = gitText("rev-parse", `${was || "HEAD"}^{commit}`);
+    const datei = path.join(urteilOrt(), kopf + ".json");
+    gitRuf("fetch", "-q", "origin", "welt");
+    if (!fs.existsSync(datei) && gitRuf("merge-base", "--is-ancestor", kopf, "origin/welt").status !== 0)
+        return ohneUrteil(`URTEIL ${kopf.slice(0, 8)}: der Kopf liegt nicht auf origin/welt — die Folge zieht nur die Linie (schiebe ihn)`); // prettier-ignore
+    const t0 = Date.now();
+    let gesagt = null;
+    for (;;) {
+        const u = fs.existsSync(datei) ? JSON.parse(fs.readFileSync(datei, "utf8")) : null;
+        if (u && u.stand === "getauscht") {
+            for (const z of urteilZeilen(u)) console.log(z);
+            process.exitCode = u.rot.length || u.gesetz.some((g) => g.urteil === "ROT") ? 1 : 0;
+            return;
+        }
+        if (u && gesagt !== u.stand + u.grund) (gesagt = u.stand + u.grund), console.log(urteilZeilen(u)[0]);
+        if (!u) {
+            const welt = (await rufe("/akt").catch(() => ({}))).welt;
+            if (welt && gitRuf("merge-base", "--is-ancestor", kopf, welt).status === 0) return ohneUrteil(`URTEIL ${kopf.slice(0, 8)}: die Welt trägt ihn (Kopf ${welt.slice(0, 8)}), aber die Folge legte kein Urteil ab — sie zog ihn vor ihrem Urteil-Code`); // prettier-ignore
+            if (!gesagt) (gesagt = "wartet"), console.log(`URTEIL ${kopf.slice(0, 8)}: die Folge hat ihn noch nicht gezogen (Welt an ${String(welt || "?").slice(0, 8)}) — ich warte`); // prettier-ignore
+        }
+        if (Date.now() - t0 > URTEIL.wartMs) {
+            process.exitCode = 2;
+            return console.log(`URTEIL ${kopf.slice(0, 8)}: kein Urteil binnen ${URTEIL.wartMs / 60000} min`);
+        }
+        await sleep(URTEIL.taktMs);
+    }
+}
+// DER STAND DER WELT STATT EINER ZEILE JE AKTE (Koordinator 4.12. (d): von 583 roten Zeilen der Meister-Folge an 79 Schritten waren
+// 421 „Preis FEHLT“ je Tafel-Akte — derselbe Grund an jeder Akte, kein Macher kann ihn heilen): ein Grund, den nur die Welt trägt,
+// steht EINMAL als Stand-Zeile, wieder erst, wenn er wechselt (Ziffern und die Liste der Akte gleich)
+const standGesagt = new Map();
+const standSchluessel = (g) => String(g).replace(/\d+(\.\d+)?/g, "n").replace(/Akt n [^·]*· [^·]*?(?= · |\s*$)/g, "Akt").replace(/(Akt)( · Akt)+/g, "$1").trim(); // prettier-ignore
+function standSag(uhr, klasse, grund, sag = console.log) {
+    const k = standSchluessel(grund);
+    if (standGesagt.get(klasse) === k) return false;
+    standGesagt.set(klasse, k);
+    sag(`FOLGE ${uhr()} STAND DER WELT: ${grund}`);
+    return true;
 }
 // DIE TAFEL-AKTE AUS DEM NERV (Hebel 1, scripts/lib/tafel-akte.cjs): `folge --tafel <pm-baum> --geraet <klasse>` liest nach jedem
 // Takt den Stand der Gesetze (`_sprossenStand`, wie `karte`) und schreibt je nächster Sprosse einer Leiter, die GRÜN steht, ihre Akte
@@ -5076,9 +5179,19 @@ async function blindPosten(akten, k, k8, geraet) {
     }
     return zeilen;
 }
-async function folgeTafel(pm, geraet, uhr) {
+// `zu`: jede Zeile dieses Takts für das Urteil des Kopfs (`urteilAblegen`). Ein Grund ohne Akte steht im Log nur, wenn der vorige
+// Takt ihn nicht schon trug — je Wortlaut, nie je Kopf (4.12.: 33 Zeilen „keine Akte“, dieselben 18 Gründe an jedem neuen Kopf). Der
+// Takt, der die Gründe ganz las (nach `K.nicht`), ersetzt die Menge; einer, der früher endet, ergänzt sie nur
+let tafelVorher = new Set();
+async function folgeTafel(pm, geraet, uhr, zu = []) {
     const T = require("./lib/tafel-akte.cjs");
-    const sag = (was) => (tafelGemeldet.has(was) ? null : (tafelGemeldet.add(was), console.log(`FOLGE ${uhr()} TAFEL: ${was}`)));
+    const jetzt = new Set();
+    const sag = (was) => {
+        zu.push(was);
+        const k = was.replace(/^[0-9a-f]{8} /, "");
+        if (!tafelVorher.has(k)) console.log(`FOLGE ${uhr()} TAFEL: ${was}`);
+        tafelVorher.add(k), jetzt.add(k);
+    };
     const kopf = gitText("rev-parse", "HEAD");
     const k8 = kopf.slice(0, 8);
     // die Vorstufe der Sauberkeit (Koordinator 4.12.): nur Arbeit in einer Datei, die die Seite lädt (index.html + FADEN_QUELLE der
@@ -5101,13 +5214,14 @@ async function folgeTafel(pm, geraet, uhr) {
     const STAND = "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, masse: s.masse, rot: s.rot, wo: s.wo, orte: s.orte, raum: s.raum, schweigt: s.schweigt, jeOrt: s.jeOrt, richter: s.richter, akt: s.akt, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z), saat: typeof r._saat === 'function' ? r._saat() : null };"; // prettier-ignore
     const t = await leseRuf(STAND).catch((e) => ({ fehler: `/lesen: ${e.message}` }));
     const k = t && t.ergebnis;
-    if (!k) return sag(`${k8} keine Akte — die Welt gibt ihren Stand nicht (${String((t && t.fehler) || "leer").slice(0, 120)})`);
+    if (!k) return zu.push(`keine Akte — die Welt gibt ihren Stand nicht`), standSag(uhr, "lesen", `die Tafel liest den Stand nicht (${String((t && t.fehler) || "leer").slice(0, 120)})`); // prettier-ignore
     const buch = T.buchAus(JSON.parse(gitText("show", `origin/${T.TAFEL.zweig}:${T.TAFEL.karte}`)));
     // die Wortliste (plan/worte.json, `punkte.cjs worte`): fehlt sie am Zweig, gilt der Übergang über SPROSSE_RICHTER
     const wl = gitRuf("show", `origin/${T.TAFEL.zweig}:${T.TAFEL.worte}`);
     const worte = wl.status === 0 ? T.worteAus(JSON.parse(wl.stdout)) : null;
     const K = T.kandidaten({ sprossen: k.sprossen, buch, worte, kopf, gelandet, geraet, port: PORT, ort: k.ort, saat: k.saat, datum: new Date().toISOString() }); // prettier-ignore
     for (const x of K.nicht) sag(`${k8} ${x.id} keine Akte — ${x.grund}`);
+    tafelVorher = jetzt;
     for (const a of K.akten) if (H.frei.length) a.akte.welt.arbeitFrei = H.frei; // die Arbeit im Baum, die die Seite nie lädt (beim Namen)
     const neu = K.akten.filter((a) => !tafelGemeldet.has(a.datei) && gitRuf("cat-file", "-e", `origin/${T.TAFEL.zweig}:${T.TAFEL.dir}/${a.datei}`).status !== 0);
     if (!neu.length) return null;
@@ -5129,11 +5243,18 @@ async function folgeTafel(pm, geraet, uhr) {
             : { preis: { bild_p95_ms: F.bild_p95_ms, bild_max_ms: F.bild_max_ms, bilder: F.bilder, sekunden: F.sekunden, vram_mb: pe.vram_mb, heap_mb: pe.heap_mb, fenster: { sauber: true }, quelle: "passiv: der Bild-Zeit-Ring der Welt (" + F.sekunden + " s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt" } }; // prettier-ignore
     for (const a of neu) a.akte.preis = p.preis || { fehlt: p.fehlt || "der Ring ohne Preis", ...(p.fenster ? { fenster: p.fenster } : {}) };
     // der Bild-Posten des Blind-Richters (nach dem Preis: das Bild bricht kein Fenster, es ist kein Akt); reißt er, steht der Grund
-    for (const z of await blindPosten(neu, k, k8, geraet).catch((e) => [`kein Bild-Posten — ${e.message}`])) console.log(`FOLGE ${uhr()} TAFEL ${z}`); // prettier-ignore
+    for (const z of await blindPosten(neu, k, k8, geraet).catch((e) => [`kein Bild-Posten — ${e.message}`])) zu.push(z), console.log(`FOLGE ${uhr()} TAFEL ${z}`); // prettier-ignore
     const s = T.schiebe(folgeGit(root), neu, { nachricht: `tafel: ${neu.map((a) => a.id + " " + a.akte.tafel.urteil).join(" · ")} am ${k8}${gelandet ? " (gelandet)" : " (welt)"} · ${geraet} · Preis ${p.preis ? "p95 " + p.preis.bild_p95_ms + " ms" : "fehlt"}` }); // prettier-ignore
-    if (s.fehler) return console.log(`FOLGE ${uhr()} TAFEL ROT: ${s.fehler}`);
+    if (s.fehler) return standSag(uhr, "git", `die Tafel schiebt ihre Akte nicht — ${s.fehler}`);
     for (const a of neu) tafelGemeldet.add(a.datei);
-    for (const a of neu) console.log(`FOLGE ${uhr()} TAFEL-AKTE ${a.id} ${a.akte.tafel.urteil}${a.akte.tafel.wo ? " am Ort " + a.akte.tafel.wo : ""} · Kopf ${k8}${gelandet ? " (gelandet)" : " (welt)"} · Preis ${a.akte.preis.fehlt ? "FEHLT: " + a.akte.preis.fehlt : "p95 " + a.akte.preis.bild_p95_ms + " ms, max " + a.akte.preis.bild_max_ms + " ms, VRAM " + a.akte.preis.vram_mb + " MB"} → ${T.TAFEL.zweig} ${String(s.commit || "").slice(0, 8)} ${T.TAFEL.dir}/${a.datei}`); // prettier-ignore
+    // der fehlende Preis ist der Stand der Welt, nie die Zeile der Akte (`standSag`): die Akte trägt ihn ganz
+    if (p.fehlt) standSag(uhr, "preis", `der Preis fehlt — ${p.fehlt}`);
+    else standGesagt.delete("preis");
+    for (const a of neu) {
+        const z = `TAFEL-AKTE ${a.id} ${a.akte.tafel.urteil}${a.akte.tafel.wo ? " am Ort " + a.akte.tafel.wo : ""} · Kopf ${k8}${gelandet ? " (gelandet)" : " (welt)"} · ${a.akte.preis.fehlt ? "ohne Preis (Stand der Welt)" : "Preis p95 " + a.akte.preis.bild_p95_ms + " ms, max " + a.akte.preis.bild_max_ms + " ms, VRAM " + a.akte.preis.vram_mb + " MB"} → ${T.TAFEL.zweig} ${String(s.commit || "").slice(0, 8)} ${T.TAFEL.dir}/${a.datei}`; // prettier-ignore
+        zu.push(z);
+        console.log(`FOLGE ${uhr()} ${z}`);
+    }
     return s;
 }
 // `folge [--takt 60] [--einmal] [--lebt] [--tafel <pm-baum> --geraet <klasse>]`: die Schleife (still, solange der Baum main trägt; ein Halt steht je Stand einmal)
@@ -5520,6 +5641,24 @@ async function folgeBefehl() {
         const schwarz = pngHelle(pngAus(Buffer.alloc(48), 4, 4, 0)), grau = pngHelle(pngAus(Buffer.alloc(48, 128), 4, 4, 2)); // prettier-ignore
         const istSchwarz = (h) => h.mittel < BLICK_SCHWARZ.mittel && h.max < BLICK_SCHWARZ.max;
         if (!istSchwarz(schwarz) || istSchwarz(grau) || grau.mittel !== 128) f.push(`BLICK_SCHWARZ: schwarz ${JSON.stringify(schwarz)} · grau ${JSON.stringify(grau)}`); // prettier-ignore
+        // DAS URTEIL JE KOPF: die Leitern der Bücher, ihre Zeilen im Stand, die Ablage (ein vorläufiges überschreibt kein getauschtes),
+        // die Zeilen für den Autor; DER STAND DER WELT: derselbe Grund (andere Ziffern, andere Akte) steht einmal
+        const lt = urteilLeitern(['this._sprosse("mensch.nahrung.flur", 2, [', "x._sprosse( 'leben.wasser.rhythmen', n"]);
+        if ([...lt].join() !== "mensch.nahrung.flur,leben.wasser.rhythmen") f.push(`urteilLeitern: ${[...lt].join()}`);
+        const gz = urteilGesetz([["mensch.nahrung.flur S2", ""], ["mensch.nahrung.flur S3", "deckung"], ["leben.wasser.rhythmen S1", "STILL: kein Fall"], ["planet.wetter.extreme S1", "x"]], lt); // prettier-ignore
+        if (gz.map((g) => g.urteil).join() !== "GRÜN,ROT,STILL" || gz[1].wort !== "deckung") f.push(`urteilGesetz: ${JSON.stringify(gz)}`);
+        const uo = fs.mkdtempSync(path.join(require("os").tmpdir(), "urteil-selbst-"));
+        const ust = { ms: 30, dc: 90, dreiecke: 300000, offen: { chunks: 2 } };
+        urteilAblegen(["aaaa"], urteilAus({ ziel: "zz", landungen: [], tat: ["stamm/x.js heiß getauscht (40 ms)"], rot: ["die Bildzeit springt: 30 → 70 ms"], vor: ust, nach: { ...ust, ms: 70, offen: {} } }, { gesetz: gz, alterS: 400 }), uo); // prettier-ignore
+        urteilAblegen(["aaaa", "bbbb"], urteilAus({ ziel: "zz", sammelt: "2 Köpfe vor dem Neu-Laden", landungen: [], tat: [], rot: [] }), uo);
+        const ua = JSON.parse(fs.readFileSync(path.join(uo, "aaaa.json"), "utf8")), ub = JSON.parse(fs.readFileSync(path.join(uo, "bbbb.json"), "utf8")); // prettier-ignore
+        fs.rmSync(uo, { recursive: true, force: true });
+        if (ua.stand !== "getauscht" || ub.stand !== "sammelt") f.push(`urteilAblegen: ${ua.stand}/${ub.stand} statt getauscht/sammelt`);
+        const uz = urteilZeilen(ua).join("\n");
+        if (!/400 s alt/.test(uz) || !/Bildzeit 30 → 70 ms · 90 → 90 Aufrufe/.test(uz) || !/offen chunks 2 → nichts/.test(uz) || !/ROT: die Bildzeit/.test(uz) || !/GESETZ mensch.nahrung.flur S3 ROT: deckung/.test(uz)) f.push(`urteilZeilen: ${uz}`); // prettier-ignore
+        const sz = [];
+        for (const g of ["das Fenster brach: Akt 12 form · probe · Akt 13 folge · eval", "das Fenster brach: Akt 99 auge · bild", "kein Bild in den letzten 5 s (der Loop steht)", "das Fenster brach: Akt 7 folge · eval"]) standSag(() => "00:00", "preis-selbst", g, (z) => sz.push(z)); // prettier-ignore
+        if (sz.length !== 3) f.push(`standSag: ${sz.length} Zeilen statt 3 (derselbe Grund mit anderen Akten steht einmal) — ${sz.join(" | ")}`);
         return selbsttestEnde(f, "das Urteil der Folge: die Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke) nennt den Sprung, die Bildzeit nur mit ihr oder über dem Doppelten, die Mitlast steht beim Namen und urteilt nie; der Plan der Folge: das Buch eines Kerns tauscht heiß (zwei Dateien eines Kerns EIN Tausch), ein Buch des Stamms tauscht heiß (sein Gesetz neu, sein Zustand bleibt), eine Seite (index.html) lädt neu, Werkzeug · Soll · Blätter berühren die Welt nicht; die Probe der Landung trägt an jeder git-Fassung (Vorlauf ohne Probe, Dreiweg im Wegwerf-Index, Konflikt beim Pfad, ein Wurf von git als Werkzeug-Fehler)");
     }
     const takt = Math.max(10, Number(opt("--takt", 60))) * 1000;
@@ -5548,6 +5687,15 @@ async function folgeBefehl() {
     const bereit = new Map();
     let frisch = null;
     let gesammelt = null;
+    // DAS URTEIL JE KOPF (`urteilAblegen`): reißt die Ablage, steht es beim Namen — nie still
+    let urteilOffen = null;
+    const urteilFehlt = (f) => {
+        try {
+            f();
+        } catch (e) {
+            console.log(`FOLGE ${uhr()} URTEIL nicht abgelegt — ${String((e && e.message) || e).slice(0, 200)}`);
+        }
+    };
     for (;;) {
         const jung = await folgeJung(bereit, (z) => console.log(`FOLGE ${uhr()}: ${z}`));
         // die Schleife lebt weiter, was immer ein Schritt wirft (die Seite mitten im Laden, die Werkbank kurz weg): der Wurf steht
@@ -5562,10 +5710,10 @@ async function folgeBefehl() {
         if (o !== undefined) wurf = null;
         if (o && o.frisch) frisch = o.frisch;
         if (o && o.sammelt) {
-            if (gesammelt !== o.ziel + o.sammelt) console.log(`FOLGE ${uhr()} SAMMELT vor ${von} ${o.ziel.slice(0, 8)}: ${o.sammelt}`);
+            if (gesammelt !== o.ziel + o.sammelt) console.log(`FOLGE ${uhr()} SAMMELT vor ${von} ${o.ziel.slice(0, 8)}: ${o.sammelt}`), urteilFehlt(() => urteilAblegen(o.koepfe, urteilAus(o))); // prettier-ignore
             gesammelt = o.ziel + o.sammelt;
         } else if (o && o.haelt) {
-            if (gehalten !== o.ziel + o.haelt) console.log(`FOLGE ${uhr()} HÄLT${o.ziel ? ` vor ${von} ` + o.ziel.slice(0, 8) : ""}: ${o.haelt}`);
+            if (gehalten !== o.ziel + o.haelt) console.log(`FOLGE ${uhr()} HÄLT${o.ziel ? ` vor ${von} ` + o.ziel.slice(0, 8) : ""}: ${o.haelt}`), urteilFehlt(() => urteilAblegen(o.koepfe || [], urteilAus(o))); // prettier-ignore
             gehalten = o.ziel + o.haelt;
         } else if (o) {
             gehalten = gesammelt = null;
@@ -5573,6 +5721,9 @@ async function folgeBefehl() {
             for (const l of o.landungen.slice(0, 6)) console.log("    " + l);
             for (const x of o.rot) console.log(`  ROT${FOLGE_STAND_ROT.test(x) ? ` (Täter: ${FOLGE_STAND_TAETER})` : ""}: ${x}`);
             standRot = o.rot.some((x) => FOLGE_STAND_ROT.test(x)) || (standRot && !(o.tat.length > 1));
+            const welt = await urteilWelt(o).catch((e) => ({ gesetz: [{ id: "die Welt", urteil: "STILL", wort: `ihr Stand fehlt — ${String(e.message).slice(0, 120)}` }] })); // prettier-ignore
+            urteilOffen = { koepfe: o.koepfe, u: urteilAus(o, welt) };
+            urteilFehlt(() => urteilAblegen(urteilOffen.koepfe, urteilOffen.u));
             const s = folgeStreifen(o);
             if (s !== undefined) await banner(s).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
         } else if (standRot) {
@@ -5592,7 +5743,11 @@ async function folgeBefehl() {
                 for (const z of streifenWechsel(streifen, (a && a.ergebnis) || [])) console.log(`FOLGE ${uhr()} ${z}`);
             })
             .catch(() => {});
-        if (tafel && !(o && o.haelt)) await folgeTafel(tafel, geraet, uhr).catch((e) => console.log(`FOLGE ${uhr()} TAFEL WIRFT: ${String((e && e.message) || e).slice(0, 240)}`));
+        const zu = [];
+        if (tafel && !(o && o.haelt)) await folgeTafel(tafel, geraet, uhr, zu).catch((e) => standSag(uhr, "lesen", `die Tafel wirft — ${String((e && e.message) || e).slice(0, 240)}`)); // prettier-ignore
+        // die Zeilen der ersten Tafel nach dem Schritt gehören in das Urteil seiner Köpfe
+        if (urteilOffen) urteilFehlt(() => urteilAblegen(urteilOffen.koepfe, { ...urteilOffen.u, tafel: zu }));
+        urteilOffen = null;
         if (hat("einmal")) return endeMit(o ? "" : `FOLGE ${uhr()}: der Baum trägt ${von}`, !(o && (o.haelt || o.rot.length)));
         const neu = eigen && eigen();
         if (neu && neu.length) {
@@ -6071,7 +6226,7 @@ hauptLauf(async () => {
     // `werkbankAutor` fiel still auf das Wort zurück, kein Macher setzte ihn): ohne `--autor`/`WERKBANK_AUTOR` hält der Ruf vor
     // dem ersten Griff. Frei: die eigene Welt (`--eigen`, das Tor der Gates ruft über WERKBANK_PORT), der Selbsttest, CI
     const autor = opt("--autor", process.env.WERKBANK_AUTOR || "");
-    if (argv.includes("--port") && !hat("eigen") && !SELBST && !process.env.CI && !["start", "abdruck", "wer", "ziel"].includes(cmd) && (!autor || autor === "unbenannt"))
+    if (argv.includes("--port") && !hat("eigen") && !SELBST && !process.env.CI && !["start", "abdruck", "wer", "ziel", "urteil"].includes(cmd) && (!autor || autor === "unbenannt"))
         throw new Error(`${cmd}: der Rufer trägt keinen Namen — \`--autor <name>\` oder WERKBANK_AUTOR=<name> (dein Präfix auf der Linie: leib, wege, holz, karte …); die Welt bleibt unberührt`); // prettier-ignore
     const a = argv.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
     let o;
@@ -6079,6 +6234,8 @@ hauptLauf(async () => {
     if (cmd === "abdruck") return abdruckBefehl();
     // DIE OFFENE WELT FOLGT DEM MAIN (welt-folgt-main-1): die Schleife neben der laufenden Werkbank
     if (cmd === "folge") return folgeBefehl();
+    // DAS URTEIL DER WELT JE KOPF (`urteilBefehl`): was die Folge beim Tausch dieses Kopfs spürte, zurück an den Autor
+    if (cmd === "urteil") return urteilBefehl(a[0]);
     // DER NERV: `nerv [a,b|lerne]` feuert die berührten Glieder der Statik und spricht ihr Rot in die offene Welt
     if (cmd === "nerv") return nervBefehl(a[0] && !String(a[0]).startsWith("--") ? a[0] : "");
     // DER REFLEX OHNE WELT (koordinator 4.12.: kein Macher fährt mehr `check:vorab` ganz — 1,8 GB Spitze, Minuten): dieselbe Wahl wie am
