@@ -48,6 +48,19 @@ function worteReissen(masse, W) {
     return W.woerter.filter((w) => !hält(w, m.get(w.wort).wert)).map((w) => "das Soll des Buchs reißt: " + w.wort + " " + m.get(w.wort).wert + " " + w.einheit + " (" + w.richtung + " " + w.soll + ")"); // prettier-ignore
 }
 
+// DER ANTEIL DER SAATEN (Koordinator 4.12., „≥ 0,8 von 20 Saaten“, „≥ 80 % der Saaten“): die Liste trägt `anteil` ({ richtung, x, n,
+// woerter }) — die Anteil-Wörter urteilen über die Saaten (tafel-buch: GRÜNE Saaten ÷ gesehene Saaten), nie an EINER Saat: ihre Akte
+// muss sie nicht tragen. Fehlt an einer Saat ein Wort, das dort urteilt, oder trägt es keine Zahl (NaN), ist das Maß dort NICHT
+// ANWENDBAR: die Akte entsteht doch („UNANWENDBAR“, `tafel.unanwendbar`) — sie zählt im Nenner und ist nicht grün; ohne Anteil fällt
+// die Saat wie bisher in `nicht`. (rein) W, masse → { aus: Set der Anteil-Wörter, urteilt: [Wörter, die an der Saat urteilen], fehlt: [Wort] }
+function anteilAn(W, masse) {
+    const aus = new Set((W && W.anteil && W.anteil.woerter) || []);
+    const urteilt = ((W && W.woerter) || []).filter((w) => !aus.has(w.wort));
+    const m = new Map((masse || []).map((x) => [x.wort, x]));
+    const fehlt = W && W.anteil ? urteilt.filter((w) => !m.has(w.wort) || typeof m.get(w.wort).wert !== "number" || !Number.isFinite(m.get(w.wort).wert)).map((w) => w.wort) : []; // prettier-ignore
+    return { aus, urteilt, fehlt };
+}
+
 // DIE GELADENEN DATEIEN DER SEITE (Vorstufe der Sauberkeit, Koordinator 4.12.: „WIP in einer fremden Datei hindert nicht“): was
 // index.html lädt (jedes src/href auf eine Datei, ohne ?v=) und was die Fäden laden (AnazhRealm.FADEN_QUELLE im Stamm-Buch, das sie
 // trägt: faden, kerne, spaet) — aus den Quellen selbst, keine Hand-Liste. (rein) html, [Text der Stamm-Bücher] → Set
@@ -115,7 +128,10 @@ function kandidaten(o) {
                 continue;
             }
             // die Liste prüft hier Namen und Einheit; ihr Soll urteilt je Ort (die Ort-Akte trägt GRÜN oder ROT)
-            const r = worteReissen(s.masse, W).filter((x) => !/^das Soll des Buchs reißt/.test(x));
+            // mit Anteil prüft die Liste nur die Wörter, die an der Saat urteilen und dort stehen (ein fehlendes ist „nicht anwendbar“)
+            const A0 = anteilAn(W, s.masse);
+            const W0 = W.anteil ? { ...W, woerter: A0.urteilt.filter((w) => !A0.fehlt.includes(w.wort)) } : W;
+            const r = worteReissen(s.masse, W0).filter((x) => !/^das Soll des Buchs reißt/.test(x));
             if (r.length) {
                 nicht.push({ id: s.id, grund: r.join(" · ") });
                 continue;
@@ -134,8 +150,14 @@ function kandidaten(o) {
         const je = Array.isArray(s.jeOrt) && s.jeOrt.length ? s.jeOrt : [{ ort: s.wo || "", masse: s.masse }];
         for (const p of je) {
             const M = p.masse || [];
-            const buchRot = W && W.woerter && W.woerter.length && hash === W.hash ? worteReissen(M, W).filter((x) => /^das Soll des Buchs reißt/.test(x)) : []; // prettier-ignore
-            const gruen = M.length > 0 && M.every(haelt) && !buchRot.length;
+            const mitListe = !!(W && W.woerter && W.woerter.length && hash === W.hash);
+            const A = mitListe ? anteilAn(W, M) : { aus: new Set(), urteilt: [], fehlt: [] };
+            const unanwendbar = A.fehlt;
+            const Wp = mitListe && W.anteil ? { ...W, woerter: A.urteilt.filter((w) => !unanwendbar.includes(w.wort)) } : W;
+            const buchRot = mitListe ? worteReissen(M, Wp).filter((x) => /^das Soll des Buchs reißt/.test(x)) : [];
+            const M1 = M.filter((x) => !A.aus.has(x.wort));
+            const gruen = !unanwendbar.length && M.length > 0 && M1.every(haelt) && !buchRot.length;
+            const marke = unanwendbar.length ? "UNANWENDBAR" : gruen ? "GRÜN" : "ROT";
             const wo = String(p.ort == null || p.ort === "" ? o.ort || "" : p.ort);
             const akte = {
                 leiter,
@@ -152,10 +174,11 @@ function kandidaten(o) {
                     ...(W && W.blind ? { blind: W.blind } : {}),
                     wo: wo || o.ort || "",
                     ...(o.saat != null ? { saat: String(o.saat) } : {}),
-                    urteil: gruen ? "GRÜN" : "ROT",
+                    urteil: marke,
+                    ...(unanwendbar.length ? { unanwendbar } : {}),
                     raum: s.raum || "ort",
                     orte: Number.isFinite(s.orte) ? s.orte : null,
-                    zeile: (gruen ? "GRÜN " : "ROT ") + s.id + ": " + M.map((x) => x.wort + " " + zahl(x) + " (" + x.richtung + " " + x.soll + ")").join(" · ") + (wo ? " · am Ort " + wo : "") + (buchRot.length ? " · " + buchRot.join(" · ") : "") + (s.akt ? " · Akt " + s.akt.nr + " " + s.akt.autor : ""), // prettier-ignore
+                    zeile: marke + " " + s.id + ": " + (unanwendbar.length ? "das Maß ist an dieser Saat nicht anwendbar (" + unanwendbar.join(", ") + ") · " : "") + M.map((x) => x.wort + " " + zahl(x) + " (" + x.richtung + " " + x.soll + ")").join(" · ") + (wo ? " · am Ort " + wo : "") + (buchRot.length ? " · " + buchRot.join(" · ") : "") + (s.akt ? " · Akt " + s.akt.nr + " " + s.akt.autor : ""), // prettier-ignore
                     quelle: "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)",
                 },
                 preis: null,
@@ -374,6 +397,21 @@ function selbsttest() {
         if (z !== "0 | 3 | GRÜN/GRÜN/ROT | 3 | true | 7 | true | nicht die nächste Sprosse") f.push("saatAktenAus: " + z);
         const F = kandidaten({ sprossen: [s("a.b.kamera S1", { richter: richterHash(wort) })], buch, kopf: "5f5b8f81", gelandet: false, geraet: "gtx", port: 1, ort: "o", saat: 42, datum: "d" }); // prettier-ignore
         if (!(F.akten[0] && F.akten[0].akte.welt.saat === "42" && F.akten[0].akte.tafel.saat === "42")) f.push("kandidaten: die Folge-Akte trägt ihre Saat nicht " + JSON.stringify(F.akten[0] && F.akten[0].akte.welt)); // prettier-ignore
+        // DER ANTEIL (Koordinator 4.12.): die Liste trägt `anteil` mit dem Anteil-Wort „saaten_pct“ — die Saat-Akte muss es nicht tragen;
+        // Saat 7 hält, Saat 8 reißt (ROT), Saat 9 trägt luecke als NaN, Saat 10 trägt luecke nicht: beide UNANWENDBAR (eine Akte, nie „nicht“)
+        const WA = new Map([["a.b.kamera 1", { hash: richterHash(wort), woerter: [{ wort: "standbilder", richtung: "≥", soll: 20 }, { wort: "luecke wasser %", richtung: "≤", soll: 2 }, { wort: "saaten_pct", richtung: "≥", soll: 80, einheit: "%" }], anteil: { richtung: "≥", x: 0.8, n: 4, woerter: ["saaten_pct"] } }]]); // prettier-ignore
+        const SC = saatAktenAus(
+            [[7, [M[0], { ...M[1], wert: 1.25 }]], [8, [M[0], { ...M[1], wert: 3 }]], [9, [M[0], { ...M[1], wert: NaN }]], [10, [M[0]]]].map(([s, masse]) => ({ leiter: "a.b.kamera", n: 1, saat: String(s), masse, kopf: null, datum: "d" })), // prettier-ignore
+            new Map([["a.b.kamera", { heute: 0, richter: { 1: wort } }]]),
+            WA,
+            "abcdef12aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            () => true
+        );
+        const za = [SC.akten.map((a) => a.akte.tafel.urteil).join("/"), SC.nicht.length, (SC.akten[3] && SC.akten[3].akte.tafel.unanwendbar || []).join(), /^UNANWENDBAR a\.b\.kamera S1: das Maß ist an dieser Saat nicht anwendbar \(luecke wasser %\)/.test((SC.akten[2] && SC.akten[2].akte.tafel.zeile) || "")].join(" | "); // prettier-ignore
+        if (za !== "GRÜN/ROT/UNANWENDBAR/UNANWENDBAR | 0 | luecke wasser % | true") f.push("Anteil: " + za + " " + JSON.stringify(SC.nicht).slice(0, 200));
+        // ohne Anteil fällt die Saat ohne Wort wie bisher in „nicht“
+        const SD = saatAktenAus([{ leiter: "a.b.kamera", n: 1, saat: "10", masse: [M[0]], kopf: null, datum: "d" }], new Map([["a.b.kamera", { heute: 0, richter: { 1: wort } }]]), W1, "abcdef12aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", () => true); // prettier-ignore
+        if (SD.akten.length || !SD.nicht.length) f.push("Anteil: ohne anteil wurde die Saat ohne Wort eine Akte " + JSON.stringify(SD).slice(0, 200));
     }
     // DIE VORSTUFE DER SAUBERKEIT: geladen hindert, nie geladen nie, unbekannt beim Namen
     {
@@ -451,4 +489,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { TAFEL, richterHash, geladeneDateien, arbeitHindert, worteAus, worteReissen, buchAus, kandidaten, schiebe, weltPreis, saatAkte, saatAktenAus, saatSchieben, selbsttest }; // prettier-ignore
+module.exports = { TAFEL, richterHash, geladeneDateien, arbeitHindert, worteAus, worteReissen, anteilAn, buchAus, kandidaten, schiebe, weltPreis, saatAkte, saatAktenAus, saatSchieben, selbsttest }; // prettier-ignore
