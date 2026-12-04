@@ -599,7 +599,7 @@ class AnazhRealm_siedlung_bauten {
         if (!B || !B.size) return 0;
         const z = this._archStufeZaehler();
         const M = this._archBewegtM || (this._archBewegtM = new THREE.Matrix4());
-        const sp = this.state.playerMesh && this.state.playerMesh.position;
+        const sp = this._daseinAuge(); // die Mesh-Zone steht am lebenden Auge (der Leib unter einem Rig; erleben.bild.kamera S1)
         const R = this.state.architectureCullingRadius;
         let cull = false;
         for (const entry of B) {
