@@ -160,7 +160,13 @@ class AnazhRealm_vegetation_wiese {
         // Leuschner 2010, gelaende-core `flussSohle`) — und kein Büschel des Ufers legt seine Weite (reich × s) über sie. Die Weite jedes
         // Büschels endet am nassen Boden (`_wieseNassAbstand`): es steht dort kleiner, nie im Bett. Bis hier trug ein Büschel 0,2 m vor dem
         // Bach seine Halme 0,8–1,7 m ins Bett (am Bach der Mühle von Fresnid 233 von 1230 Bett-Punkten unter den Halmen der Nähe).
-        const nassAb = this._wieseNassAbstand(x0 - 0.34, z0 - 0.34, x0 + NW.kachel + 0.34, z0 + NW.kachel + 0.34, reich * 1.4 * 1.45);
+        const nassAb = this._wieseNassAbstand(
+            x0 - 0.34,
+            z0 - 0.34,
+            x0 + NW.kachel + 0.34,
+            z0 + NW.kachel + 0.34,
+            reich * 1.4 * 1.45
+        );
         const naehr = (px, pz) => {
             const k = this._lifeCellKey(px, pz);
             let v = naehrJe.get(k);
@@ -1103,7 +1109,7 @@ class AnazhRealm_vegetation_wiese {
         const G = new Uint8Array(nx * nz);
         let nass = 0;
         for (let j = 0; j < nz; j++)
-            for (let i = 0; i < nx; i++) if (nassAm(gx + i, gz + j)) (G[i + j * nx] = 1), nass++;
+            for (let i = 0; i < nx; i++) if (nassAm(gx + i, gz + j)) ((G[i + j * nx] = 1), nass++);
         if (!nass) return null;
         // die Linie: die Zellen um jeden nassen Knoten mit trockenem Nachbarn, je Zelle 4 × 4 Tastpunkte (das Viertel-Gitter)
         const T = 4;

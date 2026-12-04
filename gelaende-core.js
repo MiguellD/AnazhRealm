@@ -3995,9 +3995,9 @@
                 const E = erdbauNormal(splats);
                 return (x, z) => erdbauFlaeche(E, x, z);
             },
-            // DER ACKER, DER LIEGT (getreide-feld): trägt der Grund am Ort einen Acker (Mitte x, z · halbe Maße · Drehung)? Die
-            // Land-Klasse (`ackerHangTraegt`) über dem Gefälle des Naturbodens — fachwerk `ortPlan` rückt den Acker am Steilhang
-            ackerLiegt: (x, z, ex, ez, phi) => ackerHangTraegt(ackerGefaelle((a, b) => hoehe(L, a, b, true), x, z, ex, ez, phi)),
+            // DIE LAND-KLASSE DES ACKERS (getreide-feld, mensch.nahrung.flur S2): bis zu welchem Gefälle der Grund den Pflug trägt
+            // (`ACKER_LAND.hangMax`) — fachwerk `flurPlan` legt die Flur danach (darüber die Terrasse) über `hoeheAt`
+            ackerLand: ACKER_LAND,
         };
     }
     // DIE LAGE EINER WELT OHNE WIRT (K10): Saat → die Lage, die der Wirt einer Welt ohne Erbgut trägt (die Eingangs-Welt
@@ -4118,7 +4118,56 @@
             if (aus && h2 !== h) aus.hang = aus.schutt = 0;
             h = h2;
         }
-        return h;
+        return kraterY(L, x, z, h);
+    }
+    // DER KRATER AN DER HÖHE (Karte 2 planet.geologie.einschlag#1): die Krater der Kachel einer Reise-Welt (planet-core `planetKrater`,
+    // das Δ `krater` ihres Teils `ort`: x Ost, z Süd vom Ort, Durchmesser, Tiefe Rand–Boden, Rand, Zentralberg in m, schon um ihr Alter
+    // abgetragen) legen ihre Form auf den Grund. Der Einschlag räumt den Grund im Napf bis auf die Höhe seiner Mitte vor dem Schlag
+    // (`KRATER_GRUND`, je Krater einmal gefragt) und blendet über den Rand bis 1,5 R zurück; darauf einfach (Pike 1977) innen die Parabel
+    // h_r − d·(1 − ρ²), außen die Decke des Auswurfs h_r·(ρ^−3 − 1/27)/(1 − 1/27) bis 3 R (McGetchin et al. 1973); komplex der flache
+    // Boden bis 0,4 R mit dem Zentralberg (Hale & Grieve 1982). Die Form trägt ihr wahres Seitenverhältnis (der Napf vor dem Foto), nie
+    // die Stauchung des Klimas; was unter den Boden der Welt reichte, legt der Kern weich auf base − 112 (wie die Tiefsee). Die Heimat
+    // (kein Teil) und eine Welt, die vor dem Gesetz geboren wurde (ihr Δ schrieb die Geburt EINMAL, ohne `krater`), tragen keinen Krater.
+    const KRATER_GRUND = new WeakMap();
+    let kraterRuhe = false;
+    function kraterY(L, x, z, h) {
+        if (kraterRuhe) return h;
+        const T = ortDer(L).teil;
+        const K = T && T.delta.krater;
+        if (!K || !K.length) return h;
+        let y = h;
+        let hub = 0;
+        for (let i = 0; i < K.length; i++) {
+            const k = K[i];
+            const R = k.dM / 2;
+            const dx = x - k.x;
+            const dz = z - k.z;
+            if (Math.abs(dx) > 3 * R || Math.abs(dz) > 3 * R) continue;
+            const rho = Math.sqrt(dx * dx + dz * dz) / R;
+            if (rho >= 3) continue;
+            if (rho < 1.5) {
+                let je = KRATER_GRUND.get(L);
+                if (!je) KRATER_GRUND.set(L, (je = new Map()));
+                let hc = je.get(k);
+                if (hc === undefined) {
+                    kraterRuhe = true;
+                    try {
+                        hc = hoeheGrund(L, k.x, k.z, true);
+                    } finally {
+                        kraterRuhe = false;
+                    }
+                    je.set(k, hc);
+                }
+                y += (1 - glatt(1, 1.5, rho)) * (hc - y);
+            }
+            if (rho > 1) hub += (k.randM * (1 / (rho * rho * rho) - 1 / 27)) / (1 - 1 / 27);
+            else if (!k.komplex) hub += k.randM - k.tiefeM * (1 - rho * rho);
+            else if (rho > 0.4) hub += k.randM - k.tiefeM * (1 - ((rho - 0.4) / 0.6) ** 2);
+            else hub += k.randM - k.tiefeM + k.bergM * Math.exp(-((rho / 0.12) ** 2));
+        }
+        y += hub;
+        const boden = Math.min(h, L.baseHeight - 112);
+        return y < boden ? boden - 8 * Math.tanh((boden - y) / 8) : y;
     }
 
     // DIE HÖHLEN-MÜNDUNG (K16): die Höhlen-Decke liegt 16 m unter dem Boden (die Höhle bricht nie als Grube durch die
@@ -7755,8 +7804,8 @@
     // Capability: Klasse IV 14–18 %, darüber „unsuitable for cropland“) — die Land-Klasse des Grunds, kein Gesetz der Pflanze. Das
     // Gefälle eines Ackers (tan) ist der Betrag der Ebene durch die Höhen an den vier Ecken seines Rechtecks (Mitte x, z · halbe Maße
     // ex, ez · Drehung phi: welt = mitte + (u·c + v·s, −u·s + v·c), die Lage des Plans und des Wirts `_ackerWelt`) über `hoeheAt`.
-    // Leser: der Plan (`ortCtx.ackerLiegt` → fachwerk `ortPlan`: ein Acker am Steilhang rückt, wo der Hang trägt, sonst fällt er
-    // gezählt) — er allein; der Wirt urteilt nie ein zweites Mal (getreide-feld 8, gate:altlasten). Bis getreide-feld 5 stand das Maß in phyto-core (ACKER_GESETZ.hangMax): der Plan,
+    // Leser: der Plan (`ortCtx.ackerLand` → fachwerk `flurPlan`: die Flur liegt, wo der Hang den Pflug trägt, darüber terrassiert sie)
+    // — er allein; der Wirt urteilt nie ein zweites Mal (getreide-feld 8, gate:altlasten). Bis getreide-feld 5 stand das Maß in phyto-core (ACKER_GESETZ.hangMax): der Plan,
     // der den Acker legt, kannte es nicht.
     const ACKER_LAND = Object.freeze({ hangMax: 0.18 });
     function ackerGefaelle(hoeheAt, x, z, ex, ez, phi) {

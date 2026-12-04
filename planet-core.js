@@ -3332,6 +3332,11 @@
     for (const f of ORT_DELTA_WETTER) d.wetter[f] = o.wetter[f] - a.wetter[f];
     for (const f of ORT_WUCHS) d.wuchs[f] = a.wuchs[f] > 0 ? o.wuchs[f] / a.wuchs[f] : 1;
     d.eis = { zeit: o.eis.zeit - a.eis.zeit };
+    // DIE KRATER DER KACHEL (Karte 2 planet.geologie.einschlag#1): jeder lebende Krater, dessen Auswurf die Kachel des Orts berührt
+    // (`planetKrater`, Radius `KRATER.kachelKm`) — die Form in Metern der Welt um den Ort (x Ost, z Süd); Leser: gelaende-core
+    // `kraterY` an der Höhe jeder Reise-Welt (der Anker trägt keinen: die Heimat liest den Planeten nie)
+    d.krater = planetKrater(S.plan, breite, laenge, S.zeitMa, KRATER.kachelKm).map((k) => ({ x: k.x, z: k.z, dM: k.dM, tiefeM: k.tiefeM,
+      randM: k.randM, bergM: k.bergM, komplex: k.komplex ? 1 : 0 }));
     o.delta = d; return o;
   }
   // ortRoh liest den Anker der Heimat `hp`, den sein Aufrufer am Schlüssel des Ort-Gesetzes fand (planetOrt, ortAnkerRoh)
@@ -3590,6 +3595,79 @@
     return { orte, inklinationAbwGrad: abw, deklinationen: D.size, ovalMinGrad: oMax > 0 ? oMin : NaN, ovalMaxGrad: oMax > 0 ? oMax : NaN, kompassPolAbwGrad: nadel };
   }
 
+  // DIE UMPOLUNG (Karte 2 planet.geologie.inneres#2): die Chronik der Polarität des Felds als Funktion von Saat und Zeit — Umpolungen
+  // als Poisson-Folge, im Mittel 4,5 je Ma (die Skala der letzten 10 Ma nach Cande & Kent 1995: Chrone von 0,2 Ma im Mittel, Cox 1968:
+  // Abstände ≈ exponentiell); heute normal (+1, der Dipol von `planetMagnetfeld`), zu jeder anderen Zeit (−1)^(Umpolungen dazwischen).
+  // Je Ma-Block eine Zahl der Umpolungen und ihre Lagen aus der Saat — dieselbe Zeit, dieselbe Polarität in jedem Leser.
+  // DER STREIFEN IM GESTEIN: der Boden des Ozeans erstarrt am Rücken und friert die Polarität seines Alters ein (Vine & Matthews 1963);
+  // `planetStreifenProbe` fliegt quer über n Rücken der Scheibe (Normale aus dem Alter, die Achse am jüngsten Boden) und vergleicht die
+  // Polarität links und rechts der Achse je halben km bis 80 km. Die Flanken eines Rückens spreizen nicht gleich schnell (asymmetrisch
+  // bis ≈ 1,4 : 1, Müller et al. 2008): die rechte Flanke wird gegen die linke um den Faktor gestreckt (1/1,4 … 1,4), der am besten
+  // deckt — symmetrisch heißt, ≥ 90 % der Strecke tragen dieselbe Polarität.
+  const UMPOL = Object.freeze({ jeMa: 4.5, flugKm: 80, schrittKm: 0.5, symmetrischAb: 0.9, streckung: 1.4, achseMaxMa: 2 });
+  function umpolBlock(plan, i) {
+    const n = kraterPoisson(UMPOL.jeMa, planetZufall(plan.k, 150, i, 0)), t = [];
+    for (let j = 0; j < n; j++) t.push(i + planetZufall(plan.k, 151 + j, i, 0));
+    return t;
+  }
+  function planetPolaritaet(plan, zeitMa) {
+    if (!Number.isFinite(zeitMa)) throw new Error('planetPolaritaet: die Zeit ist keine Zahl');
+    const a = Math.min(0, zeitMa), b = Math.max(0, zeitMa);
+    let n = 0;
+    for (let i = Math.floor(a); i < Math.ceil(b); i++)
+      for (const t of umpolBlock(plan, i)) if (t > a && t <= b) n++;
+    return n % 2 ? -1 : 1;
+  }
+  // der Punkt im Abstand d (km) in Peilung th (rad, von Nord über Ost) auf der Kugel vom Radius R
+  function versetzt(breite, laenge, th, dKm, R) {
+    const w = dKm / R, sb = ksin(breite) * kcos(w) + kcos(breite) * ksin(w) * kcos(th);
+    const b = katan2(sb, Math.sqrt(Math.max(0, 1 - sb * sb)));
+    return [b, laenge + katan2(ksin(th) * ksin(w) * kcos(breite), kcos(w) - ksin(breite) * sb)];
+  }
+  const _spP = {};
+  function planetStreifenProbe(plan, n) {
+    const S = planetScheibe(plan, 0), R = plan.koerper.radiusKm, F = fib(4000), U = UMPOL, fl = [];
+    const alter = (b, l) => { planetPunkt(S, b, l, 4, _spP); return _spP.kruste === KRUSTE.ozean ? _spP.ozeanAlterMa : NaN; };
+    for (let i = 0; i < 4000 && fl.length < n; i++) {
+      const y = F[3 * i + 1], br = katan2(y, Math.sqrt(1 - y * y)), la = katan2(F[3 * i + 2], F[3 * i]);
+      planetPunkt(S, br, la, 4, _spP);
+      if (!(_spP.kruste === KRUSTE.ozean && _spP.randArt === RAND_ART.divergent && _spP.randAbstandKm < 30)) continue;
+      // die Normale des Rückens: die Peilung, in der das Alter 40 km beiderseits am größten ist
+      let th = 0, best = -1;
+      for (let q = 0; q < 18; q++) {
+        const w = q * PI / 18, p = versetzt(br, la, w, 40, R), m = versetzt(br, la, w + PI, 40, R), s = alter(p[0], p[1]) + alter(m[0], m[1]);
+        if (s > best) { best = s; th = w; }
+      }
+      if (!(best > 0)) continue;
+      // die Achse: der jüngste Boden auf der Normale (±40 km)
+      let ax = 0, aMin = Infinity;
+      const ach = [];
+      for (let d = -40; d <= 40; d += 0.5) { const p = versetzt(br, la, th, d, R), a = alter(p[0], p[1]); ach.push([d, a]); if (a < aMin) aMin = a; }
+      // die Mitte des jüngsten Bodens (der Boden unter 0,05 Ma ist eine Ebene: ihre Mitte, nie ihr erster Punkt)
+      const jung = ach.filter((q) => q[1] <= aMin + 0.01);
+      ax = (jung[0][0] + jung[jung.length - 1][0]) / 2;
+      if (!(aMin <= U.achseMaxMa)) continue;
+      const c = versetzt(br, la, th, ax, R), L = [], Rr = [];
+      for (let d = U.schrittKm; d <= U.flugKm; d += U.schrittKm) {
+        const pr = versetzt(c[0], c[1], th, d, R), pl = versetzt(c[0], c[1], th + PI, d, R), ar = alter(pr[0], pr[1]), al = alter(pl[0], pl[1]);
+        if (!(ar >= 0 && al >= 0)) break;
+        Rr.push(planetPolaritaet(plan, -ar)); L.push(planetPolaritaet(plan, -al));
+      }
+      const alle = L.length;
+      let gleichBest = 0, wechsel = 0;
+      for (let i = 1; i < alle; i++) if (L[i] !== L[i - 1]) wechsel++;
+      for (let st = 1 / U.streckung; st <= U.streckung + 1e-9; st *= 1.02) {
+        let gl = 0, n = 0;
+        for (let i = 0; i < alle; i++) { const j = Math.floor((i + 0.5) * st); if (j >= alle) break; n++; if (L[i] === Rr[j]) gl++; }
+        if (n >= alle / U.streckung - 1 && gl / n > gleichBest) gleichBest = gl / n;
+      }
+      const gleich = gleichBest * alle;
+      if (alle >= 40) fl.push({ breite: c[0], laenge: c[1], peilung: th, km: alle * U.schrittKm, streifen: wechsel + 1, symmetrie: gleich / alle });
+    }
+    const sym = fl.filter((f) => f.symmetrie >= U.symmetrischAb).length, m = fl.map((f) => f.symmetrie).sort((u, v) => u - v);
+    // die Saat: spiegelsymmetrisch, wenn der mittlere ihrer Flüge (Median) ≥ 90 % deckt
+    return { fluege: fl.length, symmetrisch: sym, symMedian: m.length ? m[(m.length - 1) >> 1] : NaN, streifenMittel: fl.length ? fl.reduce((u, f) => u + f.streifen, 0) / fl.length : NaN, fl };
+  }
   // DIE KÜSTE DER ZEIT (Karte 2 planet.zeit.klimageschichte#1–#2): das Meer der Zeit steht um `versatzErdM` (Eis der Bahn + Treibhaus,
   // planetOrt `meer.versatzErdM`) über dem der Scheibe; die Wasserlinie wandert längs des mittleren Hangs zwischen Ort und Küste
   // (Höhe ÷ Abstand) — Rückzug = Δh ÷ Neigung (die Bilanz der Überflutung, der Rahmen der Bruun-Regel, Bruun 1962). Land heißt: über
@@ -3652,6 +3730,129 @@
     return { indexK: meerIndex(s, jahr), hotspotsK: hot };
   }
 
+  // ── DER EINSCHLAG (Karte 2 planet.geologie.einschlag#1, #2): die Population der Krater als Funktion von Saat, Ort und Zeit ──────
+  // DIE RATE: N(≥ 20 km) = 0,36·10⁻¹⁴ je km² und Jahr (Grieve & Dence 1979, Nordamerika), N(> D) ∝ D^−2 (S3) — N(≥ 1 km) ≈ 1,4·10⁻¹²;
+  // die Luft zerreißt jeden Stein unter 50 m (nur das Eisen, 5 % der Körper, erreicht den Boden: Melosh & Collins 2005, Meteor
+  // Crater), und kein Krater unter 100 m zählt. DAS ERHALTEN: Abtrag und Füllung tragen Tiefe und Rand in τ = d₀/E ab
+  // (E 30 m/Ma auf einer nassen Welt, Milliman & Syvitski 1992: 20–60; trocken 0,3 m/Ma), die Form schwindet linear mit dem Alter —
+  // ein Krater von 1 km steht ≈ 6,5 Ma. DIE FORM (Pike 1977): einfach d = 0,196·D^1,01, Rand 0,036·D^1,01 (km), innen die Parabel,
+  // außen die Decke des Auswurfs h_r·(r/R)^−3 (McGetchin et al. 1973) bis 3 R; über dem Übergang 3,2 km·9,81/g (Pike 1980) der
+  // komplexe Krater: flacher Boden, d ∝ D^0,301, der Zentralberg 0,0049·D^1,297 (Hale & Grieve 1982). DIE ENERGIE (Pi-Skalierung,
+  // Collins, Melosh & Marcus 2005): D_tc = 1,161·(ρi/ρt)^⅓·L^0,78·v^0,44·g^−0,22·sin^⅓θ, einfach D = 1,25·D_tc, komplex
+  // D = 1,17·D_tc^1,13 / D_c^0,13 — Meteor Crater (40 m Eisen, 12 km/s; Melosh & Collins 2005) 1 190 m, Ries (1,5 km Stein, 20 km/s;
+  // Stöffler et al. 2013) 24 km, Chicxulub (17 km, 12 km/s, 60°; Collins et al. 2020) 180 km. Die Population lebt in Zellen je
+  // Größen-Klasse (Kante 1/√λ: ≈ ein Krater je Zelle und Lebenszeit) und Zeit-Schlitzen der Länge τ — ein Ort fragt nur die Zellen
+  // seiner Kachel (`kachelKm`), nie alle Krater des Planeten.
+  const KRATER = Object.freeze({
+    n20JeKm2A: 0.36e-14, steigung: 2, dMinM: 100, klassen: 11, uebergangKm: 3.2,
+    tiefeA: 0.196, tiefeB: 1.01, randA: 0.036, randB: 1.01, komplexB: 0.301, bergA: 0.0049, bergB: 1.297, bodenAnteil: 0.4,
+    auswurfR: 3, luftLM: 50, eisenAnteil: 0.05, abtragNassMJeMa: 30, abtragTrockenMJeMa: 0.3, kachelKm: 16,
+    vKmS: 20, rhoImpaktor: 2700, rhoZiel: 2500, winkelGrad: 45,
+    vorbilder: Object.freeze([
+      Object.freeze({ name: 'Meteor Crater', lM: 40, vKmS: 12, rho: 7800, winkelGrad: 45, dM: 1190 }),
+      Object.freeze({ name: 'Ries', lM: 1500, vKmS: 20, rho: 2700, winkelGrad: 45, dM: 24000 }),
+      Object.freeze({ name: 'Chicxulub', lM: 17000, vKmS: 12, rho: 2700, winkelGrad: 60, dM: 180000 }),
+    ]),
+  });
+  const potenz = (x, p) => kexp(p * kln(x));
+  // die Form eines frischen Kraters vom Durchmesser D (m) auf dem Körper der Schwere g: Tiefe (Rand bis Boden), Rand, Zentralberg (m)
+  function kraterForm(D, g) {
+    const K = KRATER, dk = D / 1000, uk = K.uebergangKm * PLANET_ERDE.g / g;
+    if (dk <= uk) return { tiefeM: 1000 * K.tiefeA * potenz(dk, K.tiefeB), randM: 1000 * K.randA * potenz(dk, K.randB), bergM: 0, komplex: false };
+    const du = 1000 * K.tiefeA * potenz(uk, K.tiefeB);
+    return { tiefeM: du * potenz(dk / uk, K.komplexB), randM: 1000 * K.randA * potenz(dk, K.randB),
+      bergM: Math.min(0.8 * du * potenz(dk / uk, K.komplexB), 1000 * K.bergA * potenz(dk, K.bergB)), komplex: true };
+  }
+  // der Krater eines Einschlags (Pi-Skalierung): L Durchmesser des Körpers (m), v km/s, ρ, Winkel (Grad), g → D (m), E (Mt TNT)
+  function kraterAusEinschlag(lM, vKmS, rho, winkelGrad, g) {
+    const K = KRATER, v = vKmS * 1000;
+    const dtc = 1.161 * potenz(rho / K.rhoZiel, 1 / 3) * potenz(lM, 0.78) * potenz(v, 0.44) * potenz(g, -0.22) * potenz(ksin(winkelGrad * PI / 180), 1 / 3);
+    const dc = 1000 * K.uebergangKm * PLANET_ERDE.g / g;
+    const D = 1.25 * dtc <= dc ? 1.25 * dtc : 1.17 * potenz(dtc, 1.13) / potenz(dc, 0.13);
+    const masse = rho * PI * lM * lM * lM / 6;
+    return { dM: D, energieMt: 0.5 * masse * v * v / 4.184e15 };
+  }
+  // die Gegenrichtung (für die Population): der Körper, der den Krater D schlug (Bisektion in log L) — Stein mit v und ρ der Tafel,
+  // unter dem Filter der Luft Eisen (ρ 7 800, 12 km/s wie Meteor Crater)
+  function einschlagAusKrater(D, g, eisen) {
+    const K = KRATER, v = eisen ? 12 : K.vKmS, rho = eisen ? 7800 : K.rhoImpaktor;
+    let lo = -4, hi = 12;
+    for (let i = 0; i < 48; i++) { const m = (lo + hi) / 2; if (kraterAusEinschlag(kexp(m), v, rho, K.winkelGrad, g).dM < D) lo = m; else hi = m; }
+    const lM = kexp((lo + hi) / 2);
+    return { lM, energieMt: kraterAusEinschlag(lM, v, rho, K.winkelGrad, g).energieMt };
+  }
+  // die Klassen der Population eines Körpers (Memo je Plan): Durchmesser [D, 2D), Lebenszeit τ (Ma), Dichte λ (je km² über τ), Zelle (km)
+  function kraterKlassen(plan) {
+    const M = memoVon(plan); if (M.kraterKlassen) return M.kraterKlassen;
+    const K = KRATER, kp = plan.koerper;
+    if (!(kp.g > 0) || !Number.isFinite(kp.wasserKm)) throw new Error('planetKrater: der Körper trägt keine Schwere oder kein Wasser');
+    const abtrag = kp.wasserKm > 0 ? K.abtragNassMJeMa : K.abtragTrockenMJeMa, out = [];
+    for (let b = 0; b < K.klassen; b++) {
+      const D = K.dMinM * (1 << b), mitte = D * Math.SQRT2;
+      const rate = K.n20JeKm2A * (potenz(20000 / D, K.steigung) - potenz(10000 / D, K.steigung));
+      const luft = kp.wasserKm > 0 && einschlagAusKrater(mitte, kp.g).lM < K.luftLM ? K.eisenAnteil : 1;
+      const tauMa = kraterForm(mitte, kp.g).tiefeM / abtrag, lambda = rate * luft * tauMa * 1e6;
+      out.push({ b, D, tauMa, lambda, eisen: luft < 1, zelleKm: Math.max(4 * 2 * D / 1000, 1 / Math.sqrt(lambda)) });
+    }
+    return (M.kraterKlassen = out);
+  }
+  function kraterPoisson(mu, u) { let n = 0, p = kexp(-mu), s = p; while (u > s && n < 64) { n++; p *= mu / n; s += p; } return n; }
+  // DIE KRATER EINER KACHEL: jeder lebende Krater (zur Zeit `zeitMa`), dessen Auswurf die Scheibe vom Radius `radiusKm` um den Ort
+  // berührt — [{ x, z } (m, x Ost, z Süd vom Ort), dM, alterMa, frisch (1 neu … 0 abgetragen), tiefeM, randM, bergM, komplex,
+  // breite, laenge (rad), impaktorM, energieMt]
+  function planetKrater(plan, breite, laenge, zeitMa, radiusKm) {
+    if (![breite, laenge, zeitMa, radiusKm].every(Number.isFinite)) throw new Error('planetKrater: Ort, Zeit oder Radius ist keine Zahl');
+    const R = plan.koerper.radiusKm, g = plan.koerper.g, out = [], cb = Math.max(1e-3, kcos(breite)), zweiPi = 2 * PI;
+    const lOrt = laenge - zweiPi * Math.floor(laenge / zweiPi);
+    for (const C of kraterKlassen(plan)) {
+      const c = C.zelleKm, reichKm = radiusKm + KRATER.auswurfR * C.D / 1000, s0 = Math.floor(zeitMa / C.tauMa);
+      const i0 = Math.floor((breite * R - reichKm) / c), i1 = Math.floor((breite * R + reichKm) / c);
+      for (let iy = i0; iy <= i1; iy++) {
+        const phiZ = (iy + 0.5) * c / R;
+        if (Math.abs(phiZ) > PI / 2) continue;
+        // die Zeile der Zellen: ncol Spalten gleicher Fläche um den Breitenkreis (die Spalte wickelt an der Datumsgrenze)
+        const ncol = Math.max(1, Math.floor(zweiPi * R * kcos(phiZ) / c)), w = zweiPi / ncol, weit = reichKm / (R * cb);
+        let j0 = Math.floor((lOrt - weit) / w), j1 = Math.floor((lOrt + weit) / w);
+        if (j1 - j0 + 1 >= ncol) { j0 = 0; j1 = ncol - 1; }
+        for (let jx = j0; jx <= j1; jx++) {
+          const ix = ((jx % ncol) + ncol) % ncol;
+          for (let s = s0 - 1; s <= s0; s++) {
+            const A = Math.imul(C.b + 1, 0x632be5ab) ^ Math.imul(s, 0x2545f491), n = kraterPoisson(C.lambda * c * c, planetZufall(plan.k, A, iy, ix));
+            for (let j = 0; j < n; j++) {
+              const z = (f) => planetZufall(plan.k, A ^ Math.imul(j * 8 + f + 1, 0x27d4eb2f), iy, ix);
+              const alter = zeitMa - (s + z(1)) * C.tauMa;
+              if (!(alter >= 0 && alter < C.tauMa)) continue;
+              const phi = (iy + z(2)) * c / R, D = C.D / Math.sqrt(1 - z(4) * 0.75);
+              if (Math.abs(phi) > PI / 2) continue;
+              let dl = (ix + z(3)) * w - laenge; dl -= zweiPi * Math.floor((dl + PI) / zweiPi);
+              const x = R * 1000 * cb * dl, zs = -R * 1000 * (phi - breite);
+              if (Math.sqrt(x * x + zs * zs) > radiusKm * 1000 + KRATER.auswurfR * D / 2) continue;
+              const F = kraterForm(D, g), frisch = 1 - alter / C.tauMa, E = einschlagAusKrater(D, g, C.eisen);
+              out.push({ x, z: zs, dM: D, alterMa: alter, frisch, tiefeM: F.tiefeM * frisch, randM: F.randM * frisch, bergM: F.bergM * frisch,
+                komplex: F.komplex, breite: phi, laenge: laenge + dl, impaktorM: E.lM, energieMt: E.energieMt });
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+  // DER NÄCHSTE NAPF (der Satz `krater`): je Klasse die Zellen in Ringen um den Ort (50 km, verdoppelt bis `maxKm`) — der nächste
+  // einfache Krater, frisch ≥ `wahl.frischMin`, Durchmesser ≥ `wahl.dMinM`, Tiefe ≤ `wahl.tiefeMaxM` (was der Boden der Welt trägt)
+  function planetKraterNaechst(plan, breite, laenge, zeitMa, maxKm, wahl) {
+    if (!wahl || ![wahl.frischMin, wahl.dMinM, wahl.tiefeMaxM].every(Number.isFinite)) throw new Error('planetKraterNaechst: die Wahl fehlt');
+    let best = null;
+    for (let r = 50; r <= maxKm && !best; r *= 2)
+      for (const k of planetKrater(plan, breite, laenge, zeitMa, r))
+        if (k.frisch >= wahl.frischMin && !k.komplex && k.dM >= wahl.dMinM && k.tiefeM <= wahl.tiefeMaxM &&
+          (!best || k.x * k.x + k.z * k.z < best.x * best.x + best.z * best.z)) best = k;
+    return best;
+  }
+  // S2 DIE ENERGIE: die Abweichung des Gesetzes von den Vorbildern (Prozent, je Vorbild) auf der Schwere der Erde
+  function kraterVorbildAbw() {
+    return KRATER.vorbilder.map((v) => ({ name: v.name, dM: kraterAusEinschlag(v.lM, v.vKmS, v.rho, v.winkelGrad, PLANET_ERDE.g).dM, sollM: v.dM }))
+      .map((r) => Object.assign(r, { abwProzent: 100 * (r.dM - r.sollM) / r.sollM }));
+  }
   function scheibeBytes(S) {
     let n = 0; for (const key of ['sw', 'sm', 'sr', 'sAus', 'sgrp', 'qS', 'pz', 'pom', 'rho', 'nbStart', 'nbList', 'ketten', 'kettenIdx', 'nahtAmp', 'randTafel', 'zKopf', 'zListe', 'zLB', 'zF', 'kKopf', 'kAnz', 'kListe', 'sKopf', 'sListe', 'paarTafel', 'paarZeilen']) if (S[key]) n += S[key].byteLength;
     return n + 128;
@@ -3663,7 +3864,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, UMPOL, planetPolaritaet, planetStreifenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA, sternEpoche,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),

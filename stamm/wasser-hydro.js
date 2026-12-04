@@ -1454,24 +1454,7 @@ class AnazhRealm_wasser_hydro {
         );
         const e = { a, felder, boot };
         M.set(schluessel, e);
-        // DIE SPROSSE (mensch.fahrzeug.medium#3): das Wasserfahrzeug eines Orts liegt am tragenden Wasser — die Zahl der Anleger
-        // mit Boot, die Luft unter seinem Kiel am Wasser der Bemessung (Säule − Tiefgang, Soll `luftM`) und die Boote der Sitzung,
-        // die am Wasser der Stunde (`_koerperWasser`, das der Fuß liest) weniger Luft haben (auf dem Trockenen, Soll 0)
-        let n = 0,
-            trocken = 0;
-        for (const v of M.values()) {
-            if (!v || !v.boot) continue;
-            n++;
-            const b = v.a.boot;
-            if (!(this._koerperWasser(b.x, b.z, -Infinity) - b.grund - b.T >= A.luftM)) trocken++;
-        }
-        const q = this._anlegerSaeule(a.boot.x, a.boot.z);
-        const kiel = q ? q.s - a.boot.grund - a.boot.T : NaN;
-        this._sprosse("mensch.fahrzeug.medium", 3, [
-            { wort: "wasserfahrzeuge", wert: boot ? n : 0, richtung: "≥", soll: 1 },
-            { wort: "luft_unter_kiel_m", wert: kiel, richtung: "≥", soll: A.luftM },
-            { wort: "boote_trocken", wert: trocken, richtung: "≤", soll: 0 },
-        ], schluessel, { werk: A.boot, ufer_m: a.d, felder: felder.length, F_m: Math.round(a.F) }); // prettier-ignore
+        // die Sprosse des Wasserfahrzeugs (mensch.fahrzeug.medium#3) nennt der Segler des Floßes aus der Kraft (`_seglerSprosse`)
         return e;
     }
 
@@ -1540,7 +1523,14 @@ class AnazhRealm_wasser_hydro {
                 ausGesetz: true,
             }
         );
-        if (f && f._frei) f._frei.leine = { x: a.b.x, z: a.b.z, l: Math.hypot(x - a.b.x, z - a.b.z) + A.leineM };
+        if (f && f._frei) {
+            const leine = { x: a.b.x, z: a.b.z, y: a.y, l: Math.hypot(x - a.b.x, z - a.b.z) + A.leineM };
+            f._frei.leine = leine;
+            // DER SEGLER (medium#3, `_freiSegler`): auf weitem Wasser (die Streichlänge trägt das Segel des Boots, `ov.segel`)
+            // fährt das Floß vom Pflock unter Segel hinaus, kreuzt gegen den Wind und kehrt zurück (`_anlegerTakt` legt ab)
+            if (f._frei.segel && a.boot.ov.segel)
+                f._frei.segler = { schluessel, pflock: Object.assign({}, leine), segelt: false, seit: -Infinity };
+        }
         return (e.floss = f || null);
     }
 
@@ -1579,7 +1569,11 @@ class AnazhRealm_wasser_hydro {
         }
         if (!this._anleger || !this._anleger.size) return;
         const eps = AnazhRealm.ANLEGER.folgtM;
+        const rast = AnazhRealm.FREI.segel.rastS;
         for (const A of this._anleger.values()) {
+            // der Segler am Pflock legt nach seiner Rast ab (`_seglerLos`, wenn der Wind weht)
+            const Z = A && A.floss && A.floss._frei && A.floss._frei.segler;
+            if (Z && !Z.segelt && this.state.spielZeit - Z.seit >= rast) this._seglerLos(A.floss._frei);
             const e = A && A.boot;
             if (!e || !e.position) continue;
             const y = this._anlegerLage(A.a.boot);
