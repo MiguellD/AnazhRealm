@@ -1,0 +1,57 @@
+{
+ "leiter": "erleben.bild.himmel",
+ "sprosse": 1,
+ "sha": "a0d919c767770007346cd2f69237414fd434cf54",
+ "gelandet": false,
+ "datum": "2026-12-04T23:48:31.143Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "-3769,-898",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev": 0.04
+  },
+  "soll": [
+   {
+    "wort": "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev",
+    "richtung": "≤",
+    "soll": 0.3,
+    "einheit": "EV"
+   }
+  ],
+  "richter": "22219058ebed",
+  "wort": "plan/worte.json",
+  "wo": "-3769,-898",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN erleben.bild.himmel S1: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 0.04 (≤ 0.3) · am Ort -3769,-898",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 36, spiegel 24, blende 27, zeichnung 5, spielZeit 373 s)",
+  "fenster": {
+   "bild_p95_ms": 170.73,
+   "bild_max_ms": 13623.1,
+   "bilder": 518,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 36, spiegel 24, blende 27, zeichnung 5, spielZeit 373 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 36, spiegel 24, blende 27, zeichnung 5, spielZeit 373 s)",
+    "Akt 26 meister · umstellen",
+    "Akt 25 omen-d · eval",
+    "Akt 24 omen-b · bild",
+    "Akt 23 omen-c · bild",
+    "Akt 22 omen-b · bild"
+   ],
+   "vram_mb": 202.1,
+   "heap_mb": 1756.3
+  }
+ }
+}
