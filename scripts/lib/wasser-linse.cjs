@@ -1514,8 +1514,8 @@ async function wasserBild(o = {}) {
     // sturmVerhaeltnis 1,196 statt 1,989 — ein zweiter Ruf derselben Seite maß wie die GTX 1060 (1,97). Steht er nach 200 Takten
     // nicht, wirft die Probe beim Namen (B HIMMEL), nie misst sie ohne ihn.
     const A = r._atmoLutBau();
-    const himmelSteht = () =>
-        !!A.tafelnFrisch && String(A.himmelSchluessel).startsWith(`${st._sonne ? st._sonne.winkel : 0}:`);
+    // die Himmels-Sicht trägt die Sonne der Probe, wenn ihre gezeichnete Lage höchstens 1/16 Spalte von ihr steht (`_atmoSichtGilt`)
+    const himmelSteht = () => !!A.tafelnFrisch && r._atmoSichtGilt();
     let himmelTakte = 0;
     for (; himmelTakte < 200 && !himmelSteht(); himmelTakte++) {
         await sleep(30);
