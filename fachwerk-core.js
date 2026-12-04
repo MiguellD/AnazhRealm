@@ -15778,12 +15778,12 @@
         // gelaende-core `hoehenRaster` · `waldStufe`) wächst kein Garten. Das Urteil reist IM PLAN (`ov.garten` der Gärtnerei, HAUS liest
         // es am Zeichner) — kein Rufer von `ortPlan`/`flurPlan` braucht ein Feld mehr. Trägt der Garten weder Beet noch Glas, setzt die
         // Grammatik keine Gärtnerei; ohne Klima und Stufe (das Labor ohne Welt) steht sie wie vor ihm, ohne Urteil.
-        var gartenWo = null;
-        if (dp.klima || (dp.hoehe && isFinite(dp.hoehe.stufe))) {
-            var gkl = dp.klima && isFinite(dp.klima.winter) && isFinite(dp.klima.sommer) && isFinite(dp.klima.niederschlagMm) ? flurKern().gartenKlima((dp.klima.winter + dp.klima.sommer) / 2, (dp.klima.sommer - dp.klima.winter) / 2, dp.klima.niederschlagMm) : null; // prettier-ignore
-            var ueberSchnee = !!(dp.hoehe && dp.hoehe.stufe >= 1);
-            gartenWo = { freiland: !ueberSchnee && (!gkl || gkl.freiland.length > 0), glas: !ueberSchnee && (!gkl || gkl.freiland.length + gkl.glas.length > 0) }; // prettier-ignore
-        }
+        // Fehlt dem Wirt Klima oder Stufe, ist das Urteil halb oder keins: der Plan nennt, was fehlte (`gartenFehlt` am Los der
+        // Gärtnerei), und der Wirt meldet es LAUT ins Bruch-Buch (siedlung-wege `_gartenSprosse`) — kein stiller Rückfall.
+        var gkl = dp.klima && isFinite(dp.klima.winter) && isFinite(dp.klima.sommer) && isFinite(dp.klima.niederschlagMm) ? flurKern().gartenKlima((dp.klima.winter + dp.klima.sommer) / 2, (dp.klima.sommer - dp.klima.winter) / 2, dp.klima.niederschlagMm) : null; // prettier-ignore
+        var gStufe = dp.hoehe && isFinite(dp.hoehe.stufe) ? dp.hoehe.stufe : null;
+        var gartenFehlt = [gkl ? "" : "klima", gStufe !== null ? "" : "stufe"].filter(Boolean).join(" und ");
+        var gartenWo = gkl || gStufe !== null ? { freiland: !(gStufe >= 1) && (!gkl || gkl.freiland.length > 0), glas: !(gStufe >= 1) && (!gkl || gkl.freiland.length + gkl.glas.length > 0) } : null; // prettier-ignore
         var plan = DORF({
             seed: kw ? kw.seed : isFinite(dp.seed) ? Number(dp.seed) : 1,
             nH: kw ? kw.nH : isFinite(dp.nH) ? Number(dp.nH) : undefined, // ohne Zahl entscheidet DORF (die Epoche, sonst 18)
@@ -15997,6 +15997,7 @@
             if (lv !== null) slots[slots.length - 1].losVorn = lv;
             var gs = slots[slots.length - 1];
             if (gartenWo && gs.rolle === "gaertnerei") gs.ov = Object.assign({}, gs.ov, { garten: gartenWo }); // der Garten des Loses (`gartenWo`)
+            if (gartenFehlt && gs.rolle === "gaertnerei") gs.gartenFehlt = gartenFehlt; // was dem Urteil fehlte (laut beim Wirt)
         }
         // die Mauer der Gestalt (das Layout) oder die des Schnitts (`schnittMauer`: der Schnitt einer Chronik vor MAUER_BIS, staedtisch)
         // die Kachel einer Stadt trägt die Mauer nur an ihren Rand-Kanten (`kachelMauer`), in der Zeit der Mauern

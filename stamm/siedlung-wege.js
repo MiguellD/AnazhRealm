@@ -3888,12 +3888,16 @@ class AnazhRealm_siedlung_wege {
             if (!g || g.freiland) [gebaut, ausser] = [gebaut + 1, ausser + (frei ? 0 : 1)];
             if (!g || g.glas) [gebaut, ausser] = [gebaut + 1, ausser + (glas ? 0 : 1)];
         }
+        // LAUT, NIE STILL: eine Gärtnerei ohne (volles) Urteil des Plans (`gartenFehlt`, fachwerk `exportSettlement`: dem Wirt fehlte
+        // Klima oder Stufe) zählt oben wie gebaut — und meldet sich EINMAL je Ort ins Bruch-Buch, damit die Folge sie rot nennt
+        const fehlt = gaerten.map((sl) => sl.gartenFehlt || (sl.ov && sl.ov.garten ? "" : "Urteil")).find(Boolean);
+        if (fehlt) this._bruchMelden(`GARTEN: Gärtnerei ohne Klima-Urteil: ${fehlt} fehlt am Ort ${plan.seed >>> 0}`);
         this._sprosse(
             "mensch.nahrung.jenseits",
             1,
             [{ wort: "anbau_in_ecocrop_klima_pct", wert: gebaut ? (100 * (gebaut - ausser)) / gebaut : 100, richtung: "≥", soll: 100, einheit: "%" }], // prettier-ignore
             String(plan.seed >>> 0), // der Ort beim Samen seines Plans: fern gemeldet und wach EIN Ort
-            { gaertnereien: gaerten.length, gebaut, ausser, schnee, klimaTraegtPct: 50 * ((frei ? 1 : 0) + (glas ? 1 : 0)), mittelC: Math.round(mittelC * 10) / 10, ampK: Math.round(ampK * 10) / 10, regenMm, freiland: k.freiland, glas: k.glas, keine: k.keine } // prettier-ignore
+            { gaertnereien: gaerten.length, gebaut, ausser, ohneUrteil: fehlt || null, schnee, klimaTraegtPct: 50 * ((frei ? 1 : 0) + (glas ? 1 : 0)), mittelC: Math.round(mittelC * 10) / 10, ampK: Math.round(ampK * 10) / 10, regenMm, freiland: k.freiland, glas: k.glas, keine: k.keine } // prettier-ignore
         );
     }
 
