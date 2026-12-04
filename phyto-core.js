@@ -3063,6 +3063,7 @@
         haushalt: 4.75,
         saum: 0.5,
         umkreisM: 5000,
+        parzelleM: 40,
     });
     // die Häuser eines Orts: die Zahl seines Plans (`rodungOrte`, Eintrag [x, z, nH])
     function rodungHaeuser(nH) {
@@ -3156,10 +3157,38 @@
         for (const o of orte || []) if (Math.hypot(x - o[0], z - o[1]) <= r) n += rodungKoepfe(o[2]);
         return n;
     }
-    // DER FAKTOR DES WALDS am Ort (x, z): 1 − gerodet × die Eignung des Lands — Kaplan 2009 S. 3020, Schritte 3–4: gerodet wird
-    // das NUTZBARE Land (G_usable = F_usable · S_usable); seine Eignung ist hier der Hang, das Gesetz des Pflugs
-    // (`forestHangWald`, DZV): das Tal wird Acker und Weide, der steile Hang behält seinen Wald. `hangAt(x, z)` die Steilheit
-    // (|∇h|, die EINE Höhe), gefragt nur, wo ein Ort rodet. Leere Liste → 1 (die Welt ohne Menschen).
+    // DIE PARZELLE der Stelle (x, z): ein gejittertes Gitter der Kante `parzelleM`, je Zelle ein Kern an zufälliger Stelle in
+    // ihr, die Stelle gehört zum nächsten Kern (Worley, F1) — Felder ohne Schachbrett; Rückgabe der Hash dieser Zelle, gleich
+    // verteilt in [0, 1) und unabhängig von ihrer Fläche (der Anteil der Fläche unter q ist im Mittel q). Ohne Saat: dieselbe Flur
+    // in jedem Faden (Nah-Darts, Fern-Deckung, Bildpaar).
+    function _rodungHash(ix, iz, k) {
+        let h = Math.imul(ix | 0, 0x27d4eb2d) ^ Math.imul(iz | 0, 0x165667b1) ^ Math.imul(k, 0x9e3779b9);
+        h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+        h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    function rodungParzelle(x, z) {
+        const P = RODUNG_GESETZ.parzelleM,
+            gx = Math.floor(x / P),
+            gz = Math.floor(z / P);
+        let [best, bx, bz] = [Infinity, gx, gz];
+        for (let i = -1; i <= 1; i++)
+            for (let j = -1; j <= 1; j++) {
+                const [cx, cz] = [gx + i, gz + j];
+                const dx = (cx + _rodungHash(cx, cz, 1)) * P - x,
+                    dz = (cz + _rodungHash(cx, cz, 2)) * P - z,
+                    d = dx * dx + dz * dz;
+                if (d < best) [best, bx, bz] = [d, cx, cz];
+            }
+        return _rodungHash(bx, bz, 3);
+    }
+    // DER FAKTOR DES WALDS am Ort (x, z): 0 gerodet, 1 Wald — Kaplan 2009 S. 3020, Schritte 3–4: gerodet wird das NUTZBARE Land
+    // (G_usable = F_usable · S_usable); seine Eignung ist hier der Hang, das Gesetz des Pflugs (`forestHangWald`, DZV): das Tal wird
+    // Acker und Weide, der steile Hang behält seinen Wald. `hangAt(x, z)` die Steilheit (|∇h|, die EINE Höhe), gefragt nur, wo ein
+    // Ort rodet. Leere Liste → 1 (die Welt ohne Menschen). DIE RODUNG IST FLÄCHE: der Anteil q = c · (1 − Hang-Wald) des Lands
+    // fällt GANZ — die Parzellen (`rodungParzelle`) mit Hash unter q —, der Rest bleibt voller Wald. Bis hier dünnte der Faktor
+    // die Stämme (1 − q), und die Deckung sättigt (`forestKronenDeckung`): an der Kante des Rings fiel bei verlangtem q 0,52 die
+    // Deckung um 0,14, bei 0,92 um 0,59 (8 Orte der 4851, 210 Punkte) — das Land der Köpfe stand dichter, als Kaplan rodet.
     function rodungFaktor(orte, x, z, hangAt) {
         if (orte === undefined) return 1; // das Lab der Phytogenese trägt keine Orte
         if (!Array.isArray(orte)) throw new Error("rodungFaktor: `orte` ist keine Liste [[x, z, nH, rand] …]");
@@ -3169,7 +3198,8 @@
             throw new Error(
                 "rodungFaktor: die Steilheit des Bodens fehlt (hangAt) — der Ort rodet nur das taugliche Land"
             );
-        return 1 - c * (1 - forestHangWald(hangAt(x, z)));
+        const q = c * (1 - forestHangWald(hangAt(x, z)));
+        return q >= 1 ? 0 : rodungParzelle(x, z) < q ? 0 : 1;
     }
     // DAS BILDPAAR DER TAT (same.kopplung.aufwaerts S2, „Bildpaar aus 10 km ΔE ≥ 5 an der Tat, sonst ≤ 1“): aus 10 km trägt ein
     // Pixel (60° Blick über 1 080 Zeilen: 0,97 mrad) ≈ 10 m Boden — seine Farbe ist die Fern-Farbe des Punkts (der Fern-Faden
@@ -9201,6 +9231,7 @@
         rodungAnteil: rodungAnteil,
         rodungLeute: rodungLeute,
         rodungFaktor: rodungFaktor,
+        rodungParzelle: rodungParzelle,
         rodungBildpaar: rodungBildpaar,
         farbeLab: farbeLab,
         forestHangWald: forestHangWald,
