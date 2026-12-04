@@ -3041,27 +3041,26 @@
     function solitaerGestalt(kind, V) {
         return kind === "tree" && Number.isInteger(V) && V >= FREISTAND.ab ? V + 1 : 0;
     }
-    // DIE RODUNG JE EINWOHNER (same.kopplung.aufwaerts S2): der Wald auf nutzbarem Land fällt mit der Dichte der Menschen, die
-    // ihn roden — Kaplan, Krumhardt & Zimmermann 2009 (Quat. Sci. Rev. 28:3016–3034, Gl. 1 S. 3019, Tabelle 1 „Standard
-    // scenario“): FC = 0,9958 / (1 + e^(b·(c − log10 P))), b −3,0, c 1,40 — der halbe Wald steht bei P = 10^1,40 ≈ 25 Menschen
-    // je km² nutzbaren Landes, ein Zehntel bei ≈ 120 (gefittet an Frankreich, Irland, Dänemark, Schweden vor dem Waldwandel,
-    // die Achse der Dichte log-linear nach Mather 1999). Die Menschen eines Orts: seine Häuser × `haushalt` 4,75 (Laslett 1972,
-    // England 1574–1821); ihre Flur reicht die Wegstunde des Bauern (Vita-Finzi & Higgs 1970, `umkreisM` 5 km — der Umkreis
-    // des Buchs): je Ort eine Gauß-Glocke σ = umkreisM/2 (86 % seiner Leute in 5 km), über `reichweite` σ trägt sie nichts mehr.
-    // Der Faktor ist FC / 0,9958 — ohne Menschen genau 1, der Wald der Wildnis bleibt byte-gleich.
+    // DIE RODUNG IST DIE TAT DER ORTE (same.kopplung.aufwaerts S2): jeder Kopf rodet sein Land — Acker, Weide, Mahd und
+    // Holzschlag — um seinen Ort, die Fläche ∝ den Menschen. Das Maß je Kopf trägt Kaplan, Krumhardt & Zimmermann 2009
+    // (Quat. Sci. Rev. 28:3016–3034, Gl. 1 S. 3019, Tabelle 1 „Standard scenario“: FC = 0,9958 / (1 + e^(−3,0·(1,40 −
+    // log10 P)))): der halbe Wald fällt bei P = 10^1,40 ≈ 25 Menschen je km² nutzbaren Landes — 0,5 km² ÷ 25 = `jeKopfM2`
+    // 2 ha je Kopf (bei der Dorf-Dichte des Ort-Gesetzes, stadt-core `SIEDLUNG.dorf.menschenKm2` 40: 80 % gerodet, Kaplan 0,80).
+    // Die Menschen eines Orts: seine Häuser × `haushalt` 4,75 (Laslett 1972, England 1574–1821). Sein Land liegt als Scheibe um
+    // ihn (von Thünen 1826: Feld und Weide am Hof, der Holzschlag am Rand), Radius √(Fläche / π), der Rand gestuft über
+    // `saum` × Radius (die Scheibe hält ihre Fläche); Orte, deren Land sich berührt, roden die Vereinigung (1 − Π(1 − c)).
+    // Bis hier rodete eine Gauß-Glocke σ 2,5 km je Ort nach der Dichte des Einzugs: ein Dorf von 590 Köpfen verschmierte seine
+    // Tat zu 18 % über 20 km² (ΔE an der Tat 0,42, Soll ≥ 5) — die Kurve der Länder (Kaplan) ist das Mittel der Scheiben, nie
+    // das Bild um einen Ort. `umkreisM` 5 km ist der Umkreis des Worts (die Wegstunde des Bauern, Vita-Finzi & Higgs 1970).
     // DIE ORTE sind die EINE Liste der Siedlungen, deren Erdbau liegt — je Ort [x, z, rand] (der Wirt `_ortRaender`, der Faden
     // `state.orte`, dieselbe wie der Saum `forestOrtAbstand`): seine Häuser folgen aus seiner Reichweite nach dem Ort-Gesetz
-    // (stadt-core `SIEDLUNG.reichM`: rand = kern + jeWurzel·√nH). Die Dichte ist eine glatte Funktion (σ 2,5 km): sie steht je
-    // Liste EINMAL auf einem Raster von `rasterM` (bilinear gelesen; Kosten je Ruf unabhängig von der Zahl der Orte).
+    // (stadt-core `SIEDLUNG.reichM`: rand = kern + jeWurzel·√nH). Ohne Orte ist der Faktor 1, der Wald der Wildnis bleibt.
     // Leser: forestStandDensity, forestBestand, planForestCell (ctx.orte) und der Nerv `_rodungSprosse`.
     const RODUNG_GESETZ = Object.freeze({
-        fcMax: 0.9958,
-        b: -3.0,
-        c: 1.4,
+        jeKopfM2: 0.5e6 / 10 ** 1.4,
         haushalt: 4.75,
+        saum: 0.5,
         umkreisM: 5000,
-        reichweite: 4,
-        rasterM: 500,
     });
     // die Häuser eines Orts aus seiner Reichweite (die Umkehr von stadt-core `siedlungsReich`)
     function rodungHaeuser(rand) {
@@ -3075,70 +3074,63 @@
         if (!(w > 0)) throw new Error("rodungHaeuser: ein Ort ohne Häuser (rand " + rand + " m)");
         return w * w;
     }
-    // das Raster der Dichte einer Liste (gemerkt an der Liste)
+    // die Köpfe eines Orts (Häuser × Haushalt) und der Radius seines Lands (die Scheibe der Fläche Köpfe × jeKopfM2)
+    function rodungKoepfe(rand) {
+        return rodungHaeuser(rand) * RODUNG_GESETZ.haushalt;
+    }
+    function rodungRadius(rand) {
+        return Math.sqrt((rodungKoepfe(rand) * RODUNG_GESETZ.jeKopfM2) / Math.PI);
+    }
+    // die Radien einer Liste (gemerkt an der Liste)
     const _rodungMemo = typeof WeakMap === "function" ? new WeakMap() : null;
-    function rodungRaster(orte) {
+    function rodungRadien(orte) {
         let F = _rodungMemo && _rodungMemo.get(orte);
         if (F) return F;
-        const R = RODUNG_GESETZ,
-            s = R.umkreisM / 2,
-            gr = R.reichweite * s,
-            m = R.rasterM;
-        let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
-        for (const o of orte)
-            [x0, x1, z0, z1] = [Math.min(x0, o[0]), Math.max(x1, o[0]), Math.min(z0, o[1]), Math.max(z1, o[1])];
-        [x0, z0] = [Math.floor((x0 - gr) / m) * m, Math.floor((z0 - gr) / m) * m];
-        const [nx, nz] = [Math.ceil((x1 + gr - x0) / m) + 1, Math.ceil((z1 + gr - z0) / m) + 1];
-        const v = new Float64Array(nx * nz),
-            k = Math.ceil(gr / m);
-        for (const o of orte) {
-            const je = (rodungHaeuser(o[2]) * R.haushalt * 1e6) / (2 * Math.PI * s * s); // Menschen je km² in der Mitte
-            const [ix, iz] = [Math.round((o[0] - x0) / m), Math.round((o[1] - z0) / m)];
-            for (let i = Math.max(0, ix - k); i <= Math.min(nx - 1, ix + k); i++)
-                for (let j = Math.max(0, iz - k); j <= Math.min(nz - 1, iz + k); j++) {
-                    const [dx, dz] = [x0 + i * m - o[0], z0 + j * m - o[1]];
-                    v[j * nx + i] += je * Math.exp(-(dx * dx + dz * dz) / (2 * s * s));
-                }
-        }
-        F = { x0, z0, nx, nz, m, v };
+        F = Float64Array.from(orte, (o) => rodungRadius(o[2]));
         if (_rodungMemo) _rodungMemo.set(orte, F);
         return F;
     }
-    // die Menschen je km² am Ort (x, z) aus den Orten [[x, z, rand] …] um ihn (0 jenseits ihrer Reichweite)
-    function rodungDichte(orte, x, z) {
-        if (!orte.length) return 0;
-        const F = rodungRaster(orte),
-            u = (x - F.x0) / F.m,
-            w = (z - F.z0) / F.m;
-        if (!(u >= 0 && w >= 0 && u < F.nx - 1 && w < F.nz - 1)) return 0;
-        const [i, j] = [Math.floor(u), Math.floor(w)],
-            [fu, fw] = [u - i, w - j],
-            k = j * F.nx + i;
-        const a = F.v[k] + (F.v[k + 1] - F.v[k]) * fu,
-            b = F.v[k + F.nx] + (F.v[k + F.nx + 1] - F.v[k + F.nx]) * fu;
-        return a + (b - a) * fw;
+    // DER GERODETE ANTEIL am Ort (x, z) vor dem Hang: die Vereinigung der Scheiben der Orte [[x, z, rand] …], je Scheibe 1 bis
+    // (1 − saum/2)·Radius, glatt auf 0 bei (1 + saum/2)·Radius (der Rand symmetrisch um den Radius: die Fläche bleibt)
+    function rodungAnteil(orte, x, z) {
+        if (!orte || !orte.length) return 0;
+        const Rd = rodungRadien(orte),
+            s = RODUNG_GESETZ.saum / 2;
+        let bleibt = 1;
+        for (let i = 0; i < orte.length; i++) {
+            const o = orte[i],
+                [a, b] = [Rd[i] * (1 - s), Rd[i] * (1 + s)],
+                dx = x - o[0],
+                dz = z - o[1],
+                d2 = dx * dx + dz * dz;
+            if (d2 >= b * b) continue;
+            let t = (Math.sqrt(d2) - a) / (b - a);
+            t = t < 0 ? 0 : t;
+            bleibt *= t * t * (3 - 2 * t);
+            if (!(bleibt > 0)) return 1;
+        }
+        return 1 - bleibt;
     }
-    // der Anteil des Walds, der bei P Menschen je km² steht (Kaplan 2009 Gl. 1, auf 1 ohne Menschen)
-    function rodungWald(p) {
-        const R = RODUNG_GESETZ;
-        if (!(p > 0)) return 1;
-        return 1 / (1 + Math.exp(R.b * (R.c - Math.log10(p))));
+    // die Köpfe der Orte, deren Mitte im Umkreis r um (x, z) liegt (die Bevölkerung des Einzugs, der Nerv `_rodungSprosse`)
+    function rodungLeute(orte, x, z, r) {
+        let n = 0;
+        for (const o of orte || []) if (Math.hypot(x - o[0], z - o[1]) <= r) n += rodungKoepfe(o[2]);
+        return n;
     }
-    // DER FAKTOR DES WALDS am Ort (x, z) — Kaplan 2009 S. 3020, Schritte 3–4: die Kurve gibt den gerodeten Anteil des
-    // NUTZBAREN Lands (DF = 1 − FC), je Zelle gerodet ist DF × ihre Eignung (G_crops = F_crops · S_crops, G_usable = F_usable ·
-    // (S_usable − S_crops)); seine Eignung (Gl. 2/3, S. 3019) ist Klima × Boden, der Hang dieser Welt ist das Gesetz des Pflugs
+    // DER FAKTOR DES WALDS am Ort (x, z): 1 − gerodet × die Eignung des Lands — Kaplan 2009 S. 3020, Schritte 3–4: gerodet wird
+    // das NUTZBARE Land (G_usable = F_usable · S_usable); seine Eignung ist hier der Hang, das Gesetz des Pflugs
     // (`forestHangWald`, DZV): das Tal wird Acker und Weide, der steile Hang behält seinen Wald. `hangAt(x, z)` die Steilheit
-    // (|∇h|, die EINE Höhe), gefragt nur, wo Menschen roden. Leere Liste → 1 (die Welt ohne Menschen).
+    // (|∇h|, die EINE Höhe), gefragt nur, wo ein Ort rodet. Leere Liste → 1 (die Welt ohne Menschen).
     function rodungFaktor(orte, x, z, hangAt) {
         if (orte === undefined) return 1; // das Lab der Phytogenese trägt keine Orte
         if (!Array.isArray(orte)) throw new Error("rodungFaktor: `orte` ist keine Liste [[x, z, rand] …]");
-        const p = orte.length ? rodungDichte(orte, x, z) : 0;
-        if (!(p > 0)) return 1;
+        const c = rodungAnteil(orte, x, z);
+        if (!(c > 0)) return 1;
         if (typeof hangAt !== "function")
             throw new Error(
-                "rodungFaktor: die Steilheit des Bodens fehlt (hangAt) — Kaplan rodet nur das taugliche Land"
+                "rodungFaktor: die Steilheit des Bodens fehlt (hangAt) — der Ort rodet nur das taugliche Land"
             );
-        return 1 - (1 - rodungWald(p)) * (1 - forestHangWald(hangAt(x, z)));
+        return 1 - c * (1 - forestHangWald(hangAt(x, z)));
     }
     // DAS BILDPAAR DER TAT (same.kopplung.aufwaerts S2, „Bildpaar aus 10 km ΔE ≥ 5 an der Tat, sonst ≤ 1“): aus 10 km trägt ein
     // Pixel (60° Blick über 1 080 Zeilen: 0,97 mrad) ≈ 10 m Boden — seine Farbe ist die Fern-Farbe des Punkts (der Fern-Faden
@@ -3899,8 +3891,13 @@
         // bis zur Weide rodet — darunter voll gerodet, darüber Wald. 0,36 die Pflug-Grenze (die Hang-Stufe 35 % der Schweizer
         // Direktzahlungsverordnung DZV Art. 43, ab der Ackerbau mit dem Gespann endet; GEWÄHLT innerhalb 0,27–0,36), 0,58 die
         // Weide-Grenze (~30°, GEWÄHLT; die Steillagen-Stufe 50 % der DZV mäht noch, über 30° beweidet nur noch Kleinvieh).
+        // DIE LÜCKE DER WILDNIS (`lichtung`, same.kopplung.aufwaerts S2): Mahd und Weide sind die Tat der Orte (`rodungFaktor`),
+        // die Wildnis trägt nur ihre Lücken aus Windwurf und Tod — im Urwald der Buche 8–16 % der Fläche (Kyjov 2003/2013
+        // 13,6 → 8,2 %, Havešová 16 %, Badínsky prales 11,3 %; in Uholka 98 % der Lücken unter 200 m², Hobi et al. 2015).
+        // Der Stand ist Simplex (σ 0,44): unter −0,60 liegen 8,9 % kahl, der Rand bis −0,45 lässt im Mittel 14,1 % Lücke.
+        // Bis hier [−0,1, 0,15]: 43,5 % der Wildnis ohne einen Baum — der kahle Hang ohne Ort (Gleiter-Flug 4.12.).
         bestand: {
-            lichtung: [-0.1, 0.15],
+            lichtung: [-0.6, -0.45],
             schluss: [0.15, 0.6],
             min: 0.6,
             waldgrenze: 0.1,
@@ -9151,9 +9148,11 @@
         solitaerGestalt: solitaerGestalt,
         forestStandDensity: forestStandDensity,
         RODUNG_GESETZ: RODUNG_GESETZ,
-        rodungDichte: rodungDichte,
         rodungHaeuser: rodungHaeuser,
-        rodungWald: rodungWald,
+        rodungKoepfe: rodungKoepfe,
+        rodungRadius: rodungRadius,
+        rodungAnteil: rodungAnteil,
+        rodungLeute: rodungLeute,
         rodungFaktor: rodungFaktor,
         rodungBildpaar: rodungBildpaar,
         farbeLab: farbeLab,
