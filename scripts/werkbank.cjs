@@ -4775,7 +4775,10 @@ async function folgeTafel(pm, geraet, uhr) {
     const auf = (z) => gitRuf("merge-base", "--is-ancestor", kopf, "origin/" + z).status === 0;
     const gelandet = auf("main");
     if (!gelandet && !auf("welt")) return sag(`${k8} keine Akte — der Kopf liegt weder auf origin/welt noch auf origin/main`);
-    const t = await nebenRuf("const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, ...s, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z) };"); // prettier-ignore
+    // DER STAND OHNE BAU (4.12., 4496 14:22: „TAFEL WIRFT: read ECONNRESET“ — der Ruf trug je Sprosse ihr ganzes `bau`): nur, was
+    // die Akte liest; reißt der Neben-Weg (/lesen), einmal durch die Tür (/eval); reißt auch sie, steht der Grund — nie ein Wurf
+    const STAND = "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, masse: s.masse, rot: s.rot, wo: s.wo, richter: s.richter, akt: s.akt, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z) };"; // prettier-ignore
+    const t = await nebenRuf(STAND).catch((e1) => evalRuf(STAND).catch((e2) => ({ fehler: `/lesen: ${e1.message} · /eval: ${e2.message}` }))); // prettier-ignore
     const k = t && t.ergebnis;
     if (!k) return sag(`${k8} keine Akte — die Welt gibt ihren Stand nicht (${String((t && t.fehler) || "leer").slice(0, 120)})`);
     const buch = T.buchAus(JSON.parse(gitText("show", `origin/${T.TAFEL.zweig}:${T.TAFEL.karte}`)));
@@ -4787,7 +4790,13 @@ async function folgeTafel(pm, geraet, uhr) {
     for (const a of K.akten) if (H.frei.length) a.akte.welt.arbeitFrei = H.frei; // die Arbeit im Baum, die die Seite nie lädt (beim Namen)
     const neu = K.akten.filter((a) => !tafelGemeldet.has(a.datei) && gitRuf("cat-file", "-e", `origin/${T.TAFEL.zweig}:${T.TAFEL.dir}/${a.datei}`).status !== 0);
     if (!neu.length) return null;
-    const p = T.weltPreis(pm, PORT, process.env.WERKBANK_AUTOR);
+    // der Preis wirft nie die Akte: was er nicht gibt, steht als `fehlt` beim Grund
+    let p;
+    try {
+        p = T.weltPreis(pm, PORT, process.env.WERKBANK_AUTOR);
+    } catch (e) {
+        p = { fehlt: "welt-preis warf: " + String((e && e.message) || e).slice(0, 160) };
+    }
     for (const a of neu) a.akte.preis = p.preis || { fehlt: p.fehlt || "welt-preis ohne Preis" };
     const s = T.schiebe(folgeGit(root), neu, { nachricht: `tafel: ${neu.map((a) => a.id).join(" · ")} GRÜN am ${k8}${gelandet ? " (gelandet)" : " (welt)"} · ${geraet} · Preis ${p.preis ? "p95 " + p.preis.bild_p95_ms + " ms" : "fehlt"}` }); // prettier-ignore
     if (s.fehler) return console.log(`FOLGE ${uhr()} TAFEL ROT: ${s.fehler}`);

@@ -1750,12 +1750,18 @@ class AnazhRealm_vegetation_streu {
             3,
             [
                 {
-                    wort: "bestaeubungMinusProzent",
+                    wort: "saftmal_bestaeubung_pct",
                     wert: mit > 0 ? (100 * (mit - ohne)) / mit : NaN,
                     richtung: "≥",
                     soll: 30,
                 },
-                { wort: "saftmalAnteil", wert: bienen ? male / bienen : NaN, richtung: "≥", soll: 0.6 },
+                {
+                    wort: "bienenbestaeubte_blueten_saftmal_bienenspektrum",
+                    wert: bienen ? male / bienen : NaN,
+                    richtung: "≥",
+                    soll: 0.6,
+                    einheit: "zahl",
+                },
                 { wort: "saaten", wert: saaten, richtung: "≥", soll: 50 },
             ],
             "blumen",
@@ -1834,11 +1840,17 @@ class AnazhRealm_vegetation_streu {
             "planet.wetter.extreme",
             4,
             [
-                { wort: "rBetrag", wert: median(f.rFern.map(Math.abs)), richtung: "≥", soll: 0.3 },
-                { wort: "saaten", wert: f.rFern.length, richtung: "≥", soll: 100 },
+                {
+                    wort: "index_regen_entfernt_r",
+                    wert: median(f.rFern.map(Math.abs)),
+                    richtung: "≥",
+                    soll: 0.3,
+                    einheit: "zahl",
+                },
             ],
             "",
             {
+                saaten: f.rFern.length, // „über 100 Saaten“: je Saat 30 Jahre, das Maß ist der Median über sie
                 rFern: median(f.rFern),
                 rHier: median(f.rHier),
                 jahre: f.jahre,

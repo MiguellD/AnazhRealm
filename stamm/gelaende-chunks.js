@@ -293,7 +293,7 @@ class AnazhRealm_gelaende_chunks {
         const u = (p) => new URL(`${p}?v=${AnazhRealm.VERSION}`, location.href).href;
         const spaet = Object.fromEntries(Object.entries(Q.spaet).map(([k, p]) => [k, u(p)]));
         S.faden = this._quelleFrage({ type: "faden", faden: u(Q.faden), kerne: Q.kerne.map(u), spaet })
-            .then((m) => (S.url = m.url))
+            .then((m) => ((S.gesetz = m.gesetz), (S.url = m.url))) // das Gesetz der Tafel reicht der heiße Tausch an die lebenden Fäden (`_gesetzFaedenTausch`)
             .catch((e) => this._stoffBruch("die Quelle der Fäden des Gesetzes fällt", e));
         return S.faden;
     }
@@ -355,6 +355,7 @@ class AnazhRealm_gelaende_chunks {
                                 url: URL.createObjectURL(
                                     new W.Blob([vorn, hole(m.faden)], { type: "text/javascript" })
                                 ),
+                                gesetz,
                             });
                         })
                         .catch(fehler);
