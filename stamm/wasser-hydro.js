@@ -1558,6 +1558,7 @@ class AnazhRealm_wasser_hydro {
     // folgt es — Höhe, Hülle und Bild. Der Steg steht auf seinen Jochen. Ohne Anleger zahlt er einen Vergleich.
     _anlegerTakt() {
         this._ortWerkeTakt();
+        this._fliegerTakt(); // der Flieger am Startplatz: Rast, Anlauf, der Gang zurück (`_fliegerTakt`)
         const W = this._anlegerWarten;
         if (W && W.size) {
             const n = this.state.hydroTiles ? this.state.hydroTiles.size : 0;
