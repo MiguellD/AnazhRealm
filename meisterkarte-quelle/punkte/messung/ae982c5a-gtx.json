@@ -1,0 +1,181 @@
+{
+ "sha": "ae982c5a5cd83aeed0644d027501dac8fc3af548",
+ "geraet": "gtx",
+ "zeit": "2026-12-04T01:06:53.069Z",
+ "host": "LAPTOP-4BN3RL0L",
+ "je": {
+  "karte2.planet.kosmos.systeme#2": {
+   "gruen": true,
+   "zahl": "S2 · GRÜN ✅ gleich_pct 100 (Soll ≥ 95) · ✅ Umfang verlangt 3 Planeten im System, die Welt erzeugte 3",
+   "exit": 0,
+   "minuten": 0.59,
+   "gpu": "nvidia/pascal",
+   "konsum": "kb2a588eda66b",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k8cc578c40e11",
+   "s": 34.3,
+   "fremd": {
+    "s": 37.1,
+    "takte": 15,
+    "fremdS": 133.31,
+    "kerne": 3.595,
+    "fensterKerne": 5.056,
+    "namen": [
+     [
+      "node scripts/diag-altlasten.cjs --selftest",
+      46.02
+     ],
+     [
+      "node scripts/diag-koerper-kern.cjs --selftest",
+      39.22
+     ],
+     [
+      "chrome.exe --type=gpu-process --user-data-dir=anazh-20524-profil-wbTlJw --disable-breakpad",
+      12.39
+     ]
+    ],
+    "dienerS": 19.08,
+    "diener": [
+     [
+      "System",
+      8.33
+     ],
+     [
+      "dwm.exe",
+      5.75
+     ]
+    ],
+    "geraetS": 31.53,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      23.39
+     ],
+     [
+      "svchost.exe",
+      7.73
+     ],
+     [
+      "SearchIndexer.exe",
+      0.23
+     ]
+    ],
+    "eigenS": 175.05,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-04T01:06:53.069Z",
+   "abdruck": "8aae2a045ce3",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ },
+ "konsumTafel": {
+  "kb2a588eda66b": "bVXRjqJAEPwXH2+PbRGUYZJ9GJdLNNm9eA/3AT3QAyiCmUG5eLl/v4DOKqP9oiFV0zXV1fB3csB0hzm9bk1TT/jk2+T7xOCJPEP6RPp1ayZ8Eqf+jAIuLgVCiPcelury0BqoSgkoayz25B11S2X1mg40FWdhvODQ/RBiAwCwhVX39uZSK0lZ47WoyBKnFMwZcRd4NDlK8vCohmZXMFIc4oLDUCwRnwlcKwdgQqwTWMIWnMMk1tlYre/HuIi46NbvQvxyVWYlUutVZW1sXz+LYjXlthl0nw8cjZ13Rioq0lcSMd8PpRW77O3MN+CKU9XRmFEzFmTzGeMAsYvNyZRp0XoH3Uiqr3AZzyIf+fLR7fxw9NS9IpQSmXS9LpDqnPRIwzRI1cLn8Ie5h+5wTxq9Ggt7qJ/NIrx5AwDqUUs1CB9aWOFMLiKH2A8VunTwCYCthFiLWyVd/zSByGJXl+fL7g60dhqbtCj1fmyZCmk2DfjHo0xTYEba2zWm/UIHFIVTedmIdQLD74YtXebtgvZ+iMjuQgMMxOrBT9OotkNNXn442uCENI/mXIj1A7jF/f5LVsAwcIdp2j7s9zJmsZrPQw7wclmWx0tfVsM7U1lZEsU4xYC/J8IFnzTuPZS5LpW6gmM5T1X8LLAdVa0nm6a1xs/YIkAOAdT3Qz/1b437SQshXn4u8/y3cCt/1qHRrRUuUQZhyFWeMACmXHSpW6/DtLDwKJBEwbOcn0lXlNN4K1SE6Yz3Cf2qTbi0f+E0SrJrxrmk3uTaHI11OcVQzvmTsXSkdxLrnd2xOFpQOkRw+Sk2I0fWIokFE90GYLQIvaCPXdh7lgvx4vg4xPdAKRx0o8r+DQkFHk2BVXv7PPz7Dw==",
+  "k8cc578c40e11": "lVVNc5tADP0vPjYlMh82y87kIJc09iFT59AfoAUtYGPw7GLTSaf/vQM2iQ29VBeYnSfp7dMT/J4dKdlTxo87W1czOfsy+zqzdGbHsjmzedzZmZxFieuxL/ESgIgvHSwxxbGxUBYKSFWUH9g5mYaL8jHp03SUBtFSQvuMuAUA2MG6xY94xqencZlScVo7DWkeiszZXwiWY+DJZqTYoZPuG1/BxFFASwl9iBhfY7hGBiAQNzGsYAejYoqq9J6560a0DCW2G0R8G7NMC+LGKYvKDn3dNIz0XA7NoH2d5BhqnXfivGRzTWLhuoEayK46SbItjMnp8mTtXTPhpwtPSIBojM3YFkneOEdTK66ucBV5oUty1U7Uzo4nR98yIqVIqLHWOXGVsbnjMPcTvXQl/BLjons6sCGnonwo6qZeSJ/aAICecil74n2LgbhQy3CU2A0V2gTb3k5ijbj59BPGbXcaQzhg15fz1Y3pcDNqbJO8MId7yXTA3twf62BzStk4+9o2H0ifw2CuLpuxiaF/bsVqnPl5ueFuRCRuDAMCcD3R0ta6acmwkx1Pg2kCXoQLidnEYbahw+GDli9oeoGmM/otDS/Si0UgAR4uizKdy2UtnHcuyiGJI5qTL7/FwRh8NnRwSGWm0PoKjtQi0dG/zNpy2TiqrptBdE8sfZLgQ3U78HP7gvh6M0BcbR7S74X3cx/gXaxqzCb8+y61aQbyipQfBFK3sQAQeowuTOO0lOQDPPQV80TIdzYlZ3y/ETqkxJOdOz9iG6yGVzjfuXgsxnvBnciVPdlB5YQCtbg45Orfzf0Hs2WzV1Tthz2LwiUnEjHO8BW3N8L8wE12hjeB/xnPvao3AnfNj5zA0dS66L6akNPJ5lQ2n7+PP38B"
+ },
+ "sitzung": {
+  "start": "2026-12-04T01:06:01.994Z",
+  "ordner": "sitzung-20261204-020601",
+  "port": 7804,
+  "warten": 0.04,
+  "bootS": 9.9,
+  "grundstellungS": [],
+  "proben": 1,
+  "freigaben": [],
+  "geraet": {
+   "name": "GTX 1060",
+   "adapter": "NVIDIA GeForce GTX 1060",
+   "preis": true
+  },
+  "orte": [
+   {
+    "ort": null,
+    "vor": "karte2.planet.kosmos.systeme#2",
+    "s": 32.8,
+    "takte": 515,
+    "chunks": 81,
+    "nach": null
+   }
+  ],
+  "wegeTueren": [],
+  "felder": [
+   {
+    "probe": "karte2.planet.kosmos.systeme#2",
+    "weg": [
+     "__ortZeit",
+     "__weltaktSpionBuch",
+     "__wetterSpionBuch",
+     "__buehneUhr"
+    ]
+   }
+  ],
+  "wirt": [
+   {
+    "probe": "karte2.planet.kosmos.systeme#2",
+    "anders": [
+     "r._bildZeit",
+     "r._wolkenZeit",
+     "r._weltaktGehalten",
+     "r._setWeather",
+     "r.state.weather",
+     "window.__wieseMessen",
+     "window.__wieseUrteil",
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "r._bildZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._wolkenZeit": "getauscht: () => S.T → der Wert 12.5",
+     "r._weltaktGehalten": "neu: function (op, ctx) { buche({ art: \"verweigert\", op, quelle: ctx?.source || \"?\" }",
+     "r._setWeather": "neu: function (name, quelle) { const vor = this.state.weather; const q0 = S.quelle, s",
+     "r.state.weather": "getauscht: () => wert → der Wert sunny",
+     "window.__wieseMessen": "getauscht: function wieseMessen(r, x, z, blick, S, nurBoden) { const H = (px, pz) => r._ter",
+     "window.__wieseUrteil": "getauscht: function wieseUrteil(m, S, mitGras) { const f = []; if (!m || m.fehler) return [",
+     "window.__ortSchritt": "neu: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     209.3,
+     253
+    ],
+    "ungemessen": null
+   }
+  ],
+  "messHalt": [
+   {
+    "probe": "karte2.planet.kosmos.systeme#2",
+    "halt": -1000000000,
+    "zurueck": 0
+   }
+  ],
+  "ciBlicke": 0,
+  "strom": {
+   "datei": "strom.ndjson",
+   "bilder": 2835,
+   "frameP95": 39.73,
+   "taktP95": 22.53,
+   "vramMax": 141.7,
+   "seiten": 1,
+   "marken": 0,
+   "fehler": 0,
+   "verloren": 0,
+   "ortImDeckel": [
+    {
+     "probe": "karte2.planet.kosmos.systeme#2",
+     "m": 1083,
+     "ringVor": 4,
+     "ringMin": 4
+    }
+   ],
+   "zapfen": 121,
+   "luecken": 13,
+   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
+  },
+  "fahrtS": 268,
+  "minuten": 4.65
+ }
+}
