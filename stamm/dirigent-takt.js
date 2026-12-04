@@ -945,6 +945,7 @@ class AnazhRealm_dirigent_takt {
         const L = this._gpuLeine;
         if (!L) return;
         L.gerendert++;
+        L.anMs = performance.now(); // das Ende des letzten Abschickens: die Warte-Zeit des Zwischen-Takts zählt ab hier (`_fristStellen`)
         this._gpuLeineBinden(true);
     }
     // Eine abgeschickte GPU-Arbeit an die Leine (das Bild, die Karte): unterwegs, bis die Queue sie abgearbeitet hat. Ein
@@ -2018,6 +2019,7 @@ class AnazhRealm_dirigent_takt {
                 vortritt: null, // … während er es geht: seine Frist ist `vortrittBis`
                 vortrittBis: 0,
                 knapp: false, // ein Bauer baute nach der Frist (über sie hinaus oder sein Pflicht-Stück): sie band
+                kurz: false, // die Frist des Zwischen-Takts ist die Warte-Zeit der GPU, nicht das Soll: ihr Ende ist kein Über-Budget
                 fragen: 0, // jede Frage eines Lesers (`_bauFrist`): wer fragt, hat Arbeit
                 nachMs: 0, // die Bau-Arbeit dieses Takts nach der Frist (ms)
                 warten: [], // die Wartenden des Takts [wer, lauf, a, …]
@@ -2039,6 +2041,25 @@ class AnazhRealm_dirigent_takt {
         // EINEN Pflicht-Stück je Takt — am Dorf 576–810 Stücke offen bis 73 s nach dem Laden, ganz erst nach ≈ 100 s
         const render = bild && sense && sense.phase ? sense.phase.render || 0 : 0;
         T.bis = kopf + T.soll - (render && this.state._weltbildDa && this._waldOffen() > 0 ? 0 : render);
+        // DER ZWISCHEN-TAKT BAUT NUR IN DER WARTE-ZEIT DER GPU (Gebot 7: die Kosten folgen dem Bild, nie dem rAF): hält die Leine
+        // den Takt, trägt seine Frist höchstens, was die GPU an den Bildern im Flug noch rechnet — die GEMESSENE Zeit je Bild
+        // (timestamp-query, `gpuQuelle` „echt“) × Bilder im Flug, ab dem letzten Abschicken (`anMs`). Der Profi wartet, bis die
+        // Kette ein Bild annimmt, und beginnt es dann sofort; Arbeit im Warten darf den Beginn nicht schieben (Microsoft, „Reduce
+        // latency with DXGI 1.3 swap chains“: Latenz 2 nur, wenn CPU und GPU je < 16,7 ms; im Warten Netz, KI, Physik, Laden — auf
+        // anderen Fäden). Bis hier baute jeder Zwischen-Takt das volle Soll: Radeon, Meister-Welt Daetert stehend, GPU 5,7 ms je
+        // Bild, die Leine hielt 122 von 123 Bildern (die Fertig-Meldung des Bilds davor wartete hinter dem Takt), Phase `streaming`
+        // 17,9 ms je Bild, Bild p50 41,5 · p95 60,7 ms. Ohne echte Messung (der Proxy enthält das Warten selbst) und solange Wald
+        // offen ist (die Lade-Arbeit, auge 8) bleibt das Soll.
+        T.kurz = false;
+        const zwischen = !bild && this._imTakt === true && !T.lade && !T.ohne;
+        if (zwischen && sense && sense.gpuQuelle === "echt" && !(this._waldOffen() > 0)) {
+            const L = this._gpuLeine;
+            const g = sense.phase && sense.phase.gpuMs;
+            if (L && L.anMs != null && Number.isFinite(g)) {
+                const rest = Math.max(0, L.imFlug * g - (kopf - L.anMs));
+                if (rest < T.soll) [T.bis, T.kurz] = [kopf + rest, true];
+            }
+        }
         // wartete in der letzten Aufgabe ein Bauer am Tor, gehört die Scheibe des Vortritts ihm: die Übrigen enden um sie früher
         if (this._bauHunger)
             for (const h of this._bauHunger.values())
@@ -2518,7 +2539,7 @@ class AnazhRealm_dirigent_takt {
         // `_frameOverBudget` als FOLGE der abgelaufenen Frist (zusätzliches Signal; der Regler setzt es am Frame-Ende weiter aus
         // frameMs): ein Bauer baute nach ihr — eine Welt, die nichts zu bauen hat, reißt sie nie
         const T = this._bauFristTakt;
-        if (T && T.knapp && !T.ohne && !T.lade && st._nachlauf == null) st._frameOverBudget = true;
+        if (T && T.knapp && !T.ohne && !T.lade && !T.kurz && st._nachlauf == null) st._frameOverBudget = true;
     }
 
     _loopVoxelStreaming(wandDelta) {
