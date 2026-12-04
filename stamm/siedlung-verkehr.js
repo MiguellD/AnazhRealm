@@ -208,6 +208,25 @@ class AnazhRealm_siedlung_verkehr {
             })
         );
         VK.wendeRMax = Math.max(...VK.wendeR.values());
+        // DIE ROUTE IM KREIS IHRER LINIE (mensch.netz.verkehr S1): die Linie des Fahrers mittelt die Route je Meter über ±kurveM
+        // (`_fahrerLinie`) — ein Kreis vom Radius ρ rückt dabei auf ρ · Σ cos(k/ρ) / (2·kurveM + 1) zusammen (kurveM 4, ρ 7 m:
+        // 6,57 m). So weit (`linieR`, je Gattung, 1 % darüber) biegt ihre Route, dass die Linie nie enger dreht als ihr Wendekreis:
+        // der Transporter 7,35 m, der SUV 6,35 m. Leser: der Bogen zwischen Platz und Kreis und die Route der Linie
+        // (`_verkehrImKreis`)
+        const kM = AnazhRealm.VERKEHR.kurveM;
+        const zieht = (r) => {
+            let c = 1;
+            for (let k = 1; k <= kM; k++) c += 2 * Math.cos(k / r);
+            return c / (2 * kM + 1);
+        };
+        VK.linieR = new Map(
+            [...VK.wendeR].map(([g, R]) => {
+                let r = R;
+                for (let k = 0; k < 8; k++) r = R / zieht(r);
+                return [g, r * 1.01];
+            })
+        );
+        VK.linieRMax = Math.max(...VK.linieR.values());
         // der längste halbe Wagen der Flotte (exportDrive.huelle wie `_verkehrMass`): so weit reicht eine Hülle über ihre Mitte
         // hinaus (die Boxen, die sie erreicht, `_verkehrSchritt`)
         VK.hlMax = Math.max(...gattungen.map(([, d]) => Math.max(d.huelle.noseX, -d.huelle.tailX)));
@@ -234,7 +253,7 @@ class AnazhRealm_siedlung_verkehr {
                 // 23 Uhr: Wagen 5, 14 und 16 je 9 m von der Mitte ihrer Wende, `_aufWeg` nein)
                 for (const s of [1, -1])
                     flaechen.roads.push({
-                        pts: [{ x: p.x, z: p.z }, ...this._verkehrPlatzBogen(w, p, s, VK.wendeRMax).B],
+                        pts: [{ x: p.x, z: p.z }, ...this._verkehrPlatzBogen(w, p, s, VK.linieRMax).B],
                         w: 2 * VG.halbM + VG.ringRandM,
                     });
             }
@@ -242,16 +261,16 @@ class AnazhRealm_siedlung_verkehr {
         this._stlWegeBuild(flaechen, { x: 0, z: 0 }, "verkehr:" + S.key);
         // DIE SPUREN IM RASTER (`_verkehrAufSpur`): je Zelle die Stücke der Spuren, der Abbieger, der Bahn und des Rings jeder
         // Wende, je Stück sein Ausscheren (`aus`, das fünfte Feld): in der Kurve schert der Wagen aus seiner Bahn — die weiteste
-        // Gattung des Fahrzeug-Kerns im Wendekreis (kurveR, `_verkehrAusscheren`: der Transporter 0,92 m), auf jedem Abbieger und
+        // Gattung des Fahrzeug-Kerns in IHREM Wendekreis (`VK.wendeR`, `_verkehrAusscheren`), auf jedem Abbieger und
         // in jeder Wende; die Spur der Strecke biegt flach (0). Bis hier war die Fahrbahn überall nur den halben Wagen breit: wer am Rand
         // eines Abbiegers stand, stand nicht „auf ihr“ — der Wagen aber hielt vor ihm (seine Bahn samt Ausscheren, `_verkehrFolge`),
         // und beide warteten (stadt-voll 10 Uhr, die Kreuzung am Markt mit allen zwölf Abbiegern: 250 s, 18 Wagen dahinter). Bis
         // fahrzeug-gattungen 2 galt der längste Wagen des Stadt-Gesetzes (parkL) als Tangente: (parkL/2)²/(2·kurveR) = 0,66 m
         VK.spurRaster = new Map();
         const kurveAus = Math.max(
-            ...gattungen.map(([, d]) => {
+            ...gattungen.map(([g, d]) => {
                 const [h, c] = [d.huelle, d.zweispur.c];
-                return this._verkehrAusscheren({ c, bug: h.noseX, heck: h.tailX, hw: h.bw }, 1 / VG.kurveR);
+                return this._verkehrAusscheren({ c, bug: h.noseX, heck: h.tailX, hw: h.bw }, 1 / VK.wendeR.get(g));
             })
         );
         const stueck = (a, b, aus) => {
@@ -294,7 +313,7 @@ class AnazhRealm_siedlung_verkehr {
                 stueck({ x: p.x - fx, z: p.z - fz }, { x: p.x + fx, z: p.z + fz }, platzAus);
                 for (const s of [1, -1])
                     linie(
-                        this._verkehrPlatzBogen(w, p, s, VK.wendeRMax).B.filter(
+                        this._verkehrPlatzBogen(w, p, s, VK.linieRMax).B.filter(
                             (q) => Math.hypot(q.x - p.x, q.z - p.z) >= VG.parkL / 2
                         )
                     );
@@ -1436,7 +1455,7 @@ class AnazhRealm_siedlung_verkehr {
             return d;
         };
         const [tx, tz] = [Math.sin(pk.fahrt), Math.cos(pk.fahrt)];
-        const bogen = (s) => this._verkehrPlatzBogen(w, pk, s, VK.wendeR.get(W.typ));
+        const bogen = (s) => this._verkehrPlatzBogen(w, pk, s, VK.linieR.get(W.typ));
         const schritt = AnazhRealm.VERKEHR.platzBogenM / w.r;
         const pts = [];
         if (m.art === "aus") {
@@ -1525,6 +1544,96 @@ class AnazhRealm_siedlung_verkehr {
         return z;
     }
 
+    // DIE ROUTE IM KREIS DER GATTUNG (mensch.netz.verkehr S1): die Punkte der Züge (die Spur, der Abbieger der Kreuzung im Bogen
+    // des Stadt-Gesetzes `kurveR` 5,5 m, der Ring der Wende `wendeM` 7 m) fährt ein Wagen, der nie enger dreht als `R` (`linieR`
+    // seiner Gattung): je Meter ein Schritt, gelenkt auf den Punkt der Route `R`/2 voraus (Pure Pursuit, Coulter 1992: κ =
+    // 2·sin α / d), κ höchstens 1/R — auf einem Bogen weiter als R fährt er ihn genau, in einem engeren schert er nach außen,
+    // wie sein Leib es täte. `gier` (die Gier des Wagens, `_rideYaw`) gibt die erste Richtung, sonst die Route. → { pts, meter }:
+    // die Route der Linie und der Meter auf ihr zu einem Meter der Punkte (die Fenster der Orte). Bis hier glättete die Linie die
+    // Punkte nur über ±kurveM: der Transporter (Wendekreis 6,83 m) fuhr im Abbieger 5,5 m und im Ring 6,57 m — sein Leib lief
+    // 1,53 m neben seiner Linie, und die Folge, die an der Linie maß, sah den Wagen daneben „frei“ (stadt-voll 23 Uhr, Wagen 6|16)
+    _verkehrImKreis(pts, R, gier) {
+        const [P, s] = [[], []];
+        for (const q of pts) {
+            const p = P[P.length - 1];
+            if (!p) {
+                P.push({ x: q.x, z: q.z });
+                s.push(0);
+                continue;
+            }
+            const d = Math.hypot(q.x - p.x, q.z - p.z);
+            const n = Math.ceil(d);
+            for (let t = 1; t <= n; t++) {
+                P.push({ x: p.x + ((q.x - p.x) * t) / n, z: p.z + ((q.z - p.z) * t) / n });
+                s.push(s[s.length - 1] + d / n);
+            }
+        }
+        const n = P.length;
+        if (n < 3 || !(R > 0)) return { pts, meter: (m) => m };
+        const [voraus, SCHRITT] = [R / 2, 0.999];
+        let [x, z, j] = [P[0].x, P[0].z, 0];
+        let k0 = 1;
+        while (k0 < n - 1 && s[k0] < 1) k0++;
+        // die Gier des Wagens (x = sin, z = cos), wenn sie nach vorn zeigt — sonst die Richtung der Route
+        let h = Math.atan2(P[k0].z - z, P[k0].x - x);
+        if (Number.isFinite(gier) && Math.cos(Math.atan2(Math.cos(gier), Math.sin(gier)) - h) > 0)
+            h = Math.atan2(Math.cos(gier), Math.sin(gier));
+        const [Q, qs, qm] = [[{ x, z }], [0], [0]];
+        for (let schritt = 0; schritt < 3 * n + 50; schritt++) {
+            // sein Fußpunkt: der nächste Punkt der Route binnen zweier Vorausweiten vor dem letzten (nie zurück) — neben dem Ring
+            // der Wende (er fährt ihn 0,35 m weiter) hielt der Vergleich nur mit dem Nachbarn den Fuß fest, der Punkt fiel hinter ihn
+            for (
+                let i = j + 1, best = Math.hypot(P[j].x - x, P[j].z - z);
+                i < n && s[i] - s[j] <= 2 * voraus + 2;
+                i++
+            ) {
+                const q = Math.hypot(P[i].x - x, P[i].z - z);
+                if (q < best) [best, j] = [q, i];
+            }
+            let t = j;
+            while (t + 1 < n && s[t] < s[j] + voraus) t++;
+            const [dx, dz] = [P[t].x - x, P[t].z - z];
+            const d = Math.hypot(dx, dz);
+            const a = Math.atan2(dz, dx) - h;
+            const al = Math.atan2(Math.sin(a), Math.cos(a));
+            if (t === n - 1 && (d <= 1 || Math.cos(al) <= 0)) break; // am Ende: das letzte Stück fährt er gerade
+            // DER PUNKT HINTER IHM: er wendet im vollen Einschlag (κ = 1/R zur Seite des Punkts) — bis hier lenkte 2·sin α / d
+            // dort gegen null, und der Wagen fuhr geradeaus fort (Limousine 2217: 1 km über die Wende 904/290 hinaus und zurück)
+            const k =
+                Math.cos(al) < 0 ? (al < 0 ? -1 : 1) / R : Math.max(-1 / R, Math.min(1 / R, (2 * Math.sin(al)) / d));
+            if (Math.hypot(P[j].x - x, P[j].z - z) > 2 * R + voraus) {
+                this._bruchMelden(`VERKEHR: die Linie verlor ihre Route bei ${Math.round(x)}/${Math.round(z)} (${Math.round(s[j])} m) — sie fährt die Punkte der Züge`); // prettier-ignore
+                return { pts, meter: (m) => m };
+            }
+            // der Schritt knapp unter einem Meter: die Linie des Fahrers teilt ein Stück über 1 m (`Math.ceil`) in halbe, und ihr
+            // Mittel über ±kurveM PUNKTE lief dort über ungleiche Meter — die Linie wellte sich (Transporter 2211: 6,3 m im Bogen 7,35)
+            const hm = h + (k * SCHRITT) / 2;
+            [x, z, h] = [x + Math.cos(hm) * SCHRITT, z + Math.sin(hm) * SCHRITT, h + k * SCHRITT];
+            Q.push({ x, z });
+            qs.push(s[j]);
+            qm.push(qm[qm.length - 1] + SCHRITT);
+        }
+        const L = Q[Q.length - 1];
+        const ende = P[n - 1];
+        const dE = Math.hypot(ende.x - L.x, ende.z - L.z);
+        if (dE < 0.5 && Q.length > 1) [Q.pop(), qs.pop(), qm.pop()];
+        Q.push({ x: ende.x, z: ende.z });
+        qs.push(s[n - 1]);
+        qm.push(qm[qm.length - 1] + Math.hypot(ende.x - Q[Q.length - 2].x, ende.z - Q[Q.length - 2].z));
+        // der Meter der Linie zu einem Meter der Punkte: der erste Schritt, dessen Fußpunkt ihn erreicht
+        const meter = (m) => {
+            if (!(m > 0)) return m;
+            let [i, o] = [0, qs.length - 1];
+            while (i < o) {
+                const c = (i + o) >> 1;
+                if (qs[c] < m) i = c + 1;
+                else o = c;
+            }
+            return qs[i] >= m ? qm[i] : qm[qm.length - 1] + (m - qs[qs.length - 1]);
+        };
+        return { pts: Q, meter };
+    }
+
     // DIE LINIE DES FAHRERS (`_fahrerLinie`, dieselbe wie am Steuer des Spielers) aus den Punkten der neuen Züge — am Anfang der
     // Fahrt sie allein (`anfang`), sonst ab dem Wagen der Rest der alten Linie und dahinter sie; ihre Orte (je Ort Ein- und
     // Ausfahrt auf der Linie, in ihrer Folge): die Orte vor ihm, die er noch nicht hinter sich hat, dann die der neuen Züge. Was
@@ -1578,12 +1687,15 @@ class AnazhRealm_siedlung_verkehr {
                         bis: L + 2 * z.Z.r + 5,
                     });
         }
-        const F = this._fahrerLinie(pts, AnazhRealm.VERKEHR.kurveM, AnazhRealm.VERKEHR.stil);
+        const G = this._verkehrImKreis(pts, S.verkehr.linieR.get(W.typ), e._rideYaw);
+        for (const z of Z) [z.von, z.bis] = [G.meter(z.von), G.meter(z.bis)];
+        const F = this._fahrerLinie(G.pts, AnazhRealm.VERKEHR.kurveM, AnazhRealm.VERKEHR.stil);
         if (!F) return;
         W.F = F;
         // die Ausscherung je Punkt (`_verkehrFolge`, `rundAn`): der Leib im Bogen (`_verkehrAusscheren`), κ die schärfste Krümmung
-        // binnen seiner halben Länge um ihn (höchstens die des Wendekreises) — einmal je Linie, nie je Ecke und Leib
-        const kR = globalThis.__fachwerkCore.VERKEHR_GESETZ.kurveR;
+        // binnen seiner halben Länge um ihn (höchstens die seines Wendekreises, `VK.wendeR` seiner Gattung) — einmal je Linie, nie
+        // je Ecke und Leib
+        const kR = S.verkehr.wendeR.get(W.typ);
         F.rund = F.k.map((_, i) => {
             let k = 0;
             for (let j = i; j >= 0 && F.bogen[i] - F.bogen[j] <= W.hl; j--) if (F.k[j] > k) k = F.k[j];
@@ -1937,7 +2049,7 @@ class AnazhRealm_siedlung_verkehr {
             if (w < deckel) [deckel, W.grund, W.wer] = [w, grund, wer]; // der Täter beim Namen (die Linse VK)
         };
         // DER WAGEN VOR IHM: nur wer in der Hülle des Fensters steht (samt seiner halben Länge und der Bahn), wird gefragt.
-        // In der Kurve schert der starre Wagen aus seiner Bahn (`_verkehrAusscheren`; κ höchstens die des Wendekreises `kurveR`; die gemittelte
+        // In der Kurve schert der starre Wagen aus seiner Bahn (`_verkehrAusscheren`; κ höchstens die SEINES Wendekreises, `VK.wendeR`; die gemittelte
         // Krümmung der Linie zählt doppelt) — so viel breiter ist seine Bahn dort (bis hier streifte er im Ring der Wende den Wagen
         // am Platz, in der Kreuzung den Stehenden an ihrer Innenseite). κ ist die schärfste AM ORT des anderen (`rundAn`: binnen
         // seiner halben Länge um dessen Fußpunkt — dort steht sein Leib, wenn er ihn passiert); die des ganzen Fensters (`rund`)
@@ -1954,8 +2066,7 @@ class AnazhRealm_siedlung_verkehr {
             if (q.z > hz1) hz1 = q.z;
             if (F.k[i] > kMax) kMax = F.k[i];
         }
-        const kurveR = globalThis.__fachwerkCore.VERKEHR_GESETZ.kurveR;
-        const rund = this._verkehrAusscheren(W, Math.min(2 * kMax, 1 / kurveR));
+        const rund = this._verkehrAusscheren(W, Math.min(2 * kMax, 1 / S.verkehr.wendeR.get(W.typ)));
         const rundAn = (q) => AnazhRealm._verkehrRundAm(F, q.i, q.t);
         const rand = W.hw + V.seitM + 3;
         // nur wer in den Zellen der Belegung um das Fenster steht (`_verkehrBelegung`, samt dem Weg eines Schritts), nie die Stadt
