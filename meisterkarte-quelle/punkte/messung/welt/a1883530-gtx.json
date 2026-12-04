@@ -1,0 +1,78 @@
+{
+ "sha": "a18835301b56595ef2da22a7d01614425774ac7c",
+ "geraet": "gtx",
+ "zeit": "2026-12-04T01:50:43.670Z",
+ "host": "LAPTOP-4BN3RL0L",
+ "je": {
+  "karte2.mensch.stadt.vertikal#2": {
+   "gruen": true,
+   "zahl": "S2 GRÜN · höchstes Gebäude m 102.85 (Soll ≥ 100) · Umfang 31 (Soll ≥ 30 Geschosse des höchsten Turms) · der höchste Turm des Orts 2,-14 (slot 9) bei 691.14, -3587.16 (modern, klinker): 31 Geschosse, Traufe 214.39 − Boden 111.54 = 102.85 m (Spitze 221.32) · _sprossenStand S2 Geschosse des höchsten Turms 31, höchstes Gebäude m 102.85 · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.04,
+   "gpu": "nvidia/pascal",
+   "konsum": "k519cff018324",
+   "konsumN": 0,
+   "konsumSeite": true,
+   "s": 2.5,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "welt": {
+    "zeile": "stehende Welt (solo), Port 4851, Kopf a1883530, Gerät gtx",
+    "stehend": true,
+    "solo": true,
+    "port": 4851,
+    "seite": 4347,
+    "kopf": "a18835301b56595ef2da22a7d01614425774ac7c",
+    "geraet": "gtx",
+    "baum": "D:\\omen\\wt\\offen",
+    "sauber": true,
+    "ort": "hochhaus-dach",
+    "ortM": 0,
+    "spieler": [
+     691.1,
+     -3587.2
+    ],
+    "tausch": "kein ungebuchter Tausch"
+   },
+   "zeit": "2026-12-04T01:50:43.670Z",
+   "abdruck": "1a0bddfa0475",
+   "port": 4851,
+   "bahn": "welt",
+   "modus": "welt"
+  }
+ },
+ "konsumTafel": {
+  "k519cff018324": "q64FAA=="
+ },
+ "sitzung": {
+  "start": "2026-12-04T01:50:38.593Z",
+  "ordner": "sitzung-20261204-025038",
+  "stehend": {
+   "port": 4851,
+   "baum": "D:\\omen\\wt\\offen",
+   "seite": 4347,
+   "spieler": [
+    691.1,
+    -3587.2
+   ],
+   "kamera": "first",
+   "adapter": "nvidia/pascal",
+   "kopf": "a18835301b56595ef2da22a7d01614425774ac7c",
+   "sauber": true,
+   "dieser": true,
+   "tausch": [],
+   "tuer": "frei"
+  },
+  "proben": 1,
+  "probenS": [
+   {
+    "probe": "karte2.mensch.stadt.vertikal#2",
+    "s": 2.6
+   }
+  ],
+  "riegel": [],
+  "tuerSelbst": 1,
+  "minuten": 0.13
+ }
+}
