@@ -4314,7 +4314,8 @@ function emitKoralle(P) {
     const S = __bandSammler();
     const L0 = __lod === 0;
     const braun = vegFarbe(P.farbe),
-        hell = vegFarbe(P.spitze);
+        hell = vegFarbe(P.spitze),
+        rand = P.cp != null ? vegFarbe(P.cp) : vegFarbe(P.spitze); // die wachsenden Teile: die CP der Morphe (Spitze, Rand, Knolle)
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.4 });
     if (P.form === "kuppel") {
         const R = P.radius,
@@ -4332,9 +4333,10 @@ function emitKoralle(P) {
                 t = rrange(0.1, 1.3);
             Q.push([Math.cos(a) * Math.sin(t), Math.cos(t), Math.sin(a) * Math.sin(t), rrange(0.035, 0.07)]);
         }
-        const fleck = __korallFleck();
-        const K = L0 ? 24 : 12,
-            N = L0 ? 10 : 4,
+        const fleck = __korallFleck(),
+            basis = vegFarbe(0x5e604a); // der Algen-Rasen auf totem Skelett (die Basis der Kuppel): graugrün
+        const K = L0 ? 24 : 16,
+            N = L0 ? 10 : 6,
             reihen = [];
         for (let i = 0; i <= N; i++) {
             const t = (i / N) * 1.5707963,
@@ -4350,10 +4352,14 @@ function emitKoralle(P) {
                     kn = 0;
                 for (const b of B) w += b[3] * Math.max(0, n[0] * b[0] + n[1] * b[1] + n[2] * b[2]) ** 3;
                 for (const q of Q) kn += q[3] * Math.max(0, n[0] * q[0] + n[1] * q[1] + n[2] * q[2]) ** 24;
-                w += L0 ? kn : 0;
+                w += kn;
                 const p = [n[0] * R * w, n[1] * H * w - 0.04 * R, n[2] * R * w];
                 pts.push(p);
-                cols.push(braun.clone().lerp(hell, clamp(0.2 + 0.45 * (i / N) + 0.22 * fleck(p) + (L0 ? 6 * kn : 0), 0, 1)));
+                const c = braun.clone().lerp(hell, clamp(0.2 + 0.45 * (i / N) + 0.22 * fleck(p), 0, 1));
+                if (P.cp != null) c.lerp(rand, clamp(9 * kn + 0.35 * (i / N) * (i / N), 0, 0.85));
+                // der Fuß: die tote Basis der Kolonie trägt den Algen-Rasen (graugrün) — die Kante zum Sand
+                if (i === 0) c.lerp(basis, 0.7);
+                cols.push(c);
                 if (i === N) break;
             }
             col = cols[0];
@@ -4419,7 +4425,7 @@ function emitKoralle(P) {
                     ring(
                         (a) => R * rand(a) * f,
                         (a) => h0 + auf(f, a),
-                        (p) => braun.clone().lerp(hell, clamp((weich ? 0.05 : 0.1) + (weich ? 0 : clamp((f - 0.82) / 0.18, 0, 1) * 0.8) + 0.25 * fleck(p), 0, 1))
+                        (p) => braun.clone().lerp(weich ? hell : rand, clamp((weich ? 0.05 : 0.1) + (weich ? 0 : clamp((f - 0.82) / 0.18, 0, 1) * 0.8) + 0.25 * fleck(p), 0, 1))
                     ),
                     { v: 0.3 + 0.7 * (1 - f) }
                 )
@@ -4459,7 +4465,7 @@ function emitKoralle(P) {
                     ],
                     3,
                     () => 0.006,
-                    (t) => braun.clone().lerp(hell, 0.3 + 0.6 * t),
+                    (t) => braun.clone().lerp(rand, 0.3 + 0.6 * t),
                     () => 0,
                     1
                 );
@@ -4548,7 +4554,7 @@ function emitKoralle(P) {
             pts,
             L0 ? 5 : 3,
             (f) => lerp(r0, P.astR, f),
-            (f) => braun.clone().lerp(hell, clamp((f - 0.7) / 0.3, 0, 1)),
+            (f) => braun.clone().lerp(rand, clamp((f - 0.7) / 0.3, 0, 1)),
             () => 0,
             1
         );
@@ -5447,20 +5453,20 @@ const PRESETS = {
         kind: "coral",
         panel: "plant",
         s: { api: 0.55, delta: 2.3, slim: 0.5, trop: 0.4, leaf: 0.5 },
-        fx: { form: "ast", farbe: 0x7a5a3c, spitze: 0xd8cbbd },
+        fx: { form: "ast", farbe: 0x7a5a3c, spitze: 0xd8cbbd, cp: [0xd06a9c, 0x8a5aa8, 0x5a7ac8] },
     },
     koralle_kuppel: {
         kind: "coral",
         panel: "plant",
         s: { api: 0.5, delta: 2.3, slim: 0.5, trop: 0.4, leaf: 0.5 },
-        fx: { form: "kuppel", farbe: 0x9a7a4c, spitze: 0xb89a68 },
+        fx: { form: "kuppel", farbe: 0x9a7a4c, spitze: 0xb89a68, cp: [0x8a5aa8, 0xc87a9a] },
     },
     // die Tafel-Acropora (A. hyacinthus): braun, der wachsende Rand und die Spitzen der Ästchen hell
     koralle_tafel: {
         kind: "coral",
         panel: "plant",
         s: { api: 0.5, delta: 2.3, slim: 0.5, trop: 0.4, leaf: 0.5 },
-        fx: { form: "tafel", farbe: 0x7e6444, spitze: 0xd2c4a6 },
+        fx: { form: "tafel", farbe: 0x7e6444, spitze: 0xd2c4a6, cp: [0x8a5aa8, 0x5a7ac8] },
     },
     // die Weichkoralle (Sarcophyton): das Capitulum oliv-gelbbraun (die ausgestreckten Polypen), der Stiel cremeweiß
     weichkoralle: {
@@ -5702,6 +5708,7 @@ function deriveParamsWaldboden(pre, d, IR, J, O) {
                 stuecke: 7 + Math.floor(IR() * 7), // die Bruchstücke des Schutts (L0; L1 die Hälfte)
                 farbe: fx.farbe,
                 spitze: fx.spitze,
+                cp: fx.cp && IR() < 0.5 ? fx.cp[Math.floor(IR() * fx.cp.length)] : null, // die Farbmorphe (s. u.)
                 windGain: 0,
             };
         }
@@ -5721,6 +5728,14 @@ function deriveParamsWaldboden(pre, d, IR, J, O) {
             knollen: 8 + Math.floor(IR() * 7), // die Knollen der Porites (P. lobata: die Kuppel trägt Knollen von Dezimetern)
             farbe: fx.farbe,
             spitze: fx.spitze,
+            // DIE FARBMORPHE (Bollati et al. 2022, eLife 11:e73521; D'Angelo et al. 2012): die Farbe der Riff-Koralle ist das Braun
+            // der Symbionten (Peridinin-Chlorophyll) und die GFP-artigen Pigmente des Wirts — die Chromoproteine (CP: pink mit dem
+            // Maximum der Absorption bei 565 nm, purpur, blau) sammeln sich, wo die Symbionten dünn stehen: an den wachsenden
+            // Spitzen der verzweigten, am Rand der Platten-Korallen, an den Graten; sie stehen im hellen Flachen (vom blauen Licht
+            // geschaltet). Die Farbe ist ein Polymorphismus der Art (Morphe: der braune und der mit purpurnem Rand) — je Gestalt
+            // trägt die Hälfte eine CP-Morphe (der Anteil der Morphen ohne Zahl der Quelle: ½), ihr Ton aus der Liste der Art `fx.cp`
+            // (die Farbe, die die Absorption übrig lässt: 565 nm → pink, ~585 → purpur, ~610 → blau).
+            cp: fx.cp && IR() < 0.5 ? fx.cp[Math.floor(IR() * fx.cp.length)] : null,
             windGain: 0,
         };
     }
