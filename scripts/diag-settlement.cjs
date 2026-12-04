@@ -28,7 +28,7 @@ const {
 const { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE, stadtStand, standUrteil, standSelbsttest, STAND, planKosten, planUrteil, planSelbsttest, PLAN } = require("./lib/stadt-proben.cjs"); // prettier-ignore
 const { verkehrsnetzProben } = require("./lib/verkehrsnetz-proben.cjs");
 const { raumFunktion, raumUrteil, raumSelbsttest } = require("./lib/raum-proben.cjs");
-const { losProben, huelleProben, wurfProben, brandwandProben, kernMutante, kernAusText } = require("./lib/los-proben.cjs");
+const { losProben, huelleProben, wurfProben, brandwandProben, kernMutante, kernAusText, loseVon, loseUrteil, LOSE_FAELLE } = require("./lib/los-proben.cjs");
 const {
     gassenGefaelle,
     erdbauMedian,
@@ -1780,6 +1780,30 @@ const FIXTURES = [
     { seed: 7, nH: 12 },
     { seed: 12345, nH: 6 },
 ];
+// DAS GOLDEN DER SIEDLUNG (Teil N und `--nur-golden`): EINGEFROREN — gemintet NUR wenn die Datei fehlt (Taille-Disziplin); je Fixture
+// der Fingerabdruck des Exports byte-treu. `plans`: je Schlüssel der Export
+const GOLDEN_PRAEGEN = "node scripts/diag-settlement.cjs --nur-golden --praegen";
+function siedlungGolden(plans) {
+    if (!fs.existsSync(goldenFile)) {
+        fs.mkdirSync(goldenDir, { recursive: true });
+        const golden = {};
+        for (const dp of FIXTURES) {
+            const key = JSON.stringify(dp);
+            golden[key] = { sha256: fingerprint(plans[key]), slots: plans[key].slots.length, name: plans[key].name, groesse: plans[key].groesse };
+        }
+        jsonSchreiben(goldenFile, golden, 4, "\n");
+        console.log(`  🧊 Golden GEMINTET (${goldenFile}) — ab jetzt EINGEFROREN.`);
+    }
+    const golden = jsonLesen(goldenFile);
+    for (const dp of FIXTURES) {
+        const key = JSON.stringify(dp);
+        check(
+            `GOLDEN byte-treu fuer ${key} (${golden[key]?.slots} Slots · „${golden[key]?.name}")`,
+            !!golden[key] && golden[key].sha256 === fingerprint(plans[key]),
+            !golden[key] ? "Golden fehlt" : golden[key].sha256 === fingerprint(plans[key]) ? fingerprint(plans[key]).slice(0, 12) : `siedlung.json ${key}: ${golden[key].sha256.slice(0, 12)} → ${fingerprint(plans[key]).slice(0, 12)} (${plans[key].slots.length} Slots) — neu prägen nur mit Ursache im Commit: ${GOLDEN_PRAEGEN}`
+        );
+    }
+}
 
 // ===== TEIL ZW (markt-planum 3, Leiter mensch.netz.verkehr): DER ZWICKEL GEHÖRT ZUM PLATZ — je Stadt der Plan v2 (fachwerk `ortPlan`),
 // sein Erdbau wie die Welt ihn liest (gelaende-core `hoehe` über `erdbauNormal`): jede Zelle des Gitters (ZWICKEL.schrittM) bis
@@ -1939,6 +1963,23 @@ hauptLauf(async () => {
     const FC = studioKern("fachwerk-core.js", "__fachwerkCore");
     // die Bau-Typen der EINEN Grammatik: die Zeilen des Bau-Gesetzes (BAU_NUTZUNG) und die Rollen davor (die Kirche, der Palas, die Scheune)
     const breiteRollen = [...Object.keys(FC.BAU_NUTZUNG), "kirche", "burg", "scheune"];
+    // DIE GOLDENS ALLEIN (`--nur-golden [--praegen]`, < 2 s): das Golden der Siedlung (Teil N) und das der Lose (H2, `loseUrteil`) — Glied
+    // der Vorab-Statik und damit Reflex am heißen Tausch (werkbank `tausch`): ein Schnitt am Setzer nennt seine gekippten Goldens beim
+    // Namen, bevor er auf die Linie geht (4.12.: ein Siedlungs-Schnitt trug 7 rote Goldens auf die Linie, der Autor erfuhr es danach).
+    // `--praegen` legt beide neu an (die Datei fällt, der Lauf mintet) — nur mit der Ursache im Commit
+    if (process.argv.includes("--nur-golden")) {
+        const t0 = Date.now();
+        if (process.argv.includes("--praegen")) for (const d of [goldenFile, loseGolden.datei]) fs.rmSync(d, { force: true });
+        siedlungGolden(Object.fromEntries(FIXTURES.map((dp) => [JSON.stringify(dp), FC.exportSettlement(dp)])));
+        if (!fs.existsSync(loseGolden.datei)) {
+            loseGolden.schreiben(loseVon(FC));
+            console.log(`  🧊 Golden der Lose GEMINTET (${loseGolden.datei}) — ab jetzt EINGEFROREN.`);
+        }
+        const v = loseUrteil(loseVon(FC), loseGolden.lesen());
+        const n = v.los.length + v.huelle.length;
+        check(`GOLDEN der Lose byte-treu (siedlung-lose.json, ${LOSE_FAELLE.length} Fälle)`, !n, n && `siedlung-lose.json: ${n} Häuser anders — ${v.los.concat(v.huelle).slice(0, 3).join(" · ")} — neu prägen nur mit Ursache im Commit: ${GOLDEN_PRAEGEN}`); // prettier-ignore
+        wandEnde(errs, `DIE GOLDENS DER SIEDLUNG (siedlung.json, siedlung-lose.json) · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    }
 
     // ===== SELBST-TEST =====
     if (SELBSTTEST) {
@@ -2852,31 +2893,7 @@ hauptLauf(async () => {
             );
         }
 
-        // Golden: EINGEFROREN — gemintet NUR wenn die Datei fehlt (Taille-Disziplin).
-        if (!fs.existsSync(goldenFile)) {
-            fs.mkdirSync(goldenDir, { recursive: true });
-            const golden = {};
-            for (const dp of FIXTURES) {
-                const key = JSON.stringify(dp);
-                golden[key] = {
-                    sha256: fingerprint(plans[key]),
-                    slots: plans[key].slots.length,
-                    name: plans[key].name,
-                    groesse: plans[key].groesse,
-                };
-            }
-            jsonSchreiben(goldenFile, golden, 4, "\n");
-            console.log(`  🧊 Golden GEMINTET (${goldenFile}) — ab jetzt EINGEFROREN.`);
-        }
-        const golden = jsonLesen(goldenFile);
-        for (const dp of FIXTURES) {
-            const key = JSON.stringify(dp);
-            check(
-                `GOLDEN byte-treu fuer ${key} (${golden[key]?.slots} Slots · „${golden[key]?.name}")`,
-                !!golden[key] && golden[key].sha256 === fingerprint(plans[key]),
-                golden[key] ? fingerprint(plans[key]).slice(0, 12) : "Golden fehlt"
-            );
-        }
+        siedlungGolden(plans);
     }
 
     // ===== U6c: SNAP-/BRANDWAND-PROBE — die EINE Wahrheit, zwei Leser =====
