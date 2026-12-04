@@ -1,0 +1,53 @@
+{
+ "leiter": "leben.wasser.rhythmen",
+ "sprosse": 4,
+ "sha": "20ff768eb4faeb9f847f038f1716b23386829a8e",
+ "gelandet": false,
+ "datum": "2026-12-04T19:22:29.347Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "-30.0,-98.3",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "ueber_zeit_feld_zeitreihen_abw_pct": 43.51
+  },
+  "soll": [
+   {
+    "wort": "ueber_zeit_feld_zeitreihen_abw_pct",
+    "richtung": "≤",
+    "soll": 50,
+    "einheit": "%"
+   }
+  ],
+  "richter": "44f9a763542a",
+  "wort": "plan/worte.json",
+  "wo": "-30.0,-98.3",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 3,
+  "zeile": "GRÜN leben.wasser.rhythmen S4: ueber_zeit_feld_zeitreihen_abw_pct 43.51 (≤ 50) · am Ort -30.0,-98.3",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 10, wald 2, horizont 12, tore 10, wesen 10, spielZeit 27 s)",
+  "fenster": {
+   "bild_p95_ms": 773.04,
+   "bild_max_ms": 8360.29,
+   "bilder": 110,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 10, wald 2, horizont 12, tore 10, wesen 10, spielZeit 27 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 10, wald 2, horizont 12, tore 10, wesen 10, spielZeit 27 s)",
+    "Neu-Laden vor 51.9 s"
+   ],
+   "vram_mb": 126.4,
+   "heap_mb": 292.4
+  }
+ }
+}
