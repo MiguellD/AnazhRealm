@@ -1,0 +1,43 @@
+{
+ "leiter": "erleben.kopplung.wahrnehmung",
+ "sprosse": 3,
+ "sha": "d87fd93aa066abd39ab8e23ce54f9449685d5d3a",
+ "gelandet": false,
+ "datum": "2026-12-04T13:19:22.921Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "blumen"
+ },
+ "tafel": {
+  "masse": {
+   "bestaeubungMinusProzent": 34.82,
+   "saftmalAnteil": 1,
+   "saaten": 50
+  },
+  "soll": [
+   {
+    "wort": "bestaeubungMinusProzent",
+    "richtung": "≥",
+    "soll": 30
+   },
+   {
+    "wort": "saftmalAnteil",
+    "richtung": "≥",
+    "soll": 0.6
+   },
+   {
+    "wort": "saaten",
+    "richtung": "≥",
+    "soll": 50
+   }
+  ],
+  "richter": "b61f152e3f46",
+  "zeile": "GRÜN erleben.kopplung.wahrnehmung S3: bestaeubungMinusProzent 34.82 (≥ 30) · saftmalAnteil 1 (≥ 0.6) · saaten 50 (≥ 50) · am Ort blumen · so seit 480 s · Akt 1304 folge",
+  "quelle": "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)"
+ },
+ "preis": {
+  "fehlt": "richter-akte.cjs fehlt: BUCHE-2 BRUCH: punkte.cjs exportiert kein REFERENZ_RUHE_BAND — die Last am Preis hätte keinen Maßstab"
+ }
+}

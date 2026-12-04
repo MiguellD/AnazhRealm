@@ -11350,6 +11350,31 @@ async function selbsttest(o = {}) {
                 !tafelReisst({ masse: { a: 2 }, soll: [{ wort: "a", richtung: "≤", soll: 2 }] }).length && tafelReisst({ masse: {}, soll: [{ wort: "a", richtung: "≥", soll: 1 }] }).join() === "a",
             JSON.stringify([B && B.datei, faelle.filter(([, t, re]) => !re.test(t)).map(([n, t]) => n + ": " + t), still]));
     }
+    // DER PFAD DES PREISES DER STEHENDEN WELT ALS PROZESS (4.12., die erste Tafel-Akte der 4496: „Preis FEHLT: richter-akte.cjs fehlt:
+    // BUCHE-2 BRUCH: punkte.cjs exportiert kein REFERENZ_RUHE_BAND“ — das Verb lud richter-akte.cjs → buche-2 → diese Datei, ehe ihre
+    // Exporte standen; im Selbsttest selbst stehen sie längst, darum fährt der Fall den Pfad als EIGENEN Prozess): welt-preis an einem
+    // Port ohne Werkbank fällt am Tor beim Namen (nie am Werkzeug), und buche-2 --trocken urteilt eine Tafel-Akte mit dem Preis in der
+    // Form des passiven welt-preis an beiden Geräten (kein BRUCH, kein „Preis fehlt“)
+    {
+        const wp = spawnSync(process.execPath, [path.join(DIR, "punkte.cjs"), "welt-preis", "--port", "1", "--geraet", "gtx"], { encoding: "utf8", timeout: 120000, windowsHide: true });
+        const z = String(wp.stdout || "").trim().split(/\r?\n/).filter((x) => x.startsWith("{")).pop();
+        const W = (() => { try { return JSON.parse(z); } catch (_e) { return null; } })(); // prettier-ignore
+        const karte = JSON.parse(fs.readFileSync(path.join(KOORD, "vision", "meisterkarte-2.json"), "utf8"));
+        const L = karte.gruppen.flatMap((g) => g.kriterien).find((k) => k.id === "erleben.bild.kamera") || karte.gruppen[0].kriterien[0];
+        const n = (Number(L.heute) || 0) + 1, S = L.sprossen.find((s) => s.nr === n);
+        const sha = "4f2d3bef07209d6c04d9a5d21db87648882b97e4", d = path.join(tmp, "preis-pfad");
+        fs.mkdirSync(d, { recursive: true });
+        const P = { bild_p95_ms: 21.4, bild_max_ms: 48, vram_mb: 200, heap_mb: 400, bilder: 1100, sekunden: 20, tor: { vor: { ruhig: true }, nach: { ruhig: true } }, ruhe: { ruhig: true, sek: 3.1 }, loop: "lief", quelle: "passiv (Selbsttest)" }; // prettier-ignore
+        const akte = { leiter: L.id, sprosse: n, sha, datum: "2026-12-04T13:56:00Z", soll: S ? S.richter : "", nerv: { quelle: "Selbsttest" },
+            geraete: ["Radeon 890M", "GTX 1060"].map((g) => ({ geraet: g, richter: { wert: "GRÜN " + L.id + " S" + n + ": …", urteil: "GRÜN" }, preis: P })) }; // prettier-ignore
+        fs.writeFileSync(path.join(d, L.id + "." + n + "." + sha.slice(0, 8) + "-tafel.json"), JSON.stringify(akte, null, 1));
+        const b2 = spawnSync(process.execPath, [path.join(KOORD, "vision", "buche-2.cjs"), "--akten", d, "--karte", path.join(KOORD, "vision", "meisterkarte-2.json"), "--trocken"], { encoding: "utf8", timeout: 120000, windowsHide: true }); // prettier-ignore
+        const zeile = String(b2.stdout || "").split(/\r?\n/).find((x) => x.includes(L.id + " S " + n + ":")) || "";
+        pruef("PREIS-PFAD ALS PROZESS: welt-preis lädt richter-akte → buche-2 → punkte.cjs mit stehenden Exporten (am Port ohne Werkbank fehlt der Preis am Tor, nie am Werkzeug); buche-2 --trocken urteilt den passiven Preis an beiden Geräten ohne BRUCH",
+            !!W && !!W.fehlt && !/richter-akte|BRUCH|REFERENZ_RUHE_BAND/.test(W.fehlt) && /keine Werkbank lauscht|kein Adapter|kein Preis-Gerät/.test(W.fehlt) &&
+                b2.status === 0 && !/BRUCH/.test(String(b2.stdout) + String(b2.stderr)) && /: PUNKT — Richter GRÜN und Preis .*GRÜN an beiden Geräten/.test(zeile) && !/fehlt/i.test(zeile),
+            JSON.stringify([W, b2.status, zeile.slice(0, 240), String(b2.stderr || "").split("\n").filter((x) => /BRUCH|Error/.test(x)).slice(0, 2)]));
+    }
     // DIE WORTLISTE (worteAus, Koordinator 4.12. 13:06; die Einheit: planet 4.12.): der Name vor dem Vergleich ohne Füllwörter, die
     // Einheit als Endung und im Feld (eine Länge Erd-…, Spiel-… nur wenn der Teil es sagt), ±x → _abw, a–b → _min/_max, „0 Name“ → ≤ 0,
     // „kein Name > x“ → Name ≤ x;
@@ -11652,6 +11677,11 @@ if (require.main === module) {
     const [verb, ...rest] = process.argv.slice(2);
     const o = opts(rest);
     (async () => {
+        // DIE EXPORTE STEHEN, EHE EIN VERB LÄUFT (4.12., die erste Tafel-Akte der 4496: „Preis FEHLT: richter-akte.cjs fehlt: BUCHE-2
+        // BRUCH: punkte.cjs exportiert kein REFERENZ_RUHE_BAND“): dieser Block steht VOR `module.exports`; ein Verb, das vor seinem
+        // ersten await vision/richter-akte.cjs lädt (welt-preis), ließ buche-2 die halb geladene Datei lesen. EIN Takt, dann gilt der
+        // Rest der Datei — für jedes Verb, nicht nur für run (dort stand derselbe Takt einzeln)
+        await Promise.resolve();
         if (verb === "run" && !o.trocken && !process.env.PUNKTE_LAEUFER_WACHE) process.exitCode = (await laeuferWache(process.argv.slice(2))).code;
         else if (verb === "run") (wacheFolgen(), await run(o));
         else if (verb === "halter") await halter(o);
