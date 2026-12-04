@@ -1360,13 +1360,16 @@ class AnazhRealm_feld_leben {
                 // den Ort zur Zeit (`planet-ort`: EIN Auftrag, die Zeit ist sein Parameter), liegt dort Meer, sagt es der Satz und
                 // gebiert nichts; sonst führt die EINE Tür in die Welt des Orts (`_reiseBetreten`). An der Lage des Ankers (heute)
                 // gibt es nur die Heimat. Ein System-Akt der Konsole, nie eine Op der DSL (die KI trägt den Spieler nicht fort).
-                example: "reise <Breite> <Länge> [<Zeit in Ma>]",
-                re: /^reise\s+(-?\d{1,3}(?:[.,]\d+)?)\s*°?\s*([NS])?\s+(-?\d{1,3}(?:[.,]\d+)?)\s*°?\s*([OEW])?(?:\s+(-?\d{1,4}))?$/i,
+                // DIE ZEIT IN JAHREN (Karte 2 planet.zeit.klimageschichte#1): die Zeit trägt eine Einheit — „a“ Jahre, „ka“ Jahrtausende,
+                // ohne oder „ma“ Millionen Jahre („reise 47 8 100 a“: derselbe Ort nach hundert Jahren der Treibhaus-Drift)
+                example: "reise <Breite> <Länge> [<Zeit in Ma | n a | n ka>]",
+                re: /^reise\s+(-?\d{1,3}(?:[.,]\d+)?)\s*°?\s*([NS])?\s+(-?\d{1,3}(?:[.,]\d+)?)\s*°?\s*([OEW])?(?:\s+([+-]?\d{1,9})\s*(a|ka|ma)?)?$/i,
                 run: (m, append) => {
                     const zahl = (s) => Number(String(s).replace(",", "."));
                     const breite = Math.round(zahl(m[1]) * (/s/i.test(m[2] || "") ? -1 : 1) * 100) / 100;
                     const laenge = Math.round(zahl(m[3]) * (/w/i.test(m[4] || "") ? -1 : 1) * 100) / 100;
-                    const zeitMa = m[5] ? Number(m[5]) : 0;
+                    const einheit = { a: 1e6, ka: 1e3, ma: 1 }[String(m[6] || "ma").toLowerCase()];
+                    const zeitMa = m[5] ? Number(m[5]) / einheit : 0;
                     if (!(Math.abs(breite) <= 90 && Math.abs(laenge) <= 180 && zeitMa >= -4000 && zeitMa <= 1000)) {
                         append(["chat.befehl.reise.form"]);
                         return null;
@@ -1426,6 +1429,20 @@ class AnazhRealm_feld_leben {
                                 append(["chat.befehl.reise.nicht", { grund: String(r.reason) }]);
                                 return;
                             }
+                            // DIE REISE IN DIE JAHRE (Karte 2 planet.zeit.klimageschichte#1): führt sie nach der Gegenwart in die
+                            // Jahre der Treibhaus-Drift (bis 10 ka), misst der Planet-Faden die Drift seines Gesetzes über 100 a an 48
+                            // Orten und 20 Küsten (`planet-drift`) — der Sprossen-Nerv nennt Wärme, Schneegrenze und Küste
+                            if (zeitMa > 0 && zeitMa <= 0.01)
+                                this._planetAuftrag({ type: "planet-drift", samen, jahre: 100 }, "Satz").then(
+                                    (d) =>
+                                    this._sprosse("planet.zeit.klimageschichte", 1, [
+                                        { wort: "dT100aGrad", wert: d.dTGrad, richtung: "≥", soll: 2 },
+                                        { wort: "schneegrenzeDeltaM", wert: d.schneegrenzeDeltaErdM, richtung: "≥", soll: 210 },
+                                        { wort: "schneegrenzeDeltaM", wert: d.schneegrenzeDeltaErdM, richtung: "≤", soll: 390 },
+                                        { wort: "kuesteJeSoll", wert: d.kuesteJeSoll, richtung: "≥", soll: 0.75 },
+                                        { wort: "kuesteJeSoll", wert: d.kuesteJeSoll, richtung: "≤", soll: 1.25 },
+                                    ], samen, d) // prettier-ignore
+                                );
                             const O = globalThis.__gelaendeCore.ortGesetz(r.ort);
                             append([
                                 "chat.befehl.reise.ziel",
