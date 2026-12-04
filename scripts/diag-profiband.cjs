@@ -765,12 +765,14 @@ function ferneWand(A) {
         const b = { x: 30, y: 1.5, z: 30, s: 1.1, rot: 0.3, vorlage: 0, o: 0.1, f: [1, 1, 1], gx: 0.05, gz: -0.02 };
         // zwei Büschel, das zweite trägt die Vorlage des Blocks: seine Ebene des Gesetzes steht im Block, nie die des ersten
         const hang = new Float32Array([0.5, 0.5, 0.031, -0.017]);
-        const B = w._nahWieseFernBlock({ bloecke: [], hang, ...w._nahWieseKachelDaten(2, 2, [{ ...b, vorlage: 1, o: 0.05 }, b], 12) }, 0, { flat: {}, fern: [{ lokal: new G.THREE.Matrix4() }] }); // prettier-ignore
+        const ufer = new Float32Array([1.5, 4.25]); // die Grenze am Ufer je Büschel (`_wieseUferGrenze`, siedlungslage#1): der Block trägt die seines Büschels
+        const B = w._nahWieseFernBlock({ bloecke: [], hang, ufer, ...w._nahWieseKachelDaten(2, 2, [{ ...b, vorlage: 1, o: 0.05 }, b], 12) }, 0, { flat: {}, fern: [{ lokal: new G.THREE.Matrix4() }] }); // prettier-ignore
         const M = B.matrizen[0];
         if (M[3] !== 0 || M[7] !== 0 || M[11] !== 0 || M[15] !== 1)
             affin = `vierte Zeile ${[M[3], M[7], M[11], M[15]].join(" ")}`;
         else if (B.hang?.[0] !== hang[2] || B.hang?.[1] !== hang[3])
             affin = `die Ebene des Gesetzes ${[...(B.hang || [])].join(" ")} statt ${hang[2]} ${hang[3]}`;
+        else if (B.ufer?.[0] !== ufer[1]) affin = `die Grenze am Ufer ${[...(B.ufer || [])].join(" ")} statt ${ufer[1]}`;
     } catch (e) {
         affin = e.message;
     }
