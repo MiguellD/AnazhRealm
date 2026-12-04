@@ -864,11 +864,24 @@ class AnazhRealm_siedlung_wege {
         // die getretene Erde (Kanal 0 +) trägt den Saum des Tritts außerhalb ihrer Kante (`_wegeFormGewicht` `aussen`)
         const erde = f.kanal === 0 && wert > 0;
         const aussen = erde ? Math.max(WK.saum.aussenM, rand) : rand;
-        const ausdehnung = AnazhRealm._wegeFormRadius(f) + Math.max(aussen, fahrRand - (fahr ? fahr.saum || 0 : 0));
-        const minX = Math.min(f.ax, f.bx) - ausdehnung;
-        const maxX = Math.max(f.ax, f.bx) + ausdehnung;
-        const minZ = Math.min(f.az, f.bz) - ausdehnung;
-        const maxZ = Math.max(f.az, f.bz) + ausdehnung;
+        const rest = Math.max(aussen, fahrRand - (fahr ? fahr.saum || 0 : 0));
+        let [hx, hz] = Array(2).fill(AnazhRealm._wegeFormRadius(f) + rest);
+        // DER KASTEN MALT NUR SEIN BAND (auge 7, same.preis): die Texel, deren Mitte im gedrehten Kasten samt seinem weichen Rand
+        // liegt — je Zeile die Spanne, in der |u| ≤ ex + r und |v| ≤ ez + r (u, v sein Rahmen, `_wegeFormAbstand`); außerhalb ist
+        // das Gewicht 0, die Bytes bleiben dieselben. Bis hier ging der Maler das Quadrat um seinen Umkreis (2 · √(ex² + ez²) je
+        // Achse): an der Meister-Welt trugen die Äcker (lange Streifen der Flur, gedreht) 95–99 % der Mal-Zeit eines Orts —
+        // 1,1–1,8 s je Plan und Stufe —, 3,3-mal so viele Texel wie ihr umschließendes Rechteck. Profi-Band: Unity integriert
+        // Lade-Arbeit im Haupt-Faden 2–10 ms je Bild (Application.backgroundLoadingPriority Low/Normal), 50 ms unter dem Ladeschirm.
+        let kz = null;
+        if (f.typ === "kasten") {
+            const [co, si, ri] = [Math.cos(f.phi || 0), Math.sin(f.phi || 0), f.halb + (f.saum || 0) + rest];
+            kz = { co, si, eu: f.ex + ri, ev: f.ez + ri };
+            [hx, hz] = [Math.abs(co) * kz.eu + Math.abs(si) * kz.ev, Math.abs(si) * kz.eu + Math.abs(co) * kz.ev];
+        }
+        const minX = Math.min(f.ax, f.bx) - hx;
+        const maxX = Math.max(f.ax, f.bx) + hx;
+        const minZ = Math.min(f.az, f.bz) - hz;
+        const maxZ = Math.max(f.az, f.bz) + hz;
         const i0 = Math.max(c ? c[0] : 1, Math.floor((minX - x0w) / t));
         const i1 = Math.min(c ? c[1] : N - 2, Math.ceil((maxX - x0w) / t));
         const j0 = Math.max(c ? c[2] : 1, Math.floor((minZ - z0w) / t));
@@ -892,7 +905,28 @@ class AnazhRealm_siedlung_wege {
         const KN = WK.kanaele;
         for (let j = j0; j <= j1; j++) {
             const pz = z0w + (j + 0.5) * t;
-            for (let i = i0; i <= i1; i++) {
+            let [ia, ib] = [i0, i1];
+            if (kz) {
+                // die Spanne der Zeile: co · rx ∈ [si · rz ± eu], si · rx ∈ [−co · rz ± ev] (rx, rz zur Mitte), ein Texel Spiel
+                const rz = pz - f.az;
+                let lo = -Infinity;
+                let hi = Infinity;
+                for (let s = 0; s < 2; s++) {
+                    const k = s ? kz.si : kz.co;
+                    const m = s ? -kz.co * rz : kz.si * rz;
+                    const e = s ? kz.ev : kz.eu;
+                    if (Math.abs(k) > 1e-9) {
+                        const a = (m - e) / k;
+                        const b = (m + e) / k;
+                        lo = Math.max(lo, Math.min(a, b));
+                        hi = Math.min(hi, Math.max(a, b));
+                    } else if (Math.abs(m) > e) lo = Infinity;
+                }
+                if (!(lo <= hi)) continue;
+                ia = Math.max(i0, Math.floor((f.ax + lo - x0w) / t - 0.5) - 1);
+                ib = Math.min(i1, Math.ceil((f.ax + hi - x0w) / t - 0.5) + 1);
+            }
+            for (let i = ia; i <= ib; i++) {
                 const px = x0w + (i + 0.5) * t;
                 const q = AnazhRealm._wegeFormGewicht(f, px, pz, rand, aussen);
                 if (!(q > 0)) continue;
