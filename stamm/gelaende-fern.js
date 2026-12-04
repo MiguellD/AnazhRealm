@@ -804,6 +804,7 @@ class AnazhRealm_gelaende_fern {
             teile: new Float32Array(off * 8).fill(NaN),
             jahr: new Float32Array(off * 8), // die Teile des Jahrs je Punkt (w21-laub-jahr-fern, `_fernRingSchreibe`)
             krone: new Float64Array(off).fill(-Infinity), // die Krone der Füll-Edits in der Masche (`fernKrone`, bauen.K4)
+            dach: new Float64Array(off), // das Dach des Walds je Punkt (B5: Höhe des Bestands × Deckung im Blick, der Fern-Faden)
             nass: new Uint8Array(off), // je Punkt: trägt der Boden dort Wasser
             // die Bestellung: der nächste Index (`auftrag`), die Scheiben im Flug, die Antworten vor dem Einhängen
             auftrag: 0,
@@ -859,13 +860,13 @@ class AnazhRealm_gelaende_fern {
 
     // Der Auftrag an den Faden (auch die Linse `diag-kamm-krone` rechnet mit ihm): der Anker, die Augen, das Band, der Same
     // und der Stand des Walds, die Auto-Arten des Buchs und die Krone jeder Art. `fenster` überschreibt (azVon/azBis).
-    _kammKroneAuftrag(ax, az, fenster) {
+    _kammKroneAuftrag(ax, az, augeY, fenster) {
         const K = AnazhRealm.KAMM_KRONE;
         return Object.assign(
             {
                 ax,
                 az,
-                augen: K.augen,
+                augeY,
                 dVon: AnazhRealm.SCATTER.outerM,
                 dBis: K.dBis,
                 azN: K.azN,
@@ -925,8 +926,17 @@ class AnazhRealm_gelaende_fern {
         if (kk.mesh) this._kammKroneSaison(kk);
         if (kk.flug || !st._weltbildDa || !fr.ready) return;
         const K = AnazhRealm.KAMM_KRONE;
-        if (!kk.anker || kk.anker[0] !== fr.anchorX || kk.anker[1] !== fr.anchorZ) {
-            kk.anker = [fr.anchorX, fr.anchorZ];
+        // DER ANKER IST AUCH DIE HÖHE DES AUGES (B5): steigt oder sinkt die Kamera um ein Quantum des Ankers (`anchorQuant`, dasselbe
+        // Maß, um das sie seitwärts den Ring neu legt), fragt der Umriss neu — er gilt dem Blick, der ihn sieht
+        const augeY = this._fernAugeY();
+        const q = AnazhRealm.FERN_RING.anchorQuant;
+        if (
+            !kk.anker ||
+            kk.anker[0] !== fr.anchorX ||
+            kk.anker[1] !== fr.anchorZ ||
+            Math.abs(augeY - kk.anker[2]) > q
+        ) {
+            kk.anker = [fr.anchorX, fr.anchorZ, augeY];
             kk.sektoren = new Array(K.sektoren).fill(null);
         }
         // der nächste Sektor: der offene mit dem kleinsten Winkel zum Blick der Kamera
@@ -950,7 +960,7 @@ class AnazhRealm_gelaende_fern {
         const gen = kk.gen;
         const fenster = { azVon: wahl * breite, azBis: (wahl + 1) * breite, azN: Math.round(K.azN / K.sektoren) };
         kk.flug = true;
-        this._fernAuftrag("kamm", this._kammKroneAuftrag(anker[0], anker[1], fenster))
+        this._fernAuftrag("kamm", this._kammKroneAuftrag(anker[0], anker[1], anker[2], fenster))
             .then((a) => {
                 if (st.kammKrone !== kk || kk.gen !== gen) return;
                 kk.flug = false;
@@ -1251,6 +1261,7 @@ class AnazhRealm_gelaende_fern {
         const c = new THREE.Color();
         const rinde = [];
         const wirft = [];
+        const hoehe = [];
         for (const art of ["baum_kiefer", "baum_tanne", "baum_eiche", "baum_birke", "baum_erle"]) {
             const a = this._phytoArt(art);
             const d = a && globalThis.__phytoCore.artPhaenotyp(a.rec.s, a.rec);
@@ -1258,8 +1269,10 @@ class AnazhRealm_gelaende_fern {
             c.setHex(d.barkB);
             rinde.push([c.r, c.g, c.b]);
             wirft.push(d.conifer ? 0 : 1);
+            if (!(d.hoeheM > 0)) throw new Error("Fern-Farbe: die Wipfel-Höhe fehlt für " + art);
+            hoehe.push(d.hoeheM); // die Höhe des Dachs (B5, phyto-core `forestDachHoehe`): dieselbe Zahl wie die Kamm-Krone
         }
-        return (this._fernJahrArt = { rinde, wirft });
+        return (this._fernJahrArt = { rinde, wirft, hoehe });
     }
 
     // Die Saison der laufenden Phase als {r, g, b} (der CPU-Spiegel von `uSeasonMul`, `_saisonMul` ist die EINE Formel).
@@ -1746,8 +1759,17 @@ class AnazhRealm_gelaende_fern {
             const sp = fr.flussSp[g];
             if (c > 0 && sp === sp) y += (sp - y) * c;
         }
+        // DAS DACH DES WALDS (B5): jenseits des Karten-Horizonts (`SCATTER.outerM`, dort enden die Bäume und ihre Karten) steht
+        // der Ring um die Höhe des Bestands × seine Deckung im Blick über dem Boden (`fr.dach`, der Fern-Faden) — über denselben
+        // Saum wie das Kronendach der Farbe (`KARTEN_HORIZONT_SAUM_M`, `_fernKroneOhneWald`). Die Kamm-Krone stellt auf ihm die
+        // Kronen, die über das Dach in den Himmel ragen; jenseits 8 km trägt das Feld dasselbe Dach.
+        if (!wet) y += fr.dach[g] * AnazhRealm._fernDachRampe(p.rad);
         if (p.row === 0) y -= F.saumDrop;
         return y;
+    }
+    // die Höhe des Auges (die Kamera der Welt): Ring, Feld und Kamm-Krone rechnen ihr Dach im Blick von ihr (B4/B5)
+    _fernAugeY() {
+        return this.state.camera.getWorldPosition(this._fernAuge || (this._fernAuge = new THREE.Vector3())).y;
     }
 
     // DIE NÄSSE DER FERNE (K16, die Naht: dieselbe Höhe UND dasselbe Wasser aus EINEM Gesetz): ein Punkt mit der Gesetzes-
@@ -2247,6 +2269,7 @@ class AnazhRealm_gelaende_fern {
                 zone,
                 ax: fr.anchorX,
                 az: fr.anchorZ,
+                augeY: this._fernAugeY(), // das Dach im Blick (B5)
                 deckZoneRad: fr.deckZoneRad,
                 memo: this._fernMemoGen | 0,
             },
@@ -2364,7 +2387,7 @@ class AnazhRealm_gelaende_fern {
         const G = globalThis.__gelaendeCore;
         const TS = G.SPIEGEL_TEILE;
         const setze = (g, a, k) => {
-            for (const f of ["law", "schutt", "nassY", "flussC", "flussSp", "krone"]) fr[f][g] = a[f][k];
+            for (const f of ["law", "schutt", "nassY", "flussC", "flussSp", "krone", "dach"]) fr[f][g] = a[f][k];
             fr.spiegelTeile.set(a.spiegelTeile.subarray(k * TS, k * TS + TS), g * TS);
             fr.gezeitPunkt[g] = G.spiegelMitGezeit(a.spiegelTeile, k * TS) ? 1 : 0;
             fr.teile.set(a.teile.subarray(k * 8, k * 8 + 8), g * 8);
@@ -2849,16 +2872,22 @@ AnazhRealm.ZELL_RAEUMEN = Object.freeze({ zuwachs: 256, nachMs: 2000, jeTakt: 51
 // `nachM` Wanderung des Ankers, das Gitter in Aufträgen à `zeilenJeAuftrag` Zeilen (514² Rufe des Gesetzes, 2,25 µs je Ruf:
 // 0,6 s im Feld-Faden); 0,5 MB auf der GPU (rg8).
 AnazhRealm.FERN_NEIGUNG = Object.freeze({ texelM: 31.25, nachM: 1000, zeilenJeAuftrag: 32 });
-// DIE KAMM-KRONE (ferne.K3, `_kammKroneTakt`): die Augen über dem Grund des Ankers, für die der Umriss gilt (m: der Spieler,
-// die Schulter der dritten Person, der Blick vom Hügel und vom Turm — ein Baum trägt, wenn er einem von ihnen den Himmel nimmt);
+// DIE KAMM-KRONE (ferne.K3, `_kammKroneTakt`): der Umriss gilt dem Auge der Kamera (B5, `_fernAugeY`, neu gefragt, wenn es um
+// ein Quantum des Ankers steigt oder sinkt — bis B5 vier feste Augen 2/25/60/120 m: ein Baum trug, wenn er einem von ihnen den Himmel nahm);
 // das Band bis `dBis` m (ab dem Karten-Horizont `SCATTER.outerM`, davor zeichnet der Wald selbst); `azN` Azimute im Marsch des
 // Kreises in `sektoren` Aufträgen (der Blick zuerst; Radeon-unabhängig gemessen am Gesetz: 76° ≈ 28 s im Faden, node);
 // Gesetzes (Faktor `marsch` ab 40 m), die Zone des Kamms ± `tiefeM` längs des Strahls, darin `hMax` die höchste Krone, die den
 // Kamm erreichen kann (das Band), `saumM` der Saum unter
 // dem Kamm, in dem eine Krone noch zählt (sie schließt die Linie unter der Lücke); `ellipse` Ecken je Umriss; die Saison
 // färbt in Stufen von `saisonSchritt` je Kanal (die Saison gerundet, `_kammKroneSaison`).
+// DIE RAMPE DES DACHS (B5) am Radius `rad` vom Anker: 0 diesseits des Saums vor dem Karten-Horizont, 1 jenseits — derselbe Saum
+// wie das Kronendach der Farbe (`_fernKroneOhneWald`). Leser: `_fernRingY` und die Linse des Rings.
+AnazhRealm._fernDachRampe = function (rad) {
+    const S = AnazhRealm.KARTEN_HORIZONT_SAUM_M;
+    const t = (rad - (AnazhRealm.SCATTER.outerM - S)) / S;
+    return t <= 0 ? 0 : t >= 1 ? 1 : t;
+};
 AnazhRealm.KAMM_KRONE = Object.freeze({
-    augen: Object.freeze([2, 25, 60, 120]),
     dBis: 6000,
     azN: 1024,
     marsch: 1.05,

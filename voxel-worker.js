@@ -5461,8 +5461,16 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr) {
     out[5] = b * k;
     if (jahr) {
         const J = fernJahr;
-        if (!J || !Array.isArray(J.rinde) || !Array.isArray(J.wirft) || J.rinde.length !== 5 || J.wirft.length !== 5)
-            throw new Error("Fern-Farbe: das Jahr der Arten fehlt im Auftrag (jahr: rinde · wirft)");
+        if (
+            !J ||
+            !Array.isArray(J.rinde) ||
+            !Array.isArray(J.wirft) ||
+            !Array.isArray(J.hoehe) ||
+            J.rinde.length !== 5 ||
+            J.wirft.length !== 5 ||
+            J.hoehe.length !== 5
+        )
+            throw new Error("Fern-Farbe: das Jahr der Arten fehlt im Auftrag (jahr: rinde · wirft · hoehe)");
         let dr = 0,
             dg = 0,
             db = 0,
@@ -5487,7 +5495,8 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr) {
         jahr[4] = rr * k;
         jahr[5] = rg * k;
         jahr[6] = rb * k;
-        jahr[7] = 0;
+        // die Höhe des Dachs (B5, phyto-core `forestDachHoehe`, m je Einheit Deckung — die Masche mittelt sie wie das Jahr)
+        jahr[7] = core.forestDachHoehe(FERN_KRONEN, J.hoehe);
     }
     return out;
 }
@@ -5643,11 +5652,15 @@ function kammKrone(msg) {
         return out;
     };
     const t0 = self.performance ? self.performance.now() : Date.now();
+    // DAS AUGE (B5): die Höhe der Kamera über dem Grund des Ankers — der Umriss gilt dem Blick, der ihn sieht (bis B5 vier feste
+    // Augen 2/25/60/120 m: aus 190 m sah die Kamera Kämme, die keines von ihnen trug)
+    if (!Number.isFinite(msg.augeY)) throw new Error("Kamm-Krone: das Auge fehlt im Auftrag (augeY)");
+    const grundY = law(msg.ax, msg.az);
     const r = pc.forestKammKronen({
         ax: msg.ax,
         az: msg.az,
-        grundY: law(msg.ax, msg.az),
-        augen: msg.augen,
+        grundY,
+        augen: [msg.augeY - grundY],
         dVon: msg.dVon,
         dBis: msg.dBis,
         azN: msg.azN,
@@ -5881,6 +5894,14 @@ function fernAuftrag(msg) {
         const teile = new Float32Array(n * 8).fill(NaN);
         const jahr = new Float32Array(n * 8); // die Teile des Jahrs je Punkt (`fernFarbeTeile` `jahr`)
         const krone = new Float64Array(n);
+        // DAS DACH DES PUNKTS (B5): die Höhe des Bestands × die Deckung im Blick vom Auge (`augeY`, eben gerechnet wie das Feld) —
+        // der Wirt hebt den Ring jenseits des Karten-Horizonts um sie (`_fernRingY`), `law` bleibt das Gesetz des Bodens
+        const dach = new Float64Array(n);
+        const pc = self.__phytoCore;
+        if (!pc || typeof pc.kroneImBlick !== "function" || !Number.isFinite(msg.augeY))
+            throw new Error(
+                "Fern-Ring: das Dach braucht die Krone im Blick und das Auge (phyto-core kroneImBlick · augeY)"
+            );
         const fl = { spiegel: NaN };
         const fuss = { ax: msg.ax, az: msg.az, ht: 0, hr: 0 };
         const deck = msg.deckZoneRad;
@@ -5917,8 +5938,10 @@ function fernAuftrag(msg) {
             const f = fernRingTeile(x, z, L, fuss, sh, msg.memo | 0);
             teile.set(f.subarray(0, 8), k * 8);
             jahr.set(f.subarray(8, 16), k * 8);
+            const hoch = msg.augeY - nass.y;
+            dach[k] = f[15] * pc.kroneImBlick(pc.WIND_ZAHLEN, f[6], hoch / Math.hypot(msg.rad[k], hoch), 1);
         }
-        const antwort = { law, voll, schutt, nassY, spiegel, spiegelTeile, flussC, flussSp, teile, jahr, krone };
+        const antwort = { law, voll, schutt, nassY, spiegel, spiegelTeile, flussC, flussSp, teile, jahr, krone, dach };
         return { antwort, transfer: Object.values(antwort).map((a) => a.buffer) };
     }
     if (msg.art === "feld") {
@@ -5966,18 +5989,21 @@ function fernAuftrag(msg) {
             let r = R[0];
             let g = R[1];
             let b = R[2];
+            let yD = y;
             if (!wet) {
                 fernFarbeTeile(px, y, pz, t, fuss, undefined, s, tj);
                 const vn = (msg.augeY - y) / Math.hypot(dist, msg.augeY - y);
                 r = kanal(0, sai.r, vn);
                 g = kanal(1, sai.g, vn);
                 b = kanal(2, sai.b, vn);
+                // DAS DACH DES FELDS (B5): die Fläche des Panoramas trägt den Wald wie der Ring (Höhe des Bestands × Deckung im Blick)
+                yD = y + tj[7] * pc.kroneImBlick(Z, t[6], vn, 1);
             }
-            daten[k * 4] = y;
+            daten[k * 4] = yD;
             daten[k * 4 + 1] = r;
             daten[k * 4 + 2] = g;
             daten[k * 4 + 3] = b;
-            if (y > hMax) hMax = y;
+            if (yD > hMax) hMax = yD;
         }
         return { antwort: { daten, hMax }, transfer: [daten.buffer] };
     }

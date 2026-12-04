@@ -1821,6 +1821,9 @@ class AnazhRealm {
             regt = true;
         }
         const soll = S.soll;
+        // LICHT WEG GEHT VOR (mensch.netz.stoffwechsel S1, `_lichtKarteWeg`): eine ERLOSCHENE Quelle verlässt die Karte am Anfang des
+        // Takts — vor dem Bau der neuen Mitte, vor dem halben Fleck, vor jedem Zugang —, im Budget des Takts; Licht hinzu darf warten
+        const weg = Z.g ? this._lichtKarteWeg(Z, S, soll, t0 + K.bauMs, LK) : null;
         // DIE NEUE MITTE im Hintergrund: erst die Höhen, dann die Quellen des Solls, je Bild bis zur Frist
         const cp = cam.position;
         // DIE MITTE SCHIEBT (nacht-licht-klasse, Gebot 7): steht ein Gitter, wartet die neue Mitte, bis kein Fleck halb steht
@@ -1926,7 +1929,7 @@ class AnazhRealm {
         // die Rechtecke [i0, j0, i1, j1], die hochladen, je Fleck eines — nie ihre Hülle: zwei Flecken an entgegengesetzten Rändern
         // trugen die Zellen dazwischen mit; `flaeche` ist ihre Summe
         const raender = [];
-        let flaeche = 0;
+        let flaeche = weg ? weg.zellen : 0;
         const dazu = (r4) => {
             if (!r4) return;
             raender.push(r4);
@@ -1978,6 +1981,58 @@ class AnazhRealm {
             Z.schriften++;
         }
         Z.msMax = Math.max(Z.msMax, performance.now() - t0);
+    }
+
+    // DIE ENTNAHME DER ERLOSCHENEN (Leser: `_lichtKarteTakt`, am Anfang des Takts): jeder Beitrag der Karte, dessen Quelle das Soll
+    // verließ, weil ihr Licht ERLOSCHEN ist (`_lichtErloschen`), reiht seinen Fleck mit −I VORN in die Aufträge (`Z.teil`, `weg`) und
+    // schreibt sie bis zur Frist des Takts und `zellenJeBild` — der Rest folgt im nächsten Takt, wieder zuerst. Ein halber Fleck
+    // derselben Quelle schreibt erst seinen Rest. Was das Soll nur durch Entfernung oder die Wahl des Pools verlässt, lebt (`S.lebt`,
+    // je Soll einmal gefragt) und bleibt im Unterschied nach der Nähe. Bis hier aß der Bau einer neuen Mitte die Frist des Takts, der
+    // Unterschied schrieb danach eine Zeile je Takt, und ein halber Fleck sperrte die Reihe: die getrennte Laterne trug nach einem
+    // Sprung bis 5 s Licht (Welt 2,−14, GTX). → { n, zellen } | null
+    _lichtKarteWeg(Z, S, soll, frist, LK) {
+        const K = AnazhRealm.LICHT_KARTE;
+        const lebt = S.lebt || (S.lebt = new Set());
+        const teil = Z.teil || (Z.teil = []);
+        const aus = { n: 0, zellen: 0 };
+        const lade = (f) => {
+            if (!f) return;
+            this._lichtKarteHalb(Z.g, LK.gitter.image.data, f.rand);
+            LK.gitter.needsUpdate = true;
+            aus.zellen += (f.rand[2] - f.rand[0] + 1) * (f.rand[3] - f.rand[1] + 1);
+        };
+        for (const [id, alt] of Z.beitrag) {
+            if (soll.has(id) || lebt.has(id)) continue;
+            if (!this._lichtErloschen(id, alt)) {
+                lebt.add(id);
+                continue;
+            }
+            for (let k = 0; k < teil.length; k++)
+                if (teil[k].s.q.id === id) (lade(this._lichtKarteFleck(Z.g, Z.mx, Z.mz, teil[k].s, teil[k].I, teil[k].j)), teil.splice(k--, 1)); // prettier-ignore
+            Z.beitrag.delete(id);
+            teil.unshift({ s: alt, I: -alt.I, j: null, weg: true });
+            aus.n++;
+        }
+        while (teil.length && teil[0].weg && aus.zellen < K.zellenJeBild && performance.now() < frist) {
+            const a = teil[0];
+            const f = this._lichtKarteFleck(Z.g, Z.mx, Z.mz, a.s, a.I, a.j, frist, null, K.zellenJeBild - aus.zellen);
+            lade(f);
+            if (f && f.weiter != null) {
+                a.j = f.weiter;
+                break;
+            }
+            teil.shift();
+        }
+        if (aus.zellen) Z.schriften++;
+        return aus.n || aus.zellen ? aus : null;
+    }
+
+    // ERLOSCHEN ist eine Quelle, deren Laterne an einer getrennten Leitung hängt (`_laterneDunkel`) oder deren Schaltplan sie jetzt
+    // löscht (Stärke 0, `_leuchtStaerke`) — nicht die, die nur fern ist. Ein Fenster (Kennung `{haus, fenster}`) fragt sein Haus.
+    _lichtErloschen(id, alt) {
+        const e = id && id.haus ? id.haus : id;
+        if (e && e._netz && this._laterneDunkel(e)) return true;
+        return !(this._leuchtStaerke(alt.q, 0, true) > 0);
     }
 
     // DER SCHUB DER MITTE (`_lichtKarteTakt`, Gebot 7: die Kosten am Weg, nie an der Zahl der Lichter): die neue Mitte (tx, tz)
