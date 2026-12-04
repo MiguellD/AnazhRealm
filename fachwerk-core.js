@@ -15997,7 +15997,7 @@
             if (lv !== null) slots[slots.length - 1].losVorn = lv;
             var gs = slots[slots.length - 1];
             if (gartenWo && gs.rolle === "gaertnerei") gs.ov = Object.assign({}, gs.ov, { garten: gartenWo }); // der Garten des Loses (`gartenWo`)
-            if (gartenFehlt && gs.rolle === "gaertnerei") gs.gartenFehlt = gartenFehlt; // was dem Urteil fehlte (laut beim Wirt)
+            if (gartenWo && gartenFehlt && gs.rolle === "gaertnerei") gs.gartenFehlt = gartenFehlt; // was dem HALBEN Urteil fehlte (laut beim Wirt); ohne beide (das Labor) kein Feld — der Wirt meldet dort „Urteil fehlt“
         }
         // die Mauer der Gestalt (das Layout) oder die des Schnitts (`schnittMauer`: der Schnitt einer Chronik vor MAUER_BIS, staedtisch)
         // die Kachel einer Stadt trägt die Mauer nur an ihren Rand-Kanten (`kachelMauer`), in der Zeit der Mauern
