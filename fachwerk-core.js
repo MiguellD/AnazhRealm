@@ -5792,7 +5792,10 @@
       if(B.innenTon===undefined){ const eY=(B.dims&&B.dims.eaveY)||6;                         // DER RAUM-TON einmalig aus der ECHTEN Fassade messen (AO-freies Fenster 2.6..eY) — VOR dem Innenkörper: der Ton der Fassade, nie der des Raums (K38: er maß den Körper mit, hollaendisch 0,295/0,076/0,042 → 0,353/0,159/0,121); den Ton der Wand von AUSSEN trägt der Stufen-Stoff je Teil (`sollTon`)
         B.innenTon=wandTonAus(geoms, AO_KNIE, Math.max(3.4,eY), wandVonInnen(st.H&&st.H.raum, B.p.col)); }   // dieselben Flächen von INNEN: der Raum hinter dem Glas (`_innenFaktor`)
       raumKoerper(B, st.H&&st.H.raum, raumLichtJe(B,st), geoms); }
-    if(stufe===2||turm){ marken=lod2Koerper(B, geoms); fensterFern(fensterVon(st), B, geoms, st); }
+    // DIE FENSTER DER L2 SIND DIE DER HÜLLE (Fenster-Splitter, nacht): der Destillat-Bau (DESTNUR: giebel, anbau aus) kennt die Fenster
+    // im Giebel und im Anbau nicht — die Zeile der Hülle (`fensterZeile(B.raum)`, der Mass-Bau) trägt sie, ihr Fleck lag auf dem Giebel
+    // ohne Scheibe. Die L2 legt die Fenster des Mass-Baus samt Gaube und Stufe (`fensterDerHuelle`); die Turm-L1 bleibt bei ihrem Bau
+    if(stufe===2||turm){ marken=lod2Koerper(B, geoms); fensterFern(stufe===2&&B.fenster?fensterDerHuelle(B):fensterVon(st), B, geoms, st); }
     st.g.traverse(o=>{ if(o.geometry)o.geometry.dispose(); }); }
   if(marken) tonUebertrag(geoms, B, marken);                                                 // jede Körper-Stufe (die 2, die Turm-1): ihr Körper trägt je Teil den Stoff seines Solls
   B.frag=geoms; B.fragStufe=stufe; return B.frag; }
@@ -9666,6 +9669,26 @@
     // jedes wache Fenster ist eine Leuchtquelle seines Datums (`_leuchtQuellen`, Lambert vor der Wand in der Licht-Karte).
     // Das Band: die Leuchtdichte erleuchteter Fenster eines Wohnblocks im Mittel 6 cd/m² bei 1,44 m² (Novák, CIE x051 2025) — das Glas trägt 8.
     var FENSTER_KOERPER = { haupt: 1, anbau: 1, fluegel: 1, hofarm: 1, turm: 1, rund: 1, gaube: 1, stufe: 1 };
+    // die Normale des Glases o nach außen [nx, nz] aus dem EINEN Körper, an dessen Wand es sitzt — null, wenn es an keinem oder an
+    // zweien sitzt (Leser: `fensterZeile`, die Fern-Liste der L2 `fensterDerHuelle`)
+    function fensterNormale(o, M) {
+        var an = null,
+            n = 0;
+        for (var j = 0; j < M.length; j++) {
+            var m = M[j];
+            if (!FENSTER_KOERPER[m.art] || !isFinite(m.x0) || !isFinite(m.z0)) continue;
+            var dach = Math.max(m.eY || -Infinity, m.rY || -Infinity, m.y1 || -Infinity, m.yLow || -Infinity, m.yHigh || -Infinity);
+            if (_anKoerper(m, dach, o)) ((an = m), n++);
+        }
+        if (n !== 1) return null;
+        var mx = (an.x0 + an.x1) / 2,
+            mz = (an.z0 + an.z1) / 2;
+        if (an.art === "rund" && an.rad > 0) {
+            var l = Math.sqrt((o.cx - mx) * (o.cx - mx) + (o.cz - mz) * (o.cz - mz)) || 1;
+            return [(o.cx - mx) / l, (o.cz - mz) / l];
+        }
+        return o.perp === "x" ? [o.cx >= mx ? 1 : -1, 0] : [0, o.cz >= mz ? 1 : -1];
+    }
     function fensterZeile(raum, masse) {
         var z = [],
             O = (raum && raum.oeffnungen) || [],
@@ -9673,30 +9696,36 @@
         for (var i = 0; i < O.length; i++) {
             var o = O[i];
             if (!o.glas || o.schlaf) continue;
-            var an = null,
-                n = 0;
-            for (var j = 0; j < M.length; j++) {
-                var m = M[j];
-                if (!FENSTER_KOERPER[m.art] || !isFinite(m.x0) || !isFinite(m.z0)) continue;
-                var dach = Math.max(m.eY || -Infinity, m.rY || -Infinity, m.y1 || -Infinity, m.yLow || -Infinity, m.yHigh || -Infinity);
-                if (_anKoerper(m, dach, o)) ((an = m), n++);
-            }
-            if (n !== 1) continue;
-            var mx = (an.x0 + an.x1) / 2,
-                mz = (an.z0 + an.z1) / 2,
-                nx = 0,
-                nz = 0;
-            if (an.art === "rund" && an.rad > 0) {
-                var l = Math.sqrt((o.cx - mx) * (o.cx - mx) + (o.cz - mz) * (o.cz - mz)) || 1;
-                nx = (o.cx - mx) / l;
-                nz = (o.cz - mz) / l;
-            } else if (o.perp === "x") nx = o.cx >= mx ? 1 : -1;
-            else nz = o.cz >= mz ? 1 : -1;
-            z.push([_hr(o.cx), _hr(o.cy), _hr(o.cz), _hr(o.w), _hr(o.h), _hr(nx), _hr(nz)]);
+            var n = fensterNormale(o, M);
+            if (n) z.push([_hr(o.cx), _hr(o.cy), _hr(o.cz), _hr(o.w), _hr(o.h), _hr(n[0]), _hr(n[1])]);
         }
         return z.sort(function (a, b) {
             return a[1] - b[1] || a[0] - b[0] || a[2] - b[2] || a[5] - b[5] || a[6] - b[6];
         });
+    }
+    // DIE FENSTER DER HÜLLE ALS FERN-LISTE (Fenster-Splitter, die L2 in `fragFuer`): die Liste des Mass-Baus (`B.fenster`) und jedes
+    // Glas seines Raums, das sie nicht nennt — die Gaube und die Stufe legt der Bau über ihr Licht (`H.licht`), nie in `windows` —
+    // an derselben Stelle wie die Zeile der Hülle, seine Seite aus der Normale seines Körpers (`fensterNormale`). Bis hier legte die
+    // L2 die Fenster ihres Destillats (giebel, anbau aus): der Fleck des wachen Glases lag ohne Scheibe auf Gaube und Stufe
+    function fensterDerHuelle(B) {
+        var f = B.fenster,
+            L = f.liste.slice(),
+            O = (B.raum && B.raum.oeffnungen) || [],
+            M = B.masse || [];
+        var da = function (o) {
+            for (var k = 0; k < L.length; k++)
+                if (L[k].perp === o.perp && Math.abs(L[k].cx - o.cx) < 0.3 && Math.abs(L[k].cz - o.cz) < 0.3 && Math.abs(L[k].cy - o.cy) < 0.6) return true;
+            return false;
+        };
+        for (var i = 0; i < O.length; i++) {
+            var o = O[i];
+            if (!o.glas || da(o)) continue;
+            var n = fensterNormale(o, M);
+            if (!n) continue;
+            var s = o.perp === "x" ? n[0] : n[1];
+            L.push({ cx: o.cx, cy: o.cy, cz: o.cz, w: o.w, h: o.h, perp: o.perp, s: s < 0 ? -1 : 1, kind: "licht", schlaf: !!o.schlaf });
+        }
+        return Object.assign({}, f, { liste: L });
     }
     // KAMIN-RAUCH (.108): Solo-Haus-Spitze aus massBau-AABB (exportSettlement-Formel).
     // null wenn kein chimney (ROUND/modern/kuppel) — Host fail-closed.
