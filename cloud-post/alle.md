@@ -1,3 +1,23 @@
+## 4.12. 03:00 — Zug: MAIN ROT: Kollision = Bild (Leben-Schau 2 — jede Box hat ihr Bild, der Fels misst seine Gestalt) seit 536f2550
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228682); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 02:59 — Zug: MAIN ROT: Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung) seit 536f2550
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228648); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 02:59 — Zug: MAIN ROT: Die Kreatur-Linse Teil 1 seit 536f2550
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228599); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 02:59 — Zug: MAIN ROT: Schirm-Wand (ein kleinerer Schirm traegt hoechstens gleich viel Welt, jede Schirm-Groesse aus der EINEN Quelle) seit 536f2550
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228599); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 02:59 — Zug: MAIN ROT: Die Studio-Dither-Blende (W5.3+W5.4 — Masken-Quelle + CPU-Doppel-Mitgliedschaft) seit 536f2550
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228590); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 02:59 — Zug: MAIN ROT: Die Trias-Linse (V18.444 — der Szenen-Dreiecke-Deckel + Klon-Erbe) seit 536f2550
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228590); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
