@@ -31,7 +31,7 @@
   "dirigent-ankunft": "messung _ankunftsBild:2 _nachlaufTakt _weltbildSteht · eingabe _eingabeRuht init · laden _stufenVorlaufWahl",
   "dirigent-kern": "laden _leuchtTakt _leuchtWahl _spiegelPassWach · frist _lichtKarteFleck _lichtKarteTakt:10 _lichtKarteWeg",
   "dirigent-regler": "messung _exportPerfTrace _flightRecorderBuildTrace:3 _flightRecorderInit:2 _flightRecorderSampleSizes:2 _flightRecorderTick:3 _perfGpuResolveKick:3 _perfGpuSample:2 _perfPanelRender:2 _perfSenseLap _perfSenseRender",
-  "dirigent-takt": "frist _bauPflichtGang:2 _bauer:2 _buildDeferrableJobs:9 _fristAufgabe _fristRest _kappeOffen _ladeBildFaellig _ladeFrist:2 · messung _gpuLeineBinden _gpuLeineFrei:2 _loopWeatherAndGrowth · gpu _loopRender · takt _gpuLeineNachholen startEternalLoop:10",
+  "dirigent-takt": "frist _bauPflichtGang:2 _bauer:3 _buildDeferrableJobs:9 _fristAufgabe _fristRest _kappeOffen _ladeBildFaellig _ladeFrist:2 · messung _gpuLeineBinden _gpuLeineFrei:2 _loopWeatherAndGrowth · gpu _loopRender · takt _gpuLeineNachholen startEternalLoop:10",
   "feld-dsl": "anzeige grokSpeakFromJournal:3",
   "feld-brand": "frist _brandArbeit _tickBrand",
   "feld-leben": "messung _analogEMetrologieStempelLog · speicher chatSystemPatterns",

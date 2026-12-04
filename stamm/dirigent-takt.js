@@ -2047,9 +2047,14 @@ class AnazhRealm_dirigent_takt {
         return T;
     }
     // DIE FRAGE EINES LESERS: bis wann er baut (ms der Wanduhr) — wer fragt, hat Arbeit (`T.fragen`, das Tor liest es)
+    // DER BLICK BAUT UNTER DEM LADESCHIRM OHNE FRIST (same.preis P1b): ein Bauer, dessen Gang dort nur nimmt, was im Blick der
+    // Ankunft liegt (TAKT_FRIST.blick — die Pflanz-Schlange bricht am ersten Baum außer Blick, `_rangImErstenBlick`), begrenzt
+    // der Blick, nie die Frist. Bis hier teilte er die EINE Frist des Lade-Frames mit dem Planer vor ihm: Radeon, Meister-Welt
+    // 4.12. 18:39, der Planer trug 1,3 s je Lade-Takt (3 Takte je s), die Schlange setzte je Takt EINEN Baum — 840 → 797 Bäume
+    // im Blick in 14 s; als der Planer leicht wurde, 797 in 12 s.
     _bauFrist(wer, zeichnung = false) {
         const T = this._bauFristTakt || this._fristAufgabe();
-        if (T.ohne) return Infinity;
+        if (T.ohne || (T.lade && AnazhRealm.TAKT_FRIST.blick.includes(wer))) return Infinity;
         this._bauHungerVon(wer);
         T.fragen++;
         return Math.max(T.vortritt === wer ? T.vortrittBis : T.bis, this._ladeFrist(zeichnung));
@@ -2068,7 +2073,21 @@ class AnazhRealm_dirigent_takt {
         if (!h) {
             if (typeof wer !== "string")
                 this._bruchMelden("BAU-FRIST: ein Bauer fragt ohne Namen — sein Hunger hätte keinen Vortritt");
-            H.set(wer, (h = { hunger: 0, satt: 0, nr: -1, stueck: -1, ohneTor: false, bild: -2, nach: 0, nachMax: 0 }));
+            H.set(
+                wer,
+                (h = {
+                    hunger: 0,
+                    satt: 0,
+                    nr: -1,
+                    stueck: -1,
+                    ohneTor: false,
+                    bild: -2,
+                    nach: 0,
+                    nachMax: 0,
+                    lade: 0,
+                    ladeMax: 0,
+                })
+            );
         }
         return h;
     }
@@ -2085,11 +2104,17 @@ class AnazhRealm_dirigent_takt {
     // („Arbeit nach der Frist: <Bauer> X ms“). → true, wenn er jetzt ging.
     _bauer(wer, lauf, a) {
         const T = this._bauFristTakt || this._fristAufgabe();
+        const start = performance.now();
         if (T.ohne || T.lade) {
             lauf(this, a);
+            // die Arbeit des Lade-Takts beim Namen (`lade` · `ladeMax`, ms): wer den Lade-Frame trägt, steht im Hauptbuch
+            if (T.lade) {
+                const h = this._bauHungerVon(wer);
+                h.lade = performance.now() - start;
+                if (h.lade > h.ladeMax) h.ladeMax = h.lade;
+            }
             return true;
         }
-        const start = performance.now();
         if (start >= T.bis) {
             T.warten.push(wer, lauf, a);
             return false;
@@ -2414,7 +2439,10 @@ class AnazhRealm_dirigent_takt {
     // w15-strom-takt setzte jedes Bild 4 — der Durchsatz der Karten folgte der Bildrate (GT 64 m/s, Station headless:
     // 2 131 Bilder → Karten 51,6 % fertig beim Eintritt, 2 542 → 59,6 %; die Bäume der Bahn warteten in der Schlange, als
     // sie in den Kegel traten).
+    // Unter dem Ladeschirm keine Kappe (same.preis P1b): sie schützt das Bild, das der Spieler sieht — dort setzt die Schlange
+    // jeden Baum im Blick (`TAKT_FRIST.blick`), und der Blick begrenzt sie.
     _pflanzKappe(dt) {
+        if (this._ladeTakt()) return Infinity;
         const R = AnazhRealm.PFLANZ_RATE_PER_S;
         const ziel = Math.round(R / 60);
         if (!(dt > 0)) return ziel;
@@ -2792,7 +2820,15 @@ _stammZonen(AnazhRealm, [AnazhRealm_dirigent_takt]);
 // CPU-Takt p95 ≤ 5,8 ms im Stand; die Station profiband.K2 verlangt bewegt ≤ 8 ms). `bewegtAb`: ab diesem Tempo der Bahn (m/s,
 // `_bedarfTempo`) gilt das Soll der Bewegung. `stueckAb`: ab so vielen ms hat ein Gang durch das Tor gebaut (`_bauer`), auch wenn
 // er die Frist nicht fragte. `vortritt`: die Scheibe des EINEN mit Vortritt (`_bauPflichtGang`; bis w28-takt-frist BAU_ALTER_MS).
-AnazhRealm.TAKT_FRIST = Object.freeze({ steht: 5.8, bewegt: 8, bewegtAb: 0.5, stueckAb: 0.25, vortritt: 3 });
+// `blick`: die Bauer, deren Gang unter dem Ladeschirm nur den Blick der Ankunft nimmt — dort ohne Frist (`_bauFrist`, P1b).
+AnazhRealm.TAKT_FRIST = Object.freeze({
+    steht: 5.8,
+    bewegt: 8,
+    bewegtAb: 0.5,
+    stueckAb: 0.25,
+    vortritt: 3,
+    blick: Object.freeze(["pflanz"]),
+});
 // DER VORBAU IM BILD-TAKT (`_vorbauDran`): so viele Takte mit Bild in Folge wartet er, bevor er auch dort geht (ein Gerät, dessen
 // GPU-Leine nie hält, hat keinen Zwischen-Takt — 60 Bilder ≈ 1 s bei 60 fps)
 AnazhRealm.VORBAU_BILD_HUNGER = 60;
