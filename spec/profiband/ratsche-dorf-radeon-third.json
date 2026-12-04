@@ -243,5 +243,11 @@
         "buf:bild": null,
         "buf:?": null,
         "tex:TRAANode.vortiefe": null
+    },
+    "neuerOrt": {
+        "seit": "2026-12-04",
+        "von": "Zelle −4,−4",
+        "nach": "Zelle −5,−3",
+        "grund": "DICHTE-Schnitt fe50b3c7"
     }
 }

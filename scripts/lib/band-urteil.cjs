@@ -603,6 +603,11 @@ function ratschePruefen(r, h) {
         f.push("gemessen ist weder null noch { datum, … } (der letzte Nachzug)");
     if (r.gemessen && r.gemessen.eingeschwungen !== true)
         f.push("gemessen stammt aus keiner eingeschwungenen Messung (die Ratsche nimmt nur sie)");
+    // UNGEMESSEN AM NEUEN ORT (`neuerOrt`): der Messort zog um, die Werte des alten Orts fielen — {seit, von, nach, grund}
+    const nO = r && r.neuerOrt;
+    if (nO !== undefined && !(nO && ["seit", "von", "nach", "grund"].every((k) => typeof nO[k] === "string" && nO[k])))
+        f.push("neuerOrt braucht {seit, von, nach, grund} (der Umzug des Messorts beim Namen)");
+    if (nO && r.gemessen) f.push("neuerOrt neben einer Messung — die erste Ring-Zahl schließt den Stand, das Feld fällt");
     for (const k of ["befehle", "dreiecke", "vramMB"])
         if (!r.gesamt || !nullOderZahl(r.gesamt[k])) f.push(`gesamt.${k} ist weder null noch Zahl >= 0`);
     const ids = (h.klassen || []).map((k) => k.id);
@@ -1094,6 +1099,7 @@ function ratscheNachziehen(ratsche, u, gemessen, nur) {
     if (nur === "vram") {
         if (aenderungen.length) neu.gemessen = Object.assign({}, ratsche.gemessen || gemessen, { vram: gemessen });
     } else neu.gemessen = gemessen;
+    if (neu.gemessen) delete neu.neuerOrt; // die erste Ring-Zahl schließt den Stand „ungemessen am neuen Ort“
     return { ratsche: neu, aenderungen };
 }
 
@@ -1123,8 +1129,12 @@ function versionAbstand(kopf, gemessen) {
 // höchstens einer Version vor dem Kopf, an ihrem Ort, Gerät und in ihrer Sicht; ihre Gesamt-Zeile ist höchstens die Summe der
 // Klassen (darüber feuert sie nie — die Mess-Wiese trug 4 095 487 Dreiecke über 1 295 324); und gegen jede gegebene Messung
 // (`messungen`: { quelle, ort, geraet, sicht, u }) liegt keine Zeile zu weit.
+// UNGEMESSEN AM NEUEN ORT (`neuerOrt`, DICHTE-Schnitt 4.12.): zog der Messort um, gelten die Werte des alten Orts nicht — die
+// Ratsche steht ungemessen und hält KEINE Kette: sie steht als OFFEN-Zeile beim Namen (Ort, Gerät, Sicht, seit wann) in `rot.offen`,
+// nie in `rot`; die erste Ring-Zahl (`ratscheNachziehen`) schließt den Stand. Ungemessen OHNE Umzug bleibt ROT.
 function ratscheFrische({ haushalt, version, ratschen, messungen }) {
     const rot = [];
+    const offen = (rot.offen = []);
     const paesse = haushalt.paesse;
     const nameOf = (e) => `${e.ort} × ${e.geraet} × ${e.sicht} (${e.datei})`;
     for (const e of ratschen) {
@@ -1134,6 +1144,11 @@ function ratscheFrische({ haushalt, version, ratschen, messungen }) {
             continue;
         }
         const g = r.gemessen;
+        if (!g && r.neuerOrt) {
+            const n = r.neuerOrt;
+            offen.push(`${nameOf(e)}: ungemessen am neuen Ort ${n.nach} (bis ${n.seit} ${n.von}, ${n.grund}) — die erste Ring-Zahl schließt ihn`);
+            continue;
+        }
         if (!g) {
             rot.push(`${nameOf(e)}: ungemessen — die Re-Mint-Serie fehlt`);
             continue;
