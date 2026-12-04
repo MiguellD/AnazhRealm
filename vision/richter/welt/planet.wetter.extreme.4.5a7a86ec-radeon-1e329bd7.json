@@ -1,0 +1,53 @@
+{
+ "leiter": "planet.wetter.extreme",
+ "sprosse": 4,
+ "sha": "5a7a86ecc05a3f638570adae8b0d6d5b1e9da2f4",
+ "gelandet": false,
+ "datum": "2026-12-04T23:21:59.225Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-54,-182",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "index_regen_entfernt_r": 0.33
+  },
+  "soll": [
+   {
+    "wort": "index_regen_entfernt_r",
+    "richtung": "≥",
+    "soll": 0.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "5d158da9e8db",
+  "wort": "plan/worte.json",
+  "wo": "-54,-182",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN planet.wetter.extreme S4: index_regen_entfernt_r 0.33 (≥ 0.3) · am Ort -54,-182",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "leute kreist (Welt steht nicht: leute 3)",
+  "fenster": {
+   "bild_p95_ms": 56.73,
+   "bild_max_ms": 12160.14,
+   "bilder": 1150,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "leute kreist (Welt steht nicht: leute 3)",
+   "brach": [
+    "leute kreist (Welt steht nicht: leute 3)",
+    "Akt 61 flur · bild"
+   ],
+   "vram_mb": 279.1,
+   "heap_mb": 941.1
+  }
+ }
+}
