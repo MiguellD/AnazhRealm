@@ -1,0 +1,68 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "87da958f566dbf629c651ccfc0de96f87e325e6d",
+ "gelandet": false,
+ "datum": "2026-12-04T23:20:03.668Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "holzhuette",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.02,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "holzhuette",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 4,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.02 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort holzhuette · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3) · Akt 378 omen-a",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 1, leute 1, spielZeit 4832 s)",
+  "fenster": {
+   "bild_p95_ms": 75.96,
+   "bild_max_ms": 3099.75,
+   "bilder": 992,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 1, leute 1, spielZeit 4832 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 1, leute 1, spielZeit 4832 s)",
+    "Akt 435 omen-a · eval",
+    "Akt 434 omen-a · bild",
+    "Akt 433 omen-a · eval",
+    "Akt 431 omen-a · bild",
+    "Akt 429 omen-a · eval",
+    "Akt 427 omen-a · bild",
+    "Akt 425 omen-a · eval",
+    "Akt 423 omen-a · bild",
+    "Akt 421 omen-a · eval"
+   ],
+   "vram_mb": 237.3,
+   "heap_mb": 946.4
+  }
+ }
+}
