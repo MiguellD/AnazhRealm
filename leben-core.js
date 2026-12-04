@@ -222,6 +222,99 @@
         return Math.sqrt((Z.aHa * Math.pow(masse(M, "M"), Z.b) * 1e4) / Math.PI);
     }
 
+    // DAS GEMESSENE STREIFGEBIET (additiv, leben.tiere.wanderung S3 „Spur über 7 Spieltage: Streifgebiet im Band der Telemetrie
+    // ±Faktor 2“): die Fläche des kleinsten konvexen Polygons um die Ortungen [[x, z], …] (m²) — das 100-%-MCP der Telemetrie
+    // (Mohr 1947; Lindstedt et al. 1986 vergleichen MCP-Flächen). Weniger als drei Ortungen: 0.
+    function huellenFlaeche(pts) {
+        const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+        if (p.length < 3) return 0;
+        const kreuz = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+        const kette = (folge) => {
+            const H = [];
+            for (const q of folge) {
+                while (H.length >= 2 && kreuz(H[H.length - 2], H[H.length - 1], q) <= 0) H.pop();
+                H.push(q);
+            }
+            return H.slice(0, -1);
+        };
+        const H = kette(p).concat(kette(p.slice().reverse()));
+        H.push(H[0]);
+        let A = 0;
+        for (let i = 0; i + 1 < H.length; i++) A += H[i][0] * H[i + 1][1] - H[i + 1][0] * H[i][1];
+        return Math.abs(A) / 2;
+    }
+
+    // DIE RANG-KORRELATION (additiv, leben.evolution.zivilisation S2 „Gruppengröße steigt mit Räuberdichte“): Spearman ρ der Paare
+    // (x, y) mit mittleren Rängen bei Gleichstand, p zweiseitig aus t = ρ·√((n−2)/(1−ρ²)) mit n−2 Freiheitsgraden (Student;
+    // die unvollständige Beta-Funktion als Kettenbruch, Press et al. 2007, Numerical Recipes §6.4). Ohne Streuung ρ = 0, p = 1.
+    function rangKorrelation(xs, ys) {
+        const n = xs.length;
+        const raenge = (v) => {
+            const o = v.map((x, i) => [x, i]).sort((a, b) => a[0] - b[0]);
+            const r = new Array(n);
+            for (let i = 0; i < n; ) {
+                let j = i;
+                while (j + 1 < n && o[j + 1][0] === o[i][0]) j++;
+                for (let k = i; k <= j; k++) r[o[k][1]] = (i + j) / 2 + 1;
+                i = j + 1;
+            }
+            return r;
+        };
+        if (n < 3 || ys.length !== n) return { rho: 0, p: 1, n };
+        const a = raenge(xs),
+            b = raenge(ys),
+            m = (n + 1) / 2;
+        let sab = 0,
+            saa = 0,
+            sbb = 0;
+        for (let i = 0; i < n; i++) (sab += (a[i] - m) * (b[i] - m)), (saa += (a[i] - m) ** 2), (sbb += (b[i] - m) ** 2);
+        if (!(saa > 0 && sbb > 0)) return { rho: 0, p: 1, n };
+        const rho = sab / Math.sqrt(saa * sbb);
+        if (Math.abs(rho) >= 1) return { rho, p: 0, n };
+        const df = n - 2,
+            t = rho * Math.sqrt(df / (1 - rho * rho));
+        return { rho, p: betaRegular(df / 2, 0.5, df / (df + t * t)), n };
+    }
+    function betaRegular(a, b, x) {
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        const lnG = (z) => {
+            const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+            let y = z,
+                tmp = z + 5.5,
+                ser = 1.000000000190015;
+            tmp -= (z + 0.5) * Math.log(tmp);
+            for (const k of c) ser += k / ++y;
+            return -tmp + Math.log((2.5066282746310005 * ser) / z);
+        };
+        const front = Math.exp(lnG(a + b) - lnG(a) - lnG(b) + a * Math.log(x) + b * Math.log(1 - x));
+        const cf = (a, b, x) => {
+            let c = 1,
+                d = 1 - ((a + b) * x) / (a + 1);
+            d = Math.abs(d) < 1e-30 ? 1e30 : 1 / d;
+            let h = d;
+            for (let m = 1; m <= 200; m++) {
+                const m2 = 2 * m;
+                let aa = (m * (b - m) * x) / ((a + m2 - 1) * (a + m2));
+                d = 1 + aa * d;
+                d = Math.abs(d) < 1e-30 ? 1e30 : 1 / d;
+                c = 1 + aa / c;
+                c = Math.abs(c) < 1e-30 ? 1e-30 : c;
+                h *= d * c;
+                aa = (-(a + m) * (a + b + m) * x) / ((a + m2) * (a + m2 + 1));
+                d = 1 + aa * d;
+                d = Math.abs(d) < 1e-30 ? 1e30 : 1 / d;
+                c = 1 + aa / c;
+                c = Math.abs(c) < 1e-30 ? 1e-30 : c;
+                const del = d * c;
+                h *= del;
+                if (Math.abs(del - 1) < 3e-12) break;
+            }
+            return h;
+        };
+        return x < (a + 1) / (a + b + 2) ? (front * cf(a, b, x)) / a : 1 - (front * cf(b, a, 1 - x)) / b;
+    }
+
     function masseZurZeit(M, alterS) {
         if (!(zahl(alterS, "alterS") >= 0)) throw new Error("leben-core: alterS < 0 (" + alterS + ")");
         const w = 1 - (1 - Q_W) * Math.exp(-alterS / tau(M));
@@ -1603,6 +1696,8 @@
         masseAdult: masseAdult,
         lebensdauerS: lebensdauerS,
         streifRadiusM: streifRadiusM,
+        huellenFlaeche: huellenFlaeche,
+        rangKorrelation: rangKorrelation,
         tau: tau,
         masseZurZeit: masseZurZeit,
         reifeS: reifeS,

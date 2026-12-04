@@ -62,6 +62,7 @@ class AnazhRealm_kreatur_fauna {
                 const y = c.y + b.h;
                 const z = c.z + b.dz;
                 if (!(Math.hypot(x - px, y - py, z - pz) < hw)) continue;
+                this._tierStrouhalFlug(c, x, y, z, fliegt ? b.schlag : null, uhr); // leben.tiere.bewegung S2
                 const v = voegel[n] || (voegel[n] = {});
                 v.x = x;
                 v.y = y;
@@ -584,6 +585,7 @@ class AnazhRealm_kreatur_fauna {
                     const ziel = f.ziel || platz;
                     const eilt = !!f.ziel && Math.hypot(ziel.x - f.x, ziel.z - f.z) > 0.5;
                     FG.schritt(f, ziel, this._waterFlowAt(f.x, f.z), eilt, ph, t, h, F);
+                    this._tierStrouhalSchwimm(f, h); // leben.tiere.bewegung S2
                     // DIE KÖRPERWELLE: der Leib als seine Glieder längs der Welle (`fischLeib`), je Glied eine Instanz
                     const m = FG.leib(f, F, glied);
                     for (let j = 0; j < m; j++) {
@@ -1158,6 +1160,177 @@ class AnazhRealm_kreatur_fauna {
         });
         this._artenStand = null; // der Gang ist geurteilt: der nächste beginnt an seiner Kachel
     }
+
+    // ═══ DIE GESETZ-ZEILEN DER TIERE (Karte 2, die Leitern am Gesetzbuch tetrapoda ohne Zeile) ═══
+    // Jede Zeile misst am LEBENDEN Tier der Welt und nennt den Ort, an dem es lebt (der Bestand `_bestandKey`, die Saat für ein
+    // Maß der ganzen Welt); die Wörter stehen wörtlich wie im Buch (plan/worte.json). Die Zahlen des Messens: TIER_ZEILEN.
+    // DIE STROUHAL-ZAHL DES SCHWIMMERS (leben.tiere.bewegung S2, „St = f·A/U aus dem Ausgabe-Bild“): je Fisch über fensterS die
+    // Phase, die seine gezeichnete Körperwelle lief (f), der Ausschlag Spitze–Spitze seines gezeichneten Schwanzes (fischLeib:
+    // 2·L·Hülle(1), L = Leib × mass) und sein Weg durch das Wasser (U)
+    _tierStrouhalSchwimm(f, dt) {
+        const T = AnazhRealm.TIER_ZEILEN;
+        const z = f._st || (f._st = { w: f.welle, d: 0, t: 0, weg: 0 });
+        z.d += (((f.welle - z.w) % T.tau) + T.tau) % T.tau;
+        z.w = f.welle;
+        z.t += dt;
+        z.weg += (f.tempo || 0) * dt;
+        if (z.t < T.fensterS) return;
+        const F = AnazhRealm._fischGesetz().F;
+        const h = F.welle.huelle;
+        const A = 2 * F.leib.groesse[2] * (f.mass > 0 ? f.mass : 1) * (h[0] + h[1] + h[2]);
+        const U = z.weg / z.t;
+        if (U >= F.minMs) this._tierZeileSt(f.x, f.z, ((z.d / (T.tau * z.t)) * A) / U);
+        z.d = z.t = z.weg = 0;
+    }
+    // DIE STROUHAL-ZAHL DES FLIEGERS: je Singflug über fensterS die Nulldurchgänge seines gezeichneten Flügelschlags (zwei je
+    // Schlag; ein Bild, das ihn nicht auflöst — länger als ein Viertel des Schlags der Zeile —, beginnt das Fenster neu), der
+    // Ausschlag Spitze–Spitze der Flügelspitze (2·Länge·sin schlagRad) und sein Weg im Raum
+    _tierStrouhalFlug(c, x, y, z, schlag, uhr) {
+        const T = AnazhRealm.TIER_ZEILEN;
+        const L = AnazhRealm._vogelGesetz().V.leib;
+        const s = c._st;
+        const dt = s ? uhr - s.uhr : 0;
+        if (schlag === null || !s || !(dt > 0) || dt > 1 / (4 * L.schlagHz)) {
+            c._st = schlag === null ? null : { x, y, z, uhr, s: schlag, wechsel: 0, weg: 0, t: 0 };
+            return;
+        }
+        s.weg += Math.hypot(x - s.x, y - s.y, z - s.z);
+        s.t += dt;
+        if (schlag > 0 !== s.s > 0) s.wechsel++;
+        [s.x, s.y, s.z, s.uhr, s.s] = [x, y, z, uhr, schlag];
+        if (s.t < T.fensterS) return;
+        const A = 2 * L.fluegel.groesse[0] * Math.sin(L.schlagRad);
+        const U = s.weg / s.t;
+        if (U >= T.flugMinMs) this._tierZeileSt(x, z, (s.wechsel / (2 * s.t)) * (A / U));
+        s.wechsel = s.weg = s.t = 0;
+    }
+    _tierZeileSt(x, z, st) {
+        const R = this._tierZeilenOrt(this._bestandKey(x, z));
+        R.stMin = Math.min(R.stMin, st);
+        R.stMax = Math.max(R.stMax, st);
+    }
+    _tierZeilenOrt(k) {
+        const O = this._tierZeilenOrte || (this._tierZeilenOrte = new Map());
+        let R = O.get(k);
+        if (!R) O.set(k, (R = { stMin: Infinity, stMax: -Infinity, an: 0, fuesse: 0, streif: [] }));
+        return R;
+    }
+    // Je Bild: der FUSSFALL der gehenden Vierbeiner (leben.tiere.bewegung S2, „Fußfall-Diagramm“: der Tastgrad im Schritt ist der
+    // Anteil der Zeit, in der ein Fuß steht — Alexander 1984, Hildebrand 1965: im Schritt ≥ 0,5). Je frisch gestelltem Leib
+    // (die Pose `tierPose` lief seit dem letzten Bild) in der Gangart Schritt jeder Fuß, der steht (`_gang.fuss[i].an`). Je Takt
+    // (taktS der Welt-Uhr) die Zeilen.
+    _tierZeilen() {
+        const st = this.state;
+        const T = AnazhRealm.TIER_ZEILEN;
+        const gesehen = this._tierPoseGesehen || (this._tierPoseGesehen = new WeakMap());
+        for (const c of st.creatures || []) {
+            const tb = c.userData && c.userData._tierBaum;
+            const g = tb && tb._gang;
+            if (!g || !g.fuss || gesehen.get(g) === g.lastT) continue;
+            gesehen.set(g, g.lastT);
+            if (g.art !== "schritt" || !(g.v >= T.schrittMinMs)) continue;
+            const R = this._tierZeilenOrt(this._bestandKey(c.position.x, c.position.z));
+            for (const L of g.fuss) R.an += L.an ? 1 : 0;
+            R.fuesse += g.fuss.length;
+        }
+        const t = st.spielZeit;
+        if (
+            this._tierZeilenNaechst !== undefined &&
+            t < this._tierZeilenNaechst &&
+            t >= this._tierZeilenNaechst - T.taktS
+        )
+            return;
+        this._tierZeilenNaechst = t + T.taktS;
+        for (const [k, R] of this._tierZeilenOrte || [])
+            if (R.stMax >= 0 && R.fuesse >= T.fussBilder)
+                this._sprosse("leben.tiere.bewegung", 2, [
+                    { wort: "strouhal_min", wert: R.stMin, richtung: "≥", soll: 0.2, einheit: "zahl" },
+                    { wort: "strouhal_max", wert: R.stMax, richtung: "≤", soll: 0.4, einheit: "zahl" },
+                    { wort: "fussfall_tastgrad_gehen_min", wert: R.an / R.fuesse, richtung: "≥", soll: 0.5, einheit: "zahl" },
+                ], "bestand " + k); // prettier-ignore
+        this._tierStreifTakt(t);
+        this._tierGruppenTakt(t);
+    }
+    // DAS STREIFGEBIET AM LEBENDEN TIER (leben.tiere.wanderung S3, „Spur über 7 Spieltage: Streifgebiet im Band der Telemetrie
+    // ±Faktor 2“): je Tier eine Ortung je Spielstunde (ein Vierundzwanzigstel des Tags der Welt-Uhr); nach tageStreif Spieltagen
+    // das 100-%-MCP der Ortungen (leben-core `huellenFlaeche`) gegen die Fläche der Telemetrie seines Leibs und seiner Kost
+    // (π · leashM², leben-core `streifRadiusM`, Lindstedt et al. 1986). Der Ort ist der Bestand der ersten Ortung. Springt die Uhr
+    // zurück (ein Stand lädt) oder fehlt dem Tier eine Spielstunde, beginnt seine Spur neu.
+    _tierStreifTakt(t) {
+        const T = AnazhRealm.TIER_ZEILEN;
+        const stunde = (AnazhRealm.DAY_LENGTH_DEFAULT_MINUTES * 60) / 24;
+        for (const c of this.state.creatures || []) {
+            const ud = c.userData;
+            let S = ud._streifSpur;
+            if (S && (t < S.zuletzt || t - S.zuletzt > 2 * stunde)) S = null;
+            if (!S)
+                S = ud._streifSpur = {
+                    seit: t,
+                    zuletzt: t,
+                    ort: this._bestandKey(c.position.x, c.position.z),
+                    pts: [],
+                };
+            if (t - S.zuletzt < stunde && S.pts.length) continue;
+            S.zuletzt = t;
+            S.pts.push([c.position.x, c.position.z]);
+            if (t - S.seit < T.tageStreif * 24 * stunde) continue;
+            const r = this._creatureMoveCharacter(c).leashM;
+            const R = this._tierZeilenOrt(S.ort);
+            R.streif.push(AnazhRealm._lebenKern().huellenFlaeche(S.pts) / (Math.PI * r * r));
+            ud._streifSpur = null;
+            this._sprosse("leben.tiere.wanderung", 3, [
+                { wort: "streifgebiet_verhaeltnis_min", wert: Math.min(...R.streif), richtung: "≥", soll: 0.5, einheit: "zahl" },
+                { wort: "streifgebiet_verhaeltnis_max", wert: Math.max(...R.streif), richtung: "≤", soll: 2, einheit: "zahl" },
+            ], "bestand " + S.ort); // prettier-ignore
+        }
+    }
+    // DIE GRUPPE UND DER RÄUBER (leben.evolution.zivilisation S2, „Gruppengröße steigt mit Räuberdichte (Spearman ρ über die
+    // Gruppen der Saat)“): je Spielstunde jede Gruppe der Pflanzen- und Allesfresser (die Glieder eines Verbands, `verband`; ohne
+    // Verband das Tier allein) mit ihrer Kopfzahl gegen die Dichte der Fleischfresser (Kost der Gattung, `kostDerGattung`) in
+    // ihrem Bestand (Tiere je km²); ρ und p über die Gruppen (leben-core `rangKorrelation`). Ein Maß der Welt: der Ort ist die Saat.
+    _tierGruppenTakt(t) {
+        const stunde = (AnazhRealm.DAY_LENGTH_DEFAULT_MINUTES * 60) / 24;
+        if (
+            this._tierGruppenNaechst !== undefined &&
+            t < this._tierGruppenNaechst &&
+            t >= this._tierGruppenNaechst - stunde
+        )
+            return;
+        this._tierGruppenNaechst = t + stunde;
+        const VG = AnazhRealm._verhaltenGesetz();
+        const kostJe = new Map();
+        const kost = (c) => {
+            const g = this._kreaturGattung(c);
+            if (!kostJe.has(g)) {
+                const d = this._ofenKreaturDials(g, c.userData.gussDials || null);
+                if (!d || !d.dials) return AnazhRealm._kernPflichtBruch("tetrapoda:GATTUNGEN." + g);
+                kostJe.set(g, AnazhRealm._steuerGesetz().kostDerGattung(d.dials, VG.temperament.gattung));
+            }
+            return kostJe.get(g);
+        };
+        const raeuber = new Map();
+        const gruppen = new Map();
+        for (const c of this.state.creatures || []) {
+            const k = this._bestandKey(c.position.x, c.position.z);
+            if (kost(c) === "fleisch") raeuber.set(k, (raeuber.get(k) || 0) + 1);
+            else {
+                const id = c.userData.verband != null ? c.userData.verband : c;
+                const G = gruppen.get(id) || (gruppen.set(id, { n: 0, ort: k }), gruppen.get(id));
+                G.n++;
+            }
+        }
+        const S = this._bestandSeite();
+        const G = [...gruppen.values()];
+        const r = AnazhRealm._lebenKern().rangKorrelation(
+            G.map((g) => g.n),
+            G.map((g) => ((raeuber.get(g.ort) || 0) * 1e6) / (S * S))
+        );
+        if (r.n < 3) return;
+        this._sprosse("leben.evolution.zivilisation", 2, [
+            { wort: "gruppe_raeuber_rho", wert: r.rho, richtung: ">", soll: 0, einheit: "zahl" },
+            { wort: "gruppe_raeuber_p", wert: r.p, richtung: "≤", soll: 0.05, einheit: "zahl" },
+        ], "saat " + AnazhRealm._saatJe(this), null, "welt"); // prettier-ignore
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_kreatur_fauna]);
 
@@ -1175,6 +1348,18 @@ AnazhRealm.ARTEN_IM_BILD = Object.freeze({
         ["fischPool", "forelle"],
         ["bestaeuberPool", "hummel"],
     ]),
+});
+// DIE GESETZ-ZEILEN DER TIERE (`_tierZeilen`): tau = 2π; je Tier ein Fenster fensterS der Welt-Uhr für seine Strouhal-Zahl (ein
+// Flieger zählt ab flugMinMs Weg je Sekunde); der Fußfall ab schrittMinMs im Schritt, je Bestand geurteilt ab fussBilder
+// gesehenen Füßen (≈ 100 Bilder je Fuß); je taktS die Zeilen; das Streifgebiet nach tageStreif Spieltagen.
+AnazhRealm.TIER_ZEILEN = Object.freeze({
+    tau: 2 * Math.PI,
+    fensterS: 2,
+    flugMinMs: 0.5,
+    schrittMinMs: 0.2,
+    fussBilder: 400,
+    taktS: 1,
+    tageStreif: 7,
 });
 // DER VOGEL (tetrapoda VOGEL_GESETZ + vogelWurf · vogelRevier · vogelLied · vogelBahn, Klang K1): Revier, Lied, Singflug und
 // Leib — gelesen vom Vogel-Takt und vom Klang-Zensus (die Teile je Vogel); dazu der Schwarm (schwarmRevier · schwarmZentrum ·

@@ -3209,10 +3209,12 @@
         return { klassen: klassen, ppmr: ppmr, zelleUm: d * 1e4 };
     }
     // Die Welle bei dem Tempo U (m/s) des Leibs durch das Wasser: { hz, A (Schwanz-Ausschlag Spitze–Spitze, m), lambdaM, cMs, st }
-    // (st null ohne Tempo — der stehende Fisch schlägt nicht).
-    function fischWelle(U, F) {
+    // (st null ohne Tempo — der stehende Fisch schlägt nicht). s = das Maß des Leibs gegen den des Gesetzes (f.mass, der Lachs 2):
+    // Welle und Ausschlag wachsen mit dem GEZEICHNETEN Leib (fischLeib zeichnet L × mass) — mit dem Leib des Gesetzes lief die
+    // Welle des Lachses doppelt so schnell, wie sein Leib sie trug, St am Bild 0,57 statt 0,286 (leben.tiere.bewegung S2).
+    function fischWelle(U, F, s) {
         var W = F.welle,
-            L = F.leib.groesse[2],
+            L = F.leib.groesse[2] * (s > 0 ? s : 1),
             h = W.huelle;
         var u = U > 0 ? U : 0,
             lam = W.wellenL * L,
@@ -3281,7 +3283,7 @@
         }
         f.tempo = Math.sqrt(ux * ux + uz * uz);
         if (!(typeof f.welle === "number")) f.welle = ph * 6.283185307179586;
-        f.welle = (f.welle + 6.283185307179586 * fischWelle(f.tempo, F).hz * dt) % 6.283185307179586;
+        f.welle = (f.welle + 6.283185307179586 * fischWelle(f.tempo, F, f.mass).hz * dt) % 6.283185307179586;
         var m = w ? Math.sqrt(w.x * w.x + w.z * w.z) : 0;
         var wunsch;
         if (eilt && d > 0.5) wunsch = Math.atan2(dx, dz);
