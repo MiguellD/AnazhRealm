@@ -1,0 +1,57 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "652b86a7d16a2d3480fb2f1d9ae38f50f7d6c1bc",
+ "gelandet": false,
+ "datum": "2026-12-04T17:14:56.910Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "start",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 83.04
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "start",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 3,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 83.04 (≥ 80) · am Ort start",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 26 omen · eval · Akt 23 omen · eval · Akt 15 omen · tausch stamm/vegetation-wiese.js · Akt 14 omen · tausch stamm/siedlung-wege.js",
+  "fenster": {
+   "bild_p95_ms": 376.67,
+   "bild_max_ms": 641.65,
+   "bilder": 995,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 26 omen · eval",
+    "Akt 23 omen · eval",
+    "Akt 15 omen · tausch stamm/vegetation-wiese.js",
+    "Akt 14 omen · tausch stamm/siedlung-wege.js"
+   ],
+   "vram_mb": 123.2,
+   "heap_mb": 493.6
+  }
+ }
+}
