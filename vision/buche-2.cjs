@@ -360,6 +360,10 @@ function fahrtUrteil(f, sprosse, T, wo, pruefer = prueferDesLaufs()) {
     }
     const rot = f.geraete.filter((g) => g.richter.urteil === "ROT");
     if (rot.length) return { u: "ROT", warum: `Richter ROT an ${rot.map((g) => g.geraet).join(" + ")} ${am}` };
+    // DER NERV BUCHT (Koordinator 4.12.): die Akte aus tafel-buch (`nerv`) trägt die Gesetz-Zeile, die in der lebenden Welt mit den
+    // Wörtern des Buchs grün feuerte — EIN Gerät genügt (auch der Kern-Lauf je Saat), kein Preis-Tor: der Preis ist die Zeile same.preis
+    // (Ship-Tor), die zwei Geräte und der main sind NACHWACHE (ein ROT nimmt, oben und in rechne)
+    if (f.nerv) return { u: "PUNKT", warum: `Richter GRÜN am Nerv an ${f.geraete.map((g) => g.geraet).join(" + ")} — der Preis ist die Zeile same.preis, kein Tor ${am}` }; // prettier-ignore
     // je Standardgerät die letzte Messung der Fahrt (zwei Läufe derselben Klasse sind EIN Gerät)
     const je = STANDARD.map((S) => f.geraete.filter((g) => S.muster.test(String(g.geraet || ""))).pop()).filter(Boolean);
     if (!je.length) return { u: "NICHTS", warum: `kein Standardgerät (${f.geraete.map((g) => g.geraet).join(" + ")}) ${am} — Z7` };
@@ -540,11 +544,15 @@ function fahrtenJeSha(liste, preisVon) {
 //   aufMain(voll) → steht der Kopf auf der main-Linie (Vorfahr von MAIN_REF oder er selbst)
 //   istAhn(a, b)  → a ist ECHTER Vorfahr von b (a ≠ b)
 const MAIN_REF = "origin/main";
-function kopfFolge(voll, aufMain, ahnenVon) {
+// DIE LINIE DES NERVS (Koordinator 4.12.): eine Akte aus tafel-buch (`nerv`) bucht am Kopf der Linie welt, ohne Landung im main
+//   aufLinie(voll) → steht der Kopf auf main ODER auf WELT_REF
+const WELT_REF = "origin/welt";
+function kopfFolge(voll, aufMain, ahnenVon, aufLinie) {
     const memo = new Map();
     return {
         voll,
         aufMain,
+        aufLinie: (h) => aufMain(h) || (aufLinie ? aufLinie(h) : false),
         istAhn: (a, b) => {
             if (a === b) return false;
             if (!memo.has(b)) memo.set(b, ahnenVon(b));
@@ -564,13 +572,15 @@ function kopfFolgeAusGit(shas, wo = {}, repo = path.join(__dirname, "..")) {
     const kurz = [...new Set(shas.map((s) => String(s).toLowerCase()))].filter((s) => /^[0-9a-f]{7,40}$/.test(s));
     const git = (args, o = {}) =>
         spawnSync("git", ["-C", repo, ...args], { encoding: "utf8", maxBuffer: 1 << 28, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }, timeout: 180000, ...o });
+    const mitWelt = git(["rev-parse", "--verify", "-q", WELT_REF]).status === 0;
     const lies = () => {
-        const r = git(["log", "--format=%H %ct %P%x09%D", "--decorate-refs=refs/remotes/" + MAIN_REF, MAIN_REF, ...kurz, "--"]);
+        const r = git(["log", "--format=%H %ct %P%x09%D", "--decorate-refs=refs/remotes/" + MAIN_REF, ...(mitWelt ? ["--decorate-refs=refs/remotes/" + WELT_REF] : []), MAIN_REF, ...(mitWelt ? [WELT_REF] : []), ...kurz, "--"]); // prettier-ignore
         if (r.error) bruch(`KOPF-FOLGE: git startet nicht (${r.error.message})`);
         if (r.status !== 0) return { fehler: r.stderr };
         const eltern = new Map(),
             zeit = new Map();
-        let spitze = null;
+        let spitze = null,
+            welt = null;
         for (const z of r.stdout.split("\n")) {
             if (!z) continue;
             const [kopf, deko] = z.split("\t");
@@ -578,9 +588,10 @@ function kopfFolgeAusGit(shas, wo = {}, repo = path.join(__dirname, "..")) {
             eltern.set(h, p);
             zeit.set(h, +t);
             if (deko && deko.split(", ").includes(MAIN_REF)) spitze = h;
+            if (deko && deko.split(", ").includes(WELT_REF)) welt = h;
         }
         if (!spitze) bruch(`KOPF-FOLGE: die Spitze von ${MAIN_REF} steht nicht in der Ausgabe von git log`);
-        return { eltern, zeit, spitze };
+        return { eltern, zeit, spitze, welt };
     };
     const erreichbarIn = (eltern) => (von) => {
         const seen = new Set([von]),
@@ -590,8 +601,9 @@ function kopfFolgeAusGit(shas, wo = {}, repo = path.join(__dirname, "..")) {
     };
     // jünger als die main-Spitze und nicht auf ihr: die Spitze kann alt sein
     const spitzeAlt = (g) => {
-        const main = erreichbarIn(g.eltern)(g.spitze);
-        return [...g.eltern.keys()].some((h) => kurz.some((s) => h.startsWith(s)) && !main.has(h) && g.zeit.get(h) > g.zeit.get(g.spitze));
+        const main = erreichbarIn(g.eltern)(g.spitze),
+            welt = g.welt ? erreichbarIn(g.eltern)(g.welt) : new Set();
+        return [...g.eltern.keys()].some((h) => kurz.some((s) => h.startsWith(s)) && !main.has(h) && !welt.has(h) && g.zeit.get(h) > g.zeit.get(g.spitze)); // prettier-ignore
     };
     let g = lies(),
         holen = "";
@@ -629,17 +641,18 @@ function kopfFolgeAusGit(shas, wo = {}, repo = path.join(__dirname, "..")) {
     };
     const erreichbar = erreichbarIn(eltern);
     const main = erreichbar(spitze);
-    return kopfFolge(voll, (h) => main.has(h), erreichbar);
+    const weltLinie = g.welt ? erreichbar(g.welt) : new Set();
+    return kopfFolge(voll, (h) => main.has(h), erreichbar, (h) => weltLinie.has(h));
 }
 // die feste Tafel: { main: [sha…], zweig: [sha…], ahnen: { <nachfahr>: [<ahn>…] } } (von Hand transitiv)
-function kopfFolgeFest({ main = [], zweig = [], ahnen = {} } = {}) {
+function kopfFolgeFest({ main = [], zweig = [], ahnen = {}, welt = [] } = {}) {
     const bekannt = [...main, ...zweig];
     const voll = (s) => {
         const t = bekannt.filter((h) => h.startsWith(String(s)) || String(s).startsWith(h));
         if (t.length !== 1) bruch(`KOPF-FOLGE: der SHA ${s} ist im Repo unbekannt (feste Tafel); git fetch origin main — das Datum ersetzt die Kopf-Folge nie`);
         return t[0];
     };
-    return kopfFolge(voll, (h) => main.includes(h), (b) => new Set((ahnen[b] || []).map(voll)));
+    return kopfFolge(voll, (h) => main.includes(h), (b) => new Set((ahnen[b] || []).map(voll)), (h) => welt.includes(h));
 }
 
 const RANG = { NULL: 0, KERN: 1, PUNKT: 2 };
@@ -698,7 +711,8 @@ function rechne(karte, akten, kern0, kopf, pruefer = prueferDesLaufs()) {
                 const h = kopf.voll(f.sha),
                     h8 = h.slice(0, 8);
                 if (f.lastGehalten.length) notiz(`Preis am Kopf offen (Last): ${h8} ${f.lastGehalten.join(" · ")} — die GRÜNE Preis-Messung desselben Kopfes hält (Z4)`);
-                if (!kopf.aufMain(h)) return void notiz(`nicht auf der main-Linie: ${h8} (${r.u}) setzt nichts`, geraet);
+                // die Akte des Nervs bucht am Kopf der Linie welt (oder main); jede andere nur auf der main-Linie
+                if (f.nerv ? !(kopf.aufLinie ? kopf.aufLinie(h) : kopf.aufMain(h)) : !kopf.aufMain(h)) return void notiz(`nicht auf der ${f.nerv ? "Linie welt/main" : "main-Linie"}: ${h8} (${r.u}) setzt nichts`, geraet); // prettier-ignore
                 if (r.u === "ROT") d.rote.push(h); // auch eine überholte Fahrt belegt: an diesem Code stand das Gerät rot
                 const neuer = setzer.find((g) => kopf.istAhn(h, g));
                 if (neuer) return void notiz(`überholt: ${h8} (${r.u}) ist Vorfahre von ${neuer.slice(0, 8)}`, geraet);
@@ -710,7 +724,7 @@ function rechne(karte, akten, kern0, kopf, pruefer = prueferDesLaufs()) {
                 }
                 if (r.u === "NICHTS") return void (d.kopf || (d.warum = r.warum));
                 setzer.push(h);
-                Object.assign(d, { kopf: h, warum: r.warum, rot: r.u === "ROT", s: r.u === "ROT" ? "NULL" : r.u, last: (r.u === "KERN" && r.last) || null });
+                Object.assign(d, { kopf: h, warum: r.warum, rot: r.u === "ROT", s: r.u === "ROT" ? "NULL" : r.u, last: (r.u === "KERN" && r.last) || null, nerv: !!f.nerv }); // prettier-ignore
             });
             return d;
         });
@@ -719,6 +733,15 @@ function rechne(karte, akten, kern0, kopf, pruefer = prueferDesLaufs()) {
         // gemessen (Nachwache offen), laut als Notiz
         for (const b of jeGeraet) {
             if (!b.rot || !b.kopf) continue;
+            // DER NERV HEILT MIT DEM CODE (Koordinator 4.12.): feuert die Gesetz-Zeile (`nerv`) an einem Kopf GRÜN, dessen Vorfahr ein
+            // anderes Gerät ROT sah, ist dieses ROT Geschichte — der jüngere Code urteilt; das Gerät ist Nachwache, sein nächstes ROT am
+            // jüngeren Kopf nimmt wieder
+            const heil = jeGeraet.find((a) => a !== b && a.kopf && !a.rot && a.nerv && kopf.istAhn(b.kopf, a.kopf));
+            if (heil) {
+                notiz(`Geschichte: ${b.geraet} ROT am ${b.kopf.slice(0, 8)} ist Vorfahr des Kopfs ${heil.kopf.slice(0, 8)}, an dem der Nerv GRÜN feuert (${heil.geraet}); Nachwache offen: ${b.geraet}`); // prettier-ignore
+                Object.assign(b, { kopf: null, rot: false, s: start, warum: "" });
+                continue;
+            }
             for (const a of jeGeraet) {
                 if (a === b || !a.kopf || a.rot) continue;
                 const w = a.rote.find((h) => (h === b.kopf || kopf.istAhn(b.kopf, h)) && kopf.istAhn(h, a.kopf));
@@ -756,8 +779,9 @@ function rechne(karte, akten, kern0, kopf, pruefer = prueferDesLaufs()) {
                 const wer = sieger.map((d) => d.geraet);
                 beide = std.every((n) => wer.includes(n));
                 const am = (d) => d.warum.replace(/^.* (am [0-9a-f]{8})$/, "$1");
+                const nerv = sieger.every((d) => /^Richter GRÜN am Nerv /.test(d.warum));
                 warum =
-                    `Richter GRÜN und Preis (${sp.klasse}) GRÜN an ` +
+                    (nerv ? "Richter GRÜN am Nerv an " : `Richter GRÜN und Preis (${sp.klasse}) GRÜN an `) +
                     (beide && new Set(sieger.map(am)).size === 1 ? `beiden Geräten ${am(sieger[0])}` : (beide ? "beiden Geräten: " : "") + sieger.map((d) => `${d.geraet} ${am(d)}`).join(" · ")) +
                     std.filter((n) => !wer.includes(n)).map((n) => {
                         const d = gesetzt.find((x) => x.geraet === n);
@@ -1976,6 +2000,23 @@ function selbsttest() {
         return a.L(B).heute === 0 && a.L(B).kern === 1 && b.L(B).kern === 1 && /nicht auf der main-Linie: c3f23d23 \(PUNKT\)/.test(a.z.bericht[0].notiz.join())
             ? true
             : `PUNKT-Fall heute ${a.L(B).heute} kern ${a.L(B).kern} · ROT-Fall kern ${b.L(B).kern} · ${a.z.bericht[0].notiz}`;
+    });
+    // DER NERV BUCHT (Koordinator 4.12.): eine Akte aus tafel-buch (`nerv`) an EINEM Gerät, am Kopf der Linie welt (W1, nicht auf
+    // main), ohne Preis ⇒ PUNKT; dieselbe Zeile ROT an einem anderen Gerät am späteren Kopf W2 ⇒ die Sprosse fällt, der Täter-Kopf beim
+    // Namen; eine Akte OHNE nerv am welt-Kopf setzt weiter nichts; ein Kopf weder auf main noch auf welt setzt auch mit nerv nichts
+    pruefe("NERV: EIN Gerät am welt-Kopf ohne Preis bucht; ROT am späteren Kopf eines anderen Geräts nimmt beim Namen", () => {
+        const W1 = "b1b1b1b1aa", W2 = "b2b2b2b2aa"; // prettier-ignore
+        const KW = kopfFolgeFest({ main: ["7f778d44c1", "0123abcd99", ALT, NEU], zweig: [ZWEIG, W1, W2], ahnen: { [NEU]: [ALT], [W2]: [W1] }, welt: [W1, W2] }); // prettier-ignore
+        const nerv = (o) => ({ ...fahrt(B, 1, { ohnePreis: true, ...o }), nerv: { quelle: "tafel-buch" } });
+        const KW2 = kopfFolgeFest({ main: ["7f778d44c1", "0123abcd99", ALT, NEU], zweig: [ZWEIG, W1, W2], ahnen: { [NEU]: [ALT], [W2]: [W1, NEU, ALT] }, welt: [W1, W2] }); // prettier-ignore
+        const gut = lauf({ [B + ".1." + W1.slice(0, 8) + "-tafel"]: nerv({ sha: W1, geraete: ["GTX 1060"] }) }, { kopf: KW });
+        const rot = lauf({ [B + ".1." + W1.slice(0, 8) + "-tafel"]: nerv({ sha: W1, geraete: ["GTX 1060"] }), [B + ".1." + W2.slice(0, 8) + "-tafel"]: nerv({ sha: W2, datum: "2026-11-15T20:00:00Z", geraete: ["Radeon 890M"], rot: "Radeon 890M" }) }, { kopf: KW }); // prettier-ignore
+        const ohne = lauf({ [B + ".1"]: fahrt(B, 1, { sha: W1, geraete: ["GTX 1060"] }) }, { kopf: KW });
+        const zweig = lauf({ [B + ".1." + ZWEIG.slice(0, 8) + "-tafel"]: nerv({ sha: ZWEIG, geraete: ["GTX 1060"] }) }, { kopf: KW });
+        const alt = lauf({ [B + ".1"]: fahrt(B, 1, { sha: NEU, geraete: ["Radeon 890M"], rot: "Radeon 890M" }), [B + ".1." + W2.slice(0, 8) + "-tafel"]: nerv({ sha: W2, geraete: ["GTX 1060"] }) }, { kopf: KW2 }); // prettier-ignore
+        if (alt.L(B).heute !== 1 || !/Geschichte: Radeon 890M ROT am a635bfee ist Vorfahr des Kopfs b2b2b2b2/.test(alt.z.bericht[0].notiz.join())) return "altes ROT am Vorfahren: heute " + alt.L(B).heute + " · " + alt.z.bericht[0].warum + " · " + alt.z.bericht[0].notiz; // prettier-ignore
+        const z = [gut.L(B).heute, /^Richter GRÜN am Nerv an GTX 1060 am b1b1b1b1 · Nachwache offen: Radeon 890M/.test(gut.z.bericht[0].warum), rot.L(B).heute, /Richter ROT an Radeon 890M am b2b2b2b2/.test(rot.z.bericht[0].warum), ohne.L(B).heute, zweig.L(B).heute].join(" | "); // prettier-ignore
+        return z === "1 | true | 0 | true | 0 | 0" ? true : z + " · " + gut.z.bericht[0].warum + " · " + rot.z.bericht[0].warum;
     });
     pruefe("KOPF-FOLGE Mutant: unbekannter SHA bricht laut mit Namen (feste Tafel)", () => bricht({ [A + ".1"]: fahrt(A, 1, { sha: "deadbeef01" }) }, /SHA deadbeef01 ist im Repo unbekannt/));
     pruefe("KOPF-FOLGE Mutant: rechne ohne Kopf-Folge bricht laut", () => {

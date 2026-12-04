@@ -736,7 +736,14 @@
      "einheit": "%",
      "aus": "≥ 90 %"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.9,
+    "n": 0,
+    "roh": "≥ 90 % der Saaten",
+    "woerter": []
+   }
   },
   {
    "leiter": "planet.geologie.inneres",
@@ -957,7 +964,14 @@
      "einheit": "%",
      "aus": "≥ 80 %"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.8,
+    "n": 0,
+    "roh": "≥ 80 % der Saaten",
+    "woerter": []
+   }
   },
   {
    "leiter": "planet.relief.grossform",
@@ -1071,7 +1085,14 @@
      "einheit": "%",
      "aus": "≥ 80 %"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.8,
+    "n": 0,
+    "roh": "≥ 80 % der Welten",
+    "woerter": []
+   }
   },
   {
    "leiter": "planet.relief.formschatz",
@@ -2853,7 +2874,16 @@
      "einheit": "%",
      "aus": "≥ 30 %"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.3,
+    "n": 0,
+    "roh": "≥ 30 % der fähigen Saaten",
+    "woerter": [
+     "faehigen_saaten_tritt_episode_pct"
+    ]
+   }
   },
   {
    "leiter": "planet.zeit.klimageschichte",
@@ -5604,7 +5634,14 @@
      "einheit": "%",
      "aus": "≥ 50 %"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.5,
+    "n": 0,
+    "roh": "≥ 50 % der fremden Saaten",
+    "woerter": []
+   }
   },
   {
    "leiter": "leben.wasser.bild",
@@ -5834,6 +5871,15 @@
    "schweigt": {
     "frass_paare_je_art_min": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — die untere Kante 2 ohne Tafel-Beleg (Dunne 2002 nennt L/S je Netz) — zusammen mit der oberen zu ersetzen",
     "frass_paare_je_art_max": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — Platzhalter: die obere Kante 10 ist vorläufig — zu ersetzen durch Tafel 1 von Dunne, Williams & Martinez 2002 (L/S realer Netze); bis dahin keine Annahme empfoh"
+   },
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.8,
+    "n": 32,
+    "roh": "≥ 80 % der Saaten",
+    "woerter": [
+     "wird_ende_wieder_angetroffen_pct"
+    ]
    }
   },
   {
@@ -5955,7 +6001,14 @@
      "einheit": "%",
      "aus": "≥ 80 %"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.8,
+    "n": 0,
+    "roh": "≥ 80 % der Saaten",
+    "woerter": []
+   }
   },
   {
    "leiter": "leben.oeko.dynamik",
@@ -6026,7 +6079,14 @@
      "einheit": "zahl",
      "aus": "≥ 1"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.125,
+    "n": 8,
+    "roh": "≥ 1 von 8 Saaten",
+    "woerter": []
+   }
   },
   {
    "leiter": "leben.oeko.dynamik",
@@ -6594,7 +6654,14 @@
      "einheit": "%",
      "aus": "≥ 80 %"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.8,
+    "n": 0,
+    "roh": "≥ 80 % der Saaten",
+    "woerter": []
+   }
   },
   {
    "leiter": "leben.evolution.zeitreise",
@@ -6841,7 +6908,16 @@
      "einheit": "%",
      "aus": "≥ 10 %"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.1,
+    "n": 0,
+    "roh": "≥ 10 % der Saaten",
+    "woerter": [
+     "werkzeug_pct"
+    ]
+   }
   },
   {
    "leiter": "leben.evolution.zivilisation",
@@ -8884,7 +8960,16 @@
      "einheit": "zahl",
      "aus": "≥ 0,9"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.9,
+    "n": 20,
+    "roh": "≥ 0,9 von 20 Saaten",
+    "woerter": [
+     "saaten"
+    ]
+   }
   },
   {
    "leiter": "mensch.menge.bevoelkerung",
@@ -8946,7 +9031,16 @@
      "einheit": "zahl",
      "aus": "≥ 0,9"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.9,
+    "n": 20,
+    "roh": "≥ 0,9 von 20 Saaten",
+    "woerter": [
+     "saaten"
+    ]
+   }
   },
   {
    "leiter": "mensch.menge.bevoelkerung",
@@ -8996,7 +9090,16 @@
      "einheit": "zahl",
      "aus": "≥ 0,8"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.8,
+    "n": 20,
+    "roh": "≥ 0,8 von 20 Saaten",
+    "woerter": [
+     "saaten"
+    ]
+   }
   },
   {
    "leiter": "mensch.menge.bevoelkerung",
@@ -9286,7 +9389,16 @@
      "einheit": "zahl",
      "aus": "in ≥ 0,8 von 20 Saaten"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.8,
+    "n": 20,
+    "roh": "≥ 0,8 von 20 Saaten",
+    "woerter": [
+     "saaten_ks_gehalten_anteil"
+    ]
+   }
   },
   {
    "leiter": "mensch.menge.rhythmus",
@@ -10166,7 +10278,16 @@
      "einheit": "%",
      "aus": "≥ 80 %"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.8,
+    "n": 32,
+    "roh": "≥ 80 % von 32 Saaten",
+    "woerter": [
+     "saaten_pct"
+    ]
+   }
   },
   {
    "leiter": "mensch.netz.gestalt",
@@ -11484,7 +11605,16 @@
      "einheit": "%",
      "aus": "≥ 80 %"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.8,
+    "n": 16,
+    "roh": "≥ 80 % von 16 Saaten",
+    "woerter": [
+     "saaten_pct"
+    ]
+   }
   },
   {
    "leiter": "mensch.nahrung.flur",
@@ -12652,7 +12782,16 @@
      "einheit": "zahl",
      "aus": "≥ 1"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.7,
+    "n": 32,
+    "roh": "≥ 70 % von 32 Saaten",
+    "woerter": [
+     "kamm_verlegt_grenze_folgt_pct"
+    ]
+   }
   },
   {
    "leiter": "mensch.macht.grenze",
@@ -21096,7 +21235,16 @@
      "einheit": "%",
      "aus": "≥ 90 %"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.9,
+    "n": 100,
+    "roh": "≥ 90 % von 100 Saaten",
+    "woerter": [
+     "biome_band_palaeo_rekonstruktionen_pct"
+    ]
+   }
   },
   {
    "leiter": "same.entfaltung.abwesenheit",
@@ -22601,7 +22749,14 @@
      "einheit": "%",
      "aus": "≥ 70 %"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.7,
+    "n": 0,
+    "roh": "≥ 70 % der Saaten",
+    "woerter": []
+   }
   },
   {
    "leiter": "planet.kopplung.kaskade",
