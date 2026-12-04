@@ -1,3 +1,7 @@
+## 4.12. 12:49 — Zug: MAIN ROT: Der Settlement-Kanal N5.7 (W-A5b — exportSettlement + spawnSettlement) seit c0a91153
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47322803765, Job 145009636440); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 12:49 — Zug: MAIN ROT: Persistenz-Härtung Teil 1 (Tab-Tod 0-7 ohne save-server, Lade-Pfad, save-server stirbt ganz) seit c0a91153
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47322803765, Job 145009636414); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
