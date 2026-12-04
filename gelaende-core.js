@@ -4013,7 +4013,10 @@
         if (typeof seed !== "string" || !seed.length) throw new Error("gelaende-core: lageGrund ohne Saat (" + seed + ")");
         const s = seed;
         const terme = erbgutNormal(undefined);
+        // das Ort-Gesetz ist Pflicht wie das Meer (`ortDer`): die Lage einer Saat um den Ursprung ist eine Heimat (Teil null) —
+        // jeder Leser von `hoehe` (der Krater `kraterY`, Schnee, Pegel) findet ihren Ort, keiner bricht an einer Lage ohne ihn
         return {
+            ort: ortGesetz(null),
             seed: s,
             noise: new Noise(s + ":voxel"),
             baseHeight: LAGE_GRUND.baseHeight,
