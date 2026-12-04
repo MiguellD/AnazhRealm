@@ -1,0 +1,54 @@
+{
+ "leiter": "mensch.sport.arena",
+ "sprosse": 2,
+ "sha": "f78328fb74406fa9559ab72c148cefabe27e4937",
+ "gelandet": false,
+ "datum": "2026-12-04T23:31:10.778Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1496180800",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "lautstaerke_spitze_s": 0.61
+  },
+  "soll": [
+   {
+    "wort": "lautstaerke_spitze_s",
+    "richtung": "≤",
+    "soll": 0.5,
+    "einheit": "s"
+   }
+  ],
+  "richter": "9ed714181ee3",
+  "wort": "plan/worte.json",
+  "wo": "1496180800",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.sport.arena S2: lautstaerke_spitze_s 0.61 (≤ 0.5) · am Ort 1496180800 · das Soll des Buchs reißt: lautstaerke_spitze_s 0.61 s (≤ 0.5)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: horizont 2, spielZeit 5237 s)",
+  "fenster": {
+   "bild_p95_ms": 48.98,
+   "bild_max_ms": 1817.68,
+   "bilder": 1619,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: horizont 2, spielZeit 5237 s)",
+   "brach": [
+    "Welt steht nicht (offen: horizont 2, spielZeit 5237 s)",
+    "Akt 487 omen-b · eval",
+    "Akt 478 omen · tausch"
+   ],
+   "vram_mb": 191.3,
+   "heap_mb": 1231.1
+  }
+ }
+}
