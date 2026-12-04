@@ -1,0 +1,33 @@
+{
+ "leiter": "leben.wasser.rhythmen",
+ "sprosse": 4,
+ "sha": "280695564fb50e1be03f6113a37239475e56add4",
+ "gelandet": false,
+ "datum": "2026-12-04T14:18:38.507Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "-30.0,-98.3"
+ },
+ "tafel": {
+  "masse": {
+   "ueber_zeit_feld_zeitreihen_abw_pct": 43.51
+  },
+  "soll": [
+   {
+    "wort": "ueber_zeit_feld_zeitreihen_abw_pct",
+    "richtung": "≤",
+    "soll": 50,
+    "einheit": "%"
+   }
+  ],
+  "richter": "44f9a763542a",
+  "wort": "plan/worte.json",
+  "zeile": "GRÜN leben.wasser.rhythmen S4: ueber_zeit_feld_zeitreihen_abw_pct 43.51 (≤ 50) · am Ort -30.0,-98.3 · so seit 81 s · Akt 35 folge",
+  "quelle": "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)"
+ },
+ "preis": {
+  "fehlt": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)"
+ }
+}
