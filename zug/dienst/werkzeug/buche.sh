@@ -111,24 +111,34 @@ V=$(git -C "$KO" show "$KOPF:package.json" | sed -n 's/.*"version": *"\([0-9.]*\
 b=$(cd "$KO" && node meisterkarte-quelle/punkte/punkte.cjs buchen --kopf "$KOPF" ${BUCHE_FALL:+--fall} 2>&1); rc=$?
 say "buchen: $(printf '%s\n' "$b" | tail -1)"
 say "$(printf '%s\n' "$b" | grep -m1 '^BILANZ' | cut -c1-1500)"
-# DIE WAND DER BUCHUNG (31.10. 20:31: buchen warf an der Fahrt-Wand, und buche.sh baute, committete und pushte trotzdem — der stille
-# Fallback IST der Bruch): eine gescheiterte Buchung veröffentlicht nichts
-[ "$rc" = 0 ] || { say "ROT: buchen Exit $rc — nichts veröffentlicht: $(printf '%s\n' "$b" | grep -m2 . | tr '\n' ' ' | cut -c1-300)"; exit 1; }
-(cd "$KO/meisterkarte-quelle" && node -e '
-const fs=require("fs");const f="src/meta.js";let t=fs.readFileSync(f,"utf8");const [k,v]=process.argv.slice(1);
-t=t.replace(/kopf: "[0-9a-f]{8}",\n  version: "V[0-9.]+",\n  integ: "[0-9a-f]{8}",/,`kopf: "${k}",\n  version: "V${v}",\n  integ: "${k}",`);
-t=t.replace(/Kopf main [0-9a-f]{8} \(V[0-9.]+\)/,`Kopf main ${k} (V${v})`);
-const h=new Date(),iso=h.toISOString().slice(0,10),de=iso.slice(8,10)+"."+iso.slice(5,7)+"."+iso.slice(0,4);
-t=t.replace(/stand: "[0-9]{4}-[0-9]{2}-[0-9]{2}"/,`stand: "${iso}"`).replace(/Stand [0-9]{2}[.][0-9]{2}[.][0-9]{4}, Kopf main/,`Stand ${de}, Kopf main`);fs.writeFileSync(f,t);' "${KOPF:0:8}" "$V")
-# gen.cjs endet ROT bei Inhalts-Mängeln (z. B. Hebel-Tafel über der Staffel) und schreibt die Dateien trotzdem: die Ansicht baut immer
-# (25.10.: `gen build && ansicht` liess die Seite seit 24.10. 23:51 auf 76 stehen, gebucht waren 86 und 92)
-(cd "$KO/meisterkarte-quelle" && { node gen.cjs build > "$TEMP/claude/buche-gen.log" 2>&1 || say "gen ROT: $(grep -c '^ - ' "$TEMP/claude/buche-gen.log") Inhalts-Mängel (buche-gen.log)"; } && node ansicht.cjs 2>&1 | tail -1)
-S=$(cd "$KO/meisterkarte-quelle" && node gen.cjs check 2>&1 | grep -m1 '^Summe' | cut -d' ' -f2)
-# die Wand: die Seite trägt die gebuchte Summe, sonst wird nichts veröffentlicht
-grep -q "Summe ${S%%/*}/330\|>${S%%/*}<\|${S%%/*}/330" "$KO/meisterkarte.html" || { say "ROT: meisterkarte.html trägt die Summe $S nicht"; exit 1; }
-# der Kurs der Woche (Messplatz-Blick, Tab KURS) liest zug/budget.txt: jede Buchung schreibt ihre Summe selbst (26.10.: die Kurve
-# stand von 01:45 bis 19:30 still, weil die Zeile von Hand kam)
-printf '%s karte=%s (gebucht am %s, buche.sh)\n' "$(date +%Y-%m-%dT%H:%M)" "${S%%/*}" "${KOPF:0:8}" >> "$KO/zug/budget.txt"
+# DIE KARTE 2 HÄNGT NICHT AN DER 330er-KARTE (4.12. 20:35, Schöpfer: „die Buchung folgt dem Nerv“): `buchen` (die eingefrorene
+# 330er-Karte, R6 über alle Mess-Köpfe) starb vom 4.12. 16:40 bis 20:28 in 30 Läufen an „Cannot create a string longer than
+# 0x1fffffe8 characters“ (kalter R6-Speicher, 7 758 Datei-Paare an 442 Mess-Köpfen) — und die Wand vom 31.10. („eine gescheiterte
+# Buchung veröffentlicht nichts“) sperrte damit vier Stunden jede Buchung der Karte 2, deren Akten die Folge der stehenden Welt
+# schrieb (Minuten grüne Akte → Zahl der Karte: ∞). Der EINE Zähler ist die Karte 2; fällt `buchen`, steht es ROT beim Namen in der
+# Zeile, die 330er-Karte bleibt unberührt stehen (kein meta, kein gen, keine neue Summe — nie eine halbe), und die Karte 2 bucht.
+if [ "$rc" = 0 ]; then
+    (cd "$KO/meisterkarte-quelle" && node -e '
+    const fs=require("fs");const f="src/meta.js";let t=fs.readFileSync(f,"utf8");const [k,v]=process.argv.slice(1);
+    t=t.replace(/kopf: "[0-9a-f]{8}",\n  version: "V[0-9.]+",\n  integ: "[0-9a-f]{8}",/,`kopf: "${k}",\n  version: "V${v}",\n  integ: "${k}",`);
+    t=t.replace(/Kopf main [0-9a-f]{8} \(V[0-9.]+\)/,`Kopf main ${k} (V${v})`);
+    const h=new Date(),iso=h.toISOString().slice(0,10),de=iso.slice(8,10)+"."+iso.slice(5,7)+"."+iso.slice(0,4);
+    t=t.replace(/stand: "[0-9]{4}-[0-9]{2}-[0-9]{2}"/,`stand: "${iso}"`).replace(/Stand [0-9]{2}[.][0-9]{2}[.][0-9]{4}, Kopf main/,`Stand ${de}, Kopf main`);fs.writeFileSync(f,t);' "${KOPF:0:8}" "$V")
+    # gen.cjs endet ROT bei Inhalts-Mängeln (z. B. Hebel-Tafel über der Staffel) und schreibt die Dateien trotzdem: die Ansicht baut immer
+    # (25.10.: `gen build && ansicht` liess die Seite seit 24.10. 23:51 auf 76 stehen, gebucht waren 86 und 92)
+    (cd "$KO/meisterkarte-quelle" && { node gen.cjs build > "$TEMP/claude/buche-gen.log" 2>&1 || say "gen ROT: $(grep -c '^ - ' "$TEMP/claude/buche-gen.log") Inhalts-Mängel (buche-gen.log)"; } && node ansicht.cjs 2>&1 | tail -1)
+    S=$(cd "$KO/meisterkarte-quelle" && node gen.cjs check 2>&1 | grep -m1 '^Summe' | cut -d' ' -f2)
+    # die Wand: die Seite trägt die gebuchte Summe, sonst wird nichts veröffentlicht
+    grep -q "Summe ${S%%/*}/330\|>${S%%/*}<\|${S%%/*}/330" "$KO/meisterkarte.html" || { say "ROT: meisterkarte.html trägt die Summe $S nicht"; exit 1; }
+    # der Kurs der Woche (Messplatz-Blick, Tab KURS) liest zug/budget.txt: jede Buchung schreibt ihre Summe selbst (26.10.: die Kurve
+    # stand von 01:45 bis 19:30 still, weil die Zeile von Hand kam)
+    printf '%s karte=%s (gebucht am %s, buche.sh)\n' "$(date +%Y-%m-%dT%H:%M)" "${S%%/*}" "${KOPF:0:8}" >> "$KO/zug/budget.txt"
+else
+    say "ROT: buchen Exit $rc — die 330er-Karte bleibt stehen, die Karte 2 bucht: $(printf '%s\n' "$b" | grep -m2 . | tr '\n' ' ' | cut -c1-300)"
+    git -C "$KO" checkout -q -- meisterkarte-quelle MEISTERKARTE.md meisterkarte.json meisterkarte.html 2>/dev/null
+    S=$(cd "$KO/meisterkarte-quelle" && node gen.cjs check 2>&1 | grep -m1 '^Summe' | cut -d' ' -f2)
+    printf '%s karte=%s (330er-Karte steht: buchen Exit %s am %s, buche.sh)\n' "$(date +%Y-%m-%dT%H:%M)" "${S%%/*}" "$rc" "${KOPF:0:8}" >> "$KO/zug/budget.txt"
+fi
 # DIE KARTE 2 BUCHT SICH SELBST (18.11.): die Karte 2 ist seit dem 15.11. der EINE Zähler, ihre Buchung (vision/buche-2.cjs, 5 s, kein
 # Fenster) lief aber nur von Hand — am 18.11. zuletzt um 01:36, danach schrieben beide Mess-Dienste vierzehn Stunden Akten in
 # vision/richter/, und der Zähler stand, während diese Schleife nach jeder Scheibe die eingefrorene 330er-Karte neu buchte. Jede
