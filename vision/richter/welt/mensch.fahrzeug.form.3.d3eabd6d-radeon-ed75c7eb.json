@@ -1,0 +1,53 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 3,
+ "sha": "d3eabd6dbf1c4523343db3f3433eea86a91a5ccc",
+ "gelandet": false,
+ "datum": "2026-12-04T16:33:13.674Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "836,452",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "formel_grenze_abw_pct": null
+  },
+  "soll": [
+   {
+    "wort": "formel_grenze_abw_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "09916c2491d2",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "836,452",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.fahrzeug.form S3: formel_grenze_abw_pct ohne Zahl (≤ 15) · am Ort 836,452",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: der Ring trägt nur 52.4 s (Bildrate über 144/s) · Akt 74 folge · tausch stamm/siedlung-bewohner.js · Akt 73 folge · tausch koerper",
+  "fenster": {
+   "bild_p95_ms": 99.84,
+   "bild_max_ms": 10239.09,
+   "bilder": 749,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "der Ring trägt nur 52.4 s (Bildrate über 144/s)",
+    "Akt 74 folge · tausch stamm/siedlung-bewohner.js",
+    "Akt 73 folge · tausch koerper"
+   ],
+   "vram_mb": 179.2,
+   "heap_mb": 384.9
+  }
+ }
+}
