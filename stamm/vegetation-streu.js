@@ -2316,16 +2316,24 @@ class AnazhRealm_vegetation_streu {
     // wechselt (Kosten an Änderung); die CPU-Wahl, ihr Band, der Stand-Stempel und die Masken (uLodD0/uLodD1) lesen sie. Dazu die
     // Grenzen der EINEN Wahl (`_stufeNachGrenzen`, `_baumGrenzen`): die Hysterese des Buchs steht in Metern der Wahrnehmungs-Distanz
     // (M, die Membership der Maske), je Grenze ihr Anteil M / Schwelle.
+    // DIE BÄNDER AM SCHIRM (die EINE Ableitung der Ferne): Blende (fade, fade0) und Hysterese des Buchs stehen in Metern am Schirm
+    // des Solls (LOD_SCHIRM.zeilen) — am Schirm des Spiels tragen sie denselben Maßstab wie die Schwellen (k = Schwelle am Schirm ÷
+    // Schwelle am Soll, die Brennweite). Bis hier rückten nur die Schwellen: bei 600 Zeilen stand die L0/L1-Blende ab −0,73 m
+    // (12 − 4 − 3,4 m → 6,67 − 4 − 3,4) und überlappte die L1/L2-Blende (ab 3,0 m) — das Paar trug kein Band mehr (gate:foundry-
+    // crossfade Z „partner null“, die L1/L2-Gruppe ohne Partner, zwei Geister-Bäume)
     _stufenSchirm() {
         const D = AnazhRealm.LOD_DISTANCES;
         const ref = this.state && this.state.lodRef > 0 ? this.state.lodRef : D.lodRef;
         const h = this._schirm().wahl; // Zeilen und Sichtfeld der EINEN Brennweite
-        const M = D.hysteresis;
-        if (!(h === this._stufenSchirmH && ref === this._stufenSchirmRef && M === this._stufenSchirmM)) {
-            [this._stufenSchirmH, this._stufenSchirmRef, this._stufenSchirmM] = [h, ref, M];
+        const B0 = D.buch;
+        if (!(h === this._stufenSchirmH && ref === this._stufenSchirmRef && B0 === this._stufenSchirmB)) {
+            [this._stufenSchirmH, this._stufenSchirmRef, this._stufenSchirmB] = [h, ref, B0];
             D.thresh01 = this._wechselAbstand("tree", 1, ref);
             D.thresh12 = this._wechselAbstand("tree", 2, ref);
+            const k = D.thresh01 / AnazhRealm._wechselGesetz("tree", 1, ref, AnazhRealm.LOD_SCHIRM.zeilen);
+            [D.fade, D.fade0, D.hysteresis] = [B0.fade * k, B0.fade0 * k, B0.hyst * k];
         }
+        const M = D.hysteresis;
         // die Grenzen der Wahl folgen den Schwellen (EINE Quelle): wer sie stellt — das Gesetz des Schirms oder die Linse der Karte
         // (`werkbank licht --laub --karte`, die Stufen jedes Baums auf die Karte) —, stellt die Wahl; bis w8-linsen-blick hielt die Wahl
         // die Grenzen des letzten Schirms, und die Karte des Exemplars erschien nie (licht.K3: Karte und Gestalt 0 Pixel)
@@ -3285,12 +3293,15 @@ AnazhRealm.LOD_DISTANCES = (() => {
     return {
         thresh01: null,
         thresh12: null,
+        // die Bänder und die Hysterese am Schirm (`_stufenSchirm`: das Buch × der Maßstab des Schirms); `buch` hält die Meter des
+        // Labors am Schirm des Solls
         hysteresis: L.hyst,
         lodRef: L.ref,
         visStretchMax: Infinity,
         fade: L.fade,
         fade0: L.fade0,
         leafVisCap: L.blattKappe,
+        buch: { fade: L.fade, fade0: L.fade0, hyst: L.hyst },
     };
 })();
 

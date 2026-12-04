@@ -232,7 +232,21 @@ function verkehrsnetzProben(FC, check, KC, TC) {
         const umwege = (seed, nH, mitWeg) => {
             const pl = FC.ortPlan(FC.exportSettlement({ seed, nH }), { x: 0, z: 0 }, flach);
             const orte = KC.tagesOrte(pl, () => true);
-            const weg = typeof KC.tagesWege === "function" ? KC.tagesWege(TC, orte, FC.wegeNetz(pl, 3, 1.2, 48), 0, 0) : null;
+            // DER ANSCHLUSS WIE IM WIRT (Umweg-Gesetz): ein Haus hängt am Knoten nächst dem Punkt vor seinem Eingang (fachwerk
+            // `eingangVor`, BEWOHNER.vorM 1,6), jeder Ort ohne Haus (Platz, Acker, Revier, Ufer) an seiner Mitte — bis hier jedes Haus am
+            // Knoten nächst seiner MITTE
+            const netz = FC.wegeNetz(pl, 3, 1.2, 48);
+            const anschluss = (o) => {
+                const E = Number.isInteger(o.slot) ? FC.eingangVor(pl.slots[o.slot]) : null;
+                const [px, pz] = E ? [E.ex + E.ux * 1.6, E.ez + E.uz * 1.6] : [o.x, o.z];
+                let [k, d] = [-1, Infinity];
+                netz.knoten.forEach((n, j) => {
+                    const q = Math.hypot(n.x - px, n.z - pz);
+                    if (q < d) [k, d] = [j, q];
+                });
+                return { k, d };
+            };
+            const weg = typeof KC.tagesWege === "function" ? KC.tagesWege(TC, orte, netz, 0, 0, anschluss) : null;
             const aus = { n: 0, taeter: [] };
             if (!weg) return Object.assign(aus, { fehlt: "der Kern trägt kein tagesWege" });
             for (let h = 0; h < orte.length; h++) {

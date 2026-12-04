@@ -139,7 +139,7 @@ function kandidaten(o) {
                 sha: o.kopf,
                 gelandet: !!o.gelandet,
                 datum: o.datum,
-                welt: { stehend: true, port: o.port, geraet: o.geraet, ort: wo || o.ort || null },
+                welt: { stehend: true, port: o.port, geraet: o.geraet, ort: wo || o.ort || null, ...(o.saat != null ? { saat: String(o.saat) } : {}) }, // prettier-ignore
                 tafel: {
                     masse: Object.fromEntries(M.map((x) => [x.wort, x.wert])),
                     soll: M.map((x) => ({ wort: x.wort, richtung: x.richtung, soll: x.soll, ...(x.einheit ? { einheit: x.einheit } : {}) })),
@@ -147,6 +147,7 @@ function kandidaten(o) {
                     wort: hash === s.richter ? "AnazhRealm.SPROSSE_RICHTER" : TAFEL.worte,
                     ...(W && W.blind ? { blind: W.blind } : {}),
                     wo: wo || o.ort || "",
+                    ...(o.saat != null ? { saat: String(o.saat) } : {}),
                     urteil: gruen ? "GRÜN" : "ROT",
                     raum: s.raum || "ort",
                     orte: Number.isFinite(s.orte) ? s.orte : null,
@@ -222,6 +223,75 @@ function weltPreis(pm, port, autor) {
 }
 
 // DER SELBSTTEST (rein bis auf einen Wegwerf-Klon mit eigenem origin): → [Fehler …]
+// DIE SAAT-AKTE DES KERN-LAUFS (Koordinator 4.12., „Buch-Zahl gilt, nie weniger“): eine Welt-Zeile mit „N Saaten“ bucht über N
+// VERSCHIEDENE Saaten (punkte.cjs tafel-buch). Die Saaten kommen aus dem Kern-Lauf, den der Macher für seinen Kopf ohnehin in node
+// fährt — EIN Lauf des Gesetzes über N Saaten, je Saat EINE Zeile:
+//     require("./scripts/lib/tafel-akte.cjs").saatAkte({ leiter, n, saat, masse, kopf })
+// masse wie `_sprosse` ([{ wort, wert, richtung, soll, einheit }]), kopf ohne Angabe HEAD des Baums. Die Akten sammeln sich im
+// Prozess; an seinem Ende (process „exit“, oder `saatSchieben()` von Hand) prüft EIN Schub sie gegen Buch und Wortliste auf
+// origin/punkte-maschine (dieselbe Prüfung wie die Folge: Wort, Einheit, Soll — GRÜN oder ROT je Saat) und legt sie als EIN Commit
+// nach vision/richter/welt/ (…-kern-<saat>.json). Eine Kern-Akte beweist die Mechanik, nie das Erlebnis: tafel-buch bucht erst mit
+// je einer GRÜNEN Welt-Akte der zwei Klassen (radeon, gtx) aus der Folge
+const saatPuffer = [];
+let saatAmEnde = false;
+function saatAkte({ leiter, n, saat, masse, kopf, cwd } = {}) {
+    if (!leiter || !Number.isInteger(n) || saat === undefined || saat === null || !Array.isArray(masse) || !masse.length)
+        throw new Error("saatAkte({ leiter, n, saat, masse, kopf }): leiter, n (ganze Zahl), saat und masse [{ wort, wert, richtung, soll, einheit }] gehören dazu"); // prettier-ignore
+    saatPuffer.push({ leiter, n, saat: String(saat), masse: masse.map((x) => ({ ...x })), kopf: kopf || null, cwd: cwd || process.cwd(), datum: new Date().toISOString() }); // prettier-ignore
+    if (!saatAmEnde) {
+        saatAmEnde = true;
+        process.on("exit", () => {
+            const r = saatSchieben();
+            if (!r.nichts) process.stderr.write("saatAkte: " + (r.fehler ? "FEHLER " + r.fehler : (r.akten || 0) + " Akten" + (r.commit ? " → " + TAFEL.zweig + " " + r.commit.slice(0, 8) : "")) + (r.nicht && r.nicht.length ? " · nicht: " + r.nicht.map((x) => x.id + " Saat " + x.saat + ": " + x.grund).slice(0, 3).join(" · ") : "") + "\n"); // prettier-ignore
+        });
+    }
+    return saatPuffer.length;
+}
+// (rein) die Saat-Akten aus dem Puffer: L [{ leiter, n, saat, masse, kopf, datum }], buch (buchAus), worte (worteAus), kopf des Baums,
+// gelandet(kopf) → { akten, nicht }
+function saatAktenAus(L, buch, worte, kopfBaum, gelandet) {
+    const akten = [], nicht = [];
+    for (const p of L) {
+        const kopf = p.kopf || kopfBaum;
+        const B = buch.get(p.leiter);
+        if (B && p.n !== B.heute + 1) {
+            nicht.push({ id: p.leiter + " S" + p.n, saat: p.saat, grund: "nicht die nächste Sprosse (im Buch heute " + B.heute + ")" });
+            continue;
+        }
+        const K = kandidaten({ sprossen: [{ id: p.leiter + " S" + p.n, masse: p.masse, raum: "welt", wo: "", richter: null }], buch, worte, kopf, gelandet: gelandet(kopf), geraet: "kern", port: null, ort: null, saat: p.saat, datum: p.datum }); // prettier-ignore
+        nicht.push(...K.nicht.map((x) => ({ ...x, saat: p.saat })));
+        for (const a of K.akten) {
+            a.akte.welt = { stehend: false, kern: true, geraet: "node", saat: p.saat };
+            Object.assign(a.akte.tafel, { wo: null, raum: "welt", zeile: a.akte.tafel.zeile + " · Saat " + p.saat, quelle: "Kern-Lauf des Machers (node, saatAkte): je Saat eine Akte — die Mechanik des Gesetzes, nie das Erlebnis" }); // prettier-ignore
+            a.datei = p.leiter + "." + p.n + "." + String(kopf).slice(0, 8) + "-kern-" + crypto.createHash("sha1").update(p.saat).digest("hex").slice(0, 8) + ".json"; // prettier-ignore
+            akten.push(a);
+        }
+    }
+    return { akten, nicht };
+}
+function saatSchieben(o = {}) {
+    if (!saatPuffer.length) return { nichts: true };
+    const L = saatPuffer.splice(0);
+    const cwd = o.cwd || L[0].cwd;
+    const git = (args, env) => {
+        const r = require("child_process").spawnSync("git", args, { cwd, encoding: "utf8", env: env ? { ...process.env, ...env } : process.env, maxBuffer: 1 << 28 }); // prettier-ignore
+        return { status: r.status, stdout: r.stdout || "", stderr: r.stderr || "" };
+    };
+    if (git(["fetch", "-q", "origin", TAFEL.zweig, "main"]).status !== 0) return { fehler: "git fetch origin " + TAFEL.zweig };
+    const lies = (d) => {
+        const r = git(["show", "origin/" + TAFEL.zweig + ":" + d]);
+        return r.status === 0 ? JSON.parse(r.stdout) : null;
+    };
+    const karte = lies(TAFEL.karte);
+    if (!karte) return { fehler: TAFEL.karte + " fehlt auf origin/" + TAFEL.zweig };
+    const imMain = new Map();
+    const gelandet = (k) => (imMain.has(k) ? imMain.get(k) : imMain.set(k, git(["merge-base", "--is-ancestor", k, "origin/main"]).status === 0).get(k)); // prettier-ignore
+    const { akten, nicht } = saatAktenAus(L, buchAus(karte), worteAus(lies(TAFEL.worte)), git(["rev-parse", "HEAD"]).stdout.trim(), gelandet); // prettier-ignore
+    if (!akten.length) return { akten: 0, nicht };
+    const s = schiebe(git, akten, { nachricht: "tafel: Saat-Akten " + [...new Set(akten.map((a) => a.id))].join(" · ") + " · " + akten.length + " Saaten (" + akten.filter((a) => a.akte.tafel.urteil === "GRÜN").length + " GRÜN) · Kern-Lauf" }); // prettier-ignore
+    return { ...s, akten: akten.length, nicht };
+}
+
 function selbsttest() {
     const f = [];
     const wort = "20 Standbilder aus freier Lage: Bild ganz (Lücke ≤ 2 %), Schärfe und Licht wie im Spiel";
@@ -254,6 +324,40 @@ function selbsttest() {
         f.push("kandidaten: die Akte " + JSON.stringify(K.akten).slice(0, 300));
     const g = K.nicht.map((x) => x.grund.slice(0, 22)).join(" | ");
     if (g !== "die Gesetz-Zeile nennt | das Buch änderte sich: | die Leiter steht nicht") f.push("kandidaten: nicht „" + g + "“");
+    // DIE SAAT-AKTE (Kern-Lauf): drei Saaten, eine ROT — drei Akten je Saat (Kern, ohne Ort, welt), Dateien verschieden; eine Sprosse,
+    // die nicht die nächste ist, beim Namen; eine Folge-Akte trägt ihre Saat
+    {
+        const SA = saatAktenAus(
+            [{ saat: 7, wert: 1.25 }, { saat: 8, wert: 1.5 }, { saat: 9, wert: 3 }].map((x) => ({ leiter: "a.b.kamera", n: 1, saat: String(x.saat), masse: [M[0], { ...M[1], wert: x.wert }], kopf: null, datum: "2026-12-04T12:00:00Z" })).concat([{ leiter: "a.b.kamera", n: 2, saat: "7", masse: M, kopf: null, datum: "x" }]), // prettier-ignore
+            new Map([["a.b.kamera", { heute: 0, richter: { 1: wort, 2: "x" } }]]),
+            new Map(),
+            "abcdef12aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            () => true
+        );
+        // ohne Wortliste und ohne SPROSSE_RICHTER nennt die Zeile das Wort nicht: der Fall trägt den Übergang über masse nicht — darum hier
+        // mit der Liste
+        const W1 = new Map([["a.b.kamera 1", { hash: richterHash(wort), woerter: [{ wort: "standbilder", richtung: "≥", soll: 20 }, { wort: "luecke wasser %", richtung: "≤", soll: 2 }] }]]); // prettier-ignore
+        const SB = saatAktenAus(
+            [7, 8, 9].map((s, i) => ({ leiter: "a.b.kamera", n: 1, saat: String(s), masse: [M[0], { ...M[1], wert: [1.25, 1.5, 3][i] }], kopf: null, datum: "2026-12-04T12:00:00Z" })).concat([{ leiter: "a.b.kamera", n: 2, saat: "7", masse: M, kopf: null, datum: "x" }]), // prettier-ignore
+            new Map([["a.b.kamera", { heute: 0, richter: { 1: wort, 2: "x" } }]]),
+            W1,
+            "abcdef12aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            () => true
+        );
+        const z = [
+            SA.akten.length,
+            SB.akten.length,
+            SB.akten.map((a) => a.akte.tafel.urteil).join("/"),
+            new Set(SB.akten.map((a) => a.datei)).size,
+            SB.akten.every((a) => a.akte.welt.kern === true && a.akte.welt.stehend === false && a.akte.tafel.raum === "welt" && a.akte.tafel.wo === null && a.akte.gelandet === true), // prettier-ignore
+            SB.akten[0].akte.tafel.saat,
+            /^a\.b\.kamera\.1\.abcdef12-kern-[0-9a-f]{8}\.json$/.test(SB.akten[0].datei),
+            SB.nicht.map((x) => x.grund.slice(0, 25)).join(),
+        ].join(" | ");
+        if (z !== "0 | 3 | GRÜN/GRÜN/ROT | 3 | true | 7 | true | nicht die nächste Sprosse") f.push("saatAktenAus: " + z);
+        const F = kandidaten({ sprossen: [s("a.b.kamera S1", { richter: richterHash(wort) })], buch, kopf: "5f5b8f81", gelandet: false, geraet: "gtx", port: 1, ort: "o", saat: 42, datum: "d" }); // prettier-ignore
+        if (!(F.akten[0] && F.akten[0].akte.welt.saat === "42" && F.akten[0].akte.tafel.saat === "42")) f.push("kandidaten: die Folge-Akte trägt ihre Saat nicht " + JSON.stringify(F.akten[0] && F.akten[0].akte.welt)); // prettier-ignore
+    }
     // DIE VORSTUFE DER SAUBERKEIT: geladen hindert, nie geladen nie, unbekannt beim Namen
     {
         const html = '<script src="vendor/three.js?v=1"></script><script src="stamm/dienst.js?v=1" defer></script><script src="worlds/huelle/huelle.js"></script><link href="data:image/png;base64,x"><a href="?studio=g">';
@@ -323,4 +427,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { TAFEL, richterHash, geladeneDateien, arbeitHindert, worteAus, worteReissen, buchAus, kandidaten, schiebe, weltPreis, selbsttest };
+module.exports = { TAFEL, richterHash, geladeneDateien, arbeitHindert, worteAus, worteReissen, buchAus, kandidaten, schiebe, weltPreis, saatAkte, saatAktenAus, saatSchieben, selbsttest }; // prettier-ignore

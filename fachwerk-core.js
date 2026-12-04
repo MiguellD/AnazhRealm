@@ -15896,6 +15896,27 @@
         var ty = isFinite(tu.y) ? tu.y : 0;
         return hof ? { z: tu.z - Math.min(9, Math.max(5, tu.W)), y: ty + 0.08, hof: true } : { z: tu.z, y: ty, hof: false };
     }
+    // WO MAN VOR DIE TÜR TRITT (Umweg-Gesetz, plan-lokal): die Haustür (tx, tz), der Eingang (ex, ez; beim HOF-Haus das Tor vor dem
+    // Hof) und die Richtung hinaus (ux, uz; von der Mitte des Hauses durch die Tür, beim Hof die Achse der Front) — der Punkt vor
+    // dem Eingang (ex + ux·vorM, ez + uz·vorM) hängt das Haus ans Netz (der Wirt `_bewohnerListe`, die Linse „das Werk liegt am Weg“).
+    // EINE Regel für beide: bis hier rechnete der Wirt sie allein, die Linse hängte das Haus an den Knoten nächst seiner MITTE — die
+    // Scheune 244 der Metropole 7/300 hing so an der Gasse hinter ihrer Rückwand (153,6 m Netz statt durch die Tür nach vorn).
+    function eingangVor(sl) {
+        var c = Math.cos(sl.phi || 0),
+            s = Math.sin(sl.phi || 0),
+            tu = sl.tuer || { x: 0, z: 0 };
+        var tx = sl.x + tu.x * c + tu.z * s,
+            tz = sl.z - tu.x * s + tu.z * c;
+        var e = sl.tuer && eingangVon(sl);
+        var ex = e && e.hof ? sl.x + tu.x * c + e.z * s : tx,
+            ez = e && e.hof ? sl.z - tu.x * s + e.z * c : tz;
+        var mx = sl.obb ? sl.obb.cx : sl.x,
+            mz = sl.obb ? sl.obb.cz : sl.z;
+        var ul = Math.hypot(tx - mx, tz - mz) || 1;
+        return e && e.hof
+            ? { tx: tx, tz: tz, ex: ex, ez: ez, ux: -s, uz: -c }
+            : { tx: tx, tz: tz, ex: ex, ez: ez, ux: (tx - mx) / ul, uz: (tz - mz) / ul };
+    }
     // DER VORPLATZ EINES HAUSES (K10-6 · K66, plan-lokal): vor seinem Eingang (`eingangVon`) ein Rechteck der Türbreite samt Saum und der
     // Tiefe `tief` (ohne: ORT_GESETZ.vorplatzM) — die Erdbau-Platte des Vorplatzes (`ortPlan`, die Tiefe bis zur Gasse; ihr Boden:
     // `vorplatzBoden`). `tuer`: die Fläche vor der Haustür selbst (beim HOF-Haus die Stufe im Hof). null ohne Tür. Rückgabe {cx, cz,
@@ -19863,6 +19884,7 @@
         vorplatzFlaeche: vorplatzFlaeche,
         vorplatzBoden: vorplatzBoden,
         eingangVon: eingangVon,
+        eingangVor: eingangVor,
         // das Belag-Gesetz der Stadt: Rang × Größe × Jahr (Leser: der Maler der Wege-Karte, `_stlWegeBuild`)
         BELAG_GESETZ: BELAG_GESETZ,
         gassenBelag: gassenBelag,

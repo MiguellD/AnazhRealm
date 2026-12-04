@@ -316,6 +316,8 @@ async function runPartB() {
         res.lodLive = D ? [D.thresh01, D.thresh12, D.fade, D.fade0] : null;
         const lodRef0 = st.lodRef > 0 ? st.lodRef : D.lodRef;
         res.lodGesetz = [r._wechselAbstand("tree", 1, lodRef0), r._wechselAbstand("tree", 2, lodRef0)];
+        // der Maßstab des Schirms (die Brennweite gegen den Schirm des Solls): die Bänder des Kerns stehen in seinen Metern
+        res.lodMassstab = res.lodGesetz[0] / A._wechselGesetz("tree", 1, lodRef0, A.LOD_SCHIRM.zeilen);
         const f = r._ensureAssetFoundry();
         await __weltDa(() => f && f.ready);
         // ── der Proben-Baum (gewachsener Bauplan, ferner Fix-Spot) ──
@@ -1475,10 +1477,14 @@ async function main() {
         check("W5.4: foundryCrossfade ist DEFAULT AN", out.flagDefault === true);
         // Die Config-Heimat (W5, Lehre 19, K2): die Welt LIEST die Bänder des Kerns (Gesetz terrain:PORTAL_RENDER_CONFIG.lod), die
         // Schwellen legt das Gesetz des Schirms (lod.K5) — keine Zahl im Stamm, live gemessen statt am Rumpf-Text.
-        const lodKern = out.lodGesetz ? [...out.lodGesetz, CFG.fade, CFG.fade0] : null;
+        // die Bänder des Kerns (fade/fade0, Meter am Schirm des Solls) × der Maßstab des Schirms — dieselbe Ableitung wie die
+        // Schwellen (`_stufenSchirm`); bis 4.12. verlangte die Zeile die Meter des Kerns an jedem Schirm (die Bänder überlappten)
+        const k = out.lodMassstab;
+        const lodKern = out.lodGesetz ? [...out.lodGesetz, CFG.fade * k, CFG.fade0 * k] : null;
+        const nah = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 1e-9 * Math.max(1, Math.abs(b[i])));
         check(
-            "LOD_DISTANCES live == das Gesetz des Schirms (thresh01 · thresh12) und die Bänder des Kerns (fade/fade0)",
-            JSON.stringify(out.lodLive) === JSON.stringify(lodKern),
+            "LOD_DISTANCES live == das Gesetz des Schirms (thresh01 · thresh12) und die Bänder des Kerns am Schirm (fade/fade0 × Maßstab)",
+            nah(out.lodLive, lodKern),
             `live ${JSON.stringify(out.lodLive)} · Kern ${JSON.stringify(lodKern)}`
         );
         check("Preset aufgelöst", out.preset === "eiche", out.preset);
