@@ -5067,50 +5067,135 @@ function richterLesart(wert) {
     }
     return { saaten, masse, ohne };
 }
-// DAS SOLL AUS DEM GESETZ (gesetzSoll): je Maß der Sprosse { richtung, soll } aus den Rufen `_sprosse("<leiter>", <n>, [{ wort, …,
-// richtung, soll }])` im Spiel-Baum am Kopf (stamm/dienst.js `_sprosse`: „das Soll wörtlich aus der Station der Sprosse“) — die EINE
-// Quelle, aus der auch `werkbank karte` spricht. Ein Soll ohne Zahl (ein Name statt einer Zahl) oder zwei Rufe mit verschiedenem Soll
-// je Wort stehen beim Namen in `fehlt`; die Leiter als Name statt als Text findet der Leser nicht (dann kein Soll, beim Namen).
-function gesetzSoll(leiter, n, sha) {
-    const repo = spielRepo(), soll = {}, fehlt = [], fehltJe = [], wo = new Set(), woerter = new Set();
-    let dateien = [];
+// DIE RUFE DES GESETZES (sprosseRufeIn, rein; Schnitt 5, Koordinator 4.12.): jeder Ruf `<x>._sprosse(<leiter>, <n>, <masse>, …)` einer
+// Datei — die Leiter als Text ODER als Name, der in derselben Datei vor dem Ruf als `const|let|var NAME = "<text>"` steht (stadt.vertikal:
+// `const L = "mensch.stadt.vertikal"; this._sprosse(L, 2, …)` sah der alte Finder nie); ebenso n. Die Argumente zählt der Leser über
+// Klammern, Texte und Kommentare hinweg. Ein Ruf, dessen Leiter oder n sich nicht auflösen, steht beim Namen (`grund`), nie still weg;
+// die Erklärung der Methode (`_sprosse(leiter, n, masse, wo, bau) {` ohne Punkt davor) ist kein Ruf und steht in `erklaert`.
+function sprosseRufeIn(text, datei) {
+    const rufe = [], erklaert = [], zeileAn = (i) => text.slice(0, i).split("\n").length;
+    const argumente = (ab) => {
+        const args = [];
+        let tiefe = 0, start = ab, i = ab;
+        for (; i < text.length; i++) {
+            const c = text[i];
+            if (c === '"' || c === "'" || c === "`") {
+                for (i++; i < text.length && text[i] !== c; i++) if (text[i] === "\\") i++;
+            } else if (c === "/" && text[i + 1] === "/") i = text.indexOf("\n", i) < 0 ? text.length : text.indexOf("\n", i);
+            else if (c === "/" && text[i + 1] === "*") i = text.indexOf("*/", i + 2) < 0 ? text.length : text.indexOf("*/", i + 2) + 1;
+            else if (c === "(" || c === "[" || c === "{") tiefe++;
+            else if ((c === ")" || c === "]" || c === "}") && tiefe) tiefe--;
+            else if (c === ")") break;
+            else if (c === "," && !tiefe) {
+                args.push(text.slice(start, i));
+                start = i + 1;
+            }
+        }
+        args.push(text.slice(start, i));
+        return args.map((a) => a.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, "").trim());
+    };
+    const loese = (a, vor) => {
+        const t = /^["'`]([^"'`$]*)["'`]$/.exec(a);
+        if (t) return { wert: t[1], als: "Text" };
+        if (/^-?\d+$/.test(a)) return { wert: +a, als: "Zahl" };
+        if (!/^[A-Za-z_$][\w$]*$/.test(a)) return null;
+        const def = [...vor.matchAll(new RegExp("\\b(?:const|let|var)\\s+" + a.replace(/\$/g, "\\$") + "\\s*=\\s*(?:[\"'`]([^\"'`$]*)[\"'`]|(-?\\d+))\\s*[;,\\n]", "g"))].pop();
+        return def ? { wert: def[1] !== undefined ? def[1] : +def[2], als: "Name " + a + " (" + datei + ":" + zeileAn(def.index) + ")" } : null;
+    };
+    const def = /^[ \t]*(?:async\s+)?_sprosse\s*\([^)]*\)\s*\{/gm;
+    for (let m; (m = def.exec(text)); ) erklaert.push(datei + ":" + zeileAn(m.index + m[0].indexOf("_sprosse")));
+    const ruf = /\.\s*_sprosse\s*\(/g;
+    for (let m; (m = ruf.exec(text)); ) {
+        const zeile = zeileAn(m.index + m[0].indexOf("_sprosse"));
+        if (erklaert.includes(datei + ":" + zeile)) continue; // ein Punkt am Ende der Kommentar-Zeile davor macht die Erklärung nie zum Ruf
+        const a = argumente(m.index + m[0].length), vor = text.slice(0, m.index);
+        const L = loese(a[0] || "", vor), N = loese(a[1] || "", vor), grund = [];
+        if (!L || typeof L.wert !== "string") grund.push("Leiter „" + (a[0] || "") + "“ nicht auflösbar");
+        if (!N || typeof N.wert !== "number") grund.push("n „" + (a[1] || "") + "“ nicht auflösbar");
+        const masse = /^\[[\s\S]*\]$/.test(a[2] || "") ? a[2].slice(1, -1) : null;
+        if (masse === null) grund.push("Maße „" + String(a[2] || "").slice(0, 40) + "“ nicht als Liste am Ruf");
+        rufe.push({ datei, zeile, leiter: L && typeof L.wert === "string" ? L.wert : null, n: N && typeof N.wert === "number" ? N.wert : null, als: L ? L.als : null, masse, grund });
+    }
+    return { rufe, erklaert };
+}
+// ALLE RUFE AM KOPF (gesetzRufe): jede *.js des Spiel-Baums, die `_sprosse(` trägt, durch sprosseRufeIn; dazu die Gegenprobe des
+// simplen grep (Zeilen mit `_sprosse(`): grep = Rufe + Erklärungen, sonst steht der Rest als `ungeklaert` beim Namen
+const GESETZ_RUFE = new Map();
+function gesetzRufe(sha) {
+    if (GESETZ_RUFE.has(sha)) return GESETZ_RUFE.get(sha);
+    const repo = spielRepo(), rufe = [], erklaert = [];
+    let dateien = [], grep = [];
     try {
-        dateien = git(["grep", "-l", "-F", '"' + leiter + '"', sha, "--", "*.js"], repo).split(/\r?\n/).filter(Boolean);
+        grep = git(["grep", "-n", "-F", "_sprosse(", sha, "--", "*.js"], repo).split(/\r?\n/).filter(Boolean).map((z) => z.split(":").slice(1, 3).join(":"));
+        dateien = [...new Set(grep.map((z) => z.split(":")[0]))];
     } catch (_e) {
         dateien = [];
     }
-    const ruf = new RegExp("_sprosse\\(\\s*[\"'`]" + leiter.replace(/\./g, "\\.") + "[\"'`]\\s*,\\s*" + Number(n) + "\\s*,\\s*\\[", "g");
-    for (const d of [...new Set(dateien)]) {
-        const datei = d.slice(d.indexOf(":") + 1), text = git(["show", d], repo, true);
-        for (let m; (m = ruf.exec(text)); ) {
-            let tiefe = 1, i = m.index + m[0].length;
-            for (; i < text.length && tiefe; i++) tiefe += text[i] === "[" ? 1 : text[i] === "]" ? -1 : 0;
-            // DIE AUSGEROLLTE REIHE (Schnitt 4, erleben.bild.kamera S1): `...["a", "b"].map((k) => ({ wort: "luecke " + k + " %", … }))` nennt
-            // je Glied ein Wort — ausgerollt, ehe die Wörter gelesen werden (sonst stünde „luecke “ als ein Wort)
-            const liste = text.slice(m.index + m[0].length, i - 1).replace(/\.\.\.\s*\[([^\]]*)\]\.map\(\(?\s*(\w+)\s*\)?\s*=>\s*\(\{([^{}]*)\}\)\)/g, (_, glieder, v, rumpf) =>
-                    [...glieder.matchAll(/["'`]([^"'`]*)["'`]/g)].map((g) => "{" + rumpf.replace(new RegExp("[\"'`]\\s*\\+\\s*" + v + "\\s*\\+\\s*[\"'`]", "g"), g[1]) + "}").join(", ")), // prettier-ignore
-                zeile = text.slice(0, m.index).split("\n").length;
-            wo.add(datei + ":" + zeile);
-            for (const e of liste.match(/\{[^{}]*\}/g) || []) {
-                const w = /wort:\s*["'`]([^"'`]+)["'`]/.exec(e), r = /richtung:\s*["'`]([≤≥])["'`]/.exec(e), s = /soll:\s*(-?[\d.]+)\s*[,}]/.exec(e);
-                if (!w) continue;
-                woerter.add(w[1]);
-                if (!r || !s) {
-                    fehlt.push(w[1] + " ohne Zahl im Soll (" + datei + ":" + zeile + ")");
-                    fehltJe.push({ wort: w[1], text: fehlt[fehlt.length - 1] });
-                    continue;
-                }
-                const neu = { richtung: r[1], soll: +s[1] };
-                if (soll[w[1]] && (soll[w[1]].richtung !== neu.richtung || soll[w[1]].soll !== neu.soll)) {
-                    fehlt.push(w[1] + ": zwei Soll " + soll[w[1]].richtung + " " + soll[w[1]].soll + " ↔ " + neu.richtung + " " + neu.soll + " (" + datei + ":" + zeile + ")");
-                    fehltJe.push({ wort: w[1], text: fehlt[fehlt.length - 1] });
-                }
-                soll[w[1]] = neu;
+    for (const datei of dateien) {
+        const r = sprosseRufeIn(git(["show", sha + ":" + datei], repo, true), datei);
+        rufe.push(...r.rufe);
+        erklaert.push(...r.erklaert);
+    }
+    const gesehen = new Set([...rufe.map((r) => r.datei + ":" + r.zeile), ...erklaert]), ungeklaert = grep.filter((z) => !gesehen.has(z));
+    const e = { rufe, erklaert, grep: grep.length, ungeklaert };
+    GESETZ_RUFE.set(sha, e);
+    return e;
+}
+// DAS SOLL AUS DEM GESETZ (gesetzSoll): je Maß der Sprosse { richtung, soll } aus den Rufen `_sprosse("<leiter>", <n>, [{ wort, …,
+// richtung, soll }])` im Spiel-Baum am Kopf (stamm/dienst.js `_sprosse`: „das Soll wörtlich aus der Station der Sprosse“) — die EINE
+// Quelle, aus der auch `werkbank karte` spricht. Ein Soll ohne Zahl (ein Name statt einer Zahl) oder zwei Rufe mit verschiedenem Soll
+// je Wort stehen beim Namen in `fehlt`; die Rufe liest gesetzRufe (die Leiter als Text oder als aufgelöster Name), ein Ruf, dessen
+// Leiter sich nicht auflöst, steht beim fehlenden Ruf mit Datei:Zeile.
+function gesetzSoll(leiter, n, sha) {
+    const soll = {}, fehlt = [], fehltJe = [], wo = new Set(), woerter = new Set(), R = gesetzRufe(sha);
+    for (const ruf of R.rufe.filter((r) => r.leiter === leiter && r.n === Number(n))) {
+        const { datei, zeile } = ruf;
+        wo.add(datei + ":" + zeile);
+        if (ruf.masse === null) {
+            fehlt.push("Maße nicht als Liste am Ruf (" + datei + ":" + zeile + ")");
+            continue;
+        }
+        // DIE AUSGEROLLTE REIHE (Schnitt 4, erleben.bild.kamera S1): `...["a", "b"].map((k) => ({ wort: "luecke " + k + " %", … }))` nennt
+        // je Glied ein Wort — ausgerollt, ehe die Wörter gelesen werden (sonst stünde „luecke “ als ein Wort)
+        const liste = ruf.masse.replace(/\.\.\.\s*\[([^\]]*)\]\.map\(\(?\s*(\w+)\s*\)?\s*=>\s*\(\{([^{}]*)\}\)\)/g, (_, glieder, v, rumpf) =>
+            [...glieder.matchAll(/["'`]([^"'`]*)["'`]/g)].map((g) => "{" + rumpf.replace(new RegExp("[\"'`]\\s*\\+\\s*" + v + "\\s*\\+\\s*[\"'`]", "g"), g[1]) + "}").join(", ")); // prettier-ignore
+        for (const e of liste.match(/\{[^{}]*\}/g) || []) {
+            const w = /wort:\s*["'`]([^"'`]+)["'`]/.exec(e), r = /richtung:\s*["'`]([≤≥])["'`]/.exec(e), s = /soll:\s*(-?[\d.]+)\s*[,}]/.exec(e);
+            if (!w) continue;
+            woerter.add(w[1]);
+            if (!r || !s) {
+                fehlt.push(w[1] + " ohne Zahl im Soll (" + datei + ":" + zeile + ")");
+                fehltJe.push({ wort: w[1], text: fehlt[fehlt.length - 1] });
+                continue;
             }
+            const neu = { richtung: r[1], soll: +s[1] };
+            if (soll[w[1]] && (soll[w[1]].richtung !== neu.richtung || soll[w[1]].soll !== neu.soll)) {
+                fehlt.push(w[1] + ": zwei Soll " + soll[w[1]].richtung + " " + soll[w[1]].soll + " ↔ " + neu.richtung + " " + neu.soll + " (" + datei + ":" + zeile + ")");
+                fehltJe.push({ wort: w[1], text: fehlt[fehlt.length - 1] });
+            }
+            soll[w[1]] = neu;
         }
     }
-    if (!wo.size) fehlt.push("kein Ruf _sprosse(\"" + leiter + "\", " + n + ", …) im Spiel-Baum am " + String(sha).slice(0, 8));
+    if (!wo.size) {
+        const offen = R.rufe.filter((r) => r.leiter === null || r.n === null).map((r) => r.datei + ":" + r.zeile);
+        fehlt.push("kein Ruf _sprosse(\"" + leiter + "\", " + n + ", …) im Spiel-Baum am " + String(sha).slice(0, 8) + (offen.length ? " (unaufgelöste Rufe: " + offen.join(", ") + ")" : ""));
+    }
     return { soll, fehlt, fehltJe, woerter: [...woerter], wo: [...wo] };
+}
+// DIE RUFE BEIM NAMEN (`gesetz-rufe [--kopf <sha>]`): je Ruf Datei:Zeile, Leiter Sn, wie die Leiter steht, die Wörter; die Schluss-Zeile
+// zählt gegen das simple grep — ungeklärte grep-Zeilen und unaufgelöste Rufe machen den Lauf ROT (Exit 1)
+function gesetzRufeCli(o) {
+    const repo = spielRepo(), sha = voll(repo, o.kopf || "origin/welt"), R = gesetzRufe(sha);
+    for (const r of R.rufe) {
+        const S = r.leiter !== null && r.n !== null ? gesetzSoll(r.leiter, r.n, sha) : null;
+        console.log("  " + r.datei + ":" + r.zeile + " · " + (r.leiter || "?") + " S" + (r.n === null ? "?" : r.n) + " · Leiter als " + (r.als || "?") +
+            (S ? " · Wörter " + (S.woerter.join(", ") || "—") + (S.fehlt.length ? " · fehlt: " + S.fehlt.join("; ") : "") : "") + (r.grund.length ? " · " + r.grund.join("; ") : "")); // prettier-ignore
+    }
+    const offen = R.rufe.filter((r) => r.grund.length);
+    console.log("GESETZ-RUFE am " + sha.slice(0, 8) + ": _sprosse-Rufe gefunden " + R.rufe.length + " (Leiter als Text " + R.rufe.filter((r) => r.als === "Text").length +
+        ", als Name " + R.rufe.filter((r) => /^Name/.test(r.als || "")).length + ") · grep `_sprosse(` " + R.grep + " Zeilen = " + R.rufe.length + " Rufe + " + R.erklaert.length +
+        " Erklärung (" + R.erklaert.join(", ") + ")" + (R.ungeklaert.length ? " · UNGEKLÄRT " + R.ungeklaert.join(", ") : "") + (offen.length ? " · unaufgelöst " + offen.length : "")); // prettier-ignore
+    if (R.ungeklaert.length || offen.length) process.exitCode = 1;
 }
 // DER LESER B AUS DER TAFEL (Koordinator 4.12. 10:45, Regel 3.12. 23:29 zweiter Zweig): Leser B ist die Gesetz-Zeile eines zweiten
 // Geräts, das am Ort STEHT — `werkbank karte` an seiner Welt (stamm/dienst.js `_sprosse`), kein Stations-Lauf an ihm. Die Akte B:
@@ -10856,6 +10941,41 @@ async function selbsttest(o = {}) {
         pruef("RICHTER-AKTE der Selbsttest des Richters der Karte 2 (vision/richter-akte.cjs) ist GRÜN", ra.status === 0,
             String(ra.stdout || "").trim().split("\n").pop() || String(ra.stderr || ra.error || "").trim().slice(0, 200));
     }
+    // DIE RUFE DES GESETZES (Schnitt 5): die Leiter als Text, als Name davor (const L) und mehrzeilig; n als Name; ein Kommentar mit
+    // Komma und Klammer im Ruf; die Erklärung der Methode hinter einer Kommentar-Zeile mit Punkt ist kein Ruf; eine Leiter ohne Text
+    // davor steht beim Namen; am gelandeten c0a91153 sieht der Finder alle 10 Rufe des grep (8 als Text, 2 als Name), 0 ungeklärt
+    {
+        const q = [
+            "    // das Gesetz schreibt seine Zeile.",
+            "    _sprosse(leiter, n, masse, wo, bau) {",
+            "        return 1;",
+            "    }",
+            "    a() {",
+            "        const L = \"x.stadt.hoch\";",
+            "        const N = 4;",
+            "        this._sprosse(L, 2, [{ wort: \"turm\", wert: 1, richtung: \"≥\", soll: 30 }]);",
+            "        this._sprosse(L, N, [{ wort: \"ebenen\", wert: 1, richtung: \"≥\", soll: 2 } /* (a, b) */], \"k\");",
+            "        this._sprosse(",
+            "            \"x.netz\", // die Leiter, (beim Namen)",
+            "            1,",
+            "            [{ wort: \"km\", wert: f(1, 2), richtung: \"≥\", soll: 10 }],",
+            "        );",
+            "        this._sprosse(this.welcheLeiter(), 1, liste);",
+            "    }",
+        ].join("\n");
+        const SR = sprosseRufeIn(q, "q.js"), kurz = SR.rufe.map((r) => [r.zeile, r.leiter, r.n, r.als, r.grund.length]);
+        let G = null;
+        try {
+            G = gesetzRufe(voll(spielRepo(), "c0a91153"));
+        } catch (_e) {
+            G = null;
+        }
+        pruef("GESETZ-RUFE die Leiter als Text, als Name davor (const L) und mehrzeilig, n als Name; die Erklärung ist kein Ruf, eine Leiter ohne Text beim Namen; am c0a91153 alle 10 Rufe des grep (2 als Name), 0 ungeklärt",
+            JSON.stringify(kurz) === JSON.stringify([[8, "x.stadt.hoch", 2, "Name L (q.js:6)", 0], [9, "x.stadt.hoch", 4, "Name L (q.js:6)", 0], [10, "x.netz", 1, "Text", 0], [15, null, 1, null, 2]]) &&
+                JSON.stringify(SR.erklaert) === JSON.stringify(["q.js:2"]) && !!G && G.rufe.length === 10 && G.grep === 11 && G.erklaert.length === 1 && !G.ungeklaert.length &&
+                G.rufe.filter((r) => /^Name/.test(r.als || "")).length === 2 && gesetzSoll("mensch.stadt.vertikal", 4, voll(spielRepo(), "c0a91153")).woerter.join() === "begehbare Ebenen",
+            JSON.stringify([kurz, SR.erklaert, G && [G.rufe.length, G.grep, G.erklaert, G.ungeklaert]]));
+    }
     // DIE KANDIDATEN DER PREIS-FAHRT (4.12.): zwei Ladungen GRÜN mit dem Abdruck von heute + die Tafel GRÜN → Kandidat; eine Ladung
     // einer älteren Probe zählt nie, eine ROTE Ladung und eine Sprosse ohne Tafel stehen beim Namen (am gelandeten fc3cbd95, die Tafel
     // faf40bc7 der Radeon — beide im Spiel-Klon)
@@ -11140,6 +11260,7 @@ if (require.main === module) {
         else if (verb === "fremdlast") process.exitCode = await fremdlastCli(o);
         else if (verb === "richter-welt") process.exitCode = richterWeltCli(o);
         else if (verb === "kandidaten") kandidatenCli(o);
+        else if (verb === "gesetz-rufe") gesetzRufeCli(o);
         else if (verb === "referenz") process.exitCode = await referenzCli(o);
         else {
             console.log("Verben: run --sha <sha> --geraet radeon|gtx|headless [--nur id,id] [--offen] [--eich] [--trocken] [--bahnen 3] [--port-basis 7700] [--farm <name>] [--welt <port> --welt-baum <pfad> [--welt-solo]] · richter-welt --a <akte> --b <akte> [--preis <akte> [--buch-dir <dir>]] · kandidaten --kopf <sha> [--geraet gtx] [--welt-dir <dir>] [--tafel-dir <dir>] [--karte <datei>] · gruppen --geraet <g> [--nur id,id] · scheiben --sha <sha> --geraet headless [--jobs 12] [--offen|--nur …] · vereine --sha <voll> --geraet headless --farm <name> --teile <dir> [--scheiben <json>] [--beginn <s>] · beruehrt --basis <sha> --kopf <sha> [--json] · buchen --kopf <sha> [--trocken] · liste [--kopf <sha>] · eichtafel --geraet radeon|gtx [--sha a,b] [--schreibe] · behalte --sha <sha> --geraet <g> --bis <ISO> · selbsttest [--ohne 3c] · fremdlast [--sek 60] [--takt 2000] · referenz [--n 5] [--umfeld allein|sitzung]");
@@ -11151,7 +11272,7 @@ if (require.main === module) {
     });
 }
 
-module.exports = { gesetzSoll, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
+module.exports = { gesetzSoll, gesetzRufe, sprosseRufeIn, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
     frischUrteil, stempelDateien, stempelDiff, r6Quelle, beruehrt, konsumFalten, konsumVon, konsumTreffer, skriptVon, skriptZeilen, r6Zaehlung, linsenVon, ladeGeprueft, ladeMessungen, spielRepo, voll, git, schluessel, geraeteVon, hilfeText,
     griffeVon, toteAnker, ankerLeser, acornVon, seitenBindungen,
     // DER STROM für die Probe der Sitzung (require(process.env.PUNKTE_MASCHINE)): EIN Zapfen, EINE Marke, EIN Leser, der Ruf mit Frist
