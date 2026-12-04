@@ -2278,3 +2278,4 @@
 2026-12-04T15:48 karte=218 (gebucht am 4f995435, buche.sh) karte2=189
 2026-12-04T15:58 karte=218 (gebucht am 4f995435, buche.sh) karte2=189
 2026-12-04T16:13 karte=218 (gebucht am 4f995435, buche.sh) karte2=189
+2026-12-04T16:24 karte=218 (gebucht am 4f995435, buche.sh) karte2=189

@@ -1,0 +1,33 @@
+{
+ "leiter": "planet.wetter.extreme",
+ "sprosse": 4,
+ "sha": "2b62c5bac273f249d98b622e53569b7f11c3c650",
+ "gelandet": false,
+ "datum": "2026-12-04T15:20:34.194Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "0,0"
+ },
+ "tafel": {
+  "masse": {
+   "index_regen_entfernt_r": 0.53
+  },
+  "soll": [
+   {
+    "wort": "index_regen_entfernt_r",
+    "richtung": "≥",
+    "soll": 0.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "5d158da9e8db",
+  "wort": "plan/worte.json",
+  "zeile": "GRÜN planet.wetter.extreme S4: index_regen_entfernt_r 0.53 (≥ 0.3) · so seit 138 s",
+  "quelle": "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)"
+ },
+ "preis": {
+  "fehlt": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)"
+ }
+}
