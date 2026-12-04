@@ -101,12 +101,14 @@ function schlossHalter() {
     return wer === process.env.GLIEDER_SCHLOSS_ICH ? null : wer;
 }
 // Der Lauf: höchstens n Glieder zugleich, das längste zuerst. `still` unterdrückt die Ausgabe (Selbsttest).
-// DAS FELD (rein): deckt ein Feld die Datei (oder die Liste eines Verzeichnisses, „dir/“)? Ein gelistetes Verzeichnis („stamm/“)
-// trägt jede Datei direkt darin (eine neue Datei ist eine Änderung seiner Liste), „dir/**“ jede Datei und Liste darunter
+// DAS FELD (rein): deckt ein Feld die Datei (oder die Liste eines Verzeichnisses, „dir/“)? Ein genanntes Verzeichnis („scripts/“)
+// trägt seinen ganzen Baum — jede Datei und jede Liste darunter (Koordinator 4.12. 18:42: der neue Ordner scripts/hooks/ malte an
+// allen drei Welten „REFLEX-FELD … las scripts/hooks/“, je Prüfer, der scripts/ durchläuft — diag-start-rezept,
+// diag-pipeline-constitution, diag-apparat; ein Nachtrag je Feld heilte nur das Beispiel). „/“ trägt nur die Dateien der Wurzel
 function deckt(feld, d) {
     if (feld.includes(d)) return true;
     if (!d.endsWith("/") && feld.includes(d.slice(0, d.lastIndexOf("/") + 1) || "/")) return true;
-    return feld.some((e) => e.endsWith("/**") && d.startsWith(e.slice(0, -2)));
+    return feld.some((e) => e !== "/" && (e.endsWith("/**") ? d.startsWith(e.slice(0, -2)) : e.endsWith("/") && d.startsWith(e)));
 }
 // feuert ein Glied auf diese Dateien? Ohne Feld ja (es lernt dabei), mit `*git` immer
 function feuert(feld, dateien) {
@@ -335,7 +337,9 @@ async function selbsttest() {
         [feuert(fa, ["package.json"]), true, "die gelesene Datei feuert"],
         [feuert(fa, ["stamm/dienst.js"]), false, "eine fremde Datei schweigt"],
         [feuert(fb, ["scripts/lib/neu.cjs"]), true, "eine neue Datei im gelisteten Verzeichnis feuert"],
-        [feuert(fb, ["scripts/lib/tief/x.cjs"]), false, "ein tieferes Verzeichnis schweigt"],
+        [feuert(fb, ["scripts/lib/tief/x.cjs"]), true, "ein Unterordner feuert: das genannte Verzeichnis trägt seinen Baum"],
+        [feuert(["/", "stamm/"], ["scripts/hooks/x.cjs"]), false, "„/“ trägt nur die Wurzel, nie den Baum"],
+        [feuert(["/"], ["package.json"]), true, "„/“ trägt die Dateien der Wurzel"],
         [feuert(undefined, ["x"]), true, "ein Glied ohne Feld feuert (es lernt)"],
         [feuert(["*git"], ["x"]), true, "ein Glied, das git fragt, feuert immer"],
         [feuert(fa, null), true, "ohne Liste feuert jedes"],
