@@ -871,7 +871,7 @@ class AnazhRealm_studio_bruecke {
         for (let i = 0; i < urls.length; i++) {
             const name = Object.keys(spaet).find((k) => spaet[k] === datei(urls[i])) || null;
             const url = URL.createObjectURL(new Blob([texte[i]], { type: "text/javascript" }));
-            for (const w of faeden) w.postMessage({ type: "kern-neu", ns, name, url });
+            for (const w of faeden) w.postMessage({ type: "kern-neu", ns, name, url, gesetz: S.gesetz });
         }
         return faeden.size;
     }

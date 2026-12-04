@@ -1258,21 +1258,19 @@ class AnazhRealm_koerper_frei {
 
     // DIE SPROSSE DER GEBAUTEN HÜLLE (mensch.fahrzeug.form#3, „Rumpf, Segel, Flügel aus Teilen") — ihr EINER Schreiber: die Werke
     // aus Teilen, die sich als Körper unter Kraft bewegen und ihre Grenze gemessen haben (das Floß im Wasser `_freiSchwimmt`, der
-    // Gleiter in der Luft `_freiFliegt`, Soll 2), je Werk die Grenze ÷ Formel (Band ±15 % der Station) und die Gleitzahl im Band
-    // der Quelle (FREI.flug.gleitzahl).
+    // Gleiter in der Luft `_freiFliegt`) mit dem Wort des Buchs (punkte.cjs worte: „Floß sinkt/schwimmt, Gleiter fällt/fliegt an der
+    // Formel-Grenze ± 15 %“): die GRÖSSTE Abweichung von der Formel in % — der Tiefgang des Floßes gegen Archimedes, der Auftrieb des
+    // Gleiters gegen sein Gewicht, seine Gleitzahl gegen die Quelle (FREI.flug.gleitzahl, Band ± tol). Fehlt ein Werk, steht sie
+    // ohne Zahl (rot); die Zahlen je Werk stehen im Bau-Feld.
     _huelleSprosse() {
         const H = this._huelleStand || {};
         const [f, l] = [H.floss, H.gleiter];
         const G = AnazhRealm.FREI.flug.gleitzahl;
+        const abw =
+            f && l ? 100 * Math.max(Math.abs(f.q - 1), Math.abs(l.q - 1), Math.abs(l.gleitzahl / G.soll - 1)) : NaN;
         this._sprosse("mensch.fahrzeug.form", 3, [
-            { wort: "werke_mit_huelle", wert: (f ? 1 : 0) + (l ? 1 : 0), richtung: "≥", soll: 2 },
-            { wort: "flossQ_unten", wert: f ? f.q : NaN, richtung: "≥", soll: 0.85 },
-            { wort: "flossQ_oben", wert: f ? f.q : NaN, richtung: "≤", soll: 1.15 },
-            { wort: "gleiterQ_unten", wert: l ? l.q : NaN, richtung: "≥", soll: 0.85 },
-            { wort: "gleiterQ_oben", wert: l ? l.q : NaN, richtung: "≤", soll: 1.15 },
-            { wort: "gleitzahl_unten", wert: l ? l.gleitzahl : NaN, richtung: "≥", soll: +(G.soll * (1 - G.tol)).toFixed(2) },
-            { wort: "gleitzahl_oben", wert: l ? l.gleitzahl : NaN, richtung: "≤", soll: +(G.soll * (1 + G.tol)).toFixed(2) },
-        ], null, { floss: f || null, gleiter: l || null }); // prettier-ignore
+            { wort: "formel_grenze_abw_pct", wert: abw, richtung: "≤", soll: 100 * G.tol, einheit: "%" },
+        ], null, { werke_mit_huelle: (f ? 1 : 0) + (l ? 1 : 0), floss: f || null, gleiter: l || null }); // prettier-ignore
     }
 
     // DIE POLARE EINES FLÜGELS AUS TEILEN (mensch.fahrzeug.form#3): das Gesetz liest die gebauten Teile des Plans — die Bespannung
