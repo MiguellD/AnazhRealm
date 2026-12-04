@@ -1267,14 +1267,20 @@ class AnazhRealm_bild_himmel {
         const key = AnazhRealm.JAHRESZEITEN[String(name || "").toLowerCase()];
         if (!key) return false;
         const phaseFor = { spring: 0.125, summer: 0.375, autumn: 0.625, winter: 0.875 };
+        // EIN SPRUNG NUR BEI ÄNDERUNG (erleben.bild.kamera): dasselbe Wort zur selben Phase lässt den Himmel stehen. Bis hier
+        // sprang er bei jedem Ruf — die Bühne der Werkbank ruft je Takt, und jeder Sprung startete die Glättung neu
+        // (`_lichtSprung` → `_traaReprojektion`): 100 Neustarts je 100 Werk-Takte, kein Werkbank-Bild war je gemittelt.
+        const neu = this.state.season !== key || this.state.seasonPhase !== phaseFor[key];
         this.state.seasonPhase = phaseFor[key];
         this.state.season = key;
         // der Anker des Jahrs zur Zeit des Worts (`uhr`, die Tat-Uhr seines Akts — beim Mitspieler dieselbe, feld.K2#2)
         const k = this._kalenderZeit(Number.isFinite(uhr) ? uhr : this.state.spielZeit);
         this._saisonAnker = { anker: phaseFor[key], k, phase: phaseFor[key] };
         // die Deklination der Sonne sprang mit der Phase (`_sonnenBahn`): der Himmel malt neu, der Licht-Pool wählt neu
-        this._himmelSprung = true;
-        if (this._leuchtPool) this._leuchtPool.t = -Infinity;
+        if (neu) {
+            this._himmelSprung = true;
+            if (this._leuchtPool) this._leuchtPool.t = -Infinity;
+        }
         return true;
     }
     // ==================== WETTER: sichtbarer Regen ====================
@@ -1477,7 +1483,17 @@ class AnazhRealm_bild_himmel {
         // der Raten-Drossel und an der Leine vorbei — und verwirft den Boden, den der Rückstrahl unter dem alten Licht maß.
         const sprung = this._himmelSprung === true;
         this._himmelSprung = false;
-        if (sprung) {
+        // DAS GEDÄCHTNIS FÄLLT NUR, WENN DAS LICHT SPRANG (erleben.bild.kamera): der Abdruck des Lichts — Sonne, Tönung, Wetter,
+        // Phase des Jahrs — gegen den des letzten Anwendens. Ein Sprung, der nichts ändert (die Bühne der Werkbank ruft ihn je
+        // Takt), malt den Himmel, verwirft aber weder Rückstrahl noch Geschichte: bis hier 100 Neustarts der Glättung je 100
+        // Werk-Takte, kein Werkbank-Bild aller Macher war je gemittelt (Salvi 2016: die Geschichte trägt ≈ 90 % des Bilds).
+        const abdruck = [sunDir.x, sunDir.y, sunDir.z, tint.lightMul, tint.skyMul, tint.direkt, this.state.seasonPhase]
+            .map((v) => (Number.isFinite(v) ? v.toFixed(5) : String(v)))
+            .concat(this.state.weather)
+            .join("|");
+        const lichtAlt = this._lichtAbdruck;
+        this._lichtAbdruck = abdruck;
+        if (sprung && abdruck !== lichtAlt) {
             this._rueckstrahlSprung();
             // auch das Gedächtnis des Bilds trägt das alte Licht: es beginnt mit dem nächsten Bild neu (`_traaReprojektion`)
             this._lichtSprung = true;
@@ -3312,7 +3328,10 @@ class AnazhRealm_bild_himmel {
         // und der Licht-Pool wählt neu, sobald ihn Licht-Takt oder Lichtmesser lesen (`_leuchtWahl`: sie liest den Zeitplan der Quellen zur Uhr — mit
         // der Wahl der alten Stunde blendeten die Laternen des Genesis-Orts erst bis zu `wahlS` nach dem Sprung ein, mitten im
         // Schuss: gate:tag-achse:echt SPRUNG 0,2–0,6 EV an Dämmerung und Morgen)
-        if (quelle !== "uhr" && v !== this.state.timeOfDay) {
+        // Ein Sprung ist, was der Gang nie in einem Takt geht — über eine Sekunde des Tags (dasselbe Maß wie `dz > 1` im Gang):
+        // die Bühne stellte die Uhr je Takt von 0,5000000000000011 auf 0,5 und startete so die Glättung je Takt neu.
+        const schritt = ((((v - this.state.timeOfDay) % 1) + 1.5) % 1) - 0.5;
+        if (quelle !== "uhr" && !(Math.abs(schritt) * this._kalender().tagS <= 1)) {
             this._himmelSprung = true;
             if (this._leuchtPool) this._leuchtPool.t = -Infinity;
         }
