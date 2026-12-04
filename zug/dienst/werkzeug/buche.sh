@@ -136,6 +136,11 @@ printf '%s karte=%s (gebucht am %s, buche.sh)\n' "$(date +%Y-%m-%dT%H:%M)" "${S%
 # bucht (buche-2.cjs Z7, 18.11.) — wie viele Punkte an beiden Geräten stehen und wie viele auf die Nachwache warten. Die Paar-Liste
 # (zug/paar-offen.txt) ist mit der Paar-Regel gefallen. Bricht die Buchung der Karte 2 (eine kranke Akte, Exit ≠ 0, kein
 # Summen-Wort), wird NICHTS veröffentlicht — der stille Fallback auf die alte Karte allein wäre der Bruch.
+# DIE BUCHUNG FOLGT DEM NERV (4.12.): die Folge jeder stehenden Welt schreibt die Tafel-Akte selbst (werkbank folge --tafel,
+# vision/richter/welt/); tafel-buch macht aus zwei GRÜNEN Akten zweier Geräte-Klassen die Richter-Akte, die buche-2 gleich liest —
+# ohne Station, ohne Abbildung. Bricht tafel-buch, steht es ROT in der Zeile; die Karte bucht dann ohne die Tafel, nie mit halber.
+tb=$(cd "$KO" && node meisterkarte-quelle/punkte/punkte.cjs tafel-buch 2>&1); rct=$?
+[ "$rct" = 0 ] && say "$(printf '%s\n' "$tb" | tail -1 | cut -c1-200)" || say "ROT: Tafel bucht nicht (punkte.cjs tafel-buch Exit $rct): $(printf '%s\n' "$tb" | tail -1 | cut -c1-160)"
 k2=$(cd "$KO" && node vision/buche-2.cjs 2>&1); rc2=$?
 K2=$(printf '%s\n' "$k2" | grep -m1 '^KARTE 2: ')
 { [ "$rc2" = 0 ] && [ -n "$K2" ]; } || { say "ROT: Karte 2 bucht nicht (buche-2.cjs Exit $rc2) — nichts veröffentlicht: $(printf '%s\n' "$k2" | grep -v '^\s*$' | tail -2 | tr '\n' ' ' | cut -c1-300)"; exit 1; }
@@ -143,7 +148,7 @@ K2Z=$(printf '%s' "$K2" | sed -E 's/^KARTE 2: ([0-9]+) von.*/\1/')
 say "$K2"
 printf '%s\n' "$k2" | grep -E 'heute [0-9]+ → [0-9]+' | cut -c1-200 | while IFS= read -r z; do say "Karte 2 bewegt:$z"; done
 sed -i "\$ s/\$/ karte2=$K2Z/" "$KO/zug/budget.txt"
-git -C "$KO" add -A meisterkarte-quelle MEISTERKARTE.md meisterkarte.json meisterkarte.html zug/budget.txt vision/meisterkarte-2.json vision/meisterkarte-2.html vision/karte-2-stand.json 2>/dev/null
+git -C "$KO" add -A meisterkarte-quelle MEISTERKARTE.md meisterkarte.json meisterkarte.html zug/budget.txt vision/meisterkarte-2.json vision/meisterkarte-2.html vision/karte-2-stand.json $(cd "$KO" && ls vision/richter/*-tafel.json 2>/dev/null) 2>/dev/null
 git -C "$KO" commit -q -m "Meisterkarte $S am Kopf ${KOPF:0:8} (V$V) · Karte 2 $K2Z von 1718: Buchung aus allen Mess-Dateien und Akten (buche.sh)" -m "$CO" || say "nichts zu committen"
 veroeffentliche "$S" || exit 1
 say "GEBUCHT $S am Kopf ${KOPF:0:8} · $K2 — Artifact: meisterkarte.html veröffentlichen"
