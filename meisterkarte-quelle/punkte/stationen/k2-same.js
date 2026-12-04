@@ -409,6 +409,10 @@ function leiter(def) {
             wortlautWand(L, nr, d.umfang, "Umfang");
         }
         if (d.auge && !(d.auge.pose && d.auge.vorbild)) throw new Error(def.leiter + " S" + nr + ": auge ohne Pose und Vorbild");
+        // DAS GESETZ OHNE RICHTER-MASS (Schnitt 3, Koordinator 4.12. 10:45): nennt sich das Gesetz der Sprosse über `_sprosse`, misst aber nicht
+        // den Richter, steht das beim Namen — der Satz „Gesetz-Wort ohne Richter-Maß: …“ (k2-mensch.js `gesetzOhne`, dieselbe Form)
+        if (d.gesetzOhne != null && !(typeof d.gesetzOhne === "string" && /^Gesetz-Wort ohne Richter-Maß: .{8,}/.test(d.gesetzOhne)))
+            throw new Error(def.leiter + " S" + nr + ": gesetzOhne ist der Satz „Gesetz-Wort ohne Richter-Maß: …“");
         if (d.nichtGebaut && (d.auge || d.geraete)) throw new Error(def.leiter + " S" + nr + ": nichtGebaut neben Auge oder Geräten — der Befund „nicht gebaut“ urteilt eine Zahl-Sprosse");
         if (d.geraete && (d.auge || !soll.some((z) => z.wort === d.geraete)))
             throw new Error(def.leiter + " S" + nr + ": geraete „" + d.geraete + "“ ohne Soll desselben Worts (oder neben einem Auge) — die Sprosse zweier Geräte urteilt an ihrem Soll in buche-2");

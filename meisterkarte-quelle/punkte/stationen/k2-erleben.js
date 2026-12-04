@@ -3978,6 +3978,10 @@ const LANDMARKE_AN = async (r, T, a) => {
                         { wort: "kelvin_abw", richtung: "≤", wert: 200, wortlaut: "Gasse in der Kelvin-Farbe ±200 K" },
                     ],
                     umfang: { verlangt: 1, einheit: "Leuchtquellen", wortlaut: "1 Quelle", feld: "umfang" },
+                    // Schnitt 3: das Gesetz (stamm/bau-vorlagen.js:1727) nennt kelvin_abw — die Abweichung des DATUMS jeder Leuchte vom Kelvin
+                    // ihres Brennstoffs; der Richter verlangt die Farbe der GASSE im Bild, und die misst die Station dort (nachtKelvin). Das
+                    // Datum statt des Bilds zu lesen hieße Existenz statt Konsum — keine Abbildung; Schatten 3:1 nennt das Gesetz nicht
+                    gesetzOhne: "Gesetz-Wort ohne Richter-Maß: das Gesetz nennt kelvin_abw des Datums je Leuchte gegen ihren Brennstoff — der Richter verlangt die Kelvin-Farbe der Gasse im Bild (die Station misst sie: nachtKelvin) und Schatten-Kontrast ≥ 3:1",
                 },
                 2: {
                     soll: [

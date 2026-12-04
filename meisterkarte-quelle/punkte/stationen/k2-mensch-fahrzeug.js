@@ -930,6 +930,9 @@ module.exports = (F) => [
                 ],
                 erwartet: "nicht",
                 fehlt: "kein Wasserfahrzeug in der Welt",
+                // Schnitt 3 (Koordinator 4.12. 10:45): das Gesetz (stamm/wasser-hydro.js:1465, stamm/koerper-frei.js:1194) nennt sich, doch
+                // keines seiner Wörter ist ein Maß des Richters — keine Abbildung, die Station bleibt „nicht“
+                gesetzOhne: "Gesetz-Wort ohne Richter-Maß: das Gesetz nennt wasserfahrzeuge, luft_unter_kiel_m, boote_trocken — der Richter verlangt Wende 80–100°, Höhe gegen den Wind > 0, Rollperiode ± 15 %",
             },
             4: {
                 umfang: { soll: 2, wort: "Medien Schiene und Luft" },
@@ -1208,6 +1211,9 @@ module.exports = (F) => [
                 auge: { pose: "Messort stadt-voll: 12 m vor dem nächsten Wagen der Stadt in Richtung des Spielers, 2 m über Grund, Blick auf den Wagen", vorbild: "Fotos realer Straßen mit Wagen fünf Gattungen (Kleinwagen, Limousine, SUV, Lieferwagen, Sportwagen): ≥ 90 % als Gattung erkannt" },
                 erwartet: "nicht",
                 fehlt: "5 Gattungen: die Welt trägt weniger Fahrzeug-Typen",
+                // Schnitt 3: das Gesetz (stamm/siedlung-verkehr.js:507) nennt imBand ≥ 0,9 und vorbilder ≥ 5 — ein geometrischer Stellvertreter
+                // ist kein Erkennen (Koordinator 4.12. 10:58: „imBand gilt NICHT als erkannt“), der Richter bleibt das Auge
+                gesetzOhne: "Gesetz-Wort ohne Richter-Maß: das Gesetz nennt imBand (Maße der Gattung im Band ihres Vorbilds) und vorbilder — der Richter verlangt ≥ 90 % als Gattung erkannt",
             },
             2: {
                 auge: { pose: "Messort stadt-voll: 2 m hinter dem Spieler, 2,2 m hoch, Blick auf die Reihe der sechs Epochen 12 m vor ihm (5,5 m Abstand)", vorbild: "Museumsfotos je Epoche: Schleife, Ochsenkarren, Kutsche, Motorwagen, Limousine, Zukunftsstudie (Silhouette IoU ≥ 0,7, Epoche ± 1 Jh.)" },
