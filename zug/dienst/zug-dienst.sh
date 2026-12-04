@@ -531,7 +531,9 @@ while true; do
     packs=$(ls "$R/.git/objects/pack/" 2>/dev/null | grep -c ".pack$")
     if [ "${packs:-0}" -gt 300 ]; then
         puls zug "faltet $packs Pack-Dateien (git repack --geometric)"
-        git -C $R -c pack.threads=4 repack --geometric=2 -d --write-midx </dev/null >"$S/repack.log" 2>&1
+        # DER SPEICHER DES FALTENS IST GEDECKELT (04.12. 16:55: pack-objects bildete 7,5 GB Pack-Dateien in den Arbeitsspeicher ab, frei 0,4 GB
+        # neben der Meister-Welt — die Radeon 890M teilt RAM und Grafikspeicher): Abbild-Fenster 32 MB, Abbild gesamt 512 MB, zwei Fäden.
+        git -C $R -c pack.threads=2 -c core.packedGitWindowSize=32m -c core.packedGitLimit=512m -c pack.windowMemory=256m repack --geometric=2 -d --write-midx </dev/null >"$S/repack.log" 2>&1
         echo "$(date +%H:%M) Packs gefaltet: $packs → $(ls "$R/.git/objects/pack/" 2>/dev/null | grep -c ".pack$")" >>"$L"
     fi
     # DIE NACHWACHE LIEST NEBEN DER FAHRT (02.12., z867: Landung 20:51:09, das Lesen des Urteils am main 20:51:14 → 20:52:40 — 86 s,
