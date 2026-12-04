@@ -1,3 +1,7 @@
+## 4.12. 14:19 — Zug: MAIN ROT: Pflanzen-Nahbild (Rinde · Gitter · Strauch · Blüte · Blatt-Maß · Unterseite · Weide · Fracht) seit 3c152eec
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47335023669, Job 145052535166); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 14:19 — Zug: MAIN ROT: Mensch-Anatomie (Welle 5 — Hand, Arm, Kopf, Gesicht, Fuß gegen die Anthropometrie) seit fc3cbd95
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47335023669, Job 145052535129); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
