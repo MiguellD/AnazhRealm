@@ -2605,6 +2605,11 @@ class AnazhRealm_siedlung_bewohner {
     // Haus seine Tür-Zeile, bis es naht (die Wache prüft die Stände, sobald die Hülle kommt). Bis hier wartete die Liste auf JEDES Haus
     // des Plans: an stadt-gross bestellte sie die Stufe 3 von 766 Häusern einzeln (Median 13,8 s je Auftrag im Worker, 0,4 je s) —
     // die Schlange der Foundry wuchs mit der Stadt (1 096 wartend nach 240 s), die Welt stand nie.
+    // DIE WAND KENNT KEINEN KEGEL (w28-huelle-kegel): gewartet wird auf JEDES Haus der Mesh-Zone, auch das hinter dem Blick — die
+    // Stände fragen seine Wände, wohin das Auge auch schaut; was der Kegel des Schirms (`_stadtAusserKegel`) nicht zeigt, holt seine
+    // Hülle aus der Lieferung des Fernkörpers (`_hausHuelleHolen`), nie aus der gezeigten Stufe. Seit stadt-core-1 K3 wartete die
+    // Liste nur im Kegel: das Start-Dorf stand mit 11 von 18 Häusern ohne Hülle (alle hinter dem Auge, 32–95 m), die Welt nannte
+    // nichts offen (bewohner, Null-Renderer, rot an jedem Merge seit K3). Offen bleibt, was fehlt: `_weltOffen().haeuser`.
     // STEHT DIE MENGE DER SIEDLUNG? (Koordinator 4.12., der Leser des Messorts mit `imBild.bewohner`): ihre Liste steht, der Job
     // `bewohner` ist mit ihr fertig — kein Werk der Liste läuft mehr (`listeWerk`: die Liste, die Prüfung der Stände, die Pfade,
     // `_bewohnerWerkTakt`) —, UND ihre Leute stehen wie `_weltOffen` `leute` sie zählt: kein Leib, auf den die Nah-Wahl wartet
@@ -2629,12 +2634,10 @@ class AnazhRealm_siedlung_bewohner {
         const p = this._daseinAuge();
         const R = this.state.architectureCullingRadius;
         const imSchirm = (e) =>
-            !p ||
-            !(R > 0) ||
-            !e.position ||
-            ((e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2 <= R * R && !this._stadtAusserKegel(e)); // K3: im Kegel
+            !p || !(R > 0) || !e.position || (e.position.x - p.x) ** 2 + (e.position.z - p.z) ** 2 <= R * R;
         for (const e of this.state.architectures || [])
             if (e && e.tuer && !e._hausHuelle && samen.has(e.seed >>> 0) && imSchirm(e)) offen.push(e);
+        S.huellenOffen = 0;
         if (!offen.length) return true;
         const n = AnazhRealm.BEWOHNER.huellenJeTakt;
         const ab = (S.huellenAb = (S.huellenAb | 0) % offen.length);
@@ -2642,6 +2645,8 @@ class AnazhRealm_siedlung_bewohner {
         for (let i = 0; i < Math.min(n, offen.length); i++)
             if (this._hausHuelleHolen(offen[(ab + i) % offen.length])) da++;
         S.huellenAb = ab + n;
+        S.huellenOffen = offen.length - da; // die Welt nennt sie (`_weltOffen().haeuser`), das erste beim Namen
+        if (S.huellenOffen) S.huellenZeuge = offen.find((e) => !e._hausHuelle);
         return da === offen.length;
     }
 
@@ -2803,7 +2808,10 @@ class AnazhRealm_siedlung_bewohner {
             // der Wald-Takt schon brachte, und die Spuren der Wagen (`_bewohnerStandPruefen`); erst danach lebt sie
             // (`lebt`: eine Liste, deren erstes Werk stand, lebt weiter, während ein Werk der Wache ihre Stände prüft)
             if (!S.liste || (S.listeWerk && !S.lebt)) {
-                if (d2 > A.nearM * A.nearM) continue;
+                if (d2 > A.nearM * A.nearM) {
+                    S.huellenOffen = 0; // jenseits des Nah-Rings wartet keine Liste
+                    continue;
+                }
                 const q = this._autoSettlementQueue;
                 if (q && q.cellKey === S.key) continue; // die Häuser wachsen noch
                 if (!S.listeWerk && !this._bewohnerHuellenDa(S)) continue; // die Häuser stehen erst mit ihrer Hülle
@@ -6932,6 +6940,7 @@ class AnazhRealm_siedlung_bewohner {
         this._verkehrFort(S); // die Wagen gehen mit (ihre Fahrer sind Leiber der Liste)
         this._bestandFort(S); // die Kisten der Stände gehen mit
         S.leibOffen = 0; // (die Nah-Wahl geht mit: kein Leib, auf den die Welt wartet)
+        S.huellenOffen = 0; // (die Liste, die auf Hüllen wartete, geht mit)
         for (const b of S.liste || []) {
             if (b.tonZeilen) this._tonZeileFrei(b.tonZeilen[0]); // die Palette des Kopfs geht mit ihm (mensch.K4)
             b.tonZeilen = null;
