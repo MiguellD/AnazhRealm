@@ -110,7 +110,7 @@ den gemessenen Bruch gegen das Gesetz, den Beleg trägt die Systemkarte (`git sh
 
 ## Die tragenden Lehren (die Nummern sind Anker — der Code zitiert sie)
 
-1. **Gesetz #0:** EINE kanonische Größe je Domäne, alle LESEN sie; nach jeder Fehler-Klasse die LINSE (Gebot 10) in einer bestehenden Familie.
+1. **Gesetz #0:** EINE kanonische Größe je Domäne, alle LESEN sie; eine Fehler-Klasse heilt an der WURZEL, eine LINSE nur nach Gebot 10 (die Wurzel fällt nicht UND zweimal eine Landung gekostet).
 2. **EINE Quelle, kein Parallelpfad;** Invarianten in den CHOKEPOINT, nicht an Aufrufer.
 3. **Ganz oder gar nicht:** Abschied = Def+Maschine+Spiegel+Tests+Doku in EINER Welle, physisch; must-ignore gilt FREMDEN Artefakten
    (Taille), nie dem eigenen System; `gate:altlasten` wächst mit.

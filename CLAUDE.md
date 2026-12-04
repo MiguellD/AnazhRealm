@@ -89,14 +89,20 @@ p95 ≤ 33 ms auf JEDEM Standardgerät (Richter: das Profi-Band). Feature-Stopp 
 
 - **Drei Geräte, je EIN Buch** (ein Datei-Gebiet, ein Besitzer; fremde Datei = eine Zeile an den Besitzer). Wer welches Buch hält,
   steht im `PLAN.md` (`git show origin/koordination:PLAN.md`).
-- **Der Takt:** bauen an der Werkbank im heißen Tausch (`werkbank.cjs tausch <kern>` → `bild`, ≈ 10 s) → EIN Kopf je Klasse →
-  Prettier über jede berührte Datei + das Bild (vorher · nachher · Referenz) → Vorprüf-Kopf OHNE `[ci voll]` → Landung auf dem
-  Puls. Das Bild des Machers am echten Gerät ist die Abnahme; eine GPU-Probe je Zweig gibt es nicht mehr (fiel 3.12.).
-- **EIN Urteil am main:** die volle Batterie fährt je Fahrt einmal, am main (die Nachwache hält nie und nennt die Landungen seit
-  dem grünen main beim Namen) — nie mehr je Kopf (bis 2.12.: zweimal je Änderung, ≈ 412 Job-min, Kopf → main 60–120 min). Kein
-  Kopf-Schub weckt einen Cloud-Lauf (3.12., check.yml nur auf main): der Macher fährt statt der Statik allein den Puls am eigenen Gerät
-  mit `--notiz` (das Puls-Werkzeug im Zweig koordination), das Urteil steht als git-Notiz am Baum und trägt Einlass und Kandidat. Der
-  Zweig-Name `…-k<n>` ist der Stempel. Fortlaufend schieben; niemand wartet auf die Landung des vorigen Kopfs.
+- **Der Takt — die Linie `welt`** (Schöpfer 3.12.: „die Radeon öffnet eine Art Mastersitzung … der Druck kommt von innen, nicht
+  mehr von außen“): bauen in der STEHENDEN Welt im heißen Tausch (`werkbank.cjs tausch <kern>` → `bild`, ≈ 10 s) bis zur Zahl der
+  Sprosse → EIN Kopf je Klasse → Prettier, `npm run -s stamm:lint` und `node scripts/diag-atlas.cjs --check` über das Berührte
+  (≈ 5 s) + das eigene Bild (vorher · nachher · Referenz) → `git push origin HEAD:welt`. Jede offene Welt folgt der Linie im
+  15-s-Takt (`werkbank.cjs folge --von origin/welt`) und nennt jedes Rot mit dem Schnitt beim Namen; die Radeon hält die
+  Meister-Welt. EIN Gerät, EINE offene Welt, EIN Baum. Das Bild des Machers am echten Gerät ist die Abnahme.
+- **Buchhaltung im Hintergrund:** die Schleife `welt-landet.sh` (Zweig koordination, `bericht/0412-werkzeug/`) stempelt den Stand
+  der Linie als `w28-welt-k<n>`, der Zug landet ihn nach der Vorab-Statik im main (≈ 4 min), die volle Batterie richtet EINMAL am
+  main (die Nachwache nennt die Landungen seit dem grünen main beim Namen), der Buch-Dienst bucht. Kein Macher und kein
+  Koordinator fährt je Kopf einen Puls, einen Zug, eine Probe oder eine Mess-Reihe, und keiner wartet auf eine Landung (der Puls
+  je Kopf fiel 3.12.: er legte die Werkbänke 705–1 074 s still; bis 2.12. kostete eine Änderung ≈ 412 Job-min, Kopf → main 60–120 min).
+- **Rückfall heißt:** eine Stunde ohne Tausch in der stehenden Welt und ohne eigenes Bild · ein Bericht, der Landungen, Gates
+  oder gelesene Logs zählt statt Sprossen und Bilder · ein Richter, eine zweite Werkbank, ein Zug oder eine Mess-Reihe „zur
+  Sicherheit“ · eine Kennung, ein Hash, eine Uhrzeit aus dem Kopf statt aus der Quelle. Dann anhalten und zurück an den Bau.
 - **Bauen statt richten** (Schöpfer 2.12.: „wir bauen immer Richter, statt die notwendigen Features, Definitionen und Fäden“ ·
   „kaum ein paar Stunden drin messen wir nur noch, Dinge, die niemand benötigt, alle Geräte“): ein Kopf baut ein FEATURE, eine
   DEFINITION (Gesetz im Kern) oder einen FADEN ins Spiel — nie eine Station, eine Linse, einen Leser, ein Prüfer-Fach. Die Karte 2
