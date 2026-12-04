@@ -4605,12 +4605,17 @@ const umzugHalter = (offen, wartet, stand) =>
     `${wartet ? `${wartet.name} seit Takt ${wartet.n}` : "keine wartende Schleife"} · offen: ${Object.entries(offen || {}).filter(([, v]) => v).map(([k, v]) => (v === true ? k : `${k} ${v}`)).join(" · ") || "nichts"}${stand && stand.grund ? ` · die Ruhe brach zuletzt: ${stand.grund}` : ""}`; // prettier-ignore
 // EIN BUCH DES STAMMS (heiss-tausch-2): es tauscht heiß (`stammTausch`), nie lädt seine Landung die Seite neu
 const STAMM_BUCH = /^stamm\/[\w-]+\.js$/;
+// DIE NAHT DES TAUSCHS (`stammTausch`, `kernTausch`): trägt ein Kopf sie mit anderen Büchern, tauscht SIE zuerst — jeder weitere Griff
+// läuft im neuen Text (fluss 2, 4.12.: der Schub dc267ebb tauschte dienst.js vor studio-bruecke.js, und die alte Naht urteilte ROT an
+// dem, was die neue heilte). Eine Regel für Schub, Probe und Folge: `nahtZuerst`, die Reihe sonst wie gegeben
+const TAUSCH_NAHT = "stamm/studio-bruecke.js";
+const nahtZuerst = (liste, datei = (x) => x) => [...liste.filter((x) => datei(x) === TAUSCH_NAHT), ...liste.filter((x) => datei(x) !== TAUSCH_NAHT)];
 // DIE BÜCHER, DIE NUR KALT TAUSCHEN (OMEN D 4.12.: der Probe-Tausch von stamm/dirigent-kern.js brach im Akt mit „die Naht selbst
 // lädt kalt“ — D spielte per eval ein): gelesen aus der EINEN Regel der Naht (`stammTausch` in stamm/studio-bruecke.js am Stand `ref`:
 // `datei === "<buch>"`), nie eine zweite Liste. Die Folge lädt ihre Landung neu statt sie zu tauschen; `tausch` und `probe` sagen es
 // VOR der Tür in einer Zeile und nennen den kalten Weg
 function kaltBuecher(ref = "HEAD") {
-    const q = gitRuf("show", `${ref}:stamm/studio-bruecke.js`).stdout;
+    const q = gitRuf("show", `${ref}:${TAUSCH_NAHT}`).stdout;
     const a = q.indexOf("async stammTausch(");
     const kopf = a < 0 ? "" : q.slice(a, q.indexOf("throw bruch(", a));
     return [...kopf.matchAll(/datei === "([\w/.-]+\.js)"/g)].map((m) => m[1]);
@@ -5058,7 +5063,7 @@ async function folgeSchritt(lebt, von, w = {}) {
     } else {
         // DER KOPF TAUSCHT ALS EIN ZUG (die Werkbank `/tausch { zug }`): alle Bücher bei stehendem Loop, dann EIN erster Takt — bis
         // hier tauschte die Folge Buch für Buch, und der Takt nach dem ersten lief gegen das alte zweite (4.12.: tag, dirigent-ankunft)
-        const zug = [...plan.kerne.map((k) => ({ kern: k })), ...plan.stamm.map((d) => ({ datei: d }))];
+        const zug = nahtZuerst([...plan.kerne.map((k) => ({ kern: k })), ...plan.stamm.map((d) => ({ datei: d }))], (x) => x.datei);
         const t = await rufe("/tausch", { zug }).catch((e) => ({ fehler: String((e && e.message) || e) })); // die Tür B endet ihn laut: neu laden
         for (const z of t.zug || []) if (z.alt && z.alt.length) o.rot.push(`Tausch ${z.kern}: am Wirt hält das alte Buch — ${z.alt.join(", ")}`);
         const kern = t.kern || zug.map((x) => x.kern || x.datei).join(" + ");
@@ -5321,7 +5326,7 @@ async function schubBefehl(was, gegen) {
     if (!plan.kerne.length && !plan.stamm.length && !plan.laden.length) return console.log(`SCHUB ${k8}: keine Datei der Seite — die Welt bleibt`);
     if (plan.laden.length) return ohne(`SCHUB ${k8}: ${plan.laden.slice(0, 3).join(", ")} lädt kalt — die Welt urteilt nach dem Neu-Laden der Folge (node scripts/werkbank.cjs urteil ${k8} --port ${PORT})`); // prettier-ignore
     const kernBuecher = new Set(manifest.filter((c) => plan.kerne.includes(c.id)).flatMap((c) => c.scripts));
-    const buecher = dateien.filter((d) => plan.stamm.includes(d) || kernBuecher.has(d) || (d === "cores.manifest.json" && plan.kerne.length));
+    const buecher = nahtZuerst(dateien.filter((d) => plan.stamm.includes(d) || kernBuecher.has(d) || (d === "cores.manifest.json" && plan.kerne.length)));
     const texte = Object.fromEntries(buecher.map((d) => [d, gitRuf("show", `${L}:${d}`).stdout]));
     // DIE FRISCHE KOPIE ZUERST (Figma, „How Figma's multiplayer technology works“: nach der Trennung lädt der Client eine frische Kopie und
     // legt die eigenen Änderungen obenauf; Unreal Multi-User lässt einen Client mit anderem Stand nicht in die Sitzung): trägt die Welt
@@ -5670,6 +5675,8 @@ async function folgeBefehl() {
         {
             const kalt = kaltBuecher();
             if (kalt.join() !== "stamm/dirigent-kern.js") f.push(`kaltBuecher = [${kalt.join()}], Soll [stamm/dirigent-kern.js] (stammTausch in stamm/studio-bruecke.js)`); // prettier-ignore
+            const zr = nahtZuerst([{ kern: "phyto" }, { datei: "stamm/dienst.js" }, { datei: TAUSCH_NAHT }], (x) => x.datei).map((x) => x.kern || x.datei).join();
+            if (zr !== `${TAUSCH_NAHT},phyto,stamm/dienst.js`) f.push(`nahtZuerst = [${zr}], Soll [${TAUSCH_NAHT},phyto,stamm/dienst.js] (die Naht tauscht vor jedem Buch)`); // prettier-ignore
             const p = folgePlan(["stamm/dirigent-kern.js", "stamm/dienst.js"], M, [], kalt);
             if (p.laden.join() !== "stamm/dirigent-kern.js" || p.stamm.join() !== "stamm/dienst.js") f.push(`folgePlan(dirigent-kern) = laden [${p.laden.join()}] stamm [${p.stamm.join()}], Soll laden [stamm/dirigent-kern.js] stamm [stamm/dienst.js]`); // prettier-ignore
         }
@@ -6851,7 +6858,7 @@ hauptLauf(async () => {
         if (hinten[0] && !innen[hinten[0]]) throw new Error(`probe: der innere Akt „${hinten[0]}“ ist keiner von eval · bild · schirm · karte`);
         const M = jsonLesen("cores.manifest.json");
         const mit = dateien.some((d) => M.some((c) => c.scripts.includes(d))) && !dateien.includes("cores.manifest.json") ? ["cores.manifest.json"] : [];
-        const texte = Object.fromEntries([...dateien, ...mit].map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")]));
+        const texte = Object.fromEntries(nahtZuerst([...dateien, ...mit]).map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")]));
         const reflex = reflexStart(dateien);
         reflex.was = `probe ${dateien.join(" ")}`;
         // antwortet die Welt nicht, spricht der Reflex trotzdem, bevor der Fehler fällt (wie am Tausch)
