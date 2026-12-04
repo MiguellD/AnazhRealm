@@ -1406,18 +1406,27 @@ function portBand(basis, geraet, bahn) {
     return { port: a + 4, alle };
 }
 
+// DIE LAUSCHENDEN PORTS AUS `netstat -ano` (rein; 4.12., die Radeon: „Preis FEHLT: keine Werkbank lauscht an Port 4496“, während die
+// Folge dort las — ihr Windows ist deutsch, die Zeile sagt „ABHÖREN“, in der Code-Seite der Konsole „ABH�REN“, und `werkbankPid` suchte
+// LISTENING): OHNE ein Wort der Sprache — eine TCP-Zeile lauscht, wenn ihre Fern-Adresse leer ist (0.0.0.0:0 · [::]:0 · *:*); die
+// letzte Spalte ist die PID. → Map Port → [PID …] (werkbankPid und portRaeumen lesen beide nur hier)
+function lauschendePids(text) {
+    const m = new Map();
+    for (const l of String(text || "").split(/\r?\n/)) {
+        const s = l.trim().split(/\s+/);
+        if (s.length < 4 || !/^TCP/i.test(s[0]) || !/^(0\.0\.0\.0:0|\[::\]:0|\*:\*)$/.test(s[2])) continue;
+        const port = Number((/:(\d+)$/.exec(s[1]) || [])[1]), pid = s[s.length - 1];
+        if (port > 0 && /^\d+$/.test(pid) && pid !== "0") (m.get(port) || m.set(port, []).get(port)).push(pid);
+    }
+    return m;
+}
 // räumt jeden lauschenden Prozess auf den Ports (EIN netstat je Aufruf)
 function portRaeumen(ports) {
     const ps = [].concat(ports || []).filter(Boolean).map(String);
     if (!ps.length) return;
     if (process.platform === "win32") {
         const r = spawnSync("netstat", ["-ano", "-p", "tcp"], { encoding: "utf8" });
-        const pids = new Set();
-        const re = new RegExp(":(" + ps.join("|") + ")$");
-        for (const l of String(r.stdout || "").split(/\r?\n/)) {
-            const s = l.trim().split(/\s+/);
-            if (s.length >= 5 && /^(LISTEN|ABH)/i.test(s[3]) && re.test(s[1]) && s[4] !== "0") pids.add(s[4]);
-        }
+        const P = lauschendePids(r.stdout), pids = new Set(ps.flatMap((p) => P.get(Number(p)) || []));
         for (const pid of pids) spawnSync("taskkill", ["/F", "/T", "/PID", pid], { encoding: "utf8" });
     } else spawnSync("sh", ["-c", "lsof -t -sTCP:LISTEN " + ps.map((p) => "-i tcp:" + p).join(" ") + " | xargs -r kill -9"], { encoding: "utf8" });
 }
@@ -5677,8 +5686,8 @@ function worteCli(o) {
 function werkbankPid(port) {
     if (process.platform !== "win32") return null;
     const r = spawnSync("netstat", ["-ano", "-p", "tcp"], { encoding: "utf8", windowsHide: true, timeout: 30000 });
-    const z = String(r.stdout || "").split(/\r?\n/).find((l) => new RegExp("^\\s*TCP\\s+\\S+:" + Number(port) + "\\s+\\S+\\s+LISTENING\\s+(\\d+)").test(l));
-    return z ? Number(z.trim().split(/\s+/).pop()) : null;
+    const p = lauschendePids(r.stdout).get(Number(port));
+    return p && p.length ? Number(p[0]) : null;
 }
 // der Code des passiven Laufs (EIN /eval der Werkbank: `r` die Welt, `__loop`, `__ungebaut`) → { p95, max, bilder, ruhe, loop, welt,
 // regler, sichtbar, umgestellt? } — rein lesend bis auf den Loop, der am Ende steht wie vorher
@@ -11375,6 +11384,26 @@ async function selbsttest(o = {}) {
                 b2.status === 0 && !/BRUCH/.test(String(b2.stdout) + String(b2.stderr)) && /: PUNKT — Richter GRÜN und Preis .*GRÜN an beiden Geräten/.test(zeile) && !/fehlt/i.test(zeile),
             JSON.stringify([W, b2.status, zeile.slice(0, 240), String(b2.stderr || "").split("\n").filter((x) => /BRUCH|Error/.test(x)).slice(0, 2)]));
     }
+    // DIE LAUSCHENDE ZEILE OHNE SPRACH-WORT (4.12., die Radeon: Preis FEHLT in 100 % ihrer Akten, „keine Werkbank lauscht an Port
+    // 4496“ — `werkbankPid` suchte LISTENING, ihr Windows sagt ABHÖREN): dieselbe Liste englisch, deutsch und in der Code-Seite der
+    // Konsole verstümmelt; eine VERBUNDENE Zeile auf demselben Port (Fern-Adresse gesetzt) und die PID 0 zählen nie
+    {
+        const ns = ["", "Aktive Verbindungen", "", "  Proto  Lokale Adresse         Remoteadresse          Status           PID",
+            "  TCP    127.0.0.1:4496         0.0.0.0:0              ABHÖREN          156940",
+            "  TCP    127.0.0.1:4496         127.0.0.1:51234        HERGESTELLT      156940",
+            "  TCP    127.0.0.1:51234        127.0.0.1:4496         HERGESTELLT      777",
+            "  TCP    0.0.0.0:4851           0.0.0.0:0              ABH\uFFFDREN         2222",
+            "  TCP    0.0.0.0:1414           0.0.0.0:0              LISTENING        3333",
+            "  TCP    [::]:1414              [::]:0                 LISTENING        3333",
+            "  TCP    0.0.0.0:445            0.0.0.0:0              ABHREN           0",
+            "  TCP    127.0.0.1:9000         127.0.0.1:4851         ESTABLISHED      4444"].join("\r\n"); // prettier-ignore
+        const P = lauschendePids(ns);
+        pruef("LAUSCHENDE ZEILE OHNE SPRACH-WORT: ABHÖREN, ABH�REN und LISTENING lauschen gleich (Fern-Adresse 0.0.0.0:0 · [::]:0), die verbundene Zeile desselben Ports und PID 0 nie",
+            JSON.stringify(P.get(4496)) === '["156940"]' && JSON.stringify(P.get(4851)) === '["2222"]' && JSON.stringify(P.get(1414)) === '["3333","3333"]' &&
+                !P.has(51234) && !P.has(9000) && !P.has(445) && P.size === 3,
+            JSON.stringify([...P]));
+    }
+
     // DIE WORTLISTE (worteAus, Koordinator 4.12. 13:06; die Einheit: planet 4.12.): der Name vor dem Vergleich ohne Füllwörter, die
     // Einheit als Endung und im Feld (eine Länge Erd-…, Spiel-… nur wenn der Teil es sagt), ±x → _abw, a–b → _min/_max, „0 Name“ → ≤ 0,
     // „kein Name > x“ → Name ≤ x;
@@ -11754,7 +11783,7 @@ if (require.main === module) {
     });
 }
 
-module.exports = { WELT_PREIS_PASSIV, worteAus, wortTeil, listeReisst, tafelBuchUrteil, tafelReisst, gesetzSoll, gesetzRufe, sprosseRufeIn, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
+module.exports = { lauschendePids, WELT_PREIS_PASSIV, worteAus, wortTeil, listeReisst, tafelBuchUrteil, tafelReisst, gesetzSoll, gesetzRufe, sprosseRufeIn, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
     frischUrteil, stempelDateien, stempelDiff, r6Quelle, beruehrt, konsumFalten, konsumVon, konsumTreffer, skriptVon, skriptZeilen, r6Zaehlung, linsenVon, ladeGeprueft, ladeMessungen, spielRepo, voll, git, schluessel, geraeteVon, hilfeText,
     griffeVon, toteAnker, ankerLeser, acornVon, seitenBindungen,
     // DER STROM für die Probe der Sitzung (require(process.env.PUNKTE_MASCHINE)): EIN Zapfen, EINE Marke, EIN Leser, der Ruf mit Frist
