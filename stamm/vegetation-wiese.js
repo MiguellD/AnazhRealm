@@ -561,6 +561,10 @@ class AnazhRealm_vegetation_wiese {
         // DAS EINE AUGE (`_lodAuge`) und sein FÄCHER (`_wieseFaecher`): die Kacheln stehen, wo das Auge hinsieht
         const a = this._lodAuge();
         if (!a) return 0;
+        // DAS AUGE DER WIESE STEHT AN DER KAMERA, DIE DER TAKT SIEHT (`_wieseAugeTakt`): der Schuss (`nahFolgt` vor seinen Bildern)
+        // zeichnete mit dem Auge des letzten Hauptbilds — 55–59 m neben der Pose standen Halme der Ferne mit s² 6,25 und Band
+        // 18–22 cm vor der Kamera (Bänder am Marktkreuz, Wiese in Nami); erst nach dem ersten Hauptbild (vor ihm liest kein Stoff)
+        if (nw.auge) this._wieseAugeTakt(st.camera);
         const cam = { x: a.x, y: a.y, z: a.z };
         const F = this._wieseFaecher(cam);
         // DIE STAND-WACHE: stehen Auge, Chunks und Studio-Vorlagen, steht jede Kachel — kein Gang. Der Anker ist das AUGE (auf
