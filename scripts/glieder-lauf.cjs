@@ -21,6 +21,7 @@
 //       Schmerz steht als Zeile im Bruch-Buch der offenen Welt und als Streifen über dem Spiel). Ein feuernder Reflex läuft am
 //       Impuls wie in der Kette (`check:statik`, der Puls) unter dem Vorlader scripts/lib/nerv-feld.cjs, der sein Feld prüft.
 "use strict";
+require("./lib/kein-fenster.cjs"); // KEIN FENSTER: kein Kind dieses Werkzeugs öffnet eine Konsole (Schöpfer 4.12.: „du basht 100 fenster“)
 const { spawn } = require("child_process");
 const fs = require("fs");
 const os = require("os");

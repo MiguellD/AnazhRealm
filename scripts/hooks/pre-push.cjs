@@ -9,6 +9,7 @@
 // reißt die Frist oder fällt der Reflex selbst, lässt der Haken durch und sagt es laut (die Kette des Zugs fängt es) — er hält nie
 // länger als HAKEN.fristS. Andere Zweige (koordination, punkte-maschine) berührt er nicht.
 "use strict";
+require("../lib/kein-fenster.cjs"); // KEIN FENSTER: kein Kind dieses Werkzeugs öffnet eine Konsole (Schöpfer 4.12.: „du basht 100 fenster“)
 const cp = require("child_process");
 
 const HAKEN = Object.freeze({ ref: "refs/heads/welt", gegen: "origin/welt", fristS: 45, liveS: 90, leer: /^0+$/, welt: 4496 });
