@@ -1,0 +1,142 @@
+{
+ "sha": "fc3cbd9510cea5d23fdb8118e5e703e7602159ee",
+ "geraet": "gtx",
+ "zeit": "2026-12-04T10:31:25.316Z",
+ "host": "LAPTOP-4BN3RL0L",
+ "je": {
+  "karte2.mensch.netz.gestalt#1": {
+   "gruen": true,
+   "zahl": "S1 GRÜN · Gefälle p95 % (die steilste Saat) 9 (Soll ≤ 9.5) · Wegeklassen 4 (Soll ≥ 4) · Wand-Stellen im Fahrkorridor 0 (Soll ≤ 0) · Netz der Saaten km 16.09 (Soll ≥ 10) · Umfang 24 (Soll ≥ 8 Saaten (Orte mit stehendem Plan)) · Gesetz am Ort 3,1: saaten 24, netzKm 16.09 (Station 16.11), gefaelle 9 · Saaten d:7@836,438 9 %, 2,-3 9 %, 4,-3 5.6 %, 1,-2 5.6 %, 3,-2 5.6 %, 5,-2 9 %, 2,-1 5.6 %, 4,-1 5.6 %, 6,-1 8.6 %, 6,0 9 %, 7,1 9 %, -1,2 5.6 %, 0,2 5.6 %, 6,2 5.6 %, 1,3 5.6 %, 5,3 5.6 %, 7,3 8 %, 0,4 9 %, 2,4 5.6 %, 4,4 5.6 %, 6,4 5.6 %, 1,5 5.6 %, 3,5 9 %, 5,5 5.6 % · Saaten des Gesetzes 24 (Ank · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.28,
+   "gpu": "nvidia/pascal",
+   "konsum": "k4578164971ba",
+   "konsumN": 29,
+   "konsumSeite": false,
+   "konsumGanz": {
+    "gelesen": 2
+   },
+   "konsumBoot": "k3e47aab6e62c",
+   "s": 16.3,
+   "fremd": {
+    "s": 20.2,
+    "takte": 9,
+    "fremdS": 7.91,
+    "kerne": 0.391,
+    "fensterKerne": 0.587,
+    "namen": [
+     [
+      "Claude.exe --type=renderer --user-data-dir=claude_pzs8sxrjxfjjc --standard-schemes=cowork-",
+      2.88
+     ],
+     [
+      "git.exe fetch -q origin leib-k2x/*",
+      0.64
+     ],
+     [
+      "Claude.exe --type=gpu-process --gpu-recent-crash-count=0 --user-data-dir=claude_pzs8sxrjxf",
+      0.63
+     ]
+    ],
+    "dienerS": 3.78,
+    "diener": [
+     [
+      "System",
+      1.47
+     ],
+     [
+      "WmiPrvSE.exe",
+      1.3
+     ]
+    ],
+    "geraetS": 5.52,
+    "geraet": [
+     [
+      "MsMpEng.exe",
+      2.95
+     ],
+     [
+      "svchost.exe",
+      2.47
+     ],
+     [
+      "OmenCommandCenterBackground.exe",
+      0.08
+     ]
+    ],
+    "eigenS": 46.95,
+    "rechnerKerne": 12
+   },
+   "zeit": "2026-12-04T10:31:25.316Z",
+   "abdruck": "a237a7b0148f",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ },
+ "konsumTafel": {
+  "k3e47aab6e62c": "lVVNc5swEP0vPrYlaz5shGZyWIc08SFT59AfsIIVEGPwSNh00ul/7xhbiQ29dC+A5u3u09Nb8Xu2p2xLBd+92baZydmX2beZpSN7ls2Rzd2bnclZkvkBhxLPAYj4dIJlptp3FupKAamGyh17B9NxVd9lQ5pO8ihZSugfETcAAG/w3ONHPOL9/bhMrThvvY40uyJzDheC5Rh4sAUp9uigh8YXMHES0VLCECLFlxQuUQAIxHUKK3iDUTFFTX7L3PcTWsYS+zUivo5Z5hVx59VVY11fP48TPZeuGfQvkxxDvfdOXNZsLkksfD9SjuzqJEmxgTE5XR+svWkmwnwRCAmQjLEF2yorO29vWsXNBa6SIPZJrvqJ2sX+4OlrRqQUCTXWuiRuCjY3HOZhppe+hF9iXHRLOzbkNVS6on4exPSpDQDoKZd6ID60cMSFWsajxNOhQp9hP9hJPCOuP/2EaX9aTSF22Ofz+urKdLgeNbZZWZndrWQ64mAejnWwJeVsvG1ruw9kyHE0V+fJWKcwPDdiNc783JzbGxGJK8OAAHyeaGlb3fVk2Cv2B2eaiBfxQmIxcZjtaLf7oBUKmm6gOxn9mkaQ6MUikgBfz4MyPZfzWHjvXNUuiROaUygf0mgMPhraeaQKU2l9ASdqkenkX2btue481badEz0Qy5AkhNBcH/ixf0J8uTpAXK2/5t+r4Oc2wptYtVhM+A9dWtM58opUGEVS96kAEHqMrkzn9ZSVDh6Hinki5Dubmgu+nQgdUxbIkzs/YhOt3Cscb1w8FuO94pPIjT1Yp3JGkVqcHXLx7/r2wuzZbBU1W2eppU95IhHTAl9wcyXMD1wXR3gV+P8xjNeD+youBPacwd60ujrdnFDSwZZUd5+/kD9/AQ==",
+  "k4578164971ba": "bVVdj6JAEPwvPt4e2/IlwyT7MCybaHJ78R7uB/RAD6AIZgbk4uX++wWUVdB+0WDVdE11Nf5dHDHZY0avO1NXC774tvi+MHgiy5A+kX7dmQVfhIntkMvFpUAI8d7DEl0cGwNlIQFlhfmBrFY3VJSvyUBTYeqFKw7dhxBbAIAdrLu3tzm1lJTWVoOKRuKSXJ8RnwNbk6EkC1s1NLuCkUIPVxyGYrH4jOFaGQATYhNDBDuYHSaxSqdqbTvEVcBFtxFC/JqrTAukxiqLyox97TQI1ZKPzaD7fOBo7KwzUl6SvpKI2bYnR7FRb2e2hbk4VbbGTJoxN/UdxgHCOTYjUyR5Yx11Lam6wmXoBDby6NHt7Nha6l4RSolMzr3OkaqM9ETD0k3Uyubwh80P3eOBNFoV5uOhduoEePMGANSjlnIQPrQYhTO5CmbEfqjQJYNPAGwtxEbcKu76pzEEI3Z9eR51d6DNrLFJ8kIfppYpj5yly388yjQ5pqStfW2aL7RLgbeUl43YxDB8blk0Z94uON4PEdldaICBWD/4aWrVdKjJyo7tGByP/MDnQmwewA0eDl+yXIbufJim6cN+L8MJle97HODlsiyPl76shnWmohxJFOISXf4eizn4pPFgocx0odQVHEo/UeGzwHZUNpas62Y03mErFzm4UN0P/dS/Ne4nLYR4+Rll2W8xr+xZh1o3o3CJ0vU8rrKYATA1Rxe6sTpM8hEeuJLIfZbzM+mSMppuhQowcXif0K/aetH4FU6TJM/NOBfUm1yZ1owuJ+hJnz8ZS0d6L7Haj1Fa2ZiGQwSjT7GdOLIRcSiY6PqVObOpWx8xuNGyZwkRTX/LxKXhkRI46loV/VsScmxNjmVz+4v49x8="
+ },
+ "sitzung": {
+  "start": "2026-12-04T10:28:48.960Z",
+  "ordner": "sitzung-20261204-112848",
+  "port": 7804,
+  "warten": 0.03,
+  "bootS": 7.4,
+  "grundstellungS": [],
+  "proben": 1,
+  "freigaben": [],
+  "geraet": {
+   "name": "GTX 1060",
+   "adapter": "NVIDIA GeForce GTX 1060",
+   "preis": true
+  },
+  "orte": [
+   {
+    "ort": "stadt-voll",
+    "vor": "karte2.mensch.netz.gestalt#1",
+    "s": 142.4,
+    "takte": 2152,
+    "chunks": 81,
+    "nach": null
+   }
+  ],
+  "wegeTueren": [],
+  "wirt": [
+   {
+    "probe": "karte2.mensch.netz.gestalt#1",
+    "anders": [
+     "window.__ortSchritt"
+    ],
+    "wie": {
+     "window.__ortSchritt": "getauscht: () => { if (window.__ortStell) __ortStell(); const pm = r.state.playerMesh.posit"
+    },
+    "haelt": [],
+    "heap": [
+     499.2,
+     548.8
+    ],
+    "ungemessen": null
+   }
+  ],
+  "ciBlicke": 0,
+  "strom": {
+   "datei": "strom.ndjson",
+   "bilder": 2725,
+   "frameP95": 36.94,
+   "taktP95": 27.8,
+   "vramMax": 230.6,
+   "seiten": 1,
+   "marken": 0,
+   "fehler": 0,
+   "verloren": 0,
+   "ortImDeckel": [],
+   "zapfen": 17,
+   "luecken": 21,
+   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
+  },
+  "fahrtS": 256.8,
+  "minuten": 4.43
+ }
+}

@@ -1,0 +1,142 @@
+[linse-gpu] nvidia/pascal
+[seite] 2026-12-04T10:04:06.841Z navigiert http://localhost:7804/index.html
+WERKBANK bereit: Steuer 127.0.0.1:27804 · Seite :27803
+[tür] Akt 1 beginnt: unbenannt · eval
+[tür] Akt 1 endet nach 0.0 s
+[tür] Akt 2 beginnt: unbenannt · eval
+[tür] Akt 2 endet nach 0.0 s
+[tür] Akt 3 beginnt: unbenannt · eval
+[tür] Akt 3 endet nach 0.0 s
+[tür] Akt 4 beginnt: unbenannt · fenster
+[tür] Akt 4 endet nach 0.0 s
+[tür] Akt 5 beginnt: unbenannt · eval
+[tür] Akt 5 endet nach 0.0 s
+[tür] Akt 6 beginnt: unbenannt · umstellen stadt-voll
+[tür] Akt 7 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 1 s
+[tür] Akt 7 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 8 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 11 s
+[tür] Akt 8 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 9 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 22 s
+[tür] Akt 9 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 10 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 32 s
+[tür] Akt 10 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 11 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 42 s
+[tür] Akt 11 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 12 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 52 s
+[tür] Akt 12 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 13 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 63 s
+[tür] Akt 13 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 14 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 73 s
+[tür] Akt 14 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 15 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 83 s
+[tür] Akt 15 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 16 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 93 s
+[tür] Akt 16 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 17 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 103 s
+[tür] Akt 17 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 18 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 113 s
+[tür] Akt 18 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 19 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 123 s
+[tür] Akt 19 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 20 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 133 s
+[tür] Akt 20 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 21 (unbenannt · eval) wartet auf Akt 6: unbenannt · umstellen stadt-voll, seit 143 s
+[tür] Akt 6 endet nach 147.5 s
+[tür] Akt 21 beginnt: unbenannt · eval (wartete 4 s)
+[tür] Akt 21 endet nach 0.0 s
+[tür] Akt 22 beginnt: unbenannt · eval
+[tür] Akt 22 endet nach 0.0 s
+[tür] Akt 23 beginnt: unbenannt · eval
+[tür] Akt 23 endet nach 0.0 s
+[tür] Akt 24 beginnt: unbenannt · eval
+[tür] Akt 24 endet nach 0.0 s
+[tür] Akt 25 beginnt: unbenannt · eval
+[tür] Akt 25 endet nach 0.0 s
+[tür] Akt 26 beginnt: unbenannt · eval
+[tür] Akt 26 endet nach 0.0 s
+[tür] Akt 27 beginnt: unbenannt · eval
+[tür] Akt 27 endet nach 0.0 s
+[tür] Akt 28 beginnt: unbenannt · wirt
+[tür] Akt 29 (unbenannt · eval) wartet auf Akt 28: unbenannt · wirt, seit 1 s
+[tür] Akt 28 endet nach 0.7 s
+[tür] Akt 29 beginnt: unbenannt · eval
+[tür] Akt 30 (unbenannt · eval) wartet auf Akt 29: unbenannt · eval, seit 0 s
+[tür] Akt 29 endet nach 0.0 s
+[tür] Akt 30 beginnt: unbenannt · eval
+[tür] Akt 30 endet nach 0.0 s
+[tür] Akt 31 beginnt: unbenannt · umstellen stadt-voll
+[tür] Akt 32 (unbenannt · eval) wartet auf Akt 31: unbenannt · umstellen stadt-voll, seit 1 s
+[tür] Akt 32 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 33 (unbenannt · eval) wartet auf Akt 31: unbenannt · umstellen stadt-voll, seit 11 s
+[tür] Akt 31 endet nach 15.0 s
+[tür] Akt 33 beginnt: unbenannt · eval (wartete 4 s)
+[tür] Akt 34 (unbenannt · eval) wartet auf Akt 33: unbenannt · eval, seit 0 s
+[tür] Akt 33 endet nach 0.0 s
+[tür] Akt 34 beginnt: unbenannt · eval
+[tür] Akt 34 endet nach 0.0 s
+[tür] Akt 35 beginnt: unbenannt · eval
+[tür] Akt 35 endet nach 0.3 s
+[tür] Akt 36 beginnt: unbenannt · eval
+[tür] Akt 36 endet nach 0.0 s
+[tür] Akt 37 beginnt: unbenannt · eval
+[tür] Akt 37 endet nach 0.0 s
+[tür] Akt 38 beginnt: unbenannt · wirt
+[tür] Akt 39 (unbenannt · eval) wartet auf Akt 38: unbenannt · wirt, seit 0 s
+[tür] Akt 38 endet nach 0.6 s
+[tür] Akt 39 beginnt: unbenannt · eval
+[tür] Akt 40 (unbenannt · puffer) wartet auf Akt 39: unbenannt · eval, seit 0 s
+[tür] Akt 39 endet nach 0.0 s
+[tür] Akt 40 beginnt: unbenannt · puffer
+[tür] Akt 41 (unbenannt · eval) wartet auf Akt 40: unbenannt · puffer, seit 1 s
+[tür] Akt 40 endet nach 2.8 s
+[tür] Akt 41 beginnt: unbenannt · eval (wartete 2 s)
+[tür] Akt 41 endet nach 0.0 s
+[tür] Akt 42 beginnt: unbenannt · lauf
+[tür] Akt 43 (unbenannt · eval) wartet auf Akt 42: unbenannt · lauf, seit 1 s
+[tür] Akt 43 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 44 (unbenannt · eval) wartet auf Akt 42: unbenannt · lauf, seit 11 s
+[tür] Akt 44 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 45 (unbenannt · eval) wartet auf Akt 42: unbenannt · lauf, seit 21 s
+[tür] Akt 45 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 46 (unbenannt · eval) wartet auf Akt 42: unbenannt · lauf, seit 31 s
+[tür] Akt 46 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 47 (unbenannt · eval) wartet auf Akt 42: unbenannt · lauf, seit 41 s
+[tür] Akt 47 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 48 (unbenannt · eval) wartet auf Akt 42: unbenannt · lauf, seit 51 s
+[tür] Akt 48 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 49 (unbenannt · eval) wartet auf Akt 42: unbenannt · lauf, seit 61 s
+[tür] Akt 49 (unbenannt · eval): der Rufer ging vor seinem Beginn — die Reihe läuft weiter
+[tür] Akt 50 (unbenannt · eval) wartet auf Akt 42: unbenannt · lauf, seit 71 s
+[tür] Akt 51 (unbenannt · eval) wartet auf Akt 42: unbenannt · lauf, seit 81 s
+[tür] Akt 42 endet nach 81.3 s
+[tür] Akt 50 beginnt: unbenannt · eval (wartete 10 s)
+[tür] Akt 50 endet nach 0.0 s
+[tür] Akt 51 beginnt: unbenannt · eval
+[tür] Akt 51 endet nach 0.0 s
+[tür] Akt 52 beginnt: unbenannt · puffer
+[tür] Akt 53 (unbenannt · eval) wartet auf Akt 52: unbenannt · puffer, seit 0 s
+[tür] Akt 52 endet nach 2.8 s
+[tür] Akt 53 beginnt: unbenannt · eval (wartete 2 s)
+[tür] Akt 54 (unbenannt · eval) wartet auf Akt 53: unbenannt · eval, seit 0 s
+[tür] Akt 53 endet nach 0.0 s
+[tür] Akt 54 beginnt: unbenannt · eval
+[tür] Akt 55 (unbenannt · eval) wartet auf Akt 54: unbenannt · eval, seit 1 s
+[tür] Akt 54 endet nach 1.8 s
+[tür] Akt 55 beginnt: unbenannt · eval (wartete 1 s)
+[tür] Akt 55 endet nach 0.0 s
+[tür] Akt 56 beginnt: unbenannt · eval
+[tür] Akt 56 endet nach 0.0 s
+[tür] Akt 57 beginnt: unbenannt · eval
+[tür] Akt 57 endet nach 0.0 s
+[tür] Akt 58 beginnt: unbenannt · eval
+[tür] Akt 58 endet nach 0.0 s
+[tür] Akt 59 beginnt: unbenannt · eval
+[tür] Akt 59 endet nach 0.0 s
+[tür] Akt 60 beginnt: unbenannt · eval
+[tür] Akt 60 endet nach 0.0 s
+[tür] Akt 61 beginnt: unbenannt · eval
+[tür] Akt 61 endet nach 0.0 s
+[tür] Akt 62 beginnt: unbenannt · eval
+[tür] Akt 62 endet nach 0.0 s
+[seite] 2026-12-04T10:08:30.834Z GESCHLOSSEN
+[seite] 2026-12-04T10:08:30.968Z Browser getrennt
