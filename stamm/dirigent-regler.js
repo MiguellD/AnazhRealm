@@ -256,7 +256,9 @@ class AnazhRealm_dirigent_regler {
         // Lade-Bilds (LADE_BILD_MS), seine Last die Erst-Zeichnung, nie die Last des Spiels. Das Integral hält, der Seed trägt das
         // erste Weltbild; gemessen wird ab dem ersten Frame, der die Welt zeigt. Prüfung K60-3 Runde 2 (Radeon kalt): der PID
         // trieb loadScale an 500-ms-Lade-Bildern auf 0 (gate:regler-sim S7: 0 statt Seed 0,7).
-        if (this._ladeTakt()) err = 0;
+        // DAS STANDBILD MISST NICHTS (erleben.bild.kamera S1, `standbild`): seine Bilder zeichnen in Skala 1 und mitteln
+        // STANDBILD_MITTEL Bilder — ihr Abstand ist der Preis des Fotos, nie die Last des Spiels; das Integral hält.
+        if (this._ladeTakt() || this._standbildWunsch) err = 0;
         else if (sense.frameMs > throttleMs)
             err = (sense.frameMs - throttleMs) / throttleMs; // zu langsam → drosseln (loadScale ↓)
         else if (sense.frameMs < growMs)
@@ -282,8 +284,8 @@ class AnazhRealm_dirigent_regler {
     // DER LAUB-RAND (m) — EIN GESETZ, kein Zustand (w28-nadel-bestand): der Haushalt des Laubs (`_randSchirm`), gekappt an der
     // Außenkante des gebauten Rings (`_activeRingRadius`: die Vegetation wächst MIT dem Boden, nie voraus — sonst bepflanzte der
     // Boot einen fernen Karten-Ring vor dem Gelände); ohne Zeichenpuffer (der Null-Renderer, der Boot vor dem Renderer) der Haushalt
-    // ganz. EIN Leser für die Saat der Chunks, ihren Wuchs, die Streu, die Grenze der Fern-Krone und den Eintritt der Karte
-    // (`_archKartenHorizont`). DER TÄTER (Radeon und GTX 1050, Mess-Wiese, main a71e06c7): der Rand war `state.foliageRadius`, den
+    // ganz. EIN Leser für die Saat der Chunks, ihren Wuchs, die Streu und die Grenze der Fern-Krone (die Karte eines Wurfs steht
+    // bis an ihren eigenen Horizont, `_archKartenHorizont`). DER TÄTER (Radeon und GTX 1050, Mess-Wiese, main a71e06c7): der Rand war `state.foliageRadius`, den
     // nur der Regler (`_nexusPerfActuate`) um 2,5 m je Takt zum Ziel schob — jede Probe hält den Regler (`__weltStehtNach`), und
     // im Fenster 1920 × 1080 stand die Saat bei 129,6 m (dem Boot-Ring), 53 von 81 Chunks warteten für immer: 565 statt 1 416 Bäume,
     // der Nadel-Bestand hinter dem Waldmantel fehlte (gate:laub-kante „Baum ohne Stufe“). Das TEMPO der Saat trägt ihr Takt

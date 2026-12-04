@@ -345,9 +345,15 @@ class AnazhRealm_gelaende_fern {
             m.pegel === pegel &&
             m.gezeit === gezeit
         ) {
-            const dx = pm.x - m.anchorX,
-                dz = pm.z - m.anchorZ;
-            if (dx * dx + dz * dz < F.reanchorDist * F.reanchorDist) return; // steady: No-op
+            // DAS LOCH IST DER RING DES AUGES (erleben.bild.kamera S1): steady, solange das Auge im Chunk seines Ankers steht — das
+            // Loch des Blatts (der Ring um den Anker-Chunk, unten) ist dann genau der Ring, den der Strom um das Auge baut. Bis hier
+            // ankerte es erst nach 86,4 m (zwei Chunks): das Auge am Bach (580 48 620, Anker 560 700) sah drei Zellen des Bachs in
+            // 254–275 m ohne Wasser — im Loch des alten Ankers, außerhalb des gebauten Rings (Lücke Wasser 6 %).
+            if (
+                Math.floor(pm.x / span) === Math.floor(m.anchorX / span) &&
+                Math.floor(pm.z / span) === Math.floor(m.anchorZ / span)
+            )
+                return;
         }
         if (s._frameOverBudget && m) return; // der Rebuild wartet auf einen gesunden Frame
         const t0 = performance.now();
@@ -2515,14 +2521,13 @@ _stammZonen(AnazhRealm, [AnazhRealm_gelaende_fern]);
 // FAR_WATER — grobes Atlas-Wasser-Sheet jenseits des Voxel-Rings bis `maxRadius` (dahinter trägt der
 // Fern-Ring den Spiegel flach, die Luft dunstet beide): `step` = span/4 (Grid auf Chunk-Grenzen), `drop` = Spiegel knapp unter der
 // Nah-Kräusel-Zone, `dip` taucht Ufer-Anker unters Terrain (edgeFade), `depth` = konstante
-// Tiefen-Farbe (O(1)-Bau), `reanchorDist`/`rebuildDelta` = Rebuild-Hysterese.
+// Tiefen-Farbe (O(1)-Bau), `rebuildDelta` = Rebuild-Hysterese des Aussenradius; der Anker folgt dem Chunk des Auges.
 AnazhRealm.FAR_WATER = Object.freeze({
     step: 10.8,
     maxRadius: 720,
     drop: 0.35,
     dip: 3.5,
     depth: 3.5,
-    reanchorDist: 86.4,
     rebuildDelta: 80,
 });
 // DIE MASCHE DES FERN-RINGS (K16): je Schale so viele geometrische Reihen, dass eine Masche radial höchstens `seite`-mal so
