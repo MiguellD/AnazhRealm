@@ -3052,9 +3052,11 @@
     // Bis hier rodete eine Gauß-Glocke σ 2,5 km je Ort nach der Dichte des Einzugs: ein Dorf von 590 Köpfen verschmierte seine
     // Tat zu 18 % über 20 km² (ΔE an der Tat 0,42, Soll ≥ 5) — die Kurve der Länder (Kaplan) ist das Mittel der Scheiben, nie
     // das Bild um einen Ort. `umkreisM` 5 km ist der Umkreis des Worts (die Wegstunde des Bauern, Vita-Finzi & Higgs 1970).
-    // DIE ORTE sind die EINE Liste der Siedlungen, deren Erdbau liegt — je Ort [x, z, rand] (der Wirt `_ortRaender`, der Faden
-    // `state.orte`, dieselbe wie der Saum `forestOrtAbstand`): seine Häuser folgen aus seiner Reichweite nach dem Ort-Gesetz
-    // (stadt-core `SIEDLUNG.reichM`: rand = kern + jeWurzel·√nH). Ohne Orte ist der Faktor 1, der Wald der Wildnis bleibt.
+    // DIE ORTE DER RODUNG sind je Ort [x, z, nH] — die Mitte seines Rands und die Häuser seines Plans v2 (`rodungOrte` aus der
+    // EINEN Liste der Ränder, dem Wirt `_ortRaender`; der Faden `state.rodung`). Die Köpfe zählen die Häuser des Plans, nie den
+    // Rand: seit der Rand sein fernstes Haus trägt (w28-orte-horizont, max(Gesetz, fernstes Haus)), sagt er nicht mehr, wie viele
+    // dort wohnen — ein Ort von 14 Häusern rodete mit einem Haus am Rand das Land von mehr Köpfen, als er trägt. Der Saum
+    // (`forestOrtAbstand`, `forestOrt`) liest weiter den Rand. Ohne Orte ist der Faktor 1, der Wald der Wildnis bleibt.
     // Leser: forestStandDensity, forestBestand, planForestCell (ctx.orte) und der Nerv `_rodungSprosse`.
     const RODUNG_GESETZ = Object.freeze({
         jeKopfM2: 0.5e6 / 10 ** 1.4,
@@ -3062,24 +3064,44 @@
         saum: 0.5,
         umkreisM: 5000,
     });
-    // die Häuser eines Orts aus seiner Reichweite (die Umkehr von stadt-core `siedlungsReich`)
-    function rodungHaeuser(rand) {
-        const SC = globalThis.__stadtCore;
-        if (!SC || !SC.SIEDLUNG || !SC.SIEDLUNG.reichM)
-            throw new Error(
-                "rodungHaeuser: das Ort-Gesetz fehlt (stadt-core `SIEDLUNG.reichM`) — der Wirt lädt stadt-core.js"
-            );
-        const R = SC.SIEDLUNG.reichM,
-            w = (rand - R.kern) / R.jeWurzel;
-        if (!(w > 0)) throw new Error("rodungHaeuser: ein Ort ohne Häuser (rand " + rand + " m)");
-        return w * w;
+    // die Häuser eines Orts: die Zahl seines Plans (`rodungOrte`, Eintrag [x, z, nH])
+    function rodungHaeuser(nH) {
+        if (!(Number.isInteger(nH) && nH > 0)) throw new Error("rodungHaeuser: ein Ort ohne Häuser (nH " + nH + ")");
+        return nH;
     }
     // die Köpfe eines Orts (Häuser × Haushalt) und der Radius seines Lands (die Scheibe der Fläche Köpfe × jeKopfM2)
-    function rodungKoepfe(rand) {
-        return rodungHaeuser(rand) * RODUNG_GESETZ.haushalt;
+    function rodungKoepfe(nH) {
+        return rodungHaeuser(nH) * RODUNG_GESETZ.haushalt;
     }
-    function rodungRadius(rand) {
-        return Math.sqrt((rodungKoepfe(rand) * RODUNG_GESETZ.jeKopfM2) / Math.PI);
+    function rodungRadius(nH) {
+        return Math.sqrt((rodungKoepfe(nH) * RODUNG_GESETZ.jeKopfM2) / Math.PI);
+    }
+    // DIE ORTE DER RODUNG aus den Rändern: je Eintrag der Liste `raender` ([x, z, rand], der Wirt `_ortRaender`) [x, z, nH] mit
+    // den Häusern seines Plans v2 (`randVon` Schlüssel → Eintrag, `plaene` Schlüssel → Plan v2). Der Eintrag merkt seine Häuser,
+    // sobald er mit seinem Plan gesehen ist (der Plan darf danach fallen, der Rand bleibt); die Liste gilt je Liste der Ränder.
+    // Ein Rand ohne gesehenen Plan ist ein Bruch beim Namen, nie still ein Ort ohne Köpfe.
+    const _rodungListen = typeof WeakMap === "function" ? new WeakMap() : null;
+    const _rodungHaeuserJe = typeof WeakMap === "function" ? new WeakMap() : null;
+    function rodungOrte(raender, randVon, plaene) {
+        if (!Array.isArray(raender)) throw new Error("rodungOrte: `raender` ist keine Liste [[x, z, rand] …]");
+        let L = _rodungListen.get(raender);
+        if (L) return L;
+        if (randVon && plaene)
+            for (const [k, r] of randVon) {
+                const v2 = plaene.get(k);
+                if (!_rodungHaeuserJe.has(r) && v2 && Array.isArray(v2.slots) && v2.slots.length)
+                    _rodungHaeuserJe.set(r, v2.slots.length);
+            }
+        L = raender.map((r) => {
+            const nH = _rodungHaeuserJe.get(r);
+            if (!nH)
+                throw new Error(
+                    "rodungOrte: der Rand " + r[0] + "/" + r[1] + " trägt keinen Plan v2 (seine Häuser fehlen)"
+                );
+            return Object.freeze([r[0], r[1], nH]);
+        });
+        _rodungListen.set(raender, L);
+        return L;
     }
     // die Radien einer Liste (gemerkt an der Liste)
     const _rodungMemo = typeof WeakMap === "function" ? new WeakMap() : null;
@@ -3123,7 +3145,7 @@
     // (|∇h|, die EINE Höhe), gefragt nur, wo ein Ort rodet. Leere Liste → 1 (die Welt ohne Menschen).
     function rodungFaktor(orte, x, z, hangAt) {
         if (orte === undefined) return 1; // das Lab der Phytogenese trägt keine Orte
-        if (!Array.isArray(orte)) throw new Error("rodungFaktor: `orte` ist keine Liste [[x, z, rand] …]");
+        if (!Array.isArray(orte)) throw new Error("rodungFaktor: `orte` ist keine Liste [[x, z, nH] …]");
         const c = rodungAnteil(orte, x, z);
         if (!(c > 0)) return 1;
         if (typeof hangAt !== "function")
@@ -9157,6 +9179,7 @@
         rodungHaeuser: rodungHaeuser,
         rodungKoepfe: rodungKoepfe,
         rodungRadius: rodungRadius,
+        rodungOrte: rodungOrte,
         rodungAnteil: rodungAnteil,
         rodungLeute: rodungLeute,
         rodungFaktor: rodungFaktor,

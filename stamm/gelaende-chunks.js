@@ -429,6 +429,7 @@ class AnazhRealm_gelaende_chunks {
             // DIE RÄNDER DER SIEDLUNGEN (w20-wald-kosten, `_ortRaender`): der Wald-Faden pflanzt den Saum am Siedlungsrand
             // (phyto-core `forestOrt`) mit derselben Liste wie der Wirt, der Fern-Faden die Kronen-Deckung
             orte: this._ortRaender(),
+            rodung: this._rodungOrte(), // die Orte der Rodung zu diesen Rändern: [x, z, nH] (phyto-core `rodungOrte`)
             // DIE BODEN-PALETTE reist mit: der Worker färbt mit DENSELBEN linearen Zahlen (`attachFieldColors`),
             // kein hartkodierter Spiegel der Farben.
             bodenPalette: AnazhRealm.BODEN_FARBE,
@@ -486,6 +487,12 @@ class AnazhRealm_gelaende_chunks {
         return edits.map((ed) => ({ ...ed }));
     }
 
+    // DIE ORTE DER RODUNG (same.kopplung.aufwaerts S2): je Rand der Liste [x, z, nH] — die Köpfe zählen die Häuser des Plans,
+    // der Rand bleibt dem Saum (phyto-core `rodungOrte`)
+    _rodungOrte(raender = this._ortRaender()) {
+        return raender.length ? globalThis.__phytoCore.rodungOrte(raender, this._ortRandVon, this._ortPlaene) : raender;
+    }
+
     // DER EINE SENDER DES VOXEL-ZUSTANDS (K60-3): jede Zustands-Nachricht (init · state-set · state-update) reist in
     // derselben Reihe an JEDEN Faden, der am Zustand rechnet — den Voxel-Faden und jeden geborenen Neben-Faden
     // (`_nebenFaden`: Wald, Ferne — ohne Rückfrage-Nummer: seine Nummern sind seine Aufträge). Der Wald-Faden bekommt bei der Geburt
@@ -493,6 +500,9 @@ class AnazhRealm_gelaende_chunks {
     // Stand-Wechsel (Generation + Edit-ZAHL) den vollen Zustand samt Hydro-Kacheln ein zweites Mal — ein ersetzter Edit bei
     // gleicher Zahl reiste nie, und jeder Wechsel klonte die Welt im Haupt-Faden.
     _voxelZustandPost(msg) {
+        // jede Liste der Ränder reist mit ihren Orten der Rodung (die Köpfe aus den Häusern des Plans, `_rodungOrte`)
+        if (msg.delta && msg.delta.orte !== undefined && msg.delta.rodung === undefined)
+            msg = Object.assign({}, msg, { delta: Object.assign({}, msg.delta, { rodung: this._rodungOrte(msg.delta.orte) }) }); // prettier-ignore
         const w = this.state.voxelWorker;
         if (w) w.postMessage(msg);
         // der Faden, der gerade entsteht (`_fadenTausch`, vor seinem `ack`), hört jede Änderung des Zustands nach seinem init mit

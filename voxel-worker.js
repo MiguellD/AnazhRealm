@@ -2460,11 +2460,12 @@ function waldOrt(x, z) {
     return self.__phytoCore.forestOrtAbstand(state.orte, x, z);
 }
 
-// Die Orte des Walds (`state.orte`, dieselbe Liste wie der Saum): ihre Rodung (phyto-core `rodungFaktor`) liest ihre Häuser aus
-// dem Ort-Gesetz (stadt-core `SIEDLUNG.reichM`) — der Faden lädt es mit dem ersten Ort.
+// Die Orte der Rodung (`state.rodung`, phyto-core `rodungOrte`: je Rand von `state.orte` [x, z, nH], die Häuser seines Plans) —
+// reisen mit jeder Liste der Ränder; ein Rand ohne sie ist ein Bruch, nie still ein Wald ohne Rodung.
 function waldOrte() {
-    if (state.orte && state.orte.length && !self.__stadtCore) importScripts(QUELLE.spaet.stadt);
-    return state.orte;
+    if (state.orte && state.orte.length && !(Array.isArray(state.rodung) && state.rodung.length === state.orte.length))
+        throw new Error("Wald: die Orte der Rodung fehlen zu " + state.orte.length + " Rändern (`rodung` im Stand)");
+    return state.rodung;
 }
 
 // Mirror von `_ortFrei`: trägt der Grund an (x, z) eine Krone vom Radius T, ohne einen Erdbau zu berühren?
@@ -2647,6 +2648,7 @@ function applyStateSnapshot(snap) {
     if (snap.erdbau !== undefined) state.erdbau = G.erdbauNormal((state.erdbauRoh = snap.erdbau));
     // DIE RÄNDER DER SIEDLUNGEN (w20-wald-kosten, `_ortRaender` des Mains): dieselbe Liste wie der Wald-Plan des Wirts
     if (snap.orte !== undefined) state.orte = snap.orte;
+    if (snap.rodung !== undefined) state.rodung = snap.rodung; // die Orte der Rodung zu diesen Rändern (phyto-core `rodungOrte`)
     if (snap.felsStoff) state.felsStoff = snap.felsStoff;
     // DIE BODEN-KARTE (w4-b-boden): Teilung und Wiesen-Wache des Stamms (`BODEN_KARTE_TEILUNG`, `TERRAIN_GEOLOGY`) — dieselben Zahlen
     if (snap.bodenKarte) state.bodenKarte = snap.bodenKarte;
@@ -2675,6 +2677,7 @@ function applyStateDelta(delta) {
     if (delta.waldFall) waldFaellt(delta.waldFall);
     // die Ränder der Siedlungen reisen mit jedem Erdbau (`_erdbauWirkt`: der Saum am Siedlungsrand, w20-wald-kosten)
     if (delta.orte !== undefined) state.orte = delta.orte;
+    if (delta.rodung !== undefined) state.rodung = delta.rodung;
     // DER ERDBAU ALS ÄNDERUNG (stadt-erwachen, `_erdbauWirkt`): die Splats eines neuen Orts hängen an, die Stellen gefallener
     // (in der Reihe vor dem Fall) fallen — dieselbe Liste wie `_erdbauRoh` im Main, ohne ihren Klon je Haus
     // Ein neuer Ort liegt an SEINER Stelle in der Reihe (`erdbauAn`, die Folge des Gesetzes `erdbauFolge` — `_erdbauReihe` des
@@ -5607,8 +5610,13 @@ function fernFarbeMasche(x, y, z, out, fuss, schutt, jahr, dicht) {
 let fernMemo = { neu: new Map(), alt: new Map(), seed: null, gen: -1 };
 function fernRingTeile(x, z, law, fuss, schutt, gen) {
     // die Ränder der Siedlungen (`state.orte`, der Saum am Siedlungsrand) tragen die Kronen-Deckung: eine neue Liste leert es
-    if (fernMemo.seed !== state.seed || fernMemo.gen !== gen || fernMemo.orte !== state.orte)
-        fernMemo = { neu: new Map(), alt: new Map(), seed: state.seed, gen, orte: state.orte };
+    if (
+        fernMemo.seed !== state.seed ||
+        fernMemo.gen !== gen ||
+        fernMemo.orte !== state.orte ||
+        fernMemo.rodung !== state.rodung
+    )
+        fernMemo = { neu: new Map(), alt: new Map(), seed: state.seed, gen, orte: state.orte, rodung: state.rodung };
     const key = x * 4194304 + z + Math.round(4 * Math.log2(Math.max(1, fuss.ht))) * 17592186044416;
     let f = fernMemo.neu.get(key);
     if (f) return f;

@@ -1999,7 +1999,7 @@ class AnazhRealm_vegetation_streu {
     // des Umkreises JEDES Orts, `sonst_max` ihr größtes ΔE. Je Ort (die `ringe` größten) eine Zeile am Ort.
     _rodungSprosse() {
         const P = globalThis.__phytoCore,
-            orte = this._ortRaender();
+            orte = this._rodungOrte(); // [x, z, nH] je Rand: die Köpfe aus den Häusern des Plans
         let Z = this._rodung;
         if (!Z || Z.orte !== orte || Z.P !== P) Z = this._rodung = { orte, P, bild: null };
         // r braucht Orte (die Wildnis trägt keine); EIN Bildpaar je Liste
