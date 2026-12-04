@@ -3,6 +3,12 @@
 Wort des Schöpfers 2.12.: kleines Team aus den drei GERÄTEN, vorerst keine Cloud, fortlaufender Fluss, exponentiell besser aus jeder
 Sicht; feste Regeln gelten nur, solange sie das Ziel treffen — auch selbst gebaute Wände, Linsen, Runner, Hooks.
 
+## 00000 KONTO 25 · 4.12. 19:46 — APPARAT-SCHNITT: Folge-Takt 900 → 15 s, Werkbank 4496 neu (gilt vor § 0000; ZWISCHENSTAND)
+
+fluss K1–K3 liegen auf welt (b34d8ff9 Haken hält nur am eigenen Rot · 29b73afa Sprung über ein Neu-Laden STILL · 638ef93d Griff · 83fa1540 Zurück mit Halbierung und Gegenbeweis · 86f9738e gelaende, planet, phyto, samen kommen am Ort neu an). Scharf erst nach Neustart der Werkbank: Radeon 19:35 (Kopf 85d09780, „die Welt steht nach 62 s“), OMEN und GTX starten zwischen zwei Köpfen neu. Zahlen: Sprung-Rot im Folge-Log 18 → 3 · Schub → Urteil 4,8 s (ruhige Welt) · 23 der 42 Neu-Laden vom 4.12. lagen an den vier Boden-Kernen (Richter: die erste Ankunft am Ort). Neu laden weiter: tetrapoda, vehicle, porta, klang, leben (je Buch-Besitzer).
+
+Der Engpass der Buchung, gelesen 19:41 an `werkbank karte`: 20 Sprossen sprechen aus ihrem Gesetz (vor dem Neustart 9), 12 schweigen an „1 von 3 Orten gesehen“ (stamm/dienst.js:665), 8 davon mit Wert im Soll → Orte aus dem Plan lesen statt aus dem Weg des Spielers, Besitzer OMEN C (zugesagt ≈ 21:30). Der Platz von „planet 2“ (Platten S4 offen: Netz 50–51 %, ks 0,114; Alter-Tiefe bei festem Spiegel macht ks 0,249 und bricht die Land-Invariante — Wurzel Rücken-Dichte an den Konvergenz-Gürteln) ging an den Macher „zeile“ (Baum AnazhRealm-leib-ruhe): Gesetz-Zeilen für Sprossen, deren Größe die Welt schon rechnet. Karte 2: 194 von 1 718.
+
 ## 0000 KONTO 25 · 4.12. 18:30 — DER SCHUB IST DER TAUSCH: das Profi-Band (gilt vor § 000; ZWISCHENSTAND)
 
 Wort des Schöpfers 18:24: „nicht aus deinem kopf, rechechiere und integriere es“. Gelesen am 4.12. (Quelle · was dort steht · was es bei uns wird · Besitzer):
