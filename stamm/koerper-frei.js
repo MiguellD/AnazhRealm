@@ -743,6 +743,7 @@ class AnazhRealm_koerper_frei {
                     ? K.ruhe + dt
                     : 0;
         for (const K of W) {
+            this._freiSchwimmt(K); // das Werk des Wassers nennt seine Sprosse, wo es ruhig schwimmt (medium#3)
             // der Fall: ohne Kontakt, ehe er lag, fliegt er; ab dem ersten Aufsetzen zählt jede Sekunde bis zum Schlaf (auch ein Sprung)
             if (!K.welt && !(K.liegt > 0)) K.flog = true;
             else if (K.flog) K.liegt = (K.liegt || 0) + dt; // ein Körper aus der Zeit vor dem Tausch trägt das Feld noch nicht
@@ -1163,6 +1164,38 @@ class AnazhRealm_koerper_frei {
         K.kugel[3] = -1;
         K.flog = false; // geweckt am Ort (ein Stoß, ein Nachbar): kein Fall, bis er abhebt
         K.liegt = 0;
+    }
+
+    // DAS WERK SCHWIMMT (mensch.fahrzeug.medium#3): ein Werk des Mediums Wasser (Bauplan `medium`, das Floß), das ohne Kontakt am
+    // Spiegel ruhig liegt (sein Heben unter FREI.ruheMs — es schläft nie: die Strömung trägt es weiter), nennt seine Sprosse,
+    // höchstens einmal je Sekunde der Welt-Uhr: die Zahl der Wasserfahrzeuge im Löser und seinen Tiefgang (Spiegel − tiefster
+    // Punkt der Hülle) gegen Archimedes T = m ÷ (ρ_Wasser · A), A die Wasserlinie der Teile (`huelle.wasserlinie`), Band ±15 %
+    // wie die Station.
+    _freiSchwimmt(K) {
+        const S = K.wasser ? K.wasser[3] : -Infinity;
+        const uhr = this.state.spielZeit;
+        if (K.welt || !(S > -Infinity) || !K.kiste || !(Math.abs(K.v[1]) < AnazhRealm.FREI.ruheMs) || uhr - (K.schwamm || -Infinity) < 1) return; // prettier-ignore
+        const bp = this.state.blueprints || {};
+        const plan = bp[K.e.type] || {};
+        if (plan.medium !== "wasser") return;
+        K.schwamm = uhr;
+        let tief = Infinity;
+        for (let i = 1; i < K.pw.length; i += 3) tief = Math.min(tief, K.pw[i]);
+        // die Wasserlinie der Teile (fachwerk `normGestalt`: die Fläche der Stämme), nie die des Kastens — ohne sie reißt die Sprosse
+        const A = plan.huelle && plan.huelle.wasserlinie * K.s * K.s;
+        const soll = K.m / (this._stoff("wasser").rho * A);
+        // der Tiefgang im Mittel der Proben (die Welle hebt und senkt ihn um Zentimeter; ab der fünften Sekunde urteilt er)
+        const T = K.tiefgang || (K.tiefgang = [0, 0]);
+        [T[0], T[1]] = [T[0] + S - tief, T[1] + 1];
+        if (T[1] < 5) return;
+        const q = T[0] / T[1] / soll;
+        let n = 0;
+        for (const e of this._freiImTakt) if ((bp[e.type] || {}).medium === "wasser") n++;
+        this._sprosse("mensch.fahrzeug.medium", 3, [
+            { wort: "wasserfahrzeuge", wert: n, richtung: "≥", soll: 1 },
+            { wort: "tiefgangQ_unten", wert: q, richtung: "≥", soll: 0.85 },
+            { wort: "tiefgangQ_oben", wert: q, richtung: "≤", soll: 1.15 },
+        ], null, { werk: K.e.type, masse_kg: Math.round(K.m), tiefgang_m: +(T[0] / T[1]).toFixed(3), proben: T[1], archimedes_m: +soll.toFixed(3) }); // prettier-ignore
     }
 
     // DER FALL KOMMT ZUR RUHE (same.physik.koerper S1, das Soll der Station k2-same.js: Ruhe ≤ 2 s, Zittern ≤ 1 cm, Spalt zum

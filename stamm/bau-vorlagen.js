@@ -1050,6 +1050,13 @@ class AnazhRealm_bau_vorlagen {
                 { name: "fass", etikett: ["bau.fass"], builtIn: true, frei: true },
                 normBauplan("fass")
             ),
+            // DAS FLOSS (mensch.fahrzeug.medium#3, form#3): EIN Gestör aus acht Balken und drei Riegeln (fachwerk `normGestalt("floss")`)
+            // — der freie Körper trägt seine Hülle mit der Masse der Teile, das Wasser der Welt trägt ihn (`_freiAuftrieb`). `medium`
+            // nennt die Leiter, an der seine Sprosse hängt (`_freiSprosse`), nie die Physik.
+            floss: Object.assign(
+                { name: "floss", etikett: ["bau.floss"], builtIn: true, frei: true, medium: "wasser" },
+                normBauplan("floss")
+            ),
             // DAS DONNERFASS (same.physik.reaktion#2): ein freier Körper aus Donnerkorn, ⌀ 0,4 × 0,55 m — 62 kg mal q der Zeile
             // (1 MJ/kg) sind 62 MJ, die Welle von 14,9 kg des Energie-Maßes. Erreicht ihn das Feuer, setzt er um (`_ladungZuenden`).
             donnerfass: {
