@@ -2719,7 +2719,7 @@
     // DAS ERDGESCHOSS AM AUSSENBILD (`erdgeschossTeile`): das Gurtgesims über dem Erdgeschoss in jeder sichtbaren Stufe, in der fernen
     // (DESTNUR: tueren aus) die Türen dazu; der Aufsatz eines Stapels (tueren aus, nicht fern) ist kein Erdgeschoss
     if(!(P.nur&&P.nur.tueren===false&&!_fz)) for(const [x,y,z,lx,ly,lz,f] of erdgeschossTeile({W,D:Dp,egTop:levels[0].top,storeys:P.storeys,tuer:{x:0,w:doorW,h:doorH,y:baseY,hinten:backDoor?{x:backDoor.cx,w:Math.min(1.0,backDoor.hi-backDoor.lo-0.2)}:null}},
-      P.stil, P.post/2-0.02, _fz&&!!P.nur&&P.nur.tueren===false, s=>!(P.brandwand&&P.brandwand[s])&&!(s==='x0'&&BRANDSEITE(-1))&&!(s==='x1'&&BRANDSEITE(1))&&!(s==='z0'&&['arkade','veranda','portikus'].some(k=>P[k]&&!(P.nur&&P.nur[k]===false))))) B(x,y,z,lx,ly,lz,'stein',f);   // die Front hinter einem GEBAUTEN Vorbau trägt ihn (die L2 baut die Arkade nicht)
+      P.stil, P.post/2-0.02, _fz&&!!P.nur&&P.nur.tueren===false, s=>!(P.brandwand&&P.brandwand[s])&&!(s==='x0'&&BRANDSEITE(-1))&&!(s==='x1'&&BRANDSEITE(1))&&!(s==='z0'&&['arkade','veranda','portikus'].some(k=>P[k]&&!(P.nur&&P.nur[k]===false))), SHIFT?null:P.hangSockel)) B(x,y,z,lx,ly,lz,'stein',f);   // die Front hinter einem GEBAUTEN Vorbau trägt ihn (die L2 baut die Arkade nicht)
     if(!ZL) return g;
     for(const [name,mass] of ZL){ const t=TEIL[name]; if(!t) throw new Error('fachwerk: das Zeichen „'+name+'“ der Nutzung '+NZ+' trägt kein Teil in `zeichen`'); if((_fz&&mass.nah)||(mass.ohneTurm&&(P.turm||P.kuppel))) continue; t(mass); }
     return g; }
@@ -4893,8 +4893,11 @@
     var EG_GESETZ = {
         gurt: { h: 0.22, vor: 0.12, stile: { stein: 1, klinker: 1 }, ton: [1.1, 1.06, 0.98] },
         tuer: { gewaende: 0.22, vor: 0.07, ton: [0.34, 0.22, 0.14], gewTon: [1.05, 1.0, 0.92] },
+        // die Stützmauer: Krone 0,25 m über dem Grund, Fuß 0,4 m unter dem gefallenen Boden, 0,45 m dick — OHNE äußere Zahl, am Bild
+        // gestellt (die Haut an der Kante; den Körper trägt der Erdbau)
+        mauer: { abM: 0.5, kroneM: 0.25, fussM: 0.4, dickeM: 0.45, vorM: 0.05, ton: [0.82, 0.79, 0.74] },
     };
-    function erdgeschossTeile(d, stil, ring, fern, frei) {
+    function erdgeschossTeile(d, stil, ring, fern, frei, hs) {
         var E = EG_GESETZ,
             out = [],
             hw = d.W / 2,
@@ -4921,13 +4924,32 @@
             if (frei("z0")) tuer(T.x || 0, -1, T.w, T.h);
             if (T.hinten && frei("z1")) tuer(T.hinten.x, 1, T.hinten.w, T.h - 0.12);
         }
+        // DIE STÜTZMAUER AM HANG (`hs` = ov.hangSockel, der Plan `ortPlan`: die Kante des Grunds je Seite [z0, z1, x0, x1] und ihr Fall
+        // d m): Bruchstein von der Krone über dem Grund bis unter den gefallenen Boden, an der Kante, wo der Hang fällt
+        if (hs && hs.d) {
+            var M2 = E.mauer,
+                seite = function (i, a0, a1, w, quer) {
+                    var dd = hs.d[i];
+                    if (!(dd >= M2.abM)) return;
+                    var y0 = -dd - M2.fussM,
+                        y1 = M2.kroneM,
+                        m = (a0 + a1) / 2,
+                        l = a1 - a0 + M2.dickeM,
+                        wm = w - (i % 2 ? 1 : -1) * (M2.dickeM / 2 - M2.vorM); // die Front steht `vorM` vor der Kante, die Mauer im Grund
+                    out.push(quer ? [wm, (y0 + y1) / 2, m, M2.dickeM, y1 - y0, l, M2.ton] : [m, (y0 + y1) / 2, wm, l, y1 - y0, M2.dickeM, M2.ton]);
+                };
+            seite(0, hs.x0, hs.x1, hs.z0, false);
+            seite(1, hs.x0, hs.x1, hs.z1, false);
+            seite(2, hs.z0, hs.z1, hs.x0, true);
+            seite(3, hs.z0, hs.z1, hs.x1, true);
+        }
         return out;
     }
     // DIE FERNE STUFE DES TURMS trägt ihr Erdgeschoss aus derselben Liste (der Turm-Pfad der L2 baut kein HAUS, `fragFuer`)
     // prettier-ignore
     function erdgeschossFern(B, geoms){
   const d=B.dims, p=B.p; if(!d||!p) return;
-  const haupt=(B.masse||[]).find(m=>m.art==='haupt'), bw=p.brandwand||null, L=erdgeschossTeile(d, p.stil, haupt?haupt.ring:0, true, s=>!(bw&&bw[s]));
+  const haupt=(B.masse||[]).find(m=>m.art==='haupt'), bw=p.brandwand||null, L=erdgeschossTeile(d, p.stil, haupt?haupt.ring:0, true, s=>!(bw&&bw[s]), p.hangSockel);
   if(!L.length) return;
   const grp2=new THREE.Group();
   for(const [x,y,z,lx,ly,lz,f] of L){ const bg=new THREE.BoxGeometry(lx,ly,lz), c=new Float32Array(bg.attributes.position.count*3);
@@ -15800,6 +15822,9 @@
         gasseM: 5, // so weit vor der Tür (über die halbe Wegbreite hinaus) findet das Haus seine Gasse
         hangPlattform: 1.5, // Spanne des Grunds unter dem Grundriss bis zur Plattform (m)
         hangHanghaus: 4, // bis zum Hanghaus; darüber Stelzen
+        hangVorM: 0.5, // so weit vor der Kante seines Grunds (Körper + Saum) liest das Haus den Boden, auf den sein Hang fällt
+        hangSockelAbM: 0.5, // ab diesem Fall trägt die Kante des Grunds die Stützmauer (der Sockel 0,55 deckt den kleineren)
+        wandFussM: 0.4, // so breit liegt der Fuß der Wand (rund um jede Box des Grunds) nach jedem fremden Saum auf der Höhe des Hauses
         brueckeM: 8, // so weit hält der FREI-Splat einer Brücke den Grund je Seite des Wegs unberührt (die Böschung staut nicht)
         umM: 0.25, // so weit über den Saum seiner Gasse läuft der Umweg um einen Fremd-Slot (`ortPlan`, ctx.fest)
         kreuzungM: 10, // so weit reicht die Scheibe einer Kreuzung höchstens (zwei Arme unter spitzem Winkel, `ortPlan`)
@@ -17459,6 +17484,8 @@
         var platzKern = platzY === null ? [] : [{ art: "platte", cx: r6(ox + pz.cx), cz: r6(oz + pz.cz), phi: r6(pz.phi || 0), ex: r6(pz.ex), ez: r6(pz.ez), y: platzY }];
         var aufWeg = ctx.flaeche(wegKerne.concat(platzKern, torKerne));
         var hausPlatten = [];
+        var hausWaende = []; // der Fuß jeder Wand (`wandFussM` um jede Box, vier Streifen): er liegt nach den Gründen der Nachbarn
+        var hausGruende = []; // der Körper jedes Hauses samt Wand-Saum (`grund`): er BESITZT seinen Grundriss — nach Säumen, Wegen und Platz (unten)
         var vorplaetze = [];
         var aufY = function (x, z) {
             var y = auf(ox + x, oz + z);
@@ -17604,7 +17631,7 @@
                     gex = Math.max(gex, Math.abs(gd.boxen[k][0]), Math.abs(gd.boxen[k][1]));
                     gez = Math.max(gez, Math.abs(gd.boxen[k][2]), Math.abs(gd.boxen[k][3]));
                 }
-                hausPlatten.push({
+                hausGruende.push({
                     art: "grund",
                     cx: r6(ox + sl.x),
                     cz: r6(oz + sl.z),
@@ -17616,6 +17643,13 @@
                     boxen: gd.boxen,
                     keller: gd.keller || null,
                 });
+                for (k = 0; k < gd.boxen.length; k++) {
+                    var gb = gd.boxen[k], wf = O.wandFussM, mx = (gb[0] + gb[1]) / 2, mz = (gb[2] + gb[3]) / 2, hx = (gb[1] - gb[0]) / 2 + wf, hz = (gb[3] - gb[2]) / 2 + wf; // prettier-ignore
+                    var gc = Math.cos(sl.phi || 0), gs = Math.sin(sl.phi || 0); // prettier-ignore
+                    [[mx, gb[2] - wf / 2, hx, wf / 2], [mx, gb[3] + wf / 2, hx, wf / 2], [gb[0] - wf / 2, mz, wf / 2, hz], [gb[1] + wf / 2, mz, wf / 2, hz]].forEach(function (w) {
+                        hausWaende.push({ art: "platte", cx: r6(ox + sl.x + w[0] * gc + w[1] * gs), cz: r6(oz + sl.z - w[0] * gs + w[1] * gc), phi: r6(sl.phi || 0), ex: r6(w[2]), ez: r6(w[3]), y: y }); // prettier-ignore
+                    });
+                }
             }
             if (hatTuer(sl) && isFinite(tu.w)) {
                 var ein = eingang(sl);
@@ -17677,6 +17711,46 @@
         var acker = aeckerAmHang(plan, ox, oz, ctx);
         var felder = acker.felder;
         var felderGefallen = acker.gefallen;
+        // DER HANG AM HAUS (der Leser von `hang`): der Grund eines Hauses (Körper + Saum, `grund`) besitzt seine Höhe (die Reihenfolge
+        // unten); fällt der Boden vor seiner Kante — der Erdbau des ganzen Plans (`ctx.flaeche`, das Gesetz des Geländes), ohne Fläche
+        // die Natur —, trägt die Kante je Seite die STÜTZMAUER bis auf ihn (`ov.hangSockel`, HAUS `erdgeschossTeile`), und `hang`
+        // nennt den Fall der Seiten statt der Spanne der Natur unter dem Grundriss. Bis hier stand der Grund als Kante über dem Hang.
+        // die Füße der Wände von unten nach oben: in der Fuge zweier Häuser (≤ 2 × wandFussM) gewinnt das höhere — die Fuge
+        // füllt sich bis an seine Platte (Brandwand), statt dass das obere Haus über ihr schwebt
+        hausWaende.sort(function (a, b) {
+            return a.y - b.y;
+        });
+        var erdbauListe = wegSaeume.concat(hausPlatten, wegKerne, erdbau, hausGruende, hausWaende, vorplaetze, freiSplats);
+        var endBoden = ctx.flaeche(erdbauListe);
+        slots = slots.map(function (s2) {
+            var bx = s2.grund && s2.grund.boxen && s2.grund.boxen.length ? s2.grund.boxen : null;
+            if (!bx || !s2.ov) return s2;
+            var x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; // prettier-ignore
+            for (var bi = 0; bi < bx.length; bi++) {
+                x0 = Math.min(x0, bx[bi][0] - O.saumM);
+                x1 = Math.max(x1, bx[bi][1] + O.saumM);
+                z0 = Math.min(z0, bx[bi][2] - O.saumM);
+                z1 = Math.max(z1, bx[bi][3] + O.saumM);
+            }
+            var c2 = Math.cos(s2.phi || 0), n2 = Math.sin(s2.phi || 0); // prettier-ignore
+            var fall = function (ax, az, bx2, bz, nx, nz) {
+                var m = Infinity;
+                for (var t = 0; t <= 4; t++) {
+                    var lx = ax + ((bx2 - ax) * t) / 4 + nx * O.hangVorM, lz = az + ((bz - az) * t) / 4 + nz * O.hangVorM; // prettier-ignore
+                    var wx = s2.x + lx * c2 + lz * n2, wz = s2.z - lx * n2 + lz * c2; // prettier-ignore
+                    var f = endBoden(ox + wx, oz + wz);
+                    m = Math.min(m, f !== null ? f : H(wx, wz));
+                }
+                return r6(Math.max(0, s2.y - m));
+            };
+            var d = [fall(x0, z0, x1, z0, 0, -1), fall(x0, z1, x1, z1, 0, 1), fall(x0, z0, x0, z1, -1, 0), fall(x1, z0, x1, z1, 1, 0)];
+            var dm = Math.max(d[0], d[1], d[2], d[3]);
+            var hs = dm >= O.hangSockelAbM ? { x0: r6(x0), x1: r6(x1), z0: r6(z0), z1: r6(z1), d: d } : null;
+            return Object.assign({}, s2, {
+                hang: dm <= O.hangPlattform ? "plattform" : dm <= O.hangHanghaus ? "hanghaus" : "stelzen",
+                ov: hs ? Object.assign({}, s2.ov, { hangSockel: hs }) : s2.ov,
+            });
+        });
         var v2 = Object.assign({}, plan, {
             version: 2,
             ort: { x: ox, z: oz },
@@ -17686,8 +17760,11 @@
             laternen: laternen,
             // DIE REIHENFOLGE DER FLÄCHEN (die letzte gewinnt, wo sie sich decken): die Säume der Wege, die Grundrisse, die Wege
             // selbst und der Platz (der Gang bleibt durchgehend, kein Saum eines Nachbarn liegt auf der Gasse), zuletzt die
-            // Vorplätze (die Stufe vor der Tür liegt auf allem)
-            erdbau: wegSaeume.concat(hausPlatten, wegKerne, erdbau, vorplaetze, freiSplats),
+            // Vorplätze (die Stufe vor der Tür liegt auf allem). DER GRUNDRISS GEHÖRT SEINEM HAUS: der Körper samt Wand-Saum (`grund`)
+            // liegt nach den Säumen der Nachbarn, den Wegen und dem Platz — bis hier legte die Platte eines Nachbarn oder ein Wegkern,
+            // der später kam, seine Höhe an die fremde Wand: in Lusi standen 77 von 299 Häusern 0,3 m vor der Wand über 1 m neben
+            // ihrem Boden (Haus 77: der Nachbar 8,67 m höher, das Haus im Hang vergraben; Haus 74: ein Wegkern 4,95 m tiefer, es schwebte)
+            erdbau: erdbauListe,
         });
         // DAS STÜCK AM HAUS folgt seiner Nummer wie die Wandlaterne (`neuSi`, ort-ausstattung: Schild und Relief tragen `slot`)
         // und fällt mit seinem Haus ins Wasser. Bis hier reiste die Nummer des v1-Plans: am nordischen Start-Dorf nahm das Wasser
