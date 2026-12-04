@@ -3,6 +3,24 @@
 Wort des Schöpfers 2.12.: kleines Team aus den drei GERÄTEN, vorerst keine Cloud, fortlaufender Fluss, exponentiell besser aus jeder
 Sicht; feste Regeln gelten nur, solange sie das Ziel treffen — auch selbst gebaute Wände, Linsen, Runner, Hooks.
 
+## 000 KONTO 25 · 4.12. 17:45 — PREIS ZUERST: die drei Wurzeln, warum nichts bucht (gilt vor § 00; ZWISCHENSTAND)
+
+Karte 2 gebucht 189 von 1 718 (Kern 1); nötig 118 je Tag, heute 0 neue. Im Folge-Log der Radeon 438 grüne Akten-Zeilen ohne
+Buchung: PUNKT verlangt den grünen Preis an JEDEM Gerät (Ort: p95 ≤ 34 ms · größtes Bild ≤ 101 ms · VRAM ≤ 256 MB), und keine
+Welt steht je lange genug. Gelesen 17:20–17:45 (auge 6, OMEN C, Folge-Log):
+
+| Wurzel | Zahl heute | Besitzer | Soll |
+|---|---|---|---|
+| Neu-Laden der Folge | Radeon 28 am Tag, fünf in 23 min · OMEN 52 Neustarts | fluss | neu-ladende Köpfe sammeln, bis EIN voller Ring (60 s nach „Welt steht“) geliefert ist; Täusche heiß, wo die Ableitung einen Faden hat |
+| Boot: Wald | Weltbild 33 s, Bäume offen ≈ 1 700–2 000 bei 7,4 je s (≈ 400 s) | auge 6 (`_weltbildFehlt`) · wetter (Pflanz-Tor, Ferne als Instanz/Dach) | Blick der Ankunft steht ≤ 60 s |
+| Boot: Leute | `leute` kreist 2 882 → 1 843 → 2 865, erreicht nie 0 | tag | `wo(person, t)` als Funktion, Leib nur im Blick; `leute` = 0 und bleibt 0 über ≥ 65 s |
+| Neubau je Ankunft | `wieder: true`, Stadt 68 von 310 | auge 6 | gebaut bleibt gebaut, 1 → 0 |
+| Grund-Bild | `_gameLoopTick` Median 37,2 ms ohne Bau (Zeichnen 13,8 · Wetter 5,7 · ≈ 11,5 unzugeordnet) | auge 6 (Zuordnung, Zeichnen) · wetter (Takt) · form (`nahWiese` p95 27,8 ms) | ≤ 25 ms Median |
+
+Regel der Tafel (OMEN C): Preis-Fenster nur nach `_weltOffen` leer + ≥ 65 s Ruhe; sonst „Preis FEHLT“ mit Grund, nie ROT/GRÜN.
+Zurückgenommen: mein Frist-Gesetz „Rest des Bild-Budgets“ (leer, solange das Grund-Bild über 34 ms liegt). Kern-Macher (flur,
+planet, saat, OMEN A/D, GTX) bauen weiter auf Vorrat: ihre Akten buchen mit dem ersten grünen Preis.
+
 ## 00 KONTO 25 · 4.12. 09:34 — die Bücher heute (gilt vor § 0; ZWISCHENSTAND)
 
 Wort des Schöpfers 4.12. 08:20: „Entwicklung in echtzeit, weg mit dem Messen, wir sind macher … bleiben wir stabil und werden noch
