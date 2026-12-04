@@ -32,3 +32,18 @@ Zahl (Gesetz `_artenImBild`, Spielgang 3 × 55 s ≈ 1 Spielstunde, Blick reihum
 (bear, deer, forelle, fox, hummel, singvogel), Sprosse ohne Rot. An den Orten des Lesers (Wald·Saum·Hang, kein Ufer)
 vorher 4, nachher 3: der Singvogel steht jetzt in jedem Gang, die Säuger streuen; ohne Wasser-Biom fehlt die fünfte Art.
 Gefieder: drei braune Keile (Rumpf, Kopf, Schwanz) und zwei Flügel — die Zeichnung trägt das Gesetz nicht.
+
+## leben.tiere.arten S1 — welt 63a67ee555 (Kopf 2ade13f8e4: der Punkt geht, wie er kam · das Reich eines Orts)
+
+| Bild | Kopf | was es zeigt |
+|---|---|---|
+| 10-arten-vorher.png | welt 4d0c7e085b | Leser-Ort Wald (60,0), 90 s bei Uhr 0.42, feste Kamera 38.78/92.95/−16.02 → 26.81/91.89/−25.06: kein Leib in Reichweite |
+| 11-arten-nachher.png | 2ade13f8e4 | dieselbe Pose, frische Welt: drei Rehe im Bild (die Herde in 41–44 m vom Leser-Ort) |
+| 12-warte-schwebt.png | Versuch, zurückgenommen | Mangel Singwarte: `_kronenOben` sitzt über der gezeichneten Krone, der Sänger schwebt — offen beim Namen |
+
+Zahl (Gesetz `_artenImBild`, frische Welt je Lauf, 3 Gänge × 3 Leser-Orte à 70 s, Uhr 0.42): Arten ≥ 5 in vorher 5·4·4
+(1 von 3) → nachher 4·5·5 (2 von 3); Wald/Saum 1–2 → 3–4 Arten. Die Sprosse nennt arten_im_bild ≥ 5 · biome ≥ 3 ·
+spielstunden ≥ 1 · min_px ≥ 200 als Zahlen.
+Offen: 3 von 3 (der Fuchs steht 53–70 m von den Leser-Orten, Gründer-Ort nach Feld-Resonanz statt Lebensraum);
+Singwarte (`_kronenOben` 0,7–22,9 m über der gezeichneten Krone); die Linse misst Box-Fläche ohne Verdeckung — aus
+Augenhöhe decken Gras und Wald die Rehe in 16–40 m.
