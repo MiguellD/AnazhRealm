@@ -47,3 +47,22 @@ spielstunden ≥ 1 · min_px ≥ 200 als Zahlen.
 Offen: 3 von 3 (der Fuchs steht 53–70 m von den Leser-Orten, Gründer-Ort nach Feld-Resonanz statt Lebensraum);
 Singwarte (`_kronenOben` 0,7–22,9 m über der gezeichneten Krone); die Linse misst Box-Fläche ohne Verdeckung — aus
 Augenhöhe decken Gras und Wald die Rehe in 16–40 m.
+
+## leben.wasser.rhythmen — Riff im Bild (welt 35f01383 · 7da323a2 · 4f0fb8fd)
+
+Der Ort der Welt kurz auf −20° (Sonnen-Anker + Riff, `riff-bild.cjs`; danach zurück, Spieler auf −280/−1046), Schelf
+1269/10495 in 4,1 m Tiefe, Uhr 12:00, freie Sicht 1,2 m über dem Grund, 4 m vor der dichtesten Korallen-Gruppe.
+Riff-Deckung 0,29 (mittel 0,144 ÷ trägt 0,5), Licht am Grund e^(−Kd·z) 0,65 → 208 Ast- und 92 Kuppel-Korallen in den Kacheln.
+
+| Bild | Kopf | was es zeigt |
+|---|---|---|
+| 13-riff-vorher-kuppel-innen.png | 35f01383 | Acropora steht verzweigt mit hellen Spitzen; die Kuppeln zeigen ihr Inneres (der Ring wickelte nach innen: 0 % der Flächen außen) |
+| 14-riff-kuppel-zu.png | 7da323a2 | dieselbe Pose: die Kuppeln geschlossen und beleuchtet (100 % außen); oben noch das Banner des Wort-Wurfs `gestalt.koralle-ast` |
+| 15-riff-sauber.png | 4b72be42 (trägt 4f0fb8fd) | nach den Tafel-Wörtern ohne Banner, die nächste Gruppe nach dem Neu-Laden (Kuppeln nah) |
+
+Referenz (verlinkt, nicht kopiert): USGS, gemeinfrei — Porites und Acropora in den Becken des Saumriff-Dachs, Ofu,
+Amerikanisch-Samoa: https://commons.wikimedia.org/wiki/File:Porites_and_Acropora_corals_in_American_Samoa.jpg
+
+Eigene Mängel gegen die Referenz: die Kuppeln sind glatt (keine Höcker, keine Polypen-Textur) und tragen eine Farbe; sie
+stehen zu groß und zu dominant gegen die Acropora, die zu licht verzweigt (ein Busch statt eines dichten Dickichts);
+zwischen den Stöcken fehlt der Schutt und die Weichkoralle; das Wasser tönt alles grün-türkis gleich.
