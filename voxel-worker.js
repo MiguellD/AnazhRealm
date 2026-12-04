@@ -1898,35 +1898,62 @@ function planetDriftAuftrag(msg) {
     const og = G.ortGesetz();
     const Z = [0, msg.jahre / 1e6];
     const S = Z.map((z) => P.planetScheibe(plan, z));
-    const ort = (i, b, l) => {
-        const o = P.planetOrt(S[i], b * RAD, l * RAD, og, undefined, plan);
+    const ort = (i, b, l, Sx, z) => {
+        const o = P.planetOrt(Sx || S[i], b * RAD, l * RAD, og, undefined, plan);
         const p = {};
-        P.planetPunkt(S[i], b * RAD, l * RAD, 16, p);
+        P.planetPunkt(Sx || S[i], b * RAD, l * RAD, 16, p);
         const k = P.planetKuesteDerZeit(p.hoeheM, p.kont, o.meer.versatzErdM);
         const T = G.ortGesetz({
             samen: msg.samen,
             version: P.VERSION,
             breite: b,
             laenge: l,
-            zeitMa: Z[i],
+            zeitMa: z === undefined ? Z[i] : z,
             delta: o.delta,
         });
         return { o, p, k, T };
     };
     const n = 48;
-    let dT = 0;
-    let dS = 0;
-    let nS = 0;
-    for (let i = 0; i < n; i++) {
-        const b = (Math.asin(1 - (2 * (i + 0.5)) / n) * 180) / Math.PI;
-        const l = ((i * 137.508) % 360) - 180;
-        const [a, c] = [ort(0, b, l), ort(1, b, l)];
-        dT += (c.T.klimaHeute.sommer + c.T.klimaHeute.winter - a.T.klimaHeute.sommer - a.T.klimaHeute.winter) / 2 / n;
-        if (a.k.land && c.k.land) {
+    const lagen = [];
+    for (let i = 0; i < n; i++)
+        lagen.push([(Math.asin(1 - (2 * (i + 0.5)) / n) * 180) / Math.PI, ((i * 137.508) % 360) - 180]);
+    const heute = lagen.map(([b, l]) => ort(0, b, l));
+    // die Drift nach `jahre`: Wärme im Mittel aller 48 Orte, über Land (Land heute und dann) die lokale Sommer-Erwärmung und der
+    // Weg der Schneegrenze in Erd-Metern (`schneeBandM` ÷ Stauchung)
+    const drift = (jahre) => {
+        const z = jahre / 1e6;
+        const Sx = P.planetScheibe(plan, z);
+        let dT = 0;
+        let dS = 0;
+        let dL = 0;
+        let nS = 0;
+        lagen.forEach(([b, l], i) => {
+            const [a, c] = [heute[i], ort(1, b, l, Sx, z)];
+            dT +=
+                (c.T.klimaHeute.sommer + c.T.klimaHeute.winter - a.T.klimaHeute.sommer - a.T.klimaHeute.winter) / 2 / n;
+            if (!(a.k.land && c.k.land)) return;
             dS += (c.T.schneeBandM - a.T.schneeBandM) / a.o.stauchung;
+            dL += c.T.klimaHeute.sommer - a.T.klimaHeute.sommer;
             nS++;
-        }
+        });
+        return { jahre, dT, dS: nS ? dS / nS : NaN, dL: nS ? dL / nS : NaN, nS };
+    };
+    // DIE SCHNEEGRENZE BEI +2 °C AM ORT (Karte 2 planet.zeit.klimageschichte#1): die Bedingung „+2 °C“ gilt am gemessenen Land —
+    // das Jahr der Drift wird gesucht, in dem der Sommer über Land im Mittel um 2 K wärmer ist (Sekante auf der Treibhaus-Rampe,
+    // ≤ 6 Schritte, bis |ΔT − 2| < 0,02 K); dort steht der Hub der Schneegrenze und sein Hub je Grad. Band der
+    // Profis: Nullgrad- und Schneegrenze steigen mit dem Gradienten der Luft, 1 K ÷ 6,5 K/km ≈ 154 m/K (MeteoSchweiz CH2025:
+    // Nullgradgrenze ≈ +200 m bei 1,5 K, ≈ +700 m bei 3 K global ≈ 4,5 K Sommer in den Alpen)
+    const D = [drift(msg.jahre)];
+    let [j0, j1] = [0, msg.jahre];
+    let [t0, t1] = [0, D[0].dL];
+    for (let s = 0; s < 6 && Math.abs(D[D.length - 1].dL - 2) >= 0.02 && t1 !== t0; s++) {
+        const j = Math.max(1, j1 + ((2 - t1) * (j1 - j0)) / (t1 - t0));
+        D.push(drift(j));
+        [j0, t0, j1, t1] = [j1, t1, j, D[D.length - 1].dL];
     }
+    // die Rampe trägt Schwellen (das Eis eines Orts schmilzt, sein Sommer springt um 1–3 K): es gilt das Jahr, dessen Land-Sommer
+    // am nächsten bei +2 K liegt
+    const Z2 = D.reduce((u, v) => (Math.abs(v.dL - 2) < Math.abs(u.dL - 2) ? v : u));
     const R = [];
     for (let k0 = 0; R.length < 20 && k0 < 800; k0++) {
         const b = (Math.asin(((k0 * 0.6180339887) % 1) * 2 - 1) * 180) / Math.PI;
@@ -1946,9 +1973,13 @@ function planetDriftAuftrag(msg) {
     }
     return {
         jahre: msg.jahre,
-        dTGrad: dT,
-        schneegrenzeDeltaErdM: nS ? dS / nS : NaN,
-        landPunkte: nS,
+        dTGrad: D[0].dT,
+        schneegrenzeDeltaErdM: D[0].dS,
+        landPunkte: D[0].nS,
+        jahreBei2K: Z2.jahre,
+        dTLokalGrad: Z2.dL,
+        schneeHubBei2KErdM: Z2.dS,
+        schneeHubJeKErdM: Z2.dS / Z2.dL,
         kuesteJeSoll: R.length ? R.reduce((u, v) => u + v, 0) / R.length : NaN,
         kuestenPunkte: R.length,
         meerDeltaErdM: P.planetKlimaGlobal(plan, Z[1]).meerTreibhausM,
