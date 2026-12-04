@@ -1,3 +1,7 @@
+## 4.12. 01:15 — Zug: MAIN ROT: Mensch-Anatomie (Welle 5 — Hand, Arm, Kopf, Gesicht, Fuß gegen die Anthropometrie) seit b99fb49f
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841649); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 01:14 — Zug: MAIN ROT: Das Lab-Fahrprofil (N6/H7 — drive aus der EINEN Lab-Formel) seit b99fb49f
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841634); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
