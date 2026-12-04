@@ -1,3 +1,7 @@
+## 4.12. 16:45 — Zug: MAIN ROT: Die Studio-Dither-Blende (W5.3+W5.4 — Masken-Quelle + CPU-Doppel-Mitgliedschaft) seit 4f2d3bef
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47354419099, Job 145132435597); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 16:44 — Zug: MAIN ROT: Werk im Wasser (Schau-2 — der Hain am Fluss, das Dorf am Ufer, der Wagen in der Furt, der Damm im Reload) seit 4f2d3bef
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47354419099, Job 145132435560); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
