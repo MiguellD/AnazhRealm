@@ -5518,7 +5518,7 @@ function tafelBuchCli(o) {
 }
 // DER PREIS DER STEHENDEN WELT (`welt-preis --port <p>`, Leser: werkbank folge --tafel): die Tore des Preis-Laufs an der Welt, wie
 // sie steht — das Ruhe-Tor der eigenen Kerne (die Werkbank am Port und ihr Browser, ≤ TAFEL_KERNE) vor und nach, der GC davor, der Lauf
-// mit Einschwingen und Ruhe (/lauf, PREIS_S wie der Preis-Lauf), mindestens MIN_BILDER Bilder, die Posten nach dem GC. Hält ein Tor
+// mit Ruhe wie der Preis-Lauf, PASSIV (WELT_PREIS_PASSIV: keine Bühne, kein /lauf), mindestens MIN_BILDER Bilder, die Posten nach dem GC. Hält ein Tor
 // nicht, steht `fehlt` beim Grund, nie eine schwache Zahl. Ausgabe: EINE JSON-Zeile { preis } | { fehlt }, dazu { geraet } des Rechners
 function werkbankPid(port) {
     if (process.platform !== "win32") return null;
@@ -5526,6 +5526,39 @@ function werkbankPid(port) {
     const z = String(r.stdout || "").split(/\r?\n/).find((l) => new RegExp("^\\s*TCP\\s+\\S+:" + Number(port) + "\\s+\\S+\\s+LISTENING\\s+(\\d+)").test(l));
     return z ? Number(z.trim().split(/\s+/).pop()) : null;
 }
+// der Code des passiven Laufs (EIN /eval der Werkbank: `r` die Welt, `__loop`, `__ungebaut`) → { p95, max, bilder, ruhe, loop, welt,
+// regler, sichtbar, umgestellt? } — rein lesend bis auf den Loop, der am Ende steht wie vorher
+const WELT_PREIS_PASSIV = (sek, ruheS) => `const s = r.state, warte = (ms) => new Promise((ja) => setTimeout(ja, ms));
+const lies = (f) => { try { return f(); } catch (_e) { return null; } };
+const welt = () => ({ wetter: s.weather, saison: s.season, autoSaison: s.autoSeason, uhr: +Number(s.timeOfDay).toFixed(4), pose: [s.playerMesh.position.x, s.playerMesh.position.y, s.playerMesh.position.z].map((x) => +x.toFixed(2)) });
+const regler = () => ({ loadScale: lies(() => +s.perfSense.loadScale.toFixed(3)), perfTargetMs: lies(() => s.perfTargetMs), szeneSkala: lies(() => r._szeneSkalaWirk()), pixelRatio: lies(() => s.renderer.getPixelRatio()),
+    foliageDichte: lies(() => (s._foliageDensityScale != null ? +(+s._foliageDensityScale).toFixed(3) : null)), archRadius: lies(() => Math.round(s.architectureCullingRadius)), ring: lies(() => s._activeRingRadius), geraet: lies(() => r._geraeteProfil().messung) });
+const vor = welt(), reglerVor = regler();
+// lebt der Loop? (zählt die Spiel-Uhr in 600 ms weiter)
+const z0 = s.spielZeit; await warte(600); const lief = s.spielZeit !== z0;
+if (!lief) __loop(true);
+try {
+    const ruheZustand = () => { const z = lies(() => r._impostorCensus()) || {}; return { chunks: s.voxelChunks.size, foundry: lies(() => r._weltOffen().foundry) || 0, karten: (r._impostorBakeQueue || []).length + (z.wartend || 0), meshOffen: lies(() => __ungebaut()) || 0 }; };
+    const t0 = performance.now(); let v = ruheZustand(), ruhigSeit = t0, offenSeit = t0, ruhig = false;
+    while (performance.now() - t0 < ${ruheS} * 1000) {
+        await warte(250);
+        const z = ruheZustand();
+        if (z.meshOffen !== v.meshOffen) offenSeit = performance.now();
+        const steht = z.chunks === v.chunks && z.foundry === 0 && z.karten === 0 && (z.meshOffen === 0 || performance.now() - offenSeit > 10000);
+        if (!steht) ruhigSeit = performance.now();
+        v = z;
+        if (performance.now() - ruhigSeit >= 3000) { ruhig = true; break; }
+    }
+    const ruhe = { ruhig, sek: +((performance.now() - t0) / 1000).toFixed(1) };
+    const dt = []; let a = null; const ende = performance.now() + ${sek} * 1000;
+    await new Promise((ja) => { const f = (t) => { if (a != null) dt.push(t - a); a = t; if (t < ende) requestAnimationFrame(f); else ja(); }; requestAnimationFrame(f); });
+    dt.sort((x, y) => x - y);
+    const nach = welt(), anders = ["wetter", "saison", "autoSaison"].filter((k) => vor[k] !== nach[k]).concat(Math.hypot(nach.pose[0] - vor.pose[0], nach.pose[2] - vor.pose[2]) > 0.5 ? ["pose"] : []);
+    return { p95: dt.length ? +dt[Math.min(dt.length - 1, Math.floor(0.95 * dt.length))].toFixed(2) : null, max: dt.length ? +dt[dt.length - 1].toFixed(2) : null, bilder: dt.length, ruhe,
+        loop: lief ? "lief" : "an und wieder aus", sichtbar: document.visibilityState === "visible", welt: { vor, nach }, regler: { vor: reglerVor, nach: regler() }, ...(anders.length ? { umgestellt: anders.join(", ") } : {}) };
+} finally {
+    if (!lief) __loop();
+}`;
 async function weltPreisCli(o) {
     const port = Number(o.port), aus = (x) => console.log(JSON.stringify(x));
     let RA = null;
@@ -5547,17 +5580,25 @@ async function weltPreisCli(o) {
         const vor = await tor();
         if (!vor.ruhig) return aus({ fehlt: "Tor vor: " + torText(vor), geraet });
         await rufFrist(port, "/puffer", { top: 1 }, 120000).catch(() => null);
-        const r = await rufFrist(port, "/lauf", { sek: RA.PREIS_S, ein: 30, ruhe: PREIS_RUHE_S }, (RA.PREIS_S + 90 + PREIS_RUHE_S) * 1000).catch((e) => ({ fehler: String((e && e.message) || e) }));
-        if (!r || r.fehler) return aus({ fehlt: "der Lauf: " + String((r && r.fehler) || "keine Antwort").split("\n")[0].slice(0, 160), geraet });
-        if (!r.ruhe || !r.ruhe.ruhig) return aus({ fehlt: "Einlauf: die Welt kam nicht zur Ruhe" + (r.ruhe ? " nach " + r.ruhe.sek + " s" : " (der Lauf nennt keine Ruhe)"), geraet });
-        if (!r.frameMs || !(r.frames >= RA.MIN_BILDER)) return aus({ fehlt: "Bilder: " + (r.frames || 0) + " im Stück, der Preis-Lauf verlangt ≥ " + RA.MIN_BILDER, geraet });
+        // DER PASSIVE LAUF (Fund 4.12. 13:05: /lauf setzt die Bühne — Mittag, Sommer, Sonne eingefroren, Tiere gehalten — und stellt
+        // sie nicht zurück; an einer Welt, in der einer spielt oder misst, ist das ein Umstellen): EIN /eval, nur lesend. Der Loop des
+        // Spiels läuft (läuft er nicht, an und am Ende wieder aus), die Ruhe wie der Preis-Lauf (`ruheZustand` der zerlege-linse:
+        // Chunks gleich, Foundry 0, Karten-Bäcker 0, Mesh fertig, 3 s lang, höchstens PREIS_RUHE_S), dann PREIS_S Sekunden die Bildzeit
+        // des laufenden Loops je requestAnimationFrame. Keine Uhr, kein Wetter, keine Saison, keine Tiere, kein Regler, keine Pose —
+        // vorher und nachher gelesen (Wetter, Saison, Pose gleich, sonst fehlt); Regler und Sichtweite als Lesewert
+        const r = await rufFrist(port, "/eval", { code: WELT_PREIS_PASSIV(RA.PREIS_S, PREIS_RUHE_S) }, (RA.PREIS_S + PREIS_RUHE_S + 60) * 1000).then((a) => (a && a.ergebnis) || { fehler: (a && a.fehler) || "das /eval gab nichts" }).catch((e) => ({ fehler: String((e && e.message) || e) })); // prettier-ignore
+        if (!r || r.fehler) return aus({ fehlt: "der passive Lauf: " + String((r && r.fehler) || "keine Antwort").split("\n")[0].slice(0, 160), geraet });
+        if (r.umgestellt) return aus({ fehlt: "die Welt änderte sich im Lauf (" + r.umgestellt + ") — kein Preis", geraet });
+        if (!r.ruhe.ruhig) return aus({ fehlt: "Einlauf: die Welt kam nicht zur Ruhe nach " + r.ruhe.sek + " s", geraet });
+        if (!(r.bilder >= RA.MIN_BILDER)) return aus({ fehlt: "Bilder: " + r.bilder + " in " + RA.PREIS_S + " s, der Preis-Lauf verlangt ≥ " + RA.MIN_BILDER + (r.sichtbar === false ? " (der Tab ist verborgen: rAF gedrosselt)" : ""), geraet }); // prettier-ignore
         const nach = await tor();
         if (!nach.ruhig) return aus({ fehlt: "Tor nach: " + torText(nach), geraet });
         const P = await preisPosten(port);
         if (P.fehler) return aus({ fehlt: "Posten: " + P.fehler, geraet });
-        return aus({ geraet, preis: { bild_p95_ms: r.frameMs.p95, bild_max_ms: r.frameMs.max, vram_mb: P.vram_mb, heap_mb: P.heap_mb, bilder: r.frames, sekunden: r.sekunden,
-            tor: { vor: { kerne: vor.kerne, s: vor.s, soll: vor.soll }, nach: { kerne: nach.kerne, s: nach.s, soll: nach.soll } }, ruhe: { sek: r.ruhe.sek },
-            quelle: "die stehende Welt :" + port + " (welt-preis): Ruhe-Tor eigene Kerne ≤ " + TAFEL_KERNE + " vor und nach, GC davor, /lauf " + RA.PREIS_S + " s nach Einschwingen und Ruhe, Posten nach GC" } }); // prettier-ignore
+        return aus({ geraet, preis: { bild_p95_ms: r.p95, bild_max_ms: r.max, vram_mb: P.vram_mb, heap_mb: P.heap_mb, bilder: r.bilder, sekunden: RA.PREIS_S,
+            tor: { vor: { kerne: vor.kerne, s: vor.s, soll: vor.soll }, nach: { kerne: nach.kerne, s: nach.s, soll: nach.soll } }, ruhe: { sek: r.ruhe.sek }, loop: r.loop,
+            welt: r.welt, regler: r.regler,
+            quelle: "passiv an der stehenden Welt :" + port + " (welt-preis): Ruhe-Tor eigene Kerne ≤ " + TAFEL_KERNE + " vor und nach, GC davor, Ruhe wie der Preis-Lauf, " + RA.PREIS_S + " s Bildzeit des laufenden Loops je rAF, keine Bühne, Posten nach GC" } }); // prettier-ignore
     } finally {
         zeuge.stop();
     }
@@ -11155,6 +11196,34 @@ async function selbsttest(o = {}) {
                 !tafelReisst({ masse: { a: 2 }, soll: [{ wort: "a", richtung: "≤", soll: 2 }] }).length && tafelReisst({ masse: {}, soll: [{ wort: "a", richtung: "≥", soll: 1 }] }).join() === "a",
             JSON.stringify([B && B.datei, faelle.filter(([, t, re]) => !re.test(t)).map(([n, t]) => n + ": " + t), still]));
     }
+    // DER PASSIVE PREIS (WELT_PREIS_PASSIV, Fund 4.12. 13:05): an einer gestellten Welt läuft der Code ohne Bühne — der Loop, der
+    // stand, steht danach wieder; Wetter, Saison und Pose bleiben (ein Spion auf ihren Schreibern); 30 Bilder zu 16 ms → p95 16;
+    // eine Welt, die sich im Lauf umstellt (das Wetter wechselt), steht beim Namen `umgestellt`
+    {
+        const lauf = async (wechsel) => {
+            let laeuft = false, schrieb = [], t = 0, rafs = 0;
+            const s = { spielZeit: 0, weather: "rain", season: "herbst", autoSeason: true, timeOfDay: 0.3, playerMesh: { position: { x: 1, y: 2, z: 3 } }, voxelChunks: { size: 9 },
+                perfSense: { loadScale: 0.8 }, perfTargetMs: 17, renderer: { getPixelRatio: () => 1 }, architectureCullingRadius: 300, _activeRingRadius: 4 };
+            const W = new Proxy(s, { set: (o, k, v) => ((o[k] = v), k !== "spielZeit" && schrieb.push(k), true) });
+            const r = { state: W, _impostorCensus: () => ({ wartend: 0 }), _weltOffen: () => ({ foundry: 0 }), _impostorBakeQueue: [], _szeneSkalaWirk: () => 1, _geraeteProfil: () => ({ messung: "x" }) };
+            const uhr = setInterval(() => { if (laeuft) s.spielZeit += 1; }, 50);
+            const raf = (f) => setTimeout(() => { rafs++; t += 16; if (wechsel && rafs === 5) s.weather = "sunny"; f(t); }, 1);
+            const perf = { now: () => Date.now() };
+            const code = WELT_PREIS_PASSIV(0.05, 5).replace(/performance\.now\(\) \+ 0\.05 \* 1000/, "t + 30 * 16 + 1"); // 30 Bilder auf der gestellten Uhr
+            const fn = new (Object.getPrototypeOf(async function () {}).constructor)("r", "__loop", "__ungebaut", "requestAnimationFrame", "document", "performance", "t_", code.replace(/const ende = t \+/, "const ende = 0 +"));
+            try {
+                const x = await fn(r, (an) => (laeuft = !!an), () => 0, raf, { visibilityState: "visible" }, perf);
+                return { x, laeuft, schrieb };
+            } finally {
+                clearInterval(uhr);
+            }
+        };
+        const a = await lauf(false), b = await lauf(true);
+        pruef("WELT-PREIS PASSIV: kein Schreiber der Welt (Wetter, Saison, Uhr, Pose unberührt), der Loop steht danach wie vorher, Bilder und p95 aus rAF, Regler und Sichtweite als Lesewert; ein Wetter-Wechsel im Lauf steht als umgestellt",
+            a.schrieb.length === 0 && a.laeuft === false && a.x.loop === "an und wieder aus" && a.x.bilder >= 29 && a.x.p95 === 16 && !a.x.umgestellt && a.x.regler.vor.loadScale === 0.8 &&
+                a.x.welt.vor.wetter === "rain" && b.x.umgestellt === "wetter",
+            JSON.stringify([a.schrieb, a.laeuft, a.x && { ...a.x, welt: undefined, regler: undefined }, b.x && b.x.umgestellt]));
+    }
     // DIE KANDIDATEN DER PREIS-FAHRT (4.12.): zwei Ladungen GRÜN mit dem Abdruck von heute + die Tafel GRÜN → Kandidat; eine Ladung
     // einer älteren Probe zählt nie, eine ROTE Ladung und eine Sprosse ohne Tafel stehen beim Namen (am gelandeten fc3cbd95, die Tafel
     // faf40bc7 der Radeon — beide im Spiel-Klon)
@@ -11453,7 +11522,7 @@ if (require.main === module) {
     });
 }
 
-module.exports = { tafelBuchUrteil, tafelReisst, gesetzSoll, gesetzRufe, sprosseRufeIn, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
+module.exports = { WELT_PREIS_PASSIV, tafelBuchUrteil, tafelReisst, gesetzSoll, gesetzRufe, sprosseRufeIn, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
     frischUrteil, stempelDateien, stempelDiff, r6Quelle, beruehrt, konsumFalten, konsumVon, konsumTreffer, skriptVon, skriptZeilen, r6Zaehlung, linsenVon, ladeGeprueft, ladeMessungen, spielRepo, voll, git, schluessel, geraeteVon, hilfeText,
     griffeVon, toteAnker, ankerLeser, acornVon, seitenBindungen,
     // DER STROM für die Probe der Sitzung (require(process.env.PUNKTE_MASCHINE)): EIN Zapfen, EINE Marke, EIN Leser, der Ruf mit Frist
