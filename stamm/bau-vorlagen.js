@@ -1975,6 +1975,45 @@ class AnazhRealm_bau_vorlagen {
         return defaults;
     }
 
+    // DIE TAFELN DES ZUSTANDS (form 4.12.: ein heißer Tausch dieses Buchs spielte die alte Bauplan-Tafel weiter — sie entstand nur im
+    // Konstruktor, dirigent-kern.js, und kein Tausch leitete sie neu ab; der Macher sah byte-alt): Materialien, Werkzeuge und
+    // Baupläne aus ihren Default-Büchern, in dieser Ordnung (die Teile der Baupläne lösen ihre Material-Namen auf). EINE Ableitung für
+    // den Konstruktor und jeden Tausch (stammTausch fährt sie neu, wenn sich eine ihrer Quellen änderte): was die vorige Ableitung als
+    // Default trug, trägt nun die neue (ein Name, den sie nicht mehr kennt, fällt); was ein Spieler oder ein Stand hinzufügte, bleibt.
+    // Danach die Folgen der Tafeln: die Starter-Werkzeuge im Inventar (auch alter Stände), Material und Kette jedes Default-Teils
+    // (`_teileGrund`; eine Art, die am ersten Leser wächst, legt ihre Teile dort selbst so an). → je Tafel die Zahl der Defaults
+    _zustandTafeln() {
+        const st = this.state;
+        const vorig = this._tafelDefaults || (this._tafelDefaults = {});
+        const zahl = {};
+        for (const [feld, quelle] of [
+            ["materials", "_defaultMaterials"],
+            ["tools", "_defaultTools"],
+            ["blueprints", "_defaultBlueprints"],
+        ]) {
+            const neu = this[quelle]();
+            const t = st[feld] && typeof st[feld] === "object" ? st[feld] : (st[feld] = {});
+            for (const k of vorig[feld] || []) if (!Object.prototype.hasOwnProperty.call(neu, k)) delete t[k];
+            for (const k of Object.keys(neu))
+                Object.defineProperty(t, k, { ...Object.getOwnPropertyDescriptor(neu, k), configurable: true });
+            vorig[feld] = Object.keys(neu);
+            zahl[feld] = vorig[feld].length;
+        }
+        // Werkzeuge mit Präzisions-Caps: Starter-Tools besitzt der Spieler ab Init, ein neues Starter-Werkzeug reicht die Ableitung
+        // jedem Inventar nach (sonst könnte der Spieler es nie anwenden); eigene kämen via applyOp, nie aus dem DSL-Generator-Pool
+        const p = st.player;
+        if (p && !p.tools)
+            p.tools = Object.values(st.tools)
+                .filter((t) => t.isStarter)
+                .map((t) => t.name);
+        else if (p)
+            for (const t of Object.values(st.tools)) if (t.isStarter && !p.tools.includes(t.name)) p.tools.push(t.name);
+        for (const k of vorig.blueprints) {
+            const d = st.blueprints[k] && Object.getOwnPropertyDescriptor(st.blueprints[k], "parts");
+            if (d && !d.get) this._teileGrund(d.value);
+        }
+        return zahl;
+    }
     // ### Materialien als Tag-Profile ###
     // 6 Built-ins von weich-organisch (leder, holz) über mineralisch (stein, eisen, bronze) bis kristallin
     // (quarz); mehr via DSL-Op `define_material`. Tag-Werte 0..1 = Potenzial; die Aktivierung je Form

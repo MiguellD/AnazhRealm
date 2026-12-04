@@ -481,12 +481,44 @@ class AnazhRealm_studio_bruecke {
         }
         const FF = AnazhRealm.STAMM_FAEDEN;
         const ohneFaden = [...bauer].filter(([k]) => !FF[k] || typeof this[FF[k]] !== "function");
-        if (ohneFaden.length) {
-            const grund = `geänderte Bauer ohne Faden: ${ohneFaden.map(([k, w]) => `${k} (${w.join(", ")})`).join(" · ")}`;
+        // DIE TAFELN, DIE DER KONSTRUKTOR ABLEITET (form 4.12.: der Tausch von stamm/bau-vorlagen.js spielte die alte Bauplan-Tafel
+        // weiter, sie entstand nur in `constructor`, dirigent-kern.js — still byte-alt): die Tafeln des Zustands leitet EINE Methode ab
+        // (`_zustandTafeln`); ändert der Tausch sie oder eine Methode, die sie nennt, fährt er sie neu — ihr Ertrag steht in `neu`.
+        // Eine andere Zeile des Konstruktors, die eine Tafel aus einer Methode zieht (`this.state.X = this._m(…)`), deren Text der Tausch
+        // ändert, lädt die Seite laut neu — nie eine stille alte Tafel
+        const geaendert = new Set(
+            T.rueck
+                .filter(
+                    ([ort, k, d]) =>
+                        d &&
+                        typeof d.value === "function" &&
+                        typeof ort[k] === "function" &&
+                        String(ort[k]) !== String(d.value)
+                )
+                .map(([, k]) => String(k))
+        );
+        const ableitung = typeof this._zustandTafeln === "function" ? String(this._zustandTafeln) : "";
+        const quellen = new Set(["_zustandTafeln", ...[...ableitung.matchAll(/\b(_\w+)\b/g)].map((m) => m[1])]);
+        const ktor =
+            (/\n {4}constructor\([^)]*\) \{([\s\S]*?)\n {4}\}\n/.exec(String(this.constructor)) || [])[1] || "";
+        const fremd = [...ktor.matchAll(/\bthis\.state\.(\w+)\s*=\s*[^;]*\bthis\.(_\w+)\(/g)].filter((m) =>
+            geaendert.has(m[2])
+        );
+        // EIN Neu-Laden für beide Gründe (die Bauer ohne Faden, die Tafeln des Konstruktors ohne Ableitung)
+        const laden = [
+            ohneFaden.length &&
+                `geänderte Bauer ohne Faden: ${ohneFaden.map(([k, w]) => `${k} (${w.join(", ")})`).join(" · ")}`,
+            fremd.length &&
+                `Tafeln des Konstruktors ohne Ableitung im Tausch: ${fremd.map((m) => `state.${m[1]} ← ${m[2]}`).join(" · ")}`,
+        ].filter(Boolean);
+        if (laden.length) {
+            const grund = laden.join(" · ");
             this.log(`STAMM-TAUSCH ${datei}: lädt neu — ${grund}`, "WARN");
             this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-neu", { kern: datei, grund }));
             return { datei, neuLaden: grund, griffe: T.rueck.length, ms: Math.round(performance.now() - t0), alt: [] };
         }
+        if ([...geaendert].some((k) => quellen.has(k)))
+            neu.push(`Tafeln des Zustands (${Object.entries(this._zustandTafeln()).map(([k, n]) => `${k} ${n}`).join(", ")})`); // prettier-ignore
         for (const fd of new Set([...bauer.keys()].map((k) => FF[k]))) neu.push(`${fd} (${this[fd]()})`);
         if (bleibt.length)
             this._bruchMelden(

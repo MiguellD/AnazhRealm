@@ -55,7 +55,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = 'planet-h2-16';
+  const VERSION = 'planet-h2-17';
 
   // ── planetMathe (K9) ───────────────────────────────────────────────────────────────────────────────────
   const PI = 3.141592653589793, HALBPI = 1.5707963267948966, TAU = 6.283185307179586;
@@ -1399,7 +1399,7 @@
   // ── Der Punkt ───────────────────────────────────────────────────────────────────────────────────────────
   const PK = {
     hA: 0, hB: 0, hS: 0, kont: 0, kruste: 0, scholle: -1, platte: -1, nachbar: -1, randArt: 0, randAbstandKm: 1e9, randRateCmA: 0,
-    ozeanAlterMa: 0, orogenStaerke: 0, orogenAlterMa: 0, orogenAktiv: 0, vulkanArt: 0, vulkanAbstandKm: 1e9, vulkanAlterMa: 0, vulkanId: -1, vulkanAktiv: 0, fK: 0,
+    ozeanAlterMa: 0, orogenStaerke: 0, orogenAlterMa: 0, orogenAktiv: 0, vulkanArt: 0, vulkanAbstandKm: 1e9, vulkanAlterMa: 0, vulkanId: -1, vulkanAktiv: 0, fK: 0, fS: 0,
     // G3.2 die Terme der Höhe (Summe = hA): Ozean-Boden · Profil (Hang, Schelf, Freibord, Becken) · Mantel · Schablone · Trapp ·
     // Gebirge (= max(Orogen, Gedächtnis)) · Kegel · Nachklang. Gelesen nur von der Linse zeit.stetig (_intern.terme), sie nennt den Täter.
     tBoden: 0, tProfil: 0, tMantel: 0, tSchablone: 0, tTrapp: 0, tOro: 0, tMem: 0, tGeb: 0, tKegel: 0, tNk: 0,
@@ -1874,7 +1874,7 @@
       kont = kontF + wK * (Math.min(kontF, kontB) - kontF);
     }
     hA += hTpl + hGeb + hKegel;
-    PK.hA = hA; PK.hB = hB; PK.hS = S1 * (1 - S2); PK.fK = fK;   // hS: das Gewicht des Schelfs (`bodenGefuellt`)
+    PK.hA = hA; PK.hB = hB; PK.hS = S1 * (1 - S2); PK.fK = fK; PK.fS = srM * R;   // hS: das Gewicht des Schelfs (`bodenGefuellt`); fS: km je Einheit des Krustenfelds (der Keil)
     PK.tBoden = tBoden; PK.tProfil = tProfil; PK.tMantel = tMantel; PK.tSchablone = hTplRand; PK.tTrapp = hTpl - hTplRand; PK.tOro = hOro; PK.tMem = hMem; PK.tGeb = hGeb; PK.tKegel = hKegel;
     PK.kruste = S2 > 0.5 ? KRUSTE.kontinent : (S1 > 0.5 ? KRUSTE.schelf : (S1 > 0 ? KRUSTE.hang : KRUSTE.ozean));
     PK.scholle = S1 > 0 ? sB : -1;
@@ -1915,9 +1915,9 @@
     const M = memoVon(plan), key = t + '|' + N;
     if (M.proben.has(key)) return M.proben.get(key);
     const S = scheibeKern(plan, t, false), F = fib(N);
-    const a = new Float64Array(N), bw = new Float64Array(N), hs = new Float64Array(N), al = new Float64Array(N);
-    for (let i = 0; i < N; i++) { punktKern(S, F[3 * i], F[3 * i + 1], F[3 * i + 2], 400, true); a[i] = PK.hA; bw[i] = PK.hB; hs[i] = PK.hS; al[i] = PK.ozeanAlterMa; }
-    const r = { a, bw, hs, al, N };
+    const a = new Float64Array(N), bw = new Float64Array(N), hs = new Float64Array(N), al = new Float64Array(N), fk = new Float64Array(N), fs = new Float64Array(N);
+    for (let i = 0; i < N; i++) { punktKern(S, F[3 * i], F[3 * i + 1], F[3 * i + 2], 400, true); a[i] = PK.hA; bw[i] = PK.hB; hs[i] = PK.hS; al[i] = PK.ozeanAlterMa; fk[i] = PK.fK; fs[i] = PK.fS; }
+    const r = { a, bw, hs, al, fk, fs, N };
     if (M.proben.size > 48) M.proben.delete(M.proben.keys().next().value);
     M.proben.set(key, r); return r;
   }
@@ -1992,17 +1992,47 @@
     const fb = plan.koerper.freibordKm, sd = plan.koerper.shelfKm, ziel = (sd + S.meerKm) / (sd + fb);
     let lo = 0, hi = 1; for (let i = 0; i < 40; i++) { const mm = 0.5 * (lo + hi); if (mm * mm * (3 - 2 * mm) < ziel) lo = mm; else hi = mm; }
     S.kuesteF = S.Q + RAMPE0 + (RAMPE1 - RAMPE0) * Math.max(0, Math.min(1, 0.5 * (lo + hi)));
+    S.keilDelta = NaN;
+    if (Number.isFinite(fuellSd)) keilSetzen(S, plan, zeitMa);
     S.meerFertig = true;
     return S;
+  }
+  // DER SCHELF-KEIL (Karte 2 planet.geologie.platten#4): der passive Rand reicht nach dem Rift über die Kante der Kruste (Q) hinaus ins
+  // Meer, Sediment füllt ihn bis zur Wellenbasis — unter dem Meer liegt der Rand höchstens `kanteKm` tief, bis `breiteKm` seewärts der
+  // Krusten-Kante (km aus dem Feld: fS = srM·R), dahinter fällt der Hang mit `hangTan` bis zum alten Boden. Schelfkante im Mittel
+  // 130–133 m (Britannica „shelf break“ 133 m; Ross & Emery, WHOI 1983: 130 m), Breite des Schelfs ≈ 75 km (WHOI, Penn State EARTH 107;
+  // 65–80 km je Quelle), Hang im Mittel ≈ 4° (Britannica „continental slope“: im Mittel etwa 4°; LibreTexts Oceanography 101: 1–25°, Mittel 4°). Der Keil hebt nur Boden UNTER dem Meer und nie bis an den Spiegel: Land, Küste und das Meer der Zeit
+  // bleiben Bit für Bit (der Spiegel kommt aus dem alten Grund, `planetMeer`). Das Wasser, das der Keil verdrängt, nimmt die Tiefsee:
+  // ihr Boden sinkt um Δ × glatt(2, 4 km Tiefe), Δ so gelöst, dass das Volumen unter dem Spiegel der Proben gleich bleibt (ETOPO1,
+  // 0,5°-Gitter der NOAA, flächen-gewichtet: Schelf 0 … −200 m 5,34 %, 4–5 km 22,6 %, 5–6 km 14,2 % der Erde).
+  const KEIL = Object.freeze({ kanteKm: 0.13, breiteKm: 75, hangTan: Math.tan(4 * PI / 180), tiefAbKm: 2, tiefVollKm: 4 });
+  let KEIL_AKTIV = false;
+  function bodenKeil(S, g, fk, fs, delta) {
+    KEIL_AKTIV = false;
+    const sig = S.sigmaKm;
+    if (!(g < sig) || !(delta === delta)) return g;
+    const gd = g - delta * glatt(KEIL.tiefAbKm, KEIL.tiefVollKm, sig - g), d = (S.Q - fk) * fs - KEIL.breiteKm;
+    const w = sig - KEIL.kanteKm - (d > 0 ? d * KEIL.hangTan : 0);
+    if (w > gd) { KEIL_AKTIV = true; return w; }
+    return gd;
+  }
+  function keilSetzen(S, plan, zeitMa) {
+    const P = hueleProben(plan, klemmZeit(plan, Math.floor(zeitMa / 10) * 10), PROBEN_SPIEGEL), sig = S.sigmaKm, sd = S.schelfSd;
+    const g = new Float64Array(P.N); let w0 = 0;
+    for (let i = 0; i < P.N; i++) { g[i] = bodenGefuellt(P.a[i], P.bw[i], P.hs[i], sd, S.refKm, sig); if (g[i] < sig) w0 += sig - g[i]; }
+    const vol = (dl) => { let v = 0; for (let i = 0; i < P.N; i++) { const h = bodenKeil(S, g[i], P.fk[i], P.fs[i], dl); if (h < sig) v += sig - h; } return v; };
+    let lo = 0, hi = 3;
+    for (let it = 0; it < 50; it++) { const m = 0.5 * (lo + hi); if (vol(m) < w0) lo = m; else hi = m; }
+    S.keilDelta = 0.5 * (lo + hi);
   }
 
   function punktSchreiben(S, aus) {
     const o = aus || {};
-    const hKm = bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm) - S.sigmaKm;
+    const hKm = bodenKeil(S, bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm), PK.fK, PK.fS, S.keilDelta) - S.sigmaKm;
     o.hoeheKm = hKm; o.hoeheM = hKm * 1000; o.kont = PK.kont;
     // der Schelf ist Rand-Kruste UNTER dem Meer der Zeit — trockene Rand-Kruste ist Küstenebene, sie trägt die Klasse des Kontinents
     // (bis hier hieß 59–74 % der Rand-Kruste „Schelf“ und lag über dem Meer: an der Heimat 797 m)
-    o.kruste = PK.kruste === KRUSTE.schelf && hKm >= 0 ? KRUSTE.kontinent : PK.kruste; o.scholle = PK.scholle; o.platte = PK.platte; o.nachbar = PK.nachbar;
+    o.kruste = KEIL_AKTIV ? (hKm >= -KEIL.kanteKm - 1e-9 ? KRUSTE.schelf : KRUSTE.hang) : PK.kruste === KRUSTE.schelf && hKm >= 0 ? KRUSTE.kontinent : PK.kruste; o.scholle = PK.scholle; o.platte = PK.platte; o.nachbar = PK.nachbar;
     o.randArt = PK.randArt; o.randAbstandKm = PK.randAbstandKm; o.randRateCmA = PK.randRateCmA; o.ozeanAlterMa = PK.ozeanAlterMa;
     o.orogenStaerke = PK.orogenStaerke; o.orogenAlterMa = PK.orogenAlterMa; o.orogenAktiv = PK.orogenAktiv; o.vulkanArt = PK.vulkanArt; o.vulkanAbstandKm = PK.vulkanAbstandKm;
     o.vulkanAlterMa = PK.vulkanAlterMa; o.vulkanId = PK.vulkanId; o.vulkanAktiv = PK.vulkanAktiv;
@@ -2012,7 +2042,7 @@
   function planetPunktR(S, x, y, z, fussKm, aus) {
     pruefScheibe(S);
     punktKern(S, x, y, z, fussKm, false);
-    const h = bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm) - S.sigmaKm;
+    const h = bodenKeil(S, bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm), PK.fK, PK.fS, S.keilDelta) - S.sigmaKm;
     if (aus) punktSchreiben(S, aus);
     return h * 1000;
   }
@@ -2025,7 +2055,7 @@
   }
   const _r3 = new Float64Array(3);
   function planetPunkt(S, breite, laenge, fussKm, aus) { planetRichtung(breite, laenge, _r3); return planetPunktR(S, _r3[0], _r3[1], _r3[2], fussKm, aus); }
-  function planetHuelle(S, x, y, z) { pruefScheibe(S); punktKern(S, x, y, z, 400, true); return bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm) - S.sigmaKm; }
+  function planetHuelle(S, x, y, z) { pruefScheibe(S); punktKern(S, x, y, z, 400, true); return bodenKeil(S, bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm), PK.fK, PK.fS, S.keilDelta) - S.sigmaKm; }
 
   // ── Vulkane: Abtastung der Kappe im Takt der Kegel, eindeutig je Kegel-Id ──────────────────────────────
   function planetVulkane(S, breite, laenge, radiusKm, aus) {
