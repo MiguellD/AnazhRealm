@@ -12338,6 +12338,9 @@
         // die Gestalten aus Normteilen: die Kiste (Bretter 2 cm, Leisten innen), das Fass (Barrique-Verhältnis, 6 Reifen)
         kiste: { L: 0.6, B: 0.6, H: 0.6, d: 0.02, reihe: 0.15, leiste: 0.04, verwendung: "kiste" },
         fass: { H: 0.9, D: 0.6, kopf: 0.79, d: 0.025, daube: 0.11, reif: [0.05, 0.13, 0.4, 0.6, 0.87, 0.95], reifB: 0.035, reifD: 0.003, boden: 0.03, kimme: 0.04, verwendung: "daube" },
+        // das Floß: EIN Gestör aus 8 Balken 0,3 × 0,3 × 6 m (8–12 Stämme je Gestör, Harter), 3 cm Spalt zwischen den gebundenen
+        // Stämmen (die Wiede hält sie, sie schließen nie wie Bretter), drei Riegel aus Bohlen 6 × 20 cm
+        floss: { n: 8, L: 6, d: 0.3, spalt: 0.03, riegel: 3, riegelB: 0.2, riegelD: 0.06, riegelRand: 0.4, verwendung: "sparren", lage: "aussen" },
     };
     function _normBand(art, wert, band, was) {
         if (!(wert >= band[0] - 1e-9 && wert <= band[1] + 1e-9))
@@ -12436,7 +12439,27 @@
         huelle.masse = masse;
         return { teile: T, parts: T.map(function (t) { return t.teil; }), huelle: huelle, masse: masse, vol: vol };
     }
-    var NORM_GESTALT = { kiste: _normKiste, fass: _normFass };
+    // DAS FLOSS aus Balken (mensch.fahrzeug.medium#3, form#3): EIN Gestör der Flößer — n Stämme gleicher Länge, zu Balken
+    // behauen, Seite an Seite längs x (der Spalt der Bindung zwischen ihnen), oben quer die Riegel aus Bohlen, an denen sie
+    // gebunden sind (Wieden). Ein Gestör band 8–12 Stämme gleicher Länge (Harter, Gestör-Flößerei; Heinzelmann,
+    // Schwarzwaldflößer: 25–30 Stämme je Tafel, 10–13 m breit). Die Hülle: der Kasten der Stämme L × d × n d mit der Masse aller
+    // Teile — der Löser trägt ihn mit Archimedes je Zelle (`_freiAuftrieb`): Tiefgang T = m ÷ (ρ_Wasser · L · n d), kein Flag.
+    // Die Art steht bei der Verwendung des Balkens außen (Fichte, verwittert: `holzWahl("sparren", "aussen")`).
+    function _normFloss(p) {
+        var F = Object.assign({}, NORMTEIL.floss, p || {}), f = F.spalt, T = [], i;
+        if (!F.holz) F.holz = _holzGesetz().holzWahl(F.verwendung, F.lage);
+        var B = F.n * F.d + (F.n - 1) * f, yR = F.d + F.riegelD / 2;
+        for (i = 0; i < F.n; i++)
+            T.push(normteil("balken", { L: F.L, b: F.d, d: F.d, achse: "x", quer: "z", pos: [0, F.d / 2, -B / 2 + F.d / 2 + i * (F.d + f)], holz: F.holz }));
+        for (i = 0; i < F.riegel; i++) {
+            var x = -F.L / 2 + F.riegelRand + (i * (F.L - 2 * F.riegelRand)) / Math.max(1, F.riegel - 1);
+            T.push(normteil("bohle", { L: B, b: F.riegelB, d: F.riegelD, achse: "z", quer: "x", pos: [x, yR, 0], holz: F.holz }));
+        }
+        // die Hülle: die Stämme ohne ihren Spalt (n · d breit, d hoch) — sie verdrängt, was ihr Holz verdrängt (das Wasser steht im
+        // Spalt), die Riegel liegen über dem Spiegel; ihre Wasserlinie (m²) liest Archimedes (`_freiSchwimmt`)
+        return _normGestalt(T, { shape: "box", material: "holz", size: { x: F.L, y: F.d, z: F.n * F.d }, position: { x: 0, y: F.d / 2, z: 0 }, wasserlinie: F.n * F.d * F.L });
+    }
+    var NORM_GESTALT = { kiste: _normKiste, fass: _normFass, floss: _normFloss };
     // die Gestalt aus Normteilen beim Namen (der Bauplan des Wirts liest `parts` und `huelle`, das Möbel des Hauses die Teile)
     function normGestalt(name, p) {
         if (!NORM_GESTALT[name]) throw new Error("NORMTEIL: die Gestalt „" + name + "“ steht nicht im Satz (" + Object.keys(NORM_GESTALT).join(" · ") + ")");

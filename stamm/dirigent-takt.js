@@ -812,6 +812,10 @@ class AnazhRealm_dirigent_takt {
         // dem letzten Takt woanders, ginge jeder Fege-Takt, der dort an seinem Anker fegte, im nächsten eine Runde — bis dahin
         // steht die Welt nicht (tiere.K1: der Schuss 43 m quer zum Spieler zeichnete den Mammut 14 m vor dem Auge als Karte)
         this._lodAuge();
+        // DAS FREIE AUGE DREHTE (erleben.bild.kamera S1): in der freien Sicht ist die Kamera das Auge — drehte sie seit dem letzten
+        // Gang des Haus-Culls über seinen Rand (`_stadtKegelGedreht`, die EINE Frage des Cull-Takts), bestellen die Häuser, die
+        // ins Bild kamen, erst im nächsten Gang: bis dahin steht die Welt nicht (unter einem Rig setzt es die Kamera vor dem Gang)
+        if (this.state.cameraMode === "frei" && this._stadtKegelGedreht(this._stadtKegelNeu())) return false;
         for (const t of this._standWache ? this._standWache.takte.values() : [])
             if (
                 t.pos &&
@@ -2699,6 +2703,7 @@ class AnazhRealm_dirigent_takt {
         else this._rueckstrahlLeser().an.value = 0;
         // Das erste fertige Weltbild nimmt den Ladeschirm weg (L2: nie die schwarze Leinwand).
         if (!this.state._weltbildDa || this.state._nachlauf != null) this._ankunftsBild();
+        if (this._standbildWunsch) this._standbildNehmen(); // das Standbild der Welt: dieses Bild der Leinwand (`standbild`)
         // GPU-Last in den perfSense-Frame-Akku (Draw-Calls + Dreiecke, alle Pässe). Im r184-WebGPU-Info ist
         // `render.calls` ein LEBENSZEIT-Zähler der render()-Aufrufe (reset() löscht ihn nicht) → er
         // vergiftete HUD/Flugschreiber/Regler mit wachsender Phantom-Last. Pro Frame zählt
