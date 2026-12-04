@@ -1,0 +1,3 @@
+B · c6ac28c2 „Blöcke am Markt ohne Tür und Erdgeschoss 34 von 34 → 0“
+Pose Auge 846 64 470 → 800 57 430, 960×540: b-markt-tuer-vorher.png · b-markt-tuer-nachher.png · b-block-rechts-28m-nachher.png (28 m) · b-rathaus-18m-L1.png (L1 nah)
+Referenz (Soll): jeder Stein-Block am Markt zeigt von jeder Seite ein abgesetztes Erdgeschoss (Gurtgesims über EG), die Tür im Steingewände vorn und hinten, an der Front die Funktion (Laden mit Markise und Tafel).
