@@ -4683,6 +4683,26 @@ async function folgeBereit(lies = (code) => leseRuf(code), uhr = () => Date.now(
         await warte(FOLGE_BEREIT.alleMs);
     }
 }
+// DIE WELT TRÄGT IHREN RING (Koordinator 4.12. (8b)): eine Welt ist JUNG, bis sie bereit ist (FOLGE_BEREIT_SEITE) und danach
+// `ringMs` lebte — so lange sammelt die Folge neu ladende Köpfe; ab `maxMs` nach ihrem Laden ist keine Welt mehr jung (keine Landung
+// wartet ewig auf eine Welt, die nie bereit wird). `folgeJung(bereit, sag, lies, jetzt)` → null (sie trug ihn, oder ihr Alter ist
+// unbekannt — nie hält ein Lese-Fehler eine Landung) oder der Satz, bis wann sie sammelt (stabil je Welt: die Zeile steht EINMAL)
+const FOLGE_SAMMEL = Object.freeze({ ringMs: 60000, maxMs: 600000 });
+const FOLGE_WELT_SEITE = `const g = await (async () => { ${FOLGE_BEREIT_SEITE} })(); return { herkunft: Math.round(performance.timeOrigin), ...g };`; // prettier-ignore
+async function folgeJung(bereit, sag, lies = (code) => leseRuf(code), jetzt = () => Date.now()) {
+    const a = await lies(FOLGE_WELT_SEITE).catch(() => null);
+    const e = a && a.ergebnis;
+    if (!e || !Number.isFinite(e.herkunft)) return null;
+    const um = (t) => new Date(t).toTimeString().slice(0, 8);
+    if (!e.nein && !bereit.has(e.herkunft)) {
+        bereit.set(e.herkunft, jetzt());
+        sag(`die Welt steht nach ${Math.round((jetzt() - e.herkunft) / 1000)} s (Laden ${um(e.herkunft)} → bereit, gelesen im Takt der Folge)`); // prettier-ignore
+    }
+    if (jetzt() - e.herkunft >= FOLGE_SAMMEL.maxMs) return null;
+    const b = bereit.get(e.herkunft);
+    if (!b) return `die Welt (geladen ${um(e.herkunft)}) ist noch nicht bereit — sie lädt neu, sobald sie ihren Ring trug, spätestens ${um(e.herkunft + FOLGE_SAMMEL.maxMs)}`; // prettier-ignore
+    return jetzt() - b >= FOLGE_SAMMEL.ringMs ? null : `die Welt trägt ihren Ring für die Tafel bis ${um(b + FOLGE_SAMMEL.ringMs)}`;
+}
 // EINE WELT OHNE STAND (rein): der Wurf des Stands als Wert, und das Wort der Folge dazu — nach der Landung kein Stand: ROT beim
 // Namen (neu gebrochen oder weiter gebrochen); vorher keiner, jetzt einer: GEHEILT (kein Vergleich von Zeit und Arbeit — es gibt
 // kein Vorher); beide stehen: null, das Urteil an Zeit und Arbeit fährt
@@ -4868,7 +4888,7 @@ function folgeZug(git, cwd, ziel, faelle) {
     return null;
 }
 // EIN SCHRITT DER FOLGE: null — die Welt trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
-async function folgeSchritt(lebt, von) {
+async function folgeSchritt(lebt, von, w = {}) {
     // `von` am Remote (origin/<zweig>) holt der Schritt selbst; ein lokaler Stand steht schon im Klon
     const fern = /^origin\/(.+)$/.exec(von);
     const holen = fern ? gitRuf("fetch", "-q", "origin", fern[1]) : { status: 0 };
@@ -4922,8 +4942,20 @@ async function folgeSchritt(lebt, von) {
     const faeden = fadenBuch(gitText("show", `${ziel}:stamm/gelaende-chunks.js`));
     const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(gitText("show", `${ziel}:index.html`), manifestZiel), ...faeden], kaltBuecher(ziel)); // prettier-ignore
     const beruehrt = plan.kerne.length || plan.laden.length || plan.stamm.length;
+    // DIE FOLGE SAMMELT NEU LADENDE KÖPFE (Koordinator 4.12. (8b): 29 von 70 Schritten luden heute neu, die Welt wurde nie älter als
+    // ≈ 5 min, der Preis FEHLTE an jedem — „der Ring trägt nur 39–45 s“): solange die Welt ihren Ring für die Tafel noch nicht trug
+    // (`w.jung`, FOLGE_SAMMEL), zieht ein Schritt, der neu laden müsste, nicht — er sammelt, die Tafel liest weiter; ein Schritt ohne
+    // Neu-Laden geht sofort. Kein Kopf wartet länger als bis zum Ring der Welt (spätestens FOLGE_SAMMEL.maxMs nach ihrem Laden)
+    if (plan.laden.length && w.jung && welt === kopf) {
+        o.sammelt = `${landungen.length} Köpfe vor dem Neu-Laden (${plan.laden.slice(0, 3).join(", ")}${plan.laden.length > 3 ? " …" : ""}) — ${w.jung}`;
+        return o;
+    }
     const stand = () => folgeStand(lebt);
-    const vor = !beruehrt ? null : plan.laden.length ? await rufe("/reload").then(() => folgeRuhe(stand), folgeOhneStand) : await stand().catch(folgeOhneStand);
+    // FRISCH GEGEN FRISCH OHNE ZWEITES LADEN: der Stand, den die Folge nach ihrem letzten Neu-Laden an DIESEM Kopf der Welt las
+    // (`w.frisch`), ist das Vorher — bis hier lud jeder neu ladende Schritt ZWEIMAL (vorher am alten Code, nachher am neuen)
+    const frisch = plan.laden.length && w.frisch && w.frisch.kopf === welt ? w.frisch.stand : null;
+    if (frisch) o.tat.push("das Vorher: der frische Stand nach dem letzten Neu-Laden (kein zweites Laden)");
+    const vor = !beruehrt ? null : frisch || (plan.laden.length ? await rufe("/reload").then(() => folgeRuhe(stand), folgeOhneStand) : await stand().catch(folgeOhneStand)); // prettier-ignore
     const halt = baumDa ? null : folgeZug(folgeGit(root), root, ziel, wip.faelle);
     if (halt) {
         o.haelt = halt;
@@ -4965,6 +4997,8 @@ async function folgeSchritt(lebt, von) {
     // frisch geladenen Welt, keine Landung trug den Sprung): verglichen wird das erste Fenster, das seinem Vorgänger gleicht
     // (`folgeRuhe`); kommt die Welt in FOLGE_RUHE_FENSTER nicht zur Ruhe, steht DAS beim Namen in der Zeile
     const nach = await folgeRuhe(stand);
+    // eine Welt, die dieser Schritt neu lud (geplant oder weil ein Tausch ins Neu-Laden fiel), ist das frische Vorher des nächsten
+    if (!nach.fehlt && o.tat.some((t) => t.startsWith("neu geladen"))) o.frisch = { kopf: gitText("rev-parse", "HEAD"), stand: nach };
     const steht = folgeSteht(vor.fehlt, nach.fehlt);
     if (steht) {
         // die Landungen dieses Schritts stehen beim Namen im Streifen (die jüngste zuerst) — der Täter oder der Heiler
@@ -5162,6 +5196,24 @@ async function folgeBefehl() {
             const g = new Map();
             const w = [streifenWechsel(g, [["nerv-banner-form", "NERV ROT · form"]]), streifenWechsel(g, [["nerv-banner-form", "NERV ROT · form"]]), streifenWechsel(g, [])].map((z) => z.join("/")).join(" | "); // prettier-ignore
             if (w !== "STREIFEN nerv-banner-form: NERV ROT · form |  | STREIFEN nerv-banner-form FÄLLT") f.push(`streifenWechsel: ${w}`);
+            // die Welt sammelt, bis sie bereit war und ihren Ring trug; ein Lese-Fehler hält nie; nach maxMs ist sie nie jung
+            {
+                let jetzt = 100000;
+                const B = new Map(), z = [], k = { herkunft: 100000 }; // prettier-ignore
+                const J = (e) => folgeJung(B, (x) => z.push(x), async () => (e ? { ergebnis: { ...k, ...e } } : { fehler: "weg" }), () => jetzt); // prettier-ignore
+                const j1 = await J({ nein: "das Buch fehlt" });
+                jetzt += 40000;
+                const j2 = await J({ ms: 30 });
+                jetzt += 30000;
+                const j3 = await J({ ms: 30 });
+                jetzt += 31000;
+                const j4 = await J({ ms: 30 });
+                const j5 = await J(null);
+                jetzt = 100000 + FOLGE_SAMMEL.maxMs;
+                B.clear();
+                const j6 = await J({ nein: "der Stamm lebt nicht" });
+                if (!/noch nicht bereit/.test(j1) || !/trägt ihren Ring für die Tafel bis/.test(j2) || j2 !== j3 || j4 !== null || j5 !== null || j6 !== null || z.length !== 1 || !/^die Welt steht nach 40 s/.test(z[0])) f.push(`folgeJung: ${[j1, j2, j3, j4, j5, j6].join(" | ")} · ${z.join(" | ")}`); // prettier-ignore
+            }
             const n = nervWo("form", "1a2b3c4d", true);
             if (n.text !== "form · Baum 1a2b3c4d+WIP" || n.id !== "nerv-banner-form" || nervWo("", "x", false).id !== "nerv-banner-ohne_Autor") f.push(`nervWo: ${JSON.stringify(n)}`); // prettier-ignore
         }
@@ -5472,10 +5524,16 @@ async function folgeBefehl() {
     let wurf = null;
     let standRot = false;
     const streifen = new Map();
+    // DAS ALTER DER WELT (FOLGE_SAMMEL): je geladener Seite (`performance.timeOrigin`) der Augenblick, an dem die Folge sie bereit
+    // sah — EINE Zeile „die Welt steht nach n s“ je Laden (die Boot-Zeit, Laden → bereit, im Takt der Folge gelesen)
+    const bereit = new Map();
+    let frisch = null;
+    let gesammelt = null;
     for (;;) {
+        const jung = await folgeJung(bereit, (z) => console.log(`FOLGE ${uhr()}: ${z}`));
         // die Schleife lebt weiter, was immer ein Schritt wirft (die Seite mitten im Laden, die Werkbank kurz weg): der Wurf steht
         // je Wortlaut EINMAL laut in der Zeile, der nächste Takt versucht es neu — eine tote Folge sieht keine Heilung
-        const o = await folgeSchritt(lebt, von).catch((e) => {
+        const o = await folgeSchritt(lebt, von, { jung, frisch }).catch((e) => {
             const wort = String((e && e.message) || e).slice(0, 300);
             if (wurf !== wort) console.log(`FOLGE ${uhr()} WIRFT: ${wort}`);
             wurf = wort;
@@ -5483,11 +5541,15 @@ async function folgeBefehl() {
             return undefined;
         });
         if (o !== undefined) wurf = null;
-        if (o && o.haelt) {
+        if (o && o.frisch) frisch = o.frisch;
+        if (o && o.sammelt) {
+            if (gesammelt !== o.ziel + o.sammelt) console.log(`FOLGE ${uhr()} SAMMELT vor ${von} ${o.ziel.slice(0, 8)}: ${o.sammelt}`);
+            gesammelt = o.ziel + o.sammelt;
+        } else if (o && o.haelt) {
             if (gehalten !== o.ziel + o.haelt) console.log(`FOLGE ${uhr()} HÄLT${o.ziel ? ` vor ${von} ` + o.ziel.slice(0, 8) : ""}: ${o.haelt}`);
             gehalten = o.ziel + o.haelt;
         } else if (o) {
-            gehalten = null;
+            gehalten = gesammelt = null;
             console.log(`FOLGE ${uhr()} → ${von} ${o.ziel.slice(0, 8)} (${o.landungen.length} Commits): ${o.tat.join(" · ")} · ${o.rot.length ? "ROT" : "GRÜN"}`);
             for (const l of o.landungen.slice(0, 6)) console.log("    " + l);
             for (const x of o.rot) console.log(`  ROT${FOLGE_STAND_ROT.test(x) ? ` (Täter: ${FOLGE_STAND_TAETER})` : ""}: ${x}`);
