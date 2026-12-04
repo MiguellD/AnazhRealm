@@ -251,22 +251,35 @@ class AnazhRealm_kreatur_sicht {
     // die Jäger des Takts (`_kreaturJaeger`, die EINE Liste — in ihrer Witterung ruht kein Tier, der Biss liest die Glieder
     // der Beute) — der Blick zuletzt (die Körper-Kugel samt Saum und Rand gegen den Frustum). `auge` = das Auge der Stufen.
     _kreaturRuht(c, auge, frustum, rand, delta, G) {
-        const R = AnazhRealm.KREATUR_RUHE;
         const u = c.userData;
-        if (u._stossV || (u._hopH || 0) > 0 || (u._hopV || 0) > 0) return false;
-        const z = u._motionZustand;
-        if (z === "jagd" || z === "hetzen" || z === "flucht" || z === "schwimmen") return false;
-        if (u._verhaltenAktion && u._verhaltenAktion.biss) return false;
-        const task = this._getCreatureTask(c);
-        if (task && task.name !== "wander") return false;
+        if (!this._kreaturRuhig(c, delta)) return false;
         // nur wem das Feld die Gestalt trägt (fern UND gebacken): ungebacken oder nah (`_kzNah`, auch im Takt, in dem er
         // `aus` nach außen kreuzt) zeichnet sein Mesh und wirft in die Kaskaden — er ruht nie
         if (!this._kzBesitztFeld(c)) return false;
         const p = c.position;
         const aus = (G && !u._menge ? G : this._feldGrenzen(!!u._menge)).aus; // `G`: das Feld der Tiere dieses Takts
         if ((p.x - auge.x) * (p.x - auge.x) + (p.z - auge.z) * (p.z - auge.z) < aus * aus) return false;
+        return this._kreaturAusserBlick(c, frustum, rand);
+    }
+
+    // DER RUHIGE LEIB (die billigen Filter, Lehre 25 — die Ruhe `_kreaturRuht` und die Kadenz `_kreaturKadenz` fragen
+    // DIESELBE Frage): kein Stoß, kein Sprung, kein Zustand (Jagd, Hetze, Flucht, Schwimmen), kein Biss, kein Auftrag außer
+    // dem Wandern, der grobe Schritt bleibt unter `wegMax`, und kein Jäger des Takts wittert ihn (`_kreaturJaeger`)
+    _kreaturRuhig(c, delta) {
+        const R = AnazhRealm.KREATUR_RUHE;
+        const u = c.userData;
         const v = u._steuer ? Math.abs(u._steuer.v) : 0;
-        if (v * R.takt * delta > R.wegMax) return false;
+        return v * R.takt * delta <= R.wegMax && !this._kreaturWach(c);
+    }
+
+    // DER WACHE LEIB: gestört (`_kreaturGestoert`), mit einem Auftrag außer dem Wandern, oder ein Jäger des Takts wittert ihn
+    // (`_kreaturJaeger` binnen `witterungM`) — er ruht nicht und geht jeden Frame (die Kadenz fragt nur dies, nie den Weg)
+    _kreaturWach(c) {
+        const R = AnazhRealm.KREATUR_RUHE;
+        if (this._kreaturGestoert(c.userData)) return true;
+        const task = this._getCreatureTask(c);
+        if (task && task.name !== "wander") return true;
+        const p = c.position;
         const w2 = R.witterungM * R.witterungM;
         const jaeger = this._kreaturJaeger;
         if (jaeger)
@@ -274,9 +287,47 @@ class AnazhRealm_kreatur_sicht {
                 if (j === c) continue;
                 const jx = j.position.x - p.x,
                     jz = j.position.z - p.z;
-                if (jx * jx + jz * jz < w2) return false;
+                if (jx * jx + jz * jz < w2) return true;
             }
-        return this._kreaturAusserBlick(c, frustum, rand);
+        return false;
+    }
+
+    // DER GESTÖRTE LEIB (die Ereignisse am Leib, Eigenschaften ohne Rechnung): ein Stoß, ein Sprung, ein Zustand (Jagd, Hetze,
+    // Flucht, Schwimmen), ein Biss — der wache Leib (`_kreaturWach`) fragt sie zuerst, die gehaltene Kadenz (`_kreaturTaktDt`) je Frame
+    _kreaturGestoert(u) {
+        if (u._stossV || (u._hopH || 0) > 0 || (u._hopV || 0) > 0) return true;
+        const z = u._motionZustand;
+        if (z === "jagd" || z === "hetzen" || z === "flucht" || z === "schwimmen") return true;
+        return !!(u._verhaltenAktion && u._verhaltenAktion.biss);
+    }
+
+    // DIE KADENZ AM SCHIRM (Gebot 7: ein Tier außerhalb des Blicks ist ein Wert seines Gesetzes, kein Takt je Bild): ein
+    // wandernder Leib ohne Störung (nicht `_kreaturWach`) geht in k Frames EINEN Schritt (`_kreaturTaktDt`) — k Frames
+    // zusammen höchstens `reaktionS` (die Reaktionszeit: was ihn weckt — Witterung, Blick, Auftrag —, greift an seinem nächsten
+    // Schritt; den Weg trägt `_kreaturWeg` in Teil-Schritten gegen Hülle und Leib, gleich wie lang); außer Blick samt Wurf
+    // (`_kreaturWurfAusserBlick`) gilt nur sie, im Blick, wenn das Feld seine Gestalt trägt (`_kzBesitztFeld`: fern, ohne
+    // eigenes Mesh), zudem k Schritte zusammen ≤ LOD_SCHIRM.px Bildpunkte am Schirm (`_schirmPx`, die EINE Brennweite — Karis
+    // 2021: der Fehler unter einem Pixel); mit eigenem Mesh 1. Der Takt ändert die Kadenz, nie die Entscheidung (Q11: derselbe
+    // Schritt, dieselbe Zeit). Vorher ging jeder wache Leib jeden Frame — an der Ankunft (GTX, third) 7,8 Leiber je Frame, die
+    // meisten 76–94 m fern im Feld.
+    _kreaturKadenz(c, delta) {
+        const R = AnazhRealm.KREATUR_RUHE;
+        const cam = this.state.camera;
+        const fr = this._frustumCache;
+        if (!cam || !fr || !(delta > 0) || this._kreaturWach(c)) return 1;
+        const weg = Math.max(1, Math.floor(R.reaktionS / delta));
+        if (this._kreaturWurfAusserBlick(c, fr, this._kreaturLicht())) return weg;
+        if (!this._kzBesitztFeld(c)) return 1;
+        // das Tempo am Schirm: das eigene (`_steuer`) oder, steht er, das seines Gangs (tetrapoda `tempoEinheit` an der Hüfte —
+        // der erste Schritt nach dem Stehen)
+        const u = c.userData;
+        const v = Math.max(
+            u._steuer ? Math.abs(u._steuer.v) : 0,
+            AnazhRealm._steuerGesetz().tempoEinheit(this._kreaturHueftL(c))
+        );
+        const d = Math.max(0.5, c.position.distanceTo(cam.position));
+        const px = AnazhRealm._schirmPx(v * delta, d, this._schirm().hoehe);
+        return Math.max(1, Math.min(weg, Math.floor(AnazhRealm.LOD_SCHIRM.px / px)));
     }
 
     // DER LEIB AUSSER BLICK (die EINE Frage des Blicks an einen Leib — die Ruhe `_kreaturRuht`, das Auge des Satzes
@@ -324,16 +375,29 @@ class AnazhRealm_kreatur_sicht {
         return !frustum.intersectsSphere(s);
     }
 
-    // DIE ZEIT DES SCHRITTS (der grobe Takt): ein ruhender Leib sammelt die Frame-Zeit und geht nur in seinem Fenster
-    // (`slot` % takt === 0) mit allem Gesammelten — null = kein Schritt in diesem Frame; ein erwachter trägt den Rest in
+    // DIE ZEIT DES SCHRITTS (der grobe Takt): ein ruhender Leib — und ein wacher in seiner Kadenz am Schirm (`_kreaturKadenz`,
+    // k Frames) — sammelt die Frame-Zeit und geht nur in seinem Fenster (`slot` % k === 0) mit allem Gesammelten — null = kein Schritt in diesem Frame; ein erwachter trägt den Rest in
     // seinen ersten Schritt. `_taktN` = die Frames, die dieser Schritt trägt (wach 1): die KI rechnet, wenn in ihre Spanne
-    // ein KI-Takt fiel (die Kadenz, nie die Entscheidung).
+    // ein KI-Takt fiel (die Kadenz, nie die Entscheidung). DIE KADENZ HÄLT bis zum nächsten Schritt (`_kadenzBis` Frames): der
+    // Leib entscheidet sie an seinem Schritt, dazwischen fragt nur das Ereignis am Leib (`_kreaturGestoert`, ein Stoß weckt
+    // sofort) — die Witterung, der Blick und der Schirm greifen am nächsten Schritt, binnen `reaktionS`. Vorher fragte jeder Frame die ganze Kadenz (GTX, wiese: 19 Leiber · 23 µs = 0,44 ms je Bild).
     _kreaturTaktDt(creature, slot, delta) {
         const u = creature.userData;
-        if (u._ruht === true) {
+        if (u._kadenzBis > 0 && u._ruht !== true && !this._kreaturGestoert(u)) {
+            u._kadenzBis--;
             u._ruheDt = (u._ruheDt || 0) + delta;
             u._ruheN = (u._ruheN || 0) + 1;
-            if (slot % AnazhRealm.KREATUR_RUHE.takt !== 0) return null;
+            return null;
+        }
+        const ruht = u._ruht === true;
+        const k = ruht ? AnazhRealm.KREATUR_RUHE.takt : this._kreaturKadenz(creature, delta);
+        // der erste Halt steht auf dem Platz des Leibs in der Liste (`slot` % k): die Leiber gehen nie alle im selben Frame
+        const erst = !ruht && k > 1 && u._kadenzBis === undefined;
+        u._kadenzBis = ruht ? 0 : erst ? slot % k : k - 1;
+        if (k > 1) {
+            u._ruheDt = (u._ruheDt || 0) + delta;
+            u._ruheN = (u._ruheN || 0) + 1;
+            if (ruht ? slot % k !== 0 : erst && u._kadenzBis > 0) return null;
         } else if (!(u._ruheDt > 0)) {
             u._taktN = 1;
             return delta;
@@ -405,8 +469,17 @@ _stammZonen(AnazhRealm, [AnazhRealm_kreatur_sicht]);
 // Kreatur-Takt): der Rand wächst um `randGrad`° plus die doppelte Drehung des Vor-Frames, dazu `saumM` m — und der Blick
 // des Bilds (`_ruheImBild` in `_loopRender`) weckt, was die Kamera dieses Bilds dennoch sieht (Teleport, Portal, Aufnahme).
 // In der Witterung eines Jägers (`witterungM` m) ruht kein Tier (der Biss liest seine Glieder). Ein Schatten reicht höchstens
-// `wurfM` m weit (`_kreaturWurfAusserBlick`).
-AnazhRealm.KREATUR_RUHE = Object.freeze({ takt: 4, wegMax: 0.25, randGrad: 10, saumM: 2, witterungM: 60, wurfM: 12 });
+// `wurfM` m weit (`_kreaturWurfAusserBlick`). Ein wacher Leib in seiner Kadenz (`_kreaturKadenz`) trägt höchstens `reaktionS` s
+// je Schritt — die einfache Reaktionszeit (≈ 0,2–0,25 s, Welford 1980, Reaction Times): was ihn weckt, greift binnen ihrer.
+AnazhRealm.KREATUR_RUHE = Object.freeze({
+    takt: 4,
+    wegMax: 0.25,
+    randGrad: 10,
+    saumM: 2,
+    witterungM: 60,
+    wurfM: 12,
+    reaktionS: 0.25,
+});
 // Die Wurzel eines ruhenden Leibs trägt diese `updateMatrixWorld` als eigene Eigenschaft: der Szenen-Gang (three r184
 // steigt sonst in jedes Kind, auch unter `matrixWorldAutoUpdate = false`) übergeht sein Skelett. Leser ziehen über
 // `_leibMatrix` nach, das Erwachen (`_kreaturErwacht`) nimmt sie wieder ab.
