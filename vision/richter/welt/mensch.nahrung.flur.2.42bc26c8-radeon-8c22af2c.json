@@ -1,0 +1,84 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "42bc26c8bd9b85bee8f392b62a7210c3d819dfd6",
+ "gelandet": false,
+ "datum": "2026-12-04T18:05:09.011Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "560,-430",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.15
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "560,-430",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.15 (≤ 0.25) · am Ort 560,-430 · Akt 364 AnazhRealm-probe",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 896, karten 1, spielZeit 21677 s)",
+  "fenster": {
+   "bild_p95_ms": 284.62,
+   "bild_max_ms": 5943.02,
+   "bilder": 601,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 896, karten 1, spielZeit 21677 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 896, karten 1, spielZeit 21677 s)",
+    "der Ring trägt nur 56.9 s (der Ring ist voll)",
+    "Akt 367 AnazhRealm-stimme · probe",
+    "Akt 366 AnazhRealm-kosmos · probe",
+    "Akt 364 AnazhRealm-probe · probe"
+   ],
+   "vram_mb": 167.9,
+   "heap_mb": 538.9
+  }
+ },
+ "blindPosten": {
+  "datei": "artifacts/werkbank/blind-posten/mensch.nahrung.flur.2/42bc26c8-radeon-560_-430-20261204T180512.jpg",
+  "sha256": "985a5fa6bbabaaf0c30630a479c2014dc8b2b121811763cf44ec253381b5c3ef",
+  "bytes": 1450471,
+  "ms": 1253,
+  "pose": {
+   "kamera": [
+    560,
+    69.1,
+    -430
+   ],
+   "blick": [
+    0,
+    0,
+    1
+   ],
+   "fov": 75,
+   "gier": 0,
+   "nick": 0,
+   "uhr": 0.5032,
+   "saison": "summer",
+   "wetter": "sunny"
+  },
+  "referenz": []
+ }
+}
