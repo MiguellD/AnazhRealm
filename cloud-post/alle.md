@@ -1,3 +1,7 @@
+## 4.12. 11:52 — Zug: MAIN ROT: Die Klang-Linse (Welle 5 Klang — jede klingende Quelle traegt ein Gesetz) seit ce9be0a4
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47314204851, Job 144978643775); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 11:28 — Zug: MAIN ROT: Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht) seit 099e3d4c
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47306818985, Job 144963275923); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
