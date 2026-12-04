@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "62ce18c18c180b44064fb2fe2127127f55cbdac5",
+ "gelandet": false,
+ "datum": "2026-12-04T23:29:07.267Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "3423342064",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.2
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3423342064",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 12,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.2 (≤ 0.25) · am Ort 3423342064 · Akt 270 omen-a",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 5, wald 76, karten 4, spiegel 24, dorf 1, horizont 7, spielZeit 5118 s)",
+  "fenster": {
+   "bild_p95_ms": 63.69,
+   "bild_max_ms": 4523.71,
+   "bilder": 1428,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 5, wald 76, karten 4, spiegel 24, dorf 1, horizont 7, spielZeit 5118 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 5, wald 76, karten 4, spiegel 24, dorf 1, horizont 7, spielZeit 5118 s)",
+    "Akt 475 omen · eval",
+    "Akt 474 omen · eval",
+    "Akt 473 omen · umstellen",
+    "Akt 472 omen-b · bild",
+    "Akt 471 omen-b · eval",
+    "Akt 470 omen-b · eval",
+    "Akt 469 omen-b · eval"
+   ],
+   "vram_mb": 222.1,
+   "heap_mb": 1361.9
+  }
+ }
+}
