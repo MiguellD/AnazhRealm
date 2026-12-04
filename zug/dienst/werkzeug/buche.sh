@@ -53,7 +53,9 @@ veroeffentliche() {
     # die Karte schrieb keine Zeile). Band: der uebliche Weg bei geteiltem Zweig ist holen → sofort schieben → kurz warten, wachsend
     for i in 1 2 3 4 5 6 7 8; do
         if hole; then
-            e=$(git -C "$KO" push -q origin HEAD:koordination 2>&1) && e=$(git -C "$KO" push -q origin HEAD:refs/heads/punkte-maschine 2>&1) && return 0
+            # EIN Push für beide Zweige (Meister 5.12. 00:57: zwei Pushes nacheinander hielten das Fenster zwischen Holen und Buch-Zweig ≈ 2× so lang offen;
+            # die Folgen dreier Geräte bewegen punkte-maschine ≈ 50× in 40 min — 00:56 fiel der Push achtmal). --atomic: beide Zweige oder keiner.
+            e=$(git -C "$KO" push -q --atomic origin HEAD:koordination HEAD:refs/heads/punkte-maschine 2>&1) && return 0
         else e="das Holen fiel"; fi
         [ "$PAUSE" = 0 ] || sleep $((i < 5 ? i : 5))
     done
