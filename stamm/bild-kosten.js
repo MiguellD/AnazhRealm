@@ -362,6 +362,7 @@ class AnazhRealm_bild_kosten {
                     const aus = bundlesRoh.call(this, bundles, sceneRef, lightsNode);
                     const rc = this._currentRenderContext;
                     const d = rc ? this.backend.get(rc) : null;
+                    if (d && d.renderBundles) welt._leibGanz(this, bundles, d.renderBundles);
                     if (
                         d &&
                         d.currentPass &&
@@ -588,6 +589,8 @@ class AnazhRealm_bild_kosten {
                 const gast =
                     (gastArt === true || gastArt === "ankunft" || gastArt === "bild") && welt._gastOhneRaum(object);
                 const vorbau = gast || ro.getDrawParameters() === null;
+                // der Wurf eines Leibs im Werden baut ohne Draw (`_leibGanz`): Leib und Wurf erscheinen zusammen
+                const stumm = !vorbau && material.isShadowPassMaterial === true && welt._leibWerdend(object);
                 const ctx = this._currentRenderContext.id;
                 const k = passId == null ? ctx : ctx + "|" + passId;
                 let merk,
@@ -673,7 +676,7 @@ class AnazhRealm_bild_kosten {
                 if (!vorbau && pass !== undefined && pass.has(k)) {
                     // der Neubau eines Objekts, das in diesem Pass schon zeichnete: wie der Vendor, im Frame
                     if (ungebaut) E.neubauN++;
-                    zeichne(this, ro, aufnahme, false);
+                    zeichne(this, ro, aufnahme, false, stumm);
                     return;
                 }
                 let bau = -1;
@@ -703,7 +706,7 @@ class AnazhRealm_bild_kosten {
                             this.backend,
                             null,
                             aufnahme !== null ? aufnahme.bundleGroup : null,
-                            vorbau ? null : ro
+                            vorbau || stumm ? null : ro
                         );
                         return;
                     }
@@ -720,13 +723,13 @@ class AnazhRealm_bild_kosten {
                             this.backend,
                             null,
                             aufnahme !== null ? aufnahme.bundleGroup : null,
-                            vorbau ? null : ro
+                            vorbau || stumm ? null : ro
                         );
                         return;
                     }
                     bau = performance.now();
                 }
-                const gezeichnet = zeichne(this, ro, aufnahme, true, vorbau);
+                const gezeichnet = zeichne(this, ro, aufnahme, true, vorbau || stumm);
                 if (bau >= 0) {
                     const ms = performance.now() - bau;
                     E.aufrufMs += ms;
@@ -769,6 +772,10 @@ class AnazhRealm_bild_kosten {
                 wartetN: 0, // Draws, die nicht zeichnen konnten (ihre Pipeline stand nicht) — der Zähler jedes Backends
                 wartetAuf: null, // die Pipeline des letzten wartenden Draws (die Beweis-Aufnahme nennt sie)
                 neubauN: 0,
+                leibHalbN: 0, // Aufnahmen eines Leib-Bündels, die nicht jedes Teil trugen — nicht abgespielt (`_leibGanz`)
+                leibWerden: 0, // Leiber am Auge der Welt im Werden, im letzten Bild (`_leibGanz`)
+                leibBild: -1, // das Bild der Vortritts-Frist werdender Leiber und ihr Ende (`_leibVortritt`)
+                leibBis: 0,
                 neu: [],
                 bau: null, // { p, label } — das Geräte-Versprechen des eben angelegten Baus
                 bereichFrisch: false, // r184 öffnete in DIESEM Zug den Fehler-Bereich eines Pipeline-Baus (`_erstAbsageWache`)
@@ -841,12 +848,18 @@ class AnazhRealm_bild_kosten {
         // 15 s, 7 Knoten-Bauten bis zur Messung (main am Stück 27); Boden-Satz und 9 Geometrie-Arenen zeichneten nie, ihre Puffer
         // (Teil-Uploads je 14–118 KB, ~5,5 MB) luden nie hoch: die Erst-Zeichnungs-Wand Teil 1 zählte 0,7 statt > 1 MB (CI z287:
         // 0,2 · 0,2 · 0,7 MB, main 4,8 MB).
-        const frist = this._bauFrist("knoten", true);
         const t0 = performance.now();
+        // DER LEIB AM AUGE HAT VORTRITT (`_leibGanz`, Buch Tier): ein Leib, dessen Aufnahme nicht ganz ist, zeichnet nicht — sein
+        // Bau ist, was das Bild fehlt. Nach der Frist ging er wie jeder Knoten-Bau EINEN Knoten je Bild im Pflicht-Stück (GTX 1050
+        // am Bären, Frist stets verbraucht: 3 Knoten-Bauten in 10 s, der Bär kalt Minuten ohne Haut und Haar); jetzt baut jedes
+        // seiner Teile im Bild bis zur gemeinsamen Vortritts-Frist dieses Bilds (ERST_BAU_MS ab dem ersten Ruf, `_leibVortritt`) —
+        // an den Schirm gebunden: nur solange ein Leib im Bild wird.
+        const leib = this._leibWerdend(ro.object) ? this._leibVortritt(t0, N.nodeFrame.frameId) : 0;
+        const frist = Math.max(this._bauFrist("knoten", true), leib);
         // SEIN PFLICHT-STÜCK (w19-gang-hitch): der erste Ruf des Takts baut einen Schritt auch nach der Frist, jeder weitere wartet.
         // IM SPIEL IST ES DAS EINE DES TAKTS (w28-takt-frist, `_bauStueck`): ging nach der Frist schon ein Bauer des Planers seines,
         // wartet der Knoten-Bau und wird hungriger (bis hier ging er seines NEBEN jedem: Radeon, Wiese im Gang, 9,0 ms ab p95).
-        if (!this._bauStueck("knoten", t0 >= frist)) return false;
+        if (!leib && !this._bauStueck("knoten", t0 >= frist)) return false;
         const key = N.getForRenderCacheKey(ro);
         let s = N.nodeBuilderCache.get(key);
         // ein Bau, den ein Zwilling vollendete, dessen Eintrag mit seinem letzten Leser fiel (`usedTimes`), tritt wieder ein
@@ -1409,6 +1422,65 @@ class AnazhRealm_bild_kosten {
             d.renderObjects = undefined;
             this._leibBuendelNeu = (this._leibBuendelNeu || 0) + 1;
         }
+    }
+
+    // DER LEIB GANZ ODER GAR NICHT (Buch Tier, GTX 1050 04.12.): ein Leib ist EIN Ding — seine Teile und sein Wurf erscheinen
+    // zusammen. Die Erst-Zeichnung zeichnet je Teil erst, wenn sein Knoten-Bau und seine Pipeline stehen; im Bündel des Leibs
+    // nahm die Aufnahme so auf, was schon stand, und der Schatten-Pass (der Leib als Gruppe, Override-Stoff, früher gebaut)
+    // warf ihn: gemessen kalt am Bären (GTX 1050, welt 4ea90ebe) Haut und Haar 163–235 Bilder (≈ 10–15 s) nicht im Hauptbild
+    // in 2,8–3,6 m, die Grobstufe in 33 m 315 Bilder — Augen und Kleid ohne Haut, der Wurf ohne Leib. Nach der Aufnahme
+    // (`_renderBundle`) hält das Bündel nur, wenn es JEDES Teil seiner Liste trägt (`renderObjects` ⊇ `renderList.opaque`);
+    // sonst nimmt der Pass es nicht (`renderBundles`), und am Auge der Welt merkt der Leib `_leibGanz` false — sein Wurf baut
+    // dann ohne Draw (`_leibWerdend`, die Erst-Zeichnung), bis die nächste Aufnahme ganz ist. Die Zahl steht still:
+    // `leibHalbN` (unganze Aufnahmen, nicht abgespielt) und `leibWerden` (Leiber am Auge im Werden, letztes Bild).
+    _leibGanz(rend, bundles, liste) {
+        const E = this._erstZeichnungStand();
+        const auge = this.state.camera;
+        let werden = -1;
+        for (const b of bundles) {
+            const bg = b.bundleGroup;
+            if (bg.userData._creatureSkin !== true) continue;
+            const a = rend.backend.get(rend._bundles.get(bg, b.camera, rend._currentRenderContext));
+            const drin = a.renderObjects || [];
+            const L = b.renderList.opaque;
+            let ganz = drin.length >= L.length;
+            for (let i = 0; ganz && i < L.length; i++) {
+                let da = false;
+                for (let j = 0; !da && j < drin.length; j++) da = drin[j].object === L[i].object;
+                ganz = da;
+            }
+            if (b.camera === auge) {
+                bg.userData._leibGanz = ganz;
+                if (werden < 0) werden = 0;
+                if (!ganz) werden++;
+            }
+            if (ganz) continue;
+            E.leibHalbN++;
+            const k = liste.lastIndexOf(a.bundleGPU);
+            if (k >= 0) liste.splice(k, 1);
+        }
+        if (werden >= 0) E.leibWerden = werden;
+    }
+    // DIE VORTRITTS-FRIST DES BILDS (`_knotenRate`): der erste Bau eines werdenden Leibs im Bild stellt sie (ERST_BAU_MS), jeder
+    // weitere desselben Bilds teilt sie. → das Ende der Frist, 0: sie ist verbraucht (er wartet wie jeder Knoten-Bau)
+    _leibVortritt(t0, bild) {
+        const E = this._erstZeichnungStand();
+        if (E.leibBild !== bild) [E.leibBild, E.leibBis] = [bild, t0 + AnazhRealm.ERST_BAU_MS];
+        return E.leibBis > t0 ? E.leibBis : 0;
+    }
+    // GEHÖRT DAS TEIL EINEM LEIB IM WERDEN? (`_leibGanz`) — die Hülle des Leibs einmal je Teil gesucht und am Teil gemerkt
+    _leibWerdend(o) {
+        let h = o.__leibHuelle;
+        if (h === undefined) {
+            h = null;
+            for (let q = o.parent; q; q = q.parent)
+                if (q.userData._creatureSkin === true) {
+                    h = q;
+                    break;
+                }
+            o.__leibHuelle = h;
+        }
+        return h !== null && h.userData._leibGanz === false;
     }
 
     // DIE KEHRAUS-MARKE: r184s Lebenszeit-Zähler der render()-Aufrufe (`info.render.calls` — NIE eine Frame-Metrik, die
