@@ -4835,14 +4835,23 @@ async function folgeTafel(pm, geraet, uhr) {
     for (const a of K.akten) if (H.frei.length) a.akte.welt.arbeitFrei = H.frei; // die Arbeit im Baum, die die Seite nie lädt (beim Namen)
     const neu = K.akten.filter((a) => !tafelGemeldet.has(a.datei) && gitRuf("cat-file", "-e", `origin/${T.TAFEL.zweig}:${T.TAFEL.dir}/${a.datei}`).status !== 0);
     if (!neu.length) return null;
-    // der Preis wirft nie die Akte: was er nicht gibt, steht als `fehlt` beim Grund
-    let p;
-    try {
-        p = T.weltPreis(pm, PORT, process.env.WERKBANK_AUTOR);
-    } catch (e) {
-        p = { fehlt: "welt-preis warf: " + String((e && e.message) || e).slice(0, 160) };
-    }
-    for (const a of neu) a.akte.preis = p.preis || { fehlt: p.fehlt || "welt-preis ohne Preis" };
+    // DER PREIS IST PASSIV (Koordinator 4.12., Wort des Schöpfers 15:00: „das system, das sich selbst passiv automatisch hält“): kein
+    // Ruhe-Tor, kein Warten, keine Fahrt, kein Kern-Zähler — EIN Lese-Akt (/lesen, kein Akt der Tür) am Bild-Zeit-Ring der Welt
+    // (stamm/dirigent-regler.js `_preisFenster`: p95/max der letzten 60 s), dazu VRAM (der Abgriff, ohne GC: strenger) und Heap
+    // (performance.memory, ohne GC: strenger). Brach ein Akt, ein Tausch oder ein Neu-Laden das Fenster, fehlt der Preis beim Namen der
+    // Marke — die Zahlen stehen als Zeuge daneben (die Mitlast der Macher ist nie der Preis des Spiels). Der Preis wirft nie die Akte
+    const PREIS = "const F = typeof r._preisFenster === 'function' ? r._preisFenster() : { fehlt: 'die Welt trägt den Ring nicht (stamm/dirigent-regler.js _preisFenster)' }; const v = window.__vram, m = performance.memory; return { F, vram_mb: v && v.nTexturen + v.nPuffer > 0 ? Math.round((v.puffer + v.texturen) / 104857.6) / 10 : null, heap_mb: m ? Math.round(m.usedJSHeapSize / 104857.6) / 10 : null };"; // prettier-ignore
+    const pr = await nebenRuf(PREIS).catch((e) => ({ fehler: "/lesen: " + e.message }));
+    const pe = pr && pr.ergebnis,
+        F = pe && pe.F;
+    const p = !F
+        ? { fehlt: "der Ring der Bildzeit gab nichts (" + String((pr && pr.fehler) || "leer").slice(0, 160) + ")" }
+        : F.fehlt
+          ? { fehlt: F.fehlt }
+          : !F.sauber
+            ? { fehlt: "das Fenster brach: " + F.brach.join(" · "), fenster: { ...F, vram_mb: pe.vram_mb, heap_mb: pe.heap_mb } }
+            : { preis: { bild_p95_ms: F.bild_p95_ms, bild_max_ms: F.bild_max_ms, bilder: F.bilder, sekunden: F.sekunden, vram_mb: pe.vram_mb, heap_mb: pe.heap_mb, fenster: { sauber: true }, quelle: "passiv: der Bild-Zeit-Ring der Welt (" + F.sekunden + " s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt" } }; // prettier-ignore
+    for (const a of neu) a.akte.preis = p.preis || { fehlt: p.fehlt || "der Ring ohne Preis", ...(p.fenster ? { fenster: p.fenster } : {}) };
     const s = T.schiebe(folgeGit(root), neu, { nachricht: `tafel: ${neu.map((a) => a.id).join(" · ")} GRÜN am ${k8}${gelandet ? " (gelandet)" : " (welt)"} · ${geraet} · Preis ${p.preis ? "p95 " + p.preis.bild_p95_ms + " ms" : "fehlt"}` }); // prettier-ignore
     if (s.fehler) return console.log(`FOLGE ${uhr()} TAFEL ROT: ${s.fehler}`);
     for (const a of neu) tafelGemeldet.add(a.datei);
@@ -5037,6 +5046,36 @@ async function folgeBefehl() {
                 sp.call(W, "t.himmel", 1, M(0.1), "", null, "welt");
                 const sw = W._sprossenStand.get("t.himmel S1");
                 if (!(sw.schweigt === null && !sw.rot.length && sw.raum === "welt" && sw.orte === 1)) f.push("_sprosse eine Welt-Zeile urteilt an einem Ort: " + JSON.stringify(sw)); // prettier-ignore
+            }
+        }
+        // DER PREIS AUS DEM RING (Koordinator 4.12., passiv): `_preisFenster` aus stamm/dirigent-regler.js am Kopf an einem Ring von
+        // Hand — 60 s ohne Akt: sauber mit p95/max; ein Akt eines Machers im Fenster bricht es beim Namen; der eigene Lese-Akt nicht;
+        // ein junger Ring (Neu-Laden) bricht es
+        {
+            const q = gitText("show", "HEAD:stamm/dirigent-regler.js");
+            const a = q.indexOf("    _preisFenster(sek = AnazhRealm.BILD_RING_S) {");
+            const e = a < 0 ? -1 : q.indexOf("\n    }\n", a);
+            if (a < 0 || e < 0) f.push("_preisFenster fehlt in stamm/dirigent-regler.js am Kopf");
+            else {
+                const pf = new Function("AnazhRealm", "return function " + q.slice(a + 4, e + 6))({ BILD_RING_S: 60, BILD_RING_HZ: 144 });
+                const ring = (alter, akt) => {
+                    const L = 8640, R = { ms: new Float32Array(L), t: new Float64Array(L), akt: new Int32Array(L), i: 0, n: 0, start: performance.now() - alter * 1000, akte: new Map([[7, "holz · tausch stamm/x.js"], [9, "folge · lesen"]]) }; // prettier-ignore
+                    for (let k = 0; k < 1800; k++) {
+                        R.ms[R.i] = k === 900 ? 120 : 20 + (k % 10);
+                        R.t[R.i] = performance.now() - (1800 - k) * 33;
+                        R.akt[R.i] = akt && k > 1000 && k < 1010 ? akt : 0;
+                        R.i++, R.n++;
+                    }
+                    return { state: { flightRecorder: { bildRing: R } } };
+                };
+                const p1 = pf.call(ring(600, 0));
+                const p2 = pf.call(ring(600, 7));
+                globalThis.__werkAkt = { nr: 9 };
+                const p3 = pf.call(ring(600, 9));
+                globalThis.__werkAkt = null;
+                const p4 = pf.call(ring(20, 0));
+                const z = [p1.sauber, p1.bild_p95_ms, p1.bild_max_ms, p2.sauber, p2.brach.join(), p3.sauber, p4.sauber, /^Neu-Laden vor 20/.test(p4.brach[0] || "")].join(" | "); // prettier-ignore
+                if (z !== "true | 29 | 120 | false | Akt 7 holz · tausch stamm/x.js | true | false | true") f.push("_preisFenster: " + z);
             }
         }
         f.push(...require("./lib/tafel-akte.cjs").selbsttest().map((x) => "Tafel-Akte: " + x));
