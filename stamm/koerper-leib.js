@@ -1215,8 +1215,29 @@ class AnazhRealm_koerper_leib {
             this.__wurzelWelt.copy(R.matrixWorld);
             const B = this.boneMatrices,
                 bones = this.bones,
-                bi = this.boneInverses,
-                s = ++stempel;
+                bi = this.boneInverses;
+            // DIE KETTE RUHT (Gebot 7, die Kosten an der Änderung): die Reihe relativ zur Wurzel ist eine Funktion der Gelenk-Matrizen
+            // ihrer Kette (jeder Knoten zwischen Knochen und Wurzel, `__kette`). Steht jede seit der letzten Rechnung Bit für Bit, steht
+            // die Reihe — 16 Vergleiche je Glied statt zwei Produkten, Kopie und Vergleich je Knochen (GTX 1050: 35,5 µs je Rechnung
+            // bei 40 Knochen). Ein Knochen außerhalb der Wurzel liest die Welt: seine Kette ruht nie (`__kette` null).
+            const K = this.__kette;
+            if (K && B.__knochenVer !== undefined) {
+                const L = this.__ketteLokal;
+                let ruht = true;
+                for (let j = 0, o = 0; ruht && j < K.length; j++, o += 16) {
+                    const e = K[j].matrix.elements;
+                    for (let k = 0; k < 16; k++)
+                        if (L[o + k] !== e[k]) {
+                            ruht = false;
+                            break;
+                        }
+                }
+                if (ruht) {
+                    AnazhRealm._knochenLebend.set(this, AnazhRealm._schattenBild | 0);
+                    return;
+                }
+            }
+            const s = ++stempel;
             let neu = B.__knochenVer === undefined,
                 welt = false,
                 weg = 0,
@@ -1244,6 +1265,24 @@ class AnazhRealm_koerper_leib {
                 this.__leibR = leibR;
                 this.__poseWeg = 0;
             } else if (weg > 0) this.__poseWeg += weg;
+            // die Kette einmal (jeder Knoten von Knochen bis unter die Wurzel), ihr Stand nach jeder Rechnung
+            if (this.__kette === undefined) {
+                const ks = new Set();
+                for (const b of bones)
+                    for (let n = b; b && n !== R; n = n.parent) {
+                        if (!n) {
+                            ks.clear();
+                            welt = true;
+                            break;
+                        }
+                        ks.add(n);
+                    }
+                this.__kette = welt ? null : [...ks];
+                if (this.__kette) this.__ketteLokal = new Float64Array(this.__kette.length * 16);
+            }
+            if (this.__kette)
+                for (let j = 0; j < this.__kette.length; j++)
+                    this.__ketteLokal.set(this.__kette[j].matrix.elements, j * 16);
             // DER LEIB ZIEHT SEINEN SCHATTEN (bild-schatten `_loopShadowUpdate`): wer in diesem Bild seine Reihe rechnete, lebt im
             // Schatten — mit dem Bild, dem Weg seiner Pose (Wurzel-Einheiten, die Summe der größten Verschiebung je Rechnung) und
             // seinem Radius um die Wurzel (die Kette der Bind-Pose)
