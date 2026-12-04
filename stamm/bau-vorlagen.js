@@ -221,6 +221,18 @@ class AnazhRealm_bau_vorlagen {
             P.push({ shape: "box", material: "leder", color: tuch, leitwerk: true, size: { x: 1.0, y: haut, z: 1.6 }, position: { x: xL, y: G.yW + 0.02, z: 0 } }); // prettier-ignore
             P.push({ shape: "box", material: "leder", color: tuch, leitwerk: true, size: { x: 0.9, y: 0.8, z: haut }, position: { x: xL, y: G.yW + 0.42, z: 0 } }); // prettier-ignore
             masse += (1.0 * 1.6 + 0.9 * 0.8) * G.flaecheKg;
+            // DER FLIEGER im Rahmen (seine Masse trägt `G.flieger`): Lilienthal hing mit den Unterarmen im Gestell zwischen den
+            // Stehern, die Beine vorn angewinkelt (er steuerte mit dem Schwerpunkt) — Kopf, Rumpf, Arme, Schenkel, Unterschenkel
+            // (`flieger`: sein Widerstand steht in `flug.lastCwA`, die Polare zählt die Teile nicht)
+            const [rock, hose, haut2] = [0x3a3530, 0x2e2b28, 0xd2a07a];
+            const leib = (c, s, p) => P.push({ shape: "box", material: "leder", color: c, flieger: true, size: { x: s[0], y: s[1], z: s[2] }, position: { x: p[0], y: p[1], z: p[2] } }); // prettier-ignore
+            P.push({ shape: "sphere", material: "leder", color: haut2, flieger: true, size: { x: 0.22, y: 0.22, z: 0.22 }, position: { x: 0.1, y: G.yW - 0.1, z: 0 } }); // prettier-ignore
+            leib(rock, [0.24, 0.6, 0.38], [0.1, G.yW - 0.48, 0]);
+            for (const sz of [1, -1]) {
+                leib(rock, [0.1, 0.1, 0.3], [0.1, G.yW - 0.22, sz * 0.24]); // der Arm im Gestell
+                leib(hose, [0.45, 0.16, 0.16], [0.32, G.yW - 0.8, sz * 0.1]); // der Schenkel vorn
+                leib(hose, [0.14, 0.45, 0.14], [0.52, G.yW - 1.02, sz * 0.1]); // der Unterschenkel
+            }
             const leer = masse;
             return {
                 parts: T.concat(P),
