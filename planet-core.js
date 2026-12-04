@@ -2412,6 +2412,35 @@
   let HADLEY_ERDE = null;   // die Kante des Körpers der Erde heute (einmal je Kern): der Nenner der Eichung (KLIMA.hadleyErdeRad)
   let T2_ERDE = null;       // das Gefälle des Körpers der Erde heute (einmal je Kern): der Nenner der Wirbel (planetKlimaR, bahn-klima#2)
   let KAPPE_ERDE = null;    // die Eis-Kappe des Körpers der Erde heute ohne Glazial (1 − x_s): der Nenner der tiefen Zeit (EIS_BAHN)
+  // DIE TREIBHAUS-DRIFT IN JAHREN (Karte 2 planet.zeit.klimageschichte#1): die Gegenwart der Saat (t = 0) ist der Beginn des Feuers —
+  // nach ihr wächst das CO₂ exponentiell bis zum Vierfachen; der Pfad ist der der Sprosse, „+100 a bei +2 °C“: bei TCR 1,8 K je
+  // Verdopplung trägt das 2^(2/1,8) = × 2,16 in 100 a, 0,77 % je Jahr — zwischen SSP2-4.5 (0,47 %/a) und SSP3-7.0 (0,93 %/a, 2020–2100,
+  // Meinshausen et al. 2020; der Versuch 1pctCO2 der CMIP6, Eyring et al. 2016, 1 %/a), danach fällt der Überschuss: 70 % mit dem Ozean in ~2 ka, der Rest mit der Verwitterung in ~100 ka (Archer
+  // et al. 2009: 20–35 % bleiben nach 2–20 ka). Die Erwärmung folgt dem Logarithmus (je Verdopplung): auf der Rampe die transiente
+  // Antwort TCR 1,8 K, danach strebt sie mit der Zeitkonstante des tiefen Ozeans (~300 a, Held et al. 2010) zur Gleichgewichts-Antwort
+  // ECS 3,0 K (IPCC AR6, Forster et al. 2021: TCR 1,8 [1,4–2,2], ECS 3 [2,5–4]). Das Meer steigt semi-empirisch mit 3,4 mm/a je K über
+  // dem Ausgang (Rahmstorf 2007), höchstens bis zur Verpflichtung 2,3 m je K (Levermann et al. 2013). Vor der Gegenwart 0 — die
+  // Geschichte bleibt Bit für Bit. → { dT (K), meerM (Erd-m), co2 (× Ausgang) }; die Wärme reist als Strahlungs-Antrieb −B·dT in die
+  // Bilanz (klimaStrahlung), das Eis der Pole verstärkt sie dort.
+  const TREIBHAUS = Object.freeze({ zielK: 2, zielA: 100, faktorMax: 4, tcrK: 1.8, ecsK: 3.0, tiefA: 300, ozeanA: 2000, ozeanAnteil: 0.7, gesteinA: 1e5,
+    meerMmJeAK: 3.4, meerMJeK: 2.3, sperreCo2: 300 / 280 });
+  const TH_LEER = Object.freeze({ dT: 0, meerM: 0, co2: 1 });
+  function treibhausDrift(jahre) {
+    if (!(jahre > 0)) return TH_LEER;
+    const T = TREIBHAUS, LN2 = kln(2), lnRate = LN2 * T.zielK / (T.tcrK * T.zielA), rampe = kln(T.faktorMax) / lnRate;
+    const dTbei = (t) => {
+      if (t <= rampe) return T.tcrK * t * lnRate / LN2;
+      const d = t - rampe, c = 1 + (T.faktorMax - 1) * (T.ozeanAnteil * kexp(-d / T.ozeanA) + (1 - T.ozeanAnteil) * kexp(-d / T.gesteinA));
+      return (kln(c) / LN2) * (T.ecsK - (T.ecsK - T.tcrK) * kexp(-d / T.tiefA));
+    };
+    // das Integral der Wärme über die Jahre (Simpson, 64 Schritte; jenseits von 10 ka trägt die Decke 2,3 m/K)
+    const n = 64, h = jahre / n; let s = dTbei(0) + dTbei(jahre);
+    for (let i = 1; i < n; i++) s += (i & 1 ? 4 : 2) * dTbei(i * h);
+    const dT = dTbei(jahre), int = (s * h) / 3, steig = (T.meerMmJeAK / 1000) * int, deckel = T.meerMJeK * dT;
+    const d = jahre - rampe;
+    const co2 = jahre <= rampe ? kexp(jahre * lnRate) : 1 + (T.faktorMax - 1) * (T.ozeanAnteil * kexp(-d / T.ozeanA) + (1 - T.ozeanAnteil) * kexp(-d / T.gesteinA));
+    return { dT, meerM: steig < deckel ? steig : deckel, co2 };
+  }
   function planetKlimaGlobal(plan, zeitMa) {
     if (!plan || !plan.koerper) throw new Error('planetKlimaGlobal: plan fehlt (K10)');
     abschnittIndex(plan, zeitMa);
@@ -2424,8 +2453,19 @@
     // höchstens die der Erde heute: die Eichung (−130 m, −6,1 K) reicht bis zu ihr, darüber trägt keine Quelle das Maß (Neigung 0 mit
     // der Kappe bis 59,7°: × 4,6 vorher, das Glazial lief mit der Eis-Albedo davon)
     const kappe = KAPPE_ERDE || (KAPPE_ERDE = 1 - klimaStrahlung(PLANET_ERDE, 0, 0, 1, 0).xs), K0 = klimaStrahlung(kp, zeitMa, 0, 1, 0), fk = (1 - K0.xs) / kappe;
-    const meerGlazialM = (fk < 1 ? fk : 1) * eisMeerM(EIS_BAHN.mJeEinheit * (eisZustand(kb, tKa) - kb.y0));
-    const glazial = meerGlazialM / EIS_BAHN.meerLgmM, dA = EIS_BAHN.glazialWm2 * glazial;
+    // die Treibhaus-Drift nach der Gegenwart (treibhausDrift): solange ihr CO₂ über 300/280 ppm steht, wächst kein Eis über das von
+    // heute (Ganopolski, Winkelmann & Schellnhuber 2016: die Vereisung beginnt nur unter der Schwelle aus Einstrahlung und CO₂ — schon
+    // 500 Gt C schieben die nächste um 50–100 ka)
+    const TH = treibhausDrift(zeitMa * 1e6), eisRoh = (fk < 1 ? fk : 1) * eisMeerM(EIS_BAHN.mJeEinheit * (eisZustand(kb, tKa) - kb.y0));
+    const meerGlazialM = TH.co2 > TREIBHAUS.sperreCo2 && eisRoh < 0 ? 0 : eisRoh;
+    const glazial = meerGlazialM / EIS_BAHN.meerLgmM, dA0 = EIS_BAHN.glazialWm2 * glazial;
+    // ihr Antrieb in derselben Bilanz wie das Eis der Bahn: TCR und ECS sind Antworten des GANZEN Klimas (mit dem Eis der Pole) — der
+    // Antrieb wird einmal an der Antwort der Bilanz geeicht, sodass das Mittel des Planeten um genau dT steigt (das Eis verteilt sie)
+    let dA = dA0;
+    if (TH.dT !== 0) {
+      const Ka = klimaStrahlung(kp, zeitMa, dEps, flussE, dA0), Kb = klimaStrahlung(kp, zeitMa, dEps, flussE, dA0 - KLIMA.olrB * TH.dT);
+      dA = dA0 - KLIMA.olrB * TH.dT * TH.dT / (Kb.T0 - Ka.T0);
+    }
     const K = dEps !== 0 || flussE !== 1 || dA !== 0 ? klimaStrahlung(kp, zeitMa, dEps, flussE, dA) : K0, neigung = kp.neigungRad + dEps, h = hadleyMass(kp, plan.R, K, neigung);
     const E = HADLEY_ERDE || (HADLEY_ERDE = hadleyMass(PLANET_ERDE, PLANET_ERDE.radiusKm, klimaStrahlung(PLANET_ERDE, 0, 0, 1, 0), PLANET_ERDE.neigungRad));
     // das Verhältnis zur Kante der Erde (am Körper der Erde x/x = 1 genau: die Heimat steht Bit für Bit)
@@ -2437,6 +2477,7 @@
       eisBreite: K.xs >= 1 ? HALBPI : katan2(K.xs, Math.sqrt(1 - K.xs * K.xs)), eisX: K.xs,
       zellBreite, zellen, deltaH: K.dH,
       neigung, exzentrizitaet: b[1], perihel: b[2], dPraez, insolation65N: EIS_BAHN.s0 * kp.sternFluss * juniQ(kb, tKa), meerGlazialM, glazial,
+      treibhausK: TH.dT, meerTreibhausM: TH.meerM, co2Faktor: TH.co2,
     });
     M.klimaG.set(zeitMa, G); return G;
   }
@@ -3291,6 +3332,11 @@
     for (const f of ORT_DELTA_WETTER) d.wetter[f] = o.wetter[f] - a.wetter[f];
     for (const f of ORT_WUCHS) d.wuchs[f] = a.wuchs[f] > 0 ? o.wuchs[f] / a.wuchs[f] : 1;
     d.eis = { zeit: o.eis.zeit - a.eis.zeit };
+    // DIE KRATER DER KACHEL (Karte 2 planet.geologie.einschlag#1): jeder lebende Krater, dessen Auswurf die Kachel des Orts berührt
+    // (`planetKrater`, Radius `KRATER.kachelKm`) — die Form in Metern der Welt um den Ort (x Ost, z Süd); Leser: gelaende-core
+    // `kraterY` an der Höhe jeder Reise-Welt (der Anker trägt keinen: die Heimat liest den Planeten nie)
+    d.krater = planetKrater(S.plan, breite, laenge, S.zeitMa, KRATER.kachelKm).map((k) => ({ x: k.x, z: k.z, dM: k.dM, tiefeM: k.tiefeM,
+      randM: k.randM, bergM: k.bergM, komplex: k.komplex ? 1 : 0 }));
     o.delta = d; return o;
   }
   // ortRoh liest den Anker der Heimat `hp`, den sein Aufrufer am Schlüssel des Ort-Gesetzes fand (planetOrt, ortAnkerRoh)
@@ -3332,7 +3378,10 @@
     // das Meer der Zeit: das Becken (meerKm, 10-Ma-Fächer) und das Eis der Bahn (planetKlimaGlobal meerGlazialM, Erd-Meter) — beide in der
     // Stauchung des Ort-Gesetzes; heute ist das Eis 0 (dieselben Bytes)
     const G = planetKlimaGlobal(plan, S.zeitMa);
-    o.meer = { waterLevelM: -og.meerUnterBasisM + sv * (S.meerKm - S0.meerKm) * 1000 + sv * G.meerGlazialM };
+    // das Meer der Jahre: der Anstieg der Treibhaus-Drift (G.meerTreibhausM) in derselben Summe; `versatzErdM` ist das Meer der Zeit über
+    // dem der Scheibe in Erd-Metern — die Küste der Zeit liest es (planetKuesteDerZeit)
+    const versatz = G.meerGlazialM + G.meerTreibhausM;
+    o.meer = { waterLevelM: -og.meerUnterBasisM + sv * (S.meerKm - S0.meerKm) * 1000 + sv * versatz, versatzErdM: versatz };
     // der Jahres-Gang am Meer: die Luft zum Sonnen-Hoch und zum Sonnen-Tief der Halbkugel. „Sommer“ ist die WÄRMERE der beiden und
     // trägt ihre Phase — wo die Winter-Advektion die Spanne dreht (Tropen, roh bis −0,39 K), liegt der Sommer des Orts im Sonnen-Tief
     const tHoch = K.tSommerC + KLIMA.lapse * hk, tTief = K.tWinterC + KLIMA.lapse * hk, warmHoch = tHoch >= tTief;
@@ -3546,6 +3595,16 @@
     return { orte, inklinationAbwGrad: abw, deklinationen: D.size, ovalMinGrad: oMax > 0 ? oMin : NaN, ovalMaxGrad: oMax > 0 ? oMax : NaN, kompassPolAbwGrad: nadel };
   }
 
+  // DIE KÜSTE DER ZEIT (Karte 2 planet.zeit.klimageschichte#1–#2): das Meer der Zeit steht um `versatzErdM` (Eis der Bahn + Treibhaus,
+  // planetOrt `meer.versatzErdM`) über dem der Scheibe; die Wasserlinie wandert längs des mittleren Hangs zwischen Ort und Küste
+  // (Höhe ÷ Abstand) — Rückzug = Δh ÷ Neigung (die Bilanz der Überflutung, der Rahmen der Bruun-Regel, Bruun 1962). Land heißt: über
+  // dem Meer der Zeit; ein Schelf unter einem gefallenen Meer wird Land (die Landbrücke der Kaltzeit). → { land, kuesteKm }
+  function planetKuesteDerZeit(hoeheM, kuesteKm, versatzErdM) {
+    if (!Number.isFinite(hoeheM) || !Number.isFinite(kuesteKm) || !Number.isFinite(versatzErdM)) throw new Error('planetKuesteDerZeit: Höhe, Küste oder Versatz fehlt (K10)');
+    const h = hoeheM - versatzErdM;
+    return { land: h > 0, kuesteKm: hoeheM !== 0 ? kuesteKm * h / hoeheM : kuesteKm };
+  }
+
   // ── DIE WÄRME DER SEE IN JAHREN (für den Regen der Fernwirkung `wetterAt` und die Bleiche der Riffe) ───────────────────────────────
   // Die Schwingung des größten Beckens: ein ONI-artiger Index aus drei Schwingern der Saat mit Perioden 2–7 Jahre (NOAA: El Niño kehrt
   // alle 2–7 Jahre wieder), Streuung 0,8 K (ONI 1950–2020, NOAA CPC; Schwelle El Niño ≥ +0,5 K, La Niña ≤ −0,5 K über drei Monate),
@@ -3598,6 +3657,129 @@
     return { indexK: meerIndex(s, jahr), hotspotsK: hot };
   }
 
+  // ── DER EINSCHLAG (Karte 2 planet.geologie.einschlag#1, #2): die Population der Krater als Funktion von Saat, Ort und Zeit ──────
+  // DIE RATE: N(≥ 20 km) = 0,36·10⁻¹⁴ je km² und Jahr (Grieve & Dence 1979, Nordamerika), N(> D) ∝ D^−2 (S3) — N(≥ 1 km) ≈ 1,4·10⁻¹²;
+  // die Luft zerreißt jeden Stein unter 50 m (nur das Eisen, 5 % der Körper, erreicht den Boden: Melosh & Collins 2005, Meteor
+  // Crater), und kein Krater unter 100 m zählt. DAS ERHALTEN: Abtrag und Füllung tragen Tiefe und Rand in τ = d₀/E ab
+  // (E 30 m/Ma auf einer nassen Welt, Milliman & Syvitski 1992: 20–60; trocken 0,3 m/Ma), die Form schwindet linear mit dem Alter —
+  // ein Krater von 1 km steht ≈ 6,5 Ma. DIE FORM (Pike 1977): einfach d = 0,196·D^1,01, Rand 0,036·D^1,01 (km), innen die Parabel,
+  // außen die Decke des Auswurfs h_r·(r/R)^−3 (McGetchin et al. 1973) bis 3 R; über dem Übergang 3,2 km·9,81/g (Pike 1980) der
+  // komplexe Krater: flacher Boden, d ∝ D^0,301, der Zentralberg 0,0049·D^1,297 (Hale & Grieve 1982). DIE ENERGIE (Pi-Skalierung,
+  // Collins, Melosh & Marcus 2005): D_tc = 1,161·(ρi/ρt)^⅓·L^0,78·v^0,44·g^−0,22·sin^⅓θ, einfach D = 1,25·D_tc, komplex
+  // D = 1,17·D_tc^1,13 / D_c^0,13 — Meteor Crater (40 m Eisen, 12 km/s; Melosh & Collins 2005) 1 190 m, Ries (1,5 km Stein, 20 km/s;
+  // Stöffler et al. 2013) 24 km, Chicxulub (17 km, 12 km/s, 60°; Collins et al. 2020) 180 km. Die Population lebt in Zellen je
+  // Größen-Klasse (Kante 1/√λ: ≈ ein Krater je Zelle und Lebenszeit) und Zeit-Schlitzen der Länge τ — ein Ort fragt nur die Zellen
+  // seiner Kachel (`kachelKm`), nie alle Krater des Planeten.
+  const KRATER = Object.freeze({
+    n20JeKm2A: 0.36e-14, steigung: 2, dMinM: 100, klassen: 11, uebergangKm: 3.2,
+    tiefeA: 0.196, tiefeB: 1.01, randA: 0.036, randB: 1.01, komplexB: 0.301, bergA: 0.0049, bergB: 1.297, bodenAnteil: 0.4,
+    auswurfR: 3, luftLM: 50, eisenAnteil: 0.05, abtragNassMJeMa: 30, abtragTrockenMJeMa: 0.3, kachelKm: 16,
+    vKmS: 20, rhoImpaktor: 2700, rhoZiel: 2500, winkelGrad: 45,
+    vorbilder: Object.freeze([
+      Object.freeze({ name: 'Meteor Crater', lM: 40, vKmS: 12, rho: 7800, winkelGrad: 45, dM: 1190 }),
+      Object.freeze({ name: 'Ries', lM: 1500, vKmS: 20, rho: 2700, winkelGrad: 45, dM: 24000 }),
+      Object.freeze({ name: 'Chicxulub', lM: 17000, vKmS: 12, rho: 2700, winkelGrad: 60, dM: 180000 }),
+    ]),
+  });
+  const potenz = (x, p) => kexp(p * kln(x));
+  // die Form eines frischen Kraters vom Durchmesser D (m) auf dem Körper der Schwere g: Tiefe (Rand bis Boden), Rand, Zentralberg (m)
+  function kraterForm(D, g) {
+    const K = KRATER, dk = D / 1000, uk = K.uebergangKm * PLANET_ERDE.g / g;
+    if (dk <= uk) return { tiefeM: 1000 * K.tiefeA * potenz(dk, K.tiefeB), randM: 1000 * K.randA * potenz(dk, K.randB), bergM: 0, komplex: false };
+    const du = 1000 * K.tiefeA * potenz(uk, K.tiefeB);
+    return { tiefeM: du * potenz(dk / uk, K.komplexB), randM: 1000 * K.randA * potenz(dk, K.randB),
+      bergM: Math.min(0.8 * du * potenz(dk / uk, K.komplexB), 1000 * K.bergA * potenz(dk, K.bergB)), komplex: true };
+  }
+  // der Krater eines Einschlags (Pi-Skalierung): L Durchmesser des Körpers (m), v km/s, ρ, Winkel (Grad), g → D (m), E (Mt TNT)
+  function kraterAusEinschlag(lM, vKmS, rho, winkelGrad, g) {
+    const K = KRATER, v = vKmS * 1000;
+    const dtc = 1.161 * potenz(rho / K.rhoZiel, 1 / 3) * potenz(lM, 0.78) * potenz(v, 0.44) * potenz(g, -0.22) * potenz(ksin(winkelGrad * PI / 180), 1 / 3);
+    const dc = 1000 * K.uebergangKm * PLANET_ERDE.g / g;
+    const D = 1.25 * dtc <= dc ? 1.25 * dtc : 1.17 * potenz(dtc, 1.13) / potenz(dc, 0.13);
+    const masse = rho * PI * lM * lM * lM / 6;
+    return { dM: D, energieMt: 0.5 * masse * v * v / 4.184e15 };
+  }
+  // die Gegenrichtung (für die Population): der Körper, der den Krater D schlug (Bisektion in log L) — Stein mit v und ρ der Tafel,
+  // unter dem Filter der Luft Eisen (ρ 7 800, 12 km/s wie Meteor Crater)
+  function einschlagAusKrater(D, g, eisen) {
+    const K = KRATER, v = eisen ? 12 : K.vKmS, rho = eisen ? 7800 : K.rhoImpaktor;
+    let lo = -4, hi = 12;
+    for (let i = 0; i < 48; i++) { const m = (lo + hi) / 2; if (kraterAusEinschlag(kexp(m), v, rho, K.winkelGrad, g).dM < D) lo = m; else hi = m; }
+    const lM = kexp((lo + hi) / 2);
+    return { lM, energieMt: kraterAusEinschlag(lM, v, rho, K.winkelGrad, g).energieMt };
+  }
+  // die Klassen der Population eines Körpers (Memo je Plan): Durchmesser [D, 2D), Lebenszeit τ (Ma), Dichte λ (je km² über τ), Zelle (km)
+  function kraterKlassen(plan) {
+    const M = memoVon(plan); if (M.kraterKlassen) return M.kraterKlassen;
+    const K = KRATER, kp = plan.koerper;
+    if (!(kp.g > 0) || !Number.isFinite(kp.wasserKm)) throw new Error('planetKrater: der Körper trägt keine Schwere oder kein Wasser');
+    const abtrag = kp.wasserKm > 0 ? K.abtragNassMJeMa : K.abtragTrockenMJeMa, out = [];
+    for (let b = 0; b < K.klassen; b++) {
+      const D = K.dMinM * (1 << b), mitte = D * Math.SQRT2;
+      const rate = K.n20JeKm2A * (potenz(20000 / D, K.steigung) - potenz(10000 / D, K.steigung));
+      const luft = kp.wasserKm > 0 && einschlagAusKrater(mitte, kp.g).lM < K.luftLM ? K.eisenAnteil : 1;
+      const tauMa = kraterForm(mitte, kp.g).tiefeM / abtrag, lambda = rate * luft * tauMa * 1e6;
+      out.push({ b, D, tauMa, lambda, eisen: luft < 1, zelleKm: Math.max(4 * 2 * D / 1000, 1 / Math.sqrt(lambda)) });
+    }
+    return (M.kraterKlassen = out);
+  }
+  function kraterPoisson(mu, u) { let n = 0, p = kexp(-mu), s = p; while (u > s && n < 64) { n++; p *= mu / n; s += p; } return n; }
+  // DIE KRATER EINER KACHEL: jeder lebende Krater (zur Zeit `zeitMa`), dessen Auswurf die Scheibe vom Radius `radiusKm` um den Ort
+  // berührt — [{ x, z } (m, x Ost, z Süd vom Ort), dM, alterMa, frisch (1 neu … 0 abgetragen), tiefeM, randM, bergM, komplex,
+  // breite, laenge (rad), impaktorM, energieMt]
+  function planetKrater(plan, breite, laenge, zeitMa, radiusKm) {
+    if (![breite, laenge, zeitMa, radiusKm].every(Number.isFinite)) throw new Error('planetKrater: Ort, Zeit oder Radius ist keine Zahl');
+    const R = plan.koerper.radiusKm, g = plan.koerper.g, out = [], cb = Math.max(1e-3, kcos(breite)), zweiPi = 2 * PI;
+    const lOrt = laenge - zweiPi * Math.floor(laenge / zweiPi);
+    for (const C of kraterKlassen(plan)) {
+      const c = C.zelleKm, reichKm = radiusKm + KRATER.auswurfR * C.D / 1000, s0 = Math.floor(zeitMa / C.tauMa);
+      const i0 = Math.floor((breite * R - reichKm) / c), i1 = Math.floor((breite * R + reichKm) / c);
+      for (let iy = i0; iy <= i1; iy++) {
+        const phiZ = (iy + 0.5) * c / R;
+        if (Math.abs(phiZ) > PI / 2) continue;
+        // die Zeile der Zellen: ncol Spalten gleicher Fläche um den Breitenkreis (die Spalte wickelt an der Datumsgrenze)
+        const ncol = Math.max(1, Math.floor(zweiPi * R * kcos(phiZ) / c)), w = zweiPi / ncol, weit = reichKm / (R * cb);
+        let j0 = Math.floor((lOrt - weit) / w), j1 = Math.floor((lOrt + weit) / w);
+        if (j1 - j0 + 1 >= ncol) { j0 = 0; j1 = ncol - 1; }
+        for (let jx = j0; jx <= j1; jx++) {
+          const ix = ((jx % ncol) + ncol) % ncol;
+          for (let s = s0 - 1; s <= s0; s++) {
+            const A = Math.imul(C.b + 1, 0x632be5ab) ^ Math.imul(s, 0x2545f491), n = kraterPoisson(C.lambda * c * c, planetZufall(plan.k, A, iy, ix));
+            for (let j = 0; j < n; j++) {
+              const z = (f) => planetZufall(plan.k, A ^ Math.imul(j * 8 + f + 1, 0x27d4eb2f), iy, ix);
+              const alter = zeitMa - (s + z(1)) * C.tauMa;
+              if (!(alter >= 0 && alter < C.tauMa)) continue;
+              const phi = (iy + z(2)) * c / R, D = C.D / Math.sqrt(1 - z(4) * 0.75);
+              if (Math.abs(phi) > PI / 2) continue;
+              let dl = (ix + z(3)) * w - laenge; dl -= zweiPi * Math.floor((dl + PI) / zweiPi);
+              const x = R * 1000 * cb * dl, zs = -R * 1000 * (phi - breite);
+              if (Math.sqrt(x * x + zs * zs) > radiusKm * 1000 + KRATER.auswurfR * D / 2) continue;
+              const F = kraterForm(D, g), frisch = 1 - alter / C.tauMa, E = einschlagAusKrater(D, g, C.eisen);
+              out.push({ x, z: zs, dM: D, alterMa: alter, frisch, tiefeM: F.tiefeM * frisch, randM: F.randM * frisch, bergM: F.bergM * frisch,
+                komplex: F.komplex, breite: phi, laenge: laenge + dl, impaktorM: E.lM, energieMt: E.energieMt });
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+  // DER NÄCHSTE NAPF (der Satz `krater`): je Klasse die Zellen in Ringen um den Ort (50 km, verdoppelt bis `maxKm`) — der nächste
+  // einfache Krater, frisch ≥ `wahl.frischMin`, Durchmesser ≥ `wahl.dMinM`, Tiefe ≤ `wahl.tiefeMaxM` (was der Boden der Welt trägt)
+  function planetKraterNaechst(plan, breite, laenge, zeitMa, maxKm, wahl) {
+    if (!wahl || ![wahl.frischMin, wahl.dMinM, wahl.tiefeMaxM].every(Number.isFinite)) throw new Error('planetKraterNaechst: die Wahl fehlt');
+    let best = null;
+    for (let r = 50; r <= maxKm && !best; r *= 2)
+      for (const k of planetKrater(plan, breite, laenge, zeitMa, r))
+        if (k.frisch >= wahl.frischMin && !k.komplex && k.dM >= wahl.dMinM && k.tiefeM <= wahl.tiefeMaxM &&
+          (!best || k.x * k.x + k.z * k.z < best.x * best.x + best.z * best.z)) best = k;
+    return best;
+  }
+  // S2 DIE ENERGIE: die Abweichung des Gesetzes von den Vorbildern (Prozent, je Vorbild) auf der Schwere der Erde
+  function kraterVorbildAbw() {
+    return KRATER.vorbilder.map((v) => ({ name: v.name, dM: kraterAusEinschlag(v.lM, v.vKmS, v.rho, v.winkelGrad, PLANET_ERDE.g).dM, sollM: v.dM }))
+      .map((r) => Object.assign(r, { abwProzent: 100 * (r.dM - r.sollM) / r.sollM }));
+  }
   function scheibeBytes(S) {
     let n = 0; for (const key of ['sw', 'sm', 'sr', 'sAus', 'sgrp', 'qS', 'pz', 'pom', 'rho', 'nbStart', 'nbList', 'ketten', 'kettenIdx', 'nahtAmp', 'randTafel', 'zKopf', 'zListe', 'zLB', 'zF', 'kKopf', 'kAnz', 'kListe', 'sKopf', 'sListe', 'paarTafel', 'paarZeilen']) if (S[key]) n += S[key].byteLength;
     return n + 128;
@@ -3609,7 +3791,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA, sternEpoche,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),

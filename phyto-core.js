@@ -1775,7 +1775,80 @@
     // (Anteil des Achsen-Zuschlags), ±`drehung` rad um die eigene Achse und ±`laenge` Länge, gewürfelt aus dem Ort
     // (kein rnd()-Zug: L0 und L2 bleiben dasselbe Individuum). Die Drehung rechnet als Reihe (plattformgleich, kein
     // sin/cos auf dem Würfel).
-    const BLUETEN_BLATT = { potenz: 1.6, grundBis: 0.38, biegen: 0.35, neigung: 0.45, drehung: 0.4, laenge: 0.14 };
+    const BLUETEN_BLATT = { grundBis: 0.38, biegen: 0.35, neigung: 0.45, drehung: 0.4, laenge: 0.14 };
+
+    // DAS SAFTMAL (karte2.erleben.kopplung.wahrnehmung#3, Wuchs): das Mal am Grund der Blüte entsteht aus dem Sinn ihres Bestäubers.
+    // DER SINN DER BIENE: drei Rezeptoren mit dem Gipfel bei 344 · 436 · 544 nm (Peitsch et al. 1992), ihre Empfindlichkeit die
+    // A1-Schablone (Govardovskii et al. 2000, α- und β-Bande) an den Wellenlängen der sRGB-Primärfarben (611 · 549 · 464 nm) und dem
+    // UV der Blüte (360 nm); die Erregung E = q/(q + 1) gegen das Laub (von-Kries-Anpassung an `laub`), der Ort im Farb-Sechseck
+    // x = √3/2 · (E_G − E_UV), y = E_B − (E_UV + E_G)/2, der Abstand ist der Kontrast (Chittka 1992). DER BESTÄUBER: eine Blüte, die
+    // der Biene vor dem Laub nicht leuchtet (Kontrast unter `schwelle` ohne UV — das „bienenschwarze“ Rot), ist eine Vogelblume
+    // (Chittka & Waser 1997): sie trägt kein Mal (ihr Grund ist ihr Blatt). DAS MAL der Bienenblume: der Rand spiegelt UV (`uvRand`),
+    // der Grund schluckt es (`uvGrund`) — das Bullauge, das häufigste UV-Muster der Blüten (Koski & Ashman 2014, Functional Ecology
+    // 28:868; UV-Muster tragen 25–35 % der Bedecktsamer) —, und die sichtbare Farbe des Grunds ist unter den Pigmenten `male` (das
+    // Gelb der Carotinoide: Vergissmeinnicht, Veilchen; das verdichtete Anthocyan der eigenen Farbe: Fingerhut) die, deren Kontrast
+    // zum Rand im Sechseck der Biene am größten ist. Ein Mal unter `schwelle` (0,1 Einheiten, die Unterscheidungs-Schwelle der Biene
+    // ohne Strafe-Lernen: Dyer & Chittka 2004) zählt nicht. Leser: die Blüte der Foundry (`grund` des Blütenblatts), der Bestäuber
+    // (tetrapoda `bestaeuberBesuch`), der Nerv der Streu (`_saftmalSprosse`).
+    const SAFTMAL_GESETZ = Object.freeze({
+        rezeptoren: Object.freeze([344, 436, 544]),
+        primaer: Object.freeze([611, 549, 464]),
+        uvNm: 360,
+        laub: Object.freeze({ rgb: Object.freeze([0.078, 0.195, 0.027]), uv: 0.04 }),
+        uvRand: 0.3,
+        uvGrund: 0.03,
+        schwelle: 0.1,
+        male: Object.freeze({ gelb: Object.freeze([0.888, 0.565, 0.023]), dicht: 2.2 }),
+    });
+    function _bieneSchablone(lm, l) {
+        const x = lm / l,
+            a = 0.8795 + 0.0459 * Math.exp(-((lm - 300) * (lm - 300)) / 11940);
+        const alpha =
+            1 / (Math.exp(69.7 * (a - x)) + Math.exp(28 * (0.922 - x)) + Math.exp(-14.9 * (1.104 - x)) + 0.674);
+        const lb = 189 + 0.315 * lm,
+            bb = -40.5 + 0.195 * lm;
+        return alpha + 0.26 * Math.exp(-((l - lb) / bb) * ((l - lb) / bb));
+    }
+    let _bieneM = null;
+    function _bieneOrt(rgb, uv) {
+        const G = SAFTMAL_GESETZ;
+        if (!_bieneM) {
+            const W = G.primaer.concat([G.uvNm]);
+            _bieneM = G.rezeptoren.map((lm) => W.map((l) => _bieneSchablone(lm, l)));
+            const L = G.laub;
+            _bieneM.laub = _bieneM.map((z) => z[0] * L.rgb[0] + z[1] * L.rgb[1] + z[2] * L.rgb[2] + z[3] * L.uv);
+        }
+        const E = _bieneM.map((z, i) => {
+            const q = (z[0] * rgb[0] + z[1] * rgb[1] + z[2] * rgb[2] + z[3] * uv) / _bieneM.laub[i];
+            return q / (q + 1);
+        });
+        return { x: (Math.sqrt(3) / 2) * (E[2] - E[0]), y: E[1] - 0.5 * (E[0] + E[2]) };
+    }
+    function _bieneAbstand(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+    // die Blüte der Farbe `rgb` (linear, 0 … 1) → { biene (die Biene ist ihr Bestäuber), saftmal (ihr Mal zählt für die Biene),
+    // grund (die sichtbare Farbe des Grunds, linear), kontrast (Rand ↔ Grund im Sechseck der Biene; die Vogelblume: 0), blume (die
+    // Blüte ↔ Laub ohne UV) }
+    function bluetenSaftmal(rgb) {
+        if (!(rgb && rgb.length === 3 && rgb.every((v) => v >= 0 && v <= 1)))
+            throw new Error("bluetenSaftmal: die Farbe der Blüte ist kein lineares Tripel 0 … 1");
+        const G = SAFTMAL_GESETZ,
+            blume = _bieneAbstand(_bieneOrt(rgb, G.uvGrund), _bieneOrt(G.laub.rgb, G.laub.uv));
+        if (blume < G.schwelle) return { biene: false, saftmal: false, grund: rgb.slice(), kontrast: 0, blume: blume };
+        const rand = _bieneOrt(rgb, G.uvRand),
+            dicht = rgb.map((v) => Math.pow(v, G.male.dicht));
+        const kg = _bieneAbstand(rand, _bieneOrt(G.male.gelb, G.uvGrund)),
+            kd = _bieneAbstand(rand, _bieneOrt(dicht, G.uvGrund));
+        const k = kg >= kd ? kg : kd;
+        return {
+            biene: true,
+            saftmal: k >= G.schwelle,
+            grund: kg >= kd ? G.male.gelb.slice() : dicht,
+            kontrast: k,
+            blume: blume,
+        };
+    }
 
     // DIE BLATT-UNTERSEITE (05.10.): die Spreite ist unten heller und matter als oben (Palisaden- gegen Schwamm-
     // Gewebe, die Behaarung) — und von unten gegen den Himmel scheint sie durch. Die Krone liest das über die
@@ -5343,6 +5416,62 @@
         if (p <= 0) return 1.01;
         return 0.5 + 0.5 * Math.cos(Math.PI * p);
     }
+    // DIE FERNWIRKUNG DES MEERS (planet.wetter.extreme#4, Telekonnektion: warmes Meer hier → Dürre dort): die Wärme des größten
+    // Beckens (planet-core `planetMeerWaerme`, ONI-artig, Streuung 0,8 K, Wiederkehr 2–7 a) verschiebt den Anteil der nassen Zeit
+    // um `quoteJeK` je K, gewogen mit cos(2π·q / `wellenM`) quer zum Zug der Fronten (q die Quer-Koordinate zur Grundrichtung der
+    // Saat): die Walker-Zelle steigt über dem warmen Wasser und sinkt eine halbe Welle (5 000 km) weiter — dort fehlt der Regen,
+    // den die Zunge hier bringt (Bjerknes 1969; Peru nass, Australien trocken). Band: ENSO trägt 50 % der Varianz des Regens im
+    // Kern (Hendon 2003: Niño-3.4 ↔ Indonesien, nach Aldrian & Susanto 2003), ein Viertel am Rand (McBride & Nicholls 1983, Ost-
+    // Australien im Frühling); starke Jahre verschieben den Regen im Kern um ± 50 % (Indonesien 1997). Gemessen (100 Saaten × 30
+    // Jahre, je Jahr 20 Takte des Wetter-Zugs): der Index trägt im Bauch der Welle r 0,53 (28 % der Jahres-Varianz), die zehn
+    // wärmsten Jahre von 100 regnen dort 1,5–1,7 ×, die zehn kältesten 0,2–0,45 × so viel wie ohne Meer.
+    // Der Index ist der der Woche (das ONI ist ein Monats-Mittel); gemerkt je Saat und Woche. Leser: `wetterStufen`.
+    var MEER_FERNE = Object.freeze({ wellenM: 10000000, quoteJeK: 0.2, wochen: 52 });
+    var _meerMerk = { saat: null, woche: NaN, indexK: 0 };
+    function meerIndexK(saat, jahr) {
+        var wo = Math.floor(jahr * MEER_FERNE.wochen);
+        if (_meerMerk.saat === saat && _meerMerk.woche === wo) return _meerMerk.indexK;
+        var P = globalThis.__planetCore;
+        if (!P || typeof P.planetMeerWaerme !== "function")
+            throw new Error(
+                "wetterAt: das Jahr der Welt ohne planet-core (`planetMeerWaerme`) — der Wirt lädt planet-core.js vor dem Stamm"
+            );
+        var i = P.planetMeerWaerme(String(saat), (wo + 0.5) / MEER_FERNE.wochen, 0, 0).indexK;
+        _meerMerk.saat = saat;
+        _meerMerk.woche = wo;
+        _meerMerk.indexK = i;
+        return i;
+    }
+    function meerQuote(saat, x, z, jahr) {
+        if (!Number.isFinite(jahr)) throw new Error("wetterAt: das Jahr der Welt ist keine Zahl (" + jahr + ")");
+        var w = windSaat(saat),
+            q = x * Math.cos(w.t0) - z * Math.sin(w.t0);
+        return MEER_FERNE.quoteJeK * meerIndexK(saat, jahr) * Math.cos((2 * Math.PI * q) / MEER_FERNE.wellenM);
+    }
+    // DIE STUFEN DER FRONT AM ORT (die EINE Rechnung für `wetterAt` und `wetterNatur`): die Stufen der Heimat, das Δ des Orts
+    // (`wetterVersatz`) und — mit dem Jahr der Welt — die Fernwirkung des Meers auf den Regen (`meerQuote`: der Weg des Quantils
+    // der Front um das Δ des Anteils, wie `wetterVersatz`). Ohne `jahr` (das Labor, die Wache ohne Welt-Uhr) steht kein Meer.
+    function wetterStufen(saat, x, z, ort, jahr, o) {
+        var st = WIND_FELD.front.stufen;
+        o.sturm = st.sturm;
+        o.regen = st.regen;
+        o.nebel = st.nebel;
+        if (ort) {
+            var vs = wetterVersatz(ort);
+            o.sturm += vs.sturm;
+            o.regen += vs.regen;
+            o.nebel += vs.nebel;
+        }
+        if (jahr !== undefined) {
+            var d = meerQuote(saat, x, z, jahr),
+                V = frontVerteilung(),
+                a = frontAnteil(V, o.regen),
+                zq = Math.min(1, Math.max(0, a + d));
+            o.regen += frontQuantil(V, 1 - zq) - frontQuantil(V, 1 - a);
+        }
+        return o;
+    }
+    var _stufenAt = { sturm: 0, regen: 0, nebel: 0 };
     var _wetterVersatzJe = new WeakMap();
     function wetterVersatz(ort) {
         var vs = _wetterVersatzJe.get(ort);
@@ -5382,7 +5511,7 @@
     function lageZr(w, s) {
         return w.lage / (2 * Math.PI) - s / (WIND_FELD.front.zugMS * WETTER_LAGE.zyklusS);
     }
-    function wetterAt(saat, x, z, t, ort) {
+    function wetterAt(saat, x, z, t, ort, jahr) {
         if (!(Number.isFinite(x) && Number.isFinite(z) && Number.isFinite(t)))
             throw new Error("wetterAt: Ort und Zeit sind endlich (" + x + ", " + z + ", " + t + ")");
         var F = WIND_FELD.front;
@@ -5409,21 +5538,12 @@
         var f = pr.g + (pr.a * b) / sw;
         var feuchte =
             (0.5 + 0.5 * Math.sin((2 * Math.PI * s) / F.feuchteM + w.feuchte)) * (1 - bl * WETTER_LAGE.block.trocken);
-        var st = F.stufen;
-        var stSturm = st.sturm,
-            stRegen = st.regen,
-            stNebel = st.nebel;
-        if (ort) {
-            var vs = wetterVersatz(ort);
-            stSturm += vs.sturm;
-            stRegen += vs.regen;
-            stNebel += vs.nebel;
-        }
+        var S = wetterStufen(saat, x, z, ort, jahr, _stufenAt);
         var zeile = "klar";
-        if (f >= stSturm) zeile = "sturm";
-        else if (f >= stRegen) zeile = "regen";
-        else if (f >= st.bewoelkt) zeile = "bewoelkt";
-        else if (feuchte >= stNebel) zeile = "nebel";
+        if (f >= S.sturm) zeile = "sturm";
+        else if (f >= S.regen) zeile = "regen";
+        else if (f >= F.stufen.bewoelkt) zeile = "bewoelkt";
+        else if (feuchte >= S.nebel) zeile = "nebel";
         var p = lageDruck(ze);
         return {
             zeile: zeile,
@@ -5493,20 +5613,15 @@
         return Z;
     }
     // Die Natur am Ort: die Front (`wetterAt`) stetig über ihre Stufen — klar ↔ nebel über der Feuchte, dann bewoelkt · regen ·
-    // sturm über der Front-Stärke, je Schwelle ±kante weich (die Schwellen des Orts: `wetterVersatz`).
-    function wetterNatur(saat, x, z, t, ort, Z, o) {
-        var w = wetterAt(saat, x, z, t, ort);
+    // sturm über der Front-Stärke, je Schwelle ±kante weich (die Schwellen des Orts und des Meers: `wetterStufen`, eben in
+    // `wetterAt` gerechnet).
+    function wetterNatur(saat, x, z, t, ort, Z, o, jahr) {
+        var w = wetterAt(saat, x, z, t, ort, jahr);
         var st = WIND_FELD.front.stufen,
             k = WETTER_ORT.kante;
-        var stSturm = st.sturm,
-            stRegen = st.regen,
-            stNebel = st.nebel;
-        if (ort) {
-            var vs = wetterVersatz(ort);
-            stSturm += vs.sturm;
-            stRegen += vs.regen;
-            stNebel += vs.nebel;
-        }
+        var stSturm = _stufenAt.sturm,
+            stRegen = _stufenAt.regen,
+            stNebel = _stufenAt.nebel;
         var n = wxGlatt(stNebel - k, stNebel + k, w.feuchte);
         var s1 = wxGlatt(st.bewoelkt - k, st.bewoelkt + k, w.front);
         var s2 = wxGlatt(stRegen - k, stRegen + k, w.front);
@@ -5541,13 +5656,13 @@
     var _wxP = {},
         _wxQ = {},
         _wxZug = { d: 0, zahlt: 0, rp: 0, rq: 0 };
-    function wetterZug(saat, px, pz, t, ort, Z, E, H, g) {
+    function wetterZug(saat, px, pz, t, ort, Z, E, H, g, jahr) {
         var W = WETTER_ORT,
             gw = windGrund(saat),
             qx = px + gw.x * W.leeM,
             qz = pz + gw.z * W.leeM;
-        var rp = wetterNatur(saat, px, pz, t, ort, Z, _wxP).rain,
-            rq = wetterNatur(saat, qx, qz, t, ort, Z, _wxQ).rain,
+        var rp = wetterNatur(saat, px, pz, t, ort, Z, _wxP, jahr).rain,
+            rq = wetterNatur(saat, qx, qz, t, ort, Z, _wxQ, jahr).rain,
             T = H.feld.rain;
         if (E.hoehe) {
             var fp = wetterRelief(saat, px, pz, E.hoehe);
@@ -5562,7 +5677,8 @@
         _wxZug.rq = rq;
         return _wxZug;
     }
-    function wetterFeldAm(saat, x, z, t, ort, ein, aus) {
+    // `jahr`: das Jahr der Welt-Uhr (wie `wetterAt`) — mit ihm trägt der Regen des Felds die Fernwirkung des Meers (`wetterStufen`)
+    function wetterFeldAm(saat, x, z, t, ort, ein, aus, jahr) {
         if (!(Number.isFinite(x) && Number.isFinite(z) && Number.isFinite(t)))
             throw new Error("wetterFeldAm: Ort und Zeit sind endlich (" + x + ", " + z + ", " + t + ")");
         var E = ein || {},
@@ -5587,7 +5703,7 @@
         // IM EINGRIFF (g > 0; bis hierM[0] voll): die Kanäle laufen ins Feld des Eingriffs, der Regen ist die Natur am Hang plus der
         // Zug — im Kern das Wort am Hang, an jeder Uhr (das Lee zahlt, was es trägt, den Rest bringt die Front des Worts)
         if (g > 0) {
-            V = wetterZug(saat, x, z, t, ort, Z, E, H, g);
+            V = wetterZug(saat, x, z, t, ort, Z, E, H, g, jahr);
             for (i = 0; i < WX_KANAELE.length; i++) {
                 var c = WX_KANAELE[i];
                 o[c] = _wxP[c] + (H.feld[c] - _wxP[c]) * g;
@@ -5599,7 +5715,7 @@
             o.hier = g;
             return o;
         }
-        wetterNatur(saat, x, z, t, ort, Z, o);
+        wetterNatur(saat, x, z, t, ort, Z, o, jahr);
         if (E.hoehe) o.rain = Math.min(1, o.rain * wetterRelief(saat, x, z, E.hoehe));
         if (!H) return o;
         // IM LEE: der Partner p = (x, z) − leeM windab liegt im Eingriff — hier fehlt, was er zog
@@ -5608,7 +5724,7 @@
             pz = z - gw.z * W.leeM;
         var gp = 1 - wxGlatt(W.hierM[0], W.hierM[1], Math.hypot(px - H.x, pz - H.z));
         if (gp > 0) {
-            V = wetterZug(saat, px, pz, t, ort, Z, E, H, gp);
+            V = wetterZug(saat, px, pz, t, ort, Z, E, H, gp, jahr);
             o.lee = o.rain > 0 ? V.zahlt / o.rain : 0;
             o.rain = V.rq - V.zahlt;
         }
@@ -8754,7 +8870,9 @@
         WIND_FELD: WIND_FELD, // wetter.K5 · K1 — der Wind am Ort in m/s und die Front
         windRichtung: windRichtung, // wetter.K5 — DIE EINE Wind-Richtung (Saat, Zeit)
         windGrund: windGrund, // wetter.K1 — die Grundrichtung, mit der die Fronten ziehen
-        wetterAt: wetterAt, // wetter.K1 — DAS Wetter am Ort (Saat, Ort, Zeit) → Zeile von WX_GESETZ
+        wetterAt: wetterAt, // wetter.K1 — DAS Wetter am Ort (Saat, Ort, Zeit, Δ des Orts, Jahr) → Zeile von WX_GESETZ
+        MEER_FERNE: MEER_FERNE, // planet.wetter.extreme#4 — die Fernwirkung des Meers auf den Regen (Walker-Welle, Quote je K)
+        wetterMeerIndexK: meerIndexK, // der Index des Beckens der Woche, den `wetterAt` liest (planet-core `planetMeerWaerme`)
         WETTER_LAGE: WETTER_LAGE, // planet.wetter.lagen#2 — der Durchzug: Phase, Front-Stärke, Druck, Drehung
         lageWaerme: lageWaerme, // planet.wetter.extreme#2 — die Wärme der Luftmasse des Blocks (K) an Ort und Uhr
         WETTER_ORT: WETTER_ORT, // wetter-am-ort — das Maß des Felds am Ort (Kante, Eingriff, Lee, Relief, Profil, Mäander)
@@ -8787,7 +8905,9 @@
         BLATT_ATLAS_WEIDE: BLATT_ATLAS_WEIDE, // der Atlas-Steckbrief der Weiden-Zelle (Integration 05.10.)
         BLATT_ATLAS_GROSS: BLATT_ATLAS_GROSS, // der Atlas-Steckbrief der Großblatt-Zelle (05.10.)
         WEDEL_ZWEIG: WEDEL_ZWEIG, // der Wedel der Wedel-Zelle (Pixel-Maße des Malers, S3 09.10.)
-        BLUETEN_BLATT: BLUETEN_BLATT, // das Blütenblatt: Saftmal-Grund, Rückbiegung, Würfel je Blatt (05.10.)
+        BLUETEN_BLATT: BLUETEN_BLATT, // das Blütenblatt: Grund-Verlauf, Rückbiegung, Würfel je Blatt (05.10.)
+        SAFTMAL_GESETZ: SAFTMAL_GESETZ, // erleben.kopplung.wahrnehmung#3 — das Saftmal aus dem Sinn der Biene (Farb-Sechseck)
+        bluetenSaftmal: bluetenSaftmal,
         BLATT_UNTERSEITE: BLATT_UNTERSEITE, // die hellere, mattere Blatt-Unterseite — Labor-Shader und Welt-Stoff (05.10.)
         BIRKEN_RINDE: BIRKEN_RINDE, // die papierene Rinde: Lentizellen-Zeilen, Fuß-Borke, Zweig-Rinde (05.10.)
         RINDEN_GITTER: RINDEN_GITTER, // das Gitter-Gesetz der Rinde: Plattenrisse nur, was die Ringe tragen (05.10.)

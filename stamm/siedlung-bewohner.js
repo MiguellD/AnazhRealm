@@ -1600,7 +1600,7 @@ class AnazhRealm_siedlung_bewohner {
             const satz = {
                     sied: S,
                     heim: sl.seed >>> 0, rolle, beruf, same, epoche,
-                    orte: { tuer, vor, ein, heim, platz, werk, mahl: ort("mahl"), abend: ort("abend"), andacht: ort("andacht"), besuch: null, spiel: null, einkauf: null, einkaufRunde: null, hilft: !!bind.hilft, streife: null },
+                    orte: { tuer, vor, ein, heim, platz, werk, mahl: ort("mahl"), abend: ort("abend"), andacht: ort("andacht"), besuch: null, spiel: null, einkauf: null, einkaufRunde: null, hilft: !!bind.hilft, streife: null, tag: Math.floor(+(this.state.worldMeta && this.state.worldMeta.tag) || 0), jahre },
                     seed: `${plan.seed >>> 0}:${si}:${k}`, atem: g.axis("atem") * 10, leib: null, uhr: 0, takt: 0, frist: null,
                     genom: u, gestalt: u, groesse: u, breite: u, tiefe: u, farben: u, tonZeilen: u, koennen: u, beinL: u, tempo: u, tempoBand: u, gangTempo: u, gangBand: 0, satzOrt: u,
                     nr: u, ruht: u, rk: u, uhrAb: u, animDt: u, d2: u, kreis: u, nah: u, lageNeu: u, ankunft: u, x: u, z: u,
@@ -1843,14 +1843,28 @@ class AnazhRealm_siedlung_bewohner {
             const o = R.tat && R.werkAm && orte.find((x) => x.art === R.werkAm); // (die Rolle mit Tat — nie der Kaufmann am Platz)
             if (!o) continue;
             const P = { x: S.ox + o.x, z: S.oz + o.z, fort: Math.atan2(o.x, o.z) };
-            const erster = new Map();
+            // (je Haus die Erwachsenen, die eine Rolle tragen können; der Haushalt stellt den, dessen Woche die meisten Tage der Tat
+            // trägt — die Woche des Gesetzes in der Rolle, `tagesFrei`; gleich viele: der erste. Wie viele Jäger die Siedlung trägt,
+            // folgt aus diesen Tagen, `tagesJagdWahl`)
+            const haus = new Map();
             for (const b of liste)
-                if (b.rolle === "wohnhaus" && +b.seed.split(":")[2] >= frueh && !erster.has(b.orte.tuer)) erster.set(b.orte.tuer, b); // prettier-ignore
-            const kand = [...erster.values()];
+                if (b.rolle === "wohnhaus" && +b.seed.split(":")[2] >= frueh) (haus.get(b.orte.tuer) || haus.set(b.orte.tuer, []).get(b.orte.tuer)).push(b); // prettier-ignore
+            const haeuser = [...haus.values()];
+            const tageVon = (b) => [0, 1, 2, 3, 4, 5, 6].filter((d) => !KC.tagesFrei(b.same, rolle, Object.assign({}, b.orte, { tag: b.orte.tag + d }))).length; // prettier-ignore
+            const kand = haeuser.map((h) => h[0]);
+            const tageDerTat = (i) => {
+                let best = -1;
+                for (const b of haeuser[i]) {
+                    const n = tageVon(b);
+                    if (n > best) [best, kand[i]] = [n, b];
+                }
+                return best;
+            };
             for (const wer of KC.tagesJagdWahl(
                 kand.map((b) => b.orte.tuer),
                 nHaus,
-                P
+                P,
+                tageDerTat
             ).map((i) => kand[i])) {
                 const st = yield* postenStand(this._rollGenome(wer.seed, rolle), P);
                 if (!st) {
@@ -3775,10 +3789,66 @@ class AnazhRealm_siedlung_bewohner {
         const KC = window.__koerperCore;
         if (!KC || typeof KC.spielProgramm !== "function") return AnazhRealm._kernPflichtBruch("koerper:spielProgramm");
         const tag = Math.floor(this._weltTag());
+        this._tagesWocheTakt(S); // DIE WOCHE (koerper TAGES_GESETZ.woche): der Tag der Welt in jedem Plan, vor dem Programm des Abends
         const sek = this._bewohnerStundeSek();
         if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
         S.spielJetzt = g ? S.spiel.welt(g.x, g.z) : null;
+    }
+    // DER TAG DER WELT IM PLAN (koerper TAGES_GESETZ.woche, `_tagesWoche`; Meisterkarte 2 mensch.geist.tag S2): der Plan eines
+    // Menschen ist eine Funktion seines Wochentags und seines Alters (`orte.tag`, `orte.jahre` — die Liste setzt beide bei der
+    // Geburt); bricht ein neuer Tag an, trägt jeder Plan der Siedlung ihn (die Kette seines Tags rechnet neu, `_bewohnerKette`).
+    // Der Tag ist der der SICHT (`worldMeta.tag`, der Tag, dessen Stunde der Plan liest — die Uhr des Spiels, `timeOfDay`): wer
+    // die Uhr über Mitternacht zieht, sieht den nächsten Wochentag; der Tag der Prozesse (`_weltTag`) ginge an ihr vorbei.
+    // DIE SPROSSEN (der Nerv, `_sprosse`), je Liste EINMAL über 7 Tage, in Stücken je Takt (`stueck` Menschen an einem Tag: die
+    // Kosten hängen an der Änderung der Liste, nie an ihrer Größe, und kein Takt trägt die Woche ganz): mensch.geist.tag S2 — die
+    // Zeitverwendung der Stadt (koerper `tagesAtus`: je Mensch ab 15 J die Kette seines Tags gegen die Zeile der Erhebung, BLS ATUS
+    // 2025) an höchstens `erwachsene` Erwachsenen, die größte Abweichung je Kategorie ≤ 0,2, ≥ 12 Akte, die Stadt ≥ 1 000 Bewohner;
+    // mensch.kopplung.sport S1 — der Anteil im Spiel am Abend (koerper `tagesSpielAnteil`, die Stunden der Station 17,5–21 Uhr) an
+    // höchstens `alle` Menschen jeden Alters, Soll 5–15 %, und die Wahl folgt dem Alter (das Kind spielt öfter als der Erwachsene).
+    _tagesWocheTakt(S) {
+        const KC = window.__koerperCore;
+        if (!KC || typeof KC.tagesAtus !== "function" || typeof KC.tagesSpielAnteil !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesAtus"); // prettier-ignore
+        const L = S.liste;
+        if (!L || !L.length) return;
+        const tag = Math.floor(+(this.state.worldMeta && this.state.worldMeta.tag) || 0);
+        if (S.wocheTag !== tag || S.wocheListe !== L) for (const b of L) b.orte.tag = tag;
+        S.wocheTag = tag;
+        const N0 = { erwachsene: 400, alle: 200, stueck: 8 };
+        if (S.wocheListe !== L) {
+            S.wocheListe = L;
+            const zieh = (A, n) => A.filter((_, i) => i % Math.max(1, Math.floor(A.length / n)) === 0).slice(0, n).map((b) => ({ same: b.same, rolle: b.rolle, orte: b.orte })); // prettier-ignore
+            const erw = zieh(
+                L.filter((b) => b.rolle !== "kind" && b.orte.jahre >= 15),
+                N0.erwachsene
+            );
+            S.wocheNerv = { erw, alle: zieh(L, N0.alle), tag0: tag, k: 0, atus: null, spiel: null };
+        }
+        const N = S.wocheNerv;
+        if (!N || N.k < 0) return;
+        // (ein Stück je Takt: erst die Zeitverwendung, dann das Spiel, je Tag der Woche die Menschen in Stücken)
+        const nA = 7 * Math.ceil(N.erw.length / N0.stueck);
+        const nS = 7 * Math.ceil(N.alle.length / N0.stueck);
+        const stueck = (P, j) => [P.slice((j % Math.ceil(P.length / N0.stueck)) * N0.stueck).slice(0, N0.stueck), [N.tag0 + Math.floor(j / Math.ceil(P.length / N0.stueck))]]; // prettier-ignore
+        if (N.k < nA) {
+            const [P, T] = stueck(N.erw, N.k);
+            N.atus = KC.tagesAtus(P, T, N.atus && N.atus.summe);
+        } else if (N.k < nA + nS) {
+            const [P, T] = stueck(N.alle, N.k - nA);
+            N.spiel = KC.tagesSpielAnteil(P, T, [17.5, 18, 18.5, 19, 19.5, 20, 20.5, 21], N.spiel && N.spiel.summe);
+        }
+        if (++N.k < nA + nS) return;
+        N.k = -1;
+        const [A, Sp, wo] = [N.atus, N.spiel, String(S.plan.seed >>> 0)];
+        S.wocheAtus = A;
+        S.wocheSpiel = Sp;
+        this._sprosse("mensch.geist.tag", 2, [{ wort: "größte Abweichung je ATUS-Hauptkategorie", wert: A.abweichung, richtung: "≤", soll: 0.2 }, { wort: "Tage gefolgt", wert: A.tage, richtung: "≥", soll: 7 }, { wort: "Akte", wert: A.akte, richtung: "≥", soll: 12 }, { wort: "Bewohner der Stadt durch den Tag gefolgt", wert: L.length, richtung: "≥", soll: 1000 }], wo, { kat: A.kat, freiAnteil: A.freiAnteil, stichprobe: N.erw.length }); // prettier-ignore
+        const pz = (v) => (Number.isFinite(v) ? 100 * v : null);
+        // mensch.nahrung.tier S2 (der Teil des Dorfs): die Jagden je Tag im Mittel der Woche — je Jäger der Liste seine Tage der Tat
+        // (koerper `tagesFrei`); das Maß „Wildbestand sinkt“ trägt der Bestand (`_bewohnerBeute` → `_bestandAus`, der Gau)
+        const tat = (rolle) => L.filter((b) => b.rolle === rolle).reduce((n, b) => n + [0, 1, 2, 3, 4, 5, 6].filter((d) => !KC.tagesFrei(b.same, rolle, Object.assign({}, b.orte, { tag: N.tag0 + d }))).length, 0) / 7; // prettier-ignore
+        if (L.some((b) => b.rolle === "jaeger")) this._sprosse("mensch.nahrung.tier", 2, [{ wort: "Jagden je Tag (Mittel der Woche)", wert: tat("jaeger"), richtung: "≥", soll: 1 }], wo, { jaeger: L.filter((b) => b.rolle === "jaeger").length, fischfangJeTag: tat("fischer") }); // prettier-ignore
+        this._sprosse("mensch.kopplung.sport", 1, [{ wort: "Anteil im Spiel (%)", wert: pz(Sp.anteil), richtung: "≥", soll: 5 }, { wort: "Anteil im Spiel (%), höchstens", wert: pz(Sp.anteil), richtung: "≤", soll: 15 }, { wort: "Kind ÷ Erwachsener im Spiel", wert: Sp.erwachsen > 0 ? Sp.kind / Sp.erwachsen : null, richtung: "≥", soll: 1.5 }], wo, { kind: pz(Sp.kind), erwachsen: pz(Sp.erwachsen), proben: Sp.n }); // prettier-ignore
     }
     // DAS PROGRAMM DES TAGS an der Siedlung S: das Feld ist der Platz ihres Plans (seine lange Achse, `randM` und der Ring der Zuschauer
     // innerhalb seines Rechtecks), die Gäste wählt der Kern (`spielGaesteWahl`: wer seinen Abend auf ihm hat — die Bindung `abend` —, und
@@ -4076,7 +4146,7 @@ class AnazhRealm_siedlung_bewohner {
         // spiel 233,8 m“)
         const sek = this._bewohnerStundeSek();
         // prettier-ignore
-        if (k && k.sek === sek && k.regen === regen && k.krank === b.krank && k.rolle === b.rolle && k.werk === o.werk && k.platz === o.platz && k.besuch === o.besuch && k.spiel === o.spiel && k.einkauf === o.einkauf && k.einkaufFuer === o.einkaufFuer && k.runde === o.einkaufRunde && k.v === v && k.pfade.every((w) => this._bewohnerPfadM(S, b, w.a, w.e) === w)) return k.K;
+        if (k && k.sek === sek && k.tag === o.tag && k.regen === regen && k.krank === b.krank && k.rolle === b.rolle && k.werk === o.werk && k.platz === o.platz && k.besuch === o.besuch && k.spiel === o.spiel && k.einkauf === o.einkauf && k.einkaufFuer === o.einkaufFuer && k.runde === o.einkaufRunde && k.v === v && k.pfade.every((w) => this._bewohnerPfadM(S, b, w.a, w.e) === w)) return k.K;
         // DER WEG OHNE PFAD ZÄHLT BEIM NAMEN, nie still als null Gehzeit: ein Abschnitt ohne Stand (`ohne.ort`) oder ohne Weg
         // (`_bewohnerPfadM` → Infinity, `ohne.netz`) trägt die Kette als Zahl mit dem Paar der Orte (`K.ohne`) — die Probe liest sie
         const ohne = { ort: 0, netz: 0, wo: [] };
@@ -4095,7 +4165,7 @@ class AnazhRealm_siedlung_bewohner {
         };
         const K = KC.tagesKette(b.same, b.rolle, o, regen, b.krank, geh);
         K.ohne = ohne;
-        if (v > 0) b.kette = { K, sek, regen, krank: b.krank, rolle: b.rolle, werk: o.werk, platz: o.platz, besuch: o.besuch, spiel: o.spiel, einkauf: o.einkauf, einkaufFuer: o.einkaufFuer, runde: o.einkaufRunde, v, pfade }; // prettier-ignore
+        if (v > 0) b.kette = { K, sek, tag: o.tag, regen, krank: b.krank, rolle: b.rolle, werk: o.werk, platz: o.platz, besuch: o.besuch, spiel: o.spiel, einkauf: o.einkauf, einkaufFuer: o.einkaufFuer, runde: o.einkaufRunde, v, pfade }; // prettier-ignore
         return K;
     }
     // DER REGEN HÄLT BIS ZUR WENDE (mensch.menge.bevoelkerung#2): wen der Regen an seiner Tür heim schickte, der geht nicht in

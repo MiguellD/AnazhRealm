@@ -1165,16 +1165,17 @@
         return out;
     }
     // DIE SOHLE DES FLIESSENDEN WASSERS (karte2.planet.relief.boden#2) → [0, 1]: der Anteil des Sediments am Grund in der Höhe
-    // `ueber` (m, negativ unter dem Fluss-Spiegel) — voll ab `vollM` unter dem Spiegel. Das strömende Wasser hält die Sohle offen:
+    // `ueber` (m, negativ unter dem Fluss-Spiegel) — voll unter der Mittelwasser-Linie (`linieM`). Das strömende Wasser hält die Sohle offen:
     // unter der Mittelwasser-Linie wurzelt keine Landpflanze (Ellenberg & Leuschner 2010, die Zonierung des Ufers: die Linie des
     // mittleren Wasserstands ist die untere Grenze der Landvegetation), die Sohle ist ihr Korn. Bis hier trug der Fluss die
     // Rampe des stehenden Wassers (voll ab 4 m): unter dem Bach des Messorts `ufer` (0,6 m tief) lag zu 99,8 % Wiese. Leser:
     // Schlick und Korn der Sohle in `_bodenFarbeAt` und voxel-worker `bodenFarbe` (je Fluss-Bezug, die Ferne je Segment).
-    const SOHLE = Object.freeze({ vollM: 0.3 });
+    // DIE SOHLE SCHLÄGT AN DER LINIE UM (omen-b 4.12., der Bach ist Gras): die Quelle oben setzt die Grenze der Landvegetation AUF die
+    // Mittelwasser-Linie — kein Band darunter. Bis hier lief die Rampe bis 0,3 m unter den Spiegel: am Bach der Mühle (Fresnid, Messung des Koordinators) lagen 27 von 65
+    // Bett-Punkten flacher, ihr Grund mischte die Wiese, das Bett las im Bild als Gras.
+    const SOHLE = Object.freeze({ linieM: 0 });
     function flussSohle(ueber) {
-        let t = ueber / -SOHLE.vollM;
-        t = t < 0 ? 0 : t > 1 ? 1 : t;
-        return t * t * (3 - 2 * t);
+        return ueber < SOHLE.linieM ? 1 : 0;
     }
 
     // DIE ART EINES GEWÄSSERS (w13-bach-klar) — die EINE Quelle: stehendes Wasser (See, Teich, Meer, die Flut des Automaten)
@@ -4117,7 +4118,56 @@
             if (aus && h2 !== h) aus.hang = aus.schutt = 0;
             h = h2;
         }
-        return h;
+        return kraterY(L, x, z, h);
+    }
+    // DER KRATER AN DER HÖHE (Karte 2 planet.geologie.einschlag#1): die Krater der Kachel einer Reise-Welt (planet-core `planetKrater`,
+    // das Δ `krater` ihres Teils `ort`: x Ost, z Süd vom Ort, Durchmesser, Tiefe Rand–Boden, Rand, Zentralberg in m, schon um ihr Alter
+    // abgetragen) legen ihre Form auf den Grund. Der Einschlag räumt den Grund im Napf bis auf die Höhe seiner Mitte vor dem Schlag
+    // (`KRATER_GRUND`, je Krater einmal gefragt) und blendet über den Rand bis 1,5 R zurück; darauf einfach (Pike 1977) innen die Parabel
+    // h_r − d·(1 − ρ²), außen die Decke des Auswurfs h_r·(ρ^−3 − 1/27)/(1 − 1/27) bis 3 R (McGetchin et al. 1973); komplex der flache
+    // Boden bis 0,4 R mit dem Zentralberg (Hale & Grieve 1982). Die Form trägt ihr wahres Seitenverhältnis (der Napf vor dem Foto), nie
+    // die Stauchung des Klimas; was unter den Boden der Welt reichte, legt der Kern weich auf base − 112 (wie die Tiefsee). Die Heimat
+    // (kein Teil) und eine Welt, die vor dem Gesetz geboren wurde (ihr Δ schrieb die Geburt EINMAL, ohne `krater`), tragen keinen Krater.
+    const KRATER_GRUND = new WeakMap();
+    let kraterRuhe = false;
+    function kraterY(L, x, z, h) {
+        if (kraterRuhe) return h;
+        const T = ortDer(L).teil;
+        const K = T && T.delta.krater;
+        if (!K || !K.length) return h;
+        let y = h;
+        let hub = 0;
+        for (let i = 0; i < K.length; i++) {
+            const k = K[i];
+            const R = k.dM / 2;
+            const dx = x - k.x;
+            const dz = z - k.z;
+            if (Math.abs(dx) > 3 * R || Math.abs(dz) > 3 * R) continue;
+            const rho = Math.sqrt(dx * dx + dz * dz) / R;
+            if (rho >= 3) continue;
+            if (rho < 1.5) {
+                let je = KRATER_GRUND.get(L);
+                if (!je) KRATER_GRUND.set(L, (je = new Map()));
+                let hc = je.get(k);
+                if (hc === undefined) {
+                    kraterRuhe = true;
+                    try {
+                        hc = hoeheGrund(L, k.x, k.z, true);
+                    } finally {
+                        kraterRuhe = false;
+                    }
+                    je.set(k, hc);
+                }
+                y += (1 - glatt(1, 1.5, rho)) * (hc - y);
+            }
+            if (rho > 1) hub += (k.randM * (1 / (rho * rho * rho) - 1 / 27)) / (1 - 1 / 27);
+            else if (!k.komplex) hub += k.randM - k.tiefeM * (1 - rho * rho);
+            else if (rho > 0.4) hub += k.randM - k.tiefeM * (1 - ((rho - 0.4) / 0.6) ** 2);
+            else hub += k.randM - k.tiefeM + k.bergM * Math.exp(-((rho / 0.12) ** 2));
+        }
+        y += hub;
+        const boden = Math.min(h, L.baseHeight - 112);
+        return y < boden ? boden - 8 * Math.tanh((boden - y) / 8) : y;
     }
 
     // DIE HÖHLEN-MÜNDUNG (K16): die Höhlen-Decke liegt 16 m unter dem Boden (die Höhle bricht nie als Grube durch die
@@ -7194,6 +7244,18 @@
         }
         return { schutt: SW, feuchte: fe, moos };
     }
+    // KEIN MOOS AUF DER SOHLE (omen-b 4.12., der Bach ist Gras): das Moos der Erde ist eine Landpflanze — unter der Mittelwasser-Linie
+    // wurzelt keine (Ellenberg & Leuschner 2010, `flussSohle`); wo der Fluss den Grund trägt, deckt sein Korn ihn, nie das Moos. → der
+    // Anteil, den das Moos am Punkt behält: 1 − Kronen-Blende × Sohle (dasselbe Gewicht wie das Korn der Sohle in `_bodenFarbeAt`).
+    // Bis hier deckte das Moos die nasseste Erde am dichtesten — das Bett des Bachs an der Mühle von Fresnid lag grün unter dem Spiegel.
+    const _moosSohleAus = { see: 0, fluss: null, ufer: 0 };
+    function moosUeberSohle(L, x, y, z) {
+        _moosSohleAus.fluss = null;
+        _moosSohleAus.ufer = 0;
+        uferSpiegel(L, x, z, _moosSohleAus);
+        if (_moosSohleAus.fluss === null || !(_moosSohleAus.ufer > 0)) return 1;
+        return 1 - _moosSohleAus.ufer * flussSohle(y - _moosSohleAus.fluss);
+    }
     // Das Moos der Erde eines Netzes (aus `felsStoff`): C ← Moos nach `moosDeckung` je Vertex unter dem Himmel (H ≥ 1). Die Feuchte
     // liest `feuchte(x, z, y)` auf dem Gitter über den Vertices (höchstens `MOOS.gitterMax`² Rufe), bilinear. → die Zahl der Vertices
     // mit Moos.
@@ -7242,7 +7304,12 @@
             const b = F[(iv + 1) * nx + iu] + (F[(iv + 1) * nx + iu + 1] - F[(iv + 1) * nx + iu]) * fu;
             const md = moosDeckung(a + (b - a) * fv, km, -N[3 * i + 2], ny);
             if (!(md > 0)) continue;
-            const wm = FELS.moosDeckung * moosFleck(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda) * md;
+            const wm =
+                FELS.moosDeckung *
+                moosFleck(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda) *
+                md *
+                moosUeberSohle(L, P[3 * i], P[3 * i + 1], P[3 * i + 2]);
+            if (!(wm > 0)) continue;
             C[3 * i] += (M[0] - C[3 * i]) * wm;
             C[3 * i + 1] += (M[1] - C[3 * i + 1]) * wm;
             C[3 * i + 2] += (M[2] - C[3 * i + 2]) * wm;
@@ -7378,7 +7445,10 @@
         const km = moosKlima(L);
         const fe = feuchte(x, z, y);
         const md = moosDeckung(fe, km, nz < 0 ? -nz : 0, ny);
-        const wm = md > 0 ? FELS.moosDeckung * moosFleck(x, y, z, traegt(MOOS.lambda, o.fuss), MOOS.lambda) * md : 0;
+        const wm =
+            md > 0
+                ? FELS.moosDeckung * moosFleck(x, y, z, traegt(MOOS.lambda, o.fuss), MOOS.lambda) * md * moosUeberSohle(L, x, y, z)
+                : 0;
         if (wm > 0) {
             const M = FELS.moos;
             C[0] += (M[0] - C[0]) * wm;

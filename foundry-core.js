@@ -2967,12 +2967,13 @@ function emitFlower(P) {
         let np = nearestFib(lerp(8, 18, prich));
         if (__lod > 0) np = nearestFib(np * (__lod === 1 ? 0.7 : 0.42));
         if (__blueteDetail < 1) np = Math.max(3, nearestFib(np * __blueteDetail));
-        // DAS BLÜTENBLATT (phyto-core BLUETEN_BLATT): Saftmal-Grund, Rückbiegung, je Blatt gewürfelt aus dem Ort.
+        // DAS BLÜTENBLATT (phyto-core BLUETEN_BLATT): Grund, Rückbiegung, je Blatt gewürfelt aus dem Ort. DER GRUND IST DAS SAFTMAL
+        // (phyto-core `bluetenSaftmal`, wahrnehmung#3): die Farbe, die der Biene am Rand am stärksten leuchtet — die Vogelblume trägt
+        // keins (ihr Grund ist ihre Farbe). Linear aus der linearen Blütenfarbe (pc aus vegFarbe).
         const BB = self.__phytoCore.BLUETEN_BLATT;
         const pc = petalCol.clone().lerp(vegFarbe(seasonTint), 0.08);
-        // Der Grund ist linear aus der schon linearen Blütenfarbe gerechnet (pc kommt aus vegFarbe) — ein Tripel, keine Palette.
         const bl = {
-            grund: [Math.pow(pc.r, BB.potenz), Math.pow(pc.g, BB.potenz), Math.pow(pc.b, BB.potenz)],
+            grund: self.__phytoCore.bluetenSaftmal([pc.r, pc.g, pc.b]).grund,
             grundBis: BB.grundBis,
             biegen: BB.biegen,
         };
@@ -5163,6 +5164,13 @@ function __gestaltenArt(id) {
     return Number.isInteger(G[id]) && G[id] >= 1 ? G[id] : G["*"];
 }
 
+// DIE FARBE DER BLÜTE einer Saat (sRGB-Zahl): der erste Wurf des Individuen-Stroms der Saat (deriveParamsPlant zieht ihn ebenso als
+// ersten) in der Palette `BLUETEN_FARBEN` — Leser: die Ableitung der Blume und der Nerv des Saftmals (Stamm `_saftmalSprosse`).
+const BLUETEN_FARBEN = Object.freeze([0xf2efe6, 0xf2c62a, 0xd83a2e, 0xe87ab0, 0x9a5ac8, 0xee8a30, 0x6a8ad8, 0xf0e24a]);
+function bluetenFarbe(seed) {
+    const IR = mulberry32(((Math.floor(seed) + 1) * 2246822519) >>> 0);
+    return BLUETEN_FARBEN[Math.floor(IR() * BLUETEN_FARBEN.length)];
+}
 function deriveParamsPlant(pre, alter) {
     // die Dials aus dem Dial-Kontext des Wirts (`__dials`): im Bau die Preset-Dials, im Labor das Regler-Objekt der Hülle (K47)
     const _D = __dials;
@@ -5176,8 +5184,7 @@ function deriveParamsPlant(pre, alter) {
     const J = (a) => 1 + (IR() - 0.5) * 2 * a,
         O = (a) => (IR() - 0.5) * 2 * a; // Individuum pro Saat
     if (pre.kind === "flower") {
-        const FP = [0xf2efe6, 0xf2c62a, 0xd83a2e, 0xe87ab0, 0x9a5ac8, 0xee8a30, 0x6a8ad8, 0xf0e24a];
-        const fc = FP[Math.floor(IR() * FP.length)]; // Bluetenfarbe pro Saat
+        const fc = BLUETEN_FARBEN[Math.floor(IR() * BLUETEN_FARBEN.length)]; // Bluetenfarbe pro Saat (bluetenFarbe)
         const infl = api < 0.34 ? "single" : api < 0.66 ? "umbel" : "spike"; // Apikaldominanz -> Bluetenstand
         return {
             kind: "flower",
@@ -11769,6 +11776,7 @@ var BAKERS_BY_KIND = { kreatur: bakeTierInstance, koerper: bakeMenschInstance };
 // wie der GESEHENE (buildInstance liest dieselben PRESETS im Worker).
 // Zuweisung hier (nach der PRESETS-Definition — const ist kein Global).
 __terrainCore.PHYTO_PRESETS = PRESETS;
+__terrainCore.bluetenFarbe = bluetenFarbe; // die Farbe der Blüte einer Saat (wahrnehmung#3: der Nerv des Saftmals liest sie)
 // DIE BODEN-PALETTE reist im Terrain-Namensraum zum SYNCHRONEN Stamm-Leser (`AnazhRealm.BODEN_FARBE`, rein
 // additiv): der Voxel-Worker faerbt jeden Chunk-Vertex mit ihr, darum muss sie VOR dem ersten Chunk feststehen —
 // der async Buch-Umschlag (get-book) kam zu spaet und trug nur vier ihrer Werte.

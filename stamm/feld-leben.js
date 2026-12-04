@@ -1223,6 +1223,100 @@ class AnazhRealm_feld_leben {
                 },
             },
             {
+                // DER KRATER (Karte 2 planet.geologie.einschlag#1, #2): der Planet-Faden sucht vom Ort dieser Welt den nächsten jungen
+                // einfachen Krater, den der Boden der Welt trägt (planet-core `planetKraterNaechst`, `planet-krater`), die Reise setzt
+                // den Spieler an seinen Ost-Rand (`_reiseBetreten`: die Krater der Kachel reisen im Δ des Orts, gelaende-core `kraterY`
+                // legt sie auf die Höhe). In der angekommenen Welt misst der Satz jeden Napf an der Höhe, die der Wirt liest (`hoehe`):
+                // Tiefe/Durchmesser (Ring auf R gegen die Mitte) und das Profil auf ¼, ½, ¾ R gegen die Parabel (Pike 1977) — die
+                // Sprosse 2 nennt die Pi-Skalierung an Meteor Crater, Ries und Chicxulub (`kraterVorbildAbw`).
+                example: "krater",
+                re: /^krater$/i,
+                run: (m, append) => {
+                    const teil = this._gelaende().ort.teil;
+                    const samen = this._planetSamen();
+                    const grad = (rad) => (rad * 180) / Math.PI;
+                    const lage = teil
+                        ? Promise.resolve({ breite: teil.breite, laenge: teil.laenge, zeitMa: teil.zeitMa })
+                        : this._planetAnker("Satz").then((a) => ({
+                              breite: grad(a.breite),
+                              laenge: grad(a.laenge),
+                              zeitMa: 0,
+                          }));
+                    const z = (x, n) => this._reiseZahl(Math.abs(x), n);
+                    return lage
+                        .then((l) =>
+                            this._fadenQuelle()
+                                .then(() =>
+                                    this._planetAuftrag(Object.assign({ type: "planet-krater", samen }, l), "Satz")
+                                )
+                                .then((k) => [l, k])
+                        )
+                        .then(([l, r]) => {
+                            const k = r.krater;
+                            if (!k) return append(["chat.befehl.krater.keiner"]);
+                            const auftrag = { type: "planet-ort", samen, breite: k.randBreite, laenge: k.randLaenge };
+                            return this._planetAuftrag(
+                                Object.assign(auftrag, { zeitMa: l.zeitMa, gross: true }),
+                                "Satz"
+                            )
+                                .then((o) => {
+                                    // steht der Spieler schon an diesem Ort, misst der Satz die Welt, in der er steht
+                                    const b = this._reiseBetreten(o);
+                                    if (!b.ok && b.reason !== "der Spieler steht schon an diesem Ort") throw new Error(b.reason);
+                                    return b.ok ? this.erwacht : null;
+                                })
+                                .then(() => {
+                                    const K = globalThis.__gelaendeCore;
+                                    const L = this._gelaende();
+                                    const kr = L.ort.teil.delta.krater;
+                                    const h = (x, y) => K.hoehe(L, x, y, true);
+                                    const je = kr.map((c) => {
+                                        const R = c.dM / 2;
+                                        const h0 = h(c.x, c.z);
+                                        const ring = (f) => {
+                                            let s = 0;
+                                            for (let q = 0; q < 16; q++)
+                                                s += h(
+                                                    c.x + f * R * Math.cos((q * Math.PI) / 8),
+                                                    c.z + f * R * Math.sin((q * Math.PI) / 8)
+                                                );
+                                            return s / 16 - h0;
+                                        };
+                                        const d = ring(1);
+                                        const abw = [0.25, 0.5, 0.75].map((f) => Math.abs(ring(f) / d - f * f));
+                                        return { dD: d / c.dM, profil: (100 * (abw[0] + abw[1] + abw[2])) / 3 };
+                                    });
+                                    const med = (v) => v.slice().sort((p, q) => p - q)[(v.length - 1) >> 1];
+                                    append([
+                                        "chat.befehl.krater.weg",
+                                        {
+                                            km: z(k.abstandKm, 0),
+                                            d: z(k.dM, 0),
+                                            tiefe: z(k.tiefeM, 0),
+                                            rand: z(k.randM, 1),
+                                            alter: z(k.alterMa * 1e6, 0),
+                                            l: z(k.impaktorM, 1),
+                                            e: z(k.energieMt * 1000, 0),
+                                        },
+                                    ]);
+                                    const bau = { samen, krater: k, naepfe: je };
+                                    this._sprosse("planet.geologie.einschlag", 1, [
+                                        { wort: "tiefeDurchmesser", wert: med(je.map((q) => q.dD)), richtung: "≥", soll: 0.16 },
+                                        { wort: "tiefeDurchmesser", wert: med(je.map((q) => q.dD)), richtung: "≤", soll: 0.24 },
+                                        { wort: "profilAbwProzent", wert: med(je.map((q) => q.profil)), richtung: "≤", soll: 15 },
+                                    ], samen, bau); // prettier-ignore
+                                    this._sprosse("planet.geologie.einschlag", 2, [
+                                        { wort: "kraterEnergieAbwProzent", wert: Math.max(...r.vorbilder.map((v) => Math.abs(v.abwProzent))), richtung: "≤", soll: 30 },
+                                    ], samen, { vorbilder: r.vorbilder }); // prettier-ignore
+                                });
+                        })
+                        .catch((e) => {
+                            append(["chat.befehl.reise.ohne-ort", { grund: String((e && e.message) || e) }]);
+                            throw e;
+                        });
+                },
+            },
+            {
                 // DER KOMPASS (Karte 2 planet.geologie.inneres#1, erleben.sinne.feld#1): das Feld des Planeten am Ort dieser Welt
                 // (planet-core `planetMagnetfeld` im Planet-Faden, `planet-feld`: der Dipol des Kerns, schief zur Drehachse) — wohin die
                 // Nadel weist (Deklination), wie tief sie sich neigt (Inklination), wo magnetisch Nord gegen den Blick des Spielers liegt,
@@ -1360,13 +1454,16 @@ class AnazhRealm_feld_leben {
                 // den Ort zur Zeit (`planet-ort`: EIN Auftrag, die Zeit ist sein Parameter), liegt dort Meer, sagt es der Satz und
                 // gebiert nichts; sonst führt die EINE Tür in die Welt des Orts (`_reiseBetreten`). An der Lage des Ankers (heute)
                 // gibt es nur die Heimat. Ein System-Akt der Konsole, nie eine Op der DSL (die KI trägt den Spieler nicht fort).
-                example: "reise <Breite> <Länge> [<Zeit in Ma>]",
-                re: /^reise\s+(-?\d{1,3}(?:[.,]\d+)?)\s*°?\s*([NS])?\s+(-?\d{1,3}(?:[.,]\d+)?)\s*°?\s*([OEW])?(?:\s+(-?\d{1,4}))?$/i,
+                // DIE ZEIT IN JAHREN (Karte 2 planet.zeit.klimageschichte#1): die Zeit trägt eine Einheit — „a“ Jahre, „ka“ Jahrtausende,
+                // ohne oder „ma“ Millionen Jahre („reise 47 8 100 a“: derselbe Ort nach hundert Jahren der Treibhaus-Drift)
+                example: "reise <Breite> <Länge> [<Zeit in Ma | n a | n ka>]",
+                re: /^reise\s+(-?\d{1,3}(?:[.,]\d+)?)\s*°?\s*([NS])?\s+(-?\d{1,3}(?:[.,]\d+)?)\s*°?\s*([OEW])?(?:\s+([+-]?\d{1,9})\s*(a|ka|ma)?)?$/i,
                 run: (m, append) => {
                     const zahl = (s) => Number(String(s).replace(",", "."));
                     const breite = Math.round(zahl(m[1]) * (/s/i.test(m[2] || "") ? -1 : 1) * 100) / 100;
                     const laenge = Math.round(zahl(m[3]) * (/w/i.test(m[4] || "") ? -1 : 1) * 100) / 100;
-                    const zeitMa = m[5] ? Number(m[5]) : 0;
+                    const einheit = { a: 1e6, ka: 1e3, ma: 1 }[String(m[6] || "ma").toLowerCase()];
+                    const zeitMa = m[5] ? Number(m[5]) / einheit : 0;
                     if (!(Math.abs(breite) <= 90 && Math.abs(laenge) <= 180 && zeitMa >= -4000 && zeitMa <= 1000)) {
                         append(["chat.befehl.reise.form"]);
                         return null;
@@ -1426,6 +1523,25 @@ class AnazhRealm_feld_leben {
                                 append(["chat.befehl.reise.nicht", { grund: String(r.reason) }]);
                                 return;
                             }
+                            // DIE REISE IN DIE JAHRE (Karte 2 planet.zeit.klimageschichte#1): führt sie nach der Gegenwart in die
+                            // Jahre der Treibhaus-Drift (bis 10 ka), misst der Planet-Faden die Drift seines Gesetzes über 100 a an 48
+                            // Orten und 20 Küsten (`planet-drift`) — der Sprossen-Nerv nennt Wärme, Schneegrenze und Küste; die Schneegrenze steht
+                            // im Jahr, in dem der Land-Sommer +2 K trägt (`dT_lokal_grad`), in Erd-Metern, dazu ihr Hub je Grad (≈ 154 m/K ±30 %)
+                            if (zeitMa > 0 && zeitMa <= 0.01)
+                                this._planetAuftrag({ type: "planet-drift", samen, jahre: 100 }, "Satz").then(
+                                    (d) =>
+                                    this._sprosse("planet.zeit.klimageschichte", 1, [
+                                        { wort: "dT100aGrad", wert: d.dTGrad, richtung: "≥", soll: 2 },
+                                        { wort: "dT_lokal_grad", wert: d.dTLokalGrad, richtung: "≥", soll: 1.8 },
+                                        { wort: "dT_lokal_grad", wert: d.dTLokalGrad, richtung: "≤", soll: 2.2 },
+                                        { wort: "schneegrenzeDeltaM", wert: d.schneeHubBei2KErdM, richtung: "≥", soll: 210 },
+                                        { wort: "schneegrenzeDeltaM", wert: d.schneeHubBei2KErdM, richtung: "≤", soll: 390 },
+                                        { wort: "schneeHubJeK_m", wert: d.schneeHubJeKErdM, richtung: "≥", soll: 108 },
+                                        { wort: "schneeHubJeK_m", wert: d.schneeHubJeKErdM, richtung: "≤", soll: 200 },
+                                        { wort: "kuesteJeSoll", wert: d.kuesteJeSoll, richtung: "≥", soll: 0.75 },
+                                        { wort: "kuesteJeSoll", wert: d.kuesteJeSoll, richtung: "≤", soll: 1.25 },
+                                    ], samen, d) // prettier-ignore
+                                );
                             const O = globalThis.__gelaendeCore.ortGesetz(r.ort);
                             append([
                                 "chat.befehl.reise.ziel",

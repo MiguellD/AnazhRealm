@@ -1401,10 +1401,13 @@ class AnazhRealm_wasser_hydro {
 
     // DER ANLEGER LIEGT: am Ufer bei (x, z) die Felder des Stegs (`brueckenFelder` am Feld des Stegs) und das Boot als Werke der
     // Welt aus dem Gesetz (je Schlüssel einmal je Sitzung, wie die Brücke); das Boot trägt seine Welle als Stempel (`studioOv`).
-    // Leser: das Erlebnis eines Orts (`_dorfErlebnis`), die Linse. Rückgabe { a, felder, boot } oder null. Mit dem Ufer legt der
-    // Ort sein Werk der Luft: den Gleiter an seinem Hang (`_startplatzLegen`, eigener Schlüssel-Speicher).
+    // Leser: das Erlebnis eines Orts (`_dorfErlebnis`), die Linse. Rückgabe { a, felder, boot } oder null.
+    // DIE WERKE DES ORTS SIND KEINE HÄUSER (Floß am Anleger, Gleiter am Hang): der Ort nennt sie in SEINER Werk-Liste
+    // (`_ortWerke`, je Schlüssel der Ort), gelegt werden sie im Takt des Anlegers (`_ortWerkeTakt`, Sim-Schritt) — nie im Bau
+    // der Häuser (bis hier legte die Materialisierung der Dorf-Zelle Floß und Gleiter zwischen ihre Häuser, gate:settlement C3)
     _anlegerLegen(x, z, schluessel) {
-        this._startplatzLegen(x, z, schluessel);
+        const OW = this._ortWerke || (this._ortWerke = new Map());
+        if (!OW.has(schluessel)) OW.set(schluessel, { x, z, offen: true });
         const A = AnazhRealm.ANLEGER;
         const M = this._anleger || (this._anleger = new Map());
         if (M.has(schluessel)) return M.get(schluessel);
@@ -1451,7 +1454,6 @@ class AnazhRealm_wasser_hydro {
         );
         const e = { a, felder, boot };
         M.set(schluessel, e);
-        this._anlegerFloss(e, schluessel);
         // DIE SPROSSE (mensch.fahrzeug.medium#3): das Wasserfahrzeug eines Orts liegt am tragenden Wasser — die Zahl der Anleger
         // mit Boot, die Luft unter seinem Kiel am Wasser der Bemessung (Säule − Tiefgang, Soll `luftM`) und die Boote der Sitzung,
         // die am Wasser der Stunde (`_koerperWasser`, das der Fuß liest) weniger Luft haben (auf dem Trockenen, Soll 0)
@@ -1542,9 +1544,30 @@ class AnazhRealm_wasser_hydro {
         return (e.floss = f || null);
     }
 
+    // DIE WERK-LISTE DER ORTE (im Sim-Schritt, vor dem Anleger): je offenem Ort sein Werk der Luft (`_startplatzLegen`, der
+    // Gleiter an seinem Hang) und, sobald sein Anleger liegt, das Floß an dessen Kopf (`_anlegerFloss`); ein Ort, dessen
+    // Anleger noch auf eine Kachel wartet, bleibt offen. Ohne offenen Ort zahlt er einen Vergleich.
+    _ortWerkeTakt() {
+        const OW = this._ortWerke;
+        if (!OW || !OW.size || !this._ortWerkeOffen(OW)) return;
+        for (const [k, w] of OW) {
+            if (!w.offen) continue;
+            this._startplatzLegen(w.x, w.z, k);
+            if (!this._anleger || !this._anleger.has(k)) continue;
+            const e = this._anleger.get(k);
+            if (e) this._anlegerFloss(e, k);
+            w.offen = false;
+        }
+    }
+    _ortWerkeOffen(OW) {
+        for (const w of OW.values()) if (w.offen) return true;
+        return false;
+    }
+
     // DER TAKT DES ANLEGERS (im Sim-Schritt): je Anleger die Lage des Boots am Spiegel; weicht es um mehr als `ANLEGER.folgtM` ab,
     // folgt es — Höhe, Hülle und Bild. Der Steg steht auf seinen Jochen. Ohne Anleger zahlt er einen Vergleich.
     _anlegerTakt() {
+        this._ortWerkeTakt();
         const W = this._anlegerWarten;
         if (W && W.size) {
             const n = this.state.hydroTiles ? this.state.hydroTiles.size : 0;
