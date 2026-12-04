@@ -1,3 +1,7 @@
+## 4.12. 15:20 — Zug: MAIN ROT: Wasser-Wand (Welle L — Q6 + Q7, die Proben rufen die Chokepoints selbst) seit c0a91153
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47340372076, Job 145070990660); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 15:20 — Zug: MAIN ROT: Der Portal-Gestalt-Wechsel (W-A3 — Katalysator-Bogen) seit c0a91153
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47340372076, Job 145070990660); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
