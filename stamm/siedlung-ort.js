@@ -5423,11 +5423,24 @@ class AnazhRealm_siedlung_ort {
                 });
         }
         const grenze = AnazhRealm.Gesetz("fachwerk:grenzeAmWeg");
+        // DAS LAND ENTSCHEIDET (mensch.macht.grenze #2): der Feldweg trägt je Punkt die Höhe der Fläche (das Gelände-Gesetz ohne
+        // Detail) — im Fenster um die Grenze der Nähe folgt sie dem Fluss oder Kamm (fachwerk `grenzeStelle`)
+        const hoehen = pts.map((p) => this._terrainMacroSurfaceY(p.x, p.z, false));
         let g = null;
         for (let n = 0; n < wege.length && !g; n++)
-            g = grenze(wege[n].pts, ort(Sa), ort(Sb), wege[n].halbM, seed, wege[n].nass || null);
+            g = grenze(
+                wege[n].pts,
+                ort(Sa),
+                ort(Sb),
+                wege[n].halbM,
+                seed,
+                wege[n].nass || null,
+                n === 0 ? hoehen : null
+            );
         const y = g ? this.getTerrainHeightAt(g.x, g.z) : NaN;
-        if (!g || !Number.isFinite(y) || !this._landAt(g.x, g.z, 0.2)) {
+        const steht = !!g && Number.isFinite(y) && this._landAt(g.x, g.z, 0.2);
+        this._grenzeNaturSprosse(pts, nass, hoehen, ort(Sa), ort(Sb), steht);
+        if (!steht) {
             this.log(
                 `GRENZE: am Weg ${paar} steht kein Stein — ${g ? "seine Stelle trägt kein Land" : "der Weg kreuzt kein Reich"}`,
                 "INFO"
@@ -5445,6 +5458,38 @@ class AnazhRealm_siedlung_ort {
                 precise: true,
                 ausGesetz: true,
             }
+        );
+    }
+
+    // DIE NATÜRLICHE GRENZE IM SPIEL (Leiter mensch.macht.grenze #2, „Fluss/Kamm verlegt → Grenze folgt ≥ 70 %; ≥ 1 Grenzzeichen“):
+    // je Feldweg eines Paars die Probe des Gesetzes (fachwerk `grenzeFolgt`: Fluss oder Kamm längs des Wegs verlegt, folgt die
+    // Grenze?) über die Höhen und das Wasser, die der Stein las; gezählt über alle Paare der Sitzung, und die Steine, die stehen.
+    // Ein Weg ohne Fluss und Kamm im Fenster trägt keinen Versuch (die Grenze der Nähe hat nichts, dem sie folgen könnte).
+    _grenzeNaturSprosse(pts, nass, hoehen, A, B, steht) {
+        const Z = this._grenzeNatur || (this._grenzeNatur = { paare: 0, versuche: 0, folgt: 0, steine: 0, arten: {} });
+        const F = AnazhRealm.Gesetz("fachwerk:grenzeFolgt")(pts, A, B, nass || null, hoehen);
+        Z.paare++;
+        Z.versuche += F.versuche;
+        Z.folgt += F.folgt;
+        if (steht) Z.steine++;
+        if (F.art) Z.arten[F.art] = (Z.arten[F.art] || 0) + 1;
+        if (!Z.versuche) return;
+        this._sprosse(
+            "mensch.macht.grenze",
+            2,
+            [
+                {
+                    wort: "kamm_verlegt_grenze_folgt_pct",
+                    wert: (100 * Z.folgt) / Z.versuche,
+                    richtung: "≥",
+                    soll: 70,
+                    einheit: "%",
+                },
+                { wort: "grenzzeichen", wert: Z.steine, richtung: "≥", soll: 1, einheit: "zahl" },
+            ],
+            "",
+            { paare: Z.paare, versuche: Z.versuche, folgt: Z.folgt, arten: Z.arten },
+            "welt"
         );
     }
 
