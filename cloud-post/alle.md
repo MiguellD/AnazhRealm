@@ -1,3 +1,7 @@
+## 4.12. 12:55 — Zug: MAIN ROT: Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK") seit bc9d4798
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47322803765, Job 145009636318); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 12:50 — Zug: MAIN ROT: Werk im Wasser (Schau-2 — der Hain am Fluss, das Dorf am Ufer, der Wagen in der Furt, der Damm im Reload) seit c0a91153
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47322803765, Job 145009636672); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
