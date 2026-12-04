@@ -1,3 +1,7 @@
+## 4.12. 01:02 — Zug: MAIN ROT: Haus-Fernkörper (S3 haus - der Werfer jeder Stufe, kein Umriss-Sprung, das Türblatt am Scharnier; Teil von npm run check) seit 34ef5a7e
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841606); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 01:01 — Zug: MAIN ROT: Streu-Fernform aus dem Studio-Budget (jenseits der EINEN Nah-Grenze 64 m kein stilles L0) seit 34ef5a7e
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841599); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
