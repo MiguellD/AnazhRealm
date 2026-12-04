@@ -799,7 +799,7 @@ function gauFeldBauen(msg, zeit) {
     const welt = {
         flussRand: (x, z) => G.flussRand(state, x, z),
         hang: (x, z) => (G.hoehe(state, x, z, true, aus), aus.hang),
-        bestand: (x, z) => self.__phytoCore.forestStandDensity(forestFbm, x, z, undefined, waldOrte()),
+        bestand: (x, z) => self.__phytoCore.forestStandDensity(forestFbm, x, z, undefined, waldOrte(), welt.hang),
     };
     // die Hydro-Wahrheit, die der Faden für die Seite trägt (Heimat, Kacheln, Band — der Grund jedes Chunks und jeder Kachel, die
     // die Seite danach bestellt), steht nach dem Feld wieder, wie sie war: das Feld rechnet in seiner eigenen (Abdruck am Kopf
@@ -5415,7 +5415,7 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr) {
     const steil = fernFelsStoff(x, y, z, out, fussM, schutt);
     const K = fernK();
     const ctx = fernNischeCtx();
-    const B = core.forestBestand(ctx.fbm, x, z, fussM > 0 ? fussM : 0, waldOrte());
+    const B = core.forestBestand(ctx.fbm, x, z, fussM > 0 ? fussM : 0);
     const sd = B.sd;
     ctx.baseH = state.baseHeight || 0;
     ctx.fussM = fussM > 0 ? fussM : 0;
@@ -5440,7 +5440,8 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr) {
         waldSchnee(x, z, y),
         waldOrt(x, z),
         state.ort.wuchs.wald,
-        steil
+        steil,
+        core.rodungFaktor(waldOrte(), x, z, () => steil) // die Rodung je Einwohner am Hang der Masche
     );
     const S = K.kronenSchatten;
     let summe = 0;

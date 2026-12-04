@@ -3124,14 +3124,24 @@
         if (!(p > 0)) return 1;
         return 1 / (1 + Math.exp(R.b * (R.c - Math.log10(p))));
     }
-    // der Faktor des Walds am Ort (x, z): Kaplans Kurve über der Dichte der Orte (leer → 1, die Welt ohne Menschen)
-    function rodungFaktor(orte, x, z) {
+    // DER FAKTOR DES WALDS am Ort (x, z) — Kaplan 2009 S. 3020, Schritte 3–4: die Kurve gibt den gerodeten Anteil des
+    // NUTZBAREN Lands (DF = 1 − FC), je Zelle gerodet ist DF × ihre Eignung (G_crops = F_crops · S_crops, G_usable = F_usable ·
+    // (S_usable − S_crops)); seine Eignung (Gl. 2/3, S. 3019) ist Klima × Boden, der Hang dieser Welt ist das Gesetz des Pflugs
+    // (`forestHangWald`, DZV): das Tal wird Acker und Weide, der steile Hang behält seinen Wald. `hangAt(x, z)` die Steilheit
+    // (|∇h|, die EINE Höhe), gefragt nur, wo Menschen roden. Leere Liste → 1 (die Welt ohne Menschen).
+    function rodungFaktor(orte, x, z, hangAt) {
         if (orte === undefined) return 1; // das Lab der Phytogenese trägt keine Orte
         if (!Array.isArray(orte)) throw new Error("rodungFaktor: `orte` ist keine Liste [[x, z, rand] …]");
-        return orte.length ? rodungWald(rodungDichte(orte, x, z)) : 1;
+        const p = orte.length ? rodungDichte(orte, x, z) : 0;
+        if (!(p > 0)) return 1;
+        if (typeof hangAt !== "function")
+            throw new Error(
+                "rodungFaktor: die Steilheit des Bodens fehlt (hangAt) — Kaplan rodet nur das taugliche Land"
+            );
+        return 1 - (1 - rodungWald(p)) * (1 - forestHangWald(hangAt(x, z)));
     }
-    function forestStandDensity(fbm, x, z, opt, orte) {
-        const [sd, w] = [forestStandDensityOhne(fbm, x, z, opt), rodungFaktor(orte, x, z)];
+    function forestStandDensity(fbm, x, z, opt, orte, hangAt) {
+        const [sd, w] = [forestStandDensityOhne(fbm, x, z, opt), rodungFaktor(orte, x, z, hangAt)];
         return w === 1 ? sd : sd * w;
     }
     function forestStandDensityOhne(fbm, x, z, opt) {
@@ -3254,28 +3264,14 @@
     // Geburt ist nichtlinear — das Mittel der Geburt ist nie die Geburt des Mittels). fussM 0: die Zahlen von
     // forestStandDensity und forestGeburt. Die Kronen-Deckung daraus trägt forestKronenDeckung.
     const _bestandMemo = typeof WeakMap === "function" ? new WeakMap() : null;
-    // `orte` (die Rodung je Einwohner, `rodungFaktor` an der Mitte des Abdrucks): der Bestand und seine Geburt aus dem gerodeten sd.
-    function forestBestand(fbm, x, z, fussM, orte) {
-        const w = rodungFaktor(orte, x, z);
-        const sdAus = (f1, f2) => forestStandDensityAus(f1, f2, FOREST_STAND.host.contrast, FOREST_STAND.host.mid) * w;
+    function forestBestand(fbm, x, z, fussM) {
+        const sdAus = (f1, f2) => forestStandDensityAus(f1, f2, FOREST_STAND.host.contrast, FOREST_STAND.host.mid);
         const f1 = fbm(x * 0.014 + 30, z * 0.014 + 12);
         const f2 = fbm(x * 0.038 + 5, z * 0.038 + 20);
         const sd = sdAus(f1, f2);
         const geburt = forestGeburt(sd);
         const k2 = fussM > 0 ? forestOktavMittel(fussM, 1 / 0.038) : 0;
         if (!(k2 > 0)) return { sd, geburt };
-        // das Mittel über beide Oktaven (32 × 32 Quantile): gemerkt je Rausch für den Wald ohne Menschen, gerodet je Ruf
-        const mittel = (q, k) => {
-            let sd0 = 0;
-            let a0 = 0;
-            for (let i = 0; i < 32; i++)
-                for (let j = 0; j < 32; j++) {
-                    const s = forestStandDensityAus(q[i], q[j], FOREST_STAND.host.contrast, FOREST_STAND.host.mid) * k;
-                    sd0 += s;
-                    a0 += forestGeburt(s);
-                }
-            return { q, sd0: sd0 / 1024, a0: a0 / 1024 };
-        };
         let Q = _bestandMemo && _bestandMemo.get(fbm);
         if (!Q) {
             const v = [];
@@ -3283,10 +3279,17 @@
             v.sort((a, b) => a - b);
             const q = new Float64Array(32);
             for (let i = 0; i < 32; i++) q[i] = v[i * 32 + 16];
-            Q = mittel(q, 1);
+            let sd0 = 0;
+            let a0 = 0;
+            for (let i = 0; i < 32; i++)
+                for (let j = 0; j < 32; j++) {
+                    const s = sdAus(q[i], q[j]);
+                    sd0 += s;
+                    a0 += forestGeburt(s);
+                }
+            Q = { q, sd0: sd0 / 1024, a0: a0 / 1024 };
             if (_bestandMemo) _bestandMemo.set(fbm, Q);
         }
-        if (w !== 1) Q = mittel(Q.q, w);
         let sd1 = 0;
         let a1 = 0;
         for (let j = 0; j < 32; j++) {
@@ -3331,14 +3334,17 @@
         }
         return g;
     }
-    function forestKronenDeckung(sd, geburt, kronen, F, st, schnee, ort, wald, hang) {
+    // `rodung` der Faktor der Rodung je Einwohner an der Masche (`rodungFaktor` mit ihrem Hang; 1 ohne Menschen).
+    function forestKronenDeckung(sd, geburt, kronen, F, st, schnee, ort, wald, hang, rodung) {
+        if (!(rodung >= 0 && rodung <= 1))
+            throw new Error("phyto-core forestKronenDeckung: die Rodung der Orte fehlt (rodungFaktor, KERN-PFLICHT)");
         // der Bestand am Standort (FOREST_PACK.bestand, `st` der Stand): Lichtung und Schluss wie in planForestCell / forestSteht;
         // die Waldgrenze im Schnee des Sommers und im Klima des Orts (`forestWaldgrenze`, `schnee` der Anteil des Gelände-Kerns zur
         // Sommer-Mitte, `wald` der Wald-Anteil seines Ort-Gesetzes); der Saum am Siedlungsrand (`forestOrt`, `ort` der Abstand
         // jenseits des nächsten Rands, `forestOrtAbstand`; `hang` die Steilheit, über der Pflug-Grenze rodet der Ort nicht)
         const schluss = forestSchluss(st);
         // die Lichtung nimmt NACH der Selbst-Ausdünnung (`gelichtet`, planForestCell): die Stämme des gedünnten Bestands × Lichtung
-        const g = geburt * forestWaldgrenze(schnee, wald) * forestOrt(ort, hang);
+        const g = geburt * forestWaldgrenze(schnee, wald) * forestOrt(ort, hang) * rodung;
         const licht = forestLichtung(st);
         const lambda = (F.dartsPerCell / (F.cell * F.cell)) * (g > 0 ? g : 0);
         if (!(lambda > 0) || !(licht > 0) || !kronen || !kronen.length) return 0;
@@ -3869,9 +3875,16 @@
         let t = d / B.saum;
         t = t > 1 ? 1 : t;
         const saum = t * t * (3 - 2 * t);
+        return saum + (1 - saum) * forestHangWald(hang);
+    }
+    // DER WALD DES HANGS (`bestand.rodung`, die Pflug- und die Weide-Grenze): 0 unter der Pflug-Grenze (beackerbar), 1 über der
+    // Weide-Grenze (der Hang behält seinen Wald), dazwischen glatt. Leser: der Saum am Ort (`forestOrt`) und die Rodung je
+    // Einwohner (`rodungFaktor`: die Eignung des Lands ist 1 − dieser Wald).
+    function forestHangWald(hang) {
+        const B = FOREST_PACK.bestand;
         let h = (hang - B.rodung[0]) / (B.rodung[1] - B.rodung[0]);
         h = h < 0 ? 0 : h > 1 ? 1 : h;
-        return saum + (1 - saum) * h * h * (3 - 2 * h);
+        return h * h * (3 - 2 * h);
     }
     // Der Abstand von (x, z) jenseits des nächsten Siedlungsrands: `raender` je Ort [x, z, rand] (die Mitte seines Plans und
     // seine Reichweite, m) — der Wirt legt sie mit dem Erdbau des Orts (`_ortRaender`), der Faden trägt dieselbe Liste.
@@ -4470,7 +4483,7 @@
             // Zellen um den Spieler das Wasser (gate:werk-im-wasser KONSUM). Die Würfe des Darts bleiben, wie sie waren.
             const surfaceY = ctx.surfaceYAt(x, z);
             const waterY = ctx.waterYAt(x, z);
-            const sd = forestStandDensity(ctx.fbm, x, z, undefined, ctx.orte); // die Rodung der Orte um die Zelle (`rodungFaktor`)
+            const sd = forestStandDensity(ctx.fbm, x, z);
             const st = ctx.stand(x, z); // der Stand des Standorts (FOREST_PACK.bestand): Lichtung und Schluss
             const wurf = rng();
             // die Geburt ohne die Lichtung: die Lichtung nimmt erst nach der Selbst-Ausdünnung (`gelichtet`, unten)
@@ -4560,7 +4573,8 @@
             // DER SAUM AM SIEDLUNGSRAND (`forestOrt`, w20-wald-kosten): derselbe Wurf gegen die Geburt jenseits des Rands eines
             // Orts (ctx.ort: der Abstand, `forestOrtAbstand` über die Ränder des Wirts) — wie K10 NACH allen Würfen des Darts:
             // ein Ort dünnt den Bestand um sich, er würfelt ihn nie neu; ohne Ort bleibt jeder Wurf, wie er war.
-            const gOrt = grenze * forestOrt(ctx.ort(x, z), slope);
+            // DIE RODUNG JE EINWOHNER (`rodungFaktor`, Kaplan 2009): derselbe Wurf, das taugliche Land am Hang des Darts
+            const gOrt = grenze * forestOrt(ctx.ort(x, z), slope) * rodungFaktor(ctx.orte, x, z, () => slope);
             if (wurf > gOrt) continue;
             const dart = { x, z, sp, s, T, prio, keep, totRoll, rotY, seed, surfaceY, schluss: forestSchluss(st) };
             // DIE LICHTUNG NIMMT NACH DEM WUCHS (w28-laub-kante): derselbe Wurf gegen die Geburt × Lichtung — der Dart wird
@@ -8992,6 +9006,7 @@
         rodungHaeuser: rodungHaeuser,
         rodungWald: rodungWald,
         rodungFaktor: rodungFaktor,
+        forestHangWald: forestHangWald,
         forestGeburt: forestGeburt,
         forestBestand: forestBestand,
         forestKronenDeckung: forestKronenDeckung, // K16: die Kronen-Deckung des gepflanzten Bestands (das Dach des Rings liest sie)
