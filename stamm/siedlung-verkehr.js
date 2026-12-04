@@ -496,23 +496,40 @@ class AnazhRealm_siedlung_verkehr {
         // sitzen, trägt er (bis hier zahlte die erste Fahrt der Stadt ihn im Sim-Takt, 1,23 gegen 0,91 ms)
         if (VK.wagen.length) this._verkehrBoden(S, VK.wagen[0].entry);
         this._verkehrLieferung(S);
-        // DIE GESTALT DER FLOTTE (mensch.fahrzeug.gestalt S1, vehicle-core `gattungBand`): je Wagen, ob seine Gattung im Band ihres
-        // Vorbilds steht (Länge, Höhe, Radstand, Glas-Anteil, Neigung der Frontscheibe) — der Anteil der Wagen, die ihre Gattung
-        // tragen, und die Zahl der Vorbilder auf der Straße; `bau` nennt je Gattung die Maße außer Band. Am Ort der Stadt: eine
-        // Siedlung mit wenigen Wagen fährt weniger Vorbilder, ohne zu reißen
+        // DIE GESTALT DER FLOTTE (mensch.fahrzeug.gestalt S1, „≥ 90 % erkannt“, vehicle-core `gattungBand`): je Wagen, ob das Auge
+        // ihn BLIND aus seinen Maßen (Länge, Höhe, Radstand, Glas-Anteil, Neigung der Frontscheibe, Bodenfreiheit) als Wagen seiner
+        // Gattung liest — genau sein Vorbild hält jedes Maß, kein zweites. `bau` nennt je Gattung, was das Auge liest, und die
+        // Vorbilder auf der Straße (das Umfang-Maß „5 Gattungen“). Am Ort der Stadt
         if (VK.wagen.length) {
             const band = new Map(VK.wagen.map((W) => [W.typ, vcF.gattungBand(W.typ)]));
-            const traegt = VK.wagen.filter((W) => band.get(W.typ) && !band.get(W.typ).aus.length).length;
-            const vorbilder = new Set([...band.values()].filter(Boolean).map((b) => b.vorbild)).size;
+            const erkannt = VK.wagen.filter((W) => band.get(W.typ) && band.get(W.typ).erkannt).length;
+            const vorbilder = [...new Set([...band.values()].filter(Boolean).map((b) => b.vorbild))];
             this._sprosse(
                 "mensch.fahrzeug.gestalt",
                 1,
                 [
-                    { wort: "imBand", wert: traegt / VK.wagen.length, richtung: "≥", soll: 0.9 },
-                    { wort: "vorbilder", wert: vorbilder, richtung: "≥", soll: 5 },
+                    {
+                        wort: "erkannt_pct",
+                        wert: (100 * erkannt) / VK.wagen.length,
+                        richtung: "≥",
+                        soll: 90,
+                        einheit: "%",
+                    },
                 ],
                 "verkehr:" + S.key,
-                Object.fromEntries([...band].map(([g, b]) => [g, b ? b.aus.join(" ") || "im Band" : "ohne Band"]))
+                Object.assign(
+                    { vorbilder: vorbilder.join(" "), wagen: VK.wagen.length },
+                    Object.fromEntries(
+                        [...band].map(([g, b]) => [
+                            g,
+                            b
+                                ? "liest " +
+                                  (b.liest.join("/") || "nichts") +
+                                  (b.aus.length ? " · außer Band " + b.aus.join(" ") : "")
+                                : "ohne Band",
+                        ])
+                    )
+                )
             );
         }
         return VK;

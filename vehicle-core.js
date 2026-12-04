@@ -5968,7 +5968,7 @@
     // Frontscheibe 27–34° über der Waagrechten, der Land Rover als Ausreißer 49°. Bis hier standen alle sechs Scheiben 61–73°
     // (windshieldRake 0,3–0,55) über einem Glashaus von 40–47 % der Höhe: jede Gattung las als Kasten der Fünfziger, der Kleinwagen
     // als Geländewagen, der SUV als flacher Kombi (stadt-voll 4.12., 12 m vor dem Wagen: 5 von 21 lesbar). Leser: der Verkehr der
-    // Siedlung (`_verkehrAnlegen`, die Sprosse im Gesetz). → { vorbild, mass, aus: die Maße außerhalb ihres Bands } | null.
+    // Siedlung (`_verkehrAnlegen`, die Sprosse im Gesetz). → { vorbild, mass, aus: die Maße außerhalb ihres Bands, liest, erkannt } | null.
     const GATTUNG_BAND = {
         kompakt_fwd: { vorbild: "Kleinwagen", L: [3.8, 4.4], H: [1.4, 1.52], WB: [2.45, 2.7], dlo: [0.3, 0.38], scheibe: [26, 36] },
         limousine: { vorbild: "Limousine", L: [4.6, 5.1], H: [1.4, 1.52], WB: [2.75, 3.1], dlo: [0.3, 0.38], scheibe: [26, 36] },
@@ -5991,7 +5991,10 @@
             frei: P.fahrhoehe,
         };
         const aus = Object.keys(mass).filter((k) => B[k] && !(mass[k] >= B[k][0] && mass[k] <= B[k][1]));
-        return { vorbild: B.vorbild, mass, aus };
+        // BLIND ERKANNT: welche Vorbilder das Auge aus den Maßen allein liest (ihr Band hält jedes Maß) — erkannt ist der Wagen,
+        // wenn genau sein eigenes Vorbild übrig bleibt (der Kleinwagen, der auch als Limousine läse, ist nicht erkannt)
+        const liest = [...new Set(Object.values(GATTUNG_BAND).filter((X) => Object.keys(mass).every((k) => !X[k] || (mass[k] >= X[k][0] && mass[k] <= X[k][1]))).map((X) => X.vorbild))]; // prettier-ignore
+        return { vorbild: B.vorbild, mass, aus, liest, erkannt: liest.length === 1 && liest[0] === B.vorbild };
     }
     // Der Regler-Grundzustand (Original garage.js Z.712–714) + die Preset-Klick-Basis
     // (Z.816: heck/windshieldRake reset) — die Shell UND buildInstance mergen identisch.
