@@ -66,3 +66,18 @@ Amerikanisch-Samoa: https://commons.wikimedia.org/wiki/File:Porites_and_Acropora
 Eigene Mängel gegen die Referenz: die Kuppeln sind glatt (keine Höcker, keine Polypen-Textur) und tragen eine Farbe; sie
 stehen zu groß und zu dominant gegen die Acropora, die zu licht verzweigt (ein Busch statt eines dichten Dickichts);
 zwischen den Stöcken fehlt der Schutt und die Weichkoralle; das Wasser tönt alles grün-türkis gleich.
+
+### Riff-Gestalt (welt 56fde4ec, Bild an 62876a77)
+
+| Bild | Kopf | was es zeigt |
+|---|---|---|
+| 16-riff-gestalt.png | 56fde4ec | derselbe Schelf 1269/10494, 4,1 m, Uhr 12:00, freie Sicht 1,2 m über dem Grund: verzweigte Acropora, die Tafel auf ihrem Stiel (der Schatten der Platte darunter), die Kuppel, der Schutt (Bruchstücke rechts unten) |
+
+Wuchsformen IM BILD am Riff-Ort: 1 → 4 (gezählt im Sichtkegel); in den Kacheln um das Auge: Acropora 212 · Kuppel 49 ·
+Tafel 39 · Schutt 60. Die Weichkoralle steht hier nicht — ihr Licht-Band endet bei 0,6, der Grund in 4 m trägt 0,65
+(sie gehört in den Dämmer, die Terrasse von 20 m); das ist das Gesetz, kein Fehlen. Brandung am Grund (seegangBett) in
+der Bucht 0,10 m/s in 4 m — die Kanten (Tafel 3,6 m/s, Madin 2005) beißen hier nicht.
+Eigene Mängel, offen in diesem Kopf: die Farbe der Art fehlt (alles trägt Braun unter dem Grün des Wassers — Band aus
+der Quelle offen), die Tafel liest als dünnes Blatt (ihre Ästchen tragen nur L0), die Kuppel noch glatt in der Ferne
+(Knollen nur L0), keine Kante zum Sand; das Bild trägt noch die Oberfläche (der Blick der Tür fällt am Riff, weil die
+Welt dort keinen Chunk um den Spieler trägt).
