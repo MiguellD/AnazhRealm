@@ -5473,7 +5473,8 @@ class AnazhRealm_siedlung_ort {
         Z.folgt += F.folgt;
         if (steht) Z.steine++;
         if (F.art) Z.arten[F.art] = (Z.arten[F.art] || 0) + 1;
-        if (!Z.versuche) return;
+        // unter `versucheMin` Verlegungen schweigt die Zeile (fachwerk GRENZE_NATUR: ein Anteil aus wenigen Würfen ist Zufall)
+        if (Z.versuche < AnazhRealm.Gesetz("fachwerk:GRENZE_NATUR").versucheMin) return;
         this._sprosse(
             "mensch.macht.grenze",
             2,
@@ -5486,6 +5487,7 @@ class AnazhRealm_siedlung_ort {
                     einheit: "%",
                 },
                 { wort: "grenzzeichen", wert: Z.steine, richtung: "≥", soll: 1, einheit: "zahl" },
+                { wort: "versuche", wert: Z.versuche, richtung: "≥", soll: 10, einheit: "zahl" },
             ],
             "",
             { paare: Z.paare, versuche: Z.versuche, folgt: Z.folgt, arten: Z.arten },
