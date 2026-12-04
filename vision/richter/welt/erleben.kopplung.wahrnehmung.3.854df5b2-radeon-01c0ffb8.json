@@ -1,0 +1,68 @@
+{
+ "leiter": "erleben.kopplung.wahrnehmung",
+ "sprosse": 3,
+ "sha": "854df5b2405c6ed5cc968fd219ea6d07a2156727",
+ "gelandet": false,
+ "datum": "2026-12-04T18:31:33.328Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "blumen",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "saftmal_bestaeubung_pct": 34.82,
+   "bienenbestaeubte_blueten_saftmal_bienenspektrum": 1,
+   "saaten": 50
+  },
+  "soll": [
+   {
+    "wort": "saftmal_bestaeubung_pct",
+    "richtung": "≥",
+    "soll": 30
+   },
+   {
+    "wort": "bienenbestaeubte_blueten_saftmal_bienenspektrum",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten",
+    "richtung": "≥",
+    "soll": 50
+   }
+  ],
+  "richter": "b61f152e3f46",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "blumen",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN erleben.kopplung.wahrnehmung S3: saftmal_bestaeubung_pct 34.82 (≥ 30) · bienenbestaeubte_blueten_saftmal_bienenspektrum 1 (≥ 0.6) · saaten 50 (≥ 50) · am Ort blumen · Akt 417 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 61, wald 1003, spiegel 24, dorf 166, horizont 6, blende 32, spielZeit 22673 s)",
+  "fenster": {
+   "bild_p95_ms": 167.81,
+   "bild_max_ms": 8065.22,
+   "bilder": 609,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 61, wald 1003, spiegel 24, dorf 166, horizont 6, blende 32, spielZeit 22673 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 61, wald 1003, spiegel 24, dorf 166, horizont 6, blende 32, spielZeit 22673 s)",
+    "der Ring trägt nur 58.9 s (der Ring ist voll)",
+    "Akt 427 AnazhRealm-kosmos · probe",
+    "Akt 424 wetter · eval",
+    "Akt 423 flur · bild"
+   ],
+   "vram_mb": 214.7,
+   "heap_mb": 491.6
+  }
+ }
+}
