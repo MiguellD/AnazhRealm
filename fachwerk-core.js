@@ -16672,8 +16672,8 @@
     //            das Siedlungs-Gesetz dem Ort lässt (stadt-core `siedlungsLand`: das Feld eines Dorfs, 40 Menschen/km²) — die
     //            Gemarkung als Funktion der Dichte der Orte, kein Nachbar wird gefragt
     //   GEWANN   das Land um den Ort liegt in Blöcken (Gewannen) eines gedrehten Rasters, je Spalte und Zeile die Länge eines
-    //            Streifens (lognormal, `laengeM`); im Gewann liegen die Streifen parallel, Nachbar-Gewanne quer zueinander (das
-    //            Muster der Gewannflur), je Streifen seine Breite (lognormal, `breiteM`)
+    //            Streifens (lognormal, `laengeM`); im Gewann liegen die Streifen parallel, je Gewann in seiner Richtung (ab
+    //            `konturHang` längs der Höhenlinie, im Flachen aus seinem Strom), je Streifen seine Breite (lognormal, `breiteM`)
     //   HANG     unter der Pflug-Grenze (gelaende-core ACKER_LAND über `ctx.ackerLand`) trägt der Grund den Acker; ein Gewann,
     //            dessen Gefälle darüber und bis `terrasse.hangMax` liegt, wird TERRASSIERT: die Streifen laufen längs der
     //            Höhenlinie, je Bank so breit, dass die Stufe ≤ `stufeMaxM` bleibt; steiler bleibt das Land Allmend (Wald, Weide)
@@ -16711,6 +16711,9 @@
         // ist so breit wie 2–3 Furchen des Pflugs (die Furche: phyto-core ACKER_GESETZ.furche.abstandM), das Gras bleibt stehen
         rainFurchen: Object.freeze([2, 3]),
         zelgen: 3,
+        // DER PFLUG QUER ZUM HANG (USDA NRCS, Conservation Practice Standard 330 „Contour Farming“, 2017: wirksam auf 2–10 %
+        // Gefälle): ab 2 % liegt der Streifen längs der Höhenlinie
+        konturHang: 0.02,
         rasterM: 10, // das Raster der Höhen (das Gefälle je Zelle, bilinear)
         schrittM: 10, // so fein liest ein Streifen seinen Grund längs
         freiM: 1, // so weit steht ein Streifen frei von Haus, Platz, Weg, Zaun, Brunnen, Stand, Hof-Baum und Mauer
@@ -17025,7 +17028,6 @@
         };
         var Uk = kanten("u"),
             Vk = kanten("v");
-        var bit = S("muster")() < 0.5 ? 0 : 1;
         // DIE NÄHE ZUM HOF (Thünen 1826: die Intensität fällt mit dem Weg vom Hof): Gewann und Streifen werden nach dem Weg vom
         // nächsten Hof gelegt, nie nach der Mitte des Orts — der Hof am Rand der Stadt hat seinen Acker vor dem Tor, nicht hinter
         // ihr (bis hier lag die Flur der Metropole dorf 7 300 jenseits der Mitte, der Hof #277 band ein Werk 180 m Weg entfernt)
@@ -17057,7 +17059,8 @@
         var welt = function (u, v) {
             return { x: u * cT - v * sT, z: u * sT + v * cT };
         };
-        var parzellen = [],
+        var offenM = 0, // die Böschung, die noch ihre Bank sucht (die Hang-Form: der Besitz wartet auf den Lauf, der ihn trägt)
+            parzellen = [],
             summe = 0,
             G2 = {};
         for (var gk = 0; gk < gewanne.length && summe < sollM2; gk++) {
@@ -17085,18 +17088,18 @@
                 mass.steileGewanne++;
                 continue; // zu steil für jede Bank: das Land bleibt Allmend
             }
-            // die Richtung der Streifen (plan-lokal): im flachen Gewann längs u oder v nach dem Muster, am Hang längs der Höhenlinie
+            // DIE RICHTUNG DES GEWANNS (plan-lokal): ab `konturHang` quer zum Hang, längs der Höhenlinie (die Bank und der Pflug-Acker);
+            // im Flachen trägt jedes Gewann seine eigene Richtung aus seinem Strom (bis hier zwei Richtungen im Schachbrett: die
+            // Dorf-Flur las als Strichcode)
             var dx, dz;
-            if (terr) {
+            if (terr || gm > F.konturHang) {
                 var gl = Math.hypot(gx, gz) || 1;
                 dx = -gz / gl;
                 dz = gx / gl;
-            } else if ((W.i + W.j + bit) & 1) {
-                dx = -sT;
-                dz = cT;
             } else {
-                dx = cT;
-                dz = sT;
+                var wR = th + 2 * Math.PI * S("richtung:" + W.i + ":" + W.j)();
+                dx = Math.cos(wR);
+                dz = Math.sin(wR);
             }
             // die Richtung im gedrehten Rahmen und ihre Normale; die Streifen quer über das Gewann, je einer seine Breite
             var ru = dx * cT + dz * sT,
@@ -17144,9 +17147,12 @@
             var phi = Math.atan2(-dz, dx);
             // der Lauf des Streifens mitte·n + t·r der Breite w: je Schritt frei · trocken · tragend, der längste Lauf → [ta, tb] oder null
             var lauf = function (mitte, w) {
-                var st = sehne(mitte),
-                    t0 = st[0],
-                    t1 = st[1],
+                // der ganze Streifen liegt im Gewann: beide langen Kanten (mitte ± w/2), nicht nur die Achse — schräg zum Raster ragte
+                // sonst die Ecke über den Grenzrain
+                var sA = sehne(mitte - w / 2),
+                    sB = sehne(mitte + w / 2),
+                    t0 = Math.max(sA[0], sB[0]),
+                    t1 = Math.min(sA[1], sB[1]),
                     pu = mitte * nu,
                     pv = mitte * nv;
                 if (!(t1 - t0 >= F.laengeMinM)) return null;
@@ -17221,11 +17227,12 @@
                 if (terr) {
                     var Bb = flurBoeschung();
                     for (var tq = L.ta; ; ) {
-                        var lq = lognormal(gauss(B), Bb.median, Bb.sigma, Bb.minM, Bb.maxM);
-                        if (L.tb - tq < lq) break;
+                        if (!(offenM > 0)) offenM = lognormal(gauss(B), Bb.median, Bb.sigma, Bb.minM, Bb.maxM);
+                        if (L.tb - tq < offenM) break;
                         if (tq === L.ta) stuecke = [];
-                        stuecke.push([tq, tq + lq]);
-                        tq += lq + furcheM * (F.rainFurchen[0] + Math.floor(B() * (F.rainFurchen[1] - F.rainFurchen[0] + 1)));
+                        stuecke.push([tq, tq + offenM]);
+                        tq += offenM + furcheM * (F.rainFurchen[0] + Math.floor(B() * (F.rainFurchen[1] - F.rainFurchen[0] + 1)));
+                        offenM = 0;
                     }
                 }
                 for (var sq = 0; sq < stuecke.length; sq++) {

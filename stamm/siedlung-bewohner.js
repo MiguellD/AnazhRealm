@@ -3931,6 +3931,7 @@ class AnazhRealm_siedlung_bewohner {
             this._flurTag(S, ft, jt);
         }
         this._flurSchnittMessen(S, stunde);
+        this._bevoelkerungStichprobe(S, stunde); // (die Menge am Ort ihres Plans, je Stunde der Welt)
         const sek = this._bewohnerStundeSek();
         if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
@@ -4491,6 +4492,77 @@ class AnazhRealm_siedlung_bewohner {
         const w = K.kette.find((e) => e.auf > h + 1e-9);
         b.nass = { wert: nass, ab: stunde, t: st.spielZeit, dauer: w ? w.auf - h : 24 - h };
         return nass;
+    }
+    // AM ORT SEINES PLANS (Meisterkarte 2 mensch.menge.bevoelkerung#2 „20 Stichproben-Personen ± 2 m angetroffen“): steht der
+    // Mensch b zur Stunde h, wo sein Tag ihn sieht? Sein Soll der Stunde (`_bewohnerSoll`): drinnen → drinnen; am Steuer → der Leib
+    // ≤ 2 m am Wagen; wer laut der Kette seines Tags geht (koerper `tagesKette`: der Abschnitt der Stunde, Aufbruch `auf`, Ankunft
+    // `an`), ≤ 2 m am Punkt der Kette — `plan` Meter vor dem Ende seines Wegs ((an − Stunde) × Tempo × Sekunden der Stunde), über
+    // den Leib, dahinter die gegangenen Punkte; der Umweg um einen Stehenden (`_um`) zählt nie, wer beiseite trat (`b.platz`) geht
+    // von dort seinen Pfad; sonst der gezeichnete Leib ≤ 2 m am Ziel. Liefert { ok, d (m oder null), wie, akt }. EIN Leser für die
+    // Zeile der Welt (`_bevoelkerungStichprobe`) und die Station werkort (scripts/lib/kreatur-mensch.cjs).
+    _bewohnerAmPlan(S, b, h) {
+        const ab = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+        const g = b.leib;
+        const gez = !!g && !g.userData._drinnen && (g.visible || g.userData._satz === true || !!(this._kzBesitztFeld && this._kzBesitztFeld(g))); // prettier-ignore
+        const z = this._bewohnerSoll(b, h);
+        const amWagen = !!(z.ziel && b.wagen && b.wagen.entry && z.ziel === b.wagen.entry.position);
+        const K = !amWagen && b.kette && b.kette.K;
+        if (K && b.weg && !b.da && !b.drinnen && g) {
+            // (der Weg zum Anker: endet der letzte Abschnitt nach dem Anker, liegt die Stunde danach noch in der Kette, + 24)
+            const Z = K.kette[K.kette.length - 1];
+            const hr0 = (((h - K.v - K.A) % 24) + 24) % 24;
+            const hA = Z.an > 24 && hr0 + 24 < Z.an ? hr0 + 24 : hr0;
+            let i = 0;
+            for (let j = 1; j < K.kette.length && K.kette[j].auf <= hA; j++) i = j;
+            const Ab = K.kette[i];
+            if (!Number.isFinite(Ab.an)) return AnazhRealm._kernPflichtBruch("koerper:tagesKette an");
+            const plan = Math.max(0, Ab.an - hA) * (b.gangTempo ?? b.tempo) * this._bewohnerStundeSek();
+            if (plan > 0) {
+                const E = b.weg[b.weg.length - 1];
+                const Q = b.platz ? this._bewohnerPfad(S, b, E, b.ziel) : null;
+                const wi = Math.min(b.wi | 0, b.weg.length - 1);
+                const W = [...b.weg.slice(wi), ...(Q || [])].filter((q) => !q._um);
+                const V = [...b.weg.slice(0, wi).filter((q) => !q._um), g.position, ...W];
+                let [rest, P] = [plan, V[V.length - 1]];
+                for (let k = V.length - 1; k > 0 && rest > 0; k--) {
+                    const l = ab(V[k - 1], V[k]);
+                    const f = Math.min(1, rest / (l || 1));
+                    P = { x: V[k].x + (V[k - 1].x - V[k].x) * f, z: V[k].z + (V[k - 1].z - V[k].z) * f };
+                    rest -= l;
+                }
+                const d = ab(g.position, P) + Math.max(0, rest);
+                return { ok: d <= 2 && gez, d, wie: "kette", akt: z.akt };
+            }
+        }
+        if (z.drinnen) return { ok: !!b.drinnen || !!(g && g.userData._drinnen), d: null, wie: "drinnen", akt: z.akt };
+        if (amWagen) {
+            const d = g ? ab(g.position, b.wagen.gleitJetzt || b.wagen.entry.position) : null;
+            return { ok: !!b.amSteuer && d != null && d <= 2, d, wie: "wagen", akt: z.akt };
+        }
+        const d = g && z.ziel ? ab(g.position, z.ziel) : null;
+        return { ok: d != null && d <= 2 && gez, d, wie: "ziel", akt: z.akt };
+    }
+    // DIE STICHPROBE DER MENGE (mensch.menge.bevoelkerung#2): je Stunde der Welt EINMAL, an der Siedlung im Takt — 20 Menschen,
+    // über die gezeichneten der Liste gestreut, je `_bewohnerAmPlan`; die Zeile trägt den weitesten (wer nicht angetroffen ist
+    // und keinen Abstand hat — drinnen statt draußen, ungezeichnet am Ziel —, hält nie). Wer nach einem Sprung der Uhr noch
+    // ankommt (`ankunft`), verschiebt sie auf den nächsten Takt. Kosten: 20 Fragen je Stunde der Welt (150 s).
+    _bevoelkerungStichprobe(S, stunde) {
+        const L = S.liste;
+        const hz = Math.floor(stunde);
+        if (!L || S.stichH === hz) return;
+        const gez = L.filter((b) => b.leib);
+        if (gez.length < 20) return;
+        const wahl = Array.from({ length: 20 }, (_, i) => gez[Math.floor(((i + 0.5) * gez.length) / 20)]);
+        if (wahl.some((b) => b.ankunft)) return;
+        S.stichH = hz;
+        let [weit, an, wer] = [0, 0, null];
+        for (const b of wahl) {
+            const A = this._bewohnerAmPlan(S, b, stunde);
+            if (A.ok) an++;
+            const d = A.ok ? A.d || 0 : A.d != null && A.d > 2 ? A.d : Infinity;
+            if (d > weit) [weit, wer] = [d, `${b.rolle}/${b.beruf} ${A.wie} ${A.akt}`];
+        }
+        this._sprosse("mensch.menge.bevoelkerung", 2, [{ wort: "stichproben_personen_abw_m", wert: weit, richtung: "≤", soll: 2, einheit: "Erd-m" }], String(S.plan.seed >>> 0), { stunde: Math.round(stunde * 100) / 100, angetroffen: an, stichprobe: wahl.length, gezeichnet: gez.length, leute: L.length, weitester: wer }); // prettier-ignore
     }
     _bewohnerSoll(b, stunde) {
         const KC = window.__koerperCore;
