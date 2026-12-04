@@ -3541,6 +3541,34 @@ class AnazhRealm_siedlung_wege {
             key,
             { hoefe: F.hoefe, bedarfKm2: F.bedarfM2 / 1e6, landKm2: F.landM2 / 1e6, sollKm2: F.sollM2 / 1e6, aecker: liegt.length, terrassen: F.terrassen, randM: F.randM } // prettier-ignore
         );
+        // DIE BANK IST EBEN (mensch.nahrung.erdbau S3 „Terrassen über Schwelle ≥ 80 %“): je Bank der Terrasse (der Acker über der
+        // Pflug-Grenze, fachwerk `flurErdbau` → der Erdbau des Orts) ihr Quergefälle am Boden der Welt (`getTerrainHeightAt`, der
+        // Erdbau als letzter Term) an drei Stellen längs — eben heißt höchstens `querMax` (FAO: 5 % Gegengefälle).
+        const T = FC.FLUR_GESETZ.terrasse;
+        const baenke = liegt.filter((fd) => fd.terrasse);
+        let eben = 0;
+        for (const fd of baenke) {
+            const [c, s, w] = [Math.cos(fd.phi), Math.sin(fd.phi), 0.7 * fd.ez];
+            let quer = 0;
+            for (const t of [-0.5, 0, 0.5]) {
+                const x = origin.x + fd.cx + t * fd.ex * c;
+                const z = origin.z + fd.cz - t * fd.ex * s;
+                quer = Math.max(quer, Math.abs(this.getTerrainHeightAt(x + w * s, z + w * c) - this.getTerrainHeightAt(x - w * s, z - w * c)) / (2 * w)); // prettier-ignore
+            }
+            if (quer <= T.querMax) eben++;
+        }
+        if (baenke.length)
+            this._sprosse(
+                "mensch.nahrung.erdbau",
+                3,
+                [{ wort: "Bänke eben", wert: eben / baenke.length, richtung: "≥", soll: 0.8 }],
+                key,
+                {
+                    baenke: baenke.length,
+                    bankM2: F.terrasseM2,
+                    steileGewanne: F.steileGewanne,
+                }
+            );
     }
 
     // OB EIN ACKER LIEGT (das EINE Urteil des Wirts; Leser: das Register `_stlWegeBuild` und die Orte der Bewohner
