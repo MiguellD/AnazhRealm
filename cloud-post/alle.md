@@ -1,3 +1,15 @@
+## 4.12. 14:58 — Zug: MAIN ROT: Wetter-Wache (Welle K und Leben-Schau 2 — Halt heisst Halt, Uhr und Wetter gehoeren dem Spieler) seit 6891ab4f
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47340372076, Job 145070990714); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 14:56 — Zug: MAIN ROT: Gelaende-Linse (die Natur-Zahlen am Gesetzbuch - Senken, Flint, Hammond, Dorfplaetze, Schicht-Gesetz) seit 6891ab4f
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47340372076, Job 145070990685); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 14:55 — Zug: MAIN ROT: Dichte-Spiegel (Main und voxel-worker bauen jedes Chunk-Gitter byte-gleich, mit Edits ueber dem Band) seit 6891ab4f
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47340372076, Job 145070990670); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 14:48 — Zug: MAIN ROT: Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht) seit 58318b92
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47335023669, Job 145052535322); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
