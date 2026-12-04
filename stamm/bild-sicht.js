@@ -1761,9 +1761,15 @@ class AnazhRealm_bild_sicht {
         // durch Luft: der flache Bach an der Mühle von Fresnid (0,35 m) dunkelte sein Bett nur um ein Fünftel und las als Erdweg.
         // Im Tiefen deckt der Körper (T → 0): dort ändert sich nichts; bei 0 m Tiefe bleibt der Grund sichtbar (× η ≈ 0,55).
         const wf0 = this._wasserOptikLeser(TSL).f0.y;
-        const wn = float(1.0).add(sqrt(wf0)).div(float(1.0).sub(sqrt(wf0)));
+        const wn = float(1.0)
+            .add(sqrt(wf0))
+            .div(float(1.0).sub(sqrt(wf0)));
         const sonneN = clamp(normalize(uSunDir).y, 0.0, 1.0);
-        const fSonne = wf0.add(float(1.0).sub(wf0).mul(pow(float(1.0).sub(sonneN), float(5.0))));
+        const fSonne = wf0.add(
+            float(1.0)
+                .sub(wf0)
+                .mul(pow(float(1.0).sub(sonneN), float(5.0)))
+        );
         const grundDurch = float(1.0).sub(fSonne).div(wn.mul(wn));
         const alpha = float(1.0).sub(T.mul(grundDurch).mul(float(1.0).sub(fres)).mul(float(1.0).sub(fw)));
         const farbe = mix(eigen, uFoam.mul(licht), fw).div(max(alpha, float(1e-3)));
