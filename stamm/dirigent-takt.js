@@ -2454,7 +2454,11 @@ class AnazhRealm_dirigent_takt {
     _loopVoxelStreaming(wandDelta) {
         // Der Planer dirigiert die Bau-Arbeit des Takts unter der EINEN Frist: der Strom zuerst [prio 0], Welt-Substanz
         // [prio 1], Deko [prio 2]; Terrain zuerst über `_dekoWartet` (nie verhungert). EIN Pfad.
-        return this._runFrameScheduler(this.state.playerMesh.position, wandDelta);
+        // DER STROM FOLGT DEM LEBENDEN AUGE (erleben.bild.kamera S1, `_daseinAuge`): unter einem Rig der Leib, in der freien Sicht
+        // das Auge, das zeichnet — Ring, Orte, Wege-Karte, Acker und Boden stehen, wo das Bild entsteht. Bis hier ankerte der Strom
+        // am Leib: über dem Markt von Lusi (Auge 846 64 470, der Leib 290 m fern) stand unter dem Auge kein Chunk des Rings, der
+        // gezeichnete Boden antwortete null (`_bodenSichtAt`), und kein Stand zeigte seine Ware (0 von 5, `_bestandKisten`).
+        return this._runFrameScheduler(this._daseinAuge(), wandDelta);
     }
 
     // DAS SPEICHERN IM LEERLAUF (fahrt-takt, Lehre 14): der Takt entscheidet nur, dass ein Stand fällig ist; Schnappschuss,
