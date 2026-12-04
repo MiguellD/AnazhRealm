@@ -1706,13 +1706,18 @@ class AnazhRealm_siedlung_bewohner {
         // „haendler"): je Stand des Plans EIN Bewohner mit der Rolle des Händlers — sein Werk ist der Punkt hinter der Theke,
         // über sie den Gästen zugewandt, das Mittag hält er durch (wie der Wirt des Gasthauses). Gewählt aus dem Plan: wer
         // sein Werk am Platz hat (der Kaufmann), sonst wer in einem Wohnhaus wohnt — je der, dessen Tür dem Stand am nächsten
-        // liegt; in der Stadt nie die ersten zwei eines Hauses (sie tragen den Wagen, `_verkehrAnlegen`). Bis hier stand hinter
-        // der Theke, wer zufällig zuerst dorthin gewürfelt wurde: im ersten Bild des Markts stand ein Stand ohne Händler.
+        // liegt; nie die zwei, die einen Wagen tragen (`amWagen`). Bis hier stand hinter der Theke, wer zufällig zuerst dorthin
+        // gewürfelt wurde: im ersten Bild des Markts stand ein Stand ohne Händler.
+        // DIE ZWEI AM WAGEN sind die eines Hauses, das einen Wagen trägt (fachwerk `verkehrVon`: je `hausJeWagen` Häuser EINER, der
+        // Erste fährt bei Tag, der Zweite bei Nacht, `_verkehrAnlegen`). Bis hier galten die ersten zwei JEDES Hauses der Stadt als
+        // Fahrer: kein Stand, keine Wache, kein Jäger, kein Bauer unter ihnen — am Ort Miwert (10 Köpfe, 42 Äcker) 0 Bauern und
+        // 0 Händler an drei Ständen.
         // DER RANG DES TRÄGERS steht im Kern (fachwerk `marktTraeger`, MARKT_GESETZ.traeger: Markt, Wohnhaus, Kaufmann, jedes Haus des
         // Lebens): bis hier kannte die Wahl nur Markt und Wohnhaus, und ein Platz ohne beide trug keinen Händler
-        const frueh = plan.staedtisch ? 2 : 0;
+        const wagenHaus = new Set(plan.staedtisch ? FC.verkehrVon(plan).slots : []);
+        const amWagen = (b) => wagenHaus.has(+b.seed.split(":")[1]) && +b.seed.split(":")[2] < 2;
         if (typeof FC.marktTraeger !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:marktTraeger");
-        const kandidaten = liste.filter((b) => b.rolle !== "haendler" && +b.seed.split(":")[2] >= frueh);
+        const kandidaten = liste.filter((b) => b.rolle !== "haendler" && !amWagen(b));
         const traeger = FC.marktTraeger(
             plan,
             kandidaten.map((b) => ({
@@ -1748,7 +1753,7 @@ class AnazhRealm_siedlung_bewohner {
         // am Tag und einer in der Nacht. Die Zahl der Posten ist das Band des Lebenslaufs (LEBENSLAUF.wache: ein Posten je `jeKoepfe`
         // Köpfe, die ummauerte Siedlung mindestens einen), ihre Orte nennt der Plan: das erste Tor der Mauer, der Platz, die
         // übrigen Tore, dann wieder der Platz. Gewählt wie der Händler: der Erwachsene, dessen Tür dem Posten am nächsten liegt (wer
-        // im Wohnhaus wohnt vor dem Werk eines Hauses, nie die ersten zwei eines Hauses der Stadt); sein Werk ist sein Stand am
+        // im Wohnhaus wohnt vor dem Werk eines Hauses, nie die zwei am Wagen, `amWagen`); sein Werk ist sein Stand am
         // Posten, seine Waffe trägt der Lebenslauf (`waffe`, die Hand: `_stoffstromHand`). Bis hier trug kein Bewohner die Rolle,
         // die das Gesetz des Tags kennt: am Messstand Steintal (89 Köpfe, vier Tore) 0 Wachen.
         const WL = AnazhRealm.LEBENSLAUF.wache;
@@ -1847,7 +1852,7 @@ class AnazhRealm_siedlung_bewohner {
                 for (const b of liste) {
                     if (b.rolle === "kind" || b.rolle === "haendler" || WL.rollen.includes(b.rolle)) continue;
                     const q = amPl ? b.orte.platz : b.orte.tuer;
-                    if (!q || +b.seed.split(":")[2] < frueh) continue;
+                    if (!q || amWagen(b)) continue;
                     // DIE WACHE RÜCKT AUS IHREM BAU AUS (rollen-des-tages, megastadt#1): wer im Bau der Wache wohnt (fachwerk
                     // BAU_NUTZUNG.wache, die Hauptwache: 4 Personen) geht vor jedem anderen auf Posten — bis hier wählte das Gesetz
                     // den Wächter aus dem Wohnhaus nächst dem Posten, und keiner rückte aus der Wache aus
@@ -1886,7 +1891,7 @@ class AnazhRealm_siedlung_bewohner {
         S.streife = { waechter, antworten: [] };
         // DER JÄGER UND DER FISCHER (rollen-des-tages, koerper TAGES_GESETZ.rollen.jaeger · fischer, `tagesJagdWahl`): je Ort des
         // Plans, der eine Tat anbietet (`werkAm`: das Revier hinter dem Saum der Äcker, das Ufer am Steg), so viele Haushalte, wie das
-        // Gesetz nennt — je der erste Erwachsene eines Wohnhauses (nie die ersten zwei eines Hauses der Stadt), dessen Tür dem Ort am
+        // Gesetz nennt — je der erste Erwachsene eines Wohnhauses (nie die zwei am Wagen), dessen Tür dem Ort am
         // nächsten liegt; sein Werk ist sein Stand dort (`postenStand`, den Blick hinaus). Bis hier trug kein Bewohner eine Rolle, die
         // jagt oder fischt: 0 Jäger in 8 Saaten.
         const RO = KC.TAGES_GESETZ.rollen;
@@ -1900,7 +1905,7 @@ class AnazhRealm_siedlung_bewohner {
             // folgt aus diesen Tagen, `tagesJagdWahl`)
             const haus = new Map();
             for (const b of liste)
-                if (b.rolle === "wohnhaus" && +b.seed.split(":")[2] >= frueh) (haus.get(b.orte.tuer) || haus.set(b.orte.tuer, []).get(b.orte.tuer)).push(b); // prettier-ignore
+                if (b.rolle === "wohnhaus" && !amWagen(b)) (haus.get(b.orte.tuer) || haus.set(b.orte.tuer, []).get(b.orte.tuer)).push(b); // prettier-ignore
             const haeuser = [...haus.values()];
             const tageVon = (b) => [0, 1, 2, 3, 4, 5, 6].filter((d) => !KC.tagesFrei(b.same, rolle, Object.assign({}, b.orte, { tag: b.orte.tag + d }))).length; // prettier-ignore
             const kand = haeuser.map((h) => h[0]);
@@ -1933,7 +1938,7 @@ class AnazhRealm_siedlung_bewohner {
         // DIE HÄNDE DER FLUR (koerper `tagesBauern`, TAGES_GESETZ.bauern; mensch.kopplung.kreislauf S1): je Hof (die Scheune,
         // `_hofTore`; ohne Scheune der Ort) legt der Kern so viele seiner Erwachsenen auf den Acker, wie seine Esser brauchen. Wer
         // eine Rolle des Tags trägt (Händler, Wache, Jäger — ihr Gesetz wählte oben), bleibt bei ihr, ebenso der Erste jedes Hauses
-        // mit eigenem Werk (der Meister hält Schmiede, Schenke, Kirche) und in der Stadt die ersten zwei eines Hauses (der Wagen);
+        // mit eigenem Werk (der Meister hält Schmiede, Schenke, Kirche) und die zwei am Wagen (`amWagen`);
         // die Leute der Höfe der Flur (fachwerk FLUR_GESETZ.hofRollen) zuerst, die nächsten am Acker vor den fernen. Sein Werk ist
         // der Acker seiner Wahl (`tagesBindung` `bauer`), sein Beruf „feld“: er erntet in die Scheune seines Hofs.
         {
@@ -1948,7 +1953,7 @@ class AnazhRealm_siedlung_bewohner {
                 H.esser++;
                 if (b.rolle !== "kind") H.erw++;
                 const hof = hofRollen.includes(B.rolle);
-                if (!aecker.length || b.rolle === "kind" || b.rolle !== B.rolle || B.k < frueh || (!hof && B.k < 1))
+                if (!aecker.length || b.rolle === "kind" || b.rolle !== B.rolle || amWagen(b) || (!hof && B.k < 1))
                     continue;
                 let d = Infinity;
                 for (const a of aecker) d = Math.min(d, wegZu(orte[B.heimI], orte[a], a));
@@ -2120,7 +2125,9 @@ class AnazhRealm_siedlung_bewohner {
             if (!P || !b.orte.werk) continue;
             if (!this.state.materials || !this.state.materials[P.ware])
                 throw new Error(`BESTAND: die Ware ${P.ware} des Berufs ${b.beruf} ist kein Stoff der Welt`);
-            b.bestand = KC.bestandHalter("werk", P.ware, h, 0, b.same, b.rolle, b.beruf);
+            // (wer herstellt, arbeitete schon vor dem Blick: BESTAND_GESETZ.vorlaufTage — seine Uhr steht so viele Tage früher)
+            const h0 = P.jeStunde > 0 ? h - 24 * B.vorlaufTage : h;
+            b.bestand = KC.bestandHalter("werk", P.ware, h0, 0, b.same, b.rolle, b.beruf);
             // DAS KÖNNEN TRÄGT DAS WERK (mensch.sport.koennen#2, bewohner-satz): die Herstellung je Stunde ist die des Gesetzes mal
             // dem Können seiner Kunst (der Lebenslauf, `uebung.handwerk`: das Potenzgesetz der Übung, 1 = das Band der Guten) — der
             // Meister füllt sein Werk schneller als der Lehrling, und jedes Jahr der Welt hebt es (`absicht`). Bis hier stellte
@@ -2152,19 +2159,26 @@ class AnazhRealm_siedlung_bewohner {
     // Hof sind die Leute, deren Tür ihr näher liegt als jeder anderen Scheune des Plans: sie essen aus ihr (`esser`), und wer von
     // ihnen am Acker arbeitet (sein Werk stellt die Ware her), trägt am Ende seiner Arbeit die Ernte in sie (`werke`). Ein Plan ohne
     // Scheune lagert nichts. Die Kisten vor ihrem Tor zeigen den Vorrat (`_bestandBild`, dasselbe Kistenmaß wie am Stand).
+    // DER SPEICHER DES ORTS OHNE SCHEUNE (mensch.kopplung.kreislauf S1): trägt der Plan keine Scheune, ist der Ort EIN Hof (wie
+    // die Hände der Flur ihn zählen, `_hofAnTuer` −1) und sein Vorrat liegt im Haus — der Halter ohne Tor, sein Bild steht
+    // drinnen (`orte.werk` null: keine Kisten vor einer Tür). Bis hier lagerte ein solcher Ort nichts, was seine Bauern ernteten,
+    // und kein Mensch aß dort vom Feld (am Ort Miwert, 42 Äcker, keine Scheune: mahl_feld_pct 0).
+    // DIE UHR DES HOFS (BESTAND_GESETZ.vorlaufTage): die Scheune steht so viele Tage vor der Liste — mit den Werken ihrer Bauern
+    // (`_bestandAnlegen`), der erste Leser legt die Tage davor an.
     _scheuneAnlegen(S, liste, tueren) {
         const KC = window.__koerperCore;
         if (!KC || typeof KC.scheuneHalter !== "function") return AnazhRealm._kernPflichtBruch("koerper:scheuneHalter");
         const ware = KC.BESTAND_GESETZ.herstellung.feld.ware;
         if (!this.state.materials || !this.state.materials[ware])
             throw new Error(`SCHEUNE: die Ware ${ware} des Ackers ist kein Stoff der Welt`);
-        const h = this._weltStunde();
+        const h = this._weltStunde() - 24 * KC.BESTAND_GESETZ.vorlaufTage;
         const tore = this._hofTore(tueren);
-        const hoefe = tore.map((werk) => ({ slot: werk.slot, orte: { werk }, leute: [], werke: [], bestand: null, bestandBild: null })); // prettier-ignore
+        const hof = (slot, werk) => ({ slot, orte: { werk }, leute: [], werke: [], bestand: null, bestandBild: null });
+        const hoefe = tore.length ? tore.map((werk) => hof(werk.slot, werk)) : liste.length ? [hof(null, null)] : [];
         const von = this._scheuneVon || (this._scheuneVon = new WeakMap());
         if (hoefe.length)
             for (const b of liste) {
-                const H = hoefe[this._hofAnTuer(tore, b.orte.tuer)];
+                const H = hoefe[tore.length ? this._hofAnTuer(tore, b.orte.tuer) : 0];
                 H.leute.push(b);
                 (this._hofVon || (this._hofVon = new WeakMap())).set(b, H); // (das Gedeck der Tafel liest seinen Hof)
                 if (b.bestand && b.bestand.art === "werk" && b.bestand.ware === ware) H.werke.push(b.bestand);
@@ -2569,7 +2583,7 @@ class AnazhRealm_siedlung_bewohner {
         const R = AnazhRealm.BESTAND_BILD.nahM;
         for (const b of [...(S.liste || []), ...(S.scheunen || [])]) {
             const H = b.bestand;
-            if (!H || (H.art !== "stand" && H.art !== "scheune" && !this._stoffstromOfen(H))) continue;
+            if (!H || !b.orte.werk || (H.art !== "stand" && H.art !== "scheune" && !this._stoffstromOfen(H))) continue;
             const nah = Math.hypot(b.orte.werk.x - p.x, b.orte.werk.z - p.z) < R;
             if (nah) this._bestandBild(b);
             else if (b.bestandBild && b.bestandBild.visible)
@@ -4306,43 +4320,35 @@ class AnazhRealm_siedlung_bewohner {
     // Acker ernten (`scheuneFassen`: das Werk `feld` stellt Kraut her, BESTAND_GESETZ.herstellung). Je Takt im Fenster des Mittags
     // (Uhr der Prozesse) zählt die Welt die Esser-Zeit: satt aus dem Feld ist, wessen Scheune jetzt wenigstens eine Einheit trägt (`bestandAm`); wer
     // keinen Hof hat oder vor der leeren Scheune sitzt, isst nicht vom Feld (der Brei der Mühle zählt nicht: ihr Mahlgang mahlt
-    // ohne Korn, koerper `mehlbodenMahlen`). Am Ende des Fensters EINE Zeile je Ort und Tag — der Anteil der Esser-Zeit aus dem
-    // Feld; unter 20 Menschen schweigt sie (das Buch zählt 20 Personen). Sichtbar ist dasselbe Glied am Gedeck (`_tafelGedeckTakt`:
+    // ohne Korn, koerper `mehlbodenMahlen`). EINE Zeile je Ort und geschlossenem Mittag — der Anteil der Esser-Zeit aus dem Feld;
+    // unter 20 Menschen schweigt sie (das Buch zählt 20 Personen). Sichtbar ist dasselbe Glied am Gedeck (`_tafelGedeckTakt`:
     // die Schüssel steht, wo die Scheune trägt).
+    // DIE ZAHL STEHT, SOBALD DIE LISTE STEHT: die Scheune führt ihr Buch des Mittags selbst (koerper `_scheuneMahlBuchen`, je Tag
+    // die satte Stunde, gerechnet an der Geraden ihres Verbrauchs) und trägt die Tage vor dem Blick (BESTAND_GESETZ.vorlaufTage) —
+    // die Zeile liest den letzten geschlossenen Mittag, wann immer der Takt kommt. Bis hier zählte nur ein Takt IN der Stunde des
+    // Mittags (Schritte unter ¼ h) an einem Ort mit Liste: an der Meister-Welt (Tag von 60 min) kam die erste Zahl frühestens
+    // eine Stunde nach dem Laden, am Dorf des Spielers nie.
     _mahlFeldMessen(S) {
         const KC = window.__koerperCore;
         const M = KC.TAGES_GESETZ.mittag;
-        const L = S.liste;
-        if (!L || !L.length) return;
+        const [L, hoefe] = [S.liste, S.scheunen];
+        if (!L || !L.length || !hoefe || !S.plan) return;
         // (die Uhr der Scheune ist der Tag der Prozesse, `_weltStunde` — an ihr isst der Hof, nie am Regler des Spielers)
         const h = this._weltStunde();
-        const [tag, uhr] = [Math.floor(h / 24), h - 24 * Math.floor(h / 24)];
-        const im = uhr >= M[0] && uhr < M[1];
-        const A = S.mahlFeld;
-        if (im) {
-            const B = A && A.tag === tag ? A : (S.mahlFeld = { tag, t: h, satt: 0, alle: 0, leer: 0, ohneHof: 0, hoefe: 0 }); // prettier-ignore
-            const dt = h - B.t;
-            B.t = h;
-            if (!(dt > 0 && dt < 0.25)) return;
-            const hoefe = S.scheunen || [];
-            let mitHof = 0;
-            for (const H of hoefe) {
-                const n = H.leute.length;
-                mitHof += n;
-                this._scheuneFassen(H, h);
-                if (KC.bestandAm(H.bestand, h) >= 1) B.satt += n * dt;
-                else B.leer += n * dt;
-            }
-            B.ohneHof += (L.length - mitHof) * dt;
-            B.alle += L.length * dt;
-            B.hoefe = hoefe.length;
-            return;
+        const tag = Math.floor((h - M[1]) / 24); // (der letzte Tag, dessen Mittag geschlossen ist)
+        if (S.mahlFeld && S.mahlFeld.liste === L && S.mahlFeld.tag >= tag) return;
+        let [satt, mitHof, leer] = [0, 0, 0];
+        for (const H of hoefe) {
+            this._scheuneFassen(H, h);
+            const e = H.bestand.mahl && H.bestand.mahl[tag];
+            if (!e || e.lang < M[1] - M[0] - 1e-6) return; // (die Uhr des Hofs trägt diesen Mittag nicht ganz)
+            const n = H.leute.length;
+            [satt, mitHof, leer] = [satt + n * e.satt, mitHof + n, leer + n * (e.lang - e.satt)];
         }
-        if (!A || A.fertig || !(A.alle > 0)) return;
-        A.fertig = true;
-        const pz = (100 * A.satt) / A.alle;
+        S.mahlFeld = { liste: L, tag };
+        const alle = L.length * (M[1] - M[0]);
         const still = L.length < 20 ? L.length + " von 20 Personen am Mahl" : null;
-        this._sprosse("mensch.kopplung.kreislauf", 1, [{ wort: "mahl_feld_pct", wert: pz, richtung: "≥", soll: 90, einheit: "%" }], String(S.plan.seed >>> 0), { personen: L.length, hoefe: A.hoefe, felder: (S.plan.felder || []).length, bauern: (S.scheunen || []).reduce((n, H) => n + H.werke.length, 0), leerPct: (100 * A.leer) / A.alle, ohneHofPct: (100 * A.ohneHof) / A.alle }, undefined, still); // prettier-ignore
+        this._sprosse("mensch.kopplung.kreislauf", 1, [{ wort: "mahl_feld_pct", wert: (100 * satt) / alle, richtung: "≥", soll: 90, einheit: "%" }], String(S.plan.seed >>> 0), { tag, personen: L.length, hoefe: hoefe.filter((H) => H.orte.werk).length, speicher: hoefe.some((H) => !H.orte.werk), felder: (S.plan.felder || []).length, bauern: hoefe.reduce((n, H) => n + H.werke.length, 0), leerPct: (100 * leer) / alle, ohneHofPct: (100 * (L.length - mitHof)) / L.length }, undefined, still); // prettier-ignore
     }
     // DIE JAGDEN DER WOCHE (mensch.nahrung.tier S2 „8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt“) aus den TREFFERN, nie aus dem
     // Plan: je geschlossenem Tag der Jagd (`_jagdTagZuletzt`, die EINE Buchung `_wildJagd` legt ihn ab) die Jagden, die den Bestand

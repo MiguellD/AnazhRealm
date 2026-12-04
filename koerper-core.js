@@ -9122,14 +9122,26 @@
             lager: Object.freeze({ vonM: 80, bisM: 420, ringM: 20, je: 24 }),
             halde: Object.freeze({ poren: 0.4, boeschungGrad: 37 }),
         }),
-        lager: Object.freeze({ werk: 24, stand: 24, wagen: 12, scheune: 96 }),
+        lager: Object.freeze({ werk: 24, stand: 24, wagen: 12 }),
         verbrauch: Object.freeze({ anteil: 1 }),
         // DAS MAHL AUS DER SCHEUNE (mensch.nahrung.strom S1, `scheuneHalter`): je Kopf und Tag so viele Einheiten, gegessen in den
         // Stunden des Mittags des Gesetzes (TAGES_GESETZ.mittag). Ein Bauer bringt am Tag ein volles Lager seines Ackers (24, die
         // Herstellung `feld` über sein Fenster) und nährt damit vier Köpfe — die Quote der vorindustriellen Landwirtschaft
         // (Bairoch: rund 80 % der Menschen auf dem Feld): 24 / 4 = 6 je Kopf. Ein Hof mit weniger Bauern, als er Esser trägt,
         // leert die Scheune am Mittag und füllt sie am Feierabend (der Sägezahn), einer mit mehr füllt sie bis zum Lager.
-        mahl: Object.freeze({ jeKopfTag: 6 }),
+        // DAS LAGER DER SCHEUNE IST DAS MAHL IHRES HOFS BIS ZUR NÄCHSTEN ERNTE (mensch.kopplung.kreislauf S1, `scheuneHalter`):
+        // `vorratTage` × jeKopfTag × die Esser des Hofs. Das Band der Profis: der Vorrat des Mittelalters trug von Ernte zu Ernte
+        // und kaum darüber — die Kosten des Lagerns (der Zins des Korns, bis ≈ 30 % im Jahr) hielten den Übertrag nahe null
+        // (McCloskey & Nash 1984, „Corn at Interest“, AER 74: 174–187); die Ernte der Welt fällt je Fenster der Arbeit, die
+        // längste Spanne zwischen zwei Ernten ist ein Tag. Bis hier fasste jede Scheune 96 Einheiten, gleich wie viele an ihr
+        // essen: am Dorf 594043044 (45 Köpfe, EINE Scheune, Bedarf 270) trug sie am Mittag höchstens 96 + was in der Stunde kam —
+        // satt 77 % der Mittags-Stunde, auch wenn die Bauern 292 Einheiten am Tag ernteten (der Rest blieb am vollen Acker).
+        // DAS DORF IST ÄLTER ALS DER BLICK (`vorlaufTage`): wer herstellt (ein Werk mit `jeStunde` > 0) und die Scheune seines
+        // Hofs tragen ihre Uhr so viele Tage vor der Stunde der Liste — der erste Leser legt die Ernten und Mahlzeiten dieser
+        // Tage an (`scheuneFassen`, dieselbe Funktion der Zeit). Bis hier begann jedes Dorf beim Blick mit leerer Scheune und
+        // leerem Acker: am ersten Mittag nach der Liste 15 % satt.
+        mahl: Object.freeze({ jeKopfTag: 6, vorratTage: 1 }),
+        vorlaufTage: 2,
         // das Bild des Bestands: so viele Einheiten trägt eine Kiste (der Wirt stellt je angefangene Kiste eine)
         kiste: 4,
     });
@@ -9216,6 +9228,7 @@
         var w = H.ware,
             n0 = H.n[w] || 0,
             m = bestandAm(H, h);
+        if (H.mahl) _scheuneMahlBuchen(H, n0, h);
         if (w != null) {
             if (m > n0) H.her += m - n0;
             else if (m < n0) H.ver += n0 - m;
@@ -9268,11 +9281,31 @@
     //    jeder Halter: `scheuneFassen` legt die Ernten seit ihrer Uhr der Reihe nach an — kein Takt über das Dorf (Gebot 7). Der
     //    Sägezahn: sie steigt am Ende der Arbeit, sie fällt am Mittag. `ernten` zählt die Ernten, die etwas brachten.
     //    Leser: der Wirt (`_scheuneAnlegen`, `_bestandBild`) und gate:koerper-kern BESTAND.
+    // DAS BUCH DES MAHLS (mensch.kopplung.kreislauf S1 „Mahl bis Feld ≥ 90 %“; Leser: der Wirt `_mahlFeldMessen`): je Tag der
+    // Uhr der Scheune der Anteil der Stunde des Mittags, in dem sie wenigstens eine Einheit trug (`mahl[tag]` = {satt, lang} in
+    // Stunden). Die Scheune ist zwischen zwei Ereignissen eine Gerade (das Mahl leert sie mit `rate`): wann sie unter 1 fällt,
+    // ist Rechnung, kein Takt — das Buch schreibt, wer sie fasst (`bestandFassen`), gleich wann; es hält die letzten drei Tage.
+    function _scheuneMahlBuchen(H, n0, h) {
+        var F = H.fenster[0],
+            t0 = H.h;
+        for (var d = Math.floor((t0 - F[1]) / 24) + 1; d * 24 + F[0] < h; d++) {
+            var a = Math.max(t0, d * 24 + F[0]),
+                b = Math.min(h, d * 24 + F[1]);
+            if (!(b > a)) continue;
+            var na = n0 - H.rate * bestandStunden(H.fenster, t0, a),
+                s = na >= 1 ? (H.rate > 0 ? Math.min(b - a, (na - 1) / H.rate) : b - a) : 0,
+                e = H.mahl[d] || (H.mahl[d] = { satt: 0, lang: 0 });
+            e.satt += s;
+            e.lang += b - a;
+            delete H.mahl[d - 3];
+        }
+    }
     function scheuneHalter(ware, h, n, esser) {
         var B = BESTAND_GESETZ,
             M = TAGES_GESETZ.mittag,
-            H = { art: "scheune", ware: ware, h: h, n: {}, cap: B.lager.scheune, rate: 0, fenster: [[M[0], M[1]]], her: 0, ver: 0, ernten: 0 };
-        H.rate = Math.max(0, esser || 0) * B.mahl.jeKopfTag / (M[1] - M[0]);
+            e = Math.max(0, esser || 0),
+            H = { art: "scheune", ware: ware, h: h, n: {}, cap: Math.max(1, e) * B.mahl.jeKopfTag * B.mahl.vorratTage, rate: 0, fenster: [[M[0], M[1]]], her: 0, ver: 0, ernten: 0, mahl: {} }; // prettier-ignore
+        H.rate = e * B.mahl.jeKopfTag / (M[1] - M[0]);
         H.n[ware] = Math.max(0, Math.min(H.cap, n || 0));
         return H;
     }
