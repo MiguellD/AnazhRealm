@@ -1276,9 +1276,21 @@ async function starte() {
                             }
                             r.state.playerMesh.position.set(x, dach ? dach + AnazhRealm.PLAYER_FOOT_OFFSET : r._voxelSurfaceY(x, z) + 1.8, z);
                             takte += await __weltStehtNach(takt);
-                            // der Träger der Kapsel (`_stepCharacter`): steht der Spieler auf dem Bau in der Höhe des Dachs?
-                            if (dach && !(r.state._kapselStruktur && Math.abs(r.state._kapselTraegerY - dach) < 0.5))
-                                throw new Error(`Messort ${o.ort}: kein Dach bei ${dach} m (Träger ${r.state._kapselTraegerY})`);
+                            // der Träger der Kapsel (`_stepCharacter`): steht der Spieler auf dem Bau in der Höhe des Dachs? DAS DACH WARTET
+                            // AUF SEINEN TRÄGER im Takt der Welt (4.12. c9120327: der Spieler fiel durch den Turm auf den Grund, Träger 116,15,
+                            // ohne Struktur — die Kiste des Dachs stand noch nicht): bis sie trägt, tritt er je Takt neu auf die Höhe des Dachs;
+                            // trägt sie nie, wirft der Deckel beim Namen
+                            if (dach)
+                                takte += await __gebautNach(`Messort ${o.ort}: das Dach bei ${dach} m`, {
+                                    fertig: () => {
+                                        const ja = !!r.state._kapselStruktur && Math.abs(r.state._kapselTraegerY - dach) < 0.5;
+                                        if (!ja) r.state.playerMesh.position.set(x, dach + AnazhRealm.PLAYER_FOOT_OFFSET, z);
+                                        return ja;
+                                    },
+                                    takt,
+                                    max: 1800,
+                                    warum: () => `kein Dach bei ${dach} m (Träger ${r.state._kapselTraegerY}, Struktur ${!!r.state._kapselStruktur})`,
+                                });
                         }
                     }
                 } finally {
