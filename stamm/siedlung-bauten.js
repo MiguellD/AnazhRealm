@@ -1466,23 +1466,28 @@ class AnazhRealm_siedlung_bauten {
     // Schritt trägt mehr als ein Stück: das Tuch-Gitter rechnet der Faden (`_tuchVorbau`), Rezeptbuch und Werkstatt bauen je
     // Stück bis zur Frist (`_rezeptBau`, `_werkstattTeile`).
     // DER LEIB ZUERST (w20-leib-takt): trägt der Leib des Spielers nah noch die Grobstufe und kam die feine (roh, `_ofenRoh`),
-    // gießt und tauscht der erste Schritt sie (`_leibFeinTausch`) — vor jedem anderen, auch unter Kienspan (ein Bau des Leibs,
+    // gießt und tauscht der erste Schritt sie (`_leibFeinTausch`) — vor jedem anderen der Bedienung, auch unter Kienspan (ein Bau des Leibs,
     // kein Vorbau einer Pipeline): jeder Schritt danach (das Tuch, der Leib im Vorwärmen) liest den Leib, der bleibt. Die Sicht
     // auf Third, die Hand und der Sitz schalten danach nur, was da ist (`setCameraMode`, `equipHeld`).
+    // DIE TIERE DER WELT ZUERST (Buch Tier, `_leibVorwaermen`): ihre Leiber sind Gäste der Ankunft — ihr Ruf geht vor jedem Tor
+    // der Bedienung (ruhende Eingabe, Leib-Tausch, Tuch, stehende Welt), gleich nach dem Bild; der Mensch kommt im letzten Schritt.
     _vorbauBedienung() {
         const st = this.state;
         const R = st.renderer;
-        if (!st._weltbildDa || !this._eingabeRuht()) return;
+        if (!st._weltbildDa) return;
+        const vorbau = st._holzProfil !== "kienspan" && !!R && !!R.__anazhErstZeichnung;
+        const tiere = vorbau && this._leibVorwaermen(false);
+        if (!this._eingabeRuht()) return;
         const g = st.playerMesh && st.playerMesh.userData._gelenk;
         const z = this._spielerVorlagen;
         if (g && g.nahStufe === 1 && z && z.feinDa === true && !st._deferredAvatarSoul) {
             if (this._weltSteht()) this._leibFeinTausch();
             return;
         }
-        if (st._holzProfil === "kienspan" || !R || !R.__anazhErstZeichnung) return;
+        if (!vorbau) return;
         // das eigene Tuch wartet nur auf die ruhende Eingabe, nie auf die stehende Welt: es liest keinen Auftrag der Welt
         if (!this._tuchVorbau() || !this._weltSteht()) return;
-        if (this._geistVorbau() && this._ichVorbau() && this._uiVorbau()) this._leibVorwaermen();
+        if (this._geistVorbau() && this._ichVorbau() && this._uiVorbau() && tiere) this._leibVorwaermen(true);
     }
 
     // DIE GEISTER IM VORBAU (ein Schritt von `_vorbauBedienung`): je Hotbar-Bauplan EIN Geist — seine Studio-Gestalt am Ort
