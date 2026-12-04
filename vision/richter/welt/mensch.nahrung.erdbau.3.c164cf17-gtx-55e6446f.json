@@ -1,0 +1,83 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "c164cf175fe1f7963964e476eb0fba95cf5de656",
+ "gelandet": false,
+ "datum": "2026-12-04T17:34:15.373Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "ferne:2,0:4209202968:620,178",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 6.52
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "ferne:2,0:4209202968:620,178",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 4,
+  "zeile": "ROT mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 6.52 (≥ 80) · am Ort ferne:2,0:4209202968:620,178 · das Soll des Buchs reißt: terrassen_ueber_schwelle_pct 6.52 % (≥ 80) · Akt 51 omen",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Welt steht nicht (offen: foundry 1, chunks 9, wald 78, karten 2, spiegel 22, dorf 9, horizont 19, zeichnung 4, spielZeit 1077 s) · der Ring trägt nur 58.5 s (der Ring ist voll) · Akt 54 omen-d · eval · Akt 52 omen-d · eval",
+  "fenster": {
+   "bild_p95_ms": 838.91,
+   "bild_max_ms": 6362.3,
+   "bilder": 156,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 1, chunks 9, wald 78, karten 2, spiegel 22, dorf 9, horizont 19, zeichnung 4, spielZeit 1077 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 1, chunks 9, wald 78, karten 2, spiegel 22, dorf 9, horizont 19, zeichnung 4, spielZeit 1077 s)",
+    "der Ring trägt nur 58.5 s (der Ring ist voll)",
+    "Akt 54 omen-d · eval",
+    "Akt 52 omen-d · eval"
+   ],
+   "vram_mb": 122.1,
+   "heap_mb": 371.4
+  }
+ },
+ "blindPosten": {
+  "datei": "artifacts/werkbank/blind-posten/mensch.nahrung.erdbau.3/c164cf17-gtx-615_173-20261204T173431.jpg",
+  "sha256": "ededeaf07fae2789fa86e6d2e813117cfb5ca7c165ca73945d45d9628a009f05",
+  "bytes": 244282,
+  "ms": 2900,
+  "pose": {
+   "kamera": [
+    614.8,
+    113.73,
+    172.6
+   ],
+   "blick": [
+    0,
+    0,
+    1
+   ],
+   "fov": 75,
+   "gier": 0,
+   "nick": 0,
+   "uhr": 0.5,
+   "saison": "summer",
+   "wetter": "sunny"
+  },
+  "referenz": []
+ }
+}
