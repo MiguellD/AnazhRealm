@@ -1,3 +1,7 @@
+## 4.12. 17:27 — Zug: MAIN ROT: Die Klang-Linse (Welle 5 Klang — jede klingende Quelle traegt ein Gesetz) seit 435016a1
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47367896492, Job 145163070062); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 17:27 — Zug: MAIN ROT: Werk im Wasser (Schau-2 — der Hain am Fluss, das Dorf am Ufer, der Wagen in der Furt, der Damm im Reload) seit 435016a1
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47367896492, Job 145163070050); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
