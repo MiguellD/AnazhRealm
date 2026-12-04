@@ -1,43 +1,48 @@
-# OMEN · Stand 4.12. ≈ 03:40 (Konto 96 %) — Siedlung · Stadt · Bewohner-Menge
+# OMEN · Stand 4.12. ≈ 06:00 (NOTBREMSE 98 %) — Siedlung · Stadt · Bewohner-Menge
 
-Werkbank 4851 (Baum /d/omen/wt/offen) ist AUS für die ruhige Preis-Fahrt. Neustart: `bash /d/omen/mess/offen/neustart.sh <kopf>`,
-dann `node scripts/werkbank.cjs start --echt --port 4851 --seite http://localhost:4347` (ohne Folge). Geteilter Baum /d/omen/wt/omen-welt sauber.
+Karte 2: 188 (vertikal#2 gebucht). Vertrags-Akt des Koordinators auf welt 072bc311 (Golden {7,12} → ba800c26, Kamin 394f155c gewollt).
+Werkbank 4851 (Baum /d/omen/wt/offen): AUS. Neustart: `bash /d/omen/mess/offen/neustart.sh <kopf>`, dann
+`node scripts/werkbank.cjs start --echt --port 4851 --seite http://localhost:4347` (ohne Folge). Während einer Preis-Fahrt bleibt sie aus.
 
-## Offen am Ende der Nacht: EINE Buchung
-- **mensch.stadt.vertikal#2**: GRÜN an zwei Geräten am welt a1883530: 4851 (pm 64d79bd1) und 1050 (pm 41bc2f7d), slot 9 klinker 691,14/−3 587,16,
-  31 G, Traufe 214,39 − Boden 111,54 = 102,85 m. Zwei Preis-Fahrten (main 099e3d4c, dfe0f2fe) waren UNGEMESSEN: Phantom-Turm (slot 10, Dach 213,57,
-  „Träger NaN“). Die Heilung ist welt 054af184 (B). Weiter: der erste main, der 054af184 trägt → EINE Preis-Fahrt mit ruhiger GPU →
-  `richter-welt --a <4851> --b <1050> --preis <preis>` → buche. Karte 2 steht bei 187.
-
-## A — Bewohner (omen-a)
-- Auf welt: 809ae921 Stände (Bruch-Zeilen 136 → 1, tote Einträge 136 → 0) · 052b3855/a27c86b0 `_bewohnerMengeSteht(S|key)` (Liste + Werk + leute) ·
-  e71e31c8 Memo des Bewohner-Buchs (Tausch 1 046 ms statt 120–150 s, Bruch-Zeile weg).
-- OFFEN als Patch (gegen 6f75af25 `git apply --check` grün, ungeschoben):
-  - Memo-Klasse 1 → 0: D:/omen/tmp-ci/memo-giesser.patch (studio-bruecke `OFEN_GIESSER` + `_ofenKernFaellt` im stammTausch, offline 4 → 0, keine koerper-Zeile).
-  - Scheiben, längster Takt 26,4 s → ≤ 1 s: D:/omen/tmp-ci/scheiben.patch (`werkSchritte` 60 000 in `_bewohnerWerkTakt`).
-    Messung: `bash /d/omen/mess/wache/scheibe.sh vor` → `scheibe-tausch.sh` → `scheibe.sh nach`.
-- Danach: Markt-Stände in Spuren (`_verkehrAufSpur`), Markt-Gesetz 128 → 0, Sohle 12 → 0, Wächter-Ausweg 2 → 0.
-
-## B — Siedlung/Stadt (omen-b)
-- Auf welt: 7bb8c130 Geschosshöhe aus dem Gesetz (Bauten > 11 G außerhalb der Funktion 2 → 0) · a1883530 `_ortHoechster` nach hoeheM ·
-  054af184 die Wahl kennt ihren eigenen Ort (Ort-Wechsel nach Lauf 1 → 0; Wand: `_fernOrt("2,-14")` frisch = stehend, Hash e971dff; Gegenprobe 51d2ee79).
-- OFFEN (Dateien /d/omen/mess/diff):
-  1. Auto-Dörfer innerhalb eines Stadt-Bodens 1 → 0 (Lödungrin „3,1“ in Lusi 7/300; `spawnSettlement` räumt nicht, `_wortOrtVerdraengt` nur an
-     Gründung/Wiederkehr): ein-boden.patch + ort-grund-eigenp.js + msg-grund.txt; Probe ev-grund.js an ZWEI Ladungen der 4851 (mit/ohne früh
-     geladene Zelle 3,1): Köpfe 7/300 gleich, `plan.gefallen` 17 → 0, „3,1“ = 0. Bucht danach gestalt#1.
-  2. Variante b (Plan-Gesetz liest traufeGesetz; 7/300 byte-gleich, Hash 2f63fa4e8267): fw-stb7.js + msg-stb.txt; Bildpaar 7/1000 offen.
-  3. Diffusion (ii) an einem Zellen-Ort mit fremdem Nachbarn; (i) Akt-Orte ohne nachbarn bleibt OFFEN.
-  4. Hochhaus-Sockel: Blöcke > 11 G ohne Tür/Sockel (Meister-Pose 846 64 470 800 57 430).
+## Reihe B — Siedlung/Stadt (omen-b), in dieser Folge
+1. **Saat-Prädikat „Saat gilt“** (Wurzel für gestalt#1, Entscheid (c) des Koordinators): `_fernSaaten` nennt „start“ als Saat, die Bestell-Schleife
+   siedlung-wege.js:2485 (`if (!gemerkt && (k.startsWith("d:") || k === "start")) continue;`) überspringt sie ohne Gedächtnis-Zelle → EIN Prädikat,
+   beide lesen es. Zahl: Saaten ohne Plan an der Frist 1 → 0 (Umfang 24). Vor dem Schub: alle Leser von `_fernSaaten` (grep), stamm:lint,
+   diag-atlas --check, node-Teil diag-settlement (GOLDEN), statik VOLL mit 4851 aus.
+   WIP: Zweig omen-b/saat-gilt-wip Kopf f939fc7b (auf welt 072bc311, nur stamm/siedlung-wege.js, [skip ci]) + /d/omen/mess/diff/saat-gilt-wip.patch.
+   stamm:lint + diag-atlas --check grün; diag-settlement --nur-a lief VOR 072bc311 (nur {7,12} rot = Vertrags-Akt, nicht dieser Schnitt).
+   OFFEN: statik VOLL, Frist-Probe „Saaten ohne Plan 1 → 0“, dann push HEAD:welt.
+2. **Settlement-Kanal Teil O** („❌ O Auto-Dorf: Plan-Hash Studio ≠ Welt“, rot schon am 099e3d4c; nur im Browser lesbar, gate:settlement Teil O):
+   ersten roten Commit an der 4851 finden. Dabei prüfen, ob „❌ C3: die erzwungene Dorf-Zelle materialisiert — placed=55 ticks=2“ seit dbd1c426 rot ist.
+3. **vertikal#3 S1** Turm-Geschosse = Funktion des Orts (Rang √n · Epoche (Jahr−1905)/95 · Kern-Lage 1 → ½) statt `TURM_GESCHOSSE=[8,31]` + Würfel:
+   /d/omen/mess/diff/turm-gesetz-wip.patch + msg-turmg.txt. 7 Dörfer + 7/300 byte-gleich, 2,−14 9378e0b246df → e58ad229ab7c GEWOLLT, max 31 G.
+   Feste Deckel offen: `Math.min(12, …)`, `tiefMax 11`. Schiebbar erst nach Teil O grün + statik VOLL + Bildpaar 2,−14 vor ↔ nach (Dach auf Träger).
+   S1 bucht nichts; die Sprosse (≥ 400 m) fällt erst mit Schnitt 2 (Tragwerk).
+- Auf welt seit 03:40: dbd1c426 „Ein Boden, eine Siedlung“ (Auto-Dörfer im Stadt-Boden 1 → 0, Wand an zwei Ladungen 0).
+- Später: Variante b (fw-stb7.js, Bildpaar 7/1000), Diffusion (ii), Hochhaus-Sockel.
+- Lehre fest: jeder Schnitt in fachwerk-core.js fährt vor dem Schub den node-Teil von diag-settlement (GOLDEN-Zeilen) mit.
 
 ## C — Leiter-Seite (omen-c / punkte-maschine)
-- Auf welt: c9120327 Dach aus der Lesung (Hand-Zahlen 1 → 0) · ecb876af Dach wartet auf Träger · e6b6a817 Menge-Warter im umstellen.
-- Auf punkte-maschine: 4397ee0f /bild solo frei · e1017b20 Buch-Naht `richter-welt --preis` · 03303c2f gestalt-Saaten + vertikal S2 ·
-  c81a48d7 slot in S2 · 5f9486fa `rufHalten` statt 300-s-Deckel · c6f325f1 kosmos#2 zurück (186 → 187) · Filter /d/omen/mess/pm-welt/naechste.cjs.
-- gestalt#1: GRÜN am 0e799002 (Wand 275 → 0), aber Lade-Glück (keine Siedlung „3,1“) → gehalten bis B's (1) und zwei Ladungen.
-- OFFEN: nacht#2-Station wartet im Welt-Takt auf das Licht-Verzeichnis (echte Zahl `gasse_dev_median` 2,31 → ≤ 0,5, Täter fachwerk-core.js:8818–8852,
-  Baukasten) · Bau-Liste plan/naechste-offene.txt (+ Gruppe „gebucht, liest ROT“) · absicht#1/#2, generationen#1 mit Menge-Warter nachlesen ·
-  zeit.archiv#1/#4 Deckel.
+- **gestalt#1 (karte2.mensch.netz.gestalt#1)**: an der 4851 am dbd1c426 GRÜN an zwei Ladungen (A: 32 Saaten mit 3,1, Netz 12,54 km;
+  B frisch: 25 Saaten, d:7@836,438, Netz 16,63 km; beide Wand 0). Akten /d/omen/mess/pm-welt/gestalt2/{a,b}.json.
+  Preis-Fahrt 1 (bc9d4798) UNGEMESSEN: Station wartete per requestAnimationFrame → Schnitt pm b70fcbc1 (Warten im Welt-Takt über `__gebautNach`,
+  Deckel 1800 Takte). Preis-Fahrt 2 UNGEMESSEN: „1 von 25 Saaten ohne Plan (start)“ → Reihe B (1).
+  WEITER, wenn „Saat gilt“ auf main liegt: dieser main = Lese-Kopf für 4851 UND 1050 (die GTX 1050 wartet, Leser pm b70fcbc1) → zwei Ladungen
+  an der 4851 kurz neu → EINE dritte Preis-Fahrt am main (4851 aus) → `richter-welt --a <ladung> --b <1050> --preis <preis> --buch-dir vision/richter`
+  → buche. Die Station bleibt unverändert.
+- Danach EIN Klassen-Lauf „nächste offene je Leiter“ → plan/naechste-offene.txt (Filter /d/omen/mess/pm-welt/naechste.cjs, bauliste.cjs).
+- selbsttest pm 305/306: das eine ROT ist vision/richter-akte.cjs (ENOENT vision/BRUECKE.md im Sparse-Baum), nicht die Station.
+- Offen: nacht#2 (gasse_dev_median 2,31 → ≤ 0,5), absicht#1/#2 + generationen#1 nachlesen, zeit.archiv#1/#4 Deckel.
+
+## A — Bewohner (omen-a), ruht
+- Täter aus der Nachwache main 704e6a68 für A's Buch: Fahr-Linse „DER BAU STEHT NICHT: fahrzeug_gt#1046 nach 819 Takten“;
+  Nervensystem „Werkstatt: kein Bau“ (neues Gesetzbuch steht nicht über die Werkstatt in der Welt).
+- Patches, ungeschoben: Memo-Klasse 1 → 0 /d/omen/tmp-ci/memo-giesser.patch (studio-bruecke `OFEN_GIESSER` + `_ofenKernFaellt`);
+  Scheiben ≤ 1 s /d/omen/tmp-ci/scheiben.patch (`werkSchritte` 60 000), Messung `bash /d/omen/mess/wache/scheibe.sh vor` → scheibe-tausch.sh → `scheibe.sh nach`.
+- Danach: Markt-Stände in Spuren, Markt-Gesetz 128 → 0, Sohle 12 → 0, Wächter-Ausweg 2 → 0.
 
 ## Lehren der Nacht (OMEN)
-- Keine neuen Worktrees/Checkouts neben laufendem statik (cone-Checkout 6 GB). EIN statik zugleich; Wachen finden ihre npm per Win32_Process.
-- Während einer Preis-Fahrt bleibt die 4851 still (GPU + RAM) — die erste vertikal-Fahrt riss daran.
+- Keine neuen Worktrees/Checkouts neben laufendem statik; EIN statik zugleich; während einer Preis-Fahrt bleibt die 4851 still.
+- Eine Station darf in einer Werkbank-Sitzung nie auf requestAnimationFrame warten (Schleife steht zwischen Befehlen) — immer im Welt-Takt.
+- Eine frische Sitzung (Preis-Fahrt, 1050) war nie am Start: was an der 4851 grün liest, kann an Vor-Ladung hängen → zwei Ladungen, eine frisch.
+- Kennungen für Fremd-Lesungen aus der Akte kopieren (karte2.mensch.netz.gestalt#1), nie aus dem Kopf.
