@@ -4635,7 +4635,13 @@ hauptLauf(async () => {
                         let tal = globalThis.__gelaendeCore.talWeg(L, (cx + 0.5) * SG.cellM, (cz + 0.5) * SG.cellM);
                         while (tal.unter) tal = tal.unter;
                         const mundart = globalThis.__fachwerkCore.mundartVon(String(L.seed), tal.x, tal.z);
-                        plan = { seed: c.seed, nH: c.nH, epoche: r._siedlungEpoche(c.seed), klima, mundart };
+                        // und die NACHBARN FREMDER REGION (mensch.kultur.diffusion S1): der Eingang der Welt trägt sie (`_zellEingang` →
+                        // fachwerk `grenzKultur`), die Linse reicht sie über demselben Klima — ohne sie kippte ein Haus zum Nachbarn hin in
+                        // die Kultur der eigenen Region (Plan-Hash Studio ≠ Welt seit 11f386be)
+                        const epoche = r._siedlungEpoche(c.seed);
+                        const mitte = { x: (cx + 0.5) * SG.cellM, z: (cz + 0.5) * SG.cellM };
+                        const nachbarn = r._zellNachbarn(zelle, c.seed, mitte, { epoche }, klima);
+                        plan = { seed: c.seed, nH: c.nH, epoche, klima, mundart, ...(nachbarn.length ? { nachbarn } : null) };
                     } else {
                         const ort = globalThis.__gelaendeCore.hangOrt(L, (x, z) => r._landAt(x, z, 0.2));
                         res.hang = ort;
