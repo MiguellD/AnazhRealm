@@ -2551,15 +2551,22 @@ class AnazhRealm_siedlung_bewohner {
     // Haus seine Tür-Zeile, bis es naht (die Wache prüft die Stände, sobald die Hülle kommt). Bis hier wartete die Liste auf JEDES Haus
     // des Plans: an stadt-gross bestellte sie die Stufe 3 von 766 Häusern einzeln (Median 13,8 s je Auftrag im Worker, 0,4 je s) —
     // die Schlange der Foundry wuchs mit der Stadt (1 096 wartend nach 240 s), die Welt stand nie.
-    // STEHT DIE MENGE DER SIEDLUNG? (Koordinator 4.12., der Leser des Messorts mit `imBild.bewohner`): ihre Liste steht und der Job
-    // `bewohner` ist mit ihr fertig — kein Werk der Liste läuft mehr (`listeWerk`: die Liste, die Prüfung der Stände, die Pfade),
-    // `_bewohnerWerkTakt`). Ein reiner Leser: er fragt, er wartet nie; wer auf die Menge wartet, gibt der Welt Takte, bis er ja sagt.
+    // STEHT DIE MENGE DER SIEDLUNG? (Koordinator 4.12., der Leser des Messorts mit `imBild.bewohner`): ihre Liste steht, der Job
+    // `bewohner` ist mit ihr fertig — kein Werk der Liste läuft mehr (`listeWerk`: die Liste, die Prüfung der Stände, die Pfade,
+    // `_bewohnerWerkTakt`) —, UND ihre Leute stehen wie `_weltOffen` `leute` sie zählt: kein Leib, auf den die Nah-Wahl wartet
+    // (`leibOffen`), keiner ungeboren (`leib` null; `false` heißt ohne Leib) oder in der Ankunft (`ankunft`) — dieselbe EINE
+    // Definition; ohne Zeichnung (der Null-Renderer) zählt `leute` nichts, dann gilt die Liste allein. Die Liste stand an der 4851
+    // 150–190 s nach Loop-an, `leute` fiel erst ≈ 400 s danach: mit der Liste allein mäße die Probe eine halbe Menge.
+    // Ein reiner Leser: er fragt, er wartet nie; wer auf die Menge wartet, gibt der Welt Takte, bis er ja sagt.
     // `S`: die Siedlung oder ihr Schlüssel. Bis hier las der Messort stadt-voll seine Leute gleich nach dem Umstellen: die Liste
     // entsteht erst im Takt, wenn der Spieler naht (`_tickBewohner`), und zwischen zwei Befehlen der Werkbank steht die Welt —
     // absicht#1, absicht#2 und generationen#1 lasen „keine Bewohner am Messort“
     _bewohnerMengeSteht(S) {
         const T = typeof S === "string" ? this._bewohnerSiedlungen && this._bewohnerSiedlungen.get(S) : S;
-        return !!(T && T.liste && !T.listeWerk && T.lebt);
+        if (!(T && T.liste && !T.listeWerk && T.lebt)) return false;
+        const R = this.state.renderer;
+        if (!R || R._isHeadlessNull) return true;
+        return !(T.leibOffen | 0) && T.liste.every((b) => b.leib != null && !b.ankunft);
     }
 
     _bewohnerHuellenDa(S) {
