@@ -2812,13 +2812,13 @@ class AnazhRealm_siedlung_bewohner {
                     S.huellenOffen = 0; // jenseits des Nah-Rings wartet keine Liste
                     continue;
                 }
-                const q = this._autoSettlementQueue;
-                if (q && q.cellKey === S.key) continue; // die Häuser wachsen noch
+                if (this._bewohnerHaeuserWachsen(S)) continue; // die Häuser wachsen noch
                 if (!S.listeWerk && !this._bewohnerHuellenDa(S)) continue; // die Häuser stehen erst mit ihrer Hülle
                 // das Werk beginnt hier, es rechnet im Takt-Planer (`_bewohnerWerkTakt`); bis es steht, lebt die Siedlung nicht
                 if (!S.listeWerk) S.listeWerk = this._bewohnerListeWerk(S);
                 continue;
             }
+            if (S.umzug && !S.folge) this._bewohnerFolgeBeginnt(S); // der Plan wuchs: die Liste des neuen rechnet neben der lebenden
             // DIE KÖPFE DES TAKTS (Gebot 7: die Kosten an Schirm und Änderung, nie an der Kopfzahl): der Takt geht über die
             // Wachen (`aktiv`) — wer geht, wer etwas vorhat, wer im Ring um den Spieler steht —, über jeden Ruhenden
             // (`_bewohnerRuhig`) gestaffelt je `fernS` Sekunden einmal, mit seiner Zeit seit seinem letzten Takt (`uhrAb`); was ihn
@@ -3304,6 +3304,8 @@ class AnazhRealm_siedlung_bewohner {
         for (const S of alle.values()) {
             const R = S.lebt ? nah * AnazhRealm.BEWOHNER.fernFaktor : nah; // ein Werk der Wache, so weit die Leute leben
             const d2 = (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2;
+            if (S.folge && S.folge.listeWerk && !(q && q.cellKey === S.key) && d2 <= R * R)
+                werke.push([d2 || 0, S.folge]);
             if (!S.listeWerk || (q && q.cellKey === S.key) || d2 > R * R) continue;
             werke.push([d2 || 0, S]);
         }
@@ -3319,6 +3321,7 @@ class AnazhRealm_siedlung_bewohner {
                     S.planStunde = null;
                     S.uhrStunde = (((tag % 1) + 1) % 1) * 24;
                 }
+                if (S.vor) this._bewohnerZiehtUm(S.vor, S);
             }
             if (!frei) break; // die Frist ist um: die ferneren im nächsten Takt
         }
@@ -7041,10 +7044,55 @@ class AnazhRealm_siedlung_bewohner {
         return vor;
     }
 
+    // DER ORT WÄCHST, SEINE LEUTE BLEIBEN (w28-leute-funktion): wechselt der Plan einer Siedlung, deren Liste lebt (`_ortNeuPlanen`:
+    // das Wachstum am neuen Jahr, die Trasse, der Wiederaufbau), geht sie nicht — sie lebt weiter, bis die Liste des neuen Plans
+    // steht (`folge`: dasselbe Werk, `_bewohnerListeWerk`, neben ihr, nah zuerst unter der EINEN Frist, sobald die Häuser des Zugs
+    // stehen); dann zieht die Siedlung in EINEM Takt um (`_bewohnerZiehtUm`). Die Liste ist die Funktion des Plans: das Haus behält
+    // im Wachstum seine Nummer (fachwerk `chronikJahr`: das Haus i ist gegründet, wenn der Ort i+1 Häuser zählt — die neuen hinten),
+    // und der Bewohner ist `<Same des Plans>:<Nummer>:<k>` — gleiches Haus, gleiche Leute. Was die Welt bis dahin trägt, sind die
+    // Leute des alten Plans: kein Werk zählt offen (`_weltOffen` leute zählt die Folge nicht), kein Leib geht. Bis hier ging die
+    // ganze Liste mit jedem Wechsel (`_bewohnerFort`, zweimal je Wachstum: am Tausch und am Ende des Zugs) und kam als Werk neu —
+    // an der Stadt (1 356 Köpfe) zählte `leute` 1 + 2 × Köpfe, je `SIEDLUNG_WACHS.taktS` von vorn: die Schlange KREISTE (Meister-
+    // Welt 4.12.: 2 882 → 1 843 → 2 865 → 2 359 → 5 735 bei stehendem Spieler). Lebt keine Liste, geht das Werk wie bisher neu.
+    _bewohnerUmzug(S) {
+        if (S.lebt && S.liste) {
+            if (S.folge) this._bewohnerFort(S.folge); // ein neuer Wechsel: die Folge rechnet am neuen Plan von vorn
+            [S.folge, S.umzug] = [null, true];
+            return;
+        }
+        if (S.liste || S.listeWerk) this._bewohnerFort(S);
+        S.netz = S.netzGrund = null; // (das Netz des Plans fällt mit ihm; die lebende Liste geht ihre Wege auf dem alten bis zum Umzug)
+    }
+    _bewohnerHaeuserWachsen(S) {
+        const q = this._autoSettlementQueue;
+        return !!((q && q.cellKey === S.key) || (this._ortWachsHaeuser && this._ortWachsHaeuser.has(S.key)));
+    }
+    _bewohnerFolgeBeginnt(S) {
+        if (this._bewohnerHaeuserWachsen(S)) return;
+        const N = { key: S.key, plan: S.plan, ox: S.ox, oz: S.oz, liste: null, gestalten: null, wirt: S.wirt, netz: null, netzGrund: null, vor: S }; // prettier-ignore
+        if (!this._bewohnerHuellenDa(N)) return; // die Häuser des Zugs stehen erst mit ihrer Hülle
+        N.listeWerk = this._bewohnerListeWerk(N);
+        S.folge = N;
+    }
+    // DER UMZUG (in EINEM Takt): die alte Liste geht (`_bewohnerFort`), die Siedlung trägt die neue — ihr Eintrag bleibt derselbe
+    // (wer ihn hält, hält ihn weiter), seine Felder sind die der Folge, jeder Bewohner wohnt in ihm (`sied`). Geboren wird im Takt,
+    // wen der Blick trägt (`_bewohnerBraucht`).
+    _bewohnerZiehtUm(S, N) {
+        if (S.folge !== N || (this._bewohnerSiedlungen && this._bewohnerSiedlungen.get(S.key) !== S)) return this._bewohnerFort(N); // prettier-ignore
+        S.folge = null;
+        this._bewohnerFort(S);
+        delete N.vor;
+        for (const k of Object.keys(N)) S[k] = N[k];
+        for (const b of S.liste) b.sied = S;
+        S.umzug = false;
+    }
+
     // DIE BEWOHNER GEHEN (die Siedlung fern, die Welt wechselt): jeder Leib verlässt Feld und Szene über die EINEN Abschiede
     // (`_kreaturZiegelTod`, `_disposeSoulGroup`), die Vorlagen der Gestalten verlieren `fest` — das Memo räumt sie, sobald kein
     // Leib sie hält. Die Liste fällt mit: kehrt der Spieler zurück, entsteht sie neu aus dem Plan (dieselbe Funktion).
     _bewohnerFort(S) {
+        if (S.folge) this._bewohnerFort(S.folge); // die Liste, die neben ihr rechnete, geht mit (`_bewohnerUmzug`)
+        S.folge = null;
         this._verkehrFort(S); // die Wagen gehen mit (ihre Fahrer sind Leiber der Liste)
         this._bestandFort(S); // die Kisten der Stände gehen mit
         S.leibOffen = 0; // (die Nah-Wahl geht mit: kein Leib, auf den die Welt wartet)
@@ -7097,6 +7145,7 @@ class AnazhRealm_siedlung_bewohner {
     // stadt-voll 74,3 s, die Ableitung kostete die Größe der Welt statt der Änderung (Gebot 7).
     _bewohnerKoerperAlle() {
         for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : []) {
+            if (S.folge) [S.folge, S.umzug] = [(this._bewohnerFort(S.folge), null), true]; // (die Folge beginnt mit dem neuen Buch)
             if (!S.liste || !S.gestalten) continue;
             const neu = this._bewohnerGestalten(S);
             S.gestalten.forEach((G, gi) => Object.assign(G, neu[gi], { tonZeile: G.tonZeile, mass: G.mass }));

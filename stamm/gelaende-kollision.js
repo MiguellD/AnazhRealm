@@ -517,15 +517,12 @@ class AnazhRealm_gelaende_kollision {
             for (const st of wk.stufen) if (st.zentriert) this._wegeStufeMalen(st); // der EINE Neu-Maler
             this._nahWieseNeuIn(b0.x0, b0.z0, b0.x1, b0.z1);
         }
-        // DIE BEWOHNER STELLEN SICH IM SELBEN ZUG NEU (w28-trasse-boden): ihre Liste ist eine Funktion des Plans (Tür, Werk, Platz
-        // je Kopf, `_bewohnerListe`) — sie geht mit dem alten (`_bewohnerFort`) und entsteht aus dem neuen, sobald seine Häuser
-        // stehen (`_tickBewohner`), für jeden Grund des Tauschs gleich: die Trasse, die liegt, die geht, die beim Laden liegt.
-        // Bis hier fiel nur ihr Netz, die Stellen blieben aus dem alten Plan („BEWOHNER: kein Weg im Dorf-Plan“ Ebestert, Pelhenert).
-        for (const S of (this._bewohnerSiedlungen || new Map()).values())
-            if (S.plan === alt) {
-                if (S.liste || S.listeWerk) this._bewohnerFort(S);
-                S.netz = S.netzGrund = null;
-            }
+        // DIE BEWOHNER STELLEN SICH NEU (w28-trasse-boden): ihre Liste ist eine Funktion des Plans (Tür, Werk, Platz je Kopf,
+        // `_bewohnerListe`) — die des neuen entsteht, sobald seine Häuser stehen, für jeden Grund des Tauschs gleich: die Trasse, die
+        // liegt, die geht, die beim Laden liegt, das Wachstum. Lebt die alte, zieht die Siedlung um, wenn die neue steht
+        // (`_bewohnerUmzug`: die Leute bleiben, bis hier gingen sie mit jedem Tausch). Bis w28-trasse-boden fiel nur ihr Netz, die
+        // Stellen blieben aus dem alten Plan („BEWOHNER: kein Weg im Dorf-Plan“ Ebestert, Pelhenert).
+        for (const S of (this._bewohnerSiedlungen || new Map()).values()) if (S.plan === alt) this._bewohnerUmzug(S);
         return true;
     }
 

@@ -4349,9 +4349,8 @@ class AnazhRealm_siedlung_ort {
                     `Siedlung „${q.plan.name || "?"}" gewachsen (Zelle ${q.cellKey}, ${q.plan.slots.length} Slots).`,
                     "INFO"
                 );
-                // nach dem Wachstum (`_ortWaechst`) stellen sich die Bewohner aus dem neuen Plan auf: ihre Liste ist seine Funktion
-                const S = q.waechst && this._bewohnerSiedlungen && this._bewohnerSiedlungen.get(q.cellKey);
-                if (S) this._bewohnerFort(S);
+                // (nach dem Wachstum, `_ortWaechst`, stellen sich die Bewohner aus dem neuen Plan auf, sobald seine Häuser stehen —
+                // der Tausch des Plans nannte es ihnen, `_bewohnerUmzug`; bis w28-leute-funktion gingen sie hier ein zweites Mal)
             }
             return;
         }
@@ -4819,11 +4818,10 @@ class AnazhRealm_siedlung_ort {
         if (JSON.stringify(alt.mauer || null) !== mauer) this._stlMauerNeu(alt);
         const so = { key: k, autonomous: !!c.autonomous };
         const gang = this._dorfErlebnis(alt, { x: alt.ort.x, z: alt.ort.z }, so);
+        // (der Zug trägt nur, was nicht steht, `_dorfZugOffen`: das Haus behält im Wachstum seine Nummer und seinen Ort, die neuen
+        // kommen hinten — er wartet wie jeder Zug auf den Spieler in ihrem Grund; bis w28-leute-funktion hob er sie um ihn, `wieder`)
         const q = this._dorfZug(this._dorfZugOffen(alt, alt.ort), alt.ort, k, gang);
-        (this._ortWachsHaeuser || (this._ortWachsHaeuser = new Map())).set(
-            k,
-            Object.assign(q, { so, wieder: true, waechst: true })
-        );
+        (this._ortWachsHaeuser || (this._ortWachsHaeuser = new Map())).set(k, Object.assign(q, { so }));
         if (typeof this._scheduleEditSave === "function") this._scheduleEditSave();
         this.log(
             grund === "trasse"
@@ -4833,7 +4831,7 @@ class AnazhRealm_siedlung_ort {
                     `${alt.wiederaufbau.abriss} Lose fielen, ${alt.wiederaufbau.neubau} neu — Breite ${alt.wiederaufbau.alt.breiteM} → ` +
                     `${alt.wiederaufbau.neu.breiteM} m, gerade ${alt.wiederaufbau.alt.geradeProzent} → ${alt.wiederaufbau.neu.geradeProzent} %, ` +
                     `Knoten ${alt.wiederaufbau.alt.knotenJeHa} → ${alt.wiederaufbau.neu.knotenJeHa} je ha, im Band ${alt.wiederaufbau.bandProzent} % (${alt.wiederaufbau.recht}).`
-                  : `Siedlung „${alt.name || "?"}" (${k}) wächst ins Jahr ${c.wachs.jahr}: ${alt.slots.length} Slots.`,
+                  : `Siedlung „${alt.name || "?"}" (${k}) wächst ins Jahr ${c.wachs.jahr}: ${q.plan.slots.length} von ${alt.slots.length} Häusern neu.`,
             "INFO"
         );
         return true;
