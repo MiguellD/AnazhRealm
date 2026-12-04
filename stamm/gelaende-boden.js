@@ -1325,7 +1325,12 @@ class AnazhRealm_gelaende_boden {
                 `ORT: der Rand des Orts ${key} fehlt — ` +
                     (!S ? "das Ort-Gesetz ist kalt (fachwerk SIEDLUNG)" : "sein Erdbau liegt ohne Plan v2")
             );
-        const rand = AnazhRealm.Gesetz("stadt:siedlungsReich")(S, v2.slots.length);
+        // DER RAND TRÄGT SEINE HÄUSER (w28-orte-horizont): nie enger als das fernste Haus des Plans von seiner Mitte — das Gesetz
+        // schätzt die Reichweite aus der Zahl der Häuser, der große Plan streut weiter (-6,-6 an der Wiese: 45 von 124 Häusern
+        // jenseits 275 m, bis 410 m, im Wald)
+        let weit = 0;
+        for (const sl of v2.slots) if (sl && Number.isFinite(sl.x) && Number.isFinite(sl.z)) weit = Math.max(weit, Math.hypot(sl.x, sl.z)); // prettier-ignore
+        const rand = Math.max(AnazhRealm.Gesetz("stadt:siedlungsReich")(S, v2.slots.length), weit);
         (this._ortRandVon || (this._ortRandVon = new Map())).set(key, Object.freeze([v2.ort.x, v2.ort.z, rand]));
     }
     // DER RAND DES GEMELDETEN ORTS (w28-orte-horizont): ein Ort, dessen Plan v2 steht (`_ortMelden`: Plan und Namen, kein Grund),

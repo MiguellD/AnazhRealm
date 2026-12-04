@@ -2863,7 +2863,7 @@ class AnazhRealm_siedlung_wege {
         if (M[o + 5] === 0 || !F.wand.mesh.visible || !F.wand.mesh.parent) return false;
         // STEHT HEISST SICHTBAR (w28-orte-horizont): die Traufe ragt über den gezeichneten Grund (`_fernFlaecheY`) — eine Masse im
         // Ring ist keine Stufe im Bild
-        return M[o + 13] + M[o + 5] / 2 > this._fernFlaecheY(M[o + 12], M[o + 14]);
+        return M[o + 13] + M[o + 5] / 2 > this._fernFlaecheY(M[o + 12], M[o + 14], null, true);
     }
     // DIE MASSE FOLGT IHREM GRUND (w28-orte-horizont, der Weckruf des Rings `_fernRingHoch`): je Takt, in dem der Ring Ecken bewegt
     // (das Einhängen seiner Antworten, die Deck-Wache am Chunk-Strom, das Wasser), steht jede Masse neu, deren Dreieck eine von
@@ -3003,7 +3003,7 @@ class AnazhRealm_siedlung_wege {
         const e = { wand: null, dach: null, band: null, ox, oz, plan, strassen: null, box: null, los: !!plan, steht: false, anH: new Uint8Array(n), gebunden: new Uint8Array(n) }; // prettier-ignore
         if (!n) return e;
         const [L, T] = [m.lage, m.ton];
-        // DER GRUND JEDER MASSE (w28-orte-horizont): die gezeichnete Fläche an ihrer Mitte (`_fernFlaecheY`) samt den Ecken des Rings,
+        // DER GRUND JEDER MASSE (w28-orte-horizont): die gezeichnete Fläche ohne Dach an ihrer Mitte (`_fernFlaecheY`) samt den Ecken des Rings,
         // die sie trägt — bewegt der Ring eine von ihnen, steht die Masse neu (`_stadtMasseGrundFolgt`)
         e.ecken = new Int32Array(n * 3).fill(-1);
         const [mat, quat, pos, mass, auf] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]; // prettier-ignore

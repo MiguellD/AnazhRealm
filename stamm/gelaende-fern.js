@@ -2104,18 +2104,19 @@ class AnazhRealm_gelaende_fern {
         return this.state.camera.getWorldPosition(this._fernAuge || (this._fernAuge = new THREE.Vector3())).y;
     }
     // DER GEZEICHNETE GRUND (w28-orte-horizont): die Fläche, die das Bild an der Stelle x/z zeigt — trägt ein gezeichneter Chunk die
-    // Säule (`_chunkDecktRing`), sein Boden; sonst das Dreieck des Rings über ihr samt dem Hub des Dachs (`aDach`, `_fernDachLift`
-    // jenseits der Karte des Walds), ohne stehenden Ring das Gesetz der Säule. `ecken` (Int32Array 3) nimmt die Ecken des Dreiecks
+    // Säule (`_chunkDecktRing`), sein Boden; sonst das Dreieck des Rings über ihr, mit `mitDach` samt dem Hub des Dachs (`aDach`,
+    // `_fernDachLift` jenseits der Karte des Walds: die Fläche, die das Auge sieht), ohne ihn der Boden des Rings (ein Haus steht
+    // nie auf einer Krone); ohne stehenden Ring das Gesetz der Säule. `ecken` (Int32Array 3) nimmt die Ecken des Dreiecks
     // (globale Indizes, −1: keines) — ihr Leser hängt an ihnen (`_stadtMasseGrundFolgt`). Bis hier stand die Masse eines fernen
     // Hauses auf `getTerrainHeightAt` zur Zeit ihres Baus: über 1,6–2,5 km lagen 69 von 185 Häusern mehr als 0,5 m unter dem Ring.
-    _fernFlaecheY(x, z, ecken = null) {
+    _fernFlaecheY(x, z, ecken = null, mitDach = false) {
         if (ecken) ecken[0] = -1;
         const fr = this.state.fernRing;
-        const y = fr && fr.ready ? this._fernRingFlaeche(fr, x, z, ecken) : NaN;
+        const y = fr && fr.ready ? this._fernRingFlaeche(fr, x, z, ecken, mitDach) : NaN;
         return y === y && !this._chunkDecktRing(x, z) ? y : this.getTerrainHeightAt(x, z);
     }
     // das Dreieck der Schale, das x/z trägt (dasselbe Index-Muster je Schale: (v00, v01, v10), (v01, v11, v10)), baryzentrisch in xz
-    _fernRingFlaeche(fr, x, z, ecken) {
+    _fernRingFlaeche(fr, x, z, ecken, mitDach) {
         const W = AnazhRealm.FERN_RING.winkel;
         const [dx, dz] = [x - fr.anchorX, z - fr.anchorZ];
         const rad = Math.hypot(dx, dz);
@@ -2125,7 +2126,7 @@ class AnazhRealm_gelaende_fern {
             const sh = fr.schalen[s];
             if (!(rad >= sh.inner - sh.snap && rad <= sh.aussen + sh.snap)) continue;
             const P = fr.geos[s].attributes.position.array;
-            const D = fr.geos[s].attributes.aDach.array;
+            const D = mitDach ? fr.geos[s].attributes.aDach.array : null;
             const r0 = Math.floor(((sh.reihen - 1) * Math.log(Math.max(rad, sh.inner) / sh.inner)) / Math.log(sh.aussen / sh.inner)); // prettier-ignore
             for (let n = 0; n < 9; n++) {
                 const r = r0 + O[n % 3];
@@ -2153,9 +2154,8 @@ class AnazhRealm_gelaende_fern {
                     const l2 = ((z3 - z1) * (x - x3) + (x1 - x3) * (z - z3)) / d;
                     if (l1 < -1e-6 || l2 < -1e-6 || 1 - l1 - l2 < -1e-6) continue;
                     if (ecken) [ecken[0], ecken[1], ecken[2]] = [sh.off + i, sh.off + j, sh.off + k];
-                    return (
-                        l1 * (P[i * 3 + 1] + D[i]) + l2 * (P[j * 3 + 1] + D[j]) + (1 - l1 - l2) * (P[k * 3 + 1] + D[k])
-                    );
+                    const y = (g) => P[g * 3 + 1] + (D ? D[g] : 0);
+                    return l1 * y(i) + l2 * y(j) + (1 - l1 - l2) * y(k);
                 }
             }
         }

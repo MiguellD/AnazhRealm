@@ -6010,7 +6010,13 @@ function fernAuftrag(msg) {
             teile.set(f.subarray(0, 8), k * 8);
             jahr.set(f.subarray(8, 16), k * 8);
             fernDachImBlick(f.subarray(16, 21), msg.rad[k], msg.augeY - nass.y, msg.brennweite, dd);
-            dach[k] = dd[0];
+            // DER ORT LICHTET DAS DACH (w28-orte-horizont): die Masche einer Ecke ist am Horizont breiter als der Rand eines Orts
+            // (1,6–2,5 km: 150–265 m gegen 100–150 m) — ihre Dichte trägt den Wald um ihn, und das Dach stand über seinen Häusern
+            // (bis 28 m). Es ist 0, wo der nächste Rand (`waldOrt`, die Ränder `state.orte`) näher liegt als die halbe Masche (`fuss.ht`
+            // · `fuss.hr`), und wächst über die nächste halbe linear auf das volle: keine Ecke eines Dreiecks über dem Ort trägt Kronen —
+            // der Preis des groben Rings: die Lichtung erscheint in der Ferne bis eine Masche größer als nah
+            const halb = Math.max(fuss.ht, fuss.hr);
+            dach[k] = dd[0] * Math.min(1, Math.max(0, waldOrt(x, z) / halb - 1));
             if (!zone && dd[1] < dachTol[0]) dachTol[0] = dd[1];
         }
         const antwort = {
