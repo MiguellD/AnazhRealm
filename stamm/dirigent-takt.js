@@ -711,7 +711,7 @@ class AnazhRealm_dirigent_takt {
         // noch warten lässt (`S.leibOffen`, `_tickBewohner`) — EINE Definition von „die Leute stehen“, die Proben lesen sie hier.
         o.leute = 0;
         if (this._bewohnerSiedlungen && st.renderer && !st.renderer._isHeadlessNull && st.playerMesh) {
-            const p = st.playerMesh.position;
+            const p = this._daseinAuge(); // der Ring des Daseins (`_tickBewohner`)
             const nah = AnazhRealm.AUTO_SETTLEMENT.nearM;
             for (const S of this._bewohnerSiedlungen.values()) {
                 if (S.listeWerk && (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 <= nah * nah)
