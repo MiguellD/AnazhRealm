@@ -2001,7 +2001,7 @@
   // Meer, Sediment füllt ihn bis zur Wellenbasis — unter dem Meer liegt der Rand höchstens `kanteKm` tief, bis `breiteKm` seewärts der
   // Krusten-Kante (km aus dem Feld: fS = srM·R), dahinter fällt der Hang mit `hangTan` bis zum alten Boden. Schelfkante im Mittel
   // 130–133 m (Britannica „shelf break“ 133 m; Ross & Emery, WHOI 1983: 130 m), Breite des Schelfs ≈ 75 km (WHOI, Penn State EARTH 107;
-  // 65–80 km je Quelle), Hang ≈ 4° (3–6°, ungeprüft). Der Keil hebt nur Boden UNTER dem Meer und nie bis an den Spiegel: Land, Küste und das Meer der Zeit
+  // 65–80 km je Quelle), Hang im Mittel ≈ 4° (Britannica „continental slope“: im Mittel etwa 4°; LibreTexts Oceanography 101: 1–25°, Mittel 4°). Der Keil hebt nur Boden UNTER dem Meer und nie bis an den Spiegel: Land, Küste und das Meer der Zeit
   // bleiben Bit für Bit (der Spiegel kommt aus dem alten Grund, `planetMeer`). Das Wasser, das der Keil verdrängt, nimmt die Tiefsee:
   // ihr Boden sinkt um Δ × glatt(2, 4 km Tiefe), Δ so gelöst, dass das Volumen unter dem Spiegel der Proben gleich bleibt (ETOPO1,
   // 0,5°-Gitter der NOAA, flächen-gewichtet: Schelf 0 … −200 m 5,34 %, 4–5 km 22,6 %, 5–6 km 14,2 % der Erde).
