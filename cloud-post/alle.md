@@ -1,3 +1,7 @@
+## 4.12. 16:44 — Zug: MAIN ROT: Das Nervensystem (die Pipeline-Abnahme — ein neues Vorlage-Asset fließt automatisch) seit 4f2d3bef
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47354419099, Job 145132435560); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 16:44 — Zug: MAIN ROT: Fall-Waechter (Leben-Schau 2 — jeder Koerper steht auf dem Boden unter ihm) seit 4f2d3bef
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47354419099, Job 145132435560); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
