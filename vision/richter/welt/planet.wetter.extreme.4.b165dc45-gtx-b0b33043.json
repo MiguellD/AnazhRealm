@@ -1,0 +1,53 @@
+{
+ "leiter": "planet.wetter.extreme",
+ "sprosse": 4,
+ "sha": "b165dc45e7bcdb65079392179e0d74aaaeed2853",
+ "gelandet": false,
+ "datum": "2026-12-04T22:08:13.402Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "-1024,-343",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "index_regen_entfernt_r": 0.33
+  },
+  "soll": [
+   {
+    "wort": "index_regen_entfernt_r",
+    "richtung": "≥",
+    "soll": 0.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "5d158da9e8db",
+  "wort": "plan/worte.json",
+  "wo": "-1024,-343",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN planet.wetter.extreme S4: index_regen_entfernt_r 0.33 (≥ 0.3) · am Ort -1024,-343",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 2331, horizont 1, spielZeit 887 s)",
+  "fenster": {
+   "bild_p95_ms": 33.49,
+   "bild_max_ms": 266.64,
+   "bilder": 2266,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 2331, horizont 1, spielZeit 887 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 2331, horizont 1, spielZeit 887 s)",
+    "Akt 90 himmel · eval"
+   ],
+   "vram_mb": 135.3,
+   "heap_mb": 359.8
+  }
+ }
+}
