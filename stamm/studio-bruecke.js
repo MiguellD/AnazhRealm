@@ -4320,13 +4320,13 @@ class AnazhRealm_studio_bruecke {
         return false;
     }
     // Der Pixel-Horizont eines Baus (m): die Ansicht seines Satzes, sonst die seines Typs; Infinity, solange keine bekannt ist
-    // (der erste Satz des Typs misst sie).
-    _archSatzHorizont(entry) {
+    // (der erste Satz des Typs misst sie). `bild`: der Horizont des Hauses selbst, ohne die Kappe der Masse (`_archUnterPixel`).
+    _archSatzHorizont(entry, bild) {
         const wm = this.state.weltMarch;
         const A = entry._satzA > 0 ? entry._satzA : wm ? wm.ansichtTyp.get(entry.type) : 0;
         const h = A > 0 ? this._satzHorizont(A) : Infinity;
         // das Haus einer Stadt trägt jenseits des Nah-Rings seine Masse (`_stadtMasseRegt`): sein Satz endet dort
-        return entry._masse === true ? Math.min(h, AnazhRealm.STADT_FERNE.nahM) : h;
+        return entry._masse === true && !bild ? Math.min(h, AnazhRealm.STADT_FERNE.nahM) : h;
     }
     // DER BAU JENSEITS DER MESH-ZONE FRAGT SEINEN PIXEL-HORIZONT (der Gang der Bauten, `tickArchitectureCulling`): → die Meter,
     // die er bis dorthin schläft (> 0: er trägt keinen Satz — ein gehaltener fiel hinter dem Totband `satzBand`), 0: er trägt
@@ -4344,9 +4344,11 @@ class AnazhRealm_studio_bruecke {
     // kein Bild; der Leser `_archImBild` (die Abnahme des Blicks) zählt ihn nicht als fehlend.
     // Das Karten-Ding fragt SEINEN Horizont (`_archKartenHorizont`): jenseits liegt das gesetzte unter dem Pixel, den Wurf des Felds
     // trägt das Dach des Walds.
+    // DAS HAUS MIT MASSE FRAGT SEINEN EIGENEN HORIZONT (w28-orte-horizont): jenseits `nahM` endet nur sein SATZ — sein Bild ist dort die
+    // Masse; steht sie nicht, fehlt es. Bis hier hieß es dort „unter dem Pixel“: am Auge 400/190/20 drei Häuser in 469–525 m ohne Bild.
     _archUnterPixel(entry) {
         if (!entry || !entry.position || entry._ziegelSlot) return false;
-        const h = this._archKartenPreset(entry) ? this._archKartenHorizont(entry) : this._archSatzHorizont(entry);
+        const h = this._archKartenPreset(entry) ? this._archKartenHorizont(entry) : this._archSatzHorizont(entry, true);
         const auge = h === Infinity ? null : this._lodAuge();
         return !!auge && Math.hypot(entry.position.x - auge.x, entry.position.z - auge.z) > h;
     }

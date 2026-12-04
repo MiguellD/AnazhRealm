@@ -1328,14 +1328,36 @@ class AnazhRealm_gelaende_boden {
         const rand = AnazhRealm.Gesetz("stadt:siedlungsReich")(S, v2.slots.length);
         (this._ortRandVon || (this._ortRandVon = new Map())).set(key, Object.freeze([v2.ort.x, v2.ort.z, rand]));
     }
-    // DIE RÄNDER DER SIEDLUNGEN, deren Erdbau liegt ([x, z, rand] je Ort, `_ortRandSetzen`), in der Reihe des Erdbaus — EINE
-    // Liste je Stand des Erdbaus (`_erdbauStand`): der Wald-Plan des Wirts liest sie (`_forestGeborene`, ctx.ort), jeder Faden
-    // trägt sie (`orte` im Stand und in der Änderung des Erdbaus, voxel-worker `waldOrt`).
+    // DER RAND DES GEMELDETEN ORTS (w28-orte-horizont): ein Ort, dessen Plan v2 steht (`_ortMelden`: Plan und Namen, kein Grund),
+    // legt seinen Rand wie ein erwachter (`_ortRandSetzen`, derselbe Eintrag) — EINE Quelle für „hier ist Ort, kein Wald“ in jedem
+    // Faden (`_ortRandWirkt`). Bis hier galt der Rand erst mit dem Erdbau: über den gemeldeten Orten am Horizont stand das Dach des
+    // Walds (`_fernDachLift`) über ihren Häusern, 23 von 185 Massen auf 1,6–2,5 km ganz in ihm.
+    // Der Eintrag gilt mit SEINEM Plan (`V`: Schlüssel → Plan v2): fällt das Gedächtnis der Orte (der Wechsel der Welt) oder der Plan,
+    // fällt er aus der Liste.
+    _ortRandMelden(key) {
+        const v2 = this._ortPlaene && this._ortPlaene.get(key);
+        const V = this._ortRandGemeldeteOrte || (this._ortRandGemeldeteOrte = new Map());
+        if (!/^ort:/.test(key) || !v2 || V.get(key) === v2) return;
+        this._ortRandSetzen(key);
+        if (!this._ortRandVon || !this._ortRandVon.has(key)) return;
+        V.set(key, v2);
+        this._ortRandMeldStand = (this._ortRandMeldStand | 0) + 1;
+        this._ortRandWirkt();
+    }
+    // DIE RÄNDER DER SIEDLUNGEN, deren Erdbau liegt ([x, z, rand] je Ort, `_ortRandSetzen`), in der Reihe des Erdbaus, danach die der
+    // gemeldeten Orte ohne Erdbau nach ihrem Schlüssel (`_ortRandMelden`) — EINE Liste je Stand des Erdbaus (`_erdbauStand`): der
+    // Wald-Plan des Wirts liest sie (`_forestGeborene`, ctx.ort), jeder Faden trägt sie (`orte` im Stand und in der Änderung des
+    // Erdbaus, voxel-worker `waldOrt`).
     _ortRaender() {
         const wm = this.state.worldMeta;
         const E = wm && wm.erdbau && typeof wm.erdbau === "object" ? wm.erdbau : null;
-        const L = this._ortRandListe;
-        if (L && L.stand === (this._erdbauStand | 0) && L.von === E) return L.liste;
+        const [L, V, P, vn] = [
+            this._ortRandListe,
+            this._ortRandGemeldeteOrte,
+            this._ortPlaene,
+            this._ortRandMeldStand | 0,
+        ];
+        if (L && L.stand === (this._erdbauStand | 0) && L.von === E && L.vn === vn && L.plaene === P) return L.liste;
         const liste = [];
         const M = this._ortRandVon;
         if (E && M)
@@ -1343,8 +1365,33 @@ class AnazhRealm_gelaende_boden {
                 const r = M.get(k);
                 if (r) liste.push(r);
             }
-        this._ortRandListe = { stand: this._erdbauStand | 0, von: E, liste };
+        if (V && P && M)
+            for (const k of [...V.keys()].sort()) {
+                const r = (E && Array.isArray(E[k])) || P.get(k) !== V.get(k) ? null : M.get(k);
+                if (r) liste.push(r);
+            }
+        this._ortRandListe = { stand: this._erdbauStand | 0, von: E, vn, plaene: P, liste };
         return liste;
+    }
+    // DER RAND WIRKT (w28-orte-horizont): kam ein Rand ohne Erdbau (`_ortRandMelden`), geht er die Wege des Rands im Erdbau
+    // (`_erdbauWirkt`): ein neuer Stand, der Wald fällt im Kasten des Rands samt Saum (phyto-core `bestand.saum`), die Liste reist an
+    // jeden Faden, der gepflanzte Wald folgt (`_saumRaeumen`), und der Ring bestellt die Ecken unter ihm neu (sein Dach, `_fernRingUmKreis`)
+    _ortRandWirkt() {
+        this._erdbauStand = (this._erdbauStand || 0) + 1;
+        const vorher = this._ortRandGemeldet || [];
+        const raender = (this._ortRandGemeldet = this._ortRaender());
+        const wechsel = raender.concat(vorher).filter((r) => raender.includes(r) !== vorher.includes(r));
+        if (!wechsel.length) return;
+        const saum = globalThis.__phytoCore.FOREST_PACK.bestand.saum;
+        const w = (r) => r[2] + saum;
+        // je Rand sein Kasten (zwei Ränder weit auseinander sind nie EIN Kasten über das Land zwischen ihnen)
+        for (const r of wechsel) {
+            const waldFall = this._forestDartsFallen(r[0] - w(r), r[1] - w(r), r[0] + w(r), r[1] + w(r));
+            this._voxelZustandPost({ type: "state-update", delta: { waldFall, orte: raender } });
+        }
+        for (const r of wechsel) this._saumRaeumen(r);
+        const fr = this.state.fernRing;
+        if (fr) for (const r of wechsel) this._fernRingUmKreis(fr, r[0], r[1], w(r), "Rand");
     }
     // DER GRUND FÄLLT MIT DEM BAU (S4, Lehre 3): der Erdbau `grund` eines Hauses — der eigene Schlüssel des gesetzten Hauses
     // (`haus:`, `_hausGrundSetzen`) oder ein Splat im Erdbau seines Orts (`ortPlan`) — liegt mit der Mitte auf dem Eintrag;

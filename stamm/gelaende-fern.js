@@ -2103,6 +2103,81 @@ class AnazhRealm_gelaende_fern {
     _fernAugeY() {
         return this.state.camera.getWorldPosition(this._fernAuge || (this._fernAuge = new THREE.Vector3())).y;
     }
+    // DER GEZEICHNETE GRUND (w28-orte-horizont): die Fläche, die das Bild an der Stelle x/z zeigt — trägt ein gezeichneter Chunk die
+    // Säule (`_chunkDecktRing`), sein Boden; sonst das Dreieck des Rings über ihr samt dem Hub des Dachs (`aDach`, `_fernDachLift`
+    // jenseits der Karte des Walds), ohne stehenden Ring das Gesetz der Säule. `ecken` (Int32Array 3) nimmt die Ecken des Dreiecks
+    // (globale Indizes, −1: keines) — ihr Leser hängt an ihnen (`_stadtMasseGrundFolgt`). Bis hier stand die Masse eines fernen
+    // Hauses auf `getTerrainHeightAt` zur Zeit ihres Baus: über 1,6–2,5 km lagen 69 von 185 Häusern mehr als 0,5 m unter dem Ring.
+    _fernFlaecheY(x, z, ecken = null) {
+        if (ecken) ecken[0] = -1;
+        const fr = this.state.fernRing;
+        const y = fr && fr.ready ? this._fernRingFlaeche(fr, x, z, ecken) : NaN;
+        return y === y && !this._chunkDecktRing(x, z) ? y : this.getTerrainHeightAt(x, z);
+    }
+    // das Dreieck der Schale, das x/z trägt (dasselbe Index-Muster je Schale: (v00, v01, v10), (v01, v11, v10)), baryzentrisch in xz
+    _fernRingFlaeche(fr, x, z, ecken) {
+        const W = AnazhRealm.FERN_RING.winkel;
+        const [dx, dz] = [x - fr.anchorX, z - fr.anchorZ];
+        const rad = Math.hypot(dx, dz);
+        const a0 = Math.floor((((Math.atan2(dz, dx) / (2 * Math.PI)) * W) % W) + W) % W;
+        const [q, O] = [this._fernFlaecheQ || (this._fernFlaecheQ = new Int32Array(4)), [0, -1, 1]]; // die Masche der Stelle zuerst, dann ihre Nachbarn (der Snap rückt die Ecken)
+        for (let s = 0; s < fr.schalen.length; s++) {
+            const sh = fr.schalen[s];
+            if (!(rad >= sh.inner - sh.snap && rad <= sh.aussen + sh.snap)) continue;
+            const P = fr.geos[s].attributes.position.array;
+            const D = fr.geos[s].attributes.aDach.array;
+            const r0 = Math.floor(((sh.reihen - 1) * Math.log(Math.max(rad, sh.inner) / sh.inner)) / Math.log(sh.aussen / sh.inner)); // prettier-ignore
+            for (let n = 0; n < 9; n++) {
+                const r = r0 + O[n % 3];
+                if (r < 0 || r > sh.reihen - 2) continue;
+                const a = (a0 + O[(n / 3) | 0] + W) % W;
+                [q[0], q[1], q[2], q[3]] = [
+                    r * W + a,
+                    r * W + ((a + 1) % W),
+                    (r + 1) * W + a,
+                    (r + 1) * W + ((a + 1) % W),
+                ];
+                for (let t = 0; t < 2; t++) {
+                    const [i, j, k] = t ? [q[1], q[3], q[2]] : [q[0], q[1], q[2]];
+                    const [x1, z1, x2, z2, x3, z3] = [
+                        P[i * 3],
+                        P[i * 3 + 2],
+                        P[j * 3],
+                        P[j * 3 + 2],
+                        P[k * 3],
+                        P[k * 3 + 2],
+                    ];
+                    const d = (z2 - z3) * (x1 - x3) + (x3 - x2) * (z1 - z3);
+                    if (!d) continue;
+                    const l1 = ((z2 - z3) * (x - x3) + (x3 - x2) * (z - z3)) / d;
+                    const l2 = ((z3 - z1) * (x - x3) + (x1 - x3) * (z - z3)) / d;
+                    if (l1 < -1e-6 || l2 < -1e-6 || 1 - l1 - l2 < -1e-6) continue;
+                    if (ecken) [ecken[0], ecken[1], ecken[2]] = [sh.off + i, sh.off + j, sh.off + k];
+                    return (
+                        l1 * (P[i * 3 + 1] + D[i]) + l2 * (P[j * 3 + 1] + D[j]) + (1 - l1 - l2) * (P[k * 3 + 1] + D[k])
+                    );
+                }
+            }
+        }
+        return NaN;
+    }
+    // DER RING UNTER EINEM KREIS (w28-orte-horizont, der Rand eines Orts `_ortRandWirkt`): die Ecken jeder Schale, deren Masche den
+    // Kreis um x/z mit dem Radius r (samt Snap, je ±2 Reihen und Winkel, wie `_fernRingUmEdits`) schneidet, gehen neu zum Faden
+    _fernRingUmKreis(fr, x, z, r, wer) {
+        const W = AnazhRealm.FERN_RING.winkel;
+        const rad = Math.hypot(x - fr.anchorX, z - fr.anchorZ);
+        const ai = Math.round((Math.atan2(z - fr.anchorZ, x - fr.anchorX) / (2 * Math.PI)) * W);
+        const gs = new Set();
+        for (const sh of fr.schalen) {
+            const R = r + sh.snap;
+            const zeile = (d) => Math.log(Math.max(d, sh.inner) / sh.inner) / Math.log(sh.q);
+            const da = R >= rad ? W >> 1 : Math.ceil((Math.asin(R / rad) / (2 * Math.PI)) * W) + 2;
+            const r1 = Math.min(sh.reihen - 1, Math.ceil(zeile(rad + R)) + 2);
+            for (let row = Math.max(0, Math.floor(zeile(rad - R)) - 2); row <= r1; row++)
+                for (let a = ai - da; a <= ai + da; a++) gs.add(sh.off + row * W + (((a % W) + W) % W));
+        }
+        if (gs.size) this._fernRingPunkteBestellen(fr, Int32Array.from(gs), wer);
+    }
 
     // DIE NÄSSE DER FERNE (K16, die Naht: dieselbe Höhe UND dasselbe Wasser aus EINEM Gesetz): ein Punkt mit der Gesetzes-
     // Höhe `law` trägt die Form des Gewässers, die die Dichte des Chunks trägt (gelaende-core `gewaesserForm`: Kanal, Damm, See-Becken),
@@ -2238,6 +2313,8 @@ class AnazhRealm_gelaende_fern {
             AnazhRealm._fernRingAttributeHoch(geo);
             AnazhRealm._fernRingNormalen(geo, bewegt[s]);
         }
+        // die Massen der Ferne stehen auf dem gezeichneten Grund: was ihre Ecken bewegte, stellt sie neu (`_fernFlaecheY`)
+        if (this.state.stadtFerne) this._stadtMasseGrundFolgt(fr, bewegt);
     }
 
     // DIE NORMALEN DER BEWEGTEN PUNKTE (fahrt-takt, Lehre 25: der Takt kostet, was ihn betrifft): die Normale einer Ecke ist die

@@ -1034,7 +1034,8 @@ Einzugsgebiet ohne Leser — der Leser ist die Gelände-Linse „netz“), der T
 Netzes, über `unter` bis zur Senke seines Einzugsgebiets; Leser der Wirt `_mundartAm` — die Mundart folgt dem Tal, sprache#4), die Breite des Flusses `FLUSS_BREITE`/`flussBreite`, die Art des Gewässers
 `GEWAESSER_ART`/`gewaesserArt` (w13-bach-klar: see · bach · fluss nach der LAWA-Größenklasse, Bach < 100 km² Einzugsgebiet,
 über die Breite), das Gewässer am Ort `gewaesserAm` (unter-wasser: der Typ aus der Hydrosphäre — Lauf nach der Breite, sonst
-Meer oder See der Zelle — und der Abfluss Q/Q̄ aus dem Pegel), die Optik der Gewässer `GEWAESSER_OPTIK`/`gewaesserOptik`
+Meer oder See der Zelle — und der Abfluss Q/Q̄ aus dem Pegel — der des Laufs `laufAbfluss` ist eine Größe des Laufs, nicht der Stelle: das Rad am
+trockenen Ufer liest ihn wie das im Strom), die Optik der Gewässer `GEWAESSER_OPTIK`/`gewaesserOptik`
 (unter-wasser: je Kanal Absorption, Streuung, Strahl-Schwächung, Rückstreuung und K_d des Typs über der Stoff-Zeile des
 Wassers, schmiede `STOFF_GESETZ.medium`; die Klarheit aus der Mitte seines Bands, der Schwebstoff mit dem Abfluss — sie
 trägt das Medium unter und über dem Spiegel in Welt und Studio; mit `chl` das Phytoplankton, Bricaud 1998 · Loisel & Morel 1998),

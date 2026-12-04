@@ -2557,6 +2557,10 @@ class AnazhRealm_siedlung_wege {
         // (`_ortDp`, wie `_bewohnerMelden`), jede andere mit dem ihrer Zelle
         const saaten = B ? this._fernSaaten(playerPos) : undefined;
         for (const k of saaten ? saaten.keys() : []) if (!B.has(k) && !wunsch.has(k)) wunsch.set(k, null);
+        // DIE ORTE IM BLICK (w28-orte-horizont, `_orteImBlick`): jenseits `strassenM` meldet sich jeder Ort des Gesetzes, den das Auge
+        // bis zu seiner Sichtweite sieht — nach den nahen (die Reihe unten nach dem Abstand)
+        const blick = B ? this._orteImBlick() : null;
+        for (const k of blick || []) if (!B.has(k) && !wunsch.has(k)) wunsch.set(k, null);
         if (wunsch.size && B) {
             const flug = B.flug || new Map();
             const cells = (this.state.worldMeta && this.state.worldMeta.settlementCells) || {};
@@ -2573,7 +2577,7 @@ class AnazhRealm_siedlung_wege {
                 if (!o) continue;
                 const d = Math.hypot(o.x - playerPos.x, o.z - playerPos.z);
                 const dp = gemerkt ? () => this._ortDp(k, c) : () => ({ seed: info.seed, nH: info.nH, ...this._zellEingang(k, info.seed), ort: { x: o.x, z: o.z } }); // prettier-ignore
-                if (d <= A.strassenM || (saaten && saaten.has(k))) L.push({ k, dp, o, d });
+                if (d <= A.strassenM || (saaten && saaten.has(k)) || (blick && blick.has(k))) L.push({ k, dp, o, d });
             }
             L.sort((a, b) => a.d - b.d);
             for (const { k, dp, o } of L.slice(0, 2 * this._foundryFaedenZahl()))
@@ -2685,6 +2689,46 @@ class AnazhRealm_siedlung_wege {
         this._fernSaatMemo = { ws, cx, cz, dn, saaten };
         return saaten;
     }
+    // DIE ORTE IM BLICK (w28-orte-horizont): die Zellen des Gesetzes, deren Ort das Auge sieht — sein Anker (`_autoSettlementCellInfo`:
+    // rein, ohne Wasser) samt seinem Reich (fachwerk `siedlungsReich`) im Kegel des Schirms (`_stadtKegelStand`, ohne Kegel rundum),
+    // jenseits `strassenM` (davor melden die Saaten) und diesseits der Sichtweite des Auges (`_luftSichtM` in seiner Höhe, gedeckelt an
+    // `reichM`, der Reichweite der Massen). → Set der Schlüssel oder null. Erst die Meldung fragt den Ort (`_zellOrt`, sein Wasser) —
+    // nie die Suche. Die Anker um die Zelle des Auges merkt sie je Saat, Zelle und Reichweite. Bis hier meldete sich kein Ort jenseits
+    // 1 200 m um die Mitte der Zelle des Spielers: am Auge 400/190/20 standen bis zum Horizont 19 von 488 Häusern (fünf Orte in
+    // 1,6–2,5 km Wiese, `-6,-6` mit 419 Häusern).
+    _orteImBlick() {
+        const SG = AnazhRealm._siedlungGesetz();
+        const a = this._lodAuge();
+        if (!SG || !a || !Number.isFinite(a.y) || !this._genesisMitte()) return null;
+        const [A, M] = [AnazhRealm.STADT_FERNE, SG.cellM];
+        const R = Math.min(A.reichM, this._luftSichtM(a.y));
+        if (!(R > A.strassenM)) return null;
+        const [cx, cz, ws, rz] = [Math.floor(a.x / M), Math.floor(a.z / M), AnazhRealm._saatJe(this), Math.ceil(R / M)];
+        let G = this._orteImBlickMemo;
+        if (!G || G.ws !== ws || G.cx !== cx || G.cz !== cz || G.rz !== rz) {
+            const [reich, anker] = [AnazhRealm.Gesetz("stadt:siedlungsReich"), []];
+            for (let dz = -rz - 1; dz <= rz + 1; dz++)
+                for (let dx = -rz - 1; dx <= rz + 1; dx++) {
+                    const i = this._autoSettlementCellInfo(cx + dx, cz + dz);
+                    if (i && !i.stadt) anker.push({ key: i.key, x: i.x, z: i.z, r: reich(SG, i.nH) });
+                }
+            G = this._orteImBlickMemo = { ws, cx, cz, rz, anker };
+        }
+        const K = this._stadtKegelStand;
+        const im = new Set();
+        for (const o of G.anker) {
+            const [dx, dz] = [o.x - a.x, o.z - a.z];
+            const d = Math.hypot(dx, dz);
+            if (d <= A.strassenM || d - o.r > R) continue;
+            if (
+                K &&
+                (dx * K.fx + dz * K.fz) / d < Math.cos(Math.min(Math.PI, K.halb + Math.asin(Math.min(1, o.r / d))))
+            )
+                continue;
+            im.add(o.key);
+        }
+        return im;
+    }
     // DIE SAAT GILT (mensch.netz.gestalt S1, Gebot 4: zwei Leser derselben Frage, eine Antwort): der Ort des Worts („d:…“) und das
     // Start-Dorf („start“) sind eine Saat nur mit ihrer gemerkten Zelle (`settlementCells`: x, z und Same) — jede Zelle des Gesetzes
     // ohne Bedingung. Leser: die Saaten (`_fernSaaten`) und ihre Bestellung (`_stadtFerneTakt`). Bis hier nannte `_fernSaaten` das
@@ -2737,6 +2781,8 @@ class AnazhRealm_siedlung_wege {
                 const p = b && (b.roh ? b.plan : this._ortPlaene.get(AnazhRealm._ortSchluessel(b.plan, b.ort)));
                 if (!p || !Array.isArray(p.slots)) return void this._bruchMelden(`ORT: ${wer} trägt keinen Plan — die Foundry gab keinen`); // prettier-ignore
                 B.set(k, { key: k, plan: p, ox: b.ort.x, oz: b.ort.z, liste: null, gestalten: null, wirt: this, gemeldet: true }); // prettier-ignore
+                // sein Rand gilt wie der eines erwachten Orts (`_ortRandMelden`): hier ist Ort, kein Wald — in jedem Faden
+                if (!b.roh) this._ortRandMelden(AnazhRealm._ortSchluessel(b.plan, b.ort));
             })
             .catch((e) => this._stoffBruch(`der Plan: ${wer}`, e))
             .finally(() => flug.get(k) === zug && flug.delete(k));
@@ -2813,7 +2859,53 @@ class AnazhRealm_siedlung_wege {
         const F = this.state.stadtFerne;
         const m = F && entry && entry._masse === true ? F.von.get(entry) : null;
         if (!m || !m.e.anH[m.j] || !m.e.wand || !F.wand) return false;
-        return m.e.wand.matrizen[m.j * 16 + 5] !== 0 && F.wand.mesh.visible && !!F.wand.mesh.parent;
+        const [M, o] = [m.e.wand.matrizen, m.j * 16];
+        if (M[o + 5] === 0 || !F.wand.mesh.visible || !F.wand.mesh.parent) return false;
+        // STEHT HEISST SICHTBAR (w28-orte-horizont): die Traufe ragt über den gezeichneten Grund (`_fernFlaecheY`) — eine Masse im
+        // Ring ist keine Stufe im Bild
+        return M[o + 13] + M[o + 5] / 2 > this._fernFlaecheY(M[o + 12], M[o + 14]);
+    }
+    // DIE MASSE FOLGT IHREM GRUND (w28-orte-horizont, der Weckruf des Rings `_fernRingHoch`): je Takt, in dem der Ring Ecken bewegt
+    // (das Einhängen seiner Antworten, die Deck-Wache am Chunk-Strom, das Wasser), steht jede Masse neu, deren Dreieck eine von
+    // ihnen trägt; eine Masse ohne Dreieck (der Ring stand noch nicht, er rollte neu) fragt mit dem nächsten Stand des Rings.
+    // Kein Abfragen je Bild: bis hier las die Masse ihren Grund einmal beim Bau, und die Fläche wanderte ohne sie.
+    _stadtMasseGrundFolgt(fr, bewegt) {
+        const F = this.state.stadtFerne;
+        if (!F || !F.je.size) return;
+        const stand = fr.ready ? (fr.gen | 0) + 1 : 0;
+        const neu = F.grundStand !== stand && !!stand;
+        F.grundStand = stand;
+        const B = F.grundBewegt && F.grundBewegt.length === fr.totalVerts ? F.grundBewegt : (F.grundBewegt = new Uint8Array(fr.totalVerts)); // prettier-ignore
+        let n = 0;
+        for (let s = 0; s < bewegt.length; s++)
+            for (const li of bewegt[s] || []) ((B[fr.schalen[s].off + li] = 1), n++);
+        for (const e of F.je.values()) {
+            if (!e.wand) continue;
+            // eine Kachel ohne Ecken (gebaut vor dem Tausch dieses Buchs) stellt jede ihrer Massen einmal
+            const ganz = !e.ecken && (e.ecken = new Int32Array(e.anH.length * 3).fill(-1));
+            if (!n && !neu && !ganz) continue;
+            const [M, C] = [e.wand.matrizen, e.ecken];
+            for (let j = 0, c = 0; j < e.anH.length; j++, c += 3)
+                if (M[j * 16 + 5] !== 0 && (ganz || (C[c] < 0 ? neu : B[C[c]] || B[C[c + 1]] || B[C[c + 2]])))
+                    this._stadtMasseGrundSetzen(F, e, j);
+        }
+        for (let s = 0; s < bewegt.length; s++) for (const li of bewegt[s] || []) B[fr.schalen[s].off + li] = 0;
+    }
+    // die Masse j der Kachel e auf den gezeichneten Grund an ihrer Mitte: ihr Grund steht in der Kiste (die Mitte liegt
+    // (traufe − sockel)/2 über ihm, die Höhe ist traufe + sockel), Kiste und Dach heben sich um den Unterschied
+    _stadtMasseGrundSetzen(F, e, j) {
+        const [M, o] = [e.wand.matrizen, j * 16];
+        const y = this._fernFlaecheY(M[o + 12], M[o + 14], e.ecken.subarray(j * 3, j * 3 + 3));
+        const d = y - (M[o + 13] - M[o + 5] / 2 + AnazhRealm.STADT_FERNE.sockelM);
+        if (!(Math.abs(d) >= 1e-3)) return;
+        for (const art of ["wand", "dach"]) {
+            const [t, P] = [e[art], F[art]];
+            if (!t || t.matrizen[o + 5] === 0) continue;
+            t.matrizen[o + 13] += d;
+            if (!e.anH[j] || !P) continue;
+            P.mesh.instanceMatrix.array[(t.a + j) * 16 + 13] = t.matrizen[o + 13];
+            P.mesh.instanceMatrix.needsUpdate = true;
+        }
     }
     _stadtMasseSchreiben(F, e, j, an) {
         e.anH[j] = an ? 1 : 0;
@@ -2911,6 +3003,9 @@ class AnazhRealm_siedlung_wege {
         const e = { wand: null, dach: null, band: null, ox, oz, plan, strassen: null, box: null, los: !!plan, steht: false, anH: new Uint8Array(n), gebunden: new Uint8Array(n) }; // prettier-ignore
         if (!n) return e;
         const [L, T] = [m.lage, m.ton];
+        // DER GRUND JEDER MASSE (w28-orte-horizont): die gezeichnete Fläche an ihrer Mitte (`_fernFlaecheY`) samt den Ecken des Rings,
+        // die sie trägt — bewegt der Ring eine von ihnen, steht die Masse neu (`_stadtMasseGrundFolgt`)
+        e.ecken = new Int32Array(n * 3).fill(-1);
         const [mat, quat, pos, mass, auf] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]; // prettier-ignore
         const [wm, dm] = [new Float32Array(n * 16), new Float32Array(n * 16)];
         for (let h = 0; h < n; h++) {
@@ -2918,7 +3013,7 @@ class AnazhRealm_siedlung_wege {
             const [x, z, gier, W, D, traufe, first] = [ox + L[h * 7], oz + L[h * 7 + 1], L[h * 7 + 2], L[h * 7 + 3], L[h * 7 + 4], L[h * 7 + 5], L[h * 7 + 6]]; // prettier-ignore
             const sl = plan ? plan.slots[h] : null;
             if (!(W > 0)) continue;
-            const y = sl && Number.isFinite(sl.y) ? sl.y : this.getTerrainHeightAt(x, z);
+            const y = this._fernFlaecheY(x, z, e.ecken.subarray(h * 3, h * 3 + 3));
             if (!Number.isFinite(y) || !this._landAt(x, z, 0.2)) continue;
             // DIE WÄNDE DES HAUSES (stadt-zehntausend-4): die Hülle steht, wo das Haus stünde — nie auf einer Fläche des Genesis-Orts
             // (`_genesisFlaeche`, die Bau-Wand jedes Slots, `_bauFrei`), nie im Wasser (die Wasser-Wand, auch an den Losen des Plans:
