@@ -1013,6 +1013,12 @@ async function starte() {
         // DIE WELT LIEGT VORN (koordinator 4.12.: nach dem Schließen einer Geister-Seite lag ein leerer Tab vorn — die Welt bekam 8 min
         // kein Bild, `requestAnimationFrame` steht in einem verdeckten Tab, ein Tausch der Folge hielt die Tür 484 s): jede Ladung holt sie
         await page.bringToFront();
+        // DIE SEITE IST BEREIT, WENN IHR MOTOR STEHT (Koordinator 5.12.: die GTX 4490 stand nach `/reload` tot, jede eval warf „THREE
+        // is not defined“): das Modul `vendor/three-bootstrap.js` setzt `window.THREE` vor jedem defer-Buch (WHATWG: Module vor defer,
+        // beide vor DOMContentLoaded) — fehlt THREE hier, lud es nicht und kein Buch des Stamms lebt. Die Ladung bricht beim Namen
+        // samt dem Wurf des Browsers, statt eine Seite ohne Motor als geladen zu melden; der Herzschlag heilt sie (`gebrochen`)
+        if (await page.evaluate(() => typeof THREE === "undefined"))
+            throw new Error(`BOOT GEBROCHEN: THREE fehlt nach dem Laden der Seite — vendor/three-bootstrap.js lud nicht${fehler.filter((z) => /three|bootstrap|module|Modul|net::/i.test(z)).slice(-2).map((z) => ` · ${z}`).join("")}`); // prettier-ignore
         for (const i of [AUSGABE_INSTALL, LL.LINSEN_INSTALL, ZAEHLER_INSTALL, BAND.EINSCHWING_INSTALL, FLUSS_INSTALL, DIAET.DIAET_INSTALL, SICHT.SICHT_INSTALL])
             await page.evaluate(i);
         // DIE LEBENDE WELT (`welt.lebt`, die Folge sagt es): die Seite weiß es selbst — `__weltStehtNach` wartet dann nie auf Ruhe
@@ -2704,6 +2710,9 @@ async function starte() {
     // Reihe; das Ende steht im Log, in `seite-<Port>.log` und als Streifen über der neuen Seite. Fällt die Geburt, versucht sie es
     // nach HEIL_PAUSE_MS neu, dreimal — dann steht die Welt laut tot (`heil.tot`), nie still
     const HEIL_PAUSE_MS = 10000;
+    // der Stand des Herzschlags (`bildPuls`): `aktEnde` das Ende des letzten Akts, der die Welt änderte (Umstellen, Neu-Laden, Tausch,
+    // Heilung — danach lädt die Seite, ihr stummer Haupt-Faden ist ein Stau, kein Tod), `geheilt` die Zeit der letzten Heilung des Schlags
+    const puls = { stand: null, jetzt: null, tot: null, laeuft: false, aktEnde: null, geheilt: null };
     async function heilen(grund, { browser: neu = false } = {}, versuch = 1) {
         if (heil.an || heil.ende) return;
         const t0 = Date.now();
@@ -2740,6 +2749,7 @@ async function starte() {
             tod(`HEILUNG ${heil.n} FIEL nach ${((Date.now() - t0) / 1000).toFixed(0)} s: ${fiel}`);
         } finally {
             heil.an = null;
+            puls.aktEnde = Date.now();
             tuerAus(akt);
         }
         if (!fiel) return (heil.tot = null);
@@ -2749,7 +2759,6 @@ async function starte() {
     // DER HERZSCHLAG DER TÜR (fluss 8, `bildUrteil`): je `BILD_PULS.alleMs` EIN Lese-Wert der Seite (nie ein Akt, nie ein Pixel); ist das
     // Bild tot, steht es mit Grund im Log und in `seite-<Port>.log`, `/akt` trägt es (`bild`, `tot`), das Bruch-Buch der Seite nennt es,
     // und die Werkbank heilt die Welt am Ort (`heilen` — dieselbe Heilung wie beim Tod des Browsers); die Folge sagt es ROT
-    const puls = { stand: null, jetzt: null, tot: null, laeuft: false };
     const bildPuls = async () => {
         if (puls.laeuft || !heil.bereit || heil.ende) return;
         puls.laeuft = true;
@@ -2758,7 +2767,7 @@ async function starte() {
             const s = ruht ? null : await Promise.race([page.evaluate(BILD_PULS_SEITE).catch(() => null), sleep(BILD_PULS.evalMs).then(() => null)]); // prettier-ignore
             // begann während des Lesens ein Akt oder die Heilung, ruht der Schlag (der Akt hält den Loop gewollt an)
             const spaet = heil.an || tuer.halter || tuer.reihe.length ? "ein Akt hält die Tür" : null;
-            const u = bildUrteil(puls.stand, s, { jetzt: Date.now(), ruht: ruht || spaet });
+            const u = bildUrteil(puls.stand, s, { jetzt: Date.now(), ruht: ruht || spaet, aktEnde: puls.aktEnde });
             puls.stand = u.stand;
             puls.jetzt = u.bild;
             if (!u.tot) return void (puls.tot = null);
@@ -2767,13 +2776,19 @@ async function starte() {
             // die Heilung folgt dem Grund: ein verdeckter Tab kommt nach vorn, ein ausgeschalteter Loop läuft wieder — alles andere lädt
             // die Welt am Ort neu (ein Neu-Laden heilte keinen verdeckten Tab: ohne requestAnimationFrame entsteht kein erstes Bild)
             const steht = s && /^kein neues Bild/.test(u.tot);
-            const griff = steht && s.verdeckt ? "der Tab kommt nach vorn" : steht && s.loop === false ? "der Loop läuft wieder" : "die Werkbank lädt die Welt am Ort neu"; // prettier-ignore
+            // DIE HEILUNG KREIST NIE (Koordinator 5.12.: OMEN 4851 lud nach dem Umstellen neu, ein Gerät, das minutenlang lädt, kreiste
+            // Laden → Stau → „tot“ → Laden): heilte der Schlag dieselbe Welt eben schon (`heilKreist`), hört er auf und sagt es laut
+            const kreist = !steht && heilKreist(puls.geheilt, Date.now());
+            const griff = steht && s.verdeckt ? "der Tab kommt nach vorn" : steht && s.loop === false ? "der Loop läuft wieder" : kreist ? `die Heilung kreist (die letzte vor ${Math.round((Date.now() - puls.geheilt) / 1000)} s) — die Werkbank lädt NICHT erneut, die Welt braucht die Hand` : "die Werkbank lädt die Welt am Ort neu"; // prettier-ignore
             const text = `DAS BILD IST TOT: ${u.tot} — ${griff}`;
             tod(text);
             await Promise.race([page.evaluate((t) => r._bruchMelden(t), text).catch(() => {}), sleep(BILD_PULS.evalMs)]);
             if (steht && s.verdeckt) await page.bringToFront().catch((e) => tod(`der Tab kam nicht nach vorn: ${fehlerText(e).split("\n")[0]}`));
             else if (steht && s.loop === false) await Promise.race([page.evaluate(() => (window.__buehneAus && __buehneAus(), __loop(true))).catch(() => {}), sleep(BILD_PULS.evalMs)]); // prettier-ignore
-            else void heilen(text, { browser: false });
+            else if (!kreist) {
+                puls.geheilt = Date.now();
+                void heilen(text, { browser: false });
+            }
         } finally {
             puls.laeuft = false;
         }
@@ -4542,6 +4557,7 @@ async function starte() {
                 if (totArbeit.delete(lauf) && lauf.tot) console.log(`[abbruch] ${lauf.weg}${lauf.name ? " " + lauf.name : ""}: endete ${((Date.now() - lauf.tot) / 1000).toFixed(1)} s nach dem Tod des Rufers`);
                 // DER AKT ENDET: die Seite trägt seinen Namen nicht weiter, der Nächste der Reihe tritt ein
                 if (akt) {
+                    if (akt.art === "aendert") puls.aktEnde = Date.now(); // danach lädt die Seite: ihr Stau ist kein Tod (`bildUrteil`)
                     if (!akt.verwaist)
                         await page
                             .evaluate(() => {
@@ -5092,8 +5108,11 @@ return { ...${BRUCH_STAND_JS}, wurf: window.__werkWurf, takte: t, dc: dc / 45, d
 // Welt-Wechsel am Ort `tauschMs`); ein Akt an der Tür, die Heilung und eine Welt ohne `folge --lebt` ruhen gewollt (der Zähler zählt
 // neu). Gemeldet wird spätestens `standMs + alleMs` = 30 s nach dem letzten Bild.
 // Quelle: Kubernetes „Configure Liveness, Readiness and Startup Probes“ — Liveness fängt den Prozess, der läuft, aber nicht vorankommt (periodSeconds 10 · failureThreshold 3); Startup deckt das Hochfahren (30 × 10 = 300 s), erst danach urteilt Liveness
-const BILD_PULS = Object.freeze({ alleMs: 10000, standMs: 20000, tauschMs: 120000, ladeMs: 300000, evalMs: 1500 });
+const BILD_PULS = Object.freeze({ alleMs: 10000, standMs: 20000, tauschMs: 120000, ladeMs: 300000, evalMs: 1500, kreisMs: 600000 });
+// DIE HEILUNG KREIST (rein): heilte der Schlag dieselbe Welt schon binnen `kreisMs` (zwei Ladefristen), lädt er sie nicht erneut
+const heilKreist = (geheilt, jetzt) => geheilt != null && jetzt - geheilt < BILD_PULS.kreisMs;
 const BILD_PULS_SEITE = `(() => { const r = window.anazhRealm, st = r && r.state, R = st && st.renderer, herkunft = Math.round(performance.timeOrigin);
+if (typeof THREE === "undefined" && document.readyState !== "loading") return { herkunft, gebrochen: "THREE fehlt nach dem Laden der Seite (vendor/three-bootstrap.js lud nicht)" };
 if (!R || !R.info || !R.info.render) return { herkunft, nein: "der Stamm lebt nicht" };
 return { herkunft, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden" }; })()`; // prettier-ignore
 // `bildUrteil(vor, s, z)` → { stand, tot, ruht, bild }: `vor` der Stand des letzten Schlags (null beim ersten), `s` die Antwort der
@@ -5107,13 +5126,20 @@ function bildUrteil(vor, s, z) {
         return { stand: n, tot: null, ruht: z.ruht, bild: { ...bild(n, null), ruht: z.ruht } };
     }
     if (!s) {
-        const tot = j - v.antwort >= P.standMs ? `die Seite antwortet seit ${sek(j - v.antwort)} s nicht (der Haupt-Faden steht)` : null; // prettier-ignore
+        // DIE STUMME SEITE, DIE LÄDT (Koordinator 5.12., OMEN 4851 00:45: Nami lud nach dem Umstellen, der Haupt-Faden stand 22 s, der
+        // Schlag lud sie neu): sagte die Seite zuletzt „ich lade“ (`v.lade`) oder endete eben ein Akt, der die Welt änderte (`z.aktEnde`:
+        // Umstellen, Neu-Laden, Tausch, Heilung — die Tür weiß es selbst), gilt für ihr Schweigen die Frist des Ladens, nicht die des Bilds
+        const laedt = v.lade != null || (z.aktEnde != null && v.antwort - z.aktEnde < P.ladeMs); // ihre letzte Antwort fiel ins Laden
+        const frist = laedt ? P.ladeMs : P.standMs;
+        const tot = j - v.antwort >= frist ? `die Seite antwortet seit ${sek(j - v.antwort)} s nicht (der Haupt-Faden steht${laedt ? `, Frist des Ladens ${sek(frist)} s` : ""})` : null; // prettier-ignore
         return { stand: v, tot, ruht: null, bild: bild(v, tot) };
     }
     const neu = s.herkunft !== v.herkunft;
     const lief = neu || (Number.isFinite(s.bilder) && s.bilder > v.bilder);
     const n = { herkunft: s.herkunft, bilder: s.bilder, antwort: j, seit: lief ? j : v.seit, lade: null, leer: neu ? null : v.leer };
     if (s.verloren) return { stand: n, tot: "das Gerät der GPU ist verloren (device lost) — kein Bild kommt mehr", ruht: null, bild: bild(n, "device lost") }; // prettier-ignore
+    // eine geladene Seite ohne Motor lädt nie mehr fertig: kein Ladeschirm, keine Frist — tot beim ersten Schlag
+    if (s.gebrochen) return { stand: n, tot: `${s.gebrochen} — die Welt kommt nie an`, ruht: null, bild: bild(n, s.gebrochen) }; // prettier-ignore
     if (s.nein || s.lade || s.tausch || !s.bereit) {
         n.lade = v.lade != null && !neu ? v.lade : j;
         n.seit = j;
@@ -5989,10 +6015,10 @@ async function folgeBefehl() {
         // 0 Rufen bei bereiter Welt → tot; der Ladeschirm → nicht tot bis zu seiner Frist; das lebende Bild, ein Akt, die ruhende Welt → nie
         {
             const S = (o) => ({ herkunft: 1, bilder: 100, rufe: 900, bereit: true, lade: false, tausch: false, loop: true, verloren: false, verdeckt: false, ...o }); // prettier-ignore
-            const lauf = (proben) => {
+            const lauf = (proben, aktEnde = null) => {
                 let st = null, erst = null; // prettier-ignore
                 for (const [t, s, ruht] of proben) {
-                    const u = bildUrteil(st, s, { jetzt: t * 1000, ruht: ruht || null });
+                    const u = bildUrteil(st, s, { jetzt: t * 1000, ruht: ruht || null, aktEnde });
                     st = u.stand;
                     if (u.tot && erst == null) erst = [t, u.tot];
                 }
@@ -6012,6 +6038,16 @@ async function folgeBefehl() {
             if (lebend) f.push(`bildUrteil lebendes Bild: ${JSON.stringify(lebend)}`);
             const akt = lauf([[0, S()], [10, S(), "ein Akt hält die Tür"], [20, S(), "ein Akt hält die Tür"], [30, S(), "ein Akt hält die Tür"], [40, S({ bilder: 101 })]]); // prettier-ignore
             if (akt) f.push(`bildUrteil ein Akt hält den Loop gewollt: ${JSON.stringify(akt)}`);
+            // die stumme Seite nach einem Akt der Welt (Umstellen → Laden): 22 s Stau ist kein Tod, erst die Frist des Ladens; ohne Akt tot nach 20 s
+            const stau = lauf([[0, S()], [10, null], [32, null], [40, S({ bilder: 400 })]], 0);
+            if (stau) f.push(`bildUrteil stumme Seite nach dem Umstellen ist Stau, kein Tod: ${JSON.stringify(stau)}`);
+            const stauEwig = lauf([[0, S()], [100, null], [200, null], [300, null]], 0);
+            if (!stauEwig || stauEwig[0] !== 300 || !/Frist des Ladens 300 s/.test(stauEwig[1])) f.push(`bildUrteil stumme Seite über der Ladefrist: ${JSON.stringify(stauEwig)}`); // prettier-ignore
+            const laedtStumm = lauf([[0, S({ lade: true })], [10, null], [100, null], [200, S({ bilder: 5 })]]);
+            if (laedtStumm) f.push(`bildUrteil Ladeschirm, dann stumm: ${JSON.stringify(laedtStumm)}`);
+            if (!heilKreist(1000, 1000 + 300000) || heilKreist(1000, 1000 + 700000) || heilKreist(null, 5)) f.push("heilKreist: zweimal binnen 600 s kreist, danach nicht, nie geheilt nie"); // prettier-ignore
+            const ohneMotor = lauf([[0, { herkunft: 2, gebrochen: "THREE fehlt nach dem Laden der Seite" }]]);
+            if (!ohneMotor || ohneMotor[0] !== 0 || !/THREE fehlt/.test(ohneMotor[1])) f.push(`bildUrteil Seite ohne THREE ist tot beim ersten Schlag: ${JSON.stringify(ohneMotor)}`); // prettier-ignore
             const stumm = lauf([[0, S()], [10, null], [20, null], [30, null]]);
             if (!stumm || stumm[0] !== 20 || !/antwortet seit 20 s nicht/.test(stumm[1])) f.push(`bildUrteil die Seite antwortet nicht: ${JSON.stringify(stumm)}`); // prettier-ignore
             const neu = lauf([[0, S({ bilder: 5000 })], [10, S({ herkunft: 2, bilder: 4 })], [20, S({ herkunft: 2, bilder: 60 })]]);
