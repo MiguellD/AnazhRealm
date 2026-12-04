@@ -483,9 +483,11 @@ class AnazhRealm_kreatur_fauna {
         const F = FG.F;
         const welt = AnazhRealm._saatJe(this);
         let fk = this._fischKarte;
-        if (!fk || fk.welt !== welt)
+        // die Karte gehört der Welt UND dem Bau ihrer Zellen: tauscht der Stamm `_fischZelle`, baut die neue Hand ihre Stände neu
+        if (!fk || fk.welt !== welt || fk.bau !== this._fischZelle)
             fk = this._fischKarte = {
                 welt,
+                bau: this._fischZelle,
                 saat: parseInt(this._fastHash(welt + "-fisch"), 16) >>> 0,
                 zellen: new Map(),
                 fische: new Map(),
@@ -495,6 +497,9 @@ class AnazhRealm_kreatur_fauna {
                 glied: new Float64Array(3 * F.leib.glieder.length), // die Glieder EINES Fischs je Takt (`fischLeib`)
             };
         const { x: px, z: pz } = pm.position;
+        // das Auge des Bilds und sein Schirm: der Schwarm zählt seine Fische am Schirm (`_fischSchwarm`)
+        const auge = st.camera ? st.camera.position : pm.position;
+        const zeilen = this._schirm().hoehe;
         const Z = F.zelleM;
         const r = Math.ceil(F.nahM / Z);
         if (fk.zellen.size > 4 * (2 * r + 1) * (2 * r + 1)) {
@@ -530,6 +535,10 @@ class AnazhRealm_kreatur_fauna {
                 }
                 const S = c.stand;
                 if (!S || Math.hypot(S.x - px, S.z - pz) > F.nahM) continue;
+                if (S.schwarm) {
+                    n = this._fischSchwarm(S, ix, iz, fk, liste, n, px, pz, h, auge, zeilen);
+                    continue;
+                }
                 // DER LACHSZUG (FISCH_GESETZ.zug, `fischZug`): im Fenster des Stands [an, bis] der Jahres-Phase stehen zugGlieder Lachse
                 // mehr im Lauf, ihr Leib leibM (f.mass gegen den Leib des Gesetzes); außerhalb fallen sie
                 const Z2 = S.lachs;
@@ -539,7 +548,7 @@ class AnazhRealm_kreatur_fauna {
                 // um √(n ÷ glieder) — dieselbe Dichte, nie ein Knäuel
                 const weit = Math.sqrt(Math.max(1, S.n / F.glieder[1]));
                 for (let i = 0; i < nAlle; i++) {
-                    const key = k * 128 + i; // je Zelle höchstens schwarmNah + zugGlieder Fische (Schlüssel-Raum 128)
+                    const key = k * 128 + i; // je Zelle höchstens glieder[1] + zugGlieder Fische des Laufs (Schlüssel-Raum 128)
                     const lachs = i >= S.n;
                     const ph = FG.wurf(fk.saat, ix, iz, 20 + 3 * i);
                     // sein Platz im Trupp, längs und quer im Rahmen der Strömung des Stands, quer pendelnd
@@ -561,7 +570,7 @@ class AnazhRealm_kreatur_fauna {
                                 bis: -Infinity,
                             })
                         );
-                    f.mass = lachs ? FG.lachsMass : S.schwarm ? FG.meerMass : 1;
+                    f.mass = lachs ? FG.lachsMass : 1;
                     lebt.add(key);
                     // DIE FLUCHT: der Spieler binnen fluchtM — fort längs des Laufs, solange er binnen wegM bleibt, und ruheS danach
                     const dp = Math.hypot(f.x - px, f.z - pz);
@@ -583,26 +592,133 @@ class AnazhRealm_kreatur_fauna {
                         v.y = f.y;
                         v.z = glied[3 * j + 1];
                         v.gier = glied[3 * j + 2];
-                        v.g = lachs ? FG.gliederLachs[j] : S.schwarm ? FG.gliederMeer[j] : gm[j];
+                        v.g = lachs ? FG.gliederLachs[j] : gm[j];
                         v.tier = f;
                         n++;
                     }
-                }
-                // der Leib des Schwarms (`_fischZelle` stand.leib): EIN Eintrag, seine Fische über den Einzel-Leibern
-                if (S.leib) {
-                    const v = liste[n] || (liste[n] = {});
-                    v.x = S.leib.x;
-                    v.y = S.leib.y;
-                    v.z = S.leib.z;
-                    v.gier = S.leib.gier;
-                    v.g = S.leib.g;
-                    v.tier = S;
-                    n++;
                 }
             }
         for (const k of fk.fische.keys()) if (!lebt.has(k)) fk.fische.delete(k);
         liste.length = n;
         this._kleintierZeichnen(liste, F.leib, "fischPool", "tier:fisch");
+    }
+    // DER SCHWARM LEBT (karte2.leben.wasser.netz, Kopf 2): EIN Schritt je Schwarm — seine Mitte ist ein Fisch des Gesetzes
+    // (`fischSchritt`: er kreist im stehenden Wasser, folgt der Strömung, flieht als Ganzes, wenn der Spieler an seinen Rand kommt),
+    // jeder Fisch steht auf seinem Platz im Raum des Schwarms (`raum`, gleichverteilt im Ellipsoid, sein Wurf einmal je Stand),
+    // pendelt quer und schlägt in seiner EIGENEN Phase der Körperwelle (der Schimmer). Wie viele Fische das Bild trägt, sagt der
+    // Schirm, nie ein Deckel: die Fläche des Schwarms am Schirm (die Biomasse in Bildpunkten, `_schirmPx` — die EINE Brennweite)
+    // ÷ die Dreiecke eines Fischs (`fischTris`) — ≈ 1 Dreieck je Bildpunkt (Karis 2021, Nanite), nah alle n, fern → 1; jeder
+    // gezeichnete trägt n ÷ m Fische (sein Maß ∛(n ÷ m), das Volumen bleibt die Biomasse). Bis hier standen höchstens
+    // schwarmNah 64 als Einzel-Leib mit eigenem Schritt und der Rest als EIN Oktaeder (`stand.leib`). Liefert die neue Länge der Liste.
+    _fischSchwarm(S, ix, iz, fk, liste, n, px, pz, h, auge, zeilen) {
+        const FG = AnazhRealm._fischGesetz();
+        const F = FG.F;
+        const P = 6.283185307179586;
+        const t = this.state.spielZeit;
+        const [gb, gy] = S.raum;
+        const rand = gb / 2;
+        const ph = FG.wurf(fk.saat, ix, iz, 20);
+        let f = S.f;
+        if (!f)
+            f = S.f = {
+                x: S.x,
+                y: S.y - gy / 2,
+                z: S.z,
+                gier: Math.atan2(-S.u.x, -S.u.z),
+                ziel: null,
+                bis: -Infinity,
+                mass: FG.meerMass,
+            };
+        // die Flucht des Ganzen: der Spieler binnen fluchtM von seinem Rand; das Ziel liegt den Radius weiter
+        const dp = Math.hypot(f.x - px, f.z - pz) - rand;
+        if (dp < F.flucht.fluchtM && !(f.ziel && Math.hypot(f.ziel.x - px, f.ziel.z - pz) - rand >= F.flucht.fluchtM)) {
+            const z = this._fischFluchtZiel(f, px, pz, S, FG);
+            if (z) {
+                const l = Math.hypot(z.x - px, z.z - pz) || 1;
+                z.x += ((z.x - px) / l) * rand;
+                z.z += ((z.z - pz) / l) * rand;
+                z.y -= gy / 2;
+            }
+            f.ziel = z;
+        }
+        if (dp < F.flucht.wegM) f.bis = t + F.flucht.ruheS;
+        const platz = { x: S.x, y: S.y - gy / 2, z: S.z };
+        if (f.ziel && t > f.bis && Math.hypot(platz.x - px, platz.z - pz) - rand >= F.flucht.wegM) f.ziel = null;
+        const ziel = f.ziel || platz;
+        FG.schritt(
+            f,
+            ziel,
+            this._waterFlowAt(f.x, f.z),
+            !!f.ziel && Math.hypot(ziel.x - f.x, ziel.z - f.z) > 0.5,
+            ph,
+            t,
+            h,
+            F
+        );
+        // die Zahl am Schirm: die Fläche des Schwarms (höchstens n Fische in ihrer Seitenansicht) in Bildpunkten ÷ Dreiecke je Fisch
+        const d = Math.max(0.5, Math.hypot(f.x - auge.x, f.y - auge.y, f.z - auge.z));
+        const A = AnazhRealm;
+        const L = F.leib.groesse[2] * FG.meerMass;
+        const H = F.leib.groesse[1] * FG.meerMass;
+        const flaeche = Math.min(
+            S.n * A._schirmPx(L, d, zeilen) * A._schirmPx(H, d, zeilen),
+            (Math.PI / 4) * A._schirmPx(gb, d, zeilen) * A._schirmPx(Math.max(gb, gy), d, zeilen)
+        );
+        const m = Math.max(1, Math.min(S.n, Math.round(flaeche / FG.fischTris)));
+        S.gezeichnet = m;
+        // die Plätze im Raum (je Fisch a längs, b quer, c hoch im Einheits-Ellipsoid und seine Phase), einmal je Stand gewürfelt
+        let W = S.plaetze;
+        if (!W || W.length < 4 * m) {
+            const alt = W ? W.length / 4 : 0;
+            const neu = new Float32Array(4 * Math.max(m, 2 * alt));
+            if (W) neu.set(W);
+            for (let i = alt; i < neu.length / 4; i++) {
+                const r = Math.cbrt(FG.wurf(fk.saat, ix, iz, 24 + 4 * i));
+                const cz = 2 * FG.wurf(fk.saat, ix, iz, 25 + 4 * i) - 1;
+                const q = P * FG.wurf(fk.saat, ix, iz, 26 + 4 * i);
+                const sz = Math.sqrt(1 - cz * cz);
+                neu[4 * i] = r * sz * Math.cos(q);
+                neu[4 * i + 1] = r * sz * Math.sin(q);
+                neu[4 * i + 2] = r * cz;
+                neu[4 * i + 3] = FG.wurf(fk.saat, ix, iz, 27 + 4 * i);
+            }
+            W = S.plaetze = neu;
+        }
+        // das Maß des gezeichneten Fischs: ∛(n ÷ m) — seine Glieder einmal je Maß
+        const s = Math.cbrt(S.n / m);
+        if (S.mass !== s) {
+            S.mass = s;
+            S.glieder = FG.gliederMeer.map((g) => [g[0] * s, g[1] * s, g[2] * s]);
+        }
+        const fische = S.fische || (S.fische = []);
+        const glied = fk.glied;
+        const sg = Math.sin(f.gier);
+        const cg = Math.cos(f.gier);
+        for (let i = 0; i < m; i++) {
+            const e = fische[i] || (fische[i] = {});
+            const pi = W[4 * i + 3];
+            const a = (W[4 * i] * gb) / 2;
+            const b = (W[4 * i + 1] * gb) / 2 + F.pendelM * Math.sin(P * F.pendelHz * t + pi * P);
+            e.x = f.x + sg * a + cg * b;
+            e.z = f.z + cg * a - sg * b;
+            e.y = f.y + (W[4 * i + 2] * gy) / 2;
+            e.gier = f.gier;
+            e.welle = (f.welle || 0) + pi * P;
+            e.mass = FG.meerMass * s;
+            const k = FG.leib(e, F, glied);
+            for (let j = 0; j < k; j++) {
+                const v = liste[n] || (liste[n] = {});
+                v.x = glied[3 * j];
+                v.y = e.y;
+                v.z = glied[3 * j + 1];
+                v.gier = glied[3 * j + 2];
+                v.g = S.glieder[j];
+                v.tier = e;
+                n++;
+            }
+        }
+        fische.length = m;
+        return n;
     }
     // DER STAND EINER FISCH-ZELLE (FISCH_GESETZ): ihr Wurf, ob dort ein Stand ist; von standWuerfe Würfen im Lauf (Strömung des
     // EINEN Lesers, nass über `_nassAt`) der Kolk (`fischStand`), seine Tiefe (tiefe der Wassersäule über dem Bett, `_koerperWasser`),
@@ -610,8 +726,8 @@ class AnazhRealm_kreatur_fauna {
     // DER SCHWARM IM STEHENDEN WASSER (karte2.leben.wasser.netz#3): liegt kein Wurf im Lauf, aber einer im stehenden Wasser (See,
     // Meer — ohne Strömung), trägt die Zelle einen Schwarm nach der Biomasse des Gesetzes (`fischNetz`): Fische je Zelle ÷ Fische je
     // Schwarm (geklumpt, Niwa 2003) — die Biomasse folgt der Primärproduktion der Säule am Ort (gelaende-core `produktionTyp`), der
-    // Stand liegt auf dem ersten stehenden Wurf; ein Schwarm unter einem Fisch ist EIN Fisch (seltener). Als Einzel-Leib stehen
-    // höchstens netz.schwarmNah.
+    // Stand liegt auf dem ersten stehenden Wurf; ein Schwarm unter einem Fisch ist EIN Fisch (seltener). Sein Raum ist die Biomasse
+    // (`raum`), seine Fische zählt der Schirm (`_fischSchwarm`).
     _fischZelle(fk, c) {
         const FG = AnazhRealm._fischGesetz();
         const F = FG.F;
@@ -640,37 +756,22 @@ class AnazhRealm_kreatur_fauna {
             if (!(w(0) < jeZelle / n)) return c;
             const g = w(16) * 6.283185307179586;
             const y = this._fischTiefeY(x, z, F);
-            const nah = Math.min(n, F.netz.schwarmNah);
+            // DER RAUM DES SCHWARMS (einmal je Stand): je Fisch eine Leib-Länge³ (Pitcher & Partridge 1979, Mar. Biol. 54:383 — die
+            // Packung des Schwarms ≈ 1 Fisch je L³) als Ellipsoid der Ausdehnung [breit, hoch, breit] (π/6 · b² · h = n · L³); hoch so
+            // weit die Säule unter dem Stand trägt, der Rest in die Breite — sein Volumen IST die Biomasse
+            const L = F.leib.groesse[2] * FG.meerMass;
+            const V = (n * L * L * L * 6) / Math.PI;
+            const gy = Math.min(Math.cbrt(V), Math.max(F.leib.groesse[1] * FG.meerMass, y - this._voxelSurfaceY(x, z)));
             c.stand = {
                 x,
                 y,
                 z,
                 u: { x: Math.sin(g), z: Math.cos(g) },
-                n: nah,
+                n,
                 biomasseN: n,
                 schwarm: true,
-                leib: null,
+                raum: [Math.sqrt(V / gy), gy],
             };
-            // DER LEIB DES SCHWARMS (EIN Eintrag im Pool, einmal je Stand gebaut — ein Schritt je Schwarm, nie je Fisch): die
-            // Fische über den Einzel-Leibern als EIN Körper, sein Volumen je Fisch eine Leib-Länge³ (Pitcher & Partridge 1979,
-            // Mar. Biol. 54:383 — die Packung des Schwarms ≈ 1 Fisch je L³), in der Gestalt des Pools (Oktaeder, `formV`); die
-            // Höhe so weit die Säule unter den Einzel-Fischen trägt, der Rest in die Breite — sein Volumen IST die Biomasse
-            if (n > nah) {
-                const L = F.leib.groesse[2] * FG.meerMass;
-                const hoch = F.leib.groesse[1] * FG.meerMass;
-                const V = ((n - nah) * L * L * L) / FG.formV;
-                const oben = y - hoch;
-                const gy = Math.min(Math.cbrt(V), Math.max(hoch, oben - this._voxelSurfaceY(x, z)));
-                const gb = Math.sqrt(V / gy);
-                c.stand.leib = {
-                    x,
-                    y: oben - gy / 2,
-                    z,
-                    gier: Math.atan2(-c.stand.u.x, -c.stand.u.z),
-                    g: [gb, gy, gb],
-                    n: n - nah,
-                };
-            }
             return c;
         }
         const [x, z, s] = orte[i];
@@ -1090,7 +1191,9 @@ AnazhRealm._vogelGesetz = function () {
 // + bestaeuberAktiv · bestaeuberBesuch · bestaeuberBahn, luftwasser.K4) — gelesen von ihren Takten; der Wurf ist der des Vogels.
 // Fail-closed.
 AnazhRealm._fischGesetz = function () {
-    if (AnazhRealm._fischGesetzMemo) return AnazhRealm._fischGesetzMemo;
+    const M = AnazhRealm._fischGesetzMemo;
+    // das Gesetz gehört seinem Bau: nach einem Tausch des Stamms baut die neue Hand es neu (nie das Memo der alten)
+    if (M && M.bau === AnazhRealm._fischGesetz) return M;
     const k = typeof globalThis !== "undefined" ? globalThis.__tetrapodaCore : null;
     const F = k && k.FISCH_GESETZ;
     if (
@@ -1121,7 +1224,10 @@ AnazhRealm._fischGesetz = function () {
         // DAS VOLUMEN DER GEZEICHNETEN GESTALT (m³, das EINE Massen-Gesetz `_leibMasse`: Volumen × ρ): je Glied der Keil des Pools
         // (`_kleintierForm`, geschlossen gemessen wie jede Haut, `_geschlossenesVolumen`) × seine Ausdehnung — 0,3 m Leib → 0,24 kg
         // (das Band: Fulton 1904, K = 100·W/L³ [g, cm], Salmoniden 0,9–1,3 — OMAFA 2024 → 30 cm: 0,24–0,35 kg)
-        const form = AnazhRealm._geschlossenesVolumen(AnazhRealm._kleintierForm());
+        const geo = AnazhRealm._kleintierForm();
+        const form = AnazhRealm._geschlossenesVolumen(geo);
+        const fischTris = ((geo.index ? geo.index.count : geo.attributes.position.count) / 3) * n;
+        geo.dispose();
         if (!form.geschlossen || !(form.v > 0))
             return AnazhRealm._kernPflichtBruch("leib:Keil des Fischs ohne geschlossene Haut");
         const leibV = glieder.reduce((a, g) => a + form.v * g[0] * g[1] * g[2], 0);
@@ -1151,6 +1257,8 @@ AnazhRealm._fischGesetz = function () {
             meerMass,
             gliederMeer,
             formV: form.v,
+            fischTris,
+            bau: AnazhRealm._fischGesetz,
         }));
     }
     return AnazhRealm._kernPflichtBruch("tetrapoda:FISCH_GESETZ");

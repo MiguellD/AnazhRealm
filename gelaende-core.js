@@ -1381,7 +1381,11 @@
     // die KRITISCHE Einstrahlung I_c = 1,3 mol m⁻² d⁻¹ (Siegel, Doney & Yoder 2002, Science 296:730 — Sverdrup 1953: die Blüte
     // beginnt, wenn Ī über I_c steigt; im Dunkel ruht die Zelle, ihre Verluste fallen mit dem Licht), dazu der Fraß, der mit der
     // Beute wächst (m₂ · P, die quadratische Schließung, Steele & Henderson 1992); was stirbt, kehrt bis auf den Export (e 0,3,
-    // Laws 2000: 0,1–0,5) als Nährstoff zurück — reicht die Schicht bis zum Grund, kehrt alles zurück (das Sediment). Vertieft sich
+    // Laws 2000: 0,1–0,5) als Nährstoff zurück — reicht die Schicht bis zum Grund, kehrt alles zurück (das Sediment). Der Export
+    // bleibt in der Säule: er sinkt unter die Schicht und auf den Grund, wird dort zu Nitrat (die Remineralisierung, Martin et al. 1987;
+    // das Sediment des Schelfs gibt 20–80 % des Bedarfs zurück, Rowe et al. 1975 · Nixon 1981) und kehrt mit der nächsten
+    // Einmischung zurück, im Anteil der Lage an der Säule unter ihr (`R`) — bis hier verließ er die Welt: die Säule von 13,6 m
+    // zehrte ihr Nitrat in vier Jahren auf Chl 0,002, die von 30 m auf 0,000, der Schelf trug weniger als der offene Ozean. Vertieft sich
     // die Schicht, mischt sie Wasser von unten ein
     // (Nitrat N(z) = N_tief · (1 − e^(−z/z_N))) und verdünnt das Plankton; Auftrieb und Mündung (`zufuhr`, 1/d) ziehen N zu N_tief.
     // Das Jahr ist periodisch eingeschwungen (vier Jahre, gelesen das letzte). Die Bänder: die Blüte des Nordatlantiks bei 50° N im
@@ -1485,7 +1489,8 @@
         const dt = 1 / P.schritte;
         let h = Math.min(tQ, P.hMin),
             N = nAt(h),
-            Ph = 0.1;
+            Ph = 0.1,
+            R = 0;
         const chl = new Float64Array(T);
         const hs = new Float64Array(T);
         let pp = 0;
@@ -1503,7 +1508,10 @@
                 if (h2 > h) {
                     // die Einmischung: das Nitrat der Lage h … h2 (das Integral von N(z)), das Plankton verdünnt
                     const nE = (P.nTief * (h2 - h) - P.nTief * P.zN * (Math.exp(-h / P.zN) - Math.exp(-h2 / P.zN))) / (h2 - h);
-                    N = (N * h + nE * (h2 - h)) / h2;
+                    // dazu der Export, der unter der Schicht liegt (`R`), im Anteil der eingemischten Lage
+                    const r = (R * (h2 - h)) / (tQ - h);
+                    R -= r;
+                    N = (N * h + nE * (h2 - h) + r) / h2;
                     Ph = (Ph * h) / h2;
                 }
                 h = h2;
@@ -1517,6 +1525,7 @@
                     if (j === P.jahre - 1) pp += mu * Ph * dt * h;
                     const e = h < tQ ? P.export : 0;
                     N = Math.max(0, N + (-mu * Ph + (1 - e) * m * Ph) * dt + zQ * (P.nTief - N) * dt);
+                    R += e * m * Ph * dt * h;
                     Ph = Math.max(1e-4, Ph + dP);
                 }
                 if (j === P.jahre - 1) {
