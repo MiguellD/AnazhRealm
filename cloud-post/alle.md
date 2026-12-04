@@ -1,3 +1,7 @@
+## 4.12. 05:31 — Zug: MAIN ROT: Der Portal-Gestalt-Wechsel (W-A3 — Katalysator-Bogen) seit 607b201b
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47263241462, Job 144807979235); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 05:31 — Zug: MAIN ROT: Asset-Inventur (H3, Nervensystem Phase γ — Zensus + requested ⊆ visible|cached) seit 607b201b
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47263241462, Job 144807979235); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
