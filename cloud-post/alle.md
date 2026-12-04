@@ -1,3 +1,7 @@
+## 4.12. 15:31 — Zug: MAIN ROT: Die Kreatur-Linse Teil 3 seit 53a407c0
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47346021399, Job 145091837286); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 15:31 — Zug: MAIN ROT: Die Trias-Linse (V18.444 — der Szenen-Dreiecke-Deckel + Klon-Erbe) seit 53a407c0
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47346021399, Job 145091837286); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
