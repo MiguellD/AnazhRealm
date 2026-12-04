@@ -8381,7 +8381,13 @@
         var A0 = linien[0][0], Z = L[L.length - 1];
         if (Math.abs(winkel(Z, A0)) <= G.luecke) {
             if (Math.hypot(A0.x - Z.x, A0.z - Z.z) > 0.01) bogen(L, Z, A0);
-            if (linien.length > 1) linien[linien.length - 1] = L.concat(linien.shift().slice(1));
+            // erst die erste Linie nehmen, dann die letzte ersetzen: `linien[linien.length - 1] = L.concat(linien.shift()…)` las den Index
+            // VOR dem shift — die alte letzte Linie blieb stehen und der Ring kam doppelt (an 13/60 moderne zwei Ring-Gassen 176 m
+            // übereinander, das Netz der Wagen las sie als Leiter: EINE Kreuzung mit r 84,8 m, die jede Laterne in 86 m sperrte)
+            if (linien.length > 1) {
+                var erste = linien.shift();
+                linien[linien.length - 1] = L.concat(erste.slice(1));
+            }
         }
         var aus = [],
             frei = function (q) {
