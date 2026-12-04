@@ -586,6 +586,27 @@ async function menschBuehnen() {
             { toString: () => `bewohner: die Stände [leiber ${leiber().length}/${sollSumme} · offen ${r._weltOffen().leiber} · ohne Hülle ${hausE.filter((e) => !e._hausHuelle).length}/${hausE.length}]` },
             () => leiber().length < sollSumme || r._weltOffen().leiber > 0 || hausE.some((e) => !e._hausHuelle)
         );
+        // DIE WELT NENNT DAS HAUS OHNE HÜLLE (w28-huelle-kegel): ein Haus des Dorfs hinter dem Blick (`_stadtAusserKegel`) verliert
+        // seine Hülle, seine Lieferung bleibt aus — die wartende Liste zählt es, `_weltOffen().haeuser` nennt es beim Namen; zurück.
+        // Täter (Selbsttest): die Warte-Liste mit dem Kegel des Schirms (stadt-core-1 K3 bis w28-huelle-kegel)
+        const huellenWache = (() => {
+            const e = hausE.find((x) => x._hausHuelle && r._stadtAusserKegel(x));
+            if (!e) return { fehlt: true };
+            const [ab, h, werk] = [[], e._hausHuelle, S.listeWerk];
+            decke("_hausHuelleHolen", (alt) => (x) => (x === e ? false : alt.call(r, x)), ab);
+            if (hat("bewohner-kegel"))
+                decke("_bewohnerHuellenDa", (alt) => (S2) => {
+                    const hin = s.architectures.filter((x) => !x._hausHuelle && r._stadtAusserKegel(x));
+                    hin.forEach((x) => (x._hausHuelle = 1));
+                    try { return alt.call(r, S2); } finally { hin.forEach((x) => (x._hausHuelle = null)); } // prettier-ignore
+                }, ab); // prettier-ignore
+            [e._hausHuelle, S.listeWerk] = [null, null];
+            const da = r._bewohnerHuellenDa(S);
+            const w = { seed: e.seed >>> 0, da, offen: r._weltOffen().haeuser, zeuge: r._haeuserZeuge() };
+            [e._hausHuelle, S.listeWerk, S.huellenOffen] = [h, werk, 0];
+            for (const f of ab) f();
+            return w;
+        })();
         await stehtUm("bewohner: das Start-Dorf");
         // Täter (Selbsttest), gezählt und zurück: die Leiber des ersten bewohnten Hauses fallen aus der Szene
         const h1 = haeuser.find((x) => x.soll > 0);
@@ -1333,6 +1354,7 @@ async function menschBuehnen() {
         if (hat("bewohner-kreuz")) sicht["bewohner-kreuz"] = { gestalt: gestaltK };
         return Object.assign(z, {
             haeuser: haeuser.length,
+            huellenWache,
             sollSumme,
             leiber: L.length,
             quote: sollSumme > 0 ? q3(L.length / sollSumme) : null,
@@ -2602,6 +2624,13 @@ function menschUrteil(name, z, soll) {
             `Bewohner-Quote ${z.quote} (${z.leiber} Leiber, Σ leute ${z.sollSumme})`
         );
         soll(!z.leerN, `${z.leerN} Haus ohne Bewohner: ${z.leer.join(" · ")}`);
+        const hw = z.huellenWache || { fehlt: true };
+        soll(
+            !hw.fehlt && !hw.da && hw.offen >= 1 && String(hw.zeuge).includes(`#${hw.seed} `),
+            hw.fehlt
+                ? "die Hülle hinter dem Blick: kein Haus des Dorfs hinter dem Blick trägt seine Hülle"
+                : `die Welt nennt das Haus ohne Hülle nicht: #${hw.seed} ohne Lieferung, Liste steht ${hw.da}, \`_weltOffen().haeuser\` ${hw.offen} (Soll ≥ 1), Zeuge „${hw.zeuge}“`
+        );
         soll(
             z.imBlick.ego >= 10 && z.imBlick.third >= 10,
             `Dorfplatz 10 Uhr im Blick: ${z.imBlick.ego} Ego / ${z.imBlick.third} Third`
@@ -2729,6 +2758,7 @@ module.exports = {
     TAETER: {
         bewohner: [
             ["bewohner-haus", /Haus ohne Bewohner/],
+            ["bewohner-kegel", /die Welt nennt das Haus ohne Hülle nicht: #\d+ ohne Lieferung, Liste steht true, `_weltOffen\(\)\.haeuser` 0/], // prettier-ignore
             ["bewohner-menge", /Leiber als Leib gezeichnet/],
             ["bewohner-plan6", /Soll-Orte über 24 Spielstunden/],
             ["bewohner-sprung", /Sprung im Nahbereich/],
