@@ -1,0 +1,54 @@
+{
+ "leiter": "leben.wasser.rhythmen",
+ "sprosse": 4,
+ "sha": "652b86a7d16a2d3480fb2f1d9ae38f50f7d6c1bc",
+ "gelandet": false,
+ "datum": "2026-12-04T17:14:56.910Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "-30.0,-98.3",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "ueber_zeit_feld_zeitreihen_abw_pct": 43.51
+  },
+  "soll": [
+   {
+    "wort": "ueber_zeit_feld_zeitreihen_abw_pct",
+    "richtung": "≤",
+    "soll": 50,
+    "einheit": "%"
+   }
+  ],
+  "richter": "44f9a763542a",
+  "wort": "plan/worte.json",
+  "wo": "-30.0,-98.3",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN leben.wasser.rhythmen S4: ueber_zeit_feld_zeitreihen_abw_pct 43.51 (≤ 50) · am Ort -30.0,-98.3 · Akt 6 omen",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 26 omen · eval · Akt 23 omen · eval · Akt 15 omen · tausch stamm/vegetation-wiese.js · Akt 14 omen · tausch stamm/siedlung-wege.js",
+  "fenster": {
+   "bild_p95_ms": 376.67,
+   "bild_max_ms": 641.65,
+   "bilder": 995,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 26 omen · eval",
+    "Akt 23 omen · eval",
+    "Akt 15 omen · tausch stamm/vegetation-wiese.js",
+    "Akt 14 omen · tausch stamm/siedlung-wege.js"
+   ],
+   "vram_mb": 123.2,
+   "heap_mb": 493.6
+  }
+ }
+}
