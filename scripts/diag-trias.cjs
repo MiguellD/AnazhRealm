@@ -256,7 +256,20 @@ hauptLauf(async () => {
                 res.clamp = { gleich: nRm, stempel: hK._lodLevel === sK };
                 nRm = 0;
                 // die gröbere Nachbar-Stufe (sie steht gebacken; am Null-Renderer trägt das Haus in 6 m schon die L1, seine L0 erst ab 1,9 m)
-                r._switchArchitectureLOD(hK, sK < 2 ? sK + 1 : 1);
+                // die Nachbar-Stufe, die GEBACKEN steht: am Schirm des Spiels trägt das Haus in 6 m je nach Zeilen die L1 oder schon
+                // die L2 (das Gesetz des Schirms, lod.K5) — die Probe fragt die Foundry nach der anderen Stufe und wartet, bis sie steht
+                const pK = r._foundryPresetForEntry(hK);
+                const andere = [1, 2, 0].filter((s) => s !== sK);
+                let sA = andere[0], fA = null;
+                for (let i = 0; i < 240 && !(fA && fA.instanceable && fA.lod !== sK); i++) {
+                    for (const s of andere) {
+                        const f = r._foundryFlattenFor(hK, pK, s);
+                        if (f && f.instanceable && f.lod !== sK) [sA, fA] = [s, f];
+                    }
+                    if (!(fA && fA.instanceable)) await pumpRender(1);
+                }
+                Object.assign(res.clamp, { sK, sA, lodA: fA ? fA.lod : null });
+                r._switchArchitectureLOD(hK, sA);
                 res.clamp.anders = nRm;
                 r._switchArchitectureLOD(hK, sK);
             } finally {

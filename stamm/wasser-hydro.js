@@ -835,7 +835,12 @@ class AnazhRealm_wasser_hydro {
     // war die Trübe des Sees über vier Jahreszeiten dieselbe (1,061 1/m am Null-Renderer, 0,47 an der GTX 1060).
     _wasserMedium(x, z, art) {
         const K = globalThis.__gelaendeCore;
-        const g = art ? { art, abfluss: 1 } : K.gewaesserAm(this._gelaende(), x, z);
+        // ohne `art` der Grund der Stelle (der Leser ist die Kamera unter Wasser): das Gewässer über DIESEM Grund (`gewaesserAm`
+        // `boden`); trägt der Kern dort keinen Körper, der Körper der Welt aber Wasser (`_koerperWasser`), steht es still — „see"
+        const grund = art ? null : this._voxelSurfaceY(x, z);
+        let g = art ? { art, abfluss: 1 } : K.gewaesserAm(this._gelaende(), x, z, grund);
+        if (!g.art && this._koerperWasser(x, z, grund) > grund) g = { art: "see", abfluss: 1 };
+        if (!g.art) return null;
         let chl = null;
         if (K.planktonRef(g.art)) {
             const A = this._sonnenAnker;

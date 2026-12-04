@@ -2550,9 +2550,14 @@ class AnazhRealm_bild_sicht {
         const schnee = this._schneeGilt(); // der Faden färbt mit dem Versatz der Schneegrenze, den er trägt
         // die Masche des Texels: Azimut-Breite am Radius (im Faden je Texel), die radiale Zeile des Felds, die Naht zum Ring
         const hr = (P.rMaxM - rMin) / (2 * P.rad);
-        this._fernAuftrag("feld", { punkte, ax: ankerX, az: ankerZ, azN: P.az, hr, naht: rMin, saison, praesenz }, [
-            punkte.buffer,
-        ])
+        // die Höhe des Auges beim Backen (B4, phyto-core `kroneImBlick`): das Dach jenseits 8 km im Weg des Blicks — der Weg hängt dort
+        // kaum an ihr (an 8 km aus 100 m oder 500 m Höhe deckt ein Bestand von 30 % oben 99,99 % bzw. 99,7 %), der Stand bleibt am Anker
+        const augeY = this.state.camera.getWorldPosition(this._feldAuge || (this._feldAuge = new THREE.Vector3())).y;
+        this._fernAuftrag(
+            "feld",
+            { punkte, ax: ankerX, az: ankerZ, azN: P.az, hr, naht: rMin, saison, praesenz, augeY },
+            [punkte.buffer]
+        )
             .then((antwort) => {
                 if (this.state.feldPass !== fp || fp.gen !== gen) return;
                 fp.flug = false;

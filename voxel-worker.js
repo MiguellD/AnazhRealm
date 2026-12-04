@@ -405,7 +405,7 @@ function nachricht(e) {
         } else if (msg.type === "planet-sonne") {
             // DIE SONNE DER ZEIT (karte2 planet.kosmos.sterne#1, planet-core `sternEpoche`): der Stern des Körpers zur Zeit der Welt
             // gegen heute — L, R, T_eff; dieselbe Funktion, aus der das Klima den Fluss liest
-            const plan = planetPlanVon(msg.samen);
+            const plan = planetPlanVon(msg.samen, msg.koerper);
             self.postMessage(
                 Object.assign(
                     { type: "planet-sonne-result", requestId: msg.requestId, samen: msg.samen, zeitMa: msg.zeitMa },
@@ -445,13 +445,13 @@ function nachricht(e) {
             // die Saat der Welt und vier Nachbar-Saaten (`<Samen>#1…#4`) — je Saat fünf Flüge quer über einen aktiven Rücken, die
             // Polarität des Bodens nach seinem Alter links gegen rechts; dazu die Umpolungen der letzten Ma der Saat der Welt.
             // Leser: der Satz „kompass“ der Konsole (stamm/feld-leben.js)
+            const plan = planetPlanVon(msg.samen, msg.koerper); // lädt den Kern (der Flug kann der erste Auftrag des Fadens sein)
             const P = self.__planetCore;
             const saaten = [msg.samen, 1, 2, 3, 4].map((s, i) => (i ? msg.samen + "#" + s : s));
             const je = saaten.map((s) => {
-                const r = P.planetStreifenProbe(planetPlanVon(s), 5);
+                const r = P.planetStreifenProbe(planetPlanVon(s, msg.koerper), 5);
                 return { samen: s, fluege: r.fluege, symMedian: r.symMedian, streifenMittel: r.streifenMittel };
             });
-            const plan = planetPlanVon(msg.samen);
             let umpol = 0;
             for (let t = 0, v = 1; t >= -1; t -= 0.001) {
                 const q = P.planetPolaritaet(plan, t);
@@ -799,7 +799,7 @@ function gauFeldBauen(msg, zeit) {
     const welt = {
         flussRand: (x, z) => G.flussRand(state, x, z),
         hang: (x, z) => (G.hoehe(state, x, z, true, aus), aus.hang),
-        bestand: (x, z) => self.__phytoCore.forestStandDensity(forestFbm, x, z, undefined, waldOrte()),
+        bestand: (x, z) => self.__phytoCore.forestStandDensity(forestFbm, x, z, undefined, waldOrte(), welt.hang),
     };
     // die Hydro-Wahrheit, die der Faden für die Seite trägt (Heimat, Kacheln, Band — der Grund jedes Chunks und jeder Kachel, die
     // die Seite danach bestellt), steht nach dem Feld wieder, wie sie war: das Feld rechnet in seiner eigenen (Abdruck am Kopf
@@ -1845,7 +1845,7 @@ function planetPlanVon(samen, koerper) {
     return plan;
 }
 function planetAnker(msg) {
-    const plan = planetPlanVon(msg.samen);
+    const plan = planetPlanVon(msg.samen, msg.koerper); // der Leib der Welt (`_planetAuftrag`): die Heimat steht auf IHREM Planeten
     const P = self.__planetCore;
     const A = P.planetAnker(plan, 0, G.ortGesetz());
     // der Körper reist mit: die Sonnenbahn der Welt liest Schiefe und Drehsinn des Planeten, der Mond seinen Radius (die
@@ -1881,8 +1881,9 @@ function planetOrtAuftrag(msg) {
                   msg.rodung.map((r) => ({ breite: r.breite * RAD, laenge: r.laenge * RAD, radiusKm: r.radiusKm }))
               )
             : S0;
-    // das Δ misst gegen den Anker der HEIMAT (der Plan der Erde am selben Samen) — ein fremder Körper ändert den Ort, nie die Heimat
-    const o = P.planetOrt(S, msg.breite * RAD, msg.laenge * RAD, G.ortGesetz(), undefined, planetPlanVon(msg.samen));
+    // das Δ misst gegen den Anker der HEIMAT auf demselben Planeten (Samen und Leib der Welt, `_planetAuftrag`) — Heimat und Ort
+    // stehen unter derselben Schwere
+    const o = P.planetOrt(S, msg.breite * RAD, msg.laenge * RAD, G.ortGesetz(), undefined, plan);
     const p = {};
     P.planetPunkt(S, msg.breite * RAD, msg.laenge * RAD, 16, p);
     const d = o.delta;
@@ -1965,7 +1966,7 @@ function planetOrtAuftrag(msg) {
 // an 20 Küsten-Orten (0,5–30 km zur Küste, gesucht am Relief-Punkt, nach den Jahren auf demselben Boden) — die Erwärmung im Mittel, der Weg der Schneegrenze in Erd-Metern
 // (Spiel-m ÷ Stauchung) und der Rückzug der Küste gegen Δh ÷ Neigung (beide in Erd-Metern). Leser: die Reise in die Jahre (stamm/feld-leben.js).
 function planetDriftAuftrag(msg) {
-    const plan = planetPlanVon(msg.samen);
+    const plan = planetPlanVon(msg.samen, msg.koerper);
     const P = self.__planetCore;
     const RAD = Math.PI / 180;
     const og = G.ortGesetz();
@@ -5415,7 +5416,7 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr) {
     const steil = fernFelsStoff(x, y, z, out, fussM, schutt);
     const K = fernK();
     const ctx = fernNischeCtx();
-    const B = core.forestBestand(ctx.fbm, x, z, fussM > 0 ? fussM : 0, waldOrte());
+    const B = core.forestBestand(ctx.fbm, x, z, fussM > 0 ? fussM : 0);
     const sd = B.sd;
     ctx.baseH = state.baseHeight || 0;
     ctx.fussM = fussM > 0 ? fussM : 0;
@@ -5440,7 +5441,8 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr) {
         waldSchnee(x, z, y),
         waldOrt(x, z),
         state.ort.wuchs.wald,
-        steil
+        steil,
+        core.rodungFaktor(waldOrte(), x, z, () => steil) // die Rodung je Einwohner am Hang der Masche
     );
     const S = K.kronenSchatten;
     let summe = 0;
@@ -5934,11 +5936,17 @@ function fernAuftrag(msg) {
         const pc = self.__phytoCore;
         if (!pc || typeof pc.kroneImJahr !== "function" || !Number.isFinite(msg.praesenz))
             throw new Error("Fern-Feld: das Jahr der Krone fehlt (phyto-core kroneImJahr · praesenz)");
+        // DIE KRONE IM BLICK (B4, phyto-core `kroneImBlick`): das Dach deckt auf dem Weg des Blicks vom Auge (`augeY`) zum Texel —
+        // das Feld ist eben gerechnet (n = +y: v·n = Höhe ÷ Abstand), wie die Lücke von oben bisher in jeden Blick
+        if (typeof pc.kroneImBlick !== "function" || !Number.isFinite(msg.augeY))
+            throw new Error("Fern-Feld: die Krone im Blick fehlt (phyto-core kroneImBlick · augeY)");
         const Z = pc.WIND_ZAHLEN;
         const pr = msg.praesenz;
-        const kanal = (c, S) => {
+        const kanal = (c, S, vn) => {
             const j = pc.kroneImJahr(Z, pr, S, t[3 + c], tj[c], tj[3], tj[4 + c]);
-            return (t[c] + (j.farbe - t[c] * j.deckung) * t[6]) * (1 - t[7]) + R[c] * t[7];
+            const jd = Math.max(j.deckung, 1e-4);
+            const d = pc.kroneImBlick(Z, t[6] * jd, vn, 1);
+            return (t[c] + (j.farbe / jd - t[c]) * d) * (1 - t[7]) + R[c] * t[7];
         };
         for (let k = 0; k < n; k++) {
             const px = p[k * 2];
@@ -5960,9 +5968,10 @@ function fernAuftrag(msg) {
             let b = R[2];
             if (!wet) {
                 fernFarbeTeile(px, y, pz, t, fuss, undefined, s, tj);
-                r = kanal(0, sai.r);
-                g = kanal(1, sai.g);
-                b = kanal(2, sai.b);
+                const vn = (msg.augeY - y) / Math.hypot(dist, msg.augeY - y);
+                r = kanal(0, sai.r, vn);
+                g = kanal(1, sai.g, vn);
+                b = kanal(2, sai.b, vn);
             }
             daten[k * 4] = y;
             daten[k * 4 + 1] = r;

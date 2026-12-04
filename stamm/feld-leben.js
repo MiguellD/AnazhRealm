@@ -1491,7 +1491,6 @@ class AnazhRealm_feld_leben {
                                     laenge,
                                     zeitMa,
                                     gross: true,
-                                    koerper: this._planetKoerper(),
                                 },
                                 "Satz"
                             )
@@ -1905,10 +1904,11 @@ class AnazhRealm_feld_leben {
     // der Planet die Schwere ihres Gesetzes (`_weltGesetz` schwere) — der Planet-Faden rechnet Relief, Luft und Krater unter
     // diesem g (planet-core `gS` = 9,81/g: Gipfel ∝ 1/g, Weisskopf 1975 h_max = σ/(ρ·g); Mars 3,71 m/s² trägt den Olympus Mons
     // 21,9 km gegen den Everest 8,85 km, Verhältnis 2,47 bei g-Verhältnis 2,64). An der Erde KEIN Körper (undefined): der Plan
-    // der Erde Bit für Bit, derselbe Merker im Faden. → { g } | undefined
-    _planetKoerper() {
+    // der Erde Bit für Bit, derselbe Merker im Faden. Leser: JEDER Auftrag an den Planet-Faden (gelaende-chunks `_planetAuftrag`),
+    // ein Körper des Auftrags (`koerper`: Neigung, Tag, …) behält seine Felder. → { …, g } | der Körper des Auftrags
+    _planetKoerper(k) {
         const s = AnazhRealm._weltGesetz(this.state.worldMeta).schwere;
-        return s === AnazhRealm.WELT_GESETZ_ERDE.schwere ? undefined : { g: -s };
+        return s === AnazhRealm.WELT_GESETZ_ERDE.schwere ? k : Object.assign({}, k, { g: -s });
     }
     _hilfeZeilen() {
         const dsl = this.chatDslPatterns;

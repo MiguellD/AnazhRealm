@@ -1788,10 +1788,27 @@ async function checkBandKreaturKosten({ page, check }) {
         }
         o.counts = Object.assign({}, counts);
         o.checks.aVoll = counts.voll === N; // nah = JEDER Frame
-        o.checks.aHalb = counts.halb <= N * 0.55 && counts.halb >= N * 0.4; // exakt 1/2 (Stagger-treu)
-        o.checks.aViertel = counts.viertel <= N * 0.3 && counts.viertel >= N * 0.15; // exakt 1/4
+        // DER TAKT AUS DEM SCHIRM (Knochen-Takt 6ec7de3f, Schöpfer 03.12.: „einheitliche analoge lod ableitung“): die Pose eines
+        // fernen Leibs steht so viele Bilder, wie ihr Fehler am Schirm trägt — gemessen, nie die alte Bruch-Leiter (½ → 2, ¾ → 4).
+        // Je Probe: die gehaltenen Bilder je Auswertung (N ÷ Zahl), der Weg der Glieder je Bild in Bildpunkten (das Tempo des Leibs,
+        // mindestens die Haltung √(g·L)/e, × Takt × Brennweite ÷ Abstand) — der Fehler der gehaltenen Pose (gehalten − 1) × Weg
+        // bleibt unter LOD_SCHIRM.px; und die Leiter spart: halb und viertel werten seltener aus als nah.
+        const GG = window.__tetrapodaCore.GANG_GESETZ;
+        const fB = AnazhRealm._brennweite(r._schirm().hoehe);
+        o.schirm = {};
+        for (const tag of ["halb", "viertel"]) {
+            const pr = probes[tag];
+            const L = Math.max(0.05, r._kreaturHueftL(pr));
+            const u = Math.max(pr.userData._laufV || 0, Math.sqrt(GG.g * L) / Math.E);
+            const proBild = (u * 0.02 * fB) / Math.max(dists[tag], L);
+            const gehalten = counts[tag] > 0 ? N / counts[tag] : Infinity;
+            o.schirm[tag] = { gehalten, proBildPx: proBild, fehlerPx: (gehalten - 1) * proBild };
+        }
+        const px = AnazhRealm.LOD_SCHIRM.px;
+        o.checks.aHalb = o.schirm.halb.fehlerPx <= px * 1.05; // der Fehler der gehaltenen Pose im Band des Schirms
+        o.checks.aViertel = o.schirm.viertel.fehlerPx <= px * 1.05;
         o.checks.aHinter = counts.hinter === 0; // jenseits der Grenze: GAR nicht
-        o.checks.aFernOrdnung = counts.halb <= counts.voll / 2 + 1 && counts.viertel <= counts.halb / 2 + 1;
+        o.checks.aFernOrdnung = counts.voll >= counts.halb && counts.halb >= counts.viertel && counts.viertel < counts.voll;
         o.hinterEingefroren = probes.hinter.userData._animEingefroren === true;
         o.checks.aEingefroren = o.hinterEingefroren;
     
@@ -2919,7 +2936,9 @@ async function checkBandKreaturKosten({ page, check }) {
         check(`Kreatur-Kosten ${titel}`, rot.length === 0, rot.length ? "ROT: " + rot.join(" · ") : "");
     };
     const n = out.counts || {};
-    gruppe(`(A) die Anim-Raten-Leiter: nah ${n.voll}/100 · halb ${n.halb} · viertel ${n.viertel} · jenseits ${n.hinter}, monoton, eingefroren`, ["aVoll", "aHalb", "aViertel", "aHinter", "aFernOrdnung", "aEingefroren"]);
+    const sp = out.schirm || {};
+    const fx = (t) => (sp[t] && Number.isFinite(sp[t].fehlerPx) ? sp[t].fehlerPx.toFixed(2) : "∞");
+    gruppe(`(A) die Anim-Raten-Leiter aus dem Schirm: nah ${n.voll}/100 · halb ${n.halb} (Fehler ${fx("halb")} px) · viertel ${n.viertel} (${fx("viertel")} px) · jenseits ${n.hinter}, monoton, spart, eingefroren`, ["aVoll", "aHalb", "aViertel", "aHinter", "aFernOrdnung", "aEingefroren"]);
     gruppe("(B) jenseits der Grenze die neutrale Stance (Prämisse mid-step, Schwanz ruht, Freeze lief)", ["bMidStepPremise", "bNeutralStance", "bTailNeutral", "bFrozen"]);
     gruppe("(C) die gelenkige Grobstufe des Menschen: Vertex- und Mesh-Differenz, der EINE Schalter, der Peer-Tick nah↔fern", ["cFernGebaut", "cVertexDiff", "cMeshDiff", "cToggle", "cPeerFern", "cPeerNah"]);
     gruppe("(R)(T)(W) Starr-Bindung je Material, Körper-Kugel, Pose in der Kugel, Zwillings-Knochen, schmal, Absenz", ["rWolfStarr", "rMenschStarr", "rKugel", "rPoseInKugel", "rZwillingKnochen", "rKnochenTafel", "tSchmal", "wAbsenz"]);
