@@ -2021,15 +2021,22 @@ class AnazhRealm_koerper_fahrt {
             if (th.length) t += Math.round((th[th.length - 1] - t) / (2 * Math.PI)) * 2 * Math.PI;
             th.push(t);
         }
-        // die Krümmung je Punkt: die Drehung der Route über ±kurveM, je Meter (ein Zickzack hebt sich auf, eine Kehre nicht)
+        // die Krümmung je Punkt: die Drehung der Route über ±kurveM, je Meter (ein Zickzack hebt sich auf, eine Kehre nicht).
+        // UNGERUNDET (wege, Lenk-Lesung): die Richtung gilt an der Mitte ihres Stücks und läuft zwischen zwei Mitten linear —
+        // die Treppe der Stück-Richtung las die Drehung über ±kurveM um bis zu ein Stück zu lang oder zu kurz (bei 1 m je Stück
+        // und kurveM 4 ± 12,5 %): 8 von 72 Paaren aus Weg und Gattung lasen den Bogen enger als den Wendekreis, den die Linie fuhr
+        const mitte = (m) => (s[m] + s[m + 1]) / 2;
         const richtung = (u) => {
+            if (u <= mitte(0)) return th[0];
+            if (u >= mitte(th.length - 1)) return th[th.length - 1];
             let [i, j] = [0, th.length - 1];
             while (i < j) {
                 const m = (i + j + 1) >> 1;
-                if (s[m] < u) i = m;
+                if (mitte(m) <= u) i = m;
                 else j = m - 1;
             }
-            return th[i];
+            const [a, b] = [mitte(i), mitte(i + 1)];
+            return th[i] + ((th[i + 1] - th[i]) * (u - a)) / Math.max(1e-9, b - a);
         };
         // vorzeichenrichtig im Sinn der Gier (links +: die Richtung der Linie atan2(z, x) fällt) — die Lenkung des Fahrers
         const ks = s.map((u) => -(richtung(u + kurveM) - richtung(u - kurveM)) / (2 * kurveM));
