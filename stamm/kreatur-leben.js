@@ -1782,10 +1782,12 @@ class AnazhRealm_kreatur_leben {
     // (R-D13) sah die Geburt 12–25 m vor dem Spieler, einen Hirsch 2 m neben ihm. Bis zu acht Würfe suchen einen freien Ort
     // außerhalb des Blicks; fern ist jeder. Ein WUNSCH-Ort (die Nexus-Geburt am Ort des Bedarfs) gilt, wenn er selbst fern,
     // außerhalb des Blicks und frei liegt.
+    // Fern heißt fern vom LEBENDEN AUGE (`_daseinAuge`: unter einem Rig der Leib, in der freien Sicht die Kamera) — wie jeder
+    // Leser des Bestands (`_bestandHier`, `_bestandNah`, `_bestandWeicht`, `_bestandErscheint`, `_bestandAnkunftTakt`).
     _kreaturGeburtsOrt(rng, spanne = 80, wunsch = null) {
-        const pm = this.state.playerMesh;
-        const cx = pm ? pm.position.x : 0;
-        const cz = pm ? pm.position.z : 0;
+        const a = this._daseinAuge();
+        const cx = a ? a.x : 0;
+        const cz = a ? a.z : 0;
         if (wunsch && Math.hypot(wunsch.x - cx, wunsch.z - cz) >= AnazhRealm.CREATURE_SPAWN_FAR_MIN) {
             if (!this._kreaturImBlick(wunsch.x, wunsch.z))
                 return this._kreaturGrundFrei(wunsch.x, wunsch.z) ? { x: wunsch.x, z: wunsch.z } : null;
@@ -2316,9 +2318,13 @@ class AnazhRealm_kreatur_leben {
         const S = this._bestandSeite();
         return Math.floor(x / S) + "," + Math.floor(z / S);
     }
+    // DER BESTAND LEBT UM DAS LEBENDE AUGE (Buch Tier, `_daseinAuge`): unter einem Rig der Leib, in der freien Sicht die Kamera —
+    // die Tiere sind da, wo das Auge ist. Bis hier lasen die Leser des Bestands den Leib: im freien Standbild 290 m vom Leib stand
+    // kein Tier im Bild (die Regionen, die Ankunft, der Geburts-Ort, das Erscheinen und das Weichen maßen am Leib). Was der Leib
+    // ERLEBT (Nah-Kreis, Flucht, Jagd, Begegnung), misst weiter an ihm.
     _bestandHier() {
-        const pm = this.state.playerMesh;
-        return pm ? this._bestandKey(pm.position.x, pm.position.z) : "0,0";
+        const a = this._daseinAuge();
+        return a ? this._bestandKey(a.x, a.z) : "0,0";
     }
     _bestandName(t) {
         if (t.name) return t.name;
@@ -2329,11 +2335,11 @@ class AnazhRealm_kreatur_leben {
     // DIE NAHEN REGIONEN: die Kacheln, die der Kreis der halben Seite um den Spieler schneidet (eine bis vier) — sie leben im Takt
     // des Spielers und tragen Körper; jede andere ist eine Zahl, die das Gesetz beim Lesen nachholt (`_bestandRegion`).
     _bestandNah() {
-        const pm = this.state.playerMesh;
-        if (!pm) return [];
+        const a = this._daseinAuge();
+        if (!a) return [];
         const S = this._bestandSeite();
         const r = S / 2;
-        const { x, z } = pm.position;
+        const { x, z } = a;
         const nah = [];
         for (let ix = Math.floor((x - r) / S); ix <= Math.floor((x + r) / S); ix++)
             for (let iz = Math.floor((z - r) / S); iz <= Math.floor((z + r) / S); iz++) {
@@ -2862,8 +2868,8 @@ class AnazhRealm_kreatur_leben {
     // oder keiner.
     _bestandWeicht() {
         const st = this.state;
-        if (!st.playerMesh) return null; // ohne Spieler keine Zeichnung, kein Nah-Kreis
-        const p = st.playerMesh.position;
+        const p = this._daseinAuge(); // am fernsten vom lebenden Auge (`_bestandHier`)
+        if (!p) return null; // ohne Spieler keine Zeichnung, kein Nah-Kreis
         const jagen = this._bestandJagen();
         let wer = null,
             fern = -1;
@@ -2919,7 +2925,7 @@ class AnazhRealm_kreatur_leben {
     // ein Punkt). Bis tiere-im-blick 2 erschien kein Leib im Blick: was dem Gehenden vor die Augen kam, stand im Kegel und erschien
     // nie — die Ich-Sicht sah in 600 Spiel-s Gang 0 Tiere (tiere.K5#1). Ein Rothirsch misst 8 px Höhe am Maß 720 Zeilen bei ~76 m.
     _bestandErscheint(x, z, g, bs) {
-        const p = this.state.playerMesh.position;
+        const p = this._daseinAuge(); // der Raum des lebenden Auges (`_bestandHier`)
         if (Math.hypot(x - p.x, z - p.z) < AnazhRealm.CREATURE_SPAWN_CLEAR_M) return false;
         if (this._bestandAnkunft || !this._kreaturLeibImBlick(x, z, g, bs)) return true;
         const cam = this.state.camera;
@@ -2942,7 +2948,7 @@ class AnazhRealm_kreatur_leben {
     // main 75° in jedem Lauf). Liefert, ob der Spieler ankam.
     _bestandAnkunftTakt() {
         const st = this.state,
-            p = st.playerMesh.position;
+            p = this._daseinAuge(); // springt das lebende Auge, ist das Bild neu (`_bestandHier`)
         const l = this._bestandLage || (this._bestandLage = { x: NaN, z: NaN });
         const neu = !(Math.hypot(p.x - l.x, p.z - l.z) <= this._bestandSeite() / 2);
         [l.x, l.z] = [p.x, p.z];

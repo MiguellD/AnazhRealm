@@ -83,7 +83,10 @@ class AnazhRealm_stoff_material {
             const A = AnazhRealm._windTsl(T);
             const G = AnazhRealm._wieseFern(A, d, AnazhRealm._wieseFuss(A, v0.x, v0.y, v0.z, n.x, n.y, n.z, auge.w)); // prettier-ignore
             // der Halm der Ferne (`_wieseFernHalm`): das Büschel waagrecht × breite (Füße und Breite der Halme), senkrecht × hoehe
-            const H = AnazhRealm._wieseFernHalm(A, G.skala);
+            const H0 = AnazhRealm._wieseFernHalm(A, G.skala);
+            // DAS UFER DER FERNE (`_wieseUferGrenze`, Element 15 der Instanz): die Waagrechte endet, wo ihre Füße das nasse Ufer
+            // erreichten — unter dem EINEN Spiegel steht kein Halm der Wiese, auch keiner, den die Ferne hinüberstreut
+            const H = { breite: H0.breite.min(naht.frachtW), hoehe: H0.hoehe };
             const anteil = G.anteil;
             const v = anteil
                 .mul(1 + F.rand)
@@ -3843,6 +3846,7 @@ class AnazhRealm_stoff_material {
             skala: c0.length(),
             spalte: (i) => (i === 0 ? c0 : i === 1 ? c1 : c2),
             fracht: T.vec3(Mw.element(0).w, Mw.element(1).w, Mw.element(2).w),
+            frachtW: Mw.element(3).w, // Element 15 der Instanz: die Ferne der Wiese trägt dort ihre Grenze am Ufer
             richtung: (n) => merk(jeRichtung, n, (r) => T.normalize(Mw.mul(T.vec4(r, 0.0)).xyz)),
             vorlage: (w) =>
                 merk(jeVorlage, w, (v) =>

@@ -2607,7 +2607,7 @@
   // (SICHT: Plan, Blocker und Hülle lesen den Körper des Hauses). Front = −z, die Tür in ihrer Mitte, der Grund bei y 0.
   // DER STOFF DES ZEICHENS (haus-huelle-1): jedes Teil reitet im Stoff seines Baus (holz · stein · ziegel · Fach) — die Rolle stamm trug dem Bau
   // ohne Rundholz einen eigenen Zeichen-Aufruf zu (Zeile haus: 12 · 4 Befehle, der lebende Kanal meldete 13 · 5); der Ton kommt aus `toene`.
-  function zeichen(){ const g=grp(); const NZ=P.programm?NUTZUNG_ZEILE[P.programm]:null, ZL=NZ?ROLLEN_ZEICHEN[NZ]:null; if(!ZL||!SICHT||ROUND||P.turmbau) return g;
+  function zeichen(){ const g=grp(); const NZ=P.programm?NUTZUNG_ZEILE[P.programm]:null, ZL=NZ?ROLLEN_ZEICHEN[NZ]:null; if(!SICHT||ROUND||P.turmbau) return g;
     const _fz=!!(P.nur&&P.nur.fern), F=-Dp/2, VOR=(P.arkade||P.veranda||P.portikus)?3.3:0, S=(((Math.round(P.seed)*2654435761)>>>0)&1)?1:-1, FB=HOLZWAND?'stein':'gefach', dT=doorW/2, yTuer=baseY+doorH;
     const RUSS=[0.16,0.15,0.14], EISEN=[0.2,0.2,0.22], HELL=[1.45,1.25,0.9], HANF=[0.82,0.72,0.48];
     const B=(x,y,z,lx,ly,lz,r,f,rot)=>toene(beam(g,x,y,z,lx,ly,lz,r,rot),f==null?1:f), ST=(a,b,th,r,f)=>toene(strut(g,a[0],a[1],a[2],b[0],b[1],b[2],th,r),f==null?1:f);
@@ -2716,6 +2716,11 @@
         for(let i=0;i<nb;i++) B(xm,0.66,-l/2+l*(i+0.5)/nb,m.t*0.62,0.3,l/nb*0.62,FB,GR); },
       beete:m=>{ const z=F-VOR-1.5; for(let i=0;i<m.n;i++){ const sd=i%2?1:-1, x=sd*(dT+0.95+(i>>1)*1.65); if(Math.abs(x)>W/2+0.6) continue; B(x,0.18,z,1.25,0.36,1.9,'holz'); B(x,0.4,z,1.1,0.14,1.75,FB,[0.3,0.8,0.22]); if(!_fz) [-0.55,0,0.55].forEach((d,j)=>B(x+(j-1)*0.25,0.56,z+d,0.2,0.2,0.2,FB,j===1?[1.5,1.2,0.2]:[1.5,0.25,0.25])); } },
     };
+    // DAS ERDGESCHOSS AM AUSSENBILD (`erdgeschossTeile`): das Gurtgesims über dem Erdgeschoss in jeder sichtbaren Stufe, in der fernen
+    // (DESTNUR: tueren aus) die Türen dazu; der Aufsatz eines Stapels (tueren aus, nicht fern) ist kein Erdgeschoss
+    if(!(P.nur&&P.nur.tueren===false&&!_fz)) for(const [x,y,z,lx,ly,lz,f] of erdgeschossTeile({W,D:Dp,egTop:levels[0].top,storeys:P.storeys,tuer:{x:0,w:doorW,h:doorH,y:baseY,hinten:backDoor?{x:backDoor.cx,w:Math.min(1.0,backDoor.hi-backDoor.lo-0.2)}:null}},
+      P.stil, P.post/2-0.02, _fz&&!!P.nur&&P.nur.tueren===false, s=>!(P.brandwand&&P.brandwand[s])&&!(s==='x0'&&BRANDSEITE(-1))&&!(s==='x1'&&BRANDSEITE(1))&&!(s==='z0'&&['arkade','veranda','portikus'].some(k=>P[k]&&!(P.nur&&P.nur[k]===false))))) B(x,y,z,lx,ly,lz,'stein',f);   // die Front hinter einem GEBAUTEN Vorbau trägt ihn (die L2 baut die Arkade nicht)
+    if(!ZL) return g;
     for(const [name,mass] of ZL){ const t=TEIL[name]; if(!t) throw new Error('fachwerk: das Zeichen „'+name+'“ der Nutzung '+NZ+' trägt kein Teil in `zeichen`'); if((_fz&&mass.nah)||(mass.ohneTurm&&(P.turm||P.kuppel))) continue; t(mass); }
     return g; }
   // DER FLÜGEL FÄNGT NICHT MEHR STILL (w28-bau-rezept): bis hier schluckte ein catch seinen Fehler (console.warn, das Haus ohne Flügel —
@@ -4877,6 +4882,60 @@
         }
         return D >= 0 ? D : ueber ? 1 : hell;
     }
+    // DAS ERDGESCHOSS AM AUSSENBILD (mensch.bau.bedarf S1 „Funktion am Außenbild erkennbar“): der massive Bau (Stein, Klinker) trägt
+    // über dem Erdgeschoss das GURTGESIMS rundum (der Leser des Plans: `egTop`, die Höhe, die das Raumprogramm dem Erdgeschoss gibt),
+    // und die ferne Stufe (DESTNUR, der ferne Turm: ab 26 m) trägt ihre TÜREN — Gewände in Stein, Blatt im Holzton, vorn und hinten,
+    // aus der Tür-Zeile des Baus (`dims.tuer`, dieselbe, die tueren() nah baut). Bis hier standen die Blöcke am Markt Lusi ab 26 m
+    // ohne Tür und mit dem Fenster-Raster bis zum Sockel: 34 von 34. Band: das Gesims 0,22 m hoch (Stein-Lage ≤ 12 in = 0,30 m mit
+    // EINEM Anker, Masonry Magazine 2017), 0,12 m vor der Wand (gemauert ≤ 3 in = 0,076 m je Lage, Ornamental Brickwork; zwei Lagen).
+    // → [cx, cy, cz, lx, ly, lz, Ton-Faktor auf den Stein] je Teil, Haus-lokal (Front −z); `ring`: so weit steht die Wand vor dem
+    // Grundriss (die L2 trägt den Ständer-Ring), `frei(seite)`: die Seite ist keine Brandwand.
+    var EG_GESETZ = {
+        gurt: { h: 0.22, vor: 0.12, stile: { stein: 1, klinker: 1 }, ton: [1.1, 1.06, 0.98] },
+        tuer: { gewaende: 0.22, vor: 0.07, ton: [0.34, 0.22, 0.14], gewTon: [1.05, 1.0, 0.92] },
+    };
+    function erdgeschossTeile(d, stil, ring, fern, frei) {
+        var E = EG_GESETZ,
+            out = [],
+            hw = d.W / 2,
+            hd = d.D / 2,
+            r = Math.max(0, ring || 0),
+            g = E.gurt,
+            t = E.tuer;
+        if ((d.storeys || 1) >= 2 && g.stile[stil] && d.egTop > 0) {
+            var y = d.egTop + g.h / 2,
+                tz = g.vor + r + 0.06; // von 6 cm in der Wand bis vor die Wand der Stufe (der Ring der L2)
+            if (frei("z0")) out.push([0, y, -(hd + r + g.vor) + tz / 2, d.W + 2 * (g.vor + r), g.h, tz, g.ton]);
+            if (frei("z1")) out.push([0, y, hd + r + g.vor - tz / 2, d.W + 2 * (g.vor + r), g.h, tz, g.ton]);
+            if (frei("x0")) out.push([-(hw + r + g.vor) + tz / 2, y, 0, tz, g.h, d.D + 2 * r, g.ton]);
+            if (frei("x1")) out.push([hw + r + g.vor - tz / 2, y, 0, tz, g.h, d.D + 2 * r, g.ton]);
+        }
+        if (fern && d.tuer) {
+            var T = d.tuer,
+                tuer = function (x, s, w, h) {
+                    var tz2 = t.vor + r + 0.06,
+                        e = hd + r;
+                    out.push([x, T.y + (h + t.gewaende) / 2, s * (e + t.vor - tz2 / 2), w + 2 * t.gewaende, h + t.gewaende, tz2, t.gewTon]);
+                    out.push([x, T.y + h / 2, s * (e + t.vor + 0.015), w, h, 0.03, t.ton]);
+                };
+            if (frei("z0")) tuer(T.x || 0, -1, T.w, T.h);
+            if (T.hinten && frei("z1")) tuer(T.hinten.x, 1, T.hinten.w, T.h - 0.12);
+        }
+        return out;
+    }
+    // DIE FERNE STUFE DES TURMS trägt ihr Erdgeschoss aus derselben Liste (der Turm-Pfad der L2 baut kein HAUS, `fragFuer`)
+    // prettier-ignore
+    function erdgeschossFern(B, geoms){
+  const d=B.dims, p=B.p; if(!d||!p) return;
+  const haupt=(B.masse||[]).find(m=>m.art==='haupt'), bw=p.brandwand||null, L=erdgeschossTeile(d, p.stil, haupt?haupt.ring:0, true, s=>!(bw&&bw[s]));
+  if(!L.length) return;
+  const grp2=new THREE.Group();
+  for(const [x,y,z,lx,ly,lz,f] of L){ const bg=new THREE.BoxGeometry(lx,ly,lz), c=new Float32Array(bg.attributes.position.count*3);
+    for(let i=0;i<c.length;i+=3){ c[i]=f[0]; c[i+1]=f[1]; c[i+2]=f[2]; }
+    bg.setAttribute('color', new THREE.Float32BufferAttribute(c,3)); const m=new THREE.Mesh(bg, M.stein); m.position.set(x,y,z); grp2.add(m); }
+  const wrap=bauOrtWrap(B); wrap.add(grp2); wrap.updateMatrixWorld(true);
+  bakeLOD(grp2, p.col, geoms, 0);
+}
     // DAS FERN-FENSTER: je Öffnung des Gesetzbuchs (`H.windows`, jede Art: Stockwerk, Giebel, Anbau) das Fenster der L0 in
     // ihren Kosten — der RAHMEN als Kasten vor der Wand (`w + 0,2` × `h + 0,2`, RAHMEN_TIEFE: Pfosten und Sturz der L0 stehen
     // 0,09 vor der Wand, die Bank 0,12; Front und die Seiten längs der Wand, im Rahmen-Stoff des Hauses — ist er kein Stoff, das Metall des
@@ -5690,7 +5749,7 @@
   if(stufe>=2||(stufe===1&&turmBau(B))) sollTon(B);                                           // DER WARM-PFAD (S8): jede Körper-Stufe baut auf ihrem gemessenen Soll (Wand-Ton, Sicht-Ton)
   const geoms={}; let marken=null;
   if(stufe===3){ huelleGeoms(koerperTeile(B), geoms, B.q); }                         // VOGEL = DIE STUFE 3 des Vertrags (nurWurf): die EINE Liste als EIN Gitter in EINEM Stoff
-  else if(stufe===2&&(B.p.storeys||1)>=6){ marken=lod2Koerper(B, geoms); const mb=(B.fenster&&B.masse&&B.raum)?null:stapelBau(Object.assign({},B.p,{nur:MASSNUR}),LOD1F); fensterFern(mb?fensterVon(mb):B.fenster, B, geoms, mb); }   // ferner Turm: der Körper der Liste + seine Fenster, KEIN build
+  else if(stufe===2&&(B.p.storeys||1)>=6){ marken=lod2Koerper(B, geoms); const mb=(B.fenster&&B.masse&&B.raum)?null:stapelBau(Object.assign({},B.p,{nur:MASSNUR}),LOD1F); fensterFern(mb?fensterVon(mb):B.fenster, B, geoms, mb); erdgeschossFern(B, geoms); }   // ferner Turm: der Körper der Liste + seine Fenster + sein Erdgeschoss (Gesims, Türen), KEIN build
   else { const turm=(B.p.storeys||1)>=6;
     const wrap=bauOrtWrap(B);
     const st=stapelBau(stufe===1?Object.assign({},B.p,{flaechig:1}):B.p, stufe===1?LOD1S:LOD1F, (stufe===2)?DESTNUR:(turm?TURMNUR:L1NUR),   // Stufe 2 = DESTNUR (6.7x); Turm-Stufe 1 ohne Paneel-Masse; Stufe 1 = FLÄCHEN-STUFE (Gefach-Fläche + Ziegel-Band je Reihe)
