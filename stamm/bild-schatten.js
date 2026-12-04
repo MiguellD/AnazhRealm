@@ -1773,14 +1773,17 @@ class AnazhRealm_bild_schatten {
                 : i === 0
                   ? T.nahMax
                   : Math.max(T.nahMax, minInterval) * T.fernFaktor;
-            const faellig = !(frame - (L.k[i] != null ? L.k[i] : -1e9) < takt);
+            const alter = frame - (L.k[i] != null ? L.k[i] : -1e9);
+            const faellig = !(alter < takt);
+            // DIE FERNE VERHUNGERT NIE: ziehen Leiber die nahen Kaskaden in jedem Bild (gerendert), wartete die fällige ferne in
+            // Ruhe auf ein Bild ohne Zug — 4496 19:29, zehn Leiber: k2 alle 90–120 Bilder. Nach dem doppelten Takt zieht sie mit.
             const regt = !!(
                 leiber &&
                 leiber.size &&
                 sh.camera &&
                 leibRegt(i, sh.camera, (sh.camera.right - sh.camera.left) / sh.mapSize.width)
             );
-            if (sunMoved || regt || (faellig && (bewegt || !gerendert))) {
+            if (sunMoved || regt || (faellig && (bewegt || !gerendert || !(alter < 2 * takt)))) {
                 sh.needsUpdate = true;
                 L.k[i] = frame;
                 gerendert = true;
