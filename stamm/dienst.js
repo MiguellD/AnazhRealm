@@ -631,7 +631,11 @@ class AnazhRealm_dienst {
         // nicht je Takt neu geschrieben — trug nach dem heißen Tausch von stamm/dienst.js den Richter von vorher, `null`, und die
         // Tafel schrieb keine Akte): der Getter liest die Tafel, die JETZT gilt
         stand.set(id, { masse: M, rot: rot.map((m) => m.wort), wo: wo || "", bau: bau || null, get richter() { return AnazhRealm.SPROSSE_RICHTER[id] || null; }, seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
-        if (rot.length && (!wo || hielt))
+        // EIN RISS, EINE ZEILE (Fund 4.12. an der Meister-Folge: die Kamera-Sprosse schrieb bei jedem Zwischenstand ihrer Zählung —
+        // standbilder 1, 2, 3 von 20 — eine neue rote Zeile): ohne Ort schreibt die Sprosse, wenn sie reißt oder andere Wörter reißen,
+        // nie, weil ein schon gerissenes Maß weiterzählt
+        const neuerRiss = !alt || alt.rot.join("|") !== rot.map((m) => m.wort).join("|");
+        if (rot.length && (wo ? hielt : neuerRiss))
             this._bruchMelden(
                 `SPROSSE ${id} ROT: ${rot.map((m) => `${m.wort} ${m.wert} (Soll ${m.richtung} ${m.soll})`).join(", ")}${wo ? " · am Ort " + wo : ""}`
             );
@@ -2531,4 +2535,12 @@ AnazhRealm.SPROSSE_RICHTER = Object.freeze({
     "mensch.geist.tag S2": "1280b0e21930",
     // „Anteil im Spiel 5–15 %“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesSpielAnteil`)
     "mensch.kopplung.sport S1": "9635b991bc91",
+    // „einfache Krater Tiefe/Durchmesser 1:5 ±20 %; Profil gegen reale Krater ≤ 15 %“ (stamm/feld-leben.js, Satz `krater`)
+    "planet.geologie.einschlag S1": "a5a362408d91",
+    // „Krater-Durchmesser gegen Energie nach Pi-Skalierung ±30 %; …“ (dieselbe Zeile; das Blindpaar richtet der Blind-Richter)
+    "planet.geologie.einschlag S2": "32f19cbf284b",
+    // „Magnetometer-Flug über den Rücken: Streifen spiegelsymmetrisch in ≥ 90 % der Saaten“ (stamm/feld-leben.js, Satz `kompass`)
+    "planet.geologie.inneres S2": "41a4ee44a05a",
+    // „+100 a bei +2 °C: Schneegrenze +300 m ±30 %; Küste wandert um Δh/Strandneigung ±25 %“ (stamm/feld-leben.js, die Reise in die Jahre)
+    "planet.zeit.klimageschichte S1": "4ee48c8217fb",
 });
