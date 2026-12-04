@@ -137,12 +137,14 @@ class AnazhRealm_koerper_frei {
             flug: bp.flug ? this._flugPolare(bp) : null,
             // DAS SEGEL (medium#3): ein Plan mit `segel` trägt sein Rigg (`_segelRigg`) — Tuch, Schwert und Rumpf im Wasser
             segel: bp.segel ? this._segelRigg(bp) : null,
+            // DAS TUCH DES FLÜGELS (form#3): das gewölbte Netz des Plans (`flug.tuch`), der Löser zeichnet es mit dem Werk (`_segelZeigen`)
+            tuch: bp.flug && bp.flug.tuch ? bp.flug.tuch : null,
         });
         delete entry.ruht;
         (this._freiImTakt || (this._freiImTakt = new Set())).add(entry);
         this._freiLage(K);
         this._freiZeigen(K);
-        if (K.segel) this._segelZeigen(K);
+        if (K.segel || K.tuch) this._segelZeigen(K);
         K.stempel = null; // die Wurzel stempelt die Teile des Plans danach: der erste Schritt stempelt die Hülle neu
         return K;
     }
@@ -771,7 +773,7 @@ class AnazhRealm_koerper_frei {
         }
         for (const K of W) {
             this._freiZeigen(K);
-            if (K.segel) this._segelZeigen(K);
+            if (K.segel || K.tuch) this._segelZeigen(K);
         }
     }
 
@@ -1205,7 +1207,7 @@ class AnazhRealm_koerper_frei {
         const T = K.tiefgang || (K.tiefgang = [0, 0]);
         [T[0], T[1]] = [T[0] + S - tief, T[1] + 1];
         if (T[1] < 5) return;
-        const H = this._huelleStand || (this._huelleStand = {});
+        const H = this._wirtSammler("_huelleStand", () => ({}));
         H.floss = { q: soll / (T[0] / T[1]), masse_kg: Math.round(K.m), tiefgang_m: +(T[0] / T[1]).toFixed(3), archimedes_m: +soll.toFixed(3), proben: T[1], x: Math.round(K.p[0]), z: Math.round(K.p[2]) }; // prettier-ignore
         this._huelleSprosse();
     }
@@ -1254,7 +1256,7 @@ class AnazhRealm_koerper_frei {
         P.uhr = uhr;
         const fall = P.e0 - (K.p[1] + (u * u) / (2 * g));
         if (!(fall > 0)) return;
-        const H = this._huelleStand || (this._huelleStand = {});
+        const H = this._wirtSammler("_huelleStand", () => ({}));
         H.gleiter = { gleitzahl: P.weg / fall, q: Math.sqrt(P.lg / P.t), tempo_ms: +(P.v / P.t).toFixed(2), weg_m: Math.round(P.weg), energie_fall_m: +fall.toFixed(1), mess_s: +P.t.toFixed(1), masse_kg: Math.round(K.m), S_m2: +F.S.toFixed(2), streckung: +F.AR.toFixed(2), E_polare: +F.E.toFixed(2), x: Math.round(K.p[0]), y: Math.round(K.p[1]), z: Math.round(K.p[2]) }; // prettier-ignore
         this._huelleSprosse();
     }
@@ -1276,9 +1278,10 @@ class AnazhRealm_koerper_frei {
         ], null, { werke_mit_huelle: (f ? 1 : 0) + (l ? 1 : 0), floss: f || null, gleiter: l || null }); // prettier-ignore
     }
 
-    // DIE POLARE EINES FLÜGELS AUS TEILEN (mensch.fahrzeug.form#3): das Gesetz liest die gebauten Teile des Plans — die Bespannung
-    // (`fluegel`: ihre Fläche S, in der Draufsicht, und ihre Spannweite b), die Stäbe quer zur Strömung (ihre Stirnfläche mal c_w
-    // der Walze, FREI.luft.cwWalzeQuer) und den Flieger (`flug.lastCwA`) — und die Masse der Hülle (Teile + Flieger,
+    // DIE POLARE EINES FLÜGELS AUS TEILEN (mensch.fahrzeug.form#3): das Gesetz liest den gebauten Plan — das Tuch des Flügels
+    // (`flug.tuch`, die Felder bis `fluegelIdx`: ihre Fläche S in der Draufsicht und ihre Spannweite b), die Stäbe (ihre Stirnfläche
+    // gegen die Strömung längs x — die Projektion der gedrehten Latte, Σ Fläche × |x-Anteil der Normalen| — mal c_w der Walze,
+    // FREI.luft.cwWalzeQuer) und den Flieger (`flug.lastCwA`) — und die Masse der Hülle (Teile + Flieger,
     // `huelle.masse`). Daraus: die Streckung Λ = b² ÷ S, der Anstieg des Auftriebs nach Helmbold (1942) a = 2πΛ ÷ (2 + √(Λ² + 4)),
     // der Nullauftriebswinkel der gewölbten Platte α₀ = −2 f/c (Theorie der dünnen Profile, Wölbung `flug.woelbung`), der
     // Oswald-Faktor nach Raymer (Aircraft Design 2012, Gl. 12.48: e = 1,78 (1 − 0,045 Λ^0,68) − 0,64), der Nullwiderstand
@@ -1289,13 +1292,21 @@ class AnazhRealm_koerper_frei {
         if (M.has(bp)) return M.get(bp);
         const L = AnazhRealm.FREI.flug;
         const rho = AnazhRealm._fahrSchrittGesetz().vc.FAHR.luft.rho;
+        const T = bp.flug.tuch;
         let [S, b, cwA] = [0, 0, bp.flug.lastCwA];
+        for (let i = 0; i < T.fluegelIdx; i += 3) {
+            const [p, q, r] = [3 * T.idx[i], 3 * T.idx[i + 1], 3 * T.idx[i + 2]];
+            const [P, Q] = [T.pos, [T.pos[q] - T.pos[p], T.pos[q + 2] - T.pos[p + 2], T.pos[r] - T.pos[p], T.pos[r + 2] - T.pos[p + 2]]]; // prettier-ignore
+            S += Math.abs(Q[0] * Q[3] - Q[1] * Q[2]) / 2;
+            b = Math.max(b, 2 * Math.abs(P[p + 2]), 2 * Math.abs(P[q + 2]), 2 * Math.abs(P[r + 2]));
+        }
         for (const p of bp.parts) {
-            const [s, o, d] = [p.size, p.position, p.rotation || {}];
-            if (p.fluegel) {
-                S += s.x * Math.cos(d.z || 0) * s.z;
-                b = Math.max(b, 2 * (Math.abs(o.z) + s.z / 2));
-            } else if (!p.leitwerk && !p.flieger) cwA += AnazhRealm.FREI.luft.cwWalzeQuer * s.y * s.z;
+            if (p.flieger) continue;
+            // die erste Zeile der Drehung R = Rx·Ry·Rz (three.js „XYZ“): die x-Anteile der Achsen des Teils
+            const [s, d] = [p.size, p.rotation || {}];
+            const [cy, sy, cz, sz] = [Math.cos(d.y || 0), Math.sin(d.y || 0), Math.cos(d.z || 0), Math.sin(d.z || 0)];
+            const stirn = s.y * s.z * Math.abs(cy * cz) + s.x * s.z * Math.abs(cy * sz) + s.x * s.y * Math.abs(sy);
+            cwA += AnazhRealm.FREI.luft.cwWalzeQuer * stirn;
         }
         const AR = (b * b) / S;
         const e = 1.78 * (1 - 0.045 * Math.pow(AR, 0.68)) - 0.64;
@@ -1700,7 +1711,7 @@ class AnazhRealm_koerper_frei {
             const w = Math.hypot(A.wx, A.wz);
             if (b > 1e-9 && w > 1e-9) {
                 const th = Math.acos(Math.max(-1, Math.min(1, (A.x * A.wx + A.z * A.wz) / (b * w))));
-                const SB = this._seglerSchlaege || (this._seglerSchlaege = new Map());
+                const SB = this._wirtSammler("_seglerSchlaege", () => new Map()); // der Nerv überlebt den Ort-Wechsel
                 const B = SB.get(Z.schluessel) || { 1: { n: 0, s: 0, q: 0, w: 0 }, "-1": { n: 0, s: 0, q: 0, w: 0 } };
                 SB.set(Z.schluessel, B);
                 const T = B[Z.sigma];
@@ -1767,7 +1778,7 @@ class AnazhRealm_koerper_frei {
 
     // DIE EINE ZEILE DER SPROSSE (mensch.fahrzeug.medium#3: „Wende 80–100°, Höhe gegen den Wind > 0; Rollperiode ± 15 %“): der
     // Segler nennt seine Maße aus der Kraft (`_freiSegler`) mit den Wörtern des Buchs (punkte.cjs worte): die Wende im Band
-    // FREI.segel.wende, die Höhe am Wind (m gegen den wahren Wind) ≥ 0, die Abweichung der Rollperiode von der Formel in % ≤
+    // FREI.segel.wende, die Höhe am Wind (m gegen den wahren Wind) > 0 (streng), die Abweichung der Rollperiode von der Formel in % ≤
     // rollTol. Die Zeile SCHWEIGT, bis auf beiden Bugen zwei Schläge liegen (`_seglerSchlag`: zwei, die kleinste Zahl, deren
     // Mittel eine Streuung hat) — vorher gibt es keine Wende zu nennen, nur keine.
     _seglerSprosse(K) {
@@ -1784,7 +1795,7 @@ class AnazhRealm_koerper_frei {
         this._sprosse("mensch.fahrzeug.medium", 3, [
             { wort: "wende_min_grad", wert: W, richtung: "≥", soll: S.wende[0], einheit: "°" },
             { wort: "wende_max_grad", wert: W, richtung: "≤", soll: S.wende[1], einheit: "°" },
-            { wort: "hoehe_wind", wert: Number.isFinite(Z.luvM) ? Z.luvM : NaN, richtung: "≥", soll: 0, einheit: "zahl" },
+            { wort: "hoehe_wind", wert: Number.isFinite(Z.luvM) ? Z.luvM : NaN, richtung: ">", soll: 0, einheit: "zahl" },
             { wort: "rollperiode_abw_pct", wert: abw, richtung: "≤", soll: 100 * S.rollTol, einheit: "%" },
         ], Z.schluessel, { werk: K.e.type, roll_s: Z.rollT ? +Z.rollT.toFixed(3) : null, roll_gedaempft_s: Z.rollTd ? +Z.rollTd.toFixed(3) : null, roll_zeta: Z.rollZeta != null ? +Z.rollZeta.toFixed(3) : null, formel_s: Z.formel ? +Z.formel.T.toFixed(3) : null, GM_m: Z.formel ? +Z.formel.GM.toFixed(2) : null, k_m: Z.formel ? +Z.formel.k.toFixed(3) : null, fahrt_ms: +(Z.fahrtMs || 0).toFixed(2), wind_ms: K.wind ? +Math.hypot(K.wind[3], K.wind[4]).toFixed(2) : null, bug_plus: bug(B[1]), bug_minus: bug(B[-1]), x: Math.round(K.p[0]), z: Math.round(K.p[2]) }); // prettier-ignore
     }
@@ -1831,11 +1842,13 @@ class AnazhRealm_koerper_frei {
 
     // DAS RIGG IM BILD (`_freiZeigen` daneben): das Tuch (ein Dreieck Hals–Kopf–Schothorn mit dem Bauch der Wölbung nach Lee) und
     // der Baum, um den Mast um δ geschwenkt (`K.delta`, die Schot von `_freiSegeln`), in der Welt-Matrix des Werks; am Pflock die
-    // Leine vom Pfahl zum Bug. Je Werk EIN Netz in der Szene (`_segelNetze`), es geht mit dem Werk (`_segelAufraeumen`).
+    // Leine vom Pfahl zum Bug. DAS TUCH DES FLÜGELS (`K.tuch`, form#3): das gewölbte Netz des Plans, fest in der Lage des Werks;
+    // die Leine vom Pflock zum Gestell (`tuch.bug`). Je Werk EIN Netz in der Szene (`_segelNetze`), es geht mit dem Werk
+    // (`_segelAufraeumen`).
     _segelZeigen(K) {
         const sc = this.state.scene;
         if (!sc) return;
-        const G = K.segel;
+        const G = K.segel || K.tuch;
         const N = this._segelNetze || (this._segelNetze = new Map());
         let n = N.get(K.e);
         if (!n) {
@@ -1845,20 +1858,27 @@ class AnazhRealm_koerper_frei {
             const holz = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0 });
             holz.color.setHex(0x6e5236);
             this._leuchtStoff(holz, null);
-            const f = AnazhRealm.FREI.segel.bauch * G.baum;
             const geo = new THREE.BufferGeometry();
-            const [y0, y1, b] = [G.hals, G.kopf, G.baum];
-            const P = [0, y0, 0, 0, y1, 0, -b, y0, 0, -b / 3, y0 + (y1 - y0) / 3, -f];
-            geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
-            geo.setIndex([0, 1, 3, 1, 2, 3, 2, 0, 3]);
+            const rigg = new THREE.Group();
+            if (K.segel) {
+                const f = AnazhRealm.FREI.segel.bauch * G.baum;
+                const [y0, y1, b] = [G.hals, G.kopf, G.baum];
+                const P = [0, y0, 0, 0, y1, 0, -b, y0, 0, -b / 3, y0 + (y1 - y0) / 3, -f];
+                geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+                geo.setIndex([0, 1, 3, 1, 2, 3, 2, 0, 3]);
+                const baum = new THREE.Mesh(new THREE.BoxGeometry(b, 0.08, 0.08), holz);
+                baum.position.set(-b / 2, y0, 0);
+                baum.castShadow = true;
+                rigg.add(baum);
+            } else {
+                geo.setAttribute("position", new THREE.Float32BufferAttribute(G.pos, 3));
+                geo.setIndex(G.idx);
+            }
             geo.computeVertexNormals();
             const segel = new THREE.Mesh(geo, tuch);
-            const baum = new THREE.Mesh(new THREE.BoxGeometry(b, 0.08, 0.08), holz);
-            baum.position.set(-b / 2, y0, 0);
-            const rigg = new THREE.Group();
-            rigg.add(segel, baum);
+            rigg.add(segel);
             rigg.matrixAutoUpdate = false;
-            segel.castShadow = baum.castShadow = true;
+            segel.castShadow = true;
             const leine = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1, 5), holz);
             leine.matrixAutoUpdate = false;
             rigg.name = "segel-rigg";
@@ -1870,7 +1890,7 @@ class AnazhRealm_koerper_frei {
         const W = this._werkWeltMatrix(K.e);
         const d = K.delta || 0;
         const T = (this._segelTmp || (this._segelTmp = new THREE.Matrix4())).makeRotationY(-d);
-        T.setPosition(G.mastX, 0, 0);
+        T.setPosition(K.segel ? G.mastX : 0, 0, 0);
         if (d < 0) T.multiply(this._segelSpiegel || (this._segelSpiegel = new THREE.Matrix4().makeScale(1, 1, -1)));
         n.rigg.matrix.multiplyMatrices(W, T);
         n.rigg.matrixWorldNeedsUpdate = true;
@@ -2892,6 +2912,7 @@ class AnazhRealm_koerper_frei {
             Z.seit = this.state.spielZeit;
             Z.gaenge = (Z.gaenge || 0) + 1;
             this._freiZeigen(K);
+            this._segelZeigen(K);
             return;
         }
         const [ex, ez] = [dx / r, dz / r];
@@ -2909,6 +2930,7 @@ class AnazhRealm_koerper_frei {
         this._gleiterLage(K, Math.atan2(-ez, ex), 0, P.hueftM);
         Z.wegM = (Z.wegM || 0) + d;
         this._freiZeigen(K);
+        this._segelZeigen(K);
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_koerper_frei]);
