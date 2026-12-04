@@ -15258,6 +15258,18 @@
     }
     var PASSUNG_LUFT = 0.02,
         PASSUNG_SCHRITTE = 4;
+    // DAS MINDESTMASS DES STILS der Passung: die kleinste Breite und Tiefe, die das Gesetz einem Bau seiner Kultur selbst zieht — der
+    // Wurf der Bauweise (`_bauweiseWurf`: Breite k.W − 1,1, Tiefe k.D − 0,9, je auf ½ m) im schmalsten Los des Parzellen-Gedächtnisses
+    // (Breite × 0,80, PARZELLEN-GEDAECHTNIS im Plan der Häuser; das Wohl danach hebt sie nur). Barock (KULTUR.barock W 12, D 10):
+    // 9,0 × 9,0 m. Eine Kultur ohne Zeile trägt kein Maß (null: die Passung endet nach PASSUNG_SCHRITTE wie bisher)
+    function passungMin(hp) {
+        var K = KULTUR[hp.kultur];
+        if (!K) return null;
+        var halb = function (x) {
+            return Math.round(x * 2) / 2;
+        };
+        return { W: Math.max(4.5, halb(Math.max(5, halb(K.W - 1.1)) * 0.8)), D: Math.max(4, halb(K.D - 0.9)) };
+    }
     // die obb des Baus mit der Hülle e im Rahmen q seines Loses (der Ursprung des Hauses bei q.x/q.z, gedreht um q.phi)
     // DER RING UM DEN KERN (siedlung.K4 Staffel 2, `exportSettlement`): die Lose des Rings (das Layout LB um den Kern K, ab der
     // Nummer nA) stehen um das Haus verschoben im Layout des Orts; wessen Grundriss das Haus oder einen Grundriss des Orts
@@ -15811,20 +15823,23 @@
         // DIE PASSUNG: der frühere Bau steht in seinem Los — ragt seine Hülle über die des Loses (die Traufe und der Turm der
         // alten Kirche über dem flachen Los der Gegenwart), wird er um das Doppelte des Überstands schmaler oder kürzer, bis sie
         // liegt (höchstens PASSUNG_SCHRITTE; danach ROT beim Namen) — sonst warf die Bau-Wand der Welt seinen Nachbarn.
+        // DAS MINDESTMASS DES STILS (der Barock-Bruch 37/240/moderne: die Hülle des Barock-Baus von 1735 hält über W 11 → 10,6 m
+        // ihre Traufe, nach vier Schritten blieben 0,04 m): über PASSUNG_SCHRITTE hinaus schreitet die Passung weiter, solange der
+        // Schritt das Maß hält, das das Gesetz der Kultur selbst zieht (`passungMin`); darunter ROT beim Namen wie bisher
         for (i = 0; i < plan.houses.length; i++) {
             var hp0 = plan.houses[i],
                 Bm = massBauExport(hp0), // brandwand schreibt in die EINE hp-Quelle — ov (unten) liest sie
-                el = plan.lose[i] ? massBauExport(plan.lose[i]).ext : Bm.ext;
+                el = plan.lose[i] ? massBauExport(plan.lose[i]).ext : Bm.ext,
+                pMin = null;
             for (var k = 0; ; k++) {
                 var ax = Math.max(el.x0 - Bm.ext.x0, Bm.ext.x1 - el.x1),
                     az = Math.max(el.z0 - Bm.ext.z0, Bm.ext.z1 - el.z1);
                 if (ax <= PASSUNG_LUFT && az <= PASSUNG_LUFT) break;
-                if (k === PASSUNG_SCHRITTE)
+                var pW = ax > PASSUNG_LUFT ? hp0.W - 2 * ax - PASSUNG_LUFT : hp0.W,
+                    pD = az > PASSUNG_LUFT ? hp0.D - 2 * az - PASSUNG_LUFT : hp0.D;
+                if (k >= PASSUNG_SCHRITTE && !((pMin = pMin || passungMin(hp0)) && pW >= pMin.W && pD >= pMin.D))
                     throw new Error("fachwerk: der Bau von " + hp0.baujahr + " (" + hp0.kultur + ") passt nicht in sein Los (" + ax.toFixed(2) + "/" + az.toFixed(2) + " m)");
-                hp0 = plan.houses[i] = Object.assign({}, hp0, {
-                    W: ax > PASSUNG_LUFT ? hp0.W - 2 * ax - PASSUNG_LUFT : hp0.W,
-                    D: az > PASSUNG_LUFT ? hp0.D - 2 * az - PASSUNG_LUFT : hp0.D,
-                });
+                hp0 = plan.houses[i] = Object.assign({}, hp0, { W: pW, D: pD });
                 Bm = massBauExport(hp0);
             }
             Bs.push(Bm);
