@@ -5737,6 +5737,14 @@
         // nicht (ein Stand, ein Stück, die Gasse), weicht der ganze Block um halbe Schritte vor und quer, höchstens `weichM`; bis
         // leib-ruhe-1 12 übersprang jede Reihe die belegte Stelle einzeln: am Messort standen 5 Fromme in 3 Reihen zu 1 · 3 · 1
         andacht: Object.freeze({ auf: 18, dauerH: 0.5, anteil: 0.2, streuH: 0.1, reihe: Object.freeze({ vorM: 3, reiheM: 0.91, platzM: 0.75, je: 5, reihen: 3, weichM: 3 }) }), // prettier-ignore
+        // DER TAG DER FLUR (Meisterkarte 2 mensch.nahrung.hand S3 „Fläche je Stunde ± 30 %“; Leser: `_tagesWendenOrt`, der Wirt
+        // `_flurTag`): wessen Werk die Tat der Flur trägt (Pflug, Ernte — fachwerk `flurArbeit`), arbeitet am Acker von `werk[0]` bis
+        // `werk[1]` ± streuH, das Mittag dort. Das Tagwerk (fachwerk FLUR_GESETZ.arbeit: ½–⅔ acre mit der Sichel, Collins 1976–79,
+        // Lincoln 1841) ist das eines Erntetags von `stundenH` Stunden: die Ernte ging von früh bis spät — 12–16 h (Minnesota
+        // Historical Society, Weizenernte: 16 h), das Band nimmt den Rand 12 h, das Fenster 6–19 Uhr trägt 12 h Arbeit nach dem
+        // Mittag am Acker. Die Schnitter gehen in einer Reihe quer über den Acker, `abstandM` Seite an Seite, die nächste Reihe
+        // `reiheM` dahinter (ANGENOMMEN: der Schwung der Sichel, die Garbe dazwischen), `randM` vom Rand des Ackers.
+        flur: Object.freeze({ werk: Object.freeze([6, 19]), stundenH: 12, abstandM: 2.5, reiheM: 3, randM: 1.5 }),
         // DIE TAFEL (tag-der-bewohner, Meisterkarte 2 mensch.nahrung.strom; Leser: `tafelForm` · `tafelnAmPlatz` · `tafelSubstanz`, der
         // Wirt `_ortTafeln` — die Welt stellt sie am Platz, die Liste setzt an ihr): das Mahl und der Abend am Platz haben ihren Ort,
         // den Tisch mit zwei Bänken, an dem man einander gegenüber sitzt. Je Seite `je` Plätze zu `platzM` (das Gedeck: 24 in Minimum,
@@ -5963,6 +5971,8 @@
         // innerhalb seiner trägt die Siedlung so viele Jäger-Haushalte, wie `jeTag` Jagden je Tag im Mittel der Woche brauchen — je
         // Jäger seine Jagdtage nach dem Gesetz der Woche (`tagesFrei`: der Sonntag ist sein Ruhetag, der Samstag nach dem Soll seines
         // Alters). Bis hier trug jede Siedlung unter 25 Haushalten EINEN Jäger: seit der Woche jagte er an 5,3 von 7 Tagen (0,75 je Tag).
+        // Eine Jagd zählt, wo sie den Bestand erreicht (der Wirt `_wildJagd` an den Tagen mit Beute, 0,27): die Woche trägt jeTag × 7
+        // solcher Jagden, also Tage der Tat × 0,27 — bis hier zählte die Zeile die Tage des Plans (0,75 je Tag), der Wald sah 0,2.
         jagd: Object.freeze({ anteil: 0.06, anteilMax: 0.15, jeTag: 1, revierM: 60, beute: Object.freeze({ jagd: 0.27 }) }),
         // DER CHARAKTERZUG (Meisterkarte 2 mensch.geist.absicht S1; Leser: `tagesPlan` und `tagesBindung`, ihr Wirt
         // `_bewohnerSoll` und `binden`): jeder Mensch trägt aus seinem Samen EINEN Zug (`tagesZug`, die Anteile `anteil`), und
@@ -6457,8 +6467,10 @@
     // der Slot der Station), die tagesJagdHaushalte(nHaus) nächsten zum Ort der Tat (das Revier, das Ufer) — sein Weg dorthin ist
     // der kürzeste; gleich fern entscheidet die Reihe. `tage` (frei): tage(i) = die Tage der Woche, an denen der Kandidat i seine Tat
     // täte (0–7, der Wirt fragt `tagesFrei` in der Rolle; wer an keinem täte, ist keiner) — dann nimmt sie über tagesJagdHaushalte(nHaus) hinaus den nächsten, bis
-    // die Woche `jeTag` × 7 Taten trägt, höchstens `anteilMax` der Haushalte. Liefert die Indizes in `kand` (leer: kein Ort der Tat).
-    function tagesJagdWahl(kand, nHaus, ort, tage) {
+    // die Woche `jeTag` × 7 Jagden trägt, die den Bestand erreichen — die Tage der Tat × der Anteil mit Beute (`jagd.beute[tat]`,
+    // nur an ihnen jagt der Wirt am Revier, `_wildJagd`; eine Tat ohne Beute zählt ganz), höchstens `anteilMax` der Haushalte.
+    // Liefert die Indizes in `kand` (leer: kein Ort der Tat).
+    function tagesJagdWahl(kand, nHaus, ort, tage, tat) {
         if (!ort || !isFinite(ort.x) || !kand || !kand.length) return [];
         var d = kand.map(function (k) {
             return Math.hypot(k.x - ort.x, k.z - ort.z);
@@ -6473,9 +6485,10 @@
             lo = tagesJagdHaushalte(nHaus),
             hi = Math.max(lo, Math.ceil(nHaus * J.anteilMax)),
             out = [],
-            summe = 0;
+            summe = 0,
+            p = tat != null && J.beute[tat] != null ? J.beute[tat] : 1;
         for (var k = 0; k < ix.length && out.length < hi; k++) {
-            if (out.length >= lo && (!tage || summe >= 7 * J.jeTag)) break;
+            if (out.length >= lo && (!tage || summe * p >= 7 * J.jeTag)) break;
             // (wessen Woche keinen Tag der Tat trägt — der Alte, dessen Soll kein Werk mehr nennt —, ist kein Jäger: der nächste)
             var tk = tage ? tage(ix[k]) : 0;
             if (tage && !(tk > 0)) continue;
@@ -6483,6 +6496,79 @@
             summe += tk;
         }
         return out;
+    }
+    // DER GRUSS (Meisterkarte 2 mensch.kultur.verstaendigung S1 „≥ 90 % antworten; Gruß-Form trennbar ≥ 80 %“; Leser: der Wirt
+    // `_bewohnerKopf` — wem der Spieler nahe kommt, der antwortet in der Form seiner Region, `plan.region`): die Geste (das Nicken
+    // des Kopfs, das Heben des Kopfs, die Verbeugung des Rumpfs), ihre Tiefe (rad), wie oft, in `dauerS`. Die Verbeugung trägt die
+    // Stufen der Etikette Japans — eshaku 15°, keirei 30°, saikeirei 45° (unter Fremden eshaku/keirei); das Nicken und das Heben
+    // des Kopfs sind die Geste der Begrüßung auf Distanz (Kendon & Ferber 1973, „head toss“, „head dip“; die Nah-Phase binnen
+    // ~3 m); die Zuordnung der Regionen ist ANGENOMMEN. Je Mensch streut die Tiefe ± `streu` (aus dem Samen). Wer antwortet: wer
+    // wach ist und keine Tat hält, die ihn bindet (`stumm`), außer dem Anteil `schweigt` — in der Stadt antworten 9 % der
+    // Fremden gar nicht (Feldstudie nach Goffman, SlideShare-Zusammenfassung, unbelegt), im Dorf ANGENOMMEN die Hälfte davon.
+    var GRUSS_GESETZ = Object.freeze({
+        regionen: Object.freeze({
+            mitteleuropa: Object.freeze({ geste: "nicken", tiefeRad: 0.26, mal: 1 }),
+            alpin: Object.freeze({ geste: "nicken", tiefeRad: 0.35, mal: 2 }),
+            nordisch: Object.freeze({ geste: "heben", tiefeRad: 0.17, mal: 1 }),
+            mediterran: Object.freeze({ geste: "heben", tiefeRad: 0.26, mal: 2 }),
+            fernost: Object.freeze({ geste: "verbeugen", tiefeRad: 0.52, mal: 1 }),
+            antik: Object.freeze({ geste: "verbeugen", tiefeRad: 0.26, mal: 2 }),
+        }),
+        streu: 0.15,
+        dauerS: 1.2,
+        schweigt: 0.045,
+        stumm: Object.freeze(["schlaf", "hieb", "streife"]),
+    });
+    // die Form des Grußes des Menschen (same) aus der Region → { geste, tiefeRad, mal, dauerS }
+    function grussForm(region, same) {
+        var G = GRUSS_GESETZ,
+            R = G.regionen[region] || G.regionen.mitteleuropa;
+        return { geste: R.geste, tiefeRad: R.tiefeRad * (1 + (_tagZahl(same, "gruss") * 2 - 1) * G.streu), mal: R.mal, dauerS: G.dauerS }; // prettier-ignore
+    }
+    // antwortet der Mensch (same) in seinem Akt dem, der ihm begegnet
+    function grussAntwort(same, akt) {
+        return GRUSS_GESETZ.stumm.indexOf(akt) < 0 && _tagZahl(same, "schweigt") >= GRUSS_GESETZ.schweigt;
+    }
+    // die Neigung (rad, + vor) zur Zeit t (s) seit dem Beginn des Grußes F: je Mal ein Bogen sin² — 0 außerhalb der Dauer
+    function grussNeigung(F, t) {
+        if (!F || !(t >= 0) || t >= F.dauerS) return 0;
+        var u = Math.sin((Math.PI * F.mal * t) / F.dauerS);
+        return (F.geste === "heben" ? -1 : 1) * F.tiefeRad * u * u;
+    }
+    // TRENNBAR (die Probe des Buchs: Gruß-Form trennbar): je Region n Menschen (Samen 1 … n), ihre Form als Merkmal (Geste je eine
+    // Achse, Tiefe, Mal) — der nächste Schwerpunkt ohne den Menschen selbst trifft seine Region in wie vielen Fällen (0–1)
+    function grussTrennbar(n) {
+        var G = GRUSS_GESETZ,
+            rg = Object.keys(G.regionen),
+            gesten = ["nicken", "heben", "verbeugen"],
+            X = [];
+        var merk = function (F) {
+            return gesten.map(function (g) { return g === F.geste ? 1 : 0; }).concat([F.tiefeRad / 0.5, F.mal / 2]); // prettier-ignore
+        };
+        rg.forEach(function (r, k) {
+            for (var i = 1; i <= n; i++) X.push({ k: k, v: merk(grussForm(r, (k * 7919 + i * 104729) >>> 0)) });
+        });
+        var treffer = 0;
+        X.forEach(function (x) {
+            var best = -1,
+                bd = Infinity;
+            rg.forEach(function (_, k) {
+                var c = null,
+                    m = 0;
+                X.forEach(function (y) {
+                    if (y.k !== k || y === x) return;
+                    c = c ? c.map(function (v, j) { return v + y.v[j]; }) : y.v.slice(); // prettier-ignore
+                    m++;
+                });
+                var d = c ? c.reduce(function (a, v, j) { return a + Math.pow(v / m - x.v[j], 2); }, 0) : Infinity; // prettier-ignore
+                if (d < bd) {
+                    bd = d;
+                    best = k;
+                }
+            });
+            if (best === x.k) treffer++;
+        });
+        return X.length ? treffer / X.length : 0;
     }
     // DIE BEUTE DES TAGS (TAGES_GESETZ.jagd.beute): ob der Mensch (same) am Tag `tag` der Welt mit seiner Tat (`jagd`) Beute
     // heimbringt — rein aus Same und Tag; null, wo die Tat keine Beute trägt (der Fischfang bis zum Bestand der Fische)
@@ -6768,6 +6854,13 @@
                 t0 = TF.mahlH + (_tagZahl(same, "tafel") * 2 - 1) * TF.streuH;
             T = Object.assign({}, T, { m0: t0, m1: t0 + (TAGES_GESETZ.mittag[1] - TAGES_GESETZ.mittag[0]) });
         }
+        // DER TAG DER FLUR (TAGES_GESETZ.flur): wessen Werk die Tat der Flur trägt (`orte.werk.flur`, der Wirt aus fachwerk
+        // `flurArbeit`), steht von früh bis spät am Acker, das Mittag dort
+        if (orte && orte.werk && orte.werk.flur) {
+            var FL = TAGES_GESETZ.flur,
+                jf = (_tagZahl(same, "flur") * 2 - 1) * TAGES_GESETZ.streuH;
+            T = Object.assign({}, T, { w0: FL.werk[0] + jf, w1: FL.werk[1] + jf, mittagAmWerk: true, wach: Math.min(T.wach, FL.werk[0] + jf - TAGES_GESETZ.besuchH) }); // prettier-ignore
+        }
         // DAS KIND, DAS HILFT (orte.hilft aus `tagesBindung`): kindHilftH Stunden am Werk seines Hauses ab dem Beginn seines Werks,
         // das Mittag am Tisch dazwischen (TAGES_GESETZ.kindHilftH, das Halbzeit-System 1844)
         if (orte && orte.hilft) {
@@ -7046,7 +7139,10 @@
         var LWa = T.w1 - T.w0 - _ueber(T.m0, T.m1, T.w0, T.w1) * (mitW > 0 ? 1 : 0) - pause;
         var ruhetag = W.ruhetag[T.rolle] != null ? W.ruhetag[T.rolle] : W.sonntag;
         // (die Leute des Markts, `marktAuf`: der Markt öffnet an jedem Tag außer seinem Ruhetag — wer kaufen kommt, findet den Stand)
-        var P = (R.werk || R.marktAuf) && wt === ruhetag ? 0 : R.marktAuf ? 1 : Math.min(1, Math.max(0, s[ix.arbeit] / Math.max(1e-9, LWa))); // prettier-ignore
+        // (DER TAG DER FLUR, TAGES_GESETZ.flur: die Ernte nimmt jeden, dessen Alter Arbeit trägt, außer am Ruhetag — das Soll der
+        // Woche verteilt die Stunden sonst auf weniger Tage, und der lange Tag am Acker machte mehr Tage frei)
+        var flur = orte.werk && orte.werk.flur;
+        var P = (R.werk || R.marktAuf || flur) && wt === ruhetag ? 0 : R.marktAuf ? 1 : flur ? (s[ix.arbeit] > 0 ? 1 : 0) : Math.min(1, Math.max(0, s[ix.arbeit] / Math.max(1e-9, LWa))); // prettier-ignore
         var frei = !(P >= 1 || _tagZahl(same, "werktag:" + orte.tag) < P);
         var LW = T.w1 - T.w0 - (frei ? _ueber(T.m0, T.m1, T.w0, T.w1) + (Gd ? _ueber(Gd[0], Gd[1], T.w0, T.w1) : 0) : 0);
         // was die festen Wenden heute tragen (Stunden je Kategorie)
@@ -14521,6 +14617,11 @@
         tagesJagdHaushalte: tagesJagdHaushalte,
         tagesJagdWahl: tagesJagdWahl,
         tagesBeute: tagesBeute,
+        GRUSS_GESETZ: GRUSS_GESETZ, // mensch.kultur.verstaendigung S1 — die Form des Grußes je Region, wer antwortet
+        grussForm: grussForm,
+        grussAntwort: grussAntwort,
+        grussNeigung: grussNeigung,
+        grussTrennbar: grussTrennbar,
         // leib-liest-satz — DER LEIB LIEST SEINEN SATZ (Leser: _bewohnerGemuet, _koerperMotionProfile, _bewohnerStaende, _bewohnerTracht)
         LEIB_SATZ: LEIB_SATZ,
         leibSatzProfil: leibSatzProfil,

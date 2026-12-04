@@ -340,7 +340,26 @@ async function weltStehtWarten(max) {
         cam.updateMatrixWorld(true);
     };
     // steht sie schon, schießt die Bühne ohne Takt (ein Takt rendert und tickt, was die Linse für den Schuss gesetzt hat)
-    const n = r._weltSteht() ? 0 : await __weltStehtNach(takt, max);
+    // DIE LEBENDE WELT STEHT NIE (koordinator 4.12., gemessen von „form“: 120 von 120 Takten Regung aus `_pflanzGang`, `_kronenStreu`,
+    // `_tickVoxelChunkStreaming`; ein Bild an der Meister-Welt endete dreimal an der 60-s-Wand der Tür): trägt die Werkbank eine Frist
+    // (`__standBis`, gesetzt nur unter `folge --lebt`), taktet der Schuss bis zur Ruhe ODER zur Frist und nennt danach, was noch strömte
+    // (`__standStroemte` → `buehne.stroemte` in der Abnahme) — nie still, nie ohne Ende
+    const bis = window.__standBis || 0;
+    let n = 0;
+    let stroemte = null;
+    // an der lebenden Welt wartet der Schuss nur auf den Boden und die Bauten in Arbeit (`_weltOffen` chunks · foundry — der Spieler steht,
+    // was im Blick strömt, kommt an), nie auf die Ruhe des Walds und der Fege-Takte
+    const angekommen = () => {
+        const o = r._weltOffen();
+        return r._weltSteht() || (!o.chunks && !o.foundry);
+    };
+    if (!r._weltSteht() && bis) {
+        while (!angekommen() && performance.now() < bis) (await takt(), n++);
+        if (!angekommen()) {
+            const o = r._weltOffen();
+            stroemte = `Chunks ${o.chunks} · Bauten ${o.foundry} offen (nach ${n} Takten an der Frist — die Welt lebt)`;
+        }
+    } else if (!r._weltSteht()) n = await __weltStehtNach(takt, max);
     if (st.timeOfDay !== uhr) r._uhrSetzen(uhr, "regler");
     // DER HIMMEL DES SCHUSSES (A9-n2): die Umgebung frisch aus der Stunde, die jetzt gilt (die Drift-Schwelle hielt sonst die
     // Malung des Boots: Belichtung Erst-Boot 0,9935, Zweit-Boot 0,9904), das Gemüt ruhig wie in der Bühne
@@ -349,7 +368,11 @@ async function weltStehtWarten(max) {
     await r._himmelFrisch();
     r._applyDayNightToScene();
     const W = r._weltStand || {};
-    if (!r._weltSteht()) throw new Error(`DIE WELT STEHT NICHT nach dem Himmel des Schusses: zuletzt brach sie: ${W.grund}`);
+    if (stroemte) window.__standStroemte = stroemte;
+    else if (bis ? !angekommen() : !r._weltSteht()) {
+        if (!bis) throw new Error(`DIE WELT STEHT NICHT nach dem Himmel des Schusses: zuletzt brach sie: ${W.grund}`);
+        window.__standStroemte = `${W.grund} (nach dem Himmel des Schusses — die Welt lebt)`;
+    }
     return n;
 }
 
@@ -1105,6 +1128,8 @@ function ausgabeAufnahme(W, H, warm, opt) {
         // die Abnahme vor jedem Speichern, und den Täter (bauSatz 45 m, P06) sah niemand.
         const abnahme = (u8, W2, H2, m) => {
             m.buehne.weltTakte = weltTakte; // so viele Takte wartete der Schuss, bis die Welt stand (A9)
+            const strom = [window.__standRegler, window.__standStroemte].filter(Boolean).join(" · ");
+            if (strom) m.buehne.stroemte = strom; // die lebende Welt: was an der Frist noch strömte
             m.bild = window.__bildMasse(u8, W2, H2);
             if (wahl) m.wahl = wahl;
             // (der Schirm der Welt, `schirmRot`: die Zeilen ihres letzten Takts gegen die des Bilds)

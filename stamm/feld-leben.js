@@ -1304,10 +1304,10 @@ class AnazhRealm_feld_leben {
                                     this._sprosse("planet.geologie.einschlag", 1, [
                                         { wort: "einfache_krater_tiefe_durchmesser_abw_pct", wert: Math.max(...je.map((q) => Math.abs(q.dD / 0.2 - 1) * 100)), richtung: "≤", soll: 20, einheit: "%" },
                                         { wort: "profil_reale_krater_pct", wert: Math.max(...je.map((q) => q.profil)), richtung: "≤", soll: 15, einheit: "%" },
-                                    ], samen, bau); // prettier-ignore
+                                    ], samen, bau, "welt"); // prettier-ignore
                                     this._sprosse("planet.geologie.einschlag", 2, [
                                         { wort: "durchmesser_energie_pi_skalierung_abw_pct", wert: Math.max(...r.vorbilder.map((v) => Math.abs(v.abwProzent))), richtung: "≤", soll: 30, einheit: "%" },
-                                    ], samen, { vorbilder: r.vorbilder }); // prettier-ignore
+                                    ], samen, { vorbilder: r.vorbilder }, "welt"); // prettier-ignore
                                 });
                         })
                         .catch((e) => {
@@ -1380,12 +1380,12 @@ class AnazhRealm_feld_leben {
                                     { wort: "inklinationAbwGrad", wert: pr.inklinationAbwGrad, richtung: "≤", soll: 5 },
                                     { wort: "orte", wert: pr.orte, richtung: "≥", soll: 20 },
                                     { wort: "deklinationen", wert: pr.deklinationen, richtung: "≥", soll: 2 },
-                                ], wo, bau); // prettier-ignore
+                                ], wo, bau, "welt"); // prettier-ignore
                                 this._sprosse("erleben.sinne.feld", 1, [
                                     { wort: "polarlicht_breite_min_grad", wert: pr.ovalMinGrad, richtung: "≥", soll: 60 },
                                     { wort: "polarlicht_breite_max_grad", wert: pr.ovalMaxGrad, richtung: "≤", soll: 75 },
                                     { wort: "kompassPolAbwGrad", wert: pr.kompassPolAbwGrad, richtung: "≤", soll: 5 },
-                                ], wo, bau); // prettier-ignore
+                                ], wo, bau, "welt"); // prettier-ignore
                                 // DER MESSFLUG (inneres#2): die Umpolung im Gestein des Ozeanbodens über fünf Saaten (`planet-streifen`)
                                 return this._planetAuftrag({ type: "planet-streifen", samen }, "Satz").then((st) => {
                                     const sm = st.saaten.reduce((u, s) => u + s.streifenMittel, 0) / st.saaten.length;
@@ -1395,7 +1395,7 @@ class AnazhRealm_feld_leben {
                                     ]);
                                     this._sprosse("planet.geologie.inneres", 2, [
                                         { wort: "streifen_spiegelsymmetrisch_pct", wert: st.symProzent, richtung: "≥", soll: 90, einheit: "%" },
-                                    ], wo, { saaten: st.saaten }); // prettier-ignore
+                                    ], wo, { saaten: st.saaten }, "welt"); // prettier-ignore
                                 });
                             },
                             (e) => {
@@ -1484,7 +1484,15 @@ class AnazhRealm_feld_leben {
                         this._planetAnker("Satz"),
                         this._fadenQuelle().then(() =>
                             this._planetAuftrag(
-                                { type: "planet-ort", samen, breite, laenge, zeitMa, gross: true },
+                                {
+                                    type: "planet-ort",
+                                    samen,
+                                    breite,
+                                    laenge,
+                                    zeitMa,
+                                    gross: true,
+                                    koerper: this._planetKoerper(),
+                                },
                                 "Satz"
                             )
                         ),
@@ -1544,7 +1552,7 @@ class AnazhRealm_feld_leben {
                                     this._sprosse("planet.zeit.klimageschichte", 1, [
                                         { wort: "schneegrenze_abw_pct", wert: Math.abs(d.schneeHubBei2KErdM / 300 - 1) * 100, richtung: "≤", soll: 30, einheit: "%" },
                                         { wort: "um_delta_h_strandneigung_abw_pct", wert: Math.abs(d.kuesteJeSoll - 1) * 100, richtung: "≤", soll: 25, einheit: "%" },
-                                    ], samen, d) // prettier-ignore
+                                    ], samen, d, "welt") // prettier-ignore
                                 );
                             const O = globalThis.__gelaendeCore.ortGesetz(r.ort);
                             append([
@@ -1893,6 +1901,15 @@ class AnazhRealm_feld_leben {
     // Belegung `state.keybindings` über `DEFAULT_KEYBINDINGS`, benannt mit `KEYBINDING_LABELS`). Vorher war „hilfe"
     // unbekannt, und die Liste hinter „help" stand von Hand im Text (11 Beispiele, kein v1-Satz). Zuerst die Regeln mit
     // `hilfe` (die v1-Sätze: der Studio-Satz, das Dorf), dann alle.
+    // DER KÖRPER DES PLANETEN DER WELT (Karte 2 leben.evolution.fremde-physik#1): die Welt steht auf ihrem Planeten, also trägt
+    // der Planet die Schwere ihres Gesetzes (`_weltGesetz` schwere) — der Planet-Faden rechnet Relief, Luft und Krater unter
+    // diesem g (planet-core `gS` = 9,81/g: Gipfel ∝ 1/g, Weisskopf 1975 h_max = σ/(ρ·g); Mars 3,71 m/s² trägt den Olympus Mons
+    // 21,9 km gegen den Everest 8,85 km, Verhältnis 2,47 bei g-Verhältnis 2,64). An der Erde KEIN Körper (undefined): der Plan
+    // der Erde Bit für Bit, derselbe Merker im Faden. → { g } | undefined
+    _planetKoerper() {
+        const s = AnazhRealm._weltGesetz(this.state.worldMeta).schwere;
+        return s === AnazhRealm.WELT_GESETZ_ERDE.schwere ? undefined : { g: -s };
+    }
     _hilfeZeilen() {
         const dsl = this.chatDslPatterns;
         const kb = this.state.keybindings || AnazhRealm.DEFAULT_KEYBINDINGS;

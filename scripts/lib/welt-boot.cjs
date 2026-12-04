@@ -379,9 +379,13 @@ function bildAus() {
 // DAS EINE EINSCHWINGEN (`await window.__weltStehtNach(takt, max)`): Takt um Takt (`takt(n)` oder der Takt der Seite, mindestens
 // einer), bis die Welt steht (`_weltSteht`) und das Buch da ist; der Regler hält, solange sie schwingt. Der Deckel `max` zählt
 // nur Takte ohne Offenes (`_weltOffen`); dann wirft er.
+// DIE LEBENDE WELT STEHT NIE (koordinator 4.12., gemessen an der Meister-Welt 15:28: 145 Takte in 10 s ohne Ruhe — „Fege-Takt strom,
+// nahWiese, nahStreu, archLod …“; die OMEN 600 s „stand NIE“): trägt die Seite `__weltLebt` (die Werkbank unter `folge --lebt`), steht sie
+// nach EINEM Takt, sobald das Buch da ist — der Wurf des Takts gehört dem Rufer (`__werkWurf`). Ohne sie bleibt der Fixpunkt der Ruhe
 async function weltStehtNach(takt, max) {
     const W = () => r._weltStand || {};
-    const steht = () => r._weltSteht() && !r._bepflanzungWartet();
+    const lebt = !!window.__weltLebt;
+    const steht = () => (lebt || r._weltSteht()) && !r._bepflanzungWartet();
     const regler = st.perfRegulator;
     st.perfRegulator = false;
     let n = 0;
@@ -2155,7 +2159,12 @@ function werkbankRuf(port, weg, nutzlast, signal) {
     const ende = () => wache && (clearInterval(wache), (wache = null));
     return new Promise((res, rej) => {
         const kopf = { "Content-Type": "application/json", "x-rufer": "traegt", "x-autor": werkbankAutor(), "x-akt-id": id };
-        const req = http.request({ host: "127.0.0.1", port, path: weg, method: "POST", headers: kopf, signal }, (r) => {
+        // EINE VERBINDUNG JE RUF (`agent: false`; die Tafel der Meister-Folge 4.12.: neunmal „read ECONNRESET“, je nach einem Neuladen):
+        // der globale Agent von Node ≥ 19 hält Verbindungen offen (keepAlive) und nimmt eine ruhende wieder, die der Server nach seinem
+        // keepAliveTimeout (5 s) schließt — die Tafel ruft nach drei `git fetch` (spawnSync, ≈ 5 s ohne Schleife) genau in diesem
+        // Fenster (Node-Doku `request.reusedSocket`). Ohne wiederverwendete Verbindung kann der Ruf nicht in eine geschlossene fallen
+        const beginn = Date.now();
+        const req = http.request({ host: "127.0.0.1", port, path: weg, method: "POST", headers: kopf, signal, agent: false }, (r) => {
             let d = "";
             r.on("data", (c) => (d += c));
             r.on("end", () => {
@@ -2169,7 +2178,12 @@ function werkbankRuf(port, weg, nutzlast, signal) {
                 }
             });
         });
-        req.on("error", (e) => (ende(), rej(e)));
+        // ein Riss nennt seinen Weg, seine Dauer und ob die Verbindung wiederverwendet war — nie nur „read ECONNRESET“
+        req.on("error", (e) => {
+            ende();
+            if (e && e.code === "ECONNRESET") e.message = `${weg}: ${e.message} nach ${Date.now() - beginn} ms (Verbindung ${req.reusedSocket ? "wiederverwendet" : "neu"}) — die Werkbank :${port} schloss sie`; // prettier-ignore
+            rej(e);
+        });
         req.setTimeout(0);
         req.end(JSON.stringify(nutzlast || {}));
         if (["/akt", "/stop", "/lesen", "/status", "/weltkopf"].includes(weg)) return; // frei an der Tür: kein Warten zu melden
@@ -2177,7 +2191,7 @@ function werkbankRuf(port, weg, nutzlast, signal) {
         let gesagt = "";
         let zuletzt = 0;
         wache = setInterval(() => {
-            const q = http.request({ host: "127.0.0.1", port, path: "/akt", method: "POST" }, (r) => {
+            const q = http.request({ host: "127.0.0.1", port, path: "/akt", method: "POST", agent: false }, (r) => {
                 let d = "";
                 r.on("data", (c) => (d += c));
                 r.on("end", () => {

@@ -1266,6 +1266,33 @@ class AnazhRealm_dirigent_regler {
             if (!fr) fr = st.flightRecorder = this._flightRecorderInit();
             fr.frames++;
             fr.sumFrameMs += frameMs;
+            // DER BILD-ZEIT-RING (Koordinator 4.12., „der Preis wird passiv“): je Bild seine Zeit, sein Augenblick und die Nummer des
+            // Akts der Tür, in dem es lag (`__werkAkt`, 0 ohne Akt) — fest BILD_RING_S × BILD_RING_HZ Plätze, im Kreis überschrieben, kein
+            // Wachsen. Der Preis einer Tafel-Akte liest ihn in EINEM Lese-Akt (`_preisFenster`); jeder Tausch ist ein Akt der Tür
+            {
+                const R =
+                    fr.bildRing ||
+                    (fr.bildRing = {
+                        ms: new Float32Array(AnazhRealm.BILD_RING_S * AnazhRealm.BILD_RING_HZ),
+                        t: new Float64Array(AnazhRealm.BILD_RING_S * AnazhRealm.BILD_RING_HZ),
+                        akt: new Int32Array(AnazhRealm.BILD_RING_S * AnazhRealm.BILD_RING_HZ),
+                        i: 0,
+                        n: 0,
+                        start: performance.now(),
+                        akte: new Map(),
+                    });
+                const a = globalThis.__werkAkt;
+                const nr = a && a.nr ? Number(a.nr) || 0 : 0;
+                R.ms[R.i] = frameMs;
+                R.t[R.i] = performance.now();
+                R.akt[R.i] = nr;
+                if (nr && !R.akte.has(nr)) {
+                    R.akte.set(nr, String(a.autor || "?") + " · " + String(a.was || "").slice(0, 60));
+                    if (R.akte.size > 64) R.akte.delete(R.akte.keys().next().value);
+                }
+                R.i = (R.i + 1) % R.ms.length;
+                if (R.n < R.ms.length) R.n++;
+            }
             if (frameMs > fr.maxFrameMs) fr.maxFrameMs = frameMs;
             const b =
                 frameMs < 17 ? 0 : frameMs < 33 ? 1 : frameMs < 50 ? 2 : frameMs < 100 ? 3 : frameMs < 200 ? 4 : 5;
@@ -1382,6 +1409,45 @@ class AnazhRealm_dirigent_regler {
         } catch {
             /* der Flugschreiber darf NIE den Loop stören */
         }
+    }
+
+    // DER PREIS AUS DEM RING (rein lesend, EIN Aufruf): p95 und max der Bildzeit der letzten `sek` Sekunden. Gültig (`sauber`), wenn
+    // im Fenster kein Akt der Tür lag (ein Macher, ein Tausch, ein Umstellen — jeder Griff an die Welt ist ein Akt; der eigene Lese-Akt
+    // `__werkAkt` des Rufers zählt nicht), die Welt nicht neu lud (der Ring ist jünger als das Fenster) und der Ring das Fenster ganz
+    // trägt (eine Bildrate über BILD_RING_HZ kürzt ihn). `brach` nennt jede Marke, die das Fenster brach — die Zahlen stehen trotzdem
+    _preisFenster(sek = AnazhRealm.BILD_RING_S) {
+        const fr = this.state.flightRecorder,
+            R = fr && fr.bildRing;
+        if (!R || !R.n) return { fehlt: "kein Bild im Ring (der Flugschreiber lief nicht)" };
+        const jetzt = performance.now(),
+            von = jetzt - sek * 1000,
+            L = R.ms.length;
+        const selbst = globalThis.__werkAkt && globalThis.__werkAkt.nr ? Number(globalThis.__werkAkt.nr) : 0;
+        const ms = [],
+            akte = new Set();
+        let aeltest = jetzt;
+        for (let k = 0; k < R.n; k++) {
+            const j = (R.i - 1 - k + L) % L;
+            if (R.t[j] < von) break;
+            ms.push(R.ms[j]);
+            aeltest = R.t[j];
+            if (R.akt[j] && R.akt[j] !== selbst) akte.add(R.akt[j]);
+        }
+        if (!ms.length) return { fehlt: "kein Bild in den letzten " + sek + " s (der Loop steht)" };
+        ms.sort((x, y) => x - y);
+        const brach = [];
+        if (jetzt - R.start < sek * 1000) brach.push("Neu-Laden vor " + ((jetzt - R.start) / 1000).toFixed(1) + " s");
+        else if (aeltest - von > 1000) brach.push("der Ring trägt nur " + ((jetzt - aeltest) / 1000).toFixed(1) + " s (Bildrate über " + AnazhRealm.BILD_RING_HZ + "/s)"); // prettier-ignore
+        for (const nr of akte) brach.push("Akt " + nr + " " + (R.akte.get(nr) || ""));
+        const r2 = (x) => Math.round(x * 100) / 100;
+        return {
+            bild_p95_ms: r2(ms[Math.min(ms.length - 1, Math.ceil(0.95 * ms.length) - 1)]),
+            bild_max_ms: r2(ms[ms.length - 1]),
+            bilder: ms.length,
+            sekunden: sek,
+            sauber: !brach.length,
+            brach,
+        };
     }
 
     // Die Momentaufnahme eines schlimmen Frames: die ROHEN CPU-Phasen DIESES Frames
@@ -2165,6 +2231,9 @@ AnazhRealm.PERF_GPU_TS_TAKT_MS = 250; // der Takt des Lesers (`_perfGpuResolveKi
 AnazhRealm.FLIGHT_RECORDER_WORST_CAP = 12;
 AnazhRealm.FLIGHT_RECORDER_FREEZE_MS = 50;
 AnazhRealm.FLIGHT_RECORDER_PROBE_MS = 4000;
+// DER BILD-ZEIT-RING (`_flightRecorderTick`, `_preisFenster`): 60 s × 144 Bilder/s, fest (kein Wachsen; 8 640 Plätze ≈ 140 KB)
+AnazhRealm.BILD_RING_S = 60;
+AnazhRealm.BILD_RING_HZ = 144;
 // PID-Gewichte (velocity-Form auf loadScale). Konservativ: stabil > schnell.
 AnazhRealm.PERF_PID = Object.freeze({ p: 0.25, i: 0.5, d: 0 });
 // Die Stellgrößen-Bänder [min(=max gedrosselt), max(=volle Qualität)]. Der
