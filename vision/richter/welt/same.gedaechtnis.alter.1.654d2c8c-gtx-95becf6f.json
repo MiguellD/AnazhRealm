@@ -1,0 +1,66 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "654d2c8cdbe2a7726f2ae050a1f27cacd8eb4122",
+ "gelandet": false,
+ "datum": "2026-12-04T22:59:56.141Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "japanisch",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.09,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "japanisch",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 8,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.09 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort japanisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3) · Akt 135 omen-a",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 14, wald 1, spiegel 17, spielZeit 4240 s)",
+  "fenster": {
+   "bild_p95_ms": 125,
+   "bild_max_ms": 12131.91,
+   "bilder": 725,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 14, wald 1, spiegel 17, spielZeit 4240 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 14, wald 1, spiegel 17, spielZeit 4240 s)",
+    "der Ring trägt nur 51.0 s (der Ring ist voll)",
+    "Akt 210 omen-a · eval",
+    "Akt 209 omen-a · bild",
+    "Akt 208 omen-a · eval",
+    "Akt 205 omen-a · eval",
+    "Akt 203 omen-a · bild",
+    "Akt 202 omen · tausch"
+   ],
+   "vram_mb": 219.4,
+   "heap_mb": 1418.9
+  }
+ }
+}

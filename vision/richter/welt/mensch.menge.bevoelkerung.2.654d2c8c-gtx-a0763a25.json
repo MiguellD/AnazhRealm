@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "654d2c8cdbe2a7726f2ae050a1f27cacd8eb4122",
+ "gelandet": false,
+ "datum": "2026-12-04T22:59:56.141Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "570977236",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "stichproben_personen_abw_m": 620.36
+  },
+  "soll": [
+   {
+    "wort": "stichproben_personen_abw_m",
+    "richtung": "≤",
+    "soll": 2,
+    "einheit": "Erd-m"
+   }
+  ],
+  "richter": "861e7c12a12c",
+  "wort": "plan/worte.json",
+  "wo": "570977236",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 620.36 (≤ 2) · am Ort 570977236 · das Soll des Buchs reißt: stichproben_personen_abw_m 620.36 Erd-m (≤ 2)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 14, wald 1, spiegel 17, spielZeit 4240 s)",
+  "fenster": {
+   "bild_p95_ms": 125,
+   "bild_max_ms": 12131.91,
+   "bilder": 725,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 14, wald 1, spiegel 17, spielZeit 4240 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 14, wald 1, spiegel 17, spielZeit 4240 s)",
+    "der Ring trägt nur 51.0 s (der Ring ist voll)",
+    "Akt 210 omen-a · eval",
+    "Akt 209 omen-a · bild",
+    "Akt 208 omen-a · eval",
+    "Akt 205 omen-a · eval",
+    "Akt 203 omen-a · bild",
+    "Akt 202 omen · tausch"
+   ],
+   "vram_mb": 219.4,
+   "heap_mb": 1418.9
+  }
+ }
+}
