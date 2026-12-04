@@ -2391,6 +2391,66 @@ async function starte() {
             tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei, seit: Date.now(), kopf, blob, amKopf: gitRuf("rev-parse", "-q", "--verify", `${kopf}:${datei}`).stdout.trim() }); // prettier-ignore
         }
     };
+    // DER TAUSCH IN DER SEITE (die EINE Naht für `/tausch` und `/probe`): `stammTausch` · `fadenTausch` · `kernTausch` lesen ihren Text
+    // wie immer über `fetch` — trägt der Akt den Text selbst (`texte`: Pfad → Inhalt, aus dem Baum des Rufers oder vom Kopf der Welt),
+    // antwortet die Seite für genau diese Pfade mit ihm, solange der Tausch läuft; jede andere Datei und der Blick auf den geladenen
+    // Text (`only-if-cached`, `_buchGeladen`) gehen an den Server der Seite. So tauscht die Welt einen Stand, den ihr Baum nie trägt
+    const seitenTausch = (arg, texte) =>
+        page.evaluate(
+            async (id, datei, texte) => {
+                const echt = window.fetch;
+                const basis = decodeURIComponent(new URL(".", location.href).pathname);
+                if (texte)
+                    window.fetch = (u, o) => {
+                        const p = decodeURIComponent(new URL(typeof u === "string" ? u : u.url, location.href).pathname).slice(basis.length);
+                        if (texte[p] === undefined || (o && o.cache === "only-if-cached")) return echt(u, o);
+                        return Promise.resolve(new Response(texte[p], { status: 200, headers: { "Content-Type": "text/javascript" } }));
+                    };
+                try {
+                    if (datei && datei === AnazhRealm.FADEN_QUELLE.faden) return { ok: await r.fadenTausch(datei) };
+                    return { ok: datei ? await r.stammTausch(datei) : await r.kernTausch(id) };
+                } catch (e) {
+                    return { fehler: String((e && e.message) || e) };
+                } finally {
+                    window.fetch = echt;
+                }
+            },
+            arg.kern || null,
+            arg.datei || null,
+            texte || null
+        );
+    // DIE STIMME DER WELT IM AKT (die Probe, vorher und nachher): das Bruch-Buch, der Wurf, je Sprosse ihr Rot, die Bildzeit (Median
+    // von 15 Takten der Werkbank) — gelesen in der Seite, ohne zweiten Akt
+    const seitenStimme = () =>
+        page.evaluate(async () => {
+            const t = [];
+            for (let i = 0; i < 15; i++) {
+                const a = performance.now();
+                await __werkTakt();
+                t.push(performance.now() - a);
+            }
+            t.sort((x, y) => x - y);
+            return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.rot.join(", ")]), ms: +t[7].toFixed(1) }; // prettier-ignore
+        });
+    // DER RUF IM AKT (die Probe fährt ihren inneren Akt — `/eval`, `/bild`, `/schirm` — durch denselben Server, ohne die Tür ein
+    // zweites Mal anzustehen): das Zeichen des haltenden Akts und das Geheimnis dieser Werkbank
+    const IM_AKT_GEHEIM = require("crypto").randomBytes(12).toString("hex");
+    const imAktRuf = (akt, weg, last) =>
+        new Promise((ja, nein) => {
+            const q = http.request({ host: "127.0.0.1", port: PORT, path: weg, method: "POST", headers: { "Content-Type": "application/json", "x-im-akt": String(akt.nr), "x-akt-geheim": IM_AKT_GEHEIM, "x-autor": akt.autor } }, (a) => { // prettier-ignore
+                let d = "";
+                a.on("data", (c) => (d += c));
+                a.on("end", () => {
+                    try {
+                        ja(JSON.parse(d));
+                    } catch {
+                        nein(new Error(`${weg} im Akt: keine Antwort (${d.length} byte)`));
+                    }
+                });
+            });
+            q.on("error", nein);
+            q.end(JSON.stringify(last || {}));
+        });
     // gebucht: die getauschte Fassung ist Byte für Byte die des Kopfs von jetzt — oder die des Kopfs von damals, und der von jetzt
     // trägt dieselbe Datei bis auf die Nummer der Versions-Stufe (`folgeGleich`); das Urteil je (Kopf damals, jetzt, Datei, Fassung) einmal
     const tauschGebucht = new Map();
@@ -2410,7 +2470,7 @@ async function starte() {
         const a = (tuer.halter = tuer.reihe.shift());
         a.seit = Date.now();
         a.los(true);
-        if (!UMZUG_WEG.test(a.weg || "") && a.autor !== "folge") a.uhr = setTimeout(() => tuerHaltLaut(a), TUER_HALT_MS);
+        if (!UMZUG_WEG.test(a.weg || "") && a.weg !== "/probe" && a.autor !== "folge") a.uhr = setTimeout(() => tuerHaltLaut(a), TUER_HALT_MS);
     };
     const tuerHaltLaut = async (a) => {
         if (tuer.halter !== a) return;
@@ -2451,7 +2511,8 @@ async function starte() {
                 if (k) welt.kopf = k;
                 return send(k ? { welt: welt.kopf } : { fehler: `kein Kopf: ${b.kopf}` });
             }
-            if (!TUER_FREI.has(req.url)) {
+            const imAkt = req.headers["x-akt-geheim"] === IM_AKT_GEHEIM && tuer.halter && String(tuer.halter.nr) === String(req.headers["x-im-akt"]); // prettier-ignore
+            if (!TUER_FREI.has(req.url) && !imAkt) {
                 const ding = b.kern || (STAMM_BUCH.test(String(b.datei)) ? b.datei : "") || b.ort || b.name || ""; // das getauschte Buch, der Ort — nie die Datei eines Bilds
                 akt = { nr: ++tuer.nr, autor: String(req.headers["x-autor"] || "unbenannt"), was: req.url.slice(1) + (ding ? " " + ding : ""), id: String(req.headers["x-akt-id"] || ""), ankunft: Date.now() }; // prettier-ignore
                 akt.weg = req.url;
@@ -3038,18 +3099,7 @@ async function starte() {
                     const t0 = Date.now();
                     // ein Buch des Stamms (`datei`, heiss-tausch-2) tauscht durch `stammTausch`, der Faden des Gesetzes durch
                     // `fadenTausch`, ein Kern durch `kernTausch`
-                    const o = await page.evaluate(
-                        async (id, datei) => {
-                            try {
-                                if (datei && datei === AnazhRealm.FADEN_QUELLE.faden) return { ok: await r.fadenTausch(datei) };
-                                return { ok: datei ? await r.stammTausch(datei) : await r.kernTausch(id) };
-                            } catch (e) {
-                                return { fehler: String((e && e.message) || e) };
-                            }
-                        },
-                        b.kern || null,
-                        b.datei || null
-                    );
+                    const o = await seitenTausch(b, null);
                     if (o.fehler) return send({ kern: b.kern || b.datei, fehler: o.fehler, ms: Date.now() - t0 });
                     // ein Buch, das die Sitzung nicht tauscht (`KERN_TAUSCH[id].neuLaden`), sagt es laut — die Werkbank lädt die Seite
                     // neu, die Antwort trägt den Grund und die Zeit (nie ein stiller Rückfall)
@@ -3061,6 +3111,74 @@ async function starte() {
                     await tauschMerken(akt, b.datei ? [o.ok.datei || b.datei, ...(o.ok.mit || [])] : o.ok.dateien || []);
                     const takte = await page.evaluate(() => __weltStehtNach(__werkTakt));
                     return send(Object.assign(o.ok, { takte, stehtMs: Date.now() - t0 }));
+                }
+                // DIE PROBE (koordinator 4.12., Wort des Schöpfers „keine warteschlangen, wir dürfen nicht träge werden“): der Macher
+                // bringt den INHALT seiner Dateien aus dem eigenen Baum (`texte`), die Welt tauscht ihn heiß, fährt den inneren Akt
+                // (`innen`: eval · bild · schirm, oder keiner — dann nur die Stimme), und tauscht im `finally` den Stand ihres Kopfs zurück
+                // (`git show <welt.kopf>:<datei>`) — wirft der Akt, läuft die Frist ab oder stirbt der Rufer, die Welt steht wieder am Kopf.
+                // Der Baum der Welt wird nie beschrieben. Alles in EINEM Türhalt unter TUER_HALT_MS; ein Buch, das nicht heiß tauscht, bricht
+                // die Probe vor jedem Griff. Bis hier: fünf Schritte des Machers (cp · tausch · Akt · checkout · tausch) und WIP im Baum der Welt
+                if (req.url === "/probe") {
+                    const t0 = Date.now();
+                    const texte = b.texte || {};
+                    const kopf = welt.kopf || gitRuf("rev-parse", "HEAD").stdout.trim();
+                    const amKopf = (d) => {
+                        const g = gitRuf("show", `${kopf}:${d}`);
+                        if (g.status !== 0) throw new Error(`probe: ${d} steht nicht am Kopf der Welt ${kopf.slice(0, 8)} — eine neue Datei lädt kalt`);
+                        return g.stdout;
+                    };
+                    const manifest = JSON.parse(texte["cores.manifest.json"] || amKopf("cores.manifest.json"));
+                    const args = [];
+                    for (const d of Object.keys(texte).filter((x) => x !== "cores.manifest.json")) {
+                        const z = manifest.find((c) => c.scripts.includes(d));
+                        const arg = z ? { kern: z.id, dateien: ["cores.manifest.json", ...z.scripts] } : { datei: d, dateien: [d] };
+                        if (!args.some((x) => (x.kern || x.datei) === (arg.kern || arg.datei))) args.push(arg);
+                    }
+                    // der Text der Probe je Tausch: die Dateien des Rufers, das Übrige des Kerns vom Kopf der Welt
+                    const hinText = (x) => Object.fromEntries(x.dateien.map((d) => [d, texte[d] !== undefined ? texte[d] : amKopf(d)]));
+                    const rueckText = (x) => Object.fromEntries(x.dateien.map((d) => [d, amKopf(d)]));
+                    const frist = Math.max(5000, TUER_HALT_MS - 5000 - Number(b.rueckMs || 0));
+                    const vor = await seitenStimme();
+                    const hin = [];
+                    const aus = { kopf: kopf.slice(0, 10), baum: b.baum || null, tausch: [], vorher: vor };
+                    try {
+                        for (const x of args) {
+                            const o = await seitenTausch(x, hinText(x));
+                            if (o.fehler) throw new Error(`Tausch ${x.kern || x.datei}: ${o.fehler}`);
+                            hin.push(x);
+                            if (o.ok.neuLaden) throw new Error(`${x.kern || x.datei} tauscht nicht heiß (${o.ok.neuLaden}) — die Probe trägt nur heiß tauschbare Bücher`);
+                            aus.tausch.push(`${x.kern || x.datei} ${o.ok.ms || ""}`.trim());
+                        }
+                        if (b.innen) {
+                            const rest = frist - (Date.now() - t0);
+                            let uhr = null;
+                            const ab = new Promise((_, nein) => (uhr = setTimeout(() => nein(new Error(`der innere Akt ${b.innen.weg} lief über die Frist der Probe (${Math.round(frist / 1000)} s)`)), rest))); // prettier-ignore
+                            try {
+                                aus.innen = await Promise.race([imAktRuf(akt, b.innen.weg, b.innen.last), ab]);
+                            } catch (e) {
+                                await abbrechen();
+                                throw e;
+                            } finally {
+                                clearTimeout(uhr);
+                            }
+                        }
+                        aus.nachher = await seitenStimme();
+                    } catch (e) {
+                        aus.fehler = String((e && e.message) || e);
+                    } finally {
+                        // DER STAND DES KOPFS KOMMT ZURÜCK, was auch geschah; bricht der Rücktausch, lädt die Welt neu (laut), nie still mit dem Text der Probe
+                        for (const x of hin.reverse()) {
+                            const o = await seitenTausch(x, rueckText(x)).catch((e) => ({ fehler: String(e.message || e) }));
+                            if (!o.fehler) continue;
+                            aus.rueckRot = `Rücktausch ${x.kern || x.datei}: ${o.fehler} — die Welt lädt neu`;
+                            await page.evaluate((t) => r._bruchMelden(t), "PROBE: " + aus.rueckRot).catch(() => {});
+                            await lade();
+                            await loopAus();
+                            break;
+                        }
+                        aus.zurueck = hin.map((x) => x.kern || x.datei);
+                    }
+                    return send(Object.assign(aus, { probeMs: Date.now() - t0 }));
                 }
                 if (req.url === "/methode") {
                     // `--quelle <datei>`: die Methode aus einem anderen Stand (die Basis eines A/B in EINER Welt)
@@ -4226,6 +4344,36 @@ async function nervBefehl(wort) {
     if (u.rot.length) process.exit(1);
 }
 // DER PLAN EINER FOLGE (rein): je geänderter Datei, was die offene Welt tut — `kerne` tauschen heiß, `laden` lädt die Seite neu
+// DIE LAST EINES BILDS (`bild px py pz lx ly lz` und die Schalter; dieselbe für `bild` und den inneren Akt der `probe`)
+const bildLast = (a) => ({
+        px: a[0],
+        py: a[1],
+        pz: a[2],
+        lx: a[3],
+        ly: a[4],
+        lz: a[5],
+        datei: opt("--datei"),
+        uhr: opt("--uhr") && Number(opt("--uhr")),
+        wetter: opt("--wetter"),
+        saison: opt("--saison"),
+        w: Number(opt("--w", 640)),
+        h: Number(opt("--h", 360)),
+        ziel: opt("--ziel"),
+        wahl: opt("--wahl"),
+        klasse: opt("--klasse"),
+        ort: opt("--ort"),
+        spieler: argv.includes("--spieler"),
+        abstand: argv.includes("--abstand"),
+        kanten: opt("--kanten") ? opt("--kanten").split(",").map(Number) : null,
+        gesicht: opt("--gesicht"),
+        arm: opt("--arm"),
+        ist: opt("--ist"),
+        fov: opt("--fov"),
+        fuss: opt("--fuss"),
+        zeit: opt("--zeit") && Number(opt("--zeit")),
+        bewegung: opt("--bewegung"),
+        regler: opt("--regler"),
+    });
 // DIE REIHE DER TÜR (rein): ein Akt der Folge tritt vor jeden wartenden Akt, der nicht selbst die Folge ist; jeder andere hinten an
 const tuerEinreihen = (reihe, akt) => {
     const vorne = akt.autor === "folge" ? reihe.findIndex((x) => x.autor !== "folge") : -1;
@@ -5231,35 +5379,7 @@ hauptLauf(async () => {
         // sind Ort und Ziel in x und z Zahlen, die Höhen genannt
         if (opt("--gesicht") == null && opt("--arm") == null && !([0, 2, 3, 5].every((i) => a[i] != null && Number.isFinite(Number(a[i]))) && a[1] != null && a[4] != null))
             throw new Error("bild: die Pose fehlt oder ist keine Zahl (" + a.slice(0, 6).join(" ") + ") — `bild px py pz lx ly lz` oder `--gesicht`/`--arm`; die Welt bleibt unberührt");
-        o = await rufe("/bild", {
-            px: a[0],
-            py: a[1],
-            pz: a[2],
-            lx: a[3],
-            ly: a[4],
-            lz: a[5],
-            datei: opt("--datei"),
-            uhr: opt("--uhr") && Number(opt("--uhr")),
-            wetter: opt("--wetter"),
-            saison: opt("--saison"),
-            w: Number(opt("--w", 640)),
-            h: Number(opt("--h", 360)),
-            ziel: opt("--ziel"),
-            wahl: opt("--wahl"),
-            klasse: opt("--klasse"),
-            ort: opt("--ort"),
-            spieler: argv.includes("--spieler"),
-            abstand: argv.includes("--abstand"),
-            kanten: opt("--kanten") ? opt("--kanten").split(",").map(Number) : null,
-            gesicht: opt("--gesicht"),
-            arm: opt("--arm"),
-            ist: opt("--ist"),
-            fov: opt("--fov"),
-            fuss: opt("--fuss"),
-            zeit: opt("--zeit") && Number(opt("--zeit")),
-            bewegung: opt("--bewegung"),
-            regler: opt("--regler"),
-        });
+        o = await rufe("/bild", bildLast(a));
     } else if (cmd === "methode")
         o = await rufe("/methode", { name: a[0], terrain: hat("terrain"), quelle: opt("--quelle") });
     else if (cmd === "tausch" && SELBST) {
@@ -5294,6 +5414,12 @@ hauptLauf(async () => {
         // ein Buch der Wurzel (kein Kern des Manifests) prüft die Seite selbst an ihren Skripten (stammTausch)
         const buch = !zeile && (STAMM_BUCH.test(wb) || /^[\w-]+\.js$/.test(wb)) ? wb : null;
         if (!zeile && !buch) throw new Error(`tausch: „${w}" ist weder ein Kern des Manifests (cores.manifest.json) noch ein Buch des Stamms`);
+        // DER TAUSCH TRÄGT NUR DEN KOPF DER WELT (koordinator 4.12.: WIP im Baum der Meister-Welt hielt die Folge viermal an einem Tag):
+        // eine Datei dieses Baums, die vom Kopf der Welt abweicht, geht als PROBE in die Welt (Inhalt im Akt, der Kopf kommt zurück)
+        const weltKopf = (await rufe("/akt").catch(() => ({}))).welt || "HEAD";
+        const ab = (buch ? [buch] : zeile.scripts).filter((d) => gitRuf("hash-object", "--", d).stdout.trim() !== gitRuf("rev-parse", "-q", "--verify", `${weltKopf}:${d}`).stdout.trim()); // prettier-ignore
+        if (ab.length)
+            throw new Error(`tausch: ${ab.join(", ")} weicht vom Kopf der Welt ${weltKopf.slice(0, 8)} ab — die Welt tauscht nur ihren Kopf; dein Stand geht als Probe: \`werkbank probe ${ab.join(" ")} -- karte\` (oder \`-- eval "…"\`, \`-- bild …\`)`); // prettier-ignore
         // der Reflex am Tausch (er spricht binnen REFLEX.fristMs, der Nerv feuert nach ihm, `reflexEnde`)
         const reflex = reflexStart(buch ? [buch] : zeile.scripts);
         reflex.was = `tausch ${buch || zeile.id}`;
@@ -5327,6 +5453,43 @@ hauptLauf(async () => {
         selbsttestEnde(f, "der eval-Text der Werkbank trägt seinen Namen in jedem Stapel (werkbank/eval/probe.js), der alte Rahmen bricht am End-Kommentar (" + alt + ")");
         return;
     } else if (cmd === "eval") o = await evalRuf(a[0]);
+    else if (cmd === "probe") {
+        // `probe <datei …> [--port n] -- <eval "<code>" | bild px py pz lx ly lz … | schirm | karte>`: der Inhalt der Dateien aus DIESEM
+        // Baum geht in die Welt, der innere Akt fährt, der Kopf der Welt kommt zurück — EIN Türhalt (der Server, `/probe`)
+        const k = argv.indexOf("--");
+        const dateien = (k < 0 ? argv.slice(1) : argv.slice(1, k)).filter((x) => !x.startsWith("--") && fs.existsSync(path.join(root, x))).map((x) => x.replace(/\\/g, "/")); // prettier-ignore
+        if (!dateien.length) throw new Error("probe: keine Datei dieses Baums genannt — `probe stamm/<buch>.js -- eval \"return …\"`");
+        const hinten = k < 0 ? [] : argv.slice(k + 1);
+        const pos = hinten.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
+        const innen = { eval: () => ({ weg: "/eval", last: { code: pos[0] } }), bild: () => ({ weg: "/bild", last: bildLast(pos) }), schirm: () => ({ weg: "/schirm", last: { regler: opt("--regler"), datei: opt("--datei") } }), karte: () => null }; // prettier-ignore
+        if (hinten[0] && !innen[hinten[0]]) throw new Error(`probe: der innere Akt „${hinten[0]}“ ist keiner von eval · bild · schirm · karte`);
+        const M = jsonLesen("cores.manifest.json");
+        const mit = dateien.some((d) => M.some((c) => c.scripts.includes(d))) && !dateien.includes("cores.manifest.json") ? ["cores.manifest.json"] : [];
+        const texte = Object.fromEntries([...dateien, ...mit].map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")]));
+        const reflex = reflexStart(dateien);
+        reflex.was = `probe ${dateien.join(" ")}`;
+        // antwortet die Welt nicht, spricht der Reflex trotzdem, bevor der Fehler fällt (wie am Tausch)
+        o = await rufe("/probe", { texte, baum: path.basename(root), innen: hinten[0] ? innen[hinten[0]]() : null }).catch(async (e) => {
+            await reflex.bericht;
+            throw e;
+        });
+        const v = o.vorher || {};
+        const n = o.nachher || null;
+        console.log(`PROBE ${dateien.join(" ")} aus ${o.baum} am Kopf der Welt ${o.kopf}: getauscht ${(o.tausch || []).join(" · ") || "nichts"} · zurück ${(o.zurueck || []).join(" · ") || "nichts"} · ${o.probeMs} ms im Akt`); // prettier-ignore
+        if (n) console.log(`  Bildzeit ${v.ms} → ${n.ms} ms (Median von 15 Takten)`);
+        for (const z of n ? sprossenWechsel(v.sprossen || [], n.sprossen || []) : []) console.log("  " + z);
+        const rot = n ? stimmeNeu(v, n) : [];
+        for (const z of rot) console.log("  ROT: " + z.split("\n")[0].slice(0, 300));
+        if (o.innen) console.log("  " + hinten[0] + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000));
+        await reflexEnde(reflex.was, reflex, n ? v : null, n);
+        if (o.fehler || o.rueckRot || rot.length || (o.innen && o.innen.fehler)) {
+            if (o.fehler) console.log("  ROT: " + o.fehler);
+            if (o.innen && o.innen.fehler) console.log("  ROT im Akt: " + o.innen.fehler);
+            if (o.rueckRot) console.log("  ROT: " + o.rueckRot);
+            process.exit(1);
+        }
+        return;
+    }
     else if (cmd === "pop" && SELBST) return selbsttestEnde([...treueLichtSelbsttest(), ...wurfWechselSelbsttest(), ...kachelLochSelbsttest(), ...groesseWechselSelbsttest(), ...standKontrolleSelbsttest()], "die Treue des Gangs nennt den Lichtmesser beim Namen: den Boden von main (0,3866915 ↔ 0,386436), die Belichtung des Schusses davor und ein Bild ohne `info.licht`; gleiches Licht ist leer — der Wurf der Stufe nennt das getauschte Büschel, nie das, das die Ferne mit dem Auge dazu baut — das Loch der Kachel nennt die, die fehlt und wiederkommt, und die, die bei stehender Welt wegbleibt; nie die am Ring und nie die Kachel der Ferne unter dem Auge — die Größe der Ferne nennt das Büschel, das am Neubau springt (0,4 → 2,5) und die Fracht ohne Zahl, nie das dazu gebaute — die Kontrolle im Stand nennt die Welt, die ohne das Lebende popt, und den blinden Griff");
     else if (cmd === "pop") {
         // DER POP UNTER BEWEGUNG (`popGang`) an der Mess-Wiese im Ego-Auge, 1920 × 1080 — `--eigen` in eigener Welt (`gate:pop`, der
