@@ -5597,11 +5597,13 @@
     // Saat): die Walker-Zelle steigt über dem warmen Wasser und sinkt eine halbe Welle (5 000 km) weiter — dort fehlt der Regen,
     // den die Zunge hier bringt (Bjerknes 1969; Peru nass, Australien trocken). Band: ENSO trägt 50 % der Varianz des Regens im
     // Kern (Hendon 2003: Niño-3.4 ↔ Indonesien, nach Aldrian & Susanto 2003), ein Viertel am Rand (McBride & Nicholls 1983, Ost-
-    // Australien im Frühling); starke Jahre verschieben den Regen im Kern um ± 50 % (Indonesien 1997). Gemessen (100 Saaten × 30
-    // Jahre, je Jahr 20 Takte des Wetter-Zugs): der Index trägt im Bauch der Welle r 0,53 (28 % der Jahres-Varianz), die zehn
-    // wärmsten Jahre von 100 regnen dort 1,5–1,7 ×, die zehn kältesten 0,2–0,45 × so viel wie ohne Meer.
+    // Australien im Frühling); starke Jahre verschieben den Regen im Kern um ± 50 % (Indonesien 1997). Die Quote steht am
+    // Varianz-Band des Kerns: mit 0,2 je K trug der Index im Bauch der Welle r 0,53 (28 % der Jahres-Varianz, unter dem Band),
+    // mit 0,3 r 0,69 (47 %; 100 Saaten × 60 Jahre, je Jahr 20 Takte des Wetter-Zugs, schlechteste Saat 0,33). Das Jahr der Welt
+    // ist eine halbe Lage (`zyklusS` = 2 Jahre): sein Regen streut mit der Hälfte des Durchzugs, die es trifft — die zehn wärmsten
+    // Jahre von 100 regnen im Bauch 0,19 ×, die zehn kältesten 2,05 × so viel wie ohne Meer (über dem ± 50 % der starken Jahre).
     // Der Index ist der der Woche (das ONI ist ein Monats-Mittel); gemerkt je Saat und Woche. Leser: `wetterStufen`.
-    var MEER_FERNE = Object.freeze({ wellenM: 10000000, quoteJeK: 0.2, wochen: 52 });
+    var MEER_FERNE = Object.freeze({ wellenM: 10000000, quoteJeK: 0.3, wochen: 52 });
     var _meerMerk = { saat: null, woche: NaN, indexK: 0 };
     function meerIndexK(saat, jahr) {
         var wo = Math.floor(jahr * MEER_FERNE.wochen);
