@@ -1276,9 +1276,21 @@ async function starte() {
                             }
                             r.state.playerMesh.position.set(x, dach ? dach + AnazhRealm.PLAYER_FOOT_OFFSET : r._voxelSurfaceY(x, z) + 1.8, z);
                             takte += await __weltStehtNach(takt);
-                            // der Träger der Kapsel (`_stepCharacter`): steht der Spieler auf dem Bau in der Höhe des Dachs?
-                            if (dach && !(r.state._kapselStruktur && Math.abs(r.state._kapselTraegerY - dach) < 0.5))
-                                throw new Error(`Messort ${o.ort}: kein Dach bei ${dach} m (Träger ${r.state._kapselTraegerY})`);
+                            // der Träger der Kapsel (`_stepCharacter`): steht der Spieler auf dem Bau in der Höhe des Dachs? DAS DACH WARTET
+                            // AUF SEINEN TRÄGER im Takt der Welt (4.12. c9120327: der Spieler fiel durch den Turm auf den Grund, Träger 116,15,
+                            // ohne Struktur — die Kiste des Dachs stand noch nicht): bis sie trägt, tritt er je Takt neu auf die Höhe des Dachs;
+                            // trägt sie nie, wirft der Deckel beim Namen
+                            if (dach)
+                                takte += await __gebautNach(`Messort ${o.ort}: das Dach bei ${dach} m`, {
+                                    fertig: () => {
+                                        const ja = !!r.state._kapselStruktur && Math.abs(r.state._kapselTraegerY - dach) < 0.5;
+                                        if (!ja) r.state.playerMesh.position.set(x, dach + AnazhRealm.PLAYER_FOOT_OFFSET, z);
+                                        return ja;
+                                    },
+                                    takt,
+                                    max: 1800,
+                                    warum: () => `kein Dach bei ${dach} m (Träger ${r.state._kapselTraegerY}, Struktur ${!!r.state._kapselStruktur})`,
+                                });
                         }
                     }
                 } finally {
@@ -2315,7 +2327,9 @@ async function starte() {
     const tuer = { nr: 0, halter: null, reihe: [], je: new Map() };
     const TUER_FREI = new Set(["/akt", "/stop"]);
     // die Akte, die ihren Rufer nicht überleben (unten, KEIN AKT ÜBERLEBT SEINEN RUFER): 4 s Gnade, der Abbruch antwortet binnen 1 s
-    const [VERWAIST_WEG, VERWAIST_MS] = [/^\/(bild|tausch)\b/, 4000];
+    // AUCH DER EVAL (koordinator, 4.12. 02:25 am Meister): Akt 185 (holz · eval) hielt die Tür 369 s nach dem Tod seines Rufers — ein
+    // Versprechen in der Seite, das nie endet; zwei Macher standen dahinter, die Welt brauchte den Neustart. Der Umzug bleibt ausgenommen
+    const [VERWAIST_WEG, VERWAIST_MS] = [/^\/(bild|tausch|eval)\b/, 4000];
     // die Wege, die die Welt umziehen: ihr Rufer bricht sie nie ab (unten, DER UMZUG LÄUFT ZU ENDE)
     const UMZUG_WEG = /^\/(umstellen|reload)\b/;
     // ein Tausch merkt sich die Fassung, die der Server der Seite JETZT trägt (git-Prüfsumme, Zeilenenden wie der Baum), und den Kopf;
