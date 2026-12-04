@@ -68,8 +68,13 @@
         // 15–30 Tagen steht der Aufwuchs (Univ. Nebraska CropWatch 2019: Stoppel 15–30 Tage nach der Ernte spritzen, wenn Ausfall-
         // weizen und Kraut aufgelaufen sind), nach 6–8 Wochen ist die Saat am Boden aufgelaufen oder tot (top agrar: > 90 % der
         // Samen nicht mehr keimfähig); das Band [15, 56] Tage trägt den Anteil 0 → 1 des Grüns zwischen den Halmen der Stoppel,
-        // ebenso auf der Brache nach ihrem Umbruch (der gewendete Grund lässt Kraut und Ausfallkorn auflaufen)
-        zelgenJahr: Object.freeze({ weideBis: 59, winterSaat: 156, stoppelGruen: Object.freeze([15, 56]) }),
+        // ebenso auf der Brache nach ihrem Umbruch (der gewendete Grund lässt Kraut und Ausfallkorn auflaufen).
+        // DER GRAD DES GRÜNS (`gruenDeckung`, flur7): der Aufwuchs deckt nie den ganzen Grund — die selbstbegrünte Brache nach der
+        // Ernte trägt 32 % Deckung an Kraut (Moreby & Southway 2000, 30 Höfe Südengland, Quadrate 0,25 m²: 32 % gegen 3 % im
+        // Weizen), das Ausfallkorn bis 40 % im ersten Jahr (Garden Organic, Volunteer cereals) — das Band [0,32; 0,40], seine Mitte
+        // 0,36 trägt die Stoppelweide, die Brache nach dem Umbruch und die Weide der Brache (die Brache ist die Stoppel des Vorjahrs,
+        // über den Winter beweidet). Bis hier sprang das Grün auf volle Deckung: die Weide lag als satter Teppich
+        zelgenJahr: Object.freeze({ weideBis: 59, winterSaat: 156, stoppelGruen: Object.freeze([15, 56]), gruenDeckung: 0.36 }),
         // DER PFLUG QUER ZUM HANG (USDA NRCS, Conservation Practice Standard 330 „Contour Farming“, 2017: wirksam auf 2–10 %
         // Gefälle): ab 2 % liegt der Streifen längs der Höhenlinie
         konturHang: 0.02,
@@ -143,18 +148,20 @@
     // tage (die Tage des Stands nach der Saat seiner Frucht, phyto `ackerStand`; 0 der umgebrochene Acker; null die Weide) }. Die
     // Winterfrucht steht die Tage seit ihrer Saat zu Michaeli (`winterSaat`): auf der Brache ab Michaeli t − winterSaat, im Jahr
     // ihrer Rolle jahrTage − winterSaat + t (stetig über den Wechsel der Rolle; ihr eigener Stand trägt die Winterruhe und fällt
-    // zu Jakobi). `ernte` (optional, phyto `ACKER_GESETZ` ernteTag je Frucht: { sommer, winter }) trägt `gruen` 0 … 1: das Grün
-    // der Stoppelweide nach der Ernte ihrer Frucht und der Brache nach dem Umbruch (`zelgenJahr.stoppelGruen`; die Weide der
-    // Brache 1, der bestellte Acker 0).
+    // zu Jakobi). `ernte` (optional, phyto `ACKER_GESETZ` ernteTag je Frucht: { sommer, winter }) trägt `gruen` 0 … `gruenDeckung`:
+    // der Anteil des Grunds, den das Grün der Stoppelweide nach der Ernte ihrer Frucht und der Brache nach dem Umbruch deckt
+    // (`zelgenJahr.stoppelGruen` die Zeit, `gruenDeckung` der Grad; die Weide der Brache `gruenDeckung`, der bestellte Acker 0) —
+    // dort trägt der Grund Halm (der Wirt: die Wiese weicht nur dem Rest, `_ackerGrund`).
     // Leser: der Wirt (der Boden-Stoff der Flur und der Körper des Ackers, `_zelgenTakt`).
     function flurZelge(zelge, jahr, t, jahrTage, ernte) {
         var Z = FLUR_GESETZ.zelgenJahr,
             n = FLUR_GESETZ.zelgen,
             rolle = ["brache", "winter", "sommer"][((((zelge + jahr) % n) + n) % n) % 3];
-        // der Aufwuchs `d` Tage nach dem Öffnen des Bodens (die Ernte, der Umbruch der Brache): 0 … 1 im Band `stoppelGruen`
+        // der Aufwuchs `d` Tage nach dem Öffnen des Bodens (die Ernte, der Umbruch der Brache): 0 … `gruenDeckung` im Band
+        // `stoppelGruen`
         var auf = function (d) {
             var G = Z.stoppelGruen;
-            return Math.max(0, Math.min(1, (d - G[0]) / (G[1] - G[0])));
+            return Z.gruenDeckung * Math.max(0, Math.min(1, (d - G[0]) / (G[1] - G[0])));
         };
         var aus = function (frucht, weide, tage, gruen) {
             return { rolle: rolle, frucht: frucht, weide: weide, tage: tage, gruen: gruen };
@@ -165,7 +172,7 @@
         };
         if (rolle === "sommer") return stoppel("sommer", t);
         if (rolle === "winter") return stoppel("winter", jahrTage - Z.winterSaat + t);
-        if (t < Z.weideBis) return aus("winter", true, null, 1);
+        if (t < Z.weideBis) return aus("winter", true, null, Z.gruenDeckung);
         // die Brache nach dem Umbruch zu Johanni: das Kraut läuft auf dem gewendeten Grund auf (dasselbe Band), bis die
         // Saatfurche zu Michaeli ihn für die Winterfrucht wendet
         if (t < Z.winterSaat) return aus("winter", false, 0, ernte ? auf(t - Z.weideBis) : 0);

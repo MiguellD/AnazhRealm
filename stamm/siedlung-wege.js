@@ -878,6 +878,11 @@ class AnazhRealm_siedlung_wege {
             kz = { co, si, eu: f.ex + ri, ev: f.ez + ri };
             [hx, hz] = [Math.abs(co) * kz.eu + Math.abs(si) * kz.ev, Math.abs(si) * kz.eu + Math.abs(co) * kz.ev];
         }
+        // DER KREIS MALT NUR SEINE SEHNE (flur7, die Weide der Gemarkung: ein Segment ohne Länge): je Zeile die Texel in seinem
+        // Radius samt Rand, innerhalb des vollen Kerns (Abstand < halb − rand) das Gewicht 1 ohne Probe — die Kosten tragen die
+        // Texel der Fläche, nie ihr Quadrat
+        const kr = f.typ === "segment" && f.ax === f.bx && f.az === f.bz && !kz ? f.halb + rest : 0;
+        const kern = kr ? Math.max(0, f.halb - rand) : 0;
         const minX = Math.min(f.ax, f.bx) - hx;
         const maxX = Math.max(f.ax, f.bx) + hx;
         const minZ = Math.min(f.az, f.bz) - hz;
@@ -926,9 +931,40 @@ class AnazhRealm_siedlung_wege {
                 ia = Math.max(i0, Math.floor((f.ax + lo - x0w) / t - 0.5) - 1);
                 ib = Math.min(i1, Math.ceil((f.ax + hi - x0w) / t - 0.5) + 1);
             }
+            // der Kreis: seine Sehne samt Rand [ia, ib], der volle Kern [ka, kb] (Abstand < halb − rand: das Gewicht 1) — trägt er
+            // Rasen (Kanal 0 −), malt der Kern in EINEM Lauf ohne Probe (je Texel die Regel des Rasens: nur wo keine Erde liegt, das
+            // Stärkere), Rand und jede andere Art durch die Probe
+            let [ka, kb] = [ib + 1, ib];
+            if (kr) {
+                const rz = pz - f.az;
+                const w2 = kr * kr - rz * rz;
+                if (!(w2 > 0)) continue;
+                const w = Math.sqrt(w2);
+                ia = Math.max(i0, Math.floor((f.ax - w - x0w) / t - 0.5) - 1);
+                ib = Math.min(i1, Math.ceil((f.ax + w - x0w) / t - 0.5) + 1);
+                const wk2 = kern * kern - rz * rz;
+                if (wk2 > 0) {
+                    const wk = Math.sqrt(wk2);
+                    const innen = (i) => (x0w + (i + 0.5) * t - f.ax) ** 2 < wk2;
+                    ka = Math.max(ia, Math.ceil((f.ax - wk - x0w) / t - 0.5));
+                    kb = Math.min(ib, Math.floor((f.ax + wk - x0w) / t - 0.5));
+                    while (ka <= kb && !innen(ka)) ka++;
+                    while (kb >= ka && !innen(kb)) kb--;
+                }
+            }
+            const rasenLauf = kr && f.kanal === 0 && wert < 0 && ka <= kb;
             for (let i = ia; i <= ib; i++) {
+                if (rasenLauf && i === ka) {
+                    const v = Math.round(voll) * wert;
+                    for (let k = (j * N + ka) * KN, e = (j * N + kb) * KN; k <= e; k += KN) {
+                        const alt = daten[k] - nul;
+                        if (alt <= 0 && v < alt) daten[k] = v + nul;
+                    }
+                    i = kb;
+                    continue;
+                }
                 const px = x0w + (i + 0.5) * t;
-                const q = AnazhRealm._wegeFormGewicht(f, px, pz, rand, aussen);
+                const q = i >= ka && i <= kb ? 1 : AnazhRealm._wegeFormGewicht(f, px, pz, rand, aussen);
                 if (!(q > 0)) continue;
                 const k0 = (j * N + i) * KN;
                 if (zk > 0) {
@@ -1270,11 +1306,12 @@ class AnazhRealm_siedlung_wege {
 
     // DER BELAG an (x, z) — bilinear aus DENSELBEN Bytes, die der Boden-Shader liest: die NAH-Stufe innerhalb ihrer Grenze
     // (`_wegeStufeNah`), sonst die FERN-Stufe; je Kanal das Vorzeichen gefiltert, dann geteilt wie im Shader (`_wegeBodenFarbe`,
-    // `WEGE_KARTE.belag`). `aus` (optional) trägt erde · rasen · acker · pflaster · fahr (0 … 1). → der getretene Grund (Erde + Pflaster,
+    // `WEGE_KARTE.belag`). `aus` (optional) trägt erde · rasen · acker · pflaster · fahr (0 … 1) und das Gewicht der Zelgen 0 und 1
+    // (`zelge0`, `zelge1`: B, A der Karte, `_wegeKarteMale`). → der getretene Grund (Erde + Pflaster,
     // höchstens 1). Leser: das Pfad-Feld der Wiese und der Streu (`_wegeFeldAt`) und der gezeichnete Boden (`_bodenSichtAt`: der
     // Rasen grünt, das Pflaster deckt).
     _wegeBelagAt(x, z, aus) {
-        if (aus) aus.erde = aus.rasen = aus.acker = aus.pflaster = 0;
+        if (aus) aus.erde = aus.rasen = aus.acker = aus.pflaster = aus.zelge0 = aus.zelge1 = 0;
         const wk = this.state.wegeKarte;
         if (!wk) return 0;
         const [nah, fern] = wk.stufen;
@@ -1312,6 +1349,7 @@ class AnazhRealm_siedlung_wege {
             aus.acker = gk > 0 ? gk : 0;
             aus.pflaster = pflaster;
             aus.fahr = stein > G ? (stein - G) / (1 - G) : 0;
+            if (aus.acker > 0) [aus.zelge0, aus.zelge1] = [bi(2), bi(3)];
         }
         // DAS PFLASTER HAT EINE KANTE (w28-weg-koerper): der Boden zeichnet es ab der halben Deckung ganz (`_wegeBodenFarbe`, die
         // Reihe seiner Randsteine) — ab dort steht kein Halm. Bis hier lichtete die Wiese über den weichen Rand (±randM) nur
@@ -3579,6 +3617,8 @@ class AnazhRealm_siedlung_wege {
             // in der Form-Liste seines Plans in der Wege-Karte (`box.aecker`, gelesen über `_aecker`) und fällt mit ihr
             (box.aecker || (box.aecker = [])).push({ x: wx, z: wz, phi: fd.phi || 0, ex: fd.ex, ez: fd.ez, zelge: fd.zelge }); // prettier-ignore
         }
+        const weide = this._gemarkungWeide(plan, origin, box.aecker);
+        if (weide) form(weide);
         if (plan.flur && key) this._flurSprosse(plan, origin, key, box); // die Flur des Orts nennt ihre Sprosse (mensch.nahrung.flur S2)
         if (key) this._gartenSprosse(plan, origin, key); // der Garten des Orts nennt seine (mensch.nahrung.jenseits S1)
         if (key && Array.isArray(plan.slots)) {
@@ -3891,22 +3931,39 @@ class AnazhRealm_siedlung_wege {
     _ackerAt(x, z, lokal) {
         for (const a of this._aecker()) {
             const [u, v] = AnazhRealm._ackerLage(a, x, z);
-            if (Math.abs(u) > a.ex || Math.abs(v) > a.ez || !this._ackerGrund(x, z)) continue; // auf Belag kein Acker
+            if (Math.abs(u) > a.ex || Math.abs(v) > a.ez || !this._ackerFlaeche(x, z)) continue; // auf Belag kein Acker
             if (lokal) [lokal.u, lokal.v] = [u, v];
             return a;
         }
         return null;
     }
 
-    // DER GRUND DES ACKERS (acker-kette 2): trägt (x, z) den gemalten Acker ab der halben Deckung (`_wegeBelagAt` Kanal acker —
-    // dieselben Bytes, die der Boden-Stoff als feuchte Erde zeichnet, `ACKER_KOERPER.wieseWeicht`)? Der Acker ist ein Grundriss der
-    // Natur-Wand: die Nah-Wiese (`_wieseGrund`, die Ferne mit ihr) und die Nah-Streu (`_nahStreuKachel`) tragen auf ihm nichts,
-    // die Würfe des Felds weichen ihm schon über `_imGrundriss` („weg"). Fällt der Acker aus der Karte, wächst beides zurück
-    // (dieselbe Räumung wie jede Fläche, `_nahWieseNeuIn`). Bis hier standen 224 Büschel und 3 Pflanzen im Acker der Station.
-    _ackerGrund(x, z) {
-        const B = this._ackerGrundAus || (this._ackerGrundAus = {});
+    // DIE FLÄCHE DES ACKERS (acker-kette 2): trägt (x, z) den gemalten Acker ab der halben Deckung (`_wegeBelagAt` Kanal acker —
+    // dieselben Bytes, die der Boden-Stoff als feuchte Erde zeichnet, `ACKER_KOERPER.wieseWeicht`)? Leser: das Bestellen
+    // (`_ackerAt`) und der Körper des Ackers (`_ackerKoerperTakt`: Kamm und Frucht nur auf ihr). `B` (optional) trägt den Belag.
+    _ackerFlaeche(x, z, B = this._ackerGrundAus || (this._ackerGrundAus = {})) {
         this._wegeBelagAt(x, z, B);
         return B.acker >= AnazhRealm.ACKER_KOERPER.wieseWeicht;
+    }
+    // DER GRUND DES ACKERS: weicht ihm an (x, z) die Natur? Der bestellte Acker ist ein Grundriss der Natur-Wand: die Nah-Wiese
+    // (`_wieseGrund`, die Ferne mit ihr) und die Nah-Streu (`_nahStreuKachel`) tragen auf ihm nichts, die Würfe des Felds weichen
+    // ihm schon über `_imGrundriss` („weg"). Fällt der Acker aus der Karte, wächst beides zurück (dieselbe Räumung wie jede
+    // Fläche, `_nahWieseNeuIn`). Bis acker-kette 2 standen 224 Büschel und 3 Pflanzen im Acker der Station.
+    // DIE GRÜNE ZELGE TRÄGT HALM (flur7, fachwerk `flurZelge` gruen): auf der Stoppelweide, der Brache nach dem Umbruch und der
+    // Weide der Brache deckt der Aufwuchs den Anteil `gruen` des Grunds — dort weicht die Natur nicht, sie steht auf genau diesem
+    // Anteil (die Ordnung der Wiese `_wieseOrdnung` unter dem Grün der Zelge, je Zelge ihr Gewicht im Texel wie im Boden-Stoff
+    // `_wegeBodenFarbe`, das Grün dieselbe Zahl, mit der er nah die Decke malt: `wk.zelgen.deck[k].x`). Bis hier wich die Nah-Wiese
+    // JEDEM gemalten Acker: die begrünte Stoppel und die Weide lagen als flache Teppiche ohne einen Halm.
+    _ackerGrund(x, z) {
+        const B = this._ackerGrundAus || (this._ackerGrundAus = {});
+        if (!this._ackerFlaeche(x, z, B)) return false;
+        const Z = this.state.wegeKarte.zelgen;
+        const z0 = Math.min(1, B.zelge0 / B.acker);
+        const z1 = Math.min(1, B.zelge1 / B.acker);
+        const zs = Math.max(1, z0 + z1);
+        const g =
+            (z0 / zs) * Z.deck[0].value.x + (z1 / zs) * Z.deck[1].value.x + (1 - (z0 + z1) / zs) * Z.deck[2].value.x;
+        return !(g > 0) || AnazhRealm._wieseOrdnung(x, z) >= g;
     }
 
     // DAS BESTELLEN (mensch.nahrung hand S2, das Verb der Klick-Kette nach der Mühe des Grabens, kampf `tryMouseBreak`): ein Hieb
@@ -4010,36 +4067,98 @@ class AnazhRealm_siedlung_wege {
         const wg = AnazhRealm.WIESEN_GRUND.farbe;
         const AG = P.ACKER_GESETZ;
         const ernte = { sommer: AG.frucht.ernteTag, winter: AG.winter.ernteTag };
-        return [0, 1, 2].map((k) => {
+        const aus = [0, 1, 2].map((k) => {
             const r = FC.flurZelge(k, jahr, dorf, jahrTage, ernte);
             const stand = r.weide ? null : P.ackerStand(r.tage, r.frucht === "winter" ? AG.winter : undefined);
-            // DIE STOPPELWEIDE (fachwerk `flurZelge` gruen): zwischen den Halmen der Stoppel deckt das Grün des Aufwuchses den
-            // Grund (nah unter dem Körper wie fern), seine Farbe die der Wiese — die Decke der Stoppel steigt mit ihm auf 1, ihre
-            // Farbe mischt Stroh und Grün nach ihrer Fläche. Bis hier lag die Stoppel bis zum nächsten Umbruch zu 65 % als nackte
-            // Erde (Debaunert im Herbst: zwei Drittel der Flur braun)
-            const g = stand ? r.gruen || 0 : 1;
+            // DIE STOPPELWEIDE (fachwerk `flurZelge` gruen): zwischen den Halmen der Stoppel deckt das Grün des Aufwuchses seinen
+            // Anteil des Grunds (nah unter dem Körper wie fern), seine Farbe die der Wiese — die Decke der Stoppel steigt mit ihm, ihre
+            // Farbe mischt Stroh und Grün nach ihrer Fläche; die Weide der Brache trägt kein Stroh, nur ihr Grün über der Erde (flur7:
+            // bis hier deckte sie den Grund ganz). Bis f00e84c7 lag die Stoppel bis zum nächsten Umbruch zu 65 % als nackte Erde
+            const g = r.gruen || 0;
             if (wk && wk.zelgen) {
                 const s = stand ? AnazhRealm._srgbHexLinear(stand.farbe) : wg;
-                const d = stand ? stand.deckung : 1;
+                const d = stand ? stand.deckung : 0;
                 const dg = d + (1 - d) * g;
                 const c = [0, 1, 2].map((i) => (s[i] * d + wg[i] * (dg - d)) / Math.max(1e-6, dg));
                 wk.zelgen.farbe[k].value.set(c[0], c[1], c[2]);
-                wk.zelgen.deck[k].value.set(stand ? g : 1, dg);
+                wk.zelgen.deck[k].value.set(g, dg);
             }
             return { rolle: r.rolle, weide: r.weide, gruen: g, stand, jahr };
         });
+        // DAS GRÜN TRÄGT HALM (`_ackerGrund`): ändert sich der Grad einer Zelge um ein Sechzehntel, wirft die Wiese über den Äckern
+        // neu — die Änderung trägt die Kosten, nie der Takt
+        const wurf = aus.map((z) => Math.round(z.gruen * 16)).join(",");
+        if (wk && wk.zelgen && wk.zelgen.wurf !== wurf) {
+            wk.zelgen.wurf = wurf;
+            for (const b of wk.siedlungen) if (b.aecker) this._nahWieseNeuIn(b.x0, b.z0, b.x1, b.z1);
+        }
+        return aus;
     }
     // DER FADEN DES ACKER-KÖRPERS (`STAMM_FAEDEN._ackerKoerperTakt`, flur3): was der Takt gebaut hat, sind zwei Pools der Kiste
     // (`_ackerPoolFuellen`) — ihre Hülle und ihr Stoff tragen kein Gesetz des Buchs, ihre Instanzen legt der Takt je Schlüssel neu.
     // Der Faden löscht Schlüssel und Takt: der nächste Takt legt Kamm und Frucht nach dem Gesetz von jetzt in dieselben Pools, der
     // Acker kommt am Ort neu an. → 1 mit Körper, sonst 0. Bis hier trug der Takt keinen Faden: jeder Tausch von siedlung-wege.js,
     // der `_ackerKoerperTakt` änderte, lud jede offene Welt neu (Banner „geänderte Bauer ohne Faden“, Meister 4.12.)
+    // DIE WEIDE DER GEMARKUNG kommt mit ihm am Ort neu an (`_gemarkungNeu`): jede Siedlung der Karte legt ihren Kreis aus dem
+    // Gesetz von jetzt — ein Tausch, der die Flur ändert, sieht ihren Grund im selben Zug.
     _ackerKoerperFaden() {
+        const g = this._gemarkungNeu();
         const K = this.state.ackerKoerper;
-        if (!K) return 0;
+        if (!K) return g ? 1 : 0;
         K.schluessel = null;
         K.takt = null;
         return 1;
+    }
+    // DER GRUND DER GEMARKUNG IST WEIDE (flur7, die Allmende): was der Ort bewohnt und bestellt — der Grund zwischen seinen
+    // Häusern, um Platz und Gassen, der Anger und das Land zwischen und um die Streifen seiner Flur bis zum fernsten (`reich`: das
+    // fernste Haus samt 16 m wie die Ort-Wahl, der fernste Acker, der liegt — `aecker` in Welt-Lage) —, trägt den Rasen des
+    // Gras-Gesetzes wie das Feld des Genesis-Orts (w28-stadt-grund): Gasse, Vorplatz und Pflaster liegen darüber (die positive Art
+    // schlägt die negative), der Acker in seinem eigenen Kanal, die Natur-Wand liest ihn nicht (`sperr` −∞: Wald und Hof-Baum
+    // stehen, unter ihren Kronen die Streu), der Wuchs des Orts trägt seinen Anteil (ein Klima ohne Gräser: kein Kreis). Das Land
+    // eines Dorfs ist Acker 35 %, Weide und Wiese 25 %, Wald 15 % (Domesday 1086, `FLUR_GESETZ.anteilAcker`) — nie nackter Fels:
+    // die beweidete Narbe deckt ihren Grund zu 81–95 % (NRCS Pasture Condition Score Sheet, „live plant cover“ Stufe 4, über 95 %
+    // Stufe 5), die Dichte trägt das Gesetz der Wiese. EIN Kreis je Ort (ein Segment ohne Länge: der Maler malt je Zeile nur seine
+    // Sehne, `_wegeKarteMale`). Bis hier lag der Grund, wo das Feld der Welt kein Leben trägt (`worldFieldAt` lebendig < 0,25:
+    // der Stein der Palette, die Flecken der Magie), grauviolett und ohne Halm unter Dorf und Flur — am Dorf −1168/−652 52,5 % des
+    // Grunds im Kreis von 90 m. Nur ein Plan mit Flur trägt eine Gemarkung (fachwerk `flurPlan`, `plan.flur`): die Kachel einer
+    // Stadt, die Naht eines Netzes, der Akt einer Fläche malen keinen Kreis. → die Form oder null.
+    _gemarkungWeide(plan, origin, aecker) {
+        if (!plan || !plan.flur || !origin || !Number.isFinite(origin.x) || !Number.isFinite(origin.z)) return null;
+        let reich = 0;
+        for (const s of plan.slots || []) reich = Math.max(reich, Math.hypot(s.x || 0, s.z || 0) + 16);
+        for (const a of aecker || []) reich = Math.max(reich, Math.hypot(a.x - origin.x, a.z - origin.z) + Math.hypot(a.ex, a.ez)); // prettier-ignore
+        const WO = this._gelaende().ort.wuchs;
+        const weide = WO.decke * WO.gras;
+        if (!(weide > 0 && reich > 0)) return null;
+        const B = AnazhRealm.WEGE_KARTE.belag.gras;
+        return { typ: "segment", kanal: B.kanal, wert: B.wert * weide, ax: origin.x, az: origin.z, bx: origin.x, bz: origin.z, halb: reich, sperr: -Infinity, gemarkung: true }; // prettier-ignore
+    }
+    // DIE GEMARKUNG AM ORT NEU (der Faden der Flur, `_ackerKoerperFaden`): je Siedlung der Karte mit Plan und Ort (`plan.ort`) fällt
+    // ihr alter Kreis, der neue tritt ans Ende ihrer Formen (die Hülle wächst mit, das Raster der Formen legt sich neu an), die
+    // Stufen malen ihre Flächen neu (`grundNeu`), die Wiese wirft über der Hülle neu. → die Zahl der Kreise.
+    _gemarkungNeu() {
+        const wk = this.state.wegeKarte;
+        if (!wk) return 0;
+        let n = 0;
+        for (const b of wk.siedlungen) {
+            if (!b.plan || !b.plan.ort || !b.formen) continue;
+            const neu = this._gemarkungWeide(b.plan, b.plan.ort, b.aecker);
+            const alt = b.formen.findIndex((f) => f.gemarkung);
+            if (!neu && alt < 0) continue;
+            if (alt >= 0) b.formen.splice(alt, 1);
+            if (neu) {
+                b.formen.push(neu);
+                b.x0 = Math.min(b.x0, neu.ax - neu.halb);
+                b.x1 = Math.max(b.x1, neu.ax + neu.halb);
+                b.z0 = Math.min(b.z0, neu.az - neu.halb);
+                b.z1 = Math.max(b.z1, neu.az + neu.halb);
+                n++;
+            }
+            [b.netz, b.netzN] = [null, 0];
+            this._nahWieseNeuIn(b.x0, b.z0, b.x1, b.z1);
+        }
+        for (const stufe of wk.stufen) if (stufe.zentriert) stufe.grundNeu = true;
+        return n;
     }
     _ackerKoerperTakt(p) {
         const st = this.state;
@@ -4122,7 +4241,7 @@ class AnazhRealm_siedlung_wege {
         };
         // EINE Strecke: ein Kamm von a nach b (Welt) — der gewendete Grund unter der Frucht
         const strecke = (ax, az, bx, bz, S, z) => {
-            if (!this._ackerGrund((ax + bx) / 2, (az + bz) / 2)) return void z.belag++;
+            if (!this._ackerFlaeche((ax + bx) / 2, (az + bz) / 2)) return void z.belag++;
             const ziel = sehne(ax, az, bx, bz);
             if (!ziel) return void K.fehlt++;
             // der Kamm (seine Sohle `sohleM` im Grund: die Strecke folgt der Sehne, der Boden dazwischen nicht)
@@ -4139,7 +4258,7 @@ class AnazhRealm_siedlung_wege {
         // Boden lag zwischen den Kämmen offen (frucht#1 R11 am e80f9c5d: 44 von 44 erkannt)
         // Der Fuß der Reihe: auf dem Kamm einer Hand (`kamm`) in seiner Mitte, auf dem Acker der Flur im Grund (seine Sohle)
         const halmStrecke = (ax, az, bx, bz, S, z, k, kamm) => {
-            if (!this._ackerGrund((ax + bx) / 2, (az + bz) / 2)) return void z.belag++;
+            if (!this._ackerFlaeche((ax + bx) / 2, (az + bz) / 2)) return void z.belag++;
             const ziel = sehne(ax, az, bx, bz);
             if (!ziel) return void K.fehlt++;
             const lin = AnazhRealm._srgbHexLinear(S.farbe);
