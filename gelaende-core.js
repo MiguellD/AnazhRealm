@@ -1165,16 +1165,17 @@
         return out;
     }
     // DIE SOHLE DES FLIESSENDEN WASSERS (karte2.planet.relief.boden#2) → [0, 1]: der Anteil des Sediments am Grund in der Höhe
-    // `ueber` (m, negativ unter dem Fluss-Spiegel) — voll ab `vollM` unter dem Spiegel. Das strömende Wasser hält die Sohle offen:
+    // `ueber` (m, negativ unter dem Fluss-Spiegel) — voll unter der Mittelwasser-Linie (`linieM`). Das strömende Wasser hält die Sohle offen:
     // unter der Mittelwasser-Linie wurzelt keine Landpflanze (Ellenberg & Leuschner 2010, die Zonierung des Ufers: die Linie des
     // mittleren Wasserstands ist die untere Grenze der Landvegetation), die Sohle ist ihr Korn. Bis hier trug der Fluss die
     // Rampe des stehenden Wassers (voll ab 4 m): unter dem Bach des Messorts `ufer` (0,6 m tief) lag zu 99,8 % Wiese. Leser:
     // Schlick und Korn der Sohle in `_bodenFarbeAt` und voxel-worker `bodenFarbe` (je Fluss-Bezug, die Ferne je Segment).
-    const SOHLE = Object.freeze({ vollM: 0.3 });
+    // DIE SOHLE SCHLÄGT AN DER LINIE UM (omen-b 4.12., der Bach ist Gras): die Quelle oben setzt die Grenze der Landvegetation AUF die
+    // Mittelwasser-Linie — kein Band darunter. Bis hier lief die Rampe bis 0,3 m unter den Spiegel: am Bach der Mühle (Fresnid, Messung des Koordinators) lagen 27 von 65
+    // Bett-Punkten flacher, ihr Grund mischte die Wiese, das Bett las im Bild als Gras.
+    const SOHLE = Object.freeze({ linieM: 0 });
     function flussSohle(ueber) {
-        let t = ueber / -SOHLE.vollM;
-        t = t < 0 ? 0 : t > 1 ? 1 : t;
-        return t * t * (3 - 2 * t);
+        return ueber < SOHLE.linieM ? 1 : 0;
     }
 
     // DIE ART EINES GEWÄSSERS (w13-bach-klar) — die EINE Quelle: stehendes Wasser (See, Teich, Meer, die Flut des Automaten)
@@ -7194,6 +7195,18 @@
         }
         return { schutt: SW, feuchte: fe, moos };
     }
+    // KEIN MOOS AUF DER SOHLE (omen-b 4.12., der Bach ist Gras): das Moos der Erde ist eine Landpflanze — unter der Mittelwasser-Linie
+    // wurzelt keine (Ellenberg & Leuschner 2010, `flussSohle`); wo der Fluss den Grund trägt, deckt sein Korn ihn, nie das Moos. → der
+    // Anteil, den das Moos am Punkt behält: 1 − Kronen-Blende × Sohle (dasselbe Gewicht wie das Korn der Sohle in `_bodenFarbeAt`).
+    // Bis hier deckte das Moos die nasseste Erde am dichtesten — das Bett des Bachs an der Mühle von Fresnid lag grün unter dem Spiegel.
+    const _moosSohleAus = { see: 0, fluss: null, ufer: 0 };
+    function moosUeberSohle(L, x, y, z) {
+        _moosSohleAus.fluss = null;
+        _moosSohleAus.ufer = 0;
+        uferSpiegel(L, x, z, _moosSohleAus);
+        if (_moosSohleAus.fluss === null || !(_moosSohleAus.ufer > 0)) return 1;
+        return 1 - _moosSohleAus.ufer * flussSohle(y - _moosSohleAus.fluss);
+    }
     // Das Moos der Erde eines Netzes (aus `felsStoff`): C ← Moos nach `moosDeckung` je Vertex unter dem Himmel (H ≥ 1). Die Feuchte
     // liest `feuchte(x, z, y)` auf dem Gitter über den Vertices (höchstens `MOOS.gitterMax`² Rufe), bilinear. → die Zahl der Vertices
     // mit Moos.
@@ -7242,7 +7255,12 @@
             const b = F[(iv + 1) * nx + iu] + (F[(iv + 1) * nx + iu + 1] - F[(iv + 1) * nx + iu]) * fu;
             const md = moosDeckung(a + (b - a) * fv, km, -N[3 * i + 2], ny);
             if (!(md > 0)) continue;
-            const wm = FELS.moosDeckung * moosFleck(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda) * md;
+            const wm =
+                FELS.moosDeckung *
+                moosFleck(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda) *
+                md *
+                moosUeberSohle(L, P[3 * i], P[3 * i + 1], P[3 * i + 2]);
+            if (!(wm > 0)) continue;
             C[3 * i] += (M[0] - C[3 * i]) * wm;
             C[3 * i + 1] += (M[1] - C[3 * i + 1]) * wm;
             C[3 * i + 2] += (M[2] - C[3 * i + 2]) * wm;
@@ -7378,7 +7396,10 @@
         const km = moosKlima(L);
         const fe = feuchte(x, z, y);
         const md = moosDeckung(fe, km, nz < 0 ? -nz : 0, ny);
-        const wm = md > 0 ? FELS.moosDeckung * moosFleck(x, y, z, traegt(MOOS.lambda, o.fuss), MOOS.lambda) * md : 0;
+        const wm =
+            md > 0
+                ? FELS.moosDeckung * moosFleck(x, y, z, traegt(MOOS.lambda, o.fuss), MOOS.lambda) * md * moosUeberSohle(L, x, y, z)
+                : 0;
         if (wm > 0) {
             const M = FELS.moos;
             C[0] += (M[0] - C[0]) * wm;
