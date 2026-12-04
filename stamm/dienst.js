@@ -2531,4 +2531,6 @@ AnazhRealm.SPROSSE_RICHTER = Object.freeze({
     "mensch.geist.tag S2": "1280b0e21930",
     // „Anteil im Spiel 5–15 %“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesSpielAnteil`)
     "mensch.kopplung.sport S1": "9635b991bc91",
+    // „≥ 30 % der Gläubigen im Kultbau; Festtag ≥ 3× Werktag“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesGottesdienstZahl`)
+    "mensch.kultur.glaube S1": "46d881101c6a",
 });
