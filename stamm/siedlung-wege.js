@@ -3401,6 +3401,7 @@ class AnazhRealm_siedlung_wege {
             (box.aecker || (box.aecker = [])).push({ x: wx, z: wz, phi: fd.phi || 0, ex: fd.ex, ez: fd.ez, zelge: fd.zelge }); // prettier-ignore
         }
         if (plan.flur && key) this._flurSprosse(plan, origin, key, box); // die Flur des Orts nennt ihre Sprosse (mensch.nahrung.flur S2)
+        if (key) this._gartenSprosse(plan, origin, key); // der Garten des Orts nennt seine (mensch.nahrung.jenseits S1)
         if (box.formen.length) {
             wk.raeumen.push(box); // was schon auf Weg, Platz und Acker wuchs, räumt der Takt (`_wegeRaeumen`)
             this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1); // die Natur-Wand kennt die neue Fläche (`_aufWeg`)
@@ -3584,7 +3585,9 @@ class AnazhRealm_siedlung_wege {
         // DER SCHLECHTESTE ORT DER WELT (Koordinator 4.12.: „ein bequemer Ort darf nie buchen“): die Flur jedes Orts steht an der
         // Form-Liste seines Plans (`box.flur`, sie fällt mit ihr); die Zeile nennt den größten Abstand über ALLE Orte, die die Welt
         // gerade trägt, und schweigt, solange weniger als drei gelesen sind
-        if (box) box.flur = { key, ks, m2, aecker: liegt.length, hoefe: F.hoefe, sollM2: F.sollM2, landM2: F.landM2, terrassen: F.terrassen }; // prettier-ignore
+        // EIN ORT OHNE FLUR IST KEINE FLUR (Nachwache 4.12.: KS 1 „keine Flur oder ein Akt“): ein Plan ohne Parzelle (die Stadt eines
+        // Akts, der Weiler ohne Land) steht nicht in der Reihe — ein Plan MIT Parzellen, von denen keine liegt, steht mit KS 1 darin
+        if (box && (plan.felder || []).length) box.flur = { key, ks, m2, aecker: liegt.length, hoefe: F.hoefe, sollM2: F.sollM2, landM2: F.landM2, terrassen: F.terrassen }; // prettier-ignore
         const wk = this.state.wegeKarte;
         const orte = new Map();
         for (const b of wk ? wk.siedlungen : []) if (b.flur) orte.set(b.flur.key, b.flur);
@@ -3636,6 +3639,32 @@ class AnazhRealm_siedlung_wege {
                     steileGewanne: F.steileGewanne,
                 }
             );
+    }
+
+    // DIE SPROSSE DES GARTENS (Meisterkarte 2 mensch.nahrung.jenseits S1 „Gewächshaus und Garten im Ort … nur in passendem Klima“,
+    // das Wort des Buchs wörtlich): je Gärtnerei des Plans (die Rolle `gaertnerei`, STADT_GRAMMATIK) zwei Orte des Anbaus — die Beete
+    // vor der Front (im Freien) und das Glashaus am Giebel (unter Glas) —, und ob das Klima des Orts trägt, was dort wächst (fachwerk
+    // `gartenKlima`, die Früchte an ihrer Zeile im FAO-EcoCrop): das Beet trägt, wo eine Frucht im Freien wächst; das Glas, wo eine
+    // im Freien oder erst unter Glas wächst. Das Klima ist das der Welt am Grund des Orts (gelaende-core `temperaturFeld`: das Mittel
+    // des Jahrs − die Kühlung der Höhe, die halbe Spanne; der Regen des Orts `klimaHeute.niederschlagMm`).
+    _gartenSprosse(plan, origin, key) {
+        const gaerten = (plan.slots || []).filter((sl) => sl.rolle === "gaertnerei");
+        if (!gaerten.length) return;
+        const GC = globalThis.__gelaendeCore;
+        const L = this._gelaende();
+        const y = this.getTerrainHeightAt(origin.x, origin.z);
+        const F = GC.temperaturFeld(L, y);
+        const regen = L.ort.klimaHeute.niederschlagMm;
+        const k = globalThis.__fachwerkCore.gartenKlima(F.mittel - F.kuehlung, F.jahr.amp, regen);
+        const beet = k.freiland.length > 0;
+        const glas = beet || k.glas.length > 0;
+        this._sprosse(
+            "mensch.nahrung.jenseits",
+            1,
+            [{ wort: "anbau_in_ecocrop_klima_pct", wert: 50 * ((beet ? 1 : 0) + (glas ? 1 : 0)), richtung: "≥", soll: 100, einheit: "%" }], // prettier-ignore
+            key,
+            { gaertnereien: gaerten.length, mittelC: Math.round((F.mittel - F.kuehlung) * 10) / 10, ampK: Math.round(F.jahr.amp * 10) / 10, regenMm: regen, freiland: k.freiland, glas: k.glas, keine: k.keine } // prettier-ignore
+        );
     }
 
     // OB EIN ACKER LIEGT (das EINE Urteil des Wirts; Leser: das Register `_stlWegeBuild` und die Orte der Bewohner

@@ -16923,6 +16923,48 @@
         if (t < Z.winterSaat || !(jahrTage > Z.winterSaat)) return { rolle: rolle, weide: false, tage: 0 };
         return { rolle: rolle, weide: false, tage: (vor * (t - Z.winterSaat)) / (jahrTage - Z.winterSaat) };
     }
+    // DER GARTEN DES ORTS (Karte 2 mensch.nahrung.jenseits S1 „Gewächshaus und Garten im Ort … nur in passendem Klima“, rein): je
+    // Frucht des Gartens ihre Zeile im FAO-EcoCrop (Temperatur absolut `tmin`–`tmax`, Niederschlag des Jahrs `rmin`–`rmax` mm, die
+    // kürzeste Zeit vom Säen bis zur Ernte `tage`): Saubohne (Vicia faba, EcoCrop 2146: 5–32 °C, 250–2 600 mm, 100–150 d) und
+    // Grünkohl (Brassica oleracea var. acephala, EcoCrop 3867: 7–30 °C, 300–2 800 mm, 60–85 d). DAS GLAS (das ungeheizte Haus): am
+    // Tag 1–6 K, in der Nacht 0,5–1 K über der Luft draußen (Glashäuser in den Niederlanden und Japan, gemessen 1986) — das Mittel
+    // des Tags (3,5 + 0,75) / 2 = 2,1 K; unter Glas gießt der Gärtner (der Regen zählt dort nicht).
+    var GARTEN_GESETZ = Object.freeze({
+        frucht: Object.freeze({
+            saubohne: Object.freeze({ tmin: 5, tmax: 32, rmin: 250, rmax: 2600, tage: 100 }),
+            gruenkohl: Object.freeze({ tmin: 7, tmax: 30, rmin: 300, rmax: 2800, tage: 60 }),
+        }),
+        glasK: 2.1,
+    });
+    // DAS KLIMA DES GARTENS (rein, EcoCrop wie Hijmans' ECOCROP: eine Frucht wächst, wo eine Folge von Monaten, so lang wie ihre
+    // Zeit bis zur Ernte, jeden Monat im Band ihrer Temperatur liegt und das Jahr ihren Regen trägt): `mittelC` das Mittel des Jahrs
+    // am Ort, `ampK` die halbe Spanne Sommer − Winter, `regenMm` der Regen des Jahrs. → { freiland: [Früchte], glas: [Früchte, die
+    // erst unter Glas wachsen], keine: [Früchte, die nicht einmal unter Glas wachsen] }. Leser: der Wirt (`_gartenSprosse`).
+    function gartenKlima(mittelC, ampK, regenMm) {
+        var G = GARTEN_GESETZ,
+            aus = { freiland: [], glas: [], keine: [] };
+        var monat = [];
+        for (var k = 0; k < 12; k++) monat.push(mittelC + ampK * Math.cos((2 * Math.PI * (k + 0.5)) / 12));
+        var waechst = function (f, dK) {
+            var n = Math.ceil(f.tage / (365.25 / 12));
+            for (var a = 0; a < 12; a++) {
+                var ok = true;
+                for (var j = 0; j < n && ok; j++) {
+                    var t = monat[(a + j) % 12] + dK;
+                    ok = t >= f.tmin && t <= f.tmax;
+                }
+                if (ok) return true;
+            }
+            return false;
+        };
+        Object.keys(G.frucht).forEach(function (name) {
+            var f = G.frucht[name];
+            if (regenMm >= f.rmin && regenMm <= f.rmax && waechst(f, 0)) aus.freiland.push(name);
+            else if (waechst(f, G.glasK)) aus.glas.push(name);
+            else aus.keine.push(name);
+        });
+        return aus;
+    }
     function flurMass(felder) {
         var gew = [],
             bank = [],
@@ -20273,6 +20315,8 @@
         flurArbeit: flurArbeit, // mensch.nahrung.hand S3 — wer an welchem Acker arbeitet, am Tag seit der Saat (der Tag der Bewohner)
         flurErdbau: flurErdbau, // mensch.nahrung.erdbau S3 — die ebenen Bänke der Terrassen als Platten des Erdbaus (ortPlan)
         flurMass: flurMass, // die Form der Flur und ihr Maß (Gewann · Hang) — Leser: der Wirt `_flurSprosse`
+        GARTEN_GESETZ: GARTEN_GESETZ, // mensch.nahrung.jenseits S1 — die Früchte des Gartens im FAO-EcoCrop, das Glas
+        gartenKlima: gartenKlima, // was im Klima des Orts im Freien, unter Glas oder gar nicht wächst — Leser: der Wirt `_gartenSprosse`
         flurZelge: flurZelge, // die Rolle einer Zelge im Jahr (Brache · Winter- · Sommerfrucht) — Leser: der Wirt `_zelgenTakt`
         flurKS: flurKS, // mensch.nahrung.flur S2 — der KS-Abstand der Feldgrößen zum Vorbild (die Sprosse, gate:settlement AH)
         // klima-kontinent (stadtklima#1) — die Häuser als Rauigkeit und Kanal des Winds: das Netz der Schluchten je Plan, der Wind darin
