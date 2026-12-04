@@ -2520,4 +2520,8 @@ AnazhRealm.SPROSSE_RICHTER = Object.freeze({
     // „Saftmal aus → Bestäubung −≥ 30 %; N = 50 Saaten: bienenbestäubte Blüten mit Saftmal im Bienenspektrum ≥ 0,6“
     // (stamm/vegetation-streu.js `_saftmalSprosse`)
     "erleben.kopplung.wahrnehmung S3": "b61f152e3f46",
+    // „7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesAtus`)
+    "mensch.geist.tag S2": "1280b0e21930",
+    // „Anteil im Spiel 5–15 %“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesSpielAnteil`)
+    "mensch.kopplung.sport S1": "9635b991bc91",
 });

@@ -6054,6 +6054,22 @@
             // die Kategorie je Akt des Plans (der Weg zählt zum Akt an seinem Ziel, wie in Tafel 1)
             katVon: Object.freeze({ schlaf: "koerper", morgen: "koerper", ruhen: "koerper", mittag: "essen", essen: "essen", haushalt: "haushalt", einkauf: "einkauf", besorgen: "einkauf", pflege: "pflege", helfen: "helfen", arbeit: "arbeit", hilft: "arbeit", streife: "arbeit", jagd: "arbeit", fischfang: "arbeit", hieb: "arbeit", lernen: "lernen", andacht: "gemeinde", gemeinde: "gemeinde", besuch: "freizeit", abend: "freizeit", freizeit: "freizeit", spiel: "freizeit", wettkampf: "freizeit", zweikampf: "freizeit", brett: "freizeit", zuschauen: "freizeit", post: "post", sonst: "sonst" }), // prettier-ignore
         }),
+        // DAS SPIEL DES ABENDS AUF DEM PLATZ (Meisterkarte 2 mensch.kopplung.sport S1 „Abend: Spiel auf dem Platz · Wahl folgt Alter und
+        // Rolle · Anteil im Spiel 5–15 %“; Leser: `tagesPlan` · `_tagesGrenzen` · `_tagesWoche` über `_tagesSpiel`). Ob ein Mensch an
+        // einem Tag nach dem Werk auf den Platz geht und wie lange, wählen sein Alter und seine Rolle: der ERWACHSENE (ab 15 J) nach der
+        // Zeitverwendung (BLS ATUS 2025, Tafel 1: Sport, Bewegung und Spiel — 23,4 % am Tag, 1,47 h je Teilnehmer, 0,34 h im Mittel),
+        // das KIND (`rollen.kind`) nach der Zeitverwendung der Kinder (ONS, UK Time Use Survey 2014–15, 8–15 J: Sport und Bewegung
+        // 33 min am Tag, am Tag dabei 38,8 % der Jungen und 26,4 % der Mädchen — Mittel 32,6 %, je Teilnehmer 33 ÷ 0,326 = 1,69 h);
+        // der POSTEN (`regenfest`: Händler, Fahrer, Wache) hält seine Schicht. Er beginnt um `ab` ± `streuH` (aus dem Samen des Tags),
+        // nie vor seinem Feierabend, und endet vor der Ruhe; die Stunden zählen zur Freizeit (Tafel 1: Sport liegt in „Freizeit und
+        // Sport“) — der Abend drinnen trägt den Rest des Solls. Der Regen schickt ihn heim (`regen.absage` kennt kein Spiel).
+        spielAbend: Object.freeze({
+            ab: 17.5,
+            streuH: 1,
+            minH: 0.25,
+            erwachsen: Object.freeze({ anteil: 0.234, dauerH: 1.47 }),
+            kind: Object.freeze({ anteil: 0.326, dauerH: 1.69 }),
+        }),
     });
     // DER ZUG EINES MENSCHEN (TAGES_GESETZ.zuege): rein aus dem Samen — der Name seines Zugs
     function tagesZug(same) {
@@ -6824,6 +6840,8 @@
         t.push(_bankWende(T, same, orte));
         var An = _tagesAndacht(same, orte);
         if (An) t.push(An[0], An[1]);
+        var Sp = _tagesSpiel(T, same, orte);
+        if (Sp) t.push(Sp[0], Sp[1]);
         if (T.abendTreffH != null) t.push(T.w1 + T.abendTreffH, T.w1 + G.besuchH + T.abendTreffH);
         if (T.p0 != null) t.push(T.p0, T.p1, T.p0 + (T.pTreffH || 0));
         // (die Blöcke der Woche, `_tagesWoche`)
@@ -6849,6 +6867,19 @@
         if (!orte || !orte.andacht || !(_tagZahl(same, "andacht") < A.anteil)) return null;
         var a = A.auf + (_tagZahl(same, "andachtAuf") * 2 - 1) * A.streuH;
         return [a, a + A.dauerH];
+    }
+    // DAS SPIEL DES ABENDS EINES MENSCHEN (TAGES_GESETZ.spielAbend): [von, bis) seiner Stunden auf dem Platz an seinem Tag (orte.tag)
+    // — nur, wessen Same des Tags unter dem Anteil seines Alters liegt und wer einen Platz hat; der Posten nie; sonst null
+    function _tagesSpiel(T, same, orte) {
+        var S = TAGES_GESETZ.spielAbend,
+            R = T.R;
+        if (R.regenfest || !orte || !orte.platz) return null;
+        if (!Number.isInteger(orte.tag)) throw new Error("KERN-PFLICHT verletzt: das Spiel des Abends ohne den Tag der Welt (orte.tag, ganzzahlig)"); // prettier-ignore
+        var K = R.spiel ? S.kind : S.erwachsen;
+        if (!(_tagZahl(same, "spiel:" + orte.tag) < K.anteil)) return null;
+        var von = Math.max(T.w1, S.ab + (_tagZahl(same, "spielAb:" + orte.tag) * 2 - 1) * S.streuH),
+            bis = Math.min(T.ruhe, von + K.dauerH);
+        return bis - von >= S.minH ? [von, bis] : null;
     }
     // DAS SOLL DER ZEITVERWENDUNG (TAGES_GESETZ.woche): die Stunden je Kategorie (`woche.kat`) eines Menschen von `jahre` Jahren am
     // Wochentag wt (0–6) — die Zeile seines Alters × (Tag-Art ÷ gesamt), auf 24 h normiert; unter der ersten Klasse null
@@ -6942,7 +6973,9 @@
             H = [];
         if (T.abendTreffH != null || !orte.abend || orte.abend === heim) {
             hb = Math.max(T.w1, _bankWende(T, same, orte));
-            var aus = An ? [An] : [];
+            var aus = An ? [An] : [],
+                Sp = _tagesSpiel(T, same, orte);
+            if (Sp) aus.push(Sp);
             (orte.spiel || []).forEach(function (e) {
                 aus.push([e.von, e.bis]);
             });
@@ -7080,17 +7113,19 @@
     // Mensch und Tag die Kette seines Tags (`tagesKette`, ohne Weg und Regen; der Abschnitt ab seinem Aufbruch zählt zum Akt an
     // seinem Ziel — der Weg gehört zur Kategorie, wie in Tafel 1) in Stunden je Kategorie, gegen sein Soll (`tagesAtusSoll`).
     // Liefert { abweichung: die größte |Ist − Soll| ÷ Soll über die Kategorien, kat: {c: [Ist, Soll]} im Mittel je Mensch und Tag,
-    // personen, tage, akte: die Zahl der Akte, freiAnteil: der Anteil der freien Tage }
-    function tagesAtus(leute, tage) {
+    // personen, tage, akte: die Zahl der Akte, freiAnteil: der Anteil der freien Tage }. `summe` (frei, ohne: ein neues): die Summen
+    // eines früheren Rufs — der Wirt misst die Stadt in Stücken (je Takt ein Stück der Leute an einem Tag), das Maß über alle Stücke
+    // ist dasselbe wie in einem Ruf; `tage` zählt die Tage, die die Summe trägt (`summe.tage`, je Ruf vereinigt)
+    function tagesAtus(leute, tage, summe) {
         var W = TAGES_GESETZ.woche,
             K = W.kat,
-            ist = K.map(function () {
-                return 0;
-            }),
-            soll = ist.slice(),
-            n = 0,
-            akte = {},
-            frei = 0;
+            Sm = summe || { ist: K.map(function () { return 0; }), soll: K.map(function () { return 0; }), n: 0, akte: {}, frei: 0, tage: {} }, // prettier-ignore
+            ist = Sm.ist,
+            soll = Sm.soll,
+            n = Sm.n,
+            akte = Sm.akte,
+            frei = Sm.frei;
+        for (var td = 0; td < tage.length; td++) Sm.tage[tage[td]] = 1;
         for (var i = 0; i < leute.length; i++) {
             var L = leute[i];
             if ((TAGES_GESETZ.rollen[L.rolle] || {}).spiel || !(L.orte.jahre >= W.alter[0][0])) continue;
@@ -7115,8 +7150,11 @@
                 n++;
             }
         }
+        Sm.n = n;
+        Sm.frei = frei;
         var kat = {},
-            abw = 0;
+            abw = 0,
+            nT = Object.keys(Sm.tage).length;
         for (var j = 0; j < K.length; j++) {
             var x = n ? ist[j] / n : 0,
                 y = n ? soll[j] / n : 0,
@@ -7124,7 +7162,28 @@
             kat[K[j]] = [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000];
             if (a2 > abw) abw = a2;
         }
-        return { abweichung: n ? abw : null, kat: kat, personen: n / Math.max(1, tage.length), tage: tage.length, akte: Object.keys(akte).length, freiAnteil: n ? frei / n : 0 }; // prettier-ignore
+        return { abweichung: n ? abw : null, kat: kat, personen: n / Math.max(1, nT), tage: nT, akte: Object.keys(akte).length, freiAnteil: n ? frei / n : 0, summe: Sm }; // prettier-ignore
+    }
+    // DER ANTEIL IM SPIEL AM ABEND (Meisterkarte 2 mensch.kopplung.sport S1; Leser: der Wirt → die Sprosse, die Linse): leute =
+    // [{same, rolle, orte}], tage = die Tage der Welt, stunden = die Stunden des Abends; je Mensch, Tag und Stunde der Akt seines
+    // Plans (`tagesPlan`, trocken, gesund) — der Anteil im Akt „spiel“ über alle, über die Kinder (`rollen.kind`) und die
+    // Erwachsenen. `summe` wie bei `tagesAtus` (der Wirt misst in Stücken). Liefert { anteil, kind, erwachsen, n, summe }
+    function tagesSpielAnteil(leute, tage, stunden, summe) {
+        var Sm = summe || { k: 0, kn: 0, e: 0, en: 0 };
+        for (var i = 0; i < leute.length; i++) {
+            var L = leute[i],
+                istKind = !!(TAGES_GESETZ.rollen[L.rolle] || {}).spiel;
+            for (var d = 0; d < tage.length; d++) {
+                var o = Object.assign({}, L.orte, { tag: tage[d] });
+                for (var s = 0; s < stunden.length; s++) {
+                    var sp = tagesPlan(L.same, L.rolle, stunden[s], o, 0, false).akt === "spiel" ? 1 : 0;
+                    if (istKind) (Sm.k += sp), Sm.kn++;
+                    else (Sm.e += sp), Sm.en++;
+                }
+            }
+        }
+        var n = Sm.kn + Sm.en;
+        return { anteil: n ? (Sm.k + Sm.e) / n : null, kind: Sm.kn ? Sm.k / Sm.kn : null, erwachsen: Sm.en ? Sm.e / Sm.en : null, n: n, summe: Sm }; // prettier-ignore
     }
     // DER PLATZ k IN DEN REIHEN DER ANDACHT (TAGES_GESETZ.andacht.reihe): `vor` so weit vor der Tür, `quer` so weit seitlich ihrer Achse
     function andachtPlatz(k) {
@@ -7612,6 +7671,9 @@
         // Läufer, Ringer, am Brett oder im Ring der Zuschauer; der Regen schickt ihn heim, der Kranke bleibt vor seiner Tür
         var sp = orte.spiel;
         for (var si = 0; sp && si < sp.length; si++) if (h >= sp[si].von && h < sp[si].bis) return aus("spiel", sp[si].akt, false, sp[si]);
+        // DAS SPIEL AUF DEM PLATZ (TAGES_GESETZ.spielAbend, `_tagesSpiel`): wessen Alter und Rolle es heute wählen, spielt nach dem Werk
+        var Sa = _tagesSpiel(T, same, orte);
+        if (Sa && h >= Sa[0] && h < Sa[1]) return aus("platz", "spiel", false);
         // der geteilte Abend (zuege `abendTreffH`): die ersten Stunden seines Abends am Treff, dann daheim vor seiner Tür — ab der
         // Wende der Bank (`_bankWende`) drinnen; wessen Abend daheim ist (ohne Treff oder die eigene Tür als Treff), ebenso
         // der Abend drinnen daheim trägt die Blöcke des Solls (Abendbrot, Haushalt, Sorge, Bildung, Post, Ruhe)
@@ -14334,6 +14396,7 @@
         tagesKette: tagesKette,
         tagesAtus: tagesAtus,
         tagesAtusSoll: tagesAtusSoll,
+        tagesSpielAnteil: tagesSpielAnteil,
         tagesFrei: tagesFrei,
         tagesEinkaeufer: tagesEinkaeufer,
         tagesEinkaufFuer: tagesEinkaufFuer,
