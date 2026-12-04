@@ -647,12 +647,7 @@ class AnazhRealm_dirigent_takt {
             );
         // die Schlange des Walds, seine Pflanz- und Saat-Wartenden, und die frischen Taten, deren erste Stufe der Nachwuchs
         // noch malt (`_sukzessionNeu`: Narbe, Wiese, Streu und Wald der Asche)
-        o.wald =
-            (this._sukzessionNeu ? this._sukzessionNeu.length : 0) +
-            (this._waldPlanSchlange ? this._waldPlanSchlange.size : 0) +
-            (this._waldPflanzWarten ? this._waldPflanzWarten.size : 0) +
-            (this._saatOffen ? this._saatOffen.size : 0) +
-            (st.pendingVegSpawns ? st.pendingVegSpawns.length : 0);
+        o.wald = this._waldOffen();
         o.karten = this._impostorBakeQueue ? this._impostorBakeQueue.length : 0;
         // DIE BLENDE DES EINTRITTS (w22-wald-geburt-heil, `aEin`): die Takte, bis die zuletzt eingetretene Karte eines Wurfs des
         // Felds ganz steht — endlich ab ihrem Eintritt, an keinem Auge; die Ruhe der Welt sieht erst die eingeblendete Karte
@@ -743,6 +738,18 @@ class AnazhRealm_dirigent_takt {
             }
         }
         return o;
+    }
+    // DER OFFENE WALD (`o.wald`, die EINE Zählung): die Schlange des Walds, seine Pflanz- und Saat-Wartenden, die Würfe der
+    // Pflanz-Schlange und der Nachwuchs der frischen Taten — Leser: der Stand (`_weltOffen`) und die Frist (`_fristStellen`)
+    _waldOffen() {
+        const st = this.state;
+        return (
+            (this._sukzessionNeu ? this._sukzessionNeu.length : 0) +
+            (this._waldPlanSchlange ? this._waldPlanSchlange.size : 0) +
+            (this._waldPflanzWarten ? this._waldPflanzWarten.size : 0) +
+            (this._saatOffen ? this._saatOffen.size : 0) +
+            (st.pendingVegSpawns ? st.pendingVegSpawns.length : 0)
+        );
     }
     // DIE EINMAL-RENDERS IM BAU (der zweite Teil von `o.zeichnung`): je Einmal-Render (sein Schlüssel in `einmalWarte` der
     // Erst-Zeichnung), dessen Pipeline noch entsteht (`offen` der Warteschlange) — bis sie steht, hält sein Leser den alten Stand
@@ -2023,7 +2030,14 @@ class AnazhRealm_dirigent_takt {
         T.ohne = this._bauFristOhneEnde();
         T.lade = this._ladeTakt();
         T.soll = Math.hypot(tempo[0], tempo[1]) > S.bewegtAb ? S.bewegt : S.steht;
-        T.bis = kopf + T.soll - (bild && sense && sense.phase ? sense.phase.render || 0 : 0);
+        // DER OFFENE WALD BAUT IM GANZEN SOLL (auge 8, same.preis S1 „die Welt steht“): solange nach dem ersten Bild Wald offen ist
+        // (`_waldOffen`), zieht der Render die Frist nicht ab — die Lade-Arbeit des Haupt-Fadens ist ein festes Budget je Bild, nie
+        // der Rest neben der Zeichnung (Unity `backgroundLoadingPriority`: 4 / 10 ms je Bild im Spiel, 50 ms unter dem Ladeschirm;
+        // Unreal `PriorityAsyncLoadingExtraTime`: Extra-Zeit, solange eine Ladung mit Vorrang aussteht). Bis hier stand die Frist
+        // im Bild-Takt vor dem Kopf (Render 14,9 ms > Soll 5,8 ms, Meister-Welt 4.12.): ALLE Bauer warteten, der Wald wuchs nur im
+        // EINEN Pflicht-Stück je Takt — am Dorf 576–810 Stücke offen bis 73 s nach dem Laden, ganz erst nach ≈ 100 s
+        const render = bild && sense && sense.phase ? sense.phase.render || 0 : 0;
+        T.bis = kopf + T.soll - (render && this.state._weltbildDa && this._waldOffen() > 0 ? 0 : render);
         // wartete in der letzten Aufgabe ein Bauer am Tor, gehört die Scheibe des Vortritts ihm: die Übrigen enden um sie früher
         if (this._bauHunger)
             for (const h of this._bauHunger.values())
