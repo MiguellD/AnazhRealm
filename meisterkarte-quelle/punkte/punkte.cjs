@@ -5061,7 +5061,47 @@ function richterWeltCli(o) {
         saaten: mitSaaten ? { a: a.saaten.size, b: b.saaten.size, beide: schnitt.length, anders: saatAnders } : null, ohneUrteil: ohne,
         geraete: [gA, gB].map((g, i) => ({ geraet: g.geraet, urteil: g.richter.urteil, wert: g.richter.wert, welt: [A, B][i].welt })) }, null, 1) + "\n");
     console.log(zeile + " → " + f);
+    if (gleich && o.preis) return richterBuch(o, { A, B, gA, gB, zeile, richter: f });
+    if (o.preis) console.log("BUCH-NAHT: kein Buch — der Richter zweier Geräte ist nicht GRÜN");
     return gleich ? 0 : 1;
+}
+// DIE BUCH-NAHT (Koordinator 4.12. 02:08): `richter-welt --a <akte> --b <akte> --preis <akte>` — GRÜN an zwei Geräten am selben
+// Lese-Kopf schreibt die Akte, die buche-2 liest (vision/richter/<leiter>.<sprosse>.<sha8>-<gerät>.json, EINE Quelle, kein zweiter
+// Buch-Leser). Der Kopf der Akte ist der GELANDETE main-Kopf der EINEN Preis-Fahrt (--preis: ihre Akte, irgendeine Sprosse dieses
+// Kopfs, dasselbe Gerät wie A) — der Preis gilt für alle Sprossen des Kopfs; der Lese-Kopf muss sein Vorfahr sein (oder er selbst).
+// Das zweite Gerät steht in der Akte mit seinem Richter und ohne Preis (buche-2 urteilt nur an den Standardgeräten, Z7). `--buch-dir`
+// schreibt die Akte anderswohin (Probe). Exit 0 gebucht-bereit · 1 nein, beim Namen
+function richterBuch(o, { A, B, gA, gB, zeile, richter }) {
+    const lies = (f) => { const j = JSON.parse(fs.readFileSync(String(f), "utf8")); return Array.isArray(j) ? j[j.length - 1] : j; }; // prettier-ignore
+    const P = lies(o.preis), gP = (P.geraete || []).find((g) => g.geraet === gA.geraet) || null;
+    let vorfahr = false;
+    try {
+        git(["merge-base", "--is-ancestor", String(A.sha), String(P.sha)], spielRepo());
+        vorfahr = true;
+    } catch (_e) {
+        vorfahr = false;
+    }
+    const nein = [P.welt ? "die Preis-Akte stammt aus der stehenden Welt (" + o.preis + ")" : null,
+        !gP ? "die Preis-Akte trägt kein " + gA.geraet + " (" + (P.geraete || []).map((g) => g.geraet).join(" + ") + ")" : null,
+        gP && !gP.preis ? "die Preis-Akte trägt keinen Preis an " + gA.geraet : null,
+        !vorfahr ? "der Lese-Kopf " + String(A.sha).slice(0, 8) + " ist kein Vorfahr des Preis-Kopfs " + String(P.sha).slice(0, 8) : null].filter(Boolean); // prettier-ignore
+    if (nein.length) {
+        console.log("BUCH-NAHT: kein Buch — " + nein.join(" · "));
+        return 1;
+    }
+    const dir = o.buchDir ? path.resolve(String(o.buchDir)) : path.join(KOORD, "vision", "richter");
+    const datei = A.leiter + "." + A.sprosse + "." + String(P.sha).slice(0, 8) + "-" + String((A.welt && A.welt.geraet) || gA.geraet.replace(/\s+/g, "").toLowerCase()) + ".json";
+    const akte = { leiter: A.leiter, sprosse: A.sprosse, sha: P.sha, datum: new Date().toISOString(), soll: A.soll, station: A.station,
+        geraete: [{ geraet: gA.geraet, richter: gA.richter, preis: gP.preis }, { geraet: gB.geraet, richter: gB.richter, preis: null, ohnePreis: "zweites Gerät des Richters der stehenden Welt" }],
+        buchNaht: { zeile, richter: path.basename(richter), leseKopf: A.sha, preisAkte: path.basename(String(o.preis)), preisVon: P.leiter + " S" + P.sprosse,
+            welt: [A.welt, B.welt].map((w) => (w ? w.zeile : null)) } }; // prettier-ignore
+    fs.mkdirSync(dir, { recursive: true });
+    // trägt der Kopf schon eine Akte dieser Sprosse (die Preis-Fahrt fuhr dieselbe Sprosse): die Fahrt der Naht kommt als jüngste dazu
+    const ziel = path.join(dir, datei), alt = fs.existsSync(ziel) ? JSON.parse(fs.readFileSync(ziel, "utf8")) : null;
+    fs.writeFileSync(ziel, JSON.stringify(alt ? [...(Array.isArray(alt) ? alt : [alt]), akte] : akte, null, 1) + "\n");
+    console.log("BUCH-NAHT: " + A.leiter + " S" + A.sprosse + " · Richter GRÜN an " + gA.geraet + " + " + gB.geraet + " am Lese-Kopf " + String(A.sha).slice(0, 8) +
+        " · Preis der Fahrt am " + String(P.sha).slice(0, 8) + " (" + P.leiter + " S" + P.sprosse + ", p95 " + gP.preis.bild_p95_ms + " ms, max " + gP.preis.bild_max_ms + " ms) → " + path.join(dir, datei)); // prettier-ignore
+    return 0;
 }
 
 // DIE FORTSETZUNG DER FAHRT (04.11., deckel-wurzel; Radeon 2674ff9a: die Fahrt riss 1 800 s vor halten.K5#1, 23 Proben standen „die Fahrt
@@ -10841,7 +10881,7 @@ if (require.main === module) {
         else if (verb === "richter-welt") process.exitCode = richterWeltCli(o);
         else if (verb === "referenz") process.exitCode = await referenzCli(o);
         else {
-            console.log("Verben: run --sha <sha> --geraet radeon|gtx|headless [--nur id,id] [--offen] [--eich] [--trocken] [--bahnen 3] [--port-basis 7700] [--farm <name>] [--welt <port> --welt-baum <pfad> [--welt-solo]] · richter-welt --a <akte> --b <akte> · gruppen --geraet <g> [--nur id,id] · scheiben --sha <sha> --geraet headless [--jobs 12] [--offen|--nur …] · vereine --sha <voll> --geraet headless --farm <name> --teile <dir> [--scheiben <json>] [--beginn <s>] · beruehrt --basis <sha> --kopf <sha> [--json] · buchen --kopf <sha> [--trocken] · liste [--kopf <sha>] · eichtafel --geraet radeon|gtx [--sha a,b] [--schreibe] · behalte --sha <sha> --geraet <g> --bis <ISO> · selbsttest [--ohne 3c] · fremdlast [--sek 60] [--takt 2000] · referenz [--n 5] [--umfeld allein|sitzung]");
+            console.log("Verben: run --sha <sha> --geraet radeon|gtx|headless [--nur id,id] [--offen] [--eich] [--trocken] [--bahnen 3] [--port-basis 7700] [--farm <name>] [--welt <port> --welt-baum <pfad> [--welt-solo]] · richter-welt --a <akte> --b <akte> [--preis <akte> [--buch-dir <dir>]] · gruppen --geraet <g> [--nur id,id] · scheiben --sha <sha> --geraet headless [--jobs 12] [--offen|--nur …] · vereine --sha <voll> --geraet headless --farm <name> --teile <dir> [--scheiben <json>] [--beginn <s>] · beruehrt --basis <sha> --kopf <sha> [--json] · buchen --kopf <sha> [--trocken] · liste [--kopf <sha>] · eichtafel --geraet radeon|gtx [--sha a,b] [--schreibe] · behalte --sha <sha> --geraet <g> --bis <ISO> · selbsttest [--ohne 3c] · fremdlast [--sek 60] [--takt 2000] · referenz [--n 5] [--umfeld allein|sitzung]");
             process.exitCode = 2;
         }
     })().catch((e) => {
