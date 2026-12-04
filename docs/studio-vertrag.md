@@ -1028,7 +1028,9 @@ Ort `bahnAm`, den der Fahrer der Linie und die Prüfstrecke der Garage lesen —
 K16: Großform-Splines `grossform` an den Knoten `OFFSET_KNOTEN`/`RELIEF_KNOTEN` mit den Reglern `LANDFORM_REGLER` — gelesen
 je Lage über `landformRegler` —, die Landmarke des Orts `LANDMARKE`/`landmarke` (landmarken-geologie: Felsbogen und
 Felsturm je km² aus der Großform × der Trockenheit des Orts, die Bänder der Profis; Leser der Wurf je Chunk `_landmarkeChunk`
-und die Phyto-Linse), das Flussnetz mit den Kanten `NETZ_KANTE`, seinen Läufen `flussLaeufe` und seinen Senken als
+und die Phyto-Linse), das Flussnetz mit den Kanten `NETZ_KANTE`, seinen Läufen `flussLaeufe`, dem Lauf bis zur Senke
+`flussSenke` (same.kopplung.kohaerenz S1: ein Lauf über Fenster-Rand und Mündung verfolgt bis „see“ oder „meer“, jede Sohle
+fällt stromab; Leser der Nerv der Welt `_kohaerenzSprosse` und die Wasser-Linse) und seinen Senken als
 den benannten Seen `benannteSeen`, die Arbeit des Netzes `netzZaehler` (Knoten und gebaute Talprofile je Ebene, das
 Einzugsgebiet ohne Leser — der Leser ist die Gelände-Linse „netz“), der Tal-Weg eines Orts `talWeg` (das eingefrorene Glied des
 Netzes, über `unter` bis zur Senke seines Einzugsgebiets; Leser der Wirt `_mundartAm` — die Mundart folgt dem Tal, sprache#4), die Breite des Flusses `FLUSS_BREITE`/`flussBreite`, die Art des Gewässers
