@@ -2615,6 +2615,10 @@
   // DER STOFF DES ZEICHENS (haus-huelle-1): jedes Teil reitet im Stoff seines Baus (holz · stein · ziegel · Fach) — die Rolle stamm trug dem Bau
   // ohne Rundholz einen eigenen Zeichen-Aufruf zu (Zeile haus: 12 · 4 Befehle, der lebende Kanal meldete 13 · 5); der Ton kommt aus `toene`.
   function zeichen(){ const g=grp(); const NZ=P.programm?NUTZUNG_ZEILE[P.programm]:null, ZL=NZ?ROLLEN_ZEICHEN[NZ]:null; if(!SICHT||ROUND||P.turmbau) return g;
+    // DER MARKT-BLOCK (`erdgeschossTeile`): nur der massive Bau eines Plans (sein Programm, `bauRezept` mit Haushalt) trägt das Erdgeschoss
+    // am Außenbild — jedes andere Haus ohne Zeichen endet hier wie vor ihm (byte-treu: bis hier trugen alemannisch-s7-L2 die fernen Türen
+    // und franzoesisch-s7-L0 das Gesims, Golden e2fb8d01 · 0a74db08)
+    const MARKT=!!P.programm&&(P.storeys||1)>=2&&!!EG_GESETZ.gurt.stile[P.stil]; if(!ZL&&!MARKT) return g;
     const _fz=!!(P.nur&&P.nur.fern), F=-Dp/2, VOR=(P.arkade||P.veranda||P.portikus)?3.3:0, S=(((Math.round(P.seed)*2654435761)>>>0)&1)?1:-1, FB=HOLZWAND?'stein':'gefach', dT=doorW/2, yTuer=baseY+doorH;
     const RUSS=[0.16,0.15,0.14], EISEN=[0.2,0.2,0.22], HELL=[1.45,1.25,0.9], HANF=[0.82,0.72,0.48];
     const B=(x,y,z,lx,ly,lz,r,f,rot)=>toene(beam(g,x,y,z,lx,ly,lz,r,rot),f==null?1:f), ST=(a,b,th,r,f)=>toene(strut(g,a[0],a[1],a[2],b[0],b[1],b[2],th,r),f==null?1:f);
@@ -2725,7 +2729,7 @@
     };
     // DAS ERDGESCHOSS AM AUSSENBILD (`erdgeschossTeile`): das Gurtgesims über dem Erdgeschoss in jeder sichtbaren Stufe, in der fernen
     // (DESTNUR: tueren aus) die Türen dazu; der Aufsatz eines Stapels (tueren aus, nicht fern) ist kein Erdgeschoss
-    if(!(P.nur&&P.nur.tueren===false&&!_fz)) for(const [x,y,z,lx,ly,lz,f] of erdgeschossTeile({W,D:Dp,egTop:levels[0].top,storeys:P.storeys,tuer:{x:0,w:doorW,h:doorH,y:baseY,hinten:backDoor?{x:backDoor.cx,w:Math.min(1.0,backDoor.hi-backDoor.lo-0.2)}:null}},
+    if(MARKT&&!(P.nur&&P.nur.tueren===false&&!_fz)) for(const [x,y,z,lx,ly,lz,f] of erdgeschossTeile({W,D:Dp,egTop:levels[0].top,storeys:P.storeys,tuer:{x:0,w:doorW,h:doorH,y:baseY,hinten:backDoor?{x:backDoor.cx,w:Math.min(1.0,backDoor.hi-backDoor.lo-0.2)}:null}},
       P.stil, P.post/2-0.02, _fz&&!!P.nur&&P.nur.tueren===false, s=>!(P.brandwand&&P.brandwand[s])&&!(s==='x0'&&BRANDSEITE(-1))&&!(s==='x1'&&BRANDSEITE(1))&&!(s==='z0'&&['arkade','veranda','portikus'].some(k=>P[k]&&!(P.nur&&P.nur[k]===false))), SHIFT?null:P.hangSockel)) B(x,y,z,lx,ly,lz,'stein',f);   // die Front hinter einem GEBAUTEN Vorbau trägt ihn (die L2 baut die Arkade nicht)
     if(!ZL) return g;
     for(const [name,mass] of ZL){ const t=TEIL[name]; if(!t) throw new Error('fachwerk: das Zeichen „'+name+'“ der Nutzung '+NZ+' trägt kein Teil in `zeichen`'); if((_fz&&mass.nah)||(mass.ohneTurm&&(P.turm||P.kuppel))) continue; t(mass); }
@@ -4955,7 +4959,7 @@
     // DIE FERNE STUFE DES TURMS trägt ihr Erdgeschoss aus derselben Liste (der Turm-Pfad der L2 baut kein HAUS, `fragFuer`)
     // prettier-ignore
     function erdgeschossFern(B, geoms){
-  const d=B.dims, p=B.p; if(!d||!p) return;
+  const d=B.dims, p=B.p; if(!d||!p||!p.programm) return; // der Turm eines Plans (sein Programm), wie der Markt-Block in `zeichen`
   const haupt=(B.masse||[]).find(m=>m.art==='haupt'), bw=p.brandwand||null, L=erdgeschossTeile(d, p.stil, haupt?haupt.ring:0, true, s=>!(bw&&bw[s]), p.hangSockel);
   if(!L.length) return;
   const grp2=new THREE.Group();
