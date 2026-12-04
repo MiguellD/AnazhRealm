@@ -1,0 +1,43 @@
+{
+ "leiter": "mensch.wirtschaft.technik",
+ "sprosse": 2,
+ "sha": "939e3aa679f0731b7734a3b671b98460019262c3",
+ "gelandet": false,
+ "datum": "2026-12-04T17:43:54.882Z",
+ "welt": {
+  "stehend": false,
+  "kern": true,
+  "geraet": "node",
+  "saat": "9"
+ },
+ "tafel": {
+  "masse": {
+   "plausible_pfadfolgen": 32,
+   "erfindungsjahre_streuen_pct": 23.3
+  },
+  "soll": [
+   {
+    "wort": "plausible_pfadfolgen",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "erfindungsjahre_streuen_pct",
+    "richtung": "≥",
+    "soll": 10,
+    "einheit": "%"
+   }
+  ],
+  "richter": "b25588732caa",
+  "wort": "plan/worte.json",
+  "wo": null,
+  "saat": "9",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": null,
+  "zeile": "GRÜN mensch.wirtschaft.technik S2: plausible_pfadfolgen 32 (≥ 5) · erfindungsjahre_streuen_pct 23.3 (≥ 10) · Saat 9",
+  "quelle": "Kern-Lauf des Machers (node, saatAkte): je Saat eine Akte — die Mechanik des Gesetzes, nie das Erlebnis"
+ },
+ "preis": null
+}
