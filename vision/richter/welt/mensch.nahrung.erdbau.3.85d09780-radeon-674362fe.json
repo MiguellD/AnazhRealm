@@ -1,0 +1,55 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "85d097802317f31dde1ae79faf755ad3c0ab3e8a",
+ "gelandet": false,
+ "datum": "2026-12-04T18:42:23.287Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "d:601109835@96,74",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 68.78
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "d:601109835@96,74",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 6,
+  "zeile": "ROT mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 68.78 (≥ 80) · am Ort d:601109835@96,74 · das Soll des Buchs reißt: terrassen_ueber_schwelle_pct 68.78 % (≥ 80)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 22, karten 4, spiegel 24, spielZeit 310 s)",
+  "fenster": {
+   "bild_p95_ms": 230.07,
+   "bild_max_ms": 4114.42,
+   "bilder": 470,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 22, karten 4, spiegel 24, spielZeit 310 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 22, karten 4, spiegel 24, spielZeit 310 s)"
+   ],
+   "vram_mb": 254,
+   "heap_mb": 571.1
+  }
+ }
+}
