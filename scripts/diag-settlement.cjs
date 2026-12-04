@@ -209,8 +209,8 @@ function rangZensus(FC, o = {}) {
     dichte.mittel = +mittel(dm).toFixed(1);
     // Z7 DER ABSTAND (RANG-SCHNITT): der Median des nächsten gleichrangigen Nachbarn je Stufe im Band ihres Abstands ± 20 %
     const abstand = S.rang.map((r, i) => {
-        const a = (Z.nn[i + 1] || []).sort((u, v) => u - v);
-        const m = a.length ? +a[a.length >> 1].toFixed(2) : NaN;
+        const a = (Z.nn[i + 1] || []).sort(aufsteigend);
+        const m = a.length ? +rang(a).toFixed(2) : NaN; // der Median: DER EINE Rang (welt-boot)
         const soll = r.abstandKm;
         return { stufe: i + 1, ordnung: r.ordnung || "?", n: a.length, km: m, soll, gruen: !!soll && Math.abs(m - soll) <= 0.2 * soll };
     });
