@@ -3967,6 +3967,7 @@ class AnazhRealm_siedlung_bewohner {
         }
         this._flurSchnittMessen(S, stunde);
         this._mahlFeldMessen(S, stunde);
+        this._dichteSprosse(S);
         this._bevoelkerungStichprobe(S, stunde); // (die Menge am Ort ihres Plans, je Stunde der Welt)
         const sek = this._bewohnerStundeSek();
         this._spielEloTakt(S, tag, sek); // (das Buch bis gestern vor dem Programm von heute: es paart dessen Tische)
@@ -5690,6 +5691,16 @@ class AnazhRealm_siedlung_bewohner {
             Math.min(v0 + SG.beschl * gE * dt, gr < 1 ? b.tempo * gr : b.tempo + Math.sign(rueck) * mehr)
         );
         b.tempoTag = Math.max(b.tempo * Math.min(0.5, gr), Math.min(b.tempo * (1 + BW.aufholen), soll));
+        // DIE DICHTE BREMST DEN SCHRITT (Meisterkarte 2 mensch.menge.dichte S3, das EINE Fundamental-Diagramm menge-core `tempo`,
+        // Weidmann 1993: v(ρ) = 1,34 · (1 − e^(−1,913 · (1/ρ − 1/5,4)))): wer draußen geht, liest die Dichte um sich — die Leiber
+        // draußen binnen `dichteM` (er selbst mit) durch die Fläche des Kreises — und geht höchstens sein Tempo mal v(ρ) ÷ v(0); bei
+        // 1 P/m² 79 %, bei 2 P/m² 45 % seines freien Schritts. Bis hier ging er im Gedränge sein freies Tempo und wich nur aus.
+        const rho = b.drinnen || !b.weg || !S.raster ? 0 : this._bewohnerDichte(S, x0, z0);
+        if (rho > 0) {
+            const W = AnazhRealm.Gesetz("menge:tempo");
+            b.tempoTag = Math.min(b.tempoTag, (b.tempo * W(rho)) / W(1e-6));
+        }
+        b.rho = rho;
         const dtW = (dt * b.tempoTag) / b.tempo;
         const [weg0, rest0] = [b.weg, b.wegRest];
         let lenk = b.drinnen || !(dt > 0) ? null : b.zugIn ? this._zugLenk(S, b, x0, z0, dt / dtW) : this._bewohnerAusweichen(S, b, dtW); // prettier-ignore
@@ -5722,7 +5733,46 @@ class AnazhRealm_siedlung_bewohner {
         b.vz = (g.position.z - z0) / dt;
         if (weg0 && (b.weg === weg0 || !b.weg)) b.gegangen = (b.gegangen || 0) + rest0 - (b.wegRest || 0);
         b.tempoJetzt = b.weg ? Math.hypot(b.vx, b.vz) : 0; // der Gang geht das Tempo, das er geht
+        // (die Probe der Kurve: der Gehende über 0,3 m/s bei seiner Dichte, je Klasse von 0,5 P/m² gewogen mit der Zeit —
+        // `_dichteSprosse` urteilt sie)
+        if (rho >= 0.5 && rho <= 4 && b.tempoJetzt > 0.3 && dt > 0) {
+            const D = S.dichteProbe || (S.dichteProbe = { t0: this.state.spielZeit, k: new Map() });
+            const k = Math.floor(rho * 2);
+            const c = D.k.get(k) || (D.k.set(k, { s: 0, rho: 0, v: 0 }), D.k.get(k));
+            [c.s, c.rho, c.v] = [c.s + dt, c.rho + rho * dt, c.v + b.tempoJetzt * dt];
+        }
         return bewegt;
+    }
+    // DIE DICHTE UM (x, z) in P/m²: die Leiber draußen im Raster der Siedlung binnen `dichteM` (der Gehende selbst mit) durch die
+    // Fläche des Kreises — dieselbe Zählung wie die Station mensch.menge.dichte (1,5 m)
+    _bewohnerDichte(S, x, z) {
+        const R = AnazhRealm.BEWOHNER.dichteM;
+        const M = AnazhRealm.BEWOHNER.rasterM;
+        let n = 0;
+        // (nur die Zellen, die der Kreis schneidet — meist eine bis vier)
+        for (let i = Math.floor((x - R) / M); i <= Math.floor((x + R) / M); i++)
+            for (let j = Math.floor((z - R) / M); j <= Math.floor((z + R) / M); j++)
+                for (const o of S.raster.get(i * 2097152 + j) || [])
+                    if (!o.drinnen && o.leib && (o.leib.position.x - x) ** 2 + (o.leib.position.z - z) ** 2 <= R * R)
+                        n++;
+        return Math.max(1, n) / (Math.PI * R * R);
+    }
+    // DIE KURVE DER MENGE (Meisterkarte 2 mensch.menge.dichte S3 „v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²“): je `dichteS`
+    // Sekunden der Welt EINE Zeile je Ort aus der Probe des Gangs (`_bewohnerGehen`): je Klasse von 0,5 P/m² zwischen 0,5 und 4 mit
+    // wenigstens `dichteKlasseS` Gehenden-Sekunden das mittlere Tempo gegen Weidmann bei der mittleren Dichte der Klasse — die
+    // größte Abweichung und die Spanne der gemessenen Dichten. Ohne gemessene Klasse schweigt sie.
+    _dichteSprosse(S) {
+        const D = S.dichteProbe;
+        const BW = AnazhRealm.BEWOHNER;
+        if (!D || this.state.spielZeit - D.t0 < BW.dichteS) return;
+        S.dichteProbe = null;
+        const W = AnazhRealm.Gesetz("menge:tempo");
+        const K = [...D.k.entries()].filter(([, c]) => c.s >= BW.dichteKlasseS).sort((a, b) => a[0] - b[0]);
+        const kl = K.map(([k, c]) => ({ von: k / 2, rho: c.rho / c.s, v: c.v / c.s, s: c.s }));
+        for (const c of kl) c.ab = (100 * Math.abs(c.v - W(c.rho))) / W(c.rho);
+        const still = kl.length ? null : "keine Klasse 0,5–4 P/m² mit " + BW.dichteKlasseS + " Gehenden-Sekunden";
+        const rd = (x) => Math.round(x * 100) / 100;
+        this._sprosse("mensch.menge.dichte", 3, [{ wort: "v_rho_abw_pct", wert: kl.length ? Math.max(...kl.map((c) => c.ab)) : null, richtung: "≤", soll: 15, einheit: "%" }, { wort: "v_rho_weidmann_kurve_min", wert: kl.length ? kl[0].rho : null, richtung: "≥", soll: 0.5, einheit: "zahl" }, { wort: "v_rho_weidmann_kurve_max", wert: kl.length ? kl[kl.length - 1].rho : null, richtung: "≤", soll: 4, einheit: "zahl" }], String(S.plan.seed >>> 0), { klassen: kl.map((c) => c.von + ": ρ " + rd(c.rho) + " v " + rd(c.v) + " W " + rd(W(c.rho)) + " (" + Math.round(c.s) + " s)").join(" · "), gemessen: kl.length + " von 7 Klassen", sekunden: BW.dichteS }, undefined, still); // prettier-ignore
     }
 
     // DAS AUSWEICHEN (mensch.K3 Staffel 2, das Muster der Menge: Geschwindigkeit abtasten, Zeit bis zur Berührung): je Leib im
@@ -7477,6 +7527,11 @@ AnazhRealm.BEWOHNER = Object.freeze({
     restBau: Object.freeze([0.06, 0.03, 0.07, -0.02]),
     platzAnteil: 0.45,
     raumM: 1.5,
+    // DIE DICHTE DES GANGS (`_bewohnerDichte`, mensch.menge.dichte S3): der Kreis der Zählung (1,5 m wie die Station), je `dichteS`
+    // Sekunden der Welt eine Zeile der Kurve, eine Klasse zählt ab `dichteKlasseS` Gehenden-Sekunden
+    dichteM: 1.5,
+    dichteS: 120,
+    dichteKlasseS: 10,
     // DER KUNDE AN DER THEKE (`marktStand` mit `gang`): so tief ist der Streifen vor der Bude, in dem der Punkt einer Runde liegt — er
     // beginnt MARKT_GESETZ.vorM (0,6 m) vor ihrem Tritt (Hall 1966, The Hidden Dimension: persönliche Distanz, ferner Rand 0,76–1,2 m — die Armlänge)
     kundeTiefM: 0.6,
