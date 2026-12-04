@@ -4822,12 +4822,18 @@ async function weltBaumStand(baum, W, seite) {
     const soll = fs.existsSync(path.join(baum, "cores.manifest.json")) ? fs.readFileSync(path.join(baum, "cores.manifest.json")) : null;
     st.dieser = !!ist && !!soll && ist.equals(soll);
     const akt = await rufFrist(W, "/akt", {}, 10000).catch(() => null);
-    st.tausch = akt && Array.isArray(akt.tausch)
-        ? akt.tausch.filter((x) => x && x.gebucht !== true).map((x) => x.autor + ", " + (x.datei || x.was) + (x.nr != null ? " (Akt " + x.nr + ")" : ""))
-        : null;
+    st.ungebucht = ungebuchtVon(akt);
+    st.tausch = st.ungebucht ? st.ungebucht.map(tauschText) : null;
     st.tuer = akt ? (akt.halter ? "hält Akt " + akt.halter.nr + " " + akt.halter.autor + " · " + akt.halter.was + " seit " + akt.halter.seitS + " s" : "frei") : "unlesbar";
     return st;
 }
+// die ungebuchten Tausche der Tür (/akt `tausch`, `gebucht` nicht wahr) — null, wenn die Tür sie nicht nennt
+const ungebuchtVon = (akt) => (akt && Array.isArray(akt.tausch) ? akt.tausch.filter((x) => x && x.gebucht !== true) : null);
+const tauschText = (x) => x.autor + ", " + (x.datei || x.was) + (x.methode ? " · Methode " + x.methode : "") + (x.nr != null ? " (Akt " + x.nr + ")" : "");
+// DIE WAND JE LEITER (Koordinator 4.12., `ladeSchmutz`): ein ungebuchter Tausch — seit dem Laden getauscht oder beim Laden schmutzig (Autor
+// „laden“) — trifft nur die Leiter, deren gelesene Bücher (`pfad` jeder ihrer Stationen) ihn tragen; eine Methode (ihr Buch ungenannt)
+// trifft jede. Bis hier schloss EIN ungebuchter Tausch jede Leiter aus: am Meister (Macher-Dateien beim Laden) las keine
+const tauschTrifft = (un, g) => un.filter((x) => x.methode || !x.datei || g.some((st) => Array.isArray(st.pfad) && trifftPfad(x.datei, st.pfad)));
 // der stille Zeuge der stehenden Welt: hier urteilt keine Zeit (eine Zeit-Probe steht OFFEN) — die Fremd-Last ist kein Teil des Urteils
 const weltZeuge = () => ({ beginn: () => ({}), ende: async () => ({ blind: "stehende Welt: keine Zeit, kein Preis geurteilt" }) });
 // FÄHRT DIE PROBEN AN DER STEHENDEN WELT: gruppen (je Gruppe die Stationen EINER Probe), ctx = run (geraet, k2, koord, sha, rohDir,
@@ -4860,7 +4866,6 @@ async function fahreStehend(gruppen, ctx, melde) {
     // trägt sie nicht in die Seite. Nur eine Tür, die ihre Tausche nicht nennt, fällt auf die alte Wand zurück: der Baum steht sauber am Kopf
     if (b.tausch == null && !b.sauber) return alleOhne("der Baum der Welt " + baum + " steht nicht sauber am Kopf: " + b.anders.join(" | "));
     if (!b.dieser) return alleOhne("der Baum " + baum + " ist nicht der der Welt :" + W + " (cores.manifest.json der Seite :" + blick.seite + " ≠ Baum)");
-    if (b.tausch && b.tausch.length) return alleOhne("ungebuchter Tausch in der Welt :" + W + " seit dem Laden der Seite (" + b.tausch.join(" · ") + ")");
     // eine Werkbank, deren Tür ihre Tausche seit dem Laden nicht nennt (/akt ohne `tausch`): der Tausch ist UNLESBAR — die Akte nennt es
     if (b.tausch == null) kopf.stehend.tausch = "unlesbar: die Tür der Welt :" + W + " nennt ihre Tausche seit dem Laden nicht (/akt ohne tausch)";
     // 3 DIE GAST-TÜR auf seite + 20000 (dort sucht die Probe ihre Werkbank) und das Log der Karte (K.adapter, die Wand GPU)
@@ -4901,8 +4906,13 @@ async function fahreStehend(gruppen, ctx, melde) {
                 : istZeit(g) ? "urteilt Zeit — der Preis gehört in die frische Sitzung" : null;
         const ort = probeOrt(g[0]);
         const o = !nein && ort ? ortDerWelt(baum, ort, blick.spieler) : null;
-        if (nein || (o && !o.steht)) {
-            const grund = id + " " + (nein || o.grund);
+        // die Tür vor JEDER Probe neu gelesen: ein Tausch mitten im Lauf trifft die Leitern danach; schweigt sie jetzt, urteilt keine
+        const un = b.ungebucht && !nein && !(o && !o.steht) ? ungebuchtVon(await rufFrist(W, "/akt", {}, 10000).catch(() => null)) : b.ungebucht;
+        const trifft = b.ungebucht && un ? tauschTrifft(un, g) : [];
+        const tuerStumm = b.ungebucht && !un ? "die Tür der Welt :" + W + " nennt ihre Tausche nicht mehr (/akt)" : null;
+        const tauschNein = tuerStumm || (trifft.length ? "ungebuchter Tausch in der Welt :" + W + " trifft die gelesenen Bücher der Leiter (" + trifft.map(tauschText).join(" · ") + ")" : null);
+        if (nein || (o && !o.steht) || tauschNein) {
+            const grund = id + " " + (nein || (o && !o.steht ? o.grund : tauschNein));
             kopf.offen.push(...g.map(schluessel));
             console.log("  WELT " + grund + " — offen");
             await melde(g, g.map(() => ohne(grund)), null, new Date().toISOString());
@@ -4919,7 +4929,7 @@ async function fahreStehend(gruppen, ctx, melde) {
         const s = +((Date.now() - tp) / 1000).toFixed(1);
         kopf.proben++;
         kopf.probenS.push({ probe: id, s });
-        const welt = { zeile: "stehende Welt, Port " + W + ", Kopf " + ctx.sha.slice(0, 8) + ", Gerät " + ctx.geraet, stehend: true, port: W, seite: blick.seite, kopf: ctx.sha, geraet: ctx.geraet, baum, sauber: !!b.sauber, ...(b.anders ? { anders: b.anders } : {}), ort: ort || null, ...(ort ? { ortM: o.m } : {}), spieler: blick.spieler, tausch: kopf.stehend.tausch && kopf.stehend.tausch.length ? kopf.stehend.tausch : "kein ungebuchter Tausch" };
+        const welt = { zeile: "stehende Welt, Port " + W + ", Kopf " + ctx.sha.slice(0, 8) + ", Gerät " + ctx.geraet, stehend: true, port: W, seite: blick.seite, kopf: ctx.sha, geraet: ctx.geraet, baum, sauber: !!b.sauber, ...(b.anders ? { anders: b.anders } : {}), ort: ort || null, ...(ort ? { ortM: o.m } : {}), spieler: blick.spieler, tausch: b.ungebucht ? (un.length ? "ungebucht, von der Leiter nicht gelesen: " + un.map(tauschText).join(" · ") : "kein ungebuchter Tausch") : kopf.stehend.tausch };
         const urteile = es.map((e) => ({ ...e, welt }));
         await melde(g, urteile, aus, zeit);
         weltAkten(g, urteile, { von: Date.parse(zeit), bis: Date.now(), sha: ctx.sha, geraet: ctx.geraet, adapter: k2.roh, welt: { ...welt, adapter: blick.adapter, s } });
