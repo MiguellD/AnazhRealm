@@ -1,3 +1,7 @@
+## 4.12. 13:28 — Zug: MAIN ROT: Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht) seit 71217160
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47327682477, Job 145025099290); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 13:27 — Zug: MAIN ROT: Asset-Inventur (H3, Nervensystem Phase γ — Zensus + requested ⊆ visible|cached) seit 71217160
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47327682477, Job 145025099290); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
