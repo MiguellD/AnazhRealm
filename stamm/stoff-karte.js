@@ -23,6 +23,8 @@ class AnazhRealm_stoff_karte {
             // und 7 am Frame der Geschichte (`_zeitAufloesung`), je Pixel gedreht —, z die Weite in Eingangs-Pixeln
             // (LAUB_VERSATZ), ohne zeitliche Auflösung 0
             uLaubVersatz: _T.uniform(new THREE.Vector3(0, 0, 0)),
+            // DIE OKTAVE DER LAUB-FARBE (K20, `_blattAtlasProbe`): die Welt BLATT_FARBE_OKTAVE, die Bühne der Karte 0
+            uBlattOktave: _T.uniform(AnazhRealm.BLATT_FARBE_OKTAVE),
             uLodD0: _T.uniform(_D.thresh01),
             uLodD1: _T.uniform(_D.thresh12),
             uLodFade: _T.uniform(_D.fade),
@@ -1153,6 +1155,14 @@ class AnazhRealm_stoff_karte {
         still(lu && lu.uLaubKante, (w) => (w.y = 0));
         still(lu && lu.uKamNah, (w) => w.setScalar(-AnazhRealm.KAMERA_DURCHSICHT.saumM));
         still(lu && lu.uKamZiel, (w) => w.set(lu.uKamAuge.value.x, lu.uKamAuge.value.y, lu.uKamAuge.value.z, 0));
+        // … und die Laub-Farbe an ihrer eigenen Stufe (wetter 8, erleben.bild.ferne; `uBlattOktave`): die Welt liest die Farbe
+        // des Blatt-Atlas zwei Oktaven über der Deckung (K20, gegen das Flimmern am Schirm) — die Bühne trug das in die Albedo,
+        // und jede Laub-Karte las die Farbe des Baum-Zweigs auf seiner Stufe 5 (16 Texel je Zelle): Blatt-Struktur der Albedo
+        // (Anteil der deckenden Texel mit > 20 % Helligkeits-Sprung zum Nachbarn, Ring 0°, Stufe 0) eiche · buche · birke · erle
+        // 0,13–0,16 gegen 0,47–0,49 am Blatt-Atlas auf der Stufe des Abzugs (2–3). Die Karte filtert selbst (deckungstreue
+        // Mips): ihr Texel ist das Pixel. Maß der Profis: BaseColor und Normale tragen das Impostor, je Ansicht ≈ 170 px
+        // (Epic Impostor Baker: 2048er Atlas, 12 × 12 Ansichten; Brucks, Octahedral Impostors 2018).
+        still(lu && lu.uBlattOktave, (w, u) => (u.value = 0));
         if (!B.bereit) {
             for (const rt of bc ? [B.ziel, B.schatten, B.leer] : [B.schatten, B.leer]) rend.initRenderTarget(rt);
             B.bereit = true;

@@ -180,11 +180,14 @@ class AnazhRealm_vegetation_baum {
     // Farbe unter zwei Pixeln (flache Farbe 2,04); Oktave 1 → 2,94, Oktave 2 → 2,62 (K20n10/g2). Linse: gate:pflanzen-nah (Z2).
     // DIE DECKUNG (A3): `a` liest die Stufe des Schirms am Versatz des Laubs (`_laubVersatz`), der Stoff schneidet sie an
     // seiner Zahl alphaTest — Bild und Schatten an derselben Schwelle.
+    // DIE OKTAVE IST EINE UNIFORM (`uBlattOktave`, wetter 8, erleben.bild.ferne): die Welt liest sie bei BLATT_FARBE_OKTAVE,
+    // die Bühne der Karte (`_karteWeltBacken`) bei 0 — dort ist der Texel der Karte das Pixel, ihre deckungstreuen Mips filtern,
+    // und die zwei Oktaven warfen die Blatt-Struktur aus der Albedo jeder Laub-Karte (der Klecks in der Ferne).
     _blattAtlasProbe(T) {
         const tex = this._ensureFoliageClusterAtlas();
         if (!tex) return null;
         const uv = T.attribute("uv", "vec2");
-        const s = T.texture(tex, uv).bias(T.float(AnazhRealm.BLATT_FARBE_OKTAVE));
+        const s = T.texture(tex, uv).bias(this._ensureLodUniforms().uBlattOktave);
         const deckung = T.texture(tex, this._laubVersatz(T, uv, T.dFdx(uv), T.dFdy(uv)));
         const w = tex.userData.wert;
         return {
