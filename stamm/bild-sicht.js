@@ -1754,7 +1754,24 @@ class AnazhRealm_bild_sicht {
         // DIE DECKUNG (Standard-Blending: Bild = C·α + Grund·(1−α)): der Grund kommt mit T·(1−F)·(1−fw) durch, also
         // α = 1 − T·(1−F)·(1−fw) und C = (fw·Schaum + (1−fw)·eigen) / α — am Ufer scheint der Grund (α → F),
         // im Tiefen deckt der dunkle Körper, unter flachem Winkel der Himmel (F → 1). α ≥ F ≥ 0,02: kein Pol.
-        const alpha = float(1.0).sub(T.mul(float(1.0).sub(fres)).mul(float(1.0).sub(fw)));
+        // DER GRUND UNTER DEM SPIEGEL IST DUNKLER (omen-b 4.12., der Bach ist Gras): das Licht, das den Grund erreicht, trat durch den
+        // Spiegel (1 − F der Sonne), und was der Grund ins Wasser streut, verlässt es nur gebrochen — die Strahldichte fällt um
+        // 1/n² (Mobley 1994, „Light and Water“ §4.3, das n²-Gesetz der Strahldichte), den Rest hält die Total-Reflexion im Wasser.
+        // n aus dem Fresnel der Stoff-Zeile (F0 = ((n − 1)/(n + 1))², Grün). Bis hier sah das Auge den Grund durch den Spiegel wie
+        // durch Luft: der flache Bach an der Mühle von Fresnid (0,35 m) dunkelte sein Bett nur um ein Fünftel und las als Erdweg.
+        // Im Tiefen deckt der Körper (T → 0): dort ändert sich nichts; bei 0 m Tiefe bleibt der Grund sichtbar (× η ≈ 0,55).
+        const wf0 = this._wasserOptikLeser(TSL).f0.y;
+        const wn = float(1.0)
+            .add(sqrt(wf0))
+            .div(float(1.0).sub(sqrt(wf0)));
+        const sonneN = clamp(normalize(uSunDir).y, 0.0, 1.0);
+        const fSonne = wf0.add(
+            float(1.0)
+                .sub(wf0)
+                .mul(pow(float(1.0).sub(sonneN), float(5.0)))
+        );
+        const grundDurch = float(1.0).sub(fSonne).div(wn.mul(wn));
+        const alpha = float(1.0).sub(T.mul(grundDurch).mul(float(1.0).sub(fres)).mul(float(1.0).sub(fw)));
         const farbe = mix(eigen, uFoam.mul(licht), fw).div(max(alpha, float(1e-3)));
 
         // Die Luft legt der EINE Luft-Knoten auf (`scene.fogNode`, mat.fog) — kein eigener Wasser-Nebel.

@@ -156,6 +156,17 @@ class AnazhRealm_vegetation_wiese {
         const M32 = globalThis.__samenCore.mulberry32; // der EINE Generator (Welle SAMEN), die Saat je Zelle
         // der Nährstoff je 16-m-Zelle des Felds (EIN Wert je Zelle, gefragt einmal je Kachel und Zelle)
         const naehrJe = new Map();
+        // DER HALM BLEIBT AM UFER (omen-b 4.12., der Bach ist Gras): unter der Mittelwasser-Linie wurzelt keine Landpflanze (Ellenberg &
+        // Leuschner 2010, gelaende-core `flussSohle`) — und kein Büschel des Ufers legt seine Weite (reich × s) über sie. Die Weite jedes
+        // Büschels endet am nassen Boden (`_wieseNassAbstand`): es steht dort kleiner, nie im Bett. Bis hier trug ein Büschel 0,2 m vor dem
+        // Bach seine Halme 0,8–1,7 m ins Bett (am Bach der Mühle von Fresnid 233 von 1230 Bett-Punkten unter den Halmen der Nähe).
+        const nassAb = this._wieseNassAbstand(
+            x0 - 0.34,
+            z0 - 0.34,
+            x0 + NW.kachel + 0.34,
+            z0 + NW.kachel + 0.34,
+            reich * 1.4 * 1.45
+        );
         const naehr = (px, pz) => {
             const k = this._lifeCellKey(px, pz);
             let v = naehrJe.get(k);
@@ -204,7 +215,12 @@ class AnazhRealm_vegetation_wiese {
                 const p = p0 * nv;
                 if (wurf >= p) continue;
                 const hoch = nv === 1 ? 1 : (nv * Math.min(1, p0)) / Math.min(1, p);
-                const sb = sk * (m > 0.8 ? 1.45 : 1) * hoch * (1 - grundAus.tritt * NW_TRITT);
+                let sb = sk * (m > 0.8 ? 1.45 : 1) * hoch * (1 - grundAus.tritt * NW_TRITT);
+                if (nassAb) {
+                    const dW = nassAb(x, z, reich * sb);
+                    if (!(dW > 0)) continue;
+                    if (dW < reich * sb) sb = dW / reich;
+                }
                 // der Kreis des Büschels vor dem Grund der Häuser (S4, `erdbauGrund`: jede Box des Körper-Satzes), sein
                 // Radius die Weite der gezeichneten Vorlagen
                 if (Gb.erdbauGrund(E, x, z, reich * sb)) continue;
@@ -1046,9 +1062,8 @@ class AnazhRealm_vegetation_wiese {
     // Landpflanze (Ellenberg 1996: Röhricht und Wasserpflanzen ab der Linie, das Grünland endet an ihr; gelaende-core `flussSohle`
     // voll ab 0,3 m). Je Büschel die GRENZE seiner Waagrechten: die trockene Weite vom Fuß bis zum nächsten nassen Boden
     // (`_nassAt` über `_bodenSichtAt` — das gezeichnete Wasser, der EINE Spiegel des Körpers) durch seine Weite (reich × s),
-    // mindestens 1 (wie die Nähe es legt), ohne Wasser in der Kachel `skalaMax`² (die Grenze bindet nie). Die Weite misst eine
-    // Fasen-Distanz (Rosenfeld & Pfaltz 1966, zwei Durchläufe) über einem 1-m-Gitter des Rechtecks samt der größten Streuung — nur
-    // Kacheln, deren Netze Wasser tragen, zahlen das Gitter. Leser: die vierte Zeile der Instanz (Element 15), der Stoff `_halmFerne`.
+    // ohne Wasser in der Kachel `skalaMax`² (die Grenze bindet nie). Die Weite misst `_wieseNassAbstand` über dem Rechteck samt
+    // der größten Streuung — nur Kacheln, deren Netze Wasser tragen, zahlen sein Gitter. Leser: die vierte Zeile der Instanz (Element 15), der Stoff `_halmFerne`.
     _wieseUferGrenze(bueschel, reich, wasser, rechteck) {
         const F = AnazhRealm.NAH_WIESE.fern;
         const frei = F.skalaMax * F.skalaMax;
@@ -1058,38 +1073,87 @@ class AnazhRealm_vegetation_wiese {
         if (!netz || !bueschel.length) return g;
         let sMax = 0;
         for (const b of bueschel) if (b.s > sMax) sMax = b.s;
-        const R = reich * sMax * frei;
-        const [x0, z0] = [rechteck[0] - R, rechteck[1] - R];
-        const nx = Math.ceil(rechteck[2] + R - x0) + 1;
-        const nz = Math.ceil(rechteck[3] + R - z0) + 1;
-        const D = new Float32Array(nx * nz);
-        let nass = 0;
-        for (let j = 0; j < nz; j++)
-            for (let i = 0; i < nx; i++) {
-                const [x, z] = [x0 + i, z0 + j];
-                const y = this._bodenSichtAt(x, z);
-                const w = y !== null && this._nassAt(x, z, 0, y);
-                D[i + j * nx] = w ? 0 : 1e6;
-                if (w) nass++;
-            }
-        if (!nass) return g;
-        const r2 = Math.SQRT2;
-        const zug = (i, j, di, dj, c) => {
-            const [a, b] = [i + di, j + dj];
-            if (a < 0 || b < 0 || a >= nx || b >= nz) return;
-            const v = D[a + b * nx] + c;
-            if (v < D[i + j * nx]) D[i + j * nx] = v;
-        };
-        for (let j = 0; j < nz; j++)
-            for (let i = 0; i < nx; i++) (zug(i, j, -1, 0, 1), zug(i, j, 0, -1, 1), zug(i, j, -1, -1, r2), zug(i, j, 1, -1, r2)); // prettier-ignore
-        for (let j = nz - 1; j >= 0; j--)
-            for (let i = nx - 1; i >= 0; i--) (zug(i, j, 1, 0, 1), zug(i, j, 0, 1, 1), zug(i, j, 1, 1, r2), zug(i, j, -1, 1, r2)); // prettier-ignore
+        // die Weite misst `_wieseNassAbstand` (das grobe Gitter findet das Wasser, das feine tastet die Linie)
+        const ab = this._wieseNassAbstand(rechteck[0], rechteck[1], rechteck[2], rechteck[3], reich * sMax * frei);
+        if (!ab) return g;
         bueschel.forEach((b, n) => {
-            const [i, j] = [Math.round(b.x - x0), Math.round(b.z - z0)];
-            const d = D[Math.min(nx - 1, Math.max(0, i)) + Math.min(nz - 1, Math.max(0, j)) * nx] - 0.71; // − die halbe Diagonale
-            g[n] = Math.max(1, Math.min(frei, d / (reich * b.s)));
+            const d = ab(b.x, b.z, reich * b.s * frei);
+            // ein Büschel, dessen Fuß im Nassen steht (d ≤ 0), wächst nicht (Grenze 0, der Stoff `_halmFerne` legt keine Fläche); am
+            // Ufer reicht seine Waagrechte bis an die Linie — bis hier ragte jeder mindestens Skala 1 (0,84 m × s) ins Bett, der Bach
+            // unter 2 m wuchs von beiden Ufern zu (omen-b 4.12., der Bach ist Gras)
+            g[n] = d <= 0 ? 0 : Math.min(frei, d / (reich * b.s));
         });
         return g;
+    }
+
+    // DER ABSTAND ZUM NASSEN BODEN über einem Rechteck samt Rand `rand` (die Weite des Halms am Ufer: die Nähe in
+    // `_nahWieseKachelBueschel`, die Ferne in `_wieseUferGrenze`): null, wenn keins der Netze, die es lesen kann, Wasser trägt oder
+    // kein Punkt nass ist; sonst (x, z, bis) → die Weite (m) bis zum nächsten nassen Boden (`_nassAt` über `_bodenSichtAt`, der EINE
+    // Spiegel des Körpers), höchstens `bis`. Das grobe Gitter der Grenze der Ferne (1 m) findet das Wasser; am Rand des Wassers (die
+    // vier Zellen um jeden nassen Knoten mit trockenem Nachbarn) tastet ein Viertel-Gitter die Linie ab, und die Weite ist die zum
+    // nächsten nassen Tastpunkt weniger seiner halben Diagonale — nie überschätzt, auch nicht jenseits des Gitters (dort endet sie
+    // an seinem Rand). Bis hier maß die Ferne über die Fasen-Distanz des groben Gitters allein (Rosenfeld & Pfaltz 1966): am Bach
+    // der Mühle von Fresnid reichten 222 Büschel bis 0,6 m über die Linie.
+    _wieseNassAbstand(x0, z0, x1, z1, rand) {
+        const W = this._wasserKennungen(x0 - rand, z0 - rand, x1 + rand, z1 + rand);
+        let netz = false;
+        for (let i = 6; i < W.length; i += 3) if (W[i]) netz = true;
+        if (!netz) return null;
+        const [gx, gz] = [x0 - rand, z0 - rand];
+        const nx = Math.ceil(x1 - x0 + 2 * rand) + 1;
+        const nz = Math.ceil(z1 - z0 + 2 * rand) + 1;
+        const nassAm = (x, z) => {
+            const y = this._bodenSichtAt(x, z);
+            return y !== null && this._nassAt(x, z, 0, y);
+        };
+        const G = new Uint8Array(nx * nz);
+        let nass = 0;
+        for (let j = 0; j < nz; j++)
+            for (let i = 0; i < nx; i++) if (nassAm(gx + i, gz + j)) ((G[i + j * nx] = 1), nass++);
+        if (!nass) return null;
+        // die Linie: die Zellen um jeden nassen Knoten mit trockenem Nachbarn, je Zelle 4 × 4 Tastpunkte (das Viertel-Gitter)
+        const T = 4;
+        const h = 1 / T;
+        const zelle = new Set();
+        const trocken = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && !G[i + j * nx];
+        for (let j = 0; j < nz; j++)
+            for (let i = 0; i < nx; i++)
+                if (G[i + j * nx] && (trocken(i - 1, j) || trocken(i + 1, j) || trocken(i, j - 1) || trocken(i, j + 1)))
+                    for (const [a, b] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) if (a >= 0 && b >= 0 && a < nx - 1 && b < nz - 1) zelle.add(a + b * nx); // prettier-ignore
+        // die nassen Tastpunkte, je 1-m-Zelle ihres Orts gelistet (die Suche wächst Ring um Ring)
+        const punkte = new Map();
+        for (const c of zelle) {
+            const [ci, cj] = [c % nx, Math.floor(c / nx)];
+            for (let v = 0; v <= T; v++)
+                for (let u = 0; u <= T; u++) {
+                    const [x, z] = [gx + ci + u * h, gz + cj + v * h];
+                    const knoten = (u === 0 || u === T) && (v === 0 || v === T);
+                    if (!(knoten ? G[ci + (u ? 1 : 0) + (cj + (v ? 1 : 0)) * nx] : nassAm(x, z))) continue;
+                    const k = ci + cj * nx;
+                    const l = punkte.get(k);
+                    if (l) l.push(x, z);
+                    else punkte.set(k, [x, z]);
+                }
+        }
+        const halb = h * Math.SQRT1_2;
+        return (x, z, bis) => {
+            // jenseits des Gitters kennt es kein Wasser: die Weite ist höchstens die bis an seinen Rand
+            let best = Math.min(bis, x - gx, gx + nx - 1 - x, z - gz, gz + nz - 1 - z) + halb;
+            const [ci, cj] = [Math.floor(x - gx), Math.floor(z - gz)];
+            for (let ring = 0; ring - 1 < best; ring++) {
+                for (let b = cj - ring; b <= cj + ring; b++)
+                    for (let a = ci - ring; a <= ci + ring; a++) {
+                        if (Math.max(Math.abs(a - ci), Math.abs(b - cj)) !== ring) continue;
+                        const l = punkte.get(a + b * nx);
+                        if (!l || a < 0 || a >= nx) continue;
+                        for (let q = 0; q < l.length; q += 2) {
+                            const d = Math.hypot(l[q] - x, l[q + 1] - z);
+                            if (d < best) best = d;
+                        }
+                    }
+            }
+            return best - halb;
+        };
     }
 
     // DIE KARTEN EINES FELDS (`_bodenKartenStehen` prüft sie): ohne `dazu` ein leeres Feld über `rechteck`, sonst trägt `ziel`
@@ -1719,7 +1783,9 @@ class AnazhRealm_vegetation_wiese {
                         const ordnung = w();
                         const py = this._bodenSichtAt(px, pz);
                         if (py === null) continue;
-                        if (!A.zeile.ufer && this._nassAt(px, pz, 0.1, py)) continue;
+                        // die Uferart steht im Band ÜBER dem Spiegel bis an die Linie (Marge 0), jede andere 0,1 m darüber — unter Wasser
+                        // keine (omen-b 4.12., der Bach ist Gras: die Uferart war vom Nass-Urteil ausgenommen und blühte im Bett)
+                        if (this._nassAt(px, pz, A.zeile.ufer ? 0 : 0.1, py)) continue;
                         // auf der Decke der Lava steht nichts (stoffe.K3-2, dieselben Bytes wie Boden und Nah-Wiese, `_lavaDeckeAt`):
                         // ihr Rand dünnt über die Ordnung der Pflanze, wie die Asche die Kräuter
                         if (this._lavaDeckeAt(px, pz) > ordnung) continue;

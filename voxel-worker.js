@@ -438,6 +438,68 @@ function nachricht(e) {
                 feld: P.planetMagnetfeld(plan, msg.breite * RAD, msg.laenge * RAD),
                 probe: P.planetFeldProbe(plan, 20),
             });
+        } else if (msg.type === "planet-streifen") {
+            // DER MESSFLUG ÜBER DEN RÜCKEN (Karte 2 planet.geologie.inneres#2; planet-core `planetPolaritaet`, `planetStreifenProbe`):
+            // die Saat der Welt und vier Nachbar-Saaten (`<Samen>#1…#4`) — je Saat fünf Flüge quer über einen aktiven Rücken, die
+            // Polarität des Bodens nach seinem Alter links gegen rechts; dazu die Umpolungen der letzten Ma der Saat der Welt.
+            // Leser: der Satz „kompass“ der Konsole (stamm/feld-leben.js)
+            const P = self.__planetCore;
+            const saaten = [msg.samen, 1, 2, 3, 4].map((s, i) => (i ? msg.samen + "#" + s : s));
+            const je = saaten.map((s) => {
+                const r = P.planetStreifenProbe(planetPlanVon(s), 5);
+                return { samen: s, fluege: r.fluege, symMedian: r.symMedian, streifenMittel: r.streifenMittel };
+            });
+            const plan = planetPlanVon(msg.samen);
+            let umpol = 0;
+            for (let t = 0, v = 1; t >= -1; t -= 0.001) {
+                const q = P.planetPolaritaet(plan, t);
+                if (q !== v) umpol++;
+                v = q;
+            }
+            const sym = je.filter((s) => s.symMedian >= P.UMPOL.symmetrischAb).length;
+            self.postMessage({
+                type: "planet-streifen-result",
+                requestId: msg.requestId,
+                samen: msg.samen,
+                version: P.VERSION,
+                saaten: je,
+                symProzent: (100 * sym) / je.length,
+                umpolLetzteMa: umpol,
+            });
+        } else if (msg.type === "planet-krater") {
+            // DER NÄCHSTE NAPF (Karte 2 planet.geologie.einschlag#1, #2; planet-core `planetKraterNaechst`): der nächste frische
+            // einfache Krater vom Ort, den der Boden der Welt trägt (frisch ≥ 0,95, D ≥ 200 m, Tiefe ≤ 100 m), mit dem Punkt seines
+            // Ost-Rands (Grad: dort setzt die Reise den Spieler ab), dazu die Pi-Skalierung an den drei Vorbildern (`kraterVorbildAbw`).
+            // Leser: der Satz „krater“ der Konsole (stamm/feld-leben.js)
+            const plan = planetPlanVon(msg.samen, msg.koerper);
+            const P = self.__planetCore;
+            const RAD = Math.PI / 180;
+            const k = P.planetKraterNaechst(plan, msg.breite * RAD, msg.laenge * RAD, msg.zeitMa, 12800, {
+                frischMin: 0.95,
+                dMinM: 200,
+                tiefeMaxM: 100,
+            });
+            const rM = plan.koerper.radiusKm * 1000;
+            self.postMessage({
+                type: "planet-krater-result",
+                requestId: msg.requestId,
+                samen: msg.samen,
+                version: P.VERSION,
+                krater: k && {
+                    breite: k.breite / RAD,
+                    laenge: k.laenge / RAD,
+                    randBreite: k.breite / RAD,
+                    randLaenge: (k.laenge + k.dM / 2 / (rM * Math.cos(k.breite))) / RAD,
+                    abstandKm: Math.sqrt(k.x * k.x + k.z * k.z) / 1000,
+                    dM: k.dM,
+                    tiefeM: k.tiefeM,
+                    randM: k.randM,
+                    alterMa: k.alterMa,
+                    impaktorM: k.impaktorM,
+                    energieMt: k.energieMt,
+                },
+                vorbilder: P.kraterVorbildAbw(),
+            });
         } else if (msg.type === "planet-drift") {
             // DIE DRIFT DER JAHRE (`planetDriftAuftrag`): bestellt von der Reise in die Jahre
             self.postMessage(
@@ -1868,6 +1930,8 @@ function planetOrtAuftrag(msg) {
             wuchs: { decke: d.wuchs.decke, wald: d.wuchs.wald },
             eis: { zeit: d.eis.zeit },
             wildnis: Object.assign({}, d.wildnis),
+            // die Krater der Kachel (planet-core `planetKrater`; Leser gelaende-core `kraterY` an der Höhe der Reise-Welt)
+            krater: d.krater.map((k) => Object.assign({}, k)),
         },
         // DER KOHLENSTOFF DER PFLANZEN am Ort (karte2.leben.oeko.stoffe#3, planet-core `pflanzenKohlenstoff`): t C je Hektar, die
         // Produktion (g Trockenmasse je m² und Jahr) und ihre Verweilzeit — der Satz der Reise nennt ihn
@@ -1898,35 +1962,62 @@ function planetDriftAuftrag(msg) {
     const og = G.ortGesetz();
     const Z = [0, msg.jahre / 1e6];
     const S = Z.map((z) => P.planetScheibe(plan, z));
-    const ort = (i, b, l) => {
-        const o = P.planetOrt(S[i], b * RAD, l * RAD, og, undefined, plan);
+    const ort = (i, b, l, Sx, z) => {
+        const o = P.planetOrt(Sx || S[i], b * RAD, l * RAD, og, undefined, plan);
         const p = {};
-        P.planetPunkt(S[i], b * RAD, l * RAD, 16, p);
+        P.planetPunkt(Sx || S[i], b * RAD, l * RAD, 16, p);
         const k = P.planetKuesteDerZeit(p.hoeheM, p.kont, o.meer.versatzErdM);
         const T = G.ortGesetz({
             samen: msg.samen,
             version: P.VERSION,
             breite: b,
             laenge: l,
-            zeitMa: Z[i],
+            zeitMa: z === undefined ? Z[i] : z,
             delta: o.delta,
         });
         return { o, p, k, T };
     };
     const n = 48;
-    let dT = 0;
-    let dS = 0;
-    let nS = 0;
-    for (let i = 0; i < n; i++) {
-        const b = (Math.asin(1 - (2 * (i + 0.5)) / n) * 180) / Math.PI;
-        const l = ((i * 137.508) % 360) - 180;
-        const [a, c] = [ort(0, b, l), ort(1, b, l)];
-        dT += (c.T.klimaHeute.sommer + c.T.klimaHeute.winter - a.T.klimaHeute.sommer - a.T.klimaHeute.winter) / 2 / n;
-        if (a.k.land && c.k.land) {
+    const lagen = [];
+    for (let i = 0; i < n; i++)
+        lagen.push([(Math.asin(1 - (2 * (i + 0.5)) / n) * 180) / Math.PI, ((i * 137.508) % 360) - 180]);
+    const heute = lagen.map(([b, l]) => ort(0, b, l));
+    // die Drift nach `jahre`: Wärme im Mittel aller 48 Orte, über Land (Land heute und dann) die lokale Sommer-Erwärmung und der
+    // Weg der Schneegrenze in Erd-Metern (`schneeBandM` ÷ Stauchung)
+    const drift = (jahre) => {
+        const z = jahre / 1e6;
+        const Sx = P.planetScheibe(plan, z);
+        let dT = 0;
+        let dS = 0;
+        let dL = 0;
+        let nS = 0;
+        lagen.forEach(([b, l], i) => {
+            const [a, c] = [heute[i], ort(1, b, l, Sx, z)];
+            dT +=
+                (c.T.klimaHeute.sommer + c.T.klimaHeute.winter - a.T.klimaHeute.sommer - a.T.klimaHeute.winter) / 2 / n;
+            if (!(a.k.land && c.k.land)) return;
             dS += (c.T.schneeBandM - a.T.schneeBandM) / a.o.stauchung;
+            dL += c.T.klimaHeute.sommer - a.T.klimaHeute.sommer;
             nS++;
-        }
+        });
+        return { jahre, dT, dS: nS ? dS / nS : NaN, dL: nS ? dL / nS : NaN, nS };
+    };
+    // DIE SCHNEEGRENZE BEI +2 °C AM ORT (Karte 2 planet.zeit.klimageschichte#1): die Bedingung „+2 °C“ gilt am gemessenen Land —
+    // das Jahr der Drift wird gesucht, in dem der Sommer über Land im Mittel um 2 K wärmer ist (Sekante auf der Treibhaus-Rampe,
+    // ≤ 6 Schritte, bis |ΔT − 2| < 0,02 K); dort steht der Hub der Schneegrenze und sein Hub je Grad. Band der
+    // Profis: Nullgrad- und Schneegrenze steigen mit dem Gradienten der Luft, 1 K ÷ 6,5 K/km ≈ 154 m/K (MeteoSchweiz CH2025:
+    // Nullgradgrenze ≈ +200 m bei 1,5 K, ≈ +700 m bei 3 K global ≈ 4,5 K Sommer in den Alpen)
+    const D = [drift(msg.jahre)];
+    let [j0, j1] = [0, msg.jahre];
+    let [t0, t1] = [0, D[0].dL];
+    for (let s = 0; s < 6 && Math.abs(D[D.length - 1].dL - 2) >= 0.02 && t1 !== t0; s++) {
+        const j = Math.max(1, j1 + ((2 - t1) * (j1 - j0)) / (t1 - t0));
+        D.push(drift(j));
+        [j0, t0, j1, t1] = [j1, t1, j, D[D.length - 1].dL];
     }
+    // die Rampe trägt Schwellen (das Eis eines Orts schmilzt, sein Sommer springt um 1–3 K): es gilt das Jahr, dessen Land-Sommer
+    // am nächsten bei +2 K liegt
+    const Z2 = D.reduce((u, v) => (Math.abs(v.dL - 2) < Math.abs(u.dL - 2) ? v : u));
     const R = [];
     for (let k0 = 0; R.length < 20 && k0 < 800; k0++) {
         const b = (Math.asin(((k0 * 0.6180339887) % 1) * 2 - 1) * 180) / Math.PI;
@@ -1946,9 +2037,13 @@ function planetDriftAuftrag(msg) {
     }
     return {
         jahre: msg.jahre,
-        dTGrad: dT,
-        schneegrenzeDeltaErdM: nS ? dS / nS : NaN,
-        landPunkte: nS,
+        dTGrad: D[0].dT,
+        schneegrenzeDeltaErdM: D[0].dS,
+        landPunkte: D[0].nS,
+        jahreBei2K: Z2.jahre,
+        dTLokalGrad: Z2.dL,
+        schneeHubBei2KErdM: Z2.dS,
+        schneeHubJeKErdM: Z2.dS / Z2.dL,
         kuesteJeSoll: R.length ? R.reduce((u, v) => u + v, 0) / R.length : NaN,
         kuestenPunkte: R.length,
         meerDeltaErdM: P.planetKlimaGlobal(plan, Z[1]).meerTreibhausM,

@@ -1762,9 +1762,95 @@ class AnazhRealm_vegetation_streu {
             { bienenblumen: bienen, vogelblumen: saaten - bienen, male, besuche: { mit, ohne } }
         );
     }
+    // DIE FERNWIRKUNG DES MEERS IM SPIEL (karte2.planet.wetter.extreme#4, „Index ↔ Regen 5 000 km entfernt |r| ≥ 0,3 über 100
+    // Saaten“): je Saat 30 Jahre der Welt-Uhr im Takt des Wetter-Zugs, der Anteil der nassen Worte je Jahr (das Wort der Welt-Tafel
+    // aus phyto-core `wetterAt` mit dem Δ des Orts und dem Jahr des Kalenders, wie `_wetterAmOrt`) hier und 5 000 km quer zum Zug,
+    // gegen den Index des Beckens, den das Wetter liest (phyto-core `wetterMeerIndexK`, planet-core `planetMeerWaerme`). Je Bild EIN
+    // Jahr EINER Saat (2 × 20 Rufe, ≈ 0,4 ms), nach 3 000 Bildern ist die Reihe ganz und steht bis zum nächsten Stand der Kerne.
+    _meerFerneSprosse() {
+        const P = globalThis.__phytoCore,
+            M = globalThis.__planetCore;
+        let f = this._meerFerne;
+        if (f && f.P === P && f.M === M && f.k >= f.saaten) return;
+        if (!f || f.P !== P || f.M !== M)
+            f = this._meerFerne = {
+                P,
+                M,
+                saaten: 100,
+                jahre: 30,
+                k: 0,
+                y: 0,
+                a: [],
+                b: [],
+                I: [],
+                rHier: [],
+                rFern: [],
+            };
+        const Z = AnazhRealm.WETTER_ZUG_SEK,
+            K = this._kalender(),
+            jeJahr = Math.round(K.jahrK / Z),
+            ort = this._gelaende().ort.wetter,
+            tafel = AnazhRealm._weltGesetz(this.state.worldMeta).wetter;
+        const s = "wetter-s" + f.k,
+            g = P.windGrund(s),
+            D = 5000000;
+        let na = 0,
+            nb = 0,
+            im = 0;
+        for (let i = 0; i < jeJahr; i++) {
+            const t = (f.y * jeJahr + i) * Z,
+                jahr = t / K.jahrK;
+            if (this._weatherIsWet(tafel[P.wetterAt(s, 0, 0, t, ort, jahr).zeile])) na++;
+            if (this._weatherIsWet(tafel[P.wetterAt(s, -g.z * D, g.x * D, t, ort, jahr).zeile])) nb++;
+            im += P.wetterMeerIndexK(s, jahr) / jeJahr;
+        }
+        f.a.push(na / jeJahr);
+        f.b.push(nb / jeJahr);
+        f.I.push(im);
+        if (++f.y < f.jahre) return;
+        const pearson = (u, v) => {
+            const n = u.length,
+                mu = u.reduce((x, y) => x + y, 0) / n,
+                mv = v.reduce((x, y) => x + y, 0) / n;
+            let uv = 0,
+                uu = 0,
+                vv = 0;
+            for (let i = 0; i < n; i++) {
+                uv += (u[i] - mu) * (v[i] - mv);
+                uu += (u[i] - mu) ** 2;
+                vv += (v[i] - mv) ** 2;
+            }
+            return uu > 0 && vv > 0 ? uv / Math.sqrt(uu * vv) : 0;
+        };
+        f.rHier.push(pearson(f.I, f.a));
+        f.rFern.push(pearson(f.I, f.b));
+        f.a = [];
+        f.b = [];
+        f.I = [];
+        f.y = 0;
+        if (++f.k < f.saaten) return;
+        const median = (v) => [...v].sort((x, y) => x - y)[v.length >> 1];
+        this._sprosse(
+            "planet.wetter.extreme",
+            4,
+            [
+                { wort: "rBetrag", wert: median(f.rFern.map(Math.abs)), richtung: "≥", soll: 0.3 },
+                { wort: "saaten", wert: f.rFern.length, richtung: "≥", soll: 100 },
+            ],
+            "",
+            {
+                rFern: median(f.rFern),
+                rHier: median(f.rHier),
+                jahre: f.jahre,
+                abstandKm: D / 1000,
+                quoteJeK: P.MEER_FERNE.quoteJeK,
+            }
+        );
+    }
     _tickScatterStreaming(playerPos, deadlineMs) {
         if (!playerPos) return 0;
         this._saftmalSprosse();
+        this._meerFerneSprosse();
         const SC = AnazhRealm.SCATTER;
         const map = this._ensureScatterRegionMap();
         const pRegX = Math.floor(playerPos.x / SC.regionM);

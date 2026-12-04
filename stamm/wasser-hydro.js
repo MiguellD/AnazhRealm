@@ -1401,10 +1401,13 @@ class AnazhRealm_wasser_hydro {
 
     // DER ANLEGER LIEGT: am Ufer bei (x, z) die Felder des Stegs (`brueckenFelder` am Feld des Stegs) und das Boot als Werke der
     // Welt aus dem Gesetz (je Schlüssel einmal je Sitzung, wie die Brücke); das Boot trägt seine Welle als Stempel (`studioOv`).
-    // Leser: das Erlebnis eines Orts (`_dorfErlebnis`), die Linse. Rückgabe { a, felder, boot } oder null. Mit dem Ufer legt der
-    // Ort sein Werk der Luft: den Gleiter an seinem Hang (`_startplatzLegen`, eigener Schlüssel-Speicher).
+    // Leser: das Erlebnis eines Orts (`_dorfErlebnis`), die Linse. Rückgabe { a, felder, boot } oder null.
+    // DIE WERKE DES ORTS SIND KEINE HÄUSER (Floß am Anleger, Gleiter am Hang): der Ort nennt sie in SEINER Werk-Liste
+    // (`_ortWerke`, je Schlüssel der Ort), gelegt werden sie im Takt des Anlegers (`_ortWerkeTakt`, Sim-Schritt) — nie im Bau
+    // der Häuser (bis hier legte die Materialisierung der Dorf-Zelle Floß und Gleiter zwischen ihre Häuser, gate:settlement C3)
     _anlegerLegen(x, z, schluessel) {
-        this._startplatzLegen(x, z, schluessel);
+        const OW = this._ortWerke || (this._ortWerke = new Map());
+        if (!OW.has(schluessel)) OW.set(schluessel, { x, z, offen: true });
         const A = AnazhRealm.ANLEGER;
         const M = this._anleger || (this._anleger = new Map());
         if (M.has(schluessel)) return M.get(schluessel);
@@ -1451,25 +1454,7 @@ class AnazhRealm_wasser_hydro {
         );
         const e = { a, felder, boot };
         M.set(schluessel, e);
-        this._anlegerFloss(e, schluessel);
-        // DIE SPROSSE (mensch.fahrzeug.medium#3): das Wasserfahrzeug eines Orts liegt am tragenden Wasser — die Zahl der Anleger
-        // mit Boot, die Luft unter seinem Kiel am Wasser der Bemessung (Säule − Tiefgang, Soll `luftM`) und die Boote der Sitzung,
-        // die am Wasser der Stunde (`_koerperWasser`, das der Fuß liest) weniger Luft haben (auf dem Trockenen, Soll 0)
-        let n = 0,
-            trocken = 0;
-        for (const v of M.values()) {
-            if (!v || !v.boot) continue;
-            n++;
-            const b = v.a.boot;
-            if (!(this._koerperWasser(b.x, b.z, -Infinity) - b.grund - b.T >= A.luftM)) trocken++;
-        }
-        const q = this._anlegerSaeule(a.boot.x, a.boot.z);
-        const kiel = q ? q.s - a.boot.grund - a.boot.T : NaN;
-        this._sprosse("mensch.fahrzeug.medium", 3, [
-            { wort: "wasserfahrzeuge", wert: boot ? n : 0, richtung: "≥", soll: 1 },
-            { wort: "luft_unter_kiel_m", wert: kiel, richtung: "≥", soll: A.luftM },
-            { wort: "boote_trocken", wert: trocken, richtung: "≤", soll: 0 },
-        ], schluessel, { werk: A.boot, ufer_m: a.d, felder: felder.length, F_m: Math.round(a.F) }); // prettier-ignore
+        // die Sprosse des Wasserfahrzeugs (mensch.fahrzeug.medium#3) nennt der Segler des Floßes aus der Kraft (`_seglerSprosse`)
         return e;
     }
 
@@ -1538,13 +1523,41 @@ class AnazhRealm_wasser_hydro {
                 ausGesetz: true,
             }
         );
-        if (f && f._frei) f._frei.leine = { x: a.b.x, z: a.b.z, l: Math.hypot(x - a.b.x, z - a.b.z) + A.leineM };
+        if (f && f._frei) {
+            const leine = { x: a.b.x, z: a.b.z, y: a.y, l: Math.hypot(x - a.b.x, z - a.b.z) + A.leineM };
+            f._frei.leine = leine;
+            // DER SEGLER (medium#3, `_freiSegler`): auf weitem Wasser (die Streichlänge trägt das Segel des Boots, `ov.segel`)
+            // fährt das Floß vom Pflock unter Segel hinaus, kreuzt gegen den Wind und kehrt zurück (`_anlegerTakt` legt ab)
+            if (f._frei.segel && a.boot.ov.segel)
+                f._frei.segler = { schluessel, pflock: Object.assign({}, leine), segelt: false, seit: -Infinity };
+        }
         return (e.floss = f || null);
+    }
+
+    // DIE WERK-LISTE DER ORTE (im Sim-Schritt, vor dem Anleger): je offenem Ort sein Werk der Luft (`_startplatzLegen`, der
+    // Gleiter an seinem Hang) und, sobald sein Anleger liegt, das Floß an dessen Kopf (`_anlegerFloss`); ein Ort, dessen
+    // Anleger noch auf eine Kachel wartet, bleibt offen. Ohne offenen Ort zahlt er einen Vergleich.
+    _ortWerkeTakt() {
+        const OW = this._ortWerke;
+        if (!OW || !OW.size || !this._ortWerkeOffen(OW)) return;
+        for (const [k, w] of OW) {
+            if (!w.offen) continue;
+            this._startplatzLegen(w.x, w.z, k);
+            if (!this._anleger || !this._anleger.has(k)) continue;
+            const e = this._anleger.get(k);
+            if (e) this._anlegerFloss(e, k);
+            w.offen = false;
+        }
+    }
+    _ortWerkeOffen(OW) {
+        for (const w of OW.values()) if (w.offen) return true;
+        return false;
     }
 
     // DER TAKT DES ANLEGERS (im Sim-Schritt): je Anleger die Lage des Boots am Spiegel; weicht es um mehr als `ANLEGER.folgtM` ab,
     // folgt es — Höhe, Hülle und Bild. Der Steg steht auf seinen Jochen. Ohne Anleger zahlt er einen Vergleich.
     _anlegerTakt() {
+        this._ortWerkeTakt();
         const W = this._anlegerWarten;
         if (W && W.size) {
             const n = this.state.hydroTiles ? this.state.hydroTiles.size : 0;
@@ -1556,7 +1569,11 @@ class AnazhRealm_wasser_hydro {
         }
         if (!this._anleger || !this._anleger.size) return;
         const eps = AnazhRealm.ANLEGER.folgtM;
+        const rast = AnazhRealm.FREI.segel.rastS;
         for (const A of this._anleger.values()) {
+            // der Segler am Pflock legt nach seiner Rast ab (`_seglerLos`, wenn der Wind weht)
+            const Z = A && A.floss && A.floss._frei && A.floss._frei.segler;
+            if (Z && !Z.segelt && this.state.spielZeit - Z.seit >= rast) this._seglerLos(A.floss._frei);
             const e = A && A.boot;
             if (!e || !e.position) continue;
             const y = this._anlegerLage(A.a.boot);
