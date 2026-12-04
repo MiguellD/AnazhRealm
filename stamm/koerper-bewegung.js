@@ -2207,8 +2207,9 @@ class AnazhRealm_koerper_bewegung {
 
     // DIE FREIE SICHT (erleben.bild.kamera S1, `setCameraMode("frei")`) — EIN AUGE: die Kamera IST das Auge des Spielers, kein Rig
     // setzt sie auf seinen Kopf zurück. Der Leib steht (`_loopPlayerMovement` gibt ihm keinen Schritt) und ist im Bild; die Tafel
-    // des Gehens fliegt das Auge längs SEINES Blicks (vor · quer, FREI_SICHT.tempoMS, im Sprint × FREI_SICHT.sprint, an der Wand-Uhr:
-    // die Kamera ist Bild), die Maus dreht es um die Schritte, die Gier und Neigung seit dem letzten Bild taten. Wer die Kamera
+    // des Gehens fliegt das Auge längs SEINES Blicks (vor · quer, FREI_SICHT.tempoMS, im Sprint × FREI_SICHT.sprint, an der WELT-Uhr
+    // `spielZeit` wie jedes Rig — nie an der Gerätezeit, spec/uhr/geraetezeit.json: derselbe Takt fliegt auf jedem Gerät denselben
+    // Weg), die Maus dreht es um die Schritte, die Gier und Neigung seit dem letzten Bild taten. Wer die Kamera
     // selbst setzt (die Sonde `werkbank bild`, ein Standbild), hat das Auge gesetzt: es bleibt — und jede Stufen- und Cull-Wahl
     // misst in JEDEM Takt von ihm (`_lodAugeGesetzt`). Bis hier nahm die Welt keine Sicht außer Ego und Third: eine Sonde stellte
     // die Kamera hinter den Rücken des Rigs, das Rig setzte sie je Takt auf den Kopf zurück, und der Haus-Cull (er läuft NACH dem
@@ -2216,8 +2217,8 @@ class AnazhRealm_koerper_bewegung {
     _freieSicht(player, camera) {
         const st = this.state;
         const F = this._frei; // `setCameraMode` legt ihn an: der EINE Schreiber der Sicht
-        const jetzt = performance.now();
-        const dt = F.t > 0 ? Math.min(0.1, Math.max(0, (jetzt - F.t) / 1000)) : 0;
+        const jetzt = st.spielZeit; // die Welt-Uhr (Sekunden): hält die Welt, hält der Flug des Auges
+        const dt = F.t > 0 ? Math.min(0.1, Math.max(0, jetzt - F.t)) : 0;
         F.t = jetzt;
         player.visible = true;
         this._applyEgoSicht();
@@ -2256,7 +2257,7 @@ class AnazhRealm_koerper_bewegung {
         return this.standbild().then((url) => {
             if (!url || typeof document === "undefined") return url;
             const a = document.createElement("a");
-            [a.href, a.download] = [url, `anazh-standbild-${Date.now()}.png`];
+            [a.href, a.download] = [url, `anazh-standbild-${this.state.weltTakt}.png`]; // der Name: der Takt der Welt, in dem es entstand
             a.click();
             return url;
         });
