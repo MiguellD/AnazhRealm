@@ -1,3 +1,7 @@
+## 4.12. 15:29 — Zug: MAIN ROT: Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss) seit 53a407c0
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47346021399, Job 145091837215); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 15:23 — Zug: MAIN ROT: Die Kreatur-Linse Teil 5 seit c0a91153
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47340372076, Job 145070990698); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
