@@ -1,3 +1,7 @@
+## 4.12. 03:27 — Zug: MAIN ROT: ? seit 099e3d4c
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47247585228, Job 144755334333); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 03:01 — Zug: MAIN ROT: Takt-Wand (V18.512 — ein Takt-Subsystem rechnet nur, was es betrifft, nie die ganze Welt) seit b49b0c0d
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47243447688, Job 144742171759); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
