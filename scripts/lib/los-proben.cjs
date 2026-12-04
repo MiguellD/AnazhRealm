@@ -391,7 +391,10 @@ const BRANDWAND_TAETER = {
     // SEIT DAS FENSTER ZU STEHT (haus-fern-heil): keine Öffnung reicht weiter als die Norm (die tiefste 0,206 m gegen 0,21 m, an 12/60,
     // 7/60 und 20/400 je 0 von 2 176 Seiten) — beide Täter öffnen darum den Flügel wieder (0,62 rad, die Mutante „Flügel offen“): das
     // Gesetz der Reichweite urteilt über JEDE Öffnung, die über die Norm reicht, der offene Flügel ist die, die es bis dahin trug
-    "ohne Reichweite": { R: [...OEFFNUNG_MUTANTEN["Flügel offen (0,62 statt 0 rad)"], ["<Math.max(norm,A.reich[s])", "<norm"]], faelle: [{ seed: 12, nH: 60 }] },
+    // DIE MUTANTE HÄNGT AN KEINEM EINZELNEN PAAR (omen-a, Kontor-Kopf): an 12/60 allein trug sie ein Paar Burg ↔ Bergfried 0,011 m gegen
+    // die Schwelle 0,01 m (am welt-Kopf 5c33eeba 0 Paare — der Selbsttest rot, ohne dass das Gesetz fiel); dazu die drei Städte, an denen
+    // sie fällt (je ein Paar: 10/400 0,046 m, 11/400 0,140 m, 20/400 0,097 m) — Fälle der Mutante 1 → 4, Paare 2 → 5
+    "ohne Reichweite": { R: [...OEFFNUNG_MUTANTEN["Flügel offen (0,62 statt 0 rad)"], ["<Math.max(norm,A.reich[s])", "<norm"]], faelle: [{ seed: 12, nH: 60 }, { seed: 10, nH: 400 }, { seed: 11, nH: 400 }, { seed: 20, nH: 400 }] },
     // nur vor dem Los-Gesetz: die Brandwand urteilt nicht, wo die Lose stehen (seit der Wache des Grund-Satzes, ort-ausstattung:
     // 10/400 legt sich mit zwei Wachen neu, die Mutante fand dort 0 Paare — an 11/400 4, die tiefste Öffnung 0,151 m; seit den vier Rollen
     // des Grund-Satzes, haus-stoff-1 Kopf 2, legen sich auch 1–14/400 neu: je 0 Paare — an 20/400 2, die tiefste Öffnung 0,057 m)

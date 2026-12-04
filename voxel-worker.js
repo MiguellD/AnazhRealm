@@ -799,7 +799,7 @@ function gauFeldBauen(msg, zeit) {
     const welt = {
         flussRand: (x, z) => G.flussRand(state, x, z),
         hang: (x, z) => (G.hoehe(state, x, z, true, aus), aus.hang),
-        bestand: (x, z) => self.__phytoCore.forestStandDensity(forestFbm, x, z),
+        bestand: (x, z) => self.__phytoCore.forestStandDensity(forestFbm, x, z, undefined, waldOrte()),
     };
     // die Hydro-Wahrheit, die der Faden für die Seite trägt (Heimat, Kacheln, Band — der Grund jedes Chunks und jeder Kachel, die
     // die Seite danach bestellt), steht nach dem Feld wieder, wie sie war: das Feld rechnet in seiner eigenen (Abdruck am Kopf
@@ -2413,6 +2413,13 @@ function waldOrt(x, z) {
     return self.__phytoCore.forestOrtAbstand(state.orte, x, z);
 }
 
+// Die Orte des Walds (`state.orte`, dieselbe Liste wie der Saum): ihre Rodung (phyto-core `rodungFaktor`) liest ihre Häuser aus
+// dem Ort-Gesetz (stadt-core `SIEDLUNG.reichM`) — der Faden lädt es mit dem ersten Ort.
+function waldOrte() {
+    if (state.orte && state.orte.length && !self.__stadtCore) importScripts(QUELLE.spaet.stadt);
+    return state.orte;
+}
+
 // Mirror von `_ortFrei`: trägt der Grund an (x, z) eine Krone vom Radius T, ohne einen Erdbau zu berühren?
 function ortFrei(x, z, T) {
     const E = state.erdbau;
@@ -2454,6 +2461,7 @@ function waldCtx(msg) {
         schnee: waldSchnee,
         stufe: waldStufe,
         ort: waldOrt,
+        orte: waldOrte(), // die Rodung je Einwohner (phyto-core `rodungFaktor`): dieselbe Liste wie der Saum
         wuchs: state.ort.wuchs, // der Wuchs des Orts (die Tafel `ortGesetz`): Trockengrenze, Nadel- und Laubholz
         surfaceYAt: (x, z) => {
             bodenX = x;
@@ -5403,7 +5411,7 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr) {
     const steil = fernFelsStoff(x, y, z, out, fussM, schutt);
     const K = fernK();
     const ctx = fernNischeCtx();
-    const B = core.forestBestand(ctx.fbm, x, z, fussM > 0 ? fussM : 0);
+    const B = core.forestBestand(ctx.fbm, x, z, fussM > 0 ? fussM : 0, waldOrte());
     const sd = B.sd;
     ctx.baseH = state.baseHeight || 0;
     ctx.fussM = fussM > 0 ? fussM : 0;
@@ -5595,6 +5603,7 @@ function kammKrone(msg) {
         schnee: waldSchnee,
         stufe: waldStufe,
         ort: waldOrt,
+        orte: waldOrte(), // die Rodung je Einwohner (phyto-core `rodungFaktor`): dieselbe Liste wie der Saum
         wuchs: state.ort.wuchs,
         surfaceYAt: (x, z) => {
             [bx, bz, by] = [x, z, law(x, z)];

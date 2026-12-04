@@ -3048,31 +3048,75 @@
     // die Achse der Dichte log-linear nach Mather 1999). Die Menschen eines Orts: seine Häuser × `haushalt` 4,75 (Laslett 1972,
     // England 1574–1821); ihre Flur reicht die Wegstunde des Bauern (Vita-Finzi & Higgs 1970, `umkreisM` 5 km — der Umkreis
     // des Buchs): je Ort eine Gauß-Glocke σ = umkreisM/2 (86 % seiner Leute in 5 km), über `reichweite` σ trägt sie nichts mehr.
-    // Der Faktor ist FC / 0,9958 — ohne Menschen genau 1, der Wald der Wildnis bleibt byte-gleich. Leser: forestStandDensity,
-    // forestBestand, planForestCell (ctx.orte) und der Nerv `_rodungSprosse`.
+    // Der Faktor ist FC / 0,9958 — ohne Menschen genau 1, der Wald der Wildnis bleibt byte-gleich.
+    // DIE ORTE sind die EINE Liste der Siedlungen, deren Erdbau liegt — je Ort [x, z, rand] (der Wirt `_ortRaender`, der Faden
+    // `state.orte`, dieselbe wie der Saum `forestOrtAbstand`): seine Häuser folgen aus seiner Reichweite nach dem Ort-Gesetz
+    // (stadt-core `SIEDLUNG.reichM`: rand = kern + jeWurzel·√nH). Die Dichte ist eine glatte Funktion (σ 2,5 km): sie steht je
+    // Liste EINMAL auf einem Raster von `rasterM` (bilinear gelesen; Kosten je Ruf unabhängig von der Zahl der Orte).
+    // Leser: forestStandDensity, forestBestand, planForestCell (ctx.orte) und der Nerv `_rodungSprosse`.
     const RODUNG_GESETZ = Object.freeze({
         fcMax: 0.9958,
         b: -3.0,
         c: 1.4,
         haushalt: 4.75,
         umkreisM: 5000,
-        reichweite: 6,
+        reichweite: 4,
+        rasterM: 500,
     });
-    // die Menschen je km² am Ort (x, z) aus den Orten [{x, z, nH}] um ihn
-    function rodungDichte(orte, x, z) {
+    // die Häuser eines Orts aus seiner Reichweite (die Umkehr von stadt-core `siedlungsReich`)
+    function rodungHaeuser(rand) {
+        const SC = globalThis.__stadtCore;
+        if (!SC || !SC.SIEDLUNG || !SC.SIEDLUNG.reichM)
+            throw new Error(
+                "rodungHaeuser: das Ort-Gesetz fehlt (stadt-core `SIEDLUNG.reichM`) — der Wirt lädt stadt-core.js"
+            );
+        const R = SC.SIEDLUNG.reichM,
+            w = (rand - R.kern) / R.jeWurzel;
+        if (!(w > 0)) throw new Error("rodungHaeuser: ein Ort ohne Häuser (rand " + rand + " m)");
+        return w * w;
+    }
+    // das Raster der Dichte einer Liste (gemerkt an der Liste)
+    const _rodungMemo = typeof WeakMap === "function" ? new WeakMap() : null;
+    function rodungRaster(orte) {
+        let F = _rodungMemo && _rodungMemo.get(orte);
+        if (F) return F;
         const R = RODUNG_GESETZ,
             s = R.umkreisM / 2,
-            gr = R.reichweite * s;
-        let p = 0;
-        for (let i = 0; i < orte.length; i++) {
-            const o = orte[i],
-                dx = x - o.x,
-                dz = z - o.z;
-            if (!(o.nH > 0)) throw new Error("rodungDichte: ein Ort ohne Häuser (nH)");
-            if (Math.abs(dx) > gr || Math.abs(dz) > gr) continue;
-            p += (o.nH * R.haushalt * Math.exp(-(dx * dx + dz * dz) / (2 * s * s))) / (2 * Math.PI * s * s);
+            gr = R.reichweite * s,
+            m = R.rasterM;
+        let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+        for (const o of orte)
+            [x0, x1, z0, z1] = [Math.min(x0, o[0]), Math.max(x1, o[0]), Math.min(z0, o[1]), Math.max(z1, o[1])];
+        [x0, z0] = [Math.floor((x0 - gr) / m) * m, Math.floor((z0 - gr) / m) * m];
+        const [nx, nz] = [Math.ceil((x1 + gr - x0) / m) + 1, Math.ceil((z1 + gr - z0) / m) + 1];
+        const v = new Float64Array(nx * nz),
+            k = Math.ceil(gr / m);
+        for (const o of orte) {
+            const je = (rodungHaeuser(o[2]) * R.haushalt * 1e6) / (2 * Math.PI * s * s); // Menschen je km² in der Mitte
+            const [ix, iz] = [Math.round((o[0] - x0) / m), Math.round((o[1] - z0) / m)];
+            for (let i = Math.max(0, ix - k); i <= Math.min(nx - 1, ix + k); i++)
+                for (let j = Math.max(0, iz - k); j <= Math.min(nz - 1, iz + k); j++) {
+                    const [dx, dz] = [x0 + i * m - o[0], z0 + j * m - o[1]];
+                    v[j * nx + i] += je * Math.exp(-(dx * dx + dz * dz) / (2 * s * s));
+                }
         }
-        return p * 1e6;
+        F = { x0, z0, nx, nz, m, v };
+        if (_rodungMemo) _rodungMemo.set(orte, F);
+        return F;
+    }
+    // die Menschen je km² am Ort (x, z) aus den Orten [[x, z, rand] …] um ihn (0 jenseits ihrer Reichweite)
+    function rodungDichte(orte, x, z) {
+        if (!orte.length) return 0;
+        const F = rodungRaster(orte),
+            u = (x - F.x0) / F.m,
+            w = (z - F.z0) / F.m;
+        if (!(u >= 0 && w >= 0 && u < F.nx - 1 && w < F.nz - 1)) return 0;
+        const [i, j] = [Math.floor(u), Math.floor(w)],
+            [fu, fw] = [u - i, w - j],
+            k = j * F.nx + i;
+        const a = F.v[k] + (F.v[k + 1] - F.v[k]) * fu,
+            b = F.v[k + F.nx] + (F.v[k + F.nx + 1] - F.v[k + F.nx]) * fu;
+        return a + (b - a) * fw;
     }
     // der Anteil des Walds, der bei P Menschen je km² steht (Kaplan 2009 Gl. 1, auf 1 ohne Menschen)
     function rodungWald(p) {
@@ -3080,10 +3124,10 @@
         if (!(p > 0)) return 1;
         return 1 / (1 + Math.exp(R.b * (R.c - Math.log10(p))));
     }
-    // der Faktor des Walds am Ort (x, z): `orte` fehlt → 1 (die Welt ohne Menschen), sonst Kaplans Kurve über ihrer Dichte
+    // der Faktor des Walds am Ort (x, z): Kaplans Kurve über der Dichte der Orte (leer → 1, die Welt ohne Menschen)
     function rodungFaktor(orte, x, z) {
-        if (orte === undefined || orte === null) return 1;
-        if (!Array.isArray(orte)) throw new Error("rodungFaktor: `orte` ist keine Liste [{x, z, nH}]");
+        if (orte === undefined) return 1; // das Lab der Phytogenese trägt keine Orte
+        if (!Array.isArray(orte)) throw new Error("rodungFaktor: `orte` ist keine Liste [[x, z, rand] …]");
         return orte.length ? rodungWald(rodungDichte(orte, x, z)) : 1;
     }
     function forestStandDensity(fbm, x, z, opt, orte) {
@@ -8945,6 +8989,7 @@
         forestStandDensity: forestStandDensity,
         RODUNG_GESETZ: RODUNG_GESETZ,
         rodungDichte: rodungDichte,
+        rodungHaeuser: rodungHaeuser,
         rodungWald: rodungWald,
         rodungFaktor: rodungFaktor,
         forestGeburt: forestGeburt,
