@@ -1494,7 +1494,14 @@ class AnazhRealm_koerper_bewegung {
         // Die Richtung des Schritts (koerper-core `leibRichtung`): vorwärts, rechts — bewusst NICHT „intuitiv" invertiert:
         // `state.right` ist die arithmetische Richtung (cos yaw, 0, −sin yaw) = player-anatomisch LINKS, die Tafel trägt quer + =
         // links (A, der Stick nach links) — und die Absicht vorwärts·vor + rechts·quer.
-        AnazhRealm._leibTakt().leibRichtung(this.state, this.state.yaw, T.vor, T.quer);
+        // (in der freien Sicht fliegt die Tafel das Auge, `_freieSicht`: der Leib steht und blickt, wohin er blickte)
+        const frei = this.state.cameraMode === "frei" ? this._frei : null;
+        AnazhRealm._leibTakt().leibRichtung(
+            this.state,
+            frei ? frei.gier0 : this.state.yaw,
+            frei ? 0 : T.vor,
+            frei ? 0 : T.quer
+        );
 
         if (this.state.playerVel) {
             // Auf zu steilem Hang (onSteepSlope via isPlayerGrounded) wird der Bewegungs-Input gedrosselt
@@ -1636,7 +1643,7 @@ class AnazhRealm_koerper_bewegung {
     _applyEgoSicht() {
         const player = this.state.playerMesh;
         if (!player) return;
-        const third = this.state.cameraMode === "third";
+        const third = this.state.cameraMode !== "first"; // Third und die freie Sicht (`_freieSicht`) sehen den Leib
         // K72: der Wurf IST die Wurf-Ebene (`castShadow`, `_wurfEbene`) — der Schalter nimmt nur das Auge (Ebene 0); wer
         // wirft, wirft weiter, wer nicht wirft, liegt im 1st auf keiner Ebene. 3rd gibt die Ebenen des Auges zurück, der Wurf
         // bleibt, wie `castShadow` ihn inzwischen schrieb.
@@ -1795,6 +1802,7 @@ class AnazhRealm_koerper_bewegung {
             this._kameraFuehrung(camera, currentTime, player.position);
             return;
         }
+        if (player && camera && this.state.cameraMode === "frei") return this._freieSicht(player, camera);
         if (player && camera) {
             // Spieler-Mesh in Yaw-Richtung drehen, damit die Seele in
             // Bewegungsrichtung schaut — wichtig für asymmetrische Formen
@@ -2197,6 +2205,95 @@ class AnazhRealm_koerper_bewegung {
         }
     }
 
+    // DIE FREIE SICHT (erleben.bild.kamera S1, `setCameraMode("frei")`) — EIN AUGE: die Kamera IST das Auge des Spielers, kein Rig
+    // setzt sie auf seinen Kopf zurück. Der Leib steht (`_loopPlayerMovement` gibt ihm keinen Schritt) und ist im Bild; die Tafel
+    // des Gehens fliegt das Auge längs SEINES Blicks (vor · quer, FREI_SICHT.tempoMS, im Sprint × FREI_SICHT.sprint, an der Wand-Uhr:
+    // die Kamera ist Bild), die Maus dreht es um die Schritte, die Gier und Neigung seit dem letzten Bild taten. Wer die Kamera
+    // selbst setzt (die Sonde `werkbank bild`, ein Standbild), hat das Auge gesetzt: es bleibt — und jede Stufen- und Cull-Wahl
+    // misst in JEDEM Takt von ihm (`_lodAugeGesetzt`). Bis hier nahm die Welt keine Sicht außer Ego und Third: eine Sonde stellte
+    // die Kamera hinter den Rücken des Rigs, das Rig setzte sie je Takt auf den Kopf zurück, und der Haus-Cull (er läuft NACH dem
+    // Rig) bestellte die Stufen für den Kegel des SPIELERS — das Bild zeigte abseits seines Blicks die Kisten der Ferne.
+    _freieSicht(player, camera) {
+        const st = this.state;
+        const F = this._frei; // `setCameraMode` legt ihn an: der EINE Schreiber der Sicht
+        const jetzt = performance.now();
+        const dt = F.t > 0 ? Math.min(0.1, Math.max(0, (jetzt - F.t) / 1000)) : 0;
+        F.t = jetzt;
+        player.visible = true;
+        this._applyEgoSicht();
+        st._kamRig = "frei:"; // das Gedächtnis des Rigs gilt nur ihm: Ego und Third beginnen danach frei (ein Schnitt des Orts)
+        const v = camera.getWorldDirection(this._freiV || (this._freiV = new THREE.Vector3()));
+        const [dg, dn] = [st.yaw - F.gier, st.pitch - F.nick];
+        [F.gier, F.nick] = [st.yaw, st.pitch];
+        if (dg || dn) {
+            // der Blick des Auges in Gier und Neigung (`_blickVorn` umgekehrt), um die Schritte der Maus gedreht
+            const b = this._blickVorn(Math.atan2(v.x, v.z) + dg, Math.asin(Math.max(-1, Math.min(1, v.y))) + dn, v);
+            camera.lookAt(camera.position.x + b.x, camera.position.y + b.y, camera.position.z + b.z);
+        }
+        const T = st.verbTafel;
+        if (dt > 0 && (T.vor || T.quer)) {
+            const m = AnazhRealm.FREI_SICHT.tempoMS * (T.sprint ? AnazhRealm.FREI_SICHT.sprint : 1) * dt;
+            const n = Math.hypot(v.x, v.z) || 1;
+            // vor längs des Blicks, quer + = links (die Tafel, wie `leibRichtung`)
+            camera.position.x += (v.x * T.vor + (v.z / n) * T.quer) * m;
+            camera.position.y += v.y * T.vor * m;
+            camera.position.z += (v.z * T.vor - (v.x / n) * T.quer) * m;
+        }
+        camera.updateMatrixWorld(true);
+        const KD = AnazhRealm.KAMERA_DURCHSICHT;
+        this._kamZielSetzen(camera.position.x, camera.position.y, camera.position.z, 0, KD.ichM, -KD.saumM, KD.ichM);
+        this._kamFov(0, st.spielZeit);
+        this._lodAugeGesetzt(); // die Kamera IST das Auge der Stufen: die Maske, die Wahl und der Cull messen von hier
+    }
+    // DAS STANDBILD DER WELT (erleben.bild.kamera S1): das nächste gezeichnete Bild der Leinwand als PNG — der Zeichner nimmt es
+    // im Takt seines Bilds (`_standbildNehmen`: WebGPU gibt die Leinwand nur dort her). In der freien Sicht löst der Hieb aus
+    // (`_standbildSpeichern`: die Datei des Spielers). Das Gesetz nennt seine Sprosse selbst: je Standbild aus freier Lage (eine
+    // andere als die des letzten, mit Zeichnung: mehr als ein Ton im Bild) eines — die letzten 20 verlangten zählen.
+    standbild() {
+        return new Promise((ok) => (this._standbildWunsch || (this._standbildWunsch = [])).push(ok));
+    }
+    _standbildSpeichern() {
+        return this.standbild().then((url) => {
+            if (!url || typeof document === "undefined") return url;
+            const a = document.createElement("a");
+            [a.href, a.download] = [url, `anazh-standbild-${Date.now()}.png`];
+            a.click();
+            return url;
+        });
+    }
+    _standbildNehmen() {
+        const W = this._standbildWunsch;
+        this._standbildWunsch = null;
+        const c = this.state.renderer && this.state.renderer.domElement;
+        let url = null;
+        let toene = 0;
+        try {
+            url = c.toDataURL("image/png");
+            // die Zeichnung im Bild: die Töne einer 32 × 18-Verkleinerung (eine leere Leinwand trägt einen)
+            const k = this._standbildProbe || (this._standbildProbe = document.createElement("canvas"));
+            [k.width, k.height] = [32, 18];
+            const x = k.getContext("2d", { willReadFrequently: true });
+            x.drawImage(c, 0, 0, 32, 18);
+            const d = x.getImageData(0, 0, 32, 18).data;
+            const S = new Set();
+            for (let i = 0; i < d.length; i += 4) S.add((d[i] >> 3) | ((d[i + 1] >> 3) << 5) | ((d[i + 2] >> 3) << 10));
+            toene = S.size;
+        } catch (err) {
+            this._bruchMelden("STANDBILD: die Leinwand gab kein Bild her (" + (err && err.message) + ")");
+        }
+        const lage = Array.from(this.state.camera.matrixWorld.elements, (e) => Math.round(e * 100)).join(",");
+        const frei = this.state.cameraMode === "frei" && lage !== this._standbildLage && toene > 1;
+        this._standbildLage = lage;
+        const R = this._standbildReihe || (this._standbildReihe = []);
+        R.push(frei);
+        if (R.length > 20) R.shift();
+        if (R.length === 20)
+            this._sprosse("erleben.bild.kamera", 1, [
+                { wort: "sichten", wert: AnazhRealm.SICHTEN.length - 2, richtung: "≥", soll: 1 },
+                { wort: "standbilder", wert: R.filter(Boolean).length, richtung: "≥", soll: 20 },
+            ]);
+        for (const ok of W) ok(url);
+    }
     // DAS EINE SICHTFELD (H3): der EINZIGE Schreiber von camera.fov in der Welt, je Bild aus dem Rig gerufen — die Ruhe
     // KAM_FOV_GRAD, dazu das Tempo der Chase-Cam (`chaseKamera` → fovPlus) und der Bogen-Auszug (fovZug − fovRuhe) × Anteil;
     // das Fernglas (`_zoomActive`) steht auf ZOOM_FOV_DEG. Vorher schrieben `_tickBogenZug`, `_bogenRelease` und `setZoomActive`
@@ -2601,7 +2698,9 @@ class AnazhRealm_koerper_bewegung {
                 return welt && (document.body.classList.toggle("hud-hidden"), true);
             case "swapHands":
                 return (this.swapHands(), true);
-            case "cameraToggle":
+            case "cameraToggle": // mit gehaltenem Sprint: die freie Sicht (`_freieSicht`); aus ihr zurück in die Sicht des Leibs
+                if (st.cameraMode === "frei") return (this.setCameraMode(this._frei ? this._frei.von : "first"), true);
+                if (st.verbTafel.sprint) return (this.setCameraMode("frei"), true);
                 return (this.setCameraMode(st.cameraMode === "first" ? "third" : "first"), true);
             case "inventory":
                 return (this.toggleInventoryOverlay(), true);
@@ -2609,6 +2708,8 @@ class AnazhRealm_koerper_bewegung {
                 return this._chatOeffnen();
             case "break": // ist die UI offen, ist die Welt taub (V-D2); das Halten mahlt in `_tickHarvest`
                 if (st.inventoryOpen || this._uiSchubladeOffen()) return false;
+                // in der freien Sicht ist der Hieb der Auslöser des Standbilds
+                if (st.cameraMode === "frei") return (this._standbildSpeichern(), true);
                 st.player.lastHarvestStrikeAt = st.spielZeit;
                 return (this.tryMouseBreak(), true);
             case "place":

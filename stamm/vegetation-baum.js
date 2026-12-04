@@ -2849,17 +2849,14 @@ class AnazhRealm_vegetation_baum {
         // DER KEGEL DES SCHIRMS (`_stadtAusserKegel`, stadt-core-1 K3): der Kegel dieses Takts; drehte sich der Blick seit dem letzten
         // Gang um mehr als den halben Rand, geht der Gang — die Häuser, die ins Bild kommen, bestellen ihre Stufe
         const kegel = (this._stadtKegelStand = this._stadtKegelNeu());
-        const kg = this._stadtKegelGang;
-        if (
-            kegel &&
-            kg &&
-            kegel.fx * kg.fx + kegel.fz * kg.fz < Math.cos((AnazhRealm.STADT_FERNE.kegelRandGrad * Math.PI) / 360)
-        )
-            this._standWecken("archCull");
+        if (this._stadtKegelGedreht(kegel)) this._standWecken("archCull");
         // DIE STAND-WACHE: ging der Gang über alle Einträge ohne Bau, Räumung und Wartende, und regt sich nichts (Ort,
         // Bau-Menge, Ankunft, Cull-Radius), träfe er dieselben Urteile — kein Gang (gemessen 07.10., Mess-Wiese, Stand:
         // 1540 Einträge je Takt, 0 Bauten, 0 Räumungen).
-        if (this._standRuht("archCull", 1, { pos: auge, rand: AnazhRealm.STAND_RAND_FERN_M }, "bau")) return;
+        // (der Anker: unter einem Rig der Ort, an den es das Auge vor diesem Gang setzte; in der freien Sicht das LEBENDE Auge —
+        // `_weltSteht` sieht dort den Sprung der Kamera, die eine Sonde oder ein Standbild seither setzte)
+        const anker = this.state.cameraMode === "frei" ? a0 : auge;
+        if (this._standRuht("archCull", 1, { pos: anker, rand: AnazhRealm.STAND_RAND_FERN_M }, "bau")) return;
         this._stadtKegelGang = kegel;
         let regung = 0;
         const radius = this.state.architectureCullingRadius;
