@@ -230,8 +230,6 @@ function verkehrsnetzProben(FC, check, KC, TC) {
             grundNass: () => false,
             flaeche: (sp) => ((E) => (x, z) => Gb.erdbauFlaeche(E, x, z))(Gb.erdbauNormal(sp)),
             ackerLand: Gb.ACKER_LAND,
-            // das Klima des Gartens (gelaende-core `ortCtx.klimaAt`): das Klima der Heimat (`ortKlima`), der Grund unter der Schneegrenze
-            klimaAt: () => ((k) => [(k.winter + k.sommer) / 2, (k.sommer - k.winter) / 2, k.niederschlagMm, false])(Gb.ortKlima(Gb.ortGesetz(null))), // prettier-ignore
         };
         const umwege = (seed, nH, mitWeg) => {
             const pl = FC.ortPlan(FC.exportSettlement({ seed, nH }), { x: 0, z: 0 }, flach);

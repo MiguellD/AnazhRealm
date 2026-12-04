@@ -4143,9 +4143,7 @@
         const h = new Float32Array(n * n);
         for (let j = 0; j < n; j++)
             for (let i = 0; i < n; i++) h[i + j * n] = hoeheGrund(L, ox + r.x0 + i * r.d, oz + r.z0 + j * r.d, true);
-        // die Höhenstufe am Grund des Orts (`waldStufe` an ox, oz; ≥ 1 über der Schneegrenze): der Export setzt danach seine
-        // Gärtnerei (fachwerk `exportSettlement` garten, mensch.nahrung.jenseits S1) — der Plan bleibt eine Funktion seines Eingangs
-        return { x0: r.x0, z0: r.z0, d: r.d, n, h, stufe: waldStufe(L, hoeheGrund(L, ox, oz, true), ox, oz) };
+        return { x0: r.x0, z0: r.z0, d: r.d, n, h };
     }
     function ortCtx(L, wasserAt) {
         return {
@@ -4168,14 +4166,6 @@
             // DIE LAND-KLASSE DES ACKERS (getreide-feld, mensch.nahrung.flur S2): bis zu welchem Gefälle der Grund den Pflug trägt
             // (`ACKER_LAND.hangMax`) — fachwerk `flurPlan` legt die Flur danach (darüber die Terrasse) über `hoeheAt`
             ackerLand: ACKER_LAND,
-            // DAS KLIMA DES GARTENS (mensch.nahrung.jenseits S1 „nur in passendem Klima“): EIN Ort hat EIN Klima — das des Orts
-            // (`ortKlima`, dieselbe Quelle wie Region, Dach und Tracht): das Mittel und die halbe Spanne des Jahrs, der Regen; die Höhe
-            // wirkt über die EINE Grenze des Gesetzes: über der Schneegrenze (`waldStufe` ≥ 1, `SCHNEE.start` über der Linie des
-            // Orts) wächst kein Garten — [mittelC, ampK, regenMm, ueberSchnee] für flur-core `gartenKlima` (`flurPlan`)
-            klimaAt: (x, z) => {
-                const k = ortKlima(ortDer(L));
-                return [(k.winter + k.sommer) / 2, (k.sommer - k.winter) / 2, k.niederschlagMm, waldStufe(L, hoeheGrund(L, x, z, true), x, z) >= 1];
-            },
         };
     }
     // DIE LAGE EINER WELT OHNE WIRT (K10): Saat → die Lage, die der Wirt einer Welt ohne Erbgut trägt (die Eingangs-Welt

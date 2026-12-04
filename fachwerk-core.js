@@ -2732,15 +2732,14 @@
       // DIE SCHENKE: der Buschen am Arm über der Tür (das Zeichen des Ausschanks), Tisch und Bänke vor der Wand
       buschen:m=>{ const y0=Math.max(yTuer+0.45,baseY+2.6), z1=F-VOR-m.arm, y1=y0+m.arm*0.7, GR=[0.3,0.8,0.22]; ST([0,y0,F],[0,y1,z1],0.1,'holz'); B(0,y1-0.15,z1,m.d,m.d,m.d,FB,GR); B(0,y1-0.15,z1,m.d,m.d,m.d,FB,GR,[0,Math.PI/4,0]); B(0,y1-0.15-m.d*0.75,z1,m.d*0.5,m.d*0.6,m.d*0.5,FB,GR); },
       tisch:m=>{ const x=S*(dT+0.9+m.l/2), z=F-VOR-1.4; B(x,0.74,z,m.l,0.07,0.8,'holz',HELL); [-1,1].forEach(s=>{ B(x+s*(m.l/2-0.15),0.37,z,0.1,0.74,0.6,'holz'); B(x,0.45,z+s*0.78,m.l,0.06,0.3,'holz',HELL); [-1,1].forEach(t=>B(x+t*(m.l/2-0.15),0.22,z+s*0.78,0.08,0.44,0.26,'holz')); }); if(!_fz) [-0.3,0.25].forEach(d=>B(x+d,0.86,z,0.13,0.17,0.13,'stein',[1.1,0.8,0.5])); },
-      // DIE GÄRTNEREI: das Glashaus als Pult am Giebel (Sockel, weiße Sprossen, Glas), die Beete vor der Front — beide nur im
-      // passenden Klima (`P.garten` aus flur-core `flurPlan`, mensch.nahrung.jenseits S1); ohne Plan zeichnet sie beide wie vor ihm
-      glashaus:m=>{ if(P.garten&&!P.garten.glas) return; const sx=BRANDSEITE(S*W/2)?-S:S; if(BRANDSEITE(sx*W/2)) return; const x0=sx*W/2, x1=x0+sx*m.t, xm=(x0+x1)/2, l=Math.min(m.l,Dp-0.6), hT=Math.min(eaveY-0.1,m.h+1.0), WS=[1.3,1.3,1.3], GR=[0.3,0.8,0.22], nb=Math.max(3,Math.round(l/0.9)), hw=m.h-0.5;
+      // DIE GÄRTNEREI: das Glashaus als Pult am Giebel (Sockel, weiße Sprossen, Glas), die Beete vor der Front
+      glashaus:m=>{ const sx=BRANDSEITE(S*W/2)?-S:S; if(BRANDSEITE(sx*W/2)) return; const x0=sx*W/2, x1=x0+sx*m.t, xm=(x0+x1)/2, l=Math.min(m.l,Dp-0.6), hT=Math.min(eaveY-0.1,m.h+1.0), WS=[1.3,1.3,1.3], GR=[0.3,0.8,0.22], nb=Math.max(3,Math.round(l/0.9)), hw=m.h-0.5;
         B(xm,0.25,0,m.t,0.5,l,'stein');
         for(let i=0;i<=nb;i++){ const z=-l/2+l*i/nb; B(x1-sx*0.04,0.5+hw/2,z,0.08,hw,0.08,FB,WS); ST([x1-sx*0.04,m.h,z],[x0+sx*0.04,hT,z],0.08,FB,WS); }
         B(x1-sx*0.04,m.h,0,0.09,0.09,l,FB,WS); B(x0+sx*0.05,hT,0,0.09,0.09,l,FB,WS); [-1,1].forEach(s=>{ B(xm,m.h,s*l/2,m.t,0.08,0.08,FB,WS); B(xm,0.5+hw/2,s*l/2,0.08,hw,0.08,FB,WS); });
         B(x1-sx*0.04,0.5+hw/2,0,0.02,hw,l,'glas'); B(xm,(m.h+hT)/2,0,Math.hypot(m.t,hT-m.h),0.02,l,'glas',1,[0,0,-sx*Math.atan2(hT-m.h,m.t)]); [-1,1].forEach(s=>B(xm,0.5+hw/2,s*l/2,m.t,hw,0.02,'glas'));
         for(let i=0;i<nb;i++) B(xm,0.66,-l/2+l*(i+0.5)/nb,m.t*0.62,0.3,l/nb*0.62,FB,GR); },
-      beete:m=>{ if(P.garten&&!P.garten.freiland) return; const z=F-VOR-1.5; for(let i=0;i<m.n;i++){ const sd=i%2?1:-1, x=sd*(dT+0.95+(i>>1)*1.65); if(Math.abs(x)>W/2+0.6) continue; B(x,0.18,z,1.25,0.36,1.9,'holz'); B(x,0.4,z,1.1,0.14,1.75,FB,[0.3,0.8,0.22]); if(!_fz) [-0.55,0,0.55].forEach((d,j)=>B(x+(j-1)*0.25,0.56,z+d,0.2,0.2,0.2,FB,j===1?[1.5,1.2,0.2]:[1.5,0.25,0.25])); } },
+      beete:m=>{ const z=F-VOR-1.5; for(let i=0;i<m.n;i++){ const sd=i%2?1:-1, x=sd*(dT+0.95+(i>>1)*1.65); if(Math.abs(x)>W/2+0.6) continue; B(x,0.18,z,1.25,0.36,1.9,'holz'); B(x,0.4,z,1.1,0.14,1.75,FB,[0.3,0.8,0.22]); if(!_fz) [-0.55,0,0.55].forEach((d,j)=>B(x+(j-1)*0.25,0.56,z+d,0.2,0.2,0.2,FB,j===1?[1.5,1.2,0.2]:[1.5,0.25,0.25])); } },
     };
     // DAS ERDGESCHOSS AM AUSSENBILD (`erdgeschossTeile`): das Gurtgesims über dem Erdgeschoss in jeder sichtbaren Stufe, in der fernen
     // (DESTNUR: tueren aus) die Türen dazu; der Aufsatz eines Stapels (tueren aus, nicht fern) ist kein Erdgeschoss
@@ -6986,7 +6985,7 @@
       grund:[{typ:'gasthaus',lose:(g,n)=>n>=8?[1]:[],viertel:'markt'},
         {typ:'schule',lose:(g,n)=>n>=9?[4+Math.max(2,Math.min(18,Math.round(n*0.07)))]:[],viertel:'wohnen'},   // die Schule ab 9 Losen: das erste Los hinter dem Markt (die Lose des Kirchhofs und des Markts bleiben ihren Zeilen — auf Los 2 nahm sie der Stadt die Kapelle)
         {typ:'schenke',lose:(g,n)=>{ const a=[]; if(n>=12) for(let i=(n*0.45)|0;i<n;i+=24) a.push(i); return a; },viertel:'wohnen'},   // das zweite Lokal: ab 12 Losen eine Schenke in der Mitte des Orts, in der Stadt je 24 Lose eine weitere
-        {typ:'gaertnerei',lose:(g,n,dp)=>n>=11&&!(dp&&dp.garten===false)?[(n*0.85)|0]:[],viertel:'wohnen'},   // die Gärtnerei am Rand — nur wo ihr Garten wächst (`DP.garten`, exportSettlement: Klima des Orts trägt Freiland ∪ Glas, Grund unter der Schneegrenze; mensch.nahrung.jenseits S1); sonst trägt das Los, was die Grammatik ohne sie setzt
+        {typ:'gaertnerei',lose:(g,n)=>n>=11?[(n*0.85)|0]:[],viertel:'wohnen'},                  // die Gärtnerei am Rand
         {typ:'schmiede',lose:(g,n)=>n>=10?[Math.max(2,(n*0.62)|0)]:[],viertel:'handwerk'},{typ:'wache',lose:wacheLose,viertel:'tor'}],   // DER GRUND-SATZ jedes Orts (Dorf wie Stadt): die Lose `lose(geb, n)` tragen den Bau-Typ — Gasthaus ab 8, Schmiede ab 10 Losen, die Wache nach den Leuten (`wacheLose`)
       fern:{mitteleuropa:['hollaendisch','italienisch'], alpin:['italienisch','fraenkisch'], mediterran:['andalusisch','marokkanisch','fraenkisch'], nordisch:['hanseatisch','hollaendisch'], fernost:['chinesisch','japanisch']},   // die fremden Kaufleute je Region (ihr Kontor am Markt)
       herr:{nordisch:'norwegisch'},                                                           // die Kultur des Herrn, sonst gotisch (BURG-GESETZ)
@@ -7211,7 +7210,7 @@
     kirche(p,markBei(leg,jahr),jahr); }
   const losBauten=i=>[geb[i]].concat(fr[i].map(f=>f.v));                                      /*der Bau-Typ ist die Rolle des LOSES: jeder seiner Bauten traegt sie*/
   const SG=STADT_GRAMMATIK;
-  for(const z of SG.grund) for(const i of z.lose(geb,n,DP)) for(const p of losBauten(i)) p.rolle=z.typ;   /*DER GRUND-SATZ (das SONDERBAU-GESETZ als Zeilen der Tafel): Gasthaus, Schmiede und Wache jedes Orts*/
+  for(const z of SG.grund) for(const i of z.lose(geb,n)) for(const p of losBauten(i)) p.rolle=z.typ;   /*DER GRUND-SATZ (das SONDERBAU-GESETZ als Zeilen der Tafel): Gasthaus, Schmiede und Wache jedes Orts*/
   const grammatik=staedtisch&&SG.zeit.some(z=>jahr>=z[1]&&jahr<z[2]);                        /*DIE STADT DER GRAMMATIK: staedtisch, ihre Gestalt in einem Band der Tafel (`zeit`) — die Chronik-Stadt steht in der Gegenwart, Antike und Moderne tragen keine Zeile: sie bleiben, was sie waren*/
   const herrBar=!NB&&staedtisch&&jahr<1700&&n>=16, muenze=herrBar&&rnd()<0.5, herr=muenze||(herrBar&&grammatik&&n>=SG.herrAb), burgAb=geb.length;   /*BURG-GESETZ: die Stadt hat einen Herrn — in der Grammatik ab `herrAb` Losen jede (die Muenze faellt wie bisher; ein Herr ohne Muenze zaehlt nicht in das Mass der Gestalt, `nGestalt`)*/
   if(herr){
@@ -15770,11 +15769,6 @@
             klima: dp.klima, // das Klima des Orts (REGION_KLIMA): der Wirt nennt es, ein Plan ohne Ort (das Labor) nicht
             himmel: dp.himmel, // der Regen des gehaltenen Himmels (`himmelNeigung`): der Wirt nennt ihn, solange ein Wort gilt
             mundart: kw ? undefined : dp.mundart, // die Mundart des Orts (`mundartVon`): der Wirt nennt sie, die Kachel einer Stadt des Worts und das Labor nicht
-            // OB DER GARTEN DES ORTS WÄCHST (mensch.nahrung.jenseits S1, dasselbe Urteil wie flur-core `flurPlan`): das Klima des Orts
-            // (`dp.klima`, gelaende-core `ortKlima`) trägt Freiland oder Glas (flur-core `gartenKlima`) und sein Grund liegt unter der
-            // Schneegrenze (`dp.hoehe.stufe` < 1, gelaende-core `hoehenRaster` · `waldStufe`) — sonst setzt die Grammatik keine
-            // Gärtnerei; ohne beides (das Labor ohne Welt) steht sie wie vor ihm
-            garten: dp.klima || (dp.hoehe && isFinite(dp.hoehe.stufe)) ? !(dp.hoehe && dp.hoehe.stufe >= 1) && (!dp.klima || ((k) => k.freiland.length + k.glas.length > 0)(flurKern().gartenKlima((dp.klima.winter + dp.klima.sommer) / 2, (dp.klima.sommer - dp.klima.winter) / 2, dp.klima.niederschlagMm))) : undefined, // prettier-ignore
         });
         // DIE MAUER STEHT IM JAHR DER WELT (mensch.macht.wehrbau#3, das EINE Urteil jeder Mauer des Exports: die Kachel, das Layout,
         // der Schnitt): die Entfestigung ist ein Gesetz der Welt-Zeit, nicht des Schnitts — steht das Jahr der Welt (`dp.jahr`,

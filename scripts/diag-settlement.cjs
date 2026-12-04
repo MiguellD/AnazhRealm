@@ -1905,8 +1905,6 @@ function flurUrteil(FC, Gb) {
         grundNass: wasserAt,
         flaeche: (sp) => ((E) => (x, z) => Gb.erdbauFlaeche(E, x, z))(Gb.erdbauNormal(sp)),
         ackerLand: Gb.ACKER_LAND,
-        // das Klima des Gartens (gelaende-core `ortCtx.klimaAt`): das Klima der Heimat (`ortKlima`), der Grund unter der Schneegrenze
-        klimaAt: () => ((k) => [(k.winter + k.sommer) / 2, (k.sommer - k.winter) / 2, k.niederschlagMm, false])(Gb.ortKlima(Gb.ortGesetz(null))), // prettier-ignore
     };
     const plan = FC.exportSettlement({ seed: 11, nH: 13 });
     const v2 = FC.ortPlan(plan, { x: 0, z: 0 }, ctx); // BÜHNE: der Plan eines Dorfs am Hang mit Teich
@@ -3757,8 +3755,6 @@ hauptLauf(async () => {
                           // die Lage vor jedem Ort (gelaende-core `ortCtx`): der flache Grund, trocken (die Flur liest ihn)
                           grundAt: () => 10,
                           grundNass: () => false,
-                          // das Klima des Gartens (gelaende-core `ortCtx.klimaAt`): das Klima der Heimat, unter der Schneegrenze
-                          klimaAt: () => ((k) => [(k.winter + k.sommer) / 2, (k.sommer - k.winter) / 2, k.niederschlagMm, false])(globalThis.__gelaendeCore.ortKlima(globalThis.__gelaendeCore.ortGesetz(null))), // prettier-ignore
                       }
                   )
                 : null;

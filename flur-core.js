@@ -247,24 +247,6 @@
             return Math.round(v * 1e6) / 1e6;
         };
         var slots = plan.slots || [];
-        // DER GARTEN IM LOS (mensch.nahrung.jenseits S1 „Gewächshaus und Garten im Ort … nur in passendem Klima“): jede Gärtnerei
-        // trägt, was das Klima des Orts trägt (`gartenKlima` über `ctx.klimaAt`, das Klima des Orts wie Region und Dach) — die Beete,
-        // wo eine Frucht im Freien wächst, das Glashaus, wo eine im Freien oder erst unter Glas wächst, beide nur unter der
-        // Schneegrenze (`klimaAt` [3]: über ihr kein Garten, nie ein Beet neben Schnee); `garten` liest HAUS am Zeichner.
-        var gk = null;
-        for (var gi = 0; gi < slots.length; gi++) {
-            if (!slots[gi] || slots[gi].rolle !== "gaertnerei") continue;
-            if (!gk) {
-                if (typeof ctx.klimaAt !== "function")
-                    throw new Error("fachwerk flurPlan: der Plan trägt eine Gärtnerei, ctx.klimaAt fehlt (gelaende-core ortCtx)");
-                var kl = ctx.klimaAt(ox, oz);
-                gk = gartenKlima(kl[0], kl[1], kl[2]);
-                if (kl[3] === true) gk = { freiland: [], glas: [], keine: gk.freiland.concat(gk.glas, gk.keine) };
-            }
-            if (!slots[gi].ov || typeof slots[gi].ov !== "object")
-                throw new Error("fachwerk flurPlan: die Gärtnerei trägt kein Programm (ov), der Garten hat keinen Platz");
-            slots[gi].ov.garten = { freiland: gk.freiland.length > 0, glas: gk.freiland.length + gk.glas.length > 0 };
-        }
         var hoefe = 0;
         for (var si = 0; si < slots.length; si++) if (slots[si] && F.hofRollen.indexOf(slots[si].rolle) >= 0) hoefe++;
         var SG = fachwerkKern().stadtKern().SIEDLUNG;
