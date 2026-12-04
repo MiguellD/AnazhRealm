@@ -1,3 +1,7 @@
+## 4.12. 12:38 — Zug: MAIN ROT: Die Kreatur-Linse Teil 2 seit 7252be56
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47317125302, Job 144994120015); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 12:38 — Zug: MAIN ROT: Asset-Inventur (H3, Nervensystem Phase γ — Zensus + requested ⊆ visible|cached) seit 7252be56
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47317125302, Job 144994119871); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
