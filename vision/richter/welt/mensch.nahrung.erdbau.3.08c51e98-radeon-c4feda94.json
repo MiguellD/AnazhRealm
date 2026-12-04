@@ -1,0 +1,57 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "08c51e98642e9c95e46dbb6090bcfd7e0a26877d",
+ "gelandet": false,
+ "datum": "2026-12-04T15:05:07.828Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "ferne:4,-1:3394419856:1182,-151"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 7.88
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "ferne:4,-1:3394419856:1182,-151",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 21,
+  "zeile": "ROT mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 7.88 (≥ 80) · am Ort ferne:4,-1:3394419856:1182,-151 · das Soll des Buchs reißt: terrassen_ueber_schwelle_pct 7.88 % (≥ 80)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 17 auge · probe · Akt 16 folge · eval · Akt 15 folge · eval · Akt 14 folge · tausch stadt · Akt 13 folge · eval · Akt 12 auge · probe",
+  "fenster": {
+   "bild_p95_ms": 107.92,
+   "bild_max_ms": 3905.78,
+   "bilder": 1052,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 17 auge · probe",
+    "Akt 16 folge · eval",
+    "Akt 15 folge · eval",
+    "Akt 14 folge · tausch stadt",
+    "Akt 13 folge · eval",
+    "Akt 12 auge · probe"
+   ],
+   "vram_mb": 131.5,
+   "heap_mb": 622
+  }
+ }
+}
