@@ -1776,6 +1776,7 @@ class AnazhRealm_dirigent_takt {
         this._vogelTakt(); // die Vögel des Hör-Kreises (Klang K1: jeder Ruf hat einen Leib)
         this._fischTakt(delta); // die Fische lesen die Strömung (luftwasser.K3)
         this._bestaeuberTakt(delta); // die Bestäuber lesen Blüte, Wind, Feuchte und Tag (luftwasser.K4)
+        this._artenImBild(); // die Arten im Bild nennen ihre Sprosse (leben.tiere.arten S1)
         this._perfSenseLap("creatures", _ct);
         // DER WETTER-ZUG AUF DER WELT-UHR (wetter.K1, feld.K2#2): je `WETTER_ZUG_SEK` (120 s) der Welt-Uhr (`spielZeit`) EIN Zug
         // (`_wetterZugZiehen`). Steht das Wort des Spielers (`wetterWort`) oder der Halt einer Messung, zählt er seinen Zug und

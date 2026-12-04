@@ -3292,6 +3292,40 @@ class AnazhRealm_siedlung_wege {
                     ez: st.ez + RW,
                 });
         }
+        // DIE FRONT BIS ZUR FAHRBAHN (omen-b 4.12., Markt Lusi: vor dem Block rechts lag zwischen Sockel und Pflaster ein Grasstreifen,
+        // die Stufe endete auf ihm): steht die Fassade hinter der Bauflucht ihres Wegs, malt die ganze Front (Breite `tuer.W`) den
+        // Belag des Wegs, den sie trifft (`belagAm`), von der Wand bis an ihn — je Ecke und Tür die Tiefe, die größte gilt.
+        for (const sl of plan.slots || []) {
+            const tu = sl.tuer;
+            if (!tu || !Number.isFinite(tu.W) || !Number.isFinite(tu.z) || FC.eingangVon(sl).hof) continue;
+            const c = Math.cos(sl.phi || 0);
+            const s = Math.sin(sl.phi || 0);
+            let tief = -1;
+            let belag = null;
+            for (const lx of [-tu.W / 2, tu.x || 0, tu.W / 2]) {
+                for (let t = 0; t <= 4.4; t += 0.2) {
+                    const lz = tu.z - t;
+                    const b = FC.belagAm(plan, sl.x + lx * c + lz * s, sl.z - lx * s + lz * c, 0);
+                    if (b) {
+                        if (t > tief) tief = t;
+                        belag = belag || b;
+                        break;
+                    }
+                }
+            }
+            if (tief <= 0) continue;
+            const lz = tu.z - tief / 2;
+            kasten(
+                {
+                    cx: origin.x + sl.x + lz * s,
+                    cz: origin.z + sl.z + lz * c,
+                    phi: sl.phi || 0,
+                    ex: tu.W / 2 + RW,
+                    ez: tief / 2 + RW,
+                },
+                belag
+            );
+        }
         // Die ÄCKER (felder-Schicht): je OBB ein gedrehtes Acker-Rechteck (Kanal G) — die Layout-Wahrheit des
         // Gesetzbuchs lebt im Boden, wo der Wirt sie liegen lässt (`_ackerLiegt`, dasselbe Urteil liest die Orte der Bewohner).
         for (const fd of plan.felder || []) {
