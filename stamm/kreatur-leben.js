@@ -3136,6 +3136,8 @@ class AnazhRealm_kreatur_leben {
             L.feldLetzt = wahl[1].t; // das zuletzt gerechnete Ereignis der Folge (der Moment des Felds, gate:mp-sync (f))
         }
         if (tode.length) this._bestandTode(tode);
+        // das Netz im Spielgang (leben.oeko.netz S2): die Regionen des Gangs nach ihren Takten am EINEN Leser des Bestands
+        for (const [key, R] of regionen) this._netzAm(key, R);
     }
 
     // DER NAH-KREIS (das Feld des Stufen-Gesetzes, `_feldGrenzen`): steht der Leib dort, wo das Bild ihn als Körper zeichnet? Mit

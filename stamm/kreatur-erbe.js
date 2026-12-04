@@ -553,6 +553,89 @@ class AnazhRealm_kreatur_erbe {
         const tiere = R ? this._bestandFreie(R).filter((t) => t.g === g) : [];
         return { n: b.n, K: b.K, tiere, gau: false };
     }
+    // DAS NETZ IM SPIELGANG (Meisterkarte 2 leben.oeko.netz S2: „Transekt im Spielgang … jede Art wird am Ende wieder angetroffen“):
+    // der Gang ist das Transekt — die Regionen am Auge (`_bestandNah`, gerufen vom Takt des Felds nach ihren Takten). Je Region und
+    // Takt fragt das Gesetz je Gattung des Lebensraums den EINEN Leser (`_bestandArt`: Rotwild und Wolf aus dem Bild ihres Gaus —
+    // der Wolf zählt in der Region, in der sein Rudel zuletzt riss —, die übrigen aus dem Verzeichnis der Region); angetroffen ist,
+    // wer dort ≥ 1 Kopf trägt. Antwortet der Gau das Revier noch nicht, liest es dort nichts. Ein GANG beginnt an der Region seiner
+    // ersten Lesung (sein Ort) und beginnt neu, wenn die Zeit seiner Lesungen mehr als `luecke` Takte springt (der Gang ruhte, ein
+    // Stand lud). Das ANFANGS-Jahr trägt die Arten, die der Gang antraf, das LETZTE Jahr die, die er wieder antraf; nach
+    // `folgeJahre` Jahren nennt die Zeile ihre Sprosse am Ort des Gangs — je Art der Anteil der letzten `reihe` Gänge, deren letztes
+    // Jahr sie wieder trug, das Minimum über die Arten (das Wort des Buchs) — und der nächste Gang beginnt an seiner Region. Fällt eine
+    // Art aus, reißt die Zeile im dritten Gang danach. Das Jahr ist das EINE Jahr des Bestands (leben-core refS ÷
+    // jahreRef). Das Soll ist das Wort des Buchs (≥ 80 %); das Band: IUCN 2012, Rote Liste Kriterium E — ≥ 10 % Aussterbe-
+    // Wahrscheinlichkeit in 100 Jahren heißt „gefährdet“.
+    _netzAm(key, R) {
+        const N = AnazhRealm.NETZ_GANG;
+        const T = AnazhRealm._bestandGesetz().B.taktS;
+        const L = AnazhRealm._lebenKern();
+        const jahrS = L.gesetz().refS / L.zeitJagd().jahreRef;
+        const W = this._wirtSammler("_netzGang", () => ({
+            gang: null,
+            gelesen: new Map(),
+            gaenge: 0,
+            bekannt: new Map(),
+            je: new Map(),
+        }));
+        if (W.gelesen.get(key) === R.t) return;
+        const je = {};
+        for (const g of Object.keys(AnazhRealm._lebensraumGesetz().L.gattung)) {
+            const A = this._bestandArt(key, g);
+            if (!A) return;
+            je[g] = A.n;
+        }
+        let f = W.gang;
+        if (!f || R.t - f.t > N.luecke * T || R.t < f.von) {
+            f = W.gang = { ort: key, von: R.t, t: R.t, anfang: new Set(), zuletzt: {}, regionen: new Set() };
+            W.gelesen.clear();
+        }
+        W.gelesen.set(key, R.t);
+        f.t = Math.max(f.t, R.t);
+        f.regionen.add(key);
+        for (const g in je) {
+            if (!(je[g] > 0)) continue;
+            f.zuletzt[g] = Math.max(f.zuletzt[g] || -Infinity, R.t);
+            if (R.t - f.von < jahrS) f.anfang.add(g);
+        }
+        const jahre = (f.t - f.von) / jahrS;
+        if (jahre < N.folgeJahre) return;
+        W.gang = null;
+        if (!f.anfang.size) return;
+        // die Reihe je Art: jeder Gang schreibt jeder Art, die einer der letzten `reihe` Gänge am Anfang trug, ob sein letztes Jahr
+        // sie wieder antraf — eine Art, die ausfällt, zählt so weiter als verloren, bis sie aus der Reihe fällt
+        for (const g of f.anfang) W.bekannt.set(g, W.gaenge);
+        W.gaenge++;
+        for (const [g, seit] of W.bekannt) {
+            if (W.gaenge - seit > N.reihe) {
+                W.bekannt.delete(g);
+                W.je.delete(g);
+                continue;
+            }
+            const r = W.je.get(g) || [];
+            r.push(f.zuletzt[g] > f.t - jahrS ? 1 : 0);
+            if (r.length > N.reihe) r.shift();
+            W.je.set(g, r);
+        }
+        // geurteilt wird über die Arten mit voller Reihe (ein Anteil in Zehnteln braucht zehn Gänge); hat keine eine, schweigt die Zeile
+        let arg = null,
+            pct = Infinity,
+            n = 0;
+        for (const [g, r] of W.je) {
+            n = Math.max(n, r.length);
+            if (r.length < N.reihe) continue;
+            const q = (100 * r.reduce((x, y) => x + y, 0)) / r.length;
+            if (q < pct) ((pct = q), (arg = g));
+        }
+        this._sprosse(
+            "leben.oeko.netz",
+            2,
+            [{ wort: "wird_ende_wieder_angetroffen_pct", wert: pct, richtung: "≥", soll: 80, einheit: "%" }], // prettier-ignore
+            "gang " + f.ort,
+            { art: arg, anfang: [...f.anfang].sort(), wieder: [...f.anfang].filter((g) => f.zuletzt[g] > f.t - jahrS).sort(), jahre: +jahre.toFixed(2), regionen: f.regionen.size }, // prettier-ignore
+            "ort",
+            arg ? null : n + " von " + N.reihe + " Gängen je Art"
+        );
+    }
     // DIE JAGD AM ORT (Meisterkarte 2 mensch.nahrung.tier#2 „Beute wird Nahrung“, der Richter: ≥ 1 Jagd je Tag, Wildbestand sinkt) —
     // die EINE Buchung einer Jagd für jeden Jäger der Welt (der Jäger des Werks `_bewohnerBeute`, die Rollen des Tages): sie LIEST
     // den Bestand der Gattung `g` (ohne: die Beute des Gaus, `GAU.beute`) in der Region des Orts (x, z) über den EINEN Leser
@@ -893,6 +976,10 @@ AnazhRealm.LEIB_WUCHS_TOLERANZ = 0.02;
 // DER GAU (Leben C2a, `_gauAuftrag`): `n` × `n` Regionen je Gau; die Gattungen unter dem Gesetz der Zeit und der Jagd — `beute`
 // und `jaeger` (jede andere Gattung des Bestands steht unter der alten Bilanz je Region, bis ihr Gesetz steht).
 AnazhRealm.GAU = Object.freeze({ n: 48, beute: "deer", jaeger: "wolf" });
+// DAS NETZ IM SPIELGANG (`_netzAm`, leben.oeko.netz S2): ein Gang urteilt nach `folgeJahre` Jahren des Bestands (Anfangs-Jahr und
+// letztes Jahr ohne Überlapp) und beginnt neu, wenn die Zeit seiner Lesungen mehr als `luecke` Takte springt; der Anteil je Art
+// steht über die letzten `reihe` Gänge (ein Anteil in Zehnteln braucht zehn Gänge, so lange schweigt die Zeile).
+AnazhRealm.NETZ_GANG = Object.freeze({ folgeJahre: 2, luecke: 2, reihe: 10 });
 // DAS GESETZ DES LEBENS (leben-erbe): der EINE Leser von leben-core (`__lebenCore` — Erbe, Leib über das Alter, Auslese
 // nach dem Leib, Adresse) für jeden Stamm-Leser. Fail-closed: ein Kern ohne seine Funktionen ist ein Bruch, nie ein Ersatz.
 AnazhRealm._lebenKern = function () {
