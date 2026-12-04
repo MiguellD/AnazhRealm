@@ -343,8 +343,8 @@ class AnazhRealm_kreatur_fauna {
         return L;
     }
     // DIE KRONE ZUM LANDEN: die nächste Krone der Kronen-Karte (`wegeKarte.kronen` über ihren Raum-Index) binnen suchM um
-    // (x, z), die ruheM fern vom Spieler s steht (die Ruhe) und deren Scheitel das Bild trägt (`_kronenOben`: der Fuß des
-    // Baums + seine Sichthöhe) — {schluessel, c, x, y (der Scheitel), z, r} oder null. Die Kosten hängen am Streifen der
+    // (x, z), die ruheM fern vom Spieler s steht (die Ruhe) und deren Scheitel das Bild trägt (`_kronenOben`: der höchste
+    // Punkt seiner gezeichneten Slots) — {schluessel, c, x, y (der Scheitel), z, r} oder null. Die Kosten hängen am Streifen der
     // Index-Zellen um den Ort, nie am Bestand, und fallen einmal je Ruhe.
     _schwarmKrone(x, z, s, suchM, ruheM) {
         const wk = this.state.wegeKarte;

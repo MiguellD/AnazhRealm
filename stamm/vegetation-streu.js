@@ -683,18 +683,12 @@ class AnazhRealm_vegetation_streu {
     }
 
     // DIE KRONE EINER STREU-BAUM-ZELLE in der Kronen-Karte (`_kronenStreuNeu`, `s:<schicht>:<zelle>`): der Radius der des
-    // Wald-Generators für die Art (× Skala), sonst aus der Sichthöhe; der Scheitel der Fuß der Zelle + die Sichthöhe ihrer
-    // Gestalt — der Schwarm landet auf ihm (`_kronenOben`). Leser: ihr Bau und der Wechsel ihrer Gestalt (`_tickScatterLod`).
+    // Wald-Generators für die Art (× Skala), sonst aus der Sichthöhe; der Scheitel ist der ihrer gezeichneten Slots — die Zelle
+    // reist mit (`_kronenOben`). Leser: ihr Bau und der Wechsel ihrer Gestalt (`_tickScatterLod`).
     _streuKroneTragen(zelle, visH) {
         const kc = AnazhRealm.FOREST.crown[zelle.species];
         const kr = kc ? kc * zelle.scale : Number.isFinite(visH) ? visH * AnazhRealm.LAUB_STREU.kroneJeHoehe : 0;
-        this._kronenStreuNeu(
-            `s:${zelle.layer}:${zelle.cellX},${zelle.cellZ}`,
-            zelle.x,
-            zelle.z,
-            kr,
-            visH > 0 ? zelle.fuss.y + visH : NaN
-        );
+        this._kronenStreuNeu(`s:${zelle.layer}:${zelle.cellX},${zelle.cellZ}`, zelle.x, zelle.z, kr, zelle);
     }
 
     // DIE REGION STEHT (ihr Pass ist durch): ihre Zellen in der Reihe der Plätze (Schicht, Wurf — wie der One-Shot), ihre Zahl je
@@ -962,7 +956,7 @@ class AnazhRealm_vegetation_streu {
                     scale: tf.scale, // die Größe der Zelle: ihre Krone (`_naturKrone`, die Natur-Wand räumt die Lichtung)
                     gestalt,
                     yaw: tf.yaw,
-                    fuss, // der Fuß, auf dem ihr Platz im Gesetz steht — der Scheitel ihrer Krone liest ihn (`_kronenOben`)
+                    fuss, // der Fuß, auf dem ihr Platz im Gesetz steht
                 };
             }
             let ff = this._foundryFlattenFor({ seed: fseed, wo: tf }, preset, lod);
@@ -1396,7 +1390,7 @@ class AnazhRealm_vegetation_streu {
             cell.bandWunsch = rec.bandWunsch;
             cell.halt = rec.halt;
             cell.fuss = rec.fuss;
-            // die Gestalt reist mit ihren Slots — und mit ihr der Scheitel der Krone (die Sichthöhe ist die der neuen Gestalt)
+            // die Gestalt reist mit ihren Slots — und mit ihr der Radius der Krone (die Sichthöhe ist die der neuen Gestalt)
             cell._ortE = ortE; // ihr Bau fragte den Ort dieser Epoche
             if (cell.gestalt !== rec.gestalt) {
                 cell.gestalt = rec.gestalt;
@@ -2117,15 +2111,36 @@ class AnazhRealm_vegetation_streu {
         return this._lodTreeVisHeightFor(entry._lodSpecies, entry._lodVariantIndex, s);
     }
 
-    // DER SCHEITEL EINER KRONE c der Kronen-Karte ([x, z, Radius, Scheitel, Baum], der Schwarm landet auf ihm, luftwasser.K2):
-    // der Fuß des Baums + seine Sichthöhe — dieselbe Zahl, die seine Stufen stempeln (die Streu-Zelle trägt sie seit ihrem Bau,
-    // `_scatterSichtHoehe`; der Eintrags-Baum liest sie aus seinem Höhen-Buch, nur wenn er im Bild steht: ein kalter Eintrag
-    // bestellt nichts). NaN = unbekannt, dort landet keiner.
+    // DER SCHEITEL EINER KRONE c der Kronen-Karte ([x, z, Radius, Baum], der Schwarm landet auf ihm, luftwasser.K2): die EINE
+    // Quelle ist die GEZEICHNETE Krone — der höchste Punkt ihrer Slots (`_slotScheitel`), ob der Baum ein Eintrag ist (seine
+    // `instSlots`, nur wenn er im Bild steht: ein kalter Eintrag bestellt nichts) oder eine Streu-Zelle (ihre `slots`, die
+    // mit jeder Gestalt der Zelle reisen). NaN = nichts gezeichnet, dort landet keiner. DIE SINGWARTE (leben.tiere.arten S1,
+    // GTX 04.12.): bis hier rechnete der Scheitel Fuß + Sichthöhe — die Zahl der Stufen-Masken, (maxY − minY − Schaft-Hub) ×
+    // Skala (`_foundryGruppenHoehe`): sie zählt die Wurzel unter dem Fuß mit (Kiefer minY −1,35 × 4,1) und nicht den Sockel der
+    // Instanz, Mess-Wald (60, 0): 101 Bäume, der Sänger saß −2,6 bis 21,5 m (Median 10,7) über dem gezeichneten Scheitel.
     _kronenOben(c) {
-        const e = c[4];
-        if (!e) return c[3];
-        const h = this._archIsRendered(e) ? this._lodTreeVisHeight(e) : null;
-        return h > 0 ? e.position.y + h : NaN;
+        const b = c[3];
+        if (!b) return NaN;
+        if (b.instSlots) return this._archIsRendered(b) ? this._slotScheitel(b.instSlots) : NaN;
+        return this._slotScheitel(b.slots);
+    }
+    // DER GEZEICHNETE SCHEITEL von Instanz-Slots ({ key, slot } der Instanz-Gruppen `archInstanceGroups`): je Slot die Box der
+    // Geometrie seiner Gruppe unter seiner Instanz-Matrix (dieselbe Matrix, die die GPU liest) und der Welt-Matrix der Gruppe —
+    // die höchste Kante. NaN ohne gezeichneten Slot. Kosten: je Slot eine Box, gerufen je Landung (einmal je Ruhe).
+    _slotScheitel(slots) {
+        const G = this.state.archInstanceGroups;
+        let y = -Infinity;
+        if (!G || !slots) return NaN;
+        const M = this._slotScheitelM || (this._slotScheitelM = { m: new THREE.Matrix4(), b: new THREE.Box3() });
+        for (const ref of slots) {
+            const g = G.get(ref.key);
+            const geo = g && g.mesh.geometry;
+            if (!geo) continue;
+            if (!geo.boundingBox) geo.computeBoundingBox();
+            g.mesh.getMatrixAt(ref.slot, M.m);
+            y = Math.max(y, M.b.copy(geo.boundingBox).applyMatrix4(M.m).applyMatrix4(g.mesh.matrixWorld).max.y);
+        }
+        return y > -Infinity ? y : NaN;
     }
 
     // DIE EINE SICHTHÖHE EINES FOUNDRY-BAUMS — die Zahl, die seine Masken lesen: die Höhe der Höhen-Stufe
