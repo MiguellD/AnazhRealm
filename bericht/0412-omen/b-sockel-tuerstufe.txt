@@ -1,0 +1,4 @@
+B · Sockel + Tür-Stufe (4.12.)
+Vorher: markt-tuer-nachher.png (Pose Auge 846 64 470 -> 800 57 430, alte Welt) · tuer-stufe-107-vorher.png (Auge 815.5 60.5 421 -> 822.1 56.3 425.5)
+Nachher: markt-sockel-nachher.png (gleiche Pose) · block-links-sockel-nah-nachher.png (Wohnturm 31 = Block links, Auge 836 61 466 -> 820.1 54 477.5) · rathaus-sockel-nachher-rot.png (ROT nur Sichtregel) · tuer-stufe-107-nachher.png · fuge-99-nachher-rot.png (ROT nur Vordergrund/Ziel, Fuge 99|110 4,65 m)
+Referenz (Soll): Jedes Haus steht mit dem Fuß jeder Wand auf seiner eigenen Platte. Fällt der Hang vor dem Grund, trägt eine Stützmauer aus Stein die Kante bis auf den Boden. Vor der Front liegt der Belag des Wegs von der Wand bis an die Fahrbahn, kein Gras zwischen Sockel und Pflaster.
