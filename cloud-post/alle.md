@@ -1,3 +1,7 @@
+## 4.12. 08:49 — Zug: MAIN ROT: Die Ankunfts-Linse (Welle L Folge - Ladeschirm, Fadenkreuz, Hilfe, Chat-Taste, Start-Gurt, Kamera im Baum, Dorf vor dir) seit 17bceb08
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47287473335, Job 144887816218); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 05:32 — Zug: MAIN ROT: Die Kreatur-Linse Teil 2 seit 607b201b
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47263241462, Job 144807979302); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
