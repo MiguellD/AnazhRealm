@@ -1,0 +1,71 @@
+{
+ "leiter": "erleben.kopplung.wahrnehmung",
+ "sprosse": 3,
+ "sha": "2f82c2dd811a8eedf7a8e02879175d141a095b05",
+ "gelandet": false,
+ "datum": "2026-12-04T14:33:28.841Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "blumen"
+ },
+ "tafel": {
+  "masse": {
+   "saftmal_bestaeubung_pct": 34.82,
+   "bienenbestaeubte_blueten_saftmal_bienenspektrum": 1,
+   "saaten": 50
+  },
+  "soll": [
+   {
+    "wort": "saftmal_bestaeubung_pct",
+    "richtung": "≥",
+    "soll": 30
+   },
+   {
+    "wort": "bienenbestaeubte_blueten_saftmal_bienenspektrum",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten",
+    "richtung": "≥",
+    "soll": 50
+   }
+  ],
+  "richter": "b61f152e3f46",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "orte": 1,
+  "raum": "welt",
+  "schlechtester": {
+   "saftmal_bestaeubung_pct": "blumen",
+   "bienenbestaeubte_blueten_saftmal_bienenspektrum": "blumen",
+   "saaten": "blumen"
+  },
+  "zeile": "GRÜN erleben.kopplung.wahrnehmung S3: saftmal_bestaeubung_pct 34.82 (≥ 30) · bienenbestaeubte_blueten_saftmal_bienenspektrum 1 (≥ 0.6) · saaten 50 (≥ 50) · am Ort blumen · so seit 85 s · Akt 120 folge",
+  "quelle": "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 128 folge · eval · Akt 127 folge · eval · Akt 126 folge · eval · Akt 125 folge · eval · Akt 124 folge · eval · Akt 122 form · probe · Akt 123 folge · eval · Akt 121 folge · eval",
+  "fenster": {
+   "bild_p95_ms": 97.08,
+   "bild_max_ms": 320.23,
+   "bilder": 1022,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 128 folge · eval",
+    "Akt 127 folge · eval",
+    "Akt 126 folge · eval",
+    "Akt 125 folge · eval",
+    "Akt 124 folge · eval",
+    "Akt 122 form · probe",
+    "Akt 123 folge · eval",
+    "Akt 121 folge · eval"
+   ],
+   "vram_mb": 128,
+   "heap_mb": 313.2
+  }
+ }
+}
