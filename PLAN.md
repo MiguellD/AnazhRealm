@@ -3,6 +3,23 @@
 Wort des Schöpfers 2.12.: kleines Team aus den drei GERÄTEN, vorerst keine Cloud, fortlaufender Fluss, exponentiell besser aus jeder
 Sicht; feste Regeln gelten nur, solange sie das Ziel treffen — auch selbst gebaute Wände, Linsen, Runner, Hooks.
 
+## 0000 KONTO 25 · 4.12. 18:30 — DER SCHUB IST DER TAUSCH: das Profi-Band (gilt vor § 000; ZWISCHENSTAND)
+
+Wort des Schöpfers 18:24: „nicht aus deinem kopf, rechechiere und integriere es“. Gelesen am 4.12. (Quelle · was dort steht · was es bei uns wird · Besitzer):
+
+| Quelle (gelesen) | Dort | Bei uns | Besitzer |
+|---|---|---|---|
+| Figma, „How Figma's multiplayer technology works“ (figma.com/blog) | der Server legt die Reihenfolge fest; Konflikt-Einheit = EINE Eigenschaft eines Objekts; eigene Änderung gilt lokal sofort; nach Trennung „fresh copy … reapplies any offline edits on top“ | der Haken zieht vor dem Tausch nach (`pull --rebase`, nie Merge-Commit); die Tür nennt einem Probe-Akt mit alter Basis die fehlenden Köpfe; fachwerk-core.js (20 313 Zeilen, 7 Autoren am 4.12.) fällt in Gesetz-Familien: Autoren je Datei und Tag 7 → ≤ 2 | fluss (K1) · OMEN A (Teilung) |
+| Unreal Engine, Multi-User Editing Overview (dev.epicgames.com) | Server schreibt Transaktionen und reicht sie an alle; wer anfasst, hält automatisch das Schloss bis zum Sichern; Beitritt nur mit gleichem Stand; Sitzung = virtuelle Schicht, am Ende EIN Changelist | der GRIFF kommt passiv aus der Tür (Autor + Dateien je Tausch; zweite Hand an derselben ungelandeten Datei steht in der Antwort des Akts); main = EIN Vorspulen von Hand, der Zug bleibt aus | fluss (K2) · Koordinator |
+| Erlang/OTP, Release Handling + Appup Cookbook (erlang.org/doc/system) | „synchronized code replacement“: anhalten, tauschen, Zustand über `code_change` überführen, weiter; Fehler bei der Installation → der alte Stand läuft; neu gilt erst „permanent“ | EIN Tausch je Kopf bei stehendem Loop (bb76bb8a); Rot = zurück, Pflicht-Schlüssel vom Stand VOR dem Akt; jeder neu-ladende Kern bekommt seine Zustands-Überführung: Neu-Laden je Tag 28 → 0 (gelaende zuerst) | fluss (K1, K3) |
+| Mergify, „The origin story of merge queues“ · Jane Street, „Making ‚never break the build‘ scale“ | geprüft wird das ERGEBNIS der Zusammenführung („merge skew“); die Linie rückt nur auf Bestandenes vor; seriell kostet m × n; Baum von Leutnants, je Bündel EINE Runde (hunderte Anträge je Woche → 30–40) | jedes Gerät ist Leutnant seiner Macher (Tausch in SEINE stehende Welt, dann git); die Folge nimmt alle Köpfe seit dem letzten Stand als EIN Bündel | fluss (K2) · OMEN · GTX |
+| Google TAP (nur Such-Zusammenfassung, Papier nicht gelesen) | nach der Landung Täter-Suche + automatische Rücknahme | Rot im Bündel → halbieren in der lebenden Welt, Täter durch Zurück-Tauschen BEWEISEN, genau diesen Kopf auf der Linie zurücknehmen (nur die Meister-Folge), Urteil an den Autor | fluss (K2) |
+| preCICE, implizite Kopplung (nur Such-Zusammenfassung, Seite nicht lesbar) · Omniverse Live Layers (403, nicht gelesen) | Prüfpunkt am Fenster-Anfang, bei Nicht-Konvergenz zurück auf den Prüfpunkt | der Zurück-Tausch ist unser Prüfpunkt; der Tausch fällt auf die Bild-Grenze | — |
+
+Zahl der Welle: Schub → Urteil der Welt beim Autor ≤ 30 s · Merge-Commits je Tag 156 → 0 · Neu-Laden je Tag 28 → 0. Der Zug steht seit 18:17 (main ce8cba63). Die Buchung folgt dem Nerv seit pm 477373dc: Karte 189 → 192 (heute 192 · beide 80 · nachwache 112).
+
+Offen am Preis (same.preis), mit Täter: Pflanz-Gang 5-mal je s unter dem Ladeschirm (auge, P1b) · `_gameLoopTick` p50 32,9 ms, Haupt-Pass 14,8 (auge) · `_bodenGruenAt` 0,061 ms je Zelle, gelaende-boden.js:3170 · Pflanz-Schlangen-Index `_kroneKommt` 2,6 ms, siedlung-wege.js:217 · nahWiese in der Frist 2,5–72 % (Soll ≥ 95 %; p95 48,3 → 3,28 ms, form 652b86a7) · Haus-Golden alemannisch-s7-L2 bewegt von omen-b c6ac28c2 (`zeichen()`: `erdgeschossTeile` läuft vor `if(!ZL) return g`).
+
 ## 000 KONTO 25 · 4.12. 17:45 — PREIS ZUERST: die drei Wurzeln, warum nichts bucht (gilt vor § 00; ZWISCHENSTAND)
 
 Karte 2 gebucht 189 von 1 718 (Kern 1); nötig 118 je Tag, heute 0 neue. Im Folge-Log der Radeon 438 grüne Akten-Zeilen ohne
