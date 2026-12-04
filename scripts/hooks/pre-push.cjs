@@ -4,14 +4,14 @@
 // Nerv der Meister-Welt sprach es NACH dem Schub, an einem Gerät, an dem der Täter nicht sitzt).
 // git ruft den Haken vor jedem Schub (core.hooksPath = scripts/hooks, `werkbank.cjs start|folge|reflex` setzen ihn) und reicht je Ref
 // eine Zeile `<lokale ref> <lokaler sha> <ferne ref> <ferner sha>`. Nur ein Schub auf refs/heads/welt fährt den Reflex
-// (`werkbank.cjs reflex --schub`: die Glieder der Vorab-Statik, deren Feld die Bücher trägt, auch die langen, binnen REFLEX.schubMs)
+// (`werkbank.cjs reflex --schub`: die Glieder der Vorab-Statik, deren Feld die Bücher trägt, wie am Tausch, binnen REFLEX.schubMs, die langen fängt die Kette des Zugs)
 // über die Bücher des Schubs (gegen die Gabel mit dem fernen Stand, ohne gelöschte). ROT hält den Schub mit der Zeile des Glieds;
 // reißt die Frist oder fällt der Reflex selbst, lässt der Haken durch und sagt es laut (die Kette des Zugs fängt es) — er hält nie
 // länger als HAKEN.fristS. Andere Zweige (koordination, punkte-maschine) berührt er nicht.
 "use strict";
 const cp = require("child_process");
 
-const HAKEN = Object.freeze({ ref: "refs/heads/welt", gegen: "origin/welt", fristS: 55, leer: /^0+$/ });
+const HAKEN = Object.freeze({ ref: "refs/heads/welt", gegen: "origin/welt", fristS: 45, leer: /^0+$/ });
 
 // DIE BÜCHER DES SCHUBS (rein bis auf `git`): je Zeile auf welt die Dateien zwischen der Gabel mit dem fernen Stand und dem lokalen
 // (ACMR: ein gelöschtes Buch hat nichts zu prüfen); ohne fernen Stand im Klon gilt HAKEN.gegen

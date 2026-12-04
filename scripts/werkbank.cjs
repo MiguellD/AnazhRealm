@@ -4559,9 +4559,7 @@ function folgeGeaendert(basis, ziel) {
 // 4.12. 16:40: 5 ms, 188 Objekte, 48 Klassen — der genaue Draw-Zähler (`__drawZensus`, Bündel neu, alle Kaskaden) riss dort die
 // 60-s-Wand der Tür und kommt darum nicht in die Folge
 function blickKlassen() {
-    const cam = st.camera;
-    cam.updateMatrixWorld();
-    const F = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const F = r._frustumVon(st.camera); // der EINE Bau des Frustums (stamm/dirigent-takt.js), nie ein eigenes
     const je = {};
     const geh = (o) => {
         if (!o.visible) return;
@@ -5405,10 +5403,11 @@ const frontenLesen = () => {
 // `form`: die schnelle Form eines langen Glieds — am Tausch fährt sie, das volle Glied feuert der Nerv (diag-profiband: das Gelände der
 // Orte trägt 9 der 10 s, die Wände der Wiese 1 s). `faeden`: so viele zugleich, das kürzeste zuerst (an der Meister-Welt teilt der
 // Reflex die Kerne mit der Welt, den Nerven und den anderen Machern — 15 zugleich trugen am 4.12. jedes Glied über das Fünffache)
-// `schubMs`: die Frist des Reflexes IM SCHUB (scripts/hooks/pre-push, Koordinator 4.12. Kopf 12) — jedes berührte Glied, auch ein langes
-// (diag-studio-vertrag allein 17,6 s an der Radeon), gegen 274–337 s der Vorab-Statik je Fahrt des Zugs; reißt sie, lässt der Haken
-// laut durch (die Kette des Zugs fängt es) — ein hängender Haken wäre die neue Schlange
-const REFLEX = Object.freeze({ fristMs: 10000, schubMs: 40000, kurzMs: 12000, faeden: 8, leser: 6, zeiten: "artifacts/glieder-lauf/reflex.json", form: { "node scripts/diag-profiband.cjs": "node scripts/diag-profiband.cjs --nur-wiese" } }); // prettier-ignore
+// `schubMs`: die Frist des Reflexes IM SCHUB (scripts/hooks/pre-push, Koordinator 4.12. Kopf 12) — dieselbe Wahl wie am Tausch (die
+// kurzen Glieder am Buch; die langen, diag-koerper-kern 13 s und diag-kreatur-leben 34 s im besten Lauf, fängt die Kette des Zugs),
+// mehr Frist, weil die Mitlast der Meister-Welt jedes Glied dehnt; reißt sie, lässt der Haken laut durch — ein hängender Haken wäre
+// die neue Schlange (gegen 274–337 s der Vorab-Statik je Fahrt des Zugs)
+const REFLEX = Object.freeze({ fristMs: 10000, schubMs: 30000, kurzMs: 12000, faeden: 8, leser: 6, zeiten: "artifacts/glieder-lauf/reflex.json", form: { "node scripts/diag-profiband.cjs": "node scripts/diag-profiband.cjs --nur-wiese" } }); // prettier-ignore
 const GL = () => require("./glieder-lauf.cjs");
 // die bekannten Zeiten je Glied (ms): die KÜRZESTE, die eine Kette des Geräts je maß (glieder-lauf schreibt je Skript eine Datei, der
 // Reflex die seine) — die Mitlast bläht jede Zeit (am 4.12. unter 74 % Last das Fünffache); lang ist, was auch im besten Lauf lang war
@@ -5482,7 +5481,11 @@ function reflexStart(dateien, { fristMs = REFLEX.fristMs, kurzMs = REFLEX.kurzMs
     };
     const alle = Promise.all(Array.from({ length: Math.min(REFLEX.faeden, reihe.length) }, faden));
     const urteil = (async () => {
-        await Promise.race([alle, sleep(fristMs)]);
+        // die Frist als eigene Uhr, nach dem Urteil gelöscht: ein offener `sleep(fristMs)` hielt den Prozess bis zur Frist am Leben
+        // (der Haken im Schub wartete 41 s auf ein Urteil von 7,8 s)
+        let fristUhr;
+        await Promise.race([alle, new Promise((ok) => (fristUhr = setTimeout(ok, fristMs)))]);
+        clearTimeout(fristUhr);
         aus = true;
         const ab = [...laeuft.keys(), ...reihe];
         for (const [, p] of laeuft) {
@@ -5772,9 +5775,9 @@ hauptLauf(async () => {
     if (cmd === "reflex") {
         const dateien = a.length ? a : [...gitText("diff", "--name-only", "HEAD").split("\n"), ...gitText("ls-files", "-o", "--exclude-standard").split("\n")].filter(Boolean); // prettier-ignore
         if (!dateien.length) return console.log("REFLEX: kein Buch bewegt — nichts zu prüfen");
-        // DER SCHUB (`--schub`, der Haken scripts/hooks/pre-push): jedes berührte Glied, auch ein langes, binnen REFLEX.schubMs
+        // DER SCHUB (`--schub`, der Haken scripts/hooks/pre-push): die kurzen Glieder am Buch, binnen REFLEX.schubMs
         const schub = hat("schub");
-        const reflex = reflexStart(dateien, schub ? { fristMs: REFLEX.schubMs, kurzMs: Infinity } : {});
+        const reflex = reflexStart(dateien, schub ? { fristMs: REFLEX.schubMs } : {});
         reflex.was = `${schub ? "im Schub" : "ohne Welt"} (${dateien.length} Bücher)`;
         const r = await reflex.bericht;
         if (r.rot.length) process.exitCode = 1;
