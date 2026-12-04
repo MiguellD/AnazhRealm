@@ -1,0 +1,36 @@
+{
+ "leiter": "same.kopplung.kohaerenz",
+ "sprosse": 1,
+ "sha": "e3f91b9c0b7bb08aa93cbe75e0f21037b60032fa",
+ "gelandet": false,
+ "datum": "2026-12-04T18:47:13.766Z",
+ "welt": {
+  "stehend": false,
+  "kern": true,
+  "geraet": "node",
+  "saat": "19"
+ },
+ "tafel": {
+  "masse": {
+   "wasserlaeufe_bergab_senke_meer_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "wasserlaeufe_bergab_senke_meer_pct",
+    "richtung": "≥",
+    "soll": 95,
+    "einheit": "%"
+   }
+  ],
+  "richter": "fb4a8e232ef5",
+  "wort": "plan/worte.json",
+  "wo": null,
+  "saat": "19",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": null,
+  "zeile": "GRÜN same.kopplung.kohaerenz S1: wasserlaeufe_bergab_senke_meer_pct 100 (≥ 95) · Saat 19",
+  "quelle": "Kern-Lauf des Machers (node, saatAkte): je Saat eine Akte — die Mechanik des Gesetzes, nie das Erlebnis"
+ },
+ "preis": null
+}
