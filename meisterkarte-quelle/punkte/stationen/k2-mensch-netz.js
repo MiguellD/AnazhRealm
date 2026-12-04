@@ -278,7 +278,7 @@ const SAATEN_GESETZ = async (r, T, o) => {
 // Saat ungelesen oder das Gesetz an seiner Frist offen: keine Zahl ({ fehler } — UNGEMESSEN mit der Zahl), nie ein Urteil über einen Teil.
 const GESTALT = (G, N) => {
     const r2 = (v) => Math.round(v * 100) / 100;
-    if (!G || G.fehler) return { fehler: "die Saaten des Gesetzes: " + ((G && G.fehler) || "ohne Antwort") };
+    if (!G || G.fehler || !Array.isArray(G.saaten) || !G.anker) return { fehler: "die Saaten des Gesetzes: " + ((G && G.fehler) || "ohne Antwort (kein Anker, keine Saaten)") };
     if (!N || N.fehler) return { fehler: "das Netz am Messort: " + ((N && N.fehler) || "ohne Antwort") };
     if (G.offen && G.offen.length) return { fehler: "das Gesetz der Saaten an seiner Frist: " + G.offen.length + " von " + G.zellen + " Zellen ungelesen (" + G.offen.slice(0, 8).join(", ") + ")" };
     const L = Array.isArray(N.gesetz) ? N.gesetz : [];
@@ -328,6 +328,7 @@ module.exports = (F) => [
             } catch (e) {
                 G = { fehler: String((e && e.message) || e).slice(0, 200) };
             }
+            if (G && !G.fehler && !(Array.isArray(G.saaten) && G.anker)) G = { fehler: "SAATEN_GESETZ antwortet ohne Anker und Saaten" };
             const gesetz = G && Array.isArray(G.saaten) ? G.saaten.map((s) => ({ key: s.key, haeuser: s.haeuser, kern: !!s.kern })) : null;
             try {
                 N = await K.welt("return await (" + H.seite.NETZ + ")(r, T, " + JSON.stringify({ wand: true, gesetz, budgetMs: Math.max(3000, Math.floor((H.rest() - 12) * 1000)) }) + ");", Math.max(10, H.rest() - 4) * 1000);
