@@ -1,0 +1,75 @@
+{
+ "leiter": "mensch.netz.gestalt",
+ "sprosse": 1,
+ "sha": "fc3cbd9510cea5d23fdb8118e5e703e7602159ee",
+ "datum": "2026-12-04T10:34:07.750Z",
+ "urteil": "GRÜN",
+ "zeile": "Richter GRÜN, 2 Geräte, stehende Welt · mensch.netz.gestalt S1 · A GTX 1060 Station GRÜN am fc3cbd95 · B radeon (Tafel) am faf40bc7: saaten 25 ≥ 8, netzKm 16.6 ≥ 10, gefaelle 9 ≤ 9.5 (Soll aus dem Gesetz stamm/siedlung-wege.js:2564)",
+ "tafel": {
+  "kopf": "faf40bc79c3198fadb7bb87e3391145751018b7a",
+  "masse": [
+   {
+    "wort": "saaten",
+    "wert": 25,
+    "richtung": "≥",
+    "soll": 8,
+    "haelt": true
+   },
+   {
+    "wort": "netzKm",
+    "wert": 16.6,
+    "richtung": "≥",
+    "soll": 10,
+    "haelt": true
+   },
+   {
+    "wort": "gefaelle",
+    "wert": 9,
+    "richtung": "≤",
+    "soll": 9.5,
+    "haelt": true
+   }
+  ],
+  "gesetz": [
+   "stamm/siedlung-wege.js:2564"
+  ]
+ },
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "urteil": "GRÜN",
+   "wert": "S1 GRÜN · Gefälle p95 % (die steilste Saat) 9 (Soll ≤ 9.5) · Wegeklassen 4 (Soll ≥ 4) · Wand-Stellen im Fahrkorridor 0 (Soll ≤ 0) · Netz der Saaten km 16.63 (Soll ≥ 10) · Umfang 25 (Soll ≥ 8 Saaten (Orte mit stehendem Plan)) · Saaten start 9 %, d:7@836,438 9 %, 2,-3 9 %, 4,-3 5.6 %, 1,-2 5.6 %, 3,-2 5.6 %, 5,-2 9 %, 2,-1 5.6 %, 4,-1 5.6 %, 6,-1 8.6 %, 6,0 9 %, 7,1 9 %, -1,2 5.6 %, 0,2 5.6 %, 6,2 5.6 %, 1,3 5.6 %, 5,3 5.6 %, 7,3 8 %, 0,4 9 %, 2,4 5.6 %, 4,4 5.6 %, 6,4 5.6 %, 1,5 5.6 %, 3,5 9 %, 5,5 5.6 % · Saaten des Geset · [linse-gpu] nvidia/pascal",
+   "welt": {
+    "zeile": "stehende Welt (solo), Port 4861, Kopf fc3cbd95, Gerät gtx",
+    "stehend": true,
+    "solo": true,
+    "port": 4861,
+    "seite": 4367,
+    "kopf": "fc3cbd9510cea5d23fdb8118e5e703e7602159ee",
+    "geraet": "gtx",
+    "baum": "D:\\omen\\wt\\main-950",
+    "sauber": true,
+    "ort": "stadt-voll",
+    "ortM": 15.7,
+    "spieler": [
+     844,
+     451.8
+    ],
+    "tausch": "kein ungebuchter Tausch",
+    "adapter": "nvidia/pascal",
+    "s": 3
+   }
+  },
+  {
+   "geraet": "radeon (Tafel)",
+   "urteil": "GRÜN",
+   "wert": "GRÜN mensch.netz.gestalt S1: saaten 25 (≥ 8) · netzKm 16.6 (≥ 10) · gefaelle 9 (≤ 9.5) · am Ort 2,1 · so seit 43 s · Akt 675 auge eval",
+   "welt": {
+    "stehend": true,
+    "port": 4496,
+    "geraet": "radeon",
+    "ort": "stadt-voll"
+   }
+  }
+ ]
+}
