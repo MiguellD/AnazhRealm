@@ -3564,38 +3564,17 @@ async function wasserKarte(o) {
     return aus;
 }
 
-// DIE LÄUFE ENDEN IN SEE ODER MEER: jeder Lauf des Gesetzes (`flussLaeufe` ±3 km) bis zu seiner Senke verfolgt, über den
-// Fenster-Rand und die Mündung (der Lauf der Ebene darunter, dessen Bahn sie trägt); jede Senke (auch jede `benannteSeen`) ist
+// DIE LÄUFE ENDEN IN SEE ODER MEER: jeder Lauf des Gesetzes (`flussLaeufe` ±3 km) bis zu seiner Senke verfolgt (gelaende-core
+// `flussSenke`: über den Fenster-Rand und die Mündung, der Lauf der Ebene darunter, dessen Bahn sie trägt); jede Senke (auch jede `benannteSeen`) ist
 // nass (`_nassAt`, dort oder daneben); stromab fällt die Sohle jedes Flusses der Regionen streng, sein Spiegel steigt nie.
 async function wasserLaeufe() {
     const [G, L] = [window.__gelaendeCore, r._gelaende()];
     const start = G.flussLaeufe(L, -3072, -3072, 3072, 3072, 16);
     const aus = { laeufe: start.length, ende: {}, nass: 0, trocken: [], schritte: 0, steigt: 0 };
     const senken = new Map();
-    for (let [gl, ende, k, n] of start.map((l) => [l.glieder, l.ende, l.k, 0])) {
-        let { bx: x, bz: z } = gl[gl.length - 1];
-        for (; n < 400 && ende !== "see" && ende !== "meer"; n++) {
-            const e = ende;
-            const weiter = G.flussLaeufe(L, x - 1, z - 1, x + 1, z + 1, 16)
-                .filter((l) => l.k === (e === "muendung" ? k - 1 : k))
-                .map((l) => {
-                    const i = l.glieder.findIndex((q) =>
-                        e === "muendung"
-                            ? q.bahn.some((b) => Math.hypot(b.x - x, b.z - z) < 16)
-                            : q.ax === x && q.az === z
-                    );
-                    const f = l.glieder[l.glieder.length - 1];
-                    return i >= 0
-                        ? [l.glieder.slice(i), l.ende, l.k]
-                        : e === "rand" && f.bx === x && f.bz === z && l.ende !== "rand"
-                          ? [[f], l.ende, l.k]
-                          : null;
-                })
-                .find(Boolean);
-            [gl, ende, k] = weiter || [gl, "verloren", k];
-            if (!weiter) break;
-            ({ bx: x, bz: z } = gl[gl.length - 1]);
-        }
+    for (const l of start) {
+        // der Lauf bis zur Senke: das EINE Gesetz (gelaende-core `flussSenke`, derselbe Leser wie der Nerv `_kohaerenzSprosse`)
+        const { ende, x, z } = G.flussSenke(L, l, 16, 400);
         aus.ende[ende] = (aus.ende[ende] || 0) + 1;
         if (ende === "see" || ende === "meer") senken.set(x + "," + z, [ende, x, z]);
         else if (aus.trocken.length < 6) aus.trocken.push([ende, Math.round(x), Math.round(z)]);

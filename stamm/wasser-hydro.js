@@ -346,6 +346,54 @@ class AnazhRealm_wasser_hydro {
         if (s === this._pegelSek) return;
         this._pegelSek = s;
         this._pegelTakt();
+        this._kohaerenzSprosse();
+    }
+
+    // DAS WASSER FOLGT DEM RELIEF (same.kopplung.kohaerenz S1, „100 Saaten × 50 Punkte: Wasserläufe bergab in Senke oder Meer
+    // ≥ 95 %“): die Läufe des Gesetzes um die Mitte der Welt (gelaende-core `flussLaeufe` ±3 072 m, Schritt 16 m, 50 gleich über
+    // die Liste verteilt), je Sekunde der Welt-Uhr EINER bis zu seiner Senke verfolgt (`flussSenke` mit dem Gesetz der
+    // Hydrosphäre: bergab, am Rand stetig, die Mündung nicht unter dem Bett des Hauptlaufs bis auf die Tiefe des Zuflusses);
+    // steht der letzte, nennt die Saat ihren Anteil — EINMAL je Saat der Welt.
+    _kohaerenzSprosse() {
+        const saat = AnazhRealm._saatJe(this);
+        let Z = this._kohaerenz;
+        if (!Z || Z.saat !== saat) {
+            const G = globalThis.__gelaendeCore,
+                start = G.flussLaeufe(this._gelaende(), -3072, -3072, 3072, 3072, 16);
+            const wahl =
+                start.length <= 50
+                    ? start
+                    : Array.from({ length: 50 }, (_, i) => start[Math.floor((i * start.length) / 50)]);
+            Z = this._kohaerenz = { saat, wahl, i: 0, ok: 0, ende: {} };
+            return;
+        }
+        if (Z.i >= Z.wahl.length || !Z.wahl.length) return;
+        const r = globalThis.__gelaendeCore.flussSenke(
+            this._gelaende(),
+            Z.wahl[Z.i++],
+            16,
+            400,
+            AnazhRealm.HYDROSPHERE
+        );
+        Z.ok += (r.ende === "see" || r.ende === "meer") && r.bergab ? 1 : 0;
+        Z.ende[r.ende] = (Z.ende[r.ende] || 0) + 1;
+        if (Z.i < Z.wahl.length) return;
+        this._sprosse(
+            "same.kopplung.kohaerenz",
+            1,
+            [
+                {
+                    wort: "wasserlaeufe_bergab_senke_meer_pct",
+                    wert: (100 * Z.ok) / Z.wahl.length,
+                    richtung: "≥",
+                    soll: 95,
+                    einheit: "%",
+                },
+            ],
+            "", // die Saat der Welt: ihre Läufe um die Mitte
+            { saat, laeufe: Z.wahl.length, ende: Z.ende },
+            "welt"
+        );
     }
 
     // Die Marke des Pegels am Chunk (cx, cz) — sein Platten-Schlüssel und die Probe seines Auftrags: der Hub der Tafel T in jeder

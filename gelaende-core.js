@@ -3188,6 +3188,63 @@
         }
         return laeufe;
     }
+    // DER LAUF BIS ZUR SENKE (same.kopplung.kohaerenz S1, „Wasser folgt dem Relief: Wasserläufe bergab in Senke oder Meer“): ein
+    // Lauf aus `flussLaeufe` über den Rand seines Fensters und über seine Mündung (der Lauf der Ebene darunter, dessen Bahn ihn
+    // trägt) verfolgt bis zur Senke — „see“ oder „meer“ —, höchstens `max` Übergänge (sonst „verloren“: kein Lauf nimmt ihn
+    // auf). `bergab`: jede Sohle fällt stromab — je Glied ba > bb, von Glied zu Glied stetig, am Rand beginnt der Lauf dahinter
+    // nicht über dem Ende davor, und die Mündung liegt nicht unter der Sohle des Hauptlaufs am Fußpunkt auf seiner Bahn — mit dem
+    // Gesetz der Hydrosphäre `H` um höchstens die Bett-Tiefe des Zuflusses (`flussTiefe`): sein Spiegel steht dann über dem Bett
+    // des Hauptlaufs, das Wasser fällt in ihn (ein Kolk an der Mündung, kein Lauf bergauf). Die Erde
+    // als Band: das Wasser jedes Laufs fließt bergab ins Meer oder in eine abflusslose Senke (endorheische Becken ≈ 20 % der
+    // Landfläche, Wang et al. 2018 Nature Geoscience 11:926 — der Rest erreicht das Meer). Leser: der Nerv der Welt (`_kohaerenzSprosse`) und die
+    // Wasser-Linse (wasser-linse `wasserLaeufe`). → { ende, x, z, bergab, uebergaenge, glieder }
+    function flussSenke(L, lauf, schritt, max, H) {
+        let [gl, ende, k] = [lauf.glieder, lauf.ende, lauf.k];
+        let { bx: x, bz: z } = gl[gl.length - 1];
+        const faellt = (G) => G.every((g, i) => g.ba > g.bb && (i === 0 || g.ba <= G[i - 1].bb));
+        let [bergab, n, glieder] = [faellt(gl), 0, gl.length];
+        for (; n < (max || 400) && ende !== "see" && ende !== "meer"; n++) {
+            const [e, vor, A] = [ende, gl[gl.length - 1].bb, gl[gl.length - 1].A];
+            let [weiter, sohle, gleich] = [null, -Infinity, false];
+            for (const l of flussLaeufe(L, x - 1, z - 1, x + 1, z + 1, schritt)) {
+                if (l.k !== (e === "muendung" ? k - 1 : k)) continue;
+                let i = -1;
+                for (let q = 0; q < l.glieder.length && i < 0; q++) {
+                    const g = l.glieder[q];
+                    if (e !== "muendung") {
+                        if (g.ax === x && g.az === z) [i, sohle] = [q, g.ba];
+                        continue;
+                    }
+                    if (!g.bahn.some((b) => Math.hypot(b.x - x, b.z - z) < schritt)) continue;
+                    // die Sohle des Hauptlaufs am Fußpunkt der Mündung auf seiner Bahn (linear in t, wie der Fluss sie trägt)
+                    let [d, u] = [Infinity, 0];
+                    for (let m = 1; m < g.bahn.length; m++) {
+                        const [p, o] = [g.bahn[m - 1], g.bahn[m]];
+                        const [vx, vz] = [o.x - p.x, o.z - p.z];
+                        const l2 = vx * vx + vz * vz;
+                        const s = l2 > 0 ? Math.max(0, Math.min(1, ((x - p.x) * vx + (z - p.z) * vz) / l2)) : 0;
+                        const h = Math.hypot(p.x + vx * s - x, p.z + vz * s - z);
+                        if (h < d) [d, u] = [h, p.t + (o.t - p.t) * s];
+                    }
+                    [i, sohle] = [q, g.ba + (g.bb - g.ba) * u];
+                }
+                const f = l.glieder[l.glieder.length - 1];
+                if (i >= 0) weiter = [l.glieder.slice(i), l.ende, l.k];
+                else if (e === "rand" && f.bx === x && f.bz === z && l.ende !== "rand")
+                    [weiter, gleich] = [[[f], l.ende, l.k], true]; // derselbe Knoten: der Lauf, der ihn trägt, nennt sein Ende
+                if (weiter) break;
+            }
+            if (!weiter) {
+                ende = "verloren";
+                break;
+            }
+            [gl, ende, k] = weiter;
+            if (!gleich) bergab = bergab && sohle <= vor + (e === "muendung" && H ? flussTiefe(H, { width: flussBreite(A), quelle: 1 }) : 0) && faellt(gl);
+            glieder += gleich ? 0 : gl.length;
+            ({ bx: x, bz: z } = gl[gl.length - 1]);
+        }
+        return { ende, x, z, bergab, uebergaenge: n, glieder };
+    }
     // Der Schicht-Ort eines Feldes: die Mitte der Treppe am stärksten Tafelland-Tal (ein Ebene-0-Segment mit Stil, von
     // seiner Rinne quer um Aue + Pediment + drei Schichten versetzt) — Leser: die Gelände-Linse (Schicht-Gesetz) und das
     // Studio (der Blick auf die Tafelberge). Ohne Tafelland-Tal: null.
@@ -10882,6 +10939,7 @@
         talWeg: talWeg, // der Weg des Wassers eines Orts bis zur Senke (Leser: fachwerk mundartVon über den Wirt, die Station der Sprache)
         benannteSeen: benannteSeen,
         flussLaeufe: flussLaeufe,
+        flussSenke: flussSenke,
         schichtOrt: schichtOrt,
         kachelSchluessel: kachelSchluessel,
         hydrosphaere: hydrosphaere,
