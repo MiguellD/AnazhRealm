@@ -1,3 +1,7 @@
+## 4.12. 11:28 — Zug: MAIN ROT: Die Kreatur-Linse Teil 1 seit 099e3d4c
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47306818985, Job 144963275860); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 11:28 — Zug: MAIN ROT: Die Studio-Dither-Blende (W5.3+W5.4 — Masken-Quelle + CPU-Doppel-Mitgliedschaft) seit 099e3d4c
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47306818985, Job 144963275842); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
