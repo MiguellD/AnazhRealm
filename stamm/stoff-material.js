@@ -1402,10 +1402,21 @@ class AnazhRealm_stoff_material {
                                     const _v0 = _Ta.floor(_fV);
                                     const _fb = _Ta.fract(_fV);
                                     const _v1 = _Ta.mod(_v0.add(_Ta.float(1.0)), _V);
-                                    // ── DER RING DER HEBUNG (lod.K3): φ steht im Bruch-Index rF der Ringe (stückweise linear über
-                                    //    ihre Hebungen, außerhalb geklemmt) — je Pixel EIN Ring ⌊rF + Rauschen⌋ (`_ditherIGN`,
-                                    //    zeitlich: die Kante löst TAAU), so viele Abtastungen wie mit einem Ring. Hebung, Teiler und
-                                    //    erste Zeile des Rings liest EINE Tafel (`_at.ringTafel`, aus `karteRinge`). ──
+                                    // ── DIE ZWEI RINGE DER HEBUNG (lod.K3; wetter 7, erleben.bild.ferne): φ steht im Bruch-Index rF der
+                                    //    Ringe (stückweise linear über ihre Hebungen, außerhalb geklemmt); das Fragment liest BEIDE Ringe um
+                                    //    φ und mischt sie vormultipliziert mit dem Gewicht w = rF − ⌊rF⌋ — wie die zwei Peilungen (`_samp`)
+                                    //    und wie die Ecken des Gitters (`_wAugeV`) —, EIN Schnitt an der Codec-Schwelle über der Mischung.
+                                    //    Bis hier las je Pixel EIN Ring ⌊rF + Rauschen⌋ (`_ditherIGN`), und die zeitliche Auflösung
+                                    //    mittelte ihn: wo die zwei Ringe verschiedene Umrisse tragen (−20° sieht die Krone von unten), stand
+                                    //    die Krone mit Teil-Deckung w bzw. 1 − w, und der Himmel schien durch — der helle, gerasterte Saum
+                                    //    um jede Laub-Karte (Radeon am Dorf: Saum-Pixel 107/114/112 zwischen Krone 19/48/11 und Himmel
+                                    //    153/164/175, ≈ 40 % Deckung). Die Albedo der Schicht trägt keinen: Rand-Texel heller als 1,5 × den
+                                    //    Median der Krone 0,00–0,02 % (eiche, erle). Gemessen an den gebackenen Schichten
+                                    //    der Welt (Radeon, eiche · buche · birke · erle, φ −7°/−3°/10°): Teil-Deckung 40–59 % der Krone → 0.
+                                    //    Verfahren: Brucks, Octahedral Impostors (2018) — die Ansichten gewichtet gemischt, die gemischte
+                                    //    Deckung geschnitten (drei Abtastungen je Pixel; die stochastische Ein-Abtastung über TAA hat „its
+                                    //    own issues", arycama 2024). Hebung, Teiler und erste Zeile je Ring liest EINE Tafel
+                                    //    (`_at.ringTafel`, aus `karteRinge`). ──
                                     const _eR = _rg.map((r) => (r.hebung * Math.PI) / 180);
                                     let _rF = _Ta.float(0.0);
                                     for (let i = 0; i + 1 < _rg.length; i++)
@@ -1423,17 +1434,10 @@ class AnazhRealm_stoff_material {
                                                 "vec4"
                                             )
                                             .setName("karteRingTafel");
-                                    const _ring = _at.ringTafel.element(
-                                        _rF
-                                            .add(this._ditherIGN(_Ta, 1))
-                                            .floor()
-                                            .min(_rg.length - 1)
-                                            .toInt()
-                                    );
-                                    const _eW = _ring.x;
-                                    const _tW = _ring.y;
-                                    const _bw = _Ta.float(_at.cw).div(_tW),
-                                        _bh = _Ta.float(_at.ch).div(_tW); // die Zelle des Rings in Texeln
+                                    // die zwei Ringe um φ und das Gewicht des oberen (am obersten Ring beide derselbe, w = 0)
+                                    const _i0 = _rF.floor().min(_rg.length - 1);
+                                    const _i1 = _i0.add(1.0).min(_rg.length - 1);
+                                    const _wR = _rF.sub(_i0).clamp(0.0, 1.0);
                                     // DER EINE LESER DER TIEFE JE TEXEL (phyto-core `karteTiefe`; die Ecken des Gitters unten, `_relief` im
                                     // Fragment): die Ansicht a des Rings R (Zeile der Ring-Tafel: Hebung, Teiler, erste Zeile) an der Stelle (u, v)
                                     // ihrer Zelle (v = 0 ihr Fuß) auf der Mip-Stufe `stufe` — BC die Schicht `tmap`, rgba8 der vierte Kanal der
@@ -1476,215 +1480,251 @@ class AnazhRealm_stoff_material {
                                         }
                                         return globalThis.__phytoCore.karteTiefeVersatz(_alg, t, _rahmen.x, _hHv);
                                     };
-                                    // ── DIE GEKIPPTE KARTE IM RING: ein Punkt b der Karte (Höhe ±_hPhi um ihre Mitte) liegt im Bild des
-                                    //    Rings e bei b / cos(φ − e) — der Strahl des Auges durch die Ebene des Rings; die halbe
-                                    //    Bild-Höhe ist die des Rahmen-Zylinders (`karteRingHalbe`, dieselbe Formel liest die Bühne).
-                                    //    Außerhalb seines Bilds ist der Ring leer. ──
-                                    const _hPhi = globalThis.__phytoCore.karteRingHalbe(_alg, _hHv, _rahmen.x, _phiF);
-                                    const _hE = globalThis.__phytoCore.karteRingHalbe(_alg, _hHv, _rahmen.x, _eW);
-                                    const _mR = _hPhi.div(_hE.mul(_Ta.cos(_phiF.sub(_eW)).max(1e-3))); // dv / d(uv.y)
-                                    const _vC = _uv.y.mul(2.0).sub(1.0).mul(_mR).mul(0.5).add(0.5);
-                                    // Die Ansichten liegen Kante an Kante: die Unterkante (Stammfuß) der Ansicht v+1 grenzt an die
-                                    // Oberkante der Ansicht v, im Ring in ¼ der Zellfläche auch die rechte Kante an die linke. Die
-                                    // Klemme hält den Filter in SEINER Ansicht: einen halben Texel der gröberen gemischten Stufe
-                                    // Abstand (≈ 1 fwidth der Ansichts-Höhe), vergrößert mindestens einen halben Texel der Stufe 0 (ein
-                                    // fwidth ist dort kleiner als der bilineare Fußabdruck).
-                                    const _halb = _Ta
-                                        .max(_Ta.fwidth(_uv.y).mul(_mR), _Ta.float(0.5).div(_bh))
-                                        .clamp(0.0, 0.25);
-                                    const _halbU = _Ta.max(_Ta.fwidth(_uv.x), _Ta.float(0.5).div(_bw)).clamp(0.0, 0.25);
-                                    // ── DIE TIEFEN-PARALLAXE DER KARTE (w27-lod-baum, lod.K5; `KARTE_RELIEF`): jede Ansicht ist das Bild ihrer
-                                    //    Gestalt aus IHRER Peilung und Hebung, waagrecht gebacken (orthografisch). Bis hier las das Fragment
-                                    //    beide Ansichten an derselben Stelle des Quads — ein Punkt der Gestalt, der w vor der Achse steht, stand
-                                    //    damit um w · sin δ neben seinem Ort (δ bis 22,5° zur Peilung, bis 20° zur Hebung des Rings) und, weil
-                                    //    die Bühne ohne Fluchtpunkt backt, um k · w / d neben dem Bild des Auges im Abstand d. Station lod.K5#1
-                                    //    (Radeon und GTX, main da0e790f): die Weide am Wechsel 26 m trägt 5,16 px Kanten-Versatz zur L0; das
-                                    //    CPU-Modell der Station nennt die Teile (Weide 5,5 px: orthografisch genau aus der Blickrichtung 5,2,
-                                    //    mit Fluchtpunkt 2,0; Eiche 3,4: 1,7 und 0,95). Jetzt liest das Fragment jede Ansicht dort, wo der Strahl
-                                    //    des Auges durch seinen Punkt der Karte ihr Relief trifft: im Rahmen der Ansicht (rechts, oben, zum
-                                    //    Bäcker; δ = Peilung des Auges − ihre, φ die Hebung des Auges, e die des Rings) steht das Auge bei
-                                    //    D · (cos φ sin δ, sin φ cos e − cos φ sin e cos δ, sin φ sin e + cos φ cos e cos δ), der Punkt (k, b) der
-                                    //    gekippten Karte bei (k cos δ − b sin φ sin δ, k sin e sin δ + b (cos φ cos e + sin φ sin e cos δ),
-                                    //    b (cos φ sin e − sin φ cos e cos δ) − k cos e sin δ); der Strahl trifft die Tiefe w der Ansicht bei
-                                    //    t = (w − Auge.w) / (Punkt.w − Auge.w). Der Festpunkt beginnt `start` Rahmen-Halbbreiten vor der
-                                    //    Ebene der Ansicht (die halbe Krone: von dort findet er Hülle und Stamm) und liest `gaenge`-mal die
-                                    //    Tiefe je Texel (`_tiefeAn`, dieselbe Schicht wie die Ecken des Gitters); steht er danach nicht (der
-                                    //    letzte Gang rückt um mehr als `halt`), trifft der Strahl nichts. Mit dem Gewicht des Gitters
-                                    //    (`_morph`): die ferne Karte steht eben und liest wie bis hier (ihr Versatz liegt unter dem Bildpunkt). Verfahren: tiefen-korrigierte Impostoren (Brucks,
-                                    //    Octahedral Impostors, 2018; Policarpo/Oliveira, Relief Impostors, 2006). ──
-                                    const _RL = AnazhRealm.KARTE_RELIEF;
                                     const _dreh = (2 * Math.PI) / _at.V;
-                                    const _yW = _ring.z;
-                                    const _kK = _uv.x.mul(2.0).sub(1.0).mul(_rahmen.x);
-                                    const _bK = _uv.y.mul(2.0).sub(1.0).mul(_hPhi);
-                                    const _cPf = _Ta.cos(_phiF),
-                                        _sPf = _Ta.sin(_phiF),
-                                        _cEf = _Ta.cos(_eW),
-                                        _sEf = _Ta.sin(_eW);
-                                    const _reliefStufe = _Ta.float(Math.max(0, Math.log2(_RL.texel / _ntT)));
-                                    const _relief = (a, delta) => {
-                                        const sD = _Ta.sin(delta),
-                                            cD = _Ta.cos(delta);
-                                        const aU = _augeD.mul(_cPf).mul(sD),
-                                            aV = _augeD.mul(_sPf.mul(_cEf).sub(_cPf.mul(_sEf).mul(cD))),
-                                            aW = _augeD.mul(_sPf.mul(_sEf).add(_cPf.mul(_cEf).mul(cD)));
-                                        const qU = _kK.mul(cD).sub(_bK.mul(_sPf).mul(sD)),
-                                            qV = _kK
-                                                .mul(_sEf)
-                                                .mul(sD)
-                                                .add(_bK.mul(_cPf.mul(_cEf).add(_sPf.mul(_sEf).mul(cD)))),
-                                            qW = _bK
-                                                .mul(_cPf.mul(_sEf).sub(_sPf.mul(_cEf).mul(cD)))
-                                                .sub(_kK.mul(_cEf).mul(sD));
-                                        // das Auge steht vor der Ebene der Ansicht (die zwei nächsten Peilungen, der Ring seiner Hebung)
-                                        const nen = qW.sub(aW).min(-1e-3);
-                                        let u = _uv.x,
-                                            v = _vC;
-                                        let w = _rahmen.x.mul(_RL.start),
-                                            wVor = w;
-                                        for (let i = 0; _RL.gaenge > 0 && i <= _RL.gaenge; i++) {
-                                            const t = w.sub(aW).div(nen);
-                                            u = aU
-                                                .add(t.mul(qU.sub(aU)))
-                                                .div(_rahmen.x)
-                                                .mul(0.5)
-                                                .add(0.5);
-                                            v = aV
-                                                .add(t.mul(qV.sub(aV)))
-                                                .div(_hE)
-                                                .mul(0.5)
-                                                .add(0.5);
-                                            if (i < _RL.gaenge) [wVor, w] = [w, _tiefeAn(_ring, a, u, v, _reliefStufe)];
-                                        }
-                                        u = _Ta.mix(_uv.x, u, _morphF);
-                                        v = _Ta.mix(_vC, v, _morphF);
-                                        // außerhalb des Bilds ihrer Ansicht ist die Karte leer — und dort, wo der Festpunkt nicht steht (der letzte
-                                        // Gang rückt die Tiefe um mehr als `halt`: der Strahl pendelt zwischen einem Körper und der Leere daneben,
-                                        // er trifft nichts; an derselben Stelle des Quads gelesen stünde dort das Doppelbild der Ansicht)
-                                        const steht = _Ta.step(w.sub(wVor).abs(), _rahmen.x.mul(_RL.halt));
-                                        const drin = _Ta
-                                            .step(0.0, u)
-                                            .mul(_Ta.step(u, 1.0))
-                                            .mul(_Ta.step(0.0, v))
-                                            .mul(_Ta.step(v, 1.0))
-                                            .mul(
-                                                _RL.gaenge > 0
-                                                    ? _Ta.mix(_Ta.float(1.0), steht, _morphF)
-                                                    : _Ta.float(1.0)
-                                            );
-                                        return { u, v, drin };
-                                    };
-                                    // Die Schicht liegt, wie der Welt-Renderer sie zeichnet (S2): die Zeile 0 oben (die Ansicht im
-                                    // Ring von oben, ihr Wipfel zuerst) — die Zellen-Höhe läuft gespiegelt. Die Zelle der Peilung a:
-                                    // τ Ansichten je Zeile ab der ersten Zeile des Rings (phyto-core `karteRinge`), gelesen am Treffer
-                                    // ihrer Ansicht (`_relief`: u, v ∈ 0..1, v = 0 ihr Fuß).
-                                    const _zelle = (a, delta) => {
-                                        const tr = _relief(a, delta);
-                                        const x0 = _Ta.mod(a, _tW).mul(_bw);
-                                        const y0 = _yW.add(_Ta.floor(a.div(_tW)).mul(_bh));
-                                        // die Klemme der Spalte nur im geteilten Ring (dort grenzt die rechte Kante an die linke) — als Rechnung,
-                                        // nie als Zweig: r184 baut einen Knoten, wo er ZUERST gelesen wird (Lehre 26), der Treffer des Reliefs
-                                        // stünde sonst nur im Zweig des geteilten Rings (GTX 1050 und swiftshader, gate:foundry-impostor: der
-                                        // waagrechte Ring zeichnete 0 Pixel)
-                                        const rand = _halbU.mul(_Ta.step(1.5, _tW));
-                                        const u = tr.u.clamp(rand, _Ta.float(1.0).sub(rand));
-                                        const vZ = _Ta.float(1.0).sub(tr.v.clamp(_halb, _Ta.float(1.0).sub(_halb)));
-                                        const uv = _Ta.vec2(
-                                            x0.add(u.mul(_bw)).div(_at.cw),
-                                            y0.add(vZ.mul(_bh)).div(_Hs)
+                                    // DER LESER EINES RINGS (die Zeile `_ring` der Ring-Tafel): seine zwei Peilungen am Treffer ihres
+                                    // Reliefs, vormultipliziert gemischt (`samp`), dazu Hebung, Zellen und Gradienten für Normale und Licht
+                                    const _ringLese = (_ring) => {
+                                        const _eW = _ring.x;
+                                        const _tW = _ring.y;
+                                        const _bw = _Ta.float(_at.cw).div(_tW),
+                                            _bh = _Ta.float(_at.ch).div(_tW); // die Zelle des Rings in Texeln
+                                        // ── DIE GEKIPPTE KARTE IM RING: ein Punkt b der Karte (Höhe ±_hPhi um ihre Mitte) liegt im Bild des
+                                        //    Rings e bei b / cos(φ − e) — der Strahl des Auges durch die Ebene des Rings; die halbe
+                                        //    Bild-Höhe ist die des Rahmen-Zylinders (`karteRingHalbe`, dieselbe Formel liest die Bühne).
+                                        //    Außerhalb seines Bilds ist der Ring leer. ──
+                                        const _hPhi = globalThis.__phytoCore.karteRingHalbe(
+                                            _alg,
+                                            _hHv,
+                                            _rahmen.x,
+                                            _phiF
                                         );
-                                        return { x0, y0, uv, u, vZ, drin: tr.drin };
+                                        const _hE = globalThis.__phytoCore.karteRingHalbe(_alg, _hHv, _rahmen.x, _eW);
+                                        const _mR = _hPhi.div(_hE.mul(_Ta.cos(_phiF.sub(_eW)).max(1e-3))); // dv / d(uv.y)
+                                        const _vC = _uv.y.mul(2.0).sub(1.0).mul(_mR).mul(0.5).add(0.5);
+                                        // Die Ansichten liegen Kante an Kante: die Unterkante (Stammfuß) der Ansicht v+1 grenzt an die
+                                        // Oberkante der Ansicht v, im Ring in ¼ der Zellfläche auch die rechte Kante an die linke. Die
+                                        // Klemme hält den Filter in SEINER Ansicht: einen halben Texel der gröberen gemischten Stufe
+                                        // Abstand (≈ 1 fwidth der Ansichts-Höhe), vergrößert mindestens einen halben Texel der Stufe 0 (ein
+                                        // fwidth ist dort kleiner als der bilineare Fußabdruck).
+                                        const _halb = _Ta
+                                            .max(_Ta.fwidth(_uv.y).mul(_mR), _Ta.float(0.5).div(_bh))
+                                            .clamp(0.0, 0.25);
+                                        const _halbU = _Ta
+                                            .max(_Ta.fwidth(_uv.x), _Ta.float(0.5).div(_bw))
+                                            .clamp(0.0, 0.25);
+                                        // ── DIE TIEFEN-PARALLAXE DER KARTE (w27-lod-baum, lod.K5; `KARTE_RELIEF`): jede Ansicht ist das Bild ihrer
+                                        //    Gestalt aus IHRER Peilung und Hebung, waagrecht gebacken (orthografisch). Bis hier las das Fragment
+                                        //    beide Ansichten an derselben Stelle des Quads — ein Punkt der Gestalt, der w vor der Achse steht, stand
+                                        //    damit um w · sin δ neben seinem Ort (δ bis 22,5° zur Peilung, bis 20° zur Hebung des Rings) und, weil
+                                        //    die Bühne ohne Fluchtpunkt backt, um k · w / d neben dem Bild des Auges im Abstand d. Station lod.K5#1
+                                        //    (Radeon und GTX, main da0e790f): die Weide am Wechsel 26 m trägt 5,16 px Kanten-Versatz zur L0; das
+                                        //    CPU-Modell der Station nennt die Teile (Weide 5,5 px: orthografisch genau aus der Blickrichtung 5,2,
+                                        //    mit Fluchtpunkt 2,0; Eiche 3,4: 1,7 und 0,95). Jetzt liest das Fragment jede Ansicht dort, wo der Strahl
+                                        //    des Auges durch seinen Punkt der Karte ihr Relief trifft: im Rahmen der Ansicht (rechts, oben, zum
+                                        //    Bäcker; δ = Peilung des Auges − ihre, φ die Hebung des Auges, e die des Rings) steht das Auge bei
+                                        //    D · (cos φ sin δ, sin φ cos e − cos φ sin e cos δ, sin φ sin e + cos φ cos e cos δ), der Punkt (k, b) der
+                                        //    gekippten Karte bei (k cos δ − b sin φ sin δ, k sin e sin δ + b (cos φ cos e + sin φ sin e cos δ),
+                                        //    b (cos φ sin e − sin φ cos e cos δ) − k cos e sin δ); der Strahl trifft die Tiefe w der Ansicht bei
+                                        //    t = (w − Auge.w) / (Punkt.w − Auge.w). Der Festpunkt beginnt `start` Rahmen-Halbbreiten vor der
+                                        //    Ebene der Ansicht (die halbe Krone: von dort findet er Hülle und Stamm) und liest `gaenge`-mal die
+                                        //    Tiefe je Texel (`_tiefeAn`, dieselbe Schicht wie die Ecken des Gitters); steht er danach nicht (der
+                                        //    letzte Gang rückt um mehr als `halt`), trifft der Strahl nichts. Mit dem Gewicht des Gitters
+                                        //    (`_morph`): die ferne Karte steht eben und liest wie bis hier (ihr Versatz liegt unter dem Bildpunkt). Verfahren: tiefen-korrigierte Impostoren (Brucks,
+                                        //    Octahedral Impostors, 2018; Policarpo/Oliveira, Relief Impostors, 2006). ──
+                                        const _RL = AnazhRealm.KARTE_RELIEF;
+                                        const _yW = _ring.z;
+                                        const _kK = _uv.x.mul(2.0).sub(1.0).mul(_rahmen.x);
+                                        const _bK = _uv.y.mul(2.0).sub(1.0).mul(_hPhi);
+                                        const _cPf = _Ta.cos(_phiF),
+                                            _sPf = _Ta.sin(_phiF),
+                                            _cEf = _Ta.cos(_eW),
+                                            _sEf = _Ta.sin(_eW);
+                                        const _reliefStufe = _Ta.float(Math.max(0, Math.log2(_RL.texel / _ntT)));
+                                        const _relief = (a, delta) => {
+                                            const sD = _Ta.sin(delta),
+                                                cD = _Ta.cos(delta);
+                                            const aU = _augeD.mul(_cPf).mul(sD),
+                                                aV = _augeD.mul(_sPf.mul(_cEf).sub(_cPf.mul(_sEf).mul(cD))),
+                                                aW = _augeD.mul(_sPf.mul(_sEf).add(_cPf.mul(_cEf).mul(cD)));
+                                            const qU = _kK.mul(cD).sub(_bK.mul(_sPf).mul(sD)),
+                                                qV = _kK
+                                                    .mul(_sEf)
+                                                    .mul(sD)
+                                                    .add(_bK.mul(_cPf.mul(_cEf).add(_sPf.mul(_sEf).mul(cD)))),
+                                                qW = _bK
+                                                    .mul(_cPf.mul(_sEf).sub(_sPf.mul(_cEf).mul(cD)))
+                                                    .sub(_kK.mul(_cEf).mul(sD));
+                                            // das Auge steht vor der Ebene der Ansicht (die zwei nächsten Peilungen, der Ring seiner Hebung)
+                                            const nen = qW.sub(aW).min(-1e-3);
+                                            let u = _uv.x,
+                                                v = _vC;
+                                            let w = _rahmen.x.mul(_RL.start),
+                                                wVor = w;
+                                            for (let i = 0; _RL.gaenge > 0 && i <= _RL.gaenge; i++) {
+                                                const t = w.sub(aW).div(nen);
+                                                u = aU
+                                                    .add(t.mul(qU.sub(aU)))
+                                                    .div(_rahmen.x)
+                                                    .mul(0.5)
+                                                    .add(0.5);
+                                                v = aV
+                                                    .add(t.mul(qV.sub(aV)))
+                                                    .div(_hE)
+                                                    .mul(0.5)
+                                                    .add(0.5);
+                                                if (i < _RL.gaenge)
+                                                    [wVor, w] = [w, _tiefeAn(_ring, a, u, v, _reliefStufe)];
+                                            }
+                                            u = _Ta.mix(_uv.x, u, _morphF);
+                                            v = _Ta.mix(_vC, v, _morphF);
+                                            // außerhalb des Bilds ihrer Ansicht ist die Karte leer — und dort, wo der Festpunkt nicht steht (der letzte
+                                            // Gang rückt die Tiefe um mehr als `halt`: der Strahl pendelt zwischen einem Körper und der Leere daneben,
+                                            // er trifft nichts; an derselben Stelle des Quads gelesen stünde dort das Doppelbild der Ansicht)
+                                            const steht = _Ta.step(w.sub(wVor).abs(), _rahmen.x.mul(_RL.halt));
+                                            const drin = _Ta
+                                                .step(0.0, u)
+                                                .mul(_Ta.step(u, 1.0))
+                                                .mul(_Ta.step(0.0, v))
+                                                .mul(_Ta.step(v, 1.0))
+                                                .mul(
+                                                    _RL.gaenge > 0
+                                                        ? _Ta.mix(_Ta.float(1.0), steht, _morphF)
+                                                        : _Ta.float(1.0)
+                                                );
+                                            return { u, v, drin };
+                                        };
+                                        // Die Schicht liegt, wie der Welt-Renderer sie zeichnet (S2): die Zeile 0 oben (die Ansicht im
+                                        // Ring von oben, ihr Wipfel zuerst) — die Zellen-Höhe läuft gespiegelt. Die Zelle der Peilung a:
+                                        // τ Ansichten je Zeile ab der ersten Zeile des Rings (phyto-core `karteRinge`), gelesen am Treffer
+                                        // ihrer Ansicht (`_relief`: u, v ∈ 0..1, v = 0 ihr Fuß).
+                                        const _zelle = (a, delta) => {
+                                            const tr = _relief(a, delta);
+                                            const x0 = _Ta.mod(a, _tW).mul(_bw);
+                                            const y0 = _yW.add(_Ta.floor(a.div(_tW)).mul(_bh));
+                                            // die Klemme der Spalte nur im geteilten Ring (dort grenzt die rechte Kante an die linke) — als Rechnung,
+                                            // nie als Zweig: r184 baut einen Knoten, wo er ZUERST gelesen wird (Lehre 26), der Treffer des Reliefs
+                                            // stünde sonst nur im Zweig des geteilten Rings (GTX 1050 und swiftshader, gate:foundry-impostor: der
+                                            // waagrechte Ring zeichnete 0 Pixel)
+                                            const rand = _halbU.mul(_Ta.step(1.5, _tW));
+                                            const u = tr.u.clamp(rand, _Ta.float(1.0).sub(rand));
+                                            const vZ = _Ta.float(1.0).sub(tr.v.clamp(_halb, _Ta.float(1.0).sub(_halb)));
+                                            const uv = _Ta.vec2(
+                                                x0.add(u.mul(_bw)).div(_at.cw),
+                                                y0.add(vZ.mul(_bh)).div(_Hs)
+                                            );
+                                            return { x0, y0, uv, u, vZ, drin: tr.drin };
+                                        };
+                                        // DER STAMM-STRICH (Echt-GPU 05.10., Höhen-Sonde): die Anker-Peilung ist für das ganze Quad
+                                        // dieselbe; steht sie GENAU auf einer Ansichts-Grenze, kippt ihr Rundungs-Rauschen einzelne Pixel
+                                        // auf die Nachbar-Ansicht (v0 springt um 1 bzw. 7). Die Hardware-Ableitung des 2×2-Blocks las den
+                                        // Sprung als Gradienten über die halbe Textur, griff die gröbste Stufe, und deren Filter zog den
+                                        // Stammfuß der Nachbar-Ansicht als senkrechten Strich über die Krone (30–40 px über der L1-Spitze,
+                                        // jede Peilung auf einer Ansicht). Die Gradienten kommen aus der STETIGEN Koordinate (die
+                                        // Quad-Koordinate ohne Sprung, auf die Zelle des Rings skaliert) — alle vier Stichproben, Albedo
+                                        // und Normale (gate:foundry-impostor D).
+                                        const _skZ = _Ta.vec2(_bw.div(_at.cw), _mR.mul(_bh).div(_Hs).negate());
+                                        const _gX = _uv.dFdx().mul(_skZ);
+                                        const _gY = _uv.dFdy().mul(_skZ);
+                                        const _probeA = (tex, uv) =>
+                                            tex
+                                                .sample(this._laubVersatz(_Ta, uv, _gX, _gY))
+                                                .depth(_schicht)
+                                                .grad(_gX, _gY);
+                                        // Die Tiefe des Bilds (frag_depth) schreibt das Fragment nicht (heil-laub-tiefe): sie steht an den Ecken
+                                        // des Gitters (`vertexNode`, unten). Das Fragment liest jede Ansicht am Treffer IHRES Reliefs (`_relief`
+                                        // oben, jede aus ihrer eigenen Tiefen-Schicht): die Probe der Welle w4-laub-karte verschob beide
+                                        // Ansichten mit EINER Schicht in EINEM Schritt und fand sie im Schatten der jeweils anderen (eine Kugel
+                                        // 3,4 m neben der Achse: IoU 0,446 statt 0,582 ohne sie).
+                                        const _zA = _zelle(_v0, _fb.mul(_dreh)),
+                                            _zB = _zelle(_v1, _fb.sub(1.0).mul(_dreh));
+                                        // DIE VERGRÖSSERTE KARTE (K20, 12.10.): steht ein Texel der Stufe 0 auf mehr als einem Pixel, liest
+                                        // die Karte ihre Zelle KUBISCH (B-Spline, vier bilineare Abgriffe in der eigenen Ansicht) statt
+                                        // bilinear. Die Stufe 0 ist binär (Karten-Gesetz, BC1): bilinear gelesen schnitt der alphaTest
+                                        // jede Krone in Texel-Treppen — Blöcke von 3–10 px mit rechteckigen Löchern zwischen 30 und 60 m
+                                        // (Werkbank, Radeon: Texel bis 3,3 px). Die geglättete Deckung trägt die Kante zwischen den
+                                        // Texeln; unter einem Pixel je Texel bleibt die deckungstreue Mip-Wahl allein (Gewicht `_kubW`).
+                                        const _gpX = _Ta.vec2(_gX.x.mul(_at.cw), _gX.y.mul(_Hs)).length();
+                                        const _gpY = _Ta.vec2(_gY.x.mul(_at.cw), _gY.y.mul(_Hs)).length();
+                                        const _kubW = _Ta
+                                            .float(1.0)
+                                            .div(_gpX.max(_gpY).max(_Ta.float(1e-4)))
+                                            .sub(_Ta.float(1.0))
+                                            .clamp(0.0, 1.0);
+                                        const _kubisch = (tex, z) => {
+                                            const cx = z.u.mul(_bw).sub(_Ta.float(0.5));
+                                            const cy = z.vZ.mul(_bh).sub(_Ta.float(0.5));
+                                            const ix = _Ta.floor(cx),
+                                                iy = _Ta.floor(cy);
+                                            const fx = cx.sub(ix),
+                                                fy = cy.sub(iy);
+                                            const gew = (f) => {
+                                                const e = _Ta.float(1.0).sub(f);
+                                                const w0 = e.mul(e).mul(e).div(6.0);
+                                                const w1 = _Ta
+                                                    .float(2.0 / 3.0)
+                                                    .sub(f.mul(f).mul(_Ta.float(2.0).sub(f)).mul(0.5));
+                                                const w2 = _Ta
+                                                    .float(2.0 / 3.0)
+                                                    .sub(e.mul(e).mul(_Ta.float(2.0).sub(e)).mul(0.5));
+                                                const w3 = f.mul(f).mul(f).div(6.0);
+                                                return {
+                                                    g0: w0.add(w1),
+                                                    g1: w2.add(w3),
+                                                    h0: w1.div(w0.add(w1)).sub(0.5),
+                                                    h1: w3.div(w2.add(w3)).add(1.5),
+                                                };
+                                            };
+                                            const wx = gew(fx),
+                                                wy = gew(fy);
+                                            // in der eigenen Zelle: die Abgriffe bleiben einen Texel vor ihrer Kante
+                                            const ziel = (hx, hy) =>
+                                                _Ta.vec2(
+                                                    z.x0
+                                                        .add(ix.add(hx).clamp(_Ta.float(1.0), _bw.sub(1.0)))
+                                                        .div(_at.cw),
+                                                    z.y0.add(iy.add(hy).clamp(_Ta.float(1.0), _bh.sub(1.0))).div(_Hs)
+                                                );
+                                            const lies = (hx, hy) =>
+                                                tex.sample(ziel(hx, hy)).depth(_schicht).level(_Ta.float(0.0));
+                                            return lies(wx.h0, wy.h0)
+                                                .mul(wx.g0)
+                                                .add(lies(wx.h1, wy.h0).mul(wx.g1))
+                                                .mul(wy.g0)
+                                                .add(
+                                                    lies(wx.h0, wy.h1)
+                                                        .mul(wx.g0)
+                                                        .add(lies(wx.h1, wy.h1).mul(wx.g1))
+                                                        .mul(wy.g1)
+                                                );
+                                        };
+                                        const _liesA = (tex, z) => _Ta.mix(_probeA(tex, z.uv), _kubisch(tex, z), _kubW);
+                                        // vormultipliziert: außerhalb des Bilds seines Rings ist die Karte leer (0 = durchsichtig)
+                                        const samp = _Ta.mix(
+                                            _liesA(_at.mapNode, _zA).mul(_zA.drin),
+                                            _liesA(_at.mapNode, _zB).mul(_zB.drin),
+                                            _fb
+                                        );
+                                        return { eW: _eW, uvA: _zA.uv, uvB: _zB.uv, gX: _gX, gY: _gY, samp };
                                     };
-                                    // DER STAMM-STRICH (Echt-GPU 05.10., Höhen-Sonde): die Anker-Peilung ist für das ganze Quad
-                                    // dieselbe; steht sie GENAU auf einer Ansichts-Grenze, kippt ihr Rundungs-Rauschen einzelne Pixel
-                                    // auf die Nachbar-Ansicht (v0 springt um 1 bzw. 7). Die Hardware-Ableitung des 2×2-Blocks las den
-                                    // Sprung als Gradienten über die halbe Textur, griff die gröbste Stufe, und deren Filter zog den
-                                    // Stammfuß der Nachbar-Ansicht als senkrechten Strich über die Krone (30–40 px über der L1-Spitze,
-                                    // jede Peilung auf einer Ansicht). Die Gradienten kommen aus der STETIGEN Koordinate (die
-                                    // Quad-Koordinate ohne Sprung, auf die Zelle des Rings skaliert) — alle vier Stichproben, Albedo
-                                    // und Normale (gate:foundry-impostor D).
-                                    const _skZ = _Ta.vec2(_bw.div(_at.cw), _mR.mul(_bh).div(_Hs).negate());
-                                    const _gX = _uv.dFdx().mul(_skZ);
-                                    const _gY = _uv.dFdy().mul(_skZ);
+                                    const _L0 = _ringLese(_at.ringTafel.element(_i0.toInt()));
+                                    const _L1 = _ringLese(_at.ringTafel.element(_i1.toInt()));
+                                    // DIE MISCHUNG DER RINGE (vormultipliziert, wie die Peilungen): die Deckung ist ihr gewichtetes Mittel
+                                    const _samp = _Ta.mix(_L0.samp, _L1.samp, _wR);
+                                    // DER TRAGENDE RING: Normale und Sonnen-Sicht liest der Ring, dessen gewichtete Deckung am Pixel
+                                    // überwiegt (die Normale mischt nie, S2b) — EIN Ring je Pixel ohne Rauschen
+                                    const _traegt1 = _L1.samp.a
+                                        .mul(_wR)
+                                        .greaterThanEqual(_L0.samp.a.mul(_Ta.float(1.0).sub(_wR)));
+                                    const _eW = _Ta.select(_traegt1, _L1.eW, _L0.eW);
+                                    const _uvA = _Ta.select(_traegt1, _L1.uvA, _L0.uvA);
+                                    const _uvB = _Ta.select(_traegt1, _L1.uvB, _L0.uvB);
+                                    const _gX = _Ta.select(_traegt1, _L1.gX, _L0.gX);
+                                    const _gY = _Ta.select(_traegt1, _L1.gY, _L0.gY);
                                     const _probeA = (tex, uv) =>
                                         tex
                                             .sample(this._laubVersatz(_Ta, uv, _gX, _gY))
                                             .depth(_schicht)
                                             .grad(_gX, _gY);
-                                    // Die Tiefe des Bilds (frag_depth) schreibt das Fragment nicht (heil-laub-tiefe): sie steht an den Ecken
-                                    // des Gitters (`vertexNode`, unten). Das Fragment liest jede Ansicht am Treffer IHRES Reliefs (`_relief`
-                                    // oben, jede aus ihrer eigenen Tiefen-Schicht): die Probe der Welle w4-laub-karte verschob beide
-                                    // Ansichten mit EINER Schicht in EINEM Schritt und fand sie im Schatten der jeweils anderen (eine Kugel
-                                    // 3,4 m neben der Achse: IoU 0,446 statt 0,582 ohne sie).
-                                    const _zA = _zelle(_v0, _fb.mul(_dreh)),
-                                        _zB = _zelle(_v1, _fb.sub(1.0).mul(_dreh));
-                                    const _uvA = _zA.uv;
-                                    const _uvB = _zB.uv;
-                                    // DIE VERGRÖSSERTE KARTE (K20, 12.10.): steht ein Texel der Stufe 0 auf mehr als einem Pixel, liest
-                                    // die Karte ihre Zelle KUBISCH (B-Spline, vier bilineare Abgriffe in der eigenen Ansicht) statt
-                                    // bilinear. Die Stufe 0 ist binär (Karten-Gesetz, BC1): bilinear gelesen schnitt der alphaTest
-                                    // jede Krone in Texel-Treppen — Blöcke von 3–10 px mit rechteckigen Löchern zwischen 30 und 60 m
-                                    // (Werkbank, Radeon: Texel bis 3,3 px). Die geglättete Deckung trägt die Kante zwischen den
-                                    // Texeln; unter einem Pixel je Texel bleibt die deckungstreue Mip-Wahl allein (Gewicht `_kubW`).
-                                    const _gpX = _Ta.vec2(_gX.x.mul(_at.cw), _gX.y.mul(_Hs)).length();
-                                    const _gpY = _Ta.vec2(_gY.x.mul(_at.cw), _gY.y.mul(_Hs)).length();
-                                    const _kubW = _Ta
-                                        .float(1.0)
-                                        .div(_gpX.max(_gpY).max(_Ta.float(1e-4)))
-                                        .sub(_Ta.float(1.0))
-                                        .clamp(0.0, 1.0);
-                                    const _kubisch = (tex, z) => {
-                                        const cx = z.u.mul(_bw).sub(_Ta.float(0.5));
-                                        const cy = z.vZ.mul(_bh).sub(_Ta.float(0.5));
-                                        const ix = _Ta.floor(cx),
-                                            iy = _Ta.floor(cy);
-                                        const fx = cx.sub(ix),
-                                            fy = cy.sub(iy);
-                                        const gew = (f) => {
-                                            const e = _Ta.float(1.0).sub(f);
-                                            const w0 = e.mul(e).mul(e).div(6.0);
-                                            const w1 = _Ta
-                                                .float(2.0 / 3.0)
-                                                .sub(f.mul(f).mul(_Ta.float(2.0).sub(f)).mul(0.5));
-                                            const w2 = _Ta
-                                                .float(2.0 / 3.0)
-                                                .sub(e.mul(e).mul(_Ta.float(2.0).sub(e)).mul(0.5));
-                                            const w3 = f.mul(f).mul(f).div(6.0);
-                                            return {
-                                                g0: w0.add(w1),
-                                                g1: w2.add(w3),
-                                                h0: w1.div(w0.add(w1)).sub(0.5),
-                                                h1: w3.div(w2.add(w3)).add(1.5),
-                                            };
-                                        };
-                                        const wx = gew(fx),
-                                            wy = gew(fy);
-                                        // in der eigenen Zelle: die Abgriffe bleiben einen Texel vor ihrer Kante
-                                        const ziel = (hx, hy) =>
-                                            _Ta.vec2(
-                                                z.x0.add(ix.add(hx).clamp(_Ta.float(1.0), _bw.sub(1.0))).div(_at.cw),
-                                                z.y0.add(iy.add(hy).clamp(_Ta.float(1.0), _bh.sub(1.0))).div(_Hs)
-                                            );
-                                        const lies = (hx, hy) =>
-                                            tex.sample(ziel(hx, hy)).depth(_schicht).level(_Ta.float(0.0));
-                                        return lies(wx.h0, wy.h0)
-                                            .mul(wx.g0)
-                                            .add(lies(wx.h1, wy.h0).mul(wx.g1))
-                                            .mul(wy.g0)
-                                            .add(
-                                                lies(wx.h0, wy.h1)
-                                                    .mul(wx.g0)
-                                                    .add(lies(wx.h1, wy.h1).mul(wx.g1))
-                                                    .mul(wy.g1)
-                                            );
-                                    };
-                                    const _liesA = (tex, z) => _Ta.mix(_probeA(tex, z.uv), _kubisch(tex, z), _kubW);
-                                    // vormultipliziert: außerhalb des Bilds seines Rings ist die Karte leer (0 = durchsichtig)
-                                    const _samp = _Ta.mix(
-                                        _liesA(_at.mapNode, _zA).mul(_zA.drin),
-                                        _liesA(_at.mapNode, _zB).mul(_zB.drin),
-                                        _fb
-                                    );
                                     // die Deckung an der Codec-Schwelle (alphaTest unten); ihre Probe trägt den Versatz des Laubs
                                     // (`_probeA` über `_laubVersatz`, A3) wie jede Karte der Klasse
                                     _alpha = _samp.a;
