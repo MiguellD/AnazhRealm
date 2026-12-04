@@ -840,7 +840,13 @@ async function starte() {
     const tauschSeitLaden = [];
     // DER KOPF DER WELT (die Folge vergleicht Welt ↔ Linie, nie Baum ↔ Linie): beim Laden der Kopf des Baums, nach jedem ganzen
     // Schritt der Folge der Kopf, den sie brachte (`/weltkopf`); `/akt` und `werkbank karte` nennen ihn
-    const welt = { kopf: null };
+    const welt = { kopf: null, ladeKopf: null };
+    // WAS DIE WELT TRÄGT (fluss 4, die Tür sagt die Wahrheit): je Datei der Text, den die Seite nach ihrem letzten Tausch las — der
+    // Stand, auf den eine Probe zurücktauscht. Ohne Eintrag trägt sie die Fassung ihres Ladens (`welt.ladeKopf`). Bis hier tauschte die
+    // Probe auf `git show <welt.kopf>` zurück: lag ein GRÜNER Schub derselben Datei noch nicht im Baum der Welt, nahm jede spätere Probe
+    // ihn still heraus, und die Folge (sie liest den letzten Tausch je Datei) meldete „die Welt trägt … schon“ über dem alten Stand
+    // (stamm/gelaende-fern.js, 4.12. 21:36)
+    const weltTraegt = new Map();
     // Der Zeuge des vollen Stempel-Pools (r184 warnt nur EINMAL je Seite — warnOnce): die Zahl zählt
     // `__stempelWache` (scripts/lib/zerlege-linse.cjs), die Warnung belegt, dass es geschah.
     const stempelWarnung = { n: 0 };
@@ -950,7 +956,8 @@ async function starte() {
     if (START_ORT) await ortZug(page, START_ORT);
     page.on("load", () => {
         tauschSeitLaden.splice(0);
-        welt.kopf = gitRuf("rev-parse", "HEAD").stdout.trim() || null;
+        weltTraegt.clear();
+        welt.kopf = welt.ladeKopf = gitRuf("rev-parse", "HEAD").stdout.trim() || null;
         // auch an der echten Seite (`--echt --seite`: der Server des Baums, 4851 und der Meister): was der Baum beim Laden schmutzig trug, nennt
         // die Tür — eine Seite, die einen anderen Baum liest, trägt höchstens eine Datei zu viel (der Leser schließt dann aus, nie still ein)
         const kopf = gitRuf("rev-parse", "HEAD").stdout.trim();
@@ -960,7 +967,9 @@ async function starte() {
                 if (!datei || FOLGE_OHNE_WELT.test(datei)) continue;
                 let blob = null;
                 try {
-                    blob = gitBlob(datei, fs.readFileSync(path.join(root, datei)));
+                    const buf = fs.readFileSync(path.join(root, datei));
+                    blob = gitBlob(datei, buf);
+                    if (!weltTraegt.has(datei)) weltTraegt.set(datei, buf.toString("utf8"));
                 } catch {}
                 tauschSeitLaden.push({ nr: null, autor: "laden", datei, seit: Date.now(), kopf, blob, amKopf: gitRuf("rev-parse", "-q", "--verify", `${kopf}:${datei}`).stdout.trim() }); // prettier-ignore
             }
@@ -2495,7 +2504,11 @@ async function starte() {
                 const basis = new URL(".", page.url()), url = new URL(u, basis);
                 datei = decodeURIComponent(url.pathname).slice(decodeURIComponent(basis.pathname).length);
                 const r = await fetch(url.origin + url.pathname, { cache: "no-store" });
-                if (r.ok) blob = gitBlob(datei, Buffer.from(await r.arrayBuffer()));
+                if (r.ok) {
+                    const buf = Buffer.from(await r.arrayBuffer());
+                    blob = gitBlob(datei, buf);
+                    weltTraegt.set(datei, buf.toString("utf8"));
+                }
             } catch {}
             genannt.push(datei);
             tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei, seit: Date.now(), kopf, blob, amKopf: gitRuf("rev-parse", "-q", "--verify", `${kopf}:${datei}`).stdout.trim() }); // prettier-ignore
@@ -2541,7 +2554,11 @@ async function starte() {
                 t.push(performance.now() - a);
             }
             t.sort((x, y) => x - y);
-            return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? "STILL: " + s.schweigt : s.rot.join(", ")]), ms: +t[7].toFixed(1) }; // prettier-ignore
+            // je Sprosse der schlechteste Wert je Wort und ihre Orte mit den Wörtern, die dort reißen (`schubUrteil`: neu rot oder schlechter)
+            const haelt = (m) => m.wert !== null && (m.richtung === "≤" ? m.wert <= m.soll : m.richtung === "<" ? m.wert < m.soll : m.richtung === ">" ? m.wert > m.soll : m.wert >= m.soll); // prettier-ignore
+            const S = [...(r._sprossenStand || new Map())];
+            const je = S.map(([id, s]) => [id, { masse: (s.masse || []).map((m) => [m.wort, m.wert, m.richtung, m.soll]), orte: (s.jeOrt || []).map((o) => [o.ort, o.masse.filter((m) => !haelt(m)).map((m) => m.wort).join(", ")]) }]); // prettier-ignore
+            return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null, sprossen: S.map(([id, s]) => [id, s.schweigt ? "STILL: " + s.schweigt : s.rot.join(", ")]), sprossenJe: je, ms: +t[7].toFixed(1) }; // prettier-ignore
         });
     // DER RUF IM AKT (die Probe fährt ihren inneren Akt — `/eval`, `/bild`, `/schirm` — durch denselben Server, ohne die Tür ein
     // zweites Mal anzustehen): das Zeichen des haltenden Akts und das Geheimnis dieser Werkbank
@@ -3415,12 +3432,15 @@ async function starte() {
                     const t0 = Date.now();
                     const texte = b.texte || {};
                     const kopf = welt.kopf || gitRuf("rev-parse", "HEAD").stdout.trim();
-                    const amKopf = (d) => {
-                        const g = gitRuf("show", `${kopf}:${d}`);
-                        if (g.status !== 0) throw new Error(`probe: ${d} steht nicht am Kopf der Welt ${kopf.slice(0, 8)} — eine neue Datei lädt kalt`);
+                    // der Stand, den die Welt JETZT trägt (`weltTraegt`, sonst die Fassung ihres Ladens) — dorthin tauscht die Probe zurück
+                    const traegt = (d) => {
+                        if (weltTraegt.has(d)) return weltTraegt.get(d);
+                        const lk = welt.ladeKopf || kopf;
+                        const g = gitRuf("show", `${lk}:${d}`);
+                        if (g.status !== 0) throw new Error(`probe: ${d} trägt die Welt nicht (nicht am Kopf ihres Ladens ${lk.slice(0, 8)}) — eine neue Datei lädt kalt`); // prettier-ignore
                         return g.stdout;
                     };
-                    const manifest = JSON.parse(texte["cores.manifest.json"] || amKopf("cores.manifest.json"));
+                    const manifest = JSON.parse(texte["cores.manifest.json"] || traegt("cores.manifest.json"));
                     const args = [];
                     for (const d of Object.keys(texte).filter((x) => x !== "cores.manifest.json")) {
                         const z = manifest.find((c) => c.scripts.includes(d));
@@ -3428,8 +3448,8 @@ async function starte() {
                         if (!args.some((x) => (x.kern || x.datei) === (arg.kern || arg.datei))) args.push(arg);
                     }
                     // der Text der Probe je Tausch: die Dateien des Rufers, das Übrige des Kerns vom Kopf der Welt
-                    const hinText = (x) => Object.fromEntries(x.dateien.map((d) => [d, texte[d] !== undefined ? texte[d] : amKopf(d)]));
-                    const rueckText = (x) => Object.fromEntries(x.dateien.map((d) => [d, amKopf(d)]));
+                    const hinText = (x) => Object.fromEntries(x.dateien.map((d) => [d, texte[d] !== undefined ? texte[d] : traegt(d)]));
+                    const rueckText = (x) => Object.fromEntries(x.dateien.map((d) => [d, traegt(d)]));
                     const frist = Math.max(5000, TUER_HALT_MS - 5000 - Number(b.rueckMs || 0));
                     // der Loop der lebenden Welt steht, solange die Probe tauscht und misst (sonst tickt sie in jedem await zwischen
                     // zwei Büchern eines Kopfs — der Zug ist atomar), danach lebt sie weiter
@@ -3473,11 +3493,12 @@ async function starte() {
                             // DAS FREMDE ROT HÄLT NICHT (fluss 3, 4.12.: „auge 7“ hielt dreimal an mensch.nahrung.erdbau S3 — ein Rot, das in der
                             // lebenden Welt schon vor seinem Kopf stand, an keinem seiner Bücher): ein Kipp GRÜN → ROT hält nur, wenn der Kopf
                             // die Leiter trägt oder die Welt die Sprosse vor dem Akt nie ROT trug (`sprossenRot`); sonst steht er als FREMD
-                            const k = probeKipp(sprossenWechsel(vor.sprossen, aus.nachher.sprossen), new Set(b.leitern || urteilLeitern(Object.values(texte))), sprossenRot, akt.seit); // prettier-ignore
+                            const k = schubUrteil(vor, aus.nachher, new Set(b.leitern || urteilLeitern(Object.values(texte))), sprossenRot, akt.seit); // prettier-ignore
                             aus.fremd = k.fremd;
-                            aus.rot = [...stimmeNeu(vor, aus.nachher), ...k.eigen];
+                            aus.rot = k.eigen;
                             if (!aus.rot.length) {
                                 for (const d of Object.keys(texte)) tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei: d, seit: Date.now(), kopf: String(b.bleibt), blob: gitBlob(d, Buffer.from(texte[d])), amKopf: "" }); // prettier-ignore
+                                for (const x of hin) for (const [d, t] of Object.entries(hinText(x))) weltTraegt.set(d, t);
                                 hin.splice(0);
                                 aus.bleibt = true;
                             }
@@ -5556,14 +5577,18 @@ async function schubBefehl(was, gegen) {
     for (const z of n ? sprossenWechsel(v.sprossen || [], n.sprossen || []) : []) if (leitern.has(z.replace(/^SPROSSE (\S+) S\d+:.*$/, "$1")) || /: GRÜN → ROT/.test(z)) console.log("  " + z); // prettier-ignore
     const gesetz = n ? urteilGesetz(n.sprossen || [], leitern) : [];
     for (const g of gesetz) console.log(`  GESETZ ${g.id} ${g.urteil}${g.wort ? ": " + g.wort : ""}`);
-    for (const z of o.fremd || []) console.log(`  FREMD (hält nicht): ${z}`);
+    // DAS URTEIL AM RUFER (fluss 4): dasselbe `schubUrteil` wie in der Tür, aus den zwei Stimmen der Antwort — auch eine Werkbank vor
+    // ihrem Neustart (sie hielt an jeder neuen Bruch-Zeile) hält dann nur, was MIT diesem Kopf neu rot wurde oder schlechter
+    const u = n ? schubUrteil(v, n, new Set(diffLeitern)) : { eigen: o.rot || [], fremd: [] };
+    for (const z of [...new Set([...(o.fremd || []), ...u.fremd])]) console.log(`  FREMD (hält nicht): ${z}`);
     if (leitern.size && !gesetz.length) console.log(`  GESETZ: ${[...leitern].join(", ")} sprach in dieser Welt nicht (kein Fall an ihrem Ort)`);
-    if (o.fehler || (o.rot && o.rot.length) || o.rueckRot) {
-        for (const r of [o.fehler, ...(o.rot || []), o.rueckRot].filter(Boolean)) console.log(`  ROT: ${r}`);
-        console.log(`SCHUB ${k8} ROT — die Welt tauschte zurück (${(o.zurueck || []).join(", ") || "nichts"}); heile und schiebe neu`);
+    if (o.fehler || u.eigen.length || o.rueckRot) {
+        for (const r of [o.fehler, ...u.eigen, o.rueckRot].filter(Boolean)) console.log(`  ROT: ${r}`);
+        console.log(`SCHUB ${k8} ROT — die Welt tauschte zurück (${(o.zurueck || []).join(", ") || "nichts"}); heile und schiebe neu`); // prettier-ignore
         process.exitCode = 1;
         return;
     }
+    if (o.rot && o.rot.length) return ohne(`SCHUB ${k8}: die Tür hielt an stehendem Rot (ihre Werkbank läuft vor dem Neustart: ${String(o.rot[0]).slice(0, 120)}) — sie tauschte zurück; der Schub geht, die Folge tauscht ihn`); // prettier-ignore
     if (!o.bleibt) return ohne(`SCHUB ${k8}: die Welt kennt den bleibenden Tausch nicht (ihre Werkbank läuft vor dem Neustart) — sie tauschte zurück, die Folge urteilt`); // prettier-ignore
     console.log(`SCHUB ${k8} GRÜN — der Tausch BLEIBT in der Welt, git bucht ihn; die Folge erkennt die Fassung und tauscht nicht noch einmal`);
 }
@@ -6240,12 +6265,32 @@ async function folgeBefehl() {
         const sz = [];
         for (const g of ["das Fenster brach: Akt 12 form · probe · Akt 13 folge · eval", "das Fenster brach: Akt 99 auge · bild", "kein Bild in den letzten 5 s (der Loop steht)", "das Fenster brach: Akt 7 folge · eval"]) standSag(() => "00:00", "preis-selbst", g, (z) => sz.push(z)); // prettier-ignore
         if (sz.length !== 3) f.push(`standSag: ${sz.length} Zeilen statt 3 (derselbe Grund mit anderen Akten steht einmal) — ${sz.join(" | ")}`);
-        // das fremde Rot hält nicht (`probeKipp`): erdbau stand 60 s vor dem Akt ROT und der Diff nennt die Leiter nicht → fremd; flur kippt
-        // neu (nie ROT gesehen) → eigen; dieselbe Leiter im Diff → eigen; ein Rot älter als das Fenster → eigen
-        const kz = ["SPROSSE mensch.nahrung.erdbau S3: GRÜN → ROT (terrassen_ueber_schwelle_pct)", "SPROSSE mensch.nahrung.flur S2: GRÜN → ROT (deckung)", "SPROSSE leben.tiere.arten S1: ROT (a) → ROT (b)"]; // prettier-ignore
+        // das fremde Rot hält nicht (`schubUrteil`): erdbau kippt GRÜN → ROT, stand 60 s vor dem Akt ROT, der Diff nennt die Leiter nicht →
+        // fremd; flur kippt neu (nie ROT gesehen) → eigen; dieselbe Leiter im Diff → eigen; ein Rot älter als das Fenster → eigen
+        const st0 = (sp, bruch = [], je) => ({ bruch, wurf: null, sprossen: sp, ...(je && { sprossenJe: je }) });
+        const kv = st0([["mensch.nahrung.erdbau S3", ""], ["mensch.nahrung.flur S2", ""], ["leben.tiere.arten S1", "a"]]);
+        const kn = st0([["mensch.nahrung.erdbau S3", "terrassen_ueber_schwelle_pct"], ["mensch.nahrung.flur S2", "deckung"], ["leben.tiere.arten S1", "b"]]); // prettier-ignore
         const kg = new Map([["mensch.nahrung.erdbau S3", 940000]]);
-        const k1 = probeKipp(kz, new Set(), kg, 1000000, 1000000), k2 = probeKipp(kz, new Set(["mensch.nahrung.erdbau"]), kg, 1000000, 1000000), k3 = probeKipp(kz, new Set(), kg, 1700000, 1700000); // prettier-ignore
-        if (k1.eigen.length !== 1 || !/flur/.test(k1.eigen[0]) || k1.fremd.length !== 1 || !/vor 60 s/.test(k1.fremd[0]) || k2.eigen.length !== 2 || k3.eigen.length !== 2) f.push(`probeKipp: ${JSON.stringify([k1, k2.eigen.length, k3.eigen.length])}`); // prettier-ignore
+        const k1 = schubUrteil(kv, kn, new Set(), kg, 1000000, 1000000), k2 = schubUrteil(kv, kn, new Set(["mensch.nahrung.erdbau"]), kg, 1000000, 1000000), k3 = schubUrteil(kv, kn, new Set(), kg, 1700000, 1700000); // prettier-ignore
+        if (k1.eigen.length !== 1 || !/flur/.test(k1.eigen[0]) || k1.fremd.length !== 1 || !/vor 60 s/.test(k1.fremd[0]) || k2.eigen.length !== 2 || k3.eigen.length !== 2) f.push(`schubUrteil Kipp: ${JSON.stringify([k1, k2.eigen.length, k3.eigen.length])}`); // prettier-ignore
+        // DER FALL „auge“ (4.12., sechsmal gehalten): erdbau stand vor dem Tausch ROT (7 von 8 Orten unter 80), eine neue Bruch-Zeile
+        // derselben Sprosse am Ort 594043044 hielt den Schub — bis hier ROT, jetzt fremd; derselbe Fall mit schlechterem Wert hält
+        const eb = "SPROSSE mensch.nahrung.erdbau S3 ROT: terrassen_ueber_schwelle_pct 12.5 (Soll ≥ 80) · am Ort 594043044 [Akt 81 · auge · probe]";
+        const ej = (w, orte) => [["mensch.nahrung.erdbau S3", { masse: [["terrassen_ueber_schwelle_pct", w, "≥", 80]], orte }]];
+        const ev = st0([["mensch.nahrung.erdbau S3", "terrassen_ueber_schwelle_pct"]], [], ej(5, [["594043044", ""], ["496348792", "terrassen_ueber_schwelle_pct"]])); // prettier-ignore
+        const en = (w) => st0([["mensch.nahrung.erdbau S3", "terrassen_ueber_schwelle_pct"]], [eb], ej(w, [["594043044", "terrassen_ueber_schwelle_pct"], ["496348792", "terrassen_ueber_schwelle_pct"]])); // prettier-ignore
+        const a1 = schubUrteil(ev, en(5), new Set()), a2 = schubUrteil(ev, en(2), new Set()), a3 = schubUrteil({ ...ev, sprossenJe: undefined }, { ...en(5), sprossenJe: undefined }, new Set()); // prettier-ignore
+        if (a1.eigen.length || !/stand vor deinem Tausch schon ROT/.test(a1.fremd[0] || "") || a2.eigen.length !== 1 || !/5 → 2/.test(a2.eigen[0]) || a3.eigen.length) f.push(`schubUrteil auge: ${JSON.stringify([a1, a2, a3])}`); // prettier-ignore
+        // DER ORT DES SPIELERS (netz.gestalt S1, „auge“): GRÜN vor dem Tausch, ROT nur an einem Ort, den die Welt erst danach sah → fremd;
+        // reißt ein Ort, den sie kannte → eigen
+        const nj = (orte) => [["mensch.netz.gestalt S1", { masse: [["saaten", 1, "≥", 3]], orte }]];
+        const nv = st0([["mensch.netz.gestalt S1", ""]], [], nj([["a", ""], ["b", ""], ["c", ""]]));
+        const n1 = schubUrteil(nv, st0([["mensch.netz.gestalt S1", "saaten"]], [], nj([["a", ""], ["b", ""], ["c", ""], ["d", "saaten"]])), new Set()); // prettier-ignore
+        const n2 = schubUrteil(nv, st0([["mensch.netz.gestalt S1", "saaten"]], [], nj([["a", "saaten"], ["b", ""], ["c", ""]])), new Set());
+        if (n1.eigen.length || !/am Ort des Spielers/.test(n1.fremd[0] || "") || n2.eigen.length !== 1) f.push(`schubUrteil Ort: ${JSON.stringify([n1, n2])}`); // prettier-ignore
+        // ein neuer Bruch ohne Sprosse und ein neuer Wurf bleiben eigen
+        const b1 = schubUrteil(st0([]), { ...st0([], ["BEWOHNER: x"]), wurf: "TypeError" }, new Set());
+        if (b1.eigen.length !== 2) f.push(`schubUrteil Bruch: ${JSON.stringify(b1)}`);
         return selbsttestEnde(f, "das Urteil der Folge: die Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke) nennt den Sprung, die Bildzeit nur mit ihr oder über dem Doppelten, die Mitlast steht beim Namen und urteilt nie; der Plan der Folge: das Buch eines Kerns tauscht heiß (zwei Dateien eines Kerns EIN Tausch), ein Buch des Stamms tauscht heiß (sein Gesetz neu, sein Zustand bleibt), eine Seite (index.html) lädt neu, Werkzeug · Soll · Blätter berühren die Welt nicht; die Probe der Landung trägt an jeder git-Fassung (Vorlauf ohne Probe, Dreiweg im Wegwerf-Index, Konflikt beim Pfad, ein Wurf von git als Werkzeug-Fehler)");
     }
     const takt = Math.max(10, Number(opt("--takt", 60))) * 1000;
@@ -6688,20 +6733,50 @@ function sprossenWechsel(vor, nach) {
     }
     return aus;
 }
-// DER KIPP DES KOPFS ODER DER WELT (rein; `/probe` mit `bleibt`): aus den Zeilen von `sprossenWechsel` die Kippe GRÜN → ROT — `eigen`,
-// wenn der Diff des Kopfs die Leiter nennt (`leitern`: ein `_sprosse("…")` in seinen geänderten Zeilen — ein Buch trägt die Sprossen
-// vieler Leitern) oder die Welt die Sprosse in FREMD_FENSTER_MS vor `seit` nie ROT trug (`rotGesehen`: Sprosse → Augenblick), sonst
-// `fremd` mit dem Abstand, seit die Welt sie zuletzt ROT trug
+// DAS ROT DES SCHUBS (rein; `/probe` mit `bleibt` UND der Rufer `schub` — EIN Urteil an beiden Enden): aus zwei Stimmen der Welt
+// (vor ↔ nach dem Tausch, `seitenStimme`) das Rot, das MIT dem Kopf neu kam (`eigen`, hält) und das, was schon stand (`fremd`, beim
+// Namen, hält nie). Ein neuer Bruch ohne Sprosse und ein neuer Wurf sind eigen. Eine Sprosse — ihr Kipp GRÜN → ROT oder ihre neue Zeile
+// „SPROSSE … ROT:“ im Bruch-Buch — ist eigen, wenn der Diff des Kopfs ihre Leiter nennt (`leitern`), sonst nur, wenn sie MIT ihm neu
+// rot wurde oder schlechter: stand sie vor dem Tausch schon ROT mit denselben Wörtern und keinem schlechteren Wert (`sprossenJe`:
+// je Wort der schlechteste Wert ihrer Orte), ist sie fremd; reißt sie nur an Orten, die die Welt vor dem Tausch nicht kannte (der Ort
+// des Spielers, nicht der Kopf), ist sie fremd; trug die Welt sie binnen FREMD_FENSTER_MS vor `seit` ROT (`rotGesehen`), ist sie
+// fremd. Bis fluss 4 ging jede neue Bruch-Zeile ungeprüft ins Rot: „auge“ hielt sechsmal an mensch.nahrung.erdbau S3, das an 7 von 8
+// Orten seit dem Akt 79 der Folge ROT stand (21:46, Meister-Welt)
 const FREMD_FENSTER_MS = 600000; // so lange gilt ein Rot der lebenden Welt als stehend (die Folge liest sie je 15 s)
-function probeKipp(zeilen, leitern, rotGesehen, seit, jetzt = Date.now()) {
+function schubUrteil(vor, nach, leitern, rotGesehen = null, seit = 0, jetzt = Date.now()) {
+    const V = new Map(vor.sprossen || []), N = new Map(nach.sprossen || []); // prettier-ignore
+    const JV = new Map(vor.sprossenJe || []), JN = new Map(nach.sprossenJe || []); // prettier-ignore
+    const rotW = (w) => (w && !/^STILL: /.test(w) ? String(w).split(", ") : null);
+    const urteil = new Map();
+    const richte = (id) => {
+        if (urteil.has(id)) return urteil.get(id);
+        const v = rotW(V.get(id)), n = rotW(N.get(id)), jv = JV.get(id), jn = JN.get(id); // prettier-ignore
+        // je Wort der schlechteste Wert vor ↔ nach (`[wort, wert, richtung, soll]`): schlechter heißt weiter vom Soll in seiner Richtung
+        const schlechter = (jn?.masse || []).filter(([w, x, r]) => { const a = (jv?.masse || []).find((m) => m[0] === w); return a && x !== null && a[1] !== null && (r === "≤" || r === "<" ? x > a[1] : x < a[1]); }).map(([w, x]) => `${w} ${(jv.masse.find((m) => m[0] === w) || [])[1]} → ${x}`); // prettier-ignore
+        const rotOrte = (jn?.orte || []).filter(([, w]) => w).map(([o]) => o);
+        const kannte = new Set((jv?.orte || []).map(([o]) => o));
+        const zuletzt = rotGesehen ? rotGesehen.get(id) : null;
+        let u = null;
+        if (leitern.has(id.replace(/ S\d+$/, ""))) u = null;
+        else if (v && n && n.every((w) => v.includes(w)) && !schlechter.length) u = `stand vor deinem Tausch schon ROT (${v.join(", ")}), kein Wert schlechter`; // prettier-ignore
+        else if (jv && rotOrte.length && rotOrte.every((o) => !kannte.has(o))) u = `reißt nur an Orten, die die Welt erst nach dem Tausch sah (${rotOrte.slice(0, 3).join(", ")}) — sie kippt am Ort des Spielers, nicht an deinem Kopf`; // prettier-ignore
+        else if (!schlechter.length && zuletzt != null && zuletzt < seit && seit - zuletzt <= FREMD_FENSTER_MS) u = `die Welt trug sie ROT vor deinem Kopf (zuletzt vor ${Math.round((jetzt - zuletzt) / 1000)} s)`; // prettier-ignore
+        const r = { eigen: !u, grund: u && `${u}, dein Kopf trägt die Leiter nicht`, schlechter };
+        urteil.set(id, r);
+        return r;
+    };
     const aus = { eigen: [], fremd: [] };
-    for (const z of zeilen) {
-        if (!/: GRÜN → ROT/.test(z)) continue;
-        const id = z.replace(/^SPROSSE (.+?): .*$/, "$1");
-        const zuletzt = rotGesehen.get(id);
-        if (leitern.has(id.replace(/ S\d+$/, "")) || zuletzt == null || zuletzt >= seit || seit - zuletzt > FREMD_FENSTER_MS) aus.eigen.push(z);
-        else aus.fremd.push(`${z} — die Welt trug sie ROT vor deinem Kopf (zuletzt vor ${Math.round((jetzt - zuletzt) / 1000)} s), dein Kopf trägt die Leiter nicht`); // prettier-ignore
+    const nimm = (z, id) => {
+        const r = richte(id);
+        if (r.eigen) aus.eigen.push(r.schlechter.length ? `${z} — schlechter: ${r.schlechter.join(", ")}` : z);
+        else aus.fremd.push(`${z} — ${r.grund}`);
+    };
+    for (const z of stimmeNeu(vor, nach)) {
+        const m = /^Bruch-Buch: SPROSSE (\S+ S\d+) ROT: /.exec(z);
+        if (m) nimm(z, m[1]);
+        else aus.eigen.push(z);
     }
+    for (const z of sprossenWechsel(vor.sprossen, nach.sprossen)) if (/: GRÜN → ROT/.test(z)) nimm(z, z.replace(/^SPROSSE (.+?): .*$/, "$1"));
     return aus;
 }
 
