@@ -1823,6 +1823,20 @@
     const RAHMEN=(x,z,vert,nx,nz)=>{ const s=vert?(nx||1):(nz||1), p=(u,n)=>vert?[x+n*s,z+u]:[x+u,z+n*s];
       return { p, b:(role,u,n,yc,lu,ly,ln,rot)=>{ const q=p(u,n); B(GERAET_STOFF[role]||role,q[0],yc,q[1],vert?ln:lu,ly,vert?lu:ln,rot); }, kipp:a=>vert?[0,0,-a*s]:[a*s,0,0] }; };
     const marke=(name,x,y,z,w,h,d)=>furniture.push(Object.assign(aabb(x,y+h/2,z,w,h,d),{geraet:name}));
+    // DER RAUCHFANG JEDES WERK-FEUERS (Esse, Backofen): der gemauerte Hals steigt von der Haube bis unter die Balken, das Ofenrohr
+    // führt an der Wand des Geräts entlang in DEN Kamin des Hauses (`chimney`, aus dem der Rauch steigt) — zum Kamin steigend 1:48 und
+    // waagrecht höchstens 0,75 × die Höhe des Kamins über dem Anschluss (IRC M1803.3.2: ¼ Zoll je Fuß, 75 %), das Rohr 0,26 m (Esse:
+    // 0,25–0,36 m lichte Weite). Ohne Kamin oder zu weit steigt der Hals selbst durchs Dach: 0,91 m über die Haut, 0,61 m über jedes
+    // Dach im Umkreis von 3,05 m (IRC R1003.9). Vorher endete der Hals 5 cm über der Decke, der Kamin stand am Giebel ohne Anschluss.
+    const rauchfang=(x,z,y0,yF,laengsX)=>{ const L=levels.find(l=>Math.abs(l.y-yF)<0.05)||levels[0], yP=L.top-P.balkenH-0.15, th=0.26, top=ridgeY+0.9;
+      const lauf=chimney?Math.abs(x-hearthX)+Math.abs(z-hearthZ):Infinity;
+      if(lauf<=0.75*(top-yP)){ B('backstein',x,(y0+yP+th/2)/2,z,0.45,yP+th/2-y0,0.42); const s=1/48, kz=Math.sign(hearthZ-z)||1, kx=Math.sign(hearthX-x)||1;
+        const E=laengsX?(Math.abs(z-hearthZ)<0.35?[[hearthX-kx*0.3,z]]:[[hearthX,z],[hearthX,hearthZ-kz*0.3]]):(Math.abs(x-hearthX)<0.35?[[x,hearthZ-kz*0.3]]:[[x,hearthZ],[hearthX-kx*0.3,hearthZ]]); let a=[x,yP,z];
+        for(const [ex,ez] of E){ const b=[ex,a[1]+s*Math.hypot(ex-a[0],ez-a[2]),ez]; if(Math.hypot(b[0]-a[0],b[2]-a[2])>0.02) strut(g,a[0],a[1],a[2],b[0],b[1],b[2],th,'dunkel'); a=b; }
+        return; }
+      const haut=zz=>{ const v=(ROOFMODE==='flat'||ROOFMODE==='dome')?roofUnderY(x,zz)+0.05:roofSkinY(x,zz); return isFinite(v)?v:ridgeY; };
+      const sk=haut(z), hoch=Math.max(sk+0.91, haut(Math.max(0,Math.abs(z)-3.05))+0.61);
+      B('backstein',x,(y0+hoch)/2,z,0.45,hoch-y0,0.42); B('dunkel',x,sk+0.1,z,0.67,0.16,0.64); B('backstein',x,hoch+0.05,z,0.59,0.1,0.56); };
     const werkzeugAn=(o,id,u,n,yb)=>{ const m=werkzeugMass(THREE,id), kl=m.L-m.griff;   // die Gattung der Schmiede, Kopf nach oben
       o.b('holz',u,n,yb+m.griff/2,0.035,m.griff,0.035);
       if(m.kopf) o.b('metall',u,n,yb+m.griff+kl/2,m.breit,kl,m.dick);
@@ -1840,7 +1854,7 @@
       // die Esse (FAO, iforgeiron) mit Rauchfang und Balg, ihr Amboss einen Schritt vor ihr, der Löschtrog daneben
       esse:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, e=GM.esse, o=RAHMEN(x,z,vert,nx,nz), ne=-T/2+e.t/2, na=Math.min(-T/2+e.t+GM.amboss.ab,T/2-0.3), ue=L/2-e.b/2;   // die Esse am +u-Ende des Rahmens (ihr Blickpunkt, ESSE_BLICK)
         o.b('stein',ue,ne,y+e.h/2,e.b,e.h,e.t); o.b('dunkel',ue,ne,y+e.h+0.015,e.b*0.62,0.03,e.t*0.62); o.b('feuer',ue,ne,y+e.h+0.035,e.b*0.34,0.03,e.t*0.34);
-        o.b('backstein',ue,ne-0.05,y+1.85,e.b+0.12,0.55,e.t*0.8); o.b('backstein',ue,-T/2+0.25,y+2.35,0.45,0.5,0.4);
+        o.b('backstein',ue,ne-0.05,y+1.85,e.b+0.12,0.55,e.t*0.8); { const h=o.p(ue,-T/2+0.25); rauchfang(h[0],h[1],y+2.125,y,!vert); }
         o.b('dunkel',ue-e.b/2-0.30,ne,y+0.95,0.42,0.22,0.75,o.kipp(-0.18));
         o.b('holz',ue,na,y+(GM.amboss.h-0.20)/2,0.42,GM.amboss.h-0.20,0.42); o.b('metall',ue,na,y+GM.amboss.h-0.16,0.20,0.10,0.14);
         o.b('metall',ue,na,y+GM.amboss.h-0.05,0.56,0.11,0.17); o.b('metall',ue-0.36,na,y+GM.amboss.h-0.04,0.18,0.06,0.08);
@@ -1851,7 +1865,7 @@
       backofen:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, k=GM.backofen, o=RAHMEN(x,z,vert,nx,nz);
         o.b('stein',0,0,y+k.sohle/2,L,k.sohle,T+0.04); o.b('lehm',0,-0.05,y+k.sohle+(k.h-k.sohle)/2,L-0.1,k.h-k.sohle,T-0.1);
         o.b('dunkel',0,T/2+0.01,y+k.sohle+k.mund.h/2,k.mund.b,k.mund.h,0.04); o.b('backstein',0,T/2+0.02,y+k.sohle+k.mund.h+0.05,k.mund.b+0.20,0.10,0.07); o.b('backstein',0,T/2+0.03,y+k.sohle-0.03,k.mund.b+0.24,0.06,0.10);
-        o.b('backstein',-L/2+0.35,-T/2+0.25,y+k.h+0.45,0.40,0.9,0.40); o.b('holz',L/2-0.25,T/2+0.25,y+0.9,0.06,1.8,0.06,o.kipp(0.12));   // der Schieber lehnt am Mund
+        { const h=o.p(-L/2+0.35,-T/2+0.25); rauchfang(h[0],h[1],y+k.h,y,!vert); } o.b('holz',L/2-0.25,T/2+0.25,y+0.9,0.06,1.8,0.06,o.kipp(0.12));   // der Schieber lehnt am Mund
         marke('backofen',x,y,z,vert?T:L,k.h,vert?L:T); },
       teigtrog:(x,y,z,vert,nx,nz,S)=>{ const L=S.L, T=S.W, o=RAHMEN(x,z,vert,nx,nz);
         [-1,1].forEach(su=>[-1,1].forEach(sn=>o.b('moebel',su*(L/2-0.08),sn*(T/2-0.08),y+0.30,0.07,0.60,0.07))); o.b('moebel',0,0,y+0.72,L,0.30,T); o.b('lehm',0,0,y+0.86,L-0.12,0.03,T-0.12);

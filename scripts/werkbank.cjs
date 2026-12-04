@@ -879,7 +879,8 @@ async function starte() {
     const tauschSeitLaden = [];
     page.on("load", () => {
         tauschSeitLaden.splice(0);
-        if (ECHT) return; // die echte Seite liest nicht aus diesem Baum
+        // auch an der echten Seite (`--echt --seite`: der Server des Baums, 4851 und der Meister): was der Baum beim Laden schmutzig trug, nennt
+        // die Tür — eine Seite, die einen anderen Baum liest, trägt höchstens eine Datei zu viel (der Leser schließt dann aus, nie still ein)
         const kopf = gitRuf("rev-parse", "HEAD").stdout.trim();
         require("child_process").execFile("git", ["--no-optional-locks", "status", "--porcelain", "--untracked-files=no"], { cwd: root, maxBuffer: 1 << 24 }, (e, aus) => {
             for (const z of e ? [] : String(aus).split("\n")) {
@@ -2300,6 +2301,8 @@ async function starte() {
     // `je`: das Gedächtnis der Tür je Autor (sein letzter Akt: Nummer, Befehl, Beginn) — `werkbank wer` liest es an `/akt`
     const tuer = { nr: 0, halter: null, reihe: [], je: new Map() };
     const TUER_FREI = new Set(["/akt", "/stop"]);
+    // die Akte, die ihren Rufer nicht überleben (unten, KEIN AKT ÜBERLEBT SEINEN RUFER): 4 s Gnade, der Abbruch antwortet binnen 1 s
+    const [VERWAIST_WEG, VERWAIST_MS] = [/^\/(bild|tausch)\b/, 4000];
     // ein Tausch merkt sich die Fassung, die der Server der Seite JETZT trägt (git-Prüfsumme, Zeilenenden wie der Baum), und den Kopf;
     // ein Griff, der nicht liest, bleibt ohne Prüfsumme — ungebucht (fail-closed)
     const tauschMerken = async (akt, dateien) => {
@@ -2355,7 +2358,7 @@ async function starte() {
                 b = d ? JSON.parse(d) : {};
             } catch {}
             const t0 = Date.now();
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild() }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei) }); // prettier-ignore
             if (!TUER_FREI.has(req.url)) {
                 const ding = b.kern || (STAMM_BUCH.test(String(b.datei)) ? b.datei : "") || b.ort || b.name || ""; // das getauschte Buch, der Ort — nie die Datei eines Bilds
                 akt = { nr: ++tuer.nr, autor: String(req.headers["x-autor"] || "unbenannt"), was: req.url.slice(1) + (ding ? " " + ding : ""), id: String(req.headers["x-akt-id"] || ""), ankunft: Date.now() }; // prettier-ignore
@@ -2401,6 +2404,26 @@ async function starte() {
                     lauf.tot = Date.now();
                     console.log(`[abbruch] ${req.url}${lauf.name ? " " + lauf.name : ""}: der Rufer ist fort, ${await abbrechen()} Abbruch`);
                 });
+            }
+            // KEIN AKT ÜBERLEBT SEINEN RUFER (omen-c, 4.12.): ein Bild oder Tausch, dessen Rufer vor der Antwort ging, hält die Tür höchstens
+            // `VERWAIST_MS` weiter — dann bricht die Werkbank die Arbeit in der Seite ab (`abbrechen`, die Epoche zuerst) und die Reihe läuft
+            // weiter; das späte Ende des Akts räumt die Marke des Nächsten nicht. Bis hier hielt das Bild von mensch.bau.innen#3 (Akt 441,
+            // die Probe tot an ihrer Frist) die Tür der 4851 über 6 min, ein Tausch (Akt 73) 450 s — jede Probe danach stand an ihrem Deckel
+            if (akt && VERWAIST_WEG.test(req.url)) {
+                const fort = () => {
+                    if (res.writableEnded || lauf.fertig) return;
+                    const tot = Date.now();
+                    setTimeout(async () => {
+                        if (lauf.fertig || tuer.halter !== akt) return;
+                        akt.verwaist = true;
+                        const n = await abbrechen();
+                        console.log(`[tür] Akt ${akt.nr} (${akt.autor} · ${akt.was}): der Rufer ist seit ${((Date.now() - tot) / 1000).toFixed(1)} s fort — ${n} Abbruch, die Reihe läuft weiter`); // prettier-ignore
+                        tuerAus(akt);
+                    }, VERWAIST_MS);
+                };
+                // ging der Rufer schon, ehe dieser Akt hier ankam (zwischen seinem Beginn und hier liegt die Marke in der Seite): sofort
+                if (!res.socket || res.socket.destroyed) fort();
+                else res.on("close", fort);
             }
             // DIE STEMPEL-WACHE (scripts/lib/zerlege-linse.cjs): sobald der Pool steht, zählt sie jede verweigerte Abfrage.
             const stempel = () =>
@@ -3896,9 +3919,10 @@ async function starte() {
                 if (totArbeit.delete(lauf) && lauf.tot) console.log(`[abbruch] ${lauf.weg}${lauf.name ? " " + lauf.name : ""}: endete ${((Date.now() - lauf.tot) / 1000).toFixed(1)} s nach dem Tod des Rufers`);
                 // DER AKT ENDET: die Seite trägt seinen Namen nicht weiter, der Nächste der Reihe tritt ein
                 if (akt) {
-                    await page
-                        .evaluate(() => {
-                            window.__werkAkt = null;
+                    if (!akt.verwaist)
+                        await page
+                            .evaluate(() => {
+                                window.__werkAkt = null;
                             try {
                                 sessionStorage.removeItem("werkAkt");
                             } catch {}
