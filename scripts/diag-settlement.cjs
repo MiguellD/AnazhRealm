@@ -24,6 +24,7 @@ const {
     jsonKlon,
     fehlerStapel,
     taeterFaelle,
+    stammLib,
 } = require("./lib/welt-boot.cjs");
 const { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE, stadtStand, standUrteil, standSelbsttest, STAND, planKosten, planUrteil, planSelbsttest, PLAN } = require("./lib/stadt-proben.cjs"); // prettier-ignore
 const { verkehrsnetzProben } = require("./lib/verkehrsnetz-proben.cjs");
@@ -1768,6 +1769,45 @@ function feldwegQuertUrteil(FC) {
 // AH9 die Arbeit (`flurArbeit`, hand S3): über das Jahr pflügt und erntet das Dorf jeden Acker, nie mehr Köpfe als Leute, der Pflug
 // endet mit der Saat, die Ernte beginnt mit der Reife. Leser: fachwerk `ortPlan` über `ctx.ackerLand` (gelaende-core `ortCtx`) — er allein (der Wirt urteilt den Hang nie
 // ein zweites Mal, gate:altlasten).
+// AH11 KEIN BAUM IM GRUND DES PLANS (flur K11a): die Natur-Wand des Wirts (`_ortWand`, vegetation-baum) gegen jeden Wurf des Walds
+// (phyto `planForestCell`, ohne Rodung — jeder geborene Dart), dessen Stamm im Grund eines Hauses liegt, das der Plan des Orts
+// trägt (gelaende-core `erdbauGrund` über dem Erdbau von `ortPlan`) — solange kein Haus des Orts steht (der Zug hebt sie später).
+// Die Orte der Zwickel-Probe (ZW.orte) auf der Lage der Eingangs-Welt. `wand(W, name, pos, opts)`: die Wand (die Mutante setzt
+// die Wand ohne den Grund des Plans). Rückgabe { wuerfe, durch, orte, wo, gruen }.
+function ortWandUrteil(FC, GC, AR, wand) {
+    const SNm = require(path.join(root, "vendor/simplex-noise.js"));
+    const SN = SNm.SimplexNoise || SNm;
+    const S = globalThis.__samenCore || studioKern("samen-core.js", "__samenCore");
+    const PK = globalThis.__phytoCore || studioKern("phyto-core.js", "__phytoCore");
+    const L = Object.assign(GC.lageGrund(S.EINGANG, SN), { ort: GC.ortGesetz(null) });
+    const F = AR.FOREST;
+    const fctx = { F, baseH: 0, extras: [], fbm: () => 0.9, stand: () => 0.15, schnee: () => 0, stufe: () => 0.5, ort: () => Infinity, wuchs: GC.ortGesetz(null).wuchs,
+        surfaceYAt: () => 30, waterYAt: () => 0, slopeAt: () => 0, feuchteAt: () => 0.3 }; // prettier-ignore
+    const aus = { wuerfe: 0, durch: 0, orte: 0, wo: "", gruen: true };
+    for (const [name, seed, nH, ax, az] of ZW.orte) {
+        const plan = FC.exportSettlement({ seed, nH, hoehe: GC.hoehenRaster(L, ax, az, FC.trasseRahmen(nH)) });
+        const v2 = FC.ortPlan(plan, { x: ax, z: az }, GC.ortCtx(L));
+        const E = GC.erdbauNormal(v2.erdbau);
+        const W = Object.create(AR.prototype);
+        W.state = { architectures: [], worldMeta: { erdbau: { [`ort:${ax},${az}`]: v2.erdbau } }, blueprints: {} };
+        const [C, R] = [F.cell, 120];
+        let [w, d] = [0, 0];
+        for (let cx = Math.floor((ax - R) / C); cx <= Math.floor((ax + R) / C); cx++)
+            for (let cz = Math.floor((az - R) / C); cz <= Math.floor((az + R) / C); cz++)
+                for (const t of PK.planForestCell(cx, cz, 1129275025, fctx)) {
+                    if (!GC.erdbauGrund(E, t.x, t.z, 0)) continue;
+                    w++;
+                    if (!wand(W, t.sp, { x: t.x, y: 30, z: t.z }, { scale: t.s })) d++;
+                }
+        aus.orte++;
+        aus.wuerfe += w;
+        aus.durch += d;
+        if (d && !aus.wo) aus.wo = `AH11 ${name}: ${d} von ${w} Würfen des Walds im Grund eines Hauses des Plans stehen`;
+        if (!w && !aus.wo) aus.wo = `AH11 ${name}: kein Wurf im Grund eines Hauses (die Probe ist blind)`;
+    }
+    aus.gruen = !aus.wo;
+    return aus;
+}
 function flurUrteil(FC, Gb) {
     const hoeheAt = (x, z) => (x >= 0 ? x * 0.02 : x > -120 ? -x * 0.3 : 36 + (-x - 120) * 0.6) + z * 0.01;
     const hang = (x, z) => Math.hypot(x >= 0 ? 0.02 : x > -120 ? 0.3 : 0.6, 0.01);
@@ -2633,7 +2673,7 @@ hauptLauf(async () => {
                 `Gesetz: ${ah.wo || "grün"} · Mutante: ${u ? u.wo || "grün (die Linse sieht ihn nicht)" : m.fehlt}`
             );
             // der Kern ohne den Erdbau der Flur: die Bank bleibt der Hang
-            const m3 = kernMutante(kernText(), [["        erdbauListe = flurErdbau(flur.parzellen, ox, oz, H).concat(erdbauListe);", ""]]);
+            const m3 = kernMutante(kernText(), [["        erdbauListe = flurErdbau(flur.parzellen, ox, oz, function (x, z) {", "        [].concat(flur.parzellen, ox, oz, function (x, z) {"]]); // prettier-ignore
             const u3 = m3.text ? flurUrteil(kernAusText(m3.text, "flur-ohne-erdbau"), globalThis.__gelaendeCore) : null;
             check(
                 "Selbst-Test AH8 DIE BANK IST EBEN: der Kern, dessen Flur keinen Erdbau legt, ROT beim Namen",
@@ -2657,6 +2697,15 @@ hauptLauf(async () => {
                 "Selbst-Test AH10 DER RAIN: der Kern, dessen Streifen ohne Rain aneinanderstoßen, ROT beim Namen",
                 !!u4 && !u4.gruen && /AH10/.test(u4.wo),
                 `Mutante: ${u4 ? u4.wo || "grün (die Linse sieht ihn nicht)" : m4.fehlt}`
+            );
+            // die Wand, die nur gesetzte Häuser kennt (der Stand vor K11a): der Wurf im Grund des Plans steht
+            const AR = stammLib.ladeKlasse(root).AnazhRealm;
+            const a11 = ortWandUrteil(FC, globalThis.__gelaendeCore, AR, (W, n, p, o) => W._ortWand(n, p, o));
+            const u11 = ortWandUrteil(FC, globalThis.__gelaendeCore, AR, (W, n, p, o) => W._imGrundriss(p.x, p.z, 0.8, W._naturKrone(n, o))); // prettier-ignore
+            check(
+                "Selbst-Test AH11 KEIN BAUM IM GRUND DES PLANS: die Wand des Wirts GRÜN · die Wand ohne den Grund des Plans ROT beim Namen",
+                a11.gruen && !u11.gruen && /AH11/.test(u11.wo),
+                `Gesetz: ${a11.wo || "grün"} · Mutante: ${u11.wo || "grün (die Linse sieht sie nicht)"}`
             );
         }
         // V-Z (siedlung.K2): der Zensus am Rang-Gesetz mit festem Export (das Fenster misst die Größen allein) — das Gesetz
@@ -3069,6 +3118,11 @@ hauptLauf(async () => {
         check(
             `AH FLUR AM HANG: das Soll (Höfe × Hufe, Anteil am Land) liegt, kein Pflug-Acker über der Pflug-Grenze, jede Bank in ihrem Band, nichts auf Haus, Weg oder Teich, derselbe Same derselbe Plan, v2 trägt die Flur; AH7 mit Fremd-Slot und Feldweg wirft der Plan nicht; AH8 ≥ 80 % der Bänke eben im Boden; AH9 die Arbeit des Jahrs trifft jeden Acker — ${AH.wo || "grün"}`,
             AH.gruen
+        );
+        const A11 = ortWandUrteil(FC, globalThis.__gelaendeCore, stammLib.ladeKlasse(root).AnazhRealm, (W, n, p, o) => W._ortWand(n, p, o)); // prettier-ignore
+        check(
+            `AH11 KEIN BAUM IM GRUND DES PLANS: ${A11.durch} von ${A11.wuerfe} Würfen des Walds im Grund eines Hauses an ${A11.orte} Orten stehen, bevor das Haus steht (Soll 0)${A11.wo ? " — " + A11.wo : ""}`,
+            A11.gruen
         );
         if (process.argv.includes("--nur-ah")) process.exit(errs.length ? 1 : 0);
 
