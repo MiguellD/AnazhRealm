@@ -1,0 +1,52 @@
+{
+ "leiter": "mensch.sport.regeln",
+ "sprosse": 2,
+ "sha": "87da958f566dbf629c651ccfc0de96f87e325e6d",
+ "gelandet": false,
+ "datum": "2026-12-04T23:20:17.409Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "richtige_pfiffe_pct": null
+  },
+  "soll": [
+   {
+    "wort": "richtige_pfiffe_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "24ad5371b36b",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "ROT mensch.sport.regeln S2: richtige_pfiffe_pct ohne Zahl (≥ 90) · am Ort 4014218534 · das Soll des Buchs reißt: richtige_pfiffe_pct null % (≥ 90) · Akt 19 auge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: horizont 1, spielZeit 815 s)",
+  "fenster": {
+   "bild_p95_ms": 58.13,
+   "bild_max_ms": 808.88,
+   "bilder": 1423,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: horizont 1, spielZeit 815 s)",
+   "brach": [
+    "Welt steht nicht (offen: horizont 1, spielZeit 815 s)"
+   ],
+   "vram_mb": 253.1,
+   "heap_mb": 944.5
+  }
+ }
+}
