@@ -958,10 +958,10 @@ class AnazhRealm_kreatur_fauna {
         // ≥ 200 px)“) — jedes Soll steht hier als Zahl, die Zeile ist seine EINE Quelle (die Schwelle des Gangs liest sie); die Maske
         // nennt, mit welcher Schwelle das Gesetz zählt (`minPx`)
         const masse = [
-            { wort: "arten_im_bild", wert: S.arten.size, richtung: "≥", soll: 5 },
+            { wort: "arten_bild", wert: S.arten.size, richtung: "≥", soll: 5, einheit: "zahl" },
             { wort: "biome", wert: S.biome.size, richtung: "≥", soll: 3 },
             { wort: "spielstunden", wert: +stunden.toFixed(2), richtung: "≥", soll: 1 },
-            { wort: "min_px", wert: A.minPx, richtung: "≥", soll: 200 },
+            { wort: "klassen_maske_px", wert: A.minPx, richtung: "≥", soll: 200, einheit: "px" },
         ];
         if (!(stunden >= masse[2].soll) || S.biome.size < masse[1].soll) return;
         this._sprosse("leben.tiere.arten", 1, masse, "spielgang", {
