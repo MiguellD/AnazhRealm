@@ -3846,8 +3846,8 @@ function main() {
                     // (B3a: die Manifest-Kette fiel — der Faden liest sein Manifest selbst; w28-faden-quelle: die Kette der Quelle der
                     // Fäden des Gesetzes trägt den Fall)
                     "stiller Ausstieg der Kette",
-                    "            .then((m) => (S.url = m.url))",
-                    "            .then((m) => { if (!m) return; S.url = m.url; })",
+                    "            .then((m) => ((S.gesetz = m.gesetz), (S.url = m.url)))",
+                    "            .then((m) => { if (!m) return; S.gesetz = m.gesetz; S.url = m.url; })",
                     /^Fang$/,
                 ],
                 // Prüfer K22-3: der Melder ohne Frist und die Frist, die INFO meldet (die Fänge um die Stufen-Stempel, die

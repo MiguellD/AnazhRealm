@@ -11,7 +11,34 @@
 "use strict";
 const cp = require("child_process");
 
-const HAKEN = Object.freeze({ ref: "refs/heads/welt", gegen: "origin/welt", fristS: 45, leer: /^0+$/, welt: 4496 });
+const HAKEN = Object.freeze({ ref: "refs/heads/welt", gegen: "origin/welt", fristS: 45, liveS: 90, leer: /^0+$/, welt: 4496 });
+
+// DIE LINIE BLEIBT GERADE (Koordinator 4.12. K1 (a): 156 von 651 Commits der Linie hießen „Merge remote-tracking branch“; ein Macher
+// schob gegen einen alten Stand, am Meister kollidierte es): je Schub auf welt (rein bis auf `git`) → null, oder { R, L, grund }
+// — „weiter“: der ferne Stand liegt nicht im Kopf (die Linie ging weiter), „merge“: der Schub trägt n Merge-Commits
+function linienUrteil(text, git) {
+    for (const z of String(text || "").split(/\r?\n/)) {
+        const [, L, fern, R] = z.trim().split(/\s+/);
+        if (fern !== HAKEN.ref || !L || HAKEN.leer.test(L) || !R || HAKEN.leer.test(R)) continue;
+        if (git(["merge-base", "--is-ancestor", R, L]).status !== 0) return { R, L, grund: "weiter" };
+        const n = git(["rev-list", "--merges", `${R}..${L}`]).stdout.split("\n").filter(Boolean).length;
+        if (n) return { R, L, grund: "merge", n };
+    }
+    return null;
+}
+// … und stellt um, wo git es ohne Text-Konflikt kann: der Kopf des Baums IST der Schub und der Baum ist sauber → `git rebase <R>`
+// (die eigenen Commits auf den Kopf der Linie, Merges fallen weg); ein Konflikt bricht ab und nennt die Dateien. Der Schub selbst fällt
+// immer (git schiebt die alte Fassung) — derselbe Befehl schiebt den umgestellten Kopf
+function umstellen(u, git) {
+    const kopf = git(["rev-parse", "HEAD"]).stdout.trim();
+    if (kopf !== u.L || git(["status", "--porcelain", "--untracked-files=no"]).stdout.trim()) return `HAKEN: ${u.grund === "merge" ? `dein Schub trägt ${u.n} Merge-Commit(s)` : "die Linie ging weiter"} — \`git pull --rebase origin welt\` und schiebe neu (kein Merge auf der Linie)`; // prettier-ignore
+    if (git(["cat-file", "-e", u.R + "^{commit}"]).status !== 0) git(["fetch", "-q", "origin", "welt"]);
+    const r = git(["rebase", "-q", u.R]);
+    if (r.status === 0) return `HAKEN: umgestellt auf die Linie (${u.R.slice(0, 8)}) — dein Kopf ist jetzt ${git(["rev-parse", "--short=8", "HEAD"]).stdout.trim()} ohne Merge; schiebe neu (derselbe Befehl)`; // prettier-ignore
+    const konflikt = git(["diff", "--name-only", "--diff-filter=U"]).stdout.split("\n").filter(Boolean);
+    git(["rebase", "--abort"]);
+    return `HAKEN: die Linie (${u.R.slice(0, 8)}) und dein Kopf ändern dieselben Zeilen in ${konflikt.join(", ") || "(git nennt keine Datei)"} — mische von Hand (git pull --rebase origin welt), dann schiebe neu`; // prettier-ignore
+}
 
 // DEIN URTEIL (rein; Koordinator 4.12. Kopf 9: der Nerv endet am Schneider, nicht beim Koordinator): je Kopf auf welt die EINE Zeile
 // mit dem Befehl, der zurückgibt, was die Meister-Welt (HAKEN.welt) beim Tausch dieses Kopfs spürte (`werkbank.cjs urteil`)
@@ -66,11 +93,16 @@ function selbsttest() {
     soll(/nicht jedes Glied/.test(hakenUrteil(0, null, "über der Frist 40.0 s nicht geurteilt").zeile), true, "ungeurteilte Glieder stehen beim Namen");
     soll(urteilZeilen("refs/heads/x aaaabbbbccccdddd refs/heads/welt 0000\nrefs/heads/k eeee refs/heads/koordination ffff\n"), [`dein Urteil: node scripts/werkbank.cjs urteil aaaabbbbcccc --port ${HAKEN.welt}`], "dein Urteil: nur der Kopf auf welt");
     soll(urteilZeilen("(delete) 0000 refs/heads/welt bbbb\n"), [], "ein Löschen von welt: kein Urteil");
+    const lg = (vorn, merges) => (a) => (a[0] === "merge-base" ? { status: vorn ? 0 : 1 } : { status: 0, stdout: merges });
+    soll(linienUrteil("refs/heads/x aaaa refs/heads/welt bbbb\n", lg(true, "")), null, "ein gerader Schub auf welt geht");
+    soll(linienUrteil("refs/heads/x aaaa refs/heads/welt bbbb\n", lg(false, "")), { R: "bbbb", L: "aaaa", grund: "weiter" }, "die Linie ging weiter: umstellen");
+    soll(linienUrteil("refs/heads/x aaaa refs/heads/welt bbbb\n", lg(true, "m1\nm2\n")), { R: "bbbb", L: "aaaa", grund: "merge", n: 2 }, "Merge-Commits im Schub: umstellen");
+    soll(linienUrteil("refs/heads/x aaaa refs/heads/welt 0000\nrefs/heads/k aaaa refs/heads/koordination bbbb\n", lg(false, "m\n")), null, "ein neuer Zweig welt und andere Zweige: nichts");
     if (f.length) {
         console.error("❌ SELBSTTEST ROT — " + f.join(" · "));
         process.exit(1);
     }
-    console.log("✅ SELBSTTEST GRÜN — der Haken prüft nur einen Schub auf welt (die Bücher seit der Gabel, ohne gelöschte, ein unbekannter ferner Stand gegen origin/welt), ROT hält, eine gerissene Frist und ein fallender Reflex gehen laut, jeder Schub auf welt nennt den Befehl seines Urteils");
+    console.log("✅ SELBSTTEST GRÜN — der Haken prüft nur einen Schub auf welt (die Bücher seit der Gabel, ohne gelöschte, ein unbekannter ferner Stand gegen origin/welt), ROT hält, eine gerissene Frist und ein fallender Reflex gehen laut, jeder Schub auf welt nennt den Befehl seines Urteils; die Linie bleibt gerade (ein Schub gegen einen alten Stand oder mit Merge-Commits fällt und wird umgestellt)");
 }
 
 if (require.main === module) {
@@ -88,6 +120,11 @@ if (require.main === module) {
                 process.exit(0);
             }
             const urteil = () => urteilZeilen(ein).forEach((z) => console.error(z));
+            const lu = linienUrteil(ein, git);
+            if (lu) {
+                console.error(umstellen(lu, git));
+                process.exit(1);
+            }
             if (!buecher.length) process.exit((urteil(), 0));
             const t0 = Date.now();
             const r = cp.spawnSync(process.execPath, ["scripts/werkbank.cjs", "reflex", ...buecher, "--schub"], { encoding: "utf8", windowsHide: true, timeout: HAKEN.fristS * 1000, killSignal: "SIGKILL", maxBuffer: 1 << 26 }); // prettier-ignore
@@ -95,9 +132,20 @@ if (require.main === module) {
             process.stderr.write(aus);
             const u = hakenUrteil(r.error && r.error.code === "ETIMEDOUT" ? null : r.status, r.signal, aus);
             if (u.zeile) console.error(`${u.zeile} (${((Date.now() - t0) / 1000).toFixed(1)} s, ${buecher.length} Bücher)`);
-            if (!u.halten) urteil();
-            process.exit(u.halten ? 1 : 0);
+            if (u.halten) process.exit(1);
+            // DER SCHUB IST DER TAUSCH (K1 (b)–(d), `werkbank.cjs schub`): die Bücher des Kopfs in die lebende Welt (HAKEN.welt), ihr
+            // Urteil hier auf der Konsole — ROT hält den Schub (die Welt tauschte zurück), GRÜN bleibt in der Welt und git bucht;
+            // kann die Welt nicht heiß urteilen (kalt, nicht da, Frist), geht der Schub laut und die Folge urteilt (`urteil`)
+            const zeile = ein.split(/\r?\n/).map((z) => z.trim().split(/\s+/)).find((z) => z[2] === HAKEN.ref && z[1] && !HAKEN.leer.test(z[1]));
+            const autor = process.env.WERKBANK_AUTOR || require("path").basename(process.cwd());
+            const t1 = Date.now();
+            const w = cp.spawnSync(process.execPath, ["scripts/werkbank.cjs", "schub", zeile[1], "--gegen", zeile[3] || "", "--port", String(HAKEN.welt), "--autor", autor], { encoding: "utf8", windowsHide: true, timeout: HAKEN.liveS * 1000, killSignal: "SIGKILL", maxBuffer: 1 << 26 }); // prettier-ignore
+            process.stderr.write((w.stdout || "") + (w.stderr || ""));
+            const s = (Date.now() - t1) / 1000;
+            if (w.status === 1) process.exit((console.error(`HAKEN: der Schub auf welt HÄLT — die lebende Welt urteilte ROT (oben) nach ${s.toFixed(1)} s`), 1)); // prettier-ignore
+            if (w.status !== 0) console.error(`HAKEN: die Welt urteilte nicht heiß (${w.status === null ? `Frist ${HAKEN.liveS} s` : `Ausgang ${w.status}`}, ${s.toFixed(1)} s) — der Schub geht, die Folge urteilt`), urteil(); // prettier-ignore
+            process.exit(0);
         });
     }
 }
-module.exports = { schubBuecher, hakenUrteil, urteilZeilen, HAKEN };
+module.exports = { schubBuecher, hakenUrteil, urteilZeilen, linienUrteil, HAKEN };

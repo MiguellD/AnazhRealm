@@ -228,8 +228,13 @@ class AnazhRealm_studio_bruecke {
             throw bruch("der neue Text wirft beim Laden — " + ((e && e.message) || e));
         }
         const neu = globalThis[ns];
-        const fehlt =
-            neu && neu !== alt && typeof neu === "object" ? Object.keys(alt).filter((k) => !(k in neu)) : null;
+        // DIE PFLICHT-SCHLÜSSEL KOMMEN VOM STAND VOR DEM ERSTEN TAUSCH (OMEN 4.12.: eine Probe brachte fachwerk mit dem neuen Schlüssel
+        // LICHT_TEILUNG_M, der RÜCKtausch scheiterte an „Pflicht-Schlüssel fehlen: LICHT_TEILUNG_M“ und die Welt lud neu — der
+        // Kandidat hatte die Pflicht gesetzt): Pflicht ist, was das Buch trug, als die Seite es lud, nie, was ein Tausch dazubrachte.
+        // Band: Erlang/OTP release_handler — schlägt die Installation fehl, läuft der alte Stand weiter (erlang.org/doc/system/release_handling)
+        const S = this._kernSchluessel || (this._kernSchluessel = {});
+        const pflicht = S[id] || (S[id] = Object.keys(alt));
+        const fehlt = neu && neu !== alt && typeof neu === "object" ? pflicht.filter((k) => !(k in neu)) : null;
         if (!fehlt || fehlt.length) {
             globalThis[ns] = alt;
             throw bruch(

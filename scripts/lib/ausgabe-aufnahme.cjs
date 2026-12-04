@@ -356,9 +356,9 @@ async function weltStehtWarten(max) {
     // steht sie schon, schießt die Bühne ohne Takt (ein Takt rendert und tickt, was die Linse für den Schuss gesetzt hat)
     // DIE LEBENDE WELT STEHT NIE (koordinator 4.12., gemessen von „form“: 120 von 120 Takten Regung aus `_pflanzGang`, `_kronenStreu`,
     // `_tickVoxelChunkStreaming`; ein Bild an der Meister-Welt endete dreimal an der 60-s-Wand der Tür): trägt die Werkbank eine Frist
-    // (`__standBis`, gesetzt nur unter `folge --lebt`), taktet der Schuss bis zur Ruhe ODER zur Frist und nennt danach, was noch strömte
+    // (`__standFrist`, gesetzt nur unter `folge --lebt`; ihr Ende ist das Ereignis `__standUm`), taktet der Schuss bis zur Ruhe ODER zur Frist und nennt danach, was noch strömte
     // (`__standStroemte` → `buehne.stroemte` in der Abnahme) — nie still, nie ohne Ende
-    const bis = window.__standBis || 0;
+    const bis = !!window.__standFrist;
     let n = 0;
     let stroemte = null;
     // an der lebenden Welt wartet der Schuss nur auf den Boden und die Bauten in Arbeit (`_weltOffen` chunks · foundry — der Spieler steht,
@@ -368,7 +368,7 @@ async function weltStehtWarten(max) {
         return r._weltSteht() || (!o.chunks && !o.foundry);
     };
     if (!r._weltSteht() && bis) {
-        while (!angekommen() && performance.now() < bis) (await takt(), n++);
+        while (!angekommen() && !window.__standUm) (await takt(), n++);
         if (!angekommen()) {
             const o = r._weltOffen();
             stroemte = `Chunks ${o.chunks} · Bauten ${o.foundry} offen (nach ${n} Takten an der Frist — die Welt lebt)`;
