@@ -1,13 +1,13 @@
 {
  "fassung": 1,
- "lesart": "je Sprosse die Maß-Namen, die `_sprosse(leiter, n, masse)` tragen muss (masse[].wort), mit Richtung, Soll und Einheit (masse[].einheit: Erd-m/Spiel-m, %, s, EV …, ohne: zahl); hash = sha256(richter)[0..12]; woerter [] + grund: der Text nennt kein eindeutiges Maß; blind: Teile, die der Blind-Richter urteilt",
+ "lesart": "je Sprosse die Maß-Namen, die `_sprosse(leiter, n, masse)` tragen muss (masse[].wort), mit Richtung, Soll und Einheit (masse[].einheit: Erd-m/Spiel-m, %, s, EV …, ohne: zahl); hash = sha256(richter)[0..12]; woerter [] + grund: der Text nennt kein eindeutiges Maß; blind: Teile, die der Blind-Prüfer urteilt (der Prüfer-Teil des Zensus vision/pruefer/zensus.json)",
  "quelle": "vision/meisterkarte-2.json (Feld richter), erzeugt von punkte.cjs worte",
  "zahl": {
   "leitern": 253,
   "mitListe": 253,
   "mitWorten": 141,
   "offen": 112,
-  "hoeher": 921
+  "hoeher": 880
  },
  "sprossen": [
   {
@@ -138,56 +138,6 @@
    ],
    "blind": [
     "Fach-Panel erkennt „dieselbe Erde“ in ≥ 8 von 10"
-   ]
-  },
-  {
-   "leiter": "planet.geologie.platten",
-   "n": 8,
-   "heute": 2,
-   "naechste": false,
-   "hash": "4e61e10f29e9",
-   "richter": "1 000 Saaten: Ursachen-Probe Wärmefluss und Alter aus dem Orbitbild, Rang ≥ 0,7; ≥ 50 % der Saatenpaare mit auffallend verschiedener Geschichte",
-   "woerter": [],
-   "grund": "„1 000 Saaten: Ursachen-Probe Wärmefluss und Alter aus dem Orbitbild“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
-    {
-     "wort": "rang",
-     "richtung": "≥",
-     "soll": 0.7,
-     "einheit": "zahl",
-     "aus": "≥ 0,7"
-    },
-    {
-     "wort": "saatenpaare_auffallend_verschiedener_geschichte_pct",
-     "richtung": "≥",
-     "soll": 50,
-     "einheit": "%",
-     "aus": "≥ 50 %"
-    }
-   ]
-  },
-  {
-   "leiter": "planet.geologie.platten",
-   "n": 9,
-   "heute": 2,
-   "naechste": false,
-   "hash": "def9098fee45",
-   "richter": "Ursachen-Probe an 1 000 Saaten Rang ≥ 0,7; 0 Saaten mit Naht oder Loch",
-   "woerter": [
-    {
-     "wort": "ursachen_probe_saaten_rang",
-     "richtung": "≥",
-     "soll": 0.7,
-     "einheit": "zahl",
-     "aus": "≥ 0,7"
-    },
-    {
-     "wort": "saaten",
-     "richtung": "≤",
-     "soll": 0,
-     "einheit": "zahl",
-     "aus": "0 Saaten"
-    }
    ]
   },
   {
@@ -363,30 +313,6 @@
      "soll": 50,
      "einheit": "%",
      "aus": "±50 %"
-    }
-   ]
-  },
-  {
-   "leiter": "planet.geologie.vulkan",
-   "n": 7,
-   "heute": 0,
-   "naechste": false,
-   "hash": "994ba3b81403",
-   "richter": "Ursachen-Probe an 1 000 Saaten: Wärmefluss aus der Vulkanlandschaft Rang ≥ 0,7; höchster Vulkan gegen 1/Schwere Rang ≥ 0,7",
-   "woerter": [
-    {
-     "wort": "waermefluss_vulkanlandschaft_rang",
-     "richtung": "≥",
-     "soll": 0.7,
-     "einheit": "zahl",
-     "aus": "≥ 0,7"
-    },
-    {
-     "wort": "hoechster_vulkan_schwere_rang",
-     "richtung": "≥",
-     "soll": 0.7,
-     "einheit": "zahl",
-     "aus": "≥ 0,7"
     }
    ]
   },
@@ -703,6 +629,40 @@
    ]
   },
   {
+   "leiter": "planet.geologie.lagerstaette",
+   "n": 3,
+   "heute": 0,
+   "naechste": false,
+   "hash": "c5c81974ef30",
+   "richter": "Prospektor-Probe an 30 Saaten: Fundquote nach Zeichen ≥ 5× blindes Bohren",
+   "woerter": [
+    {
+     "wort": "fundquote_zeichen_x",
+     "richtung": "≥",
+     "soll": 5,
+     "einheit": "×",
+     "aus": "≥ 5×"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.geologie.lagerstaette",
+   "n": 6,
+   "heute": 0,
+   "naechste": false,
+   "hash": "817420f2b385",
+   "richter": "Prospektor-Probe an 1 000 Saaten ≥ 3× blindes Bohren",
+   "woerter": [
+    {
+     "wort": "prospektor_probe_saaten_x",
+     "richtung": "≥",
+     "soll": 3,
+     "einheit": "×",
+     "aus": "≥ 3×"
+    }
+   ]
+  },
+  {
    "leiter": "planet.geologie.inneres",
    "n": 1,
    "heute": 0,
@@ -811,25 +771,6 @@
      "soll": 100,
      "einheit": "ms",
      "aus": "Flug durch den Schnitt ohne Bild > 100 ms"
-    }
-   ]
-  },
-  {
-   "leiter": "planet.geologie.inneres",
-   "n": 6,
-   "heute": 0,
-   "naechste": false,
-   "hash": "2d424413863b",
-   "richter": "Ursachen-Probe an 1 000 Saaten: Feldstärke aus Kern und Rotation; erstarrter Kern → kein Feld in ≥ 95 %",
-   "woerter": [],
-   "grund": "„Ursachen-Probe an 1 000 Saaten: Feldstärke aus Kern und Rotation“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
-    {
-     "wort": "erstarrter_kern_kein_feld_pct",
-     "richtung": "≥",
-     "soll": 95,
-     "einheit": "%",
-     "aus": "≥ 95 %"
     }
    ]
   },
@@ -1319,7 +1260,7 @@
    "hash": "17af3d56b0ac",
    "richter": "Zahl neuer Rinnen wächst mit der Regenmenge, Rang ≥ 0,8 an 10 Läufen; Bildpaar vorher/nachher",
    "woerter": [],
-   "grund": "„Zahl neuer Rinnen wächst mit der Regenmenge“ nennt kein Maß",
+   "grund": "„Zahl neuer Rinnen wächst mit der Regenmenge“ nennt kein Maß · „Bildpaar vorher/nachher“ nennt kein Maß",
    "teil": [
     {
      "wort": "rang",
@@ -1328,9 +1269,6 @@
      "einheit": "zahl",
      "aus": "≥ 0,8"
     }
-   ],
-   "blind": [
-    "Bildpaar vorher/nachher"
    ]
   },
   {
@@ -1341,7 +1279,7 @@
    "hash": "46f6278a1c42",
    "richter": "Migrationsrate 1–5 % Breite/Jahr; Abschnürung tritt ein; Bildfolge gegen Landsat-Zeitreihe",
    "woerter": [],
-   "grund": "„Abschnürung tritt ein“ nennt kein Maß · „Bildfolge gegen Landsat-Zeitreihe“ nennt kein Maß",
+   "grund": "„Abschnürung tritt ein“ nennt kein Maß",
    "teil": [
     {
      "wort": "migrationsrate_min_pct",
@@ -1357,6 +1295,9 @@
      "einheit": "%",
      "aus": "1–5"
     }
+   ],
+   "blind": [
+    "Bildfolge gegen Landsat-Zeitreihe"
    ]
   },
   {
@@ -1429,23 +1370,6 @@
    ]
   },
   {
-   "leiter": "planet.relief.wandel",
-   "n": 7,
-   "heute": 0,
-   "naechste": false,
-   "hash": "dfa0a3259cf0",
-   "richter": "100 Welten × 10 Epochen: Fremdwelt-Probe (R10) an der Abtragsgeschichte — Agens und Alter aus dem Bild gelesen Rang ≥ 0,7",
-   "woerter": [
-    {
-     "wort": "alter_bild_gelesen_rang",
-     "richtung": "≥",
-     "soll": 0.7,
-     "einheit": "zahl",
-     "aus": "≥ 0,7"
-    }
-   ]
-  },
-  {
    "leiter": "planet.wasser.seegang",
    "n": 1,
    "heute": 0,
@@ -1477,26 +1401,6 @@
      "einheit": "%",
      "aus": "±30 %"
     }
-   ]
-  },
-  {
-   "leiter": "planet.wasser.seegang",
-   "n": 3,
-   "heute": 0,
-   "naechste": false,
-   "hash": "50c80a47705d",
-   "richter": "Blindtest 10 Bilder je Beaufort-Stufe, ≥ 70 % richtig zugeordnet",
-   "woerter": [
-    {
-     "wort": "richtig_zugeordnet_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
-    }
-   ],
-   "blind": [
-    "Blindtest 10 Bilder je Beaufort-Stufe"
    ]
   },
   {
@@ -1612,26 +1516,9 @@
   },
   {
    "leiter": "planet.wasser.gezeiten",
-   "n": 2,
-   "heute": 1,
-   "naechste": true,
-   "hash": "dc0161634291",
-   "richter": "Pegel über 30 Tage: Spring-Nipp-Takt 14,8 d ±2 %",
-   "woerter": [
-    {
-     "wort": "spring_nipp_takt_abw_pct",
-     "richtung": "≤",
-     "soll": 2,
-     "einheit": "%",
-     "aus": "±2 %"
-    }
-   ]
-  },
-  {
-   "leiter": "planet.wasser.gezeiten",
    "n": 3,
-   "heute": 1,
-   "naechste": false,
+   "heute": 2,
+   "naechste": true,
    "hash": "6b6260b02da7",
    "richter": "20 Küsten aus 5 Saaten: Hub gegen Resonanz-Vorhersage ±30 %; ≥ 1 Bucht > 8 m je 10⁴ km² Küste",
    "woerter": [
@@ -1661,7 +1548,7 @@
   {
    "leiter": "planet.wasser.gezeiten",
    "n": 4,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "41a613ee2093",
    "richter": "Windstau gegen ∝ U²·Fetch/h ±30 %; überflutete Fläche deckt die Tiefenkarte ≥ 90 %",
@@ -1685,7 +1572,7 @@
   {
    "leiter": "planet.wasser.gezeiten",
    "n": 5,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "6ce0c0ab9b64",
    "richter": "Hub ∝ M/r³ zwischen Saaten ±10 % über 5 Konfigurationen",
@@ -1702,7 +1589,7 @@
   {
    "leiter": "planet.wasser.gezeiten",
    "n": 6,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "8331cfc60bb4",
    "richter": "Erd-Saat bei −3 Ga: Tidenhub an der Spiel-Küste wächst mit dem Mondabstand wie M/r³ ±20 %",
@@ -1719,7 +1606,7 @@
   {
    "leiter": "planet.wasser.gezeiten",
    "n": 7,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "ef81f5a48136",
    "richter": "Bild der Gezeit eines Doppelmond-Planeten; Wärmefluss eines Eismonds gegen Exzentrizität Rang ≥ 0,7",
@@ -1958,25 +1845,6 @@
   },
   {
    "leiter": "planet.wasser.kreislauf",
-   "n": 3,
-   "heute": 1,
-   "naechste": false,
-   "hash": "4823cdeec764",
-   "richter": "nach 60 Tagen ohne Regen: Wiese braun gegen Dürrefoto, Fluss ≥ 50 % Querschnitt verloren",
-   "woerter": [],
-   "grund": "„nach 60 Tagen ohne Regen: Wiese braun gegen Dürrefoto“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
-    {
-     "wort": "fluss_pct",
-     "richtung": "≥",
-     "soll": 50,
-     "einheit": "%",
-     "aus": "≥ 50 %"
-    }
-   ]
-  },
-  {
-   "leiter": "planet.wasser.kreislauf",
    "n": 4,
    "heute": 1,
    "naechste": false,
@@ -2210,6 +2078,25 @@
    ]
   },
   {
+   "leiter": "planet.wetter.lagen",
+   "n": 7,
+   "heute": 2,
+   "naechste": false,
+   "hash": "b1ec7befb047",
+   "richter": "1 000 Saaten: Druck, Wind, Niederschlag im KS-Test ununterscheidbar von ERA5 in ≥ 90 %",
+   "woerter": [],
+   "grund": "„1 000 Saaten: Druck“ nennt keinen Vergleich (≤ ≥ ± a–b) · „Wind“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "ks_test_ununterscheidbar_era_pct",
+     "richtung": "≥",
+     "soll": 90,
+     "einheit": "%",
+     "aus": "≥ 90 %"
+    }
+   ]
+  },
+  {
    "leiter": "planet.wetter.wolken",
    "n": 1,
    "heute": 0,
@@ -2241,6 +2128,26 @@
    ],
    "blind": [
     "Zeitraffer der Schicht gegen Zeitraffer-Film realer Schichtwolken (2AFC ≤ 85 %)"
+   ]
+  },
+  {
+   "leiter": "planet.wetter.wolken",
+   "n": 2,
+   "heute": 0,
+   "naechste": false,
+   "hash": "1e742a0f212d",
+   "richter": "Blindtest 20 Himmelsbilder gegen Foto ≤ 70 %; Gattung vom Bildmodell erkannt ≥ 80 %",
+   "woerter": [
+    {
+     "wort": "gattung_bildmodell_erkannt_pct",
+     "richtung": "≥",
+     "soll": 80,
+     "einheit": "%",
+     "aus": "≥ 80 %"
+    }
+   ],
+   "blind": [
+    "Blindtest 20 Himmelsbilder gegen Foto ≤ 70 %"
    ]
   },
   {
@@ -2361,23 +2268,6 @@
    ]
   },
   {
-   "leiter": "planet.wetter.wolken",
-   "n": 7,
-   "heute": 0,
-   "naechste": false,
-   "hash": "87dfdcde9032",
-   "richter": "100 Himmelsbilder gegen Fotos: Trefferquote ≤ 60 %",
-   "woerter": [
-    {
-     "wort": "trefferquote_pct",
-     "richtung": "≤",
-     "soll": 60,
-     "einheit": "%",
-     "aus": "≤ 60 %"
-    }
-   ]
-  },
-  {
    "leiter": "planet.wetter.klimazonen",
    "n": 2,
    "heute": 1,
@@ -2453,23 +2343,6 @@
    ]
   },
   {
-   "leiter": "planet.wetter.klimazonen",
-   "n": 7,
-   "heute": 1,
-   "naechste": false,
-   "hash": "cdc943d19de2",
-   "richter": "1 000 Saaten × 50 Orte: kein sichtbarer Widerspruch in ≥ 95 %",
-   "woerter": [
-    {
-     "wort": "sichtbarer_widerspruch_pct",
-     "richtung": "<",
-     "soll": 95,
-     "einheit": "%",
-     "aus": "≥ 95 %"
-    }
-   ]
-  },
-  {
    "leiter": "planet.wetter.extreme",
    "n": 4,
    "heute": 3,
@@ -2533,17 +2406,12 @@
    "naechste": true,
    "hash": "f844c92c37c7",
    "richter": "Bildmodell, das NUR den Himmel sieht: Regen in 12 h mit Skill ≥ 0,3 über Persistenz",
-   "woerter": [
-    {
-     "wort": "regen_skill",
-     "richtung": "≥",
-     "soll": 0.3,
-     "einheit": "zahl",
-     "aus": "≥ 0,3"
-    }
-   ],
+   "woerter": [],
+   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
+   "teil": [],
    "blind": [
-    "Bildmodell"
+    "Bildmodell",
+    "das NUR den Himmel sieht: Regen in 12 h mit Skill ≥ 0,3 über Persistenz"
    ]
   },
   {
@@ -2709,19 +2577,15 @@
    "grund": "„Wolke über dem Landeplatz steht“ nennt kein Maß",
    "teil": [
     {
-     "wort": "planeten_orte_sichtbaren_widerspruch_pct",
-     "richtung": "≥",
-     "soll": 95,
-     "einheit": "%",
-     "aus": "≥ 95 %"
-    },
-    {
      "wort": "man_sie_orbit_sah_pct",
      "richtung": "≤",
      "soll": 1,
      "einheit": "%",
      "aus": "≤ 1 %"
     }
+   ],
+   "blind": [
+    "1 000 Planeten × 20 Orte ohne sichtbaren Widerspruch ≥ 95 %"
    ]
   },
   {
@@ -2957,25 +2821,6 @@
    ]
   },
   {
-   "leiter": "planet.zeit.klimageschichte",
-   "n": 9,
-   "heute": 0,
-   "naechste": false,
-   "hash": "d4a85d157cff",
-   "richter": "heute → Eiszeit → heute: Moränen liegen am Eisrand der Eiszeit (Lagefehler ≤ 5 %), 100 Saaten; 1 000 Planeten: Fremdwelt-Probe (R10) an Eisrand, Meeresspiegel und Klimazonen",
-   "woerter": [],
-   "grund": "„1 000 Planeten: Fremdwelt-Probe (R10) an Eisrand“ nennt keinen Vergleich (≤ ≥ ± a–b) · „Meeresspiegel und Klimazonen“ nennt kein Maß",
-   "teil": [
-    {
-     "wort": "lagefehler_pct",
-     "richtung": "≤",
-     "soll": 5,
-     "einheit": "%",
-     "aus": "≤ 5 %"
-    }
-   ]
-  },
-  {
    "leiter": "planet.zeit.archiv",
    "n": 2,
    "heute": 1,
@@ -3034,50 +2879,6 @@
   },
   {
    "leiter": "planet.zeit.archiv",
-   "n": 6,
-   "heute": 1,
-   "naechste": false,
-   "hash": "3736b038cfb6",
-   "richter": "Spiel-Wand aus 2 km gegen Grand-Canyon-Fotos: Fachleute ordnen ≥ 80 % der Lagen dem richtigen Milieu zu",
-   "woerter": [
-    {
-     "wort": "fachleute_ordnen_pct",
-     "richtung": "≥",
-     "soll": 80,
-     "einheit": "%",
-     "aus": "≥ 80 %"
-    }
-   ]
-  },
-  {
-   "leiter": "planet.zeit.archiv",
-   "n": 7,
-   "heute": 1,
-   "naechste": false,
-   "hash": "8161ab321e42",
-   "richter": "Fachjury bestimmt aus 50 Ego-Bildern das Agens ≥ 70 % (Zufall 25 %), die Abfolge ≥ 60 %, das Alter Rang ≥ 0,6",
-   "woerter": [
-    {
-     "wort": "abfolge_pct",
-     "richtung": "≥",
-     "soll": 60,
-     "einheit": "%",
-     "aus": "≥ 60 %"
-    },
-    {
-     "wort": "alter_rang",
-     "richtung": "≥",
-     "soll": 0.6,
-     "einheit": "zahl",
-     "aus": "≥ 0,6"
-    }
-   ],
-   "blind": [
-    "Fachjury bestimmt aus 50 Ego-Bildern das Agens ≥ 70 % (Zufall 25 %)"
-   ]
-  },
-  {
-   "leiter": "planet.zeit.archiv",
    "n": 8,
    "heute": 1,
    "naechste": false,
@@ -3107,14 +2908,10 @@
      "soll": 5,
      "einheit": "Erd-km",
      "aus": "≤ 5 km"
-    },
-    {
-     "wort": "region_kandidaten_ego_bildern_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
     }
+   ],
+   "blind": [
+    "Ortskundige wählen die Region aus 10 Kandidaten an 3 Ego-Bildern ≥ 70 %"
    ]
   },
   {
@@ -3210,28 +3007,6 @@
      "einheit": "%",
      "aus": "±20 %"
     }
-   ]
-  },
-  {
-   "leiter": "planet.erde.gestalt",
-   "n": 6,
-   "heute": 0,
-   "naechste": false,
-   "hash": "5091062de63c",
-   "richter": "Heimat-Probe: 100 Menschen suchen ihren Wohnort — Tal, Flusslauf und Straßenzug erkannt ≥ 80 %; 2AFC Ego-Bild gegen eigenes Foto ≤ 75 %",
-   "woerter": [],
-   "grund": "„Heimat-Probe: 100 Menschen suchen ihren Wohnort — Tal“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
-    {
-     "wort": "flusslauf_strassenzug_erkannt_pct",
-     "richtung": "≥",
-     "soll": 80,
-     "einheit": "%",
-     "aus": "≥ 80 %"
-    }
-   ],
-   "blind": [
-    "2AFC Ego-Bild gegen eigenes Foto ≤ 75 %"
    ]
   },
   {
@@ -3453,15 +3228,19 @@
    "richter": "Bildpaar Bortle 1 gegen Weitwinkel-Foto: Histogramm ±10 %, Band ±5°",
    "woerter": [
     {
+     "wort": "histogramm_abw_pct",
+     "richtung": "≤",
+     "soll": 10,
+     "einheit": "%",
+     "aus": "±10 %"
+    },
+    {
      "wort": "band_abw_grad",
      "richtung": "≤",
      "soll": 5,
      "einheit": "°",
      "aus": "±5°"
     }
-   ],
-   "blind": [
-    "Bildpaar Bortle 1 gegen Weitwinkel-Foto: Histogramm ±10 %"
    ]
   },
   {
@@ -3593,7 +3372,9 @@
    "naechste": false,
    "hash": "7e6f3c425c53",
    "richter": "Bildvergleich Emissionsnebel gegen Teleskop-Foto; Haufen-Massen folgen der IMF (KS p > 0,05)",
-   "woerter": [
+   "woerter": [],
+   "grund": "„Bildvergleich Emissionsnebel gegen Teleskop-Foto“ nennt kein Maß",
+   "teil": [
     {
      "wort": "ks_p",
      "richtung": ">",
@@ -3601,9 +3382,6 @@
      "einheit": "zahl",
      "aus": "> 0,05"
     }
-   ],
-   "blind": [
-    "Bildvergleich Emissionsnebel gegen Teleskop-Foto"
    ]
   },
   {
@@ -3637,7 +3415,9 @@
    "naechste": false,
    "hash": "42334af31ea4",
    "richter": "Bildpaar gegen Ray-Tracing-Referenz: Einsteinring, Photonensphäre ±5 %",
-   "woerter": [
+   "woerter": [],
+   "grund": "„Bildpaar gegen Ray-Tracing-Referenz: Einsteinring“ nennt kein Maß",
+   "teil": [
     {
      "wort": "photonensphaere_abw_pct",
      "richtung": "≤",
@@ -3645,9 +3425,6 @@
      "einheit": "%",
      "aus": "±5 %"
     }
-   ],
-   "blind": [
-    "Bildpaar gegen Ray-Tracing-Referenz: Einsteinring"
    ]
   },
   {
@@ -4116,9 +3893,6 @@
      "einheit": "zahl",
      "aus": "weichen vom Erd-Gesetz ab: mindestens ein benanntes Gesetz (Fall, Wurf, Pendel) mit Differenz Welt ↔ Erde > Messrauschen"
     }
-   ],
-   "blind": [
-    "weichen vom Erd-Gesetz ab: der Spieler sieht die Abweichung"
    ]
   },
   {
@@ -4478,12 +4252,37 @@
    "naechste": true,
    "hash": "f65cf5a43243",
    "richter": "Blindtest 10 Bilder je Gestalt: Gattung ≥ 80 % richtig; Herbar-Bildpaar je Gestalt ≥ 0,7",
-   "woerter": [],
-   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
-   "teil": [],
+   "woerter": [
+    {
+     "wort": "herbar_bildpaar_gestalt",
+     "richtung": "≥",
+     "soll": 0.7,
+     "einheit": "zahl",
+     "aus": "≥ 0,7"
+    }
+   ],
    "blind": [
-    "Blindtest 10 Bilder je Gestalt: Gattung ≥ 80 % richtig",
-    "Herbar-Bildpaar je Gestalt ≥ 0,7"
+    "Blindtest 10 Bilder je Gestalt: Gattung ≥ 80 % richtig"
+   ]
+  },
+  {
+   "leiter": "leben.pflanzen.arten",
+   "n": 2,
+   "heute": 0,
+   "naechste": false,
+   "hash": "8d62c22052cc",
+   "richter": "100 Saaten → Wuchsform-Blindtest; Silhouetten-Paare unterscheidbar ≥ 95 %",
+   "woerter": [
+    {
+     "wort": "silhouetten_paare_unterscheidbar_pct",
+     "richtung": "≥",
+     "soll": 95,
+     "einheit": "%",
+     "aus": "≥ 95 %"
+    }
+   ],
+   "blind": [
+    "100 Saaten → Wuchsform-Blindtest"
    ]
   },
   {
@@ -4577,10 +4376,14 @@
      "soll": 90,
      "einheit": "%",
      "aus": "≥ 90 %"
+    },
+    {
+     "wort": "bild_ununterscheidbare_duplikate_pct",
+     "richtung": "≤",
+     "soll": 1,
+     "einheit": "%",
+     "aus": "≤ 1 %"
     }
-   ],
-   "blind": [
-    "im Bild ununterscheidbare Duplikate ≤ 1 %"
    ]
   },
   {
@@ -4624,26 +4427,6 @@
      "einheit": "%",
      "aus": "≥ 90 %"
     }
-   ]
-  },
-  {
-   "leiter": "leben.pflanzen.biome",
-   "n": 6,
-   "heute": 3,
-   "naechste": false,
-   "hash": "0a02301a517f",
-   "richter": "1 000 Saaten × 10 Punkte: Konsistenz ≥ 95 %, Blindbewertung „lebendige Welt“ ≥ 80 %",
-   "woerter": [
-    {
-     "wort": "konsistenz_pct",
-     "richtung": "≥",
-     "soll": 95,
-     "einheit": "%",
-     "aus": "≥ 95 %"
-    }
-   ],
-   "blind": [
-    "Blindbewertung „lebendige Welt“ ≥ 80 %"
    ]
   },
   {
@@ -4775,11 +4558,10 @@
    "hash": "d97718c47c15",
    "richter": "Ring-Bildanteil gegen Foto (2AFC ≤ 85 %); Bildpaar gegen REF real-mischwald",
    "woerter": [],
-   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
+   "grund": "„Bildpaar gegen REF real-mischwald“ nennt kein Maß",
    "teil": [],
    "blind": [
-    "Ring-Bildanteil gegen Foto (2AFC ≤ 85 %)",
-    "Bildpaar gegen REF real-mischwald"
+    "Ring-Bildanteil gegen Foto (2AFC ≤ 85 %)"
    ]
   },
   {
@@ -4839,10 +4621,14 @@
      "soll": 33,
      "einheit": "ms",
      "aus": "≤ 33 ms"
+    },
+    {
+     "wort": "bildvergleich_massstab",
+     "richtung": "≥",
+     "soll": 0.7,
+     "einheit": "zahl",
+     "aus": "≥ 0,7"
     }
-   ],
-   "blind": [
-    "Bildvergleich je Maßstab ≥ 0,7"
    ]
   },
   {
@@ -4853,8 +4639,11 @@
    "hash": "07f921a8f6a8",
    "richter": "Bildreihe Durchgang gegen Video derselben Lage",
    "woerter": [],
-   "grund": "„Bildreihe Durchgang gegen Video derselben Lage“ nennt kein Maß",
-   "teil": []
+   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
+   "teil": [],
+   "blind": [
+    "Bildreihe Durchgang gegen Video derselben Lage"
+   ]
   },
   {
    "leiter": "leben.pflanzen.kraft",
@@ -4921,6 +4710,26 @@
   },
   {
    "leiter": "leben.tiere.arten",
+   "n": 4,
+   "heute": 0,
+   "naechste": false,
+   "hash": "47febb085142",
+   "richter": "Makro-Bildpaar gegen Foto-Korpus Panel ≥ 0,7; Klassifikator ordnet Tiefenzone ≥ 80 %",
+   "woerter": [
+    {
+     "wort": "klassifikator_ordnet_tiefenzone_pct",
+     "richtung": "≥",
+     "soll": 80,
+     "einheit": "%",
+     "aus": "≥ 80 %"
+    }
+   ],
+   "blind": [
+    "Makro-Bildpaar gegen Foto-Korpus Panel ≥ 0,7"
+   ]
+  },
+  {
+   "leiter": "leben.tiere.arten",
    "n": 5,
    "heute": 0,
    "naechste": false,
@@ -4952,24 +4761,12 @@
      "soll": 10,
      "einheit": "zahl",
      "aus": "≥ 10"
-    },
-    {
-     "wort": "ihrer_nische_angetroffen",
-     "richtung": "≥",
-     "soll": 0.9,
-     "einheit": "zahl",
-     "aus": "≥ 0,9"
-    },
-    {
-     "wort": "paarweise_trennbar_pct",
-     "richtung": "≥",
-     "soll": 95,
-     "einheit": "%",
-     "aus": "≥ 95 %"
     }
    ],
    "blind": [
-    "1 000 angetroffene Arten: 2AFC gegen den Foto-Korpus ≤ 70 %"
+    "1 000 angetroffene Arten: 2AFC gegen den Foto-Korpus ≤ 70 %",
+    "in ihrer Nische angetroffen ≥ 0,9",
+    "paarweise trennbar ≥ 95 %"
    ]
   },
   {
@@ -5289,9 +5086,7 @@
    "naechste": true,
    "hash": "7c737d48bfbf",
    "richter": "Φ und Kohäsion aus den gezeichneten Leibern; Silhouette gegen Murmuration-Film",
-   "woerter": [],
-   "grund": "„Silhouette gegen Murmuration-Film“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
      "wort": "phi_polarisation_min",
      "richtung": "≥",
@@ -5306,6 +5101,9 @@
      "einheit": "%",
      "aus": "Φ und Kohäsion aus den gezeichneten Leibern"
     }
+   ],
+   "blind": [
+    "Silhouette gegen Murmuration-Film"
    ],
    "schweigt": {
     "kohaesion_hauptschwarm_pct": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — aus dem Gesetz gewählt, keine gedruckte Zahl"
@@ -5513,28 +5311,6 @@
    ]
   },
   {
-   "leiter": "leben.tiere.mensch",
-   "n": 7,
-   "heute": 1,
-   "naechste": false,
-   "hash": "0a76c7e1077e",
-   "richter": "100 fremde Saaten: jede Art spielbar, Tempo ±10 %, Panel ≥ 0,7",
-   "woerter": [],
-   "grund": "„100 fremde Saaten: jede Art spielbar“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
-    {
-     "wort": "tempo_abw_pct",
-     "richtung": "≤",
-     "soll": 10,
-     "einheit": "%",
-     "aus": "±10 %"
-    }
-   ],
-   "blind": [
-    "Panel ≥ 0,7"
-   ]
-  },
-  {
    "leiter": "leben.wasser.lebensraeume",
    "n": 2,
    "heute": 1,
@@ -5568,14 +5344,10 @@
      "soll": 90,
      "einheit": "%",
      "aus": "≥ 90 %"
-    },
-    {
-     "wort": "tauchbild_unterwasserfoto",
-     "richtung": "≥",
-     "soll": 0.7,
-     "einheit": "zahl",
-     "aus": "≥ 0,7"
     }
+   ],
+   "blind": [
+    "Tauchbild gegen Unterwasserfoto ≥ 0,7"
    ]
   },
   {
@@ -5780,26 +5552,9 @@
   },
   {
    "leiter": "leben.wasser.rhythmen",
-   "n": 4,
-   "heute": 3,
-   "naechste": true,
-   "hash": "44f9a763542a",
-   "richter": "Korallendeckung über die Zeit gegen Feld-Zeitreihen ±50 %",
-   "woerter": [
-    {
-     "wort": "ueber_zeit_feld_zeitreihen_abw_pct",
-     "richtung": "≤",
-     "soll": 50,
-     "einheit": "%",
-     "aus": "±50 %"
-    }
-   ]
-  },
-  {
-   "leiter": "leben.wasser.rhythmen",
    "n": 5,
-   "heute": 3,
-   "naechste": false,
+   "heute": 4,
+   "naechste": true,
    "hash": "827fb3e74664",
    "richter": "Periode des Regimewechsels 40–80 Spieljahre; Gegenprobe ohne Temperatur-Schwankung kein Wechsel",
    "woerter": [],
@@ -5824,7 +5579,7 @@
   {
    "leiter": "leben.wasser.rhythmen",
    "n": 6,
-   "heute": 3,
+   "heute": 4,
    "naechste": false,
    "hash": "4edb14ff919f",
    "richter": "100 Planeten: Wanderung und Blüte folgen Einstrahlung und Gezeit r ≥ 0,8",
@@ -6017,11 +5772,14 @@
    "naechste": true,
    "hash": "bc22c9881866",
    "richter": "Bildpaar gleicher Kamera vor/nach 10 Spieljahren ohne Wölfe: Jungwuchs-Deckung −≥ 20 % gegen Gegenlauf",
-   "woerter": [],
-   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
-   "teil": [],
-   "blind": [
-    "Bildpaar gleicher Kamera vor/nach 10 Spieljahren ohne Wölfe: Jungwuchs-Deckung −≥ 20 % gegen Gegenlauf"
+   "woerter": [
+    {
+     "wort": "jungwuchs_deckung_abnahme_gegenlauf_pct",
+     "richtung": "≥",
+     "soll": 20,
+     "einheit": "%",
+     "aus": "Jungwuchs-Deckung −≥ 20 % gegen Gegenlauf (Abnahme nach 10 Spieljahren ohne Wölfe, gegen den Lauf mit Wölfen)"
+    }
    ]
   },
   {
@@ -6069,9 +5827,7 @@
    "naechste": false,
    "hash": "abcb1e5dcceb",
    "richter": "Ausbruch in ≥ 1 von 8 Saaten je 50 Spieljahre; braune Waldfläche gegen Luftbild-Reihe eines Borkenkäfer-Ausbruchs",
-   "woerter": [],
-   "grund": "„braune Waldfläche gegen Luftbild-Reihe eines Borkenkäfer-Ausbruchs“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
      "wort": "ausbruch",
      "richtung": "≥",
@@ -6079,6 +5835,9 @@
      "einheit": "zahl",
      "aus": "≥ 1"
     }
+   ],
+   "blind": [
+    "braune Waldfläche gegen Luftbild-Reihe eines Borkenkäfer-Ausbruchs"
    ],
    "anteil": {
     "richtung": "≥",
@@ -6417,6 +6176,23 @@
   },
   {
    "leiter": "leben.oeko.partner",
+   "n": 2,
+   "heute": 0,
+   "naechste": false,
+   "hash": "5037d8db69a0",
+   "richter": "Gegenlauf ohne Bestäuber: Blüten-Dichte im Folgejahr −≥ 30 % im Bildpaar",
+   "woerter": [
+    {
+     "wort": "blueten_dichte_folgejahr_pct",
+     "richtung": "≥",
+     "soll": 30,
+     "einheit": "%",
+     "aus": "≥ 30 %"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.oeko.partner",
    "n": 3,
    "heute": 0,
    "naechste": false,
@@ -6458,7 +6234,9 @@
    "naechste": false,
    "hash": "16f9dd20cbe2",
    "richter": "Wärme-Gegenlauf: Korallenfarbe kippt im Bildpaar, Fischarten −≥ 50 %",
-   "woerter": [
+   "woerter": [],
+   "grund": "„Wärme-Gegenlauf: Korallenfarbe kippt im Bildpaar“ nennt kein Maß",
+   "teil": [
     {
      "wort": "fischarten_pct",
      "richtung": "≥",
@@ -6466,9 +6244,6 @@
      "einheit": "%",
      "aus": "≥ 50 %"
     }
-   ],
-   "blind": [
-    "Wärme-Gegenlauf: Korallenfarbe kippt im Bildpaar"
    ]
   },
   {
@@ -6769,25 +6544,6 @@
    ]
   },
   {
-   "leiter": "leben.evolution.bauplan",
-   "n": 6,
-   "heute": 0,
-   "naechste": false,
-   "hash": "fcfb61584210",
-   "richter": "1 000 Wesen aus 10 Planeten: Morphoraum-Volumen > Erde; Fremdwelt-Probe (R10): Lebensweise aus dem Körper gelesen Rang ≥ 0,7",
-   "woerter": [],
-   "grund": "„1 000 Wesen aus 10 Planeten: Morphoraum-Volumen > Erde“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
-    {
-     "wort": "lebensweise_koerper_gelesen_rang",
-     "richtung": "≥",
-     "soll": 0.7,
-     "einheit": "zahl",
-     "aus": "≥ 0,7"
-    }
-   ]
-  },
-  {
    "leiter": "leben.evolution.fremde-physik",
    "n": 1,
    "heute": 0,
@@ -6839,37 +6595,6 @@
      "soll": 4,
      "einheit": "zahl",
      "aus": "1–4"
-    }
-   ]
-  },
-  {
-   "leiter": "leben.evolution.fremde-physik",
-   "n": 7,
-   "heute": 0,
-   "naechste": false,
-   "hash": "85a1470f9f23",
-   "richter": "100 Welten: Prüfliste ≥ 95 %; Fremdwelt-Probe (R10): Morphoraum-Abstand zur Erde über dem 95. Perzentil der Erd-internen Abstände bei ≥ 50 %, Ursache aus dem Körper gelesen Rang ≥ 0,7",
-   "woerter": [
-    {
-     "wort": "pruefliste_pct",
-     "richtung": "≥",
-     "soll": 95,
-     "einheit": "%",
-     "aus": "≥ 95 %"
-    },
-    {
-     "wort": "perzentil_erd_internen_abstaende_pct",
-     "richtung": "≥",
-     "soll": 50,
-     "einheit": "%",
-     "aus": "≥ 50 %"
-    },
-    {
-     "wort": "ursache_koerper_gelesen_rang",
-     "richtung": "≥",
-     "soll": 0.7,
-     "einheit": "zahl",
-     "aus": "≥ 0,7"
     }
    ]
   },
@@ -7210,26 +6935,6 @@
    "teil": []
   },
   {
-   "leiter": "mensch.leib.gesicht",
-   "n": 3,
-   "heute": 0,
-   "naechste": false,
-   "hash": "01ad0be60e2b",
-   "richter": "Altersschätzung des Prüfers über 100 Zufallssamen, Fehler ≤ 5 Jahre",
-   "woerter": [
-    {
-     "wort": "fehler",
-     "richtung": "≤",
-     "soll": 5,
-     "einheit": "zahl",
-     "aus": "≤ 5"
-    }
-   ],
-   "blind": [
-    "Altersschätzung des Prüfers über 100 Zufallssamen"
-   ]
-  },
-  {
    "leiter": "mensch.leib.tracht",
    "n": 1,
    "heute": 0,
@@ -7245,23 +6950,6 @@
   },
   {
    "leiter": "mensch.leib.tracht",
-   "n": 3,
-   "heute": 0,
-   "naechste": false,
-   "hash": "d19185408972",
-   "richter": "Stand-Rateaufgabe an 50 Zufallspersonen ≥ 70 %",
-   "woerter": [
-    {
-     "wort": "stand_rateaufgabe_zufallspersonen_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.leib.tracht",
    "n": 4,
    "heute": 0,
    "naechste": false,
@@ -7271,19 +6959,15 @@
    "grund": "„≥ 80 %“ ohne Namen davor",
    "teil": [
     {
-     "wort": "plausibel_trachtenatlas",
-     "richtung": "≥",
-     "soll": 0.9,
-     "einheit": "zahl",
-     "aus": "≥ 0,9"
-    },
-    {
      "wort": "epochenfehler_j",
      "richtung": "≤",
      "soll": 100,
      "einheit": "J",
      "aus": "≤ 100 J"
     }
+   ],
+   "blind": [
+    "N = 200 Saaten: plausibel gegen Trachtenatlas ≥ 0,9"
    ]
   },
   {
@@ -7346,26 +7030,6 @@
    "woerter": [],
    "grund": "„Bildreihe Lauf: Saum folgt mit Verzug“ nennt kein Maß · „Durchdringung 0“ nennt keinen Vergleich (≤ ≥ ± a–b)",
    "teil": []
-  },
-  {
-   "leiter": "mensch.leib.stoff",
-   "n": 4,
-   "heute": 1,
-   "naechste": false,
-   "hash": "d3d2103f786c",
-   "richter": "Bildpaar Regen vor/nach am selben Bewohner; Verschleiß Bauer ↔ Adel erkannt ≥ 80 %",
-   "woerter": [
-    {
-     "wort": "verschleiss_bauer_adel_erkannt_pct",
-     "richtung": "≥",
-     "soll": 80,
-     "einheit": "%",
-     "aus": "≥ 80 %"
-    }
-   ],
-   "blind": [
-    "Bildpaar Regen vor/nach am selben Bewohner"
-   ]
   },
   {
    "leiter": "mensch.leib.ausdruck",
@@ -7446,17 +7110,12 @@
    "naechste": true,
    "hash": "dabcffcc9756",
    "richter": "Prüfer-Altersschätzung, Fehler ≤ 15 J",
-   "woerter": [
-    {
-     "wort": "fehler_j",
-     "richtung": "≤",
-     "soll": 15,
-     "einheit": "J",
-     "aus": "≤ 15 J"
-    }
-   ],
+   "woerter": [],
+   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
+   "teil": [],
    "blind": [
-    "Prüfer-Altersschätzung"
+    "Prüfer-Altersschätzung",
+    "Fehler ≤ 15 J"
    ]
   },
   {
@@ -7507,23 +7166,6 @@
      "soll": 3,
      "einheit": "zahl",
      "aus": "≥ 3"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.leib.spur",
-   "n": 6,
-   "heute": 0,
-   "naechste": false,
-   "hash": "8a1dd1acb996",
-   "richter": "N = 500 Saaten: Spuren plausibel ≥ 0,9",
-   "woerter": [
-    {
-     "wort": "spuren_plausibel",
-     "richtung": "≥",
-     "soll": 0.9,
-     "einheit": "zahl",
-     "aus": "≥ 0,9"
     }
    ]
   },
@@ -7738,33 +7380,15 @@
    "naechste": false,
    "hash": "ae27ca47de93",
    "richter": "0 Durchdringungen in 1 000 Kontakten; Bildvergleich gegen Referenzvideo",
-   "woerter": [
+   "woerter": [],
+   "grund": "„Bildvergleich gegen Referenzvideo“ nennt kein Maß",
+   "teil": [
     {
      "wort": "durchdringungen",
      "richtung": "≤",
      "soll": 0,
      "einheit": "zahl",
      "aus": "0 Durchdringungen"
-    }
-   ],
-   "blind": [
-    "Bildvergleich gegen Referenzvideo"
-   ]
-  },
-  {
-   "leiter": "mensch.sport.koerper",
-   "n": 6,
-   "heute": 1,
-   "naechste": false,
-   "hash": "b5d0f9b23c9e",
-   "richter": "N = 100 Baupläne: ≥ 80 % stimmige Gangart gegen Tierreferenz",
-   "woerter": [
-    {
-     "wort": "stimmige_gangart_tierreferenz_pct",
-     "richtung": "≥",
-     "soll": 80,
-     "einheit": "%",
-     "aus": "≥ 80 %"
     }
    ]
   },
@@ -8110,7 +7734,9 @@
    "naechste": false,
    "hash": "02e23164c301",
    "richter": "N = 100 Saaten: ≥ 70 % kohärent, paarweise unterscheidbar",
-   "woerter": [
+   "woerter": [],
+   "grund": "„paarweise unterscheidbar“ nennt kein Maß",
+   "teil": [
     {
      "wort": "kohaerent_pct",
      "richtung": "≥",
@@ -8118,9 +7744,6 @@
      "einheit": "%",
      "aus": "≥ 70 %"
     }
-   ],
-   "blind": [
-    "paarweise unterscheidbar"
    ]
   },
   {
@@ -8233,10 +7856,14 @@
      "soll": 70,
      "einheit": "%",
      "aus": "≥ 70 %"
+    },
+    {
+     "wort": "paarweise_unterscheidbar_pct",
+     "richtung": "≥",
+     "soll": 90,
+     "einheit": "%",
+     "aus": "≥ 90 %"
     }
-   ],
-   "blind": [
-    "paarweise unterscheidbar ≥ 90 %"
    ]
   },
   {
@@ -8569,6 +8196,26 @@
   },
   {
    "leiter": "mensch.geist.gespraech",
+   "n": 6,
+   "heute": 1,
+   "naechste": false,
+   "hash": "7861c4418dfd",
+   "richter": "Prüfer unterscheidet 2 Personen gleicher Rolle ≥ 0,9; 2AFC Gespräch gegen menschliche Rollenspieler ≤ 70 %",
+   "woerter": [
+    {
+     "wort": "afc_gespraech_menschliche_rollenspieler_pct",
+     "richtung": "≤",
+     "soll": 70,
+     "einheit": "%",
+     "aus": "≤ 70 %"
+    }
+   ],
+   "blind": [
+    "Prüfer unterscheidet 2 Personen gleicher Rolle ≥ 0,9"
+   ]
+  },
+  {
+   "leiter": "mensch.geist.gespraech",
    "n": 7,
    "heute": 1,
    "naechste": false,
@@ -8883,19 +8530,15 @@
    "richter": "Spiel der Kinder im Bild erkannt (Fangen, Ball, Verstecken) ≥ 70 %; Gangtempo je Alter gegen Normtafeln ±15 %",
    "woerter": [
     {
-     "wort": "erkannt_fangen_ball_verstecken_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
-    },
-    {
      "wort": "gangtempo_alter_normtafeln_abw_pct",
      "richtung": "≤",
      "soll": 15,
      "einheit": "%",
      "aus": "±15 %"
     }
+   ],
+   "blind": [
+    "Spiel der Kinder im Bild erkannt (Fangen, Ball, Verstecken) ≥ 70 %"
    ]
   },
   {
@@ -9757,28 +9400,6 @@
   },
   {
    "leiter": "mensch.stadt.groesse",
-   "n": 7,
-   "heute": 1,
-   "naechste": false,
-   "hash": "c64b403b4c9a",
-   "richter": "100 km am Boden ohne Ladeschirm; 1 000 Straßenbilder: 2AFC gegen Fotos einer Megastadt ≤ 60 %, Zwillinge ≤ 1 %; Zählung an 100 Stichflächen",
-   "woerter": [],
-   "grund": "„100 km am Boden ohne Ladeschirm“ nennt keinen Vergleich (≤ ≥ ± a–b) · „Zählung an 100 Stichflächen“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
-    {
-     "wort": "zwillinge_pct",
-     "richtung": "≤",
-     "soll": 1,
-     "einheit": "%",
-     "aus": "≤ 1 %"
-    }
-   ],
-   "blind": [
-    "1 000 Straßenbilder: 2AFC gegen Fotos einer Megastadt ≤ 60 %"
-   ]
-  },
-  {
-   "leiter": "mensch.stadt.groesse",
    "n": 8,
    "heute": 1,
    "naechste": false,
@@ -9868,23 +9489,6 @@
    "woerter": [
     {
      "wort": "verwechslungsrate_pct",
-     "richtung": "≥",
-     "soll": 40,
-     "einheit": "%",
-     "aus": "≥ 40 %"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.stadt.form",
-   "n": 6,
-   "heute": 1,
-   "naechste": false,
-   "hash": "b0157557c9c2",
-   "richter": "Verwechslung gegen Street-View gleicher Stadtklasse ≥ 40 %",
-   "woerter": [
-    {
-     "wort": "street_view_gleicher_stadtklasse_pct",
      "richtung": "≥",
      "soll": 40,
      "einheit": "%",
@@ -9991,14 +9595,11 @@
    "naechste": true,
    "hash": "e32d8afa6227",
    "richter": "Region einer Stadt aus 6 erkannt ≥ 50 %",
-   "woerter": [
-    {
-     "wort": "region_stadt_erkannt_pct",
-     "richtung": "≥",
-     "soll": 50,
-     "einheit": "%",
-     "aus": "≥ 50 %"
-    }
+   "woerter": [],
+   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
+   "teil": [],
+   "blind": [
+    "Region einer Stadt aus 6 erkannt ≥ 50 %"
    ]
   },
   {
@@ -10027,19 +9628,15 @@
    "richter": "20 Referenz-Altstädte glaubhaft ≥ 70 %; Klimazone aus dem Stadtbild ≥ 60 %",
    "woerter": [
     {
-     "wort": "referenz_altstaedte_glaubhaft_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
-    },
-    {
      "wort": "klimazone_stadtbild_pct",
      "richtung": "≥",
      "soll": 60,
      "einheit": "%",
      "aus": "≥ 60 %"
     }
+   ],
+   "blind": [
+    "20 Referenz-Altstädte glaubhaft ≥ 70 %"
    ]
   },
   {
@@ -10092,9 +9689,7 @@
    "naechste": false,
    "hash": "6b01515b5b0d",
    "richter": "10 000 Saaten: ≥ 1 000 Cluster im Wahrnehmungsraum; die Erd-nahen im 2AFC gegen Stadtfotos ≤ 75 %, die übrigen mit Fremdwelt-Probe (R10)",
-   "woerter": [],
-   "grund": "„die übrigen mit Fremdwelt-Probe (R10)“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
+   "woerter": [
     {
      "wort": "cluster_wahrnehmungsraum",
      "richtung": "≥",
@@ -10104,7 +9699,8 @@
     }
    ],
    "blind": [
-    "die Erd-nahen im 2AFC gegen Stadtfotos ≤ 75 %"
+    "die Erd-nahen im 2AFC gegen Stadtfotos ≤ 75 %",
+    "die übrigen mit Fremdwelt-Probe (R10)"
    ]
   },
   {
@@ -10145,23 +9741,6 @@
   },
   {
    "leiter": "mensch.stadt.siedlungsnetz",
-   "n": 4,
-   "heute": 1,
-   "naechste": false,
-   "hash": "a6eca82fe61b",
-   "richter": "Orbitbild bei Nacht gegen Black Marble plausibel ≥ 70 %",
-   "woerter": [
-    {
-     "wort": "nacht_black_marble_plausibel_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.stadt.siedlungsnetz",
    "n": 5,
    "heute": 1,
    "naechste": false,
@@ -10184,26 +9763,6 @@
      "einheit": "%",
      "aus": "≤ 0,1 %"
     }
-   ]
-  },
-  {
-   "leiter": "mensch.stadt.siedlungsnetz",
-   "n": 6,
-   "heute": 1,
-   "naechste": false,
-   "hash": "26549a250bdc",
-   "richter": "Orbitbilder paarweise unterscheidbar ≥ 90 %, plausibel ≥ 70 %",
-   "woerter": [
-    {
-     "wort": "plausibel_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
-    }
-   ],
-   "blind": [
-    "Orbitbilder paarweise unterscheidbar ≥ 90 %"
    ]
   },
   {
@@ -10248,6 +9807,26 @@
    "teil": [],
    "blind": [
     "Blindpaar gegen dieselbe Kameralage im Vergleichstitel: das Panel wählt unser Bild in ≥ 20 %"
+   ]
+  },
+  {
+   "leiter": "mensch.stadt.messlatte",
+   "n": 4,
+   "heute": 0,
+   "naechste": false,
+   "hash": "4da42bd5368b",
+   "richter": "Blindpaar gegen die Nachtstraße des dichtesten Vergleichstitels: unser Bild gewählt ≥ 50 %; gegen ein Nachtfoto von Tokio 2AFC ≤ 70 %",
+   "woerter": [
+    {
+     "wort": "nachtfoto_tokio_afc_pct",
+     "richtung": "≤",
+     "soll": 70,
+     "einheit": "%",
+     "aus": "≤ 70 %"
+    }
+   ],
+   "blind": [
+    "Blindpaar gegen die Nachtstraße des dichtesten Vergleichstitels: unser Bild gewählt ≥ 50 %"
    ]
   },
   {
@@ -10309,7 +9888,9 @@
    "naechste": false,
    "hash": "7c82e648539a",
    "richter": "Breite ↔ Fahrten r ≥ 0,7; Luftbild-Echtheits-Probe",
-   "woerter": [
+   "woerter": [],
+   "grund": "„Luftbild-Echtheits-Probe“ nennt kein Maß",
+   "teil": [
     {
      "wort": "breite_fahrten_r",
      "richtung": "≥",
@@ -10317,9 +9898,6 @@
      "einheit": "zahl",
      "aus": "≥ 0,7"
     }
-   ],
-   "blind": [
-    "Luftbild-Echtheits-Probe"
    ]
   },
   {
@@ -10498,7 +10076,9 @@
    "naechste": false,
    "hash": "683724144e1a",
    "richter": "Video-Echtheits-Probe; Kultur ≥ 80 %; verfolgtes Fahrzeug kommt an ≥ 98 %",
-   "woerter": [
+   "woerter": [],
+   "grund": "„Video-Echtheits-Probe“ nennt kein Maß",
+   "teil": [
     {
      "wort": "kultur_pct",
      "richtung": "≥",
@@ -10513,9 +10093,6 @@
      "einheit": "%",
      "aus": "≥ 98 %"
     }
-   ],
-   "blind": [
-    "Video-Echtheits-Probe"
    ]
   },
   {
@@ -10838,14 +10415,9 @@
    "richter": "10 m und 100 m ≥ 15 % „Foto“; kein Pop im Gang",
    "woerter": [],
    "grund": "„kein Pop im Gang“ nennt kein Maß",
-   "teil": [
-    {
-     "wort": "foto_pct",
-     "richtung": "≥",
-     "soll": 15,
-     "einheit": "%",
-     "aus": "≥ 15 %"
-    }
+   "teil": [],
+   "blind": [
+    "10 m und 100 m ≥ 15 % „Foto“"
    ]
   },
   {
@@ -10994,11 +10566,8 @@
    "hash": "df6f67e54ad6",
    "richter": "Bildpaar Labor ↔ Welt gleiche Kamera: kein Unterschied",
    "woerter": [],
-   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
-   "teil": [],
-   "blind": [
-    "Bildpaar Labor ↔ Welt gleiche Kamera: kein Unterschied"
-   ]
+   "grund": "„Bildpaar Labor ↔ Welt gleiche Kamera: kein Unterschied“ nennt kein Maß",
+   "teil": []
   },
   {
    "leiter": "mensch.bau.bauen",
@@ -11182,45 +10751,9 @@
   },
   {
    "leiter": "mensch.fahrzeug.form",
-   "n": 3,
-   "heute": 2,
-   "naechste": true,
-   "hash": "09916c2491d2",
-   "richter": "Floß sinkt/schwimmt, Gleiter fällt/fliegt an der Formel-Grenze ± 15 %",
-   "woerter": [],
-   "grund": "„Floß sinkt/schwimmt“ nennt kein Maß",
-   "teil": [
-    {
-     "wort": "faellt_fliegt_formel_grenze_abw_pct",
-     "richtung": "≤",
-     "soll": 15,
-     "einheit": "%",
-     "aus": "± 15 %"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.fahrzeug.form",
-   "n": 4,
-   "heute": 2,
-   "naechste": false,
-   "hash": "8fafef53dce2",
-   "richter": "≥ 90 % erfüllen die Aufgabe im Spiel",
-   "woerter": [
-    {
-     "wort": "erfuellen_aufgabe_spiel_pct",
-     "richtung": "≥",
-     "soll": 90,
-     "einheit": "%",
-     "aus": "≥ 90 %"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.fahrzeug.form",
    "n": 5,
-   "heute": 2,
-   "naechste": false,
+   "heute": 4,
+   "naechste": true,
    "hash": "c7fb379b447d",
    "richter": "≥ 95 % bestehen den Physik-Test; ohne Metall kein Metall 100 %",
    "woerter": [],
@@ -11238,7 +10771,7 @@
   {
    "leiter": "mensch.fahrzeug.form",
    "n": 6,
-   "heute": 2,
+   "heute": 4,
    "naechste": false,
    "hash": "570f747b146f",
    "richter": "Leistung je Masse steigt; Ahnen im Nachfahren erkannt ≥ 70 %",
@@ -11256,43 +10789,12 @@
   },
   {
    "leiter": "mensch.fahrzeug.gestalt",
-   "n": 1,
-   "heute": 0,
-   "naechste": true,
-   "hash": "64c1339e6342",
-   "richter": "≥ 90 % erkannt",
-   "woerter": [
-    {
-     "wort": "erkannt_pct",
-     "richtung": "≥",
-     "soll": 90,
-     "einheit": "%",
-     "aus": "≥ 90 %"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.fahrzeug.gestalt",
    "n": 2,
-   "heute": 0,
-   "naechste": false,
+   "heute": 1,
+   "naechste": true,
    "hash": "ebc3cf6e6fdf",
    "richter": "Epoche ± 1 Jh. ≥ 70 %; Silhouette gegen Museumsfoto IoU ≥ 0,7",
    "woerter": [
-    {
-     "wort": "epoche_abw",
-     "richtung": "≤",
-     "soll": 1,
-     "einheit": "zahl",
-     "aus": "± 1"
-    },
-    {
-     "wort": "jh_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
-    },
     {
      "wort": "silhouette_museumsfoto_iou",
      "richtung": "≥",
@@ -11300,36 +10802,15 @@
      "einheit": "zahl",
      "aus": "≥ 0,7"
     }
-   ]
-  },
-  {
-   "leiter": "mensch.fahrzeug.gestalt",
-   "n": 3,
-   "heute": 0,
-   "naechste": false,
-   "hash": "c7384c8284ae",
-   "richter": "glaubhaft ≥ 90 %, Kultur ≥ 60 %",
-   "woerter": [
-    {
-     "wort": "glaubhaft_pct",
-     "richtung": "≥",
-     "soll": 90,
-     "einheit": "%",
-     "aus": "≥ 90 %"
-    },
-    {
-     "wort": "kultur_pct",
-     "richtung": "≥",
-     "soll": 60,
-     "einheit": "%",
-     "aus": "≥ 60 %"
-    }
+   ],
+   "blind": [
+    "Epoche ± 1 Jh. ≥ 70 %"
    ]
   },
   {
    "leiter": "mensch.fahrzeug.gestalt",
    "n": 4,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "fcba665acf50",
    "richter": "keine zwei gleich; Alter ± 10 J ≥ 60 %",
@@ -11348,7 +10829,7 @@
   {
    "leiter": "mensch.fahrzeug.gestalt",
    "n": 5,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "1b541ce1d024",
    "richter": "„nicht von der Erde“ ≥ 80 %; passen zum Leib ≥ 90 %",
@@ -11372,11 +10853,18 @@
   {
    "leiter": "mensch.fahrzeug.gestalt",
    "n": 6,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "ecc9a4adf558",
    "richter": "zwischen ≥ 95 % unterscheidbar, innerhalb Familie ≥ 80 %",
    "woerter": [
+    {
+     "wort": "zwischen_pct",
+     "richtung": "≥",
+     "soll": 95,
+     "einheit": "%",
+     "aus": "≥ 95 %"
+    },
     {
      "wort": "innerhalb_familie_pct",
      "richtung": "≥",
@@ -11384,9 +10872,6 @@
      "einheit": "%",
      "aus": "≥ 80 %"
     }
-   ],
-   "blind": [
-    "zwischen ≥ 95 % unterscheidbar"
    ]
   },
   {
@@ -11657,23 +11142,6 @@
   },
   {
    "leiter": "mensch.nahrung.flur",
-   "n": 6,
-   "heute": 1,
-   "naechste": false,
-   "hash": "d222f68dd081",
-   "richter": "100 Zufallslandungen plausibel ≥ 90 %",
-   "woerter": [
-    {
-     "wort": "zufallslandungen_plausibel_pct",
-     "richtung": "≥",
-     "soll": 90,
-     "einheit": "%",
-     "aus": "≥ 90 %"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.nahrung.flur",
    "n": 7,
    "heute": 1,
    "naechste": false,
@@ -11939,30 +11407,6 @@
    ]
   },
   {
-   "leiter": "mensch.nahrung.erdbau",
-   "n": 6,
-   "heute": 2,
-   "naechste": false,
-   "hash": "cc4b5974a147",
-   "richter": "Jahr 0/1000: ≥ 1 % Land umgeformt, plausibel ≥ 90 %",
-   "woerter": [
-    {
-     "wort": "land_umgeformt_pct",
-     "richtung": "≥",
-     "soll": 1,
-     "einheit": "%",
-     "aus": "≥ 1 %"
-    },
-    {
-     "wort": "plausibel_pct",
-     "richtung": "≥",
-     "soll": 90,
-     "einheit": "%",
-     "aus": "≥ 90 %"
-    }
-   ]
-  },
-  {
    "leiter": "mensch.nahrung.strom",
    "n": 2,
    "heute": 1,
@@ -12189,19 +11633,15 @@
    "richter": "Werkstatt gegen Foto „echt“ ≥ 70 %; H ≥ 10²",
    "woerter": [
     {
-     "wort": "werkstatt_foto_echt_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
-    },
-    {
      "wort": "h",
      "richtung": "≥",
      "soll": 10,
      "einheit": "zahl",
      "aus": "≥ 10"
     }
+   ],
+   "blind": [
+    "Werkstatt gegen Foto „echt“ ≥ 70 %"
    ]
   },
   {
@@ -12220,23 +11660,6 @@
      "soll": 10,
      "einheit": "zahl",
      "aus": "≥ 10"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.wirtschaft.stoffstrom",
-   "n": 6,
-   "heute": 1,
-   "naechste": false,
-   "hash": "eee0826f3fa8",
-   "richter": "100 Saaten × 10 Epochen: Warenkörbe plausibel ≥ 95 %",
-   "woerter": [
-    {
-     "wort": "warenkoerbe_plausibel_pct",
-     "richtung": "≥",
-     "soll": 95,
-     "einheit": "%",
-     "aus": "≥ 95 %"
     }
    ]
   },
@@ -12503,9 +11926,7 @@
    "naechste": false,
    "hash": "b1ff228e268f",
    "richter": "Hafenlage plausibel 100 %; Schiffe beladen ≥ 80 %",
-   "woerter": [],
-   "grund": "„Hafenlage plausibel 100 %“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
+   "woerter": [
     {
      "wort": "schiffe_beladen_pct",
      "richtung": "≥",
@@ -12513,6 +11934,9 @@
      "einheit": "%",
      "aus": "≥ 80 %"
     }
+   ],
+   "blind": [
+    "Hafenlage plausibel 100 %"
    ]
   },
   {
@@ -12591,33 +12015,9 @@
   },
   {
    "leiter": "mensch.wirtschaft.technik",
-   "n": 2,
-   "heute": 1,
-   "naechste": true,
-   "hash": "b25588732caa",
-   "richter": "50 Saaten: ≥ 5 plausible Pfadfolgen; Erfindungsjahre streuen ≥ 10 %",
-   "woerter": [
-    {
-     "wort": "plausible_pfadfolgen",
-     "richtung": "≥",
-     "soll": 5,
-     "einheit": "zahl",
-     "aus": "≥ 5"
-    },
-    {
-     "wort": "erfindungsjahre_streuen_pct",
-     "richtung": "≥",
-     "soll": 10,
-     "einheit": "%",
-     "aus": "≥ 10 %"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.wirtschaft.technik",
    "n": 3,
-   "heute": 1,
-   "naechste": false,
+   "heute": 2,
+   "naechste": true,
    "hash": "6f246f4dd267",
    "richter": "Artefakte passen zum Pfad ≥ 80 %; H ≥ 10",
    "woerter": [
@@ -12640,7 +12040,7 @@
   {
    "leiter": "mensch.wirtschaft.technik",
    "n": 4,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "a9d48ea9ce91",
    "richter": "Ausbreitung ↔ Handelsdichte ≥ 0,6; Front 0,3–3 km/J; ≥ 60 % mehrfach erfunden",
@@ -12678,7 +12078,7 @@
   {
    "leiter": "mensch.wirtschaft.technik",
    "n": 5,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "05516f34c227",
    "richter": "≥ 10 verschiedene Pfade mit lückenloser Kette",
@@ -12695,7 +12095,7 @@
   {
    "leiter": "mensch.wirtschaft.technik",
    "n": 6,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "98cda769bf96",
    "richter": "0 Werkzeuge ohne Vorgänger; Ort wiedererkannt ≥ 80 %",
@@ -12706,16 +12106,20 @@
      "soll": 0,
      "einheit": "zahl",
      "aus": "0 Werkzeuge"
+    },
+    {
+     "wort": "ort_wiedererkannt_pct",
+     "richtung": "≥",
+     "soll": 80,
+     "einheit": "%",
+     "aus": "≥ 80 %"
     }
-   ],
-   "blind": [
-    "Ort wiedererkannt ≥ 80 %"
    ]
   },
   {
    "leiter": "mensch.wirtschaft.technik",
    "n": 7,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "a509af2fc2ee",
    "richter": "„folgt aus Stoffen“ ≥ 80 % UND „nicht unsere Geschichte“ ≥ 80 %",
@@ -12946,14 +12350,10 @@
      "soll": 0.6,
      "einheit": "zahl",
      "aus": "≥ 0,6"
-    },
-    {
-     "wort": "sitz_macht_vogelschau_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
     }
+   ],
+   "blind": [
+    "Sitz der Macht aus der Vogelschau ≥ 70 %"
    ]
   },
   {
@@ -12982,13 +12382,6 @@
    "richter": "Gini der Wohnfläche im archäologischen Band; arm/reich erkannt ≥ 80 %",
    "woerter": [
     {
-     "wort": "arm_reich_erkannt_pct",
-     "richtung": "≥",
-     "soll": 80,
-     "einheit": "%",
-     "aus": "≥ 80 %"
-    },
-    {
      "wort": "gini_wohnflaeche_min",
      "richtung": "≥",
      "soll": 0.12,
@@ -13002,25 +12395,9 @@
      "einheit": "zahl",
      "aus": "Gini der Wohnfläche im archäologischen Band"
     }
-   ]
-  },
-  {
-   "leiter": "mensch.macht.stand",
-   "n": 2,
-   "heute": 0,
-   "naechste": false,
-   "hash": "f3e70e90a561",
-   "richter": "Segregation im Band; Stand aus dem Nah-Bild ≥ 80 %",
-   "woerter": [],
-   "grund": "„Segregation im Band“ nennt kein Maß",
-   "teil": [
-    {
-     "wort": "stand_nah_bild_pct",
-     "richtung": "≥",
-     "soll": 80,
-     "einheit": "%",
-     "aus": "≥ 80 %"
-    }
+   ],
+   "blind": [
+    "arm/reich erkannt ≥ 80 %"
    ]
   },
   {
@@ -13597,33 +12974,10 @@
      "soll": 25,
      "einheit": "%",
      "aus": "± 25 %"
-    },
-    {
-     "wort": "nennen_gewerbe_pct",
-     "richtung": "≥",
-     "soll": 90,
-     "einheit": "%",
-     "aus": "≥ 90 %"
     }
-   ]
-  },
-  {
-   "leiter": "mensch.kultur.schrift",
-   "n": 5,
-   "heute": 1,
-   "naechste": false,
-   "hash": "c1bd3a579384",
-   "richter": "N = 100: Typus, Träger, Epoche plausibel ≥ 85 %",
-   "woerter": [],
-   "grund": "„N = 100: Typus“ nennt keinen Vergleich (≤ ≥ ± a–b) · „Träger“ nennt kein Maß",
-   "teil": [
-    {
-     "wort": "epoche_plausibel_pct",
-     "richtung": "≥",
-     "soll": 85,
-     "einheit": "%",
-     "aus": "≥ 85 %"
-    }
+   ],
+   "blind": [
+    "≥ 90 % nennen das Gewerbe"
    ]
   },
   {
@@ -13765,30 +13119,6 @@
   },
   {
    "leiter": "mensch.kultur.gestalt",
-   "n": 2,
-   "heute": 0,
-   "naechste": false,
-   "hash": "b426c4455142",
-   "richter": "Saat-Probe: getrennt ≥ 80 %, plausibel ≥ 90 %",
-   "woerter": [
-    {
-     "wort": "getrennt_pct",
-     "richtung": "≥",
-     "soll": 80,
-     "einheit": "%",
-     "aus": "≥ 80 %"
-    },
-    {
-     "wort": "plausibel_pct",
-     "richtung": "≥",
-     "soll": 90,
-     "einheit": "%",
-     "aus": "≥ 90 %"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.kultur.gestalt",
    "n": 4,
    "heute": 0,
    "naechste": false,
@@ -13820,19 +13150,15 @@
    "richter": "100 (Ort, Jahr): plausibel ≥ 85 %; Foto-Verwechslung ≥ 40 %",
    "woerter": [
     {
-     "wort": "plausibel_pct",
-     "richtung": "≥",
-     "soll": 85,
-     "einheit": "%",
-     "aus": "≥ 85 %"
-    },
-    {
      "wort": "foto_verwechslung_pct",
      "richtung": "≥",
      "soll": 40,
      "einheit": "%",
      "aus": "≥ 40 %"
     }
+   ],
+   "blind": [
+    "100 (Ort, Jahr): plausibel ≥ 85 %"
    ]
   },
   {
@@ -14433,23 +13759,16 @@
    "richter": "60 Halte: Blind-Datierung, Fehler ≤ 10 % der Spanne bei ≥ 80 %; Nachbar-Halte im Bildpaar unterscheidbar ≥ 70 %",
    "woerter": [
     {
-     "wort": "fehler_pct",
-     "richtung": "≤",
-     "soll": 10,
-     "einheit": "%",
-     "aus": "≤ 10 %"
-    },
-    {
-     "wort": "spanne_pct",
+     "wort": "nachbar_halte_bildpaar_unterscheidbar_pct",
      "richtung": "≥",
-     "soll": 80,
+     "soll": 70,
      "einheit": "%",
-     "aus": "≥ 80 %"
+     "aus": "≥ 70 %"
     }
    ],
    "blind": [
     "60 Halte: Blind-Datierung",
-    "Nachbar-Halte im Bildpaar unterscheidbar ≥ 70 %"
+    "Fehler ≤ 10 % der Spanne bei ≥ 80 %"
    ]
   },
   {
@@ -14939,6 +14258,26 @@
      "einheit": "zahl",
      "aus": "≥ 0,5"
     }
+   ]
+  },
+  {
+   "leiter": "mensch.zeit.erde",
+   "n": 5,
+   "heute": 0,
+   "naechste": false,
+   "hash": "58dda1f0ea45",
+   "richter": "1 000 (Ort, Jahr): 2AFC gegen datierte Bildquellen ≤ 70 %; das Fach-Panel findet ≤ 1 Anachronismus je 10 Bilder",
+   "woerter": [
+    {
+     "wort": "fach_panel_findet",
+     "richtung": "≤",
+     "soll": 1,
+     "einheit": "zahl",
+     "aus": "≤ 1"
+    }
+   ],
+   "blind": [
+    "1 000 (Ort, Jahr): 2AFC gegen datierte Bildquellen ≤ 70 %"
    ]
   },
   {
@@ -15532,26 +14871,6 @@
   },
   {
    "leiter": "erleben.spieler.hand",
-   "n": 2,
-   "heute": 0,
-   "naechste": false,
-   "hash": "5b1f3ff66d74",
-   "richter": "N = 20 Zufallspaare (Werkzeug × Stoff): Blindurteil Ergebnisbild gegen Real-Foto, Anteil plausibel ≥ 0,8",
-   "woerter": [
-    {
-     "wort": "anteil_plausibel",
-     "richtung": "≥",
-     "soll": 0.8,
-     "einheit": "zahl",
-     "aus": "≥ 0,8"
-    }
-   ],
-   "blind": [
-    "N = 20 Zufallspaare (Werkzeug × Stoff): Blindurteil Ergebnisbild gegen Real-Foto"
-   ]
-  },
-  {
-   "leiter": "erleben.spieler.hand",
    "n": 3,
    "heute": 0,
    "naechste": false,
@@ -15585,40 +14904,6 @@
      "soll": 5,
      "einheit": "zahl",
      "aus": "≥ 5"
-    }
-   ]
-  },
-  {
-   "leiter": "erleben.spieler.hand",
-   "n": 5,
-   "heute": 0,
-   "naechste": false,
-   "hash": "337b71bbb93e",
-   "richter": "N = 200 (Saat, Epoche, Werkzeug, Stoff): Anteil benutzbar mit plausibler Wirkung ≥ 0,8",
-   "woerter": [
-    {
-     "wort": "anteil_benutzbar_plausibler_wirkung",
-     "richtung": "≥",
-     "soll": 0.8,
-     "einheit": "zahl",
-     "aus": "≥ 0,8"
-    }
-   ]
-  },
-  {
-   "leiter": "erleben.spieler.hand",
-   "n": 6,
-   "heute": 0,
-   "naechste": false,
-   "hash": "53f93fd9a211",
-   "richter": "N = 1 000 (Saat, Art, Glied, Stoff, Tätigkeit): Anteil plausibler Wirkung ≥ 0,8",
-   "woerter": [
-    {
-     "wort": "anteil_plausibler_wirkung",
-     "richtung": "≥",
-     "soll": 0.8,
-     "einheit": "zahl",
-     "aus": "≥ 0,8"
     }
    ]
   },
@@ -15909,7 +15194,9 @@
    "naechste": false,
    "hash": "273722ce726c",
    "richter": "Bildpaar vor/nach gegen paläogeografische Rekonstruktion; Stadt an Zufallsdatum betretbar ≤ 5 s",
-   "woerter": [
+   "woerter": [],
+   "grund": "„Bildpaar vor/nach gegen paläogeografische Rekonstruktion“ nennt kein Maß",
+   "teil": [
     {
      "wort": "stadt_zufallsdatum_betretbar_s",
      "richtung": "≤",
@@ -15917,9 +15204,6 @@
      "einheit": "s",
      "aus": "≤ 5 s"
     }
-   ],
-   "blind": [
-    "Bildpaar vor/nach gegen paläogeografische Rekonstruktion"
    ]
   },
   {
@@ -15949,7 +15233,7 @@
    "hash": "bc4f64412172",
    "richter": "N = 100 (Planet, Datum): Ankunft ≤ 5 s; Gleiten über 21 Dekaden ohne Ladebild; zweimal gesprungen = dieselbe Welt (Bild-Diff ≤ 1 %); an 8 Stich-Dekaden Bildvergleich gegen Referenz der Skala; am frühesten Halt ein Himmel ohne Sterne, dann die ersten",
    "woerter": [],
-   "grund": "„Gleiten über 21 Dekaden ohne Ladebild“ nennt keinen Vergleich (≤ ≥ ± a–b) · „am frühesten Halt ein Himmel ohne Sterne“ nennt kein Maß · „dann die ersten“ nennt kein Maß",
+   "grund": "„Gleiten über 21 Dekaden ohne Ladebild“ nennt keinen Vergleich (≤ ≥ ± a–b) · „an 8 Stich-Dekaden Bildvergleich gegen Referenz der Skala“ nennt keinen Vergleich (≤ ≥ ± a–b) · „am frühesten Halt ein Himmel ohne Sterne“ nennt kein Maß · „dann die ersten“ nennt kein Maß",
    "teil": [
     {
      "wort": "ankunft_s",
@@ -15965,9 +15249,6 @@
      "einheit": "%",
      "aus": "≤ 1 %"
     }
-   ],
-   "blind": [
-    "an 8 Stich-Dekaden Bildvergleich gegen Referenz der Skala"
    ]
   },
   {
@@ -16119,7 +15400,9 @@
    "naechste": true,
    "hash": "4c7ce84a986e",
    "richter": "10 min als Fluss: der Weg ist die Gefälle-Linie der Welt (Abweichung ≤ 5 %); ein Eingriff des Spielers (Lauf verlegen) ändert das Ufer im Bildpaar",
-   "woerter": [
+   "woerter": [],
+   "grund": "„ein Eingriff des Spielers (Lauf verlegen) ändert das Ufer im Bildpaar“ nennt kein Maß",
+   "teil": [
     {
      "wort": "abweichung_pct",
      "richtung": "≤",
@@ -16127,9 +15410,6 @@
      "einheit": "%",
      "aus": "≤ 5 %"
     }
-   ],
-   "blind": [
-    "ein Eingriff des Spielers (Lauf verlegen) ändert das Ufer im Bildpaar"
    ]
   },
   {
@@ -16139,9 +15419,7 @@
    "naechste": false,
    "hash": "967a755720f9",
    "richter": "10 Maschinen-Rollen: je ≥ 3 arteigene Verben; Sicht aus den Sensoren der Maschine, das Blind-Panel erkennt die Bauart ≥ 70 %",
-   "woerter": [],
-   "grund": "„Sicht aus den Sensoren der Maschine“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
      "wort": "arteigene_verben",
      "richtung": "≥",
@@ -16151,6 +15429,7 @@
     }
    ],
    "blind": [
+    "Sicht aus den Sensoren der Maschine",
     "das Blind-Panel erkennt die Bauart ≥ 70 %"
    ]
   },
@@ -16301,11 +15580,8 @@
    "hash": "949d95993c61",
    "richter": "Konstruktions-Prüfsatz richtig geurteilt mit sichtbarer Folge, Klicks und Zeit am Ereignis-Strom, beide Geräte; Bildvergleich Studio ↔ Welt im Band",
    "woerter": [],
-   "grund": "„Konstruktions-Prüfsatz richtig geurteilt mit sichtbarer Folge“ nennt kein Maß · „Klicks und Zeit am Ereignis-Strom“ nennt kein Maß",
-   "teil": [],
-   "blind": [
-    "Bildvergleich Studio ↔ Welt im Band"
-   ]
+   "grund": "„Konstruktions-Prüfsatz richtig geurteilt mit sichtbarer Folge“ nennt kein Maß · „Klicks und Zeit am Ereignis-Strom“ nennt kein Maß · „Bildvergleich Studio ↔ Welt im Band“ nennt kein Maß",
+   "teil": []
   },
   {
    "leiter": "erleben.schoepfen.hebel",
@@ -16394,7 +15670,9 @@
    "naechste": false,
    "hash": "a792a95bc286",
    "richter": "100 Eingriffe: Folgebild nach 10⁷ Spieljahren gehorcht dem Erd-Muster (Gebirge an Nähten, Wüsten an Wendekreisen) ≥ 80 %; Bildpaar am selben Ego-Ort",
-   "woerter": [
+   "woerter": [],
+   "grund": "„Bildpaar am selben Ego-Ort“ nennt kein Maß",
+   "teil": [
     {
      "wort": "gebirge_naehten_wuesten_wendekreisen_pct",
      "richtung": "≥",
@@ -16402,9 +15680,6 @@
      "einheit": "%",
      "aus": "≥ 80 %"
     }
-   ],
-   "blind": [
-    "Bildpaar am selben Ego-Ort"
    ]
   },
   {
@@ -16485,14 +15760,10 @@
      "soll": 80,
      "einheit": "%",
      "aus": "≥ 80 %"
-    },
-    {
-     "wort": "turmblick_luftbild_megastadt_pct",
-     "richtung": "≥",
-     "soll": 50,
-     "einheit": "%",
-     "aus": "≥ 50 %"
     }
+   ],
+   "blind": [
+    "Turmblick gegen Luftbild einer Megastadt ≥ 50 % „echt\""
    ]
   },
   {
@@ -16524,45 +15795,6 @@
    "woerter": [],
    "grund": "„Regel im Spiel geschrieben → Wirkung im Bild bei A und B“ nennt kein Maß",
    "teil": []
-  },
-  {
-   "leiter": "erleben.schoepfen.gesetz",
-   "n": 2,
-   "heute": 0,
-   "naechste": false,
-   "hash": "f927cd05a3f2",
-   "richter": "100 Saaten: ≥ 80 % plausible Werke; Blindvergleich gegen Studio-Werke derselben Gattung ≤ 60 % Trefferquote",
-   "woerter": [
-    {
-     "wort": "plausible_werke_pct",
-     "richtung": "≥",
-     "soll": 80,
-     "einheit": "%",
-     "aus": "≥ 80 %"
-    }
-   ],
-   "blind": [
-    "Blindvergleich gegen Studio-Werke derselben Gattung ≤ 60 % Trefferquote"
-   ]
-  },
-  {
-   "leiter": "erleben.schoepfen.gesetz",
-   "n": 3,
-   "heute": 0,
-   "naechste": false,
-   "hash": "dd2f832f507a",
-   "richter": "100 Erfindungssätze × 100 Saaten: Anteil plausibler UND vom Bestand verschiedener Werke ≥ 70 %",
-   "woerter": [],
-   "grund": "„100 Erfindungssätze × 100 Saaten: Anteil plausibler“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
-    {
-     "wort": "bestand_verschiedener_werke_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
-    }
-   ]
   },
   {
    "leiter": "erleben.schoepfen.gesetz",
@@ -16719,11 +15951,8 @@
    "hash": "3acb4fbe7414",
    "richter": "B (anderes Gerät, Speicher leer) sieht das Werk; Bildpaar A ↔ B gleich ± Rauschen",
    "woerter": [],
-   "grund": "„B (anderes Gerät, Speicher leer) sieht das Werk“ nennt kein Maß",
-   "teil": [],
-   "blind": [
-    "Bildpaar A ↔ B gleich ± Rauschen"
-   ]
+   "grund": "„B (anderes Gerät, Speicher leer) sieht das Werk“ nennt kein Maß · „Bildpaar A ↔ B gleich ± Rauschen“ nennt kein Maß",
+   "teil": []
   },
   {
    "leiter": "erleben.schoepfen.teilen",
@@ -16759,26 +15988,6 @@
      "einheit": "%",
      "aus": "≥ 80 %"
     }
-   ]
-  },
-  {
-   "leiter": "erleben.schoepfen.teilen",
-   "n": 5,
-   "heute": 1,
-   "naechste": false,
-   "hash": "d3d6452a284d",
-   "richter": "1 000 Zufallsfusionen: spielbar ≥ 90 %, im Blindurteil von beiden Eltern verschieden ≥ 70 %",
-   "woerter": [
-    {
-     "wort": "spielbar_pct",
-     "richtung": "≥",
-     "soll": 90,
-     "einheit": "%",
-     "aus": "≥ 90 %"
-    }
-   ],
-   "blind": [
-    "im Blindurteil von beiden Eltern verschieden ≥ 70 %"
    ]
   },
   {
@@ -16890,10 +16099,11 @@
    "hash": "afbf08c9060b",
    "richter": "Blind-Spieler (nur Bild und Eingabe) nennt nach 60 min ≥ 1 Ziel, die Prüfung gegen den Zustand bestätigt es",
    "woerter": [],
-   "grund": "„die Prüfung gegen den Zustand bestätigt es“ nennt kein Maß",
+   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
    "teil": [],
    "blind": [
-    "Blind-Spieler (nur Bild und Eingabe) nennt nach 60 min ≥ 1 Ziel"
+    "Blind-Spieler (nur Bild und Eingabe) nennt nach 60 min ≥ 1 Ziel",
+    "die Prüfung gegen den Zustand bestätigt es"
    ]
   },
   {
@@ -16905,15 +16115,19 @@
    "richter": "10 Saaten: ≥ 10 unterscheidbare Ziel-Arten; Arten je Ort steigen mit den Domänen dort ρ ≥ 0,6",
    "woerter": [
     {
+     "wort": "unterscheidbare_ziel_arten",
+     "richtung": "≥",
+     "soll": 10,
+     "einheit": "zahl",
+     "aus": "≥ 10"
+    },
+    {
      "wort": "steigen_domaenen_dort_rho",
      "richtung": "≥",
      "soll": 0.6,
      "einheit": "zahl",
      "aus": "≥ 0,6"
     }
-   ],
-   "blind": [
-    "10 Saaten: ≥ 10 unterscheidbare Ziel-Arten"
    ]
   },
   {
@@ -16933,26 +16147,6 @@
      "einheit": "%",
      "aus": "≥ 30 %"
     }
-   ]
-  },
-  {
-   "leiter": "erleben.sinn.ziele",
-   "n": 5,
-   "heute": 1,
-   "naechste": false,
-   "hash": "4046b5a7e5fe",
-   "richter": "Blind-Paarvergleich: 100 Welt-Ziele gegen 100 Quests eines AAA-Titels, Präferenz ≥ 50 %",
-   "woerter": [
-    {
-     "wort": "praeferenz_pct",
-     "richtung": "≥",
-     "soll": 50,
-     "einheit": "%",
-     "aus": "≥ 50 %"
-    }
-   ],
-   "blind": [
-    "Blind-Paarvergleich: 100 Welt-Ziele gegen 100 Quests eines AAA-Titels"
    ]
   },
   {
@@ -16999,11 +16193,50 @@
    "naechste": true,
    "hash": "e32eba0d3414",
    "richter": "20 Zufallszeilen des Tagebuchs: der Spieler geht zum genannten Ort und findet die Spur der Tat im Bild (Bildpaar gegen dieselbe Saat ohne die Tat) ≥ 95 %",
+   "woerter": [
+    {
+     "wort": "bildpaar_dieselbe_saat_tat_pct",
+     "richtung": "≥",
+     "soll": 95,
+     "einheit": "%",
+     "aus": "≥ 95 %"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.sinn.legenden",
+   "n": 2,
+   "heute": 0,
+   "naechste": false,
+   "hash": "ac27aa450d00",
+   "richter": "„Was hast du gesehen?\" an 20 Zeugen: Faktentreue ≥ 95 %",
+   "woerter": [
+    {
+     "wort": "faktentreue_pct",
+     "richtung": "≥",
+     "soll": 95,
+     "einheit": "%",
+     "aus": "≥ 95 %"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.sinn.legenden",
+   "n": 3,
+   "heute": 0,
+   "naechste": false,
+   "hash": "17ef2c7ad7c8",
+   "richter": "Zeugen 1., 2., 3. Hand: Kern-Treue (Wer, Was, Wo) ≥ 90 %, Detail-Treue fällt monoton",
    "woerter": [],
-   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
-   "teil": [],
-   "blind": [
-    "20 Zufallszeilen des Tagebuchs: der Spieler geht zum genannten Ort und findet die Spur der Tat im Bild (Bildpaar gegen dieselbe Saat ohne die Tat) ≥ 95 %"
+   "grund": "„Detail-Treue fällt monoton“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "treue_wer_was_wo_pct",
+     "richtung": "≥",
+     "soll": 90,
+     "einheit": "%",
+     "aus": "≥ 90 %"
+    }
    ]
   },
   {
@@ -17068,9 +16301,14 @@
    "richter": "20 Zeugen: ≥ 80 % nennen Ort und Täter; der Täter tritt sichtbar anders auf",
    "woerter": [],
    "grund": "„der Täter tritt sichtbar anders auf“ nennt kein Maß",
-   "teil": [],
-   "blind": [
-    "20 Zeugen: ≥ 80 % nennen Ort und Täter"
+   "teil": [
+    {
+     "wort": "nennen_ort_taeter_pct",
+     "richtung": "≥",
+     "soll": 80,
+     "einheit": "%",
+     "aus": "≥ 80 %"
+    }
    ]
   },
   {
@@ -17133,25 +16371,6 @@
    "woerter": [
     {
      "wort": "funde_ursache_ereignis_graph_pct",
-     "richtung": "≥",
-     "soll": 80,
-     "einheit": "%",
-     "aus": "≥ 80 %"
-    }
-   ]
-  },
-  {
-   "leiter": "erleben.sinn.entdeckung",
-   "n": 5,
-   "heute": 0,
-   "naechste": false,
-   "hash": "2acc06e04db1",
-   "richter": "Grabung: Schichtbild gegen Referenz der Epoche, Plausibilität ≥ 80 %",
-   "woerter": [],
-   "grund": "„Grabung: Schichtbild gegen Referenz der Epoche“ nennt kein Maß",
-   "teil": [
-    {
-     "wort": "plausibilitaet_pct",
      "richtung": "≥",
      "soll": 80,
      "einheit": "%",
@@ -17498,9 +16717,7 @@
    "naechste": false,
    "hash": "c9ff1e280d76",
    "richter": "Schätzfrage „wie viele verschiedene Arten, Gesichter, Häuser?“: Median im Faktor 3 der gezählten Zahl; „wiederholt sich“ ≤ 20 %",
-   "woerter": [],
-   "grund": "„Schätzfrage „wie viele verschiedene Arten“ nennt kein Maß · „Gesichter“ nennt kein Maß · „Häuser?“: Median im Faktor 3 der gezählten Zahl“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
+   "woerter": [
     {
      "wort": "wiederholt_sich_pct",
      "richtung": "≤",
@@ -17508,6 +16725,11 @@
      "einheit": "%",
      "aus": "≤ 20 %"
     }
+   ],
+   "blind": [
+    "Schätzfrage „wie viele verschiedene Arten",
+    "Gesichter",
+    "Häuser?“: Median im Faktor 3 der gezählten Zahl"
    ]
   },
   {
@@ -17594,23 +16816,6 @@
    ]
   },
   {
-   "leiter": "erleben.sinn.staunen",
-   "n": 7,
-   "heute": 0,
-   "naechste": false,
-   "hash": "de10f2c16104",
-   "richter": "Paarvergleich derselben Art Augenblick gegen die Vergleichstitel: Staunen-Wahl ≥ 60 % für diese Welt",
-   "woerter": [
-    {
-     "wort": "staunen_wahl_pct",
-     "richtung": "≥",
-     "soll": 60,
-     "einheit": "%",
-     "aus": "≥ 60 %"
-    }
-   ]
-  },
-  {
    "leiter": "erleben.sinne.sicht",
    "n": 1,
    "heute": 0,
@@ -17619,9 +16824,21 @@
    "richter": "Bildpaar Mensch ↔ Biene an derselben Wiese: ≥ 1 Muster nur im Bienenbild (Kontrast ≥ 0,2), an Blüten, die Bienen anfliegen",
    "woerter": [],
    "grund": "„an Blüten“ nennt kein Maß · „die Bienen anfliegen“ nennt kein Maß",
-   "teil": [],
-   "blind": [
-    "Bildpaar Mensch ↔ Biene an derselben Wiese: ≥ 1 Muster nur im Bienenbild (Kontrast ≥ 0,2)"
+   "teil": [
+    {
+     "wort": "muster_bienenbild",
+     "richtung": "≥",
+     "soll": 1,
+     "einheit": "zahl",
+     "aus": "≥ 1"
+    },
+    {
+     "wort": "kontrast",
+     "richtung": "≥",
+     "soll": 0.2,
+     "einheit": "zahl",
+     "aus": "≥ 0,2"
+    }
    ]
   },
   {
@@ -18142,7 +17359,7 @@
    "hash": "db4a0b5734b9",
    "richter": "Bildpaar: im passenden Sinn sichtbar, im Menschensinn nicht; Empfänger reagieren ≥ 0,8",
    "woerter": [],
-   "grund": "„im Menschensinn nicht“ nennt kein Maß",
+   "grund": "„Bildpaar: im passenden Sinn sichtbar“ nennt kein Maß · „im Menschensinn nicht“ nennt kein Maß",
    "teil": [
     {
      "wort": "empfaenger_reagieren",
@@ -18151,9 +17368,6 @@
      "einheit": "zahl",
      "aus": "≥ 0,8"
     }
-   ],
-   "blind": [
-    "Bildpaar: im passenden Sinn sichtbar"
    ]
   },
   {
@@ -18713,9 +17927,7 @@
    "naechste": false,
    "hash": "58a3bf95e215",
    "richter": "Flimmer-Anteil der Schattenkante ≤ 1 % im Gang; Wand unten/Sonnenseite ±20 % gegen Messung; Glanz nach Regen gegen Foto",
-   "woerter": [],
-   "grund": "„Glanz nach Regen gegen Foto“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
      "wort": "flimmer_anteil_schattenkante_pct",
      "richtung": "≤",
@@ -18730,6 +17942,9 @@
      "einheit": "%",
      "aus": "±20 %"
     }
+   ],
+   "blind": [
+    "Glanz nach Regen gegen Foto"
    ]
   },
   {
@@ -18827,14 +18042,10 @@
      "soll": 5,
      "einheit": "zahl",
      "aus": "≤ 5"
-    },
-    {
-     "wort": "wolkenunterseite_fotos_delta_e",
-     "richtung": "≤",
-     "soll": 10,
-     "einheit": "zahl",
-     "aus": "≤ 10"
     }
+   ],
+   "blind": [
+    "Wolkenunterseite gegen Fotos ΔE ≤ 10"
    ]
   },
   {
@@ -19244,6 +18455,26 @@
   },
   {
    "leiter": "erleben.bild.kamera",
+   "n": 5,
+   "heute": 0,
+   "naechste": false,
+   "hash": "b01029c4e423",
+   "richter": "blinde Zuschauer verstehen Stand und Entscheidung nach 5 min ≥ 80 %; Blindpaar gegen eine Fernseh-Übertragung ≤ 75 %",
+   "woerter": [
+    {
+     "wort": "blindpaar_fernseh_uebertragung_pct",
+     "richtung": "≤",
+     "soll": 75,
+     "einheit": "%",
+     "aus": "≤ 75 %"
+    }
+   ],
+   "blind": [
+    "blinde Zuschauer verstehen Stand und Entscheidung nach 5 min ≥ 80 %"
+   ]
+  },
+  {
+   "leiter": "erleben.bild.kamera",
    "n": 6,
    "heute": 0,
    "naechste": false,
@@ -19467,23 +18698,6 @@
    ]
   },
   {
-   "leiter": "erleben.klang.ereignis",
-   "n": 7,
-   "heute": 2,
-   "naechste": false,
-   "hash": "507a738d75d9",
-   "richter": "1 000 Zufallsereignisse: geeichtes Ohr „plausibel für Stoff und Medium\" ≥ 90 %",
-   "woerter": [
-    {
-     "wort": "plausibel_fuer_stoff_medium_pct",
-     "richtung": "≥",
-     "soll": 90,
-     "einheit": "%",
-     "aus": "≥ 90 %"
-    }
-   ]
-  },
-  {
    "leiter": "erleben.klang.landschaft",
    "n": 2,
    "heute": 1,
@@ -19624,15 +18838,19 @@
      "aus": "≥ 80 %"
     },
     {
+     "wort": "paare_unterscheidbar_pct",
+     "richtung": "≥",
+     "soll": 90,
+     "einheit": "%",
+     "aus": "≥ 90 %"
+    },
+    {
      "wort": "ruftonhoehe_koerpergroesse_allometrie_steigung_abw_pct",
      "richtung": "≤",
      "soll": 20,
      "einheit": "%",
      "aus": "±20 %"
     }
-   ],
-   "blind": [
-    "Paare unterscheidbar ≥ 90 %"
    ]
   },
   {
@@ -19779,10 +18997,51 @@
      "soll": 15,
      "einheit": "zahl",
      "aus": "≤ 15"
+    },
+    {
+     "wort": "paare_unterscheidbar_pct",
+     "richtung": "≥",
+     "soll": 90,
+     "einheit": "%",
+     "aus": "≥ 90 %"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.klang.musik",
+   "n": 4,
+   "heute": 0,
+   "naechste": false,
+   "hash": "8d801b9a9b1c",
+   "richter": "Klassifikator ordnet den Abgriff der richtigen Hornbostel-Sachs-Familie ≥ 80 %",
+   "woerter": [
+    {
+     "wort": "richtigen_hornbostel_sachs_familie_pct",
+     "richtung": "≥",
+     "soll": 80,
+     "einheit": "%",
+     "aus": "≥ 80 %"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.klang.musik",
+   "n": 5,
+   "heute": 0,
+   "naechste": false,
+   "hash": "63c41b7eec9d",
+   "richter": "100 Kulturen: 2AFC gegen Feldaufnahmen des Musik-Korpus ≤ 75 %; Anlass blind erkannt ≥ 70 %",
+   "woerter": [
+    {
+     "wort": "anlass_blind_erkannt_pct",
+     "richtung": "≥",
+     "soll": 70,
+     "einheit": "%",
+     "aus": "≥ 70 %"
     }
    ],
    "blind": [
-    "Paare unterscheidbar ≥ 90 %"
+    "100 Kulturen: 2AFC gegen Feldaufnahmen des Musik-Korpus ≤ 75 %"
    ]
   },
   {
@@ -20131,9 +19390,7 @@
    "naechste": false,
    "hash": "f8e6bfe5b396",
    "richter": "1 m Schnee auf flachem Holzdach: Durchbiegung ±20 % gegen Balkenformel; Bruchbild-Paar je Stoff gegen Fotos, Jury „echt\" ≥ 70 %",
-   "woerter": [],
-   "grund": "„Bruchbild-Paar je Stoff gegen Fotos“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
      "wort": "durchbiegung_abw_pct",
      "richtung": "≤",
@@ -20143,6 +19400,7 @@
     }
    ],
    "blind": [
+    "Bruchbild-Paar je Stoff gegen Fotos",
     "Jury „echt\" ≥ 70 %"
    ]
   },
@@ -20635,11 +19893,14 @@
    "naechste": true,
    "hash": "5bb91f519c6f",
    "richter": "Bildpaar Eisen am See / in der Wüste nach 1 Spieljahr: Rost-Verhältnis ±30 % gegen Korrosions-Raten",
-   "woerter": [],
-   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
-   "teil": [],
-   "blind": [
-    "Bildpaar Eisen am See / in der Wüste nach 1 Spieljahr: Rost-Verhältnis ±30 % gegen Korrosions-Raten"
+   "woerter": [
+    {
+     "wort": "rost_verhaeltnis_abw_pct",
+     "richtung": "≤",
+     "soll": 30,
+     "einheit": "%",
+     "aus": "±30 %"
+    }
    ]
   },
   {
@@ -20730,18 +19991,12 @@
    "hash": "41d9b2803473",
    "richter": "Blind-Jury sieht und hört einen grauen Gegenstand fallen, brechen, brennen und benennt den Stoff ≥ 70 %",
    "woerter": [],
-   "grund": "„brechen“ nennt kein Maß",
-   "teil": [
-    {
-     "wort": "brennen_benennt_stoff_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
-    }
-   ],
+   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
+   "teil": [],
    "blind": [
-    "Blind-Jury sieht und hört einen grauen Gegenstand fallen"
+    "Blind-Jury sieht und hört einen grauen Gegenstand fallen",
+    "brechen",
+    "brennen und benennt den Stoff ≥ 70 %"
    ]
   },
   {
@@ -21146,10 +20401,14 @@
      "soll": 1.2,
      "einheit": "zahl",
      "aus": "0,8–1,2"
+    },
+    {
+     "wort": "orte_zeigen_bildpaar_benennbare_pct",
+     "richtung": "≥",
+     "soll": 50,
+     "einheit": "%",
+     "aus": "≥ 50 %"
     }
-   ],
-   "blind": [
-    "≥ 50 % der Orte zeigen im Bildpaar eine benennbare Veränderung"
    ]
   },
   {
@@ -21243,38 +20502,15 @@
    "richter": "richtiger von 10 Zufalls-Orten aus 10² ≥ 80 %; Unterschied in ≥ 3 Domänen benannt",
    "woerter": [
     {
-     "wort": "richtiger_zufalls_orten_pct",
-     "richtung": "≥",
-     "soll": 80,
-     "einheit": "%",
-     "aus": "≥ 80 %"
-    },
-    {
      "wort": "unterschied",
      "richtung": "≥",
      "soll": 3,
      "einheit": "zahl",
      "aus": "≥ 3"
     }
-   ]
-  },
-  {
-   "leiter": "same.entfaltung.vielfalt",
-   "n": 3,
-   "heute": 0,
-   "naechste": false,
-   "hash": "7b9762654759",
-   "richter": "Region ≥ 80 %; Übergangs-Bilder werden zwischen die Nachbarn eingeordnet, nie zu einer dritten",
-   "woerter": [],
-   "grund": "„Übergangs-Bilder werden zwischen die Nachbarn eingeordnet“ nennt kein Maß · „nie zu einer dritten“ nennt kein Maß",
-   "teil": [
-    {
-     "wort": "region_pct",
-     "richtung": "≥",
-     "soll": 80,
-     "einheit": "%",
-     "aus": "≥ 80 %"
-    }
+   ],
+   "blind": [
+    "richtiger von 10 Zufalls-Orten aus 10² ≥ 80 %"
    ]
   },
   {
@@ -21286,19 +20522,15 @@
    "richter": "aus einem Zufallsbild die richtige von 10 Saaten ≥ 90 %; effektive Zahl der Wahrnehmungs-Cluster über alle Bilder ≥ 10",
    "woerter": [
     {
-     "wort": "zufallsbild_richtige_saaten_pct",
-     "richtung": "≥",
-     "soll": 90,
-     "einheit": "%",
-     "aus": "≥ 90 %"
-    },
-    {
      "wort": "wahrnehmungs_cluster_ueber_bilder",
      "richtung": "≥",
      "soll": 10,
      "einheit": "zahl",
      "aus": "≥ 10"
     }
+   ],
+   "blind": [
+    "aus einem Zufallsbild die richtige von 10 Saaten ≥ 90 %"
    ]
   },
   {
@@ -21310,19 +20542,15 @@
    "richter": "richtige von 10 Zufalls-Welten aus 10² ≥ 90 %; Ursachen-Probe Rang ≥ 0,7",
    "woerter": [
     {
-     "wort": "richtige_zufalls_welten_pct",
-     "richtung": "≥",
-     "soll": 90,
-     "einheit": "%",
-     "aus": "≥ 90 %"
-    },
-    {
      "wort": "ursachen_probe_rang",
      "richtung": "≥",
      "soll": 0.7,
      "einheit": "zahl",
      "aus": "≥ 0,7"
     }
+   ],
+   "blind": [
+    "richtige von 10 Zufalls-Welten aus 10² ≥ 90 %"
    ]
   },
   {
@@ -21356,13 +20584,6 @@
    "richter": "aus einem Zufallsbild die richtige von 10 Zufalls-Saaten aus 10⁴ ≥ 95 %; Fremdwelt-Probe ganz: Ursache Rang ≥ 0,7, Gegenlauf ≥ 80 %, Neuheit ≥ 30 %",
    "woerter": [
     {
-     "wort": "zufallsbild_richtige_zufalls_saaten_pct",
-     "richtung": "≥",
-     "soll": 95,
-     "einheit": "%",
-     "aus": "≥ 95 %"
-    },
-    {
      "wort": "ursache_rang",
      "richtung": "≥",
      "soll": 0.7,
@@ -21383,6 +20604,9 @@
      "einheit": "%",
      "aus": "≥ 30 %"
     }
+   ],
+   "blind": [
+    "aus einem Zufallsbild die richtige von 10 Zufalls-Saaten aus 10⁴ ≥ 95 %"
    ]
   },
   {
@@ -21396,15 +20620,19 @@
    "grund": "„Ankunft mit ↔ ohne Taten“ nennt kein Maß",
    "teil": [
     {
+     "wort": "bildpaar_pct",
+     "richtung": "≤",
+     "soll": 1,
+     "einheit": "%",
+     "aus": "≤ 1 %"
+    },
+    {
      "wort": "median",
      "richtung": "≤",
      "soll": 100,
      "einheit": "zahl",
      "aus": "≤ 100"
     }
-   ],
-   "blind": [
-    "Bildpaar ≤ 1 %"
    ]
   },
   {
@@ -21637,25 +20865,6 @@
    ]
   },
   {
-   "leiter": "same.massstab.nahe",
-   "n": 7,
-   "heute": 0,
-   "naechste": false,
-   "hash": "b1baf14d182d",
-   "richter": "N = 100 Orte: gegen Lichtmikroskopie derselben Klasse plausibel ≥ 80 %; das Leben passt zum Biom",
-   "woerter": [],
-   "grund": "„das Leben passt zum Biom“ nennt kein Maß",
-   "teil": [
-    {
-     "wort": "lichtmikroskopie_derselben_klasse_plausibel_pct",
-     "richtung": "≥",
-     "soll": 80,
-     "einheit": "%",
-     "aus": "≥ 80 %"
-    }
-   ]
-  },
-  {
    "leiter": "same.massstab.sprung",
    "n": 1,
    "heute": 0,
@@ -21834,16 +21043,7 @@
    "naechste": false,
    "hash": "55a00da71cf6",
    "richter": "Blind-Bildvergleich gegen Angkor, Tikal, Wüstenstädte ≥ 50 % Verwechslung; Panel ordnet Klimazone ≥ 70 %; Ruinenstadt lädt ≤ 5 s",
-   "woerter": [],
-   "grund": "„Tikal“ nennt kein Maß",
-   "teil": [
-    {
-     "wort": "wuestenstaedte_pct",
-     "richtung": "≥",
-     "soll": 50,
-     "einheit": "%",
-     "aus": "≥ 50 %"
-    },
+   "woerter": [
     {
      "wort": "ruinenstadt_laedt_s",
      "richtung": "≤",
@@ -21854,6 +21054,8 @@
    ],
    "blind": [
     "Blind-Bildvergleich gegen Angkor",
+    "Tikal",
+    "Wüstenstädte ≥ 50 % Verwechslung",
     "Panel ordnet Klimazone ≥ 70 %"
    ]
   },
@@ -21925,11 +21127,14 @@
    "naechste": true,
    "hash": "4b61dfb32175",
    "richter": "Grubenwand: ≥ 3 unterscheidbare Schichten im Bild",
-   "woerter": [],
-   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
-   "teil": [],
-   "blind": [
-    "Grubenwand: ≥ 3 unterscheidbare Schichten im Bild"
+   "woerter": [
+    {
+     "wort": "unterscheidbare_schichten_bild",
+     "richtung": "≥",
+     "soll": 3,
+     "einheit": "zahl",
+     "aus": "≥ 3"
+    }
    ]
   },
   {
@@ -21977,23 +21182,6 @@
      "soll": 95,
      "einheit": "%",
      "aus": "≥ 95 %"
-    }
-   ]
-  },
-  {
-   "leiter": "same.gedaechtnis.schicht",
-   "n": 5,
-   "heute": 0,
-   "naechste": false,
-   "hash": "1ab9ce9e0e17",
-   "richter": "N = 50 Grabungen: plausible Abfolgen ≥ 90 %",
-   "woerter": [
-    {
-     "wort": "plausible_abfolgen_pct",
-     "richtung": "≥",
-     "soll": 90,
-     "einheit": "%",
-     "aus": "≥ 90 %"
     }
    ]
   },
@@ -22208,11 +21396,8 @@
    "hash": "7302bd81b523",
    "richter": "Bildpaar an 50 Punkten: Wasserspiegel um 1 m gehoben → Ufer, Schilf, Steg, Boot und Fuß folgen im Bild (100 % der Leser); Gegenlauf ohne Hebung: kein Leser bewegt sich",
    "woerter": [],
-   "grund": "„Schilf“ nennt kein Maß · „Steg“ nennt kein Maß · „Boot und Fuß folgen im Bild (100 % der Leser)“ nennt keinen Vergleich (≤ ≥ ± a–b) · „Gegenlauf ohne Hebung: kein Leser bewegt sich“ nennt kein Maß",
-   "teil": [],
-   "blind": [
-    "Bildpaar an 50 Punkten: Wasserspiegel um 1 m gehoben → Ufer"
-   ]
+   "grund": "„Bildpaar an 50 Punkten: Wasserspiegel um 1 m gehoben → Ufer“ nennt keinen Vergleich (≤ ≥ ± a–b) · „Schilf“ nennt kein Maß · „Steg“ nennt kein Maß · „Boot und Fuß folgen im Bild (100 % der Leser)“ nennt keinen Vergleich (≤ ≥ ± a–b) · „Gegenlauf ohne Hebung: kein Leser bewegt sich“ nennt kein Maß",
+   "teil": []
   },
   {
    "leiter": "planet.kopplung.siedlungslage",
@@ -22507,9 +21692,6 @@
      "einheit": "%",
      "aus": "≤ 30 %"
     }
-   ],
-   "blind": [
-    "Bildpaar Marktplatz"
    ]
   },
   {
@@ -22545,7 +21727,9 @@
    "naechste": true,
    "hash": "c10101bd1bfd",
    "richter": "klare Winternacht: Kern ≥ 2 K wärmer; Schnee taut im Kern zuerst (Bildpaar)",
-   "woerter": [
+   "woerter": [],
+   "grund": "„Schnee taut im Kern zuerst (Bildpaar)“ nennt kein Maß",
+   "teil": [
     {
      "wort": "kern",
      "richtung": "≥",
@@ -22553,9 +21737,6 @@
      "einheit": "zahl",
      "aus": "≥ 2"
     }
-   ],
-   "blind": [
-    "Schnee taut im Kern zuerst (Bildpaar)"
    ]
   },
   {
@@ -22631,9 +21812,6 @@
      "einheit": "zahl",
      "aus": "Folge tritt ein (an jeder der 20 Saaten)"
     }
-   ],
-   "blind": [
-    "Folge im Bild sichtbar (20 Saaten)"
    ]
   },
   {
@@ -22884,25 +22062,6 @@
    ]
   },
   {
-   "leiter": "leben.kopplung.leben-formt-planet",
-   "n": 5,
-   "heute": 1,
-   "naechste": false,
-   "hash": "6599bf900d93",
-   "richter": "Riffdicke gegen Akkretionsraten; Rifftyp in Draufsicht ≥ 75 % richtig",
-   "woerter": [],
-   "grund": "„Riffdicke gegen Akkretionsraten“ nennt kein Maß",
-   "teil": [
-    {
-     "wort": "rifftyp_draufsicht_pct",
-     "richtung": "≥",
-     "soll": 75,
-     "einheit": "%",
-     "aus": "≥ 75 %"
-    }
-   ]
-  },
-  {
    "leiter": "leben.kopplung.evolution-planet",
    "n": 1,
    "heute": 0,
@@ -22929,7 +22088,7 @@
    "hash": "886fd63af986",
    "richter": "Korrelation Fell ↔ Boden ≥ 0,5, ohne Selektion ≈ 0; Bildvergleich Nord ↔ Süd",
    "woerter": [],
-   "grund": "„ohne Selektion ≈ 0“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "grund": "„ohne Selektion ≈ 0“ nennt keinen Vergleich (≤ ≥ ± a–b) · „Bildvergleich Nord ↔ Süd“ nennt kein Maß",
    "teil": [
     {
      "wort": "korrelation_fell_boden",
@@ -22938,9 +22097,6 @@
      "einheit": "zahl",
      "aus": "≥ 0,5"
     }
-   ],
-   "blind": [
-    "Bildvergleich Nord ↔ Süd"
    ]
   },
   {
@@ -22958,9 +22114,6 @@
      "einheit": "zahl",
      "aus": "≥ 0,6"
     }
-   ],
-   "blind": [
-    "Bildpaar übernutzter Ort gegen daneben"
    ]
   },
   {
@@ -23015,7 +22168,9 @@
    "naechste": false,
    "hash": "53003526c07c",
    "richter": "Versorgung schließt aus der Saat-Ökologie mit Fehlbetrag ≤ 1 %; Umland mit/ohne Stadt im Bildpaar verschieden",
-   "woerter": [
+   "woerter": [],
+   "grund": "„Umland mit/ohne Stadt im Bildpaar verschieden“ nennt kein Maß",
+   "teil": [
     {
      "wort": "schliesst_saat_oekologie_fehlbetrag_pct",
      "richtung": "≤",
@@ -23023,9 +22178,6 @@
      "einheit": "%",
      "aus": "≤ 1 %"
     }
-   ],
-   "blind": [
-    "Umland mit/ohne Stadt im Bildpaar verschieden"
    ]
   },
   {
@@ -23060,25 +22212,6 @@
      "soll": 5,
      "einheit": "Erd-cm",
      "aus": "± 5 cm"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.kopplung.leib",
-   "n": 6,
-   "heute": 2,
-   "naechste": false,
-   "hash": "501946a4c0f9",
-   "richter": "2 g: Statur gedrungener; Leib und Kultur kohärent ≥ 0,8",
-   "woerter": [],
-   "grund": "„2 g: Statur gedrungener“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
-    {
-     "wort": "leib_kultur_kohaerent",
-     "richtung": "≥",
-     "soll": 0.8,
-     "einheit": "zahl",
-     "aus": "≥ 0,8"
     }
    ]
   },
@@ -23144,30 +22277,6 @@
      "soll": 0.3,
      "einheit": "zahl",
      "aus": "≥ 0,3"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.kopplung.sport",
-   "n": 5,
-   "heute": 0,
-   "naechste": false,
-   "hash": "1a07d0ee8876",
-   "richter": "je Saat ≥ 1 Art mit Lebenslauf, plausibel ≥ 70 %",
-   "woerter": [
-    {
-     "wort": "saat",
-     "richtung": "≥",
-     "soll": 1,
-     "einheit": "zahl",
-     "aus": "≥ 1"
-    },
-    {
-     "wort": "plausibel_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
     }
    ]
   },
@@ -23390,25 +22499,6 @@
   },
   {
    "leiter": "mensch.kopplung.kultur",
-   "n": 6,
-   "heute": 1,
-   "naechste": false,
-   "hash": "b6da4f45ad02",
-   "richter": "1 000 Orte: Klima, Gestein, Epoche aus dem Bild ≥ 70 %",
-   "woerter": [],
-   "grund": "„1 000 Orte: Klima“ nennt keinen Vergleich (≤ ≥ ± a–b) · „Gestein“ nennt kein Maß",
-   "teil": [
-    {
-     "wort": "epoche_bild_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.kopplung.kultur",
    "n": 7,
    "heute": 1,
    "naechste": false,
@@ -23416,19 +22506,15 @@
    "richter": "Schwerkraft aus 20 Stadtbildern ≥ 70 %; gekoppelt ≥ 85 %",
    "woerter": [
     {
-     "wort": "schwerkraft_stadtbildern_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
-    },
-    {
      "wort": "gekoppelt_pct",
      "richtung": "≥",
      "soll": 85,
      "einheit": "%",
      "aus": "≥ 85 %"
     }
+   ],
+   "blind": [
+    "Schwerkraft aus 20 Stadtbildern ≥ 70 %"
    ]
   },
   {
@@ -23538,9 +22624,6 @@
      "einheit": "zahl",
      "aus": "Jungwuchs dünner (mit ÷ ohne Wölfe nach 6 Spielstunden, je Saat)"
     }
-   ],
-   "blind": [
-    "Bildpaar am selben Ort mit/ohne Wölfe nach 6 Spielstunden: Jungwuchs sichtbar dünner über ≥ 8 Saaten"
    ]
   },
   {
@@ -23593,20 +22676,18 @@
   },
   {
    "leiter": "erleben.kopplung.emergenz",
-   "n": 6,
+   "n": 4,
    "heute": 0,
    "naechste": false,
-   "hash": "c2b2698db7da",
-   "richter": "N = 100 Saaten: plausible Geschichten ≥ 90 % (Gutachter), am Ort im Bild nachgeprüft",
-   "woerter": [],
-   "grund": "„am Ort im Bild nachgeprüft“ nennt kein Maß",
-   "teil": [
+   "hash": "1ae638d56f78",
+   "richter": "Bildpaar vor/nach: ≥ 10² Bewohner an anderem Ort oder in anderer Rolle",
+   "woerter": [
     {
-     "wort": "plausible_geschichten_pct",
+     "wort": "bewohner_anderem_ort_anderer",
      "richtung": "≥",
-     "soll": 90,
-     "einheit": "%",
-     "aus": "≥ 90 %"
+     "soll": 10,
+     "einheit": "zahl",
+     "aus": "≥ 10"
     }
    ]
   },
@@ -23677,7 +22758,9 @@
    "naechste": false,
    "hash": "493b0772ea6d",
    "richter": "Bildpaar zweier Planeten (roter/heller Stern): Vegetationsfarbe und Augenspektren unterscheiden sich gesetzmäßig, N = 20 Paare ≥ 0,8",
-   "woerter": [
+   "woerter": [],
+   "grund": "„Bildpaar zweier Planeten (roter/heller Stern): Vegetationsfarbe und Augenspektren unterscheiden sich gesetzmäßig“ nennt kein Maß",
+   "teil": [
     {
      "wort": "n",
      "richtung": "≥",
@@ -23685,9 +22768,6 @@
      "einheit": "zahl",
      "aus": "≥ 0,8"
     }
-   ],
-   "blind": [
-    "Bildpaar zweier Planeten (roter/heller Stern): Vegetationsfarbe und Augenspektren unterscheiden sich gesetzmäßig"
    ]
   },
   {
@@ -23836,11 +22916,8 @@
    "hash": "5c1e46d65669",
    "richter": "Tat von A → Bildpaar am Ort bei B zeigt dieselbe Spur",
    "woerter": [],
-   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
-   "teil": [],
-   "blind": [
-    "Tat von A → Bildpaar am Ort bei B zeigt dieselbe Spur"
-   ]
+   "grund": "„Tat von A → Bildpaar am Ort bei B zeigt dieselbe Spur“ nennt kein Maß",
+   "teil": []
   },
   {
    "leiter": "erleben.kopplung.geteilter-sinn",
@@ -23978,7 +23055,9 @@
    "naechste": false,
    "hash": "1dc1191913e1",
    "richter": "Ereigniszeit und -ort in allen drei Sichten ±1 s, ±1 % Abstand; Bildpaar Orbit ↔ Ego zeigt dieselbe Fahne",
-   "woerter": [
+   "woerter": [],
+   "grund": "„Bildpaar Orbit ↔ Ego zeigt dieselbe Fahne“ nennt kein Maß",
+   "teil": [
     {
      "wort": "ort_allen_drei_sichten_abw_s",
      "richtung": "≤",
@@ -23993,9 +23072,25 @@
      "einheit": "%",
      "aus": "±1 %"
     }
-   ],
-   "blind": [
-    "Bildpaar Orbit ↔ Ego zeigt dieselbe Fahne"
+   ]
+  },
+  {
+   "leiter": "erleben.kopplung.ein-ereignis",
+   "n": 5,
+   "heute": 1,
+   "naechste": false,
+   "hash": "978b344c9e1f",
+   "richter": "20 Zeugen nennen Ort und Zeit richtig ≥ 80 %; Spur am Ort nach 10 Jahren sichtbar; Sprung zurück zeigt das Erzählte",
+   "woerter": [],
+   "grund": "„Spur am Ort nach 10 Jahren sichtbar“ nennt keinen Vergleich (≤ ≥ ± a–b) · „Sprung zurück zeigt das Erzählte“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "nennen_ort_zeit_richtig_pct",
+     "richtung": "≥",
+     "soll": 80,
+     "einheit": "%",
+     "aus": "≥ 80 %"
+    }
    ]
   },
   {
@@ -24187,7 +23282,9 @@
    "naechste": false,
    "hash": "e80d1ab0b71d",
    "richter": "Bildpaar Delta vor ↔ nach 10 Jahren; Fläche der Änderung Orbit ↔ Boden ±10 %",
-   "woerter": [
+   "woerter": [],
+   "grund": "„Bildpaar Delta vor ↔ nach 10 Jahren“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
     {
      "wort": "flaeche_aenderung_orbit_boden_abw_pct",
      "richtung": "≤",
@@ -24195,9 +23292,6 @@
      "einheit": "%",
      "aus": "±10 %"
     }
-   ],
-   "blind": [
-    "Bildpaar Delta vor ↔ nach 10 Jahren"
    ]
   },
   {
@@ -24252,13 +23346,6 @@
    "richter": "Orbitbild vor ↔ nach 300 Jahren an 100 Saaten plausibel ≥ 90 %; Erwärmung je CO₂-Verdopplung 2–5 K",
    "woerter": [
     {
-     "wort": "orbitbild_jahren_saaten_plausibel_pct",
-     "richtung": "≥",
-     "soll": 90,
-     "einheit": "%",
-     "aus": "≥ 90 %"
-    },
-    {
      "wort": "erwaermung_co_verdopplung_min",
      "richtung": "≥",
      "soll": 2,
@@ -24271,6 +23358,28 @@
      "soll": 5,
      "einheit": "zahl",
      "aus": "2–5"
+    }
+   ],
+   "blind": [
+    "Orbitbild vor ↔ nach 300 Jahren an 100 Saaten plausibel ≥ 90 %"
+   ]
+  },
+  {
+   "leiter": "same.kopplung.aufwaerts",
+   "n": 8,
+   "heute": 1,
+   "naechste": false,
+   "hash": "ffad929daa3b",
+   "richter": "Anteil der Planeten, die sich vom Zustand ohne Zivilisation messbar unterscheiden ≥ 80 % (Bildpaar Orbit)",
+   "woerter": [],
+   "grund": "„Anteil der Planeten“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "zustand_zivilisation_messbar_unterscheiden_pct",
+     "richtung": "≥",
+     "soll": 80,
+     "einheit": "%",
+     "aus": "≥ 80 %"
     }
    ]
   },
@@ -24296,9 +23405,6 @@
      "einheit": "%",
      "aus": "Anteil ≥ 90 % (von 20 Saaten)"
     }
-   ],
-   "blind": [
-    "jedes Glied tritt im Bild ein"
    ],
    "anteil": {
     "richtung": "≥",
@@ -24398,26 +23504,9 @@
   },
   {
    "leiter": "same.kopplung.kohaerenz",
-   "n": 1,
-   "heute": 0,
-   "naechste": true,
-   "hash": "fb4a8e232ef5",
-   "richter": "100 Saaten × 50 Punkte: Wasserläufe bergab in Senke oder Meer ≥ 95 %",
-   "woerter": [
-    {
-     "wort": "wasserlaeufe_bergab_senke_meer_pct",
-     "richtung": "≥",
-     "soll": 95,
-     "einheit": "%",
-     "aus": "≥ 95 %"
-    }
-   ]
-  },
-  {
-   "leiter": "same.kopplung.kohaerenz",
    "n": 2,
-   "heute": 0,
-   "naechste": false,
+   "heute": 1,
+   "naechste": true,
    "hash": "dfc4e68ae271",
    "richter": "100 Saaten: Pflanzen-Dichte gegen Abstand zum Wasser monoton fallend in ≥ 80 %",
    "woerter": [
@@ -24433,7 +23522,7 @@
   {
    "leiter": "same.kopplung.kohaerenz",
    "n": 3,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "45e0b5af0cac",
    "richter": "Städte an Fluss/Küste/Pass ≥ 70 %; Niederschlag Luv/Lee ≥ 2:1",
@@ -24457,7 +23546,7 @@
   {
    "leiter": "same.kopplung.kohaerenz",
    "n": 4,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "7bd45b478139",
    "richter": "Straßennetz-Umweg ≤ 1,2 × günstigster Gelände-Pfad; Zipf-Steigung 0,8–1,2 bis 10⁷",
@@ -24488,7 +23577,7 @@
   {
    "leiter": "same.kopplung.kohaerenz",
    "n": 7,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "44c30a73be67",
    "richter": "1 000 Fremd-Saaten: Siedlungen mit sichtbarer Ursache (Wasser, Pass, Stoff, Schutz) ≥ 90 %",
@@ -24549,32 +23638,6 @@
      "soll": 0.7,
      "einheit": "zahl",
      "aus": "≥ 0,7"
-    }
-   ]
-  },
-  {
-   "leiter": "same.kopplung.gewalt",
-   "n": 6,
-   "heute": 0,
-   "naechste": false,
-   "hash": "32a49d23b464",
-   "richter": "100 Fremd-Planeten: Fremdwelt-Probe (R10) — Gefahr-Klasse und Rate aus Wärmefluss, Masse und Atmosphäre vorhergesagt Rang ≥ 0,7; ≥ 1 namenlose Gefahr je 10 Planeten",
-   "woerter": [],
-   "grund": "„100 Fremd-Planeten: Fremdwelt-Probe (R10) — Gefahr-Klasse und Rate aus Wärmefluss“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
-    {
-     "wort": "masse_atmosphaere_vorhergesagt_rang",
-     "richtung": "≥",
-     "soll": 0.7,
-     "einheit": "zahl",
-     "aus": "≥ 0,7"
-    },
-    {
-     "wort": "namenlose_gefahr_planeten",
-     "richtung": "≥",
-     "soll": 1,
-     "einheit": "zahl",
-     "aus": "≥ 1"
     }
    ]
   },
@@ -24654,7 +23717,9 @@
    "naechste": false,
    "hash": "9c9707d04c0e",
    "richter": "10/10 Glieder am selben Ort geändert (Bildpaar Weltkarte); Arten-Verlust 50–80 %, Erholung in 5–10 Mio. a",
-   "woerter": [
+   "woerter": [],
+   "grund": "„10/10 Glieder am selben Ort geändert (Bildpaar Weltkarte)“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
     {
      "wort": "arten_verlust_min_pct",
      "richtung": "≥",
@@ -24683,9 +23748,6 @@
      "einheit": "zahl",
      "aus": "5–10"
     }
-   ],
-   "blind": [
-    "10/10 Glieder am selben Ort geändert (Bildpaar Weltkarte)"
    ]
   },
   {
@@ -24726,11 +23788,8 @@
    "hash": "7e82520759df",
    "richter": "Bildvergleich gegen Relief-Modell; der Vulkan bricht von selbst aus",
    "woerter": [],
-   "grund": "„der Vulkan bricht von selbst aus“ nennt kein Maß",
-   "teil": [],
-   "blind": [
-    "Bildvergleich gegen Relief-Modell"
-   ]
+   "grund": "„Bildvergleich gegen Relief-Modell“ nennt kein Maß · „der Vulkan bricht von selbst aus“ nennt kein Maß",
+   "teil": []
   },
   {
    "leiter": "same.kopplung.erdsaat",
@@ -24783,6 +23842,23 @@
   },
   {
    "leiter": "same.kopplung.zeitreise",
+   "n": 4,
+   "heute": 2,
+   "naechste": false,
+   "hash": "ab58b6c6cc29",
+   "richter": "Bildpaar t₀−1 ↔ t₀+1: Werk-Pixel 0 % ↔ ≥ 95 %",
+   "woerter": [
+    {
+     "wort": "werk_pixel_pct",
+     "richtung": "≥",
+     "soll": 95,
+     "einheit": "%",
+     "aus": "≥ 95 %"
+    }
+   ]
+  },
+  {
+   "leiter": "same.kopplung.zeitreise",
    "n": 5,
    "heute": 2,
    "naechste": false,
@@ -24829,9 +23905,6 @@
      "einheit": "%",
      "aus": "Bilanz ±10 %"
     }
-   ],
-   "blind": [
-    "Bildpaar mit und ohne Eingriff an derselben Saat: Regenmenge im Zielgebiet höher"
    ]
   },
   {
@@ -24883,25 +23956,6 @@
      "soll": 20,
      "einheit": "%",
      "aus": "±20 %"
-    }
-   ]
-  },
-  {
-   "leiter": "same.kopplung.terraform",
-   "n": 6,
-   "heute": 0,
-   "naechste": false,
-   "hash": "5a6542a389d6",
-   "richter": "Fremdwelt-Probe (R10): Eingriff aus dem Orbitbild gelesen Rang ≥ 0,7; Gegenlauf je Saat",
-   "woerter": [],
-   "grund": "„Gegenlauf je Saat“ nennt kein Maß",
-   "teil": [
-    {
-     "wort": "eingriff_orbitbild_gelesen_rang",
-     "richtung": "≥",
-     "soll": 0.7,
-     "einheit": "zahl",
-     "aus": "≥ 0,7"
     }
    ]
   }

@@ -35,7 +35,7 @@ const HAND = {
     "erleben.sinne.hoeren#1": ["spieler", "Blind-Lauf: ein Spieler findet den Ausgang nur am Echo"],
     "erleben.sinne.hoeren#2": ["spieler", "Blind-Flug: ein Spieler fliegt nur am Echo"],
     "planet.wetter.vorhersage#2": ["leser", "das eingefrorene Bildmodell liest den Regen aus dem Himmel — die Wahrheit kennt der Same"],
-    "planet.erde.gestalt#6": ["spieler", "100 Menschen suchen ihren Wohnort — ein Modell hat keinen"],
+    "planet.erde.gestalt#6": ["spieler", "100 Menschen suchen ihren Wohnort — ein Modell hat keinen", { dazu: ["2AFC Ego-Bild gegen eigenes Foto ≤ 75 %"] }],
     "mensch.zeit.erde#6": ["spieler", "100 Menschen erkennen ihren Ort um 1950 — ein Modell hat keinen"],
     "erleben.sinn.staunen#2": ["skala", "Schätzfrage: eine Zahl aus dem Bild, Median im Faktor 3"],
     "same.physik.stoffe#1": ["ordnen", "der Stoff wird am Verhalten benannt"],
@@ -69,6 +69,21 @@ const HAND = {
     "same.gedaechtnis.alter#7": ["ordnen", "das Luftbild ist ein Bild des Spiels", { lauf: "spiel" }],
     "erleben.schoepfen.gespraech#2": ["ordnen", "die Endfassung wird unter den Fassungen als die nächste am Wunsch gewählt", { lauf: "spiel" }],
     "mensch.kultur.schrift#3": ["ordnen", "das Gewerbe wird am Schild benannt", { lauf: "spiel", teil: "nennen das Gewerbe" }],
+    // DER ZENSUS IST DIE EINE QUELLE DES BLIND-TEILS (buch 4.12.: punkte.cjs `worte` und tafel-buch lesen den Blind-Teil nur von hier):
+    // ein Urteil am Bild ohne Prüfer-Wort steht hier von Hand — die Zeile WÄHLT die Sprosse, Art am Wortlaut, Schwelle wörtlich daneben
+    "leben.evolution.erbe#2": ["ordnen", "Wiedererkennen: ein Individuum aus 100 wiedererkannt, die Wahrheit kennt der Same"],
+    "mensch.nahrung.jenseits#1": ["2afc", "Bildpaar mit Trefferquote ≤ 65 % — wie mensch.nahrung.hand#3 „gegen Foto ≤ 65 %“"],
+    "mensch.zukunft.technik#1": ["ordnen", "Benennen: ≥ 10 neue Dinge im Bildpaar Jahr 0 / +50 benannt"],
+    "erleben.kopplung.klang#1": ["ordnen", "Regenklang je Dachstoff unterscheidbar: Unterscheiden, Wahrheit aus dem Samen (wie leben.kopplung.leben-formt-planet#7)"],
+    // ein Prüfer-Wort im Satz, das Urteil ist aber eine Zahl gegen eine fremde Datei: der Prüfer urteilt nicht
+    // (`genau`: der Teil steht wörtlich so im Satz — der Satz trennt seine Hälften dort mit „, “ statt „;“)
+    // (`dazu`: ein zweiter Teil des Satzes, den der Prüfer urteilt — er steht in `teile`, der Blind-Teil der Wortliste liest ihn mit)
+    "erleben.schoepfen.gesetz#2": ["skala", "plausible Werke und der Blindvergleich gegen Studio-Werke (Trefferquote): zwei Teile, beide am Bild", { dazu: ["Blindvergleich gegen Studio-Werke derselben Gattung ≤ 60 % Trefferquote"] }], // prettier-ignore
+    "same.entfaltung.vielfalt#1": ["ordnen", "das Panel wählt den Ort, der Prüfer nennt das Merkmal: zwei Teile desselben Urteils", { dazu: ["der Prüfer nennt das Merkmal"] }], // prettier-ignore
+    "same.gedaechtnis.alter#6": ["2afc", "Blind-Bildvergleich gegen Angkor, Tikal, Wüstenstädte (Verwechslung) und das Panel ordnet die Klimazone", { dazu: ["Panel ordnet Klimazone ≥ 70 %"] }], // prettier-ignore
+    "erleben.bild.nacht#4": ["2afc", "der Prüfer urteilt „2AFC ≤ 65 %“; das Histogramm gegen den Fotosatz (ΔEV ≤ 0,5) ist eine Zahl wie in S2", { teil: "2AFC ≤ 65 %", genau: true }], // prettier-ignore
+    "mensch.nahrung.flur#2": ["2afc", "der Prüfer urteilt „Blindurteil ≤ 65 %“; die Feldgrößen-Verteilung gegen reale Flur (KS ≤ 0,25) ist eine Zahl", { teil: "Blindurteil ≤ 65 %", genau: true }], // prettier-ignore
+    "erleben.bild.nacht#2": ["band", "ΔEV-Median des Gassen-Histogramms gegen den Fotosatz ist eine Zahl (Wort gassen_fotosatz_delta_ev_median, punkte.cjs LESE_KORREKTUR)"],
 };
 // Bänder, die aus einer veröffentlichten ZAHL leben (kein Bild, keine Datei) — die Literatur-Zahl steht in quellen.json
 const BAND_LITERATUR = new Set(["planet.geologie.unterwelt#1", "leben.pflanzen.kraft#4", "leben.pflanzen.jahreslauf#4", "leben.pflanzen.lebenslauf#6", "same.kopplung.ereignis#6"]);
@@ -107,7 +122,7 @@ function schwelleVon(teil) {
     if ((m = /median ≥ (\d+)/i.exec(teil))) return { mass: "median", op: "≥", wert: +m[1], wort: m[0] };
     if ((m = /(≥|≤) (\d+) von (\d+)/.exec(teil))) return { mass: "anteil", op: m[1], wert: +m[2] / +m[3], wort: m[0] };
     if ((m = /(≥|≤) (\d+)× (Zufall|Basisrate)/.exec(teil))) return { mass: "faktor", op: m[1], wert: +m[2], wort: m[0] };
-    if (/Fehler ≤|Faktor \d|± 1 Jh|IoU|ΔE|≥ \d+ (verschiedene|benennbare|Ereignisse|Ziel)|≥ 1 Ort|≥ 5$|≥ \d+ Stoffe|≥ 20 je/.test(teil) && !/%/.test(teil)) return { mass: null, grund: "Schwelle anderer Art (Fehler, Faktor, Anzahl) — das Maß trägt pruefer.cjs noch nicht: „" + teil.slice(0, 90) + "“" };
+    if (/Fehler ≤|Faktor \d|± 1 Jh|IoU|ΔE|≥ \d+ (verschiedene|benennbare|neue|Ereignisse|Ziel)|≥ 1 Ort|≥ 5$|≥ \d+ Stoffe|≥ 20 je/.test(teil) && !/%/.test(teil)) return { mass: null, grund: "Schwelle anderer Art (Fehler, Faktor, Anzahl) — das Maß trägt pruefer.cjs noch nicht: „" + teil.slice(0, 90) + "“" };
     const alle = [...teil.matchAll(/(≥|≤) ?[„"]?[a-zäöüß]*[“"]? ?(?:bei )?(\d+(?:,\d+)?) ?(%)?/gi)].filter((x) => x[3] === "%" || zahl(x[2]) <= 1);
     if (alle.length) {
         const x = alle[alle.length - 1];
@@ -130,10 +145,14 @@ function zeile(L, s, e, tafelJe) {
     const id = L.id + "#" + s.nr;
     const klasse = e ? e[0] : "wort";
     const hand = (HAND[id] && HAND[id][2]) || {};
-    const teil = klasse === "K" ? s.richter : hand.teil ? String(s.richter).split(";").map((t) => t.trim()).find((t) => t.includes(hand.teil)) : teilVon(s.richter, e && e[1]);
+    const teil = klasse === "K" ? s.richter : hand.genau ? (String(s.richter).includes(hand.teil) ? hand.teil : null) : hand.teil ? String(s.richter).split(";").map((t) => t.trim()).find((t) => t.includes(hand.teil)) : teilVon(s.richter, e && e[1]); // prettier-ignore
     if (!teil) throw new Error(id + ": die Hand-Zeile nennt einen Teil-Satz, den die Karte nicht trägt");
     const art = artVon(id, klasse, teil, s.richter);
     const z = { id, klasse, art, teil };
+    // DIE TEILE DES URTEILS: nennt die Hand-Zeile einen zweiten Teil, den der Prüfer urteilt (`dazu`, wörtlich im Satz), steht jeder
+    // Teil in `teile` (der erste ist `teil`) — Leser: punkte.cjs `worte` (der Blind-Teil der Wortliste) und tafel-buch
+    const teile = [...new Set([teil, ...(hand.dazu || []).filter((t) => String(s.richter).includes(t))])];
+    if (teile.length > 1) z.teile = teile;
     if (HAND[id]) z.hand = HAND[id][1];
     if (art === "zahl") return z;
     z.medium = (MEDIUM.find(([, re]) => re.test(teil)) || ["bild"])[0];
@@ -164,7 +183,7 @@ function rechne() {
             const reihe = L.sprossen.map((s) => {
                 const e = KLASSE[L.id + "#" + s.nr];
                 if (e && e[0] === "Z") return null;
-                if (!e && !WORT.test(s.richter || "")) return null;
+                if (!e && !WORT.test(s.richter || "") && !HAND[L.id + "#" + s.nr]) return null;
                 return zeile(L, s, e, tafelJe);
             });
             leitern.push({ L, reihe });

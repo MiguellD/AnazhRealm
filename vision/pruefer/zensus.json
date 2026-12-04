@@ -3,20 +3,20 @@
   "karte": "vision/meisterkarte-2.json",
   "klasse": "meisterkarte-quelle/punkte/stationen/auge-klasse.cjs",
   "tafel": "vision/richter-tafel.json",
-  "gebucht": 162
+  "gebucht": 198
  },
  "summe": {
-  "sprossen": 367,
+  "sprossen": 371,
   "P": 199,
   "K": 27,
-  "wort": 141,
-  "front": 66,
-  "frontOhneFremdeDatei": 21
+  "wort": 145,
+  "front": 70,
+  "frontOhneFremdeDatei": 23
  },
  "arten": {
   "2afc": {
    "sprossen": 156,
-   "front": 30,
+   "front": 31,
    "P": 96,
    "K": 0,
    "wort": 60,
@@ -24,7 +24,7 @@
    "laufFremd": 153,
    "laufLiteratur": 0,
    "ohneSchwelle": 34,
-   "massOffen": 3,
+   "massOffen": 1,
    "medium": {
     "bild": 133,
     "film": 17,
@@ -33,21 +33,21 @@
    }
   },
   "ordnen": {
-   "sprossen": 105,
-   "front": 32,
+   "sprossen": 108,
+   "front": 36,
    "P": 66,
    "K": 0,
-   "wort": 39,
-   "laufSpiel": 103,
+   "wort": 42,
+   "laufSpiel": 106,
    "laufFremd": 2,
    "laufLiteratur": 0,
-   "ohneSchwelle": 3,
-   "massOffen": 5,
+   "ohneSchwelle": 4,
+   "massOffen": 6,
    "medium": {
-    "bild": 97,
+    "bild": 99,
     "film": 2,
     "text": 1,
-    "klang": 5
+    "klang": 6
    }
   },
   "leser": {
@@ -66,18 +66,18 @@
    }
   },
   "band": {
-   "sprossen": 15,
-   "front": 3,
+   "sprossen": 16,
+   "front": 4,
    "P": 0,
    "K": 15,
-   "wort": 0,
+   "wort": 1,
    "laufSpiel": 0,
-   "laufFremd": 10,
+   "laufFremd": 11,
    "laufLiteratur": 5,
    "ohneSchwelle": 0,
-   "massOffen": 15,
+   "massOffen": 16,
    "medium": {
-    "bild": 15
+    "bild": 16
    }
   },
   "zahl": {
@@ -95,7 +95,7 @@
   },
   "skala": {
    "sprossen": 60,
-   "front": 6,
+   "front": 5,
    "P": 33,
    "K": 0,
    "wort": 27,
@@ -206,6 +206,17 @@
    "teil": "Blindtest Anfänger ↔ Meister ≥ 80 %"
   },
   {
+   "id": "leben.evolution.erbe#2",
+   "art": "ordnen",
+   "station": "karte2.leben.evolution.erbe#2",
+   "schwelle": "≥ 90 %",
+   "stumpf": "rot",
+   "lauf": 5,
+   "bis": 6,
+   "von": 6,
+   "teil": "ein Individuum nach 1 Spieltag aus 100 wiedererkannt ≥ 90 %"
+  },
+  {
    "id": "mensch.bau.innen#3",
    "art": "ordnen",
    "station": "karte2.mensch.bau.innen#3",
@@ -217,6 +228,17 @@
    "teil": "200 Räume blind klassifiziert ≥ 85 %"
   },
   {
+   "id": "mensch.fahrzeug.gestalt#2",
+   "art": "ordnen",
+   "station": "karte2.mensch.fahrzeug.gestalt#2",
+   "schwelle": "≥ 70 %",
+   "stumpf": "rot",
+   "lauf": 5,
+   "bis": 6,
+   "von": 6,
+   "teil": "Epoche ± 1 Jh. ≥ 70 %"
+  },
+  {
    "id": "mensch.geist.netz#2",
    "art": "ordnen",
    "station": "karte2.mensch.geist.netz#2",
@@ -226,6 +248,17 @@
    "bis": 6,
    "von": 6,
    "teil": "Prüfer sagt aus Gesten Freund/Feind/fremd ≥ 0,7"
+  },
+  {
+   "id": "mensch.kultur.glaube#2",
+   "art": "ordnen",
+   "station": "karte2.mensch.kultur.glaube#2",
+   "schwelle": "≥ 80 %",
+   "stumpf": "rot",
+   "lauf": 5,
+   "bis": 6,
+   "von": 6,
+   "teil": "blind getrennt ≥ 80 %"
   },
   {
    "id": "mensch.zeit.erleben#2",
@@ -259,17 +292,6 @@
    "bis": 5,
    "von": 7,
    "teil": "aus einem Zufallsbild den richtigen von 10 Orten ≥ 80 % (Panel)"
-  },
-  {
-   "id": "mensch.leib.ausdruck#1",
-   "art": "ordnen",
-   "station": "karte2.mensch.leib.ausdruck#1",
-   "schwelle": "≥ 60 %",
-   "stumpf": "rot",
-   "lauf": 4,
-   "bis": 4,
-   "von": 6,
-   "teil": "Prüfer errät Akt/Gemüt aus der Silhouette ≥ 60 %"
   },
   {
    "id": "mensch.stadt.form#2",
@@ -377,9 +399,9 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.planet.geologie.platten#1",
-   "leiterHeute": 0,
+   "leiterHeute": 2,
    "leiterSprossen": 9,
-   "front": true
+   "front": false
   },
   {
    "id": "planet.geologie.platten#3",
@@ -395,9 +417,9 @@
    "stumpf": "rot",
    "anker": "foto-render",
    "station": "karte2.planet.geologie.platten#3",
-   "leiterHeute": 0,
+   "leiterHeute": 2,
    "leiterSprossen": 9,
-   "front": false
+   "front": true
   },
   {
    "id": "planet.geologie.platten#7",
@@ -415,7 +437,7 @@
    "stumpf": "rot",
    "anker": "klasse",
    "station": "karte2.planet.geologie.platten#7",
-   "leiterHeute": 0,
+   "leiterHeute": 2,
    "leiterSprossen": 9,
    "front": false
   },
@@ -431,7 +453,7 @@
     "grund": "R10: Rang ≥ 0,7 · Gegenlauf ≥ 80 % · Neuheit ≥ 30 % — das Rang-Maß trägt pruefer.cjs noch nicht"
    },
    "station": "karte2.planet.geologie.platten#8",
-   "leiterHeute": 0,
+   "leiterHeute": 2,
    "leiterSprossen": 9,
    "front": false
   },
@@ -447,7 +469,7 @@
     "grund": "R10: Rang ≥ 0,7 · Gegenlauf ≥ 80 % · Neuheit ≥ 30 % — das Rang-Maß trägt pruefer.cjs noch nicht"
    },
    "station": "karte2.planet.geologie.platten#9",
-   "leiterHeute": 0,
+   "leiterHeute": 2,
    "leiterSprossen": 9,
    "front": false
   },
@@ -741,7 +763,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.planet.relief.grossform#5",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 7,
    "front": false
   },
@@ -761,7 +783,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.planet.relief.grossform#6",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 7,
    "front": false
   },
@@ -1512,6 +1534,10 @@
    "klasse": "P",
    "art": "spieler",
    "teil": "Heimat-Probe: 100 Menschen suchen ihren Wohnort — Tal, Flusslauf und Straßenzug erkannt ≥ 80 %",
+   "teile": [
+    "Heimat-Probe: 100 Menschen suchen ihren Wohnort — Tal, Flusslauf und Straßenzug erkannt ≥ 80 %",
+    "2AFC Ego-Bild gegen eigenes Foto ≤ 75 %"
+   ],
    "hand": "100 Menschen suchen ihren Wohnort — ein Modell hat keinen",
    "medium": "spiel",
    "lauf": "spiel",
@@ -2129,9 +2155,9 @@
    "stumpf": "rot",
    "anker": "foto-render",
    "station": "karte2.leben.tiere.masse#2",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
-   "front": false
+   "front": true
   },
   {
    "id": "leben.tiere.masse#3",
@@ -2147,7 +2173,7 @@
    "stumpf": "rot",
    "anker": "foto-render",
    "station": "karte2.leben.tiere.masse#3",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
    "front": false
   },
@@ -2165,7 +2191,7 @@
    "stumpf": "rot",
    "anker": "foto-render",
    "station": "karte2.leben.tiere.masse#6",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
    "front": false
   },
@@ -2185,7 +2211,7 @@
    "stumpf": "gruen",
    "anker": "stoerung",
    "station": "karte2.leben.tiere.masse#7",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
    "front": false
   },
@@ -2464,6 +2490,27 @@
    "leiterHeute": 0,
    "leiterSprossen": 7,
    "front": false
+  },
+  {
+   "id": "leben.evolution.erbe#2",
+   "klasse": "wort",
+   "art": "ordnen",
+   "teil": "ein Individuum nach 1 Spieltag aus 100 wiedererkannt ≥ 90 %",
+   "hand": "Wiedererkennen: ein Individuum aus 100 wiedererkannt, die Wahrheit kennt der Same",
+   "medium": "bild",
+   "lauf": "spiel",
+   "schwelle": {
+    "mass": "anteil",
+    "op": "≥",
+    "wert": 0.9,
+    "wort": "≥ 90 %"
+   },
+   "stumpf": "rot",
+   "anker": "klasse",
+   "station": "karte2.leben.evolution.erbe#2",
+   "leiterHeute": 1,
+   "leiterSprossen": 6,
+   "front": true
   },
   {
    "id": "leben.evolution.zeitreise#1",
@@ -2932,7 +2979,7 @@
    "stumpf": "gruen",
    "anker": "stoerung",
    "station": "karte2.mensch.leib.stoff#3",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
    "front": false
   },
@@ -2952,7 +2999,7 @@
    "stumpf": "rot",
    "anker": "klasse",
    "station": "karte2.mensch.leib.stoff#4",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
    "front": false
   },
@@ -2972,7 +3019,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.leib.stoff#5",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
    "front": false
   },
@@ -2995,7 +3042,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.leib.stoff#6",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
    "front": false
   },
@@ -3015,9 +3062,9 @@
    "stumpf": "rot",
    "anker": "klasse",
    "station": "karte2.mensch.leib.ausdruck#1",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
-   "front": true
+   "front": false
   },
   {
    "id": "mensch.leib.ausdruck#3",
@@ -3035,7 +3082,7 @@
    "stumpf": "rot",
    "anker": "klasse",
    "station": "karte2.mensch.leib.ausdruck#3",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
    "front": false
   },
@@ -3055,7 +3102,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.leib.ausdruck#5",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
    "front": false
   },
@@ -3406,9 +3453,9 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.stadt.groesse#1",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
-   "front": true
+   "front": false
   },
   {
    "id": "mensch.stadt.groesse#2",
@@ -3426,9 +3473,9 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.stadt.groesse#2",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
-   "front": false
+   "front": true
   },
   {
    "id": "mensch.stadt.groesse#3",
@@ -3446,7 +3493,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.stadt.groesse#3",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
    "front": false
   },
@@ -3466,7 +3513,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.stadt.groesse#4",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
    "front": false
   },
@@ -3486,7 +3533,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.stadt.groesse#5",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
    "front": false
   },
@@ -3506,7 +3553,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.stadt.groesse#6",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
    "front": false
   },
@@ -3526,7 +3573,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.stadt.groesse#7",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 8,
    "front": false
   },
@@ -3586,7 +3633,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.stadt.vertikal#5",
-   "leiterHeute": 1,
+   "leiterHeute": 2,
    "leiterSprossen": 8,
    "front": false
   },
@@ -3920,9 +3967,9 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.bau.huelle#1",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
-   "front": true
+   "front": false
   },
   {
    "id": "mensch.bau.huelle#2",
@@ -3940,9 +3987,9 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.bau.huelle#2",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
-   "front": false
+   "front": true
   },
   {
    "id": "mensch.bau.huelle#4",
@@ -3960,7 +4007,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.mensch.bau.huelle#4",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
    "front": false
   },
@@ -4000,9 +4047,9 @@
    "stumpf": "rot",
    "anker": "klasse",
    "station": "karte2.mensch.fahrzeug.gestalt#2",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
-   "front": false
+   "front": true
   },
   {
    "id": "mensch.fahrzeug.gestalt#3",
@@ -4020,7 +4067,7 @@
    "stumpf": "gruen",
    "anker": "klasse",
    "station": "karte2.mensch.fahrzeug.gestalt#3",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
    "front": false
   },
@@ -4028,7 +4075,8 @@
    "id": "mensch.nahrung.flur#2",
    "klasse": "wort",
    "art": "2afc",
-   "teil": "Feldgrößen-Verteilung gegen reale Flur KS ≤ 0,25, Blindurteil ≤ 65 %",
+   "teil": "Blindurteil ≤ 65 %",
+   "hand": "der Prüfer urteilt „Blindurteil ≤ 65 %“; die Feldgrößen-Verteilung gegen reale Flur (KS ≤ 0,25) ist eine Zahl",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
@@ -4165,6 +4213,27 @@
    "front": true
   },
   {
+   "id": "mensch.nahrung.jenseits#1",
+   "klasse": "wort",
+   "art": "2afc",
+   "teil": "Bildpaar ≤ 65 %",
+   "hand": "Bildpaar mit Trefferquote ≤ 65 % — wie mensch.nahrung.hand#3 „gegen Foto ≤ 65 %“",
+   "medium": "bild",
+   "lauf": "fremd",
+   "schwelle": {
+    "mass": "anteil",
+    "op": "≤",
+    "wert": 0.65,
+    "wort": "≤ 65 %"
+   },
+   "stumpf": "gruen",
+   "anker": "foto-render",
+   "station": "karte2.mensch.nahrung.jenseits#1",
+   "leiterHeute": 0,
+   "leiterSprossen": 6,
+   "front": true
+  },
+  {
    "id": "mensch.nahrung.jenseits#2",
    "klasse": "wort",
    "art": "2afc",
@@ -4200,7 +4269,7 @@
    "stumpf": "gruen",
    "anker": "stoerung",
    "station": "karte2.mensch.wirtschaft.stoffstrom#4",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 7,
    "front": false
   },
@@ -4220,7 +4289,7 @@
    "stumpf": "gruen",
    "anker": "stoerung",
    "station": "karte2.mensch.wirtschaft.stoffstrom#6",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 7,
    "front": false
   },
@@ -4257,9 +4326,9 @@
    "stumpf": "gruen",
    "anker": "stoerung",
    "station": "karte2.mensch.wirtschaft.technik#2",
-   "leiterHeute": 1,
+   "leiterHeute": 2,
    "leiterSprossen": 7,
-   "front": true
+   "front": false
   },
   {
    "id": "mensch.macht.wehrbau#7",
@@ -4398,9 +4467,9 @@
    "stumpf": "rot",
    "anker": "klasse",
    "station": "karte2.mensch.kultur.glaube#2",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
-   "front": false
+   "front": true
   },
   {
    "id": "mensch.kultur.gestalt#1",
@@ -4834,6 +4903,25 @@
    "leiterHeute": 0,
    "leiterSprossen": 6,
    "front": false
+  },
+  {
+   "id": "mensch.zukunft.technik#1",
+   "klasse": "wort",
+   "art": "ordnen",
+   "teil": "Bildpaar Jahr 0 / +50 am selben Ort: ≥ 10 neue Dinge im Bild benannt",
+   "hand": "Benennen: ≥ 10 neue Dinge im Bildpaar Jahr 0 / +50 benannt",
+   "medium": "bild",
+   "lauf": "spiel",
+   "schwelle": {
+    "mass": null,
+    "grund": "Schwelle anderer Art (Fehler, Faktor, Anzahl) — das Maß trägt pruefer.cjs noch nicht: „Bildpaar Jahr 0 / +50 am selben Ort: ≥ 10 neue Dinge im Bild benannt“"
+   },
+   "stumpf": "rot",
+   "anker": "klasse",
+   "station": "karte2.mensch.zukunft.technik#1",
+   "leiterHeute": 0,
+   "leiterSprossen": 7,
+   "front": true
   },
   {
    "id": "mensch.zukunft.technik#4",
@@ -5355,6 +5443,11 @@
    "klasse": "P",
    "art": "skala",
    "teil": "100 Saaten: ≥ 80 % plausible Werke",
+   "teile": [
+    "100 Saaten: ≥ 80 % plausible Werke",
+    "Blindvergleich gegen Studio-Werke derselben Gattung ≤ 60 % Trefferquote"
+   ],
+   "hand": "plausible Werke und der Blindvergleich gegen Studio-Werke (Trefferquote): zwei Teile, beide am Bild",
    "medium": "bild",
    "lauf": "spiel",
    "schwelle": {
@@ -5815,7 +5908,7 @@
    "stumpf": "rot",
    "anker": "foto-render",
    "station": "karte2.erleben.sinne.feld#4",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 6,
    "front": false
   },
@@ -5842,16 +5935,15 @@
   {
    "id": "erleben.bild.nacht#2",
    "klasse": "wort",
-   "art": "2afc",
+   "art": "band",
    "teil": "Gassen-Histogramm gegen Fotosatz ΔEV-Median ≤ 0,5",
+   "hand": "ΔEV-Median des Gassen-Histogramms gegen den Fotosatz ist eine Zahl (Wort gassen_fotosatz_delta_ev_median, punkte.cjs LESE_KORREKTUR)",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
     "mass": null,
-    "grund": "Schwelle anderer Art (Fehler, Faktor, Anzahl) — das Maß trägt pruefer.cjs noch nicht: „Gassen-Histogramm gegen Fotosatz ΔEV-Median ≤ 0,5“"
+    "grund": "Band realer Daten: urteilt die Station an der Zahl, sobald das Band mit Quelle liegt"
    },
-   "stumpf": "rot",
-   "anker": "foto-render",
    "station": "karte2.erleben.bild.nacht#2",
    "leiterHeute": 1,
    "leiterSprossen": 8,
@@ -5861,14 +5953,17 @@
    "id": "erleben.bild.nacht#4",
    "klasse": "wort",
    "art": "2afc",
-   "teil": "Leuchtdichte-Histogramm und Spiegelstreifen gegen Fotosatz nasser Nachtstraßen ΔEV ≤ 0,5",
+   "teil": "2AFC ≤ 65 %",
+   "hand": "der Prüfer urteilt „2AFC ≤ 65 %“; das Histogramm gegen den Fotosatz (ΔEV ≤ 0,5) ist eine Zahl wie in S2",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
-    "mass": null,
-    "grund": "Schwelle anderer Art (Fehler, Faktor, Anzahl) — das Maß trägt pruefer.cjs noch nicht: „Leuchtdichte-Histogramm und Spiegelstreifen gegen Fotosatz nasser Nachtstraßen ΔEV ≤ 0,5“"
+    "mass": "anteil",
+    "op": "≤",
+    "wert": 0.65,
+    "wort": "≤ 65 %"
    },
-   "stumpf": "rot",
+   "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.erleben.bild.nacht#4",
    "leiterHeute": 1,
@@ -6385,6 +6480,11 @@
    "klasse": "P",
    "art": "ordnen",
    "teil": "aus einem Zufallsbild den richtigen von 10 Orten ≥ 80 % (Panel)",
+   "teile": [
+    "aus einem Zufallsbild den richtigen von 10 Orten ≥ 80 % (Panel)",
+    "der Prüfer nennt das Merkmal"
+   ],
+   "hand": "das Panel wählt den Ort, der Prüfer nennt das Merkmal: zwei Teile desselben Urteils",
    "medium": "bild",
    "lauf": "spiel",
    "schwelle": {
@@ -6669,6 +6769,11 @@
    "klasse": "wort",
    "art": "2afc",
    "teil": "Blind-Bildvergleich gegen Angkor, Tikal, Wüstenstädte ≥ 50 % Verwechslung",
+   "teile": [
+    "Blind-Bildvergleich gegen Angkor, Tikal, Wüstenstädte ≥ 50 % Verwechslung",
+    "Panel ordnet Klimazone ≥ 70 %"
+   ],
+   "hand": "Blind-Bildvergleich gegen Angkor, Tikal, Wüstenstädte (Verwechslung) und das Panel ordnet die Klimazone",
    "medium": "bild",
    "lauf": "fremd",
    "schwelle": {
@@ -6977,7 +7082,7 @@
    "stumpf": "gruen",
    "anker": "stoerung",
    "station": "karte2.mensch.kopplung.leib#4",
-   "leiterHeute": 1,
+   "leiterHeute": 2,
    "leiterSprossen": 6,
    "glieder": true,
    "front": true
@@ -6998,7 +7103,7 @@
    "stumpf": "gruen",
    "anker": "stoerung",
    "station": "karte2.mensch.kopplung.leib#6",
-   "leiterHeute": 1,
+   "leiterHeute": 2,
    "leiterSprossen": 6,
    "glieder": true,
    "front": true
@@ -7244,6 +7349,26 @@
    "front": false
   },
   {
+   "id": "erleben.kopplung.klang#1",
+   "klasse": "wort",
+   "art": "ordnen",
+   "teil": "Regenklang je Dachstoff unterscheidbar",
+   "hand": "Regenklang je Dachstoff unterscheidbar: Unterscheiden, Wahrheit aus dem Samen (wie leben.kopplung.leben-formt-planet#7)",
+   "medium": "klang",
+   "lauf": "spiel",
+   "schwelle": {
+    "mass": null,
+    "grund": "ohne Schwelle im Satz (R6: die Zahl daneben ist die Schwelle — hier steht keine)"
+   },
+   "stumpf": "rot",
+   "anker": "klasse",
+   "station": "karte2.erleben.kopplung.klang#1",
+   "leiterHeute": 0,
+   "leiterSprossen": 6,
+   "glieder": true,
+   "front": true
+  },
+  {
    "id": "erleben.kopplung.epoche-ganz#4",
    "klasse": "wort",
    "art": "ordnen",
@@ -7299,7 +7424,7 @@
    "stumpf": "rot",
    "anker": "klasse",
    "station": "karte2.same.kopplung.kohaerenz#5",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 7,
    "front": false
   },
@@ -7319,7 +7444,7 @@
    "stumpf": "gruen",
    "anker": "foto-render",
    "station": "karte2.same.kopplung.kohaerenz#6",
-   "leiterHeute": 0,
+   "leiterHeute": 1,
    "leiterSprossen": 7,
    "front": false
   },

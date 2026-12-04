@@ -5697,9 +5697,11 @@ function tafelBuchCli(o) {
     };
     const ahn = (a, b) => ahnen(b).has(lang(a));
     const kopf = { inMain: (s) => ahn(s, main), inLinie: (s) => ahn(s, main) || (!!welt && ahn(s, welt)), verwandt: (a, b) => ahn(a, b) || ahn(b, a), neuer: (a, b) => (ahn(a, b) ? b : a) };
-    const tafel = (() => { try { return JSON.parse(fs.readFileSync(path.join(KOORD, "vision", "richter-tafel.json"), "utf8")).zeilen; } catch (_e) { return []; } })(); // prettier-ignore
+    // wer den Blind-Richter braucht, sagt der Zensus des Prüfers (die EINE Quelle, wie der Blind-Teil der Wortliste) — fehlt er, wirft
+    // tafel-buch (nie ein Buchen ohne ihn)
+    const zensusB = zensusBlind(JSON.parse(fs.readFileSync(String(o.zensus || ZENSUS_DATEI), "utf8")));
     const pdir = path.join(KOORD, "vision", "pruefer", "akten");
-    const erkannt = (l, n) => tafel.some((z) => z.leiter === l && z.sprosse === n && z.richter === "fehlt" && /^R11 Prüfer/.test(z.grund || ""));
+    const erkannt = (l, n) => zensusB.has(l + "#" + n);
     const blind = (l, n) => fs.existsSync(pdir) && fs.readdirSync(pdir).some((d) => d.startsWith(l + "." + n + "."));
     const akten = !fs.existsSync(weltDir) ? [] : fs.readdirSync(weltDir).filter((d) => d.endsWith(".json")).map((d) => ({ datei: d, akte: (() => { try { const j = JSON.parse(fs.readFileSync(path.join(weltDir, d), "utf8")); return Array.isArray(j) ? j[j.length - 1] : j; } catch (_e) { return null; } })() })); // prettier-ignore
     const wl = (() => { try { return JSON.parse(fs.readFileSync(String(o.worte || WORTE_DATEI), "utf8")); } catch (_e) { return null; } })(); // prettier-ignore
@@ -5745,12 +5747,20 @@ function tafelBuchCli(o) {
 // Maß-Namen, die eine Zeile `_sprosse(leiter, n, …)` tragen muss, je mit Richtung und Soll als Zahl, und der Hash des Texts. Erzeugt,
 // nie von Hand: die Namen kommen aus dem Text (der Name vor dem Vergleich, ohne Füllwörter, Umlaute ausgeschrieben, die Einheit als
 // Endung), und wo der Text kein eindeutiges Maß nennt (ein Teil ohne Zahl, ein Vergleich ohne Namen), steht die Sprosse mit
-// `woerter: []` und dem Teil beim Namen in `grund` — kein erfundener Name. Ein Teil, den ein Blind-Richter urteilt (Prüfer, 2AFC,
-// Blindpaar, Bildpaar …), ist kein Wort des Gesetzes: er steht in `blind`, die Sprosse bucht erst mit dessen Akte. Leser: die Folge
-// (`werkbank folge --tafel`, scripts/lib/tafel-akte.cjs), tafel-buch, `werkbank karte --buch` („fluss“).
+// `woerter: []` und dem Teil beim Namen in `grund` — kein erfundener Name. Ein Teil, den der Blind-Prüfer urteilt, ist kein Wort des
+// Gesetzes: er steht in `blind`, die Sprosse bucht erst mit dessen Akte. Leser: die Folge (`werkbank folge --tafel`,
+// scripts/lib/tafel-akte.cjs), tafel-buch, `werkbank karte --buch` („fluss“).
+// DER BLIND-TEIL AUS DEM ZENSUS (buch 4.12.): Blind ist genau der Teil-Satz, den der Zensus des Prüfers (R11, vision/pruefer/zensus.json,
+// erzeugt von zensus.cjs) mit einer Prüfer-Art trägt — 2afc, skala, ordnen, spieler, leser; band und zahl urteilt die Zahl. Bis hier riet
+// ein Wort-Muster am Satz („Bildpaar“, „Zeugen“, „unterscheidbar“) und hielt 19 Fronten, deren Satz eine MESSUNG nennt (ΔE, Anzahl,
+// Verhältnis ±%), für immer: sie verlangten eine Prüfer-Akte, die es ohne Zensus-Eintrag nie geben kann. Dieselbe Quelle sagt tafel-buch,
+// welche Sprosse den Blind-Richter braucht (`erkannt`).
 const WORTE_DATEI = path.join(KOORD, "plan", "worte.json");
+const ZENSUS_DATEI = path.join(KOORD, "vision", "pruefer", "zensus.json");
+const PRUEFER_ARTEN = new Set(["2afc", "skala", "ordnen", "spieler", "leser"]);
+// der Zensus (json) → Map "leiter#n" → die Teil-Sätze, die der Prüfer urteilt (`teile`, sonst der eine `teil`)
+const zensusBlind = (z) => new Map(((z && z.sprossen) || []).filter((x) => PRUEFER_ARTEN.has(x.art)).map((x) => [x.id, (x.teile || [x.teil]).map(String)])); // prettier-ignore
 const WORT_STOP = new Set("der die das den dem des ein eine einen einem einer eines je pro im in am an auf gegen über bei mit aus von vom zu zum zur und oder als wie nach vor bis ohne für nur alle jede jeder jedes beide beiden sein seine ihr ihre".split(" ")); // prettier-ignore
-const WORT_BLIND = /Prüfer|2AFC|Blind|Panel|Jury|Bildpaar|Bildvergleich|Klassifikator|Bildmodell|Zeugen|wiedererkannt|erkennt|unterscheidbar|Blick-Probe|Echtheits-Probe/i;
 // ein Teil, der nur sagt WO gemessen wird (Ego und Third, beide Geräte), ist Bedingung: kein Maß, nicht unklar
 const WORT_BEDINGUNG = /^(in |an |auf |für )?(Ego( und Third)?|Third( und Ego)?|beide(n)? Geräte(n)?|jede[ms]? Gerät)$/i;
 const WORT_E = "(m\\/s|km\\/h|km²|m²|%|ms|min|s|km|mm|cm|m|MB|kB|px|°|d|h|J|×|EV|dB|Hz|fps|kg|t)(?![A-Za-zÄÖÜäöü²])";
@@ -5759,12 +5769,11 @@ const WORT_GRIECH = { ρ: "rho", Δ: "delta", δ: "delta", σ: "sigma", μ: "mu"
 const wortSlug = (t, vorn) => String(t).replace(/[ρΔδσμλταβγωφθ√]/g, (c) => " " + WORT_GRIECH[c] + " ").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
     .split(/[^a-z0-9]+/).filter((w) => w && !WORT_STOP.has(w)).slice(vorn ? 0 : -4, vorn ? 4 : undefined).join("_"); // prettier-ignore
 const wortZahl = (z) => Number(String(z).replace(/\s/g, "").replace(",", "."));
-// EIN Teil des Texts (rein) → { woerter: [{ wort, richtung, soll, aus }], unklar: Grund | null, blind: bool }
+// EIN Teil des Texts (rein) → { woerter: [{ wort, richtung, soll, aus }], unklar: Grund | null } — ob er blind ist, sagt der Zensus
 function wortTeil(teil) {
     const t = teil.trim(), Z = "(\\d[\\d ]*(?:,\\d+)?)", E = "\\s*(?:" + WORT_E + ")?";
-    if (!t) return { woerter: [], unklar: null, blind: false };
-    if (WORT_BLIND.test(t)) return { woerter: [], unklar: null, blind: true };
-    if (WORT_BEDINGUNG.test(t)) return { woerter: [], unklar: null, blind: false };
+    if (!t) return { woerter: [], unklar: null };
+    if (WORT_BEDINGUNG.test(t)) return { woerter: [], unklar: null };
     // der Name: der Text vor dem Vergleich (ab dem vorigen Vergleich), ab einer offenen Klammer (sonst davor), ab „Wort: “, vor „ = “;
     // steht davor nichts, die ersten Worte dahinter (bis zum nächsten Vergleich oder zur Klammer)
     const ohneZahl = (x) => x.replace(new RegExp("\\d[\\d ,:./]*(?:\\s*" + WORT_E + ")?", "g"), " ");
@@ -5808,9 +5817,9 @@ function wortTeil(teil) {
     }
     // „0 Name“ (kein Durchdringen, keine Lücke): Name ≤ 0
     for (const m of t.matchAll(/(?<![≤≥<>±]\s?)(?:^|\s)0 ([A-Za-zÄÖÜäöüß][\wÄÖÜäöüß-]*)/g)) woerter.push({ wort: wortSlug(m[1]), richtung: "≤", soll: 0, einheit: "zahl", aus: m[0].trim() });
-    if (fehlName) return { woerter, unklar: "„" + fehlName + "“ ohne Namen davor", blind: false };
-    if (!woerter.length) return { woerter, unklar: "„" + t + "“ " + (/\d/.test(t) ? "nennt keinen Vergleich (≤ ≥ ± a–b)" : "nennt kein Maß"), blind: false };
-    return { woerter, unklar: null, blind: false };
+    if (fehlName) return { woerter, unklar: "„" + fehlName + "“ ohne Namen davor" };
+    if (!woerter.length) return { woerter, unklar: "„" + t + "“ " + (/\d/.test(t) ? "nennt keinen Vergleich (≤ ≥ ± a–b)" : "nennt kein Maß") };
+    return { woerter, unklar: null };
 }
 // DIE LESE-KORREKTUR (Koordinator 4.12., Buch-Vorschlag Klasse 1): wo `wortTeil` eine Grenze verkehrt las — „an keinem … > 5 %“
 // als `≥ 5`, eine Begriffs-Schwelle („Sprung heißt Luma > 5 %“, „0 Hänger > 100 ms“) als eigenes Soll —, steht hier je Sprosse
@@ -5831,16 +5840,16 @@ const LESE_KORREKTUR = {
     "erleben.bild.auge 6": { hash: "c66486ac2d22", woerter: [{ wort: "anteil_ohne_bruch", richtung: "≥", soll: 0.9, einheit: "zahl", aus: "Anteil ohne Bruch ≥ 0,9 (Bruch heißt Luma-Sprung > 5 % oder Positionssprung > 1 % zwischen zwei Bildern)" }] }, // prettier-ignore
     "planet.wasser.seegang 6": { hash: "08254a93a35f", ohne: ["h"], aus: { hs_rayleigh_abw_pct: "H > 2·Hs in 1 h gegen Rayleigh ±50 %" } },
     "planet.geologie.platten 4": { hash: "986e47f04a32", ohne: ["gipfel_km"], aus: { konvergenz_pct: "Gipfel > 2 km an Konvergenz ≥ 90 %" } },
-    // DAS WORT DES KOORDINATORS ZU 3–12 (4.12.): `blind` setzt den Bild-Teil der Zeile (ein Bildpaar mit Zahl ist ein MASS, eine
-    // Prüfer-Rate gegen ein Foto ist Bild), `schweigt` nennt ein Wort, das dasteht, aber nie bucht, bis seine Quelle liegt
+    // DAS WORT DES KOORDINATORS ZU 3–12 (4.12.): ein Bildpaar mit Zahl ist ein MASS, eine Prüfer-Rate gegen ein Foto ist Bild (den
+    // Bild-Teil trägt der Zensus des Prüfers, nie die Korrektur), `schweigt` nennt ein Wort, das dasteht, aber nie bucht, bis seine Quelle liegt
     "erleben.sinn.takt 2": {"hash":"ce94300940f5","woerter":[{"wort":"tote_minuten_pct","richtung":"≤","soll":20,"einheit":"%","aus":"tote Minuten ≤ 20 %"},{"wort":"minuten_ueber_3_ansprueche_pct","richtung":"≤","soll":10,"einheit":"%","aus":"Minuten mit > 3 gleichzeitigen Ansprüchen ≤ 10 %"}]}, // prettier-ignore
     "erleben.bild.nacht 2": {"hash":"f7090237421d","woerter":[{"wort":"quellen_50m_bodenfleck_1ev_anteil","richtung":"≥","soll":0.9,"einheit":"zahl","aus":"Anteil sichtbarer Quellen in 50 m mit Bodenfleck ≥ 1 EV über Umgebung ≥ 0,9 (1 EV je Quelle, das Buch druckt die Rate)"},{"wort":"gassen_fotosatz_delta_ev_median","richtung":"≤","soll":0.5,"einheit":"EV","aus":"ΔEV-Median ≤ 0,5 (das Buch sagt Median)"}],"schweigt":{"gassen_fotosatz_delta_ev_median":"kein Fotosatz im Baum — Literatur-Mediane (GASSE_BAND) sind kein Foto; das Wort schweigt, bis ein Fotosatz nasser Nachtgassen liegt (Koordinator 4.12.)"}}, // prettier-ignore
     "erleben.bild.nacht 3": {"hash":"488ddeae9da9","woerter":[{"wort":"fenster_anteil_nachtgang_abw","richtung":"≤","soll":0.1,"einheit":"zahl","aus":"Anteil beleuchteter Fenster 20 → 4 Uhr gegen gemessene Nachtgang-Kurven ±0,1"},{"wort":"strasse_e_mittel_lx_min","richtung":"≥","soll":5,"einheit":"lx","aus":"Straße 5–30 lx: Ē der Straße ≥ 5 lx"},{"wort":"strasse_e_mittel_lx_max","richtung":"≤","soll":30,"einheit":"lx","aus":"Straße 5–30 lx: Ē der Straße ≤ 30 lx"},{"wort":"strasse_e_punkt_max_lx","richtung":"≤","soll":30,"einheit":"lx","aus":"Straße 5–30 lx: kein Punkt heller als 30 lx (jeder Punkt)"},{"wort":"strasse_e_punkt_min_durch_e_min_klasse","richtung":"≥","soll":1,"einheit":"zahl","aus":"der dunkelste Punkt der Straße ≥ E_min ihrer Klasse (LICHT_KLASSE)"}]}, // prettier-ignore
-    "same.kopplung.aufwaerts 2": {"hash":"03e1601e000e","blind":[],"woerter":[{"wort":"rodung_bevoelkerung_r","richtung":"≥","soll":0.6,"einheit":"zahl","aus":"Waldanteil fällt mit der Bevölkerung (r ≥ 0,6): Rodungs-Anteil = 1 − Wald gegen Bevölkerung im Einzugsgebiet"},{"wort":"bildpaar_10km_delta_e_tat","richtung":"≥","soll":5,"einheit":"ΔE","aus":"Bildpaar aus 10 km ΔE ≥ 5 an der Tat"},{"wort":"bildpaar_10km_delta_e_sonst_max","richtung":"≤","soll":1,"einheit":"ΔE","aus":"sonst ≤ 1 (an keiner anderen Stelle mehr)"}]}, // prettier-ignore
-    "same.gedaechtnis.alter 1": {"hash":"93b491ce4fb2","blind":[],"woerter":[{"wort":"delta_albedo_30d","richtung":"≥","soll":0.02,"einheit":"zahl","aus":"Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02"},{"wort":"nord_wetterseite_delta_e_ab","richtung":"≥","soll":2.3,"einheit":"zahl","aus":"Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3); beide Geräte = zwei Klassen"}]}, // prettier-ignore
-    "planet.kosmos.eigengesetz 1": {"hash":"f8b5e3f04f1c","blind":["weichen vom Erd-Gesetz ab: der Spieler sieht die Abweichung"],"woerter":[{"wort":"bild_folgen_gesetz_welt_abw_pct","richtung":"≤","soll":5,"einheit":"%","aus":"Messwerte aus dem Bild folgen dem Gesetz der Welt ±5 % (jeder der 20 Versuche)"},{"wort":"erd_gesetz_abw_benannt","richtung":"≥","soll":1,"einheit":"zahl","aus":"weichen vom Erd-Gesetz ab: mindestens ein benanntes Gesetz (Fall, Wurf, Pendel) mit Differenz Welt ↔ Erde > Messrauschen"}]}, // prettier-ignore
+    "same.kopplung.aufwaerts 2": {"hash":"03e1601e000e","woerter":[{"wort":"rodung_bevoelkerung_r","richtung":"≥","soll":0.6,"einheit":"zahl","aus":"Waldanteil fällt mit der Bevölkerung (r ≥ 0,6): Rodungs-Anteil = 1 − Wald gegen Bevölkerung im Einzugsgebiet"},{"wort":"bildpaar_10km_delta_e_tat","richtung":"≥","soll":5,"einheit":"ΔE","aus":"Bildpaar aus 10 km ΔE ≥ 5 an der Tat"},{"wort":"bildpaar_10km_delta_e_sonst_max","richtung":"≤","soll":1,"einheit":"ΔE","aus":"sonst ≤ 1 (an keiner anderen Stelle mehr)"}]}, // prettier-ignore
+    "same.gedaechtnis.alter 1": {"hash":"93b491ce4fb2","woerter":[{"wort":"delta_albedo_30d","richtung":"≥","soll":0.02,"einheit":"zahl","aus":"Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02"},{"wort":"nord_wetterseite_delta_e_ab","richtung":"≥","soll":2.3,"einheit":"zahl","aus":"Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3); beide Geräte = zwei Klassen"}]}, // prettier-ignore
+    "planet.kosmos.eigengesetz 1": {"hash":"f8b5e3f04f1c","woerter":[{"wort":"bild_folgen_gesetz_welt_abw_pct","richtung":"≤","soll":5,"einheit":"%","aus":"Messwerte aus dem Bild folgen dem Gesetz der Welt ±5 % (jeder der 20 Versuche)"},{"wort":"erd_gesetz_abw_benannt","richtung":"≥","soll":1,"einheit":"zahl","aus":"weichen vom Erd-Gesetz ab: mindestens ein benanntes Gesetz (Fall, Wurf, Pendel) mit Differenz Welt ↔ Erde > Messrauschen"}]}, // prettier-ignore
     "mensch.stadt.groesse 2": {"hash":"8381a88defdd","schweigt":{"gassenbreiten_band_realer_marktstaedte_abw_pct":"das Band realer Marktstädte hat keine Datei mit Herkunft je Wert (Grok Punkt 18)","parzellen_band_realer_marktstaedte_abw_pct":"das Band realer Marktstädte hat keine Datei mit Herkunft je Wert (Grok Punkt 18)"},"woerter":[{"wort":"blick_gezaehlt","richtung":"≥","soll":100,"einheit":"zahl","aus":"im Blick gezählt ≥ 100"},{"wort":"gassenbreiten_band_realer_marktstaedte_abw_pct","richtung":"≤","soll":30,"einheit":"%","aus":"Gassenbreiten im Band realer Marktstädte ±30 %"},{"wort":"parzellen_band_realer_marktstaedte_abw_pct","richtung":"≤","soll":30,"einheit":"%","aus":"Parzellen im Band realer Marktstädte ±30 %"}]}, // prettier-ignore
-    "mensch.nahrung.hand 3": {"hash":"0e10d3f05a46","blind":["Erntetag gegen Foto ≤ 65 %"],"woerter":[{"wort":"flaeche_stunde_abw_pct","richtung":"≤","soll":30,"einheit":"%","aus":"Fläche je Stunde ± 30 %"}]}, // prettier-ignore
+    "mensch.nahrung.hand 3": {"hash":"0e10d3f05a46","woerter":[{"wort":"flaeche_stunde_abw_pct","richtung":"≤","soll":30,"einheit":"%","aus":"Fläche je Stunde ± 30 %"}]}, // prettier-ignore
     "erleben.spieler.praesenz 1": {"hash":"b6af5568f12e","woerter":[{"wort":"bild_leib_antwort_p95_ms","richtung":"≤","soll":50,"einheit":"ms","aus":"Taste → erstes Bild mit Leib-Antwort p95 ≤ 50 ms"},{"wort":"fuss_p95_cm","richtung":"≤","soll":3,"einheit":"Erd-cm","aus":"Fuß p95 ≤ 3 cm"},{"wort":"bilder_kamera_im_fels","richtung":"≤","soll":0,"einheit":"zahl","aus":"0 Bilder mit Kamera im Fels"}]}, // prettier-ignore
     "mensch.menge.rhythmus 3": {"hash":"755b3cb8b9f6","woerter":[{"wort":"pendeldistanz_zensus_ks","richtung":"≤","soll":0.15,"einheit":"zahl","aus":"Pendeldistanz gegen Zensus KS ≤ 0,15 (je Saat)"},{"wort":"saaten_ks_gehalten_anteil","richtung":"≥","soll":0.8,"einheit":"zahl","aus":"in ≥ 0,8 von 20 Saaten"}]}, // prettier-ignore
 };
@@ -5880,17 +5889,25 @@ Object.assign(LESE_KORREKTUR, {
     // KLASSE 3 · WORTLAUT OHNE MASS (Koordinator 4.12.): die Richtung des Satzes als Wort in der strengsten Lesung — „steigt/sinkt/
     // höher/tiefer/dünner“ ist das Vorzeichen (> 0, < 0, < 1) an derselben Saat, „jeder/alle/Rest“ 100 %, „auffälliger“ ≥ 1 JND
     // (Vorobyev & Osorio 1998), „steigt mit“ Spearman ρ > 0 bei p ≤ 0,05, „Takt mit der Mondphase“ Rayleigh p ≤ 0,05; der Bild-Teil
-    // bleibt beim Blind-Richter (`blind`). Herkunft je Wort: plan/buch-vorschlag.json Klasse 3
+    // bleibt beim Blind-Richter (der Zensus). Herkunft je Wort: plan/buch-vorschlag.json Klasse 3
     "mensch.netz.stoffwechsel 1": {"hash":"a31148a6ef7b","teile":["Rest brennt"],"woerter":[{"wort":"Leitung getrennt","richtung":"≥","soll":1,"aus":"Leitung getrennt"},{"wort":"abhängige Lichter dunkel s","richtung":"≤","soll":1,"aus":"abhängige Lichter dunkel ≤ 1 s"},{"wort":"Rest brennt Anteil","richtung":"≥","soll":1,"aus":"Rest brennt (der ganze Rest: jeder/alle = 100 %)"}]}, // prettier-ignore
     "leben.evolution.zivilisation 2": {"hash":"4fa5a0aebbcf","teile":["Gruppengröße steigt mit Räuberdichte über 100 Saaten"],"woerter":[{"wort":"gruppe_raeuber_rho","richtung":">","soll":0,"einheit":"zahl","aus":"Gruppengröße steigt mit Räuberdichte (Spearman ρ über die Gruppen der Saat)"},{"wort":"gruppe_raeuber_p","richtung":"≤","soll":0.05,"einheit":"zahl","aus":"steigt (der Anstieg trägt: p ≤ 0,05)"}]}, // prettier-ignore
     "mensch.nahrung.tier 2": {"hash":"be458f6c9d1c","teile":["Wildbestand sinkt"],"woerter":[{"wort":"jagden_je_tag","richtung":"≥","soll":1,"einheit":"zahl","aus":"≥ 1 Jagd je Tag"},{"wort":"wildbestand_netto_aenderung","richtung":"<","soll":0,"einheit":"zahl","aus":"Wildbestand sinkt (netto über 7 Tage in den bejagten Revieren, Zuwachs eingerechnet)"}]}, // prettier-ignore
     "erleben.spieler.wegfindung 1": {"hash":"9f5e7a6b738b","teile":["≥ 0,9"],"woerter":[{"wort":"landmarken_1_3km_kontrast_im_bild","richtung":"≥","soll":1,"einheit":"zahl","aus":"≥ 1 Landmarke in 1–3 km im Bild, Kontrast ≥ 0,1"},{"wort":"spawn_orte_mit_landmarke_anteil","richtung":"≥","soll":0.9,"einheit":"zahl","aus":"Anteil Spawn-Orte … ≥ 0,9"}]}, // prettier-ignore
     "erleben.sinne.gesehen 4": {"hash":"3b06b69ad0e9","teile":["giftige Arten werden auffälliger"],"woerter":[{"wort":"boden_jaeger_farbraum_faellt_pct","richtung":"≥","soll":50,"einheit":"%","aus":"Abstand Beute ↔ Boden im Jäger-Farbraum fällt ≥ 50 %"},{"wort":"giftig_boden_jaeger_abstand_steigt_jnd","richtung":"≥","soll":1,"einheit":"JND","aus":"giftige Arten werden auffälliger (im Jäger-Farbraum, ≥ 1 JND)"}]}, // prettier-ignore
     "planet.kopplung.bahn-klima 4": {"hash":"919cf882b350","teile":["Laichtakt mit der Mondphase, 100 Saaten"],"woerter":[{"wort":"bluehzeit_verschiebt_sich_breitengrad_abw_d","richtung":"≤","soll":1,"einheit":"d","aus":"~4 d je Breitengrad ±1 d"},{"wort":"laich_mondphase_rayleigh_p","richtung":"≤","soll":0.05,"einheit":"zahl","aus":"Laichtakt mit der Mondphase (Rayleigh, p ≤ 0,05)"}]}, // prettier-ignore
-    "planet.kopplung.kaskade 1": {"hash":"b210e0f56779","teile":["20 Saaten: Folge tritt ein und ist im Bild sichtbar"],"blind":["Folge im Bild sichtbar (20 Saaten)"],"woerter":[{"wort":"folge_eingetreten","richtung":"≥","soll":1,"einheit":"zahl","aus":"Folge tritt ein (an jeder der 20 Saaten)"}]}, // prettier-ignore
-    "same.kopplung.kaskade 3": {"hash":"6094346a2e21","teile":["N = 20 Saaten: Anteil"],"blind":["jedes Glied tritt im Bild ein"],"woerter":[{"wort":"glieder_eingetreten_anteil","richtung":"≥","soll":1,"einheit":"zahl","aus":"jedes Glied tritt ein"},{"wort":"saaten_jedes_glied_pct","richtung":"≥","soll":90,"einheit":"%","aus":"Anteil ≥ 90 % (von 20 Saaten)"}]}, // prettier-ignore
-    "same.kopplung.terraform 1": {"hash":"595fb6090772","teile":["im Lee tiefer"],"woerter":[{"wort":"regen_ziel_aenderung_pct","richtung":">","soll":0,"einheit":"%","aus":"Regenmenge im Zielgebiet höher"},{"wort":"regen_lee_aenderung_pct","richtung":"<","soll":0,"einheit":"%","aus":"im Lee tiefer"},{"wort":"bilanz_abw_pct","richtung":"≤","soll":10,"einheit":"%","aus":"Bilanz ±10 %"}]}, // prettier-ignore
+    "planet.kopplung.kaskade 1": {"hash":"b210e0f56779","teile":["20 Saaten: Folge tritt ein und ist im Bild sichtbar"],"woerter":[{"wort":"folge_eingetreten","richtung":"≥","soll":1,"einheit":"zahl","aus":"Folge tritt ein (an jeder der 20 Saaten)"}]}, // prettier-ignore
+    "same.kopplung.kaskade 3": {"hash":"6094346a2e21","teile":["N = 20 Saaten: Anteil"],"woerter":[{"wort":"glieder_eingetreten_anteil","richtung":"≥","soll":1,"einheit":"zahl","aus":"jedes Glied tritt ein"},{"wort":"saaten_jedes_glied_pct","richtung":"≥","soll":90,"einheit":"%","aus":"Anteil ≥ 90 % (von 20 Saaten)"}]}, // prettier-ignore
+    "same.kopplung.terraform 1": {"hash":"595fb6090772","teile":["im Lee tiefer","Bildpaar mit und ohne Eingriff an derselben Saat: Regenmenge im Zielgebiet höher"],"woerter":[{"wort":"regen_ziel_aenderung_pct","richtung":">","soll":0,"einheit":"%","aus":"Regenmenge im Zielgebiet höher"},{"wort":"regen_lee_aenderung_pct","richtung":"<","soll":0,"einheit":"%","aus":"im Lee tiefer"},{"wort":"bilanz_abw_pct","richtung":"≤","soll":10,"einheit":"%","aus":"Bilanz ±10 %"}]}, // prettier-ignore
     "erleben.kopplung.emergenz 1": {"hash":"7d2874dbac69","woerter":[{"wort":"jungwuchs_mit_ohne_woelfe_verhaeltnis","richtung":"<","soll":1,"einheit":"zahl","aus":"Jungwuchs dünner (mit ÷ ohne Wölfe nach 6 Spielstunden, je Saat)"}]}, // prettier-ignore
+});
+Object.assign(LESE_KORREKTUR, {
+    // DAS BILDPAAR ALS BELEG (buch 4.12., der Blind-Teil kommt nur noch aus dem Zensus): wo auge-klasse.cjs die Sprosse als ZAHL führt
+    // und „das Bildpaar ist Beleg“ sagt, liest das Wort des Satzes den Bildpaar-Teil (`teile`); ein Wort, das der Leser verkehrt
+    // benennt („−≥ 20 %“ ist eine Abnahme gegen den Gegenlauf, keine Deckung ≥ 20 %), steht wörtlich
+    "planet.kopplung.wetter-welt 4": {"hash":"7875165999e5","teile":["Bildpaar Marktplatz"]}, // prettier-ignore
+    "leben.kopplung.stadt-im-netz 2": {"hash":"00ce2e0c3d52","teile":["Bildpaar übernutzter Ort gegen daneben"]}, // prettier-ignore
+    "leben.oeko.dynamik 2": {"hash":"bc22c9881866","woerter":[{"wort":"jungwuchs_deckung_abnahme_gegenlauf_pct","richtung":"≥","soll":20,"einheit":"%","aus":"Jungwuchs-Deckung −≥ 20 % gegen Gegenlauf (Abnahme nach 10 Spieljahren ohne Wölfe, gegen den Lauf mit Wölfen)"}]}, // prettier-ignore
 });
 function leseKorrektur(leiter, n, hash, woerter) {
     const K = LESE_KORREKTUR[leiter + " " + n];
@@ -5898,9 +5915,11 @@ function leseKorrektur(leiter, n, hash, woerter) {
     if (K.woerter) return K.woerter.map((w) => ({ ...w }));
     return [...woerter.filter((w) => !(K.ohne || []).includes(w.wort)).map((w) => (K.aus && K.aus[w.wort] ? { ...w, aus: K.aus[w.wort] } : w)), ...(K.dazu || []).map((w) => ({ ...w }))]; // prettier-ignore
 }
-// DIE LISTE (rein): karte → { sprossen: [...], zahl }
-function worteAus(karte) {
+// DIE LISTE (rein): karte, zensus (vision/pruefer/zensus.json) → { sprossen: [...], zahl }; ein Teil ist blind, wenn ihn der
+// Prüfer-Teil des Zensus derselben Sprosse enthält — sonst liest ihn `wortTeil` als Maß
+function worteAus(karte, zensus) {
     const sprossen = [];
+    const ZB = zensusBlind(zensus);
     let leitern = 0;
     for (const g of karte.gruppen || [])
         for (const L of g.kriterien || []) {
@@ -5922,7 +5941,8 @@ function worteAus(karte) {
                     }
                 }
                 teile.push(text.slice(a));
-                const T = teile.map(wortTeil), LT = LESE_KORREKTUR[L.id + " " + s.nr];
+                const zt = ZB.get(L.id + "#" + s.nr);
+                const T = teile.map((x) => (zt && x.trim() && zt.some((t) => t.includes(x.trim())) ? { woerter: [], unklar: null, blind: true } : wortTeil(x))), LT = LESE_KORREKTUR[L.id + " " + s.nr]; // prettier-ignore
                 // ein Teil, den die Korrektur liest (`teile`), ist nicht mehr unklar — jeder andere bleibt es
                 const gelesen = LT && LT.hash === richterHash12(text) && LT.teile ? LT.teile : [];
                 const unklar = T.map((x) => x.unklar).filter((u) => u && !gelesen.some((g) => u.includes("„" + g + "“")));
@@ -5932,7 +5952,7 @@ function worteAus(karte) {
                 const doppelt = woerter.map((w) => w.wort).filter((w, i, x) => x.indexOf(w) !== i);
                 if (doppelt.length) unklar.push("zwei Maße unter einem Namen: " + [...new Set(doppelt)].join(", "));
                 const LK = LESE_KORREKTUR[L.id + " " + s.nr], lk = LK && LK.hash === richterHash12(text) ? LK : null;
-                const blind = lk && lk.blind ? lk.blind.slice() : teile.filter((x, i) => T[i].blind).map((x) => x.trim());
+                const blind = teile.filter((x, i) => T[i].blind).map((x) => x.trim());
                 const schweigt = lk && lk.schweigt ? { ...lk.schweigt } : null;
                 if (!unklar.length && !woerter.length) unklar.push(blind.length ? "nur der Blind-Richter urteilt — kein Wort des Gesetzes" : "der Text nennt kein Maß mit Zahl");
                 const an = anteilImBuch(text);
@@ -5947,8 +5967,8 @@ function worteAus(karte) {
 function worteCli(o) {
     const kq = String(o.karte || path.join(KOORD, "vision", "meisterkarte-2.json"));
     const karte = JSON.parse(fs.readFileSync(kq, "utf8"));
-    const L = worteAus(karte);
-    const aus = { fassung: 1, lesart: "je Sprosse die Maß-Namen, die `_sprosse(leiter, n, masse)` tragen muss (masse[].wort), mit Richtung, Soll und Einheit (masse[].einheit: Erd-m/Spiel-m, %, s, EV …, ohne: zahl); hash = sha256(richter)[0..12]; woerter [] + grund: der Text nennt kein eindeutiges Maß; blind: Teile, die der Blind-Richter urteilt", // prettier-ignore
+    const L = worteAus(karte, JSON.parse(fs.readFileSync(String(o.zensus || ZENSUS_DATEI), "utf8")));
+    const aus = { fassung: 1, lesart: "je Sprosse die Maß-Namen, die `_sprosse(leiter, n, masse)` tragen muss (masse[].wort), mit Richtung, Soll und Einheit (masse[].einheit: Erd-m/Spiel-m, %, s, EV …, ohne: zahl); hash = sha256(richter)[0..12]; woerter [] + grund: der Text nennt kein eindeutiges Maß; blind: Teile, die der Blind-Prüfer urteilt (der Prüfer-Teil des Zensus vision/pruefer/zensus.json)", // prettier-ignore
         quelle: "vision/meisterkarte-2.json (Feld richter), erzeugt von punkte.cjs worte", zahl: L.zahl, sprossen: L.sprossen };
     const ziel = path.resolve(String(o.datei || WORTE_DATEI));
     if (o.schreibe) {
@@ -11814,16 +11834,18 @@ async function selbsttest(o = {}) {
     // DIE WORTLISTE (worteAus, Koordinator 4.12. 13:06; die Einheit: planet 4.12.): der Name vor dem Vergleich ohne Füllwörter, die
     // Einheit als Endung und im Feld (eine Länge Erd-…, Spiel-… nur wenn der Teil es sagt), ±x → _abw, a–b → _min/_max, „0 Name“ → ≤ 0,
     // „kein Name > x“ → Name ≤ x;
-    // ein Blind-Teil steht in `blind`, eine Bedingung (Ego und Third) schweigt, ein Teil ohne Maß macht die Sprosse offen (woerter []
+    // ein Blind-Teil steht in `blind` — genau der Prüfer-Teil des Zensus (`teil`/`teile`, Art 2afc · skala · ordnen · spieler · leser),
+    // nie ein Wort-Muster: der GEPFLANZTE TÄTER „Bildpaar ≤ 1 %“ ohne Zensus-Eintrag ist ein Maß (bis 4.12. fing ihn das Muster als
+    // Blind-Teil und verlangte eine Prüfer-Akte, die es nie geben kann), mit Prüfer-Eintrag blind, mit Art band ein Maß; eine Bedingung (Ego und Third) schweigt, ein Teil ohne Maß macht die Sprosse offen (woerter []
     // + grund, die Teil-Wörter in `teil`); eine höhere Sprosse ohne Maß fehlt. tafel-buch prüft die Liste nach: ein fehlendes Wort, eine
     // fremde Einheit, ein strengeres Soll des Buchs buchen nie, ein Blind-Teil bucht erst mit dem Blind-Richter
     {
-        const kurz = (t) => { const r = wortTeil(t); return r.blind ? "BLIND" : r.unklar ? "OFFEN" : r.woerter.map((w) => w.wort + " " + w.richtung + " " + w.soll + " " + w.einheit).join(" · "); }; // prettier-ignore
+        const kurz = (t) => { const r = wortTeil(t); return r.unklar ? "OFFEN" : r.woerter.map((w) => w.wort + " " + w.richtung + " " + w.soll + " " + w.einheit).join(" · "); }; // prettier-ignore
         const T = [
             ["Bild ganz (Lücke ≤ 2 %)", "luecke_pct ≤ 2 %"],
             ["Pegel über 30 Tage: Spring-Nipp-Takt 14,8 d ±2 %", "spring_nipp_takt_abw_pct ≤ 2 %"],
             ["5–10 je Stunde am dunklen Himmel", "stunde_dunklen_himmel_min ≥ 5 zahl · stunde_dunklen_himmel_max ≤ 10 zahl"],
-            ["Blindpaar Scholle (2AFC ≤ 75 %)", "BLIND"],
+            ["Bildpaar ≤ 1 %", "bildpaar_pct ≤ 1 %"],
             ["Ego und Third", ""],
             ["Rest brennt", "OFFEN"],
             ["Mündungen je km² an 3 Saaten im Band", "OFFEN"],
@@ -11833,9 +11855,13 @@ async function selbsttest(o = {}) {
             ["kein Sprung > 5 % Luma", "sprung_pct ≤ 5 %"],
         ].map(([t, soll]) => [t, kurz(t), soll]);
         const L = worteAus({ gruppen: [{ kriterien: [{ id: "a.b", heute: 0, sprossen: [{ nr: 1, richter: "Bild ganz (Lücke ≤ 2 %), Ego und Third; Blindpaar Scholle (2AFC ≤ 75 %)" }, { nr: 2, richter: "schön" }, { nr: 3, richter: "Zeit ≤ 5 s" }] },
-            { id: "a.c", heute: 1, sprossen: [{ nr: 2, richter: "Rest brennt, Licht ≥ 0,5" }] }] }] }); // prettier-ignore
+            { id: "a.c", heute: 1, sprossen: [{ nr: 2, richter: "Rest brennt, Licht ≥ 0,5" }] }] }] }, { sprossen: [{ id: "a.b#1", art: "2afc", teil: "Blindpaar Scholle (2AFC ≤ 75 %)" }] }); // prettier-ignore
+        // der gepflanzte Täter: dieselbe Messung ohne Eintrag, mit Prüfer-Eintrag, mit Art band; zwei Prüfer-Teile über `teile`
+        const taeter = (z) => { const s = worteAus({ gruppen: [{ kriterien: [{ id: "a.t", heute: 0, sprossen: [{ nr: 1, richter: "Rost-Verhältnis ±30 %; Bildpaar ≤ 1 %" }] }] }] }, { sprossen: z }).sprossen[0]; return s.woerter.map((w) => w.wort).join() + "|" + (s.blind || []).join(); }; // prettier-ignore
+        const taeterGut = taeter([]) === "rost_verhaeltnis_abw_pct,bildpaar_pct|" && taeter([{ id: "a.t#1", art: "2afc", teil: "Bildpaar ≤ 1 %" }]) === "rost_verhaeltnis_abw_pct|Bildpaar ≤ 1 %" &&
+            taeter([{ id: "a.t#1", art: "band", teil: "Bildpaar ≤ 1 %" }]) === "rost_verhaeltnis_abw_pct,bildpaar_pct|" && taeter([{ id: "a.t#1", art: "ordnen", teil: "Rost-Verhältnis ±30 %", teile: ["Rost-Verhältnis ±30 %", "Bildpaar ≤ 1 %"] }]) === "|Rost-Verhältnis ±30 %,Bildpaar ≤ 1 %"; // prettier-ignore
         const [s1, s3, c2] = L.sprossen;
-        const listeGut = L.sprossen.length === 3 && s1.n === 1 && s1.woerter.length === 1 && s1.blind.length === 1 && s1.hash === richterHash12(s1.richter) && s3.n === 3 && !s3.naechste &&
+        const listeGut = taeterGut && L.sprossen.length === 3 && s1.n === 1 && s1.woerter.length === 1 && s1.blind.length === 1 && s1.hash === richterHash12(s1.richter) && s3.n === 3 && !s3.naechste &&
             c2.woerter.length === 0 && /Rest brennt/.test(c2.grund) && c2.teil[0].wort === "licht" && JSON.stringify(L.zahl) === '{"leitern":2,"mitListe":2,"mitWorten":1,"offen":1,"hoeher":1}' && // prettier-ignore
             // DIE LESE-KORREKTUR gilt am Hash ihres Wortlauts: „an keinem Stufenwechsel > 5 %“ liest ≤ 5; ein geänderter Satz liest neu
             (() => {
@@ -11863,9 +11889,9 @@ async function selbsttest(o = {}) {
             ["streng > an der Grenze", u([ak("radeon", "m1", { luecke_pct: 1.2 }, "%"), ak("gtx", "m2", { luecke_pct: 1.5 }, "%")], { worte: W({ woerter: [{ wort: "luecke_pct", richtung: "<", soll: 1.5, einheit: "%" }] }) }), /Soll des Buchs reißt: luecke_pct 1\.5/], // prettier-ignore
             ["streng: Leser > und kein >", [wortTeil("Höhe gegen den Wind > 0").woerter[0].richtung, wortTeil("kein Sprung > 5 %").woerter[0].richtung, wortTeil("kein Sprung ≥ 5 %").woerter[0].richtung, richtungHaelt(">", 0, 0), richtungHaelt("≥", 0, 0), richtungHaelt("<", 0, 0)].join(), /^>,≤,<,false,true,false$/], // prettier-ignore
         ];
-        pruef("WORTE: der Name vor dem Vergleich mit Einheit (Erd-/Spiel-Länge, %, zahl), ± → _abw, a–b → _min/_max, 0 Name; Blind-Teil, Bedingung, offen beim Grund; die Liste je nächster und höherer Sprosse mit Hash und Zahl; tafel-buch prüft die Liste nach (Wort fehlt, fremde Einheit, Buch strenger, Liste alt, blind: nie)",
+        pruef("WORTE: der Name vor dem Vergleich mit Einheit (Erd-/Spiel-Länge, %, zahl), ± → _abw, a–b → _min/_max, 0 Name; Blind-Teil NUR aus dem Zensus (gepflanzter Täter „Bildpaar ≤ 1 %“ ohne Eintrag ist ein Maß), Bedingung, offen beim Grund; die Liste je nächster und höherer Sprosse mit Hash und Zahl; tafel-buch prüft die Liste nach (Wort fehlt, fremde Einheit, Buch strenger, Liste alt, blind: nie)",
             T.every(([, ist, soll]) => ist === soll) && listeGut && B.every(([, t, re]) => re.test(t)),
-            JSON.stringify([T.filter(([, ist, soll]) => ist !== soll), listeGut || L, B.filter(([, t, re]) => !re.test(t))]));
+            JSON.stringify([T.filter(([, ist, soll]) => ist !== soll), listeGut || [L, taeter([]), taeter([{ id: "a.t#1", art: "2afc", teil: "Bildpaar ≤ 1 %" }])], B.filter(([, t, re]) => !re.test(t))]));
     }
     // DER PASSIVE PREIS (WELT_PREIS_PASSIV, Fund 4.12. 13:05): an einer gestellten Welt läuft der Code ohne Bühne — der Loop, der
     // stand, steht danach wieder; Wetter, Saison und Pose bleiben (ein Spion auf ihren Schreibern); 30 Bilder zu 16 ms → p95 16;
