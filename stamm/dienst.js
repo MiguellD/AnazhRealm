@@ -2535,6 +2535,8 @@ AnazhRealm.SPROSSE_RICHTER = Object.freeze({
     "mensch.geist.tag S2": "1280b0e21930",
     // „Anteil im Spiel 5–15 %“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesSpielAnteil`)
     "mensch.kopplung.sport S1": "9635b991bc91",
+    // „≥ 30 % der Gläubigen im Kultbau; Festtag ≥ 3× Werktag“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesGottesdienstZahl`)
+    "mensch.kultur.glaube S1": "46d881101c6a",
     // (planet.geologie.einschlag S1/S2 · planet.geologie.inneres S2 · planet.zeit.klimageschichte S1: ihre Zeilen in stamm/feld-leben.js
     // tragen die Wörter der Liste plan/worte.json ganz — EINE Quelle, die Zeile gewinnt, kein Hand-Eintrag, wie wetter 8d1c9684)
 });
