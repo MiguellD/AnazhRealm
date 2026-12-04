@@ -391,7 +391,10 @@ class AnazhRealm_siedlung_verkehr {
         const frei = (si, p) => {
             for (let k = 0; k < nS; k++) {
                 const x = leute.get(`${seed}:${(si + k) % nS}:${p}`);
-                if (x && !x.wagen && x.rolle !== "kind") return x; // (kein Kind am Steuer, ALTER_GESETZ)
+                // (kein Kind am Steuer und keiner unter erwachsenJ, ALTER_GESETZ: am Steuer der Schicht stand in Daetert ein 16-Jähriger,
+                // sein Soll der Bildung 3,5 h je Tag fiel ganz aus — mensch.geist.tag S2)
+                if (x && !x.wagen && x.rolle !== "kind" && x.orte.jahre >= window.__koerperCore.ALTER_GESETZ.erwachsenJ)
+                    return x;
             }
             return null;
         };

@@ -1957,7 +1957,7 @@ class AnazhRealm_siedlung_bewohner {
                     continue;
                 let d = Infinity;
                 for (const a of aecker) d = Math.min(d, wegZu(orte[B.heimI], orte[a], a));
-                H.kand.push({ same: b.same, rolle: b.rolle, d, rang: hof ? 0 : 1 });
+                H.kand.push({ same: b.same, rolle: b.rolle, d, rang: hof ? 0 : 1, jahre: B.jahre });
                 H.wer.push(i);
                 yield;
             }
@@ -4680,6 +4680,7 @@ class AnazhRealm_siedlung_bewohner {
         for (const b of S.liste) {
             b.orte.einkauf = null;
             b.orte.einkaufFuer = 0;
+            b.orte.einkaufDurch = null;
             const L = H.get(b.orte.tuer);
             if (L) L.push(b);
             else H.set(b.orte.tuer, [b]);
@@ -4694,6 +4695,8 @@ class AnazhRealm_siedlung_bewohner {
             if (w >= 0) {
                 mit[w].orte.einkauf = mit[w].orte.platz;
                 mit[w].orte.einkaufFuer = KC.tagesEinkaufFuer(L.map((b) => ({ same: b.same, rolle: b.rolle })));
+                // (wer mit ihm wohnt, für den kauft er: sein Teil der Besorgung ist getragen — koerper `_tagesWoche` einkaufDurch)
+                for (const b of L) if (b !== mit[w] && b.rolle !== "kind") b.orte.einkaufDurch = mit[w].same;
                 S.rundeKurz += Math.max(0, KC.tagesEinkaufStaende(mit[w].same) - 1 - (mit[w].orte.einkaufRunde || []).length); // prettier-ignore
             } else if (KC.tagesEinkaeufer(L.map((b) => ({ same: b.same, rolle: b.rolle }))) >= 0) S.ohneEinkauf++;
         }
@@ -4712,7 +4715,7 @@ class AnazhRealm_siedlung_bewohner {
         // spiel 233,8 m“)
         const sek = this._bewohnerStundeSek();
         // prettier-ignore
-        if (k && k.sek === sek && k.tag === o.tag && k.regen === regen && k.krank === b.krank && k.rolle === b.rolle && k.werk === o.werk && k.platz === o.platz && k.besuch === o.besuch && k.spiel === o.spiel && k.einkauf === o.einkauf && k.einkaufFuer === o.einkaufFuer && k.runde === o.einkaufRunde && k.v === v && k.pfade.every((w) => this._bewohnerPfadM(S, b, w.a, w.e) === w)) return k.K;
+        if (k && k.sek === sek && k.tag === o.tag && k.regen === regen && k.krank === b.krank && k.rolle === b.rolle && k.werk === o.werk && k.platz === o.platz && k.besuch === o.besuch && k.spiel === o.spiel && k.einkauf === o.einkauf && k.einkaufFuer === o.einkaufFuer && k.durch === o.einkaufDurch && k.runde === o.einkaufRunde && k.v === v && k.pfade.every((w) => this._bewohnerPfadM(S, b, w.a, w.e) === w)) return k.K;
         // DER WEG OHNE PFAD ZÄHLT BEIM NAMEN, nie still als null Gehzeit: ein Abschnitt ohne Stand (`ohne.ort`) oder ohne Weg
         // (`_bewohnerPfadM` → Infinity, `ohne.netz`) trägt die Kette als Zahl mit dem Paar der Orte (`K.ohne`) — die Probe liest sie
         const ohne = { ort: 0, netz: 0, wo: [] };
@@ -4731,7 +4734,7 @@ class AnazhRealm_siedlung_bewohner {
         };
         const K = KC.tagesKette(b.same, b.rolle, o, regen, b.krank, geh);
         K.ohne = ohne;
-        if (v > 0) b.kette = { K, sek, tag: o.tag, regen, krank: b.krank, rolle: b.rolle, werk: o.werk, platz: o.platz, besuch: o.besuch, spiel: o.spiel, einkauf: o.einkauf, einkaufFuer: o.einkaufFuer, runde: o.einkaufRunde, v, pfade }; // prettier-ignore
+        if (v > 0) b.kette = { K, sek, tag: o.tag, regen, krank: b.krank, rolle: b.rolle, werk: o.werk, platz: o.platz, besuch: o.besuch, spiel: o.spiel, einkauf: o.einkauf, einkaufFuer: o.einkaufFuer, durch: o.einkaufDurch, runde: o.einkaufRunde, v, pfade }; // prettier-ignore
         return K;
     }
     // DER REGEN HÄLT BIS ZUR WENDE (mensch.menge.bevoelkerung#2): wen der Regen an seiner Tür heim schickte, der geht nicht in
