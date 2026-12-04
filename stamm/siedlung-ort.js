@@ -1578,23 +1578,27 @@ class AnazhRealm_siedlung_ort {
         }
         // Hof-Bäume der Siedlung: die Export-Plätze ({x,z,h}) heben als Studio-Bäume durch spawnArchitecture;
         // h skaliert auf die Export-Höhe (eiche fx.height 6.2). Kappe 12 (Architektur-LOD/Instanzen-Budget),
-        // Wasser-Wand, deterministisch je Siedlung + Platz.
+        // Wasser-Wand. DER BAUM IST SEIN PLATZ IM PLAN (wetter 6, Ortsfestigkeit): Same, Art und Kappe hängen an der Nummer
+        // `t` des Platzes im Plan, nie am Zähler der Bäume, die schon standen — bis hier zählte `t` nur gesetzte Bäume, und
+        // eine flüchtige Wand an einem (ein Wagen, eine Tat) gab jedem folgenden Platz den Samen seines Vorgängers: aus der
+        // Eiche wurde eine Birke, aus der Birke eine Eiche (node, zwei Läufe desselben Plans an drei Orten, die Wand am ersten
+        // Baum: 69 von 72 Hof-Bäumen ungleich).
         const baumArten = ["baum_eiche", "baum_birke"];
-        let t = 0;
-        for (const b of Array.isArray(plan.trees) ? plan.trees : []) {
-            if (t >= AU.baum.kappe) break;
+        const baeume = Array.isArray(plan.trees) ? plan.trees : [];
+        for (let t = 0; t < Math.min(baeume.length, AU.baum.kappe); t++) {
+            const b = baeume[t];
             if (!b || !Number.isFinite(b.x) || !Number.isFinite(b.z)) continue;
             const wx = origin.x + b.x;
             const wz = origin.z + b.z;
             const seedT = this._ausstattungSame(plan, "baum", t);
-            if (this._dorfBelegt(wx, wz, seedT) && ++t) continue;
+            if (this._dorfBelegt(wx, wz, seedT)) continue;
             if (!this._landAt(wx, wz, 0.2)) continue;
             const wy = this.getTerrainHeightAt(wx, wz);
             if (!Number.isFinite(wy)) continue;
             const art = baumArten[seedT % baumArten.length];
             if (!this._hofBaumTraegt(wx, wz, wy, seedT)) continue;
             // der Hof-Baum geht durch DENSELBEN Grundriss-Chokepoint wie jeder Wurf der Natur (`_naturSetzen`)
-            const entry = this._naturSetzen(
+            this._naturSetzen(
                 art,
                 { x: wx, y: wy, z: wz },
                 {
@@ -1606,7 +1610,6 @@ class AnazhRealm_siedlung_ort {
                     ausGesetz: true,
                 }
             );
-            if (entry) t++;
         }
         yield;
     }
