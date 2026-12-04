@@ -2748,6 +2748,8 @@ class AnazhRealm_daten {
             "gestalt.weide": ["Weide", "Willow"],
             "gestalt.weidenrute": ["Weidenrute", "Willow wand"],
             "gestalt.wolf": ["Wolf", "Wolf"],
+            "gestalt.reh": ["Reh", "Roe deer"],
+            "gestalt.wildschwein": ["Wildschwein", "Wild boar"],
             "gestalt.wurfarm": ["Wurf-Arm", "Throwing arm"],
             "gestalt.wurfscheibe": ["Wurfscheibe", "Clay thrower"],
             "gestalt.zacken": ["Zacken", "Crag"],
