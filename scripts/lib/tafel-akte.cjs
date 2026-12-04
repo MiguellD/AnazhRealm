@@ -91,6 +91,11 @@ function kandidaten(o) {
     for (const s of o.sprossen || []) {
         const m = /^(.+) S(\d+)$/.exec(String(s.id || ""));
         if (!m || (s.rot && s.rot.length)) continue;
+        // die Zeile unter ihrer Mindestzahl Orte SCHWEIGT (stamm/dienst.js `_sprosse`, Geltungsraum): kein GRÜN, keine Akte
+        if (s.schweigt) {
+            nicht.push({ id: s.id, grund: "die Zeile schweigt: " + s.schweigt });
+            continue;
+        }
         const [leiter, n] = [m[1], Number(m[2])], B = o.buch.get(leiter);
         if (!B) {
             nicht.push({ id: s.id, grund: "die Leiter steht nicht im Buch (" + TAFEL.karte + ")" });
@@ -135,6 +140,10 @@ function kandidaten(o) {
                 richter: hash,
                 wort: hash === s.richter ? "AnazhRealm.SPROSSE_RICHTER" : TAFEL.worte,
                 ...(W && W.blind ? { blind: W.blind } : {}),
+                // der SCHLECHTESTE Ort je Wort und die Zahl der Orte, über die die Zeile urteilt (Schranke b)
+                orte: Number.isFinite(s.orte) ? s.orte : null,
+                raum: s.raum || "ort",
+                schlechtester: Object.fromEntries(s.masse.filter((x) => x.ort != null).map((x) => [x.wort, x.ort])),
                 zeile: "GRÜN " + s.id + ": " + s.masse.map((x) => x.wort + " " + zahl(x) + " (" + x.richtung + " " + x.soll + ")").join(" · ") + (s.wo ? " · am Ort " + s.wo : "") + " · so seit " + s.seitS + " s" + (s.akt ? " · Akt " + s.akt.nr + " " + s.akt.autor : ""), // prettier-ignore
                 quelle: "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)",
             },
