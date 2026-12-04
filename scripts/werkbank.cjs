@@ -2446,7 +2446,7 @@ async function starte() {
     const IM_AKT_GEHEIM = require("crypto").randomBytes(12).toString("hex");
     const imAktRuf = (akt, weg, last) =>
         new Promise((ja, nein) => {
-            const q = http.request({ host: "127.0.0.1", port: PORT, path: weg, method: "POST", headers: { "Content-Type": "application/json", "x-im-akt": String(akt.nr), "x-akt-geheim": IM_AKT_GEHEIM, "x-autor": akt.autor } }, (a) => { // prettier-ignore
+            const q = http.request({ host: "127.0.0.1", port: PORT, path: weg, method: "POST", agent: false, headers: { "Content-Type": "application/json", "x-im-akt": String(akt.nr), "x-akt-geheim": IM_AKT_GEHEIM, "x-autor": akt.autor } }, (a) => { // prettier-ignore
                 let d = "";
                 a.on("data", (c) => (d += c));
                 a.on("end", () => {
@@ -2516,9 +2516,11 @@ async function starte() {
             const t0 = Date.now();
             if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut }); // prettier-ignore
             if (req.url === "/weltkopf") {
+                // `lebt`: die Folge sagt, die Welt LEBT zwischen den Akten (`folge --lebt`) — jeder Akt gibt am Ende seine Bühne zurück
+                if (typeof b.lebt === "boolean") welt.lebt = b.lebt;
                 const k = b.kopf && gitRuf("rev-parse", "-q", "--verify", `${b.kopf}^{commit}`).stdout.trim();
                 if (k) welt.kopf = k;
-                return send(k ? { welt: welt.kopf } : { fehler: `kein Kopf: ${b.kopf}` });
+                return send(k || !b.kopf ? { welt: welt.kopf, lebt: !!welt.lebt } : { fehler: `kein Kopf: ${b.kopf}` });
             }
             const imAkt = req.headers["x-akt-geheim"] === IM_AKT_GEHEIM && tuer.halter && String(tuer.halter.nr) === String(req.headers["x-im-akt"]); // prettier-ignore
             if (!TUER_FREI.has(req.url) && !imAkt) {
@@ -4156,6 +4158,11 @@ async function starte() {
                             } catch {}
                         })
                         .catch(() => {});
+                    // DIE WELT LEBT ZWISCHEN DEN AKTEN (`welt.lebt`, die Folge sagt es): die Bühne des Akts geht (`__buehneAus`: der Tag
+                    // geht, das Jahr läuft, das Wetter zieht) und der Loop läuft — bis hier stand die Meister-Welt nach dem ersten Bild
+                    // für immer auf Mittag (4.12. 14:42: Uhr 0,5 über 37 s, Tag-Länge 1e12, Saison fest, Halt −1e9)
+                    if (welt.lebt && !akt.verwaist && !UMZUG_WEG.test(req.url))
+                        await page.evaluate(() => (window.__buehneAus && __buehneAus(), __loop(true))).catch(() => {});
                     console.log(`[tür] Akt ${akt.nr} endet nach ${((Date.now() - akt.seit) / 1000).toFixed(1)} s${lauf.tot ? " (der Rufer ging mitten im Akt)" : ""}`);
                     tuerAus(akt);
                 }
@@ -4460,7 +4467,7 @@ const folgeStand = async (lebt) => {
             `__loop(); window.__werkWurf = null; await __weltStehtNach(__werkTakt); const t = []; const q = r.state.renderer.info.render; let dc = 0, dr = 0;
 for (let i = 0; i < 45; i++) { const a = performance.now(); await __werkTakt(); t.push(performance.now() - a); dc += q.drawCalls; dr += q.triangles; }
 t.sort((x, y) => x - y);
-if (${!!lebt}) __loop(true);
+if (${!!lebt}) { if (window.__buehneAus) __buehneAus(); __loop(true); }
 return { bruch: __bruchZeilen(), wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45 };`
     );
     // die Welt gibt keinen Stand (ein Wurf im Mess-Takt, die Seite mitten im Laden): ihr eigener Fehler steht beim Namen — am 2.12.
@@ -4979,7 +4986,8 @@ async function folgeBefehl() {
     if (tafel && !require("./lib/tafel-akte.cjs").TAFEL.klassen.includes(geraet)) throw new Error(`folge --tafel: --geraet ${require("./lib/tafel-akte.cjs").TAFEL.klassen.join("|")} fehlt (die Klasse des Geräts, die Akte trägt sie)`);
     const uhr = () => new Date().toTimeString().slice(0, 5);
     const banner = (text) => nebenRuf(`r._kernBanner("folge-banner", ${JSON.stringify(text)}); return true;`);
-    if (lebt) await evalRuf("__loop(true); return true;");
+    if (lebt) await evalRuf("if (window.__buehneAus) __buehneAus(); __loop(true); return true;");
+    await rufe("/weltkopf", { lebt: !!lebt }).catch(() => null);
     console.log(`FOLGE ${uhr()}: die offene Welt (Port ${PORT}) folgt ${von} — Takt ${takt / 1000} s${lebt ? ", die Welt lebt" : ""}${tafel ? ` · Tafel-Akten (${geraet}, Preis aus ${tafel})` : ""}`);
     let gehalten = null;
     let wurf = null;
