@@ -1634,7 +1634,7 @@ class AnazhRealm_siedlung_bewohner {
                     nr: u, ruht: u, rk: u, uhrAb: u, animDt: u, d2: u, kreis: u, nah: u, lageNeu: u, ankunft: u, x: u, z: u,
                     blick: u, begegnet: u, kopfY: u,
                     ziel: u, akt: u, drinnenSoll: u, drinnen: u, da: u, hinaus: u, stand: u, tagVon: u, tagAb: u, zielUhr: u,
-                    drehen: u, platz: u, weichen: null, brand: null, gegner: null,
+                    drehen: u, platz: u, weichen: null, brand: null, gegner: null, gruss: null,
                     kette: null, pfadM: null,
                     weg: u, wi: u, linie: u, tag: u, wegRest: u, wegRestAb: u, gegangen: u, gehDt: u, gehTakt: u, rueck: u,
                     tempoTag: u, tempoJetzt: u, vx: u, vz: u, grundX: u, grundZ: u, grundH: u, grundGx: 0, grundGz: 0, _gait: u, _gaitW: u, walkPhase: u,
@@ -3397,6 +3397,7 @@ class AnazhRealm_siedlung_bewohner {
         let soll = 0;
         // DER ZUSCHAUER FOLGT DEM GESCHEHEN (koerper `spielGeschehen`, `_spielTag`): wer im Ring steht und keinem Spieler begegnet,
         // wendet den Kopf dem Punkt zu, an dem der Gang gerade läuft — der Erste auf der Bahn, die Ringer —, jenseits mit dem Leib
+        if (b.begegnet && !war) this._bewohnerGruss(b);
         const sp = !b.begegnet && b.da && b.akt === "zuschauen" ? b.sied.spielJetzt : null;
         const auf = b.begegnet ? p : sp;
         if (auf) {
@@ -3432,7 +3433,36 @@ class AnazhRealm_siedlung_bewohner {
         if (gepost && b.kopfY !== kopf && r.spine)
             [r.spine.rotation.y, neu] = [r.spine.rotation.y + b.kopfY - kopf, true];
         if (k.rotation.y !== kopf) [k.rotation.y, neu] = [kopf, true];
+        // (der Gruß, `_bewohnerGruss`: die Neigung seiner Form — das Nicken und das Heben im Kopf, die Verbeugung im Rumpf)
+        if (b.gruss) {
+            const F = b.gruss.F;
+            const nk = window.__koerperCore.grussNeigung(F, this.state.spielZeit - b.gruss.t0);
+            if (F.geste !== "verbeugen" && k.rotation.x !== nk) [k.rotation.x, neu] = [nk, true];
+            if (F.geste === "verbeugen" && gepost && nk && r.spine)
+                [r.spine.rotation.x, neu] = [r.spine.rotation.x + nk, true];
+            if (this.state.spielZeit - b.gruss.t0 >= F.dauerS) b.gruss = null; // (am Ende steht die Neigung auf 0)
+        }
         return neu;
+    }
+    // DER GRUSS (koerper GRUSS_GESETZ, Meisterkarte 2 mensch.kultur.verstaendigung S1 „≥ 90 % antworten; Gruß-Form trennbar
+    // ≥ 80 %“): wem der Spieler eben begegnet (`_bewohnerKopf`, einmal je Begegnung), der antwortet, wenn sein Akt es trägt
+    // (`grussAntwort`), in der Form der Region seiner Siedlung (`plan.region`, `grussForm`) — sein Kopf oder Rumpf neigt sich
+    // nach `grussNeigung`, die Stimme grüßt am Ohr (klang `STIMME.grussM`). Die Siedlung zählt Begegnungen und Antworten
+    // (`S.gruss`); je zehn Begegnungen nennt sie die Zeile der Sprosse — die Trennbarkeit der Formen ist die des Gesetzes über
+    // alle Regionen (`grussTrennbar`, 50 Menschen je Region).
+    _bewohnerGruss(b) {
+        const KC = window.__koerperCore;
+        if (!KC || typeof KC.grussForm !== "function") return AnazhRealm._kernPflichtBruch("koerper:grussForm");
+        const S = b.sied;
+        const G = S.gruss || (S.gruss = { begegnet: 0, antwort: 0 });
+        G.begegnet++;
+        if (KC.grussAntwort(b.same, b.akt)) {
+            G.antwort++;
+            b.gruss = { F: KC.grussForm(S.plan.region, b.same), t0: this.state.spielZeit };
+        }
+        if (G.begegnet % 10) return;
+        const T = this._grussTrennbar ?? (this._grussTrennbar = KC.grussTrennbar(50));
+        this._sprosse("mensch.kultur.verstaendigung", 1, [{ wort: "antworten_pct", wert: (100 * G.antwort) / G.begegnet, richtung: "≥", soll: 90, einheit: "%" }, { wort: "gruss_form_trennbar_pct", wert: 100 * T, richtung: "≥", soll: 80, einheit: "%" }], String(S.plan.seed >>> 0), { begegnet: G.begegnet, antwort: G.antwort, region: S.plan.region || null }); // prettier-ignore
     }
 
     // DER REIZ (stand-lebt 2): der nächste bewegte Mensch bis `reizM` um b — Passant, Fahrer, der Spieler —, gehalten `reizS` (die

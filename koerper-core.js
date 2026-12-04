@@ -6497,6 +6497,79 @@
         }
         return out;
     }
+    // DER GRUSS (Meisterkarte 2 mensch.kultur.verstaendigung S1 „≥ 90 % antworten; Gruß-Form trennbar ≥ 80 %“; Leser: der Wirt
+    // `_bewohnerKopf` — wem der Spieler nahe kommt, der antwortet in der Form seiner Region, `plan.region`): die Geste (das Nicken
+    // des Kopfs, das Heben des Kopfs, die Verbeugung des Rumpfs), ihre Tiefe (rad), wie oft, in `dauerS`. Die Verbeugung trägt die
+    // Stufen der Etikette Japans — eshaku 15°, keirei 30°, saikeirei 45° (unter Fremden eshaku/keirei); das Nicken und das Heben
+    // des Kopfs sind die Geste der Begrüßung auf Distanz (Kendon & Ferber 1973, „head toss“, „head dip“; die Nah-Phase binnen
+    // ~3 m); die Zuordnung der Regionen ist ANGENOMMEN. Je Mensch streut die Tiefe ± `streu` (aus dem Samen). Wer antwortet: wer
+    // wach ist und keine Tat hält, die ihn bindet (`stumm`), außer dem Anteil `schweigt` — in der Stadt antworten 9 % der
+    // Fremden gar nicht (Feldstudie nach Goffman, SlideShare-Zusammenfassung, unbelegt), im Dorf ANGENOMMEN die Hälfte davon.
+    var GRUSS_GESETZ = Object.freeze({
+        regionen: Object.freeze({
+            mitteleuropa: Object.freeze({ geste: "nicken", tiefeRad: 0.26, mal: 1 }),
+            alpin: Object.freeze({ geste: "nicken", tiefeRad: 0.35, mal: 2 }),
+            nordisch: Object.freeze({ geste: "heben", tiefeRad: 0.17, mal: 1 }),
+            mediterran: Object.freeze({ geste: "heben", tiefeRad: 0.26, mal: 2 }),
+            fernost: Object.freeze({ geste: "verbeugen", tiefeRad: 0.52, mal: 1 }),
+            antik: Object.freeze({ geste: "verbeugen", tiefeRad: 0.26, mal: 2 }),
+        }),
+        streu: 0.15,
+        dauerS: 1.2,
+        schweigt: 0.045,
+        stumm: Object.freeze(["schlaf", "hieb", "streife"]),
+    });
+    // die Form des Grußes des Menschen (same) aus der Region → { geste, tiefeRad, mal, dauerS }
+    function grussForm(region, same) {
+        var G = GRUSS_GESETZ,
+            R = G.regionen[region] || G.regionen.mitteleuropa;
+        return { geste: R.geste, tiefeRad: R.tiefeRad * (1 + (_tagZahl(same, "gruss") * 2 - 1) * G.streu), mal: R.mal, dauerS: G.dauerS }; // prettier-ignore
+    }
+    // antwortet der Mensch (same) in seinem Akt dem, der ihm begegnet
+    function grussAntwort(same, akt) {
+        return GRUSS_GESETZ.stumm.indexOf(akt) < 0 && _tagZahl(same, "schweigt") >= GRUSS_GESETZ.schweigt;
+    }
+    // die Neigung (rad, + vor) zur Zeit t (s) seit dem Beginn des Grußes F: je Mal ein Bogen sin² — 0 außerhalb der Dauer
+    function grussNeigung(F, t) {
+        if (!F || !(t >= 0) || t >= F.dauerS) return 0;
+        var u = Math.sin((Math.PI * F.mal * t) / F.dauerS);
+        return (F.geste === "heben" ? -1 : 1) * F.tiefeRad * u * u;
+    }
+    // TRENNBAR (die Probe des Buchs: Gruß-Form trennbar): je Region n Menschen (Samen 1 … n), ihre Form als Merkmal (Geste je eine
+    // Achse, Tiefe, Mal) — der nächste Schwerpunkt ohne den Menschen selbst trifft seine Region in wie vielen Fällen (0–1)
+    function grussTrennbar(n) {
+        var G = GRUSS_GESETZ,
+            rg = Object.keys(G.regionen),
+            gesten = ["nicken", "heben", "verbeugen"],
+            X = [];
+        var merk = function (F) {
+            return gesten.map(function (g) { return g === F.geste ? 1 : 0; }).concat([F.tiefeRad / 0.5, F.mal / 2]); // prettier-ignore
+        };
+        rg.forEach(function (r, k) {
+            for (var i = 1; i <= n; i++) X.push({ k: k, v: merk(grussForm(r, (k * 7919 + i * 104729) >>> 0)) });
+        });
+        var treffer = 0;
+        X.forEach(function (x) {
+            var best = -1,
+                bd = Infinity;
+            rg.forEach(function (_, k) {
+                var c = null,
+                    m = 0;
+                X.forEach(function (y) {
+                    if (y.k !== k || y === x) return;
+                    c = c ? c.map(function (v, j) { return v + y.v[j]; }) : y.v.slice(); // prettier-ignore
+                    m++;
+                });
+                var d = c ? c.reduce(function (a, v, j) { return a + Math.pow(v / m - x.v[j], 2); }, 0) : Infinity; // prettier-ignore
+                if (d < bd) {
+                    bd = d;
+                    best = k;
+                }
+            });
+            if (best === x.k) treffer++;
+        });
+        return X.length ? treffer / X.length : 0;
+    }
     // DIE BEUTE DES TAGS (TAGES_GESETZ.jagd.beute): ob der Mensch (same) am Tag `tag` der Welt mit seiner Tat (`jagd`) Beute
     // heimbringt — rein aus Same und Tag; null, wo die Tat keine Beute trägt (der Fischfang bis zum Bestand der Fische)
     function tagesBeute(same, tag, tat) {
@@ -14544,6 +14617,11 @@
         tagesJagdHaushalte: tagesJagdHaushalte,
         tagesJagdWahl: tagesJagdWahl,
         tagesBeute: tagesBeute,
+        GRUSS_GESETZ: GRUSS_GESETZ, // mensch.kultur.verstaendigung S1 — die Form des Grußes je Region, wer antwortet
+        grussForm: grussForm,
+        grussAntwort: grussAntwort,
+        grussNeigung: grussNeigung,
+        grussTrennbar: grussTrennbar,
         // leib-liest-satz — DER LEIB LIEST SEINEN SATZ (Leser: _bewohnerGemuet, _koerperMotionProfile, _bewohnerStaende, _bewohnerTracht)
         LEIB_SATZ: LEIB_SATZ,
         leibSatzProfil: leibSatzProfil,
