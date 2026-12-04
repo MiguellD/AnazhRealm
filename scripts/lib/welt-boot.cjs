@@ -2172,7 +2172,7 @@ function werkbankRuf(port, weg, nutzlast, signal) {
         req.on("error", (e) => (ende(), rej(e)));
         req.setTimeout(0);
         req.end(JSON.stringify(nutzlast || {}));
-        if (weg === "/akt" || weg === "/stop") return;
+        if (["/akt", "/stop", "/lesen", "/status", "/weltkopf"].includes(weg)) return; // frei an der Tür: kein Warten zu melden
         const t0 = Date.now();
         let gesagt = "";
         let zuletzt = 0;
