@@ -1,0 +1,66 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "654d2c8cdbe2a7726f2ae050a1f27cacd8eb4122",
+ "gelandet": false,
+ "datum": "2026-12-04T23:04:47.292Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "elo_min": null,
+   "elo_max": null,
+   "rang_uebung_rho": null
+  },
+  "soll": [
+   {
+    "wort": "elo_min",
+    "richtung": "≥",
+    "soll": 800,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "elo_max",
+    "richtung": "≤",
+    "soll": 2000,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "rang_uebung_rho",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "c4d60e28b721",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "ROT mensch.sport.geistspiel S2: elo_min ohne Zahl (≥ 800) · elo_max ohne Zahl (≤ 2000) · rang_uebung_rho ohne Zahl (≥ 0.6) · am Ort 4014218534 · das Soll des Buchs reißt: elo_min null zahl (≥ 800) · das Soll des Buchs reißt: elo_max null zahl (≤ 2000) · das Soll des Buchs reißt: rang_uebung_rho null zahl (≥ 0.6)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "leute kreist (Welt steht nicht: leute 549)",
+  "fenster": {
+   "bild_p95_ms": 64.88,
+   "bild_max_ms": 406.9,
+   "bilder": 1595,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "leute kreist (Welt steht nicht: leute 549)",
+   "brach": [
+    "leute kreist (Welt steht nicht: leute 549)"
+   ],
+   "vram_mb": 135.4,
+   "heap_mb": 507.3
+  }
+ }
+}
