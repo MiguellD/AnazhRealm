@@ -1001,6 +1001,7 @@ class AnazhRealm_siedlung_bewohner {
                 const G = grundVon();
                 const e = yield* realm._bewohnerGrundGang(G, q);
                 freiKnoten = e ? e.k : null; // (sein Knoten als Ort: der Stand merkt ihn, `ringStand` — die Wache prüft den Strich zu ihm)
+                if (e) yield* realm._bewohnerTuerAmGang(G, tuer); // die Tür am Netz in Raten (`_bewohnerAnTuer` liest sie gemerkt)
                 return !!e && realm._bewohnerAnTuer(G, { tuerVor: tuer }, q, e.i);
             }
             // DER STAND OHNE TÜR HÄNGT AM SELBEN NETZ (menge-rot-1): der erste frei erreichte Knoten des Grunds (`_bewohnerGrundGang`,
@@ -1354,12 +1355,15 @@ class AnazhRealm_siedlung_bewohner {
                 const p = T ? { x: T.ex + T.ux * BW.vorM, z: T.ez + T.uz * BW.vorM } : { x: S.ox + o.x, z: S.oz + o.z };
                 // (der Platz hängt an seiner Mitte — steht dort eine Tafel, `_ortTafeln`, an der ersten freien Stelle seines
                 // Rechtecks: im zweiten Dorf des Messorts stand die Tafel auf der Mitte, und der Platz hing an keinem Knoten)
-                let c = realm._bewohnerTuerAm(NG, p);
+                let c = yield* realm._bewohnerTuerAmGang(NG, p);
                 for (let k = 0; !c && o.art === "platz" && k < PLATZ_ANKER.length; k++) {
                     const [u, w, P] = [PLATZ_ANKER[k][0], PLATZ_ANKER[k][1], plan.platz];
                     const [pc, ps] = [Math.cos(P.phi || 0), Math.sin(P.phi || 0)];
                     const [lu, lw] = [u * P.ex, w * P.ez];
-                    c = realm._bewohnerTuerAm(NG, { x: p.x + lu * pc + lw * ps, z: p.z - lu * ps + lw * pc });
+                    c = yield* realm._bewohnerTuerAmGang(NG, {
+                        x: p.x + lu * pc + lw * ps,
+                        z: p.z - lu * ps + lw * pc,
+                    });
                 }
                 if (!c) realm._bruchMelden(`BEWOHNER: ${o.art} #${(plan.slots[o.slot] || {}).seed >>> 0} in „${plan.name || "?"}" hängt an keinem Knoten des Netzes`); // prettier-ignore
                 ortAm.push(c ? { k: c.i, d: c.d } : null);
@@ -1840,7 +1844,7 @@ class AnazhRealm_siedlung_bewohner {
                 }
                 wer.rolle = wer.beruf = rolle;
                 wer.orte.werk = st;
-                const an = realm._bewohnerTuerAm(NG, st);
+                const an = yield* realm._bewohnerTuerAmGang(NG, st);
                 const ks = KC.tagesStreife(NG.knoten, st, rolle, an ? (i) => an.d + lang(an.i)[i] : null);
                 const runde = [];
                 for (const [k, i] of ks.entries()) {
@@ -1854,7 +1858,8 @@ class AnazhRealm_siedlung_bewohner {
                 const pfad = [st, ...runde, st];
                 let streifeM = 0;
                 for (let j = 1; j < pfad.length; j++) {
-                    const [a, c] = [realm._bewohnerTuerAm(NG, pfad[j - 1]), realm._bewohnerTuerAm(NG, pfad[j])];
+                    const a = yield* realm._bewohnerTuerAmGang(NG, pfad[j - 1]);
+                    const c = yield* realm._bewohnerTuerAmGang(NG, pfad[j]);
                     streifeM += a && c ? a.d + lang(a.i)[c.i] + c.d : Infinity;
                 }
                 waechter.push({ b: wer, posten: { x: st.x, z: st.z }, pfad, streifeM });
@@ -6296,16 +6301,23 @@ class AnazhRealm_siedlung_bewohner {
     // Umkreis bis zur Naht (je 2 m, 16 Richtungen), den die Gerade von der Tür frei erreicht und der selbst einen Knoten sieht;
     // {i, k, d} mit d = der Weg bis zum Knoten, null: keiner. An der Stadt dorf 7 sah die Tür von 4 der 5 Scheunen keinen der
     // 48 nächsten Knoten. Gemerkt je Tür AM GRUND (`G.tueren`): fällt der Grund, fällt die Zahl mit ihm.
+    // IN RATEN (same.preis C2, Lehre 14): die Liste geht die Tür als Gang (`_bewohnerTuerAmGang`, je Probe einer Wand ein Schritt)
+    // — bis hier trug EIN Schritt der Liste den ganzen Schritt zur Seite: 16 Richtungen je 2 m bis zur Naht, je Punkt die nächsten
+    // Knoten des Grunds (Radeon, Meister-Welt 4.12.: `_bewohnerWand` 24,6 s in 26 s, ein Bild 10,4 s, die Welt stand).
     _bewohnerTuerAm(G, p) {
+        const it = this._bewohnerTuerAmGang(G, p);
+        for (let w = it.next(); ; w = it.next()) if (w.done) return w.value;
+    }
+    *_bewohnerTuerAmGang(G, p) {
         const T = G.tueren || (G.tueren = new Map());
         const wo = p.x + "," + p.z;
         let a = T.get(wo);
         if (a !== undefined) return a;
         const ab = (u, v) => Math.hypot(u.x - v.x, u.z - v.z);
-        const c = this._bewohnerGrundAn(G, p);
+        const c = yield* this._bewohnerGrundGang(G, p);
         // (der Ort IN einem Bau tritt aus ihm wie im Ausweg: seine Linie zählt nicht — die Mitte des Platzes von Mitana liegt im
         // Denkmal, 1,2 m, und hing an keinem Knoten: „platz #0 hängt an keinem Knoten des Netzes“ kalt)
-        const s = c ? null : this._bewohnerSeitwaerts(G, p, !!this._bewohnerWand(p, p, true));
+        const s = c ? null : yield* this._bewohnerSeitwaertsGang(G, p, !!this._bewohnerWand(p, p, true));
         a = c ? { i: c.i, k: c.k, d: ab(p, c.k) } : s ? { i: s.e.i, k: s.e.k, d: s.r + ab(s.q, s.e.k) } : null;
         T.set(wo, a);
         return a;
@@ -6314,11 +6326,16 @@ class AnazhRealm_siedlung_bewohner {
     // Umkreis bis zur Naht (je 2 m, 16 Richtungen), der frei steht, den die Gerade von p frei erreicht (`ausDerWand`: steht p selbst
     // in einer Hülle, zählt seine Linie nicht) und der selbst einen Knoten des Grunds G sieht — {q, e, r} oder null.
     _bewohnerSeitwaerts(G, p, ausDerWand = false) {
+        const it = this._bewohnerSeitwaertsGang(G, p, ausDerWand);
+        for (let w = it.next(); ; w = it.next()) if (w.done) return w.value;
+    }
+    *_bewohnerSeitwaertsGang(G, p, ausDerWand = false) {
         for (let r = 2; r <= AnazhRealm.BEWOHNER.naehtM; r += 2)
             for (let w = 0; w < 16; w++) {
                 const q = { x: p.x + r * Math.cos((w * Math.PI) / 8), z: p.z + r * Math.sin((w * Math.PI) / 8) };
+                yield;
                 if (this._bewohnerWand(q, q, true) || (!ausDerWand && this._bewohnerWand(p, q))) continue;
-                const e = this._bewohnerGrundAn(G, q);
+                const e = yield* this._bewohnerGrundGang(G, q);
                 if (e) return { q, e, r };
             }
         return null;
