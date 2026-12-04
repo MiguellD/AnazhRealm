@@ -5968,21 +5968,27 @@
     // Frontscheibe 27–34° über der Waagrechten, der Land Rover als Ausreißer 49°. Bis hier standen alle sechs Scheiben 61–73°
     // (windshieldRake 0,3–0,55) über einem Glashaus von 40–47 % der Höhe: jede Gattung las als Kasten der Fünfziger, der Kleinwagen
     // als Geländewagen, der SUV als flacher Kombi (stadt-voll 4.12., 12 m vor dem Wagen: 5 von 21 lesbar). Leser: der Verkehr der
-    // Siedlung (`_verkehrAnlegen`, die Sprosse im Gesetz). → { vorbild, mass, aus: die Maße außerhalb ihres Bands, liest, erkannt } | null.
+    // Siedlung (`_verkehrAnlegen`, die Sprosse im Gesetz). `masse` (frei): die Maße eines Wagens statt der seines Rezepts (der Mutant,
+    // der eigene Wagen). → { vorbild, mass, aus: die Maße außerhalb ihres Bands, liest, erkannt } | null.
+    // SCHARF GEGEN DEN MUTANTEN (Koordinator 4.12.: „ein Maß, das nicht fallen kann, ist kein Maß“ — ein Wagen ± 30 % verzogen oder
+    // mit den Maßen einer fremden Gattung muss als NICHT erkannt lesen; mit EINEM Band „Sportwagen“ und Bodenfreiheit nur am SUV
+    // las 11 von 112): die Bodenfreiheit trägt jede Gattung (Wikipedia „Ride height“: Straßenwagen 16–17 cm, Sportwagen 13,5–14 cm,
+    // SUV 19–22 cm; Ferrari F40 12,5 cm), der Sportwagen teilt sich nach der Höhe in GT (Porsche 911/992: 4 519 · 1 298 · 2 450 mm)
+    // und Supersportwagen (Lamborghini Aventador 4 780 · 1 136 · 2 700 mm, F40 4 358 · 1 124 · 2 450 mm).
     const GATTUNG_BAND = {
-        kompakt_fwd: { vorbild: "Kleinwagen", L: [3.8, 4.4], H: [1.4, 1.52], WB: [2.45, 2.7], dlo: [0.3, 0.38], scheibe: [26, 36] },
-        limousine: { vorbild: "Limousine", L: [4.6, 5.1], H: [1.4, 1.52], WB: [2.75, 3.1], dlo: [0.3, 0.38], scheibe: [26, 36] },
+        kompakt_fwd: { vorbild: "Kleinwagen", L: [3.8, 4.4], H: [1.4, 1.52], WB: [2.45, 2.7], dlo: [0.3, 0.38], scheibe: [26, 36], frei: [0.12, 0.17] },
+        limousine: { vorbild: "Limousine", L: [4.6, 5.1], H: [1.4, 1.52], WB: [2.75, 3.1], dlo: [0.3, 0.38], scheibe: [26, 36], frei: [0.12, 0.17] },
         suv: { vorbild: "SUV", L: [4.3, 4.9], H: [1.6, 1.8], WB: [2.6, 2.95], dlo: [0.3, 0.38], scheibe: [26, 38], frei: [0.18, 0.26] },
-        transporter: { vorbild: "Lieferwagen", L: [4.8, 5.4], H: [1.9, 2.1], WB: [3.0, 3.4], dlo: [0.34, 0.44], scheibe: [35, 50] },
-        gt: { vorbild: "Sportwagen", L: [4.0, 4.8], H: [1.1, 1.32], WB: [2.4, 2.95], dlo: [0.28, 0.36], scheibe: [20, 32] },
-        supersport: { vorbild: "Sportwagen", L: [4.0, 4.8], H: [1.1, 1.32], WB: [2.4, 2.95], dlo: [0.28, 0.36], scheibe: [20, 32] },
+        transporter: { vorbild: "Lieferwagen", L: [4.8, 5.4], H: [1.9, 2.1], WB: [3.0, 3.4], dlo: [0.34, 0.44], scheibe: [35, 50], frei: [0.14, 0.2] },
+        gt: { vorbild: "GT", L: [4.3, 4.9], H: [1.18, 1.34], WB: [2.4, 2.95], dlo: [0.28, 0.36], scheibe: [23, 32], frei: [0.1, 0.15] },
+        supersport: { vorbild: "Supersportwagen", L: [3.9, 4.8], H: [1.05, 1.17], WB: [2.4, 2.8], dlo: [0.28, 0.36], scheibe: [18, 28], frei: [0.075, 0.13] },
     };
-    function gattungBand(id) {
+    function gattungBand(id, masse) {
         const B = GATTUNG_BAND[id],
             pre = PRESETS[id];
         if (!B || !pre) return null;
         const P = Object.assign({}, DEFAULT_P, BASE_P, pre.s, pre.fx);
-        const mass = {
+        const mass = masse || {
             L: P.radstand + P.ueberhangV + P.ueberhangH,
             H: P.dach,
             WB: P.radstand,
