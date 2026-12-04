@@ -1215,8 +1215,8 @@ class AnazhRealm_gelaende_chunks {
 
     // V18.275 — liegt der Chunk-Mittelpunkt im Laub-Rand (`_laubRand`, das Gesetz: der Haushalt am gebauten Ring)? Nah → füllen,
     // fern → warten, bis der Ring zu ihm wächst.
-    _foliageChunkInRadius(cx, cz) {
-        const pm = this._daseinAuge(); // das lebende Auge (erleben.bild.kamera S1): unter einem Rig der Leib, in der freien Sicht das Auge
+    // `pm`: das lebende Auge (`_daseinAuge`, erleben.bild.kamera S1) — der Takt des Wuchses reicht es einmal je Gang durch
+    _foliageChunkInRadius(cx, cz, pm = this._daseinAuge()) {
         if (!pm) return true; // kein Spieler (Boot/Test) → nicht gaten
         const fr = this._laubRand();
         const { span } = this._voxelChunkConfig();
@@ -1245,8 +1245,13 @@ class AnazhRealm_gelaende_chunks {
     _tickFoliageGrowth() {
         const pending = this.state.pendingFoliageChunks;
         if (!pending || pending.size === 0) return;
-        const pm = this._daseinAuge(); // das lebende Auge (erleben.bild.kamera S1): unter einem Rig der Leib, in der freien Sicht das Auge
         const s = this._wuchsSchlaf;
+        // DER SCHLAF PRÜFT AM GEMERKTEN AUGE: er merkt das lebende Auge (`_daseinAuge`, erleben.bild.kamera S1 — unter einem Rig
+        // der Leib, in der freien Sicht das Auge) samt Sicht und Leib, unter denen er einschlief; solange beide gelten, liest er
+        // dessen Lage als Feld — erst ein Wechsel fragt das Auge neu. Bis hier fragte der Takt das Auge VOR der Prüfung: in Ruhe
+        // eine Einheit je Bild (gate:stand-takt RUHE-SIM, Mess-Wiese 60 s: 3 600 Einheiten in 3 600 von 3 600 Frames)
+        const st = this.state;
+        const pm = s && s.sicht === st.cameraMode && s.leib === st.playerMesh ? s.auge : this._daseinAuge();
         // steht der Spieler genau, wo er einschlief, kann die Strecke des Vorlaufs nur schrumpfen (das Tempo klingt ab): der Schlaf
         // hält ohne Ruf (gate:stand-takt RUHE-SIM) — sonst gingen beide Enden der Strecke weniger als `frei`
         const bahnRuht = (sv) => (sv.x - s.vx) ** 2 + (sv.z - s.vz) ** 2 < s.frei * s.frei;
@@ -1289,6 +1294,9 @@ class AnazhRealm_gelaende_chunks {
                 vx: v ? v.x : pm.x,
                 vz: v ? v.z : pm.z,
                 frei,
+                auge: pm, // das lebende Auge (der Vektor, der mit ihm geht) unter dieser Sicht und diesem Leib
+                sicht: st.cameraMode,
+                leib: st.playerMesh,
             };
         };
         const ueber = this.state._frameOverBudget;
@@ -1302,7 +1310,7 @@ class AnazhRealm_gelaende_chunks {
             const ci = key.indexOf(",");
             const cx = parseInt(key.slice(0, ci), 10),
                 cz = parseInt(key.slice(ci + 1), 10);
-            if (!this._foliageChunkInRadius(cx, cz)) {
+            if (!this._foliageChunkInRadius(cx, cz, pm)) {
                 draussen(cx, cz); // noch zu fern → warten
                 continue;
             }
