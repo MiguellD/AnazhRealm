@@ -3595,6 +3595,79 @@
     return { orte, inklinationAbwGrad: abw, deklinationen: D.size, ovalMinGrad: oMax > 0 ? oMin : NaN, ovalMaxGrad: oMax > 0 ? oMax : NaN, kompassPolAbwGrad: nadel };
   }
 
+  // DIE UMPOLUNG (Karte 2 planet.geologie.inneres#2): die Chronik der Polarität des Felds als Funktion von Saat und Zeit — Umpolungen
+  // als Poisson-Folge, im Mittel 4,5 je Ma (die Skala der letzten 10 Ma nach Cande & Kent 1995: Chrone von 0,2 Ma im Mittel, Cox 1968:
+  // Abstände ≈ exponentiell); heute normal (+1, der Dipol von `planetMagnetfeld`), zu jeder anderen Zeit (−1)^(Umpolungen dazwischen).
+  // Je Ma-Block eine Zahl der Umpolungen und ihre Lagen aus der Saat — dieselbe Zeit, dieselbe Polarität in jedem Leser.
+  // DER STREIFEN IM GESTEIN: der Boden des Ozeans erstarrt am Rücken und friert die Polarität seines Alters ein (Vine & Matthews 1963);
+  // `planetStreifenProbe` fliegt quer über n Rücken der Scheibe (Normale aus dem Alter, die Achse am jüngsten Boden) und vergleicht die
+  // Polarität links und rechts der Achse je halben km bis 80 km. Die Flanken eines Rückens spreizen nicht gleich schnell (asymmetrisch
+  // bis ≈ 1,4 : 1, Müller et al. 2008): die rechte Flanke wird gegen die linke um den Faktor gestreckt (1/1,4 … 1,4), der am besten
+  // deckt — symmetrisch heißt, ≥ 90 % der Strecke tragen dieselbe Polarität.
+  const UMPOL = Object.freeze({ jeMa: 4.5, flugKm: 80, schrittKm: 0.5, symmetrischAb: 0.9, streckung: 1.4, achseMaxMa: 2 });
+  function umpolBlock(plan, i) {
+    const n = kraterPoisson(UMPOL.jeMa, planetZufall(plan.k, 150, i, 0)), t = [];
+    for (let j = 0; j < n; j++) t.push(i + planetZufall(plan.k, 151 + j, i, 0));
+    return t;
+  }
+  function planetPolaritaet(plan, zeitMa) {
+    if (!Number.isFinite(zeitMa)) throw new Error('planetPolaritaet: die Zeit ist keine Zahl');
+    const a = Math.min(0, zeitMa), b = Math.max(0, zeitMa);
+    let n = 0;
+    for (let i = Math.floor(a); i < Math.ceil(b); i++)
+      for (const t of umpolBlock(plan, i)) if (t > a && t <= b) n++;
+    return n % 2 ? -1 : 1;
+  }
+  // der Punkt im Abstand d (km) in Peilung th (rad, von Nord über Ost) auf der Kugel vom Radius R
+  function versetzt(breite, laenge, th, dKm, R) {
+    const w = dKm / R, sb = ksin(breite) * kcos(w) + kcos(breite) * ksin(w) * kcos(th);
+    const b = katan2(sb, Math.sqrt(Math.max(0, 1 - sb * sb)));
+    return [b, laenge + katan2(ksin(th) * ksin(w) * kcos(breite), kcos(w) - ksin(breite) * sb)];
+  }
+  const _spP = {};
+  function planetStreifenProbe(plan, n) {
+    const S = planetScheibe(plan, 0), R = plan.koerper.radiusKm, F = fib(4000), U = UMPOL, fl = [];
+    const alter = (b, l) => { planetPunkt(S, b, l, 4, _spP); return _spP.kruste === KRUSTE.ozean ? _spP.ozeanAlterMa : NaN; };
+    for (let i = 0; i < 4000 && fl.length < n; i++) {
+      const y = F[3 * i + 1], br = katan2(y, Math.sqrt(1 - y * y)), la = katan2(F[3 * i + 2], F[3 * i]);
+      planetPunkt(S, br, la, 4, _spP);
+      if (!(_spP.kruste === KRUSTE.ozean && _spP.randArt === RAND_ART.divergent && _spP.randAbstandKm < 30)) continue;
+      // die Normale des Rückens: die Peilung, in der das Alter 40 km beiderseits am größten ist
+      let th = 0, best = -1;
+      for (let q = 0; q < 18; q++) {
+        const w = q * PI / 18, p = versetzt(br, la, w, 40, R), m = versetzt(br, la, w + PI, 40, R), s = alter(p[0], p[1]) + alter(m[0], m[1]);
+        if (s > best) { best = s; th = w; }
+      }
+      if (!(best > 0)) continue;
+      // die Achse: der jüngste Boden auf der Normale (±40 km)
+      let ax = 0, aMin = Infinity;
+      const ach = [];
+      for (let d = -40; d <= 40; d += 0.5) { const p = versetzt(br, la, th, d, R), a = alter(p[0], p[1]); ach.push([d, a]); if (a < aMin) aMin = a; }
+      // die Mitte des jüngsten Bodens (der Boden unter 0,05 Ma ist eine Ebene: ihre Mitte, nie ihr erster Punkt)
+      const jung = ach.filter((q) => q[1] <= aMin + 0.01);
+      ax = (jung[0][0] + jung[jung.length - 1][0]) / 2;
+      if (!(aMin <= U.achseMaxMa)) continue;
+      const c = versetzt(br, la, th, ax, R), L = [], Rr = [];
+      for (let d = U.schrittKm; d <= U.flugKm; d += U.schrittKm) {
+        const pr = versetzt(c[0], c[1], th, d, R), pl = versetzt(c[0], c[1], th + PI, d, R), ar = alter(pr[0], pr[1]), al = alter(pl[0], pl[1]);
+        if (!(ar >= 0 && al >= 0)) break;
+        Rr.push(planetPolaritaet(plan, -ar)); L.push(planetPolaritaet(plan, -al));
+      }
+      const alle = L.length;
+      let gleichBest = 0, wechsel = 0;
+      for (let i = 1; i < alle; i++) if (L[i] !== L[i - 1]) wechsel++;
+      for (let st = 1 / U.streckung; st <= U.streckung + 1e-9; st *= 1.02) {
+        let gl = 0, n = 0;
+        for (let i = 0; i < alle; i++) { const j = Math.floor((i + 0.5) * st); if (j >= alle) break; n++; if (L[i] === Rr[j]) gl++; }
+        if (n >= alle / U.streckung - 1 && gl / n > gleichBest) gleichBest = gl / n;
+      }
+      const gleich = gleichBest * alle;
+      if (alle >= 40) fl.push({ breite: c[0], laenge: c[1], peilung: th, km: alle * U.schrittKm, streifen: wechsel + 1, symmetrie: gleich / alle });
+    }
+    const sym = fl.filter((f) => f.symmetrie >= U.symmetrischAb).length, m = fl.map((f) => f.symmetrie).sort((u, v) => u - v);
+    // die Saat: spiegelsymmetrisch, wenn der mittlere ihrer Flüge (Median) ≥ 90 % deckt
+    return { fluege: fl.length, symmetrisch: sym, symMedian: m.length ? m[(m.length - 1) >> 1] : NaN, streifenMittel: fl.length ? fl.reduce((u, f) => u + f.streifen, 0) / fl.length : NaN, fl };
+  }
   // DIE KÜSTE DER ZEIT (Karte 2 planet.zeit.klimageschichte#1–#2): das Meer der Zeit steht um `versatzErdM` (Eis der Bahn + Treibhaus,
   // planetOrt `meer.versatzErdM`) über dem der Scheibe; die Wasserlinie wandert längs des mittleren Hangs zwischen Ort und Küste
   // (Höhe ÷ Abstand) — Rückzug = Δh ÷ Neigung (die Bilanz der Überflutung, der Rahmen der Bruun-Regel, Bruun 1962). Land heißt: über
@@ -3791,7 +3864,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, UMPOL, planetPolaritaet, planetStreifenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA, sternEpoche,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),

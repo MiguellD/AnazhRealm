@@ -1230,15 +1230,15 @@ const ZWILLINGE = [
         verboten: STAMM,
         fiel: "getreide-feld — ein Takt zählt an der Welt-Uhr (state.spielZeit), die Bild-Uhr hält die Bühne",
     },
-    // getreide-feld 8 — DEN HANG DES ACKERS URTEILT DER PLAN: fachwerk `ortPlan` legt jeden Acker, wo der Pflug trägt (`ortCtx.ackerLiegt`
-    // über gelaende-core `ackerHangTraegt` · `ackerGefaelle`) und zählt, was fällt (`felderGefallen`). Ein zweites Urteil im Stamm verwirft
+    // getreide-feld 8 — DEN HANG DES ACKERS URTEILT DER PLAN: fachwerk `flurPlan` (`ortPlan` Schritt 5) legt jeden Acker, wo der Pflug trägt
+    // (`ortCtx.ackerLand` = gelaende-core `ACKER_LAND`), am Hang darüber die Bank der Terrasse. Ein zweites Urteil im Stamm verwirft
     // still, was ein Plan ausdrücklich stellt: bis Kopf 7 tat es `_ackerLiegt` (siedlung-wege) — gate:weg-boden an der Welt der CI
     // „Acker 0 · Ecke 0“, die Wiese stand im Acker wie ohne ihn
     {
         muster: /\b(?:KG|G|\w*[Gg]elaende\w*)\.acker(?:HangTraegt|Gefaelle)\(/,
         gefallen: true,
         verboten: STAMM,
-        fiel: "getreide-feld 8 — den Hang des Ackers urteilt der Plan (fachwerk ortPlan · ortCtx.ackerLiegt), nie der Wirt",
+        fiel: "getreide-feld 8 — den Hang des Ackers urteilt der Plan (fachwerk flurPlan · ortCtx.ackerLand), nie der Wirt",
     },
 ];
 

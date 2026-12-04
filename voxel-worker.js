@@ -438,6 +438,34 @@ function nachricht(e) {
                 feld: P.planetMagnetfeld(plan, msg.breite * RAD, msg.laenge * RAD),
                 probe: P.planetFeldProbe(plan, 20),
             });
+        } else if (msg.type === "planet-streifen") {
+            // DER MESSFLUG ÜBER DEN RÜCKEN (Karte 2 planet.geologie.inneres#2; planet-core `planetPolaritaet`, `planetStreifenProbe`):
+            // die Saat der Welt und vier Nachbar-Saaten (`<Samen>#1…#4`) — je Saat fünf Flüge quer über einen aktiven Rücken, die
+            // Polarität des Bodens nach seinem Alter links gegen rechts; dazu die Umpolungen der letzten Ma der Saat der Welt.
+            // Leser: der Satz „kompass“ der Konsole (stamm/feld-leben.js)
+            const P = self.__planetCore;
+            const saaten = [msg.samen, 1, 2, 3, 4].map((s, i) => (i ? msg.samen + "#" + s : s));
+            const je = saaten.map((s) => {
+                const r = P.planetStreifenProbe(planetPlanVon(s), 5);
+                return { samen: s, fluege: r.fluege, symMedian: r.symMedian, streifenMittel: r.streifenMittel };
+            });
+            const plan = planetPlanVon(msg.samen);
+            let umpol = 0;
+            for (let t = 0, v = 1; t >= -1; t -= 0.001) {
+                const q = P.planetPolaritaet(plan, t);
+                if (q !== v) umpol++;
+                v = q;
+            }
+            const sym = je.filter((s) => s.symMedian >= P.UMPOL.symmetrischAb).length;
+            self.postMessage({
+                type: "planet-streifen-result",
+                requestId: msg.requestId,
+                samen: msg.samen,
+                version: P.VERSION,
+                saaten: je,
+                symProzent: (100 * sym) / je.length,
+                umpolLetzteMa: umpol,
+            });
         } else if (msg.type === "planet-krater") {
             // DER NÄCHSTE NAPF (Karte 2 planet.geologie.einschlag#1, #2; planet-core `planetKraterNaechst`): der nächste frische
             // einfache Krater vom Ort, den der Boden der Welt trägt (frisch ≥ 0,95, D ≥ 200 m, Tiefe ≤ 100 m), mit dem Punkt seines

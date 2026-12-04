@@ -8917,15 +8917,7 @@
   else { roads.forEach(e=>{ if(e.gen!==0||deg[e.b]!==1)return; const q=e.pts[e.pts.length-1];
     const fp=[]; for(let u=0;u<=22;u+=DS){ fp.push({x:q.x+Math.cos(q.th)*u, z:q.z+Math.sin(q.th)*u, th:q.th}); }
     const fw=feldFrei(fp,sW*0.6); if(fw){ feldwege.push(fw); e.len=(e.pts.length-1)*DS; } }); }   /*DIE STRASSE REICHT BIS AN IHREN FELDWEG: er beginnt an ihrer Spitze, also traegt sie ihre ganze Laenge — bis hier endete sie an ihrem letzten Haus, und der Feldweg hing frei im Feld (Dorf-Welt, Pelhenert: 8 Knoten, 50 m vom naechsten Knoten des Netzes, `zerfaellt in 2 Teile`)*/
-  for(const fw of feldwege){ const q=fw.pts[Math.min(2,fw.pts.length-1)];
-    for(let k2=0;k2<(n>14?2:1);k2++){ const sgn=k2===0?1:-1, fwd=12+rnd()*9, fd=8+rnd()*7;
-      const nx2=-Math.sin(q.th), nz2=Math.cos(q.th);
-      const fcx=q.x+Math.cos(q.th)*(6+fwd/2)+sgn*nx2*(sW/2+2+fd/2), fcz=q.z+Math.sin(q.th)*(6+fwd/2)+sgn*nz2*(sW/2+2+fd/2);
-      const fo={cx:fcx,cz:fcz,phi:q.th,ex:fwd/2,ez:fd/2};
-      let ok=true; for(const q2 of obbs) if(obbSep(fo,q2.o)<0.5){ok=false;break;}
-      if(ok&&Rw){ let mn=1e9; for(let a2=0;a2<12;a2++){ const wx=Math.cos(a2/12*2*Math.PI)*Rw, wz=Math.sin(a2/12*2*Math.PI)*Rw;
-        mn=Math.min(mn,distPunktOBB(wx,wz,fo)); } if(Math.hypot(fcx,fcz)<Rw+3&&mn<1.5)ok=false; }
-      if(ok) felder.push(fo); } }
+  /*DIE AECKER LEGT DIE FLUR (fachwerk `flurPlan`, `ortPlan` Schritt 5): bis hier legte das Layout 1–2 Aecker je Feldweg-Ende (12–21 × 8–15 m) — die Liste `felder` des Layouts bleibt leer*/
   const mauer=walled?mauerRing(Rw, gatePts, rnd):null;
   if(plan.ringFiel) for(const rg of ringGasse(plan.ringFiel, pl.filter(q=>q&&q.obb))) roads.push(rg);   /*DER GEFALLENE RING IST EIN WEG DES LAYOUTS (mensch.macht.wehrbau#3, `ringGasse`): er steht in der EINEN Wege-Liste, bevor Baum, Laterne, Mast, Wandlaterne, Brunnen und Saum sie lesen — bis hier haengte der Export ihn nach der Ausstattung an, und an 128 Exporten ab 1750 standen 242 Laternen und Baeume in seiner Fahrbahn*/
   let X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9;
@@ -15883,9 +15875,6 @@
         umM: 0.25, // so weit über den Saum seiner Gasse läuft der Umweg um einen Fremd-Slot (`ortPlan`, ctx.fest)
         kreuzungM: 10, // so weit reicht die Scheibe einer Kreuzung höchstens (zwei Arme unter spitzem Winkel, `ortPlan`)
         kreuzSinus: 0.34, // flacher als ~20° treffen sich zwei Arme nicht (sie laufen fort: ein Weg, der den anderen fortsetzt)
-        ackerSchrittM: 4, // der Schritt, in dem ein Acker am Steilhang rückt (längs und quer, `ortPlan` Schritt 5)
-        ackerWeitM: 24, // so weit rückt er höchstens (je Achse); weiter fällt er
-        ackerFreiM: 1, // so weit steht er frei von Grundriss, Platz, Acker, Weg, Zaun, Brunnen, Stand und Hof-Baum
     };
     // DER EINGANG eines Slots (K10-6 · K66, plan-lokal), den der Gang von der Gasse betritt: z haus-lokal, y seine Schwelle über dem
     // Boden des Hauses — die Haustür; beim HOF-Haus das Tor im Torriegel vor dem Hof (`hof`: zC = Front − Hof-Tiefe clamp(W, 5, 9),
@@ -16460,91 +16449,482 @@
         }
         return o;
     }
-    // DIE ÄCKER AUF DEM HANG (fachwerk `ortPlan` Schritt 5, getreide-feld) — eigene Funktion, eigener Gültigkeitsbereich: der Rumpf
-    // von `ortPlan` trägt Namen wie `gelegt` (die Feldwege um die Fremd-Slots), `strecke`, `frei`, `neu`; ein `var` dieses Schritts
-    // im Rumpf überschrieb `gelegt` — der Ort-Faden warf „gelegt is not a function“ und die Ort-Wahl des Start-Dorfs kehrte nie zurück.
-    // Rückgabe { felder, gefallen }: die Äcker, wie sie liegen (der liegende byte-gleich), und die Zahl der gefallenen.
-    function aeckerAmHang(plan, ox, oz, ctx) {
-        var O = ORT_GESETZ;
+    // DIE FLUR EINES ORTS (Meisterkarte 2 mensch.nahrung.flur S2 · erdbau S3 · frucht; `ortPlan` Schritt 5, rein): das Ackerland,
+    // das ein Ort um sich legt — eine GEWANNFLUR. Bis hier malte das Layout 1–2 Äcker je Ende eines Feldwegs (12–21 × 8–15 m):
+    // das Dorf trug 0,00034 km² Feld (flur S2 „Umfang nicht erzeugbar“). Das Gesetz:
+    //   SOLL     so viel Acker, wie die Höfe brauchen (je Hof die Hufe `hufeM2`), höchstens der Anteil des Ackers am Land, das
+    //            das Siedlungs-Gesetz dem Ort lässt (stadt-core SIEDLUNG: eine Zelle von `cellM`² je `rarity` Zellen) — die
+    //            Gemarkung als Funktion der Dichte der Orte, kein Nachbar wird gefragt
+    //   GEWANN   das Land um den Ort liegt in Blöcken (Gewannen) eines gedrehten Rasters, je Spalte und Zeile die Länge eines
+    //            Streifens (lognormal, `laengeM`); im Gewann liegen die Streifen parallel, Nachbar-Gewanne quer zueinander (das
+    //            Muster der Gewannflur), je Streifen seine Breite (lognormal, `breiteM`)
+    //   HANG     unter der Pflug-Grenze (gelaende-core ACKER_LAND über `ctx.ackerLand`) trägt der Grund den Acker; ein Gewann,
+    //            dessen Gefälle darüber und bis `terrasse.hangMax` liegt, wird TERRASSIERT: die Streifen laufen längs der
+    //            Höhenlinie, je Bank so breit, dass die Stufe ≤ `stufeMaxM` bleibt; steiler bleibt das Land Allmend (Wald, Weide)
+    //   LAUF     je Streifen der längste Lauf von Schritten (`schrittM`), die frei (Haus, Platz, Weg, Zaun, Brunnen, Stand,
+    //            Hof-Baum, Mauer), trocken (`ctx.wasserAt`) und tragend (das Gefälle der Rasterzelle) liegen
+    //   THÜNEN   das Nächste zuerst (die Lagerente: J. H. von Thünen, Der isolierte Staat 1826 — der Acker innen, Weide und Wald
+    //            außen): Gewanne nach ihrem Abstand zum Ort, im Gewann die Streifen nach ihrem, bis das Soll liegt
+    //   ZELGE    drei Zelgen (Dreifelderwirtschaft: Winterfrucht · Sommerfrucht · Brache) als Sektoren um den Ort
+    // Rückgabe { parzellen [{cx, cz, phi, ex, ez, zelge, terrasse?}] plan-lokal wie jeder Acker (ex längs des Streifens), mass }.
+    // Die Kosten tragen das Soll und die Änderung des Orts, nie die Welt: das Raster der Höhen wird nur gelesen, wo ein Streifen
+    // im Soll geprüft wird (`mass.hoehen`). Leser: `ortPlan` (v2.felder · v2.flur), über ihn der Wirt (der Boden malt die Äcker,
+    // der Körper des Ackers, die Orte der Bewohner, der Rand des Walds `_ortRandSetzen`) und gate:settlement Teil AH.
+    var FLUR_GESETZ = Object.freeze({
+        // DIE HUFE: das Ackerland eines Hofs, das eine Bauernfamilie trägt — 30 Morgen ≈ 7,5 ha (genealogy.net „Hube“: regional
+        // 30–80 Morgen = 7,5–20 ha; Westfalen fest ≈ 30 Morgen). Höfe sind die Häuser dieser Rollen.
+        hufeM2: 75000,
+        hofRollen: Object.freeze(["wohnhaus", "hofhaus", "hofhaus_pastas"]),
+        // DER ANTEIL DES ACKERS am Land: England 1086 (Domesday, Schätzung) Acker 35 %, Weide und Wiese 25 %, Wald 15 %
+        anteilAcker: 0.35,
+        // DER STREIFEN (Ridge and furrow: ein furlong ≈ 200 m lang, 4,6–20 m breit, 0,1–0,4 ha; Bedfordshire im Mittel 206 × 8 yd,
+        // Länge 15–400 yd): Länge und Breite lognormal, das Band als 5.–95. Perzentil (σ = ln(hoch/tief) / 3,29)
+        laengeM: 188,
+        laengeSigma: 0.405,
+        laengeMinM: 20,
+        laengeMaxM: 400,
+        breiteM: 9.6,
+        breiteSigma: 0.447,
+        breiteMinM: 4.6,
+        breiteMaxM: 20,
+        // DIE PARZELLE DES VORBILDS (das Maß der Feldgrößen, flur S2 KS ≤ 0,25): 0,1–0,4 ha als 5.–95. Perzentil
+        parzelleM2: 2000,
+        parzelleSigma: 0.421,
+        zelgen: 3,
+        rasterM: 10, // das Raster der Höhen (das Gefälle je Zelle, bilinear)
+        schrittM: 10, // so fein liest ein Streifen seinen Grund längs
+        freiM: 1, // so weit steht ein Streifen frei von Haus, Platz, Weg, Zaun, Brunnen, Stand, Hof-Baum und Mauer
+        eimerM: 20, // die Zelle des Hindernis-Rasters (die Probe je Schritt liest nur die Eimer um ihn)
+        // DIE TERRASSE (FAO, Watershed Management Field Manual, Kap. 7 „Bench terraces“): von Hand auf 7–25° (12–47 %), die Bank
+        // 2,5–5 m, die Stufe nie über 2 m; die Stufe VI = S·Wb / (100 − S·U) (S in %, U 0,75 die Böschung aus Erde von Hand)
+        terrasse: Object.freeze({ hangMax: 0.47, bankM: Object.freeze([2.5, 5]), U: 0.75, stufeMaxM: 2 }),
+    });
+    // die Normalverteilung Φ(z) (Abramowitz & Stegun 7.1.26, |Fehler| < 1,5·10⁻⁷)
+    function flurPhi(z) {
+        var x = Math.abs(z) / Math.SQRT2,
+            t = 1 / (1 + 0.3275911 * x),
+            y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+        return z >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
+    }
+    // DAS MASS DER FELDGRÖSSEN (flur S2): der Abstand nach Kolmogorow–Smirnow zwischen den Flächen `m2` (m²) und der Parzelle des
+    // Vorbilds (lognormal, `parzelleM2` · `parzelleSigma`) — 0 gleich, 1 fremd; ohne Fläche 1. Leser: der Wirt (die Sprosse
+    // mensch.nahrung.flur S2), gate:settlement Teil AH.
+    function flurKS(m2) {
+        var a = (m2 || []).filter(function (v) {
+            return v > 0;
+        });
+        if (!a.length) return 1;
+        a.sort(function (p, q) {
+            return p - q;
+        });
+        var F = FLUR_GESETZ,
+            n = a.length,
+            D = 0;
+        for (var i = 0; i < n; i++) {
+            var f = flurPhi(Math.log(a[i] / F.parzelleM2) / F.parzelleSigma);
+            D = Math.max(D, f - i / n, (i + 1) / n - f);
+        }
+        return D;
+    }
+    function flurPlan(plan, ox, oz, ctx) {
+        var F = FLUR_GESETZ,
+            T = F.terrasse;
         var r6 = function (v) {
             return Math.round(v * 1e6) / 1e6;
         };
-        var felder = plan.felder;
-        var felderGefallen = 0;
-        if (Array.isArray(plan.felder) && plan.felder.length) {
-            if (typeof ctx.ackerLiegt !== "function")
-                throw new Error("fachwerk ortPlan: der Plan trägt Äcker, ctx.ackerLiegt fehlt (gelaende-core ortCtx)");
-            var liegt = function (f) {
-                return ctx.ackerLiegt(ox + f.cx, oz + f.cz, f.ex, f.ez, f.phi || 0);
-            };
-            // die Hindernisse als Punkte mit Radius: Wege, Feldwege und Zäune je Meter ihrer Strecke, Brunnen, Stände, Hof-Bäume
-            var punkte = [];
-            var strecke = function (a, b, r) {
-                var n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z)));
-                for (var t = 0; t <= n; t++) punkte.push({ x: a.x + ((b.x - a.x) * t) / n, z: a.z + ((b.z - a.z) * t) / n, r: r });
-            };
-            [plan.roads, plan.feldwege].forEach(function (L) {
-                (L || []).forEach(function (w) {
-                    var P = w.pts || [];
-                    for (var i = 0; i < P.length; i++) strecke(P[i], P[Math.min(i + 1, P.length - 1)], (w.w || 0) / 2 + O.ackerFreiM);
-                });
-            });
-            [plan.brunnen, plan.staende, plan.trees].forEach(function (L) {
-                (L || []).forEach(function (p) {
-                    if (p && isFinite(p.x) && isFinite(p.z)) punkte.push({ x: p.x, z: p.z, r: 1.5 + O.ackerFreiM });
-                });
-            });
-            (plan.fences || []).forEach(function (q) {
-                strecke({ x: q.x0, z: q.z0 }, { x: q.x1, z: q.z1 }, O.ackerFreiM);
-            });
-            var kaesten = plan.slots
-                .map(function (q) {
-                    return q.obb;
-                })
-                .filter(Boolean)
-                .concat(plan.platz && isFinite(plan.platz.ex) ? [plan.platz] : []);
-            var aeckerGelegt = [];
-            var frei = function (f, j) {
-                var i;
-                for (i = 0; i < kaesten.length; i++) if (obbSep(f, kaesten[i]) < O.ackerFreiM) return false;
-                for (i = 0; i < aeckerGelegt.length; i++) if (obbSep(f, aeckerGelegt[i]) < O.ackerFreiM) return false;
-                for (i = j + 1; i < plan.felder.length; i++) if (obbSep(f, plan.felder[i]) < O.ackerFreiM) return false;
-                for (i = 0; i < punkte.length; i++) {
-                    var p = punkte[i];
-                    if (!fernOBB(p.x, p.z, f, p.r) && distPunktOBB(p.x, p.z, f) < p.r) return false;
-                }
-                return true;
-            };
-            var schritte = [];
-            for (var su = -O.ackerWeitM; su <= O.ackerWeitM; su += O.ackerSchrittM)
-                for (var sv = -O.ackerWeitM; sv <= O.ackerWeitM; sv += O.ackerSchrittM)
-                    if (su || sv) schritte.push([su, sv]);
-            schritte.sort(function (a, b) {
-                return a[0] * a[0] + a[1] * a[1] - (b[0] * b[0] + b[1] * b[1]) || a[0] - b[0] || a[1] - b[1];
-            });
-            for (var fj = 0; fj < plan.felder.length; fj++) {
-                var f0 = plan.felder[fj];
-                if (liegt(f0)) {
-                    aeckerGelegt.push(f0);
-                    continue;
-                }
-                var cF = Math.cos(f0.phi || 0);
-                var sF = Math.sin(f0.phi || 0);
-                var r0 = Math.hypot(f0.cx, f0.cz);
-                var neu = null;
-                for (var k = 0; k < schritte.length && !neu; k++) {
-                    var u = schritte[k][0];
-                    var v = schritte[k][1];
-                    var f1 = Object.assign({}, f0, { cx: r6(f0.cx + u * cF + v * sF), cz: r6(f0.cz - u * sF + v * cF) });
-                    if (Math.hypot(f1.cx, f1.cz) < r0 || !frei(f1, fj) || !liegt(f1)) continue;
-                    neu = f1;
-                }
-                if (neu) aeckerGelegt.push(neu);
-                else felderGefallen++;
+        var slots = plan.slots || [];
+        var hoefe = 0;
+        for (var si = 0; si < slots.length; si++) if (slots[si] && F.hofRollen.indexOf(slots[si].rolle) >= 0) hoefe++;
+        var SG = stadtKern().SIEDLUNG;
+        var landM2 = SG.cellM * SG.cellM * SG.rarity;
+        var sollM2 = Math.min(hoefe * F.hufeM2, F.anteilAcker * landM2);
+        var mass = {
+            hoefe: hoefe,
+            bedarfM2: hoefe * F.hufeM2,
+            landM2: landM2,
+            sollM2: r6(sollM2),
+            flaecheM2: 0,
+            randM: 0,
+            terrassen: 0,
+            terrasseM2: 0,
+            steileGewanne: 0,
+            hoehen: 0,
+            ks: 1,
+        };
+        if (!(sollM2 > 0)) return { parzellen: [], mass: mass };
+        if (typeof ctx.hoeheAt !== "function" || !ctx.ackerLand || !(ctx.ackerLand.hangMax > 0))
+            throw new Error("fachwerk flurPlan: der Plan trägt Höfe, ctx.hoeheAt oder ctx.ackerLand fehlt (gelaende-core ortCtx)");
+        var hangAcker = ctx.ackerLand.hangMax;
+        var rLand = Math.sqrt(landM2 / Math.PI);
+        var S = samenKern().samenBaum(String(plan.seed >>> 0 || 1) + ":flur");
+        var lognormal = function (z, median, sigma, lo, hi) {
+            return Math.max(lo, Math.min(hi, median * Math.exp(sigma * z)));
+        };
+        var gauss = function (rnd) {
+            var u = Math.max(1e-12, rnd());
+            return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd());
+        };
+        // DIE HÖHEN AUF DEM RASTER (Welt-Raster `rasterM`, gemerkt) und das Gefälle (tan) an (x, z) plan-lokal: die Ebene der Zelle
+        var R = F.rasterM,
+            Hm = new Map();
+        var knoten = function (i, j) {
+            var k = (i + 1048576) * 2097152 + (j + 1048576);
+            var h = Hm.get(k);
+            if (h === undefined) {
+                h = ctx.hoeheAt(i * R, j * R);
+                Hm.set(k, h);
             }
-            felder = aeckerGelegt;
+            return h;
+        };
+        var gefaelle = function (x, z, aus) {
+            var wx = (ox + x) / R,
+                wz = (oz + z) / R,
+                i = Math.floor(wx),
+                j = Math.floor(wz),
+                fx = wx - i,
+                fz = wz - j;
+            var h00 = knoten(i, j),
+                h10 = knoten(i + 1, j),
+                h01 = knoten(i, j + 1),
+                h11 = knoten(i + 1, j + 1);
+            var gx = ((h10 - h00) * (1 - fz) + (h11 - h01) * fz) / R,
+                gz = ((h01 - h00) * (1 - fx) + (h11 - h10) * fx) / R;
+            if (aus) {
+                aus.gx = gx;
+                aus.gz = gz;
+            }
+            return Math.hypot(gx, gz);
+        };
+        // DER KERN DES ORTS: die konvexe Hülle seiner Grundrisse und seines Platzes — kein Streifen liegt in ihr
+        var punkte = [];
+        var ecken = function (o) {
+            var c = Math.cos(o.phi || 0),
+                s = Math.sin(o.phi || 0);
+            return [
+                [-1, -1],
+                [1, -1],
+                [1, 1],
+                [-1, 1],
+            ].map(function (e) {
+                var u = e[0] * o.ex,
+                    v = e[1] * o.ez;
+                return { x: o.cx + u * c + v * s, z: o.cz - u * s + v * c };
+            });
+        };
+        slots.forEach(function (s) {
+            if (s && s.obb) punkte.push.apply(punkte, ecken(s.obb));
+        });
+        if (plan.platz && isFinite(plan.platz.ex)) punkte.push.apply(punkte, ecken(plan.platz));
+        punkte.sort(function (a, b) {
+            return a.x - b.x || a.z - b.z;
+        });
+        var kreuz = function (o, a, b) {
+            return (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
+        };
+        var huelle = [];
+        if (punkte.length >= 3) {
+            var unten = [],
+                oben = [];
+            punkte.forEach(function (p) {
+                while (unten.length >= 2 && kreuz(unten[unten.length - 2], unten[unten.length - 1], p) <= 0) unten.pop();
+                unten.push(p);
+            });
+            for (var pi = punkte.length - 1; pi >= 0; pi--) {
+                var p = punkte[pi];
+                while (oben.length >= 2 && kreuz(oben[oben.length - 2], oben[oben.length - 1], p) <= 0) oben.pop();
+                oben.push(p);
+            }
+            huelle = unten.slice(0, -1).concat(oben.slice(0, -1));
         }
-        return { felder: felder, gefallen: felderGefallen };
+        var huellAchsen = huelle.map(function (a, k) {
+            var b = huelle[(k + 1) % huelle.length],
+                l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+            return [(b.z - a.z) / l, -(b.x - a.x) / l];
+        });
+        // steht die Box o ≥ d außerhalb der Hülle? (Trennachsen: die Kanten der Hülle und die Achsen der Box)
+        var huelleFern = function (o, d) {
+            if (huelle.length < 3) return true;
+            var E = ecken(o),
+                c = Math.cos(o.phi || 0),
+                s = Math.sin(o.phi || 0);
+            var achsen = [[c, -s], [s, c]].concat(huellAchsen);
+            for (var k = 0; k < achsen.length; k++) {
+                var A = achsen[k],
+                    h0 = Infinity,
+                    h1 = -Infinity,
+                    e0 = Infinity,
+                    e1 = -Infinity,
+                    q;
+                for (q = 0; q < huelle.length; q++) {
+                    var ph = huelle[q].x * A[0] + huelle[q].z * A[1];
+                    h0 = Math.min(h0, ph);
+                    h1 = Math.max(h1, ph);
+                }
+                for (q = 0; q < 4; q++) {
+                    var pe = E[q].x * A[0] + E[q].z * A[1];
+                    e0 = Math.min(e0, pe);
+                    e1 = Math.max(e1, pe);
+                }
+                if (e0 - h1 >= d || h0 - e1 >= d) return true;
+            }
+            return false;
+        };
+        // DIE HINDERNISSE als Punkte mit Radius in Eimern: Wege und Feldwege und Zäune je Meter, Brunnen, Stände, Hof-Bäume
+        var eimer = new Map(),
+            rMax = 0;
+        var legen = function (x, z, r) {
+            var k = Math.floor(x / F.eimerM) * 65536 + Math.floor(z / F.eimerM);
+            var L = eimer.get(k);
+            if (!L) eimer.set(k, (L = []));
+            L.push(x, z, r);
+            if (r > rMax) rMax = r;
+        };
+        var strecke = function (a, b, r) {
+            var n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z)));
+            for (var t = 0; t <= n; t++) legen(a.x + ((b.x - a.x) * t) / n, a.z + ((b.z - a.z) * t) / n, r);
+        };
+        [plan.roads, plan.feldwege].forEach(function (L) {
+            (L || []).forEach(function (w) {
+                var P = w.pts || [];
+                for (var i = 0; i + 1 < P.length; i++) strecke(P[i], P[i + 1], (w.w || 0) / 2 + F.freiM);
+            });
+        });
+        [plan.brunnen, plan.staende, plan.trees].forEach(function (L) {
+            (L || []).forEach(function (p) {
+                if (p && isFinite(p.x) && isFinite(p.z)) legen(p.x, p.z, 1.5 + F.freiM);
+            });
+        });
+        (plan.fences || []).forEach(function (q) {
+            strecke({ x: q.x0, z: q.z0 }, { x: q.x1, z: q.z1 }, F.freiM);
+        });
+        var mauerR = plan.mauer && plan.mauer.R > 0 ? plan.mauer.R + F.freiM : 0;
+        var frei = function (o) {
+            if (mauerR && distPunktOBB(0, 0, o) < mauerR) return false;
+            if (!huelleFern(o, F.freiM)) return false;
+            var w = Math.hypot(o.ex, o.ez) + rMax,
+                i0 = Math.floor((o.cx - w) / F.eimerM),
+                i1 = Math.floor((o.cx + w) / F.eimerM),
+                j0 = Math.floor((o.cz - w) / F.eimerM),
+                j1 = Math.floor((o.cz + w) / F.eimerM);
+            for (var i = i0; i <= i1; i++)
+                for (var j = j0; j <= j1; j++) {
+                    var L = eimer.get(i * 65536 + j);
+                    if (!L) continue;
+                    for (var k = 0; k < L.length; k += 3) if (!fernOBB(L[k], L[k + 1], o, L[k + 2]) && distPunktOBB(L[k], L[k + 1], o) < L[k + 2]) return false;
+                }
+            return true;
+        };
+        var nass = typeof ctx.wasserAt === "function" ? ctx.wasserAt : null;
+        // DAS RASTER DER GEWANNE (gedreht um th, plan-lokal u = x·c + z·s, v = −x·s + z·c): je Spalte und Zeile die Länge eines
+        // Streifens aus ihrem eigenen Strom — die Kanten bis jenseits des Lands
+        var th = 2 * Math.PI * S("dreh")(),
+            cT = Math.cos(th),
+            sT = Math.sin(th);
+        var kanten = function (achse) {
+            var K = [0],
+                k = 0,
+                x = 0;
+            var r0 = S(achse + ":versatz");
+            x = -r0() * F.laengeM;
+            K[0] = x;
+            var hoch = [x],
+                tief = [x];
+            for (k = 0; x < rLand; k++) {
+                var g = S(achse + ":+" + k);
+                x += lognormal(gauss(g), F.laengeM, F.laengeSigma, F.laengeMinM * 2, F.laengeMaxM);
+                hoch.push(x);
+            }
+            x = K[0];
+            for (k = 0; x > -rLand; k++) {
+                var g2 = S(achse + ":-" + k);
+                x -= lognormal(gauss(g2), F.laengeM, F.laengeSigma, F.laengeMinM * 2, F.laengeMaxM);
+                tief.push(x);
+            }
+            return tief.slice(1).reverse().concat(hoch);
+        };
+        var Uk = kanten("u"),
+            Vk = kanten("v");
+        var bit = S("muster")() < 0.5 ? 0 : 1;
+        var gewanne = [];
+        for (var gi = 0; gi + 1 < Uk.length; gi++)
+            for (var gj = 0; gj + 1 < Vk.length; gj++) {
+                var u0 = Uk[gi],
+                    u1 = Uk[gi + 1],
+                    v0 = Vk[gj],
+                    v1 = Vk[gj + 1];
+                var du = Math.max(u0, 0, -u1),
+                    dv = Math.max(v0, 0, -v1),
+                    d = Math.hypot(du, dv);
+                if (d < rLand) gewanne.push({ i: gi, j: gj, u0: u0, u1: u1, v0: v0, v1: v1, d: d });
+            }
+        gewanne.sort(function (a, b) {
+            return a.d - b.d || a.i - b.i || a.j - b.j;
+        });
+        var welt = function (u, v) {
+            return { x: u * cT - v * sT, z: u * sT + v * cT };
+        };
+        var parzellen = [],
+            summe = 0,
+            G2 = {};
+        for (var gk = 0; gk < gewanne.length && summe < sollM2; gk++) {
+            var W = gewanne[gk];
+            var mu = (W.u0 + W.u1) / 2,
+                mv = (W.v0 + W.v1) / 2;
+            // das Gefälle des Gewanns: das Mittel aus der Mitte und den vier Vierteln
+            var gx = 0,
+                gz = 0,
+                gm = 0;
+            [
+                [0, 0],
+                [-0.25, -0.25],
+                [0.25, -0.25],
+                [-0.25, 0.25],
+                [0.25, 0.25],
+            ].forEach(function (e) {
+                var p = welt(mu + e[0] * (W.u1 - W.u0), mv + e[1] * (W.v1 - W.v0));
+                gm += gefaelle(p.x, p.z, G2) / 5;
+                gx += G2.gx / 5;
+                gz += G2.gz / 5;
+            });
+            var terr = gm > hangAcker;
+            if (gm > T.hangMax) {
+                mass.steileGewanne++;
+                continue; // zu steil für jede Bank: das Land bleibt Allmend
+            }
+            // die Richtung der Streifen (plan-lokal): im flachen Gewann längs u oder v nach dem Muster, am Hang längs der Höhenlinie
+            var dx, dz;
+            if (terr) {
+                var gl = Math.hypot(gx, gz) || 1;
+                dx = -gz / gl;
+                dz = gx / gl;
+            } else if ((W.i + W.j + bit) & 1) {
+                dx = -sT;
+                dz = cT;
+            } else {
+                dx = cT;
+                dz = sT;
+            }
+            // die Richtung im gedrehten Rahmen und ihre Normale; die Streifen quer über das Gewann, je einer seine Breite
+            var ru = dx * cT + dz * sT,
+                rv = -dx * sT + dz * cT,
+                nu = -rv,
+                nv = ru;
+            var ecke = [
+                [W.u0, W.v0],
+                [W.u1, W.v0],
+                [W.u0, W.v1],
+                [W.u1, W.v1],
+            ];
+            var n0 = Infinity,
+                n1 = -Infinity;
+            ecke.forEach(function (e) {
+                var pn = e[0] * nu + e[1] * nv;
+                n0 = Math.min(n0, pn);
+                n1 = Math.max(n1, pn);
+            });
+            var B = S("gewann:" + W.i + ":" + W.j);
+            var imGewann = [];
+            for (var off = n0; off < n1; ) {
+                var w, teilung;
+                if (terr) {
+                    // die Bank: so breit, dass die Stufe ≤ stufeMaxM bleibt (VI = S·Wb/(100 − S·U), S in %)
+                    var Sp = gm * 100,
+                        wbMax = Math.min(T.bankM[1], (T.stufeMaxM * (100 - Sp * T.U)) / Sp);
+                    w = T.bankM[0] + (Math.max(T.bankM[0], wbMax) - T.bankM[0]) * B();
+                    var vi = (Sp * w) / (100 - Sp * T.U);
+                    teilung = w + vi * T.U; // die Bank und ihre Böschung
+                } else {
+                    w = lognormal(gauss(B), F.breiteM, F.breiteSigma, F.breiteMinM, F.breiteMaxM);
+                    teilung = w;
+                }
+                var mitte = off + w / 2;
+                off += teilung;
+                if (mitte > n1) break;
+                // die Linie mitte·n + t·r, beschnitten auf das Gewann (Liang–Barsky)
+                var t0 = -Infinity,
+                    t1 = Infinity,
+                    pu = mitte * nu,
+                    pv = mitte * nv;
+                [
+                    [ru, pu, W.u0, W.u1],
+                    [rv, pv, W.v0, W.v1],
+                ].forEach(function (L) {
+                    if (Math.abs(L[0]) < 1e-12) {
+                        if (L[1] < L[2] || L[1] > L[3]) t1 = -Infinity;
+                        return;
+                    }
+                    var a = (L[2] - L[1]) / L[0],
+                        b = (L[3] - L[1]) / L[0];
+                    t0 = Math.max(t0, Math.min(a, b));
+                    t1 = Math.min(t1, Math.max(a, b));
+                });
+                if (!(t1 - t0 >= F.laengeMinM)) continue;
+                // der Lauf: je Schritt frei · trocken · tragend, der längste Lauf wird der Acker
+                var nS = Math.max(1, Math.round((t1 - t0) / F.schrittM)),
+                    sL = (t1 - t0) / nS,
+                    phi = Math.atan2(-dz, dx);
+                var lauf = 0,
+                    best = 0,
+                    bestEnde = -1;
+                for (var k = 0; k < nS; k++) {
+                    var tm = t0 + (k + 0.5) * sL,
+                        P = welt(pu + tm * ru, pv + tm * rv);
+                    var o = { cx: P.x, cz: P.z, phi: phi, ex: sL / 2, ez: w / 2 };
+                    var ok =
+                        Math.hypot(P.x, P.z) + sL / 2 <= rLand &&
+                        frei(o) &&
+                        !(nass && nass(ox + P.x, oz + P.z)) &&
+                        gefaelle(P.x, P.z) <= (terr ? T.hangMax : hangAcker);
+                    lauf = ok ? lauf + 1 : 0;
+                    if (lauf > best) {
+                        best = lauf;
+                        bestEnde = k;
+                    }
+                }
+                if (best * sL < F.laengeMinM) continue;
+                var ta = t0 + (bestEnde + 1 - best) * sL,
+                    tb = t0 + (bestEnde + 1) * sL,
+                    M = welt(pu + ((ta + tb) / 2) * ru, pv + ((ta + tb) / 2) * rv);
+                var parz = { cx: r6(M.x), cz: r6(M.z), phi: r6(phi), ex: r6((tb - ta) / 2), ez: r6(w / 2) };
+                var wi = ((Math.atan2(M.z, M.x) - th) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+                parz.zelge = Math.min(F.zelgen - 1, Math.floor((wi / (2 * Math.PI)) * F.zelgen));
+                if (terr) parz.terrasse = { bankM: r6(w), stufeM: r6((gm * 100 * w) / (100 - gm * 100 * T.U)), hang: r6(gm) };
+                imGewann.push(parz);
+            }
+            imGewann.sort(function (a, b) {
+                return Math.hypot(a.cx, a.cz) - Math.hypot(b.cx, b.cz) || a.cx - b.cx || a.cz - b.cz;
+            });
+            for (var pk = 0; pk < imGewann.length && summe < sollM2; pk++) {
+                var q = imGewann[pk],
+                    fl = 4 * q.ex * q.ez;
+                parzellen.push(q);
+                summe += fl;
+                if (q.terrasse) {
+                    mass.terrassen++;
+                    mass.terrasseM2 += fl;
+                }
+                ecken(q).forEach(function (e) {
+                    mass.randM = Math.max(mass.randM, Math.hypot(e.x, e.z));
+                });
+            }
+        }
+        mass.flaecheM2 = r6(summe);
+        mass.terrasseM2 = r6(mass.terrasseM2);
+        mass.randM = r6(mass.randM);
+        mass.hoehen = Hm.size;
+        // das Maß der Feldgrößen liest die Äcker des Pflugs (die Bank der Terrasse ist keine Parzelle des Vorbilds, erdbau S3)
+        mass.ks = r6(
+            flurKS(
+                parzellen
+                    .filter(function (q) {
+                        return !q.terrasse;
+                    })
+                    .map(function (q) {
+                        return 4 * q.ex * q.ez;
+                    })
+            )
+        );
+        return { parzellen: parzellen, mass: mass };
     }
     function ortPlan(plan, origin, ctx) {
         if (plan && plan.art === "genesis") return genesisOrtPlan(plan, origin, ctx); // der Genesis-Ort (GENESIS_ORT unten)
@@ -17755,16 +18135,10 @@
                 var y1 = { y: yl === null ? r6(H(l.x, l.z)) : yl };
                 return Object.assign({}, l, l.wand ? { slot: neuSi[l.slot], y: y1.y } : y1);
             });
-        // 5) DIE ÄCKER AUF DEM HANG, DEN EIN PFLUG TRÄGT (getreide-feld, Karte 2 mensch.nahrung.frucht#1): jeder Acker des Plans,
-        // der am Grund des Orts nicht liegt (gelaende-core `ackerLiegt` über `ctx.ackerLiegt`: das Gefälle der Ebene durch seine vier
-        // Ecken ≤ `ACKER_LAND.hangMax`), rückt in seiner Lage — Schritte `ackerSchrittM` längs und quer bis `ackerWeitM`, der nächste
-        // zuerst, nie näher an die Mitte des Orts —, bis er liegt und frei steht (`ackerFreiM` zu jedem Grundriss, dem Platz, jedem
-        // Acker, jedem Weg und Feldweg, jedem Brunnen, Stand und Hof-Baum); sonst fällt er (`felderGefallen`). Ein Acker, der liegt,
-        // bleibt byte-gleich. Bis hier legte das Layout die Äcker längs der Feldwege ohne Grund: am Messort dorf lagen 8 von 10 über
-        // 18 % (Median 42 %), der Wirt verwarf sie (`_ackerLiegt`) — das Dorf trug 530 statt 1 861 m² Feld.
-        var acker = aeckerAmHang(plan, ox, oz, ctx);
-        var felder = acker.felder;
-        var felderGefallen = acker.gefallen;
+        // 5) DIE FLUR DES ORTS (Karte 2 mensch.nahrung.flur S2): die Gewannflur um den Ort, wo der Hang den Pflug oder die Bank
+        // trägt (`flurPlan`, das Nächste zuerst bis zum Soll der Höfe). Bis hier legte das Layout 1–2 Äcker je Feldweg-Ende, und
+        // dieser Schritt rückte sie am Steilhang (`aeckerAmHang`): das Dorf trug 0,00034 km² Feld.
+        var flur = flurPlan(plan, ox, oz, ctx);
         // DER HANG AM HAUS (der Leser von `hang`): der Grund eines Hauses (Körper + Saum, `grund`) besitzt seine Höhe (die Reihenfolge
         // unten); fällt der Boden vor seiner Kante — der Erdbau des ganzen Plans (`ctx.flaeche`, das Gesetz des Geländes), ohne Fläche
         // die Natur —, trägt die Kante je Seite die STÜTZMAUER bis auf ihn (`ov.hangSockel`, HAUS `erdgeschossTeile`), und `hang`
@@ -17834,9 +18208,9 @@
                 });
         // die Slots, die das Wasser nahm (der Leser zählt das Dorf ehrlich: geplant = stehend + im Wasser gefallen)
         if (wasserSlots) v2.wasserSlots = wasserSlots;
-        // die Äcker, die am Steilhang keinen Grund fanden (der Leser zählt das Feld ehrlich: geplant = gelegt + gefallen)
-        if (felder !== plan.felder) v2.felder = felder;
-        if (felderGefallen) v2.felderGefallen = felderGefallen;
+        // die Äcker der Flur (`flurPlan`) und ihr Maß (Soll, Fläche, Rand, Terrassen, KS der Feldgrößen)
+        v2.felder = flur.parzellen;
+        v2.flur = flur.mass;
         // der Torplatz trägt seine Höhe wie der Platz (`y`, absolut)
         if (torKerne.length)
             v2.zonen = plan.zonen.map(function (q) {
@@ -19234,6 +19608,9 @@
         // N5.7 — der Settlement-Export + die Dorf-Quelle (Shell-Aliasse lesen sie)
         exportSettlement: exportSettlement,
         ortPlan: ortPlan, // K10 — der Plan v2 auf der Gelände-Funktion (der Wirt reicht ctx.hoeheAt)
+        FLUR_GESETZ: FLUR_GESETZ, // mensch.nahrung.flur S2 — die Gewannflur: Hufe, Anteil des Ackers, Streifen, Terrasse
+        flurPlan: flurPlan, // mensch.nahrung.flur S2 — die Flur eines Orts (`ortPlan` Schritt 5: v2.felder · v2.flur)
+        flurKS: flurKS, // mensch.nahrung.flur S2 — der KS-Abstand der Feldgrößen zum Vorbild (die Sprosse, gate:settlement AH)
         // klima-kontinent (stadtklima#1) — die Häuser als Rauigkeit und Kanal des Winds: das Netz der Schluchten je Plan, der Wind darin
         GASSEN_WIND: GASSEN_WIND,
         gassenNetz: gassenNetz,
