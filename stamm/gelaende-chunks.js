@@ -710,7 +710,7 @@ class AnazhRealm_gelaende_chunks {
         }
         const requestId = f.next++;
         const promise = new Promise((resolve, reject) => f.pending.set(requestId, { resolve, reject }));
-        f.worker.postMessage(Object.assign({ requestId }, msg));
+        f.worker.postMessage(Object.assign({ requestId }, msg, { koerper: this._planetKoerper(msg.koerper) })); // der Leib der Welt reist mit
         return promise;
     }
     // DER SAMEN DES PLANETEN (Reise, Gegner F1): die Heimat trägt ihn als ihre Saat, eine Reise-Welt im Teil `ort` ihres Gesetzes
