@@ -1412,6 +1412,9 @@ function gegner2Selbsttest(zeile) {
 //                    jetzt 4 von 4 900 (0,08 %; Saaten sha256('klima-kontinent-' + i), i < 4 900, in der Form des Spiels).
 //                    Neu gedruckt am Kern kuesten-kontrast: `ostWinterK` −6 → −12 K (Normalwerte 1991–2020 gleicher Breite, Kaspi &
 //                    Schneider 2011), die Heimat von mr4t9z rückt 60 km (auch bei 512 Proben bitgleich); azvhsr und h4uio8 bitgleich.
+//                    ROT seit e5175c31 (planet-h2-15, das Bodenalter am Weg zur Achse: Meer der Scheibe +19 m, Klima bis 1,2 K): h4uio8
+//                    43,77° / −161,58° → −43,13° / 34,34° (die beste Wertung der 512 Proben liegt auf einem anderen Festland), nicht
+//                    angesagt — die Tafel bleibt, die Heimat einer Welt verlegt nur der Schöpfer.
 const ANKER_OHNE = ['w-549d70713064-ybhbkh', 'w-a35ea78d2ddf-ocd04u', 'w-2547d735a0a9-u9clj0', 'w-f3b1679a7155-w49s5c'];
 const ANKER_512 = { 'w-d10e897e3fad-azvhsr': [0.872109983490599, 1.8701752196816235], 'w-e6ea6c6b804e-mr4t9z': [0.7873447093650003, 1.7214563045445765], 'w-4a2768b6253a-h4uio8': [0.7638875402809908, -2.8201081782321613] };
 const WELLE1_BASIS = 'b7ed8419', W1_SAATEN = SAATEN.slice(0, 10), W1_ZIEL = 400, PET_FORMEL = /\b400\s*\+\s*45\s*\*/g;
@@ -1476,7 +1479,10 @@ function neigungZeile(Q, og, ohneHeimat) {
 // (glatt(0,01, 0,08, orogenStaerke)) und krusteAlterMa (das Alter der Scholle, das `tafel` schon las); ohne die zwei steht jede Antwort
 // bit-gleich (300 Orte: SHA c49f3460 alt = neu), keine Punkt-Frage mehr, die Gipfel-Suche 2 804 Gipfel, 99,0 % wie vorher.
 const FRAGE_SAATEN = 100, FRAGE_PUNKTE_JE_ORT = 2;
-const FRAGE_SHA = { alle: '45badbca1f77d6e5168de48f8caa11c452a75932f7a3a3b65d93957c58c881c4', erste: '218d7630419ddb3384a6e678c69e5c143a144d5257f603baaccee68f3092c864' };
+// Nachgezogen an drei Kernen, deren Relief gewollt wechselte (VERSION und VERSION_SHA je Kopf): e5175c31 planet-h2-15 (das Bodenalter
+// liest den Weg zur Achse, das Meer der Scheibe +19 m; 45badbca → 7e71a183) · 570ba517 planet-h2-16 (Schelf gefüllt; → 6f7ceb4a) · 326678f3
+// planet-h2-17 (Schelf-Keil volumen-neutral; → fa3d903d). Gipfel > 2 km 2 804 → 2 800 → 2 749 → 2 749, an konvergenter Grenze 99,0 → 99,05 %.
+const FRAGE_SHA = { alle: 'fa3d903d17c2b298d8ea9a0417940a41ad5e7c436055039d299307b0980078f1', erste: '28db968d7b9dc64b7c3a0f5d4b054caa51907bb0651256411a2706717a064bc0' };
 const frageSaat = (i) => (i === 0 ? 'anazh-realm-seed' : 'zsp-' + (i - 1));
 const FRAGE_ORTE = (() => { const L = []; for (let b = -66; b <= 66; b += 6) for (let l = -180; l < 180; l += 6) L.push([b, l]); return L; })();
 // die Antwort des Fadens als Zahlen in fester Folge (wörtlich planetOrtAuftrag) — bit-genau gehasht, nie über JSON (−0, NaN)
