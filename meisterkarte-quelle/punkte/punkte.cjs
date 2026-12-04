@@ -4923,6 +4923,7 @@ async function fahreStehend(gruppen, ctx, melde) {
         const name = id.replace("#", "_");
         const aus = { aus: path.join(ctx.rohDir, name + ".json"), roh: path.join(ctx.rohDir, name + ".out") };
         const zeit = new Date().toISOString(), tp = Date.now();
+        const riegelVor = tuer.riegel.length;
         const es = await fahreGruppe(g, { ...ctx, ...aus, baum, port: blick.seite, zeuge,
             sitzung: { log, zeuge: log, grund: "", probe: id, anteilS: 0, fahrtMaxS: FAHRT_MAX_S, lebt: () => 0, schritt: () => 0, rufPort: tuer.port, ruf: () => tuer.steht(), gast: ":" + W } });
         ortJetzt = null;
@@ -4930,7 +4931,11 @@ async function fahreStehend(gruppen, ctx, melde) {
         kopf.proben++;
         kopf.probenS.push({ probe: id, s });
         const welt = { zeile: "stehende Welt, Port " + W + ", Kopf " + ctx.sha.slice(0, 8) + ", Gerät " + ctx.geraet, stehend: true, port: W, seite: blick.seite, kopf: ctx.sha, geraet: ctx.geraet, baum, sauber: !!b.sauber, ...(b.anders ? { anders: b.anders } : {}), ort: ort || null, ...(ort ? { ortM: o.m } : {}), spieler: blick.spieler, tausch: b.ungebucht ? (un.length ? "ungebucht, von der Leiter nicht gelesen: " + un.map(tauschText).join(" · ") : "kein ungebuchter Tausch") : kopf.stehend.tausch };
-        const urteile = es.map((e) => ({ ...e, welt }));
+        // EIN ABGEWIESENER RUF IST EIN ABBRUCH (Koordinator 4.12.): wies die Gast-Tür in dieser Probe einen Ruf ab, trägt kein Urteil der
+        // Probe — es entstand ohne den Ruf (die zweite GTX: kosmos.systeme#2 GRÜN, obwohl „.timeOfDay =“ und /umstellen wiese abgewiesen
+        // waren; ein leeres GRÜN). Jedes Urteil der Gruppe steht OFFEN beim Namen der Gast-Regel, GRÜN wie ROT
+        const abgewiesen = tuer.riegel.slice(riegelVor);
+        const urteile = (abgewiesen.length ? es.map((e) => ({ ...e, ...ohne(id + " Gast-Regel: die Tür wies " + abgewiesen.map((r) => r.weg + (r.name ? " " + r.name : "")).join(", ") + " ab — das Urteil entstand ohne den Ruf"), vorher: String(e.zahl || "").slice(0, 200) })) : es).map((e) => ({ ...e, welt })); // prettier-ignore
         await melde(g, urteile, aus, zeit);
         weltAkten(g, urteile, { von: Date.parse(zeit), bis: Date.now(), sha: ctx.sha, geraet: ctx.geraet, adapter: k2.roh, welt: { ...welt, adapter: blick.adapter, s } });
         console.log("  WELT " + id + ": das Urteil nach " + s + " s an der stehenden Welt :" + W);
