@@ -2003,8 +2003,14 @@ class AnazhRealm_vegetation_streu {
     _rodungSprosse() {
         const P = globalThis.__phytoCore,
             orte = this._rodungOrte(); // [x, z, nH] je Rand: die Köpfe aus den Häusern des Plans
+        // DIE SIGNATUR DER ZEILE (Koordinator 5.12., wie `_sprossenOrte.sig` in dienst): die Zeile selbst (ein heißer Tausch des
+        // Rumpfs setzt eine neue Funktion an den Prototyp) und die Zahlen ihres Gesetzes (Rodung, Weide-Grenze) — wechselt eins, misst
+        // sie sofort neu; bis dahin hielt das Bild der alten Zeile, bis die Liste der Orte wechselte
+        const zeile = this._rodungSprosse,
+            sig = JSON.stringify([P.RODUNG_GESETZ, P.FOREST_PACK.bestand.rodung]);
         let Z = this._rodung;
-        if (!Z || Z.orte !== orte || Z.P !== P) Z = this._rodung = { orte, P, bild: null };
+        if (!Z || Z.orte !== orte || Z.P !== P || Z.zeile !== zeile || Z.sig !== sig)
+            Z = this._rodung = { orte, P, zeile, sig, bild: null };
         // r braucht Orte (die Wildnis trägt keine); EIN Bildpaar je Liste
         if (orte.length < 3 || Z.bild) return;
         const R = P.RODUNG_GESETZ,
