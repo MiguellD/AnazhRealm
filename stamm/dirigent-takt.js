@@ -371,8 +371,8 @@ class AnazhRealm_dirigent_takt {
                     _pt = performance.now();
                     this._loopShadowUpdate();
                     this._loopRender();
-                    this._perfSenseLap("render", _pt);
-                    this._gpuLeineAnlegen();
+                    // das Ende der Zeichnung ist der Stempel der Leine (`_gpuLeineAnlegen`): EINE Lesung der Wanduhr, die Messung der Phase
+                    this._gpuLeineAnlegen(this._perfSenseLap("render", _pt));
                 }
             } catch (err) {
                 // Ein Frame-Fehler erstarrt die Welt NICHT mehr (V18.278) — abfangen, loggen, weiter.
@@ -941,11 +941,13 @@ class AnazhRealm_dirigent_takt {
         const L = this._gpuLeine;
         return !!L && L.imFlug >= AnazhRealm.GPU_FRAMES_IM_FLUG && !!this._gpuLeineQueue();
     }
-    _gpuLeineAnlegen() {
+    // `anMs`: das Ende des Abschickens (die Lesung der Render-Phase, `_perfSenseLap`) — die Warte-Zeit des Zwischen-Takts zählt ab
+    // hier (`_fristStellen`); keine eigene Lesung der Wanduhr
+    _gpuLeineAnlegen(anMs) {
         const L = this._gpuLeine;
         if (!L) return;
         L.gerendert++;
-        L.anMs = performance.now(); // das Ende des letzten Abschickens: die Warte-Zeit des Zwischen-Takts zählt ab hier (`_fristStellen`)
+        L.anMs = Number.isFinite(anMs) ? anMs : null;
         this._gpuLeineBinden(true);
     }
     // Eine abgeschickte GPU-Arbeit an die Leine (das Bild, die Karte): unterwegs, bis die Queue sie abgearbeitet hat. Ein

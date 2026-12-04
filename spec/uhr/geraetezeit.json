@@ -17,7 +17,7 @@
  },
  "spielTakt": {"dirigent-takt": "delta deltaBild"},
  "weiter": {
-  "dirigent-takt startEternalLoop": "frist _fristStellen · messung _perfSenseLap _gpuLeineFrameMs updateFps _perfSenseFoldFrame =_taktZeit · anzeige grokTick tickStatsHud updateStatusPanel · laden _tickBootPhase3 _loopVoxelStreaming _tickFoundryIngest · netz p2pTick =_regionTickLast · eingabe _rumbleTakt · speicher _loopAutoSave",
+  "dirigent-takt startEternalLoop": "frist _fristStellen _gpuLeineAnlegen · messung _perfSenseLap _gpuLeineFrameMs updateFps _perfSenseFoldFrame =_taktZeit · anzeige grokTick tickStatsHud updateStatusPanel · laden _tickBootPhase3 _loopVoxelStreaming _tickFoundryIngest · netz p2pTick =_regionTickLast · eingabe _rumbleTakt · speicher _loopAutoSave",
   "werkstatt-vorschau _workshopStartRAF": "werkstatt _animateCompoundMotion"
  },
  "leser": {
