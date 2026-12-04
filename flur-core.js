@@ -72,9 +72,15 @@
         schrittM: 10, // so fein liest ein Streifen seinen Grund längs
         freiM: 1, // so weit steht ein Streifen frei von Haus, Platz, Weg, Zaun, Brunnen, Stand, Hof-Baum und Mauer
         eimerM: 20, // die Zelle des Hindernis-Rasters (die Probe je Schritt liest nur die Eimer um ihn)
-        // DIE TERRASSE (FAO, Watershed Management Field Manual, Kap. 7 „Bench terraces“): von Hand auf 7–25° (12–47 %), die Bank
-        // 2,5–5 m, die Stufe nie über 2 m; die Stufe VI = S·Wb / (100 − S·U) (S in %, U 0,75 die Böschung aus Erde von Hand); quer ist
-        // die Bank eben bis 5 % Gegengefälle (`querMax`, der Richter von erdbau S3)
+        // DIE TERRASSE IST DIE ACKERTERRASSE MITTELEUROPAS (flur2, erdbau S3): die Bank ist ein Streifen des Pflugs (dieselbe Breite
+        // wie der Streifen des Gewanns, `breiteM` lognormal, 4,6–20 m), ihre Böschung ein bewachsener Rain — das Thurgauer Inventar
+        // (Stiftung Landschaftsschutz Schweiz 2009/10): 84 % der Böschungen Grashang, 14 % Hecke, 0,5–8 m hoch (`stufeMaxM`). Der
+        // Grashang trägt den Schüttwinkel loser Erde, U = 1/0,6 (31°, gelaende-core ERDBAU.boeschung); die Stufe VI = S·Wb / (100 −
+        // S·U) (S in %). Über 35 % Neigung ist das Land Steillage (Schweizer Direktzahlungs-Verordnung: Hang-Stufen 18–35 % · > 35 %),
+        // Wiese, Weide oder Wald, kein Acker (`hangMax`). Quer ist die Bank eben bis 5 % Gegengefälle (`querMax`, FAO Watershed
+        // Management Field Manual Kap. 7, der Richter von erdbau S3). Bis flur2 trug die Flur die Handterrasse der FAO (Bank 2,5–5 m,
+        // Stufe ≤ 2 m, Böschung 0,75 : 1): am Hang von 25–40 % lagen 100 % der Bänke unter dem 1,8-m-Netz des Bodens (Bank < 2 Zellen
+        // oder Böschung < 1 Zelle) — das Netz zeichnete sie als Sägezahn, die Böschung als Fels
         // DIE ARBEIT (hand S3): ein Gespann pflügt am Tag einen Morgen — 1 acre = 0,405 ha, „das Land, das ein Joch Ochsen an einem Tag
         // pflügt“ (Definition des acre); ein Schnitter schneidet mit der Sichel ½–⅔ acre am Tag = 0,20–0,27 ha, hier die Mitte (Collins,
         // Tools & Tillage 3, 1976–79: Lincoln 1841, „heavy“ ½, „light“ ⅔ acre)
@@ -83,7 +89,7 @@
         // (Stiftung Landschaftsschutz Schweiz 2009/10, Begleitheft) zählt 2 275 Böschungen auf gegen 250 km, je Böschung rund 10 m
         // bis über 500 m lang, 0,5–8 m hoch — die Länge der Bank (ihr Lauf längs der Höhenlinie trägt EINE Böschung) lognormal:
         // das Mittel 250 km / 2 275 = 110 m, die Spanne 10–500 m die Extreme von 2 275 (σ = ln(500/10) / 2·Φ⁻¹(1 − 1/2 275))
-        terrasse: Object.freeze({ hangMax: 0.47, bankM: Object.freeze([2.5, 5]), U: 0.75, stufeMaxM: 2, querMax: 0.05,
+        terrasse: Object.freeze({ hangMax: 0.35, bankM: Object.freeze([4.6, 20]), U: 1 / 0.6, stufeMaxM: 8, querMax: 0.05,
             boeschung: Object.freeze({ n: 2275, summeM: 250000, minM: 10, maxM: 500 }) }), // prettier-ignore
     });
     // die Normalverteilung Φ(z) (Abramowitz & Stegun 7.1.26, |Fehler| < 1,5·10⁻⁷)
@@ -607,10 +613,11 @@
                 var w, teilung, L,
                     rain = 0;
                 if (terr) {
-                    // die Bank: so breit, dass die Stufe ≤ stufeMaxM bleibt (VI = S·Wb/(100 − S·U), S in %)
+                    // die Bank: ein Streifen des Pflugs (lognormal wie der Streifen des Gewanns), so schmal, dass die Stufe ≤ stufeMaxM
+                    // bleibt (VI = S·Wb/(100 − S·U), S in %)
                     var Sp = gm * 100,
                         wbMax = Math.min(T.bankM[1], (T.stufeMaxM * (100 - Sp * T.U)) / Sp);
-                    w = T.bankM[0] + (Math.max(T.bankM[0], wbMax) - T.bankM[0]) * B();
+                    w = Math.min(Math.max(T.bankM[0], wbMax), lognormal(gauss(B), F.breiteM, F.breiteSigma, T.bankM[0], T.bankM[1]));
                     var vi = (Sp * w) / (100 - Sp * T.U);
                     teilung = w + vi * T.U; // die Bank und ihre Böschung
                     if (off + w > n1 - grenzM) break; // die Bank liegt ganz im Gewann
