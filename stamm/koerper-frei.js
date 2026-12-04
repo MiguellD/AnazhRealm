@@ -766,6 +766,7 @@ class AnazhRealm_koerper_frei {
             if (still) {
                 K.schlaf = true;
                 K.v[0] = K.v[1] = K.v[2] = K.w[0] = K.w[1] = K.w[2] = 0;
+                this._freiSchwimmt(K, true); // das Werk des Wassers misst im Einschlafen (form#3, #4)
                 if (K.flog) this._freiSprosse(K);
                 K.flog = false;
                 K.liegt = 0;
@@ -1189,12 +1190,17 @@ class AnazhRealm_koerper_frei {
     // A die Wasserlinie der Teile, `huelle.wasserlinie`) — das Verhältnis ist T_Archimedes ÷ T_gemessen, Band ±15 % wie die
     // Station. Die Zahl trägt die EINE Sprosse der gebauten Hülle (`_huelleSprosse`); das Wasserfahrzeug des Orts (medium#3)
     // nennt der Anleger allein (`_anlegerLegen`).
-    _freiSchwimmt(K) {
+    // `ruht` (der Löser, im Augenblick, in dem das Werk einschläft): es liegt still auf dem Spiegel, keine Welle hebt es mehr — die
+    // Probe dieses Augenblicks gilt ohne die Sekunde und ohne die fünf Proben (bis hier schlief das Floß nach EINER Probe ein und maß nie)
+    _freiSchwimmt(K, ruht = false) {
         const S = K.wasser ? K.wasser[3] : -Infinity;
         const uhr = this.state.spielZeit;
-        if (K.welt || !(S > -Infinity) || !K.kiste || !(Math.abs(K.v[1]) < AnazhRealm.FREI.ruheMs) || uhr - (K.schwamm || -Infinity) < 1) return; // prettier-ignore
         const bp = this.state.blueprints || {};
         const plan = bp[K.e.type] || {};
+        // DIE AUFGABE DES WERKS (form#4, `_huelleSprosse`): das Werk des Wassers, das auf dem Trockenen ruht, trägt keine Last
+        if (plan.medium === "wasser" && !(S > -Infinity) && Math.abs(K.v[1]) < AnazhRealm.FREI.ruheMs)
+            K.aufgabe = { erfuellt: false, grund: "trocken" };
+        if (K.welt || !(S > -Infinity) || !K.kiste || !(Math.abs(K.v[1]) < AnazhRealm.FREI.ruheMs) || (!ruht && uhr - (K.schwamm || -Infinity) < 1)) return; // prettier-ignore
         if (plan.medium !== "wasser") return;
         K.schwamm = uhr;
         // der Tiefgang an der MITTE des Bodens (Schwerpunkt − hy längs der Hoch-Achse): das Floß rollt im Wasser um ±2° (die
@@ -1206,9 +1212,13 @@ class AnazhRealm_koerper_frei {
         // der Tiefgang im Mittel der Proben (die Welle hebt und senkt ihn um Zentimeter; ab der fünften Sekunde urteilt er)
         const T = K.tiefgang || (K.tiefgang = [0, 0]);
         [T[0], T[1]] = [T[0] + S - tief, T[1] + 1];
-        if (T[1] < 5) return;
+        if (T[1] < 5 && !ruht) return;
         const H = this._wirtSammler("_huelleStand", () => ({}));
         H.floss = { q: soll / (T[0] / T[1]), masse_kg: Math.round(K.m), tiefgang_m: +(T[0] / T[1]).toFixed(3), archimedes_m: +soll.toFixed(3), proben: T[1], x: Math.round(K.p[0]), z: Math.round(K.p[2]) }; // prettier-ignore
+        // DIE AUFGABE DES FLOSSES (form#4): es trägt seine Last (Teile und Segler, `K.m`), ohne zu sinken — der FREIBORD, die Höhe
+        // der Hülle über dem Spiegel (2 hy − Tiefgang), bleibt über null
+        const freibord = 2 * K.hy * K.R[4] - T[0] / T[1];
+        K.aufgabe = { erfuellt: freibord > 0, freibord_m: +freibord.toFixed(3) };
         this._huelleSprosse();
     }
 
@@ -1257,6 +1267,9 @@ class AnazhRealm_koerper_frei {
         const fall = P.e0 - (K.p[1] + (u * u) / (2 * g));
         if (!(fall > 0)) return;
         const H = this._wirtSammler("_huelleStand", () => ({}));
+        // DIE AUFGABE DES GLEITERS (form#4): er gleitet mit der Gleitzahl der Quelle (FREI.flug.gleitzahl, Band ± tol)
+        const GZ = AnazhRealm.FREI.flug.gleitzahl;
+        K.aufgabe = { erfuellt: Math.abs(P.weg / fall / GZ.soll - 1) <= GZ.tol, gleitzahl: +(P.weg / fall).toFixed(2) };
         H.gleiter = { gleitzahl: P.weg / fall, q: Math.sqrt(P.lg / P.t), tempo_ms: +(P.v / P.t).toFixed(2), weg_m: Math.round(P.weg), energie_fall_m: +fall.toFixed(1), mess_s: +P.t.toFixed(1), masse_kg: Math.round(K.m), S_m2: +F.S.toFixed(2), streckung: +F.AR.toFixed(2), E_polare: +F.E.toFixed(2), x: Math.round(K.p[0]), y: Math.round(K.p[1]), z: Math.round(K.p[2]) }; // prettier-ignore
         this._huelleSprosse();
     }
@@ -1274,8 +1287,18 @@ class AnazhRealm_koerper_frei {
         const abw =
             f && l ? 100 * Math.max(Math.abs(f.q - 1), Math.abs(l.q - 1), Math.abs(l.gleitzahl / G.soll - 1)) : NaN;
         this._sprosse("mensch.fahrzeug.form", 3, [
-            { wort: "formel_grenze_abw_pct", wert: abw, richtung: "≤", soll: 100 * G.tol, einheit: "%" },
+            { wort: "faellt_fliegt_formel_grenze_abw_pct", wert: abw, richtung: "≤", soll: 100 * G.tol, einheit: "%" },
         ], null, { werke_mit_huelle: (f ? 1 : 0) + (l ? 1 : 0), floss: f || null, gleiter: l || null }); // prettier-ignore
+        // DIE AUFGABE IM SPIEL (form#4, „≥ 90 % erfüllen die Aufgabe im Spiel“): je Werk der Welt (das Floß an jedem Anleger, der
+        // Gleiter an jedem Startplatz) die Aufgabe nach seinem Gesetz (`K.aufgabe`: das Floß trägt seine Last mit Freibord über
+        // null, `_freiSchwimmt`; der Gleiter gleitet mit der Gleitzahl im Band, `_freiFliegt`) — ein Werk ohne Probe erfüllt sie nicht
+        const werke = [];
+        for (const A of this._anleger ? this._anleger.values() : []) if (A && A.floss && A.floss._frei) werke.push(["floss", A.floss._frei]); // prettier-ignore
+        for (const P of this._startplatz ? this._startplatz.values() : []) if (P && P.e && P.e._frei) werke.push(["gleiter", P.e._frei]); // prettier-ignore
+        const ja = werke.filter(([, K]) => K.aufgabe && K.aufgabe.erfuellt).length;
+        this._sprosse("mensch.fahrzeug.form", 4, [
+            { wort: "erfuellen_aufgabe_spiel_pct", wert: werke.length ? (100 * ja) / werke.length : NaN, richtung: "≥", soll: 90, einheit: "%" },
+        ], null, { werke: werke.length, erfuellt: ja, je: werke.map(([art, K]) => Object.assign({ art }, K.aufgabe || { erfuellt: false, grund: "ohne Probe" })) }); // prettier-ignore
     }
 
     // DIE POLARE EINES FLÜGELS AUS TEILEN (mensch.fahrzeug.form#3): das Gesetz liest den gebauten Plan — das Tuch des Flügels
