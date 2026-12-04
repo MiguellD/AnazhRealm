@@ -3081,6 +3081,40 @@ function rufFrist(port, weg, nutzlast, ms) {
         req.end(JSON.stringify(nutzlast || {}));
     });
 }
+// EIN RUF, DER WARTET, SOLANGE DIE TÜR IHN HÄLT (Koordinator 4.12. 03:12; die Preis-Fahrt am 099e3d4c fiel an „/umstellen
+// hochhaus-dach ohne Antwort binnen 300 s“, die Werkbank stellte weiter um — ein Umzug läuft zu Ende —, und der /eval danach fiel
+// „binnen 60 s“ in der Reihe hinter ihm): keine Sekunden-Zahl. Je TUER_BLICK_MS fragt der Rufer die Tür (`/akt`): hält sie einen Akt
+// oder steht einer in der Reihe, wartet er weiter; bricht nur, wenn die Tür DREIMAL hintereinander nichts hält und die Antwort ausbleibt
+// oder dreimal nicht antwortet — beim Namen. Die Tür ist frei (/akt geht an der Reihe vorbei).
+const TUER_BLICK_MS = 10000;
+function rufHalten(port, weg, nutzlast) {
+    return new Promise((ja, nein) => {
+        let aus = false, leer = 0, stumm = 0, uhr = null;
+        const ende = (f, x) => { if (aus) return; aus = true; clearTimeout(uhr); f(x); }; // prettier-ignore
+        const req = require("http").request({ host: "127.0.0.1", port, path: weg, method: "POST", agent: false, headers: { "Content-Type": "application/json" } }, (r) => {
+            let d = "";
+            r.on("data", (c) => (d += c));
+            r.on("end", () => { try { ende(ja, JSON.parse(d)); } catch (_e) { ende(ja, { roh: d }); } }); // prettier-ignore
+        });
+        req.on("error", (e) => ende(nein, e));
+        req.end(JSON.stringify(nutzlast || {}));
+        const blick = async () => {
+            if (aus) return;
+            const a = await rufFrist(port, "/akt", {}, TUER_BLICK_MS).catch(() => null);
+            if (aus) return;
+            if (!a) stumm++;
+            else if (!a.halter && !(a.reihe || []).length) (leer++, (stumm = 0));
+            else (leer = 0), (stumm = 0);
+            if (leer >= 3 || stumm >= 3) {
+                const grund = weg + (stumm >= 3 ? ": die Tür antwortet nicht mehr (/akt dreimal stumm)" : ": die Tür hält keinen Akt mehr, die Antwort blieb aus");
+                req.destroy(new Error(grund));
+                return ende(nein, new Error(grund));
+            }
+            uhr = setTimeout(blick, TUER_BLICK_MS);
+        };
+        uhr = setTimeout(blick, TUER_BLICK_MS);
+    });
+}
 const lebtPid = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
 const warteMs = (ms) => new Promise((r) => setTimeout(r, ms));
 const httpDa = (port) => new Promise((r) => require("http").get("http://127.0.0.1:" + port + "/", (x) => (x.resume(), r(true))).on("error", () => r(false)));
@@ -3357,7 +3391,7 @@ async function grundstellung(w, datei, o = {}) {
         const anOrtWie = anOrt.length ? z.wie || null : null, zustand0 = z.zustand || [];
         if (wege || ketteTuer || anOrt.length) z = { ok: false, welt: null };
         if (!z.ok && z.welt !== g.welt) {
-            const t = await rufFrist(w, "/eval", { code: GRUND_TUER(g) }, 60000);
+            const t = await rufHalten(w, "/eval", { code: GRUND_TUER(g) });
             if (!t || !t.ergebnis || !t.ergebnis.ok) throw new Error("die Tür zurück in die Welt " + g.welt + ": " + JSON.stringify(t).slice(0, 300));
             const n = await rufFrist(w, "/reload", {}, GRUNDSTELLUNG_S * 1000);
             if (!n || n.neu !== true) throw new Error("/reload: " + JSON.stringify(n).slice(0, 300));
@@ -4482,7 +4516,7 @@ async function fahreSitzung(gruppen0, ctx, melde) {
         // Deckel der Probe (er misst ihre Arbeit, nie den Ring) und steht je Ort im Kopf (`orte`: s, Takte, Chunks — Pflicht B, die
         // Ankunft); die Proben des Orts danach finden ihn gebaut. DER MESSORT TRÄGT SEINE EIGENE FRIST (pm-sitzung-traegt Scheibe 2;
         // Radeon eba9bf8f: megastadt#1, sprache#1, koennen#2 „Frist der Probe 80 s / 39 s / 24 s gerissen im /umstellen hochhaus-dach /
-        // stadt-voll / stadt“): das Umstellen der Sitzung hat seine Frist (rufFrist 300 s) und EINMAL die Tür; steht der Ort danach nicht,
+        // stadt-voll / stadt“): das Umstellen der Sitzung wartet, solange die Tür es hält (rufHalten, keine Sekunden-Zahl), und geht EINMAL durch die Tür; steht der Ort danach nicht,
         // fährt die Probe NIE — bis dahin stellte sie selbst um, in IHRER Frist, und die Werkbank lief die ganze Frist am Anlauf aus (der
         // stille Ersatzweg, der die Station kostete). Die Frist der Probe beginnt, wenn ihr Ort steht: sonst ist sie „Messort: …“ offen
         // (DIE SITZUNG TRÄGT (c), einmal je Lauf), und jede weitere Probe desselben Orts in DIESER Sitzung steht ohne zweiten Versuch
@@ -4498,8 +4532,8 @@ async function fahreSitzung(gruppen0, ctx, melde) {
         const ort = probeOrt(g[0]);
         if (!(ort && ortBrach.has(ort)) && (ort ? ort !== aktOrt : aktOrt === null && stellungVon(g) !== "anfang")) {
             const tu = Date.now();
-            const stelle = () => (ort ? rufFrist(W, "/umstellen", { ort, sicht: "ego" }, 300000)
-                : rufFrist(W, "/eval", { code: WELT_STEHT }, 300000).then((a) => (a && a.ergebnis && typeof a.ergebnis === "object" ? a.ergebnis : { fehler: (a && a.fehler) || JSON.stringify(a) })))
+            const stelle = () => (ort ? rufHalten(W, "/umstellen", { ort, sicht: "ego" })
+                : rufHalten(W, "/eval", { code: WELT_STEHT }).then((a) => (a && a.ergebnis && typeof a.ergebnis === "object" ? a.ergebnis : { fehler: (a && a.fehler) || JSON.stringify(a) })))
                 .catch((e) => ({ fehler: String((e && e.message) || e) }));
             let u = await stelle();
             // DIE WELT HÄNGT (Radeon-Eich 25ac4c0c 01.11.: nach profiband.K4 stand die Wiese nicht mehr — „wald 11“ offen über 3 601 Takte —,
