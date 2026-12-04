@@ -1074,6 +1074,7 @@ class AnazhRealm_stoff_karte {
         let rad2 = 0;
         let h = 0;
         const laub = []; // die Laub-Hüllen: ihr tiefster Punkt ist der Kronen-Fuß des Saums (`_karteSaumVon`)
+        z._jahrArten = this._karteJahrArten(g); // die Arten, deren Jahr die Gestalt liest: der Schlüssel des Jahres-Takts
         for (const c of g.children) {
             if (!c.isMesh || c.isInstancedMesh || !c.geometry || !c.material) continue;
             // der Wurf-Teil (S3 `teil: "schatten"`) lebt nur in den Kaskaden — das Auge sieht ihn nie
@@ -1869,13 +1870,78 @@ class AnazhRealm_stoff_karte {
     // DIE SCHICHT TRÄGT IHRE STUFE (`_karteJahr`): gelegt (gebacken oder von der Platte), merkt die Zelle die Stufe, und die
     // Reihe des Jahrs (`_karteJahrFarbe`) trägt die Tönung, mit der ihr Laub gebacken ist. Zog die Welt während des Bakes in eine
     // andere Stufe (der Spieler sagt „Winter", der Abzug des Labors legte den Sommer), bleibt die Karte neu: der Bäcker reiht sie
-    // wieder ein (`_tickKarteWelt`) — der Jahres-Takt fragt nur beim Wechsel der Phase, nie wieder für diese Karte.
+    // wieder ein (`_tickKarteWelt`) — es sei denn, ihre Eingänge stehen in der Stufe der Welt gleich (`_karteJahrNeu`): dann
+    // steht die Schicht byte-gleich in ihr, und nur die Reihe des Jahrs zieht nach (`_karteJahrSetzen`).
     _karteJahrGelegt(z, jahr) {
+        const jetzt = this._karteJahr(this.state.seasonPhase);
+        const neu = this._karteJahrNeu(z, jahr, jetzt);
+        this._karteJahrSetzen(z, neu ? jahr : jetzt);
+        z._weltNeu = neu;
+    }
+    // Die Zelle steht in der Stufe `jahr`: ihre Stufe, ihr Jahr (die Eingänge des Schlüssels) und die Tönung ihrer Reihe.
+    _karteJahrSetzen(z, jahr) {
         z.jahr = jahr.stufe;
-        z._weltNeu = jahr.stufe !== this._karteJahr(this.state.seasonPhase).stufe;
+        z.jahrStand = jahr;
         const U = this._karteJahrFarbe(null);
         const e = U && U.array[z.idx];
         if (e) e.set(jahr.mul.r, jahr.mul.g, jahr.mul.b, 1);
+    }
+
+    // DIE ARTEN, DEREN JAHR DIE GESTALT LIEST (der Schlüssel des Jahres-Takts): je Teil im Stoff des Jahrs (`userData.jahr`) seine
+    // Art (`jahrArtName`, ohne sie der Bestand ""), wenn seine Ecken Laub oder Blüte tragen (SAISON_GESETZ `typ`) — nur sie ziehen
+    // sich im Jahr auf ihre Mitte (`_jahrLage`) und tönen (`_tonJeEcke`); die Nadel, der Wedel, die Rinde, der Fels stehen. Eine
+    // Gestalt ohne solche Ecke (Fichte, Kiefer, Totholz, Karst) backt in jeder Stufe dieselben Bytes. Je Geometrie EIN Blick
+    // über ihre Ecken (`_karteJahrEcken`, die Teile teilen ihre Geometrie über die Bakes).
+    _karteJahrArten(g) {
+        const arten = new Set();
+        const SG = AnazhRealm._saisonGesetz().typ;
+        const W = this._karteJahrEcken || (this._karteJahrEcken = new WeakMap());
+        for (const c of g.children) {
+            if (!c.isMesh || c.isInstancedMesh || !c.geometry || !c.material) continue;
+            if (c.userData && typeof c.userData.__teil === "string") continue; // der Wurf-Teil backt nie (`_karteWeltBacken`)
+            const m = c.material;
+            if (!m.userData || m.userData.jahr !== true) continue;
+            let liest = W.get(c.geometry);
+            if (liest === undefined) {
+                const t = c.geometry.attributes.aType;
+                liest = false;
+                if (t)
+                    for (let i = 0; i < t.count && !liest; i++) {
+                        const v = t.getX(i);
+                        liest = Math.abs(v - SG.laub) < 0.5 || Math.abs(v - SG.bluete) < 0.5;
+                    }
+                W.set(c.geometry, liest);
+            }
+            if (liest) arten.add(typeof m.userData.jahrArtName === "string" ? m.userData.jahrArtName : "");
+        }
+        return [...arten].sort();
+    }
+    // DER SCHLÜSSEL DES JAHRS EINER KARTE: die Eingänge, die ihr Bake vom Jahr liest, in der Auflösung ihrer Bytes (1/255) — die
+    // Tönung (`uSeasonMul`, sie liegt auf jeder Laub-Ecke) und je Art Laub und Blüte (`_saisonPraesenz` mit Art = `_jahrLage`).
+    // Ohne Art des Jahrs leer: die Karte liest kein Jahr.
+    _karteJahrSchluessel(arten, jahr) {
+        if (!arten.length) return "";
+        const q = (v) => Math.round(v * 255);
+        const o = this._karteJahrPr || (this._karteJahrPr = { x: 1, y: 1, z: 1 });
+        let k = q(jahr.mul.r) + "," + q(jahr.mul.g) + "," + q(jahr.mul.b);
+        for (const a of arten) {
+            this._saisonPraesenz(jahr.phase, o, a || undefined);
+            k += ";" + q(o.x) + "," + q(o.y);
+        }
+        return k;
+    }
+    // Backte die Karte in Stufe `b` andere Bytes als in `a`? Ihre Arten liest der Bake (`_karteWeltBacken`); legte sie die Platte,
+    // liest sie die Gestalt im Cache, sobald sie da ist — fehlt die, backt die Karte (ihr Bake kennt danach die Arten).
+    _karteJahrNeu(z, a, b) {
+        if (a.stufe === b.stufe) return false;
+        if (!z._jahrArten) {
+            const g = this._foundryCacheGet(
+                this._foundryKoerperKey(z.preset, z.variant, this._karteStufe(z.preset), z.ov)
+            );
+            if (g && g.children) z._jahrArten = this._karteJahrArten(g);
+        }
+        if (!z._jahrArten) return true;
+        return this._karteJahrSchluessel(z._jahrArten, a) !== this._karteJahrSchluessel(z._jahrArten, b);
     }
 
     // DIE TÖNUNG DER SCHICHT (die Reihe des Jahrs, je Atlas-Schicht ein vec4): der Karten-Stoff zeichnet ihr Laub in der Tönung
@@ -1887,23 +1953,32 @@ class AnazhRealm_stoff_karte {
     }
 
     // DER JAHRES-TAKT DER KARTE (`_tickSeason` nach jedem Wechsel der Phase): wandert die Welt in eine andere Stufe
-    // (`_karteJahr`), backt jede gelegte Karte, deren Schicht eine andere trägt, neu — nah zuerst (`_bedarfD2`, die Schlange
-    // des Bäckers); bis dahin zeichnet die alte Schicht. Die Kosten hängen an der ÄNDERUNG, nie am Bild: höchstens EIN Bake je
-    // Karte und Stufe (`KARTE_JAHR.stufen` je Jahr).
+    // (`_karteJahr`), backt jede gelegte Karte neu, deren Bake in ihr andere Bytes schriebe (`_karteJahrNeu`) — nah zuerst
+    // (`_bedarfD2`, die Schlange des Bäckers); bis dahin zeichnet die alte Schicht. Liest ihr Bake das Jahr nicht anders, steht
+    // die Schicht und nur die Reihe des Jahrs zieht nach (`_karteJahrSetzen`). Die Kosten hängen an der ÄNDERUNG des Bilds, nie
+    // an der Uhr: bis hier backte JEDE Karte je Stufe (32 je Jahr von 40 min: 20 Karten alle 75 s, die Welt stand dazwischen nie).
+    // Maß der Profis: ein Impostor rendert neu, wenn der Fehler seiner Eingänge gegen ihre Werte beim Bau die Schwelle übersteigt
+    // (Forsyth 2001, Impostors – Adding Clutter, Game Programming Gems 2: StarTopia alle 5–50 Bilder statt jedes Bild).
     _karteJahrTakt() {
         const at = this._kartenAtlas;
         if (!at || !at.zellen || !at.zellen.size) return 0;
-        const s = this._karteJahr(this.state.seasonPhase).stufe;
+        const jetzt = this._karteJahr(this.state.seasonPhase);
+        const s = jetzt.stufe;
         if (at.jahrStufe === s) return 0;
         at.jahrStufe = s;
         const q = this._impostorBakeQueue || (this._impostorBakeQueue = []);
         let n = 0;
         for (const z of at.zellen.values()) {
             if (!z.gebacken || z.gescheitert || z.jahr === s) continue;
+            if (z.jahrStand && !this._karteJahrNeu(z, z.jahrStand, jetzt)) {
+                this._karteJahrSetzen(z, jetzt);
+                continue;
+            }
             z._weltNeu = true;
             if (!q.includes(z.key)) q.push(z.key);
             n++;
         }
+        at.jahrAusloeser = { stufe: s, karten: n, zellen: at.zellen.size }; // der letzte Auslöser: Karten im Bake je Zellen
         return n;
     }
 }
