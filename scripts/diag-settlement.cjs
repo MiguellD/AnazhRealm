@@ -3264,9 +3264,10 @@ hauptLauf(async () => {
         const sSoll = (pl, rd) => {
             const w = 2 * wegRandSoll(pl, rd);
             // die Sorte, die an der Mitte des Wegs brennt (`lichtSorte`: im Ring des Stroms die Glühlampe), sonst die des Plans; an der
-            // offenen Gasflamme gilt die Norm nicht (fachwerk `lichtNormGilt`): der Abstand nur aus Ē
+            // offenen Gasflamme gilt die Norm nicht (fachwerk `lichtNormGilt`): sie steht an der gedruckten Teilung (`LICHT_TEILUNG_M`)
             const so = rd.lichtSorte || FC.leuchteDesPlans(pl).sorte;
-            return KL ? FC.lichtFlaecheM2(datumVon(so), pl.staedtisch ? KL.stadt : KL.dorf, trittR, trittR + w, !FC.lichtNormGilt(so)) / w : NaN;
+            if (!FC.lichtNormGilt(so)) return FC.LICHT_TEILUNG_M[so];
+            return KL ? FC.lichtFlaecheM2(datumVon(so), pl.staedtisch ? KL.stadt : KL.dorf, trittR, trittR + w) / w : NaN;
         };
         const lux = (L, x, z) => {
             let e = 0;
@@ -3362,9 +3363,9 @@ hauptLauf(async () => {
             (pl.roads || []).forEach((rd, ri) => {
                 const s = sSoll(pl, rd);
                 if (!(s > 0) || !(Math.abs(rd.licht - s) <= 1e-9 * s)) return void ohneWeite++;
-                // der Weg, den die Leuchte nach der Norm nicht trägt (fachwerk `lichtOffen` samt `lichtSorte`: Abstand < 2 m oder < Freiraum):
-                // OFFEN beim Namen, kein Meter schuldet E_min; der Weg der Gas-Epoche (OFFEN ohne Norm) misst wie bis hier
-                if (rd.lichtOffen && rd.lichtSorte) return void offen.push(ri);
+                // der Weg, den die Leuchte nach der Norm nicht trägt (fachwerk `lichtOffen`: Abstand < 2 m oder < Freiraum), und der Weg der
+                // Gas-Epoche (die gedruckte Teilung, ohne Norm): OFFEN beim Namen, kein Meter schuldet E_min
+                if (rd.lichtOffen) return void offen.push(ri);
                 for (let u = 0; u <= (rd.len || 0); u += 1) {
                     const m = wegPunkt(rd, u);
                     const e = lux(nachts, m.x, m.z);
@@ -3589,7 +3590,7 @@ hauptLauf(async () => {
         const eMittel = alleDs.length ? alleDs.reduce((a, b) => a + b, 0) / alleDs.length : 0;
         if (!FC.LICHT_KLASSE) lichtFehl.push("der Kern trägt keine LICHT_KLASSE (der Abstand je Weg)");
         console.log(
-            `  DORF-LICHT je Meter (gewartet): dunkle Gasse ${dunkelAlle}/${gasseAlle} Meter unter E_min · alle Meter Ē ${eMittel.toFixed(2)} lx · p10 ${mq(0.1).toFixed(2)} · Median ${mq(0.5).toFixed(2)} lx · Laternen ${lAlle} (Wand ${wandAlle}) · Wege OFFEN (die Leuchte trägt die Breite nicht) ${offenAlle}`
+            `  DORF-LICHT je Meter (gewartet): dunkle Gasse ${dunkelAlle}/${gasseAlle} Meter unter E_min · alle Meter Ē ${eMittel.toFixed(2)} lx · p10 ${mq(0.1).toFixed(2)} · Median ${mq(0.5).toFixed(2)} lx · Laternen ${lAlle} (Wand ${wandAlle}) · Wege OFFEN (die Leuchte trägt die Breite nicht, Gas-Teilung) ${offenAlle}`
         );
         check(
             `DAS DORF-LICHT je Meter: jeder Meter der Gasse (Kern-Wand ≤ ${wandSoll.toFixed(2)} m) trägt gewartet ≥ E_min der Klasse seines Orts (EN 13201-2: Stadt P2 2 lx, Dorf P5 0,6 lx) von den Quellen, die nachts brennen, jeder Weg den Abstand des Gesetzes (s = Φ · U · MF ÷ (Ē · w)); der Mast vor der Wand und mit dem Fuß neben dem Weg, die Wandlaterne an der Wand (${lichtN} Pläne, ${gasseAlle} Meter Gasse)`,
@@ -3687,7 +3688,9 @@ hauptLauf(async () => {
             );
             // DIE DICHTE GASSE: derselbe Plan ohne seine Wandlaternen — die Marken der dichten Gasse sind dunkel; eine
             // Wandlaterne 0,9 m von ihrem Stand weg hängt an keiner Wand
-            const plG = FC.exportSettlement({ seed: 7, nH: 18, epoche: "moderne" }); // die Stadt (P2) im Gas mit 8 m Gasse (11 40 der Moderne trägt keinen Meter)
+            // die Stadt (P2) im Glühstrumpf mit 21 m Gasse (ohne ihre Wandlaternen 9 m dunkel) — 7 18 der Moderne brennt Gaslicht: es steht
+            // an der gedruckten Teilung (fachwerk `LICHT_TEILUNG_M`), OFFEN, kein Meter schuldet E_min (11 40 der Moderne trägt keinen Meter)
+            const plG = FC.exportSettlement({ seed: 20, nH: 24, epoche: "moderne" });
             const ohneWand = dorfLicht(Object.assign({}, plG, { laternen: plG.laternen.filter((l) => !l.wand) }));
             // DER PLAN OHNE DIE KLASSE (nacht-licht-klasse): seine Wege tragen keinen Abstand — das Tor fällt, nie misst es mit einer
             // Zahl; und der Plan, dessen Wege einen Abstand neben dem Gesetz tragen (das 1,5-Fache: ein Zwilling der Zahl je Ort)

@@ -9058,10 +9058,10 @@
   const klasse=leuchte.ort==='klasse', knotenFrei=klasse?null:LEUCHTE_ORT.knotenFreiM;   /*DIE LEUCHTE DER ZEIT (haus-technik-1, `leuchteDesPlans`): die Sorte des Lichts folgt dem Stand des Plans in seinem Jahr — das Raster der Klasse nur mit Gas oder Strom; davor brennt das Licht am Platz, am Tor, am Knoten und an der Tuer der Schenke (`feuer`), ab 1667 an jedem Knoten und in der Mitte jedes Wegs (`strasse`). Bis hier stand das Raster aus Gaslaternen in jedem Jahr: Lusi 1238 (stadt-voll) trug 209 Laternen und 80 Wandlaternen*/
   const sorteAm=(x,z)=>(!klasse||!leuchte.strom||leuchte.sorte==='elektrisch'||gasAm(x,z))?leuchte.sorte:'elektrisch';   /*die Sorte jeder Laterne: traegt der Stand Gas UND Strom, liest der Ring (`gasAm`), welche elektrisch brennt*/
   const lichtDat={}, lichtVon=so=>lichtDat[so]||(lichtDat[so]=((G,norm)=>({G, norm, frei:norm?lichtFreiM(G):0, freiWand:norm?lichtFreiM(wandDatum(G)):0}))(leuchteDatum(so),klasse&&lichtNormGilt(so))), m1=v=>String(Math.round(v*10)/10).replace('.',',');   /*DER FREIRAUM DES LICHTS (erleben.bild.nacht S3, `lichtFreiM`): kein Mast naeher am naechsten, als der helle Punkt seiner Hoehe erlaubt, keine Wandlaterne naeher als der ihrer (sie haengt tiefer: Gluehstrumpf 2,96 m am Mast, 4,09 m an der Wand) — je Sorte*/
-  for(const rd of roads){ const w=2*wegRand(rd), mq=at(rd,(rd.len||0)/2), so=sorteAm(mq.x,mq.z), D=lichtVon(so), s=lichtFlaecheM2(D.G,lichtKlasse,LATERNE_FUSS,LATERNE_FUSS+w,!D.norm)/w, soll=Math.max(LICHT_KLASSE.abstandMinM,D.frei); rd.licht=s; if(D.norm) rd.lichtSorte=so;   /*DER ABSTAND JE WEG (nacht-licht-klasse): der Mast steht mit dem Fuss am Wegrand, sein Streifen reicht ueber die Breite des Wegs (`wegRand` beidseits, an der Trasse samt Gehweg), gerechnet mit der Sorte, die an der Mitte des Wegs brennt (`sorteAm`: im Ring des Stroms die Gluehlampe) — bis hier mit der Sorte des Plans: an 13/60 trugen Wege im Strom-Ring 75 % des Lichts ihres Abstands*/
-    if(klasse&&!D.norm) rd.lichtOffen='Gas-Epoche: Abstand ohne gedruckte Quelle (Grok)'; else if(D.norm&&!(s>=soll)) rd.lichtOffen=rd.ring?`w ${m1(rd.w)} m = Fahrstraße, EN 13201 M-Klasse (Leuchtdichte), Masthöhe/Lichtstrom ohne Quelle im Baum`:`Leuchte reicht für diese Breite nicht: ${so} ${D.G.lm} lm, w ${m1(rd.w)} m, Abstand ${m1(s)} m < ${m1(soll)} m`; }   /*DER WEG, DEN DIE LEUCHTE NICHT TRAEGT (Koordinator 4.12., „lieber offen und dunkel als 3 000 Masten“): faellt der Abstand des Gesetzes unter 2 m oder unter den Freiraum, steht auf ihm kein Feld und keine Marke — er bleibt OFFEN mit Grund (`lichtOffen`, die Welt liest ihn). Bis hier trug ein solcher Weg einen Mast oder eine Wandlaterne je 0,3–0,55 m*/
+  for(const rd of roads){ const w=2*wegRand(rd), mq=at(rd,(rd.len||0)/2), so=sorteAm(mq.x,mq.z), D=lichtVon(so), s=D.norm?lichtFlaecheM2(D.G,lichtKlasse,LATERNE_FUSS,LATERNE_FUSS+w)/w:LICHT_TEILUNG_M[so]||lichtFlaecheM2(D.G,lichtKlasse,LATERNE_FUSS,LATERNE_FUSS+w,true)/w, soll=Math.max(LICHT_KLASSE.abstandMinM,D.frei); rd.licht=s; if(D.norm) rd.lichtSorte=so; else if(klasse&&LICHT_TEILUNG_M[so]) rd.lichtTeilung=true;   /*DER ABSTAND JE WEG (nacht-licht-klasse): der Mast steht mit dem Fuss am Wegrand, sein Streifen reicht ueber die Breite des Wegs (`wegRand` beidseits, an der Trasse samt Gehweg), gerechnet mit der Sorte, die an der Mitte des Wegs brennt (`sorteAm`: im Ring des Stroms die Gluehlampe) — bis hier mit der Sorte des Plans: an 13/60 trugen Wege im Strom-Ring 75 % des Lichts ihres Abstands*/
+    if(klasse&&!D.norm) rd.lichtOffen=`Gas-Epoche: Teilung ${m1(s)} m (All the Year Round VI S. 57, London 1861/62, Mittel der Stadt), lx-Band schweigt bis Grok 22d`; else if(D.norm&&!(s>=soll)) rd.lichtOffen=rd.ring?`w ${m1(rd.w)} m = Fahrstraße, EN 13201 M-Klasse (Leuchtdichte), Masthöhe/Lichtstrom ohne Quelle im Baum`:`Leuchte reicht für diese Breite nicht: ${so} ${D.G.lm} lm, w ${m1(rd.w)} m, Abstand ${m1(s)} m < ${m1(soll)} m`; }   /*DER WEG, DEN DIE LEUCHTE NICHT TRAEGT (Koordinator 4.12., „lieber offen und dunkel als 3 000 Masten“): faellt der Abstand des Gesetzes unter 2 m oder unter den Freiraum, steht auf ihm kein Feld und keine Marke — er bleibt OFFEN mit Grund (`lichtOffen`, die Welt liest ihn). Bis hier trug ein solcher Weg einen Mast oder eine Wandlaterne je 0,3–0,55 m*/
   const amWeg=(rd,u,fl,frei)=>{ const q=at(rd,u), lq=laterneQuer(rd,q,fl); return !!lq&&setz(lq.x, lq.z, Math.atan2(-fl*q.nz,-fl*q.nx), frei!=null?frei:rd.licht/2); };
-  if(platz){ const w=Math.min(platz.ex,platz.ez), sR=lichtFlaecheM2(LGl,LICHT_KLASSE.platz,LATERNE_FUSS,LATERNE_FUSS+w)/w, ax=platz.ex-LATERNE_FUSS-0.35, az=platz.ez-LATERNE_FUSS-0.35, U=4*(ax+az), n=klasse?Math.max(4,Math.round(U/sR)):1;   /*vor dem Gas EIN Licht am Rand des Platzes*/   /*DER RAND DES PLATZES (Koordinator 2.12.: „Laternen an Wegen und Kanten, nicht im Raster“): der Platz ist ein Weg seiner halben Tiefe — der Mast steht an seinem Rand (der Fuss 0,35 m innen), sein Licht reicht bis zur Mitte (w = die halbe Tiefe), je Abstand s = Φ · U · MF ÷ (Ē · w) EIN Licht längs des Umfangs, die Klasse der Aufenthaltsfläche (`LICHT_KLASSE.platz`). Bis hier je Zelle der Fläche einer Leuchte EINE Laterne (das Raster, P2): am Markt der Stadt über 30 Masten mitten im Platz*/
+  if(platz){ const w=Math.min(platz.ex,platz.ez), sR=klasse&&LICHT_TEILUNG_M[leuchte.sorte]?LICHT_TEILUNG_M[leuchte.sorte]:lichtFlaecheM2(LGl,LICHT_KLASSE.platz,LATERNE_FUSS,LATERNE_FUSS+w)/w, ax=platz.ex-LATERNE_FUSS-0.35, az=platz.ez-LATERNE_FUSS-0.35, U=4*(ax+az), n=klasse?Math.max(4,Math.round(U/sR)):1;   /*vor dem Gas EIN Licht am Rand des Platzes*/   /*DER RAND DES PLATZES (Koordinator 2.12.: „Laternen an Wegen und Kanten, nicht im Raster“): der Platz ist ein Weg seiner halben Tiefe — der Mast steht an seinem Rand (der Fuss 0,35 m innen), sein Licht reicht bis zur Mitte (w = die halbe Tiefe), je Abstand s = Φ · U · MF ÷ (Ē · w) EIN Licht längs des Umfangs, die Klasse der Aufenthaltsfläche (`LICHT_KLASSE.platz`). Bis hier je Zelle der Fläche einer Leuchte EINE Laterne (das Raster, P2): am Markt der Stadt über 30 Masten mitten im Platz*/
     const randAm=(u)=>{ u=((u%U)+U)%U; const L=[2*ax,2*az,2*ax,2*az], E=[[-ax,-az,1,0,0,1],[ax,-az,0,1,-1,0],[ax,az,-1,0,0,-1],[-ax,az,0,-1,1,0]]; for(let k=0;k<4;k++){ if(u<=L[k]){ const [x0,z0,dx,dz,nx,nz]=E[k]; return {x:platz.cx+x0+dx*u, z:platz.cz+z0+dz*u, th:Math.atan2(nz,nx)}; } u-=L[k]; } return null; };   /*der Umfang, gegen den Uhrzeigersinn ab der Ecke −x −z; `th` blickt zur Mitte*/
     for(let j=0;j<n;j++){ const u0=(j+0.5)*U/n; let ok=false; for(let du=0; !ok&&du<=U/n/2-1; du+=1) for(const sg of du?[1,-1]:[1]){ const q=randAm(u0+sg*du); if(!ok&&q) ok=setz(q.x,q.z,q.th,U/n/2); } } }   /*das Feld des Rands: der Mast in seiner Mitte, sonst längs bis zur halben Weite (Brunnen, Stand, die Mündung eines Wegs)*/
   const grad=new Array(G.nodes.length).fill(0); for(const rd of roads){ grad[rd.a]++; grad[rd.b]++; }
@@ -9074,8 +9074,8 @@
     for(let du=0; du<=L/4; du+=1) if(amWeg(rd,L/2+du,1,knotenFrei)||amWeg(rd,L/2-du,-1,knotenFrei)) break; }
   if(klasse) for(const rd of roads){ if(rd.lichtOffen&&rd.lichtSorte) continue; const L=rd.len||0, s=rd.licht;   /*DAS FELD DES WEGS (nacht-licht-klasse): je Abstand s EIN Licht — der Mast in der Mitte seines Felds (die Seiten wechseln, ± bis s ÷ 2 − 1 laengs), und wo keiner steht (die dichte Gasse: beidseits Wand naeher als LATERNE_WAND), EINE Marke in der Mitte des Felds: wandLaternen haengt dort die Laterne an die naechste Hauswand, wo kein Licht naeher als s ÷ 2 brennt (`r`). Bis hier lag jeder Meter als Marke mit 10 m Weite (K66-2 N1), am Plan 7 300 brannte die Gasse in P5 auf 6,2 lx statt 3*/
     for(let u=s/2, fl=1; u<L; u+=s, fl=-fl){ const mq=at(rd,u); let ok=laternen.some(l=>Math.hypot(l.x-mq.x,l.z-mq.z)<=s/2);   /*das Feld, in dessen Mitte schon ein Licht naeher als s ÷ 2 brennt (der Platz, der Knoten, der kreuzende Weg), traegt kein zweites*/
-      for(let du=0; !ok&&du<=(rd.lichtSorte?Math.max(0,s/2-1):s/2-1); du+=1) ok=(u+du<L&&(amWeg(rd,u+du,fl)||amWeg(rd,u+du,-fl)))||(du>0&&u-du>0&&(amWeg(rd,u-du,fl)||amWeg(rd,u-du,-fl)));
-      if(!ok) marken.push({x:mq.x,z:mq.z,r:s/2,w:rd.w,frei:lichtVon(rd.lichtSorte||leuchte.sorte).frei}); } }
+      for(let du=0; !ok&&du<=(rd.lichtSorte||rd.lichtTeilung?Math.max(0,s/2-1):s/2-1); du+=1) ok=(u+du<L&&(amWeg(rd,u+du,fl)||amWeg(rd,u+du,-fl)))||(du>0&&u-du>0&&(amWeg(rd,u-du,fl)||amWeg(rd,u-du,-fl)));
+      if(!ok) marken.push({x:mq.x,z:mq.z,r:s/2,w:rd.w,teilung:!!rd.lichtTeilung,frei:rd.lichtTeilung?s/2:lichtVon(rd.lichtSorte||leuchte.sorte).frei}); } }
   const sp=at(roads[0],Math.min(roads[0].len||8,8));
   const nzyk=roads.length-(G.nodes.length+sack-1);                                           // Zyklen = E − V + 1 (zusammenhängend)
   let viertel=null, lage=null;
@@ -10151,12 +10151,16 @@
         // bleibt OFFEN, dunkel und beim Namen (`lichtOffen`)
         hellMaxLx: 30,
         abstandMinM: 2,
-        // DIE NORM GILT NICHT VOR IHRER ZEIT (Koordinator 4.12.): EN 13201-2 ist eine Norm der elektrischen Zeit — die offene Gasflamme
-        // (Gaslicht, 16 cd) trägt ihre P-Klasse nie (am Plan 7 300 s 0,3–0,55 m). An diesen Sorten bleibt der Abstand der Lichtstrom-
-        // Methode (nur Ē, wie bis hier), kein E_min, kein Freiraum; ihr Weg steht OFFEN („Gas-Epoche: Abstand ohne gedruckte Quelle“),
-        // bis eine gedruckte Teilung der Gaslaternen je Jahrzehnt im Baum steht
-        ohneNorm: Object.freeze(["gaslicht"]),
     });
+    // DIE NORM GILT NICHT VOR IHRER ZEIT (Koordinator 4.12.): EN 13201-2 ist eine Norm der elektrischen Zeit — die offene Gasflamme
+    // (Gaslicht, 16 cd) trägt ihre P-Klasse nie: der Löser nach Lux jagte ein Soll, das Gas nie hatte (am Plan 7 300 s 0,3–0,55 m,
+    // 104,5 Laternen je 100 m Weg, der Wand-Wald). Ihre Laternen stehen an der GEDRUCKTEN TEILUNG ihrer Zeit, je Weg längs, Mast und
+    // Wandlaterne gleich (keine näher als die halbe Teilung an einer anderen: das MITTEL längs des Wegs ist die Teilung): London
+    // 1861/62, 37 728 öffentliche Gas-Straßenlaternen, „the average distance from each other being seventy-five yards“ (All the
+    // Year Round, Bd. VI, Sept. 1861 – März 1862, S. 57) = 68,6 m — ein Mittel über die ganze Stadt,
+    // kein Wert je Straßenklasse oder Jahrzehnt (die liefert Grok 22d; bis dahin schweigt das Band, der Weg steht OFFEN mit den lx,
+    // die er trägt). Leser: der Setzer (`dorfLayout`), gate:settlement DORF-LICHT (`lichtNormGilt`).
+    var LICHT_TEILUNG_M = Object.freeze({ gaslicht: 68.6 });
     function lichtNutzung(L, x1, x2) {
         return (Math.atan(x2 / L.hoeheM) - Math.atan(x1 / L.hoeheM)) / (2 * Math.PI);
     }
@@ -10193,7 +10197,7 @@
     }
     // gilt die Norm an der Sorte (`LICHT_KLASSE.ohneNorm`)? Leser: der Setzer (`dorfLayout`) und gate:settlement DORF-LICHT
     function lichtNormGilt(sorte) {
-        return LICHT_KLASSE.ohneNorm.indexOf(sorte) < 0;
+        return !(sorte in LICHT_TEILUNG_M);
     }
     // DER HELLE PUNKT (erleben.bild.nacht S3 „Straße 5–30 lx“, Lesart des Koordinators 4.12.: kein Punkt der Straße über 30 lx): der
     // hellste Punkt einer Reihe von Leuchten im Abstand d liegt am Fuß einer von ihnen — ihr eigenes Licht senkrecht von oben und das
@@ -14815,7 +14819,7 @@
                 if (Math.hypot(m.x - hk.q.x, m.z - hk.q.z) - Math.hypot(hk.hw + a, hk.hd + a) >= bestD) continue; // näher als der beste kommt er nicht
                 var l = stand(kand[k][0], kand[k][1], kand[k][2], kand[k][3], kand[k][4]);
                 // der Freiraum des Lichts (`lichtFreiM`, erleben.bild.nacht S3): keine Wandlaterne näher an einer anderen Leuchte
-                if (l && m.frei > 0 && (naechsteLaterne(l) < m.frei || zuHell(l, m))) l = null;
+                if (l && m.frei > 0 && (naechsteLaterne(l) < m.frei || (!m.teilung && zuHell(l, m)))) l = null;
                 var d = l ? Math.hypot(l.x - m.x, l.z - m.z) : Infinity;
                 if (d < bestD) {
                     bestD = d;
@@ -20219,7 +20223,8 @@
         lichtFlaecheM2: lichtFlaecheM2, // die Fläche je Leuchte Φ·U·MF ÷ Ē und E_min am dunkelsten Punkt (nacht-licht-klasse)
         lichtDunkelLx: lichtDunkelLx,
         lichtFreiM: lichtFreiM,
-        lichtNormGilt: lichtNormGilt, // gilt EN 13201 an der Sorte (die offene Gasflamme: nein, LICHT_KLASSE.ohneNorm) // der kleinste Abstand zweier Leuchten, bei dem kein Punkt über 30 lx trägt (erleben.bild.nacht S3) // E am dunkelsten Punkt der Reihe im Abstand s am fernen Rand x2 (lx, gewartet)
+        lichtNormGilt: lichtNormGilt, // gilt EN 13201 an der Sorte (die offene Gasflamme: nein, sie steht an LICHT_TEILUNG_M)
+        LICHT_TEILUNG_M: LICHT_TEILUNG_M, // die gedruckte Teilung je Sorte ohne Norm (Gaslicht 68,6 m, All the Year Round VI S. 57) // der kleinste Abstand zweier Leuchten, bei dem kein Punkt über 30 lx trägt (erleben.bild.nacht S3) // E am dunkelsten Punkt der Reihe im Abstand s am fernen Rand x2 (lx, gewartet)
         brandwand: brandwand,
         MARKT_GESETZ: MARKT_GESETZ, // der Markt zieht an (Leser: der Wirt marktStand · _ortPose, koerper tagesOrte, gate:kreatur-takt bewohner)
         platzAnziehung: platzAnziehung,
