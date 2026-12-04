@@ -148,8 +148,35 @@ function k2Werkzeug(H, SPEC) {
     K.ende = () => j;
     return K;
 }
-// der Rumpf jeder Probe: das Werkzeug, der Adapter, das Mess-Programm der Leiter, das JSON
-const rumpf = (messe) => "async (H) => {\n    const K = H.seite.K(H, H.seite.SPEC);\n    K.adapter();\n    await (" + messe + ")(H, K);\n    return K.ende();\n}";
+// DIE ZEILE DES GESETZES (Koordinator 4.12. 10:45, Schnitt 3: „die Station einer Sprosse, deren Gesetz sich über `_sprosse` nennt,
+// LIEST diese Zeile“): K.gesetz(n, ms) liest den Stand der Sprosse aus der Welt (`r._sprossenStand`, stamm/dienst.js `_sprosse`),
+// gewartet bis das Gesetz sprach (höchstens ms); K.zahl derselben Sprosse trägt ihn als `gesetz`, das Urteil nimmt die Zahlen der
+// abgebildeten Wörter (sprossen[n].gesetz, gesetzWerte). Schweigt das Gesetz, wirft K.gesetz („S<n> warf: das Gesetz schweigt“ — die
+// Sprosse UNGEMESSEN beim Namen), nie die Zahl der Station allein. Eigene Seite (GESETZ) statt Teil von k2Werkzeug: der Text des
+// Werkzeugs steht im argv JEDER Probe des Kapitels (der Abdruck, R6) — nur die Leitern mit Abbildung tragen diesen
+function k2Gesetz(K, H, SPEC) {
+    const stand = {}, zahl = K.zahl;
+    K.gesetz = async (n, ms) => {
+        const id = SPEC.leiter + " S" + n, frist = Number(ms || 20000);
+        const e = await K.welt("const id = " + JSON.stringify(id) + ", bis = performance.now() + " + frist + "; " +
+            "while (!(r._sprossenStand && r._sprossenStand.get(id)) && performance.now() < bis) await new Promise((f) => setTimeout(f, 250)); " +
+            "const e = r._sprossenStand && r._sprossenStand.get(id); return e ? { masse: e.masse, rot: e.rot, wo: e.wo } : { schweigt: typeof r._sprosse };", frist + 10000); // prettier-ignore
+        if (!e || e.schweigt !== undefined)
+            throw new Error("das Gesetz schweigt: " + id + (e && e.schweigt !== "function" ? " (die Welt trägt `_sprosse` nicht)" : " sprach nicht binnen " + Math.round(frist / 1000) + " s"));
+        H.zeile("S" + n + " Gesetz " + id + ": " + e.masse.map((m) => m.wort + " " + m.wert + " (" + m.richtung + " " + m.soll + ")").join(" · ") + (e.wo ? " · am Ort " + e.wo : ""));
+        return (stand[n] = { masse: e.masse, wo: e.wo || "" });
+    };
+    // K.zahl wie im Werkzeug; mit gelesenem Gesetz trägt das Ergebnis der Sprosse es mit (K.ende gibt j mit ihm zurück; der Zwischenstand
+    // der Ausgabe ohne es urteilt UNGEMESSEN, nie mit der Zahl der Station)
+    K.zahl = (n, o) => {
+        const e = zahl(n, o);
+        if (stand[n]) e.gesetz = stand[n];
+        return e;
+    };
+    return K;
+}
+// der Rumpf jeder Probe: das Werkzeug, der Adapter, das Mess-Programm der Leiter, das JSON (mit Abbildung auf ein Gesetz dazu k2Gesetz)
+const rumpf = (messe, gesetz) => "async (H) => {\n    const K = H.seite.K(H, H.seite.SPEC);\n" + (gesetz ? "    H.seite.GESETZ(K, H, H.seite.SPEC);\n" : "") + "    K.adapter();\n    await (" + messe + ")(H, K);\n    return K.ende();\n}";
 
 // ───────────────────────── DAS URTEIL JE SPROSSE (läuft in der Punkte-Maschine) ─────────────────────────
 const KEIN = (n) => ({ gruen: false, zahl: "S" + n + ": keine Messung der Sprosse" });
@@ -175,22 +202,45 @@ const jenseits = (m) => (istBand(m) ? m.bis + schritt(m.bis) : istTol(m) ? m.sol
     : m.richtung === "≥" ? m.soll - schritt(m.soll) : m.soll + schritt(m.soll));
 const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-function urteilZahl(n, sp, s, a) {
+// DIE ZAHLEN DES GESETZES (Schnitt 3, sprossen[n].gesetz { <Wort des Gesetzes>: <key eines Maßes> | "umfang" }): je abgebildetes Wort
+// nimmt das Urteil die Zahl, die das Gesetz an seiner Stelle nennt (s.gesetz, K.gesetz), nie die der Station — die Station nennt ihre
+// eigene daneben. Das Soll bleibt das der Karte; nennt das Gesetz ein anderes Soll (Richtung oder Zahl), ist das ROT beim Namen
+function gesetzWerte(sp, s) {
+    const werte = { ...(s.werte || {}) }, anders = [], text = [];
+    let n = s.n;
+    for (const [wort, key] of Object.entries(sp.gesetz)) {
+        const g = (s.gesetz.masse || []).find((m) => m.wort === wort);
+        const m = key === "umfang" ? { soll: sp.umfang.soll, richtung: "≥" } : sp.masse.find((x) => x.key === key);
+        const v = g && typeof g.wert === "number" && Number.isFinite(g.wert) ? g.wert : undefined;
+        const eigen = key === "umfang" ? s.n : (s.werte || {})[key];
+        if (key === "umfang") n = v;
+        else werte[key] = v;
+        if (g && (g.richtung !== m.richtung || g.soll !== m.soll)) anders.push(wort + " " + g.richtung + " " + g.soll + " ↔ Station " + m.richtung + " " + m.soll);
+        text.push(wort + " " + zahlText(v) + (eigen !== undefined && eigen !== v ? " (Station " + zahlText(eigen) + ")" : ""));
+    }
+    return { n, werte, anders, text: "Gesetz" + (s.gesetz.wo ? " am Ort " + s.gesetz.wo : "") + ": " + text.join(", ") };
+}
+function urteilZahl(n, sp, s0, a) {
+    // die Sprosse liest ihr Gesetz: ohne seine Zeile keine Messung (nie die Zahl der Station allein) — hier, nicht im Abschluss von
+    // urteilDer: dessen Text ist der Abdruck jeder Station des Kapitels (String(st.urteil))
+    if (sp.gesetz && !(s0.gesetz && Array.isArray(s0.gesetz.masse))) return KEIN(n);
+    const g = sp.gesetz ? gesetzWerte(sp, s0) : null;
+    const s = g ? { ...s0, n: g.n, werte: g.werte } : s0;
     const um = sp.umfang;
     const nIst = typeof s.n === "number" ? s.n : NaN;
     const umSoll = um ? um.soll : 1;
     const umOk = Number.isFinite(nIst) && nIst >= umSoll;
     const teile = sp.masse.map((m) => ({ m, w: s.werte ? s.werte[m.key] : undefined }));
     const falsch = teile.find((t) => !haelt(t.m, t.w));
-    const gruen = a.hw && umOk && !falsch;
-    const taeter = !umOk ? "Umfang " + zahlText(nIst) + " < " + umSoll + (um ? " " + um.wort : "")
+    const gruen = a.hw && umOk && !falsch && !(g && g.anders.length);
+    const taeter = g && g.anders.length ? "Soll des Gesetzes ≠ Soll der Station: " + g.anders.join(", ") : !umOk ? "Umfang " + zahlText(nIst) + " < " + umSoll + (um ? " " + um.wort : "")
         : falsch ? falsch.m.wort + " " + zahlText(falsch.w) + " verfehlt " + sollText(falsch.m)
         : !a.hw ? "der Adapter " + a.ad : null;
     const masse = teile.map((t) => t.m.wort + " " + zahlText(t.w) + " (Soll " + sollText(t.m) + ")").join(" · ");
     return {
         gruen,
         zahl: "S" + n + " " + (gruen ? "GRÜN" : "ROT an " + taeter + (s.taeter ? " — Täter: " + s.taeter : "")) + " · " + masse + " · Umfang " + zahlText(nIst) +
-            (um ? " (Soll ≥ " + um.soll + " " + um.wort + ")" : "") + (s.beleg ? " · " + s.beleg : "") + " · " + a.ad,
+            (um ? " (Soll ≥ " + um.soll + " " + um.wort + ")" : "") + (g ? " · " + g.text : "") + (s.beleg ? " · " + s.beleg : "") + " · " + a.ad,
     };
 }
 function urteilDer(id, n, sp) {
@@ -217,18 +267,34 @@ function urteilDer(id, n, sp) {
 // DIE MUTANTEN JE SPROSSE (punkte.cjs probenUrteil, der Selbsttest): der GRÜN-Fall, die ATTRAPPE (der Wortlaut ohne Welt: Umfang 0 —
 // ROT am Umfang), je Maß der Wert jenseits des Solls (ROT an diesem Maß), das fehlende Maß, die Software-Karte, „Umfang nicht
 // erzeugbar“, „fehlender Leser“, die Sprosse ohne Messung und die geworfene Messung (beide „keine Messung“, also UNGEMESSEN)
+// die Zeile des Gesetzes zu einem Lauf (Mutanten): je abgebildetes Wort die Zahl des Laufs, das Soll der Station
+const gesetzDer = (sp, s) => ({ wo: "Probe", masse: Object.entries(sp.gesetz).map(([wort, key]) => {
+    const m = key === "umfang" ? { soll: sp.umfang.soll, richtung: "≥" } : sp.masse.find((x) => x.key === key);
+    return { wort, wert: key === "umfang" ? s.n : s.werte[key], richtung: m.richtung, soll: m.soll };
+}) });
 function probenDer(id, n, sp, eigene) {
     const j = (s, ad) => ({ leiter: id, adapter: ad || KARTE_PROBE, sprossen: { [n]: s } });
     const p = [];
     if (sp.auge)
         p.push({ name: "auge: das Bild an der Pose — GRÜN nie ohne das Urteil am Gerät", j: j({ art: "auge", bild: "probe-S" + n + ".png", pose: "Probe", vorbild: sp.auge.vorbild }), gruen: false, zahl: /auge: Bild / });
     else {
-        const voll = { art: "zahl", n: sp.umfang ? sp.umfang.soll : 1, werte: Object.fromEntries(sp.masse.map((m) => [m.key, drinnen(m)])) };
+        const voll0 = { art: "zahl", n: sp.umfang ? sp.umfang.soll : 1, werte: Object.fromEntries(sp.masse.map((m) => [m.key, drinnen(m)])) };
+        // liest die Sprosse ihr Gesetz, nennt es dieselben Zahlen wie der Lauf (gesetzDer) — der Mutant trifft beide
+        const mitG = (s) => (sp.gesetz ? { ...s, gesetz: gesetzDer(sp, s) } : s);
+        const voll = mitG(voll0);
         p.push({ name: "GRÜN: jedes Maß im Soll, der Umfang voll, eine Karte", j: j(voll), gruen: true });
-        p.push({ name: "ATTRAPPE: der Wortlaut ohne Welt (Umfang 0) — ROT am Umfang", j: j({ ...voll, n: 0 }), gruen: false, zahl: /ROT an Umfang 0 / });
+        p.push({ name: "ATTRAPPE: der Wortlaut ohne Welt (Umfang 0) — ROT am Umfang", j: j(mitG({ ...voll0, n: 0 })), gruen: false, zahl: /ROT an Umfang 0 / });
         for (const m of sp.masse)
-            p.push({ name: "Soll verfehlt: " + m.wort + " " + jenseits(m), j: j({ ...voll, werte: { ...voll.werte, [m.key]: jenseits(m) } }), gruen: false, zahl: new RegExp("ROT an " + esc(m.wort) + " ") });
-        p.push({ name: "das Maß fehlt im Lauf", j: j({ ...voll, werte: {} }), gruen: false, zahl: /ROT an / });
+            p.push({ name: "Soll verfehlt: " + m.wort + " " + jenseits(m), j: j(mitG({ ...voll0, werte: { ...voll0.werte, [m.key]: jenseits(m) } })), gruen: false, zahl: new RegExp("ROT an " + esc(m.wort) + " ") });
+        p.push({ name: "das Maß fehlt im Lauf", j: j({ ...voll, werte: {}, ...(sp.gesetz ? { gesetz: { masse: [], wo: "Probe" } } : {}) }), gruen: false, zahl: /ROT an / });
+        if (sp.gesetz) {
+            const [wort, key] = Object.entries(sp.gesetz)[0];
+            const m = key === "umfang" ? { soll: sp.umfang.soll, richtung: "≥", wort: "Umfang" } : sp.masse.find((x) => x.key === key);
+            const mit = (f) => ({ ...voll, gesetz: { ...voll.gesetz, masse: voll.gesetz.masse.map((x) => (x.wort === wort ? f(x) : x)) } });
+            p.push({ name: "das Gesetz schweigt (keine Zeile) — UNGEMESSEN", j: j({ ...voll0 }), gruen: false, zahl: /keine Messung der Sprosse$/ });
+            p.push({ name: "die Station im Soll, das Gesetz " + wort + " jenseits — ROT am Gesetz", j: j(mit((x) => ({ ...x, wert: key === "umfang" ? 0 : jenseits(m) }))), gruen: false, zahl: key === "umfang" ? /ROT an Umfang 0 / : new RegExp("ROT an " + esc(m.wort) + " ") });
+            p.push({ name: "das Gesetz nennt ein anderes Soll für " + wort, j: j(mit((x) => ({ ...x, soll: x.soll + 1 }))), gruen: false, zahl: /ROT an Soll des Gesetzes ≠ Soll der Station: / });
+        }
         p.push({ name: "swiftshader", j: j(voll, "[linse-gpu] google/swiftshader"), gruen: false, zahl: /ROT an der Adapter / });
         p.push({ name: "der Adapter ungenannt", j: j(voll, "[linse-gpu] ungenannt"), gruen: false });
     }
@@ -243,7 +309,11 @@ function probenDer(id, n, sp, eigene) {
 // ───────────────────────── DIE FABRIK ─────────────────────────
 const RICHTUNG = Object.keys(VERGLEICH);
 function pruefeSprosse(wo, sp) {
+    if (sp.gesetzOhne != null && !(typeof sp.gesetzOhne === "string" && /^Gesetz-Wort ohne Richter-Maß: .{8,}/.test(sp.gesetzOhne)))
+        throw new Error(wo + ": gesetzOhne ist der Satz „Gesetz-Wort ohne Richter-Maß: …“");
+    if (sp.gesetzOhne != null && sp.gesetz != null) throw new Error(wo + ": gesetz und gesetzOhne zugleich");
     if (sp.auge) {
+        if (sp.gesetz != null) throw new Error(wo + ": ein Augen-Richter liest keine Zeile des Gesetzes (gesetz)");
         if (!sp.auge.pose || !sp.auge.vorbild) throw new Error(wo + ": auge trägt pose und vorbild");
         // ein Augen-Richter, dessen Umfang die Welt von heute nicht trägt: die Probe urteilt „Umfang nicht erzeugbar“ (ROT), nie ein Bild
         if (sp.erwartet != null && !(sp.erwartet === "nicht" && typeof sp.fehlt === "string" && sp.fehlt.length >= 4)) throw new Error(wo + ": auge trägt höchstens erwartet „nicht“ mit fehlt");
@@ -262,7 +332,19 @@ function pruefeSprosse(wo, sp) {
             : Number.isFinite(m.soll) && RICHTUNG.includes(m.richtung);
         if (!ok) throw new Error(wo + ": das Maß " + m.key + " ist kein { soll, richtung ≤|≥|<|> } · { von, bis } · { soll, tol }");
     }
-    if (sp.erwartet != null && !["zahl", "nicht", "leser"].includes(sp.erwartet)) throw new Error(wo + ": erwartet ist zahl | nicht | leser");
+    // DIE ABBILDUNG AUF DAS GESETZ (Schnitt 3): { <Wort des Gesetzes>: <key eines Maßes> | "umfang" } — jedes Wort auf ein Maß des
+    // Richters (≤ | ≥) oder den Umfang, kein Ziel zweimal; ein Gesetz, dessen Wörter kein Maß des Richters sind, trägt keine Abbildung,
+    // sondern `gesetzOhne` (der Satz beim Namen: „Gesetz-Wort ohne Richter-Maß: …“)
+    if (sp.gesetz != null) {
+        const ziele = Object.values(sp.gesetz);
+        if (typeof sp.gesetz !== "object" || !ziele.length) throw new Error(wo + ": gesetz ist { <Wort des Gesetzes>: <key> | \"umfang\" }");
+        if (new Set(ziele).size !== ziele.length) throw new Error(wo + ": gesetz bildet zwei Wörter auf dasselbe Ziel ab");
+        for (const [w, k] of Object.entries(sp.gesetz)) {
+            const m = k === "umfang" ? sp.umfang : sp.masse.find((x) => x.key === k);
+            if (!m) throw new Error(wo + ": gesetz " + w + " → " + k + " — kein solches Maß" + (k === "umfang" ? " (die Sprosse trägt keinen Umfang)" : ""));
+            if (k !== "umfang" && !["≤", "≥"].includes(m.richtung)) throw new Error(wo + ": gesetz " + w + " → " + k + " — das Gesetz nennt ≤ | ≥, das Maß " + sollText(m));
+        }
+    }
     if (sp.erwartet === "nicht" && !(typeof sp.fehlt === "string" && sp.fehlt.length >= 4)) throw new Error(wo + ": erwartet nicht nennt, was fehlt");
     if (sp.erwartet === "leser" && !(typeof sp.wo === "string" && /^[\w./-]+:\d+$/.test(sp.wo) && typeof sp.fehlt === "string")) throw new Error(wo + ": erwartet leser nennt fehlt und wo (datei:zeile)");
 }
@@ -369,7 +451,8 @@ function leiter(id, def) {
         if (!L.sprossen.some((s) => String(s.nr) === k)) throw new Error(id + ": die Sprosse " + k + " steht nicht in der Karte");
     const nrn = L.sprossen.map((s) => s.nr).filter((n) => sprossen[n]);
     const SPEC = { leiter: id, sprossen: Object.fromEntries(nrn.map((n) => [n, sprossen[n].auge ? { auge: sprossen[n].auge } : { umfang: sprossen[n].umfang || null, masse: sprossen[n].masse }])) };
-    const probe = { ...probeBefehl(rumpf(def.messe), sek, { K: k2Werkzeug, SPEC: JSON.stringify(SPEC), ...seite }), ...(def.mutiert ? { mutiert: true } : {}) };
+    const mitGesetz = nrn.some((n) => sprossen[n].gesetz);
+    const probe = { ...probeBefehl(rumpf(def.messe, mitGesetz), sek, { K: k2Werkzeug, ...(mitGesetz ? { GESETZ: k2Gesetz } : {}), SPEC: JSON.stringify(SPEC), ...seite }), ...(def.mutiert ? { mutiert: true } : {}) }; // prettier-ignore
     leitern.push({ id, def, nrn });
     // DIE TAFEL-ZEILE (der Vertrag aller k2-Register, punkte.cjs k2TafelZeile): ein Augen-Richter, dessen Umfang die Welt nicht trägt,
     // urteilt ROT „Umfang nicht erzeugbar“ — ein ganzes Urteil, die Zeile „gleich“; jeder andere Augen-Richter „fehlt“ mit seiner Klasse

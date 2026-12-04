@@ -305,8 +305,13 @@ const gestaltJ = (je, offen) => {
     const G = { anker: { key: "d:7@836,438", x: 836, z: 438 }, reichM: 3000, zellen: je.length, saaten: je.map((_, i) => ({ key: i + ",0", haeuser: 40 })), offen: offen || [] };
     const N = { wandStellen: 0, wand: { gasse: { stellen: 0, m: 300, taeter: null } }, gesetz: je.map((s, i) => (s.gelesen === false ? { key: i + ",0", haeuser: 40, gelesen: false, grund: "die Welt hält keinen Plan" } : { key: i + ",0", haeuser: 40, gelesen: true, gefaelle: s.gef == null ? 7 : s.gef, netzKm: s.km, klassen: ["ortsdurchfahrt", "wohnstrasse", "gasse", "feldweg"] })) }; // prettier-ignore
     const g = GESTALT(G, N);
-    return { leiter: "mensch.netz.gestalt", adapter: KARTE, sprossen: { 1: g.fehler ? { art: "fehler", text: g.fehler } : { art: "zahl", n: g.n, werte: g.werte } } };
+    return { leiter: "mensch.netz.gestalt", adapter: KARTE, sprossen: { 1: g.fehler ? { art: "fehler", text: g.fehler } : mitGesetz({ art: "zahl", n: g.n, werte: g.werte }) } };
 };
+// DIE ZEILE DES GESETZES an einem Lauf der Mutanten (Schnitt 3, S1 `gesetz`): das Gesetz nennt dieselben Zahlen wie die Station
+// (stamm/siedlung-wege.js `_sprosse("mensch.netz.gestalt", 1, …)`: saaten ≥ 8 · netzKm ≥ 10 · gefaelle ≤ 9,5)
+function mitGesetz(s) {
+    return { ...s, gesetz: { wo: "Probe", masse: [{ wort: "saaten", wert: s.n, richtung: "≥", soll: 8 }, { wort: "netzKm", wert: s.werte.netzKm, richtung: "≥", soll: 10 }, { wort: "gefaelle", wert: s.werte.gefaelle, richtung: "≤", soll: 9.5 }] } }; // prettier-ignore
+}
 
 const PFAD = ["stamm/siedlung-*.js", "stamm/gelaende-kollision.js", "stamm/gelaende-boden.js", "fachwerk-core.js", "spec/profiband/haushalt.json", "scripts/lib/ort-proben.cjs"];
 const KARTE = "[linse-gpu] amd/rdna-3 (Probe)";
@@ -348,6 +353,8 @@ module.exports = (F) => [
             H.zeile("stadt-voll: " + (G && !G.fehler ? "Gesetz " + G.saaten.length + " Saaten aus " + G.zellen + " Zellen um " + G.anker.key + " in " + G.s + " s" + (G.offen.length ? ", " + G.offen.length + " an der Frist offen" : "") : "Gesetz: " + ((G && G.fehler) || "ohne Antwort")) +
                 " · " + (N && !N.fehler ? (g.fehler ? g.fehler : "Netz der Saaten " + g.werte.netzKm + " km, Klassen " + g.werte.klassen + ", Gefälle p95 bis " + g.werte.gefaelle + " %") + " · größter Ort " + N.ort.key + " " + N.ort.netzKm + " km, " + N.ort.steht + " Häuser · Wand-Stellen " + N.wandStellen + " auf " + N.wandM + " m" : (N && N.fehler) || "ohne Antwort")); // prettier-ignore
             await K.schritt(1, async () => {
+                // die Zeile des Gesetzes (Schnitt 3): saaten, netzKm, gefaelle urteilt das Gesetz an seiner Stelle, Wand und Klassen die Station
+                await K.gesetz(1, Math.max(2000, Math.floor((H.rest() - 3) * 1000)));
                 da();
                 if (!N.wandVoll) throw new Error("die Wand-Probe endete an ihrer Frist (" + N.wandM + " m geprüft)");
                 if (g.fehler) throw new Error(g.fehler);
@@ -363,6 +370,8 @@ module.exports = (F) => [
         sprossen: {
             1: {
                 umfang: { soll: 8, wort: "Saaten (Orte mit stehendem Plan)" },
+                // Schnitt 3 (Koordinator 4.12. 10:45): die Wörter des Gesetzes (stamm/siedlung-wege.js `_sprosse`) auf die Maße des Richters
+                gesetz: { saaten: "umfang", netzKm: "netzKm", gefaelle: "gefaelle" },
                 masse: [
                     { key: "gefaelle", wort: "Gefälle p95 % (die steilste Saat)", soll: 9.5, richtung: "≤" },
                     { key: "klassen", wort: "Wegeklassen", soll: 4, richtung: "≥" },
@@ -387,9 +396,9 @@ module.exports = (F) => [
         },
         proben: {
             1: [
-                { name: "ATTRAPPE: 8 Saaten, 4 Klassen, doch ein Stand mitten auf der Gasse", j: { leiter: "mensch.netz.gestalt", adapter: KARTE, sprossen: { 1: { art: "zahl", n: 8, werte: { gefaelle: 7.2, klassen: 4, wand: 3, netzKm: 11 } } } }, gruen: false, zahl: /ROT an Wand-Stellen im Fahrkorridor 3 / },
-                { name: "die Trasse folgt dem Hang nicht: 12 %", j: { leiter: "mensch.netz.gestalt", adapter: KARTE, sprossen: { 1: { art: "zahl", n: 8, werte: { gefaelle: 12, klassen: 4, wand: 0, netzKm: 11 } } } }, gruen: false, zahl: /ROT an Gefälle p95 % \(die steilste Saat\) 12 / },
-                { name: "eine Saat statt acht", j: { leiter: "mensch.netz.gestalt", adapter: KARTE, sprossen: { 1: { art: "zahl", n: 1, werte: { gefaelle: 7.2, klassen: 4, wand: 0, netzKm: 11 } } } }, gruen: false, zahl: /ROT an Umfang 1 < 8 / },
+                { name: "ATTRAPPE: 8 Saaten, 4 Klassen, doch ein Stand mitten auf der Gasse", j: { leiter: "mensch.netz.gestalt", adapter: KARTE, sprossen: { 1: mitGesetz({ art: "zahl", n: 8, werte: { gefaelle: 7.2, klassen: 4, wand: 3, netzKm: 11 } }) } }, gruen: false, zahl: /ROT an Wand-Stellen im Fahrkorridor 3 / },
+                { name: "die Trasse folgt dem Hang nicht: 12 %", j: { leiter: "mensch.netz.gestalt", adapter: KARTE, sprossen: { 1: mitGesetz({ art: "zahl", n: 8, werte: { gefaelle: 12, klassen: 4, wand: 0, netzKm: 11 } }) } }, gruen: false, zahl: /ROT an Gefälle p95 % \(die steilste Saat\) 12 / },
+                { name: "eine Saat statt acht", j: { leiter: "mensch.netz.gestalt", adapter: KARTE, sprossen: { 1: mitGesetz({ art: "zahl", n: 1, werte: { gefaelle: 7.2, klassen: 4, wand: 0, netzKm: 11 } }) } }, gruen: false, zahl: /ROT an Umfang 1 < 8 / },
                 // DAS NETZ DER SAATEN (GESTALT an Attrappen): ein Ort mit 11 km neben sieben ungelesenen ist nicht mehr allein grün — acht
                 // Saaten mit je 1,3 km sind es; je 1,2 km (Σ 9,6) nicht; ein Gesetz an seiner Frist urteilt nie
                 { name: "GESTALT: ein Ort mit 11 km neben sieben ungelesenen Saaten", j: gestaltJ([{ km: 11 }, ...Array.from({ length: 7 }, () => ({ gelesen: false }))]), gruen: false, zahl: /keine Messung der Sprosse$/ }, // prettier-ignore
