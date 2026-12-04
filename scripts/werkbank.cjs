@@ -5066,6 +5066,21 @@ async function folgeBefehl() {
             const p = folgePlan(["voxel-worker.js", "stamm/dienst.js"], M, faden);
             if (p.laden.length || p.stamm.join() !== "voxel-worker.js,stamm/dienst.js") f.push(`folgePlan(voxel-worker.js) = laden [${p.laden.join()}] stamm [${p.stamm.join()}], Soll laden [] stamm [voxel-worker.js,stamm/dienst.js]`); // prettier-ignore
         }
+        // DIE FOLGE HÄLT SICH SELBST: ein Buch des Werkzeugs, dessen Platte sich nach dem ersten Blick änderte, steht beim Namen (ein
+        // später geladenes zählt ab seinem ersten Blick, ein Buch außerhalb von scripts/ nie); der Hüter lebt, ein toter Prozess nicht
+        {
+            const L = (n) => path.join(root, "scripts", "lib", n);
+            const t = { [__filename]: 1, [L("a.cjs")]: 1, [L("b.cjs")]: 5, [path.join(root, "x.js")]: 1 };
+            const cache = [L("a.cjs"), path.join(root, "x.js")];
+            const blick = eigenerCode(() => cache, (f) => t[f]);
+            const b0 = blick().join();
+            (t[L("a.cjs")] = 2), (t[path.join(root, "x.js")] = 9), cache.push(L("b.cjs"));
+            const b1 = blick().join();
+            t[L("b.cjs")] = 6;
+            const b2 = blick().join();
+            if (`${b0} | ${b1} | ${b2}` !== " | scripts/lib/a.cjs | scripts/lib/a.cjs,scripts/lib/b.cjs") f.push(`eigenerCode: ${b0} | ${b1} | ${b2}`); // prettier-ignore
+            if (!folgeHueterLebt(process.pid) || folgeHueterLebt(2147483646)) f.push("folgeHueterLebt: der eigene Prozess lebt nicht oder ein toter lebt");
+        }
         // DIE NAHT LÄDT KALT: ihr Name kommt aus `stammTausch` des Stamms (nie eine Liste der Werkbank), die Folge lädt ihre Landung neu
         {
             const kalt = kaltBuecher();
@@ -5360,6 +5375,11 @@ async function folgeBefehl() {
     const geraet = String(opt("--geraet", ""));
     if (tafel && !require("./lib/tafel-akte.cjs").TAFEL.klassen.includes(geraet)) throw new Error(`folge --tafel: --geraet ${require("./lib/tafel-akte.cjs").TAFEL.klassen.join("|")} fehlt (die Klasse des Geräts, die Akte trägt sie)`);
     const uhr = () => new Date().toTimeString().slice(0, 5);
+    // DIE FOLGE HÄLT SICH SELBST (`folgeHueter`): die Schleife läuft im Kind; der Hüter startet es neu, wenn es sein eigenes Werkzeug
+    // nachzog (`FOLGE_NEU`) oder starb — `--einmal` bleibt ein Lauf ohne Hüter
+    if (!hat("einmal") && !process.env.WERKBANK_FOLGE_HUETER) return folgeHueter(uhr);
+    const eigen = hat("einmal") ? null : eigenerCode();
+    if (eigen) setInterval(() => folgeHueterLebt(Number(process.env.WERKBANK_FOLGE_HUETER)) || process.exit(0), 2000).unref(); // prettier-ignore
     const banner = (text) => nebenRuf(`r._kernBanner("folge-banner", ${JSON.stringify(text)}); return true;`);
     if (lebt) await evalRuf("if (window.__buehneAus) __buehneAus(); __loop(true); return true;");
     await rufe("/weltkopf", { lebt: !!lebt }).catch(() => null);
@@ -5392,8 +5412,63 @@ async function folgeBefehl() {
         }
         if (tafel && !(o && o.haelt)) await folgeTafel(tafel, geraet, uhr).catch((e) => console.log(`FOLGE ${uhr()} TAFEL WIRFT: ${String((e && e.message) || e).slice(0, 240)}`));
         if (hat("einmal")) return endeMit(o ? "" : `FOLGE ${uhr()}: der Baum trägt ${von}`, !(o && (o.haelt || o.rot.length)));
+        const neu = eigen && eigen();
+        if (neu && neu.length) {
+            console.log(`FOLGE ${uhr()}: ihr eigenes Werkzeug kam mit der Landung (${neu.join(", ")}) — sie startet mit dem neuen Code neu`); // prettier-ignore
+            process.exit(FOLGE_NEU);
+        }
         await sleep(takt);
     }
+}
+// DER HÜTER DER FOLGE (Koordinator 4.12. 17:03: die Folge endete nach < 60 s ohne Fehlerzeile mit Ausgang 127, während sie 16 Köpfe
+// nachzog, darunter scripts/werkbank.cjs — und bis hier lief jede Folge nach einer Landung ihres eigenen Werkzeugs mit dem alten
+// Code im Speicher und dem neuen auf der Platte, gemischt, sobald sie ein Buch erst später lud): die Schleife lebt im Kind, der Hüter
+// ist nur diese Funktion. Zieht das Kind sein Werkzeug nach, endet es mit `FOLGE_NEU` und einer Zeile, der Hüter startet es sofort
+// neu; stirbt es anders, nennt er Ausgang, Signal und Dauer in EINER Zeile und startet in 5 s neu — dreimal binnen 10 min, dann
+// bleibt er liegen (Exit 1), nie eine Schleife des Absturzes. Das Kind lebt nur, solange sein Hüter lebt (`folgeHueterLebt`)
+const FOLGE_NEU = 75;
+async function folgeHueter(uhr) {
+    const tode = [];
+    for (;;) {
+        const t0 = Date.now();
+        const kind = require("child_process").spawn(process.execPath, [__filename, ...process.argv.slice(2)], { cwd: root, stdio: "inherit", windowsHide: true, env: { ...process.env, WERKBANK_FOLGE_HUETER: String(process.pid) } }); // prettier-ignore
+        const [code, signal] = await new Promise((ja) => kind.on("exit", (c, s) => ja([c, s])).on("error", (e) => ja([null, e.message])));
+        if (code === FOLGE_NEU) continue;
+        tode.push(Date.now());
+        const n = tode.filter((t) => Date.now() - t < 600000).length;
+        console.log(`FOLGE ${uhr()} STARB: Ausgang ${code == null ? "—" : code}${signal ? ` (${signal})` : ""} nach ${Math.round((Date.now() - t0) / 1000)} s — ${n >= 3 ? `${n}-mal binnen 10 min, der Hüter bleibt liegen` : "der Hüter startet sie in 5 s neu"}`); // prettier-ignore
+        if (n >= 3) process.exit(1);
+        await sleep(5000);
+    }
+}
+const folgeHueterLebt = (pid) => {
+    try {
+        return process.kill(pid, 0), true;
+    } catch (e) {
+        return e.code === "EPERM";
+    }
+};
+// DER EIGENE CODE DER FOLGE (`eigenerCode()` → Prüfer): je Buch des Werkzeugs, das der Prozess geladen hat (`require.cache` unter
+// scripts/), seine Zeit auf der Platte beim ersten Blick; der Prüfer nennt jedes, dessen Platte sich danach änderte
+function eigenerCode(cache = () => Object.keys(require.cache), zeit = (f) => fs.statSync(f).mtimeMs) {
+    const unter = path.join(root, "scripts") + path.sep;
+    const stand = new Map();
+    const blick = () => {
+        const neu = [];
+        for (const f of [...new Set([__filename, ...cache()])].filter((f) => f.startsWith(unter))) {
+            let t;
+            try {
+                t = zeit(f);
+            } catch {
+                continue;
+            }
+            if (!stand.has(f)) stand.set(f, t);
+            else if (stand.get(f) !== t) neu.push(path.relative(root, f).replace(/\\/g, "/"));
+        }
+        return neu;
+    };
+    blick();
+    return blick;
 }
 
 // DIE MACHER DER LINIE (Wort des Schöpfers 3.12.: „das system die verbundenen macher selbst erkennt, die geräte ziehen die offenen
