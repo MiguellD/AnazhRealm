@@ -1,0 +1,75 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "1a77fb426de07c89a7d8f6ca3506d5e2d7b59d12",
+ "gelandet": false,
+ "datum": "2026-12-04T23:58:36.885Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "bestand -20,-5",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "strouhal_min": 0.27,
+   "strouhal_max": 0.29,
+   "fussfall_tastgrad_gehen_min": 0.82
+  },
+  "soll": [
+   {
+    "wort": "strouhal_min",
+    "richtung": "≥",
+    "soll": 0.2,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "strouhal_max",
+    "richtung": "≤",
+    "soll": 0.4,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "fussfall_tastgrad_gehen_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "9ed944c44843",
+  "wort": "plan/worte.json",
+  "wo": "bestand -20,-5",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN leben.tiere.bewegung S2: strouhal_min 0.27 (≥ 0.2) · strouhal_max 0.29 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.82 (≥ 0.5) · am Ort bestand -20,-5 · Akt 80 omen-d",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "leute kreist (Welt steht nicht: leute 13)",
+  "fenster": {
+   "bild_p95_ms": 79.07,
+   "bild_max_ms": 3006.16,
+   "bilder": 1084,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "leute kreist (Welt steht nicht: leute 13)",
+   "brach": [
+    "leute kreist (Welt steht nicht: leute 13)",
+    "Akt 85 omen-d · bild",
+    "Akt 84 omen-d · eval",
+    "Akt 83 omen-b · bild",
+    "Akt 82 omen-d · bild",
+    "Akt 81 omen-b · bild",
+    "Akt 80 omen-d · eval",
+    "Akt 79 omen-d · eval",
+    "Akt 78 omen-d · eval",
+    "Akt 77 omen-b · probe"
+   ],
+   "vram_mb": 169.9,
+   "heap_mb": 1197.7
+  }
+ }
+}
