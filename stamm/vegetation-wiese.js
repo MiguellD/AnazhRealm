@@ -1033,10 +1033,63 @@ class AnazhRealm_vegetation_wiese {
             this._wieseHang(b.x, b.z, eb);
             [hang[2 * i], hang[2 * i + 1]] = [eb.gx, eb.gz];
         });
+        const ufer = this._wieseUferGrenze(bueschel, reich, wasser, chunkKarten.rechteck);
         return Object.assign(
-            { anteil, reich, chunkKarten, wasser, nie, hang, ebene, bloecke: [] },
+            { anteil, reich, chunkKarten, wasser, nie, hang, ufer, ebene, bloecke: [] },
             this._nahWieseKachelDaten(fx, fz, bueschel, K)
         );
+    }
+
+    // DAS UFER DER FERNE (siedlungslage#1, die Gras-Grenze am EINEN Spiegel): der Halm der Ferne trägt seine Fläche waagrecht
+    // (`_wieseFernHalm`: Füße × s² bis `skalaMax`² = 6,25) — ein Büschel 1 m vor dem Bach streute seine Füße bis 5 m (reich 0,84 m ×
+    // 6,25) über das Ufer: der Bach bei Lusi (0,4 m Wasser) lag im Bild als Grasband. Unter der Mittelwasser-Linie wurzelt keine
+    // Landpflanze (Ellenberg 1996: Röhricht und Wasserpflanzen ab der Linie, das Grünland endet an ihr; gelaende-core `flussSohle`
+    // voll ab 0,3 m). Je Büschel die GRENZE seiner Waagrechten: die trockene Weite vom Fuß bis zum nächsten nassen Boden
+    // (`_nassAt` über `_bodenSichtAt` — das gezeichnete Wasser, der EINE Spiegel des Körpers) durch seine Weite (reich × s),
+    // mindestens 1 (wie die Nähe es legt), ohne Wasser in der Kachel `skalaMax`² (die Grenze bindet nie). Die Weite misst eine
+    // Fasen-Distanz (Rosenfeld & Pfaltz 1966, zwei Durchläufe) über einem 1-m-Gitter des Rechtecks samt der größten Streuung — nur
+    // Kacheln, deren Netze Wasser tragen, zahlen das Gitter. Leser: die vierte Zeile der Instanz (Element 15), der Stoff `_halmFerne`.
+    _wieseUferGrenze(bueschel, reich, wasser, rechteck) {
+        const F = AnazhRealm.NAH_WIESE.fern;
+        const frei = F.skalaMax * F.skalaMax;
+        const g = new Float32Array(bueschel.length).fill(frei);
+        let netz = false;
+        for (let i = 6; i < wasser.length; i += 3) if (wasser[i]) netz = true;
+        if (!netz || !bueschel.length) return g;
+        let sMax = 0;
+        for (const b of bueschel) if (b.s > sMax) sMax = b.s;
+        const R = reich * sMax * frei;
+        const [x0, z0] = [rechteck[0] - R, rechteck[1] - R];
+        const nx = Math.ceil(rechteck[2] + R - x0) + 1;
+        const nz = Math.ceil(rechteck[3] + R - z0) + 1;
+        const D = new Float32Array(nx * nz);
+        let nass = 0;
+        for (let j = 0; j < nz; j++)
+            for (let i = 0; i < nx; i++) {
+                const [x, z] = [x0 + i, z0 + j];
+                const y = this._bodenSichtAt(x, z);
+                const w = y !== null && this._nassAt(x, z, 0, y);
+                D[i + j * nx] = w ? 0 : 1e6;
+                if (w) nass++;
+            }
+        if (!nass) return g;
+        const r2 = Math.SQRT2;
+        const zug = (i, j, di, dj, c) => {
+            const [a, b] = [i + di, j + dj];
+            if (a < 0 || b < 0 || a >= nx || b >= nz) return;
+            const v = D[a + b * nx] + c;
+            if (v < D[i + j * nx]) D[i + j * nx] = v;
+        };
+        for (let j = 0; j < nz; j++)
+            for (let i = 0; i < nx; i++) (zug(i, j, -1, 0, 1), zug(i, j, 0, -1, 1), zug(i, j, -1, -1, r2), zug(i, j, 1, -1, r2)); // prettier-ignore
+        for (let j = nz - 1; j >= 0; j--)
+            for (let i = nx - 1; i >= 0; i--) (zug(i, j, 1, 0, 1), zug(i, j, 0, 1, 1), zug(i, j, 1, 1, r2), zug(i, j, -1, 1, r2)); // prettier-ignore
+        bueschel.forEach((b, n) => {
+            const [i, j] = [Math.round(b.x - x0), Math.round(b.z - z0)];
+            const d = D[Math.min(nx - 1, Math.max(0, i)) + Math.min(nz - 1, Math.max(0, j)) * nx] - 0.71; // − die halbe Diagonale
+            g[n] = Math.max(1, Math.min(frei, d / (reich * b.s)));
+        });
+        return g;
     }
 
     // DIE KARTEN EINES FELDS (`_bodenKartenStehen` prüft sie): ohne `dazu` ein leeres Feld über `rechteck`, sonst trägt `ziel`
@@ -1096,7 +1149,7 @@ class AnazhRealm_vegetation_wiese {
     // DER BLOCK einer Kachel der Ferne je Vorlage v (`_nahWieseBestand`): die Ordnung ihrer Büschel dieser Vorlage, je Teil der
     // Ferne die Matrizen (Basis × Teil) und der Tint — gebaut, wenn die Kachel oder die Vorlage neu kommt; der Bestand kopiert nur.
     // Die vierte Zeile der Matrix schreibt der Bestand: Element 3 und 7 die Ebene des Gesetzes (gx, gz, `_wieseHang` — das Gesetz
-    // der Ferne misst an ihr), Element 11 die Ordnung (≥ 0; der Tod −1, `_bestandFamilie`). Bis w28-pop-treue trug Element 7
+    // der Ferne misst an ihr), Element 11 die Ordnung (≥ 0; der Tod −1, `_bestandFamilie`), Element 15 die Grenze am Ufer (`_wieseUferGrenze`). Bis w28-pop-treue trug Element 7
     // die Ordnung und Element 11 nur den Tod, bis w28-wiese-schale Element 3 die Grenze der Streckung des Büschels.
     _nahWieseFernBlock(k, v, vl) {
         const alt = k.bloecke[v];
@@ -1107,10 +1160,12 @@ class AnazhRealm_vegetation_wiese {
         for (let i = 0; i < k.bueschel.length; i++) if (k.bueschel[i].vorlage === v) idx.push(i);
         const B = { flat: vl.flat, o: new Float64Array(idx.length), farben: new Float32Array(idx.length * 3) };
         B.hang = new Float32Array(idx.length * 2);
+        B.ufer = new Float32Array(idx.length);
         B.matrizen = vl.fern.map(() => new Float32Array(idx.length * 16));
         idx.forEach((i, n) => {
             B.o[n] = k.bueschel[i].o;
             B.hang.set(k.hang.subarray(i * 2, i * 2 + 2), n * 2);
+            B.ufer[n] = k.ufer[i];
             B.farben.set(k.farben.subarray(i * 3, i * 3 + 3), n * 3);
             m4.fromArray(k.basis, i * 16);
             vl.fern.forEach((a, j) => B.matrizen[j].set(mw.multiplyMatrices(m4, a.lokal).elements, n * 16));
@@ -1309,7 +1364,7 @@ class AnazhRealm_vegetation_wiese {
                             senken.forEach((a, j) => {
                                 const arr = a.mesh.instanceMatrix.array;
                                 arr.set(F.matrizen[j], s0 * 16);
-                                for (let n = 0, o = s0 * 16; n < F.o.length; n++, o += 16) [arr[o + 3], arr[o + 7], arr[o + 11]] = [F.hang[2 * n], F.hang[2 * n + 1], F.o[n]]; // prettier-ignore
+                                for (let n = 0, o = s0 * 16; n < F.o.length; n++, o += 16) [arr[o + 3], arr[o + 7], arr[o + 11], arr[o + 15]] = [F.hang[2 * n], F.hang[2 * n + 1], F.o[n], F.ufer[n]]; // prettier-ignore
                                 a.mesh.instanceColor.array.set(F.farben, s0 * 3);
                             }),
                     };
