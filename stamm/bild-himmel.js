@@ -1248,6 +1248,9 @@ class AnazhRealm_bild_himmel {
             );
         const W = A.rtEq.width,
             H = A.rtEq.height;
+        // das Licht, unter dem diese Malung steht (die Tafel trägt den Himmel je Einheit davon) — für die Leuchtdichte des Zenits
+        const U = A.U,
+            lage = { licht: U.licht.value, t: [U.toenung.value.x, U.toenung.value.y, U.toenung.value.z], grau: U.grau.value, sonneY: U.sonne.value.y, hKm: U.hKm.value, klar: A.mediumBeta === this._atmoRechnung().betaKlar(this._atmoGesetz()), tauR: U.betaR.value.y * U.HR.value, tauM: U.mieExt.value.y * U.HM.value }; // prettier-ignore
         const nr = (st._skyEnvLeseNr = (st._skyEnvLeseNr || 0) + 1);
         st._skyEnvLesung = r.readRenderTargetPixelsAsync(A.rtEq, 0, 0, W, H).then(
             (px) => {
@@ -1261,6 +1264,7 @@ class AnazhRealm_bild_himmel {
                         d[y * W * 4 + x] = halb ? AnazhRealm._halbZuFloat(v) : v;
                     }
                 st._skyEnvVersion = (st._skyEnvVersion || 0) + 1;
+                this._zenitLeuchtdichteSprosse(d, W, H, lage);
                 return true;
             },
             (e) => {
@@ -1272,6 +1276,39 @@ class AnazhRealm_bild_himmel {
             }
         );
         return st._skyEnvLesung;
+    }
+
+    // DIE LEUCHTDICHTE DES ZENITS (Karte 2 erleben.bild.himmel S1, „Himmels-Leuchtdichte gegen gemessenen Klarhimmel ±0,3 EV“): die
+    // oberste Zeile der zurückgelesenen Umgebung (`_skyEnvData`, Zeile 0 = Nadir, die oberste 88,6° hoch), gemittelt über den Azimut,
+    // × das Licht der Malung und die Tönung samt Ergrauen (`umgebungLicht`/`himmelGrau`: so zeichnet die Kuppel den Himmel) × die EINE
+    // Skala `EINHEIT_LX` → cd/m². Gegen den gemessenen Klarhimmel: die Zenit-Leuchtdichte nach Preetham, Shirley & Smits 1999
+    // (SIGGRAPH, Anhang A.2; gefittet an die Messungen von Karayel et al. 1984, San Francisco) Y_z = (4,0453 T − 4,9710) · tan χ −
+    // 0,2155 T + 2,4192 kcd/m², χ = (4/9 − T/120)(π − 2 θ_s) — bei T 3 und 45° Sonnenhöhe 7,3 kcd/m². Die Trübung T nicht gewählt,
+    // sondern aus der Luft der Welt: T = (τ_R + τ_M) ÷ τ_R (Preetham: die optische Dicke von Molekülen und Dunst gegen die der
+    // Moleküle allein) aus Rayleigh und Aerosol der Tafeln bei 550 nm — die klare Luft (20 km Sicht, Koschmieder) trägt T ≈ 3. Das
+    // Gesetz gilt am Boden unter klarer Luft und für die Sonne zwischen 10° und 70° (darunter und darüber verlässt der Fit seine Daten,
+    // Zotti 2007 fand dort negative Werte): sonst schweigt die Zeile mit ihrem Grund.
+    _zenitLeuchtdichteSprosse(d, W, H, lage) {
+        const hoch = (Math.asin(Math.max(-1, Math.min(1, lage.sonneY))) * 180) / Math.PI;
+        const still = !lage.klar
+            ? "die Luft ist nicht klar (Wetter)"
+            : lage.hKm >= 1
+              ? "das Auge steht " + Math.round(lage.hKm * 1000) + " m hoch (das Gesetz gilt am Boden)"
+              : hoch < 10 || hoch > 70
+                ? "die Sonne steht " + Math.round(hoch) + "° hoch (der Fit gilt 10–70°)"
+                : null;
+        const rgb = [0, 0, 0],
+            y0 = (H - 1) * W * 4;
+        for (let x = 0; x < W; x++)
+            for (let c = 0; c < 3; c++) rgb[c] += (d[y0 + x * 4 + c] * lage.licht * lage.t[c]) / W;
+        __weltLicht.himmelGrau(rgb, lage.grau);
+        const L = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) * __weltLicht.EINHEIT_LX;
+        const T = (lage.tauR + lage.tauM) / lage.tauR,
+            thS = ((90 - hoch) * Math.PI) / 180;
+        const chi = (4 / 9 - T / 120) * (Math.PI - 2 * thS);
+        const ref = 1000 * ((4.0453 * T - 4.971) * Math.tan(chi) - 0.2155 * T + 2.4192);
+        const ev = L > 0 && ref > 0 ? Math.abs(Math.log2(L / ref)) : null;
+        this._sprosse("erleben.bild.himmel", 1, [{ wort: "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev", wert: ev, richtung: "≤", soll: 0.3, einheit: "EV" }], "", { zenitCdM2: Math.round(L), preethamCdM2: Math.round(ref), truebung: Math.round(T * 100) / 100, sonneGrad: Math.round(hoch * 10) / 10, hoeheKm: Math.round(lage.hKm * 1000) / 1000 }, "welt", still); // prettier-ignore
     }
 
     // DER HIMMEL DER STUNDE AUF DER CPU (ein Versprechen): die Umgebung frisch aus den Quellen, die jetzt gelten, und ihre
@@ -1433,6 +1470,10 @@ class AnazhRealm_bild_himmel {
             const A = this._saisonAnkerGilt();
             A.phase = st.seasonPhase = this._saisonPhaseZu(st.spielZeit);
         } else if (st.autoSeason === false) this._saisonAnker = null; // ein angehaltenes Jahr setzt beim Weiterlaufen neu an
+        if (this._buehneSteht()) {
+            this._springNippSprosse();
+            this._bluehBreiteSprosse();
+        }
         // DIE RUHE IST DER FIXPUNKT (feld.K3): Tönung und Name sind eine Funktion der Phase — steht sie (das Wort, die Bühne,
         // ein Lauf ohne Drift), schläft der Takt; jeder Schreiber der Phase weckt ihn, weil er sie ändert. Bis feld.K3 malte er
         // die Uniform in jedem Bild neu (gate:stand-takt RUHE-SIM, Mess-Wiese 60 s: 10 800 Rufe).
@@ -1452,6 +1493,167 @@ class AnazhRealm_bild_himmel {
         this._pegelTakt(); // die Schmelze speist See und Fluss (stoffe.K3-2)
         this._karteJahrTakt(); // die Karte backt ihre Stufe des Jahrs (w21-laub-jahr-fern), nie je Bild
     }
+    // DER SPRING-NIPP-TAKT DES PEGELS (Karte 2 planet.wasser.gezeiten S2, „Pegel über 30 Tage: Spring-Nipp-Takt 14,8 d ±2 %“): der
+    // Pegel des Meers, wie die Welt ihn zeigt (gelaende-core `gezeitStufe` × `gezeitHubStufe` — dieselbe Stufe, die Spiegel, Körper und
+    // Ferne tragen), unter dem Mond derselben Kosmos-Funktion (`kosmosZeit(...).mond.dLaenge`, wie `_gezeitMond`) an der Hafenzeit der
+    // Welt (`_gezeitHafen`), 30 Tage ab dem Tag der Welt, je halbe Stunde. Gemessen wie die Pegel-Dienste: harmonische Analyse
+    // (Doodson 1921; Rayleigh-Kriterium — M2 und S2 trennen sich erst nach 1 ÷ (f_S2 − f_M2) ≈ 14,77 d, darum 30 Tage): die Kleinste-
+    // Quadrate-Anpassung η = c + M2 + S2 + N2 + L2 sucht die Frequenz von M2; S2 geht im Takt der Uhr (2 · tagStunden ÷ 24 je Tag), N2
+    // und L2 sind die elliptischen Seitenbänder des exzentrischen Monds bei f_M2 ∓ 1 ÷ P (P die Bahn des Monds der Saat — ohne sie
+    // zog die Phasen-Modulation der Exzentrizität die M2-Frequenz um bis 3,6 % gegen den wahren 30-Tage-Lauf). Der Takt ist
+    // 1 ÷ (f_S2 − f_M2). Das Soll ist der halbe synodische Monat der Erde, 29,530589 d ÷ 2 = 14,765 d (Meeus 1998, Astronomical
+    // Algorithms Kap. 49). Einmal je Saat und Hafenzeit (der Mond je Tag aus der Funktion, dazwischen linear über die abgewickelte
+    // Länge).
+    _springNippSprosse() {
+        const k = this._kosmosJetzt();
+        const hafen = this._gezeitHafen();
+        const schl = k.saat + "|" + hafen;
+        if (this._springNippSchl !== schl) {
+            this._springNippSchl = schl;
+            this._springNippLauf = this._springNippGang(k, hafen);
+        }
+        // EIN Schritt je Takt (Gebot 7: der Gang am Stück kostete 44 ms in einem Bild, Radeon): der Mond zweier Tage oder die
+        // Anpassung an einer Frequenz — 44 Schritte
+        const L = this._springNippLauf;
+        if (L && L.next().done) this._springNippLauf = null;
+    }
+    _springNippGang(k, hafen) {
+        const self = this;
+        return (function* () {
+            const W = __weltLicht,
+                G = globalThis.__gelaendeCore;
+            const [N, dt, tagH, t0] = [30, 1 / 24, self._kalender().tagStunden, self._weltTag()];
+            const erst = W.kosmosZeit(k.K, t0).mond;
+            const wort = { wort: "spring_nipp_takt_abw_pct", richtung: "≤", soll: 2, einheit: "%" };
+            if (!erst) {
+                self._sprosse("planet.wasser.gezeiten", 2, [{ ...wort, wert: null }], "", { saat: k.saat, mond: "das System der Saat trägt keinen Mond" }, "welt"); // prettier-ignore
+                return;
+            }
+            const mond = [erst.dLaenge];
+            for (let i = 1; i <= N + 1; i++) {
+                let m = W.kosmosZeit(k.K, t0 + i).mond.dLaenge,
+                    d = m - mond[i - 1];
+                d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
+                mond.push(mond[i - 1] + d);
+                if (i % 2 === 0) {
+                    yield;
+                }
+            }
+            const n = Math.round(N / dt),
+                T = new Float64Array(n),
+                eta = new Float64Array(n);
+            for (let i = 0; i < n; i++) {
+                const tg = i * dt,
+                    j = Math.floor(tg),
+                    f = tg - j;
+                T[i] = tg;
+                eta[i] = G.gezeitHubStufe(
+                    G.gezeitStufe(tagH * (t0 + tg), mond[j] + (mond[j + 1] - mond[j]) * f, hafen)
+                );
+            }
+            const fS = (2 * tagH) / 24,
+                fA = 1 / k.K.heim.system.mond.P;
+            // der Rest der Anpassung c + Σ a·cos + b·sin (M2 bei fM, S2 bei fS, N2 bei fM − fA, L2 bei fM + fA) — die Normalgleichungen
+            // 9 × 9, Gauß mit Pivot
+            const S = Array.from({ length: 9 }, () => new Float64Array(10)),
+                v = new Float64Array(9);
+            const rest = (fM) => {
+                for (const z of S) z.fill(0);
+                const fr = [fM, fS, fM - fA, fM + fA];
+                let yy = 0;
+                for (let i = 0; i < n; i++) {
+                    v[0] = 1;
+                    for (let q = 0; q < 4; q++) {
+                        const a = 2 * Math.PI * fr[q] * T[i];
+                        [v[1 + 2 * q], v[2 + 2 * q]] = [Math.cos(a), Math.sin(a)];
+                    }
+                    for (let p = 0; p < 9; p++) {
+                        S[p][9] += v[p] * eta[i];
+                        for (let q = 0; q < 9; q++) S[p][q] += v[p] * v[q];
+                    }
+                    yy += eta[i] * eta[i];
+                }
+                const y = S.map((r) => r[9]);
+                for (let c = 0; c < 9; c++) {
+                    let p = c;
+                    for (let r = c + 1; r < 9; r++) if (Math.abs(S[r][c]) > Math.abs(S[p][c])) p = r;
+                    [S[c], S[p]] = [S[p], S[c]];
+                    for (let r = 0; r < 9; r++)
+                        if (r !== c) {
+                            const f = S[r][c] / S[c][c];
+                            for (let q = c; q < 10; q++) S[r][q] -= f * S[c][q];
+                        }
+                }
+                let fit = 0;
+                for (let p = 0; p < 9; p++) fit += (S[p][9] / S[p][p]) * y[p];
+                return yy - fit;
+            };
+            // das Band der halbtägigen Mondtide (0,925–0,995 × f_S2: der Mondtag 12,06–12,97 h) in Schritten von 0,002 × f_S2, dann
+            // zweimal die Parabel (am Schritt, dann am Viertel)
+            let [bf, br] = [NaN, Infinity];
+            for (let q = 0.925; q <= 0.995; q += 0.002) {
+                const r = rest(q * fS);
+                if (r < br) [bf, br] = [q * fS, r];
+                yield;
+            }
+            let fM = bf;
+            for (const h of [0.002 * fS, 0.0005 * fS]) {
+                const [ra, rm, rb] = [rest(fM - h), rest(fM), rest(fM + h)];
+                fM += (h * (ra - rb)) / (2 * (ra - 2 * rm + rb));
+                yield;
+            }
+            const P = 1 / (fS - fM),
+                SOLL = 29.530589 / 2;
+            let [lo, hi] = [Infinity, -Infinity];
+            for (let i = 0; i < n; i++) [lo, hi] = [Math.min(lo, eta[i]), Math.max(hi, eta[i])];
+            self._sprosse("planet.wasser.gezeiten", 2, [{ ...wort, wert: (100 * Math.abs(P - SOLL)) / SOLL }], "", { saat: k.saat, taktTage: Math.round(P * 1000) / 1000, sollTage: SOLL, mondtagH: Math.round(((2 * tagH) / fM) * 1000) / 1000, tage: N, abTag: Math.round(t0 * 100) / 100, hubM: [lo, hi] }, "welt"); // prettier-ignore
+        })();
+    }
+
+    // DIE BLÜTE WANDERT MIT DER BREITE (Karte 2 planet.kopplung.bahn-klima S4, „Blühzeit verschiebt sich ~4 d je Breitengrad ±1 d;
+    // Laichtakt mit der Mondphase, 100 Saaten“): das bioklimatische Gesetz (Hopkins 1918, „Periodical events and natural law as guides
+    // to agricultural research“, Monthly Weather Review Suppl. 9: die Frühlings-Ereignisse kommen je Breitengrad polwärts 4 Tage
+    // später). Gelesen wird die Blüte, die die Welt zeichnet: die Grünland-Temperatursumme ihres Orts (`_laubJahr`, dieselbe Welle
+    // `_temperaturFeld` am Meer, phyto-core `gruenSumme`) erreicht die Schwelle der Birken-Blüte (`phaenoArt`, DWD 108,9 d) — der Tag
+    // im Kalender des Planeten (Tage seit der Mitte des Winters, Phase 0,875), an dem `bluehImJahr` sich öffnet. Je Ort (Heimat oder
+    // Reise-Teil, die Breite aus dem Anker der Sonne `_sonnenAnker`) merkt der Wirt Breite und Tag (`_bluehBreiten`, über jeden
+    // Wechsel der Welt); die Steigung Tag über |Breite| (kleinste Quadrate, ab zwei Orten mit ≥ 0,5° Abstand) ist das Maß. Den Laich
+    // an der Mondphase trägt kein Gesetz: sein Wort steht ohne Zahl (tetrapoda-core: kein Tier laicht nach dem Mond).
+    _bluehBreiteSprosse() {
+        const A = this._sonnenAnker;
+        if (!A) return; // der Anker antwortet noch nicht: die Breite der Welt ist ungelesen
+        const L = this._gelaende();
+        const ort = String(AnazhRealm._saatJe(this)) + ":" + (L.ort.marke || "heim");
+        const B = this._wirtSammler("_bluehBreiten", () => new Map());
+        const schl = ort + "|" + A.breite;
+        if (this._bluehBreiteSchl === schl) return;
+        this._bluehBreiteSchl = schl;
+        const P = globalThis.__phytoCore;
+        const st = this.state;
+        const F = this._temperaturFeld(Number.isFinite(st.waterLevel) ? st.waterLevel : 0, 0);
+        const welle = { mittel: F.mittel, amp: F.jahr.amp, gipfel: F.jahr.gipfel, spaet: F.jahr.spaet };
+        const jt = L.ort.klimaHeute.jahrTage;
+        const Fb = P.phaenoArt("baum_birke")[1];
+        let tag = null;
+        for (let d = 0; d <= jt / 2; d++) {
+            const g = P.gruenSumme(welle, 0.875 + d / jt, jt, 0.375, 0.875);
+            if (P.bluehImJahr(P.WIND_ZAHLEN, g, Fb) > 0) {
+                tag = d;
+                break;
+            }
+        }
+        B.set(ort, { breiteGrad: Math.abs((A.breite * 180) / Math.PI), tag });
+        const pk = [...B.values()].filter((p) => p.tag !== null);
+        const mx = pk.reduce((s, p) => s + p.breiteGrad, 0) / (pk.length || 1);
+        const my = pk.reduce((s, p) => s + p.tag, 0) / (pk.length || 1);
+        const sxx = pk.reduce((s, p) => s + (p.breiteGrad - mx) ** 2, 0);
+        const spann = pk.length
+            ? Math.max(...pk.map((p) => p.breiteGrad)) - Math.min(...pk.map((p) => p.breiteGrad))
+            : 0;
+        const steig = pk.length >= 2 && spann >= 0.5 ? pk.reduce((s, p) => s + (p.breiteGrad - mx) * (p.tag - my), 0) / sxx : null; // prettier-ignore
+        this._sprosse("planet.kopplung.bahn-klima", 4, [{ wort: "bluehzeit_verschiebt_sich_breitengrad_abw_d", wert: steig === null ? null : Math.abs(steig - 4), richtung: "≤", soll: 1, einheit: "d" }, { wort: "laich_mondphase_rayleigh_p", wert: null, richtung: "≤", soll: 0.05, einheit: "zahl" }], ort, { tageJeGrad: steig, orte: [...B].map(([o, p]) => o + " " + p.breiteGrad.toFixed(1) + "° Tag " + p.tag), art: "baum_birke", laich: "kein Gesetz bindet das Laichen an die Mondphase (tetrapoda-core.js)" }); // prettier-ignore
+    }
+
     // DER ANKER DES JAHRS (`_saisonAnker`, feld.K2#2): Phase und Welt-Uhr, gesetzt vom Wort des Spielers (`setSeason`, zur Tat-Uhr
     // seines Akts), vom Laden eines Stands (sein Anker `saisonAnker`, das Paar reist im Stand), vom Weiterlaufen eines angehaltenen
     // Jahrs (null) und von jedem anderen Schreiber der Phase. Ohne Anker steht die Welt an dem ihrer GEBURT — ihre Phase zur Welt-Uhr
