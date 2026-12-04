@@ -413,6 +413,16 @@ function leiter(def) {
         // den Richter, steht das beim Namen — der Satz „Gesetz-Wort ohne Richter-Maß: …“ (k2-mensch.js `gesetzOhne`, dieselbe Form)
         if (d.gesetzOhne != null && !(typeof d.gesetzOhne === "string" && /^Gesetz-Wort ohne Richter-Maß: .{8,}/.test(d.gesetzOhne)))
             throw new Error(def.leiter + " S" + nr + ": gesetzOhne ist der Satz „Gesetz-Wort ohne Richter-Maß: …“");
+        // DIE ABBILDUNG AUF DAS GESETZ (Schnitt 4, Koordinator 4.12. 12:40; k2-mensch.js `gesetz`, dieselbe Form): { <Wort des Gesetzes>:
+        // <Soll-Wort der Sprosse> | "umfang" } — der Lauf liest die Zeile (`_sprossenStand`) und meldet ihre Zahlen; die Tafel (punkte.cjs
+        // tafelUrteil) vergleicht nur diese Wörter. Mehrere Wörter auf EIN Soll ≤ (≥) tragen ihr Maximum (Minimum): jedes hält, wenn es hält
+        if (d.gesetz != null) {
+            const e = typeof d.gesetz === "object" ? Object.entries(d.gesetz) : [];
+            if (!e.length || d.auge || d.gesetzOhne != null) throw new Error(def.leiter + " S" + nr + ": gesetz ist { <Wort des Gesetzes>: <Soll-Wort> | \"umfang\" }, ohne Auge und ohne gesetzOhne");
+            for (const [w, k] of e)
+                if (k === "umfang" ? !d.umfang : !soll.some((z) => z.wort === k)) throw new Error(def.leiter + " S" + nr + ": gesetz " + w + " → " + k + " — kein solches Soll" + (k === "umfang" ? " (die Sprosse trägt keinen Umfang)" : ""));
+            if (e.filter(([, k]) => k === "umfang").length > 1) throw new Error(def.leiter + " S" + nr + ": gesetz bildet zwei Wörter auf den Umfang ab");
+        }
         if (d.nichtGebaut && (d.auge || d.geraete)) throw new Error(def.leiter + " S" + nr + ": nichtGebaut neben Auge oder Geräten — der Befund „nicht gebaut“ urteilt eine Zahl-Sprosse");
         if (d.geraete && (d.auge || !soll.some((z) => z.wort === d.geraete)))
             throw new Error(def.leiter + " S" + nr + ": geraete „" + d.geraete + "“ ohne Soll desselben Worts (oder neben einem Auge) — die Sprosse zweier Geräte urteilt an ihrem Soll in buche-2");
@@ -461,6 +471,8 @@ function leiter(def) {
         // DIE TAFEL-ZEILE (der Vertrag aller k2-Register, punkte.cjs k2TafelZeile): „gleich“, oder „fehlt“, wo ein Auge am Gerät urteilt
 // — die Klasse der Auge-Sprosse aus auge-klasse.cjs (ZAHL mit Soll „gleich“, PANEL und KORPUS „fehlt“ beim Namen)
         Object.defineProperty(st, "tafel", { enumerable: false, value: S.auge ? AUGE.tafel(S.leiter, S.nr, S.zahl) : { richter: "gleich" } });
+        // die Wörter des Gesetzes, die die Station liest (punkte.cjs gesetzAbbildung) — nie im Abdruck
+        Object.defineProperty(st, "gesetzWoerter", { enumerable: false, value: def.sprossen[S.nr].gesetz ? Object.keys(def.sprossen[S.nr].gesetz) : null });
         return st;
     });
 }

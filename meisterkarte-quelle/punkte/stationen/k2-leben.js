@@ -2004,6 +2004,10 @@ L.perspektive("tiere", (() => {
                         zeuge: zeugeWelt(5, true),
                         taeter: "stamm/kreatur-leben.js spawnCreatureAt / die Pools der Luft und des Wassers (stamm/kreatur-fauna.js)",
                         unklar: "1 h Spielgang passt in keinen Deckel ≤ 60 s: die Probe fährt 3 Biome × 40 Takte × 8 Blicke und urteilt die Stunde streng (ROT bis ein Zeitraffer des Gangs sie trägt).",
+                        // Schnitt 4: das Gesetz (stamm/kreatur-fauna.js:939 `_artenImBild`) nennt „arten im bild“ und „biome“ — die Wörter des
+                        // Richters —, doch die Stunde und die Klassen-Maske nur als Bedingung seines Sprechens, nicht als Maß; sein Soll steht als
+                        // Name (A.arten, A.biome — ARTEN_IM_BILD), nicht als Zahl
+                        gesetzOhne: "Gesetz-Wort ohne Richter-Maß: das Gesetz nennt arten im bild und biome — es fehlen spielstunden (Spielgang 1 h) und min_px (Klassen-Maske ≥ 200 px) als Maß, und sein Soll steht als Name A.arten, A.biome statt als Zahl",
                         gruen: gut({ arten: 6, minPx: 200, spielStunden: 1, biome: 3 }, 120, { biome: 3 }),
                         attrappen: atr({ arten: 6, minPx: 200, spielStunden: 1, biome: 3 }, 120, true),
                     },

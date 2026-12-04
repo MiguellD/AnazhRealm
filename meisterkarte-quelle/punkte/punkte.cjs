@@ -5085,7 +5085,11 @@ function gesetzSoll(leiter, n, sha) {
         for (let m; (m = ruf.exec(text)); ) {
             let tiefe = 1, i = m.index + m[0].length;
             for (; i < text.length && tiefe; i++) tiefe += text[i] === "[" ? 1 : text[i] === "]" ? -1 : 0;
-            const liste = text.slice(m.index + m[0].length, i - 1), zeile = text.slice(0, m.index).split("\n").length;
+            // DIE AUSGEROLLTE REIHE (Schnitt 4, erleben.bild.kamera S1): `...["a", "b"].map((k) => ({ wort: "luecke " + k + " %", … }))` nennt
+            // je Glied ein Wort — ausgerollt, ehe die Wörter gelesen werden (sonst stünde „luecke “ als ein Wort)
+            const liste = text.slice(m.index + m[0].length, i - 1).replace(/\.\.\.\s*\[([^\]]*)\]\.map\(\(?\s*(\w+)\s*\)?\s*=>\s*\(\{([^{}]*)\}\)\)/g, (_, glieder, v, rumpf) =>
+                    [...glieder.matchAll(/["'`]([^"'`]*)["'`]/g)].map((g) => "{" + rumpf.replace(new RegExp("[\"'`]\\s*\\+\\s*" + v + "\\s*\\+\\s*[\"'`]", "g"), g[1]) + "}").join(", ")), // prettier-ignore
+                zeile = text.slice(0, m.index).split("\n").length;
             wo.add(datei + ":" + zeile);
             for (const e of liste.match(/\{[^{}]*\}/g) || []) {
                 const w = /wort:\s*["'`]([^"'`]+)["'`]/.exec(e), r = /richtung:\s*["'`]([≤≥])["'`]/.exec(e), s = /soll:\s*(-?[\d.]+)\s*[,}]/.exec(e);
@@ -11147,7 +11151,7 @@ if (require.main === module) {
     });
 }
 
-module.exports = { liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
+module.exports = { gesetzSoll, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
     frischUrteil, stempelDateien, stempelDiff, r6Quelle, beruehrt, konsumFalten, konsumVon, konsumTreffer, skriptVon, skriptZeilen, r6Zaehlung, linsenVon, ladeGeprueft, ladeMessungen, spielRepo, voll, git, schluessel, geraeteVon, hilfeText,
     griffeVon, toteAnker, ankerLeser, acornVon, seitenBindungen,
     // DER STROM für die Probe der Sitzung (require(process.env.PUNKTE_MASCHINE)): EIN Zapfen, EINE Marke, EIN Leser, der Ruf mit Frist

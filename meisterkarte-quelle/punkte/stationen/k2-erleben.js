@@ -4512,6 +4512,11 @@ const LANDMARKE_AN = async (r, T, a) => {
                 1: {
                     soll: [{ wort: "luecke_pct", richtung: "≤", wert: 2, wortlaut: "20 Standbilder aus freier Lage: Bild ganz (Lücke ≤ 2 %)" }],
                     umfang: { verlangt: 20, einheit: "Standbilder aus freier Lage", wortlaut: "20 Standbilder aus freier Lage", feld: "richter" },
+                    // DIE NAHT (Schnitt 4): das Gesetz des Standbilds (stamm/koerper-bewegung.js `_standbildNehmen`) zählt die freien Bilder der
+                    // letzten 20 und je Klasse die Lücke im schlechtesten — die Station liest seine Zeile; „sichten“, „leere standbilder“ und
+                    // „orte ohne leute“ misst der Richter nicht (die Tafel nennt sie „nicht verglichen“). „Schärfe und Licht wie im Spiel“
+                    // misst weder die Station noch das Gesetz
+                    gesetz: { standbilder: "umfang", "luecke menschen %": "luecke_pct", "luecke wagen %": "luecke_pct", "luecke haeuser %": "luecke_pct", "luecke baeume %": "luecke_pct", "luecke wasser %": "luecke_pct", "luecke ware %": "luecke_pct" },
                 },
                 2: {
                     soll: [
@@ -4568,7 +4573,15 @@ const LANDMARKE_AN = async (r, T, a) => {
                 await L.je(1, async () => {
                     if (!z.genommen.includes("frei"))
                         return L.umfang(1, z.genommen.filter((m) => m === "frei").length, "keine freie Kamera des Spielers: " + modi + "; die Kamera-Führung (kameraFuehren, stamm/dirigent-kern.js:1232) setzt nur ein Studio, kein Standbild der Welt");
-                    L.leser(1, "Lücke im Standbild aus freier Lage: kein Leser (scripts/werkbank.cjs:2110 /bild zählt keine Lücke)");
+                    // S1 LIEST DAS GESETZ (Schnitt 4): die Zeile „erleben.bild.kamera S1“ (stamm/koerper-bewegung.js `_standbildNehmen`, je
+                    // Standbild der Welt); schweigt sie — kein Standbild in dieser Welt —, bleibt S1 UNGEMESSEN beim Namen
+                    const g = await L.ev("const e = r._sprossenStand && r._sprossenStand.get(\"erleben.bild.kamera S1\"); return e ? { masse: e.masse, wo: e.wo } : null;", 20);
+                    if (!g) throw new Error("das Gesetz schweigt: erleben.bild.kamera S1 — kein Standbild in dieser Welt (stamm/koerper-bewegung.js _standbildNehmen)");
+                    const w = (x) => (g.masse.find((m) => m.wort === x) || {}).wert;
+                    const lu = ["menschen", "wagen", "haeuser", "baeume", "wasser", "ware"].map((k) => w("luecke " + k + " %"));
+                    const n = w("standbilder");
+                    L.gemessen(1, { luecke_pct: lu.every((x) => typeof x === "number") ? Math.max(...lu) : null }, { erzeugt: n, welt: { gezaehlt: n },
+                        beleg: "Gesetz: " + g.masse.map((m) => m.wort + " " + m.wert).join(", ") + " · nicht verglichen: sichten, leere standbilder, orte ohne leute" }); // prettier-ignore
                 });
                 await L.je(2, async () => L.leser(2, "Umfang nicht erzeugbar (der Umfang „Foto“ trägt keine Zahl): kein Foto mit Brennweite, Blende, Belichtungszeit — " + modi + "; keine Schärfentiefe im Bild"));
                 await L.je(3, async () =>

@@ -820,7 +820,10 @@ module.exports = (F) => [
         sprossen: {
             2: { umfang: { soll: 30, wort: "Geschosse des höchsten Turms" }, masse: [{ key: "hoeheM", wort: "höchstes Gebäude m", soll: 100, richtung: "≥" }] },
             3: { umfang: { soll: 400, wort: "m Höhe (Supertall)" }, masse: [{ key: "unruhe", wort: "Pixel-Unruhe im Anflug 10 km bis zum Fuß", soll: 0.01, richtung: "≤" }], erwartet: "nicht", fehlt: "ein Gebäude ≥ 400 m" },
-            4: { umfang: { soll: 2, wort: "begehbare Ebenen" }, masse: [{ key: "ebenenBewohnt", wort: "Ebenen mit Bewohnern", soll: 2, richtung: "≥" }], erwartet: "nicht", fehlt: "eine zweite begehbare Ebene" },
+            4: { umfang: { soll: 2, wort: "begehbare Ebenen" }, masse: [{ key: "ebenenBewohnt", wort: "Ebenen mit Bewohnern", soll: 2, richtung: "≥" }], erwartet: "nicht", fehlt: "eine zweite begehbare Ebene",
+                // Schnitt 4: das Gesetz (stamm/siedlung-ort.js:4618 `_ortSprossen`) nennt nur den Umfang „begehbare Ebenen“; die Leiter steht dort als
+                // Name `L`, nicht als Text (gesetzSoll findet den Ruf nicht)
+                gesetzOhne: "Gesetz-Wort ohne Richter-Maß: das Gesetz nennt „begehbare Ebenen“ (den Umfang) — es fehlt ebenen_bewohnt (Bewohner auf beiden Ebenen) und ohne_ladeschirm (−1 → +1 ohne Ladeschirm)" },
             5: { auge: { pose: "Gang zwischen den Türmen", vorbild: "Fotos der Kowloon Walled City (Gänge, Höfe, Licht von oben): Bildpaar-2AFC ≤ 70 %" }, erwartet: "nicht", fehlt: "≥ 5 Schichten, 10 000 Bewohner je ha" },
             6: { umfang: { soll: 1000, wort: "m Höhe der Struktur (Arkologie)" }, masse: [{ key: "bewohner", wort: "Bewohner der Struktur", soll: 1e6, richtung: "≥" }], erwartet: "nicht", fehlt: "eine Struktur ≥ 1 km" },
             7: { umfang: { soll: 10, wort: "durchgehend begehbare Schichten" }, masse: [{ key: "flaecheKm2", wort: "Fläche der Stadtschalen km²", soll: 100, richtung: "≥" }], erwartet: "nicht", fehlt: "10 Schichten" },
