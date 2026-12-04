@@ -5567,10 +5567,10 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 69,
+    "heute": 70,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 11.7,
+    "anteilHeute": 11.8,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -7915,7 +7915,7 @@
        "richter": "Straße → Orbit ohne Ladeschirm; Bewohner auf ≥ 5 Höhen-Dekaden"
       }
      ],
-     "heute": 1,
+     "heute": 2,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "höchster Typ hochhaus mit 7 Geschossen (fachwerk-core.js:1987); keine zweite Ebene, keine Arkologie (Grep 0) — KARTE: 0 — Beleg ist ein Code-Zitat (R2).",
@@ -20101,7 +20101,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 187,
+  "heute": 188,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
@@ -20116,7 +20116,7 @@
   },
   "gliederLeitern": 9,
   "beide": 80,
-  "nachwache": 107
+  "nachwache": 108
  },
  "zusammengelegt": [
   {
