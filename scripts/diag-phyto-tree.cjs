@@ -615,6 +615,7 @@ const waldSchnee = (x, z, y) => G.schnee(state, y, x, z, 0);
 const waldStufe = (x, z, y) => G.waldStufe(state, y, x, z);
 const waldOrt = (x, z) => self.__phytoCore.forestOrtAbstand(state.orte, x, z);
 const ortFrei = () => true;
+const waldOrte = () => state.orte;
 const landWaterLevelAt = () => state.waterLevel;
 const feuchteAt = (x, z, sy) => Math.max(0, Math.min(1, 0.55 - (sy - state.waterLevel) / 400));
 const law = (x, z) => G.hoehe(state, x, z, false);
@@ -674,7 +675,7 @@ self.postMessage = (m) => (self.__post = m);
             }
         const arten = {};
         for (const sp of Object.keys(vm.runInContext("F.crown", sb))) arten[sp] = { h: 28, ansatz: 0.45, nadel: /tanne|kiefer|mammut/.test(sp) }; // prettier-ignore
-        sb.__msg = { ax: 0, az: 9216, augen: [2, 25, 60, 120], dVon: 384, dBis: 6000, azN: 64, marsch: 1.05, hMax: 45, tiefeM: 48, saumM: 2, seedInt, stand: "s", extras: [], arten, azVon: 0, azBis: Math.PI / 8 }; // prettier-ignore
+        sb.__msg = { ax: 0, az: 9216, augeY: 200, dVon: 384, dBis: 6000, azN: 64, marsch: 1.05, hMax: 45, tiefeM: 48, saumM: 2, seedInt, stand: "s", extras: [], arten, azVon: 0, azBis: Math.PI / 8 }; // prettier-ignore
         const bytes = () => Array.from(new Uint8Array(vm.runInContext("kammKrone(__msg)", sb).antwort.baeume.buffer)).join(",");
         const kalt = bytes();
         const warm = bytes();
