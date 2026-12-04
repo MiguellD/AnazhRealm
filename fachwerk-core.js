@@ -4867,6 +4867,19 @@
     // DAS RAUM-LICHT JE KÖRPER (die EINE Formel `raumLicht`, je Körper mit Decke einmal) und sein Leser am Ort: der Körper, in
     // dessen Grundriss der Ort liegt (unter zwei Decken trägt die hellere, wie im Wirt). Ein Bau ohne Körper mit Decke wirft.
     // das Raum-Datum eines Baus, der es noch nicht trägt (das Dorf des Labors): aus seinem Mass-Bau, einmal
+    // die Fenster und das Raum-Datum der Hülle eines Baus, der sie nicht trägt (die Shell des Labors, die LOD-Sonde): aus SEINEM
+    // Mass-Bau wie `massBau` (EIN Bau für beide), einmal — die L2 des Labors legt so dasselbe Glas wie der Vertrags-Pfad (Split-Parität)
+    function _huelleDatum(B) {
+        if (!B.fenster || !B.raum) {
+            var mb = stapelBau(Object.assign({}, B.p, { nur: MASSNUR, __nurMass: true }), LOD1F);
+            if (!B.fenster) B.fenster = fensterVon(mb);
+            if (!B.raum) B.raum = raumVon(mb, B.p && B.p.col);
+            mb.g.traverse(function (o) {
+                if (o.geometry) o.geometry.dispose();
+            });
+        }
+        return B;
+    }
     function _raumDatum(B) {
         return B.raum || (B.raum = raumVon(stapelBau(Object.assign({}, B.p, { nur: MASSNUR, __nurMass: true }), LOD1F), B.p && B.p.col));
     }
@@ -5802,7 +5815,7 @@
     // DIE FENSTER DER L2 SIND DIE DER HÜLLE (Fenster-Splitter, nacht): der Destillat-Bau (DESTNUR: giebel, anbau aus) kennt die Fenster
     // im Giebel und im Anbau nicht — die Zeile der Hülle (`fensterZeile(B.raum)`, der Mass-Bau) trägt sie, ihr Fleck lag auf dem Giebel
     // ohne Scheibe. Die L2 legt die Fenster des Mass-Baus samt Gaube und Stufe (`fensterDerHuelle`); die Turm-L1 bleibt bei ihrem Bau
-    if(stufe===2||turm){ marken=lod2Koerper(B, geoms); fensterFern(stufe===2&&B.fenster?fensterDerHuelle(B):fensterVon(st), B, geoms, st); }
+    if(stufe===2||turm){ marken=lod2Koerper(B, geoms); fensterFern(stufe===2?fensterDerHuelle(_huelleDatum(B)):fensterVon(st), B, geoms, st); }
     st.g.traverse(o=>{ if(o.geometry)o.geometry.dispose(); }); }
   if(marken) tonUebertrag(geoms, B, marken);                                                 // jede Körper-Stufe (die 2, die Turm-1): ihr Körper trägt je Teil den Stoff seines Solls
   B.frag=geoms; B.fragStufe=stufe; return B.frag; }
