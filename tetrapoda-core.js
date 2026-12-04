@@ -3294,6 +3294,10 @@
         schwebM: [0.06, 0.2],
         schwebHz: [0.6, 1.4],
         hoeheM: 0.12,
+        // DAS SAFTMAL (erleben.kopplung.wahrnehmung#3): eine Blüte ohne Mal, das die Biene sieht (phyto-core `bluetenSaftmal`),
+        // findet ihr Gast seltener — der Besuch fällt um saftmalAus (Band: Koski & Ashman 2014 Funct. Ecol. 28:868, Horth et al.
+        // 2014 — ohne UV-Mal weniger Besuch; die Zahl nennt „wetter“ in 15d7be3a)
+        saftmalAus: 0.35,
         leib: Object.freeze({ groesse: [0.016, 0.014, 0.022], farbe: 0x3a2e14 }),
     });
     // sonne = sin der Sonnenhöhe, regen 0..1, windMs der Wind am Ort (m/s). Liefert die Aktivität (0..1).
@@ -3317,14 +3321,16 @@
     // Liefert die Zahl ihrer Gäste im Fenster (0..gaeste, geschichtet: ⌊gaeste · p + u⌋ mit dem Wurf u des Fensters — der Kopf
     // trägt im Mittel genau gaeste · p, nie drei unabhängige Zufälle) und schreibt out.tp, die Phase im Fenster (s, ≥ 0).
     // leben (optional, 0..1) = das Leben des Orts (`auraAt.lebendig` des Wirts): der Nektar fließt nach der Kraft der Pflanze — ohne es
-    // (undefined) gilt 1, byte-alt
-    function bestaeuberBesuch(h, t, aktiv, feuchte, B, out, leben) {
+    // (undefined) gilt 1, byte-alt. saftmal (optional, 0..1) = trägt die Blüte ein Mal, das die Biene sieht: ohne es fällt der
+    // Besuch um saftmalAus — ohne Wort (undefined) gilt 1, byte-alt
+    function bestaeuberBesuch(h, t, aktiv, feuchte, B, out, leben, saftmal) {
         var F = B.fensterS,
             ph = vogelWurf(h, 0, 0, 0) * F,
             k = Math.floor((t + ph) / F);
         var f = feuchte > 0 ? (feuchte < 1 ? feuchte : 1) : 0;
         var l = leben === undefined ? 1 : leben > 0 ? (leben < 1 ? leben : 1) : 0;
-        var p = B.besuch * aktiv * (B.nektarBasis + (1 - B.nektarBasis) * f) * l;
+        var s = saftmal === undefined ? 1 : saftmal > 0 ? (saftmal < 1 ? saftmal : 1) : 0;
+        var p = B.besuch * aktiv * (B.nektarBasis + (1 - B.nektarBasis) * f) * l * (1 - B.saftmalAus * (1 - s));
         out.tp = t + ph - k * F;
         return Math.min(B.gaeste, Math.floor(B.gaeste * p + vogelWurf(h, k, 1, 1)));
     }

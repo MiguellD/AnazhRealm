@@ -2160,6 +2160,8 @@ function werkbankRuf(port, weg, nutzlast, signal) {
             r.on("data", (c) => (d += c));
             r.on("end", () => {
                 ende();
+                // KEIN RUF ENDET MIT 0 BYTE (die Tür B): eine leere Antwort ist ein Fehler beim Namen, nie ein stilles `{ roh: "" }`
+                if (!d) return rej(new Error(`${weg}: die Werkbank :${port} schloss ohne Antwort (0 byte, Status ${r.statusCode}) — der Akt endete ohne Ergebnis und ohne Grund`)); // prettier-ignore
                 try {
                     res(JSON.parse(d));
                 } catch {
