@@ -1699,7 +1699,9 @@ function feldwegQuertUrteil(FC) {
 function flurUrteil(FC, Gb) {
     const hoeheAt = (x, z) => (x >= 0 ? x * 0.02 : x > -120 ? -x * 0.3 : 36 + (-x - 120) * 0.6) + z * 0.01;
     const hang = (x, z) => Math.hypot(x >= 0 ? 0.02 : x > -120 ? 0.3 : 0.6, 0.01);
-    const wasserAt = (x, z) => z > 150;
+    // der Teich der Bühne: rund (110 m) neben dem Dorf — bis zum Land des Siedlungs-Kerns (`siedlungsLand` 1,64 km², das Soll
+    // 7 Höfe × 7,5 ha) stand hier ein Meer ab z = 150 m, und die flache Hälfte trug das Soll nie (0,48 von 0,525 km²)
+    const wasserAt = (x, z) => Math.hypot(x - 200, z - 260) < 110;
     const ctx = {
         hoeheAt,
         wasserAt,

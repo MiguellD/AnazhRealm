@@ -16486,7 +16486,7 @@
     // das ein Ort um sich legt — eine GEWANNFLUR. Bis hier malte das Layout 1–2 Äcker je Ende eines Feldwegs (12–21 × 8–15 m):
     // das Dorf trug 0,00034 km² Feld (flur S2 „Umfang nicht erzeugbar“). Das Gesetz:
     //   SOLL     so viel Acker, wie die Höfe brauchen (je Hof die Hufe `hufeM2`), höchstens der Anteil des Ackers am Land, das
-    //            das Siedlungs-Gesetz dem Ort lässt (stadt-core SIEDLUNG: eine Zelle von `cellM`² je `rarity` Zellen) — die
+    //            das Siedlungs-Gesetz dem Ort lässt (stadt-core `siedlungsLand`: das Feld eines Dorfs, 40 Menschen/km²) — die
     //            Gemarkung als Funktion der Dichte der Orte, kein Nachbar wird gefragt
     //   GEWANN   das Land um den Ort liegt in Blöcken (Gewannen) eines gedrehten Rasters, je Spalte und Zeile die Länge eines
     //            Streifens (lognormal, `laengeM`); im Gewann liegen die Streifen parallel, Nachbar-Gewanne quer zueinander (das
@@ -16578,7 +16578,9 @@
         var hoefe = 0;
         for (var si = 0; si < slots.length; si++) if (slots[si] && F.hofRollen.indexOf(slots[si].rolle) >= 0) hoefe++;
         var SG = stadtKern().SIEDLUNG;
-        var landM2 = SG.cellM * SG.cellM * SG.rarity;
+        // das Land je Ort ist das EINE Gesetz des Siedlungs-Kerns (`siedlungsLand`: das Feld eines Dorfs bei 40 Menschen/km²,
+        // McEvedy & Jones 1978) — bis hier `cellM`² · `rarity` (0,13 km², 7,6 Orte/km²): die Flur je Ort 0,046 km² für 6–7 Höfe
+        var landM2 = stadtKern().siedlungsLand(SG);
         var sollM2 = Math.min(hoefe * F.hufeM2, F.anteilAcker * landM2);
         var mass = {
             hoefe: hoefe,
