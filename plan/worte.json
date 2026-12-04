@@ -53,18 +53,11 @@
      "aus": "≥ 80 %"
     },
     {
-     "wort": "gipfel_km",
-     "richtung": "≥",
-     "soll": 2,
-     "einheit": "Erd-km",
-     "aus": "> 2 km"
-    },
-    {
      "wort": "konvergenz_pct",
      "richtung": "≥",
      "soll": 90,
      "einheit": "%",
-     "aus": "≥ 90 %"
+     "aus": "Gipfel > 2 km an Konvergenz ≥ 90 %"
     }
    ]
   },
@@ -794,11 +787,11 @@
      "aus": "0,5–0,6"
     },
     {
-     "wort": "flug_durch_schnitt_bild_ms",
-     "richtung": "≥",
+     "wort": "flug_schnitt_bildluecke_max_ms",
+     "richtung": "≤",
      "soll": 100,
      "einheit": "ms",
-     "aus": "> 100 ms"
+     "aus": "Flug durch den Schnitt ohne Bild > 100 ms"
     }
    ]
   },
@@ -1530,18 +1523,11 @@
    "richter": "H > 2·Hs in 1 h gegen Rayleigh ±50 %; Tsunami-Laufzeit über 1 000 km ±10 %",
    "woerter": [
     {
-     "wort": "h",
-     "richtung": "≥",
-     "soll": 2,
-     "einheit": "zahl",
-     "aus": "> 2"
-    },
-    {
      "wort": "hs_rayleigh_abw_pct",
      "richtung": "≤",
      "soll": 50,
      "einheit": "%",
-     "aus": "±50 %"
+     "aus": "H > 2·Hs in 1 h gegen Rayleigh ±50 %"
     },
     {
      "wort": "tsunami_laufzeit_ueber_abw_pct",
@@ -14174,18 +14160,11 @@
    "richter": "130 s Zeitraffer: Bildsprünge ohne Ursache = 0 (Sprung heißt Luma > 5 % oder Lage > 1 % zwischen zwei Bildern); Anfang und Ende blind in der richtigen Folge ≥ 95 %",
    "woerter": [
     {
-     "wort": "sprung_heisst_luma_pct",
-     "richtung": "≥",
-     "soll": 5,
-     "einheit": "%",
-     "aus": "> 5 %"
-    },
-    {
-     "wort": "lage_pct",
-     "richtung": "≥",
-     "soll": 1,
-     "einheit": "%",
-     "aus": "> 1 %"
+     "wort": "bildspruenge_ohne_ursache",
+     "richtung": "≤",
+     "soll": 0,
+     "einheit": "zahl",
+     "aus": "Bildsprünge ohne Ursache = 0 (Sprung heißt Luma > 5 % oder Lage > 1 % zwischen zwei Bildern)"
     }
    ],
    "blind": [
@@ -16132,13 +16111,6 @@
      "aus": "≥ 85 %"
     },
     {
-     "wort": "ausgabebild_brueche_haenger_ms",
-     "richtung": "≥",
-     "soll": 100,
-     "einheit": "ms",
-     "aus": "> 100 ms"
-    },
-    {
      "wort": "brueche",
      "richtung": "≤",
      "soll": 0,
@@ -16150,7 +16122,7 @@
      "richtung": "≤",
      "soll": 0,
      "einheit": "zahl",
-     "aus": "0 Hänger"
+     "aus": "0 Hänger > 100 ms"
     }
    ]
   },
@@ -18753,25 +18725,11 @@
    "richter": "200 Zufalls-Kameraposen: Anteil ohne Bruch ≥ 0,9 — Bruch heißt Luma-Sprung > 5 % oder Positionssprung > 1 % zwischen zwei Bildern",
    "woerter": [
     {
-     "wort": "anteil_bruch",
+     "wort": "anteil_ohne_bruch",
      "richtung": "≥",
      "soll": 0.9,
      "einheit": "zahl",
-     "aus": "≥ 0,9"
-    },
-    {
-     "wort": "bruch_heisst_luma_sprung_pct",
-     "richtung": "≥",
-     "soll": 5,
-     "einheit": "%",
-     "aus": "> 5 %"
-    },
-    {
-     "wort": "positionssprung_pct",
-     "richtung": "≥",
-     "soll": 1,
-     "einheit": "%",
-     "aus": "> 1 %"
+     "aus": "Anteil ohne Bruch ≥ 0,9 (Bruch heißt Luma-Sprung > 5 % oder Positionssprung > 1 % zwischen zwei Bildern)"
     }
    ]
   },
@@ -23162,11 +23120,11 @@
    "richter": "Gang 2 km auf einen Hang: Leuchtdichte des Zielfensters springt an keinem Stufenwechsel > 5 %",
    "woerter": [
     {
-     "wort": "zielfensters_springt_keinem_stufenwechsel_pct",
-     "richtung": "≥",
+     "wort": "stufenwechsel_sprung_max_pct",
+     "richtung": "≤",
      "soll": 5,
      "einheit": "%",
-     "aus": "> 5 %"
+     "aus": "an keinem Stufenwechsel > 5 %"
     }
    ]
   },
