@@ -1,0 +1,135 @@
+{
+ "sha": "dfe0f2fee9e976b477707ccd248b11e68b0e9f75",
+ "geraet": "gtx",
+ "zeit": "2026-12-04T02:30:48.492Z",
+ "host": "LAPTOP-4BN3RL0L",
+ "je": {},
+ "ungemessen": {
+  "karte2.mensch.stadt.vertikal#2": {
+   "gruen": false,
+   "zahl": "Messort: /umstellen hochhaus-dach steht nicht nach 474.1 s: DER BAU STEHT NICHT: Messort hochhaus-dach: das Dach bei 213.57 m nach 1800 Takten — die Welt hat nichts mehr offen · dem Weltbild fehlt: 89 Bäume und Bauten wachsen — kein Dach bei 213.57 m (Träger NaN, Struktur false) — kein Urteil, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "Messort: /umstellen hochhaus-dach steht nicht nach 474.1 s: DER BAU STEHT NICHT: Messort hochhaus-dach: das Dach bei 213.57 m nach 1800 Takten — die Welt hat nichts mehr offen · dem Weltbild fehlt: 89 Bäume und Bauten wachsen — kein Dach bei 213.57 m (Träger NaN, Struktur false) — kein Urteil, UNGEMESSEN · der Messort brach in diesem Lauf zum zweiten Mal",
+   "ungemessen": true,
+   "zeit": "2026-12-04T02:30:48.492Z",
+   "abdruck": "1a0bddfa0475",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ },
+ "sitzung": {
+  "start": "2026-12-04T02:14:43.088Z",
+  "ordner": "sitzung-20261204-031443",
+  "port": 7804,
+  "warten": 0.04,
+  "bootS": 9.9,
+  "grundstellungS": [
+   8.3
+  ],
+  "proben": 0,
+  "freigaben": [],
+  "geraet": {
+   "name": "GTX 1060",
+   "adapter": "NVIDIA GeForce GTX 1060",
+   "preis": true
+  },
+  "offen": [
+   "karte2.mensch.stadt.vertikal#2"
+  ],
+  "orte": [
+   {
+    "ort": "hochhaus-dach",
+    "vor": "karte2.mensch.stadt.vertikal#2",
+    "s": 452.9,
+    "fehler": "DER BAU STEHT NICHT: Messort hochhaus-dach: das Dach bei 213.57 m nach 1800 Takten — die Welt hat nichts mehr offen · dem Weltbild fehlt: 89 Bäume und Bauten wachsen — kein Dach bei 213.57 m (Träger N",
+    "nach": "der Tür (die Welt hing)"
+   }
+  ],
+  "wegeTueren": [],
+  "ortBrach": [
+   {
+    "ort": "hochhaus-dach",
+    "probe": "karte2.mensch.stadt.vertikal#2",
+    "vor": "karte2.mensch.stadt.vertikal#2"
+   }
+  ],
+  "messortOffen": [
+   "karte2.mensch.stadt.vertikal#2"
+  ],
+  "ciBlicke": 0,
+  "strom": {
+   "datei": "strom.ndjson",
+   "bilder": 0,
+   "frameP95": null,
+   "taktP95": null,
+   "vramMax": null,
+   "seiten": 2,
+   "marken": 0,
+   "fehler": 0,
+   "verloren": 0,
+   "ortImDeckel": [],
+   "zapfen": 8,
+   "luecken": 43,
+   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
+  },
+  "fahrtS": 463,
+  "grund": "der Messort brach an karte2.mensch.stadt.vertikal#2 — offen: karte2.mensch.stadt.vertikal#2",
+  "minuten": 7.9
+ },
+ "fortsetzung": [
+  {
+   "start": "2026-12-04T02:22:37.184Z",
+   "ordner": "sitzung-20261204-032237",
+   "port": 7804,
+   "warten": 0.11,
+   "bootS": 9.6,
+   "grundstellungS": [
+    9.5
+   ],
+   "proben": 0,
+   "freigaben": [],
+   "geraet": {
+    "name": "GTX 1060",
+    "adapter": "NVIDIA GeForce GTX 1060",
+    "preis": true
+   },
+   "orte": [
+    {
+     "ort": "hochhaus-dach",
+     "vor": "karte2.mensch.stadt.vertikal#2",
+     "s": 474.1,
+     "fehler": "DER BAU STEHT NICHT: Messort hochhaus-dach: das Dach bei 213.57 m nach 1800 Takten — die Welt hat nichts mehr offen · dem Weltbild fehlt: 89 Bäume und Bauten wachsen — kein Dach bei 213.57 m (Träger N",
+     "nach": "der Tür (die Welt hing)"
+    }
+   ],
+   "wegeTueren": [],
+   "ortBrach": [
+    {
+     "ort": "hochhaus-dach",
+     "probe": "karte2.mensch.stadt.vertikal#2",
+     "vor": "karte2.mensch.stadt.vertikal#2"
+    }
+   ],
+   "ciBlicke": 0,
+   "strom": {
+    "datei": "strom.ndjson",
+    "bilder": 0,
+    "frameP95": null,
+    "taktP95": null,
+    "vramMax": null,
+    "seiten": 2,
+    "marken": 0,
+    "fehler": 0,
+    "verloren": 0,
+    "ortImDeckel": [],
+    "zapfen": 8,
+    "luecken": 45,
+    "letzteLuecke": "/eval ohne Antwort binnen 10 s"
+   },
+   "fahrtS": 484,
+   "minuten": 8.25
+  }
+ ]
+}
