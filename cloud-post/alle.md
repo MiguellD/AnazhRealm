@@ -1,3 +1,7 @@
+## 4.12. 02:57 — Zug: MAIN ROT: Mensch-Anatomie (Welle 5 — Hand, Arm, Kopf, Gesicht, Fuß gegen die Anthropometrie) seit 536f2550
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228570); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 02:57 — Zug: MAIN ROT: Haus-Fernkörper (S3 haus - der Werfer jeder Stufe, kein Umriss-Sprung, das Türblatt am Scharnier; Teil von npm run check) seit 536f2550
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228546); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
