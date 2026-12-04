@@ -1,3 +1,7 @@
+## 4.12. 13:10 — Zug: MAIN ROT: Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung) seit 17bceb08
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47322803765, Job 145009636563); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 13:10 — Zug: MAIN ROT: Der Portal-Gestalt-Wechsel (W-A3 — Katalysator-Bogen) seit 17bceb08
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47322803765, Job 145009636563); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
