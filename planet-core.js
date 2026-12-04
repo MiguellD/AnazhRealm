@@ -3877,18 +3877,23 @@
     start[N] = liste.length; const r = { start, liste: Int32Array.from(liste) }; NACHBARN.set(key, r); return r;
   }
   const _ppP = {};
-  // EINE Saat: KS der Höhen (Fuß 16 km) gegen ERDE_HYPS · der größte Zug des Rücken-Netzes (divergente Grenze ≤ 1 Proben-Abstand,
-  // verbunden über Nachbarn ≤ 1,5 Abstände, auch über Transform-Stücke — der Zug der Erde läuft über die Versätze) als Anteil der
-  // Rücken-Proben · Gipfel > 2 km (lokales Maximum unter den Nachbarn) und wie viele davon an der Konvergenz JEMALS stehen
+  // EINE Saat: KS der Höhen (Fuß 16 km) gegen ERDE_HYPS · der größte Zug des Rücken-Netzes als Anteil der Rücken-Proben · Gipfel > 2 km
+  // (lokales Maximum unter den Nachbarn) und wie viele davon an der Konvergenz JEMALS stehen. Die Grenze ist, wo die PLATTE wechselt:
+  // eine Probe liegt an ihr, wenn ein Nachbar (≤ 1,5 Abstände) eine andere Platte trägt — die Grenzen schließen sich so zum Netz
+  // (der größte Zug aller Grenzen 0,96 … 0,98). Bis hier las die Probe ein Band im Abstand `randAbstandKm` ≤ 1 Proben-Abstand, und
+  // schon das Netz ALLER Grenzen zerfiel darin in 77 … 92 Stücke (65 536 Proben): das Raster, nicht das Gesetz. Rücken oder Transform
+  // nach der Art der nächsten Grenze (Bird 2003, PB2002: Transform, wo die Relativbewegung ≤ 20° zur Grenze steht; hier 0,35 ≈ sin 20,5°),
+  // der Zug läuft über die Versätze wie der Zug der Erde.
   function planetPlattenSaat(plan) {
-    const S = planetScheibe(plan, 0), N = PLATTEN.proben, F = fib(N), R = plan.koerper.radiusKm;
-    const abst = Math.sqrt(4 * PI / N), NB = fibNachbarn(N, 1.5 * abst), randKm = abst * R;
-    const h = new Float64Array(N), art = new Int8Array(N), konv = new Float64Array(N);
+    const S = planetScheibe(plan, 0), N = PLATTEN.proben, F = fib(N);
+    const abst = Math.sqrt(4 * PI / N), NB = fibNachbarn(N, 1.5 * abst);
+    const h = new Float64Array(N), art = new Int8Array(N), konv = new Float64Array(N), pl = new Int32Array(N);
     for (let i = 0; i < N; i++) {
       h[i] = planetPunktR(S, F[3 * i], F[3 * i + 1], F[3 * i + 2], 16, _ppP);
-      art[i] = _ppP.randAbstandKm <= randKm ? (_ppP.randArt === RAND_ART.divergent ? 1 : (_ppP.randArt === RAND_ART.transform ? 2 : 0)) : 0;
+      art[i] = _ppP.randArt === RAND_ART.divergent ? 1 : (_ppP.randArt === RAND_ART.transform ? 2 : 0); pl[i] = _ppP.platte;
       konv[i] = konvergenzJemals(_ppP);
     }
+    for (let i = 0; i < N; i++) if (art[i]) { let an = false; for (let q = NB.start[i]; q < NB.start[i + 1] && !an; q++) an = pl[NB.liste[q]] !== pl[i]; if (!an) art[i] = 0; }
     const sortiert = Float64Array.from(h).sort(), E = ERDE_HYPS; let ks = 0;
     for (let k = 0, j = 0; k < E.F.length; k++) { const hm = E.abM + k * E.schrittM; while (j < N && sortiert[j] <= hm) j++; const d = Math.abs(j / N - E.F[k]); if (d > ks) ks = d; }
     // der Zug: Vereinigung über Nachbarn (Rücken und Transform), gezählt werden die Rücken-Proben je Zug
