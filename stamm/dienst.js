@@ -2515,4 +2515,9 @@ AnazhRealm.SPROSSE_RICHTER = Object.freeze({
     // Schärfe („unscharfe standbilder“), aber kein Licht-Wort; der Eintrag kommt mit dem Licht-Maß, Hash dann 07faede0ea84)
     // „Floß sinkt/schwimmt, Gleiter fällt/fliegt an der Formel-Grenze ± 15 %“ (stamm/koerper-frei.js)
     "mensch.fahrzeug.form S3": "09916c2491d2",
+    // „Index ↔ Regen 5 000 km entfernt |r| ≥ 0,3 über 100 Saaten“ (stamm/vegetation-streu.js `_meerFerneSprosse`)
+    "planet.wetter.extreme S4": "5d158da9e8db",
+    // „Saftmal aus → Bestäubung −≥ 30 %; N = 50 Saaten: bienenbestäubte Blüten mit Saftmal im Bienenspektrum ≥ 0,6“
+    // (stamm/vegetation-streu.js `_saftmalSprosse`)
+    "erleben.kopplung.wahrnehmung S3": "b61f152e3f46",
 });
