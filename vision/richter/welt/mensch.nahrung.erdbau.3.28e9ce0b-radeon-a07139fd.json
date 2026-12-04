@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "28e9ce0b1d938ff02df021185336c81d55ed8aaf",
+ "gelandet": false,
+ "datum": "2026-12-04T14:52:12.163Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "ferne:-1,2:3944715290:-118,592"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 0
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "ferne:-1,2:3944715290:-118,592",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 22,
+  "zeile": "ROT mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 0 (≥ 80) · am Ort ferne:-1,2:3944715290:-118,592 · das Soll des Buchs reißt: terrassen_ueber_schwelle_pct 0 % (≥ 80) · Akt 35 form",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 42 folge · eval · Akt 41 folge · eval · Akt 40 folge · eval · Akt 39 folge · tausch stamm/siedlung-ort.js · Akt 38 folge · tausch stamm/siedlung-instanz.js · Akt 36 wetter · eval · Akt 37 folge · eval · Akt 35 form · probe",
+  "fenster": {
+   "bild_p95_ms": 137.73,
+   "bild_max_ms": 2494.44,
+   "bilder": 1080,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 42 folge · eval",
+    "Akt 41 folge · eval",
+    "Akt 40 folge · eval",
+    "Akt 39 folge · tausch stamm/siedlung-ort.js",
+    "Akt 38 folge · tausch stamm/siedlung-instanz.js",
+    "Akt 36 wetter · eval",
+    "Akt 37 folge · eval",
+    "Akt 35 form · probe"
+   ],
+   "vram_mb": 150,
+   "heap_mb": 440.6
+  }
+ }
+}
