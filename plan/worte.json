@@ -18379,7 +18379,10 @@
      "einheit": "EV",
      "aus": "ΔEV-Median ≤ 0,5 (das Buch sagt Median)"
     }
-   ]
+   ],
+   "schweigt": {
+    "gassen_fotosatz_delta_ev_median": "kein Fotosatz im Baum — Literatur-Mediane (GASSE_BAND) sind kein Foto; das Wort schweigt, bis ein Fotosatz nasser Nachtgassen liegt (Koordinator 4.12.)"
+   }
   },
   {
    "leiter": "erleben.bild.nacht",
@@ -18390,25 +18393,39 @@
    "richter": "Anteil beleuchteter Fenster 20 → 4 Uhr gegen gemessene Nachtgang-Kurven ±0,1; Straße 5–30 lx",
    "woerter": [
     {
-     "wort": "uhr_gemessene_nachtgang_kurven_abw",
+     "wort": "fenster_anteil_nachtgang_abw",
      "richtung": "≤",
      "soll": 0.1,
      "einheit": "zahl",
-     "aus": "±0,1"
+     "aus": "Anteil beleuchteter Fenster 20 → 4 Uhr gegen gemessene Nachtgang-Kurven ±0,1"
     },
     {
-     "wort": "strasse_min",
+     "wort": "strasse_e_mittel_lx_min",
      "richtung": "≥",
      "soll": 5,
-     "einheit": "zahl",
-     "aus": "5–30"
+     "einheit": "lx",
+     "aus": "Straße 5–30 lx: Ē der Straße ≥ 5 lx"
     },
     {
-     "wort": "strasse_max",
+     "wort": "strasse_e_mittel_lx_max",
      "richtung": "≤",
      "soll": 30,
+     "einheit": "lx",
+     "aus": "Straße 5–30 lx: Ē der Straße ≤ 30 lx"
+    },
+    {
+     "wort": "strasse_e_punkt_max_lx",
+     "richtung": "≤",
+     "soll": 30,
+     "einheit": "lx",
+     "aus": "Straße 5–30 lx: kein Punkt heller als 30 lx (jeder Punkt)"
+    },
+    {
+     "wort": "strasse_e_punkt_min_durch_e_min_klasse",
+     "richtung": "≥",
+     "soll": 1,
      "einheit": "zahl",
-     "aus": "5–30"
+     "aus": "der dunkelste Punkt der Straße ≥ E_min ihrer Klasse (LICHT_KLASSE)"
     }
    ]
   },

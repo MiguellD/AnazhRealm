@@ -6,6 +6,9 @@
 //   node vision/pruefer/paare.cjs --sprosse <leiter#n> --spiel <Ordner der Spiel-Bilder> --sha <Kopf> --geraet "<Gerät>"
 //        --ziel <Korpus-Ordner> --zuordnung <Ordner außerhalb des Korpus> --bauer <Kennung> [--aus <Ordner, sonst der Korpus>] [--saat 1]
 //        [--kennung <leiter.n-bK>: das zweite Blatt derselben Sprosse in eigenem Ordner, das erste bleibt als Akte stehen]
+//        [--posten <Welt-Baum> statt --spiel: die Bild-Posten der Folge (`werkbank folge --tafel`, je neuer Ort-Akte einer Sprosse mit
+//         blindem Teil EIN passives Bild unter artifacts/werkbank/blind-posten/<leiter.n>/ mit .json: Kopf, Gerät, Ort, Pose) — genommen
+//         wird jedes Bild, dessen .json DIESE Sprosse, DIESEN Kopf (--sha, Präfix) und DIESE Geräteklasse trägt]
 //
 // → <aus>/paare/<leiter.n>/ (paare.json + Bilder) · <aus>/blatt/<leiter.n>/teil-01 … (das sieht der Prüfer) ·
 //   <zuordnung>/<leiter.n>/teil-01 … (die Wahrheit, getrennt) · <aus>/kontakt/<leiter.n>/teil-NN.jpg (der Bogen für das Auge des Bauers)
@@ -27,9 +30,20 @@ const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const zufall = (saat) => { let s = saat >>> 0 || 1; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); };
 const mische = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+// DIE BILD-POSTEN DER FOLGE (fluss 4.12.): je .json { leiter, sprosse, sha, geraet: Klasse, bild: { datei } } — die Klasse des Geräts
+// aus seinem Namen („GTX 1060“ → gtx, „Radeon 890M“ → radeon) oder wörtlich; ein Posten ohne lesbares .json zählt nie
+const klasseVon = (g) => (/gtx|geforce|nvidia/i.test(g) ? "gtx" : /radeon|890m|amd/i.test(g) ? "radeon" : String(g).toLowerCase());
+function postenBilder(dir, id, kopf, geraet) {
+    if (!fs.existsSync(dir)) return [];
+    const [leiter, n] = id.split("#");
+    return fs.readdirSync(dir).filter((x) => x.endsWith(".json")).map((x) => { try { return JSON.parse(fs.readFileSync(path.join(dir, x), "utf8")); } catch { return null; } }) // prettier-ignore
+        .filter((j) => j && j.leiter === leiter && String(j.sprosse) === String(n) && String(j.sha || "").startsWith(String(kopf)) && j.geraet === klasseVon(geraet) && j.bild && j.bild.datei && fs.existsSync(path.join(dir, j.bild.datei))) // prettier-ignore
+        .map((j) => j.bild.datei);
+}
 async function haupt(argv) {
     const arg = (n, d) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : d);
-    for (const n of ["--sprosse", "--spiel", "--sha", "--geraet", "--ziel", "--zuordnung", "--bauer"]) if (!arg(n)) throw new Error(n + " fehlt (Kopf der Datei)");
+    for (const n of ["--sprosse", "--sha", "--geraet", "--ziel", "--zuordnung", "--bauer"]) if (!arg(n)) throw new Error(n + " fehlt (Kopf der Datei)");
+    if (!arg("--spiel") && !arg("--posten")) throw new Error("--spiel oder --posten fehlt (Kopf der Datei)");
     const P = require("./pruefer.cjs"), bild = require("./bild.cjs");
     const id = arg("--sprosse"), ziel = path.resolve(arg("--ziel")), aus = path.resolve(arg("--aus", ziel)), zuWurzel = path.resolve(arg("--zuordnung")), saat = +arg("--saat", 1);
     if (zuWurzel === aus || zuWurzel.startsWith(aus + path.sep)) throw new Error("die Zuordnung liegt AUSSERHALB des Blatt-Ordners — der Prüfer sieht ihn");
@@ -45,8 +59,8 @@ async function haupt(argv) {
         .filter((x) => !gesehen.has(x.f.sha256) && gesehen.add(x.f.sha256));
     for (const x of fotos) if (!fs.existsSync(x.pfad)) throw new Error("Korpus fehlt: " + x.rel + " liegt nicht in " + ziel);
     // die Spiel-Bilder: jede Bild-Datei des Ordners in ihrer Namens-Folge, Doppel (gleiche Bytes) zählen einmal
-    const spielDir = path.resolve(arg("--spiel")), sg = new Set();
-    const spiel = fs.readdirSync(spielDir).filter((n) => /\.(png|jpe?g)$/i.test(n)).sort().map((n) => ({ n, b: fs.readFileSync(path.join(spielDir, n)) })).filter((x) => { const h = sha(x.b); return !sg.has(h) && sg.add(h); });
+    const spielDir = arg("--posten") ? path.join(path.resolve(arg("--posten")), "artifacts", "werkbank", "blind-posten", id.replace("#", ".")) : path.resolve(arg("--spiel")), sg = new Set();
+    const spiel = (arg("--posten") ? postenBilder(spielDir, id, arg("--sha"), arg("--geraet")) : fs.readdirSync(spielDir)).filter((n) => /\.(png|jpe?g)$/i.test(n)).sort().map((n) => ({ n, b: fs.readFileSync(path.join(spielDir, n)) })).filter((x) => { const h = sha(x.b); return !sg.has(h) && sg.add(h); });
     if (spiel.length < P.MIN_PAARE) throw new Error("Spiel-Bilder fehlen: " + spiel.length + " verschiedene in " + spielDir + " < " + P.MIN_PAARE + " (ein Fächer von Posen am Motiv, EIN Kopf, EIN Gerät)");
     const B = await bild.oeffne();
     console.log("Canvas im headless-Browser (ohne GPU), PID " + B.pid);
@@ -172,6 +186,17 @@ function selbsttest() {
         ["farbiges Spiel: ein farbiges Foto trägt, ein schwarz-weißes nicht (die Regel vor dem 29.11.)", gleicheBuntheit(farbigesSpiel, 12) && !gleicheBuntheit(farbigesSpiel, 1)],
         ["graues Spiel (Schummerung): ein graues Raster-Bild trägt, eine farbige Karte nicht", gleicheBuntheit(grauesSpiel, 0) && !gleicheBuntheit(grauesSpiel, 25)],
         ["Attrappe der alten Regel (nur ≥ BUNT_MIN): an grauem Spiel fiele jedes graue Foto — ROT", !(0 >= BUNT_MIN) && gleicheBuntheit(grauesSpiel, 0)],
+        ["die Bild-Posten der Folge: genommen wird nur der Posten DIESER Sprosse, DIESES Kopfs, DIESER Klasse mit Bild", (() => {
+            const d = fs.mkdtempSync(path.join(require("os").tmpdir(), "posten-"));
+            try {
+                const p = (name, o) => { fs.writeFileSync(path.join(d, name + ".jpg"), "x"); fs.writeFileSync(path.join(d, name + ".json"), JSON.stringify({ leiter: "a.b", sprosse: 2, sha: "c03e1c62ff", geraet: "gtx", bild: { datei: name + ".jpg" }, ...o })); }; // prettier-ignore
+                p("gut"), p("radeon", { geraet: "radeon" }), p("alt", { sha: "deadbeef" }), p("s3", { sprosse: 3 });
+                fs.writeFileSync(path.join(d, "ohne-bild.json"), JSON.stringify({ leiter: "a.b", sprosse: 2, sha: "c03e1c62", geraet: "gtx", bild: { datei: "fehlt.jpg" } }));
+                return postenBilder(d, "a.b#2", "c03e1c62", "GTX 1060").join() === "gut.jpg" && postenBilder(d, "a.b#2", "c03e1c62", "Radeon 890M").join() === "radeon.jpg" && postenBilder(path.join(d, "nie"), "a.b#2", "c", "gtx").length === 0; // prettier-ignore
+            } finally {
+                fs.rmSync(d, { recursive: true, force: true });
+            }
+        })()],
     ];
     for (const x of F) console.log((x[1] ? "GRÜN " : "ROT  ") + x[0]);
     const rot = F.filter((x) => !x[1]).length;
@@ -180,4 +205,4 @@ function selbsttest() {
 }
 if (require.main === module && process.argv.includes("--selftest")) process.exitCode = selbsttest();
 else if (require.main === module) haupt(process.argv.slice(2)).then((c) => { process.exitCode = c; }, (e) => { console.error(e.message); process.exitCode = 2; });
-module.exports = { gleicheBuntheit, spielGrau, folgeVon };
+module.exports = { postenBilder, klasseVon, gleicheBuntheit, spielGrau, folgeVon };
