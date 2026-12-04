@@ -5460,6 +5460,60 @@ hauptLauf(async () => {
     // es nennt, die Maß-Namen, die ihr Gesetz tragen muss — gelesen aus der EINEN Wortliste der Punkte-Maschine (`plan/worte.json`, von
     // `punkte.cjs worte` aus dem Richter der Karte 2), nie eine zweite; je Wort, ob das Buch es schon schreibt. So weiß der Macher vor dem
     // ersten Tausch, welches Wort seiner Sprosse fehlt
+    // DER BLICK OHNE AKT (`blick [--datei f]`, koordinator 4.12.: das erste Bild der Meister-Welt ohne Tür, während die Folge sie hielt):
+    // das Bild der Welt, wie sie gerade steht — `Page.captureScreenshot` über den DevTools-Port des Profils der Sitzung (`/status`
+    // nennt es, frei an der Tür), keine Kamera, keine Bühne, kein Takt. Für jeden, der nur SEHEN will, was die Welt gerade zeigt
+    if (cmd === "blick") {
+        const t0 = Date.now();
+        const s = await rufe("/status");
+        const profil = s && s.boot && s.boot.profil;
+        if (!profil) throw new Error(`blick: die Werkbank :${PORT} nennt kein Profil — ${JSON.stringify(s).slice(0, 160)}`);
+        let dt;
+        try {
+            dt = fs.readFileSync(path.join(profil, "DevToolsActivePort"), "utf8").split(/\r?\n/);
+        } catch (e) {
+            throw new Error(`blick: das Profil ${profil} trägt keinen DevTools-Port — ${e.message}`);
+        }
+        // über den Browser-Endpunkt (der Endpunkt der Seite weist eine zweite Verbindung ab): die Welt-Seite suchen, flach anhängen,
+        // das Bild nehmen, lösen — der Browser und die Seite der Werkbank bleiben unberührt
+        const ws = new WebSocket(`ws://127.0.0.1:${dt[0]}${dt[1]}`);
+        const offen = new Map();
+        let nr = 0;
+        const cdp = (method, params, sessionId) =>
+            new Promise((ja, nein) => {
+                const id = ++nr;
+                offen.set(id, { ja, nein, method });
+                ws.send(JSON.stringify({ id, method, params: params || {}, ...(sessionId ? { sessionId } : {}) }));
+            });
+        ws.onmessage = (m) => {
+            const d = JSON.parse(m.data);
+            const o = offen.get(d.id);
+            if (!o) return;
+            offen.delete(d.id);
+            if (d.error) o.nein(new Error(`blick: ${o.method} — ${d.error.message}`));
+            else o.ja(d.result);
+        };
+        await new Promise((ja, nein) => ((ws.onopen = ja), (ws.onerror = (e) => nein(new Error(`blick: der DevTools-Port ${dt[0]} nahm die Verbindung nicht — ${e.message || "Fehler"}`))))); // prettier-ignore
+        const uhr = setTimeout(() => (ws.close(), console.error("blick: die Seite gab binnen 15 s kein Bild"), process.exit(1)), 15000);
+        let png;
+        try {
+            const { targetInfos } = await cdp("Target.getTargets");
+            const seite = targetInfos.find((t) => t.type === "page" && /\/index\.html/.test(t.url));
+            if (!seite) throw new Error(`blick: keine Welt-Seite im Browser (${targetInfos.map((t) => t.type + " " + t.url).join(" | ").slice(0, 200)})`);
+            const { sessionId } = await cdp("Target.attachToTarget", { targetId: seite.targetId, flatten: true });
+            png = Buffer.from((await cdp("Page.captureScreenshot", { format: "jpeg", quality: 90, optimizeForSpeed: true }, sessionId)).data, "base64"); // JPEG: ein PNG der vollen Leinwand kam an der Radeon binnen 20 s nicht, JPEG in 0,5 s
+            await cdp("Target.detachFromTarget", { sessionId });
+        } finally {
+            clearTimeout(uhr);
+            ws.close();
+        }
+        const datei = zeitAblage(opt("--datei", ""), "blick", "jpg");
+        ordnerFuer(datei);
+        fs.writeFileSync(datei, png);
+        const tuer = await rufe("/akt").catch(() => ({}));
+        console.log(`BLICK ${datei}: ${Math.round(png.length / 1024)} KB in ${Date.now() - t0} ms, ohne Akt${tuer.halter ? ` (die Tür hielt Akt ${tuer.halter.nr}: ${tuer.halter.autor} · ${tuer.halter.was}, seit ${tuer.halter.seitS} s)` : " (die Tür war frei)"}`); // prettier-ignore
+        return;
+    }
     if (cmd === "karte" && hat("buch")) {
         const d = String(opt("--buch", "")).replace(/\\/g, "/");
         if (!d) throw new Error("karte --buch <datei>: welches Buch?");
