@@ -1,0 +1,50 @@
+{
+ "leiter": "leben.wasser.rhythmen",
+ "sprosse": 4,
+ "sha": "ab06a94000049ddc6bf1dfa31f041953689e1aaf",
+ "gelandet": false,
+ "datum": "2026-12-04T15:16:30.148Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-30.0,-98.3"
+ },
+ "tafel": {
+  "masse": {
+   "ueber_zeit_feld_zeitreihen_abw_pct": 43.51
+  },
+  "soll": [
+   {
+    "wort": "ueber_zeit_feld_zeitreihen_abw_pct",
+    "richtung": "≤",
+    "soll": 50,
+    "einheit": "%"
+   }
+  ],
+  "richter": "44f9a763542a",
+  "wort": "plan/worte.json",
+  "wo": "-30.0,-98.3",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN leben.wasser.rhythmen S4: ueber_zeit_feld_zeitreihen_abw_pct 43.51 (≤ 50) · am Ort -30.0,-98.3 · Akt 1 auge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 2 folge · eval · Akt 1 auge · probe",
+  "fenster": {
+   "bild_p95_ms": 174.27,
+   "bild_max_ms": 40235.41,
+   "bilder": 368,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 2 folge · eval",
+    "Akt 1 auge · probe"
+   ],
+   "vram_mb": 130.7,
+   "heap_mb": 358.3
+  }
+ }
+}
