@@ -2874,7 +2874,7 @@ class AnazhRealm_koerper_frei {
 
     // DER GANG ZURÜCK (`_fliegerTakt`): der Flieger trägt den Gleiter an der Hüfte geradewegs zum Startplatz, mit dem Tempo, das
     // die Neigung seines Wegs erlaubt (Tobler 1993: W = 6 e^(−3,5 |tan σ + 0,05|) km/h, σ bergauf positiv — 5 km/h in der Ebene,
-    // bergauf 20 % 2,5 km/h); der Gleiter folgt ihm ohne Kraft (er schläft, der Löser rechnet ihn nicht). Am Platz legt er ihn mit
+    // bergauf 20 % 2,5 km/h; steiler als 1/k im Zickzack); der Gleiter folgt ihm ohne Kraft (er schläft, der Löser rechnet ihn nicht). Am Platz legt er ihn mit
     // der Nase gegen den Wind auf den Grund an den Pflock: die Rast beginnt.
     _fliegerHeim(K, Z, dt) {
         const P = AnazhRealm.STARTPLATZ;
@@ -2897,7 +2897,12 @@ class AnazhRealm_koerper_frei {
         const [ex, ez] = [dx / r, dz / r];
         const G = P.gehen;
         const tan = Hg(K.p[0] + ex, K.p[2] + ez) - Hg(K.p[0], K.p[2]);
-        const v = (G.kmh / 3.6) * Math.exp(-G.k * Math.abs(tan + G.s0));
+        // DIE SERPENTINE: steiler als 1/k (28,6 %) geht er im Zickzack mit der Neigung s* = ±1/k — dort steigt (fällt) er nach
+        // Tobler am schnellsten (d/ds [s · e^(−k s)] = 0); geradeaus kommt er dann um s* ÷ |tan σ| langsamer voran
+        const sx = 1 / G.k;
+        const steil = Math.abs(tan) > sx;
+        const s = steil ? Math.sign(tan) * sx : tan;
+        const v = (G.kmh / 3.6) * Math.exp(-G.k * Math.abs(s + G.s0)) * (steil ? sx / Math.abs(tan) : 1);
         const d = Math.min(r, v * dt);
         K.p[0] += ex * d;
         K.p[2] += ez * d;

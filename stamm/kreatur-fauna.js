@@ -535,14 +535,17 @@ class AnazhRealm_kreatur_fauna {
                 const Z2 = S.lachs;
                 const zieht = !!Z2 && (Z2.an <= Z2.bis ? sp >= Z2.an && sp <= Z2.bis : sp >= Z2.an || sp <= Z2.bis);
                 const nAlle = S.n + (zieht ? Z2.n : 0);
+                // der Trupp trägt je Fisch die Fläche des Laufs (truppM für F.glieder[1] Fische): ein Schwarm von n Fischen dehnt sich
+                // um √(n ÷ glieder) — dieselbe Dichte, nie ein Knäuel
+                const weit = Math.sqrt(Math.max(1, S.n / F.glieder[1]));
                 for (let i = 0; i < nAlle; i++) {
-                    const key = k * 8 + i;
+                    const key = k * 128 + i; // je Zelle höchstens schwarmNah + zugGlieder Fische (Schlüssel-Raum 128)
                     const lachs = i >= S.n;
-                    const ph = FG.wurf(fk.saat, ix, iz, 10 + i);
+                    const ph = FG.wurf(fk.saat, ix, iz, 20 + 3 * i);
                     // sein Platz im Trupp, längs und quer im Rahmen der Strömung des Stands, quer pendelnd
-                    const a = (FG.wurf(fk.saat, ix, iz, 20 + i) - 0.5) * F.truppM[0];
+                    const a = (FG.wurf(fk.saat, ix, iz, 21 + 3 * i) - 0.5) * F.truppM[0] * weit;
                     const b =
-                        (FG.wurf(fk.saat, ix, iz, 30 + i) - 0.5) * F.truppM[1] +
+                        (FG.wurf(fk.saat, ix, iz, 22 + 3 * i) - 0.5) * F.truppM[1] * weit +
                         F.pendelM * Math.sin(P * F.pendelHz * t + ph * P);
                     const platz = { x: S.x + a * S.u.x - b * S.u.z, y: S.y, z: S.z + a * S.u.z + b * S.u.x };
                     let f = fk.fische.get(key);
@@ -558,7 +561,7 @@ class AnazhRealm_kreatur_fauna {
                                 bis: -Infinity,
                             })
                         );
-                    f.mass = lachs ? FG.lachsMass : 1;
+                    f.mass = lachs ? FG.lachsMass : S.schwarm ? FG.meerMass : 1;
                     lebt.add(key);
                     // DIE FLUCHT: der Spieler binnen fluchtM — fort längs des Laufs, solange er binnen wegM bleibt, und ruheS danach
                     const dp = Math.hypot(f.x - px, f.z - pz);
@@ -580,10 +583,21 @@ class AnazhRealm_kreatur_fauna {
                         v.y = f.y;
                         v.z = glied[3 * j + 1];
                         v.gier = glied[3 * j + 2];
-                        v.g = f.mass > 1 ? FG.gliederLachs[j] : gm[j];
+                        v.g = lachs ? FG.gliederLachs[j] : S.schwarm ? FG.gliederMeer[j] : gm[j];
                         v.tier = f;
                         n++;
                     }
+                }
+                // der Leib des Schwarms (`_fischZelle` stand.leib): EIN Eintrag, seine Fische über den Einzel-Leibern
+                if (S.leib) {
+                    const v = liste[n] || (liste[n] = {});
+                    v.x = S.leib.x;
+                    v.y = S.leib.y;
+                    v.z = S.leib.z;
+                    v.gier = S.leib.gier;
+                    v.g = S.leib.g;
+                    v.tier = S;
+                    n++;
                 }
             }
         for (const k of fk.fische.keys()) if (!lebt.has(k)) fk.fische.delete(k);
@@ -594,8 +608,10 @@ class AnazhRealm_kreatur_fauna {
     // EINEN Lesers, nass über `_nassAt`) der Kolk (`fischStand`), seine Tiefe (tiefe der Wassersäule über dem Bett, `_koerperWasser`),
     // die Richtung des Laufs dort und die Zahl seiner Fische.
     // DER SCHWARM IM STEHENDEN WASSER (karte2.leben.wasser.netz#3): liegt kein Wurf im Lauf, aber einer im stehenden Wasser (See,
-    // Meer — ohne Strömung), trägt die Zelle einen Schwarm mit anteil × `fischNetz(…).voll`: die Biomasse folgt der Primärproduktion
-    // der Säule am Ort (gelaende-core `produktionTyp`), der Stand liegt auf dem ersten stehenden Wurf, je Stand schwarmGlieder Fische.
+    // Meer — ohne Strömung), trägt die Zelle einen Schwarm nach der Biomasse des Gesetzes (`fischNetz`): Fische je Zelle ÷ Fische je
+    // Schwarm (geklumpt, Niwa 2003) — die Biomasse folgt der Primärproduktion der Säule am Ort (gelaende-core `produktionTyp`), der
+    // Stand liegt auf dem ersten stehenden Wurf; ein Schwarm unter einem Fisch ist EIN Fisch (seltener). Als Einzel-Leib stehen
+    // höchstens netz.schwarmNah.
     _fischZelle(fk, c) {
         const FG = AnazhRealm._fischGesetz();
         const F = FG.F;
@@ -619,17 +635,42 @@ class AnazhRealm_kreatur_fauna {
             if (still < 0) return c;
             const [x, z] = orte[still];
             const N = this._fischNetzAt(x, z);
-            if (!(w(0) < F.anteil * N.voll)) return c;
+            const n = Math.max(1, Math.round(N.schwarmFische));
+            const jeZelle = (N.schwarmG * F.zelleM * F.zelleM) / F.spektrum.fischG;
+            if (!(w(0) < jeZelle / n)) return c;
             const g = w(16) * 6.283185307179586;
-            const SG = F.netz.schwarmGlieder;
+            const y = this._fischTiefeY(x, z, F);
+            const nah = Math.min(n, F.netz.schwarmNah);
             c.stand = {
                 x,
-                y: this._fischTiefeY(x, z, F),
+                y,
                 z,
                 u: { x: Math.sin(g), z: Math.cos(g) },
-                n: SG[0] + Math.floor(w(15) * (SG[1] - SG[0] + 1)),
+                n: nah,
+                biomasseN: n,
                 schwarm: true,
+                leib: null,
             };
+            // DER LEIB DES SCHWARMS (EIN Eintrag im Pool, einmal je Stand gebaut — ein Schritt je Schwarm, nie je Fisch): die
+            // Fische über den Einzel-Leibern als EIN Körper, sein Volumen je Fisch eine Leib-Länge³ (Pitcher & Partridge 1979,
+            // Mar. Biol. 54:383 — die Packung des Schwarms ≈ 1 Fisch je L³), in der Gestalt des Pools (Oktaeder, `formV`); die
+            // Höhe so weit die Säule unter den Einzel-Fischen trägt, der Rest in die Breite — sein Volumen IST die Biomasse
+            if (n > nah) {
+                const L = F.leib.groesse[2] * FG.meerMass;
+                const hoch = F.leib.groesse[1] * FG.meerMass;
+                const V = ((n - nah) * L * L * L) / FG.formV;
+                const oben = y - hoch;
+                const gy = Math.min(Math.cbrt(V), Math.max(hoch, oben - this._voxelSurfaceY(x, z)));
+                const gb = Math.sqrt(V / gy);
+                c.stand.leib = {
+                    x,
+                    y: oben - gy / 2,
+                    z,
+                    gier: Math.atan2(-c.stand.u.x, -c.stand.u.z),
+                    g: [gb, gy, gb],
+                    n: n - nah,
+                };
+            }
             return c;
         }
         const [x, z, s] = orte[i];
@@ -1087,6 +1128,12 @@ AnazhRealm._fischGesetz = function () {
         // der Leib des Lachses (FISCH_GESETZ.zug.lachs.leibM): dieselbe Gestalt im Maß leibM / Leib des Gesetzes
         const lachsMass = F.zug.lachs.leibM / gz;
         const gliederLachs = Object.freeze(glieder.map((g) => Object.freeze(g.map((v) => v * lachsMass))));
+        // der Leib des Schwarm-Fischs im stehenden Wasser (FISCH_GESETZ.spektrum.fischG, der Fisch, den die Biomasse zählt): dieselbe
+        // Gestalt im Maß ∛(fischG ÷ Masse des Leibs) — 15 g → 0,12 m (die Sardine; Fulton wie oben), nie die Forelle des Laufs
+        const rho = k.MASSSTAB && k.MASSSTAB.dichteKgM3;
+        if (!(rho > 0)) return AnazhRealm._kernPflichtBruch("tetrapoda:MASSSTAB.dichteKgM3");
+        const meerMass = Math.cbrt(F.spektrum.fischG / 1000 / (leibV * rho));
+        const gliederMeer = Object.freeze(glieder.map((g) => Object.freeze(g.map((v) => v * meerMass))));
         return (AnazhRealm._fischGesetzMemo = Object.freeze({
             leibV,
             F,
@@ -1101,6 +1148,9 @@ AnazhRealm._fischGesetz = function () {
             glieder,
             lachsMass,
             gliederLachs,
+            meerMass,
+            gliederMeer,
+            formV: form.v,
         }));
     }
     return AnazhRealm._kernPflichtBruch("tetrapoda:FISCH_GESETZ");
