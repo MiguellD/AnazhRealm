@@ -1,0 +1,52 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "de34ca667d908088a11dec9c2378757906ef2d4d",
+ "gelandet": false,
+ "datum": "2026-12-04T17:02:31.166Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 24.65
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 24.65 (≤ 20) · am Ort 594043044 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 24.65 % (≤ 20)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 228 flur · eval · Akt 220 form · probe",
+  "fenster": {
+   "bild_p95_ms": 636.09,
+   "bild_max_ms": 3482.86,
+   "bilder": 196,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 228 flur · eval",
+    "Akt 220 form · probe"
+   ],
+   "vram_mb": 134.8,
+   "heap_mb": 472.6
+  }
+ }
+}
