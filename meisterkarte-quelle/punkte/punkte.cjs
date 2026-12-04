@@ -5579,6 +5579,31 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
         const raum = (gueltig[0] && gueltig[0].a.akte.tafel.raum) || "ort";
         const saatN = raum === "welt" ? saatenImBuch(S.richter) : 0;
         const schluessel = (g) => (raum !== "welt" ? g.wo : (g.a.akte.tafel.saat ?? (g.a.akte.welt && g.a.akte.welt.saat) ?? "ohne Saat") + "");
+        // DER ORT IST SEINE IDENTITÄT, DIE VERWAISTE AKTE IST GESCHICHTE (fluss 5, 4.12.: welt 0fdf340b stellte flur S2, erdbau S3 und
+        // jenseits S1 auf den Samen des Plans um — vorher Lage der Folge „716,-62“, „ferne:<zelle>:<samen>:<x,z>“, „d:<n>@x,z“; je Ort
+        // zählt die Akte des jüngsten Kopfs, und eine Akte unter einem Schlüssel, den kein heutiger Leser mehr schreibt, wurde nie
+        // abgelöst: sie hielt die Sprosse für immer). (a) Ein Schlüssel, der den Samen trägt („ferne:…:<samen>:<x,z>“), IST der Ort
+        // <samen> — die neuere Saat-Akte löst ihn ab. (b) Die FORM eines Schlüssels (Samen · Lage x,z · „präfix:“ · Name) liest der
+        // jüngste Kopf der Sprosse (die Köpfe ohne Nachfahren unter ihren Akten): eine Akte in einer Form, die dort niemand mehr
+        // schreibt, ist verwaist — sie bucht nicht, hält nicht und steht beim Namen in `verwaist`. Ein Rot in der Form des heutigen
+        // Lesers hält weiter, auch an einem älteren Kopf (sein Ort wurde seither nicht neu gelesen). Nur Ort-Zeilen: eine Welt-Zeile
+        // zählt Saaten (`tafel.saat`), ihr Schlüssel wechselte nie
+        const verwaist = [];
+        if (raum !== "welt") {
+            const LAGE = /^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/;
+            const form = (w) => (/^\d+$/.test(w) ? "Samen" : LAGE.test(w) ? "Lage" : /^[^:]+:/.test(w) ? w.split(":")[0] + ":" : "Name");
+            for (const g of gueltig) {
+                const m = g.wo != null && /^ferne:.*:(\d+):(-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?)$/.exec(g.wo);
+                if (m) Object.assign(g, { wo0: g.wo, wo: m[1] });
+            }
+            const shas = [...new Set(gueltig.filter((g) => g.wo != null).map((g) => g.a.akte.sha))];
+            const heute = new Set(shas.filter((s) => !shas.some((t) => vorfahr(s, t))));
+            const formen = new Set(gueltig.filter((g) => g.wo != null && heute.has(g.a.akte.sha)).map((g) => form(g.wo)));
+            const lebt = [];
+            for (const g of gueltig) (g.wo == null || formen.has(form(g.wo)) ? lebt : verwaist).push(g);
+            gueltig.splice(0, gueltig.length, ...lebt);
+        }
+        const nebenbei = { ...(still.length ? { still } : {}), ...(verwaist.length ? { verwaist: verwaist.map((g) => ({ datei: g.a.datei, wo: g.wo0 || g.wo, rot: g.rot })) } : {}) }; // prettier-ignore
         const jeOrt = new Map();
         for (const g of gueltig) { const k = schluessel(g); if (k != null) (jeOrt.get(k) || jeOrt.set(k, []).get(k)).push(g); } // prettier-ignore
         const orte = [];
@@ -5629,7 +5654,7 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
             const wert = (a) => (anteil ? kein.filter((x) => /^Anteil: /.test(x)).join(" · ") : String(a.akte.tafel.zeile || "")) || "ROT"; // prettier-ignore
             const akte = { leiter, sprosse: n, sha: J.sha, datum: J.akten.map((a) => a.akte.datum).sort().pop(), soll: S.richter,
                 geraete: J.akten.map((a) => ({ geraet: geraetName(a), richter: { wert: wert(a), urteil: "ROT" }, preis: a.akte.preis || { fehlt: "die Tafel-Akte trägt keinen Preis" } })), nerv: nervVon(J.akten, "ROT") }; // prettier-ignore
-            aus.push({ leiter, n, kein, rot: true, ...(still.length ? { still } : {}), buch: { datei: leiter + "." + n + "." + String(J.sha).slice(0, 8) + "-tafelrot.json", akte } });
+            aus.push({ leiter, n, kein, rot: true, ...nebenbei, buch: { datei: leiter + "." + n + "." + String(J.sha).slice(0, 8) + "-tafelrot.json", akte } });
             continue;
         }
         // grün: die Welt-Akten der Geräte; eine Saat-Zeile ohne Welt-Akte bucht mit ihren Saat-Akten (Kern)
@@ -5638,14 +5663,14 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
         const gut = gruenWelt.length ? gruenWelt : raum === "welt" ? gruenKern : [];
         if (!gut.length) kein.push("keine GRÜNE Akte an einem Kopf der Linie");
         if (kein.length) {
-            aus.push({ leiter, n, kein, ...(still.length ? { still } : {}) });
+            aus.push({ leiter, n, kein, ...nebenbei });
             continue;
         }
         const J = amJuengsten(gut);
         const sha = J.sha;
         const akte = { leiter, sprosse: n, sha, datum: J.akten.map((a) => a.akte.datum).sort().pop(), soll: S.richter,
             geraete: J.akten.map((a) => ({ geraet: geraetName(a), richter: { wert: a.akte.tafel.zeile, urteil: "GRÜN" }, preis: a.akte.preis || { fehlt: "die Tafel-Akte trägt keinen Preis" } })), nerv: nervVon(J.akten, "GRÜN") }; // prettier-ignore
-        aus.push({ leiter, n, ...(still.length ? { still } : {}), buch: { datei: leiter + "." + n + "." + String(sha).slice(0, 8) + "-tafel.json", akte } });
+        aus.push({ leiter, n, ...nebenbei, buch: { datei: leiter + "." + n + "." + String(sha).slice(0, 8) + "-tafel.json", akte } });
     }
     return aus;
 }
@@ -5680,17 +5705,24 @@ function tafelBuchCli(o) {
     const wl = (() => { try { return JSON.parse(fs.readFileSync(String(o.worte || WORTE_DATEI), "utf8")); } catch (_e) { return null; } })(); // prettier-ignore
     const wm = new Map(((wl && wl.sprossen) || []).map((s) => [s.leiter + " " + s.n, s]));
     const U = tafelBuchUrteil(akten, buch, kopf, { erkannt, blind, worte: (l, n) => wm.get(l + " " + n) || null });
-    let n = 0;
+    let n = 0, nV = 0;
     for (const u of U) {
-        if (u.still && !u.rot) {
-            const s = new Set(u.still.map((x) => x.datei));
+        // die verwaisten Akten beim Namen (nie still gelöscht: sie bleiben in vision/richter/welt, nur urteilen sie nicht mehr)
+        if (u.verwaist) {
+            nV += u.verwaist.length;
+            const rotV = u.verwaist.filter((x) => x.rot);
+            console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + ": " + u.verwaist.length + " verwaiste Akten (" + rotV.length + " ROT), kein heutiger Leser schreibt ihren Schlüssel: " + [...new Set(u.verwaist.map((x) => x.wo))].slice(0, 8).join(" · ") + (u.verwaist.length > 8 ? " …" : "")); // prettier-ignore
+        }
+        // eine ROT-Akte des Buchs, deren Tafeln heute STILL oder verwaist sind, fällt, sobald die Sprosse nicht mehr ROT feuert
+        if ((u.still || u.verwaist) && !u.rot) {
+            const s = new Set([...(u.still || []), ...(u.verwaist || [])].map((x) => x.datei));
             for (const d of fs.existsSync(buchDir) ? fs.readdirSync(buchDir).filter((x) => x.startsWith(u.leiter + "." + u.n + ".") && x.endsWith("-tafelrot.json")) : []) {
                 const r = (() => { try { return JSON.parse(fs.readFileSync(path.join(buchDir, d), "utf8")); } catch (_e) { return null; } })(); // prettier-ignore
                 const tf = (r && r.nerv && r.nerv.tafeln) || [];
                 if (!tf.length || !tf.every((x) => s.has(x))) continue;
                 if (!o.trocken) fs.rmSync(path.join(buchDir, d));
                 n++;
-                console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + ": die ROT-Akte " + d + " fällt — ihre Tafeln sind STILL (" + u.still.map((x) => x.grund).join(" · ").slice(0, 160) + ")" + (o.trocken ? " (trocken)" : "")); // prettier-ignore
+                console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + ": die ROT-Akte " + d + " fällt — ihre Tafeln sind STILL oder verwaist (" + [...(u.still || []).map((x) => x.grund), ...(u.verwaist ? [u.verwaist.length + " verwaist"] : [])].join(" · ").slice(0, 160) + ")" + (o.trocken ? " (trocken)" : "")); // prettier-ignore
             }
         }
         if (u.kein && !u.buch) {
@@ -5705,7 +5737,7 @@ function tafelBuchCli(o) {
         const p = u.buch.akte.geraete.map((g) => g.geraet + " Preis " + (g.preis.fehlt ? "fehlt" : "p95 " + g.preis.bild_p95_ms + " ms")).join(" · ");
         console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + (u.rot ? ": ROT (Nachwache: " + u.kein.join(" · ").slice(0, 200) + ") an " : ": GRÜN an ") + u.buch.akte.nerv.tafeln.join(" + ") + " am " + String(u.buch.akte.sha).slice(0, 8) + " · " + p + (gleich ? " (steht schon)" : o.trocken ? " (trocken)" : " → " + ziel));
     }
-    console.log("TAFEL-BUCH: " + akten.length + " Tafel-Akten · " + U.length + " Sprossen · " + U.filter((u) => u.buch).length + " buchbar, " + n + " neu" + (o.trocken ? " (trocken)" : ""));
+    console.log("TAFEL-BUCH: " + akten.length + " Tafel-Akten · " + U.length + " Sprossen · " + U.filter((u) => u.buch).length + " buchbar (" + U.filter((u) => u.buch && !u.rot).length + " GRÜN), " + n + " neu · " + nV + " verwaist" + (o.trocken ? " (trocken)" : "")); // prettier-ignore
     return 0;
 }
 // ── DIE WORTLISTE DES BUCHS (Hebel 1 Rest, Koordinator 4.12. 13:06): `worte [--schreibe]` → plan/worte.json ─────────────────────────
@@ -11634,6 +11666,14 @@ async function selbsttest(o = {}) {
             ["ROT an X (k1) → GRÜN an X (k2, Nachfahre) ⇒ X zählt grün", kein(u([o("radeon", "m1", "X", 2.5), o("gtx", "m2", "X", 1.0), o("radeon", "m2", "Y"), o("gtx", "m2", "Z")])), /^BUCH$/], // prettier-ignore
             ["GRÜN an X (k1) → ROT an X (k2) ⇒ X zählt rot", kein(u([o("radeon", "m1", "X", 1.0), o("gtx", "m2", "X", 2.5), o("radeon", "m2", "Y"), o("gtx", "m2", "Z")])), /ROT am Ort X/], // prettier-ignore
             ["derselbe Kopf an zwei Geräten: der schlechtere", kein(u([o("radeon", "m2", "X", 1.0), o("gtx", "m2", "X", 2.5), o("radeon", "m2", "Y"), o("gtx", "m2", "Z")])), /ROT am Ort X \(a\.kamera\.1\.m2-gtx-X/], // prettier-ignore
+            // DIE VERWAISTE AKTE (fluss 5, 4.12.): der Leser wechselte den Schlüssel von der Lage zum Samen — die Lage-Akte am alten Kopf ist
+            // Geschichte (bucht nicht, hält nicht, beim Namen); ein Rot in der Form des heutigen Lesers hält; „ferne:…:<samen>:<x,z>“ IST
+            // der Ort <samen> und wird von der neueren Saat-Akte abgelöst (nicht verwaist)
+            ["verwaist: Lage-Akte ROT alt + Saat-Akten GRÜN neu ⇒ bucht", (() => { const x = u([o("radeon", "m1", "716,-62", 2.5), o("radeon", "m2", "111"), o("gtx", "m2", "222"), o("radeon", "m2", "333")]); return kein(x) + " | verwaist " + ((x && x.verwaist) || []).map((v) => v.wo + (v.rot ? " ROT" : "")).join(); })(), /^BUCH \| verwaist 716,-62 ROT$/], // prettier-ignore
+            ["verwaist: Saat-Akte ROT neu ⇒ hält", (() => { const x = u([o("radeon", "m1", "716,-62", 2.5), o("radeon", "m2", "111"), o("gtx", "m2", "222"), o("radeon", "m2", "333", 2.5)]); return (x && x.rot ? "ROT " : "") + kein(x); })(), /^ROT ROT am Ort 333 /], // prettier-ignore
+            ["verwaist: Saat-Akte ROT am älteren Kopf in heutiger Form ⇒ hält", kein(u([o("radeon", "m1", "444", 2.5), o("radeon", "m2", "111"), o("gtx", "m2", "222"), o("radeon", "m2", "333")])), /^ROT am Ort 444 \(a\.kamera\.1\.m1-radeon-444/], // prettier-ignore
+            ["ferne:…:<samen>:<x,z> ist der Ort <samen>: die neuere Saat-Akte löst ihn ab", (() => { const x = u([o("radeon", "m1", "ferne:2,-1:111:588,-235", 2.5), o("radeon", "m2", "111"), o("gtx", "m2", "222"), o("radeon", "m2", "333")]); return kein(x) + " | verwaist " + ((x && x.verwaist) || []).length; })(), /^BUCH \| verwaist 0$/], // prettier-ignore
+            ["ferne ohne neuere Saat-Akte hält als ihr Samen", kein(u([o("radeon", "m1", "ferne:2,-1:555:588,-235", 2.5), o("radeon", "m2", "111"), o("gtx", "m2", "222"), o("radeon", "m2", "333")])), /^ROT am Ort 555 /], // prettier-ignore
         ];
         const still = tafelBuchUrteil([{ datei: "a.alt.1.m1-gtx.json", akte: { ...ak("gtx", "m1").akte, leiter: "a.alt" } }], buch, kopf).length;
         {
