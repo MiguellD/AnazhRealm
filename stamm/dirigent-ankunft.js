@@ -1123,7 +1123,7 @@ class AnazhRealm_dirigent_ankunft {
     }
 
     // Was dem ersten Weltbild fehlt — leer heißt: es steht. Je Lücke ein Satz für die Stand-Zeile (mit ihrer Zahl, die sinkt,
-    // solange die Welt wächst): der Boden bis zum Existenz-Boden des Rings (RING_EXIST_FLOOR, sein Sprung unter dem Ladeschirm), der
+    // solange die Welt wächst): der Boden bis zum aktiven Ring (sein Sprung ans Ziel unter dem Ladeschirm, nie unter RING_EXIST_FLOOR), der
     // Horizont, der Leib, das Buch der Studios — und IM BLICK (`_imErstenBlick`, B3d) jeder Bau und Baum der Mesh-Zone
     // (`architectureCullingRadius`) gezeichnet, jede Streu-Region, die der Streamer holt, gebaut (`_streuWartet`: keine fehlt,
     // keine wartet auf ihr Asset), keine Karte offen, deren Leser im Blick steht, kein Dorf der Ankunft im Werden (fällig, im
@@ -1170,7 +1170,9 @@ class AnazhRealm_dirigent_ankunft {
         // Bis B-Blick wartete das Bild auf den Boden hinter dem Spieler (GTX kalt: 40 von 122 Ring-Rufen und 10 von 44 Einbauten
         // außer Blick, 0,8 s Haupt-Faden; p3/n2010/blick/f5.txt).
         const pc = st.lastPlayerVoxelChunk;
-        const F = AnazhRealm.RING_EXIST_FLOOR;
+        // (bis zum aktiven Ring: unter dem Ladeschirm steht er an seinem Ziel, `_ringWaechst` — sein Laub-Rand trägt den Wald
+        // des Blicks; der Existenz-Boden ist die Untergrenze)
+        const F = Math.max(AnazhRealm.RING_EXIST_FLOOR, st._activeRingRadius | 0);
         let boden = pc ? 0 : 1;
         for (let dz = -F; pc && dz <= F; dz++)
             for (let dx = -F; dx <= F; dx++) {
