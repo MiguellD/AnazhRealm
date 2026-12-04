@@ -3957,9 +3957,12 @@
         // Strauchgürtel ≥ 5 m, Waldmantel 15–20 m; das ganze Profil 25–40 m: WWF Schweiz 2012, Naturschutzbund AT 2017, Bio
         // Austria 2023).
         // DIE RODUNG DES ORTS (`forestOrt`, der Hangwald): `rodung` ist die Neigung (|∇h|), über die der Ort sein Land vom Acker
-        // bis zur Weide rodet — darunter voll gerodet, darüber Wald. 0,36 die Pflug-Grenze (die Hang-Stufe 35 % der Schweizer
-        // Direktzahlungsverordnung DZV Art. 43, ab der Ackerbau mit dem Gespann endet; GEWÄHLT innerhalb 0,27–0,36), 0,58 die
-        // Weide-Grenze (~30°, GEWÄHLT; die Steillagen-Stufe 50 % der DZV mäht noch, über 30° beweidet nur noch Kleinvieh).
+        // bis zur Weide rodet — darunter voll gerodet, darüber Wald. Die Grenzen der Weide nach der Alpwirtschaft (AGRIDEA 2009,
+        // Merkblatt „Bodenerosion im Sömmerungsgebiet“, Regeln 2–4): „Weidegang mit Kühen bis maximal 40% Neigung“, mit Rindern
+        // bis 60 %, mit Schafen und Ziegen bis 80 %. 0,40: bis hier weidet die ganze Herde, das Land ist voll gerodet; 0,60: über
+        // dem Jungvieh behält der Hang seinen Wald. Das zweite Band (Kleinvieh bis 0,80, dazu Wildheu und Bergmähder über 50 %,
+        // DZV Art. 43) hängt an den Tieren des Orts — kein Ort hält bis hier Schafe oder Ziegen, es hat keinen Leser.
+        // Bis hier [0,36; 0,58] (0,36 DZV-Stufe 35 %, 0,58 ~30° GEWÄHLT).
         // DIE LÜCKE DER WILDNIS (`lichtung`, same.kopplung.aufwaerts S2): Mahd und Weide sind die Tat der Orte (`rodungFaktor`),
         // die Wildnis trägt nur ihre Lücken aus Windwurf und Tod — im Urwald der Buche 8–16 % der Fläche (Kyjov 2003/2013
         // 13,6 → 8,2 %, Havešová 16 %, Badínsky prales 11,3 %; in Uholka 98 % der Lücken unter 200 m², Hobi et al. 2015).
@@ -3971,7 +3974,7 @@
             min: 0.6,
             waldgrenze: 0.1,
             saum: 40,
-            rodung: [0.36, 0.58],
+            rodung: [0.4, 0.6],
         },
     };
     function forestLichtung(st) {
@@ -4033,8 +4036,8 @@
         const saum = t * t * (3 - 2 * t);
         return saum + (1 - saum) * forestHangWald(hang);
     }
-    // DER WALD DES HANGS (`bestand.rodung`, die Pflug- und die Weide-Grenze): 0 unter der Pflug-Grenze (beackerbar), 1 über der
-    // Weide-Grenze (der Hang behält seinen Wald), dazwischen glatt. Leser: der Saum am Ort (`forestOrt`) und die Rodung je
+    // DER WALD DES HANGS (`bestand.rodung`, die Grenzen der Weide): 0 unter der Grenze der Kühe (die ganze Herde weidet), 1 über
+    // der Grenze des Jungviehs (der Hang behält seinen Wald), dazwischen glatt. Leser: der Saum am Ort (`forestOrt`) und die Rodung je
     // Einwohner (`rodungFaktor`: die Eignung des Lands ist 1 − dieser Wald).
     function forestHangWald(hang) {
         const B = FOREST_PACK.bestand;
