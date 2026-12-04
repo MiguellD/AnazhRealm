@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "2e0edbaffb1a92d13a60ef52a1d6ca53875ed1c9",
+ "gelandet": false,
+ "datum": "2026-12-04T21:05:46.305Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "1751349452",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "1751349452",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 10,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 1751349452 · Akt 5 meister",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "leute kreist (Welt steht nicht: leute 13)",
+  "fenster": {
+   "bild_p95_ms": 82.67,
+   "bild_max_ms": 13682.29,
+   "bilder": 984,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "leute kreist (Welt steht nicht: leute 13)",
+   "brach": [
+    "leute kreist (Welt steht nicht: leute 13)",
+    "Akt 9 wetter · umstellen",
+    "Akt 8 wetter · bild",
+    "Akt 7 tag · eval",
+    "Akt 6 wetter · bild",
+    "Akt 5 meister · bild"
+   ],
+   "vram_mb": 154,
+   "heap_mb": 866
+  }
+ }
+}
