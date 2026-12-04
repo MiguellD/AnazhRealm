@@ -1,0 +1,80 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "b8921b11538f3cf2d03016ce205da686f9f79428",
+ "gelandet": false,
+ "datum": "2026-12-04T16:14:58.377Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "836,452",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.11
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "836,452",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.11 (≤ 0.25) · am Ort 836,452 · Akt 22 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: der Ring trägt nur 54.3 s (Bildrate über 144/s) · Akt 24 auge · probe",
+  "fenster": {
+   "bild_p95_ms": 187.03,
+   "bild_max_ms": 13891.57,
+   "bilder": 549,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "der Ring trägt nur 54.3 s (Bildrate über 144/s)",
+    "Akt 24 auge · probe"
+   ],
+   "vram_mb": 147.5,
+   "heap_mb": 431.8
+  }
+ },
+ "blindPosten": {
+  "datei": "artifacts/werkbank/blind-posten/mensch.nahrung.flur.2/b8921b11-radeon-836_452-20261204T161504.jpg",
+  "sha256": "bac6ae497b8d807ad03192c264cb0e0ca3a63982445cdb2aaf746a43a8f99683",
+  "bytes": 396199,
+  "ms": 3431,
+  "pose": {
+   "kamera": [
+    836.09,
+    57.57,
+    451.79
+   ],
+   "blick": [
+    0,
+    0,
+    1
+   ],
+   "fov": 75,
+   "gier": 0,
+   "nick": 0,
+   "uhr": 0.8758,
+   "saison": "summer",
+   "wetter": "sunny"
+  },
+  "referenz": []
+ }
+}
