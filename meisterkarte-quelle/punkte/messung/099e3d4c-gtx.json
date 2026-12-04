@@ -1,0 +1,75 @@
+{
+ "sha": "099e3d4c05d03709ef702dae470235403573425f",
+ "geraet": "gtx",
+ "zeit": "2026-12-04T02:05:38.584Z",
+ "host": "LAPTOP-4BN3RL0L",
+ "je": {},
+ "ungemessen": {
+  "karte2.mensch.stadt.vertikal#2": {
+   "gruen": false,
+   "zahl": "Messort: /umstellen hochhaus-dach: /umstellen ohne Antwort binnen 300 s — die Welt starb am Ort (vor karte2.mensch.stadt.vertikal#2), kein Urteil, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "Messort: /umstellen hochhaus-dach: /umstellen ohne Antwort binnen 300 s — die Welt starb am Ort (vor karte2.mensch.stadt.vertikal#2), kein Urteil, UNGEMESSEN",
+   "ungemessen": true,
+   "zeit": "2026-12-04T02:05:38.584Z",
+   "abdruck": "1a0bddfa0475",
+   "port": 7804,
+   "bahn": "sitzung",
+   "modus": "session"
+  }
+ },
+ "sitzung": {
+  "start": "2026-12-04T01:58:28.773Z",
+  "ordner": "sitzung-20261204-025828",
+  "port": 7804,
+  "warten": 0.03,
+  "bootS": 12.3,
+  "grundstellungS": [],
+  "proben": 0,
+  "freigaben": [],
+  "geraet": {
+   "name": "GTX 1060",
+   "adapter": "NVIDIA GeForce GTX 1060",
+   "preis": true
+  },
+  "orte": [
+   {
+    "ort": "hochhaus-dach",
+    "vor": "karte2.mensch.stadt.vertikal#2",
+    "s": 379.5,
+    "fehler": "/umstellen ohne Antwort binnen 300 s",
+    "nach": null,
+    "taeter": true
+   }
+  ],
+  "wegeTueren": [],
+  "taeterOrte": [
+   {
+    "ort": "hochhaus-dach",
+    "vor": "karte2.mensch.stadt.vertikal#2",
+    "s": 379.5,
+    "fehler": "/umstellen ohne Antwort binnen 300 s"
+   }
+  ],
+  "grund": "die Welt trägt nicht mehr: der Messort hochhaus-dach riss sie vor karte2.mensch.stadt.vertikal#2: /umstellen ohne Antwort binnen 300 s",
+  "ciBlicke": 0,
+  "strom": {
+   "datei": "strom.ndjson",
+   "bilder": 0,
+   "frameP95": null,
+   "taktP95": null,
+   "vramMax": null,
+   "seiten": 1,
+   "marken": 0,
+   "fehler": 0,
+   "verloren": 0,
+   "ortImDeckel": [],
+   "zapfen": 2,
+   "luecken": 41,
+   "letzteLuecke": "/eval ohne Antwort binnen 10 s"
+  },
+  "fahrtS": 434.3,
+  "minuten": 9.84
+ }
+}
