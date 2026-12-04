@@ -1,0 +1,33 @@
+{
+ "leiter": "planet.wetter.extreme",
+ "sprosse": 4,
+ "sha": "526854df41d74f14c6e71ba3e8cea6e1780a5e5e",
+ "gelandet": false,
+ "datum": "2026-12-04T14:25:03.002Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "312,-70"
+ },
+ "tafel": {
+  "masse": {
+   "index_regen_entfernt_r": 0.53
+  },
+  "soll": [
+   {
+    "wort": "index_regen_entfernt_r",
+    "richtung": "≥",
+    "soll": 0.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "5d158da9e8db",
+  "wort": "plan/worte.json",
+  "zeile": "GRÜN planet.wetter.extreme S4: index_regen_entfernt_r 0.53 (≥ 0.3) · so seit 15 s",
+  "quelle": "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)"
+ },
+ "preis": {
+  "fehlt": "Posten: DIE PUFFER-LESUNG (draw-zaehler Auftrags-Puffer): Ax liegt nicht auf der GPU"
+ }
+}
