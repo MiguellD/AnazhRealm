@@ -1,0 +1,8 @@
+$ C:\Program Files\nodejs\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 0 s · am Messort stadt-voll (ego) nach 0.0 s, 0 Takte, Anlauf stehend (Gast-Tür: die Welt steht am Ort, kein Umstellen)
+@@ 0.7 s · stadt-voll: Gesetz 25 Saaten aus 25 Zellen um Zelle 3,1 in 0 s · Netz der Saaten 16.63 km, Klassen 4, Gefälle p95 bis 9 % · größter Ort d:7@836,438 7.16 km, 306 Häuser · Wand-Stellen 0 auf 7676 m
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
