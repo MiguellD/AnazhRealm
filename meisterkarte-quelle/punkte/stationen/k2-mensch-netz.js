@@ -247,16 +247,26 @@ const SAATEN_GESETZ = async (r, T, o) => {
     const anker = { key: "Zelle " + cx + "," + cz, x: (cx + 0.5) * M, z: (cz + 0.5) * M };
     const bild = () => new Promise((ok) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => ok()) : setTimeout(ok, 16)));
     let Z, offen, B, takte = 0;
-    for (;;) {
+    const steht = () => {
         Z = r._fernSaaten(pm);
         B = r._bewohnerSiedlungen || new Map();
         const ohne = (typeof r._stadtFerneStand === "function" && r._stadtFerneStand().ohneOrt) || new Set();
         const R0 = r._autoSettlementRejected;
         offen = Z ? [...Z.keys()].filter((k) => !(B.get(k) && B.get(k).plan) && !ohne.has(k) && !(R0 && R0.has(k))) : null;
-        if ((Z && !offen.length) || performance.now() - t0 > (o.fristMs || 20000)) break;
-        await bild();
-        takte++;
-    }
+        return !!(Z && !offen.length);
+    };
+    // IM WELT-TAKT (Preis-Fahrt bc9d4798: die Sitzung hält die Schleife zwischen ihren Befehlen an — ein Warten auf das nächste Bild
+    // stand 106 s still, Deckel gerissen): Takt um Takt der Seite (`__gebautNach`, jeder Gang zählt, Deckel `maxTakte`); am Deckel
+    // misst die Station, was steht (offen → GESTALT nennt es). Ohne die Tür der Seite: das Bild als Takt (die alte Schleife)
+    if (typeof window !== "undefined" && typeof window.__gebautNach === "function") {
+        try { takte = await window.__gebautNach("die Saaten des Gesetzes um " + anker.key, { fertig: steht, bau: () => {}, max: o.maxTakte || 1800, offen: false }); } // prettier-ignore
+        catch (_f) { steht(); takte = o.maxTakte || 1800; }
+    } else
+        for (;;) {
+            if (steht() || performance.now() - t0 > (o.fristMs || 20000)) break;
+            await bild();
+            takte++;
+        }
     if (!Z) return { fehler: "die Saaten des Gesetzes stehen nicht an der Frist (`_fernSaaten` undefined: ein Ort der Zelle " + cx + "," + cz + " ist offen, " + takte + " Bilder)" }; // prettier-ignore
     const saaten = [...Z.keys()].filter((k) => B.get(k) && B.get(k).plan).map((k) => { const o2 = Z.get(k), S2 = B.get(k); return { key: k, x: r1(o2.x), z: r1(o2.z), haeuser: (S2.plan.slots || []).length }; }); // prettier-ignore
     return { anker: { key: anker.key, x: r1(anker.x), z: r1(anker.z) }, reichM: F.strassenM, zellen: Z.size, saaten, offen, takte, s: Math.round(performance.now() - t0) / 1000 };
