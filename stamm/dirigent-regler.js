@@ -1398,13 +1398,23 @@ class AnazhRealm_dirigent_regler {
     // Bild der Seite (`bildNr` = `document.timeline.currentTime`, der Augenblick des Bilds, steht zwischen zwei Bildern still).
     // Weitere Takte im selben Bild schreiben nichts; ihre Zeit sammelt sich (`sammel`) und geht mit dem nächsten Bild in den
     // Ring — die Deckung misst er in Zeit, nie in Plätzen. Ohne Bild-Uhr (Node, Null-Renderer) zählt jeder Takt
+    //
+    // DIE LÄNGE IST ZEIT, NICHT ZAHL (Koordinator 4.12., Radeon an c1d17345: „Preis FEHLT: der Ring trägt nur 45.7 s (Bildrate über
+    // 144/s)“ — 8 640 Plätze reichten bei mehr als 144 Bildern je Sekunde nicht für 60 s, die schnelle Welt hatte keinen Preis): ein
+    // SCHNELLES Bild (unter 1000 / BILD_RING_HZ ms) legt sich in den jüngsten Platz, wenn der nur schnelle Bilder trägt, im selben Akt
+    // liegt und vor weniger als 1000 / BILD_RING_HZ ms begann; der Platz behält das GRÖSSTE Bild und zählt die Bilder (`nr`). Jedes
+    // langsame Bild steht allein — p95 und max über dem Takt sind die der vollen Liste. Zwei Plätze je Takt (schnell, langsam im
+    // Wechsel) ⇒ 2 × BILD_RING_S × BILD_RING_HZ Plätze tragen BILD_RING_S bei jeder Bildrate
     _bildRingTick(fr, frameMs, jetzt, bildNr) {
-        const L = AnazhRealm.BILD_RING_S * AnazhRealm.BILD_RING_HZ;
+        const L = 2 * AnazhRealm.BILD_RING_S * AnazhRealm.BILD_RING_HZ,
+            Q = 1000 / AnazhRealm.BILD_RING_HZ;
         const R =
             fr.bildRing ||
             (fr.bildRing = {
                 ms: new Float32Array(L),
                 t: new Float64Array(L),
+                t0: new Float64Array(L),
+                nr: new Uint32Array(L),
                 akt: new Int32Array(L),
                 i: 0,
                 n: 0,
@@ -1418,9 +1428,19 @@ class AnazhRealm_dirigent_regler {
         R.bildNr = bildNr;
         const a = globalThis.__werkAkt;
         const nr = a && a.nr ? Number(a.nr) || 0 : 0;
-        R.ms[R.i] = R.sammel;
+        const ms = R.sammel;
         R.sammel = 0;
+        const j = (R.i - 1 + L) % L;
+        if (R.n && ms < Q && R.ms[j] < Q && R.akt[j] === nr && jetzt - R.t0[j] < Q) {
+            R.nr[j]++;
+            R.t[j] = jetzt;
+            if (ms > R.ms[j]) R.ms[j] = ms;
+            return true;
+        }
+        R.ms[R.i] = ms;
         R.t[R.i] = jetzt;
+        R.t0[R.i] = jetzt;
+        R.nr[R.i] = 1;
         R.akt[R.i] = nr;
         // je Akt sein Name und seine ART (die Tür führt sie, scripts/werkbank.cjs): „liest“ bricht kein Fenster, alles andere schon
         if (nr && !R.akte.has(nr)) {
@@ -1449,29 +1469,41 @@ class AnazhRealm_dirigent_regler {
                     : R.t[(R.i - 1 + L) % L],
             von = jetzt - sek * 1000;
         const selbst = globalThis.__werkAkt && globalThis.__werkAkt.nr ? Number(globalThis.__werkAkt.nr) : 0;
+        // je Platz sein größtes Bild und seine Zahl (`nr`, ein zusammengelegter Platz schneller Bilder; ein Ring ohne `nr` zählt 1)
         const ms = [],
             akte = new Set();
-        let aeltest = jetzt;
+        let aeltest = jetzt,
+            bilder = 0;
         for (let k = 0; k < R.n; k++) {
             const j = (R.i - 1 - k + L) % L;
             if (R.t[j] < von) break;
-            ms.push(R.ms[j]);
-            aeltest = R.t[j];
+            const z = R.nr ? R.nr[j] || 1 : 1;
+            ms.push([R.ms[j], z]);
+            bilder += z;
+            aeltest = R.t0 ? R.t0[j] : R.t[j];
             // der eigene Lese-Akt des Rufers und jeder Akt der Art „liest“ brechen nicht (die Tür führt die Art, der Ring prüft sie)
             const A = R.akt[j] ? R.akte.get(R.akt[j]) : null;
             if (R.akt[j] && R.akt[j] !== selbst && !(A && A.art === "liest")) akte.add(R.akt[j]);
         }
         if (!ms.length) return { fehlt: "kein Bild in den letzten " + sek + " s (der Loop steht)" };
-        ms.sort((x, y) => x - y);
+        ms.sort((x, y) => x[0] - y[0]);
+        // p95 über die BILDER (je Platz seine Zahl), nicht über die Plätze
+        const rang = Math.ceil(0.95 * bilder);
+        let p95 = ms[ms.length - 1][0];
+        for (let k = 0, s = 0; k < ms.length; k++)
+            if ((s += ms[k][1]) >= rang) {
+                p95 = ms[k][0];
+                break;
+            }
         const brach = [];
         if (jetzt - R.start < sek * 1000) brach.push("Neu-Laden vor " + ((jetzt - R.start) / 1000).toFixed(1) + " s");
-        else if (aeltest - von > 1000) brach.push("der Ring trägt nur " + ((jetzt - aeltest) / 1000).toFixed(1) + " s (Bildrate über " + AnazhRealm.BILD_RING_HZ + "/s)"); // prettier-ignore
+        else if (aeltest - von > 1000) brach.push("der Ring trägt nur " + ((jetzt - aeltest) / 1000).toFixed(1) + " s (der Ring ist voll)"); // prettier-ignore
         for (const nr of akte) brach.push("Akt " + nr + " " + ((R.akte.get(nr) || {}).name || ""));
         const r2 = (x) => Math.round(x * 100) / 100;
         return {
-            bild_p95_ms: r2(ms[Math.min(ms.length - 1, Math.ceil(0.95 * ms.length) - 1)]),
-            bild_max_ms: r2(ms[ms.length - 1]),
-            bilder: ms.length,
+            bild_p95_ms: r2(p95),
+            bild_max_ms: r2(ms[ms.length - 1][0]),
+            bilder,
             sekunden: sek,
             sauber: !brach.length,
             brach,
@@ -2259,7 +2291,8 @@ AnazhRealm.PERF_GPU_TS_TAKT_MS = 250; // der Takt des Lesers (`_perfGpuResolveKi
 AnazhRealm.FLIGHT_RECORDER_WORST_CAP = 12;
 AnazhRealm.FLIGHT_RECORDER_FREEZE_MS = 50;
 AnazhRealm.FLIGHT_RECORDER_PROBE_MS = 4000;
-// DER BILD-ZEIT-RING (`_flightRecorderTick`, `_preisFenster`): 60 s × 144 Bilder/s, fest (kein Wachsen; 8 640 Plätze ≈ 140 KB)
+// DER BILD-ZEIT-RING (`_flightRecorderTick`, `_preisFenster`): 60 s bei jeder Bildrate — Bilder unter 1000/144 ms legen sich in einen
+// Platz (größtes Bild + Zahl), fest 2 × 60 × 144 = 17 280 Plätze ≈ 480 KB, kein Wachsen
 AnazhRealm.BILD_RING_S = 60;
 AnazhRealm.BILD_RING_HZ = 144;
 // PID-Gewichte (velocity-Form auf loadScale). Konservativ: stabil > schnell.
