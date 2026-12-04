@@ -4993,16 +4993,18 @@ const FOLGE_BEREIT = Object.freeze({ bildMs: 900, alleMs: 2000, sagMs: 60000, ma
 const FOLGE_BEREIT_SEITE = `const r = window.anazhRealm;
 if (!r || typeof r._gameLoopTick !== "function" || !r.state || !r.state.renderer) return { nein: "der Stamm lebt nicht" };
 if (r._bepflanzungWartet && r._bepflanzungWartet()) return { nein: "das Buch fehlt" };
+if (r._ladeschirmSteht()) return { nein: "der Ladeschirm steht" };
 if (!window.__weltLebt) return { ms: 0 };
 const a = performance.now(); await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame);
 const ms = Math.round((performance.now() - a) / 2);
 return ms > ${FOLGE_BEREIT.bildMs} ? { nein: "ein Bild der lebenden Welt dauert " + ms + " ms" } : { ms };`;
-async function folgeBereit(lies = (code) => leseRuf(code), uhr = () => Date.now(), warte = sleep, sag = console.log) {
+async function folgeBereit(lies = (code) => leseRuf(code), uhr = () => Date.now(), warte = sleep, sag = console.log, bereit = WELT_BEREIT) {
     const t0 = uhr();
     let grund = "keine Antwort", gesagt = false; // prettier-ignore
     for (;;) {
-        const a = await lies(FOLGE_BEREIT_SEITE).catch((e) => ({ fehler: String((e && e.message) || e) }));
+        const a = await lies(FOLGE_WELT_SEITE).catch((e) => ({ fehler: String((e && e.message) || e) }));
         const e = a && a.ergebnis;
+        weltSteht(bereit, e, uhr(), (z) => sag(`FOLGE ${new Date().toTimeString().slice(0, 5)}: ${z}`));
         if (e && !e.nein) return { wartMs: uhr() - t0, bildMs: e.ms };
         grund = (e && e.nein) || (a && a.fehler) || grund;
         if (!gesagt && uhr() - t0 >= FOLGE_BEREIT.sagMs) (gesagt = true), sag(`FOLGE ${new Date().toTimeString().slice(0, 5)}: der Stand wartet auf die Welt seit ${Math.round((uhr() - t0) / 1000)} s — ${grund} (Lese-Rufe, keine Tür)`); // prettier-ignore
@@ -5016,15 +5018,28 @@ async function folgeBereit(lies = (code) => leseRuf(code), uhr = () => Date.now(
 // unbekannt — nie hält ein Lese-Fehler eine Landung) oder der Satz, bis wann sie sammelt (stabil je Welt: die Zeile steht EINMAL)
 const FOLGE_SAMMEL = Object.freeze({ ringMs: 60000, maxMs: 600000 });
 const FOLGE_WELT_SEITE = `const g = await (async () => { ${FOLGE_BEREIT_SEITE} })(); return { herkunft: Math.round(performance.timeOrigin), ...g };`; // prettier-ignore
+// DER AUGENBLICK, IN DEM DIE WELT STEHT (auge 11, same.preis S1): JEDER Blick der Folge auf die Bereitschaft (`folgeBereit` vor
+// jedem Stand, `folgeJung` am Kopf des Takts) trägt ihn in EINE Tafel je Laden (`herkunft` → Zeit; null: sie stand noch nicht).
+// Bis hier fragte nur der Kopf des Takts — nach Tausch, Neu-Laden, bis zu 24 Fenstern des Nachher, dem Urteil und allen
+// Tafel-Akten: „die Welt steht nach 106 s“ (Laden 22:16:52) stand, als die Folge ihren eigenen Takt beendete; der Ladeschirm war
+// nach 25,1 s gefallen, das Nachher maß die stehende Welt schon vor 22:17:59. Die Zeile steht nur, wo die Folge die Welt noch
+// NICHT stehen sah (sie sah das Laden): eine Folge, die neu anfängt, kennt den Augenblick einer alten Welt nicht — und der Stempel
+// der Welt (`_weltbildDa`) trägt ihn nicht: eine Probe nullt ihn, das nächste Bild schreibt ihn neu (Meister-Welt 22:52: 1 119 s).
+// Quelle: web.dev „Time to Interactive“ (Walton) — der Stempel ist das Ende der letzten langen Aufgabe vor dem ruhigen Fenster von 5 s, nie der Augenblick der Messung; gut < 5 s
+const WELT_BEREIT = new Map();
+function weltSteht(bereit, e, jetzt, sag) {
+    if (!e || !Number.isFinite(e.herkunft) || bereit.get(e.herkunft)) return;
+    if (e.nein) return void bereit.set(e.herkunft, null);
+    const gesehen = bereit.has(e.herkunft);
+    bereit.set(e.herkunft, jetzt);
+    if (gesehen) sag(`die Welt steht nach ${Math.round((jetzt - e.herkunft) / 1000)} s (Laden ${new Date(e.herkunft).toTimeString().slice(0, 8)} → bereit: Buch da, Ladeschirm weg, ein Bild ≤ ${FOLGE_BEREIT.bildMs} ms)`); // prettier-ignore
+}
 async function folgeJung(bereit, sag, lies = (code) => leseRuf(code), jetzt = () => Date.now()) {
     const a = await lies(FOLGE_WELT_SEITE).catch(() => null);
     const e = a && a.ergebnis;
     if (!e || !Number.isFinite(e.herkunft)) return null;
     const um = (t) => new Date(t).toTimeString().slice(0, 8);
-    if (!e.nein && !bereit.has(e.herkunft)) {
-        bereit.set(e.herkunft, jetzt());
-        sag(`die Welt steht nach ${Math.round((jetzt() - e.herkunft) / 1000)} s (Laden ${um(e.herkunft)} → bereit, gelesen im Takt der Folge)`); // prettier-ignore
-    }
+    weltSteht(bereit, e, jetzt(), sag);
     if (jetzt() - e.herkunft >= FOLGE_SAMMEL.maxMs) return null;
     const b = bereit.get(e.herkunft);
     if (!b) return `die Welt (geladen ${um(e.herkunft)}) ist noch nicht bereit — sie lädt neu, sobald sie ihren Ring trug, spätestens ${um(e.herkunft + FOLGE_SAMMEL.maxMs)}`; // prettier-ignore
@@ -5847,6 +5862,19 @@ async function folgeBefehl() {
             t = 0;
             const nie = await folgeBereit(async () => ({ ergebnis: { nein: "der Stamm lebt nicht" } }), () => t, async (ms) => void (t += ms), () => {}).then(() => "gab auf nie", (e) => e.message); // prettier-ignore
             if (!/binnen 600 s nicht bereit für den Stand — der Stamm lebt nicht/.test(nie)) f.push(`folgeBereit ohne Welt: ${nie}`);
+            // der Augenblick der Bereitschaft steht am Blick, der sie zuerst sah (nach 9 s), nie am späteren Kopf des Takts; eine
+            // Welt, deren Laden die Folge nie sah, nennt keinen
+            {
+                t = 1000;
+                const B = new Map(), z = []; // prettier-ignore
+                const w = [{ ergebnis: { herkunft: 0, nein: "der Ladeschirm steht" } }, { ergebnis: { herkunft: 0, nein: "das Buch fehlt" } }, { ergebnis: { herkunft: 0, ms: 20 } }]; // prettier-ignore
+                await folgeBereit(async () => w.shift(), () => t, async (ms) => void (t += 2 * ms), (x) => z.push(x), B);
+                t = 99000;
+                const j = await folgeJung(B, (x) => z.push(x), async () => ({ ergebnis: { herkunft: 0, ms: 20 } }), () => t);
+                const B2 = new Map();
+                await folgeBereit(async () => ({ ergebnis: { herkunft: 0, ms: 20 } }), () => t, async () => {}, (x) => z.push(x), B2);
+                if (B.get(0) !== 9000 || z.length !== 1 || !/die Welt steht nach 9 s .*Ladeschirm weg/.test(z[0]) || j !== null || B2.get(0) !== 99000) f.push(`weltSteht: ${B.get(0)} · ${B2.get(0)} · ${z.join(" | ")} · ${j}`); // prettier-ignore
+            }
             const o = { ziel: "49ff06e4db00", landungen: ["49ff06e4db wetter: x"], taeter: ["49ff06e4db wetter: x"], tat: ["neu geladen (phyto)"], rot: ["DIE WELT STEHT NICHT MEHR — die offene Welt gibt keinen Stand — TÜR: Akt 38 (folge · eval) hielt die Welt 60 s"] }; // prettier-ignore
             const s1 = folgeStreifen(o);
             const s2 = folgeStreifen({ ...o, rot: ["Bildzeit 8 → 40 ms · Täter-Kopf 49ff06e4db wetter: x"] });
@@ -6361,8 +6389,8 @@ async function folgeBefehl() {
     let standRot = false;
     const streifen = new Map();
     // DAS ALTER DER WELT (FOLGE_SAMMEL): je geladener Seite (`performance.timeOrigin`) der Augenblick, an dem die Folge sie bereit
-    // sah — EINE Zeile „die Welt steht nach n s“ je Laden (die Boot-Zeit, Laden → bereit, im Takt der Folge gelesen)
-    const bereit = new Map();
+    // sah — EINE Zeile „die Welt steht nach n s“ je Laden (die Boot-Zeit, Laden → bereit, an jedem Blick gelesen: `weltSteht`)
+    const bereit = WELT_BEREIT;
     let gesammelt = null;
     // DAS URTEIL JE KOPF (`urteilAblegen`): reißt die Ablage, steht es beim Namen — nie still
     let urteilOffen = null;

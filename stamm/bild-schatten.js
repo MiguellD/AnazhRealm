@@ -117,6 +117,68 @@ class AnazhRealm_bild_schatten {
         return st.rueckstrahlLeser;
     }
 
+    // DER FADEN DES RÜCKSTRAHL-LESERS (`STAMM_FAEDEN._rueckstrahlLeser`, same.preis S1; Folge 4.12. 22:16: auge 10 gab dem Satz
+    // das Feld `sichtZeit`, und die Meister-Welt lud ganz neu — „geänderte Bauer ohne Faden: _rueckstrahlLeser“): der Satz
+    // entsteht nach dem Gesetz von jetzt, was er misst (Licht, Sicht, Punkte, Nummern) wandert mit — Erlang `code_change`: das
+    // Gesetz ist das neue, der Zustand wandert. Seine KNOTEN (an, boden, atmo, unten) hält jeder Stoff, der sie beim Bau las
+    // (`_rueckstrahlHalbraum`: die Umgebung der Stoffe, das Licht der Welt) — sie bleiben dieselben, solange das neue Gesetz sie
+    // in derselben Gestalt baut (`_knotenGestalt`); baut es eine andere, bricht der Faden laut, der alte Satz steht wieder und
+    // der Tausch fällt (die Seite lädt neu) — nie ein Stoff mit dem alten Knoten unter dem neuen Gesetz. Das Ziel der Lesung
+    // entsteht neu, das alte fällt, wenn die Lesung in seinem Flug zurück ist (sie gehört dem alten Satz). → 1, ohne Satz 0
+    _rueckstrahlFaden() {
+        const st = this.state;
+        const alt = st.rueckstrahlLeser;
+        if (!alt) return 0;
+        st.rueckstrahlLeser = null;
+        let neu;
+        try {
+            neu = this._rueckstrahlLeser();
+        } finally {
+            if (!neu) st.rueckstrahlLeser = alt;
+        }
+        const knoten = (L) => Object.fromEntries(Object.entries(L).filter(([, v]) => !!v && v.isNode === true));
+        const [ka, kn] = [knoten(alt), knoten(neu)];
+        const [ga, gn] = [this._knotenGestalt(ka), this._knotenGestalt(kn)];
+        if (ga !== gn) {
+            neu.rt.dispose();
+            st.rueckstrahlLeser = alt;
+            throw new Error(
+                `RÜCKSTRAHL-FADEN: das neue Gesetz baut die Knoten des Lesers in anderer Gestalt — die Stoffe halten die alten (${ga.slice(0, 160)} → ${gn.slice(0, 160)})`
+            );
+        }
+        for (const k of Object.keys(neu)) {
+            if (k === "rt" || k === "lesung" || k === "lesungLicht") continue;
+            if (k in ka) neu[k] = ka[k];
+            else if (Object.prototype.hasOwnProperty.call(alt, k)) neu[k] = alt[k];
+        }
+        Promise.resolve(alt.lesung).finally(() => alt.rt.dispose());
+        return 1;
+    }
+
+    // DIE GESTALT EINES SATZES VON KNOTEN (der Faden des Rückstrahls): je Knoten seine Art, seine Zahlen (Operator, Glieder,
+    // Konstanten) und seine Kinder bis in die Blätter; ein Knoten des Satzes steht unter ihnen mit seinem Namen, eine Uniform mit
+    // der Art ihres Werts — nie ihr Wert (den trägt der Zustand). Zwei Gesetze, die dieselbe Gestalt bauen, geben dieselbe Zeile.
+    _knotenGestalt(satz) {
+        const name = new Map(Object.entries(satz).map(([k, v]) => [v, k]));
+        const ohne = new Set(["id", "version", "_cacheKey", "_cacheKeyVersion", "_uuid", "stackTrace", "value"]);
+        const zahl = (v) => v === null || ["string", "number", "boolean"].includes(typeof v);
+        const g = (n, wurzel) => {
+            if (!wurzel && name.has(n)) return "@" + name.get(n);
+            const z = Object.entries(n).filter(([k, v]) => !ohne.has(k) && zahl(v));
+            const wert = n.isUniformNode
+                ? typeof n.value === "number"
+                    ? "zahl"
+                    : n.value && n.value.constructor.name
+                : JSON.stringify(n.value);
+            const kinder = [...n.getChildren()].map((c) => g(c, false));
+            return `${n.constructor.name}{${z.map(([k, v]) => k + "=" + v).join(",")},wert=${wert}}(${kinder.join(",")})`;
+        };
+        return Object.keys(satz)
+            .sort()
+            .map((k) => k + ":" + g(satz[k], true))
+            .join(" ");
+    }
+
     // DIE UNTERE HEMISPHÄRE DER BESTRAHLUNG (rgb, TSL) — das EINE Gesetz für die Umgebung der Stoffe (`_spiegelUmgebung`) und das
     // Licht der Welt (`_weltLicht`: Feld, Panorama, Spiegel, Wasser): der Himmel der Normale `n` plus der gezeichnete Boden
     // anstelle des Bodens der Atmosphäre, gewichtet mit dem Anteil des Halbraums unter dem Horizont, den die Fläche sieht.
