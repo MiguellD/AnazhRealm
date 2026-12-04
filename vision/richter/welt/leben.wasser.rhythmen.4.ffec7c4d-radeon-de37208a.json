@@ -1,0 +1,54 @@
+{
+ "leiter": "leben.wasser.rhythmen",
+ "sprosse": 4,
+ "sha": "ffec7c4d312e800b28c4e214a04f9460ab8b186d",
+ "gelandet": false,
+ "datum": "2026-12-04T19:20:27.152Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-30.0,-98.3",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "ueber_zeit_feld_zeitreihen_abw_pct": 43.51
+  },
+  "soll": [
+   {
+    "wort": "ueber_zeit_feld_zeitreihen_abw_pct",
+    "richtung": "≤",
+    "soll": 50,
+    "einheit": "%"
+   }
+  ],
+  "richter": "44f9a763542a",
+  "wort": "plan/worte.json",
+  "wo": "-30.0,-98.3",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN leben.wasser.rhythmen S4: ueber_zeit_feld_zeitreihen_abw_pct 43.51 (≤ 50) · am Ort -30.0,-98.3 · Akt 273 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 562, karten 1, spiegel 22, blende 27, zeichnung 1, spielZeit 1604 s)",
+  "fenster": {
+   "bild_p95_ms": 209.17,
+   "bild_max_ms": 1814.1,
+   "bilder": 664,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 562, karten 1, spiegel 22, blende 27, zeichnung 1, spielZeit 1604 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 562, karten 1, spiegel 22, blende 27, zeichnung 1, spielZeit 1604 s)",
+    "Akt 281 wetter · probe",
+    "Akt 274 AnazhRealm-acker · probe"
+   ],
+   "vram_mb": 181.6,
+   "heap_mb": 584.5
+  }
+ }
+}
