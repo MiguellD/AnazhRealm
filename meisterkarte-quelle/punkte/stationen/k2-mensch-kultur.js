@@ -28,13 +28,34 @@ async function zensus(r, T, arg) {
     // DER ORT DES RUNDGANGS (`arg.warte`, gestalt S1 · bildkunst S2): ehe gezählt wird, im Takt der Welt (`__gebautNach`), bis der
     // Ort mit diesem Samen erwacht ist (nicht mehr nur gemeldet) und die Welt nichts mehr baut (Chunks, Dorf, Foundry); am Deckel zählt
     // er, was steht
+    // EIN ORT JE AKT (Koordinator 4.12.: ein Akt an der lebenden Welt endet an der 60-s-Wand der Tür, und die Welt „steht“ unter der
+    // Folge nie — `fluss` schneidet `__weltStehtNach`): `arg.hin` [x, z] setzt den Spieler im SELBEN Akt an den Ort (wie `umstellen`
+    // x z der Werkbank, ohne ihr Warten auf eine stehende Welt), `arg.bisMs` begrenzt das Warten an der Wanduhr; was dann noch offen
+    // ist, steht beim Namen (`gewartet`), gezählt wird, was steht
+    let gewartet = null;
+    if (arg && Array.isArray(arg.hin) && st.playerMesh && typeof r._voxelSurfaceY === "function") {
+        const [hx, hz] = arg.hin;
+        st.playerMesh.position.set(hx, r._voxelSurfaceY(hx, hz) + 1.8, hz);
+    }
     if (arg && arg.warte != null && typeof window !== "undefined" && typeof window.__gebautNach === "function") {
+        const offenJetzt = () => (typeof r._weltOffen === "function" ? r._weltOffen() : {}) || {};
         const fertig = () => {
             const Q = [...(r._bewohnerSiedlungen || new Map()).values()].find((q) => q && q.plan && q.plan.seed >>> 0 === arg.warte && !q.gemeldet);
-            const o = typeof r._weltOffen === "function" ? r._weltOffen() : {};
+            const o = offenJetzt();
             return !!Q && !o.chunks && !o.dorf && !o.foundry;
         };
-        try { await window.__gebautNach("der Ort " + arg.warte + " des Rundgangs", { fertig, bau: () => {}, max: 1200, offen: false }); } catch (_e) {} // prettier-ignore
+        const t0 = performance.now();
+        if (arg.bisMs > 0 && typeof window.__deckel === "function" && typeof window.__seitenTakt === "function") {
+            const bis = t0 + arg.bisMs;
+            let n = 0;
+            for (const weiter = window.__deckel("der Ort " + arg.warte + " des Rundgangs", 1e9, false); !fertig() && performance.now() < bis && weiter(); n++) {
+                await window.__seitenTakt(n);
+                await sleep();
+            }
+        } else
+            try { await window.__gebautNach("der Ort " + arg.warte + " des Rundgangs", { fertig, bau: () => {}, max: 1200, offen: false }); } catch (_e) {} // prettier-ignore
+        const o = offenJetzt();
+        gewartet = { s: Math.round((performance.now() - t0) / 100) / 10, fertig: fertig(), offen: ["chunks", "dorf", "foundry"].filter((k) => o[k]).map((k) => k + " " + o[k]) };
     }
     const alle = [...(r._bewohnerSiedlungen || new Map()).values()].filter((Q) => Q && Q.plan && Array.isArray(Q.plan.slots));
     const ab = (Q) => Math.hypot(Q.ox - p.x, Q.oz - p.z);
@@ -244,6 +265,7 @@ async function zensus(r, T, arg) {
     for (const w of werkeH) if (w.sl && w.sl.kultur && !kulturWerk[w.sl.kultur]) kulturWerk[w.sl.kultur] = vorHaus(w.sl, 8) || undefined;
     const kulturenAlle = new Set(orte.flatMap((o) => Object.keys(o.kulturen)));
     return {
+        gewartet,
         ort: {
             name: S.plan.name || null,
             region: S.plan.region || null,
@@ -804,27 +826,44 @@ async function rundgang(H, K, z0, o) {
         besucht.push({ ort: z.ort.name || String(z.ort.seed), seed: z.ort.seed, steht: z.ort.steht, kulturen: ks.length, neu });
     };
     await nimm(z0);
+    // ZEHN AKTE, EIN ORT JE AKT (Koordinator 4.12.): der Ort des Messorts ist Akt 1, jeder weitere Ort EIN Akt der Tür (`K.welt`: der
+    // Spieler an den Ort, das Warten an der Wanduhr ≤ o.wartenS, der Zensus) unter der 60-s-Wand — kein /umstellen, kein Warten auf
+    // eine stehende Welt; die Bilder je Kultur sind eigene kurze Akte (/bild, Frist des Bilds). Ein Akt, der bricht oder dessen Ort
+    // an der Frist nicht fertig steht, bleibt beim Namen in `besucht` (zählt, was steht); das Urteil sammelt über die Akte
+    const wartenS = o.wartenS || 40;
     const da = () => new Set([...gesehen.values()].map((g) => g.kultur));
-    for (let i = 0; i < o.maxOrte && gesehen.size < o.ziel && H.rest() > o.restS; i++) {
+    for (let akt = 2; akt <= o.maxOrte && gesehen.size < o.ziel && H.rest() > o.restS; akt++) {
         const D = da();
         const fehlt = (q) => (q.planKulturen || []).filter((k) => k !== "?" && !D.has(k)).length;
         const kand = [...orte.values()].filter((q) => q.slots > 0 && !besucht.some((b) => b.seed === q.seed)).sort((a, b) => fehlt(b) - fehlt(a) || a.ab - b.ab);
         if (!kand.length || !fehlt(kand[0])) break;
-        const q = kand[0];
-        try {
-            await H.wb("/umstellen", { x: q.ox, z: q.oz }, 120000);
-        } catch (e) {
-            besucht.push({ ort: q.name || String(q.seed), seed: q.seed, fehler: "/umstellen: " + String((e && e.message) || e).slice(0, 100) });
-            continue;
-        }
-        const z = await K.welt("return await (" + H.seite.ZENSUS + ")(r, T, " + JSON.stringify({ warte: q.seed }) + ");", 60000).catch((e) => ({ fehler: String((e && e.message) || e) }));
-        if (!z || z.fehler || z.ort.seed !== q.seed) {
-            besucht.push({ ort: q.name || String(q.seed), seed: q.seed, fehler: (z && z.fehler) || "der nächste Ort ist " + (z && z.ort && z.ort.name) });
+        const q = kand[0], name = q.name || String(q.seed), t0 = Date.now();
+        const arg = { warte: q.seed, hin: [q.ox, q.oz], bisMs: wartenS * 1000 };
+        const z = await K.welt("return await (" + H.seite.ZENSUS + ")(r, T, " + JSON.stringify(arg) + ");", 58000).catch((e) => ({ fehler: String((e && e.message) || e) }));
+        const s = Math.round((Date.now() - t0) / 100) / 10;
+        if (!z || z.fehler || !z.ort || z.ort.seed !== q.seed) {
+            besucht.push({ ort: name, seed: q.seed, akt, s, fehler: String((z && z.fehler) || "der nächste Ort ist " + (z && z.ort && z.ort.name)).slice(0, 140) });
+            H.zeile("Rundgang Akt " + akt + " · " + name + " · " + s + " s · BRACH: " + besucht[besucht.length - 1].fehler);
             continue;
         }
         await nimm(z);
+        const b = besucht[besucht.length - 1];
+        Object.assign(b, { akt, s, ...(z.gewartet && !z.gewartet.fertig ? { unfertig: "nach " + z.gewartet.s + " s offen: " + (z.gewartet.offen.join(", ") || "der Ort schlief") } : {}) });
+        H.zeile("Rundgang Akt " + akt + " · " + name + " · " + s + " s · " + b.kulturen + " Kulturen, neu " + b.neu + (b.unfertig ? " · unfertig " + b.unfertig : "") + " · gesehen " + gesehen.size);
     }
-    return { kulturen: gesehen.size, je: [...gesehen.values()], besucht, ohne, orteBekannt: orte.size };
+    // DAS URTEIL ÜBER DIE AKTE: die Kulturen (Form verschieden) über alle Orte, die Zahl der Orte, an denen gezählt wurde, und die Orte,
+    // die brachen oder unfertig standen, beim Namen
+    const gezaehlt = besucht.filter((b) => !b.fehler);
+    return {
+        kulturen: gesehen.size,
+        je: [...gesehen.values()],
+        besucht,
+        ohne,
+        orteBekannt: orte.size,
+        orte: gezaehlt.length,
+        akte: besucht.length,
+        schwach: besucht.filter((b) => b.fehler || b.unfertig).map((b) => b.ort + " (" + (b.fehler || "unfertig " + b.unfertig) + ")"),
+    };
 }
 
 const POSE = "stadt-voll · der Platz am Markt (Messort-Pose ortPose „platz“), Ego, die Kamera des Spiels nach dem Umstellen";
@@ -1146,12 +1185,12 @@ module.exports = (F) => [
                 { n: 7, art: "auge", um: 1000, wert: (z) => z.haeuserAlle, mass, fehlt: "irdische Stichproben (stehende Häuser aller geladenen Orte)" },
             ]);
             const R = await H.seite.RUNDGANG(H, K, z, { n: 1, ziel: 10, maxOrte: 10, restS: 25 });
-            H.zeile("Gestalt S1 Rundgang: " + R.kulturen + " Kulturen (Form verschieden) an " + R.besucht.length + " Orten (" + R.orteBekannt + " bekannt) · " + R.je.map((g) => g.kultur + "@" + g.ort).join(", ") + (R.ohne.length ? " · ohne Bild: " + R.ohne.slice(0, 4).join("; ") : "") + " · Orte " + R.besucht.map((b) => b.ort + (b.fehler ? " (" + b.fehler + ")" : " +" + b.neu)).join(", ")); // prettier-ignore
+            H.zeile("Gestalt S1 Rundgang: " + R.kulturen + " Kulturen (Form verschieden) an " + R.besucht.length + " Orten (" + R.orteBekannt + " bekannt) · " + R.je.map((g) => g.kultur + "@" + g.ort).join(", ") + (R.ohne.length ? " · ohne Bild: " + R.ohne.slice(0, 4).join("; ") : "") + " · Orte " + R.orte + " in " + R.akte + " Akten: " + R.besucht.map((b) => b.ort + (b.fehler ? " (" + b.fehler + ")" : " +" + b.neu + (b.unfertig ? " unfertig" : ""))).join(", ")); // prettier-ignore
             await H.seite.STUFEN(H, K, Object.assign({}, z, { rundgang: R }), [
                 {
                     n: 1, art: "auge", um: 10, wert: (z) => z.rundgang.kulturen, bild: (z) => z.rundgang.je[0] && { datei: z.rundgang.je[0].bild },
                     pose: "der Rundgang der Welt ab stadt-voll: je Kultur ein Bild vor einem ihrer stehenden Häuser (<Probe>-S1-<kultur>.png)",
-                    mass: (z) => "Kulturen des Rundgangs " + z.rundgang.kulturen + " (Form verschieden, Haus steht, Bild gemacht): " + z.rundgang.je.map((g) => g.kultur).join("/") + " · Orte " + z.rundgang.besucht.length,
+                    mass: (z) => "Kulturen des Rundgangs " + z.rundgang.kulturen + " (Form verschieden, Haus steht, Bild gemacht): " + z.rundgang.je.map((g) => g.kultur).join("/") + " · Orte " + z.rundgang.orte + " in " + z.rundgang.akte + " Akten" + (z.rundgang.schwach.length ? " · schwach: " + z.rundgang.schwach.join("; ") : ""),
                     fehlt: "Kulturen an den Häusern des Rundgangs der Welt",
                 },
             ]);
@@ -1341,12 +1380,12 @@ module.exports = (F) => [
             // S2 ZULETZT, über den Rundgang der Welt (Koordinator 4.12.: „von 10 Kulturen“ spricht von keiner Stadt): eine Kultur zählt,
             // wo an ihrem stehenden Haus ein stehendes Hauszeichen hängt, ihr Bild vor diesem Haus
             const R = await H.seite.RUNDGANG(H, K, z, { n: 2, ziel: 10, maxOrte: 10, restS: 25, werk: true });
-            H.zeile("Bildkunst S2 Rundgang: " + R.kulturen + " Kulturen mit Werk (Form verschieden) an " + R.besucht.length + " Orten · " + R.je.map((g) => g.kultur + "@" + g.ort).join(", ") + " · Orte " + R.besucht.map((b) => b.ort + (b.fehler ? " (" + b.fehler + ")" : " +" + b.neu)).join(", ")); // prettier-ignore
+            H.zeile("Bildkunst S2 Rundgang: " + R.kulturen + " Kulturen mit Werk (Form verschieden) an " + R.besucht.length + " Orten · " + R.je.map((g) => g.kultur + "@" + g.ort).join(", ") + " · Orte " + R.orte + " in " + R.akte + " Akten: " + R.besucht.map((b) => b.ort + (b.fehler ? " (" + b.fehler + ")" : " +" + b.neu + (b.unfertig ? " unfertig" : ""))).join(", ")); // prettier-ignore
             await H.seite.STUFEN(H, K, Object.assign({}, z, { rundgang: R }), [
                 {
                     n: 2, art: "auge", um: 10, wert: (z) => z.rundgang.kulturen, bild: (z) => z.rundgang.je[0] && { datei: z.rundgang.je[0].bild },
                     pose: "der Rundgang der Welt ab stadt-voll: je Kultur ein Bild vor dem Haus mit ihrem Hauszeichen (<Probe>-S2-<kultur>.png)",
-                    mass: (z) => "Kulturen mit Werk über den Rundgang " + z.rundgang.kulturen + ": " + z.rundgang.je.map((g) => g.kultur).join("/") + " · Orte " + z.rundgang.besucht.length,
+                    mass: (z) => "Kulturen mit Werk über den Rundgang " + z.rundgang.kulturen + ": " + z.rundgang.je.map((g) => g.kultur).join("/") + " · Orte " + z.rundgang.orte + " in " + z.rundgang.akte + " Akten" + (z.rundgang.schwach.length ? " · schwach: " + z.rundgang.schwach.join("; ") : ""),
                     fehlt: "Kulturen mit Werken über den Rundgang der Welt",
                 },
             ]);
