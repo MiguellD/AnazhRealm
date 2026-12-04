@@ -1411,6 +1411,8 @@ async function starte() {
                     chunks: r.state.voxelChunks ? r.state.voxelChunks.size : 0,
                     gier: +r.state.yaw.toFixed(4),
                     dorfZug: window.__anazhAutoSettlement !== false,
+                    // was das Dorf am Ende des Umzugs noch baut (`_dorfOffen`): die lebende Welt baut es nach dem Akt weiter
+                    dorfOffen: r._dorfOffen ? r._dorfOffen() : null,
                     ortTakt: window.__ortTakt,
                     dorfSchwebt,
                     // der Weg des Spielers: „gegangen“ (über den Anlauf: gegründet oder die Stadt fehlte) · „stand“ (die Stadt stand
@@ -2526,7 +2528,7 @@ async function starte() {
             return { nr: t.nr, autor: t.autor, datei: t.datei, ...(t.methode ? { methode: t.methode } : {}), seitS: Math.round((Date.now() - t.seit) / 1000), kopf: t.kopf.slice(0, 10), gebucht: tauschGebucht.get(k) }; // prettier-ignore
         });
     };
-    const aktBild = (a) => a && { nr: a.nr, autor: a.autor, was: a.was, id: a.id, seitS: Math.round((Date.now() - (a.seit || a.ankunft)) / 1000) }; // prettier-ignore
+    const aktBild = (a) => a && { nr: a.nr, autor: a.autor, was: a.was, id: a.id, seitS: Math.round((Date.now() - (a.seit || a.ankunft)) / 1000), ...(a.haelt && { haelt: a.haelt[a.haelt.length - 1] }) }; // prettier-ignore
     const aktZeile = (a) => `Akt ${a.nr}: ${a.autor} · ${a.was}, seit ${Math.round((Date.now() - a.seit) / 1000)} s`;
     const tuerWeiter = () => {
         if (tuer.halter || !tuer.reihe.length) return;
@@ -2536,6 +2538,21 @@ async function starte() {
         // die Folge ist frei, nur ihr TAUSCH und ihr STAND nicht (koordinator 4.12.: ein Tausch der Folge hielt die Tür 484 s, ihr Stand
         // wartete auf eine lebende Welt) — fällt der Tausch, lädt sie neu; fällt der Stand, steht er beim Namen
         if (!UMZUG_WEG.test(a.weg || "") && a.weg !== "/probe" && (a.autor !== "folge" || /^\/(tausch|eval)\b/.test(a.weg || ""))) a.uhr = setTimeout(() => tuerHaltLaut(a), TUER_HALT_MS); // prettier-ignore
+        // der Umzug läuft zu Ende, doch er schweigt nie: je TUER_HALT_MS nennt die Welt, wer ihn hält (`umzugHalter`) — im Log, in `/akt`
+        // (`halter.haelt`, die wartenden Rufer lesen es) und in seiner Antwort (`haelt`)
+        else if (UMZUG_WEG.test(a.weg || "")) a.uhr = setInterval(() => umzugHaelt(a), TUER_HALT_MS);
+    };
+    const umzugHaelt = async (a) => {
+        if (tuer.halter !== a) return;
+        const h = await page
+            .evaluate(() => [r._weltOffen ? r._weltOffen() : null, globalThis.__wartet || null, r._weltStand || null])
+            .then(([o, w, s]) => umzugHalter(o, w, s), (e) => `die Seite antwortet nicht (${String((e && e.message) || e).slice(0, 120)})`); // prettier-ignore
+        if (tuer.halter !== a) return;
+        const text = `TÜR: Akt ${a.nr} (${a.autor} · ${a.was}) zieht die Welt seit ${Math.round((Date.now() - a.seit) / 1000)} s um — er läuft zu Ende; es hält: ${h}`; // prettier-ignore
+        (a.haelt || (a.haelt = [])).push(text);
+        console.log(`[tür] ${text}`);
+        tuerLaut.push({ nr: a.nr, autor: a.autor, was: a.was, s: Math.round((Date.now() - a.seit) / 1000), um: new Date().toISOString(), haelt: h }); // prettier-ignore
+        tuerLaut.splice(0, Math.max(0, tuerLaut.length - 20));
     };
     const tuerHaltLaut = async (a) => {
         if (tuer.halter !== a) return;
@@ -2929,12 +2946,18 @@ async function starte() {
                             if (beleg.befunde.length)
                                 throw new Error(`Messort ${ort.id} trägt seinen Beleg nicht: ${beleg.befunde.join(" · ")}`);
                         }
-                        return send(Object.assign({ ort: ort.id, sicht, pose: pose ? pose.id : null, welt, ...(reise && { reise }), spieler: stelle.spieler, wiese, ...(beleg && { beleg }) }, o));
+                        return send(Object.assign({ ort: ort.id, sicht, pose: pose ? pose.id : null, welt, ...(reise && { reise }), spieler: stelle.spieler, wiese, ...(beleg && { beleg }) }, o, akt && akt.haelt && { haelt: akt.haelt })); // prettier-ignore
                     }
                     aktOrt = null;
                     aktSicht = null;
                     aktStand = null;
-                    return send(await umstellen(+b.x, +b.z));
+                    // DIE FREIE STELLE IST EIN ORT OHNE SPEC (OMEN D 4.12.: `umstellen 619 -3497` brachte Zelle 2,−14 nach 250 s nicht,
+                    // arch 0; `--ort hochhaus-dach` am selben Fleck ließ 27 Bauten wachsen): derselbe EINE Weg wie `--ort`, mit dem Zug der
+                    // Welt wie im Spiel (`dorfZug` an). Bis hier ging sie ohne Ort, und der Haken `__anazhAutoSettlement` des VORIGEN Orts
+                    // blieb stehen — nach wiese, genesis, buehne, kueste oder ufer (`dorfZug: false`) erwachte an keiner freien Stelle je
+                    // ein Dorf, die Seite lebte, der Zug schlief
+                    const o = await umstellen(+b.x, +b.z, { ort: `${+b.x} ${+b.z}`, dorfZug: true });
+                    return send(Object.assign(o, akt && akt.haelt && { haelt: akt.haelt }));
                 }
                 if (req.url === "/bild") {
                     // DER TOD DES RUFERS (werkbank-abbruch, 29.11.): der /bild ist eine Kette von Schritten im Knoten (umstellen → bild),
@@ -4492,6 +4515,13 @@ const tuerEinreihen = (reihe, akt) => {
     else reihe.splice(vorne, 0, akt);
     return reihe;
 };
+// WER DEN UMZUG HÄLT (OMEN D 4.12.: `umstellen --ort hochhaus-dach` hielt die Welt 442 s, und nur das Ende sagte „Welt steht nicht
+// nach 8400 Takten“): der Umzug läuft zu Ende (ein halber zerbricht die Welt), doch je TUER_HALT_MS nennt die Welt beim Namen, worauf
+// er wartet — die Schleife (`__wartet` des EINEN Deckels, welt-boot `deckel`) und das Offene der Welt (`_weltOffen`: chunks = der
+// Strom, foundry/dorf = die Bauten, huellen = die Hülle …), dazu was die Ruhe zuletzt brach (`_weltStand`). Rein: die Seite reicht
+// ihre drei Lesungen, die Zeile entsteht hier
+const umzugHalter = (offen, wartet, stand) =>
+    `${wartet ? `${wartet.name} seit Takt ${wartet.n}` : "keine wartende Schleife"} · offen: ${Object.entries(offen || {}).filter(([, v]) => v).map(([k, v]) => (v === true ? k : `${k} ${v}`)).join(" · ") || "nichts"}${stand && stand.grund ? ` · die Ruhe brach zuletzt: ${stand.grund}` : ""}`; // prettier-ignore
 // EIN BUCH DES STAMMS (heiss-tausch-2): es tauscht heiß (`stammTausch`), nie lädt seine Landung die Seite neu
 const STAMM_BUCH = /^stamm\/[\w-]+\.js$/;
 // DIE BÜCHER, DIE NUR KALT TAUSCHEN (OMEN D 4.12.: der Probe-Tausch von stamm/dirigent-kern.js brach im Akt mit „die Naht selbst
@@ -5133,6 +5163,10 @@ async function folgeBefehl() {
             const t2 = z(tuerEinreihen(reihe("folge", "holz"), { autor: "folge" }));
             const t3 = z(tuerEinreihen(reihe("folge"), { autor: "holz" }));
             if (`${t1} | ${t2} | ${t3}` !== "folge,holz,form | folge,folge,holz | folge,holz") f.push(`tuerEinreihen: ${t1} | ${t2} | ${t3}`);
+            // wer den Umzug hält: die Schleife, das Offene ohne die Nullen, der letzte Bruch der Ruhe
+            const h1 = umzugHalter({ chunks: 4, foundry: 0, dorf: 27, huellen: 3 }, { name: "Messort hochhaus-dach: das Dach bei 122 m", n: 8400 }, { grund: "Fege-Takt strom" }); // prettier-ignore
+            const h2 = umzugHalter({ chunks: 0 }, null, null);
+            if (h1 !== "Messort hochhaus-dach: das Dach bei 122 m seit Takt 8400 · offen: chunks 4 · dorf 27 · huellen 3 · die Ruhe brach zuletzt: Fege-Takt strom" || h2 !== "keine wartende Schleife · offen: nichts") f.push(`umzugHalter: ${h1} | ${h2}`); // prettier-ignore
             const leer = require("http").createServer((q, a) => q.on("data", () => {}).on("end", () => a.end()));
             await new Promise((ja) => leer.listen(0, "127.0.0.1", ja));
             const w = await werkbankRuf(leer.address().port, "/akt", {}).then((o) => "Antwort " + JSON.stringify(o), (e) => e.message);
