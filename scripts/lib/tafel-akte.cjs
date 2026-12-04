@@ -108,8 +108,9 @@ function kandidaten(o) {
     for (const s of o.sprossen || []) {
         const m = /^(.+) S(\d+)$/.exec(String(s.id || ""));
         // DIE ORT-AKTE (Koordinator 4.12., Schranke b über die Akten): die Folge schreibt je Ort, den die Seite sah (`jeOrt` des Stands),
-        // eine Akte mit den Werten DIESES Orts — GRÜN ODER ROT, auch unter der Mindestzahl (die Stille gilt dem Live-Urteil); sonst wählte
-        // die Folge die Orte aus. tafel-buch sammelt über sie (je Ort der jüngste Kopf, der schlechteste Wert)
+        // eine Akte mit den Werten DIESES Orts — GRÜN ODER ROT, ab dem ersten Ort; sonst wählte die Folge die Orte aus. Die Akte heißt
+        // nach Ort (`ort8`): eine neue Akte desselben Geräts überschreibt nie einen anderen Ort, die Orte vor einem Neu-Laden stehen als
+        // eigene Akten. Die Mindestzahl hält ALLEIN tafel-buch über die Vereinigung (je Ort der jüngste Kopf, der schlechteste Wert)
         if (!m) continue;
         const [leiter, n] = [m[1], Number(m[2])], B = o.buch.get(leiter);
         // DAS TOR (same.preis, Koordinator 4.12. 18:41): keine Leiter des Buchs, das Ship-Tor von v1.0 — keine Akte, sein Urteil in `tore`

@@ -6193,8 +6193,8 @@ async function folgeBefehl() {
             if (!/die Gruppen fehlen \(die Welt gab keine/.test(ohne.rot[0] || "")) f.push(`folgeUrteil ohne Gruppen: ${ohne.rot[0]}`);
         }
         // DER SCHLECHTESTE ORT UND DIE MINDESTZAHL (Schranke b, Koordinator 4.12.): `_sprosse` aus stamm/dienst.js am Kopf, an einer
-        // Attrappe der Welt — ein Ort ⇒ die Zeile schweigt (kein GRÜN, kein ROT, kein Melder), drei Orte mit einem schlechten ⇒ ROT mit
-        // dem schlechtesten Wert und seinem Ort, eine Welt-Zeile urteilt an EINEM Ort
+        // Attrappe der Welt — ein Ort ⇒ die Zeile urteilt schon (GRÜN, `orte` 1; die Mindestzahl hält allein tafel-buch über die Akten
+        // aller Geräte), drei Orte mit einem schlechten ⇒ ROT mit dem schlechtesten Wert und seinem Ort, eine Welt-Zeile urteilt an EINEM Ort
         {
             const q = gitText("show", "HEAD:stamm/dienst.js");
             // die Methode am NAMEN (gate:apparat Klinge 3: `stammLib.methodeAm`), nie an ihrer Parameter-Liste
@@ -6212,7 +6212,11 @@ async function folgeBefehl() {
                 const S = () => W._sprossenStand.get("t.flur S2");
                 sp.call(W, "t.flur", 2, M(0.1), "ort-a");
                 const s1 = S();
-                if (!(s1.schweigt === "1 von 3 Orten gesehen" && !s1.rot.length && !W.meld.length)) f.push("_sprosse ein Ort schweigt nicht: " + JSON.stringify(s1)); // prettier-ignore
+                if (!(s1.schweigt === null && !s1.rot.length && s1.orte === 1 && !W.meld.length)) f.push("_sprosse ein Ort urteilt nicht (die Stille unter drei Orten fiel, das Buch hält die Mindestzahl): " + JSON.stringify(s1)); // prettier-ignore
+                // ROT an einem Ort spricht auch (ohne Melder: der Ort hielt dort nie)
+                sp.call(W, "t.eins", 1, M(0.9), "ort-x");
+                const e1 = W._sprossenStand.get("t.eins S1");
+                if (!(e1.schweigt === null && e1.rot.join() === "ks" && e1.orte === 1 && !W.meld.length)) f.push("_sprosse ein Ort ROT: " + JSON.stringify(e1)); // prettier-ignore
                 sp.call(W, "t.flur", 2, M(1.0), "ort-b");
                 sp.call(W, "t.flur", 2, M(0.2), "ort-c");
                 const s3 = S();
@@ -7143,7 +7147,7 @@ hauptLauf(async () => {
         for (const s of k.sprossen) {
             const m = s.masse.map((x) => `${x.wort} ${x.wert === null ? "ohne Zahl" : x.wert} (${x.richtung} ${x.soll})`).join(" · ");
             const akt = s.akt ? ` · Akt ${s.akt.nr} ${s.akt.autor} ${String(s.akt.was).slice(0, 40)}` : "";
-            console.log(`  ${s.schweigt ? "STILL" : s.rot.length ? "ROT " : "GRÜN"} ${s.id}: ${m}${s.wo ? " · am Ort " + s.wo : ""}${s.schweigt ? " · " + s.schweigt : s.orte > 1 ? " · schlechtester von " + s.orte + " Orten" : ""} · so seit ${s.seitS} s${akt}`);
+            console.log(`  ${s.schweigt ? "STILL" : s.rot.length ? "ROT " : "GRÜN"} ${s.id}: ${m}${s.wo ? " · am Ort " + s.wo : ""}${s.schweigt ? " · " + s.schweigt : s.orte > 1 ? " · schlechtester von " + s.orte + " Orten" : s.raum === "ort" && s.orte === 1 ? " · 1 Ort (die Mindestzahl hält das Buch)" : ""} · so seit ${s.seitS} s${akt}`);
         }
         for (const z of k.bruch) console.log("  BRUCH-BUCH: " + z.slice(0, 300));
         return endeMit("", !k.sprossen.some((s) => s.rot.length));

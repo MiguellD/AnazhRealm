@@ -661,14 +661,13 @@ class AnazhRealm_dienst {
         });
         // DER GELTUNGSRAUM (Koordinator 4.12., Mindestzahl): `raum` „welt“ — ein Gesetz mit EINEM Wert je Welt (Himmel, Planet,
         // Kalender, Klima-Reihe); „ort“ — was je Siedlung, Flur, Gewässer oder Bestand neu entsteht; ohne Erklärung „ort“. Eine Ort-Zeile
-        // urteilt erst über MINDESTENS DREI Orte (das Buch kann mehr verlangen — das hält tafel-buch); darunter SCHWEIGT sie: kein GRÜN,
-        // kein ROT, nur „n von 3 Orten gesehen“
+        // urteilt ab dem ERSTEN Ort über die Orte, die DIESE Welt sah (`orte`), GRÜN oder ROT. DIE MINDESTZAHL HÄLT DAS BUCH (fluss 7,
+        // 5.12.: die Geräte stehen an verschiedenen Dörfern, und jedes Laden löscht `_sprossenOrte` — die Stille „n von 3 Orten“ ließ
+        // die Radeon in Daetert nie sprechen): tafel-buch (punkte.cjs `tafelBuchUrteil`) vereinigt die Ort-Akten ALLER Geräte und Köpfe
+        // (je Ort der jüngste Kopf) und verlangt `orteMindest` (≥ 3 oder die Zahl des Buchs) VERSCHIEDENE Orte
+        // Shapiro et al. 2011 (CRDT G-Set): jede Replik meldet nur ihren Teil, die Vereinigung — kommutativ, assoziativ, idempotent — geschieht beim Leser
         const R = raum === "welt" ? "welt" : "ort";
-        const schweigt = still
-            ? String(still)
-            : R === "ort" && O.je.size < 3
-              ? O.je.size + " von 3 Orten gesehen"
-              : null;
+        const schweigt = still ? String(still) : null;
         const rotS = schweigt ? [] : S.filter((m) => !haelt(m));
         const alt = stand.get(id);
         const hielt = !!altOrt && !altOrt.some((m) => !haelt(m));
