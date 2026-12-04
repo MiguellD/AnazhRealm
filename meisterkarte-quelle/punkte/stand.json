@@ -1,5 +1,5 @@
 {
- "kopf": "829ab363",
+ "kopf": "d20b327e",
  "je": {
   "affekt.K1": {
    "punkte": 1,
@@ -5355,7 +5355,7 @@
   },
   "karte2.erleben.bild.kamera": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.erleben.bild.kamera#1 radeon: ungemessen (R10) · karte2.erleben.bild.kamera#1 gtx: Konsum seit der Messung geändert (R6: package.json, scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs +9) · karte2.erleben.bild.kamera#2 radeon: ungemessen (R10) · karte2.erleben.bild.kamera#2 gtx: Station seit der Messung geändert · karte2.erleben.bild.kamera#3 radeon: ungemessen (R10) · karte2.erleben.bild.kamera#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.kamera#4 radeon: ungemessen (R10) · karte2.erleben.bild.kamera#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.kamera#5 radeon: ungemessen (R10) · karte2.erleben.bild.kamera#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.kamera#6 radeon: ungemessen (R10) · karte2.erleben.bild.kamera#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.kamera#7 radeon: ungemessen (R10) · karte2.erleben.bild.kamera#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.erleben.bild.kamera#1 radeon: ungemessen (R10) · karte2.erleben.bild.kamera#1 gtx: Station seit der Messung geändert · karte2.erleben.bild.kamera#2 radeon: ungemessen (R10) · karte2.erleben.bild.kamera#2 gtx: Station seit der Messung geändert · karte2.erleben.bild.kamera#3 radeon: ungemessen (R10) · karte2.erleben.bild.kamera#3 gtx: Station seit der Messung geändert · karte2.erleben.bild.kamera#4 radeon: ungemessen (R10) · karte2.erleben.bild.kamera#4 gtx: Station seit der Messung geändert · karte2.erleben.bild.kamera#5 radeon: ungemessen (R10) · karte2.erleben.bild.kamera#5 gtx: Station seit der Messung geändert · karte2.erleben.bild.kamera#6 radeon: ungemessen (R10) · karte2.erleben.bild.kamera#6 gtx: Station seit der Messung geändert · karte2.erleben.bild.kamera#7 radeon: ungemessen (R10) · karte2.erleben.bild.kamera#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.erleben.bild.kamera#1",
@@ -5373,9 +5373,8 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: package.json, scripts/lib/kamera-nah.cjs, scripts/lib/licht-linsen.cjs +9)",
+     "grund": "Station seit der Messung geändert",
      "ungemessen": true,
-     "r6": "konsum",
      "beide": true
     },
     {
@@ -37458,7 +37457,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 262,
+  "konsum": 261,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37573,11 +37572,11 @@
    "ultiversum.K5#2 headless",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3413
+  "ohne": 3414
  },
- "kopfVoll": "829ab363a950870ffb38c736de1fa9cbb5a99a22",
- "zeit": "2026-12-04T11:21:43.314Z",
- "vorher": "c0a91153",
+ "kopfVoll": "d20b327e5f98483dd6adbf603819c26ab2354f9b",
+ "zeit": "2026-12-04T11:38:19.995Z",
+ "vorher": "829ab363",
  "bilanz": {
   "gewinn": [],
   "fall": [],
