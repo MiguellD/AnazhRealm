@@ -1431,14 +1431,19 @@ class AnazhRealm_feld_leben {
                             }
                             // DIE REISE IN DIE JAHRE (Karte 2 planet.zeit.klimageschichte#1): führt sie nach der Gegenwart in die
                             // Jahre der Treibhaus-Drift (bis 10 ka), misst der Planet-Faden die Drift seines Gesetzes über 100 a an 48
-                            // Orten und 20 Küsten (`planet-drift`) — der Sprossen-Nerv nennt Wärme, Schneegrenze und Küste
+                            // Orten und 20 Küsten (`planet-drift`) — der Sprossen-Nerv nennt Wärme, Schneegrenze und Küste; die Schneegrenze steht
+                            // im Jahr, in dem der Land-Sommer +2 K trägt (`dT_lokal_grad`), in Erd-Metern, dazu ihr Hub je Grad (≈ 154 m/K ±30 %)
                             if (zeitMa > 0 && zeitMa <= 0.01)
                                 this._planetAuftrag({ type: "planet-drift", samen, jahre: 100 }, "Satz").then(
                                     (d) =>
                                     this._sprosse("planet.zeit.klimageschichte", 1, [
                                         { wort: "dT100aGrad", wert: d.dTGrad, richtung: "≥", soll: 2 },
-                                        { wort: "schneegrenzeDeltaM", wert: d.schneegrenzeDeltaErdM, richtung: "≥", soll: 210 },
-                                        { wort: "schneegrenzeDeltaM", wert: d.schneegrenzeDeltaErdM, richtung: "≤", soll: 390 },
+                                        { wort: "dT_lokal_grad", wert: d.dTLokalGrad, richtung: "≥", soll: 1.8 },
+                                        { wort: "dT_lokal_grad", wert: d.dTLokalGrad, richtung: "≤", soll: 2.2 },
+                                        { wort: "schneegrenzeDeltaM", wert: d.schneeHubBei2KErdM, richtung: "≥", soll: 210 },
+                                        { wort: "schneegrenzeDeltaM", wert: d.schneeHubBei2KErdM, richtung: "≤", soll: 390 },
+                                        { wort: "schneeHubJeK_m", wert: d.schneeHubJeKErdM, richtung: "≥", soll: 108 },
+                                        { wort: "schneeHubJeK_m", wert: d.schneeHubJeKErdM, richtung: "≤", soll: 200 },
                                         { wort: "kuesteJeSoll", wert: d.kuesteJeSoll, richtung: "≥", soll: 0.75 },
                                         { wort: "kuesteJeSoll", wert: d.kuesteJeSoll, richtung: "≤", soll: 1.25 },
                                     ], samen, d) // prettier-ignore
