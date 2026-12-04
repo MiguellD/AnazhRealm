@@ -7444,10 +7444,22 @@ function r6Quelle(repo, kopf, messungen, stationen = [], opt = {}) {
         // die Antwort von diff-tree --stdin: je Baum-Paar seine Kopfzeile, die rohen Zeilen, mit -p eine Leerzeile und je Datei ihr
         // Abschnitt (ein Typ-Wechsel schreibt zwei) → jePaar(baum, Einträge in roher Reihe, Eintrag → Zeilen seines Abschnitts)
         const kopfzeile = (p) => (p[0] === '"' ? 'diff --git "a/' + p.slice(1) + ' "b/' + p.slice(1) : "diff --git a/" + p + " b/" + p);
+        // DIE ANTWORT IST EIN STROM, NIE EIN STRING (buch 5.12.): nach einer Versions-Stufe auf main trugen 442 Mess-Köpfe 7 758 neue
+        // Paare, EIN diff-tree -p über ihre Klasse schrieb mehr als 512 MB — `toString` warf („Cannot create a string longer than
+        // 0x1fffffe8“, Node-Grenze 2^29 − 24 Zeichen) und die Buchung stand. Die Antwort wird je Zeile aus dem Buffer gelesen
+        const zeilenAus = function* (buf) {
+            if (typeof buf === "string") { yield* buf.split("\n"); return; }
+            for (let p = 0; p <= buf.length; ) {
+                let nl = buf.indexOf(10, p);
+                if (nl < 0) nl = buf.length;
+                yield buf.toString("utf8", p, nl);
+                p = nl + 1;
+            }
+        };
         const liesDiff = (aus, jePaar) => {
             let baum = null, es = [], teile = new Map(), i = -1;
             const zu = () => { if (baum) jePaar(baum, es, teile); };
-            for (const z of aus.split("\n")) {
+            for (const z of zeilenAus(aus)) {
                 const k = z.length >= 81 && z[0] !== ":" && z[0] !== "+" && z[0] !== "-" ? /^([0-9a-f]{40,64}) ([0-9a-f]{40,64})$/.exec(z) : null;
                 if (k) {
                     zu();
@@ -7473,7 +7485,7 @@ function r6Quelle(repo, kopf, messungen, stationen = [], opt = {}) {
             zu();
         };
         if (baeume.length)
-            liesDiff(gitMit(["diff-tree", "--stdin", "-r", "--raw", "--no-abbrev", "--no-renames"], repo, baeume.map((t) => t + " " + kopfBaum).join("\n") + "\n").toString("utf8"),
+            liesDiff(gitMit(["diff-tree", "--stdin", "-r", "--raw", "--no-abbrev", "--no-renames"], repo, baeume.map((t) => t + " " + kopfBaum).join("\n") + "\n"),
                 (t, es) => jeBaum.set(t, es));
         // die Paare ohne Urteil. Je Prozess EINE KLASSE von Pfaden — die mit den wenigsten offenen Paaren, höchstens doppelt so viele wie
         // der kleinste — und die wenigsten Bäume, die ihre Paare tragen (gierig: der Baum mit den meisten zuerst): eine große Datei mit
@@ -7518,11 +7530,21 @@ function r6Quelle(repo, kopf, messungen, stationen = [], opt = {}) {
                     }
                     pfade = [...klasse];
                 }
-                const aus = gitMit(["--literal-pathspecs", "diff-tree", "--stdin", "-r", "--raw", "--no-abbrev", "-p", ...R6_DIFF, ...(pfade.length ? ["--", ...pfade] : [])], repo,
-                    gruppe.map((t) => t + " " + kopfBaum).join("\n") + "\n").toString("utf8");
-                liesDiff(aus, (_t, es, teile) => {
-                    for (const e of es) if (!e.f) speicher().setze(e.z, (e.f = urteil(e, (teile.get(e) || []).join("\n"))));
-                });
+                // R6_BUDGET zählt Abschnitte, nie Bytes: fasst die Antwort einer Gruppe GIT_SAMMEL_MAX nicht, fragt git die zwei Hälften
+                const frage = (g) => {
+                    let aus;
+                    try {
+                        aus = gitMit(["--literal-pathspecs", "diff-tree", "--stdin", "-r", "--raw", "--no-abbrev", "-p", ...R6_DIFF, ...(pfade.length ? ["--", ...pfade] : [])], repo,
+                            g.map((t) => t + " " + kopfBaum).join("\n") + "\n");
+                    } catch (e) {
+                        if (g.length < 2 || !/ENOBUFS|maxBuffer/i.test(e.message)) throw e;
+                        return frage(g.slice(0, g.length >> 1)), frage(g.slice(g.length >> 1));
+                    }
+                    liesDiff(aus, (_t, es, teile) => {
+                        for (const e of es) if (!e.f) speicher().setze(e.z, (e.f = urteil(e, (teile.get(e) || []).join("\n"))));
+                    });
+                };
+                frage(gruppe);
                 const stumm = [...gedeckt].filter((e) => !e.f);
                 if (stumm.length) throw new Error("git diff-tree: " + stumm.length + " Datei-Paare ohne Antwort, das erste „" + stumm[0].z.slice(0, 160) + "“");
             }
