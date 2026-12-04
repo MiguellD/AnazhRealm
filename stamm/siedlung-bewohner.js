@@ -1001,6 +1001,7 @@ class AnazhRealm_siedlung_bewohner {
                 const G = grundVon();
                 const e = yield* realm._bewohnerGrundGang(G, q);
                 freiKnoten = e ? e.k : null; // (sein Knoten als Ort: der Stand merkt ihn, `ringStand` — die Wache prüft den Strich zu ihm)
+                if (e) yield* realm._bewohnerTuerAmGang(G, tuer); // die Tür am Netz in Raten (`_bewohnerAnTuer` liest sie gemerkt)
                 return !!e && realm._bewohnerAnTuer(G, { tuerVor: tuer }, q, e.i);
             }
             // DER STAND OHNE TÜR HÄNGT AM SELBEN NETZ (menge-rot-1): der erste frei erreichte Knoten des Grunds (`_bewohnerGrundGang`,
@@ -1354,12 +1355,15 @@ class AnazhRealm_siedlung_bewohner {
                 const p = T ? { x: T.ex + T.ux * BW.vorM, z: T.ez + T.uz * BW.vorM } : { x: S.ox + o.x, z: S.oz + o.z };
                 // (der Platz hängt an seiner Mitte — steht dort eine Tafel, `_ortTafeln`, an der ersten freien Stelle seines
                 // Rechtecks: im zweiten Dorf des Messorts stand die Tafel auf der Mitte, und der Platz hing an keinem Knoten)
-                let c = realm._bewohnerTuerAm(NG, p);
+                let c = yield* realm._bewohnerTuerAmGang(NG, p);
                 for (let k = 0; !c && o.art === "platz" && k < PLATZ_ANKER.length; k++) {
                     const [u, w, P] = [PLATZ_ANKER[k][0], PLATZ_ANKER[k][1], plan.platz];
                     const [pc, ps] = [Math.cos(P.phi || 0), Math.sin(P.phi || 0)];
                     const [lu, lw] = [u * P.ex, w * P.ez];
-                    c = realm._bewohnerTuerAm(NG, { x: p.x + lu * pc + lw * ps, z: p.z - lu * ps + lw * pc });
+                    c = yield* realm._bewohnerTuerAmGang(NG, {
+                        x: p.x + lu * pc + lw * ps,
+                        z: p.z - lu * ps + lw * pc,
+                    });
                 }
                 if (!c) realm._bruchMelden(`BEWOHNER: ${o.art} #${(plan.slots[o.slot] || {}).seed >>> 0} in „${plan.name || "?"}" hängt an keinem Knoten des Netzes`); // prettier-ignore
                 ortAm.push(c ? { k: c.i, d: c.d } : null);
@@ -1840,7 +1844,7 @@ class AnazhRealm_siedlung_bewohner {
                 }
                 wer.rolle = wer.beruf = rolle;
                 wer.orte.werk = st;
-                const an = realm._bewohnerTuerAm(NG, st);
+                const an = yield* realm._bewohnerTuerAmGang(NG, st);
                 const ks = KC.tagesStreife(NG.knoten, st, rolle, an ? (i) => an.d + lang(an.i)[i] : null);
                 const runde = [];
                 for (const [k, i] of ks.entries()) {
@@ -1854,7 +1858,8 @@ class AnazhRealm_siedlung_bewohner {
                 const pfad = [st, ...runde, st];
                 let streifeM = 0;
                 for (let j = 1; j < pfad.length; j++) {
-                    const [a, c] = [realm._bewohnerTuerAm(NG, pfad[j - 1]), realm._bewohnerTuerAm(NG, pfad[j])];
+                    const a = yield* realm._bewohnerTuerAmGang(NG, pfad[j - 1]);
+                    const c = yield* realm._bewohnerTuerAmGang(NG, pfad[j]);
                     streifeM += a && c ? a.d + lang(a.i)[c.i] + c.d : Infinity;
                 }
                 waechter.push({ b: wer, posten: { x: st.x, z: st.z }, pfad, streifeM });
@@ -3513,7 +3518,7 @@ class AnazhRealm_siedlung_bewohner {
         const P = this._grussProben || [];
         const T = KC.grussTrenner(P);
         const regionen = new Set(P.map((p) => p.region)).size;
-        this._sprosse("mensch.kultur.verstaendigung", 1, [{ wort: "antworten_pct", wert: (100 * G.antwort) / G.begegnet, richtung: "≥", soll: 90, einheit: "%" }, { wort: "gruss_form_trennbar_pct", wert: T == null ? null : 100 * T, richtung: "≥", soll: 80, einheit: "%" }], String(S.plan.seed >>> 0), { begegnet: G.begegnet, antwort: G.antwort, gezeigt: P.length, regionen, region: S.plan.region || null, zuordnung: "angenommen", schrittImGruss: G.schritt && G.schritt.length ? [...G.schritt].sort((x, y) => x - y)[G.schritt.length >> 1] : null, schrittBand: "angenommen" }); // prettier-ignore
+        this._sprosse("mensch.kultur.verstaendigung", 1, [{ wort: "antworten_pct", wert: (100 * G.antwort) / G.begegnet, richtung: "≥", soll: 90, einheit: "%" }, { wort: "gruss_form_trennbar_pct", wert: T == null ? null : 100 * T, richtung: "≥", soll: 80, einheit: "%" }], String(S.plan.seed >>> 0), { begegnet: G.begegnet, antwort: G.antwort, gezeigt: P.length, regionen, region: S.plan.region || null, zuordnung: "angenommen", schrittImGruss: G.schritt && G.schritt.length ? [...G.schritt].sort((x, y) => x - y)[G.schritt.length >> 1] : null, schrittBand: "schweigt", offen: "Quelle fehlt (Kendon & Ferber 1973 ohne Tempo-Zahl)" }); // prettier-ignore
     }
     // DAS ENDE DES GRUSSES: das Merkmal seiner Spur (koerper `grussMerkmal`) geht unter der Region seiner Siedlung in die Proben
     // der Welt (die letzten `grussProben`) — der Trenner (`grussTrenner`, der nächste Schwerpunkt ohne den Gruß selbst) ordnet
@@ -3926,6 +3931,7 @@ class AnazhRealm_siedlung_bewohner {
             this._flurTag(S, ft, jt);
         }
         this._flurSchnittMessen(S, stunde);
+        this._bevoelkerungStichprobe(S, stunde); // (die Menge am Ort ihres Plans, je Stunde der Welt)
         const sek = this._bewohnerStundeSek();
         if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
@@ -4486,6 +4492,77 @@ class AnazhRealm_siedlung_bewohner {
         const w = K.kette.find((e) => e.auf > h + 1e-9);
         b.nass = { wert: nass, ab: stunde, t: st.spielZeit, dauer: w ? w.auf - h : 24 - h };
         return nass;
+    }
+    // AM ORT SEINES PLANS (Meisterkarte 2 mensch.menge.bevoelkerung#2 „20 Stichproben-Personen ± 2 m angetroffen“): steht der
+    // Mensch b zur Stunde h, wo sein Tag ihn sieht? Sein Soll der Stunde (`_bewohnerSoll`): drinnen → drinnen; am Steuer → der Leib
+    // ≤ 2 m am Wagen; wer laut der Kette seines Tags geht (koerper `tagesKette`: der Abschnitt der Stunde, Aufbruch `auf`, Ankunft
+    // `an`), ≤ 2 m am Punkt der Kette — `plan` Meter vor dem Ende seines Wegs ((an − Stunde) × Tempo × Sekunden der Stunde), über
+    // den Leib, dahinter die gegangenen Punkte; der Umweg um einen Stehenden (`_um`) zählt nie, wer beiseite trat (`b.platz`) geht
+    // von dort seinen Pfad; sonst der gezeichnete Leib ≤ 2 m am Ziel. Liefert { ok, d (m oder null), wie, akt }. EIN Leser für die
+    // Zeile der Welt (`_bevoelkerungStichprobe`) und die Station werkort (scripts/lib/kreatur-mensch.cjs).
+    _bewohnerAmPlan(S, b, h) {
+        const ab = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+        const g = b.leib;
+        const gez = !!g && !g.userData._drinnen && (g.visible || g.userData._satz === true || !!(this._kzBesitztFeld && this._kzBesitztFeld(g))); // prettier-ignore
+        const z = this._bewohnerSoll(b, h);
+        const amWagen = !!(z.ziel && b.wagen && b.wagen.entry && z.ziel === b.wagen.entry.position);
+        const K = !amWagen && b.kette && b.kette.K;
+        if (K && b.weg && !b.da && !b.drinnen && g) {
+            // (der Weg zum Anker: endet der letzte Abschnitt nach dem Anker, liegt die Stunde danach noch in der Kette, + 24)
+            const Z = K.kette[K.kette.length - 1];
+            const hr0 = (((h - K.v - K.A) % 24) + 24) % 24;
+            const hA = Z.an > 24 && hr0 + 24 < Z.an ? hr0 + 24 : hr0;
+            let i = 0;
+            for (let j = 1; j < K.kette.length && K.kette[j].auf <= hA; j++) i = j;
+            const Ab = K.kette[i];
+            if (!Number.isFinite(Ab.an)) return AnazhRealm._kernPflichtBruch("koerper:tagesKette an");
+            const plan = Math.max(0, Ab.an - hA) * (b.gangTempo ?? b.tempo) * this._bewohnerStundeSek();
+            if (plan > 0) {
+                const E = b.weg[b.weg.length - 1];
+                const Q = b.platz ? this._bewohnerPfad(S, b, E, b.ziel) : null;
+                const wi = Math.min(b.wi | 0, b.weg.length - 1);
+                const W = [...b.weg.slice(wi), ...(Q || [])].filter((q) => !q._um);
+                const V = [...b.weg.slice(0, wi).filter((q) => !q._um), g.position, ...W];
+                let [rest, P] = [plan, V[V.length - 1]];
+                for (let k = V.length - 1; k > 0 && rest > 0; k--) {
+                    const l = ab(V[k - 1], V[k]);
+                    const f = Math.min(1, rest / (l || 1));
+                    P = { x: V[k].x + (V[k - 1].x - V[k].x) * f, z: V[k].z + (V[k - 1].z - V[k].z) * f };
+                    rest -= l;
+                }
+                const d = ab(g.position, P) + Math.max(0, rest);
+                return { ok: d <= 2 && gez, d, wie: "kette", akt: z.akt };
+            }
+        }
+        if (z.drinnen) return { ok: !!b.drinnen || !!(g && g.userData._drinnen), d: null, wie: "drinnen", akt: z.akt };
+        if (amWagen) {
+            const d = g ? ab(g.position, b.wagen.gleitJetzt || b.wagen.entry.position) : null;
+            return { ok: !!b.amSteuer && d != null && d <= 2, d, wie: "wagen", akt: z.akt };
+        }
+        const d = g && z.ziel ? ab(g.position, z.ziel) : null;
+        return { ok: d != null && d <= 2 && gez, d, wie: "ziel", akt: z.akt };
+    }
+    // DIE STICHPROBE DER MENGE (mensch.menge.bevoelkerung#2): je Stunde der Welt EINMAL, an der Siedlung im Takt — 20 Menschen,
+    // über die gezeichneten der Liste gestreut, je `_bewohnerAmPlan`; die Zeile trägt den weitesten (wer nicht angetroffen ist
+    // und keinen Abstand hat — drinnen statt draußen, ungezeichnet am Ziel —, hält nie). Wer nach einem Sprung der Uhr noch
+    // ankommt (`ankunft`), verschiebt sie auf den nächsten Takt. Kosten: 20 Fragen je Stunde der Welt (150 s).
+    _bevoelkerungStichprobe(S, stunde) {
+        const L = S.liste;
+        const hz = Math.floor(stunde);
+        if (!L || S.stichH === hz) return;
+        const gez = L.filter((b) => b.leib);
+        if (gez.length < 20) return;
+        const wahl = Array.from({ length: 20 }, (_, i) => gez[Math.floor(((i + 0.5) * gez.length) / 20)]);
+        if (wahl.some((b) => b.ankunft)) return;
+        S.stichH = hz;
+        let [weit, an, wer] = [0, 0, null];
+        for (const b of wahl) {
+            const A = this._bewohnerAmPlan(S, b, stunde);
+            if (A.ok) an++;
+            const d = A.ok ? A.d || 0 : A.d != null && A.d > 2 ? A.d : Infinity;
+            if (d > weit) [weit, wer] = [d, `${b.rolle}/${b.beruf} ${A.wie} ${A.akt}`];
+        }
+        this._sprosse("mensch.menge.bevoelkerung", 2, [{ wort: "stichproben_personen_abw_m", wert: weit, richtung: "≤", soll: 2, einheit: "Erd-m" }], String(S.plan.seed >>> 0), { stunde: Math.round(stunde * 100) / 100, angetroffen: an, stichprobe: wahl.length, gezeichnet: gez.length, leute: L.length, weitester: wer }); // prettier-ignore
     }
     _bewohnerSoll(b, stunde) {
         const KC = window.__koerperCore;
@@ -6296,16 +6373,23 @@ class AnazhRealm_siedlung_bewohner {
     // Umkreis bis zur Naht (je 2 m, 16 Richtungen), den die Gerade von der Tür frei erreicht und der selbst einen Knoten sieht;
     // {i, k, d} mit d = der Weg bis zum Knoten, null: keiner. An der Stadt dorf 7 sah die Tür von 4 der 5 Scheunen keinen der
     // 48 nächsten Knoten. Gemerkt je Tür AM GRUND (`G.tueren`): fällt der Grund, fällt die Zahl mit ihm.
+    // IN RATEN (same.preis C2, Lehre 14): die Liste geht die Tür als Gang (`_bewohnerTuerAmGang`, je Probe einer Wand ein Schritt)
+    // — bis hier trug EIN Schritt der Liste den ganzen Schritt zur Seite: 16 Richtungen je 2 m bis zur Naht, je Punkt die nächsten
+    // Knoten des Grunds (Radeon, Meister-Welt 4.12.: `_bewohnerWand` 24,6 s in 26 s, ein Bild 10,4 s, die Welt stand).
     _bewohnerTuerAm(G, p) {
+        const it = this._bewohnerTuerAmGang(G, p);
+        for (let w = it.next(); ; w = it.next()) if (w.done) return w.value;
+    }
+    *_bewohnerTuerAmGang(G, p) {
         const T = G.tueren || (G.tueren = new Map());
         const wo = p.x + "," + p.z;
         let a = T.get(wo);
         if (a !== undefined) return a;
         const ab = (u, v) => Math.hypot(u.x - v.x, u.z - v.z);
-        const c = this._bewohnerGrundAn(G, p);
+        const c = yield* this._bewohnerGrundGang(G, p);
         // (der Ort IN einem Bau tritt aus ihm wie im Ausweg: seine Linie zählt nicht — die Mitte des Platzes von Mitana liegt im
         // Denkmal, 1,2 m, und hing an keinem Knoten: „platz #0 hängt an keinem Knoten des Netzes“ kalt)
-        const s = c ? null : this._bewohnerSeitwaerts(G, p, !!this._bewohnerWand(p, p, true));
+        const s = c ? null : yield* this._bewohnerSeitwaertsGang(G, p, !!this._bewohnerWand(p, p, true));
         a = c ? { i: c.i, k: c.k, d: ab(p, c.k) } : s ? { i: s.e.i, k: s.e.k, d: s.r + ab(s.q, s.e.k) } : null;
         T.set(wo, a);
         return a;
@@ -6314,11 +6398,16 @@ class AnazhRealm_siedlung_bewohner {
     // Umkreis bis zur Naht (je 2 m, 16 Richtungen), der frei steht, den die Gerade von p frei erreicht (`ausDerWand`: steht p selbst
     // in einer Hülle, zählt seine Linie nicht) und der selbst einen Knoten des Grunds G sieht — {q, e, r} oder null.
     _bewohnerSeitwaerts(G, p, ausDerWand = false) {
+        const it = this._bewohnerSeitwaertsGang(G, p, ausDerWand);
+        for (let w = it.next(); ; w = it.next()) if (w.done) return w.value;
+    }
+    *_bewohnerSeitwaertsGang(G, p, ausDerWand = false) {
         for (let r = 2; r <= AnazhRealm.BEWOHNER.naehtM; r += 2)
             for (let w = 0; w < 16; w++) {
                 const q = { x: p.x + r * Math.cos((w * Math.PI) / 8), z: p.z + r * Math.sin((w * Math.PI) / 8) };
+                yield;
                 if (this._bewohnerWand(q, q, true) || (!ausDerWand && this._bewohnerWand(p, q))) continue;
-                const e = this._bewohnerGrundAn(G, q);
+                const e = yield* this._bewohnerGrundGang(G, q);
                 if (e) return { q, e, r };
             }
         return null;

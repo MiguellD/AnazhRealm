@@ -1770,10 +1770,13 @@ class AnazhRealm_vegetation_streu {
         );
     }
     // DIE FERNWIRKUNG DES MEERS IM SPIEL (karte2.planet.wetter.extreme#4, „Index ↔ Regen 5 000 km entfernt |r| ≥ 0,3 über 100
-    // Saaten“): je Saat 30 Jahre der Welt-Uhr im Takt des Wetter-Zugs, der Anteil der nassen Worte je Jahr (das Wort der Welt-Tafel
-    // aus phyto-core `wetterAt` mit dem Δ des Orts und dem Jahr des Kalenders, wie `_wetterAmOrt`) hier und 5 000 km quer zum Zug,
-    // gegen den Index des Beckens, den das Wetter liest (phyto-core `wetterMeerIndexK`, planet-core `planetMeerWaerme`). Je Bild EIN
-    // Jahr EINER Saat (2 × 20 Rufe, ≈ 0,4 ms), nach 3 000 Bildern ist die Reihe ganz und steht bis zum nächsten Stand der Kerne.
+    // Saaten“ — JEDE Saat, der Wert ist die schlechteste): je Saat 60 Jahre der Welt-Uhr im Takt des Wetter-Zugs, der Anteil der
+    // nassen Worte je Jahr (das Wort der Welt-Tafel aus phyto-core `wetterAt` mit dem Δ des Orts und dem Jahr des Kalenders, wie
+    // `_wetterAmOrt`) hier und 5 000 km quer zum Zug, gegen den Index des Beckens, den das Wetter liest (phyto-core
+    // `wetterMeerIndexK`, planet-core `planetMeerWaerme`). Je Bild EIN Jahr EINER Saat (2 × 20 Rufe, ≈ 0,4 ms), nach 6 000 Bildern
+    // ist die Reihe ganz und steht bis zum nächsten Stand der Kerne. 60 Jahre, weil das Jahr der Welt eine halbe Lage ist
+    // (phyto-core `WETTER_LAGE.zyklusS` = 2 Jahre) und ein Block bis zu fünf Lagen hält: 30 Jahre tragen 15 Durchzüge, r einer
+    // Saat streute dort um ± 0,2 (wetter-s47: 0,18 bei 30 Jahren, 0,33 bei 60 und 90, 0,41 bei 120).
     _meerFerneSprosse() {
         const P = globalThis.__phytoCore,
             M = globalThis.__planetCore;
@@ -1784,7 +1787,7 @@ class AnazhRealm_vegetation_streu {
                 P,
                 M,
                 saaten: 100,
-                jahre: 30,
+                jahre: 60,
                 k: 0,
                 y: 0,
                 a: [],
@@ -1843,7 +1846,7 @@ class AnazhRealm_vegetation_streu {
             [
                 {
                     wort: "index_regen_entfernt_r",
-                    wert: median(f.rFern.map(Math.abs)),
+                    wert: Math.min(...f.rFern.map(Math.abs)),
                     richtung: "≥",
                     soll: 0.3,
                     einheit: "zahl",
@@ -1851,7 +1854,9 @@ class AnazhRealm_vegetation_streu {
             ],
             "",
             {
-                saaten: f.rFern.length, // „über 100 Saaten“: je Saat 30 Jahre, das Maß ist der Median über sie
+                saaten: f.rFern.length, // „über 100 Saaten“: je Saat 60 Jahre, das Maß ist die schlechteste Saat
+                rot: f.rFern.filter((r) => Math.abs(r) < 0.3).length,
+                rMedian: median(f.rFern.map(Math.abs)),
                 rFern: median(f.rFern),
                 rHier: median(f.rHier),
                 jahre: f.jahre,

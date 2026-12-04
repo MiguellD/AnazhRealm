@@ -3523,13 +3523,13 @@ class AnazhRealm_siedlung_wege {
     // DIE SPROSSE DER FLUR (Meisterkarte 2 mensch.nahrung.flur S2 „Flur eines Dorfs ≈ 1 km²“, Richter „Feldgrößen-Verteilung gegen
     // reale Flur KS ≤ 0,25“, die Worte des Buchs wörtlich): was der Boden des Orts als Acker malt (die Äcker des Plans, die liegen —
     // `_ackerLiegt`, dasselbe Urteil wie der Maler) — der KS-Abstand ihrer Feldgrößen zum Vorbild (fachwerk
-    // `flurKS`, die Äcker des Pflugs; die Bank der Terrasse zählt erdbau S3). `bau`: die Fläche in km², das Soll des Plans und warum (Höfe × Hufe,
+    // `flurMass`: die Gewannflur an der Parzelle des Vorbilds, die Hang-Flur an den Böschungen des Thurgauer Inventars). `bau`: die Fläche in km², das Soll des Plans und warum (Höfe × Hufe,
     // der Anteil des Ackers am Land des Orts — fachwerk `flurPlan`).
     _flurSprosse(plan, origin, key, box) {
         const FC = globalThis.__fachwerkCore;
         const liegt = (plan.felder || []).filter((fd) => this._ackerLiegt(origin.x + fd.cx, origin.z + fd.cz));
         const m2 = liegt.reduce((s, fd) => s + 4 * fd.ex * fd.ez, 0);
-        const ks = FC.flurKS(liegt.filter((fd) => !fd.terrasse).map((fd) => 4 * fd.ex * fd.ez));
+        const ks = FC.flurMass(liegt).ks; // die Form der Flur an ihrem Band: die Gewannflur am Vorbild, die Hang-Flur an ihren Böschungen
         const F = plan.flur;
         // DER SCHLECHTESTE ORT DER WELT (Koordinator 4.12.: „ein bequemer Ort darf nie buchen“): die Flur jedes Orts steht an der
         // Form-Liste seines Plans (`box.flur`, sie fällt mit ihr); die Zeile nennt den größten Abstand über ALLE Orte, die die Welt

@@ -7493,33 +7493,114 @@
     // neben dem Rand des Wegs (`halbM` seine halbe Breite), die Seite und die Gestalt (der Kopf) nach `seed`, die Stirnen (±z)
     // längs des Wegs, je eine zu einem Ort, die Weisung (x) in der Flucht der Grenze. Rückgabe {x, z, th, gestalt} oder null
     // (der Weg verlässt das Reich nicht). Leser: der Feldweg zwischen zwei Orten (der Wirt, `_markSteinSetzen`).
-    function grenzeAmWeg(pts, A, B, halbM, seed, nass) {
+    // DIE NATÜRLICHE GRENZE (Leiter mensch.macht.grenze #2, `hoehen` je Punkt die Höhe des Geländes, optional): die Grenze der Nähe
+    // ist der Vorschlag, das Land entscheidet — liegt im Fenster um sie (± `fensterAnteil` des kleineren Reichs längs des Wegs) ein
+    // Fluss (`nass`), folgt die Grenze ihm, sonst ein Kamm (der höchste Punkt des Fensters, der beidseits um ≥ `kammM` über dem
+    // Fenster steht: die Wasserscheide). Rivers bilden ≈ 23 % der Staatsgrenzen der Erde (Popelka & Smith 2020, Water Policy 22);
+    // Gemarkungen folgen Bach und Rücken. Ohne `hoehen` und ohne Fluss im Fenster steht der Stein wie bisher.
+    // `versucheMin`: unter 10 Verlegungen je Saat (Welt) schweigt das Urteil — ein Anteil aus 3–7 Würfen ist Zufall (Koordinator 4.12.:
+    // 30/32 bei 48 Wegen, 32/32 bei 96 Wegen, die schwachen Saaten trugen 3–7 Versuche).
+    // OFFEN (mensch.macht.grenze#2): die Fluss-Hälfte ist ungeprüft — Fluss erst im Hydro-Faden der Welt; der Kern-Lauf in node trägt
+    // als Wasser nur das Meer der Lage, gemessen ist dort der Kamm.
+    var GRENZE_NATUR = { fensterAnteil: 0.5, kammM: 4, schubAnteil: 0.25, versucheMin: 10 };
+    // die Stelle der Grenze auf dem Lauf (rein): { i (Ende des Abschnitts), t, art: "naehe" | "fluss" | "kamm", merk (Index des
+    // Flusses oder Kamms), s0 (Lauf-Meter der Grenze der Nähe), fensterM, s (Lauf-Meter je Punkt) } oder null
+    function grenzeStelle(pts, A, B, nass, hoehen) {
         if (!pts || pts.length < 2 || !(A.r > 0) || !(B.r > 0)) return null;
         var f = function (p) {
             return Math.hypot(p.x - A.x, p.z - A.z) / A.r - Math.hypot(p.x - B.x, p.z - B.z) / B.r;
         };
         var n = pts.length,
-            s = seed >>> 0;
-        for (var i = 1; i < n; i++) {
+            s = [0],
+            i,
+            j;
+        for (j = 1; j < n; j++) s.push(s[j - 1] + Math.hypot(pts[j].x - pts[j - 1].x, pts[j].z - pts[j - 1].z));
+        for (i = 1; i < n; i++) {
             var fa = f(pts[i - 1]),
                 fb = f(pts[i]);
             if (fa < 0 === fb < 0) continue;
             var t = fa / (fa - fb),
-                k = i;
-            if (nass) {
-                while (k < n && (nass[k - 1] || nass[k])) k++;
-                if (k === n) return null; // jenseits der Grenze nur Wasser: der Weg trägt keinen Stein
-                if (k !== i) t = 0;
+                s0 = s[i - 1] + (s[i] - s[i - 1]) * t,
+                W = GRENZE_NATUR.fensterAnteil * Math.min(A.r, B.r),
+                aus = { i: i, t: t, art: "naehe", merk: -1, s0: s0, fensterM: W, s: s };
+            if (!hoehen) return aus;
+            var im = function (k) {
+                return Math.abs(s[k] - s0) <= W;
+            };
+            // der Fluss: der nasse Lauf im Fenster, der der Grenze der Nähe am nächsten liegt (sein erster Punkt)
+            var fl = -1;
+            if (nass)
+                for (j = 1; j < n; j++)
+                    if (nass[j] && !nass[j - 1] && im(j) && (fl < 0 || Math.abs(s[j] - s0) < Math.abs(s[fl] - s0))) fl = j;
+            if (fl > 0) return Object.assign(aus, { i: fl, t: 0, art: "fluss", merk: fl });
+            // der Kamm: der höchste Gipfel im Fenster, dessen Flanken beidseits binnen einer Fensterweite um ≥ kammM fallen, bevor
+            // der Lauf höher steigt als er (die Schartenhöhe längs des Wegs — der Kamm ist der ganze Rücken, nicht sein Ausschnitt
+            // im Fenster: verlegt, trägt er seine Flanken mit)
+            var km = -1;
+            for (j = 1; j < n - 1; j++) {
+                if (!im(j) || !(hoehen[j] >= hoehen[j - 1] && hoehen[j] >= hoehen[j + 1])) continue;
+                var ml = Infinity,
+                    mr = Infinity,
+                    q;
+                for (q = j - 1; q >= 0 && s[j] - s[q] <= W && hoehen[q] <= hoehen[j]; q--) ml = Math.min(ml, hoehen[q]);
+                for (q = j + 1; q < n && s[q] - s[j] <= W && hoehen[q] <= hoehen[j]; q++) mr = Math.min(mr, hoehen[q]);
+                if (hoehen[j] - ml < GRENZE_NATUR.kammM || hoehen[j] - mr < GRENZE_NATUR.kammM) continue;
+                if (km < 0 || hoehen[j] > hoehen[km]) km = j;
             }
-            var p = pts[k - 1],
-                q = pts[k],
-                l = Math.hypot(q.x - p.x, q.z - p.z) || 1,
-                tx = (q.x - p.x) / l,
-                tz = (q.z - p.z) / l,
-                ab = (s & 1 ? 1 : -1) * (halbM + MARKSTEIN_GESETZ.wegM);
-            return { x: p.x + (q.x - p.x) * t + tz * ab, z: p.z + (q.z - p.z) * t - tx * ab, th: Math.atan2(tx, tz), gestalt: 1 + ((s >>> 1) % AUSSTATTUNG.markstein.gestalten) };
+            if (km > 0) return Object.assign(aus, { i: km, t: 1, art: "kamm", merk: km });
+            return aus;
         }
         return null;
+    }
+    function grenzeAmWeg(pts, A, B, halbM, seed, nass, hoehen) {
+        var st = grenzeStelle(pts, A, B, nass, hoehen);
+        if (!st) return null;
+        var n = pts.length,
+            s = seed >>> 0,
+            i = st.i,
+            t = st.t,
+            k = i;
+        if (nass) {
+            while (k < n && (nass[k - 1] || nass[k])) k++;
+            if (k === n) return null; // jenseits der Grenze nur Wasser: der Weg trägt keinen Stein
+            if (k !== i) t = 0;
+        }
+        var p = pts[k - 1],
+            q = pts[k],
+            l = Math.hypot(q.x - p.x, q.z - p.z) || 1,
+            tx = (q.x - p.x) / l,
+            tz = (q.z - p.z) / l,
+            ab = (s & 1 ? 1 : -1) * (halbM + MARKSTEIN_GESETZ.wegM);
+        return { x: p.x + (q.x - p.x) * t + tz * ab, z: p.z + (q.z - p.z) * t - tx * ab, th: Math.atan2(tx, tz), gestalt: 1 + ((s >>> 1) % AUSSTATTUNG.markstein.gestalten), art: st.art };
+    }
+    // FOLGT DIE GRENZE DEM LAND? (Leiter mensch.macht.grenze #2, rein): der Fluss oder Kamm, dem die Grenze folgt, wird längs des Wegs
+    // verlegt (Höhen und Wasser um ±1, ±2 × `schubAnteil` des Fensters verschoben, der Weg und die Orte bleiben) — sie folgt, wenn sie
+    // danach an DERSELBEN Art im verlegten Punkt steht (±1 Punkt). Gezählt nur Verlegungen, die im Fenster und auf dem Weg bleiben.
+    // → { art, versuche, folgt }
+    function grenzeFolgt(pts, A, B, nass, hoehen) {
+        var st = grenzeStelle(pts, A, B, nass, hoehen),
+            aus = { art: st ? st.art : null, versuche: 0, folgt: 0 };
+        if (!st || st.art === "naehe") return aus;
+        var n = pts.length,
+            ds = st.s[n - 1] / (n - 1) || 1,
+            d = Math.max(1, Math.round((GRENZE_NATUR.schubAnteil * st.fensterM) / ds)),
+            schub = [d, -d, 2 * d, -2 * d];
+        for (var u = 0; u < schub.length; u++) {
+            var k = schub[u],
+                ziel = st.merk + k;
+            if (ziel < 1 || ziel > n - 2 || Math.abs(st.s[ziel] - st.s0) > st.fensterM) continue;
+            var h2 = [],
+                n2 = nass ? [] : null;
+            for (var j = 0; j < n; j++) {
+                var q = Math.min(n - 1, Math.max(0, j - k));
+                h2.push(hoehen[q]);
+                if (n2) n2.push(nass[q]);
+            }
+            var r = grenzeStelle(pts, A, B, n2, h2);
+            aus.versuche++;
+            if (r && r.art === st.art && Math.abs(r.merk - ziel) <= 1) aus.folgt++;
+        }
+        return aus;
     }
     // DIE GRENZE IM LAND (Leiter mensch.macht.grenze #1): das Reich des Orts mit Herrn A ({x, z, r}: die Mitte und ihr Reich,
     // `siedlungsReich` — die Reichweite wächst mit der Wurzel der Größe wie der Einfluss im XTENT-Modell, Renfrew und Level 1979,
@@ -16489,8 +16570,8 @@
     //            das Siedlungs-Gesetz dem Ort lässt (stadt-core `siedlungsLand`: das Feld eines Dorfs, 40 Menschen/km²) — die
     //            Gemarkung als Funktion der Dichte der Orte, kein Nachbar wird gefragt
     //   GEWANN   das Land um den Ort liegt in Blöcken (Gewannen) eines gedrehten Rasters, je Spalte und Zeile die Länge eines
-    //            Streifens (lognormal, `laengeM`); im Gewann liegen die Streifen parallel, Nachbar-Gewanne quer zueinander (das
-    //            Muster der Gewannflur), je Streifen seine Breite (lognormal, `breiteM`)
+    //            Streifens (lognormal, `laengeM`); im Gewann liegen die Streifen parallel, je Gewann in seiner Richtung (ab
+    //            `konturHang` längs der Höhenlinie, im Flachen aus seinem Strom), je Streifen seine Breite (lognormal, `breiteM`)
     //   HANG     unter der Pflug-Grenze (gelaende-core ACKER_LAND über `ctx.ackerLand`) trägt der Grund den Acker; ein Gewann,
     //            dessen Gefälle darüber und bis `terrasse.hangMax` liegt, wird TERRASSIERT: die Streifen laufen längs der
     //            Höhenlinie, je Bank so breit, dass die Stufe ≤ `stufeMaxM` bleibt; steiler bleibt das Land Allmend (Wald, Weide)
@@ -16528,6 +16609,9 @@
         // ist so breit wie 2–3 Furchen des Pflugs (die Furche: phyto-core ACKER_GESETZ.furche.abstandM), das Gras bleibt stehen
         rainFurchen: Object.freeze([2, 3]),
         zelgen: 3,
+        // DER PFLUG QUER ZUM HANG (USDA NRCS, Conservation Practice Standard 330 „Contour Farming“, 2017: wirksam auf 2–10 %
+        // Gefälle): ab 2 % liegt der Streifen längs der Höhenlinie
+        konturHang: 0.02,
         rasterM: 10, // das Raster der Höhen (das Gefälle je Zelle, bilinear)
         schrittM: 10, // so fein liest ein Streifen seinen Grund längs
         freiM: 1, // so weit steht ein Streifen frei von Haus, Platz, Weg, Zaun, Brunnen, Stand, Hof-Baum und Mauer
@@ -16539,7 +16623,12 @@
         // pflügt“ (Definition des acre); ein Schnitter schneidet mit der Sichel ½–⅔ acre am Tag = 0,20–0,27 ha, hier die Mitte (Collins,
         // Tools & Tillage 3, 1976–79: Lincoln 1841, „heavy“ ½, „light“ ⅔ acre)
         arbeit: Object.freeze({ pflugHaTag: 0.405, ernteHaTag: 0.235 }),
-        terrasse: Object.freeze({ hangMax: 0.47, bankM: Object.freeze([2.5, 5]), U: 0.75, stufeMaxM: 2, querMax: 0.05 }),
+        // DIE BÖSCHUNG DER ACKERTERRASSE (die Hang-Form, ihr eigenes Band): das Inventar der Ackerterrassen des Kantons Thurgau
+        // (Stiftung Landschaftsschutz Schweiz 2009/10, Begleitheft) zählt 2 275 Böschungen auf gegen 250 km, je Böschung rund 10 m
+        // bis über 500 m lang, 0,5–8 m hoch — die Länge der Bank (ihr Lauf längs der Höhenlinie trägt EINE Böschung) lognormal:
+        // das Mittel 250 km / 2 275 = 110 m, die Spanne 10–500 m die Extreme von 2 275 (σ = ln(500/10) / 2·Φ⁻¹(1 − 1/2 275))
+        terrasse: Object.freeze({ hangMax: 0.47, bankM: Object.freeze([2.5, 5]), U: 0.75, stufeMaxM: 2, querMax: 0.05,
+            boeschung: Object.freeze({ n: 2275, summeM: 250000, minM: 10, maxM: 500 }) }), // prettier-ignore
     });
     // die Normalverteilung Φ(z) (Abramowitz & Stegun 7.1.26, |Fehler| < 1,5·10⁻⁷)
     function flurPhi(z) {
@@ -16551,7 +16640,9 @@
     // DAS MASS DER FELDGRÖSSEN (flur S2): der Abstand nach Kolmogorow–Smirnow zwischen den Flächen `m2` (m²) und der Parzelle des
     // Vorbilds (lognormal, `parzelleM2` · `parzelleSigma`) — 0 gleich, 1 fremd; ohne Fläche 1. Leser: der Wirt (die Sprosse
     // mensch.nahrung.flur S2), gate:settlement Teil AH.
-    function flurKS(m2) {
+    function flurKS(m2, median, sigma) {
+        var med = median > 0 ? median : FLUR_GESETZ.parzelleM2,
+            sig = sigma > 0 ? sigma : FLUR_GESETZ.parzelleSigma;
         var a = (m2 || []).filter(function (v) {
             return v > 0;
         });
@@ -16559,14 +16650,45 @@
         a.sort(function (p, q) {
             return p - q;
         });
-        var F = FLUR_GESETZ,
-            n = a.length,
+        var n = a.length,
             D = 0;
         for (var i = 0; i < n; i++) {
-            var f = flurPhi(Math.log(a[i] / F.parzelleM2) / F.parzelleSigma);
+            var f = flurPhi(Math.log(a[i] / med) / sig);
             D = Math.max(D, f - i / n, (i + 1) / n - f);
         }
         return D;
+    }
+    // DIE FORM DER FLUR UND IHR MASS (flur S2, der Hang wählt die Form): trägt die Bank der Terrasse mehr Fläche als der Pflug,
+    // ist die Flur eine HANG-Flur, gemessen an ihrem Band (die Länge jeder Bank gegen die Böschungen des Thurgauer Inventars,
+    // `terrasse.boeschung`); sonst eine Gewannflur, gemessen an der Parzelle des Vorbilds (`flurKS`). `felder`: die Äcker
+    // {ex, ez, terrasse?}. → { form "hang" | "gewann", ks, ksGewann, ksHang }. Leser: `flurPlan` (mass), der Wirt (`_flurSprosse`).
+    function flurBoeschung() {
+        var B = FLUR_GESETZ.terrasse.boeschung,
+            z0 = 0,
+            z1 = 8;
+        while (z1 - z0 > 1e-6) flurPhi((z0 + z1) / 2) < 1 - 1 / B.n ? (z0 = (z0 + z1) / 2) : (z1 = (z0 + z1) / 2);
+        var s = Math.log(B.maxM / B.minM) / (2 * z0);
+        return { median: (B.summeM / B.n) * Math.exp((-s * s) / 2), sigma: s, minM: B.minM, maxM: B.maxM };
+    }
+    function flurMass(felder) {
+        var gew = [],
+            bank = [],
+            aG = 0,
+            aB = 0;
+        (felder || []).forEach(function (q) {
+            var a = 4 * q.ex * q.ez;
+            if (q.terrasse) {
+                bank.push(2 * q.ex);
+                aB += a;
+            } else {
+                gew.push(a);
+                aG += a;
+            }
+        });
+        var Bb = flurBoeschung(),
+            ksG = flurKS(gew),
+            ksH = flurKS(bank, Bb.median, Bb.sigma);
+        return { form: aB > aG ? "hang" : "gewann", ks: aB > aG ? ksH : ksG, ksGewann: ksG, ksHang: ksH };
     }
     function flurPlan(plan, ox, oz, ctx) {
         var F = FLUR_GESETZ,
@@ -16804,7 +16926,6 @@
         };
         var Uk = kanten("u"),
             Vk = kanten("v");
-        var bit = S("muster")() < 0.5 ? 0 : 1;
         // DIE NÄHE ZUM HOF (Thünen 1826: die Intensität fällt mit dem Weg vom Hof): Gewann und Streifen werden nach dem Weg vom
         // nächsten Hof gelegt, nie nach der Mitte des Orts — der Hof am Rand der Stadt hat seinen Acker vor dem Tor, nicht hinter
         // ihr (bis hier lag die Flur der Metropole dorf 7 300 jenseits der Mitte, der Hof #277 band ein Werk 180 m Weg entfernt)
@@ -16836,7 +16957,8 @@
         var welt = function (u, v) {
             return { x: u * cT - v * sT, z: u * sT + v * cT };
         };
-        var parzellen = [],
+        var offenM = 0, // die Böschung, die noch ihre Bank sucht (die Hang-Form: der Besitz wartet auf den Lauf, der ihn trägt)
+            parzellen = [],
             summe = 0,
             G2 = {};
         for (var gk = 0; gk < gewanne.length && summe < sollM2; gk++) {
@@ -16864,18 +16986,18 @@
                 mass.steileGewanne++;
                 continue; // zu steil für jede Bank: das Land bleibt Allmend
             }
-            // die Richtung der Streifen (plan-lokal): im flachen Gewann längs u oder v nach dem Muster, am Hang längs der Höhenlinie
+            // DIE RICHTUNG DES GEWANNS (plan-lokal): ab `konturHang` quer zum Hang, längs der Höhenlinie (die Bank und der Pflug-Acker);
+            // im Flachen trägt jedes Gewann seine eigene Richtung aus seinem Strom (bis hier zwei Richtungen im Schachbrett: die
+            // Dorf-Flur las als Strichcode)
             var dx, dz;
-            if (terr) {
+            if (terr || gm > F.konturHang) {
                 var gl = Math.hypot(gx, gz) || 1;
                 dx = -gz / gl;
                 dz = gx / gl;
-            } else if ((W.i + W.j + bit) & 1) {
-                dx = -sT;
-                dz = cT;
             } else {
-                dx = cT;
-                dz = sT;
+                var wR = th + 2 * Math.PI * S("richtung:" + W.i + ":" + W.j)();
+                dx = Math.cos(wR);
+                dz = Math.sin(wR);
             }
             // die Richtung im gedrehten Rahmen und ihre Normale; die Streifen quer über das Gewann, je einer seine Breite
             var ru = dx * cT + dz * sT,
@@ -16923,9 +17045,12 @@
             var phi = Math.atan2(-dz, dx);
             // der Lauf des Streifens mitte·n + t·r der Breite w: je Schritt frei · trocken · tragend, der längste Lauf → [ta, tb] oder null
             var lauf = function (mitte, w) {
-                var st = sehne(mitte),
-                    t0 = st[0],
-                    t1 = st[1],
+                // der ganze Streifen liegt im Gewann: beide langen Kanten (mitte ± w/2), nicht nur die Achse — schräg zum Raster ragte
+                // sonst die Ecke über den Grenzrain
+                var sA = sehne(mitte - w / 2),
+                    sB = sehne(mitte + w / 2),
+                    t0 = Math.max(sA[0], sB[0]),
+                    t1 = Math.min(sA[1], sB[1]),
                     pu = mitte * nu,
                     pv = mitte * nv;
                 if (!(t1 - t0 >= F.laengeMinM)) return null;
@@ -16992,15 +17117,33 @@
                 }
                 off += teilung;
                 if (!L) continue;
-                var ta = L.ta,
-                    tb = L.tb,
-                    M = welt(L.pu + ((ta + tb) / 2) * ru, L.pv + ((ta + tb) / 2) * rv);
-                var parz = { cx: r6(M.x), cz: r6(M.z), phi: r6(phi), ex: r6((tb - ta) / 2), ez: r6(w / 2) };
-                var wi = ((Math.atan2(M.z, M.x) - th) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
-                parz.zelge = Math.min(F.zelgen - 1, Math.floor((wi / (2 * Math.PI)) * F.zelgen));
-                if (rain) parz.rainM = r6(rain);
-                if (terr) parz.terrasse = { bankM: r6(w), stufeM: r6((gm * 100 * w) / (100 - gm * 100 * T.U)), hang: r6(gm) };
-                imGewann.push(parz);
+                // DIE BANK IN IHREN BÖSCHUNGEN (die Hang-Form): längs der Bank je Besitz eine Böschung ihres Bands (`flurBoeschung`,
+                // lognormal), je zwei getrennt vom Rain (2–3 Furchen); trägt der Rest des Laufs die nächste nicht, bleibt er Rain
+                // (Gras am Ende der Bank) — nur ein Lauf, der schon die erste nicht trägt, ist selbst die Böschung. Der Streifen des
+                // Gewanns ist EIN Stück.
+                var stuecke = [[L.ta, L.tb]];
+                if (terr) {
+                    var Bb = flurBoeschung();
+                    for (var tq = L.ta; ; ) {
+                        if (!(offenM > 0)) offenM = lognormal(gauss(B), Bb.median, Bb.sigma, Bb.minM, Bb.maxM);
+                        if (L.tb - tq < offenM) break;
+                        if (tq === L.ta) stuecke = [];
+                        stuecke.push([tq, tq + offenM]);
+                        tq += offenM + furcheM * (F.rainFurchen[0] + Math.floor(B() * (F.rainFurchen[1] - F.rainFurchen[0] + 1)));
+                        offenM = 0;
+                    }
+                }
+                for (var sq = 0; sq < stuecke.length; sq++) {
+                    var ta = stuecke[sq][0],
+                        tb = stuecke[sq][1],
+                        M = welt(L.pu + ((ta + tb) / 2) * ru, L.pv + ((ta + tb) / 2) * rv);
+                    var parz = { cx: r6(M.x), cz: r6(M.z), phi: r6(phi), ex: r6((tb - ta) / 2), ez: r6(w / 2) };
+                    var wi = ((Math.atan2(M.z, M.x) - th) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+                    parz.zelge = Math.min(F.zelgen - 1, Math.floor((wi / (2 * Math.PI)) * F.zelgen));
+                    if (rain) parz.rainM = r6(rain);
+                    if (terr) parz.terrasse = { bankM: r6(w), stufeM: r6((gm * 100 * w) / (100 - gm * 100 * T.U)), hang: r6(gm) };
+                    imGewann.push(parz);
+                }
             }
             var hofNah = new Map();
             imGewann.forEach(function (p) {
@@ -17034,18 +17177,13 @@
         mass.rainM2 = r6(mass.rainM2);
         mass.randM = r6(mass.randM);
         mass.hoehen = Hm.size;
-        // das Maß der Feldgrößen liest die Äcker des Pflugs (die Bank der Terrasse ist keine Parzelle des Vorbilds, erdbau S3)
-        mass.ks = r6(
-            flurKS(
-                parzellen
-                    .filter(function (q) {
-                        return !q.terrasse;
-                    })
-                    .map(function (q) {
-                        return 4 * q.ex * q.ez;
-                    })
-            )
-        );
+        // das Maß der Feldgrößen an der Form der Flur (`flurMass`: die Gewannflur an der Parzelle des Vorbilds, die Hang-Flur an
+        // den Böschungen ihres Inventars)
+        var fm = flurMass(parzellen);
+        mass.form = fm.form;
+        mass.ks = r6(fm.ks);
+        mass.ksGewann = r6(fm.ksGewann);
+        mass.ksHang = r6(fm.ksHang);
         return { parzellen: parzellen, mass: mass };
     }
     // DER ERDBAU DER FLUR (Karte 2 mensch.nahrung.erdbau S3, rein): je Bank einer Terrasse (`flurPlan`, `terrasse`) ihre ebenen
@@ -19881,6 +20019,7 @@
         flurPlan: flurPlan, // mensch.nahrung.flur S2 — die Flur eines Orts (`ortPlan` Schritt 5: v2.felder · v2.flur)
         flurArbeit: flurArbeit, // mensch.nahrung.hand S3 — wer an welchem Acker arbeitet, am Tag seit der Saat (der Tag der Bewohner)
         flurErdbau: flurErdbau, // mensch.nahrung.erdbau S3 — die ebenen Bänke der Terrassen als Platten des Erdbaus (ortPlan)
+        flurMass: flurMass, // die Form der Flur und ihr Maß (Gewann · Hang) — Leser: der Wirt `_flurSprosse`
         flurKS: flurKS, // mensch.nahrung.flur S2 — der KS-Abstand der Feldgrößen zum Vorbild (die Sprosse, gate:settlement AH)
         // klima-kontinent (stadtklima#1) — die Häuser als Rauigkeit und Kanal des Winds: das Netz der Schluchten je Plan, der Wind darin
         GASSEN_WIND: GASSEN_WIND,
@@ -20056,6 +20195,8 @@
         brueckenFelder: brueckenFelder, // fahrzeug.K2 — die Jochfelder einer Spanne (der Wirt legt sie als Werke)
         wegUeberBruecken: wegUeberBruecken, // fahrzeug.K2 — der Weg über dem Wasser auf der Achse seiner Brücke (Netz und Feldweg)
         grenzeAmWeg: grenzeAmWeg, // ort-ausstattung (Leiter mensch.macht.grenze) — wo der Feldweg zweier Orte ihre Grenze kreuzt: der Stein daneben
+        grenzeFolgt: grenzeFolgt, // Leiter mensch.macht.grenze #2 — die Grenze folgt dem verlegten Fluss oder Kamm (die Probe des Gesetzes)
+        GRENZE_NATUR: GRENZE_NATUR, // Leiter mensch.macht.grenze #2 — Fenster und Kamm der natürlichen Grenze
         grenzeImLand: grenzeImLand, // w28-grenze-im-land (Leiter mensch.macht.grenze #1) — der Rand des Reichs eines Herrn als Haupt- und Läufersteine
         GRENZE_IM_LAND: GRENZE_IM_LAND, // w28-grenze-im-land — das Band: Hauptstein-Weite, Läufer je Abschnitt, Rücken längs des Rands
         MARKSTEIN_GESETZ: MARKSTEIN_GESETZ, // ort-ausstattung — der Markstein (Höhe, Breite, Tiefe, Grund, Kreuz, Weisung, Abstand zum Weg)

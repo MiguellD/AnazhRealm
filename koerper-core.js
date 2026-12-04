@@ -6527,7 +6527,7 @@
         dauerS: 1.2,
         // DER SCHRITT IM GRUSS (`grussSchritt`): wer grüßt, nimmt den Schritt zurück — erst der Blick, dann die Neigung im fast
         // stehenden Leib (Kendon & Ferber 1973: die Nah-Begrüßung folgt der Annäherung, der Gruß im vollen Gang ist keiner);
-        // `anteil` = Tempo im Gruß ÷ Tempo davor, Band angenommen (keine gedruckte Zahl gefunden) — Anfahren und Bremsen trägt
+        // `anteil` = Tempo im Gruß ÷ Tempo davor, das Band SCHWEIGT (Quelle fehlt: Kendon & Ferber 1973 ohne Tempo-Zahl) — Anfahren und Bremsen trägt
         // das Steuer-Gesetz des Wirts (tetrapoda STEUER_GESETZ)
         schritt: Object.freeze({ anteil: 0.25 }),
         stumm: Object.freeze(["schlaf", "hieb", "streife"]),
