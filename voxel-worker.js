@@ -5455,6 +5455,69 @@ const FERN_KRONEN = [];
 // DAS BILD OHNE DIE RODUNG (same.kopplung.aufwaerts S2, phyto-core `rodungBildpaar`): der Auftrag „teile“ mit `ohneRodung` rechnet
 // die Fern-Farbe, wie sie ohne die Rodung je Einwohner stünde (`rodungFaktor` 1) — nur für seine Dauer, jeder andere Ruf rodet
 let fernOhneRodung = false;
+// DER BODEN DER GERODETEN PARZELLE IST IHRE NUTZUNG (same.kopplung.aufwaerts S2, phyto-core `rodungFaktor` 0): gerodetes Land ist
+// Acker oder Weide, nie der Waldboden — die Albedo trennt sie aus dem All (Laubwald 0,15–0,18, Nadelwald 0,08–0,15, Gras 0,25,
+// nackter Boden 0,17: Markvart & Castañer 2003, Betts & Ball 1997, nach der Albedo-Tafel der Wikipedia). Der Acker trägt die
+// Farbe, die der Boden-Stoff des nahen Ackers mischt (siedlung-wege `_zelgenTakt`: die Frucht nach ihrer Deckung, das Grün der
+// Stoppel und der Brache, darunter die Erde des Ackers `_ackerErde`) — aus der Ferne ihr Mittel über das Jahr der Zelge
+// (fachwerk `flurZelge`, phyto `ackerStand`, Tag für Tag); die Weide den Rasen der Gemarkung (`WIESEN_GRUND`, nach dem Wuchs des
+// Orts, siedlung-wege `_gemarkungWeide`). Bis hier lag unter der gerodeten Parzelle dieselbe Boden-Farbe wie unter dem Wald
+// (bodenΔ 0,00): das Bildpaar der Tat trug nur die fehlenden Kronen, wo der Wald dünn stand ΔE 4,2–4,56 (Soll ≥ 5).
+let fernFlurMerk = null;
+function fernFlurBoden(h, out) {
+    const P = self.__phytoCore,
+        WG = state.wiesenGrund,
+        erde = state.fern && state.fern.ackerErde,
+        jt = state.ort && state.ort.klimaHeute && state.ort.klimaHeute.jahrTage;
+    if (!self.__flurCore) importScripts(QUELLE.spaet.flur);
+    const FZ = self.__flurCore.flurZelge;
+    if (!P || typeof P.ackerStand !== "function" || !P.ACKER_GESETZ || typeof FZ !== "function")
+        throw new Error("Fern-Farbe: phyto `ackerStand` oder fachwerk `flurZelge` fehlen (KERN-PFLICHT)");
+    if (!WG || !Array.isArray(erde) || !(jt > 0))
+        throw new Error(
+            "Fern-Farbe: die Erde des Ackers (fern.ackerErde), der Wiesen-Grund oder die Tage des Jahrs fehlen"
+        );
+    if (
+        !fernFlurMerk ||
+        fernFlurMerk.WG !== WG ||
+        fernFlurMerk.erde !== erde ||
+        fernFlurMerk.jt !== jt ||
+        fernFlurMerk.P !== P
+    ) {
+        const AG = P.ACKER_GESETZ,
+            wg = WG.farbe,
+            lin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)),
+            ernte = { sommer: AG.frucht.ernteTag, winter: AG.winter.ernteTag },
+            zelgen = [0, 1, 2].map((k) => {
+                const m = [0, 0, 0];
+                for (let t = 0; t < jt; t++) {
+                    const r = FZ(k, 0, t, jt, ernte);
+                    const st = r.weide ? null : P.ackerStand(r.tage, r.frucht === "winter" ? AG.winter : undefined);
+                    const s = st ? [16, 8, 0].map((b) => lin(((st.farbe >> b) & 255) / 255)) : wg;
+                    const d = st ? st.deckung : 0,
+                        dg = d + (1 - d) * (r.gruen || 0);
+                    for (let i = 0; i < 3; i++) m[i] += (erde[i] * (1 - dg) + s[i] * d + wg[i] * (dg - d)) / jt;
+                }
+                return m;
+            });
+        fernFlurMerk = { WG, erde, jt, P, zelgen };
+    }
+    // die Nutzung der Parzelle: die unteren 16 Bit ihres Hashs (phyto `rodungParzelle`; die oberen entschieden die Rodung, h < q),
+    // gleich verteilt — Acker im Anteil des Domesday-Lands (Acker 35 %, Weide und Wiese 25 %, flur-core `anteilAcker`), sonst Weide
+    const F = self.__flurCore.FLUR_GESETZ,
+        A = F.anteilAcker / (F.anteilAcker + 0.25),
+        u = (h * 65536) % 1;
+    if (u < A) {
+        const c = fernFlurMerk.zelgen[Math.min(2, Math.floor((3 * u) / A))];
+        [out[0], out[1], out[2]] = [c[0], c[1], c[2]];
+        return out;
+    }
+    const W = state.ort.wuchs,
+        k = W.decke * W.gras,
+        wg = WG.farbe;
+    for (let i = 0; i < 3; i++) out[i] += (wg[i] - out[i]) * k;
+    return out;
+}
 function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht) {
     if (schutt == null) schutt = fernSchutthangAt(x, z);
     if (fuss)
@@ -5494,6 +5557,9 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht) {
         FERN_KRONEN.C = C;
     }
     for (let i = 0; i < 5; i++) FERN_KRONEN[i][0] = w[i];
+    // die Rodung je Einwohner am Hang der Masche (ohne sie: das Bildpaar der Tat) — die gerodete Parzelle trägt ihre Nutzung
+    const gerodet = !fernOhneRodung && core.rodungFaktor(waldOrte(), x, z, () => steil) === 0;
+    if (gerodet) fernFlurBoden(core.rodungParzelle(x, z), out);
     out[6] = core.forestKronenDeckung(
         sd,
         B.geburt,
@@ -5504,7 +5570,7 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht) {
         waldOrt(x, z),
         state.ort.wuchs.wald,
         steil,
-        fernOhneRodung ? 1 : core.rodungFaktor(waldOrte(), x, z, () => steil) // die Rodung je Einwohner am Hang der Masche (ohne sie: das Bildpaar der Tat)
+        gerodet ? 0 : 1
     );
     const S = K.kronenSchatten;
     let summe = 0;
