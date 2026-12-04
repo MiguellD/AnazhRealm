@@ -1844,6 +1844,21 @@ class AnazhRealm_bild_schatten {
                 A[i] = { x: p.x, y: p.y, z: p.z, w: sk.__poseWeg };
             }
         };
+        // DIE FERNE ZIEHT AN DER ÄNDERUNG, NIE AM ZÄHLER (same.preis S1): am ruhenden Auge zog jede ferne Kaskade (k ≥ 1) alle
+        // `max(nahMax, Regler-Intervall) · fernFaktor` Bilder — 4496 am Dorf, Radeon 890M, 6 s: k1 8-mal und k2 9-mal in 137 Bildern,
+        // das zweite Bild danach im Mittel 50,5 / 53,6 statt 44 ms (12 % der Bilder trugen den Zug). Ihre Karte ändert sich am
+        // stehenden Auge nur, wenn (a) die Welt sich regt (`_weltRegung` · `_bauRegung` · `_karteRegung`: jeder Schreiber eines
+        // Werfers weckt sie), (b) die Sonne so weit wanderte, dass ein Schatten am längsten Licht-Weg der Box (`weg`, `_kaskadeFit`)
+        // um einen Texel wandert (Winkel · weg ≥ texel), oder (c) ein Leib in ihr regt / die Sonne springt (unten). Am Tag von
+        // 60 min (0,1°/s) zieht k2 so alle ≈ 2 s statt alle 0,5 s; die tiefe Sonne (langer Weg) zieht von selbst öfter.
+        // Profi: CRYENGINE „Cached Shadows“ (r_ShadowsCache 1|2) zeichnet die fernen Kaskaden einmal und neu nur bei Änderung, > 16 km Schatten „at almost no cost“.
+        const regung = (this._weltRegung | 0) + (this._bauRegung | 0) + (this._karteRegung | 0);
+        const sLen = dl ? Math.max(1e-6, dl.position.distanceTo(dl.target.position)) : 1;
+        const su = dl ? (sx - dl.target.position.x) / sLen : 0,
+            sv = dl ? (sy - dl.target.position.y) / sLen : 1,
+            sw = dl ? (sz - dl.target.position.z) / sLen : 0;
+        if (!L.sonne) [L.sonne, L.regung, L.seit] = [[], [], []];
+        const fits = scheiben && csm._anazhFit;
         let gerendert = false;
         for (let i = 0; i < lichter.length; i++) {
             const sh = lichter[i].shadow;
@@ -1857,7 +1872,17 @@ class AnazhRealm_bild_schatten {
                   ? T.nahMax
                   : Math.max(T.nahMax, minInterval) * T.fernFaktor;
             const alter = frame - (L.k[i] != null ? L.k[i] : -1e9);
-            const faellig = !(alter < takt);
+            let faellig = !(alter < takt);
+            const fit = i > 0 && !bewegt && fits ? fits[i] : null;
+            if (faellig && fit && L.sonne[i] && L.regung[i] === regung && fit.weg >= 0 && fit.texelMin > 0) {
+                const s0 = L.sonne[i];
+                const winkel = Math.acos(Math.min(1, s0[0] * su + s0[1] * sv + s0[2] * sw));
+                faellig = winkel * fit.weg >= fit.texelMin;
+            }
+            // fällig seit: eine ferne Kaskade am ruhenden Auge wartet höchstens einen Takt hinter dem Zug der nahen
+            if (!faellig) L.seit[i] = null;
+            else if (L.seit[i] == null) L.seit[i] = frame;
+            const wartet = fit ? frame - L.seit[i] : alter - takt;
             // DIE FERNE VERHUNGERT NIE: ziehen Leiber die nahen Kaskaden in jedem Bild (gerendert), wartete die fällige ferne in
             // Ruhe auf ein Bild ohne Zug — 4496 19:29, zehn Leiber: k2 alle 90–120 Bilder. Nach dem doppelten Takt zieht sie mit.
             const regt = !!(
@@ -1866,9 +1891,12 @@ class AnazhRealm_bild_schatten {
                 sh.camera &&
                 leibRegt(i, sh.camera, (sh.camera.right - sh.camera.left) / sh.mapSize.width)
             );
-            if (sunMoved || regt || (faellig && (bewegt || !gerendert || !(alter < 2 * takt)))) {
+            if (sunMoved || regt || (faellig && (bewegt || !gerendert || !(wartet < takt)))) {
                 sh.needsUpdate = true;
                 L.k[i] = frame;
+                L.sonne[i] = [su, sv, sw];
+                L.regung[i] = regung;
+                L.seit[i] = null;
                 gerendert = true;
                 if (leiber && leiber.size) leibAnker(i);
             }
