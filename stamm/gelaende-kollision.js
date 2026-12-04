@@ -612,8 +612,13 @@ class AnazhRealm_gelaende_kollision {
         // Stufe 3 (stadt-gross: ~95 Häuser im Radius, jedes zweimal gebaut). Jenseits bleibt es beim Fernkörper.
         const p = this.state.playerMesh ? this.state.playerMesh.position : null;
         const R = this.state.architectureCullingRadius;
+        // (ein Haus jenseits des Kegels des Schirms, `_stadtAusserKegel`, bestellt keine gezeigte Stufe: es nimmt den Fernkörper)
         const nah =
-            p && R > 0 && entry.position && (entry.position.x - p.x) ** 2 + (entry.position.z - p.z) ** 2 <= R * R;
+            p &&
+            R > 0 &&
+            entry.position &&
+            (entry.position.x - p.x) ** 2 + (entry.position.z - p.z) ** 2 <= R * R &&
+            !this._stadtAusserKegel(entry);
         const bf = this._foundryFlattenFor(
             entry,
             preset,
