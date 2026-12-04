@@ -17,8 +17,8 @@
     // das ein Ort um sich legt — eine GEWANNFLUR. Bis hier malte das Layout 1–2 Äcker je Ende eines Feldwegs (12–21 × 8–15 m):
     // das Dorf trug 0,00034 km² Feld (flur S2 „Umfang nicht erzeugbar“). Das Gesetz:
     //   SOLL     so viel Acker, wie die Höfe brauchen (je Hof die Hufe `hufeM2`), höchstens der Anteil des Ackers am Land, das
-    //            das Siedlungs-Gesetz dem Ort lässt (stadt-core `siedlungsLand`: das Feld eines Dorfs, 40 Menschen/km²) — die
-    //            Gemarkung als Funktion der Dichte der Orte, kein Nachbar wird gefragt
+    //            das Siedlungs-Gesetz dem Ort lässt (stadt-core `siedlungsLand`: das Feld eines Dorfs, 40 Menschen/km²) — das
+    //            Land als Funktion der Dichte der Orte; seine GRENZE zum Nachbarn ist die Mittelsenkrechte (`ctx.nachbarn`, GEMARKUNG)
     //   GEWANN   das Land um den Ort liegt in Blöcken (Gewannen) eines gedrehten Rasters, je Spalte und Zeile die Länge eines
     //            Streifens (lognormal, `laengeM`); im Gewann liegen die Streifen parallel, je Gewann in seiner Richtung (ab
     //            `konturHang` längs der Höhenlinie, im Flachen aus seinem Strom), je Streifen seine Breite (lognormal, `breiteM`)
@@ -401,7 +401,28 @@
             strecke({ x: q.x0, z: q.z0 }, { x: q.x1, z: q.z1 }, F.freiM);
         });
         var mauerR = plan.mauer && plan.mauer.R > 0 ? plan.mauer.R + F.freiM : 0;
+        // DIE GEMARKUNG (flur3, erdbau S3): das Land eines Orts endet an der Mittelsenkrechten zu jedem Nachbarn (`ctx.nachbarn`
+        // [{x, z}] absolut, die Orte, deren Land an seines stößt) — das Thiessen-Polygon, das Modell der Dorf-Territorien
+        // (Haggett, Locational Analysis in Human Geography 1965); an der Grenze hält jeder Streifen den halben Rain (`grenzM`),
+        // ganz mit allen vier Ecken. Ohne Nachbarn bleibt das Land der Ring um den Ort. Bis flur3 legte jeder Ort seine Flur bis
+        // `rLand` (≈ 720 m) ohne Grenze: am Dorf -1168/-652 lagen 772 von 785 schiefen Bänken unter der Bank eines Nachbarn
+        // (drei Fluren auf demselben Hang, je Platte die Höhe des Letzten im Erdbau — erdbau S3 25,7 % am wachen Ort)
+        var nachbarn = [];
+        (Array.isArray(ctx.nachbarn) ? ctx.nachbarn : []).forEach(function (n) {
+            var nx = n.x - ox,
+                nz = n.z - oz,
+                l = Math.hypot(nx, nz);
+            if (l > 1e-6 && l < 2 * rLand) nachbarn.push(nx / l, nz / l, l / 2 - grenzM);
+        });
+        var gemarkung = function (o) {
+            if (!nachbarn.length) return true;
+            var E = ecken(o);
+            for (var k = 0; k < nachbarn.length; k += 3)
+                for (var q = 0; q < 4; q++) if (E[q].x * nachbarn[k] + E[q].z * nachbarn[k + 1] > nachbarn[k + 2]) return false;
+            return true;
+        };
         var frei = function (o) {
+            if (!gemarkung(o)) return false;
             if (mauerR && fachwerkKern().distPunktOBB(0, 0, o) < mauerR) return false;
             if (!huelleFern(o, F.freiM)) return false;
             var w = Math.hypot(o.ex, o.ez) + rMax,
