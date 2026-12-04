@@ -329,7 +329,11 @@ class AnazhRealm_siedlung_ort {
                 this._foundryRang(wo, kopf, d.nH), // das Start-Dorf ist ein Kopf der Ankunft (`_startDorfAmBuch`, die Bahn ohne Arbeit); `wo` der Ort des Lesers (die Ferne der Stadt), sonst 0: vorn; der Plan bringt seine Häuser an den Schirm (die Dringlichkeit, `_foundryAuftragD2`)
                 45000,
                 "FOUNDRY TIMEOUT: export-settlement nach 45 s Arbeit ohne Reply → null"
-            ).then((plan) => this._ortTechnik(plan));
+            ).then((plan) => {
+                // die Gemarkung am Ort (`_ortGemarkung`): ein Eingang der Flur wie Klima und Trassen
+                if (plan && ort && Array.isArray(plan.slots)) plan.gemarkung = this._ortGemarkung(plan, ort);
+                return this._ortTechnik(plan);
+            });
         });
     }
     // DIE TECHNIK DES PLANS IN DER WELT (mensch.wirtschaft.technik S2): jeder Plan trägt die Jahre der Erfindung seiner Saat (fachwerk
@@ -3128,6 +3132,17 @@ class AnazhRealm_siedlung_ort {
             else if (!anker || d < anker.d) anker = { x, z, d };
         }
         return { anker: anker && { x: anker.x, z: anker.z }, nachbarn };
+    }
+    // DIE GEMARKUNG IST EIN EINGANG DES PLANS (flur9, Karte 2 mensch.nahrung.flur S2): der Export `plan` am Ort `o` trägt sie als
+    // `plan.gemarkung` (flur-core `flurPlan` liest nur sie) — die Anker um den Ort so weit, wie seine Häuser samt 16 m reichen (die
+    // Reichweite der Ort-Wahl). Leser: der Export am Ort (`_foundryRequestSettlement`: wer den Plan nachrechnet, rechnet mit
+    // derselben Flur — der Plan-Hash Studio = Welt) und jede Wahl (`_ortWahlImFaden`: der Ort, der neu plant, liest die Nachbarn
+    // von jetzt, `_flurOrteNeu`). Bis hier reichte nur die Wahl die Nachbarn als ctx in den Faden: das Studio legte an fünf Orten
+    // der Siedlungs-Wand 345 Streifen, die Welt 175. → {anker, nachbarn}.
+    _ortGemarkung(plan, o) {
+        let reich = 0;
+        for (const s of (plan && plan.slots) || []) reich = Math.max(reich, Math.hypot(s.x || 0, s.z || 0) + 16);
+        return this._gemarkungAnker(plan && plan.seed, o, reich);
     }
     // DIE FLUR KOMMT IM SPIEL AN (flur5, Karte 2 mensch.nahrung.erdbau S3): die Flur eines Orts ist eine Funktion seines Plans, der
     // Gemarkung (`_gemarkungAnker`) und des Flur-Buchs — ändert sich eins, plant der Ort seine Flur AM ORT neu: der Ort, dessen
