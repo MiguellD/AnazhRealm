@@ -1966,6 +1966,10 @@ class AnazhRealm_vegetation_streu {
     // Bestand des tauglichen Lands (× 1 − `forestHangWald`), gegen die Dichte der Menschen ALLER Orte im
     // Ring (`rodungDichte` — Kaplan rechnet mit der Dichte des Einzugs, nie mit den Einwohnern der eigenen Stadt); r = Pearson
     // (log10 Dichte, gerodet) über die Ringe (Kaplans Achse ist log-linear). EINMAL je Liste der Orte, je Bild ein Ring.
+    // DAS BILDPAAR AUS 10 KM (#2, „ΔE ≥ 5 an der Tat, sonst ≤ 1“, phyto-core `rodungBildpaar`): steht r, fragt der Nerv den
+    // Fern-Faden EINMAL nach den Teilen der Fern-Farbe mit und ohne die Rodung (`ohneRodung`) — die Tat ist der größte Ort, ihr
+    // Bild das Raster 500 m im Kern seiner Rodung (σ = Umkreis / 2), `delta_e_tat` das Mittel über sein Land; sonst ist jede
+    // Stelle des Bilds im Umkreis 10 km um ihn, die außerhalb des Umkreises JEDES Orts liegt, `sonst_max` ihr größtes ΔE.
     _rodungSprosse() {
         const P = globalThis.__phytoCore,
             orte = this._ortRaender();
@@ -1978,7 +1982,8 @@ class AnazhRealm_vegetation_streu {
             Z = this._rodung = { orte, P, mitten, ld: [], gerodet: [] };
         }
         // r braucht drei Ringe (die Wildnis trägt keine); je Bild EIN Ring, die Zeile, wenn der letzte steht
-        if (orte.length < 3 || Z.ld.length >= Z.mitten.length) return;
+        if (orte.length < 3 || Z.bild) return;
+        if (Z.ld.length >= Z.mitten.length) return this._rodungBildpaar(Z);
         const R = P.RODUNG_GESETZ,
             fbm = (px, pz) => this._forestFbm(px, pz),
             hangAt = (px, pz) => this._slopeAt(px, pz, (qx, qz) => this.getTerrainHeightAt(qx, qz), 2), // derselbe Hang wie der Wald
@@ -2002,7 +2007,12 @@ class AnazhRealm_vegetation_streu {
             ld.push(Math.log10(dichte / k));
             gerodet.push(nutzbar > 0 ? (ohne - mit) / nutzbar : 0);
         }
-        if (ld.length < mitten.length) return;
+    }
+    // das Bildpaar der Tat und die Zeile des Nervs (`_rodungSprosse`): r über die Ringe, ΔE an der Tat und sonst
+    _rodungBildpaar(Z) {
+        const P = globalThis.__phytoCore,
+            R = P.RODUNG_GESETZ,
+            [orte, mitten, ld, gerodet] = [Z.orte, Z.mitten, Z.ld, Z.gerodet];
         const mw = (a) => a.reduce((s, v) => s + v, 0) / a.length;
         const [ml, mg] = [mw(ld), mw(gerodet)];
         let [sxy, sxx, syy] = [0, 0, 0];
@@ -2012,20 +2022,58 @@ class AnazhRealm_vegetation_streu {
             syy += (gerodet[i] - mg) ** 2;
         }
         const r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
-        this._sprosse(
-            "same.kopplung.aufwaerts",
-            2,
-            [{ wort: "r", wert: r, richtung: "≥", soll: 0.6, einheit: "zahl" }],
-            "", // die Orte um den Spieler: r gilt über jede Gruppe
-            {
-                orte: orte.length,
-                ringe: mitten.length,
-                gerodetMin: Math.min(...gerodet),
-                gerodetMax: Math.max(...gerodet),
-                dichteMax: Math.round(10 ** Math.max(...ld)),
-                umkreisM: R.umkreisM,
+        const [T, s, schritt, bildM] = [mitten[0], R.umkreisM / 2, 500, 10000];
+        const [punkte, tat] = [[], []];
+        for (let i = -bildM / schritt; i <= bildM / schritt; i++)
+            for (let j = -bildM / schritt; j <= bildM / schritt; j++) {
+                const [dx, dz] = [i * schritt, j * schritt],
+                    d = Math.hypot(dx, dz);
+                if (d > bildM) continue;
+                const [x, z] = [T[0] + dx, T[1] + dz];
+                if (d <= s) (punkte.push(x, z), tat.push(1));
+                else if (orte.every((o) => Math.hypot(x - o[0], z - o[1]) > R.umkreisM))
+                    (punkte.push(x, z), tat.push(0));
             }
-        );
+        Z.bild = "fliegt";
+        Promise.all([
+            this._fernAuftrag("teile", { punkte: Float64Array.from(punkte), roh: true }),
+            this._fernAuftrag("teile", { punkte: Float64Array.from(punkte), roh: true, ohneRodung: true }),
+        ]).then(([mit, ohne]) => {
+            if (this._rodung !== Z) return; // die Liste der Orte wechselte: der nächste Durchgang misst neu
+            const [an, sonst] = [[], []];
+            for (let k = 0; k < tat.length; k++) {
+                if (mit.nass[k]) continue; // das Wasser trägt keine Fern-Farbe des Walds
+                (tat[k] ? an : sonst).push(P.rodungBildpaar(mit.teile, ohne.teile, k));
+            }
+            Z.bild = { an: an.length ? mw(an) : 0, sonst: sonst.length ? Math.max(...sonst) : 0 };
+            this._sprosse(
+                "same.kopplung.aufwaerts",
+                2,
+                [
+                    { wort: "rodung_bevoelkerung_r", wert: r, richtung: "≥", soll: 0.6, einheit: "zahl" },
+                    { wort: "bildpaar_10km_delta_e_tat", wert: Z.bild.an, richtung: "≥", soll: 5, einheit: "ΔE" },
+                    {
+                        wort: "bildpaar_10km_delta_e_sonst_max",
+                        wert: Z.bild.sonst,
+                        richtung: "≤",
+                        soll: 1,
+                        einheit: "ΔE",
+                    },
+                ],
+                "", // die Orte um den Spieler: r gilt über jede Gruppe, das Bild um den größten
+                {
+                    orte: orte.length,
+                    ringe: mitten.length,
+                    gerodetMin: Math.min(...gerodet),
+                    gerodetMax: Math.max(...gerodet),
+                    dichteMax: Math.round(10 ** Math.max(...ld)),
+                    umkreisM: R.umkreisM,
+                    tat: [Math.round(T[0]), Math.round(T[1])],
+                    tatPunkte: an.length,
+                    sonstPunkte: sonst.length,
+                }
+            );
+        });
     }
     _tickScatterStreaming(playerPos, deadlineMs) {
         if (!playerPos) return 0;

@@ -5438,6 +5438,9 @@ function fernNischeCtx() {
 // Einheit Kronen-Deckung — [Laub der Laub werfenden Arten r, g, b · ihr Anteil an der Deckung · ihre Rinde r, g, b (× Anteil) ·
 // 0], wie das Dach × Selbstbeschattung; der Leser legt Präsenz und Tönung darüber (phyto-core `kroneImJahr`).
 const FERN_KRONEN = [];
+// DAS BILD OHNE DIE RODUNG (same.kopplung.aufwaerts S2, phyto-core `rodungBildpaar`): der Auftrag „teile“ mit `ohneRodung` rechnet
+// die Fern-Farbe, wie sie ohne die Rodung je Einwohner stünde (`rodungFaktor` 1) — nur für seine Dauer, jeder andere Ruf rodet
+let fernOhneRodung = false;
 function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht) {
     if (schutt == null) schutt = fernSchutthangAt(x, z);
     if (fuss)
@@ -5487,7 +5490,7 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht) {
         waldOrt(x, z),
         state.ort.wuchs.wald,
         steil,
-        core.rodungFaktor(waldOrte(), x, z, () => steil) // die Rodung je Einwohner am Hang der Masche
+        fernOhneRodung ? 1 : core.rodungFaktor(waldOrte(), x, z, () => steil) // die Rodung je Einwohner am Hang der Masche (ohne sie: das Bildpaar der Tat)
     );
     const S = K.kronenSchatten;
     let summe = 0;
@@ -6141,6 +6144,18 @@ function fernAuftrag(msg) {
         return { antwort: { rgba, jahr, dach: dachA, dachTol }, transfer: [rgba.buffer, jahr.buffer, dachA.buffer] };
     }
     if (msg.art === "teile") {
+        fernOhneRodung = msg.ohneRodung === true;
+        try {
+            return fernTeile(msg, n, p, wl, aus, nass);
+        } finally {
+            fernOhneRodung = false;
+        }
+    }
+    throw new Error("Fern-Faden: unbekannte Art des Auftrags (" + msg.art + ")");
+}
+// der Auftrag „teile“: je Punkt die Teile der Fern-Farbe, die Höhe des Gesetzes, der Schutt und die Nässe
+function fernTeile(msg, n, p, wl, aus, nass) {
+    {
         const teile = new Float32Array(n * 8);
         const jahrA = new Float32Array(n * 8); // die Teile des Jahrs (w21-laub-jahr-fern), wie der Ring sie trägt
         const law = new Float64Array(n);
@@ -6175,5 +6190,4 @@ function fernAuftrag(msg) {
             transfer: [teile.buffer, jahrA.buffer, law.buffer, schutt.buffer, nassA.buffer],
         };
     }
-    throw new Error("Fern-Faden: unbekannte Art des Auftrags (" + msg.art + ")");
 }

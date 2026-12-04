@@ -3140,6 +3140,35 @@
             );
         return 1 - (1 - rodungWald(p)) * (1 - forestHangWald(hangAt(x, z)));
     }
+    // DAS BILDPAAR DER TAT (same.kopplung.aufwaerts S2, „Bildpaar aus 10 km ΔE ≥ 5 an der Tat, sonst ≤ 1“): aus 10 km trägt ein
+    // Pixel (60° Blick über 1 080 Zeilen: 0,97 mrad) ≈ 10 m Boden — seine Farbe ist die Fern-Farbe des Punkts (der Fern-Faden
+    // `fernFarbeTeile`: der Boden unter dem Kronendach, linear gemischt nach der Deckung, wie der Ring-Stoff sie mischt). Der
+    // Unterschied der Bilder mit und ohne die Orte ist ΔE*ab (CIE 1976: L*a*b* aus linearem sRGB, Weißpunkt D65, IEC 61966-2-1);
+    // eben merklich ist ΔE*ab ≈ 2,3 (Sharma 2003, Digital Color Imaging Handbook S. 31) — die Tat soll ≥ 5 zeigen (zwei
+    // merkliche Schritte), jede andere Stelle ≤ 1. `mit`, `ohne`: die Teile je Punkt (8 Zahlen: Boden r, g, b · Krone r, g, b ·
+    // Deckung · Wasser) mit und ohne die Rodung der Orte (der Fern-Faden, Auftrag „teile“ mit `ohneRodung`); `k` der Punkt.
+    const _labF = (t) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116);
+    function farbeLab(r, g, b, aus) {
+        const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047,
+            Y = 0.2126 * r + 0.7152 * g + 0.0722 * b,
+            Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+        const [fx, fy, fz] = [_labF(X), _labF(Y), _labF(Z)];
+        aus[0] = 116 * fy - 16;
+        aus[1] = 500 * (fx - fy);
+        aus[2] = 200 * (fy - fz);
+        return aus;
+    }
+    const _labA = [0, 0, 0],
+        _labB = [0, 0, 0];
+    function rodungBildpaar(mit, ohne, k) {
+        const farbe = (t, o, q) => t[o + q] + (t[o + 3 + q] - t[o + q]) * t[o + 6];
+        const o = k * 8;
+        if (!(mit.length >= o + 8 && ohne.length >= o + 8))
+            throw new Error("rodungBildpaar: die Teile des Punkts " + k + " fehlen (8 Zahlen je Punkt)");
+        farbeLab(farbe(mit, o, 0), farbe(mit, o, 1), farbe(mit, o, 2), _labA);
+        farbeLab(farbe(ohne, o, 0), farbe(ohne, o, 1), farbe(ohne, o, 2), _labB);
+        return Math.hypot(_labA[0] - _labB[0], _labA[1] - _labB[1], _labA[2] - _labB[2]);
+    }
     function forestStandDensity(fbm, x, z, opt, orte, hangAt) {
         const [sd, w] = [forestStandDensityOhne(fbm, x, z, opt), rodungFaktor(orte, x, z, hangAt)];
         return w === 1 ? sd : sd * w;
@@ -9119,6 +9148,8 @@
         rodungHaeuser: rodungHaeuser,
         rodungWald: rodungWald,
         rodungFaktor: rodungFaktor,
+        rodungBildpaar: rodungBildpaar,
+        farbeLab: farbeLab,
         forestHangWald: forestHangWald,
         forestGeburt: forestGeburt,
         forestBestand: forestBestand,
