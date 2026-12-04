@@ -77,10 +77,12 @@ class AnazhRealm_bau_vorlagen {
         ];
         // KIESEL-Streu der Scatter-Schicht „rock" (steile, trockene Hänge): 2–3 noiserock-Steine (stein).
         // Instanced für HISM, NICHT promotable (reine Deko).
-        // die Gestalt aus Normteilen als Bauplan: die Teile (bp.parts) und die Hülle des Lösers mit der Masse der Teile
+        // die Gestalt aus Normteilen als Bauplan: die Teile (bp.parts) und die Hülle des Lösers mit der Masse der Teile; das Buch,
+        // das sie baut, nennt sie selbst (`gesetzbuch`: fachwerk, Bereich Ausstattung) — der Stammbaum hängt Kiste, Fass und Floß
+        // unter ihr Studio, nie als Werk ohne Eltern (nervensystem S)
         const normBauplan = (name) => {
             const G = globalThis.__fachwerkCore.normGestalt(name);
-            return { parts: G.parts, huelle: G.huelle };
+            return { parts: G.parts, huelle: G.huelle, gesetzbuch: { kern: "fachwerk", art: "ausstattung" } };
         };
         const kieselParts = [
             {
