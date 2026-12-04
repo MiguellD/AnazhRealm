@@ -16995,7 +16995,8 @@
                 var lm = -q.ex + ((a + b) / 2) * l,
                     x = q.cx + lm * c,
                     z = q.cz - lm * s;
-                liste.push({ art: "platte", cx: r6(ox + x), cz: r6(oz + z), phi: q.phi, ex: r6(((b - a) * l) / 2), ez: q.ez, y: r6((lo + hi) / 2) });
+                // die Böschung zur nächsten Bank aus Erde von Hand: U : 1 (FAO 0,75 : 1), als Neigung ihres Kegels (tan = 1 / U)
+                liste.push({ art: "platte", cx: r6(ox + x), cz: r6(oz + z), phi: q.phi, ex: r6(((b - a) * l) / 2), ez: q.ez, y: r6((lo + hi) / 2), boeschung: r6(1 / F.terrasse.U) }); // prettier-ignore
                 a = b;
             }
         }

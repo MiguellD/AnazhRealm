@@ -2537,12 +2537,6 @@ AnazhRealm.SPROSSE_RICHTER = Object.freeze({
     "mensch.kopplung.sport S1": "9635b991bc91",
     // „≥ 30 % der Gläubigen im Kultbau; Festtag ≥ 3× Werktag“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesGottesdienstZahl`)
     "mensch.kultur.glaube S1": "46d881101c6a",
-    // „einfache Krater Tiefe/Durchmesser 1:5 ±20 %; Profil gegen reale Krater ≤ 15 %“ (stamm/feld-leben.js, Satz `krater`)
-    "planet.geologie.einschlag S1": "a5a362408d91",
-    // „Krater-Durchmesser gegen Energie nach Pi-Skalierung ±30 %; …“ (dieselbe Zeile; das Blindpaar richtet der Blind-Richter)
-    "planet.geologie.einschlag S2": "32f19cbf284b",
-    // „Magnetometer-Flug über den Rücken: Streifen spiegelsymmetrisch in ≥ 90 % der Saaten“ (stamm/feld-leben.js, Satz `kompass`)
-    "planet.geologie.inneres S2": "41a4ee44a05a",
-    // „+100 a bei +2 °C: Schneegrenze +300 m ±30 %; Küste wandert um Δh/Strandneigung ±25 %“ (stamm/feld-leben.js, die Reise in die Jahre)
-    "planet.zeit.klimageschichte S1": "4ee48c8217fb",
+    // (planet.geologie.einschlag S1/S2 · planet.geologie.inneres S2 · planet.zeit.klimageschichte S1: ihre Zeilen in stamm/feld-leben.js
+    // tragen die Wörter der Liste plan/worte.json ganz — EINE Quelle, die Zeile gewinnt, kein Hand-Eintrag, wie wetter 8d1c9684)
 });

@@ -3207,8 +3207,8 @@
                     else karte.set(key, [i]);
                 }
         };
-        const platte = (cx, cz, c, sn, ex, ez, y, frei) => {
-            const p = { platte: !frei, frei, cx, cz, c, s: sn, ex, ez, y: frei ? NaN : y };
+        const platte = (cx, cz, c, sn, ex, ez, y, frei, b) => {
+            const p = { platte: !frei, frei, cx, cz, c, s: sn, ex, ez, y: frei ? NaN : y, b: b > 0 ? b : ERDBAU.boeschung };
             splats.push(p);
             const hx = Math.abs(ex * c) + Math.abs(ez * sn);
             const hz = Math.abs(ex * sn) + Math.abs(ez * c);
@@ -3263,7 +3263,10 @@
                 const hz = Math.abs(p.ex * sn) + Math.abs(p.ez * c);
                 rastern(grundZellen, p.cx - hx, p.cx + hx, p.cz - hz, p.cz + hz, gruende.length - 1);
             } else if (art === "platte" || art === "frei") {
-                platte(p.cx, p.cz, Math.cos(p.phi), Math.sin(p.phi), p.ex, p.ez, p.y, art === "frei");
+                // DIE EIGENE BÖSCHUNG (flur erdbau S3): eine Platte darf die Neigung ihres Kegels tragen (`boeschung`, tan) — die Bank
+                // der Terrasse ihre Böschung aus Erde 0,75 : 1 (FAO); ohne sie gilt die des Geländes (ERDBAU.boeschung)
+                if (p.boeschung != null && !(p.boeschung > 0)) throw new Error("gelaende-core: Erdbau-Splat " + i + " mit Böschung ohne Zahl");
+                platte(p.cx, p.cz, Math.cos(p.phi), Math.sin(p.phi), p.ex, p.ez, p.y, art === "frei", p.boeschung);
             } else {
                 const dx = p.x1 - p.x0;
                 const dz = p.z1 - p.z0;
@@ -3334,8 +3337,8 @@
                         const dl = dc - halbDiag;
                         if (dl >= R) continue;
                         if (dl > 0) {
-                            lo = yMax - dl * B;
-                            hi = yMin + dl * B;
+                            lo = yMax - dl * (p.b || B);
+                            hi = yMin + dl * (p.b || B);
                         }
                     }
                     const k = a - aMin + (b - bMin) * nA;
@@ -3441,7 +3444,7 @@
                 }
                 continue;
             }
-            erdbauBand(d, y);
+            erdbauBand(d, y, p.b);
         }
         if (gang) gang.flaeche = fest === fest;
         if (fest === fest) return fest;
@@ -3461,7 +3464,7 @@
                 ERDBAU_MARKE[k] = marke;
                 erdbauFuss(p, x, z);
                 if (ERDBAU_FUSS.d > R) continue;
-                erdbauBand(ERDBAU_FUSS.d, ERDBAU_FUSS.y);
+                erdbauBand(ERDBAU_FUSS.d, ERDBAU_FUSS.y, p.b);
             }
             if (H.n === n0) break;
         }
@@ -3470,10 +3473,10 @@
     }
     // das Band eines Splats (d > 0, y die Höhe seiner Fläche am Fuß) in die Hülle der Frage (`erdbauY`)
     const ERDBAU_HUELLE = { h0: 0, lo: 0, hi: 0, n: 0 };
-    function erdbauBand(d, y) {
+    function erdbauBand(d, y, bo) {
         const H = ERDBAU_HUELLE;
         const R = ERDBAU.reichweiteM;
-        const b = d * ERDBAU.boeschung;
+        const b = d * (bo || ERDBAU.boeschung);
         const s = (R - d) * ERDBAU.steil;
         const l = y - b < H.h0 + s ? y - b : H.h0 + s;
         const u = y + b > H.h0 - s ? y + b : H.h0 - s;
@@ -3788,7 +3791,7 @@
             if (d > R) continue;
             const dy = Math.abs(y - yS);
             if (dy <= T / 2) continue;
-            const g = ((dy - d * B) * ny) / T + 2;
+            const g = ((dy - d * (p.b || B)) * ny) / T + 2;
             if (g > w) w = g >= 1 ? 1 : g;
         }
         if (w < 1) {
