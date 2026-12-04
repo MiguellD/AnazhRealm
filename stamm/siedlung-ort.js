@@ -1550,7 +1550,15 @@ class AnazhRealm_siedlung_ort {
             const dx = wunsch.x + cx - p.x;
             const dz = wunsch.z + cz - p.z;
             const d = Math.hypot(dx, dz);
-            if (d >= R + M) return ergebnis(wunsch.x, wunsch.z, wunsch.y); // der Ort berührt den Spieler nicht
+            // der Ort berührt den Spieler nicht: geurteilt JE HAUS, wie das Wort sagt — bis hier ein Kreis um den Schwerpunkt der
+            // Lose (R 432 m), und der Saum am Markt Lusi rückte die Stadt 2,05 m vom Anker, 25 m Luft am nächsten Haus
+            let frei = true;
+            for (const [x, z, reich] of haeuser)
+                if (Math.hypot(wunsch.x + x - p.x, wunsch.z + z - p.z) - reich < M) {
+                    frei = false;
+                    break;
+                }
+            if (frei) return ergebnis(wunsch.x, wunsch.z, wunsch.y);
             if (d > 1e-3) {
                 vx = dx / d;
                 vz = dz / d;
