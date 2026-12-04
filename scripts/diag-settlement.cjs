@@ -4082,7 +4082,7 @@ hauptLauf(async () => {
                 const zelle = (v, o) => Math.max(0, Math.min(N - 1, Math.floor((v - o) / S.texelM)));
                 const [i0, i1, j0, j1] = [zelle(Math.min(f.ax, f.bx) - w, x0), zelle(Math.max(f.ax, f.bx) + w, x0), zelle(Math.min(f.az, f.bz) - w, z0), zelle(Math.max(f.az, f.bz) + w, z0)];
                 const ks = [];
-                for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) ks.push((j * N + i) * 2);
+                for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) ks.push((j * N + i) * r.constructor.WEGE_KARTE.kanaele);
                 const vor = ks.map((k) => [d[k], d[k + 1]]);
                 if (acker) for (const k of ks) [d[k], d[k + 1]] = [nul, Math.max(nul, d[k + 1])]; // weder Erde noch Pflaster
                 maler.call(this, stufe, f, c);
