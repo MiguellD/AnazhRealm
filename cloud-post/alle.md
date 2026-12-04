@@ -1,3 +1,7 @@
+## 4.12. 11:28 — Zug: MAIN ROT: Haus-Asset-Vertrag v6 (W-A5a — fachwerk-core buildInstance byte-eingefroren) seit fc3cbd95
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47306818985, Job 144963275842); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 11:28 — Zug: MAIN ROT: Asset-Inventur (H3, Nervensystem Phase γ — Zensus + requested ⊆ visible|cached) seit 099e3d4c
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47306818985, Job 144963275830); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
