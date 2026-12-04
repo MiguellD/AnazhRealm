@@ -155,14 +155,14 @@ class AnazhRealm_bau_vorlagen {
         // unter derselben Fläche. Das Leitwerk: die Höhenflosse ein Fächer über 180°, die Seitenflosse über 90° (Radius `leitR`,
         // ANNAHME) am Schwanz-Stab, das Ende der Höhenflosse L hinter der Vorderkante. Die Mitte bleibt offen: dort hängt der Flieger
         // mit den Unterarmen auf den Armlatten des Gestells zwischen den Wurzel-Rippen. Das Tuch zeichnet der Löser (koerper-frei
-        // `_segelZeigen`), die Polare liest seine Fläche (`_flugPolare`). Die Hülle des Lösers: der Kasten Wurzel-Sehne × Höhe ×
-        // Spannweite mit der Masse aller Teile und des Fliegers.
+        // `_segelZeigen`), die Polare liest seine Fläche (`_flugPolare`). Die Hülle des Lösers: der Kasten Wurzel-Sehne × (Hüfte
+        // des Fliegers bis über das Tuch) × Spannweite mit der Masse aller Teile und des Fliegers; das Tuch (yW) knapp über seiner Schulter.
         const gleiterGestalt = () => {
             const N = globalThis.__fachwerkCore.normteil;
             // die gespaltene Weide (Salix alba, 0,33–0,56 g/cm³, Wagenführ, Holzatlas 2007) fehlt der Holz-Tafel: die Fichte (405 kg/m³) roh
             // trägt ihre Dichte und ihr helles Bild
             const holz = "fichte:roh";
-            const G = { b: 6.7, S: 13.6, c: 2.45, L: 5.3, rippen: 8, nabe: 0.3, woelbung: 1 / 12, yW: 1.2, leitR: 0.9, flaecheKg: 0.15, flieger: 89, fliegerCwA: 1.15 * 0.55 }; // prettier-ignore
+            const G = { b: 6.7, S: 13.6, c: 2.45, L: 5.3, rippen: 8, nabe: 0.3, woelbung: 1 / 12, koerper: 1.75, yW: 1.45, leitR: 0.9, flaecheKg: 0.15, flieger: 89, fliegerCwA: 1.15 * 0.55 }; // prettier-ignore
             const [a, c, xV, R] = [G.b / 2 - G.nabe, G.c, G.c / 2, G.rippen];
             const spitzen = (n) =>
                 Array.from({ length: R }, (_, i) => {
@@ -247,8 +247,14 @@ class AnazhRealm_bau_vorlagen {
                 A += Math.hypot(...k) / 2;
             }
             masse += A * G.flaecheKg;
-            // DAS GESTELL: die Armlatten längs (auf ihnen hängt der Flieger), die Steher zur Nabe, der Schwanz-Stab
-            const yA = G.yW - 0.3;
+            // DER FLIEGER (seine Masse trägt `G.flieger`, sein Widerstand `flug.lastCwA`, die Polare zählt seine Teile nicht) steht und
+            // hängt aufrecht, die Maße aus der Körperhöhe K (Drillis & Contini 1966: Knie 0,285 · Hüfte 0,530 · Ellbogen 0,630 ·
+            // Schulter 0,818 K): Lilienthal hing mit den Unterarmen auf den Armlatten des Gestells (in Ellbogen-Höhe), der Kopf
+            // zwischen den Wurzel-Rippen über dem Tuch, die Beine frei (er steuerte mit dem Schwerpunkt). Seine Sohle ist der Boden des
+            // Plans; die Hülle des Lösers beginnt an seiner Hüfte (STARTPLATZ.hueftM): wo er steht und läuft, trägt er sie dort.
+            const Kh = G.koerper;
+            const [yA, yH, yS] = [0.63 * Kh, AnazhRealm.STARTPLATZ.hueftM, 0.818 * Kh];
+            // DAS GESTELL: die Armlatten längs, die Steher zur Nabe, die Querlatte hinten, der Schwanz-Stab
             for (const sz of [1, -1]) {
                 stab([0.55, yA, sz * 0.27], [-0.4, yA, sz * 0.27], 0.04, 0.03);
                 stab([0.1, yA, sz * 0.27], [0.1, G.yW, sz * G.nabe], 0.03, 0.03);
@@ -256,22 +262,20 @@ class AnazhRealm_bau_vorlagen {
             }
             stab([-0.4, yA, 0.27], [-0.4, yA, -0.27], 0.03, 0.03);
             stab([-0.4, yA, 0], [xT, G.yW, 0], 0.04, 0.025);
-            // DER FLIEGER im Gestell (seine Masse trägt `G.flieger`): Lilienthal hing mit den Unterarmen auf den Armlatten, die Beine
-            // vorn angewinkelt (er steuerte mit dem Schwerpunkt) — Kopf, Rumpf, Arme, Schenkel, Unterschenkel (`flieger`: sein
-            // Widerstand steht in `flug.lastCwA`, die Polare zählt die Teile nicht)
             const [rock, hose, haut] = [0x3a3530, 0x2e2b28, 0xd2a07a];
             const leib = (f, s, p) => teile.push({ shape: "box", material: "leder", color: f, flieger: true, size: { x: s[0], y: s[1], z: s[2] }, position: { x: p[0], y: p[1], z: p[2] } }); // prettier-ignore
-            teile.push({ shape: "sphere", material: "leder", color: haut, flieger: true, size: { x: 0.22, y: 0.22, z: 0.22 }, position: { x: 0.1, y: G.yW - 0.1, z: 0 } }); // prettier-ignore
-            leib(rock, [0.24, 0.6, 0.38], [0.1, G.yW - 0.48, 0]);
+            teile.push({ shape: "sphere", material: "leder", color: haut, flieger: true, size: { x: 0.22, y: 0.22, z: 0.22 }, position: { x: 0.1, y: Kh - 0.11, z: 0 } }); // prettier-ignore
+            leib(rock, [0.24, yS - yH, 0.38], [0.1, (yS + yH) / 2, 0]);
             for (const sz of [1, -1]) {
-                leib(rock, [0.3, 0.1, 0.1], [0.1, yA + 0.06, sz * 0.24]); // der Unterarm auf der Armlatte
-                leib(hose, [0.45, 0.16, 0.16], [0.32, G.yW - 0.8, sz * 0.1]); // der Schenkel vorn
-                leib(hose, [0.14, 0.45, 0.14], [0.52, G.yW - 1.02, sz * 0.1]); // der Unterschenkel
+                leib(rock, [0.09, yS - yA, 0.09], [0.1, (yS + yA) / 2, sz * 0.24]); // der Oberarm
+                leib(rock, [0.3, 0.08, 0.08], [0.2, yA + 0.06, sz * 0.27]); // der Unterarm auf der Armlatte
+                leib(hose, [0.16, yH - 0.285 * Kh, 0.16], [0.1, (yH + 0.285 * Kh) / 2, sz * 0.1]); // der Schenkel
+                leib(hose, [0.13, 0.285 * Kh, 0.13], [0.1, (0.285 * Kh) / 2, sz * 0.1]); // der Unterschenkel
             }
             const leer = masse;
             return {
                 parts: teile,
-                huelle: { shape: "box", material: "holz", size: { x: c, y: G.yW + 0.1, z: G.b }, position: { x: 0, y: (G.yW + 0.1) / 2, z: 0 }, masse: leer + G.flieger, leer }, // prettier-ignore
+                huelle: { shape: "box", material: "holz", size: { x: c, y: G.yW + 0.1 - yH, z: G.b }, position: { x: 0, y: (G.yW + 0.1 + yH) / 2, z: 0 }, masse: leer + G.flieger, leer }, // prettier-ignore
                 flug: {
                     woelbung: G.woelbung,
                     last: G.flieger,

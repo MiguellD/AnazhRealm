@@ -2795,6 +2795,18 @@ class AnazhRealm_koerper_frei {
         this._freiLage(K);
     }
 
+    // DER FLIEGER STEHT (die Rast am Pflock, nach der Landung, nach dem abgebrochenen Anlauf): er hält den Gleiter waagrecht, die Nase
+    // nach φ, auf seinen Füßen — der Boden der Hülle an seiner Hüfte (STARTPLATZ.hueftM, die Sohle des Plans auf dem Grund);
+    // Lilienthal landete auf den Füßen und legte den Apparat nie auf den Hang. Er ruht (der Löser rechnet ihn nicht), bis der
+    // Flieger anläuft (`_gleiterStart` weckt ihn).
+    _fliegerSteht(K, phi) {
+        this._gleiterLage(K, phi, 0, AnazhRealm.STARTPLATZ.hueftM);
+        K.v[0] = K.v[1] = K.v[2] = 0;
+        K.schlaf = true;
+        this._freiZeigen(K);
+        this._segelZeigen(K);
+    }
+
     // DER ANLAUF NACH LILIENTHAL (`_freiFlieger` im Spiel, `_gleitBahn` zur Probe — EIN Gesetz): der Flieger trägt den Gleiter
     // auf dem Anstellwinkel des besten Gleitens (c_L*, c_D = 2 c_D0, `_flugPolare`) den Hang hinab, das Tempo V längs des Hangs
     // (Neigung tan σ, bergab positiv), u = V − Rückenwind durch die Luft. Längs des Hangs zieht die Schwere g sin σ, die Luft
@@ -2828,6 +2840,7 @@ class AnazhRealm_koerper_frei {
             Z.phase = "liegt";
             Z.seit = uhr;
             Z.fluege++;
+            this._fliegerSteht(K, Math.atan2(-K.v[2], K.v[0]));
             const H = this._huelleStand;
             if (H && H.gleiter) {
                 H.gleiter.fluege = Z.fluege;
@@ -2848,6 +2861,7 @@ class AnazhRealm_koerper_frei {
             Z.phase = "liegt";
             Z.seit = uhr;
             Z.abbrueche = (Z.abbrueche || 0) + 1;
+            this._fliegerSteht(K, Z.ort.phi);
             return;
         }
         Z.V = L.V;
@@ -2879,9 +2893,11 @@ class AnazhRealm_koerper_frei {
             const K = s && s.e && s.e._frei;
             if (!K || !K.flug) continue;
             // der Flieger gehört zum Platz: er beginnt mit der Rast am Pflock
-            const Z =
-                K.flieger ||
-                (K.flieger = { schluessel: k, ort: s.ort, phase: "rast", seit: uhr, beginn: uhr, fluege: 0 });
+            let Z = K.flieger;
+            if (!Z) {
+                Z = K.flieger = { schluessel: k, ort: s.ort, phase: "rast", seit: uhr, beginn: uhr, fluege: 0 };
+                this._fliegerSteht(K, s.ort.phi);
+            }
             const dt = Math.max(0, uhr - (Z.uhr === undefined ? uhr : Z.uhr));
             Z.uhr = uhr;
             if (Z.phase === "rast" && uhr - Z.seit >= P.rastS) this._gleiterStart(s.e);
@@ -2905,14 +2921,11 @@ class AnazhRealm_koerper_frei {
         K.schlaf = true;
         K.v[0] = K.v[1] = K.v[2] = 0;
         if (r <= P.leineM) {
-            this._gleiterLage(K, o.phi, 0, AnazhRealm.FREI.spalt); // knapp über dem Grund: der Löser legt ihn
             K.leine = { x: o.x, z: o.z, l: P.leineM };
-            this._freiWecken(K);
             Z.phase = "rast";
             Z.seit = this.state.spielZeit;
             Z.gaenge = (Z.gaenge || 0) + 1;
-            this._freiZeigen(K);
-            this._segelZeigen(K);
+            this._fliegerSteht(K, o.phi);
             return;
         }
         const [ex, ez] = [dx / r, dz / r];
