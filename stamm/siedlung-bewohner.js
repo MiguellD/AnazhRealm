@@ -3986,6 +3986,12 @@ class AnazhRealm_siedlung_bewohner {
         const KC = window.__koerperCore;
         if (typeof KC.spielEloAbend !== "function") return AnazhRealm._kernPflichtBruch("koerper:spielEloAbend");
         const sp = S.spiel;
+        // (ohne Programm kein Tisch: die Zeile schweigt beim Namen, je Ort und Tag einmal — der Platz trägt kein Feld, `_spielProgramm`)
+        if (!sp && S.spielTag === tag && S.spielListe === S.liste && S.eloStill !== tag && S.plan) {
+            S.eloStill = tag;
+            const pz = S.plan.platz;
+            this._sprosse("mensch.sport.geistspiel", 2, [{ wort: "elo_min", wert: null, richtung: "≥", soll: 800, einheit: "zahl" }, { wort: "elo_max", wert: null, richtung: "≤", soll: 2000, einheit: "zahl" }, { wort: "rang_uebung_rho", wert: null, richtung: "≥", soll: 0.6, einheit: "zahl" }], String(S.plan.seed >>> 0), null, undefined, "kein Programm am Platz " + (pz ? Math.round(2 * pz.ex) + " × " + Math.round(2 * pz.ez) + " m (koerper spielProgramm: das Feld trägt keinen Lauf ≥ " + KC.SPIEL_GESETZ.feld.minLaengeM + " m)" : "— der Ort hat keinen Platz")); // prettier-ignore
+        }
         if (!sp || S.spielListe !== S.liste) return;
         const E = KC.SPIEL_GESETZ.arten.brett.elo;
         let B = S.elo;
