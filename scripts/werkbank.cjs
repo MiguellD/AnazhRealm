@@ -4460,8 +4460,15 @@ async function folgeTafel(pm, geraet, uhr) {
     const sag = (was) => (tafelGemeldet.has(was) ? null : (tafelGemeldet.add(was), console.log(`FOLGE ${uhr()} TAFEL: ${was}`)));
     const kopf = gitText("rev-parse", "HEAD");
     const k8 = kopf.slice(0, 8);
-    const unsauber = gitText("status", "--porcelain", "--untracked-files=no").split("\n").map((z) => z.slice(3).trim()).filter((d) => d && !FOLGE_OHNE_WELT.test(d));
-    if (unsauber.length) return sag(`${k8} keine Akte — der Baum trägt ungebuchte Arbeit an der Seite (${unsauber.slice(0, 3).join(", ")}${unsauber.length > 3 ? " …" : ""})`);
+    // die Vorstufe der Sauberkeit (Koordinator 4.12.): nur Arbeit in einer Datei, die die Seite lädt (index.html + FADEN_QUELLE der
+    // Fäden), hindert. `-z` am rohen stdout: gitText kürzt die erste Porcelain-Zeile um ihr Leerzeichen („tamm/…“, 4496 4.12.);
+    // ein Umbenennen (R/C) trägt den alten Pfad als eigenen Eintrag dahinter
+    const roh = gitRuf("status", "--porcelain", "-z", "--untracked-files=no").stdout.split("\0");
+    const wip = [];
+    for (let i = 0; i < roh.length; i++) if (roh[i]) wip.push(roh[i].slice(3)), /^[RC]/.test(roh[i]) && i++; // prettier-ignore
+    const stammTexte = fs.readdirSync(path.join(root, "stamm")).filter((d) => d.endsWith(".js")).map((d) => fs.readFileSync(path.join(root, "stamm", d), "utf8"));
+    const H = T.arbeitHindert(wip, T.geladeneDateien(fs.readFileSync(path.join(root, "index.html"), "utf8"), stammTexte));
+    if (H.hindert.length) return sag(`${k8} keine Akte — der Baum trägt ungebuchte Arbeit, die die Seite lädt: ${H.hindert.slice(0, 3).join(", ")}${H.hindert.length > 3 ? " …" : ""}`); // prettier-ignore
     for (const z of ["welt", "main", T.TAFEL.zweig]) gitRuf("fetch", "-q", "origin", z);
     const auf = (z) => gitRuf("merge-base", "--is-ancestor", kopf, "origin/" + z).status === 0;
     const gelandet = auf("main");
@@ -4470,8 +4477,12 @@ async function folgeTafel(pm, geraet, uhr) {
     const k = t && t.ergebnis;
     if (!k) return sag(`${k8} keine Akte — die Welt gibt ihren Stand nicht (${String((t && t.fehler) || "leer").slice(0, 120)})`);
     const buch = T.buchAus(JSON.parse(gitText("show", `origin/${T.TAFEL.zweig}:${T.TAFEL.karte}`)));
-    const K = T.kandidaten({ sprossen: k.sprossen, buch, kopf, gelandet, geraet, port: PORT, ort: k.ort, datum: new Date().toISOString() });
+    // die Wortliste (plan/worte.json, `punkte.cjs worte`): fehlt sie am Zweig, gilt der Übergang über SPROSSE_RICHTER
+    const wl = gitRuf("show", `origin/${T.TAFEL.zweig}:${T.TAFEL.worte}`);
+    const worte = wl.status === 0 ? T.worteAus(JSON.parse(wl.stdout)) : null;
+    const K = T.kandidaten({ sprossen: k.sprossen, buch, worte, kopf, gelandet, geraet, port: PORT, ort: k.ort, datum: new Date().toISOString() });
     for (const x of K.nicht) sag(`${k8} ${x.id} keine Akte — ${x.grund}`);
+    for (const a of K.akten) if (H.frei.length) a.akte.welt.arbeitFrei = H.frei; // die Arbeit im Baum, die die Seite nie lädt (beim Namen)
     const neu = K.akten.filter((a) => !tafelGemeldet.has(a.datei) && gitRuf("cat-file", "-e", `origin/${T.TAFEL.zweig}:${T.TAFEL.dir}/${a.datei}`).status !== 0);
     if (!neu.length) return null;
     const p = T.weltPreis(pm, PORT, process.env.WERKBANK_AUTOR);
