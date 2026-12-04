@@ -2300,6 +2300,8 @@ async function starte() {
     // `je`: das Gedächtnis der Tür je Autor (sein letzter Akt: Nummer, Befehl, Beginn) — `werkbank wer` liest es an `/akt`
     const tuer = { nr: 0, halter: null, reihe: [], je: new Map() };
     const TUER_FREI = new Set(["/akt", "/stop"]);
+    // die Akte, die ihren Rufer nicht überleben (unten, KEIN AKT ÜBERLEBT SEINEN RUFER): 4 s Gnade, der Abbruch antwortet binnen 1 s
+    const [VERWAIST_WEG, VERWAIST_MS] = [/^\/(bild|tausch)\b/, 4000];
     // ein Tausch merkt sich die Fassung, die der Server der Seite JETZT trägt (git-Prüfsumme, Zeilenenden wie der Baum), und den Kopf;
     // ein Griff, der nicht liest, bleibt ohne Prüfsumme — ungebucht (fail-closed)
     const tauschMerken = async (akt, dateien) => {
@@ -2401,6 +2403,26 @@ async function starte() {
                     lauf.tot = Date.now();
                     console.log(`[abbruch] ${req.url}${lauf.name ? " " + lauf.name : ""}: der Rufer ist fort, ${await abbrechen()} Abbruch`);
                 });
+            }
+            // KEIN AKT ÜBERLEBT SEINEN RUFER (omen-c, 4.12.): ein Bild oder Tausch, dessen Rufer vor der Antwort ging, hält die Tür höchstens
+            // `VERWAIST_MS` weiter — dann bricht die Werkbank die Arbeit in der Seite ab (`abbrechen`, die Epoche zuerst) und die Reihe läuft
+            // weiter; das späte Ende des Akts räumt die Marke des Nächsten nicht. Bis hier hielt das Bild von mensch.bau.innen#3 (Akt 441,
+            // die Probe tot an ihrer Frist) die Tür der 4851 über 6 min, ein Tausch (Akt 73) 450 s — jede Probe danach stand an ihrem Deckel
+            if (akt && VERWAIST_WEG.test(req.url)) {
+                const fort = () => {
+                    if (res.writableEnded || lauf.fertig) return;
+                    const tot = Date.now();
+                    setTimeout(async () => {
+                        if (lauf.fertig || tuer.halter !== akt) return;
+                        akt.verwaist = true;
+                        const n = await abbrechen();
+                        console.log(`[tür] Akt ${akt.nr} (${akt.autor} · ${akt.was}): der Rufer ist seit ${((Date.now() - tot) / 1000).toFixed(1)} s fort — ${n} Abbruch, die Reihe läuft weiter`); // prettier-ignore
+                        tuerAus(akt);
+                    }, VERWAIST_MS);
+                };
+                // ging der Rufer schon, ehe dieser Akt hier ankam (zwischen seinem Beginn und hier liegt die Marke in der Seite): sofort
+                if (!res.socket || res.socket.destroyed) fort();
+                else res.on("close", fort);
             }
             // DIE STEMPEL-WACHE (scripts/lib/zerlege-linse.cjs): sobald der Pool steht, zählt sie jede verweigerte Abfrage.
             const stempel = () =>
@@ -3896,9 +3918,10 @@ async function starte() {
                 if (totArbeit.delete(lauf) && lauf.tot) console.log(`[abbruch] ${lauf.weg}${lauf.name ? " " + lauf.name : ""}: endete ${((Date.now() - lauf.tot) / 1000).toFixed(1)} s nach dem Tod des Rufers`);
                 // DER AKT ENDET: die Seite trägt seinen Namen nicht weiter, der Nächste der Reihe tritt ein
                 if (akt) {
-                    await page
-                        .evaluate(() => {
-                            window.__werkAkt = null;
+                    if (!akt.verwaist)
+                        await page
+                            .evaluate(() => {
+                                window.__werkAkt = null;
                             try {
                                 sessionStorage.removeItem("werkAkt");
                             } catch {}
