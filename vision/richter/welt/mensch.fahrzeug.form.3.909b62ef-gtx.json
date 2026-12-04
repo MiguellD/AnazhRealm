@@ -1,0 +1,33 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 3,
+ "sha": "909b62ef00c0d1c6913533b8294c7f49e8e3aa97",
+ "gelandet": false,
+ "datum": "2026-12-04T15:13:20.996Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "0,0"
+ },
+ "tafel": {
+  "masse": {
+   "formel_grenze_abw_pct": null
+  },
+  "soll": [
+   {
+    "wort": "formel_grenze_abw_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "09916c2491d2",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "zeile": "GRÜN mensch.fahrzeug.form S3: formel_grenze_abw_pct ohne Zahl (≤ 15) · so seit 404 s · Akt 98 folge",
+  "quelle": "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)"
+ },
+ "preis": {
+  "fehlt": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)"
+ }
+}
