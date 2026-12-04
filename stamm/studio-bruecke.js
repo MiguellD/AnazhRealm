@@ -3875,20 +3875,13 @@ class AnazhRealm_studio_bruecke {
     // 05.10.: der Horizont-Schwund der Welle (eine Distanz-Blende 352–384 m in der Karten-Maske, für JEDE Karte des
     // Atlas) ließ jeden Baum, der im Band STAND, dauerhaft halb durchsichtig — am Grat der Mess-Wiese Geister, und die
     // ganze Streu dort mit. Die Streu hat ihren eigenen Rand (`_scatterRegion`, outerM ab dem Erzeugungs-Ort).
-    // DER EINTRITT AM LAUB-RAND (w22-wald-geburt, lod.K2#1): ein Wurf des Felds (`feldWurf`: der Wald, sein Strauch-Teppich, sein
-    // Nachwuchs) entsteht, wo der Laub-Rand die Saat seines Chunks erreicht (`_foliageChunkInRadius`: die Mitte des Chunks) — sein
-    // Rand des EINTRITTS (`eintritt`, solange er ungezeichnet ist) liegt im Saum vor dem Laub-Rand (`_laubRand`), aus demselben
-    // Samen; gezeichnet hält er bis zu seinem Karten-Horizont. So tritt der Wald eines Chunks Karte um Karte ein, wie er am Horizont
-    // ausdünnt. Bis hierher trat jede Karte des Chunks bei der Saat zugleich ein, bis 30 m diesseits des Laub-Rands (die halbe
-    // Diagonale des Chunks): an der Mess-Wiese 16 Bäume als EIN Ring vor dem Himmel (Radeon, lod.K2#1 Schritt 7: 662 von 727
-    // Pop-Pixeln, Koordinator 07.11.).
-    // DER EINTRITT LIEGT NIE IN DER MESH-ZONE (w22-wald-geburt-heil): was der Spieler in ihr braucht (`architectureCullingRadius`,
-    // derselbe Rand, an dem `_weltbildFehlt` jeden Baum im Blick zählt), tritt ein — und unter dem Ladeschirm tritt jedes Ding an
-    // seinem Karten-Horizont ein (kein Bild sieht dort einen Eintritt, das erste Weltbild trägt den ganzen gesäten Wald). Bis hier
-    // stand der Laub-Rand unter dem Ladeschirm am gebauten Boot-Ring (Ring 2: 129,6 m), der Eintritt bei 97–130 m, die Mesh-Zone
-    // bei 150 m: die Bäume dazwischen traten nie ein, das Weltbild wartete auf sie, der Ladeschirm wich nie, und die Pflanz-Schlange
-    // hielt ihre Bäume außer Blick für immer (K6 Strafe am Prüfplatz, Radeon, 3 von 5 Läufen: „Wald offen 36“, Ring 2, Laub-Rand
-    // 129,6 m, 2 Bäume im Weltbild offen; z311 Kamera-Leib K2 und Fenster-Linse: „12 / 6 Bäume und Bauten wachsen“).
+    // DER WURF DES FELDS STEHT BIS AN SEINEN HORIZONT (erleben.bild.kamera S1, Schöpfer 3.12.: „einheitliche analoge lod ableitung
+    // für alle systeme“): ein Wurf des Felds (`feldWurf`: der Wald, sein Strauch-Teppich, sein Nachwuchs) entsteht mit der Saat
+    // seines Chunks (`_foliageChunkInRadius`) und steht als Karte bis an seinen Rand im Saum vor `SCATTER.outerM`, wo das Dach des
+    // Walds ihn trägt — gleich, wo das Auge war; seine Karte blendet ab dem Eintritt in Welt-Takten ein (`aEin`,
+    // KARTEN_EINTRITT_TAKTE). Bis hier trat er erst im Saum vor dem Laub-Rand ein (216 m − Saum) und hielt danach bis zum Horizont:
+    // ob ein gesäter Baum zwischen 184 und 384 m stand, entschied der Weg des Auges — das freie Auge am Bach (600 50 650) sah 5 von
+    // 21 gesäten Bäumen in 267–303 m nicht (Lücke 23,8 %), der Wald endete als stehendes Ding bei 216 m, wo ein 10-m-Baum 27 px trägt.
     // DER HORIZONT DES GESETZTEN DINGS IST DER SCHIRM (erleben.bild.kamera S1, Schöpfer 3.12.: „einheitliche analoge lod ableitung
     // für alle systeme“): ein gesetzter Baum, Strauch oder Wagen (kein Wurf des Felds: der Baum der Stadt, der gepflanzte) steht als
     // Karte im Bild, bis seine Sichthöhe unter LOD_SCHIRM.px fällt (`_schirmGrenze`, die EINE Ableitung der Ferne; Karis 2021,
@@ -3897,7 +3890,7 @@ class AnazhRealm_studio_bruecke {
     // Höhe liest er aus dem Höhen-Buch seines Körpers, ohne zu bestellen; solange sie fehlt, tritt er ein (sein Bau misst sie —
     // wie der erste Satz eines Typs, `_archSatzHorizont`). Der WURF DES FELDS hält den Rand, an dem das Dach des Walds ihn trägt
     // (stamm/gelaende-fern.js `waldR`, der Saum vor `SCATTER.outerM`): seine fernste Stufe ist das Dach, nicht die Karte.
-    _archKartenHorizont(entry, eintritt = false) {
+    _archKartenHorizont(entry) {
         if (entry.feldWurf !== true) {
             const wahl = this._schirm().wahl;
             if (entry._kartenRandWahl === wahl) return entry._kartenRand;
@@ -3921,11 +3914,7 @@ class AnazhRealm_studio_bruecke {
             return (entry._kartenRand = AnazhRealm._schirmGrenze(h0 * s, this._schirm().hoehe));
         }
         const u = this._pcg2d(entry.seed >>> 0, AnazhRealm.KARTEN_HORIZONT_SALZ) / 4294967296;
-        const saum = AnazhRealm.KARTEN_HORIZONT_SAUM_M * u;
-        const h = AnazhRealm.SCATTER.outerM - saum;
-        if (!eintritt || this._ladeTakt()) return h;
-        const R = this.state.architectureCullingRadius;
-        return Math.min(h, Math.max(Number.isFinite(R) ? R : 0, this._laubRand() - saum));
+        return AnazhRealm.SCATTER.outerM - AnazhRealm.KARTEN_HORIZONT_SAUM_M * u;
     }
 
     // Foundry-Fit eines gesetzten Studio-Dings ohne Karte (Fels, Kristall): der Box-Satz (_archBoxFit) über eine
