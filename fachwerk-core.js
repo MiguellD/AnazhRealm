@@ -16500,6 +16500,10 @@
         // DIE TERRASSE (FAO, Watershed Management Field Manual, Kap. 7 „Bench terraces“): von Hand auf 7–25° (12–47 %), die Bank
         // 2,5–5 m, die Stufe nie über 2 m; die Stufe VI = S·Wb / (100 − S·U) (S in %, U 0,75 die Böschung aus Erde von Hand); quer ist
         // die Bank eben bis 5 % Gegengefälle (`querMax`, der Richter von erdbau S3)
+        // DIE ARBEIT (hand S3): ein Gespann pflügt am Tag einen Morgen — 1 acre = 0,405 ha, „das Land, das ein Joch Ochsen an einem Tag
+        // pflügt“ (Definition des acre); ein Schnitter schneidet mit der Sichel ½–⅔ acre am Tag = 0,20–0,27 ha, hier die Mitte (Collins,
+        // Tools & Tillage 3, 1976–79: Lincoln 1841, „heavy“ ½, „light“ ⅔ acre)
+        arbeit: Object.freeze({ pflugHaTag: 0.405, ernteHaTag: 0.235 }),
         terrasse: Object.freeze({ hangMax: 0.47, bankM: Object.freeze([2.5, 5]), U: 0.75, stufeMaxM: 2, querMax: 0.05 }),
     });
     // die Normalverteilung Φ(z) (Abramowitz & Stegun 7.1.26, |Fehler| < 1,5·10⁻⁷)
@@ -16974,6 +16978,66 @@
             }
         }
         return liste;
+    }
+    // DIE ARBEIT DER FLUR AM TAG (Karte 2 mensch.nahrung.hand S3 „50 Bewohner arbeiten sichtbar“, rein): wer an welchem Acker
+    // arbeitet, am Tag `tage` seit der Saat des Dorfs (phyto `ackerTage`). Die Fenster folgen der Arbeit, nie einer Liste: DER
+    // PFLUG endet mit der Saat — so viele Tage davor, wie die Gespanne des Dorfs (`kal.gespanne`) brauchen, je Gespann und Tag
+    // `arbeit.pflugHaTag`; DIE ERNTE beginnt mit der Vollreife (`kal.reifTag`, phyto `ACKER_GESETZ.frucht`) und dauert, bis
+    // die Leute (`kal.leute`) die Flur geschnitten haben, je Kopf und Tag `arbeit.ernteHaTag`. Die Arbeit läuft vom Nächsten
+    // zum Fernsten (die Reihe von `flurPlan`): am Tag k des Fensters liegen die Äcker, deren Fläche in seinen Abschnitt fällt.
+    // → { tat: "pflug" | "ernte" | null, tag (im Fenster), fenster (Tage), je: [{ feld, personen }], personen }. Leser: der Tag
+    // der Bewohner (koerper `tagesOrte` / siedlung-bewohner), gate:settlement AH9.
+    function flurArbeit(parzellen, tage, kal) {
+        var A = FLUR_GESETZ.arbeit,
+            leer = { tat: null, tag: 0, fenster: 0, je: [], personen: 0 };
+        if (!parzellen || !parzellen.length || !kal || !(kal.jahrTage > 0)) return leer;
+        var ha = parzellen.map(function (q) {
+            return (4 * q.ex * q.ez) / 1e4;
+        });
+        var summe = ha.reduce(function (s, v) {
+            return s + v;
+        }, 0);
+        var tat, je, k, fenster;
+        var t = (((tage % kal.jahrTage) + kal.jahrTage) % kal.jahrTage) | 0;
+        var g = Math.max(0, kal.gespanne | 0),
+            l = Math.max(0, kal.leute | 0);
+        var dp = g ? Math.ceil(summe / (g * A.pflugHaTag)) : 0,
+            de = l ? Math.ceil(summe / (l * A.ernteHaTag)) : 0;
+        if (dp && t >= kal.jahrTage - dp) {
+            tat = "pflug";
+            k = t - (kal.jahrTage - dp);
+            fenster = dp;
+            je = A.pflugHaTag;
+        } else if (de && t >= kal.reifTag && t < kal.reifTag + de) {
+            tat = "ernte";
+            k = t - kal.reifTag;
+            fenster = de;
+            je = A.ernteHaTag;
+        } else return leer;
+        // der Abschnitt des Tags k: die Fläche, die die Leute (die Gespanne) an ihm schaffen — jeder Kopf h sein Stück
+        // [a0 + h·je, a0 + (h+1)·je), er steht am Acker der Mitte seines Stücks; die Äcker des Abschnitts ohne Kopf in ihrer Mitte
+        // (kleiner als ein Tagwerk) bestellt ein Nachbar mit (personen 0)
+        var kopf = tat === "pflug" ? g : l,
+            a0 = k * kopf * je,
+            a1 = Math.min(summe, a0 + kopf * je),
+            lauf = 0,
+            aus = [],
+            n = 0,
+            h = 0;
+        for (var i = 0; i < ha.length && lauf < a1; i++) {
+            var u = Math.max(a0, lauf),
+                v = Math.min(a1, lauf + ha[i]);
+            lauf += ha[i];
+            if (!(v > u)) continue;
+            var p = 0;
+            while (h < kopf && a0 + (h + 0.5) * je < v) {
+                if (a0 + (h + 0.5) * je >= u) p++;
+                h++;
+            }
+            aus.push({ feld: i, personen: p });
+            n += p;
+        }
+        return { tat: tat, tag: k, fenster: fenster, je: aus, personen: n };
     }
     function ortPlan(plan, origin, ctx) {
         if (plan && plan.art === "genesis") return genesisOrtPlan(plan, origin, ctx); // der Genesis-Ort (GENESIS_ORT unten)
@@ -19660,6 +19724,7 @@
         ortPlan: ortPlan, // K10 — der Plan v2 auf der Gelände-Funktion (der Wirt reicht ctx.hoeheAt)
         FLUR_GESETZ: FLUR_GESETZ, // mensch.nahrung.flur S2 — die Gewannflur: Hufe, Anteil des Ackers, Streifen, Terrasse
         flurPlan: flurPlan, // mensch.nahrung.flur S2 — die Flur eines Orts (`ortPlan` Schritt 5: v2.felder · v2.flur)
+        flurArbeit: flurArbeit, // mensch.nahrung.hand S3 — wer an welchem Acker arbeitet, am Tag seit der Saat (der Tag der Bewohner)
         flurErdbau: flurErdbau, // mensch.nahrung.erdbau S3 — die ebenen Bänke der Terrassen als Platten des Erdbaus (ortPlan)
         flurKS: flurKS, // mensch.nahrung.flur S2 — der KS-Abstand der Feldgrößen zum Vorbild (die Sprosse, gate:settlement AH)
         // klima-kontinent (stadtklima#1) — die Häuser als Rauigkeit und Kanal des Winds: das Netz der Schluchten je Plan, der Wind darin

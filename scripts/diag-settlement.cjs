@@ -1680,7 +1680,9 @@ function feldwegQuertUrteil(FC) {
 // Ackers am Land des Orts) · AH2 kein Acker des Pflugs über der Pflug-Grenze, jede Bank in ihrem Band, nichts über 47 % · AH3 kein
 // Acker auf Haus, Platz oder Weg · AH4 keiner im Teich · AH5 derselbe Same → byte-derselbe Plan · AH6 der Plan v2 trägt die Flur
 // (`felder` · `flur`) · AH7 mit Fremd-Slot und Feldweg wirft der Plan nicht (der Schritt teilt keinen Namen mit dem Rumpf von
-// `ortPlan`) · AH8 jede Bank liegt eben im Boden des Orts (der Erdbau des Plans v2 über der Natur, quer ≤ `querMax`, erdbau S3). Leser: fachwerk `ortPlan` über `ctx.ackerLand` (gelaende-core `ortCtx`) — er allein (der Wirt urteilt den Hang nie
+// `ortPlan`) · AH8 jede Bank liegt eben im Boden des Orts (der Erdbau des Plans v2 über der Natur, quer ≤ `querMax`, erdbau S3) ·
+// AH9 die Arbeit (`flurArbeit`, hand S3): über das Jahr pflügt und erntet das Dorf jeden Acker, nie mehr Köpfe als Leute, der Pflug
+// endet mit der Saat, die Ernte beginnt mit der Reife. Leser: fachwerk `ortPlan` über `ctx.ackerLand` (gelaende-core `ortCtx`) — er allein (der Wirt urteilt den Hang nie
 // ein zweites Mal, gate:altlasten).
 function flurUrteil(FC, Gb) {
     const hoeheAt = (x, z) => (x >= 0 ? x * 0.02 : x > -120 ? -x * 0.3 : 36 + (-x - 120) * 0.6) + z * 0.01;
@@ -1742,6 +1744,21 @@ function flurUrteil(FC, Gb) {
             }
         }
     }
+    // AH9 die Arbeit des Jahrs (89 Leute, ein Gespann je Hof, die Reife am Tag 135 eines Jahrs von 360 Tagen)
+    const kal = { jahrTage: 360, reifTag: 135, leute: 89, gespanne: m.hoefe };
+    const getan = { pflug: new Set(), ernte: new Set() };
+    let zuViel = 0,
+        falsch = 0;
+    for (let d = 0; d < kal.jahrTage; d++) {
+        const a = FC.flurArbeit(fl.parzellen, d, kal);
+        if (!a.tat) continue;
+        if (a.personen > (a.tat === "pflug" ? kal.gespanne : kal.leute)) zuViel++;
+        if (a.tat === "ernte" ? d < kal.reifTag : d < kal.jahrTage - a.fenster) falsch++;
+        for (const j of a.je) getan[a.tat].add(j.feld);
+    }
+    for (const tat of ["pflug", "ernte"])
+        if (getan[tat].size !== fl.parzellen.length) fehl.push(`AH9 ${tat}: ${getan[tat].size} von ${fl.parzellen.length} Äckern im Jahr`);
+    if (zuViel || falsch) fehl.push(`AH9 ${zuViel} Tage mit mehr Köpfen als Leuten, ${falsch} Tage außer dem Fenster`);
     if (bank && schief > 0.2 * bank) fehl.push(`AH8 ${schief} von ${bank} Bänken schief im Boden (Soll ≥ 80 % eben, quer ≤ ${F.terrasse.querMax})`);
     if (JSON.stringify(v2.felder) !== JSON.stringify(fl.parzellen) || JSON.stringify(v2.flur) !== JSON.stringify(fl.mass))
         fehl.push("AH6 der Plan v2 trägt nicht die Flur des Gesetzes");
@@ -2882,7 +2899,7 @@ hauptLauf(async () => {
         const AH = flurUrteil(FC, globalThis.__gelaendeCore);
         console.log("FLUR " + JSON.stringify({ parzellen: AH.parzellen, baenke: AH.baenke, schief: AH.schief, km2: AH.km2, ks: AH.ks }));
         check(
-            `AH FLUR AM HANG: das Soll (Höfe × Hufe, Anteil am Land) liegt, kein Pflug-Acker über der Pflug-Grenze, jede Bank in ihrem Band, nichts auf Haus, Weg oder Teich, derselbe Same derselbe Plan, v2 trägt die Flur; AH7 mit Fremd-Slot und Feldweg wirft der Plan nicht; AH8 ≥ 80 % der Bänke eben im Boden — ${AH.wo || "grün"}`,
+            `AH FLUR AM HANG: das Soll (Höfe × Hufe, Anteil am Land) liegt, kein Pflug-Acker über der Pflug-Grenze, jede Bank in ihrem Band, nichts auf Haus, Weg oder Teich, derselbe Same derselbe Plan, v2 trägt die Flur; AH7 mit Fremd-Slot und Feldweg wirft der Plan nicht; AH8 ≥ 80 % der Bänke eben im Boden; AH9 die Arbeit des Jahrs trifft jeden Acker — ${AH.wo || "grün"}`,
             AH.gruen
         );
         if (process.argv.includes("--nur-ah")) process.exit(errs.length ? 1 : 0);

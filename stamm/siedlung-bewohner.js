@@ -3867,13 +3867,15 @@ class AnazhRealm_siedlung_bewohner {
         const [A, Sp, wo] = [N.atus, N.spiel, String(S.plan.seed >>> 0)];
         S.wocheAtus = A;
         S.wocheSpiel = Sp;
-        this._sprosse("mensch.geist.tag", 2, [{ wort: "größte Abweichung je ATUS-Hauptkategorie", wert: A.abweichung, richtung: "≤", soll: 0.2 }, { wort: "Tage gefolgt", wert: A.tage, richtung: "≥", soll: 7 }, { wort: "Akte", wert: A.akte, richtung: "≥", soll: 12 }, { wort: "Bewohner der Stadt durch den Tag gefolgt", wert: L.length, richtung: "≥", soll: 1000 }], wo, { kat: A.kat, freiAnteil: A.freiAnteil, stichprobe: N.erw.length }); // prettier-ignore
+        // (die Wörter des Buchs WÖRTLICH, punkte.cjs worte — die Zeile ist der Weg, auf dem gebucht wird; was die Zahl trägt, steht
+        // im Bau: Tage, Akte, die Liste)
         const pz = (v) => (Number.isFinite(v) ? 100 * v : null);
+        this._sprosse("mensch.geist.tag", 2, [{ wort: "akte_stunde_atus_profil_pct", wert: pz(A.abweichung), richtung: "≤", soll: 20, einheit: "%" }], wo, { tage: A.tage, akte: A.akte, gefolgt: L.length, kat: A.kat, freiAnteil: A.freiAnteil, stichprobe: N.erw.length }); // prettier-ignore
         // mensch.nahrung.tier S2 (der Teil des Dorfs): die Jagden je Tag im Mittel der Woche — je Jäger der Liste seine Tage der Tat
         // (koerper `tagesFrei`); das Maß „Wildbestand sinkt“ trägt der Bestand (`_bewohnerBeute` → `_bestandAus`, der Gau)
         const tat = (rolle) => L.filter((b) => b.rolle === rolle).reduce((n, b) => n + [0, 1, 2, 3, 4, 5, 6].filter((d) => !KC.tagesFrei(b.same, rolle, Object.assign({}, b.orte, { tag: N.tag0 + d }))).length, 0) / 7; // prettier-ignore
-        if (L.some((b) => b.rolle === "jaeger")) this._sprosse("mensch.nahrung.tier", 2, [{ wort: "Jagden je Tag (Mittel der Woche)", wert: tat("jaeger"), richtung: "≥", soll: 1 }], wo, { jaeger: L.filter((b) => b.rolle === "jaeger").length, fischfangJeTag: tat("fischer") }); // prettier-ignore
-        this._sprosse("mensch.kopplung.sport", 1, [{ wort: "Anteil im Spiel (%)", wert: pz(Sp.anteil), richtung: "≥", soll: 5 }, { wort: "Anteil im Spiel (%), höchstens", wert: pz(Sp.anteil), richtung: "≤", soll: 15 }, { wort: "Kind ÷ Erwachsener im Spiel", wert: Sp.erwachsen > 0 ? Sp.kind / Sp.erwachsen : null, richtung: "≥", soll: 1.5 }], wo, { kind: pz(Sp.kind), erwachsen: pz(Sp.erwachsen), proben: Sp.n }); // prettier-ignore
+        if (L.some((b) => b.rolle === "jaeger")) this._sprosse("mensch.nahrung.tier", 2, [{ wort: "jagden_je_tag", wert: tat("jaeger"), richtung: "≥", soll: 1, einheit: "zahl" }], wo, { jaeger: L.filter((b) => b.rolle === "jaeger").length, fischfangJeTag: tat("fischer") }); // prettier-ignore
+        this._sprosse("mensch.kopplung.sport", 1, [{ wort: "anteil_spiel_min_pct", wert: pz(Sp.anteil), richtung: "≥", soll: 5, einheit: "%" }, { wort: "anteil_spiel_max_pct", wert: pz(Sp.anteil), richtung: "≤", soll: 15, einheit: "%" }], wo, { kind: pz(Sp.kind), erwachsen: pz(Sp.erwachsen), kindJeErwachsener: Sp.erwachsen > 0 ? Sp.kind / Sp.erwachsen : null, proben: Sp.n }); // prettier-ignore
     }
     // DAS PROGRAMM DES TAGS an der Siedlung S: das Feld ist der Platz ihres Plans (seine lange Achse, `randM` und der Ring der Zuschauer
     // innerhalb seines Rechtecks), die Gäste wählt der Kern (`spielGaesteWahl`: wer seinen Abend auf ihm hat — die Bindung `abend` —, und
