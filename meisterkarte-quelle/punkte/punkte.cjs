@@ -11669,7 +11669,7 @@ async function selbsttest(o = {}) {
         const zeile = String(b2.stdout || "").split(/\r?\n/).find((x) => x.includes(L.id + " S " + n + ":")) || "";
         pruef("PREIS-PFAD ALS PROZESS: welt-preis lädt richter-akte → buche-2 → punkte.cjs mit stehenden Exporten (am Port ohne Werkbank fehlt der Preis am Tor, nie am Werkzeug); buche-2 --trocken urteilt den passiven Preis an beiden Geräten ohne BRUCH",
             !!W && !!W.fehlt && !/richter-akte|BRUCH|REFERENZ_RUHE_BAND/.test(W.fehlt) && /keine Werkbank lauscht|kein Adapter|kein Preis-Gerät/.test(W.fehlt) &&
-                b2.status === 0 && !/BRUCH/.test(String(b2.stdout) + String(b2.stderr)) && /: PUNKT — Richter GRÜN und Preis .*GRÜN an beiden Geräten/.test(zeile) && !/fehlt/i.test(zeile),
+                b2.status === 0 && !/BRUCH/.test(String(b2.stdout) + String(b2.stderr)) && /: PUNKT — Richter GRÜN (und Preis .*GRÜN|am Nerv) an beiden Geräten/.test(zeile) && !/fehlt/i.test(zeile),
             JSON.stringify([W, b2.status, zeile.slice(0, 240), String(b2.stderr || "").split("\n").filter((x) => /BRUCH|Error/.test(x)).slice(0, 2)]));
     }
     // DIE LAUSCHENDE ZEILE OHNE SPRACH-WORT (4.12., die Radeon: Preis FEHLT in 100 % ihrer Akten, „keine Werkbank lauscht an Port

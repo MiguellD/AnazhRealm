@@ -1,0 +1,83 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "36b1c81be5b7e05d0cde2a7304dac3e04fae5409",
+ "gelandet": false,
+ "datum": "2026-12-04T17:41:18.246Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "8,18",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "8,18",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 7,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 100 (≥ 80) · am Ort 8,18 · Akt 73 omen",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 1, wald 4010, spiegel 19, blende 31, leute 86, spielZeit 1416 s)",
+  "fenster": {
+   "bild_p95_ms": 41.69,
+   "bild_max_ms": 8491.64,
+   "bilder": 1977,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 1, wald 4010, spiegel 19, blende 31, leute 86, spielZeit 1416 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 1, wald 4010, spiegel 19, blende 31, leute 86, spielZeit 1416 s)",
+    "Akt 93 omen · eval",
+    "Akt 92 omen-b · eval",
+    "Akt 91 omen-b · umstellen"
+   ],
+   "vram_mb": 157.4,
+   "heap_mb": 946.3
+  }
+ },
+ "blindPosten": {
+  "datei": "artifacts/werkbank/blind-posten/mensch.nahrung.erdbau.3/36b1c81b-gtx-0_0-20261204T174120.jpg",
+  "sha256": "4aae6610c8613052495e90f761c6db512720d601edff8b8a0555af8627e44400",
+  "bytes": 314016,
+  "ms": 432,
+  "pose": {
+   "kamera": [
+    0,
+    92.4,
+    0
+   ],
+   "blick": [
+    0,
+    0,
+    1
+   ],
+   "fov": 75,
+   "gier": 0,
+   "nick": 0,
+   "uhr": 0.5078,
+   "saison": "summer",
+   "wetter": "sunny"
+  },
+  "referenz": []
+ }
+}

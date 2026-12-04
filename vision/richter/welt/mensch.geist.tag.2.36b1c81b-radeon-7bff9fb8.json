@@ -1,0 +1,53 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "36b1c81be5b7e05d0cde2a7304dac3e04fae5409",
+ "gelandet": false,
+ "datum": "2026-12-04T17:40:59.126Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "2355216260",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 50.14
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "2355216260",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 50.14 (≤ 20) · am Ort 2355216260 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 50.14 % (≤ 20) · Akt 299 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Welt steht nicht (offen: wald 1144, spiegel 20, blende 28, spielZeit 20720 s) · Akt 300 wetter · probe",
+  "fenster": {
+   "bild_p95_ms": 136.85,
+   "bild_max_ms": 529.51,
+   "bilder": 894,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 1144, spiegel 20, blende 28, spielZeit 20720 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 1144, spiegel 20, blende 28, spielZeit 20720 s)",
+    "Akt 300 wetter · probe"
+   ],
+   "vram_mb": 125.9,
+   "heap_mb": 364.7
+  }
+ }
+}
