@@ -1,0 +1,60 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "36c1a89560ef615336bf4840e4f2cc48471da2ae",
+ "gelandet": false,
+ "datum": "2026-12-04T23:15:01.187Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "japanisch",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.09,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "japanisch",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 4,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.09 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort japanisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3) · Akt 298 omen-a",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: horizont 2, spielZeit 4655 s)",
+  "fenster": {
+   "bild_p95_ms": 55.22,
+   "bild_max_ms": 6497.21,
+   "bilder": 1018,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: horizont 2, spielZeit 4655 s)",
+   "brach": [
+    "Welt steht nicht (offen: horizont 2, spielZeit 4655 s)",
+    "Akt 370 omen-a · bild"
+   ],
+   "vram_mb": 199.7,
+   "heap_mb": 675.1
+  }
+ }
+}
