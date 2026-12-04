@@ -1293,12 +1293,9 @@ class AnazhRealm_siedlung_bewohner {
             const wz = S.oz + sl.z;
             const haus = steht.get(`${sl.seed >>> 0}@${Math.round(wx)},${Math.round(wz)}`);
             if (!haus) continue; // kein Haus, keine Leute
-            const [c, s, tu] = [Math.cos(sl.phi || 0), Math.sin(sl.phi || 0), sl.tuer || { x: 0, z: 0 }];
-            const [tx, tz] = [wx + tu.x * c + tu.z * s, wz - tu.x * s + tu.z * c];
-            const e = sl.tuer && FC.eingangVon(sl), [ex, ez] = e && e.hof ? [wx + tu.x * c + e.z * s, wz - tu.x * s + e.z * c] : [tx, tz]; // prettier-ignore
-            const [mx, mz] = sl.obb ? [S.ox + sl.obb.cx, S.oz + sl.obb.cz] : [wx, wz];
-            const ul = Math.hypot(tx - mx, tz - mz) || 1, [ux, uz] = e && e.hof ? [-s, -c] : [(tx - mx) / ul, (tz - mz) / ul]; // prettier-ignore
-            tueren.push({ si, sl, haus, tx, tz, ux, uz, ex, ez });
+            const E = FC.eingangVor(sl); // wo man vor die Tür tritt — dieselbe Regel liest die Linse (fachwerk `eingangVor`)
+            const [tx, tz, ex, ez] = [S.ox + E.tx, S.oz + E.tz, S.ox + E.ex, S.oz + E.ez];
+            tueren.push({ si, sl, haus, tx, tz, ux: E.ux, uz: E.uz, ex, ez });
         }
         for (const T of tueren) legen(T.ex + T.ux * BW.vorM, T.ez + T.uz * BW.vorM);
         // DER REST DES WERKS (`_weltOffen` leute): je Person ihr Stand und ihr Besuch — er fällt mit jedem gestellten
