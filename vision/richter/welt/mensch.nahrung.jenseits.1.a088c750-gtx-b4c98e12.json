@@ -1,0 +1,57 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "a088c75076eab86d0a7edd1c6b2d4080cc0d153e",
+ "gelandet": false,
+ "datum": "2026-12-04T20:45:18.499Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "3776939100",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "3776939100",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 3776939100",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 5, spielZeit 357 s)",
+  "fenster": {
+   "bild_p95_ms": 31.97,
+   "bild_max_ms": 14719.82,
+   "bilder": 2889,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 5, spielZeit 357 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 5, spielZeit 357 s)",
+    "der Ring trägt nur 55.1 s (der Ring ist voll)",
+    "Akt 7 omen · tausch"
+   ],
+   "vram_mb": 153.3,
+   "heap_mb": 343.2
+  }
+ }
+}
