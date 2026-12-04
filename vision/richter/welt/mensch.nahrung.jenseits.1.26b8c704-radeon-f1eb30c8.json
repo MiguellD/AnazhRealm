@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "26b8c70448faf0065249261b392e0eb46789e467",
+ "gelandet": false,
+ "datum": "2026-12-04T20:57:39.139Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "496348792",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 50
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "496348792",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 18,
+  "zeile": "ROT mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 50 (≥ 100) · am Ort 496348792 · das Soll des Buchs reißt: anbau_in_ecocrop_klima_pct 50 % (≥ 100) · Akt 79 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 290, karten 13, dorf 18, horizont 15, zeichnung 25, wesen 20, spielZeit 2359 s)",
+  "fenster": {
+   "bild_p95_ms": 1040.05,
+   "bild_max_ms": 1040.05,
+   "bilder": 19,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 290, karten 13, dorf 18, horizont 15, zeichnung 25, wesen 20, spielZeit 2359 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 290, karten 13, dorf 18, horizont 15, zeichnung 25, wesen 20, spielZeit 2359 s)",
+    "Neu-Laden vor 9.7 s"
+   ],
+   "vram_mb": 112.1,
+   "heap_mb": 320.5
+  }
+ }
+}
