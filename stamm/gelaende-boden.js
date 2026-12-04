@@ -1630,13 +1630,19 @@ class AnazhRealm_gelaende_boden {
                 );
         }
         let unberuehrt = !fest;
+        // DER EIGENE ORT IST KEINE BELEGUNG (Plan einer Zelle = Same + Gesetz): die Zelle der Welt (`frei` null) wählt frisch und
+        // stehend denselben Ort — ihre eigenen Häuser, ihre Ausstattung und ihr Erdbau (`_ortEigen`: die Pläne ihres Samens, deren
+        // Erdbau liegt) weisen sie nicht ab und heben nicht ihre Höhe. Bis hier wies der Wirt die Lesung eines Orts, der Welt war,
+        // an dessen eigenen Häusern ab: `_fernOrt("2,-14")` rückte nach dem Erwachen 672,0/−3513,4 → 682,9/−3522,0, andere Türme
+        const eigen = frei === null && !ohne ? this._ortEigen(plan.seed) : null;
+        if (eigen && eigen.ohne) ohne = eigen.ohne;
         for (let ab = 0, wand = -1; ;) {
             const pm = frei === undefined ? this.state.playerMesh && this.state.playerMesh.position : frei;
             const raster = this._ortRaster(plan);
             const festSlots = this._ortFest(origin, suche);
             if (pm || festSlots.length) unberuehrt = false;
             // die stehenden Bauten um die Suche: der Faden weist den Ort, an dem ein Haus sicher in einem steht, vor dem Plan ab
-            const bauten = this._ortBauten(origin, suche);
+            const bauten = this._ortBauten(origin, suche, eigen && eigen.bauten);
             const r = await this._nebenAuftrag(
                 "ort",
                 {
@@ -1677,7 +1683,7 @@ class AnazhRealm_gelaende_boden {
                 return r.v2;
             }
             const t0 = performance.now();
-            const traegt = this._ortTraegtWirt(r.v2, pm);
+            const traegt = this._ortTraegtWirt(r.v2, pm, eigen && eigen.bauten);
             if (!traegt) unberuehrt = false;
             if (!traegt) mass.wirt++; // den wies der Wirt ab (ein stehender Bau, der Spieler)
             mass.maxMs = Math.max(mass.maxMs, performance.now() - t0);
@@ -1722,8 +1728,8 @@ class AnazhRealm_gelaende_boden {
     }
     // DAS URTEIL DES WIRTS am Sieger des Ort-Fadens: kein Haus berührt den Ort `p` (der Spieler JETZT beim Akt, Reichweite +
     // `STRUCTURE_PLAYER_CLEAR_MARGIN`, das Dorf vor dir, `_siedlungsAnker`; null: die Zelle der Welt) und keins steht in einem
-    // Bau (`_bauFrei`, die zweite Wand der Slot-Quelle: der Genesis-Platz, ein früheres Dorf).
-    _ortTraegtWirt(k, p) {
+    // Bau (`_bauFrei`, die zweite Wand der Slot-Quelle: der Genesis-Platz, ein früheres Dorf). `eigen`: die Bauten des eigenen Orts.
+    _ortTraegtWirt(k, p, eigen) {
         const frei = AnazhRealm.STRUCTURE_PLAYER_CLEAR_MARGIN;
         for (const sl of k.slots) {
             const fp = this._grundrissVon(sl);
@@ -1731,7 +1737,7 @@ class AnazhRealm_gelaende_boden {
             const wx = k.ort.x + sl.x;
             const wz = k.ort.z + sl.z;
             if (p && Math.hypot(p.x - wx, p.z - wz) < Math.hypot(fp.ex, fp.ez) + frei) return false;
-            if (!this._bauFrei(wx, wz, sl.phi || 0, fp, sl.tuer, sl.y)) return false;
+            if (!this._bauFrei(wx, wz, sl.phi || 0, fp, sl.tuer, sl.y, undefined, eigen)) return false;
         }
         return true;
     }

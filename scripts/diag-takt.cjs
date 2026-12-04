@@ -676,7 +676,7 @@ hauptLauf(async () => {
                     ox: pm.x,
                     oz: pm.z,
                     raster: new Map(),
-                    verkehr: { wagen: [], spurRaster: new Map(), zahl: AnazhRealm._verkehrZahl(1) },
+                    verkehr: { wagen: [], spurRaster: new Map(), zahl: AnazhRealm._verkehrZahl(1), wendeR: AnazhRealm._verkehrWendeR() },
                 }; // die Zahlen aus ihrer EINEN Quelle
                 const park = { x: pm.x + 300, z: pm.z, fahrt: Math.PI / 2 };
                 const W = { S, park, gen: r._rollGenome("t11", "verkehr"), typ: "suv", fahrer: [], zonen: [], T: {}, dtAcc: 0, takt: 0 }; // prettier-ignore
