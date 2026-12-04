@@ -582,7 +582,8 @@ async function menschBuehnen() {
         // mit Bild trägt jeder Stand draußen sein Feld (`_weltOffen().leiber`), jedes Haus die Hülle seines Studios — bricht der
         // Deckel, bricht die Probe bei seinem Namen (nie misst die Quote ein halb geborenes Dorf)
         await bisDa(
-            "bewohner: die Stände",
+            // (der Name nennt beim Wurf, welcher der drei Riegel hält: ein Lauf bis zur Ursache)
+            { toString: () => `bewohner: die Stände [leiber ${leiber().length}/${sollSumme} · offen ${r._weltOffen().leiber} · ohne Hülle ${hausE.filter((e) => !e._hausHuelle).length}/${hausE.length}]` },
             () => leiber().length < sollSumme || r._weltOffen().leiber > 0 || hausE.some((e) => !e._hausHuelle)
         );
         await stehtUm("bewohner: das Start-Dorf");
