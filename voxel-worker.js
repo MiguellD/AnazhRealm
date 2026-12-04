@@ -5913,16 +5913,30 @@ function fernTeilungKlassen(D, n, i0, j0, span, P, I, klasse, alt) {
 // die Höhe des Walds gegen den Himmel (eben gerechnet, n = +y: v·n = hoch ÷ Strahl, wie das Feld) und die TOLERANZ DES AUGES —
 // um wie viele Meter darf das Auge steigen oder sinken, bis das Dach am Schirm um 1 Bildpunkt wandert (`brennweite` px je m in 1 m
 // Abstand, der Schirm des Wirts: `_brennweite`). `aus` = [Dach, Toleranz]. Leer (keine Dichte) → [0, ∞].
-function fernDachImBlick(dicht, dist, hoch, brennweite, aus) {
+// DER WEG ENDET AM FUSS DER ECKE (erleben.bild.ferne S1, die Zacken): eine Ecke trägt nur die Kronen über ihrem Fuß — `fussM` m
+// längs des Blicks (die radiale Tiefe der Masche, die Kante des Texels). Der Blick läuft durch die Schicht der Wipfel (Dicke H, die
+// höchste Art am Ort) über höchstens `fussM` waagrecht: weg ≤ fussM / H, also v·n ≥ H / fussM (nie unter dem senkrechten Weg 1).
+// Bis hier lief der streifende Weg bis 1 000 (die Grenze der Rechnung, `KRONE_BLICK.wegMax`): jede Ecke mit 1 % Deckung stand
+// auf voller Wipfel-Höhe, die Nachbar-Ecke ohne Wald auf 0 — vom Dorf aus 0 ↔ 25 m zwischen Ecken im Abstand 13 m, im Bild
+// spitze Pyramiden über der Ebene. Die Lücke über die Weglänge ist Beer–Lambert (Chason, Baldocchi & Huston 1991, P = e^(−G·L·weg)).
+function fernDachImBlick(dicht, dist, hoch, brennweite, aus, fussM) {
     const pc = self.__phytoCore;
     const J = fernJahr;
     if (!J || !Array.isArray(J.hoehe) || J.hoehe.length !== 5)
         throw new Error("Fern-Dach: die Wipfel-Höhen der Arten fehlen im Auftrag (jahr.hoehe)");
     if (!(brennweite > 0)) throw new Error("Fern-Dach: die Brennweite des Schirms fehlt im Auftrag (brennweite)");
+    if (!(fussM > 0))
+        throw new Error("Fern-Dach: der Fuß der Ecke fehlt (fussM, die Tiefe der Masche längs des Blicks)");
     let leer = true;
-    for (let c = 0; c < 5; c++) if (dicht[c] > 0) leer = false;
+    let H = 0;
+    for (let c = 0; c < 5; c++)
+        if (dicht[c] > 0) {
+            leer = false;
+            if (J.hoehe[c] > H) H = J.hoehe[c];
+        }
     if (leer || !FERN_KRONEN.length) return ((aus[0] = 0), (aus[1] = Infinity), aus);
-    const strahl = (h) => h / Math.hypot(dist, h);
+    const vnFuss = Math.min(1, H / fussM);
+    const strahl = (h) => Math.max(Math.abs(h) / Math.hypot(dist, h), vnFuss);
     const d0 = pc.forestDachImBlick(FERN_KRONEN, dicht, J.hoehe, strahl(hoch));
     const d1 = pc.forestDachImBlick(FERN_KRONEN, dicht, J.hoehe, strahl(hoch + 1));
     const pxJeM = brennweite / Math.hypot(dist, hoch);
@@ -6009,7 +6023,7 @@ function fernAuftrag(msg) {
             const f = fernRingTeile(x, z, L, fuss, sh, msg.memo | 0);
             teile.set(f.subarray(0, 8), k * 8);
             jahr.set(f.subarray(8, 16), k * 8);
-            fernDachImBlick(f.subarray(16, 21), msg.rad[k], msg.augeY - nass.y, msg.brennweite, dd);
+            fernDachImBlick(f.subarray(16, 21), msg.rad[k], msg.augeY - nass.y, msg.brennweite, dd, 2 * fuss.hr);
             // DER ORT LICHTET DAS DACH (w28-orte-horizont): die Masche einer Ecke ist am Horizont breiter als der Rand eines Orts
             // (1,6–2,5 km: 150–265 m gegen 100–150 m) — ihre Dichte trägt den Wald um ihn, und das Dach stand über seinen Häusern
             // (bis 28 m). Es ist 0, wo der nächste Rand (`waldOrt`, die Ränder `state.orte`) näher liegt als die halbe Masche (`fuss.ht`
@@ -6091,7 +6105,7 @@ function fernAuftrag(msg) {
                 g = kanal(1, sai.g, vn);
                 b = kanal(2, sai.b, vn);
                 // DAS DACH DES FELDS (B6): die Fläche des Panoramas trägt den Wald wie der Ring (`fernDachImBlick`)
-                yD = y + fernDachImBlick(td, dist, msg.augeY - y, msg.brennweite, dd)[0];
+                yD = y + fernDachImBlick(td, dist, msg.augeY - y, msg.brennweite, dd, 2 * msg.hr)[0];
             }
             daten[k * 4] = yD;
             daten[k * 4 + 1] = r;
@@ -6125,6 +6139,8 @@ function fernAuftrag(msg) {
             return Math.round(v * 255);
         };
         const lin = (c) => Math.round(Math.max(0, Math.min(1, c)) * 255);
+        // die Kante eines Texels (der Fuß seines Dachs, `fernDachImBlick`): der Abstand zweier Nachbarn der Zeile
+        const texelM = n > 1 ? Math.hypot(p[2] - p[0], p[3] - p[1]) : 0;
         for (let k = 0; k < n; k++) {
             const x = p[k * 2];
             const z = p[k * 2 + 1];
@@ -6132,7 +6148,7 @@ function fernAuftrag(msg) {
             // Wasser trägt keine Krone (der Ring: Deckung 0 auf dem Spiegel)
             if (fernNass(x, z, G.hoehe(state, x, z, false, aus), wl, nass)) continue;
             fernFarbeTeile(x, nass.y, z, t, undefined, undefined, fernSchutthang(aus), tj, td);
-            fernDachImBlick(td, Math.hypot(x - A.x, z - A.z), A.y - nass.y, msg.brennweite, dd);
+            fernDachImBlick(td, Math.hypot(x - A.x, z - A.z), A.y - nass.y, msg.brennweite, dd, texelM);
             dachA[o + 3] = Math.min(255, Math.round(dd[0] / msg.dachStufe));
             if (dd[1] < dachTol[0]) dachTol[0] = dd[1];
             rgba[o] = sRGB(t[3]);
