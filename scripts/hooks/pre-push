@@ -1,0 +1,3 @@
+#!/bin/sh
+# DER REFLEX IM SCHUB (scripts/hooks/pre-push.cjs) — git reicht die Zeilen des Schubs auf stdin
+exec node scripts/hooks/pre-push.cjs "$@"

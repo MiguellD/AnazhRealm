@@ -4311,12 +4311,28 @@ const FOLGE_OHNE_WELT = /^(scripts|spec|docs|spike|cloud-post|node_modules|\.git
 // ROT ist darum der Sprung der ARBEIT (`arbeit`); die Bildzeit urteilt nur noch MIT ihr oder über dem Doppelten (`allein`),
 // darunter steht sie als Zahl in der Zeile der Folge, beim Namen als Mitlast.
 const FOLGE_BILDZEIT = Object.freeze({ faktor: 1.25, ms: 3, allein: 2, arbeit: 1.1 }); // +25 % UND +3 ms (ein Takt Rauschen ist kein Sprung)
-// DAS URTEIL EINER FOLGE AN ZEIT UND ARBEIT (rein): { rot[], tat } aus zwei Ständen { ms, dc, dreiecke }
-function folgeUrteil(vor, nach) {
+// WER STIEG (rein, Koordinator 4.12. Kopf 11: „389 796 → 501 891 — ich musste raten, wer“): je Täter-Klasse des Stamms
+// (`_taeterKlasse`: `<familie>:<preset>:L<stufe>` · `tier:<seele>` · der Erzeuger, `blickKlassen`) ihre im Blick angelegten Dreiecke
+// und Objekte vorher ↔ nachher; die `n` größten Anstiege der Dreiecke (danach der Objekte)
+function klassenSprung(vor, nach, n = 3) {
+    if (!vor || !nach) return [];
+    return [...new Set([...Object.keys(vor), ...Object.keys(nach)])]
+        .map((k) => ({ klasse: k, dTris: (nach[k] || [0, 0])[1] - (vor[k] || [0, 0])[1], dObj: (nach[k] || [0, 0])[0] - (vor[k] || [0, 0])[0], neu: !vor[k] })) // prettier-ignore
+        .filter((x) => x.dTris > 0 || x.dObj > 0)
+        .sort((a, b) => b.dTris - a.dTris || b.dObj - a.dObj)
+        .slice(0, n);
+}
+// DAS URTEIL EINER FOLGE AN ZEIT UND ARBEIT (rein): { rot[], tat } aus zwei Ständen { ms, dc, dreiecke, klassen } — springt die Arbeit,
+// nennt die Zeile die Gruppen, die stiegen (`klassenSprung`), und die Täter-Köpfe (`taeter`: die Landungen des Schritts, die eine
+// Datei der Seite berührten, die jüngste zuerst)
+function folgeUrteil(vor, nach, taeter = []) {
     const B = FOLGE_BILDZEIT;
     const rot = [];
     const arbeit = nach.dc > vor.dc * B.arbeit || nach.dreiecke > vor.dreiecke * B.arbeit;
-    if (arbeit) rot.push(`die Arbeit am Schirm springt: ${vor.dc} → ${nach.dc} Zeichen-Aufrufe, ${vor.dreiecke} → ${nach.dreiecke} Dreiecke je Bild`);
+    const wer = !arbeit ? [] : klassenSprung(vor.klassen, nach.klassen);
+    const gruppen = !wer.length ? (vor.klassen && nach.klassen ? " · keine Gruppe stieg im Blick" : " · die Gruppen fehlen (die Welt gab keine)") : ` · gestiegen im Blick: ${wer.map((x) => `${x.klasse}${x.neu ? " (neu)" : ""} +${x.dTris} Dreiecke${x.dObj ? ` ${x.dObj > 0 ? "+" : ""}${x.dObj} Objekte` : ""}`).join(", ")}`; // prettier-ignore
+    const koepfe = !taeter.length ? "" : ` · Täter-Kopf ${taeter[0]}${taeter.length > 1 ? ` (+${taeter.length - 1} weitere an der Seite: ${taeter.slice(1, 3).map((t) => t.split(" ")[0]).join(", ")})` : ""}`; // prettier-ignore
+    if (arbeit) rot.push(`die Arbeit am Schirm springt: ${vor.dc} → ${nach.dc} Zeichen-Aufrufe, ${vor.dreiecke} → ${nach.dreiecke} Dreiecke je Bild${gruppen}${koepfe}`); // prettier-ignore
     const zeit = nach.ms > vor.ms * B.faktor && nach.ms - vor.ms > B.ms;
     const zeitRot = zeit && (arbeit || nach.ms > vor.ms * B.allein);
     if (zeitRot) rot.push(`die Bildzeit springt: ${vor.ms} → ${nach.ms} ms`);
@@ -4536,6 +4552,34 @@ function folgeGeaendert(basis, ziel) {
         .split("\n")
         .filter((d) => d && !FOLGE_OHNE_WELT.test(d) && text(basis, d, va) !== text(ziel, d, vb));
 }
+// DIE GRUPPEN IM BLICK (Seite, `(${blickKlassen})()`, Koordinator 4.12. Kopf 11): je Täter-Klasse des Stamms (`r._taeterKlasse`, die
+// Namen des Draw-Zählers) ihre Objekte und Dreiecke, die im Kegel der Kamera ANGELEGT sind — sichtbar, im Frustum (Hüllkugel), Index
+// bzw. Ecken im Zeichenbereich × Instanzen. Eine Obergrenze VOR der Auslese der GPU (Compute-Auslese, indirekte Züge, Stufen-Wahl
+// zählt sie nicht): sie nennt, welche Gruppe wuchs, die Summe der Arbeit bleibt der Zähler des Renderers. Gemessen an der Meister-Welt
+// 4.12. 16:40: 5 ms, 188 Objekte, 48 Klassen — der genaue Draw-Zähler (`__drawZensus`, Bündel neu, alle Kaskaden) riss dort die
+// 60-s-Wand der Tür und kommt darum nicht in die Folge
+function blickKlassen() {
+    const F = r._frustumVon(st.camera); // der EINE Bau des Frustums (stamm/dirigent-takt.js), nie ein eigenes
+    const je = {};
+    const geh = (o) => {
+        if (!o.visible) return;
+        const g = o.geometry;
+        if (o.isMesh && g) {
+            if (o.frustumCulled !== false && !g.boundingSphere && g.computeBoundingSphere) g.computeBoundingSphere();
+            if (o.frustumCulled === false || !g.boundingSphere || F.intersectsObject(o)) {
+                const roh = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0;
+                const bereich = g.drawRange && Number.isFinite(g.drawRange.count) ? Math.min(roh, g.drawRange.count) : roh;
+                const inst = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? (g.instanceCount ?? 1) : 1;
+                const e = je[r._taeterKlasse(o)] || (je[r._taeterKlasse(o)] = [0, 0]);
+                e[0]++;
+                e[1] += Math.round((bereich / 3) * inst);
+            }
+        }
+        for (const c of o.children) geh(c);
+    };
+    geh(st.scene);
+    return je;
+}
 // DIE STIMME DER WELT (ein eval in der offenen Seite): der Loop ruht, die Welt steht (`__weltStehtNach`), 45 Takte — das Bruch-Buch,
 // der Wurf des Takts, der Median der Bildzeit, die Arbeit je Bild (Zeichen-Aufrufe und Dreiecke aus dem Zähler des Renderers, das
 // Mittel der 45 Takte — die Kaskaden des Schattens wechseln je Bild, der Median spränge zwischen ihnen); `lebt` lässt den
@@ -4545,8 +4589,9 @@ const folgeStand = async (lebt) => {
             `__loop(); window.__werkWurf = null; await __weltStehtNach(__werkTakt); const t = []; const q = r.state.renderer.info.render; let dc = 0, dr = 0;
 for (let i = 0; i < 45; i++) { const a = performance.now(); await __werkTakt(); t.push(performance.now() - a); dc += q.drawCalls; dr += q.triangles; }
 t.sort((x, y) => x - y);
+const z0 = performance.now(); const klassen = (${blickKlassen})();
 if (${!!lebt}) { if (window.__buehneAus) __buehneAus(); __loop(true); }
-return { bruch: __bruchZeilen(), wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45 };`
+return { bruch: __bruchZeilen(), wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45, klassen, zensusMs: Math.round(performance.now() - z0) };`
     );
     // die Welt gibt keinen Stand (ein Wurf im Mess-Takt, die Seite mitten im Laden): ihr eigener Fehler steht beim Namen — am 2.12.
     // 23:14 fiel die Schleife hier an „reading 'dc' of undefined“ und folgte dem main zwölf Minuten nicht, ohne dass es jemand las
@@ -4555,7 +4600,7 @@ return { bruch: __bruchZeilen(), wurf: window.__werkWurf, takte: t, dc: dc / 45,
     // der Zähler fehlt (kein Renderer, ein anderer Name): laut, nie ein stilles 0 → 0, das jeden Sprung verschluckt
     if (!(s.dc > 0 && s.dreiecke > 0)) throw new Error(`folge: der Zähler des Renderers gibt keine Arbeit je Bild (Zeichen-Aufrufe ${s.dc}, Dreiecke ${s.dreiecke})`);
     // der Median ist der EINE Rang (welt-boot `rang`), nie ein Griff von Hand in die Reihe
-    return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1), dc: Math.round(s.dc), dreiecke: Math.round(s.dreiecke) };
+    return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1), dc: Math.round(s.dc), dreiecke: Math.round(s.dreiecke), klassen: s.klassen, zensusMs: s.zensusMs }; // prettier-ignore
 };
 // EINE WELT OHNE STAND (rein): der Wurf des Stands als Wert, und das Wort der Folge dazu — nach der Landung kein Stand: ROT beim
 // Namen (neu gebrochen oder weiter gebrochen); vorher keiner, jetzt einer: GEHEILT (kein Vergleich von Zeit und Arbeit — es gibt
@@ -4824,7 +4869,10 @@ async function folgeSchritt(lebt, von) {
     }
     // ein Bruch steht EINMAL: den gebrochenen Tausch meldet der Stamm auch ins Bruch-Buch — dieselbe Zeile zählt nicht zweimal
     for (const z of stimmeNeu(vor, nach)) if (!o.rot.some((x) => x.includes(z.replace(/^Bruch-Buch: /, "")))) o.rot.push(z);
-    const u = folgeUrteil(vor, nach);
+    // DIE TÄTER-KÖPFE: die Landungen dieses Schritts, die eine Datei der Seite berührten (`dateien`), die jüngste zuerst
+    const range = `${basis}..${baumDa ? kopf : ziel}`;
+    o.taeter = dateien.length ? gitText("log", "--no-merges", "--format=%h %an: %s", range, "--", ...dateien).split("\n").filter(Boolean).map((z) => z.slice(0, 150)) : []; // prettier-ignore
+    const u = folgeUrteil(vor, nach, o.taeter);
     // DIE WELT IM BAU IST KEIN VERGLEICH (3.12. 00:22, Landung fa2a0ad8: „Bildzeit 33.9 → 68.9 ms, 310646 → 355975 Dreiecke · ROT“,
     // zehn Minuten später an derselben Welt 33.2 ms und 303595): sagt die Welt nach dem Neuladen selbst, ihr erstes Bild sei nicht
     // ganz (offene Pflanzung), dann ist DAS die rote Zeile — Zeit und Arbeit einer Welt im Bau urteilen nicht über die Landung
@@ -5112,6 +5160,16 @@ async function folgeBefehl() {
         urteil({ dreiecke: 600000 }, /500000 → 600000 Dreiecke/, "+20 % Dreiecke ROT beim Namen");
         urteil({ dc: 140, ms: 47 }, /Bildzeit springt: 30 → 47 ms/, "Bildzeit MIT der Arbeit ROT");
         urteil({ ms: 61 }, /Bildzeit springt: 30 → 61 ms/, "Bildzeit über dem Doppelten allein ROT");
+        // WER STIEG: die Gruppe mit dem größten Anstieg der Dreiecke zuerst, eine neue beim Namen, eine gefallene nie; der Täter-Kopf vorn
+        {
+            const kv = { "f:eiche:L0": [10, 100000], "g:chunk": [40, 300000], "tier:reh": [2, 5000] };
+            const kn = { "f:eiche:L0": [12, 160000], "g:chunk": [40, 290000], "bauSatz:dorf": [30, 140000], "tier:reh": [2, 5000] };
+            const u = folgeUrteil({ ms: 30, dc: 52, dreiecke: 405000, klassen: kv }, { ms: 30, dc: 84, dreiecke: 595000, klassen: kn }, ["fe50b3c7 micha: omen-a: DICHTE-Schnitt", "0ab41c45 x: y"]); // prettier-ignore
+            const soll = "die Arbeit am Schirm springt: 52 → 84 Zeichen-Aufrufe, 405000 → 595000 Dreiecke je Bild · gestiegen im Blick: bauSatz:dorf (neu) +140000 Dreiecke +30 Objekte, f:eiche:L0 +60000 Dreiecke +2 Objekte · Täter-Kopf fe50b3c7 micha: omen-a: DICHTE-Schnitt (+1 weitere an der Seite: 0ab41c45)"; // prettier-ignore
+            if (u.rot[0] !== soll) f.push(`folgeUrteil wer stieg: ${u.rot[0]}`);
+            const ohne = folgeUrteil({ ms: 30, dc: 52, dreiecke: 405000 }, { ms: 30, dc: 84, dreiecke: 595000 });
+            if (!/die Gruppen fehlen \(die Welt gab keine/.test(ohne.rot[0] || "")) f.push(`folgeUrteil ohne Gruppen: ${ohne.rot[0]}`);
+        }
         // DER SCHLECHTESTE ORT UND DIE MINDESTZAHL (Schranke b, Koordinator 4.12.): `_sprosse` aus stamm/dienst.js am Kopf, an einer
         // Attrappe der Welt — ein Ort ⇒ die Zeile schweigt (kein GRÜN, kein ROT, kein Melder), drei Orte mit einem schlechten ⇒ ROT mit
         // dem schlechtesten Wert und seinem Ort, eine Welt-Zeile urteilt an EINEM Ort
@@ -5273,8 +5331,9 @@ async function folgeBefehl() {
             for (const l of o.landungen.slice(0, 6)) console.log("    " + l);
             for (const x of o.rot) console.log("  ROT: " + x);
             if (o.tat.length > 1 || o.rot.length)
-                // der Streifen über dem Spiel: ZUERST wer (die jüngste Landung beim Namen), dann was — kurz genug für einen kleinen Schirm
-                await banner(o.rot.length ? `FOLGE ROT · ${(o.landungen[0] || o.ziel.slice(0, 8)).slice(0, 90)} · ${o.rot[0].slice(0, 130)}` : null).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`));
+                // der Streifen über dem Spiel: ZUERST wer (der jüngste Täter-Kopf, der die Seite berührte, sonst die jüngste Landung), dann
+                // was — die Zeile der Arbeit ohne ihren Kopf-Anhang (er steht vorn), mit der Gruppe, die stieg
+                await banner(o.rot.length ? `FOLGE ROT · ${((o.taeter || [])[0] || o.landungen[0] || o.ziel.slice(0, 8)).slice(0, 90)} · ${o.rot[0].replace(/ · Täter-Kopf .*$/, "").slice(0, 220)}` : null).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
         }
         if (tafel && !(o && o.haelt)) await folgeTafel(tafel, geraet, uhr).catch((e) => console.log(`FOLGE ${uhr()} TAFEL WIRFT: ${String((e && e.message) || e).slice(0, 240)}`));
         if (hat("einmal")) return endeMit(o ? "" : `FOLGE ${uhr()}: der Baum trägt ${von}`, !(o && (o.haelt || o.rot.length)));
@@ -5344,7 +5403,11 @@ const frontenLesen = () => {
 // `form`: die schnelle Form eines langen Glieds — am Tausch fährt sie, das volle Glied feuert der Nerv (diag-profiband: das Gelände der
 // Orte trägt 9 der 10 s, die Wände der Wiese 1 s). `faeden`: so viele zugleich, das kürzeste zuerst (an der Meister-Welt teilt der
 // Reflex die Kerne mit der Welt, den Nerven und den anderen Machern — 15 zugleich trugen am 4.12. jedes Glied über das Fünffache)
-const REFLEX = Object.freeze({ fristMs: 10000, kurzMs: 12000, faeden: 8, leser: 6, zeiten: "artifacts/glieder-lauf/reflex.json", form: { "node scripts/diag-profiband.cjs": "node scripts/diag-profiband.cjs --nur-wiese" } }); // prettier-ignore
+// `schubMs`: die Frist des Reflexes IM SCHUB (scripts/hooks/pre-push, Koordinator 4.12. Kopf 12) — dieselbe Wahl wie am Tausch (die
+// kurzen Glieder am Buch; die langen, diag-koerper-kern 13 s und diag-kreatur-leben 34 s im besten Lauf, fängt die Kette des Zugs),
+// mehr Frist, weil die Mitlast der Meister-Welt jedes Glied dehnt; reißt sie, lässt der Haken laut durch — ein hängender Haken wäre
+// die neue Schlange (gegen 274–337 s der Vorab-Statik je Fahrt des Zugs)
+const REFLEX = Object.freeze({ fristMs: 10000, schubMs: 30000, kurzMs: 12000, faeden: 8, leser: 6, zeiten: "artifacts/glieder-lauf/reflex.json", form: { "node scripts/diag-profiband.cjs": "node scripts/diag-profiband.cjs --nur-wiese" } }); // prettier-ignore
 const GL = () => require("./glieder-lauf.cjs");
 // die bekannten Zeiten je Glied (ms): die KÜRZESTE, die eine Kette des Geräts je maß (glieder-lauf schreibt je Skript eine Datei, der
 // Reflex die seine) — die Mitlast bläht jede Zeit (am 4.12. unter 74 % Last das Fünffache); lang ist, was auch im besten Lauf lang war
@@ -5368,11 +5431,16 @@ function reflexPlan(dateien, skripte, reflexe, zeiten, kurzMs = REFLEX.kurzMs) {
     const form = (c) => REFLEX.form[c] || c;
     const lang = beruehrt.filter((c) => !REFLEX.form[c] && zeiten[c] > kurzMs);
     const voll = beruehrt.filter((c) => REFLEX.form[c]);
-    // das Buch allein durch Lint und Format: eslint nur, wenn das Lint-Glied der Kette (`lint`) das Buch in seinem Feld trägt
+    // das Buch allein durch Lint und Format: eslint nur über die Bücher, die das Lint-Glied der Kette (`lint`) SELBST lintet — seine
+    // Pfade sind die EINE Liste (OMEN A 4.12.: der Reflex lintete jedes bewegte Buch, sobald eines im Feld lag, und rief zwei falsche
+    // Rote, die `lint` nie sieht: scripts/lib/verkehrsnetz-proben.cjs `__dirname`, stadt-core.js `self` — Node- und Worker-Bücher
+    // außerhalb seiner Liste); dieselbe eslint.config.mjs, kein zweites Profil
     const lint = glieder("lint", skripte).find((c) => c.startsWith("eslint "));
     const buecher = dateien.filter((d) => /\.(c?js|mjs)$/.test(d));
+    const lintPfade = lint ? lint.split(/\s+/).slice(1).filter((x) => !x.startsWith("-")).map((x) => x.replace(/\/+$/, "")) : [];
+    const gelintet = buecher.filter((d) => lintPfade.some((p) => d === p || d.startsWith(p + "/")));
     const eigen = [
-        ...(lint && felder.has(lint) && buecher.some((d) => feuert(felder.get(lint), [d])) ? [`eslint ${buecher.join(" ")}`] : []),
+        ...(gelintet.length ? [`eslint ${gelintet.join(" ")}`] : []),
         ...(buecher.length ? [`prettier --check ${buecher.join(" ")}`] : []),
     ];
     const kurz = beruehrt.filter((c) => !lang.includes(c)).map(form);
@@ -5381,13 +5449,13 @@ function reflexPlan(dateien, skripte, reflexe, zeiten, kurzMs = REFLEX.kurzMs) {
 // DER LAUF DES REFLEXES: REFLEX.faeden Glieder zugleich, das kürzeste zuerst; an der Frist bricht er die Übrigen ab (nur eigene
 // PIDs) und nennt sie beim Namen — ihre Zeit lernt er als lang, das nächste Mal feuert sie der Nerv. `bericht` spricht zum Autor,
 // SOBALD das Urteil steht oder die Frist fällt — nie erst nach dem Tausch (der Akt wartet an der Tür und schwingt ein: 42 s am 4.12.)
-function reflexStart(dateien) {
+function reflexStart(dateien, { fristMs = REFLEX.fristMs, kurzMs = REFLEX.kurzMs } = {}) {
     const cp = require("child_process");
     const t0 = Date.now();
     const pkg = jsonLesen("package.json");
     const zeiten = reflexZeiten();
     dateien = dateien.map((d) => String(d).replace(/\\/g, "/"));
-    const plan = reflexPlan(dateien, pkg.scripts, pkg.reflexe, zeiten);
+    const plan = reflexPlan(dateien, pkg.scripts, pkg.reflexe, zeiten, kurzMs);
     const env = GL().umgebung();
     const laeuft = new Map();
     const fertig = [];
@@ -5413,7 +5481,11 @@ function reflexStart(dateien) {
     };
     const alle = Promise.all(Array.from({ length: Math.min(REFLEX.faeden, reihe.length) }, faden));
     const urteil = (async () => {
-        await Promise.race([alle, sleep(REFLEX.fristMs)]);
+        // die Frist als eigene Uhr, nach dem Urteil gelöscht: ein offener `sleep(fristMs)` hielt den Prozess bis zur Frist am Leben
+        // (der Haken im Schub wartete 41 s auf ein Urteil von 7,8 s)
+        let fristUhr;
+        await Promise.race([alle, new Promise((ok) => (fristUhr = setTimeout(ok, fristMs)))]);
+        clearTimeout(fristUhr);
         aus = true;
         const ab = [...laeuft.keys(), ...reihe];
         for (const [, p] of laeuft) {
@@ -5427,7 +5499,7 @@ function reflexStart(dateien) {
             for (const x of fertig) if (!/^(eslint|prettier) /.test(x.cmd) && !Object.values(REFLEX.form).includes(x.cmd)) alt[x.cmd] = Math.min(alt[x.cmd] || Infinity, x.ms); // prettier-ignore
             jsonAb(path.join(root, REFLEX.zeiten), alt);
         } catch {}
-        return { ms: Date.now() - t0, plan, zeiten, rot: fertig.filter((x) => x.code !== 0), gruen: fertig.filter((x) => x.code === 0), ab };
+        return { ms: Date.now() - t0, fristMs, plan, zeiten, rot: fertig.filter((x) => x.code !== 0), gruen: fertig.filter((x) => x.code === 0), ab };
     })();
     // der Bericht an den Autor: zuerst der Einfluss (git, während die Glieder laufen), dann das Urteil
     const bericht = (async (was) => {
@@ -5435,7 +5507,7 @@ function reflexStart(dateien) {
         for (const z of einflussZeilen(dateien)) console.log(z);
         const r = await urteil;
         const s = (ms) => (ms / 1000).toFixed(1) + " s";
-        console.log(`REFLEX ${was()} · ${s(r.ms)}: ${r.plan.n} Glieder der Vorab-Statik am Buch, ${r.rot.length ? r.rot.length + " ROT" : "kein Rot"} · ${r.gruen.length} grün${r.ab.length ? ` · über der Frist ${s(REFLEX.fristMs)} nicht geurteilt (der Nerv feuert sie): ${r.ab.map(gliedName).join(", ")}` : ""}`); // prettier-ignore
+        console.log(`REFLEX ${was()} · ${s(r.ms)}: ${r.plan.n} Glieder der Vorab-Statik am Buch, ${r.rot.length ? r.rot.length + " ROT" : "kein Rot"} · ${r.gruen.length} grün${r.ab.length ? ` · über der Frist ${s(r.fristMs)} nicht geurteilt (der Nerv feuert sie): ${r.ab.map(gliedName).join(", ")}` : ""}`); // prettier-ignore
         for (const x of r.rot) console.log(`  ROT ${gliedName(x.cmd)} (${s(x.ms)})\n    ${GL().nervWorte(x.aus).join("\n    ")}`);
         if (r.gruen.length) console.log(`  GRÜN: ${r.gruen.map((x) => `${gliedName(x.cmd)} ${s(x.ms)}`).join(" · ")}`);
         const lang = [...r.plan.lang.map((c) => `${gliedName(c)} ${s(r.zeiten[c])}`), ...r.plan.voll.map((c) => `${gliedName(c)} voll (am Tausch: ${gliedName(REFLEX.form[c])})`)]; // prettier-ignore
@@ -5668,8 +5740,18 @@ async function blickNehmen({ blind = false } = {}) {
     }
 }
 
+// DER HAKEN SETZT SICH SELBST (Koordinator 4.12. Kopf 12): `start`, `folge` und `reflex` setzen `core.hooksPath` auf scripts/hooks,
+// wenn der Klon keinen trägt (alle Arbeitsbäume eines Klons erben ihn), und sagen es in EINER Zeile; ein anderer Pfad bleibt, beim Namen
+function hakenSetzen() {
+    const ist = gitRuf("config", "--get", "core.hooksPath").stdout.trim();
+    if (ist === "scripts/hooks") return;
+    if (ist) return console.log(`HAKEN: core.hooksPath steht auf „${ist}“ — der Reflex im Schub (scripts/hooks/pre-push) bleibt aus`);
+    const g = gitRuf("config", "core.hooksPath", "scripts/hooks");
+    console.log(g.status === 0 ? "HAKEN: core.hooksPath = scripts/hooks gesetzt — ein Schub auf welt fährt ab jetzt den Reflex (scripts/hooks/pre-push)" : `HAKEN: core.hooksPath nicht gesetzt — ${gitZeile(g)}`); // prettier-ignore
+}
 hauptLauf(async () => {
     const cmd = argv[0];
+    if (["start", "folge", "reflex"].includes(cmd) && !SELBST) hakenSetzen();
     if (cmd === "start") return starte();
     // der Autor des Akts (die EINE Tür): `--autor`, `WERKBANK_AUTOR`, die Folge heißt sonst „folge“ — kein Ruf ohne Namen
     if (cmd === "folge" && !process.env.WERKBANK_AUTOR) process.env.WERKBANK_AUTOR = "folge";
@@ -5693,8 +5775,10 @@ hauptLauf(async () => {
     if (cmd === "reflex") {
         const dateien = a.length ? a : [...gitText("diff", "--name-only", "HEAD").split("\n"), ...gitText("ls-files", "-o", "--exclude-standard").split("\n")].filter(Boolean); // prettier-ignore
         if (!dateien.length) return console.log("REFLEX: kein Buch bewegt — nichts zu prüfen");
-        const reflex = reflexStart(dateien);
-        reflex.was = `ohne Welt (${dateien.length} Bücher)`;
+        // DER SCHUB (`--schub`, der Haken scripts/hooks/pre-push): die kurzen Glieder am Buch, binnen REFLEX.schubMs
+        const schub = hat("schub");
+        const reflex = reflexStart(dateien, schub ? { fristMs: REFLEX.schubMs } : {});
+        reflex.was = `${schub ? "im Schub" : "ohne Welt"} (${dateien.length} Bücher)`;
         const r = await reflex.bericht;
         if (r.rot.length) process.exitCode = 1;
         return;
@@ -5848,6 +5932,8 @@ hauptLauf(async () => {
         soll(p.kurz, ["eslint stamm/b.js", "prettier --check stamm/b.js", "node scripts/x.cjs", "node scripts/frei.cjs"], "das Buch des Stamms feuert sein Feld, das Glied ohne Feld, Lint und Format des Buchs allein");
         soll(p.lang, ["node scripts/lang.cjs"], "das lange Glied steht bei den langen");
         soll(reflexPlan(["b.json"], sk, rx, {}, 12000).kurz, ["node scripts/frei.cjs"], "ein Blatt ohne Feld: nur das Glied, das git fragt");
+        // eslint nur über die Bücher der Liste des Lint-Glieds: ein Node-Buch (scripts/) und ein Kern außerhalb der Liste nie (OMEN A 4.12.)
+        soll(reflexPlan(["stamm/b.js", "scripts/lib/c.cjs", "stadt-core.js", "a.js"], sk, rx, {}, 12000).kurz[0], "eslint stamm/b.js a.js", "eslint nur über die Liste des Lint-Glieds"); // prettier-ignore
         soll(sprossenWechsel([["a S1", ""], ["b S2", ""]], [["a S1", "x"], ["b S2", ""], ["c S1", ""]]), ["SPROSSE a S1: GRÜN → ROT (x)", "SPROSSE c S1: ohne Zeile → GRÜN"], "die gekippten Sprossen"); // prettier-ignore
         const pkg = jsonLesen("package.json");
         const echt = (d) => reflexPlan([d], pkg.scripts, pkg.reflexe, {}, Infinity).kurz.map(gliedName);
