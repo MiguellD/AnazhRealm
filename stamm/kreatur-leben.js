@@ -3958,6 +3958,30 @@ AnazhRealm.CREATURE_SKELETON_G = Object.freeze({
         bodyColor: 0x4a3524,
         limbColor: 0x3e2c1e,
     }),
+    // DAS REH UND DAS WILDSCHWEIN (leben.tiere.arten S1): das g ihrer Tafel-Verwandten (Reh = wesen/Hirsch, Schwein = Bär), die
+    // Gestalt formen ihre Gattungs-Dials (tetrapoda GATTUNGEN reh · wildschwein)
+    reh: Object.freeze({
+        size: 0.6,
+        archetypeName: "deer",
+        bodyMat: "stein",
+        limbMat: "holz",
+        headMat: "holz",
+        shapes: Object.freeze({ torso: "box", limb: "limb", head: "sphere", snout: "limb", tail: "limb" }),
+        bodyBarrel: true,
+        bodyColor: 0x8a5a32,
+        limbColor: 0x7a5030,
+    }),
+    wildschwein: Object.freeze({
+        size: 0.72,
+        archetypeName: "bear",
+        bodyMat: "stein",
+        limbMat: "holz",
+        headMat: "holz",
+        shapes: Object.freeze({ torso: "box", limb: "limb", head: "sphere", snout: "limb", tail: "limb" }),
+        bodyBarrel: true,
+        bodyColor: 0x3c342c,
+        limbColor: 0x2e2822,
+    }),
 });
 // je Seele `label` der Schlüssel ihres Namens in der Sprach-Tafel (`wesen.…`); jeder Leser spricht ihn über `_t`.
 AnazhRealm.CREATURE_SOULS = Object.freeze({
@@ -4013,6 +4037,27 @@ AnazhRealm.CREATURE_SOULS = Object.freeze({
             ).map((p) => Object.freeze(p))
         ),
         auraY: 0.85,
+    }),
+    reh: Object.freeze({
+        label: "wesen.reh",
+        bodyParts: Object.freeze(
+            AnazhRealm._creatureSkeleton(
+                Object.assign({ archetype: AnazhRealm.CREATURE_ARCHETYPES.deer }, AnazhRealm.CREATURE_SKELETON_G.reh)
+            ).map((p) => Object.freeze(p))
+        ),
+        auraY: 0.6,
+    }),
+    wildschwein: Object.freeze({
+        label: "wesen.wildschwein",
+        bodyParts: Object.freeze(
+            AnazhRealm._creatureSkeleton(
+                Object.assign(
+                    { archetype: AnazhRealm.CREATURE_ARCHETYPES.bear },
+                    AnazhRealm.CREATURE_SKELETON_G.wildschwein
+                )
+            ).map((p) => Object.freeze(p))
+        ),
+        auraY: 0.7,
     }),
 });
 AnazhRealm.CREATURE_SOUL_NAMES = Object.freeze(Object.keys(AnazhRealm.CREATURE_SOULS));
