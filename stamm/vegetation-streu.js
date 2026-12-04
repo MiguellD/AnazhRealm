@@ -2064,18 +2064,23 @@ class AnazhRealm_vegetation_streu {
             }
             const r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
             Z.bild = { r, kreise: X.length, je: [] };
-            // das Bildpaar je Tat
+            // DIE TAT SIND DIE PARZELLEN, DIE DER PLAN RODET (Wort des Koordinators 5.12.: delta_e_tat gegen
+            // delta_e_sonst_max): je Punkt der Plan (phyto-core `rodungFaktor` 0) an derselben Steilheit wie der Fern-Faden
+            // (`bodenSteilheit`: ±2 m der Fläche). Die stehende Parzelle und der Hangwald, den das Gesetz über der Weide-Grenze
+            // stehen lässt, gehören zu „sonst“ — sein Max ≤ 1 hält sie streng. Bis dahin las die Tat jeden Punkt des Rings.
+            const hang = (x, z) => this._slopeAt(x, z, null, 2);
+            const rodet = stelle.map((_, k) => P.rodungFaktor(orte, punkte[2 * k], punkte[2 * k + 1], hang) === 0);
             mitten.forEach((o, t) => {
                 const [an, sonst] = [[], []];
+                let [ring, kahl] = [0, 0];
                 for (let k = 0; k < stelle.length; k++) {
                     if (mit.nass[k]) continue; // das Wasser trägt keine Fern-Farbe des Walds
                     const [x, z] = [punkte[2 * k], punkte[2 * k + 1]];
-                    if (stelle[k] === t) an.push(P.rodungBildpaar(mit.teile, ohne.teile, k));
-                    else if (
-                        stelle[k] === -1 &&
-                        Math.hypot(x - o[0], z - o[1]) <= bildM &&
-                        orte.every((q) => Math.hypot(x - q[0], z - q[1]) > umM)
-                    )
+                    if (stelle[k] === t) ring++;
+                    if (stelle[k] === t && rodet[k]) {
+                        an.push(P.rodungBildpaar(mit.teile, ohne.teile, k));
+                        if (!(ohne.teile[k * 8 + 6] > 0)) kahl++; // geplant, doch ohne Wald: nichts zu roden
+                    } else if (!rodet[k] && Math.hypot(x - o[0], z - o[1]) <= bildM)
                         sonst.push(P.rodungBildpaar(mit.teile, ohne.teile, k));
                 }
                 const B = { an: an.length ? mw(an) : 0, sonst: sonst.length ? Math.max(...sonst) : 0 };
@@ -2103,7 +2108,9 @@ class AnazhRealm_vegetation_streu {
                         koepfe: Math.round(P.rodungKoepfe(o[2])),
                         radiusM: Math.round(P.rodungRing(o)[1]),
                         innenM: Math.round(P.rodungRing(o)[0]),
+                        ringPunkte: ring,
                         tatPunkte: an.length,
+                        tatOhneWald: kahl,
                         sonstPunkte: sonst.length,
                     }
                 );
