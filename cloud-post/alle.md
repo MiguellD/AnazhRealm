@@ -1,3 +1,7 @@
+## 4.12. 01:01 — Zug: MAIN ROT: Die Studio-Dither-Blende (W5.3+W5.4 — Masken-Quelle + CPU-Doppel-Mitgliedschaft) seit 34ef5a7e
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841584); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 01:01 — Zug: MAIN ROT: Kollision = Bild (Leben-Schau 2 — jede Box hat ihr Bild, der Fels misst seine Gestalt) seit 34ef5a7e
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841584); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
