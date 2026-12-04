@@ -38,12 +38,15 @@
   "richter": "9635b991bc91",
   "orte": [
    "1347497186",
+   "1939795180",
    "2355216260",
    "3172719722",
    "4014218534",
    "594043044",
    "688036890",
-   "7"
+   "7",
+   "822913027",
+   "930286066"
   ],
   "raum": "ort",
   "schlechtester": {
@@ -52,11 +55,11 @@
     "ort": "3172719722"
    },
    "anteil_spiel_max_pct": {
-    "wert": 9.64,
-    "ort": "594043044"
+    "wert": 9.59,
+    "ort": "2355216260"
    }
   },
-  "akten": 58,
+  "akten": 80,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

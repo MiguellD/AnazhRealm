@@ -1,0 +1,75 @@
+{
+ "leiter": "erleben.kopplung.wahrnehmung",
+ "sprosse": 3,
+ "sha": "523131344bfdfde9fd8cd0a052e9ef67c853db49",
+ "gelandet": false,
+ "datum": "2026-12-04T19:29:20.020Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "blumen",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "saftmal_bestaeubung_pct": 34.82,
+   "bienenbestaeubte_blueten_saftmal_bienenspektrum": 1,
+   "saaten": 50
+  },
+  "soll": [
+   {
+    "wort": "saftmal_bestaeubung_pct",
+    "richtung": "≥",
+    "soll": 30
+   },
+   {
+    "wort": "bienenbestaeubte_blueten_saftmal_bienenspektrum",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten",
+    "richtung": "≥",
+    "soll": 50
+   }
+  ],
+  "richter": "b61f152e3f46",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "blumen",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN erleben.kopplung.wahrnehmung S3: saftmal_bestaeubung_pct 34.82 (≥ 30) · bienenbestaeubte_blueten_saftmal_bienenspektrum 1 (≥ 0.6) · saaten 50 (≥ 50) · am Ort blumen · Akt 316 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 1056, spiegel 23, blende 27, zeichnung 1, spielZeit 1970 s)",
+  "fenster": {
+   "bild_p95_ms": 122.1,
+   "bild_max_ms": 7262.36,
+   "bilder": 479,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 1056, spiegel 23, blende 27, zeichnung 1, spielZeit 1970 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 1056, spiegel 23, blende 27, zeichnung 1, spielZeit 1970 s)",
+    "Akt 358 wetter · eval",
+    "Akt 357 auge · eval",
+    "Akt 356 flur · eval",
+    "Akt 355 tag · probe",
+    "Akt 354 wetter · probe",
+    "Akt 353 auge · eval",
+    "Akt 352 flur · bild",
+    "Akt 351 flur · methode _ackerKoerperTakt",
+    "Akt 350 wetter · eval",
+    "Akt 349 flur · methode _ackerBlick",
+    "Akt 348 tag · probe"
+   ],
+   "vram_mb": 162.1,
+   "heap_mb": 676.9
+  }
+ }
+}
