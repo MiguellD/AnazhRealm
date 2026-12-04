@@ -2026,9 +2026,18 @@ class AnazhRealm_siedlung_bewohner {
         this._scheuneAnlegen(S, liste, tueren);
         this._stoffstromAnlegen(S, liste);
         // DIE PENDEL-FORM (mensch.menge.rhythmus#3, koerper TAGES_GESETZ.pendel): der Weg Heim → Werk jedes Erwachsenen, der nicht
-        // daheim arbeitet, skalenfrei gegen die gedruckte Verteilung des Zensus — ohne sie steht die Zeile offen (Band fehlt)
+        // daheim arbeitet, skalenfrei gegen die gedruckte Verteilung des Zensus — ohne sie steht die Zeile offen (Band fehlt).
+        // DAS WORT ÜBER DIE SAATEN („KS ≤ 0,15 je Saat in ≥ 0,8 von 20 Saaten“): je Saat (der Same des Plans) ihr KS im Sammler der
+        // Welt (`_pendelSaaten`); die Zeile spricht über alle gesehenen Saaten (raum „welt“) und schweigt unter 20 — der KS ist das
+        // 0,8-Quantil (≤ 0,15 genau dann, wenn ≥ 0,8 der Saaten halten), der Anteil der gehaltenen Saaten das zweite Wort. Bis hier
+        // urteilte sie je Ort: KS und 0/1 EINER Saat, die erste Stadt hielt das Wort von 20
         const PK = KC.pendelKS(pendel);
-        this._sprosse("mensch.menge.rhythmus", 3, [{ wort: "pendeldistanz_zensus_ks", wert: PK.ks, richtung: "≤", soll: 0.15, einheit: "zahl" }, { wort: "saaten_ks_gehalten_anteil", wert: PK.ks == null ? null : +(PK.ks <= 0.15), richtung: "≥", soll: 0.8, einheit: "zahl" }], String(plan.seed >>> 0), { pendeln: PK.n, medianM: PK.medianM, quelle: KC.TAGES_GESETZ.pendel.quelle ? "zensus" : "Band fehlt" }); // prettier-ignore
+        const PS = this._wirtSammler("_pendelSaaten", () => new Map());
+        if (PK.ks != null) PS.set(plan.seed >>> 0, PK.ks);
+        const ks = [...PS.values()].sort((a, b) => a - b);
+        const q80 = ks.length ? ks[Math.ceil(0.8 * ks.length) - 1] : null;
+        const gehalten = ks.length ? ks.filter((k) => k <= 0.15).length / ks.length : null;
+        this._sprosse("mensch.menge.rhythmus", 3, [{ wort: "pendeldistanz_zensus_ks", wert: q80, richtung: "≤", soll: 0.15, einheit: "zahl" }, { wort: "saaten_ks_gehalten_anteil", wert: gehalten, richtung: "≥", soll: 0.8, einheit: "zahl" }], "", { saaten: ks.length, zuletzt: { saat: plan.seed >>> 0, ks: PK.ks, pendeln: PK.n, medianM: PK.medianM }, quelle: KC.TAGES_GESETZ.pendel.quelle ? "zensus" : "Band fehlt" }, "welt", ks.length < 20 ? `${ks.length} von 20 Saaten gesehen` : null); // prettier-ignore
         S.listeRest = 0;
         return liste;
     }
