@@ -2184,9 +2184,13 @@ class AnazhRealm_dirigent_takt {
         return geht;
     }
     // OHNE ENDE baut, was kein Spieler fühlt: der Null-Renderer und der ruhende Loop (eine Sonde, ein Befehl der Werkbank, das Portal)
+    // — nie die LEBENDE Welt (`__weltLebt`, die Werkbank unter `folge --lebt`): taktet die Tür sie selbst (`__werkTakt`, jeder Akt,
+    // die Folge), zeigt sie dasselbe Bild wie im Loop, und der Ring des Preises zählt es (`_bildRingTick`, ein Akt „liest“ bricht ihn
+    // nicht). Bis hier baute jeder Bauer in diesen Takten ohne Grenze: Radeon, Meister-Welt an stadt-voll 4.12., 411 von 452
+    // Ring-Bildern aus Akten ohne Frist (p95 556 ms gegen 343 ohne Akt), die Bewohner 48 ms je Bild
     _bauFristOhneEnde() {
         const r = this.state.renderer;
-        return !!(r && r._isHeadlessNull) || this._loopRuht();
+        return !!(r && r._isHeadlessNull) || (this._loopRuht() && globalThis.__weltLebt !== true);
     }
 
     // Deferrable-Job-Registry (die Prioritäts-Ordnung als Daten). Terrain vor Deko: der Stream-Job (prio 0) setzt
