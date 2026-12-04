@@ -468,13 +468,14 @@ class AnazhRealm_studio_bruecke {
         const namen = [...text.matchAll(/^class (AnazhRealm_\w+)\b/gm)].map((m) => m[1]);
         const T = (globalThis.__stammTausch = { alt: {}, rueck: [], glieder: [], gerufen: false });
         const ohne = ["constructor", "length", "name", "prototype"];
+        const def = Object.defineProperty; // die echte Einzahl: der Lauf des Buchs hält `Object.defineProperty` kurz selbst (unten)
         const glieder = (Z) => ({
             proto: new Set(Reflect.ownKeys(Z.prototype).filter((k) => !ohne.includes(k))),
             stat: new Set(Reflect.ownKeys(Z).filter((k) => !ohne.includes(k))),
         });
         const setze = (ort, k, d) => {
             T.rueck.push([ort, k, Object.getOwnPropertyDescriptor(ort, k) || null]);
-            if (d) Object.defineProperty(ort, k, d);
+            if (d) def(ort, k, d);
             else delete ort[k];
         };
         // DIE NAHT DES TAUSCHS — dieselbe Ordnung wie `_stammZonen` (erst Methoden und Accessoren, dann die statischen Felder)
@@ -535,7 +536,7 @@ class AnazhRealm_studio_bruecke {
         // sie am Proxy vorbei, und jeder Tausch der zwei Bücher warf „Cannot redefine property: ARMOR_STAT_WEIGHT“
         const einzahl = (ziel, name, d) => {
             const jetzt = Object.getOwnPropertyDescriptor(ziel, name);
-            if (ziel !== A || !jetzt || jetzt.configurable) return Object.defineProperty(ziel, name, d);
+            if (ziel !== A || !jetzt || jetzt.configurable) return def(ziel, name, d);
             if (["get", "set", "value"].every((f) => String(jetzt[f]) === String(d[f]))) return ziel;
             throw new TypeError(
                 `${String(name)} steht nicht konfigurierbar und trägt ein neues Gesetz — die Naht des Buchs braucht configurable: true`
@@ -547,15 +548,20 @@ class AnazhRealm_studio_bruecke {
                 if (Object.getOwnPropertyDescriptor(ds, k).enumerable) einzahl(ziel, k, ds[k]);
             return ziel;
         };
-        T.objekt = new Proxy(Object, {
-            get: (o, k) => (k === "defineProperty" ? einzahl : k === "defineProperties" ? mehrzahl : Reflect.get(o, k)),
-        });
+        // KEINE FASSUNG HÄLT IHRE VORGÄNGERIN (fluss 3, 4.12.: die Meister-Welt starb 20:37 am V8-OOM „young object promotion failed“
+        // in einem Isolat von 137 MB bei 17,7 GB freiem Commit — der Käfig der Zeiger, 4 GB für ALLE Isolate der Seite (V8 docs
+        // pointer-compression, shared cage), war voll): bis hier reichte die Hülle dem Buch ein `Object` als Proxy, und jede Methode der
+        // neuen Fassung las ihn — der Proxy hielt den Raum dieses Tauschs (`T.rueck`: jede alte Methode, `tafel`: jedes Feld von
+        // AnazhRealm samt der Caches, die der Tausch fallen ließ), die alte Methode den Raum des Tauschs davor: in node 20 Tausche,
+        // 20 von 20 alten Fassungen lebendig nach GC. Jetzt hält die Hülle `Object.defineProperty(ies)` NUR für den synchronen Lauf
+        // des Texts selbst und gibt sie im `finally` zurück — die Methoden lesen das echte `Object`, die alte Fassung fällt mit dem GC
+        T.objekt = { defineProperty: einzahl, defineProperties: mehrzahl };
         // die Klassen der Seite vor dem ersten Tausch: ihr Name steht nur im globalen Gültigkeitsraum, die Hülle liest ihn AUSSEN —
         // und in DERSELBEN Zeile wie die erste des Buchs: ein Wurf nennt die Zeile der Datei
         const vorn = namen.map((n) => `__T.alt.${n} = typeof ${n} === "function" ? ${n} : null;`).join(" ");
         try {
             await AnazhRealm._skriptLaden(
-                `{ const __T = globalThis.__stammTausch; ${vorn} }(function (_stammZonen, Object) {${text}\n})(globalThis.__stammTausch.zonen, globalThis.__stammTausch.objekt);`,
+                `{ const __T = globalThis.__stammTausch; ${vorn} const __O = [Object.defineProperty, Object.defineProperties]; [Object.defineProperty, Object.defineProperties] = [__T.objekt.defineProperty, __T.objekt.defineProperties]; try { (function (_stammZonen) {${text}\n})(__T.zonen); } finally { [Object.defineProperty, Object.defineProperties] = __O; } }`,
                 url
             );
             if (!T.gerufen) throw new Error("der Text trägt keinen Naht-Ruf (_stammZonen)");

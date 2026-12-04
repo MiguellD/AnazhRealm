@@ -1446,13 +1446,25 @@ function absturzGrund(datei) {
     // (Windows trägt sie als UTF-16, das Abbild des Linux-Läufers als Bytes)
     const art = ((/-\0-\0t\0y\0p\0e\0=\0((?:[a-z-]\0)+)/.exec(t) || [])[1] || "").replace(/\0/g, "") || (/--type=([a-z-]+)/.exec(t) || [])[1] || "Prozess unbekannt"; // prettier-ignore
     const oom = (/V8 (?:javascript|process) OOM \([^)]{1,60}\)/.exec(t) || [])[0];
+    // DER ORT DES V8-OOM (fluss 3, 4.12.: das Abbild der Meister-Welt trug „V8 javascript OOM (…)“ nicht mehr, nur den Schlüssel
+    // `v8-oom-location` — „MarkCompactCollector: young object promotion failed“ in einem Isolat von 137 MB, die Grenze war der Käfig)
+    const v8ort = !oom && (/v8-oom-location[\s\S]{1,8}?([A-Za-z][\x20-\x7e]{8,120})/.exec(t) || [])[1];
     let code = null;
+    let teile = [];
     try {
         for (let i = 0, n = b.readUInt32LE(8), d = b.readUInt32LE(12); i < n; i++)
-            if (b.readUInt32LE(d + i * 12) === 6) code = b.readUInt32LE(b.readUInt32LE(d + i * 12 + 8) + 8);
+            if (b.readUInt32LE(d + i * 12) === 6) {
+                const rva = b.readUInt32LE(d + i * 12 + 8);
+                code = b.readUInt32LE(rva + 8);
+                // die Teile der Ausnahme (MINIDUMP_EXCEPTION: NumberParameters an +32, ExceptionInformation an +40) — am OOM von
+                // Chromium [Größe der Bitte, Commit-Grenze, Commit frei] (partition_alloc oom.cc `OnNoMemoryInternal`, GlobalMemoryStatusEx)
+                teile = Array.from({ length: Math.min(3, b.readUInt32LE(rva + 32)) }, (_, k) => Number(b.readBigUInt64LE(rva + 40 + 8 * k)));
+            }
     } catch {
         // kein Minidump
     }
+    const gb = (x) => (x / 2 ** 30).toFixed(1);
+    const commit = code === 0xe0000008 && teile.length === 3 && teile[1] < 2 ** 60 && `Bitte ${teile[0]} byte, Commit frei ${gb(teile[2])} von ${gb(teile[1])} GB`; // prettier-ignore
     let ort = datei;
     try {
         const ablage = path.join(os.tmpdir(), "anazh-absturz");
@@ -1462,7 +1474,7 @@ function absturzGrund(datei) {
         // das Abbild bleibt, wo es liegt
     }
     const ausnahme = code != null && `Ausnahme 0x${code.toString(16)}${ABSTURZ_CODE[code] ? ` (${ABSTURZ_CODE[code]})` : ""}`;
-    return [art, oom, ausnahme, `Abbild ${ort}`].filter(Boolean).join(" · ");
+    return [art, oom, v8ort && `V8-OOM: ${v8ort}`, ausnahme, commit, `Abbild ${ort}`].filter(Boolean).join(" · ");
 }
 // DER BOOT, DER BRICHT (Koordinator 11.11.): die Seite lebt, aber die Welt erwacht nie — init wirft (der Stand mit Mensch-Prägung
 // {height 1.12} am alten Leser `_koerperStudioDials`: „leibGroesse ohne height/mass/tone", 30 s kein Takt, seit 4b1e4eee bis
@@ -1500,6 +1512,7 @@ function todesWache(browser, profil) {
     const stirb = (grund, zu = true) => {
         if (tot || gewollt) return;
         tot = new Error(`ABSTURZ der Seite: ${grund}`);
+        browser.todGrund = grund; // der Grund beim Namen für den, der heilt (die Werkbank, `heilen`)
         console.error(`\n❌ ${tot.message}`);
         for (const f of fallen) f(tot);
         fallen.clear();

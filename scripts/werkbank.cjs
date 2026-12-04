@@ -819,7 +819,45 @@ async function starte() {
     const bootArt = () => (boot.serieNeu && boot.ladungen <= 1 ? "erst" : "zweit");
     // die Boot-Zeile jeder Messung: Erst- oder Zweit-Boot, die Serie und die Ladungen der Seite
     const bootZeile = () => ({ art: bootArt(), serie: boot.serie, ladungen: boot.ladungen });
-    const browser = await startePuppeteer({
+    // DIE WELT HEILT SICH SELBST (fluss 3, Schöpfer 4.12. 20:41: „deine werkbank abgestürzt, nicht bemerkt oder gewollt?“ — die
+    // Meister-Welt starb 20:37 am V8-OOM, die Werkbank lebte mit totem Browser weiter, jeder Akt fiel, 5 min tote Welt bis zur Hand):
+    // Browser und Seite entstehen in EINER Geburt (`geburt`), die der Tod wieder ruft (`heilen`, unten bei der Tür) — derselbe
+    // Prozess, dieselbe Tür, dieselbe Serie; was über den Tod reist (Fehler, Tausche, der Kopf der Welt, die Wachen), steht davor
+    let browser = null;
+    let page = null;
+    let abbrechen = null;
+    let kopfCdp = null; // die Sitzung der Seite für den Speicher je Akt (`speicherLesen`)
+    // DIE BELEGUNG: der Lauf ruft die Spur vor seinem ersten gemessenen Takt an (`/lauf`)
+    const spur = { an: null };
+    let wirt = null; // DIE WIRT-WACHE zwischen `/wirt` nimm und gib: { heapVor } — solange trägt jeder `/eval` die Marke
+    const totArbeit = new Set(); // die Arbeit jedes tragenden Rufers, bis sie in der Seite endet (unten, `x-rufer`; ihr Leser: `/wirt` gib)
+    const TOT_ENDE_MS = 30000; // so lange wartet die Wache auf sie: ein Bild oder ein Schlaf weit, ein synchroner Schritt bis zum Abbruch (≤ 11 s)
+    const fehler = [];
+    const zerstoert = { n: 0 };
+    // DIE TAUSCHE SEIT DEM LADEN DER SEITE (omen-c, der Leser an der stehenden Welt): jeder Tausch der Tür mit Autor, Datei und der
+    // Prüfsumme der Fassung, die die Seite las (`tauschMerken`) — `/akt` nennt je Eintrag, ob sie am Kopf gebucht ist. Ein neues
+    // Dokument (`load`) beginnt die Liste neu; eine Datei der Welt, die der Baum beim Laden ungebucht trug, steht als Autor „laden“
+    const tauschSeitLaden = [];
+    // DER KOPF DER WELT (die Folge vergleicht Welt ↔ Linie, nie Baum ↔ Linie): beim Laden der Kopf des Baums, nach jedem ganzen
+    // Schritt der Folge der Kopf, den sie brachte (`/weltkopf`); `/akt` und `werkbank karte` nennen ihn
+    const welt = { kopf: null };
+    // Der Zeuge des vollen Stempel-Pools (r184 warnt nur EINMAL je Seite — warnOnce): die Zahl zählt
+    // `__stempelWache` (scripts/lib/zerlege-linse.cjs), die Warnung belegt, dass es geschah.
+    const stempelWarnung = { n: 0 };
+    // Der Tod der Seite beim NAMEN: jedes Ende (Absturz, Schließen, Navigation) landet mit Uhrzeit im Werkbank-Log — und fortgeschrieben
+    // in `artifacts/werkbank/seite-<Port>.log` (OMEN 4.12. 20:48: das Log der Werkbank fiel beim Neustart ihres Starters, die Absturz-
+    // Zeile mit ihm; diese Datei wird nur fortgeschrieben, nie neu angelegt)
+    const todLog = ablage(`seite-${PORT}.log`);
+    const tod = (was) => {
+        const z = `[seite] ${new Date().toISOString()} ${was}`;
+        console.log(z);
+        if (!/^navigiert /.test(was)) fs.promises.mkdir(path.dirname(todLog), { recursive: true }).then(() => fs.promises.appendFile(todLog, z + "\n")).catch(() => {}); // prettier-ignore
+    };
+    // DER ZUSTAND DER HEILUNG (`heilen`): `an` trägt Grund und Beginn, solange die Welt neu entsteht; `ende` setzt `/stop` (ein gewollter Tod heilt nie)
+    const heil = { an: null, n: 0, ende: false };
+    const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0 };
+    const geburt = async () => {
+    browser = await startePuppeteer({
         __rezept: ECHT ? "echt" : "linse", // der Start nennt sein Rezept (welt-boot startePuppeteer, z396)
         headless: !ECHT,
         userDataDir: profil,
@@ -832,9 +870,9 @@ async function starte() {
     // /status NENNT DAS PROFIL IMMER (`boot.profil`): die Proben der Punkte-Maschine hängen sich über sein DevToolsActivePort an
     // den Browser der Sitzung — die Serie ihr benanntes, sonst das Scratch-Profil des Starters (`browser.profil`). Bis hier nannte
     // /status ohne --serie keins (z216, w11-profil-leck): neun Stationen der Sitzung blieben an jedem Kopf UNGEMESSEN.
-    const boot = { serie: SERIE || null, profil: profil || browser.profil, serieNeu, ladungen: 0 };
+    boot.profil = profil || browser.profil;
     await adapterZeile(browser);
-    const page = await browser.newPage();
+    page = await browser.newPage();
     // DER BROWSER TRÄGT GENAU DIE EINE SEITE DER WERKBANK (4.12., `start --serie meister3`: Chrome stellte aus dem gehaltenen Profil die
     // Sitzung des alten Laufs wieder her — eine zweite Welt-Seite neben der neuen, zwei Welten auf EINER GPU): die Wurzel ist das
     // Profil (`serieOhneWiederkehr` vor dem Start: sauber beendet, Start ohne Wiederherstellung); was dennoch neben der Seite der
@@ -884,15 +922,9 @@ async function starte() {
     }
     // DER ABBRUCH DER SEITE (welt-boot `seitenAbbruch`, w18-mensch-deckel): angelegt, solange die Seite ruht; der Leser ist der Rufer,
     // der vor seiner Antwort stirbt (`x-rufer`, unten) — die Zeile `[abbruch]` im Log nennt ihn
-    const abbrechen = await seitenAbbruch(page);
-    const loopAus = () => page.evaluate("__loop()"); // die Welt steht zwischen den Befehlen
-    // ein Seiten-Werkzeug beim Namen (`window[name](k)`)
-    const seite = (name, k) => page.evaluate((n, k) => window[n](k), name, k);
+    abbrechen = await seitenAbbruch(page);
+    kopfCdp = await page.createCDPSession();
     if (!ECHT) await page.setViewport(START_FENSTER);
-    const spur = { an: null }; // DIE BELEGUNG: der Lauf ruft die Spur vor seinem ersten gemessenen Takt an (`/lauf`)
-    let wirt = null; // DIE WIRT-WACHE zwischen `/wirt` nimm und gib: { heapVor } — solange trägt jeder `/eval` die Marke
-    const totArbeit = new Set(); // die Arbeit jedes tragenden Rufers, bis sie in der Seite endet (unten, `x-rufer`; ihr Leser: `/wirt` gib)
-    const TOT_ENDE_MS = 30000; // so lange wartet die Wache auf sie: ein Bild oder ein Schlaf weit, ein synchroner Schritt bis zum Abbruch (≤ 11 s)
     await page.exposeFunction("__spurAn", () => spur.an && spur.an());
     await page.evaluateOnNewDocument(WARTEN_SEITE); // die Seiten-Werkzeuge jeder Seite (`r`, sleep, das Warten), wie welt-boot
     await page.evaluateOnNewDocument(FALTE_INSTALL);
@@ -916,15 +948,6 @@ async function starte() {
     // DIE GPU-FEHLER-LINSE (V-D7): jede WebGPU-Validierung mit Pass und Objekt beim Namen (scripts/lib/gpu-fehler.cjs).
     if (GPU_FEHLER) await page.evaluateOnNewDocument(GPU_FEHLER_INSTALL);
     if (START_ORT) await ortZug(page, START_ORT);
-    const fehler = [];
-    const zerstoert = { n: 0 };
-    // DIE TAUSCHE SEIT DEM LADEN DER SEITE (omen-c, der Leser an der stehenden Welt): jeder Tausch der Tür mit Autor, Datei und der
-    // Prüfsumme der Fassung, die die Seite las (`tauschMerken`) — `/akt` nennt je Eintrag, ob sie am Kopf gebucht ist. Ein neues
-    // Dokument (`load`) beginnt die Liste neu; eine Datei der Welt, die der Baum beim Laden ungebucht trug, steht als Autor „laden“
-    const tauschSeitLaden = [];
-    // DER KOPF DER WELT (die Folge vergleicht Welt ↔ Linie, nie Baum ↔ Linie): beim Laden der Kopf des Baums, nach jedem ganzen
-    // Schritt der Folge der Kopf, den sie brachte (`/weltkopf`); `/akt` und `werkbank karte` nennen ihn
-    const welt = { kopf: null };
     page.on("load", () => {
         tauschSeitLaden.splice(0);
         welt.kopf = gitRuf("rev-parse", "HEAD").stdout.trim() || null;
@@ -943,18 +966,20 @@ async function starte() {
             }
         });
     });
-    // Der Zeuge des vollen Stempel-Pools (r184 warnt nur EINMAL je Seite — warnOnce): die Zahl zählt
-    // `__stempelWache` (scripts/lib/zerlege-linse.cjs), die Warnung belegt, dass es geschah.
-    const stempelWarnung = { n: 0 };
     page.on("pageerror", (e) => fehler.push(fehlerText(e).split("\n")[0]));
-    // Der Tod der Seite beim NAMEN: jedes Ende (Absturz, Schließen, Navigation) landet mit Uhrzeit im Werkbank-Log.
-    const tod = (was) => console.log(`[seite] ${new Date().toISOString()} ${was}`);
-    page.on("error", (e) => tod("ABSTURZ " + (fehlerText(e))));
+    const diese = page;
+    const dieser = browser;
+    page.on("error", (e) => tod("ABSTURZ " + fehlerText(e)));
     page.on("close", () => tod("GESCHLOSSEN"));
     page.on("framenavigated", (f) => {
-        if (f === page.mainFrame()) tod("navigiert " + f.url());
+        if (f === diese.mainFrame()) tod("navigiert " + f.url());
     });
-    browser.on("disconnected", () => tod("Browser getrennt"));
+    // DER TOD RUFT DIE HEILUNG (`heilen`): der Riss des Browsers kommt an jedem Tod an — die Wache des Starters (welt-boot
+    // `todesWache`) schließt ihn nach dem Absturz der Seite, ein Abschuss von außen trennt ihn selbst; nur der eigene, der jetzt trägt
+    browser.on("disconnected", () => {
+        tod("Browser getrennt");
+        if (dieser === browser && heil.bereit && !heil.ende) void heilen(dieser.todGrund ? `ABSTURZ der Seite: ${dieser.todGrund}` : "der Browser riss ohne Abbau (der Prozess ist fort)", { browser: true });
+    });
     // WebGPU-Validierung meldet sich nur als Konsolen-Fehler (kein pageerror) — die Wahrheit über schwarze Bilder.
     page.on("console", (m) => {
         if (/Destroyed texture|Destroyed buffer/.test(m.text())) zerstoert.n++;
@@ -963,6 +988,11 @@ async function starte() {
             fehler.push(("[konsole] " + m.text()).split("\n").slice(0, 3).join(" | ").slice(0, 400));
         if (fehler.length > 200) fehler.splice(0, fehler.length - 200);
     });
+    };
+    await geburt();
+    const loopAus = () => page.evaluate("__loop()"); // die Welt steht zwischen den Befehlen
+    // ein Seiten-Werkzeug beim Namen (`window[name](k)`)
+    const seite = (name, k) => page.evaluate((n, k) => window[n](k), name, k);
     const lade = async (nav) => {
         boot.ladungen++;
         const basis = ECHT ? ECHT_SEITE : `http://127.0.0.1:${SEITEN_PORT}`;
@@ -2453,7 +2483,7 @@ async function starte() {
     // Versprechen in der Seite, das nie endet; zwei Macher standen dahinter, die Welt brauchte den Neustart. Der Umzug bleibt ausgenommen
     const [VERWAIST_WEG, VERWAIST_MS] = [/^\/(bild|tausch|eval)\b/, 4000];
     // die Wege, die die Welt umziehen: ihr Rufer bricht sie nie ab (unten, DER UMZUG LÄUFT ZU ENDE)
-    const UMZUG_WEG = /^\/(umstellen|reload)\b/;
+    const UMZUG_WEG = /^\/(umstellen|reload|heilen)\b/; // die Heilung (`heilen`) ist ein Umzug: sie läuft zu Ende, laut je TUER_HALT_MS
     // ein Tausch merkt sich die Fassung, die der Server der Seite JETZT trägt (git-Prüfsumme, Zeilenenden wie der Baum), und den Kopf;
     // ein Griff, der nicht liest, bleibt ohne Prüfsumme — ungebucht (fail-closed)
     const tauschMerken = async (akt, dateien) => {
@@ -2588,6 +2618,105 @@ async function starte() {
         else if (tuer.reihe.includes(a)) (tuer.reihe.splice(tuer.reihe.indexOf(a), 1), a.los(false));
         tuerWeiter();
     };
+    // DER SPEICHER DER SEITE AM ENDE JEDES AKTS (fluss 3, 4.12.: die Meister-Welt starb 20:37 am V8-OOM „young object promotion failed“ in
+    // einem Isolat von 137 MB, bei 17,7 GB freiem Commit des Systems — das Abbild, Parameter der Ausnahme 0xe0000008: Größe 0 · Grenze
+    // 63,0 GB · frei 17,7 GB, partition_alloc oom.cc): die Grenze ist der Käfig der Zeiger, EIN Käfig von 4 GiB für ALLE Isolate einer
+    // Seite — Haupt-Faden und jeder Faden (V8 docs heap/pointer-compression: „a single cage shared across all isolates in a process“).
+    // Gelesen je Akt, ohne Mess-Lauf: der belegte Heap (`totalSize`, CDP Runtime.getHeapUsage) der Seite und jedes ihrer Fäden, die
+    // Grenze der Seite (`performance.memory.jsHeapSizeLimit`, gedeckelt am Käfig), der Ort des Spielers (der Ort der Heilung) und die
+    // Sprossen, die jetzt ROT stehen (das Gedächtnis des fremden Rots, `/probe`). Ein Faden, der binnen SPEICHER.fristMs nicht antwortet
+    // (er rechnet), zählt als still — nie wartet die Tür auf ihn
+    const SPEICHER = Object.freeze({ kaefigMb: 4096, rotAnteil: 0.75, fristMs: 400 });
+    const speicher = { mb: null, je: new Map(), grenzeMb: null };
+    const sprossenRot = new Map(); // je Sprosse der letzte Augenblick, an dem die Welt sie ROT trug (`speicherLesen`, `/probe`)
+    const speicherLesen = async () => {
+        const frist = (p) => Promise.race([p.catch(() => null), sleep(SPEICHER.fristMs).then(() => null)]);
+        const mb = (h) => (h ? h.totalSize / 1048576 : 0);
+        const [kopf, w] = await Promise.all([
+            frist(kopfCdp.send("Runtime.getHeapUsage")),
+            frist(page.evaluate(() => {
+                const p = window.st && st.playerMesh && st.playerMesh.position;
+                const rot = [...((window.r && r._sprossenStand) || new Map())].filter(([, s]) => s && !s.schweigt && s.rot && s.rot.length).map(([id]) => id); // prettier-ignore
+                return { ort: p && Number.isFinite(p.x) ? [Math.round(p.x), Math.round(p.z)] : null, grenze: performance.memory ? performance.memory.jsHeapSizeLimit : null, rot }; // prettier-ignore
+            })),
+        ]);
+        if (!kopf) return null;
+        const faeden = await Promise.all(page.workers().map((f) => frist(f.client.send("Runtime.getHeapUsage"))));
+        if (w && w.ort) heil.ort = w.ort;
+        if (w) for (const id of w.rot) sprossenRot.set(id, Date.now());
+        const grenze = Math.min(SPEICHER.kaefigMb, w && w.grenze ? w.grenze / 1048576 : SPEICHER.kaefigMb);
+        return { mb: mb(kopf) + faeden.reduce((s, h) => s + mb(h), 0), seite: mb(kopf), faeden: faeden.length, still: faeden.filter((h) => !h).length, grenze }; // prettier-ignore
+    };
+    // die Zeile des Akts und sein Urteil: das Delta gegen den Akt davor, je Autor · Befehl summiert (`/akt` nennt die größten — der Täter
+    // des Wachstums beim Namen); über der Schwelle (SPEICHER.rotAnteil des Käfigs: das letzte Viertel trägt den Zuwachs eines Akts und die
+    // Evakuierung des Mark-Compact, an der die Seite starb) ROT mit Autor und Befehl — die Werkbank lädt die Welt am Ort neu, BEVOR sie stirbt
+    const speicherZeile = async (akt) => {
+        const s = await speicherLesen().catch(() => null);
+        if (!s) return "";
+        const d = speicher.mb == null ? 0 : s.mb - speicher.mb;
+        speicher.mb = s.mb;
+        speicher.grenzeMb = s.grenze;
+        const k = `${akt.autor} · ${akt.was.split(" ")[0]}`;
+        const j = speicher.je.get(k) || { mb: 0, n: 0 };
+        speicher.je.set(k, { mb: j.mb + d, n: j.n + 1 });
+        const zeile = ` · Speicher ${Math.round(s.mb)} MB (${d >= 0 ? "+" : ""}${Math.round(d)}) in ${s.faeden + 1} Isolaten (Seite ${Math.round(s.seite)}${s.still ? `, ${s.still} Fäden still` : ""}) von ${Math.round(s.grenze)}`; // prettier-ignore
+        if (s.mb >= SPEICHER.rotAnteil * s.grenze && akt.weg !== "/heilen") {
+            const text = `SPEICHER ROT: Akt ${akt.nr} (${akt.autor} · ${akt.was}) hob die Seite auf ${Math.round(s.mb)} MB (${d >= 0 ? "+" : ""}${Math.round(d)}) von ${Math.round(s.grenze)} — über ${Math.round(SPEICHER.rotAnteil * 100)} % des Käfigs; die Werkbank lädt die Welt am Ort neu, bevor sie stirbt`; // prettier-ignore
+            tod(text);
+            void heilen(text, { browser: false });
+        }
+        return zeile;
+    };
+    // DIE HEILUNG (fluss 3): stirbt die Seite (der Browser riss) oder steht ihr Speicher ROT, bringt die Werkbank die Welt SELBST zurück —
+    // als Akt der Tür vor jedem Wartenden (der Haltende fällt an der toten Seite von selbst): ein neuer Browser am selben Profil (nach dem
+    // Tod) oder die Seite neu (vor ihm), dann der Ort des Spielers (`heil.ort`, am Ende jedes Akts gelesen) und die lebende Bühne. Solange
+    // sie läuft, antwortet jeder freie Ruf „DIE WELT HEILT seit n s“ (die Folge liest es, `/akt` trägt `heilt`), jeder Akt wartet in der
+    // Reihe; das Ende steht im Log, in `seite-<Port>.log` und als Streifen über der neuen Seite. Fällt die Geburt, versucht sie es
+    // nach HEIL_PAUSE_MS neu, dreimal — dann steht die Welt laut tot (`heil.tot`), nie still
+    const HEIL_PAUSE_MS = 10000;
+    async function heilen(grund, { browser: neu = false } = {}, versuch = 1) {
+        if (heil.an || heil.ende) return;
+        const t0 = Date.now();
+        heil.an = { grund, seit: t0, n: ++heil.n, neu };
+        tod(`HEILUNG ${heil.n}${versuch > 1 ? ` (Versuch ${versuch})` : ""}: ${grund} — die Werkbank bringt die Welt am Ort zurück`);
+        const akt = { nr: ++tuer.nr, autor: "werkbank", was: "heilen", weg: "/heilen", id: "", ankunft: t0, art: "aendert" };
+        const drin = new Promise((ja) => (akt.los = ja));
+        tuer.reihe.unshift(akt);
+        tuerWeiter();
+        await drin;
+        const ort = heil.ort;
+        let fiel = null;
+        try {
+            if (neu) {
+                await browser.close().catch(() => {});
+                if (SERIE) serieOhneWiederkehr(profil);
+                await geburt();
+                stichCdp = null;
+                wirt = null;
+            }
+            await lade();
+            await loopAus();
+            const fern = ort && (await page.evaluate(([x, z]) => Math.hypot(st.playerMesh.position.x - x, st.playerMesh.position.z - z) > r._voxelChunkConfig(0).span, ort)); // prettier-ignore
+            if (fern) await umstellen(ort[0], ort[1], { ort: `${ort[0]} ${ort[1]}`, dorfZug: true });
+            if (welt.lebt) await page.evaluate(() => (window.__buehneAus && __buehneAus(), __loop(true)));
+            speicher.mb = null;
+            const text = `DIE WELT HEILTE nach ${((Date.now() - t0) / 1000).toFixed(0)} s: ${grund} — ${neu ? "Browser und Seite" : "die Seite"} neu, der Spieler am Ort ${ort ? ort.join(" ") : "des Starts"} (Heilung ${heil.n})`; // prettier-ignore
+            tod(text);
+            await page.evaluate((t) => (r._bruchMelden(t), r._kernBanner("heil-banner", t)), text).catch(() => {});
+            const diese = page;
+            setTimeout(() => diese === page && page.evaluate(() => r._kernBanner("heil-banner", null)).catch(() => {}), 120000).unref();
+        } catch (e) {
+            fiel = fehlerText(e).split("\n")[0];
+            tod(`HEILUNG ${heil.n} FIEL nach ${((Date.now() - t0) / 1000).toFixed(0)} s: ${fiel}`);
+        } finally {
+            heil.an = null;
+            tuerAus(akt);
+        }
+        if (!fiel) return (heil.tot = null);
+        if (versuch >= 3) return void tod((heil.tot = `DIE WELT IST TOT: drei Heilungen fielen (zuletzt ${fiel}) — die Werkbank braucht die Hand`)); // prettier-ignore
+        setTimeout(() => void heilen(grund, { browser: true }, versuch + 1), HEIL_PAUSE_MS).unref();
+    }
+    heil.bereit = true;
     const steuer = http.createServer((req, res) => {
         let d = "";
         req.on("data", (c) => (d += c));
@@ -2603,7 +2732,13 @@ async function starte() {
                 b = d ? JSON.parse(d) : {};
             } catch {}
             const t0 = Date.now();
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut }); // prettier-ignore
+            // DIE HEILUNG UND DER SPEICHER IN `/akt` (fluss 3): `heilt` (Grund, seit), `tot` (drei Heilungen fielen), der Speicher der Seite und je
+            // Autor · Befehl, was seine Akte am Speicher ließen (die größten zuerst — der Täter des Wachstums beim Namen)
+            const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten`) }); // prettier-ignore
+            const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || null, speicher: speicherBild() }); // prettier-ignore
+            // ein freier Ruf an die Seite, während sie neu entsteht (oder tot steht), fällt laut mit dem Grund — nie ein Wurf der toten Seite
+            if ((heil.an || heil.tot) && req.url !== "/stop" && TUER_FREI.has(req.url)) return send({ fehler: heil.an ? `DIE WELT HEILT seit ${heiltBild().seitS} s — ${heil.an.grund}` : heil.tot, heilt: heiltBild() }); // prettier-ignore
             if (req.url === "/weltkopf") {
                 // `lebt`: die Folge sagt, die Welt LEBT zwischen den Akten (`folge --lebt`) — jeder Akt gibt am Ende seine Bühne zurück
                 if (typeof b.lebt === "boolean") {
@@ -3335,7 +3470,12 @@ async function starte() {
                         // GRÜN → ROT kippt, ist ROT und tauscht zurück; sonst BLEIBT der Tausch, gemerkt mit der Fassung des Schubs (die
                         // Folge erkennt sie am Blob und tauscht nicht noch einmal)
                         if (b.bleibt) {
-                            aus.rot = [...stimmeNeu(vor, aus.nachher), ...sprossenWechsel(vor.sprossen, aus.nachher.sprossen).filter((z) => /: GRÜN → ROT/.test(z))]; // prettier-ignore
+                            // DAS FREMDE ROT HÄLT NICHT (fluss 3, 4.12.: „auge 7“ hielt dreimal an mensch.nahrung.erdbau S3 — ein Rot, das in der
+                            // lebenden Welt schon vor seinem Kopf stand, an keinem seiner Bücher): ein Kipp GRÜN → ROT hält nur, wenn der Kopf
+                            // die Leiter trägt oder die Welt die Sprosse vor dem Akt nie ROT trug (`sprossenRot`); sonst steht er als FREMD
+                            const k = probeKipp(sprossenWechsel(vor.sprossen, aus.nachher.sprossen), new Set(b.leitern || urteilLeitern(Object.values(texte))), sprossenRot, akt.seit); // prettier-ignore
+                            aus.fremd = k.fremd;
+                            aus.rot = [...stimmeNeu(vor, aus.nachher), ...k.eigen];
                             if (!aus.rot.length) {
                                 for (const d of Object.keys(texte)) tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei: d, seit: Date.now(), kopf: String(b.bleibt), blob: gitBlob(d, Buffer.from(texte[d])), amKopf: "" }); // prettier-ignore
                                 hin.splice(0);
@@ -4291,6 +4431,7 @@ async function starte() {
                     return send({ neu: true });
                 }
                 if (req.url === "/stop") {
+                    heil.ende = true; // ein gewollter Tod heilt nie
                     send({ stop: true });
                     // Ports SOFORT frei geben (sonst fände ein Neustart :4489 noch belegt).
                     seiten.close();
@@ -4333,7 +4474,8 @@ async function starte() {
                     // „Zeit 12:00“, die Uhr floss nicht): wer die Welt umzieht, gibt sie lebend zurück
                     if (welt.lebt && !akt.verwaist)
                         await page.evaluate(() => (window.__buehneAus && __buehneAus(), __loop(true))).catch(() => {});
-                    console.log(`[tür] Akt ${akt.nr} endet nach ${((Date.now() - akt.seit) / 1000).toFixed(1)} s${lauf.tot ? " (der Rufer ging mitten im Akt)" : ""}`);
+                    const sz = await speicherZeile(akt);
+                    console.log(`[tür] Akt ${akt.nr} endet nach ${((Date.now() - akt.seit) / 1000).toFixed(1)} s${lauf.tot ? " (der Rufer ging mitten im Akt)" : ""}${sz}`); // prettier-ignore
                     tuerAus(akt);
                 }
             }
@@ -5388,7 +5530,11 @@ async function schubBefehl(was, gegen) {
     // DIE FRISCHE KOPIE ZUERST (Figma, „How Figma's multiplayer technology works“: nach der Trennung lädt der Client eine frische Kopie und
     // legt die eigenen Änderungen obenauf; Unreal Multi-User lässt einen Client mit anderem Stand nicht in die Sitzung): trägt die Welt
     // Köpfe der Linie, die dein Kopf nicht trägt, tauschte die Probe deine ältere Fassung über ihre — der Schub fällt mit ihrer Zahl
-    const welt = (await rufe("/akt").catch(() => ({}))).welt;
+    const tuerJetzt = await rufe("/akt").catch(() => ({}));
+    const welt = tuerJetzt.welt;
+    // DIE WELT HEILT (fluss 3, `heilen` der Werkbank): der Schub wartet in der Tür hinter der Heilung, laut — nie ein Abweisen
+    if (tuerJetzt.tot) return ohne(`SCHUB ${k8}: ${tuerJetzt.tot} — der Schub geht, die Folge urteilt`);
+    if (tuerJetzt.heilt) console.log(`SCHUB ${k8}: die Welt heilt seit ${tuerJetzt.heilt.seitS} s (${String(tuerJetzt.heilt.grund).slice(0, 160)}) — der Schub wartet in der Tür, bis sie wieder steht`); // prettier-ignore
     if (welt && gitRuf("cat-file", "-e", `${welt}^{commit}`).status !== 0) gitRuf("fetch", "-q", "origin", "welt");
     const fehlen = welt && gitRuf("cat-file", "-e", `${welt}^{commit}`).status === 0 ? +gitText("rev-list", "--count", "--no-merges", `${L}..${welt}`) : 0; // prettier-ignore
     if (fehlen) {
@@ -5397,7 +5543,9 @@ async function schubBefehl(was, gegen) {
         return;
     }
     const t0 = Date.now();
-    const o = await rufe("/probe", { texte, baum: path.basename(root), bleibt: L }).catch((e) => ohne(`SCHUB ${k8}: die Welt :${PORT} antwortet nicht (${e.message}) — der Schub geht, die Folge urteilt`)); // prettier-ignore
+    // die Leitern, die der Diff des Kopfs nennt (nur seine geänderten Zeilen — ein Buch trägt die Sprossen vieler Leitern)
+    const diffLeitern = [...urteilLeitern(gitText("diff", "-U0", `${R}...${L}`, "--", ...buecher).split("\n").filter((z) => /^[+-]/.test(z)))];
+    const o = await rufe("/probe", { texte, baum: path.basename(root), bleibt: L, leitern: diffLeitern }).catch((e) => ohne(`SCHUB ${k8}: die Welt :${PORT} antwortet nicht (${e.message}) — der Schub geht, die Folge urteilt`)); // prettier-ignore
     const v = o.vorher || {};
     const n = o.nachher || null;
     if (o.fehler && /tauscht nicht heiß|lädt kalt/.test(o.fehler)) return ohne(`SCHUB ${k8}: ${o.fehler} — die Welt urteilt nach dem Neu-Laden der Folge`);
@@ -5408,6 +5556,7 @@ async function schubBefehl(was, gegen) {
     for (const z of n ? sprossenWechsel(v.sprossen || [], n.sprossen || []) : []) if (leitern.has(z.replace(/^SPROSSE (\S+) S\d+:.*$/, "$1")) || /: GRÜN → ROT/.test(z)) console.log("  " + z); // prettier-ignore
     const gesetz = n ? urteilGesetz(n.sprossen || [], leitern) : [];
     for (const g of gesetz) console.log(`  GESETZ ${g.id} ${g.urteil}${g.wort ? ": " + g.wort : ""}`);
+    for (const z of o.fremd || []) console.log(`  FREMD (hält nicht): ${z}`);
     if (leitern.size && !gesetz.length) console.log(`  GESETZ: ${[...leitern].join(", ")} sprach in dieser Welt nicht (kein Fall an ihrem Ort)`);
     if (o.fehler || (o.rot && o.rot.length) || o.rueckRot) {
         for (const r of [o.fehler, ...(o.rot || []), o.rueckRot].filter(Boolean)) console.log(`  ROT: ${r}`);
@@ -6091,6 +6240,12 @@ async function folgeBefehl() {
         const sz = [];
         for (const g of ["das Fenster brach: Akt 12 form · probe · Akt 13 folge · eval", "das Fenster brach: Akt 99 auge · bild", "kein Bild in den letzten 5 s (der Loop steht)", "das Fenster brach: Akt 7 folge · eval"]) standSag(() => "00:00", "preis-selbst", g, (z) => sz.push(z)); // prettier-ignore
         if (sz.length !== 3) f.push(`standSag: ${sz.length} Zeilen statt 3 (derselbe Grund mit anderen Akten steht einmal) — ${sz.join(" | ")}`);
+        // das fremde Rot hält nicht (`probeKipp`): erdbau stand 60 s vor dem Akt ROT und der Diff nennt die Leiter nicht → fremd; flur kippt
+        // neu (nie ROT gesehen) → eigen; dieselbe Leiter im Diff → eigen; ein Rot älter als das Fenster → eigen
+        const kz = ["SPROSSE mensch.nahrung.erdbau S3: GRÜN → ROT (terrassen_ueber_schwelle_pct)", "SPROSSE mensch.nahrung.flur S2: GRÜN → ROT (deckung)", "SPROSSE leben.tiere.arten S1: ROT (a) → ROT (b)"]; // prettier-ignore
+        const kg = new Map([["mensch.nahrung.erdbau S3", 940000]]);
+        const k1 = probeKipp(kz, new Set(), kg, 1000000, 1000000), k2 = probeKipp(kz, new Set(["mensch.nahrung.erdbau"]), kg, 1000000, 1000000), k3 = probeKipp(kz, new Set(), kg, 1700000, 1700000); // prettier-ignore
+        if (k1.eigen.length !== 1 || !/flur/.test(k1.eigen[0]) || k1.fremd.length !== 1 || !/vor 60 s/.test(k1.fremd[0]) || k2.eigen.length !== 2 || k3.eigen.length !== 2) f.push(`probeKipp: ${JSON.stringify([k1, k2.eigen.length, k3.eigen.length])}`); // prettier-ignore
         return selbsttestEnde(f, "das Urteil der Folge: die Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke) nennt den Sprung, die Bildzeit nur mit ihr oder über dem Doppelten, die Mitlast steht beim Namen und urteilt nie; der Plan der Folge: das Buch eines Kerns tauscht heiß (zwei Dateien eines Kerns EIN Tausch), ein Buch des Stamms tauscht heiß (sein Gesetz neu, sein Zustand bleibt), eine Seite (index.html) lädt neu, Werkzeug · Soll · Blätter berühren die Welt nicht; die Probe der Landung trägt an jeder git-Fassung (Vorlauf ohne Probe, Dreiweg im Wegwerf-Index, Konflikt beim Pfad, ein Wurf von git als Werkzeug-Fehler)");
     }
     const takt = Math.max(10, Number(opt("--takt", 60))) * 1000;
@@ -6530,6 +6685,22 @@ function sprossenWechsel(vor, nach) {
         if (alt === rot) continue;
         const w = (r) => (r === undefined ? "ohne Zeile" : /^STILL: /.test(r || "") ? r : r ? `ROT (${r})` : "GRÜN");
         aus.push(`SPROSSE ${id}: ${w(alt)} → ${w(rot)}`);
+    }
+    return aus;
+}
+// DER KIPP DES KOPFS ODER DER WELT (rein; `/probe` mit `bleibt`): aus den Zeilen von `sprossenWechsel` die Kippe GRÜN → ROT — `eigen`,
+// wenn der Diff des Kopfs die Leiter nennt (`leitern`: ein `_sprosse("…")` in seinen geänderten Zeilen — ein Buch trägt die Sprossen
+// vieler Leitern) oder die Welt die Sprosse in FREMD_FENSTER_MS vor `seit` nie ROT trug (`rotGesehen`: Sprosse → Augenblick), sonst
+// `fremd` mit dem Abstand, seit die Welt sie zuletzt ROT trug
+const FREMD_FENSTER_MS = 600000; // so lange gilt ein Rot der lebenden Welt als stehend (die Folge liest sie je 15 s)
+function probeKipp(zeilen, leitern, rotGesehen, seit, jetzt = Date.now()) {
+    const aus = { eigen: [], fremd: [] };
+    for (const z of zeilen) {
+        if (!/: GRÜN → ROT/.test(z)) continue;
+        const id = z.replace(/^SPROSSE (.+?): .*$/, "$1");
+        const zuletzt = rotGesehen.get(id);
+        if (leitern.has(id.replace(/ S\d+$/, "")) || zuletzt == null || zuletzt >= seit || seit - zuletzt > FREMD_FENSTER_MS) aus.eigen.push(z);
+        else aus.fremd.push(`${z} — die Welt trug sie ROT vor deinem Kopf (zuletzt vor ${Math.round((jetzt - zuletzt) / 1000)} s), dein Kopf trägt die Leiter nicht`); // prettier-ignore
     }
     return aus;
 }
