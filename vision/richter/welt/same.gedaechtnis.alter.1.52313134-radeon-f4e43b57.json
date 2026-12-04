@@ -1,0 +1,70 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "523131344bfdfde9fd8cd0a052e9ef67c853db49",
+ "gelandet": false,
+ "datum": "2026-12-04T19:29:20.020Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "fraenkisch",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.02,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "fraenkisch",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.02 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort fraenkisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3) · Akt 319 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 1056, spiegel 23, blende 27, zeichnung 1, spielZeit 1970 s)",
+  "fenster": {
+   "bild_p95_ms": 122.1,
+   "bild_max_ms": 7262.36,
+   "bilder": 479,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 1056, spiegel 23, blende 27, zeichnung 1, spielZeit 1970 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 1056, spiegel 23, blende 27, zeichnung 1, spielZeit 1970 s)",
+    "Akt 358 wetter · eval",
+    "Akt 357 auge · eval",
+    "Akt 356 flur · eval",
+    "Akt 355 tag · probe",
+    "Akt 354 wetter · probe",
+    "Akt 353 auge · eval",
+    "Akt 352 flur · bild",
+    "Akt 351 flur · methode _ackerKoerperTakt",
+    "Akt 350 wetter · eval",
+    "Akt 349 flur · methode _ackerBlick",
+    "Akt 348 tag · probe"
+   ],
+   "vram_mb": 162.1,
+   "heap_mb": 676.9
+  }
+ }
+}
