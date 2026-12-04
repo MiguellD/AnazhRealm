@@ -3096,7 +3096,10 @@ hauptLauf(async () => {
         const klasseVon = (pl) => (KL ? KL[pl.staedtisch ? KL.stadt : KL.dorf] : null);
         const sSoll = (pl, rd) => {
             const w = 2 * wegRandSoll(pl, rd);
-            return KL ? FC.lichtFlaecheM2(datumVon(FC.leuchteDesPlans(pl).sorte), pl.staedtisch ? KL.stadt : KL.dorf, trittR, trittR + w) / w : NaN;
+            // die Sorte, die an der Mitte des Wegs brennt (`lichtSorte`: im Ring des Stroms die Glühlampe), sonst die des Plans; an der
+            // offenen Gasflamme gilt die Norm nicht (fachwerk `lichtNormGilt`): der Abstand nur aus Ē
+            const so = rd.lichtSorte || FC.leuchteDesPlans(pl).sorte;
+            return KL ? FC.lichtFlaecheM2(datumVon(so), pl.staedtisch ? KL.stadt : KL.dorf, trittR, trittR + w, !FC.lichtNormGilt(so)) / w : NaN;
         };
         const lux = (L, x, z) => {
             let e = 0;
@@ -3180,6 +3183,7 @@ hauptLauf(async () => {
             const dunkel = [];
             let gasse = 0;
             let ohneWeite = 0;
+            const offen = [];
             const K = klasseVon(pl);
             const nachts = L.filter(brennt);
             // DIE LEUCHTE DER ZEIT (haus-technik-1, fachwerk `leuchteDesPlans`): die Klasse gilt nur, wo der Stand Gas oder Strom
@@ -3191,6 +3195,9 @@ hauptLauf(async () => {
             (pl.roads || []).forEach((rd, ri) => {
                 const s = sSoll(pl, rd);
                 if (!(s > 0) || !(Math.abs(rd.licht - s) <= 1e-9 * s)) return void ohneWeite++;
+                // der Weg, den die Leuchte nach der Norm nicht trägt (fachwerk `lichtOffen` samt `lichtSorte`: Abstand < 2 m oder < Freiraum):
+                // OFFEN beim Namen, kein Meter schuldet E_min; der Weg der Gas-Epoche (OFFEN ohne Norm) misst wie bis hier
+                if (rd.lichtOffen && rd.lichtSorte) return void offen.push(ri);
                 for (let u = 0; u <= (rd.len || 0); u += 1) {
                     const m = wegPunkt(rd, u);
                     const e = lux(nachts, m.x, m.z);
@@ -3240,6 +3247,7 @@ hauptLauf(async () => {
                 ueber,
                 maxD: weiteste[2],
                 ohneWeite,
+                offen: offen.length,
                 wo: weiteste[0] === null ? "-" : `Weg ${weiteste[0]} bei ${weiteste[1]} m, E_min ${weiteste[3]} lx`,
                 wand: Math.round(wand * 100) / 100,
                 weg: Math.round(weg * 100) / 100,
@@ -3257,6 +3265,7 @@ hauptLauf(async () => {
         let lAlle = 0;
         let gasseAlle = 0;
         let dunkelAlle = 0;
+        let offenAlle = 0;
         for (const [seed, nH] of [
             [7, 12],
             [12345, 6],
@@ -3281,6 +3290,7 @@ hauptLauf(async () => {
                 lAlle += d.n;
                 gasseAlle += d.gasse;
                 dunkelAlle += d.ueber;
+                offenAlle += d.offen;
                 if (!d.ok)
                     lichtFehl.push(
                         `${seed}/${nH}/${epoche || "-"}: ${d.ueber}/${d.gasse} Meter der Gasse unter E_min ihrer Klasse (der dunkelste ${d.maxD} lx, ${d.wo}), ${d.ohneWeite} Wege ohne den Abstand des Gesetzes, der nächste Mast ${d.wand} m vor einer Wand (Soll ≥ ${wandSoll.toFixed(2)} m) und ${d.weg} m neben dem Wegrand (Soll ≥ ${trittR} m), Wandlaternen an der Wand ${d.haengt}/${d.nWand}, ${d.fremdeSorte} Laternen nicht in der Sorte ihres Stands`
@@ -3412,7 +3422,7 @@ hauptLauf(async () => {
         const eMittel = alleDs.length ? alleDs.reduce((a, b) => a + b, 0) / alleDs.length : 0;
         if (!FC.LICHT_KLASSE) lichtFehl.push("der Kern trägt keine LICHT_KLASSE (der Abstand je Weg)");
         console.log(
-            `  DORF-LICHT je Meter (gewartet): dunkle Gasse ${dunkelAlle}/${gasseAlle} Meter unter E_min · alle Meter Ē ${eMittel.toFixed(2)} lx · p10 ${mq(0.1).toFixed(2)} · Median ${mq(0.5).toFixed(2)} lx · Laternen ${lAlle} (Wand ${wandAlle})`
+            `  DORF-LICHT je Meter (gewartet): dunkle Gasse ${dunkelAlle}/${gasseAlle} Meter unter E_min · alle Meter Ē ${eMittel.toFixed(2)} lx · p10 ${mq(0.1).toFixed(2)} · Median ${mq(0.5).toFixed(2)} lx · Laternen ${lAlle} (Wand ${wandAlle}) · Wege OFFEN (die Leuchte trägt die Breite nicht) ${offenAlle}`
         );
         check(
             `DAS DORF-LICHT je Meter: jeder Meter der Gasse (Kern-Wand ≤ ${wandSoll.toFixed(2)} m) trägt gewartet ≥ E_min der Klasse seines Orts (EN 13201-2: Stadt P2 2 lx, Dorf P5 0,6 lx) von den Quellen, die nachts brennen, jeder Weg den Abstand des Gesetzes (s = Φ · U · MF ÷ (Ē · w)); der Mast vor der Wand und mit dem Fuß neben dem Weg, die Wandlaterne an der Wand (${lichtN} Pläne, ${gasseAlle} Meter Gasse)`,
