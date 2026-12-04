@@ -3484,8 +3484,9 @@ AnazhRealm.KIND_CHARAKTER = Object.freeze({
 });
 
 // FELD-CHARAKTER: jede Welt-Stimme hat ihre eigene Frequenz (lebendig λ200, dichte λ340, glut λ520, magie λ160 m) und der
-// Domain-Warp verschiebt die Lage vor dem Lesen — die Zahlen sind Kern (gelaende-core `WELT_FELD`, die Formel `weltFeld`).
-AnazhRealm.FIELD_CHARACTER = globalThis.__gelaendeCore.WELT_FELD;
+// Domain-Warp verschiebt die Lage vor dem Lesen — die Zahlen sind Kern (gelaende-core `WELT_FELD`, die Formel `weltFeld`); der
+// Tausch des Gelände-Buchs liest sie neu (`_kernKopie`)
+AnazhRealm.FIELD_CHARACTER = AnazhRealm._kernKopie("gelaende", "FIELD_CHARACTER", (G) => G.WELT_FELD);
 // Die Namen der Aktionen: je Aktion ihr Schlüssel der Sprach-Tafel (`taste.*`, der Leser ruft `_t`) — die Tasten-Liste, die
 // Hilfe und die Ankunfts-Linse lesen dieselbe Zeile.
 AnazhRealm.KEYBINDING_LABELS = Object.freeze({

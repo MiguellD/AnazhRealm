@@ -196,14 +196,7 @@ class AnazhRealm_studio_bruecke {
             this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-neu", { kern: id, grund: T.neuLaden }));
             return { kern: id, neuLaden: T.neuLaden, dateien: [], alt: [] };
         }
-        const ns = AnazhRealm.GESETZ_KERNE[id];
-        if (!ns || !T)
-            throw bruch(
-                "nicht tauschbar — " +
-                    (!ns
-                        ? "kein Kern dieses Namens in GESETZ_KERNE"
-                        : "KERN_TAUSCH nennt nicht, was die Welt aus ihm ableitet")
-            );
+        if (!T) throw bruch("nicht tauschbar — KERN_TAUSCH nennt nicht, was die Welt aus ihm ableitet");
         const leserFehlt = T.produkte.filter((p) => typeof this[p.leser] !== "function");
         if (leserFehlt.length)
             throw bruch("kein Leser für " + leserFehlt.map((p) => p.was + " (" + p.leser + ")").join(", "));
@@ -213,34 +206,59 @@ class AnazhRealm_studio_bruecke {
             if (!r.ok) throw bruch(u + " antwortet " + r.status);
             return r.text();
         };
-        const zeile = JSON.parse(await hole(adresse("cores.manifest.json"))).find(
-            (c) => c && c.id === id && c.ns === ns
-        );
-        if (!zeile) throw bruch("das Kern-Manifest trägt keine Zeile " + id + " mit " + ns);
+        // DIE ZEILE DES MANIFESTS IST DIE EINE QUELLE DES BUCHS — seine Dateien und je Datei ihr Namensraum (fluss 2, 4.12.: bis hier
+        // fragte der Tausch GESETZ_KERNE, den Strom der Gesetz-Pfade; samen, planet und phyto stehen dort nicht, und ihr Tausch am Ort
+        // fiel an „kein Kern dieses Namens in GESETZ_KERNE“ — Meister-Folge 19:52, phyto, die Seite lud ganz neu)
+        const zeile = JSON.parse(await hole(adresse("cores.manifest.json"))).find((c) => c && c.id === id);
+        if (!zeile) throw bruch("das Kern-Manifest trägt keine Zeile " + id);
         const urls = zeile.scripts.map(adresse);
         const texte = [];
         for (const u of urls) texte.push(await hole(u));
-        const alt = globalThis[ns];
+        const buecher = texte.map((t) => AnazhRealm._kernBuchArt(t, zeile.scripts.length === 1 ? zeile.ns : null));
+        const ohneNs = zeile.scripts.filter((d, i) => !buecher[i].ns);
+        if (ohneNs.length)
+            throw bruch("kein Namensraum in " + ohneNs.join(", ") + " (`var __xCore =` oder `root.__xCore =`)");
+        const alt = new Map(buecher.map((b) => [b.ns, globalThis[b.ns]]));
+        const zurueck = () => {
+            for (const [n, a] of alt) globalThis[n] = a;
+        };
+        const plaene = new Map(); // je klassischem Buch (Top-Level-Bindungen statt EINES Namensraums) der Plan seines Umzugs
         try {
-            for (let i = 0; i < urls.length; i++) await AnazhRealm._skriptLaden(texte[i], urls[i]);
+            for (let i = 0; i < urls.length; i++)
+                if (buecher[i].klassisch)
+                    plaene.set(i, await this._klassischPlan(texte[i], urls[i], buecher[i].klassisch, zeile.scripts));
+                else await AnazhRealm._skriptLaden(texte[i], urls[i]);
         } catch (e) {
-            globalThis[ns] = alt;
+            zurueck();
             throw bruch("der neue Text wirft beim Laden — " + ((e && e.message) || e));
         }
-        const neu = globalThis[ns];
+        const neuJe = buecher.map((b, i) => (plaene.has(i) ? plaene.get(i).neu[b.ns] : globalThis[b.ns]));
         // DIE PFLICHT-SCHLÜSSEL KOMMEN VOM STAND VOR DEM ERSTEN TAUSCH (OMEN 4.12.: eine Probe brachte fachwerk mit dem neuen Schlüssel
         // LICHT_TEILUNG_M, der RÜCKtausch scheiterte an „Pflicht-Schlüssel fehlen: LICHT_TEILUNG_M“ und die Welt lud neu — der
         // Kandidat hatte die Pflicht gesetzt): Pflicht ist, was das Buch trug, als die Seite es lud, nie, was ein Tausch dazubrachte.
         // Band: Erlang/OTP release_handler — schlägt die Installation fehl, läuft der alte Stand weiter (erlang.org/doc/system/release_handling)
         const S = this._kernSchluessel || (this._kernSchluessel = {});
-        const pflicht = S[id] || (S[id] = Object.keys(alt));
-        const fehlt = neu && neu !== alt && typeof neu === "object" ? pflicht.filter((k) => !(k in neu)) : null;
-        if (!fehlt || fehlt.length) {
-            globalThis[ns] = alt;
-            throw bruch(
-                !fehlt ? "der Text setzt " + ns + " nicht neu" : "Pflicht-Schlüssel fehlen: " + fehlt.join(", ")
-            );
+        for (let i = 0; i < buecher.length; i++) {
+            const [ns, a, neu] = [buecher[i].ns, alt.get(buecher[i].ns), neuJe[i]];
+            const pflicht = S[ns] || (S[ns] = Object.keys(a || {}));
+            const fehlt = neu && neu !== a && typeof neu === "object" ? pflicht.filter((k) => !(k in neu)) : null;
+            if (!fehlt || fehlt.length) {
+                zurueck();
+                throw bruch(
+                    !fehlt ? "der Text setzt " + ns + " nicht neu" : "Pflicht-Schlüssel fehlen: " + fehlt.join(", ")
+                );
+            }
         }
+        // ZUSTAND, DER NICHT REIST (`_klassischPlan`): die Seite lädt laut neu, beim Namen — nie ein halber Tausch, der alt weiterspielt
+        const nicht = [...plaene.values()].flatMap((p) => p.nicht);
+        if (nicht.length) {
+            zurueck();
+            const grund = "sein Zustand reist nicht — " + nicht.join("; ");
+            this.log("KERN-TAUSCH " + id + ": lädt neu — " + grund, "WARN");
+            this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-neu", { kern: id, grund }));
+            return { kern: id, neuLaden: grund, dateien: [], alt: [] };
+        }
+        for (const p of plaene.values()) AnazhRealm._klassischAnnehmen(p);
         this._kernBanner("kern-tausch-banner", null);
         for (let i = 0; i < urls.length; i++)
             await this._quelleFrage({
@@ -250,21 +268,147 @@ class AnazhRealm_studio_bruecke {
             });
         const f = this._foundry;
         if (f && f.worker) this._studioFaedenTausch(f);
-        const faeden = await this._gesetzFaedenTausch(ns, urls, texte);
+        const faeden = await this._gesetzFaedenTausch(
+            buecher.map((b) => b.ns),
+            urls,
+            texte
+        );
+        // die Gesetz-Pfade jedes getauschten Namensraums (phyto trägt __terrainCore: „terrain:…“) fallen aus dem Memo des Stroms
+        const G = AnazhRealm.GESETZ_KERNE;
+        const pfade = new Set([id, ...Object.keys(G).filter((k) => alt.has(G[k]))]);
         const GM = AnazhRealm._gesetzStromMemo;
-        if (GM) for (const k of [...GM.keys()]) if (k.startsWith(id + ":")) GM.delete(k);
+        if (GM) for (const k of [...GM.keys()]) if (pfade.has(k.slice(0, k.indexOf(":")))) GM.delete(k);
         for (const k of T.memo) AnazhRealm[k] = null;
-        for (const k of AnazhRealm._kernKopien) if (k.kern === id) AnazhRealm[k.name] = k.lies(neu);
+        for (const k of AnazhRealm._kernKopien)
+            if (pfade.has(k.kern)) AnazhRealm[k.name] = k.lies(globalThis[G[k.kern]]);
         this._ofenKernFaellt(T.ofen);
         for (const p of T.produkte) await this[p.leser](id);
-        const halter = this._kernAltHalter(alt);
+        const halter = [...alt.values()].flatMap((a) => (a ? this._kernAltHalter(a) : []));
         if (halter.length)
             this._bruchMelden("KERN-TAUSCH " + id + ": am Wirt hält das alte Buch — " + halter.join(", "));
         this.log(
-            `KERN-TAUSCH ${id}: ${urls.length} Datei(en) neu, ${T.produkte.map((p) => p.leser).join(" · ")}`,
+            `KERN-TAUSCH ${id}: ${urls.length} Datei(en) neu (${[...alt.keys()].join(", ")}), ${T.produkte.map((p) => p.leser).join(" · ") || "jeder Leser liest beim Ruf"}`,
             "INFO"
         );
-        return { kern: id, dateien: urls, faeden, alt: halter, ...(T.amOrt ? { amOrt: T.amOrt } : {}) };
+        return {
+            kern: id,
+            dateien: urls,
+            faeden,
+            alt: halter,
+            ...(plaene.size ? { umzug: [...plaene.values()].map((p) => p.zahl) } : {}),
+            ...(T.amOrt ? { amOrt: T.amOrt } : {}),
+        };
+    }
+    // DIE ART EINES BUCHS (`kernTausch`): sein Namensraum — die Zeile des Manifests, sonst der Text (`var __xCore =` · `root.__xCore =`)
+    // — und, trägt es Top-Level-Bindungen, die ein zweites Laden im Raum der Seite nicht neu bindet (`const`, `let`, `class`: „bereits
+    // deklariert“; foundry-core trägt 21 davon neben 187 `var` und `function`), die Liste seiner Top-Level-Namen (`klassisch`)
+    static _kernBuchArt(text, ns) {
+        const namen = [...text.matchAll(/^(const|let|var|function|async function|class) ([A-Za-z_$][\w$]*)/gm)].map(
+            (m) => ({ art: m[1].replace("async ", ""), n: m[2] })
+        );
+        const lex = namen.some((x) => x.art === "const" || x.art === "let" || x.art === "class");
+        const m = ns ? null : /(?:^var |\b(?:root|self|globalThis)\.)(__\w+Core)\s*=(?!=)/m.exec(text);
+        return { ns: ns || (m && m[1]) || null, klassisch: lex ? namen : null };
+    }
+    // DER UMZUG EINES KLASSISCHEN BUCHS (`kernTausch`; Band: Erlang/OTP `code_change` — die Fassung wechselt, der Zustand wandert,
+    // erlang.org/doc/system/release_handling): der neue Text läuft in SEINEM Raum (eine Funktion um ihn, als Blob-Skript), seine
+    // Top-Level-Namen kommen heraus; die alten lexikalischen Bindungen der Seite liest ein zweites Blob-Skript. Dann je Name:
+    // `function` und `var` — die Seite nimmt den neuen Wert (`setze`); ein offenes Objekt (`const WIND = {…}`) — die alte Bindung
+    // spiegelt die neuen Schlüssel, und jede Zelle (`{ value }`, die ein Stoff oder Knoten hält) REIST in das neue (`spiegle`); ein
+    // unveränderter Wert bleibt. NICHT reist (`nicht`, die Seite lädt laut neu): ein geänderter fester Wert (Zahl, gefrorene Tafel)
+    // einer Bindung, die ein anderes Buch der Seite liest — sie bliebe alt —, und ein Name, den das Buch selbst schreibt (Zustand)
+    // und ein anderes Buch liest. Nichts davon fasst die Seite an, bis `_klassischAnnehmen` (nach der Pflicht).
+    async _klassischPlan(text, url, namen, eigene) {
+        const fang = "__kernFang" + (AnazhRealm._fangNr = (AnazhRealm._fangNr | 0) + 1);
+        const liste = (L) =>
+            "{" +
+            L.map((x) => `${JSON.stringify(x.n)}: typeof ${x.n} === "undefined" ? undefined : ${x.n}`).join(", ") +
+            "}";
+        const lexArt = (x) => x.art === "const" || x.art === "let" || x.art === "class";
+        let vorher, neu;
+        try {
+            await AnazhRealm._skriptLaden(`globalThis.${fang} = ${liste(namen.filter(lexArt))};`, url);
+            vorher = globalThis[fang];
+            await AnazhRealm._skriptLaden(
+                `globalThis.${fang} = (function () {\n${text}\n;return ${liste(namen)};\n})();`,
+                url
+            );
+            neu = globalThis[fang];
+        } finally {
+            delete globalThis[fang];
+        }
+        if (!neu) throw new Error(url.replace(/\?.*$/, "").replace(/^.*\//, "") + " gibt seine Namen nicht heraus");
+        const esc = (n) => n.replace(/\$/g, "\\$");
+        const schreibt = (n) =>
+            (
+                text.match(
+                    new RegExp(
+                        "(^|[^\\w$.])" + esc(n) + "\\s*(?:[-+*/%&|^]|\\*\\*|<<|>>>?|&&|\\|\\||\\?\\?)?=(?![=>])",
+                        "g"
+                    )
+                ) || []
+            ).length > 1;
+        let leser = null;
+        const liest = async (n) => {
+            leser = leser || (await this._seitenTexte(eigene));
+            const re = new RegExp("(^|[^\\w$.])" + esc(n) + "(?![\\w$])");
+            return leser.some((t) => re.test(t));
+        };
+        const offen = (v) =>
+            !!v &&
+            typeof v === "object" &&
+            !Object.isFrozen(v) &&
+            [Object.prototype, null].includes(Object.getPrototypeOf(v));
+        const roh = (v) =>
+            JSON.stringify(v, (k, w) =>
+                typeof w === "function" ? String(w) : ArrayBuffer.isView(w) ? Array.from(w) : w
+            );
+        const gleich = (a, b) => a === b || (typeof a === typeof b && typeof a !== "number" && roh(a) === roh(b));
+        const p = { url, neu, setze: [], spiegle: [], nicht: [], zahl: null };
+        for (const x of namen) {
+            const v = neu[x.n];
+            if (lexArt(x)) {
+                const a = vorher[x.n];
+                if (a !== undefined && offen(a) && offen(v)) p.spiegle.push([a, v]);
+                else if (a === undefined ? v === undefined : gleich(a, v) && !(x.art === "let" && schreibt(x.n)))
+                    continue;
+                else if (await liest(x.n))
+                    p.nicht.push(
+                        `${x.n} (${x.art}) ${a === undefined ? "ist neu" : schreibt(x.n) ? "ist sein Zustand" : "änderte sich"} — ein anderes Buch der Seite liest die alte Bindung`
+                    );
+                continue;
+            }
+            if (x.art === "var" && schreibt(x.n) && (await liest(x.n)))
+                p.nicht.push(`${x.n} (var) ist sein Zustand — ein anderes Buch der Seite liest ihn am Wirt`);
+            p.setze.push([x.n, v]);
+        }
+        p.zahl = { setze: p.setze.length, spiegle: p.spiegle.length, nicht: p.nicht.length };
+        return p;
+    }
+    static _klassischAnnehmen(p) {
+        const zelle = (v) => !!v && typeof v === "object" && !Array.isArray(v) && "value" in v;
+        for (const [n, v] of p.setze) globalThis[n] = v;
+        for (const [a, v] of p.spiegle) {
+            for (const k of Object.keys(a)) if (!(k in v)) delete a[k];
+            for (const k of Object.keys(v))
+                if (zelle(a[k]) && zelle(v[k]))
+                    v[k] = a[k]; // die Zelle reist: Stoffe und Knoten halten sie
+                else a[k] = v[k];
+        }
+    }
+    // DIE TEXTE DER ANDEREN BÜCHER DER SEITE (`_klassischPlan`: wer liest eine Bindung am Wirt?) — jedes Skript der Seite außer `ohne`
+    async _seitenTexte(ohne) {
+        const aus = [];
+        for (const s of document.scripts) {
+            const src = s.getAttribute("src");
+            if (!src) aus.push(s.textContent || "");
+            else if (
+                /^((stamm|worlds\/[\w-]+)\/)?[\w-]+\.js(\?|$)/.test(src) &&
+                !ohne.includes(src.replace(/\?.*$/, ""))
+            )
+                aus.push(await (await fetch(src)).text());
+        }
+        return aus;
     }
     // DER HEISSE TAUSCH EINES STAMM-BUCHS (heiss-tausch-2; Wort des Schöpfers 3.12.: „im system arbeiten … alles fällt weg durch die
     // selbsthaltung“): die Seite liest `datei` (stamm/<buch>.js) wie der Server sie JETZT trägt und führt sie ein zweites Mal aus —
@@ -888,8 +1032,9 @@ class AnazhRealm_studio_bruecke {
     // bis hier behielt jeder stehende Faden das Buch, das er lud (der Voxel-Faden das alte Fachwerk für `wegZwischen`, den alten
     // Körper für `tuchGitter`), und jeder später geborene las die alte Tafel. Jetzt: die Tafel der Geburt steht neu (die Quelle gab
     // der Datei eine neue Adresse), und jeder lebende Faden lädt den neuen Text, wenn er das Buch trägt (voxel-worker `kern-neu`);
-    // was er erst später lädt, liest er von der neuen Adresse. → die Zahl der Fäden, die es hörten
-    async _gesetzFaedenTausch(ns, urls, texte) {
+    // was er erst später lädt, liest er von der neuen Adresse. → die Zahl der Fäden, die es hörten. `nsJe`: je Datei ihr Namensraum
+    // (phyto: phyto-core `__phytoCore`, foundry-core `__terrainCore` — der Faden lädt neu, was er trägt)
+    async _gesetzFaedenTausch(nsJe, urls, texte) {
         const S = this._quelleStand();
         if (S.faden) {
             S.faden = null;
@@ -909,7 +1054,7 @@ class AnazhRealm_studio_bruecke {
         for (let i = 0; i < urls.length; i++) {
             const name = Object.keys(spaet).find((k) => spaet[k] === datei(urls[i])) || null;
             const url = URL.createObjectURL(new Blob([texte[i]], { type: "text/javascript" }));
-            for (const w of faeden) w.postMessage({ type: "kern-neu", ns, name, url, gesetz: S.gesetz });
+            for (const w of faeden) w.postMessage({ type: "kern-neu", ns: nsJe[i], name, url, gesetz: S.gesetz });
         }
         return faeden.size;
     }

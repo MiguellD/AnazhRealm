@@ -2479,6 +2479,10 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         ]),
     }),
     klang: Object.freeze({ neuLaden: "der Klang trägt noch keinen Leser des Tauschs" }),
+    // das Buch der Wolke (planet.wetter.wolken): sein einziger Leser fragt den Strom je Ruf (`_wolkenAmOrt` →
+    // `Gesetz("wolken:wolkeAm")`, dessen Memo der Tausch leert) — kein Gedächtnis, keine Vorlage, kein Erzeugnis bleibt alt.
+    // Bis hier fehlte die Zeile: sein Tausch brach an „KERN_TAUSCH nennt nicht …“, und die Seite lud neu
+    wolken: Object.freeze({ memo: Object.freeze([]), ofen: Object.freeze([]), produkte: Object.freeze([]) }),
     leben: Object.freeze({ neuLaden: "das Erbe und der Leib über das Alter tragen noch keinen Leser des Tauschs" }),
     // das Stadt-Buch (stadt-core-1): kein Gedächtnis am Wirt hält es (das Haus-Buch liest es je Ruf, `stadtKern()`; das Siedlungs-Gesetz
     // `SIEDLUNG` reist mit dem Buch der neu geborenen Fäden), keine Vorlage im Ofen — neu entstehen die Leute der wachen Orte: ihre
