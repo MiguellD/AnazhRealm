@@ -5963,6 +5963,8 @@
         // innerhalb seiner trägt die Siedlung so viele Jäger-Haushalte, wie `jeTag` Jagden je Tag im Mittel der Woche brauchen — je
         // Jäger seine Jagdtage nach dem Gesetz der Woche (`tagesFrei`: der Sonntag ist sein Ruhetag, der Samstag nach dem Soll seines
         // Alters). Bis hier trug jede Siedlung unter 25 Haushalten EINEN Jäger: seit der Woche jagte er an 5,3 von 7 Tagen (0,75 je Tag).
+        // Eine Jagd zählt, wo sie den Bestand erreicht (der Wirt `_wildJagd` an den Tagen mit Beute, 0,27): die Woche trägt jeTag × 7
+        // solcher Jagden, also Tage der Tat × 0,27 — bis hier zählte die Zeile die Tage des Plans (0,75 je Tag), der Wald sah 0,2.
         jagd: Object.freeze({ anteil: 0.06, anteilMax: 0.15, jeTag: 1, revierM: 60, beute: Object.freeze({ jagd: 0.27 }) }),
         // DER CHARAKTERZUG (Meisterkarte 2 mensch.geist.absicht S1; Leser: `tagesPlan` und `tagesBindung`, ihr Wirt
         // `_bewohnerSoll` und `binden`): jeder Mensch trägt aus seinem Samen EINEN Zug (`tagesZug`, die Anteile `anteil`), und
@@ -6457,8 +6459,10 @@
     // der Slot der Station), die tagesJagdHaushalte(nHaus) nächsten zum Ort der Tat (das Revier, das Ufer) — sein Weg dorthin ist
     // der kürzeste; gleich fern entscheidet die Reihe. `tage` (frei): tage(i) = die Tage der Woche, an denen der Kandidat i seine Tat
     // täte (0–7, der Wirt fragt `tagesFrei` in der Rolle; wer an keinem täte, ist keiner) — dann nimmt sie über tagesJagdHaushalte(nHaus) hinaus den nächsten, bis
-    // die Woche `jeTag` × 7 Taten trägt, höchstens `anteilMax` der Haushalte. Liefert die Indizes in `kand` (leer: kein Ort der Tat).
-    function tagesJagdWahl(kand, nHaus, ort, tage) {
+    // die Woche `jeTag` × 7 Jagden trägt, die den Bestand erreichen — die Tage der Tat × der Anteil mit Beute (`jagd.beute[tat]`,
+    // nur an ihnen jagt der Wirt am Revier, `_wildJagd`; eine Tat ohne Beute zählt ganz), höchstens `anteilMax` der Haushalte.
+    // Liefert die Indizes in `kand` (leer: kein Ort der Tat).
+    function tagesJagdWahl(kand, nHaus, ort, tage, tat) {
         if (!ort || !isFinite(ort.x) || !kand || !kand.length) return [];
         var d = kand.map(function (k) {
             return Math.hypot(k.x - ort.x, k.z - ort.z);
@@ -6473,9 +6477,10 @@
             lo = tagesJagdHaushalte(nHaus),
             hi = Math.max(lo, Math.ceil(nHaus * J.anteilMax)),
             out = [],
-            summe = 0;
+            summe = 0,
+            p = tat != null && J.beute[tat] != null ? J.beute[tat] : 1;
         for (var k = 0; k < ix.length && out.length < hi; k++) {
-            if (out.length >= lo && (!tage || summe >= 7 * J.jeTag)) break;
+            if (out.length >= lo && (!tage || summe * p >= 7 * J.jeTag)) break;
             // (wessen Woche keinen Tag der Tat trägt — der Alte, dessen Soll kein Werk mehr nennt —, ist kein Jäger: der nächste)
             var tk = tage ? tage(ix[k]) : 0;
             if (tage && !(tk > 0)) continue;

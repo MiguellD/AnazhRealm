@@ -1892,7 +1892,8 @@ class AnazhRealm_siedlung_bewohner {
                 kand.map((b) => b.orte.tuer),
                 nHaus,
                 P,
-                tageDerTat
+                tageDerTat,
+                R.tat
             ).map((i) => kand[i])) {
                 const st = yield* postenStand(this._rollGenome(wer.seed, rolle), P);
                 if (!st) {
@@ -3838,6 +3839,7 @@ class AnazhRealm_siedlung_bewohner {
         if (!KC || typeof KC.tagesAtus !== "function" || typeof KC.tagesSpielAnteil !== "function" || typeof KC.tagesGottesdienstZahl !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesAtus"); // prettier-ignore
         const L = S.liste;
         if (!L || !L.length) return;
+        this._jagdWoche();
         const tag = Math.floor(+(this.state.worldMeta && this.state.worldMeta.tag) || 0);
         if (S.wocheTag !== tag || S.wocheListe !== L) for (const b of L) b.orte.tag = tag;
         S.wocheTag = tag;
@@ -3876,13 +3878,6 @@ class AnazhRealm_siedlung_bewohner {
         // im Bau: Tage, Akte, die Liste)
         const pz = (v) => (Number.isFinite(v) ? 100 * v : null);
         this._sprosse("mensch.geist.tag", 2, [{ wort: "akte_stunde_atus_profil_pct", wert: pz(A.abweichung), richtung: "≤", soll: 20, einheit: "%" }], wo, { tage: A.tage, akte: A.akte, gefolgt: L.length, kat: A.kat, freiAnteil: A.freiAnteil, stichprobe: N.erw.length }); // prettier-ignore
-        // mensch.nahrung.tier S2 (der Teil des Dorfs): die Jagden je Tag im Mittel der Woche — je Jäger der Liste seine Tage der Tat
-        // (koerper `tagesFrei`); „Wildbestand sinkt“ ist der letzte ganze Tag der Jagd (`_jagdTagZuletzt`, die EINE Buchung `_wildJagd`):
-        // der Bestand der bejagten Reviere vor der ersten Jagd des Tags gegen den am Morgen danach (das Maß ≥ 1 Kopf ist ein Vorschlag
-        // ans Buch, das keins nennt); ohne ganzen Tag der Jagd hat das Wort keine Zahl und reißt
-        const WB = this._jagdTagZuletzt;
-        const tat = (rolle) => L.filter((b) => b.rolle === rolle).reduce((n, b) => n + [0, 1, 2, 3, 4, 5, 6].filter((d) => !KC.tagesFrei(b.same, rolle, Object.assign({}, b.orte, { tag: N.tag0 + d }))).length, 0) / 7; // prettier-ignore
-        if (L.some((b) => b.rolle === "jaeger")) this._sprosse("mensch.nahrung.tier", 2, [{ wort: "jagden_je_tag", wert: tat("jaeger"), richtung: "≥", soll: 1, einheit: "zahl" }, { wort: "wildbestand_sinkt", wert: WB ? WB.vorher - WB.nachher : null, richtung: "≥", soll: 1, einheit: "zahl" }], wo, { jaeger: L.filter((b) => b.rolle === "jaeger").length, fischfangJeTag: tat("fischer"), jagdTag: WB || null }); // prettier-ignore
         // mensch.kultur.glaube S1: zur Stunde des Gottesdienstes je Tag der Woche die Menschen im Kultbau — der Festtag (der Tag mit
         // den meisten) gegen den Median der übrigen sechs (ein leerer Werktag zählt als 1: das Maß bleibt endlich)
         const G = N.glaube;
@@ -3897,6 +3892,24 @@ class AnazhRealm_siedlung_bewohner {
         const wMed = werk.length ? werk[werk.length >> 1] : 0;
         this._sprosse("mensch.kultur.glaube", 1, [{ wort: "glaeubigen_kultbau_pct", wert: pz(fest / (G.n[tg[0]] || 1)), richtung: "≥", soll: 30, einheit: "%" }, { wort: "festtag_x", wert: fest / Math.max(1, wMed), richtung: "≥", soll: 3, einheit: "×" }], wo, { festtag: +tg[0], imKultbau: fest, werktagMedian: wMed, proben: G.n[tg[0]], mitPlatz: L.filter((b) => b.orte.kultbau).length, leute: L.length }); // prettier-ignore
         this._sprosse("mensch.kopplung.sport", 1, [{ wort: "anteil_spiel_min_pct", wert: pz(Sp.anteil), richtung: "≥", soll: 5, einheit: "%" }, { wort: "anteil_spiel_max_pct", wert: pz(Sp.anteil), richtung: "≤", soll: 15, einheit: "%" }], wo, { kind: pz(Sp.kind), erwachsen: pz(Sp.erwachsen), kindJeErwachsener: Sp.erwachsen > 0 ? Sp.kind / Sp.erwachsen : null, proben: Sp.n }); // prettier-ignore
+    }
+    // DIE JAGDEN DER WOCHE (mensch.nahrung.tier S2 „8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt“) aus den TREFFERN, nie aus dem
+    // Plan: je geschlossenem Tag der Jagd (`_jagdTagZuletzt`, die EINE Buchung `_wildJagd` legt ihn ab) die Jagden, die den Bestand
+    // erreichten, und sein Sinken (vorher − nachher je bejagtem Revier); über die letzten 7 Tage der Welt — ein Tag ohne Jagd zählt
+    // 0 (die Spanne vom ersten zum letzten Tag im Fenster). Das Maß des Sinkens (≥ 1 Kopf) ist ein Vorschlag ans Buch, das keins
+    // nennt. Je neuem Tag EINE Zeile; ohne geschlossenen Tag keine.
+    _jagdWoche() {
+        const WB = this._jagdTagZuletzt;
+        if (!WB || WB === this._jagdWocheZuletzt) return;
+        this._jagdWocheZuletzt = WB;
+        const W = (this._jagdWocheTage = (this._jagdWocheTage || []).filter(
+            (t) => t.tag > WB.tag - 7 && t.tag !== WB.tag
+        ));
+        W.push(WB);
+        const spanne = WB.tag - Math.min(...W.map((t) => t.tag)) + 1;
+        const jagden = W.reduce((n, t) => n + t.jagden, 0);
+        const sinkt = W.reduce((n, t) => n + t.vorher - t.nachher, 0);
+        this._sprosse("mensch.nahrung.tier", 2, [{ wort: "jagden_je_tag", wert: jagden / spanne, richtung: "≥", soll: 1, einheit: "zahl" }, { wort: "wildbestand_sinkt", wert: sinkt, richtung: "≥", soll: 1, einheit: "zahl" }], "welt", { tage: spanne, jagden, beute: W.reduce((n, t) => n + t.beute, 0), reviere: WB.reviere, vorher: WB.vorher, nachher: WB.nachher, tag: WB.tag }); // prettier-ignore
     }
     // DAS PROGRAMM DES TAGS an der Siedlung S: das Feld ist der Platz ihres Plans (seine lange Achse, `randM` und der Ring der Zuschauer
     // innerhalb seines Rechtecks), die Gäste wählt der Kern (`spielGaesteWahl`: wer seinen Abend auf ihm hat — die Bindung `abend` —, und

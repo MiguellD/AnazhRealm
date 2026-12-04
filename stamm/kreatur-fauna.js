@@ -669,6 +669,9 @@ class AnazhRealm_kreatur_fauna {
     // DAS NETZ AM ORT (tetrapoda `fischNetz`, FISCH_GESETZ.netz): die Primärproduktion des stehenden Wassers an (x, z) — der Typ
     // des Gewässers (`gewaesserAm`), die Säule über dem Bett, die Breite der Welt (der Anker der Sonne, vor ihm die Bühne), die Schiefe
     // und die Schwere der Welt; dieselben Argumente wie das Plankton des Wasser-Mediums (`_wasserMedium`). Fließendes Wasser: kein Netz.
+    // DAS RIFF (`_riffSprosse`, phyto RIFF_GESETZ): liegt die Welt im Riff-Gürtel, trägt ihr Meer das Riff ihres Planeten — der
+    // Schwarm folgt seiner Deckung (`mittel` gegen das volle Riff `traegt`); bevor die Reihe steht, ist kein Riff gerechnet (die
+    // Zellen frischen je Takt nach).
     _fischNetzAt(x, z) {
         const K = globalThis.__gelaendeCore;
         const FG = AnazhRealm._fischGesetz();
@@ -683,7 +686,13 @@ class AnazhRealm_kreatur_fauna {
             saeule > 0.05 ? saeule : 0,
             Math.abs(this.state.gravity)
         );
-        return FG.netz(pp, FG.F);
+        const R = art === "meer" ? this._riff : null;
+        const RG = R && globalThis.__phytoCore.RIFF_GESETZ;
+        const riff =
+            RG && R.ort && Math.abs(R.ort.breite) <= RG.breiteMaxGrad && Number.isFinite(R.mittel)
+                ? R.mittel / RG.traegt
+                : null;
+        return FG.netz(pp, FG.F, riff);
     }
     // DIE TIEFE DES FISCHS (FISCH_GESETZ.tiefe der Säule über dem Bett — er folgt dem Pegel): die Mitte des Leibs höchstens
     // eine Leib-Höhe unter dem Spiegel (der Rücken bricht nie durch, auch am flachen Ufer-Kolk), nie tiefer als ein halber
