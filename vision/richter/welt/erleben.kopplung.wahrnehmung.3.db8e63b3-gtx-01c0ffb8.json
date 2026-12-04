@@ -1,0 +1,67 @@
+{
+ "leiter": "erleben.kopplung.wahrnehmung",
+ "sprosse": 3,
+ "sha": "db8e63b30b14ee091334b84fd3ed907583e19e97",
+ "gelandet": false,
+ "datum": "2026-12-04T17:57:01.323Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "blumen",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "saftmal_bestaeubung_pct": 34.82,
+   "bienenbestaeubte_blueten_saftmal_bienenspektrum": 1,
+   "saaten": 50
+  },
+  "soll": [
+   {
+    "wort": "saftmal_bestaeubung_pct",
+    "richtung": "≥",
+    "soll": 30
+   },
+   {
+    "wort": "bienenbestaeubte_blueten_saftmal_bienenspektrum",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten",
+    "richtung": "≥",
+    "soll": 50
+   }
+  ],
+  "richter": "b61f152e3f46",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "blumen",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN erleben.kopplung.wahrnehmung S3: saftmal_bestaeubung_pct 34.82 (≥ 30) · bienenbestaeubte_blueten_saftmal_bienenspektrum 1 (≥ 0.6) · saaten 50 (≥ 50) · am Ort blumen · Akt 302 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 309 folge · eval · Akt 308 himmel · probe · Akt 307 folge · eval · Akt 306 himmel · probe · Akt 305 folge · eval",
+  "fenster": {
+   "bild_p95_ms": 45.84,
+   "bild_max_ms": 1268.28,
+   "bilder": 1942,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 309 folge · eval",
+    "Akt 308 himmel · probe",
+    "Akt 307 folge · eval",
+    "Akt 306 himmel · probe",
+    "Akt 305 folge · eval"
+   ],
+   "vram_mb": 123.6,
+   "heap_mb": 329
+  }
+ }
+}
