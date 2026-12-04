@@ -4987,11 +4987,6 @@ async function folgeSchritt(lebt, von, w = {}) {
     // Stand und hätte die Heilung nie geholt — der Vorher-Stand einer Welt, die nicht steht, wirft bei jeder weiteren Landung):
     // ohne Vorher-Stand folgt sie trotzdem, die Heilung kommt als nächste Landung.
     // Der Plan steht VOR dem Merge, am Manifest der Landung (`git show` — der Baum trägt es noch nicht): er entscheidet das Vorher.
-    // FRISCH GEGEN FRISCH (3.12. 01:05, frisch gemessen vom Haus-Macher an drei Ständen desselben Orts: V518 411013 → V519 383664
-    // → V520 368161 Dreiecke, die Kosten FIELEN — die Folge hatte an d4f0d180 „307935 → 378287 Dreiecke · ROT“ gerufen): eine
-    // Welt, die lange läuft, trägt am Dorf ≈ 305000 Dreiecke und 92 Zeichen-Aufrufe, dieselbe Welt frisch geladen ≈ 384000 und 103
-    // (die Ursache ist nicht gelesen). Lädt die Landung die Seite neu, dann lädt die Folge sie VORHER einmal am alten Code — beide
-    // Seiten des Vergleichs sind frisch geladen und zur Ruhe gekommen; ein heißer Tausch vergleicht die laufende Welt mit sich selbst
     const manifestZiel = JSON.parse(gitText("show", `${ziel}:cores.manifest.json`));
     const faeden = fadenBuch(gitText("show", `${ziel}:stamm/gelaende-chunks.js`));
     const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(gitText("show", `${ziel}:index.html`), manifestZiel), ...faeden], kaltBuecher(ziel)); // prettier-ignore
@@ -5014,11 +5009,9 @@ async function folgeSchritt(lebt, von, w = {}) {
         return o;
     }
     const stand = () => folgeStand(lebt);
-    // FRISCH GEGEN FRISCH OHNE ZWEITES LADEN: der Stand, den die Folge nach ihrem letzten Neu-Laden an DIESEM Kopf der Welt las
-    // (`w.frisch`), ist das Vorher — bis hier lud jeder neu ladende Schritt ZWEIMAL (vorher am alten Code, nachher am neuen)
-    const frisch = plan.laden.length && w.frisch && w.frisch.kopf === welt ? w.frisch.stand : null;
-    if (frisch) o.tat.push("das Vorher: der frische Stand nach dem letzten Neu-Laden (kein zweites Laden)");
-    const vor = !beruehrt ? null : frisch || (plan.laden.length ? await rufe("/reload").then(() => folgeRuhe(stand), folgeOhneStand) : await stand().catch(folgeOhneStand)); // prettier-ignore
+    // das Vorher ist die Welt, wie sie steht — kein Laden VOR dem Schritt (bis hier lud ein neu ladender Schritt ohne frischen Stand
+    // zweimal, nur damit Zeit und Arbeit frisch gegen frisch stünden; über ein Neu-Laden urteilen sie jetzt nicht, unten)
+    const vor = !beruehrt ? null : await stand().catch(folgeOhneStand);
     const halt = baumDa ? null : folgeZug(folgeGit(root), root, ziel, wip.faelle);
     if (halt) {
         o.haelt = halt;
@@ -5058,8 +5051,6 @@ async function folgeSchritt(lebt, von, w = {}) {
     // (`folgeRuhe`); kommt die Welt in FOLGE_RUHE_FENSTER nicht zur Ruhe, steht DAS beim Namen in der Zeile
     const nach = await folgeRuhe(stand);
     Object.assign(o, { vor, nach });
-    // eine Welt, die dieser Schritt neu lud (geplant oder weil ein Tausch ins Neu-Laden fiel), ist das frische Vorher des nächsten
-    if (!nach.fehlt && o.tat.some((t) => t.startsWith("neu geladen"))) o.frisch = { kopf: gitText("rev-parse", "HEAD"), stand: nach };
     const steht = folgeSteht(vor.fehlt, nach.fehlt);
     if (steht) {
         // die Landungen dieses Schritts stehen beim Namen im Streifen (die jüngste zuerst) — der Täter oder der Heiler
@@ -5077,10 +5068,15 @@ async function folgeSchritt(lebt, von, w = {}) {
     // zehn Minuten später an derselben Welt 33.2 ms und 303595): sagt die Welt nach dem Neuladen selbst, ihr erstes Bild sei nicht
     // ganz (offene Pflanzung), dann ist DAS die rote Zeile — Zeit und Arbeit einer Welt im Bau urteilen nicht über die Landung
     const imBau = o.rot.some((x) => /WELTBILD NICHT GANZ/.test(x));
-    if (!imBau) o.rot.push(...u.rot);
-    o.tat.push(imBau ? `${u.tat} · kein Urteil an Zeit und Arbeit: die Welt ist im Bau` : u.tat);
+    // ZEIT UND ARBEIT URTEILEN NUR IN DER STEHENDEN WELT (Koordinator 4.12. 19:00: Radeon „31,2 → 63,5 ms, 1 601 326 → 1 187 074
+    // Dreiecke“ mit dem Nachher in einer Welt im Boot, OMEN 4851 „63 → 458 Zeichen-Aufrufe“ — beide über ein Neu-Laden, beide mit
+    // dem letzten Kopf als Täter; 3.12. lagen fa2a0ad8 und d4f0d180 ebenso; same.preis urteilt seit welt 6c09fb9a als Tor nur über
+    // die stehende Welt — ein Richter für den Preis, nicht zwei): lud der Schritt die Seite, steht der Vergleich STILL mit Grund
+    const geladen = o.tat.find((t) => t.startsWith("neu geladen"));
+    if (!imBau && !geladen) o.rot.push(...u.rot);
+    o.tat.push(imBau ? `${u.tat} · kein Urteil an Zeit und Arbeit: die Welt ist im Bau` : geladen ? `${u.tat} · STILL an Zeit und Arbeit: ${geladen.replace(/ \(.*$/, "")} — vorher ↔ nachher stehen nicht in derselben Welt (der Preis urteilt an der stehenden)` : u.tat); // prettier-ignore
     const ruhe = (wer, s) => (s.ruhig ? `${wer} ruhig im Fenster ${s.fenster}` : `${wer} NICHT zur Ruhe gekommen in ${s.fenster} Fenstern — der Vergleich steht an einer Welt im Bau`);
-    o.tat.push(plan.laden.length ? `frisch gegen frisch: ${ruhe("vorher", vor)}, ${ruhe("nachher", nach)}` : ruhe("nachher", nach));
+    o.tat.push(ruhe("nachher", nach));
     return o;
 }
 // DAS URTEIL DER WELT JE KOPF (Koordinator 4.12. Kopf 9, Wort des Schöpfers: „beim hotswap müssen wir es direkt merken … hätten die
@@ -5849,7 +5845,6 @@ async function folgeBefehl() {
     // DAS ALTER DER WELT (FOLGE_SAMMEL): je geladener Seite (`performance.timeOrigin`) der Augenblick, an dem die Folge sie bereit
     // sah — EINE Zeile „die Welt steht nach n s“ je Laden (die Boot-Zeit, Laden → bereit, im Takt der Folge gelesen)
     const bereit = new Map();
-    let frisch = null;
     let gesammelt = null;
     // DAS URTEIL JE KOPF (`urteilAblegen`): reißt die Ablage, steht es beim Namen — nie still
     let urteilOffen = null;
@@ -5864,7 +5859,7 @@ async function folgeBefehl() {
         const jung = await folgeJung(bereit, (z) => console.log(`FOLGE ${uhr()}: ${z}`));
         // die Schleife lebt weiter, was immer ein Schritt wirft (die Seite mitten im Laden, die Werkbank kurz weg): der Wurf steht
         // je Wortlaut EINMAL laut in der Zeile, der nächste Takt versucht es neu — eine tote Folge sieht keine Heilung
-        const o = await folgeSchritt(lebt, von, { jung, frisch }).catch((e) => {
+        const o = await folgeSchritt(lebt, von, { jung }).catch((e) => {
             const wort = String((e && e.message) || e).slice(0, 300);
             if (wurf !== wort) console.log(`FOLGE ${uhr()} WIRFT: ${wort}`);
             wurf = wort;
@@ -5872,7 +5867,6 @@ async function folgeBefehl() {
             return undefined;
         });
         if (o !== undefined) wurf = null;
-        if (o && o.frisch) frisch = o.frisch;
         if (o && o.sammelt) {
             if (gesammelt !== o.ziel + o.sammelt) console.log(`FOLGE ${uhr()} SAMMELT vor ${von} ${o.ziel.slice(0, 8)}: ${o.sammelt}`), urteilFehlt(() => urteilAblegen(o.koepfe, urteilAus(o))); // prettier-ignore
             gesammelt = o.ziel + o.sammelt;
