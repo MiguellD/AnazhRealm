@@ -3554,11 +3554,10 @@ function luftTiefeUrteil(m, R) {
 function wetterZug(o) {
     return (async () => {
         const dt = AnazhRealm.TAKT_DECKEL_S;
-        const [T0, tag, reihe] = [performance.now(), st.dayLengthMinutes, []];
+        const [T0, reihe] = [performance.now(), []];
         let k = 0;
         st.renderer.setAnimationLoop(null);
-        window.__buehne();
-        st.dayLengthMinutes = 1e9;
+        window.__buehne(); // sie hält den Tag (`__tagHalten`) — die Uhr steht, die Tag-Länge bleibt die des Spielers
         try {
             for (const [wort, sek] of [["sunny", 5], [o.wort, o.sek], ["sunny", o.sek]]) {
                 if (window.__wetterSetzen(wort, true) !== wort) throw new Error(`__wetterZug: das Wort gilt nicht (${wort})`);
@@ -3571,7 +3570,6 @@ function wetterZug(o) {
                 }
             }
         } finally {
-            st.dayLengthMinutes = tag;
             window.__buehne();
         }
         return { reihe };
