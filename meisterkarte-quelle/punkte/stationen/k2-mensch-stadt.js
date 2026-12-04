@@ -8,6 +8,19 @@
 // ist dann nicht gebaut — UNGEMESSEN beim Namen, nie ein falsches ROT).
 "use strict";
 
+// DER TURM DES ORTS (mensch.stadt.vertikal S2, B ab663331): `r._fernOrt(zelle).turm` — EIN Bau, der höchste Turm des Orts mit seinen
+// Geschossen und seiner Höhe (hoeheM = dachY − bodenY: die Traufe des obersten Hauptkörpers über dem Boden seines Slots, nie die
+// Oberkante des Gusses mit Brüstung und Kamin); daneben der Eintrag der Welt `_sprossenStand` „mensch.stadt.vertikal S2“
+const TURM = async (r, T, o) => {
+    if (typeof r._fernOrt !== "function") return { fehler: "der Leser r._fernOrt fehlt" };
+    const f = await r._fernOrt(o.zelle);
+    const t = f && f.turm;
+    if (!t) return { fehler: "der Ort " + o.zelle + " nennt keinen Turm (_fernOrt(" + JSON.stringify(o.zelle) + ").turm fehlt)" };
+    const st = r._sprossenStand && typeof r._sprossenStand.get === "function" ? r._sprossenStand.get("mensch.stadt.vertikal S2") : null;
+    const r2 = (v) => (typeof v === "number" && isFinite(v) ? Math.round(v * 100) / 100 : null);
+    return { key: f.key, turm: { geschosse: t.geschosse, hoeheM: r2(t.hoeheM), bodenY: r2(t.bodenY), dachY: r2(t.dachY), spitzeY: r2(t.spitzeY), x: r2(t.x), z: r2(t.z), kultur: t.kultur || null, stil: t.stil || null }, stand: st ? { masse: st.masse, rot: st.rot, wo: st.wo } : null }; // prettier-ignore
+};
+
 // ───────────────────────── DIE SEITE DER WELT: der Ort am Spieler (r = Welt, T = THREE) ─────────────────────────
 // o: nahM (der Ort = die größte Siedlung mit stehenden Häusern binnen nahM m, sonst die nächste) · blick (die Häuser im Bild der Kamera
 // des Spiels) · rand (die Pose am Ortsrand mit den meisten freien Häusern) · strasse/strasseM (die Straße nächst dem Spieler und ihre
@@ -763,9 +776,15 @@ module.exports = (F) => [
     F.leiter("mensch.stadt.vertikal", {
         sek: 45,
         pfad: PFAD,
-        seite: { STADT },
+        seite: { STADT, TURM },
         messe: async (H, K) => {
             await K.messort("hochhaus-dach");
+            let V;
+            try {
+                V = await K.welt("return await (" + H.seite.TURM + ")(r, T, " + JSON.stringify({ zelle: "2,-14" }) + ");");
+            } catch (e) {
+                V = { fehler: String((e && e.message) || e).slice(0, 200) };
+            }
             let W;
             try {
                 W = await K.welt("return await (" + H.seite.STADT + ")(r, T, " + JSON.stringify({ hoch: true, ueber: true }) + ");");
@@ -784,7 +803,13 @@ module.exports = (F) => [
             };
             if (W && W.hoch && W.hoch.diag) H.zeile("hochhaus-dach DIAG Bau der Höhe: " + W.hoch.diag.g + " Geschosse (max " + W.hoch.geschosseMax + ") bei " + W.hoch.diag.x + ", " + W.hoch.diag.z + " · Rolle " + W.hoch.diag.rolle + " · e.position.y " + W.hoch.diag.y + " · terr am Fuß " + W.hoch.diag.terr + " · Oberkante " + W.hoch.diag.top);
             H.zeile("hochhaus-dach: " + (W && !W.fehler ? "höchstes Gebäude " + (W.hoch && W.hoch.m) + " m, " + (W.hoch && W.hoch.geschosseMax) + " Geschosse, Überführungen " + W.ueber : (W && W.fehler) || "ohne Antwort"));
-            await K.schritt(2, async () => nicht(2, da().hoch.geschosseMax, 30, "Türme mit 30 Geschossen: der höchste Turm der Stadt trägt " + W.hoch.geschosseMax + " Geschosse, das höchste Gebäude " + W.hoch.m + " m über Grund"));
+            // S2 aus EINER Zeile des EINEN höchsten Baus (Koordinator 4.12. 02:35): Umfang = seine Geschosse, Maß = seine Höhe
+            await K.schritt(2, async () => {
+                if (!V || V.fehler) throw new Error("der Turm des Orts 2,-14: " + ((V && V.fehler) || "ohne Antwort"));
+                const t = V.turm;
+                if (!Number.isFinite(t.geschosse) || !Number.isFinite(t.hoeheM)) throw new Error("der Turm nennt " + (!Number.isFinite(t.geschosse) ? "turm.geschosse" : "turm.hoeheM") + " nicht (B)");
+                K.zahl(2, { n: t.geschosse, werte: { hoeheM: t.hoeheM }, beleg: "der höchste Turm des Orts " + V.key + " bei " + t.x + ", " + t.z + " (" + [t.kultur, t.stil].filter(Boolean).join(", ") + "): " + t.geschosse + " Geschosse, Traufe " + t.dachY + " − Boden " + t.bodenY + " = " + t.hoeheM + " m (Spitze " + t.spitzeY + ")" + (V.stand ? " · _sprossenStand S2 " + V.stand.masse.map((m) => m.wort + " " + m.wert).join(", ") : "") }); // prettier-ignore
+            });
             await K.schritt(3, async () => nicht(3, da().hoch.m, 400, "Supertall ≥ 400 m: das höchste Gebäude der Sitzung misst " + W.hoch.m + " m über Grund"));
             await K.schritt(4, async () => nicht(4, da().ebenen, 2, "2 begehbare Ebenen (Brücken, Unterführung, U-Bahn): " + W.ueber + " Überführungen der Straßen (die Regel von vertikal S1), " + W.bewohner.unterGrund + " Bewohner unter dem Grund"));
             await K.schritt(5, async () => nicht(5, da().bewohner.proHaMax, 1e4, "≥ 5 Schichten und 10 000 Bewohner je ha (Kowloon): die Stadt trägt höchstens " + W.bewohner.proHaMax + " Bewohner je ha auf " + W.ebenen + " Ebene"));
@@ -793,7 +818,7 @@ module.exports = (F) => [
             await K.schritt(8, async () => nicht(8, da().bewohner.dekaden, 5, "Bewohner auf ≥ 5 Höhen-Dekaden (Meeresboden bis Orbit): die " + W.bewohner.mitLeib + " Bewohner mit Leib stehen auf " + W.bewohner.dekaden + " Dekaden über Grund"));
         },
         sprossen: {
-            2: { umfang: { soll: 30, wort: "Geschosse des höchsten Turms" }, masse: [{ key: "hoeheM", wort: "höchstes Gebäude m", soll: 100, richtung: "≥" }], erwartet: "nicht", fehlt: "Türme mit 30 Geschossen" },
+            2: { umfang: { soll: 30, wort: "Geschosse des höchsten Turms" }, masse: [{ key: "hoeheM", wort: "höchstes Gebäude m", soll: 100, richtung: "≥" }] },
             3: { umfang: { soll: 400, wort: "m Höhe (Supertall)" }, masse: [{ key: "unruhe", wort: "Pixel-Unruhe im Anflug 10 km bis zum Fuß", soll: 0.01, richtung: "≤" }], erwartet: "nicht", fehlt: "ein Gebäude ≥ 400 m" },
             4: { umfang: { soll: 2, wort: "begehbare Ebenen" }, masse: [{ key: "ebenenBewohnt", wort: "Ebenen mit Bewohnern", soll: 2, richtung: "≥" }], erwartet: "nicht", fehlt: "eine zweite begehbare Ebene" },
             5: { auge: { pose: "Gang zwischen den Türmen", vorbild: "Fotos der Kowloon Walled City (Gänge, Höfe, Licht von oben): Bildpaar-2AFC ≤ 70 %" }, erwartet: "nicht", fehlt: "≥ 5 Schichten, 10 000 Bewohner je ha" },
@@ -805,6 +830,8 @@ module.exports = (F) => [
         proben: {
             2: [
                 { name: "ATTRAPPE: 30 Geschosse gezählt, der Turm nur 90 m hoch", j: { leiter: "mensch.stadt.vertikal", adapter: KARTE, sprossen: { 2: { art: "zahl", n: 30, werte: { hoeheM: 90 } } } }, gruen: false, zahl: /ROT an höchstes Gebäude m 90 / },
+                { name: "TURM: 31 Geschosse, Traufe 102,85 m über dem Boden (B ab663331)", j: { leiter: "mensch.stadt.vertikal", adapter: KARTE, sprossen: { 2: { art: "zahl", n: 31, werte: { hoeheM: 102.85 } } } }, gruen: true },
+                { name: "TURM: 29 Geschosse, 104 m — der Umfang fehlt", j: { leiter: "mensch.stadt.vertikal", adapter: KARTE, sprossen: { 2: { art: "zahl", n: 29, werte: { hoeheM: 104 } } } }, gruen: false },
             ],
         },
     }),
