@@ -1,0 +1,38 @@
+{
+ "leiter": "same.massstab.physik",
+ "sprosse": 1,
+ "sha": "6c1c9ee4d9111e8b43b4640fed118a3f4ce3f484",
+ "datum": "2026-12-03T23:56:48.574Z",
+ "soll": "Fallzeit aus 10 m gegen √(2h/g) ±5 %; Bremsweg gegen μ ±10 %",
+ "station": "karte2.same.massstab.physik#1",
+ "geraete": [
+  {
+   "geraet": "GTX 1050",
+   "adapter": "NVIDIA GeForce GTX 1050",
+   "richter": {
+    "wert": "Fall aus 10 m 1.433 s gegen √(2h/g) 1.428 s (+0.4 %, Soll ±5 %), 86 Sim-Schritte zu 16.7 ms, Schwere des Spiels 9.81 m/s² (Welt-Gesetz 9.81) · Bremsweg 15.46 m gegen v²/(2μg) 16.40 m (-5.7 %, Soll ±10 %), μ 0.5991 (Reibkreis 1 × Boden 0.8), 50 → 1.1 km/h, Δh 0 m, 132 Schritte, rollDecel 1 m/s² · [linse-gpu] nvidia/pascal",
+    "urteil": "GRÜN"
+   },
+   "preis": null,
+   "ohnePreis": "stehende Welt: der Preis ist eine Eigenschaft des Kopfs — er fährt in frischer Sitzung"
+  }
+ ],
+ "welt": {
+  "zeile": "stehende Welt, Port 4490, Kopf 6c1c9ee4, Gerät gtx",
+  "stehend": true,
+  "port": 4490,
+  "seite": 4312,
+  "kopf": "6c1c9ee4d9111e8b43b4640fed118a3f4ce3f484",
+  "geraet": "gtx",
+  "baum": "C:\\mess\\himmel2",
+  "sauber": true,
+  "ort": null,
+  "spieler": [
+   0,
+   0
+  ],
+  "tausch": "unlesbar: die Tür der Welt :4490 nennt ihre Tausche seit dem Laden nicht (/akt ohne tausch)",
+  "adapter": "nvidia/pascal",
+  "s": 4.1
+ }
+}
