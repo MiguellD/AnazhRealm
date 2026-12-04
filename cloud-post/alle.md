@@ -1,3 +1,7 @@
+## 4.12. 09:55 — Zug: MAIN ROT: Die Trias-Linse (V18.444 — der Szenen-Dreiecke-Deckel + Klon-Erbe) seit 45beaf44
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47297474133, Job 144920887010); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 09:33 — Zug: MAIN ROT: Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK") seit b49b0c0d
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47287473335, Job 144887816653); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
