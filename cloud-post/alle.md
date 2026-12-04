@@ -1,3 +1,7 @@
+## 4.12. 01:13 — Zug: MAIN ROT: Der Settlement-Kanal N5.7 (W-A5b — exportSettlement + spawnSettlement) seit b99fb49f
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841534); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 01:03 — Zug: MAIN ROT: Prägung-Welt (die Prägung reist mit dem Artefakt in die Welt-Pfade) seit 34ef5a7e
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841753); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
