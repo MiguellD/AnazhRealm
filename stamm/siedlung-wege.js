@@ -3968,7 +3968,8 @@ class AnazhRealm_siedlung_wege {
         // Deckung des Stands reicht (`deckung`: die Decke schließt sich mit dem Stadium), in seiner Farbe (grün im Schossen,
         // gelb zur Reife, die Stoppel fahl). Bis hier stand je 0,3-m-Kamm EIN Fächer aus 30 Blättern je 1,5 m: 67 Halme/m², der
         // Boden lag zwischen den Kämmen offen (frucht#1 R11 am e80f9c5d: 44 von 44 erkannt)
-        const halmStrecke = (ax, az, bx, bz, S, z, k) => {
+        // Der Fuß der Reihe: auf dem Kamm einer Hand (`kamm`) in seiner Mitte, auf dem Acker der Flur im Grund (seine Sohle)
+        const halmStrecke = (ax, az, bx, bz, S, z, k, kamm) => {
             if (!this._ackerGrund((ax + bx) / 2, (az + bz) / 2)) return void z.belag++;
             const ziel = sehne(ax, az, bx, bz);
             if (!ziel) return void K.fehlt++;
@@ -3978,7 +3979,7 @@ class AnazhRealm_siedlung_wege {
                 ziel,
                 BE.reiheM * k * (0.5 + 0.5 * Math.min(1, S.deckung / AK.deckeVoll)),
                 S.hoeheM,
-                F.hoeheM * AK.fussAnteil,
+                kamm ? F.hoeheM * AK.fussAnteil : -AK.sohleM,
             ]);
             HC.push(lin.map((b) => b * kf));
             z.frucht++;
@@ -4028,14 +4029,19 @@ class AnazhRealm_siedlung_wege {
                 const a0 = Math.max(l0, l0 + Math.floor((el - w - l0) / AK.segM) * AK.segM);
                 return [a0, Math.min(l1, el + w)];
             };
-            const reihen = (u0, u1, v0, v1, achse, S, ab) => {
+            // DER KAMM GEHÖRT DER HAND (flur2, erdbau S3): nur das Stück, das eine Hand eben bestellt hat (`kamm`), trägt seine Kämme als
+            // Körper — der Acker der Flur ist GRUND mit Stoff (der Boden-Stoff im Kanal Acker, beleuchtet wie das Gelände daneben),
+            // kein Deckel über ihm. Bis hier lag über jedem Acker im Kreis `kammM` eine Decke aus 0,3-m-Prismen (am Dorf 38 900),
+            // Sehnen von 1,5 m über dem 1,8-m-Netz: an jedem Knick und jedem Rand stand die Stirn als Sägezahn, auf der Bank schwebte
+            // sie als Platte über dem Grund, von oben lag sie schwarz unter den Halmen
+            const reihen = (u0, u1, v0, v1, achse, S, ab, kamm) => {
                 const [q0, q1, l0, l1] = achse ? [u0, u1, v0, v1] : [v0, v1, u0, u1];
                 const [eq, el] = achse ? [eu, ev] : [ev, eu];
                 const nR = Math.floor((q1 - q0) / F.abstandM);
                 for (let k = 0; k < nR; k++) {
                     const q = q0 + (k + 0.5) * F.abstandM + (q1 - q0 - nR * F.abstandM) / 2;
                     z.reihen++;
-                    const lk = sehneIm(q, eq, el, blick.kammM, l0, l1);
+                    const lk = kamm && sehneIm(q, eq, el, blick.kammM, l0, l1);
                     if (!lk) continue;
                     for (let l = lk[0]; l < lk[1] - 0.05; l += AK.segM) {
                         const l2 = Math.min(l1, l + AK.segM);
@@ -4065,7 +4071,7 @@ class AnazhRealm_siedlung_wege {
                         const n = Math.min(b, nD - k);
                         const qm = q + ((n - 1) / 2) * BE.reiheM;
                         const [A, B] = achse ? [welt(qm, l), welt(qm, l2)] : [welt(l, qm), welt(l2, qm)];
-                        halmStrecke(A[0], A[1], B[0], B[1], S, z, n);
+                        halmStrecke(A[0], A[1], B[0], B[1], S, z, n, kamm);
                     }
                 }
             };
@@ -4084,7 +4090,8 @@ class AnazhRealm_siedlung_wege {
                     Math.min(a.ez, b.v1),
                     b.q.achse,
                     P.ackerStand(tage),
-                    i + 1
+                    i + 1,
+                    true
                 );
                 z.hand[z.hand.length - 1].kaemme = z.kaemme - z.hand[z.hand.length - 1].kaemme0;
             });
