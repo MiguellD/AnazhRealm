@@ -3201,7 +3201,9 @@
     function flussSenke(L, lauf, schritt, max, H) {
         let [gl, ende, k] = [lauf.glieder, lauf.ende, lauf.k];
         let { bx: x, bz: z } = gl[gl.length - 1];
-        const faellt = (G) => G.every((g, i) => g.ba > g.bb && (i === 0 || g.ba <= G[i - 1].bb));
+        // im Meer (die Sohle unter dem Spiegel der Welt: die Bathymetrie, kein Lauf mehr) urteilt das Gefälle nicht
+        const meer = (s) => s < L.waterLevel;
+        const faellt = (G) => G.every((g, i) => meer(g.ba) || (g.ba > g.bb && (i === 0 || g.ba <= G[i - 1].bb)));
         let [bergab, n, glieder] = [faellt(gl), 0, gl.length];
         for (; n < (max || 400) && ende !== "see" && ende !== "meer"; n++) {
             const [e, vor, A] = [ende, gl[gl.length - 1].bb, gl[gl.length - 1].A];
@@ -3239,7 +3241,7 @@
                 break;
             }
             [gl, ende, k] = weiter;
-            if (!gleich) bergab = bergab && sohle <= vor + (e === "muendung" && H ? flussTiefe(H, { width: flussBreite(A), quelle: 1 }) : 0) && faellt(gl);
+            if (!gleich && !meer(vor)) bergab = bergab && sohle <= vor + (e === "muendung" && H ? flussTiefe(H, { width: flussBreite(A), quelle: 1 }) : 0) && faellt(gl);
             glieder += gleich ? 0 : gl.length;
             ({ bx: x, bz: z } = gl[gl.length - 1]);
         }
