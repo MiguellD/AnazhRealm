@@ -79,6 +79,7 @@ class AnazhRealm_siedlung_ort {
     _tickHausTueren(currentTime) {
         this._ortNetzTakt(); // der Bau der Netze der Orte in Raten (mensch.netz.stoffwechsel S1)
         this._netzMessungLesen(); // die Trennung einer Leitung wartet auf das Dunkel (mensch.netz.stoffwechsel S1), je Takt
+        this._ortLichtTakt(); // das Licht der Straße je Ort in Raten (erleben.bild.nacht S2, S3)
         const st = this.state;
         const pm = st.playerMesh;
         if (!pm || !Array.isArray(st.architectures)) return;
@@ -725,6 +726,104 @@ class AnazhRealm_siedlung_ort {
             { wort: "Rest brennt Anteil", wert: m.rest.filter(brennt).length / m.rest.length, richtung: "≥", soll: 1 },
             { wort: "Laternen ohne Leitung", wert: st.unversorgt, richtung: "≤", soll: 0 },
         ], m.key, Object.assign(st, { abhaengigImBild: m.abh.length, restImBild: m.rest.length, glas: this._netzGlasStand(m.abh) })); // prettier-ignore
+    }
+    // DAS LICHT DER STRASSE JE ORT (erleben.bild.nacht S3 „Straße 5–30 lx“ in der Lesart des Koordinators 4.12.: Ē jedes Wegs in
+    // 5–30 lx, kein Punkt über 30 lx, der dunkelste Punkt ≥ E_min der Klasse, fachwerk LICHT_KLASSE): je Ort, dessen Laternen Gas oder
+    // Strom brennen (die Klasse, `leuchteDesPlans`), EINMAL, wenn sein Netz steht, seine Laternen zu `ORT_LICHT.stehtAnteil` stehen
+    // und sie brennen (Schaltplan der Laterne > 0) — der Gang (`ortLichtGang`) liest je Takt bis `ORT_LICHT.bauMs`. Die Quellen sind
+    // die Laternen des Orts in der Welt (ihr Datum `_lichtDatum`: die getrennte brennt nicht, ihre Stärke `_leuchtStaerke` in lx);
+    // die Wege, die das Gesetz OFFEN lässt (`lichtOffen`), messen mit und stehen beim Namen im Bau der Zeile (der Ring: wartet auf
+    // die M-Klasse). S2 (OMEN-Lesart, `ortBodenfleck`) liest am Ende um das Auge.
+    _ortLichtTakt() {
+        const OL = AnazhRealm.ORT_LICHT;
+        const t0 = performance.now();
+        let G = this._ortLichtGang;
+        if (!G) {
+            if (t0 - (this._ortLichtSuchT || -Infinity) < OL.suchMs) return;
+            this._ortLichtSuchT = t0;
+            G = this._ortLichtGang = this._ortLichtNaechster();
+            if (!G) return;
+        }
+        let r = null;
+        while (performance.now() - t0 < OL.bauMs) if ((r = G.gang.next()).done) break;
+        if (!r || !r.done) return;
+        this._ortLichtGang = null;
+        this._ortLichtSprossen(G, r.value);
+    }
+    // der nächste Ort, dessen Licht steht und noch nicht gelesen ist (je Plan einmal, `_ortLichtGelesen`)
+    _ortLichtNaechster() {
+        const FC = globalThis.__fachwerkCore;
+        if (!this._bewohnerSiedlungen || !(this._lichtSchaltplan(FC.LICHT_GESETZ.laterne) > 0)) return null;
+        const M = this._ortLichtGelesen || (this._ortLichtGelesen = new Map());
+        for (const [key, S] of this._bewohnerSiedlungen) {
+            if (!S || !S.plan || M.get(key) === S.plan || FC.leuchteDesPlans(S.plan).ort !== "klasse") continue;
+            const N = this._ortNetz(S.plan);
+            if (!N.fertig || !N.alle.size || N.eintraege.size < AnazhRealm.ORT_LICHT.stehtAnteil * N.alle.size)
+                continue;
+            M.set(key, S.plan);
+            const Q = [];
+            for (const e of N.eintraege.values()) {
+                const p = e && e.position;
+                if (!p) continue;
+                const L = this._lichtDatum(e) || this._lichtDatumDerGestalt(e);
+                if (!L || !(L.cd >= 0)) continue;
+                const sk = Number.isFinite(e.scale) && e.scale > 0 ? e.scale : 1;
+                const I = this._lichtDatum(e) ? this._leuchtStaerke({ L, masse: sk * sk, quelle: e.type }, 0, true) * __weltLicht.EINHEIT_LX : 0; // prettier-ignore
+                Q.push({ x: p.x, y: p.y - 0.5 + (L.hoeheM || 0) * sk, z: p.z, I, L });
+            }
+            const zeit = S.plan.schnitt || S.plan;
+            const emin = FC.LICHT_KLASSE[zeit.staedtisch ? FC.LICHT_KLASSE.stadt : FC.LICHT_KLASSE.dorf].min;
+            const auge = this._lodAuge();
+            const boden = (x, z) => this.getTerrainHeightAt(x, z);
+            return {
+                key,
+                plan: S.plan,
+                emin,
+                quellen: Q.length,
+                gang: AnazhRealm.ortLichtGang(S.plan, S.ox, S.oz, Q, boden, auge),
+            };
+        }
+        return null;
+    }
+    // die Zeilen S3 (je Ort, die schlechtesten Wege) und S2 (die Quellen um das Auge, wenn es am Ort steht)
+    _ortLichtSprossen(G, R) {
+        const W = R.wege;
+        if (!W.length) return;
+        const [kl, gr] = [
+            (f) => W.reduce((a, u) => Math.min(a, f(u)), Infinity),
+            (f) => W.reduce((a, u) => Math.max(a, f(u)), -Infinity),
+        ];
+        const km = (L) => String(Math.round(L.reduce((a, u) => a + u.m, 0) / 10) / 100).replace(".", ",");
+        const ring = W.filter((u) => u.offen && u.ring),
+            offen = W.filter((u) => u.offen && !u.ring);
+        const bau = {
+            wege: W.length,
+            punkte: R.punkte,
+            quellen: G.quellen,
+            E5bis30: W.filter((u) => u.E >= 5 && u.E <= 30).length,
+            hellUeber30: W.filter((u) => !u.offen && u.max > 30).length,
+            dunkelUnterEmin: W.filter((u) => !u.offen && u.min < G.emin).length,
+            offen: [
+                ...(ring.length
+                    ? [`Ring ${km(ring)} km ohne Licht, wartet auf M-Klasse (Grok 20c): ${ring[0].offen}`]
+                    : []),
+                ...(offen.length ? [`${offen.length} Wege (${km(offen)} km): ${offen[0].offen}`] : []),
+            ],
+            schlechteste: W.slice()
+                .sort((a, b) => a.min - b.min)
+                .slice(0, 3)
+                .map((u) => ({ weg: u.ri, w: u.w, E: u.E, min: u.min, max: u.max })),
+        };
+        this._sprosse("erleben.bild.nacht", 3, [
+            { wort: "strasse_e_mittel_lx_min", wert: kl((u) => u.E), richtung: "≥", soll: 5, einheit: "lx" },
+            { wort: "strasse_e_mittel_lx_max", wert: gr((u) => u.E), richtung: "≤", soll: 30, einheit: "lx" },
+            { wort: "strasse_e_punkt_max_lx", wert: gr((u) => u.max), richtung: "≤", soll: 30, einheit: "lx" },
+            { wort: "strasse_e_punkt_min_durch_e_min_klasse", wert: kl((u) => u.min) / G.emin, richtung: "≥", soll: 1, einheit: "zahl" },
+        ], G.key, bau); // prettier-ignore
+        if (R.fleck && R.fleck.n)
+            this._sprosse("erleben.bild.nacht", 2, [
+                { wort: "quellen_50m_bodenfleck_1ev_anteil", wert: R.fleck.anteil, richtung: "≥", soll: 0.9, einheit: "zahl" },
+            ], G.key, { lesart: "OMEN-Lesart: Fleck = E am Boden unter der Laterne ≥ 2 × Median E im Ring 10–15 m um sie (aus dem Licht-Gesetz der Quellen)", quellen: R.fleck.n, flecken: R.fleck.flecken }); // prettier-ignore
     }
     // DAS GLAS DER GETRENNTEN LATERNE (S1): die Glut der Scheibe ist die Glut ihres Licht-Datums je Luma ihrer Farbe
     // (stoff-material `_leuchtStoff`, `glasStreu`), und die Farbe im Bau-Satz ist Ecke × Instanz (`_satzKernFarbe`) — die Instanz-
@@ -5983,6 +6082,98 @@ AnazhRealm.ORT_NETZ = Object.freeze({
     messungS: 5,
     bauMs: 2,
 });
+// DAS LICHT DER STRASSE JE ORT (erleben.bild.nacht S2, S3; `_ortLichtTakt`): `bauMs` je Bild für den Gang, `suchMs` zwischen zwei
+// Suchen nach einem Ort, dessen Licht steht, `stehtAnteil` so viele seiner Laternen stehen in der Welt; das Raster der Messung je
+// Weg (`schrittM` längs, quer −0,4 w · 0 · +0,4 w, wie die Messung an 2,−14), der Fleck (S2, OMEN-Lesart) um das Auge `fleckUmM`,
+// sein Ring `ringM` (8 Richtungen je Halbmesser), `fleckEV` über dem Median des Rings
+AnazhRealm.ORT_LICHT = Object.freeze({ bauMs: 2, suchMs: 5000, stehtAnteil: 0.9, schrittM: 1, zelleM: 32, fleckUmM: 50, ringM: Object.freeze([10, 12.5, 15]), fleckEV: 1 }); // prettier-ignore
+// DER GANG DER MESSUNG (rein, Lehre 14: hält nach jedem kleinen Stück): Q die Quellen {x, y, z, I (lx in 1 m), L (Datum: Abfall)},
+// E am Boden = Σ I · `lichtAbfall` · cos (die Senkrechte), je Weg des Plans (plan-lokal + ox/oz) Ē, Minimum und Maximum über das
+// Raster; `boden(x, z)` die Höhe. Am Ende S2 um `auge` (`ortBodenfleck`). Rückgabe { wege, punkte, fleck }.
+AnazhRealm.ortLichtGang = function* (plan, ox, oz, Q, boden, auge) {
+    const OL = AnazhRealm.ORT_LICHT;
+    const FC = globalThis.__fachwerkCore;
+    const C = OL.zelleM;
+    const M = new Map();
+    let Rmax = 0;
+    for (const q of Q) {
+        const k = Math.floor(q.x / C) * 100003 + Math.floor(q.z / C);
+        (M.get(k) || M.set(k, []).get(k)).push(q);
+        Rmax = Math.max(Rmax, q.L.reichweiteM);
+    }
+    const rz = Math.ceil(Rmax / C);
+    const E = (x, y, z, ohne) => {
+        let e = 0;
+        const [i0, j0] = [Math.floor(x / C), Math.floor(z / C)];
+        for (let i = i0 - rz; i <= i0 + rz; i++)
+            for (let j = j0 - rz; j <= j0 + rz; j++)
+                for (const q of M.get(i * 100003 + j) || []) {
+                    if (q === ohne || !(q.I > 0)) continue;
+                    const d = Math.sqrt((x - q.x) ** 2 + (y - q.y) ** 2 + (z - q.z) ** 2);
+                    if (d > 1e-3 && d < q.L.reichweiteM && q.y > y) e += (q.I * FC.lichtAbfall(q.L, d) * (q.y - y)) / d;
+                }
+        return e;
+    };
+    const wege = [];
+    let punkte = 0;
+    for (const [ri, rd] of (plan.roads || []).entries()) {
+        const P = rd && rd.pts;
+        if (!P || P.length < 2) continue;
+        const off = rd.w > 1 ? [-0.4 * rd.w, 0, 0.4 * rd.w] : [0];
+        const u = {
+            ri,
+            w: rd.w,
+            ring: !!rd.ring,
+            offen: rd.lichtOffen || null,
+            m: 0,
+            n: 0,
+            sum: 0,
+            min: Infinity,
+            max: 0,
+        };
+        for (let k = 1; k < P.length; k++) {
+            const [A, B] = [P[k - 1], P[k]];
+            const L = Math.hypot(B.x - A.x, B.z - A.z);
+            if (!(L > 1e-6)) continue;
+            const [ux, uz] = [(B.x - A.x) / L, (B.z - A.z) / L];
+            for (let t = (OL.schrittM - (u.m % OL.schrittM)) % OL.schrittM; t <= L; t += OL.schrittM)
+                for (const o of off) {
+                    const [x, z] = [ox + A.x + ux * t - uz * o, oz + A.z + uz * t + ux * o];
+                    const e = E(x, boden(x, z), z, null);
+                    [u.n, u.sum, u.min, u.max] = [u.n + 1, u.sum + e, Math.min(u.min, e), Math.max(u.max, e)];
+                    if (++punkte % 64 === 0) yield punkte;
+                }
+            u.m += L;
+        }
+        if (u.n)
+            wege.push({ ri, w: u.w, ring: u.ring, offen: u.offen, m: u.m, E: u.sum / u.n, min: u.min, max: u.max });
+    }
+    const fleck = auge ? yield* AnazhRealm.ortBodenfleck(Q, auge.x, auge.z, boden, E) : null;
+    return { wege, punkte, fleck };
+};
+// DER BODENFLECK (erleben.bild.nacht S2, OMEN-Lesart, bis der Koordinator sie ersetzt): je Laterne des Orts im Umkreis `fleckUmM`
+// des Auges — brennend oder nicht — trägt der Boden unter ihr einen Fleck, wenn E dort ≥ 2^`fleckEV` × der Median von E auf ihrem
+// Ring (`ringM` × 8 Richtungen). Die dunkle Laterne trägt keinen: der Anteil fällt mit jeder, die erlischt. Rückgabe { n, flecken, anteil }.
+AnazhRealm.ortBodenfleck = function* (Q, ax, az, boden, E) {
+    const OL = AnazhRealm.ORT_LICHT;
+    let [n, flecken] = [0, 0];
+    for (const q of Q) {
+        if (Math.hypot(q.x - ax, q.z - az) > OL.fleckUmM) continue;
+        const e0 = E(q.x, boden(q.x, q.z), q.z, null);
+        const ring = [];
+        for (const r of OL.ringM)
+            for (let k = 0; k < 8; k++) {
+                const [x, z] = [q.x + r * Math.cos((k * Math.PI) / 4), q.z + r * Math.sin((k * Math.PI) / 4)];
+                ring.push(E(x, boden(x, z), z, null));
+            }
+        ring.sort((a, b) => a - b);
+        const med = (ring[(ring.length - 1) >> 1] + ring[ring.length >> 1]) / 2;
+        n++;
+        if (e0 > 0 && e0 >= 2 ** OL.fleckEV * med) flecken++;
+        yield n;
+    }
+    return { n, flecken, anteil: n ? flecken / n : null };
+};
 // DAS NETZ EINES ORTS (mensch.netz.stoffwechsel S1, rein): je Ort, dessen Laternen Gas oder Strom brennen (`ORT_NETZ.medium`),
 // EIN Baum von Leitungen unter seinen Wegen — die Ecken jedes Wegs (plan.roads, plan-lokal) sind die Knoten, ihre Stücke die
 // Leitungen; zwei Wege sind verbunden, wo das Ende des einen die Fläche des anderen berührt (halbe Breiten + das halbe Stück

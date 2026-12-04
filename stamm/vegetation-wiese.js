@@ -125,7 +125,22 @@ class AnazhRealm_vegetation_wiese {
     // Weite der gezeichneten Vorlagen (`nahWiese.reich`, `_nahWieseWeite`) noch nicht steht. `anteil` (die Ferne): nur die
     // Büschel, deren Ordnung o (`_wieseOrdnung`, aus der Lage — dieselbe Zahl liest der Stoff der Ferne) darunter liegt; die
     // übrigen Zellen fragen kein Feld. Die Liste steht nach o (ein Präfix ist eine gleichmäßige Ausdünnung).
+    // Der Leser am Stück (Linsen, Proben); der Takt geht den Bau in Raten (`_nahWieseKachelLauf`).
     _nahWieseKachelBueschel(tx, tz, anteil = 1) {
+        return AnazhRealm._laufAus(this._nahWieseKachelLauf(tx, tz, anteil));
+    }
+    // ein Lauf (Generator) bis zu seinem Wert, am Stück
+    static _laufAus(lauf) {
+        let s;
+        do s = lauf.next();
+        while (!s.done);
+        return s.value;
+    }
+    // DER BAU DER BÜSCHEL IN RATEN (Lehre 25: die Kosten an Schirm und Änderung): je Zeile des Gitters ein Schritt (`yield`), sein
+    // Wert die Liste wie oben. Der Takt geht ihn unter seiner Frist und setzt im nächsten Ruf fort (`_tickNahWiese`,
+    // `_nahWieseFernKachel`). Bis hier baute eine Kachel am Stück: an der Meister-Welt (Radeon, Kaltstart) 8 ms je Kachel der Nähe,
+    // die Kachel der Ferne mit ihren vier 33–43 ms bei 3 ms Frist — 74 von 88 Rufen der Wiese mehr als 5 ms über ihr.
+    *_nahWieseKachelLauf(tx, tz, anteil = 1) {
         const NW = AnazhRealm.NAH_WIESE;
         const reich = this.state.nahWiese ? this.state.nahWiese.reich : 0;
         if (!(reich > 0)) return null;
@@ -160,7 +175,7 @@ class AnazhRealm_vegetation_wiese {
         // Leuschner 2010, gelaende-core `flussSohle`) — und kein Büschel des Ufers legt seine Weite (reich × s) über sie. Die Weite jedes
         // Büschels endet am nassen Boden (`_wieseNassAbstand`): es steht dort kleiner, nie im Bett. Bis hier trug ein Büschel 0,2 m vor dem
         // Bach seine Halme 0,8–1,7 m ins Bett (am Bach der Mühle von Fresnid 233 von 1230 Bett-Punkten unter den Halmen der Nähe).
-        const nassAb = this._wieseNassAbstand(
+        const nassAb = yield* this._wieseNassAbstand(
             x0 - 0.34,
             z0 - 0.34,
             x0 + NW.kachel + 0.34,
@@ -237,6 +252,7 @@ class AnazhRealm_vegetation_wiese {
                 }
                 out.push({ x, y, z, s: sb, rot, vorlage, o, f, gi, gj, gx: eb.gx, gz: eb.gz });
             }
+            yield;
         }
         out.sort((a, b) => a.o - b.o);
         return out;
@@ -353,7 +369,20 @@ class AnazhRealm_vegetation_wiese {
         ];
         let neu = false;
         for (const k of alt) if (k && !k.satzAlt) neu = k.satzAlt = true;
+        // ihr Lauf im Bau und der ihrer Kachel der Ferne lasen das Alte: sie beginnen neu
+        if (nw.laeufe) nw.laeufe.delete(key);
+        if (nw.fern && nw.fern.laeufe) nw.fern.laeufe.delete(Math.floor(tx / n) + "," + Math.floor(tz / n));
         return neu;
+    }
+    // DIE LÄUFE IM BAU in einer Fläche, die neu baut (`_nahWieseNeuIn` mit seinem Rechteck-Test `imRechteck(key, kante, rand)`): sie
+    // lasen die Fläche vor ihrer Änderung und beginnen neu — die Kacheln, die schon stehen, fallen dort mit ihrem Nachfolger
+    _nahWieseLaufFaellt(imRechteck) {
+        const nw = this.state.nahWiese;
+        if (!nw) return;
+        const NW = AnazhRealm.NAH_WIESE;
+        for (const key of nw.laeufe ? nw.laeufe.keys() : []) if (imRechteck(key, NW.kachel)) nw.laeufe.delete(key);
+        const L = nw.fern && nw.fern.laeufe;
+        for (const key of L ? L.keys() : []) if (imRechteck(key, NW.fern.kachel, 0.34)) L.delete(key);
     }
 
     // DER FÄCHER DES AUGES (stufe-ein-auge, das Gesetz der STUFE: gezeichnet wird, was das EINE Auge aus Winkel und Abstand
@@ -597,31 +626,65 @@ class AnazhRealm_vegetation_wiese {
             for (const k of nw.kacheln.values()) if (k.reich !== reich) k.satzAlt = true;
         }
         let gebaut = 0;
+        // DIE FRIST DER RATEN (Nähe und Ferne teilen sie): ein Schritt eines Laufs geht nur, wenn er nach seinem Maß noch unter die
+        // Frist passt (`schrittMs`: der längste der letzten Schritte, abklingend um 10 % je Schritt und je Ruf — ein Ruf, dem das Maß
+        // zu groß ist, wartet so nie ewig); der Gang der Prüfung (Schritte von Mikrosekunden) geht bis zur Frist (`zeit`). Ohne Frist
+        // (Null-Renderer, ruhender Loop) baut die Nähe ganz, die Ferne in ihrer Scheibe OHNE_FRIST_MS. Bis hier ging der erste Schritt
+        // jedes Rufs auch über die Frist — in 22 von 72 Rufen war sie beim Eintritt schon verstrichen.
+        const frist = { bis: deadline || performance.now() + AnazhRealm.OHNE_FRIST_MS.wiese };
+        nw.schrittMs = (nw.schrittMs || 0) * 0.9;
+        frist.frei = () => performance.now() + nw.schrittMs <= frist.bis;
+        frist.zeit = () => performance.now() <= frist.bis;
+        frist.schritt = (gen) => {
+            const t = performance.now();
+            const s = gen.next();
+            nw.schrittMs = Math.max(performance.now() - t, (nw.schrittMs || 0) * 0.9);
+            return s;
+        };
+        // DIE LÄUFE IM BAU (`_nahWieseKachelLauf`, je Kachel einer): was den Wunsch verließ oder in einer anderen Weite begann, fällt
+        const laeufe = nw.laeufe || (nw.laeufe = new Map());
+        for (const [key, l] of laeufe) if (!gewollt.has(key) || l.reich !== reich) laeufe.delete(key);
         for (const w of wunsch) {
             const alt = nw.kacheln.get(w.key);
             if (alt && !alt.satzAlt) continue;
             // das Takt-Budget ist leer, oder die Kachel liegt vor dem ersten Weltbild außer Blick (`_nahKachelWartet`). Eine
             // Kachel IM BILD (`w.sicht`: im Fächer ohne Saum, ohne Kachel ist dort kahler Boden) wächst unter der Frist allein —
-            // Existenz vor Bildrate (Lehre 13); die Kappe `kachelnJeTakt` gilt dem Saum.
+            // Existenz vor Bildrate (Lehre 13); die Kappe `kachelnJeTakt` gilt dem Saum. Ob sie wartet, fragt der Beginn ihres Laufs
+            // (eine Krone, die im Lauf landet, lässt ihn fallen: `_nahWieseNeuIn`) — bis hier jeder Ruf, 0,54 ms je Frage
             if (
                 (gebaut >= NW.kachelnJeTakt && !(w.sicht && !alt)) ||
-                (deadline && performance.now() > deadline) ||
-                this._nahKachelWartet(w.tx, w.tz, NW.kachel)
+                (deadline && !frist.frei()) ||
+                (!laeufe.has(w.key) && this._nahKachelWartet(w.tx, w.tz, NW.kachel))
             ) {
                 nw.offen++;
                 continue;
             }
-            const bueschel = this._nahWieseKachelBueschel(w.tx, w.tz);
+            // DER BAU IN RATEN: je Ruf Zeile um Zeile bis zur Frist (die erste immer), der Lauf wartet im nächsten Ruf. Die Karten
+            // und die Kennungen des gezeichneten Wassers, die die Büschel lesen (ihr Jitter reicht 0,34 m über die Kachel: dasselbe
+            // Rechteck wie im Bau der Büschel), stehen am BEGINN des Laufs — ändert sich eine währenddessen, fällt der Satz danach
+            // (`satzAlt`); eine Fläche, die neu baut (`_nahWieseNeuIn`), lässt den Lauf fallen (`_nahWieseLaufFaellt`)
+            let lauf = laeufe.get(w.key);
+            if (!lauf) {
+                const x0 = w.tx * NW.kachel - 0.34;
+                const z0 = w.tz * NW.kachel - 0.34;
+                const [x1, z1] = [x0 + NW.kachel + 0.68, z0 + NW.kachel + 0.68];
+                lauf = { reich, chunkKarten: this._bodenSichtChunks(x0, z0, x1, z1), wasser: this._wasserKennungen(x0, z0, x1, z1), gen: this._nahWieseKachelLauf(w.tx, w.tz) }; // prettier-ignore
+                laeufe.set(w.key, lauf);
+            }
+            let s;
+            do s = frist.schritt(lauf.gen);
+            while (!s.done && (!deadline || frist.frei()));
+            if (!s.done) {
+                nw.offen++;
+                continue;
+            }
+            laeufe.delete(w.key);
+            const bueschel = s.value;
             if (!bueschel) {
                 nw.offen++;
                 continue;
             }
-            // die Karten und die Kennungen des gezeichneten Wassers, die die Büschel lasen (ihr Jitter reicht 0,34 m über die
-            // Kachel): dasselbe Rechteck wie im Bau der Büschel
-            const x0 = w.tx * NW.kachel - 0.34;
-            const z0 = w.tz * NW.kachel - 0.34;
-            const chunkKarten = this._bodenSichtChunks(x0, z0, x0 + NW.kachel + 0.68, z0 + NW.kachel + 0.68);
-            const wasser = this._wasserKennungen(x0, z0, x0 + NW.kachel + 0.68, z0 + NW.kachel + 0.68);
+            const { chunkKarten, wasser } = lauf;
             nw.kacheln.set(
                 w.key,
                 Object.assign({ chunkKarten, wasser, reich }, this._nahWieseKachelDaten(w.tx, w.tz, bueschel))
@@ -630,7 +693,7 @@ class AnazhRealm_vegetation_wiese {
             gebaut++;
         }
         if (gebaut + gefallen) this._nahWieseBestand(); // Geburt und Tod schreiben ihre Blöcke
-        const f = ruht ? { gebaut: 0, gefallen: 0, offen: 0 } : this._nahWieseFernTakt(cam, deadline, reich);
+        const f = ruht ? { gebaut: 0, gefallen: 0, offen: 0 } : this._nahWieseFernTakt(cam, reich, frist);
         nw.offen += f.offen;
         this._standMeldet("nahWiese", 1, gebaut + gefallen + f.gebaut + f.gefallen > 0, nw.offen > 0);
         return gebaut + f.gebaut;
@@ -652,7 +715,7 @@ class AnazhRealm_vegetation_wiese {
     // setzt im nächsten Ruf fort, wo er stand; erst ein ganzer Gang setzt die Liste der Bauten und lässt fallen, was er nicht
     // sah. Ein Auge, das sich währenddessen regt, beginnt den nächsten Gang. Bis dahin ging die Prüfung in jedem Takt, in dem
     // das Auge ging, am Stück über jede Kachel — vor der Frist und ohne sie (w28-takt-frist, Radeon: ein Stück bis 26,8 ms).
-    _nahWieseFernTakt(cam, deadline, reich) {
+    _nahWieseFernTakt(cam, reich, frist) {
         const NW = AnazhRealm.NAH_WIESE;
         const F = NW.fern;
         const K = F.kachel;
@@ -660,9 +723,7 @@ class AnazhRealm_vegetation_wiese {
         const fk = G.kacheln;
         const o = { gebaut: 0, gefallen: 0, offen: 0 };
         const auge = this._wieseAuge(cam);
-        const bis = deadline || performance.now() + AnazhRealm.OHNE_FRIST_MS.wiese;
-        let schritte = 0; // die Frist zählt erst nach dem ersten Schritt: jeder Ruf geht ein Stück
-        const frei = () => !(schritte++ && performance.now() > bis);
+        const [frei, zeit] = [frist.frei, frist.zeit]; // die Frist des Rufs (`_tickNahWiese`): der Bau nach seinem Maß, der Gang bis zu ihr
         const pz = this.state.lastPlayerVoxelChunk;
         const ebene = this._wieseEbeneStand().gen; // der Stand der Ebene des Gesetzes (`_wieseHang`)
         const pruef = [this._standStempel(), this._karteRegung | 0, reich, ebene, pz ? pz.cx + "," + pz.cz : "", auge.x, auge.z, auge.h].join("|"); // prettier-ignore
@@ -675,7 +736,7 @@ class AnazhRealm_vegetation_wiese {
         if (g) {
             // 1 — die alten Kacheln: ihr Wasser, ihre Karten, die Weite, die Ebene des Gesetzes, eine Kachel der Nähe jenseits des
             // Rings, die jetzt Boden trägt
-            for (; g.a < g.alt.length && frei(); g.a++) {
+            for (; g.a < g.alt.length && zeit(); g.a++) {
                 const k = fk.get(g.alt[g.a]);
                 if (
                     k &&
@@ -695,7 +756,7 @@ class AnazhRealm_vegetation_wiese {
                     Math.max(fx * K - 0.34 - g.x, 0, g.x - (fx + 1) * K - 0.34),
                     Math.max(fz * K - 0.34 - g.z, 0, g.z - (fz + 1) * K - 0.34)
                 );
-            for (; g.a >= g.alt.length && g.i <= g.cz + g.R && frei(); g.i++) {
+            for (; g.a >= g.alt.length && g.i <= g.cz + g.R && zeit(); g.i++) {
                 const fz = g.i;
                 for (let fx = g.cx - g.R; fx <= g.cx + g.R; fx++) {
                     const d = naechst(fx, fz);
@@ -721,19 +782,45 @@ class AnazhRealm_vegetation_wiese {
                 [G.bau, G.pruef, G.gang] = [g.bau.sort((x, y) => x.d - y.d), g.pruef, null];
             } else o.offen++;
         }
-        // DER BAU UNTER DERSELBEN FRIST (die erste Kachel immer, wenn die Prüfung kein Stück ging) — bis w24-wiese-ferne höchstens
+        // DER BAU UNTER DERSELBEN FRIST (je Schritt nach seinem Maß, `frist.frei`) — bis w24-wiese-ferne höchstens
         // `kachelnJeTakt` (4) je Takt, ohne Frist (Null-Renderer) 86 Rufe für 256 Kacheln. Ohne Frist ihre Scheibe je Ruf: kein Takt
         // einer Linse wartet auf die ganze Ferne — ohne sie baute ein Ruf jede Kachel (bis 155 ms im Null-Renderer; auf der Farm fuhr
         // der Verkehr der Stadt mit diesem Schritt ineinander, VK 226×, z336)
+        // DIE LÄUFE IM BAU (`_nahWieseFernKachel` in Raten, je Kachel einer): der Bau geht Schritt um Schritt bis zur Frist und setzt
+        // im nächsten Ruf fort; was die Liste der Bauten verließ oder in einer anderen Weite begann, fällt
+        const L = G.laeufe || (G.laeufe = new Map());
+        if (L.size) {
+            const inListe = new Set((G.bau || []).map((w) => w.key));
+            for (const [key, l] of L) if (!inListe.has(key) || l.reich !== reich) L.delete(key);
+        }
         for (const w of G.bau || []) {
-            if (!frei() || this._nahKachelWartet(w.fx, w.fz, K) || !this._wieseFernBereit(w.fx, w.fz, reich)) {
+            // ob sie wartet und ihre Karten stehen, fragt der Beginn ihres Laufs (ein Lauf fällt mit seiner Fläche)
+            if (
+                !frei() ||
+                (!L.has(w.key) && (this._nahKachelWartet(w.fx, w.fz, K) || !this._wieseFernBereit(w.fx, w.fz, reich)))
+            ) {
                 o.offen++;
                 continue;
             }
-            const lage = w.lage || this._wieseFernLage(w.fx, w.fz);
-            const k =
-                lage &&
-                this._nahWieseFernKachel(w.fx, w.fz, AnazhRealm._wieseFernSchranke(lage, auge, F.vorlauf), reich);
+            let lauf = L.get(w.key);
+            if (!lauf) {
+                const lage = w.lage || this._wieseFernLage(w.fx, w.fz);
+                if (!lage) {
+                    o.offen++;
+                    continue;
+                }
+                const anteil = AnazhRealm._wieseFernSchranke(lage, auge, F.vorlauf);
+                L.set(w.key, (lauf = { reich, lage, gen: this._nahWieseFernKachel(w.fx, w.fz, anteil, reich) }));
+            }
+            let s;
+            do s = frist.schritt(lauf.gen);
+            while (!s.done && frei());
+            if (!s.done) {
+                o.offen++;
+                continue;
+            }
+            L.delete(w.key);
+            const [k, lage] = [s.value, lauf.lage];
             if (!k) {
                 o.offen++;
                 continue;
@@ -1006,12 +1093,15 @@ class AnazhRealm_vegetation_wiese {
     // die nichts trugen (`nie`, ihre Rechtecke: trägt eines Boden, baut die Kachel neu); null, solange eine Kachel der Nähe
     // auf ihren Boden wartet. Bis w28-wiese-schale las sie dazu über die 3 × 3 Gitter ihres Felds je Büschel die Grenze seiner
     // Streckung (`_wieseFernGrenzen`).
-    _nahWieseFernKachel(fx, fz, anteil, reich) {
+    // DER BAU IN RATEN (ein Generator, `_nahWieseFernTakt` geht ihn unter der Frist): je Zeile einer Kachel der Nähe ein Schritt
+    // (`_nahWieseKachelLauf`), dann je Phase des Abschlusses. Bis hier baute sie am Stück: 33–43 ms je Kachel bei 3 ms Frist.
+    *_nahWieseFernKachel(fx, fz, anteil, reich) {
         const NW = AnazhRealm.NAH_WIESE;
         const [K, k6] = [NW.fern.kachel, NW.kachel];
         const n = K / k6;
         const nw = this.state.nahWiese;
-        // DIE KARTEN STEHEN (`_wieseFernBereit`, im Takt VOR Lage und Büscheln gefragt): die Kachel baut ohne Frist zu Ende
+        // DIE KARTEN STEHEN (`_wieseFernBereit`, im Takt VOR Lage und Büscheln gefragt): die Kachel baut in Raten zu Ende; die
+        // Karten jeder Kachel der Nähe liest sie VOR ihren Büscheln (ändert sich eine im Lauf, fällt der Satz danach)
         const [bueschel, nie] = [[], []];
         const chunkKarten = AnazhRealm._wieseKarten([
             fx * K - 0.34,
@@ -1029,9 +1119,10 @@ class AnazhRealm_vegetation_wiese {
                 }
                 // die Büschel der Kachel der Nähe, solange ihr Satz gilt (ein alter steht noch auf dem Boden von vorher)
                 const nah = nw.kacheln.get(tx + "," + tz);
-                const b = nah && !nah.satzAlt ? nah.bueschel : this._nahWieseKachelBueschel(tx, tz, anteil);
                 const karten = this._bodenSichtChunks(x0, z0, x0 + k6 + 0.68, z0 + k6 + 0.68);
-                if (!b || !karten) return null;
+                if (!karten) return null;
+                const b = nah && !nah.satzAlt ? nah.bueschel : yield* this._nahWieseKachelLauf(tx, tz, anteil);
+                if (!b) return null;
                 AnazhRealm._wieseKarten(chunkKarten, karten);
                 for (const x of b) {
                     if (x.o >= anteil) break;
@@ -1039,17 +1130,21 @@ class AnazhRealm_vegetation_wiese {
                 }
             }
         bueschel.sort((a, b) => a.o - b.o);
+        // das Wasser am Beginn des Abschlusses (die Büschel lasen es in ihren Zeilen; ändert es sich danach, fällt der Satz)
         const wasser = this._wasserKennungen(...chunkKarten.rechteck);
         // je Büschel die EBENE DES GESETZES (`_wieseHang`: gx, gz) — die vierte Zeile seiner Instanz trägt sie (`_nahWieseBestand`),
         // das Gesetz der Ferne misst an ihr; `ebene` die Generation ihres Stands (eine ältere baut neu, `_nahWieseFernTakt`)
         const hang = new Float32Array(bueschel.length * 2);
         const eb = {};
         const ebene = this._wieseEbeneStand().gen;
-        bueschel.forEach((b, i) => {
-            this._wieseHang(b.x, b.z, eb);
+        for (let i = 0; i < bueschel.length; i++) {
+            this._wieseHang(bueschel[i].x, bueschel[i].z, eb);
             [hang[2 * i], hang[2 * i + 1]] = [eb.gx, eb.gz];
-        });
-        const ufer = this._wieseUferGrenze(bueschel, reich, wasser, chunkKarten.rechteck);
+            if ((i & 127) === 127) yield;
+        }
+        yield;
+        const ufer = yield* this._wieseUferGrenze(bueschel, reich, wasser, chunkKarten.rechteck);
+        yield;
         return Object.assign(
             { anteil, reich, chunkKarten, wasser, nie, hang, ufer, ebene, bloecke: [] },
             this._nahWieseKachelDaten(fx, fz, bueschel, K)
@@ -1064,7 +1159,8 @@ class AnazhRealm_vegetation_wiese {
     // (`_nassAt` über `_bodenSichtAt` — das gezeichnete Wasser, der EINE Spiegel des Körpers) durch seine Weite (reich × s),
     // ohne Wasser in der Kachel `skalaMax`² (die Grenze bindet nie). Die Weite misst `_wieseNassAbstand` über dem Rechteck samt
     // der größten Streuung — nur Kacheln, deren Netze Wasser tragen, zahlen sein Gitter. Leser: die vierte Zeile der Instanz (Element 15), der Stoff `_halmFerne`.
-    _wieseUferGrenze(bueschel, reich, wasser, rechteck) {
+    // In Raten (ein Generator im Lauf der Kachel, `_nahWieseFernKachel`): das Gitter je Zeile, die Büschel je 128.
+    *_wieseUferGrenze(bueschel, reich, wasser, rechteck) {
         const F = AnazhRealm.NAH_WIESE.fern;
         const frei = F.skalaMax * F.skalaMax;
         const g = new Float32Array(bueschel.length).fill(frei);
@@ -1074,15 +1170,23 @@ class AnazhRealm_vegetation_wiese {
         let sMax = 0;
         for (const b of bueschel) if (b.s > sMax) sMax = b.s;
         // die Weite misst `_wieseNassAbstand` (das grobe Gitter findet das Wasser, das feine tastet die Linie)
-        const ab = this._wieseNassAbstand(rechteck[0], rechteck[1], rechteck[2], rechteck[3], reich * sMax * frei);
+        const ab = yield* this._wieseNassAbstand(
+            rechteck[0],
+            rechteck[1],
+            rechteck[2],
+            rechteck[3],
+            reich * sMax * frei
+        );
         if (!ab) return g;
-        bueschel.forEach((b, n) => {
+        for (let n = 0; n < bueschel.length; n++) {
+            const b = bueschel[n];
             const d = ab(b.x, b.z, reich * b.s * frei);
             // ein Büschel, dessen Fuß im Nassen steht (d ≤ 0), wächst nicht (Grenze 0, der Stoff `_halmFerne` legt keine Fläche); am
             // Ufer reicht seine Waagrechte bis an die Linie — bis hier ragte jeder mindestens Skala 1 (0,84 m × s) ins Bett, der Bach
             // unter 2 m wuchs von beiden Ufern zu (omen-b 4.12., der Bach ist Gras)
             g[n] = d <= 0 ? 0 : Math.min(frei, d / (reich * b.s));
-        });
+            if ((n & 127) === 127) yield;
+        }
         return g;
     }
 
@@ -1093,8 +1197,9 @@ class AnazhRealm_vegetation_wiese {
     // vier Zellen um jeden nassen Knoten mit trockenem Nachbarn) tastet ein Viertel-Gitter die Linie ab, und die Weite ist die zum
     // nächsten nassen Tastpunkt weniger seiner halben Diagonale — nie überschätzt, auch nicht jenseits des Gitters (dort endet sie
     // an seinem Rand). Bis hier maß die Ferne über die Fasen-Distanz des groben Gitters allein (Rosenfeld & Pfaltz 1966): am Bach
-    // der Mühle von Fresnid reichten 222 Büschel bis 0,6 m über die Linie.
-    _wieseNassAbstand(x0, z0, x1, z1, rand) {
+    // der Mühle von Fresnid reichten 222 Büschel bis 0,6 m über die Linie. In Raten (ein Generator in den Läufen der Kacheln): das
+    // grobe Gitter je Zeile, die Linie je 8 Zellen — bis hier am Stück, an der Ferne am Wasser bis 900 Proben in einem Schritt.
+    *_wieseNassAbstand(x0, z0, x1, z1, rand) {
         const W = this._wasserKennungen(x0 - rand, z0 - rand, x1 + rand, z1 + rand);
         let netz = false;
         for (let i = 6; i < W.length; i += 3) if (W[i]) netz = true;
@@ -1108,8 +1213,10 @@ class AnazhRealm_vegetation_wiese {
         };
         const G = new Uint8Array(nx * nz);
         let nass = 0;
-        for (let j = 0; j < nz; j++)
+        for (let j = 0; j < nz; j++) {
             for (let i = 0; i < nx; i++) if (nassAm(gx + i, gz + j)) ((G[i + j * nx] = 1), nass++);
+            yield;
+        }
         if (!nass) return null;
         // die Linie: die Zellen um jeden nassen Knoten mit trockenem Nachbarn, je Zelle 4 × 4 Tastpunkte (das Viertel-Gitter)
         const T = 4;
@@ -1122,7 +1229,9 @@ class AnazhRealm_vegetation_wiese {
                     for (const [a, b] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) if (a >= 0 && b >= 0 && a < nx - 1 && b < nz - 1) zelle.add(a + b * nx); // prettier-ignore
         // die nassen Tastpunkte, je 1-m-Zelle ihres Orts gelistet (die Suche wächst Ring um Ring)
         const punkte = new Map();
+        let zn = 0;
         for (const c of zelle) {
+            if ((++zn & 7) === 0) yield;
             const [ci, cj] = [c % nx, Math.floor(c / nx)];
             for (let v = 0; v <= T; v++)
                 for (let u = 0; u <= T; u++) {
