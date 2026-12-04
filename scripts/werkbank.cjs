@@ -1261,11 +1261,24 @@ async function starte() {
                         var P = o?.ortPose && r._ortPose(g ? g.anker : [x, z], o.ortPose);
                         if (P) [x, z, r.state.yaw, r.state.pitch] = [P.x, P.z, P.gier, P.nick || 0]; // der Nick der Pose (trasse: über die Dächer der Wagen, die dem Auge entgegenfahren)
                         if (o?.anlauf || P) {
-                            r.state.playerMesh.position.set(x, o.dach ? o.dach + AnazhRealm.PLAYER_FOOT_OFFSET : r._voxelSurfaceY(x, z) + 1.8, z);
+                            // DIE HÖHE DES DACHS AUS DER LESUNG DER STATION (Koordinator 4.12. 02:45; die Hand-Zahl 186 m stand unter
+                            // B's neuem Turm 28 m zu tief, Träger 122,07): `dach` ist eine Zahl oder die Quelle `{ quelle: "turm", zelle }`
+                            // — die Traufe des höchsten Turms des Orts, `_fernOrt(zelle).turm.dachY` (begehbar: das Flachdach), dieselbe
+                            // Lesung wie mensch.stadt.vertikal S2; der Spieler tritt auf seinen Turm (turm.x/z). Fehlt sie: Bruch beim Namen
+                            let dach = o.dach;
+                            if (dach && typeof dach === "object") {
+                                const q = dach;
+                                const t = q.quelle === "turm" && q.zelle ? (await r._fernOrt(q.zelle))?.turm : null;
+                                dach = t ? t.dachY : NaN;
+                                if (!Number.isFinite(dach) || !Number.isFinite(t.x) || !Number.isFinite(t.z))
+                                    throw new Error(`Messort ${o.ort}: das Dach der Quelle fehlt (${JSON.stringify(q)} → ${t ? `turm ${t.x}/${t.z} dachY ${t.dachY}` : "kein Turm"})`);
+                                [x, z] = [t.x, t.z];
+                            }
+                            r.state.playerMesh.position.set(x, dach ? dach + AnazhRealm.PLAYER_FOOT_OFFSET : r._voxelSurfaceY(x, z) + 1.8, z);
                             takte += await __weltStehtNach(takt);
                             // der Träger der Kapsel (`_stepCharacter`): steht der Spieler auf dem Bau in der Höhe des Dachs?
-                            if (o.dach && !(r.state._kapselStruktur && Math.abs(r.state._kapselTraegerY - o.dach) < 0.5))
-                                throw new Error(`Messort ${o.ort}: kein Dach bei ${o.dach} m (Träger ${r.state._kapselTraegerY})`);
+                            if (dach && !(r.state._kapselStruktur && Math.abs(r.state._kapselTraegerY - dach) < 0.5))
+                                throw new Error(`Messort ${o.ort}: kein Dach bei ${dach} m (Träger ${r.state._kapselTraegerY})`);
                         }
                     }
                 } finally {
