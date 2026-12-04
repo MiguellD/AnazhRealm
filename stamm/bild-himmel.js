@@ -3573,7 +3573,8 @@ class AnazhRealm_bild_himmel {
             t,
             this._gelaende().ort.wetter,
             relief ? E.mit : E.ohne,
-            aus
+            aus,
+            this._kalenderZeit(t) / this._kalender().jahrK // das Jahr wie `_wetterAmOrt`: das Meer verschiebt die nasse Zeit
         );
     }
 
