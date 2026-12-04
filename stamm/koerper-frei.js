@@ -1329,9 +1329,12 @@ class AnazhRealm_koerper_frei {
         const A = this._anleger && this._anleger.get(ort);
         const fl = bp[AnazhRealm.ANLEGER.floss];
         const T = A && fl && fl.huelle ? this._flossGleichgewicht(fl) : null;
-        if (T) W.push({ art: "floss", abw: 100 * Math.abs(T.q - 1), erfuellt: T.freibord > 0, freibord_m: +T.freibord.toFixed(3), tiefgang_m: +T.loeser.toFixed(3), archimedes_m: +T.archimedes.toFixed(3) }); // prettier-ignore
+        // DAS FLOSS AUS DEM PLAN SCHWEIGT (Koordinator 4.12.): seine Wasserlinie ist die Grundfläche seiner Kiste (6 × 2,4 m), der
+        // Löser trägt es darum genau wie Archimedes — das ist Bau-Identität, keine Messung. Es zählt kein Werk der Zeile; am wachen Ort
+        // misst der echte Tiefgang (`_freiSchwimmt`)
+        const floss = T ? { grund: "still: Löser = Archimedes durch Bau-Identität, keine Messung", tiefgang_m: +T.loeser.toFixed(3), archimedes_m: +T.archimedes.toFixed(3) } : null; // prettier-ignore
         if (!W.length) return;
-        const bau = { werke: W, aus: "Plan" };
+        const bau = { werke: W, aus: "Plan", ...(floss ? { floss } : {}) };
         this._sprosse("mensch.fahrzeug.form", 3, [
             { wort: "faellt_fliegt_formel_grenze_abw_pct", wert: Math.max(...W.map((w) => w.abw)), richtung: "≤", soll: 100 * G.tol, einheit: "%" },
         ], ort, bau); // prettier-ignore
