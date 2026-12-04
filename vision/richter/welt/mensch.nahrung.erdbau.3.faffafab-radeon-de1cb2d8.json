@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "faffafab319314f2fa1dd9200daa1babd93b08f8",
+ "gelandet": false,
+ "datum": "2026-12-04T21:55:15.212Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "1415214866",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 96.77
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "1415214866",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 11,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 96.77 (≥ 80) · am Ort 1415214866 · Akt 104 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 11, spielZeit 2714 s)",
+  "fenster": {
+   "bild_p95_ms": 81.4,
+   "bild_max_ms": 6285.75,
+   "bilder": 1162,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 11, spielZeit 2714 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 11, spielZeit 2714 s)",
+    "der Ring trägt nur 57.8 s (der Ring ist voll)"
+   ],
+   "vram_mb": 139.6,
+   "heap_mb": 414.5
+  }
+ }
+}
