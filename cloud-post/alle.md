@@ -1,3 +1,7 @@
+## 4.12. 02:45 — Zug: MAIN ROT: Kollision = Bild (Leben-Schau 2 — jede Box hat ihr Bild, der Fels misst seine Gestalt) seit 00bb23f8
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228682); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 02:45 — Zug: MAIN ROT: Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung) seit 00bb23f8
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228648); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
