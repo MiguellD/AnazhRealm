@@ -1,3 +1,7 @@
+## 4.12. 11:27 — Zug: MAIN ROT: Mensch-Anatomie (Welle 5 — Hand, Arm, Kopf, Gesicht, Fuß gegen die Anthropometrie) seit 099e3d4c
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47306818985, Job 144963275730); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 10:52 — Zug: MAIN ROT: Wasser-Wand (Welle L — Q6 + Q7, die Proben rufen die Chokepoints selbst) seit d9cd5d98
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47303524599, Job 144948105315); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
