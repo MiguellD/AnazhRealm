@@ -4475,6 +4475,13 @@ const nervWo = (autor, kopf, wip) => {
     const a = String(autor || "ohne Autor");
     return { text: `${a} · Baum ${kopf || "?"}${wip ? "+WIP" : ""}`, id: "nerv-banner-" + a.replace(/[^\w-]/g, "_") };
 };
+// DER STREIFEN GEHÖRT DEM, DER DIE DATEI BERÜHRTE (Koordinator 4.12. 19:39: drei rote NERV-Streifen über einem Sechstel der
+// Meister-Welt — wetter mit diag-studio-vertrag an gelaende-core §9, tag und form mit „die Instanz-Wand feuert nicht“, keiner davon
+// ein Buch dessen, der tauschte; dieselbe Klasse wie der Haken, b34d8ff9): die Dateien, die eine rote Zeile nennt (`pfad.js` oder
+// `buch:zeile`), als Namen ohne Endung — rein
+const nervDateien = (z) => [...new Set([...String(z).matchAll(/\b((?:[\w-]+\/)*[\w.-]+?)(?:\.(?:c?js|mjs|json|md|html)\b|:\d+)/g)].map((m) => m[1].split("/").pop().replace(/\.(c?js|mjs|json|md|html)$/, "")).filter((n) => !/^\d|^https?$/.test(n)))]; // prettier-ignore
+// eigen: die Zeile nennt eine Datei, die der Autor berührte (`eigen`: Pfade seines Baums seit der Linie und sein WIP) — rein
+const nervEigen = (z, eigen) => { const n = new Set(eigen.map((d) => d.split("/").pop().replace(/\.(c?js|mjs|json|md|html)$/, ""))); return nervDateien(z).some((d) => n.has(d)); }; // prettier-ignore
 function nervImpuls() {
     require("child_process").spawn(process.execPath, [__filename, "nerv", "--port", String(PORT)], { cwd: root, detached: true, stdio: "ignore", windowsHide: true }).unref();
 }
@@ -4508,13 +4515,20 @@ async function nervBefehl(wort) {
     // eines anderen Baums nahm ihn ab): jede Zeile und der Streifen tragen Autor und Baum (Kopf, +WIP), jeder Autor hat SEINEN
     // Streifen (`nerv-banner-<autor>`) — nur sein Grün nimmt ihn ab; die Folge spiegelt jeden Streifen ins Log (`streifenWechsel`)
     const wo = nervWo(process.env.WERKBANK_AUTOR, gitRuf("rev-parse", "--short=8", "HEAD").stdout.trim(), !!gitRuf("status", "--porcelain", "--untracked-files=no").stdout.trim()); // prettier-ignore
+    // was der Autor berührte: sein Baum seit der Linie und sein WIP; je fremder Datei ihr Besitzer (das Wort vor dem Doppelpunkt im
+    // Betreff ihres letzten Kopfs)
+    const eigen = [...gitRuf("diff", "--name-only", "origin/welt...HEAD").stdout.split("\n"), ...gitRuf("diff", "--name-only", "HEAD").stdout.split("\n")].filter(Boolean); // prettier-ignore
+    const besitzer = (z) => [...new Set(nervDateien(z).map((d) => { const f = gitRuf("ls-files", "--", `*${d}.js`, `*${d}.cjs`, `*${d}.json`).stdout.split("\n")[0]; const b = f && gitRuf("log", "-1", "--no-merges", "--format=%s", "--", f).stdout; return (/^([\w-]+):/.exec(b || "") || [])[1]; }).filter(Boolean))].join("/") || "ohne Datei"; // prettier-ignore
     const sprich = async (ende) => {
-        const zeilen = nervZeilen(u).map((z) => `${z} [${wo.text}]`);
+        const roh = nervZeilen(u);
+        const zeilen = roh.map((z) => (nervEigen(z, eigen) ? `${z} [${wo.text}]` : `${z} [Besitzer ${besitzer(z)} · gerufen von ${wo.text}]`));
+        const seine = zeilen.filter((z, i) => nervEigen(roh[i], eigen));
         const neu = zeilen.filter((z) => !gesagt.has(z));
         if (!neu.length && !ende) return;
         for (const z of neu) gesagt.add(z), console.log(z);
         const rest = u.laeuft ? ` · noch ${u.laeuft} Glieder feuern` : "";
-        const streifen = zeilen.length ? `NERV ROT · ${wo.text} (${zeilen.length} ${zeilen.length === 1 ? "Glied" : "Glieder"}${rest}) · ${zeilen[0].slice(5, 215)}` : null;
+        // der Streifen trägt nur die Zeilen an Büchern des Autors; jede andere steht im Bruch-Buch (die Folge liest es) beim Besitzer
+        const streifen = seine.length ? `NERV ROT · ${wo.text} (${seine.length} ${seine.length === 1 ? "Glied" : "Glieder"}${rest}) · ${seine[0].slice(5, 215)}` : null;
         await nebenRuf(`for (const z of ${JSON.stringify(neu)}) r._bruchMelden(z); r._kernBanner(${JSON.stringify(wo.id)}, ${JSON.stringify(streifen)}); return true;`).catch((e) => console.log(`nerv: keine offene Welt an Port ${PORT} (${String(e.message).slice(0, 80)}) — der Schmerz steht nur hier`));
     };
     try {
@@ -5644,6 +5658,10 @@ async function folgeBefehl() {
                 const j6 = await J({ nein: "der Stamm lebt nicht" });
                 if (!/noch nicht bereit/.test(j1) || !/trägt ihren Ring für die Tafel bis/.test(j2) || j2 !== j3 || j4 !== null || j5 !== null || j6 !== null || z.length !== 1 || !/^die Welt steht nach 40 s/.test(z[0])) f.push(`folgeJung: ${[j1, j2, j3, j4, j5, j6].join(" | ")} · ${z.join(" | ")}`); // prettier-ignore
             }
+            // der Streifen gehört dem, der die Datei berührte: ein Selbsttest-Rot ohne Datei und ein Rot an fremden Büchern malen keinen
+            const NZ = ["NERV diag-studio-vertrag: ❌ ROT — 3 Verletzung(en): gelaende-core.js: §9 Gesetz-Kern", "NERV diag-altlasten --selftest: ❌ SELBST-TEST: die Instanz-Wand feuert nicht (oder steht heute rot)", "NERV diag-wetter-wache --quelle: ❌ (W) WANDUHR _kronenFeldKandidaten — gelaende-fern:1482 performance.now", "NERV diag-altlasten: ❌ Entsorgungs-Wand: stamm/gelaende-fern.js:1568"]; // prettier-ignore
+            const ne = (eigen) => NZ.map((z) => (nervEigen(z, eigen) ? 1 : 0)).join("");
+            if (ne(["stamm/siedlung-bewohner.js", "scripts/werkbank.cjs"]) !== "0000" || ne(["stamm/gelaende-fern.js"]) !== "0011" || ne(["gelaende-core.js"]) !== "1000") f.push(`nervEigen: ${ne(["stamm/siedlung-bewohner.js"])} ${ne(["stamm/gelaende-fern.js"])} ${ne(["gelaende-core.js"])}`); // prettier-ignore
             const n = nervWo("form", "1a2b3c4d", true);
             if (n.text !== "form · Baum 1a2b3c4d+WIP" || n.id !== "nerv-banner-form" || nervWo("", "x", false).id !== "nerv-banner-ohne_Autor") f.push(`nervWo: ${JSON.stringify(n)}`); // prettier-ignore
         }
