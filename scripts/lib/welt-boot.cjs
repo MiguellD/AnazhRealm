@@ -463,8 +463,13 @@ function deckel(name, max, offen, uhr) {
         tief = Infinity,
         tiefSeit = 0,
         tiefStand = "";
+    // WORAUF GEWARTET WIRD (`globalThis.__wartet`, der Leser: werkbank `umzugHalter` je TUER_HALT_MS im Umzug): die Schleife nennt sich
+    // bei jedem Gang — die jüngste wartende Schleife steht, eine geschachtelte überschreibt ihre äußere, solange sie geht
+    const wartet = { name, n: 0 };
     return () => {
         if (globalThis.__abbruchEpoche !== e0) throw new Error(`ABGEBROCHEN: der Rufer ist fort (${name})`);
+        wartet.n = n;
+        globalThis.__wartet = wartet;
         const o = r?._weltOffen ? r._weltOffen() : { welt: 1 };
         const auf = Object.values(o).some(Boolean);
         const jetzt = JSON.stringify(o);

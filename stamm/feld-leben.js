@@ -1381,17 +1381,29 @@ class AnazhRealm_feld_leben {
                                     { wort: "orte", wert: pr.orte, richtung: "≥", soll: 20 },
                                     { wort: "deklinationen", wert: pr.deklinationen, richtung: "≥", soll: 2 },
                                 ], wo, bau, "welt"); // prettier-ignore
+                                // die Wörter des Buchs (plan/worte.json): das Oval in GEOMAGNETISCHER Breite (um den Pol des Felds, halbe
+                                // Helligkeit über die Nacht, planet-core `planetFeldProbe`; Feldstein: Oval der Erde 67–75° geomagnetisch, HGSS 5, 81, 2014) und
+                                // die Nadel gegen die Großkreis-Peilung zu DEMSELBEN Pol
                                 this._sprosse("erleben.sinne.feld", 1, [
-                                    { wort: "polarlicht_breite_min_grad", wert: pr.ovalMinGrad, richtung: "≥", soll: 60 },
-                                    { wort: "polarlicht_breite_max_grad", wert: pr.ovalMaxGrad, richtung: "≤", soll: 75 },
-                                    { wort: "kompassPolAbwGrad", wert: pr.kompassPolAbwGrad, richtung: "≤", soll: 5 },
+                                    { wort: "polarlicht_um_magnetischen_pol_min_grad", wert: pr.ovalMinGrad, richtung: "≥", soll: 60, einheit: "°" },
+                                    { wort: "polarlicht_um_magnetischen_pol_max_grad", wert: pr.ovalMaxGrad, richtung: "≤", soll: 75, einheit: "°" },
+                                    { wort: "kompass_abw_magnetpol_grad", wert: pr.kompassPolAbwGrad, richtung: "≤", soll: 5, einheit: "°" },
                                 ], wo, bau, "welt"); // prettier-ignore
                                 // DER MESSFLUG (inneres#2): die Umpolung im Gestein des Ozeanbodens über fünf Saaten (`planet-streifen`)
                                 return this._planetAuftrag({ type: "planet-streifen", samen }, "Satz").then((st) => {
                                     const sm = st.saaten.reduce((u, s) => u + s.streifenMittel, 0) / st.saaten.length;
                                     append([
                                         "chat.befehl.kompass.streifen",
-                                        { umpol: z(st.umpolLetzteMa, 0), streifen: z(sm, 0), sym: z(st.symProzent, 0) },
+                                        {
+                                            umpol: z(st.umpolLetzteMa, 0),
+                                            streifen: z(sm, 0),
+                                            sym: z(st.symProzent, 0),
+                                            breite: z(
+                                                (100 * st.saaten.reduce((u, s) => u + s.breitenAsym, 0)) /
+                                                    st.saaten.length,
+                                                0
+                                            ),
+                                        },
                                     ]);
                                     this._sprosse("planet.geologie.inneres", 2, [
                                         { wort: "streifen_spiegelsymmetrisch_pct", wert: st.symProzent, richtung: "≥", soll: 90, einheit: "%" },
@@ -3021,7 +3033,8 @@ class AnazhRealm_feld_leben {
     // der Pegel (Stempel des Regens, Zustand, Lauf — sein Tag ist `normS` Kalender-Zeit, `tagS` Welt-Uhr). DER GANG IST STETIG
     // ÜBER DEN REGLER: wechselt die Tag-Länge, legt sich der Versatz so, dass die Kalender-Zeit im Augenblick des Wechsels nicht
     // springt (`worldMeta.kalender` = [Versatz, Tag-Länge]; ohne ihn [0, Standard] — so trug jeder Stand vor dem Kalender seine
-    // Zeit; er reist im worldMeta). Eine Tag-Länge, die die Zeit anhält (die Bühne: 10¹² min), hält damit jeden Prozess des Tags an.
+    // Zeit; er reist im worldMeta). Die Bühne hält den Tag am Zeiger der Uhr (`_uhrSpielZeit` folgt der Spiel-Zeit, ausgabe-aufnahme
+    // `tagHalten`), nie an der Tag-Länge: jedes Gesetz des Tags liest während eines Schusses die Länge des Spiels.
     _kalenderZeit(z = this.state.spielZeit) {
         const st = this.state;
         const { tagS, normS } = this._kalender();

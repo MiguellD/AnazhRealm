@@ -1411,6 +1411,8 @@ async function starte() {
                     chunks: r.state.voxelChunks ? r.state.voxelChunks.size : 0,
                     gier: +r.state.yaw.toFixed(4),
                     dorfZug: window.__anazhAutoSettlement !== false,
+                    // was das Dorf am Ende des Umzugs noch baut (`_dorfOffen`): die lebende Welt baut es nach dem Akt weiter
+                    dorfOffen: r._dorfOffen ? r._dorfOffen() : null,
                     ortTakt: window.__ortTakt,
                     dorfSchwebt,
                     // der Weg des Spielers: „gegangen“ (über den Anlauf: gegründet oder die Stadt fehlte) · „stand“ (die Stadt stand
@@ -2526,7 +2528,7 @@ async function starte() {
             return { nr: t.nr, autor: t.autor, datei: t.datei, ...(t.methode ? { methode: t.methode } : {}), seitS: Math.round((Date.now() - t.seit) / 1000), kopf: t.kopf.slice(0, 10), gebucht: tauschGebucht.get(k) }; // prettier-ignore
         });
     };
-    const aktBild = (a) => a && { nr: a.nr, autor: a.autor, was: a.was, id: a.id, seitS: Math.round((Date.now() - (a.seit || a.ankunft)) / 1000) }; // prettier-ignore
+    const aktBild = (a) => a && { nr: a.nr, autor: a.autor, was: a.was, id: a.id, seitS: Math.round((Date.now() - (a.seit || a.ankunft)) / 1000), ...(a.haelt && { haelt: a.haelt[a.haelt.length - 1] }) }; // prettier-ignore
     const aktZeile = (a) => `Akt ${a.nr}: ${a.autor} · ${a.was}, seit ${Math.round((Date.now() - a.seit) / 1000)} s`;
     const tuerWeiter = () => {
         if (tuer.halter || !tuer.reihe.length) return;
@@ -2536,6 +2538,21 @@ async function starte() {
         // die Folge ist frei, nur ihr TAUSCH und ihr STAND nicht (koordinator 4.12.: ein Tausch der Folge hielt die Tür 484 s, ihr Stand
         // wartete auf eine lebende Welt) — fällt der Tausch, lädt sie neu; fällt der Stand, steht er beim Namen
         if (!UMZUG_WEG.test(a.weg || "") && a.weg !== "/probe" && (a.autor !== "folge" || /^\/(tausch|eval)\b/.test(a.weg || ""))) a.uhr = setTimeout(() => tuerHaltLaut(a), TUER_HALT_MS); // prettier-ignore
+        // der Umzug läuft zu Ende, doch er schweigt nie: je TUER_HALT_MS nennt die Welt, wer ihn hält (`umzugHalter`) — im Log, in `/akt`
+        // (`halter.haelt`, die wartenden Rufer lesen es) und in seiner Antwort (`haelt`)
+        else if (UMZUG_WEG.test(a.weg || "")) a.uhr = setInterval(() => umzugHaelt(a), TUER_HALT_MS);
+    };
+    const umzugHaelt = async (a) => {
+        if (tuer.halter !== a) return;
+        const h = await page
+            .evaluate(() => [r._weltOffen ? r._weltOffen() : null, globalThis.__wartet || null, r._weltStand || null])
+            .then(([o, w, s]) => umzugHalter(o, w, s), (e) => `die Seite antwortet nicht (${String((e && e.message) || e).slice(0, 120)})`); // prettier-ignore
+        if (tuer.halter !== a) return;
+        const text = `TÜR: Akt ${a.nr} (${a.autor} · ${a.was}) zieht die Welt seit ${Math.round((Date.now() - a.seit) / 1000)} s um — er läuft zu Ende; es hält: ${h}`; // prettier-ignore
+        (a.haelt || (a.haelt = [])).push(text);
+        console.log(`[tür] ${text}`);
+        tuerLaut.push({ nr: a.nr, autor: a.autor, was: a.was, s: Math.round((Date.now() - a.seit) / 1000), um: new Date().toISOString(), haelt: h }); // prettier-ignore
+        tuerLaut.splice(0, Math.max(0, tuerLaut.length - 20));
     };
     const tuerHaltLaut = async (a) => {
         if (tuer.halter !== a) return;
@@ -2929,12 +2946,18 @@ async function starte() {
                             if (beleg.befunde.length)
                                 throw new Error(`Messort ${ort.id} trägt seinen Beleg nicht: ${beleg.befunde.join(" · ")}`);
                         }
-                        return send(Object.assign({ ort: ort.id, sicht, pose: pose ? pose.id : null, welt, ...(reise && { reise }), spieler: stelle.spieler, wiese, ...(beleg && { beleg }) }, o));
+                        return send(Object.assign({ ort: ort.id, sicht, pose: pose ? pose.id : null, welt, ...(reise && { reise }), spieler: stelle.spieler, wiese, ...(beleg && { beleg }) }, o, akt && akt.haelt && { haelt: akt.haelt })); // prettier-ignore
                     }
                     aktOrt = null;
                     aktSicht = null;
                     aktStand = null;
-                    return send(await umstellen(+b.x, +b.z));
+                    // DIE FREIE STELLE IST EIN ORT OHNE SPEC (OMEN D 4.12.: `umstellen 619 -3497` brachte Zelle 2,−14 nach 250 s nicht,
+                    // arch 0; `--ort hochhaus-dach` am selben Fleck ließ 27 Bauten wachsen): derselbe EINE Weg wie `--ort`, mit dem Zug der
+                    // Welt wie im Spiel (`dorfZug` an). Bis hier ging sie ohne Ort, und der Haken `__anazhAutoSettlement` des VORIGEN Orts
+                    // blieb stehen — nach wiese, genesis, buehne, kueste oder ufer (`dorfZug: false`) erwachte an keiner freien Stelle je
+                    // ein Dorf, die Seite lebte, der Zug schlief
+                    const o = await umstellen(+b.x, +b.z, { ort: `${+b.x} ${+b.z}`, dorfZug: true });
+                    return send(Object.assign(o, akt && akt.haelt && { haelt: akt.haelt }));
                 }
                 if (req.url === "/bild") {
                     // DER TOD DES RUFERS (werkbank-abbruch, 29.11.): der /bild ist eine Kette von Schritten im Knoten (umstellen → bild),
@@ -4391,6 +4414,11 @@ const nervGlied = (cmd) => {
 };
 // die Schmerz-Zeilen eines Nerv-Urteils (rein): je rotem Glied EINE, mit dem Namen des Glieds und seinem letzten roten Wort
 const nervZeilen = (u) => u.rot.map((x) => `NERV ${nervGlied(x.cmd)}: ${(x.worte[x.worte.length - 1] || "Ausgang " + x.ausgang).slice(0, 300)}`);
+// WER DER NERV IST (rein): der Autor des Rufers und sein Baum — der Text für Zeile und Streifen, der Name seines Streifens
+const nervWo = (autor, kopf, wip) => {
+    const a = String(autor || "ohne Autor");
+    return { text: `${a} · Baum ${kopf || "?"}${wip ? "+WIP" : ""}`, id: "nerv-banner-" + a.replace(/[^\w-]/g, "_") };
+};
 function nervImpuls() {
     require("child_process").spawn(process.execPath, [__filename, "nerv", "--port", String(PORT)], { cwd: root, detached: true, stdio: "ignore", windowsHide: true }).unref();
 }
@@ -4419,14 +4447,19 @@ async function nervBefehl(wort) {
     // geht einmal ins Bruch-Buch, der Streifen nennt das erste rote Glied und wie viele noch feuern; steht keine Werkbank am
     // Port, bleibt das Urteil in der Konsole und in nerv-letzt.json
     const gesagt = new Set();
+    // WESSEN NERV (Koordinator 4.12.: „NERV ROT diag-start-rezept“ stand über der Meister-Welt ohne Namen und ohne Zeile — der Nerv
+    // feuert im Baum des Rufers von `tausch`/`probe`/`reload`, samt seinem WIP, und malte den EINEN Streifen der Welt; das Grün
+    // eines anderen Baums nahm ihn ab): jede Zeile und der Streifen tragen Autor und Baum (Kopf, +WIP), jeder Autor hat SEINEN
+    // Streifen (`nerv-banner-<autor>`) — nur sein Grün nimmt ihn ab; die Folge spiegelt jeden Streifen ins Log (`streifenWechsel`)
+    const wo = nervWo(process.env.WERKBANK_AUTOR, gitRuf("rev-parse", "--short=8", "HEAD").stdout.trim(), !!gitRuf("status", "--porcelain", "--untracked-files=no").stdout.trim()); // prettier-ignore
     const sprich = async (ende) => {
-        const zeilen = nervZeilen(u);
+        const zeilen = nervZeilen(u).map((z) => `${z} [${wo.text}]`);
         const neu = zeilen.filter((z) => !gesagt.has(z));
         if (!neu.length && !ende) return;
         for (const z of neu) gesagt.add(z), console.log(z);
         const rest = u.laeuft ? ` · noch ${u.laeuft} Glieder feuern` : "";
-        const streifen = zeilen.length ? `NERV ROT (${zeilen.length} ${zeilen.length === 1 ? "Glied" : "Glieder"}${rest}) · ${zeilen[0].slice(5, 215)}` : null;
-        await nebenRuf(`for (const z of ${JSON.stringify(neu)}) r._bruchMelden(z); r._kernBanner("nerv-banner", ${JSON.stringify(streifen)}); return true;`).catch((e) => console.log(`nerv: keine offene Welt an Port ${PORT} (${String(e.message).slice(0, 80)}) — der Schmerz steht nur hier`));
+        const streifen = zeilen.length ? `NERV ROT · ${wo.text} (${zeilen.length} ${zeilen.length === 1 ? "Glied" : "Glieder"}${rest}) · ${zeilen[0].slice(5, 215)}` : null;
+        await nebenRuf(`for (const z of ${JSON.stringify(neu)}) r._bruchMelden(z); r._kernBanner(${JSON.stringify(wo.id)}, ${JSON.stringify(streifen)}); return true;`).catch((e) => console.log(`nerv: keine offene Welt an Port ${PORT} (${String(e.message).slice(0, 80)}) — der Schmerz steht nur hier`));
     };
     try {
         do {
@@ -4444,8 +4477,8 @@ async function nervBefehl(wort) {
             if (!u) throw new Error("nerv: der Glieder-Läufer schrieb kein Urteil (artifacts/glieder-lauf/nerv-letzt.json)");
             // der Läufer endete mitten im Feuer: kein grüner Nerv, sondern ein Bruch des Nervs selbst — er steht im Streifen
             if (u.laeuft) {
-                const text = `NERV: der Glieder-Läufer endete mit ${u.laeuft} ausstehenden Gliedern (Ausgang ${kind.exitCode})`;
-                await nebenRuf(`r._bruchMelden(${JSON.stringify(text)}); r._kernBanner("nerv-banner", ${JSON.stringify(text)}); return true;`).catch(() => {});
+                const text = `NERV ${wo.text}: der Glieder-Läufer endete mit ${u.laeuft} ausstehenden Gliedern (Ausgang ${kind.exitCode})`;
+                await nebenRuf(`r._bruchMelden(${JSON.stringify(text)}); r._kernBanner(${JSON.stringify(wo.id)}, ${JSON.stringify(text)}); return true;`).catch(() => {});
                 throw new Error(text);
             }
         } while (fs.existsSync(nochmal));
@@ -4492,21 +4525,42 @@ const tuerEinreihen = (reihe, akt) => {
     else reihe.splice(vorne, 0, akt);
     return reihe;
 };
+// WER DEN UMZUG HÄLT (OMEN D 4.12.: `umstellen --ort hochhaus-dach` hielt die Welt 442 s, und nur das Ende sagte „Welt steht nicht
+// nach 8400 Takten“): der Umzug läuft zu Ende (ein halber zerbricht die Welt), doch je TUER_HALT_MS nennt die Welt beim Namen, worauf
+// er wartet — die Schleife (`__wartet` des EINEN Deckels, welt-boot `deckel`) und das Offene der Welt (`_weltOffen`: chunks = der
+// Strom, foundry/dorf = die Bauten, huellen = die Hülle …), dazu was die Ruhe zuletzt brach (`_weltStand`). Rein: die Seite reicht
+// ihre drei Lesungen, die Zeile entsteht hier
+const umzugHalter = (offen, wartet, stand) =>
+    `${wartet ? `${wartet.name} seit Takt ${wartet.n}` : "keine wartende Schleife"} · offen: ${Object.entries(offen || {}).filter(([, v]) => v).map(([k, v]) => (v === true ? k : `${k} ${v}`)).join(" · ") || "nichts"}${stand && stand.grund ? ` · die Ruhe brach zuletzt: ${stand.grund}` : ""}`; // prettier-ignore
 // EIN BUCH DES STAMMS (heiss-tausch-2): es tauscht heiß (`stammTausch`), nie lädt seine Landung die Seite neu
 const STAMM_BUCH = /^stamm\/[\w-]+\.js$/;
+// DIE BÜCHER, DIE NUR KALT TAUSCHEN (OMEN D 4.12.: der Probe-Tausch von stamm/dirigent-kern.js brach im Akt mit „die Naht selbst
+// lädt kalt“ — D spielte per eval ein): gelesen aus der EINEN Regel der Naht (`stammTausch` in stamm/studio-bruecke.js am Stand `ref`:
+// `datei === "<buch>"`), nie eine zweite Liste. Die Folge lädt ihre Landung neu statt sie zu tauschen; `tausch` und `probe` sagen es
+// VOR der Tür in einer Zeile und nennen den kalten Weg
+function kaltBuecher(ref = "HEAD") {
+    const q = gitRuf("show", `${ref}:stamm/studio-bruecke.js`).stdout;
+    const a = q.indexOf("async stammTausch(");
+    const kopf = a < 0 ? "" : q.slice(a, q.indexOf("throw bruch(", a));
+    return [...kopf.matchAll(/datei === "([\w/.-]+\.js)"/g)].map((m) => m[1]);
+}
+const KALT_WEG = "der kalte Weg: schiebe den Kopf auf welt — die Folge lädt die Seite neu — oder probiere an deiner eigenen Welt (`werkbank.cjs start --port <frei>`, `reload`)"; // prettier-ignore
+// die Absage ist eine Zeile und Exit 1, nie ein ABSTURZ mit Stapel: die Welt blieb unberührt
+const kaltNein = (text) => (console.error("KALT " + text), process.exit(1));
 // DIE BÜCHER DER WURZEL (heiss-tausch-2 k4): was index.html als Skript der Wurzel lädt und kein Kern des Manifests ist (welt-licht.js)
 const wurzelBuecher = (html, manifest) =>
     [...String(html).matchAll(/src="([\w-]+\.js)[?"]/g)].map((m) => m[1]).filter((d) => !manifest.some((c) => c.scripts.includes(d)));
 // DER FADEN DES GESETZES (heiss-tausch-2 Scheibe D): die Datei, aus der Voxel-, Neben-, Planet- und Gau-Faden entstehen (stamm
 // `FADEN_QUELLE.faden`, gelesen am Stand der Landung) — sie tauscht heiß (`stammTausch` → `_fadenTausch`), nie lädt sie die Seite neu
 const fadenBuch = (quelle) => [...String(quelle).matchAll(/FADEN_QUELLE = Object\.freeze\(\{\s*faden: "([\w-]+\.js)"/g)].map((m) => m[1]);
-function folgePlan(dateien, manifest, wurzel = []) {
+function folgePlan(dateien, manifest, wurzel = [], kalt = []) {
     const kerne = [];
     const laden = [];
     const stamm = [];
     for (const d of dateien) {
         const z = manifest.find((c) => c.scripts.includes(d));
         if (z) kerne.includes(z.id) || kerne.push(z.id);
+        else if (kalt.includes(d)) laden.push(d); // die Naht des Tauschs selbst: die Seite lädt neu (`kaltBuecher`)
         else if (STAMM_BUCH.test(d) || wurzel.includes(d)) stamm.push(d);
         else if (!FOLGE_OHNE_WELT.test(d)) laden.push(d);
     }
@@ -4585,6 +4639,7 @@ function blickKlassen() {
 // Mittel der 45 Takte — die Kaskaden des Schattens wechseln je Bild, der Median spränge zwischen ihnen); `lebt` lässt den
 // Spiel-Loop danach laufen (die Welt lebt zwischen den Takten der Folge)
 const folgeStand = async (lebt) => {
+    await folgeBereit();
     const antwort = await liestRuf(
             `__loop(); window.__werkWurf = null; await __weltStehtNach(__werkTakt); const t = []; const q = r.state.renderer.info.render; let dc = 0, dr = 0;
 for (let i = 0; i < 45; i++) { const a = performance.now(); await __werkTakt(); t.push(performance.now() - a); dc += q.drawCalls; dr += q.triangles; }
@@ -4602,6 +4657,32 @@ return { bruch: __bruchZeilen(), wurf: window.__werkWurf, takte: t, dc: dc / 45,
     // der Median ist der EINE Rang (welt-boot `rang`), nie ein Griff von Hand in die Reihe
     return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1), dc: Math.round(s.dc), dreiecke: Math.round(s.dreiecke), klassen: s.klassen, zensusMs: s.zensusMs }; // prettier-ignore
 };
+// DIE WELT IST BEREIT FÜR DEN STAND (Koordinator 4.12. 17:17: nach dem Neu-Laden von phyto hielt der Stand-Akt der Folge — Akt 38,
+// ein eval — die Tür 60 s und fiel an ihrer Frist, die Welt stand ab 17:18; der Streifen „DIE WELT STEHT NICHT MEHR“ blieb stehen und
+// ein Macher hielt ihn für wahr): die Folge wartet VOR dem Akt in Lese-Rufen im Takt (`/lesen`, an der Tür vorbei), bis der Stamm
+// lebt, das Buch da ist und ein Bild der lebenden Welt unter FOLGE_BEREIT.bildMs dauert — 45 Mess-Takte passen dann in die Frist der
+// Tür. Wer länger als `sagMs` wartet, steht EINMAL im Log; nach `maxMs` gibt die Welt keinen Stand (beim Grund), ohne einen Halter
+const FOLGE_BEREIT = Object.freeze({ bildMs: 900, alleMs: 2000, sagMs: 60000, maxMs: 600000 });
+const FOLGE_BEREIT_SEITE = `const r = window.anazhRealm;
+if (!r || typeof r._gameLoopTick !== "function" || !r.state || !r.state.renderer) return { nein: "der Stamm lebt nicht" };
+if (r._bepflanzungWartet && r._bepflanzungWartet()) return { nein: "das Buch fehlt" };
+if (!window.__weltLebt) return { ms: 0 };
+const a = performance.now(); await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame);
+const ms = Math.round((performance.now() - a) / 2);
+return ms > ${FOLGE_BEREIT.bildMs} ? { nein: "ein Bild der lebenden Welt dauert " + ms + " ms" } : { ms };`;
+async function folgeBereit(lies = (code) => leseRuf(code), uhr = () => Date.now(), warte = sleep, sag = console.log) {
+    const t0 = uhr();
+    let grund = "keine Antwort", gesagt = false; // prettier-ignore
+    for (;;) {
+        const a = await lies(FOLGE_BEREIT_SEITE).catch((e) => ({ fehler: String((e && e.message) || e) }));
+        const e = a && a.ergebnis;
+        if (e && !e.nein) return { wartMs: uhr() - t0, bildMs: e.ms };
+        grund = (e && e.nein) || (a && a.fehler) || grund;
+        if (!gesagt && uhr() - t0 >= FOLGE_BEREIT.sagMs) (gesagt = true), sag(`FOLGE ${new Date().toTimeString().slice(0, 5)}: der Stand wartet auf die Welt seit ${Math.round((uhr() - t0) / 1000)} s — ${grund} (Lese-Rufe, keine Tür)`); // prettier-ignore
+        if (uhr() - t0 >= FOLGE_BEREIT.maxMs) throw new Error(`folge: die Welt wird binnen ${FOLGE_BEREIT.maxMs / 1000} s nicht bereit für den Stand — ${grund}`); // prettier-ignore
+        await warte(FOLGE_BEREIT.alleMs);
+    }
+}
 // EINE WELT OHNE STAND (rein): der Wurf des Stands als Wert, und das Wort der Folge dazu — nach der Landung kein Stand: ROT beim
 // Namen (neu gebrochen oder weiter gebrochen); vorher keiner, jetzt einer: GEHEILT (kein Vergleich von Zeit und Arbeit — es gibt
 // kein Vorher); beide stehen: null, das Urteil an Zeit und Arbeit fährt
@@ -4616,6 +4697,30 @@ const folgeSteht = (vorFehlt, nachFehlt) =>
         : vorFehlt
           ? { tat: `GEHEILT: die Welt steht wieder (vorher: ${vorFehlt.slice(0, 90)})` }
           : null;
+// DER TÄTER EINES ROTS DES STANDS ist der Stand-Akt der Folge selbst, nie der jüngste gezogene Kopf (17:17: der Streifen nannte
+// „49ff06e4db wetter“, die Wahrheit war Akt 38 der Folge an der Frist der Tür)
+const FOLGE_STAND_ROT = /^(DIE WELT STEHT NICHT MEHR|die Welt steht weiter nicht) — /;
+const FOLGE_STAND_TAETER = "der Stand-Akt der Folge, nicht die Landung";
+// DER STREIFEN EINES SCHRITTS (rein): ROT mit seinem Täter vorn — beim Rot des Stands der Akt (FOLGE_STAND_TAETER), sonst der jüngste
+// Täter-Kopf, der die Seite berührte, sonst die jüngste Landung —, dann die Zeile ohne ihren Kopf-Anhang; null nimmt ihn ab (eine
+// Landung an der Seite ohne Rot); undefined lässt ihn stehen (keine Landung an der Seite)
+const folgeStreifen = (o) => {
+    if (!o.rot.length) return o.tat.length > 1 ? null : undefined;
+    const stand = o.rot.find((x) => FOLGE_STAND_ROT.test(x));
+    const wer = stand ? `${FOLGE_STAND_TAETER} (Zug auf ${o.ziel.slice(0, 8)})` : ((o.taeter || [])[0] || o.landungen[0] || o.ziel.slice(0, 8)).slice(0, 90); // prettier-ignore
+    return `FOLGE ROT · ${wer} · ${(stand || o.rot[0]).replace(/ · Täter-Kopf .*$/, "").slice(0, 220)}`;
+};
+// DIE STREIFEN DER WELT (gelesen an der Tür vorbei): je Streifen der Säule (`_kernBanner`) sein Name und Text, ohne den der Folge
+const FOLGE_STREIFEN_SEITE = `const s = document.getElementById("kern-banner-saeule"); return s ? [...s.children].filter((b) => b.id !== "folge-banner").map((b) => [b.id, b.textContent]) : [];`; // prettier-ignore
+// DER WECHSEL DER STREIFEN (rein, `gesehen` wird nachgeführt): je Streifen, der erschien oder seinen Text wechselte, EINE Zeile, je
+// gefallenem EINE
+function streifenWechsel(gesehen, jetzt) {
+    const z = [];
+    const da = new Map(jetzt);
+    for (const [id, text] of da) if (gesehen.get(id) !== text) z.push(`STREIFEN ${id}: ${String(text).slice(0, 300)}`), gesehen.set(id, text); // prettier-ignore
+    for (const id of [...gesehen.keys()]) if (!da.has(id)) z.push(`STREIFEN ${id} FÄLLT`), gesehen.delete(id);
+    return z;
+}
 // DIE WELT KOMMT ZUR RUHE (`stand` gibt je Ruf ein Fenster): Fenster um Fenster, bis eines seinem Vorgänger gleicht (`folgeRuhig`);
 // die Stimme der Welt zählt über ALLE Fenster — eine Zeile des Bruch-Buchs oder ein Wurf des ersten Fensters geht nicht verloren.
 // Kein Stand → { fehlt }; sonst der Stand des letzten Fensters mit `fenster` (wie viele) und `ruhig` (kam sie zur Ruhe)
@@ -4815,7 +4920,7 @@ async function folgeSchritt(lebt, von) {
     // Seiten des Vergleichs sind frisch geladen und zur Ruhe gekommen; ein heißer Tausch vergleicht die laufende Welt mit sich selbst
     const manifestZiel = JSON.parse(gitText("show", `${ziel}:cores.manifest.json`));
     const faeden = fadenBuch(gitText("show", `${ziel}:stamm/gelaende-chunks.js`));
-    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(gitText("show", `${ziel}:index.html`), manifestZiel), ...faeden]); // prettier-ignore
+    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(gitText("show", `${ziel}:index.html`), manifestZiel), ...faeden], kaltBuecher(ziel)); // prettier-ignore
     const beruehrt = plan.kerne.length || plan.laden.length || plan.stamm.length;
     const stand = () => folgeStand(lebt);
     const vor = !beruehrt ? null : plan.laden.length ? await rufe("/reload").then(() => folgeRuhe(stand), folgeOhneStand) : await stand().catch(folgeOhneStand);
@@ -5022,6 +5127,51 @@ async function folgeBefehl() {
             const p = folgePlan(["voxel-worker.js", "stamm/dienst.js"], M, faden);
             if (p.laden.length || p.stamm.join() !== "voxel-worker.js,stamm/dienst.js") f.push(`folgePlan(voxel-worker.js) = laden [${p.laden.join()}] stamm [${p.stamm.join()}], Soll laden [] stamm [voxel-worker.js,stamm/dienst.js]`); // prettier-ignore
         }
+        // DIE FOLGE HÄLT SICH SELBST: ein Buch des Werkzeugs, dessen Platte sich nach dem ersten Blick änderte, steht beim Namen (ein
+        // später geladenes zählt ab seinem ersten Blick, ein Buch außerhalb von scripts/ nie); der Hüter lebt, ein toter Prozess nicht
+        {
+            const L = (n) => path.join(root, "scripts", "lib", n);
+            const t = { [__filename]: 1, [L("a.cjs")]: 1, [L("b.cjs")]: 5, [path.join(root, "x.js")]: 1 };
+            const cache = [L("a.cjs"), path.join(root, "x.js")];
+            const blick = eigenerCode(() => cache, (f) => t[f]);
+            const b0 = blick().join();
+            (t[L("a.cjs")] = 2), (t[path.join(root, "x.js")] = 9), cache.push(L("b.cjs"));
+            const b1 = blick().join();
+            t[L("b.cjs")] = 6;
+            const b2 = blick().join();
+            if (`${b0} | ${b1} | ${b2}` !== " | scripts/lib/a.cjs | scripts/lib/a.cjs,scripts/lib/b.cjs") f.push(`eigenerCode: ${b0} | ${b1} | ${b2}`); // prettier-ignore
+            if (!folgeHueterLebt(process.pid) || folgeHueterLebt(2147483646)) f.push("folgeHueterLebt: der eigene Prozess lebt nicht oder ein toter lebt");
+        }
+        // DER STAND WARTET IN LESE-RUFEN (nie ein Halter über die Frist), sagt es EINMAL ab 60 s und gibt nach 600 s beim Grund auf;
+        // der Streifen nennt beim Rot des Stands den Akt als Täter, die Streifen der Welt stehen je Wechsel EINMAL im Log; der Nerv
+        // trägt Autor und Baum und seinen eigenen Streifen
+        {
+            let t = 0;
+            const gesagt = [];
+            const antworten = [{ fehler: "ECONNREFUSED" }, { ergebnis: { nein: "das Buch fehlt" } }, ...Array(40).fill({ ergebnis: { nein: "ein Bild der lebenden Welt dauert 4100 ms" } }), { ergebnis: { ms: 31 } }]; // prettier-ignore
+            const b = await folgeBereit(async () => antworten.shift(), () => t, async (ms) => void (t += ms), (z) => gesagt.push(z));
+            if (b.bildMs !== 31 || b.wartMs !== 84000 || gesagt.length !== 1 || !/seit 60 s — ein Bild der lebenden Welt dauert 4100 ms/.test(gesagt[0])) f.push(`folgeBereit: ${JSON.stringify(b)} · ${gesagt.join(" | ")}`); // prettier-ignore
+            t = 0;
+            const nie = await folgeBereit(async () => ({ ergebnis: { nein: "der Stamm lebt nicht" } }), () => t, async (ms) => void (t += ms), () => {}).then(() => "gab auf nie", (e) => e.message); // prettier-ignore
+            if (!/binnen 600 s nicht bereit für den Stand — der Stamm lebt nicht/.test(nie)) f.push(`folgeBereit ohne Welt: ${nie}`);
+            const o = { ziel: "49ff06e4db00", landungen: ["49ff06e4db wetter: x"], taeter: ["49ff06e4db wetter: x"], tat: ["neu geladen (phyto)"], rot: ["DIE WELT STEHT NICHT MEHR — die offene Welt gibt keinen Stand — TÜR: Akt 38 (folge · eval) hielt die Welt 60 s"] }; // prettier-ignore
+            const s1 = folgeStreifen(o);
+            const s2 = folgeStreifen({ ...o, rot: ["Bildzeit 8 → 40 ms · Täter-Kopf 49ff06e4db wetter: x"] });
+            const s3 = folgeStreifen({ ...o, tat: ["keine Datei der Seite"], rot: [] });
+            if (!/^FOLGE ROT · der Stand-Akt der Folge, nicht die Landung \(Zug auf 49ff06e4\) · DIE WELT STEHT NICHT MEHR/.test(s1) || s2 !== "FOLGE ROT · 49ff06e4db wetter: x · Bildzeit 8 → 40 ms" || s3 !== undefined || folgeStreifen({ ...o, tat: ["a", "b"], rot: [] }) !== null) f.push(`folgeStreifen: ${s1} | ${s2} | ${s3}`); // prettier-ignore
+            const g = new Map();
+            const w = [streifenWechsel(g, [["nerv-banner-form", "NERV ROT · form"]]), streifenWechsel(g, [["nerv-banner-form", "NERV ROT · form"]]), streifenWechsel(g, [])].map((z) => z.join("/")).join(" | "); // prettier-ignore
+            if (w !== "STREIFEN nerv-banner-form: NERV ROT · form |  | STREIFEN nerv-banner-form FÄLLT") f.push(`streifenWechsel: ${w}`);
+            const n = nervWo("form", "1a2b3c4d", true);
+            if (n.text !== "form · Baum 1a2b3c4d+WIP" || n.id !== "nerv-banner-form" || nervWo("", "x", false).id !== "nerv-banner-ohne_Autor") f.push(`nervWo: ${JSON.stringify(n)}`); // prettier-ignore
+        }
+        // DIE NAHT LÄDT KALT: ihr Name kommt aus `stammTausch` des Stamms (nie eine Liste der Werkbank), die Folge lädt ihre Landung neu
+        {
+            const kalt = kaltBuecher();
+            if (kalt.join() !== "stamm/dirigent-kern.js") f.push(`kaltBuecher = [${kalt.join()}], Soll [stamm/dirigent-kern.js] (stammTausch in stamm/studio-bruecke.js)`); // prettier-ignore
+            const p = folgePlan(["stamm/dirigent-kern.js", "stamm/dienst.js"], M, [], kalt);
+            if (p.laden.join() !== "stamm/dirigent-kern.js" || p.stamm.join() !== "stamm/dienst.js") f.push(`folgePlan(dirigent-kern) = laden [${p.laden.join()}] stamm [${p.stamm.join()}], Soll laden [stamm/dirigent-kern.js] stamm [stamm/dienst.js]`); // prettier-ignore
+        }
         // DIE PROBE DER LANDUNG in einem Wegwerf-Klon: Vorlauf (keine Probe) · sauberer Dreiweg · echter Konflikt beim Pfad ·
         // gelöscht ↔ geändert · ein Wurf von git ist ein Werkzeug-Fehler, nie ein Konflikt
         {
@@ -5112,6 +5262,10 @@ async function folgeBefehl() {
             const t2 = z(tuerEinreihen(reihe("folge", "holz"), { autor: "folge" }));
             const t3 = z(tuerEinreihen(reihe("folge"), { autor: "holz" }));
             if (`${t1} | ${t2} | ${t3}` !== "folge,holz,form | folge,folge,holz | folge,holz") f.push(`tuerEinreihen: ${t1} | ${t2} | ${t3}`);
+            // wer den Umzug hält: die Schleife, das Offene ohne die Nullen, der letzte Bruch der Ruhe
+            const h1 = umzugHalter({ chunks: 4, foundry: 0, dorf: 27, huellen: 3 }, { name: "Messort hochhaus-dach: das Dach bei 122 m", n: 8400 }, { grund: "Fege-Takt strom" }); // prettier-ignore
+            const h2 = umzugHalter({ chunks: 0 }, null, null);
+            if (h1 !== "Messort hochhaus-dach: das Dach bei 122 m seit Takt 8400 · offen: chunks 4 · dorf 27 · huellen 3 · die Ruhe brach zuletzt: Fege-Takt strom" || h2 !== "keine wartende Schleife · offen: nichts") f.push(`umzugHalter: ${h1} | ${h2}`); // prettier-ignore
             const leer = require("http").createServer((q, a) => q.on("data", () => {}).on("end", () => a.end()));
             await new Promise((ja) => leer.listen(0, "127.0.0.1", ja));
             const w = await werkbankRuf(leer.address().port, "/akt", {}).then((o) => "Antwort " + JSON.stringify(o), (e) => e.message);
@@ -5305,12 +5459,19 @@ async function folgeBefehl() {
     const geraet = String(opt("--geraet", ""));
     if (tafel && !require("./lib/tafel-akte.cjs").TAFEL.klassen.includes(geraet)) throw new Error(`folge --tafel: --geraet ${require("./lib/tafel-akte.cjs").TAFEL.klassen.join("|")} fehlt (die Klasse des Geräts, die Akte trägt sie)`);
     const uhr = () => new Date().toTimeString().slice(0, 5);
+    // DIE FOLGE HÄLT SICH SELBST (`folgeHueter`): die Schleife läuft im Kind; der Hüter startet es neu, wenn es sein eigenes Werkzeug
+    // nachzog (`FOLGE_NEU`) oder starb — `--einmal` bleibt ein Lauf ohne Hüter
+    if (!hat("einmal") && !process.env.WERKBANK_FOLGE_HUETER) return folgeHueter(uhr);
+    const eigen = hat("einmal") ? null : eigenerCode();
+    if (eigen) setInterval(() => folgeHueterLebt(Number(process.env.WERKBANK_FOLGE_HUETER)) || process.exit(0), 2000).unref(); // prettier-ignore
     const banner = (text) => nebenRuf(`r._kernBanner("folge-banner", ${JSON.stringify(text)}); return true;`);
     if (lebt) await evalRuf("if (window.__buehneAus) __buehneAus(); __loop(true); return true;");
     await rufe("/weltkopf", { lebt: !!lebt }).catch(() => null);
     console.log(`FOLGE ${uhr()}: die offene Welt (Port ${PORT}) folgt ${von} — Takt ${takt / 1000} s${lebt ? ", die Welt lebt" : ""}${tafel ? ` · Tafel-Akten (${geraet}, Preis aus ${tafel})` : ""}`);
     let gehalten = null;
     let wurf = null;
+    let standRot = false;
+    const streifen = new Map();
     for (;;) {
         // die Schleife lebt weiter, was immer ein Schritt wirft (die Seite mitten im Laden, die Werkbank kurz weg): der Wurf steht
         // je Wortlaut EINMAL laut in der Zeile, der nächste Takt versucht es neu — eine tote Folge sieht keine Heilung
@@ -5329,16 +5490,86 @@ async function folgeBefehl() {
             gehalten = null;
             console.log(`FOLGE ${uhr()} → ${von} ${o.ziel.slice(0, 8)} (${o.landungen.length} Commits): ${o.tat.join(" · ")} · ${o.rot.length ? "ROT" : "GRÜN"}`);
             for (const l of o.landungen.slice(0, 6)) console.log("    " + l);
-            for (const x of o.rot) console.log("  ROT: " + x);
-            if (o.tat.length > 1 || o.rot.length)
-                // der Streifen über dem Spiel: ZUERST wer (der jüngste Täter-Kopf, der die Seite berührte, sonst die jüngste Landung), dann
-                // was — die Zeile der Arbeit ohne ihren Kopf-Anhang (er steht vorn), mit der Gruppe, die stieg
-                await banner(o.rot.length ? `FOLGE ROT · ${((o.taeter || [])[0] || o.landungen[0] || o.ziel.slice(0, 8)).slice(0, 90)} · ${o.rot[0].replace(/ · Täter-Kopf .*$/, "").slice(0, 220)}` : null).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
+            for (const x of o.rot) console.log(`  ROT${FOLGE_STAND_ROT.test(x) ? ` (Täter: ${FOLGE_STAND_TAETER})` : ""}: ${x}`);
+            standRot = o.rot.some((x) => FOLGE_STAND_ROT.test(x)) || (standRot && !(o.tat.length > 1));
+            const s = folgeStreifen(o);
+            if (s !== undefined) await banner(s).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
+        } else if (standRot) {
+            // DER STREIFEN FÄLLT MIT DER HEILUNG: steht ein Rot des Stands, liest die Folge in jedem Takt ohne Landung den Stand neu —
+            // gibt die Welt ihn, fällt der Streifen mit EINER Zeile; bis hier blieb „DIE WELT STEHT NICHT MEHR“ stehen, als sie längst stand
+            const n = await folgeStand(lebt).catch(folgeOhneStand);
+            if (!n.fehlt) {
+                standRot = false;
+                console.log(`FOLGE ${uhr()} GEHEILT: die Welt steht wieder (Bildzeit ${n.ms} ms, ${n.dc} Zeichen-Aufrufe) — der Streifen fällt`); // prettier-ignore
+                await banner(null).catch(() => {});
+            }
         }
+        // DER SPIEGEL DER STREIFEN: jeder Streifen über der Welt (außer dem eigenen) steht beim Erscheinen, Wechseln und Fallen EINMAL im
+        // Log — kein Streifen am Schirm ohne Zeile (Koordinator 4.12.: „NERV ROT diag-start-rezept“ stand am Schirm, in keinem Log)
+        await leseRuf(FOLGE_STREIFEN_SEITE)
+            .then((a) => {
+                for (const z of streifenWechsel(streifen, (a && a.ergebnis) || [])) console.log(`FOLGE ${uhr()} ${z}`);
+            })
+            .catch(() => {});
         if (tafel && !(o && o.haelt)) await folgeTafel(tafel, geraet, uhr).catch((e) => console.log(`FOLGE ${uhr()} TAFEL WIRFT: ${String((e && e.message) || e).slice(0, 240)}`));
         if (hat("einmal")) return endeMit(o ? "" : `FOLGE ${uhr()}: der Baum trägt ${von}`, !(o && (o.haelt || o.rot.length)));
+        const neu = eigen && eigen();
+        if (neu && neu.length) {
+            console.log(`FOLGE ${uhr()}: ihr eigenes Werkzeug kam mit der Landung (${neu.join(", ")}) — sie startet mit dem neuen Code neu`); // prettier-ignore
+            process.exit(FOLGE_NEU);
+        }
         await sleep(takt);
     }
+}
+// DER HÜTER DER FOLGE (Koordinator 4.12. 17:03: die Folge endete nach < 60 s ohne Fehlerzeile mit Ausgang 127, während sie 16 Köpfe
+// nachzog, darunter scripts/werkbank.cjs — und bis hier lief jede Folge nach einer Landung ihres eigenen Werkzeugs mit dem alten
+// Code im Speicher und dem neuen auf der Platte, gemischt, sobald sie ein Buch erst später lud): die Schleife lebt im Kind, der Hüter
+// ist nur diese Funktion. Zieht das Kind sein Werkzeug nach, endet es mit `FOLGE_NEU` und einer Zeile, der Hüter startet es sofort
+// neu; stirbt es anders, nennt er Ausgang, Signal und Dauer in EINER Zeile und startet in 5 s neu — dreimal binnen 10 min, dann
+// bleibt er liegen (Exit 1), nie eine Schleife des Absturzes. Das Kind lebt nur, solange sein Hüter lebt (`folgeHueterLebt`)
+const FOLGE_NEU = 75;
+async function folgeHueter(uhr) {
+    const tode = [];
+    for (;;) {
+        const t0 = Date.now();
+        const kind = require("child_process").spawn(process.execPath, [__filename, ...process.argv.slice(2)], { cwd: root, stdio: "inherit", windowsHide: true, env: { ...process.env, WERKBANK_FOLGE_HUETER: String(process.pid) } }); // prettier-ignore
+        const [code, signal] = await new Promise((ja) => kind.on("exit", (c, s) => ja([c, s])).on("error", (e) => ja([null, e.message])));
+        if (code === FOLGE_NEU) continue;
+        tode.push(Date.now());
+        const n = tode.filter((t) => Date.now() - t < 600000).length;
+        console.log(`FOLGE ${uhr()} STARB: Ausgang ${code == null ? "—" : code}${signal ? ` (${signal})` : ""} nach ${Math.round((Date.now() - t0) / 1000)} s — ${n >= 3 ? `${n}-mal binnen 10 min, der Hüter bleibt liegen` : "der Hüter startet sie in 5 s neu"}`); // prettier-ignore
+        if (n >= 3) process.exit(1);
+        await sleep(5000);
+    }
+}
+const folgeHueterLebt = (pid) => {
+    try {
+        return process.kill(pid, 0), true;
+    } catch (e) {
+        return e.code === "EPERM";
+    }
+};
+// DER EIGENE CODE DER FOLGE (`eigenerCode()` → Prüfer): je Buch des Werkzeugs, das der Prozess geladen hat (`require.cache` unter
+// scripts/), seine Zeit auf der Platte beim ersten Blick; der Prüfer nennt jedes, dessen Platte sich danach änderte
+function eigenerCode(cache = () => Object.keys(require.cache), zeit = (f) => fs.statSync(f).mtimeMs) {
+    const unter = path.join(root, "scripts") + path.sep;
+    const stand = new Map();
+    const blick = () => {
+        const neu = [];
+        for (const f of [...new Set([__filename, ...cache()])].filter((f) => f.startsWith(unter))) {
+            let t;
+            try {
+                t = zeit(f);
+            } catch {
+                continue;
+            }
+            if (!stand.has(f)) stand.set(f, t);
+            else if (stand.get(f) !== t) neu.push(path.relative(root, f).replace(/\\/g, "/"));
+        }
+        return neu;
+    };
+    blick();
+    return blick;
 }
 
 // DIE MACHER DER LINIE (Wort des Schöpfers 3.12.: „das system die verbundenen macher selbst erkennt, die geräte ziehen die offenen
@@ -5955,6 +6186,7 @@ hauptLauf(async () => {
         // ein Buch der Wurzel (kein Kern des Manifests) prüft die Seite selbst an ihren Skripten (stammTausch)
         const buch = !zeile && (STAMM_BUCH.test(wb) || /^[\w-]+\.js$/.test(wb)) ? wb : null;
         if (!zeile && !buch) throw new Error(`tausch: „${w}" ist weder ein Kern des Manifests (cores.manifest.json) noch ein Buch des Stamms`);
+        if (buch && kaltBuecher().includes(buch)) kaltNein(`tausch: ${buch} tauscht nur kalt (die Naht des Tauschs selbst, stamm/studio-bruecke.js stammTausch) — keine Tür genommen; ${KALT_WEG}`); // prettier-ignore
         // DER TAUSCH TRÄGT NUR DEN KOPF DER WELT (koordinator 4.12.: WIP im Baum der Meister-Welt hielt die Folge viermal an einem Tag):
         // eine Datei dieses Baums, die vom Kopf der Welt abweicht, geht als PROBE in die Welt (Inhalt im Akt, der Kopf kommt zurück)
         const weltKopf = (await rufe("/akt").catch(() => ({}))).welt || "HEAD";
@@ -6002,6 +6234,8 @@ hauptLauf(async () => {
         const k = argv.indexOf("--");
         const dateien = (k < 0 ? argv.slice(1) : argv.slice(1, k)).filter((x) => !x.startsWith("--") && fs.existsSync(path.join(root, x))).map((x) => x.replace(/\\/g, "/")); // prettier-ignore
         if (!dateien.length) throw new Error("probe: keine Datei dieses Baums genannt — `probe stamm/<buch>.js -- eval \"return …\"`");
+        const kaltHier = dateien.filter((d) => kaltBuecher().includes(d));
+        if (kaltHier.length) kaltNein(`probe: ${kaltHier.join(", ")} tauscht nur kalt (die Naht des Tauschs selbst, stamm/studio-bruecke.js stammTausch) — keine Tür genommen; ${KALT_WEG}`); // prettier-ignore
         const hinten = k < 0 ? [] : argv.slice(k + 1);
         const pos = hinten.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
         const innen = { eval: () => ({ weg: "/eval", last: { code: pos[0] } }), bild: () => ({ weg: "/bild", last: bildLast(pos) }), schirm: () => ({ weg: "/schirm", last: { regler: opt("--regler"), datei: opt("--datei") } }), karte: () => null }; // prettier-ignore

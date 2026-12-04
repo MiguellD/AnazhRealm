@@ -1243,7 +1243,7 @@ Anker-Tafel `anker`, der am Samen verankerte Strom `strom` und die Funktion `bes
 vom Foundry-Worker. DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 `stadt-core.js` (`__stadtCore`) — DAS GESETZ DER STADT UND IHRER LEUTE (stadt-core-1, Buch „Siedlung · Stadt · Bewohner-Menge“; reiner
 Umzug aus `fachwerk-core.js`): die Existenz der Orte `SIEDLUNG` und ihre Größe als Rang-Gesetz — `GROESSE_N`, `GROESSE_WAND`,
-`rangSchluessel`, `RANG_WAND`, `rangWand`, `siedlungsGroesse`, die Stufen `stufeBis`, das Reich `siedlungsReich`, das Feld eines Dorfs `dorfRaster` und sein Land `siedlungsLand` (DICHTE-Schnitt: das Dorf steht nur als Sieger seines Felds, `SIEDLUNG.dorf`), die Epoche
+`rangSchluessel`, `RANG_WAND`, `rangWand` mit der Fassung des Rasters `rangFassung` (RANG-SCHNITT: die Wand der Landstadt, `SIEDLUNG.wandEinwohner`), das Sechseck der Ordnungen `sechseck` (RANG-SCHNITT: Christaller K = 3, `SIEDLUNG.gitter`), `siedlungsGroesse`, die Stufen `stufeBis`, das Reich `siedlungsReich`, das Feld eines Dorfs `dorfRaster` und sein Land `siedlungsLand` (DICHTE-Schnitt: das Dorf steht nur als Sieger seines Felds, `SIEDLUNG.dorf`), die Epoche
 `siedlungsEpoche`, die Zelle `siedlungsZelle`, die Städte `siedlungsStaedte`, die Dörfer an der Trasse `trassenOrte`, die Linie der Trasse `TRASSE_LINIE` und
 `trasseLinie` und die Rang-Welt `rangWelt`; die Stadt als Netz von Kacheln —
 `STADT_FUNKTION`, `STADT_NETZ`, `netzHash`, `kachelTore`, `kachelHaupt`, `kachelNetz`, der Wiederaufbau eines gefallenen

@@ -417,9 +417,9 @@
         },
         {
             "id": "stadt-gross",
-            "titel": "Die große Stadt (stadt-groesse-1, der Stadt-Gipfel): die größte Stadt des Rang-Gesetzes um die Ankunft der Standard-Welt (`_rangStadtGross`: vier Blöcke der obersten Stufe, ±18 km) — 8 409 Häuser, sechs Ringe von Vierteln um ihre Kern-Kachel, 15,6 km südlich der Ankunft. Kein Wort gründet sie, die Welt trägt sie: der Spieler steht am Anlauf auf ihrer Mitte, die Stadt erwacht, dann steht er auf dem Platz der Kern-Kachel (`ortPose` „platz“, `_ortPose`); im Bild Bauten und die Menge. Der Anker prüft den Ort: wandert die Stadt mit dem Gesetz, bricht `umstellen` laut.",
+            "titel": "Die große Stadt (stadt-groesse-1, der Stadt-Gipfel): die größte Stadt des Rang-Gesetzes um die Ankunft der Standard-Welt (`_rangStadtGross`: ein Abstand der obersten Stufe im Sechseck, ±18 km) — 3 162 Häuser, Zelle 48,41, 16,4 km nordöstlich der Ankunft; der Ort seit dem Rang-Schnitt (4.12., ungemessen am neuen Ort; bis dahin 8 409 Häuser 15,6 km südlich). Kein Wort gründet sie, die Welt trägt sie: der Spieler steht am Anlauf auf ihrer Mitte, die Stadt erwacht, dann steht er auf dem Platz der Kern-Kachel (`ortPose` „platz“, `_ortPose`); im Bild Bauten und die Menge. Der Anker prüft den Ort: wandert die Stadt mit dem Gesetz, bricht `umstellen` laut.",
             "ortPose": "platz",
-            "anlauf": [2132.58, -15433.04],
+            "anlauf": [12510.25, 10643.81],
             "anker": "_rangStadtGross",
             "imBild": { "bauSatz": 0.02, "bewohner": 0.01 },
             "dorfZug": true,
@@ -427,38 +427,38 @@
         },
         {
             "id": "hochhaus-dach",
-            "titel": "Das Hochhaus-Dach (der Stadt-Gipfel): die Metropole der Epoche moderne aus dem Rang-Gesetz (Zelle 2,−14, 215 Häuser, Türme bis 31 Geschosse); der Spieler schwingt am Platz ein und steht dann auf dem Dach des höchsten Turms (Klinker, 31 Geschosse, 691,1/−3 587,2), der Blick über die Türme zum Platz.",
+            "titel": "Das Hochhaus-Dach (der Stadt-Gipfel): die Stadt der Epoche moderne mit Türmen aus dem Rang-Gesetz (Zelle −59,228, 233 Häuser, 24 Türme bis 31 Geschosse, 102,85 m; 60,4 km von der Ankunft); der Spieler schwingt am Platz ein und steht dann auf dem Dach des höchsten Turms (Glas, 31 Geschosse, −15 063,3/58 482,3), der Blick über die Türme zum Platz. Der Ort seit dem Rang-Schnitt (4.12., Sechseck der Ordnungen, ungemessen am neuen Ort; bis dahin Zelle 2,−14).",
             "spieler": [
-                691.1,
-                -3587.2
+                -15063.3,
+                58482.3
             ],
             "blick": [
-                686.4,
-                -3506.4
+                -15089.7,
+                58448.4
             ],
             "anlauf": [
-                686.4,
-                -3506.4
+                -15089.7,
+                58448.4
             ],
-            "dach": { "quelle": "turm", "zelle": "2,-14" },
+            "dach": { "quelle": "turm", "zelle": "-59,228" },
             "imBild": { "bauSatz": 0.02 },
             "dorfZug": true,
             "ortTakt": []
         },
         {
             "id": "gipfel-blick",
-            "titel": "Der Gipfel-Blick (der Stadt-Gipfel): der höchste Gipfel des Gesetzes binnen 3 km um die Metropole der Epoche moderne (172,2 m, 1,18 km nordwestlich ihres Platzes); der Spieler weckt die Stadt am Platz und steht dann auf dem Gipfel, der Blick über die Stadt zum Horizont.",
+            "titel": "Der Gipfel-Blick (der Stadt-Gipfel): der höchste Gipfel des Gesetzes binnen 3 km um die Stadt des Hochhaus-Dachs (Zelle −59,228; 187,4 m, 2,98 km nördlich ihres Platzes, `_terrainMacroSurfaceY` im Raster 25 m); der Spieler weckt die Stadt am Platz und steht dann auf dem Gipfel, der Blick über die Stadt zum Horizont. Der Ort seit dem Rang-Schnitt (4.12., ungemessen am neuen Ort).",
             "spieler": [
-                -433.6,
-                -3146.4
+                -15514.7,
+                61398.4
             ],
             "blick": [
-                686.4,
-                -3506.4
+                -15089.7,
+                58448.4
             ],
             "anlauf": [
-                686.4,
-                -3506.4
+                -15089.7,
+                58448.4
             ],
             "imBild": { "bodenSatz": 0.05, "fern-ring": 0.02 },
             "dorfZug": true,

@@ -574,6 +574,7 @@ class AnazhRealm_gelaende_fern {
                 // das Jahr der Ecken-Krone (w21-laub-jahr-fern): ihr Laub werfender Anteil und ihre kahle Krone
                 jahrVertex: { laub: TSL.attribute("aLaub", "vec4"), kahl: TSL.attribute("aKahl", "vec3") },
                 wasserVertex: TSL.attribute("aNass", "float"),
+                dachVertex: TSL.attribute("aDach", "float"),
                 fernNeigung: masche,
                 fernOrt: treffer,
             });
@@ -725,6 +726,8 @@ class AnazhRealm_gelaende_fern {
             geo.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(per * 3), 3));
             geo.setAttribute("aKrone", new THREE.Float32BufferAttribute(new Float32Array(per * 4), 4));
             geo.setAttribute("aNass", new THREE.Float32BufferAttribute(new Float32Array(per), 1));
+            // das Dach im Blick (B6, der Fern-Faden): der Stoff hebt die Ecke um es, wo kein echter Wald zeichnet (`_fernDachLift`)
+            geo.setAttribute("aDach", new THREE.Float32BufferAttribute(new Float32Array(per), 1));
             // das Jahr der Krone (w21-laub-jahr-fern): der Laub werfende Anteil des Dachs und seine kahle Krone
             geo.setAttribute("aLaub", new THREE.Float32BufferAttribute(new Float32Array(per * 4), 4));
             geo.setAttribute("aKahl", new THREE.Float32BufferAttribute(new Float32Array(per * 3), 3));
@@ -740,7 +743,7 @@ class AnazhRealm_gelaende_fern {
         const voll0 = geos[0].index.array;
         const teil = (index) => {
             const g = new THREE.BufferGeometry();
-            for (const k of ["position", "color", "aKrone", "aNass", "aLaub", "aKahl", "normal"])
+            for (const k of ["position", "color", "aKrone", "aNass", "aDach", "aLaub", "aKahl", "normal"])
                 g.setAttribute(k, geos[0].attributes[k]);
             g.setIndex(new THREE.BufferAttribute(index, 1));
             return g;
@@ -804,7 +807,8 @@ class AnazhRealm_gelaende_fern {
             teile: new Float32Array(off * 8).fill(NaN),
             jahr: new Float32Array(off * 8), // die Teile des Jahrs je Punkt (w21-laub-jahr-fern, `_fernRingSchreibe`)
             krone: new Float64Array(off).fill(-Infinity), // die Krone der Füll-Edits in der Masche (`fernKrone`, bauen.K4)
-            dach: new Float64Array(off), // das Dach des Walds je Punkt (B5: Höhe des Bestands × Deckung im Blick, der Fern-Faden)
+            dach: new Float64Array(off), // das Dach des Walds je Punkt (B6: die Höhe des Walds im Blick, der Fern-Faden)
+            dachFenster: [-Infinity, Infinity], // das Fenster des Auges, in dem jedes Dach am Schirm ≤ 1 px wandert (`_fernDachAuge`)
             nass: new Uint8Array(off), // je Punkt: trägt der Boden dort Wasser
             // die Bestellung: der nächste Index (`auftrag`), die Scheiben im Flug, die Antworten vor dem Einhängen
             auftrag: 0,
@@ -1270,7 +1274,7 @@ class AnazhRealm_gelaende_fern {
             rinde.push([c.r, c.g, c.b]);
             wirft.push(d.conifer ? 0 : 1);
             if (!(d.hoeheM > 0)) throw new Error("Fern-Farbe: die Wipfel-Höhe fehlt für " + art);
-            hoehe.push(d.hoeheM); // die Höhe des Dachs (B5, phyto-core `forestDachHoehe`): dieselbe Zahl wie die Kamm-Krone
+            hoehe.push(d.hoeheM); // die Wipfel-Höhe des Dachs (B6, phyto-core `forestDachImBlick`): dieselbe Zahl wie die Kamm-Krone
         }
         return (this._fernJahrArt = { rinde, wirft, hoehe });
     }
@@ -1716,7 +1720,8 @@ class AnazhRealm_gelaende_fern {
             geo,
             p.li,
             wet ? this._fernRingWasserTeile() : fr.teile.subarray(o, o + 8),
-            wet ? AnazhRealm.FERN_JAHR_LEER : fr.jahr.subarray(o, o + 8)
+            wet ? AnazhRealm.FERN_JAHR_LEER : fr.jahr.subarray(o, o + 8),
+            wet ? 0 : fr.dach[p.g]
         );
     }
 
@@ -1759,11 +1764,6 @@ class AnazhRealm_gelaende_fern {
             const sp = fr.flussSp[g];
             if (c > 0 && sp === sp) y += (sp - y) * c;
         }
-        // DAS DACH DES WALDS (B5): jenseits des Karten-Horizonts (`SCATTER.outerM`, dort enden die Bäume und ihre Karten) steht
-        // der Ring um die Höhe des Bestands × seine Deckung im Blick über dem Boden (`fr.dach`, der Fern-Faden) — über denselben
-        // Saum wie das Kronendach der Farbe (`KARTEN_HORIZONT_SAUM_M`, `_fernKroneOhneWald`). Die Kamm-Krone stellt auf ihm die
-        // Kronen, die über das Dach in den Himmel ragen; jenseits 8 km trägt das Feld dasselbe Dach.
-        if (!wet) y += fr.dach[g] * AnazhRealm._fernDachRampe(p.rad);
         if (p.row === 0) y -= F.saumDrop;
         return y;
     }
@@ -1992,10 +1992,12 @@ class AnazhRealm_gelaende_fern {
 
     // `j` die Teile des Jahrs (der Fern-Faden, `fernFarbeTeile` `jahr`): aLaub = (Laub der Laub werfenden Arten, ihr Anteil),
     // aKahl = ihre Rinde × Anteil — der Ring-Stoff legt Präsenz und Tönung darüber (`_fernKroneNahMisch`, `kroneImJahr`).
-    static _fernRingSchreibe(geo, li, t, j) {
+    // `dach` das Dach im Blick des Punkts (B6, m; der Stoff hebt die Ecke um es, `_fernDachLift`).
+    static _fernRingSchreibe(geo, li, t, j, dach) {
         geo.attributes.color.setXYZ(li, t[0], t[1], t[2]);
         geo.attributes.aKrone.setXYZW(li, t[3], t[4], t[5], t[6]);
         geo.attributes.aNass.setX(li, t[7]);
+        geo.attributes.aDach.setX(li, dach);
         geo.attributes.aLaub.setXYZW(li, j[0], j[1], j[2], j[3]);
         geo.attributes.aKahl.setXYZ(li, j[4], j[5], j[6]);
     }
@@ -2003,6 +2005,7 @@ class AnazhRealm_gelaende_fern {
         geo.attributes.color.needsUpdate = true;
         geo.attributes.aKrone.needsUpdate = true;
         geo.attributes.aNass.needsUpdate = true;
+        geo.attributes.aDach.needsUpdate = true;
         geo.attributes.aLaub.needsUpdate = true;
         geo.attributes.aKahl.needsUpdate = true;
     }
@@ -2028,10 +2031,11 @@ class AnazhRealm_gelaende_fern {
         // DIE FERN-KARTE: EINE Array-Textur, Schicht 0 die Krone des nahen Bodens, Schicht 1 die Maske des Fern-Rings
         // (`_fernRingMaskeHoch`), Schicht 2 und 3 das Jahr der Krone (w21-laub-jahr-fern: der Laub werfende Anteil des Dachs, seine
         // kahle Krone — `fernFarbeTeile` `jahr`) — EIN Sampler für alle (gate:webgl-probe W6: ≤ 16 Einheiten je Stoff)
+        // Schicht 4 das Dach im Blick (B6, Alpha linear in Stufen von `FERN_DACH_STUFE`; der Boden-Stoff hebt den Grund um es)
         const L = K.N * K.N * 4;
-        const lagen = new Uint8Array(L * 4);
+        const lagen = new Uint8Array(L * 5);
         const daten = lagen.subarray(0, L);
-        const tex = new THREE.DataArrayTexture(lagen, K.N, K.N, 4);
+        const tex = new THREE.DataArrayTexture(lagen, K.N, K.N, 5);
         tex.format = THREE.RGBAFormat;
         tex.type = THREE.UnsignedByteType;
         tex.colorSpace = THREE.SRGBColorSpace;
@@ -2055,6 +2059,8 @@ class AnazhRealm_gelaende_fern {
             daten,
             maske: lagen.subarray(L, 2 * L),
             jahr: lagen.subarray(2 * L, 4 * L),
+            dach: lagen.subarray(4 * L, 5 * L),
+            dachFenster: [-Infinity, Infinity], // das Fenster des Auges der Karte (wie der Ring, `_fernDachAuge`)
             puffer: new Uint8Array(K.N * K.N * 4),
             U,
             job: null,
@@ -2078,7 +2084,11 @@ class AnazhRealm_gelaende_fern {
         const mx = (Math.floor(pm.x / span) + 0.5) * span;
         const mz = (Math.floor(pm.z / span) + 0.5) * span;
         const a = k.anker;
-        if (k.job || (a && a.x === mx && a.z === mz && a.groesse === groesse) || !this._nebenFaden("fern")) return;
+        // das Dach der Karte gilt dem Auge des Backens: verlässt es sein Fenster (B6), backt sie neu
+        const augeY = this._fernAugeY();
+        const imFenster = augeY >= k.dachFenster[0] && augeY <= k.dachFenster[1];
+        if (k.job || (a && a.x === mx && a.z === mz && a.groesse === groesse && imFenster) || !this._nebenFaden("fern"))
+            return;
         // DIE KARTE AUS DEM FADEN (B2): je Texel die Teile am ganzzahligen Punkt (Wasser ohne Krone) — der Fern-Faden packt sie
         // sRGB in 8 Bit, der Haupt-Faden tauscht die Karte erst, wenn sie ganz steht (`bereit`)
         const N = k.N;
@@ -2090,12 +2100,26 @@ class AnazhRealm_gelaende_fern {
             punkte[i * 2 + 1] = Math.round(mz - groesse / 2 + ((iz + 0.5) * groesse) / N);
         }
         const job = (k.job = { mx, mz, groesse });
-        this._fernAuftrag("krone", { punkte }, [punkte.buffer])
+        const auge = this.state.camera.getWorldPosition(new THREE.Vector3());
+        this._fernAuftrag(
+            "krone",
+            {
+                punkte,
+                auge: { x: auge.x, y: auge.y, z: auge.z },
+                brennweite: AnazhRealm._brennweite(this._schirm().hoehe),
+                dachStufe: AnazhRealm.FERN_DACH_STUFE,
+            },
+            [punkte.buffer]
+        )
             .then((antwort) => {
                 if (k.job === job) k.job = null;
                 if (st.fernKroneNah !== k) return;
                 k.daten.set(antwort.rgba);
                 k.jahr.set(antwort.jahr);
+                k.dach.set(antwort.dach);
+                k.tex.addLayerUpdate(4);
+                k.dachFenster[0] = auge.y - antwort.dachTol[0];
+                k.dachFenster[1] = auge.y + antwort.dachTol[0];
                 k.tex.addLayerUpdate(0);
                 k.tex.addLayerUpdate(2);
                 k.tex.addLayerUpdate(3);
@@ -2126,19 +2150,46 @@ class AnazhRealm_gelaende_fern {
         if (!k || !_T.positionWorld || !_T.cameraPosition)
             throw new Error("Fern-Krone (nah): die Grenze des Walds braucht Karte und TSL");
         if (k.ohneWald) return k.ohneWald;
+        return (k.ohneWald = this._fernKroneOhneWaldAn(_T, _T.positionWorld));
+    }
+    // die Grenze am Welt-Ort `lage` (der Hub des Dachs liest sie im Vertex an der Lage der Geometrie, `_fernDachLift`)
+    _fernKroneOhneWaldAn(_T, lage) {
+        const k = this._fernKroneNahEnsure();
         const K = AnazhRealm.FERN_KRONE_NAH;
-        const dSp = _T.positionWorld.xz.sub(k.U.spieler).length();
-        const dAuge = _T.positionWorld.sub(_T.cameraPosition).length();
+        const dSp = lage.xz.sub(k.U.spieler).length();
+        const dAuge = lage.sub(_T.cameraPosition).length();
         // DIE INNERE KANTE IST DER SAUM DES EINTRITTS (w28-nadel-bestand): ein Wurf des Felds tritt bei Laub-Rand − Saum · u ein
         // (`_archKartenHorizont`, u gleichverteilt aus seinem Samen) — der Anteil der Bäume ohne Karte steigt über den Saum linear
         // von 0 auf 1, und das Dach trägt genau ihn (`waldR` = Laub-Rand − `KARTEN_HORIZONT_SAUM_M`, die Rampe linear über
         // denselben Saum). Bis hier begann das Dach erst am Laub-Rand: im Saum davor stand ein Baum, der noch nicht eintrat, ohne
         // Karte und ohne Dach (GTX 1080, Tafel-Pose lod.K1#1: 25 Bäume im Blick bei 187–216 m, gate:laub-kante „Baum ohne Stufe“).
-        k.ohneWald = _T.max(
+        return _T.max(
             _T.clamp(dSp.sub(k.U.waldR).div(AnazhRealm.KARTEN_HORIZONT_SAUM_M), 0.0, 1.0),
             _T.smoothstep(_T.float(K.sichtM - K.saumM), _T.float(K.sichtM), dAuge)
         );
-        return k.ohneWald;
+    }
+
+    // DER HUB DES DACHS (B6, erleben.bild.ferne): wo kein echter Wald zeichnet (DIESELBE Grenze wie das Kronendach der Farbe,
+    // `_fernKroneOhneWaldAn` — der Laub-Rand vom Spieler, die Karten-Sicht vom Auge), steht der Boden um die Höhe des Walds im Blick
+    // (phyto-core `forestDachImBlick`) über dem Grund: der Chunk-Boden liest sie aus Schicht 4 der nahen Karte, der Ring aus seiner
+    // Ecke (`dachVertex`, über dem Quadrat der Karte gemischt wie die Farbe). Eine Höhe auf Ecken, die ohnehin zeichnen — kein
+    // Aufruf, kein Dreieck. Bis B6 hob nur der Ring jenseits 384 m vom Anker (B5): zwischen dem Laub-Rand und 384 m (Bild
+    // dorf-oben-1645, 150 m … 1 km) lag der Wald als Farbe flach auf dem Gras. Liefert den Hub (m) im Vertex.
+    _fernDachLift(_T, dachVertex = null) {
+        const k = this._fernKroneNahEnsure();
+        if (!k || !_T.positionGeometry || !_T.modelWorldMatrix || !_T.texture)
+            throw new Error("Fern-Dach: der Hub braucht Karte und TSL");
+        const lage = _T.modelWorldMatrix.mul(_T.vec4(_T.positionGeometry, 1.0)).xyz;
+        const uv = lage.xz.sub(k.U.mitte).div(k.U.groesse).add(0.5);
+        const innen = _T.step(_T.max(uv.x.sub(0.5).abs(), uv.y.sub(0.5).abs()), _T.float(0.5));
+        const karte = innen.mul(k.U.bereit);
+        const nah = _T
+            .texture(k.tex, uv)
+            .depth(_T.int(4))
+            .level(_T.float(0))
+            .a.mul(255 * AnazhRealm.FERN_DACH_STUFE);
+        const dach = dachVertex ? _T.mix(dachVertex, nah, karte) : nah.mul(karte);
+        return dach.mul(this._fernKroneOhneWaldAn(_T, lage));
     }
 
     // DIE KRONE IM JAHR (w21-laub-jahr-fern): das Dach liest dieselbe Jahres-Größe wie die Gestalt und die Karte — die Präsenz
@@ -2199,6 +2250,7 @@ class AnazhRealm_gelaende_fern {
             fr.stehtGanz = true;
             this._fernRingUmEdits(fr); // vor der Deck-Wache: sie schreibt den Edit-Stand
             this._fernRingDeckWache(fr);
+            this._fernDachAuge(fr);
             return done;
         }
         // STAND DER RING SCHON GANZ (er rollt nach einem Re-Anker oder einer neuen Edit-Liste nicht von vorn: `stehtGanz` fällt
@@ -2257,6 +2309,7 @@ class AnazhRealm_gelaende_fern {
             // die Bau-Zone: dort trägt der Punkt das volle Gesetz (Loch-Deckel und Naht) und immer seine Teile
             zone[k] = p.s === 0 && p.rad <= fr.bauZoneRad ? 1 : 0;
         }
+        const augeY = this._fernAugeY();
         return this._fernAuftrag(
             "ring",
             {
@@ -2269,12 +2322,39 @@ class AnazhRealm_gelaende_fern {
                 zone,
                 ax: fr.anchorX,
                 az: fr.anchorZ,
-                augeY: this._fernAugeY(), // das Dach im Blick (B5)
+                augeY, // das Dach im Blick (B6)
+                brennweite: AnazhRealm._brennweite(this._schirm().hoehe),
                 deckZoneRad: fr.deckZoneRad,
                 memo: this._fernMemoGen | 0,
             },
             [punkte.buffer, ht.buffer, hr.buffer, rad.buffer, ang.buffer, q.buffer, zone.buffer]
-        );
+        ).then((a) => {
+            // DAS FENSTER DES AUGES (B6): jede Antwort gilt, solange das Auge um weniger als ihre Toleranz steigt oder sinkt
+            const f = fr.dachFenster;
+            f[0] = Math.max(f[0], augeY - a.dachTol[0]);
+            f[1] = Math.min(f[1], augeY + a.dachTol[0]);
+            return a;
+        });
+    }
+
+    // DAS AUGE VERLÄSST SEIN FENSTER (B6, erleben.bild.ferne): steigt oder sinkt die Kamera so weit, dass ein Dach des stehenden Rings
+    // am Schirm um mehr als 1 px wandern würde (das Fenster der Antworten, `_fernRingBestellen`), bestellt der Ring alle Punkte neu —
+    // in Scheiben über die Punkt-Bestellung (das Gedächtnis des Fadens trägt Farbe und Dichte, er rechnet nur das Dach). Eine Schwelle
+    // aus dem Schirm, keine Meter: bis B5 galt das Dach dem Auge der Bestellung (Steigflug 6,7 → 190 m ohne neues Dach).
+    _fernDachAuge(fr) {
+        if (!fr.stehtGanz || fr.editFlug) return;
+        const y = this._fernAugeY();
+        const f = fr.dachFenster;
+        if (y >= f[0] && y <= f[1]) return;
+        f[0] = -Infinity;
+        f[1] = Infinity;
+        const S = AnazhRealm.FERN_RING.scheibe;
+        for (let k = 0; k < fr.cursor; k += S)
+            this._fernRingPunkteBestellen(
+                fr,
+                Int32Array.from({ length: Math.min(S, fr.cursor - k) }, (_, i) => k + i),
+                "Auge"
+            );
     }
 
     // DIE EDITS IM HORIZONT (bauen.K4: der Fern-Ring zeigt den Edit; gelaende.K2 (d): er trägt JEDEN Edit): seit dem Edit-Stand
@@ -2372,6 +2452,7 @@ class AnazhRealm_gelaende_fern {
         fr.stehtGanz = false;
         fr.vollY.fill(NaN);
         fr.feldY.fill(NaN);
+        fr.dachFenster = [-Infinity, Infinity]; // der neue Stand legt das Fenster des Auges neu (`_fernDachAuge`)
     }
 
     // DAS EINHÄNGEN (B2): die Antworten des Fern-Fadens in Index-Folge — je Punkt das Gesetz in die Gedächtnisse des Rings
@@ -2880,13 +2961,9 @@ AnazhRealm.FERN_NEIGUNG = Object.freeze({ texelM: 31.25, nachM: 1000, zeilenJeAu
 // Kamm erreichen kann (das Band), `saumM` der Saum unter
 // dem Kamm, in dem eine Krone noch zählt (sie schließt die Linie unter der Lücke); `ellipse` Ecken je Umriss; die Saison
 // färbt in Stufen von `saisonSchritt` je Kanal (die Saison gerundet, `_kammKroneSaison`).
-// DIE RAMPE DES DACHS (B5) am Radius `rad` vom Anker: 0 diesseits des Saums vor dem Karten-Horizont, 1 jenseits — derselbe Saum
-// wie das Kronendach der Farbe (`_fernKroneOhneWald`). Leser: `_fernRingY` und die Linse des Rings.
-AnazhRealm._fernDachRampe = function (rad) {
-    const S = AnazhRealm.KARTEN_HORIZONT_SAUM_M;
-    const t = (rad - (AnazhRealm.SCATTER.outerM - S)) / S;
-    return t <= 0 ? 0 : t >= 1 ? 1 : t;
-};
+// DIE STUFE DES DACHS IN DER NAHEN KARTE (B6, m je Wert eines Bytes der Schicht 4: 0 … 63,75 m, die höchste Wipfel-Höhe der Tafel
+// steht darunter) — der Fern-Faden schreibt, der Boden-Stoff liest sie (`_fernDachLift`).
+AnazhRealm.FERN_DACH_STUFE = 0.25;
 AnazhRealm.KAMM_KRONE = Object.freeze({
     dBis: 6000,
     azN: 1024,

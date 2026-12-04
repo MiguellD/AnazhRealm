@@ -24,6 +24,7 @@ const {
     jsonKlon,
     fehlerStapel,
     taeterFaelle,
+    stammLib,
 } = require("./lib/welt-boot.cjs");
 const { stadtBreite, breiteUrteil, breiteOhne, breiteSelbsttest, BREITE, stadtStand, standUrteil, standSelbsttest, STAND, planKosten, planUrteil, planSelbsttest, PLAN } = require("./lib/stadt-proben.cjs"); // prettier-ignore
 const { verkehrsnetzProben } = require("./lib/verkehrsnetz-proben.cjs");
@@ -104,28 +105,78 @@ const SK = () => globalThis.__stadtCore;
 // Z6 DIE DICHTE (DICHTE-Schnitt, stadt-core SIEDLUNG.dorf): die Menschen der Dörfer (Stufe 0: Häuser × 4,75, Laslett 1972) je km²
 // über die Saaten im Band der vormodernen Dichte (McEvedy & Jones 1978: Frankreich 1340 ≈ 35, 1850 ≈ 65 je km²) und das Land
 // je Ort ≥ 1 km² (die Gemarkung 1–5 km²); bis zum Schnitt ≈ 410 Menschen/km² und 0,139 km² je Ort
-const DICHTE = { haushalt: 4.75, band: [35, 65], landMin: 1 };
+const DICHTE = { haushalt: 4.75, band: [35, 65], landMin: 1, stadtE: 5000, stadtBand: [10, 20] };
 const mittel = (a) => a.reduce(addiere, 0) / a.length;
+// Z8 DER STADT-ANTEIL ÜBER EINE REGION (RANG-SCHNITT, Wort des Koordinators 4.12.): ein Fenster von 64 km ist ein Bruchteil des
+// Ergänzungsgebiets der obersten Ordnung — ob ein großer Ort hineinfällt, entscheidet die Zahl (je Saat 18–79 %). Bairochs
+// 10–20 % gelten über ganze Länder: der Anteil ANALYTISCH aus dem Gesetz über EIN Ergänzungsgebiet der Landstadt L. Die Tafel
+// (Hall 2003 Table 1 S. 4, nach Christaller 1966 [1933] S. 67, Dickinson 1967 S. 51) trägt Radius, Einwohner des Orts und
+// Einwohner des Gebiets, KEINE Flächen-Spalte: die Fläche ist das Sechseck des Radius L 108 km (3√3/2 · R² = 30 304 km²; der
+// Abstand gleichrangiger Orte √3 · R wie `abstandKm`). Die Tafel selbst: L + 2 P + 6 G + 18 B (die Orte ≥ 5 000 E. je Gebiet bei
+// K = 3) = 1 060 000 von 3 500 000 Einwohnern des Gebiets = 30,3 %.
+const CHRISTALLER = { radiusL: 108, gebietL: 3500000, ab5000: [[1, 500000], [2, 100000], [6, 30000], [18, 10000]] }; // prettier-ignore
+// je Stufe die Orte je Gebiet — im Sechseck (`SIEDLUNG.gitter`) Fläche ÷ Sechseck-Fläche ihres Abstands (√3/2 · d²) ohne die
+// der höheren (K = 3: 486 + 162 + … je Gebiet der Landstadt), im Raster Fläche ÷ Fläche ihres Blocks; die Verdrängung bleibt
+// außer Acht × die mittlere Größe der Leiter (`siedlungsGroesse`: a / (1 − k·u), geklemmt an `rangWand`, über u
+// integriert) × `haushalt`; die Dörfer mit der gemessenen Dichte (Z6)
+function stadtAnteilRegion(SK, S, dorfKm2) {
+    const [flaeche, hh, N] = [((3 * Math.sqrt(3)) / 2) * CHRISTALLER.radiusL ** 2, DICHTE.haushalt, 200000];
+    const stufen = S.rang.map((r, i) => {
+        const L = i + 1;
+        const [a, wand] = [r.nH, L < S.rang.length ? Infinity : SK.rangWand(S)];
+        const k = L < S.rang.length ? 1 - a / S.rang[L].nH : 1;
+        let [m, g] = [0, 0];
+        for (let j = 0; j < N; j++) {
+            const x = Math.min(wand, Math.floor(a / (1 - (k * (j + 0.5)) / N)));
+            [m, g] = [m + x, g + (x * hh >= DICHTE.stadtE ? x : 0)];
+        }
+        const sechs = (l) => flaeche / ((Math.sqrt(3) / 2) * (S.rang[0].abstandKm * Math.sqrt(3) ** (l - 1)) ** 2);
+        const orte = S.gitter ? sechs(L) - (L < S.rang.length ? sechs(L + 1) : 0) : flaeche / ((r.zellen * S.cellM) / 1000) ** 2;
+        return { ordnung: r.ordnung, orte: +orte.toFixed(1), menschen: Math.round((orte * m * hh) / N), gross: Math.round((orte * g * hh) / N) }; // prettier-ignore
+    });
+    const dorf = Math.round(dorfKm2 * flaeche);
+    const [gross, alle] = [stufen.reduce((s, u) => s + u.gross, 0), dorf + stufen.reduce((s, u) => s + u.menschen, 0)];
+    const tafel = CHRISTALLER.ab5000.reduce((s, [n, e]) => s + n * e, 0);
+    const pct = +((100 * gross) / alle).toFixed(1);
+    const gruen = pct >= DICHTE.stadtBand[0] && pct <= DICHTE.stadtBand[1];
+    return { flaeche: Math.round(flaeche), dorf, stufen, gross, alle, pct, gruen, tafel: { gross: tafel, gebiet: CHRISTALLER.gebietL, pct: +((100 * tafel) / CHRISTALLER.gebietL).toFixed(1) } }; // prettier-ignore
+}
 function rangZensus(FC, o = {}) {
-    const [S, N, Z] = [o.S || FC.SIEDLUNG, o.saaten || 8, { saaten: [], mitStadt: 0, graph: 0, je: [], n: [], ueber: [], dichte: [] }];
+    const [S, N] = [o.S || FC.SIEDLUNG, o.saaten || 8];
+    const Z = { saaten: [], mitStadt: 0, graph: 0, je: [], n: [], ueber: [], dichte: [], schwanz: [], nn: {}, anteil: [], stufen: [] };
     const voll = FC.STADT_FUNKTION.voll;
-    const W = Math.round(32000 / S.cellM);
+    // DIE STICHPROBE (RANG-SCHNITT): 8 Saaten × 64 × 64 km — bei Christallers A-Abstand 12 km trägt eine Saat von 32 km nur ≈ 3 A-Orte
+    const W = Math.round(((o.km || 64) * 1000) / S.cellM);
+    // Z1 sucht die ummauerte Stadt im Ergänzungsgebiet des M-Orts (Radius = Abstand / √3, Christaller M 4,0 km; ohne Ordnung 2 km)
+    const radiusM = S.rang[0] && S.rang[0].abstandKm ? (S.rang[0].abstandKm * 1000) / Math.sqrt(3) : 2000;
     let lcg = 7;
     const zuf = () => ((lcg = (Math.imul(lcg, 1664525) + 1013904223) >>> 0) / 2 ** 32 - 0.5) * 16000;
     const fnv = (t) => [...t].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
     for (let k = 0; k < N; k++) {
         const [M, st, sx, sz, H] = [new Map(), [], zuf(), zuf(), (u, v) => fnv(`saat-${k}:dorf:${u},${v}`)];
         const [x0, z0] = [sx, sz].map((v) => Math.floor(v / S.cellM - W / 2));
-        const d = { orte: 0, dorfH: 0 };
+        const d = { orte: 0, dorfH: 0, menschen: 0, gross: 0 };
         for (let i = 0; i < W * W; i++) {
             const q = S.rang.length && FC.siedlungsZelle(S, x0 + (i % W), z0 + ((i / W) | 0), H, M);
             if (q?.stufe) st.push([Math.hypot(q.x - sx, q.z - sz), q]);
-            [d.orte, d.dorfH] = [d.orte + !!q, d.dorfH + (q && !q.stufe ? q.nH : 0)];
+            if (!q) continue;
+            const m = q.nH * DICHTE.haushalt;
+            [d.orte, d.dorfH, d.menschen] = [d.orte + 1, d.dorfH + (q.stufe ? 0 : q.nH), d.menschen + m];
+            if (m >= DICHTE.stadtE) d.gross += m;
         }
         const km2 = ((W * S.cellM) / 1000) ** 2;
         Z.dichte.push({ menschen: +((d.dorfH * DICHTE.haushalt) / km2).toFixed(1), land: +(km2 / d.orte).toFixed(3) });
+        Z.anteil.push(d);
+        Z.stufen.push(S.rang.map((r, i) => st.filter((u) => u[1].stufe === i + 1).length));
+        // der nächste gleichrangige Nachbar je Stufe — nur, wo er näher liegt als der Rand der Stichprobe (sonst wüsste sie ihn nicht)
+        const [X0, Z0, X1, Z1] = [x0 * S.cellM, z0 * S.cellM, (x0 + W) * S.cellM, (z0 + W) * S.cellM];
+        for (const [, q] of st) {
+            let nn = Infinity;
+            for (const [, w] of st) if (w !== q && w.stufe === q.stufe) nn = Math.min(nn, Math.hypot(w.x - q.x, w.z - q.z));
+            if (nn < Math.min(q.x - X0, X1 - q.x, q.z - Z0, Z1 - q.z)) (Z.nn[q.stufe] || (Z.nn[q.stufe] = [])).push(nn / 1000);
+        }
         let w = null;
-        for (const [d, q] of st.filter((u) => u[0] <= 2000 && u[1].nH <= voll).sort((u, v) => u[0] - v[0])) {
+        for (const [d, q] of st.filter((u) => u[0] <= radiusM && u[1].nH <= voll).sort((u, v) => u[0] - v[0])) {
             const x = (o.ex || FC.exportSettlement)({ seed: q.seed, nH: q.nH, epoche: FC.siedlungsEpoche(q.seed) });
             if (/stadt|metropole/.test(x.groesse) && x.mauer?.segs.length && (w = [d, x])) break;
         }
@@ -138,17 +189,39 @@ function rangZensus(FC, o = {}) {
         Z.je.push(g[0] > g.at(-1) ? +zeta.toFixed(3) : NaN); // gleich groß: kein Rang-Gesetz, kein ζ
         Z.n.push(g.length);
         Z.ueber.push(...g.filter((v) => v > voll));
+        Z.schwanz.push(...st.filter((u) => u[1].stufe === S.rang.length).map((u) => u[1].nH));
     }
+    // Z3 DER SCHWANZ (RANG-SCHNITT): der Exponent der Rang-Größe über den offenen Schwanz der obersten Stufe, alle Saaten
+    // zusammen — Hill-Schätzer (Clauset, Shalizi & Newman 2009, SIAM Rev. 51: α̂ = n / Σ ln(x / x_min)) ab ihrer Untergrenze; Soll
+    // 0,8–1,2 um Christallers α = 0,995 (A bis L). Unter der obersten Stufe ist die Rang-Größe Christallers Leiter (M → A: Zahl ⅓,
+    // Größe × 2, α 1,58), kein Zipf: `je` (ζ je Saat über alle Städte) steht nur zur Ansicht.
+    const xm = S.rang.length ? S.rang[S.rang.length - 1].nH : 1;
+    const hill = Z.schwanz.length / Z.schwanz.reduce((a, v) => a + Math.log(v / xm), 0);
+    const zeta = Number.isFinite(hill) ? +hill.toFixed(3) : NaN;
     const ki = [Math.min(...Z.je), Math.max(...Z.je)];
-    const [zeta, ex] = [+mittel(Z.je).toFixed(3), `Mauer und Graph ${Z.graph}/${Z.mitStadt}`];
-    const gruen = ki[0] >= 0.8 && ki[1] <= 1.2 && Z.mitStadt > 0 && Z.graph === Z.mitStadt;
+    const ex = `Mauer und Graph ${Z.graph}/${Z.mitStadt}`;
+    const gruen = Z.schwanz.length >= 20 && zeta >= 0.8 && zeta <= 1.2 && Z.mitStadt > 0 && Z.graph === Z.mitStadt;
     const [n3, max] = [Z.ueber.filter((v) => v >= 1000).length, Z.ueber.length ? Math.max(...Z.ueber) : 0];
     const uebers = { n: Z.ueber.length, n3, max, voll, gruen: Z.ueber.length > 0 && n3 > 0 };
     const [dm, dl] = [Z.dichte.map((u) => u.menschen), Z.dichte.map((u) => u.land)];
     const dichte = { menschen: [Math.min(...dm), Math.max(...dm)], land: Math.min(...dl), band: DICHTE.band };
     dichte.gruen = mittel(dm) >= DICHTE.band[0] && mittel(dm) <= DICHTE.band[1] && dichte.land >= DICHTE.landMin;
     dichte.mittel = +mittel(dm).toFixed(1);
-    return Object.assign(Z, { ok: Z.mitStadt >= (N * 6) / 8, zipf: { zeta, ki, je: Z.je, n: Z.n, export: ex, gruen }, uebers, dichte });
+    // Z7 DER ABSTAND (RANG-SCHNITT): der Median des nächsten gleichrangigen Nachbarn je Stufe im Band ihres Abstands ± 20 %
+    const abstand = S.rang.map((r, i) => {
+        const a = (Z.nn[i + 1] || []).sort((u, v) => u - v);
+        const m = a.length ? +a[a.length >> 1].toFixed(2) : NaN;
+        const soll = r.abstandKm;
+        return { stufe: i + 1, ordnung: r.ordnung || "?", n: a.length, km: m, soll, gruen: !!soll && Math.abs(m - soll) <= 0.2 * soll };
+    });
+    // Z8 DER STADT-ANTEIL (Bairoch 1988: vorindustriell 10–20 % in Orten ≥ 5 000 E.): die Menschen in Orten ≥ 5 000 über ALLE Saaten
+    // zusammen ÷ alle Menschen — je Saat nur zur Ansicht (wenige A-Orte tragen sie)
+    const [mS, gS] = [Z.anteil.reduce((a, u) => a + u.menschen, 0), Z.anteil.reduce((a, u) => a + u.gross, 0)];
+    const je = Z.anteil.map((u) => (u.menschen ? (100 * u.gross) / u.menschen : 0));
+    const sd = Math.sqrt(mittel(je.map((v) => (v - mittel(je)) ** 2)));
+    const anteil = { pct: +((100 * gS) / mS).toFixed(1), je: je.map((v) => +v.toFixed(1)), sd: +sd.toFixed(1), band: DICHTE.stadtBand };
+    anteil.gruen = anteil.pct >= DICHTE.stadtBand[0] && anteil.pct <= DICHTE.stadtBand[1];
+    return Object.assign(Z, { ok: Z.mitStadt >= (N * 6) / 8, zipf: { zeta, ki, je: Z.je, n: Z.n, schwanz: Z.schwanz.length, export: ex, gruen }, uebers, dichte, abstand, anteil, radiusM, km: o.km || 64 }); // prettier-ignore
 }
 
 // ===== TEIL J (siedlung.K4): DIE JAHRESRINGE — je Saat dieselbe Zelle unter 1320 · 1560 · 1860 · 1935 (die Epochen ohne Zahl:
@@ -1696,13 +1769,57 @@ function feldwegQuertUrteil(FC) {
 // AH9 die Arbeit (`flurArbeit`, hand S3): über das Jahr pflügt und erntet das Dorf jeden Acker, nie mehr Köpfe als Leute, der Pflug
 // endet mit der Saat, die Ernte beginnt mit der Reife. Leser: fachwerk `ortPlan` über `ctx.ackerLand` (gelaende-core `ortCtx`) — er allein (der Wirt urteilt den Hang nie
 // ein zweites Mal, gate:altlasten).
+// AH11 KEIN BAUM IM GRUND DES PLANS (flur K11a): die Natur-Wand des Wirts (`_ortWand`, vegetation-baum) gegen jeden Wurf des Walds
+// (phyto `planForestCell`, ohne Rodung — jeder geborene Dart), dessen Stamm im Grund eines Hauses liegt, das der Plan des Orts
+// trägt (gelaende-core `erdbauGrund` über dem Erdbau von `ortPlan`) — solange kein Haus des Orts steht (der Zug hebt sie später).
+// Die Orte der Zwickel-Probe (ZW.orte) auf der Lage der Eingangs-Welt. `wand(W, name, pos, opts)`: die Wand (die Mutante setzt
+// die Wand ohne den Grund des Plans). Rückgabe { wuerfe, durch, orte, wo, gruen }.
+function ortWandUrteil(FC, GC, AR, wand) {
+    const SNm = require(path.join(root, "vendor/simplex-noise.js"));
+    const SN = SNm.SimplexNoise || SNm;
+    const S = globalThis.__samenCore || studioKern("samen-core.js", "__samenCore");
+    const PK = globalThis.__phytoCore || studioKern("phyto-core.js", "__phytoCore");
+    const L = Object.assign(GC.lageGrund(S.EINGANG, SN), { ort: GC.ortGesetz(null) });
+    const F = AR.FOREST;
+    const fctx = { F, baseH: 0, extras: [], fbm: () => 0.9, stand: () => 0.15, schnee: () => 0, stufe: () => 0.5, ort: () => Infinity, wuchs: GC.ortGesetz(null).wuchs,
+        surfaceYAt: () => 30, waterYAt: () => 0, slopeAt: () => 0, feuchteAt: () => 0.3 }; // prettier-ignore
+    const aus = { wuerfe: 0, durch: 0, orte: 0, wo: "", gruen: true };
+    for (const [name, seed, nH, ax, az] of ZW.orte) {
+        const plan = FC.exportSettlement({ seed, nH, hoehe: GC.hoehenRaster(L, ax, az, FC.trasseRahmen(nH)) });
+        const v2 = FC.ortPlan(plan, { x: ax, z: az }, GC.ortCtx(L));
+        const E = GC.erdbauNormal(v2.erdbau);
+        const W = Object.create(AR.prototype);
+        W.state = { architectures: [], worldMeta: { erdbau: { [`ort:${ax},${az}`]: v2.erdbau } }, blueprints: {} };
+        const [C, R] = [F.cell, 120];
+        let [w, d] = [0, 0];
+        for (let cx = Math.floor((ax - R) / C); cx <= Math.floor((ax + R) / C); cx++)
+            for (let cz = Math.floor((az - R) / C); cz <= Math.floor((az + R) / C); cz++)
+                for (const t of PK.planForestCell(cx, cz, 1129275025, fctx)) {
+                    if (!GC.erdbauGrund(E, t.x, t.z, 0)) continue;
+                    w++;
+                    if (!wand(W, t.sp, { x: t.x, y: 30, z: t.z }, { scale: t.s })) d++;
+                }
+        aus.orte++;
+        aus.wuerfe += w;
+        aus.durch += d;
+        if (d && !aus.wo) aus.wo = `AH11 ${name}: ${d} von ${w} Würfen des Walds im Grund eines Hauses des Plans stehen`;
+        if (!w && !aus.wo) aus.wo = `AH11 ${name}: kein Wurf im Grund eines Hauses (die Probe ist blind)`;
+    }
+    aus.gruen = !aus.wo;
+    return aus;
+}
 function flurUrteil(FC, Gb) {
     const hoeheAt = (x, z) => (x >= 0 ? x * 0.02 : x > -120 ? -x * 0.3 : 36 + (-x - 120) * 0.6) + z * 0.01;
     const hang = (x, z) => Math.hypot(x >= 0 ? 0.02 : x > -120 ? 0.3 : 0.6, 0.01);
-    const wasserAt = (x, z) => z > 150;
+    // der Teich der Bühne: rund (110 m) neben dem Dorf — bis zum Land des Siedlungs-Kerns (`siedlungsLand` 1,64 km², das Soll
+    // 7 Höfe × 7,5 ha) stand hier ein Meer ab z = 150 m, und die flache Hälfte trug das Soll nie (0,48 von 0,525 km²)
+    const wasserAt = (x, z) => Math.hypot(x - 200, z - 260) < 110;
     const ctx = {
         hoeheAt,
         wasserAt,
+        // die Lage vor jedem Ort (gelaende-core `ortCtx` grundAt · grundNass): die Bühne trägt keinen Erdbau früherer Orte
+        grundAt: hoeheAt,
+        grundNass: wasserAt,
         flaeche: (sp) => ((E) => (x, z) => Gb.erdbauFlaeche(E, x, z))(Gb.erdbauNormal(sp)),
         ackerLand: Gb.ACKER_LAND,
     };
@@ -2556,7 +2673,7 @@ hauptLauf(async () => {
                 `Gesetz: ${ah.wo || "grün"} · Mutante: ${u ? u.wo || "grün (die Linse sieht ihn nicht)" : m.fehlt}`
             );
             // der Kern ohne den Erdbau der Flur: die Bank bleibt der Hang
-            const m3 = kernMutante(kernText(), [["        erdbauListe = flurErdbau(flur.parzellen, ox, oz, H).concat(erdbauListe);", ""]]);
+            const m3 = kernMutante(kernText(), [["        erdbauListe = flurErdbau(flur.parzellen, ox, oz, function (x, z) {", "        [].concat(flur.parzellen, ox, oz, function (x, z) {"]]); // prettier-ignore
             const u3 = m3.text ? flurUrteil(kernAusText(m3.text, "flur-ohne-erdbau"), globalThis.__gelaendeCore) : null;
             check(
                 "Selbst-Test AH8 DIE BANK IST EBEN: der Kern, dessen Flur keinen Erdbau legt, ROT beim Namen",
@@ -2581,27 +2698,30 @@ hauptLauf(async () => {
                 !!u4 && !u4.gruen && /AH10/.test(u4.wo),
                 `Mutante: ${u4 ? u4.wo || "grün (die Linse sieht ihn nicht)" : m4.fehlt}`
             );
+            // die Wand, die nur gesetzte Häuser kennt (der Stand vor K11a): der Wurf im Grund des Plans steht
+            const AR = stammLib.ladeKlasse(root).AnazhRealm;
+            const a11 = ortWandUrteil(FC, globalThis.__gelaendeCore, AR, (W, n, p, o) => W._ortWand(n, p, o));
+            const u11 = ortWandUrteil(FC, globalThis.__gelaendeCore, AR, (W, n, p, o) => W._imGrundriss(p.x, p.z, 0.8, W._naturKrone(n, o))); // prettier-ignore
+            check(
+                "Selbst-Test AH11 KEIN BAUM IM GRUND DES PLANS: die Wand des Wirts GRÜN · die Wand ohne den Grund des Plans ROT beim Namen",
+                a11.gruen && !u11.gruen && /AH11/.test(u11.wo),
+                `Gesetz: ${a11.wo || "grün"} · Mutante: ${u11.wo || "grün (die Linse sieht sie nicht)"}`
+            );
         }
         // V-Z (siedlung.K2): der Zensus am Rang-Gesetz mit festem Export (das Fenster misst die Größen allein) — das Gesetz
-        // GRÜN; ROT beim Namen ZIPF: gleich große Siedlungen, jede Stufe so groß wie die erste, ein Export ohne Graph, einer
-        // ohne Mauer (Z1: keine Stadt), kein Rang
+        // GRÜN; ROT beim Namen ZIPF: gleich große Siedlungen, ein steiler Schwanz (die Größe hoch 2: α halbiert → zu flach),
+        // ein Export ohne Graph, einer ohne Mauer (Z1: keine Stadt), kein Rang
         const R = SK().SIEDLUNG.rang;
-        const zf = [
-            {},
-            { gleich: 36 },
-            { rang: R.map((r) => ({ ...r, nH: R[0].nH })) },
-            { graph: null },
-            { mauer: null },
-        ];
+        const zf = [{}, { gleich: 36 }, { quadrat: true }, { graph: null }, { mauer: null }];
         const zs = [...zf, { rang: [] }].map((f) => {
             const ex = () => ({ groesse: "stadt", mauer: { segs: [0] }, graph: { nE: 1 }, slots: [], ...f });
-            const zelle = (...a) => ((q) => (q && f.gleich ? { ...q, nH: f.gleich } : q))(SK().siedlungsZelle(...a));
+            const zelle = (...a) => ((q) => (q && f.gleich ? { ...q, nH: f.gleich } : q && f.quadrat && q.stufe === R.length ? { ...q, nH: Math.round(q.nH ** 2 / R.at(-1).nH) } : q))(SK().siedlungsZelle(...a)); // prettier-ignore
             return rangZensus({ ...FC, ...SK(), siedlungsZelle: zelle }, { ex, S: { ...SK().SIEDLUNG, rang: f.rang || R } }).zipf;
         });
         check(
-            "Selbst-Test Z ZIPF: das Gesetz GRÜN · gleich große Siedlungen, Stufen gleich groß, ohne Graph, ohne Mauer, ohne Rang ROT",
+            "Selbst-Test Z ZIPF: das Gesetz GRÜN · gleich große Siedlungen, der Schwanz hoch 2, ohne Graph, ohne Mauer, ohne Rang ROT",
             zs[0].gruen && !zs.slice(1).some((z) => z.gruen),
-            zs.map((z) => `ZIPF ζ ${z.zeta} [${z.ki}] ${z.export}`).join(" · ")
+            zs.map((z) => `ZIPF α ${z.zeta} n ${z.schwanz} ${z.export}`).join(" · ")
         );
         // V-Z5 (stadt-groesse-1): das Gesetz trägt Städte über der Wand GRÜN; die Mutante „die Wand zurück auf `voll`" (jede Größe
         // geklemmt, wie bis hier `GROESSE_WAND` im Rang-Gesetz) ROT beim Namen
@@ -2623,6 +2743,21 @@ hauptLauf(async () => {
             "Selbst-Test Z6 DICHTE: das Gesetz GRÜN · jede Zelle ihr Dorf (ohne SIEDLUNG.dorf) ROT („zu dicht besiedelt“)",
             dz[0].gruen && !dz[1].gruen,
             dz.map((d) => `${d.mittel} Menschen/km², Land je Ort ${d.land} km²`).join(" · ")
+        );
+        // V-Z7 (RANG-SCHNITT): das Sechseck der Ordnungen GRÜN; ROT beim Namen das alte Raster 8/16 Zellen (bis zum Schnitt eine
+        // Hand-Zahl: RANG-ABSTAND, jede Stufe zu dicht) und das gewürfelte Raster mit dem Nachbar-Abstand der Tafel (ohne `gitter`,
+        // 46/70 Zellen, geeicht an 8 Saaten „eich-k“: DICHTE DER OBERSTEN STUFE, ≈ 0,4 des Sechsecks)
+        const S7 = SK().SIEDLUNG;
+        const az = [S7, { ...S7, gitter: null, rang: S7.rang.map((r, i) => ({ ...r, zellen: [8, 16][i] })) }, { ...S7, gitter: null, rang: S7.rang.map((r, i) => ({ ...r, zellen: [46, 70][i] })) }].map((S) => {
+            const Z = rangZensus({ ...FC, ...SK() }, { ex: exU, S, saaten: 2 });
+            const soll = 1024 / ((Math.sqrt(3) / 2) * S.rang.at(-1).abstandKm ** 2);
+            const je = mittel(Z.stufen.map((s) => s.at(-1))) / ((Z.km * Z.km) / 1024);
+            return { abstand: Z.abstand, je: +je.toFixed(1), dicht: Math.abs(je - soll) <= 0.2 * soll };
+        });
+        check(
+            "Selbst-Test Z7 RANG-ABSTAND · Z7b DICHTE: das Sechseck GRÜN · das alte Raster 8/16 ROT („jede Stufe zu dicht“) · das gewürfelte Raster mit dem Abstand der Tafel ROT (Dichte ≈ 0,4)",
+            az[0].abstand.every((a) => a.gruen) && az[0].dicht && !az[1].abstand.some((a) => a.gruen) && !az[2].dicht,
+            az.map((z) => z.abstand.map((u) => `${u.ordnung} ${u.km} km (${u.n})`).join(" ") + `, ${z.je} je 1 024 km²`).join(" · ")
         );
         // V-S (w28-stadt-funktion · w28-stadt-netz): das Gesetz der Kacheln GRÜN; ROT beim Namen: ein Ring, der Kacheln verliert (die
         // Summe), eine Kachel ohne Erbe (sie stünde in der Zeit ihres eigenen Samens), ein Gesetz, das beim zweiten Fragen anders
@@ -2915,7 +3050,7 @@ hauptLauf(async () => {
         const Z = rangZensus({ ...FC, ...SK() });
         const alt = FC.exportSettlement({ seed: 5 }); // „moderne" ohne Zahl ergibt stadt: Teil J
         check(
-            `Z1 RANG: binnen 2 km eine ummauerte Stadt in ${Z.mitStadt}/8 Saaten (Soll ≥ 6)`,
+            `Z1 RANG: binnen ${Math.round(Z.radiusM)} m (Ergänzungsgebiet des M-Orts) eine ummauerte Stadt in ${Z.mitStadt}/8 Saaten (Soll ≥ 6)`,
             Z.ok,
             Z.saaten.join(" · ")
         );
@@ -2924,21 +3059,48 @@ hauptLauf(async () => {
         check(`Z2 OHNE EPOCHE ${alt.slots.length} Slots (18 Häuser)`, alt.slots.length === 24 && alt.slots.length === FC.DORF({ seed: 5 }).houses.length); // prettier-ignore
         console.log("ZIPF " + JSON.stringify(Z.zipf));
         check(
-            `Z3 ZIPF: ζ ${Z.zipf.zeta} [${Z.zipf.ki.join("; ")}] über ${Z.je.length} Saaten × 32 × 32 km (Soll 0,8–1,2), ${Z.zipf.export}`,
+            `Z3 ZIPF: α ${Z.zipf.zeta} (Hill) über den Schwanz der obersten Stufe, n ${Z.zipf.schwanz} (Soll 0,8–1,2, n ≥ 20; ζ je Saat [${Z.zipf.ki.join("; ")}] zur Ansicht) über ${Z.je.length} Saaten × ${Z.km} × ${Z.km} km, ${Z.zipf.export}`,
             Z.zipf.gruen
         );
         const U = Z.uebers;
         console.log("UEBER " + JSON.stringify(U));
         check(
-            `Z5 ÜBER DER WAND: ${U.n} Städte über ${U.voll} Häusern, ${U.n3} ≥ 10³, die größte ${U.max} über ${Z.je.length} Saaten × 32 × 32 km (Soll ≥ 1 und ≥ 1 ab 10³)`,
+            `Z5 ÜBER DER WAND: ${U.n} Städte über ${U.voll} Häusern, ${U.n3} ≥ 10³, die größte ${U.max} über ${Z.je.length} Saaten × ${Z.km} × ${Z.km} km (Soll ≥ 1 und ≥ 1 ab 10³)`,
             U.gruen,
             U.gruen ? "" : "keine Welt trägt eine Stadt über der Wand (fachwerk-core siedlungsGroesse/rangWand)"
         );
         const D = Z.dichte;
         check(
-            `Z6 DICHTE: die Dörfer tragen ${D.mittel} Menschen/km² [${D.menschen.join("; ")}] (Band ${D.band.join("–")}), Land je Ort ≥ ${D.land} km² (Soll ≥ ${DICHTE.landMin}) über ${Z.je.length} Saaten × 32 × 32 km`,
+            `Z6 DICHTE: die Dörfer tragen ${D.mittel} Menschen/km² [${D.menschen.join("; ")}] (Band ${D.band.join("–")}), Land je Ort ≥ ${D.land} km² (Soll ≥ ${DICHTE.landMin}) über ${Z.je.length} Saaten × ${Z.km} × ${Z.km} km`,
             D.gruen,
             D.gruen ? "" : "zu dicht besiedelt (stadt-core SIEDLUNG.dorf, `dorfRaster`)"
+        );
+        console.log("ABSTAND " + JSON.stringify(Z.abstand));
+        for (const a of Z.abstand)
+            check(
+                `Z7 RANG-ABSTAND Stufe ${a.stufe} (${a.ordnung}): der nächste gleichrangige Nachbar im Median ${a.km} km über ${a.n} Orte (Soll ${a.soll} km ± 20 %, Christaller nach Hall 2003 Tab. 1)`,
+                a.gruen,
+                a.gruen ? "" : "das Raster des Rangs trifft den Abstand der Ordnung nicht (stadt-core SIEDLUNG.rang zellen = abstandKm ÷ Zellmaß ÷ nnJeRaster)"
+            );
+        // Z8 (RANG-SCHNITT): der Anteil in Orten ≥ 5 000 E. ist eine ZAHL, kein Tor — gedreht wird an ihm nichts (Wort des Koordinators)
+        const A = Z.anteil;
+        const jeStufe = (s) => Z.stufen.map((u) => u[s]);
+        console.log("ANTEIL " + JSON.stringify(A));
+        const GR = stadtAnteilRegion(SK(), SK().SIEDLUNG, D.mittel);
+        console.log("REGION " + JSON.stringify(GR));
+        const z8 = `Z8 STADT-ANTEIL (Menschen in Orten ≥ ${DICHTE.stadtE} E.): Gesetz ${GR.pct} % · Tafel ${GR.tafel.pct} % · Band ${DICHTE.stadtBand.join("–")} % (Bairoch 1988) — das Gesetz analytisch über ein Ergänzungsgebiet der Landstadt (${GR.flaeche} km², Sechseck um Radius ${CHRISTALLER.radiusL} km; ${GR.stufen.map((u) => `${u.ordnung} ${u.orte} Orte`).join(", ")}, Dörfer ${D.mittel}/km²): ${GR.gross} von ${GR.alle}; die Tafel L + 2 P + 6 G + 18 B = ${GR.tafel.gross} von ${GR.tafel.gebiet}`;
+        if (GR.gruen) check(z8, true);
+        else console.log("OFFEN " + z8 + " — ungedreht (die Einwohner-Spalte wählt später die Epoche)");
+        // Z7b DIE DICHTE DER ORDNUNG (RANG-SCHNITT): Abstand UND Dichte zugleich — das trägt nur das Sechseck (bis zum Gitter: 3,3 statt 8,2)
+        const aJe = mittel(Z.stufen.map((s) => s[s.length - 1])) / ((Z.km * Z.km) / 1024);
+        const aSoll = 1024 / ((Math.sqrt(3) / 2) * SK().SIEDLUNG.rang.at(-1).abstandKm ** 2);
+        check(
+            `Z7b DICHTE DER OBERSTEN STUFE: ${aJe.toFixed(1)} Orte der Stufe ${SK().SIEDLUNG.rang.length} je 1 024 km² (Soll Christallers ${aSoll.toFixed(1)} ± 20 %, Sechseck im Abstand ${SK().SIEDLUNG.rang.at(-1).abstandKm} km)`,
+            Math.abs(aJe - aSoll) <= 0.2 * aSoll,
+            "ein gewürfeltes Raster trägt bei gleichem Abstand nur ≈ ⅓ der Dichte des Sechsecks (stadt-core SIEDLUNG.gitter)"
+        );
+        console.log(
+            `INFO Z8 IM FENSTER (zur Ansicht): ${A.pct} % der Menschen in Orten ≥ ${DICHTE.stadtE} E. über ${Z.je.length} Saaten × ${Z.km} × ${Z.km} km zusammen; je Saat [${A.je.join("; ")}], min ${Math.min(...A.je)} max ${Math.max(...A.je)} sd ${A.sd}; Orte je Saat und Stufe ${SK().SIEDLUNG.rang.map((r, i) => `${r.ordnung} [${jeStufe(i).join(" ")}]`).join(" · ")}`
         );
         // Z4 (w28-stadt-funktion): die Stadt über der Wand eines Viertels ist eine Funktion über Vierteln (lib/ort-proben.cjs)
         const SV = stadtFunktion({ ...FC, ...SK() });
@@ -2956,6 +3118,11 @@ hauptLauf(async () => {
         check(
             `AH FLUR AM HANG: das Soll (Höfe × Hufe, Anteil am Land) liegt, kein Pflug-Acker über der Pflug-Grenze, jede Bank in ihrem Band, nichts auf Haus, Weg oder Teich, derselbe Same derselbe Plan, v2 trägt die Flur; AH7 mit Fremd-Slot und Feldweg wirft der Plan nicht; AH8 ≥ 80 % der Bänke eben im Boden; AH9 die Arbeit des Jahrs trifft jeden Acker — ${AH.wo || "grün"}`,
             AH.gruen
+        );
+        const A11 = ortWandUrteil(FC, globalThis.__gelaendeCore, stammLib.ladeKlasse(root).AnazhRealm, (W, n, p, o) => W._ortWand(n, p, o)); // prettier-ignore
+        check(
+            `AH11 KEIN BAUM IM GRUND DES PLANS: ${A11.durch} von ${A11.wuerfe} Würfen des Walds im Grund eines Hauses an ${A11.orte} Orten stehen, bevor das Haus steht (Soll 0)${A11.wo ? " — " + A11.wo : ""}`,
+            A11.gruen
         );
         if (process.argv.includes("--nur-ah")) process.exit(errs.length ? 1 : 0);
 
@@ -3482,6 +3649,9 @@ hauptLauf(async () => {
                           },
                           // die Land-Klasse des Ackers (gelaende-core), wie `ortCtx.ackerLand` — die Flur liest den flachen Grund
                           ackerLand: globalThis.__gelaendeCore.ACKER_LAND,
+                          // die Lage vor jedem Ort (gelaende-core `ortCtx`): der flache Grund, trocken (die Flur liest ihn)
+                          grundAt: () => 10,
+                          grundNass: () => false,
                       }
                   )
                 : null;
@@ -3858,13 +4028,34 @@ hauptLauf(async () => {
                 for (let u = -pz.ex + 0.5; u < pz.ex; u += 1)
                     for (let v = -pz.ez + 0.5; v < pz.ez; v += 1) if (r._ackerGrund(o1.x + pz.cx + u * c + v * s, o1.z + pz.cz - u * s + v * c)) zellen++;
                 if (st.ackerKoerper) Object.assign(st.ackerKoerper, { takt: null, schluessel: null }); // die Uhr bleibt, der Körper baut neu
-                r._ackerKoerperTakt(mitte);
+                // DER SCHIRM DES AUGES AM PLATZ (flur S2 `_ackerBlick`: die Dichte des Körpers folgt dem Schirm, ohne Schirm wartet
+                // er): der Null-Renderer der Seite hat keinen Zeichenpuffer (`_schirm().pxJeM` null) — die Probe gibt dem Körper
+                // den Schirm von 1080 Zeilen im Sichtfeld der Kamera und das Auge in Augenhöhe über der Mitte des Platzes. Bis
+                // hier wartete der Körper in jeder Messung (`warum.blick` null): kein Kamm, kein Urteil über den Belag
+                const cam = st.camera;
+                const vor = cam.position.clone();
+                const yAuge = r._bodenSichtAt(mitte.x, mitte.z);
+                cam.position.set(mitte.x, (yAuge == null ? 0 : yAuge) + 1.7, mitte.z);
+                r._schirm = () => ({ breite: 1920, hoehe: 1080, pxJeM: r.constructor._brennweite(1080), wahl: "probe" });
+                let b = null;
+                try {
+                    r._ackerKoerperTakt(mitte);
+                    b = r._ackerBlick(mitte);
+                } finally {
+                    delete r._schirm;
+                    cam.position.copy(vor);
+                }
                 // die Strecken des Körpers (`K.je` je Acker): auf Acker angenommen (Kamm, Halm, oder wartend auf den gezeichneten
                 // Boden `fehlt` — der Null-Renderer zeichnet keinen) und auf dem Belag verweigert (`belag`)
                 const K = st.ackerKoerper || {};
                 let [strecken, belag] = [K.fehlt | 0, 0];
                 for (const z of K.je ? K.je.values() : []) [strecken, belag] = [strecken + z.kaemme + z.frucht, belag + (z.belag | 0)];
-                return { zellen, strecken, belag, halme: K.halme | 0, kaemme: K.n | 0, aecker: [...r._aecker()].length };
+                // woran der Körper wartet, beim Namen: der Blick des Schirms (`_ackerBlick`: null ohne Schirm, `kammM` der Kreis
+                // der Kämme), die zentrierte Karte, die Äcker in seiner Nähe
+                const nahM = r.constructor.ACKER_KOERPER.nahM;
+                const nah = [...r._aecker()].filter((a) => Math.hypot(a.x - mitte.x, a.z - mitte.z) < nahM + Math.max(a.ex, a.ez)).length; // prettier-ignore
+                const warum = { blick: b ? [+b.kammM.toFixed(1), +b.halmM.toFixed(1), b.wahl] : null, zentriert: !!wk.stufen[0].zentriert, nah, je: K.je ? K.je.size : 0 }; // prettier-ignore
+                return { zellen, strecken, belag, halme: K.halme | 0, kaemme: K.n | 0, aecker: [...r._aecker()].length, warum };
             };
             neuMalen();
             const basis = messen();
@@ -5317,6 +5508,19 @@ hauptLauf(async () => {
                         };
                         res.planHash = { studio: fnv(JSON.stringify(studio)), welt: fnv(res.v2Json) };
                         res.planHashGleich = JSON.stringify(studio) === res.v2Json;
+                        // wo beide Seiten auseinandergehen: die Schichten des Plans beim Namen, je Seite die Zahl ihrer Stücke
+                        if (!res.planHashGleich)
+                            res.planHashSchichten = Object.keys(Object.assign({}, studio, v2))
+                                .filter((k) => JSON.stringify(studio[k]) !== JSON.stringify(v2[k]))
+                                .map((k) => `${k} ${Array.isArray(studio[k]) ? studio[k].length : typeof studio[k]}/${Array.isArray(v2[k]) ? v2[k].length : typeof v2[k]}`); // prettier-ignore
+                        // welche Eingabe der Flur die Seiten trennt: die Äcker je Lage (Studio · Welt ohne Erdbau · Welt mit Erdbau)
+                        // und je Wasser (das Meer der Lage · das Land des Wirts `_landAt`)
+                        if (!res.planHashGleich) {
+                            const fl = (Lx, w) => globalThis.__fachwerkCore.flurPlan(plan, anker.x, anker.z, Gs.ortCtx(Lx, w)).parzellen.length; // prettier-ignore
+                            const L0 = Object.assign({}, L, { erdbau: null });
+                            const land = (x, z) => !r._landAt(x, z, 0.2);
+                            res.flurEingabe = { studio: fl(Gs.lageGrund(L.seed, window.SimplexNoise)), weltGrundMeer: fl(L0), weltErdbauMeer: fl(L), weltGrundLand: fl(L0, land), welt: (v2.felder || []).length }; // prettier-ignore
+                        }
                     }
                     res.planJson = JSON.stringify({ roads: P.roads || [] });
                 } catch (e) {
@@ -5714,7 +5918,7 @@ hauptLauf(async () => {
             "  ORT-ZAHLEN " +
                 JSON.stringify(
                     Object.assign(
-                        { planV2: outO.planV2, planHash: outO.planHash, zellen: u.zellen, fremdArten: outO.fremdArten || {}, zweit: outO.zweit },
+                        { planV2: outO.planV2, planHash: outO.planHash, planHashSchichten: outO.planHashSchichten, flurEingabe: outO.flurEingabe, zellen: u.zellen, fremdArten: outO.fremdArten || {}, zweit: outO.zweit },
                         m
                     )
                 )

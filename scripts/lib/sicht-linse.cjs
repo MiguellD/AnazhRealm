@@ -1022,12 +1022,10 @@ function sichtLauf(k) {
         window.__halten?.();
         const decke = st.perfTargetMs;
         if (k.regler === "voll") st.perfTargetMs = 1000;
-        const tagAlt = st.dayLengthMinutes;
-        // die Tageslänge je Phase: `steht` hält den Tag; die Phase `sonne` und `laeuft` fahren die Tageslänge des Spiels
-        // (die Tageslänge des Spiels ist die des Spielers — ohne Wahl der Standard; der Kalender wirft ohne Tag-Länge)
-        const tagSetzen = (laeuft) => {
-            st.dayLengthMinutes = laeuft ? (tagAlt ?? AnazhRealm.DAY_LENGTH_DEFAULT_MINUTES) : 1e12;
-        };
+        // der Gang des Tags je Phase über den EINEN Halt (`__tagHalten`, ausgabe-aufnahme): `steht` hält ihn; die Phase `sonne` und
+        // `laeuft` lassen ihn gehen — die Tag-Länge bleibt immer die des Spielers (bis 4.12. hielt `steht` sie auf 10¹² min, jede
+        // Stunde eines Gesetzes wurde unendlich lang)
+        const tagSetzen = (laeuft) => window.__tagHalten(!laeuft);
         tagSetzen(k.tag !== "steht");
         // der Spieler kehrt nach dem Gehen an seinen Ort zurück (die nächste Messung steht wieder am Messort)
         const ort = st.playerMesh.position.clone();
@@ -1090,7 +1088,7 @@ function sichtLauf(k) {
             rend.setAnimationLoop(null);
             halt.vor = false;
             st.perfTargetMs = decke;
-            st.dayLengthMinutes = tagAlt ?? AnazhRealm.DAY_LENGTH_DEFAULT_MINUTES;
+            window.__tagHalten(true); // wie nach der Bühne vor dem Lauf
             L.aus();
         }
         const aus = {};

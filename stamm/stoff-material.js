@@ -2320,6 +2320,18 @@ class AnazhRealm_stoff_material {
                     throw this._stoffBruch("der Geomorph des Bodens", _e);
                 }
             }
+            // DAS DACH DES WALDS (B6, `_fernDachLift`): der Boden mit Wege-Karte — Chunk und Fern-Ring, derselbe Stoff — steht, wo
+            // kein echter Wald zeichnet, um die Höhe des Walds im Blick über dem Grund (nach dem Geomorph: er hebt die Lage, die er
+            // morpht); der Ring reicht sein Dach je Ecke (`opts.dachVertex`)
+            if (opts.wegeKarte === true) {
+                try {
+                    const _Tl = THREE.TSL;
+                    const _hub = this._fernDachLift(_Tl, opts.dachVertex || null);
+                    mat.positionNode = (mat.positionNode || _Tl.positionLocal).add(_Tl.vec3(0, _hub, 0));
+                } catch (_e) {
+                    throw this._stoffBruch("das Dach des Walds im Boden", _e);
+                }
+            }
         }
         // Die geteilte Vegetations-Antwort (Wind-Sway + Instance-Tint + Subsurface-Backlit) wie in Toon.
         // Laub (pflanzenStoff) trägt die Vertex-Farbe EINMAL im colorNode; die Instanz-Farbe multipliziert die Pipeline.

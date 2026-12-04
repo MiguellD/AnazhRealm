@@ -5913,6 +5913,11 @@
         // Strom über die Fahrbahn hielt einen Wagen eine Minute lang auf 27 m, gate:fahr-leben --verkehr)
         amWerk: Object.freeze({ mahl: 2 }),
         wegM: Object.freeze({ arbeit: 45, markt: 200, mahl: 30, treff: 45, besuch: 45, spiel: 120, andacht: 200 }),
+        // DIE PENDEL-DISTANZ (mensch.menge.rhythmus#3, `pendelKS`): der Weg Heim → Werk derer, die nicht daheim arbeiten, gegen
+        // die gedruckte Verteilung des Zensus SKALENFREI (Distanz ÷ Median je Seite), KS ≤ ksMax. quelle = die Verteilung als
+        // aufsteigende Quantile von d ÷ Median; null: Band fehlt (gedruckt nur Mittel: Pooley & Turnbull 2000, Urban History
+        // 27, Tab. 2 — 3,6 km Heim → Werk 1890–99, Männer 4,0, Frauen 1,8; keine Verteilung) — die Zeile steht offen
+        pendel: Object.freeze({ quelle: null, ksMax: 0.15, minN: 20 }),
         besuchFernM: 40,
         // DER MARKT ZIEHT MIT SEINEN STÄNDEN (w28-stadt-grammatik): das Angebot eines Platzes an Arbeit, Mittagstisch und
         // Einkauf wächst mit der Zahl der Stände seines Plans — je `staendeBasis` Stände einmal das Angebot der Tafel
@@ -6520,6 +6525,11 @@
         }),
         streu: 0.15,
         dauerS: 1.2,
+        // DER SCHRITT IM GRUSS (`grussSchritt`): wer grüßt, nimmt den Schritt zurück — erst der Blick, dann die Neigung im fast
+        // stehenden Leib (Kendon & Ferber 1973: die Nah-Begrüßung folgt der Annäherung, der Gruß im vollen Gang ist keiner);
+        // `anteil` = Tempo im Gruß ÷ Tempo davor, das Band SCHWEIGT (Quelle fehlt: Kendon & Ferber 1973 ohne Tempo-Zahl) — Anfahren und Bremsen trägt
+        // das Steuer-Gesetz des Wirts (tetrapoda STEUER_GESETZ)
+        schritt: Object.freeze({ anteil: 0.25 }),
         stumm: Object.freeze(["schlaf", "hieb", "streife"]),
     });
     // die Form des Grußes des Menschen (same) aus der Region → { geste, tiefeRad, mal, dauerS }
@@ -6531,6 +6541,11 @@
     // antwortet der Mensch (same) in seinem Akt dem, der ihm begegnet
     function grussAntwort(same, akt) {
         return GRUSS_GESETZ.stumm.indexOf(akt) < 0;
+    }
+    // der Anteil seines Tempos, den der Grüßende zur Zeit t (s) seit dem Beginn des Grußes F geht: `schritt.anteil` für die Dauer
+    // des Grußes, sonst 1
+    function grussSchritt(F, t) {
+        return F && t >= 0 && t < F.dauerS ? GRUSS_GESETZ.schritt.anteil : 1;
     }
     // die Neigung (rad, + vor) zur Zeit t (s) seit dem Beginn des Grußes F: je Mal ein Bogen sin² — 0 außerhalb der Dauer
     function grussNeigung(F, t) {
@@ -6762,6 +6777,42 @@
             andacht: _tagZahl(same, "andacht") < G.andacht.anteil ? wahl("andacht", H, "andacht", null) : -1,
             besuch: besuch,
         };
+    }
+    // DIE PENDEL-FORM GEGEN DEN ZENSUS (TAGES_GESETZ.pendel): d = die Wege Heim → Werk (m, wie `tagesWege` sie misst), quelle = die
+    // gedruckte Verteilung als aufsteigende Quantile von d ÷ Median. Beide Seiten auf ihren eigenen Median (skalenfrei: die
+    // Siedlung misst Meter, der Zensus Kilometer), dann die größte Lücke ihrer Verteilungen (Kolmogorow-Smirnow). Liefert
+    // {ks, medianM, n} — ks null, wenn die Quelle fehlt oder weniger als minN pendeln.
+    function pendelKS(d, quelle) {
+        var P = TAGES_GESETZ.pendel,
+            a = d.filter(function (x) {
+                return x > 0 && isFinite(x);
+            }).sort(function (x, y) {
+                return x - y;
+            }),
+            n = a.length,
+            m = n ? a[n >> 1] : 0,
+            Q = quelle === undefined ? P.quelle : quelle;
+        if (!Q || n < P.minN || !(m > 0)) return { ks: null, medianM: n ? m : null, n: n };
+        var mq = Q[Q.length >> 1],
+            sa = a.map(function (x) { return x / m; }), // prettier-ignore
+            sq = Q.map(function (q) { return q / mq; }), // prettier-ignore
+            ks = 0;
+        // der Anteil der Treppe L bis x (L aufsteigend)
+        var F = function (L, x) {
+            var lo = 0,
+                hi = L.length;
+            while (lo < hi) {
+                var mi = (lo + hi) >> 1;
+                if (L[mi] <= x) lo = mi + 1;
+                else hi = mi;
+            }
+            return lo / L.length;
+        };
+        // F_spiel − F_quelle an jedem Sprung beider Treppen
+        sa.concat(sq).forEach(function (x) {
+            ks = Math.max(ks, Math.abs(F(sa, x) - F(sq, x)));
+        });
+        return { ks: ks, medianM: m, n: n };
     }
     // DER PLAN DER STUNDE: orte = {heim, werk, platz, mahl, abend, besuch} sind die Orte des Menschen, wie der Wirt sie nach
     // seiner Bindung stellt (`tagesBindung`; ohne Werk ist der Hof das Werk, ohne Platz das Heim der Platz, ohne Mittagstisch isst er
@@ -14774,6 +14825,7 @@
         TAGES_GESETZ: TAGES_GESETZ,
         tagesOrte: tagesOrte,
         tagesBindung: tagesBindung,
+        pendelKS: pendelKS,
         tagesWege: tagesWege,
         tagesGaenge: tagesGaenge,
         tagesPlan: tagesPlan,
@@ -14821,6 +14873,7 @@
         grussForm: grussForm,
         grussAntwort: grussAntwort,
         grussNeigung: grussNeigung,
+        grussSchritt: grussSchritt,
         grussMerkmal: grussMerkmal,
         grussTrenner: grussTrenner,
         flurSchnittBahn: flurSchnittBahn,
