@@ -1,3 +1,7 @@
+## 4.12. 13:14 — Zug: MAIN ROT: Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK") seit 45beaf44
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47327682477, Job 145025098996); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 13:11 — Zug: MAIN ROT: Asset-Inventur (H3, Nervensystem Phase γ — Zensus + requested ⊆ visible|cached) seit 17bceb08
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47322803765, Job 145009636672); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
