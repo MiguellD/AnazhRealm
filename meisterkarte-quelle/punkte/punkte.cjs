@@ -5431,6 +5431,16 @@ function richterBuch(o, { A, B, gA, gB, zeile, richter }) {
 const TAFEL_KERNE = 3; // das Ruhe-Tor der stehenden Welt: die eigenen Kerne (Werkbank, Browser) ≤ 3 (Koordinator 4.12. 12:40)
 const richterHash12 = (text) => require("crypto").createHash("sha256").update(String(text), "utf8").digest("hex").slice(0, 12);
 // hält die Akte ihr Soll an ihren eigenen Zahlen? (rein) → [Wort …], die reißen oder fehlen
+// hält die Akte die Wortliste (plan/worte.json) ihrer Sprosse? (rein) → [Grund …]: jedes Wort in masse, in der Einheit der Liste
+// (tafel.soll[].einheit), das Soll des Buchs gehalten
+const listeReisst = (T, W) => {
+    const M = T.masse || {}, E = new Map((T.soll || []).map((s) => [s.wort, s.einheit]));
+    const fehlt = W.woerter.filter((w) => !Object.prototype.hasOwnProperty.call(M, w.wort)).map((w) => w.wort);
+    if (fehlt.length) return ["die Zeile trägt die Wörter der Liste nicht: fehlt " + fehlt.join(", ")];
+    const fremd = W.woerter.filter((w) => w.einheit && E.get(w.wort) !== w.einheit).map((w) => w.wort + " misst in " + (E.get(w.wort) || "—") + ", die Liste in " + w.einheit); // prettier-ignore
+    if (fremd.length) return ["die Einheit weicht ab: " + fremd.join(", ")];
+    return W.woerter.filter((w) => typeof M[w.wort] !== "number" || !(w.richtung === "≤" ? M[w.wort] <= w.soll : M[w.wort] >= w.soll)).map((w) => "das Soll des Buchs reißt: " + w.wort + " " + M[w.wort] + " " + w.einheit + " (" + w.richtung + " " + w.soll + ")"); // prettier-ignore
+};
 const tafelReisst = (T) => (T.soll || []).filter((s) => { const w = (T.masse || {})[s.wort]; return typeof w !== "number" || !(s.richtung === "≤" ? w <= s.soll : w >= s.soll); }).map((s) => s.wort); // prettier-ignore
 // DAS URTEIL DER TAFEL-BUCHUNG (rein bis auf den Kopf-Leser `kopf`: { inMain(sha), verwandt(a, b), neuer(a, b) → sha }):
 // akten = [{ datei, akte }] (Tafel-Akten der Welt, neue Form mit tafel.richter), buch = Map leiter → { heute, sprossen: { n: { richter } } },
@@ -5454,11 +5464,17 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
         if (B.heute >= n) continue; // schon gebucht: still
         if (o.erkannt && o.erkannt(leiter, n) && !(o.blind && o.blind(leiter, n))) kein.push("erkannt: die Sprosse bucht erst mit der Akte des Blind-Richters (vision/pruefer/akten)");
         const h = richterHash12(S.richter), gut = [];
+        // die Wortliste (o.worte(leiter, n) → Eintrag aus plan/worte.json): ein Blind-Teil wartet auf den Blind-Richter, eine Liste
+        // älter als das Buch bucht nicht, und jede Akte der Liste (tafel.wort) muss ihre Wörter tragen (listeReisst)
+        const W = o.worte ? o.worte(leiter, n) : null, mitListe = !!(W && W.woerter && W.woerter.length);
+        if (W && W.blind && W.blind.length && !(o.blind && o.blind(leiter, n)) && !kein.some((x) => /^erkannt/.test(x))) kein.push("erkannt: die Sprosse bucht erst mit der Akte des Blind-Richters (vision/pruefer/akten) — der Blind-Teil der Wortliste: " + W.blind.join(" · ")); // prettier-ignore
+        if (mitListe && W.hash !== h) kein.push("die Wortliste ist älter als das Buch (plan/worte.json " + W.hash + ", Buch " + h + ")");
         for (const a of L) {
             const A = a.akte, T = A.tafel, r = tafelReisst(T), wer = a.datei;
             if (T.richter !== h) kein.push(wer + ": das Buch änderte sich (Akte " + T.richter + ", Buch " + h + " „" + S.richter + "“)");
             else if (!/^GRÜN /.test(String(T.zeile || ""))) kein.push(wer + ": die Zeile ist nicht GRÜN");
             else if (r.length) kein.push(wer + ": das Soll reißt an den eigenen Zahlen (" + r.join(", ") + ")");
+            else if (mitListe && W.hash === h && T.wort === "plan/worte.json" && listeReisst(T, W).length) kein.push(wer + ": " + listeReisst(T, W).join(" · ")); // der Übergang (SPROSSE_RICHTER) prüft die Liste nicht
             else if (!kopf.inMain(A.sha)) kein.push(wer + ": der Kopf " + String(A.sha).slice(0, 8) + " liegt (noch) nicht im origin/main");
             else gut.push(a);
         }
@@ -5498,7 +5514,9 @@ function tafelBuchCli(o) {
     const erkannt = (l, n) => tafel.some((z) => z.leiter === l && z.sprosse === n && z.richter === "fehlt" && /^R11 Prüfer/.test(z.grund || ""));
     const blind = (l, n) => fs.existsSync(pdir) && fs.readdirSync(pdir).some((d) => d.startsWith(l + "." + n + "."));
     const akten = !fs.existsSync(weltDir) ? [] : fs.readdirSync(weltDir).filter((d) => d.endsWith(".json")).map((d) => ({ datei: d, akte: (() => { try { const j = JSON.parse(fs.readFileSync(path.join(weltDir, d), "utf8")); return Array.isArray(j) ? j[j.length - 1] : j; } catch (_e) { return null; } })() })); // prettier-ignore
-    const U = tafelBuchUrteil(akten, buch, kopf, { erkannt, blind });
+    const wl = (() => { try { return JSON.parse(fs.readFileSync(String(o.worte || WORTE_DATEI), "utf8")); } catch (_e) { return null; } })(); // prettier-ignore
+    const wm = new Map(((wl && wl.sprossen) || []).map((s) => [s.leiter + " " + s.n, s]));
+    const U = tafelBuchUrteil(akten, buch, kopf, { erkannt, blind, worte: (l, n) => wm.get(l + " " + n) || null });
     let n = 0;
     for (const u of U) {
         if (u.kein) {
@@ -5514,6 +5532,142 @@ function tafelBuchCli(o) {
         console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + ": GRÜN an " + u.buch.akte.nerv.tafeln.join(" + ") + " am " + String(u.buch.akte.sha).slice(0, 8) + " · " + p + (gleich ? " (steht schon)" : o.trocken ? " (trocken)" : " → " + ziel));
     }
     console.log("TAFEL-BUCH: " + akten.length + " Tafel-Akten · " + U.length + " Sprossen · " + U.filter((u) => u.buch).length + " buchbar, " + n + " neu" + (o.trocken ? " (trocken)" : ""));
+    return 0;
+}
+// ── DIE WORTLISTE DES BUCHS (Hebel 1 Rest, Koordinator 4.12. 13:06): `worte [--schreibe]` → plan/worte.json ─────────────────────────
+// Je offener Leiter die Sprosse n = heute + 1 und jede höhere, deren Buch-Text (Feld `richter` der Karte 2) ein Maß nennt: die
+// Maß-Namen, die eine Zeile `_sprosse(leiter, n, …)` tragen muss, je mit Richtung und Soll als Zahl, und der Hash des Texts. Erzeugt,
+// nie von Hand: die Namen kommen aus dem Text (der Name vor dem Vergleich, ohne Füllwörter, Umlaute ausgeschrieben, die Einheit als
+// Endung), und wo der Text kein eindeutiges Maß nennt (ein Teil ohne Zahl, ein Vergleich ohne Namen), steht die Sprosse mit
+// `woerter: []` und dem Teil beim Namen in `grund` — kein erfundener Name. Ein Teil, den ein Blind-Richter urteilt (Prüfer, 2AFC,
+// Blindpaar, Bildpaar …), ist kein Wort des Gesetzes: er steht in `blind`, die Sprosse bucht erst mit dessen Akte. Leser: die Folge
+// (`werkbank folge --tafel`, scripts/lib/tafel-akte.cjs), tafel-buch, `werkbank karte --buch` („fluss“).
+const WORTE_DATEI = path.join(KOORD, "plan", "worte.json");
+const WORT_STOP = new Set("der die das den dem des ein eine einen einem einer eines je pro im in am an auf gegen über bei mit aus von vom zu zum zur und oder als wie nach vor bis ohne für nur alle jede jeder jedes beide beiden sein seine ihr ihre".split(" ")); // prettier-ignore
+const WORT_BLIND = /Prüfer|2AFC|Blind|Panel|Jury|Bildpaar|Bildvergleich|Klassifikator|Bildmodell|Zeugen|wiedererkannt|erkennt|unterscheidbar|Blick-Probe|Echtheits-Probe/i;
+// ein Teil, der nur sagt WO gemessen wird (Ego und Third, beide Geräte), ist Bedingung: kein Maß, nicht unklar
+const WORT_BEDINGUNG = /^(in |an |auf |für )?(Ego( und Third)?|Third( und Ego)?|beide(n)? Geräte(n)?|jede[ms]? Gerät)$/i;
+const WORT_E = "(m\\/s|km\\/h|km²|m²|%|ms|min|s|km|mm|cm|m|MB|kB|px|°|d|h|J|×|EV|dB|Hz|fps|kg|t)(?![A-Za-zÄÖÜäöü²])";
+const WORT_EINHEIT = { "m/s": "mps", "km/h": "kmh", "km²": "km2", "m²": "m2", "%": "pct", ms: "ms", s: "s", m: "m", km: "km", mm: "mm", cm: "cm", MB: "mb", kB: "kb", px: "px", "°": "grad", d: "d", h: "h", J: "j", "×": "x", EV: "ev", dB: "db", Hz: "hz", fps: "fps", min: "min", kg: "kg", t: "t" }; // prettier-ignore
+const WORT_GRIECH = { ρ: "rho", Δ: "delta", δ: "delta", σ: "sigma", μ: "mu", λ: "lambda", τ: "tau", α: "alpha", β: "beta", γ: "gamma", ω: "omega", φ: "phi", θ: "theta", "√": "wurzel" }; // prettier-ignore
+const wortSlug = (t, vorn) => String(t).replace(/[ρΔδσμλταβγωφθ√]/g, (c) => " " + WORT_GRIECH[c] + " ").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .split(/[^a-z0-9]+/).filter((w) => w && !WORT_STOP.has(w)).slice(vorn ? 0 : -4, vorn ? 4 : undefined).join("_"); // prettier-ignore
+const wortZahl = (z) => Number(String(z).replace(/\s/g, "").replace(",", "."));
+// EIN Teil des Texts (rein) → { woerter: [{ wort, richtung, soll, aus }], unklar: Grund | null, blind: bool }
+function wortTeil(teil) {
+    const t = teil.trim(), Z = "(\\d[\\d ]*(?:,\\d+)?)", E = "\\s*(?:" + WORT_E + ")?";
+    if (!t) return { woerter: [], unklar: null, blind: false };
+    if (WORT_BLIND.test(t)) return { woerter: [], unklar: null, blind: true };
+    if (WORT_BEDINGUNG.test(t)) return { woerter: [], unklar: null, blind: false };
+    // der Name: der Text vor dem Vergleich (ab dem vorigen Vergleich), ab einer offenen Klammer (sonst davor), ab „Wort: “, vor „ = “;
+    // steht davor nichts, die ersten Worte dahinter (bis zum nächsten Vergleich oder zur Klammer)
+    const ohneZahl = (x) => x.replace(new RegExp("\\d[\\d ,:./]*(?:\\s*" + WORT_E + ")?", "g"), " ");
+    const nameVor = (vor) => {
+        let tiefe = 0, auf = -1;
+        for (let i = vor.length - 1; i >= 0 && auf < 0; i--) {
+            if (vor[i] === ")") tiefe++;
+            else if (vor[i] === "(") (tiefe ? tiefe-- : (auf = i)); // prettier-ignore
+        }
+        if (auf >= 0) vor = /[A-Za-zÄÖÜäöüß]/.test(ohneZahl(vor.slice(auf + 1))) ? vor.slice(auf + 1) : vor.slice(0, auf);
+        vor = vor.split(/:\s/).pop();
+        if (vor.includes(" = ")) vor = vor.slice(0, vor.lastIndexOf(" = "));
+        return wortSlug(ohneZahl(vor));
+    };
+    const nameNach = (nach) => wortSlug(ohneZahl(nach.split(/[≤≥<>±(;]/)[0]).replace(new RegExp("^\\s*" + WORT_E), " "), true);
+    const woerter = [];
+    let ab = 0;
+    const namen = (bis, nachAb) => nameVor(t.slice(ab, bis)) || nameNach(t.slice(nachAb));
+    // DIE EINHEIT (planet 4.12.: die Station klimageschichte maß Spiel-m gegen ein Soll in Erd-m): jedes Wort nennt sie; eine Länge
+    // ist Erd-… (das Buch misst gegen die echte Welt), Spiel-… nur, wenn der Teil „Spiel“ sagt; ohne Einheit „zahl“
+    const einheit = (e) => (!e ? "zahl" : /^(m|km|mm|cm|m\/s|km\/h|km²|m²)$/.test(e) ? (/Spiel/.test(t) ? "Spiel-" : "Erd-") + e : e);
+    const mit = (name, e) => (name ? name + (e && WORT_EINHEIT[e] && !name.endsWith("_" + WORT_EINHEIT[e]) ? "_" + WORT_EINHEIT[e] : "") : "");
+    let fehlName = null;
+    // der Vergleich „Name ≤ Zahl Einheit“, die Toleranz „Name ± Zahl“ (→ Name_abw ≤ Zahl) und das Band „Name a–b“ (→ _min ≥ a, _max ≤ b)
+    for (const m of t.matchAll(new RegExp("(≤|≥|<|>|±)\\s*" + Z + E, "g"))) {
+        // „kein Sprung > 5 %“: die Verneinung kehrt den Vergleich um (sprung_pct ≤ 5), das „kein“ fällt aus dem Namen
+        let name = namen(m.index, m.index + m[0].length), nein = false;
+        const e = m[3], NEIN = /^(kein|keine|keinen|keiner|nie)_/;
+        if (m[1] !== "±" && NEIN.test(name) && name.replace(NEIN, "")) [name, nein] = [name.replace(NEIN, ""), true];
+        ab = m.index + m[0].length;
+        if (!name) { fehlName = m[0].trim(); continue; } // prettier-ignore
+        let [richtung, wort] = m[1] === "±" ? ["≤", mit(name + "_abw", e)] : [{ "<": "≤", "≤": "≤", ">": "≥", "≥": "≥" }[m[1]], mit(name, e)];
+        if (nein) richtung = richtung === "≤" ? "≥" : "≤";
+        woerter.push({ wort, richtung, soll: wortZahl(m[2]), einheit: einheit(e), aus: m[0].trim() });
+    }
+    for (const m of t.matchAll(new RegExp("(^|[^\\d,≤≥<>±→])" + Z + "\\s*[–]\\s*" + Z + E, "g"))) {
+        ab = 0;
+        const name = namen(m.index + m[1].length, m.index + m[0].length), e = m[4];
+        if (!name) { fehlName = (m[2] + "–" + m[3]).trim(); continue; } // prettier-ignore
+        woerter.push({ wort: mit(name + "_min", e), richtung: "≥", soll: wortZahl(m[2]), einheit: einheit(e), aus: (m[2] + "–" + m[3]).trim() }, { wort: mit(name + "_max", e), richtung: "≤", soll: wortZahl(m[3]), einheit: einheit(e), aus: (m[2] + "–" + m[3]).trim() }); // prettier-ignore
+    }
+    // „0 Name“ (kein Durchdringen, keine Lücke): Name ≤ 0
+    for (const m of t.matchAll(/(?<![≤≥<>±]\s?)(?:^|\s)0 ([A-Za-zÄÖÜäöüß][\wÄÖÜäöüß-]*)/g)) woerter.push({ wort: wortSlug(m[1]), richtung: "≤", soll: 0, einheit: "zahl", aus: m[0].trim() });
+    if (fehlName) return { woerter, unklar: "„" + fehlName + "“ ohne Namen davor", blind: false };
+    if (!woerter.length) return { woerter, unklar: "„" + t + "“ " + (/\d/.test(t) ? "nennt keinen Vergleich (≤ ≥ ± a–b)" : "nennt kein Maß"), blind: false };
+    return { woerter, unklar: null, blind: false };
+}
+// DIE LISTE (rein): karte → { sprossen: [...], zahl }
+function worteAus(karte) {
+    const sprossen = [];
+    let leitern = 0;
+    for (const g of karte.gruppen || [])
+        for (const L of g.kriterien || []) {
+            leitern++;
+            for (const s of L.sprossen || []) {
+                if (s.nr <= (Number(L.heute) || 0)) continue;
+                // die Teile: „;“, „, “ und „ UND “ außerhalb von Klammern
+                const teile = [];
+                let tiefe = 0, a = 0;
+                const text = String(s.richter || "");
+                for (let i = 0; i < text.length; i++) {
+                    const c = text[i];
+                    if (c === "(") tiefe++;
+                    else if (c === ")") tiefe = Math.max(0, tiefe - 1);
+                    else if (!tiefe && (c === ";" || (c === "," && text[i + 1] === " " && !/\d/.test(text[i + 2] || "")) || text.startsWith(" UND ", i))) {
+                        teile.push(text.slice(a, i));
+                        a = i + (c === " " ? 5 : 1);
+                    }
+                }
+                teile.push(text.slice(a));
+                const T = teile.map(wortTeil), woerter = [].concat(...T.map((x) => x.woerter)), unklar = T.map((x) => x.unklar).filter(Boolean);
+                const naechste = s.nr === (Number(L.heute) || 0) + 1;
+                if (!naechste && !woerter.length) continue; // eine höhere Sprosse ohne Maß im Text steht nicht in der Liste
+                const doppelt = woerter.map((w) => w.wort).filter((w, i, x) => x.indexOf(w) !== i);
+                if (doppelt.length) unklar.push("zwei Maße unter einem Namen: " + [...new Set(doppelt)].join(", "));
+                const blind = teile.filter((x, i) => T[i].blind).map((x) => x.trim());
+                if (!unklar.length && !woerter.length) unklar.push(blind.length ? "nur der Blind-Richter urteilt — kein Wort des Gesetzes" : "der Text nennt kein Maß mit Zahl");
+                sprossen.push({ leiter: L.id, n: s.nr, heute: Number(L.heute) || 0, naechste, hash: richterHash12(text), richter: text,
+                    woerter: unklar.length ? [] : woerter, ...(unklar.length ? { grund: unklar.join(" · "), teil: woerter } : {}), ...(blind.length ? { blind } : {}) }); // prettier-ignore
+            }
+        }
+    const naechste = sprossen.filter((s) => s.naechste);
+    return { sprossen, zahl: { leitern, mitListe: naechste.length, mitWorten: naechste.filter((s) => s.woerter.length).length, offen: naechste.filter((s) => !s.woerter.length).length, hoeher: sprossen.length - naechste.length } }; // prettier-ignore
+}
+function worteCli(o) {
+    const kq = String(o.karte || path.join(KOORD, "vision", "meisterkarte-2.json"));
+    const karte = JSON.parse(fs.readFileSync(kq, "utf8"));
+    const L = worteAus(karte);
+    const aus = { fassung: 1, lesart: "je Sprosse die Maß-Namen, die `_sprosse(leiter, n, masse)` tragen muss (masse[].wort), mit Richtung, Soll und Einheit (masse[].einheit: Erd-m/Spiel-m, %, s, EV …, ohne: zahl); hash = sha256(richter)[0..12]; woerter [] + grund: der Text nennt kein eindeutiges Maß; blind: Teile, die der Blind-Richter urteilt", // prettier-ignore
+        quelle: "vision/meisterkarte-2.json (Feld richter), erzeugt von punkte.cjs worte", zahl: L.zahl, sprossen: L.sprossen };
+    const ziel = path.resolve(String(o.datei || WORTE_DATEI));
+    if (o.schreibe) {
+        fs.mkdirSync(path.dirname(ziel), { recursive: true });
+        fs.writeFileSync(ziel, JSON.stringify(aus, null, 1) + "\n");
+    }
+    // `--leiter <id>` (Koordinator 4.12.): je Sprosse EINE Zeile, was ihre `_sprosse` wörtlich tragen muss — die Namen sind erzeugt,
+    // der Macher trifft sie genau; dasselbe liest „fluss“ in `werkbank karte --buch`
+    if (o.leiter) {
+        const S = L.sprossen.filter((x) => x.leiter === String(o.leiter));
+        if (!S.length) console.log("  " + o.leiter + ": keine offene Sprosse in der Liste (nicht im Buch oder alle gebucht)");
+        for (const s of S)
+            console.log("  " + s.leiter + " S" + s.n + (s.naechste ? " (die nächste)" : "") + " · hash " + s.hash + " · „" + s.richter + "“\n    " + (s.woerter.length
+                ? '_sprosse("' + s.leiter + '", ' + s.n + ", [" + s.woerter.map((w) => '{ wort: "' + w.wort + '", wert, richtung: "' + w.richtung + '", soll: ' + w.soll + ', einheit: "' + w.einheit + '" }').join(", ") + "])  ← aus " + s.woerter.map((w) => "„" + w.aus + "“").join(", ") // prettier-ignore
+                : "OFFEN — " + s.grund) + (s.blind ? "\n    blind (Blind-Richter, kein Wort des Gesetzes): " + s.blind.map((x) => "„" + x + "“").join(", ") : "")); // prettier-ignore
+        return S.length ? 0 : 1;
+    }
+    for (const s of L.sprossen.filter((x) => x.naechste && (o.alle || !x.woerter.length)).slice(0, o.alle ? 1e9 : 15))
+        console.log("  " + s.leiter + " S" + s.n + ": " + (s.woerter.length ? s.woerter.map((w) => w.wort + " " + w.richtung + " " + w.soll + " " + w.einheit).join(" · ") : "OFFEN — " + s.grund) + (s.blind ? " · blind: " + s.blind.length : ""));
+    console.log("WORTE: Leitern mit Wortliste 0 → " + L.zahl.mitListe + " von " + L.zahl.leitern + " · mit Worten " + L.zahl.mitWorten + " · offen (woerter [] + grund) " + L.zahl.offen + " · höhere Sprossen mit Maß " + L.zahl.hoeher + (o.schreibe ? " → " + ziel : " (trocken)")); // prettier-ignore
     return 0;
 }
 // DER PREIS DER STEHENDEN WELT (`welt-preis --port <p>`, Leser: werkbank folge --tafel): die Tore des Preis-Laufs an der Welt, wie
@@ -11196,6 +11350,53 @@ async function selbsttest(o = {}) {
                 !tafelReisst({ masse: { a: 2 }, soll: [{ wort: "a", richtung: "≤", soll: 2 }] }).length && tafelReisst({ masse: {}, soll: [{ wort: "a", richtung: "≥", soll: 1 }] }).join() === "a",
             JSON.stringify([B && B.datei, faelle.filter(([, t, re]) => !re.test(t)).map(([n, t]) => n + ": " + t), still]));
     }
+    // DIE WORTLISTE (worteAus, Koordinator 4.12. 13:06; die Einheit: planet 4.12.): der Name vor dem Vergleich ohne Füllwörter, die
+    // Einheit als Endung und im Feld (eine Länge Erd-…, Spiel-… nur wenn der Teil es sagt), ±x → _abw, a–b → _min/_max, „0 Name“ → ≤ 0,
+    // „kein Name > x“ → Name ≤ x;
+    // ein Blind-Teil steht in `blind`, eine Bedingung (Ego und Third) schweigt, ein Teil ohne Maß macht die Sprosse offen (woerter []
+    // + grund, die Teil-Wörter in `teil`); eine höhere Sprosse ohne Maß fehlt. tafel-buch prüft die Liste nach: ein fehlendes Wort, eine
+    // fremde Einheit, ein strengeres Soll des Buchs buchen nie, ein Blind-Teil bucht erst mit dem Blind-Richter
+    {
+        const kurz = (t) => { const r = wortTeil(t); return r.blind ? "BLIND" : r.unklar ? "OFFEN" : r.woerter.map((w) => w.wort + " " + w.richtung + " " + w.soll + " " + w.einheit).join(" · "); }; // prettier-ignore
+        const T = [
+            ["Bild ganz (Lücke ≤ 2 %)", "luecke_pct ≤ 2 %"],
+            ["Pegel über 30 Tage: Spring-Nipp-Takt 14,8 d ±2 %", "spring_nipp_takt_abw_pct ≤ 2 %"],
+            ["5–10 je Stunde am dunklen Himmel", "stunde_dunklen_himmel_min ≥ 5 zahl · stunde_dunklen_himmel_max ≤ 10 zahl"],
+            ["Blindpaar Scholle (2AFC ≤ 75 %)", "BLIND"],
+            ["Ego und Third", ""],
+            ["Rest brennt", "OFFEN"],
+            ["Mündungen je km² an 3 Saaten im Band", "OFFEN"],
+            ["Fuß gleitet ≤ 2 cm", "fuss_gleitet_cm ≤ 2 Erd-cm"],
+            ["Schnee im Spiel ≤ 40 m", "schnee_spiel_m ≤ 40 Spiel-m"],
+            ["0 Durchdringungen", "durchdringungen ≤ 0 zahl"],
+            ["kein Sprung > 5 % Luma", "sprung_pct ≤ 5 %"],
+        ].map(([t, soll]) => [t, kurz(t), soll]);
+        const L = worteAus({ gruppen: [{ kriterien: [{ id: "a.b", heute: 0, sprossen: [{ nr: 1, richter: "Bild ganz (Lücke ≤ 2 %), Ego und Third; Blindpaar Scholle (2AFC ≤ 75 %)" }, { nr: 2, richter: "schön" }, { nr: 3, richter: "Zeit ≤ 5 s" }] },
+            { id: "a.c", heute: 1, sprossen: [{ nr: 2, richter: "Rest brennt, Licht ≥ 0,5" }] }] }] }); // prettier-ignore
+        const [s1, s3, c2] = L.sprossen;
+        const listeGut = L.sprossen.length === 3 && s1.n === 1 && s1.woerter.length === 1 && s1.blind.length === 1 && s1.hash === richterHash12(s1.richter) && s3.n === 3 && !s3.naechste &&
+            c2.woerter.length === 0 && /Rest brennt/.test(c2.grund) && c2.teil[0].wort === "licht" && JSON.stringify(L.zahl) === '{"leitern":2,"mitListe":2,"mitWorten":1,"offen":1,"hoeher":1}'; // prettier-ignore
+        // tafel-buch mit der Liste
+        const wort = "Lücke ≤ 2 %", h = richterHash12(wort);
+        const buch = new Map([["a.kamera", { heute: 0, sprossen: { 1: { nr: 1, richter: wort } } }]]);
+        const ak = (geraet, sha, masse, einheit) => ({ datei: "a.kamera.1." + sha + "-" + geraet + ".json", akte: { leiter: "a.kamera", sprosse: 1, sha, gelandet: true, datum: "2026-12-04T12:00:00Z",
+            welt: { stehend: true, port: 1, geraet }, tafel: { masse, soll: [{ wort: Object.keys(masse)[0], richtung: "≤", soll: 2, ...(einheit ? { einheit } : {}) }], richter: h, wort: "plan/worte.json", zeile: "GRÜN …" }, preis: { bild_p95_ms: 30 } } }); // prettier-ignore
+        const kopf = { inMain: () => true, verwandt: () => true, neuer: (a, b) => b };
+        const W = (o) => () => ({ leiter: "a.kamera", n: 1, hash: h, woerter: [{ wort: "luecke_pct", richtung: "≤", soll: 2, einheit: "%" }], ...o });
+        const u = (akten, o) => { const x = tafelBuchUrteil(akten, buch, kopf, o)[0]; return x && x.kein ? x.kein.join(" · ") : "BUCH"; }; // prettier-ignore
+        const B = [
+            ["gut", u([ak("radeon", "m1", { luecke_pct: 1.2 }, "%"), ak("gtx", "m2", { luecke_pct: 1.5 }, "%")], { worte: W() }), /^BUCH$/],
+            ["Wort fehlt", u([ak("radeon", "m1", { luecke: 1.2 }, "%"), ak("gtx", "m2", { luecke: 1.5 }, "%")], { worte: W() }), /fehlt luecke_pct/],
+            ["fremde Einheit", u([ak("radeon", "m1", { luecke_pct: 1.2 }, "Spiel-m"), ak("gtx", "m2", { luecke_pct: 1.5 }, "%")], { worte: W() }), /Einheit weicht ab: luecke_pct misst in Spiel-m/],
+            ["Buch strenger", u([ak("radeon", "m1", { luecke_pct: 1.2 }, "%"), ak("gtx", "m2", { luecke_pct: 1.5 }, "%")], { worte: W({ woerter: [{ wort: "luecke_pct", richtung: "≤", soll: 1.3, einheit: "%" }] }) }), /Soll des Buchs reißt: luecke_pct 1\.5/], // prettier-ignore
+            ["Liste alt", u([ak("radeon", "m1", { luecke_pct: 1.2 }, "%"), ak("gtx", "m2", { luecke_pct: 1.5 }, "%")], { worte: W({ hash: "000000000000" }) }), /Wortliste ist älter als das Buch/],
+            ["Übergang ohne Liste", u([ak("radeon", "m1", { luecke: 1.2 }, "%"), ak("gtx", "m2", { luecke: 1.5 }, "%")].map((a) => ({ ...a, akte: { ...a.akte, tafel: { ...a.akte.tafel, wort: "AnazhRealm.SPROSSE_RICHTER" } } })), { worte: W() }), /^BUCH$/], // prettier-ignore
+            ["blind", u([ak("radeon", "m1", { luecke_pct: 1.2 }, "%"), ak("gtx", "m2", { luecke_pct: 1.5 }, "%")], { worte: W({ blind: ["Blindpaar x"] }), blind: () => false }), /erkannt: die Sprosse bucht erst/],
+        ];
+        pruef("WORTE: der Name vor dem Vergleich mit Einheit (Erd-/Spiel-Länge, %, zahl), ± → _abw, a–b → _min/_max, 0 Name; Blind-Teil, Bedingung, offen beim Grund; die Liste je nächster und höherer Sprosse mit Hash und Zahl; tafel-buch prüft die Liste nach (Wort fehlt, fremde Einheit, Buch strenger, Liste alt, blind: nie)",
+            T.every(([, ist, soll]) => ist === soll) && listeGut && B.every(([, t, re]) => re.test(t)),
+            JSON.stringify([T.filter(([, ist, soll]) => ist !== soll), listeGut || L, B.filter(([, t, re]) => !re.test(t))]));
+    }
     // DER PASSIVE PREIS (WELT_PREIS_PASSIV, Fund 4.12. 13:05): an einer gestellten Welt läuft der Code ohne Bühne — der Loop, der
     // stand, steht danach wieder; Wetter, Saison und Pose bleiben (ein Spion auf ihren Schreibern); 30 Bilder zu 16 ms → p95 16;
     // eine Welt, die sich im Lauf umstellt (das Wetter wechselt), steht beim Namen `umgestellt`
@@ -11511,9 +11712,10 @@ if (require.main === module) {
         else if (verb === "gesetz-rufe") gesetzRufeCli(o);
         else if (verb === "tafel-buch") process.exitCode = tafelBuchCli(o);
         else if (verb === "welt-preis") await weltPreisCli(o);
+        else if (verb === "worte") process.exitCode = worteCli(o);
         else if (verb === "referenz") process.exitCode = await referenzCli(o);
         else {
-            console.log("Verben: run --sha <sha> --geraet radeon|gtx|headless [--nur id,id] [--offen] [--eich] [--trocken] [--bahnen 3] [--port-basis 7700] [--farm <name>] [--welt <port> --welt-baum <pfad> [--welt-solo]] · richter-welt --a <akte> --b <akte> [--preis <akte> [--buch-dir <dir>]] · kandidaten --kopf <sha> [--geraet gtx] [--welt-dir <dir>] [--tafel-dir <dir>] [--karte <datei>] · gruppen --geraet <g> [--nur id,id] · scheiben --sha <sha> --geraet headless [--jobs 12] [--offen|--nur …] · vereine --sha <voll> --geraet headless --farm <name> --teile <dir> [--scheiben <json>] [--beginn <s>] · beruehrt --basis <sha> --kopf <sha> [--json] · buchen --kopf <sha> [--trocken] · liste [--kopf <sha>] · eichtafel --geraet radeon|gtx [--sha a,b] [--schreibe] · behalte --sha <sha> --geraet <g> --bis <ISO> · selbsttest [--ohne 3c] · fremdlast [--sek 60] [--takt 2000] · referenz [--n 5] [--umfeld allein|sitzung]");
+            console.log("Verben: run --sha <sha> --geraet radeon|gtx|headless [--nur id,id] [--offen] [--eich] [--trocken] [--bahnen 3] [--port-basis 7700] [--farm <name>] [--welt <port> --welt-baum <pfad> [--welt-solo]] · richter-welt --a <akte> --b <akte> [--preis <akte> [--buch-dir <dir>]] · kandidaten --kopf <sha> [--geraet gtx] [--welt-dir <dir>] [--tafel-dir <dir>] [--karte <datei>] · gruppen --geraet <g> [--nur id,id] · scheiben --sha <sha> --geraet headless [--jobs 12] [--offen|--nur …] · vereine --sha <voll> --geraet headless --farm <name> --teile <dir> [--scheiben <json>] [--beginn <s>] · beruehrt --basis <sha> --kopf <sha> [--json] · buchen --kopf <sha> [--trocken] · liste [--kopf <sha>] · eichtafel --geraet radeon|gtx [--sha a,b] [--schreibe] · behalte --sha <sha> --geraet <g> --bis <ISO> · worte [--schreibe] [--alle] [--karte <datei>] [--datei <ziel>] · tafel-buch [--trocken] [--worte <datei>] · welt-preis --port <p> · selbsttest [--ohne 3c] · fremdlast [--sek 60] [--takt 2000] · referenz [--n 5] [--umfeld allein|sitzung]");
             process.exitCode = 2;
         }
     })().catch((e) => {
@@ -11522,7 +11724,7 @@ if (require.main === module) {
     });
 }
 
-module.exports = { WELT_PREIS_PASSIV, tafelBuchUrteil, tafelReisst, gesetzSoll, gesetzRufe, sprosseRufeIn, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
+module.exports = { WELT_PREIS_PASSIV, worteAus, wortTeil, listeReisst, tafelBuchUrteil, tafelReisst, gesetzSoll, gesetzRufe, sprosseRufeIn, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
     frischUrteil, stempelDateien, stempelDiff, r6Quelle, beruehrt, konsumFalten, konsumVon, konsumTreffer, skriptVon, skriptZeilen, r6Zaehlung, linsenVon, ladeGeprueft, ladeMessungen, spielRepo, voll, git, schluessel, geraeteVon, hilfeText,
     griffeVon, toteAnker, ankerLeser, acornVon, seitenBindungen,
     // DER STROM für die Probe der Sitzung (require(process.env.PUNKTE_MASCHINE)): EIN Zapfen, EINE Marke, EIN Leser, der Ruf mit Frist
