@@ -170,6 +170,7 @@ function kandidaten(o) {
 // DER SCHUB (git-Plumbing): die Akten als EIN Commit auf origin/<zweig> unter dir/, in einem Wegwerf-Index — kein Arbeitsbaum, kein
 // Zweig des Baums wird berührt. Eine Akte, die der Zweig schon trägt, fährt nicht noch einmal. Abgewiesen: fetch und neu (höchstens
 // `versuche`), nie force. git(arg, env) → { status, stdout, stderr }. → { commit, neu: [datei] } | { nichts } | { fehler }
+const SCHUB_BUENDEL = 200;
 function schiebe(git, akten, o = {}) {
     const zweig = o.zweig || TAFEL.zweig, dir = o.dir || TAFEL.dir, fern = o.fern || "origin";
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tafel-akte-"));
@@ -180,16 +181,28 @@ function schiebe(git, akten, o = {}) {
             const f = git(["fetch", "-q", fern, zweig]);
             if (f.status !== 0) return { fehler: "git fetch " + fern + " " + zweig + ": " + zeile(f) };
             const basis = git(["rev-parse", "FETCH_HEAD"]).stdout.trim();
-            const neu = akten.filter((a) => git(["cat-file", "-e", basis + ":" + dir + "/" + a.datei]).status !== 0);
+            // DER SCHUB IST GEBÜNDELT (Koordinator 4.12., 146 Saat-Akten: je Akte ein cat-file, ein hash-object und ein update-index am Index
+            // von ≈ 98 000 Dateien, ≈ 1,2 s je Akte — der Zweig zog schneller weiter, „3× abgewiesen“): EIN ls-tree für das, was der Zweig
+            // trägt, dann hash-object und update-index je BÜNDEL von SCHUB_BUENDEL Pfaden (die Befehlszeile bleibt unter der Wand von Windows)
+            const da = git(["ls-tree", "--name-only", basis, dir + "/"]);
+            if (da.status !== 0) return { fehler: "git ls-tree: " + zeile(da) };
+            const traegt = new Set(da.stdout.split("\n").filter(Boolean));
+            const neu = akten.filter((a, i) => !traegt.has(dir + "/" + a.datei) && akten.findIndex((b) => b.datei === a.datei) === i);
             if (!neu.length) return { nichts: true };
             const lies = git(["read-tree", basis], env);
             if (lies.status !== 0) return { fehler: "git read-tree: " + zeile(lies) };
-            for (const a of neu) {
-                const d = path.join(tmp, a.datei);
-                fs.writeFileSync(d, JSON.stringify(a.akte, null, 1) + "\n");
-                const blob = git(["hash-object", "-w", d]);
-                if (blob.status !== 0) return { fehler: "git hash-object: " + zeile(blob) };
-                const u = git(["update-index", "--add", "--cacheinfo", "100644," + blob.stdout.trim() + "," + dir + "/" + a.datei], env);
+            const je = o.buendel || SCHUB_BUENDEL;
+            for (let b = 0; b < neu.length; b += je) {
+                const teil = neu.slice(b, b + je);
+                const pfade = teil.map((a) => {
+                    const d = path.join(tmp, a.datei);
+                    fs.writeFileSync(d, JSON.stringify(a.akte, null, 1) + "\n");
+                    return d;
+                });
+                const blob = git(["hash-object", "-w", ...pfade]);
+                const ids = blob.stdout.trim().split("\n");
+                if (blob.status !== 0 || ids.length !== teil.length) return { fehler: "git hash-object: " + zeile(blob) };
+                const u = git(["update-index", "--add", ...teil.flatMap((a, i) => ["--cacheinfo", "100644," + ids[i].trim() + "," + dir + "/" + a.datei])], env); // prettier-ignore
                 if (u.status !== 0) return { fehler: "git update-index: " + zeile(u) };
             }
             // (--missing-ok: der Index kommt aus `read-tree basis` — im Teil-Klon (blob:none) fehlen die Blobs des Zweigs lokal, ohne den
@@ -423,6 +436,13 @@ function selbsttest() {
         pflicht(G, "fetch", "-q", "origin");
         const log = pflicht(G, "log", "--format=%s", "origin/" + TAFEL.zweig);
         if (!r3.commit || !/fremd/.test(log) || pflicht(G, "rev-parse", "origin/" + TAFEL.zweig + "^") !== pflicht(G2, "rev-parse", "HEAD")) f.push("schiebe: der fremde Commit fiel oder die Akte fehlt: " + log.replace(/\n/g, " | ")); // prettier-ignore
+        // DAS BÜNDEL über seine Grenze: fünf Akten zu je zwei Pfaden (drei Bündel), eine doppelt — alle fünf auf dem Zweig, keine zweimal
+        const fuenf = [1, 2, 3, 4, 5].map((n) => ({ ...a, datei: "a.b.kamera.1.5f5b8f81-b" + n + ".json" }));
+        const r4 = schiebe(G, [...fuenf, fuenf[2]], { buendel: 2 });
+        pflicht(G, "fetch", "-q", "origin");
+        const da4 = pflicht(G, "ls-tree", "--name-only", "origin/" + TAFEL.zweig, TAFEL.dir + "/").split("\n").filter((x) => /-b\d\.json$/.test(x));
+        if (!r4.commit || da4.length !== 5) f.push("schiebe (Bündel): " + da4.length + " von 5 Akten auf dem Zweig " + JSON.stringify(r4));
+        if (!schiebe(G, fuenf, { buendel: 2 }).nichts) f.push("schiebe (Bündel): getragene Akten fuhren erneut");
     } catch (e) {
         f.push("schiebe (Fixtur): " + String(e.message).slice(0, 200));
     } finally {
