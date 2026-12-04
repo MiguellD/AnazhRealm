@@ -1,3 +1,7 @@
+## 4.12. 14:21 — Zug: MAIN ROT: Wasser-Wand (Welle L — Q6 + Q7, die Proben rufen die Chokepoints selbst) seit fc3cbd95
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47335023669, Job 145052535227); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 14:20 — Zug: MAIN ROT: Mehrspieler-Wand (zwei Seiten, echter signaling-server - Tuer, Knopf, Boot, kein Mitspieler im Ursprung) seit fc3cbd95
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47335023669, Job 145052535203); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
