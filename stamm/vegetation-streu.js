@@ -1701,6 +1701,24 @@ class AnazhRealm_vegetation_streu {
         return null;
     }
 
+    // DAS MAL EINER BLUME (der EINE Leser des Sechsecks je Saat): die Farbe der Blume der Saat (foundry `bluetenFarbe`, linear) im
+    // Sechseck der Biene (phyto-core `bluetenSaftmal`) → { biene, saftmal, … }, gemerkt je Stand der beiden Kerne. Leser: der Nerv
+    // des Saftmals (`_saftmalSprosse`) und der Besuch des Bestäubers an der gezeichneten Blüte (`_bestaeuberBlueten`: die Gestalt
+    // der Nah-Streu IST die Saat der Foundry).
+    _bluetenSaftmal(saat) {
+        const [P, F] = [globalThis.__phytoCore, globalThis.__terrainCore];
+        let M = this._bluetenSaftmalMemo;
+        if (!M || M.P !== P || M.F !== F) M = this._bluetenSaftmalMemo = { P, F, je: new Map() };
+        let sm = M.je.get(saat);
+        if (sm) return sm;
+        if (typeof F.bluetenFarbe !== "function")
+            throw new Error("_bluetenSaftmal: foundry-core trägt bluetenFarbe nicht");
+        const c = F.bluetenFarbe(saat);
+        const lin = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+        sm = P.bluetenSaftmal([lin(((c >> 16) & 255) / 255), lin(((c >> 8) & 255) / 255), lin((c & 255) / 255)]);
+        M.je.set(saat, sm);
+        return sm;
+    }
     // DAS SAFTMAL DER BLUMEN (karte2.erleben.kopplung.wahrnehmung#3): über die Blumen der Saaten 1 … `saaten` (foundry
     // `bluetenFarbe`, die Farbe der Blume je Saat) der Anteil der Bienenblumen, deren Mal die Biene sieht (phyto-core
     // `bluetenSaftmal`, das Sechseck der Biene), und der Gegenlauf ihres Bestäubers: der mittlere Besuch (tetrapoda
@@ -1713,20 +1731,12 @@ class AnazhRealm_vegetation_streu {
         const m = this._saftmalMerk;
         if (m && m.P === P && m.F === F && m.BG === BG) return;
         this._saftmalMerk = { P, F, BG };
-        if (typeof F.bluetenFarbe !== "function")
-            throw new Error("_saftmalSprosse: foundry-core trägt bluetenFarbe nicht");
         const saaten = 50,
-            fenster = 64,
-            lin = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+            fenster = 64;
         let bienen = 0,
             male = 0;
         for (let s = 1; s <= saaten; s++) {
-            const c = F.bluetenFarbe(s);
-            const sm = P.bluetenSaftmal([
-                lin(((c >> 16) & 255) / 255),
-                lin(((c >> 8) & 255) / 255),
-                lin((c & 255) / 255),
-            ]);
+            const sm = this._bluetenSaftmal(s);
             if (!sm.biene) continue;
             bienen++;
             if (sm.saftmal) male++;
