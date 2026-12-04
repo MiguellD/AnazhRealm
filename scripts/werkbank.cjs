@@ -1160,6 +1160,18 @@ async function starte() {
                 r.state.playerMesh.position.set(a[0], r._voxelSurfaceY(a[0], a[1]) + 1.8, a[1]);
                 window.__ortBahn = o?.bahn || null;
                 if (g) {
+                    // DER SPIELER STEHT SICHER, BEVOR ER SPRICHT (koordinator 4.12.): am Anlauf wartet das Wort, bis der Boden um ihn
+                    // gebaut ist (der innere Ring, `_builtRingRadius` ≥ 1), dann tritt er neu auf den Grund — bis hier sprach er im
+                    // ersten Takt am Anlauf, über einem Boden, den `_voxelSurfaceY` noch aus der Ferne las, und fiel oder stand im Hang
+                    if (!steht()) {
+                        await __gebautNach(`Messort ${o.ort}: der Boden am Anlauf vor dem Wort`, {
+                            fertig: () => r._builtRingRadius() >= 1,
+                            takt: __werkTakt,
+                            max: 1800,
+                            warum: () => `der Ring steht bei ${r._builtRingRadius()}`,
+                        });
+                        r.state.playerMesh.position.set(a[0], r._voxelSurfaceY(a[0], a[1]) + 1.8, a[1]);
+                    }
                     if (!steht()) {
                         // DIE STADT AM ANKER DER SPEC, nie am Fenster (w25-stadt-takt-3): das Wort ohne Ort misst den Anker vor dem
                         // Spieler durch den Bildwinkel der Welt-Kamera (`_siedlungsAnker`, fov × Seitenverhältnis) — das Fenster des
@@ -4215,7 +4227,9 @@ async function starte() {
                     // DIE WELT LEBT ZWISCHEN DEN AKTEN (`welt.lebt`, die Folge sagt es): die Bühne des Akts geht (`__buehneAus`: der Tag
                     // geht, das Jahr läuft, das Wetter zieht) und der Loop läuft — bis hier stand die Meister-Welt nach dem ersten Bild
                     // für immer auf Mittag (4.12. 14:42: Uhr 0,5 über 37 s, Tag-Länge 1e12, Saison fest, Halt −1e9)
-                    if (welt.lebt && !akt.verwaist && !UMZUG_WEG.test(req.url))
+                    // — auch nach dem Umzug (`umstellen`, `reload`; koordinator 4.12.: nach `umstellen --ort` stand die Welt der Folge auf
+                    // „Zeit 12:00“, die Uhr floss nicht): wer die Welt umzieht, gibt sie lebend zurück
+                    if (welt.lebt && !akt.verwaist)
                         await page.evaluate(() => (window.__buehneAus && __buehneAus(), __loop(true))).catch(() => {});
                     console.log(`[tür] Akt ${akt.nr} endet nach ${((Date.now() - akt.seit) / 1000).toFixed(1)} s${lauf.tot ? " (der Rufer ging mitten im Akt)" : ""}`);
                     tuerAus(akt);
