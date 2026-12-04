@@ -8246,6 +8246,61 @@
         var p = (((phase - ACKER_GESETZ.saatPhase) % 1) + 1) % 1;
         return p * jahrTage;
     }
+    // DAS RIFF (karte2.leben.wasser.rhythmen#4, Wuchs): die Korallen-Deckung eines Riffs über die Jahre aus der Wärme der See.
+    // Die Wärme kommt als HotSpot je Woche (K über dem wärmsten Monatsmittel MMM der See am Riff — die Quelle ist die Temperatur
+    // der See des Planeten, nie ein Wert hier). DIE GRAD-WOCHEN (NOAA Coral Reef Watch, DHW): die Summe der HotSpots ≥ `hotspotK`
+    // über die letzten `fensterWochen` Wochen, in °C-Wochen. DIE BLEICHE: ab `bleiche[0]` °C-Wochen bleicht das Riff, ab
+    // `bleiche[1]` riffweit (glatt dazwischen) — der Anteil der gebleichten Kolonien des Jahrs. DER TOD: die Sterblichkeit des
+    // Jahrs steigt linear von 0 bei `tod[0]` bis zum Riff ohne lebende Koralle bei `tod[1]` (NOAA CRW: 4 Bleiche, 8 Bleiche mit
+    // Tod empfindlicher Arten, 12 Tod vieler Arten, ≥ 16 Tod von mehr als der Hälfte, 20 fast vollständig — die Gerade trägt
+    // 8 → 25 %, 12 → 50 %, 16 → 75 %, 20 → 100 %). DIE ERHOLUNG: logistisch, je Jahr C += `wuchs` · C · (1 − C/`traegt`) aus den
+    // Überlebenden plus `larven` · (1 − C/`traegt`) aus fremden Riffen (ohne sie bliebe ein ganz totes Riff tot). Band: Gilmour et
+    // al. 2013 (Science 340:69), Scott Reef nach der Bleiche 1998: Deckung 9 → 44 % in 12 Jahren — `wuchs` ist daran geeicht
+    // (0,279 bei `traegt` 0,5, `larven` 0,002); Gegenprobe AIMS LTMP 2022, nördliches Great Barrier Reef 27 → 36 % in einem Jahr
+    // (das Gesetz trägt 27 → 30,5 %, Verhältnis 0,85). Leser (offen): das Riff im Wasser der Welt, die Fische am Riff.
+    var RIFF_GESETZ = Object.freeze({
+        hotspotK: 1,
+        fensterWochen: 12,
+        bleiche: Object.freeze([4, 8]),
+        tod: Object.freeze([4, 20]),
+        wuchs: 0.279,
+        traegt: 0.5,
+        larven: 0.002,
+    });
+    // die Grad-Wochen je Woche (Float64Array) aus den HotSpots je Woche (K über MMM): die Summe der HotSpots ≥ `hotspotK` im
+    // Fenster der letzten `fensterWochen` Wochen (die Woche selbst eingeschlossen)
+    function riffGradWochen(hotspots) {
+        var R = RIFF_GESETZ,
+            n = hotspots.length,
+            dhw = new Float64Array(n),
+            s = 0;
+        for (var i = 0; i < n; i++) {
+            var h = hotspots[i];
+            if (!Number.isFinite(h)) throw new Error("riffGradWochen: der HotSpot der Woche " + i + " ist keine Zahl");
+            s += h >= R.hotspotK ? h : 0;
+            var alt = i - R.fensterWochen;
+            if (alt >= 0 && hotspots[alt] >= R.hotspotK) s -= hotspots[alt];
+            dhw[i] = s;
+        }
+        return dhw;
+    }
+    // EIN JAHR DES RIFFS: die Deckung `deckung` (0 … `traegt`) zu Beginn, `dhw` die höchsten Grad-Wochen des Jahrs → { deckung (am
+    // Ende des Jahrs), bleiche (Anteil der Kolonien, die im Jahr bleichten), tod (Anteil der Deckung, der starb) }
+    function riffJahr(deckung, dhw, aus) {
+        var R = RIFF_GESETZ;
+        if (!(deckung >= 0 && deckung <= R.traegt))
+            throw new Error("riffJahr: die Deckung " + deckung + " liegt nicht in 0 … " + R.traegt);
+        if (!(dhw >= 0)) throw new Error("riffJahr: die Grad-Wochen " + dhw + " sind keine Zahl ≥ 0");
+        var o = aus || {},
+            b = lageGlatt(R.bleiche[0], R.bleiche[1], dhw),
+            tod = Math.min(1, Math.max(0, (dhw - R.tod[0]) / (R.tod[1] - R.tod[0]))),
+            c = deckung * (1 - tod),
+            frei = 1 - c / R.traegt;
+        o.deckung = Math.min(R.traegt, c + R.wuchs * c * frei + R.larven * frei);
+        o.bleiche = b;
+        o.tod = tod;
+        return o;
+    }
     // Die GLSL-Algebra des Terms (Laub- und Rinden-Shader des Labors, r128): jeder Ausdruck ist Text.
     var WIND_GLSL = Object.freeze({
         k: (n) => "(" + (Number.isInteger(n) ? n.toFixed(1) : String(n)) + ")",
@@ -8792,6 +8847,9 @@
         ACKER_GESETZ: ACKER_GESETZ, // acker-kette — der bestellte Acker: Furchen des Pflugs, die Kulturpflanze in Reihen, ihr Wuchs je Tag
         ackerStand: ackerStand, // acker-kette — der Stand des Ackers n Tage nach der Saat (Höhe, Reife, Deckung, Stoppel, Farbe)
         ackerTage: ackerTage, // acker-kette — die Tage seit der Saat des Dorfs zur Phase des Jahrs
+        RIFF_GESETZ: RIFF_GESETZ, // leben.wasser.rhythmen#4 — das Riff: Grad-Wochen (NOAA CRW), Bleiche, Tod, Erholung (Gilmour 2013)
+        riffGradWochen: riffGradWochen,
+        riffJahr: riffJahr,
         ackerBestand: ackerBestand, // getreide-feld — Pflanzen und Halme je m² aus Saat × Feldaufgang × Bestockung, die Drillreihe
         WIND_GLSL: WIND_GLSL, // K19 — die GLSL-Algebra des Terms (Labor)
         LAUB_LICHT: LAUB_LICHT, // K19 — Durchlass des Blatts (tau = T/R je Laub/Nadel) und die Vorwärts-Keule
