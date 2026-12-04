@@ -1,0 +1,108 @@
+diff --git a/fachwerk-core.js b/fachwerk-core.js
+index fb30cfbeaf..88192dee59 100644
+--- a/fachwerk-core.js
++++ b/fachwerk-core.js
+@@ -5934,31 +5934,28 @@
+       var aus=st.slice(); for(var k in TECHNIK.zeit){ var Z=TECHNIK.zeit[k]; if(j>=Z.ab&&traegt(st,Z.vor)) aus.push(k); }
+       return aus; }
+     // DIE LEUCHTE DER ZEIT (haus-technik-1): die Sorte des Lichts am Weg folgt dem Stand des Plans in seinem Jahr — EINE Tafel, EIN
+-    // Leser (`leuchteDesPlans`). `gestalt` die Form im Gesetzbuch (AUSSTATTUNG), `ort` wo sie steht: `feuer` nur am Platz (eine),
+-    // am Tor, am Knoten des Wegs und an der Tür der Schenke (vor dem öffentlichen Licht trägt die Nacht nur, wo ein Feuer brennt
+-    // und Leute sind) · `strasse` an jedem Knoten und in der Mitte jedes Wegs (La Reynie 1667) · `klasse` das Raster der
+-    // Beleuchtungsklasse (EN 13201-2, `lichtFlaecheM2`, die Marken der Wandlaterne) — Gas und Strom. Ohne Gas kein gusseiserner
++    // Leser (`leuchteDesPlans`). `gestalt` die Form im Gesetzbuch (AUSSTATTUNG). WO sie steht, sagt ihr Licht, nie ihr Jahr
++    // (erleben.bild.nacht S2): jede Sorte steht im Raster der Beleuchtungsklasse (`lichtFlaecheM2`) — der schwache Kien dichter, das
++    // Gas weiter. Bis hier stand vor dem Gas EIN Licht am Platz, je Tor und Knoten eins (`ort` feuer/strasse): am Markt von
++    // stadt-voll brannte eine Laterne, die Gasse lag im Median 2,31 EV neben dem Band der Sprosse (p10 −4,4 EV).
+     // Kandelaber: vor 1807 steht die Pfahllaterne (Holzpfosten, Kopfbänder, der Kopf aus Eisen).
+     // `kopf` der Kopf auf Pfosten und Arm: ohne Zeile die Laterne (Glas, Haube); der Kienspan brennt offen im Feuerkorb (Kienspan und
+     // Pechpfanne im eisernen Korb auf dem Pfahl — Glas trägt die Straße erst mit der Kerze in der Laterne, La Reynie 1667)
+     // Der Schlüssel ist die SORTE der Laterne (`laternen[i].sorte`, Leser: LEUCHTE_FORM und die Welt `_laterneBauplan`, das Licht der Nacht je Sorte über leuchteDatum).
+     var LEUCHTE_DER_ZEIT={
+-      kienspan:     { gestalt:'pfahllaterne', ort:'feuer', kopf:'korb' },
+-      talglicht:    { gestalt:'pfahllaterne', ort:'strasse' },
+-      oellampe:     { gestalt:'pfahllaterne', ort:'strasse' },
+-      gaslicht:     { gestalt:'laterne',      ort:'klasse' },
+-      gluehstrumpf: { gestalt:'laterne',      ort:'klasse' },
+-      elektrisch:   { gestalt:'laterne',      ort:'klasse' },
++      kienspan:     { gestalt:'pfahllaterne', kopf:'korb' },
++      talglicht:    { gestalt:'pfahllaterne' },
++      oellampe:     { gestalt:'pfahllaterne' },
++      gaslicht:     { gestalt:'laterne' },
++      gluehstrumpf: { gestalt:'laterne' },
++      elektrisch:   { gestalt:'laterne' },
+     };
+-    // die Stände vor dem Gas: EIN Licht je Knoten (der Knoten sucht seinen Stand bis 8 m in jeden Weg — zwei Wege eines Knotens
+-    // bis 16 m auseinander), das Licht des Tors 4–14 m innen am Weg durch das Tor
+-    var LEUCHTE_ORT={ knotenFreiM:16, torM:[4,14] };
+     // die Leuchte eines Plans: die jüngste Sorte seines Stands — trägt er Gas UND Strom, ist `sorte` die des Gases, und welche
+     // Laterne elektrisch brennt, liest der Ring (`gasAm`, `strom`)
+     function leuchteDesPlans(plan){
+       var t=technikDerZeit(plan), hat=function(k){ return t.indexOf(k)>=0; },
+           sorte=hat('gluehstrumpf')?'gluehstrumpf': hat('gaslicht')?'gaslicht': hat('strom')?'elektrisch': hat('oellampe')?'oellampe': hat('strassenlicht')?'talglicht':'kienspan';
+-      return {sorte:sorte, strom:hat('strom'), ort:LEUCHTE_DER_ZEIT[sorte].ort, gestalt:LEUCHTE_DER_ZEIT[sorte].gestalt}; }
++      return {sorte:sorte, strom:hat('strom'), ort:'klasse', gestalt:LEUCHTE_DER_ZEIT[sorte].gestalt}; }   // `ort`: jede Sorte im Raster ihres Lichts (der Leser gate:settlement DORF-LICHT fragt es)
+     // DIE SPRACHE DES ORTS (kultur-aus-klima, Karte 2 mensch.kultur.sprache#1–#3): die Lautgestalt jedes Namens ist eine FUNKTION der
+     // Kultur-Region und des Samens des Orts — EIN Gesetz für den Ortsnamen (`ORTSNAME`) und die Namen seiner Leute (der Wirt
+     // `_bewohnerLauf` über `sprachName`), darum klingen Ort und Leute einer Region verwandt. Keine Namens-Liste, kein Wörterbuch.
+@@ -8834,21 +8831,16 @@
+   const MSl=AUSSTATTUNG.marktstand.tritt, standR=Math.hypot(MSl.ex,MSl.ez)+LATERNE_FUSS;
+   const setz=(x,z,th,frei)=>{ if(!laterneFrei(x,z)) return false;   /*DER STAND (Stadt und Dorf): vor der Wand, neben dem Weg, nicht am Brunnen, nicht im Marktstand, und keine Laterne naeher als die halbe Weite ihres Lichts (`frei`; bis hier 9 m fuer jede)*/
+     if(laternen.some(l=>Math.hypot(x-l.x,z-l.z)<frei)||brunnen.some(b2=>Math.hypot(x-b2.x,z-b2.z)<2)||staende.some(s2=>Math.hypot(x-s2.x,z-s2.z)<standR)) return false; laternen.push({x,z,th,gas:gasAm(x,z),sorte:sorteAm(x,z)}); return true; };   /*`gas` liest nur noch die Export-Kopie der Wandlaterne; jeder Leser fragt `sorte`*/
+-  const klasse=leuchte.ort==='klasse', knotenFrei=klasse?null:LEUCHTE_ORT.knotenFreiM;   /*DIE LEUCHTE DER ZEIT (haus-technik-1, `leuchteDesPlans`): die Sorte des Lichts folgt dem Stand des Plans in seinem Jahr — das Raster der Klasse nur mit Gas oder Strom; davor brennt das Licht am Platz, am Tor, am Knoten und an der Tuer der Schenke (`feuer`), ab 1667 an jedem Knoten und in der Mitte jedes Wegs (`strasse`). Bis hier stand das Raster aus Gaslaternen in jedem Jahr: Lusi 1238 (stadt-voll) trug 209 Laternen und 80 Wandlaternen*/
+-  const sorteAm=(x,z)=>(!klasse||!leuchte.strom||leuchte.sorte==='elektrisch'||gasAm(x,z))?leuchte.sorte:'elektrisch';   /*die Sorte jeder Laterne: traegt der Stand Gas UND Strom, liest der Ring (`gasAm`), welche elektrisch brennt*/
++  const knotenFrei=null;   /*DIE LEUCHTE DER ZEIT (haus-technik-1, `leuchteDesPlans`): die Sorte des Lichts folgt dem Stand des Plans in seinem Jahr — das Raster der Klasse nur mit Gas oder Strom; davor brennt das Licht am Platz, am Tor, am Knoten und an der Tuer der Schenke (`feuer`), ab 1667 an jedem Knoten und in der Mitte jedes Wegs (`strasse`). Bis hier stand das Raster aus Gaslaternen in jedem Jahr: Lusi 1238 (stadt-voll) trug 209 Laternen und 80 Wandlaternen*/
++  const sorteAm=(x,z)=>(!leuchte.strom||leuchte.sorte==='elektrisch'||gasAm(x,z))?leuchte.sorte:'elektrisch';   /*die Sorte jeder Laterne: traegt der Stand Gas UND Strom, liest der Ring (`gasAm`), welche elektrisch brennt*/
+   const amWeg=(rd,u,fl,frei)=>{ const q=at(rd,u), lq=laterneQuer(rd,q,fl); return !!lq&&setz(lq.x, lq.z, Math.atan2(-fl*q.nz,-fl*q.nx), frei!=null?frei:rd.licht/2); };
+-  if(platz){ const w=Math.min(platz.ex,platz.ez), sR=lichtFlaecheM2(LGl,LICHT_KLASSE.platz,LATERNE_FUSS,LATERNE_FUSS+w)/w, ax=platz.ex-LATERNE_FUSS-0.35, az=platz.ez-LATERNE_FUSS-0.35, U=4*(ax+az), n=klasse?Math.max(4,Math.round(U/sR)):1;   /*vor dem Gas EIN Licht am Rand des Platzes*/   /*DER RAND DES PLATZES (Koordinator 2.12.: „Laternen an Wegen und Kanten, nicht im Raster“): der Platz ist ein Weg seiner halben Tiefe — der Mast steht an seinem Rand (der Fuss 0,35 m innen), sein Licht reicht bis zur Mitte (w = die halbe Tiefe), je Abstand s = Φ · U · MF ÷ (Ē · w) EIN Licht längs des Umfangs, die Klasse der Aufenthaltsfläche (`LICHT_KLASSE.platz`). Bis hier je Zelle der Fläche einer Leuchte EINE Laterne (das Raster, P2): am Markt der Stadt über 30 Masten mitten im Platz*/
++  if(platz){ const w=Math.min(platz.ex,platz.ez), sR=lichtFlaecheM2(LGl,LICHT_KLASSE.platz,LATERNE_FUSS,LATERNE_FUSS+w)/w, ax=platz.ex-LATERNE_FUSS-0.35, az=platz.ez-LATERNE_FUSS-0.35, U=4*(ax+az), n=Math.max(4,Math.round(U/sR));   /*vor dem Gas EIN Licht am Rand des Platzes*/   /*DER RAND DES PLATZES (Koordinator 2.12.: „Laternen an Wegen und Kanten, nicht im Raster“): der Platz ist ein Weg seiner halben Tiefe — der Mast steht an seinem Rand (der Fuss 0,35 m innen), sein Licht reicht bis zur Mitte (w = die halbe Tiefe), je Abstand s = Φ · U · MF ÷ (Ē · w) EIN Licht längs des Umfangs, die Klasse der Aufenthaltsfläche (`LICHT_KLASSE.platz`). Bis hier je Zelle der Fläche einer Leuchte EINE Laterne (das Raster, P2): am Markt der Stadt über 30 Masten mitten im Platz*/
+     const randAm=(u)=>{ u=((u%U)+U)%U; const L=[2*ax,2*az,2*ax,2*az], E=[[-ax,-az,1,0,0,1],[ax,-az,0,1,-1,0],[ax,az,-1,0,0,-1],[-ax,az,0,-1,1,0]]; for(let k=0;k<4;k++){ if(u<=L[k]){ const [x0,z0,dx,dz,nx,nz]=E[k]; return {x:platz.cx+x0+dx*u, z:platz.cz+z0+dz*u, th:Math.atan2(nz,nx)}; } u-=L[k]; } return null; };   /*der Umfang, gegen den Uhrzeigersinn ab der Ecke −x −z; `th` blickt zur Mitte*/
+     for(let j=0;j<n;j++){ const u0=(j+0.5)*U/n; let ok=false; for(let du=0; !ok&&du<=U/n/2-1; du+=1) for(const sg of du?[1,-1]:[1]){ const q=randAm(u0+sg*du); if(!ok&&q) ok=setz(q.x,q.z,q.th,U/n/2); } } }   /*das Feld des Rands: der Mast in seiner Mitte, sonst längs bis zur halben Weite (Brunnen, Stand, die Mündung eines Wegs)*/
+   const grad=new Array(G.nodes.length).fill(0); for(const rd of roads){ grad[rd.a]++; grad[rd.b]++; }
+-  const gradF=new Array(G.nodes.length).fill(0); for(const rd of roads) if(rd.w>=VERKEHR_GESETZ.breiteM){ gradF[rd.a]++; gradF[rd.b]++; }   /*vor dem oeffentlichen Licht (`feuer`) brennt in der Stadt nur die Kreuzung der Fahrstrassen (drei und mehr Strassen ab VERKEHR_GESETZ.breiteM), nie jeder Knoten der Gassen*/
+-  const knotenLicht=k=>grad[k]>=3&&(leuchte.ort!=='feuer'||!zeit.staedtisch||gradF[k]>=3);
++  const knotenLicht=k=>grad[k]>=3;
+   for(const rd of roads){ const L=rd.len||0; for(const [ende,k] of [[0,rd.a],[1,rd.b]]){ if(!knotenLicht(k)) continue; for(let du=2; du<=Math.max(2,Math.min(8,L/2)); du+=1){ const u0=ende?Math.max(0,L-du):Math.min(L,du); if(amWeg(rd,u0,1,knotenFrei)||amWeg(rd,u0,-1,knotenFrei)) break; } } }   /*der Knoten sucht seinen Stand bis 8 m in den Weg hinein (K66: vor der Wand fand er ihn 2 m vom Knoten selten); vor dem Gas EIN Licht je Knoten (`knotenFreiM`)*/
+-  if(!klasse) for(const g of gatePts){ let ok=false;   /*DAS LICHT AM TOR (vor dem Gas): je Tor EIN Licht am Weg durch das Tor, 4–14 m innen (das Feuer der Wache)*/
+-    for(const rd of roads){ const L=rd.len||0; for(let u=0; !ok&&u<=L; u+=1){ const q=at(rd,u), d=Math.hypot(q.x-g.x,q.z-g.z); if(d<LEUCHTE_ORT.torM[0]||d>LEUCHTE_ORT.torM[1]||!(Math.hypot(q.x,q.z)<Rw)) continue; ok=amWeg(rd,u,1,knotenFrei)||amWeg(rd,u,-1,knotenFrei); } if(ok) break; } }
+-  if(leuchte.ort==='strasse') for(const rd of roads){ const L=rd.len||0; if(L<2*LEUCHTE_ORT.knotenFreiM) continue;   /*DIE MITTE DES WEGS (La Reynie 1667): je Weg, der laenger ist als zwei Knoten-Lichter, EINE Laterne nahe seiner Mitte*/
+-    for(let du=0; du<=L/4; du+=1) if(amWeg(rd,L/2+du,1,knotenFrei)||amWeg(rd,L/2-du,-1,knotenFrei)) break; }
+-  if(klasse) for(const rd of roads){ const L=rd.len||0, s=rd.licht;   /*DAS FELD DES WEGS (nacht-licht-klasse): je Abstand s EIN Licht — der Mast in der Mitte seines Felds (die Seiten wechseln, ± bis s ÷ 2 − 1 laengs), und wo keiner steht (die dichte Gasse: beidseits Wand naeher als LATERNE_WAND), EINE Marke in der Mitte des Felds: wandLaternen haengt dort die Laterne an die naechste Hauswand, wo kein Licht naeher als s ÷ 2 brennt (`r`). Bis hier lag jeder Meter als Marke mit 10 m Weite (K66-2 N1), am Plan 7 300 brannte die Gasse in P5 auf 6,2 lx statt 3*/
++  for(const rd of roads){ const L=rd.len||0, s=rd.licht;   /*DAS FELD DES WEGS (nacht-licht-klasse): je Abstand s EIN Licht — der Mast in der Mitte seines Felds (die Seiten wechseln, ± bis s ÷ 2 − 1 laengs), und wo keiner steht (die dichte Gasse: beidseits Wand naeher als LATERNE_WAND), EINE Marke in der Mitte des Felds: wandLaternen haengt dort die Laterne an die naechste Hauswand, wo kein Licht naeher als s ÷ 2 brennt (`r`). Bis hier lag jeder Meter als Marke mit 10 m Weite (K66-2 N1), am Plan 7 300 brannte die Gasse in P5 auf 6,2 lx statt 3*/
+     for(let u=s/2, fl=1; u<L; u+=s, fl=-fl){ const mq=at(rd,u); let ok=laternen.some(l=>Math.hypot(l.x-mq.x,l.z-mq.z)<=s/2);   /*das Feld, in dessen Mitte schon ein Licht naeher als s ÷ 2 brennt (der Platz, der Knoten, der kreuzende Weg), traegt kein zweites*/
+       for(let du=0; !ok&&du<=s/2-1; du+=1) ok=(u+du<L&&(amWeg(rd,u+du,fl)||amWeg(rd,u+du,-fl)))||(du>0&&u-du>0&&(amWeg(rd,u-du,fl)||amWeg(rd,u-du,-fl)));
+       if(!ok) marken.push({x:mq.x,z:mq.z,r:s/2}); } }
+@@ -9917,7 +9909,10 @@
+         P4: Object.freeze({ e: 5, min: 1 }),
+         P5: Object.freeze({ e: 3, min: 0.6 }),
+         P6: Object.freeze({ e: 2, min: 0.4 }),
+-        stadt: "P2",
++        // die Gasse der Stadt P4 (erleben.bild.nacht S2): das Band der Sprosse legt den Median einer beleuchteten Gasse auf 0,35 cd/m²
++        // (Winter, Fotios & Völker 2019; Burattini u. a. 2024), mit q0 0,07 (CIE 144:2001, R2/C2) Ē = 0,35 ÷ 0,07 = 5 lx — P4. Bis hier
++        // P2 (10 lx): der Kien (1 094 lm) stand 2–3 m auseinander, an „dorf 7 300“ 2 069 Laternen
++        stadt: "P4",
+         dorf: "P5",
+         // der Platz: die Aufenthaltsfläche, vom Rand beleuchtet (EN 13201-2 P5; die Wege um ihn bleiben P2)
+         platz: "P5",
+@@ -14358,10 +14353,9 @@
+                 w = welt(h, lx, lz);
+             return fremd(k.x, k.z, h) ? null : { x: k.x, z: k.z, th: Math.atan2(w.z - k.z, w.x - k.x), gas: true, sorte: lay.leuchte.sorte, wand: true, haus: h.i };
+         };
+-        // DIE LEUCHTE DER ZEIT (haus-technik-1, `leuchteDesPlans`): vor dem Gas hängt nur an der Tür der Schenke ein Licht (die
+-        // Schmiede trägt ihre Esse) — das Raster der Klasse (die Marken) trägt erst das Gas
++        // DIE LEUCHTE DER ZEIT (haus-technik-1, `leuchteDesPlans`): an der Tür der Schenke und der Schmiede hängt ein Licht, die
++        // Marken des Rasters tragen es in jedem Jahr (erleben.bild.nacht S2)
+         if (!lay.leuchte) throw new Error("fachwerk: das Layout trägt keine Leuchte der Zeit (wandLaternen)");
+-        var klasse = lay.leuchte.ort === "klasse";
+         var setze = function (l) {
+             if (!l) return false;
+             lay.laternen.push(l);
+@@ -14372,7 +14366,7 @@
+         for (k = 0; k < H.length; k++) {
+             var r = H[k].B.p && H[k].B.p.rolle;
+             t = H[k].B.dims.tuer;
+-            if ((r === "gasthaus" || (klasse && r === "schmiede")) && t) {
++            if ((r === "gasthaus" || r === "schmiede") && t) {
+                 var sz = t.z > 0 ? 1 : -1;
+                 setze(stand(H[k], Math.max(-H[k].hw + ecke, Math.min(H[k].hw - ecke, t.x + 1.1)), sz * H[k].hd, 0, sz));
+             }
