@@ -896,43 +896,15 @@ class AnazhRealm {
             startEternalLoop: this.startEternalLoop.bind(this),
         };
         this.nexus = null;
-        // Materialien als Tag-Profile (die Substanz-Schicht des Crafting), VOR den Bauplänen geladen,
-        // damit deren Parts ihre Default-Material-Namen auflösen.
-        this.state.materials = this._defaultMaterials();
-        // Werkzeuge mit Präzisions-Caps: jede Op braucht ein ausführendes Werkzeug, das den Cap liefert.
-        // Starter-Tools besitzt der Spieler ab Init; eigene kämen via applyOp, nie aus dem DSL-Generator-Pool.
-        this.state.tools = this._defaultTools();
-        if (!this.state.player.tools) {
-            this.state.player.tools = Object.values(this.state.tools)
-                .filter((t) => t.isStarter)
-                .map((t) => t.name);
-        } else {
-            // Backfill für alte Saves: neue Starter-Werkzeuge (z. B. die Domain-Werkzeuge) werden in
-            // bestehende Inventare nachgereicht — sonst könnte der Spieler sie nie anwenden.
-            for (const t of Object.values(this.state.tools)) {
-                if (t.isStarter && !this.state.player.tools.includes(t.name)) {
-                    this.state.player.tools.push(t.name);
-                }
-            }
-        }
-        // Ring 6.4 — Built-in-Baupläne als Daten registrieren. Wenn ein
-        // Save später User-Baupläne hinzufügt (Editor 6.6), werden sie auf
-        // dieses Default-Set draufgemerged.
-        this.state.blueprints = this._defaultBlueprints();
+        // Materialien, Werkzeuge und Baupläne: DIE TAFELN DES ZUSTANDS (`_zustandTafeln`, Bau/vorlagen) — EINE Ableitung, die der
+        // heiße Tausch ihres Buchs neu fährt (stammTausch); hier nur ihr erster Lauf
+        this._zustandTafeln();
         // Custom-Seelen (per DSL erschaffene Charaktere): Map name → {name, label, bodyParts, createdAt},
         // Cap 16, persistiert. Built-in-Seelen liegen in playerSoulDefs.
         this.state.customSouls = {};
         // Konsumables (DSL-definierte "Tränke"): Map name → {name, label, tagBonus, durationSeconds,
         // createdAt}, Cap 32. apply_boost(name) fügt einen Boost hinzu; nur Definition + Aktivierung.
         this.state.consumables = {};
-        // Welle 4 Phase 1+3 — Built-in-Parts ohne Material auf „stein"
-        // mappen; ohne opChain auf eine billige Default-Kette. Built-ins
-        // bleiben damit visuell wie vorher; die Tag-Berechnung greift.
-        // Eine Art, die am ersten Leser wächst (`_defaultBlueprints`), legt ihre Teile dort selbst so an (`_teileGrund`).
-        for (const bp of Object.values(this.state.blueprints)) {
-            const d = bp && Object.getOwnPropertyDescriptor(bp, "parts");
-            if (d && !d.get) this._teileGrund(d.value);
-        }
         // die Glieder des Zustands bei der Geburt: was init an ihnen neu setzt, ist die Seite (`_seite`, init)
         this._zustandGeburt = { ...this.state };
     }
@@ -2752,7 +2724,7 @@ function _stammZonen(Ziel, zonen) {
 // gelesen. Bei Version-Bumps nur HIER editieren + parallel zu
 // `package.json`/`index.html` mitziehen (Doku-Disziplin).
 // V18.491.88 — vehicle LEHREN Host-Leser/Chat (Spiegel porta-messen); iframe-Crossfade = Redesign later.
-AnazhRealm.VERSION = "18.546.653";
+AnazhRealm.VERSION = "18.546.658";
 // Die Terme des ersten Weltbilds (`_weltbildLuecken`, K60): je Leser des ersten Frames ein Name — gate:ankunft L2a stellt je
 // Term einen Fall her, ein Term ohne Fall ist ROT.
 AnazhRealm.WELTBILD_TERME = Object.freeze([

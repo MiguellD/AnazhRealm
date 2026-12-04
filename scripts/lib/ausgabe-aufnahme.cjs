@@ -311,6 +311,20 @@ function bildUhren() {
 
 // DIE UHR DER BÜHNE (A9): die Bühne hält die Bild-Uhr `_bildZeit` und die Wolken-Uhr `_wolkenZeit` auf T = 12,5 s und zählt jeden Zug des Loops, den
 // sie verweigert (die Uhr-Wache liest ihn); das Tor, das im Takt schreibt, liest sie einmal beim Halt.
+// DER HALT DES TAGS (`window.__tagHalten(an)` → ob er vorher stand; der EINE Weg, auf dem eine Linse die Sonne hält — Bühne, Sicht,
+// Licht): der Gang der Uhr (`tickDayNight`, stamm/bild-himmel.js) misst seinen Schritt an `state._uhrSpielZeit`, dem Anker der letzten
+// Spiel-Zeit; steht der Halt, IST der Anker die Spiel-Zeit selbst — der Schritt ist 0, die Stunde steht, und die Tag-Länge der Welt
+// (`dayLengthMinutes`, `_kalender`) bleibt die des Spielers: jede Dauer eines Gesetzes (die Stunde der Bewohner, Ernte, Markt,
+// Verkehr) rechnet wie im Spiel. Gelöst trägt der Anker die Spiel-Zeit des Augenblicks (kein Sprung des Tags)
+function tagHalten(an) {
+    const st = window.anazhRealm.state;
+    const d = Object.getOwnPropertyDescriptor(st, "_uhrSpielZeit");
+    const stand = !!(d && d.get && d.get.__tagHalt);
+    if (an && !stand)
+        Object.defineProperty(st, "_uhrSpielZeit", { configurable: true, enumerable: true, get: Object.assign(() => st.spielZeit, { __tagHalt: true }), set: () => {} }); // prettier-ignore
+    if (!an && stand) Object.defineProperty(st, "_uhrSpielZeit", { configurable: true, enumerable: true, writable: true, value: st.spielZeit });
+    return stand;
+}
 function uhrHalten() {
     const S = window.__buehneUhr || (window.__buehneUhr = { T: 12.5, verweigert: 0 });
     const d = Object.getOwnPropertyDescriptor(r, "_bildZeit");
@@ -414,9 +428,12 @@ function buehne(o) {
     // setzt sie nie, die Grundstellung der Sitzung trägt sie zurück. Bis w14-lod-uebergang ging der Tag unter der Bühne nach der
     // Wanduhr weiter: lod.K2#1 (Radeon, 1–3 s Wanduhr je Schuss-Paar) drehte die Sonne zwischen zwei Schüssen derselben Pose, jede
     // Stufe der Sonne schob die Halm-Schatten der ganzen Wiese — im Stand 55 000 von 60 000 Pop-Pixeln je Schritt.
-    // was die Bühne der Welt nimmt, merkt sie sich beim ersten Mal (`__buehneAus` gibt es zurück)
-    if (!window.__buehneVor) window.__buehneVor = { tag: st.dayLengthMinutes };
-    st.dayLengthMinutes = 1e12;
+    // DIE UHR STEHT, DER TAG BLEIBT (Fund von „tag“ 4.12.): bis hier hielt die Bühne die Sonne mit einer Tag-Länge von 10¹² min — jede
+    // Stunde des Gesetzes wurde unendlich lang (`_bewohnerStundeSek` aus `_kalender().tagS`), jedes Tages-Programm schrumpfte auf null
+    // Stunden (das Erzähl-Stück am Platz 21,000–21,000 mit 0 Zuhörern, im laufenden Spiel 21,1–22,05 mit 71): das Bild jedes
+    // Gesetzes, das eine Stunde dauert (Erzählen, Ernte, Markt, Verkehr), war ein Fehlbild. Jetzt hält die Bühne den GANG der Uhr
+    // (`__tagHalten`), die Tag-Länge der Welt bleibt die des Spielers
+    window.__tagHalten(true);
     // die Nässe der Bühne: `o.naesse` Sekunden des Worts (die Linse `werkbank licht --naesse`), sonst sein Ruhezustand
     r._naesseTakt(o?.naesse ?? 1e6);
     r._tickRain();
@@ -450,19 +467,17 @@ function buehne(o) {
 }
 
 // DIE BÜHNE GEHT (koordinator 4.12., die Welt der Folge LEBT): die Bühne gilt für die Takte eines Akts, nie dazwischen. `__buehneAus`
-// gibt der Welt zurück, was die Bühne hielt: den Gang des Tags (die Tag-Länge vor der ersten Bühne, sonst die des Spiels), das Jahr
+// gibt der Welt zurück, was die Bühne hielt: den Gang des Tags (`__tagHalten` gelöst, vom Augenblick an), das Jahr
 // (`autoSeason`), das Wetter (der Halt auf 0 wie im Spiel — Wetter-Zug und Welt-Akte der DSL gehen wieder) und die Bild- und
 // Wolken-Uhr (wieder Daten, der Takt schreibt sie weiter). Bis hier stand die Meister-Welt nach dem ersten Bild für immer auf der
 // Bühne — Uhr Mittag, Saison fest; Tages-, Verkehrs-, Nacht- und Jahres-Gesetze feuerten nie. Zurück: ob eine Bühne stand
 function buehneAus() {
     const r = window.anazhRealm;
     const st = r.state;
-    const vor = window.__buehneVor;
     const S = window.__buehneUhr;
     const gehalten = ["_bildZeit", "_wolkenZeit"].filter((u) => Object.getOwnPropertyDescriptor(r, u)?.get?.__buehne);
-    if (!vor && !gehalten.length) return false;
-    const tag = vor && vor.tag > 0 && vor.tag < 1e9 ? vor.tag : AnazhRealm.DAY_LENGTH_DEFAULT_MINUTES;
-    st.dayLengthMinutes = tag;
+    const tagStand = window.__tagHalten(false);
+    if (!gehalten.length && !tagStand) return false;
     st.autoSeason = true;
     if (st.weatherEffectTime < 0) st.weatherEffectTime = 0;
     for (const u of gehalten) Object.defineProperty(r, u, { configurable: true, enumerable: true, writable: true, value: S ? S.T : 0 });
@@ -476,6 +491,8 @@ function buehneAus() {
 function buehneSelbsttest() {
     const v = [], tiere = [], w0 = global.window;
     let uhr0; // die Uhr der Attrappe: ihr Zustand liest sie, nur ihr Schreiber (`_uhrSetzen`) stellt sie
+    let spiel0 = 100; // die Spiel-Zeit der Attrappe (der Takt der Probe zählt sie, nie ein Schreiber am Zustand)
+    const tagLaenge = 24;
     const r = {
         state: {
             creatures: tiere,
@@ -483,6 +500,12 @@ function buehneSelbsttest() {
             playerMesh: { position: { x: 5, z: 7 } },
             get timeOfDay() {
                 return uhr0;
+            },
+            get spielZeit() {
+                return spiel0;
+            },
+            get dayLengthMinutes() {
+                return tagLaenge;
             },
         },
         setSeason: () => true,
@@ -496,7 +519,7 @@ function buehneSelbsttest() {
         _landAt: (x) => x > 5,
         spawnCreatureAt: (x, y, z) => tiere[tiere.push({ position: { x, z }, userData: {} }) - 1],
     };
-    global.window = { anazhRealm: r, __weltaktSpion() {}, __wetterSetzen: (w) => (r.state.weather = w), __uhrHalten() {} };
+    global.window = { anazhRealm: r, __weltaktSpion() {}, __wetterSetzen: (w) => (r.state.weather = w), __uhrHalten() {}, __tagHalten: tagHalten };
     try {
         buehne({ wetter: "stormy", tiere: 50 });
         const ring = tiere.filter(
@@ -538,8 +561,20 @@ function buehneSelbsttest() {
         Object.defineProperty(r, "_bildZeit", { configurable: true, get: Object.assign(() => 12.5, { __buehne: true }), set() {} });
         const aus = buehneAus();
         r._bildZeit = 99;
-        const nach = [aus, r.state.dayLengthMinutes, r.state.autoSeason, r.state.weatherEffectTime, r._bildZeit, buehneAus() && window.__buehneVor ? "gibt" : "-"].join(" "); // prettier-ignore
-        if (nach !== "true 24 true 0 99 gibt") v.push(`die Bühne geht: ${nach}`);
+        const nach = [aus, r.state.dayLengthMinutes, r.state.autoSeason, r.state.weatherEffectTime, r._bildZeit, buehneAus() ? "gibt" : "-"].join(" "); // prettier-ignore
+        if (nach !== "true 24 true 0 99 -") v.push(`die Bühne geht: ${nach}`);
+        // DER TAG STEHT, DIE STUNDE BLEIBT (Fund von „tag“): unter der Bühne misst der Gang der Uhr 0 (der Anker ist die Spiel-Zeit), die
+        // Tag-Länge bleibt 24 min — die Stunde der Bewohner 60 s, nie 2,5 · 10¹² s; nach der Bühne geht der Gang vom Augenblick an
+        const stunde = () => (r.state.dayLengthMinutes * 60) / 24;
+        buehne({ uhr: 0.875 });
+        spiel0 = 130;
+        const gang = r.state.spielZeit - r.state._uhrSpielZeit;
+        r.state._uhrSpielZeit = 5; // der Takt schreibt den Anker — unter dem Halt ohne Wirkung
+        const imAkt = [gang, r.state._uhrSpielZeit, r.state.dayLengthMinutes, stunde()].join(" ");
+        buehneAus();
+        spiel0 = 140;
+        const danach = [r.state._uhrSpielZeit, r.state.spielZeit - r.state._uhrSpielZeit, r.state.dayLengthMinutes].join(" ");
+        if (imAkt !== "0 130 24 60" || danach !== "130 10 24") v.push(`der Halt des Tags: im Akt Gang · Anker · Tag-Länge · Stunde = ${imAkt}, danach Anker · Gang · Tag-Länge = ${danach}`);
         global.AnazhRealm = A0;
     } finally {
         global.window = w0;
@@ -2396,6 +2431,7 @@ module.exports = {
     buehneSelbsttest,
     nahFolgtSelbsttest,
     schussSelbsttest,
+    tagHalten,
     AUSGABE_INSTALL:
         KAMERA_NAH_INSTALL +
         ABNAHME_INSTALL +
@@ -2418,7 +2454,7 @@ module.exports = {
         `window.__wetterHalten = ${wetterHalten};` +
         `window.__uhrSpion = ${uhrSpion};` +
         `window.__bildUhren = ${bildUhren};` +
-        `window.__uhrHalten = ${uhrHalten};` +
+        `window.__uhrHalten = ${uhrHalten}; window.__tagHalten = ${tagHalten};` +
         require("./welt-boot.cjs").WARTEN_SEITE +
         `window.__weltStehtWarten = ${weltStehtWarten};` +
         `window.__buehne = ${buehne}; window.__buehneAus = ${buehneAus};` +

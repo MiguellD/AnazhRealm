@@ -1191,6 +1191,7 @@ class AnazhRealm_siedlung_ort {
             );
             if (steht) {
                 steht._muehleOrt = so.key;
+                this._muehlTeichAn(steht);
                 S.muehlen.push(steht);
                 continue;
             }
@@ -1226,8 +1227,19 @@ class AnazhRealm_siedlung_ort {
                 continue;
             }
             e._muehleOrt = so.key;
+            this._muehlTeichAn(e);
             S.muehlen.push(e);
         }
+    }
+    // DER MÜHLTEICH (Meisterkarte 2 mensch.nahrung.erdbau S3 · energie#2, fachwerk `muehlTeich`): jede Wassermühle trägt den
+    // Teich ihres Niedrigwassers (ohne q: das `qMin`, bei dem das Rad noch läuft — 9 072 m³ auf 1,21 ha, der Damm 2,0 m) — er staut
+    // den Zufluss des Tags und gibt ihn in den Mahlstunden an das Rad (`_muehleTrieb`). Bis hier stand jede Wassermühle ohne Teich:
+    // unter Mittelwasser drehte ihr Rad mit dem Abfluss des Augenblicks.
+    _muehlTeichAn(e) {
+        const FC = globalThis.__fachwerkCore;
+        if (!e || e.type !== "muehle_wasser") return;
+        if (!FC || typeof FC.muehlTeich !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:muehlTeich");
+        if (!e._muehlTeich) e._muehlTeich = FC.muehlTeich();
     }
     // DAS RAD DER MÜHLE aus ihrem Bauplan (fachwerk `muehleSubstanz`, Teil 0 der Wassermühle: das Speichen-Rad längs +x): seine
     // Mitte lokal (x vor dem Grund, y über ihm) und sein Halbmesser — null für einen Bauplan ohne Rad.
@@ -1274,12 +1286,17 @@ class AnazhRealm_siedlung_ort {
         const [wx, wz] = [p.x + Math.cos(ry) * radX, p.z - Math.sin(ry) * radX];
         const imStrom = !!this._hydroRiverAt(wx, wz);
         const form = bp && bp.muehle ? bp.muehle : imStrom ? "wasser" : "wind";
-        const x =
+        let x =
             form === "wind"
                 ? this._windAt(p.x, p.z, t).ms
                 : imStrom
                   ? globalThis.__gelaendeCore.gewaesserAm(this._gelaende(), wx, wz).abfluss
                   : 0;
+        // der Teich (`_muehlTeichAn`): über seinem Niedrigwasser und unter Mittelwasser läuft das Rad in den Mahlstunden voll, so
+        // lange der Zufluss des Tags (24·q Stunden Rad-Wasser) sie füllt — im Mittel min(1, 24·q / mahlStunden)
+        const T = form === "wasser" && entry._muehlTeich;
+        if (T && x < 1 && x >= T.q)
+            x = Math.min(1, (24 * x) / globalThis.__fachwerkCore.MUEHLE_GESETZ.mahl.mahlStunden);
         return globalThis.__fachwerkCore.muehleTrieb(form, x, -this.state.gravity);
     }
     // DER WINKEL DES RADS (tickArchitectures): die Drehung ω des Triebs über die Bild-Uhr (je Bild höchstens 0,25 s) — die
@@ -2731,14 +2748,15 @@ class AnazhRealm_siedlung_ort {
         return !g.length ? w : !w.length ? g : w.concat(g);
     }
     // DIE GROSSE STADT DER WELT (Messort stadt-gross, stadt-groesse-1): die größte Stadt des Rangs um die Ankunft der Welt
-    // (`_genesisMitte`; `_rangStaedte` über vier Blöcke der obersten Stufe, ±18 km) — {x, z, nH, key, ringe, …}; ihre Mitte ist
+    // (`_genesisMitte`; `_rangStaedte` über einen Abstand der obersten Stufe um sie, ±18 km im Sechseck des Rang-Schnitts — bis
+    // dahin vier Blöcke von 4,1 km) — {x, z, nH, key, ringe, …}; ihre Mitte ist
     // ihre Kachel (0, 0). Eine reine Funktion der Welt-Saat: kein Wort, keine Zahl der Spec — die Spec nennt den Ort, der Anker
     // prüft ihn (`anker`, Werkbank `umstellen`: mehr als 1 m daneben bricht laut). Ohne Genesis-Ort oder Stadt über der Wand null.
     _rangStadtGross() {
         const [g, S] = [this._genesisMitte(), AnazhRealm._siedlungGesetz()];
         if (!g || !S) return null;
         let gross = null;
-        for (const s of this._rangStaedte(Math.floor(g.x / S.cellM), Math.floor(g.z / S.cellM), 4))
+        for (const s of this._rangStaedte(Math.floor(g.x / S.cellM), Math.floor(g.z / S.cellM), 1))
             if (!gross || s.nH > gross.nH) gross = s;
         return gross;
     }
@@ -5422,11 +5440,24 @@ class AnazhRealm_siedlung_ort {
                 });
         }
         const grenze = AnazhRealm.Gesetz("fachwerk:grenzeAmWeg");
+        // DAS LAND ENTSCHEIDET (mensch.macht.grenze #2): der Feldweg trägt je Punkt die Höhe der Fläche (das Gelände-Gesetz ohne
+        // Detail) — im Fenster um die Grenze der Nähe folgt sie dem Fluss oder Kamm (fachwerk `grenzeStelle`)
+        const hoehen = pts.map((p) => this._terrainMacroSurfaceY(p.x, p.z, false));
         let g = null;
         for (let n = 0; n < wege.length && !g; n++)
-            g = grenze(wege[n].pts, ort(Sa), ort(Sb), wege[n].halbM, seed, wege[n].nass || null);
+            g = grenze(
+                wege[n].pts,
+                ort(Sa),
+                ort(Sb),
+                wege[n].halbM,
+                seed,
+                wege[n].nass || null,
+                n === 0 ? hoehen : null
+            );
         const y = g ? this.getTerrainHeightAt(g.x, g.z) : NaN;
-        if (!g || !Number.isFinite(y) || !this._landAt(g.x, g.z, 0.2)) {
+        const steht = !!g && Number.isFinite(y) && this._landAt(g.x, g.z, 0.2);
+        this._grenzeNaturSprosse(pts, nass, hoehen, ort(Sa), ort(Sb), steht);
+        if (!steht) {
             this.log(
                 `GRENZE: am Weg ${paar} steht kein Stein — ${g ? "seine Stelle trägt kein Land" : "der Weg kreuzt kein Reich"}`,
                 "INFO"
@@ -5444,6 +5475,40 @@ class AnazhRealm_siedlung_ort {
                 precise: true,
                 ausGesetz: true,
             }
+        );
+    }
+
+    // DIE NATÜRLICHE GRENZE IM SPIEL (Leiter mensch.macht.grenze #2, „Fluss/Kamm verlegt → Grenze folgt ≥ 70 %; ≥ 1 Grenzzeichen“):
+    // je Feldweg eines Paars die Probe des Gesetzes (fachwerk `grenzeFolgt`: Fluss oder Kamm längs des Wegs verlegt, folgt die
+    // Grenze?) über die Höhen und das Wasser, die der Stein las; gezählt über alle Paare der Sitzung, und die Steine, die stehen.
+    // Ein Weg ohne Fluss und Kamm im Fenster trägt keinen Versuch (die Grenze der Nähe hat nichts, dem sie folgen könnte).
+    _grenzeNaturSprosse(pts, nass, hoehen, A, B, steht) {
+        const Z = this._grenzeNatur || (this._grenzeNatur = { paare: 0, versuche: 0, folgt: 0, steine: 0, arten: {} });
+        const F = AnazhRealm.Gesetz("fachwerk:grenzeFolgt")(pts, A, B, nass || null, hoehen);
+        Z.paare++;
+        Z.versuche += F.versuche;
+        Z.folgt += F.folgt;
+        if (steht) Z.steine++;
+        if (F.art) Z.arten[F.art] = (Z.arten[F.art] || 0) + 1;
+        // unter `versucheMin` Verlegungen schweigt die Zeile (fachwerk GRENZE_NATUR: ein Anteil aus wenigen Würfen ist Zufall)
+        if (Z.versuche < AnazhRealm.Gesetz("fachwerk:GRENZE_NATUR").versucheMin) return;
+        this._sprosse(
+            "mensch.macht.grenze",
+            2,
+            [
+                {
+                    wort: "kamm_verlegt_grenze_folgt_pct",
+                    wert: (100 * Z.folgt) / Z.versuche,
+                    richtung: "≥",
+                    soll: 70,
+                    einheit: "%",
+                },
+                { wort: "grenzzeichen", wert: Z.steine, richtung: "≥", soll: 1, einheit: "zahl" },
+                { wort: "versuche", wert: Z.versuche, richtung: "≥", soll: 10, einheit: "zahl" },
+            ],
+            "",
+            { paare: Z.paare, versuche: Z.versuche, folgt: Z.folgt, arten: Z.arten },
+            "welt"
         );
     }
 

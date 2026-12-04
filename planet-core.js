@@ -55,7 +55,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = 'planet-h2-16';
+  const VERSION = 'planet-h2-17';
 
   // ── planetMathe (K9) ───────────────────────────────────────────────────────────────────────────────────
   const PI = 3.141592653589793, HALBPI = 1.5707963267948966, TAU = 6.283185307179586;
@@ -1399,7 +1399,7 @@
   // ── Der Punkt ───────────────────────────────────────────────────────────────────────────────────────────
   const PK = {
     hA: 0, hB: 0, hS: 0, kont: 0, kruste: 0, scholle: -1, platte: -1, nachbar: -1, randArt: 0, randAbstandKm: 1e9, randRateCmA: 0,
-    ozeanAlterMa: 0, orogenStaerke: 0, orogenAlterMa: 0, orogenAktiv: 0, vulkanArt: 0, vulkanAbstandKm: 1e9, vulkanAlterMa: 0, vulkanId: -1, vulkanAktiv: 0, fK: 0,
+    ozeanAlterMa: 0, orogenStaerke: 0, orogenAlterMa: 0, orogenAktiv: 0, vulkanArt: 0, vulkanAbstandKm: 1e9, vulkanAlterMa: 0, vulkanId: -1, vulkanAktiv: 0, fK: 0, fS: 0,
     // G3.2 die Terme der Höhe (Summe = hA): Ozean-Boden · Profil (Hang, Schelf, Freibord, Becken) · Mantel · Schablone · Trapp ·
     // Gebirge (= max(Orogen, Gedächtnis)) · Kegel · Nachklang. Gelesen nur von der Linse zeit.stetig (_intern.terme), sie nennt den Täter.
     tBoden: 0, tProfil: 0, tMantel: 0, tSchablone: 0, tTrapp: 0, tOro: 0, tMem: 0, tGeb: 0, tKegel: 0, tNk: 0,
@@ -1874,7 +1874,7 @@
       kont = kontF + wK * (Math.min(kontF, kontB) - kontF);
     }
     hA += hTpl + hGeb + hKegel;
-    PK.hA = hA; PK.hB = hB; PK.hS = S1 * (1 - S2); PK.fK = fK;   // hS: das Gewicht des Schelfs (`bodenGefuellt`)
+    PK.hA = hA; PK.hB = hB; PK.hS = S1 * (1 - S2); PK.fK = fK; PK.fS = srM * R;   // hS: das Gewicht des Schelfs (`bodenGefuellt`); fS: km je Einheit des Krustenfelds (der Keil)
     PK.tBoden = tBoden; PK.tProfil = tProfil; PK.tMantel = tMantel; PK.tSchablone = hTplRand; PK.tTrapp = hTpl - hTplRand; PK.tOro = hOro; PK.tMem = hMem; PK.tGeb = hGeb; PK.tKegel = hKegel;
     PK.kruste = S2 > 0.5 ? KRUSTE.kontinent : (S1 > 0.5 ? KRUSTE.schelf : (S1 > 0 ? KRUSTE.hang : KRUSTE.ozean));
     PK.scholle = S1 > 0 ? sB : -1;
@@ -1915,9 +1915,9 @@
     const M = memoVon(plan), key = t + '|' + N;
     if (M.proben.has(key)) return M.proben.get(key);
     const S = scheibeKern(plan, t, false), F = fib(N);
-    const a = new Float64Array(N), bw = new Float64Array(N), hs = new Float64Array(N), al = new Float64Array(N);
-    for (let i = 0; i < N; i++) { punktKern(S, F[3 * i], F[3 * i + 1], F[3 * i + 2], 400, true); a[i] = PK.hA; bw[i] = PK.hB; hs[i] = PK.hS; al[i] = PK.ozeanAlterMa; }
-    const r = { a, bw, hs, al, N };
+    const a = new Float64Array(N), bw = new Float64Array(N), hs = new Float64Array(N), al = new Float64Array(N), fk = new Float64Array(N), fs = new Float64Array(N);
+    for (let i = 0; i < N; i++) { punktKern(S, F[3 * i], F[3 * i + 1], F[3 * i + 2], 400, true); a[i] = PK.hA; bw[i] = PK.hB; hs[i] = PK.hS; al[i] = PK.ozeanAlterMa; fk[i] = PK.fK; fs[i] = PK.fS; }
+    const r = { a, bw, hs, al, fk, fs, N };
     if (M.proben.size > 48) M.proben.delete(M.proben.keys().next().value);
     M.proben.set(key, r); return r;
   }
@@ -1992,17 +1992,47 @@
     const fb = plan.koerper.freibordKm, sd = plan.koerper.shelfKm, ziel = (sd + S.meerKm) / (sd + fb);
     let lo = 0, hi = 1; for (let i = 0; i < 40; i++) { const mm = 0.5 * (lo + hi); if (mm * mm * (3 - 2 * mm) < ziel) lo = mm; else hi = mm; }
     S.kuesteF = S.Q + RAMPE0 + (RAMPE1 - RAMPE0) * Math.max(0, Math.min(1, 0.5 * (lo + hi)));
+    S.keilDelta = NaN;
+    if (Number.isFinite(fuellSd)) keilSetzen(S, plan, zeitMa);
     S.meerFertig = true;
     return S;
+  }
+  // DER SCHELF-KEIL (Karte 2 planet.geologie.platten#4): der passive Rand reicht nach dem Rift über die Kante der Kruste (Q) hinaus ins
+  // Meer, Sediment füllt ihn bis zur Wellenbasis — unter dem Meer liegt der Rand höchstens `kanteKm` tief, bis `breiteKm` seewärts der
+  // Krusten-Kante (km aus dem Feld: fS = srM·R), dahinter fällt der Hang mit `hangTan` bis zum alten Boden. Schelfkante im Mittel
+  // 130–133 m (Britannica „shelf break“ 133 m; Ross & Emery, WHOI 1983: 130 m), Breite des Schelfs ≈ 75 km (WHOI, Penn State EARTH 107;
+  // 65–80 km je Quelle), Hang ≈ 4° (3–6°, ungeprüft). Der Keil hebt nur Boden UNTER dem Meer und nie bis an den Spiegel: Land, Küste und das Meer der Zeit
+  // bleiben Bit für Bit (der Spiegel kommt aus dem alten Grund, `planetMeer`). Das Wasser, das der Keil verdrängt, nimmt die Tiefsee:
+  // ihr Boden sinkt um Δ × glatt(2, 4 km Tiefe), Δ so gelöst, dass das Volumen unter dem Spiegel der Proben gleich bleibt (ETOPO1,
+  // 0,5°-Gitter der NOAA, flächen-gewichtet: Schelf 0 … −200 m 5,34 %, 4–5 km 22,6 %, 5–6 km 14,2 % der Erde).
+  const KEIL = Object.freeze({ kanteKm: 0.13, breiteKm: 75, hangTan: Math.tan(4 * PI / 180), tiefAbKm: 2, tiefVollKm: 4 });
+  let KEIL_AKTIV = false;
+  function bodenKeil(S, g, fk, fs, delta) {
+    KEIL_AKTIV = false;
+    const sig = S.sigmaKm;
+    if (!(g < sig) || !(delta === delta)) return g;
+    const gd = g - delta * glatt(KEIL.tiefAbKm, KEIL.tiefVollKm, sig - g), d = (S.Q - fk) * fs - KEIL.breiteKm;
+    const w = sig - KEIL.kanteKm - (d > 0 ? d * KEIL.hangTan : 0);
+    if (w > gd) { KEIL_AKTIV = true; return w; }
+    return gd;
+  }
+  function keilSetzen(S, plan, zeitMa) {
+    const P = hueleProben(plan, klemmZeit(plan, Math.floor(zeitMa / 10) * 10), PROBEN_SPIEGEL), sig = S.sigmaKm, sd = S.schelfSd;
+    const g = new Float64Array(P.N); let w0 = 0;
+    for (let i = 0; i < P.N; i++) { g[i] = bodenGefuellt(P.a[i], P.bw[i], P.hs[i], sd, S.refKm, sig); if (g[i] < sig) w0 += sig - g[i]; }
+    const vol = (dl) => { let v = 0; for (let i = 0; i < P.N; i++) { const h = bodenKeil(S, g[i], P.fk[i], P.fs[i], dl); if (h < sig) v += sig - h; } return v; };
+    let lo = 0, hi = 3;
+    for (let it = 0; it < 50; it++) { const m = 0.5 * (lo + hi); if (vol(m) < w0) lo = m; else hi = m; }
+    S.keilDelta = 0.5 * (lo + hi);
   }
 
   function punktSchreiben(S, aus) {
     const o = aus || {};
-    const hKm = bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm) - S.sigmaKm;
+    const hKm = bodenKeil(S, bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm), PK.fK, PK.fS, S.keilDelta) - S.sigmaKm;
     o.hoeheKm = hKm; o.hoeheM = hKm * 1000; o.kont = PK.kont;
     // der Schelf ist Rand-Kruste UNTER dem Meer der Zeit — trockene Rand-Kruste ist Küstenebene, sie trägt die Klasse des Kontinents
     // (bis hier hieß 59–74 % der Rand-Kruste „Schelf“ und lag über dem Meer: an der Heimat 797 m)
-    o.kruste = PK.kruste === KRUSTE.schelf && hKm >= 0 ? KRUSTE.kontinent : PK.kruste; o.scholle = PK.scholle; o.platte = PK.platte; o.nachbar = PK.nachbar;
+    o.kruste = KEIL_AKTIV ? (hKm >= -KEIL.kanteKm - 1e-9 ? KRUSTE.schelf : KRUSTE.hang) : PK.kruste === KRUSTE.schelf && hKm >= 0 ? KRUSTE.kontinent : PK.kruste; o.scholle = PK.scholle; o.platte = PK.platte; o.nachbar = PK.nachbar;
     o.randArt = PK.randArt; o.randAbstandKm = PK.randAbstandKm; o.randRateCmA = PK.randRateCmA; o.ozeanAlterMa = PK.ozeanAlterMa;
     o.orogenStaerke = PK.orogenStaerke; o.orogenAlterMa = PK.orogenAlterMa; o.orogenAktiv = PK.orogenAktiv; o.vulkanArt = PK.vulkanArt; o.vulkanAbstandKm = PK.vulkanAbstandKm;
     o.vulkanAlterMa = PK.vulkanAlterMa; o.vulkanId = PK.vulkanId; o.vulkanAktiv = PK.vulkanAktiv;
@@ -2012,7 +2042,7 @@
   function planetPunktR(S, x, y, z, fussKm, aus) {
     pruefScheibe(S);
     punktKern(S, x, y, z, fussKm, false);
-    const h = bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm) - S.sigmaKm;
+    const h = bodenKeil(S, bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm), PK.fK, PK.fS, S.keilDelta) - S.sigmaKm;
     if (aus) punktSchreiben(S, aus);
     return h * 1000;
   }
@@ -2025,7 +2055,7 @@
   }
   const _r3 = new Float64Array(3);
   function planetPunkt(S, breite, laenge, fussKm, aus) { planetRichtung(breite, laenge, _r3); return planetPunktR(S, _r3[0], _r3[1], _r3[2], fussKm, aus); }
-  function planetHuelle(S, x, y, z) { pruefScheibe(S); punktKern(S, x, y, z, 400, true); return bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm) - S.sigmaKm; }
+  function planetHuelle(S, x, y, z) { pruefScheibe(S); punktKern(S, x, y, z, 400, true); return bodenKeil(S, bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm), PK.fK, PK.fS, S.keilDelta) - S.sigmaKm; }
 
   // ── Vulkane: Abtastung der Kappe im Takt der Kegel, eindeutig je Kegel-Id ──────────────────────────────
   function planetVulkane(S, breite, laenge, radiusKm, aus) {
@@ -3723,22 +3753,45 @@
   // Je Ma-Block eine Zahl der Umpolungen und ihre Lagen aus der Saat — dieselbe Zeit, dieselbe Polarität in jedem Leser.
   // DER STREIFEN IM GESTEIN: der Boden des Ozeans erstarrt am Rücken und friert die Polarität seines Alters ein (Vine & Matthews 1963);
   // `planetStreifenProbe` fliegt quer über n Rücken der Scheibe (Normale aus dem Alter, die Achse am jüngsten Boden) und vergleicht die
-  // Polarität links und rechts der Achse je halben km bis 80 km. Die Flanken eines Rückens spreizen nicht gleich schnell (asymmetrisch
-  // bis ≈ 1,4 : 1, Müller et al. 2008): die rechte Flanke wird gegen die linke um den Faktor gestreckt (1/1,4 … 1,4), der am besten
-  // deckt — symmetrisch heißt, ≥ 90 % der Strecke tragen dieselbe Polarität.
-  const UMPOL = Object.freeze({ jeMa: 4.5, flugKm: 80, schrittKm: 0.5, symmetrischAb: 0.9, streckung: 1.4, achseMaxMa: 2 });
+  // Polarität links und rechts der Achse je halben km bis 80 km. Gespiegelt wird die FOLGE der Streifen, nie ihre Breite: jeder Streifen
+  // ist ein Chron (die Zahl der Umpolungen zwischen heute und seinem Alter), die Folge links gegen die Folge rechts bis zum ältesten
+  // Chron, den beide Flanken erreichen — symmetrisch heißt, ≥ 90 % der Streifen stehen beidseits in derselben Reihenfolge (die längste
+  // gemeinsame Folge). Gezählt werden die Chrone, die der Flug AUFLÖST: ein Streifen ist auf beiden Flanken mindestens zwei Schritte
+  // breit (Dauer × Rate der langsameren Flanke ≥ 2 × `schrittKm`, die Abtastung nach Nyquist) — schmalere fallen je nach Lage des
+  // Rasters auf einer Flanke aus oder nicht (am ultra-langsamen Rücken, 80 km ≈ 29 Ma, ist der mittlere Chron 0,6 km breit, gleich
+  // dem Schritt), und Cande & Kent 1992 führen Ereignisse unter 30 ka nur als Kryptochron (die „tiny wiggles“). Die BREITE darf ungleich sein: langsame
+  // Rücken bauen eine Flanke bis 30–35 % schneller (Searle et al. 2019, MAR 13°20'N: ≈ 30 % nach Chron 2; Hosford 2001, MAR und SWIR
+  // über 25 Ma: 35 %), global bis 1,4 : 1 (Müller et al. 2008) — die zweite Zahl des Flugs, `breitenAsym` = Weg der breiten ÷ Weg der
+  // schmalen Flanke bis zum selben Alter − 1, im Band 0 … `breitenBand` 0,40.
+  const UMPOL = Object.freeze({ jeMa: 4.5, flugKm: 80, schrittKm: 0.5, symmetrischAb: 0.9, breitenBand: 0.4, achseMaxMa: 2 });
   function umpolBlock(plan, i) {
     const n = kraterPoisson(UMPOL.jeMa, planetZufall(plan.k, 150, i, 0)), t = [];
     for (let j = 0; j < n; j++) t.push(i + planetZufall(plan.k, 151 + j, i, 0));
     return t;
   }
-  function planetPolaritaet(plan, zeitMa) {
+  // die Zahl der Umpolungen zwischen heute und der Zeit (der Chron des Alters −zeitMa; gerade = normal)
+  function umpolZahl(plan, zeitMa) {
     if (!Number.isFinite(zeitMa)) throw new Error('planetPolaritaet: die Zeit ist keine Zahl');
     const a = Math.min(0, zeitMa), b = Math.max(0, zeitMa);
     let n = 0;
     for (let i = Math.floor(a); i < Math.ceil(b); i++)
       for (const t of umpolBlock(plan, i)) if (t > a && t <= b) n++;
-    return n % 2 ? -1 : 1;
+    return n;
+  }
+  function planetPolaritaet(plan, zeitMa) { return umpolZahl(plan, zeitMa) % 2 ? -1 : 1; }
+  // die Alter der Umpolungen (Ma, aufsteigend) von heute bis zum Alter aMax: der Chron k reicht von der k-ten zur (k+1)-ten
+  function umpolAlter(plan, aMax) {
+    const t = [];
+    for (let i = -1; i >= Math.floor(-aMax); i--) for (const q of umpolBlock(plan, i)) if (q > -aMax && q <= 0) t.push(-q);
+    return t.sort((u, v) => u - v);
+  }
+  // die Folge der Chrone einer Flanke (je Schritt der Chron des Alters, gleiche Nachbarn zu einem Streifen), nur die aufgelösten
+  function chronFolge(K, los) { const f = []; for (const k of K) if (los(k) && k !== f[f.length - 1]) f.push(k); return f; }
+  // die längste gemeinsame Folge zweier Streifen-Folgen
+  function gemeinsameFolge(a, b) {
+    let v = new Array(b.length + 1).fill(0);
+    for (let i = 1; i <= a.length; i++) { const w = [0]; for (let j = 1; j <= b.length; j++) w[j] = a[i - 1] === b[j - 1] ? v[j - 1] + 1 : Math.max(v[j], w[j - 1]); v = w; }
+    return v[b.length];
   }
   // der Punkt im Abstand d (km) in Peilung th (rad, von Nord über Ost) auf der Kugel vom Radius R
   function versetzt(breite, laenge, th, dKm, R) {
@@ -3770,26 +3823,24 @@
       ax = (jung[0][0] + jung[jung.length - 1][0]) / 2;
       // die Achse liegt IM Fenster: ein jüngster Boden am Rand (±40 km) ist kein gekreuzter Rücken, der Flug fand keine Achse
       if (!(aMin <= U.achseMaxMa) || !(jung[0][0] > -40 && jung[jung.length - 1][0] < 40)) continue;
-      const c = versetzt(br, la, th, ax, R), L = [], Rr = [];
+      const c = versetzt(br, la, th, ax, R), KL = [], KR = [], AL = [], AR = [];
       for (let d = U.schrittKm; d <= U.flugKm; d += U.schrittKm) {
         const pr = versetzt(c[0], c[1], th, d, R), pl = versetzt(c[0], c[1], th + PI, d, R), ar = alter(pr[0], pr[1]), al = alter(pl[0], pl[1]);
         if (!(ar >= 0 && al >= 0)) break;
-        Rr.push(planetPolaritaet(plan, -ar)); L.push(planetPolaritaet(plan, -al));
+        AR.push(ar); AL.push(al); KR.push(umpolZahl(plan, -ar)); KL.push(umpolZahl(plan, -al));
       }
-      const alle = L.length;
-      let gleichBest = 0, wechsel = 0;
-      for (let i = 1; i < alle; i++) if (L[i] !== L[i - 1]) wechsel++;
-      for (let st = 1 / U.streckung; st <= U.streckung + 1e-9; st *= 1.02) {
-        let gl = 0, n = 0;
-        for (let i = 0; i < alle; i++) { const j = Math.floor((i + 0.5) * st); if (j >= alle) break; n++; if (L[i] === Rr[j]) gl++; }
-        if (n >= alle / U.streckung - 1 && gl / n > gleichBest) gleichBest = gl / n;
-      }
-      const gleich = gleichBest * alle;
-      if (alle >= 40) fl.push({ breite: c[0], laenge: c[1], peilung: th, km: alle * U.schrittKm, streifen: wechsel + 1, symmetrie: gleich / alle });
+      const alle = KL.length;
+      if (alle < 40) continue;
+      // die Folge bis zum ältesten Chron beider Flanken; die Breite: der Weg jeder Flanke bis zum ältesten Alter, das beide erreichen
+      const aMax = Math.min(Math.max(...AL), Math.max(...AR)), weg = (A) => A.findIndex((a) => a >= aMax) + 1, wL = weg(AL), wR = weg(AR);
+      const kMax = Math.min(Math.max(...KL), Math.max(...KR)), T = umpolAlter(plan, aMax), rate = (Math.min(wL, wR) * U.schrittKm) / aMax;
+      const los = (k) => k < kMax && k < T.length && (T[k] - (k ? T[k - 1] : 0)) * rate >= 2 * U.schrittKm, fL = chronFolge(KL, los), fR = chronFolge(KR, los);
+      fl.push({ breite: c[0], laenge: c[1], peilung: th, km: alle * U.schrittKm, streifen: fL.length,
+        symmetrie: fL.length + fR.length ? gemeinsameFolge(fL, fR) / Math.max(fL.length, fR.length) : NaN, breitenAsym: Math.max(wL, wR) / Math.min(wL, wR) - 1 });
     }
-    const sym = fl.filter((f) => f.symmetrie >= U.symmetrischAb).length, m = fl.map((f) => f.symmetrie).sort((u, v) => u - v);
-    // die Saat: spiegelsymmetrisch, wenn der mittlere ihrer Flüge (Median) ≥ 90 % deckt
-    return { fluege: fl.length, symmetrisch: sym, symMedian: m.length ? m[(m.length - 1) >> 1] : NaN, streifenMittel: fl.length ? fl.reduce((u, f) => u + f.streifen, 0) / fl.length : NaN, fl };
+    const sym = fl.filter((f) => f.symmetrie >= U.symmetrischAb).length, med = (k) => { const m = fl.map((f) => f[k]).sort((u, v) => u - v); return m.length ? m[(m.length - 1) >> 1] : NaN; };
+    // die Saat: spiegelsymmetrisch, wenn der mittlere ihrer Flüge (Median) ≥ 90 % der Streifen in derselben Folge trägt
+    return { fluege: fl.length, symmetrisch: sym, symMedian: med('symmetrie'), breitenAsymMedian: med('breitenAsym'), streifenMittel: fl.length ? fl.reduce((u, f) => u + f.streifen, 0) / fl.length : NaN, fl };
   }
   // DIE KÜSTE DER ZEIT (Karte 2 planet.zeit.klimageschichte#1–#2): das Meer der Zeit steht um `versatzErdM` (Eis der Bahn + Treibhaus,
   // planetOrt `meer.versatzErdM`) über dem der Scheibe; die Wasserlinie wandert längs des mittleren Hangs zwischen Ort und Küste

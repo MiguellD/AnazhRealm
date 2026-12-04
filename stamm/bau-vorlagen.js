@@ -84,6 +84,31 @@ class AnazhRealm_bau_vorlagen {
             const G = globalThis.__fachwerkCore.normGestalt(name);
             return { parts: G.parts, huelle: G.huelle, gesetzbuch: { kern: "fachwerk", art: "ausstattung" } };
         };
+        // DER LEIB IN TEILEN (der Flieger des Gleiters, der Segler des Floßes — EIN Maß): Kopf, Rumpf, Oberarm, Unterarm nach vorn,
+        // Schenkel und Unterschenkel aus der Körperhöhe K (Drillis & Contini 1966: Knie 0,285 · Hüfte 0,530 · Ellbogen 0,630 ·
+        // Schulter 0,818 · Scheitel 1,0 K); `sitzt`: auf dem Boden, die Beine nach vorn gestreckt, Rumpf, Arme und Kopf von der
+        // Hüfte an. Jedes Teil trägt `leib` (die Polare zählt es nicht; seine Masse und sein Widerstand stehen beim Werk).
+        // Ursprung: unter der Mitte der Schultern auf der Sohle (stehend) bzw. auf dem Boden unter dem Gesäß (sitzend).
+        const leibTeile = (Kh, [x, y, z], sitzt) => {
+            const T = [];
+            const [rock, hose, haut] = [0x3a3530, 0x2e2b28, 0xd2a07a];
+            const box = (f, s, p) => T.push({ shape: "box", material: "leder", color: f, leib: true, size: { x: s[0], y: s[1], z: s[2] }, position: { x: x + p[0], y: y + p[1], z: z + p[2] } }); // prettier-ignore
+            const yH = sitzt ? 0.07 : 0.53 * Kh;
+            const [yS, yA] = [yH + (0.818 - 0.53) * Kh, yH + (0.63 - 0.53) * Kh];
+            T.push({ shape: "sphere", material: "leder", color: haut, leib: true, size: { x: 0.22, y: 0.22, z: 0.22 }, position: { x, y: y + yH + 0.47 * Kh - 0.11, z } }); // prettier-ignore
+            box(rock, [0.24, yS - yH, 0.38], [0, (yS + yH) / 2, 0]);
+            for (const sz of [1, -1]) {
+                box(rock, [0.09, yS - yA, 0.09], [0, (yS + yA) / 2, sz * 0.24]); // der Oberarm
+                box(rock, [0.3, 0.08, 0.08], [0.1, yA + 0.06, sz * 0.27]); // der Unterarm nach vorn
+                if (sitzt)
+                    box(hose, [0.53 * Kh, 0.15, 0.15], [0.265 * Kh, 0.075, sz * 0.1]); // das gestreckte Bein
+                else {
+                    box(hose, [0.16, yH - 0.285 * Kh, 0.16], [0, (yH + 0.285 * Kh) / 2, sz * 0.1]); // der Schenkel
+                    box(hose, [0.13, 0.285 * Kh, 0.13], [0, (0.285 * Kh) / 2, sz * 0.1]); // der Unterschenkel
+                }
+            }
+            return T;
+        };
         // DAS FLOSS UNTER SEGEL (mensch.fahrzeug.medium#3): das Gestör der Flößer (fachwerk `normGestalt("floss")`) mit dem Rigg
         // der Jangada, des Floßes, das gegen den Wind kreuzt — ein Mast, ein Dreieck-Segel am Mast mit Baum (das Tuch und den Baum
         // zeichnet und dreht der Löser um den Mast, `_segelZeigen`: das Segel schwingt mit dem Bug durch den Wind), ein Schwert
@@ -122,6 +147,9 @@ class AnazhRealm_bau_vorlagen {
             const flaeche = 0.5 * R.baum * (yK - yT);
             masse += flaeche * R.tuchKg;
             const tiefe = -unten; // das Schwert unter dem Boden der Stämme
+            // DER SEGLER sitzt am Heck an der Pinne des Steuer-Riemens, hinter dem Ende des Baums (`leibTeile`, 1,75 m); seine Masse
+            // trägt der Sprung an Bord (FREI.segel.seglerKg, `_seglerLos`)
+            T.push(...leibTeile(1.75, [heck + 0.15, R.deck, 0], true));
             return {
                 parts: G.parts.concat(T),
                 huelle: Object.assign({}, G.huelle, { masse: G.huelle.masse + masse }),
@@ -143,101 +171,136 @@ class AnazhRealm_bau_vorlagen {
                 gesetzbuch: G.gesetzbuch,
             };
         };
-        // DER GLEITER AUS TEILEN (mensch.fahrzeug.form#3): der Normalsegelapparat Lilienthals als Bauplan — 6,7 m Spannweite,
-        // 13,6 m² Fläche, 20 kg (DLR 2016, der Nachbau im Windkanal; der Flieger des Nachbaus 89 kg) —, gebaut aus Latten des
-        // Holz-Baukastens (fachwerk `normteil("latte")`, Holz der Verwendung `gestell`) und der Bespannung: je Flügel-Hälfte
-        // `felder` Felder zwischen Rippen, die Sehne elliptisch über der Spannweite (c₀ so, dass die Felder S ergeben), jede Rippe
-        // und jedes Feld zwei gerade Stücke mit der Wölbung f/c = 1/12 (Lilienthal, Der Vogelflug als Grundlage der Fliegekunst,
-        // 1889), der Holm längs der Spannweite, der Kiel, das Trapez des Fliegers (zwei Steher, die Querstange) und das
-        // Leitwerk (Höhen- und Seitenflosse am Schwanz-Stab). Die Bespannung trägt `fluegel` (die Fläche liest die Polare,
-        // koerper-frei `_flugPolare`), das Leitwerk `leitwerk`; ihre Masse: die Fläche mal FLAECHE_KG (Baumwoll-Shirting
-        // 0,15 kg/m², ANNAHME), als Haut aus der Leder-Zeile (die Stoff-Tafel trägt kein Tuch) mit der Dicke, die dieselbe Masse
-        // gibt. Die Hülle des Lösers: der Kasten Sehne × Trapez-Höhe × Spannweite mit der Masse aller Teile und des Fliegers.
+        // DER GLEITER AUS TEILEN (mensch.fahrzeug.form#3): der Normalsegelapparat Lilienthals (1894) als Bauplan — Spannweite
+        // 6,7 m, Fläche 13,6 m², Länge 5,3 m, leer 20 kg (DLR 2016, der Nachbau im Windkanal DNW-LLF; der Flieger des Nachbaus
+        // 89 kg), die größte Sehne 2,41–2,50 m (Otto-Lilienthal-Museum Anklam: 7,9/8,2 ft), die Wölbung ein Bogen 1 : 12 (NASM
+        // A19060001000). DIE RIPPEN STRAHLEN AUS DER NABE (US-Patent 544 816, 1895: „ribs diverging from a common support“, gespaltene
+        // Weide): je Hälfte `rippen` Rippen (ANNAHME: die Quellen nennen keine Zahl), gleich verteilt über 90° von der Vorderkante
+        // (quer, gerade) bis zur Wurzel-Rippe (längs, die größte Sehne c); ihre Enden liegen auf der Superellipse |q/a|ⁿ + |r/c|ⁿ = 1
+        // (q quer ab der Nabe, r zurück ab der Vorderkante, a die halbe Spannweite ab der Nabe), n so, dass die Felder zwischen den
+        // Rippen genau S tragen. Darüber EIN Tuch (Baumwoll-Köper, FLAECHE_KG 0,15 kg/m² ANNAHME) als gewölbtes Netz `flug.tuch`:
+        // die Sehne an q von der Vorderkante bis zur Superellipse, die Höhe 4 f s ξ(1 − ξ) — jede Rippe zwei gerade Stücke Latte
+        // unter derselben Fläche. Das Leitwerk: die Höhenflosse ein Fächer über 180°, die Seitenflosse über 90° (Radius `leitR`,
+        // ANNAHME) am Schwanz-Stab, das Ende der Höhenflosse L hinter der Vorderkante. Die Mitte bleibt offen: dort hängt der Flieger
+        // mit den Unterarmen auf den Armlatten des Gestells zwischen den Wurzel-Rippen. Das Tuch zeichnet der Löser (koerper-frei
+        // `_segelZeigen`), die Polare liest seine Fläche (`_flugPolare`). Die Hülle des Lösers: der Kasten Wurzel-Sehne × (Hüfte
+        // des Fliegers bis über das Tuch) × Spannweite mit der Masse aller Teile und des Fliegers; das Tuch (yW) knapp über seiner Schulter.
         const gleiterGestalt = () => {
             const N = globalThis.__fachwerkCore.normteil;
-            const holz = globalThis.__schmiedeCore.STOFF_GESETZ.holzWahl("gestell");
-            const G = { b: 6.7, S: 13.6, felder: 6, kiel: 0.15, woelbung: 1 / 12, yW: 1.2, trapez: 1.1, flaecheKg: 0.15, flieger: 89, fliegerCwA: 1.15 * 0.55 }; // prettier-ignore
-            const haut = G.flaecheKg / 860; // die Dicke der Haut aus der Leder-Zeile (ρ 860) mit der Flächenmasse des Tuchs
-            const tuch = 0xd9cfb2;
-            const halb = G.b / 2;
-            const w = (halb - G.kiel) / G.felder;
-            const ell = (z) => Math.sqrt(Math.max(0, 1 - (z / halb) ** 2));
-            let summe = 0;
-            for (let i = 0; i < G.felder; i++) summe += 2 * w * ell(G.kiel + (i + 0.5) * w);
-            const c0 = G.S / summe;
-            const beta = Math.asin(2 * G.woelbung);
-            const T = [];
-            const P = [];
+            // die gespaltene Weide (Salix alba, 0,33–0,56 g/cm³, Wagenführ, Holzatlas 2007) fehlt der Holz-Tafel: die Fichte (405 kg/m³) roh
+            // trägt ihre Dichte und ihr helles Bild
+            const holz = "fichte:roh";
+            const G = { b: 6.7, S: 13.6, c: 2.45, L: 5.3, rippen: 8, nabe: 0.3, woelbung: 1 / 12, koerper: 1.75, yW: 1.45, leitR: 0.9, flaecheKg: 0.15, flieger: 89, fliegerCwA: 1.15 * 0.55 }; // prettier-ignore
+            const [a, c, xV, R] = [G.b / 2 - G.nabe, G.c, G.c / 2, G.rippen];
+            const spitzen = (n) =>
+                Array.from({ length: R }, (_, i) => {
+                    const th = (i / (R - 1)) * (Math.PI / 2);
+                    const [u, v] = [Math.cos(th), Math.sin(th)];
+                    const r = 1 / Math.pow(Math.pow(u / a, n) + Math.pow(v / c, n), 1 / n);
+                    return [r * u, r * v];
+                });
+            const halb = (T) => T.reduce((s, t, i) => (i ? s + 0.5 * Math.abs(T[i - 1][0] * t[1] - T[i - 1][1] * t[0]) : 0), 0); // prettier-ignore
+            let [lo, hi] = [2, 16];
+            for (let k = 0; k < 40; k++) [lo, hi] = halb(spitzen((lo + hi) / 2)) < G.S / 2 ? [(lo + hi) / 2, hi] : [lo, (lo + hi) / 2]; // prettier-ignore
+            const n = (lo + hi) / 2;
+            const T = spitzen(n);
+            const sehne = (q) => c * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, q / a), n)), 1 / n);
+            const hoehe = (q, r) => {
+                const s = sehne(q);
+                const xi = s > 1e-6 ? Math.min(1, r / s) : 1;
+                return G.yW + 4 * G.woelbung * s * xi * (1 - xi);
+            };
+            const teile = [];
             let masse = 0;
-            const latte = (m) => {
-                const t = N("latte", Object.assign({ holz }, m));
-                T.push(t.teil);
+            // eine Latte von P nach Q, flach (die Breite waagrecht: so biegt sie sich in die Wölbung; die Länge längs x des Teils, gedreht
+            // erst um z, dann um y)
+            const stab = (P, Q, b, d) => {
+                const [dx, dy, dz] = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]];
+                const L = Math.hypot(dx, dy, dz);
+                const M = [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2 - d / 2 - 0.004, (P[2] + Q[2]) / 2];
+                const t = N("latte", { holz, L, b, d, achse: "x", quer: "z", pos: M, rot: [0, Math.atan2(-dz, dx), Math.asin(dy / L)] }); // prettier-ignore
+                teile.push(t.teil);
                 masse += t.masse;
             };
-            // ein Stück der gewölbten Sehne c an z: vorn (s = +1) steigt es von der Nase zur Mitte, hinten fällt es zur Kante
-            const stueck = (c, s) => ({ x: (s * c) / 4, y: G.yW + (c / 4) * Math.sin(beta), rz: -s * beta, L: c / 2 });
+            // DAS TUCH: je Hälfte die Nabe, je Rippe K Punkte nach außen; je Feld zwischen zwei Rippen ein Fächer
+            const pos = [];
+            const idx = [];
+            const K = 4;
+            const punkt = (x, y, z) => pos.push(x, y, z) / 3 - 1;
             for (const sz of [1, -1]) {
-                for (let i = 0; i <= G.felder; i++) {
-                    const z = G.kiel + i * w;
-                    const c = c0 * ell(Math.min(z, halb - 0.15));
-                    for (const s of [1, -1]) {
-                        const t = stueck(c, s);
-                        latte({
-                            L: t.L,
-                            b: 0.03,
-                            d: 0.015,
-                            achse: "x",
-                            quer: "y",
-                            pos: [t.x, t.y, sz * z],
-                            rot: [0, 0, t.rz],
-                        });
-                    }
+                const nabe = punkt(xV, G.yW, sz * G.nabe);
+                const reihe = T.map(([q0, r0]) =>
+                    Array.from({ length: K }, (_, k) => {
+                        const [q, r] = [(q0 * (k + 1)) / K, (r0 * (k + 1)) / K];
+                        return punkt(xV - r, hoehe(q, r), sz * (G.nabe + q));
+                    })
+                );
+                for (let i = 0; i + 1 < R; i++) {
+                    const [A, B] = [reihe[i], reihe[i + 1]];
+                    idx.push(nabe, A[0], B[0]);
+                    for (let k = 0; k + 1 < K; k++) idx.push(A[k], A[k + 1], B[k + 1], A[k], B[k + 1], B[k]);
                 }
-                for (let i = 0; i < G.felder; i++) {
-                    const z = G.kiel + (i + 0.5) * w;
-                    const c = c0 * ell(z);
-                    for (const s of [1, -1]) {
-                        const t = stueck(c, s);
-                        P.push({ shape: "box", material: "leder", color: tuch, fluegel: true, size: { x: t.L, y: haut, z: w }, position: { x: t.x, y: t.y + 0.012, z: sz * z }, rotation: { x: 0, y: 0, z: t.rz } }); // prettier-ignore
-                        masse += t.L * w * G.flaecheKg;
-                    }
-                }
-                // der Holm (die Hälfte der Spannweite, unter den Rippen in der Mitte der Sehne) und der Steher des Trapezes
-                latte({ L: halb, b: 0.06, d: 0.03, achse: "z", quer: "y", pos: [0, G.yW - 0.045, (sz * halb) / 2] });
-                latte({
-                    L: G.trapez,
-                    b: 0.03,
-                    d: 0.03,
-                    achse: "y",
-                    quer: "x",
-                    pos: [0.1, G.yW - G.trapez / 2, sz * 0.35],
+                // die Rippen: zwei gerade Stücke je Rippe, die Vorderkante stärker
+                T.forEach(([q0, r0], i) => {
+                    const P = (t) => [xV - r0 * t, hoehe(q0 * t, r0 * t), sz * (G.nabe + q0 * t)];
+                    for (const [t0, t1] of [
+                        [0, 0.5],
+                        [0.5, 1],
+                    ])
+                        stab(P(t0), P(t1), i ? 0.03 : 0.04, i ? 0.015 : 0.025);
                 });
             }
-            latte({ L: c0 * 1.05, b: 0.05, d: 0.03, achse: "x", quer: "y", pos: [0, G.yW - 0.02, 0] }); // der Kiel
-            latte({ L: 0.8, b: 0.03, d: 0.03, achse: "z", quer: "y", pos: [0.1, G.yW - G.trapez, 0] }); // die Querstange
-            latte({ L: 2.2, b: 0.04, d: 0.025, achse: "x", quer: "y", pos: [-c0 / 2 - 1.0, G.yW, 0] }); // der Schwanz-Stab
-            // das Leitwerk: die Höhenflosse (waagrecht, 1,0 × 1,6 m) und die Seitenflosse (senkrecht, 0,9 × 0,8 m) am Ende des Stabs
-            const xL = -c0 / 2 - 1.7;
-            P.push({ shape: "box", material: "leder", color: tuch, leitwerk: true, size: { x: 1.0, y: haut, z: 1.6 }, position: { x: xL, y: G.yW + 0.02, z: 0 } }); // prettier-ignore
-            P.push({ shape: "box", material: "leder", color: tuch, leitwerk: true, size: { x: 0.9, y: 0.8, z: haut }, position: { x: xL, y: G.yW + 0.42, z: 0 } }); // prettier-ignore
-            masse += (1.0 * 1.6 + 0.9 * 0.8) * G.flaecheKg;
-            // DER FLIEGER im Rahmen (seine Masse trägt `G.flieger`): Lilienthal hing mit den Unterarmen im Gestell zwischen den
-            // Stehern, die Beine vorn angewinkelt (er steuerte mit dem Schwerpunkt) — Kopf, Rumpf, Arme, Schenkel, Unterschenkel
-            // (`flieger`: sein Widerstand steht in `flug.lastCwA`, die Polare zählt die Teile nicht)
-            const [rock, hose, haut2] = [0x3a3530, 0x2e2b28, 0xd2a07a];
-            const leib = (c, s, p) => P.push({ shape: "box", material: "leder", color: c, flieger: true, size: { x: s[0], y: s[1], z: s[2] }, position: { x: p[0], y: p[1], z: p[2] } }); // prettier-ignore
-            P.push({ shape: "sphere", material: "leder", color: haut2, flieger: true, size: { x: 0.22, y: 0.22, z: 0.22 }, position: { x: 0.1, y: G.yW - 0.1, z: 0 } }); // prettier-ignore
-            leib(rock, [0.24, 0.6, 0.38], [0.1, G.yW - 0.48, 0]);
-            for (const sz of [1, -1]) {
-                leib(rock, [0.1, 0.1, 0.3], [0.1, G.yW - 0.22, sz * 0.24]); // der Arm im Gestell
-                leib(hose, [0.45, 0.16, 0.16], [0.32, G.yW - 0.8, sz * 0.1]); // der Schenkel vorn
-                leib(hose, [0.14, 0.45, 0.14], [0.52, G.yW - 1.02, sz * 0.1]); // der Unterschenkel
+            const fluegelIdx = idx.length;
+            // DAS LEITWERK: zwei Fächer an der Nabe des Schwanzes, (d) die Richtung der Rippe zum Winkel ψ
+            const xT = xV - G.L + G.leitR;
+            const faecher = (rippen, bogen, d) => {
+                const nabe = punkt(xT, G.yW, 0);
+                const ende = Array.from({ length: rippen }, (_, j) => {
+                    const v = d((j / (rippen - 1)) * bogen);
+                    const P = [xT + G.leitR * v[0], G.yW + G.leitR * v[1], G.leitR * v[2]];
+                    stab([xT, G.yW, 0], P, 0.02, 0.012);
+                    return punkt(...P);
+                });
+                for (let j = 0; j + 1 < rippen; j++) idx.push(nabe, ende[j], ende[j + 1]);
+            };
+            faecher(5, Math.PI, (p) => [-Math.sin(p), 0, Math.cos(p)]); // die Höhenflosse, von links über hinten nach rechts
+            faecher(3, Math.PI / 2, (p) => [-Math.sin(p), Math.cos(p), 0]); // die Seitenflosse, von oben nach hinten
+            // die Masse des Tuchs aus der wahren Fläche aller Felder (S in der Draufsicht liest die Polare aus demselben Netz)
+            let A = 0;
+            for (let i = 0; i < idx.length; i += 3) {
+                const [p, q, r] = [3 * idx[i], 3 * idx[i + 1], 3 * idx[i + 2]];
+                const u = [pos[q] - pos[p], pos[q + 1] - pos[p + 1], pos[q + 2] - pos[p + 2]];
+                const v = [pos[r] - pos[p], pos[r + 1] - pos[p + 1], pos[r + 2] - pos[p + 2]];
+                const k = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+                A += Math.hypot(...k) / 2;
             }
+            masse += A * G.flaecheKg;
+            // DER FLIEGER (seine Masse trägt `G.flieger`, sein Widerstand `flug.lastCwA`, die Polare zählt seine Teile nicht) steht und
+            // hängt aufrecht, die Maße aus der Körperhöhe K (Drillis & Contini 1966: Knie 0,285 · Hüfte 0,530 · Ellbogen 0,630 ·
+            // Schulter 0,818 K): Lilienthal hing mit den Unterarmen auf den Armlatten des Gestells (in Ellbogen-Höhe), der Kopf
+            // zwischen den Wurzel-Rippen über dem Tuch, die Beine frei (er steuerte mit dem Schwerpunkt). Seine Sohle ist der Boden des
+            // Plans; die Hülle des Lösers beginnt an seiner Hüfte (STARTPLATZ.hueftM): wo er steht und läuft, trägt er sie dort.
+            const Kh = G.koerper;
+            const [yA, yH] = [0.63 * Kh, AnazhRealm.STARTPLATZ.hueftM];
+            // DAS GESTELL: die Armlatten längs, die Steher zur Nabe, die Querlatte hinten, der Schwanz-Stab
+            for (const sz of [1, -1]) {
+                stab([0.55, yA, sz * 0.27], [-0.4, yA, sz * 0.27], 0.04, 0.03);
+                stab([0.1, yA, sz * 0.27], [0.1, G.yW, sz * G.nabe], 0.03, 0.03);
+                stab([xV, G.yW, sz * G.nabe], [xV - c, hoehe(0, c), sz * G.nabe], 0.04, 0.025); // die Wurzel-Rippe am Gestell
+            }
+            stab([-0.4, yA, 0.27], [-0.4, yA, -0.27], 0.03, 0.03);
+            stab([-0.4, yA, 0], [xT, G.yW, 0], 0.04, 0.025);
+            teile.push(...leibTeile(Kh, [0.1, 0, 0], false));
             const leer = masse;
             return {
-                parts: T.concat(P),
-                huelle: { shape: "box", material: "holz", size: { x: c0, y: G.yW + 0.1, z: G.b }, position: { x: 0, y: (G.yW + 0.1) / 2, z: 0 }, masse: leer + G.flieger, leer }, // prettier-ignore
-                flug: { woelbung: G.woelbung, last: G.flieger, lastCwA: G.fliegerCwA },
+                parts: teile,
+                huelle: { shape: "box", material: "holz", size: { x: c, y: G.yW + 0.1 - yH, z: G.b }, position: { x: 0, y: (G.yW + 0.1 + yH) / 2, z: 0 }, masse: leer + G.flieger, leer }, // prettier-ignore
+                flug: {
+                    woelbung: G.woelbung,
+                    last: G.flieger,
+                    lastCwA: G.fliegerCwA,
+                    tuch: { pos, idx, fluegelIdx, farbe: 0xd9cfb2, bug: [0.1, yA, 0] },
+                },
                 gesetzbuch: { kern: "fachwerk", art: "ausstattung" },
             };
         };
@@ -1912,6 +1975,45 @@ class AnazhRealm_bau_vorlagen {
         return defaults;
     }
 
+    // DIE TAFELN DES ZUSTANDS (form 4.12.: ein heißer Tausch dieses Buchs spielte die alte Bauplan-Tafel weiter — sie entstand nur im
+    // Konstruktor, dirigent-kern.js, und kein Tausch leitete sie neu ab; der Macher sah byte-alt): Materialien, Werkzeuge und
+    // Baupläne aus ihren Default-Büchern, in dieser Ordnung (die Teile der Baupläne lösen ihre Material-Namen auf). EINE Ableitung für
+    // den Konstruktor und jeden Tausch (stammTausch fährt sie neu, wenn sich eine ihrer Quellen änderte): was die vorige Ableitung als
+    // Default trug, trägt nun die neue (ein Name, den sie nicht mehr kennt, fällt); was ein Spieler oder ein Stand hinzufügte, bleibt.
+    // Danach die Folgen der Tafeln: die Starter-Werkzeuge im Inventar (auch alter Stände), Material und Kette jedes Default-Teils
+    // (`_teileGrund`; eine Art, die am ersten Leser wächst, legt ihre Teile dort selbst so an). → je Tafel die Zahl der Defaults
+    _zustandTafeln() {
+        const st = this.state;
+        const vorig = this._tafelDefaults || (this._tafelDefaults = {});
+        const zahl = {};
+        for (const [feld, quelle] of [
+            ["materials", "_defaultMaterials"],
+            ["tools", "_defaultTools"],
+            ["blueprints", "_defaultBlueprints"],
+        ]) {
+            const neu = this[quelle]();
+            const t = st[feld] && typeof st[feld] === "object" ? st[feld] : (st[feld] = {});
+            for (const k of vorig[feld] || []) if (!Object.prototype.hasOwnProperty.call(neu, k)) delete t[k];
+            for (const k of Object.keys(neu))
+                Object.defineProperty(t, k, { ...Object.getOwnPropertyDescriptor(neu, k), configurable: true });
+            vorig[feld] = Object.keys(neu);
+            zahl[feld] = vorig[feld].length;
+        }
+        // Werkzeuge mit Präzisions-Caps: Starter-Tools besitzt der Spieler ab Init, ein neues Starter-Werkzeug reicht die Ableitung
+        // jedem Inventar nach (sonst könnte der Spieler es nie anwenden); eigene kämen via applyOp, nie aus dem DSL-Generator-Pool
+        const p = st.player;
+        if (p && !p.tools)
+            p.tools = Object.values(st.tools)
+                .filter((t) => t.isStarter)
+                .map((t) => t.name);
+        else if (p)
+            for (const t of Object.values(st.tools)) if (t.isStarter && !p.tools.includes(t.name)) p.tools.push(t.name);
+        for (const k of vorig.blueprints) {
+            const d = st.blueprints[k] && Object.getOwnPropertyDescriptor(st.blueprints[k], "parts");
+            if (d && !d.get) this._teileGrund(d.value);
+        }
+        return zahl;
+    }
     // ### Materialien als Tag-Profile ###
     // 6 Built-ins von weich-organisch (leder, holz) über mineralisch (stein, eisen, bronze) bis kristallin
     // (quarz); mehr via DSL-Op `define_material`. Tag-Werte 0..1 = Potenzial; die Aktivierung je Form

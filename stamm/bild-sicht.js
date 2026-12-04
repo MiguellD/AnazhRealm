@@ -2555,7 +2555,18 @@ class AnazhRealm_bild_sicht {
         const augeY = this._fernAugeY();
         this._fernAuftrag(
             "feld",
-            { punkte, ax: ankerX, az: ankerZ, azN: P.az, hr, naht: rMin, saison, praesenz, augeY },
+            {
+                punkte,
+                ax: ankerX,
+                az: ankerZ,
+                azN: P.az,
+                hr,
+                naht: rMin,
+                saison,
+                praesenz,
+                augeY,
+                brennweite: AnazhRealm._brennweite(this._schirm().hoehe),
+            },
             [punkte.buffer]
         )
             .then((antwort) => {

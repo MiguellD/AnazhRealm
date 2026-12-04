@@ -3224,8 +3224,9 @@
                     else karte.set(key, [i]);
                 }
         };
-        const platte = (cx, cz, c, sn, ex, ez, y, frei, b) => {
+        const platte = (cx, cz, c, sn, ex, ez, y, frei, b, acker) => {
             const p = { platte: !frei, frei, cx, cz, c, s: sn, ex, ez, y: frei ? NaN : y, b: b > 0 ? b : ERDBAU.boeschung };
+            if (acker) p.acker = true; // die Bank der Terrasse ist Acker, kein Bau-Grund des Orts (der Wirt `_ortFrei`)
             splats.push(p);
             const hx = Math.abs(ex * c) + Math.abs(ez * sn);
             const hz = Math.abs(ex * sn) + Math.abs(ez * c);
@@ -3283,7 +3284,7 @@
                 // DIE EIGENE BÖSCHUNG (flur erdbau S3): eine Platte darf die Neigung ihres Kegels tragen (`boeschung`, tan) — die Bank
                 // der Terrasse ihre Böschung aus Erde 0,75 : 1 (FAO); ohne sie gilt die des Geländes (ERDBAU.boeschung)
                 if (p.boeschung != null && !(p.boeschung > 0)) throw new Error("gelaende-core: Erdbau-Splat " + i + " mit Böschung ohne Zahl");
-                platte(p.cx, p.cz, Math.cos(p.phi), Math.sin(p.phi), p.ex, p.ez, p.y, art === "frei", p.boeschung);
+                platte(p.cx, p.cz, Math.cos(p.phi), Math.sin(p.phi), p.ex, p.ez, p.y, art === "frei", p.boeschung, p.acker === true);
             } else {
                 const dx = p.x1 - p.x0;
                 const dz = p.z1 - p.z0;
@@ -4006,6 +4007,12 @@
     function ortCtx(L, wasserAt) {
         return {
             hoeheAt: (x, z) => hoehe(L, x, z, true),
+            // DIE LAGE VOR JEDEM ORT (die Flur, mensch.nahrung.flur S2 · gate:settlement O): der Grund ohne Erdbau (`hoeheGrund`, wie
+            // das Raster der Trasse) und sein Meer — die Flur ist eine Funktion von Saat und Gesetz. Bis hier las sie `hoeheAt` und
+            // das Welt-Wasser: der Erdbau früherer Orte und das Urteil `ortNass` des Fadens legten in der Welt andere Äcker als im
+            // Studio (O Akt: 159 gegen 123, O Auto-Dorf: 109 gegen 131). Das nasse Feld in der Welt wirft der Maler (`_ackerLiegt`).
+            grundAt: (x, z) => hoeheGrund(L, x, z, true),
+            grundNass: (x, z) => hoeheGrund(L, x, z, true) < L.waterLevel,
             wasserAt: typeof wasserAt === "function" ? wasserAt : (x, z) => hoehe(L, x, z, true) < L.waterLevel,
             // DIE FLIESSRICHTUNG AM ORT (bruecke-quert): der Lauf des EINEN Fluss-Netzes (`flussAm`: flowX/flowZ, centerness,
             // breite; null jenseits jeder Krone und ohne Hydrosphäre der Lage) — das Brücken-Etikett des Plans liest, ob seine

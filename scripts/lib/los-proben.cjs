@@ -314,14 +314,20 @@ function huelleProben(FC, check, { kernText, golden, taeter = false }) {
 const WURF_FAELLE = [{ seed: 7, nH: 30 }, { seed: 15, nH: 24 }];
 const [WURF_DELTAS, WURF_WANDER] = [[-0.05, 0.01], 0.5];
 const LOS_HAKEN = ["var L = dorfLayout(p, ext.slice(von, bis), ", "var L = dorfLayout(p, (globalThis.__losStoer || function (e) { return e; })(ext.slice(von, bis), von), "]; // prettier-ignore
+// Der Täter trifft beide Würfel des Loses: den des Plans (Scheunen-Stand, Zeiger-Wahl) und den Wurf seines Orts im Setzer (`amOrt`,
+// seit f80870ec „Setzer würfelt je Ort“ statt `const wurf=losWurf(i);` in tryPlace — bis hier zielte der zweite Täter auf die
+// gestrichene Zeile und griff 0×, der Selbsttest war rot ohne Maß): die Basis des Orts zieht aus dem EINEN Strom `rnd`
 const WURF_TAETER = [
     ["const g=plan.houses[i], wurf=losWurf(i);", "const g=plan.houses[i], wurf=rnd;"],
-    ["    const wurf=losWurf(i);", "    const wurf=rnd;"],
+    ["let h=(ortWurfBasis[i]??=(samenOrt('los-ort:'+i)()*4294967296)>>>0)", "let h=((rnd()*4294967296)>>>0)"],
 ];
 // der Fall des engen Loses: seit den vier Rollen des Grund-Satzes (haus-stoff-1 Kopf 2: Schule, Schenke, Gärtnerei, Mühle) legt sich 7/30
 // ohne enges Los neu, die Mutante fand dort 0 — an 10/30 4 (das Gesetz dort 0)
 const WURF_ENG_FAELLE = [{ seed: 10, nH: 30 }];
 const WURF_ENG_TAETER = [["if(stadt&&cu.eng+ENG_FUGE<=2*exH) return null;", "if(stadt&&cu.eng<=2*exH) return null;"]];
+// der Zeuge seit f80870ec (Setzer würfelt je Ort): 15/24 legt sich ohne Fuge an der Kante neu, die Snap-Mutante fand dort 0 (vakuös) —
+// an 27/24 das Gesetz 0, die Mutante 1 (gesucht über Same 1–40 × 24/30, /d/omen/mess/a-tmp/snap-zeuge.cjs)
+const WURF_SNAP_FAELLE = [{ seed: 27, nH: 24 }];
 const WURF_SNAP_TAETER = [["const zug=(Math.abs(lx)-soll)/2*Math.min(1,(1.8-fuge)/0.3), s2=Math.sign(lx);", "const zug=(Math.abs(lx)-soll)/2, s2=Math.sign(lx);"]];
 // je Fall und Los: die anderen Häuser, die anders stehen, beim Namen (Same#n)
 function wurfAnders(K, faelle = WURF_FAELLE) {
@@ -365,8 +371,8 @@ function wurfProben(check, { kernText, taeter = false }) {
         check(`Selbst-Test Würfel je Los: die Breite eines anderen Loses ohne Fuge (eng) fällt beim Los (${WURF_ENG_FAELLE.map((dp) => dp.seed + "/" + dp.nH).join(", ")})`, !!vE && vE.length > 0, mE.fehlt || `${vE.length} — ${vE.slice(0, 2).join(" · ")}`);
         // der Snap der Reihe mit der harten Kante bei 1,8 m (vor w28-bau-rezept-tuer): 5 cm Front rücken den Nachbarn um 0,86 m
         const mS = kernMutante(kernText, [LOS_HAKEN, ...WURF_SNAP_TAETER]);
-        const vS = mS.text ? wurfAnders(kernAusText(mS.text, "wurf-snap")) : null;
-        check(`Selbst-Test Würfel je Los: der Snap der Reihe mit harter Kante fällt beim Los (${n})`, !!vS && vS.length > 0, mS.fehlt || `${vS.length} — ${vS.slice(0, 2).join(" · ")}`);
+        const vS = mS.text ? wurfAnders(kernAusText(mS.text, "wurf-snap"), WURF_SNAP_FAELLE) : null;
+        check(`Selbst-Test Würfel je Los: der Snap der Reihe mit harter Kante fällt beim Los (${WURF_SNAP_FAELLE.map((dp) => dp.seed + "/" + dp.nH).join(", ")})`, !!vS && vS.length > 0, mS.fehlt || `${vS.length} — ${vS.slice(0, 2).join(" · ")}`);
     }
     console.log(`  Würfel je Los${taeter ? " (Täter)" : ""}: ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }

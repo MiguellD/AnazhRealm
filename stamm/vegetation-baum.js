@@ -1798,8 +1798,15 @@ class AnazhRealm_vegetation_baum {
     // trägt. Der Wagen fährt und das gezeichnete Wasser folgt dem Laden der Chunks: beide urteilen nur über das Setzen
     // (`_naturWand`); das Wasser des Gesetzes trägt schon der Dart (`planForestCell`). Leser: `_naturWand` und das Wald-Gesetz
     // des Solitärs (`_forestStehtFrei`), dessen Antwort `_ortGestaltSame` am Stand der Grundrisse merkt.
+    // DER GRUND DES PLANS (flur K11a): das Haus, das der Plan des Orts trägt, aber noch nicht steht, hält seinen Grund schon —
+    // der EINE Grundriss-Leser des Erdbaus (gelaende-core `erdbauGrund`: der Körper-Satz jedes Hauses aus `ortPlan`, der Leser
+    // der Nah-Wiese). Bis hier kannte die Wand nur gesetzte Häuser: solange der Zug des Orts sein Haus nicht gehoben hatte,
+    // ließ sie jeden Wurf in seinem Grund durch (24 von 24 Orten, 11 018 von 11 018 Würfen des Walds), und der Baum wartete
+    // auf die Räumung des kommenden Hauses.
     _ortWand(name, position, opts) {
-        return this._imGrundriss(position.x, position.z, 0.8, this._naturKrone(name, opts));
+        const g = this._imGrundriss(position.x, position.z, 0.8, this._naturKrone(name, opts));
+        if (g) return g;
+        return globalThis.__gelaendeCore.erdbauGrund(this._erdbauLage(), position.x, position.z, 0.8) ? "haus" : false;
     }
 
     // Liegt (x, z) in der Hülle eines Studio-Wagens (+ `rand`, der Stamm; eine Krone darf über das Dach)? Ein Wagen ist Bau,
