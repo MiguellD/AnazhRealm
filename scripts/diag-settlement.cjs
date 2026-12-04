@@ -1244,9 +1244,11 @@ function technikUrteil(T, check) {
 // Plan des Gangs (je 10 min) liegt zu ≥ 0,8 im nächsten (die Jahresringe), der Gang in Takten ist der Gang am Stück. Aus
 // Bewohnern: ohne Wohlstand (wohl → 0) und ohne Leute wächst nichts, nach dreimal gesehener Gewalt langsamer.
 const WACHS_S = 3 * 3600;
+// das Weltjahr am Standard-Tag in s der Welt-Uhr (der Wirt reicht es aus `_kalender`: stamm/daten.js 60 min ÷ `jahreJeTag` 1,5)
+const WELTJAHR_S = 2400;
 function wachstumsGang(FC, o = {}, TC = studioKern("tetrapoda-core.js", "__tetrapodaCore")) {
     const [F, wf, W] = [TC.FURCHT_GESETZ, o.wachstum || FC.wachstum, { je: [], ringe: [], stueck: 0, halten: [] }];
-    const lauf = (C, Z, ak = [], t = WACHS_S) => wf(C, Z, ak, t, (a) => TC.furchtErinnert(a, F), F.fluchtJeFurcht);
+    const lauf = (C, Z, ak = [], t = WACHS_S) => wf(C, Z, ak, t, (a) => TC.furchtErinnert(a, F), F.fluchtJeFurcht, WELTJAHR_S);
     for (const [seed, nH] of o.orte || [[1], [2], [3], [5, 24], [7, 24], [11, 96]]) {
         const ort = (jahr) => FC.exportSettlement({ seed, nH, epoche: "mittelalter", jahr });
         const [x0, Z0] = ((x) => [x, { jahr: x.jahr + x.spanne, kraft: 0, uhr: 0 }])(ort());

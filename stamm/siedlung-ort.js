@@ -4783,8 +4783,9 @@ class AnazhRealm_siedlung_ort {
         if (c && c.ort && !E[c.ort] && um(c.x, c.z, reich(S, q.plan.slots.length))) return q.cellKey;
         return null;
     }
-    // DAS GEDÄCHTNIS DES WACHSTUMS (siedlung.K4 Staffel 2): ein Ort mit Chronik beginnt im Jahr seines Plans, ohne Kraft, zur Uhr
-    // der Welt; ohne Chronik (keine Zeitachse) wächst er nicht
+    // DAS GEDÄCHTNIS DES WACHSTUMS (siedlung.K4 Staffel 2): ein Ort mit Chronik beginnt im Jahr seines Plans — dem Schnitt seiner
+    // Epoche (der Export trägt ihn als jahr + spanne, fachwerk `wachstum`: die Ankunft) —, ohne Jahre über ihm, zur Uhr der Welt;
+    // ohne Chronik (keine Zeitachse) wächst er nicht
     _ortWachsAnfang(plan) {
         return plan && plan.chronik
             ? { jahr: plan.jahr + plan.spanne, kraft: 0, uhr: this.state.spielZeit }
@@ -4810,11 +4811,15 @@ class AnazhRealm_siedlung_ort {
         const [st, tS] = [this.state, AnazhRealm.SIEDLUNG_WACHS.taktS];
         const takt = Math.floor(st.spielZeit / tS);
         if (takt === this._ortWachsTakt) return false;
-        const [cells, FC, FG] = [
+        const [cells, FC, FG, K] = [
             (st.worldMeta || {}).settlementCells || {},
             globalThis.__fachwerkCore,
             AnazhRealm._furchtGesetz(),
+            this._kalender(),
         ];
+        // DAS WELTJAHR DES KALENDERS in s der Welt-Uhr (`jahrK` Kalender-Zeit je Jahr im Gang des Tags, tagS ÷ normS): in ihm geht
+        // die Chronik des Orts (fachwerk `WACHSTUM.jahreJeWeltjahr`, die Brücke) — kein zweiter Kalender
+        const jahrS = (K.jahrK * K.tagS) / K.normS;
         for (const k in cells) {
             const c = cells[k];
             const alt =
@@ -4828,7 +4833,15 @@ class AnazhRealm_siedlung_ort {
             const [qx, qz, nah] = this._ortAmSchirm(k, c.x, c.z, this._siedlungMehrM(c.nH), p);
             if ((qx - p.x) ** 2 + (qz - p.z) ** 2 > nah * nah) continue;
             const furcht = (a) => FG.furchtErinnert(a, FG.F);
-            const Z = FC.wachstum(alt.chronik, c.wachs, c.akten || [], st.spielZeit, furcht, FG.F.fluchtJeFurcht);
+            const Z = FC.wachstum(
+                alt.chronik,
+                c.wachs,
+                c.akten || [],
+                st.spielZeit,
+                furcht,
+                FG.F.fluchtJeFurcht,
+                jahrS
+            );
             c.wachs = { jahr: Z.jahr, kraft: Z.kraft, uhr: Z.uhr };
             if (Z.jahr === alt.jahr + alt.spanne) continue;
             this._ortWachsFlug = this._ortWaechst(k, c, alt)
@@ -4864,7 +4877,9 @@ class AnazhRealm_siedlung_ort {
             }
             this._ortAusstattungFaellt(a, weg, neu);
         };
+        const vorher = grund ? [] : alt.slots.map((s) => s.obb).filter(Boolean);
         if (!(await this._ortNeuPlanen(c.ort, plan, vorTausch))) return false;
+        if (vorher.length) this._ortUeberdeckung(k, c, vorher, alt);
         if (JSON.stringify(alt.mauer || null) !== mauer) this._stlMauerNeu(alt);
         const so = { key: k, autonomous: !!c.autonomous };
         const gang = this._dorfErlebnis(alt, { x: alt.ort.x, z: alt.ort.z }, so);
@@ -4885,6 +4900,26 @@ class AnazhRealm_siedlung_ort {
             "INFO"
         );
         return true;
+    }
+    // WAS STAND, BLEIBT STEHEN (mensch.zeit.palimpsest S2, das Wort der Station: „Überdeckung je Slot ≥ 0,9 über 1320 → 1935 im
+    // echten Spiel“): wächst der Ort `k` (`_ortWaechst`), der Anteil der 3 × 3 Punkte (Ecken, Kanten-Mitten, Mitte) jedes Grundrisses
+    // vor dem Wachstum (`vorher`, die OBB seiner Slots), die ein Grundriss des Plans danach trägt — dasselbe Maß wie die Jahresringe
+    // (gate:settlement Teil J), hier am Ort, der in der Welt wächst
+    _ortUeberdeckung(k, c, vorher, plan) {
+        const FC = globalThis.__fachwerkCore;
+        const neu = plan.slots.map((s) => s.obb).filter(Boolean);
+        let [traegt, alle] = [0, 0];
+        for (const o of vorher) {
+            const [co, si] = [Math.cos(o.phi), Math.sin(o.phi)];
+            for (const u of [-1, 0, 1])
+                for (const v of [-1, 0, 1]) {
+                    const [lx, lz] = [u * o.ex, v * o.ez];
+                    const [x, z] = [o.cx + lx * co + lz * si, o.cz - lx * si + lz * co]; // lokal → Welt, R(φ) wie fachwerk `distPunktOBB`
+                    alle++;
+                    if (neu.some((t) => FC.distPunktOBB(x, z, t) < 1e-6)) traegt++;
+                }
+        }
+        this._sprosse("mensch.zeit.palimpsest", 2, [{ wort: "ueberdeckung_slot", wert: traegt / alle, richtung: "≥", soll: 0.9, einheit: "zahl" }], k, { jahr: c.wachs && c.wachs.jahr, slots: [vorher.length, neu.length] }); // prettier-ignore
     }
     // DIE MAUER WÄCHST MIT (siedlung.K4 Staffel 2, `_ortWaechst`): wechselt die Mauer des Plans `plan` mit seinem Jahr (der Ring
     // des Schnitts wächst mit der Stadt, nach MAUER_BIS fällt er), fallen ihre Stücke aus dem Satz der Einfriedung

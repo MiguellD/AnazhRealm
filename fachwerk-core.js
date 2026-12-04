@@ -6865,28 +6865,46 @@
         }
         return a;
     }
-    // ── DAS WACHSTUM (siedlung.K4 Staffel 2): der Ort wächst in Spielzeit aus seinen Bewohnern. Je Sekunde der Welt-Uhr gründet
-    // jeder Bewohner eines stehenden Loses `kraftJeS` × den Wohlstand seines Hauses (`wohl` des Plans) an Kraft, geteilt durch
-    // die Furcht des Orts: die Erinnerung seiner Akten (die Gewalt, die seine Bewohner sahen) nach dem EINEN Furcht-Gesetz
-    // (tetrapoda `furchtErinnert`, der Wirt reicht es als `furcht`), um `jeFurcht` je Einheit — derselbe Faktor, um den sie
-    // den Raum vor dem Spieler weitet (`fluchtJeFurcht`). Das nächste Los der Chronik (die Lose seines Gründungsjahrs) steht,
-    // wenn die Kraft seine Leute trägt: der Ort springt in sein Jahr, nach dem letzten in die Gegenwart (bis zu ihr die
-    // Ersatzbauten). Ohne Bewohner oder ohne Wohlstand (wohl → 0) wächst nichts, in Furcht langsamer — ein Zeitplan, der
-    // Häuser setzt, wäre kein Wachstum. Die Größe wächst mit den Leuten (Verdopplung ≈ 21 min Welt-Uhr bei Wohlstand 1).
-    // C = die Chronik des Exports (`chronik`: gr0, ende, je Los jahre · leute · wohl), Z = {jahr, kraft, uhr} (uhr: die Welt-Uhr
-    // `spielZeit` in s), akten = [{t, type}] nach t, t = jetzt. Rein und deterministisch: dieselben Akten, dieselbe Uhr, derselbe Ort.
-    var WACHSTUM = { kraftJeS: 1 / 1800, aktenMax: 16 };
-    function wachstum(C, Z, akten, t, furcht, jeFurcht) {
+    // ── DAS WACHSTUM (siedlung.K4 Staffel 2): der Ort wächst in Spielzeit aus seinen Bewohnern, längs SEINER Chronik. DIE
+    // BRÜCKE VOM WELTJAHR IN DIE CHRONIK (`jahreJeWeltjahr`): je Weltjahr des Kalenders (der Wirt reicht seine Länge `jahrS` in s
+    // der Welt-Uhr aus `_kalender`, am Standard-Tag 2 400 s — am langen Tag wächst der Ort mit dem Jahr, nie mit der Wanduhr)
+    // gehen so viele Jahre seiner Chronik, mal den Wohlstand seiner Leute (`wohl` des Plans, das Mittel über die Leute der
+    // stehenden Lose) und geteilt durch seine Furcht: die Erinnerung seiner Akten (die Gewalt, die seine Bewohner sahen) nach dem
+    // EINEN Furcht-Gesetz (tetrapoda `furchtErinnert`, der Wirt reicht es als `furcht`), um `jeFurcht` je Einheit — derselbe
+    // Faktor, um den sie den Raum vor dem Spieler weitet (`fluchtJeFurcht`). BEI DER ANKUNFT steht der Ort am Schnitt seiner
+    // Epoche (die Legende der Zelle; dort misst das Rang-Gesetz seine Größe, `gestaltFuer`), von da an läuft seine Chronik: das
+    // nächste Los (die Lose seines Gründungsjahrs) steht, wenn sie sein Jahr erreicht, nach dem letzten springt er in die
+    // Gegenwart (bis zu ihr die Ersatzbauten). Ohne Leute oder ohne Wohlstand (wohl → 0) wächst nichts, in Furcht langsamer — ein
+    // Zeitplan, der Häuser setzt, wäre kein Wachstum. 150: der längste Weg einer Chronik (der Schnitt des Mittelalters ≈ 1400 bis
+    // zur Gegenwart ≈ 2030, 630 Jahre) läuft bei Wohlstand 1 in 4,2 Weltjahren (2,8 h Welt-Uhr, im Versprechen der Staffel 2),
+    // ein Spieltag (1,5 Weltjahre) trägt ≈ 225 Jahre. Bis hier gründete je s der WELT-UHR jeder Bewohner 1/1800 an Kraft: die
+    // Chronik lief am Kalender vorbei und je Ort im Tempo seiner eigenen Leute (Same 6: 1394 → 1684 in 600 s, ≈ 1 160 Jahre je
+    // Weltjahr). DAS BAND der Chronik (nicht der Brücke): Großstädte des Hochmittelalters wuchsen 0,12–0,85 % im Jahr (Chandler
+    // 1987: Paris 20 000 · 110 000 · 228 000 in 1000 · 1200 · 1300, London 15 000 · 40 000 · 45 000), Europa 0,11 % (Urlanis
+    // 1941: 56,4 → 78,7 Mio. 1000 → 1300); Same 6 liegt darin (18 → 31 Lose 1394 → 1904: 0,11 %). Die Kopplung der Profis:
+    // Banished altert seine Bürger um 5 Jahre je Spieljahr — ein fester Faktor am Kalender des Spiels, nie an der Wanduhr.
+    // C = die Chronik des Exports (`chronik`: gr0, ende, je Los jahre · leute · wohl), Z = {jahr, kraft, uhr} (jahr: der Schnitt,
+    // kraft: die Jahre der Chronik über ihm, uhr: die Welt-Uhr `spielZeit` in s), akten = [{t, type}] nach t, t = jetzt, jahrS =
+    // die s der Welt-Uhr je Weltjahr. Rein und deterministisch: dieselben Akten, dieselbe Uhr, derselbe Ort.
+    var WACHSTUM = { jahreJeWeltjahr: 150, aktenMax: 16 };
+    function wachstum(C, Z, akten, t, furcht, jeFurcht, jahrS) {
+        if (!(jahrS > 0)) throw new Error("wachstum: kein Weltjahr (jahrS " + jahrS + ") — der Wirt reicht die Länge seines Jahrs aus dem Kalender"); // prettier-ignore
         var jahr = Z.jahr,
-            kraft = Z.kraft || 0,
+            h = Z.jahr + (Z.kraft || 0),
             a0 = Z.uhr;
         var n = C.jahre.length,
             m = 0,
-            rate = 0;
-        while (m < n && C.jahre[m] <= jahr) rate += C.leute[m] * C.wohl[m++];
+            L = 0,
+            LW = 0;
+        for (; m < n && C.jahre[m] <= jahr; m++) (L += C.leute[m]), (LW += C.leute[m] * C.wohl[m]);
         var ak = (akten || []).filter(function (a) {
             return a && a.t <= t;
         });
+        // der Gang der Chronik je s der Welt-Uhr: die Brücke × der Wohlstand seiner Leute × ihre Furcht `w` — ohne Leute oder ohne
+        // Wohlstand steht er (die Scheune folgt ihrem Hof)
+        var gang = function (w) {
+            return L > 0 ? (WACHSTUM.jahreJeWeltjahr * (LW / L) * w) / jahrS : 0;
+        };
         // die Grenzen gleichen Wohls: jede Akte nach der letzten Rechnung, dann jetzt
         var grenzen = ak
             .filter(function (a) {
@@ -6904,25 +6922,18 @@
                 })
             );
             var w = 1 / (1 + Math.max(0, f) * jeFurcht);
-            while (m < n) {
-                var R = rate * WACHSTUM.kraftJeS * w;
-                if (!(R > 0)) break; // ohne Kraft gründet niemand, auch kein Los ohne Leute (die Scheune folgt ihrem Hof)
-                var e = m,
-                    kost = 0;
-                while (e < n && C.jahre[e] === C.jahre[m]) kost += C.leute[e++];
-                if (kost > kraft) {
-                    if (a0 + (kost - kraft) / R > g) break;
-                    a0 += (kost - kraft) / R;
-                    kraft = kost;
-                }
-                kraft -= kost;
-                for (; m < e; m++) rate += C.leute[m] * C.wohl[m];
-                jahr = m < n ? C.jahre[m - 1] : C.ende;
+            while (m < n && gang(w) > 0) {
+                var y = C.jahre[m];
+                if (a0 + Math.max(0, y - h) / gang(w) > g) break;
+                a0 += Math.max(0, y - h) / gang(w);
+                h = y;
+                for (; m < n && C.jahre[m] === y; m++) (L += C.leute[m]), (LW += C.leute[m] * C.wohl[m]);
+                jahr = m < n ? y : C.ende;
             }
-            if (m < n) kraft += rate * WACHSTUM.kraftJeS * w * Math.max(0, g - a0);
+            if (m < n) h += gang(w) * Math.max(0, g - a0);
             a0 = g;
         }
-        return { jahr: jahr, kraft: m < n ? kraft : 0, uhr: Math.max(Z.uhr, t), lose: m };
+        return { jahr: jahr, kraft: m < n ? Math.max(0, h - jahr) : 0, uhr: Math.max(Z.uhr, t), lose: m };
     }
     // ════════════ DIE STADT-GRAMMATIK (siedlung, die Breite) ════════════
     // Stadt → Viertel (Rolle aus Lage) → Parzelle am Straßen-Gewebe → Bau-Typ aus (Viertel-Rolle × Kultur × Epoche) → Gegenstände
