@@ -57,9 +57,13 @@
         },
     };
 
-    // ── Die vier Gattungen (byte-treu Lab Z.62): fuenf allometrische Dials je Art ──
+    // ── Die Gattungen (die vier byte-treu Lab Z.62): fuenf allometrische Dials je Art ──
+    // DAS REH UND DAS WILDSCHWEIN (leben.tiere.arten S1, „≈ 10 Leib-Typen“): das Reh traegt die Dials des Hirschs, das Schwein die
+    // des Baeren (die Gestalt mischt artGestalt auf deer bzw. bear); die Groesse folgt der Masse (H ∝ m^⅓) vom Hirsch 2,8 aus — DJV,
+    // Wildbretaufkommen 2015/16 (Handbuch 2017), kg je Stueck: Rotwild 65, Rehwild 12,5, Schwarzwild 41 → 2,8 × (12,5/65)^⅓ = 1,62,
+    // 2,8 × (41/65)^⅓ = 2,40 (der Widerrist ~0,64 bzw. ~0,83 m im MASSSTAB)
     // prettier-ignore
-    var GATTUNGEN = {wolf:{size:2.4,neck:0.263,leg:0.22,diet:1.0,build:0.42},fox:{size:1.5,neck:0.290,leg:0.22,diet:1.0,build:0.22},bear:{size:3.2,neck:0.180,leg:0.20,diet:0.5,build:0.70},deer:{size:2.8,neck:0.330,leg:0.28,diet:0.0,build:0.28}};
+    var GATTUNGEN = {wolf:{size:2.4,neck:0.263,leg:0.22,diet:1.0,build:0.42},fox:{size:1.5,neck:0.290,leg:0.22,diet:1.0,build:0.22},bear:{size:3.2,neck:0.180,leg:0.20,diet:0.5,build:0.70},deer:{size:2.8,neck:0.330,leg:0.28,diet:0.0,build:0.28},reh:{size:1.62,neck:0.330,leg:0.28,diet:0.0,build:0.28},wildschwein:{size:2.40,neck:0.180,leg:0.20,diet:0.5,build:0.70}};
     // ── Die Stand-Pose (byte-treu Lab Z.96; das CPG-Kopplungsnetz Z.80 fiel mit dem Pass-Netz, Tiere H3) ──
     // prettier-ignore
     var STAND_POSE = [[0.02,-0.03,0.05,0.02],[0.02,-0.03,0.05,0.02],[-0.02,0.02,0.05,-0.02],[-0.02,0.02,0.05,-0.02]];
@@ -369,7 +373,7 @@
     // ═══════════════════════════════════════════════════════════════════════
     var PRESETS = (function () {
         var out = {};
-        var labels = { wolf: "Wolf", fox: "Fuchs", bear: "Baer", deer: "Hirsch" };
+        var labels = { wolf: "Wolf", fox: "Fuchs", bear: "Baer", deer: "Hirsch", reh: "Reh", wildschwein: "Wildschwein" };
         for (var id in GATTUNGEN) {
             if (!Object.prototype.hasOwnProperty.call(GATTUNGEN, id)) continue;
             out[id] = {
@@ -2096,7 +2100,9 @@
         riss: Object.freeze({ chaos: 1.6, sorrow: 1.6 }),
         ortGewicht: 1,
         ortRadiusZellen: 1.5,
-        fluchtDistanzM: Object.freeze({ deer: 120, wolf: 106, bear: 55, fox: 40 }),
+        // Reh 140 m (Obleser et al. 2019, Lynx n.s. 50:87–96, S. 92: bejagt, Mittel der Flucht-Distanz), Wildschwein 93 m
+        // (Wielgus et al. 2024, Ecol. Solut. Evid. 5(2):e12331: Boehmerwald, Mensch zu Fuss)
+        fluchtDistanzM: Object.freeze({ deer: 120, wolf: 106, bear: 55, fox: 40, reh: 140, wildschwein: 93 }),
         naeherungMS: 0.5,
     });
     // e = die Emotions-Achsen {chaos, sorrow, peace, joy, …}, NAT = VERHALTEN.furcht. Liefert die Bedrohung (negativ = beruhigt).
@@ -2191,6 +2197,11 @@
     // doi 10.1007/s10980-016-0368-8, NO-Karpaten), der Fuchs ist ein Waldrandbewohner, der „tagsueber im Wald Deckung findet“
     // (Wildpark Eekholt, Rotfuchs) — halb, sein Revier ist der Saum. Bis hier trug der Wald nur den Wolf (0,35): an einem
     // Waldort stand das naechste Tier 126 m fern, der Spielgang an Wald, Saum und Hang sah drei bis vier Arten.
+    // DAS REH UND DAS WILDSCHWEIN (leben.tiere.arten S1): das Reh steht wie das Rotwild in Wald, Saum und Feldflur, das Schwein
+    // im Wald, am Saum und an der Suhle des Flusses. Ihre Haeufigkeit: das Verhaeltnis aus DJV 2015/16 (Wildbretaufkommen,
+    // Handbuch 2017: Rohaufkommen t ÷ kg je Stueck, ohne Fallwild — Rehwild 12 330 ÷ 12,5 = 986 000, Schwarzwild 23 909 ÷ 41 =
+    // 583 000 Stueck; Strecke als Stellvertreter des Bestands), Summe = Gewicht Rotwild (1) ist Setzung des Massstabs: 0,602 ·
+    // 0,356. Das Rotwild (deer 1) traegt den Gau und bleibt. Offen: nach derselben Strecke laege der Fuchs bei ~6 Rotwild.
     var LEBENSRAUM_GESETZ = Object.freeze({
         flussM: 40,
         hangTan: 0.36,
@@ -2201,8 +2212,10 @@
             fox: Object.freeze({ waldrand: 1, wiese: 0.5, wald: 0.5 }),
             wolf: Object.freeze({ wald: 1 }),
             bear: Object.freeze({ fluss: 1, hang: 1, wald: 1 }),
+            reh: Object.freeze({ wiese: 1, waldrand: 1, wald: 1 }),
+            wildschwein: Object.freeze({ wald: 1, waldrand: 1, fluss: 1 }),
         }),
-        haeufigkeit: Object.freeze({ deer: 1, fox: 0.4, wolf: 0.35, bear: 0.25 }),
+        haeufigkeit: Object.freeze({ deer: 1, fox: 0.4, wolf: 0.35, bear: 0.25, reh: 0.602, wildschwein: 0.356 }),
     });
     // flussRandM = der Abstand zum Rand des naechsten Flusses (m, Infinity ohne), hangTan = der Hang (tan), sd = die
     // Bestandsdichte (0..1). Liefert "fluss" · "hang" · "wald" · "waldrand" · "wiese".
@@ -2318,6 +2331,8 @@
             bear: Object.freeze({ ruhen: 0.45, nahrung: 0.4, ruheTaktS: 360, aktiv: Object.freeze(["tag", "daemmerung"]) }),
             wolf: Object.freeze({ ruhen: 0.6, nahrung: 0, ruheTaktS: 360, aktiv: Object.freeze(["nacht", "daemmerung"]) }),
             fox: Object.freeze({ ruhen: 0.6, nahrung: 0, ruheTaktS: 360, aktiv: Object.freeze(["nacht"]) }),
+            // das Reh, ein Wiederkaeuer wie das Rotwild, aest in seinem Budget (das Schwein traegt noch keine Zeile: es zieht)
+            reh: Object.freeze({ ruhen: 0.4, nahrung: 0.5, ruheTaktS: 360, aktiv: Object.freeze(["daemmerung"]) }),
         }),
     });
     // sonneSin = die Hoehe der Sonne (sin), nachtSin = VERHALTEN.stimmung.schwellen.nachtSin. Liefert die Lichtphase.

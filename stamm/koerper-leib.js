@@ -4015,6 +4015,8 @@ AnazhRealm.TETRAPODA_SOUL_MAP = Object.freeze({
     wolf: "wolf",
     fuchs: "fox",
     baer: "bear",
+    reh: "reh",
+    wildschwein: "wildschwein",
 });
 // TETRAPODA_DIAL_MAP — Dial→Archetyp-Zuordnung (axis = base + mul·dial, auf das deer-Paar geeicht:
 // bei Lab-Startwerten fallen die Archetyp-Werte fast byte-gleich): neck→neckFrac · leg→legFrac
