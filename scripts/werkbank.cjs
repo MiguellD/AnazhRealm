@@ -5607,10 +5607,14 @@ async function schubBefehl(was, gegen) {
     for (const g of o.griff || []) console.log(`  GRIFF: ${g} — kein Schloss; sprich mit ihm, bevor einer den anderen überschreibt`);
     for (const z of n ? sprossenWechsel(v.sprossen || [], n.sprossen || []) : []) if (leitern.has(z.replace(/^SPROSSE (\S+) S\d+:.*$/, "$1")) || /: GRÜN → ROT/.test(z)) console.log("  " + z); // prettier-ignore
     const gesetz = n ? urteilGesetz(n.sprossen || [], leitern) : [];
-    for (const g of gesetz) console.log(`  GESETZ ${g.id} ${g.urteil}${g.wort ? ": " + g.wort : ""}`);
     // DAS URTEIL AM RUFER (fluss 4): dasselbe `schubUrteil` wie in der Tür, aus den zwei Stimmen der Antwort — auch eine Werkbank vor
     // ihrem Neustart (sie hielt an jeder neuen Bruch-Zeile) hält dann nur, was MIT diesem Kopf neu rot wurde oder schlechter
     const u = n ? schubUrteil(v, n, new Set(diffLeitern)) : { eigen: o.rot || [], fremd: [] };
+    // EIN VERMERK HEISST NIE ROT (Meister 4.12. 22:06: der Schub f48bd8ad von „flur“ urteilte GRÜN und hielt doch — die Zeile „GESETZ
+    // mensch.nahrung.erdbau S3 ROT“ einer Sprosse, die vorher schon rot stand und mit dem Kopf BESSER wurde, lief durch die
+    // Urteils-Wache, Exit 1): hält der Schub nicht, nennt die Gesetz-Zeile ein stehendes Rot „steht rot“ — das Urteil sagt allein `u`
+    const haelt = !!(o.fehler || u.eigen.length || o.rueckRot);
+    for (const g of gesetz) console.log(`  GESETZ ${g.id} ${!haelt && g.urteil === "ROT" ? "steht rot (hält nicht)" : g.urteil}${g.wort ? ": " + g.wort : ""}`); // prettier-ignore
     for (const z of [...new Set([...(o.fremd || []), ...u.fremd])]) console.log(`  FREMD (hält nicht): ${z}`);
     if (leitern.size && !gesetz.length) console.log(`  GESETZ: ${[...leitern].join(", ")} sprach in dieser Welt nicht (kein Fall an ihrem Ort)`);
     if (o.fehler || u.eigen.length || o.rueckRot) {
