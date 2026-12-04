@@ -4770,6 +4770,10 @@ async function fahreSitzung(gruppen0, ctx, melde) {
 // /bild: die Werkbank bricht ein Bild an der Frist des Rufers nicht ab — am 4.12. 00:21 hielt das Bild von mensch.bau.innen#3 (die
 // Probe tot an ihrer Frist, 64 s) die Tür der 4851 über 6 min, jede Probe danach stand an ihrem Deckel; ein Auge urteilt hier nicht
 const GAST_RIEGEL = /^\/(stop|reload|tausch|methode|umstellen|bild)\b/;
+// DIE SOLO-WELT (`--welt-solo`, Koordinator 4.12. 01:27): die stehende Welt gehört dem Lauf allein (gleicher Same, gleicher Kopf wie die
+// frische Sitzung — die zweite Lesung als unabhängige Welt). Kein Gast: die Probe stellt ihren Messort selbst (/umstellen läuft durch,
+// ein fehlender Messort wird VOR dem Deckel gestellt), Zeit und Wetter darf sie setzen; was die Welt verlässt oder neu lädt, bleibt verriegelt
+const SOLO_WECHSEL = /processChatCommand\(\s*["'`]\s*neue welt|switchToWorld\(|deleteWorld\(|location\.reload|importWorldBeside\(|_weltWechsel\(|_weltBeitritt\(/;
 const GAST_WECHSEL = /processChatCommand\(\s*["'`]\s*neue welt|switchToWorld\(|deleteWorld\(|location\.reload|importWorldBeside\(|_weltWechsel\(|_weltBeitritt\(|_setWeather\(|__wetterSetzen\(|\.timeOfDay\s*=(?!=)|\.season\s*=(?!=)|\.perfTargetMs\s*=(?!=)/;
 // der Blick auf die stehende Welt (EIN /eval): die Seite, der Spieler, der Adapter der Seite (dieselbe Frage wie scripts/lib/software-gpu.cjs)
 const WELT_BLICK = "/* __punkteWeltBlick */ const s = r.state, p = s.playerMesh && s.playerMesh.position; let adapter = null; " +
@@ -4871,13 +4875,15 @@ async function fahreStehend(gruppen, ctx, melde) {
     // 3 DIE GAST-TÜR auf seite + 20000 (dort sucht die Probe ihre Werkbank) und das Log der Karte (K.adapter, die Wand GPU)
     const log = path.join(dir, "welt.log");
     fs.writeFileSync(log, "[linse-gpu] " + blick.adapter + "\n");
+    const solo = !!ctx.stehend.solo;
     let ortJetzt = null; // der Messort, an dem die Welt für die laufende Probe steht (die Tür antwortet sein /umstellen)
     const riegel = (weg, q) => {
         if (weg === "/umstellen" && ortJetzt && q && q.ort === ortJetzt)
             return { ort: ortJetzt, sicht: q.sicht || null, takte: 0, chunks: null, anlauf: "stehend (Gast-Tür: die Welt steht am Ort, kein Umstellen)" };
+        if (solo && weg === "/umstellen") return null;
         if (GAST_RIEGEL.test(weg)) return { fehler: "Gast-Regel: " + weg + (q && q.ort ? " " + q.ort : "") + " an der stehenden Welt :" + W + " — die Probe gehört in die frische Sitzung" };
         const code = q && typeof q.code === "string" ? q.code : "";
-        const m = code && GAST_WECHSEL.exec(code);
+        const m = code && (solo ? SOLO_WECHSEL : GAST_WECHSEL).exec(code);
         if (m) return { fehler: "Gast-Regel: /eval mit „" + m[0] + "“ an der stehenden Welt :" + W + " — die Probe gehört in die frische Sitzung" };
         return null;
     };
@@ -4905,7 +4911,16 @@ async function fahreStehend(gruppen, ctx, melde) {
             : stellungVon(g) ? "misst die Dauer einer frischen Welt (stellung " + stellungVon(g) + "), gehört in die frische Sitzung"
                 : istZeit(g) ? "urteilt Zeit — der Preis gehört in die frische Sitzung" : null;
         const ort = probeOrt(g[0]);
-        const o = !nein && ort ? ortDerWelt(baum, ort, blick.spieler) : null;
+        let o = !nein && ort ? ortDerWelt(baum, ort, blick.spieler) : null;
+        // SOLO: der fehlende Messort wird VOR dem Deckel gestellt (wie die frische Sitzung), danach steht der Spieler neu
+        if (solo && o && !o.steht && /^Messort /.test(o.grund || "")) {
+            const tu = Date.now();
+            const u = await rufFrist(W, "/umstellen", { ort, sicht: "ego" }, 900000).catch((e) => ({ fehler: String((e && e.message) || e) }));
+            const nb = await rufFrist(W, "/eval", { code: WELT_BLICK }, 60000).catch(() => null);
+            if (nb && nb.ergebnis && nb.ergebnis.spieler) blick.spieler = nb.ergebnis.spieler;
+            o = u && !u.fehler ? ortDerWelt(baum, ort, blick.spieler) : { steht: false, grund: "SOLO: /umstellen " + ort + " " + String((u && u.fehler) || "ohne Antwort").slice(0, 160) };
+            console.log("  WELT SOLO: Messort " + ort + " gestellt in " + Math.round((Date.now() - tu) / 1000) + " s" + (o.steht ? "" : " — " + o.grund));
+        }
         // die Tür vor JEDER Probe neu gelesen: ein Tausch mitten im Lauf trifft die Leitern danach; schweigt sie jetzt, urteilt keine
         const un = b.ungebucht && !nein && !(o && !o.steht) ? ungebuchtVon(await rufFrist(W, "/akt", {}, 10000).catch(() => null)) : b.ungebucht;
         const trifft = b.ungebucht && un ? tauschTrifft(un, g) : [];
@@ -4930,7 +4945,7 @@ async function fahreStehend(gruppen, ctx, melde) {
         const s = +((Date.now() - tp) / 1000).toFixed(1);
         kopf.proben++;
         kopf.probenS.push({ probe: id, s });
-        const welt = { zeile: "stehende Welt, Port " + W + ", Kopf " + ctx.sha.slice(0, 8) + ", Gerät " + ctx.geraet, stehend: true, port: W, seite: blick.seite, kopf: ctx.sha, geraet: ctx.geraet, baum, sauber: !!b.sauber, ...(b.anders ? { anders: b.anders } : {}), ort: ort || null, ...(ort ? { ortM: o.m } : {}), spieler: blick.spieler, tausch: b.ungebucht ? (un.length ? "ungebucht, von der Leiter nicht gelesen: " + un.map(tauschText).join(" · ") : "kein ungebuchter Tausch") : kopf.stehend.tausch };
+        const welt = { zeile: "stehende Welt" + (solo ? " (solo)" : "") + ", Port " + W + ", Kopf " + ctx.sha.slice(0, 8) + ", Gerät " + ctx.geraet, stehend: true, ...(solo ? { solo: true } : {}), port: W, seite: blick.seite, kopf: ctx.sha, geraet: ctx.geraet, baum, sauber: !!b.sauber, ...(b.anders ? { anders: b.anders } : {}), ort: ort || null, ...(ort ? { ortM: o.m } : {}), spieler: blick.spieler, tausch: b.ungebucht ? (un.length ? "ungebucht, von der Leiter nicht gelesen: " + un.map(tauschText).join(" · ") : "kein ungebuchter Tausch") : kopf.stehend.tausch };
         // EIN ABGEWIESENER RUF IST EIN ABBRUCH (Koordinator 4.12.): wies die Gast-Tür in dieser Probe einen Ruf ab, trägt kein Urteil der
         // Probe — es entstand ohne den Ruf (die zweite GTX: kosmos.systeme#2 GRÜN, obwohl „.timeOfDay =“ und /umstellen wiese abgewiesen
         // waren; ein leeres GRÜN). Jedes Urteil der Gruppe steht OFFEN beim Namen der Gast-Regel, GRÜN wie ROT
@@ -5383,7 +5398,7 @@ async function run(opt) {
     if (!opt.sha) throw new Error("--sha fehlt");
     if (!GERAETE.includes(opt.geraet)) throw new Error("--geraet radeon|gtx|headless");
     // DIE STEHENDE WELT (fahreStehend): kein Zeuge der Fremd-Last, keine Ruhe, kein Spiel-Baum der Maschine — die Welt und ihr Baum stehen
-    const stehend = opt.welt ? { port: Number(opt.welt), baum: opt.weltBaum ? path.resolve(String(opt.weltBaum)) : null } : null;
+    const stehend = opt.welt ? { port: Number(opt.welt), baum: opt.weltBaum ? path.resolve(String(opt.weltBaum)) : null, solo: !!opt.weltSolo } : null;
     if (stehend) {
         if (!(stehend.port > 0 && stehend.port < 65536 && Number.isInteger(stehend.port))) throw new Error("--welt " + opt.welt + ": der Werkbank-Port der stehenden Welt");
         if (!stehend.baum || !fs.existsSync(path.join(stehend.baum, ".git"))) throw new Error("--welt-baum <pfad>: der Baum der stehenden Welt (git), aus dem ihre Seite liefert");
@@ -10815,7 +10830,7 @@ if (require.main === module) {
         else if (verb === "richter-welt") process.exitCode = richterWeltCli(o);
         else if (verb === "referenz") process.exitCode = await referenzCli(o);
         else {
-            console.log("Verben: run --sha <sha> --geraet radeon|gtx|headless [--nur id,id] [--offen] [--eich] [--trocken] [--bahnen 3] [--port-basis 7700] [--farm <name>] [--welt <port> --welt-baum <pfad>] · richter-welt --a <akte> --b <akte> · gruppen --geraet <g> [--nur id,id] · scheiben --sha <sha> --geraet headless [--jobs 12] [--offen|--nur …] · vereine --sha <voll> --geraet headless --farm <name> --teile <dir> [--scheiben <json>] [--beginn <s>] · beruehrt --basis <sha> --kopf <sha> [--json] · buchen --kopf <sha> [--trocken] · liste [--kopf <sha>] · eichtafel --geraet radeon|gtx [--sha a,b] [--schreibe] · behalte --sha <sha> --geraet <g> --bis <ISO> · selbsttest [--ohne 3c] · fremdlast [--sek 60] [--takt 2000] · referenz [--n 5] [--umfeld allein|sitzung]");
+            console.log("Verben: run --sha <sha> --geraet radeon|gtx|headless [--nur id,id] [--offen] [--eich] [--trocken] [--bahnen 3] [--port-basis 7700] [--farm <name>] [--welt <port> --welt-baum <pfad> [--welt-solo]] · richter-welt --a <akte> --b <akte> · gruppen --geraet <g> [--nur id,id] · scheiben --sha <sha> --geraet headless [--jobs 12] [--offen|--nur …] · vereine --sha <voll> --geraet headless --farm <name> --teile <dir> [--scheiben <json>] [--beginn <s>] · beruehrt --basis <sha> --kopf <sha> [--json] · buchen --kopf <sha> [--trocken] · liste [--kopf <sha>] · eichtafel --geraet radeon|gtx [--sha a,b] [--schreibe] · behalte --sha <sha> --geraet <g> --bis <ISO> · selbsttest [--ohne 3c] · fremdlast [--sek 60] [--takt 2000] · referenz [--n 5] [--umfeld allein|sitzung]");
             process.exitCode = 2;
         }
     })().catch((e) => {
