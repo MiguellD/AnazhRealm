@@ -1840,11 +1840,17 @@ class AnazhRealm_vegetation_streu {
             "planet.wetter.extreme",
             4,
             [
-                { wort: "rBetrag", wert: median(f.rFern.map(Math.abs)), richtung: "≥", soll: 0.3 },
-                { wort: "saaten", wert: f.rFern.length, richtung: "≥", soll: 100 },
+                {
+                    wort: "index_regen_entfernt_r",
+                    wert: median(f.rFern.map(Math.abs)),
+                    richtung: "≥",
+                    soll: 0.3,
+                    einheit: "zahl",
+                },
             ],
             "",
             {
+                saaten: f.rFern.length, // „über 100 Saaten“: je Saat 30 Jahre, das Maß ist der Median über sie
                 rFern: median(f.rFern),
                 rHier: median(f.rHier),
                 jahre: f.jahre,

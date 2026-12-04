@@ -631,7 +631,11 @@ class AnazhRealm_dienst {
         // nicht je Takt neu geschrieben — trug nach dem heißen Tausch von stamm/dienst.js den Richter von vorher, `null`, und die
         // Tafel schrieb keine Akte): der Getter liest die Tafel, die JETZT gilt
         stand.set(id, { masse: M, rot: rot.map((m) => m.wort), wo: wo || "", bau: bau || null, get richter() { return AnazhRealm.SPROSSE_RICHTER[id] || null; }, seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
-        if (rot.length && (!wo || hielt))
+        // EIN RISS, EINE ZEILE (Fund 4.12. an der Meister-Folge: die Kamera-Sprosse schrieb bei jedem Zwischenstand ihrer Zählung —
+        // standbilder 1, 2, 3 von 20 — eine neue rote Zeile): ohne Ort schreibt die Sprosse, wenn sie reißt oder andere Wörter reißen,
+        // nie, weil ein schon gerissenes Maß weiterzählt
+        const neuerRiss = !alt || alt.rot.join("|") !== rot.map((m) => m.wort).join("|");
+        if (rot.length && (wo ? hielt : neuerRiss))
             this._bruchMelden(
                 `SPROSSE ${id} ROT: ${rot.map((m) => `${m.wort} ${m.wert} (Soll ${m.richtung} ${m.soll})`).join(", ")}${wo ? " · am Ort " + wo : ""}`
             );
@@ -2524,8 +2528,6 @@ AnazhRealm.SPROSSE_RICHTER = Object.freeze({
     // Schärfe („unscharfe standbilder“), aber kein Licht-Wort; der Eintrag kommt mit dem Licht-Maß, Hash dann 07faede0ea84)
     // „Floß sinkt/schwimmt, Gleiter fällt/fliegt an der Formel-Grenze ± 15 %“ (stamm/koerper-frei.js)
     "mensch.fahrzeug.form S3": "09916c2491d2",
-    // „Index ↔ Regen 5 000 km entfernt |r| ≥ 0,3 über 100 Saaten“ (stamm/vegetation-streu.js `_meerFerneSprosse`)
-    "planet.wetter.extreme S4": "5d158da9e8db",
     // „Saftmal aus → Bestäubung −≥ 30 %; N = 50 Saaten: bienenbestäubte Blüten mit Saftmal im Bienenspektrum ≥ 0,6“
     // (stamm/vegetation-streu.js `_saftmalSprosse`)
     "erleben.kopplung.wahrnehmung S3": "b61f152e3f46",
