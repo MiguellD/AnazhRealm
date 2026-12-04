@@ -1790,7 +1790,11 @@ class AnazhRealm_bau_buch {
         if (!aabbs.length) return null;
         const totalH = Math.max(0.001, maxTop - minBottom);
         const band = Math.max(0.1, totalH * AnazhRealm.PHYSIS.groundBandFrac);
-        const grund = Number.isFinite(boden) ? Math.min(boden, minBottom) : minBottom;
+        // DAS GESETZTE WERK GRÜNDET AUF SEINEM GRUND (omen-b 4.12.): was tiefer reicht, steckt im Grund und trägt mit — bis hier
+        // zog das tiefste Teil den Grund zu sich hinab (`min(boden, …)`): die Wassermühle (fachwerk `muehleForm` "wasser") stand
+        // so nur auf Rad und Gerinne im Bett des Laufs (Unterkante −1,5 m), ihr Mühlhaus am Ufer (0 m) fiel aus dem Band, der
+        // Schwerpunkt über dem Haus lag außerhalb — jede gelegte Wassermühle „kippt“ und stürzte („dunkle-ufer“, V18.546.627)
+        const grund = Number.isFinite(boden) ? boden : minBottom;
         const pts = [];
         for (const a of aabbs) {
             if (a.min.y > grund + band) continue;
