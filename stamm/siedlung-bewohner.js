@@ -1519,6 +1519,7 @@ class AnazhRealm_siedlung_bewohner {
         };
         const liste = [];
         const besuche = [];
+        const pendel = [];
         // ERST STEHT JEDER VOR SEINER EIGENEN TÜR (pendler-anschluss): der Stand vor der Tür und der am Platz für jeden Bewohner
         // jedes Hauses, dann erst die Bindung (deren Stationen und Gäste stehen in den Ringen fremder Türen). Bis hier band jeder,
         // sobald er stand — die Station eines Werks nahm den Ring einer Tür, deren Leute noch nicht standen; seit der Stand nahe
@@ -1606,6 +1607,9 @@ class AnazhRealm_siedlung_bewohner {
             };
             const ort = yield* binden(P, ["werk", "mahl", "abend", "andacht"]);
             const bind = P.bind;
+            // (der Weg zum Werk, den er geht — die Pendel-Form der Siedlung, `pendelKS` unten)
+            if (bind.werk >= 0 && bind.werk !== heimI && !kind(P))
+                pendel.push(wegZu(orte[heimI], orte[bind.werk], bind.werk));
             const werk = ort("werk") || (bind.werk === heimI && rolle !== "wohnhaus" ? heim : null);
             // der Beruf nennt das Werk: die Rolle seines Hauses, der Markt, der Acker, die Art des Orts — ohne Ort der Hof
             const wA = werk && bind.werk !== heimI ? orte[bind.werk].art : rolle;
@@ -2016,6 +2020,10 @@ class AnazhRealm_siedlung_bewohner {
         this._kultbauPlaetze(S, liste, orte, tuerVon);
         this._scheuneAnlegen(S, liste, tueren);
         this._stoffstromAnlegen(S, liste);
+        // DIE PENDEL-FORM (mensch.menge.rhythmus#3, koerper TAGES_GESETZ.pendel): der Weg Heim → Werk jedes Erwachsenen, der nicht
+        // daheim arbeitet, skalenfrei gegen die gedruckte Verteilung des Zensus — ohne sie steht die Zeile offen (Band fehlt)
+        const PK = KC.pendelKS(pendel);
+        this._sprosse("mensch.menge.rhythmus", 3, [{ wort: "pendeldistanz_zensus_ks", wert: PK.ks, richtung: "≤", soll: 0.15, einheit: "zahl" }, { wort: "saaten_ks_gehalten_anteil", wert: PK.ks == null ? null : +(PK.ks <= 0.15), richtung: "≥", soll: 0.8, einheit: "zahl" }], String(plan.seed >>> 0), { pendeln: PK.n, medianM: PK.medianM, quelle: KC.TAGES_GESETZ.pendel.quelle ? "zensus" : "Band fehlt" }); // prettier-ignore
         S.listeRest = 0;
         return liste;
     }
