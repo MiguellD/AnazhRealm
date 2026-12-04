@@ -1625,7 +1625,7 @@ class AnazhRealm_koerper_frei {
         const [bx, bz] = [R[0], R[6]];
         const bl = Math.hypot(bx, bz) || 1;
         const ang = (ax, az, cx, cz) => Math.atan2(az * cx - ax * cz, ax * cx + az * cz);
-        const heim = uhr - Z.los > S.ausS;
+        const heim = uhr - Z.los > S.ausS || wm > S.windMaxMs; // Starkwind: zurück an den Pflock
         const ziel = heim ? Z.pflock : Z.luv;
         const [tx, tz] = [ziel.x - K.p[0], ziel.z - K.p[2]];
         const td = Math.hypot(tx, tz);
@@ -1699,12 +1699,12 @@ class AnazhRealm_koerper_frei {
         }
         Z.sigma = sigma;
         Z.schlag = { t0: this.state.spielZeit, x: 0, z: 0, n: 0 };
-        Z.rolle = null; // die Wende stößt das Floß: der nächste Rollversuch (`_seglerRolle`)
     }
 
     // DIE ROLLPERIODE (`_freiSegler`): die Krängung φ = asin(Seiten-Achse · ŷ) um ihr gleitendes Mittel (über rollMittelT
     // Perioden der Formel), je Aufwärts-Nulldurchgang mit Ausschlag ≥ rollMinRad seit dem letzten die Zeit dazwischen; die
-    // Periode ist das Mittel der letzten rollZyklen — gemessen nur rollFenster Perioden nach einem Stoß (Ablegen, Wende).
+    // Periode ist das Mittel der letzten rollZyklen — gemessen nur rollFenster Perioden nach dem Stoß des Rollversuchs am
+    // Pflock (`_seglerLos`); unter Segel krängen Böe und Ruder das Floß erzwungen, das ist keine Eigenperiode.
     _seglerRolle(K, dt) {
         const Z = K.segler;
         if (!Z) return;
@@ -1751,37 +1751,51 @@ class AnazhRealm_koerper_frei {
     }
 
     // DIE EINE ZEILE DER SPROSSE (mensch.fahrzeug.medium#3: „Wende 80–100°, Höhe gegen den Wind > 0; Rollperiode ± 15 %“): der
-    // Segler nennt seine Maße aus der Kraft (`_freiSegler`) — die Wende im Band FREI.segel.wende, die Höhe am Wind über 0, die
-    // Rollperiode durch die Formel in 1 ± rollTol. Was er noch nicht gemessen hat, steht ohne Zahl (rot).
+    // Segler nennt seine Maße aus der Kraft (`_freiSegler`) mit den Wörtern des Buchs (punkte.cjs worte): die Wende im Band
+    // FREI.segel.wende, die Höhe am Wind (m gegen den wahren Wind) ≥ 0, die Abweichung der Rollperiode von der Formel in % ≤
+    // rollTol. Was er noch nicht gemessen hat, steht ohne Zahl (rot).
     _seglerSprosse(K) {
         const Z = K.segler;
         const S = AnazhRealm.FREI.segel;
         Z.gemeldet = this.state.spielZeit;
-        const q = Z.rollT && Z.formel ? Z.rollT / Z.formel.T : NaN;
+        const abw = Z.rollT && Z.formel ? 100 * Math.abs(Z.rollT / Z.formel.T - 1) : NaN;
         const W = Number.isFinite(Z.wende) ? Z.wende : NaN;
         this._sprosse("mensch.fahrzeug.medium", 3, [
-            { wort: "wende_grad", wert: W, richtung: "≥", soll: S.wende[0] },
-            { wort: "wende_grad", wert: W, richtung: "≤", soll: S.wende[1] },
-            { wort: "hoehe_am_wind_m", wert: Number.isFinite(Z.luvM) ? Z.luvM : NaN, richtung: "≥", soll: S.hoeheMinM },
-            { wort: "rollperiode_q", wert: q, richtung: "≥", soll: 1 - S.rollTol },
-            { wort: "rollperiode_q", wert: q, richtung: "≤", soll: 1 + S.rollTol },
+            { wort: "wende_min_grad", wert: W, richtung: "≥", soll: S.wende[0], einheit: "°" },
+            { wort: "wende_max_grad", wert: W, richtung: "≤", soll: S.wende[1], einheit: "°" },
+            { wort: "hoehe_wind", wert: Number.isFinite(Z.luvM) ? Z.luvM : NaN, richtung: "≥", soll: 0, einheit: "zahl" },
+            { wort: "rollperiode_abw_pct", wert: abw, richtung: "≤", soll: 100 * S.rollTol, einheit: "%" },
         ], Z.schluessel, { werk: K.e.type, roll_s: Z.rollT ? +Z.rollT.toFixed(3) : null, roll_gedaempft_s: Z.rollTd ? +Z.rollTd.toFixed(3) : null, roll_zeta: Z.rollZeta != null ? +Z.rollZeta.toFixed(3) : null, formel_s: Z.formel ? +Z.formel.T.toFixed(3) : null, GM_m: Z.formel ? +Z.formel.GM.toFixed(2) : null, k_m: Z.formel ? +Z.formel.k.toFixed(3) : null, fahrt_ms: +(Z.fahrtMs || 0).toFixed(2), wind_ms: K.wind ? +Math.hypot(K.wind[3], K.wind[4]).toFixed(2) : null, schlaege: Z.bahn ? 1 : 0, x: Math.round(K.p[0]), z: Math.round(K.p[2]) }); // prettier-ignore
     }
 
-    // DER SEGLER LEGT AB (`_anlegerTakt`, nach FREI.segel.rastS am Pflock, wenn der Wind weht): die Leine los, das Ziel
-    // FREI.segel.ausM gegen den wahren Wind vom Pflock, der Bug σ zum Ziel. DER SEGLER SPRINGT AN BORD: seglerKg mit sprungMs
-    // abwärts an der Kante des Floßes (die halbe Breite neben der Mitte) — der Stoß krängt das Floß, es rollt frei aus: der
-    // Rollversuch der Schiffbauer (IMO IS Code 2008, Teil B, Anlage 1: das Schiff wird zum Rollen gebracht, die Periode der
-    // freien Schwingung gemessen), der die Rollperiode des Seglers misst (`_seglerRolle`).
+    // DER SEGLER LEGT AB (`_anlegerTakt`, nach FREI.segel.rastS am Pflock, wenn der Wind weht). ZUERST SPRINGT ER AN BORD:
+    // seglerKg mit sprungMs abwärts an der Kante des Floßes (die halbe Breite neben der Mitte) — der Stoß krängt das Floß, es
+    // rollt an der Leine mit killendem Segel frei aus: der Rollversuch der Schiffbauer (IMO IS Code 2008, Teil B, Anlage 1: das
+    // Schiff liegt still vertäut, wird zum Rollen gebracht, die Periode der freien Schwingung gemessen, `_seglerRolle`). Nach
+    // rollFenster Perioden der Formel die Leine los, das Ziel FREI.segel.ausM gegen den wahren Wind vom Pflock, der Bug σ zum Ziel.
     _seglerLos(K) {
         const Z = K && K.segler;
         if (!Z || Z.segelt) return false;
         const S = AnazhRealm.FREI.segel;
         const w = this._windAt(K.p[0], K.p[2], this.state._simZeit, this._freiWindAus || (this._freiWindAus = {}));
-        if (!(w.ms >= S.windMinMs)) {
+        if (!(w.ms >= S.windMinMs) || w.ms > S.windMaxMs) {
             Z.seit = this.state.spielZeit - S.rastS + 10; // in 10 s fragt er den Wind wieder
             return false;
         }
+        if (Z.rollversuch == null) {
+            Z.rollversuch = this.state.spielZeit;
+            Z.rolle = null;
+            this._freiWecken(K);
+            // der Stoß J = m v (abwärts, −ŷ) am Hebel r = ½ B längs der Seiten-Achse: Δv = J ÷ m, Δω = I_w⁻¹ (r × J)
+            const J = S.seglerKg * S.sprungMs;
+            const r = K.segel.B / 2;
+            const [rx, ry, rz] = [K.R[2] * r, K.R[5] * r, K.R[8] * r];
+            const [mx, my, mz] = [ry * 0 - rz * -J, rz * 0 - rx * 0, rx * -J - ry * 0];
+            K.v[1] -= J * K.invM;
+            for (let i = 0; i < 3; i++) K.w[i] += K.Iw[3 * i] * mx + K.Iw[3 * i + 1] * my + K.Iw[3 * i + 2] * mz;
+            return false;
+        }
+        if (!Z.formel || this.state.spielZeit - Z.rollversuch < S.rollFenster * Z.formel.T) return false;
         Z.luv = { x: Z.pflock.x - w.x * S.ausM, z: Z.pflock.z - w.z * S.ausM };
         Z.segelt = true;
         Z.los = this.state.spielZeit;
@@ -1789,16 +1803,8 @@ class AnazhRealm_koerper_frei {
         Z.kreuzt = false;
         Z.schlag = { t0: Z.los, x: 0, z: 0, n: 0 };
         Z.schwert = 1;
-        Z.rolle = null;
         K.leine = null;
         this._freiWecken(K);
-        // der Stoß J = m v (abwärts, −ŷ) am Hebel r = ½ B längs der Seiten-Achse: Δv = J ÷ m, Δω = I_w⁻¹ (r × J)
-        const J = S.seglerKg * S.sprungMs;
-        const r = K.segel.B / 2;
-        const [rx, ry, rz] = [K.R[2] * r, K.R[5] * r, K.R[8] * r];
-        const [mx, my, mz] = [ry * 0 - rz * -J, rz * 0 - rx * 0, rx * -J - ry * 0];
-        K.v[1] -= J * K.invM;
-        for (let i = 0; i < 3; i++) K.w[i] += K.Iw[3 * i] * mx + K.Iw[3 * i + 1] * my + K.Iw[3 * i + 2] * mz;
         return true;
     }
 
@@ -2817,11 +2823,10 @@ AnazhRealm.FREI = Object.freeze({
     // Floß-Länge, stehend wriggt er 0,1 rad/s (ANNAHME). Der Segler: β voll und bei 5° über β_min (ANNAHME), auf ± 10° (ruhigRad), gemessen ab 20 s
     // nach der Wende, je Schlag ≥ 20 s; Schläge 60–180 s, die Hülse der Anlieger-Linie 5°, das Wasser 3 Längen voraus muss das
     // Floß mit 0,3 m unter den Stämmen tragen (das Schwert zieht er im Flachen); hinaus 150 m in Luv, nach 900 s heim, angelegt binnen 3 m, am Pflock 120 s
-    // Rast, er legt ab ab 0,8 m/s Wind und springt mit 80 kg und 1,5 m/s an Bord (ANNAHME: ein Schritt vom Steg, 0,1 m tief); seine Höhe am Wind vor der ersten Messung 50° (ANNAHME). Die Rolle: Ausschlag ≥ 0,1°,
+    // Rast, er legt ab zwischen 0,8 m/s Wind und 10,8 m/s (Beaufort 6, Starkwind: das offene Boot bleibt am Pflock oder kehrt heim — WMO-Beaufort-Skala 10,8–13,8 m/s) und springt mit 80 kg und 1,5 m/s an Bord (ANNAHME: ein Schritt vom Steg, 0,1 m tief); seine Höhe am Wind vor der ersten Messung 50° (ANNAHME). Die Rolle: Ausschlag ≥ 0,1°,
     // das Mittel über 3 Perioden, die Periode aus 3 Zyklen binnen 12 Perioden nach dem Stoß.
     segel: Object.freeze({
         wende: Object.freeze([80, 100]),
-        hoeheMinM: 0.01,
         rollTol: 0.15,
         trimRad: (12 * Math.PI) / 180,
         schotMinRad: (12 * Math.PI) / 180,
@@ -2843,6 +2848,7 @@ AnazhRealm.FREI = Object.freeze({
         anlegM: 3,
         rastS: 120,
         windMinMs: 0.8,
+        windMaxMs: 10.8,
         seglerKg: 80,
         sprungMs: 1.5,
         hoeheRad: (50 * Math.PI) / 180,
