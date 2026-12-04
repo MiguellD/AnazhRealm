@@ -877,8 +877,12 @@ async function starte() {
     // Prüfsumme der Fassung, die die Seite las (`tauschMerken`) — `/akt` nennt je Eintrag, ob sie am Kopf gebucht ist. Ein neues
     // Dokument (`load`) beginnt die Liste neu; eine Datei der Welt, die der Baum beim Laden ungebucht trug, steht als Autor „laden“
     const tauschSeitLaden = [];
+    // DER KOPF DER WELT (die Folge vergleicht Welt ↔ Linie, nie Baum ↔ Linie): beim Laden der Kopf des Baums, nach jedem ganzen
+    // Schritt der Folge der Kopf, den sie brachte (`/weltkopf`); `/akt` und `werkbank karte` nennen ihn
+    const welt = { kopf: null };
     page.on("load", () => {
         tauschSeitLaden.splice(0);
+        welt.kopf = gitRuf("rev-parse", "HEAD").stdout.trim() || null;
         // auch an der echten Seite (`--echt --seite`: der Server des Baums, 4851 und der Meister): was der Baum beim Laden schmutzig trug, nennt
         // die Tür — eine Seite, die einen anderen Baum liest, trägt höchstens eine Datei zu viel (der Leser schließt dann aus, nie still ein)
         const kopf = gitRuf("rev-parse", "HEAD").stdout.trim();
@@ -2358,7 +2362,7 @@ async function starte() {
     // STEHT NICHT MEHR … der Rufer ist fort“ am Kopf eines anderen. Frei (kein Akt): nur, was die Welt nicht berührt
     // `je`: das Gedächtnis der Tür je Autor (sein letzter Akt: Nummer, Befehl, Beginn) — `werkbank wer` liest es an `/akt`
     const tuer = { nr: 0, halter: null, reihe: [], je: new Map() };
-    const TUER_FREI = new Set(["/akt", "/stop"]);
+    const TUER_FREI = new Set(["/akt", "/stop", "/weltkopf"]);
     // die Akte, die ihren Rufer nicht überleben (unten, KEIN AKT ÜBERLEBT SEINEN RUFER): 4 s Gnade, der Abbruch antwortet binnen 1 s
     // AUCH DER EVAL (koordinator, 4.12. 02:25 am Meister): Akt 185 (holz · eval) hielt die Tür 369 s nach dem Tod seines Rufers — ein
     // Versprechen in der Seite, das nie endet; zwei Macher standen dahinter, die Welt brauchte den Neustart. Der Umzug bleibt ausgenommen
@@ -2420,7 +2424,12 @@ async function starte() {
                 b = d ? JSON.parse(d) : {};
             } catch {}
             const t0 = Date.now();
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf }); // prettier-ignore
+            if (req.url === "/weltkopf") {
+                const k = b.kopf && gitRuf("rev-parse", "-q", "--verify", `${b.kopf}^{commit}`).stdout.trim();
+                if (k) welt.kopf = k;
+                return send(k ? { welt: welt.kopf } : { fehler: `kein Kopf: ${b.kopf}` });
+            }
             if (!TUER_FREI.has(req.url)) {
                 const ding = b.kern || (STAMM_BUCH.test(String(b.datei)) ? b.datei : "") || b.ort || b.name || ""; // das getauschte Buch, der Ort — nie die Datei eines Bilds
                 akt = { nr: ++tuer.nr, autor: String(req.headers["x-autor"] || "unbenannt"), was: req.url.slice(1) + (ding ? " " + ding : ""), id: String(req.headers["x-akt-id"] || ""), ankunft: Date.now() }; // prettier-ignore
@@ -4369,20 +4378,104 @@ function folgeKonflikt(git, basis, ziel) {
         fs.rmSync(tmp, { recursive: true, force: true });
     }
 }
-// EIN SCHRITT DER FOLGE: null — der Baum trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
+// DIE FOLGE MIT UNGEBUCHTER ARBEIT (koordinator 4.12.: die Meister-Welt stand dreimal 27, 17, 16 Köpfe hinter der Linie — `git merge`
+// verweigert jede Landung, die eine Datei mit WIP berührt, und die Folge hielt still): je Datei mit WIP, die die Linie berührt, die
+// drei Fassungen WIP · HEAD · Linie, und EIN Fall: GLEICH — das WIP ist byte-gleich die Linie (der Welt-Macher schob genau seine
+// Datei); GEMISCHT — der Dreiweg der Zeilen geht sauber; FORTSETZUNG — der Dreiweg hält, aber jede Landung an der Datei trägt den
+// Autor des WIP (der Betreff `<autor>: …`; er baut auf seinem eigenen Schub weiter): das WIP bleibt, wie es ist; FREMD — ein anderer
+// änderte die Datei auf der Linie und der Dreiweg hält: der echte Konflikt (nichts wird angefasst, er steht beim Autor).
+// `autorVon(datei)` nennt den Autor des WIP (der letzte Tausch der Welt) oder null. → { faelle: [{ d, fall, wip, neu }], konflikt: [{ d, autor, linie }] }
+function folgeWip(git, cwd, ziel, autorVon) {
+    const fs = require("fs");
+    const os = require("os");
+    const zeilen = (g) => g.stdout.split("\n").filter(Boolean);
+    const schmutz = zeilen(git(["status", "--porcelain", "--untracked-files=no"])).map((z) => z.slice(3).trim().replace(/^.* -> /, ""));
+    const linie = new Set(zeilen(git(["diff", "--name-only", "HEAD", ziel])));
+    const faelle = [];
+    const konflikt = [];
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "folge-wip-"));
+    try {
+        for (const d of schmutz.filter((x) => linie.has(x))) {
+            const datei = path.join(cwd, d);
+            const autor = autorVon(d);
+            const an = [...new Set(zeilen(git(["log", "--no-merges", "--format=%s", `HEAD..${ziel}`, "--", d])).map((s) => (/^([\w-]+):/.exec(s) || [, "?"])[1]))]; // prettier-ignore
+            if (!fs.existsSync(datei)) {
+                konflikt.push({ d, autor, linie: an, grund: "im Baum gelöscht" });
+                continue;
+            }
+            const wip = fs.readFileSync(datei);
+            const blobZiel = git(["rev-parse", "-q", "--verify", `${ziel}:${d}`]).stdout.trim();
+            if (!blobZiel) {
+                konflikt.push({ d, autor, linie: an, grund: "auf der Linie gelöscht" });
+                continue;
+            }
+            if (git(["hash-object", "--", d]).stdout.trim() === blobZiel) {
+                faelle.push({ d, fall: "gleich", wip, neu: null });
+                continue;
+            }
+            const f = ["wip", "basis", "linie"].map((n, i) => path.join(tmp, `${faelle.length + konflikt.length}.${n}`));
+            fs.writeFileSync(f[0], wip);
+            fs.writeFileSync(f[1], git(["show", `HEAD:${d}`]).stdout);
+            fs.writeFileSync(f[2], git(["show", `${ziel}:${d}`]).stdout);
+            const m = git(["merge-file", "-p", "--quiet", f[0], f[1], f[2]]);
+            if (m.status === 0) faelle.push({ d, fall: "gemischt", wip, neu: m.stdout });
+            else if (autor && an.length && an.every((a) => a === autor)) faelle.push({ d, fall: "fortsetzung", wip, neu: wip });
+            else konflikt.push({ d, autor, linie: an, grund: `${m.status} Konflikt(e) im Dreiweg` });
+        }
+    } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+    }
+    return { faelle, konflikt };
+}
+// DER ZUG DES BAUMS MIT WIP (die Fälle aus `folgeWip`): das Fenster (keine Datei wurde seit der Kopie gespeichert), die Dateien auf
+// HEAD, der Merge, dann jede Datei ihr Fall zurück — fällt der Merge, liegt das WIP wieder, wie es war. → null oder der Grund des Halts
+function folgeZug(git, cwd, ziel, faelle) {
+    const fs = require("fs");
+    const inzwischen = faelle.filter((x) => !fs.readFileSync(path.join(cwd, x.d)).equals(x.wip)).map((x) => x.d);
+    if (inzwischen.length) return `inzwischen gespeichert: ${inzwischen.join(", ")} — der nächste Takt mischt neu`;
+    if (faelle.length) git(["checkout", "-q", "HEAD", "--", ...faelle.map((x) => x.d)]);
+    const m = git(["merge", "--no-edit", "-q", ziel]);
+    if (m.status !== 0) {
+        for (const x of faelle) fs.writeFileSync(path.join(cwd, x.d), x.wip);
+        return "git hält den Baum (das WIP liegt wieder, wie es war): " + gitZeile(m);
+    }
+    for (const x of faelle) if (x.neu) fs.writeFileSync(path.join(cwd, x.d), x.neu);
+    return null;
+}
+// EIN SCHRITT DER FOLGE: null — die Welt trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
 async function folgeSchritt(lebt, von) {
     // `von` am Remote (origin/<zweig>) holt der Schritt selbst; ein lokaler Stand steht schon im Klon
     const fern = /^origin\/(.+)$/.exec(von);
     const holen = fern ? gitRuf("fetch", "-q", "origin", fern[1]) : { status: 0 };
     if (holen.status !== 0) return { haelt: "git fetch " + von + ": " + gitZeile(holen), landungen: [], tat: [], rot: [] };
     const ziel = gitText("rev-parse", von);
-    if (gitRuf("merge-base", "--is-ancestor", ziel, "HEAD").status === 0) return null;
-    const basis = gitText("merge-base", "HEAD", ziel);
-    const landungen = gitText("log", "--no-merges", "--format=%h %an: %s", `${basis}..${ziel}`).split("\n").filter(Boolean).map((z) => z.slice(0, 150)); // prettier-ignore
+    // DIE WELT TRÄGT IHREN KOPF (`/akt` welt: der Kopf, den die Seite zuletzt ganz trug — beim Laden, nach jedem ganzen Schritt):
+    // verglichen wird Welt ↔ Linie, nie Baum ↔ Linie — wer den Baum ohne Tausch bewegte, ließ die Welt hinter sich, und die Folge
+    // holt sie nach. Eine Welt ohne diese Zahl (vor dem Neustart der Werkbank) steht am Kopf des Baums
+    const akt = await rufe("/akt").catch(() => ({}));
+    const vorn = (a, b) => gitRuf("merge-base", "--is-ancestor", a, b).status === 0;
+    const kopf = gitText("rev-parse", "HEAD");
+    const welt = akt.welt && vorn(akt.welt, kopf) ? akt.welt : kopf;
+    const baumDa = vorn(ziel, kopf);
+    if (baumDa && welt === kopf) return null;
+    const basis = gitText("merge-base", welt, ziel);
+    const landungen = gitText("log", "--no-merges", "--format=%h %an: %s", `${basis}..${baumDa ? kopf : ziel}`).split("\n").filter(Boolean).map((z) => z.slice(0, 150)); // prettier-ignore
     const o = { ziel, landungen, tat: [], rot: [], haelt: null };
-    const dateien = folgeGeaendert(basis, ziel);
+    if (welt !== kopf) o.tat.push(`die Welt stand an ${welt.slice(0, 8)}, der Baum an ${kopf.slice(0, 8)} — sie holt ${gitText("rev-list", "--count", `${welt}..${kopf}`)} Köpfe nach`); // prettier-ignore
+    const dateien = [...new Set([...folgeGeaendert(basis, ziel), ...(welt !== kopf ? folgeGeaendert(welt, kopf) : [])])];
+    // DIE UNGEBUCHTE ARBEIT DES BAUMS (`folgeWip`): ihr Autor ist der letzte Tausch der Welt an der Datei; ein echter Konflikt hält,
+    // VOR jedem Griff, und steht beim Autor (Bruch-Buch `an <autor>:`, `werkbank karte`)
+    const autorVon = (d) => [...(akt.tausch || [])].reverse().map((t) => t.datei === d && !/^(laden|folge)$/.test(t.autor) ? t.autor : null).find(Boolean) || null; // prettier-ignore
+    const wip = baumDa ? { faelle: [], konflikt: [] } : folgeWip(folgeGit(root), root, ziel, autorVon);
+    if (wip.konflikt.length) {
+        const z = wip.konflikt.map((k) => `${k.d} (WIP ${k.autor || "ohne Autor"}, Linie ${k.linie.join("/")}: ${k.grund})`).join(", ");
+        o.haelt = `Konflikt des WIP mit ${von} an ${z} — nichts angefasst, der Autor führt (git merge-file <datei> HEAD:<datei> ${von}:<datei>)`;
+        for (const k of wip.konflikt)
+            await evalRuf(`r._bruchMelden(${JSON.stringify(`an ${k.autor || "den Autor des WIP"}: FOLGE HÄLT an ${k.d} — dein WIP und ${k.linie.join("/")} auf der Linie (${k.grund}); mische dreiseitig und speichere, die Folge zieht im nächsten Takt`)}); return 1;`).catch(() => null); // prettier-ignore
+        return o;
+    }
     // der Konflikt mit dem eigenen Zweig hält, BEVOR git den Baum anfasst (`folgeKonflikt`: ein Wegwerf-Index, nie der Baum)
-    const k = folgeKonflikt(folgeGit(root), basis, ziel);
+    const k = baumDa ? null : folgeKonflikt(folgeGit(root), gitText("merge-base", "HEAD", ziel), ziel);
     if (k && k.werkzeug) {
         o.haelt = `Werkzeug-Fehler der Probe (kein Konflikt): ${k.werkzeug}`;
         return o;
@@ -4406,12 +4499,14 @@ async function folgeSchritt(lebt, von) {
     const beruehrt = plan.kerne.length || plan.laden.length || plan.stamm.length;
     const stand = () => folgeStand(lebt);
     const vor = !beruehrt ? null : plan.laden.length ? await rufe("/reload").then(() => folgeRuhe(stand), folgeOhneStand) : await stand().catch(folgeOhneStand);
-    const m = gitRuf("merge", "--no-edit", "-q", ziel);
-    if (m.status !== 0) {
-        o.haelt = "git hält den Baum (ungebuchte eigene Arbeit an einer Datei der Landung): " + gitZeile(m);
+    const halt = baumDa ? null : folgeZug(folgeGit(root), root, ziel, wip.faelle);
+    if (halt) {
+        o.haelt = halt;
         return o;
     }
+    if (wip.faelle.length) o.tat.push(`WIP mitgenommen: ${wip.faelle.map((x) => `${x.d} ${x.fall}`).join(", ")}`);
     if (!beruehrt) {
+        await rufe("/weltkopf", { kopf: gitText("rev-parse", "HEAD") }).catch(() => null);
         o.tat.push("keine Datei der Seite — die Welt bleibt");
         return o;
     }
@@ -4438,6 +4533,8 @@ async function folgeSchritt(lebt, von) {
                 o.tat.push(`${kern} heiß getauscht (${t.stehtMs} ms)`);
             }
         }
+    // die Welt trägt jetzt den Kopf des Baums (ein Neuladen setzt ihn selbst beim Laden)
+    await rufe("/weltkopf", { kopf: gitText("rev-parse", "HEAD") }).catch(() => null);
     // DIE WELT KOMMT ZUR RUHE, BEVOR SIE VERGLICHEN WIRD (3.12.: zwei rote Landungen nach dem Neuladen — fa2a0ad8 „310646 → 355975
     // Dreiecke, 33.9 → 68.9 ms“ und d4f0d180 „307935 → 378287 Dreiecke“; BEIDE waren der Vergleich einer lange laufenden mit einer
     // frisch geladenen Welt, keine Landung trug den Sprung): verglichen wird das erste Fenster, das seinem Vorgänger gleicht
@@ -4570,6 +4667,34 @@ async function folgeBefehl() {
                 pruef(ziel, ["a.txt"]); // gelöscht ↔ geändert
                 const k = folgeKonflikt(git, "0000000000000000000000000000000000000000", ziel);
                 if (!(k && k.werkzeug && /git read-tree \(git version/.test(k.werkzeug))) f.push(`folgeKonflikt Wurf: ${JSON.stringify(k)}`);
+                // DIE FOLGE MIT WIP: gleich · gemischt · Fortsetzung desselben Autors · der fremde Konflikt hält, nichts angefasst;
+                // danach zieht der Baum auf die Linie und jede Datei trägt ihren Fall
+                g("checkout", "-q", "-b", "linie", basis);
+                for (const n of ["c.txt", "d.txt", "e.txt"]) schreib(n, zeilen(20, -1));
+                g("add", "-A");
+                g("commit", "-q", "-m", "basis wip");
+                const wipBasis = g("rev-parse", "HEAD");
+                for (const [n, wer] of [["a.txt", "holz"], ["c.txt", "holz"], ["d.txt", "form"], ["e.txt", "holz"]]) {
+                    schreib(n, zeilen(20, 2, "linie " + n));
+                    g("commit", "-q", "-am", `${wer}: ${n}`);
+                }
+                const linie = g("rev-parse", "HEAD");
+                g("checkout", "-q", wipBasis);
+                schreib("a.txt", zeilen(20, 2, "linie a.txt")); // gleich
+                schreib("c.txt", zeilen(20, 17, "wip")); // gemischt
+                schreib("d.txt", zeilen(20, 2, "form weiter")); // Fortsetzung von form
+                schreib("e.txt", zeilen(20, 2, "form anders")); // fremd: holz änderte die Zeile
+                const w1 = folgeWip(git, d, linie, () => "form");
+                const fall = (w) => w.faelle.map((x) => `${x.d} ${x.fall}`).join(", ") + " | " + w.konflikt.map((x) => `${x.d} ${x.autor}/${x.linie.join("/")}`).join(", "); // prettier-ignore
+                if (fall(w1) !== "a.txt gleich, c.txt gemischt, d.txt fortsetzung | e.txt form/holz") f.push(`folgeWip: ${fall(w1)}`);
+                if (g("rev-parse", "HEAD") !== wipBasis || fs.readFileSync(path.join(d, "e.txt"), "utf8") !== zeilen(20, 2, "form anders")) f.push("folgeWip fasste den Baum an");
+                g("checkout", "-q", "HEAD", "--", "e.txt");
+                const w2 = folgeWip(git, d, linie, () => "form");
+                const h = folgeZug(git, d, linie, w2.faelle);
+                const lies = (n) => fs.readFileSync(path.join(d, n), "utf8");
+                const c = lies("c.txt").split("\n");
+                if (h || g("rev-parse", "HEAD") !== linie || c[2] !== "linie c.txt" || c[17] !== "wip" || lies("d.txt") !== zeilen(20, 2, "form weiter") || g("status", "--porcelain", "--untracked-files=no") !== "M c.txt\n M d.txt".trim()) // prettier-ignore
+                    f.push(`folgeZug: ${h} · HEAD ${g("rev-parse", "HEAD") === linie} · c ${c[2]}/${c[17]} · status ${JSON.stringify(g("status", "--porcelain", "--untracked-files=no"))}`); // prettier-ignore
             } finally {
                 fs.rmSync(d, { recursive: true, force: true });
             }
@@ -4964,12 +5089,18 @@ hauptLauf(async () => {
     // Zeilen im Bruch-Buch; kein Mess-Code. Eine Sprosse, deren Gesetz noch nicht sprach (kein Fall, kein Takt), steht nicht da
     if (cmd === "karte") {
         const t = await evalRuf(
-            "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; return { sprossen: [...S].map(([id, s]) => ({ id, ...s, seitS: Math.round(jetzt - s.seit) })), bruch: __bruchZeilen().filter((z) => z.startsWith('SPROSSE ')), sprosse: typeof r._sprosse };"
+            "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; return { sprossen: [...S].map(([id, s]) => ({ id, ...s, seitS: Math.round(jetzt - s.seit) })), bruch: __bruchZeilen().filter((z) => z.startsWith('SPROSSE ') || z.includes('FOLGE HÄLT')), sprosse: typeof r._sprosse };"
         );
         const k = t && t.ergebnis;
         if (!k) throw new Error(`karte: die offene Welt an Port ${PORT} antwortet nicht — ${String((t && t.fehler) || "leer").slice(0, 200)}`);
         if (k.sprosse !== "function") throw new Error("karte: die Welt trägt `_sprosse` nicht (stamm/dienst.js) — kein Gesetz kann seine Sprosse nennen");
         console.log(`KARTE an Port ${PORT}: ${k.sprossen.length} Sprossen sprechen aus ihrem Gesetz`);
+        // DER KOPF DER WELT gegen die Linie (`/akt` welt): wie weit die Welt hinter origin/welt steht, in Köpfen
+        const weltKopf = (await rufe("/akt").catch(() => ({}))).welt;
+        gitRuf("fetch", "-q", "origin", "welt");
+        const linie = gitRuf("rev-parse", "-q", "--verify", "origin/welt").stdout.trim();
+        const hinter = weltKopf && linie ? gitRuf("rev-list", "--count", `${weltKopf}..${linie}`).stdout.trim() : "";
+        console.log(`  WELT an ${weltKopf ? weltKopf.slice(0, 8) : "? (die Werkbank führt ihren Kopf erst nach dem Neustart)"}, Linie an ${linie.slice(0, 8)}${hinter !== "" ? `, ${hinter} Köpfe hinter` : ""}`);
         for (const s of k.sprossen) {
             const m = s.masse.map((x) => `${x.wort} ${x.wert === null ? "ohne Zahl" : x.wert} (${x.richtung} ${x.soll})`).join(" · ");
             const akt = s.akt ? ` · Akt ${s.akt.nr} ${s.akt.autor} ${String(s.akt.was).slice(0, 40)}` : "";

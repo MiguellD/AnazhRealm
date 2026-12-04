@@ -1387,6 +1387,17 @@ class AnazhRealm_feld_leben {
                                     { wort: "polarlicht_breite_max_grad", wert: pr.ovalMaxGrad, richtung: "≤", soll: 75 },
                                     { wort: "kompassPolAbwGrad", wert: pr.kompassPolAbwGrad, richtung: "≤", soll: 5 },
                                 ], wo, bau); // prettier-ignore
+                                // DER MESSFLUG (inneres#2): die Umpolung im Gestein des Ozeanbodens über fünf Saaten (`planet-streifen`)
+                                return this._planetAuftrag({ type: "planet-streifen", samen }, "Satz").then((st) => {
+                                    const sm = st.saaten.reduce((u, s) => u + s.streifenMittel, 0) / st.saaten.length;
+                                    append([
+                                        "chat.befehl.kompass.streifen",
+                                        { umpol: z(st.umpolLetzteMa, 0), streifen: z(sm, 0), sym: z(st.symProzent, 0) },
+                                    ]);
+                                    this._sprosse("planet.geologie.inneres", 2, [
+                                        { wort: "symProzent", wert: st.symProzent, richtung: "≥", soll: 90 },
+                                    ], wo, { saaten: st.saaten }); // prettier-ignore
+                                });
                             },
                             (e) => {
                                 append(["chat.befehl.reise.ohne-ort", { grund: String((e && e.message) || e) }]);

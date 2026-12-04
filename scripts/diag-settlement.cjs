@@ -1674,51 +1674,84 @@ function feldwegQuertUrteil(FC) {
 // je 0,5 m höchstens um das Gefälle des Gesetzes (`ORT_GESETZ.gefaelle` 12 % → 0,06 m). Bis K hatte jeder Weg an der
 // Kreuzung sein eigenes Profil, die letzte Trasse gewann: 0,15–0,67 m je 0,5 m (T 0,61 · X 0,67 · Knick 0,36 · Fort 0,36),
 // in der Metropole 60 Stellen, an denen jeder Wagen stand. `stoer` (Selbsttest) hebt die Fahrbahn des zweiten Wegs um 0,3 m.
-// DER ACKER LIEGT, WO DER HANG TRÄGT (getreide-feld, Karte 2 mensch.nahrung.frucht#1, fachwerk `ortPlan` Schritt 5): ein Grund, steil
-// westlich der Achse x = 0 (Gefälle 0,4), flach östlich; drei Äcker — A liegt schon (flach, bleibt byte-gleich), B am Steilhang mit
-// flachem Grund in Reichweite (rückt, liegt nach dem Gesetz der Land-Klasse und steht frei vom Weg, der ihm den nächsten Platz
-// sperrt), C tief im Steilhang (fällt, gezählt in `felderGefallen`). Leser: fachwerk `ortPlan` über `ctx.ackerLiegt` (gelaende-core
-// `ortCtx`) — er allein (der Wirt urteilt den Hang nie ein zweites Mal, gate:altlasten).
-function ackerHangUrteil(FC, Gb) {
-    const hoeheAt = (x, z) => (x < 0 ? -x * 0.4 : 0) + z * 0.02;
+// DIE FLUR LIEGT, WO DER HANG TRÄGT (Karte 2 mensch.nahrung.flur S2 · erdbau S3, fachwerk `flurPlan` = `ortPlan` Schritt 5): ein
+// Dorf (Same 11, 13 Häuser) auf einem Grund, östlich der Achse x = 0 flach (2 %), westlich bis −120 m ein Hang von 30 % (die Bank
+// der Terrasse), dahinter 60 % (Allmend), nördlich z > 150 m ein Teich. AH1 das Soll liegt (Höfe × Hufe, höchstens der Anteil des
+// Ackers am Land des Orts) · AH2 kein Acker des Pflugs über der Pflug-Grenze, jede Bank in ihrem Band, nichts über 47 % · AH3 kein
+// Acker auf Haus, Platz oder Weg · AH4 keiner im Teich · AH5 derselbe Same → byte-derselbe Plan · AH6 der Plan v2 trägt die Flur
+// (`felder` · `flur`) · AH7 mit Fremd-Slot und Feldweg wirft der Plan nicht (der Schritt teilt keinen Namen mit dem Rumpf von
+// `ortPlan`). Leser: fachwerk `ortPlan` über `ctx.ackerLand` (gelaende-core `ortCtx`) — er allein (der Wirt urteilt den Hang nie
+// ein zweites Mal, gate:altlasten).
+function flurUrteil(FC, Gb) {
+    const hoeheAt = (x, z) => (x >= 0 ? x * 0.02 : x > -120 ? -x * 0.3 : 36 + (-x - 120) * 0.6) + z * 0.01;
+    const hang = (x, z) => Math.hypot(x >= 0 ? 0.02 : x > -120 ? 0.3 : 0.6, 0.01);
+    const wasserAt = (x, z) => z > 150;
     const ctx = {
         hoeheAt,
+        wasserAt,
         flaeche: (sp) => ((E) => (x, z) => Gb.erdbauFlaeche(E, x, z))(Gb.erdbauNormal(sp)),
-        ackerLiegt: (x, z, ex, ez, phi) => Gb.ackerHangTraegt(Gb.ackerGefaelle(hoeheAt, x, z, ex, ez, phi)),
+        ackerLand: Gb.ACKER_LAND,
     };
-    const A = { cx: 30, cz: 30, phi: 0, ex: 6, ez: 4 };
-    const B = { cx: -6, cz: 0, phi: 0, ex: 6, ez: 4 };
-    const C = { cx: -80, cz: 0, phi: 0, ex: 6, ez: 4 };
-    // der Weg sperrt B den Platz 4 m östlich (cx −2: der Acker reicht bis x 4, der Weg läuft bei x 6 quer)
-    const roads = [{ w: 3, pts: [-40, -20, 0, 20, 40].map((z) => ({ x: 6, z })) }];
-    const v2 = FC.ortPlan({ slots: [], roads, laternen: [], felder: [A, B, C] }, { x: 0, z: 0 }, ctx); // BÜHNE: reines ortPlan-Fixture am Hang
-    const f = v2.felder || [];
+    const plan = FC.exportSettlement({ seed: 11, nH: 13 });
+    const v2 = FC.ortPlan(plan, { x: 0, z: 0 }, ctx); // BÜHNE: der Plan eines Dorfs am Hang mit Teich
+    const fl = FC.flurPlan(plan, 0, 0, ctx);
+    const fl2 = FC.flurPlan(plan, 0, 0, ctx);
+    const F = FC.FLUR_GESETZ;
     const fehl = [];
-    const liegt = (q) => ctx.ackerLiegt(q.cx, q.cz, q.ex, q.ez, q.phi);
-    if (f.length !== 2) fehl.push(`${f.length} Äcker im Plan (Soll 2: A bleibt, B rückt, C fällt)`);
-    if (!f[0] || JSON.stringify(f[0]) !== JSON.stringify(A)) fehl.push(`der liegende Acker A blieb nicht byte-gleich (${JSON.stringify(f[0])})`);
-    const b = f[1];
-    if (!b) fehl.push("der Acker B am Hang fehlt");
-    else {
-        if (!liegt(b)) fehl.push(`der Acker B liegt am Hang ${Gb.ackerGefaelle(hoeheAt, b.cx, b.cz, b.ex, b.ez, b.phi).toFixed(2)} bei ${b.cx}/${b.cz}`);
-        if (FC.distPunktOBB && roads[0].pts.some((p) => FC.distPunktOBB(p.x, p.z, b) < roads[0].w / 2)) fehl.push(`der Acker B liegt auf dem Weg bei ${b.cx}/${b.cz}`);
+    const m = fl.mass;
+    const soll = Math.min(m.hoefe * F.hufeM2, F.anteilAcker * m.landM2);
+    if (!(m.hoefe > 0) || Math.abs(m.sollM2 - soll) > 1) fehl.push(`AH1 Soll ${m.sollM2} m² (Gesetz ${soll}, ${m.hoefe} Höfe)`);
+    if (!(m.flaecheM2 >= 0.95 * soll)) fehl.push(`AH1 Flur ${Math.round(m.flaecheM2)} m² unter dem Soll ${Math.round(soll)}`);
+    const ecken = (q) =>
+        [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].map(([a, b]) => {
+            const [c, s] = [Math.cos(q.phi), Math.sin(q.phi)];
+            return [q.cx + a * q.ex * c + b * q.ez * s, q.cz - a * q.ex * s + b * q.ez * c];
+        });
+    let steil = 0, bank = 0, bankFalsch = 0, haus = 0, nass = 0;
+    for (const q of fl.parzellen) {
+        const E = ecken(q).slice(0, 4).concat([[q.cx, q.cz]]);
+        // die Mitte und die Ecken um einen Meter nach innen (die Rasterzelle an der Kante liest den Nachbarn mit)
+        const innen = E.map(([x, z]) => [q.cx + (x - q.cx) * 0.9, q.cz + (z - q.cz) * 0.9]);
+        const g = Math.max(...innen.map(([x, z]) => hang(x, z)));
+        if (q.terrasse) {
+            bank++;
+            if (!(q.terrasse.hang > Gb.ACKER_LAND.hangMax && q.terrasse.hang <= F.terrasse.hangMax) || !(q.terrasse.stufeM <= F.terrasse.stufeMaxM + 1e-6)) bankFalsch++;
+        } else if (g > Gb.ACKER_LAND.hangMax + 1e-6) steil++;
+        if (g > F.terrasse.hangMax + 1e-6) steil++;
+        if (wasserAt(q.cx, q.cz)) nass++;
+        if (plan.slots.some((s) => s.obb && FC.obbSep(q, s.obb) < 0)) haus++;
+        if ((plan.roads || []).some((r) => (r.pts || []).some((p) => FC.distPunktOBB(p.x, p.z, q) < (r.w || 0) / 2))) haus++;
     }
-    if (v2.felderGefallen !== 1) fehl.push(`gefallen ${v2.felderGefallen} (Soll 1: C tief im Steilhang)`);
-    // AH2 DER SCHRITT TEILT KEINEN NAMEN MIT DEM RUMPF: derselbe Plan mit einem Fremd-Slot (`ctx.fest`) und einem Feldweg — der
+    if (steil) fehl.push(`AH2 ${steil} Äcker am Hang über ihrer Grenze`);
+    if (!bank) fehl.push("AH2 keine Bank am Hang von 30 %");
+    if (bankFalsch) fehl.push(`AH2 ${bankFalsch} Bänke außerhalb ihres Bands (Hang oder Stufe)`);
+    if (haus) fehl.push(`AH3 ${haus} Äcker auf Haus oder Weg`);
+    if (nass) fehl.push(`AH4 ${nass} Äcker im Teich`);
+    if (JSON.stringify(fl) !== JSON.stringify(fl2)) fehl.push("AH5 derselbe Same trägt zwei Fluren");
+    if (JSON.stringify(v2.felder) !== JSON.stringify(fl.parzellen) || JSON.stringify(v2.flur) !== JSON.stringify(fl.mass))
+        fehl.push("AH6 der Plan v2 trägt nicht die Flur des Gesetzes");
+    // AH7 DER SCHRITT TEILT KEINEN NAMEN MIT DEM RUMPF: derselbe Plan mit einem Fremd-Slot (`ctx.fest`) und einem Feldweg — der
     // Pfad, auf dem `ortPlan` die Feldwege um die Fremd-Slots legt (`gelegt(fw, …)`). Am Kopf 9b55dfa7 überschrieb ein `var` des
     // Schritts 5 diese Funktion; der Ort-Faden warf „gelegt is not a function“ (CI voll 3/18 + 5/18, Start-Dorf ohne Ort-Wahl).
-    const feldweg = { w: 3, pts: [-30, -10, 10, 30].map((x) => ({ x, z: 20 })) };
+    const feldweg = { w: 3, pts: [-30, -10, 10, 30].map((x) => ({ x, z: 120 })) };
     try {
         const v2b = FC.ortPlan(
-            { slots: [], roads, laternen: [], felder: [A, B, C], feldwege: [feldweg] },
+            { slots: [], roads: [], laternen: [], feldwege: [feldweg] },
             { x: 0, z: 0 },
-            Object.assign({}, ctx, { fest: [{ cx: 0, cz: 21, phi: 0, ex: 2, ez: 2 }] })
-        ); // BÜHNE: reines ortPlan-Fixture am Hang mit Fremd-Slot
-        if (!Array.isArray(v2b.feldwege) || v2b.feldwege.length !== 1) fehl.push(`der Feldweg um den Fremd-Slot fehlt im Plan (${JSON.stringify(v2b.feldwege)})`);
+            Object.assign({}, ctx, { fest: [{ cx: 0, cz: 121, phi: 0, ex: 2, ez: 2 }] })
+        ); // BÜHNE: reines ortPlan-Fixture mit Fremd-Slot
+        if (!Array.isArray(v2b.feldwege) || v2b.feldwege.length !== 1) fehl.push(`AH7 der Feldweg um den Fremd-Slot fehlt im Plan (${JSON.stringify(v2b.feldwege)})`);
     } catch (e) {
-        fehl.push(`der Plan mit Fremd-Slot und Feldweg wirft: ${e.message}`);
+        fehl.push(`AH7 der Plan mit Fremd-Slot und Feldweg wirft: ${e.message}`);
     }
-    return { gruen: !fehl.length, wo: fehl.join(" · "), je: f.map((q) => [q.cx, q.cz]), gefallen: v2.felderGefallen };
+    return {
+        gruen: !fehl.length,
+        wo: fehl.join(" · "),
+        parzellen: fl.parzellen.length,
+        baenke: bank,
+        km2: +(m.flaecheM2 / 1e6).toFixed(4),
+        ks: m.ks,
+    };
 }
 
 function kreuzungsUrteil(FC, Gb, o = {}) {
@@ -2445,25 +2478,25 @@ hauptLauf(async () => {
                 `Gesetz: ${zw.stoff.join(" · ")} · Mutante: ${us ? us.stoff.join(" · ") : ms.fehlt}`
             );
         }
-        // V-AH (getreide-feld): der Acker liegt, wo der Hang trägt — das Gesetz GRÜN, der Kern ohne den Schritt 5 (`ortPlan`: jeder
-        // Acker bleibt, wo das Layout ihn legte) ROT beim Namen
+        // V-AH (mensch.nahrung.flur): die Flur liegt, wo der Hang trägt — das Gesetz GRÜN, der Kern, dessen Flur den Hang nicht
+        // liest (jeder Schritt des Streifens liegt), ROT beim Namen
         {
             require(path.join(root, "gelaende-core.js"));
-            const ah = ackerHangUrteil(FC, globalThis.__gelaendeCore);
-            const m = kernMutante(kernText(), [["                if (liegt(f0)) {", "                if (true) {"]]);
-            const u = m.text ? ackerHangUrteil(kernAusText(m.text, "acker-bleibt"), globalThis.__gelaendeCore) : null;
+            const ah = flurUrteil(FC, globalThis.__gelaendeCore);
+            const m = kernMutante(kernText(), [["gefaelle(P.x, P.z) <= (terr ? T.hangMax : hangAcker);", "true;"]]);
+            const u = m.text ? flurUrteil(kernAusText(m.text, "flur-ohne-hang"), globalThis.__gelaendeCore) : null;
             check(
-                "Selbst-Test AH ACKER AM HANG: das Gesetz GRÜN · der Kern, der jeden Acker liegen lässt, wo das Layout ihn legte, ROT beim Namen",
-                ah.gruen && !!u && !u.gruen && /Äcker im Plan|am Hang/.test(u.wo),
+                "Selbst-Test AH FLUR AM HANG: das Gesetz GRÜN · der Kern, dessen Flur den Hang nicht liest, ROT beim Namen",
+                ah.gruen && !!u && !u.gruen && /AH2/.test(u.wo),
                 `Gesetz: ${ah.wo || "grün"} · Mutante: ${u ? u.wo || "grün (die Linse sieht ihn nicht)" : m.fehlt}`
             );
             // die Täter-Form von 9b55dfa7: ein `var` des Schritts im Rumpf von `ortPlan` überschreibt die Feldweg-Funktion `gelegt`
             const m2 = kernMutante(kernText(), [
-                ["        var acker = aeckerAmHang(plan, ox, oz, ctx);", "        var gelegt = [];\n        var acker = aeckerAmHang(plan, ox, oz, ctx);"],
+                ["        var flur = flurPlan(plan, ox, oz, ctx);", "        var gelegt = [];\n        var flur = flurPlan(plan, ox, oz, ctx);"],
             ]);
-            const u2 = m2.text ? ackerHangUrteil(kernAusText(m2.text, "acker-name"), globalThis.__gelaendeCore) : null;
+            const u2 = m2.text ? flurUrteil(kernAusText(m2.text, "flur-name"), globalThis.__gelaendeCore) : null;
             check(
-                "Selbst-Test AH2 DER SCHRITT TEILT KEINEN NAMEN: der Kern, dessen Schritt 5 `gelegt` im Rumpf von ortPlan überschreibt, ROT beim Namen",
+                "Selbst-Test AH7 DER SCHRITT TEILT KEINEN NAMEN: der Kern, dessen Schritt 5 `gelegt` im Rumpf von ortPlan überschreibt, ROT beim Namen",
                 !!u2 && !u2.gruen && /gelegt is not a function/.test(u2.wo),
                 `Mutante: ${u2 ? u2.wo || "grün (die Linse sieht ihn nicht)" : m2.fehlt}`
             );
@@ -2820,12 +2853,12 @@ hauptLauf(async () => {
         );
         if (process.argv.includes("--nur-z")) process.exit(errs.length ? 1 : 0);
 
-        console.log("=== TEIL AH: DER ACKER LIEGT, WO DER HANG TRÄGT (getreide-feld, mensch.nahrung.frucht#1) ===");
+        console.log("=== TEIL AH: DIE FLUR LIEGT, WO DER HANG TRÄGT (mensch.nahrung.flur S2 · erdbau S3) ===");
         require(path.join(root, "gelaende-core.js"));
-        const AH = ackerHangUrteil(FC, globalThis.__gelaendeCore);
-        console.log("ACKER-HANG " + JSON.stringify({ je: AH.je, gefallen: AH.gefallen }));
+        const AH = flurUrteil(FC, globalThis.__gelaendeCore);
+        console.log("FLUR " + JSON.stringify({ parzellen: AH.parzellen, baenke: AH.baenke, km2: AH.km2, ks: AH.ks }));
         check(
-            `AH1 ACKER AM HANG: der liegende Acker bleibt byte-gleich, der am Steilhang rückt auf tragenden Grund frei vom Weg, der tief im Hang fällt gezählt; AH2 mit Fremd-Slot und Feldweg wirft der Plan nicht — ${AH.wo || "grün"}`,
+            `AH FLUR AM HANG: das Soll (Höfe × Hufe, Anteil am Land) liegt, kein Pflug-Acker über der Pflug-Grenze, jede Bank in ihrem Band, nichts auf Haus, Weg oder Teich, derselbe Same derselbe Plan, v2 trägt die Flur; AH7 mit Fremd-Slot und Feldweg wirft der Plan nicht — ${AH.wo || "grün"}`,
             AH.gruen
         );
         if (process.argv.includes("--nur-ah")) process.exit(errs.length ? 1 : 0);
@@ -3341,9 +3374,8 @@ hauptLauf(async () => {
                               const [u, v] = lokal(o.cx, o.cz, o.phi, x, z);
                               return Math.abs(u) <= o.ex - 0.7 && Math.abs(v) <= o.ez - 0.7;
                           },
-                          // der Acker auf dem flachen Grund (gelaende-core: Gefälle 0 trägt), wie `ortCtx.ackerLiegt`
-                          ackerLiegt: (x, z, ex, ez, phi) =>
-                              globalThis.__gelaendeCore.ackerHangTraegt(globalThis.__gelaendeCore.ackerGefaelle(() => 10, x, z, ex, ez, phi)),
+                          // die Land-Klasse des Ackers (gelaende-core), wie `ortCtx.ackerLand` — die Flur liest den flachen Grund
+                          ackerLand: globalThis.__gelaendeCore.ACKER_LAND,
                       }
                   )
                 : null;
