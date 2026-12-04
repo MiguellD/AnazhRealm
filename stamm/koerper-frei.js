@@ -2739,6 +2739,9 @@ class AnazhRealm_koerper_frei {
         if (!bp) return null;
         const o = this._startplatzOrt(x, z, bp);
         if (!o) return null;
+        // EIN Hang, EIN Gleiter: fand der Startplatz eines Nachbar-Orts dieselbe Kante (näher als die Spannweite), fliegt dort
+        // schon einer (am Bild 4.12.: dorf:d:7 und dorf:2,-1 standen 3,6 m auseinander, ihre Flügel ineinander)
+        for (const s of M.values()) if (s && Math.hypot(s.ort.x - o.x, s.ort.z - o.z) < bp.huelle.size.z) return null;
         const same = this._rollGenome(schluessel, "startplatz");
         const e = this.spawnArchitecture(
             P.werk,
