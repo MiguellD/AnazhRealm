@@ -5737,6 +5737,14 @@
         // nicht (ein Stand, ein Stück, die Gasse), weicht der ganze Block um halbe Schritte vor und quer, höchstens `weichM`; bis
         // leib-ruhe-1 12 übersprang jede Reihe die belegte Stelle einzeln: am Messort standen 5 Fromme in 3 Reihen zu 1 · 3 · 1
         andacht: Object.freeze({ auf: 18, dauerH: 0.5, anteil: 0.2, streuH: 0.1, reihe: Object.freeze({ vorM: 3, reiheM: 0.91, platzM: 0.75, je: 5, reihen: 3, weichM: 3 }) }), // prettier-ignore
+        // DER TAG DER FLUR (Meisterkarte 2 mensch.nahrung.hand S3 „Fläche je Stunde ± 30 %“; Leser: `_tagesWendenOrt`, der Wirt
+        // `_flurTag`): wessen Werk die Tat der Flur trägt (Pflug, Ernte — fachwerk `flurArbeit`), arbeitet am Acker von `werk[0]` bis
+        // `werk[1]` ± streuH, das Mittag dort. Das Tagwerk (fachwerk FLUR_GESETZ.arbeit: ½–⅔ acre mit der Sichel, Collins 1976–79,
+        // Lincoln 1841) ist das eines Erntetags von `stundenH` Stunden: die Ernte ging von früh bis spät — 12–16 h (Minnesota
+        // Historical Society, Weizenernte: 16 h), das Band nimmt den Rand 12 h, das Fenster 6–19 Uhr trägt 12 h Arbeit nach dem
+        // Mittag am Acker. Die Schnitter gehen in einer Reihe quer über den Acker, `abstandM` Seite an Seite, die nächste Reihe
+        // `reiheM` dahinter (ANGENOMMEN: der Schwung der Sichel, die Garbe dazwischen), `randM` vom Rand des Ackers.
+        flur: Object.freeze({ werk: Object.freeze([6, 19]), stundenH: 12, abstandM: 2.5, reiheM: 3, randM: 1.5 }),
         // DIE TAFEL (tag-der-bewohner, Meisterkarte 2 mensch.nahrung.strom; Leser: `tafelForm` · `tafelnAmPlatz` · `tafelSubstanz`, der
         // Wirt `_ortTafeln` — die Welt stellt sie am Platz, die Liste setzt an ihr): das Mahl und der Abend am Platz haben ihren Ort,
         // den Tisch mit zwei Bänken, an dem man einander gegenüber sitzt. Je Seite `je` Plätze zu `platzM` (das Gedeck: 24 in Minimum,
@@ -6773,6 +6781,13 @@
                 t0 = TF.mahlH + (_tagZahl(same, "tafel") * 2 - 1) * TF.streuH;
             T = Object.assign({}, T, { m0: t0, m1: t0 + (TAGES_GESETZ.mittag[1] - TAGES_GESETZ.mittag[0]) });
         }
+        // DER TAG DER FLUR (TAGES_GESETZ.flur): wessen Werk die Tat der Flur trägt (`orte.werk.flur`, der Wirt aus fachwerk
+        // `flurArbeit`), steht von früh bis spät am Acker, das Mittag dort
+        if (orte && orte.werk && orte.werk.flur) {
+            var FL = TAGES_GESETZ.flur,
+                jf = (_tagZahl(same, "flur") * 2 - 1) * TAGES_GESETZ.streuH;
+            T = Object.assign({}, T, { w0: FL.werk[0] + jf, w1: FL.werk[1] + jf, mittagAmWerk: true, wach: Math.min(T.wach, FL.werk[0] + jf - TAGES_GESETZ.besuchH) }); // prettier-ignore
+        }
         // DAS KIND, DAS HILFT (orte.hilft aus `tagesBindung`): kindHilftH Stunden am Werk seines Hauses ab dem Beginn seines Werks,
         // das Mittag am Tisch dazwischen (TAGES_GESETZ.kindHilftH, das Halbzeit-System 1844)
         if (orte && orte.hilft) {
@@ -7051,7 +7066,10 @@
         var LWa = T.w1 - T.w0 - _ueber(T.m0, T.m1, T.w0, T.w1) * (mitW > 0 ? 1 : 0) - pause;
         var ruhetag = W.ruhetag[T.rolle] != null ? W.ruhetag[T.rolle] : W.sonntag;
         // (die Leute des Markts, `marktAuf`: der Markt öffnet an jedem Tag außer seinem Ruhetag — wer kaufen kommt, findet den Stand)
-        var P = (R.werk || R.marktAuf) && wt === ruhetag ? 0 : R.marktAuf ? 1 : Math.min(1, Math.max(0, s[ix.arbeit] / Math.max(1e-9, LWa))); // prettier-ignore
+        // (DER TAG DER FLUR, TAGES_GESETZ.flur: die Ernte nimmt jeden, dessen Alter Arbeit trägt, außer am Ruhetag — das Soll der
+        // Woche verteilt die Stunden sonst auf weniger Tage, und der lange Tag am Acker machte mehr Tage frei)
+        var flur = orte.werk && orte.werk.flur;
+        var P = (R.werk || R.marktAuf || flur) && wt === ruhetag ? 0 : R.marktAuf ? 1 : flur ? (s[ix.arbeit] > 0 ? 1 : 0) : Math.min(1, Math.max(0, s[ix.arbeit] / Math.max(1e-9, LWa))); // prettier-ignore
         var frei = !(P >= 1 || _tagZahl(same, "werktag:" + orte.tag) < P);
         var LW = T.w1 - T.w0 - (frei ? _ueber(T.m0, T.m1, T.w0, T.w1) + (Gd ? _ueber(Gd[0], Gd[1], T.w0, T.w1) : 0) : 0);
         // was die festen Wenden heute tragen (Stunden je Kategorie)

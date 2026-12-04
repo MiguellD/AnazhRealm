@@ -1270,15 +1270,16 @@ class AnazhRealm_siedlung_bewohner {
                 }
             return null;
         };
-        // der Stand im Acker F (fachwerk: die lange Achse des Ackers längs cos/sin seines phi)
+        // der Stand im Acker F (fachwerk `flurErdbau`: die lange Achse ex längs (cos φ, −sin φ), welt = mitte + (lx·c + lz·s,
+        // −lx·s + lz·c) — bis hier drehte der Stand den Acker gegen den Plan: an schmalen Streifen stand er neben ihm)
         const feldStand = function* (g, F) {
             const c = Math.cos(F.phi || 0);
             const s = Math.sin(F.phi || 0);
             for (let v = 0; v < 32; v++) {
                 const lx = (g.axis(`${v}:quer:feld`) * 2 - 1) * F.ex * 0.85;
                 const lz = (g.axis(`${v}:laengs:feld`) * 2 - 1) * F.ez * 0.85;
-                const x = S.ox + F.cx + lx * c - lz * s;
-                const z = S.oz + F.cz + lx * s + lz * c;
+                const x = S.ox + F.cx + lx * c + lz * s;
+                const z = S.oz + F.cz - lx * s + lz * c;
                 if (yield* frei(x, z)) return nimm({ x, z, blick: g.axis("fdreh") * Math.PI * 2 });
                 yield;
             }
@@ -3817,6 +3818,14 @@ class AnazhRealm_siedlung_bewohner {
         if (!KC || typeof KC.spielProgramm !== "function") return AnazhRealm._kernPflichtBruch("koerper:spielProgramm");
         const tag = Math.floor(this._weltTag());
         this._tagesWocheTakt(S); // DIE WOCHE (koerper TAGES_GESETZ.woche): der Tag der Welt in jedem Plan, vor dem Programm des Abends
+        // DER TAG DER FLUR (`_flurTag`): je Tag des Ackerjahrs (phyto `ackerTage`, die EINE Uhr des Jahrs `seasonPhase`)
+        const PC = globalThis.__phytoCore;
+        const jt = this._gelaende().ort.klimaHeute.jahrTage;
+        const ft = Math.floor(PC.ackerTage(this.state.seasonPhase || 0, jt));
+        if (S.flurTage !== ft || S.flurListe !== S.liste) {
+            [S.flurTage, S.flurListe] = [ft, S.liste];
+            this._flurTag(S, ft, jt);
+        }
         const sek = this._bewohnerStundeSek();
         if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
@@ -3892,6 +3901,62 @@ class AnazhRealm_siedlung_bewohner {
         const wMed = werk.length ? werk[werk.length >> 1] : 0;
         this._sprosse("mensch.kultur.glaube", 1, [{ wort: "glaeubigen_kultbau_pct", wert: pz(fest / (G.n[tg[0]] || 1)), richtung: "≥", soll: 30, einheit: "%" }, { wort: "festtag_x", wert: fest / Math.max(1, wMed), richtung: "≥", soll: 3, einheit: "×" }], wo, { festtag: +tg[0], imKultbau: fest, werktagMedian: wMed, proben: G.n[tg[0]], mitPlatz: L.filter((b) => b.orte.kultbau).length, leute: L.length }); // prettier-ignore
         this._sprosse("mensch.kopplung.sport", 1, [{ wort: "anteil_spiel_min_pct", wert: pz(Sp.anteil), richtung: "≥", soll: 5, einheit: "%" }, { wort: "anteil_spiel_max_pct", wert: pz(Sp.anteil), richtung: "≤", soll: 15, einheit: "%" }], wo, { kind: pz(Sp.kind), erwachsen: pz(Sp.erwachsen), kindJeErwachsener: Sp.erwachsen > 0 ? Sp.kind / Sp.erwachsen : null, proben: Sp.n }); // prettier-ignore
+    }
+    // DER TAG DER FLUR (Meisterkarte 2 mensch.nahrung.hand S3 „50 Bewohner arbeiten sichtbar; Erntetag gegen Foto ≤ 65 %; Fläche je
+    // Stunde ± 30 %“): am Tag `tage` des Ackerjahrs nennt fachwerk `flurArbeit` die Tat (Pflug, Ernte) und je Acker, wie viele Köpfe
+    // an ihm arbeiten — die Feldarbeiter der Liste (beruf „feld“; die Gespanne: die Höfe des Plans, `flur.hoefe`) gehen DORTHIN,
+    // nie an einen Acker eigener Rechnung: die ersten `personen` an den ersten Acker des Abschnitts, in Reihen quer über ihn
+    // (koerper TAGES_GESETZ.flur), den Blick längs seiner langen Achse; ihr Werk trägt die Tat (`flur`), der Kern hält ihren Tag
+    // (`_tagesWendenOrt`). Ohne Tat steht jeder am Acker seiner Bindung (`feldWerk`). Am Erntetag nennt die Zeile die Fläche je
+    // Stunde: das Tagwerk der Köpfe (FLUR_GESETZ.arbeit.ernteHaTag) durch ihre Stunden der Arbeit am Acker (koerper `tagesPlan`)
+    // gegen das Tagwerk durch den Erntetag der Quelle (flur.stundenH); „Erntetag gegen Foto“ urteilt der Blind-Richter am Bild.
+    // → flurArbeit oder null (kein Acker).
+    _flurTag(S, tage, jahrTage) {
+        const [FC, KC, PC] = [window.__fachwerkCore, window.__koerperCore, globalThis.__phytoCore];
+        if (!FC || typeof FC.flurArbeit !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:flurArbeit");
+        const [L, plan] = [S.liste, S.plan];
+        if (!L || !plan || !plan.felder || !plan.felder.length) return null;
+        // (die Leute des Tags: wer heute am Werk ist — wessen Tag frei ist (koerper `tagesFrei`), zählt nicht als Kopf der Flur)
+        const alle = L.filter((b) => b.beruf === "feld");
+        for (const b of alle) if (!b.feldWerk) b.feldWerk = b.orte.werk;
+        const leute = alle.filter((b) => !KC.tagesFrei(b.same, b.rolle, Object.assign({}, b.orte, { werk: Object.assign({}, b.feldWerk, { flur: "flur" }) }))); // prettier-ignore
+        for (const b of alle) if (!leute.includes(b)) b.orte.werk = b.feldWerk;
+        const st = PC.ACKER_GESETZ.frucht.stuetzen;
+        const kal = { jahrTage, reifTag: st[st.length - 1][0], leute: leute.length, gespanne: (plan.flur && plan.flur.hoefe) || 0 }; // prettier-ignore
+        const A = FC.flurArbeit(plan.felder, tage, kal);
+        const R = KC.TAGES_GESETZ.flur;
+        let k = 0;
+        for (const e of A.je) {
+            const F = plan.felder[e.feld];
+            const [c, s] = [Math.cos(F.phi || 0), Math.sin(F.phi || 0)];
+            const quer = Math.max(0, F.ez - R.randM);
+            const jeReihe = Math.max(1, Math.floor((2 * quer) / R.abstandM) + 1);
+            for (let h = 0; h < e.personen && k < leute.length; h++, k++) {
+                const [r, q] = [Math.floor(h / jeReihe), h % jeReihe];
+                const nq = Math.min(jeReihe, e.personen - r * jeReihe);
+                const lz = (q - (nq - 1) / 2) * R.abstandM;
+                const lx = Math.min(F.ex - R.randM, -F.ex + R.randM + r * R.reiheM);
+                const [x, z] = [S.ox + F.cx + lx * c + lz * s, S.oz + F.cz - lx * s + lz * c];
+                const b = leute[k];
+                const w = b.orte.werk;
+                if (!(w && w.flur === A.tat && w.x === x && w.z === z)) b.orte.werk = { x, z, blick: Math.atan2(c, -s), feld: e.feld, flur: A.tat }; // prettier-ignore
+            }
+        }
+        for (; k < leute.length; k++) leute[k].orte.werk = leute[k].feldWerk;
+        if (A.tat !== "ernte" || !A.personen) return A;
+        // die Stunden der Arbeit am Acker (je Viertelstunde das Ziel seiner Kette, der EINE Leser `tagesZiel`) und wer um 10 Uhr dort arbeitet
+        const [am, ha] = [leute.slice(0, A.personen), FC.FLUR_GESETZ.arbeit.ernteHaTag];
+        let [stunden, um10] = [0, 0];
+        for (const b of am) {
+            const [o, K] = [b.orte, KC.tagesKette(b.same, b.rolle, b.orte, 0, false, () => 0)]; // (die Kette ohne Weg: die Stunden am Acker)
+            for (let v = 0; v < 96; v++) {
+                const p = KC.tagesZiel(K, v / 4);
+                if (p.ort === o.werk && p.akt === "arbeit") [stunden, um10] = [stunden + 0.25, um10 + (v === 40)];
+            }
+        }
+        const [ist, soll] = [stunden > 0 ? (ha * am.length) / stunden : 0, ha / R.stundenH];
+        this._sprosse("mensch.nahrung.hand", 3, [{ wort: "erntetag_foto_pct", wert: null, richtung: "≤", soll: 65, einheit: "%" }, { wort: "flaeche_stunde_abw_pct", wert: (100 * Math.abs(ist - soll)) / soll, richtung: "≤", soll: 30, einheit: "%" }], String(plan.seed >>> 0), { tag: A.tag, fenster: A.fenster, personen: A.personen, aecker: A.je.length, um10, haStunde: ist, haStundeSoll: soll, stundenJeKopf: stunden / am.length, leute: leute.length }); // prettier-ignore
+        return A;
     }
     // DIE JAGDEN DER WOCHE (mensch.nahrung.tier S2 „8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt“) aus den TREFFERN, nie aus dem
     // Plan: je geschlossenem Tag der Jagd (`_jagdTagZuletzt`, die EINE Buchung `_wildJagd` legt ihn ab) die Jagden, die den Bestand

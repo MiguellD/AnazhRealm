@@ -1954,11 +1954,65 @@ class AnazhRealm_vegetation_streu {
             }
         );
     }
+    // DIE RODUNG JE EINWOHNER (karte2.same.kopplung.aufwaerts#2, „Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥
+    // 0,6)“): je Stadt um den Spieler (`_staedteUm`, die des Worts und des Rangs) ihre Menschen (Häuser × phyto-core
+    // `RODUNG_GESETZ.haushalt`) und der Anteil des Walds im Umkreis (`umkreisM`) — die Bestandsdichte des Walds der Welt
+    // (`forestStandDensity` über dem Wald-Rausch `_forestFbm`) mit der Rodung aller Orte (`orte`, Kaplan 2009), auf einem Raster
+    // von 500 m; r = −Pearson(log10 Menschen, Wald) über die Städte (Kaplans Achse ist log-linear). EINMAL je Stand der Städte.
+    _rodungSprosse(playerPos) {
+        const [P, S] = [globalThis.__phytoCore, AnazhRealm._siedlungGesetz()];
+        if (!S) return;
+        const staedte = this._staedteUm(Math.floor(playerPos.x / S.cellM), Math.floor(playerPos.z / S.cellM), 4);
+        const key = staedte.map((s) => s.key + ":" + s.nH).join("|");
+        if (this._rodung && this._rodung.key === key && this._rodung.P === P) return;
+        this._rodung = { key, P };
+        if (staedte.length < 3) return; // r braucht drei Städte: die Wildnis trägt keine
+        const R = P.RODUNG_GESETZ,
+            orte = staedte.map((s) => ({ x: s.x, z: s.z, nH: s.nH })),
+            fbm = (px, pz) => this._forestFbm(px, pz),
+            schritt = 500,
+            n = Math.floor(R.umkreisM / schritt);
+        const [lm, wald] = [[], []];
+        for (const o of orte) {
+            let [summe, k] = [0, 0];
+            for (let i = -n; i <= n; i++)
+                for (let j = -n; j <= n; j++) {
+                    if (i * i + j * j > n * n) continue;
+                    summe += P.forestStandDensity(fbm, o.x + i * schritt, o.z + j * schritt, undefined, orte);
+                    k++;
+                }
+            lm.push(Math.log10(o.nH * R.haushalt));
+            wald.push(summe / k);
+        }
+        const mw = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+        const [ml, mf] = [mw(lm), mw(wald)];
+        let [sxy, sxx, syy] = [0, 0, 0];
+        for (let i = 0; i < lm.length; i++) {
+            sxy += (lm[i] - ml) * (wald[i] - mf);
+            sxx += (lm[i] - ml) ** 2;
+            syy += (wald[i] - mf) ** 2;
+        }
+        const r = sxx > 0 && syy > 0 ? -sxy / Math.sqrt(sxx * syy) : 0;
+        this._sprosse(
+            "same.kopplung.aufwaerts",
+            2,
+            [{ wort: "r", wert: r, richtung: "≥", soll: 0.6, einheit: "zahl" }],
+            "", // die Städte um den Spieler: r gilt über jede Gruppe
+            {
+                staedte: orte.length,
+                waldMin: Math.min(...wald),
+                waldMax: Math.max(...wald),
+                menschenMax: Math.round(10 ** Math.max(...lm)),
+                umkreisM: R.umkreisM,
+            }
+        );
+    }
     _tickScatterStreaming(playerPos, deadlineMs) {
         if (!playerPos) return 0;
         this._saftmalSprosse();
         this._meerFerneSprosse();
         this._riffSprosse();
+        this._rodungSprosse(playerPos);
         const SC = AnazhRealm.SCATTER;
         const map = this._ensureScatterRegionMap();
         const pRegX = Math.floor(playerPos.x / SC.regionM);

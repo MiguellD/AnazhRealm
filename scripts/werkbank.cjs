@@ -769,6 +769,24 @@ function popGang(treueLicht, wurfWechsel, kachelLoch, groesseWechsel) {
     })();
 }
 
+// DAS PROFIL DER SERIE KEHRT NICHT WIEDER (die Geister-Welt, 4.12.): Chrome stellt die Tabs eines Profils wieder her, wenn es
+// „weitermachen, wo du aufgehört hast“ trägt (`session.restore_on_startup` 1) oder der letzte Lauf nicht sauber endete (`exit_type`
+// „Crashed“ — die Werkbank endet am Signal). Vor dem Start: sauber beendet, Start mit der neuen Seite (5) — die gemessene Serie
+// (Platten-Cache, Shader-Cache) bleibt, nur die alte Sitzung fällt
+function serieOhneWiederkehr(profil) {
+    const datei = path.join(profil, "Default", "Preferences");
+    let p;
+    try {
+        p = JSON.parse(fs.readFileSync(datei, "utf8"));
+    } catch {
+        return; // ein neues Profil trägt noch keine Sitzung
+    }
+    p.profile = Object.assign(p.profile || {}, { exit_type: "Normal", exited_cleanly: true });
+    p.session = Object.assign(p.session || {}, { restore_on_startup: 5 });
+    fs.writeFileSync(datei, JSON.stringify(p));
+    for (const d of ["Sessions", "Current Session", "Current Tabs", "Last Session", "Last Tabs"]) fs.rmSync(path.join(profil, "Default", d), { recursive: true, force: true }); // prettier-ignore
+}
+
 // ── Server ──────────────────────────────────────────────────────────────────────────────────────
 async function starte() {
     // DIE WEICHE DER CI (welt-boot `starteBrowser`): die Werkbank zeichnet — eine CPU-Gruppe der CI trägt sie nie, ihre Stelle ist
@@ -790,6 +808,7 @@ async function starte() {
     const profil = SERIE && ablage("profil-" + SERIE.replace(/[^a-z0-9_-]+/gi, "_"));
     const serieNeu = !fs.existsSync(profil); // ohne --serie ist profil "" (existsSync: false) — jeder Start ist neu
     if (SERIE) fs.mkdirSync(profil, { recursive: true });
+    if (SERIE) serieOhneWiederkehr(profil);
     const bootArt = () => (boot.serieNeu && boot.ladungen <= 1 ? "erst" : "zweit");
     // die Boot-Zeile jeder Messung: Erst- oder Zweit-Boot, die Serie und die Ladungen der Seite
     const bootZeile = () => ({ art: bootArt(), serie: boot.serie, ladungen: boot.ladungen });
@@ -809,6 +828,16 @@ async function starte() {
     const boot = { serie: SERIE || null, profil: profil || browser.profil, serieNeu, ladungen: 0 };
     await adapterZeile(browser);
     const page = await browser.newPage();
+    // DER BROWSER TRÄGT GENAU DIE EINE SEITE DER WERKBANK (4.12., `start --serie meister3`: Chrome stellte aus dem gehaltenen Profil die
+    // Sitzung des alten Laufs wieder her — eine zweite Welt-Seite neben der neuen, zwei Welten auf EINER GPU): die Wurzel ist das
+    // Profil (`serieOhneWiederkehr` vor dem Start: sauber beendet, Start ohne Wiederherstellung); was dennoch neben der Seite der
+    // Werkbank steht — eine wiederhergestellte Seite, der leere Start-Tab —, schließt der Start und nennt es beim Namen
+    for (const p of await browser.pages()) {
+        if (p === page) continue;
+        const url = p.url();
+        await p.close().catch(() => {});
+        if (url && url !== "about:blank") console.log(`[start] geschlossen: eine zweite Seite ${url} — der Browser trägt genau die eine Welt der Werkbank`); // prettier-ignore
+    }
     if (DROSSEL > 1) {
         await (await page.target().createCDPSession()).send("Emulation.setCPUThrottlingRate", { rate: DROSSEL });
         console.log(`[drossel] Haupt-Faden ×${DROSSEL}`);
@@ -935,6 +964,9 @@ async function starte() {
                 waitUntil: "domcontentloaded",
                 timeout: 60000,
             }));
+        // DIE WELT LIEGT VORN (koordinator 4.12.: nach dem Schließen einer Geister-Seite lag ein leerer Tab vorn — die Welt bekam 8 min
+        // kein Bild, `requestAnimationFrame` steht in einem verdeckten Tab, ein Tausch der Folge hielt die Tür 484 s): jede Ladung holt sie
+        await page.bringToFront();
         for (const i of [AUSGABE_INSTALL, LL.LINSEN_INSTALL, ZAEHLER_INSTALL, BAND.EINSCHWING_INSTALL, FLUSS_INSTALL, DIAET.DIAET_INSTALL, SICHT.SICHT_INSTALL])
             await page.evaluate(i);
         // DER TAKT DER WERKBANK: die Bühne, der Ort und ein Takt des Loops (ein Wurf des Loops bricht die Probe nicht), sein
@@ -2479,7 +2511,8 @@ async function starte() {
         const a = (tuer.halter = tuer.reihe.shift());
         a.seit = Date.now();
         a.los(true);
-        if (!UMZUG_WEG.test(a.weg || "") && a.weg !== "/probe" && a.autor !== "folge") a.uhr = setTimeout(() => tuerHaltLaut(a), TUER_HALT_MS);
+        // die Folge ist frei, nur ihr TAUSCH nicht (koordinator 4.12.: ein Tausch der Folge hielt die Tür 484 s) — fällt er, lädt sie neu
+        if (!UMZUG_WEG.test(a.weg || "") && a.weg !== "/probe" && (a.autor !== "folge" || /^\/tausch\b/.test(a.weg || ""))) a.uhr = setTimeout(() => tuerHaltLaut(a), TUER_HALT_MS); // prettier-ignore
     };
     const tuerHaltLaut = async (a) => {
         if (tuer.halter !== a) return;
@@ -3104,8 +3137,8 @@ async function starte() {
                     return send(Object.assign(WW.wirtUrteil({ ab: vor ? ab : { fehler: "nimm fehlt" }, haelt, heapVor: vor && vor.heapVor, heapNach, tot }), { neu: !!ab.neu, totMs: Date.now() - t1 }));
                 }
                 // DER HEISSE TAUSCH EINES KERNS (heiss-tausch-1): die offene Seite liest das Gesetzbuch neu (`kernTausch`, die EINE Tür des
-                // Stamms) und leitet ab, was die Welt aus ihm erzeugt — danach geht der Takt der Werkbank, bis die Welt wieder steht
-                // (`__weltStehtNach`: die Leute, der Leib), und `bild` zeigt die Änderung in derselben Sitzung. Ein Tausch, der bricht,
+                // Stamms) und leitet ab, was die Welt aus ihm erzeugt — danach EIN Takt der Werkbank ohne Wurf, und `bild` (das selbst
+                // einschwingt) zeigt die Änderung in derselben Sitzung. Ein Tausch, der bricht,
                 // nennt den Grund (das alte Buch bleibt); eine Linse, die am Wirt das alte Buch findet (`alt`), ebenso.
                 if (req.url === "/tausch") {
                     const t0 = Date.now();
@@ -3121,8 +3154,13 @@ async function starte() {
                         return send(Object.assign(o.ok, { neuGeladen: true, stehtMs: Date.now() - t0 }));
                     }
                     await tauschMerken(akt, b.datei ? [o.ok.datei || b.datei, ...(o.ok.mit || [])] : o.ok.dateien || []);
-                    const takte = await page.evaluate(() => __weltStehtNach(__werkTakt));
-                    return send(Object.assign(o.ok, { takte, stehtMs: Date.now() - t0 }));
+                    // NACH DEM TAUSCH STEHT DIE WELT, WENN DAS BUCH GELADEN IST UND DER NÄCHSTE TAKT OHNE WURF LIEF (koordinator 4.12.,
+                    // gemessen von „form“: ein Türhalt von 390 s lag nicht im Tausch, er lag in `__weltStehtNach` — eine lebende Welt
+                    // regt sich immer, 120 von 120 Takten Regung aus `_pflanzGang`, `_kronenStreu`, `_tickVoxelChunkStreaming`). Das
+                    // Einschwingen gehört dem, der danach misst (`bild`, die Stimme der Folge) — nie der Tür des Tauschs
+                    const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
+                    if (t) return send({ kern: b.kern || b.datei, fehler: `der erste Takt nach dem Tausch warf: ${t}`, ms: Date.now() - t0 });
+                    return send(Object.assign(o.ok, { takte: 1, stehtMs: Date.now() - t0 }));
                 }
                 // DIE PROBE (koordinator 4.12., Wort des Schöpfers „keine warteschlangen, wir dürfen nicht träge werden“): der Macher
                 // bringt den INHALT seiner Dateien aus dem eigenen Baum (`texte`), die Welt tauscht ihn heiß, fährt den inneren Akt
@@ -4712,7 +4750,7 @@ async function folgeSchritt(lebt, von) {
         o.tat.push(`neu geladen (${plan.laden.slice(0, 4).join(", ")}${plan.laden.length > 4 ? ` … ${plan.laden.length}` : ""})`);
     } else
         for (const [arg, kern] of [...plan.kerne.map((k) => [{ kern: k }, k]), ...plan.stamm.map((d) => [{ datei: d }, d])]) {
-            const t = await rufe("/tausch", arg);
+            const t = await rufe("/tausch", arg).catch((e) => ({ fehler: String((e && e.message) || e) })); // die Tür B endet ihn laut: neu laden
             if (t.fehler) {
                 // DAS BUCH, DAS NICHT TAUSCHT (der Faden seit Scheibe D, jedes Buch seit dem Bruch 3.12.): die Welt spielt nie das alte
                 // Buch weiter — sie lädt neu, laut beim Namen
