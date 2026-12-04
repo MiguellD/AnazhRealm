@@ -106,6 +106,7 @@ class AnazhRealm_bild_schatten {
                 licht: 0,
                 sicht: 1,
                 sichtRichtung: new THREE.Vector3(),
+                sichtZeit: -Infinity,
                 punkte: null,
                 punkteNr: 0,
             },
@@ -407,15 +408,33 @@ class AnazhRealm_bild_schatten {
     // Lade-Bildern liegt über eine Sekunde Spielzeit) — am Zähler verfiel jede Lesung im Flug, das Licht des Orts stand nie und
     // die Welt hing (Radeon, 1920 × 1080, Umstellen an die Mess-Wiese: „das Licht des Orts wird gemessen“ nach 3 815 Takten;
     // Genesis in der Welt des Tors 4 070 Sprünge in 89 Bildern).
+    // DIE LESUNG GILT DEM LICHT, FÜR DAS SIE MASS (auge 10, same.preis S1): ihre Richtung und ihre Welt-Uhr (`sichtZeit`). Die
+    // Sonne geht am Gang der Uhr höchstens 2π je Tag (`sonnenRichtung`: cos δ · Stundenwinkel) — die Lesung steht, wenn ihr
+    // Licht höchstens `lichtRad` plus diesem Gang seit ihrer Messung neben dem Licht von jetzt steht. Ein Schreiber der Stunde
+    // (Spieler, Laden) dreht die Sonne ohne Welt-Uhr, ein Sprung der Welt-Uhr (`WELT_UHR_SPRUNG_S`) zählt nie als Gang: beide
+    // warten auf die Lesung ihres Lichts. Bis hier lief die Bedingung ihrem Ziel hinterher: zwischen zwei Lade-Bildern
+    // (`LADE_BILD_MS` 500 ms, die Takte zu 60 Hz) geht die Uhr 0,5 s, die Sonne 0,05° · cos δ — genau `lichtRad`; die Lesung
+    // kommt ein bis zwei Bilder nach ihrer Messung, das Licht stand nur, wenn die Stufe der Sonne (`_sonnenWinkel`) zufällig
+    // hielt (node am echten Code, δ 0°, Takte 16–25 ms: Median 357 Lade-Bilder = 182 s, Meister-Welt 4.12.: 13–30 s allein
+    // auf „das Licht des Orts wird gemessen“). Die Profis stellen die Belichtung beim Schnitt auf ihr Ziel, statt ihr
+    // nachzulaufen (Unity Auto Exposure „Fixed“; Unreal Speed Up 3 EV/s, Speed Down 1 EV/s): der Gang einer Lesung von 1 s
+    // (0,1°) ändert die Sicht des Bildes um keine Hundertstel EV.
     _bildSichtSteht() {
         if (!this._bildSichtMisst()) return true;
-        const L = this.state.rueckstrahlLeser;
+        const st = this.state;
+        const L = st.rueckstrahlLeser;
         if (!L) return false;
-        const dl = this.state.directionalLight;
+        const dl = st.directionalLight;
         const l = this._bildSichtLicht || (this._bildSichtLicht = new THREE.Vector3());
         l.copy(dl.position);
         if (dl.target) l.sub(dl.target.position);
-        return l.lengthSq() > 0 && L.sichtRichtung.dot(l.normalize()) >= Math.cos(AnazhRealm.HORIZONT_KARTE.lichtRad);
+        const gangS = st.spielZeit - L.sichtZeit;
+        const gang =
+            gangS >= 0 && gangS < AnazhRealm.WELT_UHR_SPRUNG_S ? (2 * Math.PI * gangS) / this._kalender().tagS : 0;
+        return (
+            l.lengthSq() > 0 &&
+            L.sichtRichtung.dot(l.normalize()) >= Math.cos(Math.min(Math.PI, AnazhRealm.HORIZONT_KARTE.lichtRad + gang))
+        );
     }
 
     // NACH DEM BILD (`_loopRender`, auf der Post-Kette, neben dem Spiegel): der Pass misst den Boden dieses Bilds in seiner
@@ -464,6 +483,7 @@ class AnazhRealm_bild_schatten {
             const mitSicht = P.sicht;
             // die Richtung des Lichts dieser Messung (`_rueckstrahlWach` stellt sie) und ihre Nummer: je Licht EINE Lesung unterwegs
             const richtung = new THREE.Vector3().copy(P.lichtDir);
+            const zeit = st.spielZeit; // die Welt-Uhr ihres Lichts (`_bildSichtSteht`: der Gang der Sonne seit der Messung)
             const auge = P.U.auge.value.clone(); // das Auge dieser Messung: die Punkte des Messers stehen gegen es
             const nr = (L.nr = (L.nr || 0) + 1);
             const lesung = rend.readRenderTargetPixelsAsync(L.rt, 0, 0, 3 * KX + 1, KY).then(
@@ -507,6 +527,7 @@ class AnazhRealm_bild_schatten {
                             }
                         if (sm > 0) L.sicht = Math.min(1, Math.max(0, ss / sm));
                         L.sichtRichtung.copy(richtung);
+                        L.sichtZeit = zeit;
                     }
                     if (L.licht !== licht) return;
                     L.atmo.value.set(w(4 * KX), w(4 * KX + 1), w(4 * KX + 2));
