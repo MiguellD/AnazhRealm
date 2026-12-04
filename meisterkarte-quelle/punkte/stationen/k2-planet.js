@@ -632,6 +632,10 @@ const KERN = (() => {
                 if (sp.auge && !(sp.auge.pose && sp.auge.vorbild)) throw new Error(id + " S" + nr + ": auge verlangt pose und vorbild");
                 if (!sp.gruen || !Array.isArray(sp.attrappen) || !sp.attrappen.length) throw new Error(id + " S" + nr + ": gruen und attrappen (Selbsttest) fehlen");
                 if (typeof sp.taeter !== "string" || sp.taeter.length < 4) throw new Error(id + " S" + nr + ": taeter fehlt (wer beim ROT beim Namen steht)");
+                // DAS GESETZ OHNE RICHTER-MASS (Schnitt 4, k2-mensch.js `gesetzOhne`, dieselbe Form): nennt sich das Gesetz der Sprosse über
+                // `_sprosse`, fehlen ihm aber Maß-Wörter des Richters, steht das beim Namen im Blatt — die Probe bleibt unberührt
+                if (sp.gesetzOhne != null && !(typeof sp.gesetzOhne === "string" && /^Gesetz-Wort ohne Richter-Maß: .{8,}/.test(sp.gesetzOhne)))
+                    throw new Error(id + " S" + nr + ": gesetzOhne ist der Satz „Gesetz-Wort ohne Richter-Maß: …“");
                 const st = {
                     kriterium: "karte2." + id,
                     karte2: true,
@@ -648,7 +652,7 @@ const KERN = (() => {
                 };
                 if (nr === 1) st.beide = true;
                 // DAS BLATT (vision/richter/fabrik-planet-leben-zusammenspiel.md) liest diese Felder; die Maschine nie
-                Object.defineProperty(st, "blatt", { enumerable: false, value: { perspektive: kapitel + "." + pid, auge: sp.auge || null, nicht: sp.nicht || null, leser: sp.leser || null, unklar: sp.unklar || null, ungefahren: L.ungefahren || "ungefahren am Gerät" } });
+                Object.defineProperty(st, "blatt", { enumerable: false, value: { perspektive: kapitel + "." + pid, auge: sp.auge || null, nicht: sp.nicht || null, leser: sp.leser || null, unklar: sp.unklar || null, gesetzOhne: sp.gesetzOhne || null, ungefahren: L.ungefahren || "ungefahren am Gerät" } });
                 // DIE TAFEL-ZEILE (der Vertrag aller k2-Register, punkte.cjs k2TafelZeile): „gleich“ — die Station urteilt die Sprosse ganz
                 // (auch die ZAHL-Sprosse mit Bild als Beleg); „fehlt“ — PANEL (R11) oder KORPUS, Grund aus auge-klasse.cjs
                 Object.defineProperty(st, "tafel", { enumerable: false, value: sp.auge ? AUGE.tafel(id, nr, true) : { richter: "gleich" } });
