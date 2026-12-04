@@ -1317,6 +1317,44 @@ class AnazhRealm_feld_leben {
                 },
             },
             {
+                // DIE PLATTEN (Karte 2 planet.geologie.platten#4): der Planet-Faden misst die Saat dieser Welt und 99 Nachbar-Saaten
+                // desselben Körpers (`planet-platten`, planet-core `planetPlattenProbe`, ≈ 1 min) — die Höhen gegen die Hypsometrie
+                // der Erde (ETOPO1, KS im Median), den größten Zug des Rücken-Netzes (Erde: 65 000 von ≈ 80 000 km, NOAA) und die
+                // Gipfel über 2 km an der Konvergenz. Der Spieler hört die drei Zahlen, der Sprossen-Nerv bucht sie.
+                example: "platten",
+                re: /^platten$/i,
+                run: (m, append) => {
+                    const samen = this._planetSamen();
+                    const z = (x, n) => this._reiseZahl(Math.abs(x), n);
+                    return this._fadenQuelle()
+                        .then(() => this._planetAuftrag({ type: "planet-platten", samen }, "Satz"))
+                        .then((r) => {
+                            append([
+                                "chat.befehl.platten.ergebnis",
+                                {
+                                    n: z(r.n, 0),
+                                    ks: z(r.ksMedian, 3),
+                                    unter: z(r.ksUnterSoll, 0),
+                                    netz: z(r.netzProzent, 0),
+                                    zug: z(100 * r.saat.netzAnteil, 0),
+                                    zuege: z(r.saat.zuege, 0),
+                                    konv: z(r.konvergenzProzent, 1),
+                                    gipfel: z(r.gipfel, 0),
+                                },
+                            ]);
+                            this._sprosse("planet.geologie.platten", 4, [
+                                { wort: "ks", wert: r.ksMedian, richtung: "≤", soll: 0.1, einheit: "zahl" },
+                                { wort: "hypsometrie_geschlossenes_ruecken_netz_pct", wert: r.netzProzent, richtung: "≥", soll: 80, einheit: "%" },
+                                { wort: "konvergenz_pct", wert: r.konvergenzProzent, richtung: "≥", soll: 90, einheit: "%" },
+                            ], samen, { n: r.n, ksUnterSoll: r.ksUnterSoll, gipfel: r.gipfel, saat: r.saat }, "welt"); // prettier-ignore
+                        })
+                        .catch((e) => {
+                            append(["chat.befehl.reise.ohne-ort", { grund: String((e && e.message) || e) }]);
+                            throw e;
+                        });
+                },
+            },
+            {
                 // DER KOMPASS (Karte 2 planet.geologie.inneres#1, erleben.sinne.feld#1): das Feld des Planeten am Ort dieser Welt
                 // (planet-core `planetMagnetfeld` im Planet-Faden, `planet-feld`: der Dipol des Kerns, schief zur Drehachse) — wohin die
                 // Nadel weist (Deklination), wie tief sie sich neigt (Inklination), wo magnetisch Nord gegen den Blick des Spielers liegt,
