@@ -647,9 +647,10 @@ const PORTAL_RENDER_CONFIG = {
                 1: { tris: 640, draws: 1, schatten: false },
                 fernform: "boden",
             },
-            // die Koralle (Riff im Bild): L0 die Äste als fünfseitige Röhren bzw. die Kuppel 18 × 8, L1 dreiseitig über jeden
-            // zweiten Knoten bzw. 12 × 4 (eine Kuppel von Metern steht auf Schritt-Abstand in L1: 8 × 3 war ein Achteck) — sie
-            // steht (kein Wiegen) und lebt nur unter Wasser
+            // die Koralle (Riff im Bild): L0 die Äste als fünfseitige Röhren bzw. die Kuppel 24 × 10, L1 dreiseitig über jeden
+            // zweiten Knoten bzw. 12 × 4 (eine Kuppel von Metern steht auf Schritt-Abstand in L1: 8 × 3 war ein Achteck); die Tafel
+            // und die Weichkoralle Stiel + Scheibe (L0 24 Strahlen, die Tafel mit ihren Ästchen; L1 10), der Schutt seine Bruchstücke
+            // (L0 vierseitig, L1 die Hälfte dreiseitig) — sie steht (kein Wiegen) und lebt nur unter Wasser
             coral: {
                 0: { tris: 2600, draws: 1, schatten: false },
                 1: { tris: 600, draws: 1, schatten: false },
@@ -688,6 +689,9 @@ const PORTAL_RENDER_CONFIG = {
                 gestruepp: 1,
                 koralle_ast: 2,
                 koralle_kuppel: 2,
+                koralle_tafel: 2,
+                weichkoralle: 2,
+                korallenschutt: 2,
                 totstamm: 1,
                 stumpf: 1,
                 blume: 2,
@@ -746,6 +750,9 @@ const PORTAL_RENDER_CONFIG = {
             gestruepp: 1,
             koralle_ast: 1,
             koralle_kuppel: 1,
+            koralle_tafel: 1,
+            weichkoralle: 1,
+            korallenschutt: 1,
             totstamm: 1,
             stumpf: 1,
         },
@@ -828,9 +835,22 @@ const PORTAL_RENDER_CONFIG = {
             // aus der Optik des Wassers am Ort). DIE GRENZE DES LICHTS: Riffe wachsen, solange der Grund ≥ 250 µE m⁻² s⁻¹ PAR
             // erhält (Kleypas 1997, Paleoceanography 12:533, `Imin`) — gegen ≈ 2 000 µE am Mittag der Oberfläche ein Anteil von
             // 0,125; die verzweigte Acropora steht im hellen Flachen (Anteil ≥ 0,25), die massive Kuppel (Porites) bis an die Grenze.
-            // Nie trockenfallend: ufer bis −0,4 m. DIE DICHTE: das volle Riff (`riff` 1, RIFF_GESETZ.traegt 0,5 Deckung) deckt den
-            // Grund zur Hälfte, ⅗ Acropora · ⅖ Porites, je Kolonie ihre Grundfläche (⌀ ≈ 1,1 m: 0,95 m², ⌀ ≈ 1,3 m: 1,3 m²) —
-            // 32 und 15 je 100 m².
+            // Nie trockenfallend: ufer bis −0,4 m.
+            // DIE BRANDUNG (`brandung`, m/s): die größte Geschwindigkeit des Wassers am Grund im Sturm des Orts (u.brandung, gelaende-
+            // core `seegangBett`: die Streichlänge des Orts, lineare Wellentheorie, das Brechen bei 0,78 der Tiefe). Eine Kolonie fällt,
+            // wo die Spannung an ihrem Fuß die Festigkeit des Grunds übersteigt: u_grenz = √(σ_Grund / MPS) (Madin 2005, Diss. JCU,
+            // Gl. 5.1; MPS die größte Spannung je Geschwindigkeit², nur von der Gestalt). Die MPS der mittleren Kolonie auf Lizard
+            // Island: die Tafel (Acropora hyacinthus) 9,1 · die korymbose Acropora (A. gemmifera) 4,6 · die submassive (A. palifera)
+            // 1,5 kN s² m⁻⁴; die Tafeln reichten bis an die Schwelle des größten Sturms (Madin & Connolly 2006, Nature 444:477), das
+            // Maximum am Riffdach in 37 Jahren 3,6 m/s — die Kante der Tafel. Je Gestalt dieselbe Festigkeit: die Kante wächst mit
+            // √(9,1/MPS) — die Acropora 5,1 m/s; die massive Kuppel fällt nicht (Gestalt-Index ≤ 4,5 fiel in 37 Jahren nie, erst der
+            // Zyklon von 8–10 m/s). Die Kante ist ein weiches Band (die Hälfte der Kolonien fällt an ihr): von 0,7 bis 1,0 der Kante.
+            // DIE TIEFE (bettLicht): die Acropora und die Tafel im hellen Flachen (der Riff-Hang oben), die Kuppel bis an die Grenze,
+            // die Weichkoralle im Dämmer (die Terrasse von 20 m: Porites und Weichkorallen, Palmyra, PMC4949480) — im grellen Flachen
+            // weicht sie. Der Schutt (die Bruchstücke toter Äste, mit Algen-Rasen) liegt, wo das Riff steht, bis an die Grenze des Lichts.
+            // DIE DICHTE: das volle Riff (`riff` 1, RIFF_GESETZ.traegt 0,5 Deckung) deckt den Grund zur Hälfte, je Kolonie ihre
+            // Grundfläche — die Acropora 32 × 0,95 m², die Kuppel 9 × 1,3 m², die Tafel 6 × 0,95 m², die Weichkoralle 6 × 0,2 m²
+            // (49 m² je 100 m²); der Schutt 12 Flecken je 100 m² (je ⌀ ≈ 1 m: ein Zehntel des Grunds).
             koralle_ast: {
                 ring: "nah",
                 dichte: 32,
@@ -841,13 +861,52 @@ const PORTAL_RENDER_CONFIG = {
                 wasser: true,
                 riff: true,
                 bettLicht: [0.18, 0.3, 2, 3],
+                brandung: [-2, -1, 3.6, 5.1],
                 labor: false,
             },
             koralle_kuppel: {
                 ring: "nah",
-                dichte: 15,
-                skala: [0.6, 1.6],
+                dichte: 9,
+                skala: [0.5, 1.3],
                 hang: 1.2,
+                weite: 16,
+                ufer: [-400, -300, -0.8, -0.4],
+                wasser: true,
+                riff: true,
+                bettLicht: [0.09, 0.15, 2, 3],
+                labor: false,
+            },
+            koralle_tafel: {
+                ring: "nah",
+                dichte: 6,
+                skala: [0.6, 1.4],
+                hang: 0.8,
+                weite: 16,
+                ufer: [-400, -300, -1.2, -0.8],
+                wasser: true,
+                riff: true,
+                bettLicht: [0.15, 0.25, 2, 3],
+                brandung: [-2, -1, 2.5, 3.6],
+                labor: false,
+            },
+            weichkoralle: {
+                ring: "nah",
+                dichte: 6,
+                skala: [0.7, 1.4],
+                hang: 1.2,
+                weite: 16,
+                ufer: [-400, -300, -1.2, -0.8],
+                wasser: true,
+                riff: true,
+                bettLicht: [0.05, 0.09, 0.35, 0.6],
+                brandung: [-2, -1, 2.5, 3.6],
+                labor: false,
+            },
+            korallenschutt: {
+                ring: "nah",
+                dichte: 12,
+                skala: [0.7, 1.3],
+                hang: 1.4,
                 weite: 16,
                 ufer: [-400, -300, -0.8, -0.4],
                 wasser: true,
@@ -3574,14 +3633,14 @@ function __bandVert(S, p, col, u, v, sway, ctr, typ) {
     return S.n++;
 }
 // Ein Band aus Reihen gleicher Punktzahl (2 = Klinge, 3 = Klinge mit Mittelrippe); eine Reihe mit EINEM Punkt
-// ist die Spitze (Fächer). reihen[k] = { pts, col, v, sway }.
+// ist die Spitze (Fächer). reihen[k] = { pts, col, v, sway } — trägt die Reihe `cols` (je Punkt eine Farbe), gilt sie statt col.
 function __band(S, reihen, ctr, typ) {
     let vor = null;
     for (let k = 0; k < reihen.length; k++) {
         const R = reihen[k],
             idx = [];
         for (let q = 0; q < R.pts.length; q++)
-            idx.push(__bandVert(S, R.pts[q], R.col, R.pts.length > 1 ? q / (R.pts.length - 1) : 0.5, R.v, R.sway, ctr, typ));
+            idx.push(__bandVert(S, R.pts[q], R.cols ? R.cols[q] : R.col, R.pts.length > 1 ? q / (R.pts.length - 1) : 0.5, R.v, R.sway, ctr, typ));
         if (vor) {
             if (idx.length === 1) for (let q = 0; q + 1 < vor.length; q++) S.i.push(vor[q], vor[q + 1], idx[0]);
             else for (let q = 0; q + 1 < idx.length; q++) S.i.push(vor[q], vor[q + 1], idx[q + 1], vor[q], idx[q + 1], idx[q]);
@@ -4244,6 +4303,13 @@ function emitTotholz(P) {
 // Raum der Polypen: die Äste wachsen nie ineinander — das Gesetz des Raums im akkretiven Wuchs, Kaandorp 1994); sie wächst, bis
 // der Ast den Radius der Kolonie erreicht. Die Spitze ist hell (die jungen Axial-Koralliten), der Stamm braun. Die PORITES ist
 // eine gewölbte Kuppel mit `buckel` Wölbungen. Alle Würfe vor der Tessellierung (L0 und L1 sind dieselbe Kolonie); sie wiegt nie.
+// DIE FLECKEN DES GEWEBES: die Dichte der Zooxanthellen schwankt über die Kolonie (helle und dunkle Flecken von Zentimetern
+// bis Dezimetern) — drei Wellen zufälliger Richtung und Länge (24–70 cm), je Punkt der Fläche ein Wert in [−1, 1]
+function __korallFleck() {
+    const w = [];
+    for (let k = 0; k < 3; k++) w.push([rrange(-1, 1), rrange(-1, 1), rrange(-1, 1), rrange(9, 26), rnd() * 6.2831853]);
+    return (p) => w.reduce((s, q) => s + Math.sin((p[0] * q[0] + p[1] * q[1] + p[2] * q[2]) * q[3] + q[4]), 0) / 3;
+}
 function emitKoralle(P) {
     const S = __bandSammler();
     const L0 = __lod === 0;
@@ -4259,10 +4325,16 @@ function emitKoralle(P) {
                 t = rrange(0.15, 1.2);
             B.push([Math.cos(a) * Math.sin(t), Math.cos(t), Math.sin(a) * Math.sin(t), rrange(0.08, 0.18)]);
         }
-        const fl = [];
-        for (let k = 0; k < 64; k++) fl.push(rrange(-1, 1));
-        const K = L0 ? 18 : 12,
-            N = L0 ? 8 : 4,
+        // die Knollen (Porites lobata): kleine, steile Wölbungen über der Kuppel — der Wuchs steht an ihren Kuppen hell
+        const Q = [];
+        for (let k = 0; k < P.knollen; k++) {
+            const a = rnd() * 6.2831853,
+                t = rrange(0.1, 1.3);
+            Q.push([Math.cos(a) * Math.sin(t), Math.cos(t), Math.sin(a) * Math.sin(t), rrange(0.035, 0.07)]);
+        }
+        const fleck = __korallFleck();
+        const K = L0 ? 24 : 12,
+            N = L0 ? 10 : 4,
             reihen = [];
         for (let i = 0; i <= N; i++) {
             const t = (i / N) * 1.5707963,
@@ -4270,21 +4342,160 @@ function emitKoralle(P) {
             let col = null;
             // der Ring läuft von +x nach −z (wie `__rohr`): das Band (`__band`) wickelt dann gegen den Uhrzeiger von außen — die
             // Flächen zeigen nach außen (bis hier lief er nach +z: jede Fläche zeigte ins Innere, die Kuppel stand als dunkles Achteck)
+            const cols = [];
             for (let j = 0; j <= K; j++) {
                 const a = ((j % K) / K) * 6.2831853,
-                    n = [Math.cos(a) * Math.cos(t), Math.sin(t), -Math.sin(a) * Math.cos(t)];
-                let w = 1;
+                    n = i === N ? [0, 1, 0] : [Math.cos(a) * Math.cos(t), Math.sin(t), -Math.sin(a) * Math.cos(t)];
+                let w = 1,
+                    kn = 0;
                 for (const b of B) w += b[3] * Math.max(0, n[0] * b[0] + n[1] * b[1] + n[2] * b[2]) ** 3;
-                if (i === N) w = 1 + B.reduce((s, b) => s + b[3] * Math.max(0, b[1]) ** 3, 0);
-                pts.push([n[0] * R * w, n[1] * H * w - 0.04 * R, n[2] * R * w]);
+                for (const q of Q) kn += q[3] * Math.max(0, n[0] * q[0] + n[1] * q[1] + n[2] * q[2]) ** 24;
+                w += L0 ? kn : 0;
+                const p = [n[0] * R * w, n[1] * H * w - 0.04 * R, n[2] * R * w];
+                pts.push(p);
+                cols.push(braun.clone().lerp(hell, clamp(0.2 + 0.45 * (i / N) + 0.22 * fleck(p) + (L0 ? 6 * kn : 0), 0, 1)));
                 if (i === N) break;
             }
-            col = braun.clone().lerp(hell, 0.25 + 0.5 * (i / N) + 0.08 * fl[i % 64]);
-            reihen.push({ pts, col, v: i / N, sway: 0 });
+            col = cols[0];
+            reihen.push({ pts, col, cols, v: i / N, sway: 0 });
         }
         __band(S, reihen, [0, 0, 0], 1);
         __bandAdd(S, mat);
         return { height: H };
+    }
+    // DIE TAFEL und DIE WEICHKORALLE: der Stiel trägt die Scheibe. EIN Band läuft unter der Scheibe vom Stiel zum Rand (die Fläche
+    // zeigt nach unten), über die Kante hinauf und oben vom Rand zur Mitte (nach oben) — die Ringe laufen von +x nach −z wie in
+    // der Kuppel. Der Rand trägt seine Lappen (Tafel) bzw. Falten (Weichkoralle: der Rand wogt auf und ab), er hebt sich zur
+    // Kante; die Tafel trägt oben ihre aufrechten Ästchen (L0).
+    if (P.form === "tafel" || P.form === "weich") {
+        const weich = P.form === "weich",
+            fleck = __korallFleck(),
+            R = P.radius,
+            h0 = P.stiel,
+            sR = weich ? P.stielR * R : P.stielR,
+            dicke = weich ? P.dicke * R : P.dicke,
+            K = L0 ? 24 : 10,
+            NU = L0 ? 3 : 1,
+            NT = L0 ? 5 : 2,
+            ph = rnd() * 6.2831853,
+            reihen = [];
+        const rand = (a) => 1 + P.lappenA * Math.sin(P.lappen * a + ph) + 0.03 * Math.sin(2.3 * P.lappen * a + 2 * ph);
+        const auf = (f, a) => P.hebung * R * f * f + (weich ? 0.5 * P.hebung * R * f * f * Math.sin(P.lappen * a + ph) : 0);
+        const unten = weich ? hell.clone() : braun.clone().multiplyScalar(0.72);
+        const ring = (rf, yf, colf) => {
+            const pts = [],
+                cols = [];
+            for (let j = 0; j <= K; j++) {
+                const a = ((j % K) / K) * 6.2831853,
+                    r = rf(a),
+                    p = [Math.cos(a) * r, yf(a), -Math.sin(a) * r];
+                pts.push(p);
+                cols.push(colf(p, a));
+            }
+            return { pts, col: cols[0], cols, sway: 0 };
+        };
+        for (let i = 0; i <= NU; i++) {
+            const f = i / NU,
+                r0 = sR / R;
+            reihen.push(
+                Object.assign(
+                    ring(
+                        (a) => R * rand(a) * lerp(r0, 1, f),
+                        (a) => h0 - dicke * (1 - 0.6 * f) + auf(lerp(r0, 1, f), a),
+                        (p) => unten.clone().lerp(braun, weich ? 0 : 0.2 * f).offsetHSL(0, 0, 0.03 * fleck(p))
+                    ),
+                    { v: 0.2 * f }
+                )
+            );
+        }
+        for (let i = 0; i <= NT; i++) {
+            const f = 1 - i / NT;
+            if (f === 0) {
+                reihen.push({ pts: [[0, h0, 0]], col: braun.clone(), v: 1, sway: 0 });
+                break;
+            }
+            reihen.push(
+                Object.assign(
+                    ring(
+                        (a) => R * rand(a) * f,
+                        (a) => h0 + auf(f, a),
+                        (p) => braun.clone().lerp(hell, clamp((weich ? 0.05 : 0.1) + (weich ? 0 : clamp((f - 0.82) / 0.18, 0, 1) * 0.8) + 0.25 * fleck(p), 0, 1))
+                    ),
+                    { v: 0.3 + 0.7 * (1 - f) }
+                )
+            );
+        }
+        __band(S, reihen, [0, 0, 0], 1);
+        // der Stiel: Tafel kurz und kräftig (braun), Weichkoralle breit und glatt (cremeweiß), er läuft unter die Scheibe
+        const sc = weich ? hell : braun.clone().multiplyScalar(0.8);
+        __rohr(
+            S,
+            [
+                [0, 0, 0],
+                [0, h0 * 0.55, 0],
+                [0, h0 - dicke * 0.5, 0],
+            ],
+            L0 ? 6 : 3,
+            (f) => sR * (weich ? lerp(0.85, 1, f) : lerp(1.4, 1, f)),
+            () => sc,
+            () => 0,
+            1
+        );
+        // die Ästchen der Tafel: kurze aufrechte Zweige über der Platte (die Axial-Koralliten der Spitzen hell)
+        if (!weich && L0)
+            for (let k = 0; k < P.zweige; k++) {
+                const a = rnd() * 6.2831853,
+                    f = Math.sqrt(rnd()) * 0.9,
+                    r = R * rand(a) * f,
+                    y = h0 + auf(f, a),
+                    l = rrange(0.02, 0.05),
+                    x = Math.cos(a) * r,
+                    z = -Math.sin(a) * r;
+                __rohr(
+                    S,
+                    [
+                        [x, y - 0.005, z],
+                        [x + rrange(-0.006, 0.006), y + l, z + rrange(-0.006, 0.006)],
+                    ],
+                    3,
+                    () => 0.006,
+                    (t) => braun.clone().lerp(hell, 0.3 + 0.6 * t),
+                    () => 0,
+                    1
+                );
+            }
+        __bandAdd(S, mat);
+        return { height: h0 + P.hebung * R * (weich ? 1.5 : 1) };
+    }
+    // DER SCHUTT: die Bruchstücke toter Äste liegen auf dem Fleck (je eins ein gebogenes Rohr, manches mit seinem Seitenast);
+    // das tote Skelett grauweiß, der Algen-Rasen auf ihm in Flecken braungrün
+    if (P.form === "schutt") {
+        const fleck = __korallFleck(),
+            n = L0 ? P.stuecke : Math.ceil(P.stuecke / 2);
+        for (let k = 0; k < n; k++) {
+            const a = rnd() * 6.2831853,
+                rr = Math.sqrt(rnd()) * P.radius,
+                b = rnd() * 6.2831853,
+                l = rrange(0.06, 0.2),
+                r = rrange(0.007, 0.014),
+                c = [Math.cos(a) * rr, r, Math.sin(a) * rr],
+                d = [Math.cos(b) * l * 0.5, 0, Math.sin(b) * l * 0.5],
+                knick = [rrange(-0.25, 0.25) * l, rrange(0, 0.4) * r, rrange(-0.25, 0.25) * l],
+                pts = L0 ? [vsub(c, d), vadd(c, knick), vadd(c, d)] : [vsub(c, d), vadd(c, d)];
+            const colf = (f) => {
+                const p = f < 0.5 ? pts[0] : pts[pts.length - 1];
+                return braun.clone().lerp(hell, clamp(0.5 + 0.7 * fleck(p), 0, 1));
+            };
+            __rohr(S, pts, L0 ? 4 : 3, () => r, colf, () => 0, 1);
+            if (L0 && rnd() < 0.4) {
+                const m = vadd(c, vscl(knick, 0.5)),
+                    e = rrange(0.3, 0.6) * l,
+                    s = b + (rnd() < 0.5 ? 1 : -1) * rrange(0.5, 1.1);
+                __rohr(S, [m, [m[0] + Math.cos(s) * e, m[1] + rrange(0, 0.5) * r, m[2] + Math.sin(s) * e]], 3, () => r * 0.75, colf, () => 0, 1);
+            }
+        }
+        __bandAdd(S, mat);
+        return { height: 0.03 };
     }
     // DIE ACROPORA: Spitzen wachsen Knoten um Knoten; jede trägt ihre Polylinie
     const R = P.radius,
@@ -5244,6 +5455,27 @@ const PRESETS = {
         s: { api: 0.5, delta: 2.3, slim: 0.5, trop: 0.4, leaf: 0.5 },
         fx: { form: "kuppel", farbe: 0x9a7a4c, spitze: 0xb89a68 },
     },
+    // die Tafel-Acropora (A. hyacinthus): braun, der wachsende Rand und die Spitzen der Ästchen hell
+    koralle_tafel: {
+        kind: "coral",
+        panel: "plant",
+        s: { api: 0.5, delta: 2.3, slim: 0.5, trop: 0.4, leaf: 0.5 },
+        fx: { form: "tafel", farbe: 0x7e6444, spitze: 0xd2c4a6 },
+    },
+    // die Weichkoralle (Sarcophyton): das Capitulum oliv-gelbbraun (die ausgestreckten Polypen), der Stiel cremeweiß
+    weichkoralle: {
+        kind: "coral",
+        panel: "plant",
+        s: { api: 0.5, delta: 2.3, slim: 0.5, trop: 0.4, leaf: 0.5 },
+        fx: { form: "weich", farbe: 0x8c8250, spitze: 0xd6ccb2 },
+    },
+    // der Korallenschutt: das tote Skelett grauweiß, der Algen-Rasen auf ihm braungrün
+    korallenschutt: {
+        kind: "coral",
+        panel: "plant",
+        s: { api: 0.5, delta: 2.3, slim: 0.5, trop: 0.4, leaf: 0.5 },
+        fx: { form: "schutt", farbe: 0xbab2a2, spitze: 0x6a6646 },
+    },
     stumpf: {
         kind: "deadwood",
         panel: "plant",
@@ -5448,6 +5680,31 @@ function deriveParamsWaldboden(pre, d, IR, J, O) {
     // Porites (fx.form "kuppel") ≈ 1 cm (Pratchett et al. 2015, Oceanogr. Mar. Biol. 53:215: die verzweigten Acroporiden am
     // schnellsten, die massiven am langsamsten); ihr Alter aus dem Individuum, ihr Maß (⌀ ≈ 2 × Alter × Wuchs bzw. Wuchs der Kuppel)
     if (pre.kind === "coral") {
+        // DIE TAFEL (Acropora hyacinthus): eine waagrechte Platte verwachsener Äste auf kurzem Stiel, oben die aufrechten Ästchen;
+        // ihr Rand wächst 6–12 cm im Jahr (Pratchett 2015, Oceanogr. Mar. Biol. 53) — Radius ≈ 0,12 m × Alter. DIE WEICHKORALLE
+        // (Sarcophyton): der glatte Stiel und die Scheibe (Capitulum) mit gefaltetem Rand. DER SCHUTT: Bruchstücke toter Äste
+        // (2–20 cm) auf einem Fleck, die Sturm und Fraß vom Riff brechen.
+        if (fx.form === "tafel" || fx.form === "weich" || fx.form === "schutt") {
+            const alter = lerp(3, 7, d.slim) * J(0.2);
+            const tafel = fx.form === "tafel",
+                weich = fx.form === "weich";
+            return {
+                kind: "coral",
+                form: fx.form,
+                radius: tafel ? 0.12 * alter : weich ? lerp(0.15, 0.35, d.slim) * J(0.15) : lerp(0.35, 0.6, d.slim) * J(0.15),
+                stiel: tafel ? lerp(0.15, 0.3, d.api) * J(0.15) : lerp(0.12, 0.25, d.api) * J(0.15), // m: die Höhe der Scheibe
+                stielR: tafel ? 0.06 * J(0.2) : 0.35, // Tafel: m; Weichkoralle: Anteil am Radius
+                dicke: tafel ? 0.035 : 0.06, // Tafel: m; Weichkoralle: Anteil am Radius (das Capitulum ist fleischig)
+                hebung: tafel ? 0.05 : 0.12, // der Rand hebt sich um diesen Anteil des Radius
+                lappen: 4 + Math.floor(IR() * 5), // die Lappen des Rands (Tafel) bzw. die Falten (Weichkoralle)
+                lappenA: tafel ? 0.06 : 0.1,
+                zweige: tafel ? 40 + Math.floor(IR() * 30) : 0, // die aufrechten Ästchen der Tafel (L0)
+                stuecke: 7 + Math.floor(IR() * 7), // die Bruchstücke des Schutts (L0; L1 die Hälfte)
+                farbe: fx.farbe,
+                spitze: fx.spitze,
+                windGain: 0,
+            };
+        }
         const ast = fx.form !== "kuppel";
         const alter = lerp(4, 7, d.slim) * J(0.2); // Jahre
         return {
@@ -5461,6 +5718,7 @@ function deriveParamsWaldboden(pre, d, IR, J, O) {
             teilung: lerp(0.28, 0.42, d.leaf), // die Chance einer Spitze, sich je Knoten zu teilen
             aeste: Math.max(4, Math.round(lerp(5, 9, d.leaf) * J(0.2))),
             buckel: 3 + Math.floor(IR() * 4), // die Wölbungen der Kuppel
+            knollen: 8 + Math.floor(IR() * 7), // die Knollen der Porites (P. lobata: die Kuppel trägt Knollen von Dezimetern)
             farbe: fx.farbe,
             spitze: fx.spitze,
             windGain: 0,

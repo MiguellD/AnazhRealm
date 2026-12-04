@@ -10704,8 +10704,41 @@
         return (ecke(i, j) * (1 - u) + ecke(i + 1, j) * u) * (1 - v) + (ecke(i, j + 1) * (1 - u) + ecke(i + 1, j + 1) * u) * v;
     }
 
+    // DIE BRANDUNG AM GRUND (die Koralle, foundry-core boden `brandung`): die größte Geschwindigkeit des Wassers am Grund in der
+    // Tiefe `tiefe` (m) unter dem Wind U (m/s) — wie Madin (2005, Diss. JCU, Kap. 4, Gl. 4.6) sie für das Riff rechnet: der
+    // Seegang des Orts aus SEINER Streichlänge (Hs wie oben, die Periode SPM 1984 Gl. 3-34: g·T/U = 0,2857·(g·F/U²)^⅓, voll
+    // ausgereift 8,134), die größte Welle unter ~1 000 Wellen eines Sturms H = 1,86·Hs (Longuet-Higgins 1952, Rayleigh:
+    // Hmax/Hs = √(ln N / 2)), gebrochen bei 0,78 der Tiefe (Madin Gl. 4.5 ff.; McCowan), und die lineare Theorie am Grund
+    // u = π·H / (T · sinh(k·h)) mit der Dispersion ω² = g·k·tanh(k·h). Die Bucht der Station (F 1 814 m) trägt im Sturm von
+    // 24 m/s in 1 m Tiefe ≈ 0,9 m/s, in 4 m ≈ 0,1 m/s; die offene See (F ≥ 50 km) in 10 m ≈ 2 m/s.
+    const BETT = Object.freeze({ tpA: 0.2857, tpVoll: 8.134, hMax: 1.86, bruch: 0.78 });
+    function seegangBett(L, x, z, tiefe, U, g, trocken) {
+        if (!(tiefe > 0) || !(U > 0)) return 0;
+        const S = STREICH,
+            G = Math.abs(g);
+        if (!(G > 0)) throw new Error("seegangBett: die Schwere der Welt fehlt (state.gravity)");
+        const f = seegangStreich(L, x, z, trocken),
+            F = f * f * S.fRef;
+        if (!(F > 0)) return 0;
+        const Hs = Math.min(S.hsA * U * Math.sqrt(F / G), (S.hsVoll * U * U) / G),
+            T = Math.min(BETT.tpA * (U / G) * Math.cbrt((G * F) / (U * U)), (BETT.tpVoll * U) / G),
+            H = Math.min(BETT.hMax * Hs, BETT.bruch * tiefe),
+            w = (2 * Math.PI) / T;
+        // die Wellenzahl: Newton auf g·k·tanh(k·h) − ω² ab der Tiefwasser-Zahl
+        let k = Math.max((w * w) / G, w / Math.sqrt(G * tiefe));
+        for (let n = 0; n < 8; n++) {
+            const th = Math.tanh(k * tiefe),
+                fk = G * k * th - w * w,
+                dk = G * th + G * k * tiefe * (1 - th * th);
+            k -= fk / dk;
+        }
+        return (Math.PI * H) / (T * Math.sinh(k * tiefe));
+    }
+
     root.__gelaendeCore = Object.freeze({
         STREICH: STREICH,
+        BETT: BETT,
+        seegangBett: seegangBett,
         streichLaenge: streichLaenge,
         streichUvoll: streichUvoll,
         seegangStreich: seegangStreich,

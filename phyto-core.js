@@ -7436,6 +7436,12 @@
             if (!da(u.bettLicht)) return 0;
             w *= bodenBand(u.bettLicht, zeile.bettLicht);
         }
+        // DIE BRANDUNG (die Koralle): `brandung` ist das Band der größten Geschwindigkeit am Grund im Sturm (u.brandung, m/s) — über
+        // der Kante bricht die Kolonie vom Grund (foundry-core boden koralle_*, Madin 2005 Gl. 5.1); ohne Messung steht sie nicht
+        if (zeile.brandung) {
+            if (!da(u.brandung)) return 0;
+            w *= bodenBand(u.brandung, zeile.brandung);
+        }
         // DAS LEBEN AM ORT (feld.K5): `leben` ist der Gewinn je Einheit des Leben-Overlays `u.leben` (die Schreib-Seite des
         // Felds über dem Substrat: die Pflege hebt, der Fraß senkt) — w · max(0, 1 + leben · u.leben); ohne Overlay (0) und
         // ohne Leser (das Labor) wirkt es neutral.

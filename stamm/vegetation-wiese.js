@@ -1861,12 +1861,23 @@ class AnazhRealm_vegetation_wiese {
                     leben: this._lebenStufe(x, z), // das Leben-Overlay am Ort in Stufen (feld.K5: die Pflege lässt blühen)
                     riff,
                     bettLicht: null,
+                    brandung: null,
                 };
                 // DAS LICHT AM GRUND (die Koralle): der Anteil des Lichts der Oberfläche in der Tiefe −ufer, e^(−Kd·z) mit der Dämpfung des
                 // Wassers am Ort (`_wasserMedium`: die Optik des EINEN Plankton-Gesetzes, der grüne Kanal trägt das PAR)
                 if (taucht && riff > 0 && u.ufer < 0) {
                     const M = this._wasserMedium(x, z);
                     if (M && M.kd) u.bettLicht = Math.exp(-M.kd[1] * -u.ufer);
+                    // DIE BRANDUNG AM GRUND: die größte Geschwindigkeit des Wassers am Grund im Sturm des Wetters (WIND_FELD.sturmMS, U 1)
+                    // aus der Streichlänge des Orts (gelaende-core `seegangBett`, die EINE Quelle des Seegangs)
+                    u.brandung = globalThis.__gelaendeCore.seegangBett(
+                        this._gelaende(),
+                        x,
+                        z,
+                        -u.ufer,
+                        globalThis.__phytoCore.WIND_FELD.sturmMS,
+                        this.state.gravity
+                    );
                 }
                 // DER WUCHS DES ORTS (Reise, Welle 3: die Tafel `ortGesetz(teil).wuchs`, die Heimat 1) je Stoff der Art [Kraut,
                 // Holz, Stein]: das Kraut trägt die Krautschicht des Orts — wo der Regen sie nicht trägt, hält die Feuchte des

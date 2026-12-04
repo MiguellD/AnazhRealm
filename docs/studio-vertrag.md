@@ -1163,6 +1163,10 @@ DIE STREICHLÄNGE (planet.wasser.seegang): der Seegang aus dem Wind ist fetch-be
 Maximum über die Richtungen), `seegangStreich` gibt f = √(F/fRef) bilinear auf dem Gitter von `STREICH`, `streichUvoll(g)` den
 Wind, über dem auch die offene See fetch-begrenzt ist; beide Blätter (Stamm und Faden) und der Fern-Ring schreiben f als
 `aStreich`, der Wasser-Stoff trägt die Dünung × f und die See des Winds × Hs(F, U)/Hs(fRef, U). `gate:wasser-leben` B11.
+DIE BRANDUNG AM GRUND (leben.wasser, die Koralle): `seegangBett(L, x, z, tiefe, U, g)` gibt die größte Geschwindigkeit des Wassers
+am Grund im Wind U aus der Streichlänge des Orts — Hs und Periode nach SPM 1984, die größte Welle 1,86·Hs, gebrochen bei 0,78 der
+Tiefe, lineare Wellentheorie am Grund (Madin 2005, Gl. 4.6); die Zahlen in `BETT`. Die Nah-Streu (`_nahStreuKachel`) liest sie als
+`u.brandung`, die Boden-Zeilen der Korallen tragen ihr Band (die Kante u = √(σ/MPS) je Wuchsform).
 DAS WELT-FELD (Leben C2a2): die vier Stimmen der Saat `weltFeld` an den Strömen `weltFeldRausch` mit den Zahlen `WELT_FELD`
 (Wellenlängen, Domain-Warp) — die Stimme „lebendig“ ist das Substrat der Äsung; Stamm (`worldFieldAt`), jeder Faden und das
 Feld des Gaus lesen sie hier, die Probe `gau` in `gate:kreatur-takt` ändert die Formel EINMAL und sieht Stamm und Faden gleich gehen.
