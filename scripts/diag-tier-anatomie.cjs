@@ -615,6 +615,81 @@ function zeigeRaum(roh) {
     console.log(`  Leib-Raum F3 Kalb (${roh.kalb.ecken} Ecken): Kalb ${z(roh.kalb.t0)} · ¼ ${z(roh.kalb["t0.25"])} · ¾ ${z(roh.kalb["t0.75"])} · ${roh.s.toFixed(1)} s`);
 }
 
+// DER KERN-LAUF DER FREMDEN SCHWERE (leben.evolution.fremde-physik S1, „Regression aus 50 Saaten je g aus Bildern: Steigung im Band
+// der Statik“; `--fremde-physik [--saaten=N] [--taeter] [--akte]`): je Saat und je Schwere der Station (0,3 g und 3 g) jede Gattung
+// gegossen wie im Werk (der Bäcker BAKERS_BY_KIND.kreatur mit den Dials des Ofens, `_ofenKreaturDials` unter dieser Schwere) und
+// gemessen auf dem EINEN Weg der Welt-Zeile (`_beinQuerGuss` → `_beinQuerLeib` → tetrapoda `beinQuerschnitt`), gegen die Gestalt der
+// Erde; die Abweichung `_beinStatikAbw`. Der Guss trägt keine Saat (der Schlüssel des Ofens, `_ofenKreaturKey`: Art · Stufe · Dials
+// — der Bäcker liest `seed` nicht): der Lauf gießt je Schlüssel einmal, wie das Memo der Welt. `--taeter`: der Guss unter g^1,5 statt
+// g (der Querschnitt ∝ g^1,2 statt g^0,8) — die Zeile muss an jeder Saat reißen. `--akte`: je Saat eine Saat-Akte (tafel-akte
+// `saatAkte`), nur über die Zahl des Buchs.
+if (process.argv.includes("--fremde-physik")) {
+    const vm = require("vm");
+    const { saatAkte } = require("./lib/tafel-akte.cjs");
+    const { AnazhRealm: KL, ctx } = require("./lib/stamm.cjs").ladeKlasse(require("path").join(__dirname, ".."));
+    const T = vm.runInContext("THREE", ctx);
+    const TC = vm.runInContext("__tetrapodaCore", ctx),
+        BAKER = vm.runInContext("BAKERS_BY_KIND", ctx);
+    const r = Object.create(KL.prototype);
+    r.state = { gravity: KL.WELT_GESETZ_ERDE.schwere, pendingDisposals: new Set() };
+    r.log = () => {};
+    r._tetrapodaStudioDials = () => null; // das Buch des Studios ohne Prägung: die Gattung, wie der Vorrat sie gießt
+    r._foundryTreeMaterial = () => new T.MeshStandardMaterial(); // der Stoff braucht die Node-Bibliothek des Renderers, die Haut nicht
+    const taeter = process.argv.includes("--taeter");
+    const N = Number((process.argv.find((v) => v.startsWith("--saaten=")) || "").slice(9)) || 50;
+    const SCHWEREN = [0.3, 3];
+    const ARTEN_FP = [...new Set(Object.values(KL.TETRAPODA_SOUL_MAP))];
+    const erde = KL.WELT_GESETZ_ERDE.schwere;
+    const guss = new Map();
+    const quer = (art, saat, gRel) => {
+        const d = r._ofenKreaturDials(art, null, erde * gRel);
+        if (taeter && gRel !== 1) d.dials.schwere = Math.pow(gRel, 1.5);
+        const key = r._ofenKreaturKey(art, d.dials, 0);
+        if (!guss.has(key)) {
+            const g = BAKER.kreatur(TC, art, saat, 0, d.dials);
+            const e = [];
+            g.traverse((o) => {
+                if (o.isMesh) e.push(r._ofenMeshEintragAusThree(o));
+            });
+            e.push({ kind: "__skelett", skelett: g.userData.__skelett });
+            guss.set(key, r._beinQuerGuss(r._ofenBudget(TC, "kreatur", 0, e, art)));
+        }
+        return guss.get(key);
+    };
+    const t0 = Date.now();
+    const je = [];
+    const zaehl = new Map(SCHWEREN.map((g) => [g, 0]));
+    for (let k = 0; k < N; k++) {
+        const saat = "fp-s" + k;
+        const z = { saat, abw: -Infinity, wer: "" };
+        for (const g of SCHWEREN) {
+            for (const art of ARTEN_FP) {
+                const abw = KL._beinStatikAbw(quer(art, k, g), quer(art, k, 1), g);
+                if (!(abw <= z.abw)) Object.assign(z, { abw, wer: art + " " + g + " g" }); // NaN (kein Ring) bleibt der schlechteste
+                if (k === 0) console.log(`  ${art.padEnd(12)} ${g} g: Steigung ${(Math.log(quer(art, k, g) / quer(art, k, 1)) / Math.log(g)).toFixed(3)} · ${abw.toFixed(1)} %`); // prettier-ignore
+            }
+            zaehl.set(g, zaehl.get(g) + 1);
+        }
+        je.push(z);
+    }
+    const saatenJeG = Math.min(...zaehl.values());
+    const rot = je.filter((z) => !(z.abw <= 20));
+    console.log(`FREMDE-PHYSIK ${JSON.stringify({ saaten: N, saatenJeG, rot: rot.length, schlechteste: je.reduce((a, z) => (!(z.abw <= a.abw) ? z : a)), taeter, gusse: guss.size, s: Math.round((Date.now() - t0) / 1000) })}`); // prettier-ignore
+    if (process.argv.includes("--akte") && !taeter && N === 50)
+        for (const z of je)
+            saatAkte({ leiter: "leben.evolution.fremde-physik", n: 1, saat: z.saat, masse: [
+                { wort: "saaten_je_g", wert: saatenJeG, richtung: "≥", soll: 50, einheit: "zahl" },
+                { wort: "steigung_statik_abw_pct", wert: z.abw, richtung: "≤", soll: 20, einheit: "%" },
+            ] }); // prettier-ignore
+    const v = rot.map((z) => `${z.saat}: ${z.wer} ${Number.isFinite(z.abw) ? z.abw.toFixed(1) + " %" : "ohne Ring"} (≤ 20 %)`);
+    if (saatenJeG < 50) v.push(`saaten_je_g ${saatenJeG} (≥ 50)`);
+    urteilEnde(
+        taeter ? (v.length ? 0 : 1) : v.length,
+        taeter ? "\n❌ SELBST-TEST ROT — der Guss unter g^1,5 blieb im Band" : `\n❌ ROT — ${v.length} Abweichung(en):\n  ` + v.slice(0, 12).join("\n  "),
+        taeter ? `\n✅ SELBST-TEST GRÜN — der Guss unter g^1,5 reißt an ${rot.length} von ${N} Saaten` : `\n✅ GRÜN — ${N} Saaten je g, jede Gattung im Band der Statik`
+    );
+}
+
 if (SELBSTTEST) {
     console.log("=== SELBST-TEST: die Anatomie-Linse feuert ===");
     let rot = 0;

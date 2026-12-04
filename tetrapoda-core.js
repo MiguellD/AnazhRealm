@@ -849,6 +849,15 @@
     // spricht kurz (neck/leg — GATTUNGEN/DIAL_MAP), die Lab-Slider lang (neckLen/
     // legLen); fehlende Dials fallen auf die Wolf-Referenz (NaN-Wand — nie mit
     // undefined rechnen, sonst kollabiert der Baum zu NaN-Matrizen).
+    // DIE WINKEL DER GLIED-ACHSEN gegen die Lotrechte (Grad, die Lab-Formeln): Oberarm, Unterarm, Mittelhand, Oberschenkel,
+    // Schienbein, Mittelfuß — die EINE Quelle für Bau, Reichweite, Pfoten und Fell-Zeilen. `gliedWinkel(P, name)` (Radiant) trägt die
+    // Haltung der Schwere (`P.beinHaltung`, deriveTierParams): sin θ × beinHaltung (≤ 1: die Achse rückt nur zur Lotrechten).
+    var GLIED_WINKEL = Object.freeze({ hum: 25, rad: 10, meta: 15, fem: 35, tib: 45, metaT: 5 });
+    function gliedWinkel(P, name) {
+        var a = (GLIED_WINKEL[name] * Math.PI) / 180,
+            h = P && typeof P.beinHaltung === "number" && isFinite(P.beinHaltung) ? P.beinHaltung : 1;
+        return h === 1 ? a : Math.asin(Math.sin(a) * h);
+    }
     function deriveTierParams(d) {
         d = d || {};
         var fin = function (v, alt) {
@@ -871,16 +880,27 @@
         // Querschnitt folgt W^0,80 (Alexander et al. 1979, bei Biewener 2005 der Muskel-Fläche der Kraft W^0,75 gegenüber), der
         // Knochen darin W^0,72–0,80. Bei gleicher Masse folgt der Querschnitt der Glieder der Schwere also mit A ∝ g^0,80: der
         // Radius jedes Glied-Teils × (g/g_Erde)^0,40. Gemessen an der gegossenen Haut (der Schnitt quer zur Achse in der Mitte von
-        // Unterarm und Schienbein, 0,3 · 1 · 3 g, die Summe der vier Flächen): Wolf 0,94, Fuchs 0,97, Hirsch 0,92, Reh 0,92,
-        // Wildschwein 0,92 — das Glied trägt seine Naht-Verrundung je Segment (`quer` unten) und die Spur hält ihre Lücke; vorher
-        // verdünnte die feste Verrundung den Wolf auf 0,77, und Fuchs, Hirsch, Bär, Reh, Wildschwein lagen nur im Band, weil bei 3 g
-        // ihre Schienbeine zu EINER Haut verschmolzen. Der Bär bei 3 g: der Schnitt quer zur Schienbein-Mitte fasst die Keule (in
-        // der Ebene schließt keine Schleife aus Schienbein-Haut allein); nur die Schienbein-Haut gezählt 0,83. An der
+        // Unterarm und Schienbein, die Summe der vier Flächen; der Kern-Lauf diag-tier-anatomie --fremde-physik, derselbe Weg wie
+        // die Zeile der Welt), die Steigung je Schwere gegen die Erde — 0,3 g Wolf 0,98, Fuchs 1,03, Hirsch 0,97, Reh 0,97, Bär 0,86,
+        // Wildschwein 0,85; 3 g Wolf 0,88, Fuchs 0,90, Hirsch 0,87, Reh 0,88, Bär 0,88, Wildschwein 0,86 — das Glied trägt seine
+        // Naht-Verrundung je Segment (`quer` unten), die Spur hält ihre Lücke, die Haltung richtet sich auf (`beinHaltung`); vorher
+        // verdünnte die feste Verrundung den Wolf auf 0,77, bei 3 g verschmolzen die Schienbeine von Fuchs, Hirsch und Bär zu EINER
+        // Haut, und ohne die Haltung schloss der Schnitt des Bären über die Keule (1,81). An der
         // Erde genau 1 (pow(1, x) = 1): die Gestalt der Erde Bit für Bit. Gerastert wie die Potenzen oben. Unter 0,1 g trägt das
         // Bein nicht mehr das Gewicht, sondern die Trägheit des Laufs (gesetzt, jenseits des Bands der Quelle): der Querschnitt
         // fällt nicht unter den von 0,1 g (die Welt erlaubt 0 … 3,06 g, `_weltGesetz`).
+        // DIE HALTUNG UNTER DER SCHWERE (dieselbe Quelle, ihre andere Hälfte): der Querschnitt folgt dem Gewicht nur mit W^0,80, WEIL
+        // die Haltung sich aufrichtet — der Hebel der Muskeln gegen den der Boden-Kraft (EMA) steigt mit W^0,25 (Biewener 1989,
+        // Science 245: 45; 2005: Hinterbein der Säuger M^0,26), die Glied-Achse rückt an die Lotrechte. Der Hebel der Boden-Kraft um
+        // ein Gelenk ist ∝ dem Sinus des Glied-Winkels gegen die Lotrechte: sin θ × (g/g_Erde)^−0,25 (`gliedWinkel`). Ohne diese
+        // Hälfte wurde das Bein dicker in der Hocke der Erde — bei 3 g schloss der Schnitt quer zum Schienbein des Bären über die
+        // Keule (0,24 → 2,96 je Schienbein, die Steigung 1,81); aufgerichtet 0,24 → 0,67. An der Erde genau 1 (die Winkel Bit für
+        // Bit, `gliedWinkel` rechnet dort nicht). Leichter als die Erde trägt das Bein seine Hocke der Erde: die Spannung sinkt dort
+        // ohnehin (Kraft ∝ g, Fläche × Hebel ∝ g^0,80), kein Gesetz zwingt den Hebel tiefer — die Hocke sättigte sonst unter 0,25 g
+        // (Mond 0,165 g: das Schienbein waagrecht).
         var schwere = fin(d.schwere, 1),
-            beinQuer = Math.round(Math.pow(Math.max(0.1, schwere), 0.4) * 1e9) / 1e9;
+            beinQuer = Math.round(Math.pow(Math.max(0.1, schwere), 0.4) * 1e9) / 1e9,
+            beinHaltung = Math.round(Math.pow(Math.max(1, schwere), -0.25) * 1e9) / 1e9;
         // Der Hals-Winkel (Welle 5, Natur-Haltung im Stand): Wolf 35° (Kopf am Widerrist), Fuchs 43°, Hirsch 55°
         // (aufrecht), Bär 10° (tief) — vorher 8° + 55·Δ: der Hals lag waagrecht, der Kopf saß vorn AN der Brust.
         var neckAng = Math.max(5, Math.min(72, 35 + (neckLen - 0.263) * 300)),
@@ -917,6 +937,7 @@
             legLen: legLen,
             legMuscle: legMuscle,
             beinQuer: beinQuer,
+            beinHaltung: beinHaltung,
             diet: diet,
             build: build,
             snoutZ: snoutZ,
@@ -1013,13 +1034,13 @@
             gd = O.glied.d;
         // ── Vorderbein-Achsen (verbatim Lab-Formeln) ──
         var humLen = P.legLen * H,
-            humAng = (25 * Math.PI) / 180;
+            humAng = gliedWinkel(P, "hum");
         var humF = [0, -humLen * Math.cos(humAng), -humLen * Math.sin(humAng)];
         var radLen = P.legLen * 1.45 * H,
-            radAng = (10 * Math.PI) / 180;
+            radAng = gliedWinkel(P, "rad");
         var radF = [0, -radLen * Math.cos(radAng), radLen * Math.sin(radAng)];
         var metaLen = P.legLen * 0.91 * H,
-            metaAng = (15 * Math.PI) / 180;
+            metaAng = gliedWinkel(P, "meta");
         var metaF = [0, -metaLen * Math.cos(metaAng), metaLen * Math.sin(metaAng)];
         ["legFL", "legFR"].forEach(function (g) {
             R(g, 0, 0.04 * H, 0, 0.085 * H * gp, 1.1, 1.32, 1.05 * lv, 0, 0.02, -0.8, 1000, 0.032, 0.006);
@@ -1099,13 +1120,13 @@
         });
         // ── Hinterbein-Achsen ──
         var femLen = P.legLen * 1.27 * H,
-            femAng = (35 * Math.PI) / 180;
+            femAng = gliedWinkel(P, "fem");
         var femF = [0, -femLen * Math.cos(femAng), femLen * Math.sin(femAng)];
         var tibLen = P.legLen * 1.73 * H,
-            tibAng = (45 * Math.PI) / 180;
+            tibAng = gliedWinkel(P, "tib");
         var tibF = [0, -tibLen * Math.cos(tibAng), -tibLen * Math.sin(tibAng)];
         var metaTLen = P.legLen * 1.18 * H,
-            metaTAng = (5 * Math.PI) / 180;
+            metaTAng = gliedWinkel(P, "metaT");
         var metaTF = [0, -metaTLen * Math.cos(metaTAng), metaTLen * Math.sin(metaTAng)];
         ["legHL", "legHR"].forEach(function (g) {
             R(g, 0, 0.03 * H, -0.02 * H, 0.08 * H * 1.35 * gp, 1.1, 1.1 * lv, 1.22 * lv, 0, 0.05, -0.78, 1200, 0.032, 0.006);
@@ -5083,22 +5104,22 @@
         var frontYReach =
             P.legLen *
                 H *
-                (Math.cos((25 * Math.PI) / 180 + fRH) +
-                    1.45 * Math.cos((10 * Math.PI) / 180 + fRR) +
-                    0.91 * Math.cos((15 * Math.PI) / 180 + fRM)) +
+                (Math.cos(gliedWinkel(P, "hum") + fRH) +
+                    1.45 * Math.cos(gliedWinkel(P, "rad") + fRR) +
+                    0.91 * Math.cos(gliedWinkel(P, "meta") + fRM)) +
             0.014 * H;
         var hindYReach =
             P.legLen *
                 H *
-                (1.27 * Math.cos((35 * Math.PI) / 180 + hRH) +
-                    1.73 * Math.cos((45 * Math.PI) / 180 + hTR) +
-                    1.18 * Math.cos((5 * Math.PI) / 180 + hTM)) +
+                (1.27 * Math.cos(gliedWinkel(P, "fem") + hRH) +
+                    1.73 * Math.cos(gliedWinkel(P, "tib") + hTR) +
+                    1.18 * Math.cos(gliedWinkel(P, "metaT") + hTM)) +
             0.011 * H;
         // Beide Sohlen auf DEMSELBEN Boden: die Bein-Gelenke stehen um ihre Reichweite über y = 0.
         var hindLegY = hindYReach,
             frontLegY = frontYReach;
-        pawOffsets[0] = pawOffsets[1] = P.legLen * 0.91 * H * Math.cos((15 * Math.PI) / 180) + 0.012 * H;
-        pawOffsets[2] = pawOffsets[3] = P.legLen * 1.18 * H * Math.cos((5 * Math.PI) / 180) + 0.01 * H;
+        pawOffsets[0] = pawOffsets[1] = P.legLen * 0.91 * H * Math.cos(gliedWinkel(P, "meta")) + 0.012 * H;
+        pawOffsets[2] = pawOffsets[3] = P.legLen * 1.18 * H * Math.cos(gliedWinkel(P, "metaT")) + 0.01 * H;
         // ── DER RUMPF ALS PROFIL (ART_GESTALT.rumpf): u = 0 Sitzbein … 1 Bug, über der Linie der Bein-Gelenke ──
         var zFront = zS + A.rumpf.vor * H,
             zRear = zH - A.rumpf.hinter * H;
@@ -5280,7 +5301,7 @@
             if (side < 0) deltL = delt;
             else deltR = delt;
             var humLen = P.legLen * H,
-                humAng = (25 * Math.PI) / 180;
+                humAng = gliedWinkel(P, "hum");
             var humVec = F.v3(0, -humLen * Math.cos(humAng), -humLen * Math.sin(humAng));
             var upper = F.gruppe();
             g.add(upper);
@@ -5316,7 +5337,7 @@
             elbow.position.copy(humVec);
             upper.add(elbow);
             var radLen = P.legLen * 1.45 * H,
-                radAng = (10 * Math.PI) / 180;
+                radAng = gliedWinkel(P, "rad");
             var radVec = F.v3(0, -radLen * Math.cos(radAng), radLen * Math.sin(radAng));
             var lower = F.gruppe();
             lower.position.copy(humVec);
@@ -5343,7 +5364,7 @@
             carpus.position.copy(radVec);
             lower.add(carpus);
             var metaLen = P.legLen * 0.91 * H,
-                metaAng = (15 * Math.PI) / 180;
+                metaAng = gliedWinkel(P, "meta");
             var metaVec = F.v3(0, -metaLen * Math.cos(metaAng), metaLen * Math.sin(metaAng));
             var pawG = F.gruppe();
             pawG.position.copy(radVec);
@@ -5396,7 +5417,7 @@
             tfl.position.set(side * 0.012 * k, -0.04 * H, 0.045 * H);
             g.add(tfl);
             var femLen = P.legLen * 1.27 * H,
-                femAng = (35 * Math.PI) / 180;
+                femAng = gliedWinkel(P, "fem");
             var femVec = F.v3(0, -femLen * Math.cos(femAng), femLen * Math.sin(femAng));
             var thigh = F.gruppe();
             g.add(thigh);
@@ -5452,7 +5473,7 @@
             stifle.position.copy(femVec);
             thigh.add(stifle);
             var tibLen = P.legLen * 1.73 * H,
-                tibAng = (45 * Math.PI) / 180;
+                tibAng = gliedWinkel(P, "tib");
             var tibVec = F.v3(0, -tibLen * Math.cos(tibAng), -tibLen * Math.sin(tibAng));
             var calf = F.gruppe();
             calf.position.copy(femVec);
@@ -5480,7 +5501,7 @@
             hock.position.copy(tibVec);
             calf.add(hock);
             var metaTLen = P.legLen * 1.18 * H,
-                metaTAng = (5 * Math.PI) / 180;
+                metaTAng = gliedWinkel(P, "metaT");
             var metaTVec = F.v3(0, -metaTLen * Math.cos(metaTAng), metaTLen * Math.sin(metaTAng));
             var pawG = F.gruppe();
             pawG.position.copy(tibVec);

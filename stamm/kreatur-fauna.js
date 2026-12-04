@@ -1313,7 +1313,7 @@ class AnazhRealm_kreatur_fauna {
             if (A1 === undefined) continue; // die Erd-Gestalt ist im Werk bestellt: der nächste Takt misst
             if (tb._beinQuer === undefined) tb._beinQuer = this._beinQuerLeib(c, tb);
             const k = this._bestandKey(c.position.x, c.position.z);
-            const abw = Math.abs(Math.log(tb._beinQuer / A1) / Math.log(gRel) - 1) * 100;
+            const abw = AnazhRealm._beinStatikAbw(tb._beinQuer, A1, gRel);
             orte.set(k, orte.has(k) ? Math.max(orte.get(k), abw) : abw); // NaN (kein Ring) bleibt der schlechteste
         }
         for (const [k, abw] of orte)
@@ -1361,18 +1361,33 @@ class AnazhRealm_kreatur_fauna {
         E.set(art, undefined);
         this._foundryRequest(art, 0, 0, d.istDefault ? null : d.dials)
             .then((meshes) => {
-                const v = meshes && meshes.length ? this._ofenAssembleAsset(meshes) : null;
-                if (!v) return void E.delete(art); // kein Werk, keine Antwort: der nächste Takt bestellt wieder
-                E.set(art, this._beinQuerLeib(v.root, v));
-                v.root.traverse((n) => {
-                    if (n.geometry) this._queueDispose(n.geometry);
-                });
+                const A = this._beinQuerGuss(meshes);
+                if (A === undefined)
+                    E.delete(art); // kein Werk, keine Antwort: der nächste Takt bestellt wieder
+                else E.set(art, A);
             })
             .catch((e) => {
                 E.delete(art);
                 this._stoffBruch("die Erd-Gestalt der Gattung " + art, e);
             });
         return undefined;
+    }
+    // Der Querschnitt aus der Antwort des Werks (die Einträge EINES Gusses, `_foundryRequest`): zusammengesetzt wie jede Vorlage
+    // (`_ofenAssembleAsset`), an ihrer Haut gemessen (`_beinQuerLeib`), entsorgt — der EINE Messweg der Erd-Gestalt in der Welt und
+    // des Kern-Laufs je Saat (diag-tier-anatomie --fremde-physik). undefined: keine Antwort.
+    _beinQuerGuss(meshes) {
+        const v = meshes && meshes.length ? this._ofenAssembleAsset(meshes) : null;
+        if (!v) return undefined;
+        const A = this._beinQuerLeib(v.root, v);
+        v.root.traverse((n) => {
+            if (n.geometry) this._queueDispose(n.geometry);
+        });
+        return A;
+    }
+    // Die Abweichung der Steigung log A gegen log g (A unter der Schwere gRel × Erde, A1 unter der der Erde) von der Statik (1) in %
+    // — NaN, wo ein Lauf keinen Ring trägt (die Zeile reißt dort)
+    static _beinStatikAbw(A, A1, gRel) {
+        return Math.abs(Math.log(A / A1) / Math.log(gRel) - 1) * 100;
     }
     // DIE GRUPPE UND DER RÄUBER (leben.evolution.zivilisation S2, „Gruppengröße steigt mit Räuberdichte (Spearman ρ über die
     // Gruppen der Saat)“): je Spielstunde jede Gruppe der Pflanzen- und Allesfresser (die Glieder eines Verbands, `verband`; ohne
