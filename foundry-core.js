@@ -8990,7 +8990,7 @@ function __tierRaumVorlage(kern, art, ov, lod) {
     b.root.traverse((o) => platz.set(o, i++));
     for (const p of R.prims) {
         p.ti = platz.get(p.node);
-        p.blend = R.blend; // `__leibRaumFeld` liest die Verrundung des Primitivs (sonst die der Menge)
+        p.blend = p.blend || R.blend; // `__leibRaumFeld` liest die Verrundung des Primitivs (sonst die der Menge; das Glied trägt seine eigene)
     }
     const genutzt = new Set(R.prims.map((p) => p.j));
     const skinJoints = namen.filter((nm) => genutzt.has(nm)); // die Bone-Ordnung der Haut (`__tierHaut`: Baum-Ordnung, nur getragene)
@@ -10157,10 +10157,16 @@ function __tierPrims(baum, ref, nimm, vox, blend, gelenkVon, klassen, zylinder) 
         const satz = node.userData.__haut;
         if (satz === false || (satz !== true && minHalb < TIER_HAUT.minVox * vox)) return;
         const Mi = Float64Array.from(new THREE.Matrix4().copy(M).invert().elements);
-        const ext = r * Math.max(sx, sy, sz) + blend + 2 * vox;
+        // DAS GESETZ JE SEGMENT (tetrapoda `userData.__quer`, die Schwere der Welt im Glied): die Naht eines Glied-Teils verrundet mit
+        // Verrundung × seinem Quer-Faktor — der Querschnitt des Glieds trägt sein Gesetz samt Saum (an der Erde fehlt der Faktor)
+        const quer = node.userData.__quer > 0 ? node.userData.__quer : 0,
+            bl = quer ? blend * quer : blend;
+        const ext = r * Math.max(sx, sy, sz) + bl + 2 * vox;
         sp.setFromMatrixPosition(M);
         const auf = Math.max(0, TIER_HAUT.minDicke * vox - minHalb);
-        prims.push({ node, r, Mi, c: [sp.x, sp.y, sp.z], ext: ext + auf, auf, halb: minHalb, j: gelenkVon(node) });
+        const prim = { node, r, Mi, c: [sp.x, sp.y, sp.z], ext: ext + auf, auf, halb: minHalb, j: gelenkVon(node) };
+        if (quer) prim.blend = bl;
+        prims.push(prim);
     });
     __kettenAus(prims, baum, blend, vox);
     prims.sort((a, b) => b.ext - a.ext);

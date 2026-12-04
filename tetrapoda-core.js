@@ -871,9 +871,11 @@
         // Querschnitt folgt W^0,80 (Alexander et al. 1979, bei Biewener 2005 der Muskel-Fläche der Kraft W^0,75 gegenüber), der
         // Knochen darin W^0,72–0,80. Bei gleicher Masse folgt der Querschnitt der Glieder der Schwere also mit A ∝ g^0,80: der
         // Radius jedes Glied-Teils × (g/g_Erde)^0,40. Gemessen an der gegossenen Haut (der Schnitt quer zur Achse in der Mitte von
-        // Unterarm und Schienbein, 0,3 · 1 · 3 g, die Summe der vier Flächen): Wolf 0,77, Fuchs 0,95, Hirsch 0,98, Bär 1,06 (sein
-        // Schienbein schmilzt bei 3 g in die Keule) — das Raster und die Verrundung der Haut (`TIER_HAUT`) liegen über dem Gesetz;
-        // mit g^0,76 trug der Wolf 0,73. An der
+        // Unterarm und Schienbein, 0,3 · 1 · 3 g, die Summe der vier Flächen): Wolf 0,94, Fuchs 0,97, Hirsch 0,92, Reh 0,92,
+        // Wildschwein 0,92 — das Glied trägt seine Naht-Verrundung je Segment (`quer` unten) und die Spur hält ihre Lücke; vorher
+        // verdünnte die feste Verrundung den Wolf auf 0,77, und Fuchs, Hirsch, Bär, Reh, Wildschwein lagen nur im Band, weil bei 3 g
+        // ihre Schienbeine zu EINER Haut verschmolzen. Der Bär bei 3 g: der Schnitt quer zur Schienbein-Mitte fasst die Keule (in
+        // der Ebene schließt keine Schleife aus Schienbein-Haut allein); nur die Schienbein-Haut gezählt 0,83. An der
         // Erde genau 1 (pow(1, x) = 1): die Gestalt der Erde Bit für Bit. Gerastert wie die Potenzen oben. Unter 0,1 g trägt das
         // Bein nicht mehr das Gewicht, sondern die Trägheit des Laufs (gesetzt, jenseits des Bands der Quelle): der Querschnitt
         // fällt nicht unter den von 0,1 g (die Welt erlaubt 0 … 3,06 g, `_weltGesetz`).
@@ -5113,17 +5115,24 @@
         // proximal (Schulter, Oberarm, Keule): √Dicke — die Masse liegt im Rumpf; distal (Unterarm, Schienbein,
         // Mittelhand): Dicke × distal der Art (der Hirsch trägt dünne, aber tragende Läufe, nie Stelzen).
         // die Schwere macht das Fleisch dicker, nie länger: seine Achse längs des Knochens (sc[1]) teilt bq wieder heraus
+        // DAS GESETZ GILT JE SEGMENT: jedes Glied-Teil trägt seinen Quer-Faktor (`userData.__quer`), die Haut verrundet seine
+        // Nähte mit Verrundung × bq (foundry-core `__tierPrims`) — die Rundung der Naht ist Teil des Querschnitts; mit fester
+        // Rundung trug der Schnitt des Richters einen festen Saum, der das Gesetz verdünnte (Wolf 0,3 · 1 · 3 g: 0,77 statt 0,8).
+        var quer = function (m) {
+            if (bq !== 1 && m && m.userData) m.userData.__quer = bq;
+            return m;
+        };
         var sD = function (r, kl, sc) {
-            return s(r * Dp, kl, [sc[0], sc[1] / bq, sc[2]]);
+            return quer(s(r * Dp, kl, [sc[0], sc[1] / bq, sc[2]]));
         };
         var sU = function (r, kl, sc) {
-            return s(r * Dd, kl, [sc[0], sc[1] / bq, sc[2]]);
+            return quer(s(r * Dd, kl, [sc[0], sc[1] / bq, sc[2]]));
         };
         var boneD = function (r, len, kl) {
-            return s(r * Dp, kl, [0.92, len / (2 * r * Dp), 0.92]);
+            return quer(s(r * Dp, kl, [0.92, len / (2 * r * Dp), 0.92]));
         };
         var boneU = function (r, len, kl) {
-            return s(r * Dd, kl, [0.92, len / (2 * r * Dd), 0.92]);
+            return quer(s(r * Dd, kl, [0.92, len / (2 * r * Dd), 0.92]));
         };
         // DIE PFOTE der Art: "zehe" (Wolf · Fuchs: vier Zehen, Ballen, Krallen) · "sohle" (Bär: große Pranke, lange
         // Krallen) · "huf" (Hirsch: zwei Schalen, Fesselkopf, keine Zehe und keine Kralle).
@@ -5175,10 +5184,14 @@
             xHinten = 0.6 * breite(uZ(zH)) + 0.01 * H;
         function buildFrontLeg(side) {
             var g = F.gruppe();
-            g.position.set(side * xVorn, frontLegY, zS);
             var rS = 0.068 * H,
                 rE = 0.05 * H * Math.pow(bt, 0.6),
                 rC = 0.042 * H * Math.pow(bt, 1.0);
+            // DIE SPUR HÄLT IHRE LÜCKE unter der Schwere: der Lauf wird um (bq − 1) × seine breiteste Halb-Breite (Ellbogen,
+            // Unterarm-Bauch) dicker, um genau so viel rückt das Bein nach außen — die Läufe links und rechts verschmelzen nie.
+            // An der Erde bq = 1: kein Rücken, Bit für Bit.
+            var spur = xVorn + (bq - 1) * A.bein.dicke * A.bein.distal * Math.max(rE * 1.08 * 0.85, 0.042 * H * Math.pow(bt, 0.8) * 0.95);
+            g.position.set(side * spur, frontLegY, zS);
             var scap = sD(0.09 * H, "fell", [0.28, 1.12, 0.34]);
             scap.position.set(side * -0.025 * k, 0.08 * H, -0.03 * H);
             scap.rotation.z = side * 0.22;
@@ -5287,13 +5300,16 @@
         }
         function buildHindLeg(side) {
             var g = F.gruppe();
-            g.position.set(side * xHinten, hindLegY, zH);
             var rH = 0.08 * H,
                 rSt = 0.062 * H * Math.pow(bt, 0.6),
                 rHk = 0.048 * H * Math.pow(bt, 1.0);
+            // die Spur hält ihre Lücke (wie vorn; breiteste Halb-Breite des Schienbeins: Knochen, Wade, Fleisch, Sprunggelenk) —
+            // mit dem Bein-Gesetz allein verschmolzen bei 3 g die Schienbeine von Fuchs, Hirsch und Bär zu EINER Haut
+            var spur = xHinten + (bq - 1) * A.bein.dicke * A.bein.distal * Math.max(rSt * 0.72 * 0.92, 0.058 * H * 0.52, 0.038 * H * Math.pow(bt, 0.8) * 0.95, rHk * 1.14 * 0.85);
+            g.position.set(side * spur, hindLegY, zH);
             var gR = rH * 1.35 * Dp,
                 gSy = Math.min(1.1 * lv, (oben(uZ(zH)) - 0.02 * H - (hindLegY + 0.03 * H)) / gR);
-            var glute = s(gR, "fell", [0.85, gSy, 1.22 * lv]);
+            var glute = quer(s(gR, "fell", [0.85, gSy, 1.22 * lv]));
             glute.position.set(side * -0.04 * H, 0.03 * H, -0.02 * H);
             g.add(glute);
             if (side < 0) gluteL = glute;
