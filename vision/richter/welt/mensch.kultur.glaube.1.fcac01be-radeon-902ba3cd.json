@@ -1,0 +1,53 @@
+{
+ "leiter": "mensch.kultur.glaube",
+ "sprosse": 1,
+ "sha": "fcac01bed22396b79ec6f479d153a106085e5fe4",
+ "gelandet": false,
+ "datum": "2026-12-04T15:56:32.381Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "7"
+ },
+ "tafel": {
+  "masse": {
+   "glaeubigen_kultbau_pct": 56.5,
+   "festtag_x": 113
+  },
+  "soll": [
+   {
+    "wort": "glaeubigen_kultbau_pct",
+    "richtung": "≥",
+    "soll": 30,
+    "einheit": "%"
+   },
+   {
+    "wort": "festtag_x",
+    "richtung": "≥",
+    "soll": 3,
+    "einheit": "×"
+   }
+  ],
+  "richter": "46d881101c6a",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "7",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 3,
+  "zeile": "GRÜN mensch.kultur.glaube S1: glaeubigen_kultbau_pct 56.5 (≥ 30) · festtag_x 113 (≥ 3) · am Ort 7",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "bild_p95_ms": 127,
+  "bild_max_ms": 279.78,
+  "bilder": 674,
+  "sekunden": 60,
+  "vram_mb": 221.4,
+  "heap_mb": 709,
+  "fenster": {
+   "sauber": true
+  },
+  "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+ }
+}
