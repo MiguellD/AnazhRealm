@@ -162,9 +162,28 @@ async function welt() {
         const takt = window.__schirmTakt;
         // DER SZENEN-ZENSUS je Täter-Klasse und Pass: haupt = Kamera-Layer, schatten = castShadow; ein unsichtbarer Ahne
         // betritt keinen Pass, eine leere Instanz-Senke zeichnet nicht. Befehle wie der Draw-Zähler (BatchedMesh je Instanz).
+        // DIE STUFE IST KEINE KLASSE (das Gesetz des Wechsels am Schirm, `_wechselGesetz`): ein kleinerer Schirm legt eine Art
+        // früher in ihre grobe Stufe — ihre L2 wächst, während die Art fällt (Blume L0 5 992 → 0, L2 4 782 → 5 406 Dreiecke).
+        // Geurteilt wird je Art über ihre Stufen (`:L<n>` fällt), die Karten des Atlas (ohne Art) mit allen Arten der Foundry
+        // (`f:alle`: ein Baum, der früher Karte wird, verlässt f:<art> und betritt fimp:atlas). DER LEIB JENSEITS DES NAH-KREISES
+        // ist in der Welt das Feld (`_kzLeib`: `visible = false`, die Glieder im Welt-March) — der Null-Renderer führt den
+        // Ziegel nie (`_tickKreaturZiegel`), sein Leib stünde dort sichtbar und wüchse mit jedem kleineren Schirm; er zählt
+        // nicht. Bis 3.12. hing keine dieser Grenzen am Schirm (die Haushalte 12/26 m, das Feld 64 m).
         window.__schirmZensus = () => {
             const z = {};
-            st.scene.traverseVisible((o) => {
+            const feld = new Set(
+                st.creatures.filter((c) => c && c.userData && c.userData._gelenk && !r._kreaturNah(c, r._lodAuge()))
+            );
+            const gang = (o, f) => {
+                if (o.visible === false || feld.has(o)) return;
+                f(o);
+                for (const k of o.children) gang(k, f);
+            };
+            const zaehle = (kl, pass, cmd, tris) => {
+                const e = z[kl + "|" + pass] || (z[kl + "|" + pass] = { cmd: 0, tris: 0 });
+                [e.cmd, e.tris] = [e.cmd + cmd, e.tris + Math.round(tris)];
+            };
+            gang(st.scene, (o) => {
                 const g = o.geometry;
                 if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
                 let [cmd, tris] = [1, 0];
@@ -176,14 +195,15 @@ async function welt() {
                     tris = (Number.isFinite(g.drawRange.count) ? Math.min(g.drawRange.count, nn) : nn) / 3;
                     if (o.isInstancedMesh) [tris, cmd] = [tris * o.count, o.count > 0 ? 1 : 0];
                 }
-                const kl = r._taeterKlasse(o);
+                const kl = r._taeterKlasse(o).replace(/:L\d+$/, "");
+                const foundry = /^(f|fscatter|fimp):/.test(kl);
                 for (const [pass, an] of [
                     ["haupt", o.layers.test(st.camera.layers)],
                     ["schatten", o.castShadow],
                 ])
                     if (cmd > 0 && an) {
-                        const e = z[kl + "|" + pass] || (z[kl + "|" + pass] = { cmd: 0, tris: 0 });
-                        [e.cmd, e.tris] = [e.cmd + cmd, e.tris + Math.round(tris)];
+                        if (!kl.startsWith("fimp:")) zaehle(kl, pass, cmd, tris);
+                        if (foundry) zaehle("f:alle", pass, cmd, tris);
                     }
             });
             return z;
@@ -251,10 +271,10 @@ async function welt() {
             (breite * Math.sqrt(groessen[0][1] * groessen[groessen.length - 1][1])) /
             (2 * Math.tan((cam.fov * Math.PI) / 360)) /
             AnazhRealm.LOD_SCHIRM.px;
-        // DAS FELL FOLGT DER STUFE (K-fern, w5-stufen): derselbe Wolf jenseits der Gelenk-Grenze (1,5 × `ab` der Grobstufe) — die
+        // DAS FELL FOLGT DER STUFE (K-fern, w5-stufen): derselbe Wolf jenseits der Gelenk-Grenze (1,5 × die Grenze der Grobstufe, `_gelenkAb`) — die
         // Grobstufe ist kahl, das Fell aus; zurück an d* trägt er es wieder (K). Vorher trug ein Tier jenseits (im Satz, im Feld)
         // den Zustand seines letzten nahen Takts oder keinen („an“ in jeder Ferne, haar.K5 Radeon 5fba36ea).
-        const fernAb = 1.5 * window.__tetrapodaCore.PORTAL_RENDER_CONFIG.lod.budget.kreatur[1].ab * w.scale.x;
+        const fernAb = 1.5 * r._gelenkAb(w); // die Grenze des Gesetzes des Wechsels × Größe (bis 3.12. der Haushalt `ab`)
         window.__fellFern = async () => {
             for (let k = 0; k < 20; k++) {
                 w.position.copy(cam.position).addScaledVector(vor, fernAb);

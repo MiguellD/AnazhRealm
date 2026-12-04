@@ -2101,7 +2101,7 @@ async function checkBandTodZensus({ page, check }) {
                 const d = Math.hypot(c.position.x - pm.x, c.position.z - pm.z);
                 if (!c.visible) melde(klasse, `${txt}: der Leib ist unsichtbar`);
                 if (!g) return melde(klasse, `${txt}: der Leib trägt keine Gelenk-Gestalt (_gelenk)`);
-                const grenze = g.abM * (c.scale.x || 1);
+                const grenze = r._gelenkAb(c); // das Gesetz des Wechsels × Größe (bis 3.12. der Haushalt `ab`)
                 const H = g.hyst;
                 const nahZeigt = g.nah.visible;
                 const fernZeigt = g.fern.visible && g.meshes.some(imBild);

@@ -116,25 +116,26 @@ hauptLauf(async () => {
         // Hysterese-Quittieren-Pfad war; seit DAS FELD URTEILT sind sie region-
         // privat + B2-geschützt). Kurz warten, dann die NAH-Richtung an einer
         // echten Fern-Baum-Zelle proben — der STÄRKERE Beweis (echter Slot-Tausch).
-        let probe = null;
-        await window
-            .__gebautNach("eine Fern-Baum-Zelle", { fertig: () => !!(probe = sucheProbe(true)), takt: streuSchritt, max: 170 });
-        if (!probe) probe = sucheProbe(false);
+        // Seit das Gesetz des Wechsels am lebenden Schirm wählt (`_wechselGesetz`, kein Haushalt 12/26 m darunter), steht am
+        // Schirm des Null-Renderers (600 Zeilen) die L0/L1 eines Baums der Referenz-Höhe nur bis 6,7/14,4 m: die Welt steht, bevor
+        // eine nahe Zelle wandert — gewartet wird auf die lebende Zelle, die nahe bevorzugt, sonst die ferne.
+        await window.__gebautNach("eine Streu-Zelle", { fertig: () => !!sucheProbe(false), takt: streuSchritt, max: 170 });
+        const probe = sucheProbe(true) || sucheProbe(false);
         res.probeGefunden = !!probe;
         if (!probe) return res;
         const lodVorher = probe.lod;
         const bpVorher = probe.bpName;
         const slotsVorher = JSON.stringify(probe.slots);
         // ── L: der Spieler springt — nahe Zelle: WEIT weg (Stufe steigt);
-        //       ferne Zelle: NAH heran (Stufe sinkt). Nah-Ziel 20 m: die
-        //       Wahrnehmungs-Distanz dn ≤ raw (min(12/visH,1) ≤ 1) ⇒ raw 20 <
-        //       thresh12 − hysteresis = 22.6 ⇒ der Abstieg 2→1 ist für JEDE
-        //       Sichthöhe garantiert. ──
+        //       ferne Zelle: NAH heran (Stufe sinkt). Nah-Ziel 2 m: diesseits
+        //       jeder Grenze des Gesetzes am lebenden Schirm ⇒ der Abstieg ist
+        //       für JEDE Sichthöhe garantiert (bis 3.12. 20 m unter dem
+        //       Haushalt thresh12 − Hysterese = 22,6 m). ──
         const dx = probe.x - pm.x;
         const dz = probe.z - pm.z;
         const d0 = Math.hypot(dx, dz);
         const naeher = lodVorher >= 2;
-        const ziel = naeher ? 20 : 340;
+        const ziel = naeher ? 2 : 340; // nah heran: 2 m liegen diesseits jeder Grenze des Gesetzes (Baum L0 bis 6,7 m bei 600 Zeilen)
         pm.x = probe.x - (dx / (d0 || 1)) * ziel;
         pm.z = probe.z - (dz / (d0 || 1)) * ziel;
         // Der Wander-Loop YIELDET deadline-basiert: der Zellen-Chokepoint lässt
