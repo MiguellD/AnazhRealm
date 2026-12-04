@@ -3966,6 +3966,7 @@ class AnazhRealm_siedlung_bewohner {
             this._flurTag(S, ft, jt);
         }
         this._flurSchnittMessen(S, stunde);
+        this._mahlFeldMessen(S, stunde);
         this._bevoelkerungStichprobe(S, stunde); // (die Menge am Ort ihres Plans, je Stunde der Welt)
         const sek = this._bewohnerStundeSek();
         this._spielEloTakt(S, tag, sek); // (das Buch bis gestern vor dem Programm von heute: es paart dessen Tische)
@@ -4204,6 +4205,49 @@ class AnazhRealm_siedlung_bewohner {
         const R = window.__koerperCore.TAGES_GESETZ.flur;
         const [ist, soll] = [(m * R.abstandM) / 1e4 / kh, FC.FLUR_GESETZ.arbeit.ernteHaTag / R.stundenH];
         this._sprosse("mensch.nahrung.hand", 3, [{ wort: "erntetag_foto_pct", wert: null, richtung: "≤", soll: 65, einheit: "%" }, { wort: "flaeche_stunde_abw_pct", wert: (100 * Math.abs(ist - soll)) / soll, richtung: "≤", soll: 30, einheit: "%" }], String(S.plan.seed >>> 0), { stunde: M.h - 1, schnitter: L.length, schnitterStunden: kh, wegM: m, schwadeM: R.abstandM, haStunde: ist, haStundeSoll: soll }); // prettier-ignore
+    }
+    // DAS MAHL BIS ZUM FELD (Meisterkarte 2 mensch.kopplung.kreislauf S1 „20 Personen: Mahl bis Feld ≥ 90 %“): das Mahl ist eine
+    // WARE, kein Ort — jeder Mensch des Orts isst in den Stunden des Mittags (koerper TAGES_GESETZ.mittag) aus der Scheune seines
+    // Hofs (`_hofVon`, koerper `scheuneHalter`: die Esser sind sein Verbrauch), und in sie kommt nur, was die Bauern des Hofs am
+    // Acker ernten (`scheuneFassen`: das Werk `feld` stellt Kraut her, BESTAND_GESETZ.herstellung). Je Takt im Fenster des Mittags
+    // zählt die Welt die Esser-Zeit: satt aus dem Feld ist, wessen Scheune jetzt wenigstens eine Einheit trägt (`bestandAm`); wer
+    // keinen Hof hat oder vor der leeren Scheune sitzt, isst nicht vom Feld (der Brei der Mühle zählt nicht: ihr Mahlgang mahlt
+    // ohne Korn, koerper `mehlbodenMahlen`). Am Ende des Fensters EINE Zeile je Ort und Tag — der Anteil der Esser-Zeit aus dem
+    // Feld; unter 20 Menschen schweigt sie (das Buch zählt 20 Personen). Sichtbar ist dasselbe Glied am Gedeck (`_tafelGedeckTakt`:
+    // die Schüssel steht, wo die Scheune trägt).
+    _mahlFeldMessen(S, stunde) {
+        const KC = window.__koerperCore;
+        const M = KC.TAGES_GESETZ.mittag;
+        const L = S.liste;
+        if (!L || !L.length) return;
+        const im = stunde >= M[0] && stunde < M[1];
+        const A = S.mahlFeld;
+        if (im) {
+            const tag = Math.floor(this._weltTag());
+            const B = A && A.tag === tag ? A : (S.mahlFeld = { tag, t: stunde, satt: 0, alle: 0, leer: 0, ohneHof: 0, hoefe: 0 }); // prettier-ignore
+            const dt = stunde - B.t;
+            B.t = stunde;
+            if (!(dt > 0 && dt < 0.25)) return;
+            const h = this._weltStunde();
+            const hoefe = S.scheunen || [];
+            let mitHof = 0;
+            for (const H of hoefe) {
+                const n = H.leute.length;
+                mitHof += n;
+                this._scheuneFassen(H, h);
+                if (KC.bestandAm(H.bestand, h) >= 1) B.satt += n * dt;
+                else B.leer += n * dt;
+            }
+            B.ohneHof += (L.length - mitHof) * dt;
+            B.alle += L.length * dt;
+            B.hoefe = hoefe.length;
+            return;
+        }
+        if (!A || A.fertig || !(A.alle > 0)) return;
+        A.fertig = true;
+        const pz = (100 * A.satt) / A.alle;
+        const still = L.length < 20 ? L.length + " von 20 Personen am Mahl" : null;
+        this._sprosse("mensch.kopplung.kreislauf", 1, [{ wort: "mahl_feld_pct", wert: pz, richtung: "≥", soll: 90, einheit: "%" }], String(S.plan.seed >>> 0), { personen: L.length, hoefe: A.hoefe, felder: (S.plan.felder || []).length, bauern: (S.scheunen || []).reduce((n, H) => n + H.werke.length, 0), leerPct: (100 * A.leer) / A.alle, ohneHofPct: (100 * A.ohneHof) / A.alle }, undefined, still); // prettier-ignore
     }
     // DIE JAGDEN DER WOCHE (mensch.nahrung.tier S2 „8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt“) aus den TREFFERN, nie aus dem
     // Plan: je geschlossenem Tag der Jagd (`_jagdTagZuletzt`, die EINE Buchung `_wildJagd` legt ihn ab) die Jagden, die den Bestand
