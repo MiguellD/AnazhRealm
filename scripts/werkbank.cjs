@@ -1227,6 +1227,27 @@ async function starte() {
                             warum: () => `ohne Verkehr im Nah-Ring: ${schlaeft().map((S) => S.key).join(", ")}`,
                         });
                     }
+                    // DIE MENGE STEHT, BEVOR DER ORT STEHT (Koordinator 4.12. 01:50, A's Leser `_bewohnerMengeSteht`): ein Messort, dessen
+                    // Bild Bewohner verlangt (`imBild.bewohner`), steht erst, wenn jede Siedlung mit Plan binnen `nearM` um seinen Anker
+                    // ihre Menge trägt — Liste, Werk und Leute wie `_weltOffen` sie zählt. Gefragt im Takt der Welt, kein Schlaf, kein
+                    // Sekunden-Deckel (der Deckel zählt nur Gänge, in denen weder die Welt noch eine nahe Menge Arbeit offen hat). Bis hier las stadt-voll gleich nach
+                    // dem Umstellen: absicht#1, absicht#2 und generationen#1 „keine Bewohner am Messort“ (die Liste stand 150–190 s nach
+                    // Loop-an, die Leute ≈ 400 s danach)
+                    if (o?.imBild?.bewohner) {
+                        if (typeof r._bewohnerMengeSteht !== "function") throw new Error(`Messort ${o.ort}: der Leser r._bewohnerMengeSteht fehlt`);
+                        const [a, nah] = [g ? { x: g.anker[0], z: g.anker[1] } : r.state.playerMesh.position, AnazhRealm.AUTO_SETTLEMENT.nearM];
+                        const nahe = () =>
+                            [...(r._bewohnerSiedlungen || new Map()).values()].filter((S) => S && S.plan && Math.hypot(S.ox - a.x, S.oz - a.z) <= nah);
+                        const offen = () => nahe().filter((S) => !r._bewohnerMengeSteht(S));
+                        takte += await __gebautNach(`Messort ${o.ort}: die Menge der Siedlung`, {
+                            fertig: () => nahe().length > 0 && !offen().length,
+                            takt,
+                            max: 1800,
+                            // ein Gang zählt nicht, solange an einer nahen Menge gearbeitet wird (Liste im Werk, Leute in der Ankunft)
+                            offen: () => offen().some((S) => S.listeWerk || S.liste),
+                            warum: () => (nahe().length ? `die Menge steht nicht: ${offen().map((S) => S.key).join(", ")}` : `keine Siedlung mit Plan binnen ${nah} m`),
+                        });
+                    }
                     // DIE POSE AUS DEM PLAN (`ortPose`, w27-ort-pose): der Ort steht auf dem Platz seiner Siedlung und blickt auf
                     // ihren ersten freien Bau (`_ortPose`) — gerechnet hier, nie eine Zahl der Spec. IN ZWEI GÄNGEN: der Bestand der
                     // Welt um den Platz (`_blockerUmPlatz`) ist erst gebaut, wenn der Spieler dort steht — der zweite Gang
