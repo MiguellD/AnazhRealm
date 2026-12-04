@@ -1,0 +1,53 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "739e504243adc262b65acb92bc5320caf628d413",
+ "gelandet": false,
+ "datum": "2026-12-04T21:59:35.546Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "822913027",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "mahl_feld_pct": 0
+  },
+  "soll": [
+   {
+    "wort": "mahl_feld_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6ee0a8248098",
+  "wort": "plan/worte.json",
+  "wo": "822913027",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 0 (≥ 90) · am Ort 822913027 · das Soll des Buchs reißt: mahl_feld_pct 0 % (≥ 90) · Akt 113 tag",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 16, karten 16, leiber 2, leib 1, spielZeit 2957 s)",
+  "fenster": {
+   "bild_p95_ms": 83.82,
+   "bild_max_ms": 809.01,
+   "bilder": 1057,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 16, karten 16, leiber 2, leib 1, spielZeit 2957 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 16, karten 16, leiber 2, leib 1, spielZeit 2957 s)",
+    "Akt 113 tag · probe"
+   ],
+   "vram_mb": 196.9,
+   "heap_mb": 396.9
+  }
+ }
+}
