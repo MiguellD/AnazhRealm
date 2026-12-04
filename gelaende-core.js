@@ -4118,7 +4118,56 @@
             if (aus && h2 !== h) aus.hang = aus.schutt = 0;
             h = h2;
         }
-        return h;
+        return kraterY(L, x, z, h);
+    }
+    // DER KRATER AN DER HÖHE (Karte 2 planet.geologie.einschlag#1): die Krater der Kachel einer Reise-Welt (planet-core `planetKrater`,
+    // das Δ `krater` ihres Teils `ort`: x Ost, z Süd vom Ort, Durchmesser, Tiefe Rand–Boden, Rand, Zentralberg in m, schon um ihr Alter
+    // abgetragen) legen ihre Form auf den Grund. Der Einschlag räumt den Grund im Napf bis auf die Höhe seiner Mitte vor dem Schlag
+    // (`KRATER_GRUND`, je Krater einmal gefragt) und blendet über den Rand bis 1,5 R zurück; darauf einfach (Pike 1977) innen die Parabel
+    // h_r − d·(1 − ρ²), außen die Decke des Auswurfs h_r·(ρ^−3 − 1/27)/(1 − 1/27) bis 3 R (McGetchin et al. 1973); komplex der flache
+    // Boden bis 0,4 R mit dem Zentralberg (Hale & Grieve 1982). Die Form trägt ihr wahres Seitenverhältnis (der Napf vor dem Foto), nie
+    // die Stauchung des Klimas; was unter den Boden der Welt reichte, legt der Kern weich auf base − 112 (wie die Tiefsee). Die Heimat
+    // (kein Teil) und eine Welt, die vor dem Gesetz geboren wurde (ihr Δ schrieb die Geburt EINMAL, ohne `krater`), tragen keinen Krater.
+    const KRATER_GRUND = new WeakMap();
+    let kraterRuhe = false;
+    function kraterY(L, x, z, h) {
+        if (kraterRuhe) return h;
+        const T = ortDer(L).teil;
+        const K = T && T.delta.krater;
+        if (!K || !K.length) return h;
+        let y = h;
+        let hub = 0;
+        for (let i = 0; i < K.length; i++) {
+            const k = K[i];
+            const R = k.dM / 2;
+            const dx = x - k.x;
+            const dz = z - k.z;
+            if (Math.abs(dx) > 3 * R || Math.abs(dz) > 3 * R) continue;
+            const rho = Math.sqrt(dx * dx + dz * dz) / R;
+            if (rho >= 3) continue;
+            if (rho < 1.5) {
+                let je = KRATER_GRUND.get(L);
+                if (!je) KRATER_GRUND.set(L, (je = new Map()));
+                let hc = je.get(k);
+                if (hc === undefined) {
+                    kraterRuhe = true;
+                    try {
+                        hc = hoeheGrund(L, k.x, k.z, true);
+                    } finally {
+                        kraterRuhe = false;
+                    }
+                    je.set(k, hc);
+                }
+                y += (1 - glatt(1, 1.5, rho)) * (hc - y);
+            }
+            if (rho > 1) hub += (k.randM * (1 / (rho * rho * rho) - 1 / 27)) / (1 - 1 / 27);
+            else if (!k.komplex) hub += k.randM - k.tiefeM * (1 - rho * rho);
+            else if (rho > 0.4) hub += k.randM - k.tiefeM * (1 - ((rho - 0.4) / 0.6) ** 2);
+            else hub += k.randM - k.tiefeM + k.bergM * Math.exp(-((rho / 0.12) ** 2));
+        }
+        y += hub;
+        const boden = Math.min(h, L.baseHeight - 112);
+        return y < boden ? boden - 8 * Math.tanh((boden - y) / 8) : y;
     }
 
     // DIE HÖHLEN-MÜNDUNG (K16): die Höhlen-Decke liegt 16 m unter dem Boden (die Höhle bricht nie als Grube durch die
