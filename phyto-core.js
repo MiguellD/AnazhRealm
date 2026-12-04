@@ -3377,6 +3377,29 @@
         return summe / NP;
     }
 
+    // DIE HÖHE DES DACHS (B5, die Silhouette der Ferne): die mittlere Wipfel-Höhe des Bestands am Ort — je Art ihr Gewicht der
+    // Nische (`kronen` [Gewicht, Krone, Art] wie `forestKronenDeckung`), ihre Wipfel-Höhe der Größe 1 (`hoehen`, m, dieselbe Folge:
+    // `hoeheM` des Phänotyps, das Welt-Maß K20 — dieselbe Zahl, mit der die Kamm-Krone ihre Bäume stellt) × das Mittel ihrer Größe
+    // über die Phasen des Flecks (`forestErtragGroesse`, die Ertragstafel). Leer (kein Gewicht) → 0. Die Ferne hebt ihr Dach um
+    // diese Höhe × die Deckung im Blick (`kroneImBlick`): der Wald steht gegen den Himmel, wie seine Bäume stehen.
+    function forestDachHoehe(kronen, hoehen) {
+        if (!Array.isArray(hoehen) || hoehen.length !== kronen.length)
+            throw new Error("phyto-core forestDachHoehe: die Wipfel-Höhen der Arten fehlen (KERN-PFLICHT)");
+        let w = 0;
+        let h = 0;
+        for (let k = 0; k < kronen.length; k++) {
+            const wk = kronen[k][0] > 0 ? kronen[k][0] : 0;
+            if (!(wk > 0)) continue;
+            if (!(hoehen[k] > 0))
+                throw new Error("phyto-core forestDachHoehe: die Art " + kronen[k][2] + " trägt keine Höhe");
+            const g = _deckGroessenVon(kronen[k][2]);
+            let m = 0;
+            for (let p = 0; p < g.length; p++) m += g[p];
+            h += wk * hoehen[k] * (m / g.length);
+            w += wk;
+        }
+        return w > 0 ? h / w : 0;
+    }
     // DIE NISCHE EINES ORTS (EINE Formel für den gepflanzten und den fernen Wald): Klima, Bestands-Mosaik, Feuchte,
     // Höhen-Trockenheit und Offenheit am Ort (x, z) auf der Oberfläche surfaceY bei Bestandsdichte sd → die Arten-
     // Gewichte der fünf Wald-Arten (wF Kiefer · wT Tanne · wE Eiche · wB Birke · wW Erle, ohne die Auto-Arten) samt
@@ -9032,6 +9055,7 @@
         forestHangWald: forestHangWald,
         forestGeburt: forestGeburt,
         forestBestand: forestBestand,
+        forestDachHoehe: forestDachHoehe, // B5 — die mittlere Wipfel-Höhe des Bestands (die Silhouette der Ferne)
         forestKronenDeckung: forestKronenDeckung, // K16: die Kronen-Deckung des gepflanzten Bestands (das Dach des Rings liest sie)
         forestOktavMittel: forestOktavMittel, // K16: die Blende einer Oktave unter einem Fußabdruck (Wert → Mittel) // K16: Bestandsdichte + Deckung unter einem Fußabdruck (die Fern-Farbe)
         forestNicheWeights: forestNicheWeights,
