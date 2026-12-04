@@ -2063,11 +2063,17 @@ class AnazhRealm_koerper_frei {
             if (Number.isFinite(b)) spalt = Math.min(spalt, pw[i + 1] - b);
         }
         if (!(grund <= 0.1) || !(spalt < Infinity)) return;
-        this._sprosse("same.physik.koerper", 1, [
-            { wort: "ruhe_s", wert: K.liegt, richtung: "≤", soll: 2 },
-            { wort: "zittern_cm", wert: 100 * K.kugel[3], richtung: "≤", soll: 1 },
-            { wort: "spalt_cm", wert: 100 * Math.abs(spalt), richtung: "≤", soll: 5 },
-        ]);
+        // der Ort der Zeile ist die Bestands-Kachel, in der der Körper liegt (bis hier ohne Ort: die Ort-Zeile sah nie drei Orte)
+        this._sprosse(
+            "same.physik.koerper",
+            1,
+            [
+                { wort: "ruhe_s", wert: K.liegt, richtung: "≤", soll: 2 },
+                { wort: "zittern_cm", wert: 100 * K.kugel[3], richtung: "≤", soll: 1 },
+                { wort: "spalt_cm", wert: 100 * Math.abs(spalt), richtung: "≤", soll: 5 },
+            ],
+            this._bestandKey(pw[0], pw[2])
+        );
     }
 
     // EIN KONTAKT in den Puffer (`_freiG`, je Kontakt FREI_KONTAKT Zahlen, er wächst und lebt weiter): Körper a (wach, sein Platz im

@@ -1042,8 +1042,10 @@ class AnazhRealm_kreatur_fauna {
     // mindestens `minPx` Bildpunkte² deckt, und das Biom am lebenden Auge (`_daseinAuge`,
     // `_bodenKlasseAt`). Ein Tier ohne GANZEN Leib (`_leibGanz` false, das Bündel spielt nicht ab) und ein geparkter Leib
     // (`_kzFern` −1) sind keine Art im Bild. Gezählt wird über die letzte Spielstunde der Welt-Uhr (`spielZeit`, der Tag in seiner festen Länge); ist
-    // sie voll gegangen und trug sie drei Biome, nennt das Gesetz seine Sprosse (`_sprosse`, Ort „spielgang“: der Stand still,
-    // der Bruch laut, wenn ein Gang, der hielt, an einem späteren unter fünf Arten fällt). Die Kosten hängen am Bild — die Leiber
+    // sie voll gegangen und trug sie drei Biome, nennt das Gesetz seine Sprosse (`_sprosse`, Ort „gang <Kachel>“: die Bestands-
+    // Kachel des Auges, wo der Gang begann — bis hier stand jeder Gang am EINEN Ort „spielgang“, die Ort-Zeile sah nie drei Orte;
+    // nach dem Urteil beginnt ein neuer Gang an seiner Kachel; der Stand still, der Bruch laut, wenn ein Gang, der hielt, an
+    // demselben Ort später unter fünf Arten fällt). Die Kosten hängen am Bild — die Leiber
     // und Glieder, die gezeichnet werden —, nie an der Welt. `_artenStand` trägt den Stand (Art → zuletzt gesehen, Biom → zuletzt).
     _artenImBild() {
         const st = this.state;
@@ -1059,7 +1061,8 @@ class AnazhRealm_kreatur_fauna {
         // nie die Stunde der Bewohner, die mit dem Regler der Tageszeit steht
         const stunde = (AnazhRealm.DAY_LENGTH_DEFAULT_MINUTES * 60) / 24;
         let S = this._artenStand;
-        if (!S || t < S.zuletzt) S = this._artenStand = { arten: new Map(), biome: new Map(), seit: t, zuletzt: t };
+        if (!S || t < S.zuletzt)
+            S = this._artenStand = { arten: new Map(), biome: new Map(), seit: t, zuletzt: t, ort: this._bestandKey(auge.x, auge.z) }; // prettier-ignore
         S.zuletzt = t;
         const cam = st.camera;
         const M = this._artenM || (this._artenM = new THREE.Matrix4());
@@ -1149,10 +1152,11 @@ class AnazhRealm_kreatur_fauna {
             { wort: "klassen_maske_px", wert: A.minPx, richtung: "≥", soll: 200, einheit: "px" },
         ];
         if (!(stunden >= masse[2].soll) || S.biome.size < masse[1].soll) return;
-        this._sprosse("leben.tiere.arten", 1, masse, "spielgang", {
+        this._sprosse("leben.tiere.arten", 1, masse, "gang " + S.ort, {
             arten: [...S.arten.keys()].sort(),
             biome: [...S.biome.keys()].sort(),
         });
+        this._artenStand = null; // der Gang ist geurteilt: der nächste beginnt an seiner Kachel
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_kreatur_fauna]);
