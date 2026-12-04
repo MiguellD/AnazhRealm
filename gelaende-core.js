@@ -1211,11 +1211,22 @@
         return stauSpiegel(L, x, z, y) > y ? { art: "see", abfluss: 1 } : { art: null, abfluss: 0 };
     }
     const GEWAESSER_AUS = { meer: 0, koerper: 0 };
+    // DER ABFLUSS DES LAUFS (Q/Q̄) an seiner Stelle `rv` (`flussAm`): Manning umgekehrt aus dem Pegel, (1 + Hub/T)^(1/0,6)
+    // (`pegelBett`) — eine Größe des Laufs, nicht der Stelle: das Rad am trockenen Ufer liest ihn wie das im Strom (`_muehleTrieb`)
+    function laufAbfluss(L, rv) {
+        return rv.hub ? Math.pow(Math.max(0, 1 + rv.hub / pegelBett(L)[0]), 1 / 0.6) : 1;
+    }
+    // DER LAUF TRÄGT, WO SEIN SPIEGEL ÜBER DEM BETT STEHT (w28-ufer-trocken): die Krone des Laufs (`flussAm`) reicht bis zur
+    // Bankvoll-Breite samt Bank — dort, wo der Spiegel unter dem Bett liegt (`boden`, ohne ihn der Kanal des Gesetzes
+    // `flussKanal` unter `hoehe`), ist das Ufer trocken, und die Frage geht weiter wie an jeder Stelle ohne Lauf. Bis hier hieß
+    // jede Stelle der Krone „bach“: über die Saat (−600…600 m, 3 m) 200 von 3 015 nassen Punkten mit dem Spiegel unter dem Bett,
+    // das Bild trocken über ihnen (am Floß dorf:2,−1 45 von 346).
     function gewaesserAm(L, x, z, boden) {
         const rv = flussAm(L, x, z);
         if (rv) {
-            const tf = rv.hub ? pegelBett(L)[0] : 1;
-            return { art: gewaesserArt(rv.breite), abfluss: rv.hub ? Math.pow(Math.max(0, 1 + rv.hub / tf), 1 / 0.6) : 1 };
+            const k = Number.isFinite(boden) ? null : flussKanal(L, x, z);
+            const bett = Number.isFinite(boden) ? boden : Math.min(hoehe(L, x, z), k ? k.P : Infinity);
+            if (rv.surfaceY > bett) return { art: gewaesserArt(rv.breite), abfluss: laufAbfluss(L, rv) };
         }
         const h = hydroRegion(L, x, z);
         if (!(h && h.ready && h.water && h.water.waterKind)) return gewaesserFern(L, x, z, boden);
@@ -10677,6 +10688,7 @@
         GEWAESSER_ART: GEWAESSER_ART,
         gewaesserArt: gewaesserArt,
         gewaesserAm: gewaesserAm,
+        laufAbfluss: laufAbfluss,
         GEWAESSER_OPTIK: GEWAESSER_OPTIK,
         gewaesserOptik: gewaesserOptik,
         PLANKTON_GESETZ: PLANKTON_GESETZ,

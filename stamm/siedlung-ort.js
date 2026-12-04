@@ -1277,20 +1277,21 @@ class AnazhRealm_siedlung_ort {
     }
     // DER TRIEB DER MÜHLE (fachwerk `muehleTrieb`): die Form trägt ihr Bauplan (`muehle`), ein anderes Werk mit Rad dreht im Strom
     // als Wasserrad, sonst im Wind; der Wind am Ort (`_windAt` · ms, der EINE Wind samt Böe und Gasse), der Abfluss des Laufs am Rad
-    // (gelaende `gewaesserAm` · abfluss, Q/Q̄ — ohne Lauf am Rad steht es)
+    // (gelaende `laufAbfluss`, Q/Q̄ des Laufs an der Krone — ohne Lauf am Rad steht es)
     _muehleTrieb(entry, t) {
         const bp = this.state.blueprints && this.state.blueprints[entry.type];
         const p = entry.position;
         const ry = entry.rotationY || 0;
         const radX = bp && bp.muehle === "wasser" ? 4.3 : 0;
         const [wx, wz] = [p.x + Math.cos(ry) * radX, p.z - Math.sin(ry) * radX];
-        const imStrom = !!this._hydroRiverAt(wx, wz);
+        const lauf = this._hydroRiverAt(wx, wz);
+        const imStrom = !!lauf;
         const form = bp && bp.muehle ? bp.muehle : imStrom ? "wasser" : "wind";
         let x =
             form === "wind"
                 ? this._windAt(p.x, p.z, t).ms
                 : imStrom
-                  ? globalThis.__gelaendeCore.gewaesserAm(this._gelaende(), wx, wz).abfluss
+                  ? globalThis.__gelaendeCore.laufAbfluss(this._gelaende(), lauf)
                   : 0;
         // der Teich (`_muehlTeichAn`): über seinem Niedrigwasser und unter Mittelwasser läuft das Rad in den Mahlstunden voll, so
         // lange der Zufluss des Tags (24·q Stunden Rad-Wasser) sie füllt — im Mittel min(1, 24·q / mahlStunden)
