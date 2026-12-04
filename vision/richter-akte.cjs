@@ -45,14 +45,25 @@ const GERAET = { radeon: "Radeon 890M", gtx: "GTX 1060" }; // Z7, Stand 2026 —
 const HERSTELLER = { radeon: /\b(AMD|Radeon)/i, gtx: /\b(NVIDIA|GeForce)\b/i };
 // die Grafik-Adapter dieses Rechners (EINE Abfrage je Prozess): { namen: [...] } | { fehler }
 let adapterGelesen = null;
+// DIE GERÄTE-DATEI (Koordinator 4.12. 02:47): der Adapter ist eine Konstante des Geräts — die erste gelungene Abfrage liegt in
+// ~/.anazh-adapter.json, jede weitere liest sie dort (an der GTX 1050 riss die Abfrage unter Last die 60-s-Frist: „spawnSync
+// powershell.exe ETIMEDOUT“, kein Lauf). Eine Datei ohne Namen fragt neu.
+const ADAPTER_DATEI = require("path").join(require("os").homedir(), ".anazh-adapter.json");
 function adapterLesen() {
     if (adapterGelesen) return adapterGelesen;
+    try {
+        const d = JSON.parse(require("fs").readFileSync(ADAPTER_DATEI, "utf8"));
+        if (d && Array.isArray(d.namen) && d.namen.length) return (adapterGelesen = { namen: d.namen });
+    } catch (_e) {
+        // keine Geräte-Datei: die Abfrage unten
+    }
     try {
         if (process.platform !== "win32") throw new Error("die Adapter-Abfrage kennt " + process.platform + " nicht (Win32_VideoController)");
         const aus = require("child_process").execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "Get-CimInstance -ClassName Win32_VideoController | ForEach-Object { $_.Name }"],
             { encoding: "utf8", timeout: 60000, windowsHide: true });
         const namen = aus.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
         adapterGelesen = namen.length ? { namen } : { fehler: "Win32_VideoController nennt keinen Adapter" };
+        if (namen.length) require("fs").writeFileSync(ADAPTER_DATEI, JSON.stringify({ namen, gelesen: new Date().toISOString() }) + String.fromCharCode(10));
     } catch (e) {
         adapterGelesen = { fehler: String((e && e.message) || e).split(/\r?\n/)[0].slice(0, 160) };
     }

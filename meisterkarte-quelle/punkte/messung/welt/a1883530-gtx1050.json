@@ -1,0 +1,83 @@
+{
+ "sha": "a18835301b56595ef2da22a7d01614425774ac7c",
+ "geraet": "gtx1050",
+ "klasse": "gtx",
+ "name": "GTX 1050",
+ "adapter": "NVIDIA GeForce GTX 1050",
+ "preis": false,
+ "ohnePreis": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)",
+ "zeit": "2026-12-04T01:59:41.248Z",
+ "host": "DESKTOP-23QVBVH",
+ "je": {
+  "karte2.mensch.stadt.vertikal#2": {
+   "gruen": true,
+   "zahl": "S2 GRÜN · höchstes Gebäude m 102.85 (Soll ≥ 100) · Umfang 31 (Soll ≥ 30 Geschosse des höchsten Turms) · der höchste Turm des Orts 2,-14 (slot 9) bei 691.14, -3587.16 (modern, klinker): 31 Geschosse, Traufe 214.39 − Boden 111.54 = 102.85 m (Spitze 221.32) · _sprossenStand S2 Geschosse des höchsten Turms 31, höchstes Gebäude m 102.85 · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.16,
+   "gpu": "nvidia/pascal",
+   "konsum": "k519cff018324",
+   "konsumN": 0,
+   "konsumSeite": true,
+   "s": 9.4,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "welt": {
+    "zeile": "stehende Welt (solo), Port 4490, Kopf a1883530, Gerät gtx",
+    "stehend": true,
+    "solo": true,
+    "port": 4490,
+    "seite": 4312,
+    "kopf": "a18835301b56595ef2da22a7d01614425774ac7c",
+    "geraet": "gtx",
+    "baum": "C:\\mess\\himmel2",
+    "sauber": true,
+    "ort": "hochhaus-dach",
+    "ortM": 0,
+    "spieler": [
+     691.1,
+     -3587.2
+    ],
+    "tausch": "kein ungebuchter Tausch"
+   },
+   "zeit": "2026-12-04T01:59:41.248Z",
+   "abdruck": "1a0bddfa0475",
+   "port": 4490,
+   "bahn": "welt",
+   "modus": "welt"
+  }
+ },
+ "konsumTafel": {
+  "k519cff018324": "q64FAA=="
+ },
+ "sitzung": {
+  "start": "2026-12-04T01:47:13.011Z",
+  "ordner": "sitzung-20261204-024713",
+  "stehend": {
+   "port": 4490,
+   "baum": "C:\\mess\\himmel2",
+   "seite": 4312,
+   "spieler": [
+    0,
+    0
+   ],
+   "kamera": "first",
+   "adapter": "nvidia/pascal",
+   "kopf": "a18835301b56595ef2da22a7d01614425774ac7c",
+   "sauber": true,
+   "dieser": true,
+   "tausch": [],
+   "tuer": "frei"
+  },
+  "proben": 1,
+  "probenS": [
+   {
+    "probe": "karte2.mensch.stadt.vertikal#2",
+    "s": 9.6
+   }
+  ],
+  "riegel": [],
+  "tuerSelbst": 1,
+  "minuten": 12.64
+ }
+}

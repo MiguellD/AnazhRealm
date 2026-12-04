@@ -1,0 +1,40 @@
+{
+ "leiter": "mensch.stadt.vertikal",
+ "sprosse": 2,
+ "sha": "a18835301b56595ef2da22a7d01614425774ac7c",
+ "datum": "2026-12-04T01:59:51.463Z",
+ "soll": "höchstes Gebäude ≥ 100 m, Silhouette aus 5 km erkennbar",
+ "station": "karte2.mensch.stadt.vertikal#2",
+ "geraete": [
+  {
+   "geraet": "GTX 1050",
+   "adapter": "NVIDIA GeForce GTX 1050",
+   "richter": {
+    "wert": "S2 GRÜN · höchstes Gebäude m 102.85 (Soll ≥ 100) · Umfang 31 (Soll ≥ 30 Geschosse des höchsten Turms) · der höchste Turm des Orts 2,-14 (slot 9) bei 691.14, -3587.16 (modern, klinker): 31 Geschosse, Traufe 214.39 − Boden 111.54 = 102.85 m (Spitze 221.32) · _sprossenStand S2 Geschosse des höchsten Turms 31, höchstes Gebäude m 102.85 · [linse-gpu] nvidia/pascal",
+    "urteil": "GRÜN"
+   },
+   "preis": null,
+   "ohnePreis": "stehende Welt: der Preis ist eine Eigenschaft des Kopfs — er fährt in frischer Sitzung"
+  }
+ ],
+ "welt": {
+  "zeile": "stehende Welt (solo), Port 4490, Kopf a1883530, Gerät gtx",
+  "stehend": true,
+  "solo": true,
+  "port": 4490,
+  "seite": 4312,
+  "kopf": "a18835301b56595ef2da22a7d01614425774ac7c",
+  "geraet": "gtx",
+  "baum": "C:\\mess\\himmel2",
+  "sauber": true,
+  "ort": "hochhaus-dach",
+  "ortM": 0,
+  "spieler": [
+   691.1,
+   -3587.2
+  ],
+  "tausch": "kein ungebuchter Tausch",
+  "adapter": "nvidia/pascal",
+  "s": 9.6
+ }
+}
