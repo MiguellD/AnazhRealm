@@ -1,0 +1,81 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "a0f9fb86e87415899bdf1337a1373f5fc544ad06",
+ "gelandet": false,
+ "datum": "2026-12-04T18:50:35.512Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-1617,-865",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.23
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "-1617,-865",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.23 (≤ 0.25) · am Ort -1617,-865",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 1, wald 2278, karten 16, spiegel 3, dorf 119, blende 30, zeichnung 3, leute 56, spielZeit 649 s)",
+  "fenster": {
+   "bild_p95_ms": 219.88,
+   "bild_max_ms": 3270.71,
+   "bilder": 491,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 1, wald 2278, karten 16, spiegel 3, dorf 119, blende 30, zeichnung 3, leute 56, spielZeit 649 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 1, wald 2278, karten 16, spiegel 3, dorf 119, blende 30, zeichnung 3, leute 56, spielZeit 649 s)",
+    "Akt 61 form · probe"
+   ],
+   "vram_mb": 359.9,
+   "heap_mb": 1231.9
+  }
+ },
+ "blindPosten": {
+  "datei": "artifacts/werkbank/blind-posten/mensch.nahrung.flur.2/a0f9fb86-radeon--1617_-865-20261204T185050.jpg",
+  "sha256": "9c0616237fcd9756d71566642759050afc7d6f5aded690f27c22d300f59cf777",
+  "bytes": 837783,
+  "ms": 604,
+  "pose": {
+   "kamera": [
+    -1617.41,
+    61.83,
+    -864.91
+   ],
+   "blick": [
+    0.769,
+    0,
+    -0.639
+   ],
+   "fov": 75,
+   "gier": 2.264,
+   "nick": 0,
+   "uhr": 0.5015,
+   "saison": "summer",
+   "wetter": "sunny"
+  },
+  "referenz": []
+ }
+}

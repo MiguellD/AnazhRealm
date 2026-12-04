@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "a0f9fb86e87415899bdf1337a1373f5fc544ad06",
+ "gelandet": false,
+ "datum": "2026-12-04T18:50:35.512Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "ferne:d:601109835@96,74:601109835:96,74",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "ferne:d:601109835@96,74:601109835:96,74",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 9,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort ferne:d:601109835@96,74:601109835:96,74",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 1, wald 2278, karten 16, spiegel 3, dorf 119, blende 30, zeichnung 3, leute 56, spielZeit 649 s)",
+  "fenster": {
+   "bild_p95_ms": 219.88,
+   "bild_max_ms": 3270.71,
+   "bilder": 491,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 1, wald 2278, karten 16, spiegel 3, dorf 119, blende 30, zeichnung 3, leute 56, spielZeit 649 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 1, wald 2278, karten 16, spiegel 3, dorf 119, blende 30, zeichnung 3, leute 56, spielZeit 649 s)",
+    "Akt 61 form · probe"
+   ],
+   "vram_mb": 359.9,
+   "heap_mb": 1231.9
+  }
+ }
+}

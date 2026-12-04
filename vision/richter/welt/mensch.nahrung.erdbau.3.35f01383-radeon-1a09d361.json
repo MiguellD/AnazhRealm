@@ -1,0 +1,58 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "35f01383b7690052c57222f42be69fee26a3b484",
+ "gelandet": false,
+ "datum": "2026-12-04T18:53:01.926Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "ferne:-5,-3:594043044:-1168,-652",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 5.59
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "ferne:-5,-3:594043044:-1168,-652",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 4,
+  "zeile": "ROT mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 5.59 (≥ 80) · am Ort ferne:-5,-3:594043044:-1168,-652 · das Soll des Buchs reißt: terrassen_ueber_schwelle_pct 5.59 % (≥ 80) · Akt 72 tag",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 1811, spiegel 3, blende 27, spielZeit 749 s)",
+  "fenster": {
+   "bild_p95_ms": 355.7,
+   "bild_max_ms": 1908.68,
+   "bilder": 644,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 1811, spiegel 3, blende 27, spielZeit 749 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 1811, spiegel 3, blende 27, spielZeit 749 s)",
+    "Akt 98 zeile · eval",
+    "Akt 97 tag · eval",
+    "Akt 73 zeile · probe"
+   ],
+   "vram_mb": 140.1,
+   "heap_mb": 414.7
+  }
+ }
+}
