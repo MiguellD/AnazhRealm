@@ -48,6 +48,7 @@ function fachwerkLaden() {
     if (!self.__schmiedeCore) importScripts(QUELLE.spaet.schmiede);
     if (!self.__stadtCore) importScripts(QUELLE.spaet.stadt);
     if (!self.__flurCore) importScripts(QUELLE.spaet.flur); // die Flur (flur-core `flurKern()`, kern-umzug flur)
+    if (!self.__wehrCore) importScripts(QUELLE.spaet.wehr); // das Gesetz der Wehr im Stoff (Mauer, Turm, Zaun) (wehr-core `wehrKern()`, kern-umzug wehr)
     if (!self.__fachwerkCore) importScripts(QUELLE.spaet.fachwerk);
 }
 

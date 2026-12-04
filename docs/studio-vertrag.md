@@ -1264,6 +1264,12 @@ Form der Flur und ihr Maß `flurMass`, die Flur eines Orts `flurPlan` (`ortPlan`
 seine Namen bleiben dort als Getter), es selbst liest die Ferne zum Grundriss, Stadt, Phyto und Samen je Ruf aus dem Haus-Buch (`fachwerkKern()`);
 geladen vor `fachwerk-core.js` vom Stamm, vom Foundry- und Voxel-Worker; heiß tauschbar (`KERN_TAUSCH.flur`). DIE ERKLÄRUNG:
 `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
+`wehr-core.js` (`__wehrCore`) — DIE GESTALT DER WEHR IM STOFF (mauer-im-stoff; reiner Umzug aus `fachwerk-core.js` mit
+scripts/kern-umzug.cjs): das Gesetz der Gestalt `MAUER_GESTALT`, die Einheits-Formen `mauerEinheit`, das Netz eines Stücks der Mauer
+`mauerNetz` und eines Zauns `zaunNetz`, dazu ihre Helfer `_mgWurf`, `_mgFlaeche`, `_mgKasten`, `_mgTeil`, `_mgAus`. Rein. Das Haus-Buch
+liest es je Ruf beim Namen (`wehrKern()`, die Namen bleiben dort als Getter), es selbst liest Faser und Ton je Ruf aus dem Haus-Buch
+(`fachwerkKern()`); geladen vor `fachwerk-core.js`; heiß tauschbar (`KERN_TAUSCH.wehr`). DIE ERKLÄRUNG: `VERSION`,
+`STUDIO_VERTRAG`, `FUNKTION`.
 `menge-core.js` (`__mengeCore`) — DAS GESETZ DER MENGE (mensch.menge.kollektiv#3, der Zug der Stadt): die Konstanten `ZUG`
 (Fest-Kalender, Dichte 1,5 P/m² — Fruin 1971 Stufe E —, Querabstand, Spuren, die Weidmann-Zahlen, Gleichschritt, Ruf, Kordon), die
 Bänder `LEHREN` (Tempo 0,5–1 m/s, Fläche je Person 0,5–0,9 m², Querabstand ≥ Schulterbreite), das Tempo aus der Dichte `tempo`

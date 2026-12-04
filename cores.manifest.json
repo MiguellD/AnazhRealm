@@ -48,11 +48,18 @@
         "funktion": true
     },
     {
+        "id": "wehr",
+        "scripts": ["wehr-core.js"],
+        "vertrag": "wehr-core.js",
+        "ns": "__wehrCore",
+        "funktion": true
+    },
+    {
         "id": "fachwerk",
         "scripts": ["fachwerk-core.js"],
         "vertrag": "fachwerk-core.js",
         "ns": "__fachwerkCore",
-        "liest": ["stadt", "flur", "schmiede", "phyto"]
+        "liest": ["stadt", "flur", "wehr", "schmiede", "phyto"]
     },
     {
         "id": "klang",
