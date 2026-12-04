@@ -1,0 +1,33 @@
+{
+ "leiter": "planet.wetter.extreme",
+ "sprosse": 4,
+ "sha": "1d3943992513658e467862be70d3a39b972059c2",
+ "gelandet": false,
+ "datum": "2026-12-04T13:56:53.430Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "312,-70"
+ },
+ "tafel": {
+  "masse": {
+   "index_regen_entfernt_r": 0.53
+  },
+  "soll": [
+   {
+    "wort": "index_regen_entfernt_r",
+    "richtung": "≥",
+    "soll": 0.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "5d158da9e8db",
+  "wort": "plan/worte.json",
+  "zeile": "GRÜN planet.wetter.extreme S4: index_regen_entfernt_r 0.53 (≥ 0.3) · so seit 64 s · Akt 40 unbenannt",
+  "quelle": "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)"
+ },
+ "preis": {
+  "fehlt": "Tor vor: Anlauf der eigenen Welt nach 60,0 s (eigen 3,08 Kerne, Soll ≤ 3)"
+ }
+}
