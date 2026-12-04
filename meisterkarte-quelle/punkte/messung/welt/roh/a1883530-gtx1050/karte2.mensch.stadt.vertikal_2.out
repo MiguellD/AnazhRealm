@@ -1,0 +1,10 @@
+$ C:\Users\User\AppData\Local\Programs\node-v24.22.2-win-x64\node.exe -e eval(((r) => (process.argv.push(...r.argv), r.rumpf))(JSON.parse(require("fs").readFileSync(process.env.PUNKTE_RUMPF, "utf8"))))
+[linse-gpu] nvidia/pascal
+@@ 0 s · am Messort hochhaus-dach (ego) nach 0.0 s, 0 Takte, Anlauf stehend (Gast-Tür: die Welt steht am Ort, kein Umstellen)
+@@ 0.7 s · hochhaus-dach DIAG Bau der Höhe: 31 Geschosse (max 31) bei 691.14, -3587.16 · Rolle turm · e.position.y 112.04 · terr am Fuß 111.54 · Oberkante 215.54
+@@ 0.7 s · hochhaus-dach: höchstes Gebäude 104 m, 31 Geschosse, Überführungen 5
+@@ 0.8 s · S4 warf: Umfang erreicht (2 ≥ 2), die Messung der Sprosse ist nicht gebaut
+
+--- gpu-zeuge ---
+[linse-gpu] nvidia/pascal
+[linse-gpu] nvidia/pascal
