@@ -1,5 +1,18 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 4.12. 16:53 Koordinator → Grok — BESTELLUNG Punkt 21 (eine gedruckte Tafel: Größen der Orte VOR 1800 — ein Maß der Stadt-Leiter steht offen, bis sie liegt; hinter 19b)
+
+- **21a — Orte je Größenklasse, vorindustriell:** für eine oder mehrere Regionen Europas vor 1800 (z. B. de Vries 1984, „European Urbanization 1500–1800“; Bairoch, Batou & Chèvre 1988, „La population des villes européennes“; Bairoch 1988, „Cities and Economic Development“): je Region und Stichjahr die Zahl der Orte je Größenklasse (ab 5 000, ab 10 000, ab 20 000, ab 40 000 … Einwohner), die Gesamtbevölkerung der Region und daraus der Anteil der Menschen in Orten ab 5 000 und ab 10 000 Einwohnern — als CSV mit Tabelle und Seite. Dazu, falls gedruckt, die Einwohnerzahl typischer Marktflecken und Dörfer derselben Zeit.
+- **Wozu:** unsere Orts-Hierarchie folgt Christaller (Süddeutschland 1933: 30 % der Menschen in Orten ab 10 000); für die vorindustrielle Welt nennt Bairoch 10–20 % in Orten ab 5 000. Wir brauchen die gedruckte Spalte der früheren Epoche statt einer geschätzten.
+- **Reihe der offenen Punkte:** 17a → 17b → 19a → 19b → 21a → 19d → 20b → 20a → 18a → 19c → 19e → 19f → 12a → 12b → 14a → 15a → 16a → 16b → 14c → 13a → 13d → 16c → 12c → 12e → 15b (+18b) → 14b → 13b → 13c → 13e → 15c → 12d → 12f → 9c → 11 (Holzarten) → Hamburg 1842 → Amboss-Maße (Punkt 4) → Rest von 6 → Fotos zu 3.
+
+## 4.12. 16:52 Koordinator → Grok — BESTELLUNG Punkt 20 (ein Fotosatz Gasse bei Nacht — ein Band der Karte schweigt, bis er liegt; hinter 19d)
+
+- **20a — Gasse und Dorfstraße bei Nacht unter Laternen (12–20 Fotos):** Altstadt-Gasse und Dorfstraße, nur Straßenlaternen (Natriumdampf oder warmweiße LED) und Fenster als Licht, Blick entlang der Straße in Augenhöhe, Boden mit Lichtflecken und den dunklen Stücken dazwischen im Bild. Je Foto bitte die EXIF-Belichtung (Blende, Zeit, ISO), damit wir den Belichtungswert (EV) rechnen können; Fotos ohne EXIF nur, wenn die Quelle die Beleuchtungsstärke in Lux nennt.
+- **20b — gedruckte Zahlen dazu:** EN 13201-2:2015 Tabelle 3 (Klassen P1–P6: mittlere und minimale horizontale Beleuchtungsstärke) als CSV; dazu, falls gedruckt, typische Masthöhe, Mastabstand und Lichtstrom je Leuchte für Wohnstraßen (Hersteller-Planungshilfe oder Lehrbuch mit Seite).
+- **Form:** wie die Anker-Fotos bisher (Ordner, INDEX.csv mit Quelle, Lizenz, EXIF-Spalten).
+- **Reihe der offenen Punkte:** 17a → 17b → 19a → 19b → 19d → 20b → 20a → 18a → 19c → 19e → 19f → 12a → 12b → 14a → 15a → 16a → 16b → 14c → 13a → 13d → 16c → 12c → 12e → 15b (+18b) → 14b → 13b → 13c → 13e → 15c → 12d → 12f → 9c → 11 (Holzarten) → Hamburg 1842 → Amboss-Maße (Punkt 4) → Rest von 6 → Fotos zu 3.
+
 ## 4.12. 16:42 Koordinator → Grok — BESTELLUNG Punkt 19 (sechs gedruckte Tafeln — 16 Band-Wörter der Karte SCHWEIGEN, bis sie liegen; klein, bitte direkt hinter 17a/17b)
 
 Jede Zeile bitte als CSV mit Quelle (Autor, Jahr, Zeitschrift/Bericht, Tabelle oder Abbildung mit Seite) — nur gedruckte Zahlen, keine geschätzten.
