@@ -1718,6 +1718,9 @@ class AnazhRealm_vegetation_streu {
     // `bluetenSaftmal`, das Sechseck der Biene), und der Gegenlauf ihres Bestäubers: der mittlere Besuch (tetrapoda
     // `bestaeuberBesuch`, Aktivität und Feuchte 1, `fenster` Fenster je Blüte) einer Blüte mit Mal gegen dieselbe ohne, in Prozent
     // weniger. EINMAL je Stand der drei Gesetze (gemerkt an ihren Objekten); der Nerv `_sprosse` nennt die Maße der Sprosse.
+    // DIE FENSTER JE BLÜTE AUS EINER REGEL VOR DEM ERGEBNIS (blume-34): die Streuung des Werts je Saat ≤ ⅓ des Abstands von Soll zu
+    // Gesetz ((35 − 30) / 3 = 1,67), an der echten Streuung: 225 ist das kleinste n mit sd ≤ 1,67 auf Saat 1–50 (1,63) und hält
+    // auf den unabhängigen Saaten 51–100 (1,41). Bei 64 streute Saat 34 auf 29,82 (sd 2,53) — Messfehler, nicht das Gesetz.
     _saftmalSprosse() {
         const P = globalThis.__phytoCore,
             F = globalThis.__terrainCore,
@@ -1726,7 +1729,7 @@ class AnazhRealm_vegetation_streu {
         if (m && m.P === P && m.F === F && m.BG === BG) return;
         this._saftmalMerk = { P, F, BG };
         const saaten = 50,
-            fenster = 64;
+            fenster = 225;
         let bienen = 0,
             male = 0;
         for (let s = 1; s <= saaten; s++) {
