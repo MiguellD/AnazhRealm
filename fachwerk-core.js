@@ -7871,6 +7871,62 @@
         if(!naht) break;
         kante(naht[1],naht[2]); naehte.push([naht[1],naht[2]]); }
       return {knoten:kn, kanten:kan, naehte}; }
+    // DIE GESTALT DES NETZES (Leiter mensch.netz.gestalt S2): die Wege eines Plans als Straßengraph, wie OSMnx ihn aus
+    // OpenStreetMap liest (Boeing 2019, „Urban spatial order", Applied Network Science 4:67, Methode: der vereinfachte Graph) —
+    // Knoten nur an Kreuzungen und Enden (das Ende eines Wegs, sein Anschluss auf einem anderen bis `tolM`, jeder Schnitt; Punkte
+    // näher als `tolM` sind EIN Knoten), dazwischen die Kanten samt ihrer Krümmung, Knoten mit zwei Kanten fallen (die Kette ist
+    // EINE Kante). `offen(rd)`: das Ende dieses Wegs ohne Anschluss führt über den Plan hinaus in die Welt (die Durchgangsstraße,
+    // die Landstraße; gefragt je Ende `offen(rd, punkt)`) — OSMnx zählt die Straßen je Knoten im ungeschnittenen Graphen, dort ist es kein Sackende.
+    // Rückgabe {grad [je Knoten seine Straßen], kanten [{L Länge, d Luftlinie}], kbar, pde, p4w, umweg, laengeM}: k̄ die Straßen je
+    // Knoten, Pde der Anteil der Sackenden, P4w der Anteil der Vierer-Kreuzungen, ς = ΣL ÷ Σd, l der Median der Kantenlängen.
+    // Das Band (`NETZ_OSM`) ist das gedruckte der europäischen Städte; Leser: diag-settlement (S2, je Saat)
+    var NETZ_OSM = {
+      quelle: 'Boeing 2019, Applied Network Science 4:67, Tabelle 1: die 25 europäischen Städte (Amsterdam … Warschau), min–max; ihre Mittel = Tabelle 2 (k̄ 2,814 · Pde 0,172 · ς 1,061 · l 78,7 m)',
+      band: { kbar: [2.348, 3.245], pde: [0.05, 0.395], umweg: [1.019, 1.133], laengeM: [23.2, 130.5] },
+      tolM: 3 };
+    function netzGestalt(roads, offen){
+      const tol=NETZ_OSM.tolM, Z=8, W=[], seg=[], netz=new Map(), zk=(i,j)=>i*2097152+j;
+      for(const rd of roads||[]){ const P=(rd&&rd.pts||[]).filter(q=>q&&isFinite(q.x)&&isFinite(q.z)), sp=[0];
+        for(let i=1;i<P.length;i++) sp.push(sp[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z));
+        if(P.length>1&&sp[sp.length-1]>0) W.push({rd, P, sp, L:sp[sp.length-1], cut:[0, sp[sp.length-1]]}); }
+      W.forEach((w,wi)=>{ for(let i=1;i<w.P.length;i++){ const A=w.P[i-1], B=w.P[i], si=seg.push([wi,i])-1;   /*je Abschnitt die Zellen seines Kastens (um tol): die Fragen lesen nur ihre Nachbarschaft*/
+        for(let x=Math.floor((Math.min(A.x,B.x)-tol)/Z);x<=Math.floor((Math.max(A.x,B.x)+tol)/Z);x++) for(let z=Math.floor((Math.min(A.z,B.z)-tol)/Z);z<=Math.floor((Math.max(A.z,B.z)+tol)/Z);z++){ const k=zk(x,z); (netz.get(k)||netz.set(k,[]).get(k)).push(si); } } });
+      const nah=(x,z)=>netz.get(zk(Math.floor(x/Z),Math.floor(z/Z)))||[];
+      const fussAuf=(wi,i,x,z)=>{ const w=W[wi], A=w.P[i-1], B=w.P[i], ex=B.x-A.x, ez=B.z-A.z, l2=ex*ex+ez*ez||1e-9;
+        const t=Math.max(0,Math.min(1,((x-A.x)*ex+(z-A.z)*ez)/l2)); return {d:Math.hypot(x-A.x-t*ex,z-A.z-t*ez), s:w.sp[i-1]+t*Math.sqrt(l2)}; };
+      const anschluss=(wi,e)=>{ const best=new Map(); for(const si of nah(e.x,e.z)){ const [vi,i]=seg[si]; if(vi===wi) continue; const p=fussAuf(vi,i,e.x,e.z); if(p.d<=tol&&(!best.has(vi)||p.d<best.get(vi).d)) best.set(vi,p); } return best; };
+      const an=(w,s)=>{ let i=1; while(i<w.sp.length-1&&w.sp[i]<s) i++; const A=w.P[i-1], B=w.P[i], t=(s-w.sp[i-1])/((w.sp[i]-w.sp[i-1])||1); return {x:A.x+t*(B.x-A.x), z:A.z+t*(B.z-A.z)}; };
+      const ende=w=>[w.P[0], w.P[w.P.length-1]];
+      W.forEach((w,wi)=>{ for(const e of ende(w)) for(const [vi,p] of anschluss(wi,e)) W[vi].cut.push(p.s); });   /*der Anschluss: das Ende eines Wegs auf einem anderen teilt ihn*/
+      const gesehen=new Set();
+      for(const L of netz.values()) for(let x=0;x<L.length;x++) for(let y=x+1;y<L.length;y++){ const [ui,i]=seg[L[x]], [vi,j]=seg[L[y]]; if(ui===vi) continue;   /*der Schnitt zweier Wege teilt beide*/
+        const key=Math.min(L[x],L[y])*4194304+Math.max(L[x],L[y]); if(gesehen.has(key)) continue; gesehen.add(key);
+        const U=W[ui], V=W[vi], p=U.P[i-1], rx=U.P[i].x-p.x, rz=U.P[i].z-p.z, q=V.P[j-1], sx=V.P[j].x-q.x, sz=V.P[j].z-q.z, den=rx*sz-rz*sx;
+        if(Math.abs(den)<1e-9) continue; const t=((q.x-p.x)*sz-(q.z-p.z)*sx)/den, u=((q.x-p.x)*rz-(q.z-p.z)*rx)/den;
+        if(t>=0&&t<=1&&u>=0&&u<=1){ U.cut.push(U.sp[i-1]+t*(U.sp[i]-U.sp[i-1])); V.cut.push(V.sp[j-1]+u*(V.sp[j]-V.sp[j-1])); } }
+      const pkt=[];
+      for(const w of W){ w.c=[...new Set(w.cut.map(v=>Math.round(v*100)/100))].sort((a,b)=>a-b); w.k=w.c.map(sv=>pkt.push(an(w,sv))-1); }
+      const par=pkt.map((_,i)=>i), wurzel=i=>{ while(par[i]!==i) i=par[i]=par[par[i]]; return i; }, zelle=new Map();
+      pkt.forEach((q,i)=>{ const k=zk(Math.floor(q.x/tol),Math.floor(q.z/tol)); (zelle.get(k)||zelle.set(k,[]).get(k)).push(i); });
+      pkt.forEach((q,i)=>{ const cx=Math.floor(q.x/tol), cz=Math.floor(q.z/tol); for(let dx=-1;dx<=1;dx++) for(let dz=-1;dz<=1;dz++) for(const j of zelle.get(zk(cx+dx,cz+dz))||[]) if(j<i&&Math.hypot(pkt[j].x-q.x,pkt[j].z-q.z)<=tol) par[wurzel(i)]=wurzel(j); });
+      const kan=[];
+      for(const w of W) for(let i=1;i<w.c.length;i++){ const a=wurzel(w.k[i-1]), b=wurzel(w.k[i]), L=w.c[i]-w.c[i-1]; if(a===b&&L<=2*tol) continue; kan.push([a,b,L]); }
+      let fern=-1;   /*das offene Ende: eine Kante in die Welt (ihr Knoten jenseits des Plans zählt nicht)*/
+      if(offen) W.forEach((w,wi)=>ende(w).forEach((e,i)=>{ if(offen(w.rd,e)&&!anschluss(wi,e).size) kan.push([wurzel(w.k[i?w.k.length-1:0]),fern--,0]); }));
+      const grad=new Map(), nb=new Map();
+      kan.forEach(([a,b],e)=>{ for(const v of [a,b]){ grad.set(v,(grad.get(v)||0)+1); (nb.get(v)||nb.set(v,[]).get(v)).push(e); } });
+      const halt=[...grad.keys()].filter(v=>v>=0&&grad.get(v)!==2), dran=new Set(), kanten=[];
+      for(const h of halt) for(const e0 of nb.get(h)){ if(dran.has(e0)) continue; dran.add(e0);   /*die Kette über Knoten mit zwei Kanten ist EINE Kante*/
+        let cur=kan[e0][0]===h?kan[e0][1]:kan[e0][0], L=kan[e0][2];
+        while(cur>=0&&grad.get(cur)===2){ const e=nb.get(cur).find(x=>!dran.has(x)); if(e===undefined) break; dran.add(e); L+=kan[e][2]; cur=kan[e][0]===cur?kan[e][1]:kan[e][0]; }
+        if(cur>=0) kanten.push({L, d:Math.hypot(pkt[cur].x-pkt[h].x, pkt[cur].z-pkt[h].z)}); }
+      const g=halt.map(v=>grad.get(v));
+      return Object.assign({grad:g, kanten}, netzMasse(g, kanten)); }
+    // die Maße eines Graphen (auch gepoolt über mehrere Pläne: die Knoten und Kanten aller zusammen) — der Median wie numpy
+    function netzMasse(grad, kanten){
+      const n=grad.length, sum=a=>a.reduce((s,v)=>s+v,0), L=kanten.map(k=>k.L).sort((a,b)=>a-b), m=L.length;
+      return {knoten:n, kbar:n?sum(grad)/n:NaN, pde:n?grad.filter(g=>g===1).length/n:NaN, p4w:n?grad.filter(g=>g===4).length/n:NaN,
+        umweg:sum(kanten.map(k=>k.d))>0?sum(L)/sum(kanten.map(k=>k.d)):NaN, laengeM:m?(m%2?L[(m-1)/2]:(L[m/2-1]+L[m/2])/2):NaN}; }
     // ═══ DER VERKEHR (Leiter mensch.netz.verkehr, gesetzt 25.10.): Wagen mit Bewohnern am Steuer auf den Trassen der Stadt ═══
     // DIE MENGE (`verkehrVon`): je `hausJeWagen` Häuser einer städtischen Siedlung (Markt bis Metropole, `plan.staedtisch`) EIN
     // Wagen, sein Fahrer ein Bewohner des Hauses floor((w + ½) · Häuser / Wagen) — gleichmäßig über die Lose im Ring (ohne die
@@ -20383,6 +20439,9 @@
         wasserReich: wasserReich, // so weit liest die Stadt der Grammatik das Wasser ihres Rasters (0: das Dorf) // siedlung.K3 — der Rahmen des Höhen-Rasters um einen Ort (der Wirt füllt ihn aus gelaende-core hoehenRaster)
         hoeheAusRaster: hoeheAusRaster, // siedlung.K3 — der EINE Leser des Rasters (Export, Labor, Linse)
         wegZwischen: wegZwischen, // fahrzeug.K2 — der Feldweg zwischen zwei Orten des Wegenetzes, dem Grund folgend (`trasseLenk`)
+        netzGestalt: netzGestalt, // mensch.netz.gestalt S2 — die Wege eines Plans als Straßengraph wie OSMnx (Boeing 2019): k̄, Pde, P4w, ς, l
+        netzMasse: netzMasse, // mensch.netz.gestalt S2 — die Maße eines (gepoolten) Graphen
+        NETZ_OSM: NETZ_OSM, // mensch.netz.gestalt S2 — das gedruckte Band der europäischen Städte (Boeing 2019, Tabelle 1)
         wegeNetz: wegeNetz, // fahrzeug.K2 — das Wege-Netz eines Plans samt den Nähten, die es zu EINEM Netz schließen
         VERKEHR_GESETZ: VERKEHR_GESETZ, // Leiter mensch.netz.verkehr — der Verkehr der Stadt (Wagen je Häuser, halbe Breite, der Platz)
         verkehrVon: verkehrVon, // Leiter mensch.netz.verkehr — wie viele Wagen eine Siedlung fährt und aus welchen Häusern ihre Fahrer kommen

@@ -141,6 +141,69 @@ function stadtAnteilRegion(SK, S, dorfKm2) {
     const gruen = pct >= DICHTE.stadtBand[0] && pct <= DICHTE.stadtBand[1];
     return { flaeche: Math.round(flaeche), dorf, stufen, gross, alle, pct, gruen, tafel: { gross: tafel, gebiet: CHRISTALLER.gebietL, pct: +((100 * tafel) / CHRISTALLER.gebietL).toFixed(1) } }; // prettier-ignore
 }
+// ===== TEIL NG (Leiter mensch.netz.gestalt S2, `--nur-ng` allein; `--akte` legt je Saat die Akte, tafel-akte saatAkte): DIE
+// GESTALT DES NETZES — je Saat k (die Welt „saat-k“) die Städte (Stufe ≥ 1 des Sechsecks) im Fenster des A-Abstands um den Ursprung,
+// jede EIN Netz in ihrer Grenze (fachwerk `netzGestalt`, OSMnx wie Boeing 2019): die Stadt bis zur Wand ihr Plan, darüber ihre
+// Mitte samt Ring 1 (9 Kacheln; ein Ende am Rand des Blocks führt in die übrige Stadt). Je Stadt die Abweichung jeder der vier
+// Kennzahlen (k̄, Pde, ς, l) vom Band der europäischen Städte (`NETZ_OSM`, Tabelle 1): 0 im Band, sonst der Abstand zur nächsten
+// Kante ÷ die Kante; die strengste Lesung (Koordinator 4.12.: ohne gedruckte Rate gilt sie) — die Stadt zählt mit der schlechtesten
+// der vier, die Saat mit ihrer schlechtesten Stadt; eine Saat ohne Stadt ist unanwendbar (im Nenner, nie grün). Die Dörfer misst S1
+const NETZ_GESTALT = { saaten: 32, abwPct: 20, saatenPct: 80 };
+const netzAbw = (v, [a, b]) => (!Number.isFinite(v) ? Infinity : v < a ? (100 * (a - v)) / a : v > b ? (100 * (v - b)) / b : 0);
+function netzGestaltZensus(FK, SK, o = {}) {
+    const [S, B] = [SK.SIEDLUNG, o.band || FK.NETZ_OSM.band];
+    const [M, voll, C] = [S.cellM, SK.STADT_FUNKTION.voll, Math.ceil((S.rang[1].abstandKm * 1000) / S.cellM / 2)];
+    const fnv = (t) => [...t].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+    const durch = (rd) => rd.gen === 0 || !!rd.landstrasse; // die Durchgangs- und die Landstraße führen in die Welt
+    const netz = (q) => {
+        const epoche = SK.siedlungsEpoche(q.seed);
+        if (q.nH <= voll) return FK.netzGestalt(FK.exportSettlement({ seed: q.seed, nH: q.nH, epoche }).roads, durch);
+        const roads = [];
+        for (let i = -1; i <= 1; i++)
+            for (let k = -1; k <= 1; k++) {
+                if (!SK.viertelWort(q.seed, q.nH, i, k, epoche)) continue;
+                const x = FK.exportSettlement({ seed: q.seed, nH: q.nH, epoche, kachel: { samen: q.seed, nH: q.nH, i, k } });
+                for (const rd of x.roads) roads.push({ gen: rd.gen, landstrasse: rd.landstrasse, pts: rd.pts.map((p) => ({ x: p.x + i * M, z: p.z + k * M })) }); // prettier-ignore
+            }
+        return FK.netzGestalt(roads, (rd, e) => durch(rd) || Math.max(Math.abs(e.x), Math.abs(e.z)) >= 1.5 * M - FK.NETZ_OSM.tolM);
+    };
+    const je = [];
+    for (let k = 1; k <= (o.saaten || NETZ_GESTALT.saaten); k++) {
+        const [memo, H, st] = [new Map(), (u, v) => fnv(`saat-${k}:dorf:${u},${v}`), []];
+        for (let i = -C; i < C; i++) for (let j = -C; j < C; j++) { const q = SK.siedlungsZelle(S, i, j, H, memo); if (q && q.stufe >= 1) st.push(q); } // prettier-ignore
+        const staedte = st.map((q) => {
+            // eine Stadt, deren Plan bricht, trägt kein Netz: sie steht ROT beim Namen (Same, Zahl, der Fehler des Kerns), nie still
+            let n;
+            try {
+                n = netz(q);
+            } catch (e) {
+                return { stufe: q.stufe, nH: q.nH, seed: q.seed, bruch: String(e.message).slice(0, 160), abw: Infinity, welche: -1 };
+            }
+            const abw = [netzAbw(n.kbar, B.kbar), netzAbw(n.pde, B.pde), netzAbw(n.umweg, B.umweg), netzAbw(n.laengeM, B.laengeM)];
+            return { stufe: q.stufe, nH: q.nH, seed: q.seed, knoten: n.knoten, kbar: +n.kbar.toFixed(3), pde: +n.pde.toFixed(3), umweg: +n.umweg.toFixed(3), laengeM: +n.laengeM.toFixed(1), abw: Math.max(...abw), welche: abw.indexOf(Math.max(...abw)) }; // prettier-ignore
+        });
+        const abw = staedte.length ? Math.max(...staedte.map((u) => u.abw)) : NaN;
+        je.push({ saat: "saat-" + k, staedte, abw: +abw.toFixed(1), gruen: abw <= NETZ_GESTALT.abwPct });
+    }
+    const pct = +((100 * je.filter((u) => u.gruen).length) / je.length).toFixed(1);
+    return { je, pct, gruen: pct >= NETZ_GESTALT.saatenPct, unanwendbar: je.filter((u) => !u.staedte.length).length };
+}
+// DER SELBST-TEST DER GESTALT: ein Kreuz (zwei Wege, die sich schneiden) trägt EINEN Knoten mit vier Straßen und vier Sackenden —
+// k̄ (4 + 4) ÷ 5 = 1,6, Pde 0,8, P4w 0,2, ς 1; das T (das Ende eines Wegs auf der Mitte des anderen) drei Sackenden und einen Dreier;
+// sind die Enden des Kreuzes offen, bleibt die Kreuzung allein (k̄ 4, Pde 0); ein Band, das die Welt nicht trägt, macht die Saat rot
+function netzGestaltSelbsttest(FK, SK) {
+    const weg = (x0, z0, x1, z1) => ({ gen: 1, pts: Array.from({ length: 11 }, (_, i) => ({ x: x0 + ((x1 - x0) * i) / 10, z: z0 + ((z1 - z0) * i) / 10 })) }); // prettier-ignore
+    const kreuz = FK.netzGestalt([weg(-50, 0, 50, 0), weg(0, -50, 0, 50)]);
+    const t = FK.netzGestalt([weg(-50, 0, 50, 0), weg(0, 0, 0, 60)]);
+    const offen = FK.netzGestalt([weg(-50, 0, 50, 0), weg(0, -50, 0, 50)], () => true);
+    const f = [];
+    if (!(kreuz.knoten === 5 && Math.abs(kreuz.kbar - 1.6) < 1e-9 && kreuz.pde === 0.8 && kreuz.p4w === 0.2 && Math.abs(kreuz.umweg - 1) < 1e-9 && kreuz.laengeM === 50)) f.push("Kreuz " + JSON.stringify(kreuz.grad)); // prettier-ignore
+    if (!(t.knoten === 4 && t.grad.filter((g) => g === 1).length === 3 && t.grad.includes(3))) f.push("T " + JSON.stringify(t.grad));
+    if (!(offen.knoten === 1 && offen.kbar === 4 && offen.pde === 0)) f.push("offen " + JSON.stringify(offen.grad));
+    const fremd = netzGestaltZensus(FK, SK, { saaten: 1, band: { ...FK.NETZ_OSM.band, kbar: [3.6, 4] } });
+    if (fremd.je[0].gruen || !fremd.je[0].staedte.length) f.push("das fremde Band hielt die Saat grün");
+    return f;
+}
 function rangZensus(FC, o = {}) {
     const [S, N] = [o.S || FC.SIEDLUNG, o.saaten || 8];
     const Z = { saaten: [], mitStadt: 0, graph: 0, je: [], n: [], ueber: [], dichte: [], schwanz: [], nn: {}, anteil: [], stufen: [] };
@@ -2938,6 +3001,25 @@ hauptLauf(async () => {
     // Teil J urteilt über das Gesetz und seine Mutanten: ohne Erbe bricht die Überdeckung, der Turm von 1455 (bis K4 die
     // Ring-Stadt) und ein Export ohne Tracht fallen beim Namen
     const [nur, ww] = [(t) => process.argv.includes("--nur-" + t), process.argv.includes("--nur-ww")];
+    if (nur("ng")) {
+        console.log("=== TEIL NG: DIE GESTALT DES NETZES (mensch.netz.gestalt S2, Boeing 2019) ===");
+        const SKn = SK();
+        const fs0 = netzGestaltSelbsttest(FC, SKn);
+        check(`NG0 SELBST-TEST: Kreuz, T, offene Enden und ein fremdes Band urteilen wie gerechnet`, !fs0.length, fs0.join(" · "));
+        const t0 = Date.now();
+        const NG = netzGestaltZensus(FC, SKn, { saaten: Number((process.argv.find((v) => v.startsWith("--saaten=")) || "").slice(9)) || undefined }); // eine Probe über weniger Saaten bucht nie (Akte erst ab der Zahl des Buchs)
+        for (const u of NG.je) console.log(`  ${u.saat}: ${u.abw} % · ` + u.staedte.map((q) => q.bruch ? `St${q.stufe} nH ${q.nH} Same ${q.seed}: BRUCH ${q.bruch}` : `St${q.stufe} nH ${q.nH}: k̄ ${q.kbar} Pde ${q.pde} ς ${q.umweg} l ${q.laengeM} → ${q.abw.toFixed(1)} % (${["k̄", "Pde", "ς", "l"][q.welche]})`).join(" ; ")); // prettier-ignore
+        console.log("NETZ " + JSON.stringify({ pct: NG.pct, unanwendbar: NG.unanwendbar, abw: NG.je.map((u) => u.abw), s: Math.round((Date.now() - t0) / 1000) }));
+        check(
+            `NG GESTALT DES NETZES: ${NG.pct} % von ${NG.je.length} Saaten tragen jede Stadt mit allen vier Kennzahlen (k̄, Pde, ς, l) im Band der europäischen Städte ± ${NETZ_GESTALT.abwPct} % (Soll ≥ ${NETZ_GESTALT.saatenPct} %; Boeing 2019 Tab. 1), unanwendbar ${NG.unanwendbar}`,
+            NG.gruen
+        );
+        if (process.argv.includes("--akte") && NG.je.length === NETZ_GESTALT.saaten) {
+            const { saatAkte } = require("./lib/tafel-akte.cjs");
+            for (const u of NG.je) if (u.staedte.length && Number.isFinite(u.abw)) saatAkte({ leiter: "mensch.netz.gestalt", n: 2, saat: u.saat, masse: [{ wort: "kennzahlen_osm_band_abw_pct", wert: u.abw, richtung: "≤", soll: NETZ_GESTALT.abwPct, einheit: "%" }, { wort: "saaten_pct", wert: NG.pct, richtung: "≥", soll: NETZ_GESTALT.saatenPct, einheit: "%" }] }); // prettier-ignore
+        }
+        wandEnde(errs, "DIE GESTALT DES NETZES (Teil NG).");
+    }
     // Teil I (`--nur-i` allein): DIE FUNKTION DES RAUMS (raum-funktion, mensch.bau.innen#3) — an stadt-voll zeigt jeder Werk-Bau aus
     // der Tür-Pose der Station das Gerät seiner Funktion, jedes Wohnhaus bleibt im Wohnprogramm (lib/raum-proben.cjs)
     if (nur("i") || (!nur("z") && !nur("w") && !nur("j") && !nur("t") && !nur("r") && !nur("f") && !ww)) {
