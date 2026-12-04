@@ -1,3 +1,15 @@
+## 4.12. 01:02 — Zug: MAIN ROT: Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Hang, Tod-Lage) seit 34ef5a7e
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841630); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 01:02 — Zug: MAIN ROT: Das Haus der Welt ist begehbar, wie es gezeichnet ist (Welle L — Hülle der Stufe, Treppe, Grundriss) seit 34ef5a7e
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841617); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 01:02 — Zug: MAIN ROT: Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht) seit 34ef5a7e
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841606); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 01:02 — Zug: MAIN ROT: Haus-Fernkörper (S3 haus - der Werfer jeder Stufe, kein Umriss-Sprung, das Türblatt am Scharnier; Teil von npm run check) seit 34ef5a7e
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841606); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
