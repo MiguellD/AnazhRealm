@@ -326,7 +326,7 @@ function tierZahl() {
     const csm = st.csmNode;
     const dl = st.directionalLight;
     const kf = (csm?.lights?.length ? csm.lights.map((l) => l?.shadow?.camera) : dl?.shadow ? [dl.shadow.camera] : []).map(frustum);
-    const nahM = r.constructor.ANALOG_NAH_M || 64;
+    const nahM = r._feldGrenzen(false).ein; // die Nah-Grenze des lebenden Schirms (bis 3.12. ANALOG_NAH_M, der Schirm des Solls)
     const aus = { gesamt: 0, sicht: 0, sichtNah: 0, schatten: {}, arten: {}, artenSicht: {} };
     kf.forEach((_, i) => (aus.schatten["k" + i] = 0));
     const sicht = frustum(cam), kugel = new T.Sphere();

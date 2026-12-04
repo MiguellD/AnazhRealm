@@ -451,7 +451,13 @@ function unterBoden(krone) {
 //     Ein Täter nennt seine ZEILE der Tafel LOD_SCHIRM.fehler: von der Grenze aus der Abstand, an dem der GEMESSENE Versatz × 1,1
 //     (der Rand) einen Bildpunkt trägt (d ← 1,1 · px · d, höchstens sechsmal: fern skaliert er nicht mehr mit 1 / d), als Fehler in
 //     Metern (Abstand / Brennweite) — so prägt die Linse die Tafel (eine neue Vorlage ohne Zeile ist ein Kern-Pflicht-Bruch).
+//     DER MESSORT DER TAFEL (`MESS_M`, 12 m — der alte Haushalt, an dem jede Zeile gemessen ist): liegt die Grenze diesseits,
+//     misst die Linse dort und rechnet den Versatz auf die Grenze (× Abstand / Grenze, am Schirm skaliert er mit 1 / d) — das
+//     Raster der Grenze selbst (Kante d / f) trug bei den kleinen Zeilen Milliarden Zellen (schwarzwald 0,0002 → 0,14 m: der Lauf
+//     brach „Array buffer allocation failed“, eine Zeile 0 rasterte mit Kante 0 ohne Ende); eine Zeile 0 trägt nur, wer dort
+//     keinen Versatz zeigt.
 //     → { txt: [je Vorlage ihre Stufen], bruch: [Täter mit Zeile] }
+const MESS_M = 12;
 function wechselProbe({ ids, kern, wirt, fern, grenze }) {
     const [f, px] = [wirt._brennweite(0), wirt.LOD_SCHIRM.px];
     const netze = (g) => {
@@ -508,10 +514,13 @@ function wechselProbe({ ids, kern, wirt, fern, grenze }) {
         const K = kern(id), art = K.PRESETS[id].kind, L = K.PORTAL_RENDER_CONFIG.lod, n0 = netze(K.buildInstance(id, 1, 0)), z = []; // prettier-ignore
         for (const s of L.kindStages[art].filter((x) => x && !L.budget[art][x].nurWurf)) {
             const ns = netze(K.buildInstance(id, 1, s));
-            let d = grenze ? grenze(id, s, art) : wirt._wechselGesetz(art, s, 1, 0, id), w = versatz(n0, ns, d); // prettier-ignore
-            z.push(`L${s} ${w.toFixed(2)} px @ ${d.toFixed(1)} m`);
+            const dG = grenze ? grenze(id, s, art) : wirt._wechselGesetz(art, s, 1, 0, id);
+            let d = Math.max(dG, MESS_M), wM = versatz(n0, ns, d); // prettier-ignore
+            const w = dG > 0 ? (wM * d) / dG : wM > 0 ? Infinity : 0;
+            z.push(`L${s} ${w.toFixed(2)} px @ ${dG.toFixed(1)} m`);
             if (w <= px) continue;
-            for (let i = 0; i < 6 && 1.1 * w > 1; i++) w = versatz(n0, ns, (d *= 1.1 * w));
+            if (wM <= px) d *= 1.1 * wM; // am Messort schon unter dem Pixel: die Zeile aus dem Versatz dort
+            else for (let i = 0; i < 6 && 1.1 * wM > 1; i++) wM = versatz(n0, ns, (d *= 1.1 * wM));
             bruch.push(`${id} ${z[z.length - 1]} (Zeile ${Math.ceil((d * 1e4) / f) / 1e4})`);
         }
         txt.push(`${id} ${z.join(" · ")}`);

@@ -255,7 +255,8 @@ hauptLauf(async () => {
                 r._switchArchitectureLOD(hK, sK);
                 res.clamp = { gleich: nRm, stempel: hK._lodLevel === sK };
                 nRm = 0;
-                r._switchArchitectureLOD(hK, sK === 0 ? 1 : 0);
+                // die gröbere Nachbar-Stufe (sie steht gebacken; am Null-Renderer trägt das Haus in 6 m schon die L1, seine L0 erst ab 1,9 m)
+                r._switchArchitectureLOD(hK, sK < 2 ? sK + 1 : 1);
                 res.clamp.anders = nRm;
                 r._switchArchitectureLOD(hK, sK);
             } finally {
@@ -265,15 +266,17 @@ hauptLauf(async () => {
 
         // (2b) FLAECHEN-STUFE: im L1-RING stempelt die Distanz-Autoritaet 1 und
         // die Foundry SERVIERT die echte Stufe 1 (das Studio liefert sie, kein Host-Mapping).
-        // Ring visH-echt via _chooseLODForDistance gescannt, Konvergenz gepumpt.
+        // Der Ring aus den Grenzen DES HAUSES (`_archStufenGrenzen`, das Gesetz des Wechsels am lebenden Schirm — dieselben, die
+        // der Takt liest; bis 3.12. die Baum-Leiter `_chooseLODForDistance` über dem Haushalt 12/26 m): seine Mitte, Konvergenz
+        // gepumpt. Am Null-Renderer (600 Zeilen) steht die L1 des Alemannen zwischen 1,9 und 7,6 m.
         const h0b = near3[0];
-        const visH0 = r._lodTreeVisHeight(h0b);
+        const G0 = r._archStufenGrenzen(h0b);
+        const s0 = Number.isFinite(h0b.scale) && h0b.scale > 0 ? h0b.scale : 1;
         let dRing = -1;
-        for (let d = 10; d < 400; d += 2) {
-            if (r._chooseLODForDistance(d, 0, visH0) === 1) {
-                dRing = d + 6;
-                break;
-            }
+        if (G0) {
+            const ring = [];
+            for (let d = 0.25; d < 400; d += 0.25) if (AnazhRealm._stufeNachGrenzen(d, undefined, G0, s0) === 1) ring.push(d);
+            if (ring.length) dRing = (ring[0] + ring[ring.length - 1]) / 2;
         }
         res.l1RingDist = dRing;
         if (dRing > 0) {

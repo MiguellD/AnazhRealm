@@ -2991,6 +2991,16 @@ AnazhRealm.LOD_SCHIRM = Object.freeze({
             // DAS FELD (`_feldGrenzen`, Stufe 3: die Glieder-Kapseln im Welt-March): ungemessen — die Zeile hält das Wort vom 30.09.
             // („AAA nah, nicht Kapseln“: diesseits 64 m das Studio-Tier) am Schirm 1080 mit der Hysterese des Schirms (64 / 0,9 / 703,7)
             tier: Object.freeze({ "*": Object.freeze({ 3: 0.1011 }) }),
+            // DIE PFLANZEN DES BODENS (phyto, die Stufen ihres Gusses jenseits der ersten, `_foundryKindStages`: Gras [1, 2], Blume
+            // [0, 2], Farn, Schilf, Gestrüpp, Totholz [0, 1]): gemessen wie Haus und Tor (kronen-linse `wechselProbe`, der Kanten-
+            // Versatz gegen die L0 an der Grenze der Zeile ≤ 1 px, Nanite: < 1 Pixel). Bis 3.12. trugen sie keine Zeile und keinen
+            // Wechsel (die L0 bis zum Horizont); seit der Pixel-Term allein entscheidet, brach ihre Wahl als Kern-Pflicht
+            grass: Object.freeze({ gras: Object.freeze({ 2: 0.11 }) }),
+            flower: Object.freeze({ blume: Object.freeze({ 2: 0.0155 }) }),
+            fern: je({ farn: [0.0152] }),
+            reed: je({ schilf: [0.0153] }),
+            brush: je({ gestruepp: [0.2083] }),
+            deadwood: je({ totstamm: [0.0114], stumpf: [0.007] }),
             // DER SPIELPLATZ UND DIE ARENA (fachwerk, schmiede): gemessen wie Haus und Tor (der Kanten-Versatz der Linse am Bau,
             // kronen-linse `wechselProbe`, am alten Haushalt 12 m; die hängenden Teile 2,5 m über dem Boden gemessen)
             bank: je({ sitzbank: [0.0031] }),
@@ -3053,17 +3063,20 @@ AnazhRealm.LOD_SCHIRM = Object.freeze({
             // die Zeilen der Tore (w25-lod-pop; L2 Geisttor 8,28 · Lyra 8,30 · Ruine 3,51 · Vitruv 2,76 px am Haushalt 12 m: das Anteil-
             // Gesetz der Quote pipeline.K3 legt ihr Filigran unter den Pixel — die L1 hält bis zum Pixel-Term)
             gate: je({
-                drachentor: [0.0064, 0.014],
-                kathedrale: [0.004, 0.0096],
-                maschine: [0.0044, 0.0116],
+                drachentor: [0.0071, 0.014],
+                kathedrale: [0.005, 0.0096],
+                maschine: [0.0081, 0.0129],
                 geisttor: [0.0029, 0.1902],
                 verkalkt: [0.0052, 0.0106],
-                ruine: [0.0049, 0.0659],
-                maurentor: [0.0038, 0.0082],
-                lyra: [0.0017, 0.1557],
+                ruine: [0.0055, 0.0659],
+                maurentor: [0.0043, 0.0082],
+                lyra: [0.0027, 0.1557],
                 vitruv: [0.0079, 0.0575],
                 tiertor: [0.0073, 0.0271],
             }),
+            // DIE LINSE PRÄGT DIE TAFEL (gate:haus-fern P, 4.12.): seit kein Haushalt 12/26 m die Grenze stützt, misst die Linse am
+            // Messort 12 m und rechnet auf die Grenze — 18 Stufen an 13 Zeilen trugen dort 1,0–1,8 px, vier Zeilen 0 einen Versatz
+            // (grabstein, schild, markstein, denkmal); sie stehen auf der Zeile der Linse
             // die Zeilen der Häuser (w25-lod-pop; Stufen-Defekte am Haushalt: Pueblo L2 12,8 → 1,1 px — die Terrasse steht fern als
             // Körper mit Brüstung und jedem sechsten Stab, w25-lod-pop-2; es fehlen die Vigas —, Marokkanisch 2,2, Japanisch 1,3, Chinesisch
             // 1,5; seit die L2 im Ständer-Ring der L0 steht und ihre Fenster den offenen Flügel tragen, w25-lod-pop-3, die übrigen 0,2–0,9
@@ -3082,9 +3095,9 @@ AnazhRealm.LOD_SCHIRM = Object.freeze({
                 roemisch: [0.0109, 0.0265],
                 tudor: [0.0051, 0.02],
                 alpenchalet: [0.0034, 0.0183],
-                hollaendisch: [0.0036, 0.0179],
-                hanseatisch: [0.0025, 0.0131],
-                georgian: [0.0019, 0.0143],
+                hollaendisch: [0.0045, 0.0179],
+                hanseatisch: [0.003, 0.0131],
+                georgian: [0.0024, 0.0202],
                 viktorianisch: [0.0021, 0.0078],
                 griechisch: [0.0036, 0.0163],
                 spanisch: [0.0036, 0.0163],
@@ -3092,15 +3105,15 @@ AnazhRealm.LOD_SCHIRM = Object.freeze({
                 provenzalisch: [0.004, 0.0163],
                 pueblo: [0.0236, 0.0475], // haus-rot-1: L1 1,26 px @ 12 m (gate:haus-fern --zeilen, die Zeile 0,0166 trug den Körper von w25-lod-pop) → 0,0236
                 marokkanisch: [0.0023, 0.0895],
-                skandinavisch: [0.0025, 0.0175],
+                skandinavisch: [0.0025, 0.0199],
                 norwegisch: [0.0038, 0.0167],
                 russisch: [0.0047, 0.0159],
                 schwarzwald: [0.0002, 0.0151],
                 japanisch: [0.0122, 0.0518],
                 gotisch: [0.0044, 0.0135],
-                barock: [0, 0.0029],
+                barock: [0, 0.0043],
                 renaissance: [0.0034, 0.0159],
-                chinesisch: [0.0006, 0.0618],
+                chinesisch: [0.0012, 0.0618],
             }),
             // DIE LEUCHTE JE SORTE (leuchten-sorte) ist die Geometrie ihrer Form mit dem Glas ihrer Sorte: ihr Fehler ist die Zeile der
             // Form (fachwerk `LEUCHTE_FORM`), nie eine eigene. Bis hier fehlte ihre Zeile — `_wechselGesetz` brach je Takt in der Wahl der
@@ -3116,13 +3129,13 @@ AnazhRealm.LOD_SCHIRM = Object.freeze({
                     marktstand: [0.0047],
                     brunnen: [0.0105],
                     laterne: [0.0076],
-                    wandlaterne: [0.0084],
+                    wandlaterne: [0.0093],
                     pfahllaterne: [0.0083], // haus-technik-1: L1 0,48 px @ 12 m (gate:haus-fern --zeilen), die Pfahllaterne und die Sorten ihrer Form
-                    grabstein: [0],
-                    schild: [0],
-                    markstein: [0],
+                    grabstein: [0.0018],
+                    schild: [0.0028],
+                    markstein: [0.0043],
                     relief: [0],
-                    denkmal: [0],
+                    denkmal: [0.0007],
                 })
             ),
         });

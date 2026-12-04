@@ -1363,7 +1363,7 @@ async function checkBandV18218LODStufen({ page, check }) {
         out.sprung0to2 = r._chooseLODForDistance(t12 + h * 2, 0) === 2;
         out.sprung2to0 = r._chooseLODForDistance(Math.max(0, t01 - h * 2), 2) === 0;
         // W1 — DIE FERNFORM IST KONSUM, nicht Quelltext: die Fels-Zellen einer NEU GEBAUTEN Region tragen jenseits der
-        // EINEN Nah-Grenze (ANALOG_NAH_M), was das Studio-Budget sagt (B2c `rock.fernform`). Geflippt auf "boden"
+        // EINEN Nah-Grenze (`_feldGrenzen(false).ein`, der lebende Schirm), was das Studio-Budget sagt (B2c `rock.fernform`). Geflippt auf "boden"
         // stehen sie ohne Geometrie, zurück auf "gesetz" als Gesetz-Platz (headless `wartet`, die Gesetz-Bahn zeichnet
         // nur ein echter Renderer) — nie mit Slots. Diesseits der Grenze trägt das Studio-Mesh.
         {
@@ -1373,7 +1373,7 @@ async function checkBandV18218LODStufen({ page, check }) {
             if (B?.rock && pm && r._foundryEnabled()) {
                 const felsFern = (reg) =>
                     (reg && Array.isArray(reg.cells) ? reg.cells : []).filter(
-                        (c) => c.layer === "rock" && c.lod >= 2 && Math.hypot(c.x - pm.x, c.z - pm.z) >= A.ANALOG_NAH_M
+                        (c) => c.layer === "rock" && c.lod >= 2 && Math.hypot(c.x - pm.x, c.z - pm.z) >= r._feldGrenzen(false).ein
                     );
                 const bau = (k) => {
                     const [x, z] = k.split(",").map(Number);

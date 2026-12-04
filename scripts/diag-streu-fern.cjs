@@ -67,8 +67,12 @@ hauptLauf(async () => {
         // Die Gesetz-Bahn öffnen (Linsen-Naht: der Null-Renderer zeichnet den Welt-March nie, seine Kapsel-Liste ist
         // CPU-Daten) — die Plätze werden wirklich belegt, D misst die echte Füllung.
         r._weltMarchGezeichnet = () => true;
-        const N = AR.ANALOG_NAH_M;
-        const TOT = 8; // das Totband des LOD-Ticks (Mesh → Fernform erst 8 m hinter der Grenze)
+        // DIE GRENZE DES LEBENDEN SCHIRMS (`_feldGrenzen(false)`, dieselbe wie der Zellen-Chokepoint `_streuFernBahn`): der Eintritt
+        // (1 − h)·ab und das Totband bis zum Austritt (1 + h)·ab — bis 3.12. las die Probe ANALOG_NAH_M (der Schirm des Solls, 64 m)
+        // und 8 m Totband, die Welt am Schirm 600 trägt das Studio-Mesh nur bis 35,6 m
+        const FG = r._feldGrenzen(false);
+        const N = FG.ein;
+        const TOT = FG.aus - FG.ein; // das Totband des LOD-Ticks (Mesh → Fernform erst am Austritt)
         res.grenze = N;
 
         // Die Mess-Wiese (der Messort des Haushalts, dieselbe Stelle wie werkbank umstellen --ort wiese).

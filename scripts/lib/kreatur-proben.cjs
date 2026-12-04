@@ -853,7 +853,8 @@ async function kreaturProben(r, T, opts) {
     await buehne("jagd", async () => {
         r.setGameMode("pfad");
         s.player.hp = 1e9;
-        const nah = (c) => ab(c.position, pm) < A.ANALOG_NAH_M;
+        const nahM = r._feldGrenzen(false).ein; // die Nah-Grenze des lebenden Schirms, wie der Riss (`_feldTraegt`)
+        const nah = (c) => ab(c.position, pm) < nahM;
         // der Riss des Gesetzes als Täter: er tötet das Opfer im Nah-Kreis wie fern (die Zahl, kein Jäger am Leib) — je Takt des
         // Lebenszyklus das erste Kitz des Bestands im Nah-Kreis
         if (taeter === "riss")
@@ -1510,11 +1511,11 @@ async function kreaturProben(r, T, opts) {
             };
             // das Maß „Kopf unten“ an sich: die Kopf-Mitte über dem Grund je Leib-Takt im Zustand äsen, mit und ohne die Aktion grasen
             const kopfHoehe = { grasen: [], sonst: [] };
-            // DIE STUFE des Tiers am Auge: Satz (gebacken), fern (jenseits ANALOG_NAH_M), Leib
+            // DIE STUFE des Tiers am Auge: Satz (gebacken), fern (jenseits der Nah-Grenze des lebenden Schirms, `_feldGrenzen`), Leib
             const stufe = (c) =>
                 c.userData._satz
                     ? "satz"
-                    : Math.hypot(c.position.x - cam.position.x, c.position.z - cam.position.z) > A.ANALOG_NAH_M
+                    : Math.hypot(c.position.x - cam.position.x, c.position.z - cam.position.z) > r._feldGrenzen(false).ein
                       ? "fern"
                       : "leib";
             // DER KOPF eines Leibs: die Mitte der Knoten seines Kopf-Baums (der Leib ist ein Knochen-Baum), die Schulter das

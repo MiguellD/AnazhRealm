@@ -1738,9 +1738,9 @@ async function checkBandKreaturKosten({ page, check }) {
         // ── (A) ANIM-RATEN-LOD: vier Proben, exakt in die Bänder gepinnt ──
         const p0 = spawnAt(30, 0); // Platzhalter-Position; das Pinnen setzt die Wahrheit
         if (!p0) return { error: "Spawn fehlgeschlagen" };
-        const fL = p0.scale.x || 1;
-        // die Stufen-Grenze aus der Kern-Zeile (`ab` × Größe, S3) — dieselbe, die der Schalter liest
-        const fern = window.__tetrapodaCore.PORTAL_RENDER_CONFIG.lod.budget.kreatur[1].ab * fL;
+        // die Stufen-Grenze aus dem Gesetz des Wechsels (`_gelenkAb`: LOD_SCHIRM.fehler.kreatur × Größe am lebenden Schirm) —
+        // dieselbe, die der Schalter liest (bis 3.12. der Haushalt `ab` der Kern-Zeile, 35 m)
+        const fern = r._gelenkAb(p0);
         o.fernDist = fern;
         const dists = { voll: 0.4 * fern, halb: 0.6 * fern, viertel: 0.83 * fern, hinter: 1.25 * fern };
         const winkel = { voll: 0, halb: Math.PI / 2, viertel: Math.PI, hinter: -Math.PI / 2 };
@@ -1898,8 +1898,9 @@ async function checkBandKreaturKosten({ page, check }) {
             o.fernStat = stat(mf.fern);
             o.checks.cVertexDiff = o.fernStat.v > 0 && o.fernStat.v < o.nahStat.v * 0.8; // messbar leichter
             o.checks.cMeshDiff = o.fernStat.m < o.nahStat.m; // weniger Draws
-            // der EINE Stufen-Schalter (Grenze `ab` aus der Kern-Zeile)
-            r._gelenkStufe(g, mf.abM * mf.abM * 4);
+            // der EINE Stufen-Schalter (Grenze aus dem Gesetz des Wechsels, `_gelenkGrenzen`)
+            const abMf = r._gelenkGrenzen(mf).grenzen[0].ab;
+            r._gelenkStufe(g, abMf * abMf * 4);
             const t1 = istFern();
             r._gelenkStufe(g, 4);
             const t2 = istNah();
@@ -1907,7 +1908,7 @@ async function checkBandKreaturKosten({ page, check }) {
             // der ECHTE Konsument: _p2pUpdatePeer schaltet am Distanz-Band
             const entry = {
                 mesh: g,
-                x: pm.x + 80,
+                x: pm.x + 2 * r._gelenkAb(g), // jenseits der Grenze des Gesetzes (bis 3.12. 80 m hinter dem Haushalt 40 m)
                 y: pm.y + 1,
                 z: pm.z,
                 yaw: 0,
@@ -2552,7 +2553,7 @@ async function checkBandKreaturKosten({ page, check }) {
             };
             peerF(gF, eF, 8, true);
             const mitte = ruheAbw(mfF.nah, vF);
-            peerF(gF, eF, 2.5 * mfF.abM, false);
+            peerF(gF, eF, 2.5 * r._gelenkGrenzen(mfF).grenzen[0].ab, false);
             const fern = ruheAbw(mfF.nah, vF);
             return { mitte, fern, istFern: mfF.istFern === true };
         };
@@ -2586,7 +2587,7 @@ async function checkBandKreaturKosten({ page, check }) {
             };
             zuK(6, true);
             const mitte = maxDev(mK);
-            zuK(2.5 * glK.abM, false);
+            zuK(2.5 * r._gelenkGrenzen(glK).grenzen[0].ab, false);
             const fern = maxDev(mK);
             const istFern = glK.istFern === true;
             remote.delete("__linseF|1");
@@ -2731,7 +2732,7 @@ async function checkBandKreaturKosten({ page, check }) {
                 probe.position.z -= 5;
                 // (G4) NAH: 40 m hinter dem Blick (diesseits der Nah-Gestalt) — jeder Takt ein Schritt
                 blick(1, 0);
-                const nahX = -Math.min(40, A.ANALOG_NAH_M);
+                const nahX = -Math.min(40, r._feldGrenzen(false).ein * (1 - A.LOD_SCHIRM.hyst)); // diesseits der Nah-Grenze des lebenden Schirms
                 const pinNah = () => {
                     probe.position.x = pm.x + nahX;
                     probe.position.z = pm.z;

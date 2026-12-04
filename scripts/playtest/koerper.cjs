@@ -1297,7 +1297,8 @@ async function checkBandKonvergenzTierBaum({ page, check }) {
 }
 
 // Die gelenkige Grobstufe trägt — eingefaltet aus gate:tier-fern (D3b, Matrix-Zelle tier.lods): am ECHTEN Chokepoint (der EINE
-// Stufen-Schalter `_gelenkStufe` in updateCreatures, Grenze `ab` × Größe ± `hyst` aus der Kern-Zeile tetrapoda lod.budget.kreatur):
+// Stufen-Schalter `_gelenkStufe` in updateCreatures, Grenze aus dem Gesetz des Wechsels `_wechselGesetz("kreatur", 1)` × Größe
+// ± `hyst` aus der Kern-Zeile tetrapoda lod.budget.kreatur — bis 3.12. war die Grenze deren Haushalt `ab`, 35 m):
 // (N) der nahe Wolf zeigt die feine Stufe, der ferne die gelenkige Grobstufe (< 20 Meshes, < ¼ der Dreiecke, an DIESELBEN Knochen);
 // (H) Pendeln im ±hyst-Band schaltet und gießt nie, weites Pendeln schaltet jeden Tick; (D) mit und ohne Schalter byte-gleiche
 // Sim-Spur (die Darstellung sickert nie in die Sim); (S) mit gestubbtem Schalter (immer nah) erkennt die Linse den alten Zustand.
@@ -1308,11 +1309,12 @@ async function checkBandTierFern({ page, check }) {
         const o = { checks: {} };
         const pm = s.playerMesh && s.playerMesh.position;
         if (!pm) return { error: "kein Spieler" };
-        // DIE KERN-ZEILE: die Grenze und die Hysterese der Grobstufe (tetrapoda lod.budget.kreatur)
+        // DIE KERN-ZEILE: die Hysterese der Grobstufe (tetrapoda lod.budget.kreatur); die Grenze das Gesetz des Wechsels
+        // (LOD_SCHIRM.fehler.kreatur am Schirm des Wirts, der Pixel-Term)
         const BK = window.__tetrapodaCore && window.__tetrapodaCore.PORTAL_RENDER_CONFIG.lod.budget.kreatur;
-        const abKern = BK && BK[1] ? BK[1].ab : null;
         const hyst = BK ? BK.hyst : null;
-        if (!(abKern > 0) || !(hyst > 0)) return { error: "Kern-Zeile kreatur trägt kein ab/hyst" };
+        const abKern = A._wechselGesetz("kreatur", 1, 1, r._schirm().hoehe);
+        if (!(abKern > 0) || !(hyst > 0)) return { error: "Gesetz kreatur trägt keine Grenze oder Kern-Zeile kein hyst" };
 
         // ── Harness-Disziplin: leere Bühne (keine Ambient-Separation), Frustum an ──
         for (const c of s.creatures.slice()) r.removeCreature(c);
@@ -1367,7 +1369,8 @@ async function checkBandTierFern({ page, check }) {
         const gl = c.userData && c.userData._gelenk;
         if (!gl || !gl.nah || !gl.fern) return { error: "_gelenk fehlt am Wolf" };
         o.checks.fernGebaut = gl.meshes.length > 0 && gl.meshes.every((m) => m.isSkinnedMesh);
-        o.checks.zeileGelesen = gl.abM === abKern && gl.hyst === hyst; // die Grenze des Wirts IST die Kern-Zeile
+        const grenze = r._gelenkGrenzen(gl).grenzen[0]; // die Grenze, die der EINE Schalter liest
+        o.checks.zeileGelesen = gl.art === "kreatur" && grenze.ab === abKern && grenze.h === hyst; // sie IST das Gesetz und die Kern-Zeile
         o.abKern = abKern;
         o.hyst = hyst;
         const fL = c.scale.x || 1;
@@ -1568,7 +1571,7 @@ async function checkBandTierFern({ page, check }) {
         "nFernKleiner"
     );
     check(
-        `Tier-Fern (N): nah die feine Stufe (Haut ${out.nahBones} Gelenke), fern die gelenkige Grobstufe aus der Kern-Zeile (ab ${out.abKern} m, hyst ${out.hyst}): ${out.nahMeshes} → ${out.fernMeshes} Meshes, ${Math.round(out.nahTris)} → ${Math.round(out.fernTris)} Dreiecke`,
+        `Tier-Fern (N): nah die feine Stufe (Haut ${out.nahBones} Gelenke), fern die gelenkige Grobstufe aus dem Gesetz (ab ${Math.round(out.abKern * 10) / 10} m, hyst ${out.hyst}): ${out.nahMeshes} → ${out.fernMeshes} Meshes, ${Math.round(out.nahTris)} → ${Math.round(out.fernTris)} Dreiecke`,
         !n,
         n && "ROT: " + n
     );
@@ -1852,7 +1855,7 @@ async function checkBandKoerperBewegung({ page, check }) {
             const steig = Math.tan(Math.PI / 6); // 30°
             // 200 m über jeder Boden-Karte: der Stand-Leser der Sicht (_standSicht) trägt dort das Gesetz der Ebene
             const ebene = (x, z) => 210 + (z - pm.z) * steig;
-            const dist = window.__tetrapodaCore.PORTAL_RENDER_CONFIG.lod.budget.kreatur[1].ab * 0.3; // sicher in der Voll-Zone
+            const dist = AnazhRealm._wechselGesetz("kreatur", 1, 1, r._schirm().hoehe) * 0.3; // sicher in der Voll-Zone (das Gesetz des Wechsels)
             const cx = pm.x + dist,
                 cz = pm.z;
             const c = r.spawnCreatureAt(cx, 30, cz, "happy", "wesen", { precise: true, bodySize: 1 });
