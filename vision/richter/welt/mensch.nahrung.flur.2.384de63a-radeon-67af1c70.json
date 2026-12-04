@@ -1,0 +1,52 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "384de63a175b616f63c43f7a922037da1f9d505c",
+ "gelandet": false,
+ "datum": "2026-12-04T15:24:26.810Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "400,20"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 1
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "400,20",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.nahrung.flur S2: verteilung_reale_flur_ks 1 (≤ 0.25) · am Ort 400,20 · das Soll des Buchs reißt: verteilung_reale_flur_ks 1 zahl (≤ 0.25) · Akt 4 auge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 8 folge · tausch stamm/koerper-frei.js",
+  "fenster": {
+   "bild_p95_ms": 65.24,
+   "bild_max_ms": 301.13,
+   "bilder": 1312,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 8 folge · tausch stamm/koerper-frei.js"
+   ],
+   "vram_mb": 209.1,
+   "heap_mb": 557.8
+  }
+ }
+}

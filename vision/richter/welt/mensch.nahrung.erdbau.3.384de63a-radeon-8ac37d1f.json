@@ -1,0 +1,52 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "384de63a175b616f63c43f7a922037da1f9d505c",
+ "gelandet": false,
+ "datum": "2026-12-04T15:24:26.810Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "d:7@836,438"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "d:7@836,438",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 7,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 100 (≥ 80) · am Ort d:7@836,438 · Akt 4 auge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 8 folge · tausch stamm/koerper-frei.js",
+  "fenster": {
+   "bild_p95_ms": 65.24,
+   "bild_max_ms": 301.13,
+   "bilder": 1312,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 8 folge · tausch stamm/koerper-frei.js"
+   ],
+   "vram_mb": 209.1,
+   "heap_mb": 557.8
+  }
+ }
+}

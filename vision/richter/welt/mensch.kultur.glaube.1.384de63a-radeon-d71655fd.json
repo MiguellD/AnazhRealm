@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.kultur.glaube",
+ "sprosse": 1,
+ "sha": "384de63a175b616f63c43f7a922037da1f9d505c",
+ "gelandet": false,
+ "datum": "2026-12-04T15:24:26.810Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "688036890"
+ },
+ "tafel": {
+  "masse": {
+   "glaeubigen_kultbau_pct": 53.85,
+   "festtag_x": 21
+  },
+  "soll": [
+   {
+    "wort": "glaeubigen_kultbau_pct",
+    "richtung": "≥",
+    "soll": 30,
+    "einheit": "%"
+   },
+   {
+    "wort": "festtag_x",
+    "richtung": "≥",
+    "soll": 3,
+    "einheit": "×"
+   }
+  ],
+  "richter": "46d881101c6a",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "688036890",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.kultur.glaube S1: glaeubigen_kultbau_pct 53.85 (≥ 30) · festtag_x 21 (≥ 3) · am Ort 688036890 · Akt 5 form",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 8 folge · tausch stamm/koerper-frei.js",
+  "fenster": {
+   "bild_p95_ms": 65.24,
+   "bild_max_ms": 301.13,
+   "bilder": 1312,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 8 folge · tausch stamm/koerper-frei.js"
+   ],
+   "vram_mb": 209.1,
+   "heap_mb": 557.8
+  }
+ }
+}
