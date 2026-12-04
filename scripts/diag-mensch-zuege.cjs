@@ -39,6 +39,10 @@ require("../tetrapoda-core.js");
 require("../koerper-core.js");
 const TC = globalThis.__tetrapodaCore;
 const KC = globalThis.__koerperCore;
+// DER TAG DER LINSE (koerper TAGES_GESETZ.woche, `_tagesWoche`): der Plan eines Menschen braucht den Tag der Welt und sein Alter —
+// die Linse liest einen Montag (Tag 0, Werktag) eines Fünfunddreißigjährigen; an ihm ruht das Werk nach dem Soll (ATUS) bei ≈ 23 %
+const TAG_LINSE = 0;
+const JAHRE_LINSE = 35;
 const ZUEGE = ["gesellig", "fleissig", "haeuslich", "ausgeglichen"];
 
 // DAS DORF (plan-lokal, Meter): der Platz in der Mitte, die Häuser auf zwei Ringen, das Gasthaus und die Kirche am Platz
@@ -75,6 +79,8 @@ function tagDesDorfs(K) {
             const stelle = (wo) => (B[wo] < 0 || (B[wo] === s && wo !== "werk") ? null : { name: wo, i: B[wo] });
             const werk = stelle("werk") && (B.werk !== s || rolle !== "wohnhaus") ? stelle("werk") : null;
             const O = {
+                tag: TAG_LINSE,
+                jahre: JAHRE_LINSE,
                 heim,
                 werk,
                 platz: stelle("platz"),
@@ -82,6 +88,8 @@ function tagDesDorfs(K) {
                 abend: stelle("abend"),
                 besuch: stelle("besuch"),
             };
+            // (der Zug zeigt sich am Werktag: der erste Tag der Woche, an dem sein Werk nicht ruht — koerper `tagesFrei`)
+            while (K.tagesFrei && K.tagesFrei(same, rolle, O) && O.tag < TAG_LINSE + 27) O.tag++;
             const worte = [];
             for (let q = 0; q < 96; q++) {
                 const p = K.tagesPlan(same, rolle, q / 4, O, 0);
@@ -169,12 +177,15 @@ function urteil(K, zugVon) {
 // hier las er nur den Akt, und der Täter ohne `_amHeim` fiel nicht: der Fleißige aß am Werk im Akt „mittag“)
 function heimwerker(K, zugVon) {
     const heim = { name: "heim" };
-    const O = { heim, werk: heim, platz: null, mahl: null, abend: null, besuch: null };
+    const O0 = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim, werk: heim, platz: null, mahl: null, abend: null, besuch: null };
     let [n, ohne] = [0, 0];
     for (let s = 0; n < 100 && s < 4000; s++) {
         const same = (Math.imul(s + 1, 0x9e3779b1) ^ 0x2545f491) >>> 0;
         if (zugVon(same) !== "fleissig") continue;
         n++;
+        // (der Werktag: koerper `tagesFrei`)
+        const O = Object.assign({}, O0);
+        while (K.tagesFrei && K.tagesFrei(same, "wohnhaus", O) && O.tag < TAG_LINSE + 27) O.tag++;
         let tisch = false;
         for (let q = 0; q < 96 && !tisch; q++) {
             const p = K.tagesPlan(same, "wohnhaus", q / 4, O, 0);
@@ -227,7 +238,8 @@ function rollenDerStadt(K) {
             const B = K.tagesBindung(TC, same, R, s, orte, null, null, jahre);
             const stelle = (wo) => (B[wo] < 0 || (B[wo] === s && wo !== "werk") ? null : { name: wo, i: B[wo] });
             const werk = stelle("werk") && (B.werk !== s || R !== "wohnhaus") ? stelle("werk") : null;
-            const O = { heim: { name: "heim" }, werk, platz: stelle("platz"), mahl: stelle("mahl"), abend: stelle("abend"), besuch: stelle("besuch"), hilft: !!B.hilft }; // prettier-ignore
+            const O = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: { name: "heim" }, werk, platz: stelle("platz"), mahl: stelle("mahl"), abend: stelle("abend"), besuch: stelle("besuch"), hilft: !!B.hilft }; // prettier-ignore
+            while (R !== "kind" && K.tagesFrei && K.tagesFrei(same, R, O) && O.tag < TAG_LINSE + 27) O.tag++; // (der Werktag: koerper `tagesFrei`)
             const worte = [];
             for (let q = 0; q < 96; q++) {
                 const p = K.tagesPlan(same, R, q / 4, O, 0);
@@ -471,7 +483,7 @@ function alterUrteil(T, K) {
         const same = (Math.imul(k + 4242, 0x9e3779b1) ^ 0x2545f491) >>> 0;
         const [heimI, jahre] = [k % 2, 1 + (k % 14)];
         const B = K.tagesBindung(TC, same, "kind", heimI, orte, null, null, jahre);
-        const O = { heim: { name: "heim" }, werk: B.werk >= 0 ? { name: "werk" } : null, platz: { name: "platz" }, hilft: !!B.hilft }; // prettier-ignore
+        const O = { tag: TAG_LINSE, jahre: JAHRE_LINSE, heim: { name: "heim" }, werk: B.werk >= 0 ? { name: "werk" } : null, platz: { name: "platz" }, hilft: !!B.hilft }; // prettier-ignore
         let [hilftH, meister] = [0, false];
         for (let q = 0; q < 96; q++) {
             const p = K.tagesPlan(same, "kind", q / 4, O, 0);
