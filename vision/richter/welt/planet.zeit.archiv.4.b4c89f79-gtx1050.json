@@ -1,0 +1,39 @@
+{
+ "leiter": "planet.zeit.archiv",
+ "sprosse": 4,
+ "sha": "b4c89f7992258742b658d5416bde916c4db68fef",
+ "datum": "2026-12-04T00:23:01.200Z",
+ "soll": "1 000 Zufallssäulen: jede Lücke = eine Hebungs- oder Abtragsphase der Geschichte (100 %)",
+ "station": "karte2.planet.zeit.archiv#4",
+ "lauf": "karte2.planet.zeit.archiv#1",
+ "geraete": [
+  {
+   "geraet": "GTX 1050",
+   "adapter": "NVIDIA GeForce GTX 1050",
+   "richter": {
+    "wert": "S4 die Leiter planet.zeit.archiv ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 170 s gerissen",
+    "urteil": "ROT"
+   },
+   "preis": null,
+   "ohnePreis": "stehende Welt: der Preis ist eine Eigenschaft des Kopfs — er fährt in frischer Sitzung"
+  }
+ ],
+ "welt": {
+  "zeile": "stehende Welt, Port 4490, Kopf b4c89f79, Gerät gtx",
+  "stehend": true,
+  "port": 4490,
+  "seite": 4312,
+  "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+  "geraet": "gtx",
+  "baum": "C:\\mess\\himmel2",
+  "sauber": true,
+  "ort": null,
+  "spieler": [
+   0,
+   0
+  ],
+  "tausch": "unlesbar: die Tür der Welt :4490 nennt ihre Tausche seit dem Laden nicht (/akt ohne tausch)",
+  "adapter": "nvidia/pascal",
+  "s": 170.9
+ }
+}

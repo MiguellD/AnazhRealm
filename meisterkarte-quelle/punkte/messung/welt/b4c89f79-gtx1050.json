@@ -1,0 +1,275 @@
+{
+ "sha": "b4c89f7992258742b658d5416bde916c4db68fef",
+ "geraet": "gtx1050",
+ "klasse": "gtx",
+ "name": "GTX 1050",
+ "adapter": "NVIDIA GeForce GTX 1050",
+ "preis": false,
+ "ohnePreis": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)",
+ "zeit": "2026-12-04T00:20:09.807Z",
+ "host": "DESKTOP-23QVBVH",
+ "je": {
+  "karte2.same.massstab.physik#1": {
+   "gruen": true,
+   "zahl": "Fall aus 10 m 1.433 s gegen √(2h/g) 1.428 s (+0.4 %, Soll ±5 %), 86 Sim-Schritte zu 16.7 ms, Schwere des Spiels 9.81 m/s² (Welt-Gesetz 9.81) · Bremsweg 16.67 m gegen v²/(2μg) 17.72 m (-5.9 %, Soll ±10 %), μ 0.5546 (Reibkreis 1 × Boden 0.8), 50 → 1.1 km/h, Δh 0 m, 145 Schritte, rollDecel 1 m/s² · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.07,
+   "gpu": "nvidia/pascal",
+   "konsum": "k519cff018324",
+   "konsumN": 0,
+   "konsumSeite": true,
+   "s": 4.3,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "welt": {
+    "zeile": "stehende Welt, Port 4490, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "port": 4490,
+    "seite": 4312,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "C:\\mess\\himmel2",
+    "sauber": true,
+    "ort": null,
+    "spieler": [
+     0,
+     0
+    ],
+    "tausch": "unlesbar: die Tür der Welt :4490 nennt ihre Tausche seit dem Laden nicht (/akt ohne tausch)"
+   },
+   "zeit": "2026-12-04T00:20:03.627Z",
+   "abdruck": "9968df88e906",
+   "port": 4490,
+   "bahn": "welt",
+   "modus": "welt"
+  },
+  "karte2.planet.kosmos.systeme#2": {
+   "gruen": true,
+   "zahl": "S2 · GRÜN ✅ gleich_pct 100 (Soll ≥ 95) · ✅ Umfang verlangt 3 Planeten im System, die Welt erzeugte 3",
+   "exit": 0,
+   "minuten": 0.02,
+   "gpu": "nvidia/pascal",
+   "konsum": "k519cff018324",
+   "konsumN": 0,
+   "konsumSeite": true,
+   "s": 1.3,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "welt": {
+    "zeile": "stehende Welt, Port 4490, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "port": 4490,
+    "seite": 4312,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "C:\\mess\\himmel2",
+    "sauber": true,
+    "ort": null,
+    "spieler": [
+     0,
+     0
+    ],
+    "tausch": "unlesbar: die Tür der Welt :4490 nennt ihre Tausche seit dem Laden nicht (/akt ohne tausch)"
+   },
+   "zeit": "2026-12-04T00:20:08.097Z",
+   "abdruck": "8aae2a045ce3",
+   "port": 4490,
+   "bahn": "welt",
+   "modus": "welt"
+  },
+  "karte2.planet.zeit.archiv#1": {
+   "gruen": false,
+   "zahl": "S1 die Leiter planet.zeit.archiv ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 170 s gerissen",
+   "exit": 1,
+   "minuten": 2.85,
+   "grund": "ROT: S1 die Leiter planet.zeit.archiv ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 170 s gerissen",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 3392",
+   "s": 170.8,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "welt": {
+    "zeile": "stehende Welt, Port 4490, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "port": 4490,
+    "seite": 4312,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "C:\\mess\\himmel2",
+    "sauber": true,
+    "ort": null,
+    "spieler": [
+     0,
+     0
+    ],
+    "tausch": "unlesbar: die Tür der Welt :4490 nennt ihre Tausche seit dem Laden nicht (/akt ohne tausch)"
+   },
+   "zeit": "2026-12-04T00:20:09.807Z",
+   "abdruck": "f42643b76bd5",
+   "port": 4490,
+   "bahn": "welt",
+   "modus": "welt"
+  },
+  "karte2.planet.zeit.archiv#4": {
+   "gruen": false,
+   "zahl": "S4 die Leiter planet.zeit.archiv ist im Lauf nicht gemessen (die Probe endete vor ihr) · gemessen vor dem Abbruch: Deckel 170 s gerissen",
+   "exit": 1,
+   "minuten": 2.85,
+   "grund": "ROT: S4 die Leiter planet.zeit.archiv ist im Lauf nicht gemessen (die Probe endete vor ihr)",
+   "gpu": "nvidia/pascal",
+   "abbruch": "Deckel 170 s gerissen",
+   "konsumFehlt": "1 Prozess(e) ohne Ende (hart getötet oder ohne Antwort): 3392",
+   "s": 170.8,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "welt": {
+    "zeile": "stehende Welt, Port 4490, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "port": 4490,
+    "seite": 4312,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "C:\\mess\\himmel2",
+    "sauber": true,
+    "ort": null,
+    "spieler": [
+     0,
+     0
+    ],
+    "tausch": "unlesbar: die Tür der Welt :4490 nennt ihre Tausche seit dem Laden nicht (/akt ohne tausch)"
+   },
+   "zeit": "2026-12-04T00:20:09.807Z",
+   "abdruck": "d3e9f21ebcb3",
+   "port": 4490,
+   "bahn": "welt",
+   "zwilling": "karte2.planet.zeit.archiv#1",
+   "modus": "welt"
+  }
+ },
+ "konsumTafel": {
+  "k519cff018324": "q64FAA=="
+ },
+ "ungemessen": {
+  "karte2.mensch.geist.generationen#1": {
+   "gruen": false,
+   "ungemessen": true,
+   "zahl": "karte2.mensch.geist.generationen#1 Messort stadt-voll steht nicht in der stehenden Welt (sie steht an 0, 0, 944 m vom Punkt 836, 438 > 250 m) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "karte2.mensch.geist.generationen#1 Messort stadt-voll steht nicht in der stehenden Welt (sie steht an 0, 0, 944 m vom Punkt 836, 438 > 250 m) — offen, UNGEMESSEN",
+   "zeit": "2026-12-04T00:20:09.551Z",
+   "abdruck": "521765e15635",
+   "port": 4490,
+   "bahn": "welt",
+   "modus": "welt",
+   "offen": 1,
+   "fahrt": "8492@mx88kxsk"
+  },
+  "karte2.mensch.geist.absicht#1": {
+   "gruen": false,
+   "ungemessen": true,
+   "zahl": "karte2.mensch.geist.absicht#1 Messort stadt-voll steht nicht in der stehenden Welt (sie steht an 0, 0, 944 m vom Punkt 836, 438 > 250 m) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "karte2.mensch.geist.absicht#1 Messort stadt-voll steht nicht in der stehenden Welt (sie steht an 0, 0, 944 m vom Punkt 836, 438 > 250 m) — offen, UNGEMESSEN",
+   "zeit": "2026-12-04T00:20:09.632Z",
+   "abdruck": "97b49f43a353",
+   "port": 4490,
+   "bahn": "welt",
+   "modus": "welt",
+   "offen": 1,
+   "fahrt": "8492@mx88kxsk"
+  },
+  "karte2.mensch.geist.absicht#2": {
+   "gruen": false,
+   "ungemessen": true,
+   "zahl": "karte2.mensch.geist.absicht#1 Messort stadt-voll steht nicht in der stehenden Welt (sie steht an 0, 0, 944 m vom Punkt 836, 438 > 250 m) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "karte2.mensch.geist.absicht#1 Messort stadt-voll steht nicht in der stehenden Welt (sie steht an 0, 0, 944 m vom Punkt 836, 438 > 250 m) — offen, UNGEMESSEN",
+   "zeit": "2026-12-04T00:20:09.632Z",
+   "abdruck": "4d36fe5002d4",
+   "port": 4490,
+   "bahn": "welt",
+   "zwilling": "karte2.mensch.geist.absicht#1",
+   "modus": "welt",
+   "offen": 1,
+   "fahrt": "8492@mx88kxsk"
+  },
+  "karte2.mensch.fahrzeug.medium#2": {
+   "gruen": false,
+   "ungemessen": true,
+   "zahl": "karte2.mensch.fahrzeug.medium#2 Messort stadt-voll steht nicht in der stehenden Welt (sie steht an 0, 0, 944 m vom Punkt 836, 438 > 250 m) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "karte2.mensch.fahrzeug.medium#2 Messort stadt-voll steht nicht in der stehenden Welt (sie steht an 0, 0, 944 m vom Punkt 836, 438 > 250 m) — offen, UNGEMESSEN",
+   "zeit": "2026-12-04T00:20:09.712Z",
+   "abdruck": "91208d8698f9",
+   "port": 4490,
+   "bahn": "welt",
+   "modus": "welt",
+   "offen": 1,
+   "fahrt": "8492@mx88kxsk"
+  }
+ },
+ "sitzung": {
+  "start": "2026-12-04T00:20:03.208Z",
+  "ordner": "sitzung-20261204-012003",
+  "stehend": {
+   "port": 4490,
+   "baum": "C:\\mess\\himmel2",
+   "seite": 4312,
+   "spieler": [
+    0,
+    0
+   ],
+   "kamera": "first",
+   "adapter": "nvidia/pascal",
+   "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+   "sauber": true,
+   "dieser": true,
+   "tausch": "unlesbar: die Tür der Welt :4490 nennt ihre Tausche seit dem Laden nicht (/akt ohne tausch)",
+   "tuer": "frei"
+  },
+  "proben": 3,
+  "offen": [
+   "karte2.mensch.geist.generationen#1",
+   "karte2.mensch.geist.absicht#1",
+   "karte2.mensch.geist.absicht#2",
+   "karte2.mensch.fahrzeug.medium#2"
+  ],
+  "probenS": [
+   {
+    "probe": "karte2.same.massstab.physik#1",
+    "s": 4.4
+   },
+   {
+    "probe": "karte2.planet.kosmos.systeme#2",
+    "s": 1.4
+   },
+   {
+    "probe": "karte2.planet.zeit.archiv#1",
+    "s": 170.9
+   }
+  ],
+  "riegel": [
+   {
+    "weg": "/eval",
+    "name": "t0",
+    "grund": "Gast-Regel: /eval mit „.timeOfDay =“ an der stehenden Welt :4490 — die Probe gehört in die frische Sitzung"
+   },
+   {
+    "weg": "/umstellen",
+    "name": "",
+    "grund": "Gast-Regel: /umstellen wiese an der stehenden Welt :4490 — die Probe gehört in die frische Sitzung"
+   }
+  ],
+  "tuerSelbst": 0,
+  "minuten": 2.97
+ }
+}
