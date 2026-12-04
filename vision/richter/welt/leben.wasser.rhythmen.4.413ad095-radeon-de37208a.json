@@ -1,0 +1,52 @@
+{
+ "leiter": "leben.wasser.rhythmen",
+ "sprosse": 4,
+ "sha": "413ad095bbe33e0762581fdbc2717d7b2a4d8eba",
+ "gelandet": false,
+ "datum": "2026-12-04T16:35:09.539Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-30.0,-98.3",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "ueber_zeit_feld_zeitreihen_abw_pct": 43.51
+  },
+  "soll": [
+   {
+    "wort": "ueber_zeit_feld_zeitreihen_abw_pct",
+    "richtung": "≤",
+    "soll": 50,
+    "einheit": "%"
+   }
+  ],
+  "richter": "44f9a763542a",
+  "wort": "plan/worte.json",
+  "wo": "-30.0,-98.3",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN leben.wasser.rhythmen S4: ueber_zeit_feld_zeitreihen_abw_pct 43.51 (≤ 50) · am Ort -30.0,-98.3 · Akt 80 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Neu-Laden vor 30.6 s · Akt 79 folge · tausch phyto",
+  "fenster": {
+   "bild_p95_ms": 507.4,
+   "bild_max_ms": 1630.65,
+   "bilder": 108,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Neu-Laden vor 30.6 s",
+    "Akt 79 folge · tausch phyto"
+   ],
+   "vram_mb": 129.4,
+   "heap_mb": 740.2
+  }
+ }
+}
