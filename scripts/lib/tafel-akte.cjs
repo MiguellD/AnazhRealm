@@ -90,12 +90,10 @@ function kandidaten(o) {
     const akten = [], nicht = [];
     for (const s of o.sprossen || []) {
         const m = /^(.+) S(\d+)$/.exec(String(s.id || ""));
-        if (!m || (s.rot && s.rot.length)) continue;
-        // die Zeile unter ihrer Mindestzahl Orte SCHWEIGT (stamm/dienst.js `_sprosse`, Geltungsraum): kein GRÜN, keine Akte
-        if (s.schweigt) {
-            nicht.push({ id: s.id, grund: "die Zeile schweigt: " + s.schweigt });
-            continue;
-        }
+        // DIE ORT-AKTE (Koordinator 4.12., Schranke b über die Akten): die Folge schreibt je Ort, den die Seite sah (`jeOrt` des Stands),
+        // eine Akte mit den Werten DIESES Orts — GRÜN ODER ROT, auch unter der Mindestzahl (die Stille gilt dem Live-Urteil); sonst wählte
+        // die Folge die Orte aus. tafel-buch sammelt über sie (je Ort der jüngste Kopf, der schlechteste Wert)
+        if (!m) continue;
         const [leiter, n] = [m[1], Number(m[2])], B = o.buch.get(leiter);
         if (!B) {
             nicht.push({ id: s.id, grund: "die Leiter steht nicht im Buch (" + TAFEL.karte + ")" });
@@ -112,7 +110,8 @@ function kandidaten(o) {
                 nicht.push({ id: s.id, grund: "die Wortliste ist älter als das Buch (" + TAFEL.worte + " " + W.hash + ", Buch " + richterHash(wort) + ")" });
                 continue;
             }
-            const r = worteReissen(s.masse, W);
+            // die Liste prüft hier Namen und Einheit; ihr Soll urteilt je Ort (die Ort-Akte trägt GRÜN oder ROT)
+            const r = worteReissen(s.masse, W).filter((x) => !/^das Soll des Buchs reißt/.test(x));
             if (r.length) {
                 nicht.push({ id: s.id, grund: r.join(" · ") });
                 continue;
@@ -127,29 +126,38 @@ function kandidaten(o) {
         }
         const k8 = String(o.kopf).slice(0, 8);
         const zahl = (x) => (x.wert === null ? "ohne Zahl" : x.wert);
-        const akte = {
-            leiter,
-            sprosse: n,
-            sha: o.kopf,
-            gelandet: !!o.gelandet,
-            datum: o.datum,
-            welt: { stehend: true, port: o.port, geraet: o.geraet, ort: s.wo || o.ort || null },
-            tafel: {
-                masse: Object.fromEntries(s.masse.map((x) => [x.wort, x.wert])),
-                soll: s.masse.map((x) => ({ wort: x.wort, richtung: x.richtung, soll: x.soll, ...(x.einheit ? { einheit: x.einheit } : {}) })),
-                richter: hash,
-                wort: hash === s.richter ? "AnazhRealm.SPROSSE_RICHTER" : TAFEL.worte,
-                ...(W && W.blind ? { blind: W.blind } : {}),
-                // der SCHLECHTESTE Ort je Wort und die Zahl der Orte, über die die Zeile urteilt (Schranke b)
-                orte: Number.isFinite(s.orte) ? s.orte : null,
-                raum: s.raum || "ort",
-                schlechtester: Object.fromEntries(s.masse.filter((x) => x.ort != null).map((x) => [x.wort, x.ort])),
-                zeile: "GRÜN " + s.id + ": " + s.masse.map((x) => x.wort + " " + zahl(x) + " (" + x.richtung + " " + x.soll + ")").join(" · ") + (s.wo ? " · am Ort " + s.wo : "") + " · so seit " + s.seitS + " s" + (s.akt ? " · Akt " + s.akt.nr + " " + s.akt.autor : ""), // prettier-ignore
-                quelle: "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)",
-            },
-            preis: null,
-        };
-        akten.push({ id: s.id, datei: leiter + "." + n + "." + k8 + "-" + o.geraet + ".json", akte });
+        const haelt = (x) => typeof x.wert === "number" && (x.richtung === "≤" ? x.wert <= x.soll : x.wert >= x.soll);
+        const je = Array.isArray(s.jeOrt) && s.jeOrt.length ? s.jeOrt : [{ ort: s.wo || "", masse: s.masse }];
+        for (const p of je) {
+            const M = p.masse || [];
+            const buchRot = W && W.woerter && W.woerter.length && hash === W.hash ? worteReissen(M, W).filter((x) => /^das Soll des Buchs reißt/.test(x)) : []; // prettier-ignore
+            const gruen = M.length > 0 && M.every(haelt) && !buchRot.length;
+            const wo = String(p.ort == null || p.ort === "" ? o.ort || "" : p.ort);
+            const akte = {
+                leiter,
+                sprosse: n,
+                sha: o.kopf,
+                gelandet: !!o.gelandet,
+                datum: o.datum,
+                welt: { stehend: true, port: o.port, geraet: o.geraet, ort: wo || o.ort || null },
+                tafel: {
+                    masse: Object.fromEntries(M.map((x) => [x.wort, x.wert])),
+                    soll: M.map((x) => ({ wort: x.wort, richtung: x.richtung, soll: x.soll, ...(x.einheit ? { einheit: x.einheit } : {}) })),
+                    richter: hash,
+                    wort: hash === s.richter ? "AnazhRealm.SPROSSE_RICHTER" : TAFEL.worte,
+                    ...(W && W.blind ? { blind: W.blind } : {}),
+                    wo: wo || o.ort || "",
+                    urteil: gruen ? "GRÜN" : "ROT",
+                    raum: s.raum || "ort",
+                    orte: Number.isFinite(s.orte) ? s.orte : null,
+                    zeile: (gruen ? "GRÜN " : "ROT ") + s.id + ": " + M.map((x) => x.wort + " " + zahl(x) + " (" + x.richtung + " " + x.soll + ")").join(" · ") + (wo ? " · am Ort " + wo : "") + (buchRot.length ? " · " + buchRot.join(" · ") : "") + (s.akt ? " · Akt " + s.akt.nr + " " + s.akt.autor : ""), // prettier-ignore
+                    quelle: "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)",
+                },
+                preis: null,
+            };
+            const ort8 = require("crypto").createHash("sha1").update(wo || "-").digest("hex").slice(0, 8);
+            akten.push({ id: s.id, datei: leiter + "." + n + "." + k8 + "-" + o.geraet + "-" + ort8 + ".json", akte });
+        }
     }
     return { akten, nicht };
 }
@@ -232,14 +240,17 @@ function selbsttest() {
         sprossen: [
             s("a.b.kamera S1", { richter: richterHash(wort) }), // die Akte
             s("a.b.kamera S2", { richter: richterHash("x") }), // nicht die nächste: still
-            s("a.b.form S3", { rot: ["luecke"], richter: richterHash("y") }), // ROT: still
+            s("a.b.form S3", { rot: ["luecke"], richter: richterHash("y"), masse: [{ ...M[1], wert: 3 }] }), // ROT: eine ROT-Ort-Akte (nie still)
             s("a.b.form S3", {}), // ohne Wort: beim Namen
             s("a.b.form S3", { richter: richterHash("y alt") }), // das Buch änderte sich: beim Namen
             s("x.y.z S1", {}), // nicht im Buch
         ],
     });
     const a = K.akten[0];
-    if (K.akten.length !== 1 || a.datei !== "a.b.kamera.1.5f5b8f81-radeon.json" || a.akte.gelandet !== false || a.akte.tafel.masse["luecke wasser %"] !== 1.25 || a.akte.tafel.richter !== "07faede0ea84" || !/^GRÜN a\.b\.kamera S1: standbilder 20 \(≥ 20\) · luecke wasser % 1\.25 \(≤ 2\)/.test(a.akte.tafel.zeile)) // prettier-ignore
+    const ortX = require("crypto").createHash("sha1").update("x").digest("hex").slice(0, 8);
+    const r1 = K.akten[1];
+    if (!r1 || r1.akte.tafel.urteil !== "ROT" || !/^ROT a\.b\.form S3: luecke wasser % 3 \(≤ 2\)/.test(r1.akte.tafel.zeile)) f.push("kandidaten: die ROT-Ort-Akte " + JSON.stringify(r1 || null).slice(0, 300)); // prettier-ignore
+    if (K.akten.length !== 2 || a.datei !== "a.b.kamera.1.5f5b8f81-radeon-" + ortX + ".json" || a.akte.tafel.urteil !== "GRÜN" || a.akte.tafel.wo !== "x" || a.akte.gelandet !== false || a.akte.tafel.masse["luecke wasser %"] !== 1.25 || a.akte.tafel.richter !== "07faede0ea84" || !/^GRÜN a\.b\.kamera S1: standbilder 20 \(≥ 20\) · luecke wasser % 1\.25 \(≤ 2\)/.test(a.akte.tafel.zeile)) // prettier-ignore
         f.push("kandidaten: die Akte " + JSON.stringify(K.akten).slice(0, 300));
     const g = K.nicht.map((x) => x.grund.slice(0, 22)).join(" | ");
     if (g !== "die Gesetz-Zeile nennt | das Buch änderte sich: | die Leiter steht nicht") f.push("kandidaten: nicht „" + g + "“");
@@ -266,7 +277,7 @@ function selbsttest() {
         const ue = kandidaten({ buch, worte: L(), kopf: "5f5b8f81aaaa", gelandet: true, geraet: "gtx", port: 4496, ort: "x", datum: "d", sprossen: [s("a.b.kamera S1", { richter: richterHash(wort) })] }); // prettier-ignore
         if (ueber.akten.length || ue.akten.length !== 1 || ue.akten[0].akte.tafel.wort !== "AnazhRealm.SPROSSE_RICHTER") f.push("worte: der Übergang SPROSSE_RICHTER vor der Liste " + JSON.stringify(ue).slice(0, 200)); // prettier-ignore
         const gw = nein.map((x) => (x.akten.length ? "AKTE" : x.nicht.map((y) => y.grund.slice(0, 24)).join())).join(" | ");
-        if (!/^die Einheit weicht ab: s | das Soll des Buchs reißt | die Gesetz-Zeile trägt d | die Wortliste ist älter $/.test(gw)) f.push("worte: nicht „" + gw + "“");
+        if (!/^die Einheit weicht ab: s \| AKTE \| die Gesetz-Zeile trägt d \| die Wortliste ist älter $/.test(gw) || !nein[1].akten.length || nein[1].akten[0].akte.tafel.urteil !== "ROT" || !/das Soll des Buchs reißt: luecke wasser % 1\.8/.test(nein[1].akten[0].akte.tafel.zeile)) f.push("worte: nicht „" + gw + "“"); // prettier-ignore
     }
     // der Schub: ein Wegwerf-origin, ein Klon; die Akte steht danach auf dem Zweig, ein zweiter Schub derselben fährt nicht, ein
     // fremder Commit dazwischen (der Zweig lief weiter) wird geholt, nie überschrieben

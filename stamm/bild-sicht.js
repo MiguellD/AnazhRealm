@@ -1700,7 +1700,14 @@ class AnazhRealm_bild_sicht {
         // Das Ufer-Band des Schaums: der optische Weg unter dem Ufer-Maß des Gesetzes (WASSER_GESETZ.schaum.ufer,
         // 0,26 m), weiche Rampe, Spitze 0,3.
         const foamShore = float(1.0).sub(smoothstep(float(0.0), float(WG.schaum.ufer), wegM));
-        const depthFoam = foamShore.mul(realShallow).mul(shoreSparkle).mul(0.3);
+        // DER SAUM SCHÄUMT NUR, WO DIE WELLE BRICHT (Kopf 3, die helle Glasnaht): Schaum am Ufer ist Luft, die eine brechende Welle
+        // einschlägt — sie bricht, wo ihre Höhe H die Tiefe d um den Brecher-Index übersteigt, H ≥ γ·d mit γ = 0,78 (McCowan 1894,
+        // „On the highest wave of permanent type“, Phil. Mag. 38). H ist die Höhe Kamm–Tal der Dünung am Ort (2 × ihre Amplitude
+        // `duenungMax`); Bach und ruhiger See tragen keine (aWave 0): an ihrer Linie steht kein Schaum, sondern das nasse Ufer.
+        // Bis hier schäumte JEDE flache Kante mit 0,3 — am Bach von Fresnid ein weißes Glas-Band beidseits (fluss-breite 1–4: dort
+        // steht eine dunkle Linie).
+        const bricht = clamp(duenungMax.mul(2.0).div(aDepthV.max(1e-3).mul(0.78)), 0.0, 1.0);
+        const depthFoam = foamShore.mul(realShallow).mul(shoreSparkle).mul(0.3).mul(bricht);
         // Detail-Fade mit der Kamera-Distanz (70 → 200 m): die hochfrequenten Schaum-Strähnen + Schimmer-
         // Noise aliasen ab ~100 m zu Moiré. Basis-/Tiefen-Farbe und Sonnen-Glitzern bleiben. Render-only.
         const camDist = length(cameraPosition.sub(vWorldPos));
@@ -1782,7 +1789,13 @@ class AnazhRealm_bild_sicht {
 
         const mat = new THREE.MeshBasicNodeMaterial();
         mat.positionNode = pd;
-        mat.colorNode = vec4(farbe, alphaCulled);
+        // DER MESS-MODUS DES SPIEGELS (Kopf 3, nur im Akt — nie im Bild): `_spiegelMess` beim Bau schreibt R = F (der Fresnel, den
+        // das Wasser je Pixel liest), G = 0,5 als Eich-Marke der Ausgabe, B = der Schaum fw, deckend und ohne Luft; der Akt baut das
+        // Material mit ihm (`_tiefenKnotenTausch`), liest das Bild und baut es im selben Akt ohne ihn neu. Messer: spiegel_anteil =
+        // F ÷ F_exakt(θ je Pixel).
+        const mess = this._spiegelMess === true;
+        mat.colorNode = mess ? vec4(fres, float(0.5), fw, float(1.0)) : vec4(farbe, alphaCulled);
+        if (mess) mat.fog = false;
         mat.transparent = true;
         // V13.9 — Cull-Schwelle: Fragmente mit Alpha≈0 (oben gecullt) werden verworfen. 0.0001 liegt weit unter
         // dem minimalen echten Wasser-Alpha (F ≥ 0,02), discardet also NUR die gecullten.

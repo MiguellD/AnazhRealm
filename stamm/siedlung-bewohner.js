@@ -854,21 +854,24 @@ class AnazhRealm_siedlung_bewohner {
         const plan = S.plan;
         const belegt = new Map(); // das Raster des Raums (`frei`): je Zelle x, z, x, z …
         // DIE GASSE BLEIBT FREI (mensch.K3 Staffel 2): kein Stand näher als `gasseFreiM` an der Mitte einer Straße oder eines
-        // Feldwegs des Plans — wer steht, steht am Rand, die Spuren der Gehenden (`spurM`) gehen an ihm vorbei
+        // Feldwegs des Plans — wer steht, steht am Rand, die Spuren der Gehenden (`spurM`) gehen an ihm vorbei. DIE FAHRBAHN IST
+        // KEIN STAND: die Gasse reicht so weit wie ihre Breite (`rd.w` / 2 + die Kapsel des Leibs, wenigstens `gasseFreiM`), und
+        // kein Stand gibt sie auf. Bis hier hielt jede Gasse 1,6 m von ihrer Mitte frei — die Straße des Dorfs ist 3,9–5 m breit —,
+        // und wer am Rand keinen fand, stand zuletzt IN ihr: an 8 Plänen (dorf 1 30 … 7 300) 257 Stände vor der Tür auf der
+        // Fahrbahn, 185 in der Gasse
         const gassen = [];
         const knoten = []; // die Knoten des Wege-Netzes (`_bewohnerNetz`: je Punkt der Straßen und Feldwege)
         for (const rd of (plan.roads || []).concat(plan.feldwege || []))
             for (let i = 0; i < (rd.pts || []).length; i++) {
                 const [a, e] = [rd.pts[i - 1], rd.pts[i]];
                 if (e && Number.isFinite(e.x) && Number.isFinite(e.z)) knoten.push({ x: S.ox + e.x, z: S.oz + e.z });
-                if (a && e) gassen.push([S.ox + a.x, S.oz + a.z, S.ox + e.x, S.oz + e.z]);
+                if (a && e) gassen.push([S.ox + a.x, S.oz + a.z, S.ox + e.x, S.oz + e.z, Math.max(BW.gasseFreiM, (rd.w || 0) / 2 + AnazhRealm.PLAYER_WALL_RADIUS)]); // prettier-ignore
             }
         // DIE NÄCHSTEN KNOTEN AUS DEM RASTER (Lehre 25: der billige Filter zuerst): je Zelle (`gasseZelleM` × 3) ihre Knoten; die
         // Frage eines Punkts geht Ring um Ring, bis seine n nächsten näher liegen als der nächste Ring — dieselben n wie die
         // Reihe über alle, nah zuerst. Bis w28-ziel-plan ordnete jede Probe eines Stands jeden Knoten des Plans (an der
         // Metropole 1 765), mit den Ständen der Bindung (bis zu drei mehr je Kopf) trug die Liste 135 statt 80 s Probe.
         const knotenRaster = AnazhRealm._knotenRaster;
-        const G2 = BW.gasseFreiM * BW.gasseFreiM;
         // DAS RASTER DER GASSEN (Lehre 25: der billige Filter zuerst, nie über alle): jede Gasse liegt in jeder Zelle
         // (`gasseZelleM`), die ihr Rahmen samt `gasseFreiM` deckt — die Frage eines Punkts liest nur die Gassen seiner Zelle, das
         // Urteil je Gasse ist dasselbe. Bis hier ging jede Frage jede Gasse des Plans durch: an der Stadt (`dorf 7 120`, 531
@@ -876,15 +879,11 @@ class AnazhRealm_siedlung_bewohner {
         const GZ = BW.gasseZelleM;
         const gassenRaster = new Map();
         for (const g of gassen) {
-            const [ax, az, ex, ez] = g;
-            for (
-                let i = Math.floor((Math.min(ax, ex) - BW.gasseFreiM) / GZ);
-                i <= Math.floor((Math.max(ax, ex) + BW.gasseFreiM) / GZ);
-                i++
-            )
+            const [ax, az, ex, ez, r] = g;
+            for (let i = Math.floor((Math.min(ax, ex) - r) / GZ); i <= Math.floor((Math.max(ax, ex) + r) / GZ); i++)
                 for (
-                    let j = Math.floor((Math.min(az, ez) - BW.gasseFreiM) / GZ);
-                    j <= Math.floor((Math.max(az, ez) + BW.gasseFreiM) / GZ);
+                    let j = Math.floor((Math.min(az, ez) - r) / GZ);
+                    j <= Math.floor((Math.max(az, ez) + r) / GZ);
                     j++
                 ) {
                     const k = i * 2097152 + j;
@@ -898,12 +897,12 @@ class AnazhRealm_siedlung_bewohner {
             if (!zelle) return false;
             const pkt = { minX: x, maxX: x, minZ: z, maxZ: z };
             return zelle.some(
-                ([ax, az, ex, ez]) =>
-                    x > Math.min(ax, ex) - BW.gasseFreiM &&
-                    x < Math.max(ax, ex) + BW.gasseFreiM &&
-                    z > Math.min(az, ez) - BW.gasseFreiM &&
-                    z < Math.max(az, ez) + BW.gasseFreiM &&
-                    this._streckeBoxAbstand2(pkt, ax, az, ex, ez) < G2
+                ([ax, az, ex, ez, r]) =>
+                    x > Math.min(ax, ex) - r &&
+                    x < Math.max(ax, ex) + r &&
+                    z > Math.min(az, ez) - r &&
+                    z < Math.max(az, ez) + r &&
+                    this._streckeBoxAbstand2(pkt, ax, az, ex, ez) < r * r
             );
         };
         // DER PUNKT VOR JEDER TÜR BLEIBT FREI (mensch.K3 Staffel 2): über ihn geht jeder hinein und hinaus (`vorM`). Die
@@ -1076,36 +1075,35 @@ class AnazhRealm_siedlung_bewohner {
             const masten = gang
                 ? (plan.laternen || []).filter((l) => l && !l.wand && Number.isFinite(l.x) && Number.isFinite(l.z))
                 : [];
-            for (const amRand of [true, false])
-                for (let v = 0; v < 40; v++) {
-                    // (die Bude nach ihrem Zug: der Wurf fällt in ihren Anteil an der Summe)
-                    let j = 0;
-                    for (let u = g.axis(`${v}:stand:markt`) * summe; j < vorn.length - 1 && u >= zug[j]; j++)
-                        u -= zug[j];
-                    const P = vorn[j];
-                    // DER KUNDE STEHT AN DER THEKE (leib-ruhe 4, BEWOHNER.kundeTiefM): der Punkt einer Runde liegt am nahen Rand der
-                    // Fläche vor der Bude, eine Armlänge tief und vor ihrer Theke (ohne den Saum seitlich, MARKT_GESETZ.seitM) — bis
-                    // hier stand er irgendwo in ihren 3,2 m (stadt-voll: 3,4–4,5 m vor der Mitte seiner Bude, bis 2,4 m neben ihr)
-                    const a =
-                        (g.axis(`${v}:quer:markt`) * 2 - 1) *
-                        (gang ? Math.max(0, P.halb[0] - FC.MARKT_GESETZ.seitM) : P.halb[0]);
-                    const b = gang
-                        ? -P.halb[1] + g.axis(`${v}:laengs:markt`) * Math.min(BW.kundeTiefM, 2 * P.halb[1])
-                        : (g.axis(`${v}:laengs:markt`) * 2 - 1) * P.halb[1];
-                    const [lx, lz] = [P.x + P.qx * a + P.fx * b, P.z + P.qz * a + P.fz * b];
-                    const [x, z] = [S.ox + lx, S.oz + lz];
-                    if (
-                        !FC.imPlatzStueck(plan, lx, lz, FC.MARKT_GESETZ.saumM, true) &&
-                        !masten.some((l) => Math.hypot(lx - l.x, lz - l.z) < mastR) &&
-                        (yield* frei(x, z, amRand, null, false, raumR))
-                    ) {
-                        const zu = { x: S.ox + P.zu.x, z: S.oz + P.zu.z };
-                        const st = { x, z, blick: Math.atan2(zu.x - x, zu.z - z), anker: zu, theke: P.stand };
-                        budeVon.set(st, P);
-                        return gang ? st : nimm(Object.assign(st, { gilt: amPlatzRand }), amRand);
-                    }
-                    yield;
+            const amRand = true;
+            for (let v = 0; v < 40; v++) {
+                // (die Bude nach ihrem Zug: der Wurf fällt in ihren Anteil an der Summe)
+                let j = 0;
+                for (let u = g.axis(`${v}:stand:markt`) * summe; j < vorn.length - 1 && u >= zug[j]; j++) u -= zug[j];
+                const P = vorn[j];
+                // DER KUNDE STEHT AN DER THEKE (leib-ruhe 4, BEWOHNER.kundeTiefM): der Punkt einer Runde liegt am nahen Rand der
+                // Fläche vor der Bude, eine Armlänge tief und vor ihrer Theke (ohne den Saum seitlich, MARKT_GESETZ.seitM) — bis
+                // hier stand er irgendwo in ihren 3,2 m (stadt-voll: 3,4–4,5 m vor der Mitte seiner Bude, bis 2,4 m neben ihr)
+                const a =
+                    (g.axis(`${v}:quer:markt`) * 2 - 1) *
+                    (gang ? Math.max(0, P.halb[0] - FC.MARKT_GESETZ.seitM) : P.halb[0]);
+                const b = gang
+                    ? -P.halb[1] + g.axis(`${v}:laengs:markt`) * Math.min(BW.kundeTiefM, 2 * P.halb[1])
+                    : (g.axis(`${v}:laengs:markt`) * 2 - 1) * P.halb[1];
+                const [lx, lz] = [P.x + P.qx * a + P.fx * b, P.z + P.qz * a + P.fz * b];
+                const [x, z] = [S.ox + lx, S.oz + lz];
+                if (
+                    !FC.imPlatzStueck(plan, lx, lz, FC.MARKT_GESETZ.saumM, true) &&
+                    !masten.some((l) => Math.hypot(lx - l.x, lz - l.z) < mastR) &&
+                    (yield* frei(x, z, amRand, null, false, raumR))
+                ) {
+                    const zu = { x: S.ox + P.zu.x, z: S.oz + P.zu.z };
+                    const st = { x, z, blick: Math.atan2(zu.x - x, zu.z - z), anker: zu, theke: P.stand };
+                    budeVon.set(st, P);
+                    return gang ? st : nimm(Object.assign(st, { gilt: amPlatzRand }), amRand);
                 }
+                yield;
+            }
             return null;
         };
         // der Stand auf dem Platz (ein gedrehtes Rechteck um seine Mitte, zur Mitte gewandt); ist er voll, der Rand des Platzes
@@ -1163,71 +1161,71 @@ class AnazhRealm_siedlung_bewohner {
                 return imK(stand(o.x, o.z, o.blick, amRand, zu), o, K);
             };
             // erst die Gruppe ganz, über den Platz und seinen Rand; trägt er sie nirgends, die kleinere — allein auch am Rand der
-            // Gassen. Erst am Rand der Gassen (Platz, sein Rand, die Gassen an ihm), dann auch in ihnen
-            for (let n = n0; n >= 1; n--)
-                for (const amRand of [true, false]) {
-                    for (let v = 0; v < 64; v++) {
-                        const lx = (g.axis(`${v}:quer:platz`) * 2 - 1) * pz.ex;
-                        const lz = (g.axis(`${v}:laengs:platz`) * 2 - 1) * pz.ez;
-                        const x = mx + lx * pc + lz * ps;
-                        const z = mz - lx * ps + lz * pc;
-                        const st = yield* imKreis(x, z, amRand, n);
-                        if (st) return st;
-                        yield;
-                    }
-                    for (let v = 0; v < 192; v++) {
-                        const rand = 0.6 + ((v >> 5) / 5) * BW.platzRandM * 0.5;
-                        const ex = pz.ex + rand;
-                        const ez = pz.ez + rand;
-                        let u = g.axis(`${v}:rand:platz`) * 4 * (ex + ez);
-                        let lx;
-                        let lz;
-                        if (u < 2 * ex) [lx, lz] = [u - ex, ez];
-                        else if ((u -= 2 * ex) < 2 * ez) [lx, lz] = [ex, u - ez];
-                        else if ((u -= 2 * ez) < 2 * ex) [lx, lz] = [ex - u, -ez];
-                        else [lx, lz] = [-ex, ez - (u - 2 * ex)];
-                        const x = mx + lx * pc + lz * ps;
-                        const z = mz - lx * ps + lz * pc;
-                        const st = yield* imKreis(x, z, amRand, n);
-                        if (st) return st;
-                        yield;
-                    }
-                    if (n > 1) continue;
-                    for (const rd of plan.roads || [])
-                        for (let i = 1; i < (rd.pts || []).length; i++) {
-                            const a = rd.pts[i - 1];
-                            const e = rd.pts[i];
-                            const l = Math.hypot(e.x - a.x, e.z - a.z);
-                            if (!(l > 0.5)) continue;
-                            const nx = -(e.z - a.z) / l;
-                            const nz = (e.x - a.x) / l;
-                            // das Stück fern vom Platz zieht keine Würfe (Lehre 25): sein Kasten im Raum des Platzes, um den Abstand
-                            // der Seite gewachsen, liegt weiter als `platzRandM` vom Rechteck — kein Punkt auf ihm steht am Platz
-                            const ecken = [a, e].map((q) => [S.ox + q.x - mx, S.oz + q.z - mz]);
-                            const [kx, kz] = [0, 1].map((m) =>
-                                ecken.map(([x, z]) => (m ? x * ps + z * pc : x * pc - z * ps))
-                            );
-                            const fernX = Math.max(0, Math.min(...kx) - pz.ex, -pz.ex - Math.max(...kx));
-                            const fernZ = Math.max(0, Math.min(...kz) - pz.ez, -pz.ez - Math.max(...kz));
-                            if (Math.hypot(fernX, fernZ) > BW.platzRandM + (rd.w || 3) / 2 + 0.81) continue;
-                            for (let v = 0; v < 12; v++) {
-                                const t = g.axis(`${i}:${v}:lauf:gasse`);
-                                const sd = g.axis(`${i}:${v}:seite:gasse`) < 0.5 ? -1 : 1;
-                                const qx = S.ox + a.x + (e.x - a.x) * t;
-                                const qz = S.oz + a.z + (e.z - a.z) * t;
-                                const o = (rd.w || 3) / 2 + 0.8;
-                                const x = qx + sd * nx * o;
-                                const z = qz + sd * nz * o;
-                                if (!amPlatz(x, z)) continue;
-                                if (yield* frei(x, z, amRand))
-                                    return stand(x, z, Math.atan2(-sd * nx, -sd * nz), amRand, {
-                                        x: qx - sd * nx * o,
-                                        z: qz - sd * nz * o,
-                                    });
-                                yield;
-                            }
-                        }
+            // Gassen (Platz, sein Rand, die Gassen an ihm), nie in ihnen
+            const amRand = true;
+            for (let n = n0; n >= 1; n--) {
+                for (let v = 0; v < 64; v++) {
+                    const lx = (g.axis(`${v}:quer:platz`) * 2 - 1) * pz.ex;
+                    const lz = (g.axis(`${v}:laengs:platz`) * 2 - 1) * pz.ez;
+                    const x = mx + lx * pc + lz * ps;
+                    const z = mz - lx * ps + lz * pc;
+                    const st = yield* imKreis(x, z, amRand, n);
+                    if (st) return st;
+                    yield;
                 }
+                for (let v = 0; v < 192; v++) {
+                    const rand = 0.6 + ((v >> 5) / 5) * BW.platzRandM * 0.5;
+                    const ex = pz.ex + rand;
+                    const ez = pz.ez + rand;
+                    let u = g.axis(`${v}:rand:platz`) * 4 * (ex + ez);
+                    let lx;
+                    let lz;
+                    if (u < 2 * ex) [lx, lz] = [u - ex, ez];
+                    else if ((u -= 2 * ex) < 2 * ez) [lx, lz] = [ex, u - ez];
+                    else if ((u -= 2 * ez) < 2 * ex) [lx, lz] = [ex - u, -ez];
+                    else [lx, lz] = [-ex, ez - (u - 2 * ex)];
+                    const x = mx + lx * pc + lz * ps;
+                    const z = mz - lx * ps + lz * pc;
+                    const st = yield* imKreis(x, z, amRand, n);
+                    if (st) return st;
+                    yield;
+                }
+                if (n > 1) continue;
+                for (const rd of plan.roads || [])
+                    for (let i = 1; i < (rd.pts || []).length; i++) {
+                        const a = rd.pts[i - 1];
+                        const e = rd.pts[i];
+                        const l = Math.hypot(e.x - a.x, e.z - a.z);
+                        if (!(l > 0.5)) continue;
+                        const nx = -(e.z - a.z) / l;
+                        const nz = (e.x - a.x) / l;
+                        // das Stück fern vom Platz zieht keine Würfe (Lehre 25): sein Kasten im Raum des Platzes, um den Abstand
+                        // der Seite gewachsen, liegt weiter als `platzRandM` vom Rechteck — kein Punkt auf ihm steht am Platz
+                        const ecken = [a, e].map((q) => [S.ox + q.x - mx, S.oz + q.z - mz]);
+                        const [kx, kz] = [0, 1].map((m) =>
+                            ecken.map(([x, z]) => (m ? x * ps + z * pc : x * pc - z * ps))
+                        );
+                        const fernX = Math.max(0, Math.min(...kx) - pz.ex, -pz.ex - Math.max(...kx));
+                        const fernZ = Math.max(0, Math.min(...kz) - pz.ez, -pz.ez - Math.max(...kz));
+                        if (Math.hypot(fernX, fernZ) > BW.platzRandM + (rd.w || 3) / 2 + 0.81) continue;
+                        for (let v = 0; v < 12; v++) {
+                            const t = g.axis(`${i}:${v}:lauf:gasse`);
+                            const sd = g.axis(`${i}:${v}:seite:gasse`) < 0.5 ? -1 : 1;
+                            const qx = S.ox + a.x + (e.x - a.x) * t;
+                            const qz = S.oz + a.z + (e.z - a.z) * t;
+                            const o = (rd.w || 3) / 2 + 0.8;
+                            const x = qx + sd * nx * o;
+                            const z = qz + sd * nz * o;
+                            if (!amPlatz(x, z)) continue;
+                            if (yield* frei(x, z, amRand))
+                                return stand(x, z, Math.atan2(-sd * nx, -sd * nz), amRand, {
+                                    x: qx - sd * nx * o,
+                                    z: qz - sd * nz * o,
+                                });
+                            yield;
+                        }
+                    }
+            }
             return null;
         };
         // der Stand im Ring vor der Tür (`wort` trennt den Heim-Stand von der Station des Werks) am Rand der Gasse, sonst in ihr
@@ -1242,11 +1240,12 @@ class AnazhRealm_siedlung_bewohner {
             const tuer = { x: tx + ux * BW.vorM, z: tz + uz * BW.vorM }; // der Punkt vor der Tür: dort geht jeder Weg hinein
             // (die Maße des Rings: BEWOHNER.ring — dieselbe Tafel liest gate:kreatur-takt zielplan als Schranke eines Stands). Der Gast (`nurRand`) geht am Rand ALLE Ringe bis an die Schranke: bis hier endete er nach `amRand` Versuchen (±9 m), an der 9,3-m-Gasse vor gasthaus #846868 (die Stadt dorf 7 30) fand 19 von 22 keinen Stand, kein Fremder kam an (zielplan) // prettier-ignore
             const RG = BW.ring;
-            // (zuletzt, wo der Plan vor der Tür nur Spur trägt, steht er dort wie die Wache ihn lässt — der Wagen hält vor ihm,
-            // `_bewohnerStandPruefen`; am Plan „dorf 8 300“ (node) drei Leute des Hauses #614620, 502 von 784 Punkten binnen 12 m Spur)
-            const phasen = nurRand ? [[true, true]] : [[true, true], [false, true], [false, false]]; // prettier-ignore
-            for (const [amRand, spurFrei] of phasen)
-                for (let v = 0; v < (amRand && !nurRand ? RG.amRand : RG.alle); v++) {
+            // (zuletzt, wo der Plan vor der Tür nur Spur trägt, steht er am Rand der Spur wie die Wache ihn lässt — der Wagen hält
+            // vor ihm, `_bewohnerStandPruefen`; am Plan „dorf 8 300“ (node) drei Leute des Hauses #614620, 502 von 784 Punkten binnen
+            // 12 m Spur) — nie auf der Fahrbahn, nie in der Gasse: alle Ringe am Rand
+            const amRand = true;
+            for (const spurFrei of nurRand ? [true] : [true, false])
+                for (let v = 0; v < RG.alle; v++) {
                     const stufe = Math.floor(v / RG.jeStufe);
                     const rr = RG.vor0M + stufe * RG.stufeM + g.axis(wort + "vor" + v) * RG.streuM;
                     const th = (g.axis(wort + "quer" + v) * 2 - 1) * RG.winkelRad;
@@ -1413,7 +1412,7 @@ class AnazhRealm_siedlung_bewohner {
             if (!T) return null;
             const tuer = { x: T.ex + T.ux * BW.vorM, z: T.ez + T.uz * BW.vorM };
             const stelle = (A) => [T.ex + T.ux * A.vor - T.uz * A.quer, T.ez + T.uz * A.vor + T.ux * A.quer];
-            const stand = (x, z, kn, rang) => nimm({ x, z, blick: Math.atan2(-T.ux, -T.uz), anker: { x: T.tx, z: T.tz }, reihe: rang, ...(knoten.length && { tuerVor: tuer, tuerKnoten: kn }) }, false); // prettier-ignore
+            const stand = (x, z, kn, rang) => nimm({ x, z, blick: Math.atan2(-T.ux, -T.uz), anker: { x: T.tx, z: T.tz }, reihe: rang, ...(knoten.length && { tuerVor: tuer, tuerKnoten: kn }) }); // prettier-ignore
             let B = reihenBlock.get(i);
             if (!B) {
                 // (die Lage des Blocks gilt für alle — kein Stand eines Einzelnen, `seine`, entscheidet sie)
@@ -1426,7 +1425,7 @@ class AnazhRealm_siedlung_bewohner {
                             const st = [];
                             for (const A of KC.andachtBlock(r, vor, quer)) {
                                 const [x, z] = stelle(A);
-                                if (!(yield* frei(x, z, false, tuer, false, RAUM_REIHE, B.eigene))) break;
+                                if (!(yield* frei(x, z, true, tuer, false, RAUM_REIHE, B.eigene))) break;
                                 st.push({ x, z, kn: freiKnoten, rang: st.length + 1 });
                             }
                             if (st.length < r * R.je) continue;
@@ -1450,7 +1449,7 @@ class AnazhRealm_siedlung_bewohner {
             for (; B.k < 60; B.k++) {
                 const A = KC.andachtPlatz(B.k);
                 const [x, z] = stelle({ vor: A.vor + B.vor, quer: A.quer + B.quer });
-                if (yield* frei(x, z, false, tuer, false, RAUM_REIHE, B.eigene))
+                if (yield* frei(x, z, true, tuer, false, RAUM_REIHE, B.eigene))
                     return (B.k++, B.eigene.add(`${x},${z}`), stand(x, z, freiKnoten, 1000 + B.k));
                 yield;
             }
@@ -1635,7 +1634,7 @@ class AnazhRealm_siedlung_bewohner {
                     nr: u, ruht: u, rk: u, uhrAb: u, animDt: u, d2: u, kreis: u, nah: u, lageNeu: u, ankunft: u, x: u, z: u,
                     blick: u, begegnet: u, kopfY: u,
                     ziel: u, akt: u, drinnenSoll: u, drinnen: u, da: u, hinaus: u, stand: u, tagVon: u, tagAb: u, zielUhr: u,
-                    drehen: u, platz: u, weichen: null, brand: null, gegner: null,
+                    drehen: u, platz: u, weichen: null, brand: null, gegner: null, gruss: null,
                     kette: null, pfadM: null,
                     weg: u, wi: u, linie: u, tag: u, wegRest: u, wegRestAb: u, gegangen: u, gehDt: u, gehTakt: u, rueck: u,
                     tempoTag: u, tempoJetzt: u, vx: u, vz: u, grundX: u, grundZ: u, grundH: u, grundGx: 0, grundGz: 0, _gait: u, _gaitW: u, walkPhase: u,
@@ -3398,6 +3397,7 @@ class AnazhRealm_siedlung_bewohner {
         let soll = 0;
         // DER ZUSCHAUER FOLGT DEM GESCHEHEN (koerper `spielGeschehen`, `_spielTag`): wer im Ring steht und keinem Spieler begegnet,
         // wendet den Kopf dem Punkt zu, an dem der Gang gerade läuft — der Erste auf der Bahn, die Ringer —, jenseits mit dem Leib
+        if (b.begegnet && !war) this._bewohnerGruss(b);
         const sp = !b.begegnet && b.da && b.akt === "zuschauen" ? b.sied.spielJetzt : null;
         const auf = b.begegnet ? p : sp;
         if (auf) {
@@ -3433,7 +3433,36 @@ class AnazhRealm_siedlung_bewohner {
         if (gepost && b.kopfY !== kopf && r.spine)
             [r.spine.rotation.y, neu] = [r.spine.rotation.y + b.kopfY - kopf, true];
         if (k.rotation.y !== kopf) [k.rotation.y, neu] = [kopf, true];
+        // (der Gruß, `_bewohnerGruss`: die Neigung seiner Form — das Nicken und das Heben im Kopf, die Verbeugung im Rumpf)
+        if (b.gruss) {
+            const F = b.gruss.F;
+            const nk = window.__koerperCore.grussNeigung(F, this.state.spielZeit - b.gruss.t0);
+            if (F.geste !== "verbeugen" && k.rotation.x !== nk) [k.rotation.x, neu] = [nk, true];
+            if (F.geste === "verbeugen" && gepost && nk && r.spine)
+                [r.spine.rotation.x, neu] = [r.spine.rotation.x + nk, true];
+            if (this.state.spielZeit - b.gruss.t0 >= F.dauerS) b.gruss = null; // (am Ende steht die Neigung auf 0)
+        }
         return neu;
+    }
+    // DER GRUSS (koerper GRUSS_GESETZ, Meisterkarte 2 mensch.kultur.verstaendigung S1 „≥ 90 % antworten; Gruß-Form trennbar
+    // ≥ 80 %“): wem der Spieler eben begegnet (`_bewohnerKopf`, einmal je Begegnung), der antwortet, wenn sein Akt es trägt
+    // (`grussAntwort`), in der Form der Region seiner Siedlung (`plan.region`, `grussForm`) — sein Kopf oder Rumpf neigt sich
+    // nach `grussNeigung`, die Stimme grüßt am Ohr (klang `STIMME.grussM`). Die Siedlung zählt Begegnungen und Antworten
+    // (`S.gruss`); je zehn Begegnungen nennt sie die Zeile der Sprosse — die Trennbarkeit der Formen ist die des Gesetzes über
+    // alle Regionen (`grussTrennbar`, 50 Menschen je Region).
+    _bewohnerGruss(b) {
+        const KC = window.__koerperCore;
+        if (!KC || typeof KC.grussForm !== "function") return AnazhRealm._kernPflichtBruch("koerper:grussForm");
+        const S = b.sied;
+        const G = S.gruss || (S.gruss = { begegnet: 0, antwort: 0 });
+        G.begegnet++;
+        if (KC.grussAntwort(b.same, b.akt)) {
+            G.antwort++;
+            b.gruss = { F: KC.grussForm(S.plan.region, b.same), t0: this.state.spielZeit };
+        }
+        if (G.begegnet % 10) return;
+        const T = this._grussTrennbar ?? (this._grussTrennbar = KC.grussTrennbar(50));
+        this._sprosse("mensch.kultur.verstaendigung", 1, [{ wort: "antworten_pct", wert: (100 * G.antwort) / G.begegnet, richtung: "≥", soll: 90, einheit: "%" }, { wort: "gruss_form_trennbar_pct", wert: 100 * T, richtung: "≥", soll: 80, einheit: "%" }], String(S.plan.seed >>> 0), { begegnet: G.begegnet, antwort: G.antwort, region: S.plan.region || null }); // prettier-ignore
     }
 
     // DER REIZ (stand-lebt 2): der nächste bewegte Mensch bis `reizM` um b — Passant, Fahrer, der Spieler —, gehalten `reizS` (die
@@ -6996,7 +7025,7 @@ AnazhRealm.BEWOHNER = Object.freeze({
     auswegM: 3,
     // DER RING EINES STANDS VOR EINER TÜR (`_bewohnerListe` ringStand): Versuch v liegt vor0M + ⌊v / jeStufe⌋ · stufeM (+ bis streuM
     // aus dem Samen) von der Tür, im Winkel bis winkelRad (80°) zu beiden Seiten ihrer Richtung, nie näher als vorMinM an ihrer Wand
-    // (der Saum des Grundrisses samt Kapsel); amRand Versuche am Rand der Gasse, dann alle. Seine Schranke: der größte Radius.
+    // (der Saum des Grundrisses samt Kapsel); alle am Rand der Gasse (erst frei von der Spur, dann an ihr). Seine Schranke: der größte Radius.
     // Bis w28-stadt-grammatik standen die Zahlen im Rumpf der Schleife, und die Linse des Ziel-Plans las einen eigenen Ring
     // (20 m, der Wirt reicht bis 30,8 m).
     ring: Object.freeze({
@@ -7006,7 +7035,6 @@ AnazhRealm.BEWOHNER = Object.freeze({
         winkelRad: 1.4,
         vorMinM: 0.6,
         jeStufe: 8,
-        amRand: 64,
         alle: 128,
     }),
     spurAuswegM: 15,

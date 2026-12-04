@@ -1956,40 +1956,48 @@ class AnazhRealm_vegetation_streu {
     }
     // DIE RODUNG JE EINWOHNER (karte2.same.kopplung.aufwaerts#2, „Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥
     // 0,6)“): um jeden Ort der Welt (`_ortRaender`, die EINE Liste, die der Wald liest — Dörfer wie Städte; die `ringe` größten)
-    // der gerodete Anteil des Walds im Umkreis (`RODUNG_GESETZ.umkreisM`, Raster 1 km): 1 − Bestand mit den Orten / Bestand
-    // ohne sie (phyto-core `forestStandDensity` über dem Wald-Rausch `_forestFbm`), gegen die Dichte der Menschen ALLER Orte im
+    // der gerodete Anteil des NUTZBAREN Lands im Umkreis (Kaplan 2009 S. 3020: DF; `RODUNG_GESETZ.umkreisM`, Raster 1 km): der
+    // gerodete Bestand (ohne − mit den Orten, phyto-core `forestStandDensity` über dem Wald-Rausch `_forestFbm`) über dem
+    // Bestand des tauglichen Lands (× 1 − `forestHangWald`), gegen die Dichte der Menschen ALLER Orte im
     // Ring (`rodungDichte` — Kaplan rechnet mit der Dichte des Einzugs, nie mit den Einwohnern der eigenen Stadt); r = Pearson
-    // (log10 Dichte, gerodet) über die Ringe (Kaplans Achse ist log-linear). EINMAL je Liste der Orte.
+    // (log10 Dichte, gerodet) über die Ringe (Kaplans Achse ist log-linear). EINMAL je Liste der Orte, je Bild ein Ring.
     _rodungSprosse() {
         const P = globalThis.__phytoCore,
             orte = this._ortRaender();
-        if (this._rodung && this._rodung.orte === orte && this._rodung.P === P) return;
-        this._rodung = { orte, P };
-        if (orte.length < 3) return; // r braucht drei Ringe: die Wildnis trägt keine
+        let Z = this._rodung;
+        if (!Z || Z.orte !== orte || Z.P !== P) {
+            const mitten = orte
+                .slice()
+                .sort((a, b) => b[2] - a[2])
+                .slice(0, 20);
+            Z = this._rodung = { orte, P, mitten, ld: [], gerodet: [] };
+        }
+        // r braucht drei Ringe (die Wildnis trägt keine); je Bild EIN Ring, die Zeile, wenn der letzte steht
+        if (orte.length < 3 || Z.ld.length >= Z.mitten.length) return;
         const R = P.RODUNG_GESETZ,
             fbm = (px, pz) => this._forestFbm(px, pz),
+            hangAt = (px, pz) => this._slopeAt(px, pz, (qx, qz) => this.getTerrainHeightAt(qx, qz), 2), // derselbe Hang wie der Wald
             schritt = 1000,
             n = Math.floor(R.umkreisM / schritt),
-            ringe = 20;
-        const mitten = orte
-            .slice()
-            .sort((a, b) => b[2] - a[2])
-            .slice(0, ringe);
-        const [ld, gerodet] = [[], []];
-        for (const o of mitten) {
-            let [mit, ohne, dichte, k] = [0, 0, 0, 0];
+            [mitten, ld, gerodet] = [Z.mitten, Z.ld, Z.gerodet];
+        {
+            const o = mitten[ld.length];
+            let [mit, ohne, nutzbar, dichte, k] = [0, 0, 0, 0, 0];
             for (let i = -n; i <= n; i++)
                 for (let j = -n; j <= n; j++) {
                     if (i * i + j * j > n * n) continue;
                     const [x, z] = [o[0] + i * schritt, o[1] + j * schritt];
-                    mit += P.forestStandDensity(fbm, x, z, undefined, orte);
-                    ohne += P.forestStandDensity(fbm, x, z, undefined, []);
+                    const [sd, h] = [P.forestStandDensity(fbm, x, z, undefined, []), hangAt(x, z)];
+                    mit += P.forestStandDensity(fbm, x, z, undefined, orte, () => h);
+                    ohne += sd;
+                    nutzbar += sd * (1 - P.forestHangWald(h)); // der Wald auf dem tauglichen Land
                     dichte += P.rodungDichte(orte, x, z);
                     k++;
                 }
             ld.push(Math.log10(dichte / k));
-            gerodet.push(ohne > 0 ? 1 - mit / ohne : 0);
+            gerodet.push(nutzbar > 0 ? (ohne - mit) / nutzbar : 0);
         }
+        if (ld.length < mitten.length) return;
         const mw = (a) => a.reduce((s, v) => s + v, 0) / a.length;
         const [ml, mg] = [mw(ld), mw(gerodet)];
         let [sxy, sxx, syy] = [0, 0, 0];
