@@ -5450,6 +5450,15 @@ const listeReisst = (T, W) => {
     if (fremd.length) return ["die Einheit weicht ab: " + fremd.join(", ")];
     return W.woerter.filter((w) => typeof M[w.wort] !== "number" || !(w.richtung === "≤" ? M[w.wort] <= w.soll : M[w.wort] >= w.soll)).map((w) => "das Soll des Buchs reißt: " + w.wort + " " + M[w.wort] + " " + w.einheit + " (" + w.richtung + " " + w.soll + ")"); // prettier-ignore
 };
+// DIE MINDESTZAHL DER ORTE (Koordinator 4.12., Schranke b): eine Ort-Zeile bucht mit dem schlechtesten Wert über MINDESTENS DREI
+// Orte; nennt der Buch-Text selbst eine Zahl (16 Saaten, 64 Welten, 100 Zufallslandungen, 10 Kulturen, 20 Gäste), gilt sie, nie
+// weniger. (rein) → die Zahl der Orte, die das Buch verlangt
+const ORTE_IM_BUCH = /(\d[\d\u00a0\u202f .]*)\s*(Saaten|Welten|Zufallslandungen|Landungen|Kulturen|Gäste|Gästen|Orte|Orten|Städte|Städten|Siedlungen|Dörfer|Dörfern|Fluren|Gewässer|Gewässern|Bestände|Beständen|Höfe|Höfen)\b/g;
+const orteMindest = (richter) => {
+    let m = 3;
+    for (const x of String(richter || "").matchAll(ORTE_IM_BUCH)) m = Math.max(m, Number(x[1].replace(/[^\d]/g, "")) || 0);
+    return m;
+};
 const tafelReisst = (T) => (T.soll || []).filter((s) => { const w = (T.masse || {})[s.wort]; return typeof w !== "number" || !(s.richtung === "≤" ? w <= s.soll : w >= s.soll); }).map((s) => s.wort); // prettier-ignore
 // DAS URTEIL DER TAFEL-BUCHUNG (rein bis auf den Kopf-Leser `kopf`: { inMain(sha), verwandt(a, b), neuer(a, b) → sha }):
 // akten = [{ datei, akte }] (Tafel-Akten der Welt, neue Form mit tafel.richter), buch = Map leiter → { heute, sprossen: { n: { richter } } },
@@ -5484,6 +5493,8 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
             else if (!/^GRÜN /.test(String(T.zeile || ""))) kein.push(wer + ": die Zeile ist nicht GRÜN");
             else if (r.length) kein.push(wer + ": das Soll reißt an den eigenen Zahlen (" + r.join(", ") + ")");
             else if (mitListe && W.hash === h && T.wort === "plan/worte.json" && listeReisst(T, W).length) kein.push(wer + ": " + listeReisst(T, W).join(" · ")); // der Übergang (SPROSSE_RICHTER) prüft die Liste nicht
+            else if (!Number.isFinite(T.orte)) kein.push(wer + ": die Akte nennt ihre Orte nicht — eine Zeile, die nur EINEN Ort sah, ist ein Ort und keine Welt");
+            else if ((T.raum || "ort") === "ort" && T.orte < orteMindest(S.richter)) kein.push(wer + ": " + T.orte + " von " + orteMindest(S.richter) + " Orten gesehen (der schlechteste Ort über mindestens " + orteMindest(S.richter) + ")"); // prettier-ignore
             else if (!kopf.inMain(A.sha)) kein.push(wer + ": der Kopf " + String(A.sha).slice(0, 8) + " liegt (noch) nicht im origin/main");
             else gut.push(a);
         }
@@ -5503,7 +5514,7 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
         const NAME = { radeon: "Radeon 890M", gtx: "GTX 1060" };
         const akte = { leiter, sprosse: n, sha, datum: [paar[0].akte.datum, paar[1].akte.datum].sort().pop(), soll: S.richter,
             geraete: paar.map((a) => ({ geraet: a.akte.welt.name || NAME[a.akte.welt.geraet] || a.akte.welt.geraet, richter: { wert: a.akte.tafel.zeile, urteil: "GRÜN" }, preis: a.akte.preis || { fehlt: "die Tafel-Akte trägt keinen Preis" } })),
-            nerv: { tafeln: paar.map((a) => a.datei), koepfe: paar.map((a) => a.akte.sha), richter: h, quelle: "tafel-buch: zwei Tafel-Akten der stehenden Welt (werkbank folge --tafel), kein Stations-Lauf" } }; // prettier-ignore
+            nerv: { tafeln: paar.map((a) => a.datei), koepfe: paar.map((a) => a.akte.sha), richter: h, orte: paar.map((a) => a.akte.tafel.orte), raum: paar[0].akte.tafel.raum || "ort", schlechtester: paar.map((a) => a.akte.tafel.schlechtester || null), quelle: "tafel-buch: zwei Tafel-Akten der stehenden Welt (werkbank folge --tafel), kein Stations-Lauf" } }; // prettier-ignore
         aus.push({ leiter, n, buch: { datei: leiter + "." + n + "." + String(sha).slice(0, 8) + "-tafel.json", akte } });
     }
     return aus;
@@ -11333,7 +11344,7 @@ async function selbsttest(o = {}) {
         const buch = new Map([["a.kamera", { heute: 0, sprossen: { 1: { nr: 1, richter: wort } } }], ["a.alt", { heute: 1, sprossen: { 1: { nr: 1, richter: "x" } } }]]);
         const soll = [{ wort: "standbilder", richtung: "≥", soll: 20 }, { wort: "luecke %", richtung: "≤", soll: 2 }];
         const ak = (geraet, sha, o = {}) => ({ datei: "a.kamera.1." + sha.slice(0, 8) + "-" + geraet + ".json", akte: { leiter: "a.kamera", sprosse: 1, sha, gelandet: true, datum: "2026-12-04T12:0" + (o.min || 0) + ":00Z",
-            welt: { stehend: true, port: 1, geraet }, tafel: { masse: { standbilder: 20, "luecke %": o.luecke != null ? o.luecke : 1.25 }, soll: o.soll || soll, richter: o.richter || h, zeile: "GRÜN a.kamera S1: …" },
+            welt: { stehend: true, port: 1, geraet }, tafel: { masse: { standbilder: 20, "luecke %": o.luecke != null ? o.luecke : 1.25 }, soll: o.soll || soll, richter: o.richter || h, zeile: "GRÜN a.kamera S1: …", ...(o.orte === null ? {} : { orte: o.orte || 3, raum: o.raum || "ort" }) },
             preis: { bild_p95_ms: 30, bild_max_ms: 80, vram_mb: 200, heap_mb: 400 } } }); // prettier-ignore
         // die Köpfe: m1 ← m2 im main, w3 nur auf welt (Nachfahr von m2), f4 fremd
         const ahnen = { m1: [], m2: ["m1"], w3: ["m1", "m2"], f4: [] };
@@ -11350,8 +11361,21 @@ async function selbsttest(o = {}) {
             ["reißt an den eigenen Zahlen", kein(u([ak("radeon", "m1", { luecke: 2.5 }), ak("gtx", "m2")])), /reißt an den eigenen Zahlen \(luecke %\)/],
             ["fremde Köpfe", kein(u([ak("radeon", "m1"), ak("gtx", "f4")])), /nicht im origin\/main|kein Paar/],
             ["erkannt ohne Blind-Richter", kein(u([ak("radeon", "m1"), ak("gtx", "m2")], { erkannt: () => true, blind: () => false })), /erkannt: die Sprosse bucht erst mit der Akte des Blind-Richters/],
+            // DIE MINDESTZAHL (Schranke b): eine Akte ohne Orte (alte Zeile), ein Ort, zwei Orte buchen nie; eine Welt-Zeile an einem Ort bucht
+            ["Akte ohne Orte", kein(u([ak("radeon", "m1", { orte: null }), ak("gtx", "m2")])), /nennt ihre Orte nicht — eine Zeile, die nur EINEN Ort sah/],
+            ["ein Ort", kein(u([ak("radeon", "m1", { orte: 1 }), ak("gtx", "m2", { orte: 1 })])), /1 von 3 Orten gesehen/],
+            ["Welt-Zeile an einem Ort", kein(u([ak("radeon", "m1", { orte: 1, raum: "welt" }), ak("gtx", "m2", { orte: 1, raum: "welt", min: 5 })])), /^BUCH$/],
         ];
         const still = tafelBuchUrteil([{ datei: "a.alt.1.m1-gtx.json", akte: { ...ak("gtx", "m1").akte, leiter: "a.alt" } }], buch, kopf).length;
+        // die Zahl des Buchs: „in ≥ 80 % von 16 Saaten“ verlangt 16 Orte — 3 reichen nicht, 16 buchen
+        {
+            const w16 = "Acker/Weide/Wald über Abstand r ≥ 0,8 in ≥ 80 % von 16 Saaten";
+            buch.set("a.flur", { heute: 0, sprossen: { 1: { nr: 1, richter: w16 } } });
+            const af = (geraet, sha, orte) => { const x = ak(geraet, sha, { orte, richter: richterHash12(w16) }); return { datei: x.datei.replace("a.kamera", "a.flur"), akte: { ...x.akte, leiter: "a.flur" } }; }; // prettier-ignore
+            faelle.push(["Buch-Zahl 16 > 3", kein(u([af("radeon", "m1", 3), af("gtx", "m2", 3)])), /3 von 16 Orten gesehen/]);
+            faelle.push(["Buch-Zahl 16 gehalten", kein(u([af("radeon", "m1", 16), af("gtx", "m2", 16)])), /^BUCH$/]);
+            faelle.push(["orteMindest", [orteMindest("Lücke ≤ 2 %"), orteMindest(w16), orteMindest("64 Welten: x"), orteMindest("100 Zufallslandungen plausibel"), orteMindest("10 Kulturen an Häusern")].join(), /^3,16,64,100,10$/]); // prettier-ignore
+        }
         const B = gut && gut.buch;
         pruef("TAFEL-BUCH zwei GRÜNE Tafel-Akten zweier Klassen im main mit demselben Soll → EINE Akte (jüngerer Kopf, Richter + Preis je Gerät, soll = Wort des Buchs); nur welt, Buch geändert, eine Klasse, anderes Soll, Soll reißt, fremde Köpfe, erkannt ohne Blind-Richter: nie, beim Namen; gebucht: still",
             !!B && B.datei === "a.kamera.1.m2-tafel.json" && B.akte.sha === "m2" && B.akte.soll === wort && B.akte.geraete.map((g) => g.geraet).sort().join() === "GTX 1060,Radeon 890M" &&
@@ -11434,7 +11458,7 @@ async function selbsttest(o = {}) {
         const wort = "Lücke ≤ 2 %", h = richterHash12(wort);
         const buch = new Map([["a.kamera", { heute: 0, sprossen: { 1: { nr: 1, richter: wort } } }]]);
         const ak = (geraet, sha, masse, einheit) => ({ datei: "a.kamera.1." + sha + "-" + geraet + ".json", akte: { leiter: "a.kamera", sprosse: 1, sha, gelandet: true, datum: "2026-12-04T12:00:00Z",
-            welt: { stehend: true, port: 1, geraet }, tafel: { masse, soll: [{ wort: Object.keys(masse)[0], richtung: "≤", soll: 2, ...(einheit ? { einheit } : {}) }], richter: h, wort: "plan/worte.json", zeile: "GRÜN …" }, preis: { bild_p95_ms: 30 } } }); // prettier-ignore
+            welt: { stehend: true, port: 1, geraet }, tafel: { masse, soll: [{ wort: Object.keys(masse)[0], richtung: "≤", soll: 2, ...(einheit ? { einheit } : {}) }], richter: h, wort: "plan/worte.json", zeile: "GRÜN …", orte: 3, raum: "ort" }, preis: { bild_p95_ms: 30 } } }); // prettier-ignore
         const kopf = { inMain: () => true, verwandt: () => true, neuer: (a, b) => b };
         const W = (o) => () => ({ leiter: "a.kamera", n: 1, hash: h, woerter: [{ wort: "luecke_pct", richtung: "≤", soll: 2, einheit: "%" }], ...o });
         const u = (akten, o) => { const x = tafelBuchUrteil(akten, buch, kopf, o)[0]; return x && x.kein ? x.kein.join(" · ") : "BUCH"; }; // prettier-ignore
