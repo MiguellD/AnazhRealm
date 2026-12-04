@@ -1,0 +1,66 @@
+{
+ "leiter": "erleben.kopplung.wahrnehmung",
+ "sprosse": 3,
+ "sha": "3a7d66c77c83945fd698051a374de7b198ecedd7",
+ "gelandet": false,
+ "datum": "2026-12-04T22:37:34.733Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "blumen",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "saftmal_bestaeubung_pct": 34.68,
+   "bienenbestaeubte_blueten_saftmal_bienenspektrum": 1,
+   "saaten": 50
+  },
+  "soll": [
+   {
+    "wort": "saftmal_bestaeubung_pct",
+    "richtung": "≥",
+    "soll": 30
+   },
+   {
+    "wort": "bienenbestaeubte_blueten_saftmal_bienenspektrum",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten",
+    "richtung": "≥",
+    "soll": 50
+   }
+  ],
+  "richter": "b61f152e3f46",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "blumen",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN erleben.kopplung.wahrnehmung S3: saftmal_bestaeubung_pct 34.68 (≥ 30) · bienenbestaeubte_blueten_saftmal_bienenspektrum 1 (≥ 0.6) · saaten 50 (≥ 50) · am Ort blumen · Akt 146 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 12, horizont 1, leute 75, spielZeit 4797 s)",
+  "fenster": {
+   "bild_p95_ms": 168.96,
+   "bild_max_ms": 14163.92,
+   "bilder": 575,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 12, horizont 1, leute 75, spielZeit 4797 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 12, horizont 1, leute 75, spielZeit 4797 s)",
+    "Akt 212 flur · bild",
+    "Akt 211 flur · eval"
+   ],
+   "vram_mb": 285.9,
+   "heap_mb": 1039.1
+  }
+ }
+}
