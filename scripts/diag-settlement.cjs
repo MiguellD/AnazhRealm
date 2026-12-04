@@ -1759,6 +1759,23 @@ function flurUrteil(FC, Gb) {
     for (const tat of ["pflug", "ernte"])
         if (getan[tat].size !== fl.parzellen.length) fehl.push(`AH9 ${tat}: ${getan[tat].size} von ${fl.parzellen.length} Äckern im Jahr`);
     if (zuViel || falsch) fehl.push(`AH9 ${zuViel} Tage mit mehr Köpfen als Leuten, ${falsch} Tage außer dem Fenster`);
+    // AH10 DER RAIN: zwei Streifen eines Gewanns (parallel, längs überlappend, quer näher als ein Streifen) stoßen nie aneinander —
+    // zwischen ihnen bleiben 2–3 Furchen Gras (phyto-core ACKER_GESETZ.furche); am Hang ist die Böschung der Stufe die Grenze
+    const furche = globalThis.__phytoCore.ACKER_GESETZ.furche.abstandM;
+    const pflug = fl.parzellen.filter((p) => !p.terrasse);
+    let nachbarn = 0, ohneRain = 0;
+    for (let a = 0; a < pflug.length; a++)
+        for (let b = a + 1; b < pflug.length; b++) {
+            const [p, q] = [pflug[a], pflug[b]];
+            if (Math.abs(Math.sin(p.phi - q.phi)) > 1e-6) continue;
+            const [c, s] = [Math.cos(p.phi), Math.sin(p.phi)];
+            const [dx, dz] = [q.cx - p.cx, q.cz - p.cz];
+            const [laengs, quer] = [dx * c - dz * s, Math.abs(dx * s + dz * c)];
+            if (Math.abs(laengs) >= p.ex + q.ex || quer - p.ez - q.ez > 2 * F.breiteMaxM) continue;
+            nachbarn++;
+            if (quer - p.ez - q.ez < F.rainFurchen[0] * furche - 1e-4) ohneRain++;
+        }
+    if (!nachbarn || ohneRain) fehl.push(`AH10 ${ohneRain} von ${nachbarn} Nachbar-Streifen ohne Rain (Soll ≥ ${F.rainFurchen[0]} Furchen à ${furche} m)`);
     if (bank && schief > 0.2 * bank) fehl.push(`AH8 ${schief} von ${bank} Bänken schief im Boden (Soll ≥ 80 % eben, quer ≤ ${F.terrasse.querMax})`);
     if (JSON.stringify(v2.felder) !== JSON.stringify(fl.parzellen) || JSON.stringify(v2.flur) !== JSON.stringify(fl.mass))
         fehl.push("AH6 der Plan v2 trägt nicht die Flur des Gesetzes");
@@ -1782,6 +1799,9 @@ function flurUrteil(FC, Gb) {
         parzellen: fl.parzellen.length,
         baenke: bank,
         schief,
+        raine: m.raine,
+        nachbarn,
+        ohneRain,
         km2: +(m.flaecheM2 / 1e6).toFixed(4),
         ks: m.ks,
     };
@@ -2516,7 +2536,7 @@ hauptLauf(async () => {
         {
             require(path.join(root, "gelaende-core.js"));
             const ah = flurUrteil(FC, globalThis.__gelaendeCore);
-            const m = kernMutante(kernText(), [["gefaelle(P.x, P.z) <= (terr ? T.hangMax : hangAcker);", "true;"]]);
+            const m = kernMutante(kernText(), [["var gMax = terr ? T.hangMax : hangAcker,", "var gMax = Infinity,"]]);
             const u = m.text ? flurUrteil(kernAusText(m.text, "flur-ohne-hang"), globalThis.__gelaendeCore) : null;
             check(
                 "Selbst-Test AH FLUR AM HANG: das Gesetz GRÜN · der Kern, dessen Flur den Hang nicht liest, ROT beim Namen",
@@ -2540,6 +2560,14 @@ hauptLauf(async () => {
                 "Selbst-Test AH7 DER SCHRITT TEILT KEINEN NAMEN: der Kern, dessen Schritt 5 `gelegt` im Rumpf von ortPlan überschreibt, ROT beim Namen",
                 !!u2 && !u2.gruen && /gelegt is not a function/.test(u2.wo),
                 `Mutante: ${u2 ? u2.wo || "grün (die Linse sieht ihn nicht)" : m2.fehlt}`
+            );
+            // der Kern, dessen Streifen aneinanderstoßen: die Teilung ohne den Rain
+            const m4 = kernMutante(kernText(), [["                    teilung = w + rain;", "                    teilung = w;"]]);
+            const u4 = m4.text ? flurUrteil(kernAusText(m4.text, "flur-ohne-rain"), globalThis.__gelaendeCore) : null;
+            check(
+                "Selbst-Test AH10 DER RAIN: der Kern, dessen Streifen ohne Rain aneinanderstoßen, ROT beim Namen",
+                !!u4 && !u4.gruen && /AH10/.test(u4.wo),
+                `Mutante: ${u4 ? u4.wo || "grün (die Linse sieht ihn nicht)" : m4.fehlt}`
             );
         }
         // V-Z (siedlung.K2): der Zensus am Rang-Gesetz mit festem Export (das Fenster misst die Größen allein) — das Gesetz

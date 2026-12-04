@@ -85,6 +85,13 @@
         if (!S) throw new Error("fachwerk-core: der Stadt-Kern fehlt (stadt-core.js lädt vor fachwerk-core.js)");
         return S;
     }
+    // DER PHYTO-KERN beim Namen: die Furche des Pflugs (phyto-core ACKER_GESETZ.furche) ist EINE Zahl für den Kamm des Ackers und
+    // den Rain der Flur — gelesen je Ruf am globalen Namen. Fehlt er, bricht der Ruf beim Namen.
+    function phytoKern() {
+        var P = root.__phytoCore;
+        if (!P || !P.ACKER_GESETZ) throw new Error("fachwerk-core: der Phyto-Kern fehlt (phyto-core.js lädt vor fachwerk-core.js)");
+        return P;
+    }
 
     // ── B2-Daten: die Stufen-Wahrheit der Domäne (kindStages-Vertrag, Herleitung im Kopf) ──
     // ── B2c-Daten (W8, rein additiv): DAS BUDGET je Stufe — was eine gelieferte Haus-Stufe kosten darf
@@ -6877,7 +6884,7 @@
         {typ:'schenke',lose:(g,n)=>{ const a=[]; if(n>=12) for(let i=(n*0.45)|0;i<n;i+=24) a.push(i); return a; },viertel:'wohnen'},   // das zweite Lokal: ab 12 Losen eine Schenke in der Mitte des Orts, in der Stadt je 24 Lose eine weitere
         {typ:'gaertnerei',lose:(g,n)=>n>=11?[(n*0.85)|0]:[],viertel:'wohnen'},                  // die Gärtnerei am Rand
         {typ:'schmiede',lose:(g,n)=>n>=10?[Math.max(2,(n*0.62)|0)]:[],viertel:'handwerk'},{typ:'wache',lose:wacheLose,viertel:'tor'}],   // DER GRUND-SATZ jedes Orts (Dorf wie Stadt): die Lose `lose(geb, n)` tragen den Bau-Typ — Gasthaus ab 8, Schmiede ab 10 Losen, die Wache nach den Leuten (`wacheLose`)
-      fern:{mitteleuropa:['hollaendisch','italienisch'], alpin:['italienisch','fraenkisch'], mediterran:['andalusisch','marokkanisch'], nordisch:['hanseatisch','hollaendisch'], fernost:['chinesisch','japanisch']},   // die fremden Kaufleute je Region (ihr Kontor am Markt)
+      fern:{mitteleuropa:['hollaendisch','italienisch'], alpin:['italienisch','fraenkisch'], mediterran:['andalusisch','marokkanisch','fraenkisch'], nordisch:['hanseatisch','hollaendisch'], fernost:['chinesisch','japanisch']},   // die fremden Kaufleute je Region (ihr Kontor am Markt)
       herr:{nordisch:'norwegisch'},                                                           // die Kultur des Herrn, sonst gotisch (BURG-GESETZ)
       viertel:{
         kirchhof:{ lage:'kirche', lose:n=>[2,n>=27?4:3],
@@ -6933,8 +6940,8 @@
     function stadtViertel(geb, fr, n, o){
       const SG=STADT_GRAMMATIK, V=SG.viertel, bandVon=y=>{ for(const z of SG.zeit) if(y>=z[1]&&y<z[2]) return z[0]; return null; };
       const sakral=geb[0].kultur, herrK=SG.herr[o.region]||'gotisch', fern=SG.fern[o.region]||[];
-      const kulturVon=(regel,p)=> regel==='herr'?herrK : regel==='sakral'?sakral : (regel==='fern'&&fern.length)?fern[p.seed%fern.length] : null;
-      const setze=(p,z,band,name)=>{ const k=z.kultur?kulturVon(z.kultur,p):null;
+      const partner=new Map(), kulturVon=(regel,p,i)=> regel==='herr'?herrK : regel==='sakral'?sakral : (regel==='fern'&&fern.length)?fern[(partner.has(i)?partner:partner.set(i,partner.size)).get(i)%fern.length] : null;   /*EIN KONTOR JE HANDELSPARTNER (mensch.kultur am Bau): das k-te Los mit Kontor traegt den k-ten Partner der Region (`fern`, reihum), nie den Wurf seines Samens — bis hier trugen alle 4 Kontore von Lusi "marokkanisch" (seed%2). Das Band: bis 11 Nationen-Haeuser in einer Handelsstadt (Bruegge Mitte 15. Jh.: "11 main nations", A. Brown, Urban History 44(2) 2017, Anm. 3, nach J. Marechal 1985); im Mittelmeer der Fondaco dei Tedeschi (Venedig, belegt 1228: Kaufleute aus Nuernberg/Augsburg) — darum fraenkisch*/
+      const setze=(p,z,band,name,i)=>{ const k=z.kultur?kulturVon(z.kultur,p,i):null;
         if(k&&k!==p.kultur) Object.assign(p,bauRezept({bauweise:k},null,p.seed),{kultur:k});                // das Haus der Kultur der Zeile über demselben Samen
         p.rolle=z.typ; p.viertel=name; };   // die Zeile der Nutzung schreibt das Schreiber-Ende in DORF (`bauRezept` zuletzt, auf dem endgültigen Los)
       const vonLos=new Array(n).fill('wohnen');
@@ -6948,12 +6955,12 @@
             const key=name+band+zi, k=(zahl[key]=(zahl[key]||0)+1);
             if(z.n?k<=z.n:z.je?k%z.je===0:true){ zeile=z; break; } }
           for(const p of [p0].concat(fr[i].map(q=>q.v))){ if(bandVon(p.baujahr)!==band) continue;
-            if(zeile&&p.rolle==='wohnhaus') setze(p,zeile,band,name); else p.viertel=name; } } }
+            if(zeile&&p.rolle==='wohnhaus') setze(p,zeile,band,name,i); else p.viertel=name; } } }
       const neu=[], palas=o.burg>=0?geb[o.burg]:null, band=palas?bandVon(palas.baujahr):null;
       if(band){ palas.viertel='burg';
         for(const z of V.burg.bauten[band]){ const bs=1+((o.rv()*1e6)|0), bp=bauRezept({bauweise:herrK},null,bs);
           Object.assign(bp,{seed:bs,kultur:herrK,terrain:0,baujahr:palas.baujahr,rolle:'wohnhaus',wohl:1.2,keller:0,annexN:0,balcony:0,grundriss:'I',arm:0});
-          setze(bp,z,band,'burg'); neu.push(bp); } }
+          setze(bp,z,band,'burg',-1-neu.length); neu.push(bp); } }
       return neu; }
     // DIE BAUWEISE FOLGT DEM KLIMA (haus-gestalt): die Region eines Orts ohne Wort ist kein freier Wurf über den Planeten, sie ist
     // der Wurf über die Regionen, deren Klima am Ort steht — `DP.klima` {winter, sommer}: das Tagesmittel des kältesten und des
@@ -16492,6 +16499,9 @@
         // DIE PARZELLE DES VORBILDS (das Maß der Feldgrößen, flur S2 KS ≤ 0,25): 0,1–0,4 ha als 5.–95. Perzentil
         parzelleM2: 2000,
         parzelleSigma: 0.421,
+        // DER RAIN (Grenze zweier Streifen): „two or three furrows left unploughed“ (Gray, English Field Systems 1915) — der Rain
+        // ist so breit wie 2–3 Furchen des Pflugs (die Furche: phyto-core ACKER_GESETZ.furche.abstandM), das Gras bleibt stehen
+        rainFurchen: Object.freeze([2, 3]),
         zelgen: 3,
         rasterM: 10, // das Raster der Höhen (das Gefälle je Zelle, bilinear)
         schrittM: 10, // so fein liest ein Streifen seinen Grund längs
@@ -16556,13 +16566,25 @@
             terrasseM2: 0,
             steileGewanne: 0,
             hoehen: 0,
+            raine: 0,
+            rainM2: 0,
             ks: 1,
         };
         if (!(sollM2 > 0)) return { parzellen: [], mass: mass };
         if (typeof ctx.hoeheAt !== "function" || !ctx.ackerLand || !(ctx.ackerLand.hangMax > 0))
             throw new Error("fachwerk flurPlan: der Plan trägt Höfe, ctx.hoeheAt oder ctx.ackerLand fehlt (gelaende-core ortCtx)");
         var hangAcker = ctx.ackerLand.hangMax;
-        var rLand = Math.sqrt(landM2 / Math.PI);
+        var furcheM = phytoKern().ACKER_GESETZ.furche.abstandM;
+        // DIE GEMARKUNG liegt UM den gebauten Ort: das Land des Orts (`landM2`) ist der Ring zwischen dem Rand seiner Häuser
+        // (`rOrt`, die äußerste Ecke eines Grundrisses) und rLand — π(rLand² − rOrt²) = landM2. Bis hier stand der Kreis um die
+        // Mitte: die Metropole (dorf 7 300, Häuser bis 408 m) trug in ihm keinen Acker, ihre Bauern banden fremde Werke.
+        var rOrt = 0;
+        for (var ri = 0; ri < slots.length; ri++) {
+            var so = slots[ri] && (slots[ri].obb || slots[ri]);
+            if (so && isFinite(so.cx != null ? so.cx : so.x))
+                rOrt = Math.max(rOrt, Math.hypot(so.cx != null ? so.cx : so.x, so.cz != null ? so.cz : so.z) + Math.hypot(so.ex || 0, so.ez || 0));
+        }
+        var rLand = Math.sqrt(rOrt * rOrt + landM2 / Math.PI);
         var S = samenKern().samenBaum(String(plan.seed >>> 0 || 1) + ":flur");
         var lognormal = function (z, median, sigma, lo, hi) {
             return Math.max(lo, Math.min(hi, median * Math.exp(sigma * z)));
@@ -16752,6 +16774,19 @@
         var Uk = kanten("u"),
             Vk = kanten("v");
         var bit = S("muster")() < 0.5 ? 0 : 1;
+        // DIE NÄHE ZUM HOF (Thünen 1826: die Intensität fällt mit dem Weg vom Hof): Gewann und Streifen werden nach dem Weg vom
+        // nächsten Hof gelegt, nie nach der Mitte des Orts — der Hof am Rand der Stadt hat seinen Acker vor dem Tor, nicht hinter
+        // ihr (bis hier lag die Flur der Metropole dorf 7 300 jenseits der Mitte, der Hof #277 band ein Werk 180 m Weg entfernt)
+        var hofU = [];
+        for (var hi = 0; hi < slots.length; hi++)
+            if (slots[hi] && F.hofRollen.indexOf(slots[hi].rolle) >= 0 && isFinite(slots[hi].x))
+                hofU.push(slots[hi].x * cT + slots[hi].z * sT, -slots[hi].x * sT + slots[hi].z * cT);
+        var hofWeit = function (u0, u1, v0, v1) {
+            var m = Infinity;
+            for (var k = 0; k < hofU.length; k += 2)
+                m = Math.min(m, Math.hypot(Math.max(u0 - hofU[k], 0, hofU[k] - u1), Math.max(v0 - hofU[k + 1], 0, hofU[k + 1] - v1)));
+            return m;
+        };
         var gewanne = [];
         for (var gi = 0; gi + 1 < Uk.length; gi++)
             for (var gj = 0; gj + 1 < Vk.length; gj++) {
@@ -16762,7 +16797,7 @@
                 var du = Math.max(u0, 0, -u1),
                     dv = Math.max(v0, 0, -v1),
                     d = Math.hypot(du, dv);
-                if (d < rLand) gewanne.push({ i: gi, j: gj, u0: u0, u1: u1, v0: v0, v1: v1, d: d });
+                if (d < rLand) gewanne.push({ i: gi, j: gj, u0: u0, u1: u1, v0: v0, v1: v1, d: hofWeit(u0, u1, v0, v1) });
             }
         gewanne.sort(function (a, b) {
             return a.d - b.d || a.i - b.i || a.j - b.j;
@@ -16872,11 +16907,18 @@
                     var tm = t0 + (k + 0.5) * sL,
                         P = welt(pu + tm * ru, pv + tm * rv);
                     var o = { cx: P.x, cz: P.z, phi: phi, ex: sL / 2, ez: w / 2 };
+                    // (der Hang trägt den Schritt über seine ganze Breite: die Mitte und beide Ränder — die Bank am Knick des Hangs
+                    // ragte sonst mit dem Rand ins Steilere)
+                    var gMax = terr ? T.hangMax : hangAcker,
+                        Pa = welt(pu + tm * ru + (w / 2) * nu, pv + tm * rv + (w / 2) * nv),
+                        Pb = welt(pu + tm * ru - (w / 2) * nu, pv + tm * rv - (w / 2) * nv);
                     var ok =
                         Math.hypot(P.x, P.z) + sL / 2 <= rLand &&
                         frei(o) &&
                         !(nass && nass(ox + P.x, oz + P.z)) &&
-                        gefaelle(P.x, P.z) <= (terr ? T.hangMax : hangAcker);
+                        gefaelle(P.x, P.z) <= gMax &&
+                        gefaelle(Pa.x, Pa.z) <= gMax &&
+                        gefaelle(Pb.x, Pb.z) <= gMax;
                     n = ok ? n + 1 : 0;
                     if (n > best) {
                         best = n;
@@ -16887,7 +16929,8 @@
                 return { ta: t0 + (bestEnde + 1 - best) * sL, tb: t0 + (bestEnde + 1) * sL, pu: pu, pv: pv };
             };
             for (var off = n0; off < n1; ) {
-                var w, teilung, L;
+                var w, teilung, L,
+                    rain = 0;
                 if (terr) {
                     // die Bank: so breit, dass die Stufe ≤ stufeMaxM bleibt (VI = S·Wb/(100 − S·U), S in %)
                     var Sp = gm * 100,
@@ -16906,7 +16949,9 @@
                     if (off + F.breiteM / 2 > n1) break;
                     var L0 = lauf(off + F.breiteM / 2, F.breiteM);
                     w = L0 ? Math.max(F.breiteMinM, Math.min(L0.tb - L0.ta, flaeche / (L0.tb - L0.ta))) : F.breiteM;
-                    teilung = w;
+                    // der Rain zum nächsten Streifen: 2–3 Furchen ungepflügt (am Hang ist die Böschung der Stufe die Grenze)
+                    rain = furcheM * (F.rainFurchen[0] + Math.floor(B() * (F.rainFurchen[1] - F.rainFurchen[0] + 1)));
+                    teilung = w + rain;
                     L = L0 && lauf(off + w / 2, w);
                 }
                 off += teilung;
@@ -16917,17 +16962,28 @@
                 var parz = { cx: r6(M.x), cz: r6(M.z), phi: r6(phi), ex: r6((tb - ta) / 2), ez: r6(w / 2) };
                 var wi = ((Math.atan2(M.z, M.x) - th) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
                 parz.zelge = Math.min(F.zelgen - 1, Math.floor((wi / (2 * Math.PI)) * F.zelgen));
+                if (rain) parz.rainM = r6(rain);
                 if (terr) parz.terrasse = { bankM: r6(w), stufeM: r6((gm * 100 * w) / (100 - gm * 100 * T.U)), hang: r6(gm) };
                 imGewann.push(parz);
             }
+            var hofNah = new Map();
+            imGewann.forEach(function (p) {
+                var u = p.cx * cT + p.cz * sT,
+                    v = -p.cx * sT + p.cz * cT;
+                hofNah.set(p, hofWeit(u, u, v, v));
+            });
             imGewann.sort(function (a, b) {
-                return Math.hypot(a.cx, a.cz) - Math.hypot(b.cx, b.cz) || a.cx - b.cx || a.cz - b.cz;
+                return hofNah.get(a) - hofNah.get(b) || a.cx - b.cx || a.cz - b.cz;
             });
             for (var pk = 0; pk < imGewann.length && summe < sollM2; pk++) {
                 var q = imGewann[pk],
                     fl = 4 * q.ex * q.ez;
                 parzellen.push(q);
                 summe += fl;
+                if (q.rainM) {
+                    mass.raine++;
+                    mass.rainM2 += q.rainM * 2 * q.ex;
+                }
                 if (q.terrasse) {
                     mass.terrassen++;
                     mass.terrasseM2 += fl;
@@ -16939,6 +16995,7 @@
         }
         mass.flaecheM2 = r6(summe);
         mass.terrasseM2 = r6(mass.terrasseM2);
+        mass.rainM2 = r6(mass.rainM2);
         mass.randM = r6(mass.randM);
         mass.hoehen = Hm.size;
         // das Maß der Feldgrößen liest die Äcker des Pflugs (die Bank der Terrasse ist keine Parzelle des Vorbilds, erdbau S3)
