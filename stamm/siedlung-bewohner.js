@@ -3872,9 +3872,12 @@ class AnazhRealm_siedlung_bewohner {
         const pz = (v) => (Number.isFinite(v) ? 100 * v : null);
         this._sprosse("mensch.geist.tag", 2, [{ wort: "akte_stunde_atus_profil_pct", wert: pz(A.abweichung), richtung: "≤", soll: 20, einheit: "%" }], wo, { tage: A.tage, akte: A.akte, gefolgt: L.length, kat: A.kat, freiAnteil: A.freiAnteil, stichprobe: N.erw.length }); // prettier-ignore
         // mensch.nahrung.tier S2 (der Teil des Dorfs): die Jagden je Tag im Mittel der Woche — je Jäger der Liste seine Tage der Tat
-        // (koerper `tagesFrei`); das Maß „Wildbestand sinkt“ trägt der Bestand (`_bewohnerBeute` → `_bestandAus`, der Gau)
+        // (koerper `tagesFrei`); „Wildbestand sinkt“ ist der letzte ganze Tag der Jagd (`_jagdTagZuletzt`, die EINE Buchung `_wildJagd`):
+        // der Bestand der bejagten Reviere vor der ersten Jagd des Tags gegen den am Morgen danach (das Maß ≥ 1 Kopf ist ein Vorschlag
+        // ans Buch, das keins nennt); ohne ganzen Tag der Jagd hat das Wort keine Zahl und reißt
+        const WB = this._jagdTagZuletzt;
         const tat = (rolle) => L.filter((b) => b.rolle === rolle).reduce((n, b) => n + [0, 1, 2, 3, 4, 5, 6].filter((d) => !KC.tagesFrei(b.same, rolle, Object.assign({}, b.orte, { tag: N.tag0 + d }))).length, 0) / 7; // prettier-ignore
-        if (L.some((b) => b.rolle === "jaeger")) this._sprosse("mensch.nahrung.tier", 2, [{ wort: "jagden_je_tag", wert: tat("jaeger"), richtung: "≥", soll: 1, einheit: "zahl" }], wo, { jaeger: L.filter((b) => b.rolle === "jaeger").length, fischfangJeTag: tat("fischer") }); // prettier-ignore
+        if (L.some((b) => b.rolle === "jaeger")) this._sprosse("mensch.nahrung.tier", 2, [{ wort: "jagden_je_tag", wert: tat("jaeger"), richtung: "≥", soll: 1, einheit: "zahl" }, { wort: "wildbestand_sinkt", wert: WB ? WB.vorher - WB.nachher : null, richtung: "≥", soll: 1, einheit: "zahl" }], wo, { jaeger: L.filter((b) => b.rolle === "jaeger").length, fischfangJeTag: tat("fischer"), jagdTag: WB || null }); // prettier-ignore
         this._sprosse("mensch.kopplung.sport", 1, [{ wort: "anteil_spiel_min_pct", wert: pz(Sp.anteil), richtung: "≥", soll: 5, einheit: "%" }, { wort: "anteil_spiel_max_pct", wert: pz(Sp.anteil), richtung: "≤", soll: 15, einheit: "%" }], wo, { kind: pz(Sp.kind), erwachsen: pz(Sp.erwachsen), kindJeErwachsener: Sp.erwachsen > 0 ? Sp.kind / Sp.erwachsen : null, proben: Sp.n }); // prettier-ignore
     }
     // DAS PROGRAMM DES TAGS an der Siedlung S: das Feld ist der Platz ihres Plans (seine lange Achse, `randM` und der Ring der Zuschauer

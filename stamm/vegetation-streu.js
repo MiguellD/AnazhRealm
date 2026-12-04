@@ -1840,11 +1840,17 @@ class AnazhRealm_vegetation_streu {
             "planet.wetter.extreme",
             4,
             [
-                { wort: "rBetrag", wert: median(f.rFern.map(Math.abs)), richtung: "≥", soll: 0.3 },
-                { wort: "saaten", wert: f.rFern.length, richtung: "≥", soll: 100 },
+                {
+                    wort: "index_regen_entfernt_r",
+                    wert: median(f.rFern.map(Math.abs)),
+                    richtung: "≥",
+                    soll: 0.3,
+                    einheit: "zahl",
+                },
             ],
             "",
             {
+                saaten: f.rFern.length, // „über 100 Saaten“: je Saat 30 Jahre, das Maß ist der Median über sie
                 rFern: median(f.rFern),
                 rHier: median(f.rHier),
                 jahre: f.jahre,
@@ -1853,10 +1859,67 @@ class AnazhRealm_vegetation_streu {
             }
         );
     }
+    // DAS RIFF DER WELT (karte2.leben.wasser.rhythmen#4, „Korallendeckung über die Zeit gegen Feld-Zeitreihen ±50 %“): das Riff
+    // ihres Planeten am nächsten Punkt des Riff-Gürtels auf der Länge der Welt (die Heimat am Anker `_planetAnker` — gelesen aus
+    // seinem Gedächtnis, das die Sonne füllt, nie ein eigener Weck-Ruf des Fadens —, eine Reise-Welt am Ort ihres Teils), 100
+    // Jahre der Deckung aus den HotSpots der See dort (planet-core `planetMeerWaerme`, phyto-core `riffReihe`), das Mittel nach 30
+    // Jahren Anlauf gegen das Feld (`RIFF_GESETZ.feldDeckung`). EINMAL je Stand der Kerne und Samen; `this._riff` trägt die
+    // Reihe (Leser: der Nerv; die Fische am Riff lesen `mittel`).
+    _riffSprosse() {
+        const P = globalThis.__phytoCore,
+            M = globalThis.__planetCore,
+            samen = this._planetSamen(),
+            teil = this._gelaende().ort.teil;
+        let r = this._riff;
+        if (!r || r.P !== P || r.M !== M || r.samen !== samen) {
+            const anker = teil ? null : this._planetAnkerJe && this._planetAnkerJe.get(samen);
+            if (!teil && !anker) return; // die Sonne hat den Anker noch nicht gefragt: die Welt kennt ihren Ort noch nicht
+            r = this._riff = {
+                P,
+                M,
+                samen,
+                ort: teil ? { breite: teil.breite, laenge: teil.laenge } : null,
+                mittel: NaN,
+            };
+            if (anker)
+                anker.then((a) => {
+                    if (this._riff === r)
+                        r.ort = { breite: (a.breite * 180) / Math.PI, laenge: (a.laenge * 180) / Math.PI };
+                });
+        }
+        if (!r.ort || Number.isFinite(r.mittel)) return;
+        const R = P.RIFF_GESETZ,
+            breite = Math.max(-R.breiteMaxGrad, Math.min(R.breiteMaxGrad, r.ort.breite)),
+            laenge = r.ort.laenge,
+            jahre = 100,
+            anlauf = 30;
+        const reihe = P.riffReihe((j) => M.planetMeerWaerme(samen, j, breite, laenge).hotspotsK, jahre, R.feldDeckung);
+        let summe = 0,
+            bleiche = 0;
+        for (let j = anlauf; j < jahre; j++) summe += reihe.deckung[j];
+        for (let j = 0; j < jahre; j++) if (reihe.dhw[j] >= R.bleiche[0]) bleiche++;
+        r.mittel = summe / (jahre - anlauf);
+        this._sprosse(
+            "leben.wasser.rhythmen",
+            4,
+            [
+                {
+                    wort: "ueber_zeit_feld_zeitreihen_abw_pct",
+                    wert: (100 * Math.abs(r.mittel - R.feldDeckung)) / R.feldDeckung,
+                    richtung: "≤",
+                    soll: 50,
+                    einheit: "%",
+                },
+            ],
+            breite.toFixed(1) + "," + laenge.toFixed(1), // das Riff hat einen Ort: es bricht nur, wo es schon hielt
+            { breite, laenge, mittelPct: 100 * r.mittel, feldPct: 100 * R.feldDeckung, jahre, bleichJahre: bleiche }
+        );
+    }
     _tickScatterStreaming(playerPos, deadlineMs) {
         if (!playerPos) return 0;
         this._saftmalSprosse();
         this._meerFerneSprosse();
+        this._riffSprosse();
         const SC = AnazhRealm.SCATTER;
         const map = this._ensureScatterRegionMap();
         const pRegX = Math.floor(playerPos.x / SC.regionM);
