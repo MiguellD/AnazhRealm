@@ -5027,10 +5027,14 @@ function weltAkten(g, urteile, o) {
                     continue;
                 }
                 const g0 = a.akte.geraete[0];
-                const akte = { ...a.akte, welt: o.welt, geraete: [{ geraet: g0.geraet, ...(g0.adapter ? { adapter: g0.adapter } : {}), richter: g0.richter, preis: null,
-                    ohnePreis: "stehende Welt: der Preis ist eine Eigenschaft des Kopfs — er fährt in frischer Sitzung" }] };
+                // DIE LADUNGEN (Koordinator 4.12. 11:45, die Kandidaten der Preis-Fahrt): jede Lesung am selben Kopf kommt als jüngste Fahrt
+                // dazu (bis hier schrieb die zweite Ladung die erste über), mit dem Abdruck der Station — eine Lesung einer älteren Probe
+                // zählt nie als Ladung der heutigen (kandidaten)
+                const akte = { ...a.akte, abdruck: abdruck(st, hilfeText(), o.geraet), welt: o.welt, geraete: [{ geraet: g0.geraet, ...(g0.adapter ? { adapter: g0.adapter } : {}), richter: g0.richter, preis: null,
+                    ohnePreis: "stehende Welt: der Preis ist eine Eigenschaft des Kopfs — er fährt in frischer Sitzung" }] }; // prettier-ignore
                 fs.mkdirSync(dir, { recursive: true });
-                fs.writeFileSync(path.join(dir, a.datei), JSON.stringify(akte, null, 1) + "\n");
+                const ziel = path.join(dir, a.datei), alt = fs.existsSync(ziel) ? JSON.parse(fs.readFileSync(ziel, "utf8")) : null;
+                fs.writeFileSync(ziel, JSON.stringify(alt ? [...(Array.isArray(alt) ? alt : [alt]), akte] : akte, null, 1) + "\n");
                 console.log("  KARTE2 Akte welt/" + a.datei + ": Richter " + g0.richter.urteil + " · stehende Welt :" + o.welt.port + ", Kopf " + String(o.sha).slice(0, 8) + ", Gerät " + o.geraet + " (" + g0.geraet + ")");
             }
         });
@@ -5068,7 +5072,7 @@ function richterLesart(wert) {
 // Quelle, aus der auch `werkbank karte` spricht. Ein Soll ohne Zahl (ein Name statt einer Zahl) oder zwei Rufe mit verschiedenem Soll
 // je Wort stehen beim Namen in `fehlt`; die Leiter als Name statt als Text findet der Leser nicht (dann kein Soll, beim Namen).
 function gesetzSoll(leiter, n, sha) {
-    const repo = spielRepo(), soll = {}, fehlt = [], wo = new Set();
+    const repo = spielRepo(), soll = {}, fehlt = [], fehltJe = [], wo = new Set(), woerter = new Set();
     let dateien = [];
     try {
         dateien = git(["grep", "-l", "-F", '"' + leiter + '"', sha, "--", "*.js"], repo).split(/\r?\n/).filter(Boolean);
@@ -5086,19 +5090,23 @@ function gesetzSoll(leiter, n, sha) {
             for (const e of liste.match(/\{[^{}]*\}/g) || []) {
                 const w = /wort:\s*["'`]([^"'`]+)["'`]/.exec(e), r = /richtung:\s*["'`]([≤≥])["'`]/.exec(e), s = /soll:\s*(-?[\d.]+)\s*[,}]/.exec(e);
                 if (!w) continue;
+                woerter.add(w[1]);
                 if (!r || !s) {
                     fehlt.push(w[1] + " ohne Zahl im Soll (" + datei + ":" + zeile + ")");
+                    fehltJe.push({ wort: w[1], text: fehlt[fehlt.length - 1] });
                     continue;
                 }
                 const neu = { richtung: r[1], soll: +s[1] };
-                if (soll[w[1]] && (soll[w[1]].richtung !== neu.richtung || soll[w[1]].soll !== neu.soll))
+                if (soll[w[1]] && (soll[w[1]].richtung !== neu.richtung || soll[w[1]].soll !== neu.soll)) {
                     fehlt.push(w[1] + ": zwei Soll " + soll[w[1]].richtung + " " + soll[w[1]].soll + " ↔ " + neu.richtung + " " + neu.soll + " (" + datei + ":" + zeile + ")");
+                    fehltJe.push({ wort: w[1], text: fehlt[fehlt.length - 1] });
+                }
                 soll[w[1]] = neu;
             }
         }
     }
     if (!wo.size) fehlt.push("kein Ruf _sprosse(\"" + leiter + "\", " + n + ", …) im Spiel-Baum am " + String(sha).slice(0, 8));
-    return { soll, fehlt, wo: [...wo] };
+    return { soll, fehlt, fehltJe, woerter: [...woerter], wo: [...wo] };
 }
 // DER LESER B AUS DER TAFEL (Koordinator 4.12. 10:45, Regel 3.12. 23:29 zweiter Zweig): Leser B ist die Gesetz-Zeile eines zweiten
 // Geräts, das am Ort STEHT — `werkbank karte` an seiner Welt (stamm/dienst.js `_sprosse`), kein Stations-Lauf an ihm. Die Akte B:
@@ -5108,7 +5116,15 @@ function gesetzSoll(leiter, n, sha) {
 // nur, wenn A (die Station an der stehenden Welt) GRÜN ist, jedes Wort des Gesetzes in der Tafel mit Zahl steht und sein Soll hält,
 // jede Zahl wörtlich in der Zeile steht, die Köpfe verwandt sind (einer Vorfahr des anderen) und das Soll an beiden Köpfen dasselbe ist.
 // Vorher: je Buchung ein Stations-Lauf am zweiten Gerät (Tür 107–176 s); hier 0.
-function richterTafel(o, A, B, gA) {
+// DIE ABBILDUNG DER STATION (k2-mensch `gesetz`, am Stations-Objekt als `gesetzWoerter`): die Wörter des Gesetzes, die die Station
+// liest, oder null (keine Abbildung: die Tafel vergleicht jedes Wort)
+let abbildungen = null;
+function gesetzAbbildung(station) {
+    if (!abbildungen) abbildungen = new Map(ladeGeprueft().stationen.filter((st) => Array.isArray(st.gesetzWoerter)).map((st) => [schluessel(st), st.gesetzWoerter]));
+    return abbildungen.get(String(station)) || null;
+}
+// das Urteil der Tafel ohne Schreiben (richterTafel, kandidaten): { kein: [Grund …] } oder { gleich, zeileR, masse, SA, zeile, gB }
+function tafelUrteil(A, B, gA, o = {}) {
     const k8 = (s) => String(s).slice(0, 8);
     const T = B.tafel || {}, M = T.masse || {}, zeile = String(T.zeile || "");
     let verwandt = false;
@@ -5126,18 +5142,24 @@ function richterTafel(o, A, B, gA) {
         A.welt && B.welt && A.welt.geraet === B.welt.geraet ? "ein Gerät: " + A.welt.geraet : null,
         !zeile ? "die Tafel trägt keine Zeile" : !zeile.includes(A.leiter + " S" + A.sprosse) ? "die Zeile der Tafel nennt " + A.leiter + " S" + A.sprosse + " nicht" : null].filter(Boolean); // prettier-ignore
     const SA = kein.length ? null : gesetzSoll(A.leiter, A.sprosse, A.sha), SB = kein.length ? null : gesetzSoll(A.leiter, A.sprosse, B.sha);
+    // NUR DIE ABGEBILDETEN WÖRTER (Koordinator 4.12. 12:10, form#3): bildet die Station ihr Gesetz ab (k2-mensch `gesetz`), vergleicht
+    // die Tafel nur deren Wörter — jedes andere Wort des Gesetzes steht beim Namen „nicht verglichen“, nie still weg; ohne Abbildung alle (12:20: die Schranken der
+    // Gleitzahl bleiben EINE Quelle im Gesetz, G.soll · G.tol — kein Literal)
+    const abg = gesetzAbbildung(A.station), nimm = (w) => !abg || abg.includes(w);
+    let nichtAbgebildet = [];
     if (SA) {
-        kein.push(...SA.fehlt.map((f) => "Gesetz am " + k8(A.sha) + ": " + f), ...SB.fehlt.map((f) => "Gesetz am " + k8(B.sha) + ": " + f));
-        const fmt = (S) => Object.entries(S.soll).map(([w, s]) => w + " " + s.richtung + " " + s.soll).sort().join(", ");
+        const fehlt = (S) => [...S.fehlt.filter((f) => !S.fehltJe.some((x) => x.text === f)), ...S.fehltJe.filter((x) => nimm(x.wort)).map((x) => x.text)];
+        kein.push(...fehlt(SA).map((f) => "Gesetz am " + k8(A.sha) + ": " + f), ...fehlt(SB).map((f) => "Gesetz am " + k8(B.sha) + ": " + f));
+        const fmt = (S) => Object.entries(S.soll).filter(([w]) => nimm(w)).map(([w, s]) => w + " " + s.richtung + " " + s.soll).sort().join(", ");
         if (fmt(SA) !== fmt(SB)) kein.push("das Soll des Gesetzes wich zwischen den Köpfen: " + fmt(SB) + " (" + k8(B.sha) + ") ↔ " + fmt(SA) + " (" + k8(A.sha) + ")");
-        const fremd = Object.keys(M).filter((w) => !SA.soll[w]);
+        const fremd = Object.keys(M).filter((w) => !SA.woerter.includes(w));
         if (fremd.length) kein.push("Wörter der Tafel ohne Gesetz: " + fremd.join(", "));
+        const ohne = (abg || []).filter((w) => !SA.woerter.includes(w));
+        if (ohne.length) kein.push("die Station bildet ab, das Gesetz am " + k8(A.sha) + " nennt nicht: " + ohne.join(", "));
+        nichtAbgebildet = SA.woerter.filter((w) => !nimm(w));
     }
-    if (kein.length) {
-        console.log("RICHTER kein Vergleich: " + kein.join(" · "));
-        return 2;
-    }
-    const masse = Object.entries(SA.soll).map(([w, s]) => {
+    if (kein.length) return { kein };
+    const masse = Object.entries(SA.soll).filter(([w]) => nimm(w)).map(([w, s]) => {
         const v = M[w], zahl = typeof v === "number" && Number.isFinite(v);
         const haelt = zahl && (s.richtung === "≤" ? v <= s.soll : v >= s.soll);
         const inZeile = zahl && new RegExp("(^|[\\s:·])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " " + String(v).replace(".", "\\.") + " \\(").test(zeile);
@@ -5148,11 +5170,21 @@ function richterTafel(o, A, B, gA) {
     const urteil = gleich ? "GRÜN" : "ROT";
     const zeileR = "Richter " + urteil + ", 2 Geräte, stehende Welt · " + A.leiter + " S" + A.sprosse + " · A " + gA.geraet + " Station " + (gA.richter && gA.richter.urteil) +
         " am " + k8(A.sha) + " · B " + gB.geraet + " am " + k8(B.sha) + ": " + masse.map((m) => m.text + (m.haelt ? "" : " RISS")).join(", ") +
-        " (Soll aus dem Gesetz " + SA.wo.join(", ") + ")"; // prettier-ignore
-    const f = path.join(path.dirname(path.resolve(String(o.a))), A.leiter + "." + A.sprosse + "." + k8(A.sha) + "-richter.json");
+        " (Soll aus dem Gesetz " + SA.wo.join(", ") + ")" + (nichtAbgebildet.length ? " · nicht verglichen: " + nichtAbgebildet.join(", ") : ""); // prettier-ignore
     gB.richter = { urteil: masse.every((m) => m.haelt && m.inZeile) ? "GRÜN" : "ROT", wert: zeile };
+    return { kein: [], gleich, urteil, zeileR, masse, SA, zeile, gB, nichtAbgebildet };
+}
+function richterTafel(o, A, B, gA) {
+    const k8 = (s) => String(s).slice(0, 8);
+    const t = tafelUrteil(A, B, gA, o);
+    if (t.kein.length) {
+        console.log("RICHTER kein Vergleich: " + t.kein.join(" · "));
+        return 2;
+    }
+    const { gleich, urteil, zeileR, masse, SA, zeile, gB, nichtAbgebildet } = t;
+    const f = path.join(path.dirname(path.resolve(String(o.a))), A.leiter + "." + A.sprosse + "." + k8(A.sha) + "-richter.json");
     fs.writeFileSync(f, JSON.stringify({ leiter: A.leiter, sprosse: A.sprosse, sha: A.sha, datum: new Date().toISOString(), urteil, zeile: zeileR,
-        tafel: { kopf: B.sha, masse: masse.map((m) => ({ wort: m.w, wert: m.v, richtung: m.s.richtung, soll: m.s.soll, haelt: m.haelt })), gesetz: SA.wo },
+        tafel: { kopf: B.sha, masse: masse.map((m) => ({ wort: m.w, wert: m.v, richtung: m.s.richtung, soll: m.s.soll, haelt: m.haelt })), gesetz: SA.wo, ...(nichtAbgebildet.length ? { nichtAbgebildet } : {}) },
         geraete: [{ geraet: gA.geraet, urteil: gA.richter && gA.richter.urteil, wert: gA.richter && gA.richter.wert, welt: A.welt }, { geraet: gB.geraet, urteil: gB.richter.urteil, wert: zeile, welt: B.welt }] }, null, 1) + "\n"); // prettier-ignore
     console.log(zeileR + " → " + f);
     if (gleich && o.preis) return richterBuch(o, { A, B, gA, gB, zeile: zeileR, richter: f });
@@ -5195,6 +5227,63 @@ function richterWeltCli(o) {
     if (gleich && o.preis) return richterBuch(o, { A, B, gA, gB, zeile, richter: f });
     if (o.preis) console.log("BUCH-NAHT: kein Buch — der Richter zweier Geräte ist nicht GRÜN");
     return gleich ? 0 : 1;
+}
+// DIE KANDIDATEN DER PREIS-FAHRT (Koordinator 4.12. 11:45: „die nächste Preis-Fahrt nimmt ALLE Kandidaten ihres Kopfs zugleich“):
+// `kandidaten --kopf <sha> [--geraet gtx] [--welt-dir DIR] [--tafel-dir DIR] [--karte DATEI]` — je Akte der stehenden Welt am Kopf: die zwei jüngsten
+// Ladungen mit dem Abdruck der Station von heute GRÜN (weltAkten: jede Lesung eine Fahrt der Folge), die Tafel derselben Sprosse
+// (eine Akte mit `tafel`, tafelUrteil gegen die jüngste Ladung) GRÜN, die Sprosse in der Karte nicht gebucht (heute < n) — dann fehlt
+// ihr nur der Preis. Die letzte Zeile ist die Auswahl der EINEN Preis-Fahrt. Liest, schreibt nichts; Exit 0, auch ohne Kandidat
+function kandidatenCli(o) {
+    if (!o.kopf) throw new Error("kandidaten --kopf <sha> [--geraet gtx] [--welt-dir DIR] [--tafel-dir DIR] [--karte DATEI]");
+    const repo = spielRepo(), kopf = voll(repo, String(o.kopf)), k8 = kopf.slice(0, 8), geraet = String(o.geraet || "gtx");
+    const weltDir = path.resolve(String(o.weltDir || path.join(KOORD, "vision", "richter", "welt")));
+    const tafelDir = path.resolve(String(o.tafelDir || weltDir));
+    const folge = (f) => { const j = JSON.parse(fs.readFileSync(f, "utf8")); return Array.isArray(j) ? j : [j]; }; // prettier-ignore
+    const urteilVon = (f) => String((((f && f.geraete) || [])[0] || {}).richter ? f.geraete[0].richter.urteil : "—");
+    const stNach = new Map(ladeGeprueft().stationen.map((st) => [schluessel(st), st]));
+    const hilfe = hilfeText();
+    // die Karte: heute je Leiter — gebucht ist jede Sprosse ≤ heute (die Ratsche der Leiter)
+    const heute = new Map();
+    try {
+        for (const g of JSON.parse(fs.readFileSync(o.karte ? path.resolve(String(o.karte)) : path.join(KOORD, "vision", "meisterkarte-2.json"), "utf8")).gruppen || [])
+            for (const c of g.kriterien || []) heute.set(c.id, Number(c.heute) || 0);
+    } catch (e) {
+        console.log("KANDIDATEN die Karte ist unlesbar (" + String(e.message).split("\n")[0] + ") — gebucht bleibt ungeprüft");
+    }
+    const re = new RegExp("^(.+)\\.(\\d+)\\." + k8 + "-" + geraet.replace(/[^\w]/g, "") + "\\.json$");
+    const namen = fs.existsSync(weltDir) ? fs.readdirSync(weltDir).filter((n) => re.test(n)).sort() : [];
+    const tafelNamen = fs.existsSync(tafelDir) ? fs.readdirSync(tafelDir).filter((n) => n.endsWith(".json") && !n.endsWith("-richter.json")) : [];
+    const nur = [], nicht = [];
+    for (const n of namen) {
+        const F = folge(path.join(weltDir, n)), A0 = F[F.length - 1];
+        const id = String(A0.station || ""), st = stNach.get(id), grund = [];
+        if (!st) grund.push("keine Station " + (id || n) + " im Register");
+        const ab = st ? abdruck(st, hilfe, geraet) : null;
+        const heutig = F.filter((f) => f.abdruck && f.abdruck === ab), zwei = heutig.slice(-2), A = zwei[zwei.length - 1] || A0;
+        if (zwei.length < 2) grund.push(heutig.length + " von 2 Ladungen mit dem Abdruck von heute" + (F.length > heutig.length ? " (" + (F.length - heutig.length) + " Lesung(en) einer anderen Probe oder ohne Abdruck)" : ""));
+        const rot = zwei.filter((f) => urteilVon(f) !== "GRÜN");
+        if (rot.length) grund.push("Ladung " + rot.map((f) => urteilVon(f) + " (" + String(f.datum).slice(11, 16) + ")").join(", "));
+        const h = heute.get(A.leiter);
+        if (h != null && h >= A.sprosse) grund.push("gebucht (heute " + h + ")");
+        let nv = [];
+        const T = tafelNamen.filter((t) => t.startsWith(A.leiter + "." + A.sprosse + ".")).map((t) => folge(path.join(tafelDir, t))).map((f) => f[f.length - 1]).filter((t) => t && t.tafel);
+        if (!T.length) grund.push("keine Tafel-Akte der Sprosse");
+        else {
+            const t = tafelUrteil(A, T[T.length - 1], (A.geraete || [])[0] || {}, { a: n, b: "Tafel" });
+            if (t.kein.length) grund.push("Tafel kein Vergleich: " + t.kein.join(" · "));
+            else if (!t.gleich) grund.push("Tafel " + t.urteil + ": " + t.zeileR.slice(0, 200));
+            else nv = t.nichtAbgebildet || [];
+        }
+        if (grund.length) nicht.push(id + " · " + grund.join(" · "));
+        else {
+            nur.push(id);
+            console.log("KANDIDAT " + id + " · 2 Ladungen GRÜN (" + zwei.map((f) => String(f.datum).slice(11, 16)).join(", ") + ") · Tafel GRÜN am " + String(T[T.length - 1].sha).slice(0, 8) + (nv.length ? " (nicht verglichen: " + nv.join(", ") + ")" : "") + " · nur der Preis fehlt");
+        }
+    }
+    for (const z of nicht) console.log("NICHT    " + z.slice(0, 400));
+    console.log("KANDIDATEN am " + k8 + " (" + geraet + "): " + nur.length + " von " + namen.length + " Akten der stehenden Welt" +
+        (nur.length ? " → node punkte.cjs run --sha " + kopf + " --geraet " + geraet + " --nur " + nur.join(",") : " — keine Preis-Fahrt")); // prettier-ignore
+    return nur;
 }
 // DIE BUCH-NAHT (Koordinator 4.12. 02:08): `richter-welt --a <akte> --b <akte> --preis <akte>` — GRÜN an zwei Geräten am selben
 // Lese-Kopf schreibt die Akte, die buche-2 liest (vision/richter/<leiter>.<sprosse>.<sha8>-<gerät>.json, EINE Quelle, kein zweiter
@@ -10763,6 +10852,36 @@ async function selbsttest(o = {}) {
         pruef("RICHTER-AKTE der Selbsttest des Richters der Karte 2 (vision/richter-akte.cjs) ist GRÜN", ra.status === 0,
             String(ra.stdout || "").trim().split("\n").pop() || String(ra.stderr || ra.error || "").trim().slice(0, 200));
     }
+    // DIE KANDIDATEN DER PREIS-FAHRT (4.12.): zwei Ladungen GRÜN mit dem Abdruck von heute + die Tafel GRÜN → Kandidat; eine Ladung
+    // einer älteren Probe zählt nie, eine ROTE Ladung und eine Sprosse ohne Tafel stehen beim Namen (am gelandeten fc3cbd95, die Tafel
+    // faf40bc7 der Radeon — beide im Spiel-Klon)
+    {
+        const kd = path.join(tmp, "kandidaten"), tafelQ = path.join(KOORD, "vision", "richter", "welt", "mensch.netz.gestalt.1.faf40bc7-radeon.json");
+        const alle = ladeGeprueft().stationen, st = alle.find((s) => schluessel(s) === "karte2.mensch.netz.gestalt#1"), st2 = alle.find((s) => schluessel(s) === "karte2.mensch.netz.gestalt#2");
+        let nur = null, aus = [];
+        if (st && st2 && fs.existsSync(tafelQ)) {
+            fs.mkdirSync(kd, { recursive: true });
+            const ab = abdruck(st, hilfeText(), "gtx"), ab2 = abdruck(st2, hilfeText(), "gtx"), sha = "fc3cbd9510cea5d23fdb8118e5e703e7602159ee";
+            const fahrt = (urteil, x) => ({ leiter: "mensch.netz.gestalt", sprosse: 1, sha, datum: "2026-12-04T09:00:00.000Z", station: "karte2.mensch.netz.gestalt#1", abdruck: ab, ...x,
+                geraete: [{ geraet: "GTX 1060", richter: { wert: "S1 " + urteil, urteil }, preis: null }], welt: { stehend: true, geraet: "gtx", kopf: sha } }); // prettier-ignore
+            fs.writeFileSync(path.join(kd, "mensch.netz.gestalt.1.fc3cbd95-gtx.json"), JSON.stringify([fahrt("ROT", { abdruck: "aelter000000" }), fahrt("GRÜN"), fahrt("GRÜN", { datum: "2026-12-04T09:40:00.000Z" })]));
+            fs.writeFileSync(path.join(kd, "mensch.netz.gestalt.2.fc3cbd95-gtx.json"), JSON.stringify([fahrt("GRÜN", { sprosse: 2, station: "karte2.mensch.netz.gestalt#2", abdruck: ab2 }), fahrt("ROT", { sprosse: 2, station: "karte2.mensch.netz.gestalt#2", abdruck: ab2 })]));
+            fs.copyFileSync(tafelQ, path.join(kd, path.basename(tafelQ)));
+            fs.writeFileSync(path.join(kd, "karte.json"), JSON.stringify({ gruppen: [{ kriterien: [{ id: "mensch.netz.gestalt", heute: 0 }] }] }));
+            const log = console.log;
+            console.log = (z) => aus.push(String(z));
+            try {
+                nur = kandidatenCli({ kopf: sha, weltDir: kd, karte: path.join(kd, "karte.json") });
+            } catch (e) {
+                aus.push("warf: " + e.message);
+            } finally {
+                console.log = log;
+            }
+        }
+        pruef("KANDIDATEN zwei Ladungen GRÜN mit dem Abdruck von heute + Tafel GRÜN → Kandidat; die ältere Probe zählt nie, die ROTE Ladung und die Sprosse ohne Tafel beim Namen",
+            JSON.stringify(nur) === JSON.stringify(["karte2.mensch.netz.gestalt#1"]) && aus.some((z) => /^NICHT +karte2\.mensch\.netz\.gestalt#2 .*Ladung ROT.*keine Tafel-Akte/.test(z)),
+            (st && st2 ? "" : "keine Station netz.gestalt#1/#2 · ") + (fs.existsSync(tafelQ) ? "" : "keine Tafel " + tafelQ + " · ") + aus.join(" | ").slice(0, 400)); // prettier-ignore
+    }
     // DIE ZWILLINGE EINES LAUFS (16.11., Fund g6): zwei Stationen auf EINER Probe — der Strom trägt nur den Namen des Laufs (der erste
     // der Gruppe). Beide Sprossen müssen ihre Akte mit dem Preis DIESES Laufs schreiben (richterAkten, wie fahreSitzung ruft), und der
     // Preis-Lauf fährt auch, wenn nur der ZWEITE eine Sprosse trägt (karte2PreisLauf). Vorher ROT: der zweite „kein Strom im Stück
@@ -11016,9 +11135,10 @@ if (require.main === module) {
         } else if (verb === "selbsttest") process.exitCode = await selbsttest(o);
         else if (verb === "fremdlast") process.exitCode = await fremdlastCli(o);
         else if (verb === "richter-welt") process.exitCode = richterWeltCli(o);
+        else if (verb === "kandidaten") kandidatenCli(o);
         else if (verb === "referenz") process.exitCode = await referenzCli(o);
         else {
-            console.log("Verben: run --sha <sha> --geraet radeon|gtx|headless [--nur id,id] [--offen] [--eich] [--trocken] [--bahnen 3] [--port-basis 7700] [--farm <name>] [--welt <port> --welt-baum <pfad> [--welt-solo]] · richter-welt --a <akte> --b <akte> [--preis <akte> [--buch-dir <dir>]] · gruppen --geraet <g> [--nur id,id] · scheiben --sha <sha> --geraet headless [--jobs 12] [--offen|--nur …] · vereine --sha <voll> --geraet headless --farm <name> --teile <dir> [--scheiben <json>] [--beginn <s>] · beruehrt --basis <sha> --kopf <sha> [--json] · buchen --kopf <sha> [--trocken] · liste [--kopf <sha>] · eichtafel --geraet radeon|gtx [--sha a,b] [--schreibe] · behalte --sha <sha> --geraet <g> --bis <ISO> · selbsttest [--ohne 3c] · fremdlast [--sek 60] [--takt 2000] · referenz [--n 5] [--umfeld allein|sitzung]");
+            console.log("Verben: run --sha <sha> --geraet radeon|gtx|headless [--nur id,id] [--offen] [--eich] [--trocken] [--bahnen 3] [--port-basis 7700] [--farm <name>] [--welt <port> --welt-baum <pfad> [--welt-solo]] · richter-welt --a <akte> --b <akte> [--preis <akte> [--buch-dir <dir>]] · kandidaten --kopf <sha> [--geraet gtx] [--welt-dir <dir>] [--tafel-dir <dir>] [--karte <datei>] · gruppen --geraet <g> [--nur id,id] · scheiben --sha <sha> --geraet headless [--jobs 12] [--offen|--nur …] · vereine --sha <voll> --geraet headless --farm <name> --teile <dir> [--scheiben <json>] [--beginn <s>] · beruehrt --basis <sha> --kopf <sha> [--json] · buchen --kopf <sha> [--trocken] · liste [--kopf <sha>] · eichtafel --geraet radeon|gtx [--sha a,b] [--schreibe] · behalte --sha <sha> --geraet <g> --bis <ISO> · selbsttest [--ohne 3c] · fremdlast [--sek 60] [--takt 2000] · referenz [--n 5] [--umfeld allein|sitzung]");
             process.exitCode = 2;
         }
     })().catch((e) => {

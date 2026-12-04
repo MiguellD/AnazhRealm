@@ -205,18 +205,36 @@ const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // DIE ZAHLEN DES GESETZES (Schnitt 3, sprossen[n].gesetz { <Wort des Gesetzes>: <key eines Maßes> | "umfang" }): je abgebildetes Wort
 // nimmt das Urteil die Zahl, die das Gesetz an seiner Stelle nennt (s.gesetz, K.gesetz), nie die der Station — die Station nennt ihre
 // eigene daneben. Das Soll bleibt das der Karte; nennt das Gesetz ein anderes Soll (Richtung oder Zahl), ist das ROT beim Namen
+// EIN BAND AUS ZWEI WÖRTERN (4.12., form#3 `_huelleSprosse`): ein Maß { soll, tol } oder { von, bis } liest das Gesetz als zwei Wörter
+// derselben Zahl — „≥ unten“ und „≤ oben“ (1 ± 0,15 = 0,85 und 1,15); weicht ein Rand ab oder nennen die Wörter zwei Zahlen: beim Namen
+const bandVon = (m) => (istBand(m) ? [m.von, m.bis] : [m.soll - m.tol, m.soll + m.tol]);
+const fast = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+const gesetzZiele = (sp) => {
+    const z = new Map();
+    for (const [wort, key] of Object.entries(sp.gesetz)) z.set(key, [...(z.get(key) || []), wort]);
+    return z;
+};
 function gesetzWerte(sp, s) {
     const werte = { ...(s.werte || {}) }, anders = [], text = [];
     let n = s.n;
-    for (const [wort, key] of Object.entries(sp.gesetz)) {
-        const g = (s.gesetz.masse || []).find((m) => m.wort === wort);
+    for (const [key, woerter] of gesetzZiele(sp)) {
         const m = key === "umfang" ? { soll: sp.umfang.soll, richtung: "≥" } : sp.masse.find((x) => x.key === key);
-        const v = g && typeof g.wert === "number" && Number.isFinite(g.wert) ? g.wert : undefined;
+        const gs = woerter.map((w) => (s.gesetz.masse || []).find((x) => x.wort === w));
+        const vs = gs.map((g) => (g && typeof g.wert === "number" && Number.isFinite(g.wert) ? g.wert : undefined));
+        const v = vs.every((x) => x !== undefined && x === vs[0]) ? vs[0] : vs.length === 1 ? vs[0] : undefined;
         const eigen = key === "umfang" ? s.n : (s.werte || {})[key];
         if (key === "umfang") n = v;
         else werte[key] = v;
-        if (g && (g.richtung !== m.richtung || g.soll !== m.soll)) anders.push(wort + " " + g.richtung + " " + g.soll + " ↔ Station " + m.richtung + " " + m.soll);
-        text.push(wort + " " + zahlText(v) + (eigen !== undefined && eigen !== v ? " (Station " + zahlText(eigen) + ")" : ""));
+        if (woerter.length === 1) {
+            const g = gs[0];
+            if (g && (g.richtung !== m.richtung || g.soll !== m.soll)) anders.push(woerter[0] + " " + g.richtung + " " + g.soll + " ↔ Station " + m.richtung + " " + m.soll);
+        } else {
+            const [lo, hi] = bandVon(m), da = gs.filter(Boolean);
+            const passt = da.length === 2 && da.some((g) => g.richtung === "≥" && fast(g.soll, lo)) && da.some((g) => g.richtung === "≤" && fast(g.soll, hi));
+            if (da.length && !passt) anders.push(woerter.join("/") + " " + da.map((g) => g.richtung + " " + g.soll).join(", ") + " ↔ Station " + sollText(m));
+            if (vs.every((x) => x !== undefined) && v === undefined) anders.push(woerter.join("/") + " nennen zwei Zahlen: " + vs.map(zahlText).join(" ↔ "));
+        }
+        text.push(woerter.join("/") + " " + zahlText(v) + (eigen !== undefined && eigen !== v ? " (Station " + zahlText(eigen) + ")" : ""));
     }
     return { n, werte, anders, text: "Gesetz" + (s.gesetz.wo ? " am Ort " + s.gesetz.wo : "") + ": " + text.join(", ") };
 }
@@ -268,9 +286,12 @@ function urteilDer(id, n, sp) {
 // ROT am Umfang), je Maß der Wert jenseits des Solls (ROT an diesem Maß), das fehlende Maß, die Software-Karte, „Umfang nicht
 // erzeugbar“, „fehlender Leser“, die Sprosse ohne Messung und die geworfene Messung (beide „keine Messung“, also UNGEMESSEN)
 // die Zeile des Gesetzes zu einem Lauf (Mutanten): je abgebildetes Wort die Zahl des Laufs, das Soll der Station
-const gesetzDer = (sp, s) => ({ wo: "Probe", masse: Object.entries(sp.gesetz).map(([wort, key]) => {
+const gesetzDer = (sp, s) => ({ wo: "Probe", masse: [...gesetzZiele(sp)].flatMap(([key, woerter]) => {
     const m = key === "umfang" ? { soll: sp.umfang.soll, richtung: "≥" } : sp.masse.find((x) => x.key === key);
-    return { wort, wert: key === "umfang" ? s.n : s.werte[key], richtung: m.richtung, soll: m.soll };
+    const wert = key === "umfang" ? s.n : s.werte[key];
+    if (woerter.length === 1) return [{ wort: woerter[0], wert, richtung: m.richtung, soll: m.soll }];
+    const [lo, hi] = bandVon(m);
+    return [{ wort: woerter[0], wert, richtung: "≥", soll: lo }, { wort: woerter[1], wert, richtung: "≤", soll: hi }];
 }) });
 function probenDer(id, n, sp, eigene) {
     const j = (s, ad) => ({ leiter: id, adapter: ad || KARTE_PROBE, sprossen: { [n]: s } });
@@ -290,9 +311,10 @@ function probenDer(id, n, sp, eigene) {
         if (sp.gesetz) {
             const [wort, key] = Object.entries(sp.gesetz)[0];
             const m = key === "umfang" ? { soll: sp.umfang.soll, richtung: "≥", wort: "Umfang" } : sp.masse.find((x) => x.key === key);
-            const mit = (f) => ({ ...voll, gesetz: { ...voll.gesetz, masse: voll.gesetz.masse.map((x) => (x.wort === wort ? f(x) : x)) } });
+            const dessen = new Set(gesetzZiele(sp).get(key));
+            const mit = (f, alle) => ({ ...voll, gesetz: { ...voll.gesetz, masse: voll.gesetz.masse.map((x) => ((alle ? dessen.has(x.wort) : x.wort === wort) ? f(x) : x)) } });
             p.push({ name: "das Gesetz schweigt (keine Zeile) — UNGEMESSEN", j: j({ ...voll0 }), gruen: false, zahl: /keine Messung der Sprosse$/ });
-            p.push({ name: "die Station im Soll, das Gesetz " + wort + " jenseits — ROT am Gesetz", j: j(mit((x) => ({ ...x, wert: key === "umfang" ? 0 : jenseits(m) }))), gruen: false, zahl: key === "umfang" ? /ROT an Umfang 0 / : new RegExp("ROT an " + esc(m.wort) + " ") });
+            p.push({ name: "die Station im Soll, das Gesetz " + wort + " jenseits — ROT am Gesetz", j: j(mit((x) => ({ ...x, wert: key === "umfang" ? 0 : jenseits(m) }), true)), gruen: false, zahl: key === "umfang" ? /ROT an Umfang 0 / : new RegExp("ROT an " + esc(m.wort) + " ") });
             p.push({ name: "das Gesetz nennt ein anderes Soll für " + wort, j: j(mit((x) => ({ ...x, soll: x.soll + 1 }))), gruen: false, zahl: /ROT an Soll des Gesetzes ≠ Soll der Station: / });
         }
         p.push({ name: "swiftshader", j: j(voll, "[linse-gpu] google/swiftshader"), gruen: false, zahl: /ROT an der Adapter / });
@@ -300,6 +322,10 @@ function probenDer(id, n, sp, eigene) {
     }
     p.push({ name: "Umfang nicht erzeugbar", j: j({ art: "nicht", n: 1, fehlt: "Probe" }), gruen: false, zahl: /Umfang nicht erzeugbar: Probe/ });
     p.push({ name: "fehlender Leser", j: j({ art: "leser", fehlt: "Probe", wo: "stamm/probe.js:1" }), gruen: false, zahl: /fehlender Leser: Probe \(stamm\/probe\.js:1\)/ });
+    if (sp.gesetzFehlt && !sp.auge) {
+        const w = Object.values(sp.gesetzFehlt).join(", ");
+        p.push({ name: "das Gesetz spricht, ihm fehlt " + w + " — ROT beim Namen", j: j({ art: "leser", n: sp.umfang ? sp.umfang.soll : 1, fehlt: "Gesetz-Wort fehlt: " + w, wo: sp.wo }), gruen: false, zahl: new RegExp("fehlender Leser: Gesetz-Wort fehlt: " + esc(w) + " \\(" + esc(sp.wo) + "\\)") }); // prettier-ignore
+    }
     p.push({ name: "die Sprosse fehlt im Lauf (UNGEMESSEN)", j: { leiter: id, adapter: KARTE_PROBE, sprossen: {} }, gruen: false, zahl: /keine Messung der Sprosse$/ });
     p.push({ name: "die Messung der Sprosse warf (UNGEMESSEN)", j: j({ art: "fehler", text: "Probe" }), gruen: false, zahl: /keine Messung der Sprosse$/ });
     p.push({ name: "das JSON einer fremden Leiter", j: { leiter: id + "-fremd", adapter: KARTE_PROBE, sprossen: { [n]: { art: "zahl", n: 1e9, werte: {} } } }, gruen: false, zahl: /keine Messung der Sprosse$/ });
@@ -312,6 +338,21 @@ function pruefeSprosse(wo, sp) {
     if (sp.gesetzOhne != null && !(typeof sp.gesetzOhne === "string" && /^Gesetz-Wort ohne Richter-Maß: .{8,}/.test(sp.gesetzOhne)))
         throw new Error(wo + ": gesetzOhne ist der Satz „Gesetz-Wort ohne Richter-Maß: …“");
     if (sp.gesetzOhne != null && sp.gesetz != null) throw new Error(wo + ": gesetz und gesetzOhne zugleich");
+    // DAS FEHLENDE MASS-WORT DES GESETZES (Koordinator 4.12. 11:45: „wo Gesetz und Richter verschiedene Wörter haben, nennst du je
+    // Station das fehlende Maß-Wort fürs Gesetz, statt die Station umzubiegen“): { <key eines Maßes> | "auge": <Wort fürs Gesetz> } —
+    // die Station liest die Zeile ihres Gesetzes (K.gesetz) und nennt, welches Wort ihm fehlt, damit es den Richter trägt
+    if (sp.gesetzFehlt != null) {
+        const e = typeof sp.gesetzFehlt === "object" ? Object.entries(sp.gesetzFehlt) : [];
+        if (!e.length) throw new Error(wo + ": gesetzFehlt ist { <key> | \"auge\": <Wort fürs Gesetz> }");
+        if (sp.gesetzOhne != null) throw new Error(wo + ": gesetzFehlt und gesetzOhne zugleich");
+        for (const [k, w] of e) {
+            if (!/^[a-z][a-z0-9_]*$/.test(String(w))) throw new Error(wo + ": gesetzFehlt " + k + " → „" + w + "“ ist kein Wort des Gesetzes (klein, a–z 0–9 _)");
+            if (sp.auge ? k !== "auge" : !(sp.masse || []).some((m) => m.key === k)) throw new Error(wo + ": gesetzFehlt " + k + " — kein Maß der Sprosse" + (sp.auge ? " (ein Augen-Richter nennt „auge“)" : ""));
+            if (sp.gesetz && Object.values(sp.gesetz).includes(k)) throw new Error(wo + ": gesetzFehlt " + k + " — das Gesetz bildet es schon ab (gesetz)");
+        }
+        // ohne das Wort misst niemand den Richter: die Zahl-Sprosse urteilt „fehlender Leser“ an der Zeile des Gesetzes
+        if (!sp.auge && sp.erwartet !== "leser") throw new Error(wo + ": gesetzFehlt an einer Zahl-Sprosse erwartet „leser“ (wo = die Zeile des Gesetzes)");
+    }
     if (sp.auge) {
         if (sp.gesetz != null) throw new Error(wo + ": ein Augen-Richter liest keine Zeile des Gesetzes (gesetz)");
         if (!sp.auge.pose || !sp.auge.vorbild) throw new Error(wo + ": auge trägt pose und vorbild");
@@ -338,11 +379,13 @@ function pruefeSprosse(wo, sp) {
     if (sp.gesetz != null) {
         const ziele = Object.values(sp.gesetz);
         if (typeof sp.gesetz !== "object" || !ziele.length) throw new Error(wo + ": gesetz ist { <Wort des Gesetzes>: <key> | \"umfang\" }");
-        if (new Set(ziele).size !== ziele.length) throw new Error(wo + ": gesetz bildet zwei Wörter auf dasselbe Ziel ab");
-        for (const [w, k] of Object.entries(sp.gesetz)) {
-            const m = k === "umfang" ? sp.umfang : sp.masse.find((x) => x.key === k);
+        for (const [k, woerter] of gesetzZiele(sp)) {
+            const w = woerter.join("/"), m = k === "umfang" ? sp.umfang : sp.masse.find((x) => x.key === k);
             if (!m) throw new Error(wo + ": gesetz " + w + " → " + k + " — kein solches Maß" + (k === "umfang" ? " (die Sprosse trägt keinen Umfang)" : ""));
-            if (k !== "umfang" && !["≤", "≥"].includes(m.richtung)) throw new Error(wo + ": gesetz " + w + " → " + k + " — das Gesetz nennt ≤ | ≥, das Maß " + sollText(m));
+            const band = k !== "umfang" && (istBand(m) || istTol(m));
+            // ein Maß ≤ | ≥ (und der Umfang) liest EIN Wort, ein Band zwei (≥ unten, ≤ oben)
+            if (woerter.length !== (band ? 2 : 1)) throw new Error(wo + ": gesetz bildet " + woerter.length + " Wörter auf " + k + " ab (" + (band ? "ein Band liest zwei: ≥ unten, ≤ oben" : "ein Maß ≤ | ≥ liest eines") + ")");
+            if (k !== "umfang" && !band && !["≤", "≥"].includes(m.richtung)) throw new Error(wo + ": gesetz " + w + " → " + k + " — das Gesetz nennt ≤ | ≥, das Maß " + sollText(m));
         }
     }
     if (sp.erwartet === "nicht" && !(typeof sp.fehlt === "string" && sp.fehlt.length >= 4)) throw new Error(wo + ": erwartet nicht nennt, was fehlt");
@@ -450,8 +493,11 @@ function leiter(id, def) {
     for (const k of [...Object.keys(sprossen), ...Object.keys(bestehend), ...Object.keys(unklar)])
         if (!L.sprossen.some((s) => String(s.nr) === k)) throw new Error(id + ": die Sprosse " + k + " steht nicht in der Karte");
     const nrn = L.sprossen.map((s) => s.nr).filter((n) => sprossen[n]);
-    const SPEC = { leiter: id, sprossen: Object.fromEntries(nrn.map((n) => [n, sprossen[n].auge ? { auge: sprossen[n].auge } : { umfang: sprossen[n].umfang || null, masse: sprossen[n].masse }])) };
-    const mitGesetz = nrn.some((n) => sprossen[n].gesetz);
+    // gesetzFehlt (und die Zeile des Gesetzes, wo) steht in der Spec der Probe nur, wo eine Sprosse es trägt: der Abdruck der übrigen
+    // Leitern bleibt (R6)
+    const fehltSpec = (sp) => (sp.gesetzFehlt ? { gesetzFehlt: sp.gesetzFehlt, ...(sp.wo ? { wo: sp.wo } : {}) } : {});
+    const SPEC = { leiter: id, sprossen: Object.fromEntries(nrn.map((n) => [n, sprossen[n].auge ? { auge: sprossen[n].auge, ...fehltSpec(sprossen[n]) } : { umfang: sprossen[n].umfang || null, masse: sprossen[n].masse, ...fehltSpec(sprossen[n]) }])) }; // prettier-ignore
+    const mitGesetz = nrn.some((n) => sprossen[n].gesetz || sprossen[n].gesetzFehlt);
     const probe = { ...probeBefehl(rumpf(def.messe, mitGesetz), sek, { K: k2Werkzeug, ...(mitGesetz ? { GESETZ: k2Gesetz } : {}), SPEC: JSON.stringify(SPEC), ...seite }), ...(def.mutiert ? { mutiert: true } : {}) }; // prettier-ignore
     leitern.push({ id, def, nrn });
     // DIE TAFEL-ZEILE (der Vertrag aller k2-Register, punkte.cjs k2TafelZeile): ein Augen-Richter, dessen Umfang die Welt nicht trägt,
@@ -462,7 +508,7 @@ function leiter(id, def) {
             ? AUGE.tafel(id, n, false) // die Klasse am Wortlaut (auge-klasse.cjs): dieses Gerüst trägt kein Soll — PANEL, KORPUS oder „ZAHL ohne Soll“ beim Namen
             : { richter: "gleich" };
     };
-    return nrn.map((n) => Object.defineProperty({
+    return nrn.map((n) => Object.defineProperty(Object.defineProperty({
         kriterium: "karte2." + id,
         karte2: true,
         staffel: n,
@@ -476,7 +522,7 @@ function leiter(id, def) {
         proben: probenDer(id, n, sprossen[n], (def.proben || {})[n]),
         pfad: ["scripts/werkbank.cjs", "scripts/lib/welt-boot.cjs", ...def.pfad],
         quelle: "KARTE2 " + id + " S" + n + " = " + L.sprossen.find((s) => s.nr === n).richter,
-    }, "tafel", { enumerable: false, value: tafel(n) }));
+    }, "tafel", { enumerable: false, value: tafel(n) }), "gesetzWoerter", { enumerable: false, value: sprossen[n].gesetz ? Object.keys(sprossen[n].gesetz) : null }));
 }
 const F = { leiter, KAPITEL, LEITER };
 

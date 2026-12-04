@@ -870,7 +870,16 @@ module.exports = (F) => [
                     taeter: w.physik < 20 ? w.physik + " Fahrten je Rezept über 20 Saaten (gleicher Boden, gleicher Hang)" : w.flattert > 0 ? w.flattert + " Welt-Fahrten heben ohne Kuppe ab (vehicle-core.js fahrStand: das Rad verliert den Griff vor dem Federweg)" : !(w.rinne > 0) ? "kein weicher Boden auf der Spirale der Saaten (" + w.stoffe + " Böden)" : !(w.sicht >= 1) ? (sp && sp.zellen ? "die Spur von 10 Durchfahrten bleibt unsichtbar (gemalt " + pz(w.sicht) + ", " + sp.tritte + " Tritte je Zelle, der Pfad ab 27,7 — stamm/koerper-fahrt.js _fahrRad → stamm/siedlung-wege.js _tritt, TRITT.rad)" : "kein weicher Ort für die Spur (" + ((sp && sp.grund) || "SPUR_SICHT warf") + ")") : null,
                 });
             });
-            await K.schritt(3, async () => K.nicht(3, { n: da().medien.wasser, fehlt: "Wasser: kein Floß, Boot oder Segler steht in der Welt" }));
+            // S3 LIEST DAS GESETZ (die Naht, 4.12.): der Umfang aus seiner Zeile; die Maße des Richters (Wende, Höhe am Wind,
+            // Rollperiode) nennt es nicht — die Station nennt die fehlenden Wörter (SPEC gesetzFehlt), schweigt es, bleibt S3 UNGEMESSEN
+            await K.schritt(3, async () => {
+                const sp = H.seite.SPEC.sprossen[3], g = await K.gesetz(3, Math.max(2000, Math.floor((H.rest() - 3) * 1000)));
+                const soll = (m) => (m.von != null ? m.von + "–" + m.bis : m.tol != null ? m.soll + " ±" + m.tol : m.richtung + " " + m.soll);
+                const fehlt = Object.entries(sp.gesetzFehlt).map(([k, w]) => w + " (" + sp.masse.find((m) => m.key === k).wort + " " + soll(sp.masse.find((m) => m.key === k)) + ")");
+                const n = (g.masse.find((m) => m.wort === "wasserfahrzeuge") || {}).wert;
+                return K.leser(3, { n: typeof n === "number" ? n : 0, wo: sp.wo,
+                    fehlt: "Gesetz-Wort fehlt: " + fehlt.join(", ") + " — das Gesetz nennt " + g.masse.map((m) => m.wort + " " + m.wert).join(", ") + " (Zensus Wasser " + (z ? z.medien.wasser : "—") + ")" }); // prettier-ignore
+            });
             await K.schritt(4, async () => K.nicht(4, { n: (da().medien.schiene > 0 ? 1 : 0) + (da().medien.luft > 0 ? 1 : 0), fehlt: "Schiene und Luft: Schienen-Werke " + da().medien.schiene + " · Luft-Werke " + da().medien.luft }));
             await K.schritt(5, async () => K.nicht(5, { n: da().medien.tief, fehlt: "Tiefsee, Verformung, Untergang: kein Tauch-Werk, kein Wagen verformt sich" }));
             await K.schritt(6, async () => K.nicht(6, { n: da().medien.raum, fehlt: "Raum, Orbit, Mond: kein Raum-Werk steht in der Welt" }));
@@ -928,11 +937,14 @@ module.exports = (F) => [
                     { key: "hoehe", wort: "Höhe gegen den Wind in m", soll: 0, richtung: ">" },
                     { key: "rollQ", wort: "Rollperiode ÷ Formel", soll: 1, tol: 0.15 },
                 ],
-                erwartet: "nicht",
-                fehlt: "kein Wasserfahrzeug in der Welt",
-                // Schnitt 3 (Koordinator 4.12. 10:45): das Gesetz (stamm/wasser-hydro.js:1465, stamm/koerper-frei.js:1194) nennt sich, doch
-                // keines seiner Wörter ist ein Maß des Richters — keine Abbildung, die Station bleibt „nicht“
-                gesetzOhne: "Gesetz-Wort ohne Richter-Maß: das Gesetz nennt wasserfahrzeuge, luft_unter_kiel_m, boote_trocken — der Richter verlangt Wende 80–100°, Höhe gegen den Wind > 0, Rollperiode ± 15 %",
+                // DIE NAHT (Koordinator 4.12. 11:45): die Station liest die Zeile des Gesetzes (stamm/wasser-hydro.js:1465 am Anleger,
+                // stamm/koerper-frei.js:1194 am Floß): der Umfang ist seine Zahl der Wasserfahrzeuge (bis hier „kein Floß, Boot oder
+                // Segler“, während das Gesetz 2 nannte). Seine Wörter (Luft unter dem Kiel, Boote trocken, Tiefgang ÷ Archimedes) sind
+                // kein Maß des Richters — die Station nennt die Wörter, die ihm fehlen, und urteilt „fehlender Leser“ an seiner Zeile
+                erwartet: "leser",
+                fehlt: "Gesetz-Wort fehlt: wende_grad, hoehe_am_wind_m, rollperiode_q",
+                wo: "stamm/wasser-hydro.js:1465",
+                gesetzFehlt: { wende: "wende_grad", hoehe: "hoehe_am_wind_m", rollQ: "rollperiode_q" },
             },
             4: {
                 umfang: { soll: 2, wort: "Medien Schiene und Luft" },
@@ -1031,7 +1043,6 @@ module.exports = (F) => [
                 return z;
             };
             await K.schritt(2, async () => K.nicht(2, { n: da().rezepte.length, fehlt: "50 Baupläne an Land: der Fahrzeug-Kern trägt " + da().rezepte.length + " Rezepte (" + da().rezepte.map((x) => x.k).join(", ") + ")" }));
-            await K.schritt(3, async () => K.nicht(3, { n: da().medien.wasser + da().medien.luft, fehlt: "Rumpf, Segel, Flügel aus Teilen: kein Floß und kein Gleiter steht in der Welt" }));
             await K.schritt(5, async () => K.nicht(5, { n: da().kulturen, fehlt: "10³ Kultur-Saaten: der Kern trägt " + da().kulturen + " Kulturen (eingefrorene Marken-Vektoren)" }));
             await K.schritt(6, async () => K.nicht(6, { n: 0, fehlt: "Technik-Evolution über 500 Jahre: die Epochen sind eine feste Tafel (" + da().epochen.join(" · ") + "), keine Auslese durch Gebrauch" }));
             await K.schritt(4, async () => {
@@ -1070,6 +1081,23 @@ module.exports = (F) => [
                         : null,
                 });
             });
+            // S3 LIEST DAS GESETZ (die Naht, Koordinator 4.12. 11:57; welt 055e3269 `_huelleSprosse`, stamm/koerper-frei.js): das Floß am
+            // Anleger und der Gleiter am Startplatz nennen ihre Grenze ÷ Formel selbst — die Station liest die Zeile, zuletzt, am Messort
+            // stadt-voll (12:20: Floß am Anleger dorf:<key>, Gleiter am Startplatz über dem Ort; S1, S2, S4 bleiben an der Wiese), und
+            // wartet, bis beide Werke gesprochen haben (die Zeile des ersten nennt 1 Werk); schweigt das Gesetz, bleibt S3 UNGEMESSEN
+            // beim Namen. Die Zahlen nimmt das Urteil aus dem Gesetz (sprossen[3].gesetz)
+            await K.schritt(3, async () => {
+                await K.messort("stadt-voll");
+                const ms = () => Math.max(2000, Math.floor((H.rest() - 3) * 1000));
+                const werke = (g) => (g.masse.find((m) => m.wort === "werke_mit_huelle") || {}).wert;
+                let g = await K.gesetz(3, ms());
+                while (!(werke(g) >= 2) && H.rest() > 6) {
+                    await K.welt("await new Promise((f) => setTimeout(f, 2000)); return 1;", 15000);
+                    g = await K.gesetz(3, 2000);
+                }
+                const z0 = z ? z.medien.wasser + z.medien.luft : null;
+                return K.zahl(3, { n: werke(g), werte: {}, beleg: "Zensus Wasser + Luft " + z0 + " · " + g.masse.map((m) => m.wort + " " + m.wert).join(", ") });
+            });
         },
         seite: { ZENSUS: zensusFahr, FORM: formTempo, KIPP: kippForm, SAETZE: saetzeFahr },
         sprossen: {
@@ -1094,8 +1122,9 @@ module.exports = (F) => [
                     { key: "flossQ", wort: "Floß: Grenze sinkt ↔ schwimmt ÷ Formel", soll: 1, tol: 0.15 },
                     { key: "gleiterQ", wort: "Gleiter: Grenze fällt ↔ fliegt ÷ Formel", soll: 1, tol: 0.15 },
                 ],
-                erwartet: "nicht",
-                fehlt: "kein Floß und kein Gleiter aus Teilen",
+                // DIE NAHT (4.12.): das Gesetz (`_huelleSprosse`) nennt den Umfang und je Werk sein Band als zwei Wörter (unten ≥ 0,85,
+                // oben ≤ 1,15 = 1 ± 0,15); seine Gleitzahl (3,23–4,37) ist kein Maß des Richters — sie urteilt nur am Gesetz selbst
+                gesetz: { werke_mit_huelle: "umfang", flossQ_unten: "flossQ", flossQ_oben: "flossQ", gleiterQ_unten: "gleiterQ", gleiterQ_oben: "gleiterQ" },
             },
             4: {
                 umfang: { soll: 100, wort: "Sätze → Fahrzeug" },
@@ -1196,13 +1225,19 @@ module.exports = (F) => [
                     await K.welt("return await (" + H.seite.REIHE + ")(r, T, " + JSON.stringify({ weg: true }) + ");");
                 }
             });
+            // S1 LIEST DAS GESETZ (die Naht, 4.12.): die Gattungen der Straße sind seine Zahl der Vorbilder (stamm/siedlung-verkehr.js:507),
+            // nicht die Fahrzeug-Typen des Zensus; der Richter bleibt das Auge — imBand (die Maße im Band des Vorbilds) ist ein
+            // Stellvertreter, kein Erkennen (Koordinator 10:58), das Wort, das dem Gesetz fehlt, steht im Maß des Bilds (SPEC gesetzFehlt)
             await K.schritt(1, async () => {
-                const w = da();
-                const n = w.fahrzeugTypen.length;
-                if (n < 5) return K.nicht(1, { n, fehlt: "5 Gattungen: die Welt trägt " + n + " Fahrzeug-Typen (" + w.fahrzeugTypen.join(", ") + ")" });
+                const w = da(), sp = H.seite.SPEC.sprossen[1];
+                const g = await K.gesetz(1, Math.max(2000, Math.floor((H.rest() - 30) * 1000)));
+                const vb = (g.masse.find((m) => m.wort === "vorbilder") || {}).wert;
+                const gText = "Gesetz" + (g.wo ? " am Ort " + g.wo : "") + ": " + g.masse.map((m) => m.wort + " " + m.wert + " (" + m.richtung + " " + m.soll + ")").join(", ") +
+                    " · Gesetz-Wort fehlt: " + Object.values(sp.gesetzFehlt).join(", ") + " (imBand ist kein Erkennen)"; // prettier-ignore
+                if (!(vb >= 5)) return K.nicht(1, { n: typeof vb === "number" ? vb : 0, fehlt: "5 Gattungen: das Gesetz nennt " + vb + " Vorbilder auf der Straße (Zensus " + w.fahrzeugTypen.length + " Fahrzeug-Typen) · " + gText });
                 if (!w.posen.strasse) throw new Error("kein Wagen am Messort");
                 const b = await K.bild(1, w.posen.strasse);
-                K.auge(1, { bild: b.datei, pose: "stadt-voll: 12 m vor dem nächsten Wagen der Stadt, 2 m über Grund", mass: n + " Fahrzeug-Typen, " + w.wagen + " Wagen" });
+                K.auge(1, { bild: b.datei, pose: "stadt-voll: 12 m vor dem nächsten Wagen der Stadt, 2 m über Grund", mass: vb + " Vorbilder (Gesetz), " + w.fahrzeugTypen.length + " Fahrzeug-Typen, " + w.wagen + " Wagen · " + gText });
             });
         },
         seite: { ZENSUS: zensusFahr, REIHE: epochenReihe },
@@ -1211,9 +1246,10 @@ module.exports = (F) => [
                 auge: { pose: "Messort stadt-voll: 12 m vor dem nächsten Wagen der Stadt in Richtung des Spielers, 2 m über Grund, Blick auf den Wagen", vorbild: "Fotos realer Straßen mit Wagen fünf Gattungen (Kleinwagen, Limousine, SUV, Lieferwagen, Sportwagen): ≥ 90 % als Gattung erkannt" },
                 erwartet: "nicht",
                 fehlt: "5 Gattungen: die Welt trägt weniger Fahrzeug-Typen",
-                // Schnitt 3: das Gesetz (stamm/siedlung-verkehr.js:507) nennt imBand ≥ 0,9 und vorbilder ≥ 5 — ein geometrischer Stellvertreter
-                // ist kein Erkennen (Koordinator 4.12. 10:58: „imBand gilt NICHT als erkannt“), der Richter bleibt das Auge
-                gesetzOhne: "Gesetz-Wort ohne Richter-Maß: das Gesetz nennt imBand (Maße der Gattung im Band ihres Vorbilds) und vorbilder — der Richter verlangt ≥ 90 % als Gattung erkannt",
+                // DIE NAHT (4.12.): das Gesetz (stamm/siedlung-verkehr.js:507) nennt imBand ≥ 0,9 und vorbilder ≥ 5 — vorbilder trägt den
+                // Umfang (die Gattungen der Straße), imBand ist ein geometrischer Stellvertreter, kein Erkennen (Koordinator 4.12. 10:58:
+                // „imBand gilt NICHT als erkannt“); der Richter bleibt das Auge, dem Gesetz fehlt das Wort des Erkennens
+                gesetzFehlt: { auge: "erkannt_anteil" },
             },
             2: {
                 auge: { pose: "Messort stadt-voll: 2 m hinter dem Spieler, 2,2 m hoch, Blick auf die Reihe der sechs Epochen 12 m vor ihm (5,5 m Abstand)", vorbild: "Museumsfotos je Epoche: Schleife, Ochsenkarren, Kutsche, Motorwagen, Limousine, Zukunftsstudie (Silhouette IoU ≥ 0,7, Epoche ± 1 Jh.)" },
