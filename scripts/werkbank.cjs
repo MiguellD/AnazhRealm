@@ -4494,19 +4494,33 @@ const tuerEinreihen = (reihe, akt) => {
 };
 // EIN BUCH DES STAMMS (heiss-tausch-2): es tauscht heiß (`stammTausch`), nie lädt seine Landung die Seite neu
 const STAMM_BUCH = /^stamm\/[\w-]+\.js$/;
+// DIE BÜCHER, DIE NUR KALT TAUSCHEN (OMEN D 4.12.: der Probe-Tausch von stamm/dirigent-kern.js brach im Akt mit „die Naht selbst
+// lädt kalt“ — D spielte per eval ein): gelesen aus der EINEN Regel der Naht (`stammTausch` in stamm/studio-bruecke.js am Stand `ref`:
+// `datei === "<buch>"`), nie eine zweite Liste. Die Folge lädt ihre Landung neu statt sie zu tauschen; `tausch` und `probe` sagen es
+// VOR der Tür in einer Zeile und nennen den kalten Weg
+function kaltBuecher(ref = "HEAD") {
+    const q = gitRuf("show", `${ref}:stamm/studio-bruecke.js`).stdout;
+    const a = q.indexOf("async stammTausch(");
+    const kopf = a < 0 ? "" : q.slice(a, q.indexOf("throw bruch(", a));
+    return [...kopf.matchAll(/datei === "([\w/.-]+\.js)"/g)].map((m) => m[1]);
+}
+const KALT_WEG = "der kalte Weg: schiebe den Kopf auf welt — die Folge lädt die Seite neu — oder probiere an deiner eigenen Welt (`werkbank.cjs start --port <frei>`, `reload`)"; // prettier-ignore
+// die Absage ist eine Zeile und Exit 1, nie ein ABSTURZ mit Stapel: die Welt blieb unberührt
+const kaltNein = (text) => (console.error("KALT " + text), process.exit(1));
 // DIE BÜCHER DER WURZEL (heiss-tausch-2 k4): was index.html als Skript der Wurzel lädt und kein Kern des Manifests ist (welt-licht.js)
 const wurzelBuecher = (html, manifest) =>
     [...String(html).matchAll(/src="([\w-]+\.js)[?"]/g)].map((m) => m[1]).filter((d) => !manifest.some((c) => c.scripts.includes(d)));
 // DER FADEN DES GESETZES (heiss-tausch-2 Scheibe D): die Datei, aus der Voxel-, Neben-, Planet- und Gau-Faden entstehen (stamm
 // `FADEN_QUELLE.faden`, gelesen am Stand der Landung) — sie tauscht heiß (`stammTausch` → `_fadenTausch`), nie lädt sie die Seite neu
 const fadenBuch = (quelle) => [...String(quelle).matchAll(/FADEN_QUELLE = Object\.freeze\(\{\s*faden: "([\w-]+\.js)"/g)].map((m) => m[1]);
-function folgePlan(dateien, manifest, wurzel = []) {
+function folgePlan(dateien, manifest, wurzel = [], kalt = []) {
     const kerne = [];
     const laden = [];
     const stamm = [];
     for (const d of dateien) {
         const z = manifest.find((c) => c.scripts.includes(d));
         if (z) kerne.includes(z.id) || kerne.push(z.id);
+        else if (kalt.includes(d)) laden.push(d); // die Naht des Tauschs selbst: die Seite lädt neu (`kaltBuecher`)
         else if (STAMM_BUCH.test(d) || wurzel.includes(d)) stamm.push(d);
         else if (!FOLGE_OHNE_WELT.test(d)) laden.push(d);
     }
@@ -4815,7 +4829,7 @@ async function folgeSchritt(lebt, von) {
     // Seiten des Vergleichs sind frisch geladen und zur Ruhe gekommen; ein heißer Tausch vergleicht die laufende Welt mit sich selbst
     const manifestZiel = JSON.parse(gitText("show", `${ziel}:cores.manifest.json`));
     const faeden = fadenBuch(gitText("show", `${ziel}:stamm/gelaende-chunks.js`));
-    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(gitText("show", `${ziel}:index.html`), manifestZiel), ...faeden]); // prettier-ignore
+    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(gitText("show", `${ziel}:index.html`), manifestZiel), ...faeden], kaltBuecher(ziel)); // prettier-ignore
     const beruehrt = plan.kerne.length || plan.laden.length || plan.stamm.length;
     const stand = () => folgeStand(lebt);
     const vor = !beruehrt ? null : plan.laden.length ? await rufe("/reload").then(() => folgeRuhe(stand), folgeOhneStand) : await stand().catch(folgeOhneStand);
@@ -5021,6 +5035,13 @@ async function folgeBefehl() {
         {
             const p = folgePlan(["voxel-worker.js", "stamm/dienst.js"], M, faden);
             if (p.laden.length || p.stamm.join() !== "voxel-worker.js,stamm/dienst.js") f.push(`folgePlan(voxel-worker.js) = laden [${p.laden.join()}] stamm [${p.stamm.join()}], Soll laden [] stamm [voxel-worker.js,stamm/dienst.js]`); // prettier-ignore
+        }
+        // DIE NAHT LÄDT KALT: ihr Name kommt aus `stammTausch` des Stamms (nie eine Liste der Werkbank), die Folge lädt ihre Landung neu
+        {
+            const kalt = kaltBuecher();
+            if (kalt.join() !== "stamm/dirigent-kern.js") f.push(`kaltBuecher = [${kalt.join()}], Soll [stamm/dirigent-kern.js] (stammTausch in stamm/studio-bruecke.js)`); // prettier-ignore
+            const p = folgePlan(["stamm/dirigent-kern.js", "stamm/dienst.js"], M, [], kalt);
+            if (p.laden.join() !== "stamm/dirigent-kern.js" || p.stamm.join() !== "stamm/dienst.js") f.push(`folgePlan(dirigent-kern) = laden [${p.laden.join()}] stamm [${p.stamm.join()}], Soll laden [stamm/dirigent-kern.js] stamm [stamm/dienst.js]`); // prettier-ignore
         }
         // DIE PROBE DER LANDUNG in einem Wegwerf-Klon: Vorlauf (keine Probe) · sauberer Dreiweg · echter Konflikt beim Pfad ·
         // gelöscht ↔ geändert · ein Wurf von git ist ein Werkzeug-Fehler, nie ein Konflikt
@@ -5955,6 +5976,7 @@ hauptLauf(async () => {
         // ein Buch der Wurzel (kein Kern des Manifests) prüft die Seite selbst an ihren Skripten (stammTausch)
         const buch = !zeile && (STAMM_BUCH.test(wb) || /^[\w-]+\.js$/.test(wb)) ? wb : null;
         if (!zeile && !buch) throw new Error(`tausch: „${w}" ist weder ein Kern des Manifests (cores.manifest.json) noch ein Buch des Stamms`);
+        if (buch && kaltBuecher().includes(buch)) kaltNein(`tausch: ${buch} tauscht nur kalt (die Naht des Tauschs selbst, stamm/studio-bruecke.js stammTausch) — keine Tür genommen; ${KALT_WEG}`); // prettier-ignore
         // DER TAUSCH TRÄGT NUR DEN KOPF DER WELT (koordinator 4.12.: WIP im Baum der Meister-Welt hielt die Folge viermal an einem Tag):
         // eine Datei dieses Baums, die vom Kopf der Welt abweicht, geht als PROBE in die Welt (Inhalt im Akt, der Kopf kommt zurück)
         const weltKopf = (await rufe("/akt").catch(() => ({}))).welt || "HEAD";
@@ -6002,6 +6024,8 @@ hauptLauf(async () => {
         const k = argv.indexOf("--");
         const dateien = (k < 0 ? argv.slice(1) : argv.slice(1, k)).filter((x) => !x.startsWith("--") && fs.existsSync(path.join(root, x))).map((x) => x.replace(/\\/g, "/")); // prettier-ignore
         if (!dateien.length) throw new Error("probe: keine Datei dieses Baums genannt — `probe stamm/<buch>.js -- eval \"return …\"`");
+        const kaltHier = dateien.filter((d) => kaltBuecher().includes(d));
+        if (kaltHier.length) kaltNein(`probe: ${kaltHier.join(", ")} tauscht nur kalt (die Naht des Tauschs selbst, stamm/studio-bruecke.js stammTausch) — keine Tür genommen; ${KALT_WEG}`); // prettier-ignore
         const hinten = k < 0 ? [] : argv.slice(k + 1);
         const pos = hinten.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
         const innen = { eval: () => ({ weg: "/eval", last: { code: pos[0] } }), bild: () => ({ weg: "/bild", last: bildLast(pos) }), schirm: () => ({ weg: "/schirm", last: { regler: opt("--regler"), datei: opt("--datei") } }), karte: () => null }; // prettier-ignore

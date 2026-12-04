@@ -247,8 +247,6 @@ hauptLauf(async () => {
                 const c = flussDeckungL(sx, sz, pf ? Math.max(pf.ht, pf.hr) : 0, fl);
                 if (c > 0 && fl.spiegel === fl.spiegel) expY += (fl.spiegel - expY) * c;
             }
-            // das Dach des Walds jenseits des Karten-Horizonts (B5): die Höhe, die der Fern-Faden je Punkt rechnete, über die Rampe
-            if (!nassHier) expY += fr.dach[gIdx] * Math.min(1, Math.max(0, (rad - (r.constructor.SCATTER.outerM - r.constructor.KARTEN_HORIZONT_SAUM_M)) / r.constructor.KARTEN_HORIZONT_SAUM_M));
             if (row === 0) expY -= F.saumDrop;
             // Im Gebauten taucht der Ring nicht mehr: er trägt dort das volle Gesetz und verwirft sein Fragment (die
             // Masken-Karte, Band 9).

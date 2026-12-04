@@ -2766,6 +2766,8 @@ class AnazhRealm_siedlung_bewohner {
         let geburten = 0;
         let wege = 0;
         let ankuenfte = 0;
+        let gelesen = 0; // die Pläne dieses Takts (unten: mindestens einer, dann bis zur Frist `bis`)
+        const bis = performance.now() + this._fristRest("bewohner");
         const auge = this._lodAuge() || p; // das Auge der Stufen: Feld, Nah-Wahl, Stufe und Takt der Leiber messen von ihm
         const da = this._daseinAuge();
         // DER SPIELER IST EIN LEIB (mensch.K5, „Ausweichen ohne Berührung"): sein Lauf dieses Takts (`_spielerLageAlt`, der
@@ -2801,7 +2803,7 @@ class AnazhRealm_siedlung_bewohner {
                 if (q && q.cellKey === S.key) continue; // die Häuser wachsen noch
                 if (!S.listeWerk && !this._bewohnerHuellenDa(S)) continue; // die Häuser stehen erst mit ihrer Hülle
                 // das Werk beginnt hier, es rechnet im Takt-Planer (`_bewohnerWerkTakt`); bis es steht, lebt die Siedlung nicht
-                if (!S.listeWerk) S.listeWerk = this._bewohnerListe(S);
+                if (!S.listeWerk) S.listeWerk = this._bewohnerListeWerk(S);
                 continue;
             }
             // DIE KÖPFE DES TAKTS (Gebot 7: die Kosten an Schirm und Änderung, nie an der Kopfzahl): der Takt geht über die
@@ -2858,13 +2860,17 @@ class AnazhRealm_siedlung_bewohner {
             // DAS SOLL DER STUNDE (mensch.K2): je `planH` liest jeder seinen Plan einmal — gestaffelt, dt-gerecht: je Takt so viele
             // Köpfe der Reihe nach (`planI`), wie die Uhr dieses Takts von planH trägt; die erste Liste und ein Sprung um planH
             // lesen alle. Bis bewohner-takt las jeder Kopf im selben Takt: an stadt-voll (1 094 Köpfe) eine Spitze von 6,3 ms je
-            // planH.
+            // planH. UNTER DER EINEN FRIST (same.preis C2): was über ihr Ende fällt (die erste Liste, ein Sprung der Uhr: jeder Kopf),
+            // liest im nächsten Takt weiter (`planSoll` trägt den Rest, `planI` die Stelle) — der Plan sagt die Stunde seiner Wende
+            // selbst (`_bewohnerWende`), der Tag bleibt f(Same, t); je Takt liest mindestens EIN Kopf. Bis hier las ein Sprung jeden
+            // Kopf im selben Takt: an der Metropole (1 350 Köpfe) die Wand je Kopf (`_bewohnerWand`) in einem Bild.
             const dS = S.planStunde == null ? 12 : Math.abs(stunde - S.planStunde);
             const N = S.liste.length;
             S.planSoll =
                 Math.min(dS, 24 - dS) >= BW.planH ? N : (S.planSoll || 0) + (N * Math.min(dS, 24 - dS)) / BW.planH;
             S.planStunde = stunde;
             for (let n = Math.min(N, Math.floor(S.planSoll)); n > 0; n--, S.planSoll--) {
+                if (gelesen++ > 0 && performance.now() >= bis) break;
                 S.planI = ((S.planI || 0) + 1) % N;
                 const b = S.liste[S.planI];
                 if (b.ankunft) continue; // wer noch ankommt, liest seinen Plan in seiner Ankunft (`_bewohnerAnkunft`)
@@ -3261,6 +3267,12 @@ class AnazhRealm_siedlung_bewohner {
     // der Bewohner-Takt mit eigener Uhr (`BEWOHNER.listeMs`, 4 ms je Takt) NEBEN der Frist der übrigen Bauer — die zweite Uhr,
     // die w19-gang-hitch nicht fand: am Messort stadt trug die Liste der Stadt im Gang 3,6–3,9 ms je Takt über die Frist hinaus
     // (Radeon und GTX, gate:geh-zerlegung).
+    // NAH ZUERST, EIN STÜCK NACH DER FRIST (same.preis, C2): die Werke gehen in der Reihe ihres Abstands zum Auge — das nächste
+    // trägt den Schirm —, und nach der Frist geht nur noch das erste EIN Stück (wie jeder Bauer am Tor, `_bauPflichtGang`); die
+    // ferneren warten auf den nächsten Takt, bis das nahe steht. Bis hier ging jedes Werk im Nah-Ring mindestens ein Stück, in der
+    // Reihe der Meldung, und die Geburt der Liste legte Gestalten, Genome, Wache, Verkehr und Einkauf in EINEM Stück an
+    // (Radeon, Meister-Welt stadt-voll 4.12.: das Werk 1 261 ms in einem Takt, der Bewohner-Takt 1 835 ms, p95 43,8 ms).
+    // Das Band (Chou 2021, „Time Slicing“: 33,3 ms je Bild bei 30 Hz, ein Bild darüber ist ein Hänger): große Arbeit geht in Raten.
     _bewohnerWerkTakt(ms) {
         const alle = this._bewohnerSiedlungen;
         const pm = this.state.playerMesh;
@@ -3268,34 +3280,52 @@ class AnazhRealm_siedlung_bewohner {
         const bis = performance.now() + ms;
         const [p, nah, q] = [this._daseinAuge(), AnazhRealm.AUTO_SETTLEMENT.nearM, this._autoSettlementQueue];
         const tag = Number.isFinite(this.state.timeOfDay) ? this.state.timeOfDay : 0.5;
+        const werke = [];
         for (const S of alle.values()) {
             const R = S.lebt ? nah * AnazhRealm.BEWOHNER.fernFaktor : nah; // ein Werk der Wache, so weit die Leute leben
-            if (!S.listeWerk || (q && q.cellKey === S.key) || (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 > R * R) continue;
-            let w;
-            do w = S.listeWerk.next();
-            while (!w.done && performance.now() < bis);
-            if (!w.done) continue;
-            S.listeWerk = null;
-            if (!S.liste) {
-                S.gestalten = this._bewohnerGestalten(S);
-                S.satz = null;
-                S.liste = w.value;
-                this._bewohnerGenome(S);
-                this._bewohnerWacheSetzen(S);
-                if (S.plan.staedtisch) this._verkehrAnlegen(S); // die Wagen der Stadt und ihre Fahrer (Leiter mensch.netz.verkehr)
-                this._einkaufAnlegen(S); // der Einkäufer je Haushalt (koerper `tagesEinkaeufer`), wenn jede Rolle steht
-                // die Stände, dann die Pfade der Ketten (`_bewohnerPfadeWerk`, werk-am-ort): die Ankunft liest sie gemerkt
-                S.listeWerk = (function* (realm) {
-                    yield* realm._bewohnerStandPruefen(S, null);
-                    yield* realm._bewohnerPfadeWerk(S);
-                })(this);
-                continue;
-            }
-            if (S.lebt) continue;
-            S.lebt = true; // die Liste lebt ab jetzt
-            S.planStunde = null;
-            S.uhrStunde = (((tag % 1) + 1) % 1) * 24;
+            const d2 = (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2;
+            if (!S.listeWerk || (q && q.cellKey === S.key) || d2 > R * R) continue;
+            werke.push([d2 || 0, S]);
         }
+        werke.sort((a, c) => a[0] - c[0]);
+        for (const [, S] of werke) {
+            let [w, frei] = [null, true];
+            do [w, frei] = [S.listeWerk.next(), performance.now() < bis];
+            while (!w.done && frei);
+            if (w.done) {
+                S.listeWerk = null;
+                if (!S.lebt) {
+                    S.lebt = true; // die Liste lebt ab jetzt
+                    S.planStunde = null;
+                    S.uhrStunde = (((tag % 1) + 1) % 1) * 24;
+                }
+            }
+            if (!frei) break; // die Frist ist um: die ferneren im nächsten Takt
+        }
+    }
+    // DAS WERK DER GEBURT EINER LISTE (`_tickBewohner` beginnt es, `_bewohnerWerkTakt` treibt es): die Liste (`_bewohnerListe`),
+    // dann je Anlage EIN Stück — Gestalten, Genome, Wache, die Wagen der Stadt (Leiter mensch.netz.verkehr), der Einkäufer je
+    // Haushalt (koerper `tagesEinkaeufer`, wenn jede Rolle steht) —, dann die Stände und die Pfade der Ketten
+    // (`_bewohnerPfadeWerk`, werk-am-ort: die Ankunft liest sie gemerkt). Bis die Siedlung lebt (`lebt`), liest der Takt der
+    // Leute ihre Liste nicht.
+    *_bewohnerListeWerk(S) {
+        const liste = yield* this._bewohnerListe(S);
+        S.gestalten = this._bewohnerGestalten(S);
+        S.satz = null;
+        S.liste = liste;
+        yield;
+        this._bewohnerGenome(S);
+        yield;
+        this._bewohnerWacheSetzen(S);
+        yield;
+        if (S.plan.staedtisch) {
+            this._verkehrAnlegen(S);
+            yield;
+        }
+        this._einkaufAnlegen(S);
+        yield;
+        yield* this._bewohnerStandPruefen(S, null);
+        yield* this._bewohnerPfadeWerk(S);
     }
 
     // DER RUHENDE (bewohner-takt, `_tickBewohner`): er trägt einen Leib, steht an seinem Ziel ohne Weg, ohne Vorhaben (Tür, Platz,
@@ -3447,6 +3477,8 @@ class AnazhRealm_siedlung_bewohner {
                 [r.spine.rotation.x, neu] = [r.spine.rotation.x + nk, true];
             // (die Spur des Gezeigten: die Winkel, wie das Skelett sie nach allem trägt — die Probe der Trennbarkeit liest nur sie)
             b.gruss.spur.push([k.rotation.x, r.spine ? r.spine.rotation.x : 0]);
+            // (das Tempo, in dem er die Neigung zeigt — wo sie über der Hälfte ihrer Tiefe steht —, gegen das Tempo davor)
+            if (b.gruss.v0 > 0 && Math.abs(nk) >= 0.5 * F.tiefeRad) [b.gruss.vs, b.gruss.vn] = [b.gruss.vs + (b.tempoJetzt || 0), b.gruss.vn + 1]; // prettier-ignore
             if (this.state.spielZeit - b.gruss.t0 >= F.dauerS) this._bewohnerGrussEnde(b); // (am Ende steht die Neigung auf 0)
         }
         // DAS STÜCK (koerper `erzaehlPose`, `_erzaehlTakt`): wer im Ring steht, während erzählt wird, lacht am Ende einer heiteren
@@ -3474,14 +3506,14 @@ class AnazhRealm_siedlung_bewohner {
             G.antwort++;
             const r = b.leib && b.leib.userData.rig;
             const spur = [[r && r.head ? r.head.rotation.x : 0, r && r.spine ? r.spine.rotation.x : 0]];
-            b.gruss = { F: KC.grussForm(S.plan.region, b.same), t0: this.state.spielZeit, spur };
+            b.gruss = { F: KC.grussForm(S.plan.region, b.same), t0: this.state.spielZeit, spur, v0: b.weg ? b.tempoJetzt || 0 : 0, vs: 0, vn: 0 }; // prettier-ignore
         }
         if (G.begegnet % 10) return;
         if (typeof KC.grussTrenner !== "function") return AnazhRealm._kernPflichtBruch("koerper:grussTrenner");
         const P = this._grussProben || [];
         const T = KC.grussTrenner(P);
         const regionen = new Set(P.map((p) => p.region)).size;
-        this._sprosse("mensch.kultur.verstaendigung", 1, [{ wort: "antworten_pct", wert: (100 * G.antwort) / G.begegnet, richtung: "≥", soll: 90, einheit: "%" }, { wort: "gruss_form_trennbar_pct", wert: T == null ? null : 100 * T, richtung: "≥", soll: 80, einheit: "%" }], String(S.plan.seed >>> 0), { begegnet: G.begegnet, antwort: G.antwort, gezeigt: P.length, regionen, region: S.plan.region || null, zuordnung: "angenommen" }); // prettier-ignore
+        this._sprosse("mensch.kultur.verstaendigung", 1, [{ wort: "antworten_pct", wert: (100 * G.antwort) / G.begegnet, richtung: "≥", soll: 90, einheit: "%" }, { wort: "gruss_form_trennbar_pct", wert: T == null ? null : 100 * T, richtung: "≥", soll: 80, einheit: "%" }], String(S.plan.seed >>> 0), { begegnet: G.begegnet, antwort: G.antwort, gezeigt: P.length, regionen, region: S.plan.region || null, zuordnung: "angenommen", schrittImGruss: G.schritt && G.schritt.length ? [...G.schritt].sort((x, y) => x - y)[G.schritt.length >> 1] : null, schrittBand: "angenommen" }); // prettier-ignore
     }
     // DAS ENDE DES GRUSSES: das Merkmal seiner Spur (koerper `grussMerkmal`) geht unter der Region seiner Siedlung in die Proben
     // der Welt (die letzten `grussProben`) — der Trenner (`grussTrenner`, der nächste Schwerpunkt ohne den Gruß selbst) ordnet
@@ -3490,8 +3522,14 @@ class AnazhRealm_siedlung_bewohner {
     _bewohnerGrussEnde(b) {
         const KC = window.__koerperCore;
         if (typeof KC.grussMerkmal !== "function") return AnazhRealm._kernPflichtBruch("koerper:grussMerkmal");
-        const [S, spur] = [b.sied, b.gruss.spur];
+        const [S, spur, Gr] = [b.sied, b.gruss.spur, b.gruss];
         b.gruss = null;
+        // (der Schritt im Gruß, `grussSchritt`: Tempo in der Neigung ÷ Tempo davor, je Gehendem — die letzten grussProben)
+        if (Gr.v0 > 0.3 && Gr.vn) {
+            const V = S.gruss.schritt || (S.gruss.schritt = []);
+            V.push(Gr.vs / Gr.vn / Gr.v0);
+            if (V.length > AnazhRealm.BEWOHNER.grussProben) V.shift();
+        }
         const P = this._grussProben || (this._grussProben = []);
         P.push({ region: S.plan.region || "mitteleuropa", v: KC.grussMerkmal(spur) });
         if (P.length > AnazhRealm.BEWOHNER.grussProben) P.shift();
@@ -5343,11 +5381,14 @@ class AnazhRealm_siedlung_bewohner {
         const rueck = (b.rueck = Number.isFinite(b.wegRest) ? Math.min(roh, b.wegRest) : roh);
         const mehr = Math.min(Math.sqrt(2 * SG.brems * gE * Math.abs(rueck)), Math.abs(rueck) / dt);
         const v0 = b.tempoJetzt > 0 && Number.isFinite(b.tempoTag) ? b.tempoTag : b.tempo;
+        // DER GRUSS NIMMT DEN SCHRITT ZURÜCK (koerper `grussSchritt`): für die Dauer seines Grußes geht er den Anteil des Gesetzes,
+        // gebremst und wieder angefahren nach dem Steuer-Gesetz — bis hier nickte er im vollen Schritt, das Nicken las sich nicht
+        const gr = b.gruss ? window.__koerperCore.grussSchritt(b.gruss.F, this.state.spielZeit - b.gruss.t0) : 1;
         const soll = Math.max(
             v0 - SG.brems * gE * dt,
-            Math.min(v0 + SG.beschl * gE * dt, b.tempo + Math.sign(rueck) * mehr)
+            Math.min(v0 + SG.beschl * gE * dt, gr < 1 ? b.tempo * gr : b.tempo + Math.sign(rueck) * mehr)
         );
-        b.tempoTag = Math.max(b.tempo / 2, Math.min(b.tempo * (1 + BW.aufholen), soll));
+        b.tempoTag = Math.max(b.tempo * Math.min(0.5, gr), Math.min(b.tempo * (1 + BW.aufholen), soll));
         const dtW = (dt * b.tempoTag) / b.tempo;
         const [weg0, rest0] = [b.weg, b.wegRest];
         let lenk = b.drinnen || !(dt > 0) ? null : b.zugIn ? this._zugLenk(S, b, x0, z0, dt / dtW) : this._bewohnerAusweichen(S, b, dtW); // prettier-ignore
