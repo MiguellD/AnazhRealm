@@ -5545,7 +5545,7 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
         const ohneAnteil = new Set(anteil && mitListe && W.anteil ? W.anteil.woerter || [] : []);
         const WL = mitListe && ohneAnteil.size ? { ...W, woerter: W.woerter.filter((w) => !ohneAnteil.has(w.wort)) } : W;
         const unanwendbar = (T) => !!anteil && T.urteil === "UNANWENDBAR";
-        const gueltig = [];
+        const gueltig = [], still = [];
         for (const a of L) {
             const A = a.akte, T = A.tafel, wer = a.datei;
             const W = WL; // prettier-ignore
@@ -5554,9 +5554,20 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
             else if (!(kopf.inLinie ? kopf.inLinie(A.sha) : kopf.inMain(A.sha))) kein.push(wer + ": der Kopf " + String(A.sha).slice(0, 8) + " liegt weder auf origin/welt noch im origin/main"); // prettier-ignore
             else {
                 const T1 = ohneAnteil.size ? { ...T, soll: (T.soll || []).filter((s) => !ohneAnteil.has(s.wort)) } : T;
-                const grund = unanwendbar(T) ? ["das Maß ist an dieser Saat nicht anwendbar (" + (T.unanwendbar || []).join(", ") + ")"] : [...tafelReisst(T1).map((w) => "das Soll reißt an den eigenen Zahlen (" + w + ")"), ...(mitListe && W.hash === h && T.wort === "plan/worte.json" ? listeReisst(T, W) : [])]; // prettier-ignore
+                // DIE ZEILE OHNE ZAHL (Koordinator 4.12.: „eine Zeile mit null statt Zahl ist kein Urteil“): reißt die Akte nur an Wörtern
+                // mit wert null und hält jede Zahl (die eigenen und die der Liste), ist sie STILL mit dem Grund — sie nimmt keine Sprosse,
+                // heilt keinen Ort und zählt keinen; an einer Anteil-Zeile ist sie UNANWENDBAR im Nenner (wie NaN)
+                const M0 = T.masse || {}, nullW = (T1.soll || []).filter((s) => M0[s.wort] === null).map((s) => s.wort);
+                const zahlReisst = tafelReisst(T1).filter((w) => !nullW.includes(w));
+                const listeZahl = mitListe && W.hash === h && T.wort === "plan/worte.json" ? (W.woerter || []).filter((w) => M0[w.wort] !== null && typeof M0[w.wort] === "number" && !richtungHaelt(w.richtung, M0[w.wort], w.soll)) : []; // prettier-ignore
+                const ohneZahl = !unanwendbar(T) && T.urteil !== "GRÜN" && nullW.length > 0 && !zahlReisst.length && !listeZahl.length;
+                if (ohneZahl && !anteil) {
+                    still.push({ datei: wer, grund: "Zeile ohne Zahl (" + nullW.join(", ") + ")" });
+                    continue;
+                }
+                const grund = ohneZahl ? ["Zeile ohne Zahl (" + nullW.join(", ") + ") — nicht anwendbar, im Nenner"] : unanwendbar(T) ? ["das Maß ist an dieser Saat nicht anwendbar (" + (T.unanwendbar || []).join(", ") + ")"] : [...tafelReisst(T1).map((w) => "das Soll reißt an den eigenen Zahlen (" + w + ")"), ...(mitListe && W.hash === h && T.wort === "plan/worte.json" ? listeReisst(T, W) : [])]; // prettier-ignore
                 const rot = T.urteil === "ROT" || unanwendbar(T) || !/^GRÜN /.test(String(T.zeile || "")) || grund.length > 0;
-                gueltig.push({ a, wo: T.wo != null ? String(T.wo) : A.welt && A.welt.ort != null ? String(A.welt.ort) : null, rot, grund: grund.length ? grund : rot ? ["die Zeile ist ROT"] : [] }); // prettier-ignore
+                gueltig.push({ a, wo: T.wo != null ? String(T.wo) : A.welt && A.welt.ort != null ? String(A.welt.ort) : null, rot, ohneZahl, grund: grund.length ? grund : rot ? ["die Zeile ist ROT"] : [] }); // prettier-ignore
             }
         }
         // je Ort die Akten des jüngsten Kopfs (keine andere Akte desselben Orts stammt von ihm ab)
@@ -5582,7 +5593,7 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
         // der Anteil in ganzen Saaten (kein Rundungs-Rest: 16 von 20 hält „≥ 0,8“, 16 von 20 reißt „> 0,8“)
         const anteilHaelt = !anteil || (anteil.richtung === ">" ? gruenN > anteil.x * orte.length + 1e-9 : gruenN >= anteil.x * orte.length - 1e-9);
         if (anteil && orte.length && !anteilHaelt) {
-            const nA = orte.filter((x) => x.jung.some((g) => unanwendbar(g.a.akte.tafel))).length;
+            const nA = orte.filter((x) => x.jung.some((g) => unanwendbar(g.a.akte.tafel) || g.ohneZahl)).length;
             kein.push("Anteil: " + gruenN + " von " + orte.length + " Saaten GRÜN (" + (Math.round((gruenN / orte.length) * 1000) / 1000) + ") — das Buch verlangt " + anteil.roh + (nA ? " · nicht anwendbar an " + nA + " Saaten (im Nenner)" : "")); // prettier-ignore
         }
         if (orte.length < mindest) kein.push(raum === "welt" ? orte.length + " von " + mindest + " Saaten gesehen (je Saat die Akte des jüngsten Kopfs; dieselbe Saat an zwei Geräten ist eine)" : orte.length + " von " + mindest + " Orten gesehen (je Ort die Akte des jüngsten Kopfs; derselbe Ort an zwei Geräten ist einer)"); // prettier-ignore
@@ -5618,7 +5629,7 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
             const wert = (a) => (anteil ? kein.filter((x) => /^Anteil: /.test(x)).join(" · ") : String(a.akte.tafel.zeile || "")) || "ROT"; // prettier-ignore
             const akte = { leiter, sprosse: n, sha: J.sha, datum: J.akten.map((a) => a.akte.datum).sort().pop(), soll: S.richter,
                 geraete: J.akten.map((a) => ({ geraet: geraetName(a), richter: { wert: wert(a), urteil: "ROT" }, preis: a.akte.preis || { fehlt: "die Tafel-Akte trägt keinen Preis" } })), nerv: nervVon(J.akten, "ROT") }; // prettier-ignore
-            aus.push({ leiter, n, kein, rot: true, buch: { datei: leiter + "." + n + "." + String(J.sha).slice(0, 8) + "-tafelrot.json", akte } });
+            aus.push({ leiter, n, kein, rot: true, ...(still.length ? { still } : {}), buch: { datei: leiter + "." + n + "." + String(J.sha).slice(0, 8) + "-tafelrot.json", akte } });
             continue;
         }
         // grün: die Welt-Akten der Geräte; eine Saat-Zeile ohne Welt-Akte bucht mit ihren Saat-Akten (Kern)
@@ -5627,14 +5638,14 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
         const gut = gruenWelt.length ? gruenWelt : raum === "welt" ? gruenKern : [];
         if (!gut.length) kein.push("keine GRÜNE Akte an einem Kopf der Linie");
         if (kein.length) {
-            aus.push({ leiter, n, kein });
+            aus.push({ leiter, n, kein, ...(still.length ? { still } : {}) });
             continue;
         }
         const J = amJuengsten(gut);
         const sha = J.sha;
         const akte = { leiter, sprosse: n, sha, datum: J.akten.map((a) => a.akte.datum).sort().pop(), soll: S.richter,
             geraete: J.akten.map((a) => ({ geraet: geraetName(a), richter: { wert: a.akte.tafel.zeile, urteil: "GRÜN" }, preis: a.akte.preis || { fehlt: "die Tafel-Akte trägt keinen Preis" } })), nerv: nervVon(J.akten, "GRÜN") }; // prettier-ignore
-        aus.push({ leiter, n, buch: { datei: leiter + "." + n + "." + String(sha).slice(0, 8) + "-tafel.json", akte } });
+        aus.push({ leiter, n, ...(still.length ? { still } : {}), buch: { datei: leiter + "." + n + "." + String(sha).slice(0, 8) + "-tafel.json", akte } });
     }
     return aus;
 }
@@ -5671,8 +5682,19 @@ function tafelBuchCli(o) {
     const U = tafelBuchUrteil(akten, buch, kopf, { erkannt, blind, worte: (l, n) => wm.get(l + " " + n) || null });
     let n = 0;
     for (const u of U) {
+        if (u.still && !u.rot) {
+            const s = new Set(u.still.map((x) => x.datei));
+            for (const d of fs.existsSync(buchDir) ? fs.readdirSync(buchDir).filter((x) => x.startsWith(u.leiter + "." + u.n + ".") && x.endsWith("-tafelrot.json")) : []) {
+                const r = (() => { try { return JSON.parse(fs.readFileSync(path.join(buchDir, d), "utf8")); } catch (_e) { return null; } })(); // prettier-ignore
+                const tf = (r && r.nerv && r.nerv.tafeln) || [];
+                if (!tf.length || !tf.every((x) => s.has(x))) continue;
+                if (!o.trocken) fs.rmSync(path.join(buchDir, d));
+                n++;
+                console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + ": die ROT-Akte " + d + " fällt — ihre Tafeln sind STILL (" + u.still.map((x) => x.grund).join(" · ").slice(0, 160) + ")" + (o.trocken ? " (trocken)" : "")); // prettier-ignore
+            }
+        }
         if (u.kein && !u.buch) {
-            console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + ": kein Buch — " + u.kein.join(" · "));
+            console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + ": kein Buch — " + u.kein.join(" · ") + (u.still ? " · STILL: " + u.still.length + " Akte(n) ohne Zahl" : "")); // prettier-ignore
             continue;
         }
         const ziel = path.join(buchDir, u.buch.datei), text = JSON.stringify(u.buch.akte, null, 1) + "\n";
@@ -11583,6 +11605,8 @@ async function selbsttest(o = {}) {
         const u = (akten, o) => tafelBuchUrteil(akten, buch, kopf, o)[0] || null;
         const o = (geraet, sha, wo, luecke = 1.25, min = 0) => { const x = ak(geraet, sha, { wo, luecke, raum: "ort", min }); return { datei: x.datei.replace(".json", "-" + wo + ".json"), akte: x.akte }; }; // prettier-ignore
         const gut = u([ak("radeon", "m1"), ak("gtx", "m2", { min: 5 })]);
+        // ein Ort, dessen Zeile ein Wort mit wert null trägt (das Gesetz schrieb null statt zu schweigen), sonst wie o()
+        const nullOrt = (wo, luecke = 1.25) => { const x = o("gtx", "m2", wo, luecke); const T = x.akte.tafel; return { datei: x.datei, akte: { ...x.akte, tafel: { ...T, masse: { ...T.masse, erntetag_foto_pct: null }, soll: [...T.soll, { wort: "erntetag_foto_pct", richtung: "≤", soll: 65 }], urteil: "ROT", zeile: "ROT a.kamera S1: …" } } }; }; // prettier-ignore
         const kein = (x) => (x && x.kein ? x.kein.join(" · ") : "BUCH");
         const faelle = [
             ["nur welt (ein Leser ohne Linie welt)", kein(u([ak("radeon", "m1"), ak("gtx", "w3")])), /der Kopf w3 liegt weder auf origin\/welt noch im origin\/main/],
@@ -11598,6 +11622,11 @@ async function selbsttest(o = {}) {
             // ist EINER, ein Ort ROT sperrt, ein späterer Kopf heilt oder bricht den Ort; eine Welt-Zeile urteilt an einem Ort
             ["Welt-Zeile an einem Ort", kein(u([ak("radeon", "m1"), ak("gtx", "m2", { min: 5 })])), /^BUCH$/],
             ["Ort-Zeile: derselbe Ort an zwei Geräten ist einer", kein(u([o("radeon", "m1", "A"), o("gtx", "m2", "A"), o("radeon", "m2", "B")])), /2 von 3 Orten gesehen/], // prettier-ignore
+            // DIE ZEILE OHNE ZAHL (Koordinator 4.12.): ein Ort, dessen jüngste Akte nur an null reißt, ist STILL — drei GRÜNE Orte buchen
+            // trotzdem, ein null-Ort allein bucht nicht und nimmt nicht; reißt daneben eine Zahl, bleibt es ROT
+            ["ohne Zahl: 3 GRÜN + 1 null ⇒ bucht", (() => { const x = u([o("radeon", "m1", "A"), o("gtx", "m2", "B"), o("radeon", "m2", "C"), nullOrt("D")]); return kein(x) + " | still " + ((x && x.still) || []).length; })(), /^BUCH \| still 1$/], // prettier-ignore
+            ["ohne Zahl allein ⇒ still, kein ROT", (() => { const x = u([nullOrt("D")]); return (x && x.rot ? "ROT " : "") + kein(x) + " | still " + ((x && x.still) || []).map((s) => s.grund).join(); })(), /^0 von 3 Orten gesehen.*keine GRÜNE Akte .* \| still Zeile ohne Zahl \(erntetag_foto_pct\)$/], // prettier-ignore
+            ["ohne Zahl und eine Zahl reißt ⇒ ROT", (() => { const x = u([o("radeon", "m1", "A"), o("gtx", "m2", "B"), o("radeon", "m2", "C"), nullOrt("D", 2.5)]); return (x && x.rot ? "ROT " : "") + kein(x); })(), /^ROT ROT am Ort D .*luecke %/], // prettier-ignore
             ["drei Akten an drei Orten über zwei Neustarts ⇒ bucht", kein(u([o("radeon", "m1", "A", 1.0), o("gtx", "m2", "B", 1.5), o("radeon", "m2", "C", 1.9, 7)])), /^BUCH$/], // prettier-ignore
             ["eine ROT-Ort-Akte sperrt", kein(u([o("radeon", "m1", "A"), o("gtx", "m2", "B"), o("radeon", "m2", "C"), o("gtx", "m2", "D", 2.5)])), /ROT am Ort D .*reißt an den eigenen Zahlen/], // prettier-ignore
             // DIE NACHWACHE (Koordinator 4.12.): ROT feuert ⇒ eine ROT-Akte am Täter-Kopf (m2, das Gerät, das ROT maß), die buche-2 nimmt
@@ -11657,6 +11686,9 @@ async function selbsttest(o = {}) {
             faelle.push(["Anteil ≥ 0,8: 15 von 20 GRÜN ⇒ nicht", ge(mache("≥", 15, 3)), /^Anteil: 15 von 20 Saaten GRÜN \(0\.75\) — das Buch verlangt ≥ 0,8 von 20 Saaten$/]); // prettier-ignore
             faelle.push(["Anteil ≥ 0,8: 15 GRÜN + 5 NaN ⇒ NaN im Nenner", ge(mache("≥", 15, null)), /^Anteil: 15 von 20 Saaten GRÜN \(0\.75\) .* · nicht anwendbar an 5 Saaten \(im Nenner\)$/]); // prettier-ignore
             faelle.push(["Anteil ≥ 0,8: 16 GRÜN + 4 NaN ⇒ bucht", ge(mache("≥", 16, null)), /^BUCH$/]);
+            // die Zeile ohne Zahl an einer Anteil-Zeile: UNANWENDBAR im Nenner (15 GRÜN + 5 null ⇒ 0,75, nicht)
+            const mitNull = (k) => mache("≥", 15, 3).map((a, i) => (i < 14 || i > 18 ? a : { ...a, akte: { ...a.akte, tafel: { ...a.akte.tafel, masse: { ...a.akte.tafel.masse, "luecke %": null }, urteil: "ROT", zeile: "ROT …" } } })).slice(0, k); // prettier-ignore
+            faelle.push(["Anteil: 15 GRÜN + 5 null ⇒ null im Nenner", ge(mitNull(20)), /^Anteil: 15 von 20 Saaten GRÜN \(0\.75\) .* · nicht anwendbar an 5 Saaten \(im Nenner\)$/]); // prettier-ignore
             faelle.push(["Anteil > 0,8: genau 16 von 20 ⇒ die Kante reißt", gt(mache(">", 16, 3)), /^Anteil: 16 von 20 Saaten GRÜN \(0\.8\) — das Buch verlangt > 0,8 von 20 Saaten$/]); // prettier-ignore
             faelle.push(["Anteil > 0,8: 17 von 20 ⇒ bucht", gt(mache(">", 17, 3)), /^BUCH$/]);
             faelle.push(["Anteil: 12 Saaten gesehen ⇒ die Buch-Zahl 20 schweigt", ge(mache("≥", 16, 3).slice(8)), / 12 von 20 Saaten gesehen /]);

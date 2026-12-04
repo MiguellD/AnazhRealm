@@ -1,0 +1,63 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 3,
+ "sha": "625d5b3035596fb96da8d823f43bba6c6dafb083",
+ "datum": "2026-12-04T18:00:31.955Z",
+ "soll": "Floß sinkt/schwimmt, Gleiter fällt/fliegt an der Formel-Grenze ± 15 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "GRÜN mensch.fahrzeug.form S3: faellt_fliegt_formel_grenze_abw_pct 2.8 (≤ 15) · am Ort dorf:d:2355216260@625,-361 · Akt 336 AnazhRealm-acker",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: wald 704, karten 4, spiegel 23, blende 30, spielZeit 21515 s)",
+    "fenster": {
+     "bild_p95_ms": 186.4,
+     "bild_max_ms": 844.7,
+     "bilder": 846,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 704, karten 4, spiegel 23, blende 30, spielZeit 21515 s)",
+     "brach": [
+      "Welt steht nicht (offen: wald 704, karten 4, spiegel 23, blende 30, spielZeit 21515 s)",
+      "Akt 343 form · probe",
+      "Akt 339 wetter · probe",
+      "Akt 337 form · probe"
+     ],
+     "vram_mb": 160.4,
+     "heap_mb": 734.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.fahrzeug.form.3.625d5b30-radeon-97c2932f.json"
+  ],
+  "koepfe": [
+   "625d5b3035596fb96da8d823f43bba6c6dafb083"
+  ],
+  "richter": "09916c2491d2",
+  "orte": [
+   "1878,9327",
+   "701,-57",
+   "dorf:d:2355216260@625,-361"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "formel_grenze_abw_pct": {
+    "wert": 6.45,
+    "ort": "1878,9327"
+   },
+   "faellt_fliegt_formel_grenze_abw_pct": {
+    "wert": 2.8,
+    "ort": "dorf:d:2355216260@625,-361"
+   }
+  },
+  "akten": 3,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

@@ -1,0 +1,111 @@
+{
+ "leiter": "mensch.wirtschaft.technik",
+ "sprosse": 2,
+ "sha": "625d5b3035596fb96da8d823f43bba6c6dafb083",
+ "datum": "2026-12-04T18:00:31.955Z",
+ "soll": "50 Saaten: ≥ 5 plausible Pfadfolgen; Erfindungsjahre streuen ≥ 10 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "GRÜN mensch.wirtschaft.technik S2: plausible_pfadfolgen 32 (≥ 5) · erfindungsjahre_streuen_pct 23.3 (≥ 10) · am Ort 560,-430 · Akt 336 AnazhRealm-acker",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: wald 704, karten 4, spiegel 23, blende 30, spielZeit 21515 s)",
+    "fenster": {
+     "bild_p95_ms": 186.4,
+     "bild_max_ms": 844.7,
+     "bilder": 846,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 704, karten 4, spiegel 23, blende 30, spielZeit 21515 s)",
+     "brach": [
+      "Welt steht nicht (offen: wald 704, karten 4, spiegel 23, blende 30, spielZeit 21515 s)",
+      "Akt 343 form · probe",
+      "Akt 339 wetter · probe",
+      "Akt 337 form · probe"
+     ],
+     "vram_mb": 160.4,
+     "heap_mb": 734.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.wirtschaft.technik.2.625d5b30-radeon-8c22af2c.json"
+  ],
+  "koepfe": [
+   "625d5b3035596fb96da8d823f43bba6c6dafb083"
+  ],
+  "richter": "b25588732caa",
+  "orte": [
+   "1",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "2",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "28",
+   "29",
+   "3",
+   "30",
+   "31",
+   "32",
+   "33",
+   "34",
+   "35",
+   "36",
+   "37",
+   "38",
+   "39",
+   "4",
+   "40",
+   "41",
+   "42",
+   "43",
+   "44",
+   "45",
+   "46",
+   "47",
+   "48",
+   "49",
+   "5",
+   "50",
+   "6",
+   "7",
+   "8",
+   "9",
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "plausible_pfadfolgen": {
+    "wert": 32,
+    "ort": "anazh-realm-seed"
+   },
+   "erfindungsjahre_streuen_pct": {
+    "wert": 23.3,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 53,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
