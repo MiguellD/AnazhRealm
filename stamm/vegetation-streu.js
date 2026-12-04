@@ -1750,12 +1750,18 @@ class AnazhRealm_vegetation_streu {
             3,
             [
                 {
-                    wort: "bestaeubungMinusProzent",
+                    wort: "saftmal_bestaeubung_pct",
                     wert: mit > 0 ? (100 * (mit - ohne)) / mit : NaN,
                     richtung: "≥",
                     soll: 30,
                 },
-                { wort: "saftmalAnteil", wert: bienen ? male / bienen : NaN, richtung: "≥", soll: 0.6 },
+                {
+                    wort: "bienenbestaeubte_blueten_saftmal_bienenspektrum",
+                    wert: bienen ? male / bienen : NaN,
+                    richtung: "≥",
+                    soll: 0.6,
+                    einheit: "zahl",
+                },
                 { wort: "saaten", wert: saaten, richtung: "≥", soll: 50 },
             ],
             "blumen",

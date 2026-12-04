@@ -626,9 +626,11 @@ class AnazhRealm_dienst {
         // `seit`: der Augenblick der WELT-UHR (`spielZeit`, Sekunden), seit dem die Sprosse so steht (hält oder reißt), am selben Ort;
         // `akt` der Akt der Werkbank, in dem sie kippte
         const gleich = !!alt && !alt.rot.length === !rot.length && alt.wo === (wo || "");
-        // `richter`: der Hash des Worts im Buch, gegen das dieses Gesetz geschrieben ist (SPROSSE_RICHTER) — oder null
-        const richter = AnazhRealm.SPROSSE_RICHTER[id] || null;
-        stand.set(id, { masse: M, rot: rot.map((m) => m.wort), wo: wo || "", bau: bau || null, richter, seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
+        // `richter`: der Hash des Worts im Buch, gegen das dieses Gesetz geschrieben ist (SPROSSE_RICHTER) — oder null. Er wird beim
+        // LESEN aufgelöst, nie eingeschrieben (Fund der GTX 4.12., „Zeile alt nach Tausch“: eine gemerkte Zeile — Saftmal, Meer-Ferne,
+        // nicht je Takt neu geschrieben — trug nach dem heißen Tausch von stamm/dienst.js den Richter von vorher, `null`, und die
+        // Tafel schrieb keine Akte): der Getter liest die Tafel, die JETZT gilt
+        stand.set(id, { masse: M, rot: rot.map((m) => m.wort), wo: wo || "", bau: bau || null, get richter() { return AnazhRealm.SPROSSE_RICHTER[id] || null; }, seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
         if (rot.length && (!wo || hielt))
             this._bruchMelden(
                 `SPROSSE ${id} ROT: ${rot.map((m) => `${m.wort} ${m.wert} (Soll ${m.richtung} ${m.soll})`).join(", ")}${wo ? " · am Ort " + wo : ""}`
