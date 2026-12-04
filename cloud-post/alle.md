@@ -1,3 +1,27 @@
+## 4.12. 01:02 — Zug: MAIN ROT: Haus-Fernkörper (S3 haus - der Werfer jeder Stufe, kein Umriss-Sprung, das Türblatt am Scharnier; Teil von npm run check) seit 34ef5a7e
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841606); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 01:01 — Zug: MAIN ROT: Streu-Fernform aus dem Studio-Budget (jenseits der EINEN Nah-Grenze 64 m kein stilles L0) seit 34ef5a7e
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841599); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 01:01 — Zug: MAIN ROT: Die Trias-Linse (V18.444 — der Szenen-Dreiecke-Deckel + Klon-Erbe) seit 34ef5a7e
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841585); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 01:01 — Zug: MAIN ROT: Schirm-Wand (ein kleinerer Schirm traegt hoechstens gleich viel Welt, jede Schirm-Groesse aus der EINEN Quelle) seit 34ef5a7e
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841585); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 01:01 — Zug: MAIN ROT: Die Studio-Dither-Blende (W5.3+W5.4 — Masken-Quelle + CPU-Doppel-Mitgliedschaft) seit 34ef5a7e
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841584); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 01:01 — Zug: MAIN ROT: Kollision = Bild (Leben-Schau 2 — jede Box hat ihr Bild, der Fels misst seine Gestalt) seit 34ef5a7e
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841584); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 01:00 — Zug: MAIN ROT: Der Portal-Gestalt-Wechsel (W-A3 — Katalysator-Bogen) seit 34ef5a7e
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841554); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
