@@ -407,12 +407,19 @@
         // ganz mit allen vier Ecken. Ohne Nachbarn bleibt das Land der Ring um den Ort. Bis flur3 legte jeder Ort seine Flur bis
         // `rLand` (≈ 720 m) ohne Grenze: am Dorf -1168/-652 lagen 772 von 785 schiefen Bänken unter der Bank eines Nachbarn
         // (drei Fluren auf demselben Hang, je Platte die Höhe des Letzten im Erdbau — erdbau S3 25,7 % am wachen Ort)
+        // DIE GRENZE ZWISCHEN ZWEI ANKERN DES GESETZES (flur4): `ctx.anker` {x, z} absolut ist der Ort, für den der Wirt die
+        // Nachbarn nennt (die Stelle seiner Zelle, `_gemarkungAnker`) — die Mittelsenkrechte steht zwischen IHM und dem Nachbarn, nie
+        // zwischen dem Kandidaten der Ort-Wahl (ox, oz) und ihm: so ziehen beide Orte DIESELBE Linie, wohin die Wahl sie auch rückt.
+        // Ohne `ctx.anker` misst die Grenze ab (ox, oz) wie bis flur4.
+        var ax = ctx.anker && isFinite(ctx.anker.x) ? ctx.anker.x : ox,
+            az = ctx.anker && isFinite(ctx.anker.z) ? ctx.anker.z : oz;
         var nachbarn = [];
         (Array.isArray(ctx.nachbarn) ? ctx.nachbarn : []).forEach(function (n) {
-            var nx = n.x - ox,
-                nz = n.z - oz,
+            var nx = n.x - ax,
+                nz = n.z - az,
                 l = Math.hypot(nx, nz);
-            if (l > 1e-6 && l < 2 * rLand) nachbarn.push(nx / l, nz / l, l / 2 - grenzM);
+            if (l > 1e-6 && l < 2 * rLand)
+                nachbarn.push(nx / l, nz / l, l / 2 - grenzM - ((ox - ax) * nx + (oz - az) * nz) / l);
         });
         var gemarkung = function (o) {
             if (!nachbarn.length) return true;

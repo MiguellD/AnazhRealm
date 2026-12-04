@@ -1599,9 +1599,11 @@ function ortWahl(msg) {
         if (state.erdbauBauVon !== roh) [state.erdbauBau, state.erdbauBauVon] = [G.erdbauNormal(roh.filter((p) => !p.acker)), roh]; // prettier-ignore
         L = Object.assign({}, state, { erdbau: state.erdbauBau });
     }
+    // DIE GEMARKUNG (flur4, erdbau S3): die Anker der Nachbarn und der eigene (`_gemarkungAnker`) — die Flur endet an der
+    // Mittelsenkrechten (flur-core `flurPlan` ctx.nachbarn · ctx.anker)
     const ctx = Object.assign(
         G.ortCtx(L, (x, z) => ortNass(msg, null, x, z, L)),
-        { fest: msg.fest || [] }
+        { fest: msg.fest || [], nachbarn: msg.nachbarn || [], anker: msg.anker || null }
     );
     // DER STEHENDE BAU VOR DEM PLAN (siedlung.K5, Lehre 25: billige Urteile zuerst): die Boxen der Bauten um die Suche
     // (`msg.bauten`, der Wirt `_ortBauten`) — ein Ort, an dem ein Haus des Exports in einem stehenden Bau steht (fachwerk

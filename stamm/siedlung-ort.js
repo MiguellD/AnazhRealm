@@ -3070,6 +3070,58 @@ class AnazhRealm_siedlung_ort {
             }
         return aus;
     }
+    // DIE GEMARKUNG DER ORTE (flur4, Karte 2 mensch.nahrung.erdbau S3): die Anker des Gesetzes um den Plan mit dem Samen `seed` am
+    // Wunsch `o`, der `reich` m um sich baut — je Zelle die Stelle ihres Rangs (`_autoSettlementCellInfo`: stadt-core
+    // `siedlungsZelle`, eine Funktion von Saat und Gesetz, nie des Ladens; dazu die Dörfer an der Trasse, `trassenOrte`), je Ort ohne
+    // Zelle sein Gedächtnis (das Start-Dorf, die Städte des Worts „d:“) — so weit, wie das Land zweier Orte aneinander stoßen kann
+    // (zweimal das Land eines Orts um den Rand seiner Häuser, stadt-core `siedlungsLand`, wie flur-core `rLand`; dazu eine Zelle, um
+    // die die Wahl den Ort rückt). Der Anker mit dem eigenen Samen ist `anker`, jeder andere ein Nachbar. Leser: die Ort-Wahl
+    // (`_ortWahlImFaden` → voxel-worker `ortWahl` ctx → flur-core `flurPlan`: das Land endet an der Mittelsenkrechten zweier Anker).
+    // Bis flur4 floss kein Nachbar in den Plan: in der lebenden Welt lagen am Dorf −1168/−652 188 von 336 Streifen im Land eines
+    // Nachbarn, an 15 Orten 1 243 von 4 411.
+    _gemarkungAnker(seed, o, reich) {
+        const SG = AnazhRealm._siedlungGesetz();
+        if (!SG || !o) return { anker: null, nachbarn: [] };
+        const c = SG.cellM;
+        const R = 2 * Math.hypot(reich || 0, Math.sqrt(AnazhRealm.Gesetz("stadt:siedlungsLand")(SG) / Math.PI)) + c;
+        const [i0, i1, k0, k1] = [o.x - R, o.x + R, o.z - R, o.z + R].map((v) => Math.floor(v / c));
+        const orte = [];
+        const zelle = (i, k) => {
+            const q = this._autoSettlementCellInfo(i, k);
+            if (q) orte.push([q.seed >>> 0, q.x, q.z]);
+        };
+        for (let i = i0; i <= i1; i++) for (let k = k0; k <= k1; k++) zelle(i, k);
+        const RT = this._siedlungRang();
+        if (RT.tr.length)
+            for (const [i, k] of AnazhRealm.Gesetz("stadt:trassenOrte")(
+                SG,
+                i0 * c,
+                k0 * c,
+                (i1 + 1) * c,
+                (k1 + 1) * c,
+                RT.hash,
+                RT.M,
+                RT.trasse
+            ))
+                // prettier-ignore
+                if (i < i0 || i > i1 || k < k0 || k > k1) zelle(i, k);
+        const zellen = (this.state.worldMeta && this.state.worldMeta.settlementCells) || {};
+        for (const k in zellen) {
+            const q = zellen[k];
+            if ((k === "start" || k.startsWith("d:")) && q && Number.isFinite(q.x) && Number.isFinite(q.z))
+                orte.push([q.seed >>> 0, q.x, q.z]);
+        }
+        const eigen = seed >>> 0;
+        let anker = null;
+        const nachbarn = [];
+        for (const [s, x, z] of orte) {
+            const d = Math.hypot(x - o.x, z - o.z);
+            if (d > R) continue;
+            if (s !== eigen) nachbarn.push({ x, z });
+            else if (!anker || d < anker.d) anker = { x, z, d };
+        }
+        return { anker: anker && { x: anker.x, z: anker.z }, nachbarn };
+    }
     // DIE MUNDART AM ORT (fachwerk `mundartVon`, sprache#4): der Weg des Wassers bis zur Senke seines Tals (gelaende-core `talWeg`
     // auf der Lage der Welt), dort liest das Gesetz der Welt-Saat die Blätter des Stammbaums — der Ort spricht, was sein Tal spricht.
     // `saat`: die Welt des Orts (ohne: diese Welt; `_gelaende(saat)` trägt die Lage jeder Saat). Leser: der Eingang jeder Zelle
@@ -4463,7 +4515,12 @@ class AnazhRealm_siedlung_ort {
         // ZENSUS 17.07. — DASSELBE Zell-Raster wie die Zell-Wahrheit
         // (_autoSettlementCellInfo): SIEDLUNG.cellM, das fachwerk-Gesetz.
         const SGz = AnazhRealm._siedlungGesetz();
-        if (!SGz) return null;
+        // VOR DEM GENESIS-ORT URTEILT KEINE ZELLE (flur4): ihre Stelle fragt die dorffreie Warmup-Welt um ihn
+        // (`_autoSettlementSiteOk`: ohne Genesis-Ort trägt keine Probe) — ein Urteil davor verwarf die Zelle für die ganze Sitzung
+        // (`_autoSettlementRejected`), obwohl ihr Grund trägt. Am 4.12. 21:05 (Meister 4496, Neu-Laden mit dem Spieler am Dorf
+        // −1168/−652: die frische Welt trägt ihren Genesis-Ort erst, wenn sein Plan aus dem Faden kommt) blieb das Dorf 594043044
+        // (Zelle −5,−3, Hang 0,071, Land, nährt) mit 45 weiteren Zellen verworfen. Verworfen wird nur mit einem Grund, der bleibt.
+        if (!SGz || !this._genesisMitte()) return null;
         const A = AnazhRealm.AUTO_SETTLEMENT; // Wirt-Streaming (nearM, der Vorlauf)
         const wm = this.state.worldMeta || {};
         const cells = wm.settlementCells && typeof wm.settlementCells === "object" ? wm.settlementCells : null;

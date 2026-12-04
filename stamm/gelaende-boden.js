@@ -1682,6 +1682,9 @@ class AnazhRealm_gelaende_boden {
                 );
         }
         let unberuehrt = !fest;
+        // DIE GEMARKUNG (flur4, erdbau S3): die Anker des Gesetzes um den Ort (`_gemarkungAnker`) — sein Land endet an der
+        // Mittelsenkrechten zu jedem Nachbarn (flur-core `flurPlan` ctx.nachbarn · ctx.anker); eine Funktion von Saat und Gesetz
+        const gemarkung = this._gemarkungAnker(plan.seed, origin, reich);
         // DER EIGENE ORT IST KEINE BELEGUNG (Plan einer Zelle = Same + Gesetz): die Zelle der Welt (`frei` null) wählt frisch und
         // stehend denselben Ort — ihre eigenen Häuser, ihre Ausstattung und ihr Erdbau (`_ortEigen`: die Pläne ihres Samens, deren
         // Erdbau liegt) weisen sie nicht ab und heben nicht ihre Höhe. Bis hier wies der Wirt die Lesung eines Orts, der Welt war,
@@ -1710,6 +1713,8 @@ class AnazhRealm_gelaende_boden {
                     fest: festSlots,
                     bauten,
                     ohne,
+                    nachbarn: gemarkung.nachbarn,
+                    anker: gemarkung.anker,
                 },
                 [raster.lx.buffer, raster.lz.buffer, raster.fp.buffer, bauten.quader.buffer]
             );
