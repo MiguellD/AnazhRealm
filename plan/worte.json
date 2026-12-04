@@ -5,9 +5,9 @@
  "zahl": {
   "leitern": 253,
   "mitListe": 253,
-  "mitWorten": 132,
-  "offen": 121,
-  "hoeher": 923
+  "mitWorten": 141,
+  "offen": 112,
+  "hoeher": 921
  },
  "sprossen": [
   {
@@ -6880,9 +6880,22 @@
    "naechste": true,
    "hash": "4fa5a0aebbcf",
    "richter": "Gruppengröße steigt mit Räuberdichte über 100 Saaten",
-   "woerter": [],
-   "grund": "„Gruppengröße steigt mit Räuberdichte über 100 Saaten“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": []
+   "woerter": [
+    {
+     "wort": "gruppe_raeuber_rho",
+     "richtung": ">",
+     "soll": 0,
+     "einheit": "zahl",
+     "aus": "Gruppengröße steigt mit Räuberdichte (Spearman ρ über die Gruppen der Saat)"
+    },
+    {
+     "wort": "gruppe_raeuber_p",
+     "richtung": "≤",
+     "soll": 0.05,
+     "einheit": "zahl",
+     "aus": "steigt (der Anstieg trägt: p ≤ 0,05)"
+    }
+   ]
   },
   {
    "leiter": "leben.evolution.zivilisation",
@@ -10632,15 +10645,24 @@
    "naechste": true,
    "hash": "a31148a6ef7b",
    "richter": "Leitung getrennt: abhängige Lichter dunkel ≤ 1 s, Rest brennt",
-   "woerter": [],
-   "grund": "„Rest brennt“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
-     "wort": "abhaengige_lichter_dunkel_s",
+     "wort": "Leitung getrennt",
+     "richtung": "≥",
+     "soll": 1,
+     "aus": "Leitung getrennt"
+    },
+    {
+     "wort": "abhängige Lichter dunkel s",
      "richtung": "≤",
      "soll": 1,
-     "einheit": "s",
-     "aus": "≤ 1 s"
+     "aus": "abhängige Lichter dunkel ≤ 1 s"
+    },
+    {
+     "wort": "Rest brennt Anteil",
+     "richtung": "≥",
+     "soll": 1,
+     "aus": "Rest brennt (der ganze Rest: jeder/alle = 100 %)"
     }
    ]
   },
@@ -11771,15 +11793,20 @@
    "naechste": true,
    "hash": "be458f6c9d1c",
    "richter": "8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt",
-   "woerter": [],
-   "grund": "„Wildbestand sinkt“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
-     "wort": "jagd_tag",
+     "wort": "jagden_je_tag",
      "richtung": "≥",
      "soll": 1,
      "einheit": "zahl",
-     "aus": "≥ 1"
+     "aus": "≥ 1 Jagd je Tag"
+    },
+    {
+     "wort": "wildbestand_netto_aenderung",
+     "richtung": "<",
+     "soll": 0,
+     "einheit": "zahl",
+     "aus": "Wildbestand sinkt (netto über 7 Tage in den bejagten Revieren, Zuwachs eingerechnet)"
     }
    ]
   },
@@ -12762,41 +12789,19 @@
   },
   {
    "leiter": "mensch.macht.grenze",
-   "n": 2,
-   "heute": 1,
+   "n": 3,
+   "heute": 2,
    "naechste": true,
-   "hash": "1c3d03560522",
-   "richter": "Fluss/Kamm verlegt → Grenze folgt ≥ 70 % von 32 Saaten; ≥ 1 Grenzzeichen",
-   "woerter": [
-    {
-     "wort": "kamm_verlegt_grenze_folgt_pct",
-     "richtung": "≥",
-     "soll": 70,
-     "einheit": "%",
-     "aus": "≥ 70 %"
-    },
-    {
-     "wort": "grenzzeichen",
-     "richtung": "≥",
-     "soll": 1,
-     "einheit": "zahl",
-     "aus": "≥ 1"
-    }
-   ],
-   "anteil": {
-    "richtung": "≥",
-    "x": 0.7,
-    "n": 32,
-    "roh": "≥ 70 % von 32 Saaten",
-    "woerter": [
-     "kamm_verlegt_grenze_folgt_pct"
-    ]
-   }
+   "hash": "f85d99249b91",
+   "richter": "Größenverteilung im Band historischer Atlanten",
+   "woerter": [],
+   "grund": "„Größenverteilung im Band historischer Atlanten“ nennt kein Maß",
+   "teil": []
   },
   {
    "leiter": "mensch.macht.grenze",
    "n": 4,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "52f71d3054dd",
    "richter": "Lebensdauer gegen Seshat KS p > 0,05",
@@ -12813,7 +12818,7 @@
   {
    "leiter": "mensch.macht.grenze",
    "n": 5,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "5dbbc892dbf5",
    "richter": "Maximalfläche folgt Taagepera; ≥ 3 Grenzen in 10 min, Seite erkannt ≥ 80 %",
@@ -12839,7 +12844,7 @@
   {
    "leiter": "mensch.macht.grenze",
    "n": 6,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "b99ef6c56171",
    "richter": "64 Orte × 20 Jahre im Seshat-Band ≥ 0,8; Übersee nur nach Erfindung",
@@ -12858,7 +12863,7 @@
   {
    "leiter": "mensch.macht.grenze",
    "n": 7,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "d1a1bab2869b",
    "richter": "256 Saaten: jede Stufe ≥ 1× in ≥ 90 %",
@@ -13647,33 +13652,9 @@
   },
   {
    "leiter": "mensch.kultur.glaube",
-   "n": 1,
-   "heute": 0,
-   "naechste": true,
-   "hash": "46d881101c6a",
-   "richter": "≥ 30 % der Gläubigen im Kultbau; Festtag ≥ 3× Werktag",
-   "woerter": [
-    {
-     "wort": "glaeubigen_kultbau_pct",
-     "richtung": "≥",
-     "soll": 30,
-     "einheit": "%",
-     "aus": "≥ 30 %"
-    },
-    {
-     "wort": "festtag_x",
-     "richtung": "≥",
-     "soll": 3,
-     "einheit": "×",
-     "aus": "≥ 3×"
-    }
-   ]
-  },
-  {
-   "leiter": "mensch.kultur.glaube",
    "n": 2,
-   "heute": 0,
-   "naechste": false,
+   "heute": 1,
+   "naechste": true,
    "hash": "b0128710667b",
    "richter": "Ausrichtung ≤ 5° von der Regel; blind getrennt ≥ 80 %",
    "woerter": [
@@ -13692,7 +13673,7 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 3,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "a410fb2cf68f",
    "richter": "Gräberzahl ± 20 %; Schichtung 1320/1860",
@@ -13711,7 +13692,7 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 4,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "0c681d77467e",
    "richter": "≥ 70 % an Extremen; Pilgerstrom vom Hügel",
@@ -13730,7 +13711,7 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 5,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "140ae25ace5e",
    "richter": "Stammbaum RF ≤ 0,3; Mischriten an Grenzorten ≥ 30 %",
@@ -13754,7 +13735,7 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 6,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "cf4d1e082f68",
    "richter": "Hauptgötter ↔ reales Phänomen der Saat ≥ 80 %",
@@ -15648,38 +15629,31 @@
    "naechste": true,
    "hash": "9f5e7a6b738b",
    "richter": "N = 50 Saaten: Anteil Spawn-Orte mit ≥ 1 Landmarke in 1–3 km im Bild, Kontrast ≥ 0,1, ≥ 0,9",
-   "woerter": [],
-   "grund": "„≥ 0,9“ ohne Namen davor",
-   "teil": [
+   "woerter": [
     {
-     "wort": "anteil_spawn_orte",
+     "wort": "landmarken_1_3km_kontrast_im_bild",
      "richtung": "≥",
      "soll": 1,
      "einheit": "zahl",
-     "aus": "≥ 1"
+     "aus": "≥ 1 Landmarke in 1–3 km im Bild, Kontrast ≥ 0,1"
     },
     {
-     "wort": "anteil_spawn_orte_landmarke_min_km",
+     "wort": "spawn_orte_mit_landmarke_anteil",
      "richtung": "≥",
-     "soll": 1,
-     "einheit": "Erd-km",
-     "aus": "1–3"
-    },
-    {
-     "wort": "anteil_spawn_orte_landmarke_max_km",
-     "richtung": "≤",
-     "soll": 3,
-     "einheit": "Erd-km",
-     "aus": "1–3"
-    },
-    {
-     "wort": "kontrast",
-     "richtung": "≥",
-     "soll": 0.1,
+     "soll": 0.9,
      "einheit": "zahl",
-     "aus": "≥ 0,1"
+     "aus": "Anteil Spawn-Orte … ≥ 0,9"
     }
-   ]
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.9,
+    "n": 50,
+    "roh": "N = 50 Saaten: Anteil Spawn-Orte mit ≥ 1 Landmarke in 1–3 km im Bild, Kontrast ≥ 0,1, ≥ 0,9",
+    "woerter": [
+     "spawn_orte_mit_landmarke_anteil"
+    ]
+   }
   },
   {
    "leiter": "erleben.spieler.wegfindung",
@@ -17935,40 +17909,9 @@
   },
   {
    "leiter": "erleben.sinne.feld",
-   "n": 1,
-   "heute": 0,
-   "naechste": true,
-   "hash": "dfd4df46dba8",
-   "richter": "Polarlicht um den MAGNETISCHEN Pol (60–75° geomagnetisch auf erdähnlichen Saaten); Kompass weist zum selben Pol",
-   "woerter": [
-    {
-     "wort": "polarlicht_um_magnetischen_pol_min_grad",
-     "richtung": "≥",
-     "soll": 60,
-     "einheit": "°",
-     "aus": "60–75"
-    },
-    {
-     "wort": "polarlicht_um_magnetischen_pol_max_grad",
-     "richtung": "≤",
-     "soll": 75,
-     "einheit": "°",
-     "aus": "60–75"
-    },
-    {
-     "wort": "kompass_abw_magnetpol_grad",
-     "richtung": "≤",
-     "soll": 5,
-     "einheit": "°",
-     "aus": "Kompass weist zum selben Pol"
-    }
-   ]
-  },
-  {
-   "leiter": "erleben.sinne.feld",
    "n": 2,
-   "heute": 0,
-   "naechste": false,
+   "heute": 1,
+   "naechste": true,
    "hash": "96f3ca361771",
    "richter": "Zugvogel-Schar 1 000 km: Fehler ≤ 50 km; Feld aus → Fehler ≥ 5×",
    "woerter": [
@@ -17991,7 +17934,7 @@
   {
    "leiter": "erleben.sinne.feld",
    "n": 3,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "803ecfe4ed43",
    "richter": "Hai findet eingegrabenen Rochen ohne Licht ≥ 0,8",
@@ -18008,7 +17951,7 @@
   {
    "leiter": "erleben.sinne.feld",
    "n": 5,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "4db7a5fd7760",
    "richter": "Herde flieht ≥ 10 s vor dem Spieler-Erleben des Bebens in ≥ 0,7 der Fälle",
@@ -18032,7 +17975,7 @@
   {
    "leiter": "erleben.sinne.feld",
    "n": 6,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "bbf848f1802e",
    "richter": "N = 20 Planeten: Magnetsinn-Arten nur, wo ein Dynamo ist (Fehlpaarungen ≤ 0,1)",
@@ -18220,15 +18163,20 @@
    "naechste": true,
    "hash": "3b06b69ad0e9",
    "richter": "N = 20 Saaten: Abstand Beute ↔ Boden im Jäger-Farbraum fällt ≥ 50 %; giftige Arten werden auffälliger",
-   "woerter": [],
-   "grund": "„giftige Arten werden auffälliger“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
      "wort": "boden_jaeger_farbraum_faellt_pct",
      "richtung": "≥",
      "soll": 50,
      "einheit": "%",
-     "aus": "≥ 50 %"
+     "aus": "Abstand Beute ↔ Boden im Jäger-Farbraum fällt ≥ 50 %"
+    },
+    {
+     "wort": "giftig_boden_jaeger_abstand_steigt_jnd",
+     "richtung": "≥",
+     "soll": 1,
+     "einheit": "JND",
+     "aus": "giftige Arten werden auffälliger (im Jäger-Farbraum, ≥ 1 JND)"
     }
    ]
   },
@@ -22479,15 +22427,20 @@
    "naechste": true,
    "hash": "919cf882b350",
    "richter": "Blühzeit verschiebt sich ~4 d je Breitengrad ±1 d; Laichtakt mit der Mondphase, 100 Saaten",
-   "woerter": [],
-   "grund": "„Laichtakt mit der Mondphase, 100 Saaten“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
+   "woerter": [
     {
      "wort": "bluehzeit_verschiebt_sich_breitengrad_abw_d",
      "richtung": "≤",
      "soll": 1,
      "einheit": "d",
-     "aus": "±1 d"
+     "aus": "~4 d je Breitengrad ±1 d"
+    },
+    {
+     "wort": "laich_mondphase_rayleigh_p",
+     "richtung": "≤",
+     "soll": 0.05,
+     "einheit": "zahl",
+     "aus": "Laichtakt mit der Mondphase (Rayleigh, p ≤ 0,05)"
     }
    ]
   },
@@ -22670,9 +22623,18 @@
    "naechste": true,
    "hash": "b210e0f56779",
    "richter": "20 Saaten: Folge tritt ein und ist im Bild sichtbar",
-   "woerter": [],
-   "grund": "„20 Saaten: Folge tritt ein und ist im Bild sichtbar“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": []
+   "woerter": [
+    {
+     "wort": "folge_eingetreten",
+     "richtung": "≥",
+     "soll": 1,
+     "einheit": "zahl",
+     "aus": "Folge tritt ein (an jeder der 20 Saaten)"
+    }
+   ],
+   "blind": [
+    "Folge im Bild sichtbar (20 Saaten)"
+   ]
   },
   {
    "leiter": "planet.kopplung.kaskade",
@@ -23568,9 +23530,15 @@
    "naechste": true,
    "hash": "7d2874dbac69",
    "richter": "Bildpaar am selben Ort mit/ohne Wölfe nach 6 Spielstunden: Jungwuchs sichtbar dünner über ≥ 8 Saaten",
-   "woerter": [],
-   "grund": "nur der Blind-Richter urteilt — kein Wort des Gesetzes",
-   "teil": [],
+   "woerter": [
+    {
+     "wort": "jungwuchs_mit_ohne_woelfe_verhaeltnis",
+     "richtung": "<",
+     "soll": 1,
+     "einheit": "zahl",
+     "aus": "Jungwuchs dünner (mit ÷ ohne Wölfe nach 6 Spielstunden, je Saat)"
+    }
+   ],
    "blind": [
     "Bildpaar am selben Ort mit/ohne Wölfe nach 6 Spielstunden: Jungwuchs sichtbar dünner über ≥ 8 Saaten"
    ]
@@ -24313,17 +24281,34 @@
    "naechste": true,
    "hash": "6094346a2e21",
    "richter": "N = 20 Saaten: Anteil, in dem jedes Glied im Bild eintritt ≥ 90 %",
-   "woerter": [],
-   "grund": "„N = 20 Saaten: Anteil“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
+   "woerter": [
     {
-     "wort": "glied_bild_eintritt_pct",
+     "wort": "glieder_eingetreten_anteil",
+     "richtung": "≥",
+     "soll": 1,
+     "einheit": "zahl",
+     "aus": "jedes Glied tritt ein"
+    },
+    {
+     "wort": "saaten_jedes_glied_pct",
      "richtung": "≥",
      "soll": 90,
      "einheit": "%",
-     "aus": "≥ 90 %"
+     "aus": "Anteil ≥ 90 % (von 20 Saaten)"
     }
-   ]
+   ],
+   "blind": [
+    "jedes Glied tritt im Bild ein"
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.9,
+    "n": 20,
+    "roh": "N = 20 Saaten: Anteil, in dem jedes Glied im Bild eintritt ≥ 90 %",
+    "woerter": [
+     "saaten_jedes_glied_pct"
+    ]
+   }
   },
   {
    "leiter": "same.kopplung.kaskade",
@@ -24822,15 +24807,27 @@
    "naechste": true,
    "hash": "595fb6090772",
    "richter": "Bildpaar mit und ohne Eingriff an derselben Saat: Regenmenge im Zielgebiet höher, im Lee tiefer; Bilanz ±10 %",
-   "woerter": [],
-   "grund": "„im Lee tiefer“ nennt kein Maß",
-   "teil": [
+   "woerter": [
+    {
+     "wort": "regen_ziel_aenderung_pct",
+     "richtung": ">",
+     "soll": 0,
+     "einheit": "%",
+     "aus": "Regenmenge im Zielgebiet höher"
+    },
+    {
+     "wort": "regen_lee_aenderung_pct",
+     "richtung": "<",
+     "soll": 0,
+     "einheit": "%",
+     "aus": "im Lee tiefer"
+    },
     {
      "wort": "bilanz_abw_pct",
      "richtung": "≤",
      "soll": 10,
      "einheit": "%",
-     "aus": "±10 %"
+     "aus": "Bilanz ±10 %"
     }
    ],
    "blind": [

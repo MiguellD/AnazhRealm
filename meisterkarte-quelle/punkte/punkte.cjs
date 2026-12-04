@@ -5467,6 +5467,9 @@ const saatenImBuch = (richter) => {
 // Saat). (rein) → { richtung, x, n (Zahl des Buchs, 0 ohne), soll (die Zahl, wie sie im Text steht), prozent, roh } | null
 const ANTEIL_VON = /(≥|>)\s*(\d+(?:[.,]\d+)?)\s*(%)?\s*von\s+(\d[\d\u00a0\u202f ]*?)\s*(?:[a-zäöüß-]+\s+)?(?:Saaten|Welten)\b/;
 const ANTEIL_DER = /(≥|>)\s*(\d+(?:[.,]\d+)?)\s*%\s*der\s+(?:[a-zäöüß-]+\s+)?(?:Saaten|Welten)\b/;
+// „N = 50 Saaten: Anteil Spawn-Orte mit … , ≥ 0,9“, „N = 20 Saaten: Anteil, in dem jedes Glied im Bild eintritt ≥ 90 %“ (Klasse 3,
+// 4.12.): der Anteil der Saaten ist die LETZTE Schranke des Satzes nach „Anteil“ (vor „;“ oder dem Ende)
+const ANTEIL_N = /N\s*=\s*(\d[\d\u00a0\u202f ]*?)\s*(?:Saaten|Welten)\s*:\s*Anteil\b[^;]*(≥|>)\s*(\d+(?:[.,]\d+)?)\s*(%)?\s*(?:;|$)/;
 const anteilImBuch = (richter) => {
     const t = String(richter || "");
     const zahl = (s) => Number(String(s).replace(/[\u00a0\u202f ]/g, "").replace(",", "."));
@@ -5476,6 +5479,12 @@ const anteilImBuch = (richter) => {
         if (!(n > 0) || !Number.isFinite(v)) return null;
         const bruch = !m[3] && (/[.,]/.test(m[2]) || v < 1);
         return { richtung: m[1], x: m[3] ? v / 100 : bruch ? v : v / n, n, soll: v, prozent: !!m[3], roh: m[0].trim() };
+    }
+    const nN = ANTEIL_N.exec(t);
+    if (nN) {
+        const v = zahl(nN[3]), n = zahl(nN[1]);
+        if (!(n > 0) || !Number.isFinite(v)) return null;
+        return { richtung: nN[2], x: nN[4] ? v / 100 : v <= 1 ? v : v / n, n, soll: v, prozent: !!nN[4], roh: nN[0].trim() };
     }
     const d = ANTEIL_DER.exec(t);
     return d ? { richtung: d[1], x: zahl(d[2]) / 100, n: saatenImBuch(t), soll: zahl(d[2]), prozent: true, roh: d[0].trim() } : null;
@@ -5812,6 +5821,22 @@ Object.assign(LESE_KORREKTUR, {
     "same.kopplung.gewalt 1": {"hash":"15258b16655a","teile":["100 Spieljahre Zeitraffer: Brände je km² und Jahr im Faktor 3 der Real-Rate"],"dazu":[{"wort":"braende_rate_verhaeltnis_min","richtung":"≥","soll":0.334,"einheit":"×","aus":"100 Spieljahre Zeitraffer: Brände je km² und Jahr im Faktor 3 der Real-Rate"},{"wort":"braende_rate_verhaeltnis_max","richtung":"≤","soll":3,"einheit":"×","aus":"100 Spieljahre Zeitraffer: Brände je km² und Jahr im Faktor 3 der Real-Rate"}]}, // prettier-ignore
     "erleben.bild.kamera 1": {"hash":"07faede0ea84","teile":["Schärfe und Licht wie im Spiel"],"woerter":[{"wort":"luecke menschen %","richtung":"≤","soll":2,"aus":"Bild ganz (Lücke ≤ 2 %) je Klasse"},{"wort":"luecke wagen %","richtung":"≤","soll":2,"aus":"Bild ganz (Lücke ≤ 2 %) je Klasse"},{"wort":"luecke haeuser %","richtung":"≤","soll":2,"aus":"Bild ganz (Lücke ≤ 2 %) je Klasse"},{"wort":"luecke baeume %","richtung":"≤","soll":2,"aus":"Bild ganz (Lücke ≤ 2 %) je Klasse"},{"wort":"luecke wasser %","richtung":"≤","soll":2,"aus":"Bild ganz (Lücke ≤ 2 %) je Klasse"},{"wort":"luecke ware %","richtung":"≤","soll":2,"aus":"Bild ganz (Lücke ≤ 2 %) je Klasse"},{"wort":"standbilder","richtung":"≥","soll":20,"aus":"20 Standbilder aus freier Lage"},{"wort":"standbilder mit anderem licht","richtung":"≤","soll":0,"aus":"Licht wie im Spiel (≤ 0,1 EV je Standbild)"},{"wort":"unscharfe standbilder","richtung":"≤","soll":0,"aus":"Schärfe wie im Spiel"}]}, // prettier-ignore
     "same.physik.koerper 1": {"hash":"e5cb195654fa","nachtrag":"gebucht (heute 1): die Liste trägt die Wörter für die Folge, tafel-buch schweigt dort"}, // prettier-ignore
+});
+Object.assign(LESE_KORREKTUR, {
+    // KLASSE 3 · WORTLAUT OHNE MASS (Koordinator 4.12.): die Richtung des Satzes als Wort in der strengsten Lesung — „steigt/sinkt/
+    // höher/tiefer/dünner“ ist das Vorzeichen (> 0, < 0, < 1) an derselben Saat, „jeder/alle/Rest“ 100 %, „auffälliger“ ≥ 1 JND
+    // (Vorobyev & Osorio 1998), „steigt mit“ Spearman ρ > 0 bei p ≤ 0,05, „Takt mit der Mondphase“ Rayleigh p ≤ 0,05; der Bild-Teil
+    // bleibt beim Blind-Richter (`blind`). Herkunft je Wort: plan/buch-vorschlag.json Klasse 3
+    "mensch.netz.stoffwechsel 1": {"hash":"a31148a6ef7b","teile":["Rest brennt"],"woerter":[{"wort":"Leitung getrennt","richtung":"≥","soll":1,"aus":"Leitung getrennt"},{"wort":"abhängige Lichter dunkel s","richtung":"≤","soll":1,"aus":"abhängige Lichter dunkel ≤ 1 s"},{"wort":"Rest brennt Anteil","richtung":"≥","soll":1,"aus":"Rest brennt (der ganze Rest: jeder/alle = 100 %)"}]}, // prettier-ignore
+    "leben.evolution.zivilisation 2": {"hash":"4fa5a0aebbcf","teile":["Gruppengröße steigt mit Räuberdichte über 100 Saaten"],"woerter":[{"wort":"gruppe_raeuber_rho","richtung":">","soll":0,"einheit":"zahl","aus":"Gruppengröße steigt mit Räuberdichte (Spearman ρ über die Gruppen der Saat)"},{"wort":"gruppe_raeuber_p","richtung":"≤","soll":0.05,"einheit":"zahl","aus":"steigt (der Anstieg trägt: p ≤ 0,05)"}]}, // prettier-ignore
+    "mensch.nahrung.tier 2": {"hash":"be458f6c9d1c","teile":["Wildbestand sinkt"],"woerter":[{"wort":"jagden_je_tag","richtung":"≥","soll":1,"einheit":"zahl","aus":"≥ 1 Jagd je Tag"},{"wort":"wildbestand_netto_aenderung","richtung":"<","soll":0,"einheit":"zahl","aus":"Wildbestand sinkt (netto über 7 Tage in den bejagten Revieren, Zuwachs eingerechnet)"}]}, // prettier-ignore
+    "erleben.spieler.wegfindung 1": {"hash":"9f5e7a6b738b","teile":["≥ 0,9"],"woerter":[{"wort":"landmarken_1_3km_kontrast_im_bild","richtung":"≥","soll":1,"einheit":"zahl","aus":"≥ 1 Landmarke in 1–3 km im Bild, Kontrast ≥ 0,1"},{"wort":"spawn_orte_mit_landmarke_anteil","richtung":"≥","soll":0.9,"einheit":"zahl","aus":"Anteil Spawn-Orte … ≥ 0,9"}]}, // prettier-ignore
+    "erleben.sinne.gesehen 4": {"hash":"3b06b69ad0e9","teile":["giftige Arten werden auffälliger"],"woerter":[{"wort":"boden_jaeger_farbraum_faellt_pct","richtung":"≥","soll":50,"einheit":"%","aus":"Abstand Beute ↔ Boden im Jäger-Farbraum fällt ≥ 50 %"},{"wort":"giftig_boden_jaeger_abstand_steigt_jnd","richtung":"≥","soll":1,"einheit":"JND","aus":"giftige Arten werden auffälliger (im Jäger-Farbraum, ≥ 1 JND)"}]}, // prettier-ignore
+    "planet.kopplung.bahn-klima 4": {"hash":"919cf882b350","teile":["Laichtakt mit der Mondphase, 100 Saaten"],"woerter":[{"wort":"bluehzeit_verschiebt_sich_breitengrad_abw_d","richtung":"≤","soll":1,"einheit":"d","aus":"~4 d je Breitengrad ±1 d"},{"wort":"laich_mondphase_rayleigh_p","richtung":"≤","soll":0.05,"einheit":"zahl","aus":"Laichtakt mit der Mondphase (Rayleigh, p ≤ 0,05)"}]}, // prettier-ignore
+    "planet.kopplung.kaskade 1": {"hash":"b210e0f56779","teile":["20 Saaten: Folge tritt ein und ist im Bild sichtbar"],"blind":["Folge im Bild sichtbar (20 Saaten)"],"woerter":[{"wort":"folge_eingetreten","richtung":"≥","soll":1,"einheit":"zahl","aus":"Folge tritt ein (an jeder der 20 Saaten)"}]}, // prettier-ignore
+    "same.kopplung.kaskade 3": {"hash":"6094346a2e21","teile":["N = 20 Saaten: Anteil"],"blind":["jedes Glied tritt im Bild ein"],"woerter":[{"wort":"glieder_eingetreten_anteil","richtung":"≥","soll":1,"einheit":"zahl","aus":"jedes Glied tritt ein"},{"wort":"saaten_jedes_glied_pct","richtung":"≥","soll":90,"einheit":"%","aus":"Anteil ≥ 90 % (von 20 Saaten)"}]}, // prettier-ignore
+    "same.kopplung.terraform 1": {"hash":"595fb6090772","teile":["im Lee tiefer"],"woerter":[{"wort":"regen_ziel_aenderung_pct","richtung":">","soll":0,"einheit":"%","aus":"Regenmenge im Zielgebiet höher"},{"wort":"regen_lee_aenderung_pct","richtung":"<","soll":0,"einheit":"%","aus":"im Lee tiefer"},{"wort":"bilanz_abw_pct","richtung":"≤","soll":10,"einheit":"%","aus":"Bilanz ±10 %"}]}, // prettier-ignore
+    "erleben.kopplung.emergenz 1": {"hash":"7d2874dbac69","woerter":[{"wort":"jungwuchs_mit_ohne_woelfe_verhaeltnis","richtung":"<","soll":1,"einheit":"zahl","aus":"Jungwuchs dünner (mit ÷ ohne Wölfe nach 6 Spielstunden, je Saat)"}]}, // prettier-ignore
 });
 function leseKorrektur(leiter, n, hash, woerter) {
     const K = LESE_KORREKTUR[leiter + " " + n];
@@ -11635,8 +11660,8 @@ async function selbsttest(o = {}) {
             faelle.push(["Anteil > 0,8: genau 16 von 20 ⇒ die Kante reißt", gt(mache(">", 16, 3)), /^Anteil: 16 von 20 Saaten GRÜN \(0\.8\) — das Buch verlangt > 0,8 von 20 Saaten$/]); // prettier-ignore
             faelle.push(["Anteil > 0,8: 17 von 20 ⇒ bucht", gt(mache(">", 17, 3)), /^BUCH$/]);
             faelle.push(["Anteil: 12 Saaten gesehen ⇒ die Buch-Zahl 20 schweigt", ge(mache("≥", 16, 3).slice(8)), / 12 von 20 Saaten gesehen /]);
-            const L = [anteilImBuch("KS ≤ 0,15 in ≥ 0,8 von 20 Saaten"), anteilImBuch("r ≥ 0,8 in ≥ 80 % von 16 Saaten"), anteilImBuch("Ausbruch in ≥ 1 von 8 Saaten je 50 Spieljahre"), anteilImBuch("Streifen in ≥ 90 % der Saaten"), anteilImBuch("in ≥ 30 % der fähigen Saaten"), anteilImBuch("Index |r| ≥ 0,3 über 100 Saaten"), anteilImBuch("in 100 Saaten tauchen ≥ 80 % der Klassen auf")]; // prettier-ignore
-            faelle.push(["anteilImBuch", JSON.stringify(L.map((a) => (a ? [a.richtung, a.x, a.n] : null))), /^\[\["≥",0\.8,20\],\["≥",0\.8,16\],\["≥",0\.125,8\],\["≥",0\.9,0\],\["≥",0\.3,0\],null,null\]$/]); // prettier-ignore
+            const L = [anteilImBuch("KS ≤ 0,15 in ≥ 0,8 von 20 Saaten"), anteilImBuch("r ≥ 0,8 in ≥ 80 % von 16 Saaten"), anteilImBuch("Ausbruch in ≥ 1 von 8 Saaten je 50 Spieljahre"), anteilImBuch("Streifen in ≥ 90 % der Saaten"), anteilImBuch("in ≥ 30 % der fähigen Saaten"), anteilImBuch("Index |r| ≥ 0,3 über 100 Saaten"), anteilImBuch("in 100 Saaten tauchen ≥ 80 % der Klassen auf"), anteilImBuch("N = 20 Saaten: Anteil, in dem jedes Glied im Bild eintritt ≥ 90 %"), anteilImBuch("N = 50 Saaten: Anteil Spawn-Orte mit ≥ 1 Landmarke in 1–3 km im Bild, Kontrast ≥ 0,1, ≥ 0,9"), anteilImBuch("N = 20 Saaten: Abstand fällt ≥ 50 %")]; // prettier-ignore
+            faelle.push(["anteilImBuch", JSON.stringify(L.map((a) => (a ? [a.richtung, a.x, a.n] : null))), /^\[\["≥",0\.8,20\],\["≥",0\.8,16\],\["≥",0\.125,8\],\["≥",0\.9,0\],\["≥",0\.3,0\],null,null,\["≥",0\.9,20\],\["≥",0\.9,50\],null\]$/]); // prettier-ignore
             const aw = [anteilWoerter(anteilImBuch("r ≥ 0,8 in ≥ 80 % von 16 Saaten"), [{ wort: "r", richtung: "≥", soll: 0.8, einheit: "zahl" }, { wort: "saaten_pct", richtung: "≥", soll: 80, einheit: "%" }]), anteilWoerter(anteilImBuch("≥ 80 % der Saaten tragen"), [{ wort: "saaten_pct", richtung: "≥", soll: 80, einheit: "%" }])]; // prettier-ignore
             faelle.push(["anteilWoerter", JSON.stringify(aw), /^\[\["saaten_pct"\],\[\]\]$/]);
         }
