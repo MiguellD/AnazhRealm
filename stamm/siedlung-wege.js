@@ -3971,6 +3971,18 @@ class AnazhRealm_siedlung_wege {
             return { rolle: r.rolle, weide: r.weide, stand, jahr };
         });
     }
+    // DER FADEN DES ACKER-KÖRPERS (`STAMM_FAEDEN._ackerKoerperTakt`, flur3): was der Takt gebaut hat, sind zwei Pools der Kiste
+    // (`_ackerPoolFuellen`) — ihre Hülle und ihr Stoff tragen kein Gesetz des Buchs, ihre Instanzen legt der Takt je Schlüssel neu.
+    // Der Faden löscht Schlüssel und Takt: der nächste Takt legt Kamm und Frucht nach dem Gesetz von jetzt in dieselben Pools, der
+    // Acker kommt am Ort neu an. → 1 mit Körper, sonst 0. Bis hier trug der Takt keinen Faden: jeder Tausch von siedlung-wege.js,
+    // der `_ackerKoerperTakt` änderte, lud jede offene Welt neu (Banner „geänderte Bauer ohne Faden“, Meister 4.12.)
+    _ackerKoerperFaden() {
+        const K = this.state.ackerKoerper;
+        if (!K) return 0;
+        K.schluessel = null;
+        K.takt = null;
+        return 1;
+    }
     _ackerKoerperTakt(p) {
         const st = this.state;
         const alle = [...this._aecker()];
