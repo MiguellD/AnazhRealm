@@ -2385,22 +2385,32 @@ class AnazhRealm_siedlung_wege {
         // Stadt); kein Ring um den Spieler, der Weg trägt die Kunde. Bis hier meldete nur ein ERWACHTER Ort seine Nachbarn bis
         // `WEGENETZ.maxM` (720 m): an stadt-voll kannte die frische Sitzung 5 Orte, die nächsten Dörfer dahinter (780–850 m vom
         // Markt) blieben Wiese.
+        // Die Saaten des Gesetzes (`_fernSaaten`) melden sich wie die Nachbarn: jede, die die Sitzung noch nicht kennt — der Ort
+        // im Gedächtnis der Welt (die Stadt des Worts „d:…“, die Zelle, die schon erwachte) mit dem Eingang seines Gedächtnisses
+        // (`_ortDp`, wie `_bewohnerMelden`), jede andere mit dem ihrer Zelle
+        const saaten = B ? this._fernSaaten(playerPos) : undefined;
+        for (const k of saaten ? saaten.keys() : []) if (!B.has(k) && !wunsch.has(k)) wunsch.set(k, null);
         if (wunsch.size && B) {
             const flug = B.flug || new Map();
+            const cells = (this.state.worldMeta && this.state.worldMeta.settlementCells) || {};
             const L = [];
             for (const k of wunsch.keys()) {
-                if (flug.has(k) || kacheln.has(k) || F.ohneOrt.has(k) || k.startsWith("d:") || k === "start") continue;
+                if (flug.has(k) || kacheln.has(k) || F.ohneOrt.has(k)) continue;
                 if (this._autoSettlementRejected && this._autoSettlementRejected.has(k)) continue;
-                const m = /^(-?\d+),(-?\d+)$/.exec(k);
+                const c = cells[k];
+                const gemerkt = c && typeof c === "object" && Number.isFinite(c.x) && Number.isFinite(c.z) && Number.isFinite(c.seed); // prettier-ignore
+                if (!gemerkt && (k.startsWith("d:") || k === "start")) continue;
+                const m = !gemerkt && /^(-?\d+),(-?\d+)$/.exec(k);
                 const info = m && this._autoSettlementCellInfo(+m[1], +m[2]);
-                const o = info && !info.stadt ? this._zellOrt(k) : null;
+                const o = gemerkt ? c : info && !info.stadt ? this._zellOrt(k) : null;
                 if (!o) continue;
                 const d = Math.hypot(o.x - playerPos.x, o.z - playerPos.z);
-                if (d <= A.strassenM) L.push({ k, info, o, d });
+                const dp = gemerkt ? () => this._ortDp(k, c) : () => ({ seed: info.seed, nH: info.nH, ...this._zellEingang(k, info.seed), ort: { x: o.x, z: o.z } }); // prettier-ignore
+                if (d <= A.strassenM || (saaten && saaten.has(k))) L.push({ k, dp, o, d });
             }
             L.sort((a, b) => a.d - b.d);
-            for (const { k, info, o } of L.slice(0, 2 * this._foundryFaedenZahl()))
-                this._ortMelden(k, { seed: info.seed, nH: info.nH, ...this._zellEingang(k, info.seed), ort: { x: o.x, z: o.z } }, o, `der Nachbar ${k} im Netz`); // prettier-ignore
+            for (const { k, dp, o } of L.slice(0, 2 * this._foundryFaedenZahl()))
+                this._ortMelden(k, dp(), o, `der Nachbar ${k} im Netz`);
         }
         // JEDE KACHEL OHNE PLAN BESTELLT IHN (stadt-zehntausend-5): die Kacheln ohne Plan melden sich (`_ortMelden`), die nächsten
         // zuerst — die EINE Schlange der Foundry ordnet ihre Exporte nach der Dringlichkeit (`_foundryAuftragD2`: der Plan bringt
@@ -2429,15 +2439,19 @@ class AnazhRealm_siedlung_wege {
                 F.flug.set(key, this._ortMelden(key, { seed: info.seed, nH: info.nH, ...this._zellEingang(key, info.seed), ort: { x: o.x, z: o.z } }, o, `die Kachel ${key} der Stadt ${s.key}`, this._foundryRang(planNah[j].d ** 2 + AnazhRealm.ERSTER_BLICK.ausserD2, false, 1)).finally(() => F.flug.delete(key))); // prettier-ignore
             }
         }
-        // DIE SPROSSE DES NETZES (mensch.netz.gestalt S1, Station k2-mensch-netz.js — dieselben drei Größen wie sie): steht die
-        // Ferne um den Spieler (in diesem Takt baute sie keinen Ort, malte keine Gasse, legte kein Netz, kein Plan fliegt, keine
-        // Kachel bestellt), nennt sie (1) wie viele Orte binnen reichM ihren Plan als Haus oder Masse tragen (Umfang ≥ 8), (2) das
-        // NETZ DES ORTS (≥ 10 km): die Gassen und Feldwege des EINEN Orts, den die Station misst — binnen 600 m der mit den meisten
-        // gegossenen Häusern, sonst der nächste; nie die Wege zwischen den Orten (bis hier zählte der Satz sie mit: 26,31 km, die
-        // Station las am Ort d:7 7,16 km) — und (3) das Gefälle p95 der steilsten Saat (≤ 9,5 %: |Δ Grund| / Länge je Schritt
-        // ≥ 0,5 m jeder Gasse, über dem Grund, auf dem ihr Plan steht, `_ortGrundY`). Am Ort der Zelle des Spielers (`_sprosse` mit
-        // `wo`: der Rückfall ist der Riss an DEMSELBEN Ort); Länge und Gefälle merkt je Plan sein Gedächtnis (`_netzSaatMemo`).
-        if (B && dorfDarf && wegeDarf && netzDarf && !planNah.length && !F.flug.size && !(B.flug && B.flug.size)) {
+        // DIE SPROSSE DES NETZES (mensch.netz.gestalt S1, Station k2-mensch-netz.js — dieselben drei Größen wie sie): sobald jede
+        // Saat des Gesetzes um die Zelle des Spielers (`_fernSaaten`) ihren Plan trägt oder keinen Ort hat (`F.ohneOrt`, verworfen),
+        // nennt sie (1) die Saaten mit stehendem Plan (Umfang ≥ 8), (2) `netzKm`, die Summe der Gassen und Feldwege ihrer Pläne
+        // (≥ 10 km; nie die Wege zwischen den Orten), daneben im Bau den größten Ort mit seinen km, und (3) das Gefälle p95 der
+        // steilsten Saat (≤ 9,5 %: |Δ Grund| / Länge je Schritt ≥ 0,5 m jeder Gasse, über dem Grund, auf dem ihr Plan steht,
+        // `_ortGrundY`). Am Ort der Zelle des Spielers (`_sprosse` mit `wo`: der Rückfall ist der Riss an DEMSELBEN Ort); Länge und
+        // Gefälle merkt je Plan sein Gedächtnis (`_netzSaatMemo`). Bis hier zählte sie jeden Ort binnen reichM, den die Sitzung
+        // kannte, sobald ihre Ferne stand: zwei Welten am selben Kopf lasen 26 und 33 Saaten, das Netz des einen Orts 7,16 km.
+        const R0 = this._autoSettlementRejected;
+        if (
+            saaten &&
+            [...saaten.keys()].every((k) => (B.get(k) && B.get(k).plan) || F.ohneOrt.has(k) || (R0 && R0.has(k)))
+        ) {
             const LM = this._netzSaatMemo || (this._netzSaatMemo = new WeakMap());
             const saat = (S) => {
                 if (LM.has(S.plan)) return LM.get(S.plan);
@@ -2455,21 +2469,54 @@ class AnazhRealm_siedlung_wege {
                 LM.set(S.plan, s);
                 return s;
             };
-            let [orte, gef, ort, ortD, ortN] = [0, 0, null, Infinity, -1];
-            for (const [key, e] of F.je) {
-                const d = Math.hypot(e.ox - playerPos.x, e.oz - playerPos.z);
-                if (!e.los || d > A.reichM) continue;
-                orte++;
+            let [orte, km, gef, gross, steil] = [0, 0, 0, null, null];
+            for (const key of saaten.keys()) {
                 const S = B.get(key);
-                if (!S || S.plan !== e.plan) continue;
+                if (!S || !S.plan) continue;
                 const s = saat(S);
-                gef = Math.max(gef, s.gef);
-                const n = d <= 600 ? e.gebunden.reduce((x, g) => x + g, 0) : -1;
-                if (n > ortN || (n === ortN && d < ortD)) [ort, ortD, ortN] = [s, d, n];
+                [orte, km] = [orte + 1, km + s.km];
+                if (s.gef >= gef) [gef, steil] = [s.gef, key];
+                if (!gross || s.km > gross.km) gross = { ort: key, km: +s.km.toFixed(2) };
             }
-            this._sprosse("mensch.netz.gestalt", 1, [{ wort: "saaten", wert: orte, richtung: "≥", soll: 8 }, { wort: "netzKm", wert: ort ? ort.km : 0, richtung: "≥", soll: 10 }, { wort: "gefaelle", wert: gef, richtung: "≤", soll: 9.5 }], Math.floor(playerPos.x / M) + "," + Math.floor(playerPos.z / M)); // prettier-ignore
+            this._sprosse("mensch.netz.gestalt", 1, [{ wort: "saaten", wert: orte, richtung: "≥", soll: 8 }, { wort: "netzKm", wert: km, richtung: "≥", soll: 10 }, { wort: "gefaelle", wert: gef, richtung: "≤", soll: 9.5 }], Math.floor(playerPos.x / M) + "," + Math.floor(playerPos.z / M), { saaten: [...saaten.keys()].filter((k) => B.get(k) && B.get(k).plan).sort(), groesster: gross, steilste: steil }); // prettier-ignore
         }
         this._stadtMasseStand();
+    }
+    // DIE SAATEN DES GESETZES (mensch.netz.gestalt S1, Umfang): die Orte des Netzes wie `_wegenetzNachbarn` sie kennt (das
+    // Start-Dorf, die Stadt des Worts „d:…“ aus dem Gedächtnis, jede Zelle mit Ort `_zellOrt`; die verdrängte Zelle und die
+    // Kachel einer Stadt nicht) binnen `STADT_FERNE.strassenM` um die MITTE der Zelle des Spielers — eine Funktion der Welt-Saat
+    // und der Zelle, nie des Wegs, den der Spieler ging. → Map Schlüssel → Ort, undefined solange ein Ort offen ist (sein Wasser
+    // ist bestellt, `_zellOrt`); gemerkt je Saat, Zelle und Gedächtnis der Wort-Orte.
+    _fernSaaten(p) {
+        const SG = AnazhRealm._siedlungGesetz();
+        if (!SG || !this._genesisMitte()) return undefined; // vor dem Genesis-Ort steht kein Ort (`_zellOrt`)
+        const [A, M] = [AnazhRealm.STADT_FERNE, SG.cellM];
+        const [cx, cz, ws] = [Math.floor(p.x / M), Math.floor(p.z / M), AnazhRealm._saatJe(this)];
+        const zellen = (this.state.worldMeta && this.state.worldMeta.settlementCells) || {};
+        const wort = Object.keys(zellen).filter((k) => k.startsWith("d:"));
+        const dn = wort.join(";");
+        const G = this._fernSaatMemo;
+        if (G && G.ws === ws && G.cx === cx && G.cz === cz && G.dn === dn) return G.saaten;
+        const [mx, mz, R] = [(cx + 0.5) * M, (cz + 0.5) * M, Math.ceil(A.strassenM / M) + 1];
+        const keys = ["start", ...wort];
+        for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) keys.push(cx + dx + "," + (cz + dz));
+        const saaten = new Map();
+        let offen = false;
+        for (const k of keys) {
+            let o;
+            if (k.startsWith("d:")) {
+                const c = zellen[k];
+                o = c && Number.isFinite(c.x) && Number.isFinite(c.z) ? { key: k, x: c.x, z: c.z, nH: c.nH } : null;
+            } else {
+                o = this._zellOrt(k);
+                if (o && (o.stadt || (k !== "start" && this._wortOrtVerdraengt(o)))) o = null;
+            }
+            if (o === undefined) offen = true;
+            else if (o && Math.hypot(o.x - mx, o.z - mz) <= A.strassenM) saaten.set(k, o);
+        }
+        if (offen) return undefined;
+        this._fernSaatMemo = { ws, cx, cz, dn, saaten };
+        return saaten;
     }
     // die Lose einer Kachel, deren Plan wechselt (`_stadtFerneTakt`), fallen aus dem Register: ihre Häuser binden sich am neuen Plan
     _stadtFerneLoseFallen(F, alt) {

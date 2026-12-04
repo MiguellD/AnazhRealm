@@ -9773,13 +9773,17 @@
     //                         Brenner 60 Kerzen ≈ 754 lm) — der BEZUG: die Laterne, die bis leuchten-sorte jede Leuchte war
     //   elektrisch  1500 lm — die Glühlampe der Straße um 1920, 100 W bei knapp 15 lm/W (DiLaura 2008, Optics & Photonics News
     //                         19(9): „near 15 lumens/watt“ um 1920); Band 1 000–2 500 lm
-    // Die Farbe: die Flammen 1 900 K (das Nordstern-Soll); der Glühstrumpf trägt bis zu seiner Messung die Farbe der Flamme (der
-    // Glühkörper der Quelle Marx misst 2 983 K — offen, wie bisher); die Glühlampe 2 700 K. Leser: `leuchteDatum` (LICHT_GESETZ je
-    // Sorte), `leuchteGestalt` (die Gestalt je Sorte), die Welt (`_laterneBauplan`).
+    // DIE FARBE IST DIE DES BRENNSTOFFS (laternen-farbe, erleben.bild.nacht S1): je Sorte die Farbtemperatur ihrer Flamme oder ihres
+    // Glühkörpers (CCT; Engineering Toolbox, „Color Temperature“: Streichholz 1 700 K, Kerze 2 000 K, Paraffin-Flachdocht 2 050 K,
+    // GLS-Glühlampe 2 700 K) — der Kien brennt offen und rußend wie das Holz des Streichholzes (1 700 K), das Talglicht ist die Kerze
+    // (2 000 K), die Öllampe der Flachdocht (2 050 K), die Glühlampe der Wolfram-Faden (2 700 K); Gaslicht und Glühstrumpf tragen den
+    // Farbort des Nordstern-Solls der Gasse (1 900 K; der Glühkörper misst 2 983 K, Marx — offen, wie bisher). Bis laternen-farbe trug
+    // jede Flamme 1 900 K: Kien, Talg und Öl standen in einer Farbe mit dem Gas. Leser:
+    // `leuchteDatum` (LICHT_GESETZ je Sorte), `leuchteGestalt` (die Gestalt je Sorte), die Welt (`_laterneBauplan`, `_lichtLinear`).
     var LEUCHTEN_SORTE = Object.freeze({
-        kienspan: Object.freeze({ lm: flammenStrom(1.5, 15), kelvin: 1900 }),
-        talglicht: Object.freeze({ lm: flammenStrom(0.006, 43), kelvin: 1900 }),
-        oellampe: Object.freeze({ lm: 100, kelvin: 1900 }),
+        kienspan: Object.freeze({ lm: flammenStrom(1.5, 15), kelvin: 1700 }),
+        talglicht: Object.freeze({ lm: flammenStrom(0.006, 43), kelvin: 2000 }),
+        oellampe: Object.freeze({ lm: 100, kelvin: 2050 }),
         gaslicht: Object.freeze({ lm: 201, kelvin: 1900 }),
         gluehstrumpf: Object.freeze({ lm: 2000, kelvin: 1900 }),
         elektrisch: Object.freeze({ lm: 1500, kelvin: 2700 }),
