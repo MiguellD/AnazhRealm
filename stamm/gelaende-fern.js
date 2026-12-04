@@ -2149,7 +2149,13 @@ class AnazhRealm_gelaende_fern {
         );
         // die Deckung im Jahr liegt nach dem Gesetz bei ≥ 1 − (1 − holz) = holz (die kahle Krone ganz Laub werfender Arten)
         const farbe = J.farbe.div(J.deckung);
-        const deckung = krone.a.mul(J.deckung).mul(ohneWald);
+        // DIE KRONE IM BLICK (B4, phyto-core `kroneImBlick`): die Deckung von oben auf dem Weg des Blicks durch das Dach am Hang —
+        // v·n zwischen Blick und Geometrie-Normale (Lehre 26), n_y die Neigung; bis hier malte die Ferne die Lücke von oben in jeden Blick
+        const n = _T.normalize(_T.normalWorldGeometry);
+        const v = _T.normalize(_T.cameraPosition.sub(_T.positionWorld));
+        const deckung = globalThis.__phytoCore
+            .kroneImBlick(AnazhRealm._windTsl(_T), krone.a.mul(J.deckung), _T.dot(v, n), n.y)
+            .mul(ohneWald);
         return _T.mix(alb, farbe, kroneVertex ? deckung : deckung.mul(karte));
     }
 

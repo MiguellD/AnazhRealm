@@ -5935,11 +5935,17 @@ function fernAuftrag(msg) {
         const pc = self.__phytoCore;
         if (!pc || typeof pc.kroneImJahr !== "function" || !Number.isFinite(msg.praesenz))
             throw new Error("Fern-Feld: das Jahr der Krone fehlt (phyto-core kroneImJahr · praesenz)");
+        // DIE KRONE IM BLICK (B4, phyto-core `kroneImBlick`): das Dach deckt auf dem Weg des Blicks vom Auge (`augeY`) zum Texel —
+        // das Feld ist eben gerechnet (n = +y: v·n = Höhe ÷ Abstand), wie die Lücke von oben bisher in jeden Blick
+        if (typeof pc.kroneImBlick !== "function" || !Number.isFinite(msg.augeY))
+            throw new Error("Fern-Feld: die Krone im Blick fehlt (phyto-core kroneImBlick · augeY)");
         const Z = pc.WIND_ZAHLEN;
         const pr = msg.praesenz;
-        const kanal = (c, S) => {
+        const kanal = (c, S, vn) => {
             const j = pc.kroneImJahr(Z, pr, S, t[3 + c], tj[c], tj[3], tj[4 + c]);
-            return (t[c] + (j.farbe - t[c] * j.deckung) * t[6]) * (1 - t[7]) + R[c] * t[7];
+            const jd = Math.max(j.deckung, 1e-4);
+            const d = pc.kroneImBlick(Z, t[6] * jd, vn, 1);
+            return (t[c] + (j.farbe / jd - t[c]) * d) * (1 - t[7]) + R[c] * t[7];
         };
         for (let k = 0; k < n; k++) {
             const px = p[k * 2];
@@ -5961,9 +5967,10 @@ function fernAuftrag(msg) {
             let b = R[2];
             if (!wet) {
                 fernFarbeTeile(px, y, pz, t, fuss, undefined, s, tj);
-                r = kanal(0, sai.r);
-                g = kanal(1, sai.g);
-                b = kanal(2, sai.b);
+                const vn = (msg.augeY - y) / Math.hypot(dist, msg.augeY - y);
+                r = kanal(0, sai.r, vn);
+                g = kanal(1, sai.g, vn);
+                b = kanal(2, sai.b, vn);
             }
             daten[k * 4] = y;
             daten[k * 4 + 1] = r;

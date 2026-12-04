@@ -8270,6 +8270,29 @@
             deckung: A.add(A.k(1), A.mul(delta, fiel(KRONE_JAHR.holz - 1))),
         };
     }
+    // DIE KRONE IM BLICK (B4, das Dach der Ferne): die Deckung des Kronendachs (`forestKronenDeckung`, die Lücke von OBEN) ist die
+    // Deckung eines Blicks senkrecht von oben. Ein schräger Blick läuft länger durch das Dach: die Lücke des Bestands fällt nach
+    // Beer–Lambert mit dem Weg durch die Schicht, P(θ) = exp(−G·LAI / cos θ) (Chason, Baldocchi & Huston 1991, Agric. For.
+    // Meteorol.: P0(θ) = exp[−G(θ)·L / cos θ]; G = 0,5 für die kugelige Blatt-Verteilung, gleich in jeder Richtung — Nadel-Triebe
+    // und geschlossenes Laub, nach Walter 2003). Mit G(θ) = G(0) kürzt sich G·LAI heraus: P(θ) = P(0)^weg, die Deckung im Blick
+    // 1 − (1 − deckung)^weg. DER WEG AM HANG: das Dach ist eine Schicht parallel zum Boden (Normale n, Hangneigung β, n_y = cos β);
+    // ihre Blatt-Fläche je Boden-Fläche ist LAI · cos β, ihre Dicke H · cos β — der Blick v (Einheit, Auge → Punkt oder zurück)
+    // durchläuft sie auf H · cos β / |v·n|, die optische Tiefe ist G·LAI · cos β / |v·n|: weg = n_y / |v·n|. Eben (n = +y) ist das
+    // 1/cos θ; der Blick von UNTEN gegen den Hang (das Auge tiefer als der Wald) liest denselben Betrag |v·n| — er reißt nie. Die
+    // Klemmen verlangt die Formel selbst: n_y < 0 (der Überhang) trägt keine Schicht (weg 0 → Deckung 0); läuft der Blick längs der
+    // Schicht (|v·n| → 0), endet der Weg bei `wegMax` 1000 — jenseits ändert sich die Lücke für jede Deckung ≥ 1 % um weniger als
+    // 10⁻⁴ (0,99^1000 = 4·10⁻⁵), die Zahl ist die Grenze der Rechnung, kein Regler. Gemessen an der Heimat (Pose 400 190 20 → 237 78
+    // −135, Sektor ± 35°): der Ring malte 0,289 Dach im Band 2–4 km, das Gesetz im Blick sagt 0,979 (0,30–0,41 ab 300 m) — der
+    // Wald jenseits der Karten stand als Boden mit grünem Schleier. Eingang: `deckung` von oben (0…1), `blickNormal` = v·n (jedes
+    // Vorzeichen), `normalHoch` = n_y. Über einer Algebra wie `kroneImJahr` (WIND_ZAHLEN: Faden und CPU; die TSL-Algebra: der
+    // Stoff). Senkrecht auf ebenem Boden (v·n = n_y = 1) exakt `deckung`.
+    var KRONE_BLICK = Object.freeze({ wegMax: 1000 });
+    function kroneImBlick(A, deckung, blickNormal, normalHoch) {
+        const vn = A.max(A.sqrt(A.mul(blickNormal, blickNormal)), A.k(1e-6));
+        const weg = A.min(A.mul(A.max(normalHoch, A.k(0)), A.pow(vn, A.k(-1))), A.k(KRONE_BLICK.wegMax));
+        const luecke = A.max(A.add(A.k(1), A.mul(deckung, A.k(-1))), A.k(0));
+        return A.add(A.k(1), A.mul(A.pow(luecke, weg), A.k(-1)));
+    }
     // DIE GESTALT DES HALMS IM JAHR (w26-winter-fichte, vegetation.K5#2, additiv): SAISON_GESETZ `ha` ist der Anteil der
     // Sommer-LÄNGE, den der Halm im Jahr trägt — er kürzt sich längs seiner eigenen Achse um seinen Fuß (Höhe UND Neigung ×
     // ha), seine Breite bleibt: die Blatt-Fläche fällt genau linear mit ha, wie das Gesetz sagt. Bis hierher staute der Leser
@@ -9149,6 +9172,8 @@
         windAusschlag: windAusschlag, // K19 — DER EINE Wind-Term über einer Algebra (Welt-Stoff, Labor-Shader, Linse)
         WIND_ZAHLEN: WIND_ZAHLEN, // K19 — die Zahlen-Algebra des Terms
         KRONE_JAHR: KRONE_JAHR, // w21 — das Holz der kahlen Krone (Anteil ihrer Sommer-Deckung)
+        kroneImBlick: kroneImBlick, // B4 — DIE KRONE IM BLICK: die Deckung von oben auf dem Weg des Blicks (Beer–Lambert)
+        KRONE_BLICK: KRONE_BLICK,
         kroneImJahr: kroneImJahr, // w21 — DIE KRONE IM JAHR über einer Algebra (Fern-Krone: Ring, Boden, Kamm, Panorama)
         HALM_JAHR: HALM_JAHR, // w26 — die Gestalt des Halms im Jahr: ab welcher waagrechten Normale er seine Breite trägt
         halmImJahr: halmImJahr, // w26 — DER HALM IM JAHR über einer Algebra (Nah-Wiese, Ferne, Schale, Labor): Länge × ha, Breite bleibt
