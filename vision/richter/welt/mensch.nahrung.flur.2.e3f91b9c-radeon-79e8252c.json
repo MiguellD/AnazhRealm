@@ -1,0 +1,84 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "e3f91b9c0b7bb08aa93cbe75e0f21037b60032fa",
+ "gelandet": false,
+ "datum": "2026-12-04T18:46:57.664Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "546,-250",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.23
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "546,-250",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.23 (≤ 0.25) · am Ort 546,-250",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: spiegel 2, spielZeit 493 s)",
+  "fenster": {
+   "bild_p95_ms": 226.35,
+   "bild_max_ms": 4599.46,
+   "bilder": 550,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: spiegel 2, spielZeit 493 s)",
+   "brach": [
+    "Welt steht nicht (offen: spiegel 2, spielZeit 493 s)",
+    "Akt 40 AnazhRealm-auge-main · probe",
+    "Akt 39 tag · eval",
+    "Akt 38 wetter · bild",
+    "Akt 31 wetter · probe"
+   ],
+   "vram_mb": 295.3,
+   "heap_mb": 1247.6
+  }
+ },
+ "blindPosten": {
+  "datei": "artifacts/werkbank/blind-posten/mensch.nahrung.flur.2/e3f91b9c-radeon-546_-250-20261204T184711.jpg",
+  "sha256": "ba16d978a1f412bc70712b10085fdbb0261885eaf147275653c4577b56632b22",
+  "bytes": 1970196,
+  "ms": 2133,
+  "pose": {
+   "kamera": [
+    480,
+    105.07,
+    -255
+   ],
+   "blick": [
+    0,
+    0,
+    1
+   ],
+   "fov": 75,
+   "gier": 0,
+   "nick": 0,
+   "uhr": 0.5,
+   "saison": "summer",
+   "wetter": "sunny"
+  },
+  "referenz": []
+ }
+}
