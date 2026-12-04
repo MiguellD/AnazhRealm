@@ -2271,10 +2271,8 @@ class AnazhRealm_koerper_bewegung {
     // und wessen Kisten dem Bestand folgen. Einmal je Standbild, nie je Takt.
     _standbildLuecke() {
         const st = this.state;
-        const M = this._standbildM || (this._standbildM = new THREE.Matrix4());
-        const F = this._standbildF || (this._standbildF = new THREE.Frustum());
+        const F = this._frustumVon(st.camera); // der EINE Bau des Sichtkegels (stamm/dirigent-takt.js) — einmal je Standbild
         const K = this._standbildK || (this._standbildK = new THREE.Sphere());
-        F.setFromProjectionMatrix(M.multiplyMatrices(st.camera.projectionMatrix, st.camera.matrixWorldInverse));
         const im = (p, r, h = 0) => (K.center.set(p.x, (p.y || 0) + h, p.z), (K.radius = r), F.intersectsSphere(K));
         const z = { orte: [0, 0], menschen: [0, 0], wagen: [0, 0], haeuser: [0, 0], ware: [0, 0] };
         const zaehl = (k, ja) => (z[k][0]++, ja && z[k][1]++);
