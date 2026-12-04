@@ -1616,7 +1616,10 @@ class AnazhRealm_wasser_zellen {
         // Nach Spieler-Distanz priorisieren: nahe Seen zuerst (sonst staut die Queue — jeder Chunk-Build
         // enqueued 4 Nachbarn — und nahe Seen verlieren ihr Iso-Mesh). Chunks weit außerhalb des Sicht-Rings
         // fliegen raus (werden ohnehin gepruned) → die Queue bleibt begrenzt.
-        const pm = this.state.playerMesh ? this.state.playerMesh.position : null;
+        // DER RING IST DER DES LEBENDEN AUGES (erleben.bild.kamera S1, `_daseinAuge`, wie der Strom des Bodens): bis hier maß er am
+        // Leib — stand das freie Auge fern von ihm, flog jedes Wasser-Stück seines Rings aus der Schlange (Auge 700 150 330, der Leib
+        // 464 m fern: 3 von 3 nassen Chunks ohne Blatt).
+        const pm = this._daseinAuge();
         const span = this._voxelChunkConfig(0).span;
         let keys = [...queue];
         if (pm) {

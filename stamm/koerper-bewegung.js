@@ -2266,15 +2266,27 @@ class AnazhRealm_koerper_bewegung {
     }
     // DIE LÜCKE DES STANDBILDS („die Welt bleibt ganz: kein fehlendes Ding“): je Klasse [da, gezeichnet] im Kegel der Kamera
     // dieses Bilds — die ORTE im Ring des Daseins (`_daseinAuge`, nearM) und die mit lebender Liste; die MENSCHEN draußen (geboren,
-    // nicht am Steuer) und wen die Nah-Wahl als Leib oder der Satz der Menge zeichnet; die WAGEN und die HÄUSER (jeder Bau) und
+    // nicht am Steuer) und wen die Nah-Wahl als Leib oder der Satz der Menge zeichnet; die WAGEN, die HÄUSER (jeder Bau) und die
+    // BÄUME (jedes Karten-Ding, `_archKartenPreset`: ihr Horizont ist der Schirm, `_archKartenHorizont` — eigen gezählt) und
     // wer in seiner Stufe im Bild steht (`_archImBild`); die WARE der Stände im Kreis ihres Bilds (BESTAND_BILD.nahM vom Auge)
-    // und wessen Kisten dem Bestand folgen. Einmal je Standbild, nie je Takt.
+    // und wessen Kisten dem Bestand folgen; das WASSER — die Zellen des Fern-Blatts (ein Viertel-Chunk) im Kreis seines Ankers um
+    // das lebende Auge, über deren Spalte das Gesetz mehr Wasser trägt, als das Fern-Blatt unter dem Spiegel liegt (FAR_WATER.drop:
+    // dort stünde selbst das fernste Blatt über dem Grund), und die das Blatt ihres Chunks (`_wasserBildAt`) oder das Fern-Blatt
+    // (`_fernWasserDeckt`) zeichnet. Einmal je Standbild, nie je Takt.
     _standbildLuecke() {
         const st = this.state;
         const F = this._frustumVon(st.camera); // der EINE Bau des Sichtkegels (stamm/dirigent-takt.js) — einmal je Standbild
         const K = this._standbildK || (this._standbildK = new THREE.Sphere());
         const im = (p, r, h = 0) => (K.center.set(p.x, (p.y || 0) + h, p.z), (K.radius = r), F.intersectsSphere(K));
-        const z = { orte: [0, 0], menschen: [0, 0], wagen: [0, 0], haeuser: [0, 0], ware: [0, 0] };
+        const z = {
+            orte: [0, 0],
+            menschen: [0, 0],
+            wagen: [0, 0],
+            haeuser: [0, 0],
+            baeume: [0, 0],
+            wasser: [0, 0],
+            ware: [0, 0],
+        };
         const zaehl = (k, ja) => (z[k][0]++, ja && z[k][1]++);
         const [a, s] = [this._daseinAuge(), this._lodAuge()];
         const [nah, wareM] = [AnazhRealm.AUTO_SETTLEMENT.nearM, AnazhRealm.BESTAND_BILD.nahM];
@@ -2299,7 +2311,19 @@ class AnazhRealm_koerper_bewegung {
                 if (W.entry && im(W.entry.position, (W.hl || 2) + 1, 1)) zaehl("wagen", this._archImBild(W.entry));
         }
         for (const e of st.architectures || [])
-            if (e && e.position && !e._verkehrWagen && im(e.position, 6, 3)) zaehl("haeuser", this._archImBild(e));
+            if (e && e.position && !e._verkehrWagen && im(e.position, 6, 3))
+                zaehl(this._archKartenPreset(e) ? "baeume" : "haeuser", this._archImBild(e));
+        const FW = AnazhRealm.FAR_WATER;
+        const [m, R] = [this._voxelChunkConfig(0).span / 4, FW.maxRadius - FW.reanchorDist];
+        for (let x = a ? (Math.floor((a.x - R) / m) + 0.5) * m : Infinity; a && x < a.x + R; x += m)
+            for (let y = (Math.floor((a.z - R) / m) + 0.5) * m; y < a.z + R; y += m) {
+                if ((x - a.x) ** 2 + (y - a.z) ** 2 > R * R || !(this._atlasWaterLevelAt(x, y, -Infinity) > -Infinity))
+                    continue;
+                const grund = this._voxelSurfaceY(x, y);
+                if (grund === null || !Number.isFinite(grund) || !im({ x, y: grund, z: y }, m)) continue;
+                if (this._atlasWaterLevelAt(x, y, grund) > grund + FW.drop)
+                    zaehl("wasser", typeof this._wasserBildAt(x, y) === "number" || this._fernWasserDeckt(x, y));
+            }
         return z;
     }
     _standbildNehmen() {
@@ -2327,7 +2351,7 @@ class AnazhRealm_koerper_bewegung {
         this._standbildLage = lage;
         // die Reihe der letzten 20 verlangten: frei und gezeichnet · leer (ein Ton) · die Lücke je Klasse (`_standbildLuecke`)
         let R = this._standbildReihe || (this._standbildReihe = []);
-        if (R.length && typeof R[0] !== "object") R = this._standbildReihe = []; // (die Reihe vor dem Maß der Lücke: sie zählte nur)
+        if (R.length && !(R[0].z && R[0].z.wasser)) R = this._standbildReihe = []; // (die Reihe vor den Klassen der Bäume und des Wassers)
         R.push({ frei, leer: toene <= 1, z: this._standbildLuecke() });
         if (R.length > 20) R.shift();
         // (jedes Standbild nennt den Stand: bis 20 freie Bilder stehen, hält das Maß „standbilder“ die Sprosse ROT)
@@ -2343,7 +2367,7 @@ class AnazhRealm_koerper_bewegung {
                 richtung: "≤",
                 soll: 0,
             },
-            ...["menschen", "wagen", "haeuser", "ware"].map((k) => ({
+            ...["menschen", "wagen", "haeuser", "baeume", "wasser", "ware"].map((k) => ({
                 wort: "luecke " + k + " %",
                 wert: luecke(k),
                 richtung: "≤",

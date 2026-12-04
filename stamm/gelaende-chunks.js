@@ -1215,7 +1215,7 @@ class AnazhRealm_gelaende_chunks {
     // V18.275 — liegt der Chunk-Mittelpunkt im Laub-Rand (`_laubRand`, das Gesetz: der Haushalt am gebauten Ring)? Nah → füllen,
     // fern → warten, bis der Ring zu ihm wächst.
     _foliageChunkInRadius(cx, cz) {
-        const pm = this.state.playerMesh;
+        const pm = this._daseinAuge(); // das lebende Auge (erleben.bild.kamera S1): unter einem Rig der Leib, in der freien Sicht das Auge
         if (!pm) return true; // kein Spieler (Boot/Test) → nicht gaten
         const fr = this._laubRand();
         const { span } = this._voxelChunkConfig();
@@ -1226,7 +1226,7 @@ class AnazhRealm_gelaende_chunks {
         // die Bahn den Rand des Laubs über ihn schiebt. Bis w7-rang säte er erst am Spieler: jeder Baum am Rand trat ungesetzt in
         // den Sichtkegel (streaming.K1, Null-Renderer).
         // vor dem ersten Weltbild sät nur der Chunk im Blick (`_blickDerAnkunft`), die übrigen sät der Nachlauf
-        return this._bedarfAbstand(ccx, ccz, pm.position) <= fr && this._blickDerAnkunft(ccx, ccz, span * Math.SQRT1_2);
+        return this._bedarfAbstand(ccx, ccz, pm) <= fr && this._blickDerAnkunft(ccx, ccz, span * Math.SQRT1_2);
     }
 
     // V18.275 — die Vegetation WÄCHST nach: Chunks, die jenseits des Laub-Rands (`_laubRand`) gebaut wurden, füllen ihre
@@ -1244,7 +1244,7 @@ class AnazhRealm_gelaende_chunks {
     _tickFoliageGrowth() {
         const pending = this.state.pendingFoliageChunks;
         if (!pending || pending.size === 0) return;
-        const pm = this.state.playerMesh;
+        const pm = this._daseinAuge(); // das lebende Auge (erleben.bild.kamera S1): unter einem Rig der Leib, in der freien Sicht das Auge
         const s = this._wuchsSchlaf;
         // steht der Spieler genau, wo er einschlief, kann die Strecke des Vorlaufs nur schrumpfen (das Tempo klingt ab): der Schlaf
         // hält ohne Ruf (gate:stand-takt RUHE-SIM) — sonst gingen beide Enden der Strecke weniger als `frei`
@@ -1255,8 +1255,8 @@ class AnazhRealm_gelaende_chunks {
             s.welt === (this._weltRegung | 0) &&
             s.karte === (this._karteRegung | 0) &&
             pm &&
-            (pm.position.x - s.x) ** 2 + (pm.position.z - s.z) ** 2 < s.frei * s.frei &&
-            ((pm.position.x === s.x && pm.position.z === s.z) || bahnRuht(this._bedarfVoraus(pm.position)))
+            (pm.x - s.x) ** 2 + (pm.z - s.z) ** 2 < s.frei * s.frei &&
+            ((pm.x === s.x && pm.z === s.z) || bahnRuht(this._bedarfVoraus(pm)))
         )
             return;
         this._wuchsSchlaf = null;
@@ -1271,10 +1271,10 @@ class AnazhRealm_gelaende_chunks {
         // hält nur, solange beide ihrer Enden weniger als `frei` gingen (die Strecke rückt nie weiter als ihre Enden). Bis
         // w14-strom-tempo maß er am Spieler allein: im GT (63,8 m/s, Vorlauf 191 m) schlief der Wuchs, während die Bahn längst
         // über dem nächsten Chunk stand.
-        const v = pm ? this._bedarfVoraus(pm.position) : null;
+        const v = pm ? this._bedarfVoraus(pm) : null;
         const draussen = (cx, cz) => {
             if (!pm) return;
-            const d = this._bedarfAbstand(cx * span + span / 2, cz * span + span / 2, pm.position) - fr;
+            const d = this._bedarfAbstand(cx * span + span / 2, cz * span + span / 2, pm) - fr;
             if (d < frei) frei = d;
         };
         const schlafe = () => {
@@ -1283,10 +1283,10 @@ class AnazhRealm_gelaende_chunks {
                 n: pending.size,
                 welt: this._weltRegung | 0,
                 karte: this._karteRegung | 0,
-                x: pm.position.x,
-                z: pm.position.z,
-                vx: v ? v.x : pm.position.x,
-                vz: v ? v.z : pm.position.z,
+                x: pm.x,
+                z: pm.z,
+                vx: v ? v.x : pm.x,
+                vz: v ? v.z : pm.z,
                 frei,
             };
         };

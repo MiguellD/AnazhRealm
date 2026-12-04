@@ -2678,7 +2678,7 @@ class AnazhRealm_vegetation_baum {
         c.feld = null;
         if (!this._waldFadenLebt()) return null;
         const [mx, mz] = [(c.cx + 0.5) * span, (c.cz + 0.5) * span];
-        const p = this.state.playerMesh && this.state.playerMesh.position;
+        const p = this._daseinAuge(); // der Laub-Radius des lebenden Auges (der Leib unter einem Rig; erleben.bild.kamera S1)
         if (
             !p ||
             (Math.hypot(mx - p.x, mz - p.z) <= AnazhRealm.PERF_FOLIAGE_RADIUS_MAX &&
@@ -2908,9 +2908,17 @@ class AnazhRealm_vegetation_baum {
         if (jetzt - K.ab > K.eimer.size) for (const b of [...K.eimer.keys()]) b <= jetzt && wecke(b);
         else for (let b = K.ab; b <= jetzt; b++) if (K.eimer.has(b)) wecke(b);
         K.ab = jetzt + 1;
+        // DER SCHIRM WECKT DIE WACHE (erleben.bild.kamera S1): der Horizont eines gesetzten Karten-Dings ist eine Grenze am Schirm
+        // (`_archKartenHorizont`) — wechselt die Brennweite (Zeilen, Sichtfeld, Fernglas), wächst er, ohne dass der Weg der Wache ihn
+        // zählt: jeder Schläfer der Eimer fragt neu. Bis hier schlief ein Baum jenseits seines alten Rands, bis der Spieler zu ihm ging.
+        const wahl = this._schirm().wahl;
+        if (K.wahl !== wahl) {
+            K.wahl = wahl;
+            for (const b of [...K.eimer.keys()]) wecke(b);
+        }
         const beweger = this._blockerNetz().beweger;
         const schlaf = (entry, rest) => {
-            if (!(rest >= Q) || beweger.has(entry)) return;
+            if (!(rest >= Q) || rest === Infinity || beweger.has(entry)) return; // (ein Horizont ohne Maß schläft nicht: sein Bau misst ihn)
             const b = Math.floor((K.odo + rest) / Q);
             entry._cullEimer = b;
             K.wach.delete(entry);
@@ -3208,7 +3216,7 @@ class AnazhRealm_vegetation_baum {
         if (!weg || !this._foundryEnabled() || !(this._bedarfZeit(e.x, e.z, R, bahn) <= AnazhRealm.BEDARF.vorbauS))
             return weg;
         const preset = this._foundryPresetForEntry(entry);
-        const p = this.state.playerMesh.position;
+        const p = this._daseinAuge(); // die Bahn ist das lebende Auge (`_bedarfBahn`)
         const k = Math.min(1, R / (Math.hypot(p.x - e.x, p.z - e.z) || 1));
         if (preset)
             this._foundryFlattenFor(
@@ -3253,7 +3261,13 @@ class AnazhRealm_vegetation_baum {
     _cullWecken(entry, art) {
         // sein Urteil liest Lage, Typ und Stufe: die gemerkte Bereitschaft (`_bereitStand`) und sein Schlaf (`_schlafen`) gelten
         // nicht mehr
-        if (entry) entry._platzNein = entry._dockNein = entry._schlaf = entry._ziegelSchlaf = undefined;
+        if (entry)
+            entry._platzNein =
+                entry._dockNein =
+                entry._schlaf =
+                entry._ziegelSchlaf =
+                entry._kartenRandWahl =
+                    undefined;
         this._stadtMasseRegt(entry, art); // das Haus einer Stadt: seine Masse steht, wo es kein eigenes Bild trägt
         this._stufeWecken(entry, art); // die Stufen-Wahl liest dasselbe (`_stufenWache`): EIN Weckruf für beide Bau-Takte
         const K = this._cullWacheStand;
@@ -3283,7 +3297,7 @@ class AnazhRealm_vegetation_baum {
         const autos = [];
         for (const e of this._cullWache().autos) autos.push(e);
         if (autos.length <= cap) return;
-        const pp = playerPos || (this.state.playerMesh ? this.state.playerMesh.position : null);
+        const pp = playerPos || this._daseinAuge();
         const distSq = (e) => {
             if (!pp) return -(typeof e.id === "number" ? e.id : 0); // ohne Spieler: ältestes zuerst
             const dx = e.position.x - pp.x;
