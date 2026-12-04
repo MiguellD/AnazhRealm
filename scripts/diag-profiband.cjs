@@ -2105,6 +2105,27 @@ function selbsttest() {
                     (x) => /keine geforderte Ratsche richtet wiese × gtx × third/.test(x)
                 )
         );
+        // UNGEMESSEN AM NEUEN ORT (DICHTE-Schnitt): der Umzug beim Namen steht OFFEN, nicht ROT; dasselbe Feld ohne Umzug bleibt ROT;
+        // die erste Ring-Zahl schließt ihn (der Nachzug trägt kein `neuerOrt` mehr), und das Schema kennt ihn
+        const umzug = jsonKlon(ungemessen);
+        umzug.neuerOrt = { seit: "2026-12-04", von: "Zelle −4,−4", nach: "Zelle −5,−3", grund: "selbsttest" };
+        const fu = fr(umzug);
+        const zu = BAND.ratscheNachziehen(umzug, w2B, { datum: "selbsttest", version: "18.543.0", ort: "wiese", geraet: "gtx", sicht: "ego", eingeschwungen: true }).ratsche; // prettier-ignore
+        const kaputt = Object.assign(jsonKlon(frisch), { neuerOrt: { seit: "2026-12-04" } });
+        t(
+            "H2b UNGEMESSEN AM NEUEN ORT: der Umzug steht OFFEN beim Namen, nicht ROT; ungemessen ohne Umzug ROT; die erste Ring-Zahl schließt ihn; ein halbes Feld neben einer Messung ROT im Schema",
+            fu.length === 0 &&
+                fu.offen.length === 1 &&
+                fu.offen[0].includes("ungemessen am neuen Ort Zelle −5,−3 (bis 2026-12-04 Zelle −4,−4") &&
+                fr(ungemessen).some((x) => /ungemessen — die Re-Mint-Serie fehlt/.test(x)) &&
+                fr(ungemessen).offen.length === 0 &&
+                zu.neuerOrt === undefined &&
+                !!zu.gemessen &&
+                !BAND.ratschePruefen(umzug, haushalt).some((x) => /neuerOrt/.test(x)) &&
+                BAND.ratschePruefen(kaputt, haushalt).some((x) => /neuerOrt braucht/.test(x)) &&
+                BAND.ratschePruefen(kaputt, haushalt).some((x) => /neuerOrt neben einer Messung/.test(x)),
+            JSON.stringify({ rot: fu.length, offen: fu.offen[0], ohneUmzug: fr(ungemessen).length })
+        );
         // Der Re-Mint hebt, der Nachzug nie; das Band-Urteil ohne gemessene Ratsche nennt sie `ungemessen`, eine zu weite
         // Ratsche `weit` — beide sperren den Nachzug nicht (die Linse bleibt sauber), der Leser der Messfolge liest sie.
         const r31 = jsonKlon(rt);
@@ -2287,7 +2308,10 @@ function main() {
             );
         else messungen.push({ quelle: path.basename(d), ort: u.ort, geraet, sicht: u.sicht, u });
     }
-    for (const f of BAND.ratscheFrische({ haushalt, version, ratschen, messungen })) errs.push("H2b " + f);
+    const frische = BAND.ratscheFrische({ haushalt, version, ratschen, messungen });
+    for (const f of frische) errs.push("H2b " + f);
+    // UNGEMESSEN AM NEUEN ORT: kein Rot, keine Kette — in jeder Ausgabe beim Namen, bis die erste Ring-Zahl ihn schließt
+    for (const f of frische.offen) console.log("OFFEN H2b " + f);
     // H8 DER WEG (Preis des Orts, Schnitt 2): eine Posen-Fahrt (`--weg <weg.json>`, je Pose `heapMB`, `halter`) gegen ihre
     // Ratsche (`spec/profiband/weg-<ort>-<gerät>.json`, fällt nur nach unten), den Preis und die Rückkehr
     const wi = process.argv.indexOf("--weg");
@@ -2393,7 +2417,8 @@ function main() {
     const ortZeile = ratschen
         .map((e) => {
             const x = gemessenAn(e.ratsche);
-            return `${e.ort} × ${e.geraet} × ${e.sicht} (V${e.ratsche.gemessen.version}, gemessen ${x.g} von ${x.f})`;
+            const st = e.ratsche.gemessen ? `V${e.ratsche.gemessen.version}` : "OFFEN am neuen Ort";
+            return `${e.ort} × ${e.geraet} × ${e.sicht} (${st}, gemessen ${x.g} von ${x.f})`;
         })
         .join(" · ");
     console.log(
@@ -2401,7 +2426,8 @@ function main() {
             `${h.summe.dreiecke}/${haushalt.band.dreiecke} Dreiecke in ${haushalt.klassen.length} Klassen (keine Sammelzeile) · ` +
             `H2 Ratsche ${haushalt.klassen.length} Klassen × ${paesse.length} Pässe je Ort × Gerät × Sicht · ` +
             `H2b ${ratschen.length} Ratschen frisch an V${version}${messungen.length ? ` gegen ${messungen.length} Messungen` : ""}` +
-            `${BAND.serieOffen(haushalt).length ? `, die Serie offen an ${BAND.serieOffen(haushalt).map((s) => `${s.ort} (${s.grund})`).join(", ")}` : ""} · ` +
+            `${BAND.serieOffen(haushalt).length ? `, die Serie offen an ${BAND.serieOffen(haushalt).map((s) => `${s.ort} (${s.grund})`).join(", ")}` : ""}` +
+            `${frische.offen.length ? `, ${frische.offen.length} ungemessen am neuen Ort (OFFEN)` : ""} · ` +
             `H4 Täter-Klasse des Stamms: ${tw.n} Schlüssel-Formen · ` +
             `Messorte ${ortZeile} · H1 Wiese am Gesetz ${wiese.messungen.map((m) => `${m.ort} ${m.x}/${m.z} Hang ${m.hang}° · Krone ${m.krone} · Kranz ${m.kranz} · Horizont ${m.horizont}°`).join("; ")}${wiese.belege.length ? ` · H1 Beleg am Gesetz ${wiese.belege.map((m) => `${m.ort} Höhe ${m.hoehe} · ${m.wasser} ${m.spiegel} in ${m.abstand} m · Hang ${m.hang}°${m.breite ? ` · Breite ${m.breite}` : ""} · Äsung ${m.aesung} · Kronen im Blick ${m.imBlick}`).join("; ")}` : ""} · H7 die Zeichen-Reihe (Bündel @global · Regionen, lose Bau · Boden · Fern · Himmel) und die Reihe im Bündel (Stufe).`
     );
