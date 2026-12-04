@@ -1,0 +1,68 @@
+{
+ "leiter": "same.kopplung.aufwaerts",
+ "sprosse": 2,
+ "sha": "85d097802317f31dde1ae79faf755ad3c0ab3e8a",
+ "gelandet": false,
+ "datum": "2026-12-04T18:43:47.729Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "545,-250",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "rodung_bevoelkerung_r": -0.52,
+   "bildpaar_10km_delta_e_tat": 0.12,
+   "bildpaar_10km_delta_e_sonst_max": 0.05
+  },
+  "soll": [
+   {
+    "wort": "rodung_bevoelkerung_r",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "bildpaar_10km_delta_e_tat",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "ΔE"
+   },
+   {
+    "wort": "bildpaar_10km_delta_e_sonst_max",
+    "richtung": "≤",
+    "soll": 1,
+    "einheit": "ΔE"
+   }
+  ],
+  "richter": "03e1601e000e",
+  "wort": "plan/worte.json",
+  "wo": "545,-250",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT same.kopplung.aufwaerts S2: rodung_bevoelkerung_r -0.52 (≥ 0.6) · bildpaar_10km_delta_e_tat 0.12 (≥ 5) · bildpaar_10km_delta_e_sonst_max 0.05 (≤ 1) · am Ort 545,-250 · das Soll des Buchs reißt: rodung_bevoelkerung_r -0.52 zahl (≥ 0.6) · das Soll des Buchs reißt: bildpaar_10km_delta_e_tat 0.12 ΔE (≥ 5)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 2, wald 1, karten 8, spiegel 25, horizont 6, leute 1, spielZeit 375 s)",
+  "fenster": {
+   "bild_p95_ms": 181.22,
+   "bild_max_ms": 7755.84,
+   "bilder": 521,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 2, wald 1, karten 8, spiegel 25, horizont 6, leute 1, spielZeit 375 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 2, wald 1, karten 8, spiegel 25, horizont 6, leute 1, spielZeit 375 s)",
+    "Akt 19 wetter · probe",
+    "Akt 18 AnazhRealm-kosmos · probe"
+   ],
+   "vram_mb": 303.9,
+   "heap_mb": 554.5
+  }
+ }
+}

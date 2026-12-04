@@ -1,0 +1,82 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "85d097802317f31dde1ae79faf755ad3c0ab3e8a",
+ "gelandet": false,
+ "datum": "2026-12-04T18:43:47.729Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "545,-250",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.23
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "545,-250",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.23 (≤ 0.25) · am Ort 545,-250",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 2, wald 1, karten 8, spiegel 25, horizont 6, leute 1, spielZeit 375 s)",
+  "fenster": {
+   "bild_p95_ms": 181.22,
+   "bild_max_ms": 7755.84,
+   "bilder": 521,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 2, wald 1, karten 8, spiegel 25, horizont 6, leute 1, spielZeit 375 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 2, wald 1, karten 8, spiegel 25, horizont 6, leute 1, spielZeit 375 s)",
+    "Akt 19 wetter · probe",
+    "Akt 18 AnazhRealm-kosmos · probe"
+   ],
+   "vram_mb": 303.9,
+   "heap_mb": 554.5
+  }
+ },
+ "blindPosten": {
+  "datei": "artifacts/werkbank/blind-posten/mensch.nahrung.flur.2/85d09780-radeon-545_-250-20261204T184349.jpg",
+  "sha256": "77e5ce04c0331fe1c73126bcaa991a8cae7506e516fce0e14866cb1c16de0bbf",
+  "bytes": 1201968,
+  "ms": 588,
+  "pose": {
+   "kamera": [
+    545,
+    125,
+    -250
+   ],
+   "blick": [
+    0.485,
+    -0.485,
+    -0.728
+   ],
+   "fov": 75,
+   "gier": 0,
+   "nick": 0,
+   "uhr": 0.5,
+   "saison": "summer",
+   "wetter": "sunny"
+  },
+  "referenz": []
+ }
+}
