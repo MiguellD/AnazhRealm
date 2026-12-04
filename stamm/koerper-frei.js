@@ -1308,6 +1308,77 @@ class AnazhRealm_koerper_frei {
         }
     }
 
+    // DIE WERKE DES PLANS JE DORF (mensch.fahrzeug.form#3 und #4, Klasse „1 von 3 Orten gesehen“, Koordinator 4.12.): an jedem Ort,
+    // den die Sitzung kennt (`_stlWegeRaten`: der wache und der fern gemeldete), seine Werke aus dem Gesetz, ohne dass er erwacht —
+    // der Gleiter, wo der Ort seinen Hang hat (`_startplatzOrt`, die Funktion der Welt), das Floß, wo sein Anleger schon liegt.
+    // Je Werk MODELL GEGEN QUELLE, nie die Formel gegen sich selbst: der Gleiter die Gleitzahl seiner Polare aus der Geometrie des
+    // Plans (`_flugPolare`, dieselbe, mit der die Welt fliegt) gegen die der Quelle (FREI.flug.gleitzahl); das Floß der Tiefgang des
+    // Schwimm-Lösers im Gleichgewicht (`_flossGleichgewicht`, die Zellen des Volumens) gegen Archimedes an der Wasserlinie seiner
+    // Teile, ohne Last. Der Ort heißt wie am wachen Ort (`dorf:<Schlüssel>`): dort schreibt die gemessene Lesung darüber
+    // (`_huelleSprosse`) und zählt weiter. Ein Ort ohne Werk ist kein Ort dieser Zeilen.
+    _werkeSprosse(origin, key) {
+        const bp = this.state.blueprints || {};
+        const G = AnazhRealm.FREI.flug.gleitzahl;
+        const ort = "dorf:" + (key.startsWith("ferne:") ? key.slice(6).split(":").slice(0, -2).join(":") : key);
+        const W = [];
+        const gl = bp[AnazhRealm.STARTPLATZ.werk];
+        if (gl && gl.huelle && this._startplatzOrt(origin.x, origin.z, gl)) {
+            const E = this._flugPolare(gl).E;
+            W.push({ art: "gleiter", abw: 100 * Math.abs(E / G.soll - 1), erfuellt: Math.abs(E / G.soll - 1) <= G.tol, gleitzahl: +E.toFixed(2) }); // prettier-ignore
+        }
+        const A = this._anleger && this._anleger.get(ort);
+        const fl = bp[AnazhRealm.ANLEGER.floss];
+        const T = A && fl && fl.huelle ? this._flossGleichgewicht(fl) : null;
+        if (T) W.push({ art: "floss", abw: 100 * Math.abs(T.q - 1), erfuellt: T.freibord > 0, freibord_m: +T.freibord.toFixed(3), tiefgang_m: +T.loeser.toFixed(3), archimedes_m: +T.archimedes.toFixed(3) }); // prettier-ignore
+        if (!W.length) return;
+        const bau = { werke: W, aus: "Plan" };
+        this._sprosse("mensch.fahrzeug.form", 3, [
+            { wort: "faellt_fliegt_formel_grenze_abw_pct", wert: Math.max(...W.map((w) => w.abw)), richtung: "≤", soll: 100 * G.tol, einheit: "%" },
+        ], ort, bau); // prettier-ignore
+        this._sprosse("mensch.fahrzeug.form", 4, [
+            { wort: "erfuellen_aufgabe_spiel_pct", wert: (100 * W.filter((w) => w.erfuellt).length) / W.length, richtung: "≥", soll: 90, einheit: "%" },
+        ], ort, bau); // prettier-ignore
+    }
+    // DAS FLOSS IM GLEICHGEWICHT (der Schwimm-Löser als reine Funktion, ohne Leib): die Hülle des Plans als Kiste wie der Körper
+    // (`_freiKoerperSetzen`: Maße, Masse der Teile), ihre Zellen des Volumens (`_freiZellen`) aufrecht im Spiegel 0 — der Tiefgang,
+    // bei dem Archimedes je Zelle (`_freiAuftrieb`) die Masse trägt (Halbierung), gegen den Tiefgang von Archimedes an der
+    // Wasserlinie der Teile (`huelle.wasserlinie`). Rückgabe { loeser, archimedes, q, freibord } oder null.
+    _flossGleichgewicht(bp) {
+        const t = bp.huelle;
+        if (!t || t.shape === "sphere" || t.shape === "cylinder" || !(t.wasserlinie > 0)) return null;
+        const sz = t.size || {};
+        const [hx, hy, hz] = [(sz.x || 1) / 2, (sz.y || sz.x || 1) / 2, (sz.z || sz.x || 1) / 2];
+        const rho = this._stoffRho(t.material);
+        const w = Number.isFinite(t.wand) && t.wand > 0 ? t.wand : 0;
+        const m0 = 8 * (hx * hy * hz - (w ? Math.max(0, hx - w) * Math.max(0, hy - w) * Math.max(0, hz - w) : 0)) * rho;
+        const m = Number.isFinite(t.masse) && t.masse > 0 ? t.masse : m0;
+        if (!(m > 0)) return null;
+        const K = { kiste: true, ball: false, hx, hy, hz, r: hx, invI: [0, 0, 0] };
+        this._freiZellen(K);
+        const rhoW = this._stoff("wasser").rho;
+        const Z = K.zellen;
+        const verdraengt = (py) => {
+            let V = 0;
+            for (let i = 0; i < Z.length; i += 7) {
+                const e = Z[i + 5];
+                const anteil = (0 - (py + Z[i + 1] - e)) / (2 * e);
+                if (anteil > 0) V += Z[i + 3] * Math.min(1, anteil);
+            }
+            return V;
+        };
+        let [lo, hi] = [-hy, hy]; // die Mitte der Kiste: ganz unter (−hy) bis ganz darüber (+hy)
+        if (rhoW * verdraengt(lo) < m)
+            return { loeser: 2 * hy, archimedes: m / (rhoW * t.wasserlinie), q: NaN, freibord: 0 };
+        for (let k = 0; k < 60; k++) {
+            const mid = (lo + hi) / 2;
+            if (rhoW * verdraengt(mid) > m) lo = mid;
+            else hi = mid;
+        }
+        const loeser = hy - (lo + hi) / 2;
+        const archimedes = m / (rhoW * t.wasserlinie);
+        return { loeser, archimedes, q: archimedes / loeser, freibord: 2 * hy - loeser };
+    }
+
     // DIE POLARE EINES FLÜGELS AUS TEILEN (mensch.fahrzeug.form#3): das Gesetz liest den gebauten Plan — das Tuch des Flügels
     // (`flug.tuch`, die Felder bis `fluegelIdx`: ihre Fläche S in der Draufsicht und ihre Spannweite b), die Stäbe (ihre Stirnfläche
     // gegen die Strömung längs x — die Projektion der gedrehten Latte, Σ Fläche × |x-Anteil der Normalen| — mal c_w der Walze,

@@ -3436,7 +3436,10 @@ class AnazhRealm_siedlung_wege {
         }
         if (plan.flur && key) this._flurSprosse(plan, origin, key, box); // die Flur des Orts nennt ihre Sprosse (mensch.nahrung.flur S2)
         if (key) this._gartenSprosse(plan, origin, key); // der Garten des Orts nennt seine (mensch.nahrung.jenseits S1)
-        if (key) this._flotteSprosse(plan); // die Flotte des Orts nennt ihre (mensch.fahrzeug.gestalt S1)
+        if (key && Array.isArray(plan.slots)) {
+            this._flotteSprosse(plan); // die Flotte des Orts nennt ihre (mensch.fahrzeug.gestalt S1)
+            this._werkeSprosse(origin, key); // seine Werke, Gleiter und Floß (mensch.fahrzeug.form S3 · S4)
+        }
         if (box.formen.length) {
             wk.raeumen.push(box); // was schon auf Weg, Platz und Acker wuchs, räumt der Takt (`_wegeRaeumen`)
             this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1); // die Natur-Wand kennt die neue Fläche (`_aufWeg`)

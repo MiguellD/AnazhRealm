@@ -1916,48 +1916,65 @@ class AnazhRealm_vegetation_streu {
             }
             return n / jeJahr / klima;
         };
-        const reihe = P.riffReihe(
-            (j) => M.planetMeerWaerme(samen, j, breite, laenge).hotspotsK,
-            jahre,
-            R.feldDeckung,
-            sturmVon,
-            samen + "@" + breite.toFixed(1) + "," + laenge.toFixed(1)
-        );
-        let summe = 0,
-            bleiche = 0,
-            dornen = 0,
-            sturm = 0;
-        for (let j = anlauf; j < jahre; j++) summe += reihe.deckung[j];
-        for (let j = 0; j < jahre; j++) {
-            if (reihe.dhw[j] >= R.bleiche[0]) bleiche++;
-            dornen += reihe.dornen[j];
-            sturm += reihe.verlust[j] / jahre;
-        }
-        r.mittel = summe / (jahre - anlauf);
-        this._sprosse(
-            "leben.wasser.rhythmen",
-            4,
-            [
-                {
-                    wort: "ueber_zeit_feld_zeitreihen_abw_pct",
-                    wert: (100 * Math.abs(r.mittel - R.feldDeckung)) / R.feldDeckung,
-                    richtung: "≤",
-                    soll: 50,
-                    einheit: "%",
-                },
-            ],
-            breite.toFixed(1) + "," + laenge.toFixed(1), // das Riff hat einen Ort: es bricht nur, wo es schon hielt
-            {
-                breite,
-                laenge,
-                mittelPct: 100 * r.mittel,
-                feldPct: 100 * R.feldDeckung,
+        // DREI PUNKTE DES GÜRTELS (Klasse „1 von 3 Orten gesehen“, Koordinator 4.12.): das Riff ist ein Gürtel zwischen
+        // ±`breiteMaxGrad` (Kleypas 1999) — die Zeile liest die Reihe des Gesetzes am Punkt der Welt und an den Stützpunkten des
+        // Gürtels auf ihrer Länge (sein Rand im Norden und im Süden, sonst der Äquator), ohne dass ein Ort erwacht; jeder Punkt ist ein
+        // Ort der Zeile (`_sprosse` trägt den schlechtesten). Der Sturm ist das Wetter der Welt, je Jahr EINMAL gezählt. Trägt die
+        // Welt weniger als drei Punkte, schweigt sie mit diesem Grund. Bis hier las sie EIN Riff und schwieg „1 von 3 Orten gesehen“.
+        const sturmJe = new Map();
+        const sturmEinmal = (j) => (sturmJe.has(j) ? sturmJe.get(j) : (sturmJe.set(j, sturmVon(j)), sturmJe.get(j)));
+        const punkte = [];
+        for (const b of [breite, R.breiteMaxGrad, -R.breiteMaxGrad, 0])
+            if (punkte.length < 3 && !punkte.some((q) => q.toFixed(1) === b.toFixed(1))) punkte.push(b);
+        const still = punkte.length < 3 ? "die Welt trägt " + punkte.length + " Riff(e) im Gürtel" : undefined;
+        for (const b of punkte) {
+            const reihe = P.riffReihe(
+                (j) => M.planetMeerWaerme(samen, j, b, laenge).hotspotsK,
                 jahre,
-                bleichJahre: bleiche,
-                dornenJahre: dornen,
-                verlustMittel: sturm,
+                R.feldDeckung,
+                sturmEinmal,
+                samen + "@" + b.toFixed(1) + "," + laenge.toFixed(1)
+            );
+            let summe = 0,
+                bleiche = 0,
+                dornen = 0,
+                sturm = 0;
+            for (let j = anlauf; j < jahre; j++) summe += reihe.deckung[j];
+            for (let j = 0; j < jahre; j++) {
+                if (reihe.dhw[j] >= R.bleiche[0]) bleiche++;
+                dornen += reihe.dornen[j];
+                sturm += reihe.verlust[j] / jahre;
             }
-        );
+            const mittel = summe / (jahre - anlauf);
+            if (b === breite) r.mittel = mittel; // das Riff der Welt (Leser: die Fische, die Korallen der Nah-Streu)
+            this._sprosse(
+                "leben.wasser.rhythmen",
+                4,
+                [
+                    {
+                        wort: "ueber_zeit_feld_zeitreihen_abw_pct",
+                        wert: (100 * Math.abs(mittel - R.feldDeckung)) / R.feldDeckung,
+                        richtung: "≤",
+                        soll: 50,
+                        einheit: "%",
+                    },
+                ],
+                b.toFixed(1) + "," + laenge.toFixed(1), // der Punkt des Gürtels ist der Ort: er bricht nur, wo er schon hielt
+                {
+                    breite: b,
+                    laenge,
+                    welt: b === breite,
+                    mittelPct: 100 * mittel,
+                    feldPct: 100 * R.feldDeckung,
+                    jahre,
+                    bleichJahre: bleiche,
+                    dornenJahre: dornen,
+                    verlustMittel: sturm,
+                },
+                undefined,
+                still
+            );
+        }
     }
     // DIE DECKUNG DES RIFFS DER WELT gegen das volle Riff (`RIFF_GESETZ.traegt`): liegt die Welt im Riff-Gürtel und steht die Reihe
     // (`_riffSprosse`), `mittel` ÷ traegt — sonst null (kein Riff gerechnet). Leser: die Fische am Riff (`_fischNetzAt`) und die
