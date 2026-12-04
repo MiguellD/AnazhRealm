@@ -205,10 +205,10 @@
    "summe": {
     "kriterien": 26,
     "sprossen": 180,
-    "heute": 18,
+    "heute": 19,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 8.1,
+    "anteilHeute": 8.6,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -1867,7 +1867,7 @@
        "richter": "p95 ≤ 33 ms über die Durchfahrt; Blindtest ≤ 60 %"
       }
      ],
-     "heute": 3,
+     "heute": 4,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Stand 0: keine Extreme jenseits des Sturm-Worts.",
@@ -5567,10 +5567,10 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 77,
+    "heute": 78,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 13.2,
+    "anteilHeute": 13.4,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -6638,7 +6638,7 @@
        "richter": "N = 100 Saaten: ≥ 70 % bestehen Qualitätsmaße, paarweise unterscheidbar ≥ 90 %"
       }
      ],
-     "heute": 1,
+     "heute": 2,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "kein Brett-, Karten- oder Würfelspiel (Grep leer)",
@@ -20101,11 +20101,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 200,
+  "heute": 202,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
-  "anteilHeute": 10.4,
+  "anteilHeute": 10.5,
   "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20116,7 +20116,7 @@
   },
   "gliederLeitern": 9,
   "beide": 84,
-  "nachwache": 116
+  "nachwache": 118
  },
  "zusammengelegt": [
   {
