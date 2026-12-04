@@ -571,15 +571,27 @@ class AnazhRealm_studio_bruecke {
         // — ein Register (Map, Set: die Eigentümerschaft der Ofen-Güsse in `_tierOfenMemo`, die rohen Güsse in `_ofenRohMemo`) hält
         // Gegossenes, das ein Leib trägt: es bleibt, bis sein Halter geht — gefüllt steht es als ALT im Bruch-Buch, mit Zahl; ein
         // WeakMap-Memo (`_leibVolumenMemo`) hält nur Gerechnetes und fällt wie jeder Cache
+        // — GEGOSSEN heißt: ein Netz, eine Geometrie, ein Stoff, eine Textur, ein Puffer, ein Ofen-Guss, auch eine Ebene tief; ein
+        // Register OHNE Gegossenes (`_gesetzStromMemo`: das Gesetz, das der Strom las; `_torGesetzMemo`) hält nur Gerechnetes und fällt
+        // wie jeder Cache (fluss 2, 4.12.: jeder Schub von dienst.js stand ROT an „alt bleibt … _gesetzStromMemo (82)“)
+        const gegossen = (v) =>
+            !!v &&
+            typeof v === "object" &&
+            !!(v.isObject3D || v.isBufferGeometry || v.isMaterial || v.isTexture || v.__ofen || ArrayBuffer.isView(v));
+        const haeltGuss = (m) =>
+            [...m.values()].some(
+                (v) => gegossen(v) || (!!v && typeof v === "object" && Object.values(v).some(gegossen))
+            );
         const [neu, bleibt] = [[], []];
         for (const f of faul) {
             const [wer, k] = f.split(".");
             const o = wer === "this" ? this : A;
             if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
             const name = f.replace(/^this\./, "r.");
-            if (o[k] instanceof Map || o[k] instanceof Set) {
-                if (o[k].size) bleibt.push(`${name} (${o[k].size})`);
-            } else if (delete o[k]) neu.push(name);
+            const reg = o[k] instanceof Map || o[k] instanceof Set;
+            if (reg && !o[k].size) continue;
+            if (reg && haeltGuss(o[k])) bleibt.push(`${name} (${o[k].size})`);
+            else if (delete o[k]) neu.push(name);
         }
         // — die Stoffe (THREE.Material), die das Buch in ein eigenes Feld schrieb (`_foundryMats`, `_stlWegeMat`, `_treeShadowTwinMats`):
         // ein Netz der Welt trägt sie; der nächste Bau nähme sie wieder — sie stehen mit Zahl beim Namen als alt, nie still
