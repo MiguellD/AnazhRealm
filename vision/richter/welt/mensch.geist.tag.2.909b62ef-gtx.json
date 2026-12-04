@@ -1,0 +1,33 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "909b62ef00c0d1c6913533b8294c7f49e8e3aa97",
+ "gelandet": false,
+ "datum": "2026-12-04T15:13:20.996Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "4014218534"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 43.09
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "zeile": "GRÜN mensch.geist.tag S2: akte_stunde_atus_profil_pct 43.09 (≤ 20) · am Ort 4014218534 · so seit 505 s · Akt 94 folge",
+  "quelle": "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)"
+ },
+ "preis": {
+  "fehlt": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)"
+ }
+}
