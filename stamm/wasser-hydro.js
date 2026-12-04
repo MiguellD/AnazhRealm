@@ -1261,14 +1261,15 @@ class AnazhRealm_wasser_hydro {
         return summe / gewicht;
     }
 
-    // DER ORT DES ANLEGERS am Ufer bei (x0, z0): je Richtung (`ANLEGER.richtungen`) vom Ort hinaus das Ufer (der erste nasse Punkt
+    // DER ORT DES ANLEGERS am Ufer bei (x0, z0): je Richtung (`ANLEGER.richtungen`) vom Ort hinaus das Ufer (ein nasser Punkt
     // binnen `sucheM`), von dort hinaus der Steg, bis die Säule das Boot mit `luftM` unter dem Kiel trägt (höchstens `stegMaxM`),
-    // längs neben seinem Kopf das Boot (die Säule an seiner Mitte trägt es) — die nächste Richtung gewinnt. Rückgabe
-    // { a, b, y, phi, hs, F, boot: { x, z, phi, grund, T, ov } } oder null (kein Wasser, kein tragender Platz).
+    // längs neben seinem Kopf das Boot (die Säule an seiner Mitte trägt es) — die nächste Richtung gewinnt. Trägt das Wasser
+    // hinter diesem Ufer das Boot nicht (ein Sumpf, ein Tümpel), geht die Suche über sein fernes Ufer weiter hinaus zum nächsten
+    // Wasser: der Anleger steht am TRAGENDEN Wasser oder gar nicht (bis hier gab die erste Pfütze die Richtung auf — Lusi, 7–11 cm
+    // Sumpf, blieb ohne Anleger, das Wasser von 0,5–0,6 m 325 m westlich lag hinter der Suche). Rückgabe
+    // { a, b, y, phi, hs, F, boot: { x, z, phi, grund, T, ov } } oder null (kein tragendes Wasser binnen `sucheM`).
     _anlegerOrt(x0, z0) {
         const A = AnazhRealm.ANLEGER;
-        const VC = globalThis.__vehicleCore;
-        const SG = AnazhRealm.Gesetz("fachwerk:STEG_GESETZ");
         const saeule = (x, z) => {
             const s = this._koerperWasser(x, z, -Infinity);
             if (!(s > -Infinity)) return null;
@@ -1278,53 +1279,69 @@ class AnazhRealm_wasser_hydro {
         let best = null;
         for (let k = 0; k < A.richtungen; k++) {
             const [ux, uz] = [Math.cos((2 * Math.PI * k) / A.richtungen), Math.sin((2 * Math.PI * k) / A.richtungen)];
-            let d = 0;
-            while (d <= A.sucheM && !saeule(x0 + ux * d, z0 + uz * d)) d += A.schrittM;
-            if (d > A.sucheM || (best && d >= best.d)) continue;
-            const [ax, az] = [x0 + ux * (d - A.landM), z0 + uz * (d - A.landM)];
-            const F = this._anlegerStreich(ax, az, ux, uz);
-            const hs = VC.bootWelle(F);
-            const ov0 = { welle: hs, last: A.last };
-            const R = VC.bootRumpf(ov0);
-            const ov = F >= A.segelL * R.L ? Object.assign({ segel: 1 }, ov0) : ov0; // das Segel auf weitem Wasser
-            const traegt = (x, z) => {
-                const q = saeule(x, z);
-                return q && q.s - q.g >= R.Tleer + R.kiel + A.luftM ? q : null;
-            };
-            let L = SG.feldM;
-            while (L < A.stegMaxM && !traegt(ax + ux * L, az + uz * L)) L += SG.feldM;
-            const n = Math.round(L / SG.feldM);
-            const kopf = n * SG.feldM;
-            // das Boot liegt längs am Kopf des Stegs, sein Bug zum Wasser, quer um die halbe Bahn, den halben Rumpf und den Fender
-            const quer = SG.lichtM / 2 + 0.1 + R.B / 2 + A.fenderM;
-            const laengs = kopf - R.L / 2 - A.fenderM;
-            let boot = null;
-            for (const sg of [1, -1]) {
-                const [bx, bz] = [ax + ux * laengs - uz * quer * sg, az + uz * laengs + ux * quer * sg];
-                const q = traegt(bx, bz);
-                if (q) {
-                    boot = { x: bx, z: bz, phi: Math.atan2(-uz, ux), grund: q.g, T: R.Tleer, ov };
+            for (let d = 0; ;) {
+                while (d <= A.sucheM && !saeule(x0 + ux * d, z0 + uz * d)) d += A.schrittM;
+                if (d > A.sucheM || (best && d >= best.d)) break;
+                const b = this._anlegerAmUfer(x0, z0, ux, uz, d, saeule);
+                if (b) {
+                    best = b;
                     break;
                 }
+                // dieses Wasser trägt das Boot nicht: über sein fernes Ufer hinaus zum nächsten
+                while (d <= A.sucheM && saeule(x0 + ux * d, z0 + uz * d)) d += A.schrittM;
             }
-            if (!boot) continue;
-            const q = saeule(ax + ux * kopf, az + uz * kopf) || saeule(ax + ux * d, az + uz * d);
-            if (!q) continue;
-            // die Bahn steht über dem Spiegel um die Welle vor ihr, mindestens um den kleinsten Freibord des Boots (dieselbe Hs)
-            const y = q.s + Math.max(VC.BOOT_GESETZ.fMin, hs);
-            best = {
-                d,
-                a: { x: ax, z: az, y },
-                b: { x: ax + ux * (kopf - 1e-3), z: az + uz * (kopf - 1e-3), y },
-                y,
-                phi: Math.atan2(-uz, ux),
-                hs,
-                F,
-                felder: n,
-                boot,
-            };
         }
         return best;
+    }
+
+    // DER ANLEGER AM UFER in Richtung u, d Meter vom Ort (der erste nasse Punkt): der Steg ab `landM` auf dem Ufer hinaus, bis die
+    // Säule das Boot trägt, das Boot längs an seinem Kopf. Rückgabe wie `_anlegerOrt` oder null (kein tragender Platz am Steg).
+    _anlegerAmUfer(x0, z0, ux, uz, d, saeule) {
+        const A = AnazhRealm.ANLEGER;
+        const VC = globalThis.__vehicleCore;
+        const SG = AnazhRealm.Gesetz("fachwerk:STEG_GESETZ");
+        const [ax, az] = [x0 + ux * (d - A.landM), z0 + uz * (d - A.landM)];
+        const F = this._anlegerStreich(ax, az, ux, uz);
+        const hs = VC.bootWelle(F);
+        const ov0 = { welle: hs, last: A.last };
+        const R = VC.bootRumpf(ov0);
+        const ov = F >= A.segelL * R.L ? Object.assign({ segel: 1 }, ov0) : ov0; // das Segel auf weitem Wasser
+        const traegt = (x, z) => {
+            const q = saeule(x, z);
+            return q && q.s - q.g >= R.Tleer + R.kiel + A.luftM ? q : null;
+        };
+        let L = SG.feldM;
+        while (L < A.stegMaxM && !traegt(ax + ux * L, az + uz * L)) L += SG.feldM;
+        const n = Math.round(L / SG.feldM);
+        const kopf = n * SG.feldM;
+        // das Boot liegt längs am Kopf des Stegs, sein Bug zum Wasser, quer um die halbe Bahn, den halben Rumpf und den Fender
+        const quer = SG.lichtM / 2 + 0.1 + R.B / 2 + A.fenderM;
+        const laengs = kopf - R.L / 2 - A.fenderM;
+        let boot = null;
+        for (const sg of [1, -1]) {
+            const [bx, bz] = [ax + ux * laengs - uz * quer * sg, az + uz * laengs + ux * quer * sg];
+            const q = traegt(bx, bz);
+            if (q) {
+                boot = { x: bx, z: bz, phi: Math.atan2(-uz, ux), grund: q.g, T: R.Tleer, ov };
+                break;
+            }
+        }
+        if (!boot) return null;
+        const q = saeule(ax + ux * kopf, az + uz * kopf) || saeule(ax + ux * d, az + uz * d);
+        if (!q) return null;
+        // die Bahn steht über dem Spiegel um die Welle vor ihr, mindestens um den kleinsten Freibord des Boots (dieselbe Hs)
+        const y = q.s + Math.max(VC.BOOT_GESETZ.fMin, hs);
+        return {
+            d,
+            a: { x: ax, z: az, y },
+            b: { x: ax + ux * (kopf - 1e-3), z: az + uz * (kopf - 1e-3), y },
+            y,
+            phi: Math.atan2(-uz, ux),
+            hs,
+            F,
+            felder: n,
+            boot,
+        };
     }
 
     // DIE LAGE DES BOOTS (`position.y`, Basis + ½ wie `spawnArchitecture`): der Spiegel am Körper an seiner Mitte − sein Tiefgang;
@@ -1378,6 +1395,15 @@ class AnazhRealm_wasser_hydro {
         );
         const e = { a, felder, boot };
         M.set(schluessel, e);
+        // DIE SPROSSE (mensch.fahrzeug.medium#3): das Wasserfahrzeug eines Orts liegt am tragenden Wasser — die Zahl der Anleger
+        // mit Boot und die Luft unter seinem Kiel (Säule − Tiefgang, Soll `luftM`)
+        let n = 0;
+        for (const v of M.values()) if (v && v.boot) n++;
+        const kiel = this._koerperWasser(a.boot.x, a.boot.z, -Infinity) - a.boot.grund - a.boot.T;
+        this._sprosse("mensch.fahrzeug.medium", 3, [
+            { wort: "wasserfahrzeuge", wert: boot ? n : 0, richtung: "≥", soll: 1 },
+            { wort: "luft_unter_kiel_m", wert: kiel, richtung: "≥", soll: A.luftM },
+        ], schluessel, { werk: A.boot, ufer_m: a.d, felder: felder.length, F_m: Math.round(a.F) }); // prettier-ignore
         return e;
     }
 
@@ -1416,7 +1442,8 @@ AnazhRealm._flussTiefe = function (p) {
 // Welt-Uhr wieder, 2 000 Züge sind 67 Stunden).
 AnazhRealm.REGEN_KLIMA_ZUEGE = 2000;
 // DER ANLEGER (Karte 2 planet.kopplung.siedlungslage#1, fahrzeug-gattung): die Baupläne von Steg und Boot (fachwerk `stegfeld`,
-// vehicle-core `boot`), die Suche nach dem Ufer (16 Richtungen, je 3 m bis 200 m vom Ort, der Steg liegt 1 m auf dem Ufer und
+// vehicle-core `boot`), die Suche nach dem tragenden Ufer (16 Richtungen, je 3 m bis 400 m vom Ort — der Fußweg des Orts, Perry 1929,
+// Neighborhood Unit: höchstens ¼ Meile ≈ 400 m von der Mitte; bis hier 200 m, ANNAHME —, der Steg liegt 1 m auf dem Ufer und
 // reicht höchstens 6 Felder hinaus), die Streichlänge (7 Strahlen im Fächer ±30°, je 50 m bis 10 km), die Luft unter dem Kiel
 // (0,15 m), der Fender zwischen Steg und Boot (0,25 m), die Last des Boots (zwei Sitzende, 160 kg) und die Schwelle, ab der das
 // Boot dem Spiegel folgt (5 mm — die Stufe des Pegels ist 1 cm, gelaende-core `PEGEL.stufe`). DAS SEGEL (same.physik.flug#3): reicht
@@ -1427,7 +1454,7 @@ AnazhRealm.ANLEGER = Object.freeze({
     steg: "steg_stegfeld",
     boot: "fahrzeug_boot",
     richtungen: 16,
-    sucheM: 200,
+    sucheM: 400,
     schrittM: 3,
     landM: 1,
     stegMaxM: 22.2,

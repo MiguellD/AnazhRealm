@@ -977,6 +977,16 @@ class AnazhRealm_siedlung_instanz {
             halb: halb + (AnazhRealm.STADT_FERNE.kegelRandGrad * Math.PI) / 180,
         };
     }
+    // DREHTE DER KEGEL SEIT DEM LETZTEN GANG DES HAUS-CULLS (`_stadtKegelGang`) um mehr als den halben Rand? Die EINE Frage:
+    // der Cull-Takt weckt an ihr seinen Gang, `_weltSteht` hält an ihr die Welt des freien Auges offen.
+    _stadtKegelGedreht(kegel) {
+        const kg = this._stadtKegelGang;
+        return (
+            !!kegel &&
+            !!kg &&
+            kegel.fx * kg.fx + kegel.fz * kg.fz < Math.cos((AnazhRealm.STADT_FERNE.kegelRandGrad * Math.PI) / 360)
+        );
+    }
     _rebuildArchitectureMesh(entry) {
         if (!this.state.scene || !entry) return null;
         // Instanzierbare Baupläne gehen in die HISM-Registry statt in eine eigene Group (Kollision aus

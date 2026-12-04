@@ -2145,6 +2145,7 @@ class AnazhRealm_feld_dsl {
             return w.spawned;
         }
         const grundriss = !natur && !!this._grundrissGesetz(name);
+        const schwimmt = ((this.state.blueprints || {})[name] || {}).medium === "wasser";
         const baseSeed =
             seed != null && Number.isFinite(Number(seed)) ? Number(seed) >>> 0 : this._bauSame("studio:" + name);
         const wurf = this._samenStrom(baseSeed);
@@ -2178,12 +2179,18 @@ class AnazhRealm_feld_dsl {
                     const off = n > 1 || t > 0 ? Math.max(jitter, 2.5) : 0;
                     x = pos.x + (wurf() - 0.5) * 2 * off;
                     z = pos.z + (wurf() - 0.5) * 2 * off;
-                    trocken = natur ? this._stammFussLand(x, z, 0.2) : this._landAt(x, z, 0.2);
+                    // DAS WERK DES WASSERS (mensch.fahrzeug.medium#3, Bauplan `medium`): das Floß trägt das Wasser, nie das Land —
+                    // sein Ort ist nass, wo es trocken wäre, fällt der Wurf benannt („ein Floß schwimmt im Wasser")
+                    trocken = schwimmt
+                        ? this._nassAt(x, z)
+                        : natur
+                          ? this._stammFussLand(x, z, 0.2)
+                          : this._landAt(x, z, 0.2);
                 }
             // vier Würfe im Wasser (ein Werk mit Grundriss: kein tragender Ort in Reichweite): der Wurf fällt BENANNT (der Satz
             // sagt „im Wasser steht nichts, am Ufer schon", nie „gewachsen" bei 0)
             if (!trocken) {
-                absage("wasser");
+                absage(schwimmt ? "land" : "wasser");
                 continue;
             }
             ctx.budget.spawnsLeft--;
