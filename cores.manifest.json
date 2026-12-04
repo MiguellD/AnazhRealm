@@ -45,7 +45,7 @@
         "scripts": ["fachwerk-core.js"],
         "vertrag": "fachwerk-core.js",
         "ns": "__fachwerkCore",
-        "liest": ["stadt", "schmiede"]
+        "liest": ["stadt", "schmiede", "phyto"]
     },
     {
         "id": "klang",
