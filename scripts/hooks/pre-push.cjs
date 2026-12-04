@@ -66,8 +66,20 @@ function schubBuecher(text, git) {
     return [...aus];
 }
 // DAS URTEIL DES HAKENS (rein): der Ausgang des Reflexes → { halten, zeile }
-function hakenUrteil(status, signal, aus) {
+// DAS FREMDE ROT (rein; 4.12. 18:55: der Schub von fluss hielt dreimal an diag-studio-vertrag — „laufAbfluss“ in gelaende-core.js,
+// „ERDE_HYPS“ in planet-core.js, „PREIS_RUHE_S || 65“ in stamm/dirigent-regler.js —, alles Rot der Linie, kein Buch des Schubs): nennen
+// die Rot-Zeilen Dateien und keine davon ist ein Buch des Schubs, ist es nicht seins — er geht, laut mit den Tätern; nennen sie
+// keine Datei, hält er (nie geraten)
+function fremdesRot(aus, buecher) {
+    const genannt = new Set();
+    for (const z of String(aus || "").split("\n")) if (/❌/.test(z)) for (const m of z.matchAll(/\b((?:[\w-]+\/)*[\w.-]+\.(?:c?js|mjs|json|md|html))\b/g)) genannt.add(m[1]);
+    const eigen = [...genannt].filter((d) => (buecher || []).some((b) => b === d || b.endsWith("/" + d) || d.endsWith("/" + b)));
+    return genannt.size && !eigen.length ? [...genannt] : null;
+}
+function hakenUrteil(status, signal, aus, buecher = null) {
     const z = String(aus || "");
+    const fremd = status === 1 && buecher ? fremdesRot(z, buecher) : null;
+    if (fremd) return { halten: false, zeile: `HAKEN: das Rot nennt nur fremde Bücher (${fremd.slice(0, 4).join(", ")}) — kein Buch deines Schubs; er geht, die Täter heilen vorwärts` }; // prettier-ignore
     if (signal || status === null) return { halten: false, zeile: `HAKEN: der Reflex riss die Frist ${HAKEN.fristS} s — der Schub geht, die Kette des Zugs urteilt` };
     if (status === 1 && /\n?\s*ROT /.test(z)) return { halten: true, zeile: "HAKEN: der Schub auf welt HÄLT — der Reflex nennt ROT (oben, mit der Zeile des Glieds); heile und schiebe neu" };
     if (status === 0) return { halten: false, zeile: /über der Frist/.test(z) ? "HAKEN: kein Rot, aber nicht jedes Glied geurteilt (oben beim Namen) — der Schub geht, die Kette des Zugs urteilt" : null };
@@ -91,6 +103,10 @@ function selbsttest() {
     soll(hakenUrteil(null, "SIGTERM", "").halten, false, "die gerissene Frist geht, laut");
     soll(hakenUrteil(2, null, "werkbank.cjs ABSTURZ: x").halten, false, "ein Absturz des Reflexes geht, laut");
     soll(/nicht jedes Glied/.test(hakenUrteil(0, null, "über der Frist 40.0 s nicht geurteilt").zeile), true, "ungeurteilte Glieder stehen beim Namen");
+    const vertrag = "  ROT diag-studio-vertrag (6.1 s)\n  ❌ planet-core.js: §9: ERDE_HYPS steht nicht in der Erklärung\n  ❌ 1 Täter: stamm/dirigent-regler.js:1524 ersatz\n";
+    soll(hakenUrteil(1, null, vertrag, ["stamm/studio-bruecke.js", "scripts/werkbank.cjs"]).halten, false, "ein Rot, das nur fremde Bücher nennt, geht");
+    soll(hakenUrteil(1, null, vertrag, ["stamm/dirigent-regler.js"]).halten, true, "ein Rot an einem Buch des Schubs hält");
+    soll(hakenUrteil(1, null, "  ROT x (1 s)\n  ❌ das Gesetz bricht\n", ["stamm/a.js"]).halten, true, "ein Rot ohne Datei hält");
     soll(urteilZeilen("refs/heads/x aaaabbbbccccdddd refs/heads/welt 0000\nrefs/heads/k eeee refs/heads/koordination ffff\n"), [`dein Urteil: node scripts/werkbank.cjs urteil aaaabbbbcccc --port ${HAKEN.welt}`], "dein Urteil: nur der Kopf auf welt");
     soll(urteilZeilen("(delete) 0000 refs/heads/welt bbbb\n"), [], "ein Löschen von welt: kein Urteil");
     const lg = (vorn, merges) => (a) => (a[0] === "merge-base" ? { status: vorn ? 0 : 1 } : { status: 0, stdout: merges });
@@ -130,7 +146,7 @@ if (require.main === module) {
             const r = cp.spawnSync(process.execPath, ["scripts/werkbank.cjs", "reflex", ...buecher, "--schub"], { encoding: "utf8", windowsHide: true, timeout: HAKEN.fristS * 1000, killSignal: "SIGKILL", maxBuffer: 1 << 26 }); // prettier-ignore
             const aus = (r.stdout || "") + (r.stderr || "");
             process.stderr.write(aus);
-            const u = hakenUrteil(r.error && r.error.code === "ETIMEDOUT" ? null : r.status, r.signal, aus);
+            const u = hakenUrteil(r.error && r.error.code === "ETIMEDOUT" ? null : r.status, r.signal, aus, buecher);
             if (u.zeile) console.error(`${u.zeile} (${((Date.now() - t0) / 1000).toFixed(1)} s, ${buecher.length} Bücher)`);
             if (u.halten) process.exit(1);
             // DER SCHUB IST DER TAUSCH (K1 (b)–(d), `werkbank.cjs schub`): die Bücher des Kopfs in die lebende Welt (HAKEN.welt), ihr
