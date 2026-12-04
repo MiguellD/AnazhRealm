@@ -2370,12 +2370,15 @@ async function kreaturProben(r, T, opts) {
         Ld.modus = leit().modus;
         if (Ld.nachS === undefined) return aus;
         takt(() => {});
-        // der Scheitel aus der Quelle, die den Baum baut: der Eintrag „a:<id>" (sein Fuß + Sichthöhe) oder die Streu-Zelle
-        // „s:<Schicht>:<x>,<z>" (ihr Fuß + `_scatterSichtHoehe`)
+        // der Scheitel aus der ZEICHNUNG des Baums: der Eintrag „a:<id>" (seine `instSlots`) oder die Streu-Zelle
+        // „s:<Schicht>:<x>,<z>" (ihre `slots`) — je Slot die Box der Geometrie seiner Gruppe unter der Instanz-Matrix, die die GPU
+        // liest, die höchste Kante. Bis 04.12. maß die Probe gegen Fuß + Sichthöhe (die Zahl der Masken, samt Wurzel unter dem
+        // Fuß) — denselben Zwilling, auf dem der Sänger 0,7–22 m über der gezeichneten Krone saß
         const [Kr, G] = [leit().krone, glieder()];
         const [art, schicht, zelle] = Kr.schluessel.split(":");
         const q = art === "a" ? s.architectures.find((e) => "a:" + e.id === Kr.schluessel) : [...s.scatterRegions.values()].flatMap((g) => g.cells).find((q) => q.layer === schicht && q.cellX + "," + q.cellZ === zelle); // prettier-ignore
-        const oben = q.position ? q.position.y + r._lodTreeVisHeight(q) : q.fuss.y + r._scatterSichtHoehe(A.SCATTER.layers.find((l) => l.name === schicht), q.species, q.cellX, q.cellZ, q.variantIndex, q); // prettier-ignore
+        const [Mq, Bq] = [new T.Matrix4(), new T.Box3()];
+        const oben = Math.max(...(q.instSlots || q.slots).map((ref) => { const g = s.archInstanceGroups.get(ref.key); const geo = g.mesh.geometry; if (!geo.boundingBox) geo.computeBoundingBox(); g.mesh.getMatrixAt(ref.slot, Mq); return Bq.copy(geo.boundingBox).applyMatrix4(Mq).applyMatrix4(g.mesh.matrixWorld).max.y; })); // prettier-ignore
         Object.assign(Ld, {
             krone: Kr.schluessel,
             scheitelM: rund(oben, 3),
@@ -4653,7 +4656,7 @@ function urteil(name, z) {
         soll(!(F.wegAnteil < 0.95), `kein Pulk: ${F.wegAnteil} der Glieder fliehen ≥ 20 m mit (Soll ≥ 0,95)`);
         soll(!(F.kohaesion < 0.9 || F.kohaesion > 1), `der Pulk zerfällt auf der Flucht: ${F.kohaesion} im größten Verbund (Soll ≥ 0,9)`); // prettier-ignore
         soll(F.ausloesS == null || Ld.nachS != null, `der Pulk landet nie in der Ruhe (Modus ${Ld.modus} nach 60 s)`);
-        soll(!(Ld.dyM > 0.25), `landet neben dem Scheitel: ${Ld.dyM} m über dem Scheitel aus der Sichthöhe ${Ld.scheitelM} m (${Ld.krone}, Soll ± 0,25 m)`); // prettier-ignore
+        soll(!(Ld.dyM > 0.25), `landet neben dem Scheitel: ${Ld.dyM} m über dem gezeichneten Scheitel ${Ld.scheitelM} m (${Ld.krone}, Soll ± 0,25 m)`); // prettier-ignore
         soll(
             !(Ld.aufKrone < 0.99),
             `${Ld.aufKrone} der Glieder sitzen auf der Krone (Radius ${Ld.radiusM} m, Soll ≥ 0,99)`

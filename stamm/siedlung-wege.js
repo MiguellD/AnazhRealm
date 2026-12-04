@@ -130,15 +130,16 @@ class AnazhRealm_siedlung_wege {
     // vergaß der Umzug der fernen Stufe alles jenseits ihres Fensters, auch die Eintrags-Kronen, die nur beim Entstehen
     // eintragen; wer > 1 km lief und zurückkam, fand unter jedem Eintrags-Baum (Mess-Wiese: 722 von 789 Kronen) bis zum
     // Reload keine Streu. Der Raum-Index (`kronenZellen`) bindet die Kosten des Umzugs an den Streifen, nie an den Bestand.
-    // DER SCHEITEL (der Schwarm landet auf ihm): `oben` (Streu: Fuß + Sichthöhe) oder der Eintrag `baum` — `_kronenOben`.
-    _kronenStreuNeu(schluessel, x, z, radius, oben = NaN, baum = null) {
+    // DER SCHEITEL (der Schwarm landet auf ihm): der gezeichnete des Baums `baum` — der Eintrag oder die Streu-Zelle, deren Slots
+    // ihn zeichnen (`_kronenOben`).
+    _kronenStreuNeu(schluessel, x, z, radius, baum = null) {
         const wk = this._wegeKarteEnsure();
         if (!wk || !(radius > 0)) return;
         // Dieselbe Krone zweimal (eine Region baut neu) malt nicht doppelt; eine GEÄNDERTE fällt erst heraus.
         const alt = wk.kronen.get(schluessel);
-        if (alt && alt[0] === x && alt[1] === z && alt[2] === radius) return void ([alt[3], alt[4]] = [oben, baum]);
+        if (alt && alt[0] === x && alt[1] === z && alt[2] === radius) return void (alt[3] = baum);
         if (alt) this._kronenStreuWeg(schluessel);
-        const c = [x, z, radius, oben, baum];
+        const c = [x, z, radius, baum];
         wk.kronen.set(schluessel, c);
         const zk = AnazhRealm._kronenZelle(x, z);
         let zelle = wk.kronenZellen.get(zk);
@@ -3326,8 +3327,8 @@ class AnazhRealm_siedlung_wege {
                 belag
             );
         }
-        // Die ÄCKER (felder-Schicht): je OBB ein gedrehtes Acker-Rechteck (Kanal G) — die Layout-Wahrheit des
-        // Gesetzbuchs lebt im Boden, wo der Wirt sie liegen lässt (`_ackerLiegt`, dasselbe Urteil liest die Orte der Bewohner).
+        // Die ÄCKER (felder-Schicht): je Parzelle der Flur (fachwerk `flurPlan`, Plan v2 `felder`) ein gedrehtes Acker-Rechteck
+        // (Kanal G) — die Flur lebt im Boden, wo der Wirt sie liegen lässt (`_ackerLiegt`, dasselbe Urteil liest die Orte der Bewohner).
         for (const fd of plan.felder || []) {
             if (!fd || !Number.isFinite(fd.cx) || !Number.isFinite(fd.ex)) continue;
             const wx = origin.x + fd.cx;
@@ -3349,6 +3350,7 @@ class AnazhRealm_siedlung_wege {
             // in der Form-Liste seines Plans in der Wege-Karte (`box.aecker`, gelesen über `_aecker`) und fällt mit ihr
             (box.aecker || (box.aecker = [])).push({ x: wx, z: wz, phi: fd.phi || 0, ex: fd.ex, ez: fd.ez });
         }
+        if (plan.flur && key) this._flurSprosse(plan, origin, key); // die Flur des Orts nennt ihre Sprosse (mensch.nahrung.flur S2)
         if (box.formen.length) {
             wk.raeumen.push(box); // was schon auf Weg, Platz und Acker wuchs, räumt der Takt (`_wegeRaeumen`)
             this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1); // die Natur-Wand kennt die neue Fläche (`_aufWeg`)
@@ -3518,12 +3520,63 @@ class AnazhRealm_siedlung_wege {
         return n;
     }
 
+    // DIE SPROSSE DER FLUR (Meisterkarte 2 mensch.nahrung.flur S2 „Flur eines Dorfs ≈ 1 km²“, Richter „Feldgrößen-Verteilung gegen
+    // reale Flur KS ≤ 0,25“): was der Boden des Orts als Acker malt (die Äcker des Plans, die liegen — `_ackerLiegt`, dasselbe Urteil
+    // wie der Maler) — die Fläche in km² (Soll ≥ 0,5: „≈ 1“ im Faktor 2) und der KS-Abstand ihrer Feldgrößen zum Vorbild (fachwerk
+    // `flurKS`, die Äcker des Pflugs; die Bank der Terrasse zählt erdbau S3). `bau`: das Soll des Plans und warum (Höfe × Hufe,
+    // der Anteil des Ackers am Land des Orts — fachwerk `flurPlan`).
+    _flurSprosse(plan, origin, key) {
+        const FC = globalThis.__fachwerkCore;
+        const liegt = (plan.felder || []).filter((fd) => this._ackerLiegt(origin.x + fd.cx, origin.z + fd.cz));
+        const m2 = liegt.reduce((s, fd) => s + 4 * fd.ex * fd.ez, 0);
+        const ks = FC.flurKS(liegt.filter((fd) => !fd.terrasse).map((fd) => 4 * fd.ex * fd.ez));
+        const F = plan.flur;
+        this._sprosse(
+            "mensch.nahrung.flur",
+            2,
+            [
+                { wort: "Flur km²", wert: m2 / 1e6, richtung: "≥", soll: 0.5 },
+                { wort: "KS Feldgrößen", wert: ks, richtung: "≤", soll: 0.25 },
+            ],
+            key,
+            { hoefe: F.hoefe, bedarfKm2: F.bedarfM2 / 1e6, landKm2: F.landM2 / 1e6, sollKm2: F.sollM2 / 1e6, aecker: liegt.length, terrassen: F.terrassen, randM: F.randM } // prettier-ignore
+        );
+        // DIE BANK IST EBEN (mensch.nahrung.erdbau S3 „Terrassen über Schwelle ≥ 80 %“): je Bank der Terrasse (der Acker über der
+        // Pflug-Grenze, fachwerk `flurErdbau` → der Erdbau des Orts) ihr Quergefälle am Boden der Welt (`getTerrainHeightAt`, der
+        // Erdbau als letzter Term) an drei Stellen längs — eben heißt höchstens `querMax` (FAO: 5 % Gegengefälle).
+        const T = FC.FLUR_GESETZ.terrasse;
+        const baenke = liegt.filter((fd) => fd.terrasse);
+        let eben = 0;
+        for (const fd of baenke) {
+            const [c, s, w] = [Math.cos(fd.phi), Math.sin(fd.phi), 0.7 * fd.ez];
+            let quer = 0;
+            for (const t of [-0.5, 0, 0.5]) {
+                const x = origin.x + fd.cx + t * fd.ex * c;
+                const z = origin.z + fd.cz - t * fd.ex * s;
+                quer = Math.max(quer, Math.abs(this.getTerrainHeightAt(x + w * s, z + w * c) - this.getTerrainHeightAt(x - w * s, z - w * c)) / (2 * w)); // prettier-ignore
+            }
+            if (quer <= T.querMax) eben++;
+        }
+        if (baenke.length)
+            this._sprosse(
+                "mensch.nahrung.erdbau",
+                3,
+                [{ wort: "Bänke eben", wert: eben / baenke.length, richtung: "≥", soll: 0.8 }],
+                key,
+                {
+                    baenke: baenke.length,
+                    bankM2: F.terrasseM2,
+                    steileGewanne: F.steileGewanne,
+                }
+            );
+    }
+
     // OB EIN ACKER LIEGT (das EINE Urteil des Wirts; Leser: das Register `_stlWegeBuild` und die Orte der Bewohner
     // `_bewohnerListe` → koerper `tagesOrte` feldLiegt): auf Land; DER ACKER TRÄGT DEN WUCHS DES ORTS (Reise, w28-reise-ort:
     // gelaende-core `ortKraut` ≥ `ORT_SIEDLUNG.naehrt`, die Heimat 1): wo der Grund an seiner Mitte die Krautschicht nicht trägt
-    // (die Wüste fern vom Wasser), liegt kein Acker. DEN HANG URTEILT DER PLAN, nie der Wirt (getreide-feld 8): fachwerk `ortPlan`
-    // legt jeden Acker der Welt, wo der Pflug trägt (`ortCtx.ackerLiegt`, gelaende-core `ACKER_LAND`), und zählt, was fällt
-    // (`felderGefallen`). Bis Kopf 7 urteilte der Wirt ein zweites Mal und verwarf still, was ein Plan ausdrücklich stellte
+    // (die Wüste fern vom Wasser), liegt kein Acker. DEN HANG URTEILT DER PLAN, nie der Wirt (getreide-feld 8): fachwerk `flurPlan`
+    // (`ortPlan` Schritt 5) legt jeden Acker der Welt, wo der Pflug oder die Bank trägt (`ortCtx.ackerLand`, gelaende-core
+    // `ACKER_LAND`). Bis Kopf 7 urteilte der Wirt ein zweites Mal und verwarf still, was ein Plan ausdrücklich stellte
     // (gate:weg-boden an der Welt der CI: „Acker 0 · Ecke 0“).
     _ackerLiegt(wx, wz) {
         if (!this._landAt(wx, wz, 0.2)) return false;
@@ -3610,6 +3663,40 @@ class AnazhRealm_siedlung_wege {
         return true;
     }
 
+    // DER BLICK DES ACKERS (Meisterkarte 2 mensch.nahrung.flur S2, Wort des Schöpfers 3.12. „≈ 1 Dreieck je Pixel“): die Flur legt
+    // Äcker um das ganze Auge, der Körper trägt je m² so viele Dreiecke, wie der Boden dort Bildpunkte deckt. Flacher Grund im
+    // waagrechten Abstand d unter dem Auge der Höhe hA deckt f²·hA/r³ Bildpunkte je m² (r = √(d² + hA²), f die Brennweite des
+    // Schirms `_schirm().pxJeM`). Das Bündel k (Zweier-Potenz) wächst, bis die Halme einer Instanz (`_ackerHalme`: T Dreiecke auf
+    // reiheM·k × segM) darunter bleiben; über `buendelMax` Reihen fällt die Frucht (`halmM`: der Boden trägt sie), der Kamm
+    // (`_ackerPrisma`) reicht, solange er nicht dichter ist (`kammM`). → { buendel(d), halmM, kammM, wahl } oder null ohne Schirm.
+    // Bis hier zeichnete der Körper die ganze Fläche jedes Ackers im Kreis von 90 m, die Frucht in Bändern 10/20/45 m mit 1/2/4
+    // Reihen: auf der Flur hätte die Scheibe von 45 m 11 000 Halm-Instanzen getragen (4,6 Mio. Dreiecke).
+    _ackerBlick(p) {
+        const AK = AnazhRealm.ACKER_KOERPER;
+        const AG = globalThis.__phytoCore.ACKER_GESETZ;
+        const f = this._schirm().pxJeM;
+        if (!(f > 0)) return null;
+        const cam = this.state.camera;
+        const g = this._bodenSichtAt(p.x, p.z);
+        const hA = Math.max(AK.augeMinM, cam && g != null ? cam.position.y - g : AK.augeMinM);
+        const dreiecke = (geo) => (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+        const tHalm = dreiecke(AnazhRealm._ackerHalme()) / (AG.bestand.reiheM * AK.segM);
+        const tKamm = dreiecke(AnazhRealm._ackerPrisma()) / (AG.furche.abstandM * AK.segM);
+        const px = f * f * hA; // Bildpunkte je m² × r³
+        const weit = (dichte) => Math.sqrt(Math.max(0, Math.cbrt(px / dichte) ** 2 - hA * hA));
+        const halmM = weit(tHalm / AK.buendelMax);
+        return {
+            halmM,
+            kammM: weit(tKamm),
+            wahl: Math.round(f) + ":" + Math.round(hA * 2),
+            buendel: (d) => {
+                if (!(d <= halmM)) return 0;
+                const k = (tHalm * Math.hypot(d, hA) ** 3) / px;
+                return k <= 1 ? 1 : Math.min(AK.buendelMax, 2 ** Math.ceil(Math.log2(k)));
+            },
+        };
+    }
+
     // DER KÖRPER DES ACKERS (Meisterkarte 2 mensch.nahrung frucht S1 · hand S2; das Gesetz: phyto-core ACKER_GESETZ · ackerStand):
     // über dem gemalten Grund jedes nahen Ackers (`_aecker`, im Kreis `ACKER_KOERPER.nahM` um das Auge) die Kämme des Pflugs
     // in Reihen aus der Erde des Ackers, auf ihnen die Halme der Frucht nach ihrer Höhe und Deckung — im Stand der Tage seit seiner Saat: der Acker des Dorfs sät zur Phase des Jahrs
@@ -3666,6 +3753,9 @@ class AnazhRealm_siedlung_wege {
             "|" +
             decke;
         for (const q of taten) key += "," + q.acker + ":" + stufe((h - q.h) / 24);
+        const blick = this._ackerBlick(p); // die Dichte des Körpers folgt dem Schirm (ohne Schirm wartet er)
+        if (!blick) return;
+        key += "|" + blick.wahl;
         if (key === K.schluessel && !K.fehlt) return;
         K.schluessel = key;
         K.fehlt = 0;
@@ -3679,13 +3769,9 @@ class AnazhRealm_siedlung_wege {
         // gestreut. Bis acker-kette 1 färbte die Frucht den Kamm (orange Dreiecke unter der Wiese).
         const erde = AnazhRealm._ackerErde();
         const BE = P.ACKER_GESETZ.bestand;
-        // das Bündel der Drillreihen je Abstand vom Auge (`halmBuendel`: bis d m trägt EINE Instanz k Reihen, k-fach breit — die
-        // Blattfläche je Boden bleibt, die Zahl der Dreiecke fällt mit 1/k); jenseits des letzten Bands trägt der Kamm allein
-        const buendel = (ax, az) => {
-            const d = Math.hypot(ax - p.x, az - p.z);
-            for (const [bis, k] of AK.halmBuendel) if (d < bis) return k;
-            return 0;
-        };
+        // das Bündel der Drillreihen je Abstand vom Auge (`_ackerBlick`: EINE Instanz trägt k Reihen, k-fach breit — die Blattfläche
+        // je Boden bleibt, die Zahl der Dreiecke fällt mit 1/k); jenseits `blick.halmM` trägt der Boden die Frucht
+        const buendel = (ax, az) => blick.buendel(Math.hypot(ax - p.x, az - p.z));
         // die Sehne einer Strecke von a nach b (Welt) auf dem gezeichneten Boden (null: er steht dort noch nicht)
         const sehne = (ax, az, bx, bz) => {
             const ya = this._bodenSichtAt(ax, az);
@@ -3762,13 +3848,26 @@ class AnazhRealm_siedlung_wege {
             };
             // die Reihen eines Rechtecks [u0,u1] × [v0,v1] längs der Achse `achse` (0: u, 1: v), im Stand S; `ab` die Stücke, die
             // über ihm liegen (ein späteres Stück deckt ein früheres)
+            // DER KREIS DES BLICKS (flur S2): die Flur legt Äcker um das ganze Auge — je Reihe nur die Sehne im Kreis vom Radius R um
+            // das Auge (Lage eq quer, el längs), die Strecken im Raster ihres Ackers ab l0 (der Kreis wandert, die Strecke bleibt)
+            const [eu, ev] = AnazhRealm._ackerLage(a, p.x, p.z);
+            const sehneIm = (q, eq, el, R, l0, l1) => {
+                const d2 = R * R - (q - eq) * (q - eq);
+                if (!(d2 > 0)) return null;
+                const w = Math.sqrt(d2);
+                const a0 = Math.max(l0, l0 + Math.floor((el - w - l0) / AK.segM) * AK.segM);
+                return [a0, Math.min(l1, el + w)];
+            };
             const reihen = (u0, u1, v0, v1, achse, S, ab) => {
                 const [q0, q1, l0, l1] = achse ? [u0, u1, v0, v1] : [v0, v1, u0, u1];
+                const [eq, el] = achse ? [eu, ev] : [ev, eu];
                 const nR = Math.floor((q1 - q0) / F.abstandM);
                 for (let k = 0; k < nR; k++) {
                     const q = q0 + (k + 0.5) * F.abstandM + (q1 - q0 - nR * F.abstandM) / 2;
                     z.reihen++;
-                    for (let l = l0; l < l1 - 0.05; l += AK.segM) {
+                    const lk = sehneIm(q, eq, el, blick.kammM, l0, l1);
+                    if (!lk) continue;
+                    for (let l = lk[0]; l < lk[1] - 0.05; l += AK.segM) {
                         const l2 = Math.min(l1, l + AK.segM);
                         const m = (l + l2) / 2;
                         if (achse ? unter(q, m, ab) : unter(m, q, ab)) continue;
@@ -3781,7 +3880,9 @@ class AnazhRealm_siedlung_wege {
                 const nD = Math.floor((q1 - q0) / BE.reiheM);
                 const rD = (q1 - q0 - nD * BE.reiheM) / 2;
                 z.drillreihen += nD;
-                for (let l = l0; l < l1 - 0.05; l += AK.segM) {
+                const lh = sehneIm(Math.max(q0, Math.min(q1, eq)), eq, el, blick.halmM, l0, l1);
+                if (!lh) return;
+                for (let l = lh[0]; l < lh[1] - 0.05; l += AK.segM) {
                     const l2 = Math.min(l1, l + AK.segM);
                     const m = (l + l2) / 2;
                     for (let k = 0; k < nD; k++) {
@@ -4152,9 +4253,10 @@ AnazhRealm.STADT_FERNE = Object.freeze({
 // Stands in Tagen (darunter legt nichts neu), das Stück einer Hand (längs seiner Reihen · quer: vier Furchen) und die Streuung
 // der Farbe je Reihe. acker-kette 2: `streuErde` die Streuung der Erde je Kamm; `wieseWeicht` die Deckung des gemalten Ackers, ab
 // der Wiese und Nah-Streu ihm weichen (`_ackerGrund`, die halbe Deckung wie die Kante des Pflasters); die Halme der Frucht stehen
-// in Drillreihen (getreide-feld): `halmBuendel` je Band [bis m vom Auge, Reihen je Instanz] — nah jede Reihe, dahinter k Reihen
-// k-fach breit in EINER Instanz (die Blattfläche je Boden bleibt, die Dreiecke fallen mit 1/k), jenseits 45 m trägt der Kamm
-// allein; der Kreis wandert in Schritten `halmSchrittM`, der Fuß bei `fussAnteil` der Kamm-Höhe (die Drillreihe läuft
+// in Drillreihen (getreide-feld): je Abstand vom Auge trägt EINE Instanz k Reihen k-fach breit (die Blattfläche je Boden bleibt,
+// die Dreiecke fallen mit 1/k) — k nach dem BLICK (`_ackerBlick`, flur S2: höchstens ein Dreieck je Bildpunkt des Bodens), über
+// `buendelMax` Reihen trägt der Boden die Frucht, `augeMinM` die kleinste Höhe des Auges über dem Acker; der Kreis wandert in
+// Schritten `halmSchrittM`, der Fuß bei `fussAnteil` der Kamm-Höhe (die Drillreihe läuft
 // über Kamm und Furche: ihr Fuß in der Mitte des Kamms); `deckeVoll` die Deckung des
 // Stands, bei der die Blätter die Zwischenreihe ganz erreichen; `halm` die Form der Pflanze (`_ackerHalme`: die Pflanze quer um
 // ±`quer` Reihen-Breiten, die Neigung des Halms in Metern, die kürzeste Spitze relativ, die Ähre als Vielfaches der Halm-Breite,
@@ -4172,7 +4274,8 @@ AnazhRealm.ACKER_KOERPER = Object.freeze({
     streuErde: 0.12,
     erdeFeucht: 0.62,
     wieseWeicht: 0.5,
-    halmBuendel: Object.freeze([Object.freeze([10, 1]), Object.freeze([20, 2]), Object.freeze([45, 4])]),
+    buendelMax: 64,
+    augeMinM: 0.5,
     halmSchrittM: 8,
     fussAnteil: 0.5,
     deckeVoll: 0.8,

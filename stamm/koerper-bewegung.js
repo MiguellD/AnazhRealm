@@ -2256,12 +2256,29 @@ class AnazhRealm_koerper_bewegung {
     // liest den Wunsch), die Geschichte der zeitlichen Auflösung beginnt mit dem Wunsch neu (`_traaR.neu`) und das Bild fällt
     // erst, wenn sie das Mittel aus STANDBILD_MITTEL zitternden Bildern in dieser Skala trägt (`_standbildNehmen`) — danach
     // gilt wieder die Skala des Spiels. Bis hier nahm es das laufende Bild: Skala 0,75 an der Radeon, die Fenster als Treppen.
+    // DAS LICHT WIE IM SPIEL: das erste Bild nach dem Wunsch ist noch das SPIELBILD (Skala und Geschichte des Spiels, `voll`
+    // false) — sein Licht ist das Maß, an dem das Standbild steht (`_standbildLicht`); erst danach gilt die volle Skala.
     standbild() {
-        if (!this._standbildWunsch) {
-            this._standbildWunsch = Object.assign([], { takte: 0 });
-            if (this.state._traaR) this.state._traaR.neu = true;
-        }
+        if (!this._standbildWunsch) this._standbildWunsch = Object.assign([], { takte: 0, voll: false, spiel: null });
         return new Promise((ok) => this._standbildWunsch.push(ok));
+    }
+    // DIE PROBE DER LEINWAND (im Takt des Bilds): eine 32 × 18-Verkleinerung — ihre Töne (eine leere Leinwand trägt einen) und
+    // ihre mittlere Leuchtdichte (Rec. 709 auf den linearen Werten des sRGB, IEC 61966-2-1)
+    _standbildLicht() {
+        const c = this.state.renderer && this.state.renderer.domElement;
+        const k = this._standbildProbe || (this._standbildProbe = document.createElement("canvas"));
+        [k.width, k.height] = [32, 18];
+        const x = k.getContext("2d", { willReadFrequently: true });
+        x.drawImage(c, 0, 0, 32, 18);
+        const d = x.getImageData(0, 0, 32, 18).data;
+        const S = new Set();
+        const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        let L = 0;
+        for (let i = 0; i < d.length; i += 4) {
+            S.add((d[i] >> 3) | ((d[i + 1] >> 3) << 5) | ((d[i + 2] >> 3) << 10));
+            L += 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]);
+        }
+        return { toene: S.size, L: L / (d.length / 4) };
     }
     _standbildSpeichern() {
         return this.standbild().then((url) => {
@@ -2337,6 +2354,31 @@ class AnazhRealm_koerper_bewegung {
     }
     _standbildNehmen() {
         const W = this._standbildWunsch;
+        // DIE POSE HÄLT: das Licht misst Standbild gegen Spielbild an DERSELBEN Pose — wechselt die Sicht oder springt das Auge
+        // (weiter als ZEIT_SPRUNG_M in einem Bild, das Maß der Geschichte), beginnt der Wunsch am Spielbild der neuen Pose neu;
+        // wer geht, behält seinen Wunsch (die Geschichte folgt ihm)
+        const e = this.state.camera.matrixWorld.elements;
+        const pose = [e[12], e[13], e[14], this.state.cameraMode];
+        const P = W.pose;
+        if (
+            W.voll &&
+            (!P ||
+                P[3] !== pose[3] ||
+                Math.hypot(P[0] - pose[0], P[1] - pose[1], P[2] - pose[2]) > AnazhRealm.ZEIT_SPRUNG_M)
+        )
+            [W.voll, W.takte] = [false, 0];
+        W.pose = pose;
+        if (!W.voll) {
+            // das Spielbild an dieser Pose in diesem Takt: sein Licht ist das Maß; danach volle Skala und neue Geschichte
+            try {
+                W.spiel = this._standbildLicht();
+            } catch (err) {
+                this._bruchMelden("STANDBILD: die Leinwand gab kein Spielbild her (" + (err && err.message) + ")");
+            }
+            W.voll = true;
+            if (this.state._traaR) this.state._traaR.neu = true;
+            return;
+        }
         // das Mittel der Geschichte seit dem Wunsch (`_anlauf`: Bilder seit ihrem Neubeginn); ein Lade-Takt, der sie je Bild neu
         // beginnt, hält es höchstens 4 × STANDBILD_MITTEL Bilder auf — das Bild nennt dann sein Mittel (das Maß „schärfe“)
         const tr = this.state.traaNode;
@@ -2349,17 +2391,15 @@ class AnazhRealm_koerper_bewegung {
         const c = this.state.renderer && this.state.renderer.domElement;
         let url = null;
         let toene = 0;
+        let licht = null;
         try {
             url = c.toDataURL("image/png");
-            // die Zeichnung im Bild: die Töne einer 32 × 18-Verkleinerung (eine leere Leinwand trägt einen)
-            const k = this._standbildProbe || (this._standbildProbe = document.createElement("canvas"));
-            [k.width, k.height] = [32, 18];
-            const x = k.getContext("2d", { willReadFrequently: true });
-            x.drawImage(c, 0, 0, 32, 18);
-            const d = x.getImageData(0, 0, 32, 18).data;
-            const S = new Set();
-            for (let i = 0; i < d.length; i += 4) S.add((d[i] >> 3) | ((d[i + 1] >> 3) << 5) | ((d[i + 2] >> 3) << 10));
-            toene = S.size;
+            const P = this._standbildLicht(); // die Zeichnung im Bild (Töne) und sein Licht
+            toene = P.toene;
+            // DAS LICHT WIE IM SPIEL: |log2(Leuchtdichte Standbild ÷ Spielbild)| in Blendenstufen (EV), Soll ≤ 0,1 — ein
+            // Zehntel einer Stufe liegt unter der Unterscheidungsschwelle des Auges für Helligkeit (Weber-Bruch ≈ 1–2 %,
+            // 0,1 EV = 7 %); ohne Spielbild (leer) bleibt das Maß offen
+            if (W.spiel && W.spiel.L > 0 && P.L > 0) licht = Math.abs(Math.log2(P.L / W.spiel.L));
         } catch (err) {
             this._bruchMelden("STANDBILD: die Leinwand gab kein Bild her (" + (err && err.message) + ")");
         }
@@ -2369,8 +2409,8 @@ class AnazhRealm_koerper_bewegung {
         // die Reihe der letzten 20 verlangten: frei und gezeichnet · leer (ein Ton) · unscharf (unter Skala 1 oder ohne das volle
         // Mittel) · die Lücke je Klasse (`_standbildLuecke`)
         let R = this._standbildReihe || (this._standbildReihe = []);
-        if (R.length && !(R[0].z && R[0].z.wasser && R[0].skala)) R = this._standbildReihe = []; // (die Reihe vor ihren Klassen)
-        R.push({ frei, leer: toene <= 1, skala, mittel, z: this._standbildLuecke() });
+        if (R.length && !(R[0].z && R[0].z.wasser && R[0].skala && "licht" in R[0])) R = this._standbildReihe = []; // (die Reihe vor ihren Klassen)
+        R.push({ frei, leer: toene <= 1, skala, mittel, licht, z: this._standbildLuecke() });
         if (R.length > 20) R.shift();
         // (jedes Standbild nennt den Stand: bis 20 freie Bilder stehen, hält das Maß „standbilder“ die Sprosse ROT)
         // die Lücke einer Klasse: das schlechteste Bild der Reihe, in Prozent dessen, was dort da ist
@@ -2382,6 +2422,19 @@ class AnazhRealm_koerper_bewegung {
             {
                 wort: "unscharfe standbilder",
                 wert: R.filter((e) => e.skala < 1 || e.mittel < K).length,
+                richtung: "≤",
+                soll: 0,
+            },
+            // das Licht wie im Spiel: gemessen an jedem der 20 (`licht_abw_ev`), keines weicht über 0,1 EV ab
+            {
+                wort: "standbilder mit licht-mass",
+                wert: R.filter((e) => e.licht != null).length,
+                richtung: "≥",
+                soll: 20,
+            },
+            {
+                wort: "standbilder mit anderem licht",
+                wert: R.filter((e) => !(e.licht <= AnazhRealm.STANDBILD_LICHT_EV)).length,
                 richtung: "≤",
                 soll: 0,
             },
@@ -2963,6 +3016,9 @@ AnazhRealm.KAMERA_UEBERGANG = Object.freeze({ ruheS: 0.15, vMax: 6, maxM: 20, fo
 // fällt — ein voller Umlauf der Halton-Folge des Zeit-Knotens (vendor/TRAANode.js `_haltonOffsets`, 32). Quelle: Epic, Movie
 // Render Queue (Unreal-Doku „Cinematic Rendering Image Quality“): ab 8 gemittelten zitternden Bildern gleicht das Bild dem AA ohne seine Mängel.
 AnazhRealm.STANDBILD_MITTEL = 32;
+// DAS LICHT DES STANDBILDS (`_standbildNehmen`): höchstens so viele Blendenstufen weicht seine mittlere Leuchtdichte von der des
+// Spielbilds an derselben Pose ab — 0,1 EV = 7 %, an der Schwelle, an der das Auge zwei Helligkeiten trennt (Weber-Bruch 1–8 %)
+AnazhRealm.STANDBILD_LICHT_EV = 0.1;
 // DAS GESETZ DES STEIGENS (same.massstab.spanne#1, `_augeSchritt`): das Auge steigt, wie Cesium es fährt — das Camera-Tutorial
 // bewegt die Kamera je Bild um ihre Höhe / 100 (`moveRate = cameraHeight / 100.0`, 60 Hz), also da/dt = k·a mit k = 60·ln 1,01
 // ≈ 0,597/s: jede Größenordnung 3,9 s, 0,5 → 700 m in 12,1 s. maxM: so hoch trägt der gezeichnete Grund — der Fern-Ring endet
