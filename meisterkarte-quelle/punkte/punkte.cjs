@@ -5063,10 +5063,107 @@ function richterLesart(wert) {
     }
     return { saaten, masse, ohne };
 }
+// DAS SOLL AUS DEM GESETZ (gesetzSoll): je Maß der Sprosse { richtung, soll } aus den Rufen `_sprosse("<leiter>", <n>, [{ wort, …,
+// richtung, soll }])` im Spiel-Baum am Kopf (stamm/dienst.js `_sprosse`: „das Soll wörtlich aus der Station der Sprosse“) — die EINE
+// Quelle, aus der auch `werkbank karte` spricht. Ein Soll ohne Zahl (ein Name statt einer Zahl) oder zwei Rufe mit verschiedenem Soll
+// je Wort stehen beim Namen in `fehlt`; die Leiter als Name statt als Text findet der Leser nicht (dann kein Soll, beim Namen).
+function gesetzSoll(leiter, n, sha) {
+    const repo = spielRepo(), soll = {}, fehlt = [], wo = new Set();
+    let dateien = [];
+    try {
+        dateien = git(["grep", "-l", "-F", '"' + leiter + '"', sha, "--", "*.js"], repo).split(/\r?\n/).filter(Boolean);
+    } catch (_e) {
+        dateien = [];
+    }
+    const ruf = new RegExp("_sprosse\\(\\s*[\"'`]" + leiter.replace(/\./g, "\\.") + "[\"'`]\\s*,\\s*" + Number(n) + "\\s*,\\s*\\[", "g");
+    for (const d of [...new Set(dateien)]) {
+        const datei = d.slice(d.indexOf(":") + 1), text = git(["show", d], repo, true);
+        for (let m; (m = ruf.exec(text)); ) {
+            let tiefe = 1, i = m.index + m[0].length;
+            for (; i < text.length && tiefe; i++) tiefe += text[i] === "[" ? 1 : text[i] === "]" ? -1 : 0;
+            const liste = text.slice(m.index + m[0].length, i - 1), zeile = text.slice(0, m.index).split("\n").length;
+            wo.add(datei + ":" + zeile);
+            for (const e of liste.match(/\{[^{}]*\}/g) || []) {
+                const w = /wort:\s*["'`]([^"'`]+)["'`]/.exec(e), r = /richtung:\s*["'`]([≤≥])["'`]/.exec(e), s = /soll:\s*(-?[\d.]+)\s*[,}]/.exec(e);
+                if (!w) continue;
+                if (!r || !s) {
+                    fehlt.push(w[1] + " ohne Zahl im Soll (" + datei + ":" + zeile + ")");
+                    continue;
+                }
+                const neu = { richtung: r[1], soll: +s[1] };
+                if (soll[w[1]] && (soll[w[1]].richtung !== neu.richtung || soll[w[1]].soll !== neu.soll))
+                    fehlt.push(w[1] + ": zwei Soll " + soll[w[1]].richtung + " " + soll[w[1]].soll + " ↔ " + neu.richtung + " " + neu.soll + " (" + datei + ":" + zeile + ")");
+                soll[w[1]] = neu;
+            }
+        }
+    }
+    if (!wo.size) fehlt.push("kein Ruf _sprosse(\"" + leiter + "\", " + n + ", …) im Spiel-Baum am " + String(sha).slice(0, 8));
+    return { soll, fehlt, wo: [...wo] };
+}
+// DER LESER B AUS DER TAFEL (Koordinator 4.12. 10:45, Regel 3.12. 23:29 zweiter Zweig): Leser B ist die Gesetz-Zeile eines zweiten
+// Geräts, das am Ort STEHT — `werkbank karte` an seiner Welt (stamm/dienst.js `_sprosse`), kein Stations-Lauf an ihm. Die Akte B:
+// { leiter, sprosse, sha: <Kopf der Welt B>, datum, welt: { stehend: true, port, geraet, ort }, tafel: { masse: { <wort>: <Zahl> },
+// zeile: "<wörtlich aus werkbank karte>" } }. Gerichtet wird B gegen das SOLL DES GESETZES (gesetzSoll) an BEIDEN Köpfen — kein
+// Byte-Vergleich der Stations-Wörter, keine Saat-Schnittmenge: die Tafel nennt das Maß der Sprosse, nicht den Beleg der Station. GRÜN
+// nur, wenn A (die Station an der stehenden Welt) GRÜN ist, jedes Wort des Gesetzes in der Tafel mit Zahl steht und sein Soll hält,
+// jede Zahl wörtlich in der Zeile steht, die Köpfe verwandt sind (einer Vorfahr des anderen) und das Soll an beiden Köpfen dasselbe ist.
+// Vorher: je Buchung ein Stations-Lauf am zweiten Gerät (Tür 107–176 s); hier 0.
+function richterTafel(o, A, B, gA) {
+    const k8 = (s) => String(s).slice(0, 8);
+    const T = B.tafel || {}, M = T.masse || {}, zeile = String(T.zeile || "");
+    let verwandt = false;
+    for (const [x, y] of [[B.sha, A.sha], [A.sha, B.sha]])
+        try {
+            git(["merge-base", "--is-ancestor", String(x), String(y)], spielRepo());
+            verwandt = true;
+        } catch (_e) {
+            /* der andere Weg */
+        }
+    const gB = { geraet: String((B.welt && B.welt.geraet) || "?") + " (Tafel)", tafel: true };
+    const kein = [!A.welt || !B.welt ? "keine Akte der stehenden Welt (" + (!A.welt ? o.a : o.b) + ")" : null,
+        A.leiter !== B.leiter || A.sprosse !== B.sprosse ? "zwei Sprossen: " + A.leiter + " S" + A.sprosse + " ↔ " + B.leiter + " S" + B.sprosse : null,
+        !verwandt ? "die Köpfe " + k8(A.sha) + " ↔ " + k8(B.sha) + " sind nicht verwandt" : null,
+        A.welt && B.welt && A.welt.geraet === B.welt.geraet ? "ein Gerät: " + A.welt.geraet : null,
+        !zeile ? "die Tafel trägt keine Zeile" : !zeile.includes(A.leiter + " S" + A.sprosse) ? "die Zeile der Tafel nennt " + A.leiter + " S" + A.sprosse + " nicht" : null].filter(Boolean); // prettier-ignore
+    const SA = kein.length ? null : gesetzSoll(A.leiter, A.sprosse, A.sha), SB = kein.length ? null : gesetzSoll(A.leiter, A.sprosse, B.sha);
+    if (SA) {
+        kein.push(...SA.fehlt.map((f) => "Gesetz am " + k8(A.sha) + ": " + f), ...SB.fehlt.map((f) => "Gesetz am " + k8(B.sha) + ": " + f));
+        const fmt = (S) => Object.entries(S.soll).map(([w, s]) => w + " " + s.richtung + " " + s.soll).sort().join(", ");
+        if (fmt(SA) !== fmt(SB)) kein.push("das Soll des Gesetzes wich zwischen den Köpfen: " + fmt(SB) + " (" + k8(B.sha) + ") ↔ " + fmt(SA) + " (" + k8(A.sha) + ")");
+        const fremd = Object.keys(M).filter((w) => !SA.soll[w]);
+        if (fremd.length) kein.push("Wörter der Tafel ohne Gesetz: " + fremd.join(", "));
+    }
+    if (kein.length) {
+        console.log("RICHTER kein Vergleich: " + kein.join(" · "));
+        return 2;
+    }
+    const masse = Object.entries(SA.soll).map(([w, s]) => {
+        const v = M[w], zahl = typeof v === "number" && Number.isFinite(v);
+        const haelt = zahl && (s.richtung === "≤" ? v <= s.soll : v >= s.soll);
+        const inZeile = zahl && new RegExp("(^|[\\s:·])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " " + String(v).replace(".", "\\.") + " \\(").test(zeile);
+        return { w, v, s, haelt, inZeile, text: w + " " + (zahl ? v : "ohne Zahl") + " " + s.richtung + " " + s.soll + (zahl && !inZeile ? " (nicht wörtlich in der Zeile)" : "") };
+    });
+    const aGruen = gA.richter && gA.richter.urteil === "GRÜN";
+    const gleich = aGruen && masse.every((m) => m.haelt && m.inZeile);
+    const urteil = gleich ? "GRÜN" : "ROT";
+    const zeileR = "Richter " + urteil + ", 2 Geräte, stehende Welt · " + A.leiter + " S" + A.sprosse + " · A " + gA.geraet + " Station " + (gA.richter && gA.richter.urteil) +
+        " am " + k8(A.sha) + " · B " + gB.geraet + " am " + k8(B.sha) + ": " + masse.map((m) => m.text + (m.haelt ? "" : " RISS")).join(", ") +
+        " (Soll aus dem Gesetz " + SA.wo.join(", ") + ")"; // prettier-ignore
+    const f = path.join(path.dirname(path.resolve(String(o.a))), A.leiter + "." + A.sprosse + "." + k8(A.sha) + "-richter.json");
+    gB.richter = { urteil: masse.every((m) => m.haelt && m.inZeile) ? "GRÜN" : "ROT", wert: zeile };
+    fs.writeFileSync(f, JSON.stringify({ leiter: A.leiter, sprosse: A.sprosse, sha: A.sha, datum: new Date().toISOString(), urteil, zeile: zeileR,
+        tafel: { kopf: B.sha, masse: masse.map((m) => ({ wort: m.w, wert: m.v, richtung: m.s.richtung, soll: m.s.soll, haelt: m.haelt })), gesetz: SA.wo },
+        geraete: [{ geraet: gA.geraet, urteil: gA.richter && gA.richter.urteil, wert: gA.richter && gA.richter.wert, welt: A.welt }, { geraet: gB.geraet, urteil: gB.richter.urteil, wert: zeile, welt: B.welt }] }, null, 1) + "\n"); // prettier-ignore
+    console.log(zeileR + " → " + f);
+    if (gleich && o.preis) return richterBuch(o, { A, B, gA, gB, zeile: zeileR, richter: f });
+    if (o.preis) console.log("BUCH-NAHT: kein Buch — der Richter zweier Geräte ist nicht GRÜN");
+    return gleich ? 0 : 1;
+}
 function richterWeltCli(o) {
     const lies = (f) => { const j = JSON.parse(fs.readFileSync(String(f), "utf8")); return Array.isArray(j) ? j[j.length - 1] : j; }; // prettier-ignore
     if (!o.a || !o.b) throw new Error("richter-welt --a <akte> --b <akte>");
     const A = lies(o.a), B = lies(o.b), gA = (A.geraete || [])[0] || {}, gB = (B.geraete || [])[0] || {};
+    if (B.tafel) return richterTafel(o, A, B, gA);
     const kein = [!A.welt || !B.welt ? "keine Akte der stehenden Welt (" + (!A.welt ? o.a : o.b) + ")" : null,
         A.leiter !== B.leiter || A.sprosse !== B.sprosse ? "zwei Sprossen: " + A.leiter + " S" + A.sprosse + " ↔ " + B.leiter + " S" + B.sprosse : null,
         A.sha !== B.sha ? "zwei Köpfe: " + String(A.sha).slice(0, 8) + " ↔ " + String(B.sha).slice(0, 8) : null,
@@ -5126,9 +5223,12 @@ function richterBuch(o, { A, B, gA, gB, zeile, richter }) {
     const dir = o.buchDir ? path.resolve(String(o.buchDir)) : path.join(KOORD, "vision", "richter");
     const datei = A.leiter + "." + A.sprosse + "." + String(P.sha).slice(0, 8) + "-" + String((A.welt && A.welt.geraet) || gA.geraet.replace(/\s+/g, "").toLowerCase()) + ".json";
     const akte = { leiter: A.leiter, sprosse: A.sprosse, sha: P.sha, datum: new Date().toISOString(), soll: A.soll, station: A.station,
-        geraete: [{ geraet: gA.geraet, richter: gA.richter, preis: gP.preis }, { geraet: gB.geraet, richter: gB.richter, preis: null, ohnePreis: "zweites Gerät des Richters der stehenden Welt" }],
+        // die Tafel (richterTafel) ist kein Gerät der Fahrt: ihr Kopf ist der Kopf ihrer Welt, sie misst keinen Preis — sie steht in der
+        // Naht, nie in geraete (buche-2 urteilte ein Standardgerät ohne Preis als Kern, Z7)
+        geraete: [{ geraet: gA.geraet, richter: gA.richter, preis: gP.preis }, ...(gB.tafel ? [] : [{ geraet: gB.geraet, richter: gB.richter, preis: null, ohnePreis: "zweites Gerät des Richters der stehenden Welt" }])],
         buchNaht: { zeile, richter: path.basename(richter), leseKopf: A.sha, preisAkte: path.basename(String(o.preis)), preisVon: P.leiter + " S" + P.sprosse,
-            welt: [A.welt, B.welt].map((w) => (w ? w.zeile : null)) } }; // prettier-ignore
+            welt: [A.welt, B.welt].map((w) => (w ? w.zeile || ("stehende Welt :" + w.port + ", Gerät " + w.geraet + (w.ort ? ", Ort " + w.ort : "")) : null)),
+            ...(gB.tafel ? { tafel: { geraet: gB.geraet, kopf: B.sha, urteil: gB.richter.urteil, zeile: B.tafel.zeile, masse: B.tafel.masse } } : {}) } }; // prettier-ignore
     fs.mkdirSync(dir, { recursive: true });
     // trägt der Kopf schon eine Akte dieser Sprosse (die Preis-Fahrt fuhr dieselbe Sprosse): die Fahrt der Naht kommt als jüngste dazu
     const ziel = path.join(dir, datei), alt = fs.existsSync(ziel) ? JSON.parse(fs.readFileSync(ziel, "utf8")) : null;
