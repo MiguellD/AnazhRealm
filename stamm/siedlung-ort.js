@@ -1788,6 +1788,13 @@ class AnazhRealm_siedlung_ort {
             // Wahl SEINEN Stand frei (`frei` der Ort-Wahl), nie den Spieler des ausführenden Peers — sonst wies der Sprecher-Peer
             // die Orte um sich ab, der Mitspieler nicht, und dasselbe Programm stand 29,83 m daneben.
             const frei = o.blick && o.position ? { x: o.position.x, z: o.position.z } : undefined;
+            const nWort = stadt || nH || plan.slots.length;
+            this._dorfWeichtDemWort(
+                anchor.x,
+                anchor.z,
+                nWort,
+                AnazhRealm.ORT_WAHL.schrittM * AnazhRealm.ORT_WAHL.ringe
+            );
             let b = await this._ortMitTrasse(dp, anchor, frei);
             // DER ANKER MISST DEN PLAN, DER STEHT (w28-stadt-grammatik): der Plan v2 legt seine Trasse um Wasser und Hang und trägt
             // andere Lose als der flache Plan, an dem der Anker maß — „dorf 7 18" am Genesis-Ort: 25 Lose flach, alle vorn; der Plan
@@ -1805,6 +1812,7 @@ class AnazhRealm_siedlung_ort {
             if (this._dorfWeltGing(welt, "Ort-Wahl") || !b || !b.plan) return null;
             anchor.mitte &&= { x: anchor.mitte.x + b.ort.x - anchor.x, z: anchor.mitte.z + b.ort.z - anchor.z };
             Object.assign(anchor, { x: b.ort.x, z: b.ort.z });
+            this._dorfWeichtDemWort(anchor.x, anchor.z, nWort, 0);
             const ort = AnazhRealm._ortSchluessel(b.plan, anchor); // der Schlüssel seines Erdbaus (`_ortPlanSetzen`)
             plan = this._ortPlanSetzen(b.plan, anchor);
             const res = await this._spawnSettlementFromExport(plan, anchor, { autonomous: !!o.autonomous });
@@ -3161,6 +3169,14 @@ class AnazhRealm_siedlung_ort {
             this._autoSettlementPendingKey = null;
             this._dorfVorraete.delete(key); // die Zelle ist erwacht: ihr Vorrat ist verbraucht
             if (!b) return null; // fail-closed (Foundry kalt)
+            // EIN GRUND, EINE SIEDLUNG: sprach das Wort eine Stadt auf ihren Grund, während ihr Export rechnete, erwacht sie nicht
+            if (
+                key !== "start" &&
+                this._wortOrtVerdraengt({ x: b.anker.x, z: b.anker.z, nH: i2.nH, stadt: i2.stadt })
+            ) {
+                this._autoSettlementRejected.add(key);
+                return null;
+            }
             // DER ORT WIRD WELT: die Wahl steht im Gedächtnis des Orts (`_ortPlaene`), der Anker rückt an den Ort des Plans;
             // sein Erdbau und seine Schichten gehen als Gang des Zugs (`_dorfErwachen`) vor dem ersten Haus
             const anchor = Object.assign({}, b.anker);
@@ -4180,33 +4196,91 @@ class AnazhRealm_siedlung_ort {
                 (!kachel || (qx - p.x) ** 2 + (qz - p.z) ** 2 <= r * r || this._bedarfZeit(qx, qz, r) <= A.bereitS)
             )
                 continue;
-            const plan = S.plan;
-            const o = plan.ort;
-            const c = ((this.state.worldMeta || {}).settlementCells || {})[k];
-            this._bewohnerFort(S);
-            Object.assign(S, { gemeldet: true, schlaeft: true }); // gemeldet wie ein Nachbar, doch ihr Ort und ihre Gassen stehen
-            // (das Wasser-Urteil ihres Grunds wie das des Grunds eines Hauses, `_erdbauGrundFaellt`)
-            const ort = (c && c.ort) || AnazhRealm._ortSchluessel(plan, o);
-            const grund = ((this.state.worldMeta || {}).erdbau || {})[ort];
-            if (Array.isArray(grund))
-                this._ortGrundFaellt(ort, this._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(grund)));
-            const samen = new Map(plan.slots.map((s) => [s.seed >>> 0, s]));
-            const weg = [];
-            for (const e of this.state.architectures.slice()) {
-                const s = e && e._ausGesetz && samen.get(e.seed >>> 0);
-                if (!s || Math.abs(e.position.x - o.x - s.x) >= 0.05 || Math.abs(e.position.z - o.z - s.z) >= 0.05)
-                    continue;
-                const fp = this._grundrissVon(s);
-                weg.push({ x: e.position.x, z: e.position.z, r: (fp ? Math.hypot(fp.ex, fp.ez) : 4) + 1.5 });
-                this.removeArchitecture(e, { still: true });
-            }
-            this._ortAusstattungFaellt(plan, weg, null);
-            this._stadtFerneSchlaf(k);
+            const { plan, ort, weg } = this._ortFaellt(k, S);
             if (fremd) this._ortFaelltDerStadt(k, plan, ort);
             this.log(`Siedlung „${plan.name || "?"}" (${k}) ${fremd ? `fällt: die Zelle ist Kachel der Stadt ${v.stadt}` : `schläft: ${weg.length} Häuser tragen ihre Masse`}.`, "INFO"); // prettier-ignore
             return true;
         }
         return false;
+    }
+    // DER ORT FÄLLT AUS DER WELT (der Schlaf der Kachel, `_kachelSchlafTakt`, und der Ort, der dem Wort weicht, `_dorfWeichtDemWort`):
+    // seine Leute gehen (`_bewohnerFort`), er ist nur noch gemeldet, sein Grund fällt (`_ortGrundFaellt`), seine Häuser und seine
+    // Ausstattung fallen ohne Stimme, jedes Los trägt seine Masse (`_stadtFerneSchlaf`). → { plan, ort, weg }
+    _ortFaellt(k, S) {
+        const plan = S.plan;
+        const o = plan.ort;
+        const c = ((this.state.worldMeta || {}).settlementCells || {})[k];
+        this._bewohnerFort(S);
+        Object.assign(S, { gemeldet: true, schlaeft: true }); // gemeldet wie ein Nachbar, doch ihr Ort und ihre Gassen stehen
+        // (das Wasser-Urteil ihres Grunds wie das des Grunds eines Hauses, `_erdbauGrundFaellt`)
+        const ort = (c && c.ort) || AnazhRealm._ortSchluessel(plan, o);
+        const grund = ((this.state.worldMeta || {}).erdbau || {})[ort];
+        if (Array.isArray(grund))
+            this._ortGrundFaellt(ort, this._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(grund)));
+        const samen = new Map(plan.slots.map((s) => [s.seed >>> 0, s]));
+        const weg = [];
+        for (const e of this.state.architectures.slice()) {
+            const s = e && e._ausGesetz && samen.get(e.seed >>> 0);
+            if (!s || Math.abs(e.position.x - o.x - s.x) >= 0.05 || Math.abs(e.position.z - o.z - s.z) >= 0.05)
+                continue;
+            const fp = this._grundrissVon(s);
+            weg.push({ x: e.position.x, z: e.position.z, r: (fp ? Math.hypot(fp.ex, fp.ez) : 4) + 1.5 });
+            this.removeArchitecture(e, { still: true });
+        }
+        this._ortAusstattungFaellt(plan, weg, null);
+        this._stadtFerneSchlaf(k);
+        return { plan, ort, weg };
+    }
+    // EIN GRUND, EINE SIEDLUNG (siedlung, das Rang-Gesetz am Wort): die Stadt des Worts (Same, Zahl `nH` am Ort x, z) nimmt ihren
+    // Grund ganz — jedes Auto-Dorf kleinerer Zahl, dessen Reich ihr Reich schneidet (fachwerk `siedlungsReich`, die Summe beider wie
+    // `_wortOrtVerdraengt`; `umM` die Wege, die ihre Ort-Wahl sie noch rückt), fällt VOR ihrer Wahl und ihrem Zug: das lebende
+    // samt Leuten, Häusern, Grund, Gassen und Gedächtnis (`_ortFaellt`, `_ortFaelltDerStadt`), sein Zug, sein Vorrat, sein
+    // Gedächtnis ohne Leben. Es wird NICHT verworfen: die Gründung urteilt danach neu (`_autoSettlementZelle` → `_wortOrtVerdraengt`) —
+    // dasselbe Ergebnis wie in der Reihenfolge „erst die Stadt“. Bis hier nahm das Auto-Dorf 3,1 (Lödungrin, 17 Häuser, 26 m vom
+    // Mittelpunkt) der Stadt d:7@836,438 17 Lose an der Bau-Wand, je nach Lade-Reihenfolge (1 297 statt 1 359/1 363 Köpfe). → Zahl der Orte
+    _dorfWeichtDemWort(x, z, nH, umM) {
+        const [S, reich] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("stadt:siedlungsReich")];
+        if (!S || !(nH > 0)) return 0;
+        const trifft = (k, ox, oz, n) =>
+            k !== "start" &&
+            !String(k).startsWith("d:") &&
+            n > 0 &&
+            n < nH &&
+            Math.hypot(ox - x, oz - z) < reich(S, n) + reich(S, nH) + (umM || 0);
+        const wm = this.state.worldMeta || {};
+        const cells = wm.settlementCells && typeof wm.settlementCells === "object" ? wm.settlementCells : {};
+        const B = this._bewohnerSiedlungen || new Map();
+        const weg = [];
+        for (const [k, q] of [...B]) {
+            if (!q || !q.plan || !Array.isArray(q.plan.slots) || !trifft(k, q.ox, q.oz, q.plan.slots.length)) continue;
+            const zug = this._autoSettlementQueue;
+            if (zug && zug.cellKey === k) this._autoSettlementQueue = null;
+            // ein Nachbar, der nur gemeldet ist, steht nicht — sein Eintrag im Register nennt einen Ort, den die Stadt nie trägt: er
+            // geht (Lade-Folge „direkt in die Stadt“: 3,1 blieb als gemeldeter Nachbar im Register, „3,1“ 1 statt 0)
+            if (q.gemeldet && !q.schlaeft) {
+                B.delete(k);
+                weg.push(k);
+                continue;
+            }
+            const ort = q.schlaeft
+                ? (cells[k] && cells[k].ort) || AnazhRealm._ortSchluessel(q.plan, q.plan.ort)
+                : this._ortFaellt(k, q).ort;
+            this._ortFaelltDerStadt(k, q.plan, ort);
+            weg.push(k);
+        }
+        for (const k of Object.keys(cells)) {
+            const c = cells[k];
+            if (c && Number.isFinite(c.x) && trifft(k, c.x, c.z, c.nH))
+                (delete cells[k], weg.includes(k) || weg.push(k));
+        }
+        for (const [k, w] of [...(this._dorfVorraete || new Map())]) {
+            if (!w || !Number.isFinite(w.x) || !trifft(k, w.x, w.z, w.nH)) continue;
+            if (w.grund) this._dorfVorratGrundFaellt(w);
+            this._dorfVorraete.delete(k);
+            if (!weg.includes(k)) weg.push(k);
+        }
+        if (weg.length) this.log(`SIEDLUNG: ein Grund, eine Siedlung — ${weg.join(", ")} weicht der Stadt des Worts (${nH} Häuser) bei ${Math.round(x)}/${Math.round(z)}.`, "INFO"); // prettier-ignore
+        return weg.length;
     }
     // DIE ZELLE UNTER DER STADT: ist die Zelle `k` („cx,cz“) Kachel einer Stadt (`_viertelInfo`) und trägt `plan` einen anderen
     // Samen als ihr Viertel → das Viertel, sonst null. Leser: der Zug (`_tickAutoSettlement`: der Zug des Dorfs endet) und der
