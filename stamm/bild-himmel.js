@@ -1281,21 +1281,26 @@ class AnazhRealm_bild_himmel {
     // DIE LEUCHTDICHTE DES ZENITS (Karte 2 erleben.bild.himmel S1, „Himmels-Leuchtdichte gegen gemessenen Klarhimmel ±0,3 EV“): die
     // oberste Zeile der zurückgelesenen Umgebung (`_skyEnvData`, Zeile 0 = Nadir, die oberste 88,6° hoch), gemittelt über den Azimut,
     // × das Licht der Malung und die Tönung samt Ergrauen (`umgebungLicht`/`himmelGrau`: so zeichnet die Kuppel den Himmel) × die EINE
-    // Skala `EINHEIT_LX` → cd/m². Gegen den gemessenen Klarhimmel: die Zenit-Leuchtdichte nach Preetham, Shirley & Smits 1999
-    // (SIGGRAPH, Anhang A.2; gefittet an die Messungen von Karayel et al. 1984, San Francisco) Y_z = (4,0453 T − 4,9710) · tan χ −
-    // 0,2155 T + 2,4192 kcd/m², χ = (4/9 − T/120)(π − 2 θ_s) — bei T 3 und 45° Sonnenhöhe 7,3 kcd/m². Die Trübung T nicht gewählt,
-    // sondern aus der Luft der Welt: T = (τ_R + τ_M) ÷ τ_R (Preetham: die optische Dicke von Molekülen und Dunst gegen die der
-    // Moleküle allein) aus Rayleigh und Aerosol der Tafeln bei 550 nm — die klare Luft (20 km Sicht, Koschmieder) trägt T ≈ 3. Das
-    // Gesetz gilt am Boden unter klarer Luft und für die Sonne zwischen 10° und 70° (darunter und darüber verlässt der Fit seine Daten,
-    // Zotti 2007 fand dort negative Werte): sonst schweigt die Zeile mit ihrem Grund.
+    // Skala `EINHEIT_LX` → cd/m². Gegen den GEMESSENEN Klarhimmel: der Fit an die Messung selbst (Karayel, Navvab, Ne'eman &
+    // Selkowitz 1984, Energy and Buildings 6:283, San Francisco 1979–82) L_z = (1,376 T − 1,81) · tan h + 0,38 kcd/m², h die
+    // Sonnenhöhe — nie mehr der Zenit von Preetham, Shirley & Smits 1999 (Anhang A.2): er „überschätzt die gemessenen Werte um
+    // etwa den Faktor 2“ (Bruneton 2017, „A Qualitative and Quantitative Evaluation of 8 Clear Sky Models“, IEEE TVCG 23:2641,
+    // gegen Kider u. a. 2014), nachgerechnet bei T 2,53 das 2,6–2,8-Fache — die 0,86 EV der ersten Zeile waren sein Fehler, nicht
+    // der des Himmels. Die Trübung T ist die des Fits (Linke: Dunst, Dampf und Ozon über der reinen Luft), nicht wählbar: aus der
+    // Luft der Welt T_spek = (τ_R + τ_M) ÷ τ_R bei 550 nm (Rayleigh und Aerosol der Tafeln) + `TRUEB_LINKE` — der Abstand beider
+    // Trübungen DERSELBEN gemessenen Luft (Bruneton 2017: die Umkehr der Kider-Messung mit libRadtran gibt Ångström β 0,04, α 0,8 →
+    // T_spek 1,65; der Fit an ihren gemessenen Zenit T 2,53). Die Probe der Rechnung (CPU, das Gesetz der Tafeln mit Ψ_ms):
+    // dieselbe Luft trägt bei 49° und 59° Sonne 2 332 und 3 192 cd/m² gegen den Fit 2 295 und 3 150 (+0,02 EV); die klare Luft
+    // der Welt (T_spek 2,84) über 15–75° Sonne −0,08 … +0,18 EV. Der Fit gilt am Boden unter klarer Luft und für die Sonne
+    // zwischen 10° und 75° (die Messung: San Francisco 37,8° N trägt die Sonne höchstens 75,6° hoch): sonst schweigt die Zeile mit ihrem Grund.
     _zenitLeuchtdichteSprosse(d, W, H, lage) {
         const hoch = (Math.asin(Math.max(-1, Math.min(1, lage.sonneY))) * 180) / Math.PI;
         const still = !lage.klar
             ? "die Luft ist nicht klar (Wetter)"
             : lage.hKm >= 1
               ? "das Auge steht " + Math.round(lage.hKm * 1000) + " m hoch (das Gesetz gilt am Boden)"
-              : hoch < 10 || hoch > 70
-                ? "die Sonne steht " + Math.round(hoch) + "° hoch (der Fit gilt 10–70°)"
+              : hoch < 10 || hoch > 75
+                ? "die Sonne steht " + Math.round(hoch) + "° hoch (der Fit gilt 10–75°)"
                 : null;
         const rgb = [0, 0, 0],
             y0 = (H - 1) * W * 4;
@@ -1303,12 +1308,11 @@ class AnazhRealm_bild_himmel {
             for (let c = 0; c < 3; c++) rgb[c] += (d[y0 + x * 4 + c] * lage.licht * lage.t[c]) / W;
         __weltLicht.himmelGrau(rgb, lage.grau);
         const L = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) * __weltLicht.EINHEIT_LX;
-        const T = (lage.tauR + lage.tauM) / lage.tauR,
-            thS = ((90 - hoch) * Math.PI) / 180;
-        const chi = (4 / 9 - T / 120) * (Math.PI - 2 * thS);
-        const ref = 1000 * ((4.0453 * T - 4.971) * Math.tan(chi) - 0.2155 * T + 2.4192);
+        const TRUEB_LINKE = 2.53 - 1.65; // Bruneton 2017: Fit-Trübung − spektrale Trübung derselben gemessenen Luft (Kider 2014)
+        const T = (lage.tauR + lage.tauM) / lage.tauR + TRUEB_LINKE;
+        const ref = 1000 * ((1.376 * T - 1.81) * Math.tan((hoch * Math.PI) / 180) + 0.38);
         const ev = L > 0 && ref > 0 ? Math.abs(Math.log2(L / ref)) : null;
-        this._sprosse("erleben.bild.himmel", 1, [{ wort: "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev", wert: ev, richtung: "≤", soll: 0.3, einheit: "EV" }], "", { zenitCdM2: Math.round(L), preethamCdM2: Math.round(ref), truebung: Math.round(T * 100) / 100, sonneGrad: Math.round(hoch * 10) / 10, hoeheKm: Math.round(lage.hKm * 1000) / 1000 }, "welt", still); // prettier-ignore
+        this._sprosse("erleben.bild.himmel", 1, [{ wort: "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev", wert: ev, richtung: "≤", soll: 0.3, einheit: "EV" }], "", { zenitCdM2: Math.round(L), messungCdM2: Math.round(ref), truebung: Math.round(T * 100) / 100, sonneGrad: Math.round(hoch * 10) / 10, hoeheKm: Math.round(lage.hKm * 1000) / 1000 }, "welt", still); // prettier-ignore
     }
 
     // DER HIMMEL DER STUNDE AUF DER CPU (ein Versprechen): die Umgebung frisch aus den Quellen, die jetzt gelten, und ihre

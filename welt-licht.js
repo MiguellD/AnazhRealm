@@ -1497,8 +1497,7 @@ var __weltLicht = (function () {
     }
     function himmelSicht(A, HG, H, vDir) {
         const TSL = globalThis.THREE.TSL;
-        const { vec3, float, normalize, dot, mix, clamp, max, Fn } = TSL;
-        const { cloudCover: uCloudCover, sunDir: uSunDir, sunCol: uSunCol } = H;
+        const { vec3, float, normalize, dot, mix, max, Fn } = TSL;
         // DIE WOLKE NUR, WO SIE IST (A1-n1, Gebot 7): unter `hor[0]` klingt sie auf null aus — dort rechnet die Sicht die
         // Atmosphäre allein (exakt dasselbe Bild); der Spiegel des fernen Wassers liegt ganz darunter (2,6 m Auge, 170 m weit).
         return Fn(() => {
@@ -1507,16 +1506,7 @@ var __weltLicht = (function () {
             // in Blickrichtung, unter den Wolken (die Wolke mischt über ihm); die Bühne eines Studios trägt keine Galaxie (`H.band`)
             if (H.band) sicht.addAssign(kosmosBandKnoten(H.band, vDir).mul(A.durchlass(A.U.hKm.add(A.RG), vDir.y)));
             TSL.If(vDir.y.greaterThan(HG.hor[0]), () => {
-                const cov = uCloudCover;
-                const saW = clamp(dot(vDir, normalize(uSunDir)).mul(0.5).add(0.5), float(0.0), float(1.0));
-                const litW = mix(
-                    vec3(HG.litGrau[0], HG.litGrau[1], HG.litGrau[2]),
-                    uSunCol.mul(HG.litSonne[0]).add(HG.litSonne[1]),
-                    saW.mul(HG.litSa)
-                );
                 const cloudAmt = wolkenMenge(HG, H, vDir);
-                // Wolken-Farbe = Studio-Gesetz: grau → sonnenbeschienen (litW), bedeckt → dunkler (HG.bedeckt).
-                const cloudColor = mix(litW, vec3(HG.bedeckt[0], HG.bedeckt[1], HG.bedeckt[2]), cov.mul(HG.bedecktK));
                 // DAS LICHT DER WOLKE aus den Tafeln: Sonne und Mond durch die Atmosphäre bis zur Wolken-Ebene (`WOLKEN_SCHICHT`
                 // über dem Auge — dieselbe Schicht, die ihren Schatten wirft) auf ihre Oberseite, dazu der Himmel von oben (der
                 // Zenit der Himmels-Sicht, E/π) — Lambert. So ist die Mittags-Wolke weiß über dem Blau und die Nacht-Wolke dunkler
@@ -1534,10 +1524,15 @@ var __weltLicht = (function () {
                 // Licht ihrer Oberseite, nie mit dem zurückgeworfenen. τ = `tauJeMenge` · Menge; der diffuse Durchlass des Zwei-
                 // Strom-Gesetzes für erhaltende Streuung T = 1 / (1 + ¾(1 − g)τ); was sie nicht durchlässt, wirft sie zurück — auch
                 // das Licht des Bodens (Albedo der Welt) zurück nach unten. Dünne Ränder tragen den Vorwärts-Schein zur Sonne
-                // (Henyey-Greenstein, einfache Streuung τ·e^−τ): der helle Saum; dicke Kerne werden grau. Der Ton der Wolke bleibt
-                // das Gesetz des Studios (`cloudColor`), nur als Farbe — seine Helligkeit ist die des Lichts. Bis hier trug sie
+                // (Henyey-Greenstein, einfache Streuung τ·e^−τ): der helle Saum; dicke Kerne werden grau. Bis hier trug sie
                 // die Oberseite (Lambert, Albedo 1): die volle Wolke 5,8× die 18-%-Karte, 11,5–20 % der Wolken-Pixel in der
                 // Schulter der Tonkurve — flache weiße Kerne, der Tonumfang nur am Rand (Radeon, Genesis Mittag).
+                // DIE WOLKE HAT KEINE EIGENE FARBE (erleben.bild.himmel, auge 14): ihre Tröpfchen (r ≈ 10 µm ≫ λ) streuen spektral
+                // neutral (Mie, Single-Scattering-Albedo ≈ 1 im Sichtbaren; Bohren & Huffman 1983) — ihr Ton ist allein der des
+                // Lichts, das hier schon die Farbe der Sonne (Durchlass) und des Himmels trägt. Bis hier färbte der Studio-Ton
+                // (`HIMMEL_GESETZ.litGrau`/`litSonne`/`bedeckt`, die Sonnenfarbe × 1,15 + 0,15) das Licht ein zweites Mal: die
+                // Sonne zweimal warm, die dicken Unterseiten lasen rost-braun (Daetert, Sonne 56°: R/B der Unterseite 1,21 statt
+                // 1,04 gerechnet; im Bild warme Himmels-Pixel R/B 1,75).
                 const Yw = vec3(0.2126, 0.7152, 0.0722);
                 const tau = cloudAmt.mul(WOLKEN_SCHICHT.tauJeMenge).toVar();
                 const g = WOLKEN_SCHICHT.g;
@@ -1551,8 +1546,7 @@ var __weltLicht = (function () {
                     max(float(1 + g * g).sub(nu.mul(2 * g)), 1e-4).pow(1.5)
                 );
                 const saum = tSonne.mul(U.licht).mul(U.sonneE).mul(hg).mul(tau.mul(tau.negate().exp())).mul(max(U.sonne.y, 0).sign());
-                const ton = cloudColor.div(max(dot(cloudColor, Yw), 1e-4));
-                sicht.assign(mix(sicht, diffus.add(saum).mul(ton), cloudAmt));
+                sicht.assign(mix(sicht, diffus.add(saum), cloudAmt));
             });
             return sicht;
         })();
