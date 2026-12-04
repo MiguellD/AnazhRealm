@@ -1703,6 +1703,9 @@ function flurUrteil(FC, Gb) {
     const ctx = {
         hoeheAt,
         wasserAt,
+        // die Lage vor jedem Ort (gelaende-core `ortCtx` grundAt · grundNass): die Bühne trägt keinen Erdbau früherer Orte
+        grundAt: hoeheAt,
+        grundNass: wasserAt,
         flaeche: (sp) => ((E) => (x, z) => Gb.erdbauFlaeche(E, x, z))(Gb.erdbauNormal(sp)),
         ackerLand: Gb.ACKER_LAND,
     };
@@ -3472,6 +3475,9 @@ hauptLauf(async () => {
                           },
                           // die Land-Klasse des Ackers (gelaende-core), wie `ortCtx.ackerLand` — die Flur liest den flachen Grund
                           ackerLand: globalThis.__gelaendeCore.ACKER_LAND,
+                          // die Lage vor jedem Ort (gelaende-core `ortCtx`): der flache Grund, trocken (die Flur liest ihn)
+                          grundAt: () => 10,
+                          grundNass: () => false,
                       }
                   )
                 : null;
@@ -3848,13 +3854,34 @@ hauptLauf(async () => {
                 for (let u = -pz.ex + 0.5; u < pz.ex; u += 1)
                     for (let v = -pz.ez + 0.5; v < pz.ez; v += 1) if (r._ackerGrund(o1.x + pz.cx + u * c + v * s, o1.z + pz.cz - u * s + v * c)) zellen++;
                 if (st.ackerKoerper) Object.assign(st.ackerKoerper, { takt: null, schluessel: null }); // die Uhr bleibt, der Körper baut neu
-                r._ackerKoerperTakt(mitte);
+                // DER SCHIRM DES AUGES AM PLATZ (flur S2 `_ackerBlick`: die Dichte des Körpers folgt dem Schirm, ohne Schirm wartet
+                // er): der Null-Renderer der Seite hat keinen Zeichenpuffer (`_schirm().pxJeM` null) — die Probe gibt dem Körper
+                // den Schirm von 1080 Zeilen im Sichtfeld der Kamera und das Auge in Augenhöhe über der Mitte des Platzes. Bis
+                // hier wartete der Körper in jeder Messung (`warum.blick` null): kein Kamm, kein Urteil über den Belag
+                const cam = st.camera;
+                const vor = cam.position.clone();
+                const yAuge = r._bodenSichtAt(mitte.x, mitte.z);
+                cam.position.set(mitte.x, (yAuge == null ? 0 : yAuge) + 1.7, mitte.z);
+                r._schirm = () => ({ breite: 1920, hoehe: 1080, pxJeM: r.constructor._brennweite(1080), wahl: "probe" });
+                let b = null;
+                try {
+                    r._ackerKoerperTakt(mitte);
+                    b = r._ackerBlick(mitte);
+                } finally {
+                    delete r._schirm;
+                    cam.position.copy(vor);
+                }
                 // die Strecken des Körpers (`K.je` je Acker): auf Acker angenommen (Kamm, Halm, oder wartend auf den gezeichneten
                 // Boden `fehlt` — der Null-Renderer zeichnet keinen) und auf dem Belag verweigert (`belag`)
                 const K = st.ackerKoerper || {};
                 let [strecken, belag] = [K.fehlt | 0, 0];
                 for (const z of K.je ? K.je.values() : []) [strecken, belag] = [strecken + z.kaemme + z.frucht, belag + (z.belag | 0)];
-                return { zellen, strecken, belag, halme: K.halme | 0, kaemme: K.n | 0, aecker: [...r._aecker()].length };
+                // woran der Körper wartet, beim Namen: der Blick des Schirms (`_ackerBlick`: null ohne Schirm, `kammM` der Kreis
+                // der Kämme), die zentrierte Karte, die Äcker in seiner Nähe
+                const nahM = r.constructor.ACKER_KOERPER.nahM;
+                const nah = [...r._aecker()].filter((a) => Math.hypot(a.x - mitte.x, a.z - mitte.z) < nahM + Math.max(a.ex, a.ez)).length; // prettier-ignore
+                const warum = { blick: b ? [+b.kammM.toFixed(1), +b.halmM.toFixed(1), b.wahl] : null, zentriert: !!wk.stufen[0].zentriert, nah, je: K.je ? K.je.size : 0 }; // prettier-ignore
+                return { zellen, strecken, belag, halme: K.halme | 0, kaemme: K.n | 0, aecker: [...r._aecker()].length, warum };
             };
             neuMalen();
             const basis = messen();
@@ -5307,6 +5334,19 @@ hauptLauf(async () => {
                         };
                         res.planHash = { studio: fnv(JSON.stringify(studio)), welt: fnv(res.v2Json) };
                         res.planHashGleich = JSON.stringify(studio) === res.v2Json;
+                        // wo beide Seiten auseinandergehen: die Schichten des Plans beim Namen, je Seite die Zahl ihrer Stücke
+                        if (!res.planHashGleich)
+                            res.planHashSchichten = Object.keys(Object.assign({}, studio, v2))
+                                .filter((k) => JSON.stringify(studio[k]) !== JSON.stringify(v2[k]))
+                                .map((k) => `${k} ${Array.isArray(studio[k]) ? studio[k].length : typeof studio[k]}/${Array.isArray(v2[k]) ? v2[k].length : typeof v2[k]}`); // prettier-ignore
+                        // welche Eingabe der Flur die Seiten trennt: die Äcker je Lage (Studio · Welt ohne Erdbau · Welt mit Erdbau)
+                        // und je Wasser (das Meer der Lage · das Land des Wirts `_landAt`)
+                        if (!res.planHashGleich) {
+                            const fl = (Lx, w) => globalThis.__fachwerkCore.flurPlan(plan, anker.x, anker.z, Gs.ortCtx(Lx, w)).parzellen.length; // prettier-ignore
+                            const L0 = Object.assign({}, L, { erdbau: null });
+                            const land = (x, z) => !r._landAt(x, z, 0.2);
+                            res.flurEingabe = { studio: fl(Gs.lageGrund(L.seed, window.SimplexNoise)), weltGrundMeer: fl(L0), weltErdbauMeer: fl(L), weltGrundLand: fl(L0, land), welt: (v2.felder || []).length }; // prettier-ignore
+                        }
                     }
                     res.planJson = JSON.stringify({ roads: P.roads || [] });
                 } catch (e) {
@@ -5704,7 +5744,7 @@ hauptLauf(async () => {
             "  ORT-ZAHLEN " +
                 JSON.stringify(
                     Object.assign(
-                        { planV2: outO.planV2, planHash: outO.planHash, zellen: u.zellen, fremdArten: outO.fremdArten || {}, zweit: outO.zweit },
+                        { planV2: outO.planV2, planHash: outO.planHash, planHashSchichten: outO.planHashSchichten, flurEingabe: outO.flurEingabe, zellen: u.zellen, fremdArten: outO.fremdArten || {}, zweit: outO.zweit },
                         m
                     )
                 )

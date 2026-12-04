@@ -3693,8 +3693,11 @@ class AnazhRealm_siedlung_wege {
         const AG = globalThis.__phytoCore.ACKER_GESETZ;
         const f = this._schirm().pxJeM;
         if (!(f > 0)) return null;
+        // die Höhe des Auges ist die der Kamera über dem Grund UNTER IHR (bis hier über dem Grund am Mittelpunkt p des Körpers: ruft
+        // ein Leser den Körper fern vom Auge, maß das Gesetz eine Höhe, die kein Auge hat — gate:settlement B, der Platz 400 m vom
+        // Spieler: kein Kamm, keine Frucht, kein Urteil)
         const cam = this.state.camera;
-        const g = this._bodenSichtAt(p.x, p.z);
+        const g = cam ? this._bodenSichtAt(cam.position.x, cam.position.z) : null;
         const hA = Math.max(AK.augeMinM, cam && g != null ? cam.position.y - g : AK.augeMinM);
         const dreiecke = (geo) => (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
         const tHalm = dreiecke(AnazhRealm._ackerHalme()) / (AG.bestand.reiheM * AK.segM);

@@ -226,6 +226,8 @@ function verkehrsnetzProben(FC, check, KC, TC) {
         const flach = {
             hoeheAt: () => 0,
             wasserAt: () => false,
+            grundAt: () => 0,
+            grundNass: () => false,
             flaeche: (sp) => ((E) => (x, z) => Gb.erdbauFlaeche(E, x, z))(Gb.erdbauNormal(sp)),
             ackerLand: Gb.ACKER_LAND,
         };
