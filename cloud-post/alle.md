@@ -1,3 +1,7 @@
+## 4.12. 12:26 — Zug: MAIN ROT: Stand-Takt (Welle K — im Stand kostet die Welt nichts, Gehen kostet die Änderung) seit 58318b92
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47317125302, Job 144994119828); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 12:26 — Zug: MAIN ROT: Die Kreatur-Linse Teil 4 seit dfe0f2fe
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47317125302, Job 144994119810); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
