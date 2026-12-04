@@ -84,6 +84,65 @@ class AnazhRealm_bau_vorlagen {
             const G = globalThis.__fachwerkCore.normGestalt(name);
             return { parts: G.parts, huelle: G.huelle, gesetzbuch: { kern: "fachwerk", art: "ausstattung" } };
         };
+        // DAS FLOSS UNTER SEGEL (mensch.fahrzeug.medium#3): das Gestör der Flößer (fachwerk `normGestalt("floss")`) mit dem Rigg
+        // der Jangada, des Floßes, das gegen den Wind kreuzt — ein Mast, ein Dreieck-Segel am Mast mit Baum (das Tuch und den Baum
+        // zeichnet und dreht der Löser um den Mast, `_segelZeigen`: das Segel schwingt mit dem Bug durch den Wind), ein Schwert
+        // durch die Fuge der Mitte (die Bolina der Jangada: der Lateral-Plan) und der Steuer-Riemen am Heck. `segel` nennt dem Löser
+        // die Flächen (koerper-frei `_segelRigg`): das Tuch (Fläche, Streckung Vorliek² ÷ Fläche, Wölbung 1/10, der Druckpunkt im
+        // Schwerpunkt des Dreiecks) und das Schwert (Fläche unter dem Boden, Streckung doppelt: der Boden des Floßes ist seine
+        // End-Platte, Marchaj 1979). Die Masse des Riggs aus seinen Normteilen; das Tuch 0,3 kg/m² (Segeltuch, ANNAHME).
+        const flossGestalt = () => {
+            const G = normBauplan("floss");
+            const N = globalThis.__fachwerkCore.normteil;
+            const holz = globalThis.__schmiedeCore.STOFF_GESETZ.holzWahl("sparren", "aussen");
+            const R = { mastX: 1.2, mastL: 6.5, mastD: 0.12, boden: 0.3, deck: 0.36, hals: 0.5, baum: 3.8, schwertX: 0.3, schwertB: 0.8, schwertL: 2.0, schwertUeber: 0.2, riemenL: 3.0, riemenNeig: 0.3, tuchKg: 0.3, woelbung: 0.1 }; // prettier-ignore
+            const T = [];
+            let masse = 0;
+            const teil = (art, m, zeigen = true) => {
+                const t = N(art, Object.assign({ holz }, m));
+                if (zeigen) T.push(t.teil);
+                masse += t.masse;
+            };
+            teil("pfosten", {
+                L: R.mastL,
+                b: R.mastD,
+                d: R.mastD,
+                achse: "y",
+                quer: "x",
+                pos: [R.mastX, R.boden + R.mastL / 2, 0],
+            });
+            const unten = R.deck + R.schwertUeber - R.schwertL; // die Unterkante des Schwerts (unter dem Boden der Stämme: < 0)
+            teil("bohle", { L: R.schwertL, b: R.schwertB, d: 0.05, achse: "y", quer: "x", pos: [R.schwertX, unten + R.schwertL / 2, 0] }); // prettier-ignore
+            const [c, s] = [Math.cos(R.riemenNeig), Math.sin(R.riemenNeig)];
+            const heck = -G.huelle.size.x / 2 + 0.1;
+            teil("pfosten", { L: R.riemenL, b: 0.08, d: 0.08, achse: "x", quer: "y", pos: [heck - (R.riemenL / 2) * c, R.deck + 0.1 - (R.riemenL / 2) * s, 0], rot: [0, 0, R.riemenNeig] }); // prettier-ignore
+            teil("bohle", { L: 0.8, b: 0.3, d: 0.04, achse: "x", quer: "y", pos: [heck - (R.riemenL - 0.3) * c, R.deck + 0.1 - (R.riemenL - 0.3) * s, 0], rot: [0, 0, R.riemenNeig] }); // prettier-ignore
+            teil("pfosten", { L: R.baum, b: 0.08, d: 0.08, achse: "x", quer: "y", pos: [R.mastX - R.baum / 2, R.deck + R.hals, 0] }, false); // prettier-ignore
+            const [yT, yK] = [R.deck + R.hals, R.boden + R.mastL - 0.1]; // der Hals und der Kopf des Segels am Mast
+            const flaeche = 0.5 * R.baum * (yK - yT);
+            masse += flaeche * R.tuchKg;
+            const tiefe = -unten; // das Schwert unter dem Boden der Stämme
+            return {
+                parts: G.parts.concat(T),
+                huelle: Object.assign({}, G.huelle, { masse: G.huelle.masse + masse }),
+                segel: {
+                    flaeche,
+                    streckung: ((yK - yT) * (yK - yT)) / flaeche,
+                    woelbung: R.woelbung,
+                    mast: { x: R.mastX, hals: yT, kopf: yK, d: R.mastD, fuss: R.boden },
+                    baum: R.baum,
+                    druck: { x: R.mastX - R.baum / 3, y: yT + (yK - yT) / 3 }, // der Schwerpunkt des Dreiecks
+                    schwert: {
+                        flaeche: tiefe * R.schwertB,
+                        streckung: (2 * tiefe) / R.schwertB,
+                        tiefe: tiefe / 2,
+                        x: R.schwertX,
+                    },
+                    farbe: 0xe8dcc0,
+                },
+                gesetzbuch: G.gesetzbuch,
+            };
+        };
         // DER GLEITER AUS TEILEN (mensch.fahrzeug.form#3): der Normalsegelapparat Lilienthals als Bauplan — 6,7 m Spannweite,
         // 13,6 m² Fläche, 20 kg (DLR 2016, der Nachbau im Windkanal; der Flieger des Nachbaus 89 kg) —, gebaut aus Latten des
         // Holz-Baukastens (fachwerk `normteil("latte")`, Holz der Verwendung `gestell`) und der Bespannung: je Flügel-Hälfte
@@ -162,6 +221,18 @@ class AnazhRealm_bau_vorlagen {
             P.push({ shape: "box", material: "leder", color: tuch, leitwerk: true, size: { x: 1.0, y: haut, z: 1.6 }, position: { x: xL, y: G.yW + 0.02, z: 0 } }); // prettier-ignore
             P.push({ shape: "box", material: "leder", color: tuch, leitwerk: true, size: { x: 0.9, y: 0.8, z: haut }, position: { x: xL, y: G.yW + 0.42, z: 0 } }); // prettier-ignore
             masse += (1.0 * 1.6 + 0.9 * 0.8) * G.flaecheKg;
+            // DER FLIEGER im Rahmen (seine Masse trägt `G.flieger`): Lilienthal hing mit den Unterarmen im Gestell zwischen den
+            // Stehern, die Beine vorn angewinkelt (er steuerte mit dem Schwerpunkt) — Kopf, Rumpf, Arme, Schenkel, Unterschenkel
+            // (`flieger`: sein Widerstand steht in `flug.lastCwA`, die Polare zählt die Teile nicht)
+            const [rock, hose, haut2] = [0x3a3530, 0x2e2b28, 0xd2a07a];
+            const leib = (c, s, p) => P.push({ shape: "box", material: "leder", color: c, flieger: true, size: { x: s[0], y: s[1], z: s[2] }, position: { x: p[0], y: p[1], z: p[2] } }); // prettier-ignore
+            P.push({ shape: "sphere", material: "leder", color: haut2, flieger: true, size: { x: 0.22, y: 0.22, z: 0.22 }, position: { x: 0.1, y: G.yW - 0.1, z: 0 } }); // prettier-ignore
+            leib(rock, [0.24, 0.6, 0.38], [0.1, G.yW - 0.48, 0]);
+            for (const sz of [1, -1]) {
+                leib(rock, [0.1, 0.1, 0.3], [0.1, G.yW - 0.22, sz * 0.24]); // der Arm im Gestell
+                leib(hose, [0.45, 0.16, 0.16], [0.32, G.yW - 0.8, sz * 0.1]); // der Schenkel vorn
+                leib(hose, [0.14, 0.45, 0.14], [0.52, G.yW - 1.02, sz * 0.1]); // der Unterschenkel
+            }
             const leer = masse;
             return {
                 parts: T.concat(P),
@@ -1138,12 +1209,12 @@ class AnazhRealm_bau_vorlagen {
                 { name: "fass", etikett: ["bau.fass"], builtIn: true, frei: true },
                 normBauplan("fass")
             ),
-            // DAS FLOSS (mensch.fahrzeug.medium#3, form#3): EIN Gestör aus acht Balken und drei Riegeln (fachwerk `normGestalt("floss")`)
+            // DAS FLOSS (mensch.fahrzeug.medium#3, form#3): EIN Gestör aus acht Balken und drei Riegeln (fachwerk `normGestalt("floss")`) unter Segel (`flossGestalt`)
             // — der freie Körper trägt seine Hülle mit der Masse der Teile, das Wasser der Welt trägt ihn (`_freiAuftrieb`). `medium`
             // nennt die Leiter, an der seine Sprosse hängt (`_freiSprosse`), nie die Physik.
             floss: Object.assign(
                 { name: "floss", etikett: ["bau.floss"], builtIn: true, frei: true, medium: "wasser" },
-                normBauplan("floss")
+                flossGestalt()
             ),
             // DER GLEITER (mensch.fahrzeug.form#3): Rippen, Holm, Kiel, Trapez und Leitwerk aus Latten, die Bespannung aus Feldern
             // (`gleiterGestalt`) — der freie Körper trägt seine Hülle mit der Masse der Teile und des Fliegers, die Luft trägt ihn

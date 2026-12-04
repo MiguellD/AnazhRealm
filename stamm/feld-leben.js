@@ -1223,6 +1223,101 @@ class AnazhRealm_feld_leben {
                 },
             },
             {
+                // DER KRATER (Karte 2 planet.geologie.einschlag#1, #2): der Planet-Faden sucht vom Ort dieser Welt den nächsten jungen
+                // einfachen Krater, den der Boden der Welt trägt (planet-core `planetKraterNaechst`, `planet-krater`), die Reise setzt
+                // den Spieler an seinen Ost-Rand (`_reiseBetreten`: die Krater der Kachel reisen im Δ des Orts, gelaende-core `kraterY`
+                // legt sie auf die Höhe). In der angekommenen Welt misst der Satz jeden Napf an der Höhe, die der Wirt liest (`hoehe`):
+                // Tiefe/Durchmesser (Ring auf R gegen die Mitte) und das Profil auf ¼, ½, ¾ R gegen die Parabel (Pike 1977) — die
+                // Sprosse 2 nennt die Pi-Skalierung an Meteor Crater, Ries und Chicxulub (`kraterVorbildAbw`).
+                example: "krater",
+                re: /^krater$/i,
+                run: (m, append) => {
+                    const teil = this._gelaende().ort.teil;
+                    const samen = this._planetSamen();
+                    const grad = (rad) => (rad * 180) / Math.PI;
+                    const lage = teil
+                        ? Promise.resolve({ breite: teil.breite, laenge: teil.laenge, zeitMa: teil.zeitMa })
+                        : this._planetAnker("Satz").then((a) => ({
+                              breite: grad(a.breite),
+                              laenge: grad(a.laenge),
+                              zeitMa: 0,
+                          }));
+                    const z = (x, n) => this._reiseZahl(Math.abs(x), n);
+                    return lage
+                        .then((l) =>
+                            this._fadenQuelle()
+                                .then(() =>
+                                    this._planetAuftrag(Object.assign({ type: "planet-krater", samen }, l), "Satz")
+                                )
+                                .then((k) => [l, k])
+                        )
+                        .then(([l, r]) => {
+                            const k = r.krater;
+                            if (!k) return append(["chat.befehl.krater.keiner"]);
+                            const auftrag = { type: "planet-ort", samen, breite: k.randBreite, laenge: k.randLaenge };
+                            return this._planetAuftrag(
+                                Object.assign(auftrag, { zeitMa: l.zeitMa, gross: true }),
+                                "Satz"
+                            )
+                                .then((o) => {
+                                    // steht der Spieler schon an diesem Ort, misst der Satz die Welt, in der er steht
+                                    const b = this._reiseBetreten(o);
+                                    if (!b.ok && b.reason !== "der Spieler steht schon an diesem Ort")
+                                        throw new Error(b.reason);
+                                    return b.ok ? this.erwacht : null;
+                                })
+                                .then(() => {
+                                    const K = globalThis.__gelaendeCore;
+                                    const L = this._gelaende();
+                                    const kr = L.ort.teil.delta.krater;
+                                    const h = (x, y) => K.hoehe(L, x, y, true);
+                                    const je = kr.map((c) => {
+                                        const R = c.dM / 2;
+                                        const h0 = h(c.x, c.z);
+                                        const ring = (f) => {
+                                            let s = 0;
+                                            for (let q = 0; q < 16; q++)
+                                                s += h(
+                                                    c.x + f * R * Math.cos((q * Math.PI) / 8),
+                                                    c.z + f * R * Math.sin((q * Math.PI) / 8)
+                                                );
+                                            return s / 16 - h0;
+                                        };
+                                        const d = ring(1);
+                                        const abw = [0.25, 0.5, 0.75].map((f) => Math.abs(ring(f) / d - f * f));
+                                        return { dD: d / c.dM, profil: (100 * (abw[0] + abw[1] + abw[2])) / 3 };
+                                    });
+                                    const med = (v) => v.slice().sort((p, q) => p - q)[(v.length - 1) >> 1];
+                                    append([
+                                        "chat.befehl.krater.weg",
+                                        {
+                                            km: z(k.abstandKm, 0),
+                                            d: z(k.dM, 0),
+                                            tiefe: z(k.tiefeM, 0),
+                                            rand: z(k.randM, 1),
+                                            alter: z(k.alterMa * 1e6, 0),
+                                            l: z(k.impaktorM, 1),
+                                            e: z(k.energieMt * 1000, 0),
+                                        },
+                                    ]);
+                                    const bau = { samen, krater: k, naepfe: je };
+                                    this._sprosse("planet.geologie.einschlag", 1, [
+                                        { wort: "tiefeDurchmesser", wert: med(je.map((q) => q.dD)), richtung: "≥", soll: 0.16 },
+                                        { wort: "tiefeDurchmesser", wert: med(je.map((q) => q.dD)), richtung: "≤", soll: 0.24 },
+                                        { wort: "profilAbwProzent", wert: med(je.map((q) => q.profil)), richtung: "≤", soll: 15 },
+                                    ], samen, bau); // prettier-ignore
+                                    this._sprosse("planet.geologie.einschlag", 2, [
+                                        { wort: "kraterEnergieAbwProzent", wert: Math.max(...r.vorbilder.map((v) => Math.abs(v.abwProzent))), richtung: "≤", soll: 30 },
+                                    ], samen, { vorbilder: r.vorbilder }); // prettier-ignore
+                                });
+                        })
+                        .catch((e) => {
+                            append(["chat.befehl.reise.ohne-ort", { grund: String((e && e.message) || e) }]);
+                            throw e;
+                        });
+                },
+            },
+            {
                 // DER KOMPASS (Karte 2 planet.geologie.inneres#1, erleben.sinne.feld#1): das Feld des Planeten am Ort dieser Welt
                 // (planet-core `planetMagnetfeld` im Planet-Faden, `planet-feld`: der Dipol des Kerns, schief zur Drehachse) — wohin die
                 // Nadel weist (Deklination), wie tief sie sich neigt (Inklination), wo magnetisch Nord gegen den Blick des Spielers liegt,
@@ -1292,6 +1387,17 @@ class AnazhRealm_feld_leben {
                                     { wort: "polarlicht_breite_max_grad", wert: pr.ovalMaxGrad, richtung: "≤", soll: 75 },
                                     { wort: "kompassPolAbwGrad", wert: pr.kompassPolAbwGrad, richtung: "≤", soll: 5 },
                                 ], wo, bau); // prettier-ignore
+                                // DER MESSFLUG (inneres#2): die Umpolung im Gestein des Ozeanbodens über fünf Saaten (`planet-streifen`)
+                                return this._planetAuftrag({ type: "planet-streifen", samen }, "Satz").then((st) => {
+                                    const sm = st.saaten.reduce((u, s) => u + s.streifenMittel, 0) / st.saaten.length;
+                                    append([
+                                        "chat.befehl.kompass.streifen",
+                                        { umpol: z(st.umpolLetzteMa, 0), streifen: z(sm, 0), sym: z(st.symProzent, 0) },
+                                    ]);
+                                    this._sprosse("planet.geologie.inneres", 2, [
+                                        { wort: "symProzent", wert: st.symProzent, richtung: "≥", soll: 90 },
+                                    ], wo, { saaten: st.saaten }); // prettier-ignore
+                                });
                             },
                             (e) => {
                                 append(["chat.befehl.reise.ohne-ort", { grund: String((e && e.message) || e) }]);

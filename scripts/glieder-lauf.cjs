@@ -517,4 +517,6 @@ async function main() {
     console.log(urteilZeile(name, liste.length, faeden, r));
     process.exit(r.rot.length ? 1 : 0);
 }
-hauptLauf(main);
+// der Läufer als Bibliothek (werkbank.cjs `tausch`: DER REFLEX AM TAUSCH fährt die Glieder der Vorab-Statik seines Buchs mit `lauf`)
+if (require.main === module) hauptLauf(main);
+module.exports = { glieder, reflexFelder, feuert, lauf, nervWorte, umgebung };

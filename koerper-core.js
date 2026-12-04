@@ -5959,7 +5959,11 @@
         // Blurton Jones 1991: 3 %) — das Gesetz nimmt den Rand für jedes Fleisch, 0,27; ein Kopf je Beute. Der Fang des Fischers
         // liest einen Bestand der Fische, den die Welt erst mit mensch.nahrung.tier#5 trägt: bis dahin heißt seine Tat
         // „fischfang“ ohne Beute (`tagesBeute` nennt null — kein Fang aus dem Nichts).
-        jagd: Object.freeze({ anteil: 0.06, revierM: 60, beute: Object.freeze({ jagd: 0.27 }) }),
+        // DIE ZAHL DER JÄGER (mensch.nahrung.tier S2 „≥ 1 Jagd je Tag“): das Band der Stufe ist 6–15 % (`anteil` · `anteilMax`);
+        // innerhalb seiner trägt die Siedlung so viele Jäger-Haushalte, wie `jeTag` Jagden je Tag im Mittel der Woche brauchen — je
+        // Jäger seine Jagdtage nach dem Gesetz der Woche (`tagesFrei`: der Sonntag ist sein Ruhetag, der Samstag nach dem Soll seines
+        // Alters). Bis hier trug jede Siedlung unter 25 Haushalten EINEN Jäger: seit der Woche jagte er an 5,3 von 7 Tagen (0,75 je Tag).
+        jagd: Object.freeze({ anteil: 0.06, anteilMax: 0.15, jeTag: 1, revierM: 60, beute: Object.freeze({ jagd: 0.27 }) }),
         // DER CHARAKTERZUG (Meisterkarte 2 mensch.geist.absicht S1; Leser: `tagesPlan` und `tagesBindung`, ihr Wirt
         // `_bewohnerSoll` und `binden`): jeder Mensch trägt aus seinem Samen EINEN Zug (`tagesZug`, die Anteile `anteil`), und
         // der Zug ändert die Wenden und die Ortswahl seines Tags. Der Zug ist die EINE Quelle der Abweichung, streuH bleibt das
@@ -6437,8 +6441,10 @@
     }
     // DIE WAHL DER JÄGER (rollen-des-tages): aus den Häusern, die einen Jäger stellen können (`kand`, je {x, z}: die Tür des Wirts,
     // der Slot der Station), die tagesJagdHaushalte(nHaus) nächsten zum Ort der Tat (das Revier, das Ufer) — sein Weg dorthin ist
-    // der kürzeste; gleich fern entscheidet die Reihe. Liefert die Indizes in `kand` (leer: kein Ort der Tat).
-    function tagesJagdWahl(kand, nHaus, ort) {
+    // der kürzeste; gleich fern entscheidet die Reihe. `tage` (frei): tage(i) = die Tage der Woche, an denen der Kandidat i seine Tat
+    // täte (0–7, der Wirt fragt `tagesFrei` in der Rolle; wer an keinem täte, ist keiner) — dann nimmt sie über tagesJagdHaushalte(nHaus) hinaus den nächsten, bis
+    // die Woche `jeTag` × 7 Taten trägt, höchstens `anteilMax` der Haushalte. Liefert die Indizes in `kand` (leer: kein Ort der Tat).
+    function tagesJagdWahl(kand, nHaus, ort, tage) {
         if (!ort || !isFinite(ort.x) || !kand || !kand.length) return [];
         var d = kand.map(function (k) {
             return Math.hypot(k.x - ort.x, k.z - ort.z);
@@ -6449,7 +6455,20 @@
         ix.sort(function (a, b) {
             return d[a] - d[b] || a - b;
         });
-        return ix.slice(0, tagesJagdHaushalte(nHaus));
+        var J = TAGES_GESETZ.jagd,
+            lo = tagesJagdHaushalte(nHaus),
+            hi = Math.max(lo, Math.ceil(nHaus * J.anteilMax)),
+            out = [],
+            summe = 0;
+        for (var k = 0; k < ix.length && out.length < hi; k++) {
+            if (out.length >= lo && (!tage || summe >= 7 * J.jeTag)) break;
+            // (wessen Woche keinen Tag der Tat trägt — der Alte, dessen Soll kein Werk mehr nennt —, ist kein Jäger: der nächste)
+            var tk = tage ? tage(ix[k]) : 0;
+            if (tage && !(tk > 0)) continue;
+            out.push(ix[k]);
+            summe += tk;
+        }
+        return out;
     }
     // DIE BEUTE DES TAGS (TAGES_GESETZ.jagd.beute): ob der Mensch (same) am Tag `tag` der Welt mit seiner Tat (`jagd`) Beute
     // heimbringt — rein aus Same und Tag; null, wo die Tat keine Beute trägt (der Fischfang bis zum Bestand der Fische)

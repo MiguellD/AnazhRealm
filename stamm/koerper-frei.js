@@ -135,11 +135,14 @@ class AnazhRealm_koerper_frei {
             stempel: null,
             // DER FLÜGEL (form#3): ein Plan mit `flug` trägt die Polare seiner Teile (`_flugPolare`) — der Löser hebt ihn mit ihr
             flug: bp.flug ? this._flugPolare(bp) : null,
+            // DAS SEGEL (medium#3): ein Plan mit `segel` trägt sein Rigg (`_segelRigg`) — Tuch, Schwert und Rumpf im Wasser
+            segel: bp.segel ? this._segelRigg(bp) : null,
         });
         delete entry.ruht;
         (this._freiImTakt || (this._freiImTakt = new Set())).add(entry);
         this._freiLage(K);
         this._freiZeigen(K);
+        if (K.segel) this._segelZeigen(K);
         K.stempel = null; // die Wurzel stempelt die Teile des Plans danach: der erste Schritt stempelt die Hülle neu
         return K;
     }
@@ -579,6 +582,7 @@ class AnazhRealm_koerper_frei {
             L.push(e._frei);
             if (!e._frei.schlaf) wach++;
         }
+        if (this._segelNetze && this._segelNetze.size) this._segelAufraeumen(B);
         if (!wach) return;
         for (const K of L) {
             const v = K.v;
@@ -748,10 +752,11 @@ class AnazhRealm_koerper_frei {
         for (const K of W) {
             this._freiSchwimmt(K); // das Werk des Wassers misst seine Grenze, wo es ruhig schwimmt (form#3)
             this._freiFliegt(K, dt); // das Werk mit Flügel misst seine Grenze im Gleiten (form#3)
+            if (K.segel) this._freiSegler(K, dt); // der Segler steuert, schotet und misst (medium#3)
             // der Fall: ohne Kontakt, ehe er lag, fliegt er; ab dem ersten Aufsetzen zählt jede Sekunde bis zum Schlaf (auch ein Sprung)
             if (!K.welt && !(K.liegt > 0)) K.flog = true;
             else if (K.flog) K.liegt = (K.liegt || 0) + dt; // ein Körper aus der Zeit vor dem Tausch trägt das Feld noch nicht
-            let still = K.ruhe >= F.ruheS;
+            let still = K.ruhe >= F.ruheS && !(K.segler && K.segler.segelt); // wer segelt, schläft nicht
             for (let j = 0; still && j < K.nachbarn.length; j++)
                 still = K.nachbarn[j].schlaf || K.nachbarn[j].ruhe >= F.ruheS;
             if (still) {
@@ -762,7 +767,10 @@ class AnazhRealm_koerper_frei {
                 K.liegt = 0;
             }
         }
-        for (const K of W) this._freiZeigen(K);
+        for (const K of W) {
+            this._freiZeigen(K);
+            if (K.segel) this._segelZeigen(K);
+        }
     }
 
     // DIE RUHE EINES KÖRPERS (Jolt, J. Rouwe: Body.cpp `UpdateSleepStateInternal`, der Rand `max_movement` =
@@ -1185,8 +1193,9 @@ class AnazhRealm_koerper_frei {
         const plan = bp[K.e.type] || {};
         if (plan.medium !== "wasser") return;
         K.schwamm = uhr;
-        let tief = Infinity;
-        for (let i = 1; i < K.pw.length; i += 3) tief = Math.min(tief, K.pw[i]);
+        // der Tiefgang an der MITTE des Bodens (Schwerpunkt − hy längs der Hoch-Achse): das Floß rollt im Wasser um ±2° (die
+        // Rollperiode, `_freiSegler`) — die tiefste Ecke tauchte 1,2 m · sin 2° = 4 cm tiefer als die Mitte, flossQ 0,80
+        const tief = K.p[1] - K.hy * K.R[4];
         // die Wasserlinie der Teile (fachwerk `normGestalt`: die Fläche der Stämme), nie die des Kastens — ohne sie reißt die Sprosse
         const A = plan.huelle && plan.huelle.wasserlinie * K.s * K.s;
         const soll = K.m / (this._stoff("wasser").rho * A);
@@ -1285,7 +1294,7 @@ class AnazhRealm_koerper_frei {
             if (p.fluegel) {
                 S += s.x * Math.cos(d.z || 0) * s.z;
                 b = Math.max(b, 2 * (Math.abs(o.z) + s.z / 2));
-            } else if (!p.leitwerk) cwA += AnazhRealm.FREI.luft.cwWalzeQuer * s.y * s.z;
+            } else if (!p.leitwerk && !p.flieger) cwA += AnazhRealm.FREI.luft.cwWalzeQuer * s.y * s.z;
         }
         const AR = (b * b) / S;
         const e = 1.78 * (1 - 0.045 * Math.pow(AR, 0.68)) - 0.64;
@@ -1391,6 +1400,474 @@ class AnazhRealm_koerper_frei {
         if (vr > 0) {
             K.v[0] -= vr * nx;
             K.v[2] -= vr * nz;
+        }
+    }
+
+    // DAS RIGG EINES SEGLERS (mensch.fahrzeug.medium#3): das Gesetz liest den Plan (`segel`: das Tuch, der Mast, das Schwert;
+    // `huelle`: die Stämme) — die Polare des Tuchs wie die des Flügels (`_flugPolare`: der Anstieg nach Helmbold 1942 aus der
+    // Streckung, α₀ = −2 f/c der Wölbung, der Oswald-Faktor nach Raymer, c_d des einlagigen Tuchs FREI.flug.cdProfil, dazu
+    // die Walze des Masts quer FREI.luft.cwWalzeQuer je Fläche des Tuchs), die des Schwerts (dieselben Gesetze, symmetrisch,
+    // c_d FREI.segel.cdSchwert) und der Rumpf im Wasser: längs die Stirn B · T, quer die Seite L · T, je c_w der Fläche aus
+    // ihrer Tiefe durch ihre Breite (`_freiLuftZahl`, Hoerner), T der Tiefgang nach Archimedes. Die Hebel im Rahmen des
+    // Schwerpunkts (die Mitte der Hülle). Gemerkt je Plan. Leser: `_freiSegeln`, `_segelRumpf`, `_freiSegler`, `_segelZeigen`.
+    _segelRigg(bp) {
+        const M = this._segelRiggMerk || (this._segelRiggMerk = new WeakMap());
+        if (M.has(bp)) return M.get(bp);
+        const [g, H, F] = [bp.segel, bp.huelle, AnazhRealm.FREI];
+        const rhoL = AnazhRealm._fahrSchrittGesetz().vc.FAHR.luft.rho;
+        const rhoW = this._stoff("wasser").rho;
+        const helm = (A) => (2 * Math.PI * A) / (2 + Math.sqrt(A * A + 4));
+        const oswald = (A) => 1.78 * (1 - 0.045 * Math.pow(A, 0.68)) - 0.64;
+        const cy = H.position.y;
+        const [L, B] = [H.size.x, H.size.z];
+        const T = H.masse / (rhoW * H.wasserlinie);
+        const mastA = g.mast.d * (g.mast.kopf - g.mast.fuss);
+        const R = {
+            tuch: { S: g.flaeche, AR: g.streckung, a: helm(g.streckung), e: oswald(g.streckung), a0: -2 * g.woelbung, cd0: F.flug.cdProfil + (F.luft.cwWalzeQuer * mastA) / g.flaeche }, // prettier-ignore
+            schwert: { S: g.schwert.flaeche, AR: g.schwert.streckung, a: helm(g.schwert.streckung), e: oswald(g.schwert.streckung), a0: 0, cd0: F.segel.cdSchwert }, // prettier-ignore
+            rhoL,
+            rhoW,
+            mastX: g.mast.x,
+            baum: g.baum,
+            hals: g.mast.hals,
+            kopf: g.mast.kopf,
+            druckY: g.druck.y - cy,
+            schwertX: g.schwert.x,
+            schwertY: -g.schwert.tiefe - cy,
+            schwertTief: 2 * g.schwert.tiefe, // das Schwert unter dem Boden der Stämme
+            L,
+            B,
+            T,
+            // ½ ρ_W c_w A des Rumpfs längs (die Stirn B · T) und quer (die Seite L · T)
+            rumpfL: 0.5 * rhoW * this._freiLuftZahl(L, Math.sqrt(B * T)) * B * T,
+            rumpfQ: 0.5 * rhoW * this._freiLuftZahl(B, Math.sqrt(L * T)) * L * T,
+            bug: [L / 2, H.size.y, 0],
+            farbe: g.farbe,
+        };
+        // DER KURS-SATZ (Lanchester 1907; Marchaj, Sailing Theory and Practice 1964): der kleinste Winkel des scheinbaren Winds
+        // am Bug, unter dem ein Segler Fahrt hält, ist β_min = ε_A + ε_H — der Gleitwinkel des Tuchs (c_D ÷ c_L an der Schot,
+        // trimRad) und der des Wassers (Widerstand des Rumpfs und des Schwerts ÷ Auftrieb des Schwerts, das Kleinste über die
+        // Abdrift λ bis zum Abriss). Der Segler hält voll und bei um FREI.segel.zugabeRad darüber (`_freiSegler`).
+        const C = [0, 0];
+        this._segelBeiwerte(R.tuch, F.segel.trimRad, C);
+        let epsH = Math.PI / 2;
+        for (let l = 0.5; l <= 15; l += 0.5) {
+            this._segelBeiwerte(R.schwert, (l * Math.PI) / 180, C);
+            const q = 0.5 * rhoW * R.schwert.S;
+            epsH = Math.min(epsH, Math.atan2(R.rumpfL + q * C[1], q * C[0]));
+        }
+        this._segelBeiwerte(R.tuch, F.segel.trimRad, C);
+        R.epsA = Math.atan2(C[1], C[0]);
+        R.epsH = epsH;
+        R.betaMin = R.epsA + epsH;
+        M.set(bp, R);
+        return R;
+    }
+
+    // DIE BEIWERTE VON TUCH UND SCHWERT beim Anstellwinkel α (rad, `_segelRigg`): bis zum Abriss (FREI.flug.abrissRad) die
+    // gerade c_L = a (|α| − α₀) mit dem Vorzeichen von α — das Tuch wölbt sich nach Lee, auf welcher Seite der Wind auch
+    // einfällt —, unter dem Wölbungswinkel −α₀ killt es (die Wölbung trägt erst, wenn der Wind das Tuch füllt: c_L fällt
+    // gerade auf 0), dazu c_D0 + c_L² ÷ (π e Λ); darüber die abgerissene Platte (Hoerner 1965, 3-16, wie `_flugBeiwerte`).
+    // Rückgabe in `aus` [c_L, c_D].
+    _segelBeiwerte(P, al, aus) {
+        const b = Math.abs(al);
+        if (b <= AnazhRealm.FREI.flug.abrissRad) {
+            const voll = P.a0 < 0 ? Math.min(1, b / -P.a0) : 1;
+            const cL = Math.sign(al) * P.a * (b - P.a0) * voll;
+            aus[0] = cL;
+            aus[1] = P.cd0 + (cL * cL) / (Math.PI * P.e * P.AR);
+            return aus;
+        }
+        const cN = AnazhRealm.FREI.luft.cwPlatte * Math.sin(al);
+        aus[0] = cN * Math.abs(Math.cos(al));
+        aus[1] = P.cd0 + cN * Math.sin(al);
+        return aus;
+    }
+
+    // DIE KRAFT AN EINER FLÄCHE (Tuch oder Schwert, im Teil-Schritt): u das Tempo des Körpers durch das Medium an ihr (in der
+    // Ebene quer zu ihrer Spanne, der Achse o), s ihre Sehne (nach vorn), n ihre Normale in der Ebene; der Anstellwinkel
+    // α = atan2(−u·n, u·s) wie am Flügel (`_freiFlug`), der Auftrieb q c_L quer zu u längs der Normalen, der Widerstand q c_D
+    // gegen u; k = ½ ρ S ÷ m. Die Kraft je Masse wirkt am Hebel r (Welt) auf v und — durch die Welt-Trägheit — auf ω.
+    _segelFlaeche(X, x, K, P, k, ux, uy, uz, sx, sy, sz, nx, ny, nz, rx, ry, rz, h) {
+        const u2 = ux * ux + uy * uy + uz * uz;
+        if (!(u2 > 1e-10)) return 0;
+        const un = ux * nx + uy * ny + uz * nz;
+        const al = Math.atan2(-un, ux * sx + uy * sy + uz * sz);
+        const C = this._segelBeiwerte(P, al, this._segelAus || (this._segelAus = [0, 0]));
+        const t = un / u2;
+        const [lx, ly, lz] = [nx - t * ux, ny - t * uy, nz - t * uz];
+        const ll = Math.sqrt(lx * lx + ly * ly + lz * lz);
+        const u = Math.sqrt(u2);
+        const kl = ll > 1e-9 ? (k * C[0] * u2) / ll : 0;
+        const kd = k * C[1] * u;
+        const fx = (kl * lx - kd * ux) * h;
+        const fy = (kl * ly - kd * uy) * h;
+        const fz = (kl * lz - kd * uz) * h;
+        X[x] += fx;
+        X[x + 1] += fy;
+        X[x + 2] += fz;
+        // das Moment r × F (je Masse · m) durch die Welt-Trägheit
+        const [mx, my, mz] = [(ry * fz - rz * fy) * K.m, (rz * fx - rx * fz) * K.m, (rx * fy - ry * fx) * K.m];
+        X[x + 3] += X[x + 28] * mx + X[x + 29] * my + X[x + 30] * mz;
+        X[x + 4] += X[x + 31] * mx + X[x + 32] * my + X[x + 33] * mz;
+        X[x + 5] += X[x + 34] * mx + X[x + 35] * my + X[x + 36] * mz;
+        return al;
+    }
+
+    // DAS SEGEL IM TEIL-SCHRITT (medium#3, `_freiZiehen` statt des Widerstands der Quer-Fläche): das Tuch steht am Mast (die
+    // Hoch-Achse o des Körpers), seine Sehne s = cos δ · Bug + sin δ · Seite um den Mast geschwenkt (δ: der Baum nach Lee).
+    // DIE SCHOT des Seglers (`K.segler`): der Einfall des scheinbaren Winds β (aus u = v − Wind, quer zum Mast) minus den
+    // Anstellwinkel der Schot FREI.segel.trimRad, im Rahmen der Schot [schotMinRad, schotMaxRad] — hart am Wind liegt der Baum
+    // an seiner engsten Schot, das Tuch killt, wenn β kleiner wird; ohne Segler (am Pflock) weht das Tuch frei aus wie ein Wimpel
+    // (δ = β, nur sein Widerstand). Die Kraft greift am Druckpunkt (der Schwerpunkt des Dreiecks, mit dem Baum geschwenkt) —
+    // hoch über dem Schwerpunkt: sie krängt das Floß, Archimedes richtet es auf (`_freiAuftrieb`). DAS SCHWERT unter dem Boden
+    // (Sehne längs des Bugs, Normale die Seite) trägt gegen die Abdrift — an der Strömung des Wassers am Schwert (v + ω × r −
+    // Strömung), in die Tiefe sein Gegen-Moment. DER STEUER-RIEMEN: der Segler dreht das Floß um den Mast mit der Rate
+    // `segler.gier` (`_freiSegler`); der Rest der Drehung (Krängen, Stampfen) bleibt der Kraft.
+    _freiSegeln(X, x, K, nass, h) {
+        const G = K.segel;
+        const S = AnazhRealm.FREI.segel;
+        const Z = K.segler;
+        const [bx, by, bz] = [X[x + 16], X[x + 19], X[x + 22]];
+        const [ox, oy, oz] = [X[x + 17], X[x + 20], X[x + 23]];
+        const [lx, ly, lz] = [X[x + 18], X[x + 21], X[x + 24]];
+        // die Luft: das Tempo durch sie, quer zum Mast; β der Einfall des scheinbaren Winds (von wo er kommt) zum Bug
+        let [ux, uy, uz] = [X[x] - X[x + 41], X[x + 1], X[x + 2] - X[x + 42]];
+        const uo = ux * ox + uy * oy + uz * oz;
+        [ux, uy, uz] = [ux - uo * ox, uy - uo * oy, uz - uo * oz];
+        const beta = Math.atan2(ux * lx + uy * ly + uz * lz, ux * bx + uy * by + uz * bz);
+        const fahrt = Z && Z.segelt;
+        const b = Math.abs(beta);
+        const d = fahrt
+            ? Math.sign(beta) * Math.min(S.schotMaxRad, Math.max(S.schotMinRad, b - S.trimRad))
+            : Math.sign(beta) * Math.min(S.schotMaxRad, b);
+        K.delta = d;
+        const [c, s] = [Math.cos(d), Math.sin(d)];
+        const [sx, sy, sz] = [c * bx + s * lx, c * by + s * ly, c * bz + s * lz];
+        const [nx, ny, nz] = [-s * bx + c * lx, -s * by + c * ly, -s * bz + c * lz];
+        // der Druckpunkt: ein Drittel des Baums hinter dem Mast, mit ihm geschwenkt; die Höhe der Schwerpunkt des Dreiecks
+        const [px, pz] = [G.mastX - (G.baum / 3) * c, -(G.baum / 3) * s];
+        const [rx, ry, rz] = [px * bx + G.druckY * ox + pz * lx, px * by + G.druckY * oy + pz * ly, px * bz + G.druckY * oz + pz * lz]; // prettier-ignore
+        const kT = (0.5 * G.rhoL * G.tuch.S) / K.m;
+        K.alphaTuch = this._segelFlaeche(X, x, K, G.tuch, kT, ux, uy, uz, sx, sy, sz, nx, ny, nz, rx, ry, rz, h);
+        K.beta = beta;
+        // das Schwert im Wasser: das Tempo am Schwert (v + ω × r) gegen die Strömung, quer zur Spanne
+        if (nass > 0) {
+            const [qx, qy, qz] = [G.schwertX * bx + G.schwertY * ox, G.schwertX * by + G.schwertY * oy, G.schwertX * bz + G.schwertY * oz]; // prettier-ignore
+            const [wx, wy, wz] = [X[x + 3], X[x + 4], X[x + 5]];
+            let [vx, vy, vz] = [X[x] + wy * qz - wz * qy - X[x + 47], X[x + 1] + wz * qx - wx * qz, X[x + 2] + wx * qy - wy * qx - X[x + 48]]; // prettier-ignore
+            const vo = vx * ox + vy * oy + vz * oz;
+            [vx, vy, vz] = [vx - vo * ox, vy - vo * oy, vz - vo * oz];
+            // das Schwert steckt so tief, wie das Wasser unter dem Floß es lässt (`segler.schwert`, `_freiSegler`)
+            const kS = (0.5 * G.rhoW * G.schwert.S * (fahrt ? Z.schwert : 1)) / K.m;
+            K.abdrift = this._segelFlaeche(X, x, K, G.schwert, kS, vx, vy, vz, bx, by, bz, lx, ly, lz, qx, qy, qz, h);
+        }
+        // der Steuer-Riemen: die Drehung um den Mast auf die Rate des Seglers
+        if (fahrt && Number.isFinite(Z.gier)) {
+            const wo = X[x + 3] * ox + X[x + 4] * oy + X[x + 5] * oz;
+            X[x + 3] += (Z.gier - wo) * ox;
+            X[x + 4] += (Z.gier - wo) * oy;
+            X[x + 5] += (Z.gier - wo) * oz;
+        }
+    }
+
+    // DER RUMPF IM WASSER (medium#3, `_freiAuftrieb` für den Segler): der Widerstand gegen das Tempo durch das Wasser je Achse
+    // des Körpers — längs die Stirn, quer die Seite (`_segelRigg`: ½ ρ c_w A), hoch die Fläche des Bodens wie jeder Körper (46,
+    // mit dem eingetauchten Anteil f) — implizit je Achse mit dem Betrag |u|. Ein Floß gleitet längs, quer hält es sich.
+    _segelRumpf(X, x, K, f, h) {
+        const G = K.segel;
+        const [ux, uy, uz] = [X[x] - X[x + 47], X[x + 1], X[x + 2] - X[x + 48]];
+        const u = Math.sqrt(ux * ux + uy * uy + uz * uz);
+        if (u > 1e-9) {
+            const [bx, by, bz] = [X[x + 16], X[x + 19], X[x + 22]];
+            const [ox, oy, oz] = [X[x + 17], X[x + 20], X[x + 23]];
+            const [lx, ly, lz] = [X[x + 18], X[x + 21], X[x + 24]];
+            const ul = (ux * bx + uy * by + uz * bz) / (1 + (G.rumpfL / K.m) * u * h);
+            const uq = (ux * lx + uy * ly + uz * lz) / (1 + (G.rumpfQ / K.m) * u * h);
+            const uh = (ux * ox + uy * oy + uz * oz) / (1 + f * X[x + 46] * u * h);
+            X[x] = X[x + 47] + ul * bx + uh * ox + uq * lx;
+            X[x + 1] = ul * by + uh * oy + uq * ly;
+            X[x + 2] = X[x + 48] + ul * bz + uh * oz + uq * lz;
+        }
+        const wm = Math.sqrt(X[x + 3] * X[x + 3] + X[x + 4] * X[x + 4] + X[x + 5] * X[x + 5]);
+        if (wm > 1e-9) {
+            const d = 1 / (1 + f * X[x + 49] * wm * h);
+            X[x + 3] *= d;
+            X[x + 4] *= d;
+            X[x + 5] *= d;
+        }
+    }
+
+    // DER SEGLER (mensch.fahrzeug.medium#3) je Schritt: er fährt vom Pflock (`segler.pflock`) gegen den Wind hinaus zum Ziel
+    // FREI.segel.ausM in Luv und kehrt nach ausS zurück. Liegt das Ziel weiter als seine Höhe am Wind θ vom Wind (`hoeheRad`;
+    // gemessen: die halbe Wende), steuert er es direkt an; sonst KREUZT er: er hält den scheinbaren Wind am Bug auf
+    // β* = β_min des Kurs-Satzes (`_segelRigg`) + zugabeRad, mindestens schotMinRad + trimRad („voll und bei“), auf dem Bug σ, und WENDET, wenn das Ziel
+    // auf der Anlieger-Linie des anderen Bugs liegt, nach schlagS, oder wenn vor ihm (fluchtL Längen) das Wasser das Floß nicht
+    // trägt. Die Drehung des Riemens ω = Fehler ÷ steuerS, höchstens die Fahrt ÷ (wendeKreisL · L), stehend skullRads.
+    // DIE MASSE AUS DER KRAFT (die EINE Zeile der Sprosse, `_seglerSprosse`): DIE WENDE — je Schlag ab einS nach der Wende, solange
+    // er voll und bei liegt, die mittlere Fahrt durch das Wasser (v − Strömung); die Wende ist der Winkel zwischen den Bahnen
+    // zweier Schläge auf beiden Bugen (je ≥ messS gemessen). DIE HÖHE AM WIND — der Weg durch das Wasser gegen den wahren Wind
+    // (∫ (v − Strömung) · ŵ dt) über alle Kreuz-Schläge hinaus. DIE ROLLPERIODE — die Krängung φ (die Seiten-Achse gegen die
+    // Waagrechte) um ihr gleitendes Mittel, die Zeit zwischen den Aufwärts-Nulldurchgängen (Ausschlag ≥ rollMinRad), gegen die
+    // Formel T = 2π k ÷ √(g · GM): k = √(I_Roll ÷ m) der Hülle, GM = KB + BM − KG (T/2 + B²/12T − hy, die Kiste der Stämme),
+    // g die Schwere der Welt.
+    _freiSegler(K, dt) {
+        const Z = K.segler;
+        const S = AnazhRealm.FREI.segel;
+        this._seglerRolle(K, dt);
+        if (!Z || !Z.segelt) return;
+        const uhr = this.state.spielZeit;
+        const w = K.wind || [0, 0, 0, 0, 0];
+        const wm = Math.hypot(w[3], w[4]);
+        if (!(wm > 1e-3)) return;
+        const [fx, fz] = [-w[3] / wm, -w[4] / wm]; // woher der wahre Wind kommt
+        const R = K.R;
+        const [bx, bz] = [R[0], R[6]];
+        const bl = Math.hypot(bx, bz) || 1;
+        const ang = (ax, az, cx, cz) => Math.atan2(az * cx - ax * cz, ax * cx + az * cz);
+        const heim = uhr - Z.los > S.ausS;
+        const ziel = heim ? Z.pflock : Z.luv;
+        const [tx, tz] = [ziel.x - K.p[0], ziel.z - K.p[2]];
+        const td = Math.hypot(tx, tz);
+        // angekommen: am Pflock die Leine fest, das Segel weht aus (`_freiSegeln` ohne Fahrt); am Ziel in Luv kehrt er um
+        if (heim && td < Z.pflock.l + S.anlegM) {
+            K.leine = { x: Z.pflock.x, z: Z.pflock.z, y: Z.pflock.y, l: Math.max(Z.pflock.l, td) };
+            Z.segelt = false;
+            Z.seit = uhr;
+            this._seglerSchlag(K, Z, null);
+            return;
+        }
+        if (!heim && td < S.anlegM * 4) Z.los = uhr - S.ausS - 1;
+        // DAS SCHWERT IM FLACHEN: die Bolina der Jangada ist in der Höhe verstellbar — der Segler zieht sie so weit, dass unter
+        // ihr luftM bleiben (der Anteil der Fläche, `_freiSegeln`); das Floß selbst braucht den Tiefgang und luftM
+        const tief = (x, z) => {
+            const g = this._terrainMacroSurfaceY(x, z);
+            return this._koerperWasser(x, z, g) - g;
+        };
+        Z.schwert = Math.max(0, Math.min(1, (tief(K.p[0], K.p[2]) - K.segel.T - S.luftM) / K.segel.schwertTief));
+        const [uwx, uwz] = [K.v[0] - (K.wasser ? K.wasser[4] : 0), K.v[2] - (K.wasser ? K.wasser[5] : 0)];
+        const fahrt = Math.hypot(uwx, uwz);
+        const ht = ang(fx, fz, tx, tz);
+        const theta = Z.hoehe || S.hoeheRad;
+        const betaS = Math.max(S.schotMinRad + S.trimRad, K.segel.betaMin + S.zugabeRad);
+        let fehler;
+        const kreuz = Math.abs(ht) < theta + (Z.kreuzt ? S.huelseRad : 0);
+        Z.kreuzt = kreuz;
+        if (kreuz) {
+            // das Wasser vor dem Bug: trägt es das Floß nicht, wendet er
+            const vor = S.fluchtL * K.segel.L;
+            const [qx, qz] = [K.p[0] + (bx / bl) * vor, K.p[2] + (bz / bl) * vor];
+            const flach = !(tief(qx, qz) > K.segel.T + S.luftM);
+            const schlag = uhr - Z.schlag.t0;
+            if (!Z.sigma) Z.sigma = ht >= 0 ? 1 : -1;
+            else if (
+                schlag > S.schlagS[0] &&
+                (Z.sigma * ht <= -(theta - S.huelseRad) || schlag > S.schlagS[1] || flach)
+            )
+                this._seglerSchlag(K, Z, -Z.sigma);
+            fehler = -(K.beta - Z.sigma * betaS);
+            if (Math.abs(fehler) > Math.PI) fehler -= Math.sign(fehler) * 2 * Math.PI;
+            // die Fahrt des Schlags: voll und bei, ab einS nach der Wende
+            if (schlag > S.einS && Math.abs(fehler) < S.ruhigRad) {
+                Z.schlag.x += uwx * dt;
+                Z.schlag.z += uwz * dt;
+                Z.schlag.n += dt;
+            }
+            if (!heim) Z.luvM = (Z.luvM || 0) + (uwx * fx + uwz * fz) * dt;
+        } else fehler = ang(bx / bl, bz / bl, tx / td, tz / td);
+        const max = Math.max(S.skullRads, fahrt / (S.wendeKreisL * K.segel.L));
+        Z.gier = Math.max(-max, Math.min(max, fehler / S.steuerS));
+        Z.fahrtMs = fahrt;
+        if (uhr - (Z.gemeldet || -Infinity) >= 1) this._seglerSprosse(K);
+    }
+
+    // DIE WENDE (`_freiSegler`): der Schlag, der endet, gibt seine Bahn (die mittlere Fahrt durch das Wasser, ab messS gemessen);
+    // liegen die Bahnen zweier Schläge auf beiden Bugen vor, ist die Wende der Winkel zwischen ihnen. Dann der neue Bug σ.
+    _seglerSchlag(K, Z, sigma) {
+        const S = AnazhRealm.FREI.segel;
+        const A = Z.schlag;
+        if (A && A.n >= S.messS && Z.sigma) {
+            const bahn = Math.atan2(A.z, A.x);
+            const alt = Z.bahn;
+            if (alt && alt.sigma === -Z.sigma) {
+                let d = Math.abs(bahn - alt.winkel);
+                if (d > Math.PI) d = 2 * Math.PI - d;
+                Z.wende = (d * 180) / Math.PI;
+                Z.hoehe = d / 2;
+            }
+            Z.bahn = { sigma: Z.sigma, winkel: bahn };
+        }
+        Z.sigma = sigma;
+        Z.schlag = { t0: this.state.spielZeit, x: 0, z: 0, n: 0 };
+        Z.rolle = null; // die Wende stößt das Floß: der nächste Rollversuch (`_seglerRolle`)
+    }
+
+    // DIE ROLLPERIODE (`_freiSegler`): die Krängung φ = asin(Seiten-Achse · ŷ) um ihr gleitendes Mittel (über rollMittelT
+    // Perioden der Formel), je Aufwärts-Nulldurchgang mit Ausschlag ≥ rollMinRad seit dem letzten die Zeit dazwischen; die
+    // Periode ist das Mittel der letzten rollZyklen — gemessen nur rollFenster Perioden nach einem Stoß (Ablegen, Wende).
+    _seglerRolle(K, dt) {
+        const Z = K.segler;
+        if (!Z) return;
+        const S = AnazhRealm.FREI.segel;
+        const G = K.segel;
+        if (!Z.formel) {
+            const g = Math.abs(this.state.gravity);
+            const T = K.m / (G.rhoW * (G.L * G.B));
+            const GM = T / 2 + (G.B * G.B) / (12 * T) - K.hy;
+            const k = Math.sqrt(1 / (K.invI[0] * K.m));
+            Z.formel = { T: (2 * Math.PI * k) / Math.sqrt(g * GM), GM, k, tiefgang: T };
+        }
+        const phi = Math.asin(Math.max(-1, Math.min(1, K.R[5])));
+        const R = Z.rolle || (Z.rolle = { mittel: phi, vor: 0, t: 0, hub: 0, ab: null, zyklen: [], hube: [] });
+        // der Rollversuch misst die FREIE Schwingung nach dem Stoß (`_seglerLos`): rollFenster Perioden der Formel lang, danach
+        // krängen Böe und Ruder das Floß langsam (Sekunden) und ihre Nulldurchgänge sind keine Rollperiode
+        if (R.t > S.rollFenster * Z.formel.T) return;
+        R.t += dt;
+        R.mittel += ((phi - R.mittel) * dt) / (S.rollMittelT * Z.formel.T);
+        const d = phi - R.mittel;
+        R.hub = Math.max(R.hub, Math.abs(d));
+        if (R.vor < 0 && d >= 0) {
+            if (R.ab !== null && R.hub >= S.rollMinRad) {
+                R.zyklen.push(R.t - R.ab);
+                R.hube.push(R.hub);
+                if (R.zyklen.length > S.rollZyklen) (R.zyklen.shift(), R.hube.shift());
+                if (R.zyklen.length === S.rollZyklen) {
+                    // DER ABKLINGVERSUCH (ITTC 7.5-02-07-04.5, Roll Decay): die Schwingung klingt je Zyklus um das logarithmische
+                    // Dekrement δ = ln(Aₖ/Aₖ₊₁) ab, ζ = δ/√(4π² + δ²); die gemessene Periode ist die GEDÄMPFTE (Segel und Wasser
+                    // dämpfen), die Eigenperiode der Formel ist T_d·√(1 − ζ²)
+                    let dl = 0;
+                    for (let i = 1; i < R.hube.length; i++) dl += Math.log(R.hube[i - 1] / R.hube[i]);
+                    const delta = Math.max(0, dl / (R.hube.length - 1));
+                    const Td = R.zyklen.reduce((a, b) => a + b, 0) / S.rollZyklen;
+                    Z.rollZeta = delta / Math.sqrt(4 * Math.PI * Math.PI + delta * delta);
+                    Z.rollTd = Td;
+                    Z.rollT = Td * Math.sqrt(1 - Z.rollZeta * Z.rollZeta);
+                }
+            }
+            R.ab = R.t;
+            R.hub = 0;
+        }
+        R.vor = d;
+    }
+
+    // DIE EINE ZEILE DER SPROSSE (mensch.fahrzeug.medium#3: „Wende 80–100°, Höhe gegen den Wind > 0; Rollperiode ± 15 %“): der
+    // Segler nennt seine Maße aus der Kraft (`_freiSegler`) — die Wende im Band FREI.segel.wende, die Höhe am Wind über 0, die
+    // Rollperiode durch die Formel in 1 ± rollTol. Was er noch nicht gemessen hat, steht ohne Zahl (rot).
+    _seglerSprosse(K) {
+        const Z = K.segler;
+        const S = AnazhRealm.FREI.segel;
+        Z.gemeldet = this.state.spielZeit;
+        const q = Z.rollT && Z.formel ? Z.rollT / Z.formel.T : NaN;
+        const W = Number.isFinite(Z.wende) ? Z.wende : NaN;
+        this._sprosse("mensch.fahrzeug.medium", 3, [
+            { wort: "wende_grad", wert: W, richtung: "≥", soll: S.wende[0] },
+            { wort: "wende_grad", wert: W, richtung: "≤", soll: S.wende[1] },
+            { wort: "hoehe_am_wind_m", wert: Number.isFinite(Z.luvM) ? Z.luvM : NaN, richtung: "≥", soll: S.hoeheMinM },
+            { wort: "rollperiode_q", wert: q, richtung: "≥", soll: 1 - S.rollTol },
+            { wort: "rollperiode_q", wert: q, richtung: "≤", soll: 1 + S.rollTol },
+        ], Z.schluessel, { werk: K.e.type, roll_s: Z.rollT ? +Z.rollT.toFixed(3) : null, roll_gedaempft_s: Z.rollTd ? +Z.rollTd.toFixed(3) : null, roll_zeta: Z.rollZeta != null ? +Z.rollZeta.toFixed(3) : null, formel_s: Z.formel ? +Z.formel.T.toFixed(3) : null, GM_m: Z.formel ? +Z.formel.GM.toFixed(2) : null, k_m: Z.formel ? +Z.formel.k.toFixed(3) : null, fahrt_ms: +(Z.fahrtMs || 0).toFixed(2), wind_ms: K.wind ? +Math.hypot(K.wind[3], K.wind[4]).toFixed(2) : null, schlaege: Z.bahn ? 1 : 0, x: Math.round(K.p[0]), z: Math.round(K.p[2]) }); // prettier-ignore
+    }
+
+    // DER SEGLER LEGT AB (`_anlegerTakt`, nach FREI.segel.rastS am Pflock, wenn der Wind weht): die Leine los, das Ziel
+    // FREI.segel.ausM gegen den wahren Wind vom Pflock, der Bug σ zum Ziel. DER SEGLER SPRINGT AN BORD: seglerKg mit sprungMs
+    // abwärts an der Kante des Floßes (die halbe Breite neben der Mitte) — der Stoß krängt das Floß, es rollt frei aus: der
+    // Rollversuch der Schiffbauer (IMO IS Code 2008, Teil B, Anlage 1: das Schiff wird zum Rollen gebracht, die Periode der
+    // freien Schwingung gemessen), der die Rollperiode des Seglers misst (`_seglerRolle`).
+    _seglerLos(K) {
+        const Z = K && K.segler;
+        if (!Z || Z.segelt) return false;
+        const S = AnazhRealm.FREI.segel;
+        const w = this._windAt(K.p[0], K.p[2], this.state._simZeit, this._freiWindAus || (this._freiWindAus = {}));
+        if (!(w.ms >= S.windMinMs)) {
+            Z.seit = this.state.spielZeit - S.rastS + 10; // in 10 s fragt er den Wind wieder
+            return false;
+        }
+        Z.luv = { x: Z.pflock.x - w.x * S.ausM, z: Z.pflock.z - w.z * S.ausM };
+        Z.segelt = true;
+        Z.los = this.state.spielZeit;
+        Z.sigma = 0;
+        Z.kreuzt = false;
+        Z.schlag = { t0: Z.los, x: 0, z: 0, n: 0 };
+        Z.schwert = 1;
+        Z.rolle = null;
+        K.leine = null;
+        this._freiWecken(K);
+        // der Stoß J = m v (abwärts, −ŷ) am Hebel r = ½ B längs der Seiten-Achse: Δv = J ÷ m, Δω = I_w⁻¹ (r × J)
+        const J = S.seglerKg * S.sprungMs;
+        const r = K.segel.B / 2;
+        const [rx, ry, rz] = [K.R[2] * r, K.R[5] * r, K.R[8] * r];
+        const [mx, my, mz] = [ry * 0 - rz * -J, rz * 0 - rx * 0, rx * -J - ry * 0];
+        K.v[1] -= J * K.invM;
+        for (let i = 0; i < 3; i++) K.w[i] += K.Iw[3 * i] * mx + K.Iw[3 * i + 1] * my + K.Iw[3 * i + 2] * mz;
+        return true;
+    }
+
+    // DAS RIGG IM BILD (`_freiZeigen` daneben): das Tuch (ein Dreieck Hals–Kopf–Schothorn mit dem Bauch der Wölbung nach Lee) und
+    // der Baum, um den Mast um δ geschwenkt (`K.delta`, die Schot von `_freiSegeln`), in der Welt-Matrix des Werks; am Pflock die
+    // Leine vom Pfahl zum Bug. Je Werk EIN Netz in der Szene (`_segelNetze`), es geht mit dem Werk (`_segelAufraeumen`).
+    _segelZeigen(K) {
+        const sc = this.state.scene;
+        if (!sc) return;
+        const G = K.segel;
+        const N = this._segelNetze || (this._segelNetze = new Map());
+        let n = N.get(K.e);
+        if (!n) {
+            const tuch = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+            tuch.color.setHex(G.farbe);
+            this._leuchtStoff(tuch, null);
+            const holz = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0 });
+            holz.color.setHex(0x6e5236);
+            this._leuchtStoff(holz, null);
+            const f = AnazhRealm.FREI.segel.bauch * G.baum;
+            const geo = new THREE.BufferGeometry();
+            const [y0, y1, b] = [G.hals, G.kopf, G.baum];
+            const P = [0, y0, 0, 0, y1, 0, -b, y0, 0, -b / 3, y0 + (y1 - y0) / 3, -f];
+            geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+            geo.setIndex([0, 1, 3, 1, 2, 3, 2, 0, 3]);
+            geo.computeVertexNormals();
+            const segel = new THREE.Mesh(geo, tuch);
+            const baum = new THREE.Mesh(new THREE.BoxGeometry(b, 0.08, 0.08), holz);
+            baum.position.set(-b / 2, y0, 0);
+            const rigg = new THREE.Group();
+            rigg.add(segel, baum);
+            rigg.matrixAutoUpdate = false;
+            segel.castShadow = baum.castShadow = true;
+            const leine = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1, 5), holz);
+            leine.matrixAutoUpdate = false;
+            rigg.name = "segel-rigg";
+            leine.name = "segel-leine";
+            sc.add(rigg, leine);
+            n = { rigg, leine, geo, tuch, holz };
+            N.set(K.e, n);
+        }
+        const W = this._werkWeltMatrix(K.e);
+        const d = K.delta || 0;
+        const T = (this._segelTmp || (this._segelTmp = new THREE.Matrix4())).makeRotationY(-d);
+        T.setPosition(G.mastX, 0, 0);
+        if (d < 0) T.multiply(this._segelSpiegel || (this._segelSpiegel = new THREE.Matrix4().makeScale(1, 1, -1)));
+        n.rigg.matrix.multiplyMatrices(W, T);
+        n.rigg.matrixWorldNeedsUpdate = true;
+        const L = K.leine;
+        n.leine.visible = !!(L && Number.isFinite(L.y));
+        if (n.leine.visible) {
+            const a = (this._segelA || (this._segelA = new THREE.Vector3())).set(...G.bug).applyMatrix4(W);
+            const p = (this._segelB || (this._segelB = new THREE.Vector3())).set(L.x, L.y, L.z);
+            const r = a.clone().sub(p);
+            const l = r.length();
+            const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), r.divideScalar(l || 1));
+            n.leine.matrix.compose(a.add(p).multiplyScalar(0.5), q, new THREE.Vector3(1, l, 1));
+            n.leine.matrixWorldNeedsUpdate = true;
+        }
+    }
+    // das Rigg eines Werks, das den Takt verließ (`removeArchitecture`): aus der Szene, seine Geometrie und Stoffe frei
+    _segelAufraeumen(B) {
+        for (const [e, n] of this._segelNetze) {
+            if (B.has(e)) continue;
+            if (this.state.scene) this.state.scene.remove(n.rigg, n.leine);
+            n.geo.dispose();
+            n.tuch.dispose();
+            n.holz.dispose();
+            this._segelNetze.delete(e);
         }
     }
 
@@ -1548,7 +2025,7 @@ class AnazhRealm_koerper_frei {
     // am Beginn, Quaternion, Dreh-Matrix (0–24), der Rollwiderstand je Drehung und ob er die Welt berührt (25, 26), die inverse
     // Masse und die Welt-Trägheit⁻¹ (27–36), ob er eine Kugel ist (37: ihre Anker drehen nicht mit, `_freiKontaktBereit`), die
     // Luft je Fläche, der Magnus-Kraft und der Wind (38–42, `_freiLuftPacken`), der Zerfall des Dralls (43), das Wasser
-    // (44–49, `_freiWasserPacken`), ob er einen Flügel trägt (50, `_freiFlug`); sein
+    // (44–49, `_freiWasserPacken`), ob er einen Flügel trägt (50, `_freiFlug`), ob ein Segel (51, `_freiSegeln`); sein
     // Platz (`slot`) steht in jedem seiner Kontakte. Je Kontakt FREI_KONTAKT Zahlen
     // (`_freiKontakt`, `_freiKontaktBereit`): die Jacobi-Zeilen der Normalen und der zwei Tangenten (je 15), die wirksamen Massen
     // (45), die Impulse (48), Trennung, Feder, μ, der größte Normal-Impuls und das Tempo vor dem Stoß (51–57), die Plätze seiner
@@ -1700,6 +2177,10 @@ class AnazhRealm_koerper_frei {
         X[x + 4] += X[x + 31] * mx + X[x + 33] * mz;
         X[x + 5] += X[x + 34] * mx + X[x + 36] * mz;
         const f = V / K.volumen;
+        if (K.segel) {
+            this._segelRumpf(X, x, K, f, h);
+            return f;
+        }
         const ux = X[x] - X[x + 47];
         const uy = X[x + 1];
         const uz = X[x + 2] - X[x + 48];
@@ -1768,6 +2249,7 @@ class AnazhRealm_koerper_frei {
         X[x + 41] = M[3];
         X[x + 42] = M[4];
         X[x + 50] = K.flug ? 1 : 0; // der Flügel (`_freiFlug`)
+        X[x + 51] = K.segel ? 1 : 0; // das Segel (`_freiSegeln`)
     }
     // c_w einer Fläche aus ihrer Tiefe durch ihre Breite: die Platte (0) bis der Würfel (≥ 1), dazwischen gerade
     _freiLuftZahl(tiefe, breite) {
@@ -1918,6 +2400,11 @@ class AnazhRealm_koerper_frei {
                 // DER FLÜGEL (`_freiFlug`, form#3): ein Werk mit Flügel trägt Auftrieb und Widerstand seiner Polare statt der Quer-Fläche
                 if (X[x + 50]) {
                     this._freiFlug(X, x, W[x / KS], nass, h);
+                    continue;
+                }
+                // DAS SEGEL (`_freiSegeln`, medium#3): Tuch und Schwert tragen ihre Polaren statt der Quer-Fläche
+                if (X[x + 51]) {
+                    this._freiSegeln(X, x, W[x / KS], nass, h);
                     continue;
                 }
                 // DER WIDERSTAND DER LUFT (`_freiLuftPacken`): Δv = −c · |u| u · h, u das Tempo durch die Luft (gegen den Wind),
@@ -2253,7 +2740,7 @@ _stammZonen(AnazhRealm, [AnazhRealm_koerper_frei]);
 AnazhRealm.FREI_KONTAKT = 78;
 // die Marke eines Baus ohne freien Körper (die Stand-Tafel, `architectures`): vier leere Plätze der Drehung
 AnazhRealm.FREI_OHNE_DREHUNG = Object.freeze([null, null, null, null]);
-AnazhRealm.FREI_KOERPER = 51;
+AnazhRealm.FREI_KOERPER = 52;
 AnazhRealm.FREI = Object.freeze({
     teile: 4,
     gaenge: 4,
@@ -2319,6 +2806,51 @@ AnazhRealm.FREI = Object.freeze({
         leitwerkS: 0.3,
         messAbS: 3,
         gleitzahl: Object.freeze({ soll: 3.8, tol: 0.15 }),
+    }),
+    // DER SEGLER (mensch.fahrzeug.medium#3, `_freiSegeln`, `_freiSegler`): das Band der Wende 80–100° (die Karte; „hart am
+    // Wind“ ≈ 45° zum wahren Wind, je nach Rigg 35° bis über 80° — Wikibooks Sailing, Points of sail; die Bahn zwischen zwei
+    // Schlägen das Doppelte), die Höhe am Wind > 0, die Rollperiode ± 15 % um T = 2π k ÷ √(g · GM) (IMO IS Code 2008, Teil A
+    // 2.3.4: T = 2 C B ÷ √GM, C B = 2π k ÷ √g). Die Schot: der Anstellwinkel des Tuchs 0,8 des Abrisses (12°: c_L 1,35 an der
+    // Wölbung 1/10, Marchaj 1979: c_L,max weicher Segel 1,3–1,5), der Baum hart am Wind 12° aus der Mitte (ANNAHME: die
+    // Schot am Heck-Eck), höchstens 85° (die Wanten). Das Schwert: c_d 0,01 (das glatte Brett, Reibung beider Seiten, Hoerner
+    // 1965, 2-5). Der Bauch des Tuchs im Bild 1/10 des Baums. Der Steuer-Riemen: τ 3 s, der kleinste Wende-Kreis eine
+    // Floß-Länge, stehend wriggt er 0,1 rad/s (ANNAHME). Der Segler: β voll und bei 5° über β_min (ANNAHME), auf ± 10° (ruhigRad), gemessen ab 20 s
+    // nach der Wende, je Schlag ≥ 20 s; Schläge 60–180 s, die Hülse der Anlieger-Linie 5°, das Wasser 3 Längen voraus muss das
+    // Floß mit 0,3 m unter den Stämmen tragen (das Schwert zieht er im Flachen); hinaus 150 m in Luv, nach 900 s heim, angelegt binnen 3 m, am Pflock 120 s
+    // Rast, er legt ab ab 0,8 m/s Wind und springt mit 80 kg und 1,5 m/s an Bord (ANNAHME: ein Schritt vom Steg, 0,1 m tief); seine Höhe am Wind vor der ersten Messung 50° (ANNAHME). Die Rolle: Ausschlag ≥ 0,1°,
+    // das Mittel über 3 Perioden, die Periode aus 3 Zyklen binnen 12 Perioden nach dem Stoß.
+    segel: Object.freeze({
+        wende: Object.freeze([80, 100]),
+        hoeheMinM: 0.01,
+        rollTol: 0.15,
+        trimRad: (12 * Math.PI) / 180,
+        schotMinRad: (12 * Math.PI) / 180,
+        schotMaxRad: (85 * Math.PI) / 180,
+        cdSchwert: 0.01,
+        bauch: 0.1,
+        steuerS: 3,
+        wendeKreisL: 1,
+        skullRads: 0.1,
+        ruhigRad: (10 * Math.PI) / 180,
+        einS: 20,
+        messS: 20,
+        schlagS: Object.freeze([60, 180]),
+        huelseRad: (5 * Math.PI) / 180,
+        fluchtL: 3,
+        luftM: 0.3,
+        ausM: 150,
+        ausS: 900,
+        anlegM: 3,
+        rastS: 120,
+        windMinMs: 0.8,
+        seglerKg: 80,
+        sprungMs: 1.5,
+        hoeheRad: (50 * Math.PI) / 180,
+        zugabeRad: (5 * Math.PI) / 180,
+        rollMinRad: (0.1 * Math.PI) / 180,
+        rollMittelT: 3,
+        rollZyklen: 3,
+        rollFenster: 12,
     }),
 });
 
