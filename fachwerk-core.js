@@ -647,6 +647,7 @@
   const FLACH = dachFlach(P, pitch), ROOFMODE = dachModus(P, pitch);
   const DECKROLLE = (FLACH && DECK.rolle==='dachmod') ? 'dachmod' : 'stein';   // die Platte des flachen Dachs: im Lehm der Deckung, wo die Wüste flach deckt; sonst der Stein des Wehrgangs   // EINE Dach-Quelle: welches Dach traegt der Bau — jeder Dach-Ersetzer fliesst hierdurch
   const mS = (ridgeY-eaveY)/(P.D/2);                                             // ░ EINE Dachneigung (Steigung) ░ Quelle für Hauptdach · beide Flügel · Notch · Fenster-Occlusion — ersetzt das alte 0.62-Duplikat
+  const DECK_FLACH = ROOFMODE==='flat' || P.dachTyp==='flach', KAMIN_TOP = (DECK_FLACH ? eaveY+0.12 : ridgeY)+0.9;   // DER KAMIN ÜBER DEM DACH, DAS STEHT: 0,9 m über dem First — auf dem flachen Dach (auch dem flachen des Zoos) 0,9 m über der Platte (Traufe + 0,12), nicht über dem gedachten First der Neigung (am Turm 9 m in der Luft)
   const STACK_W = 0.84;                                                          // ░ EINE Kaminbreite ░ Stack-AABB UND fensterfreier Korridor leiten sich hieraus ab
   const W=P.W, Dp=P.D, doorW=P.doorW, doorH=P.doorH, doorX=0, ps=P.post/2;
   // DAS MASS DER ESSE AM VORDACH (ROLLEN_ZEICHEN `vordach`): EINE Quelle für das Zeichen (`zeichen`) und das Feld der Rußwand, das kein Fenster trägt
@@ -1467,7 +1468,7 @@
   // über den First, je [Mitte x, y, z, Maß x, y, z] — EINE Quelle: der Herd baut sie (`herd`), das Fern-Fenster der L2 liest sie
   // (`kamin` am Bau → `fensterFern`: der Raum hinter der Scheibe trägt den Stein, soweit er die Scheibe deckt). Bis hier sah die
   // L0 der Hütte durch ihr Giebel-Fenster den Stein-Schornstein, die L2 Holz (gate:haus-fern G, holzhuette/s1 Farbe 0,195).
-  function herdKaesten(){ if(ROUND||P.kuppel||modern) return null; const hx=hearthX, hz=hearthZ, bD=hearthBD, bW=hearthBW, bH=1.0, top=ridgeY+0.9;
+  function herdKaesten(){ if(ROUND||P.kuppel||modern) return null; const hx=hearthX, hz=hearthZ, bD=hearthBD, bW=hearthBW, bH=1.0, top=KAMIN_TOP;
     return { feuer:[hx,baseY+bH/2,hz,bD,bH,bW], sammler:[[hx,baseY+bH+0.45,hz,bD*0.78,0.80,bW*0.72],[hx,baseY+bH+1.05,hz,bD*0.62,0.55,bW*0.5]],
       rohr:[hx,(baseY+bH+1.3+top)/2,hz,STACK_W*0.83,top-(baseY+bH+1.3),STACK_W*0.83] }; }
   function herd(){const g=grp(); if(ROUND||P.kuppel){chimney=null;return g;} if(modern){ chimney=null; return g; }   // KAMIN-GESETZ (Realität): Rücken an der Giebelwand · Feuerraum mit Wangen+Sturz · SIMS · verjüngter Rauchsammler · VERWAHRUNG am Dachdurchgang · Kopfplatte
@@ -1479,8 +1480,8 @@
     beam(g,fO-nx*0.05,baseY+0.42,hz,0.10,0.66,bW-0.62,'dunkel'); beam(g,fO-nx*0.16,baseY+0.14,hz,0.30,0.22,0.7,'feuer');
     beam(g,hx+nx*0.10,baseY+bH+0.05,hz,bD+0.26,0.10,bW+0.30,'holz');
     for(const k of HK.sammler) beam(g,...k,'stein'); }
-    const top=ridgeY+0.9, RO=herdKaesten().rohr; beam(g,...RO,'stein'); addSolid(...RO);
-    { const sk=roofSkinY(hx,hz); beam(g,hx,sk+0.10,hz,STACK_W*0.83+0.22,0.16,STACK_W*0.83+0.22,'dunkel'); }
+    const top=KAMIN_TOP, RO=herdKaesten().rohr; beam(g,...RO,'stein'); addSolid(...RO);
+    { const sk=DECK_FLACH?eaveY+0.12:roofSkinY(hx,hz); beam(g,hx,sk+0.10,hz,STACK_W*0.83+0.22,0.16,STACK_W*0.83+0.22,'dunkel'); }
     beam(g,hx,top,hz,STACK_W,0.12,STACK_W,'stein'); beam(g,hx,top+0.10,hz,STACK_W+0.14,0.08,STACK_W+0.14,'stein');
     [-1,1].forEach(s5=>beam(g,hx+s5*(STACK_W/2+0.02),top+0.20,hz,0.10,0.12,STACK_W*0.9,'ziegel'));
     chimney=aabb(hx,(levels[0].top+top)/2,hz,STACK_W,top-levels[0].top,STACK_W); return g; }
@@ -1828,7 +1829,7 @@
     // waagrecht höchstens 0,75 × die Höhe des Kamins über dem Anschluss (IRC M1803.3.2: ¼ Zoll je Fuß, 75 %), das Rohr 0,26 m (Esse:
     // 0,25–0,36 m lichte Weite). Ohne Kamin oder zu weit steigt der Hals selbst durchs Dach: 0,91 m über die Haut, 0,61 m über jedes
     // Dach im Umkreis von 3,05 m (IRC R1003.9). Vorher endete der Hals 5 cm über der Decke, der Kamin stand am Giebel ohne Anschluss.
-    const rauchfang=(x,z,y0,yF,laengsX)=>{ const L=levels.find(l=>Math.abs(l.y-yF)<0.05)||levels[0], yP=L.top-P.balkenH-0.15, th=0.26, top=ridgeY+0.9;
+    const rauchfang=(x,z,y0,yF,laengsX)=>{ const L=levels.find(l=>Math.abs(l.y-yF)<0.05)||levels[0], yP=L.top-P.balkenH-0.15, th=0.26, top=KAMIN_TOP;
       const lauf=chimney?Math.abs(x-hearthX)+Math.abs(z-hearthZ):Infinity;
       if(lauf<=0.75*(top-yP)){ B('backstein',x,(y0+yP+th/2)/2,z,0.45,yP+th/2-y0,0.42); const s=1/48, kz=Math.sign(hearthZ-z)||1, kx=Math.sign(hearthX-x)||1;
         const E=laengsX?(Math.abs(z-hearthZ)<0.35?[[hearthX-kx*0.3,z]]:[[hearthX,z],[hearthX,hearthZ-kz*0.3]]):(Math.abs(x-hearthX)<0.35?[[x,hearthZ-kz*0.3]]:[[x,hearthZ],[hearthX-kx*0.3,hearthZ]]); let a=[x,yP,z];
