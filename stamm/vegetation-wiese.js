@@ -3054,7 +3054,7 @@ class AnazhRealm_vegetation_wiese {
         // der Draht mit AnazhRealms fbm. Diag-Linsen (diag-forest-*) lesen weiter diese Methode.
         const core = typeof globalThis !== "undefined" && globalThis.__phytoCore;
         if (core && typeof core.forestStandDensity === "function")
-            return core.forestStandDensity((px, pz) => this._forestFbm(px, pz), x, z);
+            return core.forestStandDensity((px, pz) => this._forestFbm(px, pz), x, z, undefined, this._ortRaender()); // die Rodung der Orte (phyto-core `rodungFaktor`)
         return 0;
     }
 
@@ -3283,6 +3283,7 @@ class AnazhRealm_vegetation_wiese {
                       baseH: (this.state && this.state.terrainBaseHeight) || 0,
                       extras: this._forestExtraSpecies(),
                       fbm: (px, pz) => this._forestFbm(px, pz),
+                      orte: raender, // die Rodung je Einwohner (phyto-core `rodungFaktor`): dieselbe Liste wie der Saum
                       stand: (px, pz) => this._placementStandAt(px, pz, "forest"), // Lichtung und Schluss (phyto-core)
                       // die Waldgrenze (phyto-core `forestWaldgrenze`): der Schnee des Sommers am Boden, Versatz 0 (die Sommer-Mitte)
                       schnee: (px, pz, y) => globalThis.__gelaendeCore.schnee(this._gelaende(), y, px, pz, 0),

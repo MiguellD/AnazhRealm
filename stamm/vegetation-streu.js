@@ -1953,54 +1953,61 @@ class AnazhRealm_vegetation_streu {
         );
     }
     // DIE RODUNG JE EINWOHNER (karte2.same.kopplung.aufwaerts#2, „Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥
-    // 0,6)“): je Stadt um den Spieler (`_staedteUm`, die des Worts und des Rangs) ihre Menschen (Häuser × phyto-core
-    // `RODUNG_GESETZ.haushalt`) und der Anteil des Walds im Umkreis (`umkreisM`) — die Bestandsdichte des Walds der Welt
-    // (`forestStandDensity` über dem Wald-Rausch `_forestFbm`) mit der Rodung aller Orte (`orte`, Kaplan 2009), auf einem Raster
-    // von 500 m; r = −Pearson(log10 Menschen, Wald) über die Städte (Kaplans Achse ist log-linear). EINMAL je Stand der Städte.
-    _rodungSprosse(playerPos) {
-        const [P, S] = [globalThis.__phytoCore, AnazhRealm._siedlungGesetz()];
-        if (!S) return;
-        const staedte = this._staedteUm(Math.floor(playerPos.x / S.cellM), Math.floor(playerPos.z / S.cellM), 4);
-        const key = staedte.map((s) => s.key + ":" + s.nH).join("|");
-        if (this._rodung && this._rodung.key === key && this._rodung.P === P) return;
-        this._rodung = { key, P };
-        if (staedte.length < 3) return; // r braucht drei Städte: die Wildnis trägt keine
+    // 0,6)“): um jeden Ort der Welt (`_ortRaender`, die EINE Liste, die der Wald liest — Dörfer wie Städte; die `ringe` größten)
+    // der gerodete Anteil des Walds im Umkreis (`RODUNG_GESETZ.umkreisM`, Raster 1 km): 1 − Bestand mit den Orten / Bestand
+    // ohne sie (phyto-core `forestStandDensity` über dem Wald-Rausch `_forestFbm`), gegen die Dichte der Menschen ALLER Orte im
+    // Ring (`rodungDichte` — Kaplan rechnet mit der Dichte des Einzugs, nie mit den Einwohnern der eigenen Stadt); r = Pearson
+    // (log10 Dichte, gerodet) über die Ringe (Kaplans Achse ist log-linear). EINMAL je Liste der Orte.
+    _rodungSprosse() {
+        const P = globalThis.__phytoCore,
+            orte = this._ortRaender();
+        if (this._rodung && this._rodung.orte === orte && this._rodung.P === P) return;
+        this._rodung = { orte, P };
+        if (orte.length < 3) return; // r braucht drei Ringe: die Wildnis trägt keine
         const R = P.RODUNG_GESETZ,
-            orte = staedte.map((s) => ({ x: s.x, z: s.z, nH: s.nH })),
             fbm = (px, pz) => this._forestFbm(px, pz),
-            schritt = 500,
-            n = Math.floor(R.umkreisM / schritt);
-        const [lm, wald] = [[], []];
-        for (const o of orte) {
-            let [summe, k] = [0, 0];
+            schritt = 1000,
+            n = Math.floor(R.umkreisM / schritt),
+            ringe = 20;
+        const mitten = orte
+            .slice()
+            .sort((a, b) => b[2] - a[2])
+            .slice(0, ringe);
+        const [ld, gerodet] = [[], []];
+        for (const o of mitten) {
+            let [mit, ohne, dichte, k] = [0, 0, 0, 0];
             for (let i = -n; i <= n; i++)
                 for (let j = -n; j <= n; j++) {
                     if (i * i + j * j > n * n) continue;
-                    summe += P.forestStandDensity(fbm, o.x + i * schritt, o.z + j * schritt, undefined, orte);
+                    const [x, z] = [o[0] + i * schritt, o[1] + j * schritt];
+                    mit += P.forestStandDensity(fbm, x, z, undefined, orte);
+                    ohne += P.forestStandDensity(fbm, x, z, undefined, []);
+                    dichte += P.rodungDichte(orte, x, z);
                     k++;
                 }
-            lm.push(Math.log10(o.nH * R.haushalt));
-            wald.push(summe / k);
+            ld.push(Math.log10(dichte / k));
+            gerodet.push(ohne > 0 ? 1 - mit / ohne : 0);
         }
         const mw = (a) => a.reduce((s, v) => s + v, 0) / a.length;
-        const [ml, mf] = [mw(lm), mw(wald)];
+        const [ml, mg] = [mw(ld), mw(gerodet)];
         let [sxy, sxx, syy] = [0, 0, 0];
-        for (let i = 0; i < lm.length; i++) {
-            sxy += (lm[i] - ml) * (wald[i] - mf);
-            sxx += (lm[i] - ml) ** 2;
-            syy += (wald[i] - mf) ** 2;
+        for (let i = 0; i < ld.length; i++) {
+            sxy += (ld[i] - ml) * (gerodet[i] - mg);
+            sxx += (ld[i] - ml) ** 2;
+            syy += (gerodet[i] - mg) ** 2;
         }
-        const r = sxx > 0 && syy > 0 ? -sxy / Math.sqrt(sxx * syy) : 0;
+        const r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
         this._sprosse(
             "same.kopplung.aufwaerts",
             2,
             [{ wort: "r", wert: r, richtung: "≥", soll: 0.6, einheit: "zahl" }],
-            "", // die Städte um den Spieler: r gilt über jede Gruppe
+            "", // die Orte um den Spieler: r gilt über jede Gruppe
             {
-                staedte: orte.length,
-                waldMin: Math.min(...wald),
-                waldMax: Math.max(...wald),
-                menschenMax: Math.round(10 ** Math.max(...lm)),
+                orte: orte.length,
+                ringe: mitten.length,
+                gerodetMin: Math.min(...gerodet),
+                gerodetMax: Math.max(...gerodet),
+                dichteMax: Math.round(10 ** Math.max(...ld)),
                 umkreisM: R.umkreisM,
             }
         );
@@ -2010,7 +2017,7 @@ class AnazhRealm_vegetation_streu {
         this._saftmalSprosse();
         this._meerFerneSprosse();
         this._riffSprosse();
-        this._rodungSprosse(playerPos);
+        this._rodungSprosse();
         const SC = AnazhRealm.SCATTER;
         const map = this._ensureScatterRegionMap();
         const pRegX = Math.floor(playerPos.x / SC.regionM);
