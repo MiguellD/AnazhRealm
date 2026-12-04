@@ -3201,6 +3201,35 @@ async function starte() {
                 // Stamms) und leitet ab, was die Welt aus ihm erzeugt — danach EIN Takt der Werkbank ohne Wurf, und `bild` (das selbst
                 // einschwingt) zeigt die Änderung in derselben Sitzung. Ein Tausch, der bricht,
                 // nennt den Grund (das alte Buch bleibt); eine Linse, die am Wirt das alte Buch findet (`alt`), ebenso.
+                if (req.url === "/tausch" && Array.isArray(b.zug)) {
+                    // DER ZUG TAUSCHT ATOMAR (Koordinator 4.12. 18:10: der Kopf von tag berührte dirigent-takt.js UND
+                    // siedlung-bewohner.js; die Folge tauschte das erste Buch, der erste Takt lief, das zweite fehlte — „this._bewohnerOffen
+                    // is not a function“, Neu-Laden; ebenso dirigent-ankunft): alle Bücher eines Kopfs (`zug`: je { kern } oder { datei })
+                    // tauschen bei stehendem Loop (die lebende Welt tickt sonst in jedem `await` des Tauschs), DANN der erste Takt.
+                    // Band: webpack HMR — ein Update wendet alle geänderten Module eines Hashs an, bevor ein Handler läuft
+                    const t0 = Date.now();
+                    const lebt = await page.evaluate(() => (__loop(), !!window.__weltLebt));
+                    const zug = [];
+                    const name = (x) => x.kern || x.datei;
+                    try {
+                        for (const x of b.zug) {
+                            const o = await seitenTausch(x, null);
+                            if (o.fehler) return send({ kern: name(x), fehler: o.fehler, zug, ms: Date.now() - t0 });
+                            if (o.ok.neuLaden) {
+                                await lade();
+                                await loopAus();
+                                return send(Object.assign(o.ok, { kern: name(x), zug, neuGeladen: true, stehtMs: Date.now() - t0 }));
+                            }
+                            await tauschMerken(akt, x.datei ? [o.ok.datei || x.datei, ...(o.ok.mit || [])] : o.ok.dateien || []);
+                            zug.push({ kern: name(x), ms: o.ok.ms, alt: o.ok.alt || [] });
+                        }
+                        const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
+                        if (t) return send({ kern: zug.map((z) => z.kern).join(" + "), fehler: `der erste Takt nach dem Zug (${zug.length} Bücher) warf: ${t}`, zug, ms: Date.now() - t0 }); // prettier-ignore
+                        return send({ zug, takte: 1, stehtMs: Date.now() - t0 });
+                    } finally {
+                        if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
+                    }
+                }
                 if (req.url === "/tausch") {
                     const t0 = Date.now();
                     // ein Buch des Stamms (`datei`, heiss-tausch-2) tauscht durch `stammTausch`, der Faden des Gesetzes durch
@@ -4724,9 +4753,13 @@ const FOLGE_STAND_ROT = /^(DIE WELT STEHT NICHT MEHR|die Welt steht weiter nicht
 const FOLGE_STAND_TAETER = "der Stand-Akt der Folge, nicht die Landung";
 // DER STREIFEN EINES SCHRITTS (rein): ROT mit seinem Täter vorn — beim Rot des Stands der Akt (FOLGE_STAND_TAETER), sonst der jüngste
 // Täter-Kopf, der die Seite berührte, sonst die jüngste Landung —, dann die Zeile ohne ihren Kopf-Anhang; null nimmt ihn ab (eine
-// Landung an der Seite ohne Rot); undefined lässt ihn stehen (keine Landung an der Seite)
+// Landung an der Seite ohne Rot); undefined lässt ihn stehen (keine Landung an der Seite). Ein gefallener Tausch, den das Neu-Laden
+// desselben Schritts heilte (`o.tauschFiel`), ist kein Streifen (Koordinator 4.12. 18:10: „der erste Takt nach dem Tausch warf“ stand
+// 8 min nach dem Neu-Laden im Bild) — er steht im Urteil des Kopfs; bricht die neu geladene Welt, sagen es Stand und Bruch-Buch
 const folgeStreifen = (o) => {
-    if (!o.rot.length) return o.tat.length > 1 ? null : undefined;
+    const rot = o.rot.filter((x) => x !== o.tauschFiel);
+    if (!rot.length) return o.tat.length > 1 ? null : undefined;
+    o = { ...o, rot };
     const stand = o.rot.find((x) => FOLGE_STAND_ROT.test(x));
     const wer = stand ? `${FOLGE_STAND_TAETER} (Zug auf ${o.ziel.slice(0, 8)})` : ((o.taeter || [])[0] || o.landungen[0] || o.ziel.slice(0, 8)).slice(0, 90); // prettier-ignore
     return `FOLGE ROT · ${wer} · ${(stand || o.rot[0]).replace(/ · Täter-Kopf .*$/, "").slice(0, 220)}`;
@@ -4974,26 +5007,23 @@ async function folgeSchritt(lebt, von, w = {}) {
     if (plan.laden.length) {
         await rufe("/reload");
         o.tat.push(`neu geladen (${plan.laden.slice(0, 4).join(", ")}${plan.laden.length > 4 ? ` … ${plan.laden.length}` : ""})`);
-    } else
-        for (const [arg, kern] of [...plan.kerne.map((k) => [{ kern: k }, k]), ...plan.stamm.map((d) => [{ datei: d }, d])]) {
-            const t = await rufe("/tausch", arg).catch((e) => ({ fehler: String((e && e.message) || e) })); // die Tür B endet ihn laut: neu laden
-            if (t.fehler) {
-                // DAS BUCH, DAS NICHT TAUSCHT (der Faden seit Scheibe D, jedes Buch seit dem Bruch 3.12.): die Welt spielt nie das alte
-                // Buch weiter — sie lädt neu, laut beim Namen
-                o.rot.push(`Tausch ${kern}: ${t.fehler}`);
-                await rufe("/reload");
-                o.tat.push(`neu geladen (${kern} — ${faeden.includes(kern) ? "der Tausch des Fadens fiel" : "der Tausch fiel"})`);
-                break;
-            } else {
-                if (t.alt && t.alt.length) o.rot.push(`Tausch ${kern}: am Wirt hält das alte Buch — ${t.alt.join(", ")}`);
-                // ein Buch, dessen Geändertes kein Faden trägt, lädt die Seite laut neu — danach trägt sie jedes Buch neu, die Folge endet
-                if (t.neuGeladen) {
-                    o.tat.push(`neu geladen (${kern} — ${t.neuLaden}, ${t.stehtMs} ms)`);
-                    break;
-                }
-                o.tat.push(`${kern} heiß getauscht (${t.stehtMs} ms)`);
-            }
-        }
+    } else {
+        // DER KOPF TAUSCHT ALS EIN ZUG (die Werkbank `/tausch { zug }`): alle Bücher bei stehendem Loop, dann EIN erster Takt — bis
+        // hier tauschte die Folge Buch für Buch, und der Takt nach dem ersten lief gegen das alte zweite (4.12.: tag, dirigent-ankunft)
+        const zug = [...plan.kerne.map((k) => ({ kern: k })), ...plan.stamm.map((d) => ({ datei: d }))];
+        const t = await rufe("/tausch", { zug }).catch((e) => ({ fehler: String((e && e.message) || e) })); // die Tür B endet ihn laut: neu laden
+        for (const z of t.zug || []) if (z.alt && z.alt.length) o.rot.push(`Tausch ${z.kern}: am Wirt hält das alte Buch — ${z.alt.join(", ")}`);
+        const kern = t.kern || zug.map((x) => x.kern || x.datei).join(" + ");
+        if (t.fehler) {
+            // DAS BUCH, DAS NICHT TAUSCHT (der Faden seit Scheibe D, jedes Buch seit dem Bruch 3.12.): die Welt spielt nie das alte
+            // Buch weiter — sie lädt neu, laut beim Namen. Das Neu-Laden heilt den Grund: er steht im Urteil, nie als Streifen
+            o.tauschFiel = `Tausch ${kern}: ${t.fehler}`;
+            o.rot.push(o.tauschFiel);
+            await rufe("/reload");
+            o.tat.push(`neu geladen (${kern} — ${faeden.includes(kern) ? "der Tausch des Fadens fiel" : "der Tausch fiel"})`);
+        } else if (t.neuGeladen) o.tat.push(`neu geladen (${kern} — ${t.neuLaden}, ${t.stehtMs} ms)`);
+        else o.tat.push(`${t.zug.map((z) => `${z.kern}${z.ms ? ` ${z.ms} ms` : ""}`).join(" + ")} heiß getauscht${t.zug.length > 1 ? ` als EIN Zug` : ""} (${t.stehtMs} ms)`); // prettier-ignore
+    }
     // die Welt trägt jetzt den Kopf des Baums (ein Neuladen setzt ihn selbst beim Laden)
     await rufe("/weltkopf", { kopf: gitText("rev-parse", "HEAD") }).catch(() => null);
     // DIE WELT KOMMT ZUR RUHE, BEVOR SIE VERGLICHEN WIRD (3.12.: zwei rote Landungen nach dem Neuladen — fa2a0ad8 „310646 → 355975
@@ -5314,6 +5344,10 @@ async function folgeBefehl() {
             const s2 = folgeStreifen({ ...o, rot: ["Bildzeit 8 → 40 ms · Täter-Kopf 49ff06e4db wetter: x"] });
             const s3 = folgeStreifen({ ...o, tat: ["keine Datei der Seite"], rot: [] });
             if (!/^FOLGE ROT · der Stand-Akt der Folge, nicht die Landung \(Zug auf 49ff06e4\) · DIE WELT STEHT NICHT MEHR/.test(s1) || s2 !== "FOLGE ROT · 49ff06e4db wetter: x · Bildzeit 8 → 40 ms" || s3 !== undefined || folgeStreifen({ ...o, tat: ["a", "b"], rot: [] }) !== null) f.push(`folgeStreifen: ${s1} | ${s2} | ${s3}`); // prettier-ignore
+            const fiel = "Tausch stamm/dirigent-takt.js + stamm/siedlung-bewohner.js: der erste Takt nach dem Zug (2 Bücher) warf: x";
+            const s4 = folgeStreifen({ ...o, tat: ["a", "neu geladen (… der Tausch fiel)"], rot: [fiel], tauschFiel: fiel });
+            const s5 = folgeStreifen({ ...o, tat: ["a", "b"], rot: [fiel, "Bruch-Buch: y"], tauschFiel: fiel });
+            if (s4 !== null || !/Bruch-Buch: y$/.test(s5)) f.push(`folgeStreifen nach geheiltem Tausch: ${s4} | ${s5}`);
             const g = new Map();
             const w = [streifenWechsel(g, [["nerv-banner-form", "NERV ROT · form"]]), streifenWechsel(g, [["nerv-banner-form", "NERV ROT · form"]]), streifenWechsel(g, [])].map((z) => z.join("/")).join(" | "); // prettier-ignore
             if (w !== "STREIFEN nerv-banner-form: NERV ROT · form |  | STREIFEN nerv-banner-form FÄLLT") f.push(`streifenWechsel: ${w}`);
