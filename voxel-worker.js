@@ -163,6 +163,8 @@ function nachricht(e) {
             // (an derselben Stelle der Reihe: jeder Auftrag dahinter liest das neue Buch). Wirft der Text, bricht es beim Namen.
             if (msg.name && QUELLE.spaet[msg.name]) QUELLE.spaet[msg.name] = msg.url;
             if (self[msg.ns]) importScripts(msg.url);
+            // das Gesetz der neuen Tafel (die Quelle rechnet es über den neuen Text): der Stempel der Platte trägt es (`platteAuf`)
+            if (typeof msg.gesetz === "string") QUELLE.gesetz = msg.gesetz;
         } else if (msg.type === "hydro-an") {
             // DIE REGIONEN AN EINEN NEBEN-FADEN: ein Faden, der nach einer Bestellung geboren wurde, rechnete sie nicht — dieser
             // Faden reicht ihm jede, die er trägt (alle Bestellungen vor dem Port stehen hier schon), je eine Kopie per Transfer.
@@ -1427,12 +1429,15 @@ function bodenEin(msg) {
 // liegt in IndexedDB ("anazhChunkMesh"/"chunks"), der zweite Boot liest den Ring von ihr. Stempel (`state.platte.stempel`:
 // Version · Generation · Erbgut · Form) ungleich → leeren; ein Fehler → nur noch Bau (`tot`); voll (`max`) → leeren —
 // die Korrektheit hängt nie an ihr. Der Main sagt, ob sie gilt (`state.platte.an`: headless aus).
+// DER STEMPEL TRÄGT DAS GESETZ DES FADENS (`QUELLE.gesetz`, SHA-256 der Quellen, die er lädt — `_quelleFaden`): ein Buch des
+// Bodens, das neu lädt (`KERN_TAUSCH.gelaende.neuLaden`), ändert ihn; bis hier las die neue Seite die Netze des alten Texts
 const platte = { auf: null, db: null, stempel: null, tot: false, zahl: 0 };
 function platteAuf() {
     const P = state.platte;
     if (!P || !P.an || platte.tot || !self.indexedDB) return Promise.resolve(null);
-    if (platte.auf && platte.stempel === P.stempel) return platte.auf;
-    platte.stempel = P.stempel;
+    const stempel = P.stempel + "|" + ((QUELLE && QUELLE.gesetz) || "");
+    if (platte.auf && platte.stempel === stempel) return platte.auf;
+    platte.stempel = stempel;
     platte.db = null;
     platte.auf = new Promise((ok) => {
         const tot = () => {
@@ -1448,9 +1453,9 @@ function platteAuf() {
             const st = tx.objectStore("chunks");
             const g = st.get("__stamp");
             g.onsuccess = () => {
-                if (g.result !== P.stempel) {
+                if (g.result !== stempel) {
                     st.clear();
-                    st.put(P.stempel, "__stamp");
+                    st.put(stempel, "__stamp");
                     platte.zahl = 1;
                 } else st.count().onsuccess = (e) => (platte.zahl = e.target.result | 0);
             };

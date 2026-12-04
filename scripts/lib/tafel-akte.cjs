@@ -170,7 +170,9 @@ function schiebe(git, akten, o = {}) {
                 const u = git(["update-index", "--add", "--cacheinfo", "100644," + blob.stdout.trim() + "," + dir + "/" + a.datei], env);
                 if (u.status !== 0) return { fehler: "git update-index: " + zeile(u) };
             }
-            const baum = git(["write-tree"], env);
+            // (--missing-ok: der Index kommt aus `read-tree basis` — im Teil-Klon (blob:none) fehlen die Blobs des Zweigs lokal, ohne den
+            // Schalter holt write-tree sie faul nach: am GTX 36 932 Objekte, die Folge hing 30 min im Schub der ersten Tafel-Akte)
+            const baum = git(["write-tree", "--missing-ok"], env);
             if (baum.status !== 0) return { fehler: "git write-tree: " + zeile(baum) };
             const nachricht = o.nachricht || "tafel: " + neu.map((a) => a.id).join(" · ");
             const c = git(["commit-tree", baum.stdout.trim(), "-p", basis, "-m", nachricht]);
