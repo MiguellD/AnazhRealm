@@ -1,0 +1,39 @@
+{
+ "leiter": "mensch.netz.gestalt",
+ "sprosse": 1,
+ "sha": "5d5fd7459e65b4feb9eafe5837bd0986cdf964ac",
+ "datum": "2026-12-04T01:23:57.765Z",
+ "soll": "Gefälle p95 ≤ 9,5 % über 8 Saaten UND jede Klasse ohne Wand oder Klemmen befahren",
+ "station": "karte2.mensch.netz.gestalt#1",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "S1 ROT an Wand-Stellen im Fahrkorridor 275 verfehlt ≤ 0 — Täter: Wand im Korridor: ortsdurchfahrt 120 (marktstand_dorf bei 847.3,446.6 (3,1)); wohnstrasse 66 (marktstand_dorf bei 835.5,458.5 (3,1)); gasse 89 (bruecke_jochfeld bei 638.5,-3649.5 (2,-14)) · Gefälle p95 % (die steilste Saat) 9 (Soll ≤ 9.5) · Wegeklassen 4 (Soll ≥ 4) · Wand-Stellen im Fahrkorridor 275 (Soll ≤ 0) · Netz der Saaten km 16.63 (Soll ≥ 10) · Umfang 25 (Soll ≥ 8 Saaten (Orte mit stehendem Plan)) · Saaten start 9 %, d:7@836,438 9 %, 2,-3 9 %, 4,-3 5.6 %, 1,-2 5.6 %, 3,-2 5.6 %, 5,-2 9 %, 2,-1 5.6 %, 4,-1 5.6 %, 6,-1 8.6 %, 6,0 9 %, 7,1 9 %, -1,2 5.6 %, 0,2 5.6 %, 6,2 5.6 %, 1,3 5.6 %, 5,3 5.6 %, 7,3 8 %, 0,4 9 %, 2,4 5.6 %, 4,4 5.6 %, 6,4 5.6 %, 1,5 5.6 %, 3,5 9 %, 5,5 5.6 % · Saaten des Geset · [linse-gpu] nvidia/pascal",
+    "urteil": "ROT"
+   },
+   "preis": null,
+   "ohnePreis": "stehende Welt: der Preis ist eine Eigenschaft des Kopfs — er fährt in frischer Sitzung"
+  }
+ ],
+ "welt": {
+  "zeile": "stehende Welt (solo), Port 4851, Kopf 5d5fd745, Gerät gtx",
+  "stehend": true,
+  "solo": true,
+  "port": 4851,
+  "seite": 4347,
+  "kopf": "5d5fd7459e65b4feb9eafe5837bd0986cdf964ac",
+  "geraet": "gtx",
+  "baum": "D:\\omen\\wt\\offen",
+  "sauber": true,
+  "ort": "stadt-voll",
+  "ortM": 15.7,
+  "spieler": [
+   844,
+   451.8
+  ],
+  "tausch": "kein ungebuchter Tausch",
+  "adapter": "nvidia/pascal",
+  "s": 3.5
+ }
+}
