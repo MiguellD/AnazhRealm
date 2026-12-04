@@ -251,5 +251,11 @@
         "tex:DFG_LUT": null,
         "tex:atmo-bestrahlung": null,
         "buf:bild": null
+    },
+    "neuerOrt": {
+        "seit": "2026-12-04",
+        "von": "Zelle −4,−4",
+        "nach": "Zelle −5,−3",
+        "grund": "DICHTE-Schnitt fe50b3c7"
     }
 }
