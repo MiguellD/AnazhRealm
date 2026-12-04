@@ -5472,6 +5472,12 @@
         return o;
     }
     var _stufenAt = { sturm: 0, regen: 0, nebel: 0 };
+    // DER STURM DES KLIMAS: der Anteil der Zeit, in der die Front am Ort über der Sturm-Stufe steht (die Verteilung der Front,
+    // `frontVerteilung`; mit dem Δ des Orts `ort`). Leser: das Riff (`riffReihe`: der Nenner des Sturms eines Jahrs).
+    function wetterSturmKlima(ort) {
+        var st = WIND_FELD.front.stufen.sturm + (ort ? wetterVersatz(ort).sturm : 0);
+        return frontAnteil(frontVerteilung(), st);
+    }
     var _wetterVersatzJe = new WeakMap();
     function wetterVersatz(ort) {
         var vs = _wetterVersatzJe.get(ort);
@@ -8376,17 +8382,29 @@
     // (das Gesetz trägt 27 → 30,5 %, Verhältnis 0,85). DER ORT: Riffe wachsen zwischen 30° N und 30° S (`breiteMaxGrad`;
     // Kleypas, McManus & Meñez 1999: die See des kältesten Monats ≥ 18 °C). DAS FELD: die Deckung lebender Hartkorallen im langen
     // Mittel des Great Barrier Reef 25,2 % (`feldDeckung`; AIMS LTMP 2024/25, Mittel der Regionen Nord 26,6 · Mitte 19,8 · Süd
-    // 29,3 %). Leser: `riffReihe` (die Welt: das Riff ihres Planeten, stamm/vegetation-streu.js `_riffSprosse`).
+    // 29,3 %). DIE ZWEI ANDEREN VERLUSTE (De'ath, Fabricius, Sweatman & Puotinen 2012, PNAS 109:17995, Tab. 1, 214 Riffe 1985–2012,
+    // je bei 20 % Deckung): die Wirbelstürme nehmen 1,62 % Deckung je Jahr (48 % des Verlusts), die Dornenkronen 1,42 % (42 %), die
+    // Bleiche 0,34 % (10 %). DER STURM (`sturm.todJahr`): ein Jahr mit dem Sturm-Anteil des Klimas der Welt nimmt 1,62/20 = 8,1 %
+    // der Deckung, ein Jahr mit mehr Sturm-Zeit mehr (der Verlust folgt dem Anteil der Sturm-Worte des Jahrs gegen das Klima,
+    // `wetterSturmKlima` — das Wetter ist die EINE Quelle). DIE DORNENKRONE (`dornen`): ein Ausbruch alle `periodeJahre` 15 Jahre
+    // (De'ath 2012 nach Fabricius et al. 2010: heute ≈ 1 Ausbruch in 15 Jahren, vor dem Eintrag der Äcker 50–80), `todJahr` 27,4 % der
+    // Deckung je Jahr im Ausbruch (5,48 % bei 20 % Deckung, 1 Stern je 200 m Schlepp), `dauerJahre` 4 (das Mittel 1,42 ÷ 5,48 ×
+    // 15 a = 3,9 a im Ausbruch), die Phase je Riff aus seiner Saat. DIE ERHOLUNG (`wuchs`): netto 2,85 % je Jahr bei 20 % Deckung ohne
+    // die drei Verluste (De'ath 2012) — `wuchs` · 0,2 · (1 − 0,2/`traegt`) + `larven` · (1 − 0,2/`traegt`) = 0,0285; Gegenprobe
+    // Gilmour 2013 (Scott Reef, ein abgelegenes Riff: 9 → 44 % in 12 Jahren). Leser: `riffReihe` (die Welt: das Riff ihres
+    // Planeten, stamm/vegetation-streu.js `_riffSprosse`).
     var RIFF_GESETZ = Object.freeze({
         hotspotK: 1,
         fensterWochen: 12,
         bleiche: Object.freeze([4, 8]),
         tod: Object.freeze([4, 20]),
-        wuchs: 0.279,
+        wuchs: 0.2275,
         traegt: 0.5,
         larven: 0.002,
         breiteMaxGrad: 30,
         feldDeckung: 0.252,
+        sturm: Object.freeze({ todJahr: 0.081 }),
+        dornen: Object.freeze({ periodeJahre: 15, dauerJahre: 4, todJahr: 0.274 }),
     });
     // die Grad-Wochen je Woche (Float64Array) aus den HotSpots je Woche (K über MMM): die Summe der HotSpots ≥ `hotspotK` im
     // Fenster der letzten `fensterWochen` Wochen (die Woche selbst eingeschlossen)
@@ -8405,34 +8423,55 @@
         }
         return dhw;
     }
-    // EIN JAHR DES RIFFS: die Deckung `deckung` (0 … `traegt`) zu Beginn, `dhw` die höchsten Grad-Wochen des Jahrs → { deckung (am
-    // Ende des Jahrs), bleiche (Anteil der Kolonien, die im Jahr bleichten), tod (Anteil der Deckung, der starb) }
-    function riffJahr(deckung, dhw, aus) {
+    // EIN JAHR DES RIFFS: die Deckung `deckung` (0 … `traegt`) zu Beginn, `dhw` die höchsten Grad-Wochen des Jahrs, `verlust` der Anteil
+    // der Deckung, den Sturm und Dornenkrone im Jahr nehmen (0 … 1, `riffReihe`) → { deckung (am Ende des Jahrs), bleiche (Anteil
+    // der Kolonien, die im Jahr bleichten), tod (Anteil der Deckung, der an der Wärme starb) }
+    function riffJahr(deckung, dhw, aus, verlust) {
         var R = RIFF_GESETZ;
         if (!(deckung >= 0 && deckung <= R.traegt))
             throw new Error("riffJahr: die Deckung " + deckung + " liegt nicht in 0 … " + R.traegt);
         if (!(dhw >= 0)) throw new Error("riffJahr: die Grad-Wochen " + dhw + " sind keine Zahl ≥ 0");
+        if (!(verlust >= 0 && verlust <= 1))
+            throw new Error("riffJahr: der Verlust " + verlust + " liegt nicht in 0 … 1");
         var o = aus || {},
             b = lageGlatt(R.bleiche[0], R.bleiche[1], dhw),
             tod = Math.min(1, Math.max(0, (dhw - R.tod[0]) / (R.tod[1] - R.tod[0]))),
             c = deckung * (1 - tod),
             frei = 1 - c / R.traegt;
-        o.deckung = Math.min(R.traegt, c + R.wuchs * c * frei + R.larven * frei);
+        // die Wärme tötet als Ereignis (die Erholung wächst aus den Überlebenden); Sturm und Dornenkrone sind Raten des Jahrs an
+        // derselben Deckung wie der Wuchs (De'ath 2012: Änderung = Wuchs − Verluste, beide bei der Deckung des Jahrs)
+        o.deckung = Math.min(R.traegt, Math.max(0, c + R.wuchs * c * frei + R.larven * frei - verlust * c));
         o.bleiche = b;
         o.tod = tod;
         return o;
     }
     // DIE DECKUNG ÜBER DIE JAHRE: `jahre` Jahre des Riffs ab der Deckung `deckung`; `hotspotsVon(j)` → die HotSpots der 52 Wochen
     // des Jahrs j (planet-core `planetMeerWaerme(…).hotspotsK`) — die Grad-Wochen laufen über die Jahres-Grenze (das Fenster trägt die letzten
-    // Wochen des Vorjahrs). → { deckung: Float64Array (am Ende je Jahr), dhw: Float64Array (die höchsten Grad-Wochen je Jahr) }
-    function riffReihe(hotspotsVon, jahre, deckung) {
+    // Wochen des Vorjahrs). `sturmVon(j)` → der Anteil der Sturm-Zeit des Jahrs j gegen den des Klimas (1 = ein Jahr wie das Klima;
+    // der Wirt zählt die Sturm-Worte seines Wetters am Riff, `wetterSturmKlima` ist der Nenner); `saat` die Saat des Riffs (die Phase
+    // der Dornenkrone). → { deckung: Float64Array (am Ende je Jahr), dhw: Float64Array (die höchsten Grad-Wochen je Jahr), verlust:
+    // Float64Array (Sturm und Dornenkrone je Jahr), dornen: Uint8Array (1 im Ausbruch) }
+    function riffReihe(hotspotsVon, jahre, deckung, sturmVon, saat) {
+        if (typeof sturmVon !== "function") throw new Error("riffReihe: das Wetter des Riffs fehlt (sturmVon)");
+        if (typeof saat !== "string" || !saat) throw new Error("riffReihe: die Saat des Riffs fehlt");
         var R = RIFF_GESETZ,
+            D = R.dornen,
             fw = R.fensterWochen - 1,
-            out = { deckung: new Float64Array(jahre), dhw: new Float64Array(jahre) },
+            phase = saatFnv(saat + "-dornen") % D.periodeJahre,
+            out = {
+                deckung: new Float64Array(jahre),
+                dhw: new Float64Array(jahre),
+                verlust: new Float64Array(jahre),
+                dornen: new Uint8Array(jahre),
+            },
             o = {},
             vor = null,
             c = deckung;
         for (var j = 0; j < jahre; j++) {
+            var sq = sturmVon(j);
+            if (!(sq >= 0)) throw new Error("riffReihe: der Sturm des Jahrs " + j + " ist keine Zahl ≥ 0 (" + sq + ")");
+            var dorn = (j + phase) % D.periodeJahre < D.dauerJahre ? 1 : 0,
+                verlust = 1 - (1 - Math.min(1, R.sturm.todJahr * sq)) * (1 - dorn * D.todJahr);
             var h = hotspotsVon(j);
             if (!h || h.length !== 52) throw new Error("riffReihe: das Jahr " + j + " trägt keine 52 HotSpots");
             var reihe = new Float64Array(fw + 52);
@@ -8441,9 +8480,11 @@
             var g = riffGradWochen(reihe),
                 m = 0;
             for (var w = fw; w < g.length; w++) if (g[w] > m) m = g[w];
-            c = riffJahr(c, m, o).deckung;
+            c = riffJahr(c, m, o, verlust).deckung;
             out.deckung[j] = c;
             out.dhw[j] = m;
+            out.verlust[j] = verlust;
+            out.dornen[j] = dorn;
             vor = h;
         }
         return out;
@@ -8903,7 +8944,8 @@
         windGrund: windGrund, // wetter.K1 — die Grundrichtung, mit der die Fronten ziehen
         wetterAt: wetterAt, // wetter.K1 — DAS Wetter am Ort (Saat, Ort, Zeit, Δ des Orts, Jahr) → Zeile von WX_GESETZ
         MEER_FERNE: MEER_FERNE, // planet.wetter.extreme#4 — die Fernwirkung des Meers auf den Regen (Walker-Welle, Quote je K)
-        wetterMeerIndexK: meerIndexK, // der Index des Beckens der Woche, den `wetterAt` liest (planet-core `planetMeerWaerme`)
+        wetterMeerIndexK: meerIndexK,
+        wetterSturmKlima: wetterSturmKlima, // der Anteil der Sturm-Zeit im Klima des Orts (Leser: das Riff) // der Index des Beckens der Woche, den `wetterAt` liest (planet-core `planetMeerWaerme`)
         WETTER_LAGE: WETTER_LAGE, // planet.wetter.lagen#2 — der Durchzug: Phase, Front-Stärke, Druck, Drehung
         lageWaerme: lageWaerme, // planet.wetter.extreme#2 — die Wärme der Luftmasse des Blocks (K) an Ort und Uhr
         WETTER_ORT: WETTER_ORT, // wetter-am-ort — das Maß des Felds am Ort (Kante, Eingriff, Lee, Relief, Profil, Mäander)
