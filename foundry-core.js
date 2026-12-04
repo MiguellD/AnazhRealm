@@ -469,6 +469,7 @@ const PORTAL_RENDER_CONFIG = {
             reed: [0, 1],
             brush: [0, 1],
             deadwood: [0, 1],
+            coral: [0, 1],
         },
         // DAS BUDGET je Art × Stufe (Studio-Vertrag B2c, 04.10.): was eine GELIEFERTE Stufe kosten darf, als
         // DATEN neben ihrer Stufen-Wahrheit — fuer JEDE deklarierte Stufe JEDER Art eine Zeile:
@@ -646,6 +647,13 @@ const PORTAL_RENDER_CONFIG = {
                 1: { tris: 640, draws: 1, schatten: false },
                 fernform: "boden",
             },
+            // die Koralle (Riff im Bild): L0 die Äste als fünfseitige Röhren bzw. die Kuppel 18 × 8, L1 dreiseitig über jeden
+            // zweiten Knoten bzw. 8 × 3 — sie steht (kein Wiegen) und lebt nur unter Wasser
+            coral: {
+                0: { tris: 2600, draws: 1, schatten: false },
+                1: { tris: 600, draws: 1, schatten: false },
+                fernform: "boden",
+            },
             // DIE GESTALTEN je Art (04.10.): wie viele verschiedene Individuen (Samen) eine Art in der Welt traegt —
             // die Zahlen, mit denen der Studio-Wald pflanzt (buildForest liest sie, Welt-Varianten-Wahl ebenso);
             // jede Gestalt ist ein Satz Koerper L0/L1 + EINE Karte. '*' = jede Art ohne eigene Zeile. Eine
@@ -677,6 +685,8 @@ const PORTAL_RENDER_CONFIG = {
                 farn: 2,
                 schilf: 2,
                 gestruepp: 1,
+                koralle_ast: 2,
+                koralle_kuppel: 2,
                 totstamm: 1,
                 stumpf: 1,
                 blume: 2,
@@ -733,6 +743,8 @@ const PORTAL_RENDER_CONFIG = {
             farn: 1,
             schilf: 1,
             gestruepp: 1,
+            koralle_ast: 1,
+            koralle_kuppel: 1,
             totstamm: 1,
             stumpf: 1,
         },
@@ -808,6 +820,39 @@ const PORTAL_RENDER_CONFIG = {
                 skala: [0.85, 1.15],
                 hang: 0.7,
                 licht: [-1, -0.5, 0.5, 0.85],
+            },
+            // DIE KORALLE (karte2.leben.wasser.rhythmen#4 im Bild): die Riff-Bildner leben untergetaucht (`wasser`), wo das Riff
+            // des Planeten steht (`riff`: die Deckung des Riffs der Welt gegen das volle Riff, phyto RIFF_GESETZ — außerhalb des
+            // Riff-Gürtels 0) und das Licht am Bett trägt (`bettLicht`: der Anteil des Lichts der Oberfläche am Grund, e^(−Kd·z)
+            // aus der Optik des Wassers am Ort). DIE GRENZE DES LICHTS: Riffe wachsen, solange der Grund ≥ 250 µE m⁻² s⁻¹ PAR
+            // erhält (Kleypas 1997, Paleoceanography 12:533, `Imin`) — gegen ≈ 2 000 µE am Mittag der Oberfläche ein Anteil von
+            // 0,125; die verzweigte Acropora steht im hellen Flachen (Anteil ≥ 0,25), die massive Kuppel (Porites) bis an die Grenze.
+            // Nie trockenfallend: ufer bis −0,4 m. DIE DICHTE: das volle Riff (`riff` 1, RIFF_GESETZ.traegt 0,5 Deckung) deckt den
+            // Grund zur Hälfte, ⅗ Acropora · ⅖ Porites, je Kolonie ihre Grundfläche (⌀ ≈ 1,1 m: 0,95 m², ⌀ ≈ 1,3 m: 1,3 m²) —
+            // 32 und 15 je 100 m².
+            koralle_ast: {
+                ring: "nah",
+                dichte: 32,
+                skala: [0.7, 1.5],
+                hang: 1.2,
+                weite: 16,
+                ufer: [-400, -300, -0.8, -0.4],
+                wasser: true,
+                riff: true,
+                bettLicht: [0.18, 0.3, 2, 3],
+                labor: false,
+            },
+            koralle_kuppel: {
+                ring: "nah",
+                dichte: 15,
+                skala: [0.6, 1.6],
+                hang: 1.2,
+                weite: 16,
+                ufer: [-400, -300, -0.8, -0.4],
+                wasser: true,
+                riff: true,
+                bettLicht: [0.09, 0.15, 2, 3],
+                labor: false,
             },
             geroell: {
                 ring: "nah",
@@ -4193,8 +4238,113 @@ function emitTotholz(P) {
     return { height: r * 2 };
 }
 
+// DIE KORALLE (Riff im Bild): die ACROPORA wächst aus ihren Spitzen — je Knoten (`glied`) neigt sich die Spitze zum Licht
+// (nach oben) und teilt sich mit der Chance `teilung`, aber nur, wenn die neue Spitze von jeder anderen `abstand` hält (der
+// Raum der Polypen: die Äste wachsen nie ineinander — das Gesetz des Raums im akkretiven Wuchs, Kaandorp 1994); sie wächst, bis
+// der Ast den Radius der Kolonie erreicht. Die Spitze ist hell (die jungen Axial-Koralliten), der Stamm braun. Die PORITES ist
+// eine gewölbte Kuppel mit `buckel` Wölbungen. Alle Würfe vor der Tessellierung (L0 und L1 sind dieselbe Kolonie); sie wiegt nie.
+function emitKoralle(P) {
+    const S = __bandSammler();
+    const L0 = __lod === 0;
+    const braun = vegFarbe(P.farbe),
+        hell = vegFarbe(P.spitze);
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.4 });
+    if (P.form === "kuppel") {
+        const R = P.radius,
+            H = P.hoehe * R,
+            B = [];
+        for (let k = 0; k < P.buckel; k++) {
+            const a = rnd() * 6.2831853,
+                t = rrange(0.15, 1.2);
+            B.push([Math.cos(a) * Math.sin(t), Math.cos(t), Math.sin(a) * Math.sin(t), rrange(0.08, 0.18)]);
+        }
+        const fl = [];
+        for (let k = 0; k < 64; k++) fl.push(rrange(-1, 1));
+        const K = L0 ? 18 : 8,
+            N = L0 ? 8 : 3,
+            reihen = [];
+        for (let i = 0; i <= N; i++) {
+            const t = (i / N) * 1.5707963,
+                pts = [];
+            let col = null;
+            for (let j = 0; j <= K; j++) {
+                const a = ((j % K) / K) * 6.2831853,
+                    n = [Math.cos(a) * Math.cos(t), Math.sin(t), Math.sin(a) * Math.cos(t)];
+                let w = 1;
+                for (const b of B) w += b[3] * Math.max(0, n[0] * b[0] + n[1] * b[1] + n[2] * b[2]) ** 3;
+                if (i === N) w = 1 + B.reduce((s, b) => s + b[3] * Math.max(0, b[1]) ** 3, 0);
+                pts.push([n[0] * R * w, n[1] * H * w - 0.04 * R, n[2] * R * w]);
+                if (i === N) break;
+            }
+            col = braun.clone().lerp(hell, 0.25 + 0.5 * (i / N) + 0.08 * fl[i % 64]);
+            reihen.push({ pts, col, v: i / N, sway: 0 });
+        }
+        __band(S, reihen, [0, 0, 0], 1);
+        __bandAdd(S, mat);
+        return { height: H };
+    }
+    // DIE ACROPORA: Spitzen wachsen Knoten um Knoten; jede trägt ihre Polylinie
+    const R = P.radius,
+        Hmax = P.hoehe * R,
+        aeste = [],
+        aktiv = [];
+    for (let k = 0; k < P.aeste; k++) {
+        const a = (k / P.aeste) * 6.2831853 + rrange(-0.3, 0.3),
+            t = rrange(0.45, 0.95);
+        const ast = { pts: [[0, 0, 0]], d: [Math.cos(a) * Math.sin(t), Math.cos(t), Math.sin(a) * Math.sin(t)], tiefe: 0 };
+        aeste.push(ast);
+        aktiv.push(ast);
+    }
+    const spitze = (ast) => ast.pts[ast.pts.length - 1];
+    for (let schritt = 0; schritt < 80 && aktiv.length; schritt++) {
+        for (let q = aktiv.length - 1; q >= 0; q--) {
+            const ast = aktiv[q],
+                p = spitze(ast);
+            ast.d = vnorm(vadd(ast.d, [rrange(-0.12, 0.12), 0.1, rrange(-0.12, 0.12)]));
+            const n = vadd(p, vscl(ast.d, P.glied));
+            if (Math.hypot(n[0], n[2]) > R || n[1] > Hmax) {
+                aktiv.splice(q, 1);
+                continue;
+            }
+            ast.pts.push(n);
+            if (rnd() < P.teilung) {
+                const achse = perp(ast.d),
+                    dd = vnorm(vrot(ast.d, vrot(achse, ast.d, rnd() * 6.2831853), rrange(0.4, 0.7))),
+                    np = vadd(n, vscl(dd, P.glied));
+                let frei = true;
+                for (const o of aeste) {
+                    const s = spitze(o);
+                    if (o !== ast && Math.hypot(s[0] - np[0], s[1] - np[1], s[2] - np[2]) < P.abstand) frei = false;
+                }
+                if (frei) {
+                    const kind = { pts: [n, np], d: dd, tiefe: ast.tiefe + 1 };
+                    aeste.push(kind);
+                    aktiv.push(kind);
+                }
+            }
+        }
+    }
+    // die Röhren: L0 fünfseitig über jeden Knoten, L1 dreiseitig über jeden zweiten; der Ast verjüngt sich zur Spitze nie unter astR
+    for (const ast of aeste) {
+        const pts = L0 ? ast.pts : ast.pts.filter((_, i) => i % 2 === 0 || i === ast.pts.length - 1);
+        if (pts.length < 2) continue;
+        const r0 = P.astR * (1.6 - Math.min(0.5, 0.1 * ast.tiefe));
+        __rohr(
+            S,
+            pts,
+            L0 ? 5 : 3,
+            (f) => lerp(r0, P.astR, f),
+            (f) => braun.clone().lerp(hell, clamp((f - 0.7) / 0.3, 0, 1)),
+            () => 0,
+            1
+        );
+    }
+    __bandAdd(S, mat);
+    return { height: Hmax };
+}
+
 // DIE GESTALT-TAFEL DES WALDBODENS: kind → Emitter. buildInstance UND das Labor (`build`) lesen dieselbe Tafel.
-const WALDBODEN_EMIT = { fern: emitFern, reed: emitSchilf, brush: emitGestruepp, deadwood: emitTotholz };
+const WALDBODEN_EMIT = { fern: emitFern, reed: emitSchilf, brush: emitGestruepp, deadwood: emitTotholz, coral: emitKoralle };
 
 // Das Totholz eines stehenden Baums (P.tot): die Krone ist gebrochen (der Stamm endet in der Bruch-Höhe in einem
 // Splitterkranz), das Feinreisig ist abgefallen, kein Laub. Läuft NACH dem Wuchs — das Skelett und der rnd()-Strom
@@ -5077,6 +5227,20 @@ const PRESETS = {
         s: { api: 0.5, delta: 2.3, slim: 0.5, trop: 0.3, leaf: 0.5 },
         fx: { form: "liegend", barkA: 0x3c3226, barkB: 0x5c5244 },
     },
+    // DIE KORALLEN (Riff im Bild): die verzweigte Acropora — braun von den Zooxanthellen, die wachsenden Spitzen hell (die
+    // Axial-Koralliten tragen noch keine Algen) — und die massive Kuppel der Porites (gelbbraun)
+    koralle_ast: {
+        kind: "coral",
+        panel: "plant",
+        s: { api: 0.55, delta: 2.3, slim: 0.5, trop: 0.4, leaf: 0.5 },
+        fx: { form: "ast", farbe: 0x7a5a3c, spitze: 0xd8cbbd },
+    },
+    koralle_kuppel: {
+        kind: "coral",
+        panel: "plant",
+        s: { api: 0.5, delta: 2.3, slim: 0.5, trop: 0.4, leaf: 0.5 },
+        fx: { form: "kuppel", farbe: 0x9a7a4c, spitze: 0xb89a68 },
+    },
     stumpf: {
         kind: "deadwood",
         panel: "plant",
@@ -5277,6 +5441,28 @@ function deriveParamsWaldboden(pre, d, IR, J, O) {
             leafCol: fx.leafCol,
             windGain: 0.6,
         };
+    // DIE KORALLE: die Kolonie wächst aus ihren Spitzen — die Acropora (fx.form "ast") verlängert ihre Äste ≈ 10 cm im Jahr, die
+    // Porites (fx.form "kuppel") ≈ 1 cm (Pratchett et al. 2015, Oceanogr. Mar. Biol. 53:215: die verzweigten Acroporiden am
+    // schnellsten, die massiven am langsamsten); ihr Alter aus dem Individuum, ihr Maß (⌀ ≈ 2 × Alter × Wuchs bzw. Wuchs der Kuppel)
+    if (pre.kind === "coral") {
+        const ast = fx.form !== "kuppel";
+        const alter = lerp(4, 7, d.slim) * J(0.2); // Jahre
+        return {
+            kind: "coral",
+            form: ast ? "ast" : "kuppel",
+            radius: ast ? 0.1 * alter : lerp(0.45, 0.75, d.slim) * J(0.15), // m: die Äste reichen Wuchs × Alter
+            hoehe: ast ? lerp(0.45, 0.7, d.api) : lerp(0.5, 0.75, d.api), // Höhe ÷ Radius
+            astR: 0.009 * J(0.15), // Ast-Radius an der Spitze (m): Acropora-Äste ≈ 1,5–2 cm stark
+            glied: 0.05, // ein Knoten je 5 cm Ast
+            abstand: 0.055, // die Spitzen halten Abstand (der Raum der Polypen: kein Ast wächst in den Nachbarn)
+            teilung: lerp(0.28, 0.42, d.leaf), // die Chance einer Spitze, sich je Knoten zu teilen
+            aeste: Math.max(4, Math.round(lerp(5, 9, d.leaf) * J(0.2))),
+            buckel: 3 + Math.floor(IR() * 4), // die Wölbungen der Kuppel
+            farbe: fx.farbe,
+            spitze: fx.spitze,
+            windGain: 0,
+        };
+    }
     // deadwood: liegender Stamm oder Stumpf (fx.form), Zersetzung aus trop (Feuchte-Zeiger) + Individuum
     return {
         kind: "deadwood",
@@ -5471,6 +5657,7 @@ var STAMMBAUM = {
         reed: "Schilf",
         brush: "Gestrüpp",
         deadwood: "Stämme und Stümpfe",
+        coral: "Korallen",
     },
 };
 

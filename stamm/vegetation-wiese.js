@@ -1831,6 +1831,10 @@ class AnazhRealm_vegetation_wiese {
         };
         const licht = this._bodenLichtFeld(tx * K, tz * K, (tx + 1) * K, (tz + 1) * K);
         const [WO, FV] = [this._gelaende().ort.wuchs, AnazhRealm.FEUCHTE];
+        // DAS RIFF (die Korallen, Boden-Zeilen mit `wasser`): die Deckung des Riffs der Welt (`_riffDeckung`, außerhalb des Gürtels 0)
+        // und das Licht am Grund — gefragt nur, wenn eine Art untergetaucht lebt und die Zelle unter Wasser liegt
+        const taucht = arten.some((A) => A.zeile.wasser);
+        const riff = taucht ? this._riffDeckung() || 0 : 0;
         for (let gj = tz * n; gj < tz * n + n; gj++) {
             for (let gi = tx * n; gi < tx * n + n; gi++) {
                 const x = (gi + 0.5) * Z;
@@ -1855,7 +1859,15 @@ class AnazhRealm_vegetation_wiese {
                     fels: feld ? feld.dichte : null,
                     hang: this._slopeAt(x, z, boden),
                     leben: this._lebenStufe(x, z), // das Leben-Overlay am Ort in Stufen (feld.K5: die Pflege lässt blühen)
+                    riff,
+                    bettLicht: null,
                 };
+                // DAS LICHT AM GRUND (die Koralle): der Anteil des Lichts der Oberfläche in der Tiefe −ufer, e^(−Kd·z) mit der Dämpfung des
+                // Wassers am Ort (`_wasserMedium`: die Optik des EINEN Plankton-Gesetzes, der grüne Kanal trägt das PAR)
+                if (taucht && riff > 0 && u.ufer < 0) {
+                    const M = this._wasserMedium(x, z);
+                    if (M && M.kd) u.bettLicht = Math.exp(-M.kd[1] * -u.ufer);
+                }
                 // DER WUCHS DES ORTS (Reise, Welle 3: die Tafel `ortGesetz(teil).wuchs`, die Heimat 1) je Stoff der Art [Kraut,
                 // Holz, Stein]: das Kraut trägt die Krautschicht des Orts — wo der Regen sie nicht trägt, hält die Feuchte des
                 // Bodens sie am Wasser (die Oase, dieselbe Kurve wie der kahle Grund in `_bodenFarbeAt`); das Totholz liegt, wo
@@ -1894,7 +1906,13 @@ class AnazhRealm_vegetation_wiese {
                         if (py === null) continue;
                         // die Uferart steht im Band ÜBER dem Spiegel bis an die Linie (Marge 0), jede andere 0,1 m darüber — unter Wasser
                         // keine (omen-b 4.12., der Bach ist Gras: die Uferart war vom Nass-Urteil ausgenommen und blühte im Bett)
-                        if (this._nassAt(px, pz, A.zeile.ufer ? 0 : 0.1, py)) continue;
+                        // die Koralle (`wasser`) lebt nur untergetaucht — umgekehrt
+                        if (
+                            A.zeile.wasser
+                                ? !this._nassAt(px, pz, 0, py)
+                                : this._nassAt(px, pz, A.zeile.ufer ? 0 : 0.1, py)
+                        )
+                            continue;
                         // auf der Decke der Lava steht nichts (stoffe.K3-2, dieselben Bytes wie Boden und Nah-Wiese, `_lavaDeckeAt`):
                         // ihr Rand dünnt über die Ordnung der Pflanze, wie die Asche die Kräuter
                         if (this._lavaDeckeAt(px, pz) > ordnung) continue;

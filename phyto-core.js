@@ -7432,6 +7432,13 @@
             w *= bodenBand(u.licht - fl, zeile.licht);
         }
         if (zeile.feucht && da(u.feucht)) w *= bodenBand(u.feucht, zeile.feucht);
+        // DAS RIFF (die Koralle, foundry-core boden koralle_*): `riff` trägt die Deckung des Riffs der Welt gegen das volle Riff
+        // (u.riff 0..1, 0 außerhalb des Riff-Gürtels), `bettLicht` den Anteil des Lichts der Oberfläche am Grund (u.bettLicht)
+        if (zeile.riff) w *= da(u.riff) ? Math.max(0, Math.min(1, u.riff)) : 0;
+        if (zeile.bettLicht) {
+            if (!da(u.bettLicht)) return 0;
+            w *= bodenBand(u.bettLicht, zeile.bettLicht);
+        }
         // DAS LEBEN AM ORT (feld.K5): `leben` ist der Gewinn je Einheit des Leben-Overlays `u.leben` (die Schreib-Seite des
         // Felds über dem Substrat: die Pflege hebt, der Fraß senkt) — w · max(0, 1 + leben · u.leben); ohne Overlay (0) und
         // ohne Leser (das Labor) wirkt es neutral.

@@ -1959,6 +1959,16 @@ class AnazhRealm_vegetation_streu {
             }
         );
     }
+    // DIE DECKUNG DES RIFFS DER WELT gegen das volle Riff (`RIFF_GESETZ.traegt`): liegt die Welt im Riff-Gürtel und steht die Reihe
+    // (`_riffSprosse`), `mittel` ÷ traegt — sonst null (kein Riff gerechnet). Leser: die Fische am Riff (`_fischNetzAt`) und die
+    // Korallen der Nah-Streu (`_nahStreuKachel`, u.riff).
+    _riffDeckung() {
+        const R = this._riff;
+        const RG = R && globalThis.__phytoCore.RIFF_GESETZ;
+        return RG && R.ort && Math.abs(R.ort.breite) <= RG.breiteMaxGrad && Number.isFinite(R.mittel)
+            ? R.mittel / RG.traegt
+            : null;
+    }
     // DIE RODUNG JE EINWOHNER (karte2.same.kopplung.aufwaerts#2, „Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥
     // 0,6)“): um jeden Ort der Welt (`_ortRaender`, die EINE Liste, die der Wald liest — Dörfer wie Städte; die `ringe` größten)
     // der gerodete Anteil des NUTZBAREN Lands im Umkreis (Kaplan 2009 S. 3020: DF; `RODUNG_GESETZ.umkreisM`, Raster 1 km): der

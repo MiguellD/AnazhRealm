@@ -828,13 +828,7 @@ class AnazhRealm_kreatur_fauna {
             saeule > 0.05 ? saeule : 0,
             Math.abs(this.state.gravity)
         );
-        const R = art === "meer" ? this._riff : null;
-        const RG = R && globalThis.__phytoCore.RIFF_GESETZ;
-        const riff =
-            RG && R.ort && Math.abs(R.ort.breite) <= RG.breiteMaxGrad && Number.isFinite(R.mittel)
-                ? R.mittel / RG.traegt
-                : null;
-        return FG.netz(pp, FG.F, riff);
+        return FG.netz(pp, FG.F, art === "meer" ? this._riffDeckung() : null);
     }
     // DIE TIEFE DES FISCHS (FISCH_GESETZ.tiefe der Säule über dem Bett — er folgt dem Pegel): die Mitte des Leibs höchstens
     // eine Leib-Höhe unter dem Spiegel (der Rücken bricht nie durch, auch am flachen Ufer-Kolk), nie tiefer als ein halber
