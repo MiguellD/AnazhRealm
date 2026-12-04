@@ -1,0 +1,51 @@
+{
+ "leiter": "planet.wetter.extreme",
+ "sprosse": 4,
+ "sha": "58bb74868b40cdd72e8ea8373f2f44c4df2032e5",
+ "gelandet": false,
+ "datum": "2026-12-04T16:50:26.358Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "400,20",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "index_regen_entfernt_r": 0.33
+  },
+  "soll": [
+   {
+    "wort": "index_regen_entfernt_r",
+    "richtung": "≥",
+    "soll": 0.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "5d158da9e8db",
+  "wort": "plan/worte.json",
+  "wo": "400,20",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN planet.wetter.extreme S4: index_regen_entfernt_r 0.33 (≥ 0.3) · am Ort 400,20",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 137 folge · tausch fachwerk",
+  "fenster": {
+   "bild_p95_ms": 78.39,
+   "bild_max_ms": 395.62,
+   "bilder": 1400,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 137 folge · tausch fachwerk"
+   ],
+   "vram_mb": 125.5,
+   "heap_mb": 332.2
+  }
+ }
+}
