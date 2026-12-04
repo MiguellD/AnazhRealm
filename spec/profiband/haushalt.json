@@ -440,7 +440,7 @@
                 686.4,
                 -3506.4
             ],
-            "dach": 186.0,
+            "dach": { "quelle": "turm", "zelle": "2,-14" },
             "imBild": { "bauSatz": 0.02 },
             "dorfZug": true,
             "ortTakt": []

@@ -171,7 +171,7 @@ const LAUF = (k) => {
         // Leiter (_creatureAnimDiv: der Fehler am Schirm, gedeckelt vom Takt des Gangs) es will — bei 0,8 × Fern-Distanz.
         const dt = 1 / (k.fps || 60),
             N = 360;
-        const fernDist = core.PORTAL_RENDER_CONFIG.lod.budget.kreatur[1].ab * (cr.scale.x || 1);
+        const fernDist = r._gelenkAb(cr); // die Grenze des Gesetzes des Wechsels × Größe (bis 3.12. der Haushalt `ab`)
         const stufe = () =>
             k.last ? r._creatureAnimDiv(0.8 * fernDist, fernDist, tb._gang ? tb._gang.omega : 0, dt, true, tb._gang ? tb._gang.tast : 0, tb._gang ? tb._gang.v : 0, r._kreaturHueftL(cr)) : 1;
         let maxDiv = 1,
