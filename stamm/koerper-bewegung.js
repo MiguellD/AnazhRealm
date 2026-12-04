@@ -2415,42 +2415,49 @@ class AnazhRealm_koerper_bewegung {
         // (jedes Standbild nennt den Stand: bis 20 freie Bilder stehen, hält das Maß „standbilder“ die Sprosse ROT)
         // die Lücke einer Klasse: das schlechteste Bild der Reihe, in Prozent dessen, was dort da ist
         const luecke = (k) => Math.max(...R.map((e) => (e.z[k][0] ? (100 * (e.z[k][0] - e.z[k][1])) / e.z[k][0] : 0)));
-        this._sprosse("erleben.bild.kamera", 1, [
-            { wort: "sichten", wert: AnazhRealm.SICHTEN.length - 2, richtung: "≥", soll: 1 },
-            { wort: "standbilder", wert: R.filter((e) => e.frei).length, richtung: "≥", soll: 20 },
-            { wort: "leere standbilder", wert: R.filter((e) => e.leer).length, richtung: "≤", soll: 0 },
-            {
-                wort: "unscharfe standbilder",
-                wert: R.filter((e) => e.skala < 1 || e.mittel < K).length,
-                richtung: "≤",
-                soll: 0,
-            },
-            // das Licht wie im Spiel: gemessen an jedem der 20 (`licht_abw_ev`), keines weicht über 0,1 EV ab
-            {
-                wort: "standbilder mit licht-mass",
-                wert: R.filter((e) => e.licht != null).length,
-                richtung: "≥",
-                soll: 20,
-            },
-            {
-                wort: "standbilder mit anderem licht",
-                wert: R.filter((e) => !(e.licht <= AnazhRealm.STANDBILD_LICHT_EV)).length,
-                richtung: "≤",
-                soll: 0,
-            },
-            {
-                wort: "orte ohne leute",
-                wert: R.reduce((n, e) => Math.max(n, e.z.orte[0] - e.z.orte[1]), 0),
-                richtung: "≤",
-                soll: 0,
-            },
-            ...["menschen", "wagen", "haeuser", "baeume", "wasser", "ware"].map((k) => ({
-                wort: "luecke " + k + " %",
-                wert: luecke(k),
-                richtung: "≤",
-                soll: 2,
-            })),
-        ]);
+        this._sprosse(
+            "erleben.bild.kamera",
+            1,
+            [
+                { wort: "sichten", wert: AnazhRealm.SICHTEN.length - 2, richtung: "≥", soll: 1 },
+                { wort: "standbilder", wert: R.filter((e) => e.frei).length, richtung: "≥", soll: 20 },
+                { wort: "leere standbilder", wert: R.filter((e) => e.leer).length, richtung: "≤", soll: 0 },
+                {
+                    wort: "unscharfe standbilder",
+                    wert: R.filter((e) => e.skala < 1 || e.mittel < K).length,
+                    richtung: "≤",
+                    soll: 0,
+                },
+                // das Licht wie im Spiel: gemessen an jedem der 20 (`licht_abw_ev`), keines weicht über 0,1 EV ab
+                {
+                    wort: "standbilder mit licht-mass",
+                    wert: R.filter((e) => e.licht != null).length,
+                    richtung: "≥",
+                    soll: 20,
+                },
+                {
+                    wort: "standbilder mit anderem licht",
+                    wert: R.filter((e) => !(e.licht <= AnazhRealm.STANDBILD_LICHT_EV)).length,
+                    richtung: "≤",
+                    soll: 0,
+                },
+                {
+                    wort: "orte ohne leute",
+                    wert: R.reduce((n, e) => Math.max(n, e.z.orte[0] - e.z.orte[1]), 0),
+                    richtung: "≤",
+                    soll: 0,
+                },
+                ...["menschen", "wagen", "haeuser", "baeume", "wasser", "ware"].map((k) => ({
+                    wort: "luecke " + k + " %",
+                    wert: luecke(k),
+                    richtung: "≤",
+                    soll: 2,
+                })),
+            ],
+            "",
+            null,
+            "welt"
+        ); // Geltungsraum: die Kamera ist EINE je Welt
         for (const ok of W) ok(url);
     }
     // DAS EINE SICHTFELD (H3): der EINZIGE Schreiber von camera.fov in der Welt, je Bild aus dem Rig gerufen — die Ruhe

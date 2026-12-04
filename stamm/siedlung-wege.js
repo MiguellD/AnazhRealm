@@ -3350,7 +3350,7 @@ class AnazhRealm_siedlung_wege {
             // in der Form-Liste seines Plans in der Wege-Karte (`box.aecker`, gelesen über `_aecker`) und fällt mit ihr
             (box.aecker || (box.aecker = [])).push({ x: wx, z: wz, phi: fd.phi || 0, ex: fd.ex, ez: fd.ez });
         }
-        if (plan.flur && key) this._flurSprosse(plan, origin, key); // die Flur des Orts nennt ihre Sprosse (mensch.nahrung.flur S2)
+        if (plan.flur && key) this._flurSprosse(plan, origin, key, box); // die Flur des Orts nennt ihre Sprosse (mensch.nahrung.flur S2)
         if (box.formen.length) {
             wk.raeumen.push(box); // was schon auf Weg, Platz und Acker wuchs, räumt der Takt (`_wegeRaeumen`)
             this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1); // die Natur-Wand kennt die neue Fläche (`_aufWeg`)
@@ -3525,19 +3525,31 @@ class AnazhRealm_siedlung_wege {
     // `_ackerLiegt`, dasselbe Urteil wie der Maler) — der KS-Abstand ihrer Feldgrößen zum Vorbild (fachwerk
     // `flurKS`, die Äcker des Pflugs; die Bank der Terrasse zählt erdbau S3). `bau`: die Fläche in km², das Soll des Plans und warum (Höfe × Hufe,
     // der Anteil des Ackers am Land des Orts — fachwerk `flurPlan`).
-    _flurSprosse(plan, origin, key) {
+    _flurSprosse(plan, origin, key, box) {
         const FC = globalThis.__fachwerkCore;
         const liegt = (plan.felder || []).filter((fd) => this._ackerLiegt(origin.x + fd.cx, origin.z + fd.cz));
         const m2 = liegt.reduce((s, fd) => s + 4 * fd.ex * fd.ez, 0);
         const ks = FC.flurKS(liegt.filter((fd) => !fd.terrasse).map((fd) => 4 * fd.ex * fd.ez));
         const F = plan.flur;
-        this._sprosse(
-            "mensch.nahrung.flur",
-            2,
-            [{ wort: "verteilung_reale_flur_ks", wert: ks, richtung: "≤", soll: 0.25, einheit: "zahl" }],
-            key,
-            { flurKm2: m2 / 1e6, hoefe: F.hoefe, bedarfKm2: F.bedarfM2 / 1e6, landKm2: F.landM2 / 1e6, sollKm2: F.sollM2 / 1e6, aecker: liegt.length, terrassen: F.terrassen, randM: F.randM } // prettier-ignore
-        );
+        // DER SCHLECHTESTE ORT DER WELT (Koordinator 4.12.: „ein bequemer Ort darf nie buchen“): die Flur jedes Orts steht an der
+        // Form-Liste seines Plans (`box.flur`, sie fällt mit ihr); die Zeile nennt den größten Abstand über ALLE Orte, die die Welt
+        // gerade trägt, und schweigt, solange weniger als drei gelesen sind
+        if (box) box.flur = { key, ks, m2, aecker: liegt.length, hoefe: F.hoefe, sollM2: F.sollM2, landM2: F.landM2, terrassen: F.terrassen }; // prettier-ignore
+        const wk = this.state.wegeKarte;
+        const orte = new Map();
+        for (const b of wk ? wk.siedlungen : []) if (b.flur) orte.set(b.flur.key, b.flur);
+        if (box && box.flur) orte.set(key, box.flur);
+        if (orte.size >= 3) {
+            const alle = [...orte.values()];
+            const schlecht = alle.reduce((a, b) => (b.ks > a.ks ? b : a));
+            this._sprosse(
+                "mensch.nahrung.flur",
+                2,
+                [{ wort: "verteilung_reale_flur_ks", wert: schlecht.ks, richtung: "≤", soll: 0.25, einheit: "zahl" }],
+                null,
+                { orte: alle.length, schlechtesterOrt: schlecht.key, flurKm2: schlecht.m2 / 1e6, hoefe: schlecht.hoefe, sollKm2: schlecht.sollM2 / 1e6, landKm2: schlecht.landM2 / 1e6, aecker: schlecht.aecker, terrassen: schlecht.terrassen, ksJeOrt: alle.map((o) => [o.key, Math.round(o.ks * 100) / 100]) } // prettier-ignore
+            );
+        }
         // DIE BANK IST EBEN (mensch.nahrung.erdbau S3 „Terrassen über Schwelle ≥ 80 %“): je Bank der Terrasse (der Acker über der
         // Pflug-Grenze, fachwerk `flurErdbau` → der Erdbau des Orts) ihr Quergefälle am Boden der Welt (`getTerrainHeightAt`, der
         // Erdbau als letzter Term) an drei Stellen längs — eben heißt höchstens `querMax` (FAO: 5 % Gegengefälle).

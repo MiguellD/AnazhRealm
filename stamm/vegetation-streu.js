@@ -1765,7 +1765,8 @@ class AnazhRealm_vegetation_streu {
                 { wort: "saaten", wert: saaten, richtung: "≥", soll: 50 },
             ],
             "blumen",
-            { bienenblumen: bienen, vogelblumen: saaten - bienen, male, besuche: { mit, ohne } }
+            { bienenblumen: bienen, vogelblumen: saaten - bienen, male, besuche: { mit, ohne } },
+            "welt"
         );
     }
     // DIE FERNWIRKUNG DES MEERS IM SPIEL (karte2.planet.wetter.extreme#4, „Index ↔ Regen 5 000 km entfernt |r| ≥ 0,3 über 100
@@ -1856,7 +1857,8 @@ class AnazhRealm_vegetation_streu {
                 jahre: f.jahre,
                 abstandKm: D / 1000,
                 quoteJeK: P.MEER_FERNE.quoteJeK,
-            }
+            },
+            "welt"
         );
     }
     // DAS RIFF DER WELT (karte2.leben.wasser.rhythmen#4, „Korallendeckung über die Zeit gegen Feld-Zeitreihen ±50 %“): das Riff
