@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.sport.mannschaft",
+ "sprosse": 2,
+ "sha": "355cde1985cf58efdaabcb0ecbc49bad5d47d252",
+ "gelandet": false,
+ "datum": "2026-12-04T23:07:48.393Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1496180800",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "passquote_ballbesitzkette_amateur_statistik_abw_pct": 4.71
+  },
+  "soll": [
+   {
+    "wort": "passquote_ballbesitzkette_amateur_statistik_abw_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "3dc1abb47cbc",
+  "wort": "plan/worte.json",
+  "wo": "1496180800",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.sport.mannschaft S2: passquote_ballbesitzkette_amateur_statistik_abw_pct 4.71 (≤ 20) · am Ort 1496180800 · Akt 272 omen-a",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 5, spiegel 14, blende 28, spielZeit 4444 s)",
+  "fenster": {
+   "bild_p95_ms": 155.21,
+   "bild_max_ms": 4475.08,
+   "bilder": 764,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 5, spiegel 14, blende 28, spielZeit 4444 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 5, spiegel 14, blende 28, spielZeit 4444 s)",
+    "Akt 284 omen-a · eval",
+    "Akt 283 omen-a · bild",
+    "Akt 282 omen-a · eval",
+    "Akt 280 omen-a · bild",
+    "Akt 278 omen-a · eval",
+    "Akt 276 omen-a · bild",
+    "Akt 274 omen-a · eval",
+    "Akt 272 omen-a · bild"
+   ],
+   "vram_mb": 196.1,
+   "heap_mb": 643
+  }
+ }
+}
