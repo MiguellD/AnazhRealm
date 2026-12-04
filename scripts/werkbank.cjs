@@ -20,7 +20,7 @@
 //   node scripts/werkbank.cjs tausch <datei|kern>         DER HEISSE TAUSCH: das Gesetzbuch neu in der offenen Seite (Stamm `kernTausch`),
 //                                                           die Welt leitet seine Erzeugnisse neu ab, bis sie steht; Exit 1 beim Bruch;
 //                                                           ein Buch ohne Tausch in der Sitzung (`neuLaden`) lädt die Seite laut neu
-//   node scripts/werkbank.cjs folge [--takt 60] [--einmal] [--lebt] [--von origin/<zweig>] | --selbsttest  DIE OFFENE WELT FOLGT DEM MAIN
+//   node scripts/werkbank.cjs folge [--takt 60] [--einmal] [--lebt] [--von origin/<zweig>] [--tafel <pm-baum> --geraet radeon|gtx] | --selbsttest  DIE OFFENE WELT FOLGT DEM MAIN
 //                                                           (oder dem Zweig eines anderen Geräts, `--von`): holt den Stand im Takt,
 //                                                           führt ihn in den Baum (hält beim Konflikt, der Baum bleibt ganz), tauscht die
 //                                                           Bücher der Landung heiß, lädt bei einer Stamm-Datei neu; ein neuer Bruch, ein Wurf
@@ -4450,7 +4450,39 @@ async function folgeSchritt(lebt, von) {
     o.tat.push(plan.laden.length ? `frisch gegen frisch: ${ruhe("vorher", vor)}, ${ruhe("nachher", nach)}` : ruhe("nachher", nach));
     return o;
 }
-// `folge [--takt 60] [--einmal] [--lebt]`: die Schleife (still, solange der Baum main trägt; ein Halt steht je Stand einmal)
+// DIE TAFEL-AKTE AUS DEM NERV (Hebel 1, scripts/lib/tafel-akte.cjs): `folge --tafel <pm-baum> --geraet <klasse>` liest nach jedem
+// Takt den Stand der Gesetze (`_sprossenStand`, wie `karte`) und schreibt je nächster Sprosse einer Leiter, die GRÜN steht, ihre Akte
+// nach punkte-maschine — nur an einem sauberen Kopf von origin/welt oder origin/main (`gelandet`: liegt er schon im main), der Preis
+// aus derselben Welt (`punkte.cjs welt-preis` im pm-Baum). Ein Grund ohne Akte steht je Kopf und Wortlaut EINMAL in der Zeile.
+const tafelGemeldet = new Set();
+async function folgeTafel(pm, geraet, uhr) {
+    const T = require("./lib/tafel-akte.cjs");
+    const sag = (was) => (tafelGemeldet.has(was) ? null : (tafelGemeldet.add(was), console.log(`FOLGE ${uhr()} TAFEL: ${was}`)));
+    const kopf = gitText("rev-parse", "HEAD");
+    const k8 = kopf.slice(0, 8);
+    const unsauber = gitText("status", "--porcelain", "--untracked-files=no").split("\n").map((z) => z.slice(3).trim()).filter((d) => d && !FOLGE_OHNE_WELT.test(d));
+    if (unsauber.length) return sag(`${k8} keine Akte — der Baum trägt ungebuchte Arbeit an der Seite (${unsauber.slice(0, 3).join(", ")}${unsauber.length > 3 ? " …" : ""})`);
+    for (const z of ["welt", "main", T.TAFEL.zweig]) gitRuf("fetch", "-q", "origin", z);
+    const auf = (z) => gitRuf("merge-base", "--is-ancestor", kopf, "origin/" + z).status === 0;
+    const gelandet = auf("main");
+    if (!gelandet && !auf("welt")) return sag(`${k8} keine Akte — der Kopf liegt weder auf origin/welt noch auf origin/main`);
+    const t = await evalRuf("const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, ...s, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z) };"); // prettier-ignore
+    const k = t && t.ergebnis;
+    if (!k) return sag(`${k8} keine Akte — die Welt gibt ihren Stand nicht (${String((t && t.fehler) || "leer").slice(0, 120)})`);
+    const buch = T.buchAus(JSON.parse(gitText("show", `origin/${T.TAFEL.zweig}:${T.TAFEL.karte}`)));
+    const K = T.kandidaten({ sprossen: k.sprossen, buch, kopf, gelandet, geraet, port: PORT, ort: k.ort, datum: new Date().toISOString() });
+    for (const x of K.nicht) sag(`${k8} ${x.id} keine Akte — ${x.grund}`);
+    const neu = K.akten.filter((a) => !tafelGemeldet.has(a.datei) && gitRuf("cat-file", "-e", `origin/${T.TAFEL.zweig}:${T.TAFEL.dir}/${a.datei}`).status !== 0);
+    if (!neu.length) return null;
+    const p = T.weltPreis(pm, PORT, process.env.WERKBANK_AUTOR);
+    for (const a of neu) a.akte.preis = p.preis || { fehlt: p.fehlt || "welt-preis ohne Preis" };
+    const s = T.schiebe(folgeGit(root), neu, { nachricht: `tafel: ${neu.map((a) => a.id).join(" · ")} GRÜN am ${k8}${gelandet ? " (gelandet)" : " (welt)"} · ${geraet} · Preis ${p.preis ? "p95 " + p.preis.bild_p95_ms + " ms" : "fehlt"}` }); // prettier-ignore
+    if (s.fehler) return console.log(`FOLGE ${uhr()} TAFEL ROT: ${s.fehler}`);
+    for (const a of neu) tafelGemeldet.add(a.datei);
+    for (const a of neu) console.log(`FOLGE ${uhr()} TAFEL-AKTE ${a.id} GRÜN am ${k8}${gelandet ? " (gelandet)" : " (welt)"} · Preis ${a.akte.preis.fehlt ? "FEHLT: " + a.akte.preis.fehlt : "p95 " + a.akte.preis.bild_p95_ms + " ms, max " + a.akte.preis.bild_max_ms + " ms, VRAM " + a.akte.preis.vram_mb + " MB"} → ${T.TAFEL.zweig} ${String(s.commit || "").slice(0, 8)} ${T.TAFEL.dir}/${a.datei}`); // prettier-ignore
+    return s;
+}
+// `folge [--takt 60] [--einmal] [--lebt] [--tafel <pm-baum> --geraet <klasse>]`: die Schleife (still, solange der Baum main trägt; ein Halt steht je Stand einmal)
 async function folgeBefehl() {
     if (SELBST) {
         const f = [];
@@ -4571,15 +4603,20 @@ async function folgeBefehl() {
         urteil({ dreiecke: 600000 }, /500000 → 600000 Dreiecke/, "+20 % Dreiecke ROT beim Namen");
         urteil({ dc: 140, ms: 47 }, /Bildzeit springt: 30 → 47 ms/, "Bildzeit MIT der Arbeit ROT");
         urteil({ ms: 61 }, /Bildzeit springt: 30 → 61 ms/, "Bildzeit über dem Doppelten allein ROT");
+        f.push(...require("./lib/tafel-akte.cjs").selbsttest().map((x) => "Tafel-Akte: " + x));
         return selbsttestEnde(f, "das Urteil der Folge: die Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke) nennt den Sprung, die Bildzeit nur mit ihr oder über dem Doppelten, die Mitlast steht beim Namen und urteilt nie; der Plan der Folge: das Buch eines Kerns tauscht heiß (zwei Dateien eines Kerns EIN Tausch), ein Buch des Stamms tauscht heiß (sein Gesetz neu, sein Zustand bleibt), eine Seite (index.html) lädt neu, Werkzeug · Soll · Blätter berühren die Welt nicht; die Probe der Landung trägt an jeder git-Fassung (Vorlauf ohne Probe, Dreiweg im Wegwerf-Index, Konflikt beim Pfad, ein Wurf von git als Werkzeug-Fehler)");
     }
     const takt = Math.max(10, Number(opt("--takt", 60))) * 1000;
     const lebt = hat("lebt");
     const von = String(opt("--von", "origin/main"));
+    // DIE TAFEL-AKTE AUS DEM NERV (`folgeTafel`): der pm-Baum (punkte.cjs für den Preis) und die Klasse des Geräts
+    const tafel = opt("--tafel", "");
+    const geraet = String(opt("--geraet", ""));
+    if (tafel && !require("./lib/tafel-akte.cjs").TAFEL.klassen.includes(geraet)) throw new Error(`folge --tafel: --geraet ${require("./lib/tafel-akte.cjs").TAFEL.klassen.join("|")} fehlt (die Klasse des Geräts, die Akte trägt sie)`);
     const uhr = () => new Date().toTimeString().slice(0, 5);
     const banner = (text) => evalRuf(`r._kernBanner("folge-banner", ${JSON.stringify(text)}); return true;`);
     if (lebt) await evalRuf("__loop(true); return true;");
-    console.log(`FOLGE ${uhr()}: die offene Welt (Port ${PORT}) folgt ${von} — Takt ${takt / 1000} s${lebt ? ", die Welt lebt" : ""}`);
+    console.log(`FOLGE ${uhr()}: die offene Welt (Port ${PORT}) folgt ${von} — Takt ${takt / 1000} s${lebt ? ", die Welt lebt" : ""}${tafel ? ` · Tafel-Akten (${geraet}, Preis aus ${tafel})` : ""}`);
     let gehalten = null;
     let wurf = null;
     for (;;) {
@@ -4605,6 +4642,7 @@ async function folgeBefehl() {
                 // der Streifen über dem Spiel: ZUERST wer (die jüngste Landung beim Namen), dann was — kurz genug für einen kleinen Schirm
                 await banner(o.rot.length ? `FOLGE ROT · ${(o.landungen[0] || o.ziel.slice(0, 8)).slice(0, 90)} · ${o.rot[0].slice(0, 130)}` : null).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`));
         }
+        if (tafel && !(o && o.haelt)) await folgeTafel(tafel, geraet, uhr).catch((e) => console.log(`FOLGE ${uhr()} TAFEL WIRFT: ${String((e && e.message) || e).slice(0, 240)}`));
         if (hat("einmal")) return endeMit(o ? "" : `FOLGE ${uhr()}: der Baum trägt ${von}`, !(o && (o.haelt || o.rot.length)));
         await sleep(takt);
     }
