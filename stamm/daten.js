@@ -805,6 +805,7 @@ class AnazhRealm_daten {
             "bau.esse": ["Esse", "Forge"],
             "bau.fass": ["Fass", "Barrel"],
             "bau.floss": ["Floß", "Raft"],
+            "bau.gleiter": ["Gleiter", "Glider"],
             "bau.tafel": ["Tafel", "Table"],
             "bau.donnerfass": ["Donnerfass", "Thunder keg"],
             "bau.felsblock": ["Felsblock", "Rock block"],
