@@ -553,6 +553,20 @@ class AnazhRealm_kreatur_erbe {
         const tiere = R ? this._bestandFreie(R).filter((t) => t.g === g) : [];
         return { n: b.n, K: b.K, tiere, gau: false };
     }
+    // DIE JAGD AM ORT (Meisterkarte 2 mensch.nahrung.tier#2 „Beute wird Nahrung“, der Richter: ≥ 1 Jagd je Tag, Wildbestand sinkt) —
+    // die EINE Buchung einer Jagd für jeden Jäger der Welt (der Jäger des Werks `_bewohnerBeute`, die Rollen des Tages): sie LIEST
+    // den Bestand der Gattung `g` (ohne: die Beute des Gaus, `GAU.beute`) in der Region des Orts (x, z) über den EINEN Leser
+    // (`_bestandArt`) und nimmt einen Kopf, den kein Leib zeichnet, über den EINEN Ausgang (`_bestandAus`: im Gau der Akt „aus“,
+    // sonst der Feld-Akt der Seite) aus ihm. → { key, g, n, K, tier } (n = der Bestand VOR der Jagd), { key, g, n, K, tier: null }
+    // (kein freier Kopf im Revier: die Jagd geht leer) oder null (der Gau hat das Revier noch nicht geantwortet).
+    _wildJagd(x, z, g = AnazhRealm.GAU.beute) {
+        const key = this._bestandKey(x, z);
+        const A = this._bestandArt(key, g);
+        if (!A) return null;
+        const tier = A.tiere.find((t) => !t.leib) || null;
+        if (tier) this._bestandAus({ userData: { _bestand: tier } });
+        return { key, g, n: A.n, K: A.K, tier };
+    }
     // DIE KAPAZITÄT EINER GATTUNG über dem Feld `feld` einer Region (`_bestandFeld`), bei der Beute-Dichte `beute` (0..1): Köpfe je
     // ha × Σ je Zelle Lebensraum der Boden-Klasse × Fläche × Nahrung nach der Kost an der Äsung (tetrapoda BESTAND_GESETZ).
     _bestandKapazitaet(g, feld, beute) {

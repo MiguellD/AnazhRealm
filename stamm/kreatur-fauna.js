@@ -343,8 +343,8 @@ class AnazhRealm_kreatur_fauna {
         return L;
     }
     // DIE KRONE ZUM LANDEN: die nächste Krone der Kronen-Karte (`wegeKarte.kronen` über ihren Raum-Index) binnen suchM um
-    // (x, z), die ruheM fern vom Spieler s steht (die Ruhe) und deren Scheitel das Bild trägt (`_kronenOben`: der Fuß des
-    // Baums + seine Sichthöhe) — {schluessel, c, x, y (der Scheitel), z, r} oder null. Die Kosten hängen am Streifen der
+    // (x, z), die ruheM fern vom Spieler s steht (die Ruhe) und deren Scheitel das Bild trägt (`_kronenOben`: der höchste
+    // Punkt seiner gezeichneten Slots) — {schluessel, c, x, y (der Scheitel), z, r} oder null. Die Kosten hängen am Streifen der
     // Index-Zellen um den Ort, nie am Bestand, und fallen einmal je Ruhe.
     _schwarmKrone(x, z, s, suchM, ruheM) {
         const wk = this.state.wegeKarte;
@@ -735,7 +735,7 @@ class AnazhRealm_kreatur_fauna {
                 // das Leben des Orts je Kachel und Takt (die Pflege-Geste hebt es sofort, `auraAt` — der EINE Leser des Felds)
                 const leben = e.n ? this.auraAt(e.cx, e.cz).lebendig : 0;
                 for (let i = 0; i < e.n; i++) {
-                    const g = BG.besuch(e.h[i], t, aktiv, e.feuchte, B, o, leben);
+                    const g = BG.besuch(e.h[i], t, aktiv, e.feuchte, B, o, leben, e.mal);
                     const tp = o.tp;
                     for (let j = 0; j < g; j++) {
                         const h = (e.h[i] + Math.imul(j, 0x9e3779b9)) >>> 0; // der Platz des Gasts am Kopf
@@ -756,7 +756,8 @@ class AnazhRealm_kreatur_fauna {
     // DIE BLÜTEN, WIE DAS AUGE SIE SIEHT: die Blumen der Nah-Streu (Studio-kind flower; je Art × Gestalt × Stufe × Teil eine Senke
     // `streuNah:…`, je Kachel ein Block). Je Kachel und Gruppe EINMAL ihre Blüten — der Wurf aus der Ernte-Identität, der Scheitel
     // (die höchste Spitze ihrer Teile: Lage + Höhe der Geometrie × Skala) und die Feuchte des Felds an der Mitte der Kachel
-    // (`_feuchteAt`, glatt über Meter) —, gemerkt am Block (ein neuer Block ist ein neues Objekt). Liefert [{ n, h, p, feuchte }].
+    // (`_feuchteAt`, glatt über Meter) und das Mal ihrer Gestalt (`_bluetenSaftmal`) —, gemerkt am Block (ein neuer Block ist ein
+    // neues Objekt). Liefert [{ n, h, p, feuchte, mal }].
     _bestaeuberBlueten() {
         const ns = this.state.nahStreu;
         const aus = this._bluetenAus || (this._bluetenAus = []);
@@ -780,10 +781,15 @@ class AnazhRealm_kreatur_fauna {
             let g = schluessel.get(a);
             if (g === undefined) schluessel.set(a, (g = a.key.slice(0, a.key.lastIndexOf(":"))));
             let je = gruppen.get(g);
-            if (!je) gruppen.set(g, (je = new Map()));
+            if (!je) {
+                gruppen.set(g, (je = new Map()));
+                // das Mal der Gestalt (`_bluetenSaftmal`: die Gestalt der Nah-Streu IST die Saat der Foundry, Schlüssel art:v:L…)
+                je.mal = this._bluetenSaftmal(Number(g.split(":")[1])).saftmal ? 1 : 0;
+            }
             for (const kk of a.bloecke.keys()) {
                 let L = je.get(kk);
                 if (!L) je.set(kk, (L = []));
+                L.mal = je.mal;
                 if (L.bild !== bild) {
                     L.length = 0;
                     L.bild = bild;
@@ -816,7 +822,7 @@ class AnazhRealm_kreatur_fauna {
                     for (let i = 0; i < n; i++)
                         p[3 * i + 1] = Math.max(p[3 * i + 1], M[16 * i + 13] + top * M[16 * i + 5]);
                 }
-                e = { n, h, p, cx, cz, feuchte: n ? this._feuchteAt(cx, cz) : 0 };
+                e = { n, h, p, cx, cz, feuchte: n ? this._feuchteAt(cx, cz) : 0, mal: L.mal };
                 memo.set(L[1], e);
             }
             aus.push(e);
@@ -1102,6 +1108,7 @@ AnazhRealm._bestaeuberGesetz = function () {
     if (
         B &&
         B.leib &&
+        Number.isFinite(B.saftmalAus) &&
         ["bestaeuberAktiv", "bestaeuberBesuch", "bestaeuberBahn"].every((f) => typeof k[f] === "function")
     )
         return (AnazhRealm._bestaeuberGesetzMemo = Object.freeze({
