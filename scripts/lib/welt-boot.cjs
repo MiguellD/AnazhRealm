@@ -2155,7 +2155,12 @@ function werkbankRuf(port, weg, nutzlast, signal) {
     const ende = () => wache && (clearInterval(wache), (wache = null));
     return new Promise((res, rej) => {
         const kopf = { "Content-Type": "application/json", "x-rufer": "traegt", "x-autor": werkbankAutor(), "x-akt-id": id };
-        const req = http.request({ host: "127.0.0.1", port, path: weg, method: "POST", headers: kopf, signal }, (r) => {
+        // EINE VERBINDUNG JE RUF (`agent: false`; die Tafel der Meister-Folge 4.12.: neunmal „read ECONNRESET“, je nach einem Neuladen):
+        // der globale Agent von Node ≥ 19 hält Verbindungen offen (keepAlive) und nimmt eine ruhende wieder, die der Server nach seinem
+        // keepAliveTimeout (5 s) schließt — die Tafel ruft nach drei `git fetch` (spawnSync, ≈ 5 s ohne Schleife) genau in diesem
+        // Fenster (Node-Doku `request.reusedSocket`). Ohne wiederverwendete Verbindung kann der Ruf nicht in eine geschlossene fallen
+        const beginn = Date.now();
+        const req = http.request({ host: "127.0.0.1", port, path: weg, method: "POST", headers: kopf, signal, agent: false }, (r) => {
             let d = "";
             r.on("data", (c) => (d += c));
             r.on("end", () => {
@@ -2169,7 +2174,12 @@ function werkbankRuf(port, weg, nutzlast, signal) {
                 }
             });
         });
-        req.on("error", (e) => (ende(), rej(e)));
+        // ein Riss nennt seinen Weg, seine Dauer und ob die Verbindung wiederverwendet war — nie nur „read ECONNRESET“
+        req.on("error", (e) => {
+            ende();
+            if (e && e.code === "ECONNRESET") e.message = `${weg}: ${e.message} nach ${Date.now() - beginn} ms (Verbindung ${req.reusedSocket ? "wiederverwendet" : "neu"}) — die Werkbank :${port} schloss sie`; // prettier-ignore
+            rej(e);
+        });
         req.setTimeout(0);
         req.end(JSON.stringify(nutzlast || {}));
         if (["/akt", "/stop", "/lesen", "/status", "/weltkopf"].includes(weg)) return; // frei an der Tür: kein Warten zu melden
@@ -2177,7 +2187,7 @@ function werkbankRuf(port, weg, nutzlast, signal) {
         let gesagt = "";
         let zuletzt = 0;
         wache = setInterval(() => {
-            const q = http.request({ host: "127.0.0.1", port, path: "/akt", method: "POST" }, (r) => {
+            const q = http.request({ host: "127.0.0.1", port, path: "/akt", method: "POST", agent: false }, (r) => {
                 let d = "";
                 r.on("data", (c) => (d += c));
                 r.on("end", () => {
