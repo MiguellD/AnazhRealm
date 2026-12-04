@@ -1,3 +1,7 @@
+## 4.12. 13:27 — Zug: MAIN ROT: Der Portal-Gestalt-Wechsel (W-A3 — Katalysator-Bogen) seit 71217160
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47327682477, Job 145025099252); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 13:27 — Zug: MAIN ROT: Die Kreatur-Linse Teil 4 seit 71217160
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47327682477, Job 145025099252); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
