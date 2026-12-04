@@ -44,13 +44,16 @@ hole() {
 # Namen; ihr Commit bleibt im Baum und reist mit der nächsten Scheibe.
 veroeffentliche() {
     local i e
-    for i in 1 2 3; do
+    # ACHT ENGE VERSUCHE STATT DREI MIT 10 s (Meister 4.12. 22:54: die Folgen dreier Geraete schreiben ihre Tafel-Akten im Minutentakt
+    # nach punkte-maschine; zwischen Holen und Push lag mit 10 s Pause fast immer ein fremder Commit — der Push fiel 22:53 dreimal,
+    # die Karte schrieb keine Zeile). Band: der uebliche Weg bei geteiltem Zweig ist holen → sofort schieben → kurz warten, wachsend
+    for i in 1 2 3 4 5 6 7 8; do
         if hole; then
             e=$(git -C "$KO" push -q origin HEAD:koordination 2>&1) && e=$(git -C "$KO" push -q origin HEAD:refs/heads/punkte-maschine 2>&1) && return 0
         else e="das Holen fiel"; fi
-        sleep "$PAUSE"
+        [ "$PAUSE" = 0 ] || sleep $((i < 5 ? i : 5))
     done
-    say "ROT: die Buchung $1 steht nur im Baum — der Push fiel dreimal ($(printf '%s\n' "$e" | grep -m1 -E '!|error|fatal|remote:|fiel' | cut -c1-200))"
+    say "ROT: die Buchung $1 steht nur im Baum — der Push fiel achtmal ($(printf '%s\n' "$e" | grep -m1 -E '!|error|fatal|remote:|fiel' | cut -c1-200))"
     return 1
 }
 # --selbsttest (≤ 20 s, ohne Netz; Leser: start.sh --selbsttest): der Täter vom 14.11. als Fixtur. Die Messung x.json steht im Baum
