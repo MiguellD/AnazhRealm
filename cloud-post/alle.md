@@ -1,3 +1,7 @@
+## 4.12. 02:58 — Zug: MAIN ROT: Das Lab-Fahrprofil (N6/H7 — drive aus der EINEN Lab-Formel) seit 536f2550
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228572); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 02:57 — Zug: MAIN ROT: Asset-Inventur (H3, Nervensystem Phase γ — Zensus + requested ⊆ visible|cached) seit 536f2550
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228572); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
