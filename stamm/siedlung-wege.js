@@ -3918,6 +3918,7 @@ class AnazhRealm_siedlung_wege {
         const halmM = weit(tHalm / AK.buendelMax);
         return {
             halmM,
+            einsM: weit(tHalm),
             kammM: weit(tKamm),
             wahl: Math.round(f) + ":" + Math.round(hA * 2),
             buendel: (d) => {
@@ -4019,7 +4020,10 @@ class AnazhRealm_siedlung_wege {
         for (const q of taten) key += "," + q.acker + ":" + stufe((h - q.h) / 24);
         const blick = this._ackerBlick(p); // die Dichte des Körpers folgt dem Schirm (ohne Schirm wartet er)
         if (!blick) return;
-        if (wk && wk.zelgen) wk.zelgen.bisM.value = blick.halmM; // jenseits der Halme trägt der Boden die Frucht (`_wegeBodenFarbe`)
+        // DER BODEN UNTER DEM BÜNDEL (flur2): wo eine Instanz mehr als EINE Drillreihe trägt (jenseits `einsM`, das Bündel k > 1
+        // steht als eine Linie je k Reihen), trägt der Boden die Decke der Frucht (`_wegeBodenFarbe`) — bis hier erst jenseits der
+        // Halme (`halmM`): zwischen den Bündeln lag die nackte Erde, die Reihen lasen als Striche über dunklem Grund
+        if (wk && wk.zelgen) wk.zelgen.bisM.value = Math.min(blick.einsM, blick.halmM);
         key += "|" + blick.wahl;
         if (key === K.schluessel && !K.fehlt) return;
         K.schluessel = key;
