@@ -1443,6 +1443,17 @@ async function starte() {
             const cam = r.state.camera,
                 fov0 = cam.fov; // `--fov v`: das Blickfeld (vertikal) dieses Schusses, danach wieder das des Spiels
             if (k.fov) (cam.fov = Number(k.fov)), cam.updateProjectionMatrix();
+            // DIE SONDE NIMMT DIE FREIE SICHT DES SPIELS (erleben.bild.kamera S1, `setCameraMode("frei")`): in ihr ist die Kamera das
+            // Auge, kein Rig setzt sie je Takt auf den Kopf des Spielers zurück — der Haus-Cull und jede Stufen-Wahl messen von der
+            // Pose, die das Bild zeichnet. Bis hier stellte die Sonde die Kamera hinter den Rücken des Rigs: der Cull (er läuft nach
+            // dem Rig) bestellte für den Kegel des Spielers (Markt von Lusi, 846 64 470 → 800 57 430: 32 Häuser im Bild diesseits
+            // 150 m als Kiste der Ferne, in der freien Sicht 0). Nach dem Schuss wieder die Sicht des Spiels (`__bildSichtZurueck`).
+            window.__bildSichtZurueck = () => {
+                const v = window.__bildSicht;
+                window.__bildSicht = null;
+                if (v && r.state.cameraMode === "frei") r.setCameraMode(v);
+            };
+            if (r.state.cameraMode !== "frei") (window.__bildSicht = r.state.cameraMode), r.setCameraMode("frei");
             cam.position.set(px, py, pz);
             cam.lookAt(lx, ly, lz + 1e-4);
             cam.updateMatrixWorld(true);
@@ -2322,6 +2333,7 @@ async function starte() {
                     n++;
                 }
             (cam.fov = fov0), cam.updateProjectionMatrix();
+            window.__bildSichtZurueck();
             return {
                 kamera: auf.abnahme.pose.kamera.map((v) => +v.toFixed(2)),
                 abnahme: auf.abnahme,
@@ -2334,7 +2346,7 @@ async function starte() {
                 zeit,
                 png: __png(u8, W, H),
             };
-        }, k);
+        }, k).finally(() => page.evaluate(() => void (window.__bildSichtZurueck && window.__bildSichtZurueck())).catch(() => {})); // ein Bruch im Bild lässt die Welt nie in der freien Sicht stehen
 
     // DIE EINE TÜR IN DIE OFFENE WELT (heiss-tausch-2 Scheibe A; Wort des Schöpfers 3.12. 10:40 „kriegen wir das nicht robuster
     // hin“): jeder Ruf, der die Welt berührt (Bild, eval, Tausch, umstellen, Neu-Laden, der Schritt der Folge …), ist ein AKT mit

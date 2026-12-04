@@ -2691,7 +2691,8 @@ AnazhRealm.GRUND_TAFEL = Object.freeze([
     [
         "sicht",
         function () {
-            return this.state.cameraMode;
+            // die freie Sicht ist ein Blick, kein Stand: gemerkt wird die Sicht des Leibs, aus der sie kam (`setCameraMode`)
+            return this.state.cameraMode === "frei" && this._frei ? this._frei.von : this.state.cameraMode;
         },
         function (v) {
             if (v !== this.state.cameraMode) this.setCameraMode(v);

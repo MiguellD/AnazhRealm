@@ -2389,7 +2389,8 @@ class AnazhRealm_koerper_leib {
     _leibGrobVorBild() {
         const st = this.state;
         const p = st.player;
-        return st.cameraMode !== "third" && !(p && p.equipped && p.equipped.held);
+        // (Third und die freie Sicht zeigen die Gestalt)
+        return st.cameraMode === "first" && !(p && p.equipped && p.equipped.held);
     }
     // DER WUNSCH FOLGT DEM BLICK (B5): wartet die feine Stufe auf das erste Bild (`_ofenSpielerVorlagen`: der Boot sah nur
     // den Wurf), und zeigt das erste Bild nun doch die Gestalt (`_leibGrobVorBild` falsch: die Sicht wechselt vor ihm auf Third),

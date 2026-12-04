@@ -3255,9 +3255,21 @@ class AnazhRealm_studio_bruecke {
     // wo ihre Maske blendet — an den Schwellen der Bäume (`_stufenSchirm`, der Wagen in rohen Metern, Sichthöhe 0); eine eigene
     // Zeile wäre ein Zwilling der Maske (der Wagen auf L1 ab 3,1 m, seine Maske zeigte die L0 bis 12 m). Am Eintrag gemerkt, je
     // Schirm (die Art eines Eintrags wechselt nie).
+    // IM HAUS GILT DIE STUFE 0 (gate:haus-welt „Häuser ohne Stufe 0“): der Fehler einer Stufe steht am Schirm im Abstand zur
+    // HÜLLE des Baus, nie zu seinem Anker — Karis 2021 (Nanite, SIGGRAPH): der Fehler ≤ 1 px, projiziert an der Bounds-Kugel der
+    // Gruppe; im Innern der Kugel gilt die feinste Stufe. Das Haus trägt seinen Innen-Stoff nur in der Stufe 0 (fachwerk
+    // „DER INNEN-STOFF“), der Außen-Kanten-Versatz seiner Zeile misst ihn nicht: jede Grenze eines Hauses liegt um den Umkreis
+    // seines Grundrisses (`_grundrissVon`, vom Anker aus, ÷ (1 − Hysterese): wer im Grundriss steht, hält und bekommt die L0)
+    // weiter draußen. Bis hier wechselte Schwarzwald 0,14 m neben dem Anker auf die L1 (Zeile 0,0002 m), Barock zeigte die L0 nie
+    // (Zeile 0) — wer im Haus stand, stand in der Kiste. Gemerkt je Schirm UND je Hülle (ihr Grundriss löst den des Gesetzes ab).
     _archStufenGrenzen(entry) {
         const wahl = this._schirm().wahl; // Zeilen und Sichtfeld der EINEN Brennweite
-        if (entry._stufenGrenzen !== undefined && entry._stufenGrenzenZeilen === wahl) return entry._stufenGrenzen;
+        if (
+            entry._stufenGrenzen !== undefined &&
+            entry._stufenGrenzenZeilen === wahl &&
+            entry._stufenGrenzenHuelle === entry._hausHuelle
+        )
+            return entry._stufenGrenzen;
         const preset = this._foundryEnabled() ? this._foundryPresetForEntry(entry) : null;
         const f = this._foundry;
         const rec = preset && f && f.recipes ? f.recipes[preset] : null;
@@ -3267,13 +3279,21 @@ class AnazhRealm_studio_bruecke {
         const st = this._foundryKindStages(preset) || [];
         const grenzen = [];
         const karte = AnazhRealm.KIND_POLICY[rec.kind];
+        const h = art && Number.isFinite(art.hyst) ? art.hyst : AnazhRealm.LOD_SCHIRM.hyst;
+        // der Umkreis des Grundrisses vom Anker, in den Metern der Grenzen (Größe 1; die Wahl nimmt sie × die Größe des Eintrags)
+        const fp = rec.kind === "haus" && entry.position ? this._grundrissVon(entry) : null;
+        const innen = fp
+            ? Math.hypot(Math.abs(fp.ox) + fp.ex, Math.abs(fp.oz) + fp.ez) /
+              (Number.isFinite(entry.scale) && entry.scale > 0 ? entry.scale : 1) /
+              (1 - h)
+            : 0;
         for (const s of karte && karte.impostor === true ? [] : st.slice(1)) {
             if (art && art[s] && art[s].nurWurf === true) continue;
             const ab = this._wechselAbstand(rec.kind, s, 1, preset);
-            if (ab != null) grenzen.push({ stufe: s, ab });
+            if (ab != null) grenzen.push({ stufe: s, ab: ab + innen });
         }
         entry._stufenGrenzenZeilen = wahl;
-        const h = art && Number.isFinite(art.hyst) ? art.hyst : AnazhRealm.LOD_SCHIRM.hyst;
+        entry._stufenGrenzenHuelle = entry._hausHuelle;
         entry._stufenGrenzen = grenzen.length ? { erste: st[0], grenzen, h } : null;
         return entry._stufenGrenzen;
     }

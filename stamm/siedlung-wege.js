@@ -2480,9 +2480,9 @@ class AnazhRealm_siedlung_wege {
             for (const k of wunsch.keys()) {
                 if (flug.has(k) || kacheln.has(k) || F.ohneOrt.has(k)) continue;
                 if (this._autoSettlementRejected && this._autoSettlementRejected.has(k)) continue;
+                if (!this._saatGilt(k, cells)) continue;
                 const c = cells[k];
-                const gemerkt = c && typeof c === "object" && Number.isFinite(c.x) && Number.isFinite(c.z) && Number.isFinite(c.seed); // prettier-ignore
-                if (!gemerkt && (k.startsWith("d:") || k === "start")) continue;
+                const gemerkt = this._saatGemerkt(c);
                 const m = !gemerkt && /^(-?\d+),(-?\d+)$/.exec(k);
                 const info = m && this._autoSettlementCellInfo(+m[1], +m[2]);
                 const o = gemerkt ? c : info && !info.stadt ? this._zellOrt(k) : null;
@@ -2576,12 +2576,12 @@ class AnazhRealm_siedlung_wege {
         const [A, M] = [AnazhRealm.STADT_FERNE, SG.cellM];
         const [cx, cz, ws] = [Math.floor(p.x / M), Math.floor(p.z / M), AnazhRealm._saatJe(this)];
         const zellen = (this.state.worldMeta && this.state.worldMeta.settlementCells) || {};
-        const wort = Object.keys(zellen).filter((k) => k.startsWith("d:"));
-        const dn = wort.join(";");
+        const wort = Object.keys(zellen).filter((k) => k.startsWith("d:") && this._saatGilt(k, zellen));
+        const dn = wort.join(";") + (this._saatGilt("start", zellen) ? ";start" : "");
         const G = this._fernSaatMemo;
         if (G && G.ws === ws && G.cx === cx && G.cz === cz && G.dn === dn) return G.saaten;
         const [mx, mz, R] = [(cx + 0.5) * M, (cz + 0.5) * M, Math.ceil(A.strassenM / M) + 1];
-        const keys = ["start", ...wort];
+        const keys = ["start", ...wort].filter((k) => this._saatGilt(k, zellen));
         for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) keys.push(cx + dx + "," + (cz + dz));
         const saaten = new Map();
         let offen = false;
@@ -2600,6 +2600,16 @@ class AnazhRealm_siedlung_wege {
         if (offen) return undefined;
         this._fernSaatMemo = { ws, cx, cz, dn, saaten };
         return saaten;
+    }
+    // DIE SAAT GILT (mensch.netz.gestalt S1, Gebot 4: zwei Leser derselben Frage, eine Antwort): der Ort des Worts („d:…“) und das
+    // Start-Dorf („start“) sind eine Saat nur mit ihrer gemerkten Zelle (`settlementCells`: x, z und Same) — jede Zelle des Gesetzes
+    // ohne Bedingung. Leser: die Saaten (`_fernSaaten`) und ihre Bestellung (`_stadtFerneTakt`). Bis hier nannte `_fernSaaten` das
+    // Start-Dorf ohne Zelle als Saat, die Bestellung übersprang es — eine Saat blieb an der Frist ohne Plan.
+    _saatGemerkt(c) {
+        return !!c && typeof c === "object" && Number.isFinite(c.x) && Number.isFinite(c.z) && Number.isFinite(c.seed);
+    }
+    _saatGilt(k, zellen) {
+        return !(k.startsWith("d:") || k === "start") || this._saatGemerkt((zellen || {})[k]);
     }
     // die Lose einer Kachel, deren Plan wechselt (`_stadtFerneTakt`), fallen aus dem Register: ihre Häuser binden sich am neuen Plan
     _stadtFerneLoseFallen(F, alt) {

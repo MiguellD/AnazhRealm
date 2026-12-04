@@ -3269,6 +3269,7 @@ AnazhRealm.NATUR_WAND_GRUND = Object.freeze({
     weg: "grund.weg",
     wagen: "grund.wagen",
     wasser: "grund.wasser",
+    land: "grund.land", // das Werk des Wassers (Bauplan `medium`, das Floß) an Land: `_dslSpawnStudioItems`
 });
 // DIE GRÜNDE DES ERGEBNIS-SATZES (`_ergebnisSatz`, Schau-2 Runde 3): jeder Wurf, der nicht steht, trägt einen — die Wand
 // (`NATUR_WAND_GRUND`), das Budget des Programms, die Obergrenze der Kreaturen (die Zahl liest der Satz aus dem Zustand), das
