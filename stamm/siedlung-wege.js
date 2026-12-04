@@ -2028,6 +2028,7 @@ class AnazhRealm_siedlung_wege {
         const KF = AnazhRealm.NAH_WIESE.fern.kachel;
         for (const [key, k] of nw && nw.fern ? nw.fern.kacheln : [])
             if (!k.satzAlt && imRechteck(key, KF, 0.34)) ((k.satzAlt = true), n++);
+        this._nahWieseLaufFaellt(imRechteck); // die Läufe im Bau, die die Fläche lasen, beginnen neu
         const ns = this.state.nahStreu;
         if (ns)
             for (const [key, k] of ns.kacheln) {
