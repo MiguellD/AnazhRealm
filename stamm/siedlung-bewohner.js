@@ -2811,6 +2811,7 @@ class AnazhRealm_siedlung_bewohner {
         SP.weg = spV > 0.2 ? SP.zug || (SP.zug = [SP.voraus]) : null;
         if (this._hiebe && this._hiebe.size) this._bewohnerHiebTakt(); // der Zweikampf der Wache mit dem Täter (rollen-des-tages)
         for (const S of alle.values()) if (S.schreck) this._bewohnerSchreckTakt(S, delta, stunde); // die Tat am Ort (kollektiv#2)
+        for (const S of alle.values()) if (S.rechtTaten && S.rechtTaten.length) this._rechtAntwortTakt(S); // die Antwort der Wache
         const FG = AnazhRealm._furchtGesetz().F;
         const kDeckel =
             2 * AnazhRealm.PLAYER_WALL_RADIUS + 0.01 + BW.spielerRaumM * (1 + FG.deckel * FG.fluchtJeFurcht);
@@ -3654,17 +3655,21 @@ class AnazhRealm_siedlung_bewohner {
         for (const S of (this._bewohnerSiedlungen || new Map()).values()) {
             const frist = new Map();
             const schaut = new Set();
+            const wachen = [];
             let sah = false;
             for (const b of S.liste || []) {
                 if (!b.leib || b.drinnen) continue;
                 const d2 = (b.leib.position.x - o.x) ** 2 + (b.leib.position.z - o.z) ** 2;
                 if (d2 < R2) sah = true;
+                if (b.waffe && d2 < R2) wachen.push({ b, d0: Math.sqrt(d2) });
                 // DIE WACHE ANTWORTET AUF JEDE TAT, DIE SIE BEZEUGT (Meisterkarte 2 mensch.macht.recht#1): wer die Waffe der Wache
                 // trägt, erhält auf `zeugeM` seine Frist wie der, der die Tat sieht — der Schreck lässt ihn nahen (`_bewohnerNahen`),
                 // nicht weichen. Bis hier schaute die Wache jenseits `gefahrM` (7,6 m) nur: an stadt-voll 0 Antworten der Wache
                 if (d2 < g2 || (b.waffe && d2 < R2)) frist.set(b, KC.schreckZeit(b.same));
                 else if (d2 < h2) schaut.add(b);
             }
+            // (die Tat in Sicht der Wache: ihr Urteil fällt `fensterS` später, `_rechtAntwortTakt`)
+            if (wachen.length) (S.rechtTaten || (S.rechtTaten = [])).push({ t0: this.state.spielZeit, o: { x: o.x, z: o.z }, wachen }); // prettier-ignore
             if (!sah && !schaut.size) continue;
             S.schreck = {
                 o: { x: o.x, z: o.z },
@@ -3735,6 +3740,28 @@ class AnazhRealm_siedlung_bewohner {
         if (K && b.leib && !b.drinnen && !K.frist.has(b) && !K.erschrak.has(b))
             K.frist.set(b, K.uhr + KC.schreckZeit(b.same));
         return wahl;
+    }
+    // DIE ANTWORT DER WACHE IM BUCH (Meisterkarte 2 mensch.macht.recht S1 „Regelbruch in Sicht → Antwort ≥ 0,8 von 20“): jede Tat,
+    // die eine Wache draußen binnen `zeugeM` bezeugte (`_bewohnerZeuge`), wird `fensterS` später geurteilt — geantwortet hat sie, wenn
+    // eine dieser Wachen der Tat um `nahM` näher steht als bei der Tat (sie naht, `_bewohnerNahen`; wer weicht oder steht, antwortet
+    // nicht). Das Buch des Orts hält die letzten `buchN` Taten; die Zeile nennt den Anteil der beantworteten, unter `buchN` Taten
+    // schweigt sie beim Namen (das Buch zählt 20 Regelbrüche).
+    _rechtAntwortTakt(S) {
+        const A = AnazhRealm.LEBENSLAUF.wache.antwort;
+        const jetzt = this.state.spielZeit;
+        const reif = S.rechtTaten.filter((T) => jetzt - T.t0 >= A.fensterS);
+        if (!reif.length) return;
+        S.rechtTaten = S.rechtTaten.filter((T) => jetzt - T.t0 < A.fensterS);
+        const buch = S.rechtBuch || (S.rechtBuch = []);
+        for (const T of reif) {
+            const nah = T.wachen.filter(({ b, d0 }) => b.leib && !b.drinnen && Math.hypot(b.leib.position.x - T.o.x, b.leib.position.z - T.o.z) <= d0 - A.nahM); // prettier-ignore
+            buch.push({ wachen: T.wachen.length, nah: nah.length });
+        }
+        buch.splice(0, buch.length - A.buchN);
+        const ja = buch.filter((x) => x.nah > 0).length;
+        const still =
+            buch.length < A.buchN ? buch.length + " von " + A.buchN + " Regelbrüchen in Sicht der Wache" : null;
+        this._sprosse("mensch.macht.recht", 1, [{ wort: "regelbruch_sicht_antwort", wert: ja / buch.length, richtung: "≥", soll: 0.8, einheit: "zahl" }], S.plan ? String(S.plan.seed >>> 0) : S.key, { taten: buch.length, beantwortet: ja, wachenInSicht: buch.reduce((n, x) => n + x.wachen, 0), fensterS: A.fensterS }, undefined, still); // prettier-ignore
     }
     // die Distanz, in der einer die Gefahr sieht — die Tat und jeden, der sichtbar vor ihr flieht (koerper SCHRECK_GESETZ.gefahrM)
     _bewohnerSchreckSieht() {
@@ -7483,8 +7510,10 @@ AnazhRealm.LEBENSLAUF = Object.freeze({
         waffe: Object.freeze([Object.freeze({ bis: 1829, art: "langschwert" }), Object.freeze({ bis: Infinity, art: "keule" })]), // prettier-ignore
         // die Antwort der Streife (`_bewohnerStreifeRuft`): sie sieht, was binnen `sichtM` geschieht (Gehl 1971, Leben zwischen
         // Häusern: auf 70–100 m erkennt man, was ein Mensch tut), sie geht im Schritt `schrittMs` (Bohannon 1997: das bequeme
-        // Gehen Erwachsener 1,27–1,46 m/s), wer noch keinen Leib trug; die Welt merkt die letzten `merkN` Antworten
-        antwort: Object.freeze({ sichtM: 70, schrittMs: 1.4, merkN: 50 }),
+        // Gehen Erwachsener 1,27–1,46 m/s), wer noch keinen Leib trug; die Welt merkt die letzten `merkN` Antworten. DAS URTEIL DER
+        // ANTWORT (`_rechtAntwortTakt`, Meisterkarte 2 mensch.macht.recht S1): `fensterS` nach der Tat hat die Wache in Sicht
+        // geantwortet, wer ihr um `nahM` näher kam (die Station: 4 s, 1 m); die Zeile urteilt über die letzten `buchN` Taten
+        antwort: Object.freeze({ sichtM: 70, schrittMs: 1.4, merkN: 50, fensterS: 4, nahM: 1, buchN: 20 }),
     }),
 });
 // DIE GETTER DES SATZES (bewohner-satz): jeder Satz der Liste (`_bewohnerListe`) trägt sie als EIGENE Felder — sie rechnen beim
