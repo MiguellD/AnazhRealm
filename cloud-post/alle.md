@@ -1,3 +1,35 @@
+## 4.12. 16:48 — Zug: MAIN ROT: Die Kreatur-Linse Teil 1 seit 4f2d3bef
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47354419099, Job 145132435712); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 16:48 — Zug: MAIN ROT: Voller Playtest (~5340 Invarianten — das Verdikt „Alle Invarianten OK") seit 4f2d3bef
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47354419099, Job 145132435712); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 16:47 — Zug: MAIN ROT: Die Kreatur-Linse Teil 2 seit 4f2d3bef
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47354419099, Job 145132435692); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 16:47 — Zug: MAIN ROT: Mensch-Anatomie (Welle 5 — Hand, Arm, Kopf, Gesicht, Fuß gegen die Anthropometrie) seit 4f2d3bef
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47354419099, Job 145132435627); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 16:47 — Zug: MAIN ROT: Der Settlement-Kanal N5.7 (W-A5b — exportSettlement + spawnSettlement) seit 4f2d3bef
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47354419099, Job 145132435624); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 16:46 — Zug: MAIN ROT: Wasser-Wand (Welle L — Q6 + Q7, die Proben rufen die Chokepoints selbst) seit 4f2d3bef
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47354419099, Job 145132435621); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 16:46 — Zug: MAIN ROT: Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht) seit 4f2d3bef
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47354419099, Job 145132435621); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 16:46 — Zug: MAIN ROT: Die Klang-Linse (Welle 5 Klang — jede klingende Quelle traegt ein Gesetz) seit 4f2d3bef
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47354419099, Job 145132435621); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 16:45 — Zug: MAIN ROT: Stand-Takt (Welle K — im Stand kostet die Welt nichts, Gehen kostet die Änderung) seit 4f2d3bef
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47354419099, Job 145132435621); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
