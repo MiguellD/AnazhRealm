@@ -1,0 +1,55 @@
+{
+ "leiter": "planet.wasser.gezeiten",
+ "sprosse": 2,
+ "sha": "6f3f605cbd25f34081590c0e50bf571fffbbebde",
+ "datum": "2026-12-04T22:51:01.380Z",
+ "soll": "Pegel über 30 Tage: Spring-Nipp-Takt 14,8 d ±2 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "GRÜN planet.wasser.gezeiten S2: spring_nipp_takt_abw_pct 0.14 (≤ 2) · am Ort -54,-182 · Akt 196 auge",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 2, wald 835, spiegel 3, leib 1, blende 24, spielZeit 5205 s)",
+    "fenster": {
+     "bild_p95_ms": 530.74,
+     "bild_max_ms": 25497.55,
+     "bilder": 97,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 2, wald 835, spiegel 3, leib 1, blende 24, spielZeit 5205 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 2, wald 835, spiegel 3, leib 1, blende 24, spielZeit 5205 s)",
+      "Akt 234 tag · probe"
+     ],
+     "vram_mb": 292.2,
+     "heap_mb": 1447
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "planet.wasser.gezeiten.2.6f3f605c-radeon-1e329bd7.json"
+  ],
+  "koepfe": [
+   "6f3f605cbd25f34081590c0e50bf571fffbbebde"
+  ],
+  "richter": "dc0161634291",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "spring_nipp_takt_abw_pct": {
+    "wert": 0.14,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 9,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
