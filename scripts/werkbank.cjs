@@ -2303,6 +2303,8 @@ async function starte() {
     const TUER_FREI = new Set(["/akt", "/stop"]);
     // die Akte, die ihren Rufer nicht überleben (unten, KEIN AKT ÜBERLEBT SEINEN RUFER): 4 s Gnade, der Abbruch antwortet binnen 1 s
     const [VERWAIST_WEG, VERWAIST_MS] = [/^\/(bild|tausch)\b/, 4000];
+    // die Wege, die die Welt umziehen: ihr Rufer bricht sie nie ab (unten, DER UMZUG LÄUFT ZU ENDE)
+    const UMZUG_WEG = /^\/(umstellen|reload)\b/;
     // ein Tausch merkt sich die Fassung, die der Server der Seite JETZT trägt (git-Prüfsumme, Zeilenenden wie der Baum), und den Kopf;
     // ein Griff, der nicht liest, bleibt ohne Prüfsumme — ungebucht (fail-closed)
     const tauschMerken = async (akt, dateien) => {
@@ -2402,6 +2404,10 @@ async function starte() {
                 res.on("close", async () => {
                     if (res.writableEnded || lauf.fertig) return;
                     lauf.tot = Date.now();
+                    // DER UMZUG LÄUFT ZU ENDE (omen-c, 4.12.): ein abgebrochenes Umstellen oder Neu-Laden hinterlässt eine halb umgezogene
+                    // Welt (4851 am b4c89f79: `umstellen stadt-voll` nach 400 s abgebrochen — der Spieler auf [NaN, 70,5, NaN], 1 Chunk);
+                    // er hält die Tür bis zu seinem Ende, nie ein Abbruch mitten im Zug
+                    if (UMZUG_WEG.test(req.url)) return console.log(`[abbruch] ${req.url}${lauf.name ? " " + lauf.name : ""}: der Rufer ist fort — der Umzug läuft zu Ende (ein halber Umzug zerbricht die Welt)`); // prettier-ignore
                     console.log(`[abbruch] ${req.url}${lauf.name ? " " + lauf.name : ""}: der Rufer ist fort, ${await abbrechen()} Abbruch`);
                 });
             }
