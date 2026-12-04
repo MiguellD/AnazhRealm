@@ -81,3 +81,28 @@ Eigene Mängel, offen in diesem Kopf: die Farbe der Art fehlt (alles trägt Brau
 der Quelle offen), die Tafel liest als dünnes Blatt (ihre Ästchen tragen nur L0), die Kuppel noch glatt in der Ferne
 (Knollen nur L0), keine Kante zum Sand; das Bild trägt noch die Oberfläche (der Blick der Tür fällt am Riff, weil die
 Welt dort keinen Chunk um den Spieler trägt).
+
+### Riff-Farbe (welt 91abb000; Bild an 91abb000, Werkbank neu gestartet)
+
+| Bild | Kopf | was es zeigt |
+|---|---|---|
+| 17-riff-vorher.png | 56fde4ec | VORHER: derselbe Schelf 1269/10495, Uhr 12:00, freie Sicht 1,2 m über dem Grund — alles Braun unter dem Grün des Wassers, die Kuppel einfarbig grün, mit Oberfläche |
+| 17-riff-farbe.png | 91abb000 | NACHHER, ohne Oberfläche: die Acropora mit purpurnen Spitzen (die CP-Morphe), die Kuppel mit rosa Scheitel, die Tafel auf dem Stiel, der Schutt hell |
+
+Gesetz: Bollati et al. 2022 (eLife 11:e73521) — die Chromoproteine (pink, Absorption 565 nm; purpur; blau) sammeln sich,
+wo die Symbionten dünn stehen: wachsende Spitzen, Tafel-Rand, Knollen; die Farbe ist ein Polymorphismus der Art (braune
+und CP-Morphe). Je Gestalt trägt die Hälfte eine CP-Morphe, ihr Ton aus der Liste der Art. Die Kuppel trägt Knollen
+jetzt auch in L1 (16 × 6), ihr Fuß-Ring den graugrünen Algen-Rasen der toten Basis.
+Kacheln um das Auge: Acropora 186 · Kuppel 42 · Tafel 34 · Schutt 48 (Wuchsformen im Bild 4; die Weichkoralle steht
+nach dem Licht-Band nicht in 2,6–4 m).
+
+Referenz (verlinkt, nicht kopiert): Bollati et al. 2022, Abb. 1 (Farbmorphe der Riff-Korallen):
+https://elifesciences.org/articles/73521 · USGS, gemeinfrei, Ofu:
+https://commons.wikimedia.org/wiki/File:Porites_and_Acropora_corals_in_American_Samoa.jpg
+
+Eigene Mängel, offen: die Knollen der Kuppel lesen auf 4 m Abstand kaum (Höhe 3,5–7 % des Radius), der Fuß-Ring ist
+schmal; die Tafel liest von der Seite als dunkle Scheibe (ihr Rand-CP sieht nur das Auge von oben); das Wasser nimmt
+die Farbe mit der Tiefe (exp(−kd·z), gewollt). Leser: leben.wasser.rhythmen#4.
+Werkzeug (Akt, C:/mess/werkzeug/leib/riff-bild.cjs): OHNE_UI=1 blendet jedes body-Kind außer dem Zeichen-Canvas für den
+Schirm aus; ORT=x,z hält den Schelf fest; die Kacheln am Auge baut der Akt ohne Frist (die stehende Welt gab der
+Nah-Streu beim Laden ferner Chunks keine Zeit: 0 Pflanzen in 6 Kacheln).
