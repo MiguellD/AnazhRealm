@@ -1263,7 +1263,7 @@ class AnazhRealm_gelaende_fern {
                 max: 8192,
                 hz: 2,
                 schrittM: 8,
-                wandMs: 1.5,
+                fristMs: 1.0,
                 laubEcken: 7,
                 laubRinge: 4,
                 nadelEcken: 7,
@@ -1278,20 +1278,7 @@ class AnazhRealm_gelaende_fern {
         const memo = this._forestDartMemo;
         if (!st.scene || !st.camera || !pm || !memo) return;
         const K = AnazhRealm.KRONEN_FELD;
-        // das Feld gehört der Szene, die es trägt: wechselt die Welt (eine neue Szene), fällt es und entsteht neu
-        if (st.kronenFeld && st.kronenFeld.szene !== st.scene) this._kronenFeldDispose();
-        const kf =
-            st.kronenFeld ||
-            (st.kronenFeld = {
-                szene: st.scene,
-                netze: null,
-                stoff: null,
-                ort: "",
-                t: 0,
-                n: 0,
-                saison: null,
-                kand: null,
-            });
+        const kf = this._kronenFeldEnsure();
         const laub = this._kronenFeldLaub(kf);
         const q = K.schrittM;
         const ort = [
@@ -1304,17 +1291,45 @@ class AnazhRealm_gelaende_fern {
             laub.saison.p + ":" + laub.saison.r + ":" + laub.saison.g + ":" + laub.saison.b,
         ].join();
         const jetzt = performance.now();
+        // EINE Frist je Bild (`fristMs`) für die Natur-Wand und den Gang der Kandidaten: die Wand merkt neue Darts, der Gang rechnet
+        // Reihe um Reihe (ein Generator, Fortsetzung im nächsten Bild) — was die Wand neu merkte, nimmt der nächste Gang mit
+        const frist = jetzt + K.fristMs;
         let neu = false;
-        // die Natur-Wand merkt je Bild `wandMs` neue Darts; was sie neu merkte, nehmen die Kandidaten im nächsten Gang mit
-        this._kronenFeldWand(kf, pm, ort);
-        if ((ort !== kf.ort || kf.wandNeu) && jetzt - kf.t >= 1000 / K.hz) {
+        this._kronenFeldWand(kf, pm, ort, jetzt + K.fristMs / 2); // die Wand nimmt höchstens die halbe Frist, der Gang den Rest
+        if (!kf.gang && (ort !== kf.ort || kf.wandNeu) && jetzt - kf.t >= 1000 / K.hz) {
             kf.wandNeu = false;
             kf.ort = ort;
             kf.t = jetzt;
-            this._kronenFeldKandidaten(kf, pm, laub);
-            neu = true;
+            kf.gang = this._kronenFeldKandidaten(kf, { x: pm.x, z: pm.z }, laub);
         }
+        while (kf.gang && performance.now() < frist)
+            if (kf.gang.next().done) {
+                kf.gang = null;
+                neu = true;
+            }
         if (this._kronenFeldStehen(kf) || neu) this._kronenFeldZeigen(kf);
+    }
+
+    // DAS FELD DER SZENE (der EINE Bauer seines Zustands): es gehört der Szene, die es trägt — wechselt die Welt (eine neue Szene),
+    // fällt es und entsteht neu. `gang` der laufende Gang der Kandidaten, `neben` sein Puffer.
+    _kronenFeldEnsure() {
+        const st = this.state;
+        if (st.kronenFeld && st.kronenFeld.szene !== st.scene) this._kronenFeldDispose();
+        return (
+            st.kronenFeld ||
+            (st.kronenFeld = {
+                szene: st.scene,
+                netze: null,
+                stoff: null,
+                ort: "",
+                t: 0,
+                n: 0,
+                saison: null,
+                kand: null,
+                neben: null,
+                gang: null,
+            })
+        );
     }
 
     // Die Arten des Walds (`_kammKroneArten`: Höhe, Ansatz, Nadel) und ihre Farbe im Jahr (`_kroneImJahrJe`, gestuft wie die Kamm-Krone)
@@ -1342,16 +1357,14 @@ class AnazhRealm_gelaende_fern {
     }
 
     // DIE NATUR-WAND JE DART (`_naturWand`, ≈ 70 µs je Frage): gemerkt am Dart (das Gedächtnis des Plans gibt nach einem Fall neue
-    // Darts), je Bild höchstens `wandMs` neue Fragen — ein Sprung fragt seine ≈ 1 100 Darts über ≈ 50 Bilder, nie in einem.
+    // Darts), je Bild bis zur Frist des Takts neue Fragen — ein Sprung fragt seine ≈ 1 100 Darts über ≈ 50 Bilder, nie in einem.
     // → ob jeder Dart im Laub-Rand gemerkt ist (der Stand `ort` merkt sich, wenn ja); `kf.wandNeu`: es kam ein Urteil dazu
-    _kronenFeldWand(kf, pm, ort) {
+    _kronenFeldWand(kf, pm, ort, frist) {
         if (kf.wandOrt === ort) return true;
-        const K = AnazhRealm.KRONEN_FELD;
         const C = AnazhRealm.FOREST.cell;
         const R = this._laubRand();
         const memo = this._forestDartMemo;
         const wand = this._kronenFeldWandMerk || (this._kronenFeldWandMerk = new WeakMap());
-        const frist = performance.now() + K.wandMs;
         for (let cx = Math.floor((pm.x - R) / C); cx <= Math.floor((pm.x + R) / C); cx++)
             for (let cz = Math.floor((pm.z - R) / C); cz <= Math.floor((pm.z + R) / C); cz++) {
                 const darts = memo.get(cx + "," + cz);
@@ -1375,7 +1388,9 @@ class AnazhRealm_gelaende_fern {
     // DIE KANDIDATEN: je Dart im Laub-Rand des lebenden Auges, den das Dach nicht trägt (die Rampe des Saums, die Karten-Sicht vom
     // Auge), seine Krone (Ellipsoid der Laub-, Kegel der Nadel-Krone über [Ansatz, Wipfel] mit dem Radius T des Plans) und sein
     // Stamm, im Alter des Orts (`_baumAlter`, gekappt wie `_waldDartSetzen`) — je Kandidat Lage, Maß und Farbe in festen Feldern.
-    _kronenFeldKandidaten(kf, pm, laub) {
+    // EIN GANG IN RATEN (der Generator, wie die Wiese, form 652b86a7): je Reihe der Zellen ein Schritt in den Neben-Puffer, am Ende
+    // tauscht er ihn gegen den gezeigten — bis hier rechnete ein Gang am Stück 3,4–14,7 ms in einem Bild (Radeon 4496).
+    *_kronenFeldKandidaten(kf, pm, laub) {
         const st = this.state;
         const K = AnazhRealm.KRONEN_FELD;
         const C = AnazhRealm.FOREST.cell;
@@ -1387,13 +1402,17 @@ class AnazhRealm_gelaende_fern {
         const kam = st.camera.position;
         const zelle = this._brandZellen();
         const kappe = AnazhRealm.SUKZESSION.kappe;
-        const k =
-            kf.kand ||
-            (kf.kand = { ort: new Float64Array(K.max), form: new Uint8Array(K.max), w: new Float32Array(K.max * 18) });
+        const puffer = () => ({
+            n: 0,
+            ort: new Float64Array(K.max),
+            form: new Uint8Array(K.max),
+            w: new Float32Array(K.max * 18),
+        });
+        const k = kf.neben || puffer();
         const [a0, a1] = [KN.sichtM - KN.saumM, KN.sichtM];
         const wand = this._kronenFeldWandMerk || (this._kronenFeldWandMerk = new WeakMap());
         let n = 0;
-        for (let cx = Math.floor((pm.x - R) / C); cx <= Math.floor((pm.x + R) / C); cx++)
+        for (let cx = Math.floor((pm.x - R) / C); cx <= Math.floor((pm.x + R) / C); cx++) {
             for (let cz = Math.floor((pm.z - R) / C); cz <= Math.floor((pm.z + R) / C); cz++) {
                 const darts = memo.get(cx + "," + cz);
                 if (!darts) continue;
@@ -1451,7 +1470,11 @@ class AnazhRealm_gelaende_fern {
                     n++;
                 }
             }
+            yield; // eine Reihe je Schritt
+        }
         k.n = n;
+        kf.neben = kf.kand || null; // der gezeigte Puffer wird der nächste Neben-Puffer
+        kf.kand = k;
     }
 
     // DIE KÖRPER, DIE STEHEN (die Orte der Wald-Einträge): die Liste der Einträge wächst am Ende (`spawnArchitecture`), ein Fällen
