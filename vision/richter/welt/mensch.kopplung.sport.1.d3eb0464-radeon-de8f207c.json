@@ -1,0 +1,61 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "d3eb0464c1b81678eac17455122690d2f8301c6c",
+ "gelandet": false,
+ "datum": "2026-12-04T22:26:26.297Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "822913027",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "anteil_spiel_min_pct": 3.93,
+   "anteil_spiel_max_pct": 3.93
+  },
+  "soll": [
+   {
+    "wort": "anteil_spiel_min_pct",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "%"
+   },
+   {
+    "wort": "anteil_spiel_max_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "9635b991bc91",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "822913027",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 3.93 (≥ 5) · anteil_spiel_max_pct 3.93 (≤ 15) · am Ort 822913027 · das Soll des Buchs reißt: anteil_spiel_min_pct 3.93 % (≥ 5)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: leiber 2, spielZeit 4281 s)",
+  "fenster": {
+   "bild_p95_ms": 44.79,
+   "bild_max_ms": 5769.31,
+   "bilder": 1865,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: leiber 2, spielZeit 4281 s)",
+   "brach": [
+    "Welt steht nicht (offen: leiber 2, spielZeit 4281 s)",
+    "Akt 173 AnazhRealm-licht · probe",
+    "Akt 171 folge · tausch"
+   ],
+   "vram_mb": 152,
+   "heap_mb": 580.2
+  }
+ }
+}

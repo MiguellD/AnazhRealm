@@ -1,0 +1,57 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "d3eb0464c1b81678eac17455122690d2f8301c6c",
+ "gelandet": false,
+ "datum": "2026-12-04T22:26:26.297Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4209202968",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.13
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "4209202968",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 18,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.13 (≤ 0.25) · am Ort 4209202968",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: leiber 2, spielZeit 4281 s)",
+  "fenster": {
+   "bild_p95_ms": 44.79,
+   "bild_max_ms": 5769.31,
+   "bilder": 1865,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: leiber 2, spielZeit 4281 s)",
+   "brach": [
+    "Welt steht nicht (offen: leiber 2, spielZeit 4281 s)",
+    "Akt 173 AnazhRealm-licht · probe",
+    "Akt 171 folge · tausch"
+   ],
+   "vram_mb": 152,
+   "heap_mb": 580.2
+  }
+ }
+}
