@@ -1,3 +1,15 @@
+## 4.12. 02:50 — Zug: MAIN ROT: Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht) seit 00bb23f8
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228539); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 02:50 — Zug: MAIN ROT: Scatter-LOD (die Streu-Stufen folgen der Live-Distanz, ohne Flacker-Churn, über Region-Grenzen) seit 00bb23f8
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228539); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 02:50 — Zug: MAIN ROT: Die Kreatur-Linse Teil 4 seit 00bb23f8
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228539); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 02:49 — Zug: MAIN ROT: Der Portal-Gestalt-Wechsel (W-A3 — Katalysator-Bogen) seit 00bb23f8
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228524); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
