@@ -3993,7 +3993,7 @@ class AnazhRealm_siedlung_bewohner {
             this._flurTag(S, ft, jt);
         }
         this._flurSchnittMessen(S, stunde);
-        this._mahlFeldMessen(S, stunde);
+        this._mahlFeldMessen(S);
         this._dichteSprosse(S);
         this._bevoelkerungStichprobe(S, stunde); // (die Menge am Ort ihres Plans, je Stunde der Welt)
         const sek = this._bewohnerStundeSek();
@@ -4244,25 +4244,26 @@ class AnazhRealm_siedlung_bewohner {
     // WARE, kein Ort — jeder Mensch des Orts isst in den Stunden des Mittags (koerper TAGES_GESETZ.mittag) aus der Scheune seines
     // Hofs (`_hofVon`, koerper `scheuneHalter`: die Esser sind sein Verbrauch), und in sie kommt nur, was die Bauern des Hofs am
     // Acker ernten (`scheuneFassen`: das Werk `feld` stellt Kraut her, BESTAND_GESETZ.herstellung). Je Takt im Fenster des Mittags
-    // zählt die Welt die Esser-Zeit: satt aus dem Feld ist, wessen Scheune jetzt wenigstens eine Einheit trägt (`bestandAm`); wer
+    // (Uhr der Prozesse) zählt die Welt die Esser-Zeit: satt aus dem Feld ist, wessen Scheune jetzt wenigstens eine Einheit trägt (`bestandAm`); wer
     // keinen Hof hat oder vor der leeren Scheune sitzt, isst nicht vom Feld (der Brei der Mühle zählt nicht: ihr Mahlgang mahlt
     // ohne Korn, koerper `mehlbodenMahlen`). Am Ende des Fensters EINE Zeile je Ort und Tag — der Anteil der Esser-Zeit aus dem
     // Feld; unter 20 Menschen schweigt sie (das Buch zählt 20 Personen). Sichtbar ist dasselbe Glied am Gedeck (`_tafelGedeckTakt`:
     // die Schüssel steht, wo die Scheune trägt).
-    _mahlFeldMessen(S, stunde) {
+    _mahlFeldMessen(S) {
         const KC = window.__koerperCore;
         const M = KC.TAGES_GESETZ.mittag;
         const L = S.liste;
         if (!L || !L.length) return;
-        const im = stunde >= M[0] && stunde < M[1];
+        // (die Uhr der Scheune ist der Tag der Prozesse, `_weltStunde` — an ihr isst der Hof, nie am Regler des Spielers)
+        const h = this._weltStunde();
+        const [tag, uhr] = [Math.floor(h / 24), h - 24 * Math.floor(h / 24)];
+        const im = uhr >= M[0] && uhr < M[1];
         const A = S.mahlFeld;
         if (im) {
-            const tag = Math.floor(this._weltTag());
-            const B = A && A.tag === tag ? A : (S.mahlFeld = { tag, t: stunde, satt: 0, alle: 0, leer: 0, ohneHof: 0, hoefe: 0 }); // prettier-ignore
-            const dt = stunde - B.t;
-            B.t = stunde;
+            const B = A && A.tag === tag ? A : (S.mahlFeld = { tag, t: h, satt: 0, alle: 0, leer: 0, ohneHof: 0, hoefe: 0 }); // prettier-ignore
+            const dt = h - B.t;
+            B.t = h;
             if (!(dt > 0 && dt < 0.25)) return;
-            const h = this._weltStunde();
             const hoefe = S.scheunen || [];
             let mitHof = 0;
             for (const H of hoefe) {
