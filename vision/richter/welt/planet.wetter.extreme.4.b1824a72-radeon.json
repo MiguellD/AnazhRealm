@@ -1,0 +1,37 @@
+{
+ "leiter": "planet.wetter.extreme",
+ "sprosse": 4,
+ "sha": "b1824a72ef42a82d1fbf47619b946e1ae7b41b42",
+ "gelandet": false,
+ "datum": "2026-12-04T13:13:49.726Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "312,-70"
+ },
+ "tafel": {
+  "masse": {
+   "rBetrag": 0.53,
+   "saaten": 100
+  },
+  "soll": [
+   {
+    "wort": "rBetrag",
+    "richtung": "≥",
+    "soll": 0.3
+   },
+   {
+    "wort": "saaten",
+    "richtung": "≥",
+    "soll": 100
+   }
+  ],
+  "richter": "5d158da9e8db",
+  "zeile": "GRÜN planet.wetter.extreme S4: rBetrag 0.53 (≥ 0.3) · saaten 100 (≥ 100) · so seit 56 s · Akt 1312 form",
+  "quelle": "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)"
+ },
+ "preis": {
+  "fehlt": "richter-akte.cjs fehlt: BUCHE-2 BRUCH: punkte.cjs exportiert kein REFERENZ_RUHE_BAND — die Last am Preis hätte keinen Maßstab"
+ }
+}
