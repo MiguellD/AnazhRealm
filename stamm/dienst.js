@@ -2515,4 +2515,8 @@ AnazhRealm.SPROSSE_RICHTER = Object.freeze({
     // Schärfe („unscharfe standbilder“), aber kein Licht-Wort; der Eintrag kommt mit dem Licht-Maß, Hash dann 07faede0ea84)
     // „Floß sinkt/schwimmt, Gleiter fällt/fliegt an der Formel-Grenze ± 15 %“ (stamm/koerper-frei.js)
     "mensch.fahrzeug.form S3": "09916c2491d2",
+    // „7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesAtus`)
+    "mensch.geist.tag S2": "1280b0e21930",
+    // „Anteil im Spiel 5–15 %“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesSpielAnteil`)
+    "mensch.kopplung.sport S1": "9635b991bc91",
 });
