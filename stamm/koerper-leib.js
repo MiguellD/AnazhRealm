@@ -1138,7 +1138,9 @@ class AnazhRealm_koerper_leib {
     // UND hier); der Stamm assembliert via _foundryBuildMesh und memoiert je Art+Dials+Stufe → jede
     // Kreatur ist ein Template-CLONE. _ofenKreaturDials: TETRAPODA_SOUL_MAP = welches Rezept,
     // TETRAPODA_DIAL_MAP = wie; tag-neutral (nur Längen/Positionen). null → Modul-bodyParts bleiben.
-    _ofenKreaturDials(recId, ovOpt) {
+    // `schwere` (frei, m/s² wie `state.gravity`): die Schwere, unter der gegossen wird — ohne sie die der Welt (die Erd-Gestalt
+    // einer fremden Welt, `_beinQuerErde`, fragt mit der der Erde)
+    _ofenKreaturDials(recId, ovOpt, schwere) {
         const core = typeof window !== "undefined" && window.__tetrapodaCore;
         if (!core || !core.GATTUNGEN || !core.GATTUNGEN[recId]) return null;
         const basis = core.GATTUNGEN[recId];
@@ -1148,7 +1150,7 @@ class AnazhRealm_koerper_leib {
         // gegossen (`state.gravity`, `_weltGesetz` schwere) — tetrapoda `deriveTierParams` liest sie als `schwere` (g/g_Erde, der
         // Glied-Querschnitt ∝ g^0,80, Biewener 2005). Das Wort der Erde ist der Wert des Dials ohne ihn: an der Erde reist er nicht
         // (Memo-Schlüssel, IDB-Platte und Bytes der Erd-Gestalt bleiben), jede andere Schwere gießt ihre eigene Vorlage.
-        const gWelt = -this.state.gravity,
+        const gWelt = -(schwere !== undefined ? schwere : this.state.gravity),
             gErde = -AnazhRealm.WELT_GESETZ_ERDE.schwere;
         if (gWelt !== gErde) dials.schwere = gWelt / gErde;
         // istDefault steuert den IDB-Pfad: nur die unveränderte Gattungs-Gestalt

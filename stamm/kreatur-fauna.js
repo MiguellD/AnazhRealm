@@ -1350,21 +1350,13 @@ class AnazhRealm_kreatur_fauna {
         return globalThis.__tetrapodaCore.beinQuerschnitt(P, I, lage).A;
     }
     // Der Querschnitt der Art unter der Schwere der Erde (undefined, solange er im Werk ist): ihre Gestalt mit den Dials der Erde
-    // (`_ofenKreaturDials` unter `state.gravity` der Erde — die Schwere der Welt reist nicht), EINMAL je Art aus dem Werk der
+    // (`_ofenKreaturDials` mit der Schwere der Erde — die Schwere der Welt reist nicht), EINMAL je Art aus dem Werk der
     // Foundry (`_foundryRequest`, nie ein Guss im Haupt-Faden, Lehre 14), zusammengesetzt wie jede Vorlage (`_ofenAssembleAsset`),
     // gemessen und gleich entsorgt — sie betritt das Ofen-Memo nie (sie verdrängte dort die Vorlagen eines Stands).
     _beinQuerErde(art) {
         const E = this._fremdeErde || (this._fremdeErde = new Map());
         if (E.has(art)) return E.get(art);
-        const s = this.state;
-        const g0 = s.gravity;
-        let d;
-        try {
-            s.gravity = AnazhRealm.WELT_GESETZ_ERDE.schwere;
-            d = this._ofenKreaturDials(art, null);
-        } finally {
-            s.gravity = g0;
-        }
+        const d = this._ofenKreaturDials(art, null, AnazhRealm.WELT_GESETZ_ERDE.schwere);
         if (!d) return NaN;
         E.set(art, undefined);
         this._foundryRequest(art, 0, 0, d.istDefault ? null : d.dials)
