@@ -1,0 +1,64 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "179fc70e7dcf1301a0608e35e1224659e746cb82",
+ "gelandet": false,
+ "datum": "2026-12-04T23:04:02.015Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "2496047866",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "2496047866",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 14,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 2496047866 · Akt 94 omen",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 253 omen-a · eval · Akt 252 omen-a · bild · Akt 251 omen-d · probe · Akt 250 omen-a · eval · Akt 249 omen-a · bild · Akt 248 omen-a · eval · Akt 247 omen-a · bild · Akt 246 omen-a · eval · Akt 245 omen-a · bild · Akt 244 omen-a · eval · Akt 243 c-welt · probe",
+  "fenster": {
+   "bild_p95_ms": 50.16,
+   "bild_max_ms": 16908.02,
+   "bilder": 886,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 253 omen-a · eval",
+    "Akt 252 omen-a · bild",
+    "Akt 251 omen-d · probe",
+    "Akt 250 omen-a · eval",
+    "Akt 249 omen-a · bild",
+    "Akt 248 omen-a · eval",
+    "Akt 247 omen-a · bild",
+    "Akt 246 omen-a · eval",
+    "Akt 245 omen-a · bild",
+    "Akt 244 omen-a · eval",
+    "Akt 243 c-welt · probe"
+   ],
+   "vram_mb": 223.7,
+   "heap_mb": 1531.8
+  }
+ }
+}
