@@ -308,8 +308,14 @@ bereit() {
         # Betreff seines Elters, der Macher stempelte neu) fiel; ein Betreff „Abgabe …“ bleibt der Stempel jedes anderen Zweigs. Ein
         # Betreff, der „Abgabe w2…“ trägt, aber nicht damit beginnt, steht weiter beim Namen (13.11.: w28-guss-bruch 789feed8 begann mit
         # einem Backtick der PowerShell — der Dienst überging ihn seit dem Morgen wortlos).
-        case "$b" in
-            *-k[0-9] | *-k[0-9][0-9]) [ -n "$t" ] || continue ;;
+        # DIE NUMMER HAT KEINE STELLEN-ZAHL (4.12. 03:54, w28-welt-k100 eac7efbc: die Form kannte nur -k<n> mit ein oder zwei Ziffern —
+        # der hundertste Stempel der Linie welt fiel wortlos durch, kein „wartend“, kein Zug; 8 min, bis ich die Zeile las). Jetzt:
+        # der Rest nach dem letzten „-k“ besteht nur aus Ziffern, gleich wie viele (dieselbe Form wie das awk oben, /-k[0-9]+$/).
+        kn=${b##*-k}
+        case "$b" in *-k*) ;; *) kn="" ;; esac
+        case "$kn" in "" | *[!0-9]*) kn="" ;; esac
+        case "${kn:+stempel}" in
+            stempel) [ -n "$t" ] || continue ;;
             *)
                 case "$t" in
                     Abgabe*) ;;
