@@ -1,3 +1,7 @@
+## 4.12. 12:25 — Zug: MAIN ROT: Fernwald (der gesetzte Wald ist jenseits der Mesh-Zone seine Karte, kein Satz, kein Pop) seit 58318b92
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47317125302, Job 144994119678); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 12:25 — Zug: MAIN ROT: Die Kreatur-Linse Teil 5 seit dfe0f2fe
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47317125302, Job 144994119668); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
