@@ -2535,6 +2535,8 @@ AnazhRealm.SPROSSE_RICHTER = Object.freeze({
     "mensch.geist.tag S2": "1280b0e21930",
     // „Anteil im Spiel 5–15 %“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesSpielAnteil`)
     "mensch.kopplung.sport S1": "9635b991bc91",
+    // „≥ 30 % der Gläubigen im Kultbau; Festtag ≥ 3× Werktag“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesGottesdienstZahl`)
+    "mensch.kultur.glaube S1": "46d881101c6a",
     // „einfache Krater Tiefe/Durchmesser 1:5 ±20 %; Profil gegen reale Krater ≤ 15 %“ (stamm/feld-leben.js, Satz `krater`)
     "planet.geologie.einschlag S1": "a5a362408d91",
     // „Krater-Durchmesser gegen Energie nach Pi-Skalierung ±30 %; …“ (dieselbe Zeile; das Blindpaar richtet der Blind-Richter)
