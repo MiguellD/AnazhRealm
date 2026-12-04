@@ -954,16 +954,13 @@ class AnazhRealm_siedlung_bewohner {
         // fremden Stand aber im Raum der Liste, `raumM`. Bis hier nahm der Block seinen engen Raum gegen jeden vergebenen Stand: in
         // der Stadt der Kreatur-Linse lagen Heim, Werk und Platz von 27 Fremden binnen 1,5 m der Reihen der Kirche bei 648.7/429.3)
         // (`spurFrei`: die Spur gilt — nur der Stand vor der eigenen Tür gibt sie zuletzt auf, `ringStand`)
-        const frei = function* (
-            x,
-            z,
-            amRand = true,
-            tuer = null,
-            bauten = false,
-            raumR = BW.raumM,
-            eigene = null,
-            spurFrei = true
-        ) {
+        // DIE LISTE FRAGT NUR PLAN UND BAUTEN (tag 3; ihr Gesetz oben: „was der Wald-Takt später bringt, richtet der Stand selbst“,
+        // `_bewohnerStandPruefen`): jede Wand der Liste — der Stand, sein Knoten, die Tür am Netz, der Schritt zur Seite, der Ort am
+        // Netz — fragt nur die Bauten (`bauten`, `_istNatur` zählt nicht). Bis hier sagte der Kommentar Plan und Bauten, und der Gang
+        // zum Knoten fragte jeden Baum: dieselbe Liste kostete an der Meister-Welt 4.12. (Debaunert, 45 Leute, gleiche Stände) 4,2 s
+        // bei 5 Bäumen und 18,2 s bei geladenem Wald, ein Schritt der Liste je Strecke durch den Wald 4–7 ms — `leute` stand bei 47,
+        // solange der Wald um den Ort wuchs (Folge 19:57–20:00 und 20:15)
+        const frei = function* (x, z, amRand = true, tuer = null, raumR = BW.raumM, eigene = null, spurFrei = true) {
             const [ix, iz] = [Math.floor(x / BW.raumM), Math.floor(z / BW.raumM)];
             for (let i = -1; i <= 1; i++)
                 for (let j = -1; j <= 1; j++)
@@ -982,7 +979,7 @@ class AnazhRealm_siedlung_bewohner {
             if (planGesperrt(x - S.ox, z - S.oz)) return false;
             const g = realm._imGrundriss(x, z, BW.saumM);
             const q = { x, z };
-            if (g === "haus" || g === "bau" || !realm._landAt(x, z, 0.2) || realm._bewohnerWand(q, q, true, 0, bauten))
+            if (g === "haus" || g === "bau" || !realm._landAt(x, z, 0.2) || realm._bewohnerWand(q, q, true, 0, true))
                 return false;
             // DER STAND HÄNGT AM NETZ (siedlung.K3): am Hang lag der Stand des Besuchs hinter dem Haus, dessen Tür er besuchte —
             // frei, Land, ohne Wand, und keiner der `anschlussN` nächsten Knoten in gerader Linie frei (das Start-Dorf am Hang,
@@ -997,25 +994,26 @@ class AnazhRealm_siedlung_bewohner {
             // Weg (`_bewohnerAnTuer`). Bis hier fragte der Stand erst die Punkte der Straßen des Plans und danach den Grund noch einmal:
             // zwei Netze, die Wände je Probe doppelt — an stadt-voll 15 621 statt 7 208 Läufe über die Knoten, 245 480 statt
             // 114 335 Wände, die Liste 10,6 s gegen 7,2 s an main (Radeon headless, je drei Läufe)
+            // DAS GESETZ DER TÜR BEGRENZT DIE FRAGE (tag 3, Lehre 25 — die Kosten an der Änderung, nie an der Größe des Netzes):
+            // `_bewohnerAnTuer` hält d(Tür) + L(Netz) + |q − K| ≤ standUmweg · |T − q| + naehtM, und d, L ≥ 0 — ein Knoten K weiter
+            // als standUmweg · |T − q| + naehtM − d trägt den Stand nie, die Wand zu ihm fragt nichts. Die Tür am Netz geht darum
+            // VOR dem Knoten des Stands (gemerkt je Tür, `_bewohnerTuerAmGang`); hängt sie an keinem, urteilt die Gerade allein (wie
+            // `_bewohnerAnTuer`). Bis hier fragte jede Probe die 48 nächsten Knoten, wie fern auch: Meister-Welt 4.12. (Debaunert,
+            // 45 Leute) 89 206 Wände zu Knoten ≥ 40 m in einer Liste, `leute` stand minutenlang bei 47
             if (tuer) {
                 const G = grundVon();
-                const e = yield* realm._bewohnerGrundGang(G, q);
+                const a = yield* realm._bewohnerTuerAmGang(G, tuer, true); // die Tür am Netz in Raten (`_bewohnerAnTuer` liest sie gemerkt)
+                const bis = a ? BW.standUmweg * Math.hypot(tuer.x - x, tuer.z - z) + BW.naehtM - a.d : Infinity;
+                const e = bis >= 0 ? yield* realm._bewohnerGrundGang(G, q, bis, true) : null;
                 freiKnoten = e ? e.k : null; // (sein Knoten als Ort: der Stand merkt ihn, `ringStand` — die Wache prüft den Strich zu ihm)
-                if (e) yield* realm._bewohnerTuerAmGang(G, tuer); // die Tür am Netz in Raten (`_bewohnerAnTuer` liest sie gemerkt)
-                return !!e && realm._bewohnerAnTuer(G, { tuerVor: tuer }, q, e.i);
+                return !!e && realm._bewohnerAnTuer(G, { tuerVor: tuer }, q, e.i, true);
             }
             // DER STAND OHNE TÜR HÄNGT AM SELBEN NETZ (menge-rot-1): der erste frei erreichte Knoten des Grunds (`_bewohnerGrundGang`,
-            // die Frage der Welt: `_bewohnerAnschluss`, `_bewohnerAmNetz`) — mit `bauten` nur gegen die Bauten des Plans. Bis hier
+            // die Frage der Welt: `_bewohnerAnschluss`, `_bewohnerAmNetz`) — nur gegen die Bauten des Plans. Bis hier
             // fragte er die Punkte der Straßen des Plans ohne die Nähte des Grunds: ein zweites Netz, an dem der Stand hing und die
             // Welt ihn nicht fand (Mitana: kind #503670 und schmiede #643909 in der Lücke zwischen zwei Häusern, alle 48 nächsten
             // Knoten hinter Wand — kein Weg und kein Ausweg)
-            const G = grundVon();
-            if (!bauten) return !!(yield* realm._bewohnerGrundGang(G, q));
-            for (const c of (G.raster || (G.raster = knotenRaster(G.knoten)))(x, z, BW.anschlussN)) {
-                if (!realm._bewohnerWand(q, c.k, false, 0, true)) return true;
-                yield;
-            }
-            return false;
+            return !!(yield* realm._bewohnerGrundGang(grundVon(), q, Infinity, true));
         };
         // DAS GESETZ DES STANDS (`gilt`): was er bei seiner Geburt hielt, hält er auch gerückt (`_bewohnerStandPruefen`) — die
         // Gasse frei (`amRand`), dazu das Gesetz seiner Art (`art`, der Platz); wie die Geburt steht er erst am Rand der Gasse,
@@ -1096,7 +1094,7 @@ class AnazhRealm_siedlung_bewohner {
                 if (
                     !FC.imPlatzStueck(plan, lx, lz, FC.MARKT_GESETZ.saumM, true) &&
                     !masten.some((l) => Math.hypot(lx - l.x, lz - l.z) < mastR) &&
-                    (yield* frei(x, z, amRand, null, false, raumR))
+                    (yield* frei(x, z, amRand, null, raumR))
                 ) {
                     const zu = { x: S.ox + P.zu.x, z: S.oz + P.zu.z };
                     const st = { x, z, blick: Math.atan2(zu.x - x, zu.z - z), anker: zu, theke: P.stand };
@@ -1254,7 +1252,7 @@ class AnazhRealm_siedlung_bewohner {
                     const x = tx + ux * vor - uz * quer;
                     const z = tz + uz * vor + ux * quer;
                     if (gilt && !gilt(x, z)) continue;
-                    if (yield* frei(x, z, amRand, tuer, false, BW.raumM, null, spurFrei))
+                    if (yield* frei(x, z, amRand, tuer, BW.raumM, null, spurFrei))
                         return nimm(
                             {
                                 x,
@@ -1333,7 +1331,7 @@ class AnazhRealm_siedlung_bewohner {
         const zerfaellt = teile.some((t) => t > 0);
         const teilVon = (o) => {
             if (!zerfaellt || !o) return 0;
-            const c = realm._bewohnerGrundAn(NG, o);
+            const c = realm._bewohnerGrundAn(NG, o, true);
             return c ? teile[c.i] : -1;
         };
         // DER ANSCHLUSS EINES ORTS ANS NETZ (pendler-anschluss): ein Haus hängt dort, wo man vor seine Tür tritt (der Punkt vor dem
@@ -1355,15 +1353,16 @@ class AnazhRealm_siedlung_bewohner {
                 const p = T ? { x: T.ex + T.ux * BW.vorM, z: T.ez + T.uz * BW.vorM } : { x: S.ox + o.x, z: S.oz + o.z };
                 // (der Platz hängt an seiner Mitte — steht dort eine Tafel, `_ortTafeln`, an der ersten freien Stelle seines
                 // Rechtecks: im zweiten Dorf des Messorts stand die Tafel auf der Mitte, und der Platz hing an keinem Knoten)
-                let c = yield* realm._bewohnerTuerAmGang(NG, p);
+                let c = yield* realm._bewohnerTuerAmGang(NG, p, true);
                 for (let k = 0; !c && o.art === "platz" && k < PLATZ_ANKER.length; k++) {
                     const [u, w, P] = [PLATZ_ANKER[k][0], PLATZ_ANKER[k][1], plan.platz];
                     const [pc, ps] = [Math.cos(P.phi || 0), Math.sin(P.phi || 0)];
                     const [lu, lw] = [u * P.ex, w * P.ez];
-                    c = yield* realm._bewohnerTuerAmGang(NG, {
-                        x: p.x + lu * pc + lw * ps,
-                        z: p.z - lu * ps + lw * pc,
-                    });
+                    c = yield* realm._bewohnerTuerAmGang(
+                        NG,
+                        { x: p.x + lu * pc + lw * ps, z: p.z - lu * ps + lw * pc },
+                        true
+                    );
                 }
                 if (!c) realm._bruchMelden(`BEWOHNER: ${o.art} #${(plan.slots[o.slot] || {}).seed >>> 0} in „${plan.name || "?"}" hängt an keinem Knoten des Netzes`); // prettier-ignore
                 ortAm.push(c ? { k: c.i, d: c.d } : null);
@@ -1426,7 +1425,7 @@ class AnazhRealm_siedlung_bewohner {
                             const st = [];
                             for (const A of KC.andachtBlock(r, vor, quer)) {
                                 const [x, z] = stelle(A);
-                                if (!(yield* frei(x, z, true, tuer, false, RAUM_REIHE, B.eigene))) break;
+                                if (!(yield* frei(x, z, true, tuer, RAUM_REIHE, B.eigene))) break;
                                 st.push({ x, z, kn: freiKnoten, rang: st.length + 1 });
                             }
                             if (st.length < r * R.je) continue;
@@ -1450,7 +1449,7 @@ class AnazhRealm_siedlung_bewohner {
             for (; B.k < 60; B.k++) {
                 const A = KC.andachtPlatz(B.k);
                 const [x, z] = stelle({ vor: A.vor + B.vor, quer: A.quer + B.quer });
-                if (yield* frei(x, z, true, tuer, false, RAUM_REIHE, B.eigene))
+                if (yield* frei(x, z, true, tuer, RAUM_REIHE, B.eigene))
                     return (B.k++, B.eigene.add(`${x},${z}`), stand(x, z, freiKnoten, 1000 + B.k));
                 yield;
             }
@@ -1781,11 +1780,19 @@ class AnazhRealm_siedlung_bewohner {
         // (`gilt`): vom Boden des Ursprungs erreicht der Gang seinen Boden. Die erste Wand fragte jeden Meter bis 64 m unter dem
         // Stand nach Fels — sie verwarf jede Höhle im Grund und mit ihr den Posten am Tor der Stadt (zielplan: „der Posten 0 in
         // Villaalto — kein freier Stand“); die zweite fragte nur den Boden des Ankers — das Revier liegt oben, der Jäger kam von unten
-        const bodenGang = (ax, az, y, ex, ez, h) => {
+        // (in Raten: je `WL.ring.rateN` Schritte des Gangs ein Schritt der Liste — bis hier trug EIN Schritt der Liste den Gang von
+        // einem Knoten ganz: Meister-Welt 4.12., Debaunert, Schritte der Liste bis 23 ms, 141 429 Böden in einer Liste)
+        const bodenGangIn = function* (ax, az, y, ex, ez, h) {
             const n = Math.max(1, Math.ceil(Math.hypot(ex - ax, ez - az) / WL.ring.schrittM));
-            for (let i = 1; i <= n && Number.isFinite(y); i++)
+            for (let i = 1; i <= n && Number.isFinite(y); i++) {
                 y = realm._koerperBodenUnter(ax + ((ex - ax) * i) / n, y, az + ((ez - az) * i) / n);
+                if (i % WL.ring.rateN === 0) yield;
+            }
             return !(Math.abs(y - h) > AnazhRealm.PLAYER_STEP_UP);
+        };
+        const bodenGang = (ax, az, y, ex, ez, h) => {
+            const it = bodenGangIn(ax, az, y, ex, ez, h);
+            for (let w = it.next(); ; w = it.next()) if (w.done) return w.value;
         };
         const erreicht = function* (x, z) {
             const h = realm._koerperBodenUnter(x, NaN, z);
@@ -1793,7 +1800,8 @@ class AnazhRealm_siedlung_bewohner {
             const q = { x, z };
             for (const c of (NG.raster || (NG.raster = knotenRaster(NG.knoten)))(x, z, BW.anschlussN)) {
                 if (realm._bewohnerWand(q, c.k, false, 0, true)) continue;
-                if (!bodenGang(c.k.x, c.k.z, realm._koerperBodenUnter(c.k.x, NaN, c.k.z), x, z, h)) return false;
+                if (!(yield* bodenGangIn(c.k.x, c.k.z, realm._koerperBodenUnter(c.k.x, NaN, c.k.z), x, z, h)))
+                    return false;
                 yield;
             }
             return true;
@@ -1804,7 +1812,7 @@ class AnazhRealm_siedlung_bewohner {
                 const a = g.axis(`${v}:postenstand`) * 2 * Math.PI;
                 const [x, z] = [P.x + Math.cos(a) * r, P.z + Math.sin(a) * r];
                 // am Tor sieht er hinaus
-                if ((yield* frei(x, z, true, null, true)) && (yield* erreicht(x, z))) {
+                if ((yield* frei(x, z, true, null)) && (yield* erreicht(x, z))) {
                     const h = realm._koerperBodenUnter(x, NaN, z);
                     const gilt = (qx, qz) => bodenGang(x, z, h, qx, qz, realm._koerperBodenUnter(qx, NaN, qz));
                     return nimm({ x, z, blick: P.fort, anker: { x: P.x, z: P.z }, gilt });
@@ -1844,7 +1852,7 @@ class AnazhRealm_siedlung_bewohner {
                 }
                 wer.rolle = wer.beruf = rolle;
                 wer.orte.werk = st;
-                const an = yield* realm._bewohnerTuerAmGang(NG, st);
+                const an = yield* realm._bewohnerTuerAmGang(NG, st, true);
                 const ks = KC.tagesStreife(NG.knoten, st, rolle, an ? (i) => an.d + lang(an.i)[i] : null);
                 const runde = [];
                 for (const [k, i] of ks.entries()) {
@@ -1858,8 +1866,8 @@ class AnazhRealm_siedlung_bewohner {
                 const pfad = [st, ...runde, st];
                 let streifeM = 0;
                 for (let j = 1; j < pfad.length; j++) {
-                    const a = yield* realm._bewohnerTuerAmGang(NG, pfad[j - 1]);
-                    const c = yield* realm._bewohnerTuerAmGang(NG, pfad[j]);
+                    const a = yield* realm._bewohnerTuerAmGang(NG, pfad[j - 1], true);
+                    const c = yield* realm._bewohnerTuerAmGang(NG, pfad[j], true);
                     streifeM += a && c ? a.d + lang(a.i)[c.i] + c.d : Infinity;
                 }
                 waechter.push({ b: wer, posten: { x: st.x, z: st.z }, pfad, streifeM });
@@ -6469,8 +6477,9 @@ class AnazhRealm_siedlung_bewohner {
     // des Grunds seiner Geburt (`tuerAm`), dazu `tuerK`, und der Leser fragte sie am Grund, der JETZT galt — rechnete der Ort
     // seinen Plan neu (`_ortNeuRechnen`: das Netz fällt), zeigte die Zahl über das neue Netz hinaus, und tetrapoda `wegBaum`
     // warf im Spiel-Loop (am Start-Dorf nach dem Fremd-Slot: Tür-Knoten 415 im Grund von 406 Knoten, geboren an 419)
-    _bewohnerAnTuer(G, o, q, i) {
-        const a = this._bewohnerTuerAm(G, o.tuerVor);
+    // (`bauten`: die Frage der Liste — die Tür am Netz nur gegen die Bauten, gemerkt neben der Frage der Welt)
+    _bewohnerAnTuer(G, o, q, i, bauten = false) {
+        const a = this._bewohnerTuerAm(G, o.tuerVor, bauten);
         if (!a) return true; // die Tür hängt an keinem Knoten (laut, `_bewohnerListe`): es urteilt die Gerade allein
         const K = G.knoten[i];
         if (!K) return false;
@@ -6483,16 +6492,20 @@ class AnazhRealm_siedlung_bewohner {
 
     // DER ERSTE KNOTEN DES GRUNDS G, den p frei erreicht (die `anschlussN` nächsten, `G.raster`) — in Raten: je Knoten hinter
     // einer Wand ein Schritt (`yield`, die Frage des Stands in `_bewohnerListe`); `_bewohnerGrundAn` geht den Gang ganz.
-    *_bewohnerGrundGang(G, p) {
+    // `bisM`: kein Knoten weiter als bisM trägt die Frage (das Gesetz des Rufers schließt ihn aus, `_bewohnerListe` frei) — die
+    // Knoten kommen nah zuerst, der erste jenseits endet den Gang ohne eine Wand zu fragen.
+    // `bauten`: nur die Bauten sind Wand (die Frage der Liste, `_bewohnerListe` frei).
+    *_bewohnerGrundGang(G, p, bisM = Infinity, bauten = false) {
         const raster = G.raster || (G.raster = AnazhRealm._knotenRaster(G.knoten));
         for (const c of raster(p.x, p.z, AnazhRealm.BEWOHNER.anschlussN)) {
-            if (!this._bewohnerWand(p, c.k)) return c;
+            if (c.d > bisM * bisM) return null;
+            if (!this._bewohnerWand(p, c.k, false, 0, bauten)) return c;
             yield;
         }
         return null;
     }
-    _bewohnerGrundAn(G, p) {
-        const it = this._bewohnerGrundGang(G, p);
+    _bewohnerGrundAn(G, p, bauten = false) {
+        const it = this._bewohnerGrundGang(G, p, Infinity, bauten);
         for (let w = it.next(); ; w = it.next()) if (w.done) return w.value;
     }
 
@@ -6504,20 +6517,20 @@ class AnazhRealm_siedlung_bewohner {
     // IN RATEN (same.preis C2, Lehre 14): die Liste geht die Tür als Gang (`_bewohnerTuerAmGang`, je Probe einer Wand ein Schritt)
     // — bis hier trug EIN Schritt der Liste den ganzen Schritt zur Seite: 16 Richtungen je 2 m bis zur Naht, je Punkt die nächsten
     // Knoten des Grunds (Radeon, Meister-Welt 4.12.: `_bewohnerWand` 24,6 s in 26 s, ein Bild 10,4 s, die Welt stand).
-    _bewohnerTuerAm(G, p) {
-        const it = this._bewohnerTuerAmGang(G, p);
+    _bewohnerTuerAm(G, p, bauten = false) {
+        const it = this._bewohnerTuerAmGang(G, p, bauten);
         for (let w = it.next(); ; w = it.next()) if (w.done) return w.value;
     }
-    *_bewohnerTuerAmGang(G, p) {
+    *_bewohnerTuerAmGang(G, p, bauten = false) {
         const T = G.tueren || (G.tueren = new Map());
-        const wo = p.x + "," + p.z;
+        const wo = (bauten ? "b:" : "") + p.x + "," + p.z; // (die Frage der Liste gemerkt neben der der Welt)
         let a = T.get(wo);
         if (a !== undefined) return a;
         const ab = (u, v) => Math.hypot(u.x - v.x, u.z - v.z);
-        const c = yield* this._bewohnerGrundGang(G, p);
+        const c = yield* this._bewohnerGrundGang(G, p, Infinity, bauten);
         // (der Ort IN einem Bau tritt aus ihm wie im Ausweg: seine Linie zählt nicht — die Mitte des Platzes von Mitana liegt im
         // Denkmal, 1,2 m, und hing an keinem Knoten: „platz #0 hängt an keinem Knoten des Netzes“ kalt)
-        const s = c ? null : yield* this._bewohnerSeitwaertsGang(G, p, !!this._bewohnerWand(p, p, true));
+        const s = c ? null : yield* this._bewohnerSeitwaertsGang(G, p, !!this._bewohnerWand(p, p, true, 0, bauten), bauten); // prettier-ignore
         a = c ? { i: c.i, k: c.k, d: ab(p, c.k) } : s ? { i: s.e.i, k: s.e.k, d: s.r + ab(s.q, s.e.k) } : null;
         T.set(wo, a);
         return a;
@@ -6529,13 +6542,13 @@ class AnazhRealm_siedlung_bewohner {
         const it = this._bewohnerSeitwaertsGang(G, p, ausDerWand);
         for (let w = it.next(); ; w = it.next()) if (w.done) return w.value;
     }
-    *_bewohnerSeitwaertsGang(G, p, ausDerWand = false) {
+    *_bewohnerSeitwaertsGang(G, p, ausDerWand = false, bauten = false) {
         for (let r = 2; r <= AnazhRealm.BEWOHNER.naehtM; r += 2)
             for (let w = 0; w < 16; w++) {
                 const q = { x: p.x + r * Math.cos((w * Math.PI) / 8), z: p.z + r * Math.sin((w * Math.PI) / 8) };
                 yield;
-                if (this._bewohnerWand(q, q, true) || (!ausDerWand && this._bewohnerWand(p, q))) continue;
-                const e = yield* this._bewohnerGrundGang(G, q);
+                if (this._bewohnerWand(q, q, true, 0, bauten) || (!ausDerWand && this._bewohnerWand(p, q, false, 0, bauten))) continue; // prettier-ignore
+                const e = yield* this._bewohnerGrundGang(G, q, Infinity, bauten);
                 if (e) return { q, e, r };
             }
         return null;
@@ -7328,7 +7341,7 @@ AnazhRealm.LEBENSLAUF = Object.freeze({
         // der Ring der Stände um den Posten (`postenStand`; die Kreatur-Linse liest ihn als Schranke, zielplan): je Stufe `jeStufe`
         // Würfe, die erste `r0M` vom Posten, jede weitere `stufeM` weiter; jeder dort, wo der Gang den Boden der Ankunft erreicht,
         // gegangen in Schritten zu `schrittM` (der größte Halt des Grunds, `_bewohnerSchritt`; `postenStand`, rollen-des-tages)
-        ring: Object.freeze({ r0M: 1.5, stufeM: 1.2, jeStufe: 12, alle: 120, schrittM: 0.5 }),
+        ring: Object.freeze({ r0M: 1.5, stufeM: 1.2, jeStufe: 12, alle: 120, schrittM: 0.5, rateN: 32 }),
         waffe: Object.freeze([Object.freeze({ bis: 1829, art: "langschwert" }), Object.freeze({ bis: Infinity, art: "keule" })]), // prettier-ignore
         // die Antwort der Streife (`_bewohnerStreifeRuft`): sie sieht, was binnen `sichtM` geschieht (Gehl 1971, Leben zwischen
         // Häusern: auf 70–100 m erkennt man, was ein Mensch tut), sie geht im Schritt `schrittMs` (Bohannon 1997: das bequeme
