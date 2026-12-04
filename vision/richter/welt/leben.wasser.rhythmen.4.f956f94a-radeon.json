@@ -1,0 +1,117 @@
+{
+ "leiter": "leben.wasser.rhythmen",
+ "sprosse": 4,
+ "sha": "f956f94a43248c13cfecb63b2b8e7b273ab677fb",
+ "gelandet": false,
+ "datum": "2026-12-04T14:09:59.394Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-30.0,-98.3"
+ },
+ "tafel": {
+  "masse": {
+   "ueber_zeit_feld_zeitreihen_abw_pct": 43.51
+  },
+  "soll": [
+   {
+    "wort": "ueber_zeit_feld_zeitreihen_abw_pct",
+    "richtung": "≤",
+    "soll": 50,
+    "einheit": "%"
+   }
+  ],
+  "richter": "44f9a763542a",
+  "wort": "plan/worte.json",
+  "zeile": "GRÜN leben.wasser.rhythmen S4: ueber_zeit_feld_zeitreihen_abw_pct 43.51 (≤ 50) · am Ort -30.0,-98.3 · so seit 853 s · Akt 39 folge",
+  "quelle": "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)"
+ },
+ "preis": {
+  "bild_p95_ms": 75.44,
+  "bild_max_ms": 125.61,
+  "vram_mb": 239.9,
+  "heap_mb": 562,
+  "bilder": 416,
+  "sekunden": 20,
+  "tor": {
+   "vor": {
+    "kerne": 2.09,
+    "s": 44.2,
+    "soll": 3
+   },
+   "nach": {
+    "kerne": 2.91,
+    "s": 26.1,
+    "soll": 3
+   }
+  },
+  "ruhe": {
+   "sek": 8.5
+  },
+  "loop": "lief",
+  "welt": {
+   "vor": {
+    "wetter": "sunny",
+    "saison": "summer",
+    "autoSaison": false,
+    "uhr": 0.5,
+    "pose": [
+     312,
+     85.66,
+     -70
+    ]
+   },
+   "nach": {
+    "wetter": "sunny",
+    "saison": "summer",
+    "autoSaison": false,
+    "uhr": 0.5,
+    "pose": [
+     312,
+     85.66,
+     -70
+    ]
+   }
+  },
+  "regler": {
+   "vor": {
+    "loadScale": 0,
+    "perfTargetMs": 17,
+    "szeneSkala": 0.75,
+    "pixelRatio": 1,
+    "foliageDichte": 0.22,
+    "archRadius": 150,
+    "ring": 4,
+    "geraet": {
+     "p50": 59.7,
+     "p95": 75.3,
+     "cpu50": 41.2,
+     "leine": 0.99,
+     "gebunden": false,
+     "bilder": 163,
+     "skala": 0.5
+    }
+   },
+   "nach": {
+    "loadScale": 0,
+    "perfTargetMs": 17,
+    "szeneSkala": 0.75,
+    "pixelRatio": 1,
+    "foliageDichte": 0.22,
+    "archRadius": 150,
+    "ring": 4,
+    "geraet": {
+     "p50": 59.7,
+     "p95": 75.3,
+     "cpu50": 41.2,
+     "leine": 0.99,
+     "gebunden": false,
+     "bilder": 163,
+     "skala": 0.5
+    }
+   }
+  },
+  "quelle": "passiv an der stehenden Welt :4496 (welt-preis): Ruhe-Tor eigene Kerne ≤ 3 vor und nach, GC davor, Ruhe wie der Preis-Lauf, 20 s Bildzeit des laufenden Loops je rAF, keine Bühne, Posten nach GC"
+ }
+}
