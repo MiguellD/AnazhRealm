@@ -8754,9 +8754,11 @@
   const ordn=[...roads.keys()].sort((a,b)=>{ const qa=(roads[a].gen===2&&(roads[a].len||99)<=44)?0:1, qb=(roads[b].gen===2&&(roads[b].len||99)<=44)?0:1; return qa-qb; });   /*QUERGASSEN-VORRANG (#1): Kurzgassen setzen ZUERST — sonst frisst das Hauptstrassen-Hinterland ihr Bauland (GEMESSEN 0 Saeumer trotz len)*/
   for(const r of ordn){ const st0= (edepth[r]===0&&platz)? platz.ex*0.7 : (roads[r].gen===2&&(roads[r].len||99)<=44? 1.6 : 2.5);
     curs.push({rd:r, side: 1, cur:st0}); curs.push({rd:r, side:-1, cur:st0}); }
+  const ortWurfBasis=[];
   const parentCu={}, wegK=stadt?roads.map(rd=>wegKasten(rd.pts)):null;                       /*DIE VORAUSWAHL DER NAEHE in der Stadt (wie `fernOBB`): der Kasten jedes Wegs und der Umkreis jedes Grundrisses — was sicher fern liegt, rechnet keine Probe; das Urteil bleibt bit-gleich (stadt-voll: der Export 21 s → 3 s an der schwersten Saat)*/
   const tryPlace=(i, cu, skipPair)=>{                                                       // SAT + STRASSEN-FREIHALTUNG + MAUER
-    const wurf=losWurf(i);                                                                   /*der Wuerfel des Loses (Versatz je Versuch, Fuge danach)*/
+    const amOrt=(k,salz)=>{ let h=(ortWurfBasis[i]??=(samenOrt('los-ort:'+i)()*4294967296)>>>0)^Math.imul(cu.rd+1,0x9e3779b1)^Math.imul(cu.side>0?0x85ebca6b:0xc2b2ae35,1)^Math.imul(k+1,0x27d4eb2f)^salz;
+      h=Math.imul(h^(h>>>16),0x7feb352d); h=Math.imul(h^(h>>>15),0x846ca68b); return ((h^(h>>>16))>>>0)/4294967296; };   /*DER SETZER WUERFELT JE ORT (Wuerfel je Los, 15/24): Versatz und Fuge eines Loses sind ein Wurf seines Orts — Los, Zeiger (Weg, Seite) und die Stelle k im Raster der Versuche ab dem Stand des Zeigers (k × 1,1 m) —, nie der n-te Zug seines Stroms ueber alle Zeiger. Bis hier zog jeder Versuch einen Wurf: wo der Nachbar 5 cm schmaler wurde, bekam wohnhaus 17155 vor dem Ende von Weg 2 einen Versuch mehr, und auf seinem naechsten Zeiger kippte jeder Versatz — es stand 1,04 m weiter*/
     const rd=roads[cu.rd], gw=gehwegVon(plan,rd), e=ext[i], exH=(e.x1-e.x0)/2, ezH=(e.z1-e.z0)/2, lcx=(e.x0+e.x1)/2, lcz=(e.z0+e.z1)/2;
     const QD=(globalThis.__qd=globalThis.__qd||{t:0,mauer:0,obb:0,laen:0,ok:0}); if(rd.quer)QD.t++;
     /*DIE FRONT DER STADT BLEIBT (STADT_DICHTE): der Zeiger sucht bis ans Ende seines Wegs und steht, wo er stand, wenn das Los nicht passt — `eng` merkt die schmalste Breite, die scheiterte (was davor steht, wird nie weniger: so breit passt hier nichts mehr). Ausser der Stadt 26 Versuche zu 1,1 m, und jeder gescheiterte verbrauchte sie: an stadt-voll trug eine Strasse im Ring ein Haus je 46 m Front (die Vorstadt eines je 20 m)*/
@@ -8764,7 +8766,7 @@
     const bleibt=stadt||!!plan.aufbau; if(!stadt&&bleibt&&cu.eng+ENG_FUGE<=2*exH) return null;   /*DIE FRONT DES WIEDERAUFBAUS BLEIBT wie die der Stadt (`viertelNeu` `aufbau`): ein Los, das an keinem Zeiger passt, verbrauchte im Dorf-Gesetz je Zeiger 26 Versuche zu 1,1 m — 28,6 m Front je Zeiger fuer ein Haus, das nicht stand (7/120: 13 von 21 Losen, der Rest Brache an Strassen des Rasters)*/   /*DIE BREITE EINES ANDEREN LOSES URTEILT ERST UEBER DER FUGE (w28-bau-rezept-tuer, Welle SAMEN): `eng` ist die Breite eines anderen Loses, das hier scheiterte — mit seinem eigenen Wurf (Versatz je Versuch) und seiner Tiefe; bei GLEICHER Breite (die Lose wuerfeln auf das halbe Meter) hing das Ja an seinem Zentimeter: an dorf 7/30 machte Los 17 um 1 cm breiter sechs Haeuser neu (Wuerfel je Los 19 Verletzungen, im Plan 17). Mit der Fuge urteilt die Breite nur ueber ein Los, das um ENG_FUGE breiter ist*/
     for(let tr=0;tr<(bleibt?1e4:26);tr++){
       const sc=cu.cur+exH; if(sc>rd.pts.length*DS-(rd.quer?2.8:6)){ if(rd.quer)QD.laen++; if(bleibt){ cu.cur=cur0; cu.eng=2*exH; } return null; }   /*quer nutzt die volle Laenge*/
-      const q=at(rd,sc), jit=(wurf()-0.5)*2*jitAmp;
+      const q=at(rd,sc), jit=(amOrt(tr,0)-0.5)*2*jitAmp;
       const phi=Math.atan2(cu.side*q.nx, cu.side*q.nz);
       const c=Math.cos(phi), s2=Math.sin(phi);
       const ccx=q.x+cu.side*q.nx*(rd.w/2+gw+jit+ezH), ccz=q.z+cu.side*q.nz*(rd.w/2+gw+jit+ezH);
@@ -8801,7 +8803,7 @@
         if(rd.quer){QD.ok++; (QD.pos=QD.pos||[]).push([Math.round(o.cx),Math.round(o.cz)]);}
         cu.lastEnd=sc+exH;
         const dN9=(staedt&&plan.jahr>1700)? Math.min(1, Math.hypot(q.x,q.z)/(Rw*0.82)) : 1;   /*SETZER-VERDICHTUNG: die Fuge waechst mit dem Radius — der KERN rueckt in die Snap-Zone und fusioniert zur geschlossenen STRASSENWAND, der Saum atmet*/
-        cu.cur=sc+exH+gap*(0.22+0.78*dN9)+(staedt?wurf()*0.15*dN9:wurf()*1.2);
+        cu.cur=sc+exH+gap*(0.22+0.78*dN9)+(staedt?amOrt(tr,0x5bd1e995)*0.15*dN9:amOrt(tr,0x5bd1e995)*1.2);
         return pl[i]; }
       cu.cur+=1.1; }
     return null; };
@@ -16496,8 +16498,13 @@
         freiM: 1, // so weit steht ein Streifen frei von Haus, Platz, Weg, Zaun, Brunnen, Stand, Hof-Baum und Mauer
         eimerM: 20, // die Zelle des Hindernis-Rasters (die Probe je Schritt liest nur die Eimer um ihn)
         // DIE TERRASSE (FAO, Watershed Management Field Manual, Kap. 7 „Bench terraces“): von Hand auf 7–25° (12–47 %), die Bank
-        // 2,5–5 m, die Stufe nie über 2 m; die Stufe VI = S·Wb / (100 − S·U) (S in %, U 0,75 die Böschung aus Erde von Hand)
-        terrasse: Object.freeze({ hangMax: 0.47, bankM: Object.freeze([2.5, 5]), U: 0.75, stufeMaxM: 2 }),
+        // 2,5–5 m, die Stufe nie über 2 m; die Stufe VI = S·Wb / (100 − S·U) (S in %, U 0,75 die Böschung aus Erde von Hand); quer ist
+        // die Bank eben bis 5 % Gegengefälle (`querMax`, der Richter von erdbau S3)
+        // DIE ARBEIT (hand S3): ein Gespann pflügt am Tag einen Morgen — 1 acre = 0,405 ha, „das Land, das ein Joch Ochsen an einem Tag
+        // pflügt“ (Definition des acre); ein Schnitter schneidet mit der Sichel ½–⅔ acre am Tag = 0,20–0,27 ha, hier die Mitte (Collins,
+        // Tools & Tillage 3, 1976–79: Lincoln 1841, „heavy“ ½, „light“ ⅔ acre)
+        arbeit: Object.freeze({ pflugHaTag: 0.405, ernteHaTag: 0.235 }),
+        terrasse: Object.freeze({ hangMax: 0.47, bankM: Object.freeze([2.5, 5]), U: 0.75, stufeMaxM: 2, querMax: 0.05 }),
     });
     // die Normalverteilung Φ(z) (Abramowitz & Stegun 7.1.26, |Fehler| < 1,5·10⁻⁷)
     function flurPhi(z) {
@@ -16925,6 +16932,112 @@
             )
         );
         return { parzellen: parzellen, mass: mass };
+    }
+    // DER ERDBAU DER FLUR (Karte 2 mensch.nahrung.erdbau S3, rein): je Bank einer Terrasse (`flurPlan`, `terrasse`) ihre ebenen
+    // Platten längs der Höhenlinie, je Schritt des Laufs (`FLUR_GESETZ.schrittM`) eine — die Höhe der Platte die Natur an ihrer
+    // Mitte (oben Abtrag, unten Auftrag, gleich viel), die Stufe zur nächsten Bank trägt die Böschung des Geländes (gelaende-core
+    // `ERDBAU`). Band: die Bank eben, quer höchstens 5 % (FAO Watershed Management Field Manual Kap. 7: Gegengefälle 5 %, nach
+    // außen 3 %). `H(x, z)` die Natur plan-lokal; die Platten absolut (`ox`, `oz`) im Rahmen des Erdbaus (welt = mitte +
+    // (lx·c + lz·s, −lx·s + lz·c)). Leser: `ortPlan` (die Platten der Flur liegen VOR allen Flächen des Orts — Haus, Weg und
+    // Platz gewinnen, wo sie sich decken).
+    function flurErdbau(parzellen, ox, oz, H) {
+        var F = FLUR_GESETZ,
+            liste = [];
+        var r6 = function (v) {
+            return Math.round(v * 1e6) / 1e6;
+        };
+        for (var i = 0; i < parzellen.length; i++) {
+            var q = parzellen[i];
+            if (!q.terrasse) continue;
+            var n = Math.max(1, Math.round((2 * q.ex) / F.schrittM)),
+                l = (2 * q.ex) / n,
+                c = Math.cos(q.phi),
+                s = Math.sin(q.phi);
+            var hs = [];
+            for (var k = 0; k < n; k++) {
+                var lk = -q.ex + (k + 0.5) * l;
+                hs.push(H(q.cx + lk * c, q.cz - lk * s));
+            }
+            // die Schritte einer Platte: solange Abtrag und Auftrag längs der Bank die halbe Stufe nicht übersteigen (die Bank
+            // gräbt nie in die obere, schwebt nie über der unteren), sonst beginnt die nächste — so viele Platten, wie die
+            // Höhenlinie sich gegen die Richtung des Gewanns biegt
+            for (var a = 0; a < n; ) {
+                var lo = hs[a],
+                    hi = hs[a],
+                    b = a + 1;
+                while (b < n && Math.max(hi, hs[b]) - Math.min(lo, hs[b]) <= q.terrasse.stufeM) {
+                    lo = Math.min(lo, hs[b]);
+                    hi = Math.max(hi, hs[b]);
+                    b++;
+                }
+                var lm = -q.ex + ((a + b) / 2) * l,
+                    x = q.cx + lm * c,
+                    z = q.cz - lm * s;
+                liste.push({ art: "platte", cx: r6(ox + x), cz: r6(oz + z), phi: q.phi, ex: r6(((b - a) * l) / 2), ez: q.ez, y: r6((lo + hi) / 2) });
+                a = b;
+            }
+        }
+        return liste;
+    }
+    // DIE ARBEIT DER FLUR AM TAG (Karte 2 mensch.nahrung.hand S3 „50 Bewohner arbeiten sichtbar“, rein): wer an welchem Acker
+    // arbeitet, am Tag `tage` seit der Saat des Dorfs (phyto `ackerTage`). Die Fenster folgen der Arbeit, nie einer Liste: DER
+    // PFLUG endet mit der Saat — so viele Tage davor, wie die Gespanne des Dorfs (`kal.gespanne`) brauchen, je Gespann und Tag
+    // `arbeit.pflugHaTag`; DIE ERNTE beginnt mit der Vollreife (`kal.reifTag`, phyto `ACKER_GESETZ.frucht`) und dauert, bis
+    // die Leute (`kal.leute`) die Flur geschnitten haben, je Kopf und Tag `arbeit.ernteHaTag`. Die Arbeit läuft vom Nächsten
+    // zum Fernsten (die Reihe von `flurPlan`): am Tag k des Fensters liegen die Äcker, deren Fläche in seinen Abschnitt fällt.
+    // → { tat: "pflug" | "ernte" | null, tag (im Fenster), fenster (Tage), je: [{ feld, personen }], personen }. Leser: der Tag
+    // der Bewohner (koerper `tagesOrte` / siedlung-bewohner), gate:settlement AH9.
+    function flurArbeit(parzellen, tage, kal) {
+        var A = FLUR_GESETZ.arbeit,
+            leer = { tat: null, tag: 0, fenster: 0, je: [], personen: 0 };
+        if (!parzellen || !parzellen.length || !kal || !(kal.jahrTage > 0)) return leer;
+        var ha = parzellen.map(function (q) {
+            return (4 * q.ex * q.ez) / 1e4;
+        });
+        var summe = ha.reduce(function (s, v) {
+            return s + v;
+        }, 0);
+        var tat, je, k, fenster;
+        var t = (((tage % kal.jahrTage) + kal.jahrTage) % kal.jahrTage) | 0;
+        var g = Math.max(0, kal.gespanne | 0),
+            l = Math.max(0, kal.leute | 0);
+        var dp = g ? Math.ceil(summe / (g * A.pflugHaTag)) : 0,
+            de = l ? Math.ceil(summe / (l * A.ernteHaTag)) : 0;
+        if (dp && t >= kal.jahrTage - dp) {
+            tat = "pflug";
+            k = t - (kal.jahrTage - dp);
+            fenster = dp;
+            je = A.pflugHaTag;
+        } else if (de && t >= kal.reifTag && t < kal.reifTag + de) {
+            tat = "ernte";
+            k = t - kal.reifTag;
+            fenster = de;
+            je = A.ernteHaTag;
+        } else return leer;
+        // der Abschnitt des Tags k: die Fläche, die die Leute (die Gespanne) an ihm schaffen — jeder Kopf h sein Stück
+        // [a0 + h·je, a0 + (h+1)·je), er steht am Acker der Mitte seines Stücks; die Äcker des Abschnitts ohne Kopf in ihrer Mitte
+        // (kleiner als ein Tagwerk) bestellt ein Nachbar mit (personen 0)
+        var kopf = tat === "pflug" ? g : l,
+            a0 = k * kopf * je,
+            a1 = Math.min(summe, a0 + kopf * je),
+            lauf = 0,
+            aus = [],
+            n = 0,
+            h = 0;
+        for (var i = 0; i < ha.length && lauf < a1; i++) {
+            var u = Math.max(a0, lauf),
+                v = Math.min(a1, lauf + ha[i]);
+            lauf += ha[i];
+            if (!(v > u)) continue;
+            var p = 0;
+            while (h < kopf && a0 + (h + 0.5) * je < v) {
+                if (a0 + (h + 0.5) * je >= u) p++;
+                h++;
+            }
+            aus.push({ feld: i, personen: p });
+            n += p;
+        }
+        return { tat: tat, tag: k, fenster: fenster, je: aus, personen: n };
     }
     function ortPlan(plan, origin, ctx) {
         if (plan && plan.art === "genesis") return genesisOrtPlan(plan, origin, ctx); // der Genesis-Ort (GENESIS_ORT unten)
@@ -18149,6 +18262,7 @@
             return a.y - b.y;
         });
         var erdbauListe = wegSaeume.concat(hausPlatten, wegKerne, erdbau, hausGruende, hausWaende, vorplaetze, freiSplats);
+        erdbauListe = flurErdbau(flur.parzellen, ox, oz, H).concat(erdbauListe); // die Bänke der Terrassen (erdbau S3) zuerst
         var endBoden = ctx.flaeche(erdbauListe);
         slots = slots.map(function (s2) {
             var bx = s2.grund && s2.grund.boxen && s2.grund.boxen.length ? s2.grund.boxen : null;
@@ -19610,6 +19724,8 @@
         ortPlan: ortPlan, // K10 — der Plan v2 auf der Gelände-Funktion (der Wirt reicht ctx.hoeheAt)
         FLUR_GESETZ: FLUR_GESETZ, // mensch.nahrung.flur S2 — die Gewannflur: Hufe, Anteil des Ackers, Streifen, Terrasse
         flurPlan: flurPlan, // mensch.nahrung.flur S2 — die Flur eines Orts (`ortPlan` Schritt 5: v2.felder · v2.flur)
+        flurArbeit: flurArbeit, // mensch.nahrung.hand S3 — wer an welchem Acker arbeitet, am Tag seit der Saat (der Tag der Bewohner)
+        flurErdbau: flurErdbau, // mensch.nahrung.erdbau S3 — die ebenen Bänke der Terrassen als Platten des Erdbaus (ortPlan)
         flurKS: flurKS, // mensch.nahrung.flur S2 — der KS-Abstand der Feldgrößen zum Vorbild (die Sprosse, gate:settlement AH)
         // klima-kontinent (stadtklima#1) — die Häuser als Rauigkeit und Kanal des Winds: das Netz der Schluchten je Plan, der Wind darin
         GASSEN_WIND: GASSEN_WIND,

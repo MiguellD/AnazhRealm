@@ -612,7 +612,14 @@ class AnazhRealm_dienst {
         const stand = this._sprossenStand || (this._sprossenStand = new Map());
         const id = leiter + " S" + n;
         const z = (v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
-        const M = masse.map((m) => ({ wort: m.wort, wert: z(m.wert), richtung: m.richtung, soll: m.soll }));
+        // `einheit` (plan/worte.json, punkte.cjs worte): die Zeile nennt, worin sie misst (Erd-m/Spiel-m, %, s, EV …, ohne: zahl)
+        const M = masse.map((m) => ({
+            wort: m.wort,
+            wert: z(m.wert),
+            richtung: m.richtung,
+            soll: m.soll,
+            ...(m.einheit ? { einheit: m.einheit } : {}),
+        }));
         const rot = M.filter((m) => m.wert === null || !(m.richtung === "≤" ? m.wert <= m.soll : m.wert >= m.soll));
         const alt = stand.get(id);
         const hielt = !!alt && !alt.rot.length && alt.wo === (wo || "");

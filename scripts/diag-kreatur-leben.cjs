@@ -1452,10 +1452,8 @@ async function lebenBuehnen() {
         // Ursprung des Stands liegt im Ring des Wirts um seine Tür (BEWOHNER.ring — dieselbe Tafel, die `ringStand` fährt), sonst
         // „fern von seiner Tür" (Täter zielplan-fremd); jedes Ziel ohne Marke (der Platz, der Acker, die Tür selbst) liest `ortVon`.
         const RG = A.BEWOHNER.ring;
-        const ringM = Math.hypot(
-            RG.vor0M + (RG.alle / RG.jeStufe - 1) * RG.stufeM + RG.streuM,
-            RG.quer0M + RG.alle / RG.jeStufe - 1
-        );
+        // (der Halbring: sein größter Radius, `ringStand`)
+        const ringM = RG.vor0M + (RG.alle / RG.jeStufe - 1) * RG.stufeM + RG.streuM;
         // (die Runde der Wache ist eine Liste von Ständen, `b.orte.streife` — jeder trägt seine Marke wie jeder andere Stand)
         const standVon = (b, ziel) => Object.values(b.orte).flat().find((q) => q && q.anker && ab(q, ziel) < 0.05);
         // DER ORT EINES STANDS AM PLATZ IST DER PLATZ (bewohner-satz): der Stand, den der Wirt dem Platz gibt (`platzStand`), trägt
