@@ -3546,6 +3546,58 @@
     return { orte, inklinationAbwGrad: abw, deklinationen: D.size, ovalMinGrad: oMax > 0 ? oMin : NaN, ovalMaxGrad: oMax > 0 ? oMax : NaN, kompassPolAbwGrad: nadel };
   }
 
+  // ── DIE WÄRME DER SEE IN JAHREN (für den Regen der Fernwirkung `wetterAt` und die Bleiche der Riffe) ───────────────────────────────
+  // Die Schwingung des größten Beckens: ein ONI-artiger Index aus drei Schwingern der Saat mit Perioden 2–7 Jahre (NOAA: El Niño kehrt
+  // alle 2–7 Jahre wieder), Streuung 0,8 K (ONI 1950–2020, NOAA CPC; Schwelle El Niño ≥ +0,5 K, La Niña ≤ −0,5 K über drei Monate),
+  // im Nord-Winter am stärksten (Phasen-Kopplung an den Jahres-Gang: Hüllkurve 1 + 0,3·cos, Gipfel Mitte Dezember). Die Zunge liegt
+  // am Äquator an der Länge der Saat (e-Faltung 15° Breite, das Muster cos Δλ: warm im Osten des Beckens, kalt im Westen) plus eine
+  // tropische Nachwärme 0,3 (e-Faltung 25°); gesetzt nach dem Bild der Regression SST ↔ Niño-3.4 (Trenberth 1997).
+  // Die HotSpots (NOAA Coral Reef Watch, Liu et al. 2014): je Woche die See-Wärme über dem wärmsten Monatsmittel (MMM) der Klimatologie
+  // des Orts — der Jahres-Gang der See mit halber Spanne 0,5 + 0,08·|φ°| K (Tropen 1–2 K, Mittelbreiten 3–4 K), wärmste Woche ≈ 9
+  // Wochen nach der Sonnwende der Halbkugel; MMM = halbe Spanne × sinc(π/12) (das Monatsmittel um den Gipfel). Bleiche ab HotSpot ≥ 1 K,
+  // Grad-Wochen ≥ 4 (DHW) bedeutend. Eine reine Funktion von Samen, Jahr und Ort (Grad) — kein Plan, keine Scheibe.
+  const MEER_WAERME = Object.freeze({ streuK: 0.8, schwelleK: 0.5, periodeMinA: 2, periodeMaxA: 7, schwinger: 3, saisonHub: 0.3, gipfelJahr: 11.5 / 12,
+    zungeGrad: 15, nachGrad: 25, nachAnteil: 0.3, spanneK: 0.5, spanneJeGradK: 0.08, gipfelWochen: 9, wochen: 52 });
+  const MW_K = new Map();
+  function meerSchwinger(samen) {
+    let s = MW_K.get(samen);
+    if (s) return s;
+    const k = planetHash('meer-waerme|' + samen), M = MEER_WAERME, n = M.schwinger;
+    s = new Float64Array(3 * n + 1); let q = 0;
+    for (let i = 0; i < n; i++) {
+      s[3 * i] = M.periodeMinA + (M.periodeMaxA - M.periodeMinA) * planetZufall(k, 1, i, 0);
+      s[3 * i + 1] = TAU * planetZufall(k, 2, i, 0);
+      s[3 * i + 2] = 0.5 + planetZufall(k, 3, i, 0); q += s[3 * i + 2] * s[3 * i + 2];
+    }
+    // Streuung der Summe: √(Σa²/2) × die Hülle √(1 + h²/2) ⇒ normiert auf streuK
+    const f = M.streuK / Math.sqrt(q / 2 * (1 + M.saisonHub * M.saisonHub / 2));
+    for (let i = 0; i < n; i++) s[3 * i + 2] *= f;
+    s[3 * n] = TAU * planetZufall(k, 4, 0, 0) - PI;   // die Länge der Zunge (rad)
+    if (MW_K.size > 64) MW_K.clear();
+    MW_K.set(samen, s); return s;
+  }
+  function meerIndex(s, jahr) {
+    const M = MEER_WAERME, n = M.schwinger; let v = 0;
+    for (let i = 0; i < n; i++) v += s[3 * i + 2] * ksin(TAU * jahr / s[3 * i] + s[3 * i + 1]);
+    return v * (1 + M.saisonHub * kcos(TAU * (jahr - M.gipfelJahr)));
+  }
+  function planetMeerWaerme(samen, jahr, breite, laenge) {
+    if (typeof samen !== 'string' || !samen) throw new Error('planetMeerWaerme: samen fehlt (K10)');
+    if (!Number.isFinite(jahr) || !Number.isFinite(breite) || !Number.isFinite(laenge)) throw new Error('planetMeerWaerme: jahr, breite, laenge sind keine Zahlen (K10)');
+    const M = MEER_WAERME, s = meerSchwinger(samen), n = M.schwinger, GR = PI / 180;
+    const ab = breite < 0 ? -breite : breite, uz = breite / M.zungeGrad, un = breite / M.nachGrad;
+    const muster = kexp(-uz * uz) * kcos(laenge * GR - s[3 * n]) + M.nachAnteil * kexp(-un * un);
+    const halb = M.spanneK + M.spanneJeGradK * ab, x = PI / 12, mmm = halb * ksin(x) / x;
+    // die wärmste Woche: 9 Wochen nach der Sonnwende der Halbkugel (Woche 25 im Norden, Woche 51 im Süden)
+    const gipfel = ((breite < 0 ? 51 : 25) + M.gipfelWochen) % M.wochen;
+    const j0 = Math.floor(jahr), hot = new Float64Array(M.wochen);
+    for (let w = 0; w < M.wochen; w++) {
+      const t = j0 + (w + 0.5) / M.wochen;
+      hot[w] = halb * kcos(TAU * (w - gipfel) / M.wochen) + muster * meerIndex(s, t) - mmm;
+    }
+    return { indexK: meerIndex(s, jahr), hotspotsK: hot };
+  }
+
   function scheibeBytes(S) {
     let n = 0; for (const key of ['sw', 'sm', 'sr', 'sAus', 'sgrp', 'qS', 'pz', 'pom', 'rho', 'nbStart', 'nbList', 'ketten', 'kettenIdx', 'nahtAmp', 'randTafel', 'zKopf', 'zListe', 'zLB', 'zF', 'kKopf', 'kAnz', 'kListe', 'sKopf', 'sListe', 'paarTafel', 'paarZeilen']) if (S[key]) n += S[key].byteLength;
     return n + 128;
@@ -3557,7 +3609,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA, sternEpoche,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),
