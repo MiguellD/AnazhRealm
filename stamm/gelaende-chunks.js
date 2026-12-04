@@ -3630,6 +3630,8 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
         schmiede: "schmiede-core.js",
         // die Stadt vor dem Fachwerk: das Haus-Buch liest Rang, Kacheln und Leute beim Namen (stadt-core `stadtKern()`, stadt-core-1)
         stadt: "stadt-core.js",
+        // die Flur vor dem Fachwerk: das Haus-Buch liest Zelge, Garten und Erdbau beim Namen (flur-core `flurKern()`, kern-umzug flur)
+        flur: "flur-core.js",
         fachwerk: "fachwerk-core.js",
         koerper: "koerper-core.js",
         planet: "planet-core.js",

@@ -79,7 +79,20 @@ const loseGolden = {
                 "\n}\n"
         ),
 };
-const kernText = () => fs.readFileSync(path.join(root, "fachwerk-core.js"), "utf8");
+const kernText = (datei) => fs.readFileSync(path.join(root, datei || "fachwerk-core.js"), "utf8"); // das Haus-Buch, oder ein Kern beim Namen
+// DIE FLUR (kern-umzug flur): ihr Gesetz steht in flur-core.js, das Haus-Buch liest es je Ruf (`flurKern()`). Eine Mutante der Flur
+// ist ein frisches Haus-Buch (kein Gedächtnis des geladenen) und, für die Dauer des Urteils `f`, der Flur-Kern aus dem Text `text`
+const flurText = () => kernText("flur-core.js");
+function mitFlurMutante(text, name, f) {
+    const alt = globalThis.__flurCore;
+    delete globalThis.__flurCore;
+    try {
+        require("vm").runInThisContext(text, { filename: `flur-core.${name}.js` });
+        return f(kernAusText(kernText(), name));
+    } finally {
+        globalThis.__flurCore = alt;
+    }
+}
 
 const { errs, check } = pruefer();
 const { sha } = require("./lib/stamm.cjs");
@@ -2735,15 +2748,15 @@ hauptLauf(async () => {
         {
             require(path.join(root, "gelaende-core.js"));
             const ah = flurUrteil(FC, globalThis.__gelaendeCore);
-            const m = kernMutante(kernText(), [["var gMax = terr ? T.hangMax : hangAcker,", "var gMax = Infinity,"]]);
-            const u = m.text ? flurUrteil(kernAusText(m.text, "flur-ohne-hang"), globalThis.__gelaendeCore) : null;
+            const m = kernMutante(flurText(), [["var gMax = terr ? T.hangMax : hangAcker,", "var gMax = Infinity,"]]);
+            const u = m.text ? mitFlurMutante(m.text, "flur-ohne-hang", (K) => flurUrteil(K, globalThis.__gelaendeCore)) : null;
             check(
                 "Selbst-Test AH FLUR AM HANG: das Gesetz GRÜN · der Kern, dessen Flur den Hang nicht liest, ROT beim Namen",
                 ah.gruen && !!u && !u.gruen && /AH2/.test(u.wo),
                 `Gesetz: ${ah.wo || "grün"} · Mutante: ${u ? u.wo || "grün (die Linse sieht ihn nicht)" : m.fehlt}`
             );
             // der Kern ohne den Erdbau der Flur: die Bank bleibt der Hang
-            const m3 = kernMutante(kernText(), [["        erdbauListe = flurErdbau(flur.parzellen, ox, oz, function (x, z) {", "        [].concat(flur.parzellen, ox, oz, function (x, z) {"]]); // prettier-ignore
+            const m3 = kernMutante(kernText(), [["        erdbauListe = flurKern().flurErdbau(flur.parzellen, ox, oz, function (x, z) {", "        [].concat(flur.parzellen, ox, oz, function (x, z) {"]]); // prettier-ignore
             const u3 = m3.text ? flurUrteil(kernAusText(m3.text, "flur-ohne-erdbau"), globalThis.__gelaendeCore) : null;
             check(
                 "Selbst-Test AH8 DIE BANK IST EBEN: der Kern, dessen Flur keinen Erdbau legt, ROT beim Namen",
@@ -2752,7 +2765,7 @@ hauptLauf(async () => {
             );
             // die Täter-Form von 9b55dfa7: ein `var` des Schritts im Rumpf von `ortPlan` überschreibt die Feldweg-Funktion `gelegt`
             const m2 = kernMutante(kernText(), [
-                ["        var flur = flurPlan(plan, ox, oz, ctx);", "        var gelegt = [];\n        var flur = flurPlan(plan, ox, oz, ctx);"],
+                ["        var flur = flurKern().flurPlan(plan, ox, oz, ctx);", "        var gelegt = [];\n        var flur = flurKern().flurPlan(plan, ox, oz, ctx);"],
             ]);
             const u2 = m2.text ? flurUrteil(kernAusText(m2.text, "flur-name"), globalThis.__gelaendeCore) : null;
             check(
@@ -2761,8 +2774,8 @@ hauptLauf(async () => {
                 `Mutante: ${u2 ? u2.wo || "grün (die Linse sieht ihn nicht)" : m2.fehlt}`
             );
             // der Kern, dessen Streifen aneinanderstoßen: die Teilung ohne den Rain
-            const m4 = kernMutante(kernText(), [["                    teilung = w + rain;", "                    teilung = w;"]]);
-            const u4 = m4.text ? flurUrteil(kernAusText(m4.text, "flur-ohne-rain"), globalThis.__gelaendeCore) : null;
+            const m4 = kernMutante(flurText(), [["                    teilung = w + rain;", "                    teilung = w;"]]);
+            const u4 = m4.text ? mitFlurMutante(m4.text, "flur-ohne-rain", (K) => flurUrteil(K, globalThis.__gelaendeCore)) : null;
             check(
                 "Selbst-Test AH10 DER RAIN: der Kern, dessen Streifen ohne Rain aneinanderstoßen, ROT beim Namen",
                 !!u4 && !u4.gruen && /AH10/.test(u4.wo),

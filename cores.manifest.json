@@ -41,11 +41,18 @@
         "funktion": true
     },
     {
+        "id": "flur",
+        "scripts": ["flur-core.js"],
+        "vertrag": "flur-core.js",
+        "ns": "__flurCore",
+        "funktion": true
+    },
+    {
         "id": "fachwerk",
         "scripts": ["fachwerk-core.js"],
         "vertrag": "fachwerk-core.js",
         "ns": "__fachwerkCore",
-        "liest": ["stadt", "schmiede", "phyto"]
+        "liest": ["stadt", "flur", "schmiede", "phyto"]
     },
     {
         "id": "klang",

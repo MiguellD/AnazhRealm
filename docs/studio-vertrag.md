@@ -1255,6 +1255,14 @@ Viertels `STADT_AUFBAU` und `aufbauNetz`, die Ringe `stadtRinge`; ihre Form —
 Rein. Das Haus-Buch liest es je Ruf beim Namen (`stadtKern()` in fachwerk-core.js), es selbst liest Epochen, Dorf-Norm und Nutzung beim
 Namen aus dem Haus-Buch (`fachwerkKern()`); geladen vor `fachwerk-core.js` vom Stamm, vom Foundry- und Voxel-Worker; heiß tauschbar
 (`KERN_TAUSCH.stadt`). DIE ERKLÄRUNG: `VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
+`flur-core.js` (`__flurCore`) — DAS GESETZ DER FLUR (Leiter mensch.nahrung.flur; reiner Umzug aus `fachwerk-core.js` mit
+scripts/kern-umzug.cjs): die Gewannflur `FLUR_GESETZ`, der Winkel des Gewanns `flurPhi`, der KS-Abstand der Feldgrößen `flurKS`, die
+Böschung `flurBoeschung`, die Rolle einer Zelge im Jahr `flurZelge`, der Garten im FAO-EcoCrop `GARTEN_GESETZ` und `gartenKlima`, die
+Form der Flur und ihr Maß `flurMass`, die Flur eines Orts `flurPlan` (`ortPlan` Schritt 5), die ebenen Bänke als Platten des Erdbaus
+`flurErdbau` und die Arbeit am Acker `flurArbeit`. Rein. Das Haus-Buch liest es je Ruf beim Namen (`flurKern()` in fachwerk-core.js,
+seine Namen bleiben dort als Getter), es selbst liest die Ferne zum Grundriss, Stadt, Phyto und Samen je Ruf aus dem Haus-Buch (`fachwerkKern()`);
+geladen vor `fachwerk-core.js` vom Stamm, vom Foundry- und Voxel-Worker; heiß tauschbar (`KERN_TAUSCH.flur`). DIE ERKLÄRUNG:
+`VERSION`, `STUDIO_VERTRAG`, `FUNKTION`.
 `menge-core.js` (`__mengeCore`) — DAS GESETZ DER MENGE (mensch.menge.kollektiv#3, der Zug der Stadt): die Konstanten `ZUG`
 (Fest-Kalender, Dichte 1,5 P/m² — Fruin 1971 Stufe E —, Querabstand, Spuren, die Weidmann-Zahlen, Gleichschritt, Ruf, Kordon), die
 Bänder `LEHREN` (Tempo 0,5–1 m/s, Fläche je Person 0,5–0,9 m², Querabstand ≥ Schulterbreite), das Tempo aus der Dichte `tempo`

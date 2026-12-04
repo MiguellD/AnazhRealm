@@ -36,7 +36,12 @@ const MANIFEST = jsonLesen("cores.manifest.json");
 const CORES = MANIFEST.map((c) => ({
     id: c.id,
     file: c.vertrag,
-    deps: (Array.isArray(c.scripts) ? c.scripts : []).filter((s) => s !== c.vertrag),
+    // vor ihnen die Kerne, die er beim Namen liest (`liest`, welt-boot `kernLiest`): ein Name, der umzog (kern-umzug), bleibt im
+    // Namensraum als Getter, der je Ruf den neuen Kern liest
+    deps: [
+        ...(c.liest || []).flatMap((id) => MANIFEST.find((d) => d.id === id).scripts),
+        ...(Array.isArray(c.scripts) ? c.scripts : []).filter((s) => s !== c.vertrag),
+    ],
     ns: c.ns || undefined,
     funktion: c.funktion === true,
 }));

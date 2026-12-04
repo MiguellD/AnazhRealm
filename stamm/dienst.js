@@ -2347,6 +2347,8 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
     porta: "__portaCore",
     // stadt-core-1 — das Gesetz der Stadt (stadt-core.js): Rang der Orte, die Stadt als Netz von Kacheln, die Leute eines Hauses.
     stadt: "__stadtCore",
+    // kern-umzug flur — das Gesetz der Flur (flur-core.js): Zelgen, Garten, Böschung, Erdbau, die Arbeit der Flur.
+    flur: "__flurCore",
     fachwerk: "__fachwerkCore",
     klang: "__klangCore",
     // ZWILLINGS-ABSCHIED (18.07.): das Terrain-Studio steht im Strom — die
@@ -2489,6 +2491,15 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
                 was: "die Leute der wachen Orte: ihre Listen (Köpfe je Haus, leuteVon)",
                 leser: "_bewohnerFortAlle",
             }),
+        ]),
+    }),
+    // das Flur-Buch (kern-umzug flur): kein Gedächtnis am Wirt hält es (das Haus-Buch liest es je Ruf, `flurKern()`), keine Vorlage im
+    // Ofen — neu entstehen die Körper der Bauten, deren Garten, Zelge und Erdbau es rechnet (`_kernWerkeNeu`); Ort und Plan bleiben
+    flur: Object.freeze({
+        memo: Object.freeze([]),
+        ofen: Object.freeze([]),
+        produkte: Object.freeze([
+            Object.freeze({ was: "die Körper der Bauten (Garten, Zelge, Erdbau)", leser: "_kernWerkeNeu" }),
         ]),
     }),
 });
