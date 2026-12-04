@@ -1280,7 +1280,19 @@ async function starte() {
                     // vom Anlauf: die Pose kam ohne Spur (die Mitte des Platzes), dort weckte der Spieler die Stadt, und erst der
                     // zweite Gang sah die Spur — still
                     if (o?.ortPose) {
-                        if (g) r.state.playerMesh.position.set(g.anker[0], r._voxelSurfaceY(g.anker[0], g.anker[1]) + 1.8, g.anker[1]);
+                        // DER ORT IST EINE FUNKTION DES PLANS, NICHT DES WACHEN STANDS (fluss 2, 4.12.: `umstellen --ort dorf` aus 1,8 km brach mit
+                        // „_ortPose: keine Siedlung binnen 200 m um -1168 -652“ — die Siedlung wacht erst, wenn der Spieler naht,
+                        // `_tickBewohner`): der Spieler tritt an den Anker (die Gründung oder der Ort der Spec), und der Ort wartet im
+                        // Takt der Welt, bis die Siedlung dort wacht; erst dann fragt die Pose
+                        const a = g ? g.anker : [x, z];
+                        r.state.playerMesh.position.set(a[0], r._voxelSurfaceY(a[0], a[1]) + 1.8, a[1]);
+                        const wach = () => [...(r._bewohnerSiedlungen || new Map()).values()].some((S) => !S.gemeldet && Math.hypot(S.ox - a[0], S.oz - a[1]) < 200); // prettier-ignore
+                        takte += await __gebautNach(`Messort ${o.ort}: die Siedlung am Anker`, {
+                            fertig: wach,
+                            takt,
+                            max: 1800,
+                            warum: () => `keine wache Siedlung binnen 200 m um ${a.map((v) => Math.round(v)).join(" ")}`,
+                        });
                         const [p, nah] = [r.state.playerMesh.position, AnazhRealm.AUTO_SETTLEMENT.nearM];
                         const schlaeft = () =>
                             [...(r._bewohnerSiedlungen || new Map()).values()].filter(
