@@ -3441,6 +3441,15 @@ class AnazhRealm_siedlung_bewohner {
             b.gruss.spur.push([k.rotation.x, r.spine ? r.spine.rotation.x : 0]);
             if (this.state.spielZeit - b.gruss.t0 >= F.dauerS) this._bewohnerGrussEnde(b); // (am Ende steht die Neigung auf 0)
         }
+        // DAS STÜCK (koerper `erzaehlPose`, `_erzaehlTakt`): wer im Ring steht, während erzählt wird, lacht am Ende einer heiteren
+        // Stelle — der Kopf zurück, der Rumpf pulst mit den Silben — oder bleibt still; die Spur liest die gezeigte Pose
+        const E = b.da && b.akt === "zuschauen" && !b.gruss && !b.begegnet ? b.sied.erzaehlJetzt : null;
+        const Ep = E && window.__koerperCore.erzaehlPose(E.P, E.s, b.same, b.uhr || 0);
+        if (Ep) {
+            if (k.rotation.x !== Ep[0]) [k.rotation.x, neu] = [Ep[0], true];
+            if (gepost && Ep[1] && r.spine) [r.spine.rotation.x, neu] = [r.spine.rotation.x + Ep[1], true];
+            if (gepost) this._erzaehlSpur(b, E);
+        } else if (b.erzLetzt && !b.gruss) [k.rotation.x, b.erzLetzt, neu] = [0, null, true];
         return neu;
     }
     // DER GRUSS (koerper GRUSS_GESETZ, Meisterkarte 2 mensch.kultur.verstaendigung S1 „≥ 90 % antworten; Gruß-Form trennbar
@@ -3875,6 +3884,40 @@ class AnazhRealm_siedlung_bewohner {
         if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
         S.spielJetzt = g ? S.spiel.welt(g.x, g.z) : null;
+        this._erzaehlTakt(S, g);
+    }
+    // DAS STÜCK DES ABENDS (koerper SPIEL_GESETZ.arten.erzaehlen, Meisterkarte 2 mensch.kultur.erzaehlkunst S1): läuft ein Stück, trägt
+    // die Siedlung seine Sekunde (`S.erzaehlJetzt`) — der Zuhörer im Ring zeigt seine Stelle (`_bewohnerKopf`, koerper `erzaehlPose`);
+    // endet es, liest die Zeile die gezeigten Posen (`_erzaehlEnde`).
+    _erzaehlTakt(S, g) {
+        const E = g && g.gang.art === "erzaehlen" ? { P: g.gang.stueck, s: g.s } : null;
+        if (S.erzaehl && (!E || S.erzaehl.P !== E.P)) this._erzaehlEnde(S);
+        S.erzaehlJetzt = E;
+    }
+    // DIE SPUR DES ZUHÖRERS b (je Pose): die Neigung von Kopf und Rumpf, wie das Skelett sie nach allem trägt — je Stelle ihre
+    // kleinste und größte (die Spanne liest `erzaehlTonR`); die erste Pose einer Stelle zählt ihn als Zuhörer
+    _erzaehlSpur(b, E) {
+        const KC = window.__koerperCore;
+        if (typeof KC.erzaehlStelle !== "function") return AnazhRealm._kernPflichtBruch("koerper:erzaehlStelle");
+        const r = b.leib.userData.rig;
+        const [S, i] = [b.sied, KC.erzaehlStelle(E.P, E.s)];
+        if (i < 0) return;
+        const v = r.head.rotation.x + (r.spine ? r.spine.rotation.x : 0);
+        const A = S.erzaehl && S.erzaehl.P === E.P ? S.erzaehl : (S.erzaehl = { P: E.P, stellen: E.P.stellen.map((x) => ({ ton: x.ton, v: new Map() })) }); // prettier-ignore
+        const q = A.stellen[i].v.get(b);
+        A.stellen[i].v.set(b, q ? [Math.min(q[0], v), Math.max(q[1], v)] : [v, v]);
+        b.erzLetzt = E.P;
+    }
+    // DAS ENDE DES STÜCKS: die Zeile erzaehlkunst S1 — r zwischen dem Ton der Stellen und dem Anteil der Zuhörer, die sich regten
+    // (koerper `erzaehlTonR`), an jedem Ort, dessen Stück ein Zuhörer zeigte; „Anfang, Wende, Ende im Bild“ ist das Urteil des Bilds
+    _erzaehlEnde(S) {
+        const KC = window.__koerperCore;
+        if (typeof KC.erzaehlTonR !== "function") return AnazhRealm._kernPflichtBruch("koerper:erzaehlTonR");
+        const A = S.erzaehl;
+        S.erzaehl = null;
+        const st = A.stellen.map((x) => ({ ton: x.ton, v: [...x.v.values()].map((q) => q[1] - q[0]) }));
+        const B = KC.SPIEL_GESETZ.arten.erzaehlen.bewegtRad;
+        this._sprosse("mensch.kultur.erzaehlkunst", 1, [{ wort: "ton_publikum_r", wert: KC.erzaehlTonR(st), richtung: "≥", soll: 0.5, einheit: "r" }], String(S.plan.seed >>> 0), { stellen: st.map((x) => x.ton[0] + ":" + x.v.filter((v) => v > B).length + "/" + x.v.length).join(" "), teile: A.P.stellen.map((x) => x.teil[0]).join(""), bild: "blind" }); // prettier-ignore
     }
     // DER TAG DER WELT IM PLAN (koerper TAGES_GESETZ.woche, `_tagesWoche`; Meisterkarte 2 mensch.geist.tag S2): der Plan eines
     // Menschen ist eine Funktion seines Wochentags und seines Alters (`orte.tag`, `orte.jahre` — die Liste setzt beide bei der
