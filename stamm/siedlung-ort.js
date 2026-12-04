@@ -1191,6 +1191,7 @@ class AnazhRealm_siedlung_ort {
             );
             if (steht) {
                 steht._muehleOrt = so.key;
+                this._muehlTeichAn(steht);
                 S.muehlen.push(steht);
                 continue;
             }
@@ -1226,8 +1227,19 @@ class AnazhRealm_siedlung_ort {
                 continue;
             }
             e._muehleOrt = so.key;
+            this._muehlTeichAn(e);
             S.muehlen.push(e);
         }
+    }
+    // DER MÜHLTEICH (Meisterkarte 2 mensch.nahrung.erdbau S3 · energie#2, fachwerk `muehlTeich`): jede Wassermühle trägt den
+    // Teich ihres Niedrigwassers (ohne q: das `qMin`, bei dem das Rad noch läuft — 9 072 m³ auf 1,21 ha, der Damm 2,0 m) — er staut
+    // den Zufluss des Tags und gibt ihn in den Mahlstunden an das Rad (`_muehleTrieb`). Bis hier stand jede Wassermühle ohne Teich:
+    // unter Mittelwasser drehte ihr Rad mit dem Abfluss des Augenblicks.
+    _muehlTeichAn(e) {
+        const FC = globalThis.__fachwerkCore;
+        if (!e || e.type !== "muehle_wasser") return;
+        if (!FC || typeof FC.muehlTeich !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:muehlTeich");
+        if (!e._muehlTeich) e._muehlTeich = FC.muehlTeich();
     }
     // DAS RAD DER MÜHLE aus ihrem Bauplan (fachwerk `muehleSubstanz`, Teil 0 der Wassermühle: das Speichen-Rad längs +x): seine
     // Mitte lokal (x vor dem Grund, y über ihm) und sein Halbmesser — null für einen Bauplan ohne Rad.
@@ -1274,12 +1286,17 @@ class AnazhRealm_siedlung_ort {
         const [wx, wz] = [p.x + Math.cos(ry) * radX, p.z - Math.sin(ry) * radX];
         const imStrom = !!this._hydroRiverAt(wx, wz);
         const form = bp && bp.muehle ? bp.muehle : imStrom ? "wasser" : "wind";
-        const x =
+        let x =
             form === "wind"
                 ? this._windAt(p.x, p.z, t).ms
                 : imStrom
                   ? globalThis.__gelaendeCore.gewaesserAm(this._gelaende(), wx, wz).abfluss
                   : 0;
+        // der Teich (`_muehlTeichAn`): über seinem Niedrigwasser und unter Mittelwasser läuft das Rad in den Mahlstunden voll, so
+        // lange der Zufluss des Tags (24·q Stunden Rad-Wasser) sie füllt — im Mittel min(1, 24·q / mahlStunden)
+        const T = form === "wasser" && entry._muehlTeich;
+        if (T && x < 1 && x >= T.q)
+            x = Math.min(1, (24 * x) / globalThis.__fachwerkCore.MUEHLE_GESETZ.mahl.mahlStunden);
         return globalThis.__fachwerkCore.muehleTrieb(form, x, -this.state.gravity);
     }
     // DER WINKEL DES RADS (tickArchitectures): die Drehung ω des Triebs über die Bild-Uhr (je Bild höchstens 0,25 s) — die
