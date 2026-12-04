@@ -1780,6 +1780,7 @@ class AnazhRealm_gelaende_boden {
         for (const i of liste) {
             const p = E.splats[i];
             if (p.frei) continue; // unter einer Brücke ist der Grund frei
+            if (p.acker) continue; // die Bank der Terrasse ist Acker (fachwerk `flurErdbau`), nie Grundriss, Vorplatz, Platz oder Gasse
             let d;
             if (p.platte) {
                 const dx = x - p.cx;

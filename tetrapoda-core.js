@@ -3044,9 +3044,14 @@
         // Transfer je Stufe] — der offene Ozean 50 · 5 · 10 %, die Küste 100 · 3 · 15 %, der Auftrieb 300 · 1,5 · 20 %; dazwischen
         // über ln PP, jenseits gehalten (Chassot et al. 2010, Ecol. Lett. 13:495: der Fang folgt der Primärproduktion, die Kette
         // kürzt sich mit ihr). Frischgewicht je Kohlenstoff nassJeC 10 (Ryther 1969); die Biomasse des Schwarms = Produktion ÷
-        // Umsatz pb 1/a (Schwarmfische, Sardelle bis Hering, 1–2 1/a; gesetzt am Rand); der Räuber eine Stufe darüber. DER
-        // SCHWARM IM STEHENDEN WASSER (stamm `_fischZelle`): eine Zelle trägt ihn mit anteil × Biomasse ÷ Biomasse der
-        // Auftriebs-Provinz (der volle Schwarm), je Stand schwarmGlieder Fische.
+        // Umsatz pb 1/a (Schwarmfische, Sardelle bis Hering, 1–2 1/a; gesetzt am Rand); der Räuber eine Stufe darüber.
+        // DER SCHWARM IST GEKLUMPT (stamm `_fischZelle`): dieselbe Biomasse steht in wenigen Schwärmen. Niwa 2003 (J. Theor. Biol.
+        // 224:451, Gl. 11–14, Tafel 1): die Größe des Schwarms, in dem ein Fisch steht (⟨N⟩_P), wächst linear mit der Dichte der
+        // Fische (⟨N⟩_P ∝ ρ/p, p die Rate des Zerfalls) — geeicht an Sardinella aurita/maderensis im Auftrieb, Fang je Hol der
+        // Ringwade ⟨N⟩_P = schwarmT 40,73 t (ebd.: Thunfisch 11,69 t, Hering akustisch 7,2–10,9). Daraus: je m² stehen
+        // Biomasse der Auftriebs-Provinz ÷ schwarmT Schwärme, überall gleich viele; ihr Leib trägt die Biomasse des Orts. Die
+        // Zelle trägt einen Schwarm mit der Wahrscheinlichkeit Fische je Zelle ÷ Fische je Schwarm (die Biomasse bleibt die des
+        // Gesetzes, nie ein Anteil der Provinz); je Schwarm stehen höchstens schwarmNah Fische als Einzel-Leib (die Kosten am Auge).
         // DER SCHWARM AM RIFF (karte2.leben.wasser.rhythmen#4, der Leser der Deckung): am Riff hängt der Anteil riffAbhaengig der
         // Fische an lebender Koralle, der Rest nicht — die Dichte = (1 − a) + a · Deckung ÷ volles Riff. Geeicht an Jones, McCormick,
         // Srinivasan & Eagle 2004 (PNAS 101:8251, Kimbe Bay): die Deckung fiel 66 → 7 % (0,106 des Ausgangs), die Hälfte der Arten
@@ -3057,7 +3062,8 @@
             provinzen: Object.freeze([Object.freeze([50, 5, 0.1, 2]), Object.freeze([100, 3, 0.15, 10]), Object.freeze([300, 1.5, 0.2, 50])]),
             nassJeC: 10,
             pb: 1,
-            schwarmGlieder: Object.freeze([4, 8]),
+            schwarmT: 40.73,
+            schwarmNah: 64,
             riffAbhaengig: 0.56,
         }),
         // DAS GRÖSSENSPEKTRUM (karte2.leben.wasser.netz#4, fischSpektrum): die vierte Spalte der Provinzen ist der Durchmesser der
@@ -3118,7 +3124,8 @@
     }
     // DAS NETZ AN EINEM ORT (FISCH_GESETZ.netz, Ryther 1969): pp = die Primärproduktion der Säule (gC m⁻² a⁻¹, gelaende-core
     // `planktonJahr` .pp) → { stufen, transfer, fischC (gC m⁻² a⁻¹, die Produktion des Schwarms), schwarmG und raeuberG (g Frisch-
-    // gewicht m⁻², Biomasse), voll (0..1: der Schwarm gegen die Auftriebs-Provinz) }. Ohne Produktion (0, null) trägt der Ort keinen.
+    // gewicht m⁻², Biomasse), voll (0..1: der Schwarm gegen die Auftriebs-Provinz), jeM2 (Schwärme je m², netz.schwarmT),
+    // schwarmFische (Fische eines Schwarms am Ort, spektrum.fischG) }. Ohne Produktion (0, null) trägt der Ort keinen.
     // DIE PROVINZ DER PRODUKTION (Ryther 1969): je Spalte der Provinz-Zeile [PP, Stufen, Transfer, Zelle µm] ihr Wert bei pp —
     // zwischen zwei Provinzen über ln PP, jenseits gehalten. Der EINE Leser der Provinzen (fischNetz, fischSpektrum).
     // riff (0..1 oder null): die Deckung des Riffs am Ort gegen das volle Riff — der Schwarm trägt (1 − riffAbhaengig) +
@@ -3139,7 +3146,8 @@
             P = N.provinzen,
             top = P[P.length - 1],
             vollG = (top[0] * Math.pow(top[2], top[1]) * N.nassJeC) / N.pb;
-        if (!(pp > 0)) return { stufen: null, transfer: null, fischC: 0, schwarmG: 0, raeuberG: 0, voll: 0 };
+        var jeM2 = vollG / (N.schwarmT * 1e6);
+        if (!(pp > 0)) return { stufen: null, transfer: null, fischC: 0, schwarmG: 0, raeuberG: 0, voll: 0, jeM2: jeM2, schwarmFische: 0 };
         var st = netzProvinz(pp, P, 1),
             tr = netzProvinz(pp, P, 2);
         var fischC = pp * Math.pow(tr, st),
@@ -3150,7 +3158,16 @@
             fischC *= dichte;
             schwarmG *= dichte;
         }
-        return { stufen: st, transfer: tr, fischC: fischC, schwarmG: schwarmG, raeuberG: schwarmG * tr, voll: Math.min(1, schwarmG / vollG) };
+        return {
+            stufen: st,
+            transfer: tr,
+            fischC: fischC,
+            schwarmG: schwarmG,
+            raeuberG: schwarmG * tr,
+            voll: Math.min(1, schwarmG / vollG),
+            jeM2: jeM2,
+            schwarmFische: schwarmG / jeM2 / F.spektrum.fischG,
+        };
     }
     // DAS GRÖSSENSPEKTRUM AN EINEM ORT (FISCH_GESETZ.spektrum, karte2.leben.wasser.netz#4): pp und phytoC (gelaende-core
     // `planktonJahr` .pp, .phytoC) → { klassen: [[Masse g, Biomasse g Frischgewicht m⁻²], …] vom Produzenten bis zum Wal, ppmr (das

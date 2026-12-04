@@ -1519,6 +1519,7 @@ class AnazhRealm_siedlung_bewohner {
         };
         const liste = [];
         const besuche = [];
+        const pendel = [];
         // ERST STEHT JEDER VOR SEINER EIGENEN TÜR (pendler-anschluss): der Stand vor der Tür und der am Platz für jeden Bewohner
         // jedes Hauses, dann erst die Bindung (deren Stationen und Gäste stehen in den Ringen fremder Türen). Bis hier band jeder,
         // sobald er stand — die Station eines Werks nahm den Ring einer Tür, deren Leute noch nicht standen; seit der Stand nahe
@@ -1606,6 +1607,9 @@ class AnazhRealm_siedlung_bewohner {
             };
             const ort = yield* binden(P, ["werk", "mahl", "abend", "andacht"]);
             const bind = P.bind;
+            // (der Weg zum Werk, den er geht — die Pendel-Form der Siedlung, `pendelKS` unten)
+            if (bind.werk >= 0 && bind.werk !== heimI && !kind(P))
+                pendel.push(wegZu(orte[heimI], orte[bind.werk], bind.werk));
             const werk = ort("werk") || (bind.werk === heimI && rolle !== "wohnhaus" ? heim : null);
             // der Beruf nennt das Werk: die Rolle seines Hauses, der Markt, der Acker, die Art des Orts — ohne Ort der Hof
             const wA = werk && bind.werk !== heimI ? orte[bind.werk].art : rolle;
@@ -2016,6 +2020,10 @@ class AnazhRealm_siedlung_bewohner {
         this._kultbauPlaetze(S, liste, orte, tuerVon);
         this._scheuneAnlegen(S, liste, tueren);
         this._stoffstromAnlegen(S, liste);
+        // DIE PENDEL-FORM (mensch.menge.rhythmus#3, koerper TAGES_GESETZ.pendel): der Weg Heim → Werk jedes Erwachsenen, der nicht
+        // daheim arbeitet, skalenfrei gegen die gedruckte Verteilung des Zensus — ohne sie steht die Zeile offen (Band fehlt)
+        const PK = KC.pendelKS(pendel);
+        this._sprosse("mensch.menge.rhythmus", 3, [{ wort: "pendeldistanz_zensus_ks", wert: PK.ks, richtung: "≤", soll: 0.15, einheit: "zahl" }, { wort: "saaten_ks_gehalten_anteil", wert: PK.ks == null ? null : +(PK.ks <= 0.15), richtung: "≥", soll: 0.8, einheit: "zahl" }], String(plan.seed >>> 0), { pendeln: PK.n, medianM: PK.medianM, quelle: KC.TAGES_GESETZ.pendel.quelle ? "zensus" : "Band fehlt" }); // prettier-ignore
         S.listeRest = 0;
         return liste;
     }
@@ -2758,6 +2766,8 @@ class AnazhRealm_siedlung_bewohner {
         let geburten = 0;
         let wege = 0;
         let ankuenfte = 0;
+        let gelesen = 0; // die Pläne dieses Takts (unten: mindestens einer, dann bis zur Frist `bis`)
+        const bis = performance.now() + this._fristRest("bewohner");
         const auge = this._lodAuge() || p; // das Auge der Stufen: Feld, Nah-Wahl, Stufe und Takt der Leiber messen von ihm
         const da = this._daseinAuge();
         // DER SPIELER IST EIN LEIB (mensch.K5, „Ausweichen ohne Berührung"): sein Lauf dieses Takts (`_spielerLageAlt`, der
@@ -2793,7 +2803,7 @@ class AnazhRealm_siedlung_bewohner {
                 if (q && q.cellKey === S.key) continue; // die Häuser wachsen noch
                 if (!S.listeWerk && !this._bewohnerHuellenDa(S)) continue; // die Häuser stehen erst mit ihrer Hülle
                 // das Werk beginnt hier, es rechnet im Takt-Planer (`_bewohnerWerkTakt`); bis es steht, lebt die Siedlung nicht
-                if (!S.listeWerk) S.listeWerk = this._bewohnerListe(S);
+                if (!S.listeWerk) S.listeWerk = this._bewohnerListeWerk(S);
                 continue;
             }
             // DIE KÖPFE DES TAKTS (Gebot 7: die Kosten an Schirm und Änderung, nie an der Kopfzahl): der Takt geht über die
@@ -2850,13 +2860,17 @@ class AnazhRealm_siedlung_bewohner {
             // DAS SOLL DER STUNDE (mensch.K2): je `planH` liest jeder seinen Plan einmal — gestaffelt, dt-gerecht: je Takt so viele
             // Köpfe der Reihe nach (`planI`), wie die Uhr dieses Takts von planH trägt; die erste Liste und ein Sprung um planH
             // lesen alle. Bis bewohner-takt las jeder Kopf im selben Takt: an stadt-voll (1 094 Köpfe) eine Spitze von 6,3 ms je
-            // planH.
+            // planH. UNTER DER EINEN FRIST (same.preis C2): was über ihr Ende fällt (die erste Liste, ein Sprung der Uhr: jeder Kopf),
+            // liest im nächsten Takt weiter (`planSoll` trägt den Rest, `planI` die Stelle) — der Plan sagt die Stunde seiner Wende
+            // selbst (`_bewohnerWende`), der Tag bleibt f(Same, t); je Takt liest mindestens EIN Kopf. Bis hier las ein Sprung jeden
+            // Kopf im selben Takt: an der Metropole (1 350 Köpfe) die Wand je Kopf (`_bewohnerWand`) in einem Bild.
             const dS = S.planStunde == null ? 12 : Math.abs(stunde - S.planStunde);
             const N = S.liste.length;
             S.planSoll =
                 Math.min(dS, 24 - dS) >= BW.planH ? N : (S.planSoll || 0) + (N * Math.min(dS, 24 - dS)) / BW.planH;
             S.planStunde = stunde;
             for (let n = Math.min(N, Math.floor(S.planSoll)); n > 0; n--, S.planSoll--) {
+                if (gelesen++ > 0 && performance.now() >= bis) break;
                 S.planI = ((S.planI || 0) + 1) % N;
                 const b = S.liste[S.planI];
                 if (b.ankunft) continue; // wer noch ankommt, liest seinen Plan in seiner Ankunft (`_bewohnerAnkunft`)
@@ -3253,6 +3267,12 @@ class AnazhRealm_siedlung_bewohner {
     // der Bewohner-Takt mit eigener Uhr (`BEWOHNER.listeMs`, 4 ms je Takt) NEBEN der Frist der übrigen Bauer — die zweite Uhr,
     // die w19-gang-hitch nicht fand: am Messort stadt trug die Liste der Stadt im Gang 3,6–3,9 ms je Takt über die Frist hinaus
     // (Radeon und GTX, gate:geh-zerlegung).
+    // NAH ZUERST, EIN STÜCK NACH DER FRIST (same.preis, C2): die Werke gehen in der Reihe ihres Abstands zum Auge — das nächste
+    // trägt den Schirm —, und nach der Frist geht nur noch das erste EIN Stück (wie jeder Bauer am Tor, `_bauPflichtGang`); die
+    // ferneren warten auf den nächsten Takt, bis das nahe steht. Bis hier ging jedes Werk im Nah-Ring mindestens ein Stück, in der
+    // Reihe der Meldung, und die Geburt der Liste legte Gestalten, Genome, Wache, Verkehr und Einkauf in EINEM Stück an
+    // (Radeon, Meister-Welt stadt-voll 4.12.: das Werk 1 261 ms in einem Takt, der Bewohner-Takt 1 835 ms, p95 43,8 ms).
+    // Das Band (Chou 2021, „Time Slicing“: 33,3 ms je Bild bei 30 Hz, ein Bild darüber ist ein Hänger): große Arbeit geht in Raten.
     _bewohnerWerkTakt(ms) {
         const alle = this._bewohnerSiedlungen;
         const pm = this.state.playerMesh;
@@ -3260,34 +3280,52 @@ class AnazhRealm_siedlung_bewohner {
         const bis = performance.now() + ms;
         const [p, nah, q] = [this._daseinAuge(), AnazhRealm.AUTO_SETTLEMENT.nearM, this._autoSettlementQueue];
         const tag = Number.isFinite(this.state.timeOfDay) ? this.state.timeOfDay : 0.5;
+        const werke = [];
         for (const S of alle.values()) {
             const R = S.lebt ? nah * AnazhRealm.BEWOHNER.fernFaktor : nah; // ein Werk der Wache, so weit die Leute leben
-            if (!S.listeWerk || (q && q.cellKey === S.key) || (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 > R * R) continue;
-            let w;
-            do w = S.listeWerk.next();
-            while (!w.done && performance.now() < bis);
-            if (!w.done) continue;
-            S.listeWerk = null;
-            if (!S.liste) {
-                S.gestalten = this._bewohnerGestalten(S);
-                S.satz = null;
-                S.liste = w.value;
-                this._bewohnerGenome(S);
-                this._bewohnerWacheSetzen(S);
-                if (S.plan.staedtisch) this._verkehrAnlegen(S); // die Wagen der Stadt und ihre Fahrer (Leiter mensch.netz.verkehr)
-                this._einkaufAnlegen(S); // der Einkäufer je Haushalt (koerper `tagesEinkaeufer`), wenn jede Rolle steht
-                // die Stände, dann die Pfade der Ketten (`_bewohnerPfadeWerk`, werk-am-ort): die Ankunft liest sie gemerkt
-                S.listeWerk = (function* (realm) {
-                    yield* realm._bewohnerStandPruefen(S, null);
-                    yield* realm._bewohnerPfadeWerk(S);
-                })(this);
-                continue;
-            }
-            if (S.lebt) continue;
-            S.lebt = true; // die Liste lebt ab jetzt
-            S.planStunde = null;
-            S.uhrStunde = (((tag % 1) + 1) % 1) * 24;
+            const d2 = (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2;
+            if (!S.listeWerk || (q && q.cellKey === S.key) || d2 > R * R) continue;
+            werke.push([d2 || 0, S]);
         }
+        werke.sort((a, c) => a[0] - c[0]);
+        for (const [, S] of werke) {
+            let [w, frei] = [null, true];
+            do [w, frei] = [S.listeWerk.next(), performance.now() < bis];
+            while (!w.done && frei);
+            if (w.done) {
+                S.listeWerk = null;
+                if (!S.lebt) {
+                    S.lebt = true; // die Liste lebt ab jetzt
+                    S.planStunde = null;
+                    S.uhrStunde = (((tag % 1) + 1) % 1) * 24;
+                }
+            }
+            if (!frei) break; // die Frist ist um: die ferneren im nächsten Takt
+        }
+    }
+    // DAS WERK DER GEBURT EINER LISTE (`_tickBewohner` beginnt es, `_bewohnerWerkTakt` treibt es): die Liste (`_bewohnerListe`),
+    // dann je Anlage EIN Stück — Gestalten, Genome, Wache, die Wagen der Stadt (Leiter mensch.netz.verkehr), der Einkäufer je
+    // Haushalt (koerper `tagesEinkaeufer`, wenn jede Rolle steht) —, dann die Stände und die Pfade der Ketten
+    // (`_bewohnerPfadeWerk`, werk-am-ort: die Ankunft liest sie gemerkt). Bis die Siedlung lebt (`lebt`), liest der Takt der
+    // Leute ihre Liste nicht.
+    *_bewohnerListeWerk(S) {
+        const liste = yield* this._bewohnerListe(S);
+        S.gestalten = this._bewohnerGestalten(S);
+        S.satz = null;
+        S.liste = liste;
+        yield;
+        this._bewohnerGenome(S);
+        yield;
+        this._bewohnerWacheSetzen(S);
+        yield;
+        if (S.plan.staedtisch) {
+            this._verkehrAnlegen(S);
+            yield;
+        }
+        this._einkaufAnlegen(S);
+        yield;
+        yield* this._bewohnerStandPruefen(S, null);
+        yield* this._bewohnerPfadeWerk(S);
     }
 
     // DER RUHENDE (bewohner-takt, `_tickBewohner`): er trägt einen Leib, steht an seinem Ziel ohne Weg, ohne Vorhaben (Tür, Platz,
@@ -3441,6 +3479,15 @@ class AnazhRealm_siedlung_bewohner {
             b.gruss.spur.push([k.rotation.x, r.spine ? r.spine.rotation.x : 0]);
             if (this.state.spielZeit - b.gruss.t0 >= F.dauerS) this._bewohnerGrussEnde(b); // (am Ende steht die Neigung auf 0)
         }
+        // DAS STÜCK (koerper `erzaehlPose`, `_erzaehlTakt`): wer im Ring steht, während erzählt wird, lacht am Ende einer heiteren
+        // Stelle — der Kopf zurück, der Rumpf pulst mit den Silben — oder bleibt still; die Spur liest die gezeigte Pose
+        const E = b.da && b.akt === "zuschauen" && !b.gruss && !b.begegnet ? b.sied.erzaehlJetzt : null;
+        const Ep = E && window.__koerperCore.erzaehlPose(E.P, E.s, b.same, b.uhr || 0);
+        if (Ep) {
+            if (k.rotation.x !== Ep[0]) [k.rotation.x, neu] = [Ep[0], true];
+            if (gepost && Ep[1] && r.spine) [r.spine.rotation.x, neu] = [r.spine.rotation.x + Ep[1], true];
+            if (gepost) this._erzaehlSpur(b, E);
+        } else if (b.erzLetzt && !b.gruss) [k.rotation.x, b.erzLetzt, neu] = [0, null, true];
         return neu;
     }
     // DER GRUSS (koerper GRUSS_GESETZ, Meisterkarte 2 mensch.kultur.verstaendigung S1 „≥ 90 % antworten; Gruß-Form trennbar
@@ -3875,6 +3922,40 @@ class AnazhRealm_siedlung_bewohner {
         if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
         S.spielJetzt = g ? S.spiel.welt(g.x, g.z) : null;
+        this._erzaehlTakt(S, g);
+    }
+    // DAS STÜCK DES ABENDS (koerper SPIEL_GESETZ.arten.erzaehlen, Meisterkarte 2 mensch.kultur.erzaehlkunst S1): läuft ein Stück, trägt
+    // die Siedlung seine Sekunde (`S.erzaehlJetzt`) — der Zuhörer im Ring zeigt seine Stelle (`_bewohnerKopf`, koerper `erzaehlPose`);
+    // endet es, liest die Zeile die gezeigten Posen (`_erzaehlEnde`).
+    _erzaehlTakt(S, g) {
+        const E = g && g.gang.art === "erzaehlen" ? { P: g.gang.stueck, s: g.s } : null;
+        if (S.erzaehl && (!E || S.erzaehl.P !== E.P)) this._erzaehlEnde(S);
+        S.erzaehlJetzt = E;
+    }
+    // DIE SPUR DES ZUHÖRERS b (je Pose): die Neigung von Kopf und Rumpf, wie das Skelett sie nach allem trägt — je Stelle ihre
+    // kleinste und größte (die Spanne liest `erzaehlTonR`); die erste Pose einer Stelle zählt ihn als Zuhörer
+    _erzaehlSpur(b, E) {
+        const KC = window.__koerperCore;
+        if (typeof KC.erzaehlStelle !== "function") return AnazhRealm._kernPflichtBruch("koerper:erzaehlStelle");
+        const r = b.leib.userData.rig;
+        const [S, i] = [b.sied, KC.erzaehlStelle(E.P, E.s)];
+        if (i < 0) return;
+        const v = r.head.rotation.x + (r.spine ? r.spine.rotation.x : 0);
+        const A = S.erzaehl && S.erzaehl.P === E.P ? S.erzaehl : (S.erzaehl = { P: E.P, stellen: E.P.stellen.map((x) => ({ ton: x.ton, v: new Map() })) }); // prettier-ignore
+        const q = A.stellen[i].v.get(b);
+        A.stellen[i].v.set(b, q ? [Math.min(q[0], v), Math.max(q[1], v)] : [v, v]);
+        b.erzLetzt = E.P;
+    }
+    // DAS ENDE DES STÜCKS: die Zeile erzaehlkunst S1 — r zwischen dem Ton der Stellen und dem Anteil der Zuhörer, die sich regten
+    // (koerper `erzaehlTonR`), an jedem Ort, dessen Stück ein Zuhörer zeigte; „Anfang, Wende, Ende im Bild“ ist das Urteil des Bilds
+    _erzaehlEnde(S) {
+        const KC = window.__koerperCore;
+        if (typeof KC.erzaehlTonR !== "function") return AnazhRealm._kernPflichtBruch("koerper:erzaehlTonR");
+        const A = S.erzaehl;
+        S.erzaehl = null;
+        const st = A.stellen.map((x) => ({ ton: x.ton, v: [...x.v.values()].map((q) => q[1] - q[0]) }));
+        const B = KC.SPIEL_GESETZ.arten.erzaehlen.bewegtRad;
+        this._sprosse("mensch.kultur.erzaehlkunst", 1, [{ wort: "ton_publikum_r", wert: KC.erzaehlTonR(st), richtung: "≥", soll: 0.5, einheit: "r" }], String(S.plan.seed >>> 0), { stellen: st.map((x) => x.ton[0] + ":" + x.v.filter((v) => v > B).length + "/" + x.v.length).join(" "), teile: A.P.stellen.map((x) => x.teil[0]).join(""), bild: "blind" }); // prettier-ignore
     }
     // DER TAG DER WELT IM PLAN (koerper TAGES_GESETZ.woche, `_tagesWoche`; Meisterkarte 2 mensch.geist.tag S2): der Plan eines
     // Menschen ist eine Funktion seines Wochentags und seines Alters (`orte.tag`, `orte.jahre` — die Liste setzt beide bei der

@@ -450,7 +450,13 @@ function nachricht(e) {
             const saaten = [msg.samen, 1, 2, 3, 4].map((s, i) => (i ? msg.samen + "#" + s : s));
             const je = saaten.map((s) => {
                 const r = P.planetStreifenProbe(planetPlanVon(s, msg.koerper), 5);
-                return { samen: s, fluege: r.fluege, symMedian: r.symMedian, streifenMittel: r.streifenMittel };
+                return {
+                    samen: s,
+                    fluege: r.fluege,
+                    symMedian: r.symMedian,
+                    breitenAsym: r.breitenAsymMedian,
+                    streifenMittel: r.streifenMittel,
+                };
             });
             let umpol = 0;
             for (let t = 0, v = 1; t >= -1; t -= 0.001) {
@@ -1555,11 +1561,20 @@ function ortWahl(msg) {
     const t0 = self.performance.now(); // `ms` je Antwort liest der Wirt (`_ortWahlImFaden` → `_ortWahlMass.ms`, gate:settlement `ortMass`)
     // DER ORT, DER WELT IST, RECHNET NEU (bauen.K2 Staffel 2, `_ortNeuPlanen`): `ohne` [von, bis) nimmt seinen eigenen Erdbau aus
     // der Höhe — wie bei seiner Wahl, bevor er lag; `fest` sind die Fremd-Slots seines Umkreises (fachwerk `ortPlan` ctx.fest)
-    const L = msg.ohne
-        ? Object.assign({}, state, {
-              erdbau: G.erdbauNormal((state.erdbauRoh || []).filter((_p, i) => i < msg.ohne[0] || i >= msg.ohne[1])),
-          })
-        : state;
+    // DER PLAN LIEST DEN GRUND DER BAUTEN, NIE DIE BÄNKE (gate:settlement O, mensch.nahrung.flur S2): die Bänke der Terrassen
+    // früherer Orte (`acker`, fachwerk `flurErdbau`) sind Acker — ein Ort, der über sie wächst, baut auf dem Grund (der Belag
+    // schlägt den Acker), sein Plan liest sie nie. Bis hier las er sie: die Bänke des Nachbarn (-7,-7) hoben die Gassen des
+    // Auto-Dorfs, sein Plan wich vom Studio (roads 8/8 verschieden). Die Liste ohne Bänke hält der Faden je Stand der Reihe.
+    const roh = state.erdbauRoh || [];
+    let L = state;
+    if (msg.ohne)
+        L = Object.assign({}, state, {
+            erdbau: G.erdbauNormal(roh.filter((p, i) => !p.acker && (i < msg.ohne[0] || i >= msg.ohne[1]))),
+        });
+    else if (roh.some((p) => p.acker)) {
+        if (state.erdbauBauVon !== roh) [state.erdbauBau, state.erdbauBauVon] = [G.erdbauNormal(roh.filter((p) => !p.acker)), roh]; // prettier-ignore
+        L = Object.assign({}, state, { erdbau: state.erdbauBau });
+    }
     const ctx = Object.assign(
         G.ortCtx(L, (x, z) => ortNass(msg, null, x, z, L)),
         { fest: msg.fest || [] }
@@ -5399,10 +5414,16 @@ function fernNischeCtx() {
 // Einheit Kronen-Deckung — [Laub der Laub werfenden Arten r, g, b · ihr Anteil an der Deckung · ihre Rinde r, g, b (× Anteil) ·
 // 0], wie das Dach × Selbstbeschattung; der Leser legt Präsenz und Tönung darüber (phyto-core `kroneImJahr`).
 const FERN_KRONEN = [];
-function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr) {
+function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht) {
     if (schutt == null) schutt = fernSchutthangAt(x, z);
-    if (fuss) return fernFlussTeil(x, z, fernFarbeMasche(x, y, z, out, fuss, schutt, jahr), Math.max(fuss.ht, fuss.hr));
-    if (fussM === undefined) return fernFlussTeil(x, z, fernFarbeTeile(x, y, z, out, null, 0, schutt, jahr), 0);
+    if (fuss)
+        return fernFlussTeil(
+            x,
+            z,
+            fernFarbeMasche(x, y, z, out, fuss, schutt, jahr, dicht),
+            Math.max(fuss.ht, fuss.hr)
+        );
+    if (fussM === undefined) return fernFlussTeil(x, z, fernFarbeTeile(x, y, z, out, null, 0, schutt, jahr, dicht), 0);
     const core = self.__phytoCore;
     if (
         !core ||
@@ -5489,6 +5510,8 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr) {
         jahr[6] = rb * k;
         jahr[7] = 0;
     }
+    // DIE DICHTE DES DACHS (B6, phyto-core `forestDachDichte`): je Art ihre Kronen-Fläche × Deckung — das Dach im Blick liest sie
+    if (dicht) core.forestDachDichte(FERN_KRONEN, out[6], dicht);
     return out;
 }
 
@@ -5499,14 +5522,19 @@ const FERN_MASCHE_T = new Float32Array(8);
 const FERN_MASCHE_J = new Float32Array(8);
 const FERN_MASCHE_S = new Float64Array(10);
 const FERN_MASCHE_JS = new Float64Array(8);
+const FERN_MASCHE_D = new Float32Array(5);
+const FERN_MASCHE_DS = new Float64Array(5);
 const FERN_U = [-2 / 3, 0, 2 / 3];
-function fernFarbeMasche(x, y, z, out, fuss, schutt, jahr) {
+function fernFarbeMasche(x, y, z, out, fuss, schutt, jahr, dicht) {
     const t = FERN_MASCHE_T;
     const S = FERN_MASCHE_S;
     const tj = jahr ? FERN_MASCHE_J : null;
     const SJ = FERN_MASCHE_JS;
+    const td = dicht ? FERN_MASCHE_D : null;
+    const SD = FERN_MASCHE_DS;
     S.fill(0);
     SJ.fill(0);
+    SD.fill(0);
     const dx = x - fuss.ax;
     const dz = z - fuss.az;
     const d = Math.hypot(dx, dz) || 1;
@@ -5518,7 +5546,7 @@ function fernFarbeMasche(x, y, z, out, fuss, schutt, jahr) {
         for (let j = 0; j < 3; j++) {
             const ur = FERN_U[i] * h;
             const ut = FERN_U[j] * h;
-            fernFarbeTeile(x + rx * ur - rz * ut, y, z + rz * ur + rx * ut, t, null, fussM, schutt, tj);
+            fernFarbeTeile(x + rx * ur - rz * ut, y, z + rz * ur + rx * ut, t, null, fussM, schutt, tj, td);
             const a = t[6];
             for (let c = 0; c < 3; c++) {
                 S[c] += t[c];
@@ -5527,6 +5555,7 @@ function fernFarbeMasche(x, y, z, out, fuss, schutt, jahr) {
             }
             S[9] += a;
             if (tj) for (let c = 0; c < 8; c++) SJ[c] += tj[c] * a;
+            if (td) for (let c = 0; c < 5; c++) SD[c] += td[c];
         }
     const a = S[9] / 9;
     const frei = 9 - S[9];
@@ -5536,6 +5565,7 @@ function fernFarbeMasche(x, y, z, out, fuss, schutt, jahr) {
     }
     out[6] = a;
     if (jahr) for (let c = 0; c < 8; c++) jahr[c] = S[9] > 1e-6 ? SJ[c] / S[9] : 0;
+    if (dicht) for (let c = 0; c < 5; c++) dicht[c] = SD[c] / 9;
     return out;
 }
 
@@ -5552,8 +5582,8 @@ function fernRingTeile(x, z, law, fuss, schutt, gen) {
     let f = fernMemo.neu.get(key);
     if (f) return f;
     if (!(f = fernMemo.alt.get(key))) {
-        f = new Float32Array(16);
-        fernFarbeTeile(x, law, z, f.subarray(0, 8), fuss, undefined, schutt, f.subarray(8, 16));
+        f = new Float32Array(21);
+        fernFarbeTeile(x, law, z, f.subarray(0, 8), fuss, undefined, schutt, f.subarray(8, 16), f.subarray(16, 21));
     }
     if (fernMemo.neu.size >= fernK().memo) {
         fernMemo.alt = fernMemo.neu;
@@ -5643,11 +5673,15 @@ function kammKrone(msg) {
         return out;
     };
     const t0 = self.performance ? self.performance.now() : Date.now();
+    // DAS AUGE (B5): die Höhe der Kamera über dem Grund des Ankers — der Umriss gilt dem Blick, der ihn sieht (bis B5 vier feste
+    // Augen 2/25/60/120 m: aus 190 m sah die Kamera Kämme, die keines von ihnen trug)
+    if (!Number.isFinite(msg.augeY)) throw new Error("Kamm-Krone: das Auge fehlt im Auftrag (augeY)");
+    const grundY = law(msg.ax, msg.az);
     const r = pc.forestKammKronen({
         ax: msg.ax,
         az: msg.az,
-        grundY: law(msg.ax, msg.az),
-        augen: msg.augen,
+        grundY,
+        augen: [msg.augeY - grundY],
         dVon: msg.dVon,
         dBis: msg.dBis,
         azN: msg.azN,
@@ -5847,6 +5881,28 @@ function fernTeilungKlassen(D, n, i0, j0, span, P, I, klasse, alt) {
     return sMax;
 }
 
+// DAS DACH IM BLICK (B6, phyto-core `forestDachImBlick`) eines Punkts im Abstand `dist` (waagrecht) und `hoch` unter dem Auge:
+// die Höhe des Walds gegen den Himmel (eben gerechnet, n = +y: v·n = hoch ÷ Strahl, wie das Feld) und die TOLERANZ DES AUGES —
+// um wie viele Meter darf das Auge steigen oder sinken, bis das Dach am Schirm um 1 Bildpunkt wandert (`brennweite` px je m in 1 m
+// Abstand, der Schirm des Wirts: `_brennweite`). `aus` = [Dach, Toleranz]. Leer (keine Dichte) → [0, ∞].
+function fernDachImBlick(dicht, dist, hoch, brennweite, aus) {
+    const pc = self.__phytoCore;
+    const J = fernJahr;
+    if (!J || !Array.isArray(J.hoehe) || J.hoehe.length !== 5)
+        throw new Error("Fern-Dach: die Wipfel-Höhen der Arten fehlen im Auftrag (jahr.hoehe)");
+    if (!(brennweite > 0)) throw new Error("Fern-Dach: die Brennweite des Schirms fehlt im Auftrag (brennweite)");
+    let leer = true;
+    for (let c = 0; c < 5; c++) if (dicht[c] > 0) leer = false;
+    if (leer || !FERN_KRONEN.length) return ((aus[0] = 0), (aus[1] = Infinity), aus);
+    const strahl = (h) => h / Math.hypot(dist, h);
+    const d0 = pc.forestDachImBlick(FERN_KRONEN, dicht, J.hoehe, strahl(hoch));
+    const d1 = pc.forestDachImBlick(FERN_KRONEN, dicht, J.hoehe, strahl(hoch + 1));
+    const pxJeM = brennweite / Math.hypot(dist, hoch);
+    aus[0] = d0;
+    aus[1] = 1 / Math.max(Math.abs(d1 - d0) * pxJeM, 1e-9);
+    return aus;
+}
+
 function fernAuftrag(msg) {
     // DAS GITTER DER HORIZONT-KARTE (ferne.K4, `_horizontGitterTakt`): nz Zeilen à nx Punkte ab (x0, z0) im Abstand d — die Höhe
     // des Gesetzes ohne Detail (dieselbe Funktion wie `_terrainMacroSurfaceY(x, z, false)` im Main), per Transfer zurück.
@@ -5881,6 +5937,14 @@ function fernAuftrag(msg) {
         const teile = new Float32Array(n * 8).fill(NaN);
         const jahr = new Float32Array(n * 8); // die Teile des Jahrs je Punkt (`fernFarbeTeile` `jahr`)
         const krone = new Float64Array(n);
+        // DAS DACH DES PUNKTS (B6, `fernDachImBlick`): die Höhe des Walds gegen den Himmel vom Auge (`augeY`) — der Stoff des Rings
+        // hebt ihn um sie, wo kein echter Wald zeichnet (`_fernDachLift`), `law` bleibt das Gesetz des Bodens. `dachTol`: um so viele
+        // Meter darf das Auge steigen oder sinken, bis ein Dach jenseits der Bau-Zone (dort trägt es der Boden-Satz) am Schirm um
+        // 1 px wandert — dann bestellt der Wirt neu (`_fernDachAuge`)
+        const dach = new Float64Array(n);
+        const dachTol = new Float64Array([Infinity]);
+        const dd = [0, 0];
+        if (!Number.isFinite(msg.augeY)) throw new Error("Fern-Ring: das Dach braucht das Auge (augeY)");
         const fl = { spiegel: NaN };
         const fuss = { ax: msg.ax, az: msg.az, ht: 0, hr: 0 };
         const deck = msg.deckZoneRad;
@@ -5917,8 +5981,25 @@ function fernAuftrag(msg) {
             const f = fernRingTeile(x, z, L, fuss, sh, msg.memo | 0);
             teile.set(f.subarray(0, 8), k * 8);
             jahr.set(f.subarray(8, 16), k * 8);
+            fernDachImBlick(f.subarray(16, 21), msg.rad[k], msg.augeY - nass.y, msg.brennweite, dd);
+            dach[k] = dd[0];
+            if (!zone && dd[1] < dachTol[0]) dachTol[0] = dd[1];
         }
-        const antwort = { law, voll, schutt, nassY, spiegel, spiegelTeile, flussC, flussSp, teile, jahr, krone };
+        const antwort = {
+            law,
+            voll,
+            schutt,
+            nassY,
+            spiegel,
+            spiegelTeile,
+            flussC,
+            flussSp,
+            teile,
+            jahr,
+            krone,
+            dach,
+            dachTol,
+        };
         return { antwort, transfer: Object.values(antwort).map((a) => a.buffer) };
     }
     if (msg.art === "feld") {
@@ -5929,6 +6010,8 @@ function fernAuftrag(msg) {
         const fuss = { ax: msg.ax, az: msg.az, ht: 0, hr: msg.hr };
         const t = new Float32Array(8);
         const tj = new Float32Array(8);
+        const td = new Float32Array(5);
+        const dd = [0, 0];
         const R = fernWasser;
         const sai = msg.saison;
         // DAS JAHR DES FELDS (w21-laub-jahr-fern): die Krone liest Präsenz und Tönung des Bilds nach DEMSELBEN Gesetz wie
@@ -5966,18 +6049,21 @@ function fernAuftrag(msg) {
             let r = R[0];
             let g = R[1];
             let b = R[2];
+            let yD = y;
             if (!wet) {
-                fernFarbeTeile(px, y, pz, t, fuss, undefined, s, tj);
+                fernFarbeTeile(px, y, pz, t, fuss, undefined, s, tj, td);
                 const vn = (msg.augeY - y) / Math.hypot(dist, msg.augeY - y);
                 r = kanal(0, sai.r, vn);
                 g = kanal(1, sai.g, vn);
                 b = kanal(2, sai.b, vn);
+                // DAS DACH DES FELDS (B6): die Fläche des Panoramas trägt den Wald wie der Ring (`fernDachImBlick`)
+                yD = y + fernDachImBlick(td, dist, msg.augeY - y, msg.brennweite, dd)[0];
             }
-            daten[k * 4] = y;
+            daten[k * 4] = yD;
             daten[k * 4 + 1] = r;
             daten[k * 4 + 2] = g;
             daten[k * 4 + 3] = b;
-            if (y > hMax) hMax = y;
+            if (yD > hMax) hMax = yD;
         }
         return { antwort: { daten, hMax }, transfer: [daten.buffer] };
     }
@@ -5988,6 +6074,18 @@ function fernAuftrag(msg) {
         const jahr = new Uint8Array(n * 8);
         const t = new Float32Array(8);
         const tj = new Float32Array(8);
+        // DAS DACH DES NAHEN BODENS (B6): je Texel die Höhe des Walds im Blick vom Auge des Backens (`auge` x, y, z) in Stufen von
+        // `dachStufe` m (`AnazhRealm.FERN_DACH_STUFE`) (Schicht 4 der Fern-Karte, Alpha, linear) — der Boden-Stoff hebt den Grund um sie, wo kein echter Wald
+        // zeichnet (`_fernDachLift`); `dachTol` wie der Ring
+        const dachA = new Uint8Array(n * 4);
+        const dachTol = new Float64Array([Infinity]);
+        const td = new Float32Array(5);
+        const dd = [0, 0];
+        const A = msg.auge;
+        if (!A || !Number.isFinite(A.x) || !Number.isFinite(A.y) || !Number.isFinite(A.z) || !(msg.dachStufe > 0))
+            throw new Error(
+                "Fern-Krone (nah): das Dach braucht das Auge des Backens und seine Stufe (auge · dachStufe)"
+            );
         const sRGB = (c) => {
             const v = c <= 0 ? 0 : c >= 1 ? 1 : c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
             return Math.round(v * 255);
@@ -5999,7 +6097,10 @@ function fernAuftrag(msg) {
             const o = k * 4;
             // Wasser trägt keine Krone (der Ring: Deckung 0 auf dem Spiegel)
             if (fernNass(x, z, G.hoehe(state, x, z, false, aus), wl, nass)) continue;
-            fernFarbeTeile(x, nass.y, z, t, undefined, undefined, fernSchutthang(aus), tj);
+            fernFarbeTeile(x, nass.y, z, t, undefined, undefined, fernSchutthang(aus), tj, td);
+            fernDachImBlick(td, Math.hypot(x - A.x, z - A.z), A.y - nass.y, msg.brennweite, dd);
+            dachA[o + 3] = Math.min(255, Math.round(dd[0] / msg.dachStufe));
+            if (dd[1] < dachTol[0]) dachTol[0] = dd[1];
             rgba[o] = sRGB(t[3]);
             rgba[o + 1] = sRGB(t[4]);
             rgba[o + 2] = sRGB(t[5]);
@@ -6013,7 +6114,7 @@ function fernAuftrag(msg) {
             jahr[n * 4 + o + 2] = sRGB(tj[6]);
             jahr[n * 4 + o + 3] = 255;
         }
-        return { antwort: { rgba, jahr }, transfer: [rgba.buffer, jahr.buffer] };
+        return { antwort: { rgba, jahr, dach: dachA, dachTol }, transfer: [rgba.buffer, jahr.buffer, dachA.buffer] };
     }
     if (msg.art === "teile") {
         const teile = new Float32Array(n * 8);

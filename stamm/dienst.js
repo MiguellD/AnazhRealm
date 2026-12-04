@@ -608,8 +608,15 @@ class AnazhRealm_dienst {
     // DAS WORT DES BUCHS (Hebel 1, Koordinator 4.12.: „die Buchung folgt dem Nerv“): je Sprosse, deren Gesetz das Feld `richter` der
     // Meisterkarte 2 ganz misst, steht der Hash dieses Worts in SPROSSE_RICHTER — der Stand trägt ihn, `werkbank folge --tafel` schreibt
     // aus ihm die Tafel-Akte. Ändert sich das Buch oder fehlt das Wort, schreibt sie keine.
+    // DER SAMMLER DES WIRTS (Koordinator 4.12.): `name` ist ein Feld am Wirt, das über jeden Wechsel der Welt sammelt (der Nerv, ein
+    // passiver Zähler); beim ersten Ruf trägt es sich in die Grenze ein (`WELT_GRENZE.sammler`, der Abschied lässt es stehen) und
+    // entsteht aus `neu()` — danach derselbe Gegenstand
+    _wirtSammler(name, neu) {
+        AnazhRealm.WELT_GRENZE.sammler.add(name);
+        return this[name] || (this[name] = neu());
+    }
     _sprosse(leiter, n, masse, wo, bau, raum) {
-        const stand = this._sprossenStand || (this._sprossenStand = new Map());
+        const stand = this._wirtSammler("_sprossenStand", () => new Map());
         const id = leiter + " S" + n;
         const z = (v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
         // `einheit` (plan/worte.json, punkte.cjs worte): die Zeile nennt, worin sie misst (Erd-m/Spiel-m, %, s, EV …, ohne: zahl)
@@ -620,14 +627,17 @@ class AnazhRealm_dienst {
             soll: m.soll,
             ...(m.einheit ? { einheit: m.einheit } : {}),
         }));
-        const rot = M.filter((m) => m.wert === null || !(m.richtung === "≤" ? m.wert <= m.soll : m.wert >= m.soll));
+        // DIE STRENGE RICHTUNG (Koordinator 4.12., Klasse Lesefehler: „Höhe gegen den Wind > 0“ hielt als ≥ 0 bei 0): „<“ und „>“ halten
+        // nur echt darüber oder darunter, „≤“ und „≥“ auch an der Grenze; ein Wert ohne Zahl hält nie
+        const haelt = (m) => m.wert !== null && (m.richtung === "≤" ? m.wert <= m.soll : m.richtung === "<" ? m.wert < m.soll : m.richtung === ">" ? m.wert > m.soll : m.wert >= m.soll); // prettier-ignore
+        const rot = M.filter((m) => !haelt(m));
         // DER SCHLECHTESTE ORT (Koordinator 4.12., Schranke b: die GTX schrieb „flur S2 GRÜN“, während flur über 8 Saaten KS 0,27–1,0
         // maß — die Zeile urteilte über den Ort, an dem sie zuletzt rechnete): die Welt merkt je Sprosse jeden Ort, den sie sah
         // (`_sprossenOrte`, Instanz-Feld wie der Stand), und die Zeile trägt je Wort den SCHLECHTESTEN Wert samt Ort (`ort`) und die Zahl
         // der Orte (`orte`). Ändert sich das Soll (ein neues Gesetz), beginnt die Erinnerung neu; ein neues Laden auch. Der Melder liest
         // weiter den Ort, an dem eben gerechnet wurde (der Rückfall an DEMSELBEN Ort)
         const ort = wo == null ? "" : String(wo);
-        const orte = this._sprossenOrte || (this._sprossenOrte = new Map());
+        const orte = this._wirtSammler("_sprossenOrte", () => new Map());
         const sig = M.map((m) => m.wort + m.richtung + m.soll).join("|");
         const O =
             orte.get(id) && orte.get(id).sig === sig
@@ -636,7 +646,8 @@ class AnazhRealm_dienst {
         const altOrt = O.je.get(ort);
         O.je.set(ort, M);
         const schlechter = (m, x) =>
-            x.wert === null || (m.wert !== null && (m.richtung === "≤" ? x.wert > m.wert : x.wert < m.wert));
+            x.wert === null ||
+            (m.wert !== null && (m.richtung === "≤" || m.richtung === "<" ? x.wert > m.wert : x.wert < m.wert));
         const S = M.map((m) => {
             let w = m,
                 wo2 = ort;
@@ -652,13 +663,9 @@ class AnazhRealm_dienst {
         // kein ROT, nur „n von 3 Orten gesehen“
         const R = raum === "welt" ? "welt" : "ort";
         const schweigt = R === "ort" && O.je.size < 3 ? O.je.size + " von 3 Orten gesehen" : null;
-        const rotS = schweigt
-            ? []
-            : S.filter((m) => m.wert === null || !(m.richtung === "≤" ? m.wert <= m.soll : m.wert >= m.soll));
+        const rotS = schweigt ? [] : S.filter((m) => !haelt(m));
         const alt = stand.get(id);
-        const hielt =
-            !!altOrt &&
-            !altOrt.some((m) => m.wert === null || !(m.richtung === "≤" ? m.wert <= m.soll : m.wert >= m.soll));
+        const hielt = !!altOrt && !altOrt.some((m) => !haelt(m));
         // `seit`: der Augenblick der WELT-UHR (`spielZeit`, Sekunden), seit dem die Sprosse so steht (hält oder reißt) über ihre Orte;
         // `akt` der Akt der Werkbank, in dem sie kippte
         const gleich = !!alt && !alt.rot.length === !rotS.length && !alt.schweigt === !schweigt;
@@ -670,7 +677,7 @@ class AnazhRealm_dienst {
         // EIN RISS, EINE ZEILE (Fund 4.12. an der Meister-Folge: die Kamera-Sprosse schrieb bei jedem Zwischenstand ihrer Zählung —
         // standbilder 1, 2, 3 von 20 — eine neue rote Zeile): ohne Ort schreibt die Sprosse, wenn sie reißt oder andere Wörter reißen,
         // nie, weil ein schon gerissenes Maß weiterzählt (am Ort, an dem eben gerechnet wurde)
-        const rotAlt = altOrt ? altOrt.filter((m) => m.wert === null || !(m.richtung === "≤" ? m.wert <= m.soll : m.wert >= m.soll)).map((m) => m.wort) : null; // prettier-ignore
+        const rotAlt = altOrt ? altOrt.filter((m) => !haelt(m)).map((m) => m.wort) : null; // prettier-ignore
         const neuerRiss = !rotAlt || rotAlt.join("|") !== rot.map((m) => m.wort).join("|");
         if (!schweigt && rot.length && (wo ? hielt : neuerRiss))
             this._bruchMelden(

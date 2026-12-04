@@ -5913,6 +5913,11 @@
         // Strom über die Fahrbahn hielt einen Wagen eine Minute lang auf 27 m, gate:fahr-leben --verkehr)
         amWerk: Object.freeze({ mahl: 2 }),
         wegM: Object.freeze({ arbeit: 45, markt: 200, mahl: 30, treff: 45, besuch: 45, spiel: 120, andacht: 200 }),
+        // DIE PENDEL-DISTANZ (mensch.menge.rhythmus#3, `pendelKS`): der Weg Heim → Werk derer, die nicht daheim arbeiten, gegen
+        // die gedruckte Verteilung des Zensus SKALENFREI (Distanz ÷ Median je Seite), KS ≤ ksMax. quelle = die Verteilung als
+        // aufsteigende Quantile von d ÷ Median; null: Band fehlt (gedruckt nur Mittel: Pooley & Turnbull 2000, Urban History
+        // 27, Tab. 2 — 3,6 km Heim → Werk 1890–99, Männer 4,0, Frauen 1,8; keine Verteilung) — die Zeile steht offen
+        pendel: Object.freeze({ quelle: null, ksMax: 0.15, minN: 20 }),
         besuchFernM: 40,
         // DER MARKT ZIEHT MIT SEINEN STÄNDEN (w28-stadt-grammatik): das Angebot eines Platzes an Arbeit, Mittagstisch und
         // Einkauf wächst mit der Zahl der Stände seines Plans — je `staendeBasis` Stände einmal das Angebot der Tafel
@@ -6762,6 +6767,42 @@
             andacht: _tagZahl(same, "andacht") < G.andacht.anteil ? wahl("andacht", H, "andacht", null) : -1,
             besuch: besuch,
         };
+    }
+    // DIE PENDEL-FORM GEGEN DEN ZENSUS (TAGES_GESETZ.pendel): d = die Wege Heim → Werk (m, wie `tagesWege` sie misst), quelle = die
+    // gedruckte Verteilung als aufsteigende Quantile von d ÷ Median. Beide Seiten auf ihren eigenen Median (skalenfrei: die
+    // Siedlung misst Meter, der Zensus Kilometer), dann die größte Lücke ihrer Verteilungen (Kolmogorow-Smirnow). Liefert
+    // {ks, medianM, n} — ks null, wenn die Quelle fehlt oder weniger als minN pendeln.
+    function pendelKS(d, quelle) {
+        var P = TAGES_GESETZ.pendel,
+            a = d.filter(function (x) {
+                return x > 0 && isFinite(x);
+            }).sort(function (x, y) {
+                return x - y;
+            }),
+            n = a.length,
+            m = n ? a[n >> 1] : 0,
+            Q = quelle === undefined ? P.quelle : quelle;
+        if (!Q || n < P.minN || !(m > 0)) return { ks: null, medianM: n ? m : null, n: n };
+        var mq = Q[Q.length >> 1],
+            sa = a.map(function (x) { return x / m; }), // prettier-ignore
+            sq = Q.map(function (q) { return q / mq; }), // prettier-ignore
+            ks = 0;
+        // der Anteil der Treppe L bis x (L aufsteigend)
+        var F = function (L, x) {
+            var lo = 0,
+                hi = L.length;
+            while (lo < hi) {
+                var mi = (lo + hi) >> 1;
+                if (L[mi] <= x) lo = mi + 1;
+                else hi = mi;
+            }
+            return lo / L.length;
+        };
+        // F_spiel − F_quelle an jedem Sprung beider Treppen
+        sa.concat(sq).forEach(function (x) {
+            ks = Math.max(ks, Math.abs(F(sa, x) - F(sq, x)));
+        });
+        return { ks: ks, medianM: m, n: n };
     }
     // DER PLAN DER STUNDE: orte = {heim, werk, platz, mahl, abend, besuch} sind die Orte des Menschen, wie der Wirt sie nach
     // seiner Bindung stellt (`tagesBindung`; ohne Werk ist der Hof das Werk, ohne Platz das Heim der Platz, ohne Mittagstisch isst er
@@ -8052,6 +8093,33 @@
                 ]),
             }),
             brett: Object.freeze({ teil: Object.freeze([2, 2]), mass: "reihe", sieg: "gross", feld: 9, reihe: 5, zugS: 8, tische: 4 }),
+            // DAS ERZÄHLEN (Meisterkarte 2 mensch.kultur.erzaehlkunst S1 „Stück mit Anfang, Wende, Ende im Bild; Lachen und Stille des
+            // Publikums folgen den Stellen des Stücks (r ≥ 0,5)“; `erzaehlStueck`, `erzaehlPose`, `erzaehlTonR`): nach den Gängen
+            // erzählt der Älteste der Gäste ab `alterJ`, der frei ist, in der Mitte des Felds ein Stück — seine Stellen folgen in den
+            // Teilen Anfang · Wende · Ende (je Teil [min, max] Stellen), jede `stelleS` Sekunden, ihr Ton heiter oder ernst aus dem
+            // Samen des Abends (beide in jedem Stück: fällt der Wurf einfarbig, schlägt die Wende um). DAS LACHEN SETZT DIE
+            // SATZZEICHEN — Provine 1993 (Ethology 95:291, 1 200 Lach-Episoden in Gesprächen: das Lachen fällt in die Pausen der
+            // Rede, fast nie in ihre Phrasen): wer lacht, lacht am Ende der heiteren Stelle, `lachS` Sekunden lang; das Lachen pulst
+            // in Silben von ≈ 1/15 s, je ≈ 1/5 s eine (Provine & Yong 1991: `hz` 5), der Kopf geht zurück (`kopfRad`, wie das Heben
+            // des Grußes), der Rumpf pulst mit den Silben (`rumpfRad`), ein- und ausgeblendet in `einS`. anteil: so viele Zuhörer
+            // lachen an einer heiteren Stelle, ernst: an einer ernsten (ANGENOMMEN — kein Band der Lach-Quote eines Publikums im
+            // Kern). Die STILLE ist die Absenz jeder Bewegung über der Haltung: wessen GEZEIGTER Kopf und Rumpf (die Summe ihrer
+            // Neigung, wie das Skelett sie trägt) in der Stelle um mehr als `bewegtRad` spannte, hat sich geregt — das Lachen
+            // spannt |kopfRad| bis |kopfRad| + rumpfRad (0,15–0,21 rad), der Atem der Haltung ≈ 0,02 rad; die Spanne hängt nicht
+            // an der Rate der Posen (die größte Geschwindigkeit fiel bei vier Posen je Sekunde auf r 0,56, die Spanne nicht).
+            erzaehlen: Object.freeze({
+                alterJ: 30,
+                teile: Object.freeze([Object.freeze(["anfang", 2, 3]), Object.freeze(["wende", 1, 2]), Object.freeze(["ende", 1, 2])]),
+                stelleS: Object.freeze([15, 30]),
+                lachS: Object.freeze([1.5, 4]),
+                hz: 5,
+                kopfRad: -0.15,
+                rumpfRad: 0.06,
+                einS: 0.2,
+                anteil: 0.7,
+                ernst: 0.05,
+                bewegtRad: 0.08,
+            }),
         }),
     });
     // DER SCHRECK WANDERT (mensch.menge.kollektiv#2; Leser: der Wirt `_bewohnerSchreckTakt`): eine Tat ist eine Gefahr für jeden,
@@ -8654,6 +8722,31 @@
             belegt[A2].push([P.ab, ende]);
             belegt[B2].push([P.ab, ende]);
         }
+        // DAS ERZÄHLEN (arten.erzaehlen) SCHLIESST DEN ABEND: nach dem Programm (die Gänge, die Partien bis `ende`) erzählt der Älteste
+        // ab alterJ, der für das ganze Stück frei ist, in der Mitte des Felds; der Ring steht bis zum Ende des Stücks (`endeRing`).
+        // Sein Akt ist der des Besuchs (offen zugewandt, die Stimme der Rede — dieselbe Zeile jeder Tafel der Akte)
+        var AE = S.arten.erzaehlen,
+            stueck = erzaehlStueck((s0 ^ 0x4552) >>> 0),
+            startE = ende + h(P.pauseS),
+            bisE = startE + h(stueck.dauerS + P.pauseS),
+            endeRing = ende;
+        var erzaehler = los
+            .map(function (e) {
+                return e[1];
+            })
+            .filter(function (gi) {
+                return gaeste[gi].alterJ >= AE.alterJ && kann(gi, ende, bisE) && traegt(gi, [{ von: ende, bis: bisE }]);
+            })
+            .sort(function (a, b) {
+                return gaeste[b].alterJ - gaeste[a].alterJ || a - b;
+            });
+        if (erzaehler.length) {
+            var ge = erzaehler[0];
+            gaenge.push({ art: "erzaehlen", von: ende, start: startE, bis: bisE, teil: [ge], stueck: stueck });
+            auftritte[ge].push({ von: ende, bis: bisE, akt: "besuch", x: 0, z: 0, blick: 0 });
+            belegt[ge].push([ende, bisE]);
+            endeRing = bisE;
+        }
         // DIE TRAUBEN DER ZUSCHAUER (`TRAUBE`, leib-ruhe 2): jeder Gast schaut zu, solange er frei ist und keinen Gang trägt — in
         // Trauben von 2–4 (ihre Größen das Los des Abends, `traubeGroessen`), EIN Stand je Gast für den ganzen Abend. Ein Paar tritt
         // zuerst an ein Brett (je Tisch eines: der Spieler zur Seite des Felds steht im freien Platz der Traube), jede andere Traube
@@ -8684,9 +8777,9 @@
         var schauer = [];
         los.forEach(function (e) {
             var gi = e[1];
-            if (!(frei[gi][0] < ende)) return;
+            if (!(frei[gi][0] < endeRing)) return;
             var a0 = Math.max(P.ab, frei[gi][0]),
-                b0 = Math.min(ende, frei[gi][1]),
+                b0 = Math.min(endeRing, frei[gi][1]),
                 B0 = belegt[gi].slice().sort(function (x, y) {
                     return x[0] - y[0];
                 }),
@@ -8769,7 +8862,7 @@
                 return x.von - y.von;
             });
         });
-        return { same: s0, tag: tag, feld: { L: L, B: feld.B }, gaenge: gaenge, auftritte: auftritte, ring: ring, tische: tische, ende: ende };
+        return { same: s0, tag: tag, feld: { L: L, B: feld.B }, gaenge: gaenge, auftritte: auftritte, ring: ring, tische: tische, ende: endeRing };
     }
     // DIE PARTIE EINES TISCHS (`spielProgramm` tische): gerechnet beim ersten Lesen, gemerkt am Tisch
     function spielTischPartie(T) {
@@ -8782,11 +8875,78 @@
             var g = P.gaenge[i];
             if (g.art === "brett" || !(h >= g.von && h < g.bis)) continue;
             if (g.art === "ringen") return { x: 0, z: 0, gang: g };
+            // (der Erzähler in der Mitte; s = die Sekunde seines Stücks, vor dem Beginn negativ)
+            if (g.art === "erzaehlen") return { x: 0, z: 0, gang: g, s: (h - g.start) * stundeSek };
             var s = Math.max(0, (h - g.start) * stundeSek),
                 vmax = Math.max.apply(null, g.tempo);
             return { x: -P.feld.L / 2 + Math.min(P.feld.L, vmax * s), z: 0, gang: g };
         }
         return null;
+    }
+    // DAS STÜCK (SPIEL_GESETZ.arten.erzaehlen) aus dem Samen same → { same, stellen: [{ teil, ton, von, bis }], dauerS } in Sekunden
+    // ab seinem Beginn, die Stellen in der Folge Anfang · Wende · Ende
+    function erzaehlStueck(same) {
+        var E = SPIEL_GESETZ.arten.erzaehlen,
+            st = [],
+            t = 0;
+        E.teile.forEach(function (T) {
+            var n = T[1] + Math.min(T[2] - T[1], Math.floor(_tagZahl(same, "erz:" + T[0]) * (T[2] - T[1] + 1)));
+            for (var i = 0; i < n; i++) {
+                var k = st.length,
+                    d = E.stelleS[0] + _tagZahl(same, "erz:s" + k) * (E.stelleS[1] - E.stelleS[0]);
+                st.push({ teil: T[0], ton: _tagZahl(same, "erz:t" + k) < 0.5 ? "heiter" : "ernst", von: t, bis: t + d });
+                t += d;
+            }
+        });
+        // (die Wende schlägt um, wo der Wurf einfarbig fiel: jedes Stück trägt beide Töne)
+        if (st.every(function (x) { return x.ton === st[0].ton; })) for (var w = 0; w < st.length; w++) if (st[w].teil === "wende") { st[w].ton = st[w].ton === "heiter" ? "ernst" : "heiter"; break; } // prettier-ignore
+        return { same: same >>> 0, stellen: st, dauerS: t };
+    }
+    // die Stelle des Stücks P in seiner Sekunde s (ihr Index) — -1 jenseits des Stücks
+    function erzaehlStelle(P, s) {
+        if (!P || !(s >= 0) || s >= P.dauerS) return -1;
+        for (var i = 0; i < P.stellen.length - 1 && s >= P.stellen[i].bis; i++);
+        return i;
+    }
+    // DIE POSE DES ZUHÖRERS same in der Sekunde s des Stücks P (uhr: seine Uhr, die Phase der Silben) → [Kopf, Rumpf] in rad um die
+    // Querachse über der Haltung — [0, 0] ist die Stille; null jenseits des Stücks. Ob er an der Stelle lacht und wie lange, ist der
+    // Wurf aus seinem Samen und dem des Stücks; das Lachen liegt am Ende der Stelle (die Pause der Rede).
+    function erzaehlPose(P, s, same, uhr) {
+        var E = SPIEL_GESETZ.arten.erzaehlen,
+            i = erzaehlStelle(P, s);
+        if (i < 0) return null;
+        var St = P.stellen[i],
+            w = P.same + ":" + i;
+        if (_tagZahl(same, "lacht:" + w) >= (St.ton === "heiter" ? E.anteil : E.ernst)) return [0, 0];
+        var L = E.lachS[0] + _tagZahl(same, "lachS:" + w) * (E.lachS[1] - E.lachS[0]),
+            a = s - (St.bis - L);
+        if (a < 0) return [0, 0];
+        var ein = Math.max(0, Math.min(1, a / E.einS, (St.bis - s) / E.einS));
+        return [E.kopfRad * ein, E.rumpfRad * ein * Math.abs(Math.sin(Math.PI * E.hz * uhr))];
+    }
+    // DIE PROBE DES BUCHS (erzaehlkunst S1, gelesen am Skelett, nie aus dem Gesetz): stellen [{ ton, v: [je Zuhörer die Spanne der
+    // Neigung seines gezeigten Kopfs und Rumpfs in der Stelle, rad] }] → r nach Pearson zwischen dem Ton (heiter 1, ernst 0) und dem
+    // Anteil der Zuhörer, die sich regten (über bewegtRad) — null unter drei Stellen mit Zuhörern oder ohne Streuung in Ton oder
+    // Anteil (wer nie oder immer lacht, folgt keiner Stelle).
+    function erzaehlTonR(stellen) {
+        var B = SPIEL_GESETZ.arten.erzaehlen.bewegtRad,
+            x = [],
+            y = [];
+        (stellen || []).forEach(function (St) {
+            if (!St.v || !St.v.length) return;
+            x.push(St.ton === "heiter" ? 1 : 0);
+            y.push(St.v.filter(function (v) { return v > B; }).length / St.v.length); // prettier-ignore
+        });
+        if (x.length < 3) return null;
+        var n = x.length,
+            mx = 0,
+            my = 0,
+            sxy = 0,
+            sxx = 0,
+            syy = 0;
+        for (var i = 0; i < n; i++) (mx += x[i] / n), (my += y[i] / n);
+        for (var j = 0; j < n; j++) (sxy += (x[j] - mx) * (y[j] - my)), (sxx += (x[j] - mx) * (x[j] - mx)), (syy += (y[j] - my) * (y[j] - my));
+        return sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : null;
     }
 
     // ── DER BESTAND (Meisterkarte 2 mensch.wirtschaft.markt S1 · handel S1, rein additiv): die Ware ist eine ERHALTENE Größe. Je
@@ -14655,6 +14815,7 @@
         TAGES_GESETZ: TAGES_GESETZ,
         tagesOrte: tagesOrte,
         tagesBindung: tagesBindung,
+        pendelKS: pendelKS,
         tagesWege: tagesWege,
         tagesGaenge: tagesGaenge,
         tagesPlan: tagesPlan,
@@ -14731,6 +14892,10 @@
         TRAUBE: TRAUBE,
         spielTischPartie: spielTischPartie,
         spielGeschehen: spielGeschehen,
+        erzaehlStueck: erzaehlStueck,
+        erzaehlStelle: erzaehlStelle,
+        erzaehlPose: erzaehlPose,
+        erzaehlTonR: erzaehlTonR,
         // mensch.wirtschaft markt S1 · handel S1 — DER BESTAND (die erhaltene Größe; Leser: _bestandHalter, _bestandTausch, _bestandAnkunft, _bestandBild)
         BESTAND_GESETZ: BESTAND_GESETZ,
         tagesFenster: tagesFenster,
