@@ -8373,7 +8373,10 @@
     // Überlebenden plus `larven` · (1 − C/`traegt`) aus fremden Riffen (ohne sie bliebe ein ganz totes Riff tot). Band: Gilmour et
     // al. 2013 (Science 340:69), Scott Reef nach der Bleiche 1998: Deckung 9 → 44 % in 12 Jahren — `wuchs` ist daran geeicht
     // (0,279 bei `traegt` 0,5, `larven` 0,002); Gegenprobe AIMS LTMP 2022, nördliches Great Barrier Reef 27 → 36 % in einem Jahr
-    // (das Gesetz trägt 27 → 30,5 %, Verhältnis 0,85). Leser (offen): das Riff im Wasser der Welt, die Fische am Riff.
+    // (das Gesetz trägt 27 → 30,5 %, Verhältnis 0,85). DER ORT: Riffe wachsen zwischen 30° N und 30° S (`breiteMaxGrad`;
+    // Kleypas, McManus & Meñez 1999: die See des kältesten Monats ≥ 18 °C). DAS FELD: die Deckung lebender Hartkorallen im langen
+    // Mittel des Great Barrier Reef 25,2 % (`feldDeckung`; AIMS LTMP 2024/25, Mittel der Regionen Nord 26,6 · Mitte 19,8 · Süd
+    // 29,3 %). Leser: `riffReihe` (die Welt: das Riff ihres Planeten, stamm/vegetation-streu.js `_riffSprosse`).
     var RIFF_GESETZ = Object.freeze({
         hotspotK: 1,
         fensterWochen: 12,
@@ -8382,6 +8385,8 @@
         wuchs: 0.279,
         traegt: 0.5,
         larven: 0.002,
+        breiteMaxGrad: 30,
+        feldDeckung: 0.252,
     });
     // die Grad-Wochen je Woche (Float64Array) aus den HotSpots je Woche (K über MMM): die Summe der HotSpots ≥ `hotspotK` im
     // Fenster der letzten `fensterWochen` Wochen (die Woche selbst eingeschlossen)
@@ -8416,6 +8421,32 @@
         o.bleiche = b;
         o.tod = tod;
         return o;
+    }
+    // DIE DECKUNG ÜBER DIE JAHRE: `jahre` Jahre des Riffs ab der Deckung `deckung`; `hotspotsVon(j)` → die HotSpots der 52 Wochen
+    // des Jahrs j (planet-core `planetMeerWaerme(…).hotspotsK`) — die Grad-Wochen laufen über die Jahres-Grenze (das Fenster trägt die letzten
+    // Wochen des Vorjahrs). → { deckung: Float64Array (am Ende je Jahr), dhw: Float64Array (die höchsten Grad-Wochen je Jahr) }
+    function riffReihe(hotspotsVon, jahre, deckung) {
+        var R = RIFF_GESETZ,
+            fw = R.fensterWochen - 1,
+            out = { deckung: new Float64Array(jahre), dhw: new Float64Array(jahre) },
+            o = {},
+            vor = null,
+            c = deckung;
+        for (var j = 0; j < jahre; j++) {
+            var h = hotspotsVon(j);
+            if (!h || h.length !== 52) throw new Error("riffReihe: das Jahr " + j + " trägt keine 52 HotSpots");
+            var reihe = new Float64Array(fw + 52);
+            if (vor) reihe.set(vor.subarray(52 - fw), 0);
+            reihe.set(h, fw);
+            var g = riffGradWochen(reihe),
+                m = 0;
+            for (var w = fw; w < g.length; w++) if (g[w] > m) m = g[w];
+            c = riffJahr(c, m, o).deckung;
+            out.deckung[j] = c;
+            out.dhw[j] = m;
+            vor = h;
+        }
+        return out;
     }
     // Die GLSL-Algebra des Terms (Laub- und Rinden-Shader des Labors, r128): jeder Ausdruck ist Text.
     var WIND_GLSL = Object.freeze({
@@ -8970,6 +9001,7 @@
         RIFF_GESETZ: RIFF_GESETZ, // leben.wasser.rhythmen#4 — das Riff: Grad-Wochen (NOAA CRW), Bleiche, Tod, Erholung (Gilmour 2013)
         riffGradWochen: riffGradWochen,
         riffJahr: riffJahr,
+        riffReihe: riffReihe, // die Deckung des Riffs über die Jahre aus den HotSpots des Planeten (Leser: `_riffSprosse`)
         ackerBestand: ackerBestand, // getreide-feld — Pflanzen und Halme je m² aus Saat × Feldaufgang × Bestockung, die Drillreihe
         WIND_GLSL: WIND_GLSL, // K19 — die GLSL-Algebra des Terms (Labor)
         LAUB_LICHT: LAUB_LICHT, // K19 — Durchlass des Blatts (tau = T/R je Laub/Nadel) und die Vorwärts-Keule
