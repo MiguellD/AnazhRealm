@@ -1401,8 +1401,10 @@ class AnazhRealm_wasser_hydro {
 
     // DER ANLEGER LIEGT: am Ufer bei (x, z) die Felder des Stegs (`brueckenFelder` am Feld des Stegs) und das Boot als Werke der
     // Welt aus dem Gesetz (je Schlüssel einmal je Sitzung, wie die Brücke); das Boot trägt seine Welle als Stempel (`studioOv`).
-    // Leser: das Erlebnis eines Orts (`_dorfErlebnis`), die Linse. Rückgabe { a, felder, boot } oder null.
+    // Leser: das Erlebnis eines Orts (`_dorfErlebnis`), die Linse. Rückgabe { a, felder, boot } oder null. Mit dem Ufer legt der
+    // Ort sein Werk der Luft: den Gleiter an seinem Hang (`_startplatzLegen`, eigener Schlüssel-Speicher).
     _anlegerLegen(x, z, schluessel) {
+        this._startplatzLegen(x, z, schluessel);
         const A = AnazhRealm.ANLEGER;
         const M = this._anleger || (this._anleger = new Map());
         if (M.has(schluessel)) return M.get(schluessel);
@@ -1449,6 +1451,7 @@ class AnazhRealm_wasser_hydro {
         );
         const e = { a, felder, boot };
         M.set(schluessel, e);
+        this._anlegerFloss(e, schluessel);
         // DIE SPROSSE (mensch.fahrzeug.medium#3): das Wasserfahrzeug eines Orts liegt am tragenden Wasser — die Zahl der Anleger
         // mit Boot, die Luft unter seinem Kiel am Wasser der Bemessung (Säule − Tiefgang, Soll `luftM`) und die Boote der Sitzung,
         // die am Wasser der Stunde (`_koerperWasser`, das der Fuß liest) weniger Luft haben (auf dem Trockenen, Soll 0)
@@ -1468,6 +1471,75 @@ class AnazhRealm_wasser_hydro {
             { wort: "boote_trocken", wert: trocken, richtung: "≤", soll: 0 },
         ], schluessel, { werk: A.boot, ufer_m: a.d, felder: felder.length, F_m: Math.round(a.F) }); // prettier-ignore
         return e;
+    }
+
+    // DAS FLOSS AM ANLEGER (mensch.fahrzeug.form#3): am Kopf des Stegs liegt das Floß (Bauplan `ANLEGER.floss`, fachwerk
+    // `normGestalt("floss")`: acht Balken und drei Riegel) als freier Körper im Wasser — am nächsten Platz um
+    // den Kopf (je Meter von der halben Breite bis zu einer Floß-Länge hinaus, je Ring 16 Richtungen, je Platz acht Lagen ab der
+    // Flucht des Stegs: das Floß liegt längs des Wassers, das es trägt), an dem die Säule der
+    // Bemessung unter seiner Mitte, seinen Ecken und Kanten es mit `luftM` unter den Stämmen trägt (der Tiefgang nach Archimedes:
+    // Masse der Teile ÷ ρ_Wasser ÷ Wasserlinie) und keiner dieser Punkte in einer Box des Stegs oder des Boots (± Fender) liegt;
+    // trägt keiner, liegt keins. Eine Leine hält es am Kopf (`_freiLeine`, ihre Länge der Abstand + `leineM`): Wind und Strömung
+    // treiben es um den Pfahl, das Wasser trägt es (`_freiAuftrieb`) — kein Preis des Fahrzeug-Kerns, keine Fahrt über den
+    // Sattel. Einmal je Anleger (`e.floss`). Rückgabe der Eintrag des Floßes oder null.
+    _anlegerFloss(e, schluessel) {
+        if (!e || e.floss !== undefined) return e ? e.floss : null;
+        const A = AnazhRealm.ANLEGER;
+        const bp = (this.state.blueprints || {})[A.floss];
+        const a = e.a;
+        e.floss = null;
+        if (!bp || !a) return null;
+        const H = bp.huelle;
+        const T = H.masse / (this._stoff("wasser").rho * H.wasserlinie);
+        const [l2, b2] = [H.size.x / 2, H.size.z / 2];
+        const traegt = (x, z) => {
+            const q = this._anlegerSaeule(x, z);
+            return !!q && q.s - q.g >= T + A.luftM;
+        };
+        const kaesten = [];
+        for (const w of [...(e.felder || []), e.boot]) for (const k of (w && w.blockerAABBs) || []) kaesten.push(k);
+        const frei = (x, z) =>
+            !kaesten.some((k) => x > k.minX - A.fenderM && x < k.maxX + A.fenderM && z > k.minZ - A.fenderM && z < k.maxZ + A.fenderM); // prettier-ignore
+        let x = NaN,
+            z = NaN,
+            psi = a.phi;
+        for (let d = b2 + A.fenderM; d <= 2 * l2 + b2 && !Number.isFinite(x); d += 1)
+            for (let k = 0; k < 16 && !Number.isFinite(x); k++) {
+                const [cx, cz] = [a.b.x + Math.cos((k * Math.PI) / 8) * d, a.b.z + Math.sin((k * Math.PI) / 8) * d];
+                if (!traegt(cx, cz) || !frei(cx, cz)) continue;
+                // die Lage längs des Wassers: zuerst die Flucht des Stegs, dann je 22,5° gedreht
+                for (let n = 0; n < 8; n++) {
+                    const ph = a.phi + (n * Math.PI) / 8;
+                    const [ux, uz] = [Math.cos(ph), -Math.sin(ph)];
+                    let ja = true;
+                    for (let i = -1; i <= 1 && ja; i++)
+                        for (let j = -1; j <= 1 && ja; j++) {
+                            const [px, pz] = [cx + ux * l2 * i - uz * b2 * j, cz + uz * l2 * i + ux * b2 * j];
+                            ja = traegt(px, pz) && frei(px, pz);
+                        }
+                    if (ja) {
+                        [x, z, psi] = [cx, cz, ph];
+                        break;
+                    }
+                }
+            }
+        if (!Number.isFinite(x)) return null;
+        const q = this._anlegerSaeule(x, z);
+        const s = this._koerperWasser(x, z, -Infinity);
+        const same = this._rollGenome(schluessel, "anleger");
+        const f = this.spawnArchitecture(
+            A.floss,
+            { x, y: (s > -Infinity ? s : q.s) - T + 0.5, z },
+            {
+                seed: Math.floor(same.axis("floss") * 4294967296) >>> 0,
+                rotationY: psi,
+                silent: true,
+                precise: true,
+                ausGesetz: true,
+            }
+        );
+        if (f && f._frei) f._frei.leine = { x: a.b.x, z: a.b.z, l: Math.hypot(x - a.b.x, z - a.b.z) + A.leineM };
+        return (e.floss = f || null);
     }
 
     // DER TAKT DES ANLEGERS (im Sim-Schritt): je Anleger die Lage des Boots am Spiegel; weicht es um mehr als `ANLEGER.folgtM` ab,
@@ -1520,11 +1592,15 @@ AnazhRealm.REGEN_KLIMA_ZUEGE = 2000;
 // (0,15 m), der Fender zwischen Steg und Boot (0,25 m), die Last des Boots (zwei Sitzende, 160 kg) und die Schwelle, ab der das
 // Boot dem Spiegel folgt (5 mm — die Stufe des Pegels ist 1 cm, gelaende-core `PEGEL.stufe`). DAS SEGEL (same.physik.flug#3): reicht
 // die Streichlänge vor dem Steg `segelL` Bootslängen weit (Raum zum Kreuzen: je Schlag ein Vielfaches der Länge, ANNAHME), trägt das
-// Boot Mast, Spritsegel und Seitenschwerter (vehicle-core `bootSegel`) — auf dem Teich bleibt es das Ruderboot.
+// Boot Mast, Spritsegel und Seitenschwerter (vehicle-core `bootSegel`) — auf dem Teich bleibt es das Ruderboot. DAS FLOSS
+// (mensch.fahrzeug.form#3, `_anlegerFloss`): der Bauplan `floss` liegt vor dem Kopf des Stegs an einer Leine, die 1 m Lose über den
+// Abstand zum Kopf des Stegs trägt (ANNAHME: Raum, das Floß an den Steg zu ziehen).
 AnazhRealm.ANLEGER = Object.freeze({
     segelL: 20,
     steg: "steg_stegfeld",
     boot: "fahrzeug_boot",
+    floss: "floss",
+    leineM: 1,
     richtungen: 16,
     sucheM: 400,
     schrittM: 3,
