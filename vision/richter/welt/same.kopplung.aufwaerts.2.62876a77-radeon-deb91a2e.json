@@ -1,0 +1,68 @@
+{
+ "leiter": "same.kopplung.aufwaerts",
+ "sprosse": 2,
+ "sha": "62876a7712cb6a258395615f46d517b4fc5a29f0",
+ "gelandet": false,
+ "datum": "2026-12-04T21:32:46.123Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-3356,-1025",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "rodung_bevoelkerung_r": 0.96,
+   "bildpaar_10km_delta_e_tat": 6.15,
+   "bildpaar_10km_delta_e_sonst_max": 0
+  },
+  "soll": [
+   {
+    "wort": "rodung_bevoelkerung_r",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "bildpaar_10km_delta_e_tat",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "ΔE"
+   },
+   {
+    "wort": "bildpaar_10km_delta_e_sonst_max",
+    "richtung": "≤",
+    "soll": 1,
+    "einheit": "ΔE"
+   }
+  ],
+  "richter": "03e1601e000e",
+  "wort": "plan/worte.json",
+  "wo": "-3356,-1025",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 23,
+  "zeile": "GRÜN same.kopplung.aufwaerts S2: rodung_bevoelkerung_r 0.96 (≥ 0.6) · bildpaar_10km_delta_e_tat 6.15 (≥ 5) · bildpaar_10km_delta_e_sonst_max 0 (≤ 1) · am Ort -3356,-1025 · Akt 36 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 18, wald 824, karten 12, felder 506, dorf 24, horizont 14, zeichnung 6, wesen 20, spielZeit 1569 s)",
+  "fenster": {
+   "bild_p95_ms": 1104.64,
+   "bild_max_ms": 1104.64,
+   "bilder": 17,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 18, wald 824, karten 12, felder 506, dorf 24, horizont 14, zeichnung 6, wesen 20, spielZeit 1569 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 18, wald 824, karten 12, felder 506, dorf 24, horizont 14, zeichnung 6, wesen 20, spielZeit 1569 s)",
+    "Neu-Laden vor 6.0 s",
+    "Akt 61 tag · eval"
+   ],
+   "vram_mb": 94.4,
+   "heap_mb": 708.9
+  }
+ }
+}
