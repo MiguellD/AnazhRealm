@@ -281,7 +281,22 @@ class AnazhRealm_studio_bruecke {
         for (const k of T.memo) AnazhRealm[k] = null;
         for (const k of AnazhRealm._kernKopien)
             if (pfade.has(k.kern)) AnazhRealm[k.name] = k.lies(globalThis[G[k.kern]]);
-        this._ofenKernFaellt(T.ofen);
+        // die Vorlagen im Ofen: die Anfänge der Zeile UND jedes Rezept des Buchs im Stammbaum (`wolf|…`, `mensch|…` — der Schlüssel
+        // eines Ofen-Gusses beginnt mit seinem Rezept, `_ofenKreaturKey`); bis hier hielt der Ofen die Tiere des alten Buchs
+        const sb = f && f.stammbaum && (f.stammbaum.kerne || []).find((k) => k && k.kern === id);
+        const rez = (sb && sb.rezepte) || [];
+        this._ofenKernFaellt([...new Set([...T.ofen, ...rez.map((r) => r + "|")])]);
+        // … und trägt das Buch Gattungen der Tiere (`TETRAPODA_SOUL_MAP`), fallen ihre Glieder (Treffer-Namen, Kapseln) und der
+        // Ofen-Vorrat steht neu an: die Ankunft am Ort (`_foundryVorraete`) oder hier der Vorrat bestellt jede Gattung beim neuen Buch
+        const gattung = new Set(Object.values(AnazhRealm.TETRAPODA_SOUL_MAP || {}));
+        const tiere = rez.filter((r) => gattung.has(r));
+        if (tiere.length) {
+            for (const r of tiere) if (this._trefferGliedNamen) this._trefferGliedNamen.delete(r);
+            const K = this._gliedKapseln;
+            if (K) for (const k of [...K.keys()]) if (tiere.some((r) => k.startsWith("kapsel:" + r + ":"))) K.delete(k);
+            this._ofenVorratSteht = false;
+            if (!T.amOrt) this._ofenPrefetchKreaturen().catch((e) => this._stoffBruch("der Ofen-Vorrat", e));
+        }
         for (const p of T.produkte) await this[p.leser](id);
         const halter = [...alt.values()].flatMap((a) => (a ? this._kernAltHalter(a) : []));
         if (halter.length)

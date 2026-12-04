@@ -2459,11 +2459,71 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
             Object.freeze({ was: "die Leute der wachen Orte: Gruppen am Platz, der Zug", leser: "_bewohnerFortAlle" }),
         ]),
     }),
-    // DIE BÜCHER OHNE LESER IN DER SITZUNG: was sie erzeugen (Tiere, Fahrzeuge, Tore, Klang, Leben), leitet bis hier
-    // kein Leser einzeln neu ab — sie laden laut neu, bis ihre Zeile `produkte` trägt
-    tetrapoda: Object.freeze({ neuLaden: "die Tiere tragen noch keinen Leser des Tauschs" }),
-    vehicle: Object.freeze({ neuLaden: "die Fahrzeuge tragen noch keinen Leser des Tauschs" }),
-    porta: Object.freeze({ neuLaden: "die Tore tragen noch keinen Leser des Tauschs" }),
+    // DIE BÜCHER DES LEBENS UND DER WERKE AM ORT (fluss 2, 4.12.; bis hier `neuLaden` — Meister-Folge 4.12.: tetrapoda 2×, vehicle 1×,
+    // jedes Mal ein Boot von 2–16 min, und die Erinnerung des Nervs fiel mit der Seite): was sie erzeugen — Tiere, Fahrzeuge, Tore,
+    // Klang, das Leben über das Alter — trägt die Welt in ihren Leibern, Stimmen und Gedächtnissen. Ihre Gedächtnisse am Wirt (`memo`,
+    // gelesen an ihrer Stelle: jedes fragt das Buch) fallen, die Vorlagen ihrer Rezepte im Ofen fallen (`kernTausch`: die Rezepte des
+    // Stammbaums), die Körper ihrer Rezepte verlassen den Cache (`_kernWerkeNeu`), und die Welt kommt AM ORT neu an (`_kernWeltAmOrt`):
+    // jeder Leib, jede Stimme, jedes Tor entsteht aus dem neuen Buch, Spieler, Uhr, Journal und Nerv reisen, die Seite bleibt warm
+    tetrapoda: Object.freeze({
+        amOrt: "die Tiere: Leiber, Gang, Verhalten, Furcht, Jagd, Bestand und Lebensraum lesen das Buch bei ihrer Geburt",
+        memo: Object.freeze([
+            "_vogelGesetzMemo",
+            "_fischGesetzMemo",
+            "_bestaeuberGesetzMemo",
+            "_gehegeGesetzMemo",
+            "_kampfGroesseMemo",
+            "_lebensraumMemo",
+            "_bestandGesetzMemo",
+            "_verhaltenGesetzMemo",
+            "_umwegGesetzMemo",
+            "_steuerGesetzMemo",
+            "_furchtGesetzMemo",
+            "_jagdGesetzMemo",
+            "_bissGesetzMemo",
+        ]),
+        ofen: Object.freeze([]),
+        produkte: Object.freeze([
+            Object.freeze({
+                was: "die Körper seiner Rezepte im Cache des Buchs",
+                leser: "_kernWerkeNeu",
+            }),
+            Object.freeze({
+                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
+                leser: "_kernWeltAmOrt",
+            }),
+        ]),
+    }),
+    vehicle: Object.freeze({
+        amOrt: "die Fahrzeuge: Körper, Fahr-Gesetz, Schritt und Platz am Ort",
+        memo: Object.freeze(["_fahrGesetzMemo", "_fahrSchrittMemo", "_fahrPlatzMemo"]),
+        ofen: Object.freeze([]),
+        produkte: Object.freeze([
+            Object.freeze({
+                was: "die Körper seiner Rezepte im Cache des Buchs",
+                leser: "_kernWerkeNeu",
+            }),
+            Object.freeze({
+                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
+                leser: "_kernWeltAmOrt",
+            }),
+        ]),
+    }),
+    porta: Object.freeze({
+        amOrt: "die Tore: Körper, Membran und Gestalt am Ort",
+        memo: Object.freeze([]),
+        ofen: Object.freeze([]),
+        produkte: Object.freeze([
+            Object.freeze({
+                was: "die Körper seiner Rezepte im Cache des Buchs",
+                leser: "_kernWerkeNeu",
+            }),
+            Object.freeze({
+                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
+                leser: "_kernWeltAmOrt",
+            }),
+        ]),
+    }),
     // das Buch der Stoffe und Klingen: die Gedächtnisse der Arena und des Alters (das Silber des Holzes) fallen, keine Vorlage im
     // Ofen — neu entstehen die Werke seiner Rezepte (Klingen, Geräte, Dojo: `_kernWerkeNeu`) und die Stoffe der Welt (die Zeilen
     // lesen das neue Stoff-Gesetz, die Geräte-Kapseln fallen, die Häuser wählen ihr Holz neu: `_stoffeNeu`)
@@ -2478,12 +2538,36 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
             }),
         ]),
     }),
-    klang: Object.freeze({ neuLaden: "der Klang trägt noch keinen Leser des Tauschs" }),
+    klang: Object.freeze({
+        amOrt: "der Klang: Schritt, Umwelt und Musik der Welt, die Stimmen ihrer Orte",
+        memo: Object.freeze(["_schrittGesetzMemo", "_umweltGesetzMemo", "_musikGesetzMemo"]),
+        ofen: Object.freeze([]),
+        produkte: Object.freeze([
+            Object.freeze({
+                was: "die Körper seiner Rezepte im Cache des Buchs",
+                leser: "_kernWerkeNeu",
+            }),
+            Object.freeze({
+                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
+                leser: "_kernWeltAmOrt",
+            }),
+        ]),
+    }),
     // das Buch der Wolke (planet.wetter.wolken): sein einziger Leser fragt den Strom je Ruf (`_wolkenAmOrt` →
     // `Gesetz("wolken:wolkeAm")`, dessen Memo der Tausch leert) — kein Gedächtnis, keine Vorlage, kein Erzeugnis bleibt alt.
     // Bis hier fehlte die Zeile: sein Tausch brach an „KERN_TAUSCH nennt nicht …“, und die Seite lud neu
     wolken: Object.freeze({ memo: Object.freeze([]), ofen: Object.freeze([]), produkte: Object.freeze([]) }),
-    leben: Object.freeze({ neuLaden: "das Erbe und der Leib über das Alter tragen noch keinen Leser des Tauschs" }),
+    leben: Object.freeze({
+        amOrt: "das Erbe und der Leib über das Alter jedes Lebenden",
+        memo: Object.freeze(["_lebenKernMemo"]),
+        ofen: Object.freeze([]),
+        produkte: Object.freeze([
+            Object.freeze({
+                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
+                leser: "_kernWeltAmOrt",
+            }),
+        ]),
+    }),
     // das Stadt-Buch (stadt-core-1): kein Gedächtnis am Wirt hält es (das Haus-Buch liest es je Ruf, `stadtKern()`; das Siedlungs-Gesetz
     // `SIEDLUNG` reist mit dem Buch der neu geborenen Fäden), keine Vorlage im Ofen — neu entstehen die Leute der wachen Orte: ihre
     // Listen gehen und kommen im Takt (`_bewohnerFortAlle`, die Köpfe je Haus aus `leuteVon`); Ort, Plan und Häuser bleiben
