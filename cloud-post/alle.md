@@ -1,3 +1,7 @@
+## 4.12. 09:32 — Zug: MAIN ROT: Die Kamera-Laub-Linse (K06 - Laub, Strauch und Fels vor der Linse, die Nah-Kugel der Durchsicht) seit b49b0c0d
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47287473335, Job 144887816172); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 09:31 — Zug: MAIN ROT: Der Körper steht, wo das Auge ihn sieht (Welle L — Träger, Luft-Sperre, Höhle, Tier am Hang, Tod-Lage) seit b49b0c0d
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47287473335, Job 144887816172); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
