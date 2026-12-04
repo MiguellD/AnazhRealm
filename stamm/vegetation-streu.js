@@ -1765,7 +1765,8 @@ class AnazhRealm_vegetation_streu {
                 { wort: "saaten", wert: saaten, richtung: "≥", soll: 50 },
             ],
             "blumen",
-            { bienenblumen: bienen, vogelblumen: saaten - bienen, male, besuche: { mit, ohne } }
+            { bienenblumen: bienen, vogelblumen: saaten - bienen, male, besuche: { mit, ohne } },
+            "welt"
         );
     }
     // DIE FERNWIRKUNG DES MEERS IM SPIEL (karte2.planet.wetter.extreme#4, „Index ↔ Regen 5 000 km entfernt |r| ≥ 0,3 über 100
@@ -1856,7 +1857,8 @@ class AnazhRealm_vegetation_streu {
                 jahre: f.jahre,
                 abstandKm: D / 1000,
                 quoteJeK: P.MEER_FERNE.quoteJeK,
-            }
+            },
+            "welt"
         );
     }
     // DAS RIFF DER WELT (karte2.leben.wasser.rhythmen#4, „Korallendeckung über die Zeit gegen Feld-Zeitreihen ±50 %“): das Riff
@@ -1893,11 +1895,39 @@ class AnazhRealm_vegetation_streu {
             laenge = r.ort.laenge,
             jahre = 100,
             anlauf = 30;
-        const reihe = P.riffReihe((j) => M.planetMeerWaerme(samen, j, breite, laenge).hotspotsK, jahre, R.feldDeckung);
+        // der Sturm des Riffs: die Sturm-Worte des Wetters der Welt je Jahr (phyto-core `wetterAt` mit dem Δ des Orts und dem Jahr,
+        // im Takt des Wetter-Zugs) gegen den Sturm des Klimas (`wetterSturmKlima`)
+        const Z = AnazhRealm.WETTER_ZUG_SEK,
+            K = this._kalender(),
+            jeJahr = Math.round(K.jahrK / Z),
+            ortW = this._gelaende().ort.wetter,
+            saat = this._saat(),
+            klima = P.wetterSturmKlima(ortW);
+        const sturmVon = (j) => {
+            let n = 0;
+            for (let i = 0; i < jeJahr; i++) {
+                const t = (j * jeJahr + i) * Z;
+                if (P.wetterAt(saat, 0, 0, t, ortW, t / K.jahrK).zeile === "sturm") n++;
+            }
+            return n / jeJahr / klima;
+        };
+        const reihe = P.riffReihe(
+            (j) => M.planetMeerWaerme(samen, j, breite, laenge).hotspotsK,
+            jahre,
+            R.feldDeckung,
+            sturmVon,
+            samen + "@" + breite.toFixed(1) + "," + laenge.toFixed(1)
+        );
         let summe = 0,
-            bleiche = 0;
+            bleiche = 0,
+            dornen = 0,
+            sturm = 0;
         for (let j = anlauf; j < jahre; j++) summe += reihe.deckung[j];
-        for (let j = 0; j < jahre; j++) if (reihe.dhw[j] >= R.bleiche[0]) bleiche++;
+        for (let j = 0; j < jahre; j++) {
+            if (reihe.dhw[j] >= R.bleiche[0]) bleiche++;
+            dornen += reihe.dornen[j];
+            sturm += reihe.verlust[j] / jahre;
+        }
         r.mittel = summe / (jahre - anlauf);
         this._sprosse(
             "leben.wasser.rhythmen",
@@ -1912,7 +1942,76 @@ class AnazhRealm_vegetation_streu {
                 },
             ],
             breite.toFixed(1) + "," + laenge.toFixed(1), // das Riff hat einen Ort: es bricht nur, wo es schon hielt
-            { breite, laenge, mittelPct: 100 * r.mittel, feldPct: 100 * R.feldDeckung, jahre, bleichJahre: bleiche }
+            {
+                breite,
+                laenge,
+                mittelPct: 100 * r.mittel,
+                feldPct: 100 * R.feldDeckung,
+                jahre,
+                bleichJahre: bleiche,
+                dornenJahre: dornen,
+                verlustMittel: sturm,
+            }
+        );
+    }
+    // DIE RODUNG JE EINWOHNER (karte2.same.kopplung.aufwaerts#2, „Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥
+    // 0,6)“): um jeden Ort der Welt (`_ortRaender`, die EINE Liste, die der Wald liest — Dörfer wie Städte; die `ringe` größten)
+    // der gerodete Anteil des Walds im Umkreis (`RODUNG_GESETZ.umkreisM`, Raster 1 km): 1 − Bestand mit den Orten / Bestand
+    // ohne sie (phyto-core `forestStandDensity` über dem Wald-Rausch `_forestFbm`), gegen die Dichte der Menschen ALLER Orte im
+    // Ring (`rodungDichte` — Kaplan rechnet mit der Dichte des Einzugs, nie mit den Einwohnern der eigenen Stadt); r = Pearson
+    // (log10 Dichte, gerodet) über die Ringe (Kaplans Achse ist log-linear). EINMAL je Liste der Orte.
+    _rodungSprosse() {
+        const P = globalThis.__phytoCore,
+            orte = this._ortRaender();
+        if (this._rodung && this._rodung.orte === orte && this._rodung.P === P) return;
+        this._rodung = { orte, P };
+        if (orte.length < 3) return; // r braucht drei Ringe: die Wildnis trägt keine
+        const R = P.RODUNG_GESETZ,
+            fbm = (px, pz) => this._forestFbm(px, pz),
+            schritt = 1000,
+            n = Math.floor(R.umkreisM / schritt),
+            ringe = 20;
+        const mitten = orte
+            .slice()
+            .sort((a, b) => b[2] - a[2])
+            .slice(0, ringe);
+        const [ld, gerodet] = [[], []];
+        for (const o of mitten) {
+            let [mit, ohne, dichte, k] = [0, 0, 0, 0];
+            for (let i = -n; i <= n; i++)
+                for (let j = -n; j <= n; j++) {
+                    if (i * i + j * j > n * n) continue;
+                    const [x, z] = [o[0] + i * schritt, o[1] + j * schritt];
+                    mit += P.forestStandDensity(fbm, x, z, undefined, orte);
+                    ohne += P.forestStandDensity(fbm, x, z, undefined, []);
+                    dichte += P.rodungDichte(orte, x, z);
+                    k++;
+                }
+            ld.push(Math.log10(dichte / k));
+            gerodet.push(ohne > 0 ? 1 - mit / ohne : 0);
+        }
+        const mw = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+        const [ml, mg] = [mw(ld), mw(gerodet)];
+        let [sxy, sxx, syy] = [0, 0, 0];
+        for (let i = 0; i < ld.length; i++) {
+            sxy += (ld[i] - ml) * (gerodet[i] - mg);
+            sxx += (ld[i] - ml) ** 2;
+            syy += (gerodet[i] - mg) ** 2;
+        }
+        const r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
+        this._sprosse(
+            "same.kopplung.aufwaerts",
+            2,
+            [{ wort: "r", wert: r, richtung: "≥", soll: 0.6, einheit: "zahl" }],
+            "", // die Orte um den Spieler: r gilt über jede Gruppe
+            {
+                orte: orte.length,
+                ringe: mitten.length,
+                gerodetMin: Math.min(...gerodet),
+                gerodetMax: Math.max(...gerodet),
+                dichteMax: Math.round(10 ** Math.max(...ld)),
+                umkreisM: R.umkreisM,
+            }
         );
     }
     _tickScatterStreaming(playerPos, deadlineMs) {
@@ -1920,6 +2019,7 @@ class AnazhRealm_vegetation_streu {
         this._saftmalSprosse();
         this._meerFerneSprosse();
         this._riffSprosse();
+        this._rodungSprosse();
         const SC = AnazhRealm.SCATTER;
         const map = this._ensureScatterRegionMap();
         const pRegX = Math.floor(playerPos.x / SC.regionM);

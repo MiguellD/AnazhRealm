@@ -1270,15 +1270,16 @@ class AnazhRealm_siedlung_bewohner {
                 }
             return null;
         };
-        // der Stand im Acker F (fachwerk: die lange Achse des Ackers längs cos/sin seines phi)
+        // der Stand im Acker F (fachwerk `flurErdbau`: die lange Achse ex längs (cos φ, −sin φ), welt = mitte + (lx·c + lz·s,
+        // −lx·s + lz·c) — bis hier drehte der Stand den Acker gegen den Plan: an schmalen Streifen stand er neben ihm)
         const feldStand = function* (g, F) {
             const c = Math.cos(F.phi || 0);
             const s = Math.sin(F.phi || 0);
             for (let v = 0; v < 32; v++) {
                 const lx = (g.axis(`${v}:quer:feld`) * 2 - 1) * F.ex * 0.85;
                 const lz = (g.axis(`${v}:laengs:feld`) * 2 - 1) * F.ez * 0.85;
-                const x = S.ox + F.cx + lx * c - lz * s;
-                const z = S.oz + F.cz + lx * s + lz * c;
+                const x = S.ox + F.cx + lx * c + lz * s;
+                const z = S.oz + F.cz - lx * s + lz * c;
                 if (yield* frei(x, z)) return nimm({ x, z, blick: g.axis("fdreh") * Math.PI * 2 });
                 yield;
             }
@@ -1892,7 +1893,8 @@ class AnazhRealm_siedlung_bewohner {
                 kand.map((b) => b.orte.tuer),
                 nHaus,
                 P,
-                tageDerTat
+                tageDerTat,
+                R.tat
             ).map((i) => kand[i])) {
                 const st = yield* postenStand(this._rollGenome(wer.seed, rolle), P);
                 if (!st) {
@@ -2015,6 +2017,7 @@ class AnazhRealm_siedlung_bewohner {
             }
             for (const b of L) b.orte.einkaufRunde = R;
         }
+        this._kultbauPlaetze(S, liste, orte, tuerVon);
         this._scheuneAnlegen(S, liste, tueren);
         this._stoffstromAnlegen(S, liste);
         S.listeRest = 0;
@@ -3815,6 +3818,14 @@ class AnazhRealm_siedlung_bewohner {
         if (!KC || typeof KC.spielProgramm !== "function") return AnazhRealm._kernPflichtBruch("koerper:spielProgramm");
         const tag = Math.floor(this._weltTag());
         this._tagesWocheTakt(S); // DIE WOCHE (koerper TAGES_GESETZ.woche): der Tag der Welt in jedem Plan, vor dem Programm des Abends
+        // DER TAG DER FLUR (`_flurTag`): je Tag des Ackerjahrs (phyto `ackerTage`, die EINE Uhr des Jahrs `seasonPhase`)
+        const PC = globalThis.__phytoCore;
+        const jt = this._gelaende().ort.klimaHeute.jahrTage;
+        const ft = Math.floor(PC.ackerTage(this.state.seasonPhase || 0, jt));
+        if (S.flurTage !== ft || S.flurListe !== S.liste) {
+            [S.flurTage, S.flurListe] = [ft, S.liste];
+            this._flurTag(S, ft, jt);
+        }
         const sek = this._bewohnerStundeSek();
         if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
@@ -3830,12 +3841,14 @@ class AnazhRealm_siedlung_bewohner {
     // Zeitverwendung der Stadt (koerper `tagesAtus`: je Mensch ab 15 J die Kette seines Tags gegen die Zeile der Erhebung, BLS ATUS
     // 2025) an höchstens `erwachsene` Erwachsenen, die größte Abweichung je Kategorie ≤ 0,2, ≥ 12 Akte, die Stadt ≥ 1 000 Bewohner;
     // mensch.kopplung.sport S1 — der Anteil im Spiel am Abend (koerper `tagesSpielAnteil`, die Stunden der Station 17,5–21 Uhr) an
-    // höchstens `alle` Menschen jeden Alters, Soll 5–15 %, und die Wahl folgt dem Alter (das Kind spielt öfter als der Erwachsene).
+    // höchstens `alle` Menschen jeden Alters, Soll 5–15 %, und die Wahl folgt dem Alter (das Kind spielt öfter als der Erwachsene);
+    // mensch.kultur.glaube S1 — an denselben je Tag, wer zu seiner Messe im Kultbau ist (koerper `tagesGottesdienstZahl`).
     _tagesWocheTakt(S) {
         const KC = window.__koerperCore;
-        if (!KC || typeof KC.tagesAtus !== "function" || typeof KC.tagesSpielAnteil !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesAtus"); // prettier-ignore
+        if (!KC || typeof KC.tagesAtus !== "function" || typeof KC.tagesSpielAnteil !== "function" || typeof KC.tagesGottesdienstZahl !== "function") return AnazhRealm._kernPflichtBruch("koerper:tagesAtus"); // prettier-ignore
         const L = S.liste;
         if (!L || !L.length) return;
+        this._jagdWoche();
         const tag = Math.floor(+(this.state.worldMeta && this.state.worldMeta.tag) || 0);
         if (S.wocheTag !== tag || S.wocheListe !== L) for (const b of L) b.orte.tag = tag;
         S.wocheTag = tag;
@@ -3847,7 +3860,7 @@ class AnazhRealm_siedlung_bewohner {
                 L.filter((b) => b.rolle !== "kind" && b.orte.jahre >= 15),
                 N0.erwachsene
             );
-            S.wocheNerv = { erw, alle: zieh(L, N0.alle), tag0: tag, k: 0, atus: null, spiel: null };
+            S.wocheNerv = { erw, alle: zieh(L, N0.alle), tag0: tag, k: 0, atus: null, spiel: null, glaube: null };
         }
         const N = S.wocheNerv;
         if (!N || N.k < 0) return;
@@ -3861,8 +3874,11 @@ class AnazhRealm_siedlung_bewohner {
         } else if (N.k < nA + nS) {
             const [P, T] = stueck(N.alle, N.k - nA);
             N.spiel = KC.tagesSpielAnteil(P, T, [17.5, 18, 18.5, 19, 19.5, 20, 20.5, 21], N.spiel && N.spiel.summe);
+        } else {
+            const [P, T] = stueck(N.alle, N.k - nA - nS);
+            N.glaube = KC.tagesGottesdienstZahl(P, T, N.glaube && N.glaube.summe);
         }
-        if (++N.k < nA + nS) return;
+        if (++N.k < nA + 2 * nS) return;
         N.k = -1;
         const [A, Sp, wo] = [N.atus, N.spiel, String(S.plan.seed >>> 0)];
         S.wocheAtus = A;
@@ -3871,14 +3887,94 @@ class AnazhRealm_siedlung_bewohner {
         // im Bau: Tage, Akte, die Liste)
         const pz = (v) => (Number.isFinite(v) ? 100 * v : null);
         this._sprosse("mensch.geist.tag", 2, [{ wort: "akte_stunde_atus_profil_pct", wert: pz(A.abweichung), richtung: "≤", soll: 20, einheit: "%" }], wo, { tage: A.tage, akte: A.akte, gefolgt: L.length, kat: A.kat, freiAnteil: A.freiAnteil, stichprobe: N.erw.length }); // prettier-ignore
-        // mensch.nahrung.tier S2 (der Teil des Dorfs): die Jagden je Tag im Mittel der Woche — je Jäger der Liste seine Tage der Tat
-        // (koerper `tagesFrei`); „Wildbestand sinkt“ ist der letzte ganze Tag der Jagd (`_jagdTagZuletzt`, die EINE Buchung `_wildJagd`):
-        // der Bestand der bejagten Reviere vor der ersten Jagd des Tags gegen den am Morgen danach (das Maß ≥ 1 Kopf ist ein Vorschlag
-        // ans Buch, das keins nennt); ohne ganzen Tag der Jagd hat das Wort keine Zahl und reißt
-        const WB = this._jagdTagZuletzt;
-        const tat = (rolle) => L.filter((b) => b.rolle === rolle).reduce((n, b) => n + [0, 1, 2, 3, 4, 5, 6].filter((d) => !KC.tagesFrei(b.same, rolle, Object.assign({}, b.orte, { tag: N.tag0 + d }))).length, 0) / 7; // prettier-ignore
-        if (L.some((b) => b.rolle === "jaeger")) this._sprosse("mensch.nahrung.tier", 2, [{ wort: "jagden_je_tag", wert: tat("jaeger"), richtung: "≥", soll: 1, einheit: "zahl" }, { wort: "wildbestand_sinkt", wert: WB ? WB.vorher - WB.nachher : null, richtung: "≥", soll: 1, einheit: "zahl" }], wo, { jaeger: L.filter((b) => b.rolle === "jaeger").length, fischfangJeTag: tat("fischer"), jagdTag: WB || null }); // prettier-ignore
+        // mensch.kultur.glaube S1: zur Stunde des Gottesdienstes je Tag der Woche die Menschen im Kultbau — der Festtag (der Tag mit
+        // den meisten) gegen den Median der übrigen sechs (ein leerer Werktag zählt als 1: das Maß bleibt endlich)
+        const G = N.glaube;
+        const tg = Object.keys(G.n).sort((a, b) => (G.jeTag[b] || 0) - (G.jeTag[a] || 0));
+        const [fest, werk] = [
+            G.jeTag[tg[0]] || 0,
+            tg
+                .slice(1)
+                .map((t) => G.jeTag[t] || 0)
+                .sort((a, b) => a - b),
+        ];
+        const wMed = werk.length ? werk[werk.length >> 1] : 0;
+        this._sprosse("mensch.kultur.glaube", 1, [{ wort: "glaeubigen_kultbau_pct", wert: pz(fest / (G.n[tg[0]] || 1)), richtung: "≥", soll: 30, einheit: "%" }, { wort: "festtag_x", wert: fest / Math.max(1, wMed), richtung: "≥", soll: 3, einheit: "×" }], wo, { festtag: +tg[0], imKultbau: fest, werktagMedian: wMed, proben: G.n[tg[0]], mitPlatz: L.filter((b) => b.orte.kultbau).length, leute: L.length }); // prettier-ignore
         this._sprosse("mensch.kopplung.sport", 1, [{ wort: "anteil_spiel_min_pct", wert: pz(Sp.anteil), richtung: "≥", soll: 5, einheit: "%" }, { wort: "anteil_spiel_max_pct", wert: pz(Sp.anteil), richtung: "≤", soll: 15, einheit: "%" }], wo, { kind: pz(Sp.kind), erwachsen: pz(Sp.erwachsen), kindJeErwachsener: Sp.erwachsen > 0 ? Sp.kind / Sp.erwachsen : null, proben: Sp.n }); // prettier-ignore
+    }
+    // DER TAG DER FLUR (Meisterkarte 2 mensch.nahrung.hand S3 „50 Bewohner arbeiten sichtbar; Erntetag gegen Foto ≤ 65 %; Fläche je
+    // Stunde ± 30 %“): am Tag `tage` des Ackerjahrs nennt fachwerk `flurArbeit` die Tat (Pflug, Ernte) und je Acker, wie viele Köpfe
+    // an ihm arbeiten — die Feldarbeiter der Liste (beruf „feld“; die Gespanne: die Höfe des Plans, `flur.hoefe`) gehen DORTHIN,
+    // nie an einen Acker eigener Rechnung: die ersten `personen` an den ersten Acker des Abschnitts, in Reihen quer über ihn
+    // (koerper TAGES_GESETZ.flur), den Blick längs seiner langen Achse; ihr Werk trägt die Tat (`flur`), der Kern hält ihren Tag
+    // (`_tagesWendenOrt`). Ohne Tat steht jeder am Acker seiner Bindung (`feldWerk`). Am Erntetag nennt die Zeile die Fläche je
+    // Stunde: das Tagwerk der Köpfe (FLUR_GESETZ.arbeit.ernteHaTag) durch ihre Stunden der Arbeit am Acker (koerper `tagesPlan`)
+    // gegen das Tagwerk durch den Erntetag der Quelle (flur.stundenH); „Erntetag gegen Foto“ urteilt der Blind-Richter am Bild.
+    // → flurArbeit oder null (kein Acker).
+    _flurTag(S, tage, jahrTage) {
+        const [FC, KC, PC] = [window.__fachwerkCore, window.__koerperCore, globalThis.__phytoCore];
+        if (!FC || typeof FC.flurArbeit !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:flurArbeit");
+        const [L, plan] = [S.liste, S.plan];
+        if (!L || !plan || !plan.felder || !plan.felder.length) return null;
+        // (die Leute des Tags: wer heute am Werk ist — wessen Tag frei ist (koerper `tagesFrei`), zählt nicht als Kopf der Flur)
+        const alle = L.filter((b) => b.beruf === "feld");
+        for (const b of alle) if (!b.feldWerk) b.feldWerk = b.orte.werk;
+        const leute = alle.filter((b) => !KC.tagesFrei(b.same, b.rolle, Object.assign({}, b.orte, { werk: Object.assign({}, b.feldWerk, { flur: "flur" }) }))); // prettier-ignore
+        for (const b of alle) if (!leute.includes(b)) b.orte.werk = b.feldWerk;
+        const st = PC.ACKER_GESETZ.frucht.stuetzen;
+        const kal = { jahrTage, reifTag: st[st.length - 1][0], leute: leute.length, gespanne: (plan.flur && plan.flur.hoefe) || 0 }; // prettier-ignore
+        const A = FC.flurArbeit(plan.felder, tage, kal);
+        const R = KC.TAGES_GESETZ.flur;
+        let k = 0;
+        for (const e of A.je) {
+            const F = plan.felder[e.feld];
+            const [c, s] = [Math.cos(F.phi || 0), Math.sin(F.phi || 0)];
+            const quer = Math.max(0, F.ez - R.randM);
+            const jeReihe = Math.max(1, Math.floor((2 * quer) / R.abstandM) + 1);
+            for (let h = 0; h < e.personen && k < leute.length; h++, k++) {
+                const [r, q] = [Math.floor(h / jeReihe), h % jeReihe];
+                const nq = Math.min(jeReihe, e.personen - r * jeReihe);
+                const lz = (q - (nq - 1) / 2) * R.abstandM;
+                const lx = Math.min(F.ex - R.randM, -F.ex + R.randM + r * R.reiheM);
+                const [x, z] = [S.ox + F.cx + lx * c + lz * s, S.oz + F.cz - lx * s + lz * c];
+                const b = leute[k];
+                const w = b.orte.werk;
+                if (!(w && w.flur === A.tat && w.x === x && w.z === z)) b.orte.werk = { x, z, blick: Math.atan2(c, -s), feld: e.feld, flur: A.tat }; // prettier-ignore
+            }
+        }
+        for (; k < leute.length; k++) leute[k].orte.werk = leute[k].feldWerk;
+        if (A.tat !== "ernte" || !A.personen) return A;
+        // die Stunden der Arbeit am Acker (je Viertelstunde das Ziel seiner Kette, der EINE Leser `tagesZiel`) und wer um 10 Uhr dort arbeitet
+        const [am, ha] = [leute.slice(0, A.personen), FC.FLUR_GESETZ.arbeit.ernteHaTag];
+        let [stunden, um10] = [0, 0];
+        for (const b of am) {
+            const [o, K] = [b.orte, KC.tagesKette(b.same, b.rolle, b.orte, 0, false, () => 0)]; // (die Kette ohne Weg: die Stunden am Acker)
+            for (let v = 0; v < 96; v++) {
+                const p = KC.tagesZiel(K, v / 4);
+                if (p.ort === o.werk && p.akt === "arbeit") [stunden, um10] = [stunden + 0.25, um10 + (v === 40)];
+            }
+        }
+        const [ist, soll] = [stunden > 0 ? (ha * am.length) / stunden : 0, ha / R.stundenH];
+        this._sprosse("mensch.nahrung.hand", 3, [{ wort: "erntetag_foto_pct", wert: null, richtung: "≤", soll: 65, einheit: "%" }, { wort: "flaeche_stunde_abw_pct", wert: (100 * Math.abs(ist - soll)) / soll, richtung: "≤", soll: 30, einheit: "%" }], String(plan.seed >>> 0), { tag: A.tag, fenster: A.fenster, personen: A.personen, aecker: A.je.length, um10, haStunde: ist, haStundeSoll: soll, stundenJeKopf: stunden / am.length, leute: leute.length }); // prettier-ignore
+        return A;
+    }
+    // DIE JAGDEN DER WOCHE (mensch.nahrung.tier S2 „8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt“) aus den TREFFERN, nie aus dem
+    // Plan: je geschlossenem Tag der Jagd (`_jagdTagZuletzt`, die EINE Buchung `_wildJagd` legt ihn ab) die Jagden, die den Bestand
+    // erreichten, und sein Sinken (vorher − nachher je bejagtem Revier); über die letzten 7 Tage der Welt — ein Tag ohne Jagd zählt
+    // 0 (die Spanne vom ersten zum letzten Tag im Fenster). Das Maß des Sinkens (≥ 1 Kopf) ist ein Vorschlag ans Buch, das keins
+    // nennt. Je neuem Tag EINE Zeile; ohne geschlossenen Tag keine.
+    _jagdWoche() {
+        const WB = this._jagdTagZuletzt;
+        if (!WB || WB === this._jagdWocheZuletzt) return;
+        this._jagdWocheZuletzt = WB;
+        const W = (this._jagdWocheTage = (this._jagdWocheTage || []).filter(
+            (t) => t.tag > WB.tag - 7 && t.tag !== WB.tag
+        ));
+        W.push(WB);
+        const spanne = WB.tag - Math.min(...W.map((t) => t.tag)) + 1;
+        const jagden = W.reduce((n, t) => n + t.jagden, 0);
+        const sinkt = W.reduce((n, t) => n + t.vorher - t.nachher, 0);
+        this._sprosse("mensch.nahrung.tier", 2, [{ wort: "jagden_je_tag", wert: jagden / spanne, richtung: "≥", soll: 1, einheit: "zahl" }, { wort: "wildbestand_sinkt", wert: sinkt, richtung: "≥", soll: 1, einheit: "zahl" }], "welt", { tage: spanne, jagden, beute: W.reduce((n, t) => n + t.beute, 0), reviere: WB.reviere, vorher: WB.vorher, nachher: WB.nachher, tag: WB.tag }); // prettier-ignore
     }
     // DAS PROGRAMM DES TAGS an der Siedlung S: das Feld ist der Platz ihres Plans (seine lange Achse, `randM` und der Ring der Zuschauer
     // innerhalb seines Rechtecks), die Gäste wählt der Kern (`spielGaesteWahl`: wer seinen Abend auf ihm hat — die Bindung `abend` —, und
@@ -4616,6 +4712,18 @@ class AnazhRealm_siedlung_bewohner {
     // Weg, aus dem Samen). null: kein Weg (laut, `_bewohnerStrecke`). Seine zwei Leser: der Gang (`_bewohnerWeg`) und die
     // Gehzeit der Kette seines Tags (`_bewohnerPfadM`) — EIN Weg, den der Leib geht und den die Kette misst.
     _bewohnerPfad(S, b, von, ziel) {
+        // DER WEG DURCH DIE TÜR EINES BAUS (`durch`: der Platz im Schiff, `_kultbauPlaetze`): wer zu ihm geht, geht über den Punkt
+        // vor der Tür und die Tür hinein, wer von ihm geht, auf demselben Weg hinaus — die Strecke liegt draußen
+        if ((ziel && ziel.durch) || (von && von.durch && von !== ziel)) {
+            const [ein, aus] = [ziel && ziel.durch, von && von.durch && von !== ziel ? von.durch : null];
+            const [a, e] = [aus ? aus[0] : von, ein ? ein[0] : ziel];
+            const spur = (((b.same >>> 8) & 255) / 255 - 0.5) * 2 * AnazhRealm.BEWOHNER.spurM;
+            const strecke = a === e ? [] : this._bewohnerStrecke(S, a, e, spur, Math.sign(spur), true, b);
+            if (!strecke) return null;
+            const pts = (aus ? [aus[1], aus[0]] : []).concat(strecke);
+            if (ein) pts.push(ein[1], ziel);
+            return pts;
+        }
         const o = b.orte;
         const [lx, lz, px, pz] = o.ein ? [o.ein.x - o.tuer.x, o.ein.z - o.tuer.z, von.x - o.tuer.x, von.z - o.tuer.z] : [0, 0, 0, 0]; // prettier-ignore
         const L2 = lx * lx + lz * lz, t = L2 > 0 && von !== o.tuer ? (px * lx + pz * lz) / L2 : -1, hof = t > -0.05 && t < 1 && (px * lz - pz * lx) ** 2 < 2.25 * L2; // prettier-ignore
@@ -6434,6 +6542,55 @@ class AnazhRealm_siedlung_bewohner {
                     `BEWOHNER: der Platz bei ${v.x.toFixed(0)}/${v.z.toFixed(0)} trägt ${v.n} Stände neben der Spur nicht — der Plan bietet zu wenig Platz`
                 );
         S.listeRest = 0;
+    }
+
+    // DIE PLÄTZE IM SCHIFF (mensch.kultur.glaube S1, koerper `schiffPlaetze` · `_tagesGottesdienst`): je Ort des Plans, der Andacht
+    // bietet (koerper `tagesOrte` bietet.andacht — Kirche, Kapelle, Tempel), seine Plätze in den Reihen seines Baus: von der Tür
+    // (ihr Punkt und ihre Richtung, `tuerVon`) so tief und so breit, wie der Grundriss (`sl.obb`) reicht, jeder zum Altar gewandt;
+    // jeder Mensch der Liste bekommt den freien Platz im Bau nahe seiner Tür (`orte.kultbau`, sein Weg geht durch die Tür,
+    // `durch`) und seine Messe (`messe`: ist das Schiff in der ersten voll, die nächste der Folge, koerper
+    // TAGES_GESETZ.gottesdienst.messen) — so viele, wie Reihen × Messen tragen; wer keinen hat, geht am Festtag nicht (der Kern liest
+    // `orte.kultbau`). Bis hier stand an keinem Tag ein Mensch im Kultbau: die Andacht des Abends steht vor dem Portal, die
+    // Station las im Schiff 0. (Die Kirche der Stadt „dorf s 300“ trägt 192–312 Plätze für 1 352–1 420 Leute, node.)
+    _kultbauPlaetze(S, liste, orte, tuerVon) {
+        const KC = window.__koerperCore;
+        if (typeof KC.schiffPlaetze !== "function") return AnazhRealm._kernPflichtBruch("koerper:schiffPlaetze");
+        const bauten = [];
+        for (const o of orte) {
+            const T =
+                o.bietet && o.bietet.andacht > 0 && o.art !== "platz" && o.art !== "feld" ? tuerVon.get(o.slot) : null;
+            const B = T && T.sl.obb;
+            if (!B) continue;
+            const [c, sn] = [Math.cos(B.phi || 0), Math.sin(B.phi || 0)];
+            const drin = (x, z) => {
+                const [dx, dz] = [x - S.ox - B.cx, z - S.oz - B.cz];
+                return Math.abs(dx * c - dz * sn) <= B.ex && Math.abs(dx * sn + dz * c) <= B.ez;
+            };
+            // (die Tiefe auf der Achse der Tür hinein, die halbe Breite quer in ihrer Mitte — je 0,25 m, bis der Grundriss endet)
+            const strahl = (x, z, dx, dz) => {
+                let t = 0;
+                while (t < 400 && drin(x + dx * (t + 0.25), z + dz * (t + 0.25))) t += 0.25;
+                return t;
+            };
+            const tief = strahl(T.tx, T.tz, -T.ux, -T.uz);
+            const [mx, mz] = [T.tx - (T.ux * tief) / 2, T.tz - (T.uz * tief) / 2];
+            const halb = Math.min(strahl(mx, mz, -T.uz, T.ux), strahl(mx, mz, T.uz, -T.ux));
+            const tuer = { x: T.tx, z: T.tz };
+            const durch = [
+                { x: T.tx + T.ux * AnazhRealm.BEWOHNER.vorM, z: T.tz + T.uz * AnazhRealm.BEWOHNER.vorM },
+                tuer,
+            ];
+            const blick = Math.atan2(-T.ux, -T.uz);
+            const plaetze = KC.schiffPlaetze(tief, halb).map((p) => ({ x: T.tx - T.ux * p.tief - T.uz * p.quer, z: T.tz - T.uz * p.tief + T.ux * p.quer, blick, anker: tuer, durch })); // prettier-ignore
+            if (plaetze.length) bauten.push({ tuer, plaetze, k: 0, n: plaetze.length * KC.TAGES_GESETZ.gottesdienst.messen.length }); // prettier-ignore
+        }
+        if (!bauten.length) return;
+        const fern = (b, K) => Math.hypot(b.orte.tuer.x - K.tuer.x, b.orte.tuer.z - K.tuer.z);
+        const nah = (b) => Math.min(...bauten.map((K) => fern(b, K)));
+        for (const b of liste.slice().sort((p, q) => nah(p) - nah(q))) {
+            const K = bauten.filter((K) => K.k < K.n).sort((P, Q) => fern(b, P) - fern(b, Q))[0];
+            b.orte.kultbau = K ? Object.assign({ messe: Math.floor(K.k / K.plaetze.length) }, K.plaetze[K.k++ % K.plaetze.length]) : null; // prettier-ignore
+        }
     }
 
     // DIE SPUREN DES PLANS (`_bewohnerListe` frei): das Raster der Spuren jeder freien Strecke des Netzes der Wagen (fachwerk

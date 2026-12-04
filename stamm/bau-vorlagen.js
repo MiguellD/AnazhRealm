@@ -1888,9 +1888,16 @@ class AnazhRealm_bau_vorlagen {
                     if (!(d <= 200)) ohne.push(id);
                     abw = Math.max(abw, d);
                 }
-            this._sprosse("erleben.bild.nacht", 1, [{ wort: "kelvin_abw", wert: abw, richtung: "≤", soll: 200 }], "", {
-                ohneFarbe: ohne,
-            });
+            this._sprosse(
+                "erleben.bild.nacht",
+                1,
+                [{ wort: "kelvin_abw", wert: abw, richtung: "≤", soll: 200 }],
+                "",
+                {
+                    ohneFarbe: ohne,
+                },
+                "welt"
+            );
         }
         // ALT-DOPPEL (Tabelle AnazhRealm.ALT_DOPPEL): Alt-Blueprints mit Studio-Pendant bleiben funktional
         // (Worldgen · Saves · embody · spawnArchitecture · Hotbar), verschwinden aber über donorOnly aus jeder

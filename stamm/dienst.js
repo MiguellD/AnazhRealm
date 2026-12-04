@@ -608,7 +608,7 @@ class AnazhRealm_dienst {
     // DAS WORT DES BUCHS (Hebel 1, Koordinator 4.12.: „die Buchung folgt dem Nerv“): je Sprosse, deren Gesetz das Feld `richter` der
     // Meisterkarte 2 ganz misst, steht der Hash dieses Worts in SPROSSE_RICHTER — der Stand trägt ihn, `werkbank folge --tafel` schreibt
     // aus ihm die Tafel-Akte. Ändert sich das Buch oder fehlt das Wort, schreibt sie keine.
-    _sprosse(leiter, n, masse, wo, bau) {
+    _sprosse(leiter, n, masse, wo, bau, raum) {
         const stand = this._sprossenStand || (this._sprossenStand = new Map());
         const id = leiter + " S" + n;
         const z = (v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
@@ -621,21 +621,58 @@ class AnazhRealm_dienst {
             ...(m.einheit ? { einheit: m.einheit } : {}),
         }));
         const rot = M.filter((m) => m.wert === null || !(m.richtung === "≤" ? m.wert <= m.soll : m.wert >= m.soll));
+        // DER SCHLECHTESTE ORT (Koordinator 4.12., Schranke b: die GTX schrieb „flur S2 GRÜN“, während flur über 8 Saaten KS 0,27–1,0
+        // maß — die Zeile urteilte über den Ort, an dem sie zuletzt rechnete): die Welt merkt je Sprosse jeden Ort, den sie sah
+        // (`_sprossenOrte`, Instanz-Feld wie der Stand), und die Zeile trägt je Wort den SCHLECHTESTEN Wert samt Ort (`ort`) und die Zahl
+        // der Orte (`orte`). Ändert sich das Soll (ein neues Gesetz), beginnt die Erinnerung neu; ein neues Laden auch. Der Melder liest
+        // weiter den Ort, an dem eben gerechnet wurde (der Rückfall an DEMSELBEN Ort)
+        const ort = wo == null ? "" : String(wo);
+        const orte = this._sprossenOrte || (this._sprossenOrte = new Map());
+        const sig = M.map((m) => m.wort + m.richtung + m.soll).join("|");
+        const O =
+            orte.get(id) && orte.get(id).sig === sig
+                ? orte.get(id)
+                : (orte.set(id, { sig, je: new Map() }), orte.get(id));
+        const altOrt = O.je.get(ort);
+        O.je.set(ort, M);
+        const schlechter = (m, x) =>
+            x.wert === null || (m.wert !== null && (m.richtung === "≤" ? x.wert > m.wert : x.wert < m.wert));
+        const S = M.map((m) => {
+            let w = m,
+                wo2 = ort;
+            for (const [o, L] of O.je) {
+                const x = L.find((q) => q.wort === m.wort);
+                if (x && w.wert !== null && schlechter(w, x)) ((w = x), (wo2 = o));
+            }
+            return { ...m, wert: w.wert, ort: wo2 };
+        });
+        // DER GELTUNGSRAUM (Koordinator 4.12., Mindestzahl): `raum` „welt“ — ein Gesetz mit EINEM Wert je Welt (Himmel, Planet,
+        // Kalender, Klima-Reihe); „ort“ — was je Siedlung, Flur, Gewässer oder Bestand neu entsteht; ohne Erklärung „ort“. Eine Ort-Zeile
+        // urteilt erst über MINDESTENS DREI Orte (das Buch kann mehr verlangen — das hält tafel-buch); darunter SCHWEIGT sie: kein GRÜN,
+        // kein ROT, nur „n von 3 Orten gesehen“
+        const R = raum === "welt" ? "welt" : "ort";
+        const schweigt = R === "ort" && O.je.size < 3 ? O.je.size + " von 3 Orten gesehen" : null;
+        const rotS = schweigt
+            ? []
+            : S.filter((m) => m.wert === null || !(m.richtung === "≤" ? m.wert <= m.soll : m.wert >= m.soll));
         const alt = stand.get(id);
-        const hielt = !!alt && !alt.rot.length && alt.wo === (wo || "");
-        // `seit`: der Augenblick der WELT-UHR (`spielZeit`, Sekunden), seit dem die Sprosse so steht (hält oder reißt), am selben Ort;
+        const hielt =
+            !!altOrt &&
+            !altOrt.some((m) => m.wert === null || !(m.richtung === "≤" ? m.wert <= m.soll : m.wert >= m.soll));
+        // `seit`: der Augenblick der WELT-UHR (`spielZeit`, Sekunden), seit dem die Sprosse so steht (hält oder reißt) über ihre Orte;
         // `akt` der Akt der Werkbank, in dem sie kippte
-        const gleich = !!alt && !alt.rot.length === !rot.length && alt.wo === (wo || "");
+        const gleich = !!alt && !alt.rot.length === !rotS.length && !alt.schweigt === !schweigt;
         // `richter`: der Hash des Worts im Buch, gegen das dieses Gesetz geschrieben ist (SPROSSE_RICHTER) — oder null. Er wird beim
         // LESEN aufgelöst, nie eingeschrieben (Fund der GTX 4.12., „Zeile alt nach Tausch“: eine gemerkte Zeile — Saftmal, Meer-Ferne,
         // nicht je Takt neu geschrieben — trug nach dem heißen Tausch von stamm/dienst.js den Richter von vorher, `null`, und die
         // Tafel schrieb keine Akte): der Getter liest die Tafel, die JETZT gilt
-        stand.set(id, { masse: M, rot: rot.map((m) => m.wort), wo: wo || "", bau: bau || null, get richter() { return AnazhRealm.SPROSSE_RICHTER[id] || null; }, seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
+        stand.set(id, { masse: S, rot: rotS.map((m) => m.wort), wo: ort, orte: O.je.size, raum: R, schweigt, bau: bau || null, get richter() { return AnazhRealm.SPROSSE_RICHTER[id] || null; }, seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
         // EIN RISS, EINE ZEILE (Fund 4.12. an der Meister-Folge: die Kamera-Sprosse schrieb bei jedem Zwischenstand ihrer Zählung —
         // standbilder 1, 2, 3 von 20 — eine neue rote Zeile): ohne Ort schreibt die Sprosse, wenn sie reißt oder andere Wörter reißen,
-        // nie, weil ein schon gerissenes Maß weiterzählt
-        const neuerRiss = !alt || alt.rot.join("|") !== rot.map((m) => m.wort).join("|");
-        if (rot.length && (wo ? hielt : neuerRiss))
+        // nie, weil ein schon gerissenes Maß weiterzählt (am Ort, an dem eben gerechnet wurde)
+        const rotAlt = altOrt ? altOrt.filter((m) => m.wert === null || !(m.richtung === "≤" ? m.wert <= m.soll : m.wert >= m.soll)).map((m) => m.wort) : null; // prettier-ignore
+        const neuerRiss = !rotAlt || rotAlt.join("|") !== rot.map((m) => m.wort).join("|");
+        if (!schweigt && rot.length && (wo ? hielt : neuerRiss))
             this._bruchMelden(
                 `SPROSSE ${id} ROT: ${rot.map((m) => `${m.wort} ${m.wert} (Soll ${m.richtung} ${m.soll})`).join(", ")}${wo ? " · am Ort " + wo : ""}`
             );
@@ -2535,12 +2572,8 @@ AnazhRealm.SPROSSE_RICHTER = Object.freeze({
     "mensch.geist.tag S2": "1280b0e21930",
     // „Anteil im Spiel 5–15 %“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesSpielAnteil`)
     "mensch.kopplung.sport S1": "9635b991bc91",
-    // „einfache Krater Tiefe/Durchmesser 1:5 ±20 %; Profil gegen reale Krater ≤ 15 %“ (stamm/feld-leben.js, Satz `krater`)
-    "planet.geologie.einschlag S1": "a5a362408d91",
-    // „Krater-Durchmesser gegen Energie nach Pi-Skalierung ±30 %; …“ (dieselbe Zeile; das Blindpaar richtet der Blind-Richter)
-    "planet.geologie.einschlag S2": "32f19cbf284b",
-    // „Magnetometer-Flug über den Rücken: Streifen spiegelsymmetrisch in ≥ 90 % der Saaten“ (stamm/feld-leben.js, Satz `kompass`)
-    "planet.geologie.inneres S2": "41a4ee44a05a",
-    // „+100 a bei +2 °C: Schneegrenze +300 m ±30 %; Küste wandert um Δh/Strandneigung ±25 %“ (stamm/feld-leben.js, die Reise in die Jahre)
-    "planet.zeit.klimageschichte S1": "4ee48c8217fb",
+    // „≥ 30 % der Gläubigen im Kultbau; Festtag ≥ 3× Werktag“ (stamm/siedlung-bewohner.js `_tagesWocheTakt`, koerper `tagesGottesdienstZahl`)
+    "mensch.kultur.glaube S1": "46d881101c6a",
+    // (planet.geologie.einschlag S1/S2 · planet.geologie.inneres S2 · planet.zeit.klimageschichte S1: ihre Zeilen in stamm/feld-leben.js
+    // tragen die Wörter der Liste plan/worte.json ganz — EINE Quelle, die Zeile gewinnt, kein Hand-Eintrag, wie wetter 8d1c9684)
 });
