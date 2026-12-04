@@ -1,0 +1,56 @@
+{
+ "leiter": "leben.wasser.rhythmen",
+ "sprosse": 4,
+ "sha": "d6810e88fe21909293fed2dfbde95876bae35449",
+ "gelandet": false,
+ "datum": "2026-12-04T17:11:16.701Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "-30.0,-98.3",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "ueber_zeit_feld_zeitreihen_abw_pct": 43.51
+  },
+  "soll": [
+   {
+    "wort": "ueber_zeit_feld_zeitreihen_abw_pct",
+    "richtung": "≤",
+    "soll": 50,
+    "einheit": "%"
+   }
+  ],
+  "richter": "44f9a763542a",
+  "wort": "plan/worte.json",
+  "wo": "-30.0,-98.3",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN leben.wasser.rhythmen S4: ueber_zeit_feld_zeitreihen_abw_pct 43.51 (≤ 50) · am Ort -30.0,-98.3 · Akt 207 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 218 himmel · probe · Akt 217 himmel · eval · Akt 216 himmel · probe · Akt 215 folge · eval · Akt 214 folge · eval · Akt 213 himmel · probe",
+  "fenster": {
+   "bild_p95_ms": 30.85,
+   "bild_max_ms": 341.09,
+   "bilder": 2701,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 218 himmel · probe",
+    "Akt 217 himmel · eval",
+    "Akt 216 himmel · probe",
+    "Akt 215 folge · eval",
+    "Akt 214 folge · eval",
+    "Akt 213 himmel · probe"
+   ],
+   "vram_mb": 93.2,
+   "heap_mb": 279.1
+  }
+ }
+}
