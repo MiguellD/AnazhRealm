@@ -1,0 +1,81 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "eb6a40f3d6f493998e32362eaf5a613e4a238366",
+ "gelandet": false,
+ "datum": "2026-12-04T18:17:32.767Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "0,0",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.14
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "0,0",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.14 (≤ 0.25) · am Ort 0,0",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 474, spiegel 10, zeichnung 9, spielZeit 3028 s)",
+  "fenster": {
+   "bild_p95_ms": 503.83,
+   "bild_max_ms": 3649.92,
+   "bilder": 696,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 474, spiegel 10, zeichnung 9, spielZeit 3028 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 474, spiegel 10, zeichnung 9, spielZeit 3028 s)",
+    "der Ring trägt nur 57.8 s (der Ring ist voll)"
+   ],
+   "vram_mb": 127.4,
+   "heap_mb": 370.4
+  }
+ },
+ "blindPosten": {
+  "datei": "artifacts/werkbank/blind-posten/mensch.nahrung.flur.2/eb6a40f3-gtx-0_0-20261204T181735.jpg",
+  "sha256": "2b48750a45b6bf3e796d7e538ede143ea2de8e659d49ee484fc055520f3e45cf",
+  "bytes": 311138,
+  "ms": 588,
+  "pose": {
+   "kamera": [
+    0,
+    92.4,
+    0
+   ],
+   "blick": [
+    0,
+    0,
+    1
+   ],
+   "fov": 75,
+   "gier": 0,
+   "nick": 0,
+   "uhr": 0.5073,
+   "saison": "summer",
+   "wetter": "sunny"
+  },
+  "referenz": []
+ }
+}
