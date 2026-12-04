@@ -5687,6 +5687,11 @@ AnazhRealm.ORT_AUSSTATTUNG = Object.freeze({
             return Object.keys(globalThis.__fachwerkCore.MUEHLE_BAUPLAENE);
         },
     }),
+    // DER MARKSTEIN (`_markSteinSetzen`, `_grenzeImLandSetzen`): ein Stück der Grenze, kein Stück eines Plans — er steht am Weg
+    // zwischen zwei Orten und im Land der Burg, sein Same ist der seines Paars; ohne Bauplan einer Schicht stellt der Ort ihn nie (`ab`
+    // und `kappe` nur, damit die Leser über die Tafel einen Samen je Art rechnen), die Linse des Kanals (gate:settlement C3) kennt
+    // ihn hier als Werk des Orts — bis hier stand er in C3 als fremder Bau neben den Häusern
+    markstein: Object.freeze({ ab: 0x6d6b, kappe: 1, bauplaene: Object.freeze(["markstein_dorf"]) }),
     // DIE TAFEL (tag-der-bewohner): ihre Stücke nennt das Gesetz des Tags am Platz (`_ortTafeln`, koerper TAGES_GESETZ.tafel —
     // keine Schicht des Plans), gedreht wie der Platz; die Kappe ist die des Gesetzes
     tafel: Object.freeze({
