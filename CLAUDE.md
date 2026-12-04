@@ -91,8 +91,8 @@ p95 ≤ 33 ms auf JEDEM Standardgerät (Richter: das Profi-Band). Feature-Stopp 
   steht im `PLAN.md` (`git show origin/koordination:PLAN.md`).
 - **Der Takt — die Linie `welt`** (Schöpfer 3.12.: „die Radeon öffnet eine Art Mastersitzung … der Druck kommt von innen, nicht
   mehr von außen“): bauen in der STEHENDEN Welt im heißen Tausch (`werkbank.cjs tausch <kern>` → `bild`, ≈ 10 s) bis zur Zahl der
-  Sprosse → EIN Kopf je Klasse → Prettier, `npm run -s stamm:lint` und `node scripts/diag-atlas.cjs --check` über das Berührte
-  (≈ 5 s) + das eigene Bild (vorher · nachher · Referenz) → `git push origin HEAD:welt`. Jede offene Welt folgt der Linie im
+  Sprosse → EIN Kopf je Klasse → Prettier, `npm run -s stamm:lint` und `npm run -s check:vorab` (die Vorab-Statik des Zugs
+  selbst, 72 s) + das eigene Bild (vorher · nachher · Referenz) → `git push origin HEAD:welt`. Jede offene Welt folgt der Linie im
   15-s-Takt (`werkbank.cjs folge --von origin/welt`) und nennt jedes Rot mit dem Schnitt beim Namen; die Radeon hält die
   Meister-Welt. EIN Gerät, EINE offene Welt, EIN Baum. Das Bild des Machers am echten Gerät ist die Abnahme.
 - **Buchhaltung im Hintergrund:** die Schleife `welt-landet.sh` (Zweig koordination, `bericht/0412-werkzeug/`) stempelt den Stand
