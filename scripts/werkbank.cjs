@@ -5070,8 +5070,13 @@ async function folgeBefehl() {
             const m = stammLib.kopf(q, "_sprosse") < 0 ? null : stammLib.methodeAm(q, "_sprosse");
             if (!m || !/\braum\b/.test(m.args)) f.push("_sprosse: die Methode mit Geltungsraum fehlt in stamm/dienst.js am Kopf");
             else {
-                const sp = new Function("AnazhRealm", "return function _sprosse(" + m.args + ") {" + m.rumpf + "}")({ SPROSSE_RICHTER: {} }); // prettier-ignore
+                // DER SAMMLER DES WIRTS: `_wirtSammler` am Kopf trägt Stand und Orte in die Grenze ein, der Abschied liest die Eintragung
+                const ws = stammLib.kopf(q, "_wirtSammler") < 0 ? null : stammLib.methodeAm(q, "_wirtSammler");
+                const AR = { SPROSSE_RICHTER: {}, WELT_GRENZE: { sammler: new Set() } };
+                const sp = new Function("AnazhRealm", "return function _sprosse(" + m.args + ") {" + m.rumpf + "}")(AR); // prettier-ignore
                 const W = { state: { spielZeit: 0 }, meld: [], _bruchMelden(z) { this.meld.push(z); } }; // prettier-ignore
+                if (!ws) f.push("_wirtSammler fehlt in stamm/dienst.js am Kopf (der Nerv fiele mit jedem Wechsel)");
+                else W._wirtSammler = new Function("AnazhRealm", "return function _wirtSammler(" + ws.args + ") {" + ws.rumpf + "}")(AR); // prettier-ignore
                 const M = (v) => [{ wort: "ks", wert: v, richtung: "≤", soll: 0.25 }];
                 const S = () => W._sprossenStand.get("t.flur S2");
                 sp.call(W, "t.flur", 2, M(0.1), "ort-a");
@@ -5089,6 +5094,14 @@ async function folgeBefehl() {
                 sp.call(W, "t.himmel", 1, M(0.1), "", null, "welt");
                 const sw = W._sprossenStand.get("t.himmel S1");
                 if (!(sw.schweigt === null && !sw.rot.length && sw.raum === "welt" && sw.orte === 1)) f.push("_sprosse eine Welt-Zeile urteilt an einem Ort: " + JSON.stringify(sw)); // prettier-ignore
+                // DIE STRENGE RICHTUNG (Koordinator 4.12.: „0 bei „> 0“ ⇒ ROT“): „>“/„<“ reißen an der Grenze, „≥“/„≤“ halten dort
+                const R = (r, wert) => (sp.call(W, "t.streng", 1, [{ wort: "w", wert, richtung: r, soll: 0 }], "", null, "welt"), W._sprossenStand.get("t.streng S1").rot.join()); // prettier-ignore
+                const streng = [R(">", 0), R(">", 0.5), R("≥", 0), R("<", 0), R("<", -0.5), R("≤", 0)].join("|");
+                if (streng !== "w|||w||") f.push("_sprosse die strenge Richtung (> 0 bei 0 ⇒ ROT, ≥ 0 bei 0 ⇒ GRÜN; < ebenso): " + streng);
+                const ein = [...AR.WELT_GRENZE.sammler].sort().join();
+                if (ein !== "_sprossenOrte,_sprossenStand") f.push("_sprosse trägt Stand und Orte nicht als Sammler des Wirts ein: " + (ein || "keiner")); // prettier-ignore
+                if (!/const bleibtFeld = [^\n]*G\.sammler\.has\(k\)/.test(gitText("show", "HEAD:stamm/speicher-laden.js")))
+                    f.push("der Abschied (stamm/speicher-laden.js bleibtFeld) liest WELT_GRENZE.sammler nicht: der Nerv fiele mit jedem Wechsel");
             }
         }
         // DER PREIS AUS DEM RING (Koordinator 4.12., passiv): `_preisFenster` aus stamm/dirigent-regler.js am Kopf an einem Ring von

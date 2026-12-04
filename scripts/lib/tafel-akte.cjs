@@ -17,6 +17,10 @@
 // Die Akte geht als Commit auf punkte-maschine nach vision/richter/welt/ (git-Plumbing in einem Wegwerf-Index: kein Arbeitsbaum wird
 // berührt; abgewiesen → fetch und neu, nie force). Form: vision/richter/welt/mensch.netz.gestalt.1.faf40bc7-radeon.json.
 "use strict";
+// DIE STRENGE RICHTUNG (Koordinator 4.12., Klasse Lesefehler): „<“ und „>“ halten nur echt darunter oder darüber, „≤“ und „≥“
+// auch an der Grenze — „Höhe gegen den Wind > 0“ hält bei 0 nicht
+const richtungHält = (r, x, soll) => (r === "≤" ? x <= soll : r === "<" ? x < soll : r === ">" ? x > soll : x >= soll);
+
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -40,7 +44,7 @@ function worteReissen(masse, W) {
     if (fehlt.length) return ["die Gesetz-Zeile trägt die Wörter der Liste nicht (" + TAFEL.worte + "): fehlt " + fehlt.join(", ")];
     const fremd = W.woerter.filter((w) => w.einheit && m.get(w.wort).einheit !== w.einheit).map((w) => w.wort + " misst in " + (m.get(w.wort).einheit || "—") + ", die Liste in " + w.einheit); // prettier-ignore
     if (fremd.length) return ["die Einheit weicht ab: " + fremd.join(", ")];
-    const hält = (w, x) => typeof x === "number" && (w.richtung === "≤" ? x <= w.soll : x >= w.soll);
+    const hält = (w, x) => typeof x === "number" && richtungHält(w.richtung, x, w.soll);
     return W.woerter.filter((w) => !hält(w, m.get(w.wort).wert)).map((w) => "das Soll des Buchs reißt: " + w.wort + " " + m.get(w.wort).wert + " " + w.einheit + " (" + w.richtung + " " + w.soll + ")"); // prettier-ignore
 }
 
@@ -126,7 +130,7 @@ function kandidaten(o) {
         }
         const k8 = String(o.kopf).slice(0, 8);
         const zahl = (x) => (x.wert === null ? "ohne Zahl" : x.wert);
-        const haelt = (x) => typeof x.wert === "number" && (x.richtung === "≤" ? x.wert <= x.soll : x.wert >= x.soll);
+        const haelt = (x) => typeof x.wert === "number" && richtungHält(x.richtung, x.wert, x.soll);
         const je = Array.isArray(s.jeOrt) && s.jeOrt.length ? s.jeOrt : [{ ort: s.wo || "", masse: s.masse }];
         for (const p of je) {
             const M = p.masse || [];
