@@ -1301,7 +1301,7 @@ class AnazhRealm_koerper_frei {
             b = Math.max(b, 2 * Math.abs(P[p + 2]), 2 * Math.abs(P[q + 2]), 2 * Math.abs(P[r + 2]));
         }
         for (const p of bp.parts) {
-            if (p.flieger) continue;
+            if (p.leib) continue;
             // die erste Zeile der Drehung R = Rx·Ry·Rz (three.js „XYZ“): die x-Anteile der Achsen des Teils
             const [s, d] = [p.size, p.rotation || {}];
             const [cy, sy, cz, sz] = [Math.cos(d.y || 0), Math.sin(d.y || 0), Math.cos(d.z || 0), Math.sin(d.z || 0)];
@@ -1455,6 +1455,7 @@ class AnazhRealm_koerper_frei {
             rumpfQ: 0.5 * rhoW * this._freiLuftZahl(B, Math.sqrt(L * T)) * L * T,
             bug: [L / 2, H.size.y, 0],
             farbe: g.farbe,
+            woelbung: g.woelbung,
         };
         // DER KURS-SATZ (Lanchester 1907; Marchaj, Sailing Theory and Practice 1964): der kleinste Winkel des scheinbaren Winds
         // am Bug, unter dem ein Segler Fahrt hält, ist β_min = ε_A + ε_H — der Gleitwinkel des Tuchs (c_D ÷ c_L an der Schot,
@@ -1861,11 +1862,28 @@ class AnazhRealm_koerper_frei {
             const geo = new THREE.BufferGeometry();
             const rigg = new THREE.Group();
             if (K.segel) {
-                const f = AnazhRealm.FREI.segel.bauch * G.baum;
+                // DER BAUCH IM WIND: je Höhe y die Sehne vom Mast zum Achterliek (Kopf → Schothorn), das Tuch auf ihr der Bogen
+                // der Wölbung des Riggs (`woelbung`, dieselbe Zahl wie die Polare des Tuchs: f/c 1/10, Marchaj 1979) mit dem
+                // Bauch 40 % der Sehne hinter dem Mast (Practical Sailor, „Draft Stripes“: Wölbung 1 : 10, Bauch bei 40 %) — die
+                // Skelettlinie der NACA-Profile aus zwei Parabeln (Jacobs 1933), nach Lee (−z; die Schot spiegelt ihn mit dem Bug)
                 const [y0, y1, b] = [G.hals, G.kopf, G.baum];
-                const P = [0, y0, 0, 0, y1, 0, -b, y0, 0, -b / 3, y0 + (y1 - y0) / 3, -f];
+                const [J, I, p] = [8, 8, 0.4];
+                const bogen = (x) =>
+                    x < p ? (2 * p * x - x * x) / (p * p) : (1 - 2 * p + 2 * p * x - x * x) / ((1 - p) * (1 - p));
+                const P = [];
+                const ix = [];
+                for (let j = 0; j <= J; j++) {
+                    const y = y0 + ((y1 - y0) * j) / J;
+                    const c = (b * (y1 - y)) / (y1 - y0);
+                    for (let i = 0; i <= I; i++) P.push((-c * i) / I, y, -G.woelbung * c * bogen(i / I));
+                }
+                for (let j = 0; j < J; j++)
+                    for (let i = 0; i < I; i++) {
+                        const a = j * (I + 1) + i;
+                        ix.push(a, a + 1, a + I + 1, a + 1, a + I + 2, a + I + 1);
+                    }
                 geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
-                geo.setIndex([0, 1, 3, 1, 2, 3, 2, 0, 3]);
+                geo.setIndex(ix);
                 const baum = new THREE.Mesh(new THREE.BoxGeometry(b, 0.08, 0.08), holz);
                 baum.position.set(-b / 2, y0, 0);
                 baum.castShadow = true;
@@ -2739,6 +2757,9 @@ class AnazhRealm_koerper_frei {
         if (!bp) return null;
         const o = this._startplatzOrt(x, z, bp);
         if (!o) return null;
+        // EIN Hang, EIN Gleiter: fand der Startplatz eines Nachbar-Orts dieselbe Kante (näher als die Spannweite), fliegt dort
+        // schon einer (am Bild 4.12.: dorf:d:7 und dorf:2,-1 standen 3,6 m auseinander, ihre Flügel ineinander)
+        for (const s of M.values()) if (s && Math.hypot(s.ort.x - o.x, s.ort.z - o.z) < bp.huelle.size.z) return null;
         const same = this._rollGenome(schluessel, "startplatz");
         const e = this.spawnArchitecture(
             P.werk,
@@ -3040,7 +3061,7 @@ AnazhRealm.FREI = Object.freeze({
     // 2.3.4: T = 2 C B ÷ √GM, C B = 2π k ÷ √g). Die Schot: der Anstellwinkel des Tuchs 0,8 des Abrisses (12°: c_L 1,35 an der
     // Wölbung 1/10, Marchaj 1979: c_L,max weicher Segel 1,3–1,5), der Baum hart am Wind 12° aus der Mitte (ANNAHME: die
     // Schot am Heck-Eck), höchstens 85° (die Wanten). Das Schwert: c_d 0,01 (das glatte Brett, Reibung beider Seiten, Hoerner
-    // 1965, 2-5). Der Bauch des Tuchs im Bild 1/10 des Baums. Der Steuer-Riemen: τ 3 s, der kleinste Wende-Kreis eine
+    // 1965, 2-5). Der Steuer-Riemen: τ 3 s, der kleinste Wende-Kreis eine
     // Floß-Länge, stehend wriggt er 0,1 rad/s (ANNAHME). Der Segler: β voll und bei 5° über β_min (ANNAHME), auf ± 10° (ruhigRad), gemessen ab 20 s
     // nach der Wende, je Schlag ≥ 20 s; Schläge 60–180 s, die Hülse der Anlieger-Linie 5°, das Wasser 3 Längen voraus muss das
     // Floß mit 0,3 m unter den Stämmen tragen (das Schwert zieht er im Flachen); hinaus 150 m in Luv, nach 900 s heim, angelegt binnen 3 m, am Pflock 120 s
@@ -3053,7 +3074,6 @@ AnazhRealm.FREI = Object.freeze({
         schotMinRad: (12 * Math.PI) / 180,
         schotMaxRad: (85 * Math.PI) / 180,
         cdSchwert: 0.01,
-        bauch: 0.1,
         steuerS: 3,
         wendeKreisL: 1,
         skullRads: 0.1,

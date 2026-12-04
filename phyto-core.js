@@ -3377,28 +3377,66 @@
         return summe / NP;
     }
 
-    // DIE HÖHE DES DACHS (B5, die Silhouette der Ferne): die mittlere Wipfel-Höhe des Bestands am Ort — je Art ihr Gewicht der
-    // Nische (`kronen` [Gewicht, Krone, Art] wie `forestKronenDeckung`), ihre Wipfel-Höhe der Größe 1 (`hoehen`, m, dieselbe Folge:
-    // `hoeheM` des Phänotyps, das Welt-Maß K20 — dieselbe Zahl, mit der die Kamm-Krone ihre Bäume stellt) × das Mittel ihrer Größe
-    // über die Phasen des Flecks (`forestErtragGroesse`, die Ertragstafel). Leer (kein Gewicht) → 0. Die Ferne hebt ihr Dach um
-    // diese Höhe × die Deckung im Blick (`kroneImBlick`): der Wald steht gegen den Himmel, wie seine Bäume stehen.
-    function forestDachHoehe(kronen, hoehen) {
-        if (!Array.isArray(hoehen) || hoehen.length !== kronen.length)
-            throw new Error("phyto-core forestDachHoehe: die Wipfel-Höhen der Arten fehlen (KERN-PFLICHT)");
-        let w = 0;
-        let h = 0;
+    // DAS DACH IM BLICK (B6, die Silhouette der Ferne): wie hoch steht der Wald gegen den Himmel, wenn ein Blick mit der Normale
+    // `blickNormal` (v·n) auf ihn fällt? Der Bestand ist ein Mosaik von Flecken der Phasen (`_deckNP`, die Ertragstafel
+    // `forestErtragGroesse`); je Art k und Phase p steht die Wipfel-Höhe H = h_k · g_kp (`hoehen`: `hoeheM` des Phänotyps, das
+    // Welt-Maß K20 — dieselbe Zahl, mit der die Kamm-Krone ihre Bäume stellt) mit der Dichte d_kp = u_k · (T_k · g_kp)² (ihr Anteil
+    // an der Deckung: die Kronen-Fläche, `forestDachDichte`). Über der Höhe z deckt der Bestand S(z) = Σ d_kp [H_kp > z]; der Blick
+    // trifft dort Kronen mit 1 − (1 − S)^Weg — DASSELBE Gesetz der Lücke (`kroneImBlick`, Beer-Lambert: P(θ) = exp(−G·LAI/cos θ),
+    // Chason, Baldocchi & Huston 1991). Die Höhe des Dachs ist der Erwartungswert des getroffenen Wipfels: D = ∫ kroneImBlick(S(z)) dz.
+    // Von oben (Weg 1) ist das Σ d·H — die Deckung × die mittlere Wipfel-Höhe der Kronen-Fläche (B5); streifend (Weg → 1000) treffen
+    // schon die höchsten Flecken jeden Blick, das Dach steigt zum oberen Rand der Tafel — die Kamm-Krone (die höchsten stehenden
+    // Bäume am Grat) ragt an der Naht bei 6 km nicht mehr über es (B5: 90. Perzentil 10,5 m = 1,23 px).
+    // `kronen` [Gewicht, Krone, Art] wie `forestKronenDeckung`; `deckung` deren Zahl am Ort; `out` je Art u_k (die Masche mittelt
+    // sie linear: ihre Flecken liegen nebeneinander im Weg des Blicks).
+    function forestDachDichte(kronen, deckung, out) {
+        let N = 0;
         for (let k = 0; k < kronen.length; k++) {
             const wk = kronen[k][0] > 0 ? kronen[k][0] : 0;
             if (!(wk > 0)) continue;
-            if (!(hoehen[k] > 0))
-                throw new Error("phyto-core forestDachHoehe: die Art " + kronen[k][2] + " trägt keine Höhe");
             const g = _deckGroessenVon(kronen[k][2]);
-            let m = 0;
-            for (let p = 0; p < g.length; p++) m += g[p];
-            h += wk * hoehen[k] * (m / g.length);
-            w += wk;
+            for (let p = 0; p < g.length; p++) N += wk * (kronen[k][1] * g[p]) ** 2;
         }
-        return w > 0 ? h / w : 0;
+        for (let k = 0; k < kronen.length; k++)
+            out[k] = N > 0 && kronen[k][0] > 0 && deckung > 0 ? (deckung * kronen[k][0]) / N : 0;
+        return out;
+    }
+    // die Leiter der Höhen (H_kp absteigend, ihre Art und Kronen-Fläche) — je Satz der Arten EINMAL (der Faden ruft je Punkt)
+    const _dachLeiter = { T: [], art: [], h: [], H: null, k: null, A: null };
+    function _dachLeiterVon(kronen, hoehen) {
+        const L = _dachLeiter;
+        let gleich = !!L.H && L.T.length === kronen.length;
+        for (let k = 0; gleich && k < kronen.length; k++)
+            gleich = L.T[k] === kronen[k][1] && L.art[k] === kronen[k][2] && L.h[k] === hoehen[k];
+        if (gleich) return L;
+        const st = [];
+        for (let k = 0; k < kronen.length; k++) {
+            if (!(hoehen[k] > 0))
+                throw new Error("phyto-core forestDachImBlick: die Art " + kronen[k][2] + " trägt keine Höhe");
+            const g = _deckGroessenVon(kronen[k][2]);
+            for (let p = 0; p < g.length; p++) st.push([hoehen[k] * g[p], k, (kronen[k][1] * g[p]) ** 2]);
+        }
+        st.sort((a, b) => b[0] - a[0]);
+        L.H = Float64Array.from(st, (e) => e[0]);
+        L.k = Int32Array.from(st, (e) => e[1]);
+        L.A = Float64Array.from(st, (e) => e[2]);
+        L.T = kronen.map((c) => c[1]);
+        L.art = kronen.map((c) => c[2]);
+        L.h = Array.from(hoehen);
+        return L;
+    }
+    function forestDachImBlick(kronen, dicht, hoehen, blickNormal) {
+        if (!hoehen || hoehen.length !== kronen.length || !dicht || dicht.length < kronen.length)
+            throw new Error("phyto-core forestDachImBlick: Höhen und Dichten der Arten fehlen (KERN-PFLICHT)");
+        const L = _dachLeiterVon(kronen, hoehen);
+        let S = 0;
+        let D = 0;
+        for (let j = 0; j < L.H.length; j++) {
+            S += dicht[L.k[j]] * L.A[j];
+            if (S > 0)
+                D += (L.H[j] - (j + 1 < L.H.length ? L.H[j + 1] : 0)) * kroneImBlick(WIND_ZAHLEN, S, blickNormal, 1);
+        }
+        return D;
     }
     // DIE NISCHE EINES ORTS (EINE Formel für den gepflanzten und den fernen Wald): Klima, Bestands-Mosaik, Feuchte,
     // Höhen-Trockenheit und Offenheit am Ort (x, z) auf der Oberfläche surfaceY bei Bestandsdichte sd → die Arten-
@@ -9055,7 +9093,8 @@
         forestHangWald: forestHangWald,
         forestGeburt: forestGeburt,
         forestBestand: forestBestand,
-        forestDachHoehe: forestDachHoehe, // B5 — die mittlere Wipfel-Höhe des Bestands (die Silhouette der Ferne)
+        forestDachDichte: forestDachDichte, // B6 — die Dichte der Kronen-Fläche je Art (das Dach im Blick)
+        forestDachImBlick: forestDachImBlick, // B6 — die Höhe des Walds gegen den Himmel im Blick (die Silhouette der Ferne)
         forestKronenDeckung: forestKronenDeckung, // K16: die Kronen-Deckung des gepflanzten Bestands (das Dach des Rings liest sie)
         forestOktavMittel: forestOktavMittel, // K16: die Blende einer Oktave unter einem Fußabdruck (Wert → Mittel) // K16: Bestandsdichte + Deckung unter einem Fußabdruck (die Fern-Farbe)
         forestNicheWeights: forestNicheWeights,

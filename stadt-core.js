@@ -35,9 +35,11 @@
     // Streaming-Regler (nearM/perTick/spawnClearM/siteProbeR/startRadiusM)
     // bleiben ehrlich Wirts-Infrastruktur (AUTO_SETTLEMENT). ──
     const SIEDLUNG = { cellM: 256, rarity: 2, nHMin: 8, nHSpan: 10 };
-    // ── DAS RANG-GESETZ (siedlung.K2, additiv): die Größen der Welt folgen dem Rang (Zipf, Exponent 1). Je Stufe L ein Raster
-    // aus `zellen` × `zellen` Welt-Zellen; sein Sieger (die Dorf-Zelle mit dem höchsten Rang-Schlüssel) trägt die Stadt der
-    // Stufe — der Sieger des groben Rasters siegt auch in seinem feinen, er steigt auf. Die Größe der Stufe ist Pareto(α = 1)
+    // ── DAS RANG-GESETZ (siedlung.K2, additiv): die Größen der Welt folgen dem Rang (Zipf, Exponent 1). Die Orte der Stufen stehen
+    // im SECHSECK DER ORDNUNGEN (`SIEDLUNG.gitter`, RANG-SCHNITT): ein Gitter im Abstand der untersten Ordnung, die höhere ist sein
+    // Teilgitter nach K = 3 (Abstand × √3), jeder Ort höherer Stufe ist zugleich Ort der niederen. Ohne `gitter` (das Gesetz bis
+    // zum Schnitt, der Selbst-Test) je Stufe L ein Raster aus `zellen` × `zellen` Welt-Zellen, sein Sieger (die Dorf-Zelle mit dem
+    // höchsten Rang-Schlüssel) trägt die Stadt der Stufe. Die Größe der Stufe ist Pareto(α = 1)
     // ab nH bis dorthin, wo die nächste beginnt (`stufeBis`); die oberste trägt den OFFENEN Schwanz bis zur Wand des DORF
     // (`GROESSE_WAND`): mit der Rasterseite × 2 je Stufe (Dichte / 4) gilt N(≥ s) ∝ 1/s über alle Stufen bis zur Wand
     // (`siedlungsGroesse`, gate:settlement Z3 ZIPF). Bis 27.10. endete auch die oberste bei 4·nH — N(≥ s) fiel vor 384 auf 0,
@@ -46,10 +48,32 @@
     // Reichweite liegt (`reichM`: kern + jeWurzel·√nH m um den Anker — der Rang verdrängt, `siedlungsZelle`); bis K2 würfelte
     // jede Zelle 8–17 Häuser, die Welt trug nur Dörfer. Ohne Zahl nimmt eine Epoche die Größe ihrer Klasse (`GROESSE_N`,
     // EPOCHEN.groesse → nZiel im DORF). ──
+    // ── DER RANG-SCHNITT (Christaller statt Hand-Zahl, 4.12.): die Stufen sind die Ordnungen der zentralen Orte nach Christaller
+    // 1933 — P. Hall 2003, „Growing the European Urban System“ (ICS WP3), Table 1 S. 4, nach Christaller (1966 [1933]) S. 67 und
+    // Dickinson (1967) S. 51: Radius des Ergänzungsgebiets M 4,0 · A 6,9 · K 12,0 · B 20,7 · G 36,0 · P 62,1 · L 108 km, Einwohner
+    // des Orts M 1 000 · A 2 000 · K 4 000 · B 10 000 · G 30 000 · P 100 000 · L 500 000. Je Stufe:
+    //   `abstandKm`  der Abstand gleichrangiger Orte im Sechseck = √3 × Radius (M 6,9 · A 12,0 km)
+    //   `einwohner`  die Untergrenze der Stufe (der Ort ihrer Ordnung), in Häusern ÷ `SIEDLUNG.dorf.haushalt` (Laslett 1972)
+    // `nH` (die Untergrenze in Häusern) und `zellen` (der Abstand der Stufe im Gitter, in Zellen) folgen daraus (unten, nach
+    // `SIEDLUNG.dorf`). Der offene Schwanz der obersten
+    // Stufe trägt K, B, G, P und L über die Rang-Größe: Pareto α = 1 — Christallers Tafel selbst trägt sie, von A bis L fällt die
+    // Zahl je Ordnung auf ⅓ (fünf Ordnungen: 1/243) und steigt die Größe 2 000 → 500 000 (× 250): α = ln 243 / ln 250 = 0,995. Er
+    // endet an der Landstadt L (`wandEinwohner` 500 000 → 105 263 Häuser, `rangWand`). Bis hier: Raster 8/16 Zellen (2,0/4,1 km,
+    // nächster Nachbar 1,5/2,8 km), Untergrenzen 24/96 Häuser, die Wand aus der Fassung des Rasters — ohne Quelle.
     SIEDLUNG.rang = [
-        { zellen: 8, nH: 24 },
-        { zellen: 16, nH: 96 },
+        { ordnung: "M", abstandKm: 6.9, einwohner: 1000 },
+        { ordnung: "A", abstandKm: 12.0, einwohner: 2000 },
     ];
+    // DAS SECHSECK DER ORDNUNGEN (Christaller 1933, K = 3: das Marktprinzip, je Ort höherer Ordnung zwei der nächst niederen in
+    // seinem Gebiet): das Gitter steht im Abstand der untersten Ordnung (M 6,9 km = √3 · 4,0 km), jede höhere ist das Teilgitter
+    // vom Index 3 (Abstand × √3: A 11,95 km gegen 12,0 der Tafel). Je Gebiet der Ordnung 3^(L−1) Orte ab ihr — kein Würfel legt
+    // die Orte, nur die Lage des Gitters je Welt-Same (der Hash der Zelle 0,0); das Gelände verschiebt den Ort in seinem Reich
+    // (der Wirt: `_autoSettlementFindSite`, die Wildnis trägt, der Grund nährt — höchstens `siteProbeR` 0,3 Zellen = 77 m, 1,1 % von
+    // 6,9 km; die Stadt über der Wand rückt nie). Bis hier ein gewürfeltes Raster mit einem Ort je
+    // Block: bei gleichem Nachbar-Abstand nur ≈ ⅓ der Dichte des Sechsecks (gate:settlement Z7b: 3,3 statt 8,2 A-Orte je
+    // 1 024 km², Z1 1/8)
+    SIEDLUNG.gitter = { k: 3 };
+    SIEDLUNG.wandEinwohner = 500000;
     SIEDLUNG.reichM = { kern: 30, jeWurzel: 22 };
     // ── DAS DORF HAT SEIN LAND (DICHTE-Schnitt, Karte 2 siedlung): bis hier trug jede zweite Zelle von `cellM` ein Dorf — 1 Ort
     // je 0,131 km², 7,2 Orte/km², die Dörfer allein ≈ 410 Menschen/km² (3 Gegenden à 1 024 km², Häuser × 4,75). Das BAND der
@@ -60,6 +84,11 @@
     // — und steht nur als Sieger (höchster Rang-Schlüssel) seines Felds von `dorfRaster` × `dorfRaster` Zellen (`rangWelt`
     // `steht`): die Rang-Städte und ihre Verdrängung bleiben, wie sie waren (sie fragen kein Dorf). Leser: `siedlungsLand`.
     SIEDLUNG.dorf = { menschenKm2: 40, haushalt: 4.75 };
+    // die Stufen aus ihrer Ordnung (DER RANG-SCHNITT): die Rasterseite aus dem Abstand, die Untergrenze aus den Einwohnern
+    SIEDLUNG.rang.forEach(function (r, i) {
+        r.zellen = Math.round((SIEDLUNG.rang[0].abstandKm * 1000 * Math.pow(Math.sqrt(3), i)) / SIEDLUNG.cellM);
+        r.nH = Math.round(r.einwohner / SIEDLUNG.dorf.haushalt);
+    });
     // ── DIE TRASSE ZIEHT DEN ORT (w28-trasse-ort, Karte 2 mensch.kopplung.antwort#2): eine gelegte Trasse (der Welt-Akt `trasse`,
     // `worldMeta.trassen`) ist der billige Weg zum Markt — von Thünen (Der isolierte Staat, 1826): die Rente einer Stelle fällt mit
     // der Fracht je km zum Markt, die Straße ist die Linie der kleinsten Fracht. DAS BAND `zugM` 1 000 m: so nah liegt ein Ort, der
@@ -90,7 +119,19 @@
     // Kacheln in den 3 × 3 Blöcken um den Block ihrer Mitte (`siedlungsStaedte`). Bis hier stand jede Stadt der Welt an der Wand
     // (Rang-Gesetz in node, 64 × 64 km je Saat: 36–57 Städte AN ihr, keine darüber) — 10³ … 10⁴ Häuser trug nur ein Wort.
     var RANG_WAND = {};
+    // DIE WAND DER LANDSTADT (DER RANG-SCHNITT): höchstens so viele Häuser wie die Einwohner des Orts der obersten Ordnung
+    // Christallers (`SIEDLUNG.wandEinwohner`, L 500 000) ÷ `haushalt` — die Fassung des Rasters (unten) ist die zweite Wand
+    // — liegen die Ringe der Landstadt unter der Seite des Rasters, ist sie die kleinere (`stadtRinge` steigt mit der Zahl): die
+    // Suche der Fassung (kalt 1,3 s bei 70 Zellen) entfällt
     function rangWand(S) {
+        var w = S.wandEinwohner && S.dorf ? Math.round(S.wandEinwohner / S.dorf.haushalt) : 0;
+        if (!w) return rangFassung(S);
+        var n = S.rang[S.rang.length - 1].zellen,
+            k = "w" + n + ":" + w;
+        if (!RANG_WAND[k]) RANG_WAND[k] = stadtRinge(w) < n ? w : Math.min(w, rangFassung(S));
+        return RANG_WAND[k];
+    }
+    function rangFassung(S) {
         var n = S.rang[S.rang.length - 1].zellen;
         if (RANG_WAND[n]) return RANG_WAND[n];
         var lo = GROESSE_WAND,
@@ -315,6 +356,19 @@
             bz0 = Math.floor(cz / n),
             b = Math.max(1, r | 0),
             aus = [];
+        if (R.gitter) {
+            // im Sechseck: die Orte der obersten Stufe im Quadrat von (2b + 1) Abständen um die Zelle
+            var C = S.cellM,
+                W = (b + 0.5) * R.gitter.abstand(L),
+                P = R.gitter.kasten(L, (cx + 0.5) * C - W, (cz + 0.5) * C - W, (cx + 0.5) * C + W, (cz + 0.5) * C + W);
+            for (var q = 0; q < P.length; q++) {
+                var g = R.gitterOrt(P[q]);
+                if (!R.steht(g)) continue;
+                var gH = R.groesse(g);
+                if (gH > STADT_FUNKTION.voll) aus.push({ cx: g.cx, cz: g.cz, seed: g.h || 1, nH: gH, x: g.x, z: g.z });
+            }
+            return aus;
+        }
         for (var bx = bx0 - b; bx <= bx0 + b; bx++)
             for (var bz = bz0 - b; bz <= bz0 + b; bz++) {
                 var o = R.sieger(L, bx, bz);
@@ -323,6 +377,64 @@
                 if (nH > STADT_FUNKTION.voll) aus.push({ cx: o.cx, cz: o.cz, seed: o.h || 1, nH: nH, x: o.x, z: o.z });
             }
         return aus;
+    }
+    // DAS SECHSECK EINER WELT (`SIEDLUNG.gitter`): Punkte p(i, j) = o + i·a₁ + j·a₂, a₁ = (d, 0), a₂ = (d/2, d·√3/2), d der
+    // Abstand der untersten Ordnung; die Lage o aus dem Hash der Zelle 0,0 (je Welt-Same ein Gitter, gemerkt in `M`, Schlüssel g).
+    // Die Stufe eines Punkts: das Teilgitter vom Index 3 sind die Punkte mit i ≡ j (mod 3), in seiner Basis (a₁ + a₂, 2a₂ − a₁)
+    // wieder ein Sechseck — so oft, wie es Stufen gibt. `zelle(cx, cz)`: der Punkt in der Welt-Zelle oder null (d ≫ Zelle: höchstens
+    // einer, eine der vier Ecken der Masche um ihre Mitte); `kasten(L, …)`: die Punkte der Stufe genau L im Rechteck
+    function sechseck(S, zellHash, M) {
+        var g = M.get("g");
+        if (g) return g;
+        var d = S.rang[0].abstandKm * 1000,
+            h = (d * Math.sqrt(3)) / 2,
+            s = zellHash(0, 0) >>> 0,
+            ox = ((s & 0xffff) / 65536) * d,
+            oz = ((s >>> 16) / 65536) * h,
+            C = S.cellM,
+            N = S.rang.length;
+        var stufe = function (i, j) {
+            var st = 1;
+            while (st < N && (((j - i) % 3) + 3) % 3 === 0) {
+                var q = (j - i) / 3;
+                i += q;
+                j = q;
+                st++;
+            }
+            return st;
+        };
+        var punkt = function (i, j) {
+            return { x: ox + i * d + (j * d) / 2, z: oz + j * h, st: stufe(i, j) };
+        };
+        g = {
+            abstand: function (L) {
+                return d * Math.pow(Math.sqrt(3), L - 1);
+            },
+            zelle: function (cx, cz) {
+                var fj = ((cz + 0.5) * C - oz) / h,
+                    fi = ((cx + 0.5) * C - ox - (fj * d) / 2) / d;
+                for (var a = 0; a < 2; a++)
+                    for (var b = 0; b < 2; b++) {
+                        var i = Math.floor(fi) + a,
+                            j = Math.floor(fj) + b,
+                            x = ox + i * d + (j * d) / 2,
+                            z = oz + j * h;
+                        if (Math.floor(x / C) === cx && Math.floor(z / C) === cz) return punkt(i, j);
+                    }
+                return null;
+            },
+            kasten: function (L, x0, z0, x1, z1) {
+                var aus = [];
+                for (var j = Math.floor((z0 - oz) / h); j <= Math.ceil((z1 - oz) / h); j++)
+                    for (var i = Math.floor((x0 - ox - (j * d) / 2) / d); i <= Math.ceil((x1 - ox - (j * d) / 2) / d); i++) {
+                        var p = punkt(i, j);
+                        if (p.st === L && p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1) aus.push(p);
+                    }
+                return aus;
+            },
+        };
+        M.set("g", g);
+        return g;
     }
     // DIE RANG-WELT EINER SAAT: Ort, Sieger je Block und Stufe, Stufe, Größe und Stand eines Orts (die Verdrängung) — die
     // Fragen von `siedlungsZelle` und `siedlungsStaedte` an EIN Gedächtnis `memo` (die Schlüssel o/s/t/l wie bisher)
@@ -335,9 +447,23 @@
         var gleich = function (a, b) {
             return a === b || (!!a && !!b && a.cx === b.cx && a.cz === b.cz);
         };
+        var G = S.gitter ? sechseck(S, zellHash, M) : null;
+        // der Ort eines Gitterpunkts p (Stufe p.st): seine Zelle, ihr Hash, sein Anker der Punkt selbst
+        var gitterOrt = function (p) {
+            var cx = Math.floor(p.x / S.cellM),
+                cz = Math.floor(p.z / S.cellM),
+                k = "o" + cx + "," + cz;
+            if (M.has(k)) return M.get(k);
+            var h = zellHash(cx, cz) >>> 0;
+            var o = { cx: cx, cz: cz, h: h, rang: rangSchluessel(h), x: p.x, z: p.z, g: p.st };
+            M.set(k, o);
+            return o;
+        };
         var roh = function (x, z) {
             var k = "o" + x + "," + z;
             if (M.has(k)) return M.get(k);
+            var p = G && G.zelle(x, z);
+            if (p) return gitterOrt(p);
             var h = zellHash(x, z) >>> 0;
             var o = null;
             if (h % S.rarity === 0) {
@@ -383,6 +509,7 @@
             return best;
         };
         var stufeVon = function (o) {
+            if (G) return o.g || 0;
             var k = "t" + o.cx + "," + o.cz;
             if (M.has(k)) return M.get(k);
             var st = 0;
@@ -420,6 +547,15 @@
                 var n = S.rang[L - 1].zellen;
                 var B = n * S.cellM;
                 var D = ro + siedlungsReich(S, stufeBis(S, L));
+                if (G) {
+                    var P = G.kasten(L, o.x - D, o.z - D, o.x + D, o.z + D);
+                    for (var q = 0; q < P.length && ja; q++) {
+                        var v = gitterOrt(P[q]);
+                        if (gleich(v, o) || !hoeher(v, o)) continue;
+                        if (Math.hypot(v.x - o.x, v.z - o.z) < ro + siedlungsReich(S, groesse(v)) && steht(v)) ja = false;
+                    }
+                    continue;
+                }
                 for (var bx = Math.floor((o.x - D) / B); bx <= Math.floor((o.x + D) / B) && ja; bx++)
                     for (var bz = Math.floor((o.z - D) / B); bz <= Math.floor((o.z + D) / B) && ja; bz++) {
                         var w = sieger(L, bx, bz);
@@ -430,7 +566,7 @@
             M.set(k, ja);
             return ja;
         };
-        return { ort: ort, sieger: sieger, stufeVon: stufeVon, groesse: groesse, steht: steht };
+        return { ort: ort, sieger: sieger, stufeVon: stufeVon, groesse: groesse, steht: steht, gitter: G, gitterOrt: gitterOrt };
     }
     // ── DIE STADT IST EIN NETZ VON KACHELN (w28-stadt-funktion · w28-stadt-netz): ein Wort bis zur Wand `voll` gründet EINEN Plan
     // wie bisher — ein Dorf ist ein Dorf. Eine Stadt über der Wand ist ein Gewebe aus KACHELN im Raster der Welt-Zellen

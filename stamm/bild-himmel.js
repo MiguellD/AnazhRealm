@@ -433,19 +433,36 @@ class AnazhRealm_bild_himmel {
         const K = this._kompassStand;
         const nadel =
             K && Number.isFinite(K.dekl) ? Math.abs(((((K.dekl - F.deklinationGrad) % 360) + 540) % 360) - 180) : null;
+        // die Wörter des Buchs (plan/worte.json) wie die Probe des Kompasses (`planetFeldProbe`): das Oval dieser Stunde, wo es
+        // mindestens halb so hell leuchtet (exp(−u²) ≥ ½ ⇔ |u| ≤ √ln 2), in geomagnetischer Breite um den Pol des Felds
+        const halbHell = G.ovalHalbGrad * Math.sqrt(Math.LN2);
         this._sprosse(
             "erleben.sinne.feld",
             1,
             [
-                { wort: "polarlicht oval geomagnetisch grad", wert: mitte, richtung: "≥", soll: 60 },
-                { wort: "polarlicht oval geomagnetisch grad", wert: mitte, richtung: "≤", soll: 75 },
+                {
+                    wort: "polarlicht_um_magnetischen_pol_min_grad",
+                    wert: mitte - halbHell,
+                    richtung: "≥",
+                    soll: 60,
+                    einheit: "°",
+                },
+                {
+                    wort: "polarlicht_um_magnetischen_pol_max_grad",
+                    wert: mitte + halbHell,
+                    richtung: "≤",
+                    soll: 75,
+                    einheit: "°",
+                },
                 {
                     wort: "polarlicht band gegen gesetz",
                     wert: Math.abs(band - M.polarlichtStaerke(lm, stunde)),
                     richtung: "≤",
                     soll: 0.01,
                 },
-                ...(nadel == null ? [] : [{ wort: "kompass pol abw grad", wert: nadel, richtung: "≤", soll: 0.1 }]),
+                ...(nadel == null
+                    ? []
+                    : [{ wort: "kompass_abw_magnetpol_grad", wert: nadel, richtung: "≤", soll: 5, einheit: "°" }]),
             ],
             "",
             null,
