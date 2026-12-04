@@ -1,3 +1,23 @@
+## 4.12. 02:38 — Zug: MAIN ROT: Schirm-Wand (ein kleinerer Schirm traegt hoechstens gleich viel Welt, jede Schirm-Groesse aus der EINEN Quelle) seit 00bb23f8
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228599); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 02:38 — Zug: MAIN ROT: Das Lab-Fahrprofil (N6/H7 — drive aus der EINEN Lab-Formel) seit 00bb23f8
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228572); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 02:38 — Zug: MAIN ROT: Asset-Inventur (H3, Nervensystem Phase γ — Zensus + requested ⊆ visible|cached) seit 00bb23f8
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228572); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 02:38 — Zug: MAIN ROT: ? seit 607b201b
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228494); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
+## 4.12. 02:30 — Zug: MAIN ROT: ? seit 536f2550
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47238583233, Job 144729228494); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 01:15 — Zug: MAIN ROT: Fall-Waechter (Leben-Schau 2 — jeder Koerper steht auf dem Boden unter ihm) seit b99fb49f
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47226826157, Job 144686841797); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
