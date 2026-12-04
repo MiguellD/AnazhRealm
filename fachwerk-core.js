@@ -15100,6 +15100,17 @@
     //    Stand gleichverteilt über das Rechteck, und die Bindung gab dem Markt der Stadt keinen Händler: stadt-voll trug 12
     //    Mittagsgäste und EINEN mit Beruf markt auf 34 × 22 m (main: 83), die Bild-Probe las „kein bewohner im Bild". REIN.
     var MARKT_GESETZ = { vorM: 0.6, tiefM: 3.2, seitM: 1.15, hinterM: 0.55, hinterTiefM: 0.5, gangFreiM: 0.9, dichteM: 9, saumM: 0.35 };
+    // WER DEN STAND TRÄGT (der Markt hat Händler, `marktTraeger`): der Rang eines Bewohners als Händler — wer sein Werk am Platz hat
+    // (Beruf „markt“), dann wer im Wohnhaus wohnt (bis hier die EINZIGEN zwei: an einem Platz, an dem nur Kaufhaus, Patrizierhaus und
+    // Werkstatt standen, trug kein Stand einen Händler — das Bruch-Buch „kein Händler (keiner trägt ihn)“), dann der Kaufmann
+    // (Kaufhaus, Kontor, Zunfthaus) und zuletzt jeder andere, der in einem Haus des Lebens wohnt. Nie das Kind, nie wer schon
+    // einen Stand trägt, nie wer in einem Haus des Kults, der Herrschaft, der Wehr, der Lehre oder des Lagers wohnt (`nie`).
+    MARKT_GESETZ.traeger = {
+        beruf: { markt: 4 },
+        rolle: { wohnhaus: 3, kaufhaus: 2, kontor: 2, zunfthaus: 2 },
+        sonst: 1,
+        nie: ["kind", "haendler", "kirche", "kapelle", "kloster", "pfarrhaus", "burg", "bergfried", "palas", "torhaus", "rathaus", "wache", "zeughaus", "schule", "scheune", "speicher", "muehle", "turm", "halle"],
+    };
     // DIE GASSE DES MARKTS: die lange Achse des Platzes, wenn jeder Stand seines Plans sie frei lässt (der Tritt jedes Stands
     // liegt jenseits `gangFreiM` — der Markt der Stadt hält sie mit `marktGangM`; die zwei, drei Stände eines Dorfplatzes
     // stehen an ihr, er trägt keine) → { x, z (die Mitte), ux, uz (längs), freiM, halbM } oder null. Nur ein Markt mit Gasse
@@ -15140,6 +15151,32 @@
             if (F > bestF + 1e-9 || (Math.abs(F - bestF) <= 1e-9 && d < bestD - 1e-9)) { best = a; bestF = F; bestD = d; }
         }
         if (best >= 0 && aus.gang) aus.dichte = { x: aus.punkte[best].x, z: aus.punkte[best].z };
+        return aus;
+    }
+    // DER MARKT HAT HÄNDLER: je Händler-Punkt des Plans (`platzAnziehung` „haendler“, in ihrer Reihe) der Bewohner, der ihn trägt —
+    // `kandidaten` [{ rolle, beruf, x, z }] (x, z: seine Tür plan-lokal; wen das Gesetz des Tags nicht hergibt, reicht der Wirt
+    // nicht herein). Je Punkt der höchste Rang (`MARKT_GESETZ.traeger`), bei Gleichstand die nächste Tür; jeder trägt höchstens
+    // einen Stand. → [{ stand, wer }] (wer: der Index in `kandidaten`, -1: keiner trägt ihn). REIN.
+    function marktTraeger(plan, kandidaten) {
+        var T = MARKT_GESETZ.traeger, K = kandidaten || [], vergeben = {}, aus = [];
+        var rang = function (b) {
+            if (!b) return 0;
+            if (T.beruf[b.beruf]) return T.beruf[b.beruf];
+            if (T.nie.indexOf(b.rolle) >= 0) return 0;
+            return T.rolle[b.rolle] || T.sonst;
+        };
+        var P = platzAnziehung(plan).punkte;
+        for (var i = 0; i < P.length; i++) {
+            if (P[i].art !== "haendler") continue;
+            var wer = -1, dMin = Infinity, guete = 0;
+            for (var j = 0; j < K.length; j++) {
+                if (vergeben[j]) continue;
+                var g = rang(K[j]), d = Math.hypot(K[j].x - P[i].x, K[j].z - P[i].z);
+                if (g && (g > guete || (g === guete && d < dMin))) { wer = j; dMin = d; guete = g; }
+            }
+            if (wer >= 0) vergeben[wer] = 1;
+            aus.push({ stand: P[i].stand, wer: wer });
+        }
         return aus;
     }
     // Steht der Punkt (plan-lokal) IN einem Stück des Platzes — im Tritt eines Stands (sein gedrehter Kasten), im Kreis eines
@@ -19528,6 +19565,7 @@
         brandwand: brandwand,
         MARKT_GESETZ: MARKT_GESETZ, // der Markt zieht an (Leser: der Wirt marktStand · _ortPose, koerper tagesOrte, gate:kreatur-takt bewohner)
         platzAnziehung: platzAnziehung,
+        marktTraeger: marktTraeger, // der Markt hat Händler: je Stand der Bewohner, der ihn trägt (MARKT_GESETZ.traeger) — Leser: der Wirt `_bewohnerListe`
         imPlatzStueck: imPlatzStueck,
         DORF: DORF,
         REGION_KLIMA: REGION_KLIMA, // die Bauweise folgt dem Klima (haus-gestalt): je Region das Band der Monats-Mittel; Leser: DORF, gate:settlement Teil R

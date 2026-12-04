@@ -1708,16 +1708,24 @@ class AnazhRealm_siedlung_bewohner {
         // sein Werk am Platz hat (der Kaufmann), sonst wer in einem Wohnhaus wohnt — je der, dessen Tür dem Stand am nächsten
         // liegt; in der Stadt nie die ersten zwei eines Hauses (sie tragen den Wagen, `_verkehrAnlegen`). Bis hier stand hinter
         // der Theke, wer zufällig zuerst dorthin gewürfelt wurde: im ersten Bild des Markts stand ein Stand ohne Händler.
+        // DER RANG DES TRÄGERS steht im Kern (fachwerk `marktTraeger`, MARKT_GESETZ.traeger: Markt, Wohnhaus, Kaufmann, jedes Haus des
+        // Lebens): bis hier kannte die Wahl nur Markt und Wohnhaus, und ein Platz ohne beide trug keinen Händler
         const frueh = plan.staedtisch ? 2 : 0;
+        if (typeof FC.marktTraeger !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:marktTraeger");
+        const kandidaten = liste.filter((b) => b.rolle !== "haendler" && +b.seed.split(":")[2] >= frueh);
+        const traeger = FC.marktTraeger(
+            plan,
+            kandidaten.map((b) => ({
+                rolle: b.rolle,
+                beruf: b.beruf,
+                x: b.orte.tuer.x - S.ox,
+                z: b.orte.tuer.z - S.oz,
+            }))
+        );
         for (const P of AZ.punkte) {
             if (P.art !== "haendler") continue;
-            let [wer, dMin, guete] = [null, Infinity, 0];
-            for (const b of liste) {
-                if (b.rolle === "haendler" || +b.seed.split(":")[2] < frueh) continue;
-                const g = b.beruf === "markt" ? 2 : b.rolle === "wohnhaus" ? 1 : 0;
-                const d = Math.hypot(b.orte.tuer.x - S.ox - P.x, b.orte.tuer.z - S.oz - P.z);
-                if (g && (g > guete || (g === guete && d < dMin))) [wer, dMin, guete] = [b, d, g];
-            }
+            const T = traeger.find((t) => t.stand === P.stand);
+            const wer = T && T.wer >= 0 ? kandidaten[T.wer] : null;
             if (!wer) {
                 this._bruchMelden(
                     `BEWOHNER: Marktstand ${P.stand} in „${plan.name || "?"}" — kein Händler (keiner trägt ihn)`
