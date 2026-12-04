@@ -1,0 +1,55 @@
+{
+ "leiter": "leben.wasser.rhythmen",
+ "sprosse": 4,
+ "sha": "8fed79526351b94d3266174508404b529531ae12",
+ "gelandet": false,
+ "datum": "2026-12-04T16:58:30.657Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-30.0,-98.3",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "ueber_zeit_feld_zeitreihen_abw_pct": 43.51
+  },
+  "soll": [
+   {
+    "wort": "ueber_zeit_feld_zeitreihen_abw_pct",
+    "richtung": "≤",
+    "soll": 50,
+    "einheit": "%"
+   }
+  ],
+  "richter": "44f9a763542a",
+  "wort": "plan/worte.json",
+  "wo": "-30.0,-98.3",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN leben.wasser.rhythmen S4: ueber_zeit_feld_zeitreihen_abw_pct 43.51 (≤ 50) · am Ort -30.0,-98.3 · Akt 154 wetter",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: der Ring trägt nur 57.0 s (der Ring ist voll) · Akt 179 folge · tausch stamm/dirigent-regler.js · Akt 177 wetter · probe · Akt 176 form · bild · Akt 175 wetter · probe",
+  "fenster": {
+   "bild_p95_ms": 98.68,
+   "bild_max_ms": 11907.29,
+   "bilder": 276,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "der Ring trägt nur 57.0 s (der Ring ist voll)",
+    "Akt 179 folge · tausch stamm/dirigent-regler.js",
+    "Akt 177 wetter · probe",
+    "Akt 176 form · bild",
+    "Akt 175 wetter · probe"
+   ],
+   "vram_mb": 178,
+   "heap_mb": 396.5
+  }
+ }
+}
