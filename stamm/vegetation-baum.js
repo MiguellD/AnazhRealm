@@ -183,11 +183,18 @@ class AnazhRealm_vegetation_baum {
     // DIE OKTAVE IST EINE UNIFORM (`uBlattOktave`, wetter 8, erleben.bild.ferne): die Welt liest sie bei BLATT_FARBE_OKTAVE,
     // die Bühne der Karte (`_karteWeltBacken`) bei 0 — dort ist der Texel der Karte das Pixel, ihre deckungstreuen Mips filtern,
     // und die zwei Oktaven warfen die Blatt-Struktur aus der Albedo jeder Laub-Karte (der Klecks in der Ferne).
+    // UNTER DER ZEITLICHEN AUFLÖSUNG (`uLaubVersatz.z` > 0, wetter 10) liest die Welt BLATT_FARBE_OKTAVE_ZEIT = die Stufe des
+    // Schirms — die Oktave 2 legte jede Zweig-Karte der L1 auf die gröbste Stufe (16 Texel je Zelle): die Krone als Aquarell-
+    // Flecken, eine Farbe je Zweig. Ohne Auflösung (kienspan) bleibt K20 (gate:pflanzen-nah Z2 misst diesen Fall).
     _blattAtlasProbe(T) {
         const tex = this._ensureFoliageClusterAtlas();
         if (!tex) return null;
         const uv = T.attribute("uv", "vec2");
-        const s = T.texture(tex, uv).bias(this._ensureLodUniforms().uBlattOktave);
+        const lu = this._ensureLodUniforms();
+        const oktave = lu.uLaubVersatz.z
+            .greaterThan(0.0)
+            .select(T.float(AnazhRealm.BLATT_FARBE_OKTAVE_ZEIT), lu.uBlattOktave);
+        const s = T.texture(tex, uv).bias(oktave);
         const deckung = T.texture(tex, this._laubVersatz(T, uv, T.dFdx(uv), T.dFdy(uv)));
         const w = tex.userData.wert;
         return {
@@ -3355,6 +3362,10 @@ AnazhRealm.ZIEGEL_VORBACK_D2 = 1e12;
 // DIE OKTAVE DER LAUB-FARBE (K20): der EINE Leser des Blatt-Atlas (`_blattAtlasProbe`) liest die Farbe so viele Mip-Stufen
 // über der Stufe der Deckung — 2 = kein Farb-Detail unter vier Pixeln (Eiche 25 m, nur L1: Δ-Luma 3,41 → 2,62).
 AnazhRealm.BLATT_FARBE_OKTAVE = 2;
+// … UNTER DER ZEITLICHEN AUFLÖSUNG (wetter 10, erleben.bild.ferne): die Geschichte integriert das Detail unter zwei Pixeln
+// (ihr Zittern IST der ½-Pixel-Versatz, an dem K20 das Flimmern maß) — die Farbe liest die Stufe des Schirms. Band der
+// Profis: Textur-Bias unter zeitlicher Auflösung log2(Eingang ÷ Ausgabe) − 1 = −1,4 bei 3 : 4 (AMD FSR 2 / Arm ASR), nie > 0.
+AnazhRealm.BLATT_FARBE_OKTAVE_ZEIT = 0;
 // DER VERSATZ DES LAUBS (A3, `_laubVersatz`): die Deckung jeder Laub- und Nadel-Karte wandert je Frame im Quadrat ± so
 // viele Eingangs-Pixel — über die zeitliche Auflösung die Deckung eines Fußabdrucks von drei Pixeln.
 AnazhRealm.LAUB_VERSATZ = 1;
