@@ -6185,7 +6185,7 @@ class AnazhRealm_siedlung_bewohner {
 
     // DIE WAND AN DER STRECKE (mensch.K3): die Kapsel des Leibs — die des Spielers (`_resolveCapsuleVsAABB`: Radius
     // PLAYER_WALL_RADIUS, Wand ab der Stufe PLAYER_STEP_UP über der Sohle) bis zum Scheitel (`BEWOHNER.kopfM`) — längs a → e
-    // gegen das EINE Blocker-Netz (`_blockerNahe`, je Box `_streckeBoxAbstand2`): Haus, Bau, Baum, Fels. Die Höhe trägt der
+    // gegen das EINE Blocker-Netz (`_blockerLaengs`, je Box `_streckeBoxAbstand2`): Haus, Bau, Baum, Fels. Die Höhe trägt der
     // Boden unter der Box — längs des Stücks der Strecke, das sie begleitet (die Stufe am tiefsten, der Scheitel am höchsten;
     // mensch.K3 Staffel 2: in der Senke zwischen zwei Enden geht der Leib tiefer, als die Enden sagen) —, an den Enden je Punkt
     // gemerkt bis zum nächsten Edit oder Erdbau (`_editGenZaehler`). Liefert den Eintrag der ersten
@@ -6197,7 +6197,7 @@ class AnazhRealm_siedlung_bewohner {
         const R = AnazhRealm.PLAYER_WALL_RADIUS + rand;
         const kand = this._bewohnerWandKand || (this._bewohnerWandKand = []);
         kand.length = 0;
-        this._blockerNahe((a.x + e.x) / 2, (a.z + e.z) / 2, Math.hypot(e.x - a.x, e.z - a.z) / 2 + R, 0, kand);
+        this._blockerLaengs(a, e, R, 0, kand); // (die Zellen längs der Kapsel, nicht der Kreis um ihre Mitte)
         const [dx, dz] = [e.x - a.x, e.z - a.z];
         const L = Math.hypot(dx, dz);
         const [unten, oben] = stand

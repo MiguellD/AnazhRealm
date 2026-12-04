@@ -1111,6 +1111,52 @@ class AnazhRealm_gelaende_kollision {
         return out;
     }
 
+    // DIE FRAGE LÄNGS EINER STRECKE (Leser: die Wand an der Strecke, `_bewohnerWand`): die Einträge hinter `nachSeq`, deren Hülle
+    // die Kapsel um a → e (Radius R) erreichen kann — aus den Zellen, die das Band der Kapsel überdeckt (je Spalte der Zellen die
+    // Zeilen, die die Strecke samt R in ihr berührt), und der Riesen-Zelle, in der Ordnung des Bestands. Dieselbe Menge, die jede
+    // Box innerhalb R der Strecke trägt, wie der Kreis um die Mitte (`_blockerNahe` mit L/2 + R) — nur ohne die Zellen abseits:
+    // bis hier fragte die Liste der Bewohner eine Strecke von 300 m über den Kreis, 38 × 38 Zellen voller Bäume, und sortierte sie
+    // (Radeon, Meister-Welt 4.12., Miwert: 27 610 Wände 14,5 s von 15,6 s der Liste, 0,52 ms je Wand; die Liste stand 4 min).
+    // Das Band (Amanatides & Woo 1987, „A Fast Voxel Traversal Algorithm“: die Zellen, die eine Strecke trifft, wachsen mit L/Z,
+    // nicht mit (L/Z)²) — hier je Spalte, um die Kapsel geweitet.
+    _blockerLaengs(a, e, R, nachSeq, out) {
+        const N = this._blockerNetz();
+        const frage = ++N.frage;
+        const Z = AnazhRealm.BLOCKER_ZELLE;
+        const [dx, dz] = [e.x - a.x, e.z - a.z];
+        const [bx0, bx1] = a.x < e.x ? [a.x - R, e.x + R] : [e.x - R, a.x + R];
+        const [bz0, bz1] = a.z < e.z ? [a.z - R, e.z + R] : [e.z - R, a.z + R];
+        const n0 = out.length;
+        const nimm = (zelle) => {
+            if (!zelle) return;
+            for (let i = 0; i < zelle.length; i++) {
+                const ent = zelle[i];
+                if (ent._blockerFrage === frage) continue;
+                ent._blockerFrage = frage;
+                if (!(ent._blockerSeq > nachSeq)) continue;
+                const h = ent._blockerHuelle;
+                if (h && (h[1] < bx0 || h[0] > bx1 || h[3] < bz0 || h[2] > bz1)) continue;
+                out.push(ent);
+            }
+        };
+        nimm(N.zellen.get(AnazhRealm.BLOCKER_RIESE));
+        for (let ix = Math.floor(bx0 / Z), ixE = Math.floor(bx1 / Z); ix <= ixE; ix++) {
+            // die Strecke im Streifen der Spalte samt R: ihre z-Spanne, um R geweitet
+            let [t0, t1] = [0, 1];
+            if (Math.abs(dx) > 1e-9) {
+                const [u, v] = [(ix * Z - R - a.x) / dx, ((ix + 1) * Z + R - a.x) / dx];
+                [t0, t1] = [Math.max(0, Math.min(u, v)), Math.min(1, Math.max(u, v))];
+                if (t0 > t1) continue;
+            }
+            const [za, zb] = [a.z + dz * t0, a.z + dz * t1];
+            const izE = Math.floor((Math.max(za, zb) + R) / Z);
+            for (let iz = Math.floor((Math.min(za, zb) - R) / Z); iz <= izE; iz++)
+                nimm(N.zellen.get(ix * 2097152 + iz));
+        }
+        if (out.length - n0 > 1) out.sort(AnazhRealm._nachBestand);
+        return out;
+    }
+
     // DIE AUFLAGE AM PUNKT: die Oberkante eines Baus, die einen Fuß bei (x, z) in der Höhe y trägt — dieselbe Regel wie Kapsel
     // und Tier: eine ungedeckte Oberkante im Band [y − unten, y + PLAYER_STEP_UP] über dem Punkt, die höchste trägt (−Infinity
     // ohne sie); `aus.stoff` nennt ihren Stoff. Leser: der Stoff unter dem Körper (`_kontaktStoffAt`) und der Fuß auf dem Bau
