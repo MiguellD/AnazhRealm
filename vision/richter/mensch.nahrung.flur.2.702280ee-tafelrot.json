@@ -38,8 +38,11 @@
    "0,0",
    "1878,9327",
    "400,20",
+   "560,-430",
+   "615,173",
    "619,-3497",
    "669,-204",
+   "690,-185",
    "701,-57",
    "716,-62",
    "828,-233",
@@ -55,7 +58,7 @@
     "ort": "716,-62"
    }
   },
-  "akten": 43,
+  "akten": 49,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

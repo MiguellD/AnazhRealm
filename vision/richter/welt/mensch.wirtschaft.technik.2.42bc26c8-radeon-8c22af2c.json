@@ -1,0 +1,63 @@
+{
+ "leiter": "mensch.wirtschaft.technik",
+ "sprosse": 2,
+ "sha": "42bc26c8bd9b85bee8f392b62a7210c3d819dfd6",
+ "gelandet": false,
+ "datum": "2026-12-04T18:05:09.011Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "560,-430",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "plausible_pfadfolgen": 32,
+   "erfindungsjahre_streuen_pct": 23.3
+  },
+  "soll": [
+   {
+    "wort": "plausible_pfadfolgen",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "erfindungsjahre_streuen_pct",
+    "richtung": "≥",
+    "soll": 10,
+    "einheit": "%"
+   }
+  ],
+  "richter": "b25588732caa",
+  "wort": "plan/worte.json",
+  "wo": "560,-430",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN mensch.wirtschaft.technik S2: plausible_pfadfolgen 32 (≥ 5) · erfindungsjahre_streuen_pct 23.3 (≥ 10) · am Ort 560,-430 · Akt 364 AnazhRealm-probe",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 896, karten 1, spielZeit 21677 s)",
+  "fenster": {
+   "bild_p95_ms": 284.62,
+   "bild_max_ms": 5943.02,
+   "bilder": 601,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 896, karten 1, spielZeit 21677 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 896, karten 1, spielZeit 21677 s)",
+    "der Ring trägt nur 56.9 s (der Ring ist voll)",
+    "Akt 367 AnazhRealm-stimme · probe",
+    "Akt 366 AnazhRealm-kosmos · probe",
+    "Akt 364 AnazhRealm-probe · probe"
+   ],
+   "vram_mb": 167.9,
+   "heap_mb": 538.9
+  }
+ }
+}
