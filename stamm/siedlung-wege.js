@@ -130,15 +130,16 @@ class AnazhRealm_siedlung_wege {
     // vergaß der Umzug der fernen Stufe alles jenseits ihres Fensters, auch die Eintrags-Kronen, die nur beim Entstehen
     // eintragen; wer > 1 km lief und zurückkam, fand unter jedem Eintrags-Baum (Mess-Wiese: 722 von 789 Kronen) bis zum
     // Reload keine Streu. Der Raum-Index (`kronenZellen`) bindet die Kosten des Umzugs an den Streifen, nie an den Bestand.
-    // DER SCHEITEL (der Schwarm landet auf ihm): `oben` (Streu: Fuß + Sichthöhe) oder der Eintrag `baum` — `_kronenOben`.
-    _kronenStreuNeu(schluessel, x, z, radius, oben = NaN, baum = null) {
+    // DER SCHEITEL (der Schwarm landet auf ihm): der gezeichnete des Baums `baum` — der Eintrag oder die Streu-Zelle, deren Slots
+    // ihn zeichnen (`_kronenOben`).
+    _kronenStreuNeu(schluessel, x, z, radius, baum = null) {
         const wk = this._wegeKarteEnsure();
         if (!wk || !(radius > 0)) return;
         // Dieselbe Krone zweimal (eine Region baut neu) malt nicht doppelt; eine GEÄNDERTE fällt erst heraus.
         const alt = wk.kronen.get(schluessel);
-        if (alt && alt[0] === x && alt[1] === z && alt[2] === radius) return void ([alt[3], alt[4]] = [oben, baum]);
+        if (alt && alt[0] === x && alt[1] === z && alt[2] === radius) return void (alt[3] = baum);
         if (alt) this._kronenStreuWeg(schluessel);
-        const c = [x, z, radius, oben, baum];
+        const c = [x, z, radius, baum];
         wk.kronen.set(schluessel, c);
         const zk = AnazhRealm._kronenZelle(x, z);
         let zelle = wk.kronenZellen.get(zk);

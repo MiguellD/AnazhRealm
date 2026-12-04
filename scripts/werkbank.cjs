@@ -2362,7 +2362,14 @@ async function starte() {
     // STEHT NICHT MEHR … der Rufer ist fort“ am Kopf eines anderen. Frei (kein Akt): nur, was die Welt nicht berührt
     // `je`: das Gedächtnis der Tür je Autor (sein letzter Akt: Nummer, Befehl, Beginn) — `werkbank wer` liest es an `/akt`
     const tuer = { nr: 0, halter: null, reihe: [], je: new Map() };
-    const TUER_FREI = new Set(["/akt", "/stop", "/weltkopf"]);
+    // DIE LESE-AKTE NEBEN DEM HALTENDEN AKT (koordinator 4.12., die Tür B): `/status` und `/lesen` (ein eval, der nur liest — `karte`)
+    // ändern die Welt nicht und gehen an der Reihe vorbei; bis hier wartete jede Karte hinter einem Bild des Meisters (> 60 s)
+    const TUER_FREI = new Set(["/akt", "/stop", "/weltkopf", "/status", "/lesen"]);
+    // DER HALTENDE AKT ENDET LAUT (die Tür B): wer die Welt länger als TUER_HALT_MS hält, dessen Arbeit bricht die Werkbank ab, sein
+    // Rufer bekommt den Fehler mit Namen und Dauer (nie 0 byte), das Bruch-Buch und `/akt` (`laut`) nennen ihn; ausgenommen der
+    // Umzug (ein halber zerbricht die Welt) und die Folge (sie hat Vorrang und führt die Welt an die Linie)
+    const TUER_HALT_MS = 60000;
+    const tuerLaut = [];
     // die Akte, die ihren Rufer nicht überleben (unten, KEIN AKT ÜBERLEBT SEINEN RUFER): 4 s Gnade, der Abbruch antwortet binnen 1 s
     // AUCH DER EVAL (koordinator, 4.12. 02:25 am Meister): Akt 185 (holz · eval) hielt die Tür 369 s nach dem Tod seines Rufers — ein
     // Versprechen in der Seite, das nie endet; zwei Macher standen dahinter, die Welt brauchte den Neustart. Der Umzug bleibt ausgenommen
@@ -2403,8 +2410,22 @@ async function starte() {
         const a = (tuer.halter = tuer.reihe.shift());
         a.seit = Date.now();
         a.los(true);
+        if (!UMZUG_WEG.test(a.weg || "") && a.autor !== "folge") a.uhr = setTimeout(() => tuerHaltLaut(a), TUER_HALT_MS);
+    };
+    const tuerHaltLaut = async (a) => {
+        if (tuer.halter !== a) return;
+        const text = `TÜR: Akt ${a.nr} (${a.autor} · ${a.was}) hielt die Welt ${Math.round((Date.now() - a.seit) / 1000)} s — beendet (Frist ${TUER_HALT_MS / 1000} s; teile die Arbeit in Akte unter der Frist)`; // prettier-ignore
+        a.verwaist = true;
+        if (a.laut) a.laut(text);
+        const n = await abbrechen();
+        console.log(`[tür] ${text} · ${n} Abbruch`);
+        tuerLaut.push({ nr: a.nr, autor: a.autor, was: a.was, s: Math.round((Date.now() - a.seit) / 1000), um: new Date().toISOString() });
+        tuerLaut.splice(0, Math.max(0, tuerLaut.length - 20));
+        await page.evaluate((t) => r._bruchMelden(t), text).catch(() => {});
+        tuerAus(a);
     };
     const tuerAus = (a) => {
+        clearTimeout(a.uhr);
         if (tuer.halter === a) tuer.halter = null;
         else if (tuer.reihe.includes(a)) (tuer.reihe.splice(tuer.reihe.indexOf(a), 1), a.los(false));
         tuerWeiter();
@@ -2424,7 +2445,7 @@ async function starte() {
                 b = d ? JSON.parse(d) : {};
             } catch {}
             const t0 = Date.now();
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut }); // prettier-ignore
             if (req.url === "/weltkopf") {
                 const k = b.kopf && gitRuf("rev-parse", "-q", "--verify", `${b.kopf}^{commit}`).stdout.trim();
                 if (k) welt.kopf = k;
@@ -2433,6 +2454,8 @@ async function starte() {
             if (!TUER_FREI.has(req.url)) {
                 const ding = b.kern || (STAMM_BUCH.test(String(b.datei)) ? b.datei : "") || b.ort || b.name || ""; // das getauschte Buch, der Ort — nie die Datei eines Bilds
                 akt = { nr: ++tuer.nr, autor: String(req.headers["x-autor"] || "unbenannt"), was: req.url.slice(1) + (ding ? " " + ding : ""), id: String(req.headers["x-akt-id"] || ""), ankunft: Date.now() }; // prettier-ignore
+                akt.weg = req.url;
+                akt.laut = (text) => send({ fehler: text, laut: true });
                 const vor = tuer.halter;
                 const drin = new Promise((ja) => (akt.los = ja));
                 res.on("close", () => {
@@ -2441,7 +2464,9 @@ async function starte() {
                         tuerAus(akt);
                     }
                 });
-                tuer.reihe.push(akt);
+                // DIE FOLGE HAT VORRANG (die Tür B): sie tritt vor jeden wartenden Akt, der nicht selbst die Folge ist — die Welt
+                // steht an der Linie, bevor ein Macher an ihr misst (heute stand der Meister 16–27 Köpfe hinter ihr)
+                tuerEinreihen(tuer.reihe, akt);
                 if (vor) console.log(`[tür] Akt ${akt.nr} (${akt.autor} · ${akt.was}) wartet auf ${aktZeile(vor)}`);
                 tuerWeiter();
                 if (!(await drin)) return; // der Rufer ging, bevor er dran war: sein Akt endet ohne einen Griff
@@ -2952,7 +2977,7 @@ async function starte() {
                     return send(Object.assign(o, { abnahme: zeile, datei, gesamtMs: Date.now() - t0 }));
                 }
                 // zwischen `/wirt` nimm und gib trägt jeder Rumpf die Marke der Wirt-Wache (scripts/lib/wirt-wache.cjs `evalRumpf`)
-                if (req.url === "/eval") {
+                if (req.url === "/eval" || req.url === "/lesen") {
                     // DER NAME DES TEXTS (w28-seiten-stille, die Stille mit Arbeit an siedlung.K1#2 12.11.: jeder Rahmen der Probe hieß
                     // „(ohne Datei)"): der eval-Text trägt `//# sourceURL=werkbank/eval/<Name>.js` — der Name des Rufers (`name`),
                     // sonst die erste benannte Funktion des Texts, sonst die Nummer des Rufs. Jeder Stapel, jede Halden-Stichprobe und
@@ -4201,6 +4226,13 @@ async function nervBefehl(wort) {
     if (u.rot.length) process.exit(1);
 }
 // DER PLAN EINER FOLGE (rein): je geänderter Datei, was die offene Welt tut — `kerne` tauschen heiß, `laden` lädt die Seite neu
+// DIE REIHE DER TÜR (rein): ein Akt der Folge tritt vor jeden wartenden Akt, der nicht selbst die Folge ist; jeder andere hinten an
+const tuerEinreihen = (reihe, akt) => {
+    const vorne = akt.autor === "folge" ? reihe.findIndex((x) => x.autor !== "folge") : -1;
+    if (vorne < 0) reihe.push(akt);
+    else reihe.splice(vorne, 0, akt);
+    return reihe;
+};
 // EIN BUCH DES STAMMS (heiss-tausch-2): es tauscht heiß (`stammTausch`), nie lädt seine Landung die Seite neu
 const STAMM_BUCH = /^stamm\/[\w-]+\.js$/;
 // DIE BÜCHER DER WURZEL (heiss-tausch-2 k4): was index.html als Skript der Wurzel lädt und kein Kern des Manifests ist (welt-licht.js)
@@ -4699,6 +4731,20 @@ async function folgeBefehl() {
                 fs.rmSync(d, { recursive: true, force: true });
             }
         }
+        // DIE TÜR: die Folge tritt vor die wartenden Macher, hinter eine wartende Folge; ein Ruf, den die Werkbank mit 0 byte schließt, ist ein Fehler beim Namen
+        {
+            const reihe = (...n) => n.map((autor) => ({ autor }));
+            const z = (r) => r.map((x) => x.autor).join(",");
+            const t1 = z(tuerEinreihen(reihe("holz", "form"), { autor: "folge" }));
+            const t2 = z(tuerEinreihen(reihe("folge", "holz"), { autor: "folge" }));
+            const t3 = z(tuerEinreihen(reihe("folge"), { autor: "holz" }));
+            if (`${t1} | ${t2} | ${t3}` !== "folge,holz,form | folge,folge,holz | folge,holz") f.push(`tuerEinreihen: ${t1} | ${t2} | ${t3}`);
+            const leer = require("http").createServer((q, a) => q.on("data", () => {}).on("end", () => a.end()));
+            await new Promise((ja) => leer.listen(0, "127.0.0.1", ja));
+            const w = await werkbankRuf(leer.address().port, "/akt", {}).then((o) => "Antwort " + JSON.stringify(o), (e) => e.message);
+            leer.close();
+            if (!/0 byte/.test(w)) f.push(`werkbankRuf bei 0 byte: ${w}`);
+        }
         // WAS DIE WELT NEU MELDET: eine alte Zeile schweigt, eine neue steht beim Namen, derselbe Wurf zählt nicht zweimal
         const st = (vor, nach, soll, was) => {
             const z = stimmeNeu({ bruch: [], wurf: null, ...vor }, { bruch: [], wurf: null, ...nach }).join(" | ");
@@ -5088,8 +5134,13 @@ hauptLauf(async () => {
     // DIE TAFEL DER SPROSSEN: nur, was die Gesetze selbst sagen — der Stand (`_sprossenStand`, stamm/dienst.js `_sprosse`) und ihre
     // Zeilen im Bruch-Buch; kein Mess-Code. Eine Sprosse, deren Gesetz noch nicht sprach (kein Fall, kein Takt), steht nicht da
     if (cmd === "karte") {
-        const t = await evalRuf(
-            "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; return { sprossen: [...S].map(([id, s]) => ({ id, ...s, seitS: Math.round(jetzt - s.seit) })), bruch: __bruchZeilen().filter((z) => z.startsWith('SPROSSE ') || z.includes('FOLGE HÄLT')), sprosse: typeof r._sprosse };"
+        // die Karte LIEST neben dem haltenden Akt (`/lesen`, frei an der Tür); eine Werkbank vor ihrem Neustart (ihr `/akt` trägt kein
+        // `laut`) kennt den Weg nicht — dann durch die Tür, und die Zeile sagt es
+        const neben = Array.isArray((await rufe("/akt").catch(() => ({}))).laut);
+        if (!neben) console.error("[tür] karte: die Werkbank liest erst nach ihrem Neustart neben dem Akt — jetzt durch die Tür");
+        const lies = (code) => (neben ? rufe("/lesen", { code }) : evalRuf(code));
+        const t = await lies(
+            "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; return { sprossen: [...S].map(([id, s]) => ({ id, ...s, seitS: Math.round(jetzt - s.seit) })), bruch: __bruchZeilen().filter((z) => z.startsWith('SPROSSE ') || z.startsWith('TÜR:') || z.includes('FOLGE HÄLT')), sprosse: typeof r._sprosse };"
         );
         const k = t && t.ergebnis;
         if (!k) throw new Error(`karte: die offene Welt an Port ${PORT} antwortet nicht — ${String((t && t.fehler) || "leer").slice(0, 200)}`);

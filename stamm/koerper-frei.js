@@ -1193,8 +1193,9 @@ class AnazhRealm_koerper_frei {
         const plan = bp[K.e.type] || {};
         if (plan.medium !== "wasser") return;
         K.schwamm = uhr;
-        let tief = Infinity;
-        for (let i = 1; i < K.pw.length; i += 3) tief = Math.min(tief, K.pw[i]);
+        // der Tiefgang an der MITTE des Bodens (Schwerpunkt − hy längs der Hoch-Achse): das Floß rollt im Wasser um ±2° (die
+        // Rollperiode, `_freiSegler`) — die tiefste Ecke tauchte 1,2 m · sin 2° = 4 cm tiefer als die Mitte, flossQ 0,80
+        const tief = K.p[1] - K.hy * K.R[4];
         // die Wasserlinie der Teile (fachwerk `normGestalt`: die Fläche der Stämme), nie die des Kastens — ohne sie reißt die Sprosse
         const A = plan.huelle && plan.huelle.wasserlinie * K.s * K.s;
         const soll = K.m / (this._stoff("wasser").rho * A);
@@ -1293,7 +1294,7 @@ class AnazhRealm_koerper_frei {
             if (p.fluegel) {
                 S += s.x * Math.cos(d.z || 0) * s.z;
                 b = Math.max(b, 2 * (Math.abs(o.z) + s.z / 2));
-            } else if (!p.leitwerk) cwA += AnazhRealm.FREI.luft.cwWalzeQuer * s.y * s.z;
+            } else if (!p.leitwerk && !p.flieger) cwA += AnazhRealm.FREI.luft.cwWalzeQuer * s.y * s.z;
         }
         const AR = (b * b) / S;
         const e = 1.78 * (1 - 0.045 * Math.pow(AR, 0.68)) - 0.64;
