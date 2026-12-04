@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 4,
+ "sha": "87bb0f05ec4b6f8b8c4b783f8c9ca316bf65eb54",
+ "gelandet": false,
+ "datum": "2026-12-04T19:01:43.605Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "dorf:-6,-6",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "erfuellen_aufgabe_spiel_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "erfuellen_aufgabe_spiel_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "8fafef53dce2",
+  "wort": "plan/worte.json",
+  "wo": "dorf:-6,-6",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 3,
+  "zeile": "GRÜN mensch.fahrzeug.form S4: erfuellen_aufgabe_spiel_pct 100 (≥ 90) · am Ort dorf:-6,-6",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 31, wald 346, spiegel 24, blende 28, zeichnung 1, spielZeit 1107 s)",
+  "fenster": {
+   "bild_p95_ms": 424.48,
+   "bild_max_ms": 15348.13,
+   "bilder": 270,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 31, wald 346, spiegel 24, blende 28, zeichnung 1, spielZeit 1107 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 31, wald 346, spiegel 24, blende 28, zeichnung 1, spielZeit 1107 s)",
+    "Akt 141 flur · eval",
+    "Akt 140 auge · eval",
+    "Akt 139 flur · bild",
+    "Akt 138 flur · eval"
+   ],
+   "vram_mb": 279.4,
+   "heap_mb": 951.6
+  }
+ }
+}
