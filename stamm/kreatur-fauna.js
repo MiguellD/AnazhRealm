@@ -1038,9 +1038,8 @@ class AnazhRealm_kreatur_fauna {
         if (liste.length) P.mesh.instanceMatrix.needsUpdate = true;
     }
     // DIE ARTEN IM BILD (Karte 2 leben.tiere.arten S1, Wort der Station: „≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px) · Spielgang
-    // 1 h an 3 Biomen“): je `taktMs` der Welt-Uhr EIN Blick durch die Kamera des Bilds — je Art, ob einer ihrer Leiber im Bild
-    // mindestens `minPx` Bildpunkte² deckt (die Box des Leibs am Maß 1920 × 1080, wie der Leser der Station sie misst: die
-    // Tiere über ihren Leib, die Luft und das Wasser je Glied ihres Pools), und das Biom am lebenden Auge (`_daseinAuge`,
+    // 1 h an 3 Biomen“): je `taktMs` der Welt-Uhr EIN Blick durch die Kamera des Bilds — je Art, ob ihre KLASSEN-MASKE im Bild
+    // mindestens `minPx` Bildpunkte² deckt, und das Biom am lebenden Auge (`_daseinAuge`,
     // `_bodenKlasseAt`). Ein Tier ohne GANZEN Leib (`_leibGanz` false, das Bündel spielt nicht ab) und ein geparkter Leib
     // (`_kzFern` −1) sind keine Art im Bild. Gezählt wird über die letzte Spielstunde der Welt-Uhr (`spielZeit`, der Tag in seiner festen Länge); ist
     // sie voll gegangen und trug sie drei Biome, nennt das Gesetz seine Sprosse (`_sprosse`, Ort „spielgang“: der Stand still,
@@ -1067,8 +1066,31 @@ class AnazhRealm_kreatur_fauna {
         M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
         const v = this._artenV || (this._artenV = new THREE.Vector3());
         const B = this._artenB || (this._artenB = new THREE.Box3());
-        // die Fläche der Box im Bild (Bildpunkte² am Maß refW × refH; hinter dem Auge oder jenseits der Ferne: 0)
-        const flaeche = (bx) => {
+        // DIE KLASSEN-MASKE (das Wort der Station: „Klassen-Maske ≥ 200 px“): die Bildpunkte, die die KLASSE im Bild deckt — die
+        // Maske einer Segmentierung trägt jeden Bildpunkt ihrer Klasse, gleich wie viele Leiber ihn tragen (Long, Shelhamer &
+        // Darrell 2015, FCN: die Maske je Klasse, nie je Instanz). Je Leib die Box seines GANZEN Leibs am Maß refW × refH (die
+        // Tiere über ihren Leib, die Luft und das Wasser je Tier ihres Pools); die Klasse ist die Summe ihrer Leiber, gedeckelt
+        // von ihrer Hülle im Bild (ein Bildpunkt zählt nie doppelt, wo Leiber sich decken). Bis hier zählte EIN Leib allein: ein
+        // Star (0,25 m) im Schwarm 24–46 m hoch deckt je Vogel ~10 px², eine Hummel auf 3 m ~50 px² — die Klasse nie, der Schwarm
+        // und die Blüte voller Hummeln aber Hunderte; das Maß konnte zwei der acht Arten nie fassen.
+        const heute = new Set();
+        const klasse = new Map();
+        const decke = (art, bx) => {
+            const q = rechteck(bx);
+            if (!q) return;
+            let K = klasse.get(art);
+            if (!K) klasse.set(art, (K = { summe: 0, x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }));
+            K.summe += (q[2] - q[0]) * (q[3] - q[1]);
+            [K.x0, K.y0, K.x1, K.y1] = [
+                Math.min(K.x0, q[0]),
+                Math.min(K.y0, q[1]),
+                Math.max(K.x1, q[2]),
+                Math.max(K.y1, q[3]),
+            ];
+            if (Math.min(K.summe, (K.x1 - K.x0) * (K.y1 - K.y0)) >= A.minPx) heute.add(art);
+        };
+        // das Rechteck der Box im Bild (Bildpunkte am Maß refW × refH; hinter dem Auge, jenseits der Ferne oder außerhalb: null)
+        const rechteck = (bx) => {
             let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
             for (let i = 0; i < 8; i++) {
                 v.set(
@@ -1076,25 +1098,26 @@ class AnazhRealm_kreatur_fauna {
                     i & 2 ? bx.max.y : bx.min.y,
                     i & 4 ? bx.max.z : bx.min.z
                 ).applyMatrix4(M);
-                if (!(v.z > -1 && v.z < 1)) return 0;
+                if (!(v.z > -1 && v.z < 1)) return null;
                 [x0, x1, y0, y1] = [Math.min(x0, v.x), Math.max(x1, v.x), Math.min(y0, v.y), Math.max(y1, v.y)];
             }
             [x0, x1, y0, y1] = [Math.max(x0, -1), Math.min(x1, 1), Math.max(y0, -1), Math.min(y1, 1)];
-            return x1 > x0 && y1 > y0 ? ((x1 - x0) / 2) * A.refW * (((y1 - y0) / 2) * A.refH) : 0;
+            return x1 > x0 && y1 > y0
+                ? [((x0 + 1) / 2) * A.refW, ((y0 + 1) / 2) * A.refH, ((x1 + 1) / 2) * A.refW, ((y1 + 1) / 2) * A.refH]
+                : null;
         };
-        const heute = new Set();
         for (const c of st.creatures || []) {
             const u = c.userData;
             const wrap = u._tierBaum && u._tierBaum.wrap;
             if (!(c.visible || u._satz) || u._kzFern === -1 || (wrap && wrap.userData._leibGanz === false)) continue;
             const art = this._kreaturGattung(c);
-            if (heute.has(art) || B.setFromObject(c).isEmpty() || flaeche(B) < A.minPx) continue;
-            heute.add(art);
+            if (heute.has(art) || B.setFromObject(c).isEmpty()) continue;
+            decke(art, B);
         }
         const m4 = this._artenM4 || (this._artenM4 = new THREE.Matrix4());
         // die Pools tragen je Instanz ein TEIL des Leibs (der Vogel Rumpf, Kopf, Schwanz und zwei Schwingen: `je` Plätze je Vogel;
-        // der Fisch je Glied seiner Welle: `tier` je Platz) — die Maske eines Tiers ist die Box seines GANZEN Leibs, wie bei den
-        // Tieren des Bestands (`setFromObject`); bis hier deckte EIN Teil die Art, der Rumpf des Sängers allein ab ~8 m nicht mehr
+        // der Fisch je Glied seiner Welle: `tier` je Platz) — jedes Tier deckt seine Klasse mit der Box seines GANZEN Leibs, wie
+        // die Tiere des Bestands (`setFromObject`)
         const T = this._artenT || (this._artenT = new THREE.Box3());
         for (const [feld, art] of A.pools) {
             const P = st[feld];
@@ -1107,10 +1130,8 @@ class AnazhRealm_kreatur_fauna {
                 m.getMatrixAt(i, m4).premultiply(m.matrixWorld);
                 T.union(B.copy(m.geometry.boundingBox).applyMatrix4(m4));
                 if (i + 1 < m.count && wer(i + 1) === wer(i)) continue;
-                if (flaeche(T) >= A.minPx) {
-                    heute.add(art);
-                    break;
-                }
+                decke(art, T);
+                if (heute.has(art)) break;
                 T.makeEmpty();
             }
         }
