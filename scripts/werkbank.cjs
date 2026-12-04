@@ -3226,7 +3226,7 @@ async function starte() {
                                 return send(Object.assign(o.ok, { kern: name(x), zug, neuGeladen: true, stehtMs: Date.now() - t0 }));
                             }
                             griffDateien.push(...(await tauschMerken(akt, x.datei ? [o.ok.datei || x.datei, ...(o.ok.mit || [])] : o.ok.dateien || [])));
-                            zug.push({ kern: name(x), ms: o.ok.ms, alt: o.ok.alt || [] });
+                            zug.push({ kern: name(x), ms: o.ok.ms, alt: o.ok.alt || [], ...(o.ok.amOrt ? { amOrt: o.ok.amOrt } : {}) });
                         }
                         const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
                         if (t) return send({ kern: zug.map((z) => z.kern).join(" + "), fehler: `der erste Takt nach dem Zug (${zug.length} Bücher) warf: ${t}`, zug, ms: Date.now() - t0 }); // prettier-ignore
@@ -3290,6 +3290,12 @@ async function starte() {
                     const hin = [];
                     const aus = { kopf: kopf.slice(0, 10), baum: b.baum || null, tausch: [], vorher: vor };
                     try {
+                        // ein Buch des Bodens (`KERN_TAUSCH[id].amOrt`) lässt die Welt am Ort neu ankommen — vorher ↔ nachher stünden nicht in
+                        // derselben Welt, und der Rücktausch hieße eine zweite Ankunft: die Probe nimmt es nicht, VOR jedem Griff
+                        for (const x of args) {
+                            const amOrt = x.kern && (await page.evaluate((id) => (AnazhRealm.KERN_TAUSCH[id] || {}).amOrt || null, x.kern));
+                            if (amOrt) throw new Error(`${x.kern} tauscht nicht heiß in der Probe (die Welt kommt am Ort neu an: ${amOrt}) — die Folge tauscht es`);
+                        }
                         for (const x of args) {
                             const o = await seitenTausch(x, hinText(x));
                             if (o.fehler) throw new Error(`Tausch ${x.kern || x.datei}: ${o.fehler}`);
@@ -5049,7 +5055,11 @@ async function folgeSchritt(lebt, von, w = {}) {
             await rufe("/reload");
             o.tat.push(`neu geladen (${kern} — ${faeden.includes(kern) ? "der Tausch des Fadens fiel" : "der Tausch fiel"})`);
         } else if (t.neuGeladen) o.tat.push(`neu geladen (${kern} — ${t.neuLaden}, ${t.stehtMs} ms)`);
-        else o.tat.push(`${t.zug.map((z) => `${z.kern}${z.ms ? ` ${z.ms} ms` : ""}`).join(" + ")} heiß getauscht${t.zug.length > 1 ? ` als EIN Zug` : ""} (${t.stehtMs} ms)`); // prettier-ignore
+        else {
+            o.tat.push(`${t.zug.map((z) => `${z.kern}${z.ms ? ` ${z.ms} ms` : ""}`).join(" + ")} heiß getauscht${t.zug.length > 1 ? ` als EIN Zug` : ""} (${t.stehtMs} ms)`); // prettier-ignore
+            const amOrt = t.zug.filter((z) => z.amOrt).map((z) => z.kern);
+            if (amOrt.length) o.tat.push(`am Ort neu angekommen (${amOrt.join(" + ")} — der Zustand reiste, die Seite blieb warm)`);
+        }
     }
     // die Welt trägt jetzt den Kopf des Baums (ein Neuladen setzt ihn selbst beim Laden)
     await rufe("/weltkopf", { kopf: gitText("rev-parse", "HEAD") }).catch(() => null);
@@ -5080,7 +5090,7 @@ async function folgeSchritt(lebt, von, w = {}) {
     // Dreiecke“ mit dem Nachher in einer Welt im Boot, OMEN 4851 „63 → 458 Zeichen-Aufrufe“ — beide über ein Neu-Laden, beide mit
     // dem letzten Kopf als Täter; 3.12. lagen fa2a0ad8 und d4f0d180 ebenso; same.preis urteilt seit welt 6c09fb9a als Tor nur über
     // die stehende Welt — ein Richter für den Preis, nicht zwei): lud der Schritt die Seite, steht der Vergleich STILL mit Grund
-    const geladen = o.tat.find((t) => t.startsWith("neu geladen"));
+    const geladen = o.tat.find((t) => /^(neu geladen|am Ort neu angekommen)/.test(t));
     if (!imBau && !geladen) o.rot.push(...u.rot);
     // DIE GESETZ-ZEILE DES SCHRITTS: eine Sprosse, die in DERSELBEN Welt GRÜN → ROT kippt (heiß getauscht, kein Neu-Laden) — sie steht
     // ROT und ist der Stoff des Zurück (`folgeZurueck`)

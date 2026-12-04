@@ -2391,23 +2391,60 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
             Object.freeze({ was: "die Körper der Bauten seiner Rezepte", leser: "_kernWerkeNeu" }),
         ]),
     }),
-    // DIE BÜCHER DES BODENS (`neuLaden`, ihr Grund beim Namen): was sie erzeugen, ist die Welt selbst — der Tausch sagt es laut, und
-    // die Sitzung lädt neu (die Werkbank `/tausch`); nie tauscht ein halbes Buch still. Jede Ableitung aus ihnen hieße jeden Chunk,
-    // jede Pflanze und jeden Ort neu: der Neubau ist das Neuladen (Radeon, dorf: die Zahl im Kopf heiss-tausch-1 5).
+    // DIE BÜCHER DES BODENS (`amOrt`, ihr Grund beim Namen): was sie erzeugen, ist die Welt selbst — jede Ableitung aus ihnen hieße
+    // jeden Chunk, jede Pflanze und jeden Ort neu. Bis 4.12. lud die Sitzung dafür neu (Meister-Folge 4.12.: gelaende 9×, planet 8×,
+    // phyto 6× an einem Tag — und mit der Seite fiel jeder ungelandete Tausch der anderen Macher). Jetzt wandert der ZUSTAND, die
+    // Fassung wechselt (Erlang/OTP `code_change`, erlang.org/doc/system/release_handling): der Namensraum ist neu, die Fäden entstehen
+    // aus der neuen Quelle (die Platte des Bodens hängt am Gesetz des Fadens, voxel-worker `QUELLE.gesetz`), und die Welt kommt AM ORT
+    // neu an (`_kernWeltAmOrt` → `_weltWechsel` derselben Welt: ihr Stand — Spieler, Uhr, Journal — reist, Renderer, Programme und
+    // die getauschten Bücher der Seite bleiben warm; der Welt-Wechsel am Ort sparte den Zweit-Boot, GTX 12,0 s)
     samen: Object.freeze({
-        neuLaden:
-            "der Samen-Baum trägt Wald, Wiese und das späte Fachwerk — jeder Faden des Gesetzes lädt ihn bei seiner Geburt",
+        amOrt: "der Samen-Baum trägt Wald, Wiese und das späte Fachwerk — jeder Faden des Gesetzes lädt ihn bei seiner Geburt",
+        memo: Object.freeze([]),
+        ofen: Object.freeze([]),
+        produkte: Object.freeze([
+            Object.freeze({
+                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
+                leser: "_kernWeltAmOrt",
+            }),
+        ]),
     }),
     phyto: Object.freeze({
-        neuLaden:
-            "zwei Namensräume in einer Zeile (phyto-core: Kronen und Rezepte, foundry-core: Himmel, Wasser, Sichtbänder) — Wald, Karten und Streu hießen die ganze Pflanzenwelt neu",
+        amOrt: "zwei Namensräume in einer Zeile (phyto-core: Kronen und Rezepte, foundry-core: Himmel, Wasser, Sichtbänder) — Wald, Karten und Streu heißen die ganze Pflanzenwelt neu",
+        memo: Object.freeze([]),
+        ofen: Object.freeze([]),
+        produkte: Object.freeze([
+            Object.freeze({
+                was: "die Körper seiner Rezepte (Kronen, Pflanzen) im Cache des Buchs",
+                leser: "_kernWerkeNeu",
+            }),
+            Object.freeze({
+                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
+                leser: "_kernWeltAmOrt",
+            }),
+        ]),
     }),
     gelaende: Object.freeze({
-        neuLaden:
-            "die EINE 2D-Höhe trägt jede Ableitung — Chunks, Hydrosphäre, Wald, Orte, Himmel und Licht im Faden wie am Wirt",
+        amOrt: "die EINE 2D-Höhe trägt jede Ableitung — Chunks, Hydrosphäre, Wald, Orte, Himmel und Licht im Faden wie am Wirt",
+        memo: Object.freeze([]),
+        ofen: Object.freeze([]),
+        produkte: Object.freeze([
+            Object.freeze({
+                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
+                leser: "_kernWeltAmOrt",
+            }),
+        ]),
     }),
     planet: Object.freeze({
-        neuLaden: "Klima und Ort des Planeten tragen Gelände, Biome und Sonne der ganzen Welt",
+        amOrt: "Klima und Ort des Planeten tragen Gelände, Biome und Sonne der ganzen Welt",
+        memo: Object.freeze([]),
+        ofen: Object.freeze([]),
+        produkte: Object.freeze([
+            Object.freeze({
+                was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
+                leser: "_kernWeltAmOrt",
+            }),
+        ]),
     }),
     // das Buch der Menge (kollektiv#3, mensch.menge): kein Gedächtnis am Wirt hält es (der Zug und die Liste lesen `Gesetz("menge:…")`,
     // dessen Memo der Tausch leert), keine Vorlage im Ofen — neu entstehen die Leute der wachen Orte: ihre Gruppen am Platz stehen in

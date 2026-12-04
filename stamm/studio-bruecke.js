@@ -256,7 +256,7 @@ class AnazhRealm_studio_bruecke {
         for (const k of T.memo) AnazhRealm[k] = null;
         for (const k of AnazhRealm._kernKopien) if (k.kern === id) AnazhRealm[k.name] = k.lies(neu);
         this._ofenKernFaellt(T.ofen);
-        for (const p of T.produkte) this[p.leser](id);
+        for (const p of T.produkte) await this[p.leser](id);
         const halter = this._kernAltHalter(alt);
         if (halter.length)
             this._bruchMelden("KERN-TAUSCH " + id + ": am Wirt hält das alte Buch — " + halter.join(", "));
@@ -264,7 +264,7 @@ class AnazhRealm_studio_bruecke {
             `KERN-TAUSCH ${id}: ${urls.length} Datei(en) neu, ${T.produkte.map((p) => p.leser).join(" · ")}`,
             "INFO"
         );
-        return { kern: id, dateien: urls, faeden, alt: halter };
+        return { kern: id, dateien: urls, faeden, alt: halter, ...(T.amOrt ? { amOrt: T.amOrt } : {}) };
     }
     // DER HEISSE TAUSCH EINES STAMM-BUCHS (heiss-tausch-2; Wort des Schöpfers 3.12.: „im system arbeiten … alles fällt weg durch die
     // selbsthaltung“): die Seite liest `datei` (stamm/<buch>.js) wie der Server sie JETZT trägt und führt sie ein zweites Mal aus —
@@ -977,6 +977,16 @@ class AnazhRealm_studio_bruecke {
                 if (v.__ofen) G.add(v);
             }
         this._ofenMemoRaeumen();
+    }
+    // DIE WELT KOMMT AM ORT NEU AN (`kernTausch`, `KERN_TAUSCH[id].amOrt` — die Bücher des Bodens): ihr Stand wird gesichert, dann
+    // geht sie und kommt als dieselbe Welt wieder (`_weltWechsel`, die Tür jedes Welt-Wechsels) — alles, was sie aus dem getauschten
+    // Buch ableitet, entsteht aus dem neuen; die Seite, ihre Programme und jedes getauschte Buch bleiben. Ohne worldId bricht er laut
+    async _kernWeltAmOrt(id) {
+        const w = this.state.worldMeta && this.state.worldMeta.worldId;
+        if (!w) throw new Error("KERN-TAUSCH " + id + ": die Welt trägt keine worldId — sie kommt nicht am Ort neu an");
+        this.saveState();
+        await this._weltWechsel(w);
+        return w;
     }
     // DER LEIB DES SPIELERS ENTSTEHT NEU (`kernTausch`): seine Vorlagen bestellt der Faden neu (`_ofenSpielerVorlagen`), der Loop
     // gießt ihn, sobald sie im Memo liegen — derselbe Weg wie beim Boot (`_deferredAvatarSoul` → `applyPlayerSoul`)
