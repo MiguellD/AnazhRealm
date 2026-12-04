@@ -1,0 +1,20 @@
+{
+ "leiter": "mensch.netz.gestalt",
+ "sprosse": 1,
+ "sha": "faf40bc79c3198fadb7bb87e3391145751018b7a",
+ "datum": "2026-12-04T10:00:08Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "stadt-voll"
+ },
+ "tafel": {
+  "masse": {
+   "saaten": 25,
+   "netzKm": 16.6,
+   "gefaelle": 9
+  },
+  "zeile": "GRÜN mensch.netz.gestalt S1: saaten 25 (≥ 8) · netzKm 16.6 (≥ 10) · gefaelle 9 (≤ 9.5) · am Ort 2,1 · so seit 43 s · Akt 675 auge eval"
+ }
+}
