@@ -3047,11 +3047,18 @@
         // Umsatz pb 1/a (Schwarmfische, Sardelle bis Hering, 1–2 1/a; gesetzt am Rand); der Räuber eine Stufe darüber. DER
         // SCHWARM IM STEHENDEN WASSER (stamm `_fischZelle`): eine Zelle trägt ihn mit anteil × Biomasse ÷ Biomasse der
         // Auftriebs-Provinz (der volle Schwarm), je Stand schwarmGlieder Fische.
+        // DER SCHWARM AM RIFF (karte2.leben.wasser.rhythmen#4, der Leser der Deckung): am Riff hängt der Anteil riffAbhaengig der
+        // Fische an lebender Koralle, der Rest nicht — die Dichte = (1 − a) + a · Deckung ÷ volles Riff. Geeicht an Jones, McCormick,
+        // Srinivasan & Eagle 2004 (PNAS 101:8251, Kimbe Bay): die Deckung fiel 66 → 7 % (0,106 des Ausgangs), die Hälfte der Arten
+        // fiel unter die Hälfte ihrer Zahl (der Median 0,5) → a = 0,5 ÷ 0,894 = 0,56; Gegenprobe ebd.: 65 % der Arten siedeln als
+        // Larve bevorzugt auf lebender Koralle; Wilson et al. 2006 (Glob. Change Biol. 12:2220, 17 Studien): nach > 10 % Verlust an
+        // Deckung fallen 62 % der Arten in ihrer Zahl.
         netz: Object.freeze({
             provinzen: Object.freeze([Object.freeze([50, 5, 0.1, 2]), Object.freeze([100, 3, 0.15, 10]), Object.freeze([300, 1.5, 0.2, 50])]),
             nassJeC: 10,
             pb: 1,
             schwarmGlieder: Object.freeze([4, 8]),
+            riffAbhaengig: 0.56,
         }),
         // DAS GRÖSSENSPEKTRUM (karte2.leben.wasser.netz#4, fischSpektrum): die vierte Spalte der Provinzen ist der Durchmesser der
         // Zelle, die die Produktion trägt — 2 µm im offenen Ozean (Picoplankton, Chisholm 1992), 10 µm an der Küste, 50 µm im Auftrieb
@@ -3114,6 +3121,8 @@
     // gewicht m⁻², Biomasse), voll (0..1: der Schwarm gegen die Auftriebs-Provinz) }. Ohne Produktion (0, null) trägt der Ort keinen.
     // DIE PROVINZ DER PRODUKTION (Ryther 1969): je Spalte der Provinz-Zeile [PP, Stufen, Transfer, Zelle µm] ihr Wert bei pp —
     // zwischen zwei Provinzen über ln PP, jenseits gehalten. Der EINE Leser der Provinzen (fischNetz, fischSpektrum).
+    // riff (0..1 oder null): die Deckung des Riffs am Ort gegen das volle Riff — der Schwarm trägt (1 − riffAbhaengig) +
+    // riffAbhaengig · riff; null = kein Riff am Ort.
     function netzProvinz(pp, P, j) {
         var n = P.length;
         if (pp <= P[0][0]) return P[0][j];
@@ -3125,7 +3134,7 @@
             }
         return P[n - 1][j];
     }
-    function fischNetz(pp, F) {
+    function fischNetz(pp, F, riff) {
         var N = F.netz,
             P = N.provinzen,
             top = P[P.length - 1],
@@ -3135,6 +3144,12 @@
             tr = netzProvinz(pp, P, 2);
         var fischC = pp * Math.pow(tr, st),
             schwarmG = (fischC * N.nassJeC) / N.pb;
+        if (riff != null) {
+            if (!(riff >= 0)) throw new Error("fischNetz: die Deckung des Riffs " + riff + " ist keine Zahl ≥ 0");
+            var dichte = 1 - N.riffAbhaengig * (1 - Math.min(1, riff));
+            fischC *= dichte;
+            schwarmG *= dichte;
+        }
         return { stufen: st, transfer: tr, fischC: fischC, schwarmG: schwarmG, raeuberG: schwarmG * tr, voll: Math.min(1, schwarmG / vollG) };
     }
     // DAS GRÖSSENSPEKTRUM AN EINEM ORT (FISCH_GESETZ.spektrum, karte2.leben.wasser.netz#4): pp und phytoC (gelaende-core
