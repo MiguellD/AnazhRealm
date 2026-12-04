@@ -648,7 +648,8 @@ const PORTAL_RENDER_CONFIG = {
                 fernform: "boden",
             },
             // die Koralle (Riff im Bild): L0 die Äste als fünfseitige Röhren bzw. die Kuppel 18 × 8, L1 dreiseitig über jeden
-            // zweiten Knoten bzw. 8 × 3 — sie steht (kein Wiegen) und lebt nur unter Wasser
+            // zweiten Knoten bzw. 12 × 4 (eine Kuppel von Metern steht auf Schritt-Abstand in L1: 8 × 3 war ein Achteck) — sie
+            // steht (kein Wiegen) und lebt nur unter Wasser
             coral: {
                 0: { tris: 2600, draws: 1, schatten: false },
                 1: { tris: 600, draws: 1, schatten: false },
@@ -4260,16 +4261,18 @@ function emitKoralle(P) {
         }
         const fl = [];
         for (let k = 0; k < 64; k++) fl.push(rrange(-1, 1));
-        const K = L0 ? 18 : 8,
-            N = L0 ? 8 : 3,
+        const K = L0 ? 18 : 12,
+            N = L0 ? 8 : 4,
             reihen = [];
         for (let i = 0; i <= N; i++) {
             const t = (i / N) * 1.5707963,
                 pts = [];
             let col = null;
+            // der Ring läuft von +x nach −z (wie `__rohr`): das Band (`__band`) wickelt dann gegen den Uhrzeiger von außen — die
+            // Flächen zeigen nach außen (bis hier lief er nach +z: jede Fläche zeigte ins Innere, die Kuppel stand als dunkles Achteck)
             for (let j = 0; j <= K; j++) {
                 const a = ((j % K) / K) * 6.2831853,
-                    n = [Math.cos(a) * Math.cos(t), Math.sin(t), Math.sin(a) * Math.cos(t)];
+                    n = [Math.cos(a) * Math.cos(t), Math.sin(t), -Math.sin(a) * Math.cos(t)];
                 let w = 1;
                 for (const b of B) w += b[3] * Math.max(0, n[0] * b[0] + n[1] * b[1] + n[2] * b[2]) ** 3;
                 if (i === N) w = 1 + B.reduce((s, b) => s + b[3] * Math.max(0, b[1]) ** 3, 0);
