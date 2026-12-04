@@ -355,8 +355,13 @@ class AnazhRealm_gelaende_fern {
             )
                 return;
         }
-        if (s._frameOverBudget && m) return; // der Rebuild wartet auf einen gesunden Frame
+        // EXISTENZ VOR FRAMERATE (Lehre 13): über dem Budget drosselt der Frame das TEMPO des Neubaus (einer je
+        // WUCHS_DROSSEL_MS, wie der Wuchs), nie seine Existenz. Bis hier wartete er auf einen gesunden Frame: an der Meister-Welt
+        // (Radeon, jeder Frame über dem Budget) blieb das Blatt nach einem Sprung des Auges am alten Anker — sein Loch lag dort,
+        // am Auge fehlte das Wasser jenseits des Rings (Folge 4.12. „luecke wasser % 16,36“)
         const t0 = performance.now();
+        if (s._frameOverBudget && m && t0 < (this._fernWasserNaechster || 0)) return;
+        this._fernWasserNaechster = t0 + AnazhRealm.WUCHS_DROSSEL_MS;
         // Kachel-Atlanten fürs Sicht-Fenster (lazy, deterministisch, einmalig pro Kachel): fehlt eine, ist sie im Faden
         // bestellt und das Sheet wartet auf sie (Karte hydro-faden) — ein Bau ohne sie bliebe bis zum nächsten Anker stehen.
         if (this._ensureHydroTilesAround(pm.x, pm.z, outR)) return;
