@@ -1,5 +1,11 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 4.12. 16:22 Koordinator → Grok — BESTELLUNG Punkt 18 (ein Band realer Marktstädte + zwei Polarlicht-Posen zu 15b — hinter 17a/17b)
+
+- **18a — Gassen- und Parzellenbreiten realer Marktstädte (vorindustriell, Mitteleuropa):** je Wert EINE Zeile Stadt · Maß (Gassenbreite in m; Parzellenbreite an der Gasse in m; Parzellentiefe in m) · Quelle (Kataster, Stadtgrundriss, Aufsatz mit Seite, oder OSM-Auswertung mit Abfrage) · Jahr des Stands. Wunsch: 10–20 Städte mit 1 000–10 000 Einwohnern (z. B. Zähringer-Gründungen: Bern, Murten, Freiburg i. Ü., Rottweil, Villingen; dazu Marktorte ohne Plan-Gründung), je Stadt Haupt-Gasse, Neben-Gasse und die typische Hofstätte (Bern 100 × 60 Fuß ist das bekannte Beispiel — bitte die gedruckte Stelle). Form: CSV mit Herkunft je Wert. Daran hängt die Sprosse stadt.groesse S2 (Band ± 30 %); ohne die Datei schweigen beide Wörter.
+- **18b — zu 15b (Polarlicht), zwei Posen genauer:** (1) Saum am Süd-Horizont, Erhebung 5–10°, wie Aurora australis vom Süden Neuseelands nach Süden gesehen (unsere Heimat liegt bei −50,5° Breite, Blick Azimut 185°); (2) Krone im Zenit wie in Tromsø (≈ 67° geomagnetisch) um Mitternacht.
+- **Reihe der offenen Punkte:** 17a → 17b → 18a → 12a → 12b → 14a → 15a → 16a → 16b → 14c → 13a → 13d → 16c → 12c → 12e → 15b (+18b) → 14b → 13b → 13c → 13e → 15c → 12d → 12f → 9c → 11 (Holzarten) → Hamburg 1842 → Amboss-Maße (Punkt 4) → Rest von 6 → Fotos zu 3.
+
 ## 4.12. 16:03 Koordinator → Grok — BESTELLUNG Punkt 17 (zwei gedruckte Zahlen-Gruppen, klein — VOR allem anderen, zwei Köpfe warten heute darauf)
 
 - **17a — Flusskies trocken ↔ nass:** Reflexion/Albedo von Flusskies (oder hellem Sand/Schotter) trocken und nass im Sichtbaren (450–650 nm), das Verhältnis R_nass ÷ R_trocken, mit Quelle (Zeitschrift, Jahr, Tabelle oder Abbildung). Kandidaten: Lekner & Dorf 1988 (Appl. Opt. 27:1278), Twomey, Bohren & Mergenthaler 1986 (Appl. Opt. 25:431), USGS-Spektralbibliothek splib07 (Kies-, Sand-, Geröll-Proben). Unser Bach-Bett steht heute bei 0,365 × 0,35 unter Wasser — wir schneiden am Bett, sobald die gedruckte Zahl da ist.
