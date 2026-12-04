@@ -1,0 +1,68 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "a088c75076eab86d0a7edd1c6b2d4080cc0d153e",
+ "gelandet": false,
+ "datum": "2026-12-04T20:43:05.506Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "363366173",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "elo_min": null,
+   "elo_max": null,
+   "rang_uebung_rho": null
+  },
+  "soll": [
+   {
+    "wort": "elo_min",
+    "richtung": "≥",
+    "soll": 800,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "elo_max",
+    "richtung": "≤",
+    "soll": 2000,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "rang_uebung_rho",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "c4d60e28b721",
+  "wort": "plan/worte.json",
+  "wo": "363366173",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "ROT mensch.sport.geistspiel S2: elo_min ohne Zahl (≥ 800) · elo_max ohne Zahl (≤ 2000) · rang_uebung_rho ohne Zahl (≥ 0.6) · am Ort 363366173 · das Soll des Buchs reißt: elo_min null zahl (≥ 800) · das Soll des Buchs reißt: elo_max null zahl (≤ 2000) · das Soll des Buchs reißt: rang_uebung_rho null zahl (≥ 0.6) · Akt 41 AnazhRealm-leib",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 4, spielZeit 1564 s)",
+  "fenster": {
+   "bild_p95_ms": 93.64,
+   "bild_max_ms": 309.98,
+   "bilder": 1364,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 4, spielZeit 1564 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 4, spielZeit 1564 s)",
+    "Akt 69 wetter · eval",
+    "Akt 68 meister · umstellen"
+   ],
+   "vram_mb": 226.4,
+   "heap_mb": 644.2
+  }
+ }
+}
