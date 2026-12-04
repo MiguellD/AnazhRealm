@@ -2186,16 +2186,21 @@
     // Eignung) und ihre Haeufigkeit (Beute ist haeufig, der Jaeger selten); lebensraum = Eignung × Haeufigkeit, 0 = die Gattung
     // lebt dort nicht. Das Rotwild aest auf Wiese und Saum (Clutton-Brock et al. 1982), der Wolf jagt aus dem Wald, der Baer
     // sucht Fluss und Hang, der Fuchs den Saum. Die Art waehlt der Ort, nie ein Tag (Lehre 8).
+    // DER WALD TRAEGT SIE ALLE (Buch Tier, leben.tiere.arten S1): das Rotwild lebt in Mitteleuropa „heute vorwiegend in
+    // Waldgebieten“ (waldwissen.net, Der Rothirsch), der Baer waehlt hohe Walddeckung nahe dem Waldrand (Landscape Ecology 2016,
+    // doi 10.1007/s10980-016-0368-8, NO-Karpaten), der Fuchs ist ein Waldrandbewohner, der „tagsueber im Wald Deckung findet“
+    // (Wildpark Eekholt, Rotfuchs) — halb, sein Revier ist der Saum. Bis hier trug der Wald nur den Wolf (0,35): an einem
+    // Waldort stand das naechste Tier 126 m fern, der Spielgang an Wald, Saum und Hang sah drei bis vier Arten.
     var LEBENSRAUM_GESETZ = Object.freeze({
         flussM: 40,
         hangTan: 0.36,
         waldSd: 0.7,
         randSd: 0.5,
         gattung: Object.freeze({
-            deer: Object.freeze({ wiese: 1, waldrand: 1 }),
-            fox: Object.freeze({ waldrand: 1, wiese: 0.5 }),
+            deer: Object.freeze({ wiese: 1, waldrand: 1, wald: 1 }),
+            fox: Object.freeze({ waldrand: 1, wiese: 0.5, wald: 0.5 }),
             wolf: Object.freeze({ wald: 1 }),
-            bear: Object.freeze({ fluss: 1, hang: 1 }),
+            bear: Object.freeze({ fluss: 1, hang: 1, wald: 1 }),
         }),
         haeufigkeit: Object.freeze({ deer: 1, fox: 0.4, wolf: 0.35, bear: 0.25 }),
     });

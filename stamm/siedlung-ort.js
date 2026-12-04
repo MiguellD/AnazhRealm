@@ -2730,9 +2730,10 @@ class AnazhRealm_siedlung_ort {
         M.set(k, o);
         return o;
     }
-    // DAS REICH EINES KOMMENDEN ORTS (tiere.K1#2, Herde am Hang): liegt (x, z) in der Reichweite eines Orts des Gesetzes
-    // (`_zellOrt`; das Start-Dorf ab seinem Gedächtnis), dessen Hülle in dieser Sitzung noch nicht steht? Steht sie (`_stlWegeKeys`), urteilt sie selbst
-    // (`wegeKarte.siedlungen`). Das Reich ist das des Gesetzes (fachwerk `siedlungsReich`: kern + jeWurzel·√nH um den Ort —
+    // DAS REICH EINES ORTS (tiere.K1#2, Herde am Hang): liegt (x, z) in der Reichweite eines Orts des Gesetzes (`_zellOrt`; das
+    // Start-Dorf ab seinem Gedächtnis), ob er kommt oder steht — EINE Scheibe vor und nach dem Erwachen. Bis arten-S1 urteilte über
+    // den stehenden Ort der Kasten seiner Formen (`wegeKarte.siedlungen`), ein Zwilling, der mit jedem Feldweg wuchs (Genesis-Plan
+    // 398 × 476 m). Das Reich ist das des Gesetzes (fachwerk `siedlungsReich`: kern + jeWurzel·√nH um den Ort —
     // dieselbe Scheibe, mit der der Rang verdrängt), sein Ort der gewählte, sobald es ihn gibt (das Gedächtnis der Zelle
     // `settlementCells`, ihr Vorrat `_dorfBereiten`), davor die Stelle des Gesetzes; eine verworfene Zelle trägt keinen. Vor dem
     // Genesis-Ort und bei kaltem Buch steht kein Ort (`_zellOrt`). Bis hier kannte die Geburt nur die Hüllen erwachter Orte:
@@ -2744,7 +2745,6 @@ class AnazhRealm_siedlung_ort {
         const reich = AnazhRealm.Gesetz("stadt:siedlungsReich");
         const st = this.state;
         const cells = (st.worldMeta && st.worldMeta.settlementCells) || {};
-        const steht = this._stlWegeKeys;
         const weg = this._autoSettlementRejected;
         const V = this._dorfVorraete;
         const R = AnazhRealm.ORT_REICH_ZELLEN;
@@ -2772,7 +2772,7 @@ class AnazhRealm_siedlung_ort {
         const drin = (ox, oz, r) => (x - ox) * (x - ox) + (z - oz) * (z - oz) <= r * r;
         // der gewählte Ort, sobald es ihn gibt: das Gedächtnis der Zelle, ihr Vorrat — sonst die Stelle des Gesetzes
         const ort = (k, ox, oz, r) => {
-            if ((steht && steht.has(k)) || (weg && weg.has(k))) return false;
+            if (weg && weg.has(k)) return false;
             const c = cells[k];
             const v = V && V.get(k);
             if (c && Number.isFinite(c.x)) return drin(c.x, c.z, r);
