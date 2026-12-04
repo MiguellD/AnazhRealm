@@ -4478,7 +4478,10 @@ class AnazhRealm_siedlung_ort {
             const traufe = Math.max(...M.filter((q) => q.art === "haupt").map((q) => q.eY));
             const spitze = Math.max(...M.map((q) => Math.max(q.y1 || 0, q.eY || 0, q.rY || 0)));
             const dachY = r2(s.y + traufe * k);
-            if (!turm || dachY > turm.dachY)
+            // DAS HÖCHSTE GEBÄUDE IST DAS HÖCHSTE ÜBER SEINEM GRUND (die Größe von S2 und der Station: Oberkante über dem Fuß), beim
+            // Gleichstand das erste Los — bis hier gewann die höchste Traufe über dem Meer: der Glasturm auf 115,11 m Grund nahm
+            // hochhaus-dach dem Klinkerturm auf 111,54 m, als beide 102,85 m hoch wurden
+            if (!turm || r2(traufe * k) > turm.hoeheM)
                 turm = {
                     slot: i,
                     kultur: s.kultur,
