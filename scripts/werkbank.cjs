@@ -4086,15 +4086,28 @@ function stimmeNeu(vor, nach) {
     return rot;
 }
 // die Stimme der offenen Welt JETZT, ohne Takt (der Tausch geht seine Takte selbst): das Bruch-Buch und der Wurf
-const weltStimme = async () => (await evalRuf("return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null };")).ergebnis;
+// und je Sprosse ihr Urteil (`_sprossenStand`: die Wörter, die reißen; leer heißt GRÜN) — der Reflex nennt, welche Leiter am Tausch kippte
+const weltStimme = async () => (await evalRuf("return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.rot.join(', ')]) };")).ergebnis; // prettier-ignore
 // der Tausch des Machers unter der Stimme der Welt: `tat` tauscht oder lädt; ein neuer Bruch steht ROT in der Konsole UND als
 // Streifen über dem Spiel (`_kernBanner`), der Ausgang ist 1 — eine Kette `tausch && bild` hält am Bruch
-async function unterStimme(was, tat) {
+async function unterStimme(was, tat, reflex = null) {
     const vor = await weltStimme();
     const o = await tat();
-    if (o && (o.fehler || (o.alt && o.alt.length))) return o;
-    const rot = stimmeNeu(vor, await weltStimme());
+    if (o && (o.fehler || (o.alt && o.alt.length))) {
+        if (reflex) await reflexEnde(was, reflex, vor, null);
+        return o;
+    }
+    const nach = await weltStimme();
+    // DER SCHADEN DES AUTORS (fluss 1): zwischen vorher und nachher stehen auch die Akte der anderen, die an der Tür vor ihm dran waren
+    // (4.12.: sechs Brüche aus „Akt 1155 · auge · eval“ standen als Bruch eines Tauschs von fluss) — ein Bruch, der einen fremden Akt
+    // trägt, steht beim Namen dieses Akts, ROT ist nur der eigene (ohne Akt oder im Akt des Autors)
+    const ich = opt("--autor", process.env.WERKBANK_AUTOR || "");
+    const fremdAkt = (z) => ((m) => m && m[1] !== ich)(/\[Akt \d+ · ([^·\]]+?) · [^\]]*\]\s*$/.exec(z));
+    const alle = stimmeNeu(vor, nach);
+    const rot = alle.filter((z) => !fremdAkt(z));
+    for (const z of alle.filter(fremdAkt)) console.log("  fremd (nicht dein Akt): " + z.split("\n")[0].slice(0, 240));
     await evalRuf(`r._kernBanner("tausch-banner", ${JSON.stringify(rot.length ? `${was} ROT · ${rot[0].slice(0, 160)}` : null)}); return true;`);
+    if (reflex) await reflexEnde(was, reflex, vor, nach);
     if (rot.length) {
         console.log(JSON.stringify(o, null, 1));
         for (const x of rot) console.log("  ROT: " + x);
@@ -4697,6 +4710,237 @@ const frontenLesen = () => {
     return JSON.parse(gitText("show", "origin/koordination:plan/fronten.json"));
 };
 
+// DER REFLEX AM TAUSCH (fluss 1; Wort des Schöpfers 4.12.: „direkt im system den einfluss, schnittstellen erkennen, fehler direkt
+// ausmerzen“): `tausch <buch>` antwortet dem Autor binnen REFLEX.fristMs zusätzlich mit dem Urteil der Glieder der Vorab-Statik
+// (package.json `check:vorab`, die Kette, die der Zug vor jeder Landung fährt), deren erklärtes Feld (`reflexe`) das Buch berührt und
+// deren bekannte Zeit ≤ REFLEX.kurzMs ist, mit Lint und Format des Buchs allein, mit den gekippten Sprossen der Welt und dem EINFLUSS
+// (die geänderten Funktionen, ihre Leser mit Datei:Zeile, die Leitern der Karte 2 am Buch). Die langen Glieder stehen beim Namen mit
+// ihrer Zeit — sie feuert der Nerv (`nervImpuls`). Ein Rot ist eine Zeile `NERV <glied>: …` im Bruch-Buch beim Autor, nie ein Tor: der
+// Tausch läuft durch, sein Ausgang bleibt der der Welt. Bis hier erfuhr der Macher ein Rot der Vorab-Statik erst am Zug (≈ 4 min) oder
+// gar nicht — die Linie stand am 4.12. dreimal (P-Ferne · WANDUHR · Schwere als Literal) und trug 7 rote Goldens.
+// Band: Mokhov, Mitchell, Peyton Jones 2018 (Build Systems à la Carte, Minimalität) — nur, was transitiv vom Buch abhängt;
+// Nielsen 1993 (Usability Engineering, 10 s: die Grenze, an der der Autor bei seiner Aufgabe bleibt).
+// `form`: die schnelle Form eines langen Glieds — am Tausch fährt sie, das volle Glied feuert der Nerv (diag-profiband: das Gelände der
+// Orte trägt 9 der 10 s, die Wände der Wiese 1 s). `faeden`: so viele zugleich, das kürzeste zuerst (an der Meister-Welt teilt der
+// Reflex die Kerne mit der Welt, den Nerven und den anderen Machern — 15 zugleich trugen am 4.12. jedes Glied über das Fünffache)
+const REFLEX = Object.freeze({ fristMs: 10000, kurzMs: 12000, faeden: 8, leser: 6, zeiten: "artifacts/glieder-lauf/reflex.json", form: { "node scripts/diag-profiband.cjs": "node scripts/diag-profiband.cjs --nur-wiese" } }); // prettier-ignore
+const GL = () => require("./glieder-lauf.cjs");
+// die bekannten Zeiten je Glied (ms): die KÜRZESTE, die eine Kette des Geräts je maß (glieder-lauf schreibt je Skript eine Datei, der
+// Reflex die seine) — die Mitlast bläht jede Zeit (am 4.12. unter 74 % Last das Fünffache); lang ist, was auch im besten Lauf lang war
+function reflexZeiten() {
+    const dir = path.join(root, "artifacts", "glieder-lauf");
+    const z = {};
+    for (const d of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+        if (!/^[\w-]+\.json$/.test(d) || d === "nerv-letzt.json") continue;
+        try {
+            for (const [c, ms] of Object.entries(jsonLesen(path.join(dir, d)))) if (typeof ms === "number" && ms > 0) z[c] = Math.min(z[c] || Infinity, ms);
+        } catch {}
+    }
+    return z;
+}
+// DER PLAN DES REFLEXES (rein): `dateien` die getauschten Bücher → { kurz, lang, ohne } aus der Kette, den Feldern und den Zeiten. Ein
+// Glied ohne erklärtes Feld fragt git und feuert immer (wie im Nerv); ein Glied ohne bekannte Zeit feuert und lernt sie
+function reflexPlan(dateien, skripte, reflexe, zeiten, kurzMs = REFLEX.kurzMs) {
+    const { glieder, reflexFelder, feuert } = GL();
+    const felder = reflexFelder(reflexe);
+    const beruehrt = glieder("check:vorab", skripte).filter((c) => !felder.has(c) || feuert(felder.get(c), dateien));
+    const form = (c) => REFLEX.form[c] || c;
+    const lang = beruehrt.filter((c) => !REFLEX.form[c] && zeiten[c] > kurzMs);
+    const voll = beruehrt.filter((c) => REFLEX.form[c]);
+    // das Buch allein durch Lint und Format: eslint nur, wenn das Lint-Glied der Kette (`lint`) das Buch in seinem Feld trägt
+    const lint = glieder("lint", skripte).find((c) => c.startsWith("eslint "));
+    const buecher = dateien.filter((d) => /\.(c?js|mjs)$/.test(d));
+    const eigen = [
+        ...(lint && felder.has(lint) && buecher.some((d) => feuert(felder.get(lint), [d])) ? [`eslint ${buecher.join(" ")}`] : []),
+        ...(buecher.length ? [`prettier --check ${buecher.join(" ")}`] : []),
+    ];
+    const kurz = beruehrt.filter((c) => !lang.includes(c)).map(form);
+    return { kurz: [...eigen, ...kurz.sort((x, y) => (zeiten[x] || 0) - (zeiten[y] || 0))], lang, voll, n: beruehrt.length };
+}
+// DER LAUF DES REFLEXES: REFLEX.faeden Glieder zugleich, das kürzeste zuerst; an der Frist bricht er die Übrigen ab (nur eigene
+// PIDs) und nennt sie beim Namen — ihre Zeit lernt er als lang, das nächste Mal feuert sie der Nerv. `bericht` spricht zum Autor,
+// SOBALD das Urteil steht oder die Frist fällt — nie erst nach dem Tausch (der Akt wartet an der Tür und schwingt ein: 42 s am 4.12.)
+function reflexStart(dateien) {
+    const cp = require("child_process");
+    const t0 = Date.now();
+    const pkg = jsonLesen("package.json");
+    const zeiten = reflexZeiten();
+    dateien = dateien.map((d) => String(d).replace(/\\/g, "/"));
+    const plan = reflexPlan(dateien, pkg.scripts, pkg.reflexe, zeiten);
+    const env = GL().umgebung();
+    const laeuft = new Map();
+    const fertig = [];
+    const reihe = plan.kurz.slice();
+    let aus = false;
+    const faden = async () => {
+        while (reihe.length && !aus) {
+            const cmd = reihe.shift();
+            await new Promise((ok) => {
+                const t = Date.now();
+                const p = cp.spawn(cmd, { cwd: root, env, shell: true, windowsHide: true });
+                laeuft.set(cmd, p);
+                const teile = [];
+                p.stdout.on("data", (d) => teile.push(d));
+                p.stderr.on("data", (d) => teile.push(d));
+                p.on("error", (e) => teile.push(Buffer.from(`Start-Fehler: ${e.message}`)));
+                p.on("close", (code) => {
+                    if (laeuft.delete(cmd)) fertig.push({ cmd, code: code === null ? 1 : code, ms: Date.now() - t, aus: Buffer.concat(teile).toString("utf8") });
+                    ok();
+                });
+            });
+        }
+    };
+    const alle = Promise.all(Array.from({ length: Math.min(REFLEX.faeden, reihe.length) }, faden));
+    const urteil = (async () => {
+        await Promise.race([alle, sleep(REFLEX.fristMs)]);
+        aus = true;
+        const ab = [...laeuft.keys(), ...reihe];
+        for (const [, p] of laeuft) {
+            if (process.platform === "win32") cp.spawn("taskkill", ["/pid", String(p.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" }); // der Baum des Glieds, ohne auf den Abbruch zu warten
+            else p.kill("SIGKILL");
+        }
+        laeuft.clear();
+        // gelernt wird nur eine ganze Zeit (ein abgebrochenes Glied behält seine beste und fällt an der Frist wieder beim Namen)
+        try {
+            const alt = fs.existsSync(path.join(root, REFLEX.zeiten)) ? jsonLesen(REFLEX.zeiten) : {};
+            for (const x of fertig) if (!/^(eslint|prettier) /.test(x.cmd) && !Object.values(REFLEX.form).includes(x.cmd)) alt[x.cmd] = Math.min(alt[x.cmd] || Infinity, x.ms); // prettier-ignore
+            jsonAb(path.join(root, REFLEX.zeiten), alt);
+        } catch {}
+        return { ms: Date.now() - t0, plan, zeiten, rot: fertig.filter((x) => x.code !== 0), gruen: fertig.filter((x) => x.code === 0), ab };
+    })();
+    // der Bericht an den Autor: zuerst der Einfluss (git, während die Glieder laufen), dann das Urteil
+    const bericht = (async (was) => {
+        await sleep(50);
+        for (const z of einflussZeilen(dateien)) console.log(z);
+        const r = await urteil;
+        const s = (ms) => (ms / 1000).toFixed(1) + " s";
+        console.log(`REFLEX ${was()} · ${s(r.ms)}: ${r.plan.n} Glieder der Vorab-Statik am Buch, ${r.rot.length ? r.rot.length + " ROT" : "kein Rot"} · ${r.gruen.length} grün${r.ab.length ? ` · über der Frist ${s(REFLEX.fristMs)} nicht geurteilt (der Nerv feuert sie): ${r.ab.map(gliedName).join(", ")}` : ""}`); // prettier-ignore
+        for (const x of r.rot) console.log(`  ROT ${gliedName(x.cmd)} (${s(x.ms)})\n    ${GL().nervWorte(x.aus).join("\n    ")}`);
+        if (r.gruen.length) console.log(`  GRÜN: ${r.gruen.map((x) => `${gliedName(x.cmd)} ${s(x.ms)}`).join(" · ")}`);
+        const lang = [...r.plan.lang.map((c) => `${gliedName(c)} ${s(r.zeiten[c])}`), ...r.plan.voll.map((c) => `${gliedName(c)} voll (am Tausch: ${gliedName(REFLEX.form[c])})`)]; // prettier-ignore
+        if (lang.length) console.log(`  lang, nicht am Tausch (der Nerv feuert sie): ${lang.join(" · ")}`);
+        return r;
+    })(() => reflex.was);
+    const reflex = { dateien, bericht, was: "" };
+    return reflex;
+}
+// DAS ENDE DES REFLEXES nach dem Tausch: die gekippten Sprossen der Welt (vorher → nachher), jedes Rot als Zeile `NERV <glied>: …`
+// (die Form des Nervs, `nervZeilen`) im Bruch-Buch der Welt — im Akt des Autors; danach erst der Impuls des Nervs (er teilt die Kerne
+// nicht mit dem Reflex) für die langen und die übrigen Glieder
+async function reflexEnde(was, reflex, vor, nach) {
+    const r = await reflex.bericht;
+    for (const z of vor && nach ? sprossenWechsel(vor.sprossen, nach.sprossen) : []) console.log("  " + z);
+    const zeilen = r.rot.map((x) => {
+        const w = GL().nervWorte(x.aus);
+        return `NERV ${gliedName(x.cmd)}: ${(w[w.length - 1] || "Ausgang " + x.code).slice(0, 300)}`;
+    });
+    if (zeilen.length) await evalRuf(`for (const z of ${JSON.stringify(zeilen)}) r._bruchMelden(z); return true;`).catch((e) => console.log(`REFLEX: das Bruch-Buch der Welt an Port ${PORT} nahm die Zeilen nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
+    nervImpuls();
+    return r;
+}
+const gliedName = (c) => c.replace(/^node scripts[/]/, "").replace(/[.]cjs\b/, "");
+// DIE LEITERN AM BUCH (EINE Quelle für den Reflex und `karte --buch`): die Gesetz-Zeilen `_sprosse("<leiter>", n, …)` des Buchs mit
+// ihrer Zeile und die Fronten der Karte 2, deren Wort (`wert`) das Buch nennt — gelesen am Stand von origin/punkte-maschine ohne Netz
+function leiternAmBuch(datei, fronten) {
+    let text = "";
+    try {
+        text = fs.readFileSync(path.join(root, datei), "utf8");
+    } catch {}
+    const zeile = (i) => text.slice(0, i).split("\n").length;
+    const gesetz = [...text.matchAll(/_sprosse\(\s*"([a-z]+(?:\.[a-z]+)+)",\s*(\d+)/g)].map((m) => ({ l: m[1], n: Number(m[2]), zeile: zeile(m.index) }));
+    const name = path.basename(datei);
+    const front = (fronten || []).filter((f) => new RegExp(`(^|[^\\w-])${name.replace(/[.-]/g, "\\$&")}\\b`).test(String(f.wert || "")));
+    return { gesetz, front };
+}
+// DER STAND DER KARTE ohne Netz: die Fronten und die Karte 2 am origin/punkte-maschine, wie der letzte fetch ihn sah, mit seinem Alter
+function karteStand() {
+    const ref = "origin/punkte-maschine";
+    const t = Number(gitRuf("log", "-1", "--format=%ct", ref).stdout.trim()) || 0;
+    const lies = (d) => {
+        const g = gitRuf("show", `${ref}:${d}`);
+        return g.status === 0 ? JSON.parse(g.stdout) : null;
+    };
+    return { ref, alterMin: t ? Math.round((Date.now() / 1000 - t) / 60) : null, fronten: lies("plan/fronten.json") || [], karte: lies("vision/meisterkarte-2.json"), lies };
+}
+// DER EINFLUSS EINES SCHNITTS (am AST, stammLib `glieder` · `gliedAn` · `rufe` — EINE Zuordnung für jede Linse): die Glieder (Methoden
+// des Stamms) oder benannten Funktionen (die Kerne), deren Rumpf der Schnitt berührt — gegen HEAD, sonst gegen origin/welt — und ihre
+// Leser im Stamm und in den Kernen mit Datei:Zeile und dem Glied, in dem sie rufen
+const EINFLUSS_BUECHER = () => [...fs.readdirSync(path.join(root, "stamm")).filter((f) => f.endsWith(".js")).map((f) => "stamm/" + f), ...fs.readdirSync(root).filter((f) => /-core\.js$/.test(f))]; // prettier-ignore
+function funktionenImSchnitt(datei) {
+    let d = gitRuf("diff", "-U0", "HEAD", "--", datei).stdout;
+    if (!d.trim()) d = gitRuf("diff", "-U0", "origin/welt", "--", datei).stdout;
+    if (!d.trim()) return { namen: [], grund: "kein Schnitt gegen HEAD und origin/welt" };
+    let t;
+    try {
+        t = fs.readFileSync(path.join(root, datei), "utf8");
+        stammLib.ast(t);
+    } catch (e) {
+        return { namen: [], grund: `das Buch parst nicht: ${String(e.message).slice(0, 120)}` };
+    }
+    const ab = [0];
+    for (let i = t.indexOf("\n"); i !== -1; i = t.indexOf("\n", i + 1)) ab.push(i + 1);
+    const gl = stammLib.glieder(t);
+    const namen = new Set();
+    for (const m of d.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) {
+        const i = ab[Math.min(Math.max(0, Number(m[1]) - 1), ab.length - 1)];
+        const g = stammLib.gliedAn(gl, i);
+        if (g) {
+            namen.add(g.name);
+            continue;
+        }
+        // ein Kern ohne Klasse: die innerste benannte Funktion um die Stelle
+        let innen = null;
+        stammLib.wandere(stammLib.ast(t), (n) => {
+            if (n.start > i || n.end <= i) return false;
+            const name = n.type === "FunctionDeclaration" && n.id ? n.id.name : n.type === "VariableDeclarator" && n.id && n.id.type === "Identifier" && n.init && /Function/.test(n.init.type) ? n.id.name : null; // prettier-ignore
+            if (name) innen = name;
+            return true;
+        });
+        if (innen) namen.add(innen);
+    }
+    return { namen: [...namen], grund: namen.size ? "" : "der Schnitt liegt außerhalb benannter Funktionen" };
+}
+function leserVon(namen) {
+    const je = new Map(namen.map((n) => [n, []]));
+    for (const d of EINFLUSS_BUECHER()) {
+        let t;
+        try {
+            t = fs.readFileSync(path.join(root, d), "utf8");
+            for (const r of stammLib.rufe(t)) if (je.has(r.name)) je.get(r.name).push(`${d}:${stammLib.zeileVon(t, r.start)}${r.glied ? " " + r.glied : ""}`);
+        } catch {}
+    }
+    return je;
+}
+function einflussZeilen(dateien) {
+    const aus = [];
+    const K = karteStand();
+    for (const d of dateien) {
+        const fn = funktionenImSchnitt(d);
+        const je = leserVon(fn.namen);
+        const leser = fn.namen.map((n) => {
+            const L = je.get(n);
+            return `${n} ← ${L.length ? L.slice(0, REFLEX.leser).join(", ") + (L.length > REFLEX.leser ? ` (+${L.length - REFLEX.leser})` : "") : "kein Leser im Stamm und in den Kernen"}`;
+        });
+        const { gesetz, front } = leiternAmBuch(d, K.fronten);
+        const leitern = [...gesetz.map((x) => `${x.l} S${x.n} (Gesetz-Zeile :${x.zeile})`), ...front.map((f) => `${f.l} S${f.front} (Wort der Front)`)];
+        aus.push(`EINFLUSS ${d}: ${fn.namen.length ? `${fn.namen.length} Funktionen im Schnitt` : fn.grund}${leser.length ? "\n    " + leser.join("\n    ") : ""}`);
+        aus.push(`  Leitern am Buch (Stand ${K.ref} vor ${K.alterMin ?? "?"} min): ${leitern.length ? [...new Set(leitern)].join(" · ") : "keine"}`);
+    }
+    return aus;
+}
+// DIE GEKIPPTEN SPROSSEN (rein): je Sprosse, deren Urteil zwischen zwei Ständen der Welt wechselte (`_sprossenStand`), EINE Zeile
+function sprossenWechsel(vor, nach) {
+    const v = new Map(vor || []);
+    const aus = [];
+    for (const [id, rot] of nach || []) {
+        const alt = v.has(id) ? v.get(id) : undefined;
+        if (alt === rot) continue;
+        const w = (r) => (r === undefined ? "ohne Zeile" : r ? `ROT (${r})` : "GRÜN");
+        aus.push(`SPROSSE ${id}: ${w(alt)} → ${w(rot)}`);
+    }
+    return aus;
+}
+
 hauptLauf(async () => {
     const cmd = argv[0];
     if (cmd === "start") return starte();
@@ -4836,7 +5080,30 @@ hauptLauf(async () => {
         });
     } else if (cmd === "methode")
         o = await rufe("/methode", { name: a[0], terrain: hat("terrain"), quelle: opt("--quelle") });
-    else if (cmd === "tausch") {
+    else if (cmd === "tausch" && SELBST) {
+        // DER REFLEX AM TAUSCH ohne Welt: die Wahl der Glieder (Feld, Zeit, Lint und Format des Buchs allein), die gekippten Sprossen,
+        // und an der echten Kette: die vier Klassen vom 4.12. (P-Ferne, WANDUHR, Schwere als Literal, Golden) stehen am Tausch ihres Buchs
+        const f = [];
+        const soll = (ist, s, was) => JSON.stringify(ist) === JSON.stringify(s) || f.push(`${was}: ${JSON.stringify(ist)}, Soll ${JSON.stringify(s)}`);
+        const sk = { "check:vorab": "node --check a.js && node scripts/x.cjs && node scripts/lang.cjs && node scripts/frei.cjs", lint: "eslint stamm a.js" };
+        const rx = { "node --check a.js": "liest: a.js", "node scripts/x.cjs": "liest: stamm/", "node scripts/lang.cjs": "liest: stamm/", "eslint stamm a.js": "liest: stamm/ a.js" }; // prettier-ignore
+        const p = reflexPlan(["stamm/b.js"], sk, rx, { "node scripts/lang.cjs": 30000 }, 12000);
+        soll(p.kurz, ["eslint stamm/b.js", "prettier --check stamm/b.js", "node scripts/x.cjs", "node scripts/frei.cjs"], "das Buch des Stamms feuert sein Feld, das Glied ohne Feld, Lint und Format des Buchs allein");
+        soll(p.lang, ["node scripts/lang.cjs"], "das lange Glied steht bei den langen");
+        soll(reflexPlan(["b.json"], sk, rx, {}, 12000).kurz, ["node scripts/frei.cjs"], "ein Blatt ohne Feld: nur das Glied, das git fragt");
+        soll(sprossenWechsel([["a S1", ""], ["b S2", ""]], [["a S1", "x"], ["b S2", ""], ["c S1", ""]]), ["SPROSSE a S1: GRÜN → ROT (x)", "SPROSSE c S1: ohne Zeile → GRÜN"], "die gekippten Sprossen"); // prettier-ignore
+        const pkg = jsonLesen("package.json");
+        const echt = (d) => reflexPlan([d], pkg.scripts, pkg.reflexe, {}, Infinity).kurz.map(gliedName);
+        for (const [d, g, klasse] of [
+            ["stamm/vegetation-wiese.js", "diag-profiband --nur-wiese", "P-Ferne"],
+            ["stamm/kreatur-fauna.js", "diag-wetter-wache --quelle", "WANDUHR"],
+            ["stamm/kreatur-fauna.js", "diag-pipeline-constitution", "Schwere als Literal"],
+            ["fachwerk-core.js", "diag-settlement --nur-golden", "Golden der Siedlung"],
+        ])
+            if (!echt(d).includes(g)) f.push(`${klasse}: der Tausch von ${d} feuert ${g} nicht (${echt(d).join(", ")})`);
+        selbsttestEnde(f, "der Reflex wählt am Tausch die Glieder der Vorab-Statik, deren Feld das Buch trägt, und Lint und Format des Buchs allein; ein Langes steht beim Namen; P-Ferne, WANDUHR, Schwere als Literal und das Golden der Siedlung feuern am Tausch ihres Buchs"); // prettier-ignore
+        process.exit(0);
+    } else if (cmd === "tausch") {
         // `tausch <datei|kern>`: die Datei nennt ihren Kern über das Manifest (cores.manifest.json `scripts`)
         const w = String(a[0] || "");
         const zeile = jsonLesen("cores.manifest.json").find((c) => c.id === w || c.scripts.includes(path.basename(w)));
@@ -4845,10 +5112,14 @@ hauptLauf(async () => {
         // ein Buch der Wurzel (kein Kern des Manifests) prüft die Seite selbst an ihren Skripten (stammTausch)
         const buch = !zeile && (STAMM_BUCH.test(wb) || /^[\w-]+\.js$/.test(wb)) ? wb : null;
         if (!zeile && !buch) throw new Error(`tausch: „${w}" ist weder ein Kern des Manifests (cores.manifest.json) noch ein Buch des Stamms`);
-        nervImpuls();
-        o = buch
-            ? await unterStimme(`tausch ${buch}`, () => rufe("/tausch", { datei: buch }))
-            : await unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }));
+        // der Reflex am Tausch (er spricht binnen REFLEX.fristMs, der Nerv feuert nach ihm, `reflexEnde`)
+        const reflex = reflexStart(buch ? [buch] : zeile.scripts);
+        reflex.was = `tausch ${buch || zeile.id}`;
+        // antwortet die Welt nicht, spricht der Reflex trotzdem, bevor der Fehler fällt (das Urteil des Buchs hängt nicht an der Welt)
+        o = await (buch ? unterStimme(`tausch ${buch}`, () => rufe("/tausch", { datei: buch }), reflex) : unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id }), reflex)).catch(async (e) => { // prettier-ignore
+            await reflex.bericht;
+            throw e;
+        });
         if (o.fehler || (o.alt && o.alt.length)) {
             console.log(JSON.stringify(o, null, 1));
             process.exit(1);

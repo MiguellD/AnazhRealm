@@ -2246,6 +2246,18 @@ function selbsttest() {
 
 function main() {
     if (SELBSTTEST) return selbsttest();
+    // DIE WIESE ALLEIN (`--nur-wiese`, ≈ 1 s statt ≈ 10 s): P-Ferne · P-Ferne-Halm · P-Halm-Band · P-Fächer an der echten Klasse — die
+    // Wände, die ein Schnitt an der Wiese der Welt kippt, ohne den Haushalt, die Orte und den Turm (dort liegen 9 der 10 s: das
+    // Gelände der Orte). Leser: der Reflex am heißen Tausch (werkbank `tausch`, die Linie stand am 4.12. an P-Ferne); der volle Lauf
+    // fährt dieselben Wände in der Vorab-Statik
+    if (process.argv.includes("--nur-wiese")) {
+        const t0 = Date.now();
+        const A = klasseVon();
+        const fehler = [...ferneWand(A).errs, ...ferneHalmWand(A).errs, ...halmBandWand(A, grasHalme()).errs, ...faecherWand(A).errs];
+        for (const e of fehler) console.log("   ❌ " + e);
+        console.log(`${fehler.length ? "⛔" : "✅"} DIE WIESE DER BAND-WAND (P-Ferne, P-Ferne-Halm, P-Halm-Band, P-Fächer) ${fehler.length ? "reißt" : "steht"} · ${((Date.now() - t0) / 1000).toFixed(1)} s`); // prettier-ignore
+        process.exit(fehler.length ? 1 : 0);
+    }
     const { haushalt } = BAND.ladeSpec();
     const errs = [];
     const h = BAND.haushaltPruefen(haushalt);
