@@ -1,0 +1,48 @@
+{
+ "leiter": "mensch.fahrzeug.form",
+ "sprosse": 3,
+ "sha": "c45b8aff1e974fb67645bfb406f308f0add6583d",
+ "gelandet": false,
+ "datum": "2026-12-04T16:20:04.424Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "856,-294",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "formel_grenze_abw_pct": null
+  },
+  "soll": [
+   {
+    "wort": "formel_grenze_abw_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "09916c2491d2",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "856,-294",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.fahrzeug.form S3: formel_grenze_abw_pct ohne Zahl (≤ 15) · am Ort 856,-294",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "bild_p95_ms": 74.99,
+  "bild_max_ms": 125.57,
+  "bilder": 1354,
+  "sekunden": 60,
+  "vram_mb": 177.4,
+  "heap_mb": 427.1,
+  "fenster": {
+   "sauber": true
+  },
+  "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+ }
+}

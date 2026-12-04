@@ -1,0 +1,50 @@
+{
+ "leiter": "erleben.sinne.feld",
+ "sprosse": 1,
+ "sha": "291f1b4291e07eb9584bebc8abba3cc66efc0de6",
+ "gelandet": false,
+ "datum": "2026-12-04T16:21:58.263Z",
+ "welt": {
+  "stehend": false,
+  "kern": true,
+  "geraet": "node",
+  "saat": "feld-s11"
+ },
+ "tafel": {
+  "masse": {
+   "polarlicht_um_magnetischen_pol_min_grad": 64.57,
+   "polarlicht_um_magnetischen_pol_max_grad": 72.45,
+   "kompass_abw_magnetpol_grad": 0
+  },
+  "soll": [
+   {
+    "wort": "polarlicht_um_magnetischen_pol_min_grad",
+    "richtung": "≥",
+    "soll": 60,
+    "einheit": "°"
+   },
+   {
+    "wort": "polarlicht_um_magnetischen_pol_max_grad",
+    "richtung": "≤",
+    "soll": 75,
+    "einheit": "°"
+   },
+   {
+    "wort": "kompass_abw_magnetpol_grad",
+    "richtung": "≤",
+    "soll": 5,
+    "einheit": "°"
+   }
+  ],
+  "richter": "dfd4df46dba8",
+  "wort": "plan/worte.json",
+  "wo": null,
+  "saat": "feld-s11",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": null,
+  "zeile": "GRÜN erleben.sinne.feld S1: polarlicht_um_magnetischen_pol_min_grad 64.57 (≥ 60) · polarlicht_um_magnetischen_pol_max_grad 72.45 (≤ 75) · kompass_abw_magnetpol_grad 0 (≤ 5) · Saat feld-s11",
+  "quelle": "Kern-Lauf des Machers (node, saatAkte): je Saat eine Akte — die Mechanik des Gesetzes, nie das Erlebnis"
+ },
+ "preis": null
+}
