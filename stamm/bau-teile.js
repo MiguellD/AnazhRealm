@@ -354,6 +354,12 @@ class AnazhRealm_bau_teile {
         // spreizen die tiefen Äste über die supportSpreadMin-Schwelle (0.35), die Heuristik allein reicht
         // nicht. Der Marker ist die definitive Wahrheit (Fahrzeuge tragen ihn nie).
         if (bp && bp._grownSpecies) return false;
+        // EIN BAU AUF SEINEM FUNDAMENT FÄHRT NIE (omen-b 4.12., der Bach ist Gras): legt das Gesetzbuch des Bauplans seinen Grund
+        // (`gesetzbuch` · `grund`, die Mühle: fachwerk `muehleSubstanz`), steht er — das Rad im Lauf ist ein Werk, kein Fahrwerk.
+        // Bis hier las die Wassermühle als Fahrzeug (Rad unten gespreizt, Antrieb): ohne Grundriss räumte ihr Bau nichts
+        // (`_grundrissVon` → null), in der Mühle von Fresnid stand die Eiche des Walds. Die Wassermühle trägt dazu den Durchlass
+        // der Brücke (bau-vorlagen `durchlass`): unter ihrem Rad fließt das Wasser, ihre Hülle stempelt keine Wasser-Zelle.
+        if (bp && bp.gesetzbuch && bp.grund) return false;
         const T = AnazhRealm.AFFORDANCE_THRESHOLDS.moveable;
         const support = this._partsBelowMidline(bp, T.midlineFactor);
         if (support.length < T.minSupportParts) return false;
