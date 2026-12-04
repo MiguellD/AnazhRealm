@@ -3513,7 +3513,7 @@ class AnazhRealm_siedlung_bewohner {
         const P = this._grussProben || [];
         const T = KC.grussTrenner(P);
         const regionen = new Set(P.map((p) => p.region)).size;
-        this._sprosse("mensch.kultur.verstaendigung", 1, [{ wort: "antworten_pct", wert: (100 * G.antwort) / G.begegnet, richtung: "≥", soll: 90, einheit: "%" }, { wort: "gruss_form_trennbar_pct", wert: T == null ? null : 100 * T, richtung: "≥", soll: 80, einheit: "%" }], String(S.plan.seed >>> 0), { begegnet: G.begegnet, antwort: G.antwort, gezeigt: P.length, regionen, region: S.plan.region || null, zuordnung: "angenommen", schrittImGruss: G.schritt && G.schritt.length ? [...G.schritt].sort((x, y) => x - y)[G.schritt.length >> 1] : null, schrittBand: "angenommen" }); // prettier-ignore
+        this._sprosse("mensch.kultur.verstaendigung", 1, [{ wort: "antworten_pct", wert: (100 * G.antwort) / G.begegnet, richtung: "≥", soll: 90, einheit: "%" }, { wort: "gruss_form_trennbar_pct", wert: T == null ? null : 100 * T, richtung: "≥", soll: 80, einheit: "%" }], String(S.plan.seed >>> 0), { begegnet: G.begegnet, antwort: G.antwort, gezeigt: P.length, regionen, region: S.plan.region || null, zuordnung: "angenommen", schrittImGruss: G.schritt && G.schritt.length ? [...G.schritt].sort((x, y) => x - y)[G.schritt.length >> 1] : null, schrittBand: "schweigt", offen: "Quelle fehlt (Kendon & Ferber 1973 ohne Tempo-Zahl)" }); // prettier-ignore
     }
     // DAS ENDE DES GRUSSES: das Merkmal seiner Spur (koerper `grussMerkmal`) geht unter der Region seiner Siedlung in die Proben
     // der Welt (die letzten `grussProben`) — der Trenner (`grussTrenner`, der nächste Schwerpunkt ohne den Gruß selbst) ordnet
