@@ -1,0 +1,3690 @@
+{
+ "fassung": "Buch-Vorschlag OMEN-C 4.12. — VORSCHLAG, kein Wort des Buchs; Wortlaut und Hash des Buchs unberührt. Der Koordinator setzt Klasse für Klasse, der Schöpfer entscheidet.",
+ "regeln": [
+  "jeder/alle/kein = 100 % bzw. 0",
+  "wie im Spiel = Wahrnehmungs-Schwelle mit Quelle",
+  "Blind/Jury bleibt Bild-Urteil (bild: true), keine Zahl ersetzt es",
+  "heute_gruen am strengsten: bucht HEUTE (zwei Geräteklassen GRÜN, Orte ≥ Mindestzahl, kein Ort ROT, kein offener Bild-Teil, keine offene Listen-Korrektur)",
+  "Geltungsraum welt|ort mit Mindest-Orten (ort: max(3, Zahl des Buchs); welt mit N Saaten im Satz: N Saaten)"
+ ],
+ "klassen": [
+  {
+   "klasse": "1 · Gesetz misst schon (Maß und Zahl im Wortlaut)",
+   "grund": "die Klasse mit den meisten Tafel-Akten: 140 von 146 (die übrigen 6 an mensch.fahrzeug.form 3 und mensch.netz.gestalt 1, Sprossen außerhalb der nächsten)",
+   "zeilen": 112,
+   "akten": 140,
+   "heute_gruen": 0,
+   "bild": 32,
+   "welt": 35,
+   "listen_korrekturen": 12,
+   "werkzeug_luecken": 9,
+   "zeilen_je": [
+    {
+     "leiter": "planet.geologie.platten",
+     "n": 3,
+     "hash": "e74b44a01ef0",
+     "buch_wort": "Horizont-Senkung im Bild = acos(R/(R+h)) ±0,1° bei 1, 10, 100 km; Blindpaar Orbitbild gegen Relief-Globus",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "horizont_senkung_bild_abw_grad",
+       "zahl": 0.1,
+       "richtung": "≤",
+       "einheit": "°",
+       "aus": "±0,1°"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": true,
+     "bild_teil": [
+      "Blindpaar Orbitbild gegen Relief-Globus"
+     ],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Horizont-Senkung ist Geometrie des Planeten (R, h)",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.geologie.vulkan",
+     "n": 1,
+     "hash": "625011d6231a",
+     "buch_wort": "Kruste bildet sich und die Glut verlischt im Bild nach der Abkühlkurve gemessener Laven ±30 %; Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "bild_abkuehlkurve_gemessener_laven_abw_pct",
+       "zahl": 30,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±30 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Kruste und Glut je Ausbruch: jeder Vulkan kühlt für sich",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.geologie.gebirge",
+     "n": 1,
+     "hash": "ae5a35277829",
+     "buch_wort": "Blindpaar Felswand gegen Foto (2AFC ≤ 85 %); in Kollisionszonen ≥ 80 % der Wände verformt, im alten Kraton ≤ 20 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "kollisionszonen_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 80 %"
+      },
+      {
+       "mass": "alten_kraton_pct",
+       "zahl": 20,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "≤ 20 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Blindpaar Felswand gegen Foto (2AFC ≤ 85 %)"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Wände je Kollisionszone und Kraton: der Anteil je Zone",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.geologie.lagerstaette",
+     "n": 1,
+     "hash": "54db87f8b66a",
+     "buch_wort": "Jury trennt drei Genesen ≥ 80 %; Genese passt zur Geschichte des Orts ≥ 85 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "genese_passt_geschichte_orts_pct",
+       "zahl": 85,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 85 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Jury trennt drei Genesen ≥ 80 %"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "„passt zur Geschichte des Orts“ — je Ort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.geologie.einschlag",
+     "n": 1,
+     "hash": "a5a362408d91",
+     "buch_wort": "einfache Krater Tiefe/Durchmesser 1:5 ±20 %; Profil gegen reale Krater ≤ 15 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "einfache_krater_tiefe_durchmesser_abw_pct",
+       "zahl": 20,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±20 %"
+      },
+      {
+       "mass": "profil_reale_krater_pct",
+       "zahl": 15,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "≤ 15 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "wie stamm/feld-leben.js (Koordinator 4.12. angenommen): das Krater-Gesetz der Welt; der schlechteste Krater zählt im Maß",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.relief.grossform",
+     "n": 2,
+     "hash": "b2c36bafc36a",
+     "buch_wort": "≥ 80 % der Saaten tragen beide Kennzahlen im sichtbaren Netz",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "saaten_tragen_kennzahlen_sichtbaren_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 80 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "„≥ 80 % der Saaten“ ohne Zahl: mindestens 3 Saaten, 80 % von 3 heißt alle 3. Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 3,
+     "mindest_grund": "3 Saaten (Welten) aus dem Wortlaut",
+     "raum_grund": "Anteil der Saaten: Welten, nicht Orte",
+     "werkzeug_luecke": "tafel-buch zählt eine Welt-Zeile heute an EINEM Ort (Mindestzahl 1) — der Satz verlangt 3 Saaten: die Akte muss ihre Saat tragen und tafel-buch 3 verschiedene Saaten zählen, sonst bucht die Zeile milder als ihr Wort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.relief.boden",
+     "n": 1,
+     "hash": "43651cbe9105",
+     "buch_wort": "Blindpaar Ego-Bild gegen Foto gleichen Hangs und Klimas (2AFC ≤ 85 %); an 30 Zufallsposen liegt Schutt am Steilen und Moos im Feuchten wie im Foto-Korpus (Anteile ±20 %)",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "anteile_abw_pct",
+       "zahl": 20,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±20 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Blindpaar Ego-Bild gegen Foto gleichen Hangs und Klimas (2AFC ≤ 85 %)"
+     ],
+     "raum": "ort",
+     "orte_mindest": 30,
+     "mindest_grund": "max(3, Zahl des Buchs 3, Stichprobe 30)",
+     "raum_grund": "Schutt und Moos je Hang",
+     "raum_notiz": "30 Zufallsposen = 30 Hänge",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.relief.wandel",
+     "n": 1,
+     "hash": "8064d4dc482b",
+     "buch_wort": "Volumen-Bilanz Abtrag = Ablagerung ±10 %, sichtbar in ≤ 10 min Spielzeit",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "volumen_bilanz_abtrag_abw_pct",
+       "zahl": 10,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±10 %"
+      },
+      {
+       "mass": "sichtbar_min",
+       "zahl": 10,
+       "richtung": "≤",
+       "einheit": "min",
+       "aus": "≤ 10 min"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Abtrag und Ablagerung je Einzugsgebiet",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.wasser.seegang",
+     "n": 1,
+     "hash": "c96ebc1e0026",
+     "buch_wort": "spiegelTreue ≥ 0,6 an 12 Posen (Uhr × Wetter) in Ausgabe-Größe",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "spiegeltreue",
+       "zahl": 0.6,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,6"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Spiegel je Gewässer",
+     "stichprobe": "12 Posen (Uhr × Wetter) je Gewässer",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.wasser.gezeiten",
+     "n": 2,
+     "hash": "dc0161634291",
+     "buch_wort": "Pegel über 30 Tage: Spring-Nipp-Takt 14,8 d ±2 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "spring_nipp_takt_abw_pct",
+       "zahl": 2,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±2 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Spring-Nipp-Takt folgt Mond und Sonne der Welt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.wasser.stroemung",
+     "n": 2,
+     "hash": "dd07096fbe18",
+     "buch_wort": "optischer Fluss zweier Bilder 0,5 s auseinander: längs/quer ≥ 1,5, Richtung ±20° an 12 Posen",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "laengs_quer",
+       "zahl": 1.5,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 1,5"
+      },
+      {
+       "mass": "richtung_abw_grad",
+       "zahl": 20,
+       "richtung": "≤",
+       "einheit": "°",
+       "aus": "±20°"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 12,
+     "mindest_grund": "max(3, Zahl des Buchs 3, Stichprobe 12)",
+     "raum_grund": "Fluss je Lauf",
+     "raum_notiz": "12 Posen = 12 Stellen am Wasser",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.wasser.eis",
+     "n": 3,
+     "hash": "de788921438f",
+     "buch_wort": "Verhältnis Winter/Sommer gegen Arktis ±30 %; Blindpaar Scholle (2AFC ≤ 75 %)",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "verhaeltnis_winter_sommer_arktis_abw_pct",
+       "zahl": 30,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±30 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": true,
+     "bild_teil": [
+      "Blindpaar Scholle (2AFC ≤ 75 %)"
+     ],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Verhältnis Winter/Sommer der Eisfläche gegen die Arktis: ein Wert je Welt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.wasser.tiefsee",
+     "n": 2,
+     "hash": "744720342a4f",
+     "buch_wort": "Blindtest 50 Posen gegen Taucherfotos ≥ 60 %; Rippel-Abstand gegen Wellen-Orbital ±30 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "rippel_abstand_wellen_orbital_abw_pct",
+       "zahl": 30,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±30 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Blindtest 50 Posen gegen Taucherfotos ≥ 60 %"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Rippel je Meeresboden",
+     "stichprobe": "50 Posen im Blindtest",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.wetter.wolken",
+     "n": 1,
+     "hash": "7ee83c447d17",
+     "buch_wort": "Zeitraffer der Schicht gegen Zeitraffer-Film realer Schichtwolken (2AFC ≤ 85 %); Zuggeschwindigkeit der Schatten am Boden im Band realer Wolkenzüge (2–20 m/s) und gleich der Wolke darüber (Versatz ≤ 5 %)",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "versatz_pct",
+       "zahl": 5,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "≤ 5 %"
+      },
+      {
+       "mass": "boden_band_realer_wolkenzuege_min_mps",
+       "zahl": 2,
+       "richtung": "≥",
+       "einheit": "Erd-m/s",
+       "aus": "2–20"
+      },
+      {
+       "mass": "boden_band_realer_wolkenzuege_max_mps",
+       "zahl": 20,
+       "richtung": "≤",
+       "einheit": "Erd-m/s",
+       "aus": "2–20"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Zeitraffer der Schicht gegen Zeitraffer-Film realer Schichtwolken (2AFC ≤ 85 %)"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Zug der Wolken folgt dem Wind am Ort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.wetter.klimazonen",
+     "n": 2,
+     "hash": "1e96fbfe21db",
+     "buch_wort": "Baum- und Schneegrenze im Bild auf Erd-Höhe ihrer Breite ±20 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "erd_hoehe_ihrer_breite_abw_pct",
+       "zahl": 20,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±20 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Baum- und Schneegrenze je Breite und Gebirge",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.wetter.extreme",
+     "n": 4,
+     "hash": "5d158da9e8db",
+     "buch_wort": "Index ↔ Regen 5 000 km entfernt |r| ≥ 0,3 über 100 Saaten",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "index_regen_entfernt_r",
+       "zahl": 0.3,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,3"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 100,
+     "mindest_grund": "100 Saaten (Welten) aus dem Wortlaut",
+     "raum_grund": "Fernwirkung des Index: Welt-Statistik (stamm/vegetation-streu.js welt)",
+     "werkzeug_luecke": "tafel-buch zählt eine Welt-Zeile heute an EINEM Ort (Mindestzahl 1) — der Satz verlangt 100 Saaten: die Akte muss ihre Saat tragen und tafel-buch 100 verschiedene Saaten zählen, sonst bucht die Zeile milder als ihr Wort",
+     "heute_gruen": false,
+     "heute": {
+      "akten": 18,
+      "gruen": 18,
+      "rot": 0,
+      "geraete": [
+       "gtx",
+       "radeon"
+      ],
+      "orte": 3
+     }
+    },
+    {
+     "leiter": "planet.wetter.vorhersage",
+     "n": 2,
+     "hash": "f844c92c37c7",
+     "buch_wort": "Bildmodell, das NUR den Himmel sieht: Regen in 12 h mit Skill ≥ 0,3 über Persistenz",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "regen_skill",
+       "zahl": 0.3,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,3"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Regen in 12 h am Ort des Himmels",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.zeit.klimageschichte",
+     "n": 1,
+     "hash": "4ee48c8217fb",
+     "buch_wort": "+100 a bei +2 °C: Schneegrenze +300 m ±30 %; Küste wandert um Δh/Strandneigung ±25 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "schneegrenze_abw_pct",
+       "zahl": 30,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±30 %"
+      },
+      {
+       "mass": "um_delta_h_strandneigung_abw_pct",
+       "zahl": 25,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±25 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "wie stamm/feld-leben.js: Schneegrenze und Küste der ganzen Welt bei +2 °C",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.erde.gestalt",
+     "n": 1,
+     "hash": "aa99d5434bea",
+     "buch_wort": "Küstenlinie gegen das Höhenmodell: mittlerer Lagefehler ≤ 5 km; Ortskundige wählen die Region aus 10 Kandidaten an 3 Ego-Bildern ≥ 70 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "mittlerer_lagefehler_km",
+       "zahl": 5,
+       "richtung": "≤",
+       "einheit": "Erd-km",
+       "aus": "≤ 5 km"
+      },
+      {
+       "mass": "region_kandidaten_ego_bildern_pct",
+       "zahl": 70,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 70 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": true,
+     "bild_teil": [
+      "Ortskundige wählen die Region aus 10 Kandidaten an 3 Ego-Bildern ≥ 70 %"
+     ],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "die Küstenlinie der Erde gegen das Höhenmodell: eine Welt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.kosmos.himmelsmechanik",
+     "n": 1,
+     "hash": "fcf05f092a95",
+     "buch_wort": "Sprung ≤ 0,1 EV je Uhrschritt über die ganze Bahn, Ego und Third, beide Geräte",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "sprung_ev",
+       "zahl": 0.1,
+       "richtung": "≤",
+       "einheit": "EV",
+       "aus": "≤ 0,1 EV"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "die Bahn der Welt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.kosmos.ereignisse",
+     "n": 1,
+     "hash": "acdb416b39d1",
+     "buch_wort": "5–10 je Stunde am dunklen Himmel; Spurlängen gegen Meteor-Kamera-Netze ±30 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "stunde_dunklen_himmel_min",
+       "zahl": 5,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "5–10"
+      },
+      {
+       "mass": "stunde_dunklen_himmel_max",
+       "zahl": 10,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "5–10"
+      },
+      {
+       "mass": "spurlaengen_meteor_kamera_netze_abw_pct",
+       "zahl": 30,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±30 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Meteore am Himmel der Welt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.kosmos.eigengesetz",
+     "n": 1,
+     "hash": "f8b5e3f04f1c",
+     "buch_wort": "20 Versuche des Spielers (Fall, Wurf, Pendel): Messwerte aus dem Bild folgen dem Gesetz der Welt ±5 % und weichen vom Erd-Gesetz ab",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "bild_folgen_gesetz_welt_abw_pct",
+       "zahl": 5,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±5 %"
+      },
+      {
+       "mass": "bild_erd_gesetz_abw_pct",
+       "zahl": 5,
+       "richtung": ">",
+       "einheit": "%",
+       "aus": "weichen vom Erd-Gesetz ab",
+       "notiz": "dieselbe Toleranz: das Erd-Gesetz liegt AUSSERHALB ±5 %, sonst ist die Abweichung nicht messbar"
+      }
+     ],
+     "liste_korrektur": "Die Wortliste kennt „weichen vom Erd-Gesetz ab“ nicht. Streng gelesen mit der Toleranz desselben Satzes: der Wert des Erd-Gesetzes liegt außerhalb ±5 % der Messung (je Versuch, 20 von 20).",
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "das Gesetz der Welt (Fall, Wurf, Pendel)",
+     "stichprobe": "20 Versuche",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.kosmos.galaxien",
+     "n": 1,
+     "hash": "11b748008628",
+     "buch_wort": "am Ziel steht die Heimatgalaxie am Himmel in der richtigen Richtung und Größe ±5 %; Bildpaar Anflug gegen Teleskop-Aufnahme (2AFC ≤ 80 %)",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "himmel_richtigen_richtung_groesse_abw_pct",
+       "zahl": 5,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±5 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": true,
+     "bild_teil": [
+      "Bildpaar Anflug gegen Teleskop-Aufnahme (2AFC ≤ 80 %)"
+     ],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "die Heimatgalaxie am Himmel",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "leben.pflanzen.biome",
+     "n": 4,
+     "hash": "e16ed12b95ae",
+     "buch_wort": "1 000 Punkte: Biom passt zum lokalen Klima ≥ 90 %; Orbitbild ↔ Satellitenmosaik ≥ 0,7",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "biom_passt_lokalen_klima_pct",
+       "zahl": 90,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 90 %"
+      },
+      {
+       "mass": "orbitbild_satellitenmosaik",
+       "zahl": 0.7,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,7"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Biom ↔ Klima über die Welt",
+     "stichprobe": "1 000 Punkte im Maß",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "leben.tiere.arten",
+     "n": 1,
+     "hash": "bfa3cf1b2bd4",
+     "buch_wort": "Spielgang 1 h an 3 Biomen: ≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px)",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "arten_bild",
+       "zahl": 5,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 5"
+      },
+      {
+       "mass": "klassen_maske_px",
+       "zahl": 200,
+       "richtung": "≥",
+       "einheit": "px",
+       "aus": "≥ 200 px"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3, Stichprobe 3)",
+     "raum_grund": "Arten je Biom",
+     "raum_notiz": "3 Biome",
+     "heute_gruen": false,
+     "heute": {
+      "akten": 1,
+      "gruen": 0,
+      "rot": 1,
+      "geraete": [],
+      "orte": 0
+     }
+    },
+    {
+     "leiter": "leben.tiere.lebenszyklus",
+     "n": 2,
+     "hash": "8e7e27c6293d",
+     "buch_wort": "Bildpaar Kitz/Hirsch Panel ≥ 0,7; Jungtiere ≥ 10 % einer Herde im Frühsommer",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "jungtiere_pct",
+       "zahl": 10,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 10 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Bildpaar Kitz/Hirsch Panel ≥ 0,7"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Jungtiere je Herde",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "leben.wasser.lebensraeume",
+     "n": 2,
+     "hash": "05daad3827f9",
+     "buch_wort": "Klassifikator erkennt den Lebensraum ≥ 80 %; Ufer-Stichprobe ≥ 90 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "lebensraum_klassifikator_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "Klassifikator erkennt den Lebensraum ≥ 80 %"
+      },
+      {
+       "mass": "ufer_stichprobe_pct",
+       "zahl": 90,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 90 %"
+      }
+     ],
+     "liste_korrektur": "Die Wortliste kennt den Klassifikator-Satz nicht (≥ 80 %) — ein Satz des Buchs ohne Wort. Ein Klassifikator ist eine Maschine, kein Prüfer: Zahl, kein Bild-Urteil.",
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Lebensraum je Gewässer und Ufer",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "leben.wasser.rhythmen",
+     "n": 4,
+     "hash": "44f9a763542a",
+     "buch_wort": "Korallendeckung über die Zeit gegen Feld-Zeitreihen ±50 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "ueber_zeit_feld_zeitreihen_abw_pct",
+       "zahl": 50,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±50 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Korallendeckung je Riff",
+     "heute_gruen": false,
+     "heute": {
+      "akten": 24,
+      "gruen": 24,
+      "rot": 0,
+      "geraete": [
+       "gtx",
+       "radeon"
+      ],
+      "orte": 2
+     }
+    },
+    {
+     "leiter": "leben.oeko.partner",
+     "n": 1,
+     "hash": "970f70b32317",
+     "buch_wort": "r(Bestäuber, Blüten) ≥ 0,5 aus dem Bild",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "r_bestaeuber_blueten",
+       "zahl": 0.5,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,5"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Bestäuber ↔ Blüten je Bestand",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "leben.evolution.bauplan",
+     "n": 1,
+     "hash": "98827d9da242",
+     "buch_wort": "1 000 Zufalls-Genome: Bewegungs-Anteil ≥ 95 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "bewegungs_anteil_pct",
+       "zahl": 95,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 95 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Zufalls-Genome: Gesetz des Bauplans",
+     "stichprobe": "1 000 Genome",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.leib.ausdruck",
+     "n": 2,
+     "hash": "2e698d373112",
+     "buch_wort": "Lichtpunkt-Gang: Alter ± 15 J; „verletzt/beladen“ ≥ 80 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "alter_abw_j",
+       "zahl": 15,
+       "richtung": "≤",
+       "einheit": "J",
+       "aus": "± 15 J"
+      },
+      {
+       "mass": "verletzt_beladen_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 80 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Gang je Bewohner einer Siedlung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.leib.spur",
+     "n": 1,
+     "hash": "dabcffcc9756",
+     "buch_wort": "Prüfer-Altersschätzung, Fehler ≤ 15 J",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "fehler_j",
+       "zahl": 15,
+       "richtung": "≤",
+       "einheit": "J",
+       "aus": "≤ 15 J"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Prüfer-Altersschätzung, Fehler ≤ 15 J"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Altersspur je Bewohner einer Siedlung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.sport.regeln",
+     "n": 2,
+     "hash": "24ad5371b36b",
+     "buch_wort": "20 Partien: richtige Pfiffe ≥ 90 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "richtige_pfiffe_pct",
+       "zahl": 90,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 90 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Partien je Spielstätte",
+     "stichprobe": "20 Partien",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.sport.koerper",
+     "n": 2,
+     "hash": "eb601dcdd84e",
+     "buch_wort": "Fuß-Gleiten ≤ 2 cm",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "fuss_gleiten_cm",
+       "zahl": 2,
+       "richtung": "≤",
+       "einheit": "Erd-cm",
+       "aus": "≤ 2 cm"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Fuß-Gleiten je Spielstätte",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.sport.mannschaft",
+     "n": 2,
+     "hash": "3dc1abb47cbc",
+     "buch_wort": "Passquote und Ballbesitzkette gegen Amateur-Statistik ± 20 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "passquote_ballbesitzkette_amateur_statistik_abw_pct",
+       "zahl": 20,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "± 20 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Pass und Ballbesitz je Spielstätte",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.sport.arena",
+     "n": 2,
+     "hash": "9ed714181ee3",
+     "buch_wort": "Lautstärke-Spitze ≤ 0,5 s nach dem Tor",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "lautstaerke_spitze_s",
+       "zahl": 0.5,
+       "richtung": "≤",
+       "einheit": "s",
+       "aus": "≤ 0,5 s"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Lautstärke je Arena",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.sport.geistspiel",
+     "n": 2,
+     "hash": "c4d60e28b721",
+     "buch_wort": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "elo_min",
+       "zahl": 800,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "800–2 000"
+      },
+      {
+       "mass": "elo_max",
+       "zahl": 2000,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "800–2 000"
+      },
+      {
+       "mass": "rang_uebung_rho",
+       "zahl": 0.6,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,6"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Elo je Ort des Spiels",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.geist.tag",
+     "n": 2,
+     "hash": "1280b0e21930",
+     "buch_wort": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "akte_stunde_atus_profil_pct",
+       "zahl": 20,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "≤ 20 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "der Tag der Bewohner je Siedlung",
+     "heute_gruen": false,
+     "heute": {
+      "akten": 7,
+      "gruen": 7,
+      "rot": 0,
+      "geraete": [
+       "gtx"
+      ],
+      "orte": 1
+     }
+    },
+    {
+     "leiter": "mensch.geist.generationen",
+     "n": 2,
+     "hash": "03e3238d8bb5",
+     "buch_wort": "Prüfer ordnet Kinder den Eltern ≥ 0,7; Gang je Altersgruppe ≤ 15 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "gang_altersgruppe_pct",
+       "zahl": 15,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "≤ 15 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Prüfer ordnet Kinder den Eltern ≥ 0,7"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Familien je Siedlung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.menge.bevoelkerung",
+     "n": 2,
+     "hash": "861e7c12a12c",
+     "buch_wort": "20 Stichproben-Personen ± 2 m angetroffen",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "stichproben_personen_abw_m",
+       "zahl": 2,
+       "richtung": "≤",
+       "einheit": "Erd-m",
+       "aus": "± 2 m"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Stichproben-Personen je Siedlung",
+     "stichprobe": "20 Personen",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.menge.dichte",
+     "n": 3,
+     "hash": "349aa96cf422",
+     "buch_wort": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "v_rho_abw_pct",
+       "zahl": 15,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "± 15 %"
+      },
+      {
+       "mass": "v_rho_weidmann_kurve_min",
+       "zahl": 0.5,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "0,5–4"
+      },
+      {
+       "mass": "v_rho_weidmann_kurve_max",
+       "zahl": 4,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "0,5–4"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "v(ρ) je Platz und Gasse",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.menge.rhythmus",
+     "n": 3,
+     "hash": "755b3cb8b9f6",
+     "buch_wort": "Pendeldistanz gegen Zensus KS ≤ 0,15 in ≥ 0,8 von 20 Saaten",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "pendeldistanz_zensus_ks",
+       "zahl": 0.15,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "KS ≤ 0,15"
+      },
+      {
+       "mass": "saaten_ks_gehalten_anteil",
+       "zahl": 0.8,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "in ≥ 0,8 von 20 Saaten"
+      }
+     ],
+     "liste_korrektur": "Nur Namen: `saaten ≥ 0.8` ist der Anteil der 20 Saaten, deren KS hält.",
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "„in ≥ 0,8 von 20 Saaten“: 20 Welten, 16 davon im Band. Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 20,
+     "mindest_grund": "20 Saaten (Welten) aus dem Wortlaut",
+     "raum_grund": "Pendeldistanz über Saaten",
+     "werkzeug_luecke": "tafel-buch zählt eine Welt-Zeile heute an EINEM Ort (Mindestzahl 1) — der Satz verlangt 20 Saaten: die Akte muss ihre Saat tragen und tafel-buch 20 verschiedene Saaten zählen, sonst bucht die Zeile milder als ihr Wort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.menge.seuche",
+     "n": 3,
+     "hash": "4c614d06ed9d",
+     "buch_wort": "Markt geschlossen ⇒ Spitze ≥ 30 % niedriger",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "markt_geschlossen_spitze_pct",
+       "zahl": 30,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 30 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Spitze je Markt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.menge.kollektiv",
+     "n": 4,
+     "hash": "d00b3744420e",
+     "buch_wort": "20 Zufallsgefahren: Räumungszeit ± 25 %, Stau an Engstellen ≥ 0,8",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "raeumungszeit_abw_pct",
+       "zahl": 25,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "± 25 %"
+      },
+      {
+       "mass": "stau_engstellen",
+       "zahl": 0.8,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,8"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Räumung je Engstelle und Ort",
+     "stichprobe": "20 Zufallsgefahren",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.stadt.groesse",
+     "n": 2,
+     "hash": "8381a88defdd",
+     "buch_wort": "im Blick gezählt ≥ 100; 2AFC Straßen- und Luftbild ≤ 85 %; Gassenbreiten und Parzellen im Band realer Marktstädte ±30 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "blick_gezaehlt",
+       "zahl": 100,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 100"
+      },
+      {
+       "mass": "gassenbreiten_band_realer_marktstaedte_abw_pct",
+       "zahl": 30,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "Gassenbreiten … ±30 %"
+      },
+      {
+       "mass": "parzellen_band_realer_marktstaedte_abw_pct",
+       "zahl": 30,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "Parzellen … ±30 %"
+      }
+     ],
+     "liste_korrektur": "Die Wortliste kennt die Gassenbreiten nicht — nur die Parzellen. Beide stehen im Satz, beide halten.",
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "2AFC Straßen- und Luftbild ≤ 85 %"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "je Stadt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.stadt.breite",
+     "n": 1,
+     "hash": "e32d8afa6227",
+     "buch_wort": "Region einer Stadt aus 6 erkannt ≥ 50 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "region_stadt_erkannt_pct",
+       "zahl": 50,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 50 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Region einer Stadt aus 6 erkannt ≥ 50 %"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Region je Stadt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.stadt.siedlungsnetz",
+     "n": 2,
+     "hash": "d0cf36dc9a22",
+     "buch_wort": "Nachtbild aus 100 km gegen Satellitenbild eines Landes: Verwechslung ≥ 30 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "verwechslung_pct",
+       "zahl": 30,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 30 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": true,
+     "bild_teil": [
+      "Nachtbild aus 100 km gegen Satellitenbild eines Landes: Verwechslung ≥ 30 %"
+     ],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Nachtbild eines Landes aus 100 km: das Netz der Welt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.netz.gestalt",
+     "n": 2,
+     "hash": "fe970945c594",
+     "buch_wort": "3 von 4 Kennzahlen im OSM-Band ± 20 % in ≥ 80 % von 32 Saaten",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "kennzahlen_osm_band_abw_pct",
+       "zahl": 20,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "± 20 %"
+      },
+      {
+       "mass": "saaten_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 80 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 32,
+     "mindest_grund": "32 Saaten (Welten) aus dem Wortlaut",
+     "raum_grund": "Kennzahlen über Saaten",
+     "werkzeug_luecke": "tafel-buch zählt eine Welt-Zeile heute an EINEM Ort (Mindestzahl 1) — der Satz verlangt 32 Saaten: die Akte muss ihre Saat tragen und tafel-buch 32 verschiedene Saaten zählen, sonst bucht die Zeile milder als ihr Wort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.fahrzeug.medium",
+     "n": 3,
+     "hash": "90aa8c4638db",
+     "buch_wort": "Wende 80–100°, Höhe gegen den Wind > 0; Rollperiode ± 15 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "wende_min_grad",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "°",
+       "aus": "80–100"
+      },
+      {
+       "mass": "wende_max_grad",
+       "zahl": 100,
+       "richtung": "≤",
+       "einheit": "°",
+       "aus": "80–100"
+      },
+      {
+       "mass": "hoehe_wind",
+       "zahl": 0,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "> 0"
+      },
+      {
+       "mass": "rollperiode_abw_pct",
+       "zahl": 15,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "± 15 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Wende und Rollen je Wasser (koerper-frei: ein Floß an ≥ 3 Wassern)",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.fahrzeug.gestalt",
+     "n": 1,
+     "hash": "64c1339e6342",
+     "buch_wort": "≥ 90 % erkannt",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "erkannt_pct",
+       "zahl": 90,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 90 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "≥ 90 % erkannt"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Fahrzeuge je Ort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.fahrzeug.lenker",
+     "n": 1,
+     "hash": "6e225a63b456",
+     "buch_wort": "1 h: 0 Kollisionen bei Durchsatz und Reisetempo im Band realer Straßen (Zeitlücke 1–3 s, Reisetempo ≥ 80 % des erlaubten), 0 Stillstände ohne Anlass",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "zeitluecke_reisetempo_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 80 %"
+      },
+      {
+       "mass": "zeitluecke_min_s",
+       "zahl": 1,
+       "richtung": "≥",
+       "einheit": "s",
+       "aus": "1–3"
+      },
+      {
+       "mass": "zeitluecke_max_s",
+       "zahl": 3,
+       "richtung": "≤",
+       "einheit": "s",
+       "aus": "1–3"
+      },
+      {
+       "mass": "kollisionen",
+       "zahl": 0,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "0 Kollisionen"
+      },
+      {
+       "mass": "stillstaende",
+       "zahl": 0,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "0 Stillstände"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Verkehr je Stadt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.fahrzeug.maschine",
+     "n": 2,
+     "hash": "a2912555b6d9",
+     "buch_wort": "≥ 90 % arbeiten nur bei Quelle (Mühle steht bei Flaute)",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "arbeiten_quelle_pct",
+       "zahl": 90,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 90 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Mühlen je Ort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.nahrung.flur",
+     "n": 2,
+     "hash": "22460bfe14d8",
+     "buch_wort": "Feldgrößen-Verteilung gegen reale Flur KS ≤ 0,25, Blindurteil ≤ 65 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "verteilung_reale_flur_ks",
+       "zahl": 0.25,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "≤ 0,25"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Feldgrößen-Verteilung gegen reale Flur KS ≤ 0,25, Blindurteil ≤ 65 %"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Feldgrößen je Flur",
+     "heute_gruen": false,
+     "heute": {
+      "akten": 9,
+      "gruen": 8,
+      "rot": 1,
+      "geraete": [
+       "gtx",
+       "radeon"
+      ],
+      "orte": 2
+     }
+    },
+    {
+     "leiter": "mensch.nahrung.frucht",
+     "n": 1,
+     "hash": "150eff9af6f3",
+     "buch_wort": "Reihen im Bildspektrum ≥ 3σ; Blindurteil ≤ 65 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "reihen_bildspektrum",
+       "zahl": 3,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 3"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Blindurteil ≤ 65 %"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Reihen je Feld",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.nahrung.erdbau",
+     "n": 3,
+     "hash": "c64248d60c6f",
+     "buch_wort": "Blindurteil ≤ 65 %; Terrassen über Schwelle ≥ 80 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "terrassen_ueber_schwelle_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 80 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Blindurteil ≤ 65 %"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Terrassen je Hang",
+     "heute_gruen": false,
+     "heute": {
+      "akten": 23,
+      "gruen": 4,
+      "rot": 19,
+      "geraete": [
+       "radeon"
+      ],
+      "orte": 4
+     }
+    },
+    {
+     "leiter": "mensch.nahrung.hand",
+     "n": 3,
+     "hash": "0e10d3f05a46",
+     "buch_wort": "Erntetag gegen Foto ≤ 65 %; Fläche je Stunde ± 30 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "flaeche_stunde_abw_pct",
+       "zahl": 30,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "± 30 %"
+      }
+     ],
+     "liste_korrektur": "„Erntetag gegen Foto ≤ 65 %“ ist eine Trefferquote von Prüfern (2AFC-Form): Bild-Urteil, keine Zahl der Welt — die Welt trägt dort heute `wert: null` (stamm/siedlung-bewohner.js).",
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Erntetag gegen Foto ≤ 65 %"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Ernte je Flur",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.wirtschaft.stoffstrom",
+     "n": 2,
+     "hash": "7dbe0accbe06",
+     "buch_wort": "7 Tage: hinein = hinaus ± 10 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "hinein_abw_pct",
+       "zahl": 10,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "± 10 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Stoffstrom je Siedlung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.wirtschaft.beruf",
+     "n": 2,
+     "hash": "378c6c831e40",
+     "buch_wort": "Beruf aus 1 Bild benannt ≥ 80 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "beruf_bild_benannt_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 80 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Beruf aus 1 Bild benannt ≥ 80 %"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Berufe je Siedlung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.wirtschaft.handel",
+     "n": 2,
+     "hash": "215fa788e0fc",
+     "buch_wort": "Route ≤ 10 % teurer als die billigste (ORBIS-Maß)",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "route_pct",
+       "zahl": 10,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "≤ 10 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Route über das Netz der Welt (ORBIS-Maß)",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.wirtschaft.technik",
+     "n": 2,
+     "hash": "b25588732caa",
+     "buch_wort": "50 Saaten: ≥ 5 plausible Pfadfolgen; Erfindungsjahre streuen ≥ 10 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "plausible_pfadfolgen",
+       "zahl": 5,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 5"
+      },
+      {
+       "mass": "erfindungsjahre_streuen_pct",
+       "zahl": 10,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 10 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 50,
+     "mindest_grund": "50 Saaten (Welten) aus dem Wortlaut",
+     "raum_grund": "Pfadfolgen über Saaten",
+     "werkzeug_luecke": "tafel-buch zählt eine Welt-Zeile heute an EINEM Ort (Mindestzahl 1) — der Satz verlangt 50 Saaten: die Akte muss ihre Saat tragen und tafel-buch 50 verschiedene Saaten zählen, sonst bucht die Zeile milder als ihr Wort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.wirtschaft.energie",
+     "n": 3,
+     "hash": "32569b071757",
+     "buch_wort": "Strom je Arbeitendem ≥ 10× über den Übergang",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "strom_arbeitendem_x",
+       "zahl": 10,
+       "richtung": "≥",
+       "einheit": "×",
+       "aus": "≥ 10×"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Strom je Arbeitendem je Siedlung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.macht.grenze",
+     "n": 2,
+     "hash": "1c3d03560522",
+     "buch_wort": "Fluss/Kamm verlegt → Grenze folgt ≥ 70 % von 32 Saaten; ≥ 1 Grenzzeichen",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "kamm_verlegt_grenze_folgt_pct",
+       "zahl": 70,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 70 %"
+      },
+      {
+       "mass": "grenzzeichen",
+       "zahl": 1,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 1"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 32,
+     "mindest_grund": "32 Saaten (Welten) aus dem Wortlaut",
+     "raum_grund": "Grenze folgt über Saaten",
+     "werkzeug_luecke": "tafel-buch zählt eine Welt-Zeile heute an EINEM Ort (Mindestzahl 1) — der Satz verlangt 32 Saaten: die Akte muss ihre Saat tragen und tafel-buch 32 verschiedene Saaten zählen, sonst bucht die Zeile milder als ihr Wort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.macht.wehrbau",
+     "n": 4,
+     "hash": "90a0384e0d51",
+     "buch_wort": "Hügel/Furt entfernt → Festung wandert ≥ 80 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "furt_entfernt_festung_wandert_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 80 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Festung je Hügel und Furt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.macht.recht",
+     "n": 1,
+     "hash": "afd3a6f1f4f1",
+     "buch_wort": "Regelbruch in Sicht → Antwort ≥ 0,8 von 20",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "regelbruch_sicht_antwort",
+       "zahl": 0.8,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,8"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Antwort je Siedlung",
+     "stichprobe": "20 Regelbrüche",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.kultur.sprache",
+     "n": 5,
+     "hash": "aadce460f275",
+     "buch_wort": "Linguisten-Blindtest: Tonaufnahme der erzeugten Sprache gegen eine reale, den Hörern unbekannte Sprache, 2AFC ≤ 60 %; Satz ↔ Handlung ≥ 80 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "satz_handlung_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 80 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Linguisten-Blindtest: Tonaufnahme der erzeugten Sprache gegen eine reale, den Hörern unbekannte Sprache, 2AFC ≤ 60 %"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Satz ↔ Handlung je Siedlung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.kultur.schrift",
+     "n": 2,
+     "hash": "f3edfc7dcb95",
+     "buch_wort": "OCR liest ≥ 80 % zu den Akten zurück",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "ocr_liest_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 80 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Akten je Siedlung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.kultur.glaube",
+     "n": 1,
+     "hash": "46d881101c6a",
+     "buch_wort": "≥ 30 % der Gläubigen im Kultbau; Festtag ≥ 3× Werktag",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "glaeubigen_kultbau_pct",
+       "zahl": 30,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 30 %"
+      },
+      {
+       "mass": "festtag_x",
+       "zahl": 3,
+       "richtung": "≥",
+       "einheit": "×",
+       "aus": "≥ 3×"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Gläubige je Kultbau",
+     "heute_gruen": false,
+     "heute": {
+      "akten": 12,
+      "gruen": 12,
+      "rot": 0,
+      "geraete": [
+       "gtx"
+      ],
+      "orte": 1
+     }
+    },
+    {
+     "leiter": "mensch.kultur.diffusion",
+     "n": 1,
+     "hash": "78789ec20fa3",
+     "buch_wort": "Grenzstreifen ≥ 30 % gemischt, abseits ≤ 5 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "grenzstreifen_pct",
+       "zahl": 30,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 30 %"
+      },
+      {
+       "mass": "abseits_pct",
+       "zahl": 5,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "≤ 5 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Grenzstreifen je Kulturgrenze",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.kultur.wissen",
+     "n": 2,
+     "hash": "e7b9d3a5db16",
+     "buch_wort": "Schüler eines Meisters ≥ 1 SD über dem Mittel",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "schueler_meisters",
+       "zahl": 1,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 1"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Schüler je Meister je Siedlung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.kultur.verstaendigung",
+     "n": 1,
+     "hash": "670ae5e4eb56",
+     "buch_wort": "≥ 90 % antworten; Gruß-Form trennbar ≥ 80 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "antworten_pct",
+       "zahl": 90,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 90 %"
+      },
+      {
+       "mass": "gruss_form_trennbar_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 80 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Begegnungen je Siedlung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.zeit.palimpsest",
+     "n": 2,
+     "hash": "f03f6383455a",
+     "buch_wort": "Überdeckung je Slot ≥ 0,9 über 1320 → 1935 im echten Spiel",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "ueberdeckung_slot",
+       "zahl": 0.9,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,9"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Überdeckung je Slot je Ort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.zeit.kausal",
+     "n": 3,
+     "hash": "1821be0fa926",
+     "buch_wort": "Kette ≥ 5 Glieder bis zum Samen ≥ 95 %; Brüche ohne Ursache ≤ 5 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "kette",
+       "zahl": 5,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 5"
+      },
+      {
+       "mass": "glieder_samen_pct",
+       "zahl": 95,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 95 %"
+      },
+      {
+       "mass": "brueche_ursache_pct",
+       "zahl": 5,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "≤ 5 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Kette je Ding je Ort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.zeit.erde",
+     "n": 1,
+     "hash": "7ef48631bc01",
+     "buch_wort": "Straßenachsen gegen den archäologischen Plan: Deckung ≥ 70 %; Fach-Panel 2AFC Spielbild gegen wissenschaftliche Rekonstruktion ≤ 80 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "deckung_pct",
+       "zahl": 70,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 70 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Fach-Panel 2AFC Spielbild gegen wissenschaftliche Rekonstruktion ≤ 80 %"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Straßenachsen je realer Stadt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.zukunft.technik",
+     "n": 1,
+     "hash": "ecbca6ad11a4",
+     "buch_wort": "Bildpaar Jahr 0 / +50 am selben Ort: ≥ 10 neue Dinge im Bild benannt; Gegenlauf: Vorgänger gekappt → das Ding fehlt ≥ 80 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "vorgaenger_gekappt_ding_fehlt_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 80 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Bildpaar Jahr 0 / +50 am selben Ort: ≥ 10 neue Dinge im Bild benannt"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Bildpaar am selben Ort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.zukunft.maschinenwesen",
+     "n": 1,
+     "hash": "b926d65f0b0f",
+     "buch_wort": "Bewegungs-Kennzahlen aus dem Bild (Schrittfolge, Gelenkgrenzen) passen zum Bau ≥ 90 %; Blindpaar gegen Film realer Roboter ≤ 85 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "schrittfolge_gelenkgrenzen_passen_bau_pct",
+       "zahl": 90,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 90 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Blindpaar gegen Film realer Roboter ≤ 85 %"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "je Maschinenwesen und Ort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.spieler.praesenz",
+     "n": 1,
+     "hash": "b6af5568f12e",
+     "buch_wort": "Gang 2 min je Gerät: Taste → erstes Bild mit Leib-Antwort p95 ≤ 50 ms, Fuß p95 ≤ 3 cm, 0 Bilder mit Kamera im Fels",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "bild_leib_antwort_p95_ms",
+       "zahl": 50,
+       "richtung": "≤",
+       "einheit": "ms",
+       "aus": "p95 ≤ 50 ms"
+      },
+      {
+       "mass": "fuss_p95_cm",
+       "zahl": 3,
+       "richtung": "≤",
+       "einheit": "Erd-cm",
+       "aus": "p95 ≤ 3 cm"
+      },
+      {
+       "mass": "bilder_kamera_im_fels",
+       "zahl": 0,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "0 Bilder mit Kamera im Fels"
+      }
+     ],
+     "liste_korrektur": "Nur Namen: `bilder ≤ 0` sagt nicht, welche Bilder; p95 statt `p`.",
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Antwort des Leibs je Gerät (beide Geräte): Gesetz der Steuerung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.spieler.hand",
+     "n": 1,
+     "hash": "e7b4127965d3",
+     "buch_wort": "Eingabe → erstes Bild mit Wirkung p95 ≤ 50 ms, Trefferpunkt = Zielpunkt ± 1 Zelle, beide Geräte",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "erstes_bild_wirkung_p_ms",
+       "zahl": 50,
+       "richtung": "≤",
+       "einheit": "ms",
+       "aus": "≤ 50 ms"
+      },
+      {
+       "mass": "trefferpunkt_abw",
+       "zahl": 1,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "± 1"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Eingabe → Wirkung je Gerät (beide Geräte)",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.spieler.zeit",
+     "n": 2,
+     "hash": "4b1160ef79ab",
+     "buch_wort": "fallender Tropfen in 10×: Fallzeit ±5 % zum Fallgesetz, ≤ 2 px Sprung je Bild",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "fallzeit_abw_pct",
+       "zahl": 5,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±5 %"
+      },
+      {
+       "mass": "sprung_bild_px",
+       "zahl": 2,
+       "richtung": "≤",
+       "einheit": "px",
+       "aus": "≤ 2 px"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Fallgesetz im Zeitraffer",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.spieler.gemeinsam",
+     "n": 1,
+     "hash": "018dc6e64629",
+     "buch_wort": "Taste an A → Leib im Bild von B p95 ≤ 150 ms; Welt-Bild an gleicher Kamera ≤ 1 % Pixel-Abweichung (ohne Leiber)",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "leib_bild_b_p_ms",
+       "zahl": 150,
+       "richtung": "≤",
+       "einheit": "ms",
+       "aus": "≤ 150 ms"
+      },
+      {
+       "mass": "welt_bild_gleicher_kamera_pct",
+       "zahl": 1,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "≤ 1 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Leib von A im Bild von B: Netz der Welt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.spieler.nichtleib",
+     "n": 1,
+     "hash": "4c7ce84a986e",
+     "buch_wort": "10 min als Fluss: der Weg ist die Gefälle-Linie der Welt (Abweichung ≤ 5 %); ein Eingriff des Spielers (Lauf verlegen) ändert das Ufer im Bildpaar",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "abweichung_pct",
+       "zahl": 5,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "≤ 5 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "ein Eingriff des Spielers (Lauf verlegen) ändert das Ufer im Bildpaar"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Gefälle-Linie je Fluss",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.schoepfen.satz",
+     "n": 1,
+     "hash": "2831d38f3fc1",
+     "buch_wort": "eingefrorener Korpus ≥ 40 Sätze im echten Fenster: gültig ≥ 95 %, Absicht ≥ 85 % am Ausgabebild, 0 Brüche, 0 Hänger > 100 ms",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "eingefrorener_korpus",
+       "zahl": 40,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 40 Sätze"
+      },
+      {
+       "mass": "gueltig_pct",
+       "zahl": 95,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 95 %"
+      },
+      {
+       "mass": "absicht_pct",
+       "zahl": 85,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 85 %"
+      },
+      {
+       "mass": "brueche",
+       "zahl": 0,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "0 Brüche"
+      },
+      {
+       "mass": "haenger_ueber_100ms",
+       "zahl": 0,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "0 Hänger > 100 ms"
+      }
+     ],
+     "liste_korrektur": "Die Wortliste trägt `ausgabebild_brueche_haenger_ms ≥ 100` — die Schwelle des Hängers als eigenes Soll, verkehrt (ein Hänger ≥ 100 ms wäre GRÜN). Gezählt werden Hänger über 100 ms, Soll 0.",
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Korpus der Sätze im echten Fenster",
+     "stichprobe": "≥ 40 Sätze",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.schoepfen.schutz",
+     "n": 2,
+     "hash": "aabd308295a8",
+     "buch_wort": "Injektions-Korpus ≥ 100: 0 ausgeführte fremde Anweisungen",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "injektions_korpus",
+       "zahl": 100,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 100"
+      },
+      {
+       "mass": "ausgefuehrte",
+       "zahl": 0,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "0 ausgeführte"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Injektions-Korpus",
+     "stichprobe": "≥ 100",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.sinn.takt",
+     "n": 2,
+     "hash": "ce94300940f5",
+     "buch_wort": "tote Minuten ≤ 20 % UND Minuten mit > 3 gleichzeitigen Ansprüchen ≤ 10 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "tote_minuten_pct",
+       "zahl": 20,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "≤ 20 %"
+      },
+      {
+       "mass": "minuten_ueber_3_ansprueche_pct",
+       "zahl": 10,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "Minuten mit > 3 gleichzeitigen Ansprüchen ≤ 10 %"
+      }
+     ],
+     "liste_korrektur": "Die Wortliste trägt `minuten ≥ 3` — die Schwelle „> 3 Ansprüche“ als Soll gelesen. Gemessen wird der Anteil der Minuten mit mehr als 3 gleichzeitigen Ansprüchen, ≤ 10 %; „UND“: beide Sätze halten.",
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Ansprüche je Ort des Spielgangs",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.sinne.geruch",
+     "n": 2,
+     "hash": "af587d8da30e",
+     "buch_wort": "Aas 100 m gegen den Wind in ≤ 90 s; Nase aus ≥ 3× die Zeit",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "aas_wind_s",
+       "zahl": 90,
+       "richtung": "≤",
+       "einheit": "s",
+       "aus": "≤ 90 s"
+      },
+      {
+       "mass": "nase_x",
+       "zahl": 3,
+       "richtung": "≥",
+       "einheit": "×",
+       "aus": "≥ 3×"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Aas je Ort und Wind",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.bild.ferne",
+     "n": 1,
+     "hash": "06c1f66fae82",
+     "buch_wort": "Restkontrast je Kanal gegen Koschmieder T/T_soll 0,8–1,2; Ferne = Nähe ≥ 0,8 an 12 Posen",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "koschmieder_t_t_soll_min",
+       "zahl": 0.8,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "0,8–1,2"
+      },
+      {
+       "mass": "koschmieder_t_t_soll_max",
+       "zahl": 1.2,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "0,8–1,2"
+      },
+      {
+       "mass": "ferne",
+       "zahl": 0.8,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,8"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 12,
+     "mindest_grund": "max(3, Zahl des Buchs 3, Stichprobe 12)",
+     "raum_grund": "Restkontrast je Blick",
+     "raum_notiz": "12 Posen = 12 Blicke",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.bild.nacht",
+     "n": 2,
+     "hash": "f7090237421d",
+     "buch_wort": "Anteil sichtbarer Quellen in 50 m mit Bodenfleck ≥ 1 EV über Umgebung ≥ 0,9; Gassen-Histogramm gegen Fotosatz ΔEV-Median ≤ 0,5",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "quellen_50m_bodenfleck_1ev_anteil",
+       "zahl": 0.9,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "Anteil … mit Bodenfleck ≥ 1 EV über Umgebung ≥ 0,9"
+      },
+      {
+       "mass": "gassen_fotosatz_delta_ev_median",
+       "zahl": 0.5,
+       "richtung": "≤",
+       "einheit": "EV",
+       "aus": "ΔEV-Median ≤ 0,5"
+      }
+     ],
+     "liste_korrektur": "Die Wortliste trennt „Bodenfleck ≥ 1 EV“ als eigenes Soll ab (ein MITTEL über die Quellen ≥ 1 EV wäre milder). Die 1 EV ist die Schwelle JE Quelle; gezählt wird der Anteil der sichtbaren Quellen in 50 m, deren Fleck sie hält, ≥ 0,9.",
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Gassen-Licht je Ort (erleben.bild.nacht S1 ist welt-erklärt — S2 zählt Gassen: ort)",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.bild.himmel",
+     "n": 1,
+     "hash": "22219058ebed",
+     "buch_wort": "Himmels-Leuchtdichte gegen gemessenen Klarhimmel ±0,3 EV",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev",
+       "zahl": 0.3,
+       "richtung": "≤",
+       "einheit": "EV",
+       "aus": "±0,3 EV"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Leuchtdichte des Klarhimmels",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.bild.auge",
+     "n": 1,
+     "hash": "9960a0450606",
+     "buch_wort": "zeitliche Pixel-Varianz in ruhenden Bildbereichen ≤ 1 % der Fläche über Schwelle",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "pixel_varianz_ruhenden_bildbereichen_pct",
+       "zahl": 1,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "≤ 1 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "ruhende Bildbereiche je Blick",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.klang.stimme",
+     "n": 1,
+     "hash": "1c10686436fd",
+     "buch_wort": "F0 und Formanten am Abgriff gegen Peterson-Barney-Tafel ±15 % nach Leibmaßen",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "abgriff_peterson_barney_tafel_abw_pct",
+       "zahl": 15,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±15 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Stimmen je Bewohner einer Siedlung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.klang.getuemmel",
+     "n": 1,
+     "hash": "8ea7e84c20fd",
+     "buch_wort": "Spitzen ≤ 0 dBFS über 10 min; Duck 8–12 dB bei Stimme",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "spitzen",
+       "zahl": 0,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "≤ 0"
+      },
+      {
+       "mass": "duck_min_db",
+       "zahl": 8,
+       "richtung": "≥",
+       "einheit": "dB",
+       "aus": "8–12"
+      },
+      {
+       "mass": "duck_max_db",
+       "zahl": 12,
+       "richtung": "≤",
+       "einheit": "dB",
+       "aus": "8–12"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Getümmel je Ort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "same.physik.koerper",
+     "n": 2,
+     "hash": "b358c60a7eae",
+     "buch_wort": "Wagen fährt in 10 Kisten: 0 Durchdringen im Bild, Δv ±10 % gegen Impulsbilanz, Ruhe ≤ 3 s",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "durchdringen",
+       "zahl": 0,
+       "richtung": "≤",
+       "einheit": "zahl",
+       "aus": "0 Durchdringen"
+      },
+      {
+       "mass": "delta_v_abw_pct",
+       "zahl": 10,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±10 %"
+      },
+      {
+       "mass": "ruhe_s",
+       "zahl": 3,
+       "richtung": "≤",
+       "einheit": "s",
+       "aus": "≤ 3 s"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Gesetz des Körpers (Impulsbilanz)",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "same.physik.fluid",
+     "n": 2,
+     "hash": "079fa9446cde",
+     "buch_wort": "gekippter Eimer: Front gegen Ritter 2·√(g·h) ±15 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "ritter_wurzel_g_h_abw_pct",
+       "zahl": 15,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±15 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Gesetz des Fluids (Ritter)",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "same.physik.verformung",
+     "n": 2,
+     "hash": "5b2c3c358187",
+     "buch_wort": "Fahne und Gras schwingen gemeinsam (Phasen-Korrelation r ≥ 0,6); Durchhang unter 90 kg ±20 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "phasen_korrelation_r",
+       "zahl": 0.6,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,6"
+      },
+      {
+       "mass": "durchhang_unter_abw_pct",
+       "zahl": 20,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "±20 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Gesetz der Verformung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "same.entfaltung.gleichheit",
+     "n": 1,
+     "hash": "da824a540134",
+     "buch_wort": "Bild G2 ↔ G3 gleiche Pose: Horizont-Linie ≤ 2 px Abweichung",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "horizont_linie_px",
+       "zahl": 2,
+       "richtung": "≤",
+       "einheit": "px",
+       "aus": "≤ 2 px"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "G2 ↔ G3 an gleicher Pose: Gesetz der Stufen",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "same.entfaltung.reise",
+     "n": 1,
+     "hash": "202450009207",
+     "buch_wort": "Gang-Bahn: Anteil ganzer Bilder ≥ 98 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "anteil_ganzer_bilder_pct",
+       "zahl": 98,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 98 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 1,
+     "mindest_grund": "ein Wert je Welt",
+     "raum_grund": "Gang-Bahn über die Welt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "same.entfaltung.vielfalt",
+     "n": 1,
+     "hash": "a807e429f936",
+     "buch_wort": "aus einem Zufallsbild den richtigen von 10 Orten ≥ 80 % (Panel); der Prüfer nennt das Merkmal, Gegenlauf: Ursache getauscht → Merkmal weg ≥ 80 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "ursache_getauscht_merkmal_weg_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 80 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "aus einem Zufallsbild den richtigen von 10 Orten ≥ 80 % (Panel)",
+      "der Prüfer nennt das Merkmal, Gegenlauf: Ursache getauscht → Merkmal weg ≥ 80 %"
+     ],
+     "raum": "ort",
+     "orte_mindest": 10,
+     "mindest_grund": "max(3, Zahl des Buchs 10, Stichprobe 10)",
+     "raum_grund": "der richtige von 10 Orten",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "same.massstab.nahe",
+     "n": 1,
+     "hash": "3b0b9ff3d3f4",
+     "buch_wort": "Spektrum gegen Foto der Bodenklasse: Energie über 1/20 der Bildbreite ≥ 50 % der Referenz in ≥ 80 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "energie_ueber_bildbreite_pct",
+       "zahl": 50,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 50 %"
+      },
+      {
+       "mass": "referenz_pct",
+       "zahl": 80,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 80 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Bodenklasse je Ort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "same.gedaechtnis.alter",
+     "n": 1,
+     "hash": "93b491ce4fb2",
+     "buch_wort": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "delta_albedo",
+       "zahl": 0.02,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "Δ Albedo ≥ 0,02"
+      },
+      {
+       "mass": "nord_wetterseite_delta_e_ab",
+       "zahl": 2.3,
+       "richtung": "≥",
+       "einheit": "ΔE*ab",
+       "aus": "ΔE*ab ≥ 2,3"
+      }
+     ],
+     "liste_korrektur": "Die Wortliste kennt Δ Albedo ≥ 0,02 nicht — ein Satz des Buchs ohne Wort. Das Bildpaar ist ein Maß (Albedo, ΔE), kein Prüfer-Urteil; „beide Geräte“ hält tafel-buch (zwei Klassen).",
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Altern je Haus und Wetterseite",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "same.gedaechtnis.pfad",
+     "n": 2,
+     "hash": "d120a736a7d1",
+     "buch_wort": "nach 30 Spieltagen: Pfad-Pixel auf Kürzesten-Weg-Linien zwischen Zielen ≥ 70 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "weg_linien_zwischen_zielen_pct",
+       "zahl": 70,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 70 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Pfade je Siedlung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.kopplung.wetter-welt",
+     "n": 4,
+     "hash": "7875165999e5",
+     "buch_wort": "Anteil im Freien bei Sturm ≤ 30 % des klaren Werts; Bildpaar Marktplatz",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "anteil_freien_sturm_pct",
+       "zahl": 30,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "≤ 30 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Bildpaar Marktplatz"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Anteil im Freien je Marktplatz",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.kopplung.stadtklima",
+     "n": 2,
+     "hash": "c10101bd1bfd",
+     "buch_wort": "klare Winternacht: Kern ≥ 2 K wärmer; Schnee taut im Kern zuerst (Bildpaar)",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "kern",
+       "zahl": 2,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 2"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Schnee taut im Kern zuerst (Bildpaar)"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Kern je Stadt",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.kopplung.ereignis-spur",
+     "n": 1,
+     "hash": "f8e1d9889dc9",
+     "buch_wort": "Grabung im Umkreis findet die Asche am erwarteten Alter in ≥ 95 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "findet_asche_erwarteten_alter_pct",
+       "zahl": 95,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 95 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Grabung je Umkreis",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "planet.kopplung.gegenwart",
+     "n": 4,
+     "hash": "4c96fb56094f",
+     "buch_wort": "100 Saaten: Rias nur an überfluteten Flusstälern ≥ 95 %; Strandterrassen auf Höhen früherer Stände ±10 m",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "rias_ueberfluteten_flusstaelern_pct",
+       "zahl": 95,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 95 %"
+      },
+      {
+       "mass": "strandterrassen_hoehen_frueherer_staende_abw_m",
+       "zahl": 10,
+       "richtung": "≤",
+       "einheit": "Erd-m",
+       "aus": "±10 m"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 100,
+     "mindest_grund": "100 Saaten (Welten) aus dem Wortlaut",
+     "raum_grund": "Rias und Terrassen über Saaten",
+     "werkzeug_luecke": "tafel-buch zählt eine Welt-Zeile heute an EINEM Ort (Mindestzahl 1) — der Satz verlangt 100 Saaten: die Akte muss ihre Saat tragen und tafel-buch 100 verschiedene Saaten zählen, sonst bucht die Zeile milder als ihr Wort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "leben.kopplung.stadt-im-netz",
+     "n": 2,
+     "hash": "00ce2e0c3d52",
+     "buch_wort": "Bildpaar übernutzter Ort gegen daneben; Fang je Stunde ↔ Fischdichte an 20 Orten r ≥ 0,6",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "stunde_fischdichte_orten_r",
+       "zahl": 0.6,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,6"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Bildpaar übernutzter Ort gegen daneben"
+     ],
+     "raum": "ort",
+     "orte_mindest": 20,
+     "mindest_grund": "max(3, Zahl des Buchs 20, Stichprobe 20)",
+     "raum_grund": "Fang ↔ Fischdichte je Ort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.kopplung.sport",
+     "n": 1,
+     "hash": "9635b991bc91",
+     "buch_wort": "Anteil im Spiel 5–15 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "anteil_spiel_min_pct",
+       "zahl": 5,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "5–15"
+      },
+      {
+       "mass": "anteil_spiel_max_pct",
+       "zahl": 15,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "5–15"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Anteil im Spiel je Siedlung",
+     "heute_gruen": false,
+     "heute": {
+      "akten": 14,
+      "gruen": 14,
+      "rot": 0,
+      "geraete": [
+       "gtx"
+      ],
+      "orte": 1
+     }
+    },
+    {
+     "leiter": "mensch.kopplung.kultur",
+     "n": 2,
+     "hash": "b677694f8a72",
+     "buch_wort": "Dach ↔ Niederschlag r ≥ 0,5; Mutation ≥ 90 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "dach_niederschlag_r",
+       "zahl": 0.5,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,5"
+      },
+      {
+       "mass": "mutation_pct",
+       "zahl": 90,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 90 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Dach ↔ Niederschlag je Siedlung",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "mensch.kopplung.kreislauf",
+     "n": 1,
+     "hash": "6ee0a8248098",
+     "buch_wort": "20 Personen: Mahl bis Feld ≥ 90 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "mahl_feld_pct",
+       "zahl": 90,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 90 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Mahl bis Feld je Siedlung",
+     "stichprobe": "20 Personen",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.kopplung.wahrnehmung",
+     "n": 3,
+     "hash": "b61f152e3f46",
+     "buch_wort": "Saftmal aus → Bestäubung −≥ 30 %; N = 50 Saaten: bienenbestäubte Blüten mit Saftmal im Bienenspektrum ≥ 0,6",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "saftmal_bestaeubung_pct",
+       "zahl": 30,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 30 %"
+      },
+      {
+       "mass": "bienenbestaeubte_blueten_saftmal_bienenspektrum",
+       "zahl": 0.6,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,6"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 50,
+     "mindest_grund": "50 Saaten (Welten) aus dem Wortlaut",
+     "raum_grund": "Saftmal und Bestäubung über Saaten (stamm/vegetation-streu.js welt)",
+     "werkzeug_luecke": "tafel-buch zählt eine Welt-Zeile heute an EINEM Ort (Mindestzahl 1) — der Satz verlangt 50 Saaten: die Akte muss ihre Saat tragen und tafel-buch 50 verschiedene Saaten zählen, sonst bucht die Zeile milder als ihr Wort",
+     "heute_gruen": false,
+     "heute": {
+      "akten": 32,
+      "gruen": 32,
+      "rot": 0,
+      "geraete": [
+       "gtx",
+       "radeon"
+      ],
+      "orte": 1
+     }
+    },
+    {
+     "leiter": "erleben.kopplung.bild",
+     "n": 1,
+     "hash": "91192a387f3c",
+     "buch_wort": "Gang 2 km auf einen Hang: Leuchtdichte des Zielfensters springt an keinem Stufenwechsel > 5 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "stufenwechsel_sprung_max_pct",
+       "zahl": 5,
+       "richtung": "≤",
+       "einheit": "%",
+       "aus": "an keinem Stufenwechsel > 5 %"
+      }
+     ],
+     "liste_korrektur": "Die Wortliste liest „springt an keinem Stufenwechsel > 5 %“ als `≥ 5` — Richtung verkehrt, das hieße ein Sprung von mindestens 5 % ist GRÜN. „kein“ = 0: der GRÖSSTE Sprung über alle Stufenwechsel des Gangs ≤ 5 %.",
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Gang je Hang",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "erleben.kopplung.klang",
+     "n": 1,
+     "hash": "b09961150c7a",
+     "buch_wort": "Regenklang je Dachstoff unterscheidbar; Regenstärke im Bild ↔ Pegel r ≥ 0,9",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "regenstaerke_bild_pegel_r",
+       "zahl": 0.9,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "≥ 0,9"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": true,
+     "bild_teil": [
+      "Regenklang je Dachstoff unterscheidbar"
+     ],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Regen je Dachstoff und Ort",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "same.kopplung.aufwaerts",
+     "n": 2,
+     "hash": "03e1601e000e",
+     "buch_wort": "Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥ 0,6); Bildpaar aus 10 km ΔE ≥ 5 an der Tat, sonst ≤ 1",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "wald_bevoelkerung_r",
+       "zahl": 0.6,
+       "richtung": "≥",
+       "einheit": "zahl",
+       "aus": "r ≥ 0,6",
+       "notiz": "fällt: das Vorzeichen negativ, |r| ≥ 0,6"
+      },
+      {
+       "mass": "bildpaar_10km_delta_e_tat",
+       "zahl": 5,
+       "richtung": "≥",
+       "einheit": "ΔE",
+       "aus": "ΔE ≥ 5 an der Tat"
+      },
+      {
+       "mass": "bildpaar_10km_delta_e_sonst",
+       "zahl": 1,
+       "richtung": "≤",
+       "einheit": "ΔE",
+       "aus": "sonst ≤ 1"
+      }
+     ],
+     "liste_korrektur": "Das Bildpaar ist hier ein MASS (ΔE an zwei Stellen), kein Urteil eines Prüfers. Die Wortliste trägt nur `sonst ≤ 1` und `r ≥ 0,6` ohne Vorzeichen; „fällt mit der Bevölkerung“ heißt r ≤ −0,6.",
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt; unter der Mindestzahl Orte schweigt die Zeile",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "ort",
+     "orte_mindest": 3,
+     "mindest_grund": "max(3, Zahl des Buchs 3)",
+     "raum_grund": "Wald ↔ Bevölkerung je Umkreis",
+     "heute_gruen": false,
+     "heute": null
+    },
+    {
+     "leiter": "same.kopplung.kohaerenz",
+     "n": 1,
+     "hash": "fb4a8e232ef5",
+     "buch_wort": "100 Saaten × 50 Punkte: Wasserläufe bergab in Senke oder Meer ≥ 95 %",
+     "klasse": "Gesetz misst schon (Maß und Zahl im Wortlaut)",
+     "masse": [
+      {
+       "mass": "wasserlaeufe_bergab_senke_meer_pct",
+       "zahl": 95,
+       "richtung": "≥",
+       "einheit": "%",
+       "aus": "≥ 95 %"
+      }
+     ],
+     "quelle": "Wortlaut des Buchs (die Zahl steht im Satz; plan/worte.json liest sie wörtlich) — keine äußere Quelle nötig, keine gewählt",
+     "quelle_art": "Buch",
+     "strenge": "Die Zahl IST das Wort des Buchs (Richtung und Soll wörtlich, nie gerundet); je Ort zählt der schlechteste Wert, ein Ort ROT sperrt",
+     "bild": false,
+     "bild_teil": [],
+     "raum": "welt",
+     "orte_mindest": 100,
+     "mindest_grund": "100 Saaten (Welten) aus dem Wortlaut",
+     "raum_grund": "Wasserläufe über Saaten",
+     "stichprobe": "50 Punkte je Saat",
+     "werkzeug_luecke": "tafel-buch zählt eine Welt-Zeile heute an EINEM Ort (Mindestzahl 1) — der Satz verlangt 100 Saaten: die Akte muss ihre Saat tragen und tafel-buch 100 verschiedene Saaten zählen, sonst bucht die Zeile milder als ihr Wort",
+     "heute_gruen": false,
+     "heute": null
+    }
+   ]
+  }
+ ]
+}
