@@ -1391,7 +1391,16 @@ class AnazhRealm_feld_leben {
                                     const sm = st.saaten.reduce((u, s) => u + s.streifenMittel, 0) / st.saaten.length;
                                     append([
                                         "chat.befehl.kompass.streifen",
-                                        { umpol: z(st.umpolLetzteMa, 0), streifen: z(sm, 0), sym: z(st.symProzent, 0) },
+                                        {
+                                            umpol: z(st.umpolLetzteMa, 0),
+                                            streifen: z(sm, 0),
+                                            sym: z(st.symProzent, 0),
+                                            breite: z(
+                                                (100 * st.saaten.reduce((u, s) => u + s.breitenAsym, 0)) /
+                                                    st.saaten.length,
+                                                0
+                                            ),
+                                        },
                                     ]);
                                     this._sprosse("planet.geologie.inneres", 2, [
                                         { wort: "streifen_spiegelsymmetrisch_pct", wert: st.symProzent, richtung: "≥", soll: 90, einheit: "%" },

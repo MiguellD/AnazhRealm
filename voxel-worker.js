@@ -450,7 +450,13 @@ function nachricht(e) {
             const saaten = [msg.samen, 1, 2, 3, 4].map((s, i) => (i ? msg.samen + "#" + s : s));
             const je = saaten.map((s) => {
                 const r = P.planetStreifenProbe(planetPlanVon(s, msg.koerper), 5);
-                return { samen: s, fluege: r.fluege, symMedian: r.symMedian, streifenMittel: r.streifenMittel };
+                return {
+                    samen: s,
+                    fluege: r.fluege,
+                    symMedian: r.symMedian,
+                    breitenAsym: r.breitenAsymMedian,
+                    streifenMittel: r.streifenMittel,
+                };
             });
             let umpol = 0;
             for (let t = 0, v = 1; t >= -1; t -= 0.001) {
