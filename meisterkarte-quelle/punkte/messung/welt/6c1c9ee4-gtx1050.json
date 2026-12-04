@@ -1,0 +1,144 @@
+{
+ "sha": "6c1c9ee4d9111e8b43b4640fed118a3f4ce3f484",
+ "geraet": "gtx1050",
+ "klasse": "gtx",
+ "name": "GTX 1050",
+ "adapter": "NVIDIA GeForce GTX 1050",
+ "preis": false,
+ "ohnePreis": "kein Preis-Gerät: GTX 1050 steht unter dem Preis-Band der Klasse gtx (Preis trägt GTX 1060, buche-2 STANDARD, Z7)",
+ "zeit": "2026-12-03T23:56:55.758Z",
+ "host": "DESKTOP-23QVBVH",
+ "je": {
+  "karte2.same.massstab.physik#1": {
+   "gruen": true,
+   "zahl": "Fall aus 10 m 1.433 s gegen √(2h/g) 1.428 s (+0.4 %, Soll ±5 %), 86 Sim-Schritte zu 16.7 ms, Schwere des Spiels 9.81 m/s² (Welt-Gesetz 9.81) · Bremsweg 15.46 m gegen v²/(2μg) 16.40 m (-5.7 %, Soll ±10 %), μ 0.5991 (Reibkreis 1 × Boden 0.8), 50 → 1.1 km/h, Δh 0 m, 132 Schritte, rollDecel 1 m/s² · [linse-gpu] nvidia/pascal",
+   "exit": 0,
+   "minuten": 0.07,
+   "gpu": "nvidia/pascal",
+   "konsum": "k519cff018324",
+   "konsumN": 0,
+   "konsumSeite": true,
+   "s": 4,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "welt": {
+    "zeile": "stehende Welt, Port 4490, Kopf 6c1c9ee4, Gerät gtx",
+    "stehend": true,
+    "port": 4490,
+    "seite": 4312,
+    "kopf": "6c1c9ee4d9111e8b43b4640fed118a3f4ce3f484",
+    "geraet": "gtx",
+    "baum": "C:\\mess\\himmel2",
+    "sauber": true,
+    "ort": null,
+    "spieler": [
+     0,
+     0
+    ],
+    "tausch": "unlesbar: die Tür der Welt :4490 nennt ihre Tausche seit dem Laden nicht (/akt ohne tausch)"
+   },
+   "zeit": "2026-12-03T23:56:44.409Z",
+   "abdruck": "9968df88e906",
+   "port": 4490,
+   "bahn": "welt",
+   "modus": "welt"
+  },
+  "karte2.planet.kosmos.systeme#2": {
+   "gruen": true,
+   "zahl": "S2 · GRÜN ✅ gleich_pct 100 (Soll ≥ 95) · ✅ Umfang verlangt 3 Planeten im System, die Welt erzeugte 3",
+   "exit": 0,
+   "minuten": 0.08,
+   "gpu": "nvidia/pascal",
+   "konsum": "k519cff018324",
+   "konsumN": 0,
+   "konsumSeite": true,
+   "s": 4.9,
+   "fremd": {
+    "blind": "stehende Welt: keine Zeit, kein Preis geurteilt"
+   },
+   "welt": {
+    "zeile": "stehende Welt, Port 4490, Kopf 6c1c9ee4, Gerät gtx",
+    "stehend": true,
+    "port": 4490,
+    "seite": 4312,
+    "kopf": "6c1c9ee4d9111e8b43b4640fed118a3f4ce3f484",
+    "geraet": "gtx",
+    "baum": "C:\\mess\\himmel2",
+    "sauber": true,
+    "ort": null,
+    "spieler": [
+     0,
+     0
+    ],
+    "tausch": "unlesbar: die Tür der Welt :4490 nennt ihre Tausche seit dem Laden nicht (/akt ohne tausch)"
+   },
+   "zeit": "2026-12-03T23:56:55.758Z",
+   "abdruck": "8aae2a045ce3",
+   "port": 4490,
+   "bahn": "welt",
+   "modus": "welt"
+  }
+ },
+ "ungemessen": {
+  "karte2.mensch.netz.gestalt#1": {
+   "gruen": false,
+   "ungemessen": true,
+   "zahl": "karte2.mensch.netz.gestalt#1 Messort stadt-voll steht nicht in der stehenden Welt (sie steht an 0, 0, 944 m vom Punkt 836, 438 > 250 m) — offen, UNGEMESSEN",
+   "exit": null,
+   "minuten": 0,
+   "grund": "karte2.mensch.netz.gestalt#1 Messort stadt-voll steht nicht in der stehenden Welt (sie steht an 0, 0, 944 m vom Punkt 836, 438 > 250 m) — offen, UNGEMESSEN",
+   "zeit": "2026-12-03T23:55:17.758Z",
+   "abdruck": "4cb813e4a369",
+   "port": 4490,
+   "bahn": "welt",
+   "modus": "welt",
+   "offen": 1,
+   "fahrt": "13260@mx87pdds"
+  }
+ },
+ "sitzung": {
+  "start": "2026-12-03T23:56:55.456Z",
+  "ordner": "sitzung-20261204-005655",
+  "stehend": {
+   "port": 4490,
+   "baum": "C:\\mess\\himmel2",
+   "seite": 4312,
+   "spieler": [
+    0,
+    0
+   ],
+   "kamera": "first",
+   "adapter": "nvidia/pascal",
+   "kopf": "6c1c9ee4d9111e8b43b4640fed118a3f4ce3f484",
+   "sauber": true,
+   "dieser": true,
+   "tausch": "unlesbar: die Tür der Welt :4490 nennt ihre Tausche seit dem Laden nicht (/akt ohne tausch)",
+   "tuer": "frei"
+  },
+  "proben": 1,
+  "probenS": [
+   {
+    "probe": "karte2.planet.kosmos.systeme#2",
+    "s": 4.9
+   }
+  ],
+  "riegel": [
+   {
+    "weg": "/eval",
+    "name": "t0",
+    "grund": "Gast-Regel: /eval mit „.timeOfDay =“ an der stehenden Welt :4490 — die Probe gehört in die frische Sitzung"
+   },
+   {
+    "weg": "/umstellen",
+    "name": "",
+    "grund": "Gast-Regel: /umstellen wiese an der stehenden Welt :4490 — die Probe gehört in die frische Sitzung"
+   }
+  ],
+  "tuerSelbst": 0,
+  "minuten": 0.09
+ },
+ "konsumTafel": {
+  "k519cff018324": "q64FAA=="
+ }
+}
