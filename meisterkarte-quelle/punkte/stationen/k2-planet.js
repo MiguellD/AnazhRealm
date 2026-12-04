@@ -2306,88 +2306,73 @@ L.perspektive("geologie", (() => {
                 const b = v.filter(Number.isFinite).sort((x, y) => x - y);
                 return b.length ? (b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2) : null;
             };
-            // S1 ÜBER DEN FÄCHER (stationen/faecher.js): die Reise-Welten an den Land-Lagen des Planeten (der Weg der Geburt: der Faden
-            // planet-ort, stamm/gelaende-boden.js:1649 `_reiseSaat` → gelaende-core lageAus) und die Heimat, je Welt ein Gitter von Orten;
-            // je Adresse die Höhe, die der Wirt liest (gelaende-core.js:2821 `hoehe`, Leser stamm/gelaende-boden.js:810
-            // `_terrainMacroSurfaceY`): vom Ort bergab bis zur Senke, dort das Ringprofil in 16 Richtungen — ein Napf ist eine Senke,
-            // deren Ring auf jedem Radius über ihr UND über dem Außenring liegt (der Rand); Tiefe/Durchmesser und das Profil gegen die
-            // Parabel des einfachen Kraters (Pike 1977) urteilen nur an Näpfen
+            // S1 AN DEN KRATERN DES GESETZES (4.12., Fund „planet“ an welt a995572d): bis hier würfelte der Fächer Orte (24 Welten × ein
+            // Gitter von 16) und suchte bergab Senken — bei der Dichte der Erde (≈ 25 Näpfe je 1 098 Land-Kacheln) traf er ≈ 1 Napf, Soll
+            // ≥ 5. Der Planet trägt die Krater selbst (planet-core `planetKrater`, das Δ `krater` des Orts; gelaende-core `kraterY` legt
+            // ihre Form auf die Höhe der Reise-Welt). Die Station geht den Weg des Satzes „krater“ (stamm/feld-leben.js): je Land-Lage
+            // des Planeten der nächste junge Napf (`planet-krater`, frisch ≥ 0,95, D ≥ 200 m), die Reise-Welt an seinem Rand (`planet-ort`,
+            // ihr Δ trägt die Krater der Kachel, die Geburt `lageAus` wie `_reiseSaat`), und an JEDEM Krater des Δ die Höhe, die der Wirt
+            // liest (gelaende-core `hoehe`): Tiefe = Ring bei R − Mitte, das Profil bei 0,25 · 0,5 · 0,75 R gegen die Parabel (Pike 1977);
+            // ob der Rand über dem Außenring (1,6 R) steht, reist als Zeuge (am Hang hält er nicht überall)
             const NAPF_AN = async (r, T, a, mit) => {
                 const K = globalThis.__gelaendeCore;
-                const C = window.__napfLagen || (window.__napfLagen = {});
+                const C = window.__napfWelten || (window.__napfWelten = {});
                 if (!(a.saat in C)) {
-                    if (a.saat === "heim") C[a.saat] = { L: r._gelaende(), wl: r.state.waterLevel, saat: r._gelaende().seed };
+                    await r._fadenQuelle();
+                    const k = a.saat, breite = (Math.asin(((k * 0.6180339887) % 1) * 2 - 1) * 180) / Math.PI, laenge = ((k * 137.508) % 360) - 180;
+                    const samen = r._planetSamen();
+                    const n = await r._planetAuftrag({ type: "planet-krater", samen, breite, laenge, zeitMa: 0 });
+                    if (!n || !n.krater) C[a.saat] = { kein: "kein junger Napf näher als 12 800 km (planet-krater)" };
                     else {
-                        await r._fadenQuelle();
-                        const k = a.saat, breite = (Math.asin(((k * 0.6180339887) % 1) * 2 - 1) * 180) / Math.PI, laenge = ((k * 137.508) % 360) - 180;
-                        const o = await r._planetAuftrag({ type: "planet-ort", samen: r._planetSamen(), breite, laenge, zeitMa: 0 });
-                        if (!o || !o.land) C[a.saat] = null;
+                        const o = await r._planetAuftrag({ type: "planet-ort", samen, breite: n.krater.randBreite, laenge: n.krater.randLaenge, zeitMa: 0, gross: true });
+                        const kr = (o && o.delta && o.delta.krater) || [];
+                        if (!o || !o.land || !kr.length) C[a.saat] = { kein: o && o.land ? "das Δ des Orts trägt keinen Krater" : "der Rand des Napfs liegt nicht auf Land" };
                         else {
                             const heim = r.constructor._weltGesetz(r.state.worldMeta).gelaende;
                             const ort = { samen: o.samen, version: o.version, breite: o.breite, laenge: o.laenge, zeitMa: o.zeitMa, delta: o.delta };
                             const O = K.ortGesetz(ort), eg = K.erbgutNormal(K.ortErbgut(K.erbgutNormal(heim == null ? undefined : heim), o.delta.wildnis));
                             const saat = r._reiseSaat(ort, heim), wl = K.GRUND.basis - O.meerUnterBasisM;
-                            C[a.saat] = { saat, wl, L: K.lageAus({ seed: saat, baseHeight: K.GRUND.basis, waterLevel: wl, ort, erbgut: { terme: eg, wildnis: eg[0] && eg[0].art === "wildnis" ? 1 : 0 }, regionSize: K.GRUND.kachel }, SimplexNoise) };
+                            C[a.saat] = { saat, kr, L: K.lageAus({ seed: saat, baseHeight: K.GRUND.basis, waterLevel: wl, ort, erbgut: { terme: eg, wildnis: eg[0] && eg[0].art === "wildnis" ? 1 : 0 }, regionSize: K.GRUND.kachel }, SimplexNoise) }; // prettier-ignore
                         }
                     }
                 }
                 const W = C[a.saat];
-                if (!W) return { meer: true };
+                if (W.kein) return { kein: W.kein, krater: 0 };
                 let rufe = 0;
                 const h = (x, z) => (rufe++, K.hoehe(W.L, x, z, true));
-                const n = mit.gitter, x0 = ((a.ort % n) - (n - 1) / 2) * mit.abstandM, z0 = (Math.floor(a.ort / n) - (n - 1) / 2) * mit.abstandM;
-                let x = x0, z = z0, h0 = h(x, z);
-                for (let i = 0; i < mit.schritte; i++) {
-                    let b = null;
-                    for (let q = 0; q < 8; q++) {
-                        const w = (q * Math.PI) / 4, hx = h(x + mit.schrittM * Math.cos(w), z + mit.schrittM * Math.sin(w));
-                        if (hx < h0 && (!b || hx < b[2])) b = [x + mit.schrittM * Math.cos(w), z + mit.schrittM * Math.sin(w), hx];
-                    }
-                    if (!b) break;
-                    [x, z, h0] = b;
-                }
-                let best = null;
-                for (const R of mit.radien) {
-                    const ring = [], aussen = [], prof = [[], [], []];
-                    for (let q = 0; q < 16; q++) {
-                        const w = (q * Math.PI) / 8, c = Math.cos(w), s = Math.sin(w);
-                        ring.push(h(x + R * c, z + R * s));
-                        aussen.push(h(x + 1.6 * R * c, z + 1.6 * R * s));
-                        [0.25, 0.5, 0.75].forEach((f, j) => prof[j].push(h(x + f * R * c, z + f * R * s)));
-                    }
-                    const d = ring.reduce((u, v) => u + v, 0) / 16 - h0;
-                    const rand = ring.every((v, q) => v > h0 && v > aussen[q]);
-                    const dD = d / (2 * R);
-                    if (rand && dD >= mit.dDmin && (!best || dD > best.dD)) {
-                        const abw = [0.25, 0.5, 0.75].map((f, j) => Math.abs((prof[j].reduce((u, v) => u + v, 0) / 16 - h0) / d - f * f));
-                        best = { R, dD, profilAbw: (100 * abw.reduce((u, v) => u + v, 0)) / 3 };
-                    }
-                }
-                return { saat: W.saat, senke: true, napf: !!best, dD: best ? best.dD : null, profilAbw: best ? best.profilAbw : null, radiusM: best ? best.R : null, x: Math.round(x), z: Math.round(z), hM: Math.round(h0 * 10) / 10, unterWasser: h0 < W.wl, rufe };
+                const je = W.kr.map((c) => {
+                    const R = c.dM / 2, h0 = h(c.x, c.z);
+                    const ring = (f) => Array.from({ length: 16 }, (_, q) => h(c.x + f * R * Math.cos((q * Math.PI) / 8), c.z + f * R * Math.sin((q * Math.PI) / 8)));
+                    const R1 = ring(1), aussen = ring(1.6), d = R1.reduce((u, v) => u + v, 0) / 16 - h0;
+                    const abw = [0.25, 0.5, 0.75].map((f) => Math.abs((ring(f).reduce((u, v) => u + v, 0) / 16 - h0) / d - f * f));
+                    return { dM: c.dM, napf: d > 0, dD: d / c.dM, profil: (100 * (abw[0] + abw[1] + abw[2])) / 3, rand: R1.every((v, q) => v > h0 && v > aussen[q]) };
+                });
+                const N = je.filter((q) => q.napf);
+                return { saat: W.saat, krater: je.length, naepfe: N.length, rand: N.filter((q) => q.rand).length, dD: N.map((q) => q.dD), profil: N.map((q) => q.profil), rufe, tiefsterDM: Math.max(...je.map((q) => q.dM)) }; // prettier-ignore
             };
             const RF = await FAECHER((c) => H.seite(c), {
-                gesetz: { fn: NAPF_AN, export: "gelaende-core.js:2821 hoehe (Reise-Welt aus gelaende-core.js:6069 lageAus)", leser: "stamm/gelaende-boden.js:810 _terrainMacroSurfaceY" },
-                adressen: { saaten: Array.from({ length: U[1].saaten }, (_, i) => i + 1), orte: Array.from({ length: U[1].gitter * U[1].gitter }, (_, j) => j), dazu: Array.from({ length: U[1].gitter * U[1].gitter }, (_, j) => ({ saat: "heim", ort: j, zeit: null })) },
-                mit: { gitter: U[1].gitter, abstandM: U[1].abstandM, schrittM: U[1].schrittM, schritte: U[1].schritte, radien: U[1].radien, dDmin: U[1].dDmin },
+                gesetz: { fn: NAPF_AN, export: "voxel-worker.js planet-krater (planetKraterNaechst) · planet-ort Δ krater (planetKrater) · gelaende-core.js hoehe → kraterY", leser: "stamm/feld-leben.js Satz „krater“ → _sprosse planet.geologie.einschlag 1" }, // prettier-ignore
+                adressen: { saaten: Array.from({ length: U[1].saaten }, (_, i) => i + 1) },
                 ms: U[1].ms,
                 masse: {
-                    senken: { wie: "anzahl", nur: (a, w) => !!w.senke },
-                    naepfe: { wie: "anzahl", nur: (a, w) => !!w.napf },
-                    welten: { wie: "verschieden", feld: "saat", nur: (a, w) => !!w.senke },
+                    senken: { wie: (v, aus) => aus.reduce((s, x) => s + (x.w.krater || 0), 0) },
+                    naepfe: { wie: (v, aus) => aus.reduce((s, x) => s + (x.w.naepfe || 0), 0) },
+                    rand: { wie: (v, aus) => aus.reduce((s, x) => s + (x.w.rand || 0), 0) },
+                    welten: { wie: "verschieden", feld: "saat", nur: (a, w) => !!w.naepfe },
                     rufe: { wie: "summe", feld: "rufe" },
-                    dD: { wie: (v) => med(v), feld: "dD", nur: (a, w) => !!w.napf },
-                    profil: { wie: (v) => med(v), feld: "profilAbw", nur: (a, w) => !!w.napf },
+                    dD: { wie: (v, aus) => med([].concat(...aus.map((x) => x.w.dD || []))) },
+                    profil: { wie: (v, aus) => med([].concat(...aus.map((x) => x.w.profil || []))) },
                 },
-                schlecht: { feld: "hM", richtung: "min" },
-                pose: (a, w) => "Ego am Rand der tiefsten Senke der Reise-Welt " + w.saat + " bei " + w.x + "/" + w.z + " (" + w.hM + " m), Blick in sie",
+                schlecht: { feld: "naepfe", richtung: "min" },
+                pose: (a, w) => "Ego am Ost-Rand des Napfs der Reise-Welt " + w.saat + " (" + w.krater + " Krater im Δ, größter " + Math.round(w.tiefsterDM || 0) + " m), Blick in ihn",
                 ungemessen: ["der Napf im Bild gegen das Kraterfoto (am Gerät)"],
             });
             const W1 = RF.werte;
             const s1 = {
                 werte: { tiefeDurchmesser: r3(W1.dD), profilAbwProzent: r3(W1.profil) },
-                zeuge: { antworten: W1.rufe || 0, senken: W1.senken || 0, naepfe: W1.naepfe || 0, welten: W1.welten || 0, adressen: RF.adressen, gerissen: RF.gerissen, ms: RF.ms },
+                zeuge: { antworten: W1.rufe || 0, senken: W1.senken || 0, naepfe: W1.naepfe || 0, welten: W1.welten || 0, randUeberAussen: W1.rand || 0, adressen: RF.adressen, gerissen: RF.gerissen, ms: RF.ms }, // prettier-ignore
             };
-            if (!W1.naepfe) s1.taeter = "planet-core.js:1389 punktKern und gelaende-core.js:2821 hoehe tragen keinen Krater-Term: " + (W1.senken || 0) + " Senken in " + (W1.welten || 0) + " Welten, bergab gesucht, " + (W1.naepfe || 0) + " Näpfe mit Rand (Tiefe/Durchmesser ≥ " + U[1].dDmin + ") · " + RF.akte;
+            if ((W1.naepfe || 0) < 5) s1.taeter = "planet-core.js planetKrater / planetKraterNaechst: " + (W1.senken || 0) + " Krater im Δ der Orte an " + (W1.welten || 0) + " Welten, " + (W1.naepfe || 0) + " Näpfe an der Höhe des Wirts (gelaende-core hoehe → kraterY) · " + RF.akte;
             else s1.zeuge.akte = RF.akte.slice(0, 600);
             const e = await H.seite(
                 "const namen = new Set(); for (let p = r; p && p !== Object.prototype; p = Object.getPrototypeOf(p)) for (const n of Object.getOwnPropertyNames(p)) namen.add(n); const L = [...namen]; " +
@@ -2404,7 +2389,7 @@ L.perspektive("geologie", (() => {
         },
         sprossen: {
             1: {
-                u: { saaten: 24, gitter: 4, abstandM: 6000, schrittM: 80, schritte: 60, radien: [40, 80, 160, 320, 640, 1280], dDmin: 0.02, ms: 16000 },
+                u: { saaten: 24, ms: 30000 },
                 soll: [
                     K.soll(EI, 1, "einfache Krater Tiefe/Durchmesser 1:5 ±20 %", { key: "tiefeDurchmesser", ref: 0.2, refQuelle: "Mond und Erde: einfache Krater d/D ≈ 1:5 (Pike 1977; Melosh 1989)" }),
                     K.soll(EI, 1, "Profil gegen reale Krater ≤ 15 %", { key: "profilAbwProzent", einheit: "%" }),
@@ -7019,67 +7004,44 @@ return aus;
             // gleicher Fläche (Wärme, Schneegrenze am Land) und 20 Küstenpunkte (die Küste nach Bruun: Rückzug = Δh / Neigung)
             const u1 = U[1];
             if (u1) {
-                const KLIMA_AN = async (r, T, a, mit) => {
-                    const K = globalThis.__gelaendeCore, memo = mit.memo || (mit.memo = {});
-                    if (!memo.samen) {
-                        await r._fadenQuelle();
-                        memo.samen = r._planetSamen();
-                    }
-                    const ort = (p, z) => r._planetAuftrag({ type: "planet-ort", samen: memo.samen, breite: p[0], laenge: p[1], zeitMa: z });
+                // S1 LIEST DAS GESETZ (4.12., Fund „planet“ an welt e2861b68): die Station rechnete die Schneegrenze selbst aus `schneeBandM`
+                // am festen +100 a — in SPIEL-Metern (gestaucht, Stauchung ≈ 0,06) gegen ein Soll in Erd-Metern, und am Jahr +100 a statt am
+                // Jahr „+2 °C“. Das Gesetz misst beides selbst (voxel-worker `planetDriftAuftrag`, der Auftrag `planet-drift`, den auch die
+                // Reise ruft): Wärme über 48 Orte, das Jahr, in dem der Land-Sommer +2 K trägt (Sekante), dort der Hub der Schneegrenze in
+                // Erd-Metern (Δ`schneeBandM` ÷ Stauchung) und die Küste nach Bruun an 20 Küsten auf demselben Boden (`planetOrtDerZeit`).
+                // Der Fächer fragt es je Saat (die Saat der Welt und erde-01 … erde-04) und verdichtet zur SCHLECHTESTEN Saat: das Wort gilt
+                // jeder Saat, nie dem Mittel
+                const DRIFT_AN = async (r, T, a, mit) => {
+                    await r._fadenQuelle();
+                    const d = await r._planetAuftrag({ type: "planet-drift", samen: a.saat, jahre: mit.jahre });
                     const R3 = (v) => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
-                    let p;
-                    if (typeof a.saat === "number") {
-                        const i = a.saat - 1;
-                        p = [Math.round((Math.asin(1 - (2 * (i + 0.5)) / mit.n) * 18000) / Math.PI) / 100, Math.round((((i * 137.508) % 360) - 180) * 100) / 100];
-                    } else {
-                        if (!memo.kp) {
-                            memo.kp = [];
-                            const lagePunkt = (k) => [Math.round((Math.asin(((k * 0.6180339887) % 1) * 2 - 1) * 180) / Math.PI * 100) / 100, Math.round((((k * 137.508) % 360) - 180) * 100) / 100];
-                            for (let k0 = 0; memo.kp.length < mit.kuesten && k0 < 800; k0 += 24) {
-                                const P = Array.from({ length: 24 }, (_, i) => lagePunkt(k0 + i));
-                                const A = await Promise.all(P.map((q) => ort(q, 0)));
-                                A.forEach((o, i) => { if (memo.kp.length < mit.kuesten && Math.abs(o.kuesteKm) < 30 && Math.abs(o.kuesteKm) > 0.5) memo.kp.push(P[i]); });
-                            }
-                        }
-                        p = memo.kp[Number(String(a.saat).slice(1))];
-                        if (!p) return { fehlt: "kein Küstenpunkt " + a.saat + " unter 800 Lagen (planet-ort kuesteKm)" };
-                    }
-                    const o = await ort(p, a.zeit);
-                    const O = K.ortGesetz({ samen: o.samen, version: o.version, breite: o.breite, laenge: o.laenge, zeitMa: o.zeitMa, delta: o.delta });
-                    return { art: typeof a.saat === "number" ? "glob" : "kueste", p, t: R3((O.klimaHeute.sommer + O.klimaHeute.winter) / 2), schnee: o.land ? R3(K.SCHNEE.start + O.schneeBandM) : undefined, meer: R3(o.delta.meer.waterLevelM), kueste: R3(o.kuesteKm), hoehe: R3(o.hoeheM), land: o.land ? 1 : 0 };
+                    return { saat: a.saat, dT: R3(d.dTGrad), dTLokal: R3(d.dTLokalGrad), jahreBei2K: R3(d.jahreBei2K), schnee: R3(d.schneeHubBei2KErdM), schneeJeK: R3(d.schneeHubJeKErdM), kueste: R3(d.kuesteJeSoll), kuestenPunkte: d.kuestenPunkte, landPunkte: d.landPunkte, meer: R3(d.meerDeltaErdM) }; // prettier-ignore
                 };
-                const Z1 = [0, (Number(u1.jahre) || 100) / 1e6], NK = Number(u1.kuesten) || 20;
-                const paare = (aus) => {
-                    const m = new Map();
-                    for (const x of aus) { const k = String(x.a.saat); if (!m.has(k)) m.set(k, []); m.get(k)[x.a.zeit === Z1[0] ? 0 : 1] = x.w; }
-                    return [...m.values()].filter((q) => q[0] && q[1]);
-                };
-                const mittelVon = (x) => (x.length ? x.reduce((s, v) => s + v, 0) / x.length : null);
-                const glob = (a, w) => w.art === "glob", kue = (a, w) => w.art === "kueste";
-                const bruunVon = (q) => { const ist = Math.abs(q[1].kueste - q[0].kueste) * 1000, dh = Math.abs(q[1].meer - q[0].meer), neig = Math.abs(q[0].hoehe) / Math.max(1, Math.abs(q[0].kueste) * 1000); return { ist, r: dh > 0 && neig > 0 ? ist / (dh / neig) : null }; };
+                const geladen = await H.seite("return r._planetSamen();");
+                const saaten = [geladen, ...(u1.saaten || ["erde-01", "erde-02", "erde-03", "erde-04"])];
+                const weit = (soll) => (v, aus) => { const x = aus.map((e) => e.w[v]).filter((y) => y != null); return x.length ? x.reduce((u, y) => (Math.abs(y - soll) > Math.abs(u - soll) ? y : u)) : null; }; // prettier-ignore
                 const RK = await FAECHER((c) => H.seite(c), {
-                    gesetz: { fn: KLIMA_AN, export: "voxel-worker.js:1446 planetOrtAuftrag → planet-core.js:2092 planetKlimaGlobal · gelaende-core.js:5911 ortGesetz (Sommer, Winter, schneeBandM)", leser: "stamm/feld-leben.js:1298 _planetAuftrag planet-ort (die Reise: Ort und Zeit der Welt)" },
-                    adressen: { saaten: Number(u1.punkte) || 48, zeiten: Z1, dazu: Z1.flatMap((z) => Array.from({ length: NK }, (_, i) => ({ saat: "k" + i, ort: null, zeit: z }))) },
-                    mit: { n: Number(u1.punkte) || 48, kuesten: NK },
-                    ms: Number(u1.ms) || 12000,
+                    gesetz: { fn: DRIFT_AN, export: "voxel-worker.js planetDriftAuftrag (planet-drift: Wärme, Schneegrenze bei +2 K Land-Sommer in Erd-m, Küste nach Bruun)", leser: "stamm/feld-leben.js `reise` in die Jahre → _sprosse klimageschichte 1" }, // prettier-ignore
+                    adressen: { saaten },
+                    mit: { jahre: Number(u1.jahre) || 100 },
+                    ms: Number(u1.ms) || 20000,
                     masse: {
-                        punkte: { wie: "verschieden", feld: "a.saat", nur: glob },
-                        kuestenPunkte: { wie: "verschieden", feld: "a.saat", nur: kue },
-                        dT100aGrad: { wie: (v, aus) => mittelVon(paare(aus).map((q) => q[1].t - q[0].t)), nur: glob },
-                        schneegrenzeDeltaM: { wie: (v, aus) => mittelVon(paare(aus).filter((q) => q[0].schnee != null && q[1].schnee != null).map((q) => q[1].schnee - q[0].schnee)), nur: glob },
-                        meerDeltaM: { wie: (v, aus) => mittelVon(paare(aus).map((q) => q[1].meer - q[0].meer)), nur: glob },
-                        kuesteJeSoll: { wie: (v, aus) => mittelVon(paare(aus).map(bruunVon).filter((x) => x.r !== null).map((x) => x.r)), nur: kue },
-                        kuesteAenderung: { wie: (v, aus) => mittelVon(paare(aus).map((q) => bruunVon(q).ist)), nur: kue },
+                        saatenGemessen: { wie: "verschieden", feld: "a.saat" },
+                        dT100aGrad: { wie: (v, aus) => { const x = aus.map((e) => e.w.dT).filter((y) => y != null); return x.length ? Math.min(...x) : null; } }, // prettier-ignore
+                        schneegrenzeDeltaM: { wie: (v, aus) => weit(300)("schnee", aus) },
+                        kuesteJeSoll: { wie: (v, aus) => weit(1)("kueste", aus) },
+                        landPunkte: { wie: (v, aus) => { const x = aus.map((e) => e.w.landPunkte).filter((y) => y != null); return x.length ? Math.min(...x) : 0; } }, // prettier-ignore
+                        kuestenPunkte: { wie: (v, aus) => { const x = aus.map((e) => e.w.kuestenPunkte).filter((y) => y != null); return x.length ? Math.min(...x) : 0; } }, // prettier-ignore
                     },
-                    schlecht: { feld: "schnee", richtung: "min" },
-                    pose: (a, w) => "Ego an der Schneegrenze des Punkts " + JSON.stringify(w.p) + " (" + w.schnee + " m) zur Zeit +" + Math.round(a.zeit * 1e6) + " a, Blick hangauf",
-                    ungemessen: ["das Bildpaar der Schneegrenze heute / +100 a (am Gerät)", "der Sprung ≤ 5 s des Preises (die Maschine)"],
+                    schlecht: { feld: "schnee", richtung: "max" },
+                    pose: (a, w) => "Ego an der Schneegrenze der Saat " + a.saat + " im Jahr +" + w.jahreBei2K + " a (Land-Sommer +" + w.dTLokal + " K, Hub " + w.schnee + " Erd-m), Blick hangauf",
+                    ungemessen: ["das Bildpaar der Schneegrenze heute / bei +2 K (am Gerät)", "der Sprung ≤ 5 s des Preises (die Maschine)"],
                 });
-                const W1 = RK.werte;
+                const W1 = RK.werte, je = RK.je.map((e) => e.w);
                 aus[1] = {
-                    werte: Object.assign({ dT100aGrad: R3(W1.dT100aGrad), schneegrenzeDeltaM: R3(W1.schneegrenzeDeltaM), meerDeltaM: R3(W1.meerDeltaM), kuestenPunkte: W1.kuestenPunkte }, W1.kuesteJeSoll != null ? { kuesteJeSoll: R3(W1.kuesteJeSoll) } : {}),
-                    zeuge: { punkte: W1.punkte, kuestenPunkte: W1.kuestenPunkte, schneeAenderung: W1.schneegrenzeDeltaM != null ? Math.abs(W1.schneegrenzeDeltaM) : 0, kuesteAenderung: R3(W1.kuesteAenderung), gerissen: RK.gerissen, akte: RK.akte },
-                    taeter: (RK.fehler.length && !RK.gemessen ? "Leser fehlt: " + RK.fehler[0].fehler + " · " : "") + "keine Treibhaus-Drift in 100 a: die Welt erwärmt sich um " + R3(W1.dT100aGrad) + " °C, die Schneegrenze wandert " + R3(W1.schneegrenzeDeltaM) + " m, die Küste " + R3(W1.kuesteAenderung) + " m (planet-core.js:2092 planetKlimaGlobal: Sternfluss und Walker-Thermostat über Ma, kein CO₂-Antrieb in Jahren) · " + RK.akte,
+                    werte: Object.assign({ dT100aGrad: W1.dT100aGrad, schneegrenzeDeltaM: W1.schneegrenzeDeltaM }, W1.kuesteJeSoll != null ? { kuesteJeSoll: W1.kuesteJeSoll } : {}),
+                    zeuge: { saaten: W1.saatenGemessen, landPunkte: W1.landPunkte, kuestenPunkte: W1.kuestenPunkte, schneeAenderung: W1.schneegrenzeDeltaM != null ? Math.abs(W1.schneegrenzeDeltaM) : 0, je, gerissen: RK.gerissen, akte: RK.akte }, // prettier-ignore
+                    taeter: (RK.fehler.length && !RK.gemessen ? "Leser fehlt: " + RK.fehler[0].fehler + " · " : "") + "die Drift des Gesetzes (planet-drift) je Saat: " + je.map((w) => w.saat + " +" + w.dT + " °C, Hub " + w.schnee + " Erd-m bei +" + w.dTLokal + " K, Küste " + w.kueste).join(" · "), // prettier-ignore
                 };
             }
             // S2: −21 ka — Meer, Kühlung, Landbrücke (das Land der 48 Punkte)
@@ -7171,22 +7133,22 @@ return aus;
         },
         sprossen: {
             1: {
-                u: { jahre: 100, punkte: 48, kuesten: 20, ms: 12000 },
+                u: { jahre: 100, saaten: ["erde-01", "erde-02", "erde-03", "erde-04"], ms: 20000 },
                 soll: [
                     K.soll(KG, 1, "+100 a bei +2 °C", { key: "dT100aGrad", rel: "≥", zahl: 2, einheit: "°C" }),
                     K.soll(KG, 1, "Schneegrenze +300 m ±30 %", { key: "schneegrenzeDeltaM", ref: 300, refQuelle: "Erde: Gradient 6,5 K/km — +2 °C heben die Schneegrenze um ~300 m (IPCC AR5 WG1, Kap. 4)", einheit: "m" }),
                     K.soll(KG, 1, "Küste wandert um Δh/Strandneigung ±25 %", { key: "kuesteJeSoll", ref: 1, refQuelle: "Erde: Bruun-Regel, Rückzug = Δh / Strandneigung (Bruun 1962)" }),
                 ],
-                zeuge: zMin({ punkte: 48, kuestenPunkte: 10, schneeAenderung: 1e-6, kuesteAenderung: 1e-6 }),
-                zeugeText: "der Fächer: 48 Punkte, ≥ 10 Küsten je heute und +100 a, Schneegrenze und Küste wanderten",
-                taeter: "planet-core.js:2092 planetKlimaGlobal (keine Drift in Jahren)",
-                leser: "stamm/feld-leben.js:1298 — die Reise fragt den Ort zu seiner Zeit; planet-core.js:2092 planetKlimaGlobal trägt keinen CO₂-Antrieb in Jahren",
-                gruen: gut({ dT100aGrad: 2.1, schneegrenzeDeltaM: 310, kuesteJeSoll: 1.1 }, { punkte: 48, kuestenPunkte: 20, schneeAenderung: 310, kuesteAenderung: 140 }),
+                zeuge: zMin({ saaten: 5, landPunkte: 10, kuestenPunkte: 10, schneeAenderung: 1e-6 }),
+                zeugeText: "das Gesetz (planet-drift) an 5 Saaten: je ≥ 10 Land- und ≥ 10 Küstenpunkte, die Schneegrenze wanderte (Erd-m, im Jahr +2 K Land-Sommer); die schlechteste Saat urteilt",
+                taeter: "voxel-worker.js planetDriftAuftrag (die Drift in Jahren: Wärme, Schneegrenze bei +2 K in Erd-m, Küste nach Bruun)",
+                leser: "stamm/feld-leben.js `reise` in die Jahre → planet-drift → _sprosse planet.zeit.klimageschichte 1 (die Station liest denselben Auftrag)",
+                gruen: gut({ dT100aGrad: 2.1, schneegrenzeDeltaM: 285, kuesteJeSoll: 0.925 }, { saaten: 5, landPunkte: 20, kuestenPunkte: 20, schneeAenderung: 285 }),
                 attrappen: [
                     { name: "die Schneegrenze aus dem Gradienten gerechnet (keine Welt)", roh: leer({ dT100aGrad: 2, schneegrenzeDeltaM: 300, kuesteJeSoll: 1 }) },
-                    { name: "die Welt blieb stehen (Bruun 1 aus 0/0)", roh: gut({ dT100aGrad: 2, schneegrenzeDeltaM: 300, kuesteJeSoll: 1 }, { punkte: 48, kuestenPunkte: 20, schneeAenderung: 0, kuesteAenderung: 0 }) },
-                    { name: "die Drift EINES Punkts (kein Fächer)", roh: gut({ dT100aGrad: 2.1, schneegrenzeDeltaM: 310, kuesteJeSoll: 1.1 }, { punkte: 1, kuestenPunkte: 1, schneeAenderung: 310, kuesteAenderung: 140 }) },
-                    { name: "der Fächer am Export: 0 °C in 100 a, die Schneegrenze steht", roh: gut({ dT100aGrad: 0, schneegrenzeDeltaM: 0, meerDeltaM: 0, kuestenPunkte: 20 }, { punkte: 48, kuestenPunkte: 20, schneeAenderung: 0, kuesteAenderung: 0 }) },
+                    { name: "die Welt blieb stehen (die Schneegrenze wanderte nicht)", roh: gut({ dT100aGrad: 2, schneegrenzeDeltaM: 300, kuesteJeSoll: 1 }, { saaten: 5, landPunkte: 20, kuestenPunkte: 20, schneeAenderung: 0 }) },
+                    { name: "die Drift EINER Saat (kein Fächer)", roh: gut({ dT100aGrad: 2.1, schneegrenzeDeltaM: 310, kuesteJeSoll: 1.1 }, { saaten: 1, landPunkte: 20, kuestenPunkte: 20, schneeAenderung: 310 }) },
+                    { name: "die Schneegrenze in Spiel-Metern (gestaucht, Stauchung 0,06)", roh: gut({ dT100aGrad: 2.1, schneegrenzeDeltaM: 18, kuesteJeSoll: 1 }, { saaten: 5, landPunkte: 20, kuestenPunkte: 20, schneeAenderung: 18 }) },
                 ],
             },
             2: {
