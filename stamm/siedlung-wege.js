@@ -3815,6 +3815,38 @@ class AnazhRealm_siedlung_wege {
         // trägt den schlechtesten, schweigt unter drei). Bis hier schrieb sie den schlechtesten aller Orte ohne Ort (`wo` null): ihr
         // Gedächtnis kannte EINEN Ort, und die Zeile schwieg „1 von 3 Orten gesehen“ bei KS 0,23
         if (box && (plan.felder || []).length) box.flur = { key, ort: String(plan.seed >>> 0), ks, m2, aecker: liegt.length, hoefe: F.hoefe, sollM2: F.sollM2, landM2: F.landM2, terrassen: F.terrassen }; // prettier-ignore
+        // DIE ZEILE ZÄHLT, WAS GELEGT IST, AN DEN ORTEN VON JETZT (flur11, erdbau S3): eine Bank misst ihr Quergefälle erst, wenn der
+        // Erdbau ihres Orts liegt — der ganze Grund (`ort:…`, der wache Ort) oder die Bänke der Ferne (`flur:…`, `_ferneBankTakt`);
+        // und die Erinnerung der Zeile (`_sprossenOrte`) trägt nur die Orte des Registers (`_bewohnerSiedlungen`), deren JETZIGER
+        // Plan Flur trägt (flur S2) oder Bänke, die liegen (erdbau S3). Bis hier maß die Ferne ihre Bänke beim Bau der Gassen, bevor
+        // sie lagen (der Hang statt der Bank), und ein Ort, der neu plante (der Weiler von flur10 legt keine Flur), behielt die Zeile
+        // seines alten Plans: an der Meister-Welt standen die Weiler Lomami 13,33 % und Paschmarschon 8,7 % ohne eine einzige Bank —
+        // erdbau S3 ROT —, Paschmarschon in flur S2 mit KS 0,28 ohne einen Acker.
+        const E = this._weltMetaDa().erdbau || {};
+        const bankLiegt = (seed, x, z) => {
+            const k = AnazhRealm._ortSchluessel({ seed }, { x, z });
+            return Array.isArray(E[k]) || Array.isArray(E["flur:" + k.slice(4)]);
+        };
+        const baenke = liegt.filter((fd) => fd.terrasse);
+        const vonJetzt = (id, gilt) => {
+            const O = this._sprossenOrte && this._sprossenOrte.get(id);
+            if (!O || !this._bewohnerSiedlungen) return null; // ohne Register (das Studio) kennt die Zeile nur, was sie sah
+            const jetzt = new Set();
+            for (const S of this._bewohnerSiedlungen.values())
+                if (S && S.plan && gilt(S.plan.felder || [], S)) jetzt.add(String(S.plan.seed >>> 0));
+            let fiel = 0;
+            for (const o of [...O.je.keys()]) if (!jetzt.has(o)) fiel += O.je.delete(o) ? 1 : 0;
+            return fiel ? O : null;
+        };
+        // fiel ein Ort und spricht dieser Ort die Zeile nicht, spricht sie der schlechteste der übrigen neu (der Stand trägt die Orte von jetzt)
+        const neuSprechen = (leiter, n, O) => {
+            let w = null;
+            for (const [o, L] of O.je) if (!w || L[0].wert === null || (w.L[0].wert !== null && (L[0].richtung === "≤" ? L[0].wert > w.L[0].wert : L[0].wert < w.L[0].wert))) w = { o, L }; // prettier-ignore
+            if (w) this._sprosse(leiter, n, w.L, w.o);
+        };
+        const flurFiel = vonJetzt("mensch.nahrung.flur S2", (fe) => fe.length > 0);
+        const bankFiel = vonJetzt("mensch.nahrung.erdbau S3", (fe, S) => fe.some((fd) => fd.terrasse) && bankLiegt(S.plan.seed >>> 0, S.ox, S.oz)); // prettier-ignore
+        if (flurFiel && !(box && box.flur)) neuSprechen("mensch.nahrung.flur", 2, flurFiel);
         if (box && box.flur) {
             const o = box.flur;
             this._sprosse(
@@ -3827,9 +3859,14 @@ class AnazhRealm_siedlung_wege {
         }
         // DIE BANK IST EBEN (mensch.nahrung.erdbau S3 „Terrassen über Schwelle ≥ 80 %“): je Bank der Terrasse (der Acker über der
         // Pflug-Grenze, fachwerk `flurErdbau` → der Erdbau des Orts) ihr Quergefälle am Boden der Welt (`getTerrainHeightAt`, der
-        // Erdbau als letzter Term) an drei Stellen längs — eben heißt höchstens `querMax` (FAO: 5 % Gegengefälle).
+        // Erdbau als letzter Term) an drei Stellen längs — eben heißt höchstens `querMax`.
+        // FAO Watershed Management Field Manual (1998) Kap. 7: Gegengefälle der Bank 5 % (RH = Breite × 0,05), nach außen 3 % — `querMax`
         const T = FC.FLUR_GESETZ.terrasse;
-        const baenke = liegt.filter((fd) => fd.terrasse);
+        const gelegt = baenke.length > 0 && bankLiegt(plan.seed >>> 0, origin.x, origin.z);
+        if (!gelegt) {
+            if (bankFiel) neuSprechen("mensch.nahrung.erdbau", 3, bankFiel);
+            return;
+        }
         let eben = 0;
         for (const fd of baenke) {
             const [c, s, w] = [Math.cos(fd.phi), Math.sin(fd.phi), 0.7 * fd.ez];
@@ -3841,26 +3878,25 @@ class AnazhRealm_siedlung_wege {
             }
             if (quer <= T.querMax) eben++;
         }
-        if (baenke.length)
-            this._sprosse(
-                "mensch.nahrung.erdbau",
-                3,
-                [
-                    {
-                        wort: "terrassen_ueber_schwelle_pct",
-                        wert: (100 * eben) / baenke.length,
-                        richtung: "≥",
-                        soll: 80,
-                        einheit: "%",
-                    },
-                ],
-                String(plan.seed >>> 0), // der Ort beim Samen seines Plans: fern gemeldet und wach EIN Ort
+        this._sprosse(
+            "mensch.nahrung.erdbau",
+            3,
+            [
                 {
-                    baenke: baenke.length,
-                    bankM2: F.terrasseM2,
-                    steileGewanne: F.steileGewanne,
-                }
-            );
+                    wort: "terrassen_ueber_schwelle_pct",
+                    wert: (100 * eben) / baenke.length,
+                    richtung: "≥",
+                    soll: 80,
+                    einheit: "%",
+                },
+            ],
+            String(plan.seed >>> 0), // der Ort beim Samen seines Plans: fern gemeldet und wach EIN Ort
+            {
+                baenke: baenke.length,
+                bankM2: F.terrasseM2,
+                steileGewanne: F.steileGewanne,
+            }
+        );
     }
 
     // DIE SPROSSE DES GARTENS (Meisterkarte 2 mensch.nahrung.jenseits S1 „Gewächshaus und Garten im Ort … nur in passendem Klima“):
