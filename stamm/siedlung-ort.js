@@ -3775,6 +3775,84 @@ class AnazhRealm_siedlung_ort {
         this._erdbauWirkt(splats, nass, { erdbauOhne: ohne });
         return true;
     }
+    // DER GRUND GEHÖRT DEM HAUS, DAS HAUS DEM ORT (flur8, das Haus steht auf seinem Grund): der Erdbau `ort:<same>:…` lebt nur,
+    // solange ein Gedächtnis den Ort trägt (seine Zelle, sein Eintrag im Register, sein Vorrat, der Zug — dieselbe Frage wie der
+    // Stand, speicher-welten: der Same der Zellen), und in einem wachen Ort nur der Grund (`grund`: Platten des Körpers samt
+    // Keller), auf dem sein Haus steht. Ein Ort, der aus dem Gedächtnis fiel (`_dorfWiederkehrZelle`: im Reich der Stadt des Worts,
+    // `_dorfWeichtDemWort`: die Zelle ohne Register), ließ seinen ganzen Erdbau liegen, und der Stand trug ihn weiter (er schreibt
+    // jeden `ort:`, dessen Same keine Zelle trägt): am Macher-Dorf −1168/−652 standen 14 Gruben ohne Haus — Grube 1–2 m, senkrechte
+    // Wand, dunkler Keller-Grund. Ein offenes Los des wachen Orts (der Zug endete, ehe es stand) hebt der offene Zug
+    // (`_dorfZugOffen`) EINMAL; was danach ohne Haus liegt, fällt wie beim Abbau (`_erdbauGrundFaellt`).
+    // OSHA 29 CFR 1926.651 (c)(2), (l): eine Grube ab 1,22 m (4 ft) braucht Ausstieg und Schutz, ab 1,8 m (6 ft) ein Geländer —
+    // eine Baugrube ohne Bau ist eine offene Gefahr, keine Fläche; Band: 0 Gruben ohne Haus, Luft unter dem Sockel ≤ 0,3 m.
+    // Der Gang fragt nur, wenn kein Zug, kein Export, kein Wachstum fliegt und sich Gedächtnis, Erdbau oder Zug änderten
+    // (`_ortGrundStand`) — sonst kein Schritt. → true, wenn er einen Zug stellte (der Dorf-Akt des Takts).
+    _ortGrundTakt(immer = false) {
+        const wm = this.state.worldMeta || {};
+        const E = wm.erdbau && typeof wm.erdbau === "object" ? wm.erdbau : null;
+        if (
+            !E ||
+            this._autoSettlementQueue ||
+            this._autoSettlementPendingKey ||
+            this._ortWachsFlug ||
+            this._stlWegePending
+        )
+            return false;
+        if (this._ortWachsHaeuser && this._ortWachsHaeuser.size) return false;
+        const cells = wm.settlementCells && typeof wm.settlementCells === "object" ? wm.settlementCells : {};
+        const [B, V] = [this._bewohnerSiedlungen || new Map(), this._dorfVorraete || new Map()];
+        const zuege = this._dorfZugZahl || 0;
+        const stand = `${Object.keys(cells).length}|${Object.keys(E).length}|${B.size}|${V.size}|${zuege}`;
+        if (!immer && stand === this._ortGrundStand) return false;
+        this._ortGrundStand = stand; // Instanz-Feld (die _editSaveTimer-Klasse)
+        const samen = new Set();
+        for (const k in cells) if (cells[k] && Number.isFinite(cells[k].seed)) samen.add(cells[k].seed >>> 0);
+        for (const q of B.values()) if (q && q.plan && Number.isFinite(q.plan.seed)) samen.add(q.plan.seed >>> 0);
+        for (const w of V.values()) if (w && Number.isFinite(w.seed)) samen.add(w.seed >>> 0);
+        const fiel = [];
+        for (const k of Object.keys(E)) {
+            const m = /^ort:(\d+):/.exec(k);
+            if (!m || samen.has(+m[1])) continue;
+            const g = [].concat(E[k]).filter((p) => p && p.art === "grund").length;
+            if (this._ortGrundFaellt(k, this._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(E[k])))) fiel.push(`${k} (${g} Gruben)`); // prettier-ignore
+        }
+        if (fiel.length) this.log(`ORT: der Grund ohne Ort fällt — ${fiel.join(", ")}.`, "INFO");
+        // der wache Ort: jedes Los, dessen Grund liegt und dessen Haus nicht steht
+        const gezogen = this._ortGrundGezogen || (this._ortGrundGezogen = new Set());
+        for (const [k, S] of B) {
+            const c = cells[k];
+            const plan = S && !S.schlaeft && !S.gemeldet && S.plan;
+            if (
+                !c ||
+                !plan ||
+                !plan.ort ||
+                !Array.isArray(plan.slots) ||
+                !(this._stlWegeKeys && this._stlWegeKeys.has(k))
+            )
+                continue;
+            const L = [].concat(E[c.ort] || []).filter((p) => p && p.art === "grund");
+            const offen = L.filter(
+                (p) =>
+                    !plan.slots.some(
+                        (s) =>
+                            Math.abs(plan.ort.x + s.x - p.cx) < 0.05 &&
+                            Math.abs(plan.ort.z + s.z - p.cz) < 0.05 &&
+                            this._dorfSteht(p.cx, p.cz, s.seed >>> 0)
+                    )
+            );
+            if (!offen.length) continue;
+            if (!gezogen.has(k)) {
+                gezogen.add(k);
+                const q = this._dorfZug(this._dorfZugOffen(plan, plan.ort), plan.ort, k, null);
+                this._autoSettlementQueue = Object.assign(q, { so: { key: k, autonomous: !!c.autonomous } });
+                this.log(`ORT: „${plan.name || k}" hebt ${offen.length} Häuser auf ihrem liegenden Grund.`, "INFO");
+                return true;
+            }
+            for (const p of offen) this._erdbauGrundFaellt({ position: { x: p.cx, z: p.cz } });
+            this.log(`ORT: „${plan.name || k}" — ${offen.length} Gruben ohne Haus fallen.`, "INFO");
+        }
+        return false;
+    }
     // DAS WASSER-URTEIL DES ERDBAUS IM VORLAUF (Lehre 14: im Idle vorgebacken): ändert der Erdbau des Plans v2 (seine Splats
     // `erdbau`) den Grund an gezeichnetem Wasser (`_erdbauAmWasser` VOR dem Eintrag)? Ein Gang in Raten — die Normalform, dann je
     // Rate `AUTO_SETTLEMENT.wasserZellenJeTakt` Zellen —, den der Takt im Vorlauf-Ring treibt (`_tickAutoSettlement`) und
@@ -4484,6 +4562,7 @@ class AnazhRealm_siedlung_ort {
         // (`_kachelSchlafTakt`) — headless an „dorf 7 10000“ wartete der Zug der Zelle 3,1 ohne Ende auf die Lose unter dem Spieler
         if (q && q.plan && this._unterDerStadt(q.cellKey, q.plan)) {
             this._autoSettlementQueue = null;
+            this._dorfZugZahl = (this._dorfZugZahl || 0) + 1;
             return;
         }
         if (q && q.plan) {
@@ -4491,6 +4570,7 @@ class AnazhRealm_siedlung_ort {
             if (!q.gang && q.idx >= q.plan.slots.length) {
                 this._dorfRateMessen(q);
                 this._autoSettlementQueue = null;
+                this._dorfZugZahl = (this._dorfZugZahl || 0) + 1; // der Grund fragt nach dem Zug (`_ortGrundTakt`)
                 this.log(
                     `Siedlung „${q.plan.name || "?"}" gewachsen (Zelle ${q.cellKey}, ${q.plan.slots.length} Slots).`,
                     "INFO"
@@ -4502,6 +4582,7 @@ class AnazhRealm_siedlung_ort {
         }
         // ein Erwachen zur Zeit; ohne Kanal (M8) oder Gesetz (`reihe` null) kein Akt
         if (this._autoSettlementPendingKey || !reihe) return;
+        if (this._ortGrundTakt()) return; // EIN Dorf-Akt pro Tick: das Haus steht auf seinem Grund, der Grund nie ohne Ort
         if (this._kachelSchlafTakt(playerPos)) return; // EIN Dorf-Akt pro Tick: die Kachel der Stadt hinter dem Blick schläft
         const wm = st.worldMeta || {};
         const cells = wm.settlementCells && typeof wm.settlementCells === "object" ? wm.settlementCells : null;
