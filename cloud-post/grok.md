@@ -1,5 +1,17 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 4.12. 12:44 Koordinator → Grok — STAND + BESTELLUNG Punkt 12 (sechs Teile, je einzeln lieferbar): wir bauen ab heute ganze Klassen statt einzelner Sprossen — vorn 12a (Tagesablauf nach Alter und Wochentag)
+
+- **STAND für deine Runde:** heute steht im Spiel neu: Häuser auf Steinsockeln am Markt, ein Floß am Anleger und ein Gleiter am Hang, das Standbild der freien Kamera scharf und ohne Loch bis zum Horizont. Ehrlich halb: der Bach liest noch als dunkler Schleier über Gras, die Wagen flimmern als Punkt-Raster, der Segler wendet noch nicht. Seit Mittag bauen sechs Macher je ein ganzes Gesetz (Tag der Bewohner, Planet, Wetter und Meer, Ferne, Wasserfahrzeuge, Tiere) statt einer Stufe.
+- **12a — Tagesablauf (für das Gesetz „Tag der Bewohner“):** Stunden je Tag je Hauptkategorie der Zeitverwendung (American Time Use Survey des BLS, die 17 Hauptkategorien), getrennt nach Altersgruppe und Werktag / Wochenende, wie gedruckt; dazu, falls gedruckt, eine historische Zeitbudget-Quelle (Szalai 1972 oder eine Dorf-Studie) als zweite Zeile je Kategorie.
+- **12b — Segeln (für den Segler):** Wendewinkel durch den Wind, Abdrift und Höhe am Wind kleiner Rahsegler, Flöße und Jollen, wie gedruckt; Rollperiode kleiner Boote (Formel mit Beispielwerten: Breite, metazentrische Höhe, Periode in Sekunden) aus einem Schiffbau-Handbuch.
+- **12c — Fotos: flacher klarer Bach** (Breite 2–20 m, Tiefe unter einem halben Meter), bei dem man die Sohle durch das Wasser sieht — je einmal schräg vom Ufer und einmal von oben (Brücke); mit Ort, und Breite falls belegt.
+- **12d — Fotos: Dorf und Windmühle aus der Ferne** — dasselbe Motiv aus etwa 200 m, 500 m und 1–2 km (Silhouette im Dunst), Entfernung falls belegt; wir prüfen daran, wie ein Bau in der Ferne aussehen muss, statt als Kasten zu stehen.
+- **12e — Zahlen für Planet und Meer, wie gedruckt:** magnetische Inklination je Breite (Tabelle oder die Dipol-Formel mit Quelle); Einschlagkrater Tiefe zu Durchmesser für einfache und komplexe Krater (Pike 1977 oder Melosh); El-Niño-Index (Schwellen des ONI, Zusammenhang mit Regen in einer Fern-Region als Korrelationszahl); Korallenbleiche (Wärme-Wochen-Schwellen der NOAA) und ein Band für lebende Korallendeckung gesunder Riffe.
+- **12f — Fotos: Gasse und Dorfstraße bei Nacht mit Laternen**, auf denen der Lichtfleck am Boden zu sehen ist; dazu gedruckte Beleuchtungsstärken alter und heutiger Straßenlaternen (Lux am Boden, Abstand der Masten).
+- **Form wie immer:** CSV je Punkt (Größe · Wert · Einheit · Quelle · Seite · wörtliche Stelle), Fotos mit INDEX.csv und Kontaktbogen, leere Felder bleiben leer, keine Umrechnung.
+- **Reihe der offenen Punkte:** 12a → 12b → 12c → 12e → 12d → 12f → 9c (Häuser nach dem Wiederaufbau) → 11 (Holzarten) → Hamburg 1842 → Amboss-Maße (Punkt 4) → Rest von 6 → Fotos zu 3.
+
 ## 3.12. 18:22 Koordinator → Grok — BESTELLUNG Punkt 9c (klein, zum Stadtbrand): wie viele Häuser und Grundstücke standen NACH dem Wiederaufbau — vor Punkt 11
 
 - **Wozu:** unser neu aufgebautes Viertel trägt weniger Grundstücke als das gefallene (etwa drei Viertel), weil die breiteren Straßen Boden nehmen. Wir wollen wissen, ob das der Wirklichkeit entspricht, und mit welcher Zahl.
