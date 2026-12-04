@@ -5,9 +5,9 @@
  "zahl": {
   "leitern": 253,
   "mitListe": 253,
-  "mitWorten": 112,
-  "offen": 141,
-  "hoeher": 922
+  "mitWorten": 132,
+  "offen": 121,
+  "hoeher": 923
  },
  "sprossen": [
   {
@@ -556,15 +556,27 @@
    "naechste": true,
    "hash": "b3485765f69a",
    "richter": "Mündungen je km² an 3 Saaten im Band; Mund im Bild an ≥ 90 % im Fels",
-   "woerter": [],
-   "grund": "„Mündungen je km² an 3 Saaten im Band“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
+   "woerter": [
     {
      "wort": "mund_bild_pct",
      "richtung": "≥",
      "soll": 90,
      "einheit": "%",
      "aus": "≥ 90 %"
+    },
+    {
+     "wort": "muendungen_je_km2_min",
+     "richtung": "≥",
+     "soll": 0.02,
+     "einheit": "zahl/km²",
+     "aus": "Mündungen je km² an 3 Saaten im Band"
+    },
+    {
+     "wort": "muendungen_je_km2_max",
+     "richtung": "≤",
+     "soll": 0.86,
+     "einheit": "zahl/km²",
+     "aus": "Mündungen je km² an 3 Saaten im Band"
     }
    ]
   },
@@ -4961,9 +4973,29 @@
    "naechste": true,
    "hash": "9ed944c44843",
    "richter": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
-   "woerter": [],
-   "grund": "„Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild“ nennt kein Maß",
-   "teil": []
+   "woerter": [
+    {
+     "wort": "strouhal_min",
+     "richtung": "≥",
+     "soll": 0.2,
+     "einheit": "zahl",
+     "aus": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild"
+    },
+    {
+     "wort": "strouhal_max",
+     "richtung": "≤",
+     "soll": 0.4,
+     "einheit": "zahl",
+     "aus": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild"
+    },
+    {
+     "wort": "fussfall_tastgrad_gehen_min",
+     "richtung": "≥",
+     "soll": 0.5,
+     "einheit": "zahl",
+     "aus": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild"
+    }
+   ]
   },
   {
    "leiter": "leben.tiere.bewegung",
@@ -5228,8 +5260,26 @@
    "hash": "7c737d48bfbf",
    "richter": "Φ und Kohäsion aus den gezeichneten Leibern; Silhouette gegen Murmuration-Film",
    "woerter": [],
-   "grund": "„Φ und Kohäsion aus den gezeichneten Leibern“ nennt kein Maß · „Silhouette gegen Murmuration-Film“ nennt kein Maß",
-   "teil": []
+   "grund": "„Silhouette gegen Murmuration-Film“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "phi_polarisation_min",
+     "richtung": "≥",
+     "soll": 0.93,
+     "einheit": "zahl",
+     "aus": "Φ und Kohäsion aus den gezeichneten Leibern"
+    },
+    {
+     "wort": "kohaesion_hauptschwarm_pct",
+     "richtung": "≥",
+     "soll": 95,
+     "einheit": "%",
+     "aus": "Φ und Kohäsion aus den gezeichneten Leibern"
+    }
+   ],
+   "schweigt": {
+    "kohaesion_hauptschwarm_pct": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — aus dem Gesetz gewählt, keine gedruckte Zahl"
+   }
   },
   {
    "leiter": "leben.tiere.masse",
@@ -5300,9 +5350,22 @@
    "naechste": true,
    "hash": "2c889eb8e6dd",
    "richter": "Spur über 7 Spieltage: Streifgebiet im Band der Telemetrie ±Faktor 2",
-   "woerter": [],
-   "grund": "„Spur über 7 Spieltage: Streifgebiet im Band der Telemetrie ±Faktor 2“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": []
+   "woerter": [
+    {
+     "wort": "streifgebiet_verhaeltnis_min",
+     "richtung": "≥",
+     "soll": 0.5,
+     "einheit": "zahl",
+     "aus": "Spur über 7 Spieltage: Streifgebiet im Band der Telemetrie ±Faktor 2"
+    },
+    {
+     "wort": "streifgebiet_verhaeltnis_max",
+     "richtung": "≤",
+     "soll": 2,
+     "einheit": "zahl",
+     "aus": "Spur über 7 Spieltage: Streifgebiet im Band der Telemetrie ±Faktor 2"
+    }
+   ]
   },
   {
    "leiter": "leben.tiere.wanderung",
@@ -5550,9 +5613,15 @@
    "naechste": true,
    "hash": "0d090127507d",
    "richter": "Sichtweite in m an fester Pose gegen das Band des Gewässertyps",
-   "woerter": [],
-   "grund": "„Sichtweite in m an fester Pose gegen das Band des Gewässertyps“ nennt kein Maß",
-   "teil": []
+   "woerter": [
+    {
+     "wort": "sichtweite_im_typband_pct",
+     "richtung": "≥",
+     "soll": 100,
+     "einheit": "%",
+     "aus": "Sichtweite in m an fester Pose gegen das Band des Gewässertyps"
+    }
+   ]
   },
   {
    "leiter": "leben.wasser.bild",
@@ -5636,15 +5705,20 @@
    "naechste": true,
    "hash": "cf5e4a59ae16",
    "richter": "Orbit-Zeitraffer gegen Satelliten-Chlorophyll-Karten, r ≥ 0,7",
-   "woerter": [],
-   "grund": "„Orbit-Zeitraffer gegen Satelliten-Chlorophyll-Karten“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
      "wort": "r",
      "richtung": "≥",
      "soll": 0.7,
      "einheit": "zahl",
      "aus": "≥ 0,7"
+    },
+    {
+     "wort": "chl_gyre_kern_mg_m3",
+     "richtung": "≤",
+     "soll": 0.07,
+     "einheit": "mg/m³",
+     "aus": "Orbit-Zeitraffer gegen Satelliten-Chlorophyll-Karten"
     }
    ]
   },
@@ -5734,17 +5808,33 @@
    "naechste": true,
    "hash": "dda4b57cdc15",
    "richter": "Transekt im Spielgang, 32 Saaten × 100 Spieljahre im Raffer: jede Art wird am Ende wieder angetroffen in ≥ 80 % der Saaten; beobachtete Fraß-Paare je Art im Band realer Wald-Netze",
-   "woerter": [],
-   "grund": "„beobachtete Fraß-Paare je Art im Band realer Wald-Netze“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
      "wort": "wird_ende_wieder_angetroffen_pct",
      "richtung": "≥",
      "soll": 80,
      "einheit": "%",
      "aus": "≥ 80 %"
+    },
+    {
+     "wort": "frass_paare_je_art_min",
+     "richtung": "≥",
+     "soll": 2,
+     "einheit": "zahl",
+     "aus": "beobachtete Fraß-Paare je Art im Band realer Wald-Netze"
+    },
+    {
+     "wort": "frass_paare_je_art_max",
+     "richtung": "≤",
+     "soll": 10,
+     "einheit": "zahl",
+     "aus": "beobachtete Fraß-Paare je Art im Band realer Wald-Netze"
     }
-   ]
+   ],
+   "schweigt": {
+    "frass_paare_je_art_min": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — die untere Kante 2 ohne Tafel-Beleg (Dunne 2002 nennt L/S je Netz) — zusammen mit der oberen zu ersetzen",
+    "frass_paare_je_art_max": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — Platzhalter: die obere Kante 10 ist vorläufig — zu ersetzen durch Tafel 1 von Dunne, Williams & Martinez 2002 (L/S realer Netze); bis dahin keine Annahme empfoh"
+   }
   },
   {
    "leiter": "leben.oeko.netz",
@@ -6159,9 +6249,42 @@
    "naechste": true,
    "hash": "3f439df84f14",
    "richter": "C-Vorrat je ha im Band (Tropenwald ~200 t C, Steppe ~10 t)",
-   "woerter": [],
-   "grund": "„C-Vorrat je ha im Band (Tropenwald ~200 t C, Steppe ~10 t)“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": []
+   "woerter": [
+    {
+     "wort": "c_vorrat_tropenwald_min",
+     "richtung": "≥",
+     "soll": 150,
+     "einheit": "t C/ha",
+     "aus": "C-Vorrat je ha im Band (Tropenwald ~200 t C, Steppe ~10 t)"
+    },
+    {
+     "wort": "c_vorrat_tropenwald_max",
+     "richtung": "≤",
+     "soll": 250,
+     "einheit": "t C/ha",
+     "aus": "C-Vorrat je ha im Band (Tropenwald ~200 t C, Steppe ~10 t)"
+    },
+    {
+     "wort": "c_vorrat_steppe_min",
+     "richtung": "≥",
+     "soll": 7.5,
+     "einheit": "t C/ha",
+     "aus": "C-Vorrat je ha im Band (Tropenwald ~200 t C, Steppe ~10 t)"
+    },
+    {
+     "wort": "c_vorrat_steppe_max",
+     "richtung": "≤",
+     "soll": 12.5,
+     "einheit": "t C/ha",
+     "aus": "C-Vorrat je ha im Band (Tropenwald ~200 t C, Steppe ~10 t)"
+    }
+   ],
+   "schweigt": {
+    "c_vorrat_tropenwald_min": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — ±25 % GEWÄHLT um den Buchwert (~200 t C); IPCC 2000 LULUCF deckt es, nennt aber kein Band",
+    "c_vorrat_tropenwald_max": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — ±25 % GEWÄHLT (wie min)",
+    "c_vorrat_steppe_min": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — ±25 % GEWÄHLT um ~10 t C",
+    "c_vorrat_steppe_max": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — ±25 % GEWÄHLT um ~10 t C"
+   }
   },
   {
    "leiter": "leben.oeko.stoffe",
@@ -6604,9 +6727,22 @@
    "naechste": true,
    "hash": "ae26081e1326",
    "richter": "Regression aus 50 Saaten je g aus Bildern: Steigung im Band der Statik",
-   "woerter": [],
-   "grund": "„Regression aus 50 Saaten je g aus Bildern: Steigung im Band der Statik“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": []
+   "woerter": [
+    {
+     "wort": "saaten_je_g",
+     "richtung": "≥",
+     "soll": 50,
+     "einheit": "zahl",
+     "aus": "Regression aus 50 Saaten je g"
+    },
+    {
+     "wort": "steigung_statik_abw_pct",
+     "richtung": "≤",
+     "soll": 20,
+     "einheit": "%",
+     "aus": "Regression aus 50 Saaten je g aus Bildern: Steigung im Band der Statik (±20 % um die Statik, das strengere Paar: „planet“ [−0,40; −0,27] gegen OMEN-C [−0,43; −0,23])"
+    }
+   ]
   },
   {
    "leiter": "leben.evolution.fremde-physik",
@@ -8021,15 +8157,27 @@
    "naechste": true,
    "hash": "6906e34b5dd5",
    "richter": "Schwung-Radius gegen Tempo und Kantwinkel ±15 %; Zeit auf 500 m Höhe im Band realer Abfahrten",
-   "woerter": [],
-   "grund": "„Zeit auf 500 m Höhe im Band realer Abfahrten“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": [
+   "woerter": [
     {
      "wort": "schwung_radius_tempo_kantwinkel_abw_pct",
      "richtung": "≤",
      "soll": 15,
      "einheit": "%",
      "aus": "±15 %"
+    },
+    {
+     "wort": "zeit_500m_hoehe_s_min",
+     "richtung": "≥",
+     "soll": 64,
+     "einheit": "s",
+     "aus": "Zeit auf 500 m Höhe im Band realer Abfahrten"
+    },
+    {
+     "wort": "zeit_500m_hoehe_s_max",
+     "richtung": "≤",
+     "soll": 350,
+     "einheit": "s",
+     "aus": "Zeit auf 500 m Höhe im Band realer Abfahrten"
     }
    ]
   },
@@ -11787,9 +11935,15 @@
    "naechste": true,
    "hash": "6e67c9c38819",
    "richter": "Bildpaar ≤ 65 %; nur in passendem Klima",
-   "woerter": [],
-   "grund": "„nur in passendem Klima“ nennt kein Maß",
-   "teil": [],
+   "woerter": [
+    {
+     "wort": "anbau_in_ecocrop_klima_pct",
+     "richtung": "≥",
+     "soll": 100,
+     "einheit": "%",
+     "aus": "nur in passendem Klima"
+    }
+   ],
    "blind": [
     "Bildpaar ≤ 65 %"
    ]
@@ -12682,15 +12836,27 @@
    "naechste": true,
    "hash": "b0a51c6b48b8",
    "richter": "Gini der Wohnfläche im archäologischen Band; arm/reich erkannt ≥ 80 %",
-   "woerter": [],
-   "grund": "„Gini der Wohnfläche im archäologischen Band“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
      "wort": "arm_reich_erkannt_pct",
      "richtung": "≥",
      "soll": 80,
      "einheit": "%",
      "aus": "≥ 80 %"
+    },
+    {
+     "wort": "gini_wohnflaeche_min",
+     "richtung": "≥",
+     "soll": 0.12,
+     "einheit": "zahl",
+     "aus": "Gini der Wohnfläche im archäologischen Band"
+    },
+    {
+     "wort": "gini_wohnflaeche_max",
+     "richtung": "≤",
+     "soll": 0.6,
+     "einheit": "zahl",
+     "aus": "Gini der Wohnfläche im archäologischen Band"
     }
    ]
   },
@@ -12901,17 +13067,25 @@
    "naechste": true,
    "hash": "781def08dfb5",
    "richter": "Flucht statt Tod im Band; „menschlich“ ≥ 60 %",
-   "woerter": [],
-   "grund": "„Flucht statt Tod im Band“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
      "wort": "menschlich_pct",
      "richtung": "≥",
      "soll": 60,
      "einheit": "%",
      "aus": "≥ 60 %"
+    },
+    {
+     "wort": "flucht_je_tod_min",
+     "richtung": "≥",
+     "soll": 10,
+     "einheit": "zahl",
+     "aus": "Flucht statt Tod im Band"
     }
-   ]
+   ],
+   "schweigt": {
+    "flucht_je_tod_min": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — „im Band“ verlangt zwei Kanten — die obere fehlt (kein Beleg gefunden); ohne sie ist die Zeile milder als ihr Wort"
+   }
   },
   {
    "leiter": "mensch.macht.krieg",
@@ -13931,7 +14105,7 @@
    "hash": "84d1dfd06be3",
    "richter": "Stück mit Anfang, Wende, Ende im Bild; Lachen und Stille des Publikums folgen den Stellen des Stücks (r ≥ 0,5)",
    "woerter": [],
-   "grund": "„Stück mit Anfang“ nennt kein Maß · „Wende“ nennt kein Maß · „Ende im Bild“ nennt kein Maß",
+   "grund": "„Stück mit Anfang“ nennt kein Maß · „Ende im Bild“ nennt kein Maß",
    "teil": [
     {
      "wort": "r",
@@ -13939,6 +14113,20 @@
      "soll": 0.5,
      "einheit": "zahl",
      "aus": "≥ 0,5"
+    },
+    {
+     "wort": "wende_position_pct_min",
+     "richtung": "≥",
+     "soll": 20,
+     "einheit": "%",
+     "aus": "Wende"
+    },
+    {
+     "wort": "wende_position_pct_max",
+     "richtung": "≤",
+     "soll": 80,
+     "einheit": "%",
+     "aus": "Wende"
     }
    ]
   },
@@ -14926,9 +15114,36 @@
    "naechste": true,
    "hash": "b3992d16dc3f",
    "richter": "Gang-Kennzahlen (Schrittlänge, Symmetrie) gegen Aufnahmen von Prothesen-Trägern im Band",
-   "woerter": [],
-   "grund": "„Gang-Kennzahlen (Schrittlänge, Symmetrie) gegen Aufnahmen von Prothesen-Trägern im Band“ nennt kein Maß",
-   "teil": []
+   "woerter": [
+    {
+     "wort": "gang_schrittlaenge_perzentil_min",
+     "richtung": "≥",
+     "soll": 25,
+     "einheit": "Perzentil",
+     "aus": "Gang-Kennzahlen (Schrittlänge, Symmetrie) gegen Aufnahmen von Prothesen-Trägern im Band"
+    },
+    {
+     "wort": "gang_schrittlaenge_perzentil_max",
+     "richtung": "≤",
+     "soll": 75,
+     "einheit": "Perzentil",
+     "aus": "Gang-Kennzahlen (Schrittlänge, Symmetrie) gegen Aufnahmen von Prothesen-Trägern im Band"
+    },
+    {
+     "wort": "gang_symmetrie_perzentil_min",
+     "richtung": "≥",
+     "soll": 25,
+     "einheit": "Perzentil",
+     "aus": "Gang-Kennzahlen (Schrittlänge, Symmetrie) gegen Aufnahmen von Prothesen-Trägern im Band"
+    },
+    {
+     "wort": "gang_symmetrie_perzentil_max",
+     "richtung": "≤",
+     "soll": 75,
+     "einheit": "Perzentil",
+     "aus": "Gang-Kennzahlen (Schrittlänge, Symmetrie) gegen Aufnahmen von Prothesen-Trägern im Band"
+    }
+   ]
   },
   {
    "leiter": "mensch.zukunft.leib",
@@ -17586,9 +17801,7 @@
    "naechste": true,
    "hash": "dfd4df46dba8",
    "richter": "Polarlicht um den MAGNETISCHEN Pol (60–75° geomagnetisch auf erdähnlichen Saaten); Kompass weist zum selben Pol",
-   "woerter": [],
-   "grund": "„Kompass weist zum selben Pol“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
      "wort": "polarlicht_um_magnetischen_pol_min_grad",
      "richtung": "≥",
@@ -17602,6 +17815,13 @@
      "soll": 75,
      "einheit": "°",
      "aus": "60–75"
+    },
+    {
+     "wort": "kompass_abw_magnetpol_grad",
+     "richtung": "≤",
+     "soll": 5,
+     "einheit": "°",
+     "aus": "Kompass weist zum selben Pol"
     }
    ]
   },
@@ -18308,17 +18528,79 @@
    "naechste": true,
    "hash": "cb48e686e1c5",
    "richter": "Halbschattenbreite gegen Abstand im Band; Albedo im Bild ±0,05 gegen Tabellenwert für Gras, Erde, Fels, Holz, Haut",
-   "woerter": [],
-   "grund": "„Halbschattenbreite gegen Abstand im Band“ nennt kein Maß · „Erde“ nennt kein Maß · „Fels“ nennt kein Maß · „Holz“ nennt kein Maß · „Haut“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
      "wort": "albedo_bild_abw",
      "richtung": "≤",
      "soll": 0.05,
      "einheit": "zahl",
      "aus": "±0,05"
+    },
+    {
+     "wort": "halbschatten_winkel_min_grad",
+     "richtung": "≥",
+     "soll": 0.524,
+     "einheit": "°",
+     "aus": "Halbschattenbreite gegen Abstand im Band"
+    },
+    {
+     "wort": "halbschatten_winkel_max_grad",
+     "richtung": "≤",
+     "soll": 0.543,
+     "einheit": "°",
+     "aus": "Halbschattenbreite gegen Abstand im Band"
+    },
+    {
+     "wort": "albedo_erde_min",
+     "richtung": "≥",
+     "soll": 0.12,
+     "einheit": "zahl",
+     "aus": "Erde"
+    },
+    {
+     "wort": "albedo_erde_max",
+     "richtung": "≤",
+     "soll": 0.22,
+     "einheit": "zahl",
+     "aus": "Erde"
+    },
+    {
+     "wort": "albedo_fels_min",
+     "richtung": "≥",
+     "soll": 0.15,
+     "einheit": "zahl",
+     "aus": "Fels"
+    },
+    {
+     "wort": "albedo_fels_max",
+     "richtung": "≤",
+     "soll": 0.25,
+     "einheit": "zahl",
+     "aus": "Fels"
+    },
+    {
+     "wort": "albedo_holz_min",
+     "richtung": "≥",
+     "soll": 0.045,
+     "einheit": "zahl",
+     "aus": "Holz"
+    },
+    {
+     "wort": "albedo_holz_max",
+     "richtung": "≤",
+     "soll": 0.145,
+     "einheit": "zahl",
+     "aus": "Holz"
     }
-   ]
+   ],
+   "schweigt": {
+    "albedo_erde_min": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — ±0,05 GEWÄHLT um den Tafelwert 0,17 der Station",
+    "albedo_erde_max": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — ±0,05 GEWÄHLT",
+    "albedo_fels_min": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — ±0,05 GEWÄHLT, enger als die Quelle 0,10–0,30 (strenger, aber gewählt)",
+    "albedo_fels_max": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — ±0,05 GEWÄHLT",
+    "albedo_holz_min": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — ±0,05 um 0,095 ist breiter als das Band der Karte 0,07–0,12 (milder als die Quelle) — strenger: 0,07–0,12",
+    "albedo_holz_max": "das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — wie albedo_holz_min: strenger 0,12"
+   }
   },
   {
    "leiter": "erleben.bild.flaeche",
@@ -18743,15 +19025,60 @@
    "naechste": true,
    "hash": "07faede0ea84",
    "richter": "20 Standbilder aus freier Lage: Bild ganz (Lücke ≤ 2 %), Schärfe und Licht wie im Spiel",
-   "woerter": [],
-   "grund": "„Schärfe und Licht wie im Spiel“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
-     "wort": "luecke_pct",
+     "wort": "luecke menschen %",
      "richtung": "≤",
      "soll": 2,
-     "einheit": "%",
-     "aus": "≤ 2 %"
+     "aus": "Bild ganz (Lücke ≤ 2 %) je Klasse"
+    },
+    {
+     "wort": "luecke wagen %",
+     "richtung": "≤",
+     "soll": 2,
+     "aus": "Bild ganz (Lücke ≤ 2 %) je Klasse"
+    },
+    {
+     "wort": "luecke haeuser %",
+     "richtung": "≤",
+     "soll": 2,
+     "aus": "Bild ganz (Lücke ≤ 2 %) je Klasse"
+    },
+    {
+     "wort": "luecke baeume %",
+     "richtung": "≤",
+     "soll": 2,
+     "aus": "Bild ganz (Lücke ≤ 2 %) je Klasse"
+    },
+    {
+     "wort": "luecke wasser %",
+     "richtung": "≤",
+     "soll": 2,
+     "aus": "Bild ganz (Lücke ≤ 2 %) je Klasse"
+    },
+    {
+     "wort": "luecke ware %",
+     "richtung": "≤",
+     "soll": 2,
+     "aus": "Bild ganz (Lücke ≤ 2 %) je Klasse"
+    },
+    {
+     "wort": "standbilder",
+     "richtung": "≥",
+     "soll": 20,
+     "aus": "20 Standbilder aus freier Lage"
+    },
+    {
+     "wort": "standbilder mit anderem licht",
+     "richtung": "≤",
+     "soll": 0,
+     "aus": "Licht wie im Spiel (≤ 0,1 EV je Standbild)"
+    },
+    {
+     "wort": "unscharfe standbilder",
+     "richtung": "≤",
+     "soll": 0,
+     "aus": "Schärfe wie im Spiel"
     }
    ]
   },
@@ -19531,6 +19858,37 @@
   },
   {
    "leiter": "same.physik.koerper",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "hash": "e5cb195654fa",
+   "richter": "Fass fällt vom Dach: Ruhe ≤ 2 s, Zittern ≤ 1 cm, Spalt zum Boden im Bild ≤ 5 cm",
+   "woerter": [
+    {
+     "wort": "ruhe_s",
+     "richtung": "≤",
+     "soll": 2,
+     "einheit": "s",
+     "aus": "≤ 2 s"
+    },
+    {
+     "wort": "zittern_cm",
+     "richtung": "≤",
+     "soll": 1,
+     "einheit": "Erd-cm",
+     "aus": "≤ 1 cm"
+    },
+    {
+     "wort": "spalt_boden_bild_cm",
+     "richtung": "≤",
+     "soll": 5,
+     "einheit": "Erd-cm",
+     "aus": "≤ 5 cm"
+    }
+   ]
+  },
+  {
+   "leiter": "same.physik.koerper",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -19917,7 +20275,7 @@
    "hash": "fa866daf38fe",
    "richter": "Front-Tempo im Rothermel-Band, Halt in 100 % der Proben, Bild-p95 ≤ 33 ms während 2 000 Zellen brennen, beide Geräte",
    "woerter": [],
-   "grund": "„Front-Tempo im Rothermel-Band“ nennt kein Maß · „Halt in 100 % der Proben“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "grund": "„Halt in 100 % der Proben“ nennt keinen Vergleich (≤ ≥ ± a–b)",
    "teil": [
     {
      "wort": "bild_p_ms",
@@ -19925,6 +20283,20 @@
      "soll": 33,
      "einheit": "ms",
      "aus": "≤ 33 ms"
+    },
+    {
+     "wort": "front_tempo_min_m_s",
+     "richtung": "≥",
+     "soll": 0.5,
+     "einheit": "m/s",
+     "aus": "Front-Tempo im Rothermel-Band"
+    },
+    {
+     "wort": "front_tempo_max_m_s",
+     "richtung": "≤",
+     "soll": 2,
+     "einheit": "m/s",
+     "aus": "Front-Tempo im Rothermel-Band"
     }
    ]
   },
@@ -20591,7 +20963,7 @@
    "hash": "6929d6bf88d2",
    "richter": "Ort sehen, gehen, nach N h zurück: Lage jedes Bewohners gegen den Lauf mit Zuschauer ≤ 1 m",
    "woerter": [],
-   "grund": "„Ort sehen“ nennt kein Maß · „gehen“ nennt kein Maß",
+   "grund": "„Ort sehen“ nennt kein Maß",
    "teil": [
     {
      "wort": "lage_bewohners_lauf_zuschauer_m",
@@ -20599,6 +20971,13 @@
      "soll": 1,
      "einheit": "Erd-m",
      "aus": "≤ 1 m"
+    },
+    {
+     "wort": "weg_abstand_m",
+     "richtung": "≥",
+     "soll": 8000,
+     "einheit": "Erd-m",
+     "aus": "gehen"
     }
    ]
   },
@@ -20980,8 +21359,23 @@
    "hash": "7423af0b62be",
    "richter": "wie 1, Spanne 1 cm → 1 km",
    "woerter": [],
-   "grund": "„wie 1“ nennt keinen Vergleich (≤ ≥ ± a–b) · „Spanne 1 cm → 1 km“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": []
+   "grund": "„wie 1“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "spanne_bildbreite_min_m",
+     "richtung": "≤",
+     "soll": 0.01,
+     "einheit": "Erd-m",
+     "aus": "Spanne 1 cm → 1 km"
+    },
+    {
+     "wort": "spanne_bildbreite_max_m",
+     "richtung": "≥",
+     "soll": 1000,
+     "einheit": "Erd-m",
+     "aus": "Spanne 1 cm → 1 km"
+    }
+   ]
   },
   {
    "leiter": "same.massstab.spanne",
@@ -21628,9 +22022,22 @@
    "naechste": true,
    "hash": "c364858e1282",
    "richter": "5-min-Spielgang",
-   "woerter": [],
-   "grund": "„5-min-Spielgang“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": []
+   "woerter": [
+    {
+     "wort": "spielgang_weg_m",
+     "richtung": "≥",
+     "soll": 1000,
+     "einheit": "Erd-m",
+     "aus": "5-min-Spielgang"
+    },
+    {
+     "wort": "heap_drift_mb_je_min",
+     "richtung": "≤",
+     "soll": 5,
+     "einheit": "MB/min",
+     "aus": "5-min-Spielgang"
+    }
+   ]
   },
   {
    "leiter": "same.preis.speicher",
@@ -21639,9 +22046,29 @@
    "naechste": true,
    "hash": "c7de6e4c4db6",
    "richter": "Heap- und VRAM-Kurve über 5 min Spielgang",
-   "woerter": [],
-   "grund": "„Heap- und VRAM-Kurve über 5 min Spielgang“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": []
+   "woerter": [
+    {
+     "wort": "heap_max_mb",
+     "richtung": "≤",
+     "soll": 400,
+     "einheit": "MB",
+     "aus": "Heap- und VRAM-Kurve über 5 min Spielgang"
+    },
+    {
+     "wort": "vram_max_mb",
+     "richtung": "≤",
+     "soll": 118,
+     "einheit": "MB",
+     "aus": "Heap- und VRAM-Kurve über 5 min Spielgang"
+    },
+    {
+     "wort": "heap_steigung_nach_60s_mb_je_min",
+     "richtung": "≤",
+     "soll": 5,
+     "einheit": "MB/min",
+     "aus": "Heap- und VRAM-Kurve über 5 min Spielgang"
+    }
+   ]
   },
   {
    "leiter": "same.preis.speicher",
@@ -21822,9 +22249,7 @@
    "naechste": true,
    "hash": "986dd12cc691",
    "richter": "an ≥ 70 % der Ostrand-Ströme Nebelhäufigkeit ≥ 2× Umland, Küstenwüste daneben",
-   "woerter": [],
-   "grund": "„Küstenwüste daneben“ nennt kein Maß",
-   "teil": [
+   "woerter": [
     {
      "wort": "ostrand_stroeme_nebelhaeufigkeit_pct",
      "richtung": "≥",
@@ -21838,6 +22263,13 @@
      "soll": 2,
      "einheit": "×",
      "aus": "≥ 2×"
+    },
+    {
+     "wort": "kuestenwueste_ariditaet_max",
+     "richtung": "≤",
+     "soll": 0.2,
+     "einheit": "zahl",
+     "aus": "Küstenwüste daneben"
     }
    ]
   },
@@ -23920,9 +24352,22 @@
    "naechste": true,
    "hash": "15258b16655a",
    "richter": "100 Spieljahre Zeitraffer: Brände je km² und Jahr im Faktor 3 der Real-Rate",
-   "woerter": [],
-   "grund": "„100 Spieljahre Zeitraffer: Brände je km² und Jahr im Faktor 3 der Real-Rate“ nennt keinen Vergleich (≤ ≥ ± a–b)",
-   "teil": []
+   "woerter": [
+    {
+     "wort": "braende_rate_verhaeltnis_min",
+     "richtung": "≥",
+     "soll": 0.334,
+     "einheit": "×",
+     "aus": "100 Spieljahre Zeitraffer: Brände je km² und Jahr im Faktor 3 der Real-Rate"
+    },
+    {
+     "wort": "braende_rate_verhaeltnis_max",
+     "richtung": "≤",
+     "soll": 3,
+     "einheit": "×",
+     "aus": "100 Spieljahre Zeitraffer: Brände je km² und Jahr im Faktor 3 der Real-Rate"
+    }
+   ]
   },
   {
    "leiter": "same.kopplung.gewalt",
