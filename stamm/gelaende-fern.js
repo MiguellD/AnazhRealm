@@ -1397,7 +1397,8 @@ class AnazhRealm_gelaende_fern {
     // → { zelle, rahmen, sicht, lokal, geom, mat } · null: sie wartet · false: die Art trägt keine Karte
     _kronenFeldKarte(kf, d, s, alter) {
         const m = kf.karten.get(d);
-        if (m && m.s === s && (m.karte || m.stand === kf.stand)) return m.karte;
+        // eine gemerkte Karte ohne das Feld `wurf` ist vom Stand vor dem Wurf (heißer Tausch): sie fragt neu
+        if (m && m.s === s && (m.karte ? "wurf" in m.karte : m.stand === kf.stand)) return m.karte;
         let preset = kf.presets.get(d.sp);
         if (preset === undefined) {
             const p = this._foundryPresetFor(d.sp);
@@ -1429,8 +1430,19 @@ class AnazhRealm_gelaende_fern {
         };
         const flat = this._foundryBuildImpostorFlat(e, preset, wer);
         const lf = flat && flat.leaves ? flat.leaves.find((x) => !x.shadowTwin) : null;
+        // DER WURF DER KARTE (`_impostorWurfLeaf`, w14-lod-sprung): der Körper trägt seine Karte mit ihrem Zwilling auf der
+        // Wurf-Ebene — dieselben zwei Blätter desselben Flats trägt seine Krone der Mitte (null: die Art wirft ihre Karte nicht)
+        const wf = lf ? flat.leaves.find((x) => x.shadowTwin) : null;
         const karte = lf
-            ? { zelle: lf.zelle, rahmen: lf.rahmen, sicht: lf.sicht, lokal: lf.localMatrix, geom: lf.geom, mat: lf.mat }
+            ? {
+                  zelle: lf.zelle,
+                  rahmen: lf.rahmen,
+                  sicht: lf.sicht,
+                  lokal: lf.localMatrix,
+                  geom: lf.geom,
+                  mat: lf.mat,
+                  wurf: wf ? { geom: wf.geom, mat: wf.mat } : null,
+              }
             : null;
         kf.karten.set(d, { s, eintrag: e, karte, stand: kf.stand });
         return karte;
@@ -1454,7 +1466,14 @@ class AnazhRealm_gelaende_fern {
         const kam = st.camera.position;
         const zelle = this._brandZellen();
         const kappe = AnazhRealm.SUKZESSION.kappe;
-        const k = kf.neben || { n: 0, ort: new Float64Array(K.max), w: new Float32Array(K.max * K.je) };
+        // ein Puffer ohne Wurf-Reihe (der Stand vor dem Tausch) fällt
+        const k = (kf.neben && kf.neben.wirft && kf.neben) || {
+            n: 0,
+            ort: new Float64Array(K.max),
+            w: new Float32Array(K.max * K.je),
+            wirft: new Uint8Array(K.max), // 1: die Karte wirft (ihr Flat trägt den Zwilling)
+        };
+        k.wurf = null;
         const [a0, a1] = [KN.sichtM - KN.saumM, KN.sichtM];
         const wand = this._kronenFeldWandMerk || (this._kronenFeldWandMerk = new WeakMap());
         const M = kf.matrix || (kf.matrix = new THREE.Matrix4());
@@ -1497,7 +1516,9 @@ class AnazhRealm_gelaende_fern {
                             -karte.sicht * s,
                         ];
                         k.ort[n] = AnazhRealm._kronenFeldOrt(d.x, d.z);
+                        k.wirft[n] = karte.wurf ? 1 : 0;
                         k.karte = karte;
+                        if (karte.wurf) k.wurf = karte.wurf;
                         n++;
                     }
                     if (kf.gefragt) yield; // nach jeder neuen Frage an die Karte urteilt die Frist des Takts
@@ -1543,27 +1564,34 @@ class AnazhRealm_gelaende_fern {
         return neu;
     }
 
-    // DAS ZEIGEN: je Kandidat ohne Körper seine Karte in die Instanzen (Matrix und `aKarte` direkt in ihre Felder)
+    // DAS ZEIGEN: je Kandidat ohne Körper seine Karte in die Instanzen (Matrix und `aKarte` direkt in ihre Felder) — und, wo ihr
+    // Flat den Zwilling trägt, dieselbe Instanz in die Senke des Wurfs (`kf.wurf`): die Krone der Mitte wirft wie die Karte ihres
+    // Körpers. Bis hier warf sie nie: im Bild stand der Baum ohne Schatten auf dem Boden, sein Körper daneben mit.
     _kronenFeldZeigen(kf) {
         const k = kf.kand;
         if (!k || (!kf.netz && !k.n)) return;
         const K = AnazhRealm.KRONE_DER_MITTE;
         const m = kf.netz || (kf.netz = this._kronenFeldNetz(kf, k.karte));
-        const M = m.instanceMatrix.array;
-        const A = m.geometry.attributes.aKarte;
-        let n = 0;
+        const w = kf.wurf || (k.wurf ? (kf.wurf = this._kronenFeldWurf(kf, k.wurf)) : null);
+        const senken = w ? [m, w] : [m];
+        const zahl = [0, 0];
         for (let i = 0; i < k.n; i++) {
             if (kf.steht && kf.steht.has(k.ort[i])) continue;
             const o = i * K.je;
-            M.set(k.w.subarray(o, o + 16), n * 16);
-            A.array.set(k.w.subarray(o + 16, o + 20), n * 4);
-            n++;
+            for (let s = 0; s < senken.length; s++) {
+                if (s === 1 && !(k.wirft && k.wirft[i])) continue;
+                senken[s].instanceMatrix.array.set(k.w.subarray(o, o + 16), zahl[s] * 16);
+                senken[s].geometry.attributes.aKarte.array.set(k.w.subarray(o + 16, o + 20), zahl[s] * 4);
+                zahl[s]++;
+            }
         }
-        m.count = n;
-        m.instanceMatrix.needsUpdate = true;
-        A.needsUpdate = true;
-        m.visible = n > 0;
-        kf.n = n;
+        senken.forEach((x, s) => {
+            x.count = zahl[s];
+            x.instanceMatrix.needsUpdate = true;
+            x.geometry.attributes.aKarte.needsUpdate = true;
+            x.visible = zahl[s] > 0;
+        });
+        kf.n = zahl[0];
     }
 
     // DIE SENKE DER KARTEN (EIN Befehl für jede Krone der Mitte): das Quad und der Stoff des Atlas (die erste Karte reicht sie,
@@ -1585,12 +1613,24 @@ class AnazhRealm_gelaende_fern {
         return m;
     }
 
-    // Der Abschied des Felds: die Senke der Karten gibt ihre Instanz-Puffer frei (Quad und Stoff gehören dem Atlas); der Stand vor
-    // der Karte (`feld` "kronenFeld": drei eigene Netze) verlässt die Szene mit seinen Instanz-Puffern und seinem Stoff.
+    // DIE SENKE DES WURFS (`kf.wurf`): dieselbe Senke (`_kronenFeldNetz`) mit dem Zwilling der Karte (`_impostorWurfLeaf`) — sie
+    // wirft auf der Wurf-Ebene und verlässt die Ebene 0 (das Auge sieht sie nie), wie jede Wurf-Gruppe eines Körpers
+    // (`_archInstanceGroupFor`, K72 `_wurfEbene`).
+    _kronenFeldWurf(kf, wurf) {
+        const m = this._kronenFeldNetz(kf, wurf);
+        m.castShadow = true;
+        m.layers.disable(0);
+        m.name = "kronen-feld-wurf";
+        return m;
+    }
+
+    // Der Abschied des Felds: die Senken der Karten und ihres Wurfs geben ihre Instanz-Puffer frei (Quad und Stoff gehören dem
+    // Atlas); der Stand vor der Karte (`feld` "kronenFeld": drei eigene Netze) verlässt die Szene mit seinen Instanz-Puffern und
+    // seinem Stoff.
     _kronenFeldDispose(feld = "kronenKarte") {
         const kf = this.state[feld];
         if (!kf) return;
-        for (const m of kf.netze || (kf.netz ? [kf.netz] : [])) {
+        for (const m of kf.netze || [kf.netz, kf.wurf].filter(Boolean)) {
             if (kf.szene) kf.szene.remove(m);
             if (m.__zeichner) {
                 for (const a of ["aKarte", "aEin"]) this._gpuAbschied(m.geometry.attributes[a]);
