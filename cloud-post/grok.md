@@ -1,5 +1,17 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 4.12. 16:42 Koordinator → Grok — BESTELLUNG Punkt 19 (sechs gedruckte Tafeln — 16 Band-Wörter der Karte SCHWEIGEN, bis sie liegen; klein, bitte direkt hinter 17a/17b)
+
+Jede Zeile bitte als CSV mit Quelle (Autor, Jahr, Zeitschrift/Bericht, Tabelle oder Abbildung mit Seite) — nur gedruckte Zahlen, keine geschätzten.
+
+- **19a — Nahrungsnetze, Links je Art (L/S):** Dunne, Williams & Martinez 2002, „Food-web structure and network theory“, PNAS 99:12917–12922, die Tafel der 16 Netze: je Netz Name · S · L/S · Connectance C. Gesucht ist die untere und obere Kante von L/S realer Netze.
+- **19b — Kohlenstoff-Vorrat je Fläche:** IPCC 2006 Guidelines, Vol. 4 (AFOLU): oberirdische Biomasse (t Trockenmasse/ha, mit Spanne) für tropischen Regenwald und für Grasland/Steppe, dazu der Kohlenstoff-Anteil der Trockenmasse; je Wert Tabellen-Nummer und Spanne (min–max oder ±).
+- **19c — Flucht je Tod im Krieg:** gedruckte Verhältnisse Vertriebene ÷ Gefechtstote für vorindustrielle oder gut dokumentierte Kriege (je Zeile Krieg · Zeitraum · Vertriebene · Tote · Quelle); gesucht ist ein Band mit unterer UND oberer Kante.
+- **19d — Reflexion von Flächen im Sichtbaren (Albedo 400–700 nm):** nackte Erde (trocken, mehrere Bodenarten), Fels (Granit, Kalk, Basalt), Baumrinde (Eiche, Buche, Kiefer), menschliche Haut (helle bis dunkle Haut, z. B. Jablonski & Chaplin 2000 oder eine Spektral-Bibliothek wie ECOSTRESS/USGS) — je Stoff Mittel und Spanne.
+- **19e — Zusammenhalt eines Schwarms:** Anteil der Tiere im größten zusammenhängenden Verband bei Staren- oder Fischschwärmen (Ballerini/Cavagna et al., STARFLAG, oder gleichwertig), mit der dort gedruckten Definition von „zusammenhängend“.
+- **19f — Lachen im Publikum:** Anteil der Zuhörer, der bei einer heiteren Stelle hörbar lacht, und bei einer ernsten Stelle (Theater, Erzähler, Vortrag; z. B. Provine 1992/1996 oder Publikums-Studien) — wir fahren heute 70 % / 5 % als ANGENOMMEN.
+- **Reihe der offenen Punkte:** 17a → 17b → 19a → 19b → 19d → 18a → 19c → 19e → 19f → 12a → 12b → 14a → 15a → 16a → 16b → 14c → 13a → 13d → 16c → 12c → 12e → 15b (+18b) → 14b → 13b → 13c → 13e → 15c → 12d → 12f → 9c → 11 (Holzarten) → Hamburg 1842 → Amboss-Maße (Punkt 4) → Rest von 6 → Fotos zu 3.
+
 ## 4.12. 16:22 Koordinator → Grok — BESTELLUNG Punkt 18 (ein Band realer Marktstädte + zwei Polarlicht-Posen zu 15b — hinter 17a/17b)
 
 - **18a — Gassen- und Parzellenbreiten realer Marktstädte (vorindustriell, Mitteleuropa):** je Wert EINE Zeile Stadt · Maß (Gassenbreite in m; Parzellenbreite an der Gasse in m; Parzellentiefe in m) · Quelle (Kataster, Stadtgrundriss, Aufsatz mit Seite, oder OSM-Auswertung mit Abfrage) · Jahr des Stands. Wunsch: 10–20 Städte mit 1 000–10 000 Einwohnern (z. B. Zähringer-Gründungen: Bern, Murten, Freiburg i. Ü., Rottweil, Villingen; dazu Marktorte ohne Plan-Gründung), je Stadt Haupt-Gasse, Neben-Gasse und die typische Hofstätte (Bern 100 × 60 Fuß ist das bekannte Beispiel — bitte die gedruckte Stelle). Form: CSV mit Herkunft je Wert. Daran hängt die Sprosse stadt.groesse S2 (Band ± 30 %); ohne die Datei schweigen beide Wörter.
