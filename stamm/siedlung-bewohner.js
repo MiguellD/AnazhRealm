@@ -3744,9 +3744,8 @@ class AnazhRealm_siedlung_bewohner {
         }
     }
     // DIE BEUTE DES JÄGERS (rollen-des-tages, Meisterkarte 2 mensch.nahrung.tier#2; koerper `tagesBeute`): verlässt der Jäger die
-    // Jagd, nennt der Kern aus Same und Tag, ob er Beute heimbringt — dann LIEST er den Bestand der Beute-Art am Revier
-    // (`_bestandArt`, der EINE Leser des Bestands, `GAU.beute`), nimmt einen Kopf, den kein Leib zeichnet, aus ihm (`_bestandAus`, der
-    // EINE Ausgang: der Akt „aus“ des Gaus) und legt das Fleisch in den Halter seines Werks (koerper `bestandGib`,
+    // Jagd, nennt der Kern aus Same und Tag, ob er Beute heimbringt — dann jagt er am Revier (`_wildJagd`, die EINE Buchung: der
+    // EINE Leser des Bestands `_bestandArt` und der EINE Ausgang `_bestandAus`, die Beute des Gaus) und legt das Fleisch in den Halter seines Werks (koerper `bestandGib`,
     // BESTAND_GESETZ.herstellung.jaeger) — der Wagen trägt es zum Markt. Steht kein Kopf im Revier oder hat der Gau nicht
     // geantwortet, geht er leer heim; je Tag einmal, gezählt in der Siedlung (`S.jagd`).
     _bewohnerBeute(b, stunde) {
@@ -3758,11 +3757,9 @@ class AnazhRealm_siedlung_bewohner {
         const J = b.sied.jagd || (b.sied.jagd = { jagden: 0, beute: 0, leer: 0, ohneAntwort: 0 });
         J.jagden++;
         if (!KC.tagesBeute(b.same, tag, "jagd")) return void J.leer++;
-        const A = this._bestandArt(this._bestandKey(w.x, w.z), AnazhRealm.GAU.beute);
-        if (!A) return void J.ohneAntwort++;
-        const t = A.tiere.find((x) => !x.leib);
-        if (!t) return void J.leer++;
-        this._bestandAus({ userData: { _bestand: t } });
+        const jagd = this._wildJagd(w.x, w.z);
+        if (!jagd) return void J.ohneAntwort++;
+        if (!jagd.tier) return void J.leer++;
         J.beute++;
         if (b.bestand) KC.bestandGib(b.bestand, KC.BESTAND_GESETZ.herstellung.jaeger.ware, 1, stunde);
     }
