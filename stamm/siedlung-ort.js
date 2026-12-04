@@ -681,6 +681,7 @@ class AnazhRealm_siedlung_ort {
         if (v < 0) return { grund: "der Ort " + key + " trägt keine Leitung" };
         N.schnitte.add(v);
         AnazhRealm.ortNetzTot(N);
+        this._netzGlasStempeln(N);
         const an = new Set(((this._leuchtPool && this._leuchtPool.alle) || []).map((q) => q.id));
         const [abh, rest] = [[], []];
         for (const [l, e] of N.eintraege) if (an.has(e)) (N.tot.has(l) ? abh : rest).push(e);
@@ -697,6 +698,7 @@ class AnazhRealm_siedlung_ort {
         if (!N.fertig) return 0;
         N.schnitte.clear();
         AnazhRealm.ortNetzTot(N);
+        this._netzGlasStempeln(N);
         for (const e of N.eintraege.values()) this._blockerNameSetzen(e, "licht", !!this._lichtDatum(e));
         return N.eintraege.size;
     }
@@ -722,7 +724,66 @@ class AnazhRealm_siedlung_ort {
             { wort: "abhängige Lichter dunkel s", wert: s, richtung: "≤", soll: 1 },
             { wort: "Rest brennt Anteil", wert: m.rest.filter(brennt).length / m.rest.length, richtung: "≥", soll: 1 },
             { wort: "Laternen ohne Leitung", wert: st.unversorgt, richtung: "≤", soll: 0 },
-        ], m.key, Object.assign(st, { abhaengigImBild: m.abh.length, restImBild: m.rest.length, glas: "OFFEN: das Glas der getrennten Laterne glüht weiter (EIN Uniform je Licht-Art, lichtGlut)" })); // prettier-ignore
+        ], m.key, Object.assign(st, { abhaengigImBild: m.abh.length, restImBild: m.rest.length, glas: this._netzGlasStand(m.abh) })); // prettier-ignore
+    }
+    // DAS GLAS DER GETRENNTEN LATERNE (S1): die Glut der Scheibe ist die Glut ihres Licht-Datums je Luma ihrer Farbe
+    // (stoff-material `_leuchtStoff`, `glasStreu`), und die Farbe im Bau-Satz ist Ecke × Instanz (`_satzKernFarbe`) — die Instanz-
+    // Farbe 0 löscht die Glut der einen Laterne; `aGlut` (je Bereich des Stoffs, `_satzRegler`) trägt sie nicht. Solange
+    // getrennt, ist die Scheibe auch am Tag dunkel. Die Farbe davor reist an der Marke des Slots (`_glasFarbe`); eine Gruppe, in
+    // der einmal ein Glas dunkel war (`_netzGlas`), schreibt jedem neuen Slot seine Farbe (die Lücke trägt sonst das Schwarz).
+    _laterneGlas(g, ref, dunkel, farbe) {
+        const mp = g.mat && g.mat.userData && g.mat.userData.foundryMp;
+        if (!mp || !mp.licht || (!dunkel && !g._netzGlas)) return 0;
+        const ic = g.mesh.instanceColor,
+            i = ref.slot * 3;
+        if (dunkel && !ref._glasDunkel)
+            ref._glasFarbe = farbe ? [farbe.r, farbe.g, farbe.b] : ic ? Array.from(ic.array.subarray(i, i + 3)) : null;
+        const c = this._netzGlasC || (this._netzGlasC = new THREE.Color());
+        if (dunkel) c.setRGB(0, 0, 0);
+        else if (farbe) c.copy(farbe);
+        else if (ref._glasFarbe) c.fromArray(ref._glasFarbe);
+        else c.setRGB(1, 1, 1);
+        [g._netzGlas, ref._glasDunkel] = [true, dunkel];
+        g.mesh.setColorAt(ref.slot, c);
+        g.mesh.instanceColor.needsUpdate = true;
+        if (g.satz) this._bauSatzMarke(g.key, g.satz);
+        else if (!g.mesh.__arena) this._archMeshBundleTouch(g.mesh);
+        return 1;
+    }
+    // Stempelt das Glas jeder Laterne des Netzes nach ihrer Leitung (nach Trennen und Flicken); Rückgabe: Slots geändert.
+    _netzGlasStempeln(N) {
+        const G = this.state.archInstanceGroups;
+        let n = 0;
+        if (G)
+            for (const e of N.eintraege.values()) {
+                const dunkel = this._laterneDunkel(e);
+                for (const L of [e.instSlots, e.instSlotsBand])
+                    for (const ref of L || []) {
+                        const g = G.get(ref.key);
+                        if (g && g.slotRef[ref.slot] === ref && !!ref._glasDunkel !== dunkel)
+                            n += this._laterneGlas(g, ref, dunkel);
+                    }
+            }
+        return n;
+    }
+    // Das Glas der getrennten Laternen (Leser: die Sprosse): Glas-Slots gesamt und davon glühend (Instanz-Farbe mit Luma > 0).
+    _netzGlasStand(abh) {
+        const G = this.state.archInstanceGroups;
+        const aus = { slots: 0, glueht: 0, ohneGlas: 0 };
+        for (const e of abh) {
+            let k = 0;
+            for (const ref of (G && e.instSlots) || []) {
+                const g = G.get(ref.key);
+                const mp = g && g.mat && g.mat.userData && g.mat.userData.foundryMp;
+                if (!mp || !mp.licht || g.slotRef[ref.slot] !== ref) continue;
+                const ic = g.mesh.instanceColor,
+                    i = ref.slot * 3;
+                k++;
+                if (!ic || 0.2126 * ic.array[i] + 0.7152 * ic.array[i + 1] + 0.0722 * ic.array[i + 2] > 0) aus.glueht++;
+            }
+            [aus.slots, aus.ohneGlas] = [aus.slots + k, aus.ohneGlas + (k ? 0 : 1)];
+        }
+        return aus;
     }
     // DER STAND DER NETZE (Leser: die Sprosse, `werkbank eval`): je Ort mit Plan die Laternen, die stehen (gesamt), die Gas
     // oder Strom brennen (netz), davon versorgt und unversorgt, die Leitungen (Stücke, km, Anschlüsse) und die toten
@@ -5687,6 +5748,11 @@ AnazhRealm.ORT_AUSSTATTUNG = Object.freeze({
             return Object.keys(globalThis.__fachwerkCore.MUEHLE_BAUPLAENE);
         },
     }),
+    // DER MARKSTEIN (`_markSteinSetzen`, `_grenzeImLandSetzen`): ein Stück der Grenze, kein Stück eines Plans — er steht am Weg
+    // zwischen zwei Orten und im Land der Burg, sein Same ist der seines Paars; ohne Bauplan einer Schicht stellt der Ort ihn nie (`ab`
+    // und `kappe` nur, damit die Leser über die Tafel einen Samen je Art rechnen), die Linse des Kanals (gate:settlement C3) kennt
+    // ihn hier als Werk des Orts — bis hier stand er in C3 als fremder Bau neben den Häusern
+    markstein: Object.freeze({ ab: 0x6d6b, kappe: 1, bauplaene: Object.freeze(["markstein_dorf"]) }),
     // DIE TAFEL (tag-der-bewohner): ihre Stücke nennt das Gesetz des Tags am Platz (`_ortTafeln`, koerper TAGES_GESETZ.tafel —
     // keine Schicht des Plans), gedreht wie der Platz; die Kappe ist die des Gesetzes
     tafel: Object.freeze({

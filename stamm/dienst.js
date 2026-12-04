@@ -666,7 +666,7 @@ class AnazhRealm_dienst {
         // LESEN aufgelöst, nie eingeschrieben (Fund der GTX 4.12., „Zeile alt nach Tausch“: eine gemerkte Zeile — Saftmal, Meer-Ferne,
         // nicht je Takt neu geschrieben — trug nach dem heißen Tausch von stamm/dienst.js den Richter von vorher, `null`, und die
         // Tafel schrieb keine Akte): der Getter liest die Tafel, die JETZT gilt
-        stand.set(id, { masse: S, rot: rotS.map((m) => m.wort), wo: ort, orte: O.je.size, raum: R, schweigt, bau: bau || null, get richter() { return AnazhRealm.SPROSSE_RICHTER[id] || null; }, seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
+        stand.set(id, { masse: S, rot: rotS.map((m) => m.wort), wo: ort, orte: O.je.size, raum: R, schweigt, bau: bau || null, get jeOrt() { return [...O.je].map(([o, L]) => ({ ort: o, masse: L })); }, get richter() { return AnazhRealm.SPROSSE_RICHTER[id] || null; }, seit: gleich ? alt.seit : this.state.spielZeit, akt: gleich ? alt.akt : globalThis.__werkAkt || null }); // prettier-ignore
         // EIN RISS, EINE ZEILE (Fund 4.12. an der Meister-Folge: die Kamera-Sprosse schrieb bei jedem Zwischenstand ihrer Zählung —
         // standbilder 1, 2, 3 von 20 — eine neue rote Zeile): ohne Ort schreibt die Sprosse, wenn sie reißt oder andere Wörter reißen,
         // nie, weil ein schon gerissenes Maß weiterzählt (am Ort, an dem eben gerechnet wurde)

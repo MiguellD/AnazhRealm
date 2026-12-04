@@ -379,9 +379,13 @@ function bildAus() {
 // DAS EINE EINSCHWINGEN (`await window.__weltStehtNach(takt, max)`): Takt um Takt (`takt(n)` oder der Takt der Seite, mindestens
 // einer), bis die Welt steht (`_weltSteht`) und das Buch da ist; der Regler hält, solange sie schwingt. Der Deckel `max` zählt
 // nur Takte ohne Offenes (`_weltOffen`); dann wirft er.
+// DIE LEBENDE WELT STEHT NIE (koordinator 4.12., gemessen an der Meister-Welt 15:28: 145 Takte in 10 s ohne Ruhe — „Fege-Takt strom,
+// nahWiese, nahStreu, archLod …“; die OMEN 600 s „stand NIE“): trägt die Seite `__weltLebt` (die Werkbank unter `folge --lebt`), steht sie
+// nach EINEM Takt, sobald das Buch da ist — der Wurf des Takts gehört dem Rufer (`__werkWurf`). Ohne sie bleibt der Fixpunkt der Ruhe
 async function weltStehtNach(takt, max) {
     const W = () => r._weltStand || {};
-    const steht = () => r._weltSteht() && !r._bepflanzungWartet();
+    const lebt = !!window.__weltLebt;
+    const steht = () => (lebt || r._weltSteht()) && !r._bepflanzungWartet();
     const regler = st.perfRegulator;
     st.perfRegulator = false;
     let n = 0;

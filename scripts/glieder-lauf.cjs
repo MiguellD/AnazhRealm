@@ -124,12 +124,37 @@ function feuert(feld, dateien) {
 // Bau und nur, wenn sie transitiv von einer geänderten Eingabe abhängt — mit erklärten, am Lauf geprüften Abhängigkeiten fängt die
 // Wahl 100 % (die vorhersagende Wahl bei Machalica et al. 2019 fängt ≥ 99,9 % der Fehl-Änderungen mit einem Drittel der Tests).
 const LAEUFER = ["scripts/glieder-lauf.cjs", "scripts/lib/nerv-feld.cjs"];
+// DAS FELD FOLGT DEM GESETZ DER KERNE (koordinator 4.12.: „NERV ROT · diag-settlement --nur-golden: REFLEX-FELD … las foundry-core.js,
+// phyto-core.js“ — seit 26701ec6 liest fachwerk den Phyto-Kern, das Feld stand von Hand nach): ein Kern im Feld trägt die Kerne, die
+// er nach `cores.manifest.json` (`liest`) braucht, transitiv — die Lade-Ordnung des Manifests ist die EINE Quelle, nie ein Nachziehen
+// des Felds von Hand. Ohne Manifest (ein fremder Baum, der Selbsttest) bleibt das Feld, wie es steht
+function kernHuelle(manifest) {
+    const je = new Map((Array.isArray(manifest) ? manifest : []).map((k) => [k.id, k]));
+    const vonSkript = new Map();
+    for (const k of je.values()) for (const s of k.scripts || []) vonSkript.set(s, k);
+    return (feld) => {
+        const aus = new Set(feld);
+        const offen = feld.map((b) => vonSkript.get(b)).filter(Boolean);
+        for (const k of offen)
+            for (const id of k.liest || []) {
+                const n = je.get(id);
+                if (!n) continue;
+                for (const s of n.scripts || []) if (!aus.has(s)) (aus.add(s), offen.push(n));
+            }
+        return [...aus];
+    };
+}
 function reflexFelder(reflexe) {
+    let manifest = null;
+    try {
+        manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "cores.manifest.json"), "utf8"));
+    } catch (e) {}
+    const huelle = kernHuelle(manifest);
     const m = new Map();
     for (const [cmd, s] of Object.entries(reflexe || {})) {
         const t = /^liest:\s*(\S.*)$/.exec(String(s));
         if (!t) throw new Error(`glieder-lauf: das Feld des Reflexes „${cmd}“ beginnt nicht mit „liest: <buch> …“`);
-        m.set(cmd, t[1].trim().split(/\s+/));
+        m.set(cmd, huelle(t[1].trim().split(/\s+/)));
     }
     return m;
 }
@@ -317,6 +342,7 @@ async function selbsttest() {
         [feuertGlied("node scripts/p.cjs --selftest", ["scripts/p.cjs", "scripts/lib/", "fachwerk-core.js"], ["fachwerk-core.js"]), false, "ein Selbsttest schweigt am Kern, den er nur liest"],
         [feuertGlied("node scripts/p.cjs --selbsttest", ["scripts/p.cjs", "scripts/lib/", "fachwerk-core.js"], ["scripts/lib/q.cjs"]), true, "ein Selbsttest feuert an seiner lib"],
         [feuertGlied("node scripts/p.cjs", ["scripts/p.cjs", "fachwerk-core.js"], ["fachwerk-core.js"]), true, "ein Prüfer (kein Selbsttest) feuert am Kern"],
+        [kernHuelle([{ id: "a", scripts: ["a-core.js"], liest: ["b"] }, { id: "b", scripts: ["b-core.js"], liest: ["c"] }, { id: "c", scripts: ["c-core.js"] }])(["a-core.js"]).join(" "), "a-core.js b-core.js c-core.js", "ein Kern im Feld trägt die Kerne seines Manifests transitiv"],
     ];
     const lintAus = ["", path.join(ROOT, "stamm", "x.js"), "  12:5   warning  'a' is defined but never used  no-unused-vars", "  40:12  error    'nichtDa' is not defined  no-undef", "", "✖ 2 problems (1 error, 1 warning)"].join("\n");
     const lw = nervWorte(lintAus).join(" | ");

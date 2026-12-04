@@ -3054,7 +3054,14 @@ class AnazhRealm_vegetation_wiese {
         // der Draht mit AnazhRealms fbm. Diag-Linsen (diag-forest-*) lesen weiter diese Methode.
         const core = typeof globalThis !== "undefined" && globalThis.__phytoCore;
         if (core && typeof core.forestStandDensity === "function")
-            return core.forestStandDensity((px, pz) => this._forestFbm(px, pz), x, z, undefined, this._ortRaender()); // die Rodung der Orte (phyto-core `rodungFaktor`)
+            return core.forestStandDensity(
+                (px, pz) => this._forestFbm(px, pz),
+                x,
+                z,
+                undefined,
+                this._ortRaender(),
+                (px, pz) => this._slopeAt(px, pz, (qx, qz) => this.getTerrainHeightAt(qx, qz), 2)
+            ); // die Rodung der Orte am Hang (phyto-core `rodungFaktor`)
         return 0;
     }
 
