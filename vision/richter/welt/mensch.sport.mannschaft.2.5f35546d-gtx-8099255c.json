@@ -1,0 +1,55 @@
+{
+ "leiter": "mensch.sport.mannschaft",
+ "sprosse": 2,
+ "sha": "5f35546d99e1e481bb2751bb4c107dcaf4eaa181",
+ "gelandet": false,
+ "datum": "2026-12-04T23:49:46.239Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1496180800",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "passquote_ballbesitzkette_amateur_statistik_abw_pct": 5
+  },
+  "soll": [
+   {
+    "wort": "passquote_ballbesitzkette_amateur_statistik_abw_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "3dc1abb47cbc",
+  "wort": "plan/worte.json",
+  "wo": "1496180800",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.sport.mannschaft S2: passquote_ballbesitzkette_amateur_statistik_abw_pct 5 (≤ 20) · am Ort 1496180800",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: horizont 2, spielZeit 408 s)",
+  "fenster": {
+   "bild_p95_ms": 85.02,
+   "bild_max_ms": 7653.75,
+   "bilder": 692,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: horizont 2, spielZeit 408 s)",
+   "brach": [
+    "Welt steht nicht (offen: horizont 2, spielZeit 408 s)",
+    "der Ring trägt nur 53.2 s (der Ring ist voll)",
+    "Akt 30 folge · tausch",
+    "Akt 28 omen-b · bild"
+   ],
+   "vram_mb": 181,
+   "heap_mb": 2203.9
+  }
+ }
+}
