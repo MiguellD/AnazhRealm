@@ -1,0 +1,69 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "f78328fb74406fa9559ab72c148cefabe27e4937",
+ "gelandet": false,
+ "datum": "2026-12-04T23:31:00.411Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "elo_min": 1281.62,
+   "elo_max": 1520.3,
+   "rang_uebung_rho": 0.52
+  },
+  "soll": [
+   {
+    "wort": "elo_min",
+    "richtung": "≥",
+    "soll": 800,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "elo_max",
+    "richtung": "≤",
+    "soll": 2000,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "rang_uebung_rho",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "c4d60e28b721",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.sport.geistspiel S2: elo_min 1281.62 (≥ 800) · elo_max 1520.3 (≤ 2000) · rang_uebung_rho 0.52 (≥ 0.6) · am Ort 4014218534 · das Soll des Buchs reißt: rang_uebung_rho 0.52 zahl (≥ 0.6)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 312, spiegel 3, blende 29, spielZeit 1264 s)",
+  "fenster": {
+   "bild_p95_ms": 242.6,
+   "bild_max_ms": 17167.01,
+   "bilder": 247,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 312, spiegel 3, blende 29, spielZeit 1264 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 312, spiegel 3, blende 29, spielZeit 1264 s)",
+    "Akt 80 tag · probe",
+    "Akt 79 AnazhRealm-licht · probe",
+    "Akt 78 auge · bild"
+   ],
+   "vram_mb": 166.1,
+   "heap_mb": 451.2
+  }
+ }
+}
