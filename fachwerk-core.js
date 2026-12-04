@@ -12468,6 +12468,9 @@
         balken: { d: [0.1, 0.4], hMin: 0.2, hZuB: 3 },
         daube: { d: [0.018, 0.035], b: [0.04, 0.14] },
         reif: { d: [0.0015, 0.006], b: [0.02, 0.06], stoff: "eisen" },
+        // das Rundholz: der entrindete Stamm, rund (`zyl`), gemessen am Mittendurchmesser (die Stärkeklassen des Langholzes, RVR
+        // 2014: 1a unter 15 cm bis 6 ab 60 cm)
+        rundholz: { d: [0.1, 0.8] },
         // die Fuge Brett an Brett: die offene Schattenfuge der Schalung, 7–10 mm (HFA-Merkblatt Holzfassaden 2024: Rhombusprofile
         // 7–10 mm; Lignum: Schattenfuge 10 mm) — aus 4 m ein Pixel Schatten (bis K3 3 mm: unter dem Pixel, die Kiste las als Würfel)
         fuge: 0.008,
@@ -12476,7 +12479,7 @@
         fass: { H: 0.9, D: 0.6, kopf: 0.79, d: 0.025, daube: 0.11, reif: [0.05, 0.13, 0.4, 0.6, 0.87, 0.95], reifB: 0.035, reifD: 0.003, boden: 0.03, kimme: 0.04, verwendung: "daube" },
         // das Floß: EIN Gestör aus 8 Balken 0,3 × 0,3 × 6 m (8–12 Stämme je Gestör, Harter), 3 cm Spalt zwischen den gebundenen
         // Stämmen (die Wiede hält sie, sie schließen nie wie Bretter), drei Riegel aus Bohlen 6 × 20 cm
-        floss: { n: 8, L: 6, d: 0.3, spalt: 0.03, riegel: 3, riegelB: 0.2, riegelD: 0.06, riegelRand: 0.4, verwendung: "sparren", lage: "aussen" },
+        floss: { n: 8, L: 6, d: 0.3, seg: 10, spalt: 0.03, riegel: 3, riegelB: 0.2, riegelD: 0.06, riegelRand: 0.4, verwendung: "sparren", lage: "aussen" },
     };
     function _normBand(art, wert, band, was) {
         if (!(wert >= band[0] - 1e-9 && wert <= band[1] + 1e-9))
@@ -12575,8 +12578,8 @@
         huelle.masse = masse;
         return { teile: T, parts: T.map(function (t) { return t.teil; }), huelle: huelle, masse: masse, vol: vol };
     }
-    // DAS FLOSS aus Balken (mensch.fahrzeug.medium#3, form#3): EIN Gestör der Flößer — n Stämme gleicher Länge, zu Balken
-    // behauen, Seite an Seite längs x (der Spalt der Bindung zwischen ihnen), oben quer die Riegel aus Bohlen, an denen sie
+    // DAS FLOSS aus Stämmen (mensch.fahrzeug.medium#3, form#3): EIN Gestör der Flößer — n Stämme gleicher Länge, rund und
+    // entrindet (das Rundholz: der Flößer band den Stamm, wie er gefällt war — Klarälven, Timmerflottning), Seite an Seite längs x (der Spalt der Bindung zwischen ihnen), oben quer die Riegel aus Bohlen, an denen sie
     // gebunden sind (Wieden). Ein Gestör band 8–12 Stämme gleicher Länge (Harter, Gestör-Flößerei; Heinzelmann,
     // Schwarzwaldflößer: 25–30 Stämme je Tafel, 10–13 m breit). Die Hülle: der Kasten der Stämme L × d × n d mit der Masse aller
     // Teile — der Löser trägt ihn mit Archimedes je Zelle (`_freiAuftrieb`): Tiefgang T = m ÷ (ρ_Wasser · L · n d), kein Flag.
@@ -12586,7 +12589,7 @@
         if (!F.holz) F.holz = _holzGesetz().holzWahl(F.verwendung, F.lage);
         var B = F.n * F.d + (F.n - 1) * f, yR = F.d + F.riegelD / 2;
         for (i = 0; i < F.n; i++)
-            T.push(normteil("balken", { L: F.L, b: F.d, d: F.d, achse: "x", quer: "z", pos: [0, F.d / 2, -B / 2 + F.d / 2 + i * (F.d + f)], holz: F.holz }));
+            T.push(normteil("rundholz", { L: F.L, b: F.d, d: F.d, achse: "x", quer: "z", pos: [0, F.d / 2, -B / 2 + F.d / 2 + i * (F.d + f)], rot: [0, 0, Math.PI / 2], zyl: { D: F.d, h: F.L, seg: F.seg, voll: true }, holz: F.holz }));
         for (i = 0; i < F.riegel; i++) {
             var x = -F.L / 2 + F.riegelRand + (i * (F.L - 2 * F.riegelRand)) / Math.max(1, F.riegel - 1);
             T.push(normteil("bohle", { L: B, b: F.riegelB, d: F.riegelD, achse: "z", quer: "x", pos: [x, yR, 0], holz: F.holz }));
