@@ -1,0 +1,57 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "62ce18c18c180b44064fb2fe2127127f55cbdac5",
+ "gelandet": false,
+ "datum": "2026-12-04T23:30:06.092Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "570977236",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 30.1
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "570977236",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 30.1 (≤ 20) · am Ort 570977236 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 30.1 % (≤ 20)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "leute kreist (Welt steht nicht: leute 3)",
+  "fenster": {
+   "bild_p95_ms": 66.69,
+   "bild_max_ms": 248.15,
+   "bilder": 1950,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "leute kreist (Welt steht nicht: leute 3)",
+   "brach": [
+    "leute kreist (Welt steht nicht: leute 3)",
+    "Akt 70 himmel · eval",
+    "Akt 69 himmel · eval",
+    "Akt 68 himmel · eval",
+    "Akt 67 himmel · eval",
+    "Akt 66 himmel · eval"
+   ],
+   "vram_mb": 138.2,
+   "heap_mb": 889.3
+  }
+ }
+}
