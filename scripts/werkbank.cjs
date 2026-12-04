@@ -4697,7 +4697,8 @@ t.sort((x, y) => x - y);
 const z0 = performance.now(); const klassen = (${blickKlassen})();
 if (${!!lebt}) { if (window.__buehneAus) __buehneAus(); __loop(true); }
 const offen = typeof r._weltOffen === "function" ? Object.fromEntries(Object.entries(r._weltOffen()).filter((e) => e[1])) : null;
-return { bruch: __bruchZeilen(), wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45, klassen, zensusMs: Math.round(performance.now() - z0), offen };`
+const sprossen = [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? "STILL: " + s.schweigt : s.rot.join(", ")]);
+return { bruch: __bruchZeilen(), wurf: window.__werkWurf, takte: t, dc: dc / 45, dreiecke: dr / 45, klassen, zensusMs: Math.round(performance.now() - z0), offen, sprossen };`
     );
     // die Welt gibt keinen Stand (ein Wurf im Mess-Takt, die Seite mitten im Laden): ihr eigener Fehler steht beim Namen — am 2.12.
     // 23:14 fiel die Schleife hier an „reading 'dc' of undefined“ und folgte dem main zwölf Minuten nicht, ohne dass es jemand las
@@ -4706,7 +4707,7 @@ return { bruch: __bruchZeilen(), wurf: window.__werkWurf, takte: t, dc: dc / 45,
     // der Zähler fehlt (kein Renderer, ein anderer Name): laut, nie ein stilles 0 → 0, das jeden Sprung verschluckt
     if (!(s.dc > 0 && s.dreiecke > 0)) throw new Error(`folge: der Zähler des Renderers gibt keine Arbeit je Bild (Zeichen-Aufrufe ${s.dc}, Dreiecke ${s.dreiecke})`);
     // der Median ist der EINE Rang (welt-boot `rang`), nie ein Griff von Hand in die Reihe
-    return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1), dc: Math.round(s.dc), dreiecke: Math.round(s.dreiecke), klassen: s.klassen, zensusMs: s.zensusMs, offen: s.offen }; // prettier-ignore
+    return { bruch: s.bruch, wurf: s.wurf, ms: +rang(s.takte).toFixed(1), dc: Math.round(s.dc), dreiecke: Math.round(s.dreiecke), klassen: s.klassen, zensusMs: s.zensusMs, offen: s.offen, sprossen: s.sprossen || [] }; // prettier-ignore
 };
 // DIE WELT IST BEREIT FÜR DEN STAND (Koordinator 4.12. 17:17: nach dem Neu-Laden von phyto hielt der Stand-Akt der Folge — Akt 38,
 // ein eval — die Tür 60 s und fiel an ihrer Frist, die Welt stand ab 17:18; der Streifen „DIE WELT STEHT NICHT MEHR“ blieb stehen und
@@ -4996,6 +4997,9 @@ async function folgeSchritt(lebt, von, w = {}) {
     const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(gitText("show", `${ziel}:index.html`), manifestZiel), ...faeden], kaltBuecher(ziel)); // prettier-ignore
     // DER EIGENE KOPF AM HASH (K1, `schubBefehl`): ein Buch, dessen Fassung am Ziel die Welt schon trägt (der Schub seines Autors ließ
     // sie GRÜN in der Welt, `/akt` tausch[].blob), tauscht die Folge nicht noch einmal — ein Kern nur, wenn alle seine bewegten Bücher
+    // die Bücher der Seite, die dieser Schritt in die Welt trägt (der Stoff des Zurück, `folgeZurueck`)
+    o.buecher = [...new Set([...plan.stamm, ...manifestZiel.filter((c) => plan.kerne.includes(c.id)).flatMap((c) => c.scripts).filter((d) => dateien.includes(d))])]; // prettier-ignore
+    o.basis = basis;
     const traegt = folgeTraegt(akt.tausch, (d) => gitRuf("rev-parse", "-q", "--verify", `${ziel}:${d}`).stdout.trim());
     const schonDa = [...plan.stamm.filter(traegt), ...plan.kerne.filter((k) => { const b = (manifestZiel.find((c) => c.id === k) || { scripts: [] }).scripts.filter((d) => dateien.includes(d)); return b.length > 0 && b.every(traegt); })]; // prettier-ignore
     if (schonDa.length) {
@@ -5078,10 +5082,113 @@ async function folgeSchritt(lebt, von, w = {}) {
     // die stehende Welt — ein Richter für den Preis, nicht zwei): lud der Schritt die Seite, steht der Vergleich STILL mit Grund
     const geladen = o.tat.find((t) => t.startsWith("neu geladen"));
     if (!imBau && !geladen) o.rot.push(...u.rot);
+    // DIE GESETZ-ZEILE DES SCHRITTS: eine Sprosse, die in DERSELBEN Welt GRÜN → ROT kippt (heiß getauscht, kein Neu-Laden) — sie steht
+    // ROT und ist der Stoff des Zurück (`folgeZurueck`)
+    o.kipp = imBau || geladen ? [] : sprossenWechsel(vor.sprossen || [], nach.sprossen || []).filter((z) => /: GRÜN → ROT/.test(z));
+    o.rot.push(...o.kipp);
     o.tat.push(imBau ? `${u.tat} · kein Urteil an Zeit und Arbeit: die Welt ist im Bau` : geladen ? `${u.tat} · STILL an Zeit und Arbeit: ${geladen.replace(/ \(.*$/, "")} — vorher ↔ nachher stehen nicht in derselben Welt (der Preis urteilt an der stehenden)` : u.tat); // prettier-ignore
     const ruhe = (wer, s) => (s.ruhig ? `${wer} ruhig im Fenster ${s.fenster}` : `${wer} NICHT zur Ruhe gekommen in ${s.fenster} Fenstern — der Vergleich steht an einer Welt im Bau`);
     o.tat.push(ruhe("nachher", nach));
     return o;
+}
+// DAS ZURÜCK DER MEISTER-FOLGE (Koordinator 4.12. K2, Wort des Schöpfers „sauberer p2p fluss, ohne konflikte“; Band: die Merge-Queue —
+// Mergify und GitHub nehmen die Anträge seit dem letzten grünen Stand als EIN Bündel, bricht es, halbieren sie es, bis der Täter
+// allein steht, und werfen ihn aus der Schlange, ohne die Linie anzuhalten; Jane Street „never break the build“ — der Rückbau ist
+// der Normalfall, nicht der Notfall): kippt im Schritt eine Sprosse GRÜN → ROT (`o.kipp`), halbiert die Folge die Köpfe des Bündels
+// IN DER LEBENDEN WELT (`/probe` mit dem Stand OHNE die halbe Menge — die Welt tauscht zurück auf ihren Kopf), bis EIN Kopf übrig ist,
+// und beweist ihn zweimal: ohne ihn GRÜN, mit ihm (derselbe Stand wie jetzt) ROT. Erst dann `git revert` auf der Linie mit dem
+// Betreff „folge: zurück <kopf> · <rote Gesetz-Zeile>“. Nur die Meister-Folge (ZURUECK.port), nie ohne Beweis, je Kopf EIN Versuch
+const ZURUECK = Object.freeze({ port: 4496, maxKoepfe: 8 });
+const zurueckVersucht = new Set();
+// die Halbierung (rein bis auf `hilft`): C — die Köpfe, der jüngste zuerst; `hilft(S)` → true (ohne S ist die Welt GRÜN) · false ·
+// null (kein Beweis möglich: der Rückbau mischt nicht, eine Datei fehlt). → { taeter, wege } — `wege`: je Probe die Menge und ihr Urteil
+async function zurueckHalbiere(C, hilft) {
+    let c = C.slice();
+    const wege = [];
+    while (c.length > 1) {
+        const h = c.slice(0, Math.ceil(c.length / 2));
+        const r = await hilft(h);
+        wege.push([h.length, r]);
+        if (r === null) return { taeter: null, wege };
+        c = r ? h : c.slice(h.length);
+    }
+    const r = c.length ? await hilft(c) : null;
+    wege.push([c.length, r]);
+    return { taeter: r ? c[0] : null, wege };
+}
+// der Baum OHNE die Köpfe S (jüngster zuerst) über `kopf` — in einem Wegwerf-Index (der Arbeitsbaum bleibt), null wenn ein Rückbau
+// nicht sauber mischt
+function zurueckBaum(git, S, kopf) {
+    const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "folge-zurueck-"));
+    try {
+        const env = { GIT_INDEX_FILE: path.join(tmp, "index") };
+        if (git(["read-tree", kopf], env).status !== 0) return null;
+        for (const h of S) {
+            const d = git(["diff", "--binary", `${h}^`, h]);
+            if (d.status !== 0) return null;
+            fs.writeFileSync(path.join(tmp, "d.patch"), d.stdout);
+            if (git(["apply", "--cached", "-R", path.join(tmp, "d.patch")], env).status !== 0) return null;
+        }
+        const t = git(["write-tree"], env);
+        return t.status === 0 ? t.stdout.trim() : null;
+    } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+    }
+}
+// der Betreff des Zurück (rein): kein Siegel-Wort der Linie (gate:betriebsgesetz liest den Betreff), höchstens 180 Zeichen
+const zurueckBetreff = (kopf, zeile) => `folge: zurück ${kopf.slice(0, 8)} · ${String(zeile).replace(/^SPROSSE /, "").replace(/\b(fertig|RUND|vollendet|vollzogen|Schluss|SCOPE ZU)\b/gi, "…")}`.slice(0, 180); // prettier-ignore
+// die Sprossen eines Kipps (rein): „SPROSSE <id>: GRÜN → ROT (…)“ → <id>
+const kippIds = (kipp) => kipp.map((z) => (/^SPROSSE (.+?): GRÜN → ROT/.exec(z) || [])[1]).filter(Boolean);
+async function folgeZurueck(o, uhr) {
+    const git = folgeGit(root);
+    const ids = kippIds(o.kipp || []);
+    const buecher = new Set(o.buecher || []);
+    const geaendert = (h) => gitText("diff-tree", "--no-commit-id", "--name-only", "-r", h).split("\n").filter((d) => buecher.has(d));
+    const C = gitText("rev-list", "--no-merges", `${o.basis}..HEAD`).split("\n").filter((h) => h && !zurueckVersucht.has(h) && geaendert(h).length).slice(0, ZURUECK.maxKoepfe); // prettier-ignore
+    if (!ids.length || !C.length) return null;
+    const kopf = gitText("rev-parse", "HEAD");
+    const rotIn = (st) => ids.filter((id) => { const z = (st.sprossen || []).find((x) => x[0] === id); return z && z[1] && !/^STILL/.test(z[1]); }); // prettier-ignore
+    // je Probe: der Stand der Bücher von S in `baum` (ohne S, oder der Kopf selbst) — die Welt tauscht ihn heiß und zurück
+    const probe = async (S, baum) => {
+        const texte = {};
+        for (const d of [...new Set(S.flatMap(geaendert))]) {
+            const g = gitRuf("show", `${baum}:${d}`);
+            if (g.status !== 0) return null; // eine gelöschte Datei tauscht nicht heiß
+            texte[d] = g.stdout;
+        }
+        const a = await rufe("/probe", { texte, baum: "folge-zurueck" }).catch((e) => ({ fehler: String(e.message || e) }));
+        return a.fehler || !a.nachher ? null : a.nachher;
+    };
+    const hilft = async (S) => {
+        const t = zurueckBaum(git, S, kopf);
+        const n = t && (await probe(S, t));
+        return !n ? null : rotIn(n).length === 0 && !n.wurf;
+    };
+    const { taeter, wege } = await zurueckHalbiere(C, hilft);
+    for (const h of C) zurueckVersucht.add(h);
+    const weg = wege.map(([n, r]) => `${n} Köpfe ${r === null ? "ohne Beweis" : r ? "GRÜN ohne sie" : "ROT ohne sie"}`).join(" → ");
+    if (!taeter) return `ZURÜCK geprüft, kein Täter bewiesen (${C.length} Köpfe, ${ids.join(", ")}: ${weg}) — nichts zurückgebaut`;
+    // DER GEGENBEWEIS: derselbe Kopf MIT dem Täter (der Stand von jetzt) ist ROT — sonst war es die Welt, nicht der Kopf
+    const mit = await probe([taeter], kopf);
+    if (!mit || !rotIn(mit).length) return `ZURÜCK: ohne ${taeter.slice(0, 8)} GRÜN, mit ihm ${mit ? "auch GRÜN" : "ohne Beweis"} — die Welt kippte, nicht der Kopf; nichts zurückgebaut (${weg})`; // prettier-ignore
+    const betreff = zurueckBetreff(taeter, o.kipp.find((z) => z.includes(rotIn(mit)[0])) || o.kipp[0]);
+    const rumpf = `Bewiesen in der lebenden Welt :${PORT}: ${weg}; mit ${taeter.slice(0, 8)} ROT (${rotIn(mit).join(", ")}), ohne ihn GRÜN.\n\n${gitText("log", "-1", "--format=%h %an: %s", taeter)}`; // prettier-ignore
+    const rv = git(["revert", "--no-commit", taeter]);
+    if (rv.status !== 0) {
+        git(["revert", "--abort"]);
+        return `ZURÜCK: ${taeter.slice(0, 8)} bewiesen, doch git revert mischt nicht (${gitZeile(rv)}) — der Autor führt`;
+    }
+    const c = git(["commit", "-q", "-m", betreff, "-m", rumpf]);
+    if (c.status !== 0) {
+        git(["reset", "-q", "--merge"]);
+        return `ZURÜCK: ${taeter.slice(0, 8)} bewiesen, der Commit fiel (${gitZeile(c)})`;
+    }
+    const ps = git(["push", "-q", "origin", "HEAD:" + String(opt("--von", "origin/welt")).replace(/^origin\//, "")]);
+    if (ps.status !== 0) {
+        git(["reset", "-q", "--keep", "HEAD~1"]);
+        return `ZURÜCK: ${taeter.slice(0, 8)} bewiesen, der Schub fiel (${gitZeile(ps)}) — der Rückbau liegt nicht auf der Linie`;
+    }
+    return `ZURÜCK ${gitText("rev-parse", "--short=8", "HEAD")}: ${betreff}`;
 }
 // DAS URTEIL DER WELT JE KOPF (Koordinator 4.12. Kopf 9, Wort des Schöpfers: „beim hotswap müssen wir es direkt merken … hätten die
 // macher bei der integration, den hotswaps ihre einflüsse direkt gesehen, hätten sie es beheben können“): die Folge schrieb je
@@ -5462,6 +5569,46 @@ async function folgeBefehl() {
             ];
             const g = griffZeilen(bild, ["stamm/x.js"], "fluss");
             if (g.join("|") !== "stamm/x.js hält tag seit 12 min (Kopf abcdef12, ungelandet)") f.push("der Griff nennt nur den ungelandeten fremden Tausch derselben Datei unter 30 min, je Autor den jüngsten: " + JSON.stringify(g)); // prettier-ignore
+        }
+        {
+            // das Zurück: die Halbierung findet jeden Täter in höchstens log2(n)+1 Proben; ohne Beweis oder ohne GRÜN baut sie nichts zurück
+            const C = ["h1", "h2", "h3", "h4", "h5"];
+            for (const t of C) {
+                const r = await zurueckHalbiere(C, async (S) => S.includes(t));
+                if (r.taeter !== t || r.wege.length > 4) f.push(`zurueckHalbiere findet ${t} nicht in ≤ 4 Proben: ${JSON.stringify(r)}`);
+            }
+            if ((await zurueckHalbiere(C, async () => null)).taeter !== null) f.push("ohne Beweis nennt die Halbierung einen Täter");
+            if ((await zurueckHalbiere(C, async () => false)).taeter !== null) f.push("ohne GRÜN nennt die Halbierung einen Täter");
+            if (zurueckBetreff("abcdef1234567", "SPROSSE weg.x S3: GRÜN → ROT (fertig RUND)") !== "folge: zurück abcdef12 · weg.x S3: GRÜN → ROT (… …)") f.push("der Betreff des Zurück trägt ein Siegel-Wort: " + zurueckBetreff("abcdef1234567", "SPROSSE weg.x S3: GRÜN → ROT (fertig RUND)")); // prettier-ignore
+            if (kippIds(["SPROSSE weg.x S3: GRÜN → ROT (a)", "SPROSSE b S1: ohne Zeile → GRÜN"]).join() !== "weg.x S3") f.push("kippIds liest die gekippte Sprosse nicht");
+            // der Baum ohne einen Kopf in einem Wegwerf-Klon: der Rückbau des mittleren Kopfs über den jüngsten; ein Rückbau, der nicht mischt, ist null
+            const d = fs.mkdtempSync(path.join(require("os").tmpdir(), "zurueck-selbst-"));
+            const git = folgeGit(d);
+            const g = (...a) => git(a).stdout.trim();
+            try {
+                g("init", "-q", "-b", "welt");
+                g("config", "user.email", "folge@selbst");
+                g("config", "user.name", "folge");
+                const z = (a, b, c) => fs.writeFileSync(path.join(d, "x.js"), [a, "m1", "m2", "m3", b, "m4", "m5", "m6", c, ""].join("\n"));
+                z("a0", "b0", "c0");
+                g("add", "-A");
+                g("commit", "-q", "-m", "basis");
+                z("a1", "b0", "c0");
+                g("commit", "-q", "-am", "h1");
+                z("a1", "b1", "c0");
+                g("commit", "-q", "-am", "h2");
+                const h2 = g("rev-parse", "HEAD");
+                z("a1", "b1", "c1");
+                g("commit", "-q", "-am", "h3");
+                const t = zurueckBaum(git, [h2], g("rev-parse", "HEAD"));
+                const x = t && g("show", t + ":x.js");
+                if (x !== ["a1", "m1", "m2", "m3", "b0", "m4", "m5", "m6", "c1"].join("\n")) f.push("zurueckBaum baut den mittleren Kopf nicht zurück: " + JSON.stringify(x));
+                z("a1", "b9", "c1");
+                g("commit", "-q", "-am", "h4 an derselben Zeile");
+                if (zurueckBaum(git, [h2], g("rev-parse", "HEAD")) !== null) f.push("zurueckBaum mischt einen Rückbau, der nicht mischt");
+            } finally {
+                fs.rmSync(d, { recursive: true, force: true });
+            }
         }
         const s4 = folgeStreifen({ ...o, tat: ["a", "neu geladen (… der Tausch fiel)"], rot: [fiel], tauschFiel: fiel });
             const s5 = folgeStreifen({ ...o, tat: ["a", "b"], rot: [fiel, "Bruch-Buch: y"], tauschFiel: fiel });
@@ -5914,6 +6061,10 @@ async function folgeBefehl() {
             const welt = await urteilWelt(o).catch((e) => ({ gesetz: [{ id: "die Welt", urteil: "STILL", wort: `ihr Stand fehlt — ${String(e.message).slice(0, 120)}` }] })); // prettier-ignore
             urteilOffen = { koepfe: o.koepfe, u: urteilAus(o, welt) };
             urteilFehlt(() => urteilAblegen(urteilOffen.koepfe, urteilOffen.u));
+            if (o.kipp && o.kipp.length && PORT === ZURUECK.port && !hat("einmal")) {
+                const z = await folgeZurueck(o, uhr).catch((e) => `ZURÜCK warf — ${String((e && e.message) || e).slice(0, 200)}`);
+                if (z) console.log(`FOLGE ${uhr()} ${z}`), urteilOffen.u.rot.push(z);
+            }
             const s = folgeStreifen(o);
             if (s !== undefined) await banner(s).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
         } else if (standRot) {
