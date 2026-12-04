@@ -2446,7 +2446,7 @@ async function starte() {
     const IM_AKT_GEHEIM = require("crypto").randomBytes(12).toString("hex");
     const imAktRuf = (akt, weg, last) =>
         new Promise((ja, nein) => {
-            const q = http.request({ host: "127.0.0.1", port: PORT, path: weg, method: "POST", headers: { "Content-Type": "application/json", "x-im-akt": String(akt.nr), "x-akt-geheim": IM_AKT_GEHEIM, "x-autor": akt.autor } }, (a) => { // prettier-ignore
+            const q = http.request({ host: "127.0.0.1", port: PORT, path: weg, method: "POST", agent: false, headers: { "Content-Type": "application/json", "x-im-akt": String(akt.nr), "x-akt-geheim": IM_AKT_GEHEIM, "x-autor": akt.autor } }, (a) => { // prettier-ignore
                 let d = "";
                 a.on("data", (c) => (d += c));
                 a.on("end", () => {
