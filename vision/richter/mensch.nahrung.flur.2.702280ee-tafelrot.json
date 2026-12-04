@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "702280eef94cebfe745b29c8ea3939d1c8b8f787",
+ "datum": "2026-12-04T16:11:19.257Z",
+ "soll": "Feldgrößen-Verteilung gegen reale Flur KS ≤ 0,25, Blindurteil ≤ 65 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.nahrung.flur S2: verteilung_reale_flur_ks 1 (≤ 0.25) · am Ort 669,-204 · das Soll des Buchs reißt: verteilung_reale_flur_ks 1 zahl (≤ 0.25) · Akt 7 folge",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "bild_p95_ms": 491.91,
+    "bild_max_ms": 3247.92,
+    "bilder": 386,
+    "sekunden": 60,
+    "vram_mb": 160.2,
+    "heap_mb": 573.6,
+    "fenster": {
+     "sauber": true
+    },
+    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.flur.2.702280ee-radeon-62bab854.json"
+  ],
+  "koepfe": [
+   "702280eef94cebfe745b29c8ea3939d1c8b8f787"
+  ],
+  "richter": "22460bfe14d8",
+  "orte": [
+   "-1168,-646",
+   "0,0",
+   "1878,9327",
+   "400,20",
+   "619,-3497",
+   "669,-204",
+   "701,-57",
+   "716,-62",
+   "828,-233",
+   "836,452",
+   "856,-294",
+   "ferne:-1,-5:3245211698:-147,-1145",
+   "ferne:0,-5:1956662632:113,-1123"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "verteilung_reale_flur_ks": {
+    "wert": 1,
+    "ort": "716,-62"
+   }
+  },
+  "akten": 43,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

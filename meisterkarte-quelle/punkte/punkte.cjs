@@ -5462,6 +5462,30 @@ const saatenImBuch = (richter) => {
     for (const x of String(richter || "").matchAll(SAATEN_IM_BUCH)) m = Math.max(m, Number(x[1].replace(/[^\d]/g, "")) || 0);
     return m;
 };
+// DER ANTEIL DER SAATEN (Koordinator 4.12.): „≥ 0,8 von 20 Saaten“, „≥ 80 % von 16 Saaten“, „≥ 1 von 8 Saaten“ (eine Zahl ohne Komma
+// zählt Saaten), „≥ 90 % der Saaten“, „≥ 30 % der fähigen Saaten“ — die Zeile urteilt GRÜNE Saaten ÷ gesehene Saaten gegen x (nie je
+// Saat). (rein) → { richtung, x, n (Zahl des Buchs, 0 ohne), soll (die Zahl, wie sie im Text steht), prozent, roh } | null
+const ANTEIL_VON = /(≥|>)\s*(\d+(?:[.,]\d+)?)\s*(%)?\s*von\s+(\d[\d\u00a0\u202f ]*?)\s*(?:[a-zäöüß-]+\s+)?(?:Saaten|Welten)\b/;
+const ANTEIL_DER = /(≥|>)\s*(\d+(?:[.,]\d+)?)\s*%\s*der\s+(?:[a-zäöüß-]+\s+)?(?:Saaten|Welten)\b/;
+const anteilImBuch = (richter) => {
+    const t = String(richter || "");
+    const zahl = (s) => Number(String(s).replace(/[\u00a0\u202f ]/g, "").replace(",", "."));
+    const m = ANTEIL_VON.exec(t);
+    if (m) {
+        const v = zahl(m[2]), n = zahl(m[4]);
+        if (!(n > 0) || !Number.isFinite(v)) return null;
+        const bruch = !m[3] && (/[.,]/.test(m[2]) || v < 1);
+        return { richtung: m[1], x: m[3] ? v / 100 : bruch ? v : v / n, n, soll: v, prozent: !!m[3], roh: m[0].trim() };
+    }
+    const d = ANTEIL_DER.exec(t);
+    return d ? { richtung: d[1], x: zahl(d[2]) / 100, n: saatenImBuch(t), soll: zahl(d[2]), prozent: true, roh: d[0].trim() } : null;
+};
+// die Anteil-Wörter der Liste: Richtung und Zahl des Anteils (in % nur ein Wort in %, sonst keins in %); trägt die Liste kein anderes
+// Wort, urteilt das Anteil-Wort an der Saat selbst (es ist dann das einzige Maß der Saat) → [Wort]
+const anteilWoerter = (A, woerter) => {
+    const w = (woerter || []).filter((x) => x.richtung === A.richtung && x.soll === A.soll && (A.prozent ? x.einheit === "%" : x.einheit !== "%")).map((x) => x.wort); // prettier-ignore
+    return w.length && w.length < (woerter || []).length ? w : [];
+};
 const orteMindest = (richter) => {
     let m = 3;
     for (const x of String(richter || "").matchAll(ORTE_IM_BUCH)) m = Math.max(m, Number(x[1].replace(/[^\d]/g, "")) || 0);
@@ -5504,15 +5528,25 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
         // den Ort oder bricht ihn); am selben Kopf an zwei Geräten gilt der schlechtere Wert. Ein Ort ROT ⇒ keine Buchung; gezählt werden
         // verschiedene Orte (derselbe Ort an zwei Geräten ist EINER), mindestens orteMindest (3 oder die Zahl des Buchs); eine Welt-Zeile
         // (`tafel.raum` „welt“) urteilt an einem Ort. Der Preis: zwei Klassen mit einer GRÜNEN Akte an verwandten Köpfen, gleiches Soll
+        // DER ANTEIL (Koordinator 4.12.): eine Welt-Zeile mit „≥ x von N Saaten“ urteilt GRÜNE Saaten ÷ gesehene Saaten; die Anteil-Wörter
+        // (`anteil.woerter` der Liste) muss keine Saat-Akte tragen, eine Akte „UNANWENDBAR“ (das Maß ist an der Saat nicht anwendbar,
+        // NaN oder kein Wort) zählt im Nenner und ist nicht grün; eine ROTE Saat sperrt dann nicht, sie zählt nicht grün
+        const raum0 = (L[0] && L[0].akte.tafel.raum) || "ort";
+        const anteil = raum0 === "welt" ? anteilImBuch(S.richter) : null;
+        const ohneAnteil = new Set(anteil && mitListe && W.anteil ? W.anteil.woerter || [] : []);
+        const WL = mitListe && ohneAnteil.size ? { ...W, woerter: W.woerter.filter((w) => !ohneAnteil.has(w.wort)) } : W;
+        const unanwendbar = (T) => !!anteil && T.urteil === "UNANWENDBAR";
         const gueltig = [];
         for (const a of L) {
             const A = a.akte, T = A.tafel, wer = a.datei;
+            const W = WL; // prettier-ignore
             if (T.richter !== h) kein.push(wer + ": das Buch änderte sich (Akte " + T.richter + ", Buch " + h + " „" + S.richter + "“)");
-            else if (mitListe && W.hash === h && T.wort === "plan/worte.json" && listeReisst(T, W).some((x) => !/^das Soll des Buchs reißt/.test(x))) kein.push(wer + ": " + listeReisst(T, W).join(" · ")); // prettier-ignore
-            else if (!kopf.inMain(A.sha)) kein.push(wer + ": der Kopf " + String(A.sha).slice(0, 8) + " liegt (noch) nicht im origin/main");
+            else if (!unanwendbar(T) && mitListe && W.hash === h && T.wort === "plan/worte.json" && listeReisst(T, W).some((x) => !/^das Soll des Buchs reißt/.test(x))) kein.push(wer + ": " + listeReisst(T, W).join(" · ")); // prettier-ignore
+            else if (!(kopf.inLinie ? kopf.inLinie(A.sha) : kopf.inMain(A.sha))) kein.push(wer + ": der Kopf " + String(A.sha).slice(0, 8) + " liegt weder auf origin/welt noch im origin/main"); // prettier-ignore
             else {
-                const grund = [...tafelReisst(T).map((w) => "das Soll reißt an den eigenen Zahlen (" + w + ")"), ...(mitListe && W.hash === h && T.wort === "plan/worte.json" ? listeReisst(T, W) : [])]; // prettier-ignore
-                const rot = T.urteil === "ROT" || !/^GRÜN /.test(String(T.zeile || "")) || grund.length > 0;
+                const T1 = ohneAnteil.size ? { ...T, soll: (T.soll || []).filter((s) => !ohneAnteil.has(s.wort)) } : T;
+                const grund = unanwendbar(T) ? ["das Maß ist an dieser Saat nicht anwendbar (" + (T.unanwendbar || []).join(", ") + ")"] : [...tafelReisst(T1).map((w) => "das Soll reißt an den eigenen Zahlen (" + w + ")"), ...(mitListe && W.hash === h && T.wort === "plan/worte.json" ? listeReisst(T, W) : [])]; // prettier-ignore
+                const rot = T.urteil === "ROT" || unanwendbar(T) || !/^GRÜN /.test(String(T.zeile || "")) || grund.length > 0;
                 gueltig.push({ a, wo: T.wo != null ? String(T.wo) : A.welt && A.welt.ort != null ? String(A.welt.ort) : null, rot, grund: grund.length ? grund : rot ? ["die Zeile ist ROT"] : [] }); // prettier-ignore
             }
         }
@@ -5534,7 +5568,14 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
         }
         const mindest = raum === "welt" ? Math.max(1, saatN) : orteMindest(S.richter);
         const wo = raum === "welt" ? "an der Saat " : "am Ort ";
-        for (const o2 of orte.filter((x) => x.rot)) for (const g of o2.jung.filter((x) => x.rot)) kein.push("ROT " + wo + o2.wo + " (" + g.a.datei + "): " + g.grund.join(", ")); // prettier-ignore
+        if (!anteil) for (const o2 of orte.filter((x) => x.rot)) for (const g of o2.jung.filter((x) => x.rot)) kein.push("ROT " + wo + o2.wo + " (" + g.a.datei + "): " + g.grund.join(", ")); // prettier-ignore
+        const gruenN = orte.filter((x) => !x.rot).length;
+        // der Anteil in ganzen Saaten (kein Rundungs-Rest: 16 von 20 hält „≥ 0,8“, 16 von 20 reißt „> 0,8“)
+        const anteilHaelt = !anteil || (anteil.richtung === ">" ? gruenN > anteil.x * orte.length + 1e-9 : gruenN >= anteil.x * orte.length - 1e-9);
+        if (anteil && orte.length && !anteilHaelt) {
+            const nA = orte.filter((x) => x.jung.some((g) => unanwendbar(g.a.akte.tafel))).length;
+            kein.push("Anteil: " + gruenN + " von " + orte.length + " Saaten GRÜN (" + (Math.round((gruenN / orte.length) * 1000) / 1000) + ") — das Buch verlangt " + anteil.roh + (nA ? " · nicht anwendbar an " + nA + " Saaten (im Nenner)" : "")); // prettier-ignore
+        }
         if (orte.length < mindest) kein.push(raum === "welt" ? orte.length + " von " + mindest + " Saaten gesehen (je Saat die Akte des jüngsten Kopfs; dieselbe Saat an zwei Geräten ist eine)" : orte.length + " von " + mindest + " Orten gesehen (je Ort die Akte des jüngsten Kopfs; derselbe Ort an zwei Geräten ist einer)"); // prettier-ignore
         // der schlechteste Wert je Wort über die Orte (der jüngste Kopf je Ort)
         const schlecht = {};
@@ -5544,26 +5585,46 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
                     const w = (g.a.akte.tafel.masse || {})[s.wort], alt = schlecht[s.wort];
                     if (typeof w === "number" && (!alt || (s.richtung === "≤" || s.richtung === "<" ? w > alt.wert : w < alt.wert))) schlecht[s.wort] = { wert: w, ort: o2.wo };
                 }
-        // DIE KLASSEN SIND GERÄTE DER WELT (Koordinator 4.12.: „headless beweist Mechanik, nie das Erlebnis“): eine Kern-Akte (node, je
-        // Saat, `welt.kern`) zählt ihre Saat, nie als Klasse — gebucht wird erst mit einer GRÜNEN Welt-Akte jeder der zwei Klassen
-        const gut = gueltig.filter((g) => !g.rot && !(g.a.akte.welt && g.a.akte.welt.kern)).map((g) => g.a);
-        const klassen = [...new Set(gut.map((a) => a.akte.welt.geraet))];
-        if (klassen.length < 2) kein.push("GRÜN im main nur an " + (klassen.join(", ") || "keinem Gerät") + " — es braucht zwei Klassen");
-        // das jüngste verwandte Paar zweier Klassen mit demselben Soll
-        const soll = (a) => JSON.stringify([...a.akte.tafel.soll].sort((x, y) => (x.wort < y.wort ? -1 : 1)));
-        let paar = null;
-        const nach = [...gut].sort((x, y) => String(y.akte.datum).localeCompare(String(x.akte.datum)));
-        for (const a of nach) for (const b of nach) if (!paar && a.akte.welt.geraet < b.akte.welt.geraet && kopf.verwandt(a.akte.sha, b.akte.sha) && soll(a) === soll(b)) paar = [a, b];
-        if (!paar && klassen.length >= 2) kein.push("kein Paar zweier Klassen an verwandten Köpfen mit demselben Soll");
-        if (kein.length || !paar) {
+        // DIE BUCHUNG FOLGT DEM NERV (Koordinator 4.12., Wort des Schöpfers: „druck von innen, ein wahres nervensystem“ — 438 grüne
+        // Akten-Zeilen an der Radeon gegen 0 Buchungen): eine Sprosse bucht, sobald ihre Gesetz-Zeile mit den Wörtern des Buchs in der
+        // lebenden Welt grün feuert — am Kopf der Linie welt (oder main), an dem Gerät, an dem sie feuert; eine Saat-Zeile, sobald ihre
+        // Saat-Akten grün sind (der Kern-Lauf je Saat genügt). Kein zweites Gerät, keine Landung, kein Preis-Fenster: die drei alten Tore
+        // sind NACHWACHE — feuert dieselbe Zeile ROT (ein Ort, eine Saat, der Anteil; an einem anderen Gerät oder einem späteren Kopf),
+        // schreibt tafel-buch eine ROT-Akte am Täter-Kopf, und buche-2 nimmt die Sprosse beim Namen. Der Preis ist die Zeile same.preis
+        const NAME = { radeon: "Radeon 890M", gtx: "GTX 1060", node: "Kern (node)" };
+        const geraetName = (a) => a.akte.welt.name || NAME[a.akte.welt.geraet] || a.akte.welt.geraet;
+        // die Akten des jüngsten Kopfs einer Menge (je Gerät eine, die jüngste), dazu der Kopf
+        const amJuengsten = (L) => {
+            if (!L.length) return null;
+            const sha = L.map((a) => a.akte.sha).reduce((x, y) => kopf.neuer(x, y));
+            const je = new Map();
+            for (const a of L.filter((x) => x.akte.sha === sha).sort((x, y) => String(x.akte.datum).localeCompare(String(y.akte.datum)))) je.set(geraetName(a), a); // prettier-ignore
+            return { sha, akten: [...je.values()] };
+        };
+        const rotAkten = anteil ? (orte.length >= mindest && !anteilHaelt ? gueltig.map((g) => g.a) : []) : orte.filter((x) => x.rot).flatMap((x) => x.jung.filter((g) => g.rot).map((g) => g.a)); // prettier-ignore
+        const nervVon = (L, art) => ({ tafeln: L.map((a) => a.datei), koepfe: [...new Set(L.map((a) => a.akte.sha))], richter: h, orte: orte.map((x) => x.wo).sort(), raum, schlechtester: schlecht, ...(anteil ? { anteil: { gruen: gruenN, saaten: orte.length, x: anteil.x, richtung: anteil.richtung } } : {}), akten: gueltig.length, art, quelle: "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf" }); // prettier-ignore
+        if (rotAkten.length) {
+            // DIE NACHWACHE: die Zeile feuert ROT — die Akte am Täter-Kopf (dem jüngsten roten), je Gerät ihr Wert
+            const J = amJuengsten(rotAkten);
+            const wert = (a) => (anteil ? kein.filter((x) => /^Anteil: /.test(x)).join(" · ") : String(a.akte.tafel.zeile || "")) || "ROT"; // prettier-ignore
+            const akte = { leiter, sprosse: n, sha: J.sha, datum: J.akten.map((a) => a.akte.datum).sort().pop(), soll: S.richter,
+                geraete: J.akten.map((a) => ({ geraet: geraetName(a), richter: { wert: wert(a), urteil: "ROT" }, preis: a.akte.preis || { fehlt: "die Tafel-Akte trägt keinen Preis" } })), nerv: nervVon(J.akten, "ROT") }; // prettier-ignore
+            aus.push({ leiter, n, kein, rot: true, buch: { datei: leiter + "." + n + "." + String(J.sha).slice(0, 8) + "-tafelrot.json", akte } });
+            continue;
+        }
+        // grün: die Welt-Akten der Geräte; eine Saat-Zeile ohne Welt-Akte bucht mit ihren Saat-Akten (Kern)
+        const gruenWelt = gueltig.filter((g) => !g.rot && !(g.a.akte.welt && g.a.akte.welt.kern)).map((g) => g.a);
+        const gruenKern = gueltig.filter((g) => !g.rot && g.a.akte.welt && g.a.akte.welt.kern).map((g) => g.a);
+        const gut = gruenWelt.length ? gruenWelt : raum === "welt" ? gruenKern : [];
+        if (!gut.length) kein.push("keine GRÜNE Akte an einem Kopf der Linie");
+        if (kein.length) {
             aus.push({ leiter, n, kein });
             continue;
         }
-        const sha = kopf.neuer(paar[0].akte.sha, paar[1].akte.sha);
-        const NAME = { radeon: "Radeon 890M", gtx: "GTX 1060" };
-        const akte = { leiter, sprosse: n, sha, datum: [paar[0].akte.datum, paar[1].akte.datum].sort().pop(), soll: S.richter,
-            geraete: paar.map((a) => ({ geraet: a.akte.welt.name || NAME[a.akte.welt.geraet] || a.akte.welt.geraet, richter: { wert: a.akte.tafel.zeile, urteil: "GRÜN" }, preis: a.akte.preis || { fehlt: "die Tafel-Akte trägt keinen Preis" } })),
-            nerv: { tafeln: paar.map((a) => a.datei), koepfe: paar.map((a) => a.akte.sha), richter: h, orte: orte.map((x) => x.wo).sort(), raum, schlechtester: schlecht, akten: gueltig.length, quelle: "tafel-buch: zwei Tafel-Akten der stehenden Welt (werkbank folge --tafel), kein Stations-Lauf" } }; // prettier-ignore
+        const J = amJuengsten(gut);
+        const sha = J.sha;
+        const akte = { leiter, sprosse: n, sha, datum: J.akten.map((a) => a.akte.datum).sort().pop(), soll: S.richter,
+            geraete: J.akten.map((a) => ({ geraet: geraetName(a), richter: { wert: a.akte.tafel.zeile, urteil: "GRÜN" }, preis: a.akte.preis || { fehlt: "die Tafel-Akte trägt keinen Preis" } })), nerv: nervVon(J.akten, "GRÜN") }; // prettier-ignore
         aus.push({ leiter, n, buch: { datei: leiter + "." + n + "." + String(sha).slice(0, 8) + "-tafel.json", akte } });
     }
     return aus;
@@ -5575,9 +5636,22 @@ function tafelBuchCli(o) {
     for (const g of karte.gruppen || []) for (const L of g.kriterien || []) buch.set(L.id, { heute: Number(L.heute) || 0, sprossen: Object.fromEntries(L.sprossen.map((s) => [s.nr, s])) });
     const repo = spielRepo();
     if (!o.ohneFetch) try { git(["fetch", "-q", "origin", "main"], repo); } catch (_e) { /* der Kopf-Leser urteilt am bekannten Stand */ } // prettier-ignore
+    if (!o.ohneFetch) try { git(["fetch", "-q", "origin", "welt"], repo); } catch (_e) { /* ohne welt urteilt der main */ } // prettier-ignore
     const main = voll(repo, o.main || "origin/main");
-    const ahn = (a, b) => { try { git(["merge-base", "--is-ancestor", String(a), String(b)], repo); return true; } catch (_e) { return false; } }; // prettier-ignore
-    const kopf = { inMain: (s) => ahn(s, main), verwandt: (a, b) => ahn(a, b) || ahn(b, a), neuer: (a, b) => (ahn(a, b) ? b : a) };
+    const welt = (() => { try { return voll(repo, o.welt || "origin/welt"); } catch (_e) { return null; } })(); // prettier-ignore
+    // DIE ABSTAMMUNG GEMERKT (Koordinator 4.12.: je Frage ein `merge-base --is-ancestor` ≈ 1,7 s, `tafel-buch --trocken` gab nach 20 min
+    // keine Zeile): je Kopf EIN `git rev-list` (seine Ahnen als Menge, gemerkt), jede Frage danach ein Nachschlagen; ein Kopf, den der
+    // Klon nicht kennt, hat keine Ahnen (wie vorher: merge-base warf → false)
+    const ahnenJe = new Map();
+    const langJe = new Map();
+    const lang = (s) => (String(s).length === 40 ? String(s) : langJe.has(String(s)) ? langJe.get(String(s)) : langJe.set(String(s), (() => { try { return voll(repo, String(s)) || String(s); } catch (_e) { return String(s); } })()).get(String(s)));
+    const ahnen = (b) => {
+        const k = lang(b);
+        if (!ahnenJe.has(k)) ahnenJe.set(k, (() => { try { return new Set(git(["rev-list", k], repo, true).split("\n").filter(Boolean)); } catch (_e) { return new Set(); } })()); // prettier-ignore
+        return ahnenJe.get(k);
+    };
+    const ahn = (a, b) => ahnen(b).has(lang(a));
+    const kopf = { inMain: (s) => ahn(s, main), inLinie: (s) => ahn(s, main) || (!!welt && ahn(s, welt)), verwandt: (a, b) => ahn(a, b) || ahn(b, a), neuer: (a, b) => (ahn(a, b) ? b : a) };
     const tafel = (() => { try { return JSON.parse(fs.readFileSync(path.join(KOORD, "vision", "richter-tafel.json"), "utf8")).zeilen; } catch (_e) { return []; } })(); // prettier-ignore
     const pdir = path.join(KOORD, "vision", "pruefer", "akten");
     const erkannt = (l, n) => tafel.some((z) => z.leiter === l && z.sprosse === n && z.richter === "fehlt" && /^R11 Prüfer/.test(z.grund || ""));
@@ -5588,7 +5662,7 @@ function tafelBuchCli(o) {
     const U = tafelBuchUrteil(akten, buch, kopf, { erkannt, blind, worte: (l, n) => wm.get(l + " " + n) || null });
     let n = 0;
     for (const u of U) {
-        if (u.kein) {
+        if (u.kein && !u.buch) {
             console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + ": kein Buch — " + u.kein.join(" · "));
             continue;
         }
@@ -5598,7 +5672,7 @@ function tafelBuchCli(o) {
         if (!gleich && !o.trocken) fs.writeFileSync(ziel, text);
         if (!gleich) n++;
         const p = u.buch.akte.geraete.map((g) => g.geraet + " Preis " + (g.preis.fehlt ? "fehlt" : "p95 " + g.preis.bild_p95_ms + " ms")).join(" · ");
-        console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + ": GRÜN an " + u.buch.akte.nerv.tafeln.join(" + ") + " am " + String(u.buch.akte.sha).slice(0, 8) + " · " + p + (gleich ? " (steht schon)" : o.trocken ? " (trocken)" : " → " + ziel));
+        console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + (u.rot ? ": ROT (Nachwache: " + u.kein.join(" · ").slice(0, 200) + ") an " : ": GRÜN an ") + u.buch.akte.nerv.tafeln.join(" + ") + " am " + String(u.buch.akte.sha).slice(0, 8) + " · " + p + (gleich ? " (steht schon)" : o.trocken ? " (trocken)" : " → " + ziel));
     }
     console.log("TAFEL-BUCH: " + akten.length + " Tafel-Akten · " + U.length + " Sprossen · " + U.filter((u) => u.buch).length + " buchbar, " + n + " neu" + (o.trocken ? " (trocken)" : ""));
     return 0;
@@ -5782,8 +5856,10 @@ function worteAus(karte) {
                 const blind = lk && lk.blind ? lk.blind.slice() : teile.filter((x, i) => T[i].blind).map((x) => x.trim());
                 const schweigt = lk && lk.schweigt ? { ...lk.schweigt } : null;
                 if (!unklar.length && !woerter.length) unklar.push(blind.length ? "nur der Blind-Richter urteilt — kein Wort des Gesetzes" : "der Text nennt kein Maß mit Zahl");
+                const an = anteilImBuch(text);
+                const anteil = an ? { richtung: an.richtung, x: an.x, n: an.n, roh: an.roh, woerter: anteilWoerter(an, woerter) } : null;
                 sprossen.push({ leiter: L.id, n: s.nr, heute: Number(L.heute) || 0, naechste, hash: richterHash12(text), richter: text,
-                    woerter: unklar.length ? [] : woerter, ...(unklar.length ? { grund: unklar.join(" · "), teil: woerter } : {}), ...(blind.length ? { blind } : {}), ...(schweigt ? { schweigt } : {}) }); // prettier-ignore
+                    woerter: unklar.length ? [] : woerter, ...(unklar.length ? { grund: unklar.join(" · "), teil: woerter } : {}), ...(blind.length ? { blind } : {}), ...(schweigt ? { schweigt } : {}), ...(anteil ? { anteil } : {}) }); // prettier-ignore
             }
         }
     const naechste = sprossen.filter((s) => s.naechste);
@@ -11484,12 +11560,14 @@ async function selbsttest(o = {}) {
         const gut = u([ak("radeon", "m1"), ak("gtx", "m2", { min: 5 })]);
         const kein = (x) => (x && x.kein ? x.kein.join(" · ") : "BUCH");
         const faelle = [
-            ["nur welt", kein(u([ak("radeon", "m1"), ak("gtx", "w3")])), /liegt \(noch\) nicht im origin\/main/],
+            ["nur welt (ein Leser ohne Linie welt)", kein(u([ak("radeon", "m1"), ak("gtx", "w3")])), /der Kopf w3 liegt weder auf origin\/welt noch im origin\/main/],
+            // DER NERV (Koordinator 4.12.): ein Kopf der Linie welt bucht, EIN Gerät genügt; die Akte nennt das Gerät und den Kopf
+            ["nerv: w3 auf der Linie welt, EIN Gerät", (() => { const x = tafelBuchUrteil([ak("gtx", "w3")], buch, { ...kopf, inLinie: (s) => kopf.inMain(s) || s === "w3" })[0]; return x && x.buch ? [x.buch.akte.sha, x.buch.akte.geraete.map((g) => g.geraet + " " + g.richter.urteil).join(), x.buch.datei].join(" | ") : kein(x); })(), /^w3 \| GTX 1060 GRÜN \| a\.kamera\.1\.w3-tafel\.json$/], // prettier-ignore
             ["Buch änderte sich", kein(u([ak("radeon", "m1", { richter: "000000000000" }), ak("gtx", "m2")])), /das Buch änderte sich/],
-            ["eine Klasse", kein(u([ak("radeon", "m1"), ak("radeon", "m2")])), /nur an radeon — es braucht zwei Klassen/],
-            ["anderes Soll", kein(u([ak("radeon", "m1"), ak("gtx", "m2", { soll: [{ wort: "standbilder", richtung: "≥", soll: 10 }, soll[1]] })])), /kein Paar zweier Klassen/],
+            ["eine Klasse bucht (der Nerv: EIN Gerät, die zweite Klasse ist Nachwache)", kein(u([ak("radeon", "m1"), ak("radeon", "m2")])), /^BUCH$/],
+            ["anderes Soll an einem Gerät: kein Paar mehr nötig", kein(u([ak("radeon", "m1"), ak("gtx", "m2", { soll: [{ wort: "standbilder", richtung: "≥", soll: 10 }, soll[1]] })])), /^BUCH$/],
             ["reißt an den eigenen Zahlen (am selben Kopf)", kein(u([ak("radeon", "m2", { luecke: 2.5 }), ak("gtx", "m2")])), /ROT an der Saat ohne Saat .*reißt an den eigenen Zahlen \(luecke %\)/],
-            ["fremde Köpfe", kein(u([ak("radeon", "m1"), ak("gtx", "f4")])), /nicht im origin\/main|kein Paar/],
+            ["fremde Köpfe", kein(u([ak("radeon", "m1"), ak("gtx", "f4")])), /der Kopf f4 liegt weder auf origin\/welt noch im origin\/main/],
             ["erkannt ohne Blind-Richter", kein(u([ak("radeon", "m1"), ak("gtx", "m2")], { erkannt: () => true, blind: () => false })), /erkannt: die Sprosse bucht erst mit der Akte des Blind-Richters/],
             // DIE ORTE ÜBER DIE AKTEN (Schranke b, Koordinator 4.12.): je Ort die Akte des jüngsten Kopfs, derselbe Ort an zwei Geräten
             // ist EINER, ein Ort ROT sperrt, ein späterer Kopf heilt oder bricht den Ort; eine Welt-Zeile urteilt an einem Ort
@@ -11497,6 +11575,8 @@ async function selbsttest(o = {}) {
             ["Ort-Zeile: derselbe Ort an zwei Geräten ist einer", kein(u([o("radeon", "m1", "A"), o("gtx", "m2", "A"), o("radeon", "m2", "B")])), /2 von 3 Orten gesehen/], // prettier-ignore
             ["drei Akten an drei Orten über zwei Neustarts ⇒ bucht", kein(u([o("radeon", "m1", "A", 1.0), o("gtx", "m2", "B", 1.5), o("radeon", "m2", "C", 1.9, 7)])), /^BUCH$/], // prettier-ignore
             ["eine ROT-Ort-Akte sperrt", kein(u([o("radeon", "m1", "A"), o("gtx", "m2", "B"), o("radeon", "m2", "C"), o("gtx", "m2", "D", 2.5)])), /ROT am Ort D .*reißt an den eigenen Zahlen/], // prettier-ignore
+            // DIE NACHWACHE (Koordinator 4.12.): ROT feuert ⇒ eine ROT-Akte am Täter-Kopf (m2, das Gerät, das ROT maß), die buche-2 nimmt
+            ["ROT feuert: die ROT-Akte am Täter-Kopf", (() => { const x = u([o("radeon", "m1", "A"), o("gtx", "m2", "B"), o("radeon", "m2", "C"), o("gtx", "m2", "D", 2.5)]); return x && x.rot && x.buch ? [x.buch.akte.sha, x.buch.akte.geraete.map((g) => g.geraet + " " + g.richter.urteil).join(), x.buch.datei, x.buch.akte.nerv.art].join(" | ") : "keine ROT-Akte"; })(), /^m2 \| GTX 1060 ROT \| a\.kamera\.1\.m2-tafelrot\.json \| ROT$/], // prettier-ignore
             ["ROT an X (k1) → GRÜN an X (k2, Nachfahre) ⇒ X zählt grün", kein(u([o("radeon", "m1", "X", 2.5), o("gtx", "m2", "X", 1.0), o("radeon", "m2", "Y"), o("gtx", "m2", "Z")])), /^BUCH$/], // prettier-ignore
             ["GRÜN an X (k1) → ROT an X (k2) ⇒ X zählt rot", kein(u([o("radeon", "m1", "X", 1.0), o("gtx", "m2", "X", 2.5), o("radeon", "m2", "Y"), o("gtx", "m2", "Z")])), /ROT am Ort X/], // prettier-ignore
             ["derselbe Kopf an zwei Geräten: der schlechtere", kein(u([o("radeon", "m2", "X", 1.0), o("gtx", "m2", "X", 2.5), o("radeon", "m2", "Y"), o("gtx", "m2", "Z")])), /ROT am Ort X \(a\.kamera\.1\.m2-gtx-X/], // prettier-ignore
@@ -11528,11 +11608,41 @@ async function selbsttest(o = {}) {
             faelle.push(["Saaten: 2 von 100 schweigt", kein(u([...N(2), welt("radeon", "m1"), welt("gtx", "m2")])), /^2 von 100 Saaten gesehen/]);
             faelle.push(["Saaten: 100 mit einer ROT", kein(u([...N(100, 7), welt("radeon", "m1"), welt("gtx", "m2")])), /ROT an der Saat s7 /]);
             faelle.push(["Saaten: 100 GRÜN und beide Klassen", kein(u([...N(100), welt("radeon", "m1"), welt("gtx", "m2")])), /^BUCH$/]);
-            faelle.push(["Saaten: 100 GRÜN ohne Welt-Akten", kein(u(N(100))), /es braucht zwei Klassen/]);
+            faelle.push(["Saaten: 100 GRÜN ohne Welt-Akten bucht mit den Saat-Akten (Kern)", kein(u(N(100))), /^BUCH$/]);
+        }
+        // DER ANTEIL (Koordinator 4.12.): „≥ 0,8 von 20 Saaten“ — 16 GRÜN von 20 bucht, 15 nicht; eine ROTE Saat sperrt nicht; eine
+        // Saat „UNANWENDBAR“ (NaN) zählt im Nenner und nicht grün; „> 0,8“ reißt bei genau 16 von 20 (die Kante); „eine rote Saat
+        // sperrt“ bleibt für „an N Saaten“; das Anteil-Wort muss keine Saat-Akte tragen
+        {
+            const wA = (r) => "Pendeldistanz gegen Zensus KS ≤ 0,15 in " + r + " 0,8 von 20 Saaten";
+            const lies = (r) => {
+                const w = wA(r), id = r === ">" ? "a.anteil2" : "a.anteil";
+                buch.set(id, { heute: 0, sprossen: { 1: { nr: 1, richter: w } } });
+                const liste = { hash: richterHash12(w), woerter: [{ wort: "luecke %", richtung: "≤", soll: 2 }, { wort: "saaten_anteil", richtung: r, soll: 0.8, einheit: "zahl" }], anteil: { richtung: r, x: 0.8, n: 20, woerter: ["saaten_anteil"] } }; // prettier-ignore
+                return (akten) => kein(tafelBuchUrteil(akten, buch, kopf, { worte: (l) => (l === id ? liste : null) })[0] || null);
+            };
+            const ge = lies("≥"), gt = lies(">");
+            const mache = (r, gruen, art) => {
+                const w = wA(r), id = r === ">" ? "a.anteil2" : "a.anteil";
+                const saat = (s, wert, sha = "m1") => { const x = ak("node", sha, { raum: "welt", richter: richterHash12(w) }); const T = x.akte.tafel; const nan = wert === null; return { datei: id + ".1." + sha + "-kern-" + s + ".json", akte: { ...x.akte, leiter: id, welt: { stehend: false, kern: true, geraet: "node", saat: s }, tafel: { ...T, wort: "plan/worte.json", saat: s, masse: nan ? {} : { "luecke %": wert }, soll: nan ? [] : [{ wort: "luecke %", richtung: "≤", soll: 2 }], zeile: (nan ? "UNANWENDBAR" : wert <= 2 ? "GRÜN" : "ROT") + " " + id + " S1: …", urteil: nan ? "UNANWENDBAR" : wert <= 2 ? "GRÜN" : "ROT", ...(nan ? { unanwendbar: ["luecke %"] } : {}) } } }; }; // prettier-ignore
+                const welt = (g, sha) => { const x = ak(g, sha, { raum: "welt", richter: richterHash12(w) }); return { datei: id + ".1." + sha + "-" + g + ".json", akte: { ...x.akte, leiter: id, welt: { ...x.akte.welt, saat: "s0" }, tafel: { ...x.akte.tafel, wort: "plan/worte.json", saat: "s0", masse: { "luecke %": 1 }, soll: [{ wort: "luecke %", richtung: "≤", soll: 2 }] } } }; }; // prettier-ignore
+                return [...Array.from({ length: 19 }, (_, i) => saat("s" + (i + 1), i + 1 < gruen ? 0.4 : art)), welt("radeon", "m1"), welt("gtx", "m2")];
+            };
+            faelle.push(["Anteil ≥ 0,8: 16 von 20 GRÜN, 4 ROT ⇒ bucht (keine Sperre)", ge(mache("≥", 16, 3)), /^BUCH$/]);
+            faelle.push(["Anteil ≥ 0,8: 15 von 20 GRÜN ⇒ nicht", ge(mache("≥", 15, 3)), /^Anteil: 15 von 20 Saaten GRÜN \(0\.75\) — das Buch verlangt ≥ 0,8 von 20 Saaten$/]); // prettier-ignore
+            faelle.push(["Anteil ≥ 0,8: 15 GRÜN + 5 NaN ⇒ NaN im Nenner", ge(mache("≥", 15, null)), /^Anteil: 15 von 20 Saaten GRÜN \(0\.75\) .* · nicht anwendbar an 5 Saaten \(im Nenner\)$/]); // prettier-ignore
+            faelle.push(["Anteil ≥ 0,8: 16 GRÜN + 4 NaN ⇒ bucht", ge(mache("≥", 16, null)), /^BUCH$/]);
+            faelle.push(["Anteil > 0,8: genau 16 von 20 ⇒ die Kante reißt", gt(mache(">", 16, 3)), /^Anteil: 16 von 20 Saaten GRÜN \(0\.8\) — das Buch verlangt > 0,8 von 20 Saaten$/]); // prettier-ignore
+            faelle.push(["Anteil > 0,8: 17 von 20 ⇒ bucht", gt(mache(">", 17, 3)), /^BUCH$/]);
+            faelle.push(["Anteil: 12 Saaten gesehen ⇒ die Buch-Zahl 20 schweigt", ge(mache("≥", 16, 3).slice(8)), / 12 von 20 Saaten gesehen /]);
+            const L = [anteilImBuch("KS ≤ 0,15 in ≥ 0,8 von 20 Saaten"), anteilImBuch("r ≥ 0,8 in ≥ 80 % von 16 Saaten"), anteilImBuch("Ausbruch in ≥ 1 von 8 Saaten je 50 Spieljahre"), anteilImBuch("Streifen in ≥ 90 % der Saaten"), anteilImBuch("in ≥ 30 % der fähigen Saaten"), anteilImBuch("Index |r| ≥ 0,3 über 100 Saaten"), anteilImBuch("in 100 Saaten tauchen ≥ 80 % der Klassen auf")]; // prettier-ignore
+            faelle.push(["anteilImBuch", JSON.stringify(L.map((a) => (a ? [a.richtung, a.x, a.n] : null))), /^\[\["≥",0\.8,20\],\["≥",0\.8,16\],\["≥",0\.125,8\],\["≥",0\.9,0\],\["≥",0\.3,0\],null,null\]$/]); // prettier-ignore
+            const aw = [anteilWoerter(anteilImBuch("r ≥ 0,8 in ≥ 80 % von 16 Saaten"), [{ wort: "r", richtung: "≥", soll: 0.8, einheit: "zahl" }, { wort: "saaten_pct", richtung: "≥", soll: 80, einheit: "%" }]), anteilWoerter(anteilImBuch("≥ 80 % der Saaten tragen"), [{ wort: "saaten_pct", richtung: "≥", soll: 80, einheit: "%" }])]; // prettier-ignore
+            faelle.push(["anteilWoerter", JSON.stringify(aw), /^\[\["saaten_pct"\],\[\]\]$/]);
         }
         const B = gut && gut.buch;
-        pruef("TAFEL-BUCH zwei GRÜNE Tafel-Akten zweier Klassen im main mit demselben Soll → EINE Akte (jüngerer Kopf, Richter + Preis je Gerät, soll = Wort des Buchs); nur welt, Buch geändert, eine Klasse, anderes Soll, Soll reißt, fremde Köpfe, erkannt ohne Blind-Richter: nie, beim Namen; gebucht: still",
-            !!B && B.datei === "a.kamera.1.m2-tafel.json" && B.akte.sha === "m2" && B.akte.soll === wort && B.akte.geraete.map((g) => g.geraet).sort().join() === "GTX 1060,Radeon 890M" &&
+        pruef("TAFEL-BUCH (der Nerv, Koordinator 4.12.): GRÜNE Tafel-Akten → EINE Akte am jüngsten Kopf der Linie mit den Geräten, die dort feuern (Richter + Preis je Gerät, der Preis kein Tor, soll = Wort des Buchs); EIN Gerät bucht, ROT feuert ⇒ ROT-Akte am Täter-Kopf; Buch geändert, Soll reißt, fremde Köpfe, erkannt ohne Blind-Richter: nie, beim Namen; gebucht: still",
+            !!B && B.datei === "a.kamera.1.m2-tafel.json" && B.akte.sha === "m2" && B.akte.soll === wort && B.akte.geraete.map((g) => g.geraet).sort().join() === "GTX 1060" && B.akte.nerv.art === "GRÜN" &&
                 B.akte.geraete.every((g) => g.richter.urteil === "GRÜN" && g.preis.bild_p95_ms === 30) && faelle.every(([, t, re]) => re.test(t)) && still === 0 &&
                 !tafelReisst({ masse: { a: 2 }, soll: [{ wort: "a", richtung: "≤", soll: 2 }] }).length && tafelReisst({ masse: {}, soll: [{ wort: "a", richtung: "≥", soll: 1 }] }).join() === "a",
             JSON.stringify([B && B.datei, faelle.filter(([, t, re]) => !re.test(t)).map(([n, t]) => n + ": " + t), still]));
@@ -11970,7 +12080,7 @@ if (require.main === module) {
     });
 }
 
-module.exports = { orteMindest, saatenImBuch, richtungHaelt, lauschendePids, WELT_PREIS_PASSIV, worteAus, wortTeil, listeReisst, tafelBuchUrteil, tafelReisst, gesetzSoll, gesetzRufe, sprosseRufeIn, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
+module.exports = { orteMindest, saatenImBuch, anteilImBuch, anteilWoerter, richtungHaelt, lauschendePids, WELT_PREIS_PASSIV, worteAus, wortTeil, listeReisst, tafelBuchUrteil, tafelReisst, gesetzSoll, gesetzRufe, sprosseRufeIn, liesStand, maschinenKriterium, standPruefen, buchen, liesPflicht, pflichtBand, pflichtEintraegeAus, pruefeStationen, trifftPfad, toteGlobs, gpuZeuge, gpuWand, abdruck, fahreStation,
     frischUrteil, stempelDateien, stempelDiff, r6Quelle, beruehrt, konsumFalten, konsumVon, konsumTreffer, skriptVon, skriptZeilen, r6Zaehlung, linsenVon, ladeGeprueft, ladeMessungen, spielRepo, voll, git, schluessel, geraeteVon, hilfeText,
     griffeVon, toteAnker, ankerLeser, acornVon, seitenBindungen,
     // DER STROM für die Probe der Sitzung (require(process.env.PUNKTE_MASCHINE)): EIN Zapfen, EINE Marke, EIN Leser, der Ruf mit Frist

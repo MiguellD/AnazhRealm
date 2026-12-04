@@ -5567,10 +5567,10 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 71,
+    "heute": 73,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 12.1,
+    "anteilHeute": 12.4,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -10242,7 +10242,7 @@
        "richter": "Abstand der Ordnungstypen zur Erde > Erde–Erde"
       }
      ],
-     "heute": 1,
+     "heute": 2,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "BURG-GESETZ zu 50 % per Zufall (fachwerk-core.js:3705), Mauer bis 1750; kein Gemeinwesen, keine Grenze",
@@ -10867,7 +10867,7 @@
        "richter": "Hauptgötter ↔ reales Phänomen der Saat ≥ 80 %"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Rolle kirche als Region-Markbau mit 1 Bewohner (fachwerk-core.js:3696–3700, 8163); kein Ritus, kein Kalender, kein Friedhof",
@@ -12079,10 +12079,10 @@
    "summe": {
     "kriterien": 40,
     "sprossen": 274,
-    "heute": 18,
+    "heute": 19,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 6.7,
+    "anteilHeute": 7.1,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -14066,7 +14066,7 @@
        "richter": "N = 20 Planeten: Magnetsinn-Arten nur, wo ein Dynamo ist (Fehlpaarungen ≤ 0,1)"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "kein Magnetfeld, kein Elektrosinn („Magnet\" nur als Bild in stamm/koerper-bewegung.js:1127).",
@@ -20101,11 +20101,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 189,
+  "heute": 192,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
-  "anteilHeute": 9.9,
+  "anteilHeute": 10,
   "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20116,7 +20116,7 @@
   },
   "gliederLeitern": 9,
   "beide": 80,
-  "nachwache": 109
+  "nachwache": 112
  },
  "zusammengelegt": [
   {

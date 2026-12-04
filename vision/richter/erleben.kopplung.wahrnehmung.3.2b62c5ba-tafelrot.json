@@ -1,0 +1,96 @@
+{
+ "leiter": "erleben.kopplung.wahrnehmung",
+ "sprosse": 3,
+ "sha": "2b62c5bac273f249d98b622e53569b7f11c3c650",
+ "datum": "2026-12-04T15:46:43.517Z",
+ "soll": "Saftmal aus → Bestäubung −≥ 30 %; N = 50 Saaten: bienenbestäubte Blüten mit Saftmal im Bienenspektrum ≥ 0,6",
+ "geraete": [
+  {
+   "geraet": "Kern (node)",
+   "richter": {
+    "wert": "ROT erleben.kopplung.wahrnehmung S3: saftmal_bestaeubung_pct 29.82 (≥ 30) · bienenbestaeubte_blueten_saftmal_bienenspektrum 1 (≥ 0.6) · das Soll des Buchs reißt: saftmal_bestaeubung_pct 29.82 % (≥ 30) · Saat blume-34",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "die Tafel-Akte trägt keinen Preis"
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "erleben.kopplung.wahrnehmung.3.2b62c5ba-kern-d8083193.json"
+  ],
+  "koepfe": [
+   "2b62c5bac273f249d98b622e53569b7f11c3c650"
+  ],
+  "richter": "b61f152e3f46",
+  "orte": [
+   "anazh-realm-seed",
+   "blume-1",
+   "blume-10",
+   "blume-11",
+   "blume-12",
+   "blume-13",
+   "blume-14",
+   "blume-15",
+   "blume-16",
+   "blume-17",
+   "blume-19",
+   "blume-2",
+   "blume-20",
+   "blume-21",
+   "blume-22",
+   "blume-23",
+   "blume-24",
+   "blume-25",
+   "blume-26",
+   "blume-27",
+   "blume-29",
+   "blume-3",
+   "blume-30",
+   "blume-31",
+   "blume-32",
+   "blume-33",
+   "blume-34",
+   "blume-36",
+   "blume-37",
+   "blume-38",
+   "blume-39",
+   "blume-4",
+   "blume-40",
+   "blume-41",
+   "blume-42",
+   "blume-43",
+   "blume-45",
+   "blume-46",
+   "blume-47",
+   "blume-48",
+   "blume-49",
+   "blume-5",
+   "blume-50",
+   "blume-6",
+   "blume-7",
+   "blume-8",
+   "blume-9",
+   "ohne Saat"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "saftmal_bestaeubung_pct": {
+    "wert": 29.82,
+    "ort": "blume-34"
+   },
+   "bienenbestaeubte_blueten_saftmal_bienenspektrum": {
+    "wert": 1,
+    "ort": "ohne Saat"
+   },
+   "saaten": {
+    "wert": 50,
+    "ort": "ohne Saat"
+   }
+  },
+  "akten": 139,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
