@@ -2826,6 +2826,7 @@ class AnazhRealm_koerper_frei {
         }
         Z.phase = "lauf";
         Z.V = 0;
+        Z.lauf = [K.p[0], K.p[2], 0]; // der Anlauf: sein Anfang und der Weg über Grund (`_freiFlieger`)
         Z.seit = uhr;
         K.leine = null;
         K.flugS = 0;
@@ -2904,11 +2905,17 @@ class AnazhRealm_koerper_frei {
         const P = AnazhRealm.STARTPLATZ;
         const Hg = (x, z) => this._terrainMacroSurfaceY(x, z);
         const [tx, tz] = [Math.cos(Z.ort.phi), -Math.sin(Z.ort.phi)];
-        const tan = Hg(K.p[0], K.p[2]) - Hg(K.p[0] + tx, K.p[2] + tz);
+        // DER ORT DES ANLAUFS ist sein Anfang plus sein Weg (`Z.lauf`), nie der Ort des Körpers: der Löser hat ihn in diesem Schritt
+        // schon um v dt verschoben — bis hier schob der Lauf ein zweites Mal, der Gleiter lief doppelt so weit wie sein Tempo
+        // erlaubte und hob 24 statt 9 m unter dem Pflock ab, wo der Hang flacher als sein Gleitpfad wird (dorf:3,-2: Bahn der
+        // Probe 203 m, im Spiel 22 m bis zum Grund, keine Gleitzahl)
+        const Lf = Z.lauf || (Z.lauf = [K.p[0], K.p[2], 0]);
+        const [px, pz] = [Lf[0] + tx * Lf[2], Lf[1] + tz * Lf[2]];
+        const tan = Hg(px, pz) - Hg(px + tx, pz + tz);
         const w = K.wind || [0, 0, 0, 0, 0];
         const L = this._laufSchritt(K.flug, Z.V, tan, w[3] * tx + w[4] * tz, dt);
         const c = 1 / Math.sqrt(1 + tan * tan);
-        if (L.halt || !this._landAt(K.p[0] + tx, K.p[2] + tz, 0.2)) {
+        if (L.halt || !this._landAt(px + tx, pz + tz, 0.2)) {
             Z.phase = "liegt";
             Z.seit = uhr;
             Z.abbrueche = (Z.abbrueche || 0) + 1;
@@ -2916,8 +2923,9 @@ class AnazhRealm_koerper_frei {
             return;
         }
         Z.V = L.V;
-        K.p[0] += tx * Z.V * c * dt;
-        K.p[2] += tz * Z.V * c * dt;
+        Lf[2] += Z.V * c * dt;
+        K.p[0] = Lf[0] + tx * Lf[2];
+        K.p[2] = Lf[1] + tz * Lf[2];
         this._gleiterLage(K, Z.ort.phi, K.flug.alpha - Math.atan(tan), P.hueftM);
         K.v[0] = tx * Z.V * c;
         K.v[1] = -tan * Z.V * c;
