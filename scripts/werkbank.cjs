@@ -4756,8 +4756,10 @@ async function folgeTafel(pm, geraet, uhr) {
     const roh = gitRuf("status", "--porcelain", "-z", "--untracked-files=no").stdout.split("\0");
     const wip = [];
     for (let i = 0; i < roh.length; i++) if (roh[i]) wip.push(roh[i].slice(3)), /^[RC]/.test(roh[i]) && i++; // prettier-ignore
-    const stammTexte = fs.readdirSync(path.join(root, "stamm")).filter((d) => d.endsWith(".js")).map((d) => fs.readFileSync(path.join(root, "stamm", d), "utf8"));
-    const H = T.arbeitHindert(wip, T.geladeneDateien(fs.readFileSync(path.join(root, "index.html"), "utf8"), stammTexte));
+    // die Listen am Kopf (`git show`, wie der Plan der Folge): trägt index.html oder das Stamm-Buch der FADEN_QUELLE selbst Arbeit, lädt
+    // die Seite es — es hindert ohnehin; sonst ist der Kopf der Baum
+    const quellen = gitText("grep", "-l", "FADEN_QUELLE = Object.freeze(", "HEAD", "--", "stamm").split("\n").filter(Boolean);
+    const H = T.arbeitHindert(wip, T.geladeneDateien(gitText("show", "HEAD:index.html"), quellen.map((q) => gitText("show", q))));
     if (H.hindert.length) return sag(`${k8} keine Akte — der Baum trägt ungebuchte Arbeit, die die Seite lädt: ${H.hindert.slice(0, 3).join(", ")}${H.hindert.length > 3 ? " …" : ""}`); // prettier-ignore
     for (const z of ["welt", "main", T.TAFEL.zweig]) gitRuf("fetch", "-q", "origin", z);
     const auf = (z) => gitRuf("merge-base", "--is-ancestor", kopf, "origin/" + z).status === 0;
