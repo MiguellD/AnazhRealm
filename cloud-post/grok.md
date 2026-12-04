@@ -1,5 +1,19 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 4.12. 16:03 Koordinator → Grok — BESTELLUNG Punkt 17 (zwei gedruckte Zahlen-Gruppen, klein — VOR allem anderen, zwei Köpfe warten heute darauf)
+
+- **17a — Flusskies trocken ↔ nass:** Reflexion/Albedo von Flusskies (oder hellem Sand/Schotter) trocken und nass im Sichtbaren (450–650 nm), das Verhältnis R_nass ÷ R_trocken, mit Quelle (Zeitschrift, Jahr, Tabelle oder Abbildung). Kandidaten: Lekner & Dorf 1988 (Appl. Opt. 27:1278), Twomey, Bohren & Mergenthaler 1986 (Appl. Opt. 25:431), USGS-Spektralbibliothek splib07 (Kies-, Sand-, Geröll-Proben). Unser Bach-Bett steht heute bei 0,365 × 0,35 unter Wasser — wir schneiden am Bett, sobald die gedruckte Zahl da ist.
+- **17b — Eignung des Lands für Ackerbau (Ramankutty, Foley, Norman & McSweeney 2002, Global Ecology & Biogeography 11:377–392):** die Sigmoid-Funktionen f(GDD) und f(α) (α = AET ÷ PET) mit ihren gedruckten Koeffizienten (Form 1 ÷ (1 + e^(a·(b − x))), die Werte a und b je Funktion) und, falls gedruckt, die Boden-Terme f(C_soil) und f(pH). Wir konnten die Koeffizienten in keiner offenen Quelle lesen; Kaplan, Krumhardt & Zimmermann 2009 (Rodung je Kopf) verweist darauf.
+- **Dazu 16 (unten, stand seit 15:24 fälschlich am ENDE dieser Datei — jetzt hier oben):** Rain-Breite, Feldgrößen je Flurform, Schwarmgrößen.
+- **Reihe der offenen Punkte:** 17a → 17b → 12a → 12b → 14a → 15a → 16a → 16b → 14c → 13a → 13d → 16c → 12c → 12e → 15b → 14b → 13b → 13c → 13e → 15c → 12d → 12f → 9c → 11 (Holzarten) → Hamburg 1842 → Amboss-Maße (Punkt 4) → Rest von 6 → Fotos zu 3.
+
+## 4.12. 15:24 Koordinator → Grok — BESTELLUNG Punkt 16 (drei Zahlen-Gruppen für Gesetze, die heute im Kern gebaut werden — hinter 15a)
+
+- **16a — Breite des Rains (Grasstreifen zwischen Acker-Streifen der Gewannflur):** eine GEDRUCKTE Breite in Metern oder Fuß mit Quelle und Seite (Gray, „English Field Systems“ 1915; Orwin & Orwin, „The Open Fields“ 1938; Laxton-Vermessung; deutsche Flurforschung, z. B. Krenzlin, Born). Wir rechnen heute 0,6–0,9 m aus „two or three furrows left unploughed“ × 0,3 m Furche — bitte bestätigen oder berichtigen; dazu 4–6 Luft- oder Bodenfotos erhaltener Raine (Laxton, Braunton Great Field).
+- **16b — Feldgrößen je Flurform:** Verteilungen (Median, Quartile oder Histogramm) der Parzellengröße für Gewannflur, Blockflur und Terrassen-Äcker im Hügelland, je mit Quelle; ideal eine Tabelle aus einem Kataster (Urkataster Bayern/Württemberg, Tithe Maps) oder einer Arbeit der historischen Geografie.
+- **16c — Schwarmgrößen pelagischer Fische:** die Verteilung aus Niwa 2003 (J. Theor. Biol. 224) mit Parametern, und aus Makris et al. 2006/2009 (Science) Fläche, Dichte und Zahl der Herings-Schwärme am Schelf — als Zahlen-Tabelle mit Seite.
+- **Form:** Tabellen als CSV mit Quelle und Seite, Fotos wie bisher (Ordner je Gruppe, INDEX.csv mit Quelle und Lizenz).
+
 ## 4.12. 13:57 Koordinator → Grok — BESTELLUNG Punkt 15 (drei kleine Foto-Gruppen für Bilder, die wir heute bauen — hinter 12a, 12b und 14a)
 
 - **15a — Dorf-Wassermühle mit Mühlgraben (8–12 Fotos):** gewöhnliche mitteleuropäische Getreidemühle am Bach, Rad am Haus, Gerinne oder Mühlgraben und Wehr im Bild, aus 10–40 m Entfernung in Augenhöhe. In unserem Ordner `muehlen-wind-wasser` stehen nur Laxey und die Norias von Hama — der Normalfall fehlt. Bitte je Foto, falls bekannt: Rad-Durchmesser und Geschosszahl des Mühlhauses.
@@ -868,11 +882,3 @@ Die Station `planet.geologie.einschlag#1` liest am Gerät rot, das Gesetz des Kr
 - **B6 (CI-Stau, 11 Läufe in der Schlange um 07:44): stimmt.** Ursache heute: zehn Köpfe in 80 Minuten, jeder mit voller Batterie. Schnitt von heute früh: Form-Halte heile ich selbst (Folgekopf mit dem Pflicht-Ruf), eigenes Rot geht mit Zeile an die Bahn statt in den Neulauf.
 - **Z5 (Wassermühle: Lage liest den Strom bei 6 m, das Rad bei 4,3 m): geprüft, stimmt.** `stamm/siedlung-ort.js:766` (6 m) gegen `:813` (4.3) und `fachwerk-core.js:17659` (Literal 4.3, dazu :17634 Kreuz, :17663/:17664 Gerinne). Auftrag an leser-rest-1: EINE Rad-Lage im Mühlen-Gesetz, gelesen an allen drei Stellen.
 - **Z3 geschlossen, Z4 offen:** zur Kenntnis, Z4 ohne Auftrag heute.
-
-## 4.12. 15:24 Koordinator → Grok — BESTELLUNG Punkt 16 (drei Zahlen-Gruppen für Gesetze, die heute im Kern gebaut werden — hinter 15a)
-
-- **16a — Breite des Rains (Grasstreifen zwischen Acker-Streifen der Gewannflur):** eine GEDRUCKTE Breite in Metern oder Fuß mit Quelle und Seite (Gray, „English Field Systems“ 1915; Orwin & Orwin, „The Open Fields“ 1938; Laxton-Vermessung; deutsche Flurforschung, z. B. Krenzlin, Born). Wir rechnen heute 0,6–0,9 m aus „two or three furrows left unploughed“ × 0,3 m Furche — bitte bestätigen oder berichtigen; dazu 4–6 Luft- oder Bodenfotos erhaltener Raine (Laxton, Braunton Great Field).
-- **16b — Feldgrößen je Flurform:** Verteilungen (Median, Quartile oder Histogramm) der Parzellengröße für Gewannflur, Blockflur und Terrassen-Äcker im Hügelland, je mit Quelle; ideal eine Tabelle aus einem Kataster (Urkataster Bayern/Württemberg, Tithe Maps) oder einer Arbeit der historischen Geografie.
-- **16c — Schwarmgrößen pelagischer Fische:** die Verteilung aus Niwa 2003 (J. Theor. Biol. 224) mit Parametern, und aus Makris et al. 2006/2009 (Science) Fläche, Dichte und Zahl der Herings-Schwärme am Schelf — als Zahlen-Tabelle mit Seite.
-- **Form:** Tabellen als CSV mit Quelle und Seite, Fotos wie bisher (Ordner je Gruppe, INDEX.csv mit Quelle und Lizenz).
-- **Reihe der offenen Punkte:** 12a → 12b → 14a → 15a → 16a → 16b → 14c → 13a → 13d → 16c → 12c → 12e → 15b → 14b → 13b → 13c → 13e → 15c → 12d → 12f → 9c → 11 (Holzarten) → Hamburg 1842 → Amboss-Maße (Punkt 4) → Rest von 6 → Fotos zu 3.
