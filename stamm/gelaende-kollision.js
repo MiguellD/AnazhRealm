@@ -368,7 +368,7 @@ class AnazhRealm_gelaende_kollision {
                         `HAUS: das Wasser nimmt den Slot von „${entry.type}" — sein Plan legt keinen Grund`,
                         "WARN"
                     );
-                return this._erdbauSetzen(key, v2.erdbau);
+                return this._erdbauSetzen(key, AnazhRealm._hausGrundOhneFlur(v2.erdbau));
             })
             .catch((e) => {
                 this.log(`HAUS: der Plan von „${entry.type}" fiel im Ort-Faden — ${e && e.message}`, "ERROR");
@@ -1593,3 +1593,10 @@ AnazhRealm.HausBox = class HausBox {
     }
 };
 AnazhRealm._nachBestand = (a, b) => a._blockerSeq - b._blockerSeq;
+// DER GRUND EINES GESETZTEN HAUSES TRÄGT KEINE FLUR (mensch.nahrung.erdbau S3, `haus:`: Platte, Grund, Vorplatz — bauen.K2): sein
+// Plan ist EIN Slot, und der Ort-Faden legt um jeden Plan mit einem Hof die Flur (fachwerk `flurPlan`, Schritt 5 von `ortPlan`) —
+// die Bänke dieser Flur lagen als `haus:` (Rang 2) ÜBER den Bänken des Dorfs (`ort:`, Rang 1) und rissen sie: am Messort dorf
+// trugen drei gesetzte Häuser 3 351 Bänke, 406 von 600 Bänken des Dorfs standen nicht auf ihrer Höhe (ihr Quergefälle ≤ 5 %
+// an 50 % der Bänke). Der Grund des Hauses legt, was keine Bank ist; ein Stand, der die Bänke schon trug, legt sie beim Laden ab
+// (`_weltMetaWechsel`). Leser: `_hausGrundSetzen`, `_weltMetaWechsel`.
+AnazhRealm._hausGrundOhneFlur = (splats) => (Array.isArray(splats) ? splats.filter((p) => !(p && p.acker)) : splats);

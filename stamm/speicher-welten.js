@@ -171,6 +171,11 @@ class AnazhRealm_speicher_welten {
         const neu = Object.assign(AnazhRealm._weltMetaVorlage(), eingang);
         for (const k of AnazhRealm.WELT_GRENZE.platz)
             if (eingang[k] === undefined && alt[k] !== undefined) neu[k] = alt[k];
+        // der Grund eines gesetzten Hauses legt seine Flur ab (`_hausGrundOhneFlur`): ein älterer Stand trug ihre Bänke
+        const E = neu.erdbau && typeof neu.erdbau === "object" ? neu.erdbau : null;
+        for (const k of E ? Object.keys(E) : [])
+            if (k.startsWith("haus:") && Array.isArray(E[k]) && E[k].some((p) => p && p.acker))
+                neu.erdbau = Object.assign({}, neu.erdbau, { [k]: AnazhRealm._hausGrundOhneFlur(E[k]) });
         return neu;
     }
 
