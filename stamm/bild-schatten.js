@@ -1705,7 +1705,33 @@ class AnazhRealm_bild_schatten {
         const wv = this._schattenLeibV || (this._schattenLeibV = new THREE.Vector3());
         const wurzelAn = (R) =>
             R.parent ? wv.copy(R.position).applyMatrix4(R.parent.matrixWorld) : wv.copy(R.position);
+        // DER LEIB ZIEHT NUR DIE KASKADE, DIE SEINEN SCHATTEN LIEST: ein Empfänger liest die Kaskade i nur in ihrer Tiefen-Scheibe
+        // (`_kaskadenSaum`, die Wahl des Addon-Shaders mit dem Fade-Saum). Liegt der Schatten-Fleck eines Leibs (die Tiefe der
+        // Wurzel ± Leib-Radius + der Wurf zum Boden, Länge 2·r / Sonnen-Höhe) jetzt und am Anker außerhalb dieser Scheibe, liest
+        // ihn dort kein Pixel — die Box der fernen Kaskade (330 m, 836 m) enthält den Leib vor der Kamera immer und zog sie in
+        // JEDEM Bild (4496 18:40, sieben Leiber: k = [10634, 10633, 10633] bei Bild 10634; ein Zug der Kaskade 2,5–2,8 ms). Die
+        // Profis zeichnen die fernen Kaskaden nur bei Änderung (CRYENGINE „Cached Shadows“: ab `r_ShadowsCache` 1|2 einmal
+        // gezeichnet, neu erst beim Umzentrieren, Schatten > 16 km „almost no cost“) — hier das Gesetz der Änderung je Leib.
+        const scheiben = csm && csm.breaks && csm.breaks.length === lichter.length ? csm : null;
+        const kc = scheiben && scheiben.camera;
+        const kNah = kc ? kc.near : 0;
+        const kSpanne = kc ? Math.max(1e-3, Math.min(kc.far, scheiben.maxFar) - kNah) : 1;
+        const sonneHoch = dl
+            ? Math.max(
+                  0.1,
+                  (dl.position.y - dl.target.position.y) / Math.max(1e-6, dl.position.distanceTo(dl.target.position))
+              )
+            : 1;
+        const saum = this._schattenSaum || (this._schattenSaum = [0, 1]);
+        // liegt der Fleck eines Leibs (Wurzel q, Radius m) in der Scheibe `saum` der Kaskade? (normierte Linear-Tiefe)
+        const imSaum = (q, m) => {
+            const e = kc.matrixWorldInverse.elements;
+            const d = -(e[2] * q.x + e[6] * q.y + e[10] * q.z + e[14]) - kNah;
+            const w = m * (1 + 2 / sonneHoch);
+            return (d + w) / kSpanne >= saum[0] && (d - w) / kSpanne <= saum[1];
+        };
         const leibRegt = (i, c, texel) => {
+            if (kc) this._kaskadenSaum(scheiben.breaks, i, scheiben.fade === true, saum);
             for (const sk of leiber.keys()) {
                 const a = sk.__schattenAnker && sk.__schattenAnker[i];
                 if (!a) return true;
@@ -1718,6 +1744,7 @@ class AnazhRealm_bild_schatten {
                 )
                     continue;
                 const m = sk.__leibR * s;
+                if (kc && !imSaum(p, m) && !imSaum(a, m)) continue;
                 const drin = (q) => q.x >= c.left - m && q.x <= c.right + m && q.y >= c.bottom - m && q.y <= c.top + m;
                 if (
                     drin(p.applyMatrix4(c.matrixWorldInverse)) ||
