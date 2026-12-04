@@ -1843,14 +1843,28 @@ class AnazhRealm_siedlung_bewohner {
             const o = R.tat && R.werkAm && orte.find((x) => x.art === R.werkAm); // (die Rolle mit Tat — nie der Kaufmann am Platz)
             if (!o) continue;
             const P = { x: S.ox + o.x, z: S.oz + o.z, fort: Math.atan2(o.x, o.z) };
-            const erster = new Map();
+            // (je Haus die Erwachsenen, die eine Rolle tragen können; der Haushalt stellt den, dessen Woche die meisten Tage der Tat
+            // trägt — die Woche des Gesetzes in der Rolle, `tagesFrei`; gleich viele: der erste. Wie viele Jäger die Siedlung trägt,
+            // folgt aus diesen Tagen, `tagesJagdWahl`)
+            const haus = new Map();
             for (const b of liste)
-                if (b.rolle === "wohnhaus" && +b.seed.split(":")[2] >= frueh && !erster.has(b.orte.tuer)) erster.set(b.orte.tuer, b); // prettier-ignore
-            const kand = [...erster.values()];
+                if (b.rolle === "wohnhaus" && +b.seed.split(":")[2] >= frueh) (haus.get(b.orte.tuer) || haus.set(b.orte.tuer, []).get(b.orte.tuer)).push(b); // prettier-ignore
+            const haeuser = [...haus.values()];
+            const tageVon = (b) => [0, 1, 2, 3, 4, 5, 6].filter((d) => !KC.tagesFrei(b.same, rolle, Object.assign({}, b.orte, { tag: b.orte.tag + d }))).length; // prettier-ignore
+            const kand = haeuser.map((h) => h[0]);
+            const tageDerTat = (i) => {
+                let best = -1;
+                for (const b of haeuser[i]) {
+                    const n = tageVon(b);
+                    if (n > best) [best, kand[i]] = [n, b];
+                }
+                return best;
+            };
             for (const wer of KC.tagesJagdWahl(
                 kand.map((b) => b.orte.tuer),
                 nHaus,
-                P
+                P,
+                tageDerTat
             ).map((i) => kand[i])) {
                 const st = yield* postenStand(this._rollGenome(wer.seed, rolle), P);
                 if (!st) {
@@ -3830,6 +3844,10 @@ class AnazhRealm_siedlung_bewohner {
         S.wocheSpiel = Sp;
         this._sprosse("mensch.geist.tag", 2, [{ wort: "größte Abweichung je ATUS-Hauptkategorie", wert: A.abweichung, richtung: "≤", soll: 0.2 }, { wort: "Tage gefolgt", wert: A.tage, richtung: "≥", soll: 7 }, { wort: "Akte", wert: A.akte, richtung: "≥", soll: 12 }, { wort: "Bewohner der Stadt durch den Tag gefolgt", wert: L.length, richtung: "≥", soll: 1000 }], wo, { kat: A.kat, freiAnteil: A.freiAnteil, stichprobe: N.erw.length }); // prettier-ignore
         const pz = (v) => (Number.isFinite(v) ? 100 * v : null);
+        // mensch.nahrung.tier S2 (der Teil des Dorfs): die Jagden je Tag im Mittel der Woche — je Jäger der Liste seine Tage der Tat
+        // (koerper `tagesFrei`); das Maß „Wildbestand sinkt“ trägt der Bestand (`_bewohnerBeute` → `_bestandAus`, der Gau)
+        const tat = (rolle) => L.filter((b) => b.rolle === rolle).reduce((n, b) => n + [0, 1, 2, 3, 4, 5, 6].filter((d) => !KC.tagesFrei(b.same, rolle, Object.assign({}, b.orte, { tag: N.tag0 + d }))).length, 0) / 7; // prettier-ignore
+        if (L.some((b) => b.rolle === "jaeger")) this._sprosse("mensch.nahrung.tier", 2, [{ wort: "Jagden je Tag (Mittel der Woche)", wert: tat("jaeger"), richtung: "≥", soll: 1 }], wo, { jaeger: L.filter((b) => b.rolle === "jaeger").length, fischfangJeTag: tat("fischer") }); // prettier-ignore
         this._sprosse("mensch.kopplung.sport", 1, [{ wort: "Anteil im Spiel (%)", wert: pz(Sp.anteil), richtung: "≥", soll: 5 }, { wort: "Anteil im Spiel (%), höchstens", wert: pz(Sp.anteil), richtung: "≤", soll: 15 }, { wort: "Kind ÷ Erwachsener im Spiel", wert: Sp.erwachsen > 0 ? Sp.kind / Sp.erwachsen : null, richtung: "≥", soll: 1.5 }], wo, { kind: pz(Sp.kind), erwachsen: pz(Sp.erwachsen), proben: Sp.n }); // prettier-ignore
     }
     // DAS PROGRAMM DES TAGS an der Siedlung S: das Feld ist der Platz ihres Plans (seine lange Achse, `randM` und der Ring der Zuschauer
