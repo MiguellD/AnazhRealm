@@ -214,11 +214,37 @@ function nervWorte(aus) {
     const rot = lint.length ? lint : z.filter((s) => /❌|\bROT\b/.test(s) && !/^✅/.test(s));
     return (rot.length ? rot : z).slice(-2).map((s) => s.slice(0, 400));
 }
-// AM IMPULS feuern die KURZEN Glieder (bekannte Zeit ≤ NERV_KURZ_MS, auf höchstens NERV_FAEDEN Fäden): der Schmerz kommt binnen
-// einer Minute und der Nerv nimmt Puls und Macher am selben Gerät nicht die Kerne. Die langen berührten Glieder nennt das Urteil
-// beim Namen (`lang`) — sie feuern mit `--nerv ganz`, als offene Wunde und im Puls der Landung
-const NERV_KURZ_MS = 60000;
+// DIE LEBENSGRENZE DES NERVS (Koordinator 4.12. 20:33: ein Nerv lief 30 min und trug den Code von vor dem Fenster-Schnitt im
+// Speicher; gelesen an sieben Bäumen: Läufe von 96–252 s, 66–86 von 95 Gliedern): ein Reflex lebt höchstens eine Minute. Am Impuls
+// feuert, was mit der bekannten Zeit auf NERV_FAEDEN Fäden in NERV_LEBEN_MS passt — zuerst die offene Wunde und was der vorige
+// Impuls nicht mehr las (`offen`), dann die kürzesten; der Rest steht im Urteil als `offen` und feuert beim nächsten Impuls zuerst.
+// Ein Glied, das allein länger braucht, nennt das Urteil beim Namen (`lang`) — es feuert mit `--nerv ganz` und im Puls der Landung.
+// Hält der Lauf über NERV_GRENZE_MS, endet der Läufer selbst samt seinen Kindern und nennt, was er nicht mehr las
+const NERV_LEBEN_MS = 40000;
+const NERV_GRENZE_MS = 50000;
+const NERV_UNBEKANNT_MS = 5000;
 const NERV_FAEDEN = 3;
+// DIE WAHL DES NERVS (rein): `vorn` zuerst, dann die kürzesten; ein Glied feuert, solange seine Zeit und die Summe auf `faeden`
+// Fäden in `leben` bleiben. `lang` = allein zu lang und nicht vorn (fällt aus dem Reflex), `offen` = aufgeschoben (reist weiter)
+function nervWahl(beruehrt, vorn, zeiten, faeden, leben) {
+    const t = (c) => (typeof zeiten[c] === "number" ? zeiten[c] : NERV_UNBEKANNT_MS);
+    const reihe = beruehrt.slice().sort((a, b) => vorn.includes(b) - vorn.includes(a) || t(a) - t(b));
+    const o = { wahl: [], offen: [], lang: [] };
+    let summe = 0;
+    for (const c of reihe)
+        if (t(c) > leben && !vorn.includes(c)) o.lang.push(c);
+        else if (t(c) <= leben && (summe + t(c)) / faeden <= leben) (summe += t(c)), o.wahl.push(c);
+        else o.offen.push(c);
+    return o;
+}
+// ein Prozess und alle seine Kinder enden (Windows: taskkill /T — ein Kind überlebt sonst seinen Vater); nur für eigene PIDs
+function baumEnde(pid) {
+    if (process.platform === "win32") require("child_process").spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+    else
+        try {
+            process.kill(pid, "SIGKILL");
+        } catch (e) {}
+}
 const VORLADER = path.join(__dirname, "lib", "nerv-feld.cjs").split(path.sep).join("/");
 async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(), schloss = schlossHalter, feld = null, feldNur = null, felder = null, kurzZuerst = false, fertig = null }) {
     const ord = liste.map((cmd, i) => ({ i, cmd }));
@@ -392,11 +418,16 @@ async function selbsttest() {
     const zb = bewegt(sd).dateien;
     fs.rmSync(sd, { force: true });
     if (!zb.includes("stamm/zurueck-zur-basis.js")) f.push(`(f) das zur Basis zurückgekehrte Buch hat sich für den Nerv nicht bewegt: ${JSON.stringify(zb).slice(0, 120)}`);
+    // (g) die Lebensgrenze: vorn feuert zuerst, die Summe bleibt in der Frist, das zu lange Vorn reist als offen, das zu lange
+    // Fremde fällt als lang (die Mutante „vorn nie lesen“ wählte a,b)
+    const nw = nervWahl(["a", "b", "c", "d", "w"], ["w", "d"], { a: 1000, b: 20000, c: 90000, d: 30000, w: 90000 }, 1, 40000);
+    const nwText = `wahl ${nw.wahl} · offen ${nw.offen} · lang ${nw.lang}`;
+    if (nwText !== "wahl d,a · offen w,b · lang c") f.push(`(g) die Wahl des Nervs: „${nwText}“, Soll „wahl d,a · offen w,b · lang c“`);
     if (f.length) {
         console.log("GLIEDER-LAUF SELBSTTEST ROT:\n  " + f.join("\n  "));
         process.exit(1);
     }
-    console.log("GLIEDER-LAUF SELBSTTEST GRÜN: && in Anführungszeichen bleibt ein Glied, npm run löst auf, das Urteil nennt das Rot der Ketten-Ordnung (#2 vor dem früher fertigen #4), grün nur ganz, unter fremdem GPU-Schloss höchstens 2 Glieder zugleich; der Vorlader schreibt das gelesene Feld eines Glieds mit; der Schub feuert nur die Reflexe seiner Bücher, ein Reflex außerhalb seines Felds steht rot beim Namen, ein zur Basis zurückgekehrtes Buch hat sich bewegt");
+    console.log("GLIEDER-LAUF SELBSTTEST GRÜN: && in Anführungszeichen bleibt ein Glied, npm run löst auf, das Urteil nennt das Rot der Ketten-Ordnung (#2 vor dem früher fertigen #4), grün nur ganz, unter fremdem GPU-Schloss höchstens 2 Glieder zugleich; der Vorlader schreibt das gelesene Feld eines Glieds mit; der Schub feuert nur die Reflexe seiner Bücher, ein Reflex außerhalb seines Felds steht rot beim Namen, ein zur Basis zurückgekehrtes Buch hat sich bewegt; der Nerv wählt Wunde und Offenes zuerst und bleibt in seiner Lebensfrist");
 }
 // DER NERV: die geänderten Dateien → die Glieder, deren Feld sie berührt → ihr Urteil in nerv-letzt.json. Die roten Zeilen eines
 // Glieds sind SEINE Worte (die letzten Zeilen mit ❌ oder ROT), der Nerv deutet nichts
@@ -445,7 +476,8 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     let wunde = [];
     try {
         const alt = JSON.parse(fs.readFileSync(letzt, "utf8"));
-        if (alt.skript === name) wunde = alt.rot.map((x) => x.cmd);
+        // was der vorige Impuls nicht mehr las (aufgeschoben, abgelöst, an der Grenze geendet), feuert wie die Wunde vorn
+        if (alt.skript === name) wunde = [...new Set([...alt.rot.map((x) => x.cmd), ...(alt.offen || [])])].filter((c) => liste.includes(c));
     } catch (e) {}
     // ein Reflex feuert an seinem ERKLÄRTEN Feld, jedes andere Glied bei jedem Impuls: das gelernte Feld je Gerät (feld.json, ein
     // neuer Baum lernte ≈ 6 min) fiel mit reflex 1 — jedes Glied ohne Reflex fragt git, sein gelerntes Feld war immer „*git“
@@ -453,8 +485,7 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     const instrument = dateien && dateien.some((d) => LAEUFER.includes(d));
     const feldVon = (cmd) => (felder.has(cmd) && !instrument ? felder.get(cmd) : undefined);
     const beruehrt = liste.filter((cmd) => wunde.includes(cmd) || (dateien && !dateien.length ? false : feuertGlied(cmd, feldVon(cmd), dateien)));
-    const lang = ganz ? [] : beruehrt.filter((cmd) => !wunde.includes(cmd) && zeiten[cmd] > NERV_KURZ_MS);
-    const wahl = beruehrt.filter((cmd) => !lang.includes(cmd));
+    const { wahl, offen, lang } = ganz ? { wahl: beruehrt, offen: [], lang: [] } : nervWahl(beruehrt, wunde, zeiten, faeden, NERV_LEBEN_MS);
     try {
         os.setPriority(process.pid, os.constants.priority.PRIORITY_BELOW_NORMAL);
     } catch (e) {}
@@ -464,7 +495,8 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     // das Urteil wächst je Glied: nerv-letzt.json steht nach JEDEM fertigen Glied neu (`laeuft` zählt die ausstehenden) — der Leser
     // (werkbank.cjs nerv) spricht ein Rot in die offene Welt, sobald es fällt, nicht erst am Ende des längsten Glieds
     const t0 = Date.now();
-    const o = { skript: name, dateien, gefeuert: wahl.length, von: liste.length, wunde: wunde.length, lang, laeuft: wahl.length, wandS: 0, gruen: [], rot: [] };
+    // `offen` steht live: was noch feuert und was aufgeschoben ist — wer den Läufer ablöst oder an der Grenze endet, liest es hier
+    const o = { skript: name, dateien, gefeuert: wahl.length, von: liste.length, wunde: wunde.length, lang, laeuft: wahl.length, wandS: 0, gruen: [], rot: [], offen: [...wahl, ...offen] };
     const schreibe = () => {
         o.wandS = +((Date.now() - t0) / 1000).toFixed(1);
         fs.writeFileSync(letzt + ".neu", JSON.stringify(o, null, 1));
@@ -483,11 +515,26 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     schreibe();
     const fertig = (x) => {
         o.laeuft--;
+        o.offen = o.offen.filter((c) => c !== x.cmd);
         if (x.code === 0) o.gruen.push(x.cmd);
         else o.rot.push({ cmd: x.cmd, ausgang: x.code, s: +(x.ms / 1000).toFixed(1), worte: worte(x.aus) });
         schreibe();
     };
+    const kurz = (l) => l.map((c) => c.replace(/^node scripts\//, "")).join(", ");
+    // die harte Grenze: das Urteil steht mit `ende` und `offen`, dann endet der Läufer samt jedem feuernden Glied
+    const grenze = ganz
+        ? null
+        : setTimeout(() => {
+              o.ende = `Lebensgrenze ${NERV_GRENZE_MS / 1000} s`;
+              o.laeuft = 0;
+              schreibe();
+              console.log(`NERV ${name}: endet an der ${o.ende} — nicht mehr gelesen: ${kurz(o.offen)}`);
+              fs.rmSync(fdir, { recursive: true, force: true });
+              baumEnde(process.pid);
+              process.exit(2);
+          }, NERV_GRENZE_MS);
     const r = wahl.length ? await lauf(wahl, { faeden, zeiten, still: true, feld: fdir, feldNur: felder, felder, kurzZuerst: true, fertig }) : { erg: [], rot: [], wandMs: 0 };
+    if (grenze) clearTimeout(grenze);
     fs.rmSync(fdir, { recursive: true, force: true });
     // ein grünes Glied schreibt sein Feld neu; ein rotes kann früh gehalten haben — es behält, was es je las
     for (const x of r.erg) zeiten[x.cmd] = x.ms;
@@ -497,7 +544,7 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     schreibe();
     if (b) fs.writeFileSync(sdatei, JSON.stringify(b.jetzt, null, 1));
     const was = dateien ? `${dateien.length} bewegte Datei(en)${dateien.length ? ` (${dateien.slice(0, 4).join(", ")}${dateien.length > 4 ? " …" : ""})` : ""}` : "lernt jedes Glied";
-    console.log(`NERV ${name}: ${was} → ${wahl.length} von ${liste.length} Gliedern feuern${lang.length ? ` (${lang.length} lange berührte nicht: ${lang.map((c) => c.replace(/^node scripts\//, "")).join(", ")})` : ""} · ${o.wandS} s · ${o.rot.length ? "ROT" : "GRÜN"}`);
+    console.log(`NERV ${name}: ${was} → ${wahl.length} von ${liste.length} Gliedern feuern${lang.length ? ` (${lang.length} lange berührte nicht: ${kurz(lang)})` : ""}${o.offen.length ? ` · ${o.offen.length} aufgeschoben auf den nächsten Impuls: ${kurz(o.offen)}` : ""} · ${o.wandS} s · ${o.rot.length ? "ROT" : "GRÜN"}`);
     for (const x of o.rot) console.log(`  ROT ${x.cmd} (Ausgang ${x.ausgang}, ${x.s} s)\n    ${x.worte.join("\n    ")}`);
     process.exit(o.rot.length ? 1 : 0);
 }
@@ -560,4 +607,4 @@ async function main() {
 }
 // der Läufer als Bibliothek (werkbank.cjs `tausch`: DER REFLEX AM TAUSCH fährt die Glieder der Vorab-Statik seines Buchs mit `lauf`)
 if (require.main === module) hauptLauf(main);
-module.exports = { glieder, reflexFelder, feuert, feuertGlied, lauf, nervWorte, umgebung };
+module.exports = { glieder, reflexFelder, feuert, feuertGlied, lauf, nervWorte, umgebung, nervWahl, baumEnde, NERV_GRENZE_MS };

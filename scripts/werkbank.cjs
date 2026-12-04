@@ -4495,15 +4495,41 @@ const nervWo = (autor, kopf, wip) => {
 const nervDateien = (z) => [...new Set([...String(z).matchAll(/\b((?:[\w-]+\/)*[\w.-]+?)(?:\.(?:c?js|mjs|json|md|html)\b|:\d+)/g)].map((m) => m[1].split("/").pop().replace(/\.(c?js|mjs|json|md|html)$/, "")).filter((n) => !/^\d|^https?$/.test(n)))]; // prettier-ignore
 // eigen: die Zeile nennt eine Datei, die der Autor berührte (`eigen`: Pfade seines Baums seit der Linie und sein WIP) — rein
 const nervEigen = (z, eigen) => { const n = new Set(eigen.map((d) => d.split("/").pop().replace(/\.(c?js|mjs|json|md|html)$/, ""))); return nervDateien(z).some((d) => n.has(d)); }; // prettier-ignore
+// der Impuls schreibt sein Log in den Baum (artifacts/glieder-lauf/nerv.log): Ablösung, Grenze und Urteil des Läufers stehen dort
 function nervImpuls() {
-    require("child_process").spawn(process.execPath, [__filename, "nerv", "--port", String(PORT)], { cwd: root, detached: true, stdio: "ignore", windowsHide: true }).unref();
+    const dir = path.join(root, "artifacts", "glieder-lauf");
+    const log = path.join(dir, "nerv.log");
+    fs.mkdirSync(dir, { recursive: true });
+    try {
+        if (fs.statSync(log).size > 1 << 20) fs.renameSync(log, log + ".alt");
+    } catch (e) {}
+    const fd = fs.openSync(log, "a");
+    require("child_process").spawn(process.execPath, [__filename, "nerv", "--port", String(PORT)], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true }).unref();
+    fs.closeSync(fd);
+}
+// die Befehlszeile eines Prozesses (Windows: Win32_Process) — die Ablösung beendet nur den Nerv DIESES Baums, nie eine fremde PID,
+// die das Schloss nach einem Absturz zufällig wieder trägt
+function nervBefehlszeile(pid) {
+    const cp = require("child_process");
+    if (process.platform !== "win32") return cp.spawnSync("ps", ["-o", "args=", "-p", String(pid)], { encoding: "utf8" }).stdout || "";
+    return cp.spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", `(Get-CimInstance Win32_Process -Filter 'ProcessId=${Number(pid)}').CommandLine`], { encoding: "utf8", windowsHide: true }).stdout || "";
 }
 async function nervBefehl(wort) {
     const dir = path.join(root, "artifacts", "glieder-lauf");
     const schloss = path.join(dir, "nerv.lauf");
-    const nochmal = path.join(dir, "nerv.nochmal");
     fs.mkdirSync(dir, { recursive: true });
-    // EIN Nerv je Baum: läuft schon einer, feuert er nach seinem Lauf noch einmal (der zweite Riss geht nicht verloren)
+    const uhr = () => new Date().toTimeString().slice(0, 8);
+    const offenVon = () => {
+        try {
+            const o = jsonLesen("artifacts/glieder-lauf/nerv-letzt.json");
+            return (o.offen || []).map(nervGlied).join(", ") || "nichts";
+        } catch (e) {
+            return "kein Urteil";
+        }
+    };
+    // EIN Nerv je Baum, und der JÜNGSTE gilt (Koordinator 4.12. 20:33: ein Nerv lief 30 min mit dem Code von vor dem Fenster-Schnitt,
+    // ein zweiter stand 6 min): ein neuer Impuls löst den laufenden ab — dessen Baum endet, was er nicht las, steht im Log und feuert
+    // im neuen Läufer vorn (`offen` in nerv-letzt.json)
     let halter = 0;
     try {
         halter = Number(fs.readFileSync(schloss, "utf8"));
@@ -4512,11 +4538,32 @@ async function nervBefehl(wort) {
         if (e.code !== "EPERM") halter = 0;
     }
     if (halter && halter !== process.pid) {
-        fs.writeFileSync(nochmal, String(Date.now()));
-        console.log(`nerv: ein Impuls läuft (PID ${halter}) — er feuert danach noch einmal`);
-        return;
+        const zeile = nervBefehlszeile(halter).toLowerCase().split("\\").join("/");
+        if (zeile.includes(__filename.toLowerCase().split("\\").join("/")) && / nerv\b/.test(zeile)) {
+            GL().baumEnde(halter);
+            console.log(`${uhr()} nerv ${process.pid}: löst Nerv ${halter} ab — er las nicht mehr: ${offenVon()}`);
+        }
     }
     fs.writeFileSync(schloss, String(process.pid));
+    const meinSchloss = () => {
+        try {
+            return Number(fs.readFileSync(schloss, "utf8")) === process.pid;
+        } catch (e) {
+            return false;
+        }
+    };
+    // DIE LEBENSGRENZE (der Impuls; ein Ruf mit Wort von Hand, `ganz` oder eine Liste, ist kein Reflex): der Läufer endet selbst an
+    // seiner Grenze (glieder-lauf NERV_GRENZE_MS); hängt er darüber, endet dieser Nerv samt Läufer und nennt, was nicht gelesen wurde
+    let kind = null;
+    const grenzeMs = GL().NERV_GRENZE_MS + 7000;
+    const grenze = wort
+        ? null
+        : setTimeout(() => {
+              if (kind) GL().baumEnde(kind.pid);
+              console.log(`${uhr()} nerv ${process.pid}: endet an seiner Lebensgrenze ${grenzeMs / 1000} s — nicht mehr gelesen: ${offenVon()}`);
+              if (meinSchloss()) fs.rmSync(schloss, { force: true });
+              process.exit(2);
+          }, grenzeMs);
     const letzt = path.join(dir, "nerv-letzt.json");
     let u;
     // der Schmerz in der offenen Welt, je Glied SOFORT (das Urteil des Läufers wächst in nerv-letzt.json): eine neue rote Zeile
@@ -4545,28 +4592,26 @@ async function nervBefehl(wort) {
         await nebenRuf(`for (const z of ${JSON.stringify(neu)}) r._bruchMelden(z); r._kernBanner(${JSON.stringify(wo.id)}, ${JSON.stringify(streifen)}); return true;`).catch((e) => console.log(`nerv: keine offene Welt an Port ${PORT} (${String(e.message).slice(0, 80)}) — der Schmerz steht nur hier`));
     };
     try {
-        do {
-            fs.rmSync(nochmal, { force: true });
-            const t0 = Date.now();
-            const kind = require("child_process").spawn(process.execPath, ["scripts/glieder-lauf.cjs", "nerv:glieder", "--nerv", ...(wort ? [wort] : [])], { cwd: root, stdio: "inherit", windowsHide: true });
-            const aus = new Promise((ok) => kind.on("exit", ok));
-            for (let fertig = false; !fertig; ) {
-                fertig = await Promise.race([aus.then(() => true), sleep(1000).then(() => false)]);
-                // erst das Urteil DIESES Laufs (der Läufer schreibt es beim Start neu), nie die Zeilen des vorigen
-                if (!fs.existsSync(letzt) || fs.statSync(letzt).mtimeMs < t0) continue;
-                u = jsonLesen("artifacts/glieder-lauf/nerv-letzt.json");
-                await sprich(fertig);
-            }
-            if (!u) throw new Error("nerv: der Glieder-Läufer schrieb kein Urteil (artifacts/glieder-lauf/nerv-letzt.json)");
-            // der Läufer endete mitten im Feuer: kein grüner Nerv, sondern ein Bruch des Nervs selbst — er steht im Streifen
-            if (u.laeuft) {
-                const text = `NERV ${wo.text}: der Glieder-Läufer endete mit ${u.laeuft} ausstehenden Gliedern (Ausgang ${kind.exitCode})`;
-                await nebenRuf(`r._bruchMelden(${JSON.stringify(text)}); r._kernBanner(${JSON.stringify(wo.id)}, ${JSON.stringify(text)}); return true;`).catch(() => {});
-                throw new Error(text);
-            }
-        } while (fs.existsSync(nochmal));
+        const t0 = Date.now();
+        kind = require("child_process").spawn(process.execPath, ["scripts/glieder-lauf.cjs", "nerv:glieder", "--nerv", ...(wort ? [wort] : [])], { cwd: root, stdio: "inherit", windowsHide: true });
+        const aus = new Promise((ok) => kind.on("exit", ok));
+        for (let fertig = false; !fertig; ) {
+            fertig = await Promise.race([aus.then(() => true), sleep(1000).then(() => false)]);
+            // erst das Urteil DIESES Laufs (der Läufer schreibt es beim Start neu), nie die Zeilen des vorigen
+            if (!fs.existsSync(letzt) || fs.statSync(letzt).mtimeMs < t0) continue;
+            u = jsonLesen("artifacts/glieder-lauf/nerv-letzt.json");
+            await sprich(fertig);
+        }
+        if (!u) throw new Error("nerv: der Glieder-Läufer schrieb kein Urteil (artifacts/glieder-lauf/nerv-letzt.json)");
+        // der Läufer endete mitten im Feuer: kein grüner Nerv, sondern ein Bruch des Nervs selbst — er steht im Streifen
+        if (u.laeuft) {
+            const text = `NERV ${wo.text}: der Glieder-Läufer endete mit ${u.laeuft} ausstehenden Gliedern (Ausgang ${kind.exitCode})`;
+            await nebenRuf(`r._bruchMelden(${JSON.stringify(text)}); r._kernBanner(${JSON.stringify(wo.id)}, ${JSON.stringify(text)}); return true;`).catch(() => {});
+            throw new Error(text);
+        }
     } finally {
-        fs.rmSync(schloss, { force: true });
+        if (grenze) clearTimeout(grenze);
+        if (meinSchloss()) fs.rmSync(schloss, { force: true });
     }
     if (u.rot.length) process.exit(1);
 }

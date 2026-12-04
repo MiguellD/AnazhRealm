@@ -288,7 +288,7 @@ class AnazhRealm_studio_bruecke {
         this._ofenKernFaellt([...new Set([...T.ofen, ...rez.map((r) => r + "|")])]);
         // … und trägt das Buch Gattungen der Tiere (`TETRAPODA_SOUL_MAP`), fallen ihre Glieder (Treffer-Namen, Kapseln) und der
         // Ofen-Vorrat steht neu an: die Ankunft am Ort (`_foundryVorraete`) oder hier der Vorrat bestellt jede Gattung beim neuen Buch
-        const gattung = new Set(Object.values(AnazhRealm.TETRAPODA_SOUL_MAP || {}));
+        const gattung = new Set(Object.values(AnazhRealm.TETRAPODA_SOUL_MAP));
         const tiere = rez.filter((r) => gattung.has(r));
         if (tiere.length) {
             for (const r of tiere) if (this._trefferGliedNamen) this._trefferGliedNamen.delete(r);
