@@ -1,0 +1,49 @@
+{
+ "leiter": "leben.wasser.rhythmen",
+ "sprosse": 4,
+ "sha": "52706bca2e51124d862530be78383d584c98b419",
+ "gelandet": false,
+ "datum": "2026-12-04T15:31:41.336Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-30.0,-98.3"
+ },
+ "tafel": {
+  "masse": {
+   "ueber_zeit_feld_zeitreihen_abw_pct": 43.51
+  },
+  "soll": [
+   {
+    "wort": "ueber_zeit_feld_zeitreihen_abw_pct",
+    "richtung": "≤",
+    "soll": 50,
+    "einheit": "%"
+   }
+  ],
+  "richter": "44f9a763542a",
+  "wort": "plan/worte.json",
+  "wo": "-30.0,-98.3",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN leben.wasser.rhythmen S4: ueber_zeit_feld_zeitreihen_abw_pct 43.51 (≤ 50) · am Ort -30.0,-98.3 · Akt 17 form",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 17 form · bild",
+  "fenster": {
+   "bild_p95_ms": 137.61,
+   "bild_max_ms": 6779.45,
+   "bilder": 619,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 17 form · bild"
+   ],
+   "vram_mb": 137.6,
+   "heap_mb": 482.8
+  }
+ }
+}
