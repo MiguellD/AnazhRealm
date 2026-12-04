@@ -7498,7 +7498,11 @@
     // Fluss (`nass`), folgt die Grenze ihm, sonst ein Kamm (der höchste Punkt des Fensters, der beidseits um ≥ `kammM` über dem
     // Fenster steht: die Wasserscheide). Rivers bilden ≈ 23 % der Staatsgrenzen der Erde (Popelka & Smith 2020, Water Policy 22);
     // Gemarkungen folgen Bach und Rücken. Ohne `hoehen` und ohne Fluss im Fenster steht der Stein wie bisher.
-    var GRENZE_NATUR = { fensterAnteil: 0.5, kammM: 4, schubAnteil: 0.25 };
+    // `versucheMin`: unter 10 Verlegungen je Saat (Welt) schweigt das Urteil — ein Anteil aus 3–7 Würfen ist Zufall (Koordinator 4.12.:
+    // 30/32 bei 48 Wegen, 32/32 bei 96 Wegen, die schwachen Saaten trugen 3–7 Versuche).
+    // OFFEN (mensch.macht.grenze#2): die Fluss-Hälfte ist ungeprüft — Fluss erst im Hydro-Faden der Welt; der Kern-Lauf in node trägt
+    // als Wasser nur das Meer der Lage, gemessen ist dort der Kamm.
+    var GRENZE_NATUR = { fensterAnteil: 0.5, kammM: 4, schubAnteil: 0.25, versucheMin: 10 };
     // die Stelle der Grenze auf dem Lauf (rein): { i (Ende des Abschnitts), t, art: "naehe" | "fluss" | "kamm", merk (Index des
     // Flusses oder Kamms), s0 (Lauf-Meter der Grenze der Nähe), fensterM, s (Lauf-Meter je Punkt) } oder null
     function grenzeStelle(pts, A, B, nass, hoehen) {
