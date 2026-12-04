@@ -331,8 +331,10 @@ function jahresringe(FC, o = {}) {
         J.paare.push(P.slice(1).map((jung, k) => ueberdeckung(FC, P[k], jung)));
         // die Epoche, die der Stand der Saat trägt (Teil T, `epocheDerSaat`): die Kirchen und der Turm folgen ihr —
         // ein Ort ohne Stahlbeton bleibt in der Gründerzeit
-        const ep = (x, k) => x.technik?.epoche || JAHRESRINGE[k];
-        const traegt = (x, c) => FC.kulturTechnik(c).every((t) => x.technik.stand.includes(t));
+        // ein Ort ohne getragene Epoche (S2: ihre Technik steht in der Saat erst später) ist keine der Achse
+        const ep = (x, k) => (x.technik ? x.technik.epoche || "—" : JAHRESRINGE[k]);
+        // die Bauweise trägt der Stand erst ab dem Jahr ihrer Erfindung in der Saat (`technik.jahre`, S2)
+        const traegt = (x, c, y) => FC.kulturTechnik(c).every((t) => x.technik.stand.includes(t) && !(x.technik.jahre[t] > y));
         const kirchen = new Set(P.map((x) => x.slots.find((s) => s.rolle === "kirche")?.kultur)).size;
         const epochen = new Set(P.map(ep)).size;
         const heute = o.nH ? FC.DORF(dp("moderne", 0)).groesse : "stadt";
@@ -364,7 +366,7 @@ function jahresringe(FC, o = {}) {
                         // die Kultur aus der jüngsten Historie bis zum Baujahr, deren Bauweise der Stand trägt (sonst der Notbau)
                         (FC.REGION_HIST[x.region]
                             .filter(([ab]) => s.baujahr >= ab)
-                            .map(([, n]) => n.filter((c) => FC.KULTUR[c] && traegt(x, c)))
+                            .map(([, n]) => n.filter((c) => FC.KULTUR[c] && traegt(x, c, s.baujahr)))
                             .filter((n) => n.length)
                             .pop() || [FC.TECHNIK.notbau[x.region]]
                         ).includes(s.kultur)
@@ -1101,16 +1103,18 @@ const TECHNIK_TAETER = {
     ],
     "Technik ohne Vorgänger im Bild": [
         [
-            "alle.forEach((b,ai)=>{ technikBau(b,stand,region); schreibe(b,null); for(const f of za[ai].fr){ technikBau(f.v,stand,region); schreibe(f.v,b); } });",
+            "alle.forEach((b,ai)=>{ technikBau(b,stand,region,TS.jahre); schreibe(b,null); for(const f of za[ai].fr){ technikBau(f.v,stand,region,TS.jahre); schreibe(f.v,b); } });",
             "alle.forEach((b,ai)=>{ schreibe(b,null); for(const f of za[ai].fr){ schreibe(f.v,b); } });",
         ],
     ],
     "jede Saat derselbe Stand": [["var s=Math.round(Number(samen)*1000)|0, V={}", "var s=0, V={}"]],
     "Eisen ohne Schachtofen": [["zuHeiss=T>0&&!(T<g);", "zuHeiss=false;"]],
+    // S2: der Stand trägt eine Technik vor ihrem Jahr der Saat (`technikJahre`) — der Bau vor seiner Erfindung steht im Bild
+    "Bau vor seiner Erfindung": [["if(stand.indexOf(n[i])<0||(jahre&&!(jahre[n[i]]<=y))) return false;", "if(stand.indexOf(n[i])<0) return false;"]],
 };
 function technikGang(FC, o = {}) {
     const S = globalThis.__schmiedeCore.STOFF_GESETZ, G = FC.TECHNIK.graph, tS = (x) => S.zeile(x).tSchmelz;
-    const T = { ohneVor: 0, ohne: {}, imBild: {}, fehl: [], staende: new Set(), spike: [], bild: o.bild, saaten: o.saaten };
+    const T = { ohneVor: 0, vorJahr: 0, ohne: {}, imBild: {}, fehl: [], staende: new Set(), spike: [], bild: o.bild, saaten: o.saaten };
     const fehl = (w) => T.fehl.push(w);
     // der Graph: ≥ 10 Techniken mit Vorgänger, jeder Prozess und jedes Futter eine Stoff-Zeile mit T_schmelz
     const mitVor = Object.keys(G).filter((k) => G[k].vor.length);
@@ -1141,6 +1145,7 @@ function technikGang(FC, o = {}) {
             fehl(`${seed}: die Epoche ${P.technik.epoche} trägt Technik außer dem Stand`);
         const B = FC.technikImBild(P);
         T.ohneVor += B.ohneVor;
+        T.vorJahr += B.vorJahr; // S2: Bauten mit einer Technik vor ihrem Jahr der Saat (`technikImBild`)
         for (const [k, n] of Object.entries(B.ohne)) T.ohne[k] = (T.ohne[k] || 0) + n;
         for (const [k, n] of Object.entries(B.imBild)) T.imBild[k] = (T.imBild[k] || 0) + n;
         if (B.vorgaengerFehlt.length) fehl(`${seed}: Vorgänger außer dem Stand ${B.vorgaengerFehlt.join(" ")}`);
@@ -1163,8 +1168,8 @@ function technikUrteil(T, check) {
     const n = (T.saaten || TECHNIK_SAATEN).length;
     if (T.bild !== false)
         check(
-            `T1 BILD (${n} Saaten): ${T.ohneVor} Techniken ohne Voraussetzung im Bild, im Bild ${Object.keys(T.imBild).length} Techniken (Soll 0 · ≥ 5)`,
-            T.ohneVor === 0 && Object.keys(T.imBild).length >= 5,
+            `T1 BILD (${n} Saaten): ${T.ohneVor} Techniken ohne Voraussetzung im Bild, ${T.vorJahr} Bauten vor ihrer Erfindung, im Bild ${Object.keys(T.imBild).length} Techniken (Soll 0 · 0 · ≥ 5)`,
+            T.ohneVor === 0 && T.vorJahr === 0 && Object.keys(T.imBild).length >= 5,
             `${JSON.stringify(T.ohne)} · ${JSON.stringify(T.imBild)}`
         );
     check(`T2 GESETZ: ${T.fehl.length} Brüche am Stand, Spike ${T.spike.length}`, !T.fehl.length && !T.spike.length, [...T.spike, ...T.fehl.slice(0, 6)].join(" · "));
@@ -2827,12 +2832,12 @@ hauptLauf(async () => {
         wurfProben(check, { kernText: kernText(), taeter: true }); // der EINE Strom der Lose (vor Welle SAMEN) fällt beim Los
         brandwandProben(FC, check, { kernText: kernText(), taeter: true }); // die Brandwand an dims (vor los-huelle-2) fällt beim Namen
         // V-T (mensch.wirtschaft.technik): jede Mutante des Technik-Gesetzes fällt in ihrem Urteil beim Namen
-        const tSoll = { "Bronze ohne Zinn": "T2", "Technik ohne Vorgänger im Bild": "T1", "jede Saat derselbe Stand": "T3", "Eisen ohne Schachtofen": "T2" };
+        const tSoll = { "Bronze ohne Zinn": "T2", "Technik ohne Vorgänger im Bild": "T1", "jede Saat derselbe Stand": "T3", "Eisen ohne Schachtofen": "T2", "Bau vor seiner Erfindung": "T1" };
         for (const [name, R] of Object.entries(TECHNIK_TAETER)) {
             const m = kernMutante(kernText(), R), rot = [];
             if (m.text) {
                 const K = kernAusText(m.text, "technik-" + name);
-                const o = tSoll[name] === "T1" ? { saaten: [1, 7] } : { bild: false };
+                const o = tSoll[name] === "T1" ? { saaten: [1, 3, 7] } : { bild: false }; // Saat 3: 24 Bauten vor ihrer Erfindung ohne das Jahr
                 technikUrteil(Object.assign(technikGang(K, o), o), (w, ok, d) => ok || rot.push(`${w} — ${d || ""}`.slice(0, 220)));
             }
             check(`Selbst-Test T: „${name}“ fällt in ${tSoll[name]} beim Namen`, rot.some((w) => w.startsWith(tSoll[name])), m.fehlt || rot.join(" · "));
@@ -3264,9 +3269,10 @@ hauptLauf(async () => {
         const sSoll = (pl, rd) => {
             const w = 2 * wegRandSoll(pl, rd);
             // die Sorte, die an der Mitte des Wegs brennt (`lichtSorte`: im Ring des Stroms die Glühlampe), sonst die des Plans; an der
-            // offenen Gasflamme gilt die Norm nicht (fachwerk `lichtNormGilt`): der Abstand nur aus Ē
+            // offenen Gasflamme gilt die Norm nicht (fachwerk `lichtNormGilt`): sie steht an der gedruckten Teilung (`LICHT_TEILUNG_M`)
             const so = rd.lichtSorte || FC.leuchteDesPlans(pl).sorte;
-            return KL ? FC.lichtFlaecheM2(datumVon(so), pl.staedtisch ? KL.stadt : KL.dorf, trittR, trittR + w, !FC.lichtNormGilt(so)) / w : NaN;
+            if (!FC.lichtNormGilt(so)) return FC.LICHT_TEILUNG_M[so];
+            return KL ? FC.lichtFlaecheM2(datumVon(so), pl.staedtisch ? KL.stadt : KL.dorf, trittR, trittR + w) / w : NaN;
         };
         const lux = (L, x, z) => {
             let e = 0;
@@ -3362,9 +3368,9 @@ hauptLauf(async () => {
             (pl.roads || []).forEach((rd, ri) => {
                 const s = sSoll(pl, rd);
                 if (!(s > 0) || !(Math.abs(rd.licht - s) <= 1e-9 * s)) return void ohneWeite++;
-                // der Weg, den die Leuchte nach der Norm nicht trägt (fachwerk `lichtOffen` samt `lichtSorte`: Abstand < 2 m oder < Freiraum):
-                // OFFEN beim Namen, kein Meter schuldet E_min; der Weg der Gas-Epoche (OFFEN ohne Norm) misst wie bis hier
-                if (rd.lichtOffen && rd.lichtSorte) return void offen.push(ri);
+                // der Weg, den die Leuchte nach der Norm nicht trägt (fachwerk `lichtOffen`: Abstand < 2 m oder < Freiraum), und der Weg der
+                // Gas-Epoche (die gedruckte Teilung, ohne Norm): OFFEN beim Namen, kein Meter schuldet E_min
+                if (rd.lichtOffen) return void offen.push(ri);
                 for (let u = 0; u <= (rd.len || 0); u += 1) {
                     const m = wegPunkt(rd, u);
                     const e = lux(nachts, m.x, m.z);
@@ -3589,7 +3595,7 @@ hauptLauf(async () => {
         const eMittel = alleDs.length ? alleDs.reduce((a, b) => a + b, 0) / alleDs.length : 0;
         if (!FC.LICHT_KLASSE) lichtFehl.push("der Kern trägt keine LICHT_KLASSE (der Abstand je Weg)");
         console.log(
-            `  DORF-LICHT je Meter (gewartet): dunkle Gasse ${dunkelAlle}/${gasseAlle} Meter unter E_min · alle Meter Ē ${eMittel.toFixed(2)} lx · p10 ${mq(0.1).toFixed(2)} · Median ${mq(0.5).toFixed(2)} lx · Laternen ${lAlle} (Wand ${wandAlle}) · Wege OFFEN (die Leuchte trägt die Breite nicht) ${offenAlle}`
+            `  DORF-LICHT je Meter (gewartet): dunkle Gasse ${dunkelAlle}/${gasseAlle} Meter unter E_min · alle Meter Ē ${eMittel.toFixed(2)} lx · p10 ${mq(0.1).toFixed(2)} · Median ${mq(0.5).toFixed(2)} lx · Laternen ${lAlle} (Wand ${wandAlle}) · Wege OFFEN (die Leuchte trägt die Breite nicht, Gas-Teilung) ${offenAlle}`
         );
         check(
             `DAS DORF-LICHT je Meter: jeder Meter der Gasse (Kern-Wand ≤ ${wandSoll.toFixed(2)} m) trägt gewartet ≥ E_min der Klasse seines Orts (EN 13201-2: Stadt P2 2 lx, Dorf P5 0,6 lx) von den Quellen, die nachts brennen, jeder Weg den Abstand des Gesetzes (s = Φ · U · MF ÷ (Ē · w)); der Mast vor der Wand und mit dem Fuß neben dem Weg, die Wandlaterne an der Wand (${lichtN} Pläne, ${gasseAlle} Meter Gasse)`,
@@ -3687,7 +3693,9 @@ hauptLauf(async () => {
             );
             // DIE DICHTE GASSE: derselbe Plan ohne seine Wandlaternen — die Marken der dichten Gasse sind dunkel; eine
             // Wandlaterne 0,9 m von ihrem Stand weg hängt an keiner Wand
-            const plG = FC.exportSettlement({ seed: 7, nH: 18, epoche: "moderne" }); // die Stadt (P2) im Gas mit 8 m Gasse (11 40 der Moderne trägt keinen Meter)
+            // die Stadt (P2) im Glühstrumpf mit 21 m Gasse (ohne ihre Wandlaternen 9 m dunkel) — 7 18 der Moderne brennt Gaslicht: es steht
+            // an der gedruckten Teilung (fachwerk `LICHT_TEILUNG_M`), OFFEN, kein Meter schuldet E_min (11 40 der Moderne trägt keinen Meter)
+            const plG = FC.exportSettlement({ seed: 20, nH: 24, epoche: "moderne" });
             const ohneWand = dorfLicht(Object.assign({}, plG, { laternen: plG.laternen.filter((l) => !l.wand) }));
             // DER PLAN OHNE DIE KLASSE (nacht-licht-klasse): seine Wege tragen keinen Abstand — das Tor fällt, nie misst es mit einer
             // Zahl; und der Plan, dessen Wege einen Abstand neben dem Gesetz tragen (das 1,5-Fache: ein Zwilling der Zahl je Ort)

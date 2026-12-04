@@ -474,6 +474,29 @@ function nachricht(e) {
                 symProzent: (100 * sym) / je.length,
                 umpolLetzteMa: umpol,
             });
+        } else if (msg.type === "planet-platten") {
+            // DIE PLATTEN-PROBE (Karte 2 planet.geologie.platten#4; planet-core `planetPlattenProbe`): die Saat der Welt und 99
+            // Nachbar-Saaten (`<Samen>#1…#99`) desselben Körpers — Hypsometrie gegen ETOPO1 (KS), der größte Zug des Rücken-Netzes,
+            // Gipfel über 2 km an der Konvergenz. Leser: der Satz „platten“ der Konsole (stamm/feld-leben.js)
+            planetPlanVon(msg.samen, msg.koerper); // lädt den Kern
+            const P = self.__planetCore;
+            const plaene = [];
+            for (let i = 0; i < 100; i++) plaene.push(planetPlanVon(i ? msg.samen + "#" + i : msg.samen, msg.koerper));
+            const r = P.planetPlattenProbe(plaene);
+            const s0 = r.saaten[0];
+            self.postMessage({
+                type: "planet-platten-result",
+                requestId: msg.requestId,
+                samen: msg.samen,
+                version: P.VERSION,
+                n: r.saaten.length,
+                ksMedian: r.ksMedian,
+                ksUnterSoll: r.ksUnterSoll,
+                netzProzent: r.netzProzent,
+                konvergenzProzent: r.konvergenzProzent,
+                gipfel: r.gipfel,
+                saat: { ks: s0.ks, netzAnteil: s0.netzAnteil, zuege: s0.zuege, landAnteil: s0.landAnteil },
+            });
         } else if (msg.type === "planet-krater") {
             // DER NÄCHSTE NAPF (Karte 2 planet.geologie.einschlag#1, #2; planet-core `planetKraterNaechst`): der nächste frische
             // einfache Krater vom Ort, den der Boden der Welt trägt (frisch ≥ 0,95, D ≥ 200 m, Tiefe ≤ 100 m), mit dem Punkt seines

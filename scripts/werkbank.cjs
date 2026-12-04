@@ -5251,6 +5251,8 @@ async function folgeTafel(pm, geraet, uhr, zu = []) {
     const worte = wl.status === 0 ? T.worteAus(JSON.parse(wl.stdout)) : null;
     const K = T.kandidaten({ sprossen: k.sprossen, buch, worte, kopf, gelandet, geraet, port: PORT, ort: k.ort, saat: k.saat, datum: new Date().toISOString() }); // prettier-ignore
     for (const x of K.nicht) sag(`${k8} ${x.id} keine Akte — ${x.grund}`);
+    // DAS TOR (same.preis): keine Leiter des Buchs, keine Akte — sein Urteil einmal je Stand (GRÜN, ROT beim Wort, STILL beim Grund)
+    for (const x of K.tore || []) standSag(uhr, "tor " + x.id, `TOR ${x.id} (Ship-Tor v1.0, keine Leiter des Buchs, keine Akte): ${x.urteil}${x.rot.length && x.urteil === "ROT" ? " — " + x.rot.join(", ") : ""}${x.grund ? " — " + x.grund : ""} · ${x.masse.map((w) => w.wort + " " + (typeof w.wert === "number" ? Math.round(w.wert * 10) / 10 : "—") + " (" + w.richtung + " " + w.soll + ")").join(" · ")}`); // prettier-ignore
     tafelVorher = jetzt;
     for (const a of K.akten) if (H.frei.length) a.akte.welt.arbeitFrei = H.frei; // die Arbeit im Baum, die die Seite nie lädt (beim Namen)
     const neu = K.akten.filter((a) => !tafelGemeldet.has(a.datei) && gitRuf("cat-file", "-e", `origin/${T.TAFEL.zweig}:${T.TAFEL.dir}/${a.datei}`).status !== 0);

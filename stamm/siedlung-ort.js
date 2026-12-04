@@ -329,8 +329,58 @@ class AnazhRealm_siedlung_ort {
                 this._foundryRang(wo, kopf, d.nH), // das Start-Dorf ist ein Kopf der Ankunft (`_startDorfAmBuch`, die Bahn ohne Arbeit); `wo` der Ort des Lesers (die Ferne der Stadt), sonst 0: vorn; der Plan bringt seine Häuser an den Schirm (die Dringlichkeit, `_foundryAuftragD2`)
                 45000,
                 "FOUNDRY TIMEOUT: export-settlement nach 45 s Arbeit ohne Reply → null"
-            );
+            ).then((plan) => this._ortTechnik(plan));
         });
+    }
+    // DIE TECHNIK DES PLANS IN DER WELT (mensch.wirtschaft.technik S2): jeder Plan trägt die Jahre der Erfindung seiner Saat (fachwerk
+    // `technikJahre`, die Pfadfolge im Tempo der Saat) und — wo die verlangte Epoche nicht steht — ihren benannten Rückfall
+    // (`technik.rueckfall`: bestellt, gebaut, die fehlende Technik, der Stoff am Ort oder das Jahr ihrer Erfindung). Der Rückfall geht
+    // laut in die Zeile der Welt (einmal je Ort und Epoche); bis hier fiel „moderne“ still auf die Gründerzeit (12 von 30 Saaten).
+    // Der Nerv der Sprosse: die Pfade der 50 Saaten (fachwerk `technikPfade`, verschiedene plausible Folgen und die Streuung der Jahre)
+    // samt den Bauten dieses Plans vor ihrer Erfindung (`technikImBild`, Soll 0). Gibt den Plan zurück.
+    _ortTechnik(plan) {
+        const t = plan && plan.technik;
+        if (!t) return plan;
+        const FC = globalThis.__fachwerkCore;
+        const R = t.rueckfall;
+        const schon = this._technikRueckfall || (this._technikRueckfall = new Set());
+        if (R && !schon.has(plan.seed + "|" + R.bestellt)) {
+            schon.add(plan.seed + "|" + R.bestellt);
+            const grund = R.fehlt
+                .map((k) => (R.erfunden[k] != null ? `${k} erst ${R.erfunden[k]}` : k))
+                .concat(R.stoffe.length ? [`am Ort fehlt ${R.stoffe.join(", ")}`] : []);
+            this.log(
+                `SIEDLUNG ${plan.name}: bestellt ${R.bestellt}, gebaut ${R.gebaut || "ohne Epoche"} — es fehlt ${grund.join(" · ")}`,
+                "INFO"
+            );
+        }
+        const P =
+            this._technikPfade || (this._technikPfade = FC.technikPfade(Array.from({ length: 50 }, (_, i) => i + 1)));
+        const B = FC.technikImBild(plan);
+        this._sprosse(
+            "mensch.wirtschaft.technik",
+            2,
+            [
+                { wort: "plausible_pfadfolgen", wert: P.pfade, richtung: "≥", soll: 5, einheit: "zahl" },
+                {
+                    wort: "erfindungsjahre_streuen_pct",
+                    wert: +P.streuungPct.toFixed(1),
+                    richtung: "≥",
+                    soll: 10,
+                    einheit: "%",
+                },
+            ],
+            "",
+            {
+                saaten: P.saaten,
+                plausibel: P.plausibel,
+                vorJahr: B.vorJahr,
+                ort: plan.name,
+                rueckfall: R ? R.gebaut || "ohne Epoche" : null,
+            },
+            "welt"
+        );
+        return plan;
     }
     // DIE EINE SLOT-QUELLE: `_spawnSettlementFromExport` (der Akt) und `_tickAutoSettlement`
     // (über Ticks) heben jeden Slot hier. Blueprint-Name aus KIND_POLICY über den kind des LIVE-Rezepts

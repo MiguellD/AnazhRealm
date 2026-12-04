@@ -3518,7 +3518,7 @@
     // ks liest die Konvergenz JEMALS: die aktive Grenze (konv) oder das Gebirge, das sie hinterließ — orogenStaerke ist Orogen der
     // aktiven Grenze ODER Gedächtnis der Nähte und erloschenen aktiven Ränder (punktRoh §6); vorher las ks nur die Grenze von heute,
     // 172 von 356 Gipfeln > 2 km auf Nähten trugen ks der Ebene. Ein Gebirge ohne Konvergenz kennt das Gesetz nicht: st = 0 ⇒ ks wie vorher
-    const konv = Math.max(st, _orP.randArt === RAND_ART.konvergent ? glatt(0, 8, _orP.randRateCmA) * kexpS(-_orP.randAbstandKm / 600) : 0);
+    const konv = konvergenzJemals(_orP);   // st = _orP.orogenStaerke
     o.wildnis = {
       land: klemm(rL, landAus(_orP.kont)),
       hoehe: klemm(rH, 0.6 + 1.0 * st),
@@ -3848,6 +3848,73 @@
     // die Saat: spiegelsymmetrisch, wenn der mittlere ihrer Flüge (Median) ≥ 90 % der Streifen in derselben Folge trägt
     return { fluege: fl.length, symmetrisch: sym, symMedian: med('symmetrie'), breitenAsymMedian: med('breitenAsym'), streifenMittel: fl.length ? fl.reduce((u, f) => u + f.streifen, 0) / fl.length : NaN, fl };
   }
+
+  // ── DIE PLATTEN-PROBE (Karte 2 planet.geologie.platten#4): Hypsometrie, Rücken-Netz, Gipfel an der Konvergenz ────────────────────
+  // ERDE_HYPS: der Anteil der Erdoberfläche mit Höhe ≤ h, h = −11 000 … 9 000 m je 100 m (ETOPO1, NOAA ERDDAP etopo180, Gitter 0,5°,
+  // 259 200 Punkte, flächen-gewichtet; Land 29,0 %, über 2 km 3,1 %). Das Rücken-Netz der Erde: 65 000 km des Rücken-Systems sind EIN
+  // zusammenhängender Zug (NOAA Ocean Explorer, „mid-ocean ridge“), das ganze System ≈ 80 000 km — der größte Zug trägt ≈ 81 %.
+  const ERDE_HYPS = Object.freeze({ abM: -11000, schrittM: 100, F: Object.freeze([0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.0001,0.0001,0.0001,0.0001,0.0001,0.0001,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0003,0.0003,0.0003,0.0004,0.0004,0.0005,0.0006,0.0006,0.0007,0.0008,0.0009,0.001,0.0012,0.0014,0.0015,0.0018,0.0022,0.0031,0.0046,0.0076,0.0122,0.0187,0.0269,0.0378,0.0512,0.0676,0.0856,0.1052,0.1274,0.1493,0.1717,0.1935,0.2151,0.2373,0.2605,0.2846,0.3086,0.3316,0.3538,0.375,0.395,0.4143,0.4334,0.4513,0.468,0.4837,0.4981,0.5114,0.5233,0.5331,0.5425,0.5509,0.559,0.5655,0.5712,0.5767,0.5816,0.5866,0.5909,0.5949,0.5985,0.6024,0.6058,0.6091,0.612,0.6151,0.618,0.6209,0.6236,0.6263,0.6287,0.6313,0.6341,0.6369,0.6407,0.6449,0.6499,0.6566,0.6698,0.71,0.7536,0.7913,0.8219,0.8495,0.8717,0.8876,0.8996,0.9092,0.9173,0.9253,0.933,0.94,0.9459,0.9506,0.9548,0.9583,0.9611,0.9641,0.9665,0.9686,0.9706,0.9726,0.9744,0.9761,0.9778,0.9794,0.981,0.9826,0.984,0.9854,0.9869,0.9882,0.9892,0.9902,0.9911,0.9921,0.9931,0.994,0.9944,0.9949,0.9952,0.9955,0.9958,0.9962,0.9966,0.9969,0.9972,0.9976,0.9981,0.9986,0.9989,0.9992,0.9994,0.9996,0.9998,0.9999,0.9999,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]) });
+  const PLATTEN = Object.freeze({ proben: 16384, ksSoll: 0.1, netzAnteil: 0.81, netzSollProzent: 80, gipfelKm: 2, konvAb: 0.004, konvSollProzent: 90 });
+  // die Konvergenz JEMALS am Punkt (die EINE Lesart für ortRoh `wildnis.ks` und die Probe): das Gebirge der aktiven Grenze oder das
+  // Gedächtnis der Nähte (orogenStaerke) — oder die aktive konvergente Grenze selbst, nach Rate und Abstand
+  function konvergenzJemals(p) {
+    return Math.max(p.orogenStaerke, p.randArt === RAND_ART.konvergent ? glatt(0, 8, p.randRateCmA) * kexpS(-p.randAbstandKm / 600) : 0);
+  }
+  // die Nachbarn je Probe (Abstand ≤ maxRad, Bogen) über ein Würfel-Gitter der Einheits-Kugel; Memo je (N, Radius)
+  const NACHBARN = new Map();
+  function fibNachbarn(N, maxRad) {
+    const key = N + '|' + maxRad; if (NACHBARN.has(key)) return NACHBARN.get(key);
+    const F = fib(N), c = 2 * ksin(0.5 * maxRad), n = Math.ceil(2 / c), zelle = new Map(), id = (i) => Math.min(n - 1, Math.floor((F[i] + 1) / c));
+    for (let i = 0; i < N; i++) { const k = (id(3 * i) * n + id(3 * i + 1)) * n + id(3 * i + 2); let L = zelle.get(k); if (!L) zelle.set(k, (L = [])); L.push(i); }
+    const start = new Int32Array(N + 1), liste = [], c2 = c * c;
+    for (let i = 0; i < N; i++) {
+      start[i] = liste.length; const ax = id(3 * i), ay = id(3 * i + 1), az = id(3 * i + 2);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        const L = zelle.get(((ax + dx) * n + ay + dy) * n + az + dz); if (!L) continue;
+        for (const j of L) { if (j === i) continue; const ex = F[3 * i] - F[3 * j], ey = F[3 * i + 1] - F[3 * j + 1], ez = F[3 * i + 2] - F[3 * j + 2]; if (ex * ex + ey * ey + ez * ez <= c2) liste.push(j); }
+      }
+    }
+    start[N] = liste.length; const r = { start, liste: Int32Array.from(liste) }; NACHBARN.set(key, r); return r;
+  }
+  const _ppP = {};
+  // EINE Saat: KS der Höhen (Fuß 16 km) gegen ERDE_HYPS · der größte Zug des Rücken-Netzes (divergente Grenze ≤ 1 Proben-Abstand,
+  // verbunden über Nachbarn ≤ 1,5 Abstände, auch über Transform-Stücke — der Zug der Erde läuft über die Versätze) als Anteil der
+  // Rücken-Proben · Gipfel > 2 km (lokales Maximum unter den Nachbarn) und wie viele davon an der Konvergenz JEMALS stehen
+  function planetPlattenSaat(plan) {
+    const S = planetScheibe(plan, 0), N = PLATTEN.proben, F = fib(N), R = plan.koerper.radiusKm;
+    const abst = Math.sqrt(4 * PI / N), NB = fibNachbarn(N, 1.5 * abst), randKm = abst * R;
+    const h = new Float64Array(N), art = new Int8Array(N), konv = new Float64Array(N);
+    for (let i = 0; i < N; i++) {
+      h[i] = planetPunktR(S, F[3 * i], F[3 * i + 1], F[3 * i + 2], 16, _ppP);
+      art[i] = _ppP.randAbstandKm <= randKm ? (_ppP.randArt === RAND_ART.divergent ? 1 : (_ppP.randArt === RAND_ART.transform ? 2 : 0)) : 0;
+      konv[i] = konvergenzJemals(_ppP);
+    }
+    const sortiert = Float64Array.from(h).sort(), E = ERDE_HYPS; let ks = 0;
+    for (let k = 0, j = 0; k < E.F.length; k++) { const hm = E.abM + k * E.schrittM; while (j < N && sortiert[j] <= hm) j++; const d = Math.abs(j / N - E.F[k]); if (d > ks) ks = d; }
+    // der Zug: Vereinigung über Nachbarn (Rücken und Transform), gezählt werden die Rücken-Proben je Zug
+    const eltern = new Int32Array(N); for (let i = 0; i < N; i++) eltern[i] = i;
+    const wurzel = (i) => { while (eltern[i] !== i) { eltern[i] = eltern[eltern[i]]; i = eltern[i]; } return i; };
+    for (let i = 0; i < N; i++) if (art[i]) for (let q = NB.start[i]; q < NB.start[i + 1]; q++) { const j = NB.liste[q]; if (art[j]) { const a = wurzel(i), b = wurzel(j); if (a !== b) eltern[a] = b; } }
+    const zug = new Map(); let ruecken = 0;
+    for (let i = 0; i < N; i++) if (art[i] === 1) { ruecken++; const w = wurzel(i); zug.set(w, (zug.get(w) || 0) + 1); }
+    let groesster = 0; for (const v of zug.values()) if (v > groesster) groesster = v;
+    let gipfel = 0, gipfelKonv = 0; const hg = 1000 * PLATTEN.gipfelKm;
+    for (let i = 0; i < N; i++) {
+      if (!(h[i] > hg)) continue; let max = true;
+      for (let q = NB.start[i]; q < NB.start[i + 1] && max; q++) { const j = NB.liste[q]; if (h[j] > h[i] || (h[j] === h[i] && j < i)) max = false; }
+      if (max) { gipfel++; if (konv[i] > PLATTEN.konvAb) gipfelKonv++; }
+    }
+    const netzAnteil = ruecken ? groesster / ruecken : 0;
+    return { ks, ruecken, zuege: zug.size, netzAnteil, geschlossen: netzAnteil >= PLATTEN.netzAnteil, gipfel, gipfelKonv, landAnteil: 1 - (() => { let j = 0; while (j < N && sortiert[j] <= 0) j++; return j / N; })() };
+  }
+  // die Leiter über viele Saaten (Pläne des Aufrufers): KS im Median · Anteil der Saaten mit geschlossenem Netz · Gipfel > 2 km an der
+  // Konvergenz über alle Saaten — die drei Wörter der Sprosse
+  function planetPlattenProbe(plaene) {
+    const je = plaene.map(planetPlattenSaat), ks = je.map((s) => s.ks).sort((a, b) => a - b), m = ks.length >> 1;
+    const gip = je.reduce((u, s) => u + s.gipfel, 0), konv = je.reduce((u, s) => u + s.gipfelKonv, 0);
+    return { saaten: je, ksMedian: ks.length % 2 ? ks[m] : 0.5 * (ks[m - 1] + ks[m]), ksUnterSoll: je.filter((s) => s.ks <= PLATTEN.ksSoll).length,
+      netzProzent: 100 * je.filter((s) => s.geschlossen).length / Math.max(1, je.length), konvergenzProzent: gip ? 100 * konv / gip : 0, gipfel: gip };
+  }
   // DIE KÜSTE DER ZEIT (Karte 2 planet.zeit.klimageschichte#1–#2): das Meer der Zeit steht um `versatzErdM` (Eis der Bahn + Treibhaus,
   // planetOrt `meer.versatzErdM`) über dem der Scheibe; die Wasserlinie wandert längs des mittleren Hangs zwischen Ort und Küste
   // (Höhe ÷ Abstand) — Rückzug = Δh ÷ Neigung (die Bilanz der Überflutung, der Rahmen der Bruun-Regel, Bruun 1962). Land heißt: über
@@ -4044,7 +4111,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, UMPOL, planetPolaritaet, planetStreifenProbe,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA, sternEpoche,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),

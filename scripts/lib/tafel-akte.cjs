@@ -26,7 +26,7 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 
-const TAFEL = Object.freeze({ zweig: "punkte-maschine", karte: "vision/meisterkarte-2.json", worte: "plan/worte.json", dir: "vision/richter/welt", klassen: ["radeon", "gtx"] }); // prettier-ignore
+const TAFEL = Object.freeze({ zweig: "punkte-maschine", karte: "vision/meisterkarte-2.json", worte: "plan/worte.json", dir: "vision/richter/welt", klassen: ["radeon", "gtx"], tore: ["same.preis"] }); // prettier-ignore
 
 // der Hash des Worts im Buch (12 Zeichen sha256 über den Text des Felds `richter`, UTF-8) — dieselbe Rechnung wie SPROSSE_RICHTER
 const richterHash = (text) => crypto.createHash("sha256").update(String(text), "utf8").digest("hex").slice(0, 12);
@@ -104,7 +104,7 @@ function buchAus(karte) {
 // AnazhRealm.SPROSSE_RICHTER mit dem Hash des Buchs (von Hand geprüft, eigene Namen) gilt als Übergang vor der Liste.
 // o = { sprossen, buch, worte?, kopf, gelandet, geraet, port, ort, datum }
 function kandidaten(o) {
-    const akten = [], nicht = [];
+    const akten = [], nicht = [], tore = [];
     for (const s of o.sprossen || []) {
         const m = /^(.+) S(\d+)$/.exec(String(s.id || ""));
         // DIE ORT-AKTE (Koordinator 4.12., Schranke b über die Akten): die Folge schreibt je Ort, den die Seite sah (`jeOrt` des Stands),
@@ -112,6 +112,13 @@ function kandidaten(o) {
         // die Folge die Orte aus. tafel-buch sammelt über sie (je Ort der jüngste Kopf, der schlechteste Wert)
         if (!m) continue;
         const [leiter, n] = [m[1], Number(m[2])], B = o.buch.get(leiter);
+        // DAS TOR (same.preis, Koordinator 4.12. 18:41): keine Leiter des Buchs, das Ship-Tor von v1.0 — keine Akte, sein Urteil in `tore`
+        if (!B && TAFEL.tore.includes(leiter)) {
+            const M = s.masse || [];
+            const rot = M.filter((x) => !(typeof x.wert === "number" && richtungHält(x.richtung, x.wert, x.soll))).map((x) => x.wort);
+            tore.push({ id: s.id, urteil: s.schweigt ? "STILL" : rot.length ? "ROT" : "GRÜN", grund: s.schweigt || null, rot, masse: M });
+            continue;
+        }
         if (!B) {
             nicht.push({ id: s.id, grund: "die Leiter steht nicht im Buch (" + TAFEL.karte + ")" });
             continue;
@@ -187,7 +194,7 @@ function kandidaten(o) {
             akten.push({ id: s.id, datei: leiter + "." + n + "." + k8 + "-" + o.geraet + "-" + ort8 + ".json", akte });
         }
     }
-    return { akten, nicht };
+    return { akten, nicht, tore };
 }
 
 // DER SCHUB (git-Plumbing): die Akten als EIN Commit auf origin/<zweig> unter dir/, in einem Wegwerf-Index — kein Arbeitsbaum, kein
@@ -434,6 +441,10 @@ function selbsttest() {
         const nein = [W(M), W([ME[0], { ...ME[1], wert: 1.8 }], L({ woerter: [{ wort: "standbilder", richtung: "≥", soll: 20, einheit: "zahl" }, { wort: "luecke wasser %", richtung: "≤", soll: 1.5, einheit: "%" }] })), W([ME[0]]), W(ME, L({ hash: "000000000000" }))]; // prettier-ignore
         const ueber = W(M.map((x) => ({ ...x })), L());
         const ue = kandidaten({ buch, worte: L(), kopf: "5f5b8f81aaaa", gelandet: true, geraet: "gtx", port: 4496, ort: "x", datum: "d", sprossen: [s("a.b.kamera S1", { richter: richterHash(wort) })] }); // prettier-ignore
+        // das Tor same.preis: keine Akte, kein „steht nicht im Buch“ — GRÜN, ROT beim Wort, STILL beim Grund
+        const tor = (x) => kandidaten({ buch, worte: L(), kopf: "5f5b8f81aaaa", gelandet: true, geraet: "gtx", port: 4496, ort: "x", datum: "d", sprossen: [{ id: "same.preis S1", masse: [{ wort: "bild_p95_ms", wert: 30, richtung: "≤", soll: 34 }, { wort: "bild_max_ms", wert: x, richtung: "≤", soll: 101 }], rot: [], wo: "welt", raum: "welt", schweigt: x == null ? "Welt steht nicht (offen: wald 3)" : null }] }); // prettier-ignore
+        const tz = [tor(80), tor(120), tor(null)].map((k) => k.akten.length + k.nicht.length + ":" + k.tore.map((y) => y.urteil + (y.rot.length ? " " + y.rot.join() : "") + (y.grund ? " " + y.grund : "")).join()).join(" | "); // prettier-ignore
+        if (tz !== "0:GRÜN | 0:ROT bild_max_ms | 0:STILL bild_max_ms Welt steht nicht (offen: wald 3)") f.push("das Tor same.preis: " + tz);
         if (ueber.akten.length || ue.akten.length !== 1 || ue.akten[0].akte.tafel.wort !== "AnazhRealm.SPROSSE_RICHTER") f.push("worte: der Übergang SPROSSE_RICHTER vor der Liste " + JSON.stringify(ue).slice(0, 200)); // prettier-ignore
         const gw = nein.map((x) => (x.akten.length ? "AKTE" : x.nicht.map((y) => y.grund.slice(0, 24)).join())).join(" | ");
         if (!/^die Einheit weicht ab: s \| AKTE \| die Gesetz-Zeile trägt d \| die Wortliste ist älter $/.test(gw) || !nein[1].akten.length || nein[1].akten[0].akte.tafel.urteil !== "ROT" || !/das Soll des Buchs reißt: luecke wasser % 1\.8/.test(nein[1].akten[0].akte.tafel.zeile)) f.push("worte: nicht „" + gw + "“"); // prettier-ignore

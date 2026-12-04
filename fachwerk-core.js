@@ -5935,6 +5935,15 @@
       rolle:{ schmiede:'eisen', halle:'stahl' },
       // der Bau jeder Region, den ihre Wurzeln tragen (Holz oder Lehm): dort endet die Umlegung, wenn ihre Historie nichts trägt
       notbau:{ mitteleuropa:'mittelalterlich', alpin:'holzhuette', mediterran:'marokkanisch', nordisch:'russisch', fernost:'japanisch', antik:'pueblo' },
+      // DIE ERFINDUNG IN DER ZEIT (S2): je Technik das Jahr der Erde (die erste gesicherte Spur: Jericho-Lehmziegel −9000, Kalkputz PPNB
+      // −7000, Langhaus der Bandkeramik −5500, Kupfer-Verhüttung Belovode −5000 (Radivojević et al. 2010), Brandziegel −3500, Bronze
+      // −3300, Glas −2500, Rennofen −1400, Eisenzeit −1200, Bessemer 1856, Monier 1867, Home Insurance Building 1885), gezählt ab dem
+      // `ursprung` (Beginn des Holozäns, PPNA ≈ 11 600 BP). Je Saat läuft jede Kante des Graphen in ihrem eigenen Tempo: die Zeit von der
+      // jüngsten Voraussetzung bis zur Erfindung × k, k gleichverteilt in `tempo` — die Streuung des Beginns über die unabhängigen
+      // Zentren der Domestikation (Larson et al. 2014, PNAS 111:6139: ≥ 11 Zentren, 12 000 … 4 200 BP, ± 48 % um ihre Mitte)
+      erfunden:{ feuer:-9600, lehmbau:-9000, zimmerei:-5500, ziegelei:-3500, kalkmoertel:-7000, zinn:-3500, kupfer:-5000, bronze:-3300, glas:-2500, schachtofen:-1400, eisen:-1200, stahl:1856, stahlbeton:1867, stahlbau:1885 },
+      ursprung:-9600,
+      tempo:[0.52, 1.48],
     };
     // die Temperatur eines Prozesses: T_schmelz der Stoff-Zeile beim Namen (schmiede-core) — ohne den Kern bricht das Gesetz laut
     function technikT(stoff){
@@ -5944,6 +5953,9 @@
       if(!(t>0)) throw new Error('fachwerk: die Stoff-Zeile '+stoff+' trägt kein T_schmelz');
       return t; }
     // die Stoffe am Ort einer Saat in ihrer Region (je Stoff ein eigener Wurf; `p` die Wahrscheinlichkeit des Gesetzes)
+    // OFFEN (planet.geologie.unterwelt#1): das Gestein (Kalk) würfelt aus dem GLiM-Anteil der Region, nicht aus dem Gestein des Orts —
+    // die Schichtfolge der Welt (gelaende-core `schichtfolgeAus`) kommt aus dem Planet-Faden erst nach 55 Scheiben (≈ 25 s in node), der
+    // Plan des Genesis-Orts entsteht davor (`_worldgenComputeAndBuildHydrosphere`).
     function technikVorkommen(samen, region){
       var s=Math.round(Number(samen)*1000)|0, V={}, k=Object.keys(TECHNIK.vorkommen);
       for(var i=0;i<k.length;i++){ var q=TECHNIK.vorkommen[k[i]], f=q.flaeche&&q.flaeche[region];
@@ -5952,6 +5964,28 @@
         var u=stadtKern().rangSchluessel((Math.imul(s^0x2c1b3c6d, 2654435761)+Math.imul(i+1, 0x9e3779b9))>>>0)/4294967296;
         V[k[i]]=u<p; }
       return V; }
+    // DAS JAHR JEDER ERFINDUNG einer Saat (S2): in der Folge der Tafel — die Wurzel ab dem `ursprung`, jede andere ab ihrer jüngsten
+    // Voraussetzung, je Kante ihre Zeit der Erde × das Tempo der Saat (ein eigener Wurf je Technik). Keine Technik steht vor ihrer
+    // Voraussetzung (die Pfadfolge), und die Zweige ohne gemeinsame Voraussetzung (Kalk, Kupfer, Ziegel, Holz) ordnen sich je Saat neu.
+    function technikJahre(samen){
+      var s=Math.round(Number(samen)*1000)|0, G=TECHNIK.graph, E=TECHNIK.erfunden, K=TECHNIK.tempo, ids=Object.keys(G), J={};
+      for(var i=0;i<ids.length;i++){ var id=ids[i], t=G[id], j0=TECHNIK.ursprung, e0=TECHNIK.ursprung;
+        if(!isFinite(E[id])) throw new Error('fachwerk: die Technik '+id+' trägt kein Jahr der Erde (TECHNIK.erfunden)');
+        for(var v=0;v<t.vor.length;v++){ if(J[t.vor[v]]>j0) j0=J[t.vor[v]]; if(E[t.vor[v]]>e0) e0=E[t.vor[v]]; }
+        var u=stadtKern().rangSchluessel((Math.imul(s^0x5eed7ec4, 2654435761)+Math.imul(i+1, 0x85ebca6b))>>>0)/4294967296;
+        J[id]=Math.round(j0+Math.max(0, E[id]-e0)*(K[0]+(K[1]-K[0])*u)); }
+      return J; }
+    // DIE PFADE ÜBER SAATEN (S2, der Zähler der Sprosse): je Saat die Folge ihrer Erfindungen nach dem Jahr (gleich alte in der Folge der
+    // Tafel) — plausibel, wenn keine vor einer ihrer Voraussetzungen steht; die Streuung je Technik σ/Mittel ihres Abstands vom
+    // `ursprung` über die Saaten, der Median über die Techniken. → { saaten, plausibel, pfade, streuungPct }
+    function technikPfade(saaten){
+      var G=TECHNIK.graph, ids=Object.keys(G), U=TECHNIK.ursprung, folgen={}, plaus=0, je=ids.map(function(){ return []; }), i, k, v, q;
+      for(i=0;i<saaten.length;i++){ var J=technikJahre(saaten[i]), ok=true;
+        for(k=0;k<ids.length;k++){ je[k].push(J[ids[k]]-U); for(v=0;v<G[ids[k]].vor.length;v++) if(!(J[G[ids[k]].vor[v]]<=J[ids[k]])) ok=false; }
+        if(ok){ plaus++; folgen[ids.slice().sort(function(a,b){ return J[a]-J[b]||ids.indexOf(a)-ids.indexOf(b); }).join('>')]=1; } }
+      var cv=je.map(function(d){ var m=0, s=0; for(q=0;q<d.length;q++) m+=d[q]; m/=d.length; for(q=0;q<d.length;q++) s+=(d[q]-m)*(d[q]-m); return m>0?100*Math.sqrt(s/d.length)/m:0; })
+        .sort(function(a,b){ return a-b; }), h=cv.length>>1;
+      return {saaten:saaten.length, plausibel:plaus, pfade:Object.keys(folgen).length, streuungPct:cv.length%2?cv[h]:(cv[h-1]+cv[h])/2}; }
     // DER STAND einer Saat: die Techniken in der Folge der Tafel (jeder Vorgänger steht vor seinem Nachfolger), je fehlender ihr
     // Grund — die Stoffe, die am Ort fehlen, die Vorgänger, die nicht stehen, die Temperatur über der Grenze des Ofens. `vorkommen`
     // (optional) setzt die Stoffe am Ort (die Linse, der Spike), `graph` (optional) einen anderen Graphen derselben Form (der Spike:
@@ -5964,16 +5998,19 @@
         var ohneStoff=t.stoffe.filter(function(x){ return !V[x]; }), ohneVor=t.vor.filter(function(v){ return !steht[v]; }), zuHeiss=T>0&&!(T<g);
         if(ohneStoff.length||ohneVor.length||zuHeiss){ fehlt[id]={stoffe:ohneStoff, vor:ohneVor, T:T, grenze:g}; continue; }
         steht[id]=true; grenze[id]=Math.max(g, t.ofen?technikT(t.ofen):0); }
-      return {samen:samen, region:region, vorkommen:V, stand:Object.keys(steht), fehlt:fehlt, grenze:grenze}; }
+      return {samen:samen, region:region, vorkommen:V, stand:Object.keys(steht), fehlt:fehlt, grenze:grenze, jahre:technikJahre(samen)}; }
     // die Techniken eines Baus im Bild (ov oder hp: stil · kultur · kuppel · dachTyp · rolle); ein unbekannter Stil bricht laut
     function bauTechnik(b){
       var t=TECHNIK.kultur[b.kultur]||TECHNIK.stil[b.stil];
       if(!t) throw new Error('fachwerk: der Stil „'+b.stil+'“ ('+b.kultur+') trägt keine Technik in TECHNIK.stil');
       var n=[t];
+      // die Bauweise selbst (S2): ein Bau der Moderne in Klinker trägt die Moderne — vor dem Stahlbeton der Saat steht er nicht
+      var K=!TECHNIK.kultur[b.kultur]&&KULTUR[b.kultur], tk=K&&TECHNIK.stil[K.stil]; if(tk&&n.indexOf(tk)<0) n.push(tk);
       if(b.kuppel||b.dachTyp==='zwiebel') n.push('kupfer');
       if(TECHNIK.rolle[b.rolle]) n.push(TECHNIK.rolle[b.rolle]);
       return n; }
-    function traegt(stand, n){ for(var i=0;i<n.length;i++) if(stand.indexOf(n[i])<0) return false; return true; }
+    // trägt der Stand die Techniken `n`? Mit den Jahren der Saat (`jahre`, `technikJahre`) im Jahr `y`: keine vor ihrer Erfindung
+    function traegt(stand, n, jahre, y){ for(var i=0;i<n.length;i++) if(stand.indexOf(n[i])<0||(jahre&&!(jahre[n[i]]<=y))) return false; return true; }
     // die Techniken einer Bauweise, wie ihr Wurf sie plant (die Kuppel des Barock ist Kupfer: ohne Kupfer kein Barock)
     function kulturTechnik(k){ var K=KULTUR[k]; return bauTechnik({kultur:k, stil:K.stil, kuppel:K.kuppel, dachTyp:K.dachTyp}); }
     // DIE UMLEGUNG am Schreiber-Ende, vor dem Rezept: eine Rolle ohne ihre Technik wird Wohnhaus; ein Bau, dessen Bauweise der Stand
@@ -5981,33 +6018,52 @@
     // Kultur einer Viertel-Zeile) — die jüngste Bauweise der Historie seiner Region bis zu seinem Baujahr, die der Stand ganz trägt (je
     // Band die Kulturen seines Pools, gewählt nach seinem Samen), sonst der Notbau der Region. Kein Teil des alten Plans bleibt halb
     // stehen (bis 22.11. tauschte die Umlegung nur das Dach: die Barock-Kirche ohne Kuppel trug den Speicherlauf unter dem Sattel,
-    // gate:studio-begehen B3 Kopfraum 1,57 m). Ein Bau, den der Stand trägt, bleibt byte-gleich.
-    function technikBau(b, stand, region){
-      var n=bauTechnik(b); if(traegt(stand,n)) return b;
-      if(TECHNIK.rolle[b.rolle]&&!traegt(stand,[TECHNIK.rolle[b.rolle]])) b.rolle='wohnhaus';
-      if(!traegt(stand,bauTechnik(b))){
-        var H=REGION_HIST[region]||REGION_HIST.mitteleuropa, j=0, k=null, y=isFinite(b.baujahr)?b.baujahr:Infinity;
+    // gate:studio-begehen B3 Kopfraum 1,57 m). Ein Bau, den der Stand trägt, bleibt byte-gleich. DAS JAHR (S2): der Stand trägt eine
+    // Technik erst ab ihrem Jahr der Saat (`jahre`) — ein Bau vor der Erfindung seiner Bauweise wird umgelegt wie ein Bau ohne sie.
+    function technikBau(b, stand, region, jahre){
+      var y=isFinite(b.baujahr)?b.baujahr:Infinity, n=bauTechnik(b); if(traegt(stand,n,jahre,y)) return b;
+      if(TECHNIK.rolle[b.rolle]&&!traegt(stand,[TECHNIK.rolle[b.rolle]],jahre,y)) b.rolle='wohnhaus';
+      if(!traegt(stand,bauTechnik(b),jahre,y)){
+        var H=REGION_HIST[region]||REGION_HIST.mitteleuropa, j=0, k=null;
         while(j+1<H.length&&y>=H[j+1][0]) j++;
-        for(;j>=0&&!k;j--){ var c=H[j][1].filter(function(x){ return KULTUR[x]&&traegt(stand,kulturTechnik(x)); }); if(c.length) k=c[(b.seed>>>0)%c.length]; }
+        for(;j>=0&&!k;j--){ var c=H[j][1].filter(function(x){ return KULTUR[x]&&traegt(stand,kulturTechnik(x),jahre,y); }); if(c.length) k=c[(b.seed>>>0)%c.length]; }
         if(!k) k=TECHNIK.notbau[region]||TECHNIK.notbau.mitteleuropa;
         Object.assign(b, bauRezept({bauweise:k}, null, b.seed), {kultur:k}); }
-      if(!traegt(stand,bauTechnik(b))) throw new Error('fachwerk: die Umlegung trägt den Bau ('+b.rolle+', '+b.kultur+') nicht — der Notbau der Region '+region+' steht nicht im Stand');
+      if(!traegt(stand,bauTechnik(b),jahre,y)) throw new Error('fachwerk: die Umlegung trägt den Bau ('+b.rolle+', '+b.kultur+', '+y+') nicht — der Notbau der Region '+region+' steht nicht im Stand');
       return b; }
-    // DIE EPOCHE DER SAAT: die jüngste Epoche der Zeitachse der verlangten, nicht jünger als sie, deren Technik der Stand trägt (null: keine)
-    function epocheDerSaat(name, stand){
+    // DIE EPOCHE DER SAAT: die jüngste Epoche der Zeitachse der verlangten, nicht jünger als sie, deren Technik der Stand in ihrem Jahr
+    // trägt (`jahre`: keine Epoche vor der Erfindung ihrer Technik; null: keine)
+    function epocheDerSaat(name, stand, jahre){
       var E=EPOCHEN[name]; if(!E) return null;
       var a=zeitachse(E.region), e=null;
-      for(var i=0;i<a.length;i++) if(EPOCHEN[a[i]].jahr<=E.jahr&&traegt(stand,EPOCHEN[a[i]].technik)) e=a[i];
+      for(var i=0;i<a.length;i++) if(EPOCHEN[a[i]].jahr<=E.jahr&&traegt(stand,EPOCHEN[a[i]].technik,jahre,EPOCHEN[a[i]].jahr)) e=a[i];
       return e; }
+    // OFFEN (mensch.wirtschaft.technik#4): der Handel als Weg zum Stoff (Kalk aus dem Nachbar-Gau) schließt die Lücke erst mit der
+    // Ausbreitung über die Handelsdichte — bis dahin steht der Rückfall benannt am Plan.
+    // DER BENANNTE RÜCKFALL: die verlangte Epoche `name`, die der Stand nicht trägt, und warum — je fehlender Technik ihre Wurzel im
+    // Stand (die Stoffe am Ort, die ihr oder einem Vorgänger fehlen; das Jahr ihrer Erfindung, wenn sie erst später steht). Leser: der
+    // Export (`technik.rueckfall`), die Welt (`_ortTechnik`). null, wenn die Epoche steht oder keine verlangt ist.
+    function technikRueckfall(name, gebaut, TS){
+      var E=EPOCHEN[name]; if(!E||gebaut===name) return null;
+      var fehlt=[], stoffe=[], spaet={};
+      var wurzel=function(id){ var f=TS.fehlt[id]; if(!f) return;
+        for(var i=0;i<f.stoffe.length;i++) if(stoffe.indexOf(f.stoffe[i])<0) stoffe.push(f.stoffe[i]);
+        for(var j=0;j<f.vor.length;j++) wurzel(f.vor[j]); };
+      for(var i=0;i<E.technik.length;i++){ var t=E.technik[i];
+        if(TS.stand.indexOf(t)<0){ fehlt.push(t); wurzel(t); }
+        else if(!(TS.jahre[t]<=E.jahr)){ fehlt.push(t); spaet[t]=TS.jahre[t]; } }
+      return {bestellt:name, gebaut:gebaut, fehlt:fehlt, stoffe:stoffe, erfunden:spaet}; }
     // DAS BILD EINES PLANS vor dem Graphen (der Leser der Station und der Linse): je Slot seine Techniken, gezählt, welche der Stand
     // des Plans nicht trägt (`ohneVor`: Techniken im Bild ohne Voraussetzung) und welche stehende Technik einen Vorgänger nicht im Stand hat
     function technikImBild(plan){
       var st=plan&&plan.technik&&plan.technik.stand; if(!Array.isArray(st)) throw new Error('fachwerk: der Plan trägt keinen Technik-Stand');
-      var imBild={}, ohne={}, n=0;
+      var imBild={}, ohne={}, n=0, J=plan.technik.jahre, vorJahr=0;
+      if(!J) throw new Error('fachwerk: der Plan trägt keine Jahre der Erfindung (technik.jahre)');
       for(var i=0;i<(plan.slots||[]).length;i++){ var o=plan.slots[i].ov||plan.slots[i], t=bauTechnik(o);
+        if(isFinite(o.baujahr)&&t.some(function(x){ return J[x]>o.baujahr; })) vorJahr++;
         for(var j=0;j<t.length;j++){ imBild[t[j]]=(imBild[t[j]]||0)+1; if(st.indexOf(t[j])<0){ ohne[t[j]]=(ohne[t[j]]||0)+1; n++; } } }
       var lose=[]; for(var k in imBild){ var G=TECHNIK.graph[k]; if(G) for(var v=0;v<G.vor.length;v++) if(st.indexOf(G.vor[v])<0) lose.push(k+'←'+G.vor[v]); }
-      return {imBild:imBild, ohneVor:n, ohne:ohne, vorgaengerFehlt:lose}; }
+      return {imBild:imBild, ohneVor:n, ohne:ohne, vorgaengerFehlt:lose, vorJahr:vorJahr}; }
     // DIE ERFINDUNGEN DER ZEIT (haus-technik-1, additiv): was der Graph trägt, ist das MÖGLICHE eines Orts; eine Erfindung steht
     // erst ab dem Jahr, in dem die Welt sie trug, und nur, wo ihr Stand sie trägt (`vor`) — die öffentliche Laterne aus Glas
     // (La Reynie, Paris 2. 9. 1667: 2 736 Kerzen-Laternen in 912 Straßen, drei je Straße, an den Kreuzungen und in der Mitte;
@@ -6023,7 +6079,9 @@
       var st=plan&&plan.technik&&plan.technik.stand, z=plan&&(plan.schnitt||plan), j=z&&z.jahr;
       if(!Array.isArray(st)) throw new Error('fachwerk: der Plan trägt keinen Technik-Stand (technikDerZeit)');
       if(!isFinite(j)) throw new Error('fachwerk: der Plan trägt kein Jahr (technikDerZeit)');
-      var aus=st.slice(); for(var k in TECHNIK.zeit){ var Z=TECHNIK.zeit[k]; if(j>=Z.ab&&traegt(st,Z.vor)) aus.push(k); }
+      var J=plan.technik.jahre; if(!J) throw new Error('fachwerk: der Plan trägt keine Jahre der Erfindung (technikDerZeit)');
+      // der Stand im Jahr des Schnitts: nur, was in der Saat bis dahin erfunden ist (S2), samt den Erfindungen der Zeit auf ihm
+      var aus=st.filter(function(t){ return J[t]<=j; }); for(var k in TECHNIK.zeit){ var Z=TECHNIK.zeit[k]; if(j>=Z.ab&&traegt(st,Z.vor,J,j)) aus.push(k); }
       return aus; }
     // DIE LEUCHTE DER ZEIT (haus-technik-1): die Sorte des Lichts am Weg folgt dem Stand des Plans in seinem Jahr — EINE Tafel, EIN
     // Leser (`leuchteDesPlans`). `gestalt` die Form im Gesetzbuch (AUSSTATTUNG), `ort` wo sie steht: `feuer` nur am Platz (eine),
@@ -7140,7 +7198,7 @@
   const schreibe=(b,deckel)=>{ const rr={region, jahr, band:bandVon(b.baujahr), dicht:staedtisch};
     b.parzelle={W:b.W, D:b.D, storeys:b.storeys};
     bauRezept({nutzung:b.rolle==='wohnhaus'?wohnNutzung(b,rr):b.rolle, rahmen:rr, los:b, deckel:deckel||(b.rolle==='scheune'?b.parzelle:null)}, haushaltVon(b.seed,b.wohl), b.seed); };
-  alle.forEach((b,ai)=>{ technikBau(b,stand,region); schreibe(b,null); for(const f of za[ai].fr){ technikBau(f.v,stand,region); schreibe(f.v,b); } });   /*DAS BILD FRAGT DEN GRAPHEN: was der Stand nicht traegt, steht nicht (`technikBau`, vor dem Rezept)*/
+  alle.forEach((b,ai)=>{ technikBau(b,stand,region,TS.jahre); schreibe(b,null); for(const f of za[ai].fr){ technikBau(f.v,stand,region,TS.jahre); schreibe(f.v,b); } });   /*DAS BILD FRAGT DEN GRAPHEN: was der Stand nicht traegt, steht nicht (`technikBau`, vor dem Rezept)*/
   const zugHandwerk=rv()*Math.PI*2;                                                         /*die Seite der Stadt, an der ihr Handwerk liegt (dorfLayout `zug`)*/
   /*DER GRUNDRISS WAECHST MIT DEN GESCHOSSEN (STADT_FORM, nach allen Rollen: Kirche, Burg und die Bau-Typen der Viertel setzen ihre Masse selbst — ihr Fuss folgt ihrer Hoehe wie der jedes Hauses): Breite und Tiefe tragen die Traufe / `schlank`, die Breite bis `breitMax` (das Raster der Plaetze), die Tiefe bis `tiefMax` (der Block hinter der Strasse); der Turm der Moderne bleibt ein Turm. Bis hier wuchs im Viertel nur die Hoehe: der Kern stand als Staebe (Traufe / Tiefe 2,6 im Median, 156 von 205 Haeusern ueber 2)*/
   if(DP.erbe&&DP.erbe.hoch>0) for(const v of alle){ if(v.turmbau||!(v.W>0)||!(v.D>0)) continue;
@@ -7180,7 +7238,7 @@
   return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
           schnitt:{jahr:j0, spanne:chronik?T-j0:spanne, groesse:gS, staedtisch:staedtischVon(gS)},
           kleidung:{top:tracht.top, ...(tracht.frau?{frau:tracht.frau}:{}), ...(tracht.warm?{warm:tracht.warm}:{}), bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice(), ...(tracht.anteil?{anteil:tracht.anteil.slice()}:{}), ...(tracht.schuhe?{schuhe:tracht.schuhe.slice()}:{})},
-          technik:{stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik)?eT:null},   /*der Stand der Saat (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
+          technik:{stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik,TS.jahre,EPOCHEN[eT].jahr)?eT:null, jahre:Object.assign({},TS.jahre), rueckfall:E0?technikRueckfall(DP.epoche,epocheDerSaat(DP.epoche,TS0.stand,TS0.jahre),TS0):null},   /*der Stand der Saat (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
           norm:Object.assign({},DORF_NORM,{budget:Math.max(80000,Math.min(400000,DP.budget||DORF_NORM.budget)), gap:(groesse==='stadt'||groesse==='grossstadt'||groesse==='metropole')?0.06:(staedtisch?0.6:DORF_NORM.gap)})};
 }
     // prettier-ignore
@@ -9068,10 +9126,10 @@
   const klasse=leuchte.ort==='klasse', knotenFrei=klasse?null:LEUCHTE_ORT.knotenFreiM;   /*DIE LEUCHTE DER ZEIT (haus-technik-1, `leuchteDesPlans`): die Sorte des Lichts folgt dem Stand des Plans in seinem Jahr — das Raster der Klasse nur mit Gas oder Strom; davor brennt das Licht am Platz, am Tor, am Knoten und an der Tuer der Schenke (`feuer`), ab 1667 an jedem Knoten und in der Mitte jedes Wegs (`strasse`). Bis hier stand das Raster aus Gaslaternen in jedem Jahr: Lusi 1238 (stadt-voll) trug 209 Laternen und 80 Wandlaternen*/
   const sorteAm=(x,z)=>(!klasse||!leuchte.strom||leuchte.sorte==='elektrisch'||gasAm(x,z))?leuchte.sorte:'elektrisch';   /*die Sorte jeder Laterne: traegt der Stand Gas UND Strom, liest der Ring (`gasAm`), welche elektrisch brennt*/
   const lichtDat={}, lichtVon=so=>lichtDat[so]||(lichtDat[so]=((G,norm)=>({G, norm, frei:norm?lichtFreiM(G):0, freiWand:norm?lichtFreiM(wandDatum(G)):0}))(leuchteDatum(so),klasse&&lichtNormGilt(so))), m1=v=>String(Math.round(v*10)/10).replace('.',',');   /*DER FREIRAUM DES LICHTS (erleben.bild.nacht S3, `lichtFreiM`): kein Mast naeher am naechsten, als der helle Punkt seiner Hoehe erlaubt, keine Wandlaterne naeher als der ihrer (sie haengt tiefer: Gluehstrumpf 2,96 m am Mast, 4,09 m an der Wand) — je Sorte*/
-  for(const rd of roads){ const w=2*wegRand(rd), mq=at(rd,(rd.len||0)/2), so=sorteAm(mq.x,mq.z), D=lichtVon(so), s=lichtFlaecheM2(D.G,lichtKlasse,LATERNE_FUSS,LATERNE_FUSS+w,!D.norm)/w, soll=Math.max(LICHT_KLASSE.abstandMinM,D.frei); rd.licht=s; if(D.norm) rd.lichtSorte=so;   /*DER ABSTAND JE WEG (nacht-licht-klasse): der Mast steht mit dem Fuss am Wegrand, sein Streifen reicht ueber die Breite des Wegs (`wegRand` beidseits, an der Trasse samt Gehweg), gerechnet mit der Sorte, die an der Mitte des Wegs brennt (`sorteAm`: im Ring des Stroms die Gluehlampe) — bis hier mit der Sorte des Plans: an 13/60 trugen Wege im Strom-Ring 75 % des Lichts ihres Abstands*/
-    if(klasse&&!D.norm) rd.lichtOffen='Gas-Epoche: Abstand ohne gedruckte Quelle (Grok)'; else if(D.norm&&!(s>=soll)) rd.lichtOffen=rd.ring?`w ${m1(rd.w)} m = Fahrstraße, EN 13201 M-Klasse (Leuchtdichte), Masthöhe/Lichtstrom ohne Quelle im Baum`:`Leuchte reicht für diese Breite nicht: ${so} ${D.G.lm} lm, w ${m1(rd.w)} m, Abstand ${m1(s)} m < ${m1(soll)} m`; }   /*DER WEG, DEN DIE LEUCHTE NICHT TRAEGT (Koordinator 4.12., „lieber offen und dunkel als 3 000 Masten“): faellt der Abstand des Gesetzes unter 2 m oder unter den Freiraum, steht auf ihm kein Feld und keine Marke — er bleibt OFFEN mit Grund (`lichtOffen`, die Welt liest ihn). Bis hier trug ein solcher Weg einen Mast oder eine Wandlaterne je 0,3–0,55 m*/
+  for(const rd of roads){ const w=2*wegRand(rd), mq=at(rd,(rd.len||0)/2), so=sorteAm(mq.x,mq.z), D=lichtVon(so), s=D.norm?lichtFlaecheM2(D.G,lichtKlasse,LATERNE_FUSS,LATERNE_FUSS+w)/w:LICHT_TEILUNG_M[so]||lichtFlaecheM2(D.G,lichtKlasse,LATERNE_FUSS,LATERNE_FUSS+w,true)/w, soll=Math.max(LICHT_KLASSE.abstandMinM,D.frei); rd.licht=s; if(D.norm) rd.lichtSorte=so; else if(klasse&&LICHT_TEILUNG_M[so]) rd.lichtTeilung=true;   /*DER ABSTAND JE WEG (nacht-licht-klasse): der Mast steht mit dem Fuss am Wegrand, sein Streifen reicht ueber die Breite des Wegs (`wegRand` beidseits, an der Trasse samt Gehweg), gerechnet mit der Sorte, die an der Mitte des Wegs brennt (`sorteAm`: im Ring des Stroms die Gluehlampe) — bis hier mit der Sorte des Plans: an 13/60 trugen Wege im Strom-Ring 75 % des Lichts ihres Abstands*/
+    if(klasse&&!D.norm) rd.lichtOffen=`Gas-Epoche: Teilung ${m1(s)} m (All the Year Round VI S. 57, London 1861/62, Mittel der Stadt), lx-Band schweigt bis Grok 22d`; else if(D.norm&&!(s>=soll)) rd.lichtOffen=rd.ring?`w ${m1(rd.w)} m = Fahrstraße, EN 13201 M-Klasse (Leuchtdichte), Masthöhe/Lichtstrom ohne Quelle im Baum`:`Leuchte reicht für diese Breite nicht: ${so} ${D.G.lm} lm, w ${m1(rd.w)} m, Abstand ${m1(s)} m < ${m1(soll)} m`; }   /*DER WEG, DEN DIE LEUCHTE NICHT TRAEGT (Koordinator 4.12., „lieber offen und dunkel als 3 000 Masten“): faellt der Abstand des Gesetzes unter 2 m oder unter den Freiraum, steht auf ihm kein Feld und keine Marke — er bleibt OFFEN mit Grund (`lichtOffen`, die Welt liest ihn). Bis hier trug ein solcher Weg einen Mast oder eine Wandlaterne je 0,3–0,55 m*/
   const amWeg=(rd,u,fl,frei)=>{ const q=at(rd,u), lq=laterneQuer(rd,q,fl); return !!lq&&setz(lq.x, lq.z, Math.atan2(-fl*q.nz,-fl*q.nx), frei!=null?frei:rd.licht/2); };
-  if(platz){ const w=Math.min(platz.ex,platz.ez), sR=lichtFlaecheM2(LGl,LICHT_KLASSE.platz,LATERNE_FUSS,LATERNE_FUSS+w)/w, ax=platz.ex-LATERNE_FUSS-0.35, az=platz.ez-LATERNE_FUSS-0.35, U=4*(ax+az), n=klasse?Math.max(4,Math.round(U/sR)):1;   /*vor dem Gas EIN Licht am Rand des Platzes*/   /*DER RAND DES PLATZES (Koordinator 2.12.: „Laternen an Wegen und Kanten, nicht im Raster“): der Platz ist ein Weg seiner halben Tiefe — der Mast steht an seinem Rand (der Fuss 0,35 m innen), sein Licht reicht bis zur Mitte (w = die halbe Tiefe), je Abstand s = Φ · U · MF ÷ (Ē · w) EIN Licht längs des Umfangs, die Klasse der Aufenthaltsfläche (`LICHT_KLASSE.platz`). Bis hier je Zelle der Fläche einer Leuchte EINE Laterne (das Raster, P2): am Markt der Stadt über 30 Masten mitten im Platz*/
+  if(platz){ const w=Math.min(platz.ex,platz.ez), sR=klasse&&LICHT_TEILUNG_M[leuchte.sorte]?LICHT_TEILUNG_M[leuchte.sorte]:lichtFlaecheM2(LGl,LICHT_KLASSE.platz,LATERNE_FUSS,LATERNE_FUSS+w)/w, ax=platz.ex-LATERNE_FUSS-0.35, az=platz.ez-LATERNE_FUSS-0.35, U=4*(ax+az), n=klasse?Math.max(4,Math.round(U/sR)):1;   /*vor dem Gas EIN Licht am Rand des Platzes*/   /*DER RAND DES PLATZES (Koordinator 2.12.: „Laternen an Wegen und Kanten, nicht im Raster“): der Platz ist ein Weg seiner halben Tiefe — der Mast steht an seinem Rand (der Fuss 0,35 m innen), sein Licht reicht bis zur Mitte (w = die halbe Tiefe), je Abstand s = Φ · U · MF ÷ (Ē · w) EIN Licht längs des Umfangs, die Klasse der Aufenthaltsfläche (`LICHT_KLASSE.platz`). Bis hier je Zelle der Fläche einer Leuchte EINE Laterne (das Raster, P2): am Markt der Stadt über 30 Masten mitten im Platz*/
     const randAm=(u)=>{ u=((u%U)+U)%U; const L=[2*ax,2*az,2*ax,2*az], E=[[-ax,-az,1,0,0,1],[ax,-az,0,1,-1,0],[ax,az,-1,0,0,-1],[-ax,az,0,-1,1,0]]; for(let k=0;k<4;k++){ if(u<=L[k]){ const [x0,z0,dx,dz,nx,nz]=E[k]; return {x:platz.cx+x0+dx*u, z:platz.cz+z0+dz*u, th:Math.atan2(nz,nx)}; } u-=L[k]; } return null; };   /*der Umfang, gegen den Uhrzeigersinn ab der Ecke −x −z; `th` blickt zur Mitte*/
     for(let j=0;j<n;j++){ const u0=(j+0.5)*U/n; let ok=false; for(let du=0; !ok&&du<=U/n/2-1; du+=1) for(const sg of du?[1,-1]:[1]){ const q=randAm(u0+sg*du); if(!ok&&q) ok=setz(q.x,q.z,q.th,U/n/2); } } }   /*das Feld des Rands: der Mast in seiner Mitte, sonst längs bis zur halben Weite (Brunnen, Stand, die Mündung eines Wegs)*/
   const grad=new Array(G.nodes.length).fill(0); for(const rd of roads){ grad[rd.a]++; grad[rd.b]++; }
@@ -9084,8 +9142,8 @@
     for(let du=0; du<=L/4; du+=1) if(amWeg(rd,L/2+du,1,knotenFrei)||amWeg(rd,L/2-du,-1,knotenFrei)) break; }
   if(klasse) for(const rd of roads){ if(rd.lichtOffen&&rd.lichtSorte) continue; const L=rd.len||0, s=rd.licht;   /*DAS FELD DES WEGS (nacht-licht-klasse): je Abstand s EIN Licht — der Mast in der Mitte seines Felds (die Seiten wechseln, ± bis s ÷ 2 − 1 laengs), und wo keiner steht (die dichte Gasse: beidseits Wand naeher als LATERNE_WAND), EINE Marke in der Mitte des Felds: wandLaternen haengt dort die Laterne an die naechste Hauswand, wo kein Licht naeher als s ÷ 2 brennt (`r`). Bis hier lag jeder Meter als Marke mit 10 m Weite (K66-2 N1), am Plan 7 300 brannte die Gasse in P5 auf 6,2 lx statt 3*/
     for(let u=s/2, fl=1; u<L; u+=s, fl=-fl){ const mq=at(rd,u); let ok=laternen.some(l=>Math.hypot(l.x-mq.x,l.z-mq.z)<=s/2);   /*das Feld, in dessen Mitte schon ein Licht naeher als s ÷ 2 brennt (der Platz, der Knoten, der kreuzende Weg), traegt kein zweites*/
-      for(let du=0; !ok&&du<=(rd.lichtSorte?Math.max(0,s/2-1):s/2-1); du+=1) ok=(u+du<L&&(amWeg(rd,u+du,fl)||amWeg(rd,u+du,-fl)))||(du>0&&u-du>0&&(amWeg(rd,u-du,fl)||amWeg(rd,u-du,-fl)));
-      if(!ok) marken.push({x:mq.x,z:mq.z,r:s/2,w:rd.w,frei:lichtVon(rd.lichtSorte||leuchte.sorte).frei}); } }
+      for(let du=0; !ok&&du<=(rd.lichtSorte||rd.lichtTeilung?Math.max(0,s/2-1):s/2-1); du+=1) ok=(u+du<L&&(amWeg(rd,u+du,fl)||amWeg(rd,u+du,-fl)))||(du>0&&u-du>0&&(amWeg(rd,u-du,fl)||amWeg(rd,u-du,-fl)));
+      if(!ok) marken.push({x:mq.x,z:mq.z,r:s/2,w:rd.w,teilung:!!rd.lichtTeilung,frei:rd.lichtTeilung?s/2:lichtVon(rd.lichtSorte||leuchte.sorte).frei}); } }
   const sp=at(roads[0],Math.min(roads[0].len||8,8));
   const nzyk=roads.length-(G.nodes.length+sack-1);                                           // Zyklen = E − V + 1 (zusammenhängend)
   let viertel=null, lage=null;
@@ -10161,12 +10219,16 @@
         // bleibt OFFEN, dunkel und beim Namen (`lichtOffen`)
         hellMaxLx: 30,
         abstandMinM: 2,
-        // DIE NORM GILT NICHT VOR IHRER ZEIT (Koordinator 4.12.): EN 13201-2 ist eine Norm der elektrischen Zeit — die offene Gasflamme
-        // (Gaslicht, 16 cd) trägt ihre P-Klasse nie (am Plan 7 300 s 0,3–0,55 m). An diesen Sorten bleibt der Abstand der Lichtstrom-
-        // Methode (nur Ē, wie bis hier), kein E_min, kein Freiraum; ihr Weg steht OFFEN („Gas-Epoche: Abstand ohne gedruckte Quelle“),
-        // bis eine gedruckte Teilung der Gaslaternen je Jahrzehnt im Baum steht
-        ohneNorm: Object.freeze(["gaslicht"]),
     });
+    // DIE NORM GILT NICHT VOR IHRER ZEIT (Koordinator 4.12.): EN 13201-2 ist eine Norm der elektrischen Zeit — die offene Gasflamme
+    // (Gaslicht, 16 cd) trägt ihre P-Klasse nie: der Löser nach Lux jagte ein Soll, das Gas nie hatte (am Plan 7 300 s 0,3–0,55 m,
+    // 104,5 Laternen je 100 m Weg, der Wand-Wald). Ihre Laternen stehen an der GEDRUCKTEN TEILUNG ihrer Zeit, je Weg längs, Mast und
+    // Wandlaterne gleich (keine näher als die halbe Teilung an einer anderen: das MITTEL längs des Wegs ist die Teilung): London
+    // 1861/62, 37 728 öffentliche Gas-Straßenlaternen, „the average distance from each other being seventy-five yards“ (All the
+    // Year Round, Bd. VI, Sept. 1861 – März 1862, S. 57) = 68,6 m — ein Mittel über die ganze Stadt,
+    // kein Wert je Straßenklasse oder Jahrzehnt (die liefert Grok 22d; bis dahin schweigt das Band, der Weg steht OFFEN mit den lx,
+    // die er trägt). Leser: der Setzer (`dorfLayout`), gate:settlement DORF-LICHT (`lichtNormGilt`).
+    var LICHT_TEILUNG_M = Object.freeze({ gaslicht: 68.6 });
     function lichtNutzung(L, x1, x2) {
         return (Math.atan(x2 / L.hoeheM) - Math.atan(x1 / L.hoeheM)) / (2 * Math.PI);
     }
@@ -10203,7 +10265,7 @@
     }
     // gilt die Norm an der Sorte (`LICHT_KLASSE.ohneNorm`)? Leser: der Setzer (`dorfLayout`) und gate:settlement DORF-LICHT
     function lichtNormGilt(sorte) {
-        return LICHT_KLASSE.ohneNorm.indexOf(sorte) < 0;
+        return !(sorte in LICHT_TEILUNG_M);
     }
     // DER HELLE PUNKT (erleben.bild.nacht S3 „Straße 5–30 lx“, Lesart des Koordinators 4.12.: kein Punkt der Straße über 30 lx): der
     // hellste Punkt einer Reihe von Leuchten im Abstand d liegt am Fuß einer von ihnen — ihr eigenes Licht senkrecht von oben und das
@@ -14825,7 +14887,7 @@
                 if (Math.hypot(m.x - hk.q.x, m.z - hk.q.z) - Math.hypot(hk.hw + a, hk.hd + a) >= bestD) continue; // näher als der beste kommt er nicht
                 var l = stand(kand[k][0], kand[k][1], kand[k][2], kand[k][3], kand[k][4]);
                 // der Freiraum des Lichts (`lichtFreiM`, erleben.bild.nacht S3): keine Wandlaterne näher an einer anderen Leuchte
-                if (l && m.frei > 0 && (naechsteLaterne(l) < m.frei || zuHell(l, m))) l = null;
+                if (l && m.frei > 0 && (naechsteLaterne(l) < m.frei || (!m.teilung && zuHell(l, m)))) l = null;
                 var d = l ? Math.hypot(l.x - m.x, l.z - m.z) : Infinity;
                 if (d < bestD) {
                     bestD = d;
@@ -20253,7 +20315,8 @@
         lichtFlaecheM2: lichtFlaecheM2, // die Fläche je Leuchte Φ·U·MF ÷ Ē und E_min am dunkelsten Punkt (nacht-licht-klasse)
         lichtDunkelLx: lichtDunkelLx,
         lichtFreiM: lichtFreiM,
-        lichtNormGilt: lichtNormGilt, // gilt EN 13201 an der Sorte (die offene Gasflamme: nein, LICHT_KLASSE.ohneNorm) // der kleinste Abstand zweier Leuchten, bei dem kein Punkt über 30 lx trägt (erleben.bild.nacht S3) // E am dunkelsten Punkt der Reihe im Abstand s am fernen Rand x2 (lx, gewartet)
+        lichtNormGilt: lichtNormGilt, // gilt EN 13201 an der Sorte (die offene Gasflamme: nein, sie steht an LICHT_TEILUNG_M)
+        LICHT_TEILUNG_M: LICHT_TEILUNG_M, // die gedruckte Teilung je Sorte ohne Norm (Gaslicht 68,6 m, All the Year Round VI S. 57) // der kleinste Abstand zweier Leuchten, bei dem kein Punkt über 30 lx trägt (erleben.bild.nacht S3) // E am dunkelsten Punkt der Reihe im Abstand s am fernen Rand x2 (lx, gewartet)
         brandwand: brandwand,
         MARKT_GESETZ: MARKT_GESETZ, // der Markt zieht an (Leser: der Wirt marktStand · _ortPose, koerper tagesOrte, gate:kreatur-takt bewohner)
         platzAnziehung: platzAnziehung,
@@ -20351,12 +20414,15 @@
         technikVorkommen: technikVorkommen, // die Stoffe am Ort einer Saat
         kulturTechnik: kulturTechnik, // die Techniken einer Bauweise, wie ihr Wurf sie plant (die Umlegung, gate:settlement J)
         technikStand: technikStand, // der Stand einer Saat: welche Technik steht, warum eine fehlt
+        technikJahre: technikJahre, // das Jahr jeder Erfindung einer Saat (die Pfadfolge im Tempo der Saat, S2)
+        technikPfade: technikPfade, // die Pfade über Saaten: plausibel, verschieden, ihre Streuung (der Zähler von S2)
         technikDerZeit: technikDerZeit, // der Stand eines Plans im Jahr seines Schnitts samt den Erfindungen der Zeit (TECHNIK.zeit; haus-technik-1)
         LEUCHTE_DER_ZEIT: LEUCHTE_DER_ZEIT, // die Sorte des Lichts am Weg je Stand: Gestalt und Ort (haus-technik-1; Leser: LEUCHTE_FORM, dorfLayout, die Welt `_laterneBauplan`)
         leuchteDesPlans: leuchteDesPlans, // die Leuchte eines Plans (Leser: dorfLayout, gate:settlement DORF-LICHT)
         bauTechnik: bauTechnik, // die Techniken eines Baus im Bild
         technikImBild: technikImBild, // das Bild eines Plans vor dem Graphen (der Leser der Station)
         epocheDerSaat: epocheDerSaat, // die Epoche, die der Stand einer Saat trägt
+        technikRueckfall: technikRueckfall, // die verlangte Epoche, die der Stand nicht trägt, beim Namen: was fehlt und warum (S2)
         zeitachse: zeitachse, // die Epochen einer Region nach dem Jahr (siedlung.K4; Leser: DORF, gate:settlement J)
         epocheBei: epocheBei, // die Epoche eines Jahrs (Tracht, Kirche; Leser: DORF, gate:settlement J)
         epocheImJahr: epocheImJahr, // die Epoche des Jahrs eines Satzes (Leser: der Wirt, „dorf … 1560")
