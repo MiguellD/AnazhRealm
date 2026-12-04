@@ -1,5 +1,5 @@
 {
- "kopf": "33288eea",
+ "kopf": "58318b92",
  "je": {
   "affekt.K1": {
    "punkte": 1,
@@ -3003,7 +3003,7 @@
   },
   "profiband.K4": {
    "punkte": 1,
-   "beleg": "Maschine: gehalten: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms an ff161c95 radeon · gehalten: Gehen 86 Bilder · max 83.26 ms · 12.79 % > 33 ms · Fahrt 44 Bilder · max 116.69 ms · 93.18 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 12.79 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 116.69), 93.18 % > 33 ms an 6fe56b14 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +76) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +76) — zuletzt an ff161c95: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsComman",
+   "beleg": "Maschine: gehalten: Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms an ff161c95 radeon · gehalten: Gehen 86 Bilder · max 83.26 ms · 12.79 % > 33 ms · Fahrt 44 Bilder · max 116.69 ms · 93.18 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 12.79 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 116.69), 93.18 % > 33 ms an 6fe56b14 gtx — offen: profiband.K4#2 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +77) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505): · profiband.K4#2 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +77) — zuletzt an ff161c95: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsComman",
    "stationen": [
     {
      "id": "profiband.K4#1",
@@ -3011,7 +3011,7 @@
      "gruen": true,
      "zahl": "Gehen 61 Bilder · max 83.54 ms · 78.69 % > 33 ms · Fahrt 36 Bilder · max 209.3 ms · 100.00 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] amd/rdna-3 — daneben: Gehen: 78.69 % > 33 ms | Fahrt: 5 Bild(er) > 100 ms (max 209.3), 100.00 % > 33 ms",
      "sha": "ff161c955c5454684f0311725749bf2d18b82a1a",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +76) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +77) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
      "gehalten": true,
      "r6": "konsum"
     },
@@ -3021,7 +3021,7 @@
      "gruen": true,
      "zahl": "Gehen 86 Bilder · max 83.26 ms · 12.79 % > 33 ms · Fahrt 44 Bilder · max 116.69 ms · 93.18 % > 33 ms (Regler des Spielers, 2.5 s je Fenster) · [linse-gpu] nvidia/pascal — daneben: Gehen: 12.79 % > 33 ms | Fahrt: 1 Bild(er) > 100 ms (max 116.69), 93.18 % > 33 ms",
      "sha": "6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +76) — zuletzt an a14fef7d: Deckel 104 s gerissen — beendet, UNGEMESSEN (zuletzt: [linse-gpu] nvidia/pascal)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +77) — zuletzt an a14fef7d: Deckel 104 s gerissen — beendet, UNGEMESSEN (zuletzt: [linse-gpu] nvidia/pascal)",
      "gehalten": true,
      "r6": "konsum"
     },
@@ -3031,7 +3031,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +76) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +77) — zuletzt an ff161c95: die Welt der Sitzung startet nicht (Halter Exit 1 ohne Wort — ungemessen): SITZUNG ABSTURZ die Werkbank endete ohne Wort (Exit 3221226505):",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -3041,7 +3041,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +76) — zuletzt an ff161c95: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsComman",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +77) — zuletzt an ff161c95: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms seit 2026-11-30) · fremd: git.exe -c protocol.ext.allow=never -c core.alternateRefsComman",
      "ungemessen": true,
      "r6": "konsum"
     }
@@ -3503,7 +3503,7 @@
      "gruen": true,
      "zahl": "✅ (K) Reload mit kaltem Buch: das Haus mit Zahlen-id kehrt zurück 139/139 | ✅ (K) Gegenprobe: das kalte Buch blockiert beim Restore den frischen Studio-Spawn 139/139 | ✅ (W) Werke auf der Lichtung nach dem Reload, Stände 139/139 | ✅ Dichte über den Reload: Linie 502 Löcher, 0 korrupt",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +450)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +451)",
      "gehalten": true,
      "r6": "naehe"
     },
@@ -3539,7 +3539,7 @@
      "gruen": true,
      "zahl": "✅ (U) Boden-Umzug: Stände eines alten Bodens stehen auf dem neuen 7/7 | ✅ (U) Gegenprobe: Stände desselben Bodens ziehen nicht um 132/132",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +450)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +451)",
      "gehalten": true,
      "r6": "naehe"
     },
@@ -3549,7 +3549,7 @@
      "gruen": true,
      "zahl": "✅ (V) Korpus: 138 Stände 18.530.0 … 18.546.202 und 1 Kopf laden am Kopf — Bauten 695/695 · Gruben 417/417 · Inventar 402/402 · ganz 139/139 | ✅ (V) Versions-Stufe 18.546.202: ihr Stand steht im Korpus (bump-version.cjs)",
      "sha": "d3708675d989fe690b916d0b798b4bd9d916c065",
-     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +450)",
+     "grund": "Linse seit der Messung geändert (R6: package.json, scripts/diag-persistence.cjs, scripts/lib/abnahme-urteil.cjs +451)",
      "gehalten": true,
      "r6": "naehe"
     }
@@ -21631,7 +21631,7 @@
   },
   "karte2.mensch.nahrung.erdbau": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.nahrung.erdbau#2 radeon: ungemessen (R10) · karte2.mensch.nahrung.erdbau#2 gtx: Station seit der Messung geändert · karte2.mensch.nahrung.erdbau#3 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, package.json +18) · karte2.mensch.nahrung.erdbau#3 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, package.json +16) · karte2.mensch.nahrung.erdbau#4 radeon: ungemessen (R10) · karte2.mensch.nahrung.erdbau#4 gtx: Station seit der Messung geändert · karte2.mensch.nahrung.erdbau#5 radeon: ungemessen (R10) · karte2.mensch.nahrung.erdbau#5 gtx: Station seit der Messung geändert · karte2.mensch.nahrung.erdbau#6 radeon: ungemessen (R10) · karte2.mensch.nahrung.erdbau#6 gtx: Station seit der Messung geändert · karte2.mensch.nahrung.erdbau#7 radeon: ungemessen (R10) · karte2.mensch.nahrung.erdbau#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.nahrung.erdbau#2 radeon: ungemessen (R10) · karte2.mensch.nahrung.erdbau#2 gtx: Station seit der Messung geändert · karte2.mensch.nahrung.erdbau#3 radeon: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, package.json +18) · karte2.mensch.nahrung.erdbau#3 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, package.json +17) · karte2.mensch.nahrung.erdbau#4 radeon: ungemessen (R10) · karte2.mensch.nahrung.erdbau#4 gtx: Station seit der Messung geändert · karte2.mensch.nahrung.erdbau#5 radeon: ungemessen (R10) · karte2.mensch.nahrung.erdbau#5 gtx: Station seit der Messung geändert · karte2.mensch.nahrung.erdbau#6 radeon: ungemessen (R10) · karte2.mensch.nahrung.erdbau#6 gtx: Station seit der Messung geändert · karte2.mensch.nahrung.erdbau#7 radeon: ungemessen (R10) · karte2.mensch.nahrung.erdbau#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.nahrung.erdbau#2",
@@ -21667,7 +21667,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, package.json +16)",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, koerper-core.js, package.json +17)",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -22495,7 +22495,7 @@
   },
   "karte2.mensch.netz.gestalt": {
    "punkte": 0,
-   "beleg": "Maschine: 0 — offen: karte2.mensch.netz.gestalt#1 radeon: ungemessen (R10) · karte2.mensch.netz.gestalt#1 gtx: Station seit der Messung geändert · karte2.mensch.netz.gestalt#2 radeon: ungemessen (R10) · karte2.mensch.netz.gestalt#2 gtx: Station seit der Messung geändert · karte2.mensch.netz.gestalt#3 radeon: ungemessen (R10) · karte2.mensch.netz.gestalt#3 gtx: Station seit der Messung geändert · karte2.mensch.netz.gestalt#4 radeon: ungemessen (R10) · karte2.mensch.netz.gestalt#4 gtx: Station seit der Messung geändert · karte2.mensch.netz.gestalt#5 radeon: ungemessen (R10) · karte2.mensch.netz.gestalt#5 gtx: Station seit der Messung geändert · karte2.mensch.netz.gestalt#6 radeon: ungemessen (R10) · karte2.mensch.netz.gestalt#6 gtx: Station seit der Messung geändert · karte2.mensch.netz.gestalt#7 radeon: ungemessen (R10) · karte2.mensch.netz.gestalt#7 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: 0 — offen: karte2.mensch.netz.gestalt#1 radeon: ungemessen (R10) · karte2.mensch.netz.gestalt#1 gtx: Konsum seit der Messung geändert (R6: fachwerk-core.js, stamm/siedlung-bauten.js, stamm/siedlung-wege.js) · karte2.mensch.netz.gestalt#2 radeon: ungemessen (R10) · karte2.mensch.netz.gestalt#2 gtx: Station seit der Messung geändert · karte2.mensch.netz.gestalt#3 radeon: ungemessen (R10) · karte2.mensch.netz.gestalt#3 gtx: Station seit der Messung geändert · karte2.mensch.netz.gestalt#4 radeon: ungemessen (R10) · karte2.mensch.netz.gestalt#4 gtx: Station seit der Messung geändert · karte2.mensch.netz.gestalt#5 radeon: ungemessen (R10) · karte2.mensch.netz.gestalt#5 gtx: Station seit der Messung geändert · karte2.mensch.netz.gestalt#6 radeon: ungemessen (R10) · karte2.mensch.netz.gestalt#6 gtx: Station seit der Messung geändert · karte2.mensch.netz.gestalt#7 radeon: ungemessen (R10) · karte2.mensch.netz.gestalt#7 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.mensch.netz.gestalt#1",
@@ -22513,8 +22513,9 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Station seit der Messung geändert",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, stamm/siedlung-bauten.js, stamm/siedlung-wege.js)",
      "ungemessen": true,
+     "r6": "konsum",
      "beide": true
     },
     {
@@ -30358,7 +30359,7 @@
      "gruen": true,
      "zahl": "Läufe 293 von 293 in See oder Meer (see 291, meer 2), Senken nass 10/10 · Orte 20 (Soll 20): Wasser im Bild und nass 20/20 · [linse-gpu] amd/rdna-3",
      "sha": "639c9ddc4c96045a63d6bc43c6ae9a0856d61e7d",
-     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js, package.json, scripts/lib/kamera-nah.cjs +22)",
+     "grund": "Konsum seit der Messung geändert (R6: gelaende-core.js, package.json, scripts/lib/kamera-nah.cjs +23)",
      "gehalten": true,
      "r6": "konsum",
      "beide": true
@@ -34988,7 +34989,7 @@
   },
   "karte2.same.massstab.physik": {
    "punkte": 0,
-   "beleg": "Maschine: gehalten: Fall aus 10 m 1.433 s gegen √(2h/g) 1.428 s (+0.4 %, Soll ±5 %), 86 Sim-Schritte zu 16.7 ms, Schwere des Spiels 9.81 m/s² (Welt-Gesetz 9.81) · Bremsweg 17.01 m gegen v²/(2μg) 17.51 m (-2.9 %, Soll ±10 %), μ 0.5612 (Reibkreis 1 × Boden 0.7), 50 → 1.1 km/h, Δh 0 m, 141 Schritte, rollDecel 1 m/s² · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: Fall aus 10 m 1.433 s gegen √(2h/g) 1.428 s (+0.4 %, Soll ±5 %), 86 Sim-Schritte zu 16.7 ms, Schwere des Spiels 9.81 m/s² (Welt-Gesetz 9.81) · Bremsweg 15.94 m gegen v²/(2μg) 16.38 m (-2.7 %, Soll ±10 %), μ 0.6 (Reibkreis 1 × Boden 0.6), 50 → 1.1 km/h, Δh 0 m, 136 Schritte, rollDecel 1 m/s² · [linse-gpu] nvidia/pascal an 7de938ab gtx — offen: karte2.same.massstab.physik#2 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#2 gtx: Konsum seit der Messung geändert (R6: package.json, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +10) · karte2.same.massstab.physik#3 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#3 gtx: Station seit der Messung geändert · karte2.same.massstab.physik#4 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#4 gtx: Station seit der Messung geändert · karte2.same.massstab.physik#5 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#5 gtx: Station seit der Messung geändert · karte2.same.massstab.physik#6 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#6 gtx: Station seit der Messung geändert",
+   "beleg": "Maschine: gehalten: Fall aus 10 m 1.433 s gegen √(2h/g) 1.428 s (+0.4 %, Soll ±5 %), 86 Sim-Schritte zu 16.7 ms, Schwere des Spiels 9.81 m/s² (Welt-Gesetz 9.81) · Bremsweg 17.01 m gegen v²/(2μg) 17.51 m (-2.9 %, Soll ±10 %), μ 0.5612 (Reibkreis 1 × Boden 0.7), 50 → 1.1 km/h, Δh 0 m, 141 Schritte, rollDecel 1 m/s² · [linse-gpu] amd/rdna-3 an 389a6496 radeon · gehalten: Fall aus 10 m 1.433 s gegen √(2h/g) 1.428 s (+0.4 %, Soll ±5 %), 86 Sim-Schritte zu 16.7 ms, Schwere des Spiels 9.81 m/s² (Welt-Gesetz 9.81) · Bremsweg 15.94 m gegen v²/(2μg) 16.38 m (-2.7 %, Soll ±10 %), μ 0.6 (Reibkreis 1 × Boden 0.6), 50 → 1.1 km/h, Δh 0 m, 136 Schritte, rollDecel 1 m/s² · [linse-gpu] nvidia/pascal an 7de938ab gtx — offen: karte2.same.massstab.physik#2 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#2 gtx: Konsum seit der Messung geändert (R6: package.json, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +11) · karte2.same.massstab.physik#3 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#3 gtx: Station seit der Messung geändert · karte2.same.massstab.physik#4 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#4 gtx: Station seit der Messung geändert · karte2.same.massstab.physik#5 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#5 gtx: Station seit der Messung geändert · karte2.same.massstab.physik#6 radeon: Station seit der Messung geändert · karte2.same.massstab.physik#6 gtx: Station seit der Messung geändert",
    "stationen": [
     {
      "id": "karte2.same.massstab.physik#1",
@@ -35027,7 +35028,7 @@
      "gruen": false,
      "zahl": null,
      "sha": null,
-     "grund": "Konsum seit der Messung geändert (R6: package.json, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +10)",
+     "grund": "Konsum seit der Messung geändert (R6: package.json, scripts/lib/abnahme-urteil.cjs, scripts/lib/ausgabe-aufnahme.cjs +11)",
      "ungemessen": true,
      "r6": "konsum"
     },
@@ -36643,7 +36644,7 @@
      "gruen": true,
      "zahl": "Spielgang 4.93 min in 1 Seite(n), davon die Station 0 s in 0 Fenster(n) auf der Bahn (die Sitzung trug 281 s, Ziel 70 s, Deckel 93 s) · nach dem Collector 237.2 → 397.9 MB: 32.6 MB/min (Soll ≤ 50) · Heap-Kurve 72 Punkte über 4.71 min, 257.1 → 457.8 MB (max 603.6), roh 45.86 MB/min (der Takt des Collectors, kein Urteil) · [linse-gpu] nvidia/pascal",
      "sha": "6fe56b146bb9c8fc1e729e0a17d9d8a3808b393c",
-     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +83) — zuletzt an ff161c95: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms s",
+     "grund": "Konsum seit der Messung geändert (R6: fachwerk-core.js, foundry-bruecke.js, foundry-core.js +84) — zuletzt an ff161c95: die Dauer misst nie über ein Neuladen: die Seite lud vor dem Grund neu (profiband.K4#1: Last: Referenz f 1,71 (Faden 1,409 · alle Kerne 1,71; vor 86,9/212,1 ms, nach 123/360,5 ms, Ruhe 87,3/210,8 ms s",
      "gehalten": true,
      "r6": "konsum",
      "beide": true
@@ -37465,7 +37466,7 @@
  "rueckfall": [],
  "r6": {
   "haelften": 3787,
-  "konsum": 269,
+  "konsum": 270,
   "naehe": [
    "affekt.K1#1 headless",
    "affekt.K3#1 headless",
@@ -37580,11 +37581,11 @@
    "ultiversum.K5#2 headless",
    "pflicht.C#1 headless"
   ],
-  "ohne": 3406
+  "ohne": 3405
  },
- "kopfVoll": "33288eea05501b5bcacb68f0e15ddce34db3445e",
- "zeit": "2026-12-04T10:25:01.617Z",
- "vorher": "ce9be0a4",
+ "kopfVoll": "58318b928a6abc1c2a53e1e9c42a8a3b19ff6855",
+ "zeit": "2026-12-04T10:37:18.177Z",
+ "vorher": "33288eea",
  "bilanz": {
   "gewinn": [],
   "fall": [],

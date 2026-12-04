@@ -5567,10 +5567,10 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 70,
+    "heute": 71,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 11.8,
+    "anteilHeute": 12.1,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -8295,7 +8295,7 @@
        "richter": "3 Welten × 32 Saaten: Kennzahlen aus dem Gesetz der Welt ± 20 %"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "STRASSENGRAPH-GESETZ (fachwerk-core.js:3810), 4 Klassen; Gefälle nur headless (siedlung.K3), Befahrbarkeit nie gefahren",
@@ -20101,7 +20101,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 188,
+  "heute": 189,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
@@ -20116,7 +20116,7 @@
   },
   "gliederLeitern": 9,
   "beide": 80,
-  "nachwache": 108
+  "nachwache": 109
  },
  "zusammengelegt": [
   {
