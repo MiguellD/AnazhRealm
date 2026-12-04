@@ -197,7 +197,8 @@ class AnazhRealm_siedlung_verkehr {
         // 10,5–11 m — hier bis an die Mitte Transporter 6,83 m, SUV 5,90 m. Leser: der Bogen zwischen Platz und Kreis
         // (`_verkehrPlatzBogen`): je Wagen seiner (`_verkehrZugPunkte`), im Boden und im Raster der weiteste; und das
         // Ausscheren der Bahn im Raster (unten, je Gattung im Wendekreis des Gesetzes)
-        VK.wendeR = AnazhRealm._verkehrWendeR();
+        const gattungen = AnazhRealm._verkehrGattungen();
+        VK.wendeR = AnazhRealm._verkehrWendeR(gattungen);
         VK.wendeRMax = Math.max(...VK.wendeR.values());
         // DIE ROUTE IM KREIS IHRER LINIE (mensch.netz.verkehr S1): die Linie des Fahrers mittelt die Route je Meter über ±kurveM
         // (`_fahrerLinie`) — ein Kreis vom Radius ρ rückt dabei auf ρ · Σ cos(k/ρ) / (2·kurveM + 1) zusammen (kurveM 4, ρ 7 m:
@@ -496,14 +497,18 @@ class AnazhRealm_siedlung_verkehr {
         this._verkehrLieferung(S);
         return VK;
     }
+    // DIE GATTUNGEN, DIE DIE STRASSE FÄHRT (`FLOTTE`; koordinator, 4.12.): das Boot und der Leiterwagen stehen am Ufer und im Hof, nie
+    // im Ring. EINE Liste [Gattung, Fahr-Export] — der Bauer (Wendekreis, längste Hülle, Ausscheren im Raster) und `_verkehrWendeR`
+    // lesen sie HIER; mein Schnitt 396635bb hatte sie dem Bauer genommen („gattungen is not defined“, stamm:lint am Zug z1029)
+    static _verkehrGattungen() {
+        const vc = globalThis.__vehicleCore;
+        return vc.GATTUNGEN.filter((g) => vc.FLOTTE[g] > 0).map((g) => [g, vc.exportDrive(Object.assign({}, vc.PRESETS[g].s, vc.PRESETS[g].fx), g)]); // prettier-ignore
+    }
     // DER WENDEKREIS JE GATTUNG ALS GESETZ (koordinator, 4.12.): Funktion des Fahrzeug-Kerns und des Fahr-Stils allein, nie der
     // Siedlung — der Bauer (`_verkehrAnlegen`) und jede Bühne, die einen Verkehr ohne Plan stellt (scripts/diag-takt.cjs T11), lesen
     // ihn HIER. Bis hier rechnete ihn nur der Bauer; die Bühne trug einen Verkehr von Hand ohne `wendeR`, und seit die Folge ihn
     // liest (`_verkehrFolge`, 719490cd) stürzte die Takt-Wand am main ab („reading 'get'“, Nachwache 099e3d4c)
-    static _verkehrWendeR() {
-        const vc = globalThis.__vehicleCore;
-        // die Gattungen, die die Straße fährt (`FLOTTE`): das Boot und der Leiterwagen stehen am Ufer und im Hof, nie im Ring
-        const gattungen = vc.GATTUNGEN.filter((g) => vc.FLOTTE[g] > 0).map((g) => [g, vc.exportDrive(Object.assign({}, vc.PRESETS[g].s, vc.PRESETS[g].fx), g)]); // prettier-ignore
+    static _verkehrWendeR(gattungen = AnazhRealm._verkehrGattungen()) {
         const ST = AnazhRealm.VERKEHR.stil;
         return new Map(
             gattungen.map(([g, d]) => {
