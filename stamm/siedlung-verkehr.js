@@ -24,22 +24,6 @@ class AnazhRealm_siedlung_verkehr {
     // ihres Plans v2 (`plan.verkehr`, fachwerk `verkehrsBoden` — ein Ende ohne Wende trägt keinen Wagen, und was nur noch zu
     // ihm führt, auch nicht), je Fahrer des Gesetzes der Bewohner des Hauses (Person 0) und ein Platz an der Wende nahe seiner
     // Tür (die nächste mit freiem Platz). Wer keinen findet, fährt nicht (gezählt: `ohnePlatz`).
-    // DER WENDEKREIS JE GATTUNG ALS GESETZ (koordinator, 4.12.): Funktion des Fahrzeug-Kerns und des Fahr-Stils allein, nie der
-    // Siedlung — der Bauer (`_verkehrAnlegen`) und jede Bühne, die einen Verkehr ohne Plan stellt (scripts/diag-takt.cjs T11), lesen
-    // ihn HIER. Bis hier rechnete ihn nur der Bauer; die Bühne trug einen Verkehr von Hand ohne `wendeR`, und seit die Folge ihn
-    // liest (`_verkehrFolge`, 719490cd) stürzte die Takt-Wand am main ab („reading 'get'“, Nachwache 099e3d4c)
-    static _verkehrWendeR() {
-        const vc = globalThis.__vehicleCore;
-        // die Gattungen, die die Straße fährt (`FLOTTE`): das Boot und der Leiterwagen stehen am Ufer und im Hof, nie im Ring
-        const gattungen = vc.GATTUNGEN.filter((g) => vc.FLOTTE[g] > 0).map((g) => [g, vc.exportDrive(Object.assign({}, vc.PRESETS[g].s, vc.PRESETS[g].fx), g)]); // prettier-ignore
-        const ST = AnazhRealm.VERKEHR.stil;
-        return new Map(
-            gattungen.map(([g, d]) => {
-                const delta = (ST.lenk * d.lenkung.maxSteer) / (1 + ST.kriechMs * d.lenkung.sfK);
-                return [g, Math.hypot((d.zweispur.b + d.zweispur.c) / Math.tan(delta), d.zweispur.c)];
-            })
-        );
-    }
     _verkehrAnlegen(S) {
         const FC = globalThis.__fachwerkCore;
         if (!FC || typeof FC.verkehrsNetz !== "function" || typeof FC.verkehrVon !== "function")
@@ -511,6 +495,22 @@ class AnazhRealm_siedlung_verkehr {
         if (VK.wagen.length) this._verkehrBoden(S, VK.wagen[0].entry);
         this._verkehrLieferung(S);
         return VK;
+    }
+    // DER WENDEKREIS JE GATTUNG ALS GESETZ (koordinator, 4.12.): Funktion des Fahrzeug-Kerns und des Fahr-Stils allein, nie der
+    // Siedlung — der Bauer (`_verkehrAnlegen`) und jede Bühne, die einen Verkehr ohne Plan stellt (scripts/diag-takt.cjs T11), lesen
+    // ihn HIER. Bis hier rechnete ihn nur der Bauer; die Bühne trug einen Verkehr von Hand ohne `wendeR`, und seit die Folge ihn
+    // liest (`_verkehrFolge`, 719490cd) stürzte die Takt-Wand am main ab („reading 'get'“, Nachwache 099e3d4c)
+    static _verkehrWendeR() {
+        const vc = globalThis.__vehicleCore;
+        // die Gattungen, die die Straße fährt (`FLOTTE`): das Boot und der Leiterwagen stehen am Ufer und im Hof, nie im Ring
+        const gattungen = vc.GATTUNGEN.filter((g) => vc.FLOTTE[g] > 0).map((g) => [g, vc.exportDrive(Object.assign({}, vc.PRESETS[g].s, vc.PRESETS[g].fx), g)]); // prettier-ignore
+        const ST = AnazhRealm.VERKEHR.stil;
+        return new Map(
+            gattungen.map(([g, d]) => {
+                const delta = (ST.lenk * d.lenkung.maxSteer) / (1 + ST.kriechMs * d.lenkung.sfK);
+                return [g, Math.hypot((d.zweispur.b + d.zweispur.c) / Math.tan(delta), d.zweispur.c)];
+            })
+        );
     }
 
     // DIE LIEFERUNG (Meisterkarte 2 mensch.wirtschaft.handel S1; das Gesetz: koerper BESTAND_GESETZ, `bestandAnkunft` ·
