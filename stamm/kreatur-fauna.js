@@ -865,7 +865,7 @@ class AnazhRealm_kreatur_fauna {
         if (liste.length) P.mesh.instanceMatrix.needsUpdate = true;
     }
     // DIE ARTEN IM BILD (Karte 2 leben.tiere.arten S1, Wort der Station: „≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px) · Spielgang
-    // 1 h an 3 Biomen“): je `taktMs` der Wanduhr EIN Blick durch die Kamera des Bilds — je Art, ob einer ihrer Leiber im Bild
+    // 1 h an 3 Biomen“): je `taktMs` der Welt-Uhr EIN Blick durch die Kamera des Bilds — je Art, ob einer ihrer Leiber im Bild
     // mindestens `minPx` Bildpunkte² deckt (die Box des Leibs am Maß 1920 × 1080, wie der Leser der Station sie misst: die
     // Tiere über ihren Leib, die Luft und das Wasser je Glied ihres Pools), und das Biom am lebenden Auge (`_daseinAuge`,
     // `_bodenKlasseAt`). Ein Tier ohne GANZEN Leib (`_leibGanz` false, das Bündel spielt nicht ab) und ein geparkter Leib
@@ -876,11 +876,13 @@ class AnazhRealm_kreatur_fauna {
     _artenImBild() {
         const st = this.state;
         const A = AnazhRealm.ARTEN_IM_BILD;
-        const jetzt = performance.now();
         const auge = this._daseinAuge();
-        if (!st._weltbildDa || !st.camera || !auge || jetzt < (this._artenNaechst || 0)) return;
-        this._artenNaechst = jetzt + A.taktMs;
+        // der Takt des Blicks geht an der Welt-Uhr (nie an der Uhr des Geräts: steht die Welt, steht der Blick; springt die Uhr
+        // zurück — ein Stand lädt —, blickt er sofort)
         const t = st.spielZeit;
+        const [bis, taktS] = [this._artenNaechst, A.taktMs / 1000];
+        if (!st._weltbildDa || !st.camera || !auge || (bis !== undefined && t < bis && t >= bis - taktS)) return;
+        this._artenNaechst = t + taktS;
         // die Spielstunde der Station: ein Vierundzwanzigstel des Tags der Welt-Uhr in seiner festen Länge (der Leser misst sie so) —
         // nie die Stunde der Bewohner, die mit dem Regler der Tageszeit steht
         const stunde = (AnazhRealm.DAY_LENGTH_DEFAULT_MINUTES * 60) / 24;
