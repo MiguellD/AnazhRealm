@@ -249,6 +249,9 @@ const ABRUF_MUSTER = opt("--abruf-muster", "");
 // ── Client ──────────────────────────────────────────────────────────────────────────────────────
 const rufe = (weg, nutzlast) => werkbankRuf(PORT, weg, nutzlast);
 const evalRuf = (code) => rufe("/eval", { code });
+// EIN eval, das die Welt nur LIEST, aber die Tür halten muss (der Stand der Folge hält den Loop an und misst 45 Takte — kein Macher
+// darf dazwischen): ein Akt der Art „liest“ (Koordinator 4.12.: er bricht das Fenster des Preises nicht)
+const liestRuf = (code) => rufe("/eval", { code, art: "liest" });
 // DER RUF NEBEN DEM HALTENDEN AKT (die Tür, koordinator 4.12. „keine warteschlangen“): was die Welt nur LIEST oder nur ihre Stimme
 // setzt (Bruch-Buch, Streifen) — die Karte, die Stimme vor und nach dem Tausch, der Nerv, das Tafel-Lesen der Folge — geht über
 // `/lesen` an der Reihe vorbei; nur tausch · probe · umstellen · reload · bild · eval halten die Tür. Eine Werkbank vor ihrem
@@ -4538,7 +4541,7 @@ function folgeGeaendert(basis, ziel) {
 // Mittel der 45 Takte — die Kaskaden des Schattens wechseln je Bild, der Median spränge zwischen ihnen); `lebt` lässt den
 // Spiel-Loop danach laufen (die Welt lebt zwischen den Takten der Folge)
 const folgeStand = async (lebt) => {
-    const antwort = await evalRuf(
+    const antwort = await liestRuf(
             `__loop(); window.__werkWurf = null; await __weltStehtNach(__werkTakt); const t = []; const q = r.state.renderer.info.render; let dc = 0, dr = 0;
 for (let i = 0; i < 45; i++) { const a = performance.now(); await __werkTakt(); t.push(performance.now() - a); dc += q.drawCalls; dr += q.triangles; }
 t.sort((x, y) => x - y);
@@ -5063,11 +5066,11 @@ async function folgeBefehl() {
         // dem schlechtesten Wert und seinem Ort, eine Welt-Zeile urteilt an EINEM Ort
         {
             const q = gitText("show", "HEAD:stamm/dienst.js");
-            const a = q.indexOf("    _sprosse(leiter, n, masse, wo, bau, raum) {");
-            const e = a < 0 ? -1 : q.indexOf("\n    }\n", a);
-            if (a < 0 || e < 0) f.push("_sprosse: die Methode mit Geltungsraum fehlt in stamm/dienst.js am Kopf");
+            // die Methode am NAMEN (gate:apparat Klinge 3: `stammLib.methodeAm`), nie an ihrer Parameter-Liste
+            const m = stammLib.kopf(q, "_sprosse") < 0 ? null : stammLib.methodeAm(q, "_sprosse");
+            if (!m || !/\braum\b/.test(m.args)) f.push("_sprosse: die Methode mit Geltungsraum fehlt in stamm/dienst.js am Kopf");
             else {
-                const sp = new Function("AnazhRealm", "return function " + q.slice(a + 4, e + 6))({ SPROSSE_RICHTER: {} }); // prettier-ignore
+                const sp = new Function("AnazhRealm", "return function _sprosse(" + m.args + ") {" + m.rumpf + "}")({ SPROSSE_RICHTER: {} }); // prettier-ignore
                 const W = { state: { spielZeit: 0 }, meld: [], _bruchMelden(z) { this.meld.push(z); } }; // prettier-ignore
                 const M = (v) => [{ wort: "ks", wert: v, richtung: "≤", soll: 0.25 }];
                 const S = () => W._sprossenStand.get("t.flur S2");
@@ -5093,11 +5096,15 @@ async function folgeBefehl() {
         // ein junger Ring (Neu-Laden) bricht es
         {
             const q = gitText("show", "HEAD:stamm/dirigent-regler.js");
-            const a = q.indexOf("    _preisFenster(sek = AnazhRealm.BILD_RING_S) {");
-            const e = a < 0 ? -1 : q.indexOf("\n    }\n", a);
-            if (a < 0 || e < 0) f.push("_preisFenster fehlt in stamm/dirigent-regler.js am Kopf");
+            // die Methoden am NAMEN (gate:apparat Klinge 3: `stammLib.methodeAm`), nie an ihrer Parameter-Liste
+            const amNamen = (name, AR, vor = "") => {
+                if (stammLib.kopf(q, name) < 0) return null;
+                const m = stammLib.methodeAm(q, name);
+                return new Function("AnazhRealm", vor + "return function " + name + "(" + m.args + ") {" + m.rumpf + "}")(AR);
+            };
+            const pf = amNamen("_preisFenster", { BILD_RING_S: 60, BILD_RING_HZ: 144 });
+            if (!pf) f.push("_preisFenster fehlt in stamm/dirigent-regler.js am Kopf");
             else {
-                const pf = new Function("AnazhRealm", "return function " + q.slice(a + 4, e + 6))({ BILD_RING_S: 60, BILD_RING_HZ: 144 });
                 const ring = (alter, akt) => {
                     const L = 8640, R = { ms: new Float32Array(L), t: new Float64Array(L), akt: new Int32Array(L), i: 0, n: 0, start: performance.now() - alter * 1000, akte: new Map([[7, { name: "holz · tausch stamm/x.js", art: "aendert" }], [9, { name: "folge · lesen", art: "aendert" }], [11, { name: "folge · eval", art: "liest" }]]) }; // prettier-ignore
                     for (let k = 0; k < 1800; k++) {
@@ -5119,20 +5126,16 @@ async function folgeBefehl() {
                 if (z !== "true | 29 | 120 | false | Akt 7 holz · tausch stamm/x.js | true | false | true | true") f.push("_preisFenster: " + z);
                 // DER RING TRÄGT GEZEICHNETE BILDER (Koordinator 4.12.): 30 Bilder/s des Browsers, 100 und 200 Takte/s (Warten der Werkbank
                 // treibt Takte ohne Bild) ⇒ je Bild EIN Platz, die Takt-Zeit gesammelt; die Deckung 60 s, das p95 die Zeit je Bild (≈ 33 ms)
-                const ta = q.indexOf("    _bildRingTick(fr, frameMs, jetzt, bildNr) {");
-                const te = ta < 0 ? -1 : q.indexOf("\n    }\n", ta);
-                if (ta < 0 || te < 0) f.push("_bildRingTick fehlt in stamm/dirigent-regler.js am Kopf");
+                const AR = { BILD_RING_S: 60, BILD_RING_HZ: 144 };
+                const tick = amNamen("_bildRingTick", AR);
+                if (!tick) f.push("_bildRingTick fehlt in stamm/dirigent-regler.js am Kopf");
                 else {
-                    const AR = { BILD_RING_S: 60, BILD_RING_HZ: 144 };
-                    const tick = new Function("AnazhRealm", "return function " + q.slice(ta + 4, te + 6))(AR);
-                    const pf2 = new Function("AnazhRealm", "const performance = { now: () => globalThis.__ringUhr }; return function " + q.slice(a + 4, e + 6))(AR); // prettier-ignore
+                    const pf2 = amNamen("_preisFenster", AR);
                     for (const hz of [100, 200]) {
                         const fr = {}, dt = 1000 / hz;
                         let jetzt = 1e6, geschrieben = 0;
                         for (let k = 0; k < hz * 120; k++) (jetzt += dt), (geschrieben += tick(fr, dt, jetzt, Math.floor(jetzt / (1000 / 30))) ? 1 : 0); // prettier-ignore
-                        globalThis.__ringUhr = jetzt;
                         const P = pf2.call({ state: { flightRecorder: fr } });
-                        globalThis.__ringUhr = undefined;
                         const zz = [Math.round(geschrieben / 120), P.sauber, P.bilder >= 1795 && P.bilder <= 1805, P.bild_p95_ms >= 33 && P.bild_p95_ms <= 40].join(" | ");
                         if (zz !== "30 | true | true | true") f.push("_bildRingTick bei 30 Bildern/s und " + hz + " Takten/s: " + zz + " (" + JSON.stringify(P).slice(0, 160) + ")");
                     }

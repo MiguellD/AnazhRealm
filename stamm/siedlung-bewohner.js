@@ -3437,16 +3437,16 @@ class AnazhRealm_siedlung_bewohner {
             if (F.geste !== "verbeugen" && k.rotation.x !== nk) [k.rotation.x, neu] = [nk, true];
             if (F.geste === "verbeugen" && gepost && nk && r.spine)
                 [r.spine.rotation.x, neu] = [r.spine.rotation.x + nk, true];
-            if (this.state.spielZeit - b.gruss.t0 >= F.dauerS) b.gruss = null; // (am Ende steht die Neigung auf 0)
+            // (die Spur des Gezeigten: die Winkel, wie das Skelett sie nach allem trägt — die Probe der Trennbarkeit liest nur sie)
+            b.gruss.spur.push([k.rotation.x, r.spine ? r.spine.rotation.x : 0]);
+            if (this.state.spielZeit - b.gruss.t0 >= F.dauerS) this._bewohnerGrussEnde(b); // (am Ende steht die Neigung auf 0)
         }
         return neu;
     }
     // DER GRUSS (koerper GRUSS_GESETZ, Meisterkarte 2 mensch.kultur.verstaendigung S1 „≥ 90 % antworten; Gruß-Form trennbar
     // ≥ 80 %“): wem der Spieler eben begegnet (`_bewohnerKopf`, einmal je Begegnung), der antwortet, wenn sein Akt es trägt
     // (`grussAntwort`), in der Form der Region seiner Siedlung (`plan.region`, `grussForm`) — sein Kopf oder Rumpf neigt sich
-    // nach `grussNeigung`, die Stimme grüßt am Ohr (klang `STIMME.grussM`). Die Siedlung zählt Begegnungen und Antworten
-    // (`S.gruss`); je zehn Begegnungen nennt sie die Zeile der Sprosse — die Trennbarkeit der Formen ist die des Gesetzes über
-    // alle Regionen (`grussTrennbar`, 50 Menschen je Region).
+    // nach `grussNeigung`; die Winkel, die das Skelett je Bild trägt, sammelt die Spur des Grußes (die erste Zeile vor der Geste).
     _bewohnerGruss(b) {
         const KC = window.__koerperCore;
         if (!KC || typeof KC.grussForm !== "function") return AnazhRealm._kernPflichtBruch("koerper:grussForm");
@@ -3455,11 +3455,29 @@ class AnazhRealm_siedlung_bewohner {
         G.begegnet++;
         if (KC.grussAntwort(b.same, b.akt)) {
             G.antwort++;
-            b.gruss = { F: KC.grussForm(S.plan.region, b.same), t0: this.state.spielZeit };
+            const r = b.leib && b.leib.userData.rig;
+            const spur = [[r && r.head ? r.head.rotation.x : 0, r && r.spine ? r.spine.rotation.x : 0]];
+            b.gruss = { F: KC.grussForm(S.plan.region, b.same), t0: this.state.spielZeit, spur };
         }
         if (G.begegnet % 10) return;
-        const T = this._grussTrennbar ?? (this._grussTrennbar = KC.grussTrennbar(50));
-        this._sprosse("mensch.kultur.verstaendigung", 1, [{ wort: "antworten_pct", wert: (100 * G.antwort) / G.begegnet, richtung: "≥", soll: 90, einheit: "%" }, { wort: "gruss_form_trennbar_pct", wert: 100 * T, richtung: "≥", soll: 80, einheit: "%" }], String(S.plan.seed >>> 0), { begegnet: G.begegnet, antwort: G.antwort, region: S.plan.region || null }); // prettier-ignore
+        if (typeof KC.grussTrenner !== "function") return AnazhRealm._kernPflichtBruch("koerper:grussTrenner");
+        const P = this._grussProben || [];
+        const T = KC.grussTrenner(P);
+        const regionen = new Set(P.map((p) => p.region)).size;
+        this._sprosse("mensch.kultur.verstaendigung", 1, [{ wort: "antworten_pct", wert: (100 * G.antwort) / G.begegnet, richtung: "≥", soll: 90, einheit: "%" }, { wort: "gruss_form_trennbar_pct", wert: T == null ? null : 100 * T, richtung: "≥", soll: 80, einheit: "%" }], String(S.plan.seed >>> 0), { begegnet: G.begegnet, antwort: G.antwort, gezeigt: P.length, regionen, region: S.plan.region || null, zuordnung: "angenommen" }); // prettier-ignore
+    }
+    // DAS ENDE DES GRUSSES: das Merkmal seiner Spur (koerper `grussMerkmal`) geht unter der Region seiner Siedlung in die Proben
+    // der Welt (die letzten `grussProben`) — der Trenner (`grussTrenner`, der nächste Schwerpunkt ohne den Gruß selbst) ordnet
+    // jeden gezeigten Gruß einer Region zu; die Zeile (`_bewohnerGruss`, je zehn Begegnungen) nennt seine Trefferquote über alle
+    // gezeigten Grüße (null, solange die Welt keine zwei Regionen grüßen sah). Die Zuordnung Region → Geste ist ANGENOMMEN.
+    _bewohnerGrussEnde(b) {
+        const KC = window.__koerperCore;
+        if (typeof KC.grussMerkmal !== "function") return AnazhRealm._kernPflichtBruch("koerper:grussMerkmal");
+        const [S, spur] = [b.sied, b.gruss.spur];
+        b.gruss = null;
+        const P = this._grussProben || (this._grussProben = []);
+        P.push({ region: S.plan.region || "mitteleuropa", v: KC.grussMerkmal(spur) });
+        if (P.length > AnazhRealm.BEWOHNER.grussProben) P.shift();
     }
 
     // DER REIZ (stand-lebt 2): der nächste bewegte Mensch bis `reizM` um b — Passant, Fahrer, der Spieler —, gehalten `reizS` (die
@@ -3852,6 +3870,7 @@ class AnazhRealm_siedlung_bewohner {
             [S.flurTage, S.flurListe] = [ft, S.liste];
             this._flurTag(S, ft, jt);
         }
+        this._flurSchnittMessen(S, stunde);
         const sek = this._bewohnerStundeSek();
         if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
@@ -3933,13 +3952,13 @@ class AnazhRealm_siedlung_bewohner {
     // an ihm arbeiten — die Feldarbeiter der Liste (beruf „feld“; die Gespanne: die Höfe des Plans, `flur.hoefe`) gehen DORTHIN,
     // nie an einen Acker eigener Rechnung: die ersten `personen` an den ersten Acker des Abschnitts, in Reihen quer über ihn
     // (koerper TAGES_GESETZ.flur), den Blick längs seiner langen Achse; ihr Werk trägt die Tat (`flur`), der Kern hält ihren Tag
-    // (`_tagesWendenOrt`). Ohne Tat steht jeder am Acker seiner Bindung (`feldWerk`). Am Erntetag nennt die Zeile die Fläche je
-    // Stunde: das Tagwerk der Köpfe (FLUR_GESETZ.arbeit.ernteHaTag) durch ihre Stunden der Arbeit am Acker (koerper `tagesPlan`)
-    // gegen das Tagwerk durch den Erntetag der Quelle (flur.stundenH); „Erntetag gegen Foto“ urteilt der Blind-Richter am Bild.
-    // → flurArbeit oder null (kein Acker).
+    // (`_tagesWendenOrt`). Ohne Tat steht jeder am Acker seiner Bindung (`feldWerk`). DER SCHNITT: am Erntetag trägt sein Werk die
+    // Bahn seiner Gasse (koerper `flurSchnittBahn`, `orte.werk.schnitt`) — sein Tag führt ihn Stand um Stand längs des Ackers;
+    // die Fläche je Stunde misst die Welt, wo er wirklich ging (`_flurSchnittMessen`). → flurArbeit oder null (kein Acker).
     _flurTag(S, tage, jahrTage) {
         const [FC, KC, PC] = [window.__fachwerkCore, window.__koerperCore, globalThis.__phytoCore];
         if (!FC || typeof FC.flurArbeit !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:flurArbeit");
+        if (typeof KC.flurSchnittBahn !== "function") return AnazhRealm._kernPflichtBruch("koerper:flurSchnittBahn");
         const [L, plan] = [S.liste, S.plan];
         if (!L || !plan || !plan.felder || !plan.felder.length) return null;
         // (die Leute des Tags: wer heute am Werk ist — wessen Tag frei ist (koerper `tagesFrei`), zählt nicht als Kopf der Flur)
@@ -3950,7 +3969,7 @@ class AnazhRealm_siedlung_bewohner {
         const st = PC.ACKER_GESETZ.frucht.stuetzen;
         const kal = { jahrTage, reifTag: st[st.length - 1][0], leute: leute.length, gespanne: (plan.flur && plan.flur.hoefe) || 0 }; // prettier-ignore
         const A = FC.flurArbeit(plan.felder, tage, kal);
-        const R = KC.TAGES_GESETZ.flur;
+        const [R, ha] = [KC.TAGES_GESETZ.flur, FC.FLUR_GESETZ.arbeit.ernteHaTag];
         let k = 0;
         for (const e of A.je) {
             const F = plan.felder[e.feld];
@@ -3965,24 +3984,61 @@ class AnazhRealm_siedlung_bewohner {
                 const [x, z] = [S.ox + F.cx + lx * c + lz * s, S.oz + F.cz - lx * s + lz * c];
                 const b = leute[k];
                 const w = b.orte.werk;
-                if (!(w && w.flur === A.tat && w.x === x && w.z === z)) b.orte.werk = { x, z, blick: Math.atan2(c, -s), feld: e.feld, flur: A.tat }; // prettier-ignore
+                if (w && w.flur === A.tat && w.feld === e.feld && w.h === h && w.p === e.personen) continue;
+                // (die Bahn des Schnitts: je Schritt ein Stand in der Welt, sein Blick längs der Gasse; der alte Tag gibt seine Pfade frei)
+                const welt = (P) => ({ x: S.ox + F.cx + P.lx * c + P.lz * s, z: S.oz + F.cz - P.lx * s + P.lz * c, blick: P.dir > 0 ? Math.atan2(c, -s) : Math.atan2(-c, s), schnitt: true }); // prettier-ignore
+                const B = A.tat === "ernte" ? KC.flurSchnittBahn(F, h, e.personen, ha, R.stundenH).map((P, i) => Object.assign(welt(P), { k: i })) : null; // prettier-ignore
+                if (w && w.schnitt && b.pfadM) [...w.schnitt, b.orte.tuer].forEach((q) => b.pfadM.delete(q));
+                // (sein Weg zum Acker in Stunden der Uhr — der Pfad, den die Kette misst, im Tempo seines Gangs; vor der Geburt im
+                // Mittel des Gehens, 1,34 m/s: Bohannon 1997, Erwachsene 1,27–1,46 m/s — der Kern lässt ihn so früh aufbrechen)
+                const P0 = B ? this._bewohnerPfadM(S, b, b.orte.tuer, B[1]) : null; // (sein erster Stand im Werk)
+                const wegH = P0 && Number.isFinite(P0.m) ? P0.m / ((b.gangTempo ?? b.tempo ?? 1.34) * this._bewohnerStundeSek()) : 0; // prettier-ignore
+                b.orte.werk = B ? { x: B[0].x, z: B[0].z, blick: B[0].blick, feld: e.feld, flur: A.tat, h, p: e.personen, schnitt: B, wegH } : { x, z, blick: Math.atan2(c, -s), feld: e.feld, flur: A.tat, h, p: e.personen, schnitt: null, wegH: 0 }; // prettier-ignore
             }
         }
         for (; k < leute.length; k++) leute[k].orte.werk = leute[k].feldWerk;
-        if (A.tat !== "ernte" || !A.personen) return A;
-        // die Stunden der Arbeit am Acker (je Viertelstunde das Ziel seiner Kette, der EINE Leser `tagesZiel`) und wer um 10 Uhr dort arbeitet
-        const [am, ha] = [leute.slice(0, A.personen), FC.FLUR_GESETZ.arbeit.ernteHaTag];
-        let [stunden, um10] = [0, 0];
-        for (const b of am) {
-            const [o, K] = [b.orte, KC.tagesKette(b.same, b.rolle, b.orte, 0, false, () => 0)]; // (die Kette ohne Weg: die Stunden am Acker)
-            for (let v = 0; v < 96; v++) {
-                const p = KC.tagesZiel(K, v / 4);
-                if (p.ort === o.werk && p.akt === "arbeit") [stunden, um10] = [stunden + 0.25, um10 + (v === 40)];
-            }
-        }
-        const [ist, soll] = [stunden > 0 ? (ha * am.length) / stunden : 0, ha / R.stundenH];
-        this._sprosse("mensch.nahrung.hand", 3, [{ wort: "erntetag_foto_pct", wert: null, richtung: "≤", soll: 65, einheit: "%" }, { wort: "flaeche_stunde_abw_pct", wert: (100 * Math.abs(ist - soll)) / soll, richtung: "≤", soll: 30, einheit: "%" }], String(plan.seed >>> 0), { tag: A.tag, fenster: A.fenster, personen: A.personen, aecker: A.je.length, um10, haStunde: ist, haStundeSoll: soll, stundenJeKopf: stunden / am.length, leute: leute.length }); // prettier-ignore
+        S.flurAm = A.tat === "ernte" ? leute.slice(0, A.personen) : null;
         return A;
+    }
+    // DIE FLÄCHE JE STUNDE IN DER WELT (Meisterkarte 2 mensch.nahrung.hand S3 „Erntetag gegen Foto ≤ 65 %; Fläche je Stunde ± 30 %“):
+    // je Takt der Weg, den jeder Schnitter des Tags (`S.flurAm`) in seinem Acker wirklich ging, mal der Breite seiner Schwade (koerper
+    // TAGES_GESETZ.flur.abstandM), durch seine Stunden am Werk (sein Tag nennt einen Stand der Bahn jenseits des ersten, zu dem er
+    // aufbricht — nicht das Mittag; wer dann nicht im Acker ist, zählt mit seinen Stunden, sein Weg nicht) — je
+    // Stunde der Welt die Zeile gegen das Tagwerk der Quelle (FLUR_GESETZ.arbeit.ernteHaTag: ½–⅔ acre je Schnitter und Tag mit
+    // der Sichel, Collins) durch den Erntetag (flur.stundenH). Wer steht, trödelt oder im Weg hängt, geht nicht: die Zahl reißt.
+    // „Erntetag gegen Foto“ urteilt der Blind-Richter am Bild.
+    _flurSchnittMessen(S, stunde) {
+        const L = S.flurAm;
+        if (!L || !L.length || !S.plan || !S.plan.felder) return;
+        const M = S.flurMass || (S.flurMass = { h: Math.floor(stunde), t: stunde, m: 0, kh: 0, letzt: new Map() });
+        const dh = stunde - M.t;
+        M.t = stunde;
+        if (!(dh >= 0 && dh < 0.25)) return void (([M.h, M.m, M.kh] = [Math.floor(stunde), 0, 0]), M.letzt.clear()); // (die Uhr sprang)
+        for (const b of L) {
+            const w = b.orte.werk;
+            const F = w && w.flur === "ernte" ? S.plan.felder[w.feld] : null;
+            const g = b.leib;
+            const am = F && g && b.akt !== "mittag" && b.ziel && b.ziel.schnitt === true && b.ziel.k >= 2;
+            const [c, sn] = F ? [Math.cos(F.phi || 0), Math.sin(F.phi || 0)] : [1, 0];
+            const [dx, dz] = am ? [g.position.x - S.ox - F.cx, g.position.z - S.oz - F.cz] : [0, 0];
+            const drin = am && !b.drinnen && Math.abs(dx * c - dz * sn) <= F.ex && Math.abs(dx * sn + dz * c) <= F.ez;
+            const l = M.letzt.get(b);
+            if (am) M.kh += dh;
+            if (!drin) {
+                M.letzt.delete(b);
+                continue;
+            }
+            if (l) M.m += Math.hypot(g.position.x - l.x, g.position.z - l.z);
+            M.letzt.set(b, { x: g.position.x, z: g.position.z });
+        }
+        if (Math.floor(stunde) === M.h) return;
+        const [kh, m] = [M.kh, M.m];
+        [M.h, M.m, M.kh] = [Math.floor(stunde), 0, 0];
+        if (kh < 0.5) return; // (keine halbe Schnitter-Stunde im Acker: keine Zeile)
+        const FC = window.__fachwerkCore;
+        const R = window.__koerperCore.TAGES_GESETZ.flur;
+        const [ist, soll] = [(m * R.abstandM) / 1e4 / kh, FC.FLUR_GESETZ.arbeit.ernteHaTag / R.stundenH];
+        this._sprosse("mensch.nahrung.hand", 3, [{ wort: "erntetag_foto_pct", wert: null, richtung: "≤", soll: 65, einheit: "%" }, { wort: "flaeche_stunde_abw_pct", wert: (100 * Math.abs(ist - soll)) / soll, richtung: "≤", soll: 30, einheit: "%" }], String(S.plan.seed >>> 0), { stunde: M.h - 1, schnitter: L.length, schnitterStunden: kh, wegM: m, schwadeM: R.abstandM, haStunde: ist, haStundeSoll: soll }); // prettier-ignore
     }
     // DIE JAGDEN DER WOCHE (mensch.nahrung.tier S2 „8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt“) aus den TREFFERN, nie aus dem
     // Plan: je geschlossenem Tag der Jagd (`_jagdTagZuletzt`, die EINE Buchung `_wildJagd` legt ihn ab) die Jagden, die den Bestand
@@ -4619,7 +4675,9 @@ class AnazhRealm_siedlung_bewohner {
         // mit 12 allein brach sie ab und stellte die Wache an den Punkt einer früheren Stunde (gate:kreatur-takt bewohner,
         // Wiederkehr: waechter #746991 99,5 m)
         const St = (window.__koerperCore.TAGES_GESETZ.rollen[b.rolle] || {}).streife;
-        const wenden = BW.ankunftWenden + (St ? Math.ceil((BW.ankunftH * (St.punkte + 1)) / St.jeH) : 0);
+        // (der Schnitter wendet je Schritt seiner Bahn, koerper TAGES_GESETZ.flur.schrittH)
+        const Sch = b.orte.werk && b.orte.werk.schnitt ? Math.ceil(BW.ankunftH / window.__koerperCore.TAGES_GESETZ.flur.schrittH) : 0; // prettier-ignore
+        const wenden = BW.ankunftWenden + Sch + (St ? Math.ceil((BW.ankunftH * (St.punkte + 1)) / St.jeH) : 0);
         for (let n = 0; n < wenden && h < stunde; n++) {
             const w = this._bewohnerWende(b, h, stunde);
             if (b.weg) this._bewohnerSchritt(b, ((w === null ? stunde : w) - h) * sek);
@@ -6996,6 +7054,8 @@ AnazhRealm.BEWOHNER = Object.freeze({
     planH: 0.002,
     ankunftH: 3,
     ankunftWenden: 12,
+    // die gezeigten Grüße der Welt, an denen der Trenner die Gruß-Form prüft (`_bewohnerGrussEnde`): die letzten so viele
+    grussProben: 300,
     wendeH: 0.02,
     ankunftJeTakt: 8,
     sprungH: 0.25,

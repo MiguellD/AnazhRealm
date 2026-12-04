@@ -5743,8 +5743,11 @@
         // Lincoln 1841) ist das eines Erntetags von `stundenH` Stunden: die Ernte ging von früh bis spät — 12–16 h (Minnesota
         // Historical Society, Weizenernte: 16 h), das Band nimmt den Rand 12 h, das Fenster 6–19 Uhr trägt 12 h Arbeit nach dem
         // Mittag am Acker. Die Schnitter gehen in einer Reihe quer über den Acker, `abstandM` Seite an Seite, die nächste Reihe
-        // `reiheM` dahinter (ANGENOMMEN: der Schwung der Sichel, die Garbe dazwischen), `randM` vom Rand des Ackers.
-        flur: Object.freeze({ werk: Object.freeze([6, 19]), stundenH: 12, abstandM: 2.5, reiheM: 3, randM: 1.5 }),
+        // `reiheM` dahinter (ANGENOMMEN: der Schwung der Sichel, die Garbe dazwischen), `randM` vom Rand des Ackers. DER SCHNITT
+        // (`flurSchnittBahn`): jeder schneidet seine Gasse längs des Ackers — die Schwade so breit wie `abstandM` (ANGENOMMEN wie
+        // er) — und rückt so schnell, dass sein Tagwerk in `stundenH` liegt (0,235 ha in 12 h auf 2,5 m: 78 m/h); je `schrittH`
+        // Stunden ein Stand, das Mittag ohne Schritt.
+        flur: Object.freeze({ werk: Object.freeze([6, 19]), stundenH: 12, abstandM: 2.5, reiheM: 3, randM: 1.5, schrittH: 0.1 }),
         // DIE TAFEL (tag-der-bewohner, Meisterkarte 2 mensch.nahrung.strom; Leser: `tafelForm` · `tafelnAmPlatz` · `tafelSubstanz`, der
         // Wirt `_ortTafeln` — die Welt stellt sie am Platz, die Liste setzt an ihr): das Mahl und der Abend am Platz haben ihren Ort,
         // den Tisch mit zwei Bänken, an dem man einander gegenüber sitzt. Je Seite `je` Plätze zu `platzM` (das Gedeck: 24 in Minimum,
@@ -6502,9 +6505,10 @@
     // des Kopfs, das Heben des Kopfs, die Verbeugung des Rumpfs), ihre Tiefe (rad), wie oft, in `dauerS`. Die Verbeugung trägt die
     // Stufen der Etikette Japans — eshaku 15°, keirei 30°, saikeirei 45° (unter Fremden eshaku/keirei); das Nicken und das Heben
     // des Kopfs sind die Geste der Begrüßung auf Distanz (Kendon & Ferber 1973, „head toss“, „head dip“; die Nah-Phase binnen
-    // ~3 m); die Zuordnung der Regionen ist ANGENOMMEN. Je Mensch streut die Tiefe ± `streu` (aus dem Samen). Wer antwortet: wer
-    // wach ist und keine Tat hält, die ihn bindet (`stumm`), außer dem Anteil `schweigt` — in der Stadt antworten 9 % der
-    // Fremden gar nicht (Feldstudie nach Goffman, SlideShare-Zusammenfassung, unbelegt), im Dorf ANGENOMMEN die Hälfte davon.
+    // ~3 m); die Zuordnung Region → Geste ist ANGENOMMEN (belegt ist nur die Tiefe der Verbeugung, nicht wer sie trägt). Je Mensch
+    // streut die Tiefe ± `streu` (aus dem Samen). Wer antwortet: wer wach ist und keine Tat hält, die ihn bindet (`stumm`) — der
+    // Anteil, der grundlos schweigt (bis verstaendigung 2: 4,5 %, eine Folie nach Goffman ohne Quelle), fiel: die Absage trägt nur
+    // die Tat, an der der Spieler ihn antrifft.
     var GRUSS_GESETZ = Object.freeze({
         regionen: Object.freeze({
             mitteleuropa: Object.freeze({ geste: "nicken", tiefeRad: 0.26, mal: 1 }),
@@ -6516,7 +6520,6 @@
         }),
         streu: 0.15,
         dauerS: 1.2,
-        schweigt: 0.045,
         stumm: Object.freeze(["schlaf", "hieb", "streife"]),
     });
     // die Form des Grußes des Menschen (same) aus der Region → { geste, tiefeRad, mal, dauerS }
@@ -6527,7 +6530,7 @@
     }
     // antwortet der Mensch (same) in seinem Akt dem, der ihm begegnet
     function grussAntwort(same, akt) {
-        return GRUSS_GESETZ.stumm.indexOf(akt) < 0 && _tagZahl(same, "schweigt") >= GRUSS_GESETZ.schweigt;
+        return GRUSS_GESETZ.stumm.indexOf(akt) < 0;
     }
     // die Neigung (rad, + vor) zur Zeit t (s) seit dem Beginn des Grußes F: je Mal ein Bogen sin² — 0 außerhalb der Dauer
     function grussNeigung(F, t) {
@@ -6535,40 +6538,66 @@
         var u = Math.sin((Math.PI * F.mal * t) / F.dauerS);
         return (F.geste === "heben" ? -1 : 1) * F.tiefeRad * u * u;
     }
-    // TRENNBAR (die Probe des Buchs: Gruß-Form trennbar): je Region n Menschen (Samen 1 … n), ihre Form als Merkmal (Geste je eine
-    // Achse, Tiefe, Mal) — der nächste Schwerpunkt ohne den Menschen selbst trifft seine Region in wie vielen Fällen (0–1)
-    function grussTrennbar(n) {
-        var G = GRUSS_GESETZ,
-            rg = Object.keys(G.regionen),
-            gesten = ["nicken", "heben", "verbeugen"],
-            X = [];
-        var merk = function (F) {
-            return gesten.map(function (g) { return g === F.geste ? 1 : 0; }).concat([F.tiefeRad / 0.5, F.mal / 2]); // prettier-ignore
-        };
-        rg.forEach(function (r, k) {
-            for (var i = 1; i <= n; i++) X.push({ k: k, v: merk(grussForm(r, (k * 7919 + i * 104729) >>> 0)) });
+    // DAS MERKMAL DES GEZEIGTEN GRUSSES (die Probe des Buchs: Gruß-Form trennbar — gelesen am Skelett, nie aus dem Gesetz): die
+    // Spur [[kopf, rumpf], …] der Winkel (rad, Kopf- und Rumpf-Knoten um die Querachse), wie der Wirt sie je Bild stellte, die
+    // erste Zeile vor der Geste → [Kopf (die größte Auslenkung mit Vorzeichen), Rumpf (die größte Vorneigung), Male (wie oft die
+    // stärkere Achse über die Hälfte ihrer größten Auslenkung steigt)] / [0,5 rad, 0,5 rad, 2]; null ohne Spur.
+    function grussMerkmal(spur) {
+        if (!spur || spur.length < 2) return null;
+        var k0 = spur[0][0],
+            r0 = spur[0][1],
+            kM = 0,
+            rM = 0;
+        for (var i = 1; i < spur.length; i++) {
+            var dk = spur[i][0] - k0,
+                dr = spur[i][1] - r0;
+            if (Math.abs(dk) > Math.abs(kM)) kM = dk;
+            if (dr > rM) rM = dr;
+        }
+        var kopf = Math.abs(kM) >= rM,
+            hoch = (kopf ? Math.abs(kM) : rM) / 2,
+            mal = 0,
+            ueber = false;
+        for (var j = 1; j < spur.length && hoch > 1e-4; j++) {
+            var a = kopf ? Math.abs(spur[j][0] - k0) : spur[j][1] - r0;
+            if (a > hoch && !ueber) mal++;
+            ueber = a > hoch;
+        }
+        return [kM / 0.5, rM / 0.5, mal / 2];
+    }
+    // DER TRENNER (Gruß-Form trennbar): je gezeigtem Gruß { region, v: grussMerkmal } — der nächste Schwerpunkt der Regionen ohne
+    // den Gruß selbst trifft seine Region in welchem Anteil (0–1); null, solange weniger als zwei Regionen mit je zwei Grüßen
+    // gesehen sind (ein Trenner ohne zweite Klasse trifft immer).
+    function grussTrenner(proben) {
+        var je = {};
+        (proben || []).forEach(function (p) {
+            if (p && p.v) (je[p.region] = je[p.region] || []).push(p.v);
         });
-        var treffer = 0;
-        X.forEach(function (x) {
-            var best = -1,
-                bd = Infinity;
-            rg.forEach(function (_, k) {
-                var c = null,
-                    m = 0;
-                X.forEach(function (y) {
-                    if (y.k !== k || y === x) return;
-                    c = c ? c.map(function (v, j) { return v + y.v[j]; }) : y.v.slice(); // prettier-ignore
-                    m++;
+        var rg = Object.keys(je).filter(function (r) { return je[r].length >= 2; }); // prettier-ignore
+        if (rg.length < 2) return null;
+        var sum = {};
+        rg.forEach(function (r) {
+            sum[r] = je[r].reduce(function (c, v) { return c.map(function (x, i) { return x + v[i]; }); }, [0, 0, 0]); // prettier-ignore
+        });
+        var treffer = 0,
+            n = 0;
+        rg.forEach(function (r) {
+            je[r].forEach(function (v) {
+                var best = null,
+                    bd = Infinity;
+                rg.forEach(function (q) {
+                    var m = je[q].length - (q === r ? 1 : 0);
+                    var d = sum[q].reduce(function (a, x, i) { return a + Math.pow((x - (q === r ? v[i] : 0)) / m - v[i], 2); }, 0); // prettier-ignore
+                    if (d < bd) {
+                        bd = d;
+                        best = q;
+                    }
                 });
-                var d = c ? c.reduce(function (a, v, j) { return a + Math.pow(v / m - x.v[j], 2); }, 0) : Infinity; // prettier-ignore
-                if (d < bd) {
-                    bd = d;
-                    best = k;
-                }
+                treffer += best === r ? 1 : 0;
+                n++;
             });
-            if (best === x.k) treffer++;
         });
-        return X.length ? treffer / X.length : 0;
+        return treffer / n;
     }
     // DIE BEUTE DES TAGS (TAGES_GESETZ.jagd.beute): ob der Mensch (same) am Tag `tag` der Welt mit seiner Tat (`jagd`) Beute
     // heimbringt — rein aus Same und Tag; null, wo die Tat keine Beute trägt (der Fischfang bis zum Bestand der Fische)
@@ -6855,11 +6884,14 @@
             T = Object.assign({}, T, { m0: t0, m1: t0 + (TAGES_GESETZ.mittag[1] - TAGES_GESETZ.mittag[0]) });
         }
         // DER TAG DER FLUR (TAGES_GESETZ.flur): wessen Werk die Tat der Flur trägt (`orte.werk.flur`, der Wirt aus fachwerk
-        // `flurArbeit`), steht von früh bis spät am Acker, das Mittag dort
+        // `flurArbeit`), steht von früh bis spät am Acker, das Mittag dort — und bricht so früh auf, dass er zu `werk[0]` dort steht:
+        // sein Morgen im Haus endet `orte.werk.wegH` davor (der Weg zum Acker, der Wirt misst ihn). Bis hand 7 füllte der Morgen das
+        // Haus bis zum Werk, der Schnitter ging erst dann (die Kette: eng) und kam bis 1,2 h zu spät an den Acker
         if (orte && orte.werk && orte.werk.flur) {
             var FL = TAGES_GESETZ.flur,
-                jf = (_tagZahl(same, "flur") * 2 - 1) * TAGES_GESETZ.streuH;
-            T = Object.assign({}, T, { w0: FL.werk[0] + jf, w1: FL.werk[1] + jf, mittagAmWerk: true, wach: Math.min(T.wach, FL.werk[0] + jf - TAGES_GESETZ.besuchH) }); // prettier-ignore
+                jf = (_tagZahl(same, "flur") * 2 - 1) * TAGES_GESETZ.streuH,
+                auf = FL.werk[0] + jf - Math.max(0, +orte.werk.wegH || 0);
+            T = Object.assign({}, T, { w0: FL.werk[0] + jf, w1: FL.werk[1] + jf, mittagAmWerk: true, aufbruch: auf, wach: Math.min(T.wach, auf - TAGES_GESETZ.besuchH) }); // prettier-ignore
         }
         // DAS KIND, DAS HILFT (orte.hilft aus `tagesBindung`): kindHilftH Stunden am Werk seines Hauses ab dem Beginn seines Werks,
         // das Mittag am Tisch dazwischen (TAGES_GESETZ.kindHilftH, das Halbzeit-System 1844)
@@ -6955,6 +6987,53 @@
         for (var a = T.w0; a + S.dauerH <= T.w1 + 1e-9; a += S.jeH) for (var k = 0; k <= st.length; k++) t.push(a + (k * S.dauerH) / st.length);
         return t;
     }
+    // DIE BAHN DES SCHNITTERS (TAGES_GESETZ.flur, Meisterkarte 2 mensch.nahrung.hand S3 „Fläche je Stunde ± 30 %“): der Schnitter h
+    // der p am Acker F (Halbmaße ex längs, ez quer) schneidet seine Gasse (`abstandM` breit) längs des Ackers mit v = haTag · 10⁴ /
+    // (stundenH · abstandM) m/h; am Ende kehrt er um, die Reihe der nq Schnitter rückt um nq Gassen (die Reihe r beginnt r/R der
+    // Länge versetzt: die Reihen holen einander nie ein). Der Stand k liegt am Beginn des Schritts k (je `schrittH` Stunden des
+    // Werks einer, für stundenH + 1 Stunden; k = 0 der Anfang seiner Gasse). → [{ lx, lz, dir }] Acker-lokal (dir ±1 längs ex).
+    // Leser: der Wirt (`_flurTag`, `orte.werk.schnitt`), der Tag (`_schnittOrt`).
+    function flurSchnittBahn(F, h, p, haTag, stundenH) {
+        var FL = TAGES_GESETZ.flur,
+            quer = Math.max(0, F.ez - FL.randM),
+            nl = Math.max(1, Math.floor((2 * quer) / FL.abstandM) + 1),
+            R = Math.max(1, Math.ceil(p / nl)),
+            r = Math.floor(h / nl),
+            q = h % nl,
+            nq = Math.max(1, Math.min(nl, p - r * nl)),
+            Lg = Math.max(FL.abstandM, 2 * (F.ex - FL.randM)),
+            v = (haTag * 1e4) / (stundenH * FL.abstandM),
+            n = Math.ceil((stundenH + 1) / FL.schrittH) + 1,
+            out = [];
+        for (var k = 0; k < n; k++) {
+            var s = (r * Lg) / R + v * k * FL.schrittH,
+                j = Math.floor(s / Lg),
+                u = s - j * Lg,
+                gasse = (q + j * nq) % nl;
+            out.push({ lx: j % 2 ? Lg / 2 - u : u - Lg / 2, lz: (gasse - (nl - 1) / 2) * FL.abstandM, dir: j % 2 ? -1 : 1 });
+        }
+        return out;
+    }
+    // der Stand des Schnitts zur Stunde h (`orte.werk.schnitt`, die Bahn des Wirts): im Schritt k (der Werk-Stunden ohne das
+    // Mittag) schneidet er zum Stand k + 1 — null außerhalb des Werks oder ohne Bahn
+    function _schnittOrt(T, orte, h) {
+        var B = orte && orte.werk && orte.werk.schnitt;
+        if (!B || !B.length || !(h >= T.w0) || h >= T.w1) return null;
+        var eff = h - T.w0 - Math.max(0, Math.min(h, T.m1) - Math.max(T.w0, T.m0));
+        return B[Math.max(0, Math.min(B.length - 1, Math.floor(eff / TAGES_GESETZ.flur.schrittH + 1e-9) + 1))];
+    }
+    // die Wenden seines Schnitts: je Schritt sein Beginn in der Uhr des Tags (das Mittag schiebt die Schritte danach)
+    function _schnittWenden(T, orte) {
+        var B = orte && orte.werk && orte.werk.schnitt,
+            t = [],
+            mp = Math.max(0, T.m1 - Math.max(T.w0, T.m0));
+        for (var k = 1; B && k < B.length - 1; k++) {
+            var a = T.w0 + k * TAGES_GESETZ.flur.schrittH;
+            if (T.m0 < T.w1 && a >= Math.max(T.w0, T.m0)) a += mp;
+            if (a < T.w1) t.push(a);
+        }
+        return t;
+    }
     // DIE WENDEN EINES TAGS (die EINE Liste, die `tagesGaenge` und `tagesKette` je Abschnitt mit dem Plan seiner Mitte lesen): jede
     // Stunde, an der `tagesPlan` ein anderes Wort sagen kann, auf [0, 24) gelegt und geordnet — bis tag-der-bewohner trugen beide
     // Leser dieselbe Liste je für sich; dazu die Andacht des Frommen (`_tagesAndacht`)
@@ -6978,7 +7057,7 @@
         (orte.spiel || []).forEach(function (e) {
             t.push(e.von, e.bis);
         });
-        t = t.concat(_streifeWenden(T, orte));
+        t = t.concat(_streifeWenden(T, orte), _schnittWenden(T, orte));
         var u = t
             .map(function (x) {
                 return ((x % 24) + 24) % 24;
@@ -7130,7 +7209,7 @@
         // die Blöcke des Solls — Körperpflege zuerst, das Frühstück, der Haushalt. Bis hier war jede Stunde dort Körperpflege: wer
         // spät zum Werk geht, pflegte sich bis zu 5 h (die Körperpflege lag 2 % über dem Soll, Haushalt und Sorge 15 % darunter)
         var Mg = _morgenGang(T, bM),
-            MO = _ohne(T.wach, T.w0, [[Mg[0], Mg[1]]].concat(bM ? [[Mg[1], Mg[1] + G.besuchH]] : [], gd)),
+            MO = _ohne(T.wach, T.aufbruch != null ? T.aufbruch : T.w0, [[Mg[0], Mg[1]]].concat(bM ? [[Mg[1], Mg[1] + G.besuchH]] : [], gd)),
             LM = 0;
         for (q = 0; q < MO.length; q++) LM += MO[q][1] - MO[q][0];
         // wer arbeitet heute: der Posten jeden Tag (sein Stand bleibt nie leer), die Rolle mit eigenen Stunden nie an ihrem
@@ -7648,7 +7727,9 @@
         }
         for (var k = 0; k < wo.length; k++) {
             var q = wo[(k + wo.length - 1) % wo.length];
-            if (wo[k][0] !== q[0] || wo[k][1] !== q[1]) n++;
+            // (die Schritte des Schnitts längs seiner Bahn, `_schnittOrt`, sind kein Weg des Tags — wie der Gang über den Markt)
+            var bahn = wo[k][0] && q[0] && wo[k][0].schnitt === true && q[0].schnitt === true;
+            if ((wo[k][0] !== q[0] && !bahn) || wo[k][1] !== q[1]) n++;
         }
         return n;
     }
@@ -7838,7 +7919,7 @@
         // (am freien Tag isst er daheim: sein Mittagstisch ist der seines Werks — der Gang dorthin wäre ein Weg ohne Werk)
         if (h >= m0 && h < m1 && frei && h >= w0) return aus("heim", "mittag", true);
         if (h >= m0 && h < m1 && !mittagAmWerk) return aus("mahl", "mittag", !orte.mahl);
-        if (h >= m0 && h < m1 && h >= w0 && h < w1 && !R.mittagAmWerk && orte.werk) return aus("werk", "mittag", false);
+        if (h >= m0 && h < m1 && h >= w0 && h < w1 && !R.mittagAmWerk && orte.werk) return aus("werk", "mittag", false, _schnittOrt(T, orte, h)); // (der Schnitter isst, wo er schneidet)
         // die Pause des Teildiensts (rollen `teildienst`): der Zug füllt sie wie seinen Abend — der Gesellige am Treff, der
         // Häusliche daheim, der Ausgeglichene abendTreffH am Treff und dann daheim
         if (!frei && T.p0 != null && h >= T.p0 && h < T.p1) {
@@ -7857,7 +7938,7 @@
         if (h < w1) {
             var k = _streifePunkt(R, orte, h - w0, w1 - w0);
             if (k >= 0) return aus("streife" + k, "streife", false, orte.streife[k]);
-            return aus("werk", R.tat || (R.spiel ? (orte.hilft ? "hilft" : "spiel") : "arbeit"), false);
+            return aus("werk", R.tat || (R.spiel ? (orte.hilft ? "hilft" : "spiel") : "arbeit"), false, _schnittOrt(T, orte, h)); // (der Schnitter: der Stand seiner Bahn)
         }
         // DIE ANDACHT (TAGES_GESETZ.andacht, `_tagesAndacht`): nach dem Werk zur Abendglocke am Bau seines Glaubens
         var An = _tagesAndacht(same, orte);
@@ -14621,7 +14702,9 @@
         grussForm: grussForm,
         grussAntwort: grussAntwort,
         grussNeigung: grussNeigung,
-        grussTrennbar: grussTrennbar,
+        grussMerkmal: grussMerkmal,
+        grussTrenner: grussTrenner,
+        flurSchnittBahn: flurSchnittBahn,
         // leib-liest-satz — DER LEIB LIEST SEINEN SATZ (Leser: _bewohnerGemuet, _koerperMotionProfile, _bewohnerStaende, _bewohnerTracht)
         LEIB_SATZ: LEIB_SATZ,
         leibSatzProfil: leibSatzProfil,
