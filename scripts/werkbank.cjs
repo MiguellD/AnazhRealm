@@ -2439,7 +2439,7 @@ async function starte() {
                 t.push(performance.now() - a);
             }
             t.sort((x, y) => x - y);
-            return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.rot.join(", ")]), ms: +t[7].toFixed(1) }; // prettier-ignore
+            return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? "STILL: " + s.schweigt : s.rot.join(", ")]), ms: +t[7].toFixed(1) }; // prettier-ignore
         });
     // DER RUF IM AKT (die Probe fährt ihren inneren Akt — `/eval`, `/bild`, `/schirm` — durch denselben Server, ohne die Tür ein
     // zweites Mal anzustehen): das Zeichen des haltenden Akts und das Geheimnis dieser Werkbank
@@ -4256,7 +4256,7 @@ function stimmeNeu(vor, nach) {
 }
 // die Stimme der offenen Welt JETZT, ohne Takt (der Tausch geht seine Takte selbst): das Bruch-Buch und der Wurf
 // und je Sprosse ihr Urteil (`_sprossenStand`: die Wörter, die reißen; leer heißt GRÜN) — der Reflex nennt, welche Leiter am Tausch kippte
-const weltStimme = async () => (await nebenRuf("return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.rot.join(', ')]) };")).ergebnis; // prettier-ignore
+const weltStimme = async () => (await nebenRuf("return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? 'STILL: ' + s.schweigt : s.rot.join(', ')]) };")).ergebnis; // prettier-ignore
 // der Tausch des Machers unter der Stimme der Welt: `tat` tauscht oder lädt; ein neuer Bruch steht ROT in der Konsole UND als
 // Streifen über dem Spiel (`_kernBanner`), der Ausgang ist 1 — eine Kette `tausch && bild` hält am Bruch
 async function unterStimme(was, tat, reflex = null) {
@@ -4784,7 +4784,7 @@ async function folgeTafel(pm, geraet, uhr) {
     if (!gelandet && !auf("welt")) return sag(`${k8} keine Akte — der Kopf liegt weder auf origin/welt noch auf origin/main`);
     // DER STAND OHNE BAU (4.12., 4496 14:22: „TAFEL WIRFT: read ECONNRESET“ — der Ruf trug je Sprosse ihr ganzes `bau`): nur, was
     // die Akte liest; reißt der Neben-Weg (/lesen), einmal durch die Tür (/eval); reißt auch sie, steht der Grund — nie ein Wurf
-    const STAND = "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, masse: s.masse, rot: s.rot, wo: s.wo, richter: s.richter, akt: s.akt, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z) };"; // prettier-ignore
+    const STAND = "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, masse: s.masse, rot: s.rot, wo: s.wo, orte: s.orte, raum: s.raum, schweigt: s.schweigt, richter: s.richter, akt: s.akt, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z) };"; // prettier-ignore
     const t = await nebenRuf(STAND).catch((e1) => evalRuf(STAND).catch((e2) => ({ fehler: `/lesen: ${e1.message} · /eval: ${e2.message}` }))); // prettier-ignore
     const k = t && t.ergebnis;
     if (!k) return sag(`${k8} keine Akte — die Welt gibt ihren Stand nicht (${String((t && t.fehler) || "leer").slice(0, 120)})`);
@@ -4974,6 +4974,33 @@ async function folgeBefehl() {
         urteil({ dreiecke: 600000 }, /500000 → 600000 Dreiecke/, "+20 % Dreiecke ROT beim Namen");
         urteil({ dc: 140, ms: 47 }, /Bildzeit springt: 30 → 47 ms/, "Bildzeit MIT der Arbeit ROT");
         urteil({ ms: 61 }, /Bildzeit springt: 30 → 61 ms/, "Bildzeit über dem Doppelten allein ROT");
+        // DER SCHLECHTESTE ORT UND DIE MINDESTZAHL (Schranke b, Koordinator 4.12.): `_sprosse` aus stamm/dienst.js am Kopf, an einer
+        // Attrappe der Welt — ein Ort ⇒ die Zeile schweigt (kein GRÜN, kein ROT, kein Melder), drei Orte mit einem schlechten ⇒ ROT mit
+        // dem schlechtesten Wert und seinem Ort, eine Welt-Zeile urteilt an EINEM Ort
+        {
+            const q = gitText("show", "HEAD:stamm/dienst.js");
+            const a = q.indexOf("    _sprosse(leiter, n, masse, wo, bau, raum) {");
+            const e = a < 0 ? -1 : q.indexOf("\n    }\n", a);
+            if (a < 0 || e < 0) f.push("_sprosse: die Methode mit Geltungsraum fehlt in stamm/dienst.js am Kopf");
+            else {
+                const sp = new Function("AnazhRealm", "return function " + q.slice(a + 4, e + 6))({ SPROSSE_RICHTER: {} }); // prettier-ignore
+                const W = { state: { spielZeit: 0 }, meld: [], _bruchMelden(z) { this.meld.push(z); } }; // prettier-ignore
+                const M = (v) => [{ wort: "ks", wert: v, richtung: "≤", soll: 0.25 }];
+                const S = () => W._sprossenStand.get("t.flur S2");
+                sp.call(W, "t.flur", 2, M(0.1), "ort-a");
+                const s1 = S();
+                if (!(s1.schweigt === "1 von 3 Orten gesehen" && !s1.rot.length && !W.meld.length)) f.push("_sprosse ein Ort schweigt nicht: " + JSON.stringify(s1)); // prettier-ignore
+                sp.call(W, "t.flur", 2, M(1.0), "ort-b");
+                sp.call(W, "t.flur", 2, M(0.2), "ort-c");
+                const s3 = S();
+                if (!(s3.schweigt === null && s3.rot.join() === "ks" && s3.masse[0].wert === 1 && s3.masse[0].ort === "ort-b" && s3.orte === 3)) f.push("_sprosse drei Orte, einer schlecht ⇒ ROT am schlechtesten: " + JSON.stringify(s3)); // prettier-ignore
+                sp.call(W, "t.flur", 2, M(0.1), "ort-b"); // der Ort heilt ⇒ GRÜN über alle drei
+                if (S().rot.length || S().masse[0].wert !== 0.2) f.push("_sprosse der geheilte Ort zählt neu: " + JSON.stringify(S()));
+                sp.call(W, "t.himmel", 1, M(0.1), "", null, "welt");
+                const sw = W._sprossenStand.get("t.himmel S1");
+                if (!(sw.schweigt === null && !sw.rot.length && sw.raum === "welt" && sw.orte === 1)) f.push("_sprosse eine Welt-Zeile urteilt an einem Ort: " + JSON.stringify(sw)); // prettier-ignore
+            }
+        }
         f.push(...require("./lib/tafel-akte.cjs").selbsttest().map((x) => "Tafel-Akte: " + x));
         return selbsttestEnde(f, "das Urteil der Folge: die Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke) nennt den Sprung, die Bildzeit nur mit ihr oder über dem Doppelten, die Mitlast steht beim Namen und urteilt nie; der Plan der Folge: das Buch eines Kerns tauscht heiß (zwei Dateien eines Kerns EIN Tausch), ein Buch des Stamms tauscht heiß (sein Gesetz neu, sein Zustand bleibt), eine Seite (index.html) lädt neu, Werkzeug · Soll · Blätter berühren die Welt nicht; die Probe der Landung trägt an jeder git-Fassung (Vorlauf ohne Probe, Dreiweg im Wegwerf-Index, Konflikt beim Pfad, ein Wurf von git als Werkzeug-Fehler)");
     }
@@ -5294,7 +5321,7 @@ function sprossenWechsel(vor, nach) {
     for (const [id, rot] of nach || []) {
         const alt = v.has(id) ? v.get(id) : undefined;
         if (alt === rot) continue;
-        const w = (r) => (r === undefined ? "ohne Zeile" : r ? `ROT (${r})` : "GRÜN");
+        const w = (r) => (r === undefined ? "ohne Zeile" : /^STILL: /.test(r || "") ? r : r ? `ROT (${r})` : "GRÜN");
         aus.push(`SPROSSE ${id}: ${w(alt)} → ${w(rot)}`);
     }
     return aus;
@@ -5338,7 +5365,7 @@ hauptLauf(async () => {
         for (const s of k.sprossen) {
             const m = s.masse.map((x) => `${x.wort} ${x.wert === null ? "ohne Zahl" : x.wert} (${x.richtung} ${x.soll})`).join(" · ");
             const akt = s.akt ? ` · Akt ${s.akt.nr} ${s.akt.autor} ${String(s.akt.was).slice(0, 40)}` : "";
-            console.log(`  ${s.rot.length ? "ROT " : "GRÜN"} ${s.id}: ${m}${s.wo ? " · am Ort " + s.wo : ""} · so seit ${s.seitS} s${akt}`);
+            console.log(`  ${s.schweigt ? "STILL" : s.rot.length ? "ROT " : "GRÜN"} ${s.id}: ${m}${s.wo ? " · am Ort " + s.wo : ""}${s.schweigt ? " · " + s.schweigt : s.orte > 1 ? " · schlechtester von " + s.orte + " Orten" : ""} · so seit ${s.seitS} s${akt}`);
         }
         for (const z of k.bruch) console.log("  BRUCH-BUCH: " + z.slice(0, 300));
         return endeMit("", !k.sprossen.some((s) => s.rot.length));
