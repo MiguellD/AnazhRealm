@@ -3288,17 +3288,19 @@ class AnazhRealm_siedlung_bewohner {
             werke.push([d2 || 0, S]);
         }
         werke.sort((a, c) => a[0] - c[0]);
-        for (let i = 0; i < werke.length && (i === 0 || performance.now() < bis); i++) {
-            const S = werke[i][1];
-            let w;
-            do w = S.listeWerk.next();
-            while (!w.done && performance.now() < bis);
-            if (!w.done) break;
-            S.listeWerk = null;
-            if (S.lebt) continue;
-            S.lebt = true; // die Liste lebt ab jetzt
-            S.planStunde = null;
-            S.uhrStunde = (((tag % 1) + 1) % 1) * 24;
+        for (const [, S] of werke) {
+            let [w, frei] = [null, true];
+            do [w, frei] = [S.listeWerk.next(), performance.now() < bis];
+            while (!w.done && frei);
+            if (w.done) {
+                S.listeWerk = null;
+                if (!S.lebt) {
+                    S.lebt = true; // die Liste lebt ab jetzt
+                    S.planStunde = null;
+                    S.uhrStunde = (((tag % 1) + 1) % 1) * 24;
+                }
+            }
+            if (!frei) break; // die Frist ist um: die ferneren im nächsten Takt
         }
     }
     // DAS WERK DER GEBURT EINER LISTE (`_tickBewohner` beginnt es, `_bewohnerWerkTakt` treibt es): die Liste (`_bewohnerListe`),
