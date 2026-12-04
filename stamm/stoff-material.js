@@ -1216,6 +1216,8 @@ class AnazhRealm_stoff_material {
                             _terrRough.asche = _weg.asche;
                             _ascheDecke = _weg.asche.deckung;
                         }
+                        // die trockene Erde von Acker und Weg (flur S2): kein Glanz der nassen Niederung auf ihr
+                        if (_weg.erde) _terrRough.erde = _weg.erde;
                         let _geo = this._terrainGeologyAlbedo(
                             _Ta,
                             _bodenVc || albedoNode,
@@ -3659,7 +3661,10 @@ class AnazhRealm_stoff_material {
             // nasser Fels) — auf ihrer Decke steht er, die Nässe des Regens legt `_naesseImStoff` weiter darüber
             const _asche = roughOut && roughOut.asche ? roughOut.asche : null;
             const _wet0 = _damp.mul(_T.float(1.0).sub(_green)).clamp(0.0, 1.0);
-            const _wetDrive = _asche ? _wet0.mul(_T.float(1.0).sub(_asche.deckung)) : _wet0;
+            const _wet1 = _asche ? _wet0.mul(_T.float(1.0).sub(_asche.deckung)) : _wet0;
+            // DIE ERDE IST KEINE NASSE NIEDERUNG (flur S2, `roughOut.erde` aus `_wegeBodenFarbe`): der gewendete Acker (Y 0,047 unter
+            // `mossDampLo`) glänzte wie nasser Fels — auf der Decke aus Acker und Weg steht der Treiber
+            const _wetDrive = roughOut && roughOut.erde ? _wet1.mul(_T.float(1.0).sub(roughOut.erde.deckung)) : _wet1;
             // (Die „trockenen braun-gelben Flecken" — Albedo × (1,32 · 1,12 · 0,6) auf jedem nicht-grünen, nicht-
             // feuchten Boden — sind gefallen: sie färbten die Laubstreu orange, Farben außerhalb der Palette.)
             // DER WIESEN-GRUND liegt im Gesetz (K53, `_bodenFarbeAt` · `attachFieldColors`, `WIESEN_GRUND`): der Vertex trägt das
