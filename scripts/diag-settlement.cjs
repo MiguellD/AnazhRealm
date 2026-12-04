@@ -4972,9 +4972,19 @@ hauptLauf(async () => {
                             vpN++;
                             const [wx, wz] = welt(tu.z - 0.8);
                             const ez = window.__fachwerkCore.eingangVon(sl).z;
+                            // die Gasse zuerst: hat die Achse sie erreicht, ist der Weg der Tür bewiesen — die Probe endet an ihrem
+                            // Eintritt (bis hier lief sie bis vorplatzM + gasseM, 4 m in die Gasse, und traf an Gabelungen die
+                            // Zwickel-Spitze zweier Segmente: Dorf 7/18 Haus 15 „Wiese 6,3–6,55 m“ bei Gasse ab 2,3 m); ohne
+                            // Gasse geht sie die ganze Strecke wie bisher
+                            let gasseT = null;
+                            for (let t = 0.3; t <= OG.vorplatzM + OG.gasseM; t += 0.25)
+                                if (inGasse(...welt(ez - t))) {
+                                    gasseT = t;
+                                    break;
+                                }
                             let luecke = null;
                             let frei = null;
-                            for (let t = 0.3; t <= OG.vorplatzM + OG.gasseM; t += 0.25) {
+                            for (let t = 0.3; t <= (gasseT ?? OG.vorplatzM + OG.gasseM); t += 0.25) {
                                 const [qx, qz] = welt(ez - t);
                                 const auf = r._aufWeg(qx, qz, 0);
                                 if (!auf && frei === null) frei = t;
@@ -4983,12 +4993,7 @@ hauptLauf(async () => {
                                     break;
                                 }
                             }
-                            let tief = OG.vorplatzM;
-                            for (let t = 0.3; t <= OG.vorplatzM + OG.gasseM; t += 0.25)
-                                if (inGasse(...welt(ez - t))) {
-                                    tief = t;
-                                    break;
-                                }
+                            const tief = gasseT ?? OG.vorplatzM;
                             // und in der
                             // ganzen Breite der Stufe (fachwerk `vorplatzFlaeche`: Türbreite samt Saum) — der Maler fällt an der
                             // Kante einer Form auf 0,5, die Wiese stand dort mit der Hälfte ihrer Dichte auf der Platte

@@ -8754,9 +8754,11 @@
   const ordn=[...roads.keys()].sort((a,b)=>{ const qa=(roads[a].gen===2&&(roads[a].len||99)<=44)?0:1, qb=(roads[b].gen===2&&(roads[b].len||99)<=44)?0:1; return qa-qb; });   /*QUERGASSEN-VORRANG (#1): Kurzgassen setzen ZUERST — sonst frisst das Hauptstrassen-Hinterland ihr Bauland (GEMESSEN 0 Saeumer trotz len)*/
   for(const r of ordn){ const st0= (edepth[r]===0&&platz)? platz.ex*0.7 : (roads[r].gen===2&&(roads[r].len||99)<=44? 1.6 : 2.5);
     curs.push({rd:r, side: 1, cur:st0}); curs.push({rd:r, side:-1, cur:st0}); }
+  const ortWurfBasis=[];
   const parentCu={}, wegK=stadt?roads.map(rd=>wegKasten(rd.pts)):null;                       /*DIE VORAUSWAHL DER NAEHE in der Stadt (wie `fernOBB`): der Kasten jedes Wegs und der Umkreis jedes Grundrisses — was sicher fern liegt, rechnet keine Probe; das Urteil bleibt bit-gleich (stadt-voll: der Export 21 s → 3 s an der schwersten Saat)*/
   const tryPlace=(i, cu, skipPair)=>{                                                       // SAT + STRASSEN-FREIHALTUNG + MAUER
-    const wurf=losWurf(i);                                                                   /*der Wuerfel des Loses (Versatz je Versuch, Fuge danach)*/
+    const amOrt=(k,salz)=>{ let h=(ortWurfBasis[i]??=(samenOrt('los-ort:'+i)()*4294967296)>>>0)^Math.imul(cu.rd+1,0x9e3779b1)^Math.imul(cu.side>0?0x85ebca6b:0xc2b2ae35,1)^Math.imul(k+1,0x27d4eb2f)^salz;
+      h=Math.imul(h^(h>>>16),0x7feb352d); h=Math.imul(h^(h>>>15),0x846ca68b); return ((h^(h>>>16))>>>0)/4294967296; };   /*DER SETZER WUERFELT JE ORT (Wuerfel je Los, 15/24): Versatz und Fuge eines Loses sind ein Wurf seines Orts — Los, Zeiger (Weg, Seite) und die Stelle k im Raster der Versuche ab dem Stand des Zeigers (k × 1,1 m) —, nie der n-te Zug seines Stroms ueber alle Zeiger. Bis hier zog jeder Versuch einen Wurf: wo der Nachbar 5 cm schmaler wurde, bekam wohnhaus 17155 vor dem Ende von Weg 2 einen Versuch mehr, und auf seinem naechsten Zeiger kippte jeder Versatz — es stand 1,04 m weiter*/
     const rd=roads[cu.rd], gw=gehwegVon(plan,rd), e=ext[i], exH=(e.x1-e.x0)/2, ezH=(e.z1-e.z0)/2, lcx=(e.x0+e.x1)/2, lcz=(e.z0+e.z1)/2;
     const QD=(globalThis.__qd=globalThis.__qd||{t:0,mauer:0,obb:0,laen:0,ok:0}); if(rd.quer)QD.t++;
     /*DIE FRONT DER STADT BLEIBT (STADT_DICHTE): der Zeiger sucht bis ans Ende seines Wegs und steht, wo er stand, wenn das Los nicht passt — `eng` merkt die schmalste Breite, die scheiterte (was davor steht, wird nie weniger: so breit passt hier nichts mehr). Ausser der Stadt 26 Versuche zu 1,1 m, und jeder gescheiterte verbrauchte sie: an stadt-voll trug eine Strasse im Ring ein Haus je 46 m Front (die Vorstadt eines je 20 m)*/
@@ -8764,7 +8766,7 @@
     const bleibt=stadt||!!plan.aufbau; if(!stadt&&bleibt&&cu.eng+ENG_FUGE<=2*exH) return null;   /*DIE FRONT DES WIEDERAUFBAUS BLEIBT wie die der Stadt (`viertelNeu` `aufbau`): ein Los, das an keinem Zeiger passt, verbrauchte im Dorf-Gesetz je Zeiger 26 Versuche zu 1,1 m — 28,6 m Front je Zeiger fuer ein Haus, das nicht stand (7/120: 13 von 21 Losen, der Rest Brache an Strassen des Rasters)*/   /*DIE BREITE EINES ANDEREN LOSES URTEILT ERST UEBER DER FUGE (w28-bau-rezept-tuer, Welle SAMEN): `eng` ist die Breite eines anderen Loses, das hier scheiterte — mit seinem eigenen Wurf (Versatz je Versuch) und seiner Tiefe; bei GLEICHER Breite (die Lose wuerfeln auf das halbe Meter) hing das Ja an seinem Zentimeter: an dorf 7/30 machte Los 17 um 1 cm breiter sechs Haeuser neu (Wuerfel je Los 19 Verletzungen, im Plan 17). Mit der Fuge urteilt die Breite nur ueber ein Los, das um ENG_FUGE breiter ist*/
     for(let tr=0;tr<(bleibt?1e4:26);tr++){
       const sc=cu.cur+exH; if(sc>rd.pts.length*DS-(rd.quer?2.8:6)){ if(rd.quer)QD.laen++; if(bleibt){ cu.cur=cur0; cu.eng=2*exH; } return null; }   /*quer nutzt die volle Laenge*/
-      const q=at(rd,sc), jit=(wurf()-0.5)*2*jitAmp;
+      const q=at(rd,sc), jit=(amOrt(tr,0)-0.5)*2*jitAmp;
       const phi=Math.atan2(cu.side*q.nx, cu.side*q.nz);
       const c=Math.cos(phi), s2=Math.sin(phi);
       const ccx=q.x+cu.side*q.nx*(rd.w/2+gw+jit+ezH), ccz=q.z+cu.side*q.nz*(rd.w/2+gw+jit+ezH);
@@ -8801,7 +8803,7 @@
         if(rd.quer){QD.ok++; (QD.pos=QD.pos||[]).push([Math.round(o.cx),Math.round(o.cz)]);}
         cu.lastEnd=sc+exH;
         const dN9=(staedt&&plan.jahr>1700)? Math.min(1, Math.hypot(q.x,q.z)/(Rw*0.82)) : 1;   /*SETZER-VERDICHTUNG: die Fuge waechst mit dem Radius — der KERN rueckt in die Snap-Zone und fusioniert zur geschlossenen STRASSENWAND, der Saum atmet*/
-        cu.cur=sc+exH+gap*(0.22+0.78*dN9)+(staedt?wurf()*0.15*dN9:wurf()*1.2);
+        cu.cur=sc+exH+gap*(0.22+0.78*dN9)+(staedt?amOrt(tr,0x5bd1e995)*0.15*dN9:amOrt(tr,0x5bd1e995)*1.2);
         return pl[i]; }
       cu.cur+=1.1; }
     return null; };
