@@ -1,0 +1,79 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "c45b8aff1e974fb67645bfb406f308f0add6583d",
+ "gelandet": false,
+ "datum": "2026-12-04T16:18:08.175Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "856,-294",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.11
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "856,-294",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.11 (≤ 0.25) · am Ort 856,-294 · Akt 38 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 39 tag · eval",
+  "fenster": {
+   "bild_p95_ms": 146.99,
+   "bild_max_ms": 13157.68,
+   "bilder": 667,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 39 tag · eval"
+   ],
+   "vram_mb": 170.2,
+   "heap_mb": 432.8
+  }
+ },
+ "blindPosten": {
+  "datei": "artifacts/werkbank/blind-posten/mensch.nahrung.flur.2/c45b8aff-radeon-856_-294-20261204T161811.jpg",
+  "sha256": "c1423da38a5fe834651f31999684a4f141d8da008830872afe7a8ecd51bb7827",
+  "bytes": 1145881,
+  "ms": 1361,
+  "pose": {
+   "kamera": [
+    856,
+    92.18,
+    -294
+   ],
+   "blick": [
+    0,
+    0,
+    1
+   ],
+   "fov": 75,
+   "gier": 0,
+   "nick": 0,
+   "uhr": 0.5012,
+   "saison": "summer",
+   "wetter": "sunny"
+  },
+  "referenz": []
+ }
+}
