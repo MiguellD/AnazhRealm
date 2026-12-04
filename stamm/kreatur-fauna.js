@@ -49,7 +49,15 @@ class AnazhRealm_kreatur_fauna {
                 let c = vk.zellen.get(k);
                 if (!c) vk.zellen.set(k, (c = this._vogelZelle(vk, { ix, iz }, uhr, F)));
                 else if (c.frisch !== Math.floor(uhr / F + c.u)) this._vogelZelle(vk, c, uhr, F);
-                if (!c.revier || !VG.bahn(c.wurf, anteil, uhr, c.deckung, V, b)) continue;
+                if (!c.revier) continue;
+                // DER SCHWEIGENDE VOGEL SITZT (Buch Tier, leben.tiere.arten S1): außerhalb seines Singflugs ist er am Boden seines
+                // Reviers (das Gesetz: „am Boden schweigt er“, von dort steigt er auf) — er sitzt an der Mitte, die Schwingen
+                // angelegt, mit dem Blick seines Kreises. Bis hier fiel er mit dem letzten Ton aus der Welt: je Revier flog er den
+                // kleineren Teil der Periode, und zwei Spielgänge derselben Stunde an denselben Orten sahen den Singvogel einmal im
+                // Bild und einmal nie. Der Aufstieg beginnt an derselben Stelle (vogelBahn: Kreis und Höhe wachsen stetig aus
+                // null) — er springt nie.
+                const fliegt = VG.bahn(c.wurf, anteil, uhr, c.deckung, V, b);
+                if (!fliegt) [b.dx, b.dz, b.h, b.gier, b.schlag] = [0, 0, 0, c.wurf[3] * 2 * Math.PI, 0];
                 const x = c.x + b.dx;
                 const y = c.y + b.h;
                 const z = c.z + b.dz;
@@ -60,6 +68,7 @@ class AnazhRealm_kreatur_fauna {
                 v.z = z;
                 v.gier = b.gier;
                 v.schlag = b.schlag;
+                v.sitzt = !fliegt;
                 n++;
             }
         voegel.length = n;
@@ -415,10 +424,14 @@ class AnazhRealm_kreatur_fauna {
             A[k + 8] = s * gz;
             A[k + 10] = c * gz;
             A[k + 12] = v.x + c * lx + s * lz;
-            A[k + 13] = v.y + ly;
+            A[k + 13] = v.y + ly + (v.sitzt ? stand : 0);
             A[k + 14] = v.z - s * lx + c * lz;
             A[k + 15] = 1;
         };
+        // DER STAND DES SITZENDEN: die Lage des Rumpfs ist seine Mitte — sitzend trägt ihn der Lauf über Boden und Ast: seine halbe
+        // Höhe plus der Lauf (Amsel-Tarsus ≈ 3,4 cm, so hoch wie der halbe Rumpf), zusammen die Höhe des Rumpfs. Bis hier steckte
+        // jeder sitzende Vogel (der Sänger am Boden, der Schwarm auf der Kuppel) mit dem Bauch in seinem Grund.
+        const stand = L.teile[0].groesse[1];
         const F = L.fluegel;
         const [gx, gy, gz] = F.groesse;
         for (let i = 0; i < voegel.length && o + je <= P.cap; i++) {
@@ -851,10 +864,107 @@ class AnazhRealm_kreatur_fauna {
         AnazhRealm._instanzZahl(P.mesh, liste.length);
         if (liste.length) P.mesh.instanceMatrix.needsUpdate = true;
     }
+    // DIE ARTEN IM BILD (Karte 2 leben.tiere.arten S1, Wort der Station: „≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px) · Spielgang
+    // 1 h an 3 Biomen“): je `taktMs` der Wanduhr EIN Blick durch die Kamera des Bilds — je Art, ob einer ihrer Leiber im Bild
+    // mindestens `minPx` Bildpunkte² deckt (die Box des Leibs am Maß 1920 × 1080, wie der Leser der Station sie misst: die
+    // Tiere über ihren Leib, die Luft und das Wasser je Glied ihres Pools), und das Biom am lebenden Auge (`_daseinAuge`,
+    // `_bodenKlasseAt`). Ein Tier ohne GANZEN Leib (`_leibGanz` false, das Bündel spielt nicht ab) und ein geparkter Leib
+    // (`_kzFern` −1) sind keine Art im Bild. Gezählt wird über die letzte Spielstunde der Welt-Uhr (`spielZeit`, der Tag in seiner festen Länge); ist
+    // sie voll gegangen und trug sie drei Biome, nennt das Gesetz seine Sprosse (`_sprosse`, Ort „spielgang“: der Stand still,
+    // der Bruch laut, wenn ein Gang, der hielt, an einem späteren unter fünf Arten fällt). Die Kosten hängen am Bild — die Leiber
+    // und Glieder, die gezeichnet werden —, nie an der Welt. `_artenStand` trägt den Stand (Art → zuletzt gesehen, Biom → zuletzt).
+    _artenImBild() {
+        const st = this.state;
+        const A = AnazhRealm.ARTEN_IM_BILD;
+        const jetzt = performance.now();
+        const auge = this._daseinAuge();
+        if (!st._weltbildDa || !st.camera || !auge || jetzt < (this._artenNaechst || 0)) return;
+        this._artenNaechst = jetzt + A.taktMs;
+        const t = st.spielZeit;
+        // die Spielstunde der Station: ein Vierundzwanzigstel des Tags der Welt-Uhr in seiner festen Länge (der Leser misst sie so) —
+        // nie die Stunde der Bewohner, die mit dem Regler der Tageszeit steht
+        const stunde = (AnazhRealm.DAY_LENGTH_DEFAULT_MINUTES * 60) / 24;
+        let S = this._artenStand;
+        if (!S || t < S.zuletzt) S = this._artenStand = { arten: new Map(), biome: new Map(), seit: t, zuletzt: t };
+        S.zuletzt = t;
+        const cam = st.camera;
+        const M = this._artenM || (this._artenM = new THREE.Matrix4());
+        M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+        const v = this._artenV || (this._artenV = new THREE.Vector3());
+        const B = this._artenB || (this._artenB = new THREE.Box3());
+        // die Fläche der Box im Bild (Bildpunkte² am Maß refW × refH; hinter dem Auge oder jenseits der Ferne: 0)
+        const flaeche = (bx) => {
+            let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+            for (let i = 0; i < 8; i++) {
+                v.set(
+                    i & 1 ? bx.max.x : bx.min.x,
+                    i & 2 ? bx.max.y : bx.min.y,
+                    i & 4 ? bx.max.z : bx.min.z
+                ).applyMatrix4(M);
+                if (!(v.z > -1 && v.z < 1)) return 0;
+                [x0, x1, y0, y1] = [Math.min(x0, v.x), Math.max(x1, v.x), Math.min(y0, v.y), Math.max(y1, v.y)];
+            }
+            [x0, x1, y0, y1] = [Math.max(x0, -1), Math.min(x1, 1), Math.max(y0, -1), Math.min(y1, 1)];
+            return x1 > x0 && y1 > y0 ? ((x1 - x0) / 2) * A.refW * (((y1 - y0) / 2) * A.refH) : 0;
+        };
+        const heute = new Set();
+        for (const c of st.creatures || []) {
+            const u = c.userData;
+            const wrap = u._tierBaum && u._tierBaum.wrap;
+            if (!(c.visible || u._satz) || u._kzFern === -1 || (wrap && wrap.userData._leibGanz === false)) continue;
+            const art = this._kreaturGattung(c);
+            if (heute.has(art) || B.setFromObject(c).isEmpty() || flaeche(B) < A.minPx) continue;
+            heute.add(art);
+        }
+        const m4 = this._artenM4 || (this._artenM4 = new THREE.Matrix4());
+        for (const [feld, art] of A.pools) {
+            const P = st[feld];
+            const m = P && P.mesh;
+            if (!m || !m.count || !m.visible || heute.has(art)) continue;
+            if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+            for (let i = 0; i < m.count; i++) {
+                m.getMatrixAt(i, m4).premultiply(m.matrixWorld);
+                if (flaeche(B.copy(m.geometry.boundingBox).applyMatrix4(m4)) < A.minPx) continue;
+                heute.add(art);
+                break;
+            }
+        }
+        for (const art of heute) S.arten.set(art, t);
+        S.biome.set(this._bodenKlasseAt(auge.x, auge.z), t);
+        for (const K of [S.arten, S.biome]) for (const [k, z] of K) if (z < t - stunde) K.delete(k);
+        const stunden = (t - S.seit) / stunde;
+        if (!(stunden >= 1) || S.biome.size < A.biome) return;
+        this._sprosse(
+            "leben.tiere.arten",
+            1,
+            [
+                { wort: "arten im bild", wert: S.arten.size, richtung: "≥", soll: A.arten },
+                { wort: "biome", wert: S.biome.size, richtung: "≥", soll: A.biome },
+            ],
+            "spielgang",
+            { arten: [...S.arten.keys()].sort(), biome: [...S.biome.keys()].sort() }
+        );
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_kreatur_fauna]);
 
 // ===== ATLAS · Kreatur/fauna — Außen-Konstanten =====
+// DIE ARTEN IM BILD (`_artenImBild`): das Maß der Station leben.tiere.arten S1 — Klassen-Maske minPx am Maß refW × refH, Soll
+// arten über biome Biome in einer Spielstunde, je taktMs ein Blick; die Pools der Luft und des Wassers mit ihrer Art.
+AnazhRealm.ARTEN_IM_BILD = Object.freeze({
+    minPx: 200,
+    refW: 1920,
+    refH: 1080,
+    arten: 5,
+    biome: 3,
+    taktMs: 1000,
+    pools: Object.freeze([
+        ["vogelPool", "singvogel"],
+        ["vogelSchwarmPool", "star"],
+        ["fischPool", "forelle"],
+        ["bestaeuberPool", "hummel"],
+    ]),
+});
 // DER VOGEL (tetrapoda VOGEL_GESETZ + vogelWurf · vogelRevier · vogelLied · vogelBahn, Klang K1): Revier, Lied, Singflug und
 // Leib — gelesen vom Vogel-Takt und vom Klang-Zensus (die Teile je Vogel); dazu der Schwarm (schwarmRevier · schwarmZentrum ·
 // schwarmGlied · schwarmWunsch · schwarmLeittier · schwarmSitz · schwarmSeparation, luftwasser.K5 und K2), gelesen vom
