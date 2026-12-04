@@ -2491,7 +2491,7 @@ class AnazhRealm_siedlung_wege {
         // malt seine Gassen selbst. Kosten an der Änderung: EIN Anstrich je Takt, je Ort einmal je Sitzung; die Wege kosten keinen
         // Zeichen-Aufruf (sie sind Kanäle der EINEN Karte). Bis hier stand der Nachbar ohne Weg auf kahler Wiese, und zwischen den
         // Orten lag kein Meter (`_wegenetzKanten` 0, das Netz der zwölf Orte an stadt-voll 4,49 km).
-        let [dorfDarf, wegeDarf, netzDarf] = [true, true, true];
+        let [dorfDarf, wegeDarf, netzDarf, bankDarf] = [true, true, true, true];
         const wunsch = new Map(); // die Nachbarn im Netz, die die Sitzung noch nicht kennt: Schlüssel → Abstand zum Spieler
         for (const S0 of B ? B.values() : []) {
             const key = S0.key;
@@ -2537,6 +2537,8 @@ class AnazhRealm_siedlung_wege {
                     }
                 this._stadtFerneBand(F, e, true, S0.ox, S0.oz, this._ortGrundY(S0)); // die Gasse auf dem Grund ihres Plans
             }
+            // die Bänke seiner Flur liegen in der Welt (`_ferneBankTakt`, flur5): EINE Rate je Takt für alle gemeldeten Orte
+            if (S0.gemeldet && e.wege && bankDarf && this._ferneBankTakt(S0, e)) bankDarf = false;
             const nb = S0.plan === S2.plan ? this._wegenetzNachbarn(key) : null;
             if (nb && !e.netz && netzDarf) {
                 const n0 = this._wegenetzKanten ? this._wegenetzKanten.size : 0;
@@ -3200,7 +3202,55 @@ class AnazhRealm_siedlung_wege {
         }
         return (x, z) => G.hoehe(m.lage, x, z, true);
     }
+    // DIE BANK LIEGT AUCH IN DER FERNE (flur5, Karte 2 mensch.nahrung.erdbau S3 „Terrassen über Schwelle ≥ 80 %“): der gemeldete Ort
+    // trägt seine Gassen auf dem Grund seines Plans (`_ortGrundY`), seine Flur lag bis hier auf der Natur — die Bank der Terrasse
+    // (fachwerk `flurErdbau`, `acker`) gab es nur im Plan, das Gelände der Ferne zeigte den Hang, und die Sprosse las ihn (am Dorf
+    // 1496180800, 2,5 km fern: 32,4 % der Bänke eben, an 3402897500 19,7 %, an 1751349452 16,7 %). Jetzt legt die Welt die Bänke
+    // seines Plans unter dem Schlüssel `flur:<Same>:<x>,<z>` (der Erdbau aus dem Gesetz, `_erdbauSetzen` ausGesetz: der Stand trägt
+    // ihn nie) — dieselben Platten, die sein Erwachen legt, nach dem Wasser-Urteil in Raten (`_dorfWasserUrteil`, wie der Vorrat),
+    // EIN Ort je Takt; dann misst die Flur ihre Sprosse am gelegten Boden neu (`_flurSprosse`). Legt der Ort seinen ganzen Grund
+    // (Vorrat, Erwachen), weichen ihm die Bänke (`_ferneBankFaellt`); wechselt sein Plan, fallen sie mit den Gassen. Band: FAO
+    // Watershed Management Field Manual Kap. 7 (Bench terraces): Gegengefälle der Bank 5 %, nach außen 3 % (`terrasse.querMax`).
+    // → ob der Takt hier arbeitete.
+    _ferneBankTakt(S0, e) {
+        const wm = this._weltMetaDa();
+        const ort = AnazhRealm._ortSchluessel(S0.plan, { x: S0.ox, z: S0.oz });
+        if (wm.erdbau && Array.isArray(wm.erdbau[ort])) return this._ferneBankFaellt(ort); // sein ganzer Grund liegt: er trägt die Bänke
+        let b = e.bank;
+        if (b && b.plan !== S0.plan) {
+            this._ferneBankFaellt(b.ort);
+            b = null;
+        }
+        if (!b) {
+            const splats = (Array.isArray(S0.plan.erdbau) ? S0.plan.erdbau : []).filter((p) => p && p.acker === true);
+            const w = splats.length ? this._dorfWasserUrteil(splats) : null;
+            e.bank = { plan: S0.plan, ort, key: "flur:" + ort.slice(4), splats, w, liegt: false };
+            return !!w;
+        }
+        if (b.liegt || !b.w) return false;
+        if (!this._dorfWasserSchritt(b.w)) return true;
+        b.liegt = this._erdbauSetzen(b.key, b.splats, b.w.nass, true);
+        const box = e.wege && e.wege.box;
+        if (b.liegt && box && box.flur) this._flurSprosse(S0.plan, { x: S0.ox, z: S0.oz }, e.wege.mk, box);
+        return true;
+    }
+    // die fernen Bänke des Orts `ort` (Schlüssel `ort:…`) fallen: sein Grund kommt ganz, sein Plan wechselt oder seine Gassen gehen
+    _ferneBankFaellt(ort) {
+        const F = this.state.stadtFerne;
+        let b = null;
+        for (const e of F ? F.je.values() : [])
+            if (e.bank && e.bank.ort === ort) {
+                b = e.bank;
+                e.bank = null;
+            }
+        const [wm, key] = [this.state.worldMeta, "flur:" + String(ort).slice(4)];
+        const l = wm && wm.erdbau ? wm.erdbau[key] : null;
+        if (!Array.isArray(l)) return false;
+        const nass = b && b.w && b.w.nass !== undefined ? b.w.nass : this._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(l)); // prettier-ignore
+        return this._ortGrundFaellt(key, nass);
+    }
     _ferneWegeFallen(F, e) {
+        if (e && e.bank) this._ferneBankFaellt(e.bank.ort); // die Bänke des alten Plans fallen mit seinen Gassen (flur5)
         if (e && e.band) this._stadtFerneBand(F, e, false);
         const w = e && e.wege;
         if (!w) return;

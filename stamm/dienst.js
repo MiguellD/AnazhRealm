@@ -2584,12 +2584,13 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         ]),
     }),
     // das Flur-Buch (kern-umzug flur): kein Gedächtnis am Wirt hält es (das Haus-Buch liest es je Ruf, `flurKern()`), keine Vorlage im
-    // Ofen — neu entstehen die Körper der Bauten, deren Garten, Zelge und Erdbau es rechnet (`_kernWerkeNeu`); Ort und Plan bleiben
+    // Ofen — neu entsteht die Flur jedes Orts AM ORT (`_flurNeuPlanen`: der Ort, dessen Erdbau liegt, plant über `_ortNeuPlanen`, der
+    // gemeldete meldet sich neu). Bis flur5 nannte die Zeile `_kernWerkeNeu`, der Kern trägt keine Rezepte: jeder Tausch meldete Bruch
     flur: Object.freeze({
         memo: Object.freeze([]),
         ofen: Object.freeze([]),
         produkte: Object.freeze([
-            Object.freeze({ was: "die Körper der Bauten (Garten, Zelge, Erdbau)", leser: "_kernWerkeNeu" }),
+            Object.freeze({ was: "die Flur jedes Orts (Äcker, Bänke, Erdbau)", leser: "_flurNeuPlanen" }),
         ]),
     }),
     // das Buch wehr (kern-umzug wehr): kein Gedächtnis am Wirt hält es (das Haus-Buch liest es je Ruf, `wehrKern()`), keine Vorlage im

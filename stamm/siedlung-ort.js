@@ -2261,7 +2261,10 @@ class AnazhRealm_siedlung_ort {
             const dKey = "d:" + seed + "@" + Math.round(anchor.x) + "," + Math.round(anchor.z);
             // das Gedächtnis trägt den Akt, aus dem der Ort wiederkehrt (speicher.K3): Epoche, Budget, wer ihn rief, sein Erdbau,
             // der Ort seiner Trasse (wx/wz, siedlung.K3: die Wiederkehr fragt den Export dort, wo seine Gassen lagen)
-            if (!wmD.settlementCells[dKey])
+            // sein Anker tritt in die Gemarkung der Nachbarn (`_gemarkungAnker` liest die Orte des Worts aus dem Gedächtnis): wessen
+            // Land an ihn stoßen kann, plant seine Flur am Ort neu (`_flurOrteNeu`, flur5)
+            const neuerAnker = !wmD.settlementCells[dKey];
+            if (neuerAnker)
                 wmD.settlementCells[dKey] = JSON.parse(
                     JSON.stringify({
                         seed,
@@ -2278,6 +2281,7 @@ class AnazhRealm_siedlung_ort {
                         wachs: this._ortWachsAnfang(plan),
                     })
                 );
+            if (neuerAnker) this._flurOrteNeu({ seed, x: anchor.x, z: anchor.z });
             if (stadt) this._stadtGegruendet(dKey);
             this._spawnSettlementErlebnis(plan, anchor, { key: dKey, autonomous: !!o.autonomous });
             // Zwei Kanäle (V-D8): das Log trägt Same, Größe und Slots; wer das Dorf verlangt hat (`_spielerVerlangt`,
@@ -3125,6 +3129,42 @@ class AnazhRealm_siedlung_ort {
         }
         return { anker: anker && { x: anker.x, z: anker.z }, nachbarn };
     }
+    // DIE FLUR KOMMT IM SPIEL AN (flur5, Karte 2 mensch.nahrung.erdbau S3): die Flur eines Orts ist eine Funktion seines Plans, der
+    // Gemarkung (`_gemarkungAnker`) und des Flur-Buchs — ändert sich eins, plant der Ort seine Flur AM ORT neu: der Ort, dessen
+    // Erdbau liegt, über `_ortNeuPlanen` (derselbe Plan an derselben Stelle, der Erdbau tauscht nur die Splats, die gingen und kamen),
+    // der gemeldete Ort ohne Erdbau meldet sich neu (er fällt aus dem Register, der Takt der Ferne meldet ihn, `_ortMelden`; seine
+    // fernen Bänke fallen mit dem alten Plan, `_ferneWegeFallen`). `um` {seed, x, z}: nur die Orte, deren Land an einen neuen Anker
+    // stoßen kann (dieselbe Reichweite wie `_gemarkungAnker`); ohne `um` jeder Ort. Die Orte planen NACHEINANDER — EIN Plan im Faden
+    // und EINE Änderung des Erdbaus zur Zeit (je Änderung normt jeder Faden den ganzen Erdbau neu, `_erdbauWirkt`). Leser: der Tausch
+    // des Flur-Buchs (KERN_TAUSCH.flur → `_flurNeuPlanen`) und der neue Ort des Worts (`d:`, `_dorfAkt`). Bis flur5 behielt jeder
+    // Ort die Flur, die er beim Laden plante: nach dem Tausch von flur4 (die Gemarkung) lagen an den vier wachen Orten um das Dorf
+    // −1168/−652 145 von 266 Bänken unter der Bank eines Nachbarn (der Erdbau trug die Bank des Späteren), erdbau S3 27,9–51,5 %.
+    // → die Zahl der Orte, die neu planen; die Kette läuft im Hintergrund (der Tausch wartet nicht auf sie).
+    _flurOrteNeu(um) {
+        const [wm, P, B, SG] = [this.state.worldMeta || {}, this._ortPlaene || new Map(), this._bewohnerSiedlungen, AnazhRealm._siedlungGesetz()]; // prettier-ignore
+        const E = wm.erdbau || {};
+        const land = SG ? Math.sqrt(AnazhRealm.Gesetz("stadt:siedlungsLand")(SG) / Math.PI) : 0;
+        const reich = (v) => Math.max(0, ...(v.slots || []).map((s) => Math.hypot(s.x || 0, s.z || 0) + 16));
+        const stoesst = (v) =>
+            !um ||
+            (!!SG && !!v.ort && v.seed >>> 0 !== um.seed >>> 0 && Math.hypot(v.ort.x - um.x, v.ort.z - um.z) <= 2 * Math.hypot(reich(v), land) + SG.cellM); // prettier-ignore
+        const liegen = [...P].filter(([k, v]) => Array.isArray(E[k]) && v && stoesst(v)).map(([k]) => k);
+        let melden = 0;
+        for (const S of B ? [...B.values()] : [])
+            if (S.gemeldet && !S.schlaeft && S.plan && S.plan.ort && stoesst(S.plan))
+                if (!Array.isArray(E[AnazhRealm._ortSchluessel(S.plan, { x: S.ox, z: S.oz })])) {
+                    B.delete(S.key);
+                    melden++;
+                }
+        let kette = Promise.resolve();
+        for (const k of liegen) kette = kette.then(() => this._ortNeuPlanen(k));
+        void kette.then(() => this.log(`FLUR: ${liegen.length} Orte am Ort neu geplant, ${melden} gemeldete melden sich neu`, "INFO")); // prettier-ignore
+        return liegen.length + melden;
+    }
+    // der Leser des Flur-Buchs am Tausch (KERN_TAUSCH.flur, `kernTausch`): jeder Ort plant seine Flur am Ort neu
+    _flurNeuPlanen() {
+        return this._flurOrteNeu(null);
+    }
     // DIE MUNDART AM ORT (fachwerk `mundartVon`, sprache#4): der Weg des Wassers bis zur Senke seines Tals (gelaende-core `talWeg`
     // auf der Lage der Welt), dort liest das Gesetz der Welt-Saat die Blätter des Stammbaums — der Ort spricht, was sein Tal spricht.
     // `saat`: die Welt des Orts (ohne: diese Welt; `_gelaende(saat)` trägt die Lage jeder Saat). Leser: der Eingang jeder Zelle
@@ -3703,6 +3743,7 @@ class AnazhRealm_siedlung_ort {
     // 4,67–4,82 s (vorher 0,65 s). Ohne Vorlauf (Teleport, Start-Dorf) fällt das Urteil hier, in Raten vor dem Eintrag.
     *_dorfErwachen(v2, anchor, ort, key, w, so) {
         while (!this._dorfWasserSchritt(w)) yield;
+        this._ferneBankFaellt(ort); // die fernen Bänke des Orts weichen seinem ganzen Grund (`_ferneBankTakt`, flur5)
         this._erdbauSetzen(ort, v2.erdbau, w.nass, true);
         if (typeof this._scheduleEditSave === "function") this._scheduleEditSave();
         yield;
@@ -4556,6 +4597,7 @@ class AnazhRealm_siedlung_ort {
                 // seine Bäume in den Kegel treten (`_forestDartsFallen` fällt hier, im Vorlauf-Ring). Das Erwachen findet ihn
                 // liegend (`_erdbauSetzen` legt keinen Schlüssel zweimal). Bis w12-dorf-strom legte erst das Erwachen ihn:
                 // 576 von 578 Bäumen, die unfertig in den Kegel traten, verloren ihren Plan in diesem Bild (Fahrt-Probe dorf).
+                this._ferneBankFaellt(w.ort); // die fernen Bänke des Orts weichen seinem ganzen Grund (flur5)
                 this._erdbauSetzen(w.ort, w.v2.erdbau, w.wasser.nass, true);
                 w.grund = true;
                 rate = 0;
@@ -5180,7 +5222,7 @@ class AnazhRealm_siedlung_ort {
         for (const e of bauten || AnazhRealm.STAND_LEER)
             if (e && e.position && drin(e.position.x, e.position.z)) return false;
         for (const key in wm.erdbau || {})
-            if (!key.startsWith("ort:") && [].concat(wm.erdbau[key] || []).some((p) => p && drin(p.cx, p.cz)))
+            if (!/^(ort|flur):/.test(key) && [].concat(wm.erdbau[key] || []).some((p) => p && drin(p.cx, p.cz)))
                 return false;
         for (const a of wm.taten || AnazhRealm.STAND_LEER) if (a && drin(a.x, a.z)) return false;
         return !this._voxelEditsImKasten(x0, x1, z0, z1).length;
