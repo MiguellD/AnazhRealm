@@ -121,10 +121,10 @@
         },
         {
             "id": "dorf",
-            "titel": "Das Dorf der Zelle −4,−4 (S3 haus, Plan §3.3 1c): der Dorf-Zug LÄUFT (wie im Spiel) und baut das Dorf der Zelle; die Werkbank wartet beim Einschwingen, bis kein Export unterwegs ist und keine Siedlung mehr wächst (`einschwingOffen`, band-urteil). Der Spieler kommt am Zell-Ort an, den `_autoSettlementCellInfo(−4, −4)` rechnet (`spieler` −841,0/−861,1; Same 4291161376, 13 Häuser): der Zug rückt den Plan vor ihn (`_siedlungsAnker`), die Ort-Wahl (`_ortWahl`) legt ihn fest. Dann steht er auf dem Platz des Plans, der Blick auf den ersten Bau mit freier Sichtlinie (`ortPose` „platz“: `_ortPose` rechnet die Pose in der Probe aus dem Plan, hier steht keine Zahl von ihr); eine L0 erreicht der Zug nie — sie misst gate:haus-fern am Kern.",
+            "titel": "Das Dorf der Zelle −5,−3 (S3 haus, Plan §3.3 1c): der Dorf-Zug LÄUFT (wie im Spiel) und baut das Dorf der Zelle; die Werkbank wartet beim Einschwingen, bis kein Export unterwegs ist und keine Siedlung mehr wächst (`einschwingOffen`, band-urteil). Der Spieler kommt am Zell-Ort an, den `_autoSettlementCellInfo(−5, −3)` rechnet (`spieler` −1167,8/−651,8; Same 594043044, 13 Häuser — bis zum DICHTE-Schnitt stand der Messort am Dorf −4,−4, Same 4291161376, 13 Häuser; dessen Zelle liegt seither im Feld eines anderen Dorfs, stadt-core `dorfRaster`): der Zug rückt den Plan vor ihn (`_siedlungsAnker`), die Ort-Wahl (`_ortWahl`) legt ihn fest. Dann steht er auf dem Platz des Plans, der Blick auf den ersten Bau mit freier Sichtlinie (`ortPose` „platz“: `_ortPose` rechnet die Pose in der Probe aus dem Plan, hier steht keine Zahl von ihr); eine L0 erreicht der Zug nie — sie misst gate:haus-fern am Kern.",
             "spieler": [
-                -841,
-                -861
+                -1168,
+                -652
             ],
             "ortPose": "platz",
             "imBild": { "bauSatz": 0.02 },
@@ -203,10 +203,10 @@
         },
         {
             "id": "acker",
-            "titel": "Der Acker des Dorfs (getreide-feld, Karte 2 mensch.nahrung.frucht#1): die Pose der Station frucht S1 — der Spieler 3 m vor der Kante des Ackers −816,5/−1027,1 (Gefälle 5 %, der dem Dorf nächste, den ein Pflug trägt), Ego 1,7 m, der Blick auf seine Mitte. Der Dorf-Zug baut das Dorf der Zelle −4,−4 vom Anlauf (der Stand des Messorts dorf), dann tritt der Spieler an den Acker.",
-            "anlauf": [-841, -861],
-            "spieler": [-821.02, -1033.03],
-            "blick": [-816.5, -1027.07],
+            "titel": "Der Acker des Dorfs (getreide-feld, Karte 2 mensch.nahrung.frucht#1): die Pose der Station frucht S1 — der Spieler 3 m vor der Kante des Ackers −1088,0/−718,1 (Gefälle 3,6 %, der dem Dorf nächste mit ≤ 5 %, den ein Pflug trägt; 104 m vom Zell-Ort, die kurze Seite zum Dorf), Ego 1,7 m, der Blick auf seine Mitte. Der Dorf-Zug baut das Dorf der Zelle −5,−3 vom Anlauf (der Stand des Messorts dorf), dann tritt der Spieler an den Acker.",
+            "anlauf": [-1168, -652],
+            "spieler": [-1103.84, -721.88],
+            "blick": [-1088.01, -718.07],
             "imBild": { "siedlung-frucht": 0.15 },
             "dorfZug": true,
             "ortTakt": []
@@ -711,7 +711,7 @@
         },
         {
             "id": "bewohner",
-            "titel": "Bewohner (die Menschen der Siedlungen: je Gestalt ein Instanz-Satz `bewohner-satz` Haut · Rest aus der Mengen-Stufe koerper L2 (1 695 Dreiecke), der Wurf aus der NUR-WURF-Stufe L3 (736); die Befehle hängen nie an der Kopfzahl — 16 am Start-Dorf −4,−4, haupt 8 · k0 4 · k1 4; gemessen Radeon 22.10.: 242k → 72k Dreiecke, Ego und Third; der Leib der Nah-Wahl `bewohner`)",
+            "titel": "Bewohner (die Menschen der Siedlungen: je Gestalt ein Instanz-Satz `bewohner-satz` Haut · Rest aus der Mengen-Stufe koerper L2 (1 695 Dreiecke), der Wurf aus der NUR-WURF-Stufe L3 (736); die Befehle hängen nie an der Kopfzahl — 16 am Dorf des Messorts dorf (Zelle −5,−3; gezählt bis zum DICHTE-Schnitt am gleich großen Dorf −4,−4), haupt 8 · k0 4 · k1 4; gemessen Radeon 22.10.: 242k → 72k Dreiecke, Ego und Third; der Leib der Nah-Wahl `bewohner`)",
             "befehle": 16,
             "dreiecke": 80000,
             "regeln": [

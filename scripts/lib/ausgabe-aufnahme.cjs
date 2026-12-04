@@ -340,7 +340,26 @@ async function weltStehtWarten(max) {
         cam.updateMatrixWorld(true);
     };
     // steht sie schon, schießt die Bühne ohne Takt (ein Takt rendert und tickt, was die Linse für den Schuss gesetzt hat)
-    const n = r._weltSteht() ? 0 : await __weltStehtNach(takt, max);
+    // DIE LEBENDE WELT STEHT NIE (koordinator 4.12., gemessen von „form“: 120 von 120 Takten Regung aus `_pflanzGang`, `_kronenStreu`,
+    // `_tickVoxelChunkStreaming`; ein Bild an der Meister-Welt endete dreimal an der 60-s-Wand der Tür): trägt die Werkbank eine Frist
+    // (`__standBis`, gesetzt nur unter `folge --lebt`), taktet der Schuss bis zur Ruhe ODER zur Frist und nennt danach, was noch strömte
+    // (`__standStroemte` → `buehne.stroemte` in der Abnahme) — nie still, nie ohne Ende
+    const bis = window.__standBis || 0;
+    let n = 0;
+    let stroemte = null;
+    // an der lebenden Welt wartet der Schuss nur auf den Boden und die Bauten in Arbeit (`_weltOffen` chunks · foundry — der Spieler steht,
+    // was im Blick strömt, kommt an), nie auf die Ruhe des Walds und der Fege-Takte
+    const angekommen = () => {
+        const o = r._weltOffen();
+        return r._weltSteht() || (!o.chunks && !o.foundry);
+    };
+    if (!r._weltSteht() && bis) {
+        while (!angekommen() && performance.now() < bis) (await takt(), n++);
+        if (!angekommen()) {
+            const o = r._weltOffen();
+            stroemte = `Chunks ${o.chunks} · Bauten ${o.foundry} offen (nach ${n} Takten an der Frist — die Welt lebt)`;
+        }
+    } else if (!r._weltSteht()) n = await __weltStehtNach(takt, max);
     if (st.timeOfDay !== uhr) r._uhrSetzen(uhr, "regler");
     // DER HIMMEL DES SCHUSSES (A9-n2): die Umgebung frisch aus der Stunde, die jetzt gilt (die Drift-Schwelle hielt sonst die
     // Malung des Boots: Belichtung Erst-Boot 0,9935, Zweit-Boot 0,9904), das Gemüt ruhig wie in der Bühne
@@ -349,7 +368,11 @@ async function weltStehtWarten(max) {
     await r._himmelFrisch();
     r._applyDayNightToScene();
     const W = r._weltStand || {};
-    if (!r._weltSteht()) throw new Error(`DIE WELT STEHT NICHT nach dem Himmel des Schusses: zuletzt brach sie: ${W.grund}`);
+    if (stroemte) window.__standStroemte = stroemte;
+    else if (bis ? !angekommen() : !r._weltSteht()) {
+        if (!bis) throw new Error(`DIE WELT STEHT NICHT nach dem Himmel des Schusses: zuletzt brach sie: ${W.grund}`);
+        window.__standStroemte = `${W.grund} (nach dem Himmel des Schusses — die Welt lebt)`;
+    }
     return n;
 }
 
@@ -1069,10 +1092,66 @@ async function zielMessen(opt, S) {
 // des Frames in Originalgröße, nie das verkleinerte Bild — 1280×720 aus 1920×1080 waren ein 2/3-Ausschnitt,
 // 640×360 ein Drittel (gemessen: dieselbe Kamera, 640 = die linke obere 640×360-Ecke des 1920er Bildes). Die
 // Aufnahme rendert darum IMMER in Canvas-Größe (was der Spieler sieht) und mittelt danach auf W×H herunter.
+// DIE SCHULD DES SCHUSSES (4851 4.12., GTX 1060 am 7a00e1b6: `bild` brach in 5 s an „reading 'format'“ in `readRenderTargetPixelsAsync`,
+// jedes Fremd-Ziel blieb ungezeichnet, der passive Blick war schwarz — ein Neustart heilte es): die Wand der Tür bricht einen Akt
+// über `seitenAbbruch` ab, und rechnet die Seite synchron (die 33 Bilder der Geschichte am Stück), trifft ihn `terminateExecution` —
+// der durch KEIN finally läuft. Die Welt behielt das Ausgabe-Ziel des toten Schusses: jedes weitere Bild ging in ein Ziel, das niemand
+// liest, die Leinwand blieb schwarz. Der Schuss legt darum vor dem Umstellen seine Schuld ab (`__schussSchuld`: das Ziel davor,
+// sein Ziel, die ruhenden Schreiber, die Epoche des Abbruchs); sein finally löscht sie. Steht sie nach einem Abbruch (die Epoche
+// zählte), stellt `__schussHeilen` die Welt zurück — am Abbruch selbst (`seitenAbbruch`, sobald die Seite wieder antwortet) und vor
+// jedem neuen Schuss. Eine Schuld der lebenden Epoche (ein Schuss, der noch rechnet) bleibt unberührt
+function schussHeilen(wer) {
+    const s = window.__schussSchuld;
+    if (!s || s.epoche === window.__abbruchEpoche) return null;
+    window.__schussSchuld = null;
+    const rend = window.anazhRealm.state.renderer;
+    window.__imSchuss = 0;
+    rend.setOutputRenderTarget(s.prevOut);
+    rend.setRenderTarget(s.prevZiel);
+    s.rt.dispose();
+    for (const [m, eigen, alt] of s.ruht) eigen ? (window.anazhRealm[m] = alt) : delete window.anazhRealm[m];
+    const text = `der abgebrochene Schuss (ohne finally) ließ das Ausgabe-Ziel fremd — zurückgestellt (${wer})`;
+    console.warn(text);
+    return text;
+}
+function schussSelbsttest() {
+    const v = [];
+    const w0 = global.window;
+    const ziel = (n) => ({ n, weg: 0, dispose() { this.weg++; } }); // prettier-ignore
+    const welt = ziel("welt");
+    const R = { out: null, rt: welt, setOutputRenderTarget(z) { this.out = z; }, setRenderTarget(z) { this.rt = z; } }; // prettier-ignore
+    const alt = () => 1;
+    try {
+        for (const heil of [true, false]) {
+            const realm = { state: { renderer: R }, _rueckstrahlZeichne: alt };
+            global.window = { anazhRealm: realm, __abbruchEpoche: 1 };
+            R.out = null;
+            R.rt = welt;
+            const tot = ziel("schuss");
+            // der Schuss, wie ihn der Abbruch mitten in der Geschichte zurücklässt: umgestellt, kein finally
+            window.__schussSchuld = { prevOut: null, prevZiel: welt, rt: tot, ruht: [["_rueckstrahlZeichne", true, alt]], epoche: 1 };
+            R.setOutputRenderTarget(tot);
+            window.__imSchuss = 1;
+            realm._rueckstrahlZeichne = () => {};
+            if (schussHeilen("lebend") !== null || R.out !== tot) v.push("eine Schuld der lebenden Epoche wurde geheilt — ein rechnender Schuss verlöre sein Ziel");
+            window.__abbruchEpoche = 2;
+            if (heil) schussHeilen("Probe");
+            const z = [R.out === null, R.rt === welt, tot.weg === 1, window.__imSchuss === 0, realm._rueckstrahlZeichne === alt, window.__schussSchuld === null].join(" ");
+            if (heil && z !== "true true true true true true") v.push(`nach dem Abbruch: Ausgabe frei · Ziel der Welt · totes Ziel entsorgt · kein Schuss · Schreiber zurück · Schuld leer = ${z}`);
+            // MUTANTE: ohne Heilung bleibt die Welt am Fremd-Ziel — das Urteil muss es sehen
+            if (!heil && R.out === null) v.push("MUTANTE: ohne Heilung steht die Ausgabe frei — die Probe sähe den Täter nicht");
+        }
+    } finally {
+        global.window = w0;
+    }
+    return v;
+}
 function ausgabeAufnahme(W, H, warm, opt) {
     return (async () => {
         const T = window.THREE;
         const rend = st.renderer;
+        // die Schuld eines Schusses, den ein Abbruch ohne finally beendete (`schussHeilen`): vor jedem neuen Ziel zurückgestellt
+        window.__schussHeilen("der nächste Schuss");
         const db = rend.getDrawingBufferSize(new T.Vector2());
         const BW = Math.max(1, Math.round(db.x));
         const BH = Math.max(1, Math.round(db.y));
@@ -1105,6 +1184,8 @@ function ausgabeAufnahme(W, H, warm, opt) {
         // die Abnahme vor jedem Speichern, und den Täter (bauSatz 45 m, P06) sah niemand.
         const abnahme = (u8, W2, H2, m) => {
             m.buehne.weltTakte = weltTakte; // so viele Takte wartete der Schuss, bis die Welt stand (A9)
+            const strom = [window.__standRegler, window.__standStroemte].filter(Boolean).join(" · ");
+            if (strom) m.buehne.stroemte = strom; // die lebende Welt: was an der Frist noch strömte
             m.bild = window.__bildMasse(u8, W2, H2);
             if (wahl) m.wahl = wahl;
             // (der Schirm der Welt, `schirmRot`: die Zeilen ihres letzten Takts gegen die des Bilds)
@@ -1122,6 +1203,7 @@ function ausgabeAufnahme(W, H, warm, opt) {
             }
             return m;
         };
+        const schuld = (window.__schussSchuld = { prevOut, prevZiel, rt, ruht: [], epoche: window.__abbruchEpoche });
         rend.setOutputRenderTarget(rt);
         // DER RÜCKSTRAHL STEHT (`opt.rueckstrahl` "halten": die Schüsse einer Klassen-Teilung OHNE ihren Teil, w28-wald-saum): jeder
         // Schuss misst den Boden seiner Szene neu (`_rueckstrahlZeichne` unter `_rueckstrahlJetzt`) — ohne den verborgenen Teil trüge
@@ -1132,6 +1214,7 @@ function ausgabeAufnahme(W, H, warm, opt) {
         const RL = opt?.rueckstrahl === "halten" ? st.rueckstrahlLeser : null;
         const lichtVor = RL && [RL.an.value, ...RL.boden.value.toArray()];
         const ruht = RL ? ["_rueckstrahlZeichne", "_rueckstrahlSprung"].map((m) => [m, Object.hasOwn(r, m), r[m]]) : [];
+        schuld.ruht = ruht;
         for (const [m] of ruht) r[m] = () => {};
         try {
             // Warm-Frames: der erste Frame nach dem Kamera-Umsetzen trägt die Feld-Formen noch nicht
@@ -1253,6 +1336,7 @@ function ausgabeAufnahme(W, H, warm, opt) {
             }
             return { u8, info, ms, tiefe, abnahme: abnahme(u8, W, H, m) };
         } finally {
+            if (window.__schussSchuld === schuld) window.__schussSchuld = null;
             window.__imSchuss = 0;
             rend.setOutputRenderTarget(prevOut);
             rend.setRenderTarget(prevZiel);
@@ -2311,6 +2395,7 @@ module.exports = {
     weltaktSelbsttest,
     buehneSelbsttest,
     nahFolgtSelbsttest,
+    schussSelbsttest,
     AUSGABE_INSTALL:
         KAMERA_NAH_INSTALL +
         ABNAHME_INSTALL +
@@ -2323,7 +2408,7 @@ module.exports = {
         `window.__zielMessen = ${zielMessen};` +
         `(${seitenfehlerZaehlen})();` +
         `window.__erstRuhe = ${erstRuhe};` +
-        `window.__ausgabeAufnahme = ${ausgabeAufnahme};` +
+        `window.__schussHeilen = ${schussHeilen}; window.__ausgabeAufnahme = ${ausgabeAufnahme};` +
         `window.__spielStapel = ${spielStapel};` +
         `window.__weltaktSpion = ${weltaktSpion};` +
         `window.__weltaktBuch = ${weltaktBuch};` +

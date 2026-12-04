@@ -3041,7 +3041,110 @@
     function solitaerGestalt(kind, V) {
         return kind === "tree" && Number.isInteger(V) && V >= FREISTAND.ab ? V + 1 : 0;
     }
-    function forestStandDensity(fbm, x, z, opt) {
+    // DIE RODUNG JE EINWOHNER (same.kopplung.aufwaerts S2): der Wald auf nutzbarem Land fällt mit der Dichte der Menschen, die
+    // ihn roden — Kaplan, Krumhardt & Zimmermann 2009 (Quat. Sci. Rev. 28:3016–3034, Gl. 1 S. 3019, Tabelle 1 „Standard
+    // scenario“): FC = 0,9958 / (1 + e^(b·(c − log10 P))), b −3,0, c 1,40 — der halbe Wald steht bei P = 10^1,40 ≈ 25 Menschen
+    // je km² nutzbaren Landes, ein Zehntel bei ≈ 120 (gefittet an Frankreich, Irland, Dänemark, Schweden vor dem Waldwandel,
+    // die Achse der Dichte log-linear nach Mather 1999). Die Menschen eines Orts: seine Häuser × `haushalt` 4,75 (Laslett 1972,
+    // England 1574–1821); ihre Flur reicht die Wegstunde des Bauern (Vita-Finzi & Higgs 1970, `umkreisM` 5 km — der Umkreis
+    // des Buchs): je Ort eine Gauß-Glocke σ = umkreisM/2 (86 % seiner Leute in 5 km), über `reichweite` σ trägt sie nichts mehr.
+    // Der Faktor ist FC / 0,9958 — ohne Menschen genau 1, der Wald der Wildnis bleibt byte-gleich.
+    // DIE ORTE sind die EINE Liste der Siedlungen, deren Erdbau liegt — je Ort [x, z, rand] (der Wirt `_ortRaender`, der Faden
+    // `state.orte`, dieselbe wie der Saum `forestOrtAbstand`): seine Häuser folgen aus seiner Reichweite nach dem Ort-Gesetz
+    // (stadt-core `SIEDLUNG.reichM`: rand = kern + jeWurzel·√nH). Die Dichte ist eine glatte Funktion (σ 2,5 km): sie steht je
+    // Liste EINMAL auf einem Raster von `rasterM` (bilinear gelesen; Kosten je Ruf unabhängig von der Zahl der Orte).
+    // Leser: forestStandDensity, forestBestand, planForestCell (ctx.orte) und der Nerv `_rodungSprosse`.
+    const RODUNG_GESETZ = Object.freeze({
+        fcMax: 0.9958,
+        b: -3.0,
+        c: 1.4,
+        haushalt: 4.75,
+        umkreisM: 5000,
+        reichweite: 4,
+        rasterM: 500,
+    });
+    // die Häuser eines Orts aus seiner Reichweite (die Umkehr von stadt-core `siedlungsReich`)
+    function rodungHaeuser(rand) {
+        const SC = globalThis.__stadtCore;
+        if (!SC || !SC.SIEDLUNG || !SC.SIEDLUNG.reichM)
+            throw new Error(
+                "rodungHaeuser: das Ort-Gesetz fehlt (stadt-core `SIEDLUNG.reichM`) — der Wirt lädt stadt-core.js"
+            );
+        const R = SC.SIEDLUNG.reichM,
+            w = (rand - R.kern) / R.jeWurzel;
+        if (!(w > 0)) throw new Error("rodungHaeuser: ein Ort ohne Häuser (rand " + rand + " m)");
+        return w * w;
+    }
+    // das Raster der Dichte einer Liste (gemerkt an der Liste)
+    const _rodungMemo = typeof WeakMap === "function" ? new WeakMap() : null;
+    function rodungRaster(orte) {
+        let F = _rodungMemo && _rodungMemo.get(orte);
+        if (F) return F;
+        const R = RODUNG_GESETZ,
+            s = R.umkreisM / 2,
+            gr = R.reichweite * s,
+            m = R.rasterM;
+        let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+        for (const o of orte)
+            [x0, x1, z0, z1] = [Math.min(x0, o[0]), Math.max(x1, o[0]), Math.min(z0, o[1]), Math.max(z1, o[1])];
+        [x0, z0] = [Math.floor((x0 - gr) / m) * m, Math.floor((z0 - gr) / m) * m];
+        const [nx, nz] = [Math.ceil((x1 + gr - x0) / m) + 1, Math.ceil((z1 + gr - z0) / m) + 1];
+        const v = new Float64Array(nx * nz),
+            k = Math.ceil(gr / m);
+        for (const o of orte) {
+            const je = (rodungHaeuser(o[2]) * R.haushalt * 1e6) / (2 * Math.PI * s * s); // Menschen je km² in der Mitte
+            const [ix, iz] = [Math.round((o[0] - x0) / m), Math.round((o[1] - z0) / m)];
+            for (let i = Math.max(0, ix - k); i <= Math.min(nx - 1, ix + k); i++)
+                for (let j = Math.max(0, iz - k); j <= Math.min(nz - 1, iz + k); j++) {
+                    const [dx, dz] = [x0 + i * m - o[0], z0 + j * m - o[1]];
+                    v[j * nx + i] += je * Math.exp(-(dx * dx + dz * dz) / (2 * s * s));
+                }
+        }
+        F = { x0, z0, nx, nz, m, v };
+        if (_rodungMemo) _rodungMemo.set(orte, F);
+        return F;
+    }
+    // die Menschen je km² am Ort (x, z) aus den Orten [[x, z, rand] …] um ihn (0 jenseits ihrer Reichweite)
+    function rodungDichte(orte, x, z) {
+        if (!orte.length) return 0;
+        const F = rodungRaster(orte),
+            u = (x - F.x0) / F.m,
+            w = (z - F.z0) / F.m;
+        if (!(u >= 0 && w >= 0 && u < F.nx - 1 && w < F.nz - 1)) return 0;
+        const [i, j] = [Math.floor(u), Math.floor(w)],
+            [fu, fw] = [u - i, w - j],
+            k = j * F.nx + i;
+        const a = F.v[k] + (F.v[k + 1] - F.v[k]) * fu,
+            b = F.v[k + F.nx] + (F.v[k + F.nx + 1] - F.v[k + F.nx]) * fu;
+        return a + (b - a) * fw;
+    }
+    // der Anteil des Walds, der bei P Menschen je km² steht (Kaplan 2009 Gl. 1, auf 1 ohne Menschen)
+    function rodungWald(p) {
+        const R = RODUNG_GESETZ;
+        if (!(p > 0)) return 1;
+        return 1 / (1 + Math.exp(R.b * (R.c - Math.log10(p))));
+    }
+    // DER FAKTOR DES WALDS am Ort (x, z) — Kaplan 2009 S. 3020, Schritte 3–4: die Kurve gibt den gerodeten Anteil des
+    // NUTZBAREN Lands (DF = 1 − FC), je Zelle gerodet ist DF × ihre Eignung (G_crops = F_crops · S_crops, G_usable = F_usable ·
+    // (S_usable − S_crops)); seine Eignung (Gl. 2/3, S. 3019) ist Klima × Boden, der Hang dieser Welt ist das Gesetz des Pflugs
+    // (`forestHangWald`, DZV): das Tal wird Acker und Weide, der steile Hang behält seinen Wald. `hangAt(x, z)` die Steilheit
+    // (|∇h|, die EINE Höhe), gefragt nur, wo Menschen roden. Leere Liste → 1 (die Welt ohne Menschen).
+    function rodungFaktor(orte, x, z, hangAt) {
+        if (orte === undefined) return 1; // das Lab der Phytogenese trägt keine Orte
+        if (!Array.isArray(orte)) throw new Error("rodungFaktor: `orte` ist keine Liste [[x, z, rand] …]");
+        const p = orte.length ? rodungDichte(orte, x, z) : 0;
+        if (!(p > 0)) return 1;
+        if (typeof hangAt !== "function")
+            throw new Error(
+                "rodungFaktor: die Steilheit des Bodens fehlt (hangAt) — Kaplan rodet nur das taugliche Land"
+            );
+        return 1 - (1 - rodungWald(p)) * (1 - forestHangWald(hangAt(x, z)));
+    }
+    function forestStandDensity(fbm, x, z, opt, orte, hangAt) {
+        const [sd, w] = [forestStandDensityOhne(fbm, x, z, opt), rodungFaktor(orte, x, z, hangAt)];
+        return w === 1 ? sd : sd * w;
+    }
+    function forestStandDensityOhne(fbm, x, z, opt) {
         const f1 = fbm(x * 0.014 + 30, z * 0.014 + 12);
         const f2 = fbm(x * 0.038 + 5, z * 0.038 + 20);
         let contrast = FOREST_STAND.host.contrast,
@@ -3231,14 +3334,17 @@
         }
         return g;
     }
-    function forestKronenDeckung(sd, geburt, kronen, F, st, schnee, ort, wald, hang) {
+    // `rodung` der Faktor der Rodung je Einwohner an der Masche (`rodungFaktor` mit ihrem Hang; 1 ohne Menschen).
+    function forestKronenDeckung(sd, geburt, kronen, F, st, schnee, ort, wald, hang, rodung) {
+        if (!(rodung >= 0 && rodung <= 1))
+            throw new Error("phyto-core forestKronenDeckung: die Rodung der Orte fehlt (rodungFaktor, KERN-PFLICHT)");
         // der Bestand am Standort (FOREST_PACK.bestand, `st` der Stand): Lichtung und Schluss wie in planForestCell / forestSteht;
         // die Waldgrenze im Schnee des Sommers und im Klima des Orts (`forestWaldgrenze`, `schnee` der Anteil des Gelände-Kerns zur
         // Sommer-Mitte, `wald` der Wald-Anteil seines Ort-Gesetzes); der Saum am Siedlungsrand (`forestOrt`, `ort` der Abstand
         // jenseits des nächsten Rands, `forestOrtAbstand`; `hang` die Steilheit, über der Pflug-Grenze rodet der Ort nicht)
         const schluss = forestSchluss(st);
         // die Lichtung nimmt NACH der Selbst-Ausdünnung (`gelichtet`, planForestCell): die Stämme des gedünnten Bestands × Lichtung
-        const g = geburt * forestWaldgrenze(schnee, wald) * forestOrt(ort, hang);
+        const g = geburt * forestWaldgrenze(schnee, wald) * forestOrt(ort, hang) * rodung;
         const licht = forestLichtung(st);
         const lambda = (F.dartsPerCell / (F.cell * F.cell)) * (g > 0 ? g : 0);
         if (!(lambda > 0) || !(licht > 0) || !kronen || !kronen.length) return 0;
@@ -3769,9 +3875,16 @@
         let t = d / B.saum;
         t = t > 1 ? 1 : t;
         const saum = t * t * (3 - 2 * t);
+        return saum + (1 - saum) * forestHangWald(hang);
+    }
+    // DER WALD DES HANGS (`bestand.rodung`, die Pflug- und die Weide-Grenze): 0 unter der Pflug-Grenze (beackerbar), 1 über der
+    // Weide-Grenze (der Hang behält seinen Wald), dazwischen glatt. Leser: der Saum am Ort (`forestOrt`) und die Rodung je
+    // Einwohner (`rodungFaktor`: die Eignung des Lands ist 1 − dieser Wald).
+    function forestHangWald(hang) {
+        const B = FOREST_PACK.bestand;
         let h = (hang - B.rodung[0]) / (B.rodung[1] - B.rodung[0]);
         h = h < 0 ? 0 : h > 1 ? 1 : h;
-        return saum + (1 - saum) * h * h * (3 - 2 * h);
+        return h * h * (3 - 2 * h);
     }
     // Der Abstand von (x, z) jenseits des nächsten Siedlungsrands: `raender` je Ort [x, z, rand] (die Mitte seines Plans und
     // seine Reichweite, m) — der Wirt legt sie mit dem Erdbau des Orts (`_ortRaender`), der Faden trägt dieselbe Liste.
@@ -4460,7 +4573,8 @@
             // DER SAUM AM SIEDLUNGSRAND (`forestOrt`, w20-wald-kosten): derselbe Wurf gegen die Geburt jenseits des Rands eines
             // Orts (ctx.ort: der Abstand, `forestOrtAbstand` über die Ränder des Wirts) — wie K10 NACH allen Würfen des Darts:
             // ein Ort dünnt den Bestand um sich, er würfelt ihn nie neu; ohne Ort bleibt jeder Wurf, wie er war.
-            const gOrt = grenze * forestOrt(ctx.ort(x, z), slope);
+            // DIE RODUNG JE EINWOHNER (`rodungFaktor`, Kaplan 2009): derselbe Wurf, das taugliche Land am Hang des Darts
+            const gOrt = grenze * forestOrt(ctx.ort(x, z), slope) * rodungFaktor(ctx.orte, x, z, () => slope);
             if (wurf > gOrt) continue;
             const dart = { x, z, sp, s, T, prio, keep, totRoll, rotY, seed, surfaceY, schluss: forestSchluss(st) };
             // DIE LICHTUNG NIMMT NACH DEM WUCHS (w28-laub-kante): derselbe Wurf gegen die Geburt × Lichtung — der Dart wird
@@ -8156,6 +8270,29 @@
             deckung: A.add(A.k(1), A.mul(delta, fiel(KRONE_JAHR.holz - 1))),
         };
     }
+    // DIE KRONE IM BLICK (B4, das Dach der Ferne): die Deckung des Kronendachs (`forestKronenDeckung`, die Lücke von OBEN) ist die
+    // Deckung eines Blicks senkrecht von oben. Ein schräger Blick läuft länger durch das Dach: die Lücke des Bestands fällt nach
+    // Beer–Lambert mit dem Weg durch die Schicht, P(θ) = exp(−G·LAI / cos θ) (Chason, Baldocchi & Huston 1991, Agric. For.
+    // Meteorol.: P0(θ) = exp[−G(θ)·L / cos θ]; G = 0,5 für die kugelige Blatt-Verteilung, gleich in jeder Richtung — Nadel-Triebe
+    // und geschlossenes Laub, nach Walter 2003). Mit G(θ) = G(0) kürzt sich G·LAI heraus: P(θ) = P(0)^weg, die Deckung im Blick
+    // 1 − (1 − deckung)^weg. DER WEG AM HANG: das Dach ist eine Schicht parallel zum Boden (Normale n, Hangneigung β, n_y = cos β);
+    // ihre Blatt-Fläche je Boden-Fläche ist LAI · cos β, ihre Dicke H · cos β — der Blick v (Einheit, Auge → Punkt oder zurück)
+    // durchläuft sie auf H · cos β / |v·n|, die optische Tiefe ist G·LAI · cos β / |v·n|: weg = n_y / |v·n|. Eben (n = +y) ist das
+    // 1/cos θ; der Blick von UNTEN gegen den Hang (das Auge tiefer als der Wald) liest denselben Betrag |v·n| — er reißt nie. Die
+    // Klemmen verlangt die Formel selbst: n_y < 0 (der Überhang) trägt keine Schicht (weg 0 → Deckung 0); läuft der Blick längs der
+    // Schicht (|v·n| → 0), endet der Weg bei `wegMax` 1000 — jenseits ändert sich die Lücke für jede Deckung ≥ 1 % um weniger als
+    // 10⁻⁴ (0,99^1000 = 4·10⁻⁵), die Zahl ist die Grenze der Rechnung, kein Regler. Gemessen an der Heimat (Pose 400 190 20 → 237 78
+    // −135, Sektor ± 35°): der Ring malte 0,289 Dach im Band 2–4 km, das Gesetz im Blick sagt 0,979 (0,30–0,41 ab 300 m) — der
+    // Wald jenseits der Karten stand als Boden mit grünem Schleier. Eingang: `deckung` von oben (0…1), `blickNormal` = v·n (jedes
+    // Vorzeichen), `normalHoch` = n_y. Über einer Algebra wie `kroneImJahr` (WIND_ZAHLEN: Faden und CPU; die TSL-Algebra: der
+    // Stoff). Senkrecht auf ebenem Boden (v·n = n_y = 1) exakt `deckung`.
+    var KRONE_BLICK = Object.freeze({ wegMax: 1000 });
+    function kroneImBlick(A, deckung, blickNormal, normalHoch) {
+        const vn = A.max(A.sqrt(A.mul(blickNormal, blickNormal)), A.k(1e-6));
+        const weg = A.min(A.mul(A.max(normalHoch, A.k(0)), A.pow(vn, A.k(-1))), A.k(KRONE_BLICK.wegMax));
+        const luecke = A.max(A.add(A.k(1), A.mul(deckung, A.k(-1))), A.k(0));
+        return A.add(A.k(1), A.mul(A.pow(luecke, weg), A.k(-1)));
+    }
     // DIE GESTALT DES HALMS IM JAHR (w26-winter-fichte, vegetation.K5#2, additiv): SAISON_GESETZ `ha` ist der Anteil der
     // Sommer-LÄNGE, den der Halm im Jahr trägt — er kürzt sich längs seiner eigenen Achse um seinen Fuß (Höhe UND Neigung ×
     // ha), seine Breite bleibt: die Blatt-Fläche fällt genau linear mit ha, wie das Gesetz sagt. Bis hierher staute der Leser
@@ -8887,6 +9024,12 @@
         stammAusKrone: stammAusKrone,
         solitaerGestalt: solitaerGestalt,
         forestStandDensity: forestStandDensity,
+        RODUNG_GESETZ: RODUNG_GESETZ,
+        rodungDichte: rodungDichte,
+        rodungHaeuser: rodungHaeuser,
+        rodungWald: rodungWald,
+        rodungFaktor: rodungFaktor,
+        forestHangWald: forestHangWald,
         forestGeburt: forestGeburt,
         forestBestand: forestBestand,
         forestKronenDeckung: forestKronenDeckung, // K16: die Kronen-Deckung des gepflanzten Bestands (das Dach des Rings liest sie)
@@ -9029,6 +9172,8 @@
         windAusschlag: windAusschlag, // K19 — DER EINE Wind-Term über einer Algebra (Welt-Stoff, Labor-Shader, Linse)
         WIND_ZAHLEN: WIND_ZAHLEN, // K19 — die Zahlen-Algebra des Terms
         KRONE_JAHR: KRONE_JAHR, // w21 — das Holz der kahlen Krone (Anteil ihrer Sommer-Deckung)
+        kroneImBlick: kroneImBlick, // B4 — DIE KRONE IM BLICK: die Deckung von oben auf dem Weg des Blicks (Beer–Lambert)
+        KRONE_BLICK: KRONE_BLICK,
         kroneImJahr: kroneImJahr, // w21 — DIE KRONE IM JAHR über einer Algebra (Fern-Krone: Ring, Boden, Kamm, Panorama)
         HALM_JAHR: HALM_JAHR, // w26 — die Gestalt des Halms im Jahr: ab welcher waagrechten Normale er seine Breite trägt
         halmImJahr: halmImJahr, // w26 — DER HALM IM JAHR über einer Algebra (Nah-Wiese, Ferne, Schale, Labor): Länge × ha, Breite bleibt

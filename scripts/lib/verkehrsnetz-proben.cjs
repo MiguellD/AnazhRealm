@@ -216,12 +216,37 @@ function verkehrsnetzProben(FC, check, KC, TC) {
     // 1 338 kamen um 10 Uhr nicht an (nach dem Weg gebunden 22; mit dem Stand nahe seiner Tür am Netz, stamm `_bewohnerListe`
     // `frei`, und jeder Ort an dem Knoten vor seiner Tür, `anschliessen`: 1 von 1 336). Je Wohnhaus fünf Samen. Der Konsum-Leser am Gerät ist die Station
     // karte2.mensch.menge.bevoelkerung S2 (die Stichprobe kommt um 10 Uhr an).
+    // DER PLAN, DEN DAS SPIEL BINDET (Koordinator 4.12., „sage a, tue a“): der Wirt bindet an den Plan v2 (`ortPlan`: die Flur
+    // `v2.felder`, die Feldwege, stamm/siedlung-bewohner `tagesOrte(plan …)`), nie an den Export — der trägt seit flur b882a0f1
+    // keine Äcker. BÜHNE: der flache Grund ohne Wasser (gelaende-core `ACKER_LAND`, der Erdbau des Plans), Ort an (0, 0).
     {
         const FERN = 4 * KC.TAGES_GESETZ.wegM.arbeit;
+        require(require("path").join(__dirname, "..", "..", "gelaende-core.js"));
+        const Gb = globalThis.__gelaendeCore;
+        const flach = {
+            hoeheAt: () => 0,
+            wasserAt: () => false,
+            flaeche: (sp) => ((E) => (x, z) => Gb.erdbauFlaeche(E, x, z))(Gb.erdbauNormal(sp)),
+            ackerLand: Gb.ACKER_LAND,
+        };
         const umwege = (seed, nH, mitWeg) => {
-            const pl = FC.exportSettlement({ seed, nH });
+            const pl = FC.ortPlan(FC.exportSettlement({ seed, nH }), { x: 0, z: 0 }, flach);
             const orte = KC.tagesOrte(pl, () => true);
-            const weg = typeof KC.tagesWege === "function" ? KC.tagesWege(TC, orte, FC.wegeNetz(pl, 3, 1.2, 48), 0, 0) : null;
+            // DER ANSCHLUSS WIE IM WIRT (Umweg-Gesetz): ein Haus hängt am Knoten nächst dem Punkt vor seinem Eingang (fachwerk
+            // `eingangVor`, BEWOHNER.vorM 1,6), jeder Ort ohne Haus (Platz, Acker, Revier, Ufer) an seiner Mitte — bis hier jedes Haus am
+            // Knoten nächst seiner MITTE
+            const netz = FC.wegeNetz(pl, 3, 1.2, 48);
+            const anschluss = (o) => {
+                const E = Number.isInteger(o.slot) ? FC.eingangVor(pl.slots[o.slot]) : null;
+                const [px, pz] = E ? [E.ex + E.ux * 1.6, E.ez + E.uz * 1.6] : [o.x, o.z];
+                let [k, d] = [-1, Infinity];
+                netz.knoten.forEach((n, j) => {
+                    const q = Math.hypot(n.x - px, n.z - pz);
+                    if (q < d) [k, d] = [j, q];
+                });
+                return { k, d };
+            };
+            const weg = typeof KC.tagesWege === "function" ? KC.tagesWege(TC, orte, netz, 0, 0, anschluss) : null;
             const aus = { n: 0, taeter: [] };
             if (!weg) return Object.assign(aus, { fehlt: "der Kern trägt kein tagesWege" });
             for (let h = 0; h < orte.length; h++) {

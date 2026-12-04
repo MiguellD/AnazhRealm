@@ -55,7 +55,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = 'planet-h2-14';
+  const VERSION = 'planet-h2-16';
 
   // ── planetMathe (K9) ───────────────────────────────────────────────────────────────────────────────────
   const PI = 3.141592653589793, HALBPI = 1.5707963267948966, TAU = 6.283185307179586;
@@ -358,6 +358,8 @@
     });
     if (koerper.regime !== 'platten') throw new Error('planetPlan: Regime "' + koerper.regime + '" ist nicht gebaut (nur "platten", K10)');
     const R = radiusKm;
+    // die Schwere trägt das Relief (gS: Gipfel ∝ 1/g, Weisskopf 1975) — ein Körper ohne Schwere hat kein Relief, er bricht beim Namen
+    if (!(koerper.g > 0 && koerper.g <= 30)) throw new Error('planetPlan: der Körper trägt keine Schwere im Band 0–30 m/s² (g ' + koerper.g + ')');
     const gS = 9.81 / koerper.g;
     const nS = ki.schollenZahl !== undefined ? ki.schollenZahl : 20 + Math.floor(Z(2, 0) * 21);
     const nO = ki.ozeanPlatten !== undefined ? ki.ozeanPlatten : 3 + Math.floor(Z(3, 0) * 4);
@@ -1084,7 +1086,8 @@
     return o;
   }
   // ── Platten-Wertung (gerichtete Potenz-Wertung, K1/K3) ─────────────────────────────────────────────────
-  const W_ = { sc: new Float64Array(MAX_P), sx: new Float64Array(MAX_P), dC: new Float64Array(MAX_P), best: -1, zweit: -1, qx: 0, qy: 0, qz: 0, fGrp: -1 };
+  const W_ = { sc: new Float64Array(MAX_P), sx: new Float64Array(MAX_P), dC: new Float64Array(MAX_P), best: -1, zweit: -1, qx: 0, qy: 0, qz: 0, fGrp: -1,
+    an: new Int32Array(MAX_P), px: 0, py: 0, pz: 0, dn: new Float64Array(3) };
   const _dIn = new Float64Array(MAX_P), _anIn = new Int32Array(MAX_P);
   // B1 der elliptische Abstand fern des Fensters liest EINE 2×3-Matrix je Scholle und Scheibe (Drehung · Tangente · Ellipse vorab
   // gefaltet): 6 statt 19 Produkte je Kandidat, ±10⁻¹⁰ km (nur Rundung). Der Gang über die fernen Gruppen trägt die Kosten der
@@ -1097,22 +1100,24 @@
     }
     return (S.sEll = M);
   }
+  // Gegner 3: Plattengrenzen sind fraktal, keine Kreisbögen und Polylinien — Verzug in drei Oktaven (2 600 · 800 · 260 km),
+  // der Versatz weich auf PLATTEN_VERZUG_KM begrenzt (die Nachbar-Liste rechnet mit genau dieser Schranke). → q (normiert) in aus3
+  function verzug(R, sw0, x, y, z, aus3) {
+    let qx = x, qy = y, qz = z, dx = 0, dy = 0, dz = 0;
+    for (let o = 0; o < 3; o++) {
+      const wf = R / VERZUG_LAM[o], a = VERZUG_AMP[o], so = sw0 + 3 * o;
+      dx += a * rausch(so, x * wf, y * wf, z * wf); dy += a * rausch(so + 1, x * wf + 5.1, y * wf, z * wf); dz += a * rausch(so + 2, x * wf, y * wf - 3.3, z * wf);
+    }
+    const dl = Math.sqrt(dx * dx + dy * dy + dz * dz), kap = dl > 1e-9 ? PLATTEN_VERZUG_KM / Math.sqrt(dl * dl + PLATTEN_VERZUG_KM * PLATTEN_VERZUG_KM) : 1;
+    qx += dx * kap / R; qy += dy * kap / R; qz += dz * kap / R;
+    const ql = Math.sqrt(qx * qx + qy * qy + qz * qz); aus3[0] = qx / ql; aus3[1] = qy / ql; aus3[2] = qz / ql;
+  }
   function plattenWertung(S, x, y, z, grob) {
     const R = S.R, plan = S.plan;
     const sw0 = plan.saatW;
     let qx = x, qy = y, qz = z;
-    if (!grob) {
-      // Gegner 3: Plattengrenzen sind fraktal, keine Kreisbögen und Polylinien — Verzug in drei Oktaven (2 600 · 800 · 260 km),
-      // der Versatz weich auf PLATTEN_VERZUG_KM begrenzt (die Nachbar-Liste rechnet mit genau dieser Schranke).
-      let dx = 0, dy = 0, dz = 0;
-      for (let o = 0; o < 3; o++) {
-        const wf = R / VERZUG_LAM[o], a = VERZUG_AMP[o], so = sw0 + 3 * o;
-        dx += a * rausch(so, x * wf, y * wf, z * wf); dy += a * rausch(so + 1, x * wf + 5.1, y * wf, z * wf); dz += a * rausch(so + 2, x * wf, y * wf - 3.3, z * wf);
-      }
-      const dl = Math.sqrt(dx * dx + dy * dy + dz * dz), kap = dl > 1e-9 ? PLATTEN_VERZUG_KM / Math.sqrt(dl * dl + PLATTEN_VERZUG_KM * PLATTEN_VERZUG_KM) : 1;
-      qx += dx * kap / R; qy += dy * kap / R; qz += dz * kap / R;
-    }
-    const ql = Math.sqrt(qx * qx + qy * qy + qz * qz); qx /= ql; qy /= ql; qz /= ql;
+    if (!grob) { verzug(R, sw0, x, y, z, W_.dn); qx = W_.dn[0]; qy = W_.dn[1]; qz = W_.dn[2]; W_.px = x; W_.py = y; W_.pz = z; }
+    else { const ql = Math.sqrt(qx * qx + qy * qy + qz * qz); qx /= ql; qy /= ql; qz /= ql; }
     W_.qx = qx; W_.qy = qy; W_.qz = qz;
     const A = S.abschnitt, sw = S.sw, sr = S.sr, sc = W_.sc, Q = S.Q;
     let best = -1, bv = -1e9, zw = -1, zv = -1e9, zo = -1, dIn = null;
@@ -1153,7 +1158,7 @@
           if (d < dmin) { dmin = d; an = s; }
         }
       }
-      W_.dC[g] = dmin;
+      W_.dC[g] = dmin; W_.an[g] = an;
       const ox0 = S.pom[3 * g], oy0 = S.pom[3 * g + 1], oz0 = S.pom[3 * g + 2];
       const vx = oy0 * qz - oz0 * qy, vy = oz0 * qx - ox0 * qz, vz = ox0 * qy - oy0 * qx; const vl = Math.sqrt(vx * vx + vy * vy + vz * vz);
       let reach = 0.5 * (A.schuerze[g] + A.hinten[g]);
@@ -1221,7 +1226,7 @@
 
   // ── Krustenfeld: Vereinigung aller Schollen-Felder, jedes im eigenen Rahmen (K1) ──────────────────────
   const SF = { grob: 0 };   // das GROBE Feld der zuletzt gerechneten Scholle (G1.3: die Tektonik liest es)
-  const KF = { gV: new Float64Array(MAX_P), sBest: -1, fBest: -9, sF: new Float64Array(64), sFg: new Float64Array(64), sLx: new Float64Array(64 * 3), sIn: new Uint8Array(64), inL: new Uint8Array(64), nIn: 0 };
+  const KF = { gV: new Float64Array(MAX_P), sBest: -1, fBest: -9, sF: new Float64Array(64), sFg: new Float64Array(64), sLx: new Float64Array(64 * 3), sIn: new Uint8Array(64), inL: new Uint8Array(64), nIn: 0, lamCut: 32 };
   function krusteFeld(S, x, y, z, fussKm, nurGrob) {
     const plan = S.plan, R = S.R, sw = S.sw, sm = S.sm, sr = S.sr, Q = S.Q;
     const lamCut = Math.max(32, 2 * fussKm);
@@ -1245,7 +1250,7 @@
       if (f > fBest) { fBest = f; sBest = s; }
     }
     let gb = -1, gv = -9; for (let g = 0; g < S.nG; g++) if (gV[g] > gv) { gv = gV[g]; gb = g; }
-    KF.sBest = sBest; KF.fBest = fBest; KF.nIn = nIn; W_.fGrp = gb;
+    KF.sBest = sBest; KF.fBest = fBest; KF.nIn = nIn; KF.lamCut = lamCut; W_.fGrp = gb;
     return gv;
   }
 
@@ -1331,10 +1336,14 @@
       let u = (xKm + dR - PT[o + 3]) / PT[o + 4]; u = u < 0 ? 0 : (u > 1 ? 1 : u);
       const wz = 1 - u * u * (3 - 2 * u);
       a = wz > 1e-3 ? (T * xKm / (xKm + dR + 1)) / wz : 1e6;
+      // der junge Boden spreizt mit der Rate des PAARS (beidseits gleich, Vine & Matthews 1963); K6 (Rand-Alter = Öffnungs-Zeit) trägt
+      // den alten Boden: über 100 … 400 km vom Rücken geblendet (vorher las jede Flanke ihre eigene Rate (x + d_R)/T — 2 : 1 je Seite)
+      const wj = glatt(100, 400, xKm);
+      a = (1 - wj) * (xKm / PT[o] + PT[o + 1]) + wj * a;
     }
-    return a < 0.05 ? 0.05 : a;
+    return a;
   }
-  function alterAusSumme(invA, kap) { // p-Norm (p = 4) über die Ränder, weich gedeckelt bei bodenAlterMaxMa
+  function alterAusSumme(invA, kap) { // invA = 1/a⁴ des jüngsten Rands (`raender`), weich gedeckelt bei bodenAlterMaxMa
     const alter = invA > 0 ? 1 / Math.sqrt(Math.sqrt(invA)) : 1e6, r = alter / kap, r2 = r * r;
     return alter / Math.sqrt(Math.sqrt(1 + r2 * r2));
   }
@@ -1389,7 +1398,7 @@
 
   // ── Der Punkt ───────────────────────────────────────────────────────────────────────────────────────────
   const PK = {
-    hA: 0, hB: 0, kont: 0, kruste: 0, scholle: -1, platte: -1, nachbar: -1, randArt: 0, randAbstandKm: 1e9, randRateCmA: 0,
+    hA: 0, hB: 0, hS: 0, kont: 0, kruste: 0, scholle: -1, platte: -1, nachbar: -1, randArt: 0, randAbstandKm: 1e9, randRateCmA: 0,
     ozeanAlterMa: 0, orogenStaerke: 0, orogenAlterMa: 0, orogenAktiv: 0, vulkanArt: 0, vulkanAbstandKm: 1e9, vulkanAlterMa: 0, vulkanId: -1, vulkanAktiv: 0, fK: 0,
     // G3.2 die Terme der Höhe (Summe = hA): Ozean-Boden · Profil (Hang, Schelf, Freibord, Becken) · Mantel · Schablone · Trapp ·
     // Gebirge (= max(Orogen, Gedächtnis)) · Kegel · Nachklang. Gelesen nur von der Linse zeit.stetig (_intern.terme), sie nennt den Täter.
@@ -1422,12 +1431,13 @@
     const vx = _nkv[0], vy = _nkv[1], vz = _nkv[2];
     // Gegner 2 (Zahl §5): die Höhe ist hA + hB·refKm — der Nachklang mischt BEIDE Teile, sonst springt der Kontinent-Anteil hB am
     // Wechsel ungemischt aus dem neuen Abschnitt (gemessen bis 273 m in 2·10⁻⁵ Ma, Land taucht auf). Dieselbe Gewichtung w.
-    const hAlt = punktRoh(nk.alt, vx, vy, vz, fussKm, huelle), bAlt = PK.hB;
-    const hNeu = punktRoh(nk.neu, vx, vy, vz, fussKm, huelle), bNeu = PK.hB;
+    const hAlt = punktRoh(nk.alt, vx, vy, vz, fussKm, huelle), bAlt = PK.hB, sAlt = PK.hS;
+    const hNeu = punktRoh(nk.neu, vx, vy, vz, fussKm, huelle), bNeu = PK.hB, sNeu = PK.hS;
     for (let k = 0; k < PK_SCHLUESSEL.length; k++) PK[PK_SCHLUESSEL[k]] = PK_SICHER[PK_SCHLUESSEL[k]];
     PK.tNk = nk.w * (hAlt - hNeu);
     PK.hA = h + PK.tNk;
     PK.hB += nk.w * (bAlt - bNeu);
+    PK.hS += nk.w * (sAlt - sNeu);
     return PK.hA;
   }
   // B1 Die Naht gehört dem PAAR (Gesetz §4): der Abstand einer Platte p zum Rand gegen ihren Nachbarn j ist EINE Funktion des Paars,
@@ -1487,6 +1497,88 @@
   const RS = { invA: 0, hTpl: 0, hOro: 0, oroAlter: 0, randMin: 1e9, randArt: 0, randRate: 0, vAbst: 1e9, vArt: 0, vAlter: 0, vId: -1, vAktiv: 0, hKegel: 0 };
   const _xKm = new Float64Array(MAX_P), _pr = new Float64Array(3 * MAX_P);
   const GR = { k: NaN, r: NaN };   // das Kamm- und das Rücken-Rauschen hängen nur am Punkt: einmal je Punkt, jede Platte und jedes Paar liest es
+  // DAS ALTER IM WAHREN ABSTAND (Karte 2 planet.geologie.inneres#2): der Boden eines öffnenden Rands ist so alt wie sein Abstand zu
+  // SEINEM Stück der Achse, geteilt durch die halbe Rate — beidseits gleich (Vine & Matthews 1963: die Streifen der Umpolung spiegeln
+  // sich am Rücken; Müller et al. 2008 lesen das Alter je Ort längs der Spreizrichtung zwischen den Isochronen, die Akkretion je Flanke
+  // in Prozent: 50 % = symmetrisch). ξ eines Paars ist die
+  // Differenz der Wertungen am VERZOGENEN Punkt — der Verzug (2 600 · 800 · 260 km) streckt sie je Flanke anders (0,25 … 5 km je km),
+  // darum liest das Alter nicht ξ, sondern den Weg: längs −∇sv (die Wertung ohne Treppe, ihr Gefälle über 2 km) bis zur Achse des
+  // Stücks (ξ mit der Treppe = 0) — ein Schritt ξ/|∇|, die Klammer (×1,5 bis 4·ξ/|∇|) und Regula falsi (Illinois, zwei Schritte). Bis
+  // 150 km voll, über 150 … 600 km in ξ geblendet. Die Wertung an einem anderen Ort: `sxBei` (dieselben Formeln wie `plattenWertung`).
+  // Die Wertung sx einer Platte an einem anderen Ort y (normiert, q = Verzug von y): ein Ozean am verzogenen Ort, ein Kontinent als
+  // Reichweite am verzogenen Ort weniger dem Abstand zu seiner nächsten Scholle (im Fenster aus ihrem GROBEN Feld, außerhalb elliptisch)
+  function sxBei(S, i, yx, yy, yz, qx, qy, qz) {
+    if (i >= S.nG) return S.rho[i] - acosF(qx * S.pz[3 * i] + qy * S.pz[3 * i + 1] + qz * S.pz[3 * i + 2]);
+    const s = W_.an[i];
+    if (s < 0) return W_.sx[i];
+    const sw = S.sw, sr = S.sr, Q = S.Q, A = S.abschnitt, plan = S.plan;
+    let dmin;
+    const dd = yx * sw[3 * s] + yy * sw[3 * s + 1] + yz * sw[3 * s + 2];
+    if (KF.sIn[s] && dd >= S.sAus[s]) {
+      const sm = S.sm, o = 9 * s, g0 = SF.grob;
+      schollenFeld(plan, s, sm[o] * yx + sm[o + 3] * yy + sm[o + 6] * yz, sm[o + 1] * yx + sm[o + 4] * yy + sm[o + 7] * yz, sm[o + 2] * yx + sm[o + 5] * yy + sm[o + 8] * yz, dd, KF.lamCut, true);
+      dmin = (Q - SF.grob) * sr[s]; SF.grob = g0;
+    } else {
+      const EM = S.sEll || ellMatrix(S), E = ellipseJeScholle(plan), o = 6 * s, a = E[3 * s + 2];
+      const ru = EM[o] * yx + EM[o + 1] * yy + EM[o + 2] * yz, rv = EM[o + 3] * yx + EM[o + 4] * yy + EM[o + 5] * yz, q2 = ru * ru + rv * rv;
+      dmin = acosF(dd) * (q2 > 1e-18 ? Math.sqrt((ru * ru / (a * a) + rv * rv * a * a) / q2) : 1) - sr[s] * (1 - Q);
+    }
+    const ox0 = S.pom[3 * i], oy0 = S.pom[3 * i + 1], oz0 = S.pom[3 * i + 2];
+    const vx = oy0 * qz - oz0 * qy, vy = oz0 * qx - ox0 * qz, vz = ox0 * qy - oy0 * qx, vl = Math.sqrt(vx * vx + vy * vy + vz * vz);
+    let reach = 0.5 * (A.schuerze[i] + A.hinten[i]);
+    if (vl > 1e-12) {
+      const ax = S.pz[3 * i], ay = S.pz[3 * i + 1], az = S.pz[3 * i + 2], cd = ax * qx + ay * qy + az * qz;
+      const ox = -(ax - cd * qx), oy = -(ay - cd * qy), oz = -(az - cd * qz), ol = Math.sqrt(ox * ox + oy * oy + oz * oz);
+      if (ol > 1e-12) {
+        const front = (vx * ox + vy * oy + vz * oz) / (vl * ol);
+        let tt = (0.35 - front) / 0.8; tt = tt < 0 ? 0 : (tt > 1 ? 1 : tt);
+        reach = A.schuerze[i] + (A.hinten[i] - A.schuerze[i]) * tt * tt * (3 - 2 * tt);
+      }
+    }
+    return reach - dmin;
+  }
+  const _waY = new Float64Array(3);
+  // ξ des Paars am Ort x + t·u (km): die Wertung sv = (sx_p − sx_j)·R/2, auf Frage plus die Versatz-Treppe dort (wie `paarXi`)
+  function svBei(S, p, j, t, ux, uy, uz, mitTreppe) {
+    const R = S.R; let yx = W_.px + ux * t / R, yy = W_.py + uy * t / R, yz = W_.pz + uz * t / R; const l = Math.sqrt(yx * yx + yy * yy + yz * yz);
+    yx /= l; yy /= l; yz /= l;
+    verzug(R, S.plan.saatW, yx, yy, yz, _waY);
+    const sv = (sxBei(S, p, yx, yy, yz, _waY[0], _waY[1], _waY[2]) - sxBei(S, j, yx, yy, yz, _waY[0], _waY[1], _waY[2])) * 0.5 * R;
+    if (!mitTreppe || !(sv < 400 && sv > -400)) return sv;
+    paarRelativC(S, p, j, _waY[0], _waY[1], _waY[2]);
+    return sv + treppe(S, p, j, sv, yx, yy, yz);
+  }
+  // der Weg von x längs −∇sv (Einheit u, Gefälle f) bis zur Achse des Stücks: ξ(y) = sv(y) + Treppe(y) = 0, ab ξ(x) = xi0
+  function achsenWeg(S, p, j, xi0, f, ux, uy, uz) {
+    const xa = xi0 < 0 ? -xi0 : xi0;
+    if (xa < 1e-6) return 0;
+    const ab = xi0 < 0 ? -1 : 1;
+    const E = (t) => ab * svBei(S, p, j, -ab * t, ux, uy, uz, true);
+    let tA = 0, eA = xa, tB = xa / f, eB = E(tB), n = 0;
+    while (eB > 0 && n < 3) { const t = tB * 1.5; if (t > (4 * xa) / f) break; tA = tB; eA = eB; tB = t; eB = E(tB); n++; }
+    if (eB > 0) return eA - eB > 1e-9 ? Math.min(tB + (eB * (tB - tA)) / (eA - eB), (4 * xa) / f) : tB;   // ohne Wechsel: die Sekante
+    let seite = 0;
+    for (let it = 0; it < 2; it++) {
+      const t = tB - (eB * (tB - tA)) / (eB - eA), e = E(t);
+      if (e > 0) { tA = t; eA = e; if (seite === 1) eB *= 0.5; seite = 1; }
+      else { tB = t; eB = e; if (seite === -1) eA *= 0.5; seite = -1; }
+    }
+    return tB - (eB * (tB - tA)) / (eB - eA);
+  }
+  function achsenAbstand(S, p, j, xKm) {
+    const xa = xKm < 0 ? -xKm : xKm, w = 1 - glatt(150, 600, xa);
+    if (!(w > 0) || xa < 1e-6) return xa;
+    const x = W_.px, y = W_.py, z = W_.pz;
+    let ax = -y, ay = x, az = 0, al = Math.sqrt(ax * ax + ay * ay);
+    if (al < 1e-6) { ax = 1; ay = 0; az = 0; al = 1; }
+    ax /= al; ay /= al; az /= al;
+    const bx = y * az - z * ay, by = z * ax - x * az, bz = x * ay - y * ax;
+    const sv0 = (W_.sx[p] - W_.sx[j]) * 0.5 * S.R;
+    const g1 = (svBei(S, p, j, 2, ax, ay, az, false) - sv0) / 2, g2 = (svBei(S, p, j, 2, bx, by, bz, false) - sv0) / 2, f = Math.sqrt(g1 * g1 + g2 * g2);
+    if (!(f > 0.05)) return xa;   // ohne Gefälle (zwei gleich laufende Wertungen) ist ξ selbst der Weg
+    const xi0 = sv0 + (sv0 < 400 && sv0 > -400 ? (paarRelativC(S, p, j, W_.qx, W_.qy, W_.qz), treppe(S, p, j, sv0, x, y, z)) : 0);
+    return w * achsenWeg(S, p, j, xi0, f, (g1 * ax + g2 * bx) / f, (g1 * ay + g2 * by) / f, (g1 * az + g2 * bz) / f) + (1 - w) * xa;
+  }
   function raender(S, own, x, y, z, huelle) {
     const plan = S.plan, R = S.R, A = S.abschnitt, gS = plan.gS, k = plan.k, t = S.zeitMa, qx = W_.qx, qy = W_.qy, qz = W_.qz;
     let invA = 0, hTpl = 0, hOro = 0, oroAlter = 0, randMin = 1e9, randArt = RAND_ART.innen, randRate = 0;
@@ -1505,7 +1597,11 @@
       if (xa >= 5000) continue;
       const j = S.nbList[ii];
       // B1 das Alter eines fernen Rands klingt über 4 000 … 5 000 km aus (vorher brach es bei 5 000 ab)
-      const a = randAlter(S, A, own, j, xa, dCo), a2_ = a * a; invA += (xa > 4000 ? 1 - glatt(4000, 5000, xa) : 1) / (a2_ * a2_);
+      // EIN Rücken je Punkt: der Boden entstand an dem Rand, dessen Boden am jüngsten ist (das Minimum, vorher die p-Norm über alle
+      // Ränder — zwei Rücken gleichen Alters machten den Boden zwischen ihnen um bis 16 % jünger als beide)
+      const a = randAlter(S, A, own, j, S.paarC[own * S.nP + j] < 0 ? achsenAbstand(S, own, j, xKm) : xa, dCo), a2_ = a * a;
+      const qA = (xa > 4000 ? 1 - glatt(4000, 5000, xa) : 1) / (a2_ * a2_);
+      if (qA > invA) invA = qA;
       if (xa > 1300 && ii !== iiNah) continue;
       // Relativbewegung am Punkt: nur wo eine Schablone wirkt oder der nächste Rand benannt wird
       const o = 3 * (ii - nb0);
@@ -1778,7 +1874,7 @@
       kont = kontF + wK * (Math.min(kontF, kontB) - kontF);
     }
     hA += hTpl + hGeb + hKegel;
-    PK.hA = hA; PK.hB = hB; PK.fK = fK;
+    PK.hA = hA; PK.hB = hB; PK.hS = S1 * (1 - S2); PK.fK = fK;   // hS: das Gewicht des Schelfs (`bodenGefuellt`)
     PK.tBoden = tBoden; PK.tProfil = tProfil; PK.tMantel = tMantel; PK.tSchablone = hTplRand; PK.tTrapp = hTpl - hTplRand; PK.tOro = hOro; PK.tMem = hMem; PK.tGeb = hGeb; PK.tKegel = hKegel;
     PK.kruste = S2 > 0.5 ? KRUSTE.kontinent : (S1 > 0.5 ? KRUSTE.schelf : (S1 > 0 ? KRUSTE.hang : KRUSTE.ozean));
     PK.scholle = S1 > 0 ? sB : -1;
@@ -1790,13 +1886,23 @@
     return hA;
   }
 
+  // DER SCHELF IST GEFÜLLT (hS = S1·(1 − S2), die Rand-Kruste): Sediment und Wellenbasis füllen den Rand bis sd unter das Meer der
+  // Zeit — kein Boden der Rand-Kruste liegt tiefer (Kante ≈ 130 m, Neigung ≈ 0,1°, Shepard 1963). Gefüllt wird nur, was darunter
+  // liegt: trockenes Land und ein Schelf über der Kante bleiben Bit für Bit. Bis hier fiel der Rand 10 km vor der Küste im Median
+  // auf −1 224 m (anazh-realm-seed), die Fläche 0 … −200 m trug 0,9 % des Planeten gegen 5,4 % der Erde (ETOPO1, Eakins & Sharman
+  // 2010). Absolut (Bezug wie σ): Boden = a + b·σ_Bezug, gefüllt um hS·max(0, σ − sd − Boden) — stetig, monoton in σ (das Meer löst
+  // weiter durch Halbierung; der gefüllte Schelf verdrängt Wasser, das Meer steigt). sd = ∞: die STUFE DER KRUSTE (ungefüllt).
+  function bodenGefuellt(a, b, hs, sd, sigRef, sigma) {
+    const g = a + b * sigRef, f = sigma - sd - g;
+    return f > 0 ? g + hs * f : g;
+  }
   // ── Meer (K7) ───────────────────────────────────────────────────────────────────────────────────────────
-  function meerLoesen(a, bw, n, wasser, sigRef) { // Σ max(0, σ − (a + b·σRef)) / n = wasser; bei sigRef === null: Bezugs-Lösung
+  function meerLoesen(a, bw, hs, sd, n, wasser, sigRef) { // Σ max(0, σ − bodenGefuellt(a, b, s, sd, σRef, σ)) / n = wasser; bei sigRef === null: Bezugs-Lösung
     let lo = -15, hi = 15;
     for (let it = 0; it < 64; it++) {
       const m = 0.5 * (lo + hi); let v = 0;
       if (sigRef === null) { for (let i = 0; i < n; i++) { const d = m * (1 - bw[i]) - a[i]; if (d > 0) v += d; } }
-      else { for (let i = 0; i < n; i++) { const d = m - (a[i] + bw[i] * sigRef); if (d > 0) v += d; } }
+      else { for (let i = 0; i < n; i++) { const d = m - bodenGefuellt(a[i], bw[i], hs[i], sd, sigRef, m); if (d > 0) v += d; } }
       if (v / n > wasser) hi = m; else lo = m;
     }
     return 0.5 * (lo + hi);
@@ -1809,9 +1915,9 @@
     const M = memoVon(plan), key = t + '|' + N;
     if (M.proben.has(key)) return M.proben.get(key);
     const S = scheibeKern(plan, t, false), F = fib(N);
-    const a = new Float64Array(N), bw = new Float64Array(N), al = new Float64Array(N);
-    for (let i = 0; i < N; i++) { punktKern(S, F[3 * i], F[3 * i + 1], F[3 * i + 2], 400, true); a[i] = PK.hA; bw[i] = PK.hB; al[i] = PK.ozeanAlterMa; }
-    const r = { a, bw, al, N };
+    const a = new Float64Array(N), bw = new Float64Array(N), hs = new Float64Array(N), al = new Float64Array(N);
+    for (let i = 0; i < N; i++) { punktKern(S, F[3 * i], F[3 * i + 1], F[3 * i + 2], 400, true); a[i] = PK.hA; bw[i] = PK.hB; hs[i] = PK.hS; al[i] = PK.ozeanAlterMa; }
+    const r = { a, bw, hs, al, N };
     if (M.proben.size > 48) M.proben.delete(M.proben.keys().next().value);
     M.proben.set(key, r); return r;
   }
@@ -1820,7 +1926,7 @@
   function sigmaSelbst(plan, tf) {
     const M = memoVon(plan);
     if (M.meerRef.has(tf)) return M.meerRef.get(tf);
-    const P = hueleProben(plan, tf, PROBEN_BEZUG); const s = meerLoesen(P.a, P.bw, P.N, plan.koerper.wasserKm, null);
+    const P = hueleProben(plan, tf, PROBEN_BEZUG); const s = meerLoesen(P.a, P.bw, P.hs, Infinity, P.N, plan.koerper.wasserKm, null);
     M.meerRef.set(tf, s); return s;
   }
   // Bezugs-Spiegel (Erosionsbasis): Mittel des Selbst-Spiegels über die letzten 100 Ma, 20-Ma-Stützen, linear dazwischen; jede Stütze
@@ -1830,32 +1936,32 @@
     const r = (f) => { let s = 0; for (let i = 0; i < n; i++) s += sigmaSelbst(plan, klemmZeit(plan, f - T * i)); return s / n; };
     const r0 = r(f0); return u > 0 ? r0 + u * (r(f0 + T) - r0) : r0;
   }
-  function meerFach(plan, tf, zusatz) {
-    const M = memoVon(plan), key = tf + '|' + zusatz;
+  function meerFach(plan, tf, zusatz, sd) {
+    const M = memoVon(plan), key = tf + '|' + zusatz + '|' + sd;
     if (M.meerBin.has(key)) return M.meerBin.get(key);
     const sr = sigmaRef(plan, tf);
     const P = hueleProben(plan, tf, PROBEN_SPIEGEL);
     // K7 + Eis: das Gleichgewichts-Eis der Zeit (Land polwärts der Eis-Linie der Energiebilanz, über dem eisfreien Spiegel)
     // bindet EIS_DICKE_KM · ρ_Eis/ρ_Wasser Wasser je Fläche; der Spiegel der Zeit löst das übrige Volumen (eine Stufe, kein Fixpunkt).
-    const s0 = meerLoesen(P.a, P.bw, P.N, plan.koerper.wasserKm + zusatz, sr);
+    const s0 = meerLoesen(P.a, P.bw, P.hs, sd, P.N, plan.koerper.wasserKm + zusatz, sr);
     const G = planetKlimaGlobal(plan, tf), F = fib(P.N), sEis = G.eisBreite >= HALBPI ? 2 : ksin(G.eisBreite);
     let eisN = 0;
-    for (let i = 0; i < P.N; i++) { const y = F[3 * i + 1]; if ((y < 0 ? -y : y) > sEis && P.a[i] + P.bw[i] * sr - s0 > 0) eisN++; }
+    for (let i = 0; i < P.N; i++) { const y = F[3 * i + 1]; if ((y < 0 ? -y : y) > sEis && bodenGefuellt(P.a[i], P.bw[i], P.hs[i], sd, sr, s0) - s0 > 0) eisN++; }
     const eisKm = eisN / P.N * EIS_DICKE_KM * EIS_RHO;
-    const s = meerLoesen(P.a, P.bw, P.N, plan.koerper.wasserKm + zusatz - eisKm, sr);
+    const s = meerLoesen(P.a, P.bw, P.hs, sd, P.N, plan.koerper.wasserKm + zusatz - eisKm, sr);
     let land = 0, alt = 0, no = 0;
-    for (let i = 0; i < P.N; i++) { const h = P.a[i] + P.bw[i] * sr - s; if (h > 0) land++; else if (P.bw[i] < 0.5) { alt += P.al[i]; no++; } }
+    for (let i = 0; i < P.N; i++) { const h = bodenGefuellt(P.a[i], P.bw[i], P.hs[i], sd, sr, s) - s; if (h > 0) land++; else if (P.bw[i] < 0.5) { alt += P.al[i]; no++; } }
     const r = { sigma: s, landAnteil: land / P.N, ozeanAlterMa: no ? alt / no : 0, eisKm, eisFlaeche: eisN / P.N };
     M.meerBin.set(key, r); return r;
   }
-  function planetMeer(plan, zeitMa, zusatzWasserKm) {
+  function planetMeer(plan, zeitMa, zusatzWasserKm, sd) {
     const z = zusatzWasserKm || 0;
     abschnittIndex(plan, zeitMa);
     const B = plan.bilder, lo = B[0], hi = B[plan.nB - 1];
     let f0 = Math.floor(zeitMa / 10) * 10; if (f0 < lo) f0 = lo; let f1 = f0 + 10; if (f1 > hi) f1 = hi; if (f0 > hi) f0 = hi;
     // G3.5 kein Fach mit Gewicht 0: auf dem Fach-Takt (u = 0, etwa die Heimat t = 0) rechnet A1 nicht — byte-gleich, weil u·(A1 − A0) = 0
     const u = f1 !== f0 ? (zeitMa - f0) / (f1 - f0) : 0;
-    const A0 = meerFach(plan, f0, z), A1 = u !== 0 ? meerFach(plan, f1, z) : A0;
+    const A0 = meerFach(plan, f0, z, sd), A1 = u !== 0 ? meerFach(plan, f1, z, sd) : A0;
     const sig = A0.sigma + u * (A1.sigma - A0.sigma);
     const sr = sigmaRef(plan, zeitMa);
     return { meerKm: sig - sr, sigmaKm: sig, refKm: sr, landAnteil: A0.landAnteil + u * (A1.landAnteil - A0.landAnteil),
@@ -1867,7 +1973,20 @@
     if (!plan || !plan.lage) throw new Error('planetScheibe: plan fehlt (K10)');
     const S = scheibeKern(plan, zeitMa, false);
     if (S.meerFertig) return S;
-    const m = planetMeer(plan, zeitMa, 0);
+    return meerSetzen(S, plan, zeitMa, plan.koerper.shelfKm);
+  }
+  // DIE STUFE DER KRUSTE (der Ort der Heimat): dieselbe Scheibe VOR der Küsten-Formung — Kruste, Tektonik, Becken und Mantel, das Meer
+  // über ungefülltem Rand (sd = ∞). Die Welt ist eine Funktion mit Reihenfolge: der Ort der Heimat = f(Kruste), der Schelf =
+  // g(Kruste, Meer) — der Anker (`ankerAmSchluessel`) liest diese Stufe, ein Schnitt am Schelf verlegt die Heimat nie.
+  function krusteScheibe(plan, zeitMa) {
+    const M = memoVon(plan); if (!M.kruste) M.kruste = new Map();
+    let K = M.kruste.get(zeitMa);
+    if (!K) { K = meerSetzen(Object.assign({}, scheibeKern(plan, zeitMa, false), { meerFertig: false }), plan, zeitMa, Infinity); M.kruste.set(zeitMa, K); }
+    return K;
+  }
+  function meerSetzen(S, plan, zeitMa, fuellSd) {
+    S.schelfSd = fuellSd;
+    const m = planetMeer(plan, zeitMa, 0, fuellSd);
     S.meerKm = m.meerKm; S.sigmaKm = m.sigmaKm; S.refKm = m.refKm; S.eisKm = m.eisKm; S.landAnteil = m.landAnteil; S.ozeanAlterMittel = m.ozeanAlterMa;
     // Krustenfeld-Wert der Küste: wo die innen-Rampe den Spiegel der Zeit kreuzt
     const fb = plan.koerper.freibordKm, sd = plan.koerper.shelfKm, ziel = (sd + S.meerKm) / (sd + fb);
@@ -1879,8 +1998,11 @@
 
   function punktSchreiben(S, aus) {
     const o = aus || {};
-    const hKm = PK.hA + PK.hB * S.refKm - S.sigmaKm;
-    o.hoeheKm = hKm; o.hoeheM = hKm * 1000; o.kont = PK.kont; o.kruste = PK.kruste; o.scholle = PK.scholle; o.platte = PK.platte; o.nachbar = PK.nachbar;
+    const hKm = bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm) - S.sigmaKm;
+    o.hoeheKm = hKm; o.hoeheM = hKm * 1000; o.kont = PK.kont;
+    // der Schelf ist Rand-Kruste UNTER dem Meer der Zeit — trockene Rand-Kruste ist Küstenebene, sie trägt die Klasse des Kontinents
+    // (bis hier hieß 59–74 % der Rand-Kruste „Schelf“ und lag über dem Meer: an der Heimat 797 m)
+    o.kruste = PK.kruste === KRUSTE.schelf && hKm >= 0 ? KRUSTE.kontinent : PK.kruste; o.scholle = PK.scholle; o.platte = PK.platte; o.nachbar = PK.nachbar;
     o.randArt = PK.randArt; o.randAbstandKm = PK.randAbstandKm; o.randRateCmA = PK.randRateCmA; o.ozeanAlterMa = PK.ozeanAlterMa;
     o.orogenStaerke = PK.orogenStaerke; o.orogenAlterMa = PK.orogenAlterMa; o.orogenAktiv = PK.orogenAktiv; o.vulkanArt = PK.vulkanArt; o.vulkanAbstandKm = PK.vulkanAbstandKm;
     o.vulkanAlterMa = PK.vulkanAlterMa; o.vulkanId = PK.vulkanId; o.vulkanAktiv = PK.vulkanAktiv;
@@ -1890,7 +2012,7 @@
   function planetPunktR(S, x, y, z, fussKm, aus) {
     pruefScheibe(S);
     punktKern(S, x, y, z, fussKm, false);
-    const h = PK.hA + PK.hB * S.refKm - S.sigmaKm;
+    const h = bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm) - S.sigmaKm;
     if (aus) punktSchreiben(S, aus);
     return h * 1000;
   }
@@ -1903,7 +2025,7 @@
   }
   const _r3 = new Float64Array(3);
   function planetPunkt(S, breite, laenge, fussKm, aus) { planetRichtung(breite, laenge, _r3); return planetPunktR(S, _r3[0], _r3[1], _r3[2], fussKm, aus); }
-  function planetHuelle(S, x, y, z) { pruefScheibe(S); punktKern(S, x, y, z, 400, true); return PK.hA + PK.hB * S.refKm - S.sigmaKm; }
+  function planetHuelle(S, x, y, z) { pruefScheibe(S); punktKern(S, x, y, z, 400, true); return bodenGefuellt(PK.hA, PK.hB, PK.hS, S.schelfSd, S.refKm, S.sigmaKm) - S.sigmaKm; }
 
   // ── Vulkane: Abtastung der Kappe im Takt der Kegel, eindeutig je Kegel-Id ──────────────────────────────
   function planetVulkane(S, breite, laenge, radiusKm, aus) {
@@ -3169,7 +3291,7 @@
     const M = memoVon(plan); if (!M.anker) M.anker = new Map();
     const kh = og.klimaHeute, key = zeitMa + '|' + schluessel;
     if (M.anker.has(key)) return M.anker.get(key);
-    const S = planetScheibe(plan, zeitMa), R = S.R, G = planetKlimaGlobal(plan, zeitMa);
+    const S = krusteScheibe(plan, zeitMa), R = S.R, G = planetKlimaGlobal(plan, zeitMa);   // die Stufe der Kruste (vor dem Schelf)
     const tMitte = 0.5 * (kh.sommer + kh.winter);
     let mitEis = false;   // die Stufe der Eis-Zeit (unten): erst der Weg wie zuvor, nur ein Anker unter dem Eis sucht neu
     const wert = (x, y, z) => {
@@ -3643,10 +3765,11 @@
       let ax = 0, aMin = Infinity;
       const ach = [];
       for (let d = -40; d <= 40; d += 0.5) { const p = versetzt(br, la, th, d, R), a = alter(p[0], p[1]); ach.push([d, a]); if (a < aMin) aMin = a; }
-      // die Mitte des jüngsten Bodens (der Boden unter 0,05 Ma ist eine Ebene: ihre Mitte, nie ihr erster Punkt)
+      // die Mitte des jüngsten Bodens (Proben im Abstand 0,5 km: liegen zwei gleich jung, ihre Mitte, nie die erste)
       const jung = ach.filter((q) => q[1] <= aMin + 0.01);
       ax = (jung[0][0] + jung[jung.length - 1][0]) / 2;
-      if (!(aMin <= U.achseMaxMa)) continue;
+      // die Achse liegt IM Fenster: ein jüngster Boden am Rand (±40 km) ist kein gekreuzter Rücken, der Flug fand keine Achse
+      if (!(aMin <= U.achseMaxMa) || !(jung[0][0] > -40 && jung[jung.length - 1][0] < 40)) continue;
       const c = versetzt(br, la, th, ax, R), L = [], Rr = [];
       for (let d = U.schrittKm; d <= U.flugKm; d += U.schrittKm) {
         const pr = versetzt(c[0], c[1], th, d, R), pl = versetzt(c[0], c[1], th + PI, d, R), ar = alter(pr[0], pr[1]), al = alter(pl[0], pl[1]);

@@ -591,6 +591,7 @@ class AnazhRealm_studio_bruecke {
         _spiegelUmgebung: "_umgebungNeuBauen",
         _umgebungNeuBauen: "_umgebungNeuBauen",
         _tickBewohner: "_bewohnerSpielerFaden", // der Bewohner-Takt: er hält den Leib des Spielers (`_bewohnerSpieler`)
+        _ensureHydroSurfaceMaterial: "_tiefenKnotenTausch", // der Stoff des Wassers: neu gebaut aus dem Gesetz von jetzt, an jedem Netz
     });
     // DER TEXT EINES BUCHS DER WURZEL, WIE DIE SEITE IHN TRÄGT: nach einem Tausch der getauschte, sonst der, den der Browser beim
     // Laden der Seite speicherte (`only-if-cached`: nie ein neuer Abruf) — fehlt er, ist er unbekannt (null)
@@ -1555,9 +1556,14 @@ class AnazhRealm_studio_bruecke {
         if (L && typeof L === "object") {
             // Die Schwellen der Stufen legt das Gesetz des Schirms (`_stufenSchirm`, lod.K5) aus dem Fehler des Baus; d0/d1 des
             // Buchs sind die Distanzen des Labors. Bänder, Hysterese und Referenz-Höhe liest die Welt aus dem Buch.
-            if (Number.isFinite(L.fade)) D.fade = L.fade;
-            if (Number.isFinite(L.fade0)) D.fade0 = L.fade0;
-            if (Number.isFinite(L.hyst)) D.hysteresis = L.hyst;
+            // (in Metern am Schirm des Solls: `_stufenSchirm` trägt sie mit dem Maßstab des Schirms in die Bänder — ein neues `buch`
+            // ist eine neue Epoche der Schwellen)
+            const b = D.buch;
+            D.buch = {
+                fade: Number.isFinite(L.fade) ? L.fade : b.fade,
+                fade0: Number.isFinite(L.fade0) ? L.fade0 : b.fade0,
+                hyst: Number.isFinite(L.hyst) ? L.hyst : b.hyst,
+            };
             if (Number.isFinite(L.ref)) {
                 D.lodRef = L.ref;
                 // leafVisCap NIE an ref koppeln: die Blatt-Kappe ist die eigene Zeile lod.blattKappe (24 m), LOD_DISTANCES

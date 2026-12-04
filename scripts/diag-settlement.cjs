@@ -101,9 +101,13 @@ function fingerprint(plan) {
 // DAS GESETZ DER STADT (stadt-core-1): Rang, Kacheln und die Leute eines Hauses stehen in stadt-core.js — es lädt mit dem Haus-Buch
 // (welt-boot `KERN_LIEST`), die Linse liest es beim Namen; `rangZensus` und `stadtFunktion` nehmen Haus- und Stadt-Buch als EIN Gesetz
 const SK = () => globalThis.__stadtCore;
+// Z6 DIE DICHTE (DICHTE-Schnitt, stadt-core SIEDLUNG.dorf): die Menschen der Dörfer (Stufe 0: Häuser × 4,75, Laslett 1972) je km²
+// über die Saaten im Band der vormodernen Dichte (McEvedy & Jones 1978: Frankreich 1340 ≈ 35, 1850 ≈ 65 je km²) und das Land
+// je Ort ≥ 1 km² (die Gemarkung 1–5 km²); bis zum Schnitt ≈ 410 Menschen/km² und 0,139 km² je Ort
+const DICHTE = { haushalt: 4.75, band: [35, 65], landMin: 1 };
 const mittel = (a) => a.reduce(addiere, 0) / a.length;
 function rangZensus(FC, o = {}) {
-    const [S, N, Z] = [o.S || FC.SIEDLUNG, o.saaten || 8, { saaten: [], mitStadt: 0, graph: 0, je: [], n: [], ueber: [] }];
+    const [S, N, Z] = [o.S || FC.SIEDLUNG, o.saaten || 8, { saaten: [], mitStadt: 0, graph: 0, je: [], n: [], ueber: [], dichte: [] }];
     const voll = FC.STADT_FUNKTION.voll;
     const W = Math.round(32000 / S.cellM);
     let lcg = 7;
@@ -112,10 +116,14 @@ function rangZensus(FC, o = {}) {
     for (let k = 0; k < N; k++) {
         const [M, st, sx, sz, H] = [new Map(), [], zuf(), zuf(), (u, v) => fnv(`saat-${k}:dorf:${u},${v}`)];
         const [x0, z0] = [sx, sz].map((v) => Math.floor(v / S.cellM - W / 2));
+        const d = { orte: 0, dorfH: 0 };
         for (let i = 0; i < W * W; i++) {
             const q = S.rang.length && FC.siedlungsZelle(S, x0 + (i % W), z0 + ((i / W) | 0), H, M);
             if (q?.stufe) st.push([Math.hypot(q.x - sx, q.z - sz), q]);
+            [d.orte, d.dorfH] = [d.orte + !!q, d.dorfH + (q && !q.stufe ? q.nH : 0)];
         }
+        const km2 = ((W * S.cellM) / 1000) ** 2;
+        Z.dichte.push({ menschen: +((d.dorfH * DICHTE.haushalt) / km2).toFixed(1), land: +(km2 / d.orte).toFixed(3) });
         let w = null;
         for (const [d, q] of st.filter((u) => u[0] <= 2000 && u[1].nH <= voll).sort((u, v) => u[0] - v[0])) {
             const x = (o.ex || FC.exportSettlement)({ seed: q.seed, nH: q.nH, epoche: FC.siedlungsEpoche(q.seed) });
@@ -136,7 +144,11 @@ function rangZensus(FC, o = {}) {
     const gruen = ki[0] >= 0.8 && ki[1] <= 1.2 && Z.mitStadt > 0 && Z.graph === Z.mitStadt;
     const [n3, max] = [Z.ueber.filter((v) => v >= 1000).length, Z.ueber.length ? Math.max(...Z.ueber) : 0];
     const uebers = { n: Z.ueber.length, n3, max, voll, gruen: Z.ueber.length > 0 && n3 > 0 };
-    return Object.assign(Z, { ok: Z.mitStadt >= (N * 6) / 8, zipf: { zeta, ki, je: Z.je, n: Z.n, export: ex, gruen }, uebers });
+    const [dm, dl] = [Z.dichte.map((u) => u.menschen), Z.dichte.map((u) => u.land)];
+    const dichte = { menschen: [Math.min(...dm), Math.max(...dm)], land: Math.min(...dl), band: DICHTE.band };
+    dichte.gruen = mittel(dm) >= DICHTE.band[0] && mittel(dm) <= DICHTE.band[1] && dichte.land >= DICHTE.landMin;
+    dichte.mittel = +mittel(dm).toFixed(1);
+    return Object.assign(Z, { ok: Z.mitStadt >= (N * 6) / 8, zipf: { zeta, ki, je: Z.je, n: Z.n, export: ex, gruen }, uebers, dichte });
 }
 
 // ===== TEIL J (siedlung.K4): DIE JAHRESRINGE — je Saat dieselbe Zelle unter 1320 · 1560 · 1860 · 1935 (die Epochen ohne Zahl:
@@ -1759,6 +1771,23 @@ function flurUrteil(FC, Gb) {
     for (const tat of ["pflug", "ernte"])
         if (getan[tat].size !== fl.parzellen.length) fehl.push(`AH9 ${tat}: ${getan[tat].size} von ${fl.parzellen.length} Äckern im Jahr`);
     if (zuViel || falsch) fehl.push(`AH9 ${zuViel} Tage mit mehr Köpfen als Leuten, ${falsch} Tage außer dem Fenster`);
+    // AH10 DER RAIN: zwei Streifen eines Gewanns (parallel, längs überlappend, quer näher als ein Streifen) stoßen nie aneinander —
+    // zwischen ihnen bleiben 2–3 Furchen Gras (phyto-core ACKER_GESETZ.furche); am Hang ist die Böschung der Stufe die Grenze
+    const furche = globalThis.__phytoCore.ACKER_GESETZ.furche.abstandM;
+    const pflug = fl.parzellen.filter((p) => !p.terrasse);
+    let nachbarn = 0, ohneRain = 0;
+    for (let a = 0; a < pflug.length; a++)
+        for (let b = a + 1; b < pflug.length; b++) {
+            const [p, q] = [pflug[a], pflug[b]];
+            if (Math.abs(Math.sin(p.phi - q.phi)) > 1e-6) continue;
+            const [c, s] = [Math.cos(p.phi), Math.sin(p.phi)];
+            const [dx, dz] = [q.cx - p.cx, q.cz - p.cz];
+            const [laengs, quer] = [dx * c - dz * s, Math.abs(dx * s + dz * c)];
+            if (Math.abs(laengs) >= p.ex + q.ex || quer - p.ez - q.ez > 2 * F.breiteMaxM) continue;
+            nachbarn++;
+            if (quer - p.ez - q.ez < F.rainFurchen[0] * furche - 1e-4) ohneRain++;
+        }
+    if (!nachbarn || ohneRain) fehl.push(`AH10 ${ohneRain} von ${nachbarn} Nachbar-Streifen ohne Rain (Soll ≥ ${F.rainFurchen[0]} Furchen à ${furche} m)`);
     if (bank && schief > 0.2 * bank) fehl.push(`AH8 ${schief} von ${bank} Bänken schief im Boden (Soll ≥ 80 % eben, quer ≤ ${F.terrasse.querMax})`);
     if (JSON.stringify(v2.felder) !== JSON.stringify(fl.parzellen) || JSON.stringify(v2.flur) !== JSON.stringify(fl.mass))
         fehl.push("AH6 der Plan v2 trägt nicht die Flur des Gesetzes");
@@ -1782,6 +1811,9 @@ function flurUrteil(FC, Gb) {
         parzellen: fl.parzellen.length,
         baenke: bank,
         schief,
+        raine: m.raine,
+        nachbarn,
+        ohneRain,
         km2: +(m.flaecheM2 / 1e6).toFixed(4),
         ks: m.ks,
     };
@@ -2516,7 +2548,7 @@ hauptLauf(async () => {
         {
             require(path.join(root, "gelaende-core.js"));
             const ah = flurUrteil(FC, globalThis.__gelaendeCore);
-            const m = kernMutante(kernText(), [["gefaelle(P.x, P.z) <= (terr ? T.hangMax : hangAcker);", "true;"]]);
+            const m = kernMutante(kernText(), [["var gMax = terr ? T.hangMax : hangAcker,", "var gMax = Infinity,"]]);
             const u = m.text ? flurUrteil(kernAusText(m.text, "flur-ohne-hang"), globalThis.__gelaendeCore) : null;
             check(
                 "Selbst-Test AH FLUR AM HANG: das Gesetz GRÜN · der Kern, dessen Flur den Hang nicht liest, ROT beim Namen",
@@ -2540,6 +2572,14 @@ hauptLauf(async () => {
                 "Selbst-Test AH7 DER SCHRITT TEILT KEINEN NAMEN: der Kern, dessen Schritt 5 `gelegt` im Rumpf von ortPlan überschreibt, ROT beim Namen",
                 !!u2 && !u2.gruen && /gelegt is not a function/.test(u2.wo),
                 `Mutante: ${u2 ? u2.wo || "grün (die Linse sieht ihn nicht)" : m2.fehlt}`
+            );
+            // der Kern, dessen Streifen aneinanderstoßen: die Teilung ohne den Rain
+            const m4 = kernMutante(kernText(), [["                    teilung = w + rain;", "                    teilung = w;"]]);
+            const u4 = m4.text ? flurUrteil(kernAusText(m4.text, "flur-ohne-rain"), globalThis.__gelaendeCore) : null;
+            check(
+                "Selbst-Test AH10 DER RAIN: der Kern, dessen Streifen ohne Rain aneinanderstoßen, ROT beim Namen",
+                !!u4 && !u4.gruen && /AH10/.test(u4.wo),
+                `Mutante: ${u4 ? u4.wo || "grün (die Linse sieht ihn nicht)" : m4.fehlt}`
             );
         }
         // V-Z (siedlung.K2): der Zensus am Rang-Gesetz mit festem Export (das Fenster misst die Größen allein) — das Gesetz
@@ -2574,6 +2614,15 @@ hauptLauf(async () => {
             "Selbst-Test Z5 ÜBER DER WAND: das Gesetz GRÜN · die Wand zurück auf " + SK().STADT_FUNKTION.voll + " ROT („keine Welt trägt eine Stadt über der Wand“)",
             uz[0].gruen && !uz[1].gruen,
             uz.map((u) => `${u.n} über ${u.voll}, ${u.n3} ≥ 10³, größte ${u.max}`).join(" · ")
+        );
+        // V-Z6 (DICHTE-Schnitt): das Gesetz GRÜN; die Mutante „jede Zelle ihr Dorf" (ohne `SIEDLUNG.dorf`, wie bis zum Schnitt) ROT
+        const dz = [SK().SIEDLUNG, { ...SK().SIEDLUNG, dorf: undefined }].map(
+            (S) => rangZensus({ ...FC, ...SK() }, { ex: exU, S }).dichte
+        );
+        check(
+            "Selbst-Test Z6 DICHTE: das Gesetz GRÜN · jede Zelle ihr Dorf (ohne SIEDLUNG.dorf) ROT („zu dicht besiedelt“)",
+            dz[0].gruen && !dz[1].gruen,
+            dz.map((d) => `${d.mittel} Menschen/km², Land je Ort ${d.land} km²`).join(" · ")
         );
         // V-S (w28-stadt-funktion · w28-stadt-netz): das Gesetz der Kacheln GRÜN; ROT beim Namen: ein Ring, der Kacheln verliert (die
         // Summe), eine Kachel ohne Erbe (sie stünde in der Zeit ihres eigenen Samens), ein Gesetz, das beim zweiten Fragen anders
@@ -2884,6 +2933,12 @@ hauptLauf(async () => {
             `Z5 ÜBER DER WAND: ${U.n} Städte über ${U.voll} Häusern, ${U.n3} ≥ 10³, die größte ${U.max} über ${Z.je.length} Saaten × 32 × 32 km (Soll ≥ 1 und ≥ 1 ab 10³)`,
             U.gruen,
             U.gruen ? "" : "keine Welt trägt eine Stadt über der Wand (fachwerk-core siedlungsGroesse/rangWand)"
+        );
+        const D = Z.dichte;
+        check(
+            `Z6 DICHTE: die Dörfer tragen ${D.mittel} Menschen/km² [${D.menschen.join("; ")}] (Band ${D.band.join("–")}), Land je Ort ≥ ${D.land} km² (Soll ≥ ${DICHTE.landMin}) über ${Z.je.length} Saaten × 32 × 32 km`,
+            D.gruen,
+            D.gruen ? "" : "zu dicht besiedelt (stadt-core SIEDLUNG.dorf, `dorfRaster`)"
         );
         // Z4 (w28-stadt-funktion): die Stadt über der Wand eines Viertels ist eine Funktion über Vierteln (lib/ort-proben.cjs)
         const SV = stadtFunktion({ ...FC, ...SK() });

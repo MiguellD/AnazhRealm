@@ -379,9 +379,13 @@ function bildAus() {
 // DAS EINE EINSCHWINGEN (`await window.__weltStehtNach(takt, max)`): Takt um Takt (`takt(n)` oder der Takt der Seite, mindestens
 // einer), bis die Welt steht (`_weltSteht`) und das Buch da ist; der Regler hält, solange sie schwingt. Der Deckel `max` zählt
 // nur Takte ohne Offenes (`_weltOffen`); dann wirft er.
+// DIE LEBENDE WELT STEHT NIE (koordinator 4.12., gemessen an der Meister-Welt 15:28: 145 Takte in 10 s ohne Ruhe — „Fege-Takt strom,
+// nahWiese, nahStreu, archLod …“; die OMEN 600 s „stand NIE“): trägt die Seite `__weltLebt` (die Werkbank unter `folge --lebt`), steht sie
+// nach EINEM Takt, sobald das Buch da ist — der Wurf des Takts gehört dem Rufer (`__werkWurf`). Ohne sie bleibt der Fixpunkt der Ruhe
 async function weltStehtNach(takt, max) {
     const W = () => r._weltStand || {};
-    const steht = () => r._weltSteht() && !r._bepflanzungWartet();
+    const lebt = !!window.__weltLebt;
+    const steht = () => (lebt || r._weltSteht()) && !r._bepflanzungWartet();
     const regler = st.perfRegulator;
     st.perfRegulator = false;
     let n = 0;
@@ -2128,11 +2132,13 @@ async function seitenAbbruch(page) {
     let e = 0;
     return async () => {
         e++;
-        const wort = (ms) => Promise.race([page.evaluate((n) => (window.__abbruchEpoche = n), e).then(() => 1, () => 0), sleep(ms)]);
-        if (await wort(1000)) return 0;
+        // nach einem `terminateExecution` lief kein finally: die Antwort der Seite stellt die Schuld eines toten Schusses zurück
+        // (ausgabe-aufnahme `schussHeilen`, 4851 4.12.: die Welt behielt sein Ausgabe-Ziel, die Leinwand blieb schwarz)
+        const wort = (ms, hart) => Promise.race([page.evaluate((n, h) => ((window.__abbruchEpoche = n), h && window.__schussHeilen ? window.__schussHeilen("der Abbruch") : null), e, hart).then((t) => (t && console.log(`[abbruch] ${t}`), 1), () => 0), sleep(ms)]); // prettier-ignore
+        if (await wort(1000, false)) return 0;
         for (let i = 1; i <= 5; i++) {
             await cdp.send("Runtime.terminateExecution").catch(() => 0);
-            if (await wort(2000)) return i;
+            if (await wort(2000, true)) return i;
         }
         return -1;
     };

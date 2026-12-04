@@ -1275,6 +1275,13 @@ class AnazhRealm_dirigent_regler {
             // 180 Slots ≈ 3 Minuten Spiel; Ring-Schreiben ist ein Array-Write, nie ein Zähler-Zwilling.
             {
                 const nowR = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+                // DER BILD-ZEIT-RING (Koordinator 4.12., „der Preis wird passiv“): je Bild seine Zeit, sein Augenblick und die Nummer des
+                // Akts der Tür, in dem es lag (`__werkAkt`, 0 ohne Akt) — fest BILD_RING_S × BILD_RING_HZ Plätze, im Kreis überschrieben,
+                // kein Wachsen. Sein Augenblick ist die Zeit, die das Bild trägt (`document.timeline.currentTime`, keine eigene Lesung der
+                // Wanduhr — wetter-wache (W): die Tafel des Glieds trägt 3); ohne Bild-Uhr der Sekunden-Ring oben
+                const bildNr =
+                    typeof document !== "undefined" && document.timeline ? document.timeline.currentTime : null;
+                this._bildRingTick(fr, frameMs, bildNr != null ? bildNr : nowR, bildNr);
                 if (!fr.secRing) {
                     fr.secRing = new Float32Array(180);
                     fr.secRingI = 0;
@@ -1382,6 +1389,93 @@ class AnazhRealm_dirigent_regler {
         } catch {
             /* der Flugschreiber darf NIE den Loop stören */
         }
+    }
+
+    // DER RING TRÄGT GEZEICHNETE BILDER (Koordinator 4.12., Meister-Welt 5878dacf: „der Ring trägt nur 53,5 s (Bildrate über 144/s)“
+    // an einer Welt mit 28,7–44 ms je Bild): der Takt läuft nicht nur aus der Bild-Schleife (`setAnimationLoop`, rAF) — jedes
+    // Warten der Werkbank und der Proben treibt `_gameLoopTick` selbst (`__seitenTakt`, `__werkTakt`), und jeder dieser Takte
+    // faltete einen Platz in den Ring, ≈ 161 je Sekunde. Ein Bild ist erst gezeichnet, wenn der Browser es zeigt: einmal je
+    // Bild der Seite (`bildNr` = `document.timeline.currentTime`, der Augenblick des Bilds, steht zwischen zwei Bildern still).
+    // Weitere Takte im selben Bild schreiben nichts; ihre Zeit sammelt sich (`sammel`) und geht mit dem nächsten Bild in den
+    // Ring — die Deckung misst er in Zeit, nie in Plätzen. Ohne Bild-Uhr (Node, Null-Renderer) zählt jeder Takt
+    _bildRingTick(fr, frameMs, jetzt, bildNr) {
+        const L = AnazhRealm.BILD_RING_S * AnazhRealm.BILD_RING_HZ;
+        const R =
+            fr.bildRing ||
+            (fr.bildRing = {
+                ms: new Float32Array(L),
+                t: new Float64Array(L),
+                akt: new Int32Array(L),
+                i: 0,
+                n: 0,
+                start: jetzt,
+                akte: new Map(),
+                sammel: 0,
+                bildNr: null,
+            });
+        R.sammel += Number.isFinite(frameMs) ? frameMs : 0;
+        if (bildNr != null && bildNr === R.bildNr) return false;
+        R.bildNr = bildNr;
+        const a = globalThis.__werkAkt;
+        const nr = a && a.nr ? Number(a.nr) || 0 : 0;
+        R.ms[R.i] = R.sammel;
+        R.sammel = 0;
+        R.t[R.i] = jetzt;
+        R.akt[R.i] = nr;
+        // je Akt sein Name und seine ART (die Tür führt sie, scripts/werkbank.cjs): „liest“ bricht kein Fenster, alles andere schon
+        if (nr && !R.akte.has(nr)) {
+            R.akte.set(nr, { name: String(a.autor || "?") + " · " + String(a.was || "").slice(0, 60), art: a.art === "liest" ? "liest" : "aendert" }); // prettier-ignore
+            if (R.akte.size > 64) R.akte.delete(R.akte.keys().next().value);
+        }
+        R.i = (R.i + 1) % L;
+        if (R.n < L) R.n++;
+        return true;
+    }
+
+    // DER PREIS AUS DEM RING (rein lesend, EIN Aufruf): p95 und max der Bildzeit der letzten `sek` Sekunden. Gültig (`sauber`), wenn
+    // im Fenster kein ändernder Akt der Tür lag (ein Macher, ein Tausch, ein Umstellen, ein Bild; ein Akt der Art „liest“ bricht nicht; der eigene Lese-Akt
+    // `__werkAkt` des Rufers zählt nicht), die Welt nicht neu lud (der Ring ist jünger als das Fenster) und der Ring das Fenster ganz
+    // trägt (eine Bildrate über BILD_RING_HZ kürzt ihn). `brach` nennt jede Marke, die das Fenster brach — die Zahlen stehen trotzdem
+    _preisFenster(sek = AnazhRealm.BILD_RING_S) {
+        const fr = this.state.flightRecorder,
+            R = fr && fr.bildRing;
+        if (!R || !R.n) return { fehlt: "kein Bild im Ring (der Flugschreiber lief nicht)" };
+        // das Jetzt ist die Zeit, die das Bild trägt (`document.timeline`, dieselbe Uhr wie der Ring), ohne sie das jüngste Bild — der
+        // Leser liest keine Wanduhr (wetter-wache (W))
+        const L = R.ms.length;
+        const jetzt =
+                typeof document !== "undefined" && document.timeline && document.timeline.currentTime != null
+                    ? document.timeline.currentTime
+                    : R.t[(R.i - 1 + L) % L],
+            von = jetzt - sek * 1000;
+        const selbst = globalThis.__werkAkt && globalThis.__werkAkt.nr ? Number(globalThis.__werkAkt.nr) : 0;
+        const ms = [],
+            akte = new Set();
+        let aeltest = jetzt;
+        for (let k = 0; k < R.n; k++) {
+            const j = (R.i - 1 - k + L) % L;
+            if (R.t[j] < von) break;
+            ms.push(R.ms[j]);
+            aeltest = R.t[j];
+            // der eigene Lese-Akt des Rufers und jeder Akt der Art „liest“ brechen nicht (die Tür führt die Art, der Ring prüft sie)
+            const A = R.akt[j] ? R.akte.get(R.akt[j]) : null;
+            if (R.akt[j] && R.akt[j] !== selbst && !(A && A.art === "liest")) akte.add(R.akt[j]);
+        }
+        if (!ms.length) return { fehlt: "kein Bild in den letzten " + sek + " s (der Loop steht)" };
+        ms.sort((x, y) => x - y);
+        const brach = [];
+        if (jetzt - R.start < sek * 1000) brach.push("Neu-Laden vor " + ((jetzt - R.start) / 1000).toFixed(1) + " s");
+        else if (aeltest - von > 1000) brach.push("der Ring trägt nur " + ((jetzt - aeltest) / 1000).toFixed(1) + " s (Bildrate über " + AnazhRealm.BILD_RING_HZ + "/s)"); // prettier-ignore
+        for (const nr of akte) brach.push("Akt " + nr + " " + ((R.akte.get(nr) || {}).name || ""));
+        const r2 = (x) => Math.round(x * 100) / 100;
+        return {
+            bild_p95_ms: r2(ms[Math.min(ms.length - 1, Math.ceil(0.95 * ms.length) - 1)]),
+            bild_max_ms: r2(ms[ms.length - 1]),
+            bilder: ms.length,
+            sekunden: sek,
+            sauber: !brach.length,
+            brach,
+        };
     }
 
     // Die Momentaufnahme eines schlimmen Frames: die ROHEN CPU-Phasen DIESES Frames
@@ -2165,6 +2259,9 @@ AnazhRealm.PERF_GPU_TS_TAKT_MS = 250; // der Takt des Lesers (`_perfGpuResolveKi
 AnazhRealm.FLIGHT_RECORDER_WORST_CAP = 12;
 AnazhRealm.FLIGHT_RECORDER_FREEZE_MS = 50;
 AnazhRealm.FLIGHT_RECORDER_PROBE_MS = 4000;
+// DER BILD-ZEIT-RING (`_flightRecorderTick`, `_preisFenster`): 60 s × 144 Bilder/s, fest (kein Wachsen; 8 640 Plätze ≈ 140 KB)
+AnazhRealm.BILD_RING_S = 60;
+AnazhRealm.BILD_RING_HZ = 144;
 // PID-Gewichte (velocity-Form auf loadScale). Konservativ: stabil > schnell.
 AnazhRealm.PERF_PID = Object.freeze({ p: 0.25, i: 0.5, d: 0 });
 // Die Stellgrößen-Bänder [min(=max gedrosselt), max(=volle Qualität)]. Der

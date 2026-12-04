@@ -51,6 +51,15 @@
         { zellen: 16, nH: 96 },
     ];
     SIEDLUNG.reichM = { kern: 30, jeWurzel: 22 };
+    // ── DAS DORF HAT SEIN LAND (DICHTE-Schnitt, Karte 2 siedlung): bis hier trug jede zweite Zelle von `cellM` ein Dorf — 1 Ort
+    // je 0,131 km², 7,2 Orte/km², die Dörfer allein ≈ 410 Menschen/km² (3 Gegenden à 1 024 km², Häuser × 4,75). Das BAND der
+    // vormodernen Dichte: McEvedy & Jones 1978 (Atlas of World Population History; die Tafel bei Kaplan, Krumhardt & Zimmermann
+    // 2009) — Frankreich 1340 ≈ 19 Mio. auf 551 000 km² ≈ 35/km², Frankreich 1850 ≈ 36 Mio. ≈ 65/km²; die Gemarkung eines Dorfs
+    // 1–5 km² (Christaller 1933: Dörfer 2–4 km auseinander). Das Gesetz: ein Dorf (Stufe 0) braucht das Land seiner Leute bei
+    // `menschenKm2` — seine mittleren Häuser (nHMin … nHMin+nHSpan−1) × `haushalt` 4,75 (Laslett 1972, wie phyto RODUNG_GESETZ)
+    // — und steht nur als Sieger (höchster Rang-Schlüssel) seines Felds von `dorfRaster` × `dorfRaster` Zellen (`rangWelt`
+    // `steht`): die Rang-Städte und ihre Verdrängung bleiben, wie sie waren (sie fragen kein Dorf). Leser: `siedlungsLand`.
+    SIEDLUNG.dorf = { menschenKm2: 40, haushalt: 4.75 };
     // ── DIE TRASSE ZIEHT DEN ORT (w28-trasse-ort, Karte 2 mensch.kopplung.antwort#2): eine gelegte Trasse (der Welt-Akt `trasse`,
     // `worldMeta.trassen`) ist der billige Weg zum Markt — von Thünen (Der isolierte Staat, 1826): die Rente einer Stelle fällt mit
     // der Fracht je km zum Markt, die Straße ist die Linie der kleinsten Fracht. DAS BAND `zugM` 1 000 m: so nah liegt ein Ort, der
@@ -110,6 +119,19 @@
     // die Reichweite eines Orts mit nH Häusern um seinen Anker (m)
     function siedlungsReich(S, nH) {
         return S.reichM.kern + S.reichM.jeWurzel * Math.sqrt(nH);
+    }
+    // die Seite des Felds eines Dorfs in Zellen (`SIEDLUNG.dorf`): das Land seiner mittleren Leute bei `menschenKm2`, gerundet
+    // auf ganze Zellen; ohne Zeile 1 (jede Zelle wie bis zum DICHTE-Schnitt)
+    function dorfRaster(S) {
+        var D = S.dorf;
+        if (!D) return 1;
+        var landM2 = ((S.nHMin + (S.nHSpan - 1) / 2) * D.haushalt * 1e6) / D.menschenKm2;
+        return Math.max(1, Math.round(Math.sqrt(landM2) / S.cellM));
+    }
+    // das Land je Dorf (m²): sein Feld — Leser: die Flur (fachwerk `flurPlan`, die Gemarkung)
+    function siedlungsLand(S) {
+        var n = dorfRaster(S);
+        return n * n * S.cellM * S.cellM;
     }
     // DIE EPOCHEN-LEGENDE einer Siedlung aus ihrem Samen: jede dritte trägt eine Epoche der Tafel (DP.epoche fixiert Region und
     // Zeit), die übrigen würfelt der Same (undefined). Bis siedlung.K2 rechnete sie der Wirt (`_siedlungEpoche`), byte-gleich.
@@ -345,6 +367,21 @@
             M.set(k, best);
             return best;
         };
+        // der Sieger des Felds eines Dorfs (Seite `dN` Zellen): unter seinen Zellen das Dorf (Stufe 0), das vor den Städten steht
+        // (`stehtRang`), mit dem höchsten Rang-Schlüssel — ein Feld unter dem Reich einer Stadt trägt keins
+        var dN = dorfRaster(S);
+        var dorfSieger = function (bx, bz) {
+            var k = "d" + bx + "," + bz;
+            if (M.has(k)) return M.get(k);
+            var best = null;
+            for (var i = 0; i < dN; i++)
+                for (var j = 0; j < dN; j++) {
+                    var o = roh(bx * dN + i, bz * dN + j);
+                    if (o && (!best || o.rang > best.rang) && !stufeVon(o) && stehtRang(o)) best = o;
+                }
+            M.set(k, best);
+            return best;
+        };
         var stufeVon = function (o) {
             var k = "t" + o.cx + "," + o.cz;
             if (M.has(k)) return M.get(k);
@@ -364,9 +401,17 @@
             var b = stufeVon(o);
             return a > b || (a === b && w.rang > o.rang);
         };
-        // der Ort steht, wenn kein höherer, der steht, in Reichweite liegt (der Rang steigt in jeder Frage: die Kette endet)
+        // der Ort steht, wenn kein höherer, der steht, in Reichweite liegt (der Rang steigt in jeder Frage: die Kette endet) —
+        // das Dorf dazu nur als Sieger seines Felds (`dorfRaster`, DAS DORF HAT SEIN LAND)
         var steht = function (o) {
             var k = "l" + o.cx + "," + o.cz;
+            if (M.has(k)) return M.get(k);
+            var ja = stehtRang(o) && (dN < 2 || stufeVon(o) > 0 || gleich(dorfSieger(Math.floor(o.cx / dN), Math.floor(o.cz / dN)), o));
+            M.set(k, ja);
+            return ja;
+        };
+        var stehtRang = function (o) {
+            var k = "r" + o.cx + "," + o.cz;
             if (M.has(k)) return M.get(k);
             var so = stufeVon(o);
             var ro = siedlungsReich(S, groesse(o));
@@ -905,6 +950,8 @@
         siedlungsGroesse,
         stufeBis,
         siedlungsReich,
+        dorfRaster,
+        siedlungsLand,
         siedlungsEpoche,
         siedlungsZelle,
         siedlungsStaedte,

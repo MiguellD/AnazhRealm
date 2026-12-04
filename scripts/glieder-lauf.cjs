@@ -124,15 +124,47 @@ function feuert(feld, dateien) {
 // Bau und nur, wenn sie transitiv von einer geänderten Eingabe abhängt — mit erklärten, am Lauf geprüften Abhängigkeiten fängt die
 // Wahl 100 % (die vorhersagende Wahl bei Machalica et al. 2019 fängt ≥ 99,9 % der Fehl-Änderungen mit einem Drittel der Tests).
 const LAEUFER = ["scripts/glieder-lauf.cjs", "scripts/lib/nerv-feld.cjs"];
+// DAS FELD FOLGT DEM GESETZ DER KERNE (koordinator 4.12.: „NERV ROT · diag-settlement --nur-golden: REFLEX-FELD … las foundry-core.js,
+// phyto-core.js“ — seit 26701ec6 liest fachwerk den Phyto-Kern, das Feld stand von Hand nach): ein Kern im Feld trägt die Kerne, die
+// er nach `cores.manifest.json` (`liest`) braucht, transitiv — die Lade-Ordnung des Manifests ist die EINE Quelle, nie ein Nachziehen
+// des Felds von Hand. Ohne Manifest (ein fremder Baum, der Selbsttest) bleibt das Feld, wie es steht
+function kernHuelle(manifest) {
+    const je = new Map((Array.isArray(manifest) ? manifest : []).map((k) => [k.id, k]));
+    const vonSkript = new Map();
+    for (const k of je.values()) for (const s of k.scripts || []) vonSkript.set(s, k);
+    return (feld) => {
+        const aus = new Set(feld);
+        const offen = feld.map((b) => vonSkript.get(b)).filter(Boolean);
+        for (const k of offen)
+            for (const id of k.liest || []) {
+                const n = je.get(id);
+                if (!n) continue;
+                for (const s of n.scripts || []) if (!aus.has(s)) (aus.add(s), offen.push(n));
+            }
+        return [...aus];
+    };
+}
 function reflexFelder(reflexe) {
+    let manifest = null;
+    try {
+        manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "cores.manifest.json"), "utf8"));
+    } catch (e) {}
+    const huelle = kernHuelle(manifest);
     const m = new Map();
     for (const [cmd, s] of Object.entries(reflexe || {})) {
         const t = /^liest:\s*(\S.*)$/.exec(String(s));
         if (!t) throw new Error(`glieder-lauf: das Feld des Reflexes „${cmd}“ beginnt nicht mit „liest: <buch> …“`);
-        m.set(cmd, t[1].trim().split(/\s+/));
+        m.set(cmd, huelle(t[1].trim().split(/\s+/)));
     }
     return m;
 }
+// DER AUSLÖSER EINES SELBSTTESTS IST SEIN PRÜFER (koordinator 4.12., Wort des Schöpfers 15:00: „was für ein selbsttest, bringt der
+// was … statt das system das sich selbst passiv automatisch hält“): ein Selbsttest prüft den Prüfer, nie die Kerne, die er liest —
+// er feuert nur, wenn sein Skript oder dessen lib (`scripts/…`) sich bewegt. Sein erklärtes Feld bleibt ganz (`ehrlich` prüft, was er
+// liest); nur das Feuern schaut auf den Prüfer. EINE Stelle für Zug, Nerv und Reflex am Tausch (`feuertGlied`)
+const SELBSTTEST = /\s--(selftest|selbsttest)\b/;
+const ausloeser = (cmd, feld) => (Array.isArray(feld) && SELBSTTEST.test(cmd) ? feld.filter((b) => b === "*git" || b.startsWith("scripts/")) : feld);
+const feuertGlied = (cmd, feld, dateien) => feuert(ausloeser(cmd, feld), dateien);
 // was ein feuernder Reflex außerhalb seines Felds las (rein; der Vorlader selbst zählt nie)
 const fremdGelesen = (feld, gelesen) => gelesen.filter((r) => r !== LAEUFER[1] && (r === "*git" || !deckt(feld, r)));
 function ehrlich(x, feld) {
@@ -161,7 +193,7 @@ function schub() {
 function reflexWahl(liste, reflexe, s) {
     const felder = reflexFelder(reflexe);
     const instrument = !s || s.dateien.some((d) => LAEUFER.includes(d));
-    const feuernd = (cmd) => !felder.has(cmd) || instrument || s.alt[cmd] !== reflexe[cmd] || feuert(felder.get(cmd), s.dateien);
+    const feuernd = (cmd) => !felder.has(cmd) || instrument || s.alt[cmd] !== reflexe[cmd] || feuertGlied(cmd, felder.get(cmd), s.dateien);
     return { felder, feuern: liste.filter(feuernd), schweigen: liste.filter((c) => !feuernd(c)) };
 }
 // DIE WORTE EINES ROTEN GLIEDS (rein): seine eigenen roten Zeilen (❌ oder ROT), sonst seine letzten zwei. Ein Lint-Fehler steht
@@ -307,6 +339,10 @@ async function selbsttest() {
         [feuert(undefined, ["x"]), true, "ein Glied ohne Feld feuert (es lernt)"],
         [feuert(["*git"], ["x"]), true, "ein Glied, das git fragt, feuert immer"],
         [feuert(fa, null), true, "ohne Liste feuert jedes"],
+        [feuertGlied("node scripts/p.cjs --selftest", ["scripts/p.cjs", "scripts/lib/", "fachwerk-core.js"], ["fachwerk-core.js"]), false, "ein Selbsttest schweigt am Kern, den er nur liest"],
+        [feuertGlied("node scripts/p.cjs --selbsttest", ["scripts/p.cjs", "scripts/lib/", "fachwerk-core.js"], ["scripts/lib/q.cjs"]), true, "ein Selbsttest feuert an seiner lib"],
+        [feuertGlied("node scripts/p.cjs", ["scripts/p.cjs", "fachwerk-core.js"], ["fachwerk-core.js"]), true, "ein Prüfer (kein Selbsttest) feuert am Kern"],
+        [kernHuelle([{ id: "a", scripts: ["a-core.js"], liest: ["b"] }, { id: "b", scripts: ["b-core.js"], liest: ["c"] }, { id: "c", scripts: ["c-core.js"] }])(["a-core.js"]).join(" "), "a-core.js b-core.js c-core.js", "ein Kern im Feld trägt die Kerne seines Manifests transitiv"],
     ];
     const lintAus = ["", path.join(ROOT, "stamm", "x.js"), "  12:5   warning  'a' is defined but never used  no-unused-vars", "  40:12  error    'nichtDa' is not defined  no-undef", "", "✖ 2 problems (1 error, 1 warning)"].join("\n");
     const lw = nervWorte(lintAus).join(" | ");
@@ -411,7 +447,7 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     const felder = reflexFelder(reflexe);
     const instrument = dateien && dateien.some((d) => LAEUFER.includes(d));
     const feldVon = (cmd) => (felder.has(cmd) && !instrument ? felder.get(cmd) : undefined);
-    const beruehrt = liste.filter((cmd) => wunde.includes(cmd) || (dateien && !dateien.length ? false : feuert(feldVon(cmd), dateien)));
+    const beruehrt = liste.filter((cmd) => wunde.includes(cmd) || (dateien && !dateien.length ? false : feuertGlied(cmd, feldVon(cmd), dateien)));
     const lang = ganz ? [] : beruehrt.filter((cmd) => !wunde.includes(cmd) && zeiten[cmd] > NERV_KURZ_MS);
     const wahl = beruehrt.filter((cmd) => !lang.includes(cmd));
     try {
@@ -519,4 +555,4 @@ async function main() {
 }
 // der Läufer als Bibliothek (werkbank.cjs `tausch`: DER REFLEX AM TAUSCH fährt die Glieder der Vorab-Statik seines Buchs mit `lauf`)
 if (require.main === module) hauptLauf(main);
-module.exports = { glieder, reflexFelder, feuert, lauf, nervWorte, umgebung };
+module.exports = { glieder, reflexFelder, feuert, feuertGlied, lauf, nervWorte, umgebung };

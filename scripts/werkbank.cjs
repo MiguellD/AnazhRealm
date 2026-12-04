@@ -106,7 +106,7 @@
 const { fehlerText, statikServer, startePuppeteer, werkbankRuf, werkbankTor, seitenAbbruch, ROOT: root, selbsttestEnde, sleep, hauptLauf, argOpt: opt, pngDatei, WARTEN_SEITE, ausDatei, path, fs, stammLib, jsonLesen, jsonSchreiben, ortZug, halteBis } = require("./lib/welt-boot.cjs");
 const http = require("http");
 const AA = require("./lib/ausgabe-aufnahme.cjs");
-const { AUSGABE_INSTALL, wetterUrteil, buehneSelbsttest, nahFolgtSelbsttest } = AA;
+const { AUSGABE_INSTALL, wetterUrteil, buehneSelbsttest, nahFolgtSelbsttest, schussSelbsttest } = AA;
 const LL = require("./lib/licht-linsen.cjs");
 // die Fälle eines Selbsttests [ist, soll] (soll: Wert oder Muster), die nicht treffen — Nässe und Laub-Licht
 const istSoll = (f) => f.filter(([ist, soll]) => (soll instanceof RegExp ? !soll.test(ist) : ist !== soll));
@@ -249,6 +249,9 @@ const ABRUF_MUSTER = opt("--abruf-muster", "");
 // ── Client ──────────────────────────────────────────────────────────────────────────────────────
 const rufe = (weg, nutzlast) => werkbankRuf(PORT, weg, nutzlast);
 const evalRuf = (code) => rufe("/eval", { code });
+// EIN eval, das die Welt nur LIEST, aber die Tür halten muss (der Stand der Folge hält den Loop an und misst 45 Takte — kein Macher
+// darf dazwischen): ein Akt der Art „liest“ (Koordinator 4.12.: er bricht das Fenster des Preises nicht)
+const liestRuf = (code) => rufe("/eval", { code, art: "liest" });
 // DER RUF NEBEN DEM HALTENDEN AKT (die Tür, koordinator 4.12. „keine warteschlangen“): was die Welt nur LIEST oder nur ihre Stimme
 // setzt (Bruch-Buch, Streifen) — die Karte, die Stimme vor und nach dem Tausch, der Nerv, das Tafel-Lesen der Folge — geht über
 // `/lesen` an der Reihe vorbei; nur tausch · probe · umstellen · reload · bild · eval halten die Tür. Eine Werkbank vor ihrem
@@ -256,8 +259,11 @@ const evalRuf = (code) => rufe("/eval", { code });
 let nebenWeg = null;
 const nebenRuf = async (code) => {
     if (nebenWeg === null) nebenWeg = Array.isArray((await rufe("/akt").catch(() => ({}))).laut) ? "/lesen" : "/eval";
-    return rufe(nebenWeg, { code });
+    return rufe(nebenWeg, nebenWeg === "/eval" ? { code, art: "liest" } : { code });
 };
+// DER LESE-RUF DER TAFEL (Koordinator 4.12.): Stand und Preis der Folge gehen NUR über `/lesen` — nie ein Akt der Tür, nie ein Bruch des
+// Fensters; eine Werkbank ohne `/lesen` gibt keine Akte (der Grund steht), nie ein eval an seiner Stelle
+const leseRuf = (code) => rufe("/lesen", { code });
 // DER NAME EINES eval-TEXTS (w28-seiten-stille): `werkbank/eval/<Name>.js` — der Name des Rufers (`name`), sonst die erste benannte
 // Funktion des Texts (die Probe der Punkte-Maschine: „return (async function startDorfInnen(o) {…})(r, T, …)"), sonst die Nummer des Rufs
 let evalNummer = 0;
@@ -769,6 +775,24 @@ function popGang(treueLicht, wurfWechsel, kachelLoch, groesseWechsel) {
     })();
 }
 
+// DAS PROFIL DER SERIE KEHRT NICHT WIEDER (die Geister-Welt, 4.12.): Chrome stellt die Tabs eines Profils wieder her, wenn es
+// „weitermachen, wo du aufgehört hast“ trägt (`session.restore_on_startup` 1) oder der letzte Lauf nicht sauber endete (`exit_type`
+// „Crashed“ — die Werkbank endet am Signal). Vor dem Start: sauber beendet, Start mit der neuen Seite (5) — die gemessene Serie
+// (Platten-Cache, Shader-Cache) bleibt, nur die alte Sitzung fällt
+function serieOhneWiederkehr(profil) {
+    const datei = path.join(profil, "Default", "Preferences");
+    let p;
+    try {
+        p = JSON.parse(fs.readFileSync(datei, "utf8"));
+    } catch {
+        return; // ein neues Profil trägt noch keine Sitzung
+    }
+    p.profile = Object.assign(p.profile || {}, { exit_type: "Normal", exited_cleanly: true });
+    p.session = Object.assign(p.session || {}, { restore_on_startup: 5 });
+    fs.writeFileSync(datei, JSON.stringify(p));
+    for (const d of ["Sessions", "Current Session", "Current Tabs", "Last Session", "Last Tabs"]) fs.rmSync(path.join(profil, "Default", d), { recursive: true, force: true }); // prettier-ignore
+}
+
 // ── Server ──────────────────────────────────────────────────────────────────────────────────────
 async function starte() {
     // DIE WEICHE DER CI (welt-boot `starteBrowser`): die Werkbank zeichnet — eine CPU-Gruppe der CI trägt sie nie, ihre Stelle ist
@@ -790,6 +814,7 @@ async function starte() {
     const profil = SERIE && ablage("profil-" + SERIE.replace(/[^a-z0-9_-]+/gi, "_"));
     const serieNeu = !fs.existsSync(profil); // ohne --serie ist profil "" (existsSync: false) — jeder Start ist neu
     if (SERIE) fs.mkdirSync(profil, { recursive: true });
+    if (SERIE) serieOhneWiederkehr(profil);
     const bootArt = () => (boot.serieNeu && boot.ladungen <= 1 ? "erst" : "zweit");
     // die Boot-Zeile jeder Messung: Erst- oder Zweit-Boot, die Serie und die Ladungen der Seite
     const bootZeile = () => ({ art: bootArt(), serie: boot.serie, ladungen: boot.ladungen });
@@ -809,6 +834,16 @@ async function starte() {
     const boot = { serie: SERIE || null, profil: profil || browser.profil, serieNeu, ladungen: 0 };
     await adapterZeile(browser);
     const page = await browser.newPage();
+    // DER BROWSER TRÄGT GENAU DIE EINE SEITE DER WERKBANK (4.12., `start --serie meister3`: Chrome stellte aus dem gehaltenen Profil die
+    // Sitzung des alten Laufs wieder her — eine zweite Welt-Seite neben der neuen, zwei Welten auf EINER GPU): die Wurzel ist das
+    // Profil (`serieOhneWiederkehr` vor dem Start: sauber beendet, Start ohne Wiederherstellung); was dennoch neben der Seite der
+    // Werkbank steht — eine wiederhergestellte Seite, der leere Start-Tab —, schließt der Start und nennt es beim Namen
+    for (const p of await browser.pages()) {
+        if (p === page) continue;
+        const url = p.url();
+        await p.close().catch(() => {});
+        if (url && url !== "about:blank") console.log(`[start] geschlossen: eine zweite Seite ${url} — der Browser trägt genau die eine Welt der Werkbank`); // prettier-ignore
+    }
     if (DROSSEL > 1) {
         await (await page.target().createCDPSession()).send("Emulation.setCPUThrottlingRate", { rate: DROSSEL });
         console.log(`[drossel] Haupt-Faden ×${DROSSEL}`);
@@ -935,8 +970,13 @@ async function starte() {
                 waitUntil: "domcontentloaded",
                 timeout: 60000,
             }));
+        // DIE WELT LIEGT VORN (koordinator 4.12.: nach dem Schließen einer Geister-Seite lag ein leerer Tab vorn — die Welt bekam 8 min
+        // kein Bild, `requestAnimationFrame` steht in einem verdeckten Tab, ein Tausch der Folge hielt die Tür 484 s): jede Ladung holt sie
+        await page.bringToFront();
         for (const i of [AUSGABE_INSTALL, LL.LINSEN_INSTALL, ZAEHLER_INSTALL, BAND.EINSCHWING_INSTALL, FLUSS_INSTALL, DIAET.DIAET_INSTALL, SICHT.SICHT_INSTALL])
             await page.evaluate(i);
+        // DIE LEBENDE WELT (`welt.lebt`, die Folge sagt es): die Seite weiß es selbst — `__weltStehtNach` wartet dann nie auf Ruhe
+        await page.evaluate((l) => void (window.__weltLebt = l), !!welt.lebt);
         // DER TAKT DER WERKBANK: die Bühne, der Ort und ein Takt des Loops (ein Wurf des Loops bricht die Probe nicht), sein
         // Versprechen ist das nächste Bild — wer im Schritt der Seite taktet (Ort, Band, Albedo-Tafel), wartet darauf, nie an der
         // Wanduhr (Lehre 26; bis 31.10. schliefen Band und Tafel je Takt 50 ms, der Ort trug denselben Takt als Zwilling); dazu die
@@ -1126,6 +1166,18 @@ async function starte() {
                 r.state.playerMesh.position.set(a[0], r._voxelSurfaceY(a[0], a[1]) + 1.8, a[1]);
                 window.__ortBahn = o?.bahn || null;
                 if (g) {
+                    // DER SPIELER STEHT SICHER, BEVOR ER SPRICHT (koordinator 4.12.): am Anlauf wartet das Wort, bis der Boden um ihn
+                    // gebaut ist (der innere Ring, `_builtRingRadius` ≥ 1), dann tritt er neu auf den Grund — bis hier sprach er im
+                    // ersten Takt am Anlauf, über einem Boden, den `_voxelSurfaceY` noch aus der Ferne las, und fiel oder stand im Hang
+                    if (!steht()) {
+                        await __gebautNach(`Messort ${o.ort}: der Boden am Anlauf vor dem Wort`, {
+                            fertig: () => r._builtRingRadius() >= 1,
+                            takt: __werkTakt,
+                            max: 1800,
+                            warum: () => `der Ring steht bei ${r._builtRingRadius()}`,
+                        });
+                        r.state.playerMesh.position.set(a[0], r._voxelSurfaceY(a[0], a[1]) + 1.8, a[1]);
+                    }
                     if (!steht()) {
                         // DIE STADT AM ANKER DER SPEC, nie am Fenster (w25-stadt-takt-3): das Wort ohne Ort misst den Anker vor dem
                         // Spieler durch den Bildwinkel der Welt-Kamera (`_siedlungsAnker`, fov × Seitenverhältnis) — das Fenster des
@@ -2378,6 +2430,8 @@ async function starte() {
     // Rufer bekommt den Fehler mit Namen und Dauer (nie 0 byte), das Bruch-Buch und `/akt` (`laut`) nennen ihn; ausgenommen der
     // Umzug (ein halber zerbricht die Welt) und die Folge (sie hat Vorrang und führt die Welt an die Linie)
     const TUER_HALT_MS = 60000;
+    // die Frist eines Bilds an der lebenden Welt (Regler und Ruhe zusammen): Nielsen 1993, 10 s — die Grenze, an der der Autor bei seiner Aufgabe bleibt
+    const BILD_FRIST_MS = 10000;
     const tuerLaut = [];
     // die Akte, die ihren Rufer nicht überleben (unten, KEIN AKT ÜBERLEBT SEINEN RUFER): 4 s Gnade, der Abbruch antwortet binnen 1 s
     // AUCH DER EVAL (koordinator, 4.12. 02:25 am Meister): Akt 185 (holz · eval) hielt die Tür 369 s nach dem Tod seines Rufers — ein
@@ -2439,7 +2493,7 @@ async function starte() {
                 t.push(performance.now() - a);
             }
             t.sort((x, y) => x - y);
-            return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.rot.join(", ")]), ms: +t[7].toFixed(1) }; // prettier-ignore
+            return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? "STILL: " + s.schweigt : s.rot.join(", ")]), ms: +t[7].toFixed(1) }; // prettier-ignore
         });
     // DER RUF IM AKT (die Probe fährt ihren inneren Akt — `/eval`, `/bild`, `/schirm` — durch denselben Server, ohne die Tür ein
     // zweites Mal anzustehen): das Zeichen des haltenden Akts und das Geheimnis dieser Werkbank
@@ -2479,7 +2533,9 @@ async function starte() {
         const a = (tuer.halter = tuer.reihe.shift());
         a.seit = Date.now();
         a.los(true);
-        if (!UMZUG_WEG.test(a.weg || "") && a.weg !== "/probe" && a.autor !== "folge") a.uhr = setTimeout(() => tuerHaltLaut(a), TUER_HALT_MS);
+        // die Folge ist frei, nur ihr TAUSCH und ihr STAND nicht (koordinator 4.12.: ein Tausch der Folge hielt die Tür 484 s, ihr Stand
+        // wartete auf eine lebende Welt) — fällt der Tausch, lädt sie neu; fällt der Stand, steht er beim Namen
+        if (!UMZUG_WEG.test(a.weg || "") && a.weg !== "/probe" && (a.autor !== "folge" || /^\/(tausch|eval)\b/.test(a.weg || ""))) a.uhr = setTimeout(() => tuerHaltLaut(a), TUER_HALT_MS); // prettier-ignore
     };
     const tuerHaltLaut = async (a) => {
         if (tuer.halter !== a) return;
@@ -2517,7 +2573,10 @@ async function starte() {
             if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut }); // prettier-ignore
             if (req.url === "/weltkopf") {
                 // `lebt`: die Folge sagt, die Welt LEBT zwischen den Akten (`folge --lebt`) — jeder Akt gibt am Ende seine Bühne zurück
-                if (typeof b.lebt === "boolean") welt.lebt = b.lebt;
+                if (typeof b.lebt === "boolean") {
+                    welt.lebt = b.lebt;
+                    await page.evaluate((l) => void (window.__weltLebt = l), b.lebt).catch(() => {});
+                }
                 const k = b.kopf && gitRuf("rev-parse", "-q", "--verify", `${b.kopf}^{commit}`).stdout.trim();
                 if (k) welt.kopf = k;
                 return send(k || !b.kopf ? { welt: welt.kopf, lebt: !!welt.lebt } : { fehler: `kein Kopf: ${b.kopf}` });
@@ -2527,6 +2586,10 @@ async function starte() {
                 const ding = b.kern || (STAMM_BUCH.test(String(b.datei)) ? b.datei : "") || b.ort || b.name || ""; // das getauschte Buch, der Ort — nie die Datei eines Bilds
                 akt = { nr: ++tuer.nr, autor: String(req.headers["x-autor"] || "unbenannt"), was: req.url.slice(1) + (ding ? " " + ding : ""), id: String(req.headers["x-akt-id"] || ""), ankunft: Date.now() }; // prettier-ignore
                 akt.weg = req.url;
+                // DIE ART DES AKTS (Koordinator 4.12., der Ring der Meister-Welt brach an jedem Lese-Takt der Folge): „liest“ nur ein eval,
+                // dessen Rufer es so erklärt (`art: "liest"`, der Neben-Ruf einer Werkbank ohne `/lesen`); jeder andere Akt ändert die Welt
+                // oder führt die Kamera (tausch, probe, bild, umstellen, reload, eval …) und bricht das Fenster des Preises
+                akt.art = req.url === "/eval" && b && b.art === "liest" ? "liest" : "aendert";
                 akt.laut = (text) => send({ fehler: text, laut: true });
                 const vor = tuer.halter;
                 const drin = new Promise((ja) => (akt.los = ja));
@@ -2545,7 +2608,7 @@ async function starte() {
                 const wartete = Date.now() - akt.ankunft;
                 console.log(`[tür] Akt ${akt.nr} beginnt: ${akt.autor} · ${akt.was}${wartete > 500 ? ` (wartete ${Math.round(wartete / 1000)} s)` : ""}`);
                 tuer.je.set(akt.autor, { nr: akt.nr, was: akt.was, seit: Date.now() });
-                const zeichen = { nr: akt.nr, autor: akt.autor, was: akt.was };
+                const zeichen = { nr: akt.nr, autor: akt.autor, was: akt.was, art: akt.art };
                 await page
                     .evaluate((a) => {
                         window.__werkAkt = a;
@@ -2935,6 +2998,10 @@ async function starte() {
                     if (!/^(voll|frei)$/.test(regler)) throw new Error(`--regler erwartet voll oder frei, nicht „${regler}“`);
                     let o;
                     let voll = null;
+                    // DIE FRIST DES BILDS AN DER LEBENDEN WELT (koordinator 4.12.: ein Bild an der Meister-Welt endete an der 60-s-Wand —
+                    // es wartete auf eine Welt ohne Regung, die unter `folge --lebt` nie kommt): ab hier BILD_FRIST_MS für Regler und
+                    // Ruhe zusammen, danach schießt es und nennt, was noch strömte. Die Tafel (`--ist`) schreibt nur eine stehende Welt
+                    await page.evaluate((f) => ((window.__standBis = f ? performance.now() + f : 0), (window.__standStroemte = window.__standRegler = null)), welt.lebt && !b.ist ? BILD_FRIST_MS : 0); // prettier-ignore
                     try {
                         lebt("vor dem Bild");
                         if (regler === "voll")
@@ -2953,7 +3020,10 @@ async function starte() {
                                     // das EINE Warten (welt-boot `deckel`, jeder Gang zählt: 240 × 250 ms): wächst der Regler nicht zur vollen
                                     // Welt, wirft der Deckel beim Namen — die Decke steht dann wieder, wo sie war
                                     try {
-                                        for (const weiter = __deckel("der Regler wächst zur vollen Welt (loadScale 1, Laub-Dichte 1)", 240, false); !istVoll(stand()) && weiter(); ) await sleep(250);
+                                        // an der lebenden Welt endet das Warten an der Frist des Bilds und steht beim Namen (`__standStroemte`)
+                                        const bis = window.__standBis || 0;
+                                        for (const weiter = __deckel("der Regler wächst zur vollen Welt (loadScale 1, Laub-Dichte 1)", 240, false); !istVoll(stand()) && !(bis && performance.now() > bis - 4000) && weiter(); ) await sleep(250); // prettier-ignore
+                                        if (!istVoll(stand())) window.__standRegler = `der Regler stand an der Frist bei ${JSON.stringify(stand())}`;
                                     } catch (e) {
                                         s.perfTargetMs = decke;
                                         throw e;
@@ -2982,6 +3052,7 @@ async function starte() {
                     if (iu) rot.push(...iu.rot), (m.inhalt = iu);
                     const U = AA.ortUrteil(rot, spec?.ort.bekannt, b.ort);
                     [m.zeile, m.urteil] = [U.kopf + m.zeile.slice(kopfAlt.length) + (iu ? ` · ${iu.zeile}` : ""), U.u];
+                    if (m.buehne && m.buehne.stroemte) m.zeile += ` · STRÖMTE an der Frist ${BILD_FRIST_MS / 1000} s: ${m.buehne.stroemte}`;
                     if (b.ist && U.u !== "GRÜN") throw new Error(`--ist ${b.ist}: das Bild ist nicht GRÜN, die Tafel bleibt — ${m.zeile}`);
                     const datei = zeitAblage(b.datei, "bild", "png").replace(/\.png$/i, U.u === "GRÜN" ? ".png" : "-rot.png");
                     ordnerFuer(datei);
@@ -3104,8 +3175,8 @@ async function starte() {
                     return send(Object.assign(WW.wirtUrteil({ ab: vor ? ab : { fehler: "nimm fehlt" }, haelt, heapVor: vor && vor.heapVor, heapNach, tot }), { neu: !!ab.neu, totMs: Date.now() - t1 }));
                 }
                 // DER HEISSE TAUSCH EINES KERNS (heiss-tausch-1): die offene Seite liest das Gesetzbuch neu (`kernTausch`, die EINE Tür des
-                // Stamms) und leitet ab, was die Welt aus ihm erzeugt — danach geht der Takt der Werkbank, bis die Welt wieder steht
-                // (`__weltStehtNach`: die Leute, der Leib), und `bild` zeigt die Änderung in derselben Sitzung. Ein Tausch, der bricht,
+                // Stamms) und leitet ab, was die Welt aus ihm erzeugt — danach EIN Takt der Werkbank ohne Wurf, und `bild` (das selbst
+                // einschwingt) zeigt die Änderung in derselben Sitzung. Ein Tausch, der bricht,
                 // nennt den Grund (das alte Buch bleibt); eine Linse, die am Wirt das alte Buch findet (`alt`), ebenso.
                 if (req.url === "/tausch") {
                     const t0 = Date.now();
@@ -3121,8 +3192,13 @@ async function starte() {
                         return send(Object.assign(o.ok, { neuGeladen: true, stehtMs: Date.now() - t0 }));
                     }
                     await tauschMerken(akt, b.datei ? [o.ok.datei || b.datei, ...(o.ok.mit || [])] : o.ok.dateien || []);
-                    const takte = await page.evaluate(() => __weltStehtNach(__werkTakt));
-                    return send(Object.assign(o.ok, { takte, stehtMs: Date.now() - t0 }));
+                    // NACH DEM TAUSCH STEHT DIE WELT, WENN DAS BUCH GELADEN IST UND DER NÄCHSTE TAKT OHNE WURF LIEF (koordinator 4.12.,
+                    // gemessen von „form“: ein Türhalt von 390 s lag nicht im Tausch, er lag in `__weltStehtNach` — eine lebende Welt
+                    // regt sich immer, 120 von 120 Takten Regung aus `_pflanzGang`, `_kronenStreu`, `_tickVoxelChunkStreaming`). Das
+                    // Einschwingen gehört dem, der danach misst (`bild`, die Stimme der Folge) — nie der Tür des Tauschs
+                    const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
+                    if (t) return send({ kern: b.kern || b.datei, fehler: `der erste Takt nach dem Tausch warf: ${t}`, ms: Date.now() - t0 });
+                    return send(Object.assign(o.ok, { takte: 1, stehtMs: Date.now() - t0 }));
                 }
                 // DIE PROBE (koordinator 4.12., Wort des Schöpfers „keine warteschlangen, wir dürfen nicht träge werden“): der Macher
                 // bringt den INHALT seiner Dateien aus dem eigenen Baum (`texte`), die Welt tauscht ihn heiß, fährt den inneren Akt
@@ -4161,7 +4237,9 @@ async function starte() {
                     // DIE WELT LEBT ZWISCHEN DEN AKTEN (`welt.lebt`, die Folge sagt es): die Bühne des Akts geht (`__buehneAus`: der Tag
                     // geht, das Jahr läuft, das Wetter zieht) und der Loop läuft — bis hier stand die Meister-Welt nach dem ersten Bild
                     // für immer auf Mittag (4.12. 14:42: Uhr 0,5 über 37 s, Tag-Länge 1e12, Saison fest, Halt −1e9)
-                    if (welt.lebt && !akt.verwaist && !UMZUG_WEG.test(req.url))
+                    // — auch nach dem Umzug (`umstellen`, `reload`; koordinator 4.12.: nach `umstellen --ort` stand die Welt der Folge auf
+                    // „Zeit 12:00“, die Uhr floss nicht): wer die Welt umzieht, gibt sie lebend zurück
+                    if (welt.lebt && !akt.verwaist)
                         await page.evaluate(() => (window.__buehneAus && __buehneAus(), __loop(true))).catch(() => {});
                     console.log(`[tür] Akt ${akt.nr} endet nach ${((Date.now() - akt.seit) / 1000).toFixed(1)} s${lauf.tot ? " (der Rufer ging mitten im Akt)" : ""}`);
                     tuerAus(akt);
@@ -4256,7 +4334,7 @@ function stimmeNeu(vor, nach) {
 }
 // die Stimme der offenen Welt JETZT, ohne Takt (der Tausch geht seine Takte selbst): das Bruch-Buch und der Wurf
 // und je Sprosse ihr Urteil (`_sprossenStand`: die Wörter, die reißen; leer heißt GRÜN) — der Reflex nennt, welche Leiter am Tausch kippte
-const weltStimme = async () => (await nebenRuf("return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.rot.join(', ')]) };")).ergebnis; // prettier-ignore
+const weltStimme = async () => (await nebenRuf("return { bruch: __bruchZeilen(), wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? 'STILL: ' + s.schweigt : s.rot.join(', ')]) };")).ergebnis; // prettier-ignore
 // der Tausch des Machers unter der Stimme der Welt: `tat` tauscht oder lädt; ein neuer Bruch steht ROT in der Konsole UND als
 // Streifen über dem Spiel (`_kernBanner`), der Ausgang ist 1 — eine Kette `tausch && bild` hält am Bruch
 async function unterStimme(was, tat, reflex = null) {
@@ -4463,7 +4541,7 @@ function folgeGeaendert(basis, ziel) {
 // Mittel der 45 Takte — die Kaskaden des Schattens wechseln je Bild, der Median spränge zwischen ihnen); `lebt` lässt den
 // Spiel-Loop danach laufen (die Welt lebt zwischen den Takten der Folge)
 const folgeStand = async (lebt) => {
-    const antwort = await evalRuf(
+    const antwort = await liestRuf(
             `__loop(); window.__werkWurf = null; await __weltStehtNach(__werkTakt); const t = []; const q = r.state.renderer.info.render; let dc = 0, dr = 0;
 for (let i = 0; i < 45; i++) { const a = performance.now(); await __werkTakt(); t.push(performance.now() - a); dc += q.drawCalls; dr += q.triangles; }
 t.sort((x, y) => x - y);
@@ -4712,7 +4790,7 @@ async function folgeSchritt(lebt, von) {
         o.tat.push(`neu geladen (${plan.laden.slice(0, 4).join(", ")}${plan.laden.length > 4 ? ` … ${plan.laden.length}` : ""})`);
     } else
         for (const [arg, kern] of [...plan.kerne.map((k) => [{ kern: k }, k]), ...plan.stamm.map((d) => [{ datei: d }, d])]) {
-            const t = await rufe("/tausch", arg);
+            const t = await rufe("/tausch", arg).catch((e) => ({ fehler: String((e && e.message) || e) })); // die Tür B endet ihn laut: neu laden
             if (t.fehler) {
                 // DAS BUCH, DAS NICHT TAUSCHT (der Faden seit Scheibe D, jedes Buch seit dem Bruch 3.12.): die Welt spielt nie das alte
                 // Buch weiter — sie lädt neu, laut beim Namen
@@ -4762,6 +4840,55 @@ async function folgeSchritt(lebt, von) {
 // nach punkte-maschine — nur an einem sauberen Kopf von origin/welt oder origin/main (`gelandet`: liegt er schon im main), der Preis
 // aus derselben Welt (`punkte.cjs welt-preis` im pm-Baum). Ein Grund ohne Akte steht je Kopf und Wortlaut EINMAL in der Zeile.
 const tafelGemeldet = new Set();
+// DER BILD-POSTEN DES BLIND-RICHTERS (koordinator 4.12., Kopf 10: 346 Sprossen der Karte 2 tragen einen Blind-Teil, `tafel-buch`
+// hält sie bis zur Akte des Blind-Richters — und kein Bild kam passiv): trägt eine neue Ort-Akte der Folge den Blind-Teil ihrer
+// Wortliste (`tafel.blind`) und steht die Welt an ihrem Ort, nimmt die Folge mit dem Weg von `blick` EIN Bild (kein Akt, kein Türhalt,
+// keine Kamera) und legt es mit Kopf, Ort, Pose, Uhr der Welt und der Referenz (referenz/TAFEL.md am Zweig koordination: die Ordner,
+// die die Leiter richten) als Posten nach artifacts/werkbank/blind-posten/<leiter>.<n>/ — dort liest ihn der Blind-Richter
+// (vision/pruefer/paare.cjs `--spiel`). Die Akte trägt Pfad, Hash und Maße des Postens. Ein Ort ohne Lage (ein Name statt x,z) oder
+// mehr als BLIND_POSTEN.nahM neben dem Spieler bekommt keinen Posten — beim Namen
+const BLIND_POSTEN = Object.freeze({ nahM: 32, dir: "blind-posten", referenz: "origin/koordination:referenz/TAFEL.md" });
+function referenzFuer(tafelMd, leiter) {
+    const aus = [];
+    for (const z of String(tafelMd || "").split("\n")) {
+        const c = z.split("|").map((x) => x.trim());
+        const ordner = /^`([^`]+)`$/.exec(c[1] || "");
+        if (ordner && (c[5] || "").split(/\s*·\s*/).includes(leiter)) aus.push(`referenz/bogen/${ordner[1]}.jpg`);
+    }
+    return aus;
+}
+async function blindPosten(akten, k, k8, geraet) {
+    const blind = akten.filter((a) => a.akte.tafel && Array.isArray(a.akte.tafel.blind) && a.akte.tafel.blind.length);
+    if (!blind.length) return [];
+    const zahlen = (s) => (String(s || "").match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+    const [px, pz] = zahlen(k.ort);
+    const amOrt = (a) => {
+        const z = zahlen(a.akte.welt.ort);
+        if (z.length < 2) return a.akte.welt.ort ? `der Ort „${a.akte.welt.ort}“ nennt keine Lage` : null;
+        const d = Math.hypot(z[z.length - 2] - px, z[z.length - 1] - pz);
+        return d <= BLIND_POSTEN.nahM ? null : `der Ort ${a.akte.welt.ort} liegt ${Math.round(d)} m neben dem Spieler`;
+    };
+    const hier = blind.filter((a) => !amOrt(a));
+    const zeilen = blind.filter((a) => amOrt(a)).map((a) => `${a.id} kein Bild-Posten — ${amOrt(a)}`);
+    if (!hier.length) return zeilen;
+    const t0 = Date.now();
+    const pose = await leseRuf("const c = r.state.camera; const d = c.getWorldDirection(new THREE.Vector3()); return { kamera: c.position.toArray().map((v) => +v.toFixed(2)), blick: d.toArray().map((v) => +v.toFixed(3)), fov: c.fov, gier: +r.state.yaw.toFixed(3), nick: +r.state.pitch.toFixed(3), uhr: +r.state.timeOfDay.toFixed(4), saison: r.state.season, wetter: r.state.weather };").then((t) => t.ergebnis); // prettier-ignore
+    const jpg = await blickNehmen({ blind: true });
+    const ms = Date.now() - t0;
+    const sha = require("crypto").createHash("sha256").update(jpg).digest("hex");
+    const md = gitRuf("show", BLIND_POSTEN.referenz);
+    const name = `${k8}-${geraet}-${px}_${pz}-${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}`;
+    for (const a of hier) {
+        const dir = ablage(BLIND_POSTEN.dir, `${a.akte.leiter}.${a.akte.sprosse}`);
+        fs.mkdirSync(dir, { recursive: true });
+        const posten = { leiter: a.akte.leiter, sprosse: a.akte.sprosse, sha: a.akte.sha, geraet, ort: a.akte.welt.ort || k.ort, spieler: k.ort, pose, blind: a.akte.tafel.blind, urteil: a.akte.tafel.urteil, referenz: md.status === 0 ? referenzFuer(md.stdout, a.akte.leiter) : [], bild: { datei: name + ".jpg", sha256: sha, bytes: jpg.length, ms, quelle: "werkbank blick (Page.captureScreenshot, kein Akt)" } }; // prettier-ignore
+        fs.writeFileSync(path.join(dir, name + ".jpg"), jpg);
+        fs.writeFileSync(path.join(dir, name + ".json"), JSON.stringify(posten, null, 1));
+        a.akte.blindPosten = { datei: path.relative(root, path.join(dir, name + ".jpg")).split(path.sep).join("/"), sha256: sha, bytes: jpg.length, ms, pose, referenz: posten.referenz }; // prettier-ignore
+        zeilen.push(`${a.id} BILD-POSTEN ${a.akte.blindPosten.datei} (${Math.round(jpg.length / 1024)} KB, ${ms} ms, kein Akt) · Blind: ${a.akte.tafel.blind.join(" · ").slice(0, 80)} · Referenz ${posten.referenz.join(", ") || "keine in referenz/TAFEL.md"}`); // prettier-ignore
+    }
+    return zeilen;
+}
 async function folgeTafel(pm, geraet, uhr) {
     const T = require("./lib/tafel-akte.cjs");
     const sag = (was) => (tafelGemeldet.has(was) ? null : (tafelGemeldet.add(was), console.log(`FOLGE ${uhr()} TAFEL: ${was}`)));
@@ -4783,28 +4910,39 @@ async function folgeTafel(pm, geraet, uhr) {
     const gelandet = auf("main");
     if (!gelandet && !auf("welt")) return sag(`${k8} keine Akte — der Kopf liegt weder auf origin/welt noch auf origin/main`);
     // DER STAND OHNE BAU (4.12., 4496 14:22: „TAFEL WIRFT: read ECONNRESET“ — der Ruf trug je Sprosse ihr ganzes `bau`): nur, was
-    // die Akte liest; reißt der Neben-Weg (/lesen), einmal durch die Tür (/eval); reißt auch sie, steht der Grund — nie ein Wurf
-    const STAND = "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, masse: s.masse, rot: s.rot, wo: s.wo, richter: s.richter, akt: s.akt, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z) };"; // prettier-ignore
-    const t = await nebenRuf(STAND).catch((e1) => evalRuf(STAND).catch((e2) => ({ fehler: `/lesen: ${e1.message} · /eval: ${e2.message}` }))); // prettier-ignore
+    // die Akte liest; nur über /lesen (kein Akt, kein Bruch des Preis-Fensters); reißt er, steht der Grund — nie ein Wurf, nie ein eval
+    const STAND = "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; const p = r.state.playerMesh.position; return { sprossen: [...S].map(([id, s]) => ({ id, masse: s.masse, rot: s.rot, wo: s.wo, orte: s.orte, raum: s.raum, schweigt: s.schweigt, jeOrt: s.jeOrt, richter: s.richter, akt: s.akt, seitS: Math.round(jetzt - s.seit) })), ort: Math.round(p.x) + ',' + Math.round(p.z), saat: typeof r._saat === 'function' ? r._saat() : null };"; // prettier-ignore
+    const t = await leseRuf(STAND).catch((e) => ({ fehler: `/lesen: ${e.message}` }));
     const k = t && t.ergebnis;
     if (!k) return sag(`${k8} keine Akte — die Welt gibt ihren Stand nicht (${String((t && t.fehler) || "leer").slice(0, 120)})`);
     const buch = T.buchAus(JSON.parse(gitText("show", `origin/${T.TAFEL.zweig}:${T.TAFEL.karte}`)));
     // die Wortliste (plan/worte.json, `punkte.cjs worte`): fehlt sie am Zweig, gilt der Übergang über SPROSSE_RICHTER
     const wl = gitRuf("show", `origin/${T.TAFEL.zweig}:${T.TAFEL.worte}`);
     const worte = wl.status === 0 ? T.worteAus(JSON.parse(wl.stdout)) : null;
-    const K = T.kandidaten({ sprossen: k.sprossen, buch, worte, kopf, gelandet, geraet, port: PORT, ort: k.ort, datum: new Date().toISOString() });
+    const K = T.kandidaten({ sprossen: k.sprossen, buch, worte, kopf, gelandet, geraet, port: PORT, ort: k.ort, saat: k.saat, datum: new Date().toISOString() }); // prettier-ignore
     for (const x of K.nicht) sag(`${k8} ${x.id} keine Akte — ${x.grund}`);
     for (const a of K.akten) if (H.frei.length) a.akte.welt.arbeitFrei = H.frei; // die Arbeit im Baum, die die Seite nie lädt (beim Namen)
     const neu = K.akten.filter((a) => !tafelGemeldet.has(a.datei) && gitRuf("cat-file", "-e", `origin/${T.TAFEL.zweig}:${T.TAFEL.dir}/${a.datei}`).status !== 0);
     if (!neu.length) return null;
-    // der Preis wirft nie die Akte: was er nicht gibt, steht als `fehlt` beim Grund
-    let p;
-    try {
-        p = T.weltPreis(pm, PORT, process.env.WERKBANK_AUTOR);
-    } catch (e) {
-        p = { fehlt: "welt-preis warf: " + String((e && e.message) || e).slice(0, 160) };
-    }
-    for (const a of neu) a.akte.preis = p.preis || { fehlt: p.fehlt || "welt-preis ohne Preis" };
+    // DER PREIS IST PASSIV (Koordinator 4.12., Wort des Schöpfers 15:00: „das system, das sich selbst passiv automatisch hält“): kein
+    // Ruhe-Tor, kein Warten, keine Fahrt, kein Kern-Zähler — EIN Lese-Akt (/lesen, kein Akt der Tür) am Bild-Zeit-Ring der Welt
+    // (stamm/dirigent-regler.js `_preisFenster`: p95/max der letzten 60 s), dazu VRAM (der Abgriff, ohne GC: strenger) und Heap
+    // (performance.memory, ohne GC: strenger). Brach ein Akt, ein Tausch oder ein Neu-Laden das Fenster, fehlt der Preis beim Namen der
+    // Marke — die Zahlen stehen als Zeuge daneben (die Mitlast der Macher ist nie der Preis des Spiels). Der Preis wirft nie die Akte
+    const PREIS = "const F = typeof r._preisFenster === 'function' ? r._preisFenster() : { fehlt: 'die Welt trägt den Ring nicht (stamm/dirigent-regler.js _preisFenster)' }; const v = window.__vram, m = performance.memory; return { F, vram_mb: v && v.nTexturen + v.nPuffer > 0 ? Math.round((v.puffer + v.texturen) / 104857.6) / 10 : null, heap_mb: m ? Math.round(m.usedJSHeapSize / 104857.6) / 10 : null };"; // prettier-ignore
+    const pr = await leseRuf(PREIS).catch((e) => ({ fehler: "/lesen: " + e.message }));
+    const pe = pr && pr.ergebnis,
+        F = pe && pe.F;
+    const p = !F
+        ? { fehlt: "der Ring der Bildzeit gab nichts (" + String((pr && pr.fehler) || "leer").slice(0, 160) + ")" }
+        : F.fehlt
+          ? { fehlt: F.fehlt }
+          : !F.sauber
+            ? { fehlt: "das Fenster brach: " + F.brach.join(" · "), fenster: { ...F, vram_mb: pe.vram_mb, heap_mb: pe.heap_mb } }
+            : { preis: { bild_p95_ms: F.bild_p95_ms, bild_max_ms: F.bild_max_ms, bilder: F.bilder, sekunden: F.sekunden, vram_mb: pe.vram_mb, heap_mb: pe.heap_mb, fenster: { sauber: true }, quelle: "passiv: der Bild-Zeit-Ring der Welt (" + F.sekunden + " s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt" } }; // prettier-ignore
+    for (const a of neu) a.akte.preis = p.preis || { fehlt: p.fehlt || "der Ring ohne Preis", ...(p.fenster ? { fenster: p.fenster } : {}) };
+    // der Bild-Posten des Blind-Richters (nach dem Preis: das Bild bricht kein Fenster, es ist kein Akt); reißt er, steht der Grund
+    for (const z of await blindPosten(neu, k, k8, geraet).catch((e) => [`kein Bild-Posten — ${e.message}`])) console.log(`FOLGE ${uhr()} TAFEL ${z}`); // prettier-ignore
     const s = T.schiebe(folgeGit(root), neu, { nachricht: `tafel: ${neu.map((a) => a.id).join(" · ")} GRÜN am ${k8}${gelandet ? " (gelandet)" : " (welt)"} · ${geraet} · Preis ${p.preis ? "p95 " + p.preis.bild_p95_ms + " ms" : "fehlt"}` }); // prettier-ignore
     if (s.fehler) return console.log(`FOLGE ${uhr()} TAFEL ROT: ${s.fehler}`);
     for (const a of neu) tafelGemeldet.add(a.datei);
@@ -4974,7 +5112,131 @@ async function folgeBefehl() {
         urteil({ dreiecke: 600000 }, /500000 → 600000 Dreiecke/, "+20 % Dreiecke ROT beim Namen");
         urteil({ dc: 140, ms: 47 }, /Bildzeit springt: 30 → 47 ms/, "Bildzeit MIT der Arbeit ROT");
         urteil({ ms: 61 }, /Bildzeit springt: 30 → 61 ms/, "Bildzeit über dem Doppelten allein ROT");
+        // DER SCHLECHTESTE ORT UND DIE MINDESTZAHL (Schranke b, Koordinator 4.12.): `_sprosse` aus stamm/dienst.js am Kopf, an einer
+        // Attrappe der Welt — ein Ort ⇒ die Zeile schweigt (kein GRÜN, kein ROT, kein Melder), drei Orte mit einem schlechten ⇒ ROT mit
+        // dem schlechtesten Wert und seinem Ort, eine Welt-Zeile urteilt an EINEM Ort
+        {
+            const q = gitText("show", "HEAD:stamm/dienst.js");
+            // die Methode am NAMEN (gate:apparat Klinge 3: `stammLib.methodeAm`), nie an ihrer Parameter-Liste
+            const m = stammLib.kopf(q, "_sprosse") < 0 ? null : stammLib.methodeAm(q, "_sprosse");
+            if (!m || !/\braum\b/.test(m.args)) f.push("_sprosse: die Methode mit Geltungsraum fehlt in stamm/dienst.js am Kopf");
+            else {
+                // DER SAMMLER DES WIRTS: `_wirtSammler` am Kopf trägt Stand und Orte in die Grenze ein, der Abschied liest die Eintragung
+                const ws = stammLib.kopf(q, "_wirtSammler") < 0 ? null : stammLib.methodeAm(q, "_wirtSammler");
+                const AR = { SPROSSE_RICHTER: {}, WELT_GRENZE: { sammler: new Set() } };
+                const sp = new Function("AnazhRealm", "return function _sprosse(" + m.args + ") {" + m.rumpf + "}")(AR); // prettier-ignore
+                const W = { state: { spielZeit: 0 }, meld: [], _bruchMelden(z) { this.meld.push(z); } }; // prettier-ignore
+                if (!ws) f.push("_wirtSammler fehlt in stamm/dienst.js am Kopf (der Nerv fiele mit jedem Wechsel)");
+                else W._wirtSammler = new Function("AnazhRealm", "return function _wirtSammler(" + ws.args + ") {" + ws.rumpf + "}")(AR); // prettier-ignore
+                const M = (v) => [{ wort: "ks", wert: v, richtung: "≤", soll: 0.25 }];
+                const S = () => W._sprossenStand.get("t.flur S2");
+                sp.call(W, "t.flur", 2, M(0.1), "ort-a");
+                const s1 = S();
+                if (!(s1.schweigt === "1 von 3 Orten gesehen" && !s1.rot.length && !W.meld.length)) f.push("_sprosse ein Ort schweigt nicht: " + JSON.stringify(s1)); // prettier-ignore
+                sp.call(W, "t.flur", 2, M(1.0), "ort-b");
+                sp.call(W, "t.flur", 2, M(0.2), "ort-c");
+                const s3 = S();
+                if (!(s3.schweigt === null && s3.rot.join() === "ks" && s3.masse[0].wert === 1 && s3.masse[0].ort === "ort-b" && s3.orte === 3)) f.push("_sprosse drei Orte, einer schlecht ⇒ ROT am schlechtesten: " + JSON.stringify(s3)); // prettier-ignore
+                // die Ort-Akte: je Ort die Werte DIESES Orts (`jeOrt`), daraus schreibt die Folge je Ort eine Akte
+                const jo = JSON.stringify((s3.jeOrt || []).map((x) => [x.ort, x.masse[0].wert]));
+                if (jo !== '[["ort-a",0.1],["ort-b",1],["ort-c",0.2]]') f.push("_sprosse je Ort die eigenen Werte (jeOrt): " + jo);
+                sp.call(W, "t.flur", 2, M(0.1), "ort-b"); // der Ort heilt ⇒ GRÜN über alle drei
+                if (S().rot.length || S().masse[0].wert !== 0.2) f.push("_sprosse der geheilte Ort zählt neu: " + JSON.stringify(S()));
+                sp.call(W, "t.himmel", 1, M(0.1), "", null, "welt");
+                const sw = W._sprossenStand.get("t.himmel S1");
+                if (!(sw.schweigt === null && !sw.rot.length && sw.raum === "welt" && sw.orte === 1)) f.push("_sprosse eine Welt-Zeile urteilt an einem Ort: " + JSON.stringify(sw)); // prettier-ignore
+                // DIE STRENGE RICHTUNG (Koordinator 4.12.: „0 bei „> 0“ ⇒ ROT“): „>“/„<“ reißen an der Grenze, „≥“/„≤“ halten dort
+                const R = (r, wert) => (sp.call(W, "t.streng", 1, [{ wort: "w", wert, richtung: r, soll: 0 }], "", null, "welt"), W._sprossenStand.get("t.streng S1").rot.join()); // prettier-ignore
+                const streng = [R(">", 0), R(">", 0.5), R("≥", 0), R("<", 0), R("<", -0.5), R("≤", 0)].join("|");
+                if (streng !== "w|||w||") f.push("_sprosse die strenge Richtung (> 0 bei 0 ⇒ ROT, ≥ 0 bei 0 ⇒ GRÜN; < ebenso): " + streng);
+                const ein = [...AR.WELT_GRENZE.sammler].sort().join();
+                if (ein !== "_sprossenOrte,_sprossenStand") f.push("_sprosse trägt Stand und Orte nicht als Sammler des Wirts ein: " + (ein || "keiner")); // prettier-ignore
+                if (!/const bleibtFeld = [^\n]*G\.sammler\.has\(k\)/.test(gitText("show", "HEAD:stamm/speicher-laden.js")))
+                    f.push("der Abschied (stamm/speicher-laden.js bleibtFeld) liest WELT_GRENZE.sammler nicht: der Nerv fiele mit jedem Wechsel");
+            }
+        }
+        // DER PREIS AUS DEM RING (Koordinator 4.12., passiv): `_preisFenster` aus stamm/dirigent-regler.js am Kopf an einem Ring von
+        // Hand — 60 s ohne Akt: sauber mit p95/max; ein Akt eines Machers im Fenster bricht es beim Namen; der eigene Lese-Akt nicht;
+        // ein junger Ring (Neu-Laden) bricht es
+        {
+            const q = gitText("show", "HEAD:stamm/dirigent-regler.js");
+            // die Methoden am NAMEN (gate:apparat Klinge 3: `stammLib.methodeAm`), nie an ihrer Parameter-Liste
+            const amNamen = (name, AR, vor = "") => {
+                if (stammLib.kopf(q, name) < 0) return null;
+                const m = stammLib.methodeAm(q, name);
+                return new Function("AnazhRealm", vor + "return function " + name + "(" + m.args + ") {" + m.rumpf + "}")(AR);
+            };
+            const pf = amNamen("_preisFenster", { BILD_RING_S: 60, BILD_RING_HZ: 144 });
+            if (!pf) f.push("_preisFenster fehlt in stamm/dirigent-regler.js am Kopf");
+            else {
+                const ring = (alter, akt) => {
+                    const L = 8640, R = { ms: new Float32Array(L), t: new Float64Array(L), akt: new Int32Array(L), i: 0, n: 0, start: performance.now() - alter * 1000, akte: new Map([[7, { name: "holz · tausch stamm/x.js", art: "aendert" }], [9, { name: "folge · lesen", art: "aendert" }], [11, { name: "folge · eval", art: "liest" }]]) }; // prettier-ignore
+                    for (let k = 0; k < 1800; k++) {
+                        R.ms[R.i] = k === 900 ? 120 : 20 + (k % 10);
+                        R.t[R.i] = performance.now() - (1800 - k) * 33;
+                        R.akt[R.i] = akt && k > 1000 && k < 1010 ? akt : 0;
+                        R.i++, R.n++;
+                    }
+                    return { state: { flightRecorder: { bildRing: R } } };
+                };
+                const p1 = pf.call(ring(600, 0));
+                const p2 = pf.call(ring(600, 7));
+                globalThis.__werkAkt = { nr: 9 };
+                const p3 = pf.call(ring(600, 9));
+                globalThis.__werkAkt = null;
+                const p4 = pf.call(ring(20, 0));
+                const p5 = pf.call(ring(600, 11)); // ein Akt der Art „liest“ (der Neben-Ruf der Folge) bricht nicht
+                const z = [p1.sauber, p1.bild_p95_ms, p1.bild_max_ms, p2.sauber, p2.brach.join(), p3.sauber, p4.sauber, /^Neu-Laden vor 20/.test(p4.brach[0] || ""), p5.sauber].join(" | "); // prettier-ignore
+                if (z !== "true | 29 | 120 | false | Akt 7 holz · tausch stamm/x.js | true | false | true | true") f.push("_preisFenster: " + z);
+                // DER RING TRÄGT GEZEICHNETE BILDER (Koordinator 4.12.): 30 Bilder/s des Browsers, 100 und 200 Takte/s (Warten der Werkbank
+                // treibt Takte ohne Bild) ⇒ je Bild EIN Platz, die Takt-Zeit gesammelt; die Deckung 60 s, das p95 die Zeit je Bild (≈ 33 ms)
+                const AR = { BILD_RING_S: 60, BILD_RING_HZ: 144 };
+                const tick = amNamen("_bildRingTick", AR);
+                if (!tick) f.push("_bildRingTick fehlt in stamm/dirigent-regler.js am Kopf");
+                else {
+                    const pf2 = amNamen("_preisFenster", AR);
+                    for (const hz of [100, 200]) {
+                        const fr = {}, dt = 1000 / hz;
+                        let jetzt = 1e6, geschrieben = 0;
+                        for (let k = 0; k < hz * 120; k++) (jetzt += dt), (geschrieben += tick(fr, dt, jetzt, Math.floor(jetzt / (1000 / 30))) ? 1 : 0); // prettier-ignore
+                        const P = pf2.call({ state: { flightRecorder: fr } });
+                        const zz = [Math.round(geschrieben / 120), P.sauber, P.bilder >= 1795 && P.bilder <= 1805, P.bild_p95_ms >= 33 && P.bild_p95_ms <= 40].join(" | ");
+                        if (zz !== "30 | true | true | true") f.push("_bildRingTick bei 30 Bildern/s und " + hz + " Takten/s: " + zz + " (" + JSON.stringify(P).slice(0, 160) + ")");
+                    }
+                }
+            }
+        }
         f.push(...require("./lib/tafel-akte.cjs").selbsttest().map((x) => "Tafel-Akte: " + x));
+        // die Referenz des Bild-Postens: die Ordner aus referenz/TAFEL.md, deren Spalte „richtet“ die Leiter nennt — nie ein Teilwort
+        const rt = "| Ordner | a | b | c | richtet |\n|---|---|---|---|---|\n| `gebaeude-epoche` | x | y | z | mensch.bau.huelle · mensch.stadt.form |\n| `licht` | x | y | z | erleben.bild.nacht |"; // prettier-ignore
+        const rz = [referenzFuer(rt, "mensch.bau.huelle").join(","), referenzFuer(rt, "mensch.bau").length, referenzFuer(rt, "erleben.bild.nacht").join(",")].join(" | "); // prettier-ignore
+        if (rz !== "referenz/bogen/gebaeude-epoche.jpg | 0 | referenz/bogen/licht.jpg") f.push("referenzFuer: " + rz);
+        // die Helligkeit des Blicks: ein PNG je Filter (0 · 1 Sub · 2 Up · 3 Mittel · 4 Paeth) liest dieselben Pixel; ein schwarzes
+        // Bild liegt unter BLICK_SCHWARZ, ein graues (Luma 128) darüber
+        const pngAus = (pix, W, H, filter) => {
+            const zeilen = [];
+            for (let y = 0; y < H; y++) {
+                const z = pix.subarray(y * W * 3, (y + 1) * W * 3), v = y ? pix.subarray((y - 1) * W * 3, y * W * 3) : Buffer.alloc(W * 3); // prettier-ignore
+                const k = Buffer.alloc(W * 3);
+                for (let i = 0; i < W * 3; i++) {
+                    const a = i >= 3 ? z[i - 3] : 0, b = v[i], c = i >= 3 ? v[i - 3] : 0, p = a + b - c; // prettier-ignore
+                    const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); // prettier-ignore
+                    k[i] = (z[i] - [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][filter]) & 255;
+                }
+                zeilen.push(Buffer.from([filter]), k);
+            }
+            const stueck = (art, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); return Buffer.concat([l, Buffer.from(art, "latin1"), d, Buffer.alloc(4)]); }; // prettier-ignore
+            const ihdr = Buffer.alloc(13);
+            ihdr.writeUInt32BE(W, 0), ihdr.writeUInt32BE(H, 4), (ihdr[8] = 8), (ihdr[9] = 2);
+            return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), stueck("IHDR", ihdr), stueck("IDAT", require("zlib").deflateSync(Buffer.concat(zeilen))), stueck("IEND", Buffer.alloc(0))]); // prettier-ignore
+        };
+        const bunt = Buffer.alloc(5 * 4 * 3);
+        for (let i = 0; i < bunt.length; i++) bunt[i] = (i * 37 + 11) & 255;
+        const hSoll = JSON.stringify(pngHelle(pngAus(bunt, 5, 4, 0)));
+        for (const fi of [1, 2, 3, 4]) if (JSON.stringify(pngHelle(pngAus(bunt, 5, 4, fi))) !== hSoll) f.push(`pngHelle: Filter ${fi} liest ${JSON.stringify(pngHelle(pngAus(bunt, 5, 4, fi)))} statt ${hSoll}`); // prettier-ignore
+        const schwarz = pngHelle(pngAus(Buffer.alloc(48), 4, 4, 0)), grau = pngHelle(pngAus(Buffer.alloc(48, 128), 4, 4, 2)); // prettier-ignore
+        const istSchwarz = (h) => h.mittel < BLICK_SCHWARZ.mittel && h.max < BLICK_SCHWARZ.max;
+        if (!istSchwarz(schwarz) || istSchwarz(grau) || grau.mittel !== 128) f.push(`BLICK_SCHWARZ: schwarz ${JSON.stringify(schwarz)} · grau ${JSON.stringify(grau)}`); // prettier-ignore
         return selbsttestEnde(f, "das Urteil der Folge: die Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke) nennt den Sprung, die Bildzeit nur mit ihr oder über dem Doppelten, die Mitlast steht beim Namen und urteilt nie; der Plan der Folge: das Buch eines Kerns tauscht heiß (zwei Dateien eines Kerns EIN Tausch), ein Buch des Stamms tauscht heiß (sein Gesetz neu, sein Zustand bleibt), eine Seite (index.html) lädt neu, Werkzeug · Soll · Blätter berühren die Welt nicht; die Probe der Landung trägt an jeder git-Fassung (Vorlauf ohne Probe, Dreiweg im Wegwerf-Index, Konflikt beim Pfad, ein Wurf von git als Werkzeug-Fehler)");
     }
     const takt = Math.max(10, Number(opt("--takt", 60))) * 1000;
@@ -5100,9 +5362,9 @@ function reflexZeiten() {
 // DER PLAN DES REFLEXES (rein): `dateien` die getauschten Bücher → { kurz, lang, ohne } aus der Kette, den Feldern und den Zeiten. Ein
 // Glied ohne erklärtes Feld fragt git und feuert immer (wie im Nerv); ein Glied ohne bekannte Zeit feuert und lernt sie
 function reflexPlan(dateien, skripte, reflexe, zeiten, kurzMs = REFLEX.kurzMs) {
-    const { glieder, reflexFelder, feuert } = GL();
+    const { glieder, reflexFelder, feuert, feuertGlied } = GL();
     const felder = reflexFelder(reflexe);
-    const beruehrt = glieder("check:vorab", skripte).filter((c) => !felder.has(c) || feuert(felder.get(c), dateien));
+    const beruehrt = glieder("check:vorab", skripte).filter((c) => !felder.has(c) || feuertGlied(c, felder.get(c), dateien));
     const form = (c) => REFLEX.form[c] || c;
     const lang = beruehrt.filter((c) => !REFLEX.form[c] && zeiten[c] > kurzMs);
     const voll = beruehrt.filter((c) => REFLEX.form[c]);
@@ -5294,10 +5556,116 @@ function sprossenWechsel(vor, nach) {
     for (const [id, rot] of nach || []) {
         const alt = v.has(id) ? v.get(id) : undefined;
         if (alt === rot) continue;
-        const w = (r) => (r === undefined ? "ohne Zeile" : r ? `ROT (${r})` : "GRÜN");
+        const w = (r) => (r === undefined ? "ohne Zeile" : /^STILL: /.test(r || "") ? r : r ? `ROT (${r})` : "GRÜN");
         aus.push(`SPROSSE ${id}: ${w(alt)} → ${w(rot)}`);
     }
     return aus;
+}
+
+// DIE HELLIGKEIT EINES PNG (`pngHelle(puffer)` → { mittel, max, n } in Luma 0–255, Rec. 709): 8 bit, RGB oder RGBA, ohne Zeilensprung
+// — der kleine Schnappschuss der Leinwand-Mitte, an dem der Blick ein schwarzes Bild beim Namen nennt (kein Dekoder im Baum)
+function pngHelle(png) {
+    if (png.readUInt32BE(0) !== 0x89504e47) throw new Error("pngHelle: kein PNG");
+    let o = 8, W = 0, H = 0, typ = 0, tiefe = 0; // prettier-ignore
+    const idat = [];
+    while (o < png.length) {
+        const len = png.readUInt32BE(o), art = png.toString("latin1", o + 4, o + 8); // prettier-ignore
+        if (art === "IHDR") (W = png.readUInt32BE(o + 8)), (H = png.readUInt32BE(o + 12)), (tiefe = png[o + 16]), (typ = png[o + 17]);
+        if (art === "IDAT") idat.push(png.subarray(o + 8, o + 8 + len));
+        o += 12 + len;
+    }
+    const bpp = typ === 6 ? 4 : typ === 2 ? 3 : 0;
+    if (tiefe !== 8 || !bpp) throw new Error(`pngHelle: Farbtyp ${typ} · ${tiefe} bit wird nicht gelesen`);
+    const roh = require("zlib").inflateSync(Buffer.concat(idat));
+    const z = W * bpp;
+    let vor = Buffer.alloc(z), summe = 0, max = 0; // prettier-ignore
+    for (let y = 0; y < H; y++) {
+        const f = roh[y * (z + 1)];
+        const zl = Buffer.from(roh.subarray(y * (z + 1) + 1, (y + 1) * (z + 1)));
+        for (let i = 0; i < z; i++) {
+            const a = i >= bpp ? zl[i - bpp] : 0, b = vor[i], c = i >= bpp ? vor[i - bpp] : 0; // prettier-ignore
+            const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); // prettier-ignore
+            zl[i] = (zl[i] + [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f]) & 255;
+        }
+        for (let x = 0; x < W; x++) {
+            const l = 0.2126 * zl[x * bpp] + 0.7152 * zl[x * bpp + 1] + 0.0722 * zl[x * bpp + 2];
+            (summe += l), (max = Math.max(max, l));
+        }
+        vor = zl;
+    }
+    return { mittel: +(summe / (W * H)).toFixed(2), max: Math.round(max), n: W * H };
+}
+// DAS SCHWARZE BILD IST KEIN ERFOLG (4851 4.12.: über der Leinwand stand `#webgpu-gate`, obwohl die Welt in WebGPU zeichnete; ohne
+// das Tor war die Leinwand im Schnappschuss schwarz — der Blick meldete es als Bild): ein sichtbares Tor oder eine Mitte der Leinwand
+// unter BLICK_SCHWARZ (die Luma eines unbeleuchteten Bildschirms; die dunkelste Nacht trägt Himmel, Sterne, Lichter darüber) wirft
+const BLICK_SCHWARZ = Object.freeze({ mittel: 2, max: 12 });
+// DER BLICK OHNE AKT (die EINE Naht für `blick` und den Bild-Posten der Folge): das Bild der Welt, wie sie gerade steht —
+// `Page.captureScreenshot` über den DevTools-Port des Profils der Sitzung (`/status` nennt es, frei an der Tür), keine Kamera, keine
+// Bühne, kein Takt, keine Tür. → JPEG-Puffer; bricht beim Namen, nie still
+async function blickNehmen({ blind = false } = {}) {
+    const s = await rufe("/status");
+    const profil = s && s.boot && s.boot.profil;
+    if (!profil) throw new Error(`blick: die Werkbank :${PORT} nennt kein Profil — ${JSON.stringify(s).slice(0, 160)}`);
+    let dt;
+    try {
+        dt = fs.readFileSync(path.join(profil, "DevToolsActivePort"), "utf8").split(/\r?\n/);
+    } catch (e) {
+        throw new Error(`blick: das Profil ${profil} trägt keinen DevTools-Port — ${e.message}`);
+    }
+    // über den Browser-Endpunkt (der Endpunkt der Seite weist eine zweite Verbindung ab): die Welt-Seite suchen, flach anhängen,
+    // das Bild nehmen, lösen — der Browser und die Seite der Werkbank bleiben unberührt
+    const ws = new WebSocket(`ws://127.0.0.1:${dt[0]}${dt[1]}`);
+    const offen = new Map();
+    let nr = 0;
+    const cdp = (method, params, sessionId) =>
+        new Promise((ja, nein) => {
+            const id = ++nr;
+            offen.set(id, { ja, nein, method });
+            ws.send(JSON.stringify({ id, method, params: params || {}, ...(sessionId ? { sessionId } : {}) }));
+        });
+    ws.onmessage = (m) => {
+        const d = JSON.parse(m.data);
+        const o = offen.get(d.id);
+        if (!o) return;
+        offen.delete(d.id);
+        if (d.error) o.nein(new Error(`blick: ${o.method} — ${d.error.message}`));
+        else o.ja(d.result);
+    };
+    await new Promise((ja, nein) => ((ws.onopen = ja), (ws.onerror = (e) => nein(new Error(`blick: der DevTools-Port ${dt[0]} nahm die Verbindung nicht — ${e.message || "Fehler"}`))))); // prettier-ignore
+    let uhr;
+    const frist = new Promise((_, nein) => (uhr = setTimeout(() => (ws.close(), nein(new Error("blick: die Seite gab binnen 15 s kein Bild"))), 15000)));
+    const nimm = async () => {
+        const { targetInfos } = await cdp("Target.getTargets");
+        const seite = targetInfos.find((t) => t.type === "page" && /\/index\.html/.test(t.url));
+        if (!seite) throw new Error(`blick: keine Welt-Seite im Browser (${targetInfos.map((t) => t.type + " " + t.url).join(" | ").slice(0, 200)})`);
+        const { sessionId } = await cdp("Target.attachToTarget", { targetId: seite.targetId, flatten: true });
+        // BLIND (der Bild-Posten): nur die Leinwand — die Bänder von NERV und FOLGE nennen Kopf und Macher (4496 4.12.: „FOLGE ROT ·
+        // fe50b3c784 micha: omen-a …“ stand über dem Bild), das HUD nennt Welt und Werkzeug; ein Urteil ohne Namen sieht keins davon.
+        // `visibility` (kein Umbau des Layouts, die Leinwand bleibt sichtbar unter verborgenen Eltern), nach dem Bild wieder weg
+        const BLIND_CSS = "(() => { let s = document.getElementById('__blindPosten'); if (!s) { s = document.createElement('style'); s.id = '__blindPosten'; s.textContent = '* { visibility: hidden !important } canvas { visibility: visible !important }'; document.head.appendChild(s); } })()"; // prettier-ignore
+        const SICHT = "(() => { const g = document.getElementById('webgpu-gate'); const s = g && getComputedStyle(g); const tor = g && s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0 && g.getClientRects().length ? g.textContent.replace(/\\s+/g, ' ').trim().slice(0, 100) : null; const c = [...document.querySelectorAll('canvas')].map((x) => x.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; return JSON.stringify({ tor, c: c && [c.x, c.y, c.width, c.height] }); })()"; // prettier-ignore
+        const sicht = JSON.parse((await cdp("Runtime.evaluate", { expression: SICHT, returnByValue: true }, sessionId)).result.value);
+        if (sicht.tor) throw new Error(`blick ROT: über der Welt steht das Tor #webgpu-gate („${sicht.tor}“) — kein Bild der Welt`);
+        if (!sicht.c || sicht.c[2] < 2) throw new Error("blick ROT: die Seite trägt keine Leinwand");
+        if (blind) await cdp("Runtime.evaluate", { expression: BLIND_CSS }, sessionId);
+        try {
+            // die Mitte der Leinwand (die Hälfte je Achse, ohne Bänder und Leiste), auf 64 px Breite: ihre Helligkeit
+            const [cx, cy, cw, ch] = sicht.c;
+            const probe = (await cdp("Page.captureScreenshot", { format: "png", clip: { x: cx + cw / 4, y: cy + ch / 4, width: cw / 2, height: ch / 2, scale: 64 / (cw / 2) } }, sessionId)).data; // prettier-ignore
+            const h = pngHelle(Buffer.from(probe, "base64"));
+            if (h.mittel < BLICK_SCHWARZ.mittel && h.max < BLICK_SCHWARZ.max) throw new Error(`blick ROT: die Leinwand ist schwarz (Luma der Mitte ${h.mittel} im Mittel, ${h.max} hellstes Pixel, ${h.n} Pixel) — die Seite gab kein Bild der Welt`); // prettier-ignore
+            return Buffer.from((await cdp("Page.captureScreenshot", { format: "jpeg", quality: 90, optimizeForSpeed: true }, sessionId)).data, "base64"); // JPEG: ein PNG der vollen Leinwand kam an der Radeon binnen 20 s nicht, JPEG in 0,5 s
+        } finally {
+            if (blind) await cdp("Runtime.evaluate", { expression: "document.getElementById('__blindPosten')?.remove()" }, sessionId);
+            await cdp("Target.detachFromTarget", { sessionId });
+        }
+    };
+    try {
+        return await Promise.race([frist, nimm()]);
+    } finally {
+        clearTimeout(uhr);
+        ws.close();
+    }
 }
 
 hauptLauf(async () => {
@@ -5319,8 +5687,60 @@ hauptLauf(async () => {
     if (cmd === "folge") return folgeBefehl();
     // DER NERV: `nerv [a,b|lerne]` feuert die berührten Glieder der Statik und spricht ihr Rot in die offene Welt
     if (cmd === "nerv") return nervBefehl(a[0] && !String(a[0]).startsWith("--") ? a[0] : "");
+    // DER REFLEX OHNE WELT (koordinator 4.12.: kein Macher fährt mehr `check:vorab` ganz — 1,8 GB Spitze, Minuten): dieselbe Wahl wie am
+    // Tausch (`reflexPlan`: die Glieder der Vorab-Statik, deren Feld die Bücher berührt, ein Selbsttest nur an seinem Prüfer), binnen
+    // REFLEX.fristMs; ohne Bücher die geänderten des Baums. Rot = Exit 1
+    if (cmd === "reflex") {
+        const dateien = a.length ? a : [...gitText("diff", "--name-only", "HEAD").split("\n"), ...gitText("ls-files", "-o", "--exclude-standard").split("\n")].filter(Boolean); // prettier-ignore
+        if (!dateien.length) return console.log("REFLEX: kein Buch bewegt — nichts zu prüfen");
+        const reflex = reflexStart(dateien);
+        reflex.was = `ohne Welt (${dateien.length} Bücher)`;
+        const r = await reflex.bericht;
+        if (r.rot.length) process.exitCode = 1;
+        return;
+    }
     // DIE TAFEL DER SPROSSEN: nur, was die Gesetze selbst sagen — der Stand (`_sprossenStand`, stamm/dienst.js `_sprosse`) und ihre
     // Zeilen im Bruch-Buch; kein Mess-Code. Eine Sprosse, deren Gesetz noch nicht sprach (kein Fall, kein Takt), steht nicht da
+    // DIE SPROSSEN AM BUCH (`karte --buch <datei>`, ohne Welt): je Sprosse, die das Buch trägt (Gesetz-Zeile `_sprosse`) oder deren Front
+    // es nennt, die Maß-Namen, die ihr Gesetz tragen muss — gelesen aus der EINEN Wortliste der Punkte-Maschine (`plan/worte.json`, von
+    // `punkte.cjs worte` aus dem Richter der Karte 2), nie eine zweite; je Wort, ob das Buch es schon schreibt. So weiß der Macher vor dem
+    // ersten Tausch, welches Wort seiner Sprosse fehlt
+    // DER BLICK OHNE AKT (`blick [--datei f]`, koordinator 4.12.: das erste Bild der Meister-Welt ohne Tür, während die Folge sie hielt):
+    // das Bild der Welt, wie sie gerade steht — `Page.captureScreenshot` über den DevTools-Port des Profils der Sitzung (`/status`
+    // nennt es, frei an der Tür), keine Kamera, keine Bühne, kein Takt. Für jeden, der nur SEHEN will, was die Welt gerade zeigt
+    if (cmd === "blick") {
+        const t0 = Date.now();
+        const png = await blickNehmen({ blind: hat("blind") }); // `--blind`: nur die Leinwand, wie der Bild-Posten
+        const datei = zeitAblage(opt("--datei", ""), "blick", "jpg");
+        ordnerFuer(datei);
+        fs.writeFileSync(datei, png);
+        const tuer = await rufe("/akt").catch(() => ({}));
+        console.log(`BLICK ${datei}: ${Math.round(png.length / 1024)} KB in ${Date.now() - t0} ms, ohne Akt${tuer.halter ? ` (die Tür hielt Akt ${tuer.halter.nr}: ${tuer.halter.autor} · ${tuer.halter.was}, seit ${tuer.halter.seitS} s)` : " (die Tür war frei)"}`); // prettier-ignore
+        return;
+    }
+    if (cmd === "karte" && hat("buch")) {
+        const d = String(opt("--buch", "")).replace(/\\/g, "/");
+        if (!d) throw new Error("karte --buch <datei>: welches Buch?");
+        const K = karteStand();
+        const W = K.lies("plan/worte.json");
+        if (!W) throw new Error(`karte --buch: ${K.ref} trägt plan/worte.json nicht — die Wortliste der Punkte-Maschine fehlt`);
+        let text = "";
+        try {
+            text = fs.readFileSync(path.join(root, d), "utf8");
+        } catch {
+            throw new Error(`karte --buch: das Buch ${d} liegt nicht im Baum`);
+        }
+        const { gesetz, front } = leiternAmBuch(d, K.fronten);
+        const je = new Map(W.sprossen.map((s) => [`${s.leiter}#${s.n}`, s]));
+        const ziele = [...gesetz.map((x) => ({ l: x.l, n: x.n, wo: `Gesetz-Zeile :${x.zeile}` })), ...front.map((f) => ({ l: f.l, n: f.front, wo: "Wort der Front" }))];
+        console.log(`KARTE AM BUCH ${d} (Stand ${K.ref} vor ${K.alterMin ?? "?"} min, Wortliste ${W.sprossen.length} Sprossen): ${ziele.length} Sprossen`);
+        for (const z of ziele.filter((z, i, a) => a.findIndex((y) => y.l === z.l && y.n === z.n) === i)) {
+            const s = je.get(`${z.l}#${z.n}`);
+            const worte = s ? s.woerter.map((w) => `${text.includes(w.wort) ? "trägt" : "FEHLT"} ${w.wort} (${w.richtung} ${w.soll}${w.einheit ? " " + w.einheit : ""})`) : [];
+            console.log(`  ${z.l} S${z.n} (${z.wo}): ${!s ? "nicht in der Wortliste" : worte.length ? worte.join(" · ") : `kein eindeutiges Maß — ${s.grund || "der Richter nennt keins"}`}`);
+        }
+        return;
+    }
     if (cmd === "karte") {
         const t = await nebenRuf(
             "const S = r._sprossenStand || new Map(); const jetzt = r.state.spielZeit; return { sprossen: [...S].map(([id, s]) => ({ id, ...s, seitS: Math.round(jetzt - s.seit) })), bruch: __bruchZeilen().filter((z) => z.startsWith('SPROSSE ') || z.startsWith('TÜR:') || z.includes('FOLGE HÄLT')), sprosse: typeof r._sprosse };"
@@ -5338,7 +5758,7 @@ hauptLauf(async () => {
         for (const s of k.sprossen) {
             const m = s.masse.map((x) => `${x.wort} ${x.wert === null ? "ohne Zahl" : x.wert} (${x.richtung} ${x.soll})`).join(" · ");
             const akt = s.akt ? ` · Akt ${s.akt.nr} ${s.akt.autor} ${String(s.akt.was).slice(0, 40)}` : "";
-            console.log(`  ${s.rot.length ? "ROT " : "GRÜN"} ${s.id}: ${m}${s.wo ? " · am Ort " + s.wo : ""} · so seit ${s.seitS} s${akt}`);
+            console.log(`  ${s.schweigt ? "STILL" : s.rot.length ? "ROT " : "GRÜN"} ${s.id}: ${m}${s.wo ? " · am Ort " + s.wo : ""}${s.schweigt ? " · " + s.schweigt : s.orte > 1 ? " · schlechtester von " + s.orte + " Orten" : ""} · so seit ${s.seitS} s${akt}`);
         }
         for (const z of k.bruch) console.log("  BRUCH-BUCH: " + z.slice(0, 300));
         return endeMit("", !k.sprossen.some((s) => s.rot.length));
@@ -6315,7 +6735,7 @@ hauptLauf(async () => {
         endeMit(kaputt.length ? `BÜHNE ROT: ${kaputt.join(" · ")}` : "BÜHNE GRÜN — sie misst; das Soll S1–S5 steht oben", !kaputt.length); // prettier-ignore
     } else if (cmd === "lauf") {
         if (SELBST) {
-            selbsttestEnde([...ZL.zweiGipfelSelbsttest(), ...ZL.belegungSelbsttest(), ...buehneSelbsttest(), ...nahFolgtSelbsttest()], "die Pass-Teilung trennt zwei Gipfel " +
+            selbsttestEnde([...ZL.zweiGipfelSelbsttest(), ...ZL.belegungSelbsttest(), ...buehneSelbsttest(), ...nahFolgtSelbsttest(), ...schussSelbsttest().map((x) => "Schuss: " + x)], "die Pass-Teilung trennt zwei Gipfel " +
                 "(rein = der untere, anteilOben genau) und lässt einhöckrige Pässe ganz; die Belegung nennt eine Pflicht-Last je " +
                 "Bild beim Klassen-Namen über dem Boden des Geräts (Spiel ohne Last auf einem schnellen und einem langsamen GRÜN, mit 1,0 ms " +
                 "Last auf beiden ROT, mit 0,3 ms GRÜN, ohne Leer-Messung UNGEMESSEN beim Namen) und lässt vertagbare Zeitgeber im " +

@@ -1593,7 +1593,7 @@ class AnazhRealm_speicher_laden {
         // warteten sie auf einen Zustand, den es nicht mehr gibt: nach einem Tausch vor dem ersten Bild stand der Ofen-Vorrat nie
         // (`_ofenVorratSteht`, und ohne ihn gebiert `_kreaturenBereit` kein Tier), Radeon 30.10.
         if (!alt._weltbildDa && alt._weltbildWarten) neu._weltbildWarten = alt._weltbildWarten;
-        const bleibtFeld = (k) => S.felder.has(k) || G.wirt.includes(k);
+        const bleibtFeld = (k) => S.felder.has(k) || G.wirt.includes(k) || G.sammler.has(k);
         // DIE KARTEN DER WELT (Texturen und Ziele in ihren Gliedern: Spiegel, March, Wege, Kronen) verlassen die GPU, wenn kein
         // bleibendes Glied sie trägt (der Kehraus nimmt nur Puffer). Ein Ziel trägt seine Texturen: bleibt es, bleiben sie — bis
         // w5-kontakt hielt ein reisendes Ziel nur sich selbst, ein fallender Leser seiner Textur gab sie frei (der Boden band die

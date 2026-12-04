@@ -355,8 +355,13 @@ class AnazhRealm_gelaende_fern {
             )
                 return;
         }
-        if (s._frameOverBudget && m) return; // der Rebuild wartet auf einen gesunden Frame
+        // EXISTENZ VOR FRAMERATE (Lehre 13): über dem Budget drosselt der Frame das TEMPO des Neubaus (einer je
+        // WUCHS_DROSSEL_MS, wie der Wuchs), nie seine Existenz. Bis hier wartete er auf einen gesunden Frame: an der Meister-Welt
+        // (Radeon, jeder Frame über dem Budget) blieb das Blatt nach einem Sprung des Auges am alten Anker — sein Loch lag dort,
+        // am Auge fehlte das Wasser jenseits des Rings (Folge 4.12. „luecke wasser % 16,36“)
         const t0 = performance.now();
+        if (s._frameOverBudget && m && t0 < (this._fernWasserNaechster || 0)) return;
+        this._fernWasserNaechster = t0 + AnazhRealm.WUCHS_DROSSEL_MS;
         // Kachel-Atlanten fürs Sicht-Fenster (lazy, deterministisch, einmalig pro Kachel): fehlt eine, ist sie im Faden
         // bestellt und das Sheet wartet auf sie (Karte hydro-faden) — ein Bau ohne sie bliebe bis zum nächsten Anker stehen.
         if (this._ensureHydroTilesAround(pm.x, pm.z, outR)) return;
@@ -2149,7 +2154,13 @@ class AnazhRealm_gelaende_fern {
         );
         // die Deckung im Jahr liegt nach dem Gesetz bei ≥ 1 − (1 − holz) = holz (die kahle Krone ganz Laub werfender Arten)
         const farbe = J.farbe.div(J.deckung);
-        const deckung = krone.a.mul(J.deckung).mul(ohneWald);
+        // DIE KRONE IM BLICK (B4, phyto-core `kroneImBlick`): die Deckung von oben auf dem Weg des Blicks durch das Dach am Hang —
+        // v·n zwischen Blick und Geometrie-Normale (Lehre 26), n_y die Neigung; bis hier malte die Ferne die Lücke von oben in jeden Blick
+        const n = _T.normalize(_T.normalWorldGeometry);
+        const v = _T.normalize(_T.cameraPosition.sub(_T.positionWorld));
+        const deckung = globalThis.__phytoCore
+            .kroneImBlick(AnazhRealm._windTsl(_T), krone.a.mul(J.deckung), _T.dot(v, n), n.y)
+            .mul(ohneWald);
         return _T.mix(alb, farbe, kroneVertex ? deckung : deckung.mul(karte));
     }
 

@@ -1765,7 +1765,8 @@ class AnazhRealm_vegetation_streu {
                 { wort: "saaten", wert: saaten, richtung: "≥", soll: 50 },
             ],
             "blumen",
-            { bienenblumen: bienen, vogelblumen: saaten - bienen, male, besuche: { mit, ohne } }
+            { bienenblumen: bienen, vogelblumen: saaten - bienen, male, besuche: { mit, ohne } },
+            "welt"
         );
     }
     // DIE FERNWIRKUNG DES MEERS IM SPIEL (karte2.planet.wetter.extreme#4, „Index ↔ Regen 5 000 km entfernt |r| ≥ 0,3 über 100
@@ -1856,7 +1857,8 @@ class AnazhRealm_vegetation_streu {
                 jahre: f.jahre,
                 abstandKm: D / 1000,
                 quoteJeK: P.MEER_FERNE.quoteJeK,
-            }
+            },
+            "welt"
         );
     }
     // DAS RIFF DER WELT (karte2.leben.wasser.rhythmen#4, „Korallendeckung über die Zeit gegen Feld-Zeitreihen ±50 %“): das Riff
@@ -1952,11 +1954,80 @@ class AnazhRealm_vegetation_streu {
             }
         );
     }
+    // DIE RODUNG JE EINWOHNER (karte2.same.kopplung.aufwaerts#2, „Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥
+    // 0,6)“): um jeden Ort der Welt (`_ortRaender`, die EINE Liste, die der Wald liest — Dörfer wie Städte; die `ringe` größten)
+    // der gerodete Anteil des NUTZBAREN Lands im Umkreis (Kaplan 2009 S. 3020: DF; `RODUNG_GESETZ.umkreisM`, Raster 1 km): der
+    // gerodete Bestand (ohne − mit den Orten, phyto-core `forestStandDensity` über dem Wald-Rausch `_forestFbm`) über dem
+    // Bestand des tauglichen Lands (× 1 − `forestHangWald`), gegen die Dichte der Menschen ALLER Orte im
+    // Ring (`rodungDichte` — Kaplan rechnet mit der Dichte des Einzugs, nie mit den Einwohnern der eigenen Stadt); r = Pearson
+    // (log10 Dichte, gerodet) über die Ringe (Kaplans Achse ist log-linear). EINMAL je Liste der Orte, je Bild ein Ring.
+    _rodungSprosse() {
+        const P = globalThis.__phytoCore,
+            orte = this._ortRaender();
+        let Z = this._rodung;
+        if (!Z || Z.orte !== orte || Z.P !== P) {
+            const mitten = orte
+                .slice()
+                .sort((a, b) => b[2] - a[2])
+                .slice(0, 20);
+            Z = this._rodung = { orte, P, mitten, ld: [], gerodet: [] };
+        }
+        // r braucht drei Ringe (die Wildnis trägt keine); je Bild EIN Ring, die Zeile, wenn der letzte steht
+        if (orte.length < 3 || Z.ld.length >= Z.mitten.length) return;
+        const R = P.RODUNG_GESETZ,
+            fbm = (px, pz) => this._forestFbm(px, pz),
+            hangAt = (px, pz) => this._slopeAt(px, pz, (qx, qz) => this.getTerrainHeightAt(qx, qz), 2), // derselbe Hang wie der Wald
+            schritt = 1000,
+            n = Math.floor(R.umkreisM / schritt),
+            [mitten, ld, gerodet] = [Z.mitten, Z.ld, Z.gerodet];
+        {
+            const o = mitten[ld.length];
+            let [mit, ohne, nutzbar, dichte, k] = [0, 0, 0, 0, 0];
+            for (let i = -n; i <= n; i++)
+                for (let j = -n; j <= n; j++) {
+                    if (i * i + j * j > n * n) continue;
+                    const [x, z] = [o[0] + i * schritt, o[1] + j * schritt];
+                    const [sd, h] = [P.forestStandDensity(fbm, x, z, undefined, []), hangAt(x, z)];
+                    mit += P.forestStandDensity(fbm, x, z, undefined, orte, () => h);
+                    ohne += sd;
+                    nutzbar += sd * (1 - P.forestHangWald(h)); // der Wald auf dem tauglichen Land
+                    dichte += P.rodungDichte(orte, x, z);
+                    k++;
+                }
+            ld.push(Math.log10(dichte / k));
+            gerodet.push(nutzbar > 0 ? (ohne - mit) / nutzbar : 0);
+        }
+        if (ld.length < mitten.length) return;
+        const mw = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+        const [ml, mg] = [mw(ld), mw(gerodet)];
+        let [sxy, sxx, syy] = [0, 0, 0];
+        for (let i = 0; i < ld.length; i++) {
+            sxy += (ld[i] - ml) * (gerodet[i] - mg);
+            sxx += (ld[i] - ml) ** 2;
+            syy += (gerodet[i] - mg) ** 2;
+        }
+        const r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
+        this._sprosse(
+            "same.kopplung.aufwaerts",
+            2,
+            [{ wort: "r", wert: r, richtung: "≥", soll: 0.6, einheit: "zahl" }],
+            "", // die Orte um den Spieler: r gilt über jede Gruppe
+            {
+                orte: orte.length,
+                ringe: mitten.length,
+                gerodetMin: Math.min(...gerodet),
+                gerodetMax: Math.max(...gerodet),
+                dichteMax: Math.round(10 ** Math.max(...ld)),
+                umkreisM: R.umkreisM,
+            }
+        );
+    }
     _tickScatterStreaming(playerPos, deadlineMs) {
         if (!playerPos) return 0;
         this._saftmalSprosse();
         this._meerFerneSprosse();
         this._riffSprosse();
+        this._rodungSprosse();
         const SC = AnazhRealm.SCATTER;
         const map = this._ensureScatterRegionMap();
         const pRegX = Math.floor(playerPos.x / SC.regionM);
@@ -2245,16 +2316,24 @@ class AnazhRealm_vegetation_streu {
     // wechselt (Kosten an Änderung); die CPU-Wahl, ihr Band, der Stand-Stempel und die Masken (uLodD0/uLodD1) lesen sie. Dazu die
     // Grenzen der EINEN Wahl (`_stufeNachGrenzen`, `_baumGrenzen`): die Hysterese des Buchs steht in Metern der Wahrnehmungs-Distanz
     // (M, die Membership der Maske), je Grenze ihr Anteil M / Schwelle.
+    // DIE BÄNDER AM SCHIRM (die EINE Ableitung der Ferne): Blende (fade, fade0) und Hysterese des Buchs stehen in Metern am Schirm
+    // des Solls (LOD_SCHIRM.zeilen) — am Schirm des Spiels tragen sie denselben Maßstab wie die Schwellen (k = Schwelle am Schirm ÷
+    // Schwelle am Soll, die Brennweite). Bis hier rückten nur die Schwellen: bei 600 Zeilen stand die L0/L1-Blende ab −0,73 m
+    // (12 − 4 − 3,4 m → 6,67 − 4 − 3,4) und überlappte die L1/L2-Blende (ab 3,0 m) — das Paar trug kein Band mehr (gate:foundry-
+    // crossfade Z „partner null“, die L1/L2-Gruppe ohne Partner, zwei Geister-Bäume)
     _stufenSchirm() {
         const D = AnazhRealm.LOD_DISTANCES;
         const ref = this.state && this.state.lodRef > 0 ? this.state.lodRef : D.lodRef;
         const h = this._schirm().wahl; // Zeilen und Sichtfeld der EINEN Brennweite
-        const M = D.hysteresis;
-        if (!(h === this._stufenSchirmH && ref === this._stufenSchirmRef && M === this._stufenSchirmM)) {
-            [this._stufenSchirmH, this._stufenSchirmRef, this._stufenSchirmM] = [h, ref, M];
+        const B0 = D.buch;
+        if (!(h === this._stufenSchirmH && ref === this._stufenSchirmRef && B0 === this._stufenSchirmB)) {
+            [this._stufenSchirmH, this._stufenSchirmRef, this._stufenSchirmB] = [h, ref, B0];
             D.thresh01 = this._wechselAbstand("tree", 1, ref);
             D.thresh12 = this._wechselAbstand("tree", 2, ref);
+            const k = D.thresh01 / AnazhRealm._wechselGesetz("tree", 1, ref, AnazhRealm.LOD_SCHIRM.zeilen);
+            [D.fade, D.fade0, D.hysteresis] = [B0.fade * k, B0.fade0 * k, B0.hyst * k];
         }
+        const M = D.hysteresis;
         // die Grenzen der Wahl folgen den Schwellen (EINE Quelle): wer sie stellt — das Gesetz des Schirms oder die Linse der Karte
         // (`werkbank licht --laub --karte`, die Stufen jedes Baums auf die Karte) —, stellt die Wahl; bis w8-linsen-blick hielt die Wahl
         // die Grenzen des letzten Schirms, und die Karte des Exemplars erschien nie (licht.K3: Karte und Gestalt 0 Pixel)
@@ -3214,12 +3293,15 @@ AnazhRealm.LOD_DISTANCES = (() => {
     return {
         thresh01: null,
         thresh12: null,
+        // die Bänder und die Hysterese am Schirm (`_stufenSchirm`: das Buch × der Maßstab des Schirms); `buch` hält die Meter des
+        // Labors am Schirm des Solls
         hysteresis: L.hyst,
         lodRef: L.ref,
         visStretchMax: Infinity,
         fade: L.fade,
         fade0: L.fade0,
         leafVisCap: L.blattKappe,
+        buch: { fade: L.fade, fade0: L.fade0, hyst: L.hyst },
     };
 })();
 

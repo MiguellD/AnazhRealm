@@ -1195,26 +1195,43 @@
     // DAS GEWÄSSER AN (x, z) (unter-wasser) → { art, abfluss } aus der Hydrosphäre: ein Lauf an der Stelle (`flussAm`) trägt
     // seine Art nach der Breite (`gewaesserArt`) und seinen Abfluss Q/Q̄ (Manning umgekehrt aus dem Pegel: (1 + Hub/T)^(1/0,6),
     // `pegelBett`); sonst die Zelle des Wasser-Felds — Ozean (`waterKind` 1) „meer", See (2) „see" (die Mitte, sonst ihre 3 × 3
-    // gegen den quantisierten Rand, wie `wasserSpiegel`), jenseits jeder Region der Ozean des Defaults „meer"; Wasser ohne Lauf
-    // und Becken (die Flut des Automaten) steht: „see". Bis unter-wasser war jedes stehende Wasser „see" — der Körper des Sees
-    // zeichnete das Meer. Leser: der Wirt (`_wasserArtAt`, `_wasserMedium`).
-    function gewaesserAm(L, x, z) {
+    // gegen den quantisierten Rand, wie `wasserSpiegel`). KEINE STILLE VORGABE: wo die Zelle keinen Körper trägt, fragt die
+    // Funktion den Spiegel der Körper (`atlasSpiegel`) über dem Grund `boden` (ohne ihn die EINE Höhe `hoehe`) — Wasser
+    // darüber ist Meer, wo das Meer ihn trägt, sonst Stillwasser „see" (Rand-See, Watt-Flut, Stau); trocken ist Land:
+    // { art: null, abfluss: 0 }. Fern des Gitters und vor der Hydrosphäre (`gewaesserFern`) dasselbe ohne Zellen: unter dem
+    // Spiegel des Meers samt Gezeit (wie `wasserSpiegel`) der Ozean jenseits der Regionen (`spiegelTeile`), über dem Grund ein
+    // Stau (`stauSpiegel`) Stillwasser, sonst Land. Bis hier antwortete fern des Gitters jede Stelle „meer" (GTX, 60 × 60 km um
+    // die Heimat: 14 340 von 14 641 Proben trockenes Land mit Etikett „meer"), vor der Hydrosphäre und an jeder trockenen Zelle
+    // im Gitter „see". Bis unter-wasser war jedes stehende Wasser „see" — der Körper des Sees zeichnete das Meer. Leser: der
+    // Wirt (`_wasserArtAt`, `_wasserMedium` — die Kamera unter Wasser reicht ihren Grund), der Schwarm (`_fischNetzAt`), die
+    // Mühle (`abfluss`, nur im Lauf), die Wasser-Linse.
+    function gewaesserFern(L, x, z, boden) {
+        const y = Number.isFinite(boden) ? boden : hoehe(L, x, z);
+        if (y < (typeof L.waterLevel === "number" ? L.waterLevel : 0) + gezeitHub(L)) return { art: "meer", abfluss: 1 };
+        return stauSpiegel(L, x, z, y) > y ? { art: "see", abfluss: 1 } : { art: null, abfluss: 0 };
+    }
+    const GEWAESSER_AUS = { meer: 0, koerper: 0 };
+    function gewaesserAm(L, x, z, boden) {
         const rv = flussAm(L, x, z);
         if (rv) {
             const tf = rv.hub ? pegelBett(L)[0] : 1;
             return { art: gewaesserArt(rv.breite), abfluss: rv.hub ? Math.pow(Math.max(0, 1 + rv.hub / tf), 1 / 0.6) : 1 };
         }
         const h = hydroRegion(L, x, z);
-        if (!(h && h.ready && h.water && h.water.waterKind)) return { art: "see", abfluss: 1 };
+        if (!(h && h.ready && h.water && h.water.waterKind)) return gewaesserFern(L, x, z, boden);
         const ci = Math.floor((x - h.originX) / h.cell);
         const cj = Math.floor((z - h.originZ) / h.cell);
-        if (ci < 0 || cj < 0 || ci >= h.dim || cj >= h.dim) return { art: "meer", abfluss: 1 };
+        if (ci < 0 || cj < 0 || ci >= h.dim || cj >= h.dim) return gewaesserFern(L, x, z, boden);
         const W = h.water.waterKind;
         let kind = W[ci + cj * h.dim];
         for (let j = cj - 1; !kind && j <= cj + 1; j++)
             for (let i = ci - 1; !kind && i <= ci + 1; i++)
                 if (i >= 0 && j >= 0 && i < h.dim && j < h.dim) kind = W[i + j * h.dim];
-        return { art: kind === 1 ? "meer" : "see", abfluss: 1 };
+        if (kind) return { art: kind === 1 ? "meer" : "see", abfluss: 1 };
+        const y = Number.isFinite(boden) ? boden : hoehe(L, x, z);
+        GEWAESSER_AUS.meer = 0;
+        if (!(atlasSpiegel(L, x, z, y, GEWAESSER_AUS) > y)) return { art: null, abfluss: 0 };
+        return { art: GEWAESSER_AUS.meer ? "meer" : "see", abfluss: 1 };
     }
 
     // DIE OPTIK DER GEWÄSSER (unter-wasser) — EIN Gesetz je Typ für den Blick unter und über dem Spiegel: je Kanal die Absorption
