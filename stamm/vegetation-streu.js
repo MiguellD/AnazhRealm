@@ -3152,8 +3152,17 @@ AnazhRealm.LOD_SCHIRM = Object.freeze({
 // des Rezepts im Buch (`_archStufenGrenzen`), ohne sie die Zeile der Art (`*`: der Leib, das Tier, das Feld, die Masken des
 // Baums). Eine fehlende Zeile ist ein KERN-PFLICHT-Bruch (nie still eine Zahl). `zeilen` 0 = noch kein Zeichenpuffer: der Schirm
 // des Solls.
+// DIE ART, DIE DER WIRT NICHT KENNT, SPRICHT IHR BUCH (studios.K5, gate:nervensystem E: „ohne eine Zeile im Wirt“): trägt die Tafel
+// keine Zeile der Art, gilt die Grenze, die ihr Buch nennt (B2c `lod.budget[kind][stufe].ab`, Meter × Größe — „die Grenzen `ab`
+// und die Hysterese stehen im Buch, nie im Wirt“), bis das Buch eine Fehler-Zeile trägt. Bis hier verlangte das Gesetz für jedes
+// neue Buch eine Zeile im Wirt (fcefe972): das neunte Buch brach als KERN-PFLICHT „LOD_SCHIRM.fehler.<art>.<vorlage>.1“, kein
+// Bau stand (Werkstatt, KI-Satz, Foundry, P2P). Kennt der Wirt die Art, aber nicht ihre Vorlage, bleibt es der Bruch.
 AnazhRealm._wechselGesetz = function (kind, stufe, groesse, zeilen, vorlage) {
     const T = AnazhRealm.LOD_SCHIRM.fehler[kind];
+    if (!T) {
+        const ab = AnazhRealm._studioRenderConfig?.lod?.budget?.[kind]?.[stufe]?.ab;
+        if (ab > 0) return ab * groesse;
+    }
     const z = T && T[vorlage != null ? vorlage : "*"];
     const e = z ? z[stufe] : undefined;
     if (!(e >= 0))

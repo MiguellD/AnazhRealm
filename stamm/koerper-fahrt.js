@@ -1241,11 +1241,14 @@ class AnazhRealm_koerper_fahrt {
             pm.z = entry.position.z;
             pm.y = entry.position.y - 0.5 + entry._sitzHeight; // der Sitz misst von der Basis (position.y − 0.5)
         }
-        // DER GERITTENE TRÄGT SEINE STUFE AB DEM AUFSTIEG: der Reiter sitzt auf ihm (Abstand 0, die Geritten-Wand: Stufe 0) —
+        // DER GERITTENE TRÄGT SEINE STUFE AB DEM AUFSTIEG: der Reiter sitzt auf ihm (Abstand 0, die Geritten-Wand: Stufe 0 —
+        // `_archStufeUrteil` samt Band und `_foundryLodForEntry` fragen `_gerittenesWerk`) —
         // seine Stufe urteilt im nächsten Takt der Stufen-Wahl (`_archBewegteUrteilen`), die L0 wird bestellt und steht, sobald
         // sie gebacken ist. Bis hier urteilte erst der Wagen in Fahrt: wer aufstieg, saß in der Stufe des Setzens (der GT am
-        // Steilhang auf L1, gate:fahr-leben T4), bis der Wagen rollte — und erst dann ging die Bestellung der L0 an das Werk
-        this._archBewegt(entry);
+        // Steilhang auf L1, gate:fahr-leben T4), bis der Wagen rollte — und erst dann ging die Bestellung der L0 an das Werk.
+        // Er urteilt sich selbst wie jeder Fahrende (`_archFahrt`): sein Schritt weckt keinen Gang über die Wache — sonst begann
+        // jeder Schritt des Geritten die Runde der Stufen-Wahl neu, und die Welt stand nie („Fege-Takt archLod 0/49“)
+        [this._archBewegt(entry), this._archFahrt(entry, true)];
         // Reiter + Gefährt = EIN Körper: die eigenen Blocker des gerittenen Werks blocken es nie (der Struktur-Löser
         // überspringt riddenId); was kollidiert, ist die HÜLLE des Gesetz-Wagens (`_fahrHuelle`, Welle L Q5) bzw. ohne
         // Fahr-Gesetz die Reiter-Kapsel. Absteigen baut die Blocker lazy neu. Profil wird dabei lesbar.
@@ -1347,6 +1350,9 @@ class AnazhRealm_koerper_fahrt {
             this.state._fieldVy = 0;
         }
         this.state.player.mountedArch = null;
+        // die Geritten-Wand fällt mit dem Abstieg: der Wagen urteilt seine Stufe (und ihr Band) im nächsten Takt am Auge, und die
+        // Wache, auf der er im Ritt ohne Spielraum schlief, nimmt ihn zurück (`_archFahrt` aus → `_cullWecken`)
+        if (entry) [this._archBewegt(entry), this._archFahrt(entry, false)];
         if (entry && entry._fahrAchseX) this._wagenGrund(entry); // der Wagen hält: der Halm weicht ihm, wo er stand, wächst er
         // FAHR-ABSCHLUSS (19.07.) — die gemerkte Vor-Fahrt-Sicht kehrt zurück.
         if (this.state._mountVorKamera) {
