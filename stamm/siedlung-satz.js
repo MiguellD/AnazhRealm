@@ -1225,6 +1225,7 @@ class AnazhRealm_siedlung_satz {
     // Bau-Teilen baut seinen Körper im selben Takt neu.
     _tickWerkAlter() {
         this._werkeAltern();
+        this._alterSprosse();
         this._satzAltern();
         const offen = this._werkAltertOffen;
         if (!offen || !offen.size) return;
@@ -1244,6 +1245,168 @@ class AnazhRealm_siedlung_satz {
             this._archInstanceRemove(e);
             this._archInstanceAdd(e, flat);
         }
+    }
+
+    // DIE SPROSSE DES ALTERS (Karte 2 same.gedaechtnis.alter S1: „Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite
+    // verschieden (ΔE*ab ≥ 2,3)“): je gesetztem Werk (Rezept des Bau-Satzes, `f:<preset>|…`) die Ecken seiner ersten Instanz HEUTE und
+    // nach 30 Tagen der Welt-Uhr — durch den EINEN Kern des Alters (`_alterKern`) mit den Stufen seines Werks (`_werkAlter`) und den
+    // Stufen nach dem Sprung: Zeit + 30 d, Nässe + der Regen der Front über dieselben 30 d (`_regenSprung`, derselbe Weg, den ein
+    // Sprung der Welt-Uhr dem Werk gibt). Δ Albedo = die Luminanz Y (Rec. 709, linear) des Mittels je Lage oben · nord · Wetterseite
+    // (mindestens ALTER_SPROSSE.ecken Ecken), die größte — strenger als der größte Kanal; die Seiten = ΔE*ab (CIE76, Schwelle 2,3: Mahy ·
+    // Van Eycken · Oosterlinck 1994) zwischen dem Alter der Reste nur-Nord und nur-Wetter (die Seiten ALTERN verschieden). Ein Werk
+    // ohne beide Reste trägt keine Seiten-Zahl (die Zeile reißt dort, nie still). Je Werk das Schlechteste seiner Teile wäre milder als
+    // das Bild — das Bild zeigt das Werk als Ganzes: je Werk das GRÖSSTE seiner Teile. Kosten an der Änderung: je Tag der Welt-Uhr und
+    // je neue Gruppe EINMAL, je Gruppe höchstens ALTER_SPROSSE.ecken × 20 Ecken.
+    _alterSprosse() {
+        const gruppen = this.state.archInstanceGroups;
+        if (!gruppen || !gruppen.size || typeof this._sprosse !== "function") return;
+        const tag = Math.floor(this._weltTag());
+        const M = this._alterSprosseMerk && this._alterSprosseMerk.tag === tag ? this._alterSprosseMerk : null;
+        if (M && M.n === gruppen.size) return;
+        const merk = M || (this._alterSprosseMerk = { tag, n: 0, gesehen: new WeakSet(), werke: new Map() });
+        merk.n = gruppen.size;
+        const st = this.state;
+        const tagS = this._kalender().tagS;
+        const regen30 = this._regenSprung(st.spielZeit, st.spielZeit + 30 * tagS);
+        const neu = new Set();
+        for (const g of gruppen.values()) {
+            if (merk.gesehen.has(g) || !g.satz || !((g.liveCount || 0) > 0) || !g.mesh || !g.geom) continue;
+            merk.gesehen.add(g);
+            const al = this._satzAlter(g);
+            const pre = al && /^f:([^|]+)\|/.exec(String(g.key));
+            if (!pre) continue;
+            const e = g.slotEntry && g.slotEntry[0];
+            const sts = st.satzStoffe ? st.satzStoffe.get(g.satz) : null;
+            if (!e || !e.position || !sts || !sts.mat) continue;
+            const jetzt = this._werkAlter(e);
+            const dann = { zeit: jetzt.zeit + 30 * e._nass, nass: jetzt.nass + regen30 * e._nass };
+            const P0 = al.schichten.map((a) => AnazhRealm._werkAlterStufe(a, jetzt));
+            const P1 = al.schichten.map((a) => AnazhRealm._werkAlterStufe(a, dann));
+            const m = AnazhRealm._alterSprosseMass(g.geom, g.mesh.instanceMatrix.array, g.mesh.instanceColor, sts.mat.color, al, P0, P1); // prettier-ignore
+            const w = merk.werke.get(pre[1]) || { albedo: null, seiten: null, stoffe: new Set(), teile: 0 };
+            if (m.albedo !== null && (w.albedo === null || m.albedo > w.albedo)) w.albedo = m.albedo;
+            if (m.seiten !== null && (w.seiten === null || m.seiten > w.seiten)) w.seiten = m.seiten;
+            w.stoffe.add(al.stoff);
+            w.teile++;
+            merk.werke.set(pre[1], w);
+            neu.add(pre[1]);
+        }
+        const T = AnazhRealm.ALTER_SPROSSE;
+        // DER UMFANG DES BUCHS („1 Werk, 3 Stoffe“): ein Ort der Zeile ist ein Werk mit mindestens T.stoffe alternden Arten; trägt die
+        // Welt keines, SCHWEIGT die Zeile beim Grund
+        const voll = [...merk.werke.values()].filter((w) => w.stoffe.size >= T.stoffe).length;
+        if (!voll && neu.size)
+            this._sprosse(T.leiter, 1, [
+                { wort: "delta_albedo_30d", wert: null, richtung: "≥", soll: T.albedo, einheit: "zahl" },
+                { wort: "nord_wetterseite_delta_e_ab", wert: null, richtung: "≥", soll: T.seiten, einheit: "zahl" },
+            ], undefined, null, "ort", "kein Werk mit " + T.stoffe + " alternden Stoffen (" + merk.werke.size + " Werke gesehen)"); // prettier-ignore
+        for (const k of neu) {
+            const w = merk.werke.get(k);
+            if (w.stoffe.size < T.stoffe) continue;
+            this._sprosse(T.leiter, 1, [
+                { wort: "delta_albedo_30d", wert: w.albedo, richtung: "≥", soll: T.albedo, einheit: "zahl" },
+                { wort: "nord_wetterseite_delta_e_ab", wert: w.seiten, richtung: "≥", soll: T.seiten, einheit: "zahl" },
+            ], k, { tag, regen30: Math.round(regen30 * 100) / 100, stoffe: [...w.stoffe], teile: w.teile }); // prettier-ignore
+        }
+    }
+    // DAS MASS DES ALTERS (rein, `_alterSprosse`): die Ecken der Gestalt `geo` unter der ersten Instanz (`im`, `ic`) — jede
+    // ALTER_SPROSSE.ecken-te bis höchstens 20 × ecken —, ihre Farbe × Instanz-Farbe durch `_alterKern` mit den Stufen `P0` (heute)
+    // und `P1` (nach 30 d), × die Stoff-Farbe `mc` (die Welt liest Ecke × Stoff, Lehre 19). Die Lagen wie das Bild sie trennt: oben
+    // (n_y > 0,7), senkrecht (|n_y| < 0,3) nord (n_z < −0,5) und Wetterseite (−n·Wind > 0,5), die Reste nur-Nord und nur-Wetter.
+    // → { albedo, seiten, ecken: { lage: Zahl } } (null: die Lage trägt zu wenige Ecken)
+    static _alterSprosseMass(geo, im, ic, mc, al, P0, P1) {
+        const T = AnazhRealm.ALTER_SPROSSE;
+        const A = geo.attributes;
+        if (!A.position || !A.normal) return { albedo: null, seiten: null, ecken: {} };
+        const lies = (q, i, c) => {
+            if (q.isInterleavedBufferAttribute) return q.data.array[i * q.data.stride + q.offset + c];
+            if (c >= q.itemSize) return 0;
+            const k = q.normalized && q.array instanceof Int8Array ? 1 / 127 : 1;
+            return Math.max(k !== 1 ? -1 : -Infinity, q.array[i * q.itemSize + c] * k);
+        };
+        const N = A.position.count;
+        const schritt = Math.max(1, Math.floor(N / (20 * T.ecken)));
+        const n = Math.ceil(N / schritt);
+        const pos = new Float32Array(n * 3),
+            nor = new Float32Array(n * 3),
+            c0 = new Float32Array(n * 3);
+        const e = im; // die erste Instanz: 16 Werte, spaltenweise
+        const r = ic ? [ic.getX(0), ic.getY(0), ic.getZ(0)] : [1, 1, 1];
+        for (let v = 0, j = 0; v < N; v += schritt, j += 3) {
+            const [x, y, z] = [lies(A.position, v, 0), lies(A.position, v, 1), lies(A.position, v, 2)];
+            pos[j] = e[0] * x + e[4] * y + e[8] * z + e[12];
+            pos[j + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+            pos[j + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+            const [a, b, c] = [lies(A.normal, v, 0), lies(A.normal, v, 1), lies(A.normal, v, 2)];
+            // die Normale unter der Drehung der Instanz (gleichförmige Skala: die Matrix selbst, normiert)
+            const nx = e[0] * a + e[4] * b + e[8] * c,
+                ny = e[1] * a + e[5] * b + e[9] * c,
+                nz = e[2] * a + e[6] * b + e[10] * c;
+            const l = Math.hypot(nx, ny, nz) || 1;
+            [nor[j], nor[j + 1], nor[j + 2]] = [nx / l, ny / l, nz / l];
+            for (let k = 0; k < 3; k++) c0[j + k] = (A.color ? lies(A.color, v, k) : 1) * r[k];
+        }
+        if (!geo.boundingBox) geo.computeBoundingBox();
+        const oben = AnazhRealm._satzOben(geo.boundingBox, im, 0);
+        const alt = (P) => {
+            const c = c0.slice();
+            AnazhRealm._alterKern(c, nor, pos, 0, n, oben, Float32Array.from(P), 0, al);
+            return c;
+        };
+        const [a0, a1] = [alt(P0), alt(P1)];
+        const gx = al.wind.x,
+            gz = al.wind.z;
+        const S = {},
+            stoff = [mc.r, mc.g, mc.b];
+        // je Lage die Summe heute (0–2), nach 30 d (3–5) und die Zahl der Ecken (6), × die Stoff-Farbe
+        const sammle = (lage, j) => {
+            const q = S[lage] || (S[lage] = [0, 0, 0, 0, 0, 0, 0]);
+            for (let k = 0; k < 3; k++) {
+                q[k] += a0[j + k] * stoff[k];
+                q[3 + k] += a1[j + k] * stoff[k];
+            }
+            q[6]++;
+        };
+        for (let j = 0; j < n * 3; j += 3) {
+            const [nx, ny, nz] = [nor[j], nor[j + 1], nor[j + 2]];
+            if (ny > 0.7) sammle("oben", j);
+            else if (Math.abs(ny) < 0.3) {
+                const nord = nz < -0.5,
+                    wetter = -(nx * gx + nz * gz) > 0.5;
+                if (nord) sammle("nord", j);
+                if (wetter) sammle("wetter", j);
+                if (nord && !wetter) sammle("nordNur", j);
+                if (wetter && !nord) sammle("wetterNur", j);
+            }
+        }
+        const mittel = (q, o) => [q[o] / q[6], q[o + 1] / q[6], q[o + 2] / q[6]];
+        const Y = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        const genug = (l) => !!S[l] && S[l][6] >= T.ecken;
+        let albedo = null;
+        for (const l of ["oben", "nord", "wetter"])
+            if (genug(l)) {
+                const d = Math.abs(Y(mittel(S[l], 3)) - Y(mittel(S[l], 0)));
+                if (albedo === null || d > albedo) albedo = d;
+            }
+        let seiten = null;
+        if (genug("nordNur") && genug("wetterNur")) {
+            const lab = AnazhRealm._labAus;
+            const dL = (l) => {
+                const [u, w] = [lab(mittel(S[l], 0)), lab(mittel(S[l], 3))];
+                return [w[0] - u[0], w[1] - u[1], w[2] - u[2]];
+            };
+            const [dn, dw] = [dL("nordNur"), dL("wetterNur")];
+            seiten = Math.hypot(dn[0] - dw[0], dn[1] - dw[1], dn[2] - dw[2]);
+        }
+        return { albedo, seiten, ecken: Object.fromEntries(Object.entries(S).map(([l, q]) => [l, q[6]])) };
+    }
+    // CIE L*a*b* aus linearer Albedo (sRGB-Primärvalenzen, Weiß D65 — CIE 15:2004)
+    static _labAus(c) {
+        const f = (x) => (x > (6 / 29) ** 3 ? Math.cbrt(x) : x / (3 * (6 / 29) ** 2) + 4 / 29);
+        const X = f((0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2]) / 0.95047),
+            Y = f(0.2126729 * c[0] + 0.7151522 * c[1] + 0.072175 * c[2]),
+            Z = f((0.0193339 * c[0] + 0.119192 * c[1] + 0.9503041 * c[2]) / 1.08883);
+        return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
     }
 
     // DIE SUBSTANZ EINES BAUPLANS (Tags, Affordanzen, ihre Stärke): rein aus Bauplan und Stoffen. Ein EINGEBAUTER Bauplan (`builtIn`:
@@ -2039,4 +2202,15 @@ AnazhRealm.WERK_ALTER = Object.freeze({
         deckung: "stein",
     }),
     seh: Object.freeze({ stoff: "stein", metall: "eisen" }),
+});
+// DIE SPROSSE DES ALTERS (`_alterSprosse`, Karte 2 same.gedaechtnis.alter S1, plan/worte.json): das Soll wörtlich aus dem Buch — Δ Albedo
+// ≥ 0,02 nach 30 d, Nord- und Wetterseite verschieden ΔE*ab ≥ 2,3 (CIE76; die Schwelle der Wahrnehmung, Mahy · Van Eycken · Oosterlinck
+// 1994, Color Res. Appl. 19(2):105–121); `ecken`: so viele Ecken trägt eine Lage mindestens, ehe ihr Mittel urteilt (wie das Bild der Station);
+// `stoffe`: der Umfang des Buchs („1 Werk, 3 Stoffe“) — so viele alternde Arten trägt ein Werk, das die Zeile misst
+AnazhRealm.ALTER_SPROSSE = Object.freeze({
+    leiter: "same.gedaechtnis.alter",
+    albedo: 0.02,
+    seiten: 2.3,
+    ecken: 20,
+    stoffe: 3,
 });
