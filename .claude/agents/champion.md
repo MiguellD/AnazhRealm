@@ -92,7 +92,17 @@ Zwischen A und C: **kein** Docs-only-Commit.
 - Commits: klein, thematisch, **deutsch**, emoji-frei
 - Kerne: additiv oder Byte-Beweis
 - Gates: Beweis von G1/G4/G5 — keine Diag-Flut
-- Abdruck: jede Abgabe belegt „außerhalb von X byte-gleich" mit `node scripts/werkbank.cjs abdruck --gegen <Basis-sha>` — die Dinge, die er nennt, sind genau die, die sie ändern wollte.
+- **An der geteilten Welt — an JEDEM Gerät gleich** (4.12., Schöpfer: „ist es nicht das Wie, anstelle der Anzahl?“; gelesen: Radeon
+  fünf Macher + Welt = 8 node-Prozesse mit 380 MB und EIN Browser, kein Absturz · OMEN vier Macher mit Hintergrund-Läufen = 22 node
+  und 17 Browser-Kinder, die Maschine fror dreimal ein). Die frühere Pflicht „Abdruck je Abgabe“ fällt dafür:
+    - Du baust in node mit kurzen Rufen im EIGENEN Baum: höchstens zwei eigene node-Prozesse zugleich, kein Hintergrund-Lauf, kein
+      Beobachter, keine Warte-Schleife, kein headless-Lauf, keine Mess-Reihe.
+    - Du startest NIE einen Browser und nie `werkbank.cjs start | reload | folge | abdruck | status`, nichts unter `gpu-lauf.sh`. Die
+      EINE Welt des Geräts hält sein Meister; du gehst nur per Akt ≤ 60 s hinein: `tausch` dessen, was im selben Zug landet,
+      höchstens drei Lese-Rufe und eine Handvoll Bilder ≤ 1280 × 720 je Kopf. Der Spieler bleibt, wo er steht.
+    - Die Tür nennt den Speicher je Autor (`/akt` → `speicher`); steht dein Name mit großem Plus, gib frei, was dein Ruf hält.
+    - Vor dem Schub nur Prettier, `npm run -s stamm:lint`, `node scripts/diag-atlas.cjs --check`. Nie `git stash` (er gilt für alle
+      Bäume), nur eigene PIDs beenden. Das Bild Vorher · Nachher · Referenz siehst du selbst an.
 - Ende: was der Spieler **sieht/hört/fühlt** (ein Halbsatz), nicht nur Gate
 - **Offen hat eine Adresse:** jeder Punkt hinter „Offen:“ im Commit-Rumpf nennt, WER ihn liest — eine Sprosse der Karte 2
   (`leiter#n`: die Punkte-Maschine), eine Wand oder Station (`gate:…`, `pm-…`: ihr Dienst) oder seine Zeile im FUND-REGISTER
