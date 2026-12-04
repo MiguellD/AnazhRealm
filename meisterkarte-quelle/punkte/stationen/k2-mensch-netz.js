@@ -227,49 +227,39 @@ const NETZ = async (r, T, o) => {
     return aus;
 };
 
-// DIE SAATEN AUS DEM GESETZ (mensch.netz.gestalt S1; Zwischenstand des Koordinators 4.12., bis die `_sprosse`-Zeile des Wege-Netzes die
-// Saaten mit ihren Wegen nennt — deren Lesung ersetzt diese EINE Funktion): um den ANKER — die Stadt des Worts nächst dem Spieler
-// (`_staedte`; der Messort stadt-voll steht an ihr), sonst der Spieler — jede Zelle, deren Ort des Gesetzes (`_autoSettlementCellInfo`:
-// x, z) binnen STADT_FERNE.reichM liegt und deren ferner Ort (`_fernOrt`) Häuser trägt, dazu jede Stadt des Worts binnen reichM (ihr
-// Kern ist keine Zelle: ihre Zahl). Dieselbe Menge an jedem Gerät am Messort — eine Funktion der Welt, nie des Geladenen (bis hier:
-// was `_bewohnerSiedlungen` gerade trug, an zwei Geräten 26 ↔ 33). Die nächsten Zellen zuerst, bis zur Frist `fristMs`; der Rest
-// steht in `offen`.
+// DIE SAATEN AUS DEM GESETZ (mensch.netz.gestalt S1): die EINE Lesung der Welt, `r._fernSaaten(Spieler)` (wege d5b80f45) — die Orte
+// des Netzes wie `_wegenetzNachbarn` sie kennt binnen STADT_FERNE.strassenM um die Mitte der Zelle des Spielers, eine Funktion von
+// Saat und Zelle. Die Station wartet im Takt der Welt (je Bild, kein Schlaf), bis die Menge steht und jede Saat ihren Plan trägt oder
+// keinen Ort hat (`ohneOrt`, verworfen) — dieselbe Bedingung wie die `_sprosse`-Zeile des Netzes; an der Frist `fristMs` stehen
+// die übrigen in `offen`. Saaten = die mit stehendem Plan (wie die Welt zählt). Bis hier las die Station jede Zelle selbst
+// (`_fernOrt` je Zelle, ≈ 0,65 s): an 5d5fd745 164 von 215 Zellen ungelesen an der Frist.
 const SAATEN_GESETZ = async (r, T, o) => {
     o = o || {};
     const t0 = performance.now();
     const pm = r.state.playerMesh.position;
     const S = typeof AnazhRealm._siedlungGesetz === "function" ? AnazhRealm._siedlungGesetz() : null;
     const F = AnazhRealm.STADT_FERNE;
-    const fehlt = [!S && "AnazhRealm._siedlungGesetz", !(F && F.reichM > 0) && "AnazhRealm.STADT_FERNE.reichM", typeof r._autoSettlementCellInfo !== "function" && "r._autoSettlementCellInfo", typeof r._fernOrt !== "function" && "r._fernOrt"].filter(Boolean); // prettier-ignore
+    const fehlt = [!S && "AnazhRealm._siedlungGesetz", !(F && F.strassenM > 0) && "AnazhRealm.STADT_FERNE.strassenM", typeof r._fernSaaten !== "function" && "r._fernSaaten (wege d5b80f45)"].filter(Boolean); // prettier-ignore
     if (fehlt.length) return { fehler: "kein Gesetz der Saaten: " + fehlt.join(", ") + " fehlt" };
-    const [R, M] = [F.reichM, S.cellM];
+    const M = S.cellM;
     const r1 = (v) => Math.round(v * 10) / 10;
-    const staedte = typeof r._staedte === "function" ? [...r._staedte()] : [];
-    let anker = null;
-    for (const s of staedte) {
-        const d = Math.hypot(s.x - pm.x, s.z - pm.z);
-        if (!anker || d < anker.d) anker = { key: s.key, x: s.x, z: s.z, d };
+    const [cx, cz] = [Math.floor(pm.x / M), Math.floor(pm.z / M)];
+    const anker = { key: "Zelle " + cx + "," + cz, x: (cx + 0.5) * M, z: (cz + 0.5) * M };
+    const bild = () => new Promise((ok) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => ok()) : setTimeout(ok, 16)));
+    let Z, offen, B, takte = 0;
+    for (;;) {
+        Z = r._fernSaaten(pm);
+        B = r._bewohnerSiedlungen || new Map();
+        const ohne = (typeof r._stadtFerneStand === "function" && r._stadtFerneStand().ohneOrt) || new Set();
+        const R0 = r._autoSettlementRejected;
+        offen = Z ? [...Z.keys()].filter((k) => !(B.get(k) && B.get(k).plan) && !ohne.has(k) && !(R0 && R0.has(k))) : null;
+        if ((Z && !offen.length) || performance.now() - t0 > (o.fristMs || 20000)) break;
+        await bild();
+        takte++;
     }
-    if (!anker) anker = { key: "Spieler", x: pm.x, z: pm.z, d: 0 };
-    const weit = (x, z) => Math.hypot(x - anker.x, z - anker.z);
-    const saaten = staedte.filter((s) => weit(s.x, s.z) <= R).map((s) => ({ key: s.key, x: r1(s.x), z: r1(s.z), haeuser: s.nH, kern: true }));
-    const zellen = [];
-    for (let cx = Math.floor((anker.x - R) / M); cx <= Math.floor((anker.x + R) / M); cx++)
-        for (let cz = Math.floor((anker.z - R) / M); cz <= Math.floor((anker.z + R) / M); cz++) {
-            const info = r._autoSettlementCellInfo(cx, cz);
-            if (info && Number.isFinite(info.x) && weit(info.x, info.z) <= R) zellen.push(info);
-        }
-    zellen.sort((a, b) => weit(a.x, a.z) - weit(b.x, b.z));
-    const offen = [];
-    for (const info of zellen) {
-        if (performance.now() - t0 > (o.fristMs || 20000)) {
-            offen.push(info.key);
-            continue;
-        }
-        const f = await r._fernOrt(info.key);
-        if (f && f.ort && f.haeuser > 0) saaten.push({ key: info.key, x: f.ort.x, z: f.ort.z, haeuser: f.haeuser });
-    }
-    return { anker: { key: anker.key, x: r1(anker.x), z: r1(anker.z) }, reichM: R, zellen: zellen.length, saaten, offen, s: Math.round(performance.now() - t0) / 1000 };
+    if (!Z) return { fehler: "die Saaten des Gesetzes stehen nicht an der Frist (`_fernSaaten` undefined: ein Ort der Zelle " + cx + "," + cz + " ist offen, " + takte + " Bilder)" }; // prettier-ignore
+    const saaten = [...Z.keys()].filter((k) => B.get(k) && B.get(k).plan).map((k) => { const o2 = Z.get(k), S2 = B.get(k); return { key: k, x: r1(o2.x), z: r1(o2.z), haeuser: (S2.plan.slots || []).length }; }); // prettier-ignore
+    return { anker: { key: anker.key, x: r1(anker.x), z: r1(anker.z) }, reichM: F.strassenM, zellen: Z.size, saaten, offen, takte, s: Math.round(performance.now() - t0) / 1000 };
 };
 
 // DIE GESTALT AUS DEN SAATEN DES GESETZES (S1, in Node — messe ruft sie als Text, der Selbsttest an Attrappen): G = SAATEN_GESETZ, N = NETZ
@@ -280,7 +270,7 @@ const GESTALT = (G, N) => {
     const r2 = (v) => Math.round(v * 100) / 100;
     if (!G || G.fehler || !Array.isArray(G.saaten) || !G.anker) return { fehler: "die Saaten des Gesetzes: " + ((G && G.fehler) || "ohne Antwort (kein Anker, keine Saaten)") };
     if (!N || N.fehler) return { fehler: "das Netz am Messort: " + ((N && N.fehler) || "ohne Antwort") };
-    if (G.offen && G.offen.length) return { fehler: "das Gesetz der Saaten an seiner Frist: " + G.offen.length + " von " + G.zellen + " Zellen ungelesen (" + G.offen.slice(0, 8).join(", ") + ")" };
+    if (G.offen && G.offen.length) return { fehler: "das Gesetz der Saaten an seiner Frist: " + G.offen.length + " von " + G.zellen + " Saaten ohne Plan (" + G.offen.slice(0, 8).join(", ") + ")" };
     const L = Array.isArray(N.gesetz) ? N.gesetz : [];
     const ge = L.filter((s) => s.gelesen);
     const un = L.filter((s) => !s.gelesen);
