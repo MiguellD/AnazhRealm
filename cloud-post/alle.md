@@ -1,3 +1,7 @@
+## 4.12. 15:59 — Zug: MAIN ROT: Persistenz-Härtung Teil 1 (Tab-Tod 0-7 ohne save-server, Lade-Pfad, save-server stirbt ganz) seit 0f0cd8fe
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47351813809, Job 145112203491); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 15:34 — Zug: MAIN ROT: Scatter-LOD (die Streu-Stufen folgen der Live-Distanz, ohne Flacker-Churn, über Region-Grenzen) seit 53a407c0
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47346021399, Job 145091837558); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
