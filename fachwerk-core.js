@@ -19598,6 +19598,39 @@
         wasser: Object.freeze({ radM: 2.5, randMS: 1.5, eta: 0.3, gefaelleM: 1.5, qM3S: 0.5, qMin: 0.3, wasserRho: 1000 }),
         mahl: Object.freeze({ kwhJeKg: 0.05, mahlStunden: 8, idealMS: 6.7, hoechstens: 3 }),
     });
+    // DER MÜHLTEICH UND SEIN DAMM (Meisterkarte 2 mensch.nahrung.erdbau S3 · mensch.wirtschaft.energie#2, rein additiv): unter
+    // Mittelwasser (Q/Q̄ < 1) staut der Teich den Zufluss des Tags und gibt ihn in den Mahlstunden an das Rad — der Durchfluss des
+    // Rads (`MUEHLE_GESETZ.wasser.qM3S`) für t = min(mahlStunden, 24·q) Stunden; der Teich hält, was das Rad in ihnen mehr nimmt, als
+    // zufließt: V = (Q_Rad − q·Q_Rad)·t. Der Damm hebt den Spiegel um das Gefälle des Rads (`gefaelleM`); der Teich liegt als Keil im
+    // Tal (die Tiefe fällt vom Damm bis zur Stauwurzel auf 0, die mittlere Tiefe ist die halbe Stauhöhe): A = 2·V / Stau.
+    //   DAMM  homogener Erddamm: die Böschungen 1 : 3 wasserseitig, 1 : 2 luftseitig (FAO 2010, Manual on small earth dams, 6.x
+    //         „relatively flat slopes (1:3 upstream and 1:2 downstream)“); der Freibord über dem Stau mindestens 0,5 m (Practical
+    //         Action TB 48, „0.5 m (minimum) safety margin“); die Krone W = H/5 + 3 m (Waikato Regional Council TR 1987/24).
+    // Rückgabe { q, laufH, volumenM3, flaecheM2, stauM, damm: { hoeheM, kroneM, wasserseite, luftseite, fussM } }; ohne q der Teich für
+    // das Niedrigwasser, bei dem das Rad noch läuft (`qMin`) — dort 9 072 m³ auf 1,21 ha (Band der Mühlteiche englischer Denkmal-
+    // Register 0,13–1,4 ha), der Damm 2,0 m hoch, die Krone 3,4 m, der Fuß 13,4 m. Leser: der Wirt am Ort der Wassermühle (`_muehlenSetzen`, OMEN A).
+    var MUEHL_TEICH = Object.freeze({ freibordM: 0.5, kroneM: 3, kroneJeH: 0.2, wasserseite: 3, luftseite: 2 });
+    function muehlTeich(q) {
+        var W = MUEHLE_GESETZ.wasser,
+            T = MUEHL_TEICH,
+            h = MUEHLE_GESETZ.mahl.mahlStunden;
+        var qq = q == null ? W.qMin : +q;
+        if (!(qq >= 0)) throw new Error("fachwerk muehlTeich: der Abfluss ohne Zahl (" + q + ")");
+        var zu = W.qM3S * Math.min(1, qq),
+            laufH = Math.min(h, 24 * Math.min(1, qq)),
+            V = Math.max(0, W.qM3S - zu) * laufH * 3600,
+            stau = W.gefaelleM,
+            H = stau + T.freibordM,
+            krone = T.kroneM + T.kroneJeH * H;
+        return {
+            q: qq,
+            laufH: laufH,
+            volumenM3: V,
+            flaecheM2: (2 * V) / stau,
+            stauM: stau,
+            damm: { hoeheM: H, kroneM: krone, wasserseite: T.wasserseite, luftseite: T.luftseite, fussM: krone + (T.wasserseite + T.luftseite) * H },
+        };
+    }
     // DIE BAUPLÄNE DER MÜHLE (B8, der Stammbaum): je Bauplan des Wirts (bau-vorlagen, eingebaut) seine Form dieses Gesetzes — der
     // Wirt hängt sie unter Fachwerk › Mühlen (`_stammbaum`, die Art `muehle` der Tafel STAMMBAUM), nie als Werk ohne Gesetzbuch
     var MUEHLE_BAUPLAENE = Object.freeze({
@@ -19805,6 +19838,8 @@
         // DIE MÜHLE (energie#2): das Gesetz, der Trieb aus Wind und Abfluss, der Bedarf des Orts, der Mehlboden, die Substanz (Leser: der
         // Wirt — `_muehlenSetzen`, `_muehleTrieb`, `_mehlImOrt`)
         MUEHLE_GESETZ: MUEHLE_GESETZ,
+        MUEHL_TEICH: MUEHL_TEICH, // der Mühlteich und sein Damm (erdbau S3 · energie#2) — Leser: der Wirt `_muehlenSetzen`
+        muehlTeich: muehlTeich,
         MUEHLE_BAUPLAENE: MUEHLE_BAUPLAENE,
         muehleTrieb: muehleTrieb,
         muehlenFuer: muehlenFuer,
