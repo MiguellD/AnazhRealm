@@ -1,0 +1,42 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "e9e70a276bd131851b85b1ca4403fef882130c54",
+ "gelandet": false,
+ "datum": "2026-12-04T16:25:27.203Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "ferne:start:4014218534:-54,-182",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 10.07
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "ferne:start:4014218534:-54,-182",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 7,
+  "zeile": "ROT mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 10.07 (≥ 80) · am Ort ferne:start:4014218534:-54,-182 · das Soll des Buchs reißt: terrassen_ueber_schwelle_pct 10.07 % (≥ 80) · Akt 38 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "kein Bild in den letzten 60 s (der Loop steht)"
+ }
+}

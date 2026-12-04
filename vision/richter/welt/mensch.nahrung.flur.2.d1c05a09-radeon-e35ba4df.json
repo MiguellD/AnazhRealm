@@ -1,0 +1,81 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "d1c05a09a622422f090c39c29c456be71ffd07d5",
+ "gelandet": false,
+ "datum": "2026-12-04T16:29:15.293Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "856,-294",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.11
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "856,-294",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.11 (≤ 0.25) · am Ort 856,-294 · Akt 54 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 62 folge · tausch · Akt 61 folge · tausch stamm/vegetation-baum.js · Akt 60 folge · tausch stamm/feld-leben.js",
+  "fenster": {
+   "bild_p95_ms": 92.02,
+   "bild_max_ms": 794.96,
+   "bilder": 1189,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 62 folge · tausch",
+    "Akt 61 folge · tausch stamm/vegetation-baum.js",
+    "Akt 60 folge · tausch stamm/feld-leben.js"
+   ],
+   "vram_mb": 179.4,
+   "heap_mb": 480
+  }
+ },
+ "blindPosten": {
+  "datei": "artifacts/werkbank/blind-posten/mensch.nahrung.flur.2/d1c05a09-radeon-856_-294-20261204T162918.jpg",
+  "sha256": "65820bc0a8f4517063798c615e09aa087cb170b39f1bdce1e41036b8c8bf885d",
+  "bytes": 1246791,
+  "ms": 1252,
+  "pose": {
+   "kamera": [
+    856,
+    92.18,
+    -294
+   ],
+   "blick": [
+    0,
+    0,
+    1
+   ],
+   "fov": 75,
+   "gier": 0,
+   "nick": 0,
+   "uhr": 0.503,
+   "saison": "summer",
+   "wetter": "sunny"
+  },
+  "referenz": []
+ }
+}
