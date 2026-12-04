@@ -1,3 +1,7 @@
+## 4.12. 14:44 — Zug: MAIN ROT: Fall-Waechter (Leben-Schau 2 — jeder Koerper steht auf dem Boden unter ihm) seit 58318b92
+
+Der Schritt ist in der vollen Batterie des main rot (Lauf 47335023669, Job 145052535202); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
+
 ## 4.12. 14:44 — Zug: MAIN ROT: Der Portal-Gestalt-Wechsel (W-A3 — Katalysator-Bogen) seit 58318b92
 
 Der Schritt ist in der vollen Batterie des main rot (Lauf 47335023669, Job 145052535166); er steht in keiner Wackel-Liste. Ein Kopf, der seine Lese-Menge nicht berührt, erbt ihn (der Stempel nennt ihn „geerbt“) — der Heiler fehlt.
