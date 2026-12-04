@@ -3590,7 +3590,7 @@
       patrizierhaus:{ zeile:'stein:stadtpalais', geschosse:[2,4], grundriss:['hof','U','L','I'], raeume:[['wohnen','p',20,20,'og','kern'],['sala','b',90,0,'og','strasse'],['kontor','b',80,0,'eg','strasse'],['hof','b',121,0,'eg','hof_umlauf'],['remise','s',5,0,'eg','fluegel',4],['kueche','b',35,0,'eg','fluegel'],['dienerkammer','s',8,0,'dach','dach',6],['treppe','b',40,0,'alle','kern']], mass:[['balcony','setze',1],['arm','setze',0]] },
       // DIE BAUTEN VOR DER GRAMMATIK (w28-bau-rezept, das Schreiber-Ende): bis hier schrieb DORF sie als Literale nach dem Rezept —
       // der Turm der Moderne (DOWNTOWN), die Halle des Gewerbes, die Kirche der Epoche, der Palas des Herrn, die Scheune des Hofs
-      turm:{ zeile:'moderne:buerohaus', geschosse:[8,23], grundriss:['I'], personen:60, raeume:[['buero','p',12,4,'og','kern'],['foyer','b',80,0,'eg','strasse'],['kern','s',30,0,'alle','kern']], mass:[['dachTyp','setze','flach'],['grundriss','setze','I'],['balcony','setze',0],['keller','setze',0],['annexN','setze',0],['arm','setze',0],['turmbau','setze',1],['egH','setze',3.3],['ogH','setze',3.3]] },   // DAS GESCHOSS DES TURMS (mensch.stadt.vertikal S2): 3,3 m je Geschoss samt Decke (Büro 3,0–3,5 m) — bis hier erbte der Turm das Wohnhaus-Maß (EG 2,55 · OG 2,35): 31 Geschosse standen 74,0 m hoch
+      turm:{ zeile:'moderne:buerohaus', geschosse:[8,23], grundriss:['I'], personen:60, raeume:[['buero','p',12,4,'og','kern'],['foyer','b',80,0,'eg','strasse'],['kern','s',30,0,'alle','kern']], mass:[['dachTyp','setze','flach'],['grundriss','setze','I'],['balcony','setze',0],['keller','setze',0],['annexN','setze',0],['arm','setze',0],['turmbau','setze',1]] },
       halle:{ zeile:'werk:fabrikhalle', geschosse:[1,1], grundriss:['I'], personen:0, raeume:[['werkhalle','b',110,0,'eg','kern'],['lager','b',30,0,'eg','kern'],['kontor','b',15,0,'eg','strasse']], mass:[['stil','setze','klinker'],['pitchDeg','setze',14],['grundriss','setze','I'],['balcony','setze',0],['annexN','setze',0],['arm','setze',1],['turmbau','setze',0]] },
       kirche:{ zeile:'sakral:kirche', geschosse:[1,2], grundriss:['I'], personen:1, raeume:[['schiff','b',110,0,'eg','kern'],['chor','b',30,0,'eg','kern'],['sakristei','b',12,0,'eg','hinten']], mass:[['mark','setze',1],['keller','setze',0]] },   // der Turm der Kirche ist ihre Marke (markBei), kein Raum: ein Turm-Raum hebt ihn in die L2 als eigenen Draw
       burg:{ zeile:'herrschaft:palas', geschosse:[3,3], grundriss:['I'], personen:12, raeume:[['saal','b',90,0,'og','kern'],['kammer','s',14,0,'og','kern',4],['kueche','b',30,0,'eg','hinten'],['wache','b',20,0,'eg','strasse']], mass:[['turm','setze',1],['zinnen','setze',1],['keller','setze',0],['annexN','setze',0],['balcony','setze',0],['grundriss','setze','I'],['arm','setze',0]] },
@@ -4789,6 +4789,7 @@
     function stapelBau(hp, flags, extraNur, backe){
   if(extraNur) hp=Object.assign({},hp,{nur:Object.assign({},hp.nur||{},extraNur)});                                                               // TURM-STAPEL-GESETZ: Türme sind gestapelte ECHTE builds
   const st=Math.max(1,hp.storeys||1);
+  if(!(hp.egH>0&&hp.ogH>0)) hp=Object.assign({},hp,geschossGesetz(st),hp.egH>0?{egH:hp.egH}:null,hp.ogH>0?{ogH:hp.ogH}:null);   // DAS GESETZ DES GESCHOSSES (`geschossGesetz`): aus der Zahl des ganzen Baus, nicht seiner Teile
   if(st<=11){ const H=HAUS(THREE,mat,hp), g0=H.build(flags); if(backe) backe(g0); return {g:g0, H, off:0, topH:null}; }
   if(st>STAPEL_TEIL*2+1) return stapelDrei(hp, flags, backe, st);
   const pB=Object.assign({},hp,{storeys:11, dachTyp:'flach', __nahtBasis:true});                                // STAPEL-NAHT-GESETZ: die Basis wird FLACH gedeckelt — ihr Dach ragte in den Aufsatz („kein sauberes Dach"); die KRONE (hp.dachTyp) trägt der Aufsatz oben
@@ -6556,8 +6557,17 @@
     // baut (`p.egH`/`p.ogH` des Vektors, der Turm trägt 3,3 m; sonst FASSADE_GESETZ; der Sockel P.foundH 0,55, auf Pfählen + 2,6). Bis hier
     // las die Ferne Geschosse × `geschossM` 2,7 + 0,5: der Turm der 31 Geschosse stand fern 84,2 m hoch, sein Guss 102,85 m.
     function traufeGesetz(p) {
-        const F = FASSADE_GESETZ;
-        return (p.foundH > 0 ? p.foundH : 0.55) + (p.pilotis ? 2.6 : 0) + (p.egH || F.egH) + (Math.max(1, p.storeys || 1) - 1) * (p.ogH || F.ogH);
+        const n = Math.max(1, p.storeys || 1), G = geschossGesetz(n);
+        return (p.foundH > 0 ? p.foundH : 0.55) + (p.pilotis ? 2.6 : 0) + (p.egH || G.egH) + (n - 1) * (p.ogH || G.ogH);
+    }
+    // DAS GESETZ DES GESCHOSSES (mensch.stadt.vertikal S2): die Höhe eines Geschosses folgt STETIG der Zahl der Geschosse des Baus — bis
+    // `ab` das Wohnhaus (EG 2,55 · OG 2,35, FASSADE_GESETZ), ab `bis` der Turm (3,3 m samt Decke, Büro 3,0–3,5 m), dazwischen der glatte
+    // Übergang (smoothstep): kein Sprung an einer Rollen-Grenze, die Rolle wählt nur die Nutzung. Leser: der Stapel (`stapelBau`, aus der
+    // Zahl des ganzen Turms, nicht seiner Teile), die Ferne (`traufeGesetz`, `fassadeRhythmus`) und der Plan der Stadt (Fuß und Tragen).
+    var GESCHOSS_STETIG = { ab: 9, bis: 12, turm: 3.3 };
+    function geschossGesetz(n) {
+        const F = FASSADE_GESETZ, S = GESCHOSS_STETIG, u = Math.min(1, Math.max(0, ((n || 1) - S.ab) / (S.bis - S.ab))), t = u * u * (3 - 2 * u);
+        return { egH: F.egH + (S.turm - F.egH) * t, ogH: F.ogH + (S.turm - F.ogH) * t };
     }
     // DIE MASSE EINES HAUSES (die EINE Regel beider Stufen): [W, D, Traufe, First] aus seinem Parameter-Vektor — der Kasten bis zur
     // Traufe (`traufeGesetz`), das Satteldach über der Tiefe (First längs der Breite), flach ohne First;
@@ -6574,7 +6584,7 @@
     // prettier-ignore
     function fassadeRhythmus(p, W, col) { const F = FASSADE_GESETZ, A = F.fenster[p.stil === "modern" || p.stil === "glas" ? "modern" : "alt"], e3 = v => Math.round(v * 1000) / 1000;
         const achse = W / Math.max(1, Math.ceil(W / F.bayMax - 1e-6)), wd = Math.max(0, Math.min(A.wd, achse - F.randFeld));
-        return [Math.max(1, p.storeys || 1), p.egH || F.egH, p.ogH || F.ogH, e3(achse), e3(wd), A.eg.ch, A.og.ch, e3(F.sill + A.eg.off - A.eg.ch / 2), e3(F.raehm + A.og.off - A.og.ch / 2)].concat(_colFor("glas", col || p.col)); }
+        return [Math.max(1, p.storeys || 1), e3(p.egH || geschossGesetz(p.storeys).egH), e3(p.ogH || geschossGesetz(p.storeys).ogH), e3(achse), e3(wd), A.eg.ch, A.og.ch, e3(F.sill + A.eg.off - A.eg.ch / 2), e3(F.raehm + A.og.off - A.og.ch / 2)].concat(_colFor("glas", col || p.col)); }
     function hausMasseTon(p, col) {
         col = col || p.col; // die Palette am Ort (`stadtTonAn`, Stufe 1) oder die des Vektors (Stufe 2: der Export trägt sie schon)
         return _colFor(_wandRolle(p), col).concat(_colFor("ziegel", col));
