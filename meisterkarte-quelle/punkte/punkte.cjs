@@ -5507,7 +5507,8 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
             }
         }
         // je Ort die Akten des jüngsten Kopfs (keine andere Akte desselben Orts stammt von ihm ab)
-        const vorfahr = (x, y) => x !== y && kopf.verwandt(x, y) && kopf.neuer(x, y) === y;
+        // x ist Vorfahr von y nur, wenn der Kopf-Leser es in BEIDEN Richtungen sagt (ein Leser, der stets den zweiten nennt, heilt nie)
+        const vorfahr = (x, y) => x !== y && kopf.verwandt(x, y) && kopf.neuer(x, y) === y && kopf.neuer(y, x) === y;
         const jeOrt = new Map();
         for (const g of gueltig) if (g.wo != null) (jeOrt.get(g.wo) || jeOrt.set(g.wo, []).get(g.wo)).push(g);
         const orte = [];
