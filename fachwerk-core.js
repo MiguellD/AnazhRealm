@@ -6877,7 +6877,7 @@
         {typ:'schenke',lose:(g,n)=>{ const a=[]; if(n>=12) for(let i=(n*0.45)|0;i<n;i+=24) a.push(i); return a; },viertel:'wohnen'},   // das zweite Lokal: ab 12 Losen eine Schenke in der Mitte des Orts, in der Stadt je 24 Lose eine weitere
         {typ:'gaertnerei',lose:(g,n)=>n>=11?[(n*0.85)|0]:[],viertel:'wohnen'},                  // die Gärtnerei am Rand
         {typ:'schmiede',lose:(g,n)=>n>=10?[Math.max(2,(n*0.62)|0)]:[],viertel:'handwerk'},{typ:'wache',lose:wacheLose,viertel:'tor'}],   // DER GRUND-SATZ jedes Orts (Dorf wie Stadt): die Lose `lose(geb, n)` tragen den Bau-Typ — Gasthaus ab 8, Schmiede ab 10 Losen, die Wache nach den Leuten (`wacheLose`)
-      fern:{mitteleuropa:['hollaendisch','italienisch'], alpin:['italienisch','fraenkisch'], mediterran:['andalusisch','marokkanisch'], nordisch:['hanseatisch','hollaendisch'], fernost:['chinesisch','japanisch']},   // die fremden Kaufleute je Region (ihr Kontor am Markt)
+      fern:{mitteleuropa:['hollaendisch','italienisch'], alpin:['italienisch','fraenkisch'], mediterran:['andalusisch','marokkanisch','fraenkisch'], nordisch:['hanseatisch','hollaendisch'], fernost:['chinesisch','japanisch']},   // die fremden Kaufleute je Region (ihr Kontor am Markt)
       herr:{nordisch:'norwegisch'},                                                           // die Kultur des Herrn, sonst gotisch (BURG-GESETZ)
       viertel:{
         kirchhof:{ lage:'kirche', lose:n=>[2,n>=27?4:3],
@@ -6933,8 +6933,8 @@
     function stadtViertel(geb, fr, n, o){
       const SG=STADT_GRAMMATIK, V=SG.viertel, bandVon=y=>{ for(const z of SG.zeit) if(y>=z[1]&&y<z[2]) return z[0]; return null; };
       const sakral=geb[0].kultur, herrK=SG.herr[o.region]||'gotisch', fern=SG.fern[o.region]||[];
-      const kulturVon=(regel,p)=> regel==='herr'?herrK : regel==='sakral'?sakral : (regel==='fern'&&fern.length)?fern[p.seed%fern.length] : null;
-      const setze=(p,z,band,name)=>{ const k=z.kultur?kulturVon(z.kultur,p):null;
+      const partner=new Map(), kulturVon=(regel,p,i)=> regel==='herr'?herrK : regel==='sakral'?sakral : (regel==='fern'&&fern.length)?fern[(partner.has(i)?partner:partner.set(i,partner.size)).get(i)%fern.length] : null;   /*EIN KONTOR JE HANDELSPARTNER (mensch.kultur am Bau): das k-te Los mit Kontor traegt den k-ten Partner der Region (`fern`, reihum), nie den Wurf seines Samens — bis hier trugen alle 4 Kontore von Lusi "marokkanisch" (seed%2). Das Band: bis 11 Nationen-Haeuser in einer Handelsstadt (Bruegge Mitte 15. Jh.: "11 main nations", A. Brown, Urban History 44(2) 2017, Anm. 3, nach J. Marechal 1985); im Mittelmeer der Fondaco dei Tedeschi (Venedig, belegt 1228: Kaufleute aus Nuernberg/Augsburg) — darum fraenkisch*/
+      const setze=(p,z,band,name,i)=>{ const k=z.kultur?kulturVon(z.kultur,p,i):null;
         if(k&&k!==p.kultur) Object.assign(p,bauRezept({bauweise:k},null,p.seed),{kultur:k});                // das Haus der Kultur der Zeile über demselben Samen
         p.rolle=z.typ; p.viertel=name; };   // die Zeile der Nutzung schreibt das Schreiber-Ende in DORF (`bauRezept` zuletzt, auf dem endgültigen Los)
       const vonLos=new Array(n).fill('wohnen');
@@ -6948,12 +6948,12 @@
             const key=name+band+zi, k=(zahl[key]=(zahl[key]||0)+1);
             if(z.n?k<=z.n:z.je?k%z.je===0:true){ zeile=z; break; } }
           for(const p of [p0].concat(fr[i].map(q=>q.v))){ if(bandVon(p.baujahr)!==band) continue;
-            if(zeile&&p.rolle==='wohnhaus') setze(p,zeile,band,name); else p.viertel=name; } } }
+            if(zeile&&p.rolle==='wohnhaus') setze(p,zeile,band,name,i); else p.viertel=name; } } }
       const neu=[], palas=o.burg>=0?geb[o.burg]:null, band=palas?bandVon(palas.baujahr):null;
       if(band){ palas.viertel='burg';
         for(const z of V.burg.bauten[band]){ const bs=1+((o.rv()*1e6)|0), bp=bauRezept({bauweise:herrK},null,bs);
           Object.assign(bp,{seed:bs,kultur:herrK,terrain:0,baujahr:palas.baujahr,rolle:'wohnhaus',wohl:1.2,keller:0,annexN:0,balcony:0,grundriss:'I',arm:0});
-          setze(bp,z,band,'burg'); neu.push(bp); } }
+          setze(bp,z,band,'burg',-1-neu.length); neu.push(bp); } }
       return neu; }
     // DIE BAUWEISE FOLGT DEM KLIMA (haus-gestalt): die Region eines Orts ohne Wort ist kein freier Wurf über den Planeten, sie ist
     // der Wurf über die Regionen, deren Klima am Ort steht — `DP.klima` {winter, sommer}: das Tagesmittel des kältesten und des
