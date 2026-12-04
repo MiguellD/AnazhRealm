@@ -5,10 +5,13 @@
 // Abbildung ihrer Wörter auf das Gesetz und eine Sammel-Preis-Fahrt: je Buchung Geräte-Minuten, und von 253 Leitern konnten sich 3
 // so buchen. Das Gesetz kennt seine Zahl ohnehin (`_sprosse`, stamm/dienst.js) und die offene Welt jedes Geräts steht. Jetzt schreibt
 // die Folge die Akte SELBST, sobald an ihrem Kopf die nächste Sprosse einer Leiter (n = heute + 1 im Buch) GRÜN steht:
-//   · der Kopf ist sauber (keine ungebuchte Datei der Seite im Baum) und liegt auf origin/welt oder origin/main — `gelandet` sagt, ob
+//   · der Kopf ist sauber, soweit die Seite ihn lädt (geladeneDateien: index.html + FADEN_QUELLE; WIP in einer Datei, die die Seite
+//     nie lädt, hindert nicht, arbeitHindert) und liegt auf origin/welt oder origin/main — `gelandet` sagt, ob
 //     er schon im main liegt (gebucht wird erst dann, `tafel-buch` auf punkte-maschine; die Landung holt ihn nach, kein zweites Messen);
-//   · DAS WORT DES BUCHS (AnazhRealm.SPROSSE_RICHTER): die Zeile trägt den Hash des Felds `richter` der Sprosse, gegen das ihr Gesetz
-//     geschrieben ist; fehlt er oder weicht er vom Buch am origin ab, steht keine Akte — der Grund beim Namen;
+//   · DAS WORT DES BUCHS: nennt die Wortliste (plan/worte.json auf punkte-maschine) die Wörter der Sprosse, prüft die Folge sie
+//     mechanisch (jedes Wort in der Zeile, in der Einheit der Liste, das Soll des Buchs gehalten); sonst (Übergang) trägt die Zeile
+//     den Hash des Felds `richter` aus AnazhRealm.SPROSSE_RICHTER; fehlt beides oder weicht es vom Buch ab, steht keine Akte — der
+//     Grund beim Namen;
 //   · der Preis kommt aus DERSELBEN stehenden Welt (`punkte.cjs welt-preis`: Ruhe-Tor vor und nach, Einlauf, Bilder wie der
 //     Preis-Lauf), ohne eigene Fahrt; hält ein Tor nicht, trägt die Akte `preis: { fehlt }` beim Grund, nie eine schwache Zahl.
 // Die Akte geht als Commit auf punkte-maschine nach vision/richter/welt/ (git-Plumbing in einem Wegwerf-Index: kein Arbeitsbaum wird
@@ -19,10 +22,54 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 
-const TAFEL = Object.freeze({ zweig: "punkte-maschine", karte: "vision/meisterkarte-2.json", dir: "vision/richter/welt", klassen: ["radeon", "gtx"] });
+const TAFEL = Object.freeze({ zweig: "punkte-maschine", karte: "vision/meisterkarte-2.json", worte: "plan/worte.json", dir: "vision/richter/welt", klassen: ["radeon", "gtx"] }); // prettier-ignore
 
 // der Hash des Worts im Buch (12 Zeichen sha256 über den Text des Felds `richter`, UTF-8) — dieselbe Rechnung wie SPROSSE_RICHTER
 const richterHash = (text) => crypto.createHash("sha256").update(String(text), "utf8").digest("hex").slice(0, 12);
+
+// DIE WORTLISTE (plan/worte.json auf punkte-maschine, erzeugt von `punkte.cjs worte` aus dem Buch): "leiter n" → { hash, woerter:
+// [{ wort, richtung, soll }], grund?, blind? } — die Maß-Namen, die die Gesetz-Zeile tragen muss, mit dem Soll des Buchs als Zahl
+function worteAus(liste) {
+    return new Map(((liste && liste.sprossen) || []).map((s) => [s.leiter + " " + s.n, s]));
+}
+// hält die Zeile die Wörter der Liste? (rein) → [Grund …] (leer: ja); jedes Wort muss als masse[].wort stehen, in der Einheit der
+// Liste messen (masse[].einheit — Erd-m ist nicht Spiel-m, planet 4.12.) und das Soll des Buchs halten
+function worteReissen(masse, W) {
+    const m = new Map((masse || []).map((x) => [x.wort, x]));
+    const fehlt = W.woerter.filter((w) => !m.has(w.wort)).map((w) => w.wort);
+    if (fehlt.length) return ["die Gesetz-Zeile trägt die Wörter der Liste nicht (" + TAFEL.worte + "): fehlt " + fehlt.join(", ")];
+    const fremd = W.woerter.filter((w) => w.einheit && m.get(w.wort).einheit !== w.einheit).map((w) => w.wort + " misst in " + (m.get(w.wort).einheit || "—") + ", die Liste in " + w.einheit); // prettier-ignore
+    if (fremd.length) return ["die Einheit weicht ab: " + fremd.join(", ")];
+    const hält = (w, x) => typeof x === "number" && (w.richtung === "≤" ? x <= w.soll : x >= w.soll);
+    return W.woerter.filter((w) => !hält(w, m.get(w.wort).wert)).map((w) => "das Soll des Buchs reißt: " + w.wort + " " + m.get(w.wort).wert + " " + w.einheit + " (" + w.richtung + " " + w.soll + ")"); // prettier-ignore
+}
+
+// DIE GELADENEN DATEIEN DER SEITE (Vorstufe der Sauberkeit, Koordinator 4.12.: „WIP in einer fremden Datei hindert nicht“): was
+// index.html lädt (jedes src/href auf eine Datei, ohne ?v=) und was die Fäden laden (AnazhRealm.FADEN_QUELLE im Stamm-Buch, das sie
+// trägt: faden, kerne, spaet) — aus den Quellen selbst, keine Hand-Liste. (rein) html, [Text der Stamm-Bücher] → Set
+function geladeneDateien(html, stammTexte) {
+    const g = new Set(["index.html"]);
+    for (const m of String(html).matchAll(/(?:src|href)="([^"?#]+)/g)) if (!/^(data:|[a-z]+:|\/\/)/.test(m[1]) && /\.\w+$/.test(m[1])) g.add(m[1].replace(/^\.\//, ""));
+    for (const text of stammTexte || []) {
+        const i = String(text).indexOf("FADEN_QUELLE = Object.freeze(");
+        if (i < 0) continue;
+        const ende = text.indexOf("\n});", i);
+        for (const m of text.slice(i, ende < 0 ? undefined : ende).matchAll(/"([\w./-]+\.js)"/g)) g.add(m[1]);
+    }
+    return g;
+}
+// HINDERT DIE ARBEIT IM BAUM DIE AKTE? (rein): eine Datei, die die Seite lädt, hindert; eine, die sie nie lädt (scripts/, spec/,
+// plan/, docs/, *.md, worlds/ außerhalb der Listen …), nie; alles andere (weder in den Listen noch ausgeschlossen: Daten, Bilder an
+// der Wurzel, die die Seite holen könnte) hindert — beim Namen, nie still. → { hindert: [Text], frei: [Datei] }
+const NIE_GELADEN = /^(scripts|spec|plan|docs|spike|cloud-post|node_modules|worlds|\.github|\.claude)\/|\.md$|^package(-lock)?\.json$|^\.[^/]+$/;
+function arbeitHindert(dateien, geladen) {
+    const hindert = [], frei = [];
+    for (const d of dateien)
+        if (geladen.has(d)) hindert.push(d + " (die Seite lädt sie)");
+        else if (NIE_GELADEN.test(d)) frei.push(d);
+        else hindert.push(d + " (nicht in den Listen der Seite, aber nicht ausgeschlossen)");
+    return { hindert, frei };
+}
 
 // das Buch (die Karte 2 als JSON): leiter → { heute, richter: { n: Text } }
 function buchAus(karte) {
@@ -35,7 +82,10 @@ function buchAus(karte) {
 // DIE KANDIDATEN (rein): je Sprosse des Stands (`_sprossenStand` wie `werkbank karte`: { id, masse, rot, wo, richter, seitS, akt })
 // die Akte, wenn sie GRÜN ist und die nächste ihrer Leiter, und ihr Gesetz das Wort des Buchs trägt; sonst beim Namen in `nicht`
 // (eine ROTE Sprosse und eine, die nicht die nächste ist, schweigen — sie sind keine Akte und kein Fehler).
-// o = { sprossen, buch, kopf, gelandet, geraet, port, ort, datum }
+// Das Wort: trägt die Wortliste (o.worte, worteAus) Wörter für die Sprosse, prüft die Folge sie mechanisch (jedes Wort steht in der
+// Zeile und hält das Soll des Buchs) und die Akte trägt den Hash der Liste — kein Eintrag in SPROSSE_RICHTER nötig. Ein Eintrag in
+// AnazhRealm.SPROSSE_RICHTER mit dem Hash des Buchs (von Hand geprüft, eigene Namen) gilt als Übergang vor der Liste.
+// o = { sprossen, buch, worte?, kopf, gelandet, geraet, port, ort, datum }
 function kandidaten(o) {
     const akten = [], nicht = [];
     for (const s of o.sprossen || []) {
@@ -47,12 +97,26 @@ function kandidaten(o) {
             continue;
         }
         if (n !== B.heute + 1) continue;
-        const wort = B.richter[n];
-        if (!s.richter) {
-            nicht.push({ id: s.id, grund: "die Gesetz-Zeile nennt das Wort des Buchs nicht (AnazhRealm.SPROSSE_RICHTER, stamm/dienst.js) — Buch: „" + wort + "“" });
+        const wort = B.richter[n], W = o.worte && o.worte.get(leiter + " " + n);
+        let hash = s.richter;
+        // der Übergang zuerst: ein Eintrag in SPROSSE_RICHTER mit dem Hash des Buchs ist von Hand geprüft (die Zeile trägt die Wörter des
+        // Buchs ganz, unter eigenen Namen) und gilt; ohne ihn urteilt die Wortliste mechanisch
+        if (s.richter && s.richter === richterHash(wort)) hash = s.richter;
+        else if (W && W.woerter && W.woerter.length) {
+            if (W.hash !== richterHash(wort)) {
+                nicht.push({ id: s.id, grund: "die Wortliste ist älter als das Buch (" + TAFEL.worte + " " + W.hash + ", Buch " + richterHash(wort) + ")" });
+                continue;
+            }
+            const r = worteReissen(s.masse, W);
+            if (r.length) {
+                nicht.push({ id: s.id, grund: r.join(" · ") });
+                continue;
+            }
+            hash = W.hash;
+        } else if (!s.richter) {
+            nicht.push({ id: s.id, grund: "die Gesetz-Zeile nennt das Wort des Buchs nicht (AnazhRealm.SPROSSE_RICHTER, stamm/dienst.js" + (W ? "; " + TAFEL.worte + " offen: " + W.grund : "") + ") — Buch: „" + wort + "“" }); // prettier-ignore
             continue;
-        }
-        if (s.richter !== richterHash(wort)) {
+        } else if (s.richter !== richterHash(wort)) {
             nicht.push({ id: s.id, grund: "das Buch änderte sich: das Gesetz misst das Wort " + s.richter + ", im Buch steht " + richterHash(wort) + " „" + wort + "“" });
             continue;
         }
@@ -67,8 +131,10 @@ function kandidaten(o) {
             welt: { stehend: true, port: o.port, geraet: o.geraet, ort: s.wo || o.ort || null },
             tafel: {
                 masse: Object.fromEntries(s.masse.map((x) => [x.wort, x.wert])),
-                soll: s.masse.map((x) => ({ wort: x.wort, richtung: x.richtung, soll: x.soll })),
-                richter: s.richter,
+                soll: s.masse.map((x) => ({ wort: x.wort, richtung: x.richtung, soll: x.soll, ...(x.einheit ? { einheit: x.einheit } : {}) })),
+                richter: hash,
+                wort: hash === s.richter ? "AnazhRealm.SPROSSE_RICHTER" : TAFEL.worte,
+                ...(W && W.blind ? { blind: W.blind } : {}),
                 zeile: "GRÜN " + s.id + ": " + s.masse.map((x) => x.wort + " " + zahl(x) + " (" + x.richtung + " " + x.soll + ")").join(" · ") + (s.wo ? " · am Ort " + s.wo : "") + " · so seit " + s.seitS + " s" + (s.akt ? " · Akt " + s.akt.nr + " " + s.akt.autor : ""), // prettier-ignore
                 quelle: "werkbank folge --tafel (Gesetz-Zeile `_sprosse` der stehenden Welt)",
             },
@@ -166,6 +232,31 @@ function selbsttest() {
         f.push("kandidaten: die Akte " + JSON.stringify(K.akten).slice(0, 300));
     const g = K.nicht.map((x) => x.grund.slice(0, 22)).join(" | ");
     if (g !== "die Gesetz-Zeile nennt | das Buch änderte sich: | die Leiter steht nicht") f.push("kandidaten: nicht „" + g + "“");
+    // DIE VORSTUFE DER SAUBERKEIT: geladen hindert, nie geladen nie, unbekannt beim Namen
+    {
+        const html = '<script src="vendor/three.js?v=1"></script><script src="stamm/dienst.js?v=1" defer></script><script src="worlds/huelle/huelle.js"></script><link href="data:image/png;base64,x"><a href="?studio=g">';
+        const st = ['x\nAnazhRealm.FADEN_QUELLE = Object.freeze({\n    faden: "voxel-worker.js",\n    kerne: Object.freeze(["vendor/simplex-noise.js", "phyto-core.js"]),\n    spaet: Object.freeze({ stadt: "stadt-core.js" }),\n});\nconst y = "fremd.js";']; // prettier-ignore
+        const G = geladeneDateien(html, st);
+        const soll = "index.html,vendor/three.js,stamm/dienst.js,worlds/huelle/huelle.js,voxel-worker.js,vendor/simplex-noise.js,phyto-core.js,stadt-core.js";
+        if ([...G].join() !== soll) f.push("geladeneDateien: " + [...G].join());
+        const H = arbeitHindert(["stamm/dienst.js", "phyto-core.js", "scripts/werkbank.cjs", "worlds/fremd/a.js", "plan/x.json", "CLAUDE.md", "textur.png", "fremd.js"], G); // prettier-ignore
+        if (H.frei.join() !== "scripts/werkbank.cjs,worlds/fremd/a.js,plan/x.json,CLAUDE.md" || H.hindert.length !== 4 || !/^textur\.png \(nicht in den Listen/.test(H.hindert[2])) f.push("arbeitHindert: " + JSON.stringify(H)); // prettier-ignore
+    }
+    // DIE WORTLISTE: die Zeile trägt die Wörter in der Einheit der Liste und hält das Soll des Buchs → Akte ohne SPROSSE_RICHTER;
+    // eine fremde Einheit, ein strengeres Soll des Buchs, ein fehlendes Wort und eine Liste älter als das Buch stehen beim Namen
+    {
+        const ME = [{ ...M[0], einheit: "zahl" }, { ...M[1], einheit: "%" }];
+        const L = (o) => worteAus({ sprossen: [{ leiter: "a.b.kamera", n: 1, hash: richterHash(wort), woerter: [{ wort: "standbilder", richtung: "≥", soll: 20, einheit: "zahl" }, { wort: "luecke wasser %", richtung: "≤", soll: 2, einheit: "%" }], ...o }] }); // prettier-ignore
+        const W = (masse, liste) => kandidaten({ buch, worte: liste || L(), kopf: "5f5b8f81aaaa", gelandet: true, geraet: "gtx", port: 4496, ort: "x", datum: "d", sprossen: [s("a.b.kamera S1", { masse })] }); // prettier-ignore
+        const ja = W(ME);
+        if (ja.akten.length !== 1 || ja.akten[0].akte.tafel.richter !== "07faede0ea84" || ja.akten[0].akte.tafel.wort !== TAFEL.worte || ja.akten[0].akte.tafel.soll[1].einheit !== "%") f.push("worte: die Akte " + JSON.stringify(ja).slice(0, 300)); // prettier-ignore
+        const nein = [W(M), W([ME[0], { ...ME[1], wert: 1.8 }], L({ woerter: [{ wort: "standbilder", richtung: "≥", soll: 20, einheit: "zahl" }, { wort: "luecke wasser %", richtung: "≤", soll: 1.5, einheit: "%" }] })), W([ME[0]]), W(ME, L({ hash: "000000000000" }))]; // prettier-ignore
+        const ueber = W(M.map((x) => ({ ...x })), L());
+        const ue = kandidaten({ buch, worte: L(), kopf: "5f5b8f81aaaa", gelandet: true, geraet: "gtx", port: 4496, ort: "x", datum: "d", sprossen: [s("a.b.kamera S1", { richter: richterHash(wort) })] }); // prettier-ignore
+        if (ueber.akten.length || ue.akten.length !== 1 || ue.akten[0].akte.tafel.wort !== "AnazhRealm.SPROSSE_RICHTER") f.push("worte: der Übergang SPROSSE_RICHTER vor der Liste " + JSON.stringify(ue).slice(0, 200)); // prettier-ignore
+        const gw = nein.map((x) => (x.akten.length ? "AKTE" : x.nicht.map((y) => y.grund.slice(0, 24)).join())).join(" | ");
+        if (!/^die Einheit weicht ab: s | das Soll des Buchs reißt | die Gesetz-Zeile trägt d | die Wortliste ist älter $/.test(gw)) f.push("worte: nicht „" + gw + "“");
+    }
     // der Schub: ein Wegwerf-origin, ein Klon; die Akte steht danach auf dem Zweig, ein zweiter Schub derselben fährt nicht, ein
     // fremder Commit dazwischen (der Zweig lief weiter) wird geholt, nie überschrieben
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "tafel-selbst-"));
@@ -210,4 +301,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { TAFEL, richterHash, buchAus, kandidaten, schiebe, weltPreis, selbsttest };
+module.exports = { TAFEL, richterHash, geladeneDateien, arbeitHindert, worteAus, worteReissen, buchAus, kandidaten, schiebe, weltPreis, selbsttest };
