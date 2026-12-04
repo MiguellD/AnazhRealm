@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "a088c75076eab86d0a7edd1c6b2d4080cc0d153e",
+ "gelandet": false,
+ "datum": "2026-12-04T20:41:43.485Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "3876614159",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 71.83
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3876614159",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 17,
+  "zeile": "ROT mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 71.83 (≥ 80) · am Ort 3876614159 · das Soll des Buchs reißt: terrassen_ueber_schwelle_pct 71.83 % (≥ 80)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 1, chunks 26, leute 1, spielZeit 1512 s)",
+  "fenster": {
+   "bild_p95_ms": 68.56,
+   "bild_max_ms": 306.44,
+   "bilder": 1524,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 1, chunks 26, leute 1, spielZeit 1512 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 1, chunks 26, leute 1, spielZeit 1512 s)",
+    "Akt 67 wetter · eval"
+   ],
+   "vram_mb": 202.3,
+   "heap_mb": 665.4
+  }
+ }
+}
