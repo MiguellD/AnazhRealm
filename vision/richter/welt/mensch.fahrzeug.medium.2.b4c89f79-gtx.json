@@ -1,0 +1,39 @@
+{
+ "leiter": "mensch.fahrzeug.medium",
+ "sprosse": 2,
+ "sha": "b4c89f7992258742b658d5416bde916c4db68fef",
+ "datum": "2026-12-04T00:29:19.389Z",
+ "soll": "20 Saaten: Bremsweg 100 → 0 in 30–50 m ∝ v²/μ; Spurrinne nach 10 Durchfahrten sichtbar",
+ "station": "karte2.mensch.fahrzeug.medium#2",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "S2 GRÜN · Anteil der Saaten mit Bremsweg 100 → 0 × (μ + f_r) auf dem Boden der Saat in 30–50 m 1 (Soll ≥ 1) · Anteil der Saaten mit Bremsweg 50 → 0 × (μ + f_r) auf dem Boden der Saat in 7,5–12,5 m 1 (Soll ≥ 1) · Anteil der Saaten mit Kurvengrenze a_quer ÷ μ·g im Kreis in 0,95–1,01 1 (Soll ≥ 1) · Welt-Fahrten 100 → 0, die ohne Kuppe abheben (der Boden fiel nie weiter als den Federweg unter den Wagen) 0 (Soll ≤ 0) · Spurrinne nach 10 Durchfahrten in m 0.006 (Soll > 0) · Anteil der Zellen der Spur, die die Wege-Karte nach 10 Durchfahrten als Pfad malt 1 (Soll ≥ 1) · Umfang 20 (Soll ≥ 20 Saaten bis 130 km/h mit eigener Physik) · 20 Fahrten je Rezept über 20 Saaten · Prüfstand auf dem Boden der Saat (eben, 49 CFR 571.135 S6.2.2): Weg × (μ + f_r) im Band 100→0 100 % (38.14–45.02 m), 50→0 100 % · die Kurvengrenze im Kreis 0.992–0.997 μ·g (μ 0.4–0.6), im Band 0,95–1,01 100 % · die Welt: Bremsweg 100→0 64.28–103.07 m am Ort (Gef · [linse-gpu] nvidia/pascal",
+    "urteil": "GRÜN"
+   },
+   "preis": null,
+   "ohnePreis": "stehende Welt: der Preis ist eine Eigenschaft des Kopfs — er fährt in frischer Sitzung"
+  }
+ ],
+ "welt": {
+  "zeile": "stehende Welt (solo), Port 4851, Kopf b4c89f79, Gerät gtx",
+  "stehend": true,
+  "solo": true,
+  "port": 4851,
+  "seite": 4347,
+  "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+  "geraet": "gtx",
+  "baum": "D:\\omen\\wt\\offen",
+  "sauber": true,
+  "ort": "stadt-voll",
+  "ortM": 15.7,
+  "spieler": [
+   844,
+   451.8
+  ],
+  "tausch": "kein ungebuchter Tausch",
+  "adapter": "nvidia/pascal",
+  "s": 11.9
+ }
+}

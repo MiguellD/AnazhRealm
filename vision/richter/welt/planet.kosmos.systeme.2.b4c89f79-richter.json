@@ -1,0 +1,59 @@
+{
+ "leiter": "planet.kosmos.systeme",
+ "sprosse": 2,
+ "sha": "b4c89f7992258742b658d5416bde916c4db68fef",
+ "datum": "2026-12-04T00:32:36.486Z",
+ "urteil": "GRÜN",
+ "zeile": "Richter GRÜN, 2 Geräte, stehende Welt, Kopf b4c89f79 · planet.kosmos.systeme S2 · Maße 1 gleich: GRÜN ✅ gleich_pct 100",
+ "saaten": null,
+ "ohneUrteil": [],
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "urteil": "GRÜN",
+   "wert": "S2 · GRÜN ✅ gleich_pct 100 (Soll ≥ 95) · ✅ Umfang verlangt 3 Planeten im System, die Welt erzeugte 3",
+   "welt": {
+    "zeile": "stehende Welt (solo), Port 4851, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "solo": true,
+    "port": 4851,
+    "seite": 4347,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "D:\\omen\\wt\\offen",
+    "sauber": true,
+    "ort": null,
+    "spieler": [
+     844,
+     451.8
+    ],
+    "tausch": "kein ungebuchter Tausch",
+    "adapter": "nvidia/pascal",
+    "s": 22.8
+   }
+  },
+  {
+   "geraet": "GTX 1050",
+   "urteil": "GRÜN",
+   "wert": "S2 · GRÜN ✅ gleich_pct 100 (Soll ≥ 95) · ✅ Umfang verlangt 3 Planeten im System, die Welt erzeugte 3",
+   "welt": {
+    "zeile": "stehende Welt, Port 4490, Kopf b4c89f79, Gerät gtx",
+    "stehend": true,
+    "port": 4490,
+    "seite": 4312,
+    "kopf": "b4c89f7992258742b658d5416bde916c4db68fef",
+    "geraet": "gtx",
+    "baum": "C:\\mess\\himmel2",
+    "sauber": true,
+    "ort": null,
+    "spieler": [
+     0,
+     0
+    ],
+    "tausch": "unlesbar: die Tür der Welt :4490 nennt ihre Tausche seit dem Laden nicht (/akt ohne tausch)",
+    "adapter": "nvidia/pascal",
+    "s": 1.4
+   }
+  }
+ ]
+}
