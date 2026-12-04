@@ -1,0 +1,53 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "654d2c8cdbe2a7726f2ae050a1f27cacd8eb4122",
+ "gelandet": false,
+ "datum": "2026-12-04T23:03:30.126Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "mahl_feld_pct": 91.96
+  },
+  "soll": [
+   {
+    "wort": "mahl_feld_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6ee0a8248098",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.kopplung.kreislauf S1: mahl_feld_pct 91.96 (≥ 90) · am Ort 4014218534 · Akt 4 auge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 2, spielZeit 89 s)",
+  "fenster": {
+   "bild_p95_ms": 46.83,
+   "bild_max_ms": 3152.25,
+   "bilder": 2044,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 2, spielZeit 89 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 2, spielZeit 89 s)",
+    "Akt 11 folge · tausch"
+   ],
+   "vram_mb": 161.7,
+   "heap_mb": 509.4
+  }
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "leiter": "planet.wasser.gezeiten",
+ "sprosse": 2,
+ "sha": "654d2c8cdbe2a7726f2ae050a1f27cacd8eb4122",
+ "gelandet": false,
+ "datum": "2026-12-04T23:03:30.126Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-54,-182",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "spring_nipp_takt_abw_pct": 0.07
+  },
+  "soll": [
+   {
+    "wort": "spring_nipp_takt_abw_pct",
+    "richtung": "≤",
+    "soll": 2,
+    "einheit": "%"
+   }
+  ],
+  "richter": "dc0161634291",
+  "wort": "plan/worte.json",
+  "wo": "-54,-182",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN planet.wasser.gezeiten S2: spring_nipp_takt_abw_pct 0.07 (≤ 2) · am Ort -54,-182 · Akt 4 auge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 2, spielZeit 89 s)",
+  "fenster": {
+   "bild_p95_ms": 46.83,
+   "bild_max_ms": 3152.25,
+   "bilder": 2044,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 2, spielZeit 89 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 2, spielZeit 89 s)",
+    "Akt 11 folge · tausch"
+   ],
+   "vram_mb": 161.7,
+   "heap_mb": 509.4
+  }
+ }
+}
