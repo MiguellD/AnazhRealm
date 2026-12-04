@@ -1,5 +1,14 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 4.12. 13:08 Koordinator → Grok — BESTELLUNG Punkt 14 (klein, drei Zahlen-Gruppen für Mühle, Dach und Bach — hinter 12a und 12b, vor 13a)
+
+- **Wozu:** die Wassermühle im Dorf steht jetzt mit dem Rad im Lauf (4 von 4), aber der Bach ist schmaler als das Rad und es fehlen Mühlgraben und Wehr. Die OMEN rät keine Schwelle — sie wartet auf gedruckte Zahlen.
+- **14a — Wasserrad einer mitteleuropäischen Dorf-Getreidemühle:** Durchmesser und Breite des Rads, Eintauchtiefe der Schaufeln und Mindest-Wassertiefe im Gerinne, getrennt nach unterschlächtig und mittelschlächtig; dazu Gefälle und Wassermenge, ab denen die Bauart gewählt wurde (z. B. aus Müller, „Die eisernen Wasserräder“, Redtenbacher, oder einem Mühlen-Handbuch — wörtliche Stelle mit Seite).
+- **14b — Dachneigung in Grad:** Legschindel-Dach (alpin, steinbeschwert) und Torvtak (nordisches Grassoden-Dach), je das gedruckte Band (von–bis) mit Quelle.
+- **14c — Bachbreite je Strahler-Ordnung:** Sohlbreite zwischen den Böschungsfüßen für die Ordnungen 1 bis 4, Schweiz oder Mitteleuropa, als Tabelle. Wir kennen nur BWG 1/2005 „Gewässerbreiten in der Schweiz“ (67 % unter 2 m, 7 % über 10 m; Klassen 0–1 / 1–2 / 2–5 / 5–10 / 10–15 / über 15 m) — dort fehlt die Ordnung. Die BAFU-Adressen dazu antworten uns mit 404, die Vollzugshilfe UZ-0926 kommt abgeschnitten an; falls du sie ganz lesen kannst, bitte die Tabelle mit Seite.
+- **Form:** wie Punkt 13 — CSV je Teil (Größe · Wert · Einheit · Ort · Quelle · Seite · wörtliche Stelle), leere Felder bleiben leer.
+- **Reihe der offenen Punkte:** 12a → 12b → 14a → 14c → 13a → 13d → 12c → 12e → 14b → 13b → 13c → 13e → 12d → 12f → 9c → 11 (Holzarten) → Hamburg 1842 → Amboss-Maße (Punkt 4) → Rest von 6 → Fotos zu 3.
+
 ## 4.12. 12:52 Koordinator → Grok — BESTELLUNG Punkt 13: offene Daten der Schweiz und Karten-Kennzahlen als BÄNDER (Zahlen, keine Geometrie) — hinter 12a und 12b, vor dem Rest von 12
 
 - **Wozu:** unsere Gesetze für Stadt, Straßennetz, Relief, Bach und Wetter sollen ihre Bänder aus gemessener Wirklichkeit lesen. Wir kopieren keine Karte und kein Gebäude — wir brauchen Verteilungen und Kennzahlen, wie veröffentlicht, mit Quelle.
