@@ -1215,6 +1215,7 @@ class AnazhRealm_koerper_frei {
         if (T[1] < 5 && !ruht) return;
         const H = this._wirtSammler("_huelleStand", () => ({}));
         H.floss = { q: soll / (T[0] / T[1]), masse_kg: Math.round(K.m), tiefgang_m: +(T[0] / T[1]).toFixed(3), archimedes_m: +soll.toFixed(3), proben: T[1], x: Math.round(K.p[0]), z: Math.round(K.p[2]) }; // prettier-ignore
+        K.huelleAbw = 100 * Math.abs(H.floss.q - 1); // die Abweichung von der Formel am Werk selbst (form#3 je Ort)
         // DIE AUFGABE DES FLOSSES (form#4): es trägt seine Last (Teile und Segler, `K.m`), ohne zu sinken — der FREIBORD, die Höhe
         // der Hülle über dem Spiegel (2 hy − Tiefgang), bleibt über null
         const freibord = 2 * K.hy * K.R[4] - T[0] / T[1];
@@ -1271,6 +1272,7 @@ class AnazhRealm_koerper_frei {
         const GZ = AnazhRealm.FREI.flug.gleitzahl;
         K.aufgabe = { erfuellt: Math.abs(P.weg / fall / GZ.soll - 1) <= GZ.tol, gleitzahl: +(P.weg / fall).toFixed(2) };
         H.gleiter = { gleitzahl: P.weg / fall, q: Math.sqrt(P.lg / P.t), tempo_ms: +(P.v / P.t).toFixed(2), weg_m: Math.round(P.weg), energie_fall_m: +fall.toFixed(1), mess_s: +P.t.toFixed(1), masse_kg: Math.round(K.m), S_m2: +F.S.toFixed(2), streckung: +F.AR.toFixed(2), E_polare: +F.E.toFixed(2), x: Math.round(K.p[0]), y: Math.round(K.p[1]), z: Math.round(K.p[2]) }; // prettier-ignore
+        K.huelleAbw = 100 * Math.max(Math.abs(H.gleiter.q - 1), Math.abs(H.gleiter.gleitzahl / GZ.soll - 1)); // form#3 je Ort
         this._huelleSprosse();
     }
 
@@ -1278,27 +1280,32 @@ class AnazhRealm_koerper_frei {
     // aus Teilen, die sich als Körper unter Kraft bewegen und ihre Grenze gemessen haben (das Floß im Wasser `_freiSchwimmt`, der
     // Gleiter in der Luft `_freiFliegt`) mit dem Wort des Buchs (punkte.cjs worte: „Floß sinkt/schwimmt, Gleiter fällt/fliegt an der
     // Formel-Grenze ± 15 %“): die GRÖSSTE Abweichung von der Formel in % — der Tiefgang des Floßes gegen Archimedes, der Auftrieb des
-    // Gleiters gegen sein Gewicht, seine Gleitzahl gegen die Quelle (FREI.flug.gleitzahl, Band ± tol). Fehlt ein Werk, steht sie
-    // ohne Zahl (rot); die Zahlen je Werk stehen im Bau-Feld.
+    // Gleiters gegen sein Gewicht, seine Gleitzahl gegen die Quelle (FREI.flug.gleitzahl, Band ± tol) — je Ort, die Zahlen je
+    // Werk im Bau-Feld.
     _huelleSprosse() {
         const H = this._huelleStand || {};
-        const [f, l] = [H.floss, H.gleiter];
         const G = AnazhRealm.FREI.flug.gleitzahl;
-        const abw =
-            f && l ? 100 * Math.max(Math.abs(f.q - 1), Math.abs(l.q - 1), Math.abs(l.gleitzahl / G.soll - 1)) : NaN;
-        this._sprosse("mensch.fahrzeug.form", 3, [
-            { wort: "faellt_fliegt_formel_grenze_abw_pct", wert: abw, richtung: "≤", soll: 100 * G.tol, einheit: "%" },
-        ], null, { werke_mit_huelle: (f ? 1 : 0) + (l ? 1 : 0), floss: f || null, gleiter: l || null }); // prettier-ignore
-        // DIE AUFGABE IM SPIEL (form#4, „≥ 90 % erfüllen die Aufgabe im Spiel“): je Werk der Welt (das Floß an jedem Anleger, der
-        // Gleiter an jedem Startplatz) die Aufgabe nach seinem Gesetz (`K.aufgabe`: das Floß trägt seine Last mit Freibord über
-        // null, `_freiSchwimmt`; der Gleiter gleitet mit der Gleitzahl im Band, `_freiFliegt`) — ein Werk ohne Probe erfüllt sie nicht
-        const werke = [];
-        for (const A of this._anleger ? this._anleger.values() : []) if (A && A.floss && A.floss._frei) werke.push(["floss", A.floss._frei]); // prettier-ignore
-        for (const P of this._startplatz ? this._startplatz.values() : []) if (P && P.e && P.e._frei) werke.push(["gleiter", P.e._frei]); // prettier-ignore
-        const ja = werke.filter(([, K]) => K.aufgabe && K.aufgabe.erfuellt).length;
-        this._sprosse("mensch.fahrzeug.form", 4, [
-            { wort: "erfuellen_aufgabe_spiel_pct", wert: werke.length ? (100 * ja) / werke.length : NaN, richtung: "≥", soll: 90, einheit: "%" },
-        ], null, { werke: werke.length, erfuellt: ja, je: werke.map(([art, K]) => Object.assign({ art }, K.aufgabe || { erfuellt: false, grund: "ohne Probe" })) }); // prettier-ignore
+        // JE ORT (Geltungsraum „ort“, dienst.js `_sprosse`: die Zeile urteilt erst über drei Orte): die Werke eines Dorfs — das Floß
+        // an seinem Anleger, der Gleiter an seinem Startplatz (derselbe Schlüssel). Gesehen ist ein Ort, sobald JEDES seiner Werke
+        // gemessen hat; bis hier schrieben beide Zeilen ohne Ort und schwiegen in jeder Welt („1 von 3 Orten gesehen“)
+        const orte = new Map();
+        const zu = (k, art, K) => (orte.get(k) || orte.set(k, []).get(k)).push([art, K]);
+        for (const [k, A] of this._anleger || []) if (A && A.floss && A.floss._frei) zu(k, "floss", A.floss._frei);
+        for (const [k, P] of this._startplatz || []) if (P && P.e && P.e._frei) zu(k, "gleiter", P.e._frei);
+        for (const [k, W] of orte) {
+            const je = W.map(([art, K]) => Object.assign({ art }, K.aufgabe || { grund: "ohne Probe" }, Number.isFinite(K.huelleAbw) ? { abw_pct: +K.huelleAbw.toFixed(2) } : {})); // prettier-ignore
+            const bau = { werke: je, gleiter_fluege: H.gleiter ? H.gleiter.fluege : null };
+            if (W.every(([, K]) => Number.isFinite(K.huelleAbw)))
+                this._sprosse("mensch.fahrzeug.form", 3, [
+                    { wort: "faellt_fliegt_formel_grenze_abw_pct", wert: Math.max(...W.map(([, K]) => K.huelleAbw)), richtung: "≤", soll: 100 * G.tol, einheit: "%" },
+                ], k, bau); // prettier-ignore
+            // DIE AUFGABE IM SPIEL (form#4, „≥ 90 % erfüllen die Aufgabe im Spiel“): je Werk die Aufgabe nach seinem Gesetz (`K.aufgabe`:
+            // das Floß trägt seine Last mit Freibord über null, `_freiSchwimmt`; der Gleiter gleitet mit der Gleitzahl im Band, `_freiFliegt`)
+            if (W.every(([, K]) => K.aufgabe))
+                this._sprosse("mensch.fahrzeug.form", 4, [
+                    { wort: "erfuellen_aufgabe_spiel_pct", wert: (100 * W.filter(([, K]) => K.aufgabe.erfuellt).length) / W.length, richtung: "≥", soll: 90, einheit: "%" },
+                ], k, bau); // prettier-ignore
+        }
     }
 
     // DIE POLARE EINES FLÜGELS AUS TEILEN (mensch.fahrzeug.form#3): das Gesetz liest den gebauten Plan — das Tuch des Flügels
