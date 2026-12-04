@@ -18,7 +18,7 @@ const TURM = async (r, T, o) => {
     if (!t) return { fehler: "der Ort " + o.zelle + " nennt keinen Turm (_fernOrt(" + JSON.stringify(o.zelle) + ").turm fehlt)" };
     const st = r._sprossenStand && typeof r._sprossenStand.get === "function" ? r._sprossenStand.get("mensch.stadt.vertikal S2") : null;
     const r2 = (v) => (typeof v === "number" && isFinite(v) ? Math.round(v * 100) / 100 : null);
-    return { key: f.key, turm: { geschosse: t.geschosse, hoeheM: r2(t.hoeheM), bodenY: r2(t.bodenY), dachY: r2(t.dachY), spitzeY: r2(t.spitzeY), x: r2(t.x), z: r2(t.z), kultur: t.kultur || null, stil: t.stil || null }, stand: st ? { masse: st.masse, rot: st.rot, wo: st.wo } : null }; // prettier-ignore
+    return { key: f.key, turm: { slot: t.slot, geschosse: t.geschosse, hoeheM: r2(t.hoeheM), bodenY: r2(t.bodenY), dachY: r2(t.dachY), spitzeY: r2(t.spitzeY), x: r2(t.x), z: r2(t.z), kultur: t.kultur || null, stil: t.stil || null }, stand: st ? { masse: st.masse, rot: st.rot, wo: st.wo } : null }; // prettier-ignore
 };
 
 // ───────────────────────── DIE SEITE DER WELT: der Ort am Spieler (r = Welt, T = THREE) ─────────────────────────
@@ -808,7 +808,7 @@ module.exports = (F) => [
                 if (!V || V.fehler) throw new Error("der Turm des Orts 2,-14: " + ((V && V.fehler) || "ohne Antwort"));
                 const t = V.turm;
                 if (!Number.isFinite(t.geschosse) || !Number.isFinite(t.hoeheM)) throw new Error("der Turm nennt " + (!Number.isFinite(t.geschosse) ? "turm.geschosse" : "turm.hoeheM") + " nicht (B)");
-                K.zahl(2, { n: t.geschosse, werte: { hoeheM: t.hoeheM }, beleg: "der höchste Turm des Orts " + V.key + " bei " + t.x + ", " + t.z + " (" + [t.kultur, t.stil].filter(Boolean).join(", ") + "): " + t.geschosse + " Geschosse, Traufe " + t.dachY + " − Boden " + t.bodenY + " = " + t.hoeheM + " m (Spitze " + t.spitzeY + ")" + (V.stand ? " · _sprossenStand S2 " + V.stand.masse.map((m) => m.wort + " " + m.wert).join(", ") : "") }); // prettier-ignore
+                K.zahl(2, { n: t.geschosse, werte: { hoeheM: t.hoeheM }, beleg: "der höchste Turm des Orts " + V.key + " (slot " + t.slot + ") bei " + t.x + ", " + t.z + " (" + [t.kultur, t.stil].filter(Boolean).join(", ") + "): " + t.geschosse + " Geschosse, Traufe " + t.dachY + " − Boden " + t.bodenY + " = " + t.hoeheM + " m (Spitze " + t.spitzeY + ")" + (V.stand ? " · _sprossenStand S2 " + V.stand.masse.map((m) => m.wort + " " + m.wert).join(", ") : "") }); // prettier-ignore
             });
             await K.schritt(3, async () => nicht(3, da().hoch.m, 400, "Supertall ≥ 400 m: das höchste Gebäude der Sitzung misst " + W.hoch.m + " m über Grund"));
             await K.schritt(4, async () => nicht(4, da().ebenen, 2, "2 begehbare Ebenen (Brücken, Unterführung, U-Bahn): " + W.ueber + " Überführungen der Straßen (die Regel von vertikal S1), " + W.bewohner.unterGrund + " Bewohner unter dem Grund"));
