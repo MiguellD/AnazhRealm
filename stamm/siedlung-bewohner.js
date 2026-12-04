@@ -2625,7 +2625,7 @@ class AnazhRealm_siedlung_bewohner {
         if (!(T && T.liste && !T.listeWerk && T.lebt)) return false;
         const R = this.state.renderer;
         if (!R || R._isHeadlessNull) return true;
-        return !(T.leibOffen | 0) && T.liste.every((b) => b.leib != null && !b.ankunft);
+        return !(T.leibOffen | 0) && !this._bewohnerOffen(T); // (wen der Blick trägt, `_bewohnerBraucht`)
     }
 
     _bewohnerHuellenDa(S) {
@@ -2887,6 +2887,7 @@ class AnazhRealm_siedlung_bewohner {
                 S.planI = ((S.planI || 0) + 1) % N;
                 const b = S.liste[S.planI];
                 if (b.ankunft) continue; // wer noch ankommt, liest seinen Plan in seiner Ankunft (`_bewohnerAnkunft`)
+                if (!b.leib && this._bewohnerBraucht(b, stunde) === false) continue; // der Ungeborene jenseits des Blicks ist sein Tag (`_bewohnerWo`)
                 const z0 = (this._bewohnerUhrNach(S, b), b.ziel);
                 if (this._bewohnerZiel(b, stunde, true)) anders = true;
                 if (this._bewohnerStandNeu(b)) anders = true; // der Akt wechselt am selben Ort: sein Stand im Satz
@@ -2906,6 +2907,10 @@ class AnazhRealm_siedlung_bewohner {
             for (const b of koepfe) {
                 if (!b.leib) {
                     if (b.leib === false || geburten >= BW.geburtenJeTakt) continue;
+                    // (geboren wird nur, wen der Blick trägt — `_bewohnerBraucht`; sein Ziel liest er dann, falls der Plan ihn übersprang)
+                    if (this._bewohnerBraucht(b, stunde) !== true) continue;
+                    if (!b.ziel) this._bewohnerZiel(b, stunde, true);
+                    if (!b.ziel) continue;
                     const G = S.gestalten[b.gestalt];
                     if (!memo || G.keys.some((k) => !memo.has(k)) || S.raeume.some((R) => R.keys.some((k) => !memo.has(k)))) continue; // prettier-ignore
                     // geboren wird am Ort seines Plans (drinnen an seiner Tür, ungezeichnet) — und dort steht er, wo die Uhr
@@ -2927,6 +2932,8 @@ class AnazhRealm_siedlung_bewohner {
                 // WER NOCH ANKOMMT (der Sprung der Uhr, die Geburt), handelt nicht, bis seine Ankunft dran ist (`ankunftJeTakt`) —
                 // bis heil-wackler suchten die Wartenden Wege, traten aus Türen und zählten ihren Schritt-Takt aus der Lage vor ihr
                 if (b.ankunft && ankuenfte >= BW.ankunftJeTakt) continue;
+                // (die Ankunft nach dem Sprung der Uhr: nur, wen der Blick trägt — jeder andere kommt an, wenn der Blick ihn trifft)
+                if (b.ankunft && this._bewohnerBraucht(b, stunde) !== true) continue;
                 // AM STEUER gehört sein Leib dem Wagen (`_tickVerkehr`) — springt die Uhr, steigt er aus, und seine Ankunft gilt
                 if (b.amSteuer && !(b.ankunft && ankuenfte < BW.ankunftJeTakt)) continue;
                 if (b.ankunft && ankuenfte < BW.ankunftJeTakt) {
@@ -4501,6 +4508,108 @@ class AnazhRealm_siedlung_bewohner {
         b.nass = { wert: nass, ab: stunde, t: st.spielZeit, dauer: w ? w.auf - h : 24 - h };
         return nass;
     }
+    // WO DER MENSCH IST — wo(person, t) (Koordinator 4.12., „Leute als Funktion“): sein Tag aus Same, Rolle und Orten (koerper
+    // `tagesKette`, die Gehzeit über die Luftlinie im Tempo seines Gangs — keine Wand, kein Pfad) und die Uhr: der Ort seines
+    // Abschnitts (drinnen: die Tür), im Gang dazu der Ort, von dem er kommt. Die Kette gilt je Tag seiner Orte (gemerkt mit dem Tag,
+    // der Länge der Stunde und seinem Werk, Platz und Besuch, `b.woK`, ≈ 0,4 ms einmal), die Frage je Stunde liest nur ihre
+    // Abschnitte (≈ 1 µs). Der Leser: `_bewohnerBraucht` (wen der Blick trägt); der Leib, den das Auge sieht, geht weiter seinen Tag
+    // nach `_bewohnerSoll` (die Kette über die Pfade).
+    _bewohnerWo(b, stunde) {
+        const KC = window.__koerperCore;
+        const [o, sek] = [b.orte, this._bewohnerStundeSek()];
+        const stand = (P) => (P ? (P.drinnen ? o.tuer : P.ort) : null);
+        let C = b.woK;
+        if (
+            !C ||
+            C.tag !== o.tag ||
+            C.sek !== sek ||
+            C.werk !== o.werk ||
+            C.platz !== o.platz ||
+            C.besuch !== o.besuch
+        ) {
+            // DIE FRIST DER KETTEN (Gebot 7): je Takt der Welt höchstens `BEWOHNER.woMs` neue Ketten — wer darüber fällt, ist in
+            // diesem Takt unbekannt (null) und kommt im nächsten dran
+            const st = this.state;
+            if (this._woTakt !== st.spielZeit) [this._woTakt, this._woRest] = [st.spielZeit, AnazhRealm.BEWOHNER.woMs];
+            if (!(this._woRest > 0)) return null;
+            const t0 = performance.now();
+            const v = b.gangTempo ?? b.tempo ?? 1.34;
+            const geh = (von, nach, P0, P1) => {
+                const [a, e] = [stand(P0), stand(P1)];
+                return a && e && a !== e && v > 0 ? Math.hypot(e.x - a.x, e.z - a.z) / (v * sek) : 0;
+            };
+            C = b.woK = { K: KC.tagesKette(b.same, b.rolle, o, 0, b.krank, geh), tag: o.tag, sek, werk: o.werk, platz: o.platz, besuch: o.besuch }; // prettier-ignore
+            this._woRest -= performance.now() - t0;
+        }
+        const K = C.K;
+        const h = (((stunde - K.v - K.A) % 24) + 24) % 24;
+        let i = 0;
+        for (let j = 1; j < K.kette.length && K.kette[j].auf <= h; j++) i = j;
+        const Ab = K.kette[i];
+        const geht = i > 0 && Number.isFinite(Ab.an) && h < Ab.an;
+        return { ort: stand(Ab.p), von: geht ? stand(K.kette[i - 1].p) : null, drinnen: !geht && !!Ab.p.drinnen };
+    }
+    // KANN DER BLICK IHN TRAGEN? (vor der Kette, `_bewohnerBraucht`): je einer seiner Orte im Kegel oder einer seiner Wege zwischen
+    // zwei Orten durch ihn (je Weg zwei Punkte der Geraden, in Dritteln) — sonst trägt ihn der Blick zu keiner Stunde seines Tags,
+    // und seine Kette entsteht nie. Gemerkt je Stand des Kegels auf 8 m und 0,1 rad (`_stadtKegelStand`, `schluessel`).
+    _bewohnerOrteImBlick(b) {
+        const K = this._stadtKegelStand;
+        if (!K) return true;
+        const sk = K.schluessel || (K.schluessel = `${Math.round(K.x / 8)},${Math.round(K.z / 8)},${Math.round(Math.atan2(K.fx, K.fz) / 0.1)}`); // prettier-ignore
+        if (b.woBlick && b.woBlick.sk === sk) return b.woBlick.ja;
+        const P = [];
+        for (const q of Object.values(b.orte)) if (q && Number.isFinite(q.x) && Number.isFinite(q.z)) P.push(q);
+        let ja = P.some((q) => this._bewohnerImBlick(q));
+        for (let i = 0; !ja && i < P.length; i++)
+            for (let j = i + 1; !ja && j < P.length; j++)
+                for (let t = 1; !ja && t < 3; t++) ja = this._bewohnerImBlick({ x: P[i].x + ((P[j].x - P[i].x) * t) / 3, z: P[i].z + ((P[j].z - P[i].z) * t) / 3 }); // prettier-ignore
+        b.woBlick = { sk, ja };
+        return ja;
+    }
+    // IM BLICK (der Kegel des Schirms, `_stadtKegelStand` — derselbe, an dem die Häuser ihre Stufe bestellen, `_stadtAusserKegel`):
+    // bis STADT_FERNE.kegelAbM rundum, dahinter im Kegel samt seinem Rand (`kegelRandGrad`) und dem Raum eines Menschen am Ort
+    // (`kegelHausM`); ohne Kegel (kein Bild) trägt der Blick jeden.
+    _bewohnerImBlick(q) {
+        const K = this._stadtKegelStand;
+        if (!K || !q) return true;
+        const A = AnazhRealm.STADT_FERNE;
+        const [dx, dz] = [q.x - K.x, q.z - K.z];
+        const d = Math.hypot(dx, dz);
+        if (d <= A.kegelAbM) return true;
+        return (
+            (dx * K.fx + dz * K.fz) / d >=
+            Math.cos(Math.min(Math.PI, K.halb + Math.asin(Math.min(1, A.kegelHausM / d))))
+        );
+    }
+    // WEN DER BLICK TRÄGT (Gebot 7, die Kosten am Schirm, nie an der Kopfzahl): gebaut (die Hülle, `_bewohnerGeburt`) und
+    // gestellt (die Ankunft nach dem Sprung der Uhr, `_bewohnerAnkunft`) wird nur, wen der Blick trägt — wessen Hülle draußen im
+    // Kegel steht, oder wessen Ort laut seinem Tag (`_bewohnerWo`) draußen im Kegel liegt; jeder andere IST die Funktion seines
+    // Tags, kein Auftrag: er zählt nicht offen (`_weltOffen` `leute`, `_bewohnerMengeSteht`) und wartet auf keinen Takt. Wendet
+    // sich der Blick, kommt er an den Ort, den sein Tag jetzt nennt. Bis hier stand jeder Kopf jeder Liste in der Schlange der
+    // Geburten (2 je Takt) und nach jedem Sprung der Uhr in der der Ankunft (8 je Takt): an der Meister-Welt (OMEN C, Kopf
+    // 48348fe7) kreiste `leute` 2 882 → 1 843 → 2 865 → 2 359 und erreichte nie 0 — keine Welt stand je.
+    // Liefert true, false — oder null: sein Tag ist in diesem Takt noch nicht gelesen (die Frist der Ketten, `_bewohnerWo`); er
+    // zählt offen, geboren und gestellt wird er erst, wenn er gelesen ist. Ohne Kegel (kein Bild, die Proben in node) trägt der
+    // Blick jeden, wie bisher.
+    _bewohnerBraucht(b, stunde) {
+        if (b.leib === false) return false;
+        if (!this._stadtKegelStand) return true;
+        if (b.leib && !b.drinnen && this._bewohnerImBlick(b.leib.position)) return true;
+        if (!this._bewohnerOrteImBlick(b)) return false;
+        const W = this._bewohnerWo(b, stunde);
+        if (!W) return null;
+        if (W.von && this._bewohnerImBlick(W.von)) return true;
+        return !W.drinnen && this._bewohnerImBlick(W.ort);
+    }
+    // die Leute der Siedlung S, auf die der Blick wartet: ungeboren oder in der Ankunft, und vom Blick getragen
+    _bewohnerOffen(S) {
+        if (!S.liste) return 0;
+        const st = this.state.timeOfDay;
+        const stunde = ((((Number.isFinite(st) ? st : 0.5) % 1) + 1) % 1) * 24;
+        let n = 0;
+        for (const b of S.liste) if ((b.leib == null || b.ankunft) && this._bewohnerBraucht(b, stunde) !== false) n++;
+        return n;
+    }
     // AM ORT SEINES PLANS (Meisterkarte 2 mensch.menge.bevoelkerung#2 „20 Stichproben-Personen ± 2 m angetroffen“): steht der
     // Mensch b zur Stunde h, wo sein Tag ihn sieht? Sein Soll der Stunde (`_bewohnerSoll`): drinnen → drinnen; am Steuer → der Leib
     // ≤ 2 m am Wagen; wer laut der Kette seines Tags geht (koerper `tagesKette`: der Abschnitt der Stunde, Aufbruch `auf`, Ankunft
@@ -5019,8 +5128,8 @@ class AnazhRealm_siedlung_bewohner {
     // DAS WERK DER PFADE (werk-am-ort, Lehre 14: im Takt-Planer, nie im Takt der Leute): je Mensch prüft es jeden gemerkten Pfad,
     // dessen Stand der Wache nicht der jetzige ist — trägt eines seiner Beine eine Wand, deren Hülle seit seinem Stand wechselte
     // (`_bewohnerBeinZu`; `trifft` die Wechsel seit `seit`, älter oder ohne Buch: jede Wand), misst er neu, sonst gilt er am
-    // jetzigen Stand; ein Pfad ohne Weg misst immer neu. Dann misst die Kette seines Tags, was ihr fehlt (`_bewohnerSoll`) —
-    // auch vor seiner Geburt. Je Pfad und je Mensch ein Schritt. Bis es ihn prüft, liest die Kette den gemerkten Pfad, der Gang
+    // jetzigen Stand; ein Pfad ohne Weg misst immer neu. Die Kette seines Tags misst erst, wen der Blick trägt (`_bewohnerBraucht`) —
+    // nie hier im Werk für jeden (die Kette aller kostete einen Ruf bis 796 ms). Je Pfad und je Mensch ein Schritt. Bis es ihn prüft, liest die Kette den gemerkten Pfad, der Gang
     // misst seinen Weg selbst (`_bewohnerWeg`).
     *_bewohnerPfadeWerk(S, seit = null, trifft = null) {
         const bis = S.wache.stand;
@@ -5035,7 +5144,6 @@ class AnazhRealm_siedlung_bewohner {
                     else (zu.delete(w.e), this._bewohnerPfadM(S, b, w.a, w.e));
                     yield;
                 }
-            this._bewohnerSoll(b, 0);
             yield;
         }
     }
@@ -7218,6 +7326,7 @@ AnazhRealm.BEWOHNER = Object.freeze({
     gangM: 2,
     saumM: 0.45,
     geburtenJeTakt: 2,
+    woMs: 2, // die Frist der Ketten je Takt (`_bewohnerWo`: wo(person, t), je Mensch einmal am Tag ≈ 0,4 ms)
     fernFaktor: 1.25,
     nahM: 8,
     nahHystM: 1,
