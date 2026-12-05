@@ -362,16 +362,16 @@ class AnazhRealm_stoff_karte {
                 at.tmap.image = { width: M.nw, height: M.nh, depth: cap };
             } else {
                 // Die Namen tragen den Erzeuger (die Band-Linse zählt je Name).
-                at.map = new T.CompressedArrayTexture(mips(M.a), M.w, M.h, cap, T.RGBA_S3TC_DXT1_Format);
+                at.map = new THREE.CompressedArrayTexture(mips(M.a), M.w, M.h, cap, T.RGBA_S3TC_DXT1_Format);
                 at.map.name = "karte-albedo:atlas";
                 at.map.colorSpace = T.SRGBColorSpace;
-                at.nmap = new T.CompressedArrayTexture(mips(M.n), M.nw, M.nh, cap, T.RED_GREEN_RGTC2_Format);
+                at.nmap = new THREE.CompressedArrayTexture(mips(M.n), M.nw, M.nh, cap, T.RED_GREEN_RGTC2_Format);
                 at.nmap.name = "karte-normal:atlas";
-                at.lmap = new T.DataArrayTexture(null, M.lw, M.lh, cap);
+                at.lmap = new THREE.DataArrayTexture(null, M.lw, M.lh, cap);
                 at.lmap.name = "karte-licht:atlas";
                 at.lmap.format = T.RGBAFormat; // die Sonnen-Sicht: die vier Beiwerte ihres linearen Felds (w14-nadel-licht)
                 // die Tiefe je Texel (w4-laub-karte, phyto-core `karteTiefe`): BC4 im Maß und mit der Kette der Normale
-                at.tmap = new T.CompressedArrayTexture(mips(M.t), M.nw, M.nh, cap, T.RED_RGTC1_Format);
+                at.tmap = new THREE.CompressedArrayTexture(mips(M.t), M.nw, M.nh, cap, T.RED_RGTC1_Format);
                 at.tmap.name = "karte-tiefe:atlas";
             }
             for (const t of [at.map, at.nmap, at.lmap, at.tmap]) {
@@ -401,7 +401,7 @@ class AnazhRealm_stoff_karte {
                     q.push(z.key);
                 }
         } else {
-            at.rt = new T.RenderTarget(M.w, M.h, {
+            at.rt = new THREE.RenderTarget(M.w, M.h, {
                 depth: cap,
                 count: 3,
                 depthBuffer: true,
