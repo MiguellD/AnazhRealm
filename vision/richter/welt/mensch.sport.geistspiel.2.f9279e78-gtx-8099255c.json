@@ -1,0 +1,66 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "f9279e789d9c382b862e30836a56b571683bb061",
+ "gelandet": false,
+ "datum": "2026-12-05T12:41:01.344Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "1496180800",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "elo_min": 1278.59,
+   "elo_max": 1465.59,
+   "rang_uebung_rho": 0.59
+  },
+  "soll": [
+   {
+    "wort": "elo_min",
+    "richtung": "≥",
+    "soll": 800,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "elo_max",
+    "richtung": "≤",
+    "soll": 2000,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "rang_uebung_rho",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "c4d60e28b721",
+  "wort": "plan/worte.json",
+  "wo": "1496180800",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.sport.geistspiel S2: elo_min 1278.59 (≥ 800) · elo_max 1465.59 (≤ 2000) · rang_uebung_rho 0.59 (≥ 0.6) · am Ort 1496180800 · das Soll des Buchs reißt: rang_uebung_rho 0.59 zahl (≥ 0.6)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 2, spielZeit 37072 s)",
+  "fenster": {
+   "bild_p95_ms": 70.39,
+   "bild_max_ms": 488.3,
+   "bilder": 1523,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 2, spielZeit 37072 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 2, spielZeit 37072 s)"
+   ],
+   "vram_mb": 275.7,
+   "heap_mb": 440.2
+  }
+ }
+}
