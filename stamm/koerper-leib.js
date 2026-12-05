@@ -1761,6 +1761,55 @@ class AnazhRealm_koerper_leib {
             });
         }
     }
+    // DER TAUSCH DES LEIB-GESETZES GIESST DIE STEHENDEN LEIBER NEU (leib tag 18 — der Faden des Registers der Ofen-Güsse, studio-bruecke
+    // `STAMM_FAEDEN`; `stammTausch` ruft ihn bei jedem Tausch dieses Buchs): jede Vorlage und jeder Rohguss fällt aus dem Ofen-Memo
+    // (`_ofenKernFaellt`: ihre Geometrie geht mit ihrem letzten Leib), und was die Welt aus dem Leib-Gesetz ableitet, entsteht neu —
+    // die Leute und der Spieler über die EINE Tafel des Körper-Gesetzes (`KERN_TAUSCH.koerper.produkte`, dieselben Leser wie der Tausch
+    // des Kerns: Identität, Ort und Plan bleiben), die Tiere über ihren Bestand: der Vorrat der Gattungen steht neu an, jeder Leib
+    // geht als Zahl in sein Tier zurück (`_bestandEntkoerpern`: Gedächtnis, Wunde, Name reisen), und steht der Vorrat, zeichnet die
+    // Ankunft das Bild neu (`_bestandAnkunftTakt`, auch im Blick). Ein Leib, den Riss, Bindung oder Auftrag hält, bleibt an seinem
+    // alten Guss — beim Namen im Bruch-Buch, mit Zahl, nie still. Bis hier stand jeder Tausch dieses Buchs ROT („alt bleibt, was das
+    // alte Gesetz schon goss — AnazhRealm._tierOfenMemo (12)“, Folge der Radeon 5.12. an c1c17110): die Leute trugen das Genom des
+    // alten Buchs, bis die Seite neu lud. → der Satz für das Tausch-Protokoll
+    // Quelle: Flutter, docs.flutter.dev/tools/hot-reload — nach dem Tausch des Codes baut das Framework ALLE stehenden Widgets und Render-Objekte neu, der Zustand bleibt („Reloaded 1 of 448 libraries in 978ms“)
+    _leibGussFaden() {
+        const memo = AnazhRealm._tierOfenMemo;
+        const vorlagen = memo ? memo.size : 0;
+        this._ofenKernFaellt([""]);
+        for (const p of AnazhRealm.KERN_TAUSCH.koerper.produkte) this[p.leser]("koerper");
+        // die Gestalt je Gattung (Volumen, Hüfte: am alten Guss gemessen) misst der nächste Leser an der neuen Vorlage
+        this._gattungLeibMemo = null;
+        const st = this.state;
+        const jagen = this._bestandJagen();
+        const haelt = new Map();
+        let tiere = 0;
+        for (const c of (st.creatures || []).slice()) {
+            if (!c.__ofenVorlagen) continue;
+            const t = c.userData._bestand;
+            const grund = t && t.zu ? "offener Datensatz" : this._bestandHaelt(c, jagen);
+            if (grund && grund !== "Nah-Kreis") haelt.set(grund, (haelt.get(grund) || 0) + 1);
+            else (this._bestandEntkoerpern(c), tiere++);
+        }
+        const gefallene = (st.leichname || []).filter((c) => c.__ofenVorlagen).length;
+        if (gefallene) haelt.set("Leichnam", gefallene);
+        // ein Tier-Satz, den kein Leib mehr trägt, geht mit seinem Back-Leib (er hielte die gefallene Vorlage bis `leerTakte`)
+        const M = this._tierSaetze;
+        if (M)
+            for (const [key, Z] of [...M])
+                if (Z && !st.creatures.some((c) => c.userData._satz === Z)) (this._tierSatzFort(Z), M.delete(key));
+        if (this._foundryEnabled()) {
+            this._ofenVorratSteht = false;
+            this._ofenPrefetchKreaturen().then(
+                () => (this._bestandLage = null), // das Bild der neuen Vorlagen ist eine Ankunft
+                (e) => this._stoffBruch("der Ofen-Vorrat", e)
+            );
+        } else this._bestandLage = null;
+        if (haelt.size)
+            this._bruchMelden(
+                `LEIB-TAUSCH: ${[...haelt.values()].reduce((a, b) => a + b, 0)} Tiere tragen den Guss des alten Gesetzes bis zu ihrem Abschied — gehalten: ${[...haelt].map(([g, n]) => `${g} ${n}`).join(", ")}`
+            );
+        return `${vorlagen} Vorlagen gefallen, Leute und Spieler gießen neu, ${tiere} Tiere neu gezeichnet`;
+    }
     // DIE ZEILE DER GELENK-GESTALT (S3, Lehre 19) — der EINE Leser der Kern-Zeile für Tier und Mensch: phyto-core
     // `budgetZeile` (die Stufen-Klammer) und die Art-Ebene (`hyst`). Der Ausgang des Ofens (`_ofenBudget`) faltet auf sie,
     // die Gestalt (`_gelenkGestalt`) liest aus ihr den Wurf (`schatten`, `wurf.seh`) und die Stufen-Grenze (`ab`, `hyst`).

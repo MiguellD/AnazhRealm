@@ -633,6 +633,12 @@ class AnazhRealm_studio_bruecke {
             const jetzt = new Set(gussVon(Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null));
             return alt.some((x) => jetzt.has(x));
         };
+        // DAS REGISTER MIT FADEN (leib tag 18, `STAMM_FAEDEN[<Register>]`): nennt die Tafel der Fäden das Register selbst, läuft sein
+        // Faden bei JEDEM Tausch des Buchs, das es füllt — er lässt das Gegossene fallen und leitet die stehenden Halter neu ab
+        // (`_leibGussFaden`: die Vorlagen des Ofens, die Leiber der Leute, des Spielers und der Tiere). Ein Faden je Bauer läuft nur,
+        // wenn sein Bauer sich ändert; was ein Register hält, goss das GANZE Buch (Genom, Dials, Schlüssel, Guss). Hält das Register
+        // danach kein altes Stück mehr, steht es nicht als alt (`nochAlt`, unten)
+        const registerFaeden = new Set();
         for (const f of faul) {
             const [wer, k] = f.split(".");
             const o = wer === "this" ? this : A;
@@ -640,8 +646,11 @@ class AnazhRealm_studio_bruecke {
             const name = f.replace(/^this\./, "r.");
             const reg = o[k] instanceof Map || o[k] instanceof Set;
             if (reg && !o[k].size) continue;
-            if (reg && haeltGuss(o[k])) bleibt.push(merkeAlt(`${name} (${o[k].size})`, o, k));
-            else if (delete o[k]) neu.push(name);
+            if (reg && haeltGuss(o[k])) {
+                const fd = A.STAMM_FAEDEN[k];
+                if (fd && typeof this[fd] === "function") registerFaeden.add(fd);
+                bleibt.push(merkeAlt(`${name} (${o[k].size})`, o, k));
+            } else if (delete o[k]) neu.push(name);
         }
         // — die Stoffe (THREE.Material), die das Buch in ein eigenes Feld schrieb (`_foundryMats`, `_stlWegeMat`, `_treeShadowTwinMats`):
         // ein Netz der Welt trägt sie; der nächste Bau nähme sie wieder — sie stehen mit Zahl beim Namen als alt, nie still
@@ -681,7 +690,7 @@ class AnazhRealm_studio_bruecke {
         // alles, was der Bauer baute, der WELT gehört — oder laut neu laden, der Grund beim Namen
         const FF = AnazhRealm.STAMM_FAEDEN;
         let H = bauer.size ? this._stammHerkunft() : null;
-        const [ohneFaden, amOrt, faeden, merker] = [[], [], new Set(), new Set()];
+        const [ohneFaden, amOrt, faeden, merker] = [[], [], new Set(registerFaeden), new Set()];
         for (const [k, w] of bauer) {
             const u = this._bauerFaden(k, H);
             if (u.amOrt) amOrt.push(k);
@@ -948,6 +957,9 @@ class AnazhRealm_studio_bruecke {
         // der Pass des Felds (bild-sicht, der Welt-March mit seinem WGSL — huelle-fenster): er fällt, der nächste Takt baut ihn aus dem
         // Gesetz von jetzt (`_tickFeldPass` › `_feldPassEnsure`); der Welt-March (`state.weltMarch`, Liste und Kapseln) bleibt
         _feldPassEnsure: "_feldPassDispose",
+        // das Register der Ofen-Güsse (koerper-leib `_ofenVorlage`): am Tausch des Leib-Gesetzes fällt jede Vorlage, die stehenden
+        // Leiber gießen neu (`_leibGussFaden`) — der Schlüssel ist das REGISTER, sein Faden läuft bei jedem Tausch seines Buchs
+        _tierOfenMemo: "_leibGussFaden",
     });
     // WAS EIN BAUER IST (die EINE Regel für den Tausch und für jede Zählung): eine Methode, die Gebautes erzeugt (`new THREE.…` Netz,
     // Geometrie, Stoff, Textur, Attribut; ein Knoten aus TSL) oder in ein Feld schreibt (`this._x`, `this.state.x`, `st.x`), das
