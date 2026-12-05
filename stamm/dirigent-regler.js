@@ -248,6 +248,7 @@ class AnazhRealm_dirigent_regler {
         U.bild = {};
         U.n = 0;
         this._perfDomaenen(B, f);
+        const domMs = performance.now() - sinnVon; // die Domänen sind Arbeit des Sinns, die Phasen danach waren es schon vorher
         if (!sense.phaseMax) sense.phaseMax = {};
         let cpuMs = 0; // die CPU-Zeit dieses Bilds über die disjunkten Phasen (das Urteil „an die GPU gebunden“ der Skala)
         for (const k of AnazhRealm.PERF_PHASES) {
@@ -265,7 +266,7 @@ class AnazhRealm_dirigent_regler {
         sense.renderTrisMax = Math.max(f.renderTris || 0, (sense.renderTrisMax || 0) * 0.92);
         sense.frameMs = ewma(sense.frameMs, frameMs);
         sense.frameMaxMs = Math.max(frameMs, sense.frameMaxMs * 0.92); // abklingende Spitze
-        this._uhrFalten(sense, B, frameMs, nSchnitte, sinnVon);
+        this._uhrFalten(sense, B, frameMs, nSchnitte, sinnVon, domMs);
         this._szeneSkalaMessen(frameMs, cpuMs);
         const nCre = st.creatures ? st.creatures.length : 0;
         sense.perCreatureMs = ewma(sense.perCreatureMs, nCre > 0 ? (f.creatures || 0) / nCre : 0);
@@ -332,17 +333,18 @@ class AnazhRealm_dirigent_regler {
         return !!((AnazhRealm.TAKT_BAUER && AnazhRealm.TAKT_BAUER[teil]) || (this._jobQuelle && this._jobQuelle[teil]));
     }
 
-    // DAS BILD IN BÜCHERN (`perfSense.buch` ms je Bild, EWMA, und `buchMax` die abklingende Spitze; `teil` je Teil): die Summe aller
-    // Teile ist die Wanduhr zwischen zwei Bildern — GANZ; `benannt` der Anteil ohne `rest` (Band ≥ 0,95). `weltMs` ist das Bild ohne
-    // das, was nicht der Welt gehört (der Rest und die Skripte eines Tauschs) — der Regler regelt auf sie (`_nexusPerfRegulate`).
-    // Der Stocker (Bild > STOCKER_MS, wie long-animation-frame: 50 ms) schreibt seinen Täter ins Logbuch, höchstens einmal je
-    // Sekunde. Der Preis des Sinns (`sinnMs`): diese Faltung plus je Schnitt eine Lesung der Wanduhr — Band LEITSTAND_BAND.ms.
-    _uhrFalten(sense, B, frameMs, nSchnitte, sinnVon) {
+    // DAS BILD IN BÜCHERN (`perfSense.buch` ms je Bild und `teil` je Teil, das Mittel der letzten Sekunde): die Summe aller Teile
+    // ist die Wanduhr zwischen zwei Bildern — GANZ; `benannt` der Anteil ohne `rest` (Band ≥ 0,95). `weltMs` ist das Bild ohne das,
+    // was nicht der Welt gehört (der Rest, die Akte der Werkbank, die Skripte eines Tauschs) — der Regler regelt auf sie
+    // (`_nexusPerfRegulate`). Je Bild nur Summen (der Preis), je Sekunde die Bücher. Der Stocker (Bild > STOCKER_MS, wie
+    // long-animation-frame: 50 ms) schreibt seinen Täter ins Logbuch, höchstens einmal je Sekunde. Der Preis des Sinns (`sinnMs`):
+    // diese Faltung, der Streifen und je eigener Schnitt eine Lesung der Wanduhr — Band ≤ 0,1 ms je Bild.
+    _uhrFalten(sense, B, frameMs, nSchnitte, sinnVon, domMs = 0) {
+        const faltVon = performance.now();
         const U = this._uhr;
         const A = AnazhRealm.PERF_SENSE_ALPHA;
-        if (!sense.buch)
-            Object.assign(sense, { buch: {}, buchMax: {}, teil: {}, benannt: 1, restMs: 0, weltMs: frameMs });
-        const buchJetzt = {};
+        if (!sense.buch) Object.assign(sense, { buch: {}, teil: {}, benannt: 1, restMs: 0, weltMs: frameMs });
+        const acc = U.acc || (U.acc = { teil: new Map(), bilder: 0, seit: -Infinity }); // das erste Bild füllt die Bücher sofort
         let summe = 0;
         let fremd = 0;
         let topTeil = null;
@@ -351,18 +353,26 @@ class AnazhRealm_dirigent_regler {
             const ms = B[teil];
             summe += ms;
             const b = this._buchVon(teil);
-            buchJetzt[b] = (buchJetzt[b] || 0) + ms;
             if (b === "rest" || b === "werkbank" || teil.startsWith("skript:")) fremd += ms;
-            if (teil !== "schirm" && ms > topMs) ((topMs = ms), (topTeil = teil));
-            const alt = sense.teil[teil] || 0;
-            sense.teil[teil] = alt + A * (ms - alt);
+            if (ms > topMs && teil !== "schirm") ((topMs = ms), (topTeil = teil));
+            acc.teil.set(teil, (acc.teil.get(teil) || 0) + ms);
         }
-        for (const teil in sense.teil) if (!(teil in B)) sense.teil[teil] *= 1 - A;
-        for (const b in buchJetzt) if (!(b in sense.buch)) ((sense.buch[b] = 0), (sense.buchMax[b] = 0));
-        for (const b in sense.buch) {
-            const v = buchJetzt[b] || 0;
-            sense.buch[b] += A * (v - sense.buch[b]);
-            sense.buchMax[b] = Math.max(v, sense.buchMax[b] * 0.92);
+        acc.bilder++;
+        // je Sekunde: die Teile und ihre Bücher als Mittel je Bild
+        if (sinnVon - acc.seit >= 1000) {
+            const teil = {};
+            const buch = {};
+            for (const [t, ms] of acc.teil) {
+                const v = ms / acc.bilder;
+                teil[t] = v;
+                const b = this._buchVon(t);
+                buch[b] = (buch[b] || 0) + v;
+            }
+            sense.teil = teil;
+            sense.buch = buch;
+            acc.teil.clear();
+            acc.bilder = 0;
+            acc.seit = sinnVon;
         }
         const rest = B.rest || 0;
         sense.restMs += A * (rest - sense.restMs);
@@ -409,8 +419,9 @@ class AnazhRealm_dirigent_regler {
                 vor[name] = { ms: e.ms, n: e.n, post: e.post };
             }
         }
-        // der Preis: die Lesungen der Wanduhr (einmal gemessen) je Schnitt + die Zeit dieser Faltung + der Streifen seit dem letzten Bild
-        const preis = (nSchnitte * U.ns) / 1e6 + (performance.now() - sinnVon) + (U.streifen || 0);
+        // der Preis: die Lesungen der Wanduhr (einmal gemessen) je eigenem Schnitt + die Domänen + diese Faltung + der Streifen seit dem
+        // letzten Bild (zwei Lesungen mehr je Bild, ≈ 0,8 µs: der Sinn misst sich selbst, nie die Phasen, die vor ihm schon liefen)
+        const preis = (nSchnitte * U.ns) / 1e6 + domMs + (performance.now() - faltVon) + (U.streifen || 0);
         U.streifen = 0;
         sense.sinnMs = (sense.sinnMs || preis) + A * (preis - (sense.sinnMs || preis));
         sense.schnitte = nSchnitte;
