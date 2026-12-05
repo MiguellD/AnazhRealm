@@ -4931,6 +4931,37 @@
         }
         return null;
     }
+    // DER MOTOR DER GATTUNG (omen-d, Wunsch des Klangs): Zylinder, Drehzahl-Band, Gänge, das Zünd-Bild je Bank und die Länge des
+    // Endrohrs — gelesen an der Serie, die das Rezept liest (ANGABE). Der Klang lernt ihn über `exportDrive.art.bauart`
+    // (klang `fahrtMotorLernen`); bis hier lag eine Tabelle von drei Gattungen im Klang, der GT klang als V8, obwohl sein Blech am
+    // 992 (Boxer-Sechs) gelesen ist, Limousine, Supersport und Transporter klangen als der V8 ohne Gattung. `zuendung`: der Pegel
+    // jedes Stoßes in der Zündfolge (die ferne Bank leiser); ein Boxer und ein V8 mit flacher Kurbel wechseln die Bank bei jedem
+    // Stoß (ein gleichmäßiges Kreischen), der V8 mit Querebene zündet zweimal hintereinander auf einer Bank (sein Grummeln).
+    // prettier-ignore
+    const MOTOR_BAU = {
+        // 992 Carrera: Boxer-Sechs 3,0 l, Leerlauf ≈ 850, Begrenzer 7 500, PDK (acht Gänge, der achte ein Schongang)
+        gt: { name: "boxer6", zylinder: 6, leerlaufUpm: 850, begrenzerUpm: 7500, schaltUpm: 5000, gaenge: 7, zuendung: [1, 0.72, 1, 0.72, 1, 0.72], rohrM: 0.7 },
+        // Mittelmotor-Sportwagen der Gegenwart: V8 mit flacher Kurbel bis 8 000/min, sieben Gänge
+        supersport: { name: "v8flach", zylinder: 8, leerlaufUpm: 1000, begrenzerUpm: 8000, schaltUpm: 5800, gaenge: 7, zuendung: [1, 0.62, 1, 0.62, 1, 0.62, 1, 0.62], rohrM: 0.55 },
+        // W222 S 500: V8 mit Querebene, tief und ruhig (Leerlauf 650, neun Gänge — sechs tragen das Band), das lange Rohr
+        limousine: { name: "v8quer", zylinder: 8, leerlaufUpm: 650, begrenzerUpm: 6300, schaltUpm: 2800, gaenge: 6, zuendung: [1, 0.6, 1, 0.6, 0.6, 1, 0.6, 1], rohrM: 1.4 },
+        // Golf 8: Reihen-Vier 1,5 l, fünf Gänge im Band
+        kompakt_fwd: { name: "r4", zylinder: 4, leerlaufUpm: 850, begrenzerUpm: 6500, schaltUpm: 3800, gaenge: 5, zuendung: [1, 0.97, 1.02, 0.98], rohrM: 0.6 },
+        // L460: Reihen-Sechs 3,0 l (P400), glatt wie der Vierer, tiefer; acht Gänge — sechs im Band
+        suv: { name: "r6", zylinder: 6, leerlaufUpm: 700, begrenzerUpm: 6500, schaltUpm: 3200, gaenge: 6, zuendung: [1, 0.97, 1.01, 0.98, 1, 0.97], rohrM: 1.1 },
+        // Vivaro: Reihen-Vier Diesel, niedriges Band (Begrenzer 4 500), sechs Gänge
+        transporter: { name: "r4diesel", zylinder: 4, leerlaufUpm: 800, begrenzerUpm: 4500, schaltUpm: 2200, gaenge: 6, zuendung: [1, 0.93, 1.06, 0.96], rohrM: 0.8 },
+    };
+    // der frühe Motorwagen (um 1900): ein stehender Zweizylinder, 300–1 400/min, zwei Gänge — das Tuckern der Zeit, gleich welche
+    // Gattung (die Zeit baut ihren eigenen Körper, `bauMotorwagen`)
+    // prettier-ignore
+    const MOTOR_FRUEH = { name: "zwei1900", zylinder: 2, leerlaufUpm: 320, begrenzerUpm: 1400, schaltUpm: 800, gaenge: 2, zuendung: [1, 0.85], rohrM: 0.45 };
+    function motorBau(P, rezeptId) {
+        const E = epocheStufe(P);
+        if (E && E.gestuft && E.gestuft.antrieb === "motor") return MOTOR_FRUEH;
+        if (E && E.antrieb) return null; // Zug von Tier oder Mensch, der leise Antrieb der Zukunft: kein Motor dieser Tafel
+        return (rezeptId != null && MOTOR_BAU[rezeptId]) || null;
+    }
     // DER ANTRIEB UND DIE HAUT DER GATTUNG (fahrzeug-gattung, rein additiv): trägt sie einen Motor (`motor`: kein Zug von Tier oder
     // Mensch), fährt sie auf Land oder schwimmt sie (`medium`: ohne Rad trägt sie das Wasser), ist sie offen (`offen`: kein Dach,
     // keine Kabine — der Leib steht über dem Bord). Leser: der Wirt (must-ignore), die Linsen der Fahrt (gate:fahr-leben).
@@ -4966,7 +4997,8 @@
             // SITZ — der vordere seatRow-Anker (frontCx = cowlX − 0.72; Ober-
             // kante der Sitzfläche ySill + 0.11 + 0.055; Fahrerseite z −0.4).
             sitz: gattungSitz(P) || { x: D.cowlX - 0.72, y: P.fahrhoehe + 0.18 + 0.165, z: -0.4 },
-            art: gattungArt(P),
+            // `bauart`: der Motor der Gattung in ihrer Zeit (`motorBau`) — der Klang lernt ihn (null: der Motor ohne Gattung)
+            art: Object.assign(gattungArt(P), { bauart: motorBau(P, rezeptId) }),
             // HÜLLE — die Blocker-Stationen (bw: die halbe Breite der gezeichneten Fläche aus `blechMass`; cw = spur/2−0.06,
             // ySill = fahrhoehe + schweller); der Wirt komponiert daraus Unterkörper + Greenhouse + Räder als Pseudo-Parts.
             huelle: {
@@ -6321,7 +6353,6 @@
                 tumblehome: 0.13,
                 taille: 0.1,
                 tueren: 2,
-                ahn: "renner", // der Ahn in der Motorwagen-Stufe: der Renner (Mercer Raceabout, Stutz Bearcat)
                 springRate: 100,
                 coke: 0.18,
                 grilleW: 0.42,
@@ -6356,7 +6387,7 @@
             },
             // die Wahl der Fläche (Wörter, darum in fx): Lampen als Töpfe auf den Kotflügeln, die Stirn trägt nur Einlässe; das
             // Leuchtband quer über die Rundung unter der Abrisskante — GELESEN am 992
-            fx: { sig: "hook", cLight: "l_rund", cGrille: "oval", lampe: "kotfluegel", leuchte: "band" },
+            fx: { sig: "hook", cLight: "l_rund", cGrille: "oval", lampe: "kotfluegel", leuchte: "band", ahn: "renner" },
         },
         supersport: {
             kind: "vehicle",
@@ -6385,7 +6416,6 @@
                 tumblehome: 0.17,
                 taille: 0.13,
                 tueren: 2,
-                ahn: "renner", // der Ahn in der Motorwagen-Stufe: der Renner (Mercer Raceabout, Stutz Bearcat)
                 springRate: 135,
                 coke: 0.22,
                 grilleW: 0.44,
@@ -6416,7 +6446,7 @@
             },
             // V18.491.151 — first recipe grip≠1 so export gripK = 6*0.85 = 5.1; Lab garage already uses P.grip.
             // GEWÄHLT: der Motor atmet vor dem Hinterrad (`flankeEinlass`)
-            fx: { sig: "split", grip: 0.85, flankeEinlass: true },
+            fx: { sig: "split", grip: 0.85, flankeEinlass: true, ahn: "renner" },
         },
         limousine: {
             kind: "vehicle",
@@ -6608,7 +6638,6 @@
                 ueberhangV: 0.86, // GELESEN (Vivaro Seitenansicht, auf die ANGABE Länge − Radstand = 1,68 m verteilt; vorher 0,70)
                 ueberhangH: 0.82, // GELESEN (wie vorn; vorher 0,95)
                 radR: 0.33,
-                ahn: "liefer", // der Ahn in der Motorwagen-Stufe: der Lieferwagen mit Kasten (Ford Model T Delivery)
                 felge: 0.65, // ANGABE (Vivaro: 215/60 R17 — das Horn 0,216 m)
                 fahrhoehe: 0.16,
                 guertel: 1.21, // GELESEN (Vivaro: Unterkante der Seitenscheibe 1,21 m ± 0,015; vorher 1,15)
@@ -6652,7 +6681,7 @@
                 leuchteB: 0.14,
                 tuerZug: 0,
             },
-            fx: { sig: "blade", heck: "steil", kasten: true },
+            fx: { sig: "blade", heck: "steil", kasten: true, ahn: "liefer" },
         },
         // DIE GATTUNG BOOT (fahrzeug-gattung, rein additiv — Karte 2 mensch.fahrzeug.gestalt#1): das Ruder-Skiff aus dem Gesetz des
         // Rumpfs (`bootRumpf`): sein Maß fällt aus Welle und Last (`fx.welle`, `fx.last` — der Wirt stempelt die Welle seines

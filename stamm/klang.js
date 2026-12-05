@@ -1353,9 +1353,12 @@ class AnazhRealm_klang {
         if (e._fahrtKlangArt && e._fahrtKlangArt.satz === e._fahrSatz) return e._fahrtKlangArt;
         const g = this._fahrzeugGesetzFor(e);
         const a = g && g.drive && g.drive.art;
+        // der Motor des Wagens (vehicle-core `motorBau`, die Gattung in ihrer Zeit): der Kern lernt ihn, sein Name wählt ihn
+        const { kern } = AnazhRealm._umweltGesetz();
+        const bau = a && a.bauart && kern && kern.fahrtMotorLernen ? kern.fahrtMotorLernen(a.bauart) : "";
         return (e._fahrtKlangArt = {
             satz: e._fahrSatz,
-            gattung: (g && g.gestalt) || null,
+            gattung: bau || (g && g.gestalt) || null,
             motor: !(a && a.motor === false),
             medium: (a && a.medium) || "land",
         });

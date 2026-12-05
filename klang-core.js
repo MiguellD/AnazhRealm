@@ -2531,6 +2531,20 @@
         fahrtMotoren[name] = m;
         return m;
     }
+    // DER MOTOR DES WAGENS (omen-d): vehicle-core traegt den Motor jeder Gattung in ihrer Zeit (`exportDrive.art.bauart`, ein Name
+    // und dieselben Felder wie eine Zeile oben); der Wirt lehrt ihn hier, einmal je Name, und waehlt ihn dann mit `lage.gattung` =
+    // sein Name. Die Zeilen oben bleiben die Proben des Richters (`fahrtRichter`) — die Welt liest den Motor des Wagens.
+    function fahrtMotorLernen(bau) {
+        if (!bau || typeof bau.name !== "string" || !bau.name) return "";
+        if (!FAHRT.gattung[bau.name]) {
+            var z = {};
+            ["zylinder", "leerlaufUpm", "begrenzerUpm", "schaltUpm", "gaenge", "zuendung", "rohrM"].forEach(function (k) {
+                if (bau[k] !== undefined) z[k] = bau[k];
+            });
+            FAHRT.gattung[bau.name] = z;
+        }
+        return bau.name;
+    }
     // Die Drehzahl (Upm) zu Tempo v (m/s, rueckwaerts negativ) und den Deckeln vmax/rueckVmax (m/s), im Band der Gattung.
     function fahrtUpm(v, vmax, rueckVmax, gattung) {
         var F = fahrtMotor(gattung), a = Math.abs(v), spanne = F.begrenzerUpm - F.leerlaufUpm;
@@ -2945,6 +2959,7 @@
         fahrtImOhr: fahrtImOhr,
         // omen-klang-1 (rein additiv) — der Motor der Gattung, sein Zuend-Bild, der Richter am Abgriff
         fahrtMotor: fahrtMotor,
+        fahrtMotorLernen: fahrtMotorLernen,
         fahrtZuendWelle: fahrtZuendWelle,
         fahrtMotorWelle: fahrtMotorWelle,
         FAHRT_RICHTER: FAHRT_RICHTER,
