@@ -101,9 +101,9 @@ Zwischen A und C: **kein** Docs-only-Commit.
 - Gates: Beweis von G1/G4/G5 — keine Diag-Flut
 - **An der geteilten Welt — an JEDEM Gerät gleich** (Schöpfer 4.12.: „ist es nicht das Wie, anstelle der Anzahl?“):
     - PFLICHT für jeden Kopf an einem Werk (Körper, Tier, Fahrzeug, Bau): dein Werktisch ist das leichte Studio deines Baums als
-      REITER in der Werkstatt der Welt-Seite der Hauptwerkbank (kein Fenster, kein eigener Browser; seine Kachel steht am Rand der
+      REITER in der Werkstatt der Welt-Seite der Hauptwerkbank (kein Fenster, keine zweite SPIEL-Seite — kein Chrome/Puppeteer, der die Welt lädt; seine Kachel steht am Rand der
       Welt, das Blatt unter `artifacts/werkbank/studio-<tür>.jpg`), an DEINER Tür `--tuer 447x`; ohne Welt-Seite `--welt`/`sieh
-      --ohne-welt`. Verboten sind nur die `mcp__Claude_Browser__*`-Werkzeuge und ein eigener Browser. EINMAL die Reihe: `node scripts/werkbank.cjs studio <name> reihe --tuer 447x
+      --ohne-welt`. Verboten sind nur die `mcp__Claude_Browser__*`-Werkzeuge und eine zweite SPIEL-Seite (kein Chrome/Puppeteer, der die Welt lädt). Recherche im Netz (WebSearch/WebFetch) ist frei und verlangt — IPERKA Schritt 4. EINMAL die Reihe: `node scripts/werkbank.cjs studio <name> reihe --tuer 447x
       --nach "<code nach jedem Laden>" --sichten "frontal=x,y,z>x,y,z;profil=…" [--fov f] --neben <referenz> --mass "<code → { name:
       zahl | { wert, band: [lo, hi] } }>"` (`--wort a,b`, `--werk '<json>'` wie die Welt). Dann nur noch: Edit → `… studio <name> sieh`
       → das Bild lesen. Jede Änderung einer gelesenen Datei fährt von selbst EINEN Zug (laden · LAST · --nach · Sichten · --mass) auf
@@ -113,7 +113,7 @@ Zwischen A und C: **kein** Docs-only-Commit.
       (Gestalt, Maß, Gesetz), die Welt prüft das Bild: sie betrittst du erst zum Einfädeln, an EINEM Ort.
     - Du baust in node mit kurzen Rufen im EIGENEN Baum: höchstens zwei eigene node-Prozesse zugleich, kein Hintergrund-Lauf, kein
       Beobachter, keine Warte-Schleife, kein headless-Lauf, keine Mess-Reihe.
-    - Du startest NIE einen eigenen Browser (der Reiter oben ist keiner, er ist Pflicht) und nie `werkbank.cjs start | reload | folge | abdruck | status`, nichts unter `gpu-lauf.sh`. Die
+    - Keine zweite SPIEL-Seite (kein Chrome/Puppeteer, der die Welt lädt): die Schranke `zweiteWeltUrteil` (scripts/lib/welt-boot.cjs) hält jeden Start beim Namen, solange die Welt des Geräts steht; nie `werkbank.cjs reload | folge | status`, nichts unter `gpu-lauf.sh`. Die
       EINE Welt des Geräts hält sein Meister; du gehst nur per Akt ≤ 60 s hinein: `tausch` dessen, was im selben Zug landet,
       höchstens drei Lese-Rufe und eine Handvoll Bilder je Kopf. Das Bild der Welt ist `node scripts/werkbank.cjs blick --port <tür>
       [--gier r --nick r]`: der Frame des Spielers mit Pose, Alter und `_weltOffen()`, ≤ 1280 × 720 — solange die Welt baut,

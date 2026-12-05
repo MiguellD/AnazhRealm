@@ -1738,10 +1738,40 @@ const startTaeter = (e, rezept, ms, frist, eigen) => {
     const tarnung = eigen && /already running for/.test(wort) ? " — „already running“ ist die Tarnung des Vendors: das Profil legte dieser Start an, seine lockfile liegt, der Anschluss des Browsers kam nicht in der Frist" : ""; // prettier-ignore
     return Object.assign(new Error(`welt-boot: der Browser-Start (Rezept ${rezept}) fiel nach ${(ms / 1000).toFixed(1)} s, Frist ${frist / 1000} s${tarnung}: ${wort}`), { cause: e }); // prettier-ignore
 };
+// EIN GERÄT, EINE OFFENE WELT (fluss 22; 5.12.: `werkbank abdruck --gegen` bei einheit 2 und `diag-klang-zensus --selftest` beim
+// OMEN starteten je einen eigenen Browser neben der Meister-Welt — beide Seiten stürzten ab, 0xc0000005; die Regel stand im Brief,
+// das Werkzeug tat das Gegenteil): die Schranke steht an der EINEN Wurzel jedes Starts (`startePuppeteer`, gate:altlasten hält jeden
+// anderen Start fern). Nennt der Klon seine Hauptwerkbank (`git config werkbank.welt`, die Folge schreibt sie) und antwortet ihre
+// Tür, startet kein Skript einen weiteren Browser — es fällt sofort beim Namen mit dem Griff, der stattdessen trägt. Frei: die Tür
+// dieses Ports selbst (`tuer`, ihr Start und ihre Heilung) und jedes Gerät ohne offene Welt (die CI)
+const WELT_FRAGE_MS = 1500;
+function weltPortDesGeraets(cwd = ROOT) {
+    const r = require("child_process").spawnSync("git", ["config", "--get", "werkbank.welt"], { cwd, encoding: "utf8", windowsHide: true }); // prettier-ignore
+    const t = String((r && r.stdout) || "").trim();
+    return /^\d+$/.test(t) ? Number(t) : null;
+}
+const tuerAntwortet = (port, frist = WELT_FRAGE_MS) =>
+    new Promise((ja) => {
+        const q = http.get({ host: "127.0.0.1", port, path: "/akt", timeout: frist }, (a) => (a.resume(), ja(true)));
+        q.on("timeout", () => (q.destroy(), ja(false)));
+        q.on("error", () => ja(false));
+    });
+// (rein) das Urteil: null — der Start darf; sonst der Satz, mit dem er fällt
+function zweiteWeltUrteil({ weltPort, antwortet, tuer, wer }) {
+    if (!weltPort || !antwortet || tuer === weltPort) return null;
+    return `welt-boot: ${wer} startet keinen zweiten Browser — an diesem Gerät steht die offene Welt, die Tür :${weltPort} antwortet (git config werkbank.welt; EIN Gerät, EINE offene Welt, eine zweite stürzte 5.12. zweimal ab). Statt dessen: an der stehenden Welt als Akt \`WERKBANK_AUTOR=<name> node scripts/werkbank.cjs <bild|eval|probe|tausch|studio> --port ${weltPort}\`, die Rechnung ohne Browser (Node, \`--selbsttest\` der reinen Funktion) oder der Lauf in der CI`; // prettier-ignore
+}
+async function zweiteWeltSchranke(tuer) {
+    const weltPort = weltPortDesGeraets();
+    const wer = [path.basename(process.argv[1] || "?"), ...process.argv.slice(2, 4)].join(" ");
+    const satz = zweiteWeltUrteil({ weltPort, antwortet: weltPort ? await tuerAntwortet(weltPort) : false, tuer, wer });
+    if (satz) throw Object.assign(new Error(satz), { schranke: true });
+}
 async function startePuppeteer(rezeptOpt) {
     if (!rezeptOpt || !REZEPTE[rezeptOpt.__rezept])
         throw new Error(`welt-boot: ein Browser ohne Rezept — jeder Start über browserOptionen({ art }) (${Object.keys(REZEPTE).join(" · ")}); ohne Rezept fehlen die Schalter der Plattform (--no-sandbox auf dem Linux-Läufer)`); // prettier-ignore
-    const { __rezept, abgeloest, ...o } = rezeptOpt;
+    const { __rezept, abgeloest, tuer, ...o } = rezeptOpt;
+    await zweiteWeltSchranke(tuer);
     o.headless &&= process.env.LINSE_SICHTBAR !== "1";
     profileFegen();
     // DAS ABBILD AUF JEDER PLATTFORM (w28-seiten-tod, CI 43356443158): die Wache liest den Tod eines Seiten-Prozesses aus seinem
@@ -2197,7 +2227,7 @@ async function eigenePorte(...variablen) {
 // Namen mit dem Stapel, `zuletzt` räumt eigene Kinder-Prozesse, und der Lauf endet mit 2 — nie still grün (Lehre 6)
 const hauptLauf = (rumpf, zuletzt) =>
     rumpf().catch((e) => {
-        console.error(`${path.basename(process.argv[1] || "-e")} ABSTURZ:`, e?.stack || e);
+        console.error(`${path.basename(process.argv[1] || "-e")} ${e?.schranke ? "HÄLT:" : "ABSTURZ:"}`, e?.schranke ? e.message : e?.stack || e); // die Schranke ist eine Zeile, kein Stapel
         if (zuletzt) zuletzt();
         process.exit(2);
     });
@@ -2561,6 +2591,8 @@ module.exports = {
     ortZug,
     starteBrowser,
     startePuppeteer,
+    zweiteWeltUrteil,
+    weltPortDesGeraets,
     browserUebernehmen,
     browserAbgeben,
     tempNeu,
@@ -2641,6 +2673,12 @@ async function gebrochenProbe() {
     return { posts, leer: a.every((x) => x === null), grund: r._weltStand.grund, laut: logs.some((t) => /^DER BAU IST GEBROCHEN: mensch L0: LEIB-HAUT/.test(t)), buch: [...(r._bruchBuch || new Map()).keys()].filter((t) => /^DER BAU IST GEBROCHEN: mensch L0/.test(t)).length };
 }
 async function selbsttest() {
+    // EIN GERÄT, EINE OFFENE WELT (`zweiteWeltUrteil`, rein): die offene Tür hält jeden Start, ihre eigene Heilung nie, ohne Welt startet alles
+    const zw = (x) => zweiteWeltUrteil({ wer: "probe", ...x });
+    if (!zw({ weltPort: 4496, antwortet: true }) || !/--port 4496/.test(zw({ weltPort: 4496, antwortet: true })))
+        throw new Error("zweiteWeltUrteil: die offene Tür hält den Start nicht beim Namen mit dem Griff, der trägt");
+    if (zw({ weltPort: 4496, antwortet: true, tuer: 4496 }) || zw({ weltPort: 4496, antwortet: false }) || zw({ weltPort: null, antwortet: true })) // prettier-ignore
+        throw new Error("zweiteWeltUrteil: die Tür selbst, eine schweigende Tür oder ein Gerät ohne Hauptwerkbank wird gehalten");
     const gb = await gebrochenProbe();
     // DER WURF IM TAKT (wirft.html): die Fehler-Grenze, der Melder und das Log des STAMMS selbst (`methodeAm`, nie ein abgeschriebener
     // Satz — ändert der Stamm sein Wort, fällt der blinde Sammler hier) — sieben Würfe an der Grenze, einer am Hand-Takt vorbei

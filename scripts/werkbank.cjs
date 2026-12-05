@@ -934,6 +934,7 @@ async function starte() {
     else browser = await startePuppeteer({
         __rezept: ECHT ? "echt" : "linse", // der Start nennt sein Rezept (welt-boot startePuppeteer, z396)
         abgeloest: true, // der Browser überlebt seinen Prozess — die Tür kann sich übergeben (welt-boot starteAbgeloest)
+        tuer: PORT, // die Tür der offenen Welt startet (und heilt) ihren Browser selbst; jede andere fällt an der Schranke (welt-boot `zweiteWeltUrteil`)
         headless: !ECHT,
         userDataDir: profil,
         protocolTimeout: 10800000,
