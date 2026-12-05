@@ -2392,7 +2392,8 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         ]),
     }),
     // das Haus-Buch: kein Gedächtnis am Wirt hält es (jeder Leser fragt `__fachwerkCore` im Takt), keine Vorlage im Ofen — neu
-    // entstehen die Körper der Bauten seiner Rezepte (`_kernWerkeNeu`); Ort, Plan und Slots bleiben
+    // entstehen die Körper der Bauten seiner Rezepte (`_kernWerkeNeu`); ob der Plan der Orte neu entsteht, sagt das Urteil über die
+    // Änderung (`GEMERKTE_PLAENE` unten), nie die Zeile
     fachwerk: Object.freeze({
         memo: Object.freeze([]),
         produkte: Object.freeze([
@@ -2572,7 +2573,8 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     }),
     // das Stadt-Buch (stadt-core-1): kein Gedächtnis am Wirt hält es (das Haus-Buch liest es je Ruf, `stadtKern()`; das Siedlungs-Gesetz
     // `SIEDLUNG` reist mit dem Buch der neu geborenen Fäden), keine Vorlage im Ofen — neu entstehen die Leute der wachen Orte: ihre
-    // Listen gehen und kommen im Takt (`_bewohnerFortAlle`, die Köpfe je Haus aus `leuteVon`); Ort, Plan und Häuser bleiben
+    // Listen gehen und kommen im Takt (`_bewohnerFortAlle`, die Köpfe je Haus aus `leuteVon`); den Plan der Orte, den das Haus-Buch aus
+    // ihm liest, urteilt die Änderung (`GEMERKTE_PLAENE`)
     stadt: Object.freeze({
         memo: Object.freeze([]),
         produkte: Object.freeze([
@@ -2583,14 +2585,10 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         ]),
     }),
     // das Flur-Buch (kern-umzug flur): kein Gedächtnis am Wirt hält es (das Haus-Buch liest es je Ruf, `flurKern()`), keine Vorlage im
-    // Ofen — neu entsteht die Flur jedes Orts AM ORT (`_flurNeuPlanen`: der Ort, dessen Erdbau liegt, plant über `_ortNeuPlanen`, der
-    // gemeldete meldet sich neu). Bis flur5 nannte die Zeile `_kernWerkeNeu`, der Kern trägt keine Rezepte: jeder Tausch meldete Bruch
-    flur: Object.freeze({
-        memo: Object.freeze([]),
-        produkte: Object.freeze([
-            Object.freeze({ was: "die Flur jedes Orts (Äcker, Bänke, Erdbau)", leser: "_flurNeuPlanen" }),
-        ]),
-    }),
+    // Ofen — sein Erzeugnis ist die Flur im Plan jedes Orts: sie entsteht AM ORT neu, wenn die Änderung eine Quelle des Plans erreicht
+    // (`GEMERKTE_PLAENE`, fluss 20; bis hier hieß der Leser `_flurNeuPlanen` und plante bei JEDER Änderung jeden Ort neu). Bis flur5
+    // nannte die Zeile `_kernWerkeNeu`, der Kern trägt keine Rezepte: jeder Tausch meldete Bruch
+    flur: Object.freeze({ memo: Object.freeze([]), produkte: Object.freeze([]) }),
     // das Buch wehr (kern-umzug wehr): kein Gedächtnis am Wirt hält es (das Haus-Buch liest es je Ruf, `wehrKern()`), keine Vorlage im
     // Ofen — neu entstehen die Netze der Wehr (Mauer, Turm, Zaun) (`_kernWerkeNeu`)
     wehr: Object.freeze({
@@ -2600,6 +2598,22 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         ]),
     }),
 });
+// DIE GEMERKTEN PLÄNE (fluss 20; Fund des OMEN 5.12.: e4d6effc in fachwerk-core gab jeder Fahrt ihre Wende, der Tausch meldete grün,
+// und an Nami fuhr nichts — `plan.verkehr` des lebenden Orts war VOR der Landung gerechnet und gemerkt, `_ortPlaene`): ein Plan, den
+// die Welt sich merkt, ist eine Funktion seiner Quellen. Je Zeile das Buch (`buch`, Manifest-Id), die Glieder, die den Plan rechnen
+// (`quellen`), und sein Leser am Wirt (`leser(treffer)` → die Zahl der Orte, die neu planen). Das Urteil über die Änderung
+// (`_kernAenderung`) fragt jede Zeile: erreicht die Änderung eine Quelle — im Buch selbst über die Glieder, die sie lesen, aus
+// einem Buch, das es liest (Manifest `liest`), über die Hülle der Quelle —, ruft der Tausch den Leser; fehlt er, sagt er ROT
+// „… ist alt“. Keine Zeile von KERN_TAUSCH behauptet, ein Plan bleibe. Band: webpack HMR — was ein geändertes Modul erzeugte,
+// leitet die Grenze, die es annimmt, neu ab (webpack.js.org/api/hot-module-replacement)
+AnazhRealm.GEMERKTE_PLAENE = Object.freeze([
+    Object.freeze({
+        was: "der Plan v2 jedes Orts (Slots, Wege, Verkehr, Flur, Erdbau — `_ortPlaene`)",
+        buch: "fachwerk",
+        quellen: Object.freeze(["ortPlan", "exportSettlement"]),
+        leser: "_ortePlaeneNeu",
+    }),
+]);
 // DIE ZAHL, DIE DER STAMM BEIM LADEN AUS EINEM KERN LIEST (heiss-tausch-1): `AnazhRealm.X = AnazhRealm._kernKopie(kern, "X", lies)` —
 // sie steht hier mit ihrem Gesetz (`lies(ns)`), der Tausch
 // des Kerns liest sie neu (`kernTausch`) — nie bleibt die Zahl des alten Buchs am Wirt. Bis hier lasen sechs Zeilen des Stamms die

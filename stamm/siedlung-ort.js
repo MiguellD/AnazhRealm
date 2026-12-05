@@ -3236,7 +3236,7 @@ class AnazhRealm_siedlung_ort {
     // stoßen kann (dieselbe Reichweite wie `_gemarkungAnker`); `um` als Urteil je Plan: die Orte, die es nennt (`_flurWeicht`);
     // ohne `um` jeder Ort. Die Orte planen NACHEINANDER — EIN Plan im Faden
     // und EINE Änderung des Erdbaus zur Zeit (je Änderung normt jeder Faden den ganzen Erdbau neu, `_erdbauWirkt`). Leser: der Tausch
-    // des Flur-Buchs (KERN_TAUSCH.flur → `_flurNeuPlanen`) und der neue Ort des Worts (`d:`, `_dorfAkt`). Bis flur5 behielt jeder
+    // eines Buchs, dessen Änderung den Plan erreicht (`GEMERKTE_PLAENE` → `_ortePlaeneNeu`) und der neue Ort des Worts (`d:`, `_dorfAkt`). Bis flur5 behielt jeder
     // Ort die Flur, die er beim Laden plante: nach dem Tausch von flur4 (die Gemarkung) lagen an den vier wachen Orten um das Dorf
     // −1168/−652 145 von 266 Bänken unter der Bank eines Nachbarn (der Erdbau trug die Bank des Späteren), erdbau S3 27,9–51,5 %.
     // → die Zahl der Orte, die neu planen; die Kette läuft im Hintergrund (der Tausch wartet nicht auf sie).
@@ -3249,11 +3249,15 @@ class AnazhRealm_siedlung_ort {
             !um ||
             (typeof um === "function" ? um(v) : !!SG && !!v.ort && v.seed >>> 0 !== um.seed >>> 0 && Math.hypot(v.ort.x - um.x, v.ort.z - um.z) <= 2 * Math.hypot(reich(v), land) + SG.cellM); // prettier-ignore
         const liegen = [...P].filter(([k, v]) => Array.isArray(E[k]) && v && stoesst(v)).map(([k]) => k);
+        this._ortPlanStand = (this._ortPlanStand | 0) + 1; // eine Meldung im Flug, die vorher begann, trägt den alten Plan (`_ortMelden`)
         let melden = 0;
         for (const S of B ? [...B.values()] : [])
             if (S.gemeldet && !S.schlaeft && S.plan && S.plan.ort && stoesst(S.plan))
                 if (!Array.isArray(E[AnazhRealm._ortSchluessel(S.plan, { x: S.ox, z: S.oz })])) {
                     B.delete(S.key);
+                    // sein Plan fällt aus dem Gedächtnis (fluss 20): bis hier fand die neue Meldung ihn dort (`_ortWahl` → `ple.has`)
+                    // und der Ort meldete sich mit dem Plan des alten Buchs
+                    for (const [pk, v] of P) if (v === S.plan) P.delete(pk);
                     melden++;
                 }
         let kette = Promise.resolve();
@@ -3261,9 +3265,28 @@ class AnazhRealm_siedlung_ort {
         void kette.then(() => this.log(`FLUR: ${liegen.length} Orte am Ort neu geplant, ${melden} gemeldete melden sich neu`, "INFO")); // prettier-ignore
         return liegen.length + melden;
     }
-    // der Leser des Flur-Buchs am Tausch (KERN_TAUSCH.flur, `kernTausch`): jeder Ort plant seine Flur am Ort neu
-    _flurNeuPlanen() {
-        return this._flurOrteNeu(null);
+    // DER GEMERKTE PLAN FOLGT SEINEM BUCH (fluss 20; Fund des OMEN 5.12.: e4d6effc in fachwerk-core gab jeder Fahrt ihre Wende, der
+    // Tausch meldete grün, und an Nami fuhr nichts — `plan.verkehr` des lebenden Orts war vor der Landung gerechnet): der Leser der
+    // Tafel `GEMERKTE_PLAENE`, gerufen vom Urteil des Tauschs (`_kernPlaene`), wenn die Änderung eine Quelle des Plans erreicht —
+    // `treffer` die Quellen. `ortPlan` (und was es liest, auch aus Flur, Stadt, Wehr): jeder liegende Ort plant am Ort neu, jeder
+    // gemeldete fällt samt Plan und meldet sich am neuen Buch (`_flurOrteNeu`). `exportSettlement` (der Export, der die Slots
+    // trägt): der liegende Ort holt seinen Export am neuen Buch und plant an seinem Ort (`_ortWaechst`, der Weg des Wachstums; EIN
+    // Zug zur Zeit, `_ortWachsFlug`). Derselbe Plan zieht nie um (`_ortNeuRechnen` `gleich`). → die Zahl der Orte, die neu planen
+    _ortePlaeneNeu(treffer = []) {
+        if (!treffer.includes("exportSettlement")) return this._flurOrteNeu(null);
+        const [wm, P] = [this.state.worldMeta || {}, this._ortPlaene || new Map()];
+        const [E, C] = [wm.erdbau || {}, wm.settlementCells || {}];
+        const liegen = Object.keys(C).filter((k) => C[k] && Array.isArray(E[C[k].ort]) && P.get(C[k].ort));
+        const eigen = new Set(liegen.map((k) => P.get(C[k].ort)));
+        const n = this._flurOrteNeu((v) => !eigen.has(v)); // die gemeldeten (und ein liegender Ort ohne Gedächtnis-Zelle)
+        let kette = (this._ortWachsFlug || Promise.resolve()).catch(() => {});
+        for (const k of liegen)
+            kette = kette
+                .then(() => P.get(C[k].ort) && this._ortWaechst(k, C[k], P.get(C[k].ort), "tausch"))
+                .catch((e) => this._stoffBruch(`der Plan von ${k} am neuen Buch`, e));
+        const zug = kette.finally(() => this._ortWachsFlug === zug && (this._ortWachsFlug = null));
+        this._ortWachsFlug = zug;
+        return n + liegen.length;
     }
     // DIE MUNDART AM ORT (fachwerk `mundartVon`, sprache#4): der Weg des Wassers bis zur Senke seines Tals (gelaende-core `talWeg`
     // auf der Lage der Welt), dort liest das Gesetz der Welt-Saat die Blätter des Stammbaums — der Ort spricht, was sein Tal spricht.
@@ -5186,12 +5209,14 @@ class AnazhRealm_siedlung_ort {
         this.log(
             grund === "trasse"
                 ? `Siedlung „${alt.name || "?"}" (${k}) nimmt die Trasse auf: ${alt.slots.length} Slots.`
-                : grund === "wiederaufbau" && alt.wiederaufbau
-                  ? `ORT: „${alt.name || "?"}" (${k}) baut ein Viertel neu (r ${alt.wiederaufbau.r} m, Jahr ${alt.wiederaufbau.jahr}): ` +
-                    `${alt.wiederaufbau.abriss} Lose fielen, ${alt.wiederaufbau.neubau} neu — Breite ${alt.wiederaufbau.alt.breiteM} → ` +
-                    `${alt.wiederaufbau.neu.breiteM} m, gerade ${alt.wiederaufbau.alt.geradeProzent} → ${alt.wiederaufbau.neu.geradeProzent} %, ` +
-                    `Knoten ${alt.wiederaufbau.alt.knotenJeHa} → ${alt.wiederaufbau.neu.knotenJeHa} je ha, im Band ${alt.wiederaufbau.bandProzent} % (${alt.wiederaufbau.recht}).`
-                  : `Siedlung „${alt.name || "?"}" (${k}) wächst ins Jahr ${c.wachs.jahr}: ${q.plan.slots.length} von ${alt.slots.length} Häusern neu.`,
+                : grund === "tausch"
+                  ? `ORT: „${alt.name || "?"}" (${k}) plant am neuen Buch: ${alt.slots.length} Slots.`
+                  : grund === "wiederaufbau" && alt.wiederaufbau
+                    ? `ORT: „${alt.name || "?"}" (${k}) baut ein Viertel neu (r ${alt.wiederaufbau.r} m, Jahr ${alt.wiederaufbau.jahr}): ` +
+                      `${alt.wiederaufbau.abriss} Lose fielen, ${alt.wiederaufbau.neubau} neu — Breite ${alt.wiederaufbau.alt.breiteM} → ` +
+                      `${alt.wiederaufbau.neu.breiteM} m, gerade ${alt.wiederaufbau.alt.geradeProzent} → ${alt.wiederaufbau.neu.geradeProzent} %, ` +
+                      `Knoten ${alt.wiederaufbau.alt.knotenJeHa} → ${alt.wiederaufbau.neu.knotenJeHa} je ha, im Band ${alt.wiederaufbau.bandProzent} % (${alt.wiederaufbau.recht}).`
+                    : `Siedlung „${alt.name || "?"}" (${k}) wächst ins Jahr ${c.wachs.jahr}: ${q.plan.slots.length} von ${alt.slots.length} Häusern neu.`,
             "INFO"
         );
         return true;
@@ -5915,7 +5940,7 @@ class AnazhRealm_siedlung_ort {
 
     // ═══ DER FELDWEG WEICHT DEM REGISTER (flur16, Karte 2 mensch.nahrung.flur S2) ═══ Der Feldweg zwischen zwei Orten kannte nur, was
     // beim Legen im Register stand; was danach kam — die Flur eines Nachbarn, der neue Plan nach dem Tausch des Flur-Buchs
-    // (`_flurNeuPlanen`) oder nach dem Wachsen, der Grundriss eines Orts, der erwacht —, lag unter ihm: an der Meister-Welt liefen nach
+    // (`_ortePlaeneNeu`) oder nach dem Wachsen, der Grundriss eines Orts, der erwacht —, lag unter ihm: an der Meister-Welt liefen nach
     // dem Tausch zwei Feldwege als X über fünf Streifen nördlich von Daetert (flur15-nachher; an Nami, Verdacht OMEN-D, ein Weg in ein Haus). Jetzt
     // ist das Register die EINE Ordnung: was die Wege-Karte als Plan trägt (Acker und Grundriss), sperrt die Suche
     // (`_wegenetzSperren`); kommt ein Plan ins Register, fällt jeder gelegte Feldweg, der ihn quert (`_wegenetzQuert`), und sucht

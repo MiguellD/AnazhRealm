@@ -2865,6 +2865,7 @@ class AnazhRealm_siedlung_wege {
         // Gassen und die Feldwege zu den Nachbarn (`_stadtFerneTakt`) liegen, wo er stehen wird. Bis hier trug er den Export am
         // Wunsch (2D, ohne Wahl), die Wahl rückt ihn bis 128 m (dorf 7 300: 5,3 um 96 m, 2,−1 um 80 m). Die Kachel einer Stadt (`wo`: ihr Rang außer Blick) steht
         // fest an ihrem Platz im Raster (die Wahl rückt sie nie, `_autoSettlementCellInfo` `fest`): ihr Export IST ihr Ort.
+        const stand = this._ortPlanStand | 0;
         const zug = (
             wo
                 ? this._foundryRequestSettlement(dp, false, wo).then((p) => p && { plan: p, ort, roh: true })
@@ -2872,6 +2873,12 @@ class AnazhRealm_siedlung_wege {
         )
             .then((b) => {
                 if (this.state !== welt || this._bewohnerSiedlungen !== B || B.has(k) || flug.get(k) !== zug) return;
+                // DAS BUCH WECHSELTE IM FLUG (`_ortPlanStand`, `_flurOrteNeu`; fluss 20): der Plan dieser Meldung entstand am alten
+                // Buch — er fällt aus dem Gedächtnis, der Takt der Ferne meldet den Ort am neuen
+                if ((this._ortPlanStand | 0) !== stand) {
+                    if (b && b.plan && !b.roh) this._ortPlaene.delete(AnazhRealm._ortSchluessel(b.plan, b.ort));
+                    return;
+                }
                 // die Trasse blieb nicht an ihrem Ort (`_ortMitTrasse` nennt es laut): der Ort trägt in dieser Welt keinen Plan — eine
                 // Funktion von Saat und Gesetz, sie bleibt so; die Ferne merkt ihn (`ohneOrt`) und meldet ihn nie wieder (bis hier
                 // stieg die Kette still aus, und das Netz bestellte denselben Plan in jedem Takt neu)

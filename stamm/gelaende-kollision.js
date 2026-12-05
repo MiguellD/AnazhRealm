@@ -525,7 +525,7 @@ class AnazhRealm_gelaende_kollision {
     }
     // DIE ABLEITUNG DES STEHENDEN ORTS — DER HAKEN (flur20; Wort des Schöpfers 5.12.: „erkennen der seeds und änderungen zu schärfen,
     // das wir sowieso für das system benötigen“): der Plan eines stehenden Orts entstand am Ort neu (`_ortNeuRechnen`: der Tausch eines
-    // Buchs, das ihn plant — KERN_TAUSCH.flur `_flurNeuPlanen` —, ein Fremd-Slot, sein Wachstum), und was die Welt aus dem Plan baut,
+    // Buchs, das ihn plant — `GEMERKTE_PLAENE` → `_ortePlaeneNeu` —, ein Fremd-Slot, sein Wachstum), und was die Welt aus dem Plan baut,
     // leitet sich hier neu ab: je Zeile der Tafel `ORT_ABLEITUNG` in ihrer Reihe `this[leser](key, plan, wirkt)` — `plan` das Objekt
     // des Plans (es trägt schon den neuen), `wirkt` die Splats des Erdbaus, die gingen und kamen. GEBRAUCH: ein Buch, das etwas aus dem
     // Plan baut (die Mauer, die ferne Hülle, der Torplatz), hängt seinen Leser als Zeile an die Tafel — nie ein zweiter Weg, nie ein

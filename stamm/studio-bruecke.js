@@ -213,7 +213,8 @@ class AnazhRealm_studio_bruecke {
         // DIE ZEILE DES MANIFESTS IST DIE EINE QUELLE DES BUCHS — seine Dateien und je Datei ihr Namensraum (fluss 2, 4.12.: bis hier
         // fragte der Tausch GESETZ_KERNE, den Strom der Gesetz-Pfade; samen, planet und phyto stehen dort nicht, und ihr Tausch am Ort
         // fiel an „kein Kern dieses Namens in GESETZ_KERNE“ — Meister-Folge 19:52, phyto, die Seite lud ganz neu)
-        const zeile = JSON.parse(await hole(adresse("cores.manifest.json"))).find((c) => c && c.id === id);
+        const kerne = JSON.parse(await hole(adresse("cores.manifest.json")));
+        const zeile = kerne.find((c) => c && c.id === id);
         if (!zeile) throw bruch("das Kern-Manifest trägt keine Zeile " + id);
         const urls = zeile.scripts.map(adresse);
         const texte = [];
@@ -224,7 +225,11 @@ class AnazhRealm_studio_bruecke {
             throw bruch("kein Namensraum in " + ohneNs.join(", ") + " (`var __xCore =` oder `root.__xCore =`)");
         // DAS URTEIL ÜBER DIE ÄNDERUNG (`_kernAenderung`, fluss 19): es entscheidet, was fällt — nie die Zeile. (c) nichts geändert,
         // was ein Leser liest: das Buch bleibt, der Text gilt als getragen, nichts fällt
-        const urteil = await this._kernAenderung(zeile.scripts, texte, AnazhRealm._kernKoerperGrenze(T));
+        const urteil = await this._kernAenderung(zeile.scripts, texte, AnazhRealm._kernKoerperGrenze(T), {
+            id,
+            ns: buecher[0].ns,
+            kerne,
+        });
         const merkeTexte = () => {
             const B = this._buchTexte || (this._buchTexte = new Map());
             zeile.scripts.forEach((d, i) => B.set(d, texte[i]));
@@ -321,16 +326,25 @@ class AnazhRealm_studio_bruecke {
         const ofenLeser = urteil.fall !== "bauer" && urteil.ofen.length ? this._leibGussFaden() : null;
         const werkeLeser = urteil.fall === "werke" ? this._kernWerkeNeu(id) : null;
         if (urteil.fall === "bauer") for (const p of T.produkte) await this[p.leser](id);
+        // die gemerkten Pläne, die die Änderung erreicht (`_kernPlaene`): ihr Leser leitet sie am Ort neu ab — die Fäden tragen das
+        // neue Buch schon (`_gesetzFaedenTausch` oben); fehlt er, ist der Plan alt und der Tausch sagt es ROT
+        const planLeser = urteil.plaene.map((p) => {
+            if (typeof this[p.leser] === "function") return `${p.leser} (${this[p.leser](p.treffer)} Orte, ${p.treffer.join(", ")})`; // prettier-ignore
+            this._bruchMelden(`KERN-TAUSCH ${id}: ${p.was} ist alt — kein Leser ${p.leser}`);
+            return `ROT: ${p.was} ist alt`;
+        });
         const halter = [...alt.values()].flatMap((a) => (a ? this._kernAltHalter(a) : []));
         if (halter.length)
             this._bruchMelden("KERN-TAUSCH " + id + ": am Wirt hält das alte Buch — " + halter.join(", "));
-        const leser =
-            urteil.fall === "bauer"
-                ? T.produkte.map((p) => p.leser).join(" · ") || "jeder Leser liest beim Ruf"
+        const leser = [
+            ...(urteil.fall === "bauer"
+                ? [T.produkte.map((p) => p.leser).join(" · ") || "jeder Leser liest beim Ruf"]
                 : [
                       ...(ofenLeser != null ? [`_leibGussFaden (${ofenLeser})`] : []),
                       ...(werkeLeser != null ? [`_kernWerkeNeu (${werkeLeser} Bauten warten)`] : []),
-                  ].join(" · ");
+                  ]),
+            ...planLeser,
+        ].join(" · ");
         this.log(
             `KERN-TAUSCH ${id}: ${urls.length} Datei(en) neu (${[...alt.keys()].join(", ")}), Urteil ${urteilZeile}, ${leser}`,
             "INFO"
@@ -341,6 +355,7 @@ class AnazhRealm_studio_bruecke {
             faeden,
             alt: halter,
             urteil: urteilZeile,
+            ...(planLeser.length ? { plaene: planLeser } : {}),
             ...(plaene.size ? { umzug: [...plaene.values()].map((p) => p.zahl) } : {}),
             ...(ankunft ? { amOrt: `${T.welt} — verlangt von ${urteil.welt.slice(0, 4).join(", ")}` } : {}),
         };
@@ -362,7 +377,7 @@ class AnazhRealm_studio_bruecke {
     // docs/studio-vertrag.md B2, der Faden ruft sie je Auftrag und legt den Körper in den Cache, den `_kernWerkeNeu` räumt): wie der
     // Ofen hält sie das Steigen der Änderung an — eine Änderung, die nur bis zu ihr steigt, baut die Körper der Rezepte neu, KEINE
     // Ankunft (Fall a `werke`; Band: webpack HMR — die `accept`-Grenze nimmt das Update, ihre Importeure sehen es nie)
-    async _kernAenderung(dateien, neu, koerper = new Set()) {
+    async _kernAenderung(dateien, neu, koerper = new Set(), ziel = null) {
         const grenze = new Set([
             "BAKERS_BY_KIND",
             ...AnazhRealm._ofenBaecker()
@@ -370,19 +385,24 @@ class AnazhRealm_studio_bruecke {
                 .filter(Boolean),
             ...koerper,
         ]);
-        const [geaendert, ofen, welt, fragen, werke] = [[], new Set(), [], [], new Set()];
+        const [geaendert, ofen, welt, fragen, werke, betroffen] = [[], new Set(), [], [], new Set(), new Set()];
+        let rumpfNeu = false;
+        const paare = []; // je Datei [alt, neu] — das Urteil über die gemerkten Pläne liest sie an der Ebene ihrer Quelle
         for (let i = 0; i < dateien.length; i++) {
             const d = dateien[i];
             const alt = await this._buchGeladen(d);
             if (alt == null) {
                 welt.push(`${d} (der Text, den die Seite trägt, ist unbekannt)`);
+                rumpfNeu = true;
                 continue;
             }
+            paare.push([alt, neu[i]]);
             const W = AnazhRealm._buchWirkung(alt, neu[i], grenze);
             geaendert.push(...W.geaendert);
+            for (const k of W.betroffen) betroffen.add(k);
             const [ra, rn] = [W.A.rumpf.join("\n"), W.N.rumpf.join("\n")];
             if (ra !== rn && AnazhRealm._codeKern(ra) !== AnazhRealm._codeKern(rn))
-                welt.push(`${d}: der Rumpf (Kopf, Anweisungen, Export)`);
+                (welt.push(`${d}: der Rumpf (Kopf, Anweisungen, Export)`), (rumpfNeu = true));
             const rumpf = W.betroffen.size ? W.liest(rn) : new Set();
             for (const k of W.betroffen) {
                 if (koerper.has(k)) werke.add(k);
@@ -403,7 +423,64 @@ class AnazhRealm_studio_bruecke {
             if (seite.get(d).some((t) => t.includes(k) && liest(t).has(k))) welt.push(`${k} (die Seite liest es)`);
         }
         const fall = welt.length ? "bauer" : werke.size ? "werke" : ofen.size ? "ofen" : "nichts";
-        return { fall, geaendert, ofen: [...ofen], werke: [...werke], welt };
+        const plaene = ziel && fall !== "nichts" ? await this._kernPlaene(ziel, paare, betroffen, rumpfNeu) : [];
+        return { fall, geaendert, ofen: [...ofen], werke: [...werke], welt, plaene };
+    }
+    // DER GEMERKTE PLAN IM URTEIL (fluss 20, `GEMERKTE_PLAENE`): welche gemerkten Pläne die Änderung des Buchs `ziel` ({ id, ns,
+    // kerne: das Manifest }) erreicht — `betroffen` die Glieder, die sie ändert oder die ein geändertes lesen, `rumpfNeu` ihr Rumpf.
+    // Gelesen an der EBENE DER QUELLE (`_buchGlieder` `fest`): fachwerk-core trägt Erklärungen in zwei Einrückungen, die flachste
+    // (2, der Körper des Hauses) machte 17 702 von 19 900 Zeilen zum Rumpf — jede Änderung des Buchs hieß „Rumpf“ und hätte jeden
+    // Ort neu geplant. Im Buch des Plans (`paare`: je Datei [alt, neu]): der Code der HÜLLE der Quelle (sie und jedes Glied, das sie
+    // mittelbar beim Namen liest) ist ein anderer — nie sein Rumpf (eine Anweisung auf oberster Ebene, die ein Gesetz des Plans
+    // umschreibt, sähe das Urteil nicht; keine trägt fachwerk-core heute). Aus einem Buch, das es liest (Manifest `liest`): die Hülle
+    // nennt den Namensraum des Buchs, und sie ruft ein betroffenes Glied als Glied (`flurKern().flurPlan`) oder sein Rumpf (Export)
+    // ist neu. Ein unbekannter Text trifft jede Quelle (nie grün mit altem Plan). → [{ was, leser, treffer: [Quelle] }]
+    async _kernPlaene(ziel, paare, betroffen, rumpfNeu) {
+        const aus = [];
+        const ebeneVon = (t, q) => {
+            const m = new RegExp(
+                "^([ \\t]*)(?:(?:async\\s+)?function\\*?\\s+|(?:const|let|var)\\s+)" + q + "\\b",
+                "m"
+            ).exec(t || "");
+            return m ? m[1].length : null;
+        };
+        // die Hülle der Quelle `q` im Text `t`: sie und jedes Glied ihrer Ebene, das sie mittelbar beim Namen liest — ihr Code
+        const liest = AnazhRealm._buchWirkung("", "").liest;
+        const zerlegt = new Map(); // je Text und Ebene EINE Zerlegung (ortPlan und exportSettlement stehen auf derselben)
+        const huelle = (t, q) => {
+            const e = ebeneVon(t, q);
+            const zk = zerlegt.get(t) || zerlegt.set(t, new Map()).get(t);
+            const G = zk.get(e) || zk.set(e, AnazhRealm._buchGlieder(t, e).g).get(e);
+            const [h, offen] = [new Set(G.has(q) ? [q] : []), G.has(q) ? [q] : []];
+            while (offen.length)
+                for (const n of liest(G.get(offen.pop()))) if (G.has(n) && !h.has(n)) (h.add(n), offen.push(n));
+            return [...h].map((n) => G.get(n)).join("\n");
+        };
+        for (const Z of AnazhRealm.GEMERKTE_PLAENE || []) {
+            const zeile = (ziel.kerne || []).find((c) => c && c.id === Z.buch);
+            const treffer = new Set();
+            if (Z.buch === ziel.id)
+                for (const [alt, neu] of paare)
+                    for (const q of Z.quellen)
+                        if (AnazhRealm._codeKern(huelle(alt, q)) !== AnazhRealm._codeKern(huelle(neu, q)))
+                            treffer.add(q);
+            if (Z.buch !== ziel.id && zeile && (zeile.liest || []).includes(ziel.id)) {
+                const texte = [];
+                for (const d of zeile.scripts) texte.push(await this._buchGeladen(d));
+                for (const q of Z.quellen) {
+                    if (texte.includes(null) || texte.includes(undefined)) {
+                        treffer.add(q);
+                        continue;
+                    }
+                    const t = texte.map((x) => huelle(x, q)).join("\n");
+                    if (!ziel.ns || !t.includes(ziel.ns)) continue;
+                    const ruft = new Set((t.match(/\.[A-Za-z_$][\w$]*/g) || []).map((s) => s.slice(1)));
+                    if (rumpfNeu || [...betroffen].some((k) => ruft.has(k))) treffer.add(q);
+                }
+            }
+            if (treffer.size) aus.push({ was: Z.was, leser: Z.leser, treffer: [...treffer] });
+        }
+        return aus;
     }
     // die Grenze der Körper einer Zeile (`KERN_TAUSCH[id].produkte[].grenze`, nur am Leser `_kernWerkeNeu`): die Glieder, deren Erzeugnis er
     // ganz neu baut
@@ -422,12 +499,14 @@ class AnazhRealm_studio_bruecke {
                 : (
                       await fetch(new URL(p + "?v=" + AnazhRealm.VERSION, location.href).href, { cache: "no-cache" })
                   ).text();
-        const zeile = JSON.parse(await hole("cores.manifest.json")).find((c) => c && c.id === id);
+        const kerne = JSON.parse(await hole("cores.manifest.json"));
+        const zeile = kerne.find((c) => c && c.id === id);
         if (!T || !zeile)
-            return { fall: "bauer", ankunft: false, geaendert: [], ofen: [], welt: [`${id}: keine Zeile`] };
+            return { fall: "bauer", ankunft: false, geaendert: [], ofen: [], welt: [`${id}: keine Zeile`], plaene: [] };
         const neu = [];
         for (const d of zeile.scripts) neu.push(await hole(d));
-        const u = await this._kernAenderung(zeile.scripts, neu, AnazhRealm._kernKoerperGrenze(T));
+        const ns = zeile.scripts.length === 1 ? zeile.ns : AnazhRealm._kernBuchArt(neu[0], null).ns;
+        const u = await this._kernAenderung(zeile.scripts, neu, AnazhRealm._kernKoerperGrenze(T), { id, ns, kerne });
         return { ...u, ankunft: u.fall === "bauer" && T.produkte.some((p) => p.leser === "_kernWeltAmOrt") };
     }
     // DIE ART EINES BUCHS (`kernTausch`): sein Namensraum — die Zeile des Manifests, sonst der Text (`var __xCore =` · `root.__xCore =`)
@@ -1491,9 +1570,10 @@ class AnazhRealm_studio_bruecke {
     }
     // DIE GLIEDER EINES BUCHS (rein; `_buchWirkung` — die EINE Zerlegung für die Bücher der Wurzel und die Kerne): die Erklärungen
     // seiner obersten Ebene — der flachsten Einrückung, die mehr als eine trägt (`function x`, `const|let|var|class x`: die Wurzel
-    // eines klassischen Buchs wie foundry-core, der Rumpf einer IIFE) —, je bis zur nächsten Code-Zeile auf dieser Ebene, die keine
+    // eines klassischen Buchs wie foundry-core, der Rumpf einer IIFE; `fest`: die Ebene, die der Rufer nennt — die Ebene eines
+    // gesuchten Glieds, `_kernPlaene`) —, je bis zur nächsten Code-Zeile auf dieser Ebene, die keine
     // schließende Klammer ist; was dazwischen steht (Kopf, Anweisungen, der Export), ist der Rumpf. Eine Kommentar-Zeile endet nichts
-    static _buchGlieder(text) {
+    static _buchGlieder(text, fest = null) {
         const zeilen = String(text).split("\n");
         const erkl =
             /^(\s*)(?:async\s+)?(?:function\*?\s+([A-Za-z_$][\w$]*)|(?:const|let|var|class)\s+([A-Za-z_$][\w$]*))/;
@@ -1502,7 +1582,7 @@ class AnazhRealm_studio_bruecke {
             const d = erkl.exec(z);
             if (d) je.set(d[1].length, (je.get(d[1].length) | 0) + 1);
         }
-        const ebene = [...je.keys()].sort((a, b) => a - b).find((e) => je.get(e) > 1) ?? 0;
+        const ebene = fest ?? [...je.keys()].sort((a, b) => a - b).find((e) => je.get(e) > 1) ?? 0;
         const [g, rumpf] = [new Map(), []];
         let name = null;
         for (const z of zeilen) {
@@ -1523,8 +1603,8 @@ class AnazhRealm_studio_bruecke {
     // HMR (webpack.js.org/api/hot-module-replacement) — ein Update steigt vom geänderten Modul durch seine Importeure, bis eine Grenze
     // es annimmt (`accept`); erreicht es die Wurzel ohne Grenze, lädt die Seite ganz (hier: die Welt kommt am Ort an).
     // → { A, N (die Glieder), geaendert, betroffen, leser (je Name die Glieder, die ihn lesen), liest (Text → seine Bezeichner) }
-    static _buchWirkung(alt, neu, grenze = new Set()) {
-        const [A, N] = [AnazhRealm._buchGlieder(alt), AnazhRealm._buchGlieder(neu)];
+    static _buchWirkung(alt, neu, grenze = new Set(), ebene = null) {
+        const [A, N] = [AnazhRealm._buchGlieder(alt, ebene), AnazhRealm._buchGlieder(neu, ebene)];
         // erst der Text, dann der Code: ein gleicher Text ist gleicher Code (`_codeKern` nur am anderen — die Probe fragt VOR jedem Griff)
         const kern = (t) => AnazhRealm._codeKern(t || "");
         const geaendert = [...new Set([...N.g.keys(), ...A.g.keys()])].filter(
