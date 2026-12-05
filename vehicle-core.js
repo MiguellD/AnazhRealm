@@ -2692,6 +2692,7 @@
         // (der Siebdruck am Rand der Scheibe), in der Mitte Windschutz, Dach und Heckscheibe. Die Seite tragen Felder auf derselben
         // Fläche: das Türglas (im Gelenk der Tür), die B-Säule schwarz im Glas, das Eckfenster, die C/D-Säule als Lack (`cSaeule` m
         // vor der Heckscheibe am Gürtel, `cBogen` m weiter vorn oben); um die Fenster ein Rahmen (`dlo: "chrom"` blank, sonst schwarz)
+        let dachTuer = null;
         if (!offen) {
             const eR = 2.6,
                 wA = zahlOder(P.saeuleA, 0.085),
@@ -2719,9 +2720,22 @@
             zone(roofR - eH, backX, teil(Math.max(4, Math.round((roofR - backX) * 6)), 3), 2);
             st.push(backX);
             zo.push(2);
+            // DIE TÜR IM DACH (`tuerDach`, m Bogenlänge über der Linie der Fenster; 0): die Tür schneidet in das Dach (der GT40,
+            // „gull-cut“) — über dem Dach (von der B-Säule bzw. der Hinterkante des Dachs bis an seine Vorderkante) trägt sie
+            // das Stück des Bogens bis `tuerDach` mit (im Gelenk, `dachTuer`); dort fehlt es dem festen Glashaus, und die Fuge
+            // läuft vorn und hinten über den Bogen und längs über die Kanzel. Die B-Säule wird eine Station.
+            const tD = zahlOder(P.tuerDach, 0),
+                xDa = Math.max(dBx + 0.004, roofR),
+                xDb = roofF,
+                schnitt = tD > 0 && !vier && !kasten && xDb <= cowlX - 0.07 && xDb - xDa > 0.1;
+            if (schnitt && st.every((x) => Math.abs(x - xDa) > 0.01)) {
+                const i = st.findIndex((x) => x < xDa);
+                st.splice(i, 0, xDa);
+                zo.splice(i, 0, 1);
+            }
             // der Bogen an der Station x: von der Linie der Fenster (Seite) zur Mitte oben; geteilt nach seiner Länge — Säule/Holm,
             // das schwarze Band, die Mitte
-            const bogenPunkte = (x) => {
+            const bogen = (x) => {
                 const ys = yS(x),
                     yt = Math.max(GR.oben(x), ys + 0.006),
                     zs = GR.z(x, ys);
@@ -2745,13 +2759,23 @@
                             return ((Math.PI / 2) * (k - 1 + (l - tab[k - 1]) / Math.max(1e-9, tab[k] - tab[k - 1]))) / N;
                     return Math.PI / 2;
                 };
+                return { pt, thAn, L };
+            };
+            const bogenPunkte = (x) => {
+                const { pt, thAn, L } = bogen(x);
                 const tS = thAn(Math.min(wA, L * 0.4)),
                     tF = thAn(Math.min(wA + wF, L * 0.5)),
                     aus = [];
                 for (let k = 0; k <= nK; k++) aus.push(pt((tS * k) / nK));
-                for (let k = 0; k <= nT; k++) aus.push(pt(tF + ((Math.PI / 2 - tF) * k) / nT));
+                if (schnitt) {
+                    // die Mitte geteilt am Schnitt (sein Punkt steht in jeder Reihe an derselben Stelle `jD`)
+                    const tC = thAn(Math.min(Math.max(tD, wA + wF + 0.02), 0.45 * L));
+                    for (let k = 0; k <= 2; k++) aus.push(pt(tF + ((tC - tF) * k) / 2));
+                    for (let k = 1; k < nT; k++) aus.push(pt(tC + ((Math.PI / 2 - tC) * k) / (nT - 1)));
+                } else for (let k = 0; k <= nT; k++) aus.push(pt(tF + ((Math.PI / 2 - tF) * k) / nT));
                 return aus;
             };
+            const jD = nK + 3;
             const reihen = st.map(bogenPunkte),
                 nc = reihen[0].length;
             for (const sd of [-1, 1]) {
@@ -2767,6 +2791,7 @@
                             tri = sd > 0 ? [a, b, c, b, d, c] : [a, c, b, b, c, d],
                             zn = zo[i],
                             blech = j < nK || zn === 1 || (kasten && zn === 2);
+                        if (schnitt && j < jD && st[i] <= xDb + 1e-6 && st[i + 1] >= xDa - 1e-6) continue; // das Stück trägt die Tür
                         E[blech ? "k" : j === nK ? "f" : "t"].push(...tri);
                         // DER HIMMEL: unter dem Dach dieselbe Fläche gewendet, dunkel — durch die Scheibe stand sonst der Himmel
                         if (zn === 1) E.h.push(tri[0], tri[2], tri[1], tri[3], tri[5], tri[4]);
@@ -2778,6 +2803,58 @@
                     [M.liner, E.h, true],
                 ]))
                     g.add(m);
+            }
+            if (schnitt) {
+                const tDc = Math.max(tD, wA + wF + 0.02);
+                const an = (x, l, ab) => {
+                    const B = bogen(x),
+                        lk = Math.min(l, 0.45 * B.L),
+                        p = B.pt(B.thAn(lk)),
+                        q = B.pt(B.thAn(Math.min(lk + 0.005, 0.5 * B.L))),
+                        tz = q[0] - p[0],
+                        ty = q[1] - p[1],
+                        tl = Math.hypot(tz, ty) || 1;
+                    return [x, p[1] - (tz / tl) * ab, p[0] + (ty / tl) * ab];
+                };
+                const nX = teil(8, 3),
+                    nL = teil(4, 2),
+                    zu = (sd) => () => new THREE.Vector3(0, 1, sd);
+                dachTuer = (pv, sd, mat) => {
+                    const o = pv.position,
+                        rows = [];
+                    for (let j = 0; j <= nL; j++) {
+                        const r = [];
+                        for (let i = 0; i <= nX; i++) {
+                            const p = an(xDa + ((xDb - xDa) * i) / nX, (tDc * j) / nL, 0.003);
+                            r.push([p[0] - o.x, p[1] - o.y, sd * p[2] - o.z]);
+                        }
+                        rows.push(r);
+                    }
+                    pv.add(fest(bahnen(rows, mat, zu(sd))));
+                };
+                // die Fuge (bleibt am Wagen): hinten über den Bogen hinauf, längs über das Dach, vorn wieder hinab
+                const weg = [];
+                for (let j = 0; j <= nL; j++) weg.push([xDa, (tDc * j) / nL]);
+                for (let i = 1; i < nX; i++) weg.push([xDa + ((xDb - xDa) * i) / nX, tDc]);
+                for (let j = nL; j >= 0; j--) weg.push([xDb, (tDc * j) / nL]);
+                for (const sd of [-1, 1]) {
+                    const A = [],
+                        Bb = [];
+                    for (let k = 0; k < weg.length; k++) {
+                        const [x2, l2] = weg[Math.min(weg.length - 1, k + 1)],
+                            [x1, l1] = weg[Math.max(0, k - 1)],
+                            tl = Math.hypot(x2 - x1, l2 - l1) || 1,
+                            ax = -(l2 - l1) / tl,
+                            al = (x2 - x1) / tl,
+                            pk = (x, l) => {
+                                const p = an(x, Math.max(0, l), 0.0015);
+                                return [p[0], p[1], sd * p[2]];
+                            };
+                        A.push(pk(weg[k][0] + ax * 0.005, weg[k][1] + al * 0.005));
+                        Bb.push(pk(weg[k][0] - ax * 0.005, weg[k][1] - al * 0.005));
+                    }
+                    g.add(fest(streifen(A, Bb, M.trim, zu(sd))));
+                }
             }
             // die Seite: vorn das schwarze Spiegeldreieck bzw. das Eckfenster mit seiner Führung, die B-Säule, das Eckfenster hinten,
             // die C/D-Säule als Lack — das Türglas trägt die Tür (`makeDoor`)
@@ -2849,8 +2926,16 @@
                 g.add(fest(B(backX, (yBelt + O.footR) / 2, 0, 0.024, (O.footR - yBelt) / 2, GR.z(backX, yBelt), bodyMat)));
         }
         // ── UNTERBODEN-BODENBLECH: schliesst die Kabinen-Unterseite (Package nicht mehr von schräg unten sichtbar). z=±bw → taperBody tuckt es auf die eingezogene Karosseriebreite. ──
-        for (const [a, b] of clipSegs(Math.min(backX, cowlX), Math.max(backX, cowlX), gaps))
-            g.add(B((a + b) / 2, ySill - 0.004, 0, (b - a) / 2, t, bw, M.trim));
+        // (mit `blechBreite` nie breiter als der Fuß der Fläche: die Verjüngung (`taperBody`) kennt den Grundriss des Blechs nicht —
+        // an der schmalen Tür des GT40 stand es 0,2 m neben dem Wagen; ohne das Feld verjüngt sie es wie bisher)
+        for (const [a, b] of clipSegs(Math.min(backX, cowlX), Math.max(backX, cowlX), gaps)) {
+            let zB = bw;
+            for (let k = 0; P.blechBreite > 0 && k <= 8; k++) {
+                const x = a + ((b - a) * k) / 8;
+                zB = Math.min(zB, BR.Wsh(x) * (1 - BR.tuck(x)) - 0.01);
+            }
+            g.add(B((a + b) / 2, ySill - 0.004, 0, (b - a) / 2, t, Math.max(0.2, zB), M.trim));
+        }
         // ── G2 · TÜREN — das Türglas ein Feld der Seite des Glashauses zwischen xa(v) und xb(v), im Gelenk der Tür ──
         const ySillTop = ySill + 0.1,
             pvY = (ySillTop + yBelt) / 2;
@@ -2862,6 +2947,7 @@
                 // das Türblatt ist ein Stück der Fläche (`tuerBlatt`): im Ton-Modell sein eigener Ton (die Tür liest sich als
                 // Bauteil), im Lack der Lack
                 tuerBlatt(pv, sd, xHinge, xLatch, mirror, bodyMat === M.clay ? M.door : bodyMat);
+                if (dachTuer && mirror) dachTuer(pv, sd, bodyMat === M.clay ? M.door : bodyMat); // die Vordertür trägt das Dach
                 g.add(pv);
                 doors.push({ pv, sd });
             }
@@ -5485,7 +5571,7 @@
         };
         const mass = raum(P),
             motor = Pm ? raum(Pm) / mass : 1,
-            kg = mass * FAHR.masseDichte,
+            kg = P.masseKg > 0 ? P.masseKg : mass * FAHR.masseDichte, // `masseKg`: die Masse aus der Quelle (die Knoten der GT-Linie)
             cw = Z.cw != null ? Z.cw : P.cw,
             reibung = (Z.reibung != null ? Z.reibung : A.reibung) * FAHR.G,
             dragK = (0.5 * A.rho * cw * P.spur * P.dach) / kg;
@@ -5568,13 +5654,15 @@
     // Töpfe: Größenordnung der Klasse — kein Hersteller nennt sie).
     // prettier-ignore
     const MOTOR_BAU = {
-        // 992 Carrera (Porsche 9A2 evo, Boxer-Sechs 3,0 l biturbo): Bohrung 91,0 × Hub 76,4 mm (ANGABE, Porsche: gleich 991.2 — Wikipedia
-        // „Porsche flat-six engine"), Nenn 6 500, Begrenzer 7 500 (ANGABE Porsche), Zündfolge 1-6-2-4-3-5 (ANGABE, Porsche-Boxer-Sechs,
-        // Werkstatt-Handbuch 997), Bank 1–3 / 4–6. Je Bank ein Turbo (kurze, gleich lange Krümmer, GEWÄHLT 0,34 m: die Stöße kommen gleichmäßig am Turbo an), beide Stränge in EINEN
-        // Endschalldämpfer quer am Heck (anlage einzel), PDK mit acht Gängen (ANGABE, Porsche 992)
-        gt: { name: "boxer6", bauart: "boxer", bankwinkel: 180, kurbel: "boxer", zylinder: 6, zuendfolge: [1, 6, 2, 4, 3, 5], bank: [0, 0, 0, 1, 1, 1],
-              bohrungMm: 91, hubMm: 76.4, leerlaufUpm: 850, nennUpm: 6500, begrenzerUpm: 7500, gaenge: 8, aufladung: "turbo",
-              kruemmerM: [0.34, 0.34, 0.34, 0.34, 0.34, 0.34], sammlerM: 0.5, rohrM: 1.2, rohrDmm: 60, topfL: 22, anlage: "einzel", muendungAbstandM: 1.0, ansaugM: 0.3 },
+        // DER GT VON HEUTE (die GT-Linie, Koordinator 5.12.): Chevrolet LT2 der Corvette C8 Stingray — 6,2-l-V8 ohne Aufladung,
+        // Stößelstangen wie der 427, 90°-V mit Kreuzebenen-Kurbel, Bohrung 103,25 × Hub 92,0 mm, 369 kW bei 6 450/min (ANGABE,
+        // Wikipedia „Chevrolet Corvette (C8)“; Bohrung/Hub Ward's „C8 Corvette's Small But Mighty LT2“), Begrenzer 6 600, Zündfolge
+        // 1-8-7-2-6-5-4-3 (ANGABE, Chevrolet-Datenblatt 2020 bei corvettestory), die Bänke nach GM: ungerade links, gerade rechts;
+        // acht Gänge (Tremec-Doppelkupplung, ANGABE). Die Krümmer kurz und gleich (GEWÄHLT 0,45 m), je Bank ein Strang (doppel) in
+        // Sport-Töpfe mit Klappe. Vorher stand hier der Boxer-Sechs des Porsche 992 (das Rezept trug den 992).
+        gt: { name: "v8lt2", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 8, 7, 2, 6, 5, 4, 3], bank: [0, 1, 0, 1, 0, 1, 0, 1],
+              bohrungMm: 103.25, hubMm: 92, leerlaufUpm: 700, nennUpm: 6450, begrenzerUpm: 6600, gaenge: 8,
+              kruemmerM: [0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45], sammlerM: 0.4, rohrM: 1.3, rohrDmm: 70, topfL: 14, anlage: "doppel", muendungAbstandM: 0.9, ansaugM: 0.3 },
         // Mittelmotor-V8 mit flacher Kurbel: Ferrari F136 F (458 Italia) 4 497 cm³, Bohrung 94 × Hub 81 mm, Nenn 9 000 (ANGABE,
         // Wikipedia „Ferrari F136 engine"; Begrenzer 9 000, ANGABE Ferrari 458 Italia), sieben Gänge (Doppelkupplung, ANGABE), flache Kurbel 180°, 90°-V; Zündfolge
         // 1-5-3-7-4-8-2-6 mit Bank 1–4 / 5–8 (GEWÄHLT aus der Kurbel: die flache Kurbel zündet die Bänke im Wechsel). Gleich lange
@@ -5662,10 +5750,21 @@
             wandY: P.topo === "karren" ? karrenMass(hardpoints(P), P).yB : null,
         };
     }
+    // DIE FAHRWERTE DER ZEIT (die GT-Linie, Koordinator 5.12.: „der GT40 fährt mit seinem eigenen Fahr-Satz aus veröffentlichten
+    // Daten“): trägt die Stufe des Wagens — ein Knoten der Zeit oder, für das Rezept, heute — eigene Fahrwerte aus der Quelle
+    // (`fahr`: masseKg, leistung kW/t, cw, lastHinten, grip, antriebAchse), gelten sie statt der Maße der Gattung; sie springen
+    // mit der Stufe (wie der Motor, `motorBau`). Jede andere Stufe und jedes Rezept ohne `fahr` bleibt byte-gleich.
+    function fahrDerZeit(P, pre) {
+        const E = epocheStufe(P);
+        if (E && E.fahr) return E.fahr;
+        return (!E || E.id === "heute") && pre && pre.fahr ? pre.fahr : null;
+    }
     function exportDrive(Pin, rezeptId) {
-        const P = epocheForm(Object.assign({}, DEFAULT_P, BASE_P, Pin || {})); // dieselbe Zeit-Achse wie der Bau
         const pre = rezeptId != null ? PRESETS[rezeptId] : null;
         if (rezeptId != null && !pre) throw new Error("exportDrive: unbekanntes Rezept " + rezeptId);
+        const P0 = epocheForm(Object.assign({}, DEFAULT_P, BASE_P, Pin || {})), // dieselbe Zeit-Achse wie der Bau
+            F = fahrDerZeit(P0, pre),
+            P = F ? Object.assign({}, P0, F) : P0;
         const Pm = pre ? epocheForm(Object.assign({}, DEFAULT_P, BASE_P, pre.s, pre.fx, Pin && Pin.epoche != null ? { epoche: Pin.epoche } : null)) : null;
         const ph = carPhys(P, Pm);
         // DONOR-ABSCHIED (18.07., rein additiv): die Stations-Wahrheit des Baus
@@ -5717,6 +5816,8 @@
             // Kern-Masse reist als Mess-Flaeche mit, wird aber nicht gefahren.
             mass: ph.mass,
             vmax: ph.vmax,
+            // die Masse aus der Quelle (`masseKg`, die Knoten der GT-Linie): fahrGesetz liest sie als die EINE Masse
+            ...(P.masseKg > 0 ? { masseKg: P.masseKg } : null),
             // same.physik.flug#3 (rein additiv, nur das Boot): der Rumpf im Wasser und sein Segel (`bootFahrt`) — vmax oben ist
             // das Gleiten des Boots auf Land, die Fahrt im Wasser trägt das Wasser
             ...(P.topo === "boot" ? { rumpf: bootFahrt(P) } : null),
@@ -5765,8 +5866,11 @@
             // der Aufbau taucht beim Bremsen, legt sich in die Kurve, federt
             // mit dem Rezept-k/c aus, exakt wie auf der Probestrecke.
             zweispur: {
-                b: P.radstand * 0.5,
-                c: P.radstand * 0.5,
+                // die Last je Achse (`lastHinten`, Anteil hinten; ohne Feld die Mitte): der Mittelmotor trägt hinten mehr
+                b: P.radstand * (P.lastHinten > 0 ? P.lastHinten : 0.5),
+                c: P.radstand * (P.lastHinten > 0 ? 1 - P.lastHinten : 0.5),
+                // der Antrieb nur über die Hinterachse (`antriebAchse: "hinten"`): sein Teil des Reibkreises ist ihre Last
+                ...(P.antriebAchse === "hinten" ? { antriebHinten: true } : null),
                 Izz: (ph.mass * (P.radstand * P.radstand + P.spur * P.spur)) / 12 * FAHR.izzK,
                 mass: ph.mass,
                 grip: P.grip,
@@ -5934,6 +6038,7 @@
             wasser: fahrWasser(a, masse),
             luft: fahrLuft(a, masse), // wetter.K5 (rein additiv): die Flanke im Wind, dieselbe Masse
             reifen: fahrReifen(zs), // K1 (rein additiv): die Kurve mit Spitze je Achse
+            ...(zs.antriebHinten ? { antriebHinten: true } : null), // das Gas greift nur hinten (die GT-Linie)
             // fahrzeug-medium (rein additiv): das Rad im Boden — die Geometrie aus den Aufstandspunkten, die Last je Rad aus
             // derselben Masse (vier Räder, zwei Läufer); `radImBoden` liest sie
             rad: a.rad ? Object.assign({ W: radLast(masse, a.rad.kufe) }, a.rad) : null,
@@ -6414,8 +6519,9 @@
             //    GT nicht ueber 35 km/h). Jetzt zieht er ueber die Raeder: die Spitze bleibt auf jedem Boden dieselbe, der
             //    Bremsweg ist v² / 2 (μ·g + Rollwiderstand). Gas, Ausrollen und Lenken auf μ 1 byte-gleich. ──
             // Das Band 100 → 0 trocken: ADAC 2016, über 500 Bremstests, Mittel 36,4 m, Spanne 31,3–47,8 m (Karte 30–50 m).
-            let aDrive = 0;
-            if (thr > 0) aDrive += Math.min(G.aEngine, G.aLeist / Math.max(0.1, Math.abs(vL))) * thr;
+            let aDrive = 0,
+                aGas = 0;
+            if (thr > 0) aDrive += aGas = Math.min(G.aEngine, G.aLeist / Math.max(0.1, Math.abs(vL))) * thr;
             // DER TRITT IST ANALOG wie das Gas (w16-fahrt-weg): die Bremse verzögert brakeDecel · brk, der Rückwärtsgang zieht
             // aEngine · rueckAntrieb · brk. Bis hier las der Schritt nur brk > 0: jeder Druck bremste voll — der Abzug des Pads
             // (`lt`) war ein Schalter, und der Fahrer der Linie (`fahrerLinie`: im Rest des Reibkreises) wie der Fahrer der Welt
@@ -6456,8 +6562,10 @@
             const WS = Wf + Wr;
             const aF = WS > 0 ? Wf / WS : 0.5;
             const FsF = sperrF ? sperre * aF : 0;
-            const FxF = Fr * aF + FsF,
-                FxR = Fr - Fr * aF + sperre - FsF;
+            // der Antrieb nur hinten (`antriebHinten`, die GT-Linie): das Gas greift an der Hinterachse, der Rest nach der Last
+            const FgH = G.antriebHinten ? aGas * m : 0,
+                FxF = (Fr - FgH) * aF + FsF,
+                FxR = Fr - (Fr - FgH) * aF + sperre - FsF;
             // die Kraft der Vorderachse im Koerperframe: ihr Laengsanteil, die Seitenkraft gedreht um den Einschlag — sie, nie ihr
             // Wunsch im Rad, traegt das Budget. Unter Schritttempo ist die Seitenkraft kinematisch (die Blende lowF, unten: der
             // gedaempfte Schlupf meldet am Stand den vollen Einschlag) und zehrt nicht am Budget — sonst nahm sie dem Antrieb
@@ -7022,66 +7130,73 @@
         gt: {
             kind: "vehicle",
             lab: "GT",
+            // DER GT VON HEUTE AUS DER LINIE (Koordinator 5.12., „2025 trägt noch die alte Preset-Gestalt“): nach dem GT40 (1966)
+            // und dem Ford GT (2005) der Mittelmotor-GT der Gegenwart mit flachem Dach — Vorbild Chevrolet Corvette C8 Stingray
+            // (ab 2020): L 4 630, B 1 933, H 1 234, Radstand 2 723 mm, Reifen 245/35 R19 · 305/30 R20, 1 654 kg, LT2 6,2-l-V8 mit
+            // 369 kW, acht Gänge, 0–60 mph 2,9 s (Wikipedia „Chevrolet Corvette (C8)“), Spitze 312 km/h (ultimatespecs). Der Ford
+            // GT der zweiten Reihe (H 1 110 mm) läse im Band der Gattung als Supersportwagen (`GATTUNG_BAND`: GT 1,18–1,34 m) — die
+            // C8 bleibt ein GT. Was die Quelle nicht nennt, ist GEWÄHLT. Vorher stand hier der Porsche 992 (Heckmotor, 1,30 m).
             s: {
-                radstand: 2.45, // ANGABE des Herstellers (992: Radstand 2,450 m, Länge 4,519 m; vorher 2,90 — der Keil der Nase hatte 0,26 m Platz vor dem Radlauf)
-                spur: 1.557, // ANGABE (992, Koordinator 5.12.: 1,557 m; vorher 1,62 — der Reifen stand außen vor der Hüfte, die Hüfte deckt ihn jetzt)
-                ueberhangV: 0.99, // GEWÄHLT: die Überhänge zusammen 2,07 m (ANGABE Länge − Radstand), vorn kürzer als hinten (Heckmotor)
-                ueberhangH: 1.08,
-                radR: 0.34,
-                felge: 0.75, // ANGABE (992 GT3: 255/35 R20 vorn, 315/30 R21 hinten — das Horn 0,51 m auf 0,69 m Rad; vorher 0,45 m)
-                fahrhoehe: 0.13,
-                guertel: 0.89, // GELESEN (992 Seitenansicht): die Unterkante der Seitenscheibe 0,90 m über der Straße (vorher 0,79)
-                dach: 1.29, // ANGABE des Herstellers (992: 1,298–1,302 m; vorher 1,20)
-                kabineMitte: -0.285,
-                kabineLaenge: 0.93, // GELESEN (992 Seitenansicht, 545 px/m am Radstand, ± 0,04 m: die Dachvorderkante 1,05 m hinter der Vorderachse, der Dach-Scheitel endet 0,75 m hinter der Wagenmitte; vorher 1,2)
-                bSaeule: -0.53, // GELESEN (Hinterkante des Türglases 1,75 m hinter der Vorderachse; vorher an der Mitte des Dachs −0,28)
-                tumblehome: 0.13,
-                taille: 0.1,
+                radstand: 2.723, // ANGABE (C8: 2 723 mm)
+                spur: 1.64, // GEWÄHLT (die Quelle nennt keine Spur; die Räder unter der Hüfte von 1,93 m)
+                ueberhangV: 0.97, // GEWÄHLT: die Überhänge zusammen 1,907 m (ANGABE Länge − Radstand), vorn die lange Nase
+                ueberhangH: 0.94,
+                radR: 0.34, // ANGABE (305/30 R20 hinten: 0,346 m; 245/35 R19 vorn 0,327 m)
+                felge: 0.75, // ANGABE (20 Zoll: das Horn 0,254 m auf 0,34 m)
+                fahrhoehe: 0.1, // GEWÄHLT (Sportwagen 10–14 cm)
+                guertel: 0.86, // GEWÄHLT: der Gürtel unter dem flachen Dach
+                dach: 1.234, // ANGABE (C8: 1 234 mm)
+                kabineMitte: -0.12, // GEWÄHLT: die Kabine vor dem Motor
+                kabineLaenge: 1.0,
+                bSaeule: -0.5, // GEWÄHLT: die Tür endet vor dem Einlass der Flanke
+                tumblehome: 0.2,
+                taille: 0.08,
                 tueren: 2,
                 springRate: 100,
-                coke: 0.18,
+                coke: 0.2,
                 grilleW: 0.42,
                 grilleDrop: 0.29,
-                lightH: 0.085,
+                lightH: 0.06,
                 roofArc: 0.03,
                 pillarCurve: 0.045,
                 pillarProfile: 0.024,
-                schweller: 0.08, // GELESEN (992 Seitenansicht): die lackierte Unterkante der Tür 0,21 m über der Straße
-                haunch: 0.025, // GEWÄHLT nach ANGABE (992: Karosserie hinten 1,852 m, vorn ≈ 1,80 m — mit `blechBreite` vorn 0,93 m halb)
-                haunchH: 0.07, // GEWÄHLT nach dem 992: die Hüfte über dem Hinterrad deutlich breiter als vorn (0,97 m halb)
-                // DAS GLASHAUS UND DIE HÜFTE (gestalt4) — der Grund des Grundrisses 0,9 m halb statt Spur/2 + 0,13 (bw 0,94): die
-                // Karosserie trägt die Räder, die Kabine steht schmal darin (ANGABE 992: Breite 1,852 m, Spur hinten 1,557 m — die
-                // Spur hier 1,62 m bleibt, sie trägt das Fahren)
-                blechBreite: 0.9,
-                glasBreite: 0.74, // GEWÄHLT nach dem 992: die Scheiben am Gürtel ≈ 1,48 m breit — über dem Hinterrad steht die Schulter
-                kabineEinzug: 0.12, // GEWÄHLT: die Kabine zieht zum Heck ein (der Tropfen von oben, das Fenster endet spitz)
-                kroneIn: 0.22, // GEWÄHLT (OMEN 5.12.): die Kuppe der Kotflügel breiter — das Oval der Lampe verzog sonst zum Tropfen
-                cSaeule: 0.62, // GELESEN (992 Seitenansicht): das Seitenglas endet am Gürtel über der Hinterachse, dahinter Blech
-                cBogen: 0.3, // GELESEN: die Hinterkante des Glases steigt im Bogen nach vorn (die Linie der Fenster des 911)
-                windshieldRake: 1.72, // GELESEN (Windschutz-Fuß 0,36 m HINTER der Vorderachse, Lauf 0,69 m bis zur Dachkante; vorher 2,05 — der Fuß stand 0,09 m hinter der Achse, das Türglas trug eine zweite Säule)
-                backlightRake: 2.75,
-                bugPfeil: 0.2, // GEWÄHLT (kein Grundriss mit Maß gelesen): die Ecke der Schürze 20 cm hinter der Nase
-                bugStirn: 0.5, // GELESEN (Seitenansicht 911 Typ 992, Radstand 2,457 m als Maßstab): die Stirn des Stoßfängers endet 0,53 m über der Straße
-                heckStirn: 0.55, // GEWÄHLT nach dem 992 (Stirn des Heck-Stoßfängers bis ≈ 0,60 m)
-                heckSturz: 1.2, // GEWÄHLT
-                bugSturz: 1.0, // GEWÄHLT: 45°. Am 992 gelesen 2,15 (0,63 m Rücksprung bei 0,81 m Höhe) — das trägt erst eine Lampe auf dem Kotflügel
-                radlaufV: 0.025, // Spalt Reifen ↔ Scheitel des Radlaufs vorn, m — GELESEN (992: 0,024 m; die Reserve 25 mm ist die untere Grenze)
+                schweller: 0.08,
+                haunch: 0.04, // GEWÄHLT: die Hüfte vorn
+                haunchH: 0.1, // GEWÄHLT: über dem Hinterrad die Breite 1,93 m (ANGABE), an der Tür schmaler — die Hüfte der Linie
+                blechBreite: 0.873, // GEWÄHLT aus der Breite: 1,933 / 2 = (1 + 1,07 · haunchH) · blechBreite
+                glasBreite: 0.66, // GEWÄHLT: die Kanzel schmal über der Hüfte
+                kabineEinzug: 0.15,
+                kroneIn: 0.22,
+                cSaeule: 0.5, // GEWÄHLT: hinter dem Seitenglas das Blech über dem Motor
+                cBogen: 0.25,
+                windshieldRake: 2.3, // GEWÄHLT: die flache Scheibe des Mittelmotor-Wagens (23,5°, im Band des GT)
+                backlightRake: 2.0, // GEWÄHLT: das Glas über dem Motor fällt flach zum hohen Heck
+                deck: 0.1,
+                bugPfeil: 0.2,
+                bugStirn: 0.4, // GEWÄHLT
+                bugSturz: 1.3,
+                heckStirn: 0.8, // GEWÄHLT: das hohe, abgeschnittene Heck
+                heckSturz: 0.9,
+                radlaufV: 0.025,
                 radlaufH: 0.025,
-                // DIE FLÄCHE (blechRiss) — GELESEN am 992 GT3 Touring (Seitenansicht, 545 px/m am Radstand), wo nicht GEWÄHLT
-                haube: 0.62, // GELESEN: die Haube vor den Lampen 0,62 m über der Straße
-                haubeBogen: 0.8, // GELESEN: die Haube fällt gleich hinter dem Windschutz (fast gerade 0,25 m je m)
-                bugRund: 0.05, // GEWÄHLT: die Haubenkante rund in die Stirn
-                kotfluegel: 0.09, // GELESEN: die Kotflügel stehen 9 cm über der Haube
-                schulter: 0.01, // GELESEN: die Schulter direkt unter der Scheibe
-                schulterFallH: 0.2, // GELESEN: hinter der Tür fällt die Schulter über die Hüfte zum runden Heck
-                heckPfeil: 0.36, // GEWÄHLT: das Heck rund im Grundriss
-                heckHub: 0.19, // GELESEN: der Diffusor hebt die Unterkante am Heck 0,19 m
-                heckRund: 0.12, // GELESEN: keine Abrisskante, das Heck fällt rund
-                tuerZug: 0.2, // GELESEN: die Tür zieht unten hinten 0,2 m nach vorn
+                haube: 0.62, // GEWÄHLT: die lange flache Haube
+                haubeBogen: 0.7,
+                bugRund: 0.04,
+                kotfluegel: 0.08, // GEWÄHLT: die Kotflügel über der Haube
+                kotfluegelH: 0.1, // GEWÄHLT: die Hüfte hinten über dem Deck (die Linie des GT40)
+                schulter: 0.02,
+                heckPfeil: 0.25,
+                heckHub: 0.17, // GEWÄHLT: der Diffusor
+                heckRund: 0.03,
+                tuerZug: 0.1,
+                tuerDach: 0.16, // GEWÄHLT: die Tür schneidet in das Dach wie beim GT40
             },
-            // die Wahl der Fläche (Wörter, darum in fx): Lampen als Töpfe auf den Kotflügeln, die Stirn trägt nur Einlässe; das
-            // Leuchtband quer über die Rundung unter der Abrisskante — GELESEN am 992
-            fx: { sig: "hook", cLight: "l_rund", cGrille: "oval", lampe: "kotfluegel", leuchte: "band", ahn: "renner", linie: "gt" },
+            // GEWÄHLT: der Motor atmet vor dem Hinterrad (`flankeEinlass`)
+            fx: { sig: "hook", cGrille: "oval", flankeEinlass: true, ahn: "renner", linie: "gt" },
+            // DIE FAHRWERTE AUS DER QUELLE (wie die Knoten der Linie, `fahrDerZeit`: nur heute): 369 kW (ANGABE) auf 1 654 kg
+            // (ANGABE) = 223 kW/t, cw GEWÄHLT (keine Angabe), die Last hinten 60 % (GEWÄHLT, Mittelmotor), das Gas hinten, die
+            // Haftung der Sport-Reifen der Gegenwart `grip` 1,3 (GEWÄHLT: 0–60 mph 2,9 s braucht hinten μ ≈ 1,3)
+            fahr: { masseKg: 1654, leistung: 223, cw: 0.36, lastHinten: 0.6, grip: 1.3, antriebAchse: "hinten" },
         },
         supersport: {
             kind: "vehicle",
@@ -7968,6 +8083,19 @@
             form: [[[0, 0.12], [0, 0.85], [0.35, 0.93], [0.75, 0.95], [1.15, 0.98], [1.55, 1.02], [2.15, 1.029], [2.5, 0.95], [2.85, 0.78], [3.3, 0.68], [3.75, 0.58], [4.0, 0.45], [4.064, 0.3], [4.064, 0.12]]],
             raeder: [[0.83, 0.33], [3.243, 0.33]],
         },
+        // DER GT VON HEUTE (die GT-Linie, gemessen auf der Stufe heute, `stufe`): die Corvette C8 Stingray
+        gtHeute: {
+            linie: "gt",
+            stufe: "heute",
+            quelle: "Chevrolet Corvette C8 (Wikipedia): Länge 4 630 mm, Höhe 1 234 mm, Radstand 2 723 mm, Breite 1 933 mm; Reifen 305/30 R20 (Rad Ø 0,69 m)",
+            L: 4.63,
+            H: 1.234,
+            WB: 2.723,
+            radD: 0.69,
+            gewaehlt: "Überhang vorn 0,97 m, hinten 0,94 m; das Heck abgeschnitten bis 0,98 m, das Glas über dem Motor steigt zum Dach (1,19 m bei 1,5 m ab Heck), der Scheitel 1,234 m bei 2,2 m, Scheibenfuß 0,88 m bei 3,35 m, die Haube fällt bis 0,6 m, die Spitze 0,3 m; Unterkante 0,12–0,2 m",
+            form: [[[0, 0.2], [0, 0.98], [0.25, 1.02], [0.8, 1.1], [1.5, 1.19], [2.2, 1.234], [2.6, 1.2], [3.0, 1.02], [3.35, 0.88], [3.9, 0.74], [4.35, 0.6], [4.6, 0.45], [4.63, 0.3], [4.63, 0.12]]],
+            raeder: [[0.94, 0.34], [3.663, 0.34]],
+        },
         // heute trägt die Stufe kein Museums-Vorbild; der Ahn einer Gattung trägt sein eigenes aus den Maßen des Herstellers
         heute: {
             grund: "ohne Museums-Quelle (heute)",
@@ -8101,10 +8229,10 @@
         if (!ov && _silhouetteMerk.has(k)) return _silhouetteMerk.get(k);
         const pre = PRESETS[id],
             V = pre && huelleVorbild(stufe, (pre.fx && pre.fx.ahn) || (pre.s && pre.s.ahn)),
-            e = stufeAchse(stufe);
+            Qs = SILHOUETTE_HUELLE[stufe],
+            e = stufeAchse(Qs && Qs.stufe ? Qs.stufe : stufe); // die Hülle einer Stufe der Linie (`stufe`: der GT von heute)
+        const fremd = Qs && Qs.linie && ((pre && pre.fx) || {}).linie !== Qs.linie; // die Hülle einer Linie misst nur ihr Rezept
         let w = null;
-        const Qs = SILHOUETTE_HUELLE[stufe],
-            fremd = Qs && Qs.linie && (pre.fx || {}).linie !== Qs.linie; // die Hülle einer Linie misst nur ihr Rezept
         if (V && e != null && !fremd && !GATTUNG_STOFF[(pre.fx && pre.fx.topo) || (pre.s && pre.s.topo)]) {
             const g = buildInstance(id, 0, 1, Object.assign({ epoche: e }, ov));
             if (g) w = silhouetteIoUHuelle(seitenSilhouette(g, 0.02), V);
@@ -8320,7 +8448,13 @@
         // H 1 125, Radstand 2 710 mm); was die Quelle nicht nennt, ist GEWÄHLT: die Hüfte schwingt hoch (`kotfluegelH`, 20 cm über
         // dem Deck der Motorhaube) und breit (`haunchH`: über dem Hinterrad die Breite 1,78 m, an der Tür schmaler) über die
         // Hinterräder, die Kanzel schmal (`glasBreite`) und tief, die Heckscheibe kurz, die Front lang und flach, das Heck
-        // abgeschnitten. Der Motor folgt der Linie (`motor`, `motorBau`).
+        // abgeschnitten. Der Motor folgt der Linie (`motor`, `motorBau`). Die Tür schneidet in das Dach (`tuerDach`).
+        // DIE FAHRWERTE JE KNOTEN aus der Quelle: `masseKg` (die Masse), `leistung` (kW/t: Leistung der Quelle / Masse), das Gas
+        // nur hinten (`antriebAchse`), die Last hinten (`lastHinten`, GEWÄHLT: Mittelmotor), `cw` GEWÄHLT (keine Quelle).
+        //   GT40 Mk II: 485 bhp = 362 kW bei 6 200/min, Spitze 346 km/h, 0–100 mph 8,0 s (ultimatecarpage „Ford GT40 Mk II“), Masse
+        //   1 043 kg (Wikipedia „Ford GT40“, Mk IIA: 816–1 043 kg, das obere Ende); die Diagonal-Reifen von 1966 haften schwächer
+        //   (`grip` 0,85, GEWÄHLT). Ford GT 2005: 410 kW, 1 581 kg, Spitze 330 km/h, 0–100 km/h 3,8 s (Wikipedia „Ford GT“), die
+        //   Radial-Reifen des Supersportwagens `grip` 1,1 (GEWÄHLT).
         {
             id: "gt40",
             lab: "GT40 Mk II",
@@ -8330,8 +8464,9 @@
             ab: 1960,
             erbe: 0,
             motor: MOTOR_427,
-            s: { radstand: 2.413, spur: 1.42, ueberhangV: 0.82, ueberhangH: 0.83, radR: 0.33, felge: 0.58, fahrhoehe: 0.1, guertel: 0.72, dach: 1.03, kabineMitte: -0.25, kabineLaenge: 0.7, tumblehome: 0.3, taille: 0.05, windshieldRake: 2.0, backlightRake: 1.0, deck: 0.04, haube: 0.6, haubeBogen: 0.5, bugStirn: 0.35, bugSturz: 1.6, heckStirn: 0.75, heckSturz: 1.2, schweller: 0.06, kotfluegel: 0.12, kotfluegelH: 0.2, haunch: 0.06, haunchH: 0.22, blechBreite: 0.72, glasBreite: 0.5, kabineEinzug: 0.2, heckRund: 0.02, heckHub: 0.1, coke: 0.3 },
+            s: { radstand: 2.413, spur: 1.42, ueberhangV: 0.82, ueberhangH: 0.83, radR: 0.33, felge: 0.58, fahrhoehe: 0.1, guertel: 0.72, dach: 1.03, kabineMitte: -0.25, kabineLaenge: 0.7, tumblehome: 0.3, taille: 0.05, windshieldRake: 2.0, backlightRake: 1.0, deck: 0.04, haube: 0.6, haubeBogen: 0.5, bugStirn: 0.35, bugSturz: 1.6, heckStirn: 0.75, heckSturz: 1.2, schweller: 0.06, kotfluegel: 0.12, kotfluegelH: 0.2, haunch: 0.06, haunchH: 0.22, blechBreite: 0.72, glasBreite: 0.5, kabineEinzug: 0.2, heckRund: 0.02, heckHub: 0.1, coke: 0.3, tuerDach: 0.25 },
             gestuft: { heck: "fliess" },
+            fahr: { masseKg: 1043, leistung: 347, cw: 0.39, lastHinten: 0.58, grip: 0.85, antriebAchse: "hinten" },
         },
         {
             id: "gt2005",
@@ -8341,8 +8476,9 @@
             jahr: 2005,
             erbe: 0,
             motor: MOTOR_MODULAR,
-            s: { radstand: 2.71, spur: 1.6, ueberhangV: 0.95, ueberhangH: 0.98, radR: 0.35, felge: 0.7, fahrhoehe: 0.1, guertel: 0.8, dach: 1.125, kabineMitte: -0.3, kabineLaenge: 0.85, tumblehome: 0.2, taille: 0.06, windshieldRake: 2.2, backlightRake: 1.2, deck: 0.06, haube: 0.62, haubeBogen: 0.6, bugStirn: 0.38, bugSturz: 1.4, heckStirn: 0.75, heckSturz: 1.1, schweller: 0.07, kotfluegel: 0.11, kotfluegelH: 0.13, haunch: 0.05, haunchH: 0.12, blechBreite: 0.866, glasBreite: 0.62, kabineEinzug: 0.18, heckRund: 0.03, heckHub: 0.15, coke: 0.22 },
+            s: { radstand: 2.71, spur: 1.6, ueberhangV: 0.95, ueberhangH: 0.98, radR: 0.35, felge: 0.7, fahrhoehe: 0.1, guertel: 0.8, dach: 1.125, kabineMitte: -0.3, kabineLaenge: 0.85, tumblehome: 0.2, taille: 0.06, windshieldRake: 2.2, backlightRake: 1.2, deck: 0.06, haube: 0.62, haubeBogen: 0.6, bugStirn: 0.38, bugSturz: 1.4, heckStirn: 0.75, heckSturz: 1.1, schweller: 0.07, kotfluegel: 0.11, kotfluegelH: 0.13, haunch: 0.05, haunchH: 0.12, blechBreite: 0.866, glasBreite: 0.62, kabineEinzug: 0.18, heckRund: 0.03, heckHub: 0.15, coke: 0.22, tuerDach: 0.2 },
             gestuft: { heck: "fliess" },
+            fahr: { masseKg: 1581, leistung: 259, cw: 0.39, lastHinten: 0.57, grip: 1.1, antriebAchse: "hinten" },
         },
     ];
     function epocheZiel(E, P, k) {
