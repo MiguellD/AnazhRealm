@@ -186,8 +186,9 @@
             "stamm": 3
         },
         "scripts/werkbank.cjs": {
-            "zweck": "Werkbank: --quelle tauscht den Stamm (A/B an einer anderen Quelle)",
-            "stamm": 1
+            "zweck": "Werkbank: --quelle tauscht den Stamm (A/B an einer anderen Quelle) · Struktur: der Impuls des Studio-Slaves zum Meister (weltKenntnis) liest aus dem BAUM des Machers, was die Welt lädt und wie sie tauscht — die Skript-Tags von index.html, die Tafel KERN_TAUSCH in stamm/dienst.js, die Tafel FADEN_QUELLE in stamm/gelaende-chunks.js (der ungelandete Stand, darum Datei statt Revision)",
+            "stamm": 1,
+            "datei": 3
         }
     },
     "ratsche": {}
