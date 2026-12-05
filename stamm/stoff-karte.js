@@ -389,12 +389,7 @@ class AnazhRealm_stoff_karte {
             at.rt.setSize(M.w, M.h, cap);
             at.rtBereit = false;
             at.offen = null; // die halbe Karte stand im alten Ziel: sie beginnt beim ersten Ring
-            const q = this._impostorBakeQueue || (this._impostorBakeQueue = []);
-            for (const z of at.zellen.values())
-                if (z.gebacken) {
-                    z._weltNeu = true;
-                    q.push(z.key);
-                }
+            this._karteAlleNeu(at, false);
         } else {
             at.rt = new THREE.RenderTarget(M.w, M.h, {
                 depth: cap,
@@ -585,15 +580,7 @@ class AnazhRealm_stoff_karte {
                 B.rechen = null;
                 B.bereit = false;
             }
-            const q = this._impostorBakeQueue || (this._impostorBakeQueue = []);
-            for (const z of at.zellen.values())
-                if (z.gebacken) {
-                    z._weltNeu = true;
-                    z._deckung = null;
-                    z._platte = null; // die Platte trägt die Bytes des alten Maßes: die Karte backt
-                    if (!q.includes(z.key)) q.push(z.key);
-                    n++;
-                }
+            n = this._karteAlleNeu(at, true);
         } else for (const z of at.zellen.values()) if (z.gebacken && z._gelegt === undefined) z._gelegt = at.masse; // gelegt im Maß, das steht
         const P = at.mat && at.mat.userData.karteProgramm;
         const neu = !!at.mat && !(P && P.cw === at.cw && P.ch === at.ch && P.h === at.masse.h);
@@ -608,6 +595,23 @@ class AnazhRealm_stoff_karte {
         at._nervWach = true;
         this._karteNerv(at, "Faden der Zelle");
         return n + netze;
+    }
+
+    // JEDE GEBACKENE KARTE BACKT NEU (das Wachsen des rgba8-Ziels, der Faden der Zelle): sie reiht sich EINMAL in die Schlange, ihre
+    // Schicht steht bis dahin leer (die Deckung des alten Bakes fällt); `platteFaellt`: die Platte trägt die Bytes eines alten Maßes —
+    // die Karte backt. Rückgabe: die Karten.
+    _karteAlleNeu(at, platteFaellt) {
+        const q = this._impostorBakeQueue || (this._impostorBakeQueue = []);
+        let n = 0;
+        for (const z of at.zellen.values())
+            if (z.gebacken) {
+                z._weltNeu = true;
+                z._deckung = null;
+                if (platteFaellt) z._platte = null;
+                if (!q.includes(z.key)) q.push(z.key);
+                n++;
+            }
+        return n;
     }
 
     // DAS PROGRAMM DER KARTE NEU (der Faden der Zelle): der Stoff fällt aus dem Speicher der geteilten Stoffe, baut aus dem Atlas von
