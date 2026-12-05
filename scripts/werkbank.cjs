@@ -26,7 +26,8 @@
 //                                                           Bücher der Landung heiß, lädt bei einer Stamm-Datei neu; ein neuer Bruch, ein Wurf
 //                                                           des Loops oder ein Sprung der Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke je Bild;
 //                                                           die Bildzeit nur mit ihr oder über dem Doppelten) steht ROT beim Namen der Landung
-//   node scripts/werkbank.cjs eval '<js>'                  Funktionsrumpf in der Seite (r = Welt, T = THREE)
+//   node scripts/werkbank.cjs eval '<js>'                  Funktionsrumpf in der Seite (r = Welt, T = THREE) — ein AKT der Tür (er schreibt)
+//   node scripts/werkbank.cjs lies '<js>'                  derselbe Rumpf, der nur LIEST: neben jedem Akt, nie in der Reihe
 //   node scripts/werkbank.cjs albedo --tafel [--datei f.json] [--ordner d]  DIE WELT-SEITE DER ALBEDO-TAFEL (je Klasse ihr Exemplar,
 //                                                           jede Stufe zu jeder Uhr der Tafel; die Zählung je Mesh-Klasse fiel mit material-k3-stufen)
 //                                                           (spec/farbe/albedo-tafel.json, Eichung 0,180; Nachzug diag-albedo-tafel.cjs --nachziehen)
@@ -120,7 +121,7 @@
 // Zeit-Urteile (band, gpu-bank) zählen nur mit `--echt` unter dem GPU-Schloss. `bild` nimmt py/ly mit `+` über dem Boden.
 "use strict";
 require("./lib/kein-fenster.cjs"); // KEIN FENSTER: kein Kind dieses Werkzeugs öffnet eine Konsole (Schöpfer 4.12.: „du basht 100 fenster“)
-const { fehlerText, statikServer, startePuppeteer, browserUebernehmen, browserAbgeben, werkbankRuf, werkbankTor, seitenAbbruch, ROOT: root, selbsttestEnde, sleep, hauptLauf, argOpt: opt, pngDatei, WARTEN_SEITE, ausDatei, path, fs, stammLib, jsonLesen, jsonSchreiben, ortZug, halteBis } = require("./lib/welt-boot.cjs");
+const { fehlerText, statikServer, startePuppeteer, browserUebernehmen, browserAbgeben, werkbankRuf, attrappeAn, selbsttestTuer, werkbankTor, seitenAbbruch, ROOT: root, selbsttestEnde, sleep, hauptLauf, argOpt: opt, pngDatei, WARTEN_SEITE, ausDatei, path, fs, stammLib, jsonLesen, jsonSchreiben, ortZug, halteBis } = require("./lib/welt-boot.cjs");
 const http = require("http");
 const AA = require("./lib/ausgabe-aufnahme.cjs");
 const { AUSGABE_INSTALL, wetterUrteil, buehneSelbsttest, nahFolgtSelbsttest, schussSelbsttest } = AA;
@@ -2579,7 +2580,7 @@ async function starte() {
     // ineinander: am 3.12. 10:25 fiel ein Bild in das Neu-Laden der Folge, beide standen 10 min stumm, danach stand „ROT: DIE WELT
     // STEHT NICHT MEHR … der Rufer ist fort“ am Kopf eines anderen. Frei (kein Akt): nur, was die Welt nicht berührt
     // `je`: das Gedächtnis der Tür je Autor (sein letzter Akt: Nummer, Befehl, Beginn) — `werkbank wer` liest es an `/akt`
-    const tuer = { nr: 0, halter: null, reihe: [], je: new Map() };
+    const tuer = { nr: 0, halter: null, reihe: [], je: new Map(), letzter: null };
     // DIE LESE-AKTE NEBEN DEM HALTENDEN AKT (koordinator 4.12., die Tür B): `/status` und `/lesen` (ein eval, der nur liest — `karte`)
     // ändern die Welt nicht und gehen an der Reihe vorbei; bis hier wartete jede Karte hinter einem Bild des Meisters (> 60 s)
     const TUER_FREI = new Set(["/akt", "/stop", "/weltkopf", "/status", "/lesen"]);
@@ -2726,10 +2727,16 @@ async function starte() {
     // wählt VOR jedem git-Ruf, und die offenen Einträge fragen git zusammen — zwei Rufe, nie einer je Akt der Geschichte
     const tauschGebucht = new Map();
     let tauschGebuchtAm = null;
+    // DER KOPF DES BAUMS FÜR `/akt` (fluss 24; Meister 5.12.: `/akt` kostete 68–81 ms, ein git-Ruf synchron im Faden der Tür — jeder
+    // wartende Rufer fragt `/akt` je 1,5 s, sechs Wartende hielten die Tür ≈ 0,3 s je Sekunde zu, jeder Lese-Ruf stand dahinter):
+    // der Kopf gilt KOPF_FRIST_MS, dann frisch — der Faden der Tür rechnet nie git für jeden Blick
+    const KOPF_FRIST_MS = 2000;
+    const kopfJetzt = { sha: null, um: 0 };
     const tauschBild = (nur = null) => {
         const liste = nur ? tauschSeitLaden.filter((t) => nur.includes(t.datei)) : tauschSeitLaden;
         if (!liste.length) return [];
-        const jetzt = gitRuf("rev-parse", "HEAD").stdout.trim();
+        if (nur || Date.now() - kopfJetzt.um > KOPF_FRIST_MS) Object.assign(kopfJetzt, { sha: gitRuf("rev-parse", "HEAD").stdout.trim(), um: Date.now() }); // prettier-ignore
+        const jetzt = kopfJetzt.sha;
         if (tauschGebuchtAm !== jetzt) (tauschGebucht.clear(), (tauschGebuchtAm = jetzt)); // der Schlüssel trägt den Kopf: ein alter ist tot
         const k = (t) => [t.kopf, t.datei, t.blob].join("|");
         const offen = [...new Map(liste.filter((t) => !tauschGebucht.has(k(t))).map((t) => [k(t), t])).values()];
@@ -2744,7 +2751,8 @@ async function starte() {
     const aktZeile = (a) => `Akt ${a.nr}: ${a.autor} · ${a.was}, seit ${Math.round((Date.now() - a.seit) / 1000)} s`;
     const tuerWeiter = () => {
         if (tuer.halter || !tuer.reihe.length) return;
-        const a = (tuer.halter = tuer.reihe.shift());
+        const a = (tuer.halter = tuer.reihe.splice(tuerWahl(tuer.reihe, tuer.letzter), 1)[0]);
+        tuer.letzter = a.autor;
         a.seit = Date.now();
         a.los(true);
         // die Folge ist frei, nur ihr TAUSCH und ihr STAND nicht (koordinator 4.12.: ein Tausch der Folge hielt die Tür 484 s, ihr Stand
@@ -2949,7 +2957,9 @@ async function starte() {
             const send = (o) => {
                 if (res.headersSent) return;
                 res.setHeader("Content-Type", "application/json");
-                res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr } : {}, o))); // jede Antwort trägt ihre Dauer und ihren Akt
+                // jede Antwort trägt ihre Dauer und ihren Akt — ein Akt dazu, wie lange er in der Reihe wartete (`wartete`, ms: der Rufer
+                // sieht, ob sein Lesen neben die Reihe gehört, `lies`)
+                res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}) } : {}, o))); // prettier-ignore
             };
             let b = {};
             try {
@@ -3071,7 +3081,9 @@ async function starte() {
                     .catch(() => null);
             // DER KURZE LAUF vor dem Bild des Spielers (Schirm, Bedienung): 1 s einschwingen, 0,5 s echter Loop, die Tiere gehalten
             const kurzLauf = (regler) => page.evaluate(ZL.lauf, { sek: 0.5, ein: 1, regler, tiere: "halten" });
-            await stempel();
+            // der Stempel zählt die Abfragen, die ein AKT verweigert bekam — ein freier Ruf (`/lesen`, `/status`) trägt keinen Akt und
+            // zahlt keinen zweiten Ruf an die Seite (fluss 24: ein Lese-Ruf waren zwei page.evaluate, je ≈ ein Bild der Welt)
+            if (akt) await stempel();
             try {
                 // DER SCHIRM: was der Spieler sieht — der präsentierte Canvas nach einer Sekunde echter Loop.
                 if (req.url === "/schirm") {
@@ -4745,9 +4757,12 @@ async function starte() {
                     // „Zeit 12:00“, die Uhr floss nicht): wer die Welt umzieht, gibt sie lebend zurück
                     if (welt.lebt && !akt.verwaist)
                         await page.evaluate(() => (window.__buehneAus && __buehneAus(), __loop(true))).catch(() => {});
-                    const sz = await speicherZeile(akt);
-                    console.log(`[tür] Akt ${akt.nr} endet nach ${((Date.now() - akt.seit) / 1000).toFixed(1)} s${lauf.tot ? " (der Rufer ging mitten im Akt)" : ""}${sz}`); // prettier-ignore
+                    // DER SPEICHER LIEST NACH DER TÜR (fluss 24; Meister 5.12.: „Akt 449 endet nach 8,5 s“ — die Heap-Lesung je Isolat
+                    // und ihr Aufräumen hielten die Tür bis 5 s nach dem Ende der Arbeit): der Nächste tritt ein, dann steht die Zeile
+                    const dauer = ((Date.now() - akt.seit) / 1000).toFixed(1);
                     tuerAus(akt);
+                    const sz = await speicherZeile(akt);
+                    console.log(`[tür] Akt ${akt.nr} endet nach ${dauer} s${lauf.tot ? " (der Rufer ging mitten im Akt)" : ""}${sz}`); // prettier-ignore
                 }
             }
         });
@@ -4982,6 +4997,24 @@ function nervBefehlszeile(pid) {
     const cp = require("child_process");
     if (process.platform !== "win32") return cp.spawnSync("ps", ["-o", "args=", "-p", String(pid)], { encoding: "utf8" }).stdout || "";
     return cp.spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", `(Get-CimInstance Win32_Process -Filter 'ProcessId=${Number(pid)}').CommandLine`], { encoding: "utf8", windowsHide: true }).stdout || "";
+}
+async function nervSelbsttest() {
+    const f = [];
+    const z = "NERV diag-wetter-wache --quelle: ❌ ROT — stamm/gelaende-fern.js:12 liest die Wanduhr";
+    if (!nervEigen(z, ["stamm/gelaende-fern.js"]) || nervEigen(z, ["stamm/dienst.js"])) f.push("nervEigen: der Streifen gehört dem Buch, das das Glied nennt");
+    if (nervWo("fluss24", "1a2b3c4d", false).text !== "fluss24 · Baum 1a2b3c4d") f.push(`nervWo: ${nervWo("fluss24", "1a2b3c4d", false).text}`);
+    // die Schranke: die lebende Tür des Geräts (oder 4496) fällt vor dem ersten Byte, die eigene Attrappe antwortet
+    let getroffen = 0;
+    const lebend = require("http").createServer((q, a) => (getroffen++, a.end("{}")));
+    await new Promise((ja) => lebend.listen(0, "127.0.0.1", ja));
+    const fiel = await werkbankRuf(lebend.address().port, "/lesen", { code: "return 1" }).then(() => null, (e) => e.message);
+    if (!fiel || !/ein Selbsttest ruft nie eine lebende Tür/.test(fiel) || getroffen) f.push(`die lebende Tür hörte den Selbsttest (${getroffen} Rufe, ${fiel})`);
+    attrappeAn(lebend.address().port);
+    const da = await werkbankRuf(lebend.address().port, "/akt", {}).then(() => "Antwort", (e) => e.message);
+    if (da !== "Antwort" || getroffen !== 1) f.push(`die eigene Attrappe antwortet nicht: ${da}`);
+    lebend.close();
+    if (selbsttestTuer(4496, true, true) !== null || selbsttestTuer(4496, false, false) !== null || !selbsttestTuer(4496, true, false)) f.push("selbsttestTuer: frei in der CI und ohne Selbsttest, sonst fällt der Ruf");
+    return f;
 }
 async function nervBefehl(wort) {
     const dir = path.join(root, "artifacts", "glieder-lauf");
@@ -5320,6 +5353,17 @@ const tuerEinreihen = (reihe, akt) => {
     if (vorne < 0) reihe.push(akt);
     else reihe.splice(vorne, 0, akt);
     return reihe;
+};
+// WER ALS NÄCHSTER DIE WELT HÄLT (rein, fluss 24; Meister 5.12.: einheit4 wartete 18–28 s auf Lese-Akte von 0,3 s, während die Folge
+// zweimal vor ihm eintrat): kein Autor zweimal nacheinander, solange ein anderer wartet — die Reihe sonst wie `tuerEinreihen` sie legt
+// (Übergabe und Heilung vorn, die Folge vor den Machern). Band: Deficit Round Robin (Shreedhar & Varghese, SIGCOMM 1995) mit dem
+// Quantum EIN Akt je Runde — die Wartezeit eines Autors ist höchstens ein Akt je anderem wartenden Autor. → der Index in `reihe`
+const TUER_IMMER_VORN = new Set(["uebergabe", "werkbank"]);
+const tuerWahl = (reihe, letzter) => {
+    if (!reihe.length) return -1;
+    if (TUER_IMMER_VORN.has(reihe[0].autor) || !letzter) return 0;
+    const i = reihe.findIndex((a) => a.autor !== letzter);
+    return i < 0 ? 0 : i;
 };
 // WER DEN UMZUG HÄLT (OMEN D 4.12.: `umstellen --ort hochhaus-dach` hielt die Welt 442 s, und nur das Ende sagte „Welt steht nicht
 // nach 8400 Takten“): der Umzug läuft zu Ende (ein halber zerbricht die Welt), doch je TUER_HALT_MS nennt die Welt beim Namen, worauf
@@ -5960,15 +6004,39 @@ const landeEigen = (eintraege) =>
 // er beim Namen. `zeilen`: [{ datei, kopf }] → ["datei · Kopf k · Autor a · n Zeilen"]
 function landeFremd(zeilen, fremd, nimmt = []) {
     const je = new Map();
-    for (const { datei, kopf } of zeilen) {
+    for (const { datei, kopf, schluessel } of zeilen) {
         if (!fremd.has(kopf) || nimmt.some((n) => n && kopf.startsWith(n))) continue;
         const k = `${datei}\0${kopf}`;
-        je.set(k, (je.get(k) || 0) + 1);
+        const s = je.get(k) || je.set(k, Object.assign([], { zeilen: 0 })).get(k);
+        if (schluessel) s.push(schluessel);
+        else s.zeilen++;
     }
-    return [...je].map(([k, n]) => {
+    return [...je].map(([k, s]) => {
         const [datei, kopf] = k.split("\0");
-        return `${datei} · Kopf ${kopf.slice(0, 10)} · Autor ${fremd.get(kopf).autor} („${fremd.get(kopf).betreff.slice(0, 60)}“) · ${n} Zeile${n > 1 ? "n" : ""}`; // prettier-ignore
+        const n = s.zeilen || 0;
+        const was = s.length ? `${s.length} Schlüssel (${s.slice(0, 3).join(", ")}${s.length > 3 ? " …" : ""})` : `${n} Zeile${n > 1 ? "n" : ""}`;
+        return `${datei} · Kopf ${kopf.slice(0, 10)} · Autor ${fremd.get(kopf).autor} („${fremd.get(kopf).betreff.slice(0, 60)}“) · ${was}`; // prettier-ignore
     });
+}
+// DIE RÜCKBAU-WAND AN JSON LIEST SCHLÜSSEL, NIE ZEILEN (fluss 24; Fund des OMEN 5.12.: `recipes.json` ist EINE Zeile — jede neue Prägung
+// „nahm“ die Zeile der fremden Landung b26deffb, deren Werte sie trug; das OMEN landete mit `--nimmt` und prüfte je Schlüssel von Hand).
+// Rein: `fassungen` [{ kopf, text }] — die Basis (kopf null), dann je Landung an der Datei bis zur Linie, alt nach neu; `kopfText` der Stand
+// des Machers. Ein Blatt (Pfad → Wert) fällt zurück, wenn eine Landung es setzte, die Linie es trägt und der Kopf wieder den Wert davor
+// trägt — ein Schlüssel, den der Macher ANDERS setzt, ist seine Entscheidung, kein Rückbau. → [{ datei, kopf, schluessel }]
+// Band: der dreiseitige Abgleich je Schlüssel (git merge-file auf Zeilen, jsondiffpatch und RFC 6902 auf Pfaden) — die Einheit des
+// Konflikts ist die Einheit der Bedeutung, hier der Pfad
+const jsonBlaetter = (v, p = "", aus = new Map()) => {
+    if (v && typeof v === "object" && Object.keys(v).length) for (const k of Object.keys(v)) jsonBlaetter(v[k], p ? `${p}.${k}` : k, aus);
+    else aus.set(p, JSON.stringify(v));
+    return aus;
+};
+function landeJsonZurueck(datei, fassungen, kopfText) {
+    const B = fassungen.map((f) => (f.text == null ? new Map() : jsonBlaetter(JSON.parse(f.text))));
+    const gesetzt = new Map(); // Pfad → { kopf, alt, neu } der letzten Landung, die ihn bewegte
+    for (let i = 1; i < B.length; i++)
+        for (const p of new Set([...B[i - 1].keys(), ...B[i].keys()])) if (B[i - 1].get(p) !== B[i].get(p)) gesetzt.set(p, { kopf: fassungen[i].kopf, alt: B[i - 1].get(p), neu: B[i].get(p) }); // prettier-ignore
+    const L = B[B.length - 1], H = jsonBlaetter(JSON.parse(kopfText)); // prettier-ignore
+    return [...gesetzt].filter(([p, w]) => L.get(p) === w.neu && H.get(p) !== w.neu && H.get(p) === w.alt).map(([p, w]) => ({ datei, kopf: w.kopf, schluessel: p })); // prettier-ignore
 }
 // das Urteil über die Betreffe (rein): je Kopf des Schubs eine Zahl, kein Siegel-Wort, keine Marke der vollen Batterie
 function landeBetreff(betreffe, siegel) {
@@ -6061,7 +6129,22 @@ async function landeBefehl() {
     let jetzt = null;
     for (const z of g("log", "--format=>%H", "--name-only", `${basis}..${L}`).stdout.split("\n").filter(Boolean))
         z.startsWith(">") ? (jetzt = z.slice(1)) : fremd.has(jetzt) && beruehrt.add(z);
-    const beide = g("diff", "--name-only", L, H).stdout.split("\n").filter((d) => d && beruehrt.has(d));
+    const beideAlle = g("diff", "--name-only", L, H).stdout.split("\n").filter((d) => d && beruehrt.has(d));
+    // ein JSON-Buch urteilt je Schlüssel (`landeJsonZurueck`), jedes andere je Zeile (blame); ein JSON, das sich nicht liest, je Zeile
+    const fassung = (ref, d) => { const s = g("show", `${ref}:${d}`); return s.status === 0 ? s.stdout : null; }; // prettier-ignore
+    const beide = [];
+    for (const d of beideAlle) {
+        if (!/\.json$/i.test(d)) {
+            beide.push(d);
+            continue;
+        }
+        try {
+            const koepfeDerDatei = g("log", "--reverse", "--format=%H", `${basis}..${L}`, "--", d).stdout.split("\n").filter(Boolean);
+            zeilen.push(...landeJsonZurueck(d, [{ kopf: null, text: fassung(basis, d) }, ...koepfeDerDatei.map((k) => ({ kopf: k, text: fassung(k, d) }))], fassung(H, d) ?? "null")); // prettier-ignore
+        } catch {
+            beide.push(d);
+        }
+    }
     // eigener Ruf statt util.promisify: kein-fenster.cjs hüllt execFile, die Hülle trägt die zweiteilige Antwort nicht
     const blame = (cmd, arg, o) => new Promise((ok, nein) => require("child_process").execFile(cmd, arg, o, (e, stdout) => (e ? nein(e) : ok({ stdout }))));
     const je = [];
@@ -6090,6 +6173,23 @@ async function landeBefehl() {
     const s = require("child_process").spawnSync("git", ["push", "-q", "origin", "HEAD:welt"], { cwd: root, encoding: "utf8", stdio: ["ignore", "inherit", "inherit"] }); // prettier-ignore
     if (s.status !== 0) rot("der Schub fiel (oben die Zeile des Takts oder der Linie)");
     console.log(`LANDE · ${koepfe.length} Kopf/Köpfe auf welt, Kopf ${H.slice(0, 10)} über ${L.slice(0, 8)} · ${autor} · ${((Date.now() - t0) / 1000).toFixed(1)} s`); // prettier-ignore
+    // DER MACHER NIMMT SEIN STUDIO MIT (fluss 24; Fund des Schöpfers 5.12.: Kacheln und Reiter beendeter Macher standen weiter): der
+    // Halter DIESES Baums (`studio-<tür>.ziel.json` in seiner Ablage, `/akt` nennt den Baum) schließt seinen Reiter — arbeitet der Macher
+    // weiter, öffnet sein nächster `studio`-Ruf ihn neu
+    for (const t of studioHalterDesBaums()) {
+        const s = await werkbankRuf(t, "/akt").catch(() => null);
+        if (!s || s.baum !== path.basename(root)) continue;
+        await werkbankRuf(t, "/studio", { verb: "ende" }).catch(() => {});
+        console.log(`LANDE · der Studio-Reiter ${s.studio || "?"} (Halter ${s.pid}, Tür :${t}) schließt mit der Landung`);
+    }
+}
+// die Türen der Studio-Halter, die DIESER Baum hält (ihr Ziel-Blatt in seiner Ablage)
+function studioHalterDesBaums() {
+    try {
+        return fs.readdirSync(path.join(root, "artifacts", "werkbank")).map((f) => /^studio-(\d+)\.ziel\.json$/.exec(f)).filter(Boolean).map((m) => +m[1]); // prettier-ignore
+    } catch {
+        return [];
+    }
 }
 function landeSelbsttest() {
     const f = [];
@@ -6104,6 +6204,14 @@ function landeSelbsttest() {
     const z = landeFremd([{ datei: "stamm/x.js", kopf: "aaaa1111" }, { datei: "stamm/x.js", kopf: "aaaa1111" }, { datei: "stamm/x.js", kopf: "bbbb" }], fremd); // prettier-ignore
     if (z.join() !== "stamm/x.js · Kopf aaaa1111 · Autor satz („satz: die Zeile 0 → 1“) · 2 Zeilen") f.push(`landeFremd: ${z.join()}`);
     if (landeFremd([{ datei: "stamm/x.js", kopf: "aaaa1111" }], fremd, ["aaaa"]).length) f.push("landeFremd: --nimmt aaaa nimmt den Kopf nicht");
+    // ein einzeiliges JSON-Golden: die fremde Prägung bleibt in jedem Schlüssel → still; fällt ein Schlüssel zurück → beim Namen
+    const J = [{ kopf: null, text: '{"a":1,"b":{"c":2},"e":[1,2]}' }, { kopf: "aaaa1111", text: '{"a":1,"b":{"c":3},"d":4,"e":[1,2]}' }];
+    const j1 = landeJsonZurueck("r.json", J, '{"a":5,"b":{"c":3},"d":4,"e":[1,2,9]}');
+    const j2 = landeJsonZurueck("r.json", J, '{"a":5,"b":{"c":2},"e":[1,2]}').map((x) => x.schluessel).join();
+    const j3 = landeJsonZurueck("r.json", J, '{"a":1,"b":{"c":7},"d":4,"e":[1,2]}');
+    if (j1.length || j2 !== "b.c,d" || j3.length) f.push(`landeJsonZurueck: eigene Prägung ${JSON.stringify(j1)} · Rückbau ${j2}, Soll b.c,d · anders gesetzt ${JSON.stringify(j3)}`); // prettier-ignore
+    const jz = landeFremd(landeJsonZurueck("r.json", J, '{"a":1,"b":{"c":2},"e":[1,2]}'), fremd);
+    if (jz.join() !== "r.json · Kopf aaaa1111 · Autor satz („satz: die Zeile 0 → 1“) · 2 Schlüssel (b.c, d)") f.push(`landeFremd an JSON: ${jz.join()}`);
     const bt = landeBetreff(["fluss: a 1 → 0", "fluss: alles fertig 2", "fluss: ohne Zahl", "fluss: 3 [ci voll]"], (s) => BETRIEB.siegelBefund(s, 5)); // prettier-ignore
     if (bt.length !== 3 || !/fertig/.test(bt[0]) || !/keine Zahl/.test(bt[1]) || !/ci voll/.test(bt[2])) f.push(`landeBetreff: ${bt.join(" | ")}`);
     if (BETRIEB.siegelBefund("x: RUND 1", 0) !== null) f.push("landeBetreff: bei Karte 2 ganz gebucht ist das Siegel legal");
@@ -7007,6 +7115,9 @@ async function folgeBefehl() {
             // die Übergabe tritt vor alle, auch vor die Folge (fluss 23); ihr Kind entsteht erst an der freien Tür, sonst nennt sie den Halter
             const t4 = z(tuerEinreihen(reihe("folge", "holz"), { autor: "uebergabe" }));
             if (t4 !== "uebergabe,folge,holz") f.push(`tuerEinreihen uebergabe: ${t4}`);
+            // kein Autor zweimal, solange ein anderer wartet — die Übergabe und die Heilung bleiben vorn, ein Autor allein läuft weiter
+            const wahl = [[reihe("folge", "einheit4"), "folge"], [reihe("folge", "einheit4"), "einheit4"], [reihe("folge", "folge"), "folge"], [reihe("uebergabe", "x"), "uebergabe"], [reihe("werkbank", "x"), "werkbank"], [reihe("a", "b"), null], [[], "a"]].map(([q, l]) => tuerWahl(q, l)).join(); // prettier-ignore
+            if (wahl !== "1,0,0,0,0,0,-1") f.push(`tuerWahl: ${wahl}, Soll 1,0,0,0,0,0,-1`);
             const akte = [{ halter: { nr: 197, autor: "stadt2", was: "probe" }, reihe: [] }, { halter: null, reihe: [{}] }, { halter: null, reihe: [] }]; // prettier-ignore
             const gesagt = [];
             const frei = await tuerFreiAbwarten((x) => gesagt.push(x), 5000, async () => akte.shift());
@@ -7020,6 +7131,7 @@ async function folgeBefehl() {
             if (h1 !== "Messort hochhaus-dach: das Dach bei 122 m seit Takt 8400 · offen: chunks 4 · dorf 27 · huellen 3 · die Ruhe brach zuletzt: Fege-Takt strom" || h2 !== "keine wartende Schleife · offen: nichts") f.push(`umzugHalter: ${h1} | ${h2}`); // prettier-ignore
             const leer = require("http").createServer((q, a) => q.on("data", () => {}).on("end", () => a.end()));
             await new Promise((ja) => leer.listen(0, "127.0.0.1", ja));
+            attrappeAn(leer.address().port);
             const w = await werkbankRuf(leer.address().port, "/akt", {}).then((o) => "Antwort " + JSON.stringify(o), (e) => e.message);
             leer.close();
             if (!/0 byte/.test(w)) f.push(`werkbankRuf bei 0 byte: ${w}`);
@@ -8110,6 +8222,7 @@ async function blickNehmen({ blind = false } = {}) {
 // Profis: Playwright `toHaveScreenshot` nimmt ein Bild erst, wenn zwei Bilder nacheinander gleich sind (Animationen aus, Schwelle
 // 0,2 je Pixel) — feste Kamera und stehende Szene vor dem Vergleich; die Welt weht und lebt, ihr „steht“ ist `_weltOffen()` = 0
 const BLICK_BILDER = 20;
+const BLICK_WARTE = Object.freeze({ s: 120, alleMs: 1000 });
 const BLICK_SPIELER = (gier, nick, bilder = BLICK_BILDER) => `const st = r.state, TH = T || window.THREE;
     const o = typeof r._weltOffen === "function" ? r._weltOffen() || {} : null, offen = {};
     const alter = { seitLadenS: +(performance.now() / 1000).toFixed(1), spielZeit: +(+st.spielZeit || 0).toFixed(1) };
@@ -8171,7 +8284,26 @@ async function blickBefehl() {
     const akt = await rufe("/akt").catch((e) => ({ fehler: e.message }));
     if (akt.fehler) throw new Error(`blick: die Tür :${PORT} antwortet nicht — ${akt.fehler}`);
     const tuer = { welt: akt.welt ? String(akt.welt).slice(0, 10) : null, halter: akt.halter || null, ungebucht: (akt.tausch || []).filter((t) => !t.gebucht).map((t) => `${t.nr} ${t.autor} ${t.datei}`) }; // prettier-ignore
-    const B = blickBefund(await rufe("/eval", { code: BLICK_SPIELER(gier, nick), name: "blick-spieler" }));
+    // DER BLICK WARTET LESEND, NIE ABGEWIESEN (fluss 24; Meister 5.12.: ein Blick fiel 35-mal „die Welt baut noch“ — jeder Versuch ein
+    // Akt in der Reihe): solange `_weltOffen()` ein Feld trägt, fragt der Rufer neben der Reihe (`/lesen`, je BLICK_WARTE.alleMs) und
+    // nimmt die Tür erst, wenn die Welt steht; bis `--warte` s (BLICK_WARTE.s). Band: Kubernetes readiness — der Verkehr geht erst an
+    // einen Dienst, der bereit IST, die Probe fragt, nie der Auftrag
+    const warteBis = t0 + 1000 * Number(opt("--warte", BLICK_WARTE.s));
+    let B = null, abgewiesen = 0, gesagt = 0; // prettier-ignore
+    for (;;) {
+        const w = await rufe("/lesen", { code: "const o = typeof r._weltOffen === 'function' ? r._weltOffen() || {} : {}; return Object.fromEntries(Object.entries(o).filter((e) => e[1]));", name: "blick-steht" }).catch((e) => ({ fehler: e.message })); // prettier-ignore
+        const offen = w && w.ergebnis && Object.keys(w.ergebnis).length ? w.ergebnis : null;
+        if (!offen || Date.now() > warteBis) {
+            B = blickBefund(await rufe("/eval", { code: BLICK_SPIELER(gier, nick), name: "blick-spieler" }));
+            if (B.bild || !B.offen || Date.now() > warteBis) break;
+            abgewiesen++;
+        } else if (Date.now() - gesagt > 15000) {
+            console.error(`BLICK :${PORT} wartet lesend auf die stehende Welt — offen ${Object.entries(offen).map(([k, v]) => `${k} ${v}`).join(" · ")} (seit ${Math.round((Date.now() - t0) / 1000)} s, bis ${Math.round((warteBis - t0) / 1000)} s)`); // prettier-ignore
+            gesagt = Date.now();
+        }
+        await sleep(BLICK_WARTE.alleMs);
+    }
+    if (abgewiesen) console.error(`BLICK :${PORT}: ${abgewiesen}× nach dem Lesen doch offen (die Welt regte sich zwischen Lesen und Akt)`);
     const e = B.e || {};
     const al = e.alter ? `Welt seit ${e.alter.seitLadenS} s geladen, Spielzeit ${e.alter.spielZeit} s` : "Alter unbekannt";
     const tz = `Tür: Welt ${tuer.welt || "?"}${tuer.halter ? ` · hielt Akt ${tuer.halter.nr} ${tuer.halter.autor} · ${tuer.halter.was}` : ""}${tuer.ungebucht.length ? ` · ungebucht ${tuer.ungebucht.join(", ")}` : " · kein ungebuchter Tausch"}`; // prettier-ignore
@@ -8226,7 +8358,10 @@ function blickSelbsttest() {
 // Der Macher: einmal `reihe`, dann Edit → `sieh` → Bild lesen. Profis: webpack `watchOptions.aggregateTimeout` (Vorgabe 20 ms, Beispiel
 // 600 ms: Änderungen einer Ruhe = EIN Bau) · Flutter Hot Reload, Edit → Bild 978 ms (Beispiel der Doku) · Unity „Prefab Mode in isolation“.
 const STUDIO_TUER = Number(opt("--tuer", process.env.WERKBANK_STUDIO_TUER || 4470));
-const STUDIO_RUHE_MS = 30 * 60000; // ohne Ruf und ohne Zug schließt der Halter nach 30 min selbst sein Fenster — kein verwaistes
+// DER HERZSCHLAG EINES MACHERS (fluss 24): 10 min ohne Laut, und er lebt nicht — der Wächter führt ihn nicht mehr als Arbeiter
+// (`werkArbeiterEnde`), sein Halter schließt den Reiter. Band: Slack „away“ nach 10 min ohne Regung (Slack Developer Docs)
+const HERZ_MS = 10 * 60000;
+const STUDIO_RUHE_MS = HERZ_MS; // ohne Ruf und ohne Zug schließt der Halter nach HERZ_MS selbst sein Fenster (bis 5.12.: 30 min) — kein verwaistes
 const STUDIO_TAKT_MS = 250; // der Blick auf die gelesenen Dateien
 const STUDIO_STILL_MS = 150; // so lange ruht der Baum, bevor ein Zug fährt (alle Dateien einer Änderung = EIN Zug)
 const STUDIO_LUECKE_MS = 1500; // so lange ruht eine gelesene Datei, die fehlt oder leer ist (`studioTakt`, die Lücke eines Checkouts)
@@ -9500,7 +9635,54 @@ function studioSelbsttest() {
 // der lebenden Welt (`/lesen`, ohne die Tür) als Tabelle. Die Rolle: `meister` ist das Gerät, an dem der Signal-Dienst des Raums steht
 // Bänder: eine Stunde ohne Tausch ist Rückfall (CLAUDE.md, der Betrieb) → ein Baum ohne Regung seit WERK.arbeitMs ist kein Arbeiter;
 // Yjs awareness (y-protocols): Erneuerung nach outdatedTimeout/2 = 15 s
-const WERK = Object.freeze({ raum: "werkstatt", pv: 1, arbeitMs: 3600e3, erneuernMs: 15e3, ruheMs: 300, abgleichMs: 60e3, groesse: 60000, vorschauB: 36864, eigenMs: 6 * 3600e3 }); // prettier-ignore
+const WERK = Object.freeze({ raum: "werkstatt", pv: 1, arbeitMs: 3600e3, erneuernMs: 15e3, ruheMs: 300, abgleichMs: 60e3, groesse: 60000, vorschauB: 36864, eigenMs: 6 * 3600e3, stillMs: HERZ_MS, landeMs: 5 * 60000 }); // prettier-ignore
+// DIE SEITE IM RAUM, gelesen im Abgleich des Wächters (ein JS-Ausdruck im Lese-Akt `werk-welt`, `r` ist die Welt): ihr Sockel
+// (`_werkRaum`, stamm/netz-p2p.js `_werkRaumAuf`), ihr Wunsch im Profil (localStorage `anazh.werkstatt.raum`) und ihr Buch
+const RAUM_SEITE = `(() => { const R = r._werkRaum, B = r.state.werkstatt && r.state.werkstatt.buch; let wunsch = null; try { wunsch = localStorage.getItem("anazh.werkstatt.raum"); } catch {} return { traegt: typeof r._werkRaumAuf === "function", sockel: !!R && !R.zu, peerId: R ? R.peerId : null, url: R ? R.url : null, offen: !!(B && B.raum && B.raum.offen), fehler: (B && B.raum && B.raum.fehler) || null, wunsch, buch: !!B }; })()`; // prettier-ignore
+// DAS URTEIL ÜBER DEN RAUM DER SEITE (rein; fluss 24): null = sie hält ihn (oder es ist nichts zu urteilen); `{ neu: true, text }` =
+// sie hält ihn NICHT und der Wächter tritt für sie bei; `{ neu: false, text }` = ihr Sockel ringt selbst (er heilt mit seiner Formel).
+// `imRaum` sind die Teilnehmer, die der Dienst DIESEM Wächter nannte (null, solange er selbst nicht im Raum steht) — steht ihr
+// Teilnehmer darin, hält sie den Raum am selben Dienst, gleich unter welcher Adresse sie ihn ruft
+function raumUrteil(seite, imRaum, { tuer, broker } = {}) {
+    if (!seite || typeof seite !== "object" || seite.traegt === false) return null; // keine Welt, oder eine Welt ohne Raum-Griff
+    const wer = `die Seite der Tür :${tuer}`;
+    if (seite.sockel && seite.peerId && imRaum && imRaum.has(seite.peerId)) return null;
+    if (!seite.sockel) return { neu: true, text: `${wer} hielt keinen Raum (${seite.wunsch ? `Wunsch ${seite.wunsch} ohne Sockel` : "kein Wunsch im Profil"})` }; // prettier-ignore
+    if (seite.offen && imRaum) return { neu: true, text: `${wer} hielt den Sockel ${seite.url}, doch der Dienst an ${broker} kennt ihren Teilnehmer ${seite.peerId} nicht` }; // prettier-ignore
+    if (!seite.offen && seite.fehler) return { neu: false, text: `${wer}: Sockel zu (${seite.fehler}) — er tritt mit seiner Formel neu bei` }; // prettier-ignore
+    return null; // offen ohne eigenen Raum-Blick, oder der Sockel öffnet gerade
+}
+function raumUrteilSelbsttest() {
+    const f = [];
+    const im = new Set(["w-a"]);
+    const halt = { traegt: true, sockel: true, peerId: "w-a", url: "ws://x:4313", offen: true, fehler: null, wunsch: "ws://x:4313", buch: true }; // prettier-ignore
+    const fall = (name, soll, ist) => (soll === (ist ? (ist.neu ? "neu" : "ringt") : "haelt") ? 0 : f.push(`${name}: ${ist ? JSON.stringify(ist) : "null"} statt ${soll}`)); // prettier-ignore
+    fall("hält", "haelt", raumUrteil(halt, im, { tuer: 1 }));
+    fall("Profil gelöscht, Sockel zu (der Fund der GTX)", "neu", raumUrteil({ ...halt, sockel: false, peerId: null, offen: false, wunsch: null }, im, { tuer: 1 })); // prettier-ignore
+    fall("Wunsch ohne Sockel", "neu", raumUrteil({ ...halt, sockel: false }, im, { tuer: 1 }));
+    fall("offen, dem Dienst unbekannt", "neu", raumUrteil({ ...halt, peerId: "w-b" }, im, { tuer: 1, broker: "ws://x:4313" }));
+    fall("Sockel ringt", "ringt", raumUrteil({ ...halt, offen: false, fehler: "der Signal-Dienst antwortet nicht" }, new Set(), { tuer: 1 })); // prettier-ignore
+    fall("Wächter selbst ohne Raum", "haelt", raumUrteil({ ...halt, peerId: "w-b" }, null, { tuer: 1 }));
+    fall("keine Welt", "haelt", raumUrteil(null, im, { tuer: 1 }));
+    const t = raumUrteil({ ...halt, sockel: false, wunsch: null }, im, { tuer: 4496 });
+    if (!t || !/:4496/.test(t.text) || !/kein Wunsch/.test(t.text)) f.push(`die Wunde nennt Tür und Grund nicht: ${t && t.text}`);
+    // DAS ENDE EINES MACHERS (`werkBaumEnde` · `werkArbeiterEnde`)
+    const K = "abcdef0123456789abcdef0123456789abcdef01";
+    const soll = (name, ist, wahr) => (!!ist === wahr ? 0 : f.push(`${name}: ${JSON.stringify(ist)}`));
+    soll("gelandet, sauber, eigene Tat → beendet", werkBaumEnde({ offen: 0, zuletztEigen: true, kopf: K, basis: K, um: 1 }), true);
+    soll("frischer Checkout auf der Linie (keine Tat) → nie beendet", werkBaumEnde({ offen: 0, zuletztEigen: false, kopf: K, basis: K }), false); // prettier-ignore
+    soll("ein offenes Buch → nicht beendet", werkBaumEnde({ offen: 1, zuletztEigen: true, kopf: K, basis: K }), false);
+    soll("Kopf neben der Linie (nicht gelandet) → nicht beendet", werkBaumEnde({ offen: 0, zuletztEigen: true, kopf: K, basis: "0".repeat(40) }), false); // prettier-ignore
+    const j = 1e12;
+    const e = { kopf: "abcdef0123", um: j - 60e3 };
+    soll("lebt (eben ein Laut)", werkArbeiterEnde(j - 5e3, null, j), false);
+    soll("still über HERZ_MS (das OMEN: 13 min, offenes Buch)", werkArbeiterEnde(j - 13 * 60e3, null, j), true);
+    soll("9 min still lebt noch", werkArbeiterEnde(j - 9 * 60e3, null, j), false);
+    const b = werkArbeiterEnde(j - 30e3, e, j);
+    if (!b || b.grund !== "beendet" || b.kopf !== "abcdef0123") f.push(`gelandet nennt „beendet · Kopf“ nicht: ${JSON.stringify(b)}`);
+    soll("nach der Landung ein späterer Laut → arbeitet weiter", werkArbeiterEnde(e.um + WERK.landeMs + 60e3, e, j), false);
+    return f;
+}
 // die eigenen Taten im Ref-Log eines Baums: ein Commit (auch amend) und jeder umgesetzte Kopf eines Rebase — nie der Start eines Rebase,
 // nie ein Pull, nie ein Checkout (sie zeigen auf fremde Köpfe)
 const WERK_EIGEN_TAT = /^(commit( \(amend\))?|(rebase|pull --rebase) \((pick|continue|reword|squash|fixup)\)):/;
@@ -9596,9 +9778,10 @@ function werkBaum(pfad, manifest) {
         else B.offen.set(d, Math.round(st.mtimeMs));
     };
     const voll = async () => {
-        const [basis, zweig] = await Promise.all([g("merge-base", "HEAD", "origin/welt"), g("rev-parse", "--abbrev-ref", "HEAD")]);
+        const [basis, zweig, kopf] = await Promise.all([g("merge-base", "HEAD", "origin/welt"), g("rev-parse", "--abbrev-ref", "HEAD"), g("rev-parse", "HEAD")]); // prettier-ignore
         if (!basis.trim()) return false;
         B.zweig = zweig.trim() === "HEAD" ? null : zweig.trim();
+        B.kopf = kopf.trim();
         if (B.basis !== basis.trim()) {
             B.basis = basis.trim();
             B.blobs = new Map();
@@ -9670,12 +9853,15 @@ function werkBaum(pfad, manifest) {
             for (const d of dat.filter(Boolean)) if (!B.vor.has(d)) B.vor.set(d, { h, wer: (/^([\w-]+):/.exec(betreff || "") || [])[1] || "?" }); // prettier-ignore
         }
         B.gelandet = [];
+        let zuletztEigen = null; // die jüngste Regung des Ref-Logs (ohne Start und Ende eines Rebase): eine eigene Tat?
         for (const k of reflog.split("\x01").slice(1)) {
             const [kopf, ...dat] = k.split("\n");
             const [h, ct, gs] = kopf.split("\t");
+            if (zuletztEigen === null && !/^(rebase|pull)\b[^:]*\((start|finish)\)/.test(gs || "")) zuletztEigen = WERK_EIGEN_TAT.test(gs || ""); // prettier-ignore
             if (Date.now() - Number(ct) * 1000 > WERK.eigenMs || !WERK_EIGEN_TAT.test(gs || "")) continue;
             if (!B.gelandet.some((x) => x.h === h)) B.gelandet.push({ h, um: Number(ct) * 1000, dateien: dat.filter(Boolean) });
         }
+        B.ende = werkBaumEnde({ offen: B.offen.size, zuletztEigen, kopf: B.kopf, basis: B.basis, um: B.gelandet[0] && B.gelandet[0].um }); // prettier-ignore
         return true;
     };
     return { voll, datei, stand: () => (B.basis ? werkBaumStand(pfad, manifest, B) : null) };
@@ -9717,12 +9903,32 @@ function werkBaumStand(pfad, manifest, B) {
     }
     const S = { zweig: zweig === "HEAD" ? null : zweig, buecher: [...je].map(([buch, um]) => ({ buch, um, ...(zj.has(buch) ? { zurueck: zj.get(buch) } : {}) })).sort((a, b) => (b.um || 0) - (a.um || 0)), reiter, bild }; // prettier-ignore
     // was am Gerät bleibt (nie im Raum): die Dateien des Baums mit Rückbau und fremder Landung, seine eigenen Köpfe — der Wunden-Kopf
+    Object.defineProperty(S, "ende", { enumerable: false, value: B.ende || null }); // `werkBaumEnde`: gelandet und ruhig
     Object.defineProperty(S, "lokal", { enumerable: false, value: { offen: [...B.offen.keys()].slice(0, 200).map((d) => ({ d, buch: buchVon(d, manifest), ...(B.zurueck.has(d) ? { zurueck: B.zurueck.get(d) } : {}), ...(B.vor.has(d) ? { vor: B.vor.get(d) } : {}) })), gelandet: B.gelandet.slice(0, 12) } }); // prettier-ignore
     return S;
+}
+// DAS ENDE EINES MACHERS (rein; fluss 24, Fund des Schöpfers 5.12.: „omen hat noch geöffnete Kacheln, aber kein Arbeiter mehr“ — drei
+// Einträge 10 · 13 · 18 min alt standen als Arbeiter mit Kachel): GELANDET heißt kein offenes Buch, die jüngste Regung des Ref-Logs ist
+// eine eigene Tat (kein Checkout, kein Reset) und der Kopf liegt auf der Linie (merge-base = HEAD) — der Baum eines frisch begonnenen
+// Machers (Checkout, noch keine Tat) ist nie „beendet“
+function werkBaumEnde({ offen, zuletztEigen, kopf, basis, um }) {
+    return !offen && zuletztEigen === true && kopf && kopf === basis ? { kopf: kopf.slice(0, 10), um: um || null } : null;
+}
+// LEBT DER ARBEITER? Sein Herzschlag ist die jüngste seiner Regungen (Ref-Log und Index des Baums, ein gespeichertes Buch, ein Akt an
+// der Tür, ein Zug seines Studios); schweigt er WERK.stillMs, lebt er nicht. Band: Slack setzt „away“ nach 10 min ohne Regung im
+// Client (Slack Developer Docs, user presence) — ein Macher der Linie `welt` tauscht im 10-s-Takt; 10 min = 40 Erneuerungen à 15 s
+// ohne einen Laut. Was nicht lebt, reist als EINE Zeile („beendet · Kopf …“ / „still seit …“), nie als Arbeiter, nie als Kachel
+function werkArbeiterEnde(aktivUm, ende, jetzt = Date.now()) {
+    // nach der Landung: was in WERK.landeMs folgt, ist die Landung selbst (Rebase, Haken, Schub, das Bild danach); ein späterer Laut
+    // (ein Akt, ein Zug) heißt, er arbeitet weiter
+    if (ende && (!ende.um || aktivUm <= ende.um + WERK.landeMs)) return { grund: "beendet", kopf: ende.kopf };
+    if (jetzt - aktivUm > WERK.stillMs) return { grund: "still", kopf: ende ? ende.kopf : null };
+    return null;
 }
 // DER STAND DES GERÄTS aus den Bäumen und der Tür (`/akt`: je Autor der letzte Akt — der Autor heißt wie sein Zweig oder sein Baum)
 function werkGeraetStand(staende, je, broker, seit, ort) {
     const arbeiter = [];
+    const beendet = [];
     for (const [pfad, s] of staende) {
         if (!s.stand) continue;
         const baum = path.basename(pfad);
@@ -9730,6 +9936,11 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
         const a = je[name] ? { was: String(je[name].was || ""), um: je[name].seit } : null;
         const aktivUm = Math.max(s.regung || 0, ...s.stand.buecher.map((b) => b.um || 0), a ? a.um : 0, s.stand.reiter ? s.stand.reiter.um : 0); // prettier-ignore
         if (Date.now() - aktivUm > WERK.arbeitMs) continue;
+        const tot = werkArbeiterEnde(aktivUm, s.stand.ende);
+        if (tot) {
+            beendet.push({ name, baum, ...tot, um: Math.round(aktivUm) });
+            continue;
+        }
         const A = { name, baum, zweig: s.stand.zweig, aktivUm: Math.round(aktivUm), akt: a, reiter: s.stand.reiter, buecher: s.stand.buecher.slice(0, 48) }; // prettier-ignore
         // ohne Bild im Baum: sein letzter `schirm`/`bild` an der Tür (abgelegt im Baum der Tür als `<art>-<ms>.png`, ohne Namen — der
         // Akt des Autors nennt die Zeit: das erste Bild bis 120 s nach seinem Akt)
@@ -9740,14 +9951,14 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
     arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
     const host = (/^wss?:\/\/([^:/]+)/.exec(broker) || [])[1] || "";
     const lokal = ["127.0.0.1", "localhost", ...Object.values(require("os").networkInterfaces()).flat().map((i) => i && i.address)].includes(host); // prettier-ignore
-    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, arbeiter: arbeiter.slice(0, 16) }; // prettier-ignore
+    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8) }; // prettier-ignore
 }
 // DIE VERKLEINERTE VORSCHAU (Schöpfer 5.12.: „zwei spalten ganz rechts alle vorschau“): das Bild eines Arbeiters reist als JPEG
 // ≤ WERK.vorschauB im eigenen Umschlag `werk-blatt` (EIN Bild je Nachricht — der Signal-Dienst trägt ≤ 64 KiB) und NUR, wenn sich
 // das Bild änderte (Pfad · Zeit · Größe), nie im Takt; ein Stand bleibt ≈ 2 KB. Verkleinert wie das Blatt zusammengesetzt wird: auf
 // der Leinwand der Seite (`/lesen` an der Tür des Geräts, OffscreenCanvas — Node trägt keinen Kodierer). Band (Ross MultiViewer:
 // eine Quelle je Box, ≈ 480 px Breite für ein Viertel eines 1080p-Rasters)
-const WERK_VORSCHAU = `const t = atob(B64), u = new Uint8Array(t.length); for (let k = 0; k < t.length; k++) u[k] = t.charCodeAt(k); const i = await createImageBitmap(new Blob([u])); let aus = null; for (const w of [480, 360, 280]) for (const q of [0.7, 0.55, 0.4]) { if (aus && aus.bytes <= GRENZE) break; const h = Math.round((i.height * Math.min(w, i.width)) / i.width), c = new OffscreenCanvas(Math.min(w, i.width), h); c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); const b = new Uint8Array(await (await c.convertToBlob({ type: "image/jpeg", quality: q })).arrayBuffer()); let s = ""; for (let k = 0; k < b.length; k += 32768) s += String.fromCharCode.apply(null, b.subarray(k, k + 32768)); aus = { b64: btoa(s), bytes: b.length, w: c.width, h: c.height }; } return aus;`; // prettier-ignore
+const WERK_VORSCHAU = `const t = atob(B64), u = new Uint8Array(t.length); for (let k = 0; k < t.length; k++) u[k] = t.charCodeAt(k); const i = await createImageBitmap(new Blob([u])); let aus = null; for (const w of [480, 360, 280]) for (const q of [0.7, 0.55, 0.4]) { if (aus && aus.bytes <= GRENZE) break; const h = Math.round((i.height * Math.min(w, i.width)) / i.width), c = new OffscreenCanvas(Math.min(w, i.width), h); c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); const b = new Uint8Array(await (await c.convertToBlob({ type: "image/jpeg", quality: q })).arrayBuffer()); let s = ""; for (let k = 0; k < b.length; k += 32768) s += String.fromCharCode.apply(null, b.subarray(k, k + 32768)); aus = { b64: btoa(s), bytes: b.length, w: c.width, h: c.height }; } const k = new OffscreenCanvas(32, 18), kx = k.getContext("2d"); kx.drawImage(i, 0, 0, 32, 18); const px = kx.getImageData(0, 0, 32, 18).data; let sum = 0, max = 0; for (let k2 = 0; k2 < px.length; k2 += 4) { const l = 0.2126 * px[k2] + 0.7152 * px[k2 + 1] + 0.0722 * px[k2 + 2]; sum += l; if (l > max) max = l; } aus.schwarz = sum / (px.length / 4) < BLICK_MITTEL && max < BLICK_MAX; return aus;`; // prettier-ignore
 // DER WÄCHTER DES GERÄTS (`buch --wache`): Teilnehmer im Raum der Werkstatt, Leser der Bäume — Kosten an der Änderung
 async function buchWache() {
     // DER WÄCHTER LIEST NUR (relief 1, 5.12.: nach `checkout -b` im Baum des Wächters stand der Index für fünf fremde Dateien vor deren
@@ -9759,16 +9970,20 @@ async function buchWache() {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, "cores.manifest.json"), "utf8"));
     const baeume = new Map(); // pfad → { regung, stand, wacht, frist }
     let ws = null, offen = false, gesendet = "", je = {}; // prettier-ignore
+    // die Teilnehmer des Raums, wie der Dienst sie DIESEM Wächter nennt (welcome · peer-join · peer-leave), und die letzte Wunde des Raums
+    const imRaum = new Set();
+    let raumWunde = null;
     const sag = (t) => console.log(`[buch ${new Date().toLocaleTimeString("de-DE")}] ${t}`);
     const ort = { tuer: +(gitRuf("config", "--get", "werkbank.welt").stdout.trim() || PORT), kopf: "" };
     const blaetter = new Map(); // Arbeiter → { key, data }: die letzte Vorschau je Arbeiter, gesendet bei Änderung und beim Beitritt
     let malt = Promise.resolve();
     const verkleinere = async (name, bild, key) => {
         const t0 = Date.now();
-        const code = WERK_VORSCHAU.replace("B64", JSON.stringify(fs.readFileSync(bild.pfad).toString("base64"))).replace("GRENZE", String(WERK.vorschauB)); // prettier-ignore
+        // die Platzhalter vor den Bytes (ein Base64 kann „GRENZE“ tragen); schwarz misst dasselbe Maß wie der Blick (BLICK_SCHWARZ)
+        const code = WERK_VORSCHAU.replace("GRENZE", String(WERK.vorschauB)).replace("BLICK_MITTEL", String(BLICK_SCHWARZ.mittel)).replace("BLICK_MAX", String(BLICK_SCHWARZ.max)).replace("B64", JSON.stringify(fs.readFileSync(bild.pfad).toString("base64"))); // prettier-ignore
         const v = (await werkbankRuf(ort.tuer, "/lesen", { code, name: "werk-vorschau" })).ergebnis;
         if (!v || typeof v.b64 !== "string") throw new Error("die Seite kodierte keine Vorschau");
-        const data = JSON.stringify({ type: "werk-blatt", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), name, sum: require("crypto").createHash("sha1").update(key).digest("hex").slice(0, 12), um: bild.um, w: v.w, h: v.h, b64: v.b64 }); // prettier-ignore
+        const data = JSON.stringify({ type: "werk-blatt", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), name, sum: require("crypto").createHash("sha1").update(key).digest("hex").slice(0, 12), um: bild.um, w: v.w, h: v.h, schwarz: v.schwarz === true, b64: v.b64 }); // prettier-ignore
         if (data.length > WERK.groesse) return sag(`Vorschau ${name}: ${data.length} B über dem Umschlag — sie bleibt am Gerät`);
         const B = blaetter.get(name);
         if (!B || B.key !== key) return;
@@ -9795,7 +10010,7 @@ async function buchWache() {
     // ersetzt im Ganzen (umbenannt, nie halb gelesen)
     const fremd = new Map(); // Gerät → { gehoert, arbeiter: [{ name, buecher: [buch] }] } aus dem Raum
     const schreibeWunden = () => {
-        const o = { um: Date.now(), geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), linie: ort.linie || null, baeume: {}, fremd: Object.fromEntries(fremd) }; // prettier-ignore
+        const o = { um: Date.now(), geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), linie: ort.linie || null, baeume: {}, fremd: Object.fromEntries(fremd), raum: raumWunde }; // prettier-ignore
         for (const [p, s] of baeume) if (s.stand && s.stand.lokal) o.baeume[path.resolve(p)] = { name: s.stand.zweig || path.basename(p), ...s.stand.lokal }; // prettier-ignore
         try {
             fs.writeFileSync(WERK_WUNDEN + ".neu", JSON.stringify(o));
@@ -9817,7 +10032,8 @@ async function buchWache() {
         if (!offen || (!immer && !neu)) return;
         gesendet = data.replace(/"seit":\d+,/, "");
         ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, data }));
-        if (neu) sag(`Stand gesendet: ${S.arbeiter.length} Arbeiter, ${S.arbeiter.reduce((n, a) => n + a.buecher.length, 0)} Bücher`);
+        // „gesendet“ sagt nur, was der Dienst nahm; ob die Seite der Tür ihn LIEST, sagt der letzte Abgleich (`raumUrteil`) im selben Satz
+        if (neu) sag(`Stand gesendet: ${S.arbeiter.length} Arbeiter, ${S.arbeiter.reduce((n, a) => n + a.buecher.length, 0)} Bücher · ${ort.raumHaelt === false ? "die Seite der Tür hielt den Raum NICHT (Wunde, neu beigetreten)" : ort.raumHaelt ? "die Seite der Tür hält den Raum" : "die Seite der Tür noch ungeprüft"}`); // prettier-ignore
     };
     // EIN Baum spürt eine gespeicherte Datei (`fs.watch`): nach WERK.ruheMs Ruhe urteilt er über genau diese Dateien, ohne git
     const gespuert = (pfad) => async () => {
@@ -9892,8 +10108,21 @@ async function buchWache() {
         // — dieselbe Quelle wie die Leiste oben, nie ein Augenblick der Bildzeit: werk11, der Kopf trug 208,8 ms bei 114 ms in der Leiste)
         // und ob ihre Folge rot steht (das rote Band der Folge an ihr)
         try {
-            const w = (await werkbankRuf(ort.tuer, "/lesen", { code: `(r.state.werkstatt || (r.state.werkstatt = {})).hier = ${JSON.stringify(require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40))}; const L = typeof r._leistung === "function" ? r._leistung() : null, b = document.getElementById("kern-banner-saeule"); return { p95: L && Number.isFinite(L.p95) ? Math.round(L.p95) : null, folge: b && /FOLGE ROT/.test(b.textContent || "") ? "ROT" : "GRÜN" };`, name: "werk-welt" })).ergebnis; // prettier-ignore
+            const w = (await werkbankRuf(ort.tuer, "/lesen", { code: `(r.state.werkstatt || (r.state.werkstatt = {})).hier = ${JSON.stringify(require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40))}; const L = typeof r._leistung === "function" ? r._leistung() : null, b = document.getElementById("kern-banner-saeule"); return { p95: L && Number.isFinite(L.p95) ? Math.round(L.p95) : null, folge: b && /FOLGE ROT/.test(b.textContent || "") ? "ROT" : "GRÜN", seite: ${RAUM_SEITE} };`, name: "werk-welt" })).ergebnis; // prettier-ignore
             ort.welt = w && typeof w === "object" ? { p95: w.p95 ?? null, folge: w.folge === "ROT" ? "ROT" : "GRÜN" } : null;
+            // DER WÄCHTER PRÜFT, OB SEINE SEITE DEN RAUM HÄLT (fluss 24; Fund der GTX 5.12.: `anazh.werkstatt.raum` null, `state.werkstatt.buch`
+            // fehlte, der Schöpfer sah keine Kacheln, und jeder Takt sagte „Stand gesendet“): je Abgleich das Urteil `raumUrteil` über die
+            // Seite (ihr Sockel, ihr Wunsch im Profil) gegen die Teilnehmer, die der Dienst DIESEM Wächter nannte — fehlt sie, tritt der
+            // Wächter für sie neu bei (`_werkRaumAuf`, derselbe Griff wie der Knopf) und sagt es als Wunde vorn. Band: Kubernetes readiness ≠
+            // liveness — ein Dienst gilt erst als bereit, wenn die Probe ihn BEWEIST, nie weil sein Prozess lebt
+            const u = raumUrteil(w && w.seite, offen ? imRaum : null, { tuer: ort.tuer, broker });
+            ort.raumHaelt = !u || !u.neu;
+            if (u && u.neu) {
+                const auf = (await werkbankRuf(ort.tuer, "/lesen", { code: `return typeof r._werkRaumAuf === "function" ? r._werkRaumAuf(${JSON.stringify(broker)}) : { ok: false, grund: "die Welt trägt _werkRaumAuf nicht" };`, name: "werk-raum" })).ergebnis; // prettier-ignore
+                raumWunde = { text: `${u.text} — ${auf && auf.ok ? `neu beigetreten an ${broker}` : `der Beitritt fiel: ${(auf && auf.grund) || "keine Antwort"}`}`, um: Date.now() }; // prettier-ignore
+                sag(`WUNDE: ${raumWunde.text}`);
+                schreibeWunden();
+            } else if (u) sag(`Raum: ${u.text}`);
         } catch {
             ort.welt = null;
         }
@@ -9958,6 +10187,9 @@ async function buchWache() {
             } catch {
                 /* Daten, keine Befehle */
             }
+            if (m && m.type === "welcome" && Array.isArray(m.peers)) (imRaum.clear(), m.peers.slice(0, 64).forEach((p) => typeof p === "string" && imRaum.add(p))); // prettier-ignore
+            if (m && m.type === "peer-join" && typeof m.peerId === "string") imRaum.add(m.peerId);
+            if (m && m.type === "peer-leave" && typeof m.peerId === "string") imRaum.delete(m.peerId);
             if (m && m.type === "peer-join") sende(true), sendeBlaetter(); // beim Beitritt: der Neue sieht Stand und Bilder sofort
             // der Stand eines ANDEREN Geräts: seine Bücher gehen ins Wunden-Blatt (der Konflikt an einem eigenen Buch)
             if (m && m.type === "subworld-net" && m.worldId === WERK.raum && typeof m.data === "string" && m.data.length < 2 * WERK.groesse) { // prettier-ignore
@@ -9976,6 +10208,7 @@ async function buchWache() {
         });
         ws.addEventListener("close", () => {
             offen = false;
+            imRaum.clear();
             setTimeout(verbinde, 5000);
         });
         ws.addEventListener("error", () => {});
@@ -10088,7 +10321,7 @@ async function buchBefehl() {
 // Urteile der Nerven) — kein git, keine Seite, kein Warten. Band: ISA-101 / ANSI/ISA-101.01-2015 (High-Performance-HMI: Farbe und
 // Text nur für das Abnormale, das Normale schweigt; Hollifield et al., „The High Performance HMI Handbook“ 2008: ein Alarm verlangt
 // eine Handlung — EEMUA 191: ≤ 1 Alarm je 10 min im Normalbetrieb, die Zeile steht nur, solange die Wunde offen ist)
-const WUNDEN_BEFEHLE = new Set(["tausch", "studio", "bild", "schirm", "eval", "probe", "buch", "reload", "karte", "blick", "urteil", "lesen"]); // prettier-ignore
+const WUNDEN_BEFEHLE = new Set(["tausch", "studio", "bild", "schirm", "eval", "probe", "buch", "reload", "karte", "blick", "urteil", "lesen", "lies"]); // prettier-ignore
 const WUNDE_STILL_MS = 120e3; // ein Gerät, dessen Stand so lange schweigt, hält kein Buch mehr (stamm/netz-p2p.js WERK_RAUM.fallMs)
 // die Zeilen (rein): `blatt` das Wunden-Blatt, `baum` der Pfad des Rufers, `nerv` sein Nerv-Urteil { u, um }, `folge` das der Linie
 function wundenZeilen(blatt, baum, nerv, folge, jetzt) {
@@ -10119,6 +10352,9 @@ function wundenZeilen(blatt, baum, nerv, folge, jetzt) {
         if (o.zurueck) z.push(`RÜCKBAU ${o.d}: dein Stand würde Landung ${o.zurueck.slice(0, 11)} zurückdrehen (Index oder Baum vor ihr)`); // prettier-ignore
         if (o.vor) z.push(`FREMD ${o.d}: Landung ${o.vor.h.slice(0, 11)} (${o.vor.wer}) seit deinem Stand — erst \`git pull --rebase origin welt\``); // prettier-ignore
     }
+    // (e) die Seite der Tür hielt den Raum der Werkstatt nicht (der Wächter prüft es je Abgleich und tritt selbst neu bei, `raumWunde`):
+    // die Kacheln standen leer, während jeder Stand „gesendet“ hieß — EINE Stunde lang vorn, dann Geschichte
+    if (blatt && blatt.raum && jetzt - blatt.raum.um < WERK.arbeitMs) z.push(`WÄCHTER: ${blatt.raum.text} · ${werkVor(blatt.raum.um, jetzt)}`);
     // das Blatt selbst schweigt: der Wächter des Geräts steht nicht (dann sieht die Hand nichts — das ist selbst eine Wunde)
     if (!blatt) z.push("WÄCHTER: kein Wunden-Blatt am Gerät — `node scripts/werkbank.cjs buch` startet den Wächter");
     else if (jetzt - blatt.um > 3 * WERK.abgleichMs) z.push(`WÄCHTER: das Wunden-Blatt schweigt seit ${werkVor(blatt.um, jetzt).replace(/^vor /, "")} (${WERK_WUNDEN})`); // prettier-ignore
@@ -10209,6 +10445,7 @@ hauptLauf(async () => {
     if (cmd === "studio" && SELBST) return selbsttestEnde(studioSelbsttest(), "der Studio-Griff nimmt nur Namen unter worlds/ mit index.html (kein Pfad hinaus, kein leerer), sieht die geänderte, verschwundene und entstandene Datei, nie die gleiche, und fährt EINEN Zug erst nach 150 ms Ruhe; Sichten und Maß lesen sich, ROT außerhalb des Bands"); // prettier-ignore
     if (cmd === "studio") return hat("halter") ? studioHalter() : studioBefehl(a);
     // DAS HAUPTBUCH DER WERKSTATT (`buchBefehl`): die Tabelle aus der lebenden Welt; `--wache` ist der Wächter des Geräts
+    if (cmd === "buch" && SELBST) return selbsttestEnde(raumUrteilSelbsttest(), "der Wächter erkennt die Seite ohne Raum (Profil gelöscht, Wunsch ohne Sockel, dem Dienst unbekannt) als Wunde mit Neu-Beitritt, den ringenden Sockel als Wort ohne Eingriff, die haltende Seite als still; ein gelandeter Macher reist als „beendet · Kopf“, ein 10 min stiller als „still“, nie als Arbeiter, ein frischer Checkout nie als beendet"); // prettier-ignore
     if (cmd === "buch") return hat("wache") ? buchWache() : buchBefehl();
     // DER VERTRAGS-AKT EINES KERNS in einem Griff (`kopfBefehl`): Goldens und Umschlag prägen, die geänderten Fälle beim Namen
     if (cmd === "kopf") return kopfBefehl(a);
@@ -10224,6 +10461,9 @@ hauptLauf(async () => {
     // DAS URTEIL DER WELT JE KOPF (`urteilBefehl`): was die Folge beim Tausch dieses Kopfs spürte, zurück an den Autor
     if (cmd === "urteil") return urteilBefehl(a[0]);
     // DER NERV: `nerv [a,b|lerne]` feuert die berührten Glieder der Statik und spricht ihr Rot in die offene Welt
+    // `nerv --selbsttest` (fluss 24): bis hier überlas der Nerv den Schalter und feuerte echt — der Läufer aller Glieder und zwei fremde
+    // ROT-Zeilen im Bruch-Buch der Meister-Welt. Jetzt: die reinen Glieder des Nervs ohne Port, und die Schranke jedes Selbsttests
+    if (cmd === "nerv" && SELBST) return selbsttestEnde(await nervSelbsttest(), "der Nerv malt seinen Streifen nur an eigene Bücher, nennt Autor und Baum, und ein Selbsttest erreicht keine lebende Tür (die Schranke in werkbankRuf fällt vor dem ersten Byte, die eigene Attrappe antwortet)"); // prettier-ignore
     if (cmd === "nerv") return nervBefehl(a[0] && !String(a[0]).startsWith("--") ? a[0] : "");
     // DER REFLEX OHNE WELT (koordinator 4.12.: kein Macher fährt mehr `check:vorab` ganz — 1,8 GB Spitze, Minuten): dieselbe Wahl wie am
     // Tausch (`reflexPlan`: die Glieder der Vorab-Statik, deren Feld die Bücher berührt, ein Selbsttest nur an seinem Prüfer), binnen
@@ -10442,9 +10682,16 @@ hauptLauf(async () => {
         if (alt === "baut") f.push("die Mutante (der alte Rahmen) baut über dem End-Kommentar — der Fall misst nichts");
         selbsttestEnde(f, "der eval-Text der Werkbank trägt seinen Namen in jedem Stapel (werkbank/eval/probe.js), der alte Rahmen bricht am End-Kommentar (" + alt + ")");
         return;
-    } else if (cmd === "eval") o = await evalRuf(a[0]);
-    // `lesen "<code>"`: ein eval, der die Welt nur liest — neben dem haltenden Akt, nie in der Reihe
-    else if (cmd === "lesen") o = await rufe("/lesen", { code: a[0] });
+    } else if (cmd === "eval") {
+        o = await evalRuf(a[0]);
+        // DAS LESEN GEHÖRT NEBEN DIE REIHE (fluss 24; Meister 5.12.: Lese-evals von 0,3 s warteten 18–41 s hinter probe und bild): wartete
+        // ein eval spürbar und lief kurz, sagt die Antwort den Griff, der neben der Reihe läuft — die Art erklärt der Rufer, nie die Tür
+        if (o && o.wartete > 2000 && o.ms - o.wartete < 1500) console.error(`TÜR: dein eval wartete ${(o.wartete / 1000).toFixed(1)} s in der Reihe und lief ${((o.ms - o.wartete) / 1000).toFixed(1)} s — liest er nur, ruf \`lies "<code>"\`: er läuft neben jedem Akt`); // prettier-ignore
+    }
+    // `lies "<code>"` (auch `lesen`): ein eval, der die Welt nur LIEST — neben dem haltenden Akt, nie in der Reihe (Leser/Schreiber
+    // getrennt: SQLite WAL „readers do not block writers and a writer does not block readers“; CDP: Runtime.evaluate neben einem
+    // laufenden Bild). Die Art steht am Griff, nie geraten am Text
+    else if (cmd === "lesen" || cmd === "lies") o = await rufe("/lesen", { code: a[0] });
     else if (cmd === "probe") {
         // `probe <datei …> [--port n] -- <eval "<code>" | bild px py pz lx ly lz … | schirm | karte>`: der Inhalt der Dateien aus DIESEM
         // Baum geht in die Welt, der innere Akt fährt, der Kopf der Welt kommt zurück — EIN Türhalt (der Server, `/probe`)

@@ -2295,8 +2295,20 @@ const werkbankAutor = () => {
     const i = process.argv.indexOf("--autor");
     return (i > 0 && process.argv[i + 1]) || process.env.WERKBANK_AUTOR || "unbenannt";
 };
+// EIN SELBSTTEST BERÜHRT NIE DIE LEBENDE WELT (fluss 24; 5.12.: `werkbank nerv --selbsttest` fuhr einen echten Nerv und schrieb zwei
+// fremde ROT-Zeilen ins Bruch-Buch der Meister-Welt): ein Prozess mit `--selbsttest`/`--selftest` ruft eine Tür nur, die er selbst
+// als Attrappe aufstellte (`attrappeAn(port)`), oder in der CI (dort ist jede Tür die eigene Welt des Gates) — sonst fällt der Ruf
+// beim Namen, bevor ein Byte die Tür erreicht. Band: Kubernetes trennt liveness von readiness — eine Probe beweist ihr Ziel, sie
+// ändert es nie; ein Test ohne Isolation ist kein Test
+const SELBSTTEST_PROZESS = process.argv.some((x) => x === "--selbsttest" || x === "--selftest");
+const ATTRAPPEN = new Set();
+const attrappeAn = (port) => (ATTRAPPEN.add(Number(port)), Number(port));
+const selbsttestTuer = (port, ist = SELBSTTEST_PROZESS, ci = !!process.env.CI) =>
+    ist && !ci && !ATTRAPPEN.has(Number(port)) ? `werkbankRuf: ein Selbsttest ruft nie eine lebende Tür (:${port}) — er spricht mit seiner Attrappe (\`attrappeAn(port)\`) oder rechnet ohne Port` : null; // prettier-ignore
 function werkbankRuf(port, weg, nutzlast, signal) {
-    const id = `${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const nein = selbsttestTuer(port);
+    if (nein) return Promise.reject(Object.assign(new Error(nein), { selbsttest: true }));
+    const id =`${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     const frist = Number(process.env.WERKBANK_FRIST) || 0;
     let wache = null;
     const ende = () => wache && (clearInterval(wache), (wache = null));
@@ -2379,6 +2391,7 @@ function werkbankTor(port, zusatz = []) {
     const cp = require("child_process");
     const wb = path.join(ROOT, "scripts", "werkbank.cjs");
     const env = Object.assign({}, process.env, { WERKBANK_PORT: String(port) });
+    attrappeAn(port); // die eigene Welt dieses Prozesses ist keine lebende fremde Tür (sie fällt ohnehin an der Schranke der zweiten Welt)
     const kind = cp.spawn(process.execPath, [wb, "start", "--port", String(port), ...zusatz], { env });
     const tor = {
         log: "",
@@ -2639,6 +2652,8 @@ module.exports = {
     weltTor,
     werkbankTor,
     werkbankRuf,
+    attrappeAn,
+    selbsttestTuer,
     seitenAbbruch,
     teilAus,
     teilVon,

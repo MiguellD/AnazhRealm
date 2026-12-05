@@ -850,7 +850,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 .werkstatt-liste-zeile{display:flex;gap:5px;align-items:center;flex:0 0 18px;padding:0 4px;border:0;border-radius:4px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden}
 .werkstatt-liste-zeile:hover{background:rgba(255,255,255,.08)}.werkstatt-liste-zeile .punkt{flex:0 0 7px;height:7px;border-radius:50%;background:#666}
 .werkstatt-liste-zeile .punkt.hell{background:#f4e4b8}.werkstatt-liste-zeile .punkt.rot{background:#e44}.werkstatt-liste-zeile .name{flex:0 0 auto;color:#bbb}
-.werkstatt-liste-zeile.hell .name{color:#eee}.werkstatt-liste-zeile.rot .name,.werkstatt-liste-zeile .rot{color:#f77}
+.werkstatt-liste-zeile.hell .name{color:#eee}.werkstatt-liste-zeile.rot .name,.werkstatt-liste-zeile .rot{color:#f77}.werkstatt-liste-zeile.ende{opacity:.55}
 .werkstatt-liste-zeile .buecher{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:.75}.werkstatt-liste-zeile .zug{flex:0 0 auto}.werkstatt-liste-zeile .gruen{color:#8f8}
 .werkstatt-buch{position:absolute;inset:0;display:none;overflow:auto;padding:10px 14px;background:rgba(20,13,6,.97);border-radius:0 0 10px 10px;font:12px/1.35 system-ui,sans-serif;color:#eee}
 .werkstatt-buch.vorn{display:block;pointer-events:auto}.werkstatt-buch h3{margin:10px 0 4px;font:600 13px/1.3 system-ui,sans-serif;color:#e8c890}.werkstatt-buch h3.alt{opacity:.5}
@@ -1047,19 +1047,20 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const konflikte = (roh.konflikte || []).filter((k) => !nurEigen || k.wer.some((w) => w.geraet === hier));
         const streit = new Set(konflikte.map((k) => k.buch));
         // DAS ABNORMALE IST, WAS HANDLUNG VERLANGT (Koordinator 18:42 am Bild: tag24 groß und rot 28 min nach seinem Ende, fünf beendete
-        // Macher als Arbeiter; ISA-101): ein Arbeiter ohne Regung seit RUHE_S lebt nicht — sein rotes Urteil wird klein und grau mit Alter;
-        // ruht er dazu mit sauberem Baum (kein offenes Buch), ist er beendet und verlässt Liste und Zählung
+        // Macher als Arbeiter; ISA-101): ein Arbeiter ohne Regung seit RUHE_S lebt nicht — sein rotes Urteil wird klein und grau mit Alter.
+        // OB ER NOCH ARBEITER IST, sagt EINE Quelle: der Wächter seines Geräts (scripts/werkbank.cjs `werkArbeiterEnde`, fluss 24 — bis
+        // 5.12. warf hier ein Zwilling nur den Stillen mit sauberem Baum hinaus; das OMEN stand mit drei toten Arbeitern samt Kacheln):
+        // gelandet oder 10 min still, reist er als Zeile `beendet`, nie als Arbeiter — keine Kachel, keine Zählung
         const RUHE_S = 600;
         const geraete = [];
         const arbeiter = [];
         const zeilen = [];
         for (const [name, S] of Object.entries(roh.geraete || {})) {
             if (nurEigen && name !== hier) continue;
-            const G = { name, rolle: S.rolle === "meister" ? "meister" : "slave", eigen: !!hier && name === hier, tuer: S.tuer, kopf: S.kopf, welt: S.welt || null, alt: !!S.alt, gehoertS: alter(S.gehoert), arbeiter: [] }; // prettier-ignore
+            const G = { name, rolle: S.rolle === "meister" ? "meister" : "slave", eigen: !!hier && name === hier, tuer: S.tuer, kopf: S.kopf, welt: S.welt || null, alt: !!S.alt, gehoertS: alter(S.gehoert), arbeiter: [], beendet: (S.beendet || []).map((e) => ({ ...e, seitS: alter(e.um) })) }; // prettier-ignore
             for (const a of S.arbeiter || []) {
                 const aktivS = alter(a.aktivUm);
                 const lebt = aktivS != null && aktivS <= RUHE_S;
-                if (!lebt && !(a.buecher || []).length) continue;
                 const buecher = (a.buecher || []).map((b) => ({ buch: b.buch, seitS: alter(b.um), konflikt: streit.has(b.buch), zurueck: b.zurueck || null })); // prettier-ignore
                 // das Bild des Arbeiters (der Wächter seines Geräts reist es verkleinert, `_werkBlatt`) — an jedem Gerät dieselbe Quelle
                 const bild = typeof this._werkBlatt === "function" ? this._werkBlatt(name, a.name) : null;
@@ -1413,10 +1414,14 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 if (K.zugRot && !K.aktiv) K.aktiv = ++W.griff;
                 const R = reiterVon.get(A) || null;
                 K.el.onclick = () => (R ? this._werkstattVorne(R.id) : this._werkstattFolge(W, schluessel));
-                const zz = JSON.stringify([A.konflikt, A.name, r ? [r.studio, r.zug, r.urteil, r.s] : 0, A.lebt ? 0 : this._werkstattAlter(A.aktivS)]); // prettier-ignore
+                // KEINE KACHEL IST WORTLOS SCHWARZ (fluss 24; zwei schwarze Kacheln ohne Wort am Leitstand 5.12.): verlor der Rahmen dieses
+                // Reiters seinen Kontext (`_werkstattKontext`), sagt die Kachel es mit Zahl; maß der Wächter das Bild schwarz (`schwarz`
+                // im Blatt, dasselbe Maß wie der Blick), sagt sie „Bild schwarz“ — rot, denn beides verlangt Handlung
+                const wunde = R && R.kontextWeg ? this._t("ui.werkstatt-kontext-weg", { n: R.kontext | 0 }) : A.bild.schwarz ? this._t("ui.werkstatt-bild-schwarz") : null; // prettier-ignore
+                const zz = JSON.stringify([A.konflikt, A.name, r ? [r.studio, r.zug, r.urteil, r.s] : 0, A.lebt ? 0 : this._werkstattAlter(A.aktivS), wunde]); // prettier-ignore
                 if (K.zz !== zz) {
                     K.zz = zz;
-                    K.zeile.replaceChildren(span(A.konflikt ? "rot" : "", A.name), span("", r ? ` · ${r.studio || ""}${r.zug != null ? ` · ${this._t("ui.werkstatt-zug-n", { n: r.zug })}` : ""} ` : ""), ...this._werkstattUrteil(r, A.lebt), ...(A.lebt ? [] : [span("", ` · ${this._werkstattAlter(A.aktivS)}`)])); // prettier-ignore
+                    K.zeile.replaceChildren(span(A.konflikt ? "rot" : "", A.name), span("", r ? ` · ${r.studio || ""}${r.zug != null ? ` · ${this._t("ui.werkstatt-zug-n", { n: r.zug })}` : ""} ` : ""), ...this._werkstattUrteil(r, A.lebt), ...(A.lebt ? [] : [span("", ` · ${this._werkstattAlter(A.aktivS)}`)]), ...(wunde ? [span("rot", ` · ${wunde}`)] : [])); // prettier-ignore
                 }
                 const titel = `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`; // prettier-ignore
                 if (K.el.title !== titel) K.el.title = titel;
@@ -1552,6 +1557,8 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 const zug = r && r.zug != null ? [["zug", `${this._t("ui.werkstatt-zug-n", { n: r.zug })} `], ["urteil", r.urteil, r.s, A.lebt]] : []; // prettier-ignore
                 zeilen.push({ k: ["rot", "hell", ""][n], p: ["rot", "hell", ""][n], t: [["name", A.name], ["buecher", buecher], ...zug, ["zug", alter(A.aktivS)]], titel: `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`, ziel: [A.geraet, A.name] }); // prettier-ignore
             }
+            // DAS LETZTE BILD EINES BEENDETEN MACHERS ist EINE graue Zeile, keine Kachel (`werkArbeiterEnde` des Wächters)
+            for (const e of G.beendet) zeilen.push({ k: "ende", p: "", t: [["name", e.name], ["buecher", e.grund === "beendet" ? this._t("ui.werkstatt-beendet", { kopf: e.kopf || "–" }) : `${this._t("ui.werkstatt-still")} ${this._werkstattAlter(e.seitS)}${e.kopf ? " · " + e.kopf : ""}`], ["zug", e.grund === "beendet" ? alter(e.seitS) : ""]], titel: `${e.name} · ${G.name} · ${e.baum || ""}`, ziel: [G.name, e.name] }); // prettier-ignore
         }
         const sig = JSON.stringify(zeilen.map((z) => (z.kopf ? z.zeichen : z)));
         if (sig === W.listeSig) {

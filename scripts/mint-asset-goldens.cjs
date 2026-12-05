@@ -5,7 +5,7 @@
 //
 //   node scripts/mint-asset-goldens.cjs           # mintet, wenn leer
 //   MINT_FORCE=1 node scripts/mint-asset-goldens.cjs   # bewusster Re-Mint (nur mit Absicht)
-const { runWithWorker, fingerprintMeshes, winterAufSommer, DATEN_KANAELE } = require("./lib/asset-worker-harness.cjs");
+const { runWithWorker, kanalImVm, fingerprintMeshes, winterAufSommer, DATEN_KANAELE } = require("./lib/asset-worker-harness.cjs");
 const { hauptLauf, ausDatei, path, fs, stammLib, jsonLesen, jsonSchreiben } = require("./lib/welt-boot.cjs");
 
 const PORT = Number(process.env.MINT_PORT || 4541);
@@ -51,18 +51,20 @@ const fileFor = (c) => `${c.presetId}-s${c.seed}-L${c.lod}-${c.season}.json`;
 // MINT_NUR_DATEN=1 — der Vertrags-Akt am UMSCHLAG allein: die drei Daten-Kanäle (recipes · world-params ·
 // render-config) neu einfrieren, jede Geometrie-Golden bleibt unberührt (ein neues Rezept im Buch ändert den Umschlag,
 // nicht die Bytes der Bäume). Das Manifest trägt die neuen Hashes der drei.
+// OHNE BROWSER (fluss 24; der Griff hielt an jedem Gerät mit offener Welt an der Schranke der zweiten Welt, `werkbank kopf` hatte
+// keinen Ersatz): derselbe Kanal der Brücke im Node-vm (`kanalImVm`, dieselben Dateien wie der Faden) — die Wand U von
+// gate:studio-vertrag liest den Umschlag genau dort, gate:asset-contract beweist ihn im Browser der CI; die Daten sind JSON, keine
+// Transzendente der Geometrie
 async function nurDaten() {
     const manifest = jsonLesen(path.join(DIR, "manifest.json"));
-    await runWithWorker(PORT, async ({ getData }) => {
-        const bookReply = await getData("get-book");
-        for (const [field, key] of DATEN_KANAELE) {
-            const json = JSON.stringify(bookReply[field]);
-            const alt = ausDatei(path.join(DIR, key + ".json")).trim();
-            fs.writeFileSync(path.join(DIR, key + ".json"), json + "\n");
-            manifest.files[key + ".json"] = stammLib.sha(json);
-            console.log(`  ${alt === json ? "=" : "✔ neu"} ${key}.json`);
-        }
-    });
+    const bookReply = kanalImVm()({ type: "get-book" });
+    for (const [field, key] of DATEN_KANAELE) {
+        const json = JSON.stringify(bookReply[field]);
+        const alt = ausDatei(path.join(DIR, key + ".json")).trim();
+        fs.writeFileSync(path.join(DIR, key + ".json"), json + "\n");
+        manifest.files[key + ".json"] = stammLib.sha(json);
+        console.log(`  ${alt === json ? "=" : "✔ neu"} ${key}.json`);
+    }
     jsonSchreiben(path.join(DIR, "manifest.json"), manifest, 2, "\n");
     process.exit(0);
 }

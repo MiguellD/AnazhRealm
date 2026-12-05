@@ -3543,7 +3543,8 @@ class AnazhRealm_netz_p2p {
         const key = `${m.geraet}/${m.name}`;
         if (!L.has(key) && L.size >= M.geraeteMax * M.arbeiterMax) return false;
         const Z = (v) => (Number.isFinite(this._fremdeZahl(v)) ? this._fremdeZahl(v) : null);
-        L.set(key, { sum: m.sum, src: "data:image/jpeg;base64," + m.b64, um: Z(m.um), w: Z(m.w), h: Z(m.h) });
+        // `schwarz`: der Wächter maß die Vorschau schwarz (BLICK_SCHWARZ) — die Kachel sagt es als Wort, nie wortlos schwarz
+        L.set(key, { sum: m.sum, src: "data:image/jpeg;base64," + m.b64, um: Z(m.um), w: Z(m.w), h: Z(m.h), schwarz: m.schwarz === true }); // prettier-ignore
         return true;
     }
 
@@ -3588,7 +3589,9 @@ class AnazhRealm_netz_p2p {
         });
         // die Welt des Geräts: das p95 SEINER Leiste (`_leistung`, werk11) — ein Augenblick `ms` eines älteren Wächters fällt
         const w = m.welt && typeof m.welt === "object" ? { p95: Z(m.welt.p95), folge: m.welt.folge === "ROT" ? "ROT" : m.welt.folge === "GRÜN" ? "GRÜN" : null } : null; // prettier-ignore
-        return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), arbeiter }; // prettier-ignore
+        // die beendeten Macher des Geräts (`werkArbeiterEnde` seines Wächters): Name · Grund · Kopf · zuletzt gehört — eine Zeile, keine Kachel
+        const beendet = liste(m.beendet, 8).map((e) => ({ name: T(e.name, 40) || "?", baum: T(e.baum, 60), grund: e.grund === "beendet" ? "beendet" : "still", kopf: typeof e.kopf === "string" && /^[0-9a-f]{7,12}$/.test(e.kopf) ? e.kopf : null, um: Z(e.um) })); // prettier-ignore
+        return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), arbeiter, beendet }; // prettier-ignore
     }
 
     // DER KONFLIKT STEHT DA, BEVOR ER EINER WIRD: hält mehr als ein Arbeiter (an welchem Gerät auch immer) dasselbe Buch offen, steht es
