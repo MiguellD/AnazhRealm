@@ -3472,7 +3472,7 @@ class AnazhRealm_feld_leben {
                 {
                     art: this._werkLabel(w.kind),
                     um: String(Math.max(1, Math.round(w.um))),
-                    grund: [`ergebnis.weicht.${w.grund}`],
+                    grund: [AnazhRealm.WEICHT_GRUND[w.grund]],
                 },
             ]);
         return {
@@ -3601,6 +3601,13 @@ AnazhRealm.SETZ_GRUND = Object.freeze({
     vertrag: "grund.vertrag",
     regler: "grund.regler",
     unbenannt: "grund.unbenannt",
+});
+// DIE GRÜNDE DES WEICHENS (`werk_weicht`, `_werkWeicht`; der Satz `_ergebnisSatz`): je Grund eine Zeile der Tafel.
+AnazhRealm.WEICHT_GRUND = Object.freeze({
+    spieler: "ergebnis.weicht.spieler",
+    fahrbahn: "ergebnis.weicht.fahrbahn",
+    wasser: "ergebnis.weicht.wasser",
+    dorfgrund: "ergebnis.weicht.dorfgrund",
 });
 // DIE VERBEN DES ERGEBNIS-SATZES (`_setzErgebnis`): je Verb sein Präsens („hier wächst nichts"); Verb und Präsens sind Zeilen
 // der Tafel (`ergebnis.verb.<verb>`, `ergebnis.art.<präsens>`, `ergebnis.hier.<präsens>` — gate:sprache F zählt sie hier). Ein
