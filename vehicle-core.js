@@ -676,7 +676,8 @@
         // DAS FREIE RAD (die Zeit-Achse, EPOCHE_GESETZ): Speichen- und Vollrad stehen NEBEN dem Kasten (Karren, Kutsche, früher
         // Motorwagen) — die Nabe rückt um die Kasten-Wange + die halbe Lauffläche nach außen; das Rad im Radhaus (heute) bleibt hz.
         // das verborgene Rad (die Kanzel, radInnen) rückt unter die Haut
-        const hzR = P.radFrei && P.rad !== "kufe" ? hz + RAD_FREI_AUSSEN : P.radInnen ? hz - P.radInnen : hz;
+        // das Scheibenrad der Urzeit sitzt fest am Ende seiner Achse (Ljubljana, `bauScheibenkarren`): die Spur ist die Achse
+        const hzR = P.radFrei && P.rad !== "kufe" && P.rad !== "voll" ? hz + RAD_FREI_AUSSEN : P.radInnen ? hz - P.radInnen : hz;
         const rF = P.radVorn != null ? P.radR * P.radVorn : P.radR; // das kleinere Vorderrad (Kutsche: radVorn < 1)
         return {
             // Achs- & Radmitten (Radmitte = Gelenk)
@@ -737,14 +738,15 @@
             g.add(seg([H.NOSE[0], P.guertel, s * hz * 0.9], [H.TAIL[0], P.guertel, s * hz * 0.9], lineM));
         return g;
     }
-    // DIE RÄDER DER ZEIT (EPOCHE_GESETZ `rad`): das Vollrad (Bohlen-Scheibe mit Eisen-Band — der Ochsenkarren), das Speichenrad
+    // DIE RÄDER DER ZEIT (EPOCHE_GESETZ `rad`): das Vollrad (zwei Bohlen, vier Leisten, der Vierkant der Achse — der Scheibenkarren), das Speichenrad
     // (Nabe, Speichen, Felgen-Kranz, Reifen-Band — Kutsche und früher Motorwagen) und die Kufe (der Schlitten, ohne Rad). Ihre
     // Stoffe liest jedes aus der Tafel der Stufe: rimM das Holz der Scheibe/Speichen, rimD die Nabe, tire das Band.
     const RAD_FREI_AUSSEN = 0.26;
     // DIE BREITE DES RADS (fahrzeug-medium): die Lauffläche, auf der es steht — der Bau (makeWheel, zeitRad, kufen) und das Rad im
     // Boden (`radImBoden` über exportDrive.rad) lesen dieselbe Zahl: der Gummi 0,22 m, die Bohlen-Scheibe 0,16, das Speichenrad mit
     // seinem Band 0,09, der Läufer der Kufe 2 × 0,035.
-    const RAD_BREITE = Object.freeze({ gummi: 0.22, voll: 0.16, speiche: 0.09, kufeHalb: 0.035 });
+    // Der Läufer der Kufe: 7,3–17 cm breit, im Mittel 11,1 (Kuokkanen 2000, 25 Kufen der Steinzeit) — vorher 7 cm.
+    const RAD_BREITE = Object.freeze({ gummi: 0.22, voll: 0.16, speiche: 0.09, kufeHalb: 0.055 });
     function radBreite(P) {
         if (P.rad === "kufe") return 2 * RAD_BREITE.kufeHalb;
         return P.rad === "voll" ? RAD_BREITE.voll : P.rad === "speiche" ? RAD_BREITE.speiche : RAD_BREITE.gummi;
@@ -767,33 +769,44 @@
         const r = rEcke || P.radR,
             w = radBreite(P),
             band = Math.max(0.018, r * 0.05);
+        // DAS RAD AUS DEM LAIBACHER MOOR (fahrzeug.gestalt#2; dLib „Kolo z osjo“: „sestavljeno iz dveh jesenovih plošč, ki sta spojeni
+        // s štirimi hrastovimi zagozdami“, die Achse „pravokotne oblike“ am Ende): zwei Bohlen aus Esche, vier Leisten aus Eiche quer
+        // über die Fuge, der Vierkant der Achse durch die Mitte — das Rad dreht mit ihr. Kein Band, keine Nabe, kein Metall.
+        if (P.rad === "voll") {
+            for (const [t0, sd] of [
+                [0, 1],
+                [Math.PI, -1],
+            ]) {
+                const bohle = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, teil(18, 8), 1, false, t0, Math.PI), M.rimM);
+                bohle.rotation.x = Math.PI / 2;
+                bohle.position.y = sd * 0.004; // die Fuge zwischen den Bohlen
+                g.add(bohle);
+            }
+            for (const dx of [-0.62, -0.22, 0.22, 0.62]) {
+                const leiste = box(r * 0.11, 2 * r * Math.sqrt(1 - dx * dx) * 0.86, w * 0.35, M.rimD);
+                leiste.position.set(dx * r, 0, os * w * 0.55);
+                g.add(leiste); // die Leiste quer über die Fuge
+            }
+            const vierkant = box(r * 0.2, r * 0.2, w * 1.4, M.rimD);
+            vierkant.position.z = os * w * 0.2;
+            g.add(vierkant); // das Ende der Achse im Rad
+            return baugruppe("rad", [g]);
+        }
         const tyre = new THREE.Mesh(new THREE.TorusGeometry(r - band / 2, band / 2, teil(6, 3), teil(36, 12)), M.tire);
         tyre.scale.z = w / band;
         g.add(tyre); // das Band (Eisen am Holzrad, Gummi am Motorwagen) — der Scheitel IST der Rad-Radius
-        if (P.rad === "voll") {
-            const disc = new THREE.Mesh(new THREE.CylinderGeometry(r - band, r - band, w * 0.9, teil(28, 10)), M.rimM);
-            disc.rotation.x = Math.PI / 2;
-            g.add(disc); // die Bohlen-Scheibe
-            for (const dy of [-0.34, 0.34]) {
-                const leiste = box(w * 0.5, r * 0.16, (r - band) * 1.7 * Math.sqrt(1 - dy * dy), M.rimD);
-                leiste.rotation.y = Math.PI / 2;
-                leiste.position.set(0, dy * r, os * w * 0.5);
-                g.add(leiste); // die Quer-Leisten, die die Bohlen halten
-            }
-        } else {
-            const kranz = new THREE.Mesh(new THREE.TorusGeometry(r - band * 1.9, band * 0.9, teil(6, 3), teil(36, 12)), M.rimM);
-            g.add(kranz); // der Felgen-Kranz (Holz)
-            const nSp = r > 0.48 ? 14 : 12,
-                rin = r * 0.16,
-                rout = r - band * 2.4;
-            for (let i = 0; i < nSp; i++) {
-                const a = (i / nSp) * Math.PI * 2;
-                if (!M.speiche) throw new Error("vehicle: das Speichenrad trägt keine Speiche in der Tafel seiner Zeit (stoffe.speiche)");
-                const sp = box(rout - rin, r * 0.045, w * 0.42, M.speiche);
-                sp.position.set((Math.cos(a) * (rin + rout)) / 2, (Math.sin(a) * (rin + rout)) / 2, os * w * 0.12);
-                sp.rotation.z = a;
-                g.add(sp); // die Speiche (leicht gestürzt nach außen: das Rad trägt seinen Teller)
-            }
+        const kranz = new THREE.Mesh(new THREE.TorusGeometry(r - band * 1.9, band * 0.9, teil(6, 3), teil(36, 12)), M.rimM);
+        g.add(kranz); // der Felgen-Kranz (Holz)
+        const nSp = r > 0.48 ? 14 : 12,
+            rin = r * 0.16,
+            rout = r - band * 2.4;
+        for (let i = 0; i < nSp; i++) {
+            const a = (i / nSp) * Math.PI * 2;
+            if (!M.speiche) throw new Error("vehicle: das Speichenrad trägt keine Speiche in der Tafel seiner Zeit (stoffe.speiche)");
+            const sp = box(rout - rin, r * 0.045, w * 0.42, M.speiche);
+            sp.position.set((Math.cos(a) * (rin + rout)) / 2, (Math.sin(a) * (rin + rout)) / 2, os * w * 0.12);
+            sp.rotation.z = a;
+            g.add(sp); // die Speiche (leicht gestürzt nach außen: das Rad trägt seinen Teller)
         }
         const nabe = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.15, r * 0.19, w * 1.5, teil(14, 6)), M.rimD);
         nabe.rotation.x = Math.PI / 2;
@@ -801,7 +814,7 @@
         g.add(nabe); // die Nabe (Bronze, Messing)
         return baugruppe("rad", [g]); // je Stoff EIN Mesh (die Speichen ein Zug)
     }
-    // Die Kufe: zwei Läufer unter dem Kasten, vorn hochgebogen, je drei Stützen zum Boden des Kastens (ySill). Der Läufer liegt
+    // Die Kufe: zwei Läufer unter dem Kasten, vorn hochgebogen, die Pfosten paarweise alle 0,5 m zum Boden (ySill). Der Läufer liegt
     // bis `flach` seiner Länge auf (dahinter biegt er auf) — die Auflage, die der Boden trägt (exportDrive.huelle.kufeL).
     const KUFE_FLACH = 0.55;
     function kufeLauf(S) {
@@ -818,11 +831,15 @@
             const lauf = Bsub((x0 + x1) / 2, 0.025, sd * hz, len / 2, 0.025, RAD_BREITE.kufeHalb, M.rimM, teil(16, 6), 1);
             bend(lauf, "x", "y", (u) => (u > KUFE_FLACH ? Math.pow((u - KUFE_FLACH) / 0.45, 2) * 0.32 : 0));
             g.add(lauf); // der Läufer, vorn aufgebogen
-            for (const f of [0.15, 0.5, 0.82]) {
-                const x = x0 + len * f * 0.92;
+            // die Pfosten paarweise, „the distance between pairs of post-holes has been around 50 cm“ (Kuokkanen 2000), über
+            // das flache Stück des Läufers
+            const n = Math.max(2, Math.floor((len * KUFE_FLACH) / 0.5));
+            for (let i = 0; i <= n; i++) {
+                const x = x0 + 0.12 + ((len * KUFE_FLACH - 0.12) * i) / n;
                 g.add(B(x, (0.05 + S.ySill) / 2, sd * hz, 0.025, (S.ySill - 0.05) / 2, 0.025, M.rimD));
             }
         }
+        g.name = "kufe";
         return g;
     }
     // Das Rad zweier Teile: `dreht` rollt (die Felge mit Speichen, Bett, Scheibe, Nabe), `steht` hängt an der Nabe (lenkt und
@@ -3920,7 +3937,120 @@
         aussenG.add(baugruppe("leiter", leitern));
         return { innen, aussen: aussenG };
     }
-    const TOPO = { kutsche: bauKutsche, motorwagen: bauMotorwagen, kanzel: bauKanzel, boot: bauBoot, karren: bauKarren };
+    // ── DIE SCHLEIFE (`topo: "schleife"`, −5000; fahrzeug.gestalt#2): zwei Kufen (`kufen`, Läufer und Pfosten), auf den Pfosten
+    // die Querhölzer und darüber die Ladefläche aus Leisten; vorn verbindet ein Querholz die aufgebogenen Spitzen („the horizontal
+    // holes in the tips of the runners are connected with a cross-bar“, Itkonen 1932 nach Kuokkanen 2000), daran das Zugseil des
+    // Menschen. Kein Kasten, kein Sitz, kein Polster, kein Geschirr eines Tiers: für Ochsenzug um 5000 v. Chr. trägt keine
+    // Quelle. Die Leisten der Ladefläche: 87–108 × 3,5–3,8 × 1,0–1,2 cm (die Leisten bei den Kufen von Alajärvi, Kuokkanen 2000);
+    // GEWÄHLT: die Zahl der Leisten (5), das Querholz 4 × 3 cm, das Seil aus gedrehter Wiede (Ø 2,4 cm, 1,6 m).
+    function bauSchleife(H, P, ctx) {
+        const Q = epocheStoff,
+            holz = ctx.bodyMat,
+            dunkel = Q("holzDunkel");
+        const S = scal(H, P),
+            hz = S.hz;
+        const { x0, x1, len } = kufeLauf(S);
+        const yQ = S.ySill;
+        const flach = [];
+        const n = Math.max(2, Math.floor((len * KUFE_FLACH) / 0.5));
+        for (let i = 0; i <= n; i++) {
+            const x = x0 + 0.12 + ((len * KUFE_FLACH - 0.12) * i) / n;
+            flach.push(B(x, yQ + 0.015, 0, 0.02, 0.015, hz + 0.04, dunkel)); // das Querholz auf dem Pfosten-Paar
+        }
+        // die Ladefläche folgt den Reglern der Kabine (GEWÄHLT: die Last ist der Raum der Urzeit): Mitte ± Länge/2 über dem
+        // flachen Lauf, der Einzug (tumblehome) zieht die äußeren Leisten zur Mitte
+        const fa = x0 + 0.05,
+            fb = x0 + len * KUFE_FLACH + 0.05,
+            lL = Math.min(fb - fa, P.kabineLaenge),
+            xm = Math.min(fb - lL / 2, Math.max(fa + lL / 2, (fa + fb) / 2 + P.kabineMitte)),
+            xa = xm - lL / 2,
+            xb = xm + lL / 2,
+            zw = Math.max(0.2, hz * 0.8 - P.tumblehome * 0.5);
+        for (let k = 0; k < 5; k++) {
+            const z = -zw + (k * 2 * zw) / 4;
+            flach.push(B((xa + xb) / 2, yQ + 0.036, z, (xb - xa) / 2, 0.0055, 0.0185, holz)); // die Leiste der Ladefläche
+        }
+        const zug = [];
+        const yS = 0.025 + 0.32; // die Spitze des Läufers (`kufen`: aufgebogen um 0,32 m)
+        zug.push(B(x1 - 0.04, yS, 0, 0.02, 0.015, hz + 0.05, dunkel)); // das Querholz der Spitzen
+        zug.push(strang([[x1 - 0.02, yS, 0], [x1 + 0.7, 0.18, 0], [x1 + 1.55, 0.03, 0]], [0, 0, 1], 0.024, 0.024, dunkel)); // das Zugseil
+        const innen = new THREE.Group();
+        innen.add(baugruppe("ladeflaeche", flach));
+        const aussen = new THREE.Group();
+        aussen.add(baugruppe("zug", zug));
+        return { innen, aussen };
+    }
+    // ── DER SCHEIBENKARREN (`topo: "scheibenkarren"`, −3000; fahrzeug.gestalt#2): vier Scheibenräder (`zeitRad`, das Rad aus dem
+    // Laibacher Moor) fest auf zwei Achsen aus Eiche mit Vierkant (die Achse dreht mit), auf den Achsen zwei Langbäume, darauf der
+    // Boden aus Bohlen und niedrige Seitenbretter; vorn die Deichsel, an ihrem Kopf das Joch für zwei Ochsen. Vier Räder: der
+    // Wagen des Bronocice-Gefäßes (um 3500 v. Chr.); Achse 125 cm (dLib „Kolo z osjo“). Kein Bock, kein Sitz, kein Metall, keine
+    // Speiche (das Speichenrad kommt „2000 Jahre später“, Schweizerisches Nationalmuseum, „Who invented the wheel“, 2020).
+    // GEWÄHLT: der Achs-Vierkant 9 cm, die Langbäume 10 × 8 cm, die Bohlen 3 cm, die Seitenbretter 0,25 m hoch, das Joch 1,3 m
+    // breit mit zwei Bögen (keine Quelle mit Maß gelesen).
+    function bauScheibenkarren(H, P, ctx) {
+        const Q = epocheStoff,
+            holz = ctx.bodyMat,
+            eiche = Q("gestell");
+        const S = scal(H, P),
+            rR = H.HUB_RL[1],
+            rF = H.HUB_FL[1],
+            hzR = Math.abs(H.HUB_RL[2]),
+            { fAx, rAx } = S;
+        const w = radBreite(P),
+            hb = hzR - w / 2 - 0.04, // der Boden zwischen den Rädern
+            yL = Math.max(rR, rF) + 0.045 + 0.04,
+            yB = yL + 0.04 + 0.015,
+            hoch = 0.25,
+            x0 = S.tailX,
+            x1 = S.noseX;
+        const achse = [B(rAx, rR, 0, 0.045, 0.045, hzR + w / 2, eiche), B(fAx, rF, 0, 0.045, 0.045, hzR + w / 2, eiche)];
+        const boden = [];
+        for (const sd of [-1, 1]) boden.push(B((x0 + x1) / 2, yL, sd * hb * 0.7, (x1 - x0) / 2, 0.04, 0.05, eiche)); // der Langbaum
+        const nB = Math.max(3, Math.round((2 * hb) / 0.25));
+        for (let i = 0; i < nB; i++) {
+            const bw = (2 * hb - (nB - 1) * 0.01) / nB;
+            boden.push(B((x0 + x1) / 2, yB, -hb + bw / 2 + i * (bw + 0.01), (x1 - x0) / 2, 0.015, bw / 2, holz)); // die Bohle
+        }
+        // die Seitenbretter fassen die Last vom Heck bis zum Stirnbrett; das Stirnbrett steht nach den Reglern der Kabine
+        // (GEWÄHLT): Mitte + Länge/2 + 0,3 m, davor bleibt der Boden frei an der Deichsel
+        const xf = Math.min(x1, Math.max(x0 + 0.6, (x0 + x1) / 2 + P.kabineMitte + P.kabineLaenge / 2 + 0.3)),
+            kM = (x0 + xf) / 2,
+            kL = xf - x0;
+        for (const sd of [-1, 1]) boden.push(B(kM, yB + hoch / 2, sd * (hb - 0.015), kL / 2, hoch / 2, 0.015, holz));
+        for (const x of [x0 + 0.015, xf - 0.015]) boden.push(B(x, yB + hoch / 2, 0, 0.015, hoch / 2, hb, holz));
+        // die Deichsel von der Vorderachse nach vorn (wie `buildDeichsel`), an ihrem Kopf das Joch quer über den Nacken der Ochsen
+        const y0 = rF,
+            xD = fAx - 0.1,
+            lang = x1 - xD + 2.4,
+            yK = Math.max(1.0, y0 + 0.5);
+        const baum = Bsub(xD + lang / 2, y0, 0, lang / 2, 0.05, 0.05, eiche, teil(12, 4), 1);
+        bend(baum, "x", "y", (u) => Math.max(0, (u + 1) / 2) * (yK - y0));
+        const joch = [B(xD + lang - 0.1, yK + 0.06, 0, 0.06, 0.05, 0.65, eiche)];
+        for (const sd of [-1, 1]) {
+            const bogen = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.022, teil(6, 3), teil(14, 6), Math.PI), eiche);
+            bogen.rotation.set(Math.PI, Math.PI / 2, 0);
+            bogen.position.set(xD + lang - 0.1, yK + 0.04, sd * 0.38);
+            joch.push(bogen); // der Bogen um den Hals des Ochsen
+        }
+        const innen = new THREE.Group();
+        innen.add(baugruppe("boden", boden));
+        const aussen = new THREE.Group();
+        aussen.add(baugruppe("achse", achse));
+        aussen.add(baugruppe("deichsel", [baum]));
+        aussen.add(baugruppe("joch", joch));
+        return { innen, aussen };
+    }
+    // die Gestalten mit eigenem Zug (Seil, Joch): `buildDeichsel` zeichnet für sie nichts
+    const EIGENER_ZUG = new Set(["schleife", "scheibenkarren"]);
+    const TOPO = {
+        kutsche: bauKutsche,
+        motorwagen: bauMotorwagen,
+        kanzel: bauKanzel,
+        boot: bauBoot,
+        karren: bauKarren,
+        schleife: bauSchleife,
+        scheibenkarren: bauScheibenkarren,
+    };
 
     // Schwerpunkthöhe ABGELEITET aus der Form: Bodenfreiheit + Masse sitzt tief (Chassis/Akku) + etwas Aufbau.
     // → flacher Supersportler = tiefer SP = wenig Wanken · hoher SUV = hoher SP = mehr Wanken (automatisch).
@@ -6045,11 +6175,20 @@
             jahr: -5000,
             erbe: 0.2,
             koerper: "holz",
-            s: { radstand: 2.0, spur: 1.0, ueberhangV: 0.55, ueberhangH: 0.25, taille: 0, radR: 0.2, fahrhoehe: 0.22, guertel: 0.6, dach: 1.0, kabineMitte: -0.1, kabineLaenge: 1.2, tumblehome: 0, windshieldRake: 0.3 },
-            gestuft: { rad: "kufe", radFrei: true, antrieb: "zugtier", haut: "offen", heck: "steil", tueren: 2 },
-            // die Schleife: zwei Ochsen ziehen Kufen über die Erde (Gleitreibung 0,2) — die Zugkraft trägt kaum mehr als die Reibung
-            antrieb: { zug: { tiere: 2, kraftN: 700, leistungW: 450, vGang: 1.6 }, cw: 1.1, reibung: 0.2 },
-            stoffe: { rimM: "holz", rimD: "holzDunkel", tire: "eisen", steel: "holzDunkel", seat: "leder", trim: "holz", pillar: "holzDunkel", housing: "holzDunkel", grille: "holz", liner: "holzDunkel", drl: "holzDunkel", lensW: "holzDunkel", lensR: "holzDunkel", lensA: "holzDunkel" },
+            // DIE SCHLEIFE (fahrzeug.gestalt#2, Quelle Kuokkanen 2000, „Stone Age sledges of central-grooved type“, Fennoscandia
+            // archaeologica XVI): die ganzen Kufen der Steinzeit 317,5 / 396 / 410 cm lang — radstand und Überhänge tragen den Läufer
+            // über 3,2 m (vorher 2,8 m); die Spur 1,0 m ist die Länge der Querleisten (87–108 cm) zwischen den Kufen. Das Dach ist die
+            // Höhe der Schleife am Bau (0,44 m, die Spitze der Kufe samt Querholz; vorher 1,0 m: die Masse der Form trug einen Kasten),
+            // der Gürtel GEWÄHLT darunter (0,35 m)
+            s: { radstand: 2.3, spur: 1.0, ueberhangV: 0.75, ueberhangH: 0.45, taille: 0, radR: 0.2, fahrhoehe: 0.22, guertel: 0.35, dach: 0.44, kabineMitte: -0.1, kabineLaenge: 1.2, tumblehome: 0, windshieldRake: 0.3 },
+            gestuft: { rad: "kufe", radFrei: true, antrieb: "zugtier", haut: "offen", heck: "steil", tueren: 2, topo: "schleife" },
+            gestalt: ["kufe", "ladeflaeche", "zug"],
+            // die Schleife zieht der MENSCH am Seil (fahrzeug.gestalt#2): das Rind im Joch trägt erst das 4. Jahrtausend v. Chr. (Sherratt
+            // 1981, „Plough and pastoralism“, die Revolution der Sekundärprodukte; die Schleife „pulled by a man, a dog“, Kuokkanen 2000).
+            // Der Mensch ist der Ruderer der Gattung (`muskel`: 200 N, 100 W Dauer), sein Schritt 1,4 m/s (Bohannon 1997: 127–146 cm/s);
+            // GEWÄHLT: vier am Seil. Gleitreibung 0,2 über die Erde
+            antrieb: { zug: { tiere: 4, zieher: "mensch", kraftN: 200, leistungW: 100, vGang: 1.4 }, cw: 1.1, reibung: 0.2 },
+            stoffe: { rimM: "holz", rimD: "holzDunkel", tire: "holzDunkel", steel: "holzDunkel", seat: "holz", trim: "holz", pillar: "holzDunkel", housing: "holzDunkel", grille: "holz", liner: "holzDunkel", drl: "holzDunkel", lensW: "holzDunkel", lensR: "holzDunkel", lensA: "holzDunkel" },
         },
         {
             id: "ochsenkarren",
@@ -6057,11 +6196,15 @@
             jahr: -3000,
             erbe: 0.3,
             koerper: "holz",
-            s: { radstand: 2.1, spur: 1.2, ueberhangV: 0.5, ueberhangH: 0.4, taille: 0, radR: 0.42, fahrhoehe: 0.42, guertel: 0.92, dach: 1.3, kabineMitte: -0.1, kabineLaenge: 1.4, tumblehome: 0, windshieldRake: 0.3 },
-            gestuft: { rad: "voll", radFrei: true, antrieb: "zugtier", haut: "offen", heck: "steil", tueren: 2 },
+            // DER SCHEIBENKARREN (fahrzeug.gestalt#2, Quelle das Rad aus dem Laibacher Moor, um 3200 v. Chr., Narodni muzej Slovenije
+            // / dLib „Kolo z osjo“: „Premer kolesa: 72 cm“, „dolžina osi: 125 cm“): radR 0,36 (vorher 0,42), die Spur 1,2 m die Achse
+            // mit dem Rad an ihrem Ende; vier Räder trägt der Wagen des Bronocice-Gefäßes (um 3500 v. Chr.)
+            s: { radstand: 2.1, spur: 1.2, ueberhangV: 0.5, ueberhangH: 0.4, taille: 0, radR: 0.36, fahrhoehe: 0.42, guertel: 0.92, dach: 1.3, kabineMitte: -0.1, kabineLaenge: 1.4, tumblehome: 0, windshieldRake: 0.3 },
+            gestuft: { rad: "voll", radFrei: true, antrieb: "zugtier", haut: "offen", heck: "steil", tueren: 2, topo: "scheibenkarren" },
+            gestalt: ["achse", "rad", "boden", "deichsel", "joch"],
             // das Vollrad rollt (0,06), die Ochsen gehen ihren Schritt (2,3 m/s)
-            antrieb: { zug: { tiere: 2, kraftN: 700, leistungW: 550, vGang: 2.3 }, cw: 1.1, reibung: 0.06 },
-            stoffe: { rimM: "holz", rimD: "bronze", tire: "eisen", steel: "holzDunkel", seat: "leder", trim: "holz", pillar: "holzDunkel", housing: "bronze", grille: "holz", liner: "holzDunkel", drl: "holzDunkel", lensW: "holzDunkel", lensR: "holzDunkel", lensA: "holzDunkel" },
+            antrieb: { zug: { tiere: 2, zieher: "rind", kraftN: 700, leistungW: 550, vGang: 2.3 }, cw: 1.1, reibung: 0.06 },
+            stoffe: { rimM: "felge", rimD: "gestell", tire: "felge", steel: "holzDunkel", seat: "holz", trim: "holz", pillar: "holzDunkel", housing: "holzDunkel", grille: "holz", liner: "holzDunkel", drl: "holzDunkel", lensW: "holzDunkel", lensR: "holzDunkel", lensA: "holzDunkel" },
         },
         {
             id: "kutsche",
@@ -6072,7 +6215,7 @@
             s: { radstand: 2.5, spur: 1.36, ueberhangV: 0.3, ueberhangH: 0.66, taille: 0, radR: 0.66, radVorn: 0.72, fahrhoehe: 0.55, guertel: 1.55, dach: 2.3, kabineMitte: -0.25, kabineLaenge: 1.5, tumblehome: 0, windshieldRake: 0.08, verdeck: 1 },
             gestuft: { rad: "speiche", radFrei: true, antrieb: "zugtier", topo: "kutsche" },
             // vier Pferde im Trab und Galopp (7 m/s), das Speichenrad mit Eisenreif (0,035)
-            antrieb: { zug: { tiere: 4, kraftN: 800, leistungW: 1100, vGang: 7 }, cw: 0.95, reibung: 0.035 },
+            antrieb: { zug: { tiere: 4, zieher: "pferd", kraftN: 800, leistungW: 1100, vGang: 7 }, cw: 0.95, reibung: 0.035 },
             gestalt: ["kasten", "bock", "bank", "verdeck", "laterne", "unterwagen"],
             stoffe: { rimM: "felge", rimD: "messing", speiche: "speiche", tire: "eisen" },
         },
@@ -6292,7 +6435,7 @@
             bowEnds(pkg, S);
             body.name = "autoHaut"; // die Linse E liest den Namen: keine Stufe mit eigener Gestalt trägt sie
         }
-        if (P.antrieb === "zugtier") body.add(buildDeichsel(H, P, ctx)); // nach der Verjüngung: sie formt nur den Kasten
+        if (P.antrieb === "zugtier" && !EIGENER_ZUG.has(P.topo)) body.add(buildDeichsel(H, P, ctx)); // nach der Verjüngung: sie formt nur den Kasten
         g.userData = { kind: "vehicle", rezeptId: rezeptId, seed: seed, lod: st };
         ausRaster(g);
         g.updateMatrixWorld(true);

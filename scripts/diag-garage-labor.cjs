@@ -67,7 +67,8 @@ function laborVerdict(m) {
 // 79 km/h > GT heute 54, alle 40–80, die Farbe nur heute änderbar, Taille und Tumblehome in Kutsche, Motorwagen, Zukunft tot.
 // Ordnung je Gattung: Schlitten und Ochsenkarren < Kutsche < Motorwagen < heute < Zukunft; die Bänder in km/h.
 const ZEIT_ORDNUNG = ["schlitten kutsche", "ochsenkarren kutsche", "kutsche motorwagen", "motorwagen heute", "heute zukunft"];
-const ZEIT_BAND = { ochsenkarren: [5, 12], kutsche: [18, 32], motorwagen: [30, 110], heute: [120, 250] };
+// die Schleife zieht der Mensch: oben sein Schritt (Bohannon 1997: 127–146 cm/s ≈ 4,6–5,3 km/h), unten GEWÄHLT 1 km/h (sie fährt)
+const ZEIT_BAND = { schlitten: [1, 5.3], ochsenkarren: [5, 12], kutsche: [18, 32], motorwagen: [30, 110], heute: [120, 250] };
 // DIE ACHSE DES MOTORS (fahrzeug-gattung): die Zeit-Achse ist die Achse des Antriebs — ihre Ordnung und Bänder fragt die Linse
 // nur die Gattung, die das Gesetz an einer Stufe als Motorwagen führt (`exportDrive.art.motor`, vehicle-core `gattungArt`). Boot und
 // Leiterwagen tragen an jeder Stufe ihren Muskel (Ruderer, Zugtier): die Stufe ändert ihr Tempo nie, an Land zieht das Tier (> 0),
