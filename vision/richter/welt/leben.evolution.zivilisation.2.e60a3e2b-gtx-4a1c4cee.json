@@ -1,0 +1,59 @@
+{
+ "leiter": "leben.evolution.zivilisation",
+ "sprosse": 2,
+ "sha": "e60a3e2ba0b0196660b797afafe11c5c56bf054b",
+ "gelandet": false,
+ "datum": "2026-12-05T01:08:39.977Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "gruppe_raeuber_rho": 1,
+   "gruppe_raeuber_p": 0
+  },
+  "soll": [
+   {
+    "wort": "gruppe_raeuber_rho",
+    "richtung": ">",
+    "soll": 0,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "gruppe_raeuber_p",
+    "richtung": "≤",
+    "soll": 0.05,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "4fa5a0aebbcf",
+  "wort": "plan/worte.json",
+  "wo": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN leben.evolution.zivilisation S2: gruppe_raeuber_rho 1 (> 0) · gruppe_raeuber_p 0 (≤ 0.05) · am Ort saat anazh-realm-seed",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: der Ring trägt nur 58.4 s (der Ring ist voll) · Akt 100 omen-c · eval",
+  "fenster": {
+   "bild_p95_ms": 49.07,
+   "bild_max_ms": 42965.86,
+   "bilder": 493,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "der Ring trägt nur 58.4 s (der Ring ist voll)",
+    "Akt 100 omen-c · eval"
+   ],
+   "vram_mb": 207.8,
+   "heap_mb": 1551.9
+  }
+ }
+}
