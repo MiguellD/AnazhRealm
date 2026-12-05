@@ -462,9 +462,10 @@ class AnazhRealm_siedlung_verkehr {
                 weg: 0,
                 ankunft: true,
                 sitzt: false,
-                // das Ziel der Fahrt (`_verkehrZielNeu`): die Wende, der Weg dorthin, der Zähler des Samens; die Ankünfte, die Uhr
+                // das Ziel der Fahrt (`_verkehrZielNeu`): die Wende, ihr Anlass, der Weg dorthin, der Zähler der Fahrten; die Ankünfte, die Uhr
                 // des Wagens (seine Sim-Schritte) und der Anfang der Fahrt (`_verkehrAngekommen`)
                 ziel: null,
+                anlass: null,
                 zielWeg: null,
                 zielN: 0,
                 ziele: 0,
@@ -499,6 +500,7 @@ class AnazhRealm_siedlung_verkehr {
         // sitzen, trägt er (bis hier zahlte die erste Fahrt der Stadt ihn im Sim-Takt, 1,23 gegen 0,91 ms)
         if (VK.wagen.length) this._verkehrBoden(S, VK.wagen[0].entry);
         this._verkehrLieferung(S);
+        this._verkehrRundeLegen(S);
         // (die Gestalt der Flotte nennt ihre Sprosse am Plan jedes Orts, den die Sitzung kennt: `_flotteSprosse`)
         return VK;
     }
@@ -612,6 +614,30 @@ class AnazhRealm_siedlung_verkehr {
                 plan: "werk",
             };
         }
+    }
+
+    // DIE LINIE DER STADT (mensch.netz.verkehr S2, der Anlass dessen, der nichts liefert; `_verkehrAnlass`): je Wende die Häuser,
+    // deren Tür ihr am nächsten liegt (je Haus EINE Tür der Liste), und die Runde über die Wenden, die Häuser tragen, als Kette der
+    // nächsten Nachbarn ab der mit den meisten (`_verkehrRunde`) — Gesetz des Plans, kein Same, keine Uhr: nach dem Sprung fährt
+    // dieselbe Linie.
+    _verkehrRundeLegen(S) {
+        const VK = S.verkehr;
+        if (!VK || !VK.wenden.size) return;
+        const haus = new Map();
+        for (const b of S.liste || []) {
+            const t = b.orte && b.orte.tuer;
+            if (t) haus.set(Math.round(t.x * 10) + ":" + Math.round(t.z * 10), t);
+        }
+        const punkte = [...VK.wenden].map(([ki, w]) => ({ ki, x: w.x, z: w.z, haeuser: 0 }));
+        for (const t of haus.values()) {
+            let [p, d] = [null, Infinity];
+            for (const q of punkte) {
+                const e = Math.hypot(q.x - t.x, q.z - t.z);
+                if (e < d) [p, d] = [q, e];
+            }
+            p.haeuser++;
+        }
+        VK.runde = AnazhRealm._verkehrRunde(punkte);
     }
 
     // DER WAGEN KOMMT AN (die Wende seines Ziels liegt hinter ihm, `_verkehrZonen`): die Wende ist die älteste geplante
@@ -1248,20 +1274,28 @@ class AnazhRealm_siedlung_verkehr {
         W.heimWeg = this._verkehrWegZu(S, W.ki);
     }
 
-    // DAS ZIEL DER FAHRT (Leiter mensch.netz.verkehr: jeder Wagen erreicht sein Ziel): eine Wende der Stadt außer der, an der er ist (`von`),
-    // gewählt vom Samen seines Wagens — dorthin fährt er den kürzesten Weg (`_verkehrWegZu`), durch ihren Kreis, dann zur nächsten.
-    // Bis hier wählte der Same an jeder Kreuzung eine Strecke: der Wagen fuhr, kam aber nirgends an.
+    // DAS ZIEL DER FAHRT (Leiter mensch.netz.verkehr: jeder Wagen erreicht sein Ziel): eine Wende der Stadt außer der, an der er ist (`von`)
+    // — dorthin fährt er den kürzesten Weg (`_verkehrWegZu`), durch ihren Kreis, dann zur nächsten. Bis hier wählte der Same an
+    // jeder Kreuzung eine Strecke: der Wagen fuhr, kam aber nirgends an.
     // DIE LIEFERUNG WÄHLT (handel S1, `_verkehrLieferung`): wer eine Lieferung fährt, fährt im Wechsel zur Wende seines Werks und
-    // seines Stands (`lieferung.plan`, gesetzt beim Einsteigen aus seinem Bestand, koerper `bestandZiel`) — ist sie die, an der er
-    // ist, wählt der Same. Jede geplante Wende geht in die Folge seiner Ziele (`zielFolge`): die Ankunft liest sie in derselben Folge.
+    // seines Stands (`lieferung.plan`, gesetzt beim Einsteigen aus seinem Bestand, koerper `bestandZiel`). Jede geplante Wende geht
+    // in die Folge seiner Ziele (`zielFolge`): die Ankunft liest sie in derselben Folge.
+    // JEDE FAHRT HAT IHREN ANLASS (Leiter mensch.netz.verkehr S2, „Verkehr mit Anlass“; `_verkehrAnlass`): wer liefert, fährt
+    // zum Werk, um zu laden, und zum Stand, um abzuladen — liegt das Ziel seines Plans dort, wo er schon ist, fährt er gleich
+    // das andere Stück (an `von` lädt bzw. lädt er ab, sobald er ankommt, `_verkehrLieferAn`); wer nichts liefert, fährt die
+    // LINIE seiner Stadt (`VK.runde`, `_verkehrRundeLegen`): von Wende zu Wende in der Folge der Runde, jede mit den Häusern, deren
+    // nächste sie ist. Kein Ziel fällt mehr aus dem Würfel. Bis hier wählte der Same des Wagens die Wende, wo er nichts lieferte
+    // oder sein Plan dort lag, wo er war (Meisterkarte 2: „Fahrer würfelt eine Wende“; die Wagen der Dörfer an der 4851 am
+    // 5.12. fuhren alle ohne Lieferung) — der Wagen fuhr, aber zu nichts.
     _verkehrZielNeu(S, W, von) {
-        const wahl = [...S.verkehr.wenden.keys()].filter((ki) => ki !== von);
-        if (!wahl.length) return;
-        const L = W.lieferung;
-        const z = L ? (L.plan === "stand" ? L.standKi : L.werkKi) : null;
-        if (L) L.plan = L.plan === "stand" ? "werk" : "stand";
-        const same = wahl[Math.floor(W.gen.axis("ziel" + W.zielN++) * wahl.length) % wahl.length];
-        W.ziel = z != null && z !== von ? z : same;
+        const VK = S.verkehr;
+        const A = AnazhRealm._verkehrAnlass(von, [...VK.wenden.keys()], W.lieferung, VK.runde);
+        if (!A) return;
+        W.zielN++;
+        if (W.lieferung && A.plan) W.lieferung.plan = A.plan;
+        W.ziel = A.ki;
+        W.anlass = A;
+        VK.zahl.anlass[A.art] = (VK.zahl.anlass[A.art] || 0) + 1;
         W.zielFolge.push(W.ziel);
         W.zielWeg = this._verkehrWegZu(S, W.ziel);
         S.verkehr.zahl.ziele.gesetzt++;
@@ -1368,6 +1402,7 @@ class AnazhRealm_siedlung_verkehr {
                 T: { gas: 0, bremse: 0, lenken: 0, handbremse: true },
                 ankunft: true,
                 zielN: 0,
+                anlass: null,
                 zugN: 0,
             });
             Object.assign(W, { takt: W.nr, denk: 0, folgeH, dtAcc: 0, aufgeschoben: false, kurz: false, heim: false });
@@ -2866,7 +2901,104 @@ AnazhRealm._verkehrZahl = (soll) => ({
     // DIE ARBEIT DES TAKTS (gezählt, nie die Wanduhr): Blicke eines Fahrers (`_verkehrFolge`), die Wagen, die er dabei prüft (die
     // Zellen der Belegung um sein Fenster), die Suchen und die Schritte des Warte-Graphen (`_verkehrKreis`)
     arbeit: { folge: 0, paare: 0, kreise: 0, kreis: 0 },
+    // DER ANLASS JE GESETZTER FAHRT (`_verkehrAnlass`: laden · abladen · linie); was `ziele.gesetzt` darüber hinaus zählt, fuhr ohne
+    anlass: {},
 });
+
+// DER ANLASS DER NÄCHSTEN FAHRT (mensch.netz.verkehr S2, „Verkehr mit Anlass“) — rein: aus der Wende, an der der Wagen ist (`von`),
+// den Wenden der Stadt, seiner Lieferung (`_verkehrLieferung`: Werk und Stand, `plan` das nächste Stück) und der Linie der Stadt
+// (`VK.runde`, `_verkehrRunde`). Wer liefert, fährt sein Stück: zum Werk „laden“, zum Stand „abladen“ — liegt es an `von`, das
+// andere (dort lädt er bei der Ankunft, `_verkehrLieferAn`). Wer nicht liefert, fährt die Linie: die nächste Wende der Runde nach
+// `von` („linie“, mit den Häusern, die sie bedient). → { ki, art, plan?, haeuser? } oder null (keine andere Wende). Kein Würfel.
+// Leser: `_verkehrZielNeu`.
+AnazhRealm._verkehrAnlass = function (von, wenden, L, runde) {
+    if (!wenden.some((ki) => ki !== von)) return null;
+    if (L && L.werkKi !== L.standKi && wenden.includes(L.werkKi) && wenden.includes(L.standKi)) {
+        const werk = { ki: L.werkKi, art: "laden", plan: "stand" };
+        const stand = { ki: L.standKi, art: "abladen", plan: "werk" };
+        const [a, b] = L.plan === "stand" ? [stand, werk] : [werk, stand];
+        return a.ki !== von ? a : b;
+    }
+    const R = (runde || []).filter((r) => wenden.includes(r.ki));
+    if (R.length < 2) {
+        const ki = wenden.find((k) => k !== von);
+        return { ki, art: "linie", haeuser: 0 };
+    }
+    const r = R[(R.findIndex((q) => q.ki === von) + 1) % R.length];
+    return { ki: r.ki, art: "linie", haeuser: r.haeuser };
+};
+
+// DIE RUNDE DER LINIE (`_verkehrRundeLegen`) — rein: aus den Wenden [{ ki, x, z, haeuser }] die, die Häuser bedienen (tragen
+// weniger als zwei welche, alle), als Kette der nächsten Nachbarn ab der mit den meisten Häusern (gleich viele: die kleinere ki)
+// — die Linie fährt sie in dieser Folge und vom Ende zurück an den Anfang. → [{ ki, haeuser }].
+AnazhRealm._verkehrRunde = function (punkte) {
+    const mit = punkte.filter((p) => p.haeuser > 0);
+    const rest = (mit.length >= 2 ? mit : punkte).slice();
+    if (!rest.length) return [];
+    rest.sort((p, q) => q.haeuser - p.haeuser || p.ki - q.ki);
+    const R = [rest.shift()];
+    while (rest.length) {
+        const a = R[R.length - 1];
+        let [j, d] = [0, Infinity];
+        rest.forEach((q, k) => {
+            const e = Math.hypot(q.x - a.x, q.z - a.z);
+            if (e < d) [j, d] = [k, e];
+        });
+        R.push(rest.splice(j, 1)[0]);
+    }
+    return R.map((p) => ({ ki: p.ki, haeuser: p.haeuser }));
+};
+
+// DIE ZAHLEN DER SPROSSE S2 (mensch.netz.verkehr: „10 Wagen, je ein Bewohner am Steuer · 0 Berührung, 0 Stillstand · 100 % am
+// Ziel UND Wagen im Bild“) — rein, aus dem Verkehr EINER Stadt (`S.verkehr`): ein Stand jetzt; mit `vorher` (ein Stand davor) die
+// Zahlen des Fensters dazwischen. `traegt(entry)`: ist der Wagen gezeichnet (`_archTraegt`), sonst gilt jeder. Berührung ist
+// jeder Stoß des Takts (`zahl.stoss`: Wagen, Bau, Leib), Stillstand jedes Stecken ohne Grund (`zahl.fest`, über `festS`), am Ziel
+// jeder Wagen, der im Fenster eine Fahrt setzte und ankam; im Bild, wer im Blick der Kamera gezeichnet ist (`W.imBlick`).
+AnazhRealm._verkehrSprosse = function (VK, traegt, vorher) {
+    const Z = VK.zahl;
+    const W = VK.wagen;
+    const st = {
+        soll: Z.soll,
+        wagen: W.length,
+        mitFahrer: W.filter((w) => w.fahrer && w.fahrer.length).length,
+        amSteuer: W.filter((w) => w.b && w.b.amSteuer).length,
+        faehrt: W.filter((w) => w.zustand === "faehrt").length,
+        imBild: W.filter((w) => w.entry && w.imBlick && (!traegt || traegt(w.entry))).length,
+        beruehrung: Z.stoss.wagen + Z.stoss.bau + Z.stoss.leib,
+        stillstand: Z.fest,
+        gesetzt: Z.ziele.gesetzt,
+        erreicht: Z.ziele.erreicht,
+        anlass: Object.assign({}, Z.anlass),
+        je: W.map((w) => [w.zielN, w.ziele]),
+    };
+    const v = vorher || { beruehrung: 0, stillstand: 0, gesetzt: 0, erreicht: 0, anlass: {}, je: [] };
+    const nAnlass = (a) => Object.values(a).reduce((s, n) => s + n, 0);
+    const fenster = {
+        beruehrung: st.beruehrung - v.beruehrung,
+        stillstand: st.stillstand - v.stillstand,
+        fahrten: st.gesetzt - v.gesetzt,
+        ohneAnlass: st.gesetzt - v.gesetzt - (nAnlass(st.anlass) - nAnlass(v.anlass)),
+        // je Wagen: setzte er im Fenster eine Fahrt (oder fuhr er schon), und kam er an?
+        gefahren: 0,
+        amZiel: 0,
+    };
+    st.je.forEach(([n, z], i) => {
+        const [n0, z0] = v.je[i] || [0, 0];
+        if (n > n0 || z > z0) fenster.gefahren++;
+        if (z > z0) fenster.amZiel++;
+    });
+    st.fenster = fenster;
+    st.s2 =
+        st.wagen >= 10 &&
+        st.mitFahrer >= 10 &&
+        fenster.beruehrung === 0 &&
+        fenster.stillstand === 0 &&
+        fenster.ohneAnlass === 0 &&
+        fenster.gefahren >= 10 &&
+        fenster.amZiel === fenster.gefahren &&
+        st.imBild > 0;
+    return st;
+};
 
 // DIE REIHE DER WARTENDEN eines Orts (`Z.warte`, in der Folge ihrer Frage) und je Wagen die Orte, an denen er wartet (`W.reihe`):
 // wer in einer Reihe steht, fragt die Menge des Wagens, nie die Liste (die Kopf-Suche, `_verkehrZonen`, ging je Wartendem die
