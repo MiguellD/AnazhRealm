@@ -1386,6 +1386,7 @@ function lmlRot(L) {
     return rot;
 }
 function lmlSelbsttest() {
+    require("../samen-core.js"); // der Samen-Kern vor jedem Kern (E1: der Zufall am Ort)
     require("../phyto-core.js");
     require("../gelaende-core.js");
     const W = globalThis.__phytoCore;

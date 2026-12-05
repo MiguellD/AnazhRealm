@@ -36,6 +36,7 @@ require('./lib/welt-boot.cjs'); /* global rang */ // der EINE Rang der Prüf-Skr
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 
 const KERN = process.env.PLANET_KERN ? path.resolve(process.env.PLANET_KERN) : path.join(__dirname, '..', 'planet-core.js'); // PLANET_KERN: Vergleichs-Kern für vorher ↔ nachher (nur der Richter)
+require(path.join(__dirname, '..', 'samen-core.js')); // der Samen-Kern vor dem Planeten (E1: `planetZufall` liest ihn)
 const P = require(KERN);
 
 // ── PNG ─────────────────────────────────────────────────────────────────────────────────────────────────

@@ -221,6 +221,7 @@ function verkehrsnetzProben(FC, check, KC, TC) {
     // keine Äcker. BÜHNE: der flache Grund ohne Wasser (gelaende-core `ACKER_LAND`, der Erdbau des Plans), Ort an (0, 0).
     {
         const FERN = 4 * KC.TAGES_GESETZ.wegM.arbeit;
+        require(require("path").join(__dirname, "..", "..", "samen-core.js")); // der Samen-Kern vor dem Gelände (E1)
         require(require("path").join(__dirname, "..", "..", "gelaende-core.js"));
         const Gb = globalThis.__gelaendeCore;
         const flach = {

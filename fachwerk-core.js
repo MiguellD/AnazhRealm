@@ -4025,7 +4025,8 @@
     // prettier-ignore
     // DER SINUS IM RASTER (haus-stoff-1 Kopf 2, Plattform-Ratsche v6): der Sinus des Rauschens steht auf 1e-9, bevor er mit 43 758 wächst — ein ULP
     // der Plattform (±1,1e-16) erreichte so das Byte der Ecke (die Probe nannte diese Zeile an alemannisch-L2); das Rauschen selbst rückt um höchstens 2,2e-5.
-    function _noise01(x,y,z){ const h=Math.round(Math.sin(x*12.9898+y*78.233+z*37.719)*1e9)/1e9*43758.5453; return h-Math.floor(h); }
+    // der gerasterte Sinus-Zufall am Ort ist die Art `samenOrt.sinusRaster` des Samen-Kerns (E1, byte-gleich umgezogen)
+    function _noise01(x,y,z){ return samenKern().samenOrt.sinusRaster(x,y,z); }
     // prettier-ignore
     function _colFor(role,kol){   // DAS KARTEN-GESETZ (A6, Kopf (d)): der Vertex trägt die Farbe IMMER — im Labor wie im Worker (die Welt liest nur ihn), die Karte nur ihr Relief (`_karte`)
   const hx=_holzHex((kol&&kol[role]!=null)?kol[role]:((DEFCOL[role]!=null)?DEFCOL[role]:(role==='blockholz'?_wandbrettSpec(kol):(_HEX[role]!=null?_HEX[role]:0xffffff))));   // die Bohle: Fichte im Auftrag der Kultur (`_wandbrettSpec`)
@@ -7477,13 +7478,10 @@
   return {samenT:samenT, E0:E0, TS0:TS0, ep0:ep0, leg0:leg0, achse:achse, chronik:chronik, leg:leg, region:region, jahr:jahr, spanne:spanne, d:d};
 }
     // DER WÜRFEL DES DORFS (DORF und `regionVon`, mensch.kultur.diffusion S1): EIN Strom aus dem Samen des Orts — wer die Region
-    // eines Nachbarn liest, würfelt dieselbe Folge wie dessen Dorf
+    // eines Nachbarn liest, würfelt dieselbe Folge wie dessen Dorf; der Strom ist das LCG des Samen-Kerns (`samenStromRoh`, E1),
+    // der Start (613 · 29 · Knuth) bleibt der Same des Dorfs
     function dorfWuerfel(seed) {
-        var s = (Math.round((seed || 1) * 613 + 29) * 2654435761) >>> 0;
-        return function () {
-            s = (s * 1664525 + 1013904223) >>> 0;
-            return s / 4294967296;
-        };
+        return samenKern().samenStromRoh((Math.round((seed || 1) * 613 + 29) * 2654435761) >>> 0);
     }
     // prettier-ignore
     function DORF(DP){

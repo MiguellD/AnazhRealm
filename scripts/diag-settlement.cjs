@@ -702,7 +702,7 @@ function regenGang(FC) {
 const PLANET_DACH = { samen: "anazh-realm-seed", punkte: 1200, saaten: [4291161376, 7, 11, 23, 101, 777, 4242, 90001], soll: { wueste: 1, sueden: 0.95, nass: 0.95 }, kottek: { polar: 10, bw: 5, bs: 10 }, flach: 8 };
 function planetGang(FC) {
     const GC = gelaende(),
-        P = require(path.join(root, "planet-core.js")),
+        P = (require(path.join(root, "samen-core.js")), require(path.join(root, "planet-core.js"))), // der Samen-Kern vor dem Planeten (E1)
         RAD = Math.PI / 180,
         plan = P.planetPlan(PLANET_DACH.samen, P.PLANET_ERDE),
         S = P.planetScheibe(plan, 0),

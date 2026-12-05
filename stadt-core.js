@@ -106,12 +106,17 @@
 
 // ════ (Grenze des Umzugs) ════
 
-    // der Rang-Schlüssel einer Zelle aus ihrem Hash (fmix32, eine Bijektion: zwei Hashes tragen nie denselben Schlüssel)
+    // DER SAMEN-KERN beim Namen (E1): die Mischer und der Zufall am Ort liegen in samen-core.js (`__samenCore`), gelesen je Ruf
+    // am globalen Namen; fehlt er, bricht der Ruf beim Namen.
+    function samenKern() {
+        var S = root.__samenCore;
+        if (!S || !S.samenOrt) throw new Error("stadt-core: der Samen-Kern fehlt (samen-core.js lädt vor stadt-core.js)");
+        return S;
+    }
+    // der Rang-Schlüssel einer Zelle aus ihrem Hash (fmix32, eine Bijektion: zwei Hashes tragen nie denselben Schlüssel) —
+    // der Mischer `mischeMurmur` des Samen-Kerns
     function rangSchluessel(h) {
-        var x = h >>> 0;
-        x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0;
-        x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
-        return (x ^ (x >>> 16)) >>> 0;
+        return samenKern().mischeMurmur(h);
     }
     // DIE FASSUNG DER OBERSTEN STUFE (stadt-groesse-1, Karte 2 Klasse „Stadt-Größe“): ihr Schwanz endet nicht an der Wand des
     // Plans (`GROESSE_WAND`) — eine Stadt darüber ist ein Netz von Kacheln (`viertelWort`, die Kosten je Kachel am Schirm, nie an
@@ -586,11 +591,11 @@
     // r 435 m: 6 Häuser je Hektar; die Kachel trägt dort 193–194 auf 6,5 ha: 30 je Hektar, Spike 15.11.).
     var STADT_FUNKTION = { voll: GROESSE_WAND, schritt: 1, rest: 8 };
     var STADT_NETZ = { tore: 5, spiel: 0.4, jeKachel: 190, torLueckeM: 3.5, mauerInnenM: 2.4, turmJeM: 42 };
-    // der Hash des Netzes: jede Zahl mischt den Stand (fmix32) — (a, b) und (b, a) tragen verschiedene Werte
+    // der Hash des Netzes: jede Zahl mischt den Stand (fmix32) — (a, b) und (b, a) tragen verschiedene Werte; die Art
+    // `samenOrt.netz` des Samen-Kerns (E1)
     function netzHash() {
-        var h = 0x9e3779b9;
-        for (var q = 0; q < arguments.length; q++) h = rangSchluessel((h ^ (arguments[q] | 0)) >>> 0);
-        return h;
+        var N = samenKern().samenOrt.netz;
+        return N.apply(null, arguments);
     }
     // DIE TORE EINER KANTE: der Schlüssel ist die KANTE — achse 1 die senkrechte bei x = kx · M (zwischen den Kacheln kx − 1 und
     // kx der Reihe kz), achse 2 die waagrechte bei z = kz · M —, je Tor sein Ort längs der Kante (m ab ihrem Anfang), geschichtet

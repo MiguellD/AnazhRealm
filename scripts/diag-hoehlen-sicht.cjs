@@ -2121,6 +2121,7 @@ const server = statikServer();
     // (m) DIE BANKUNG am Gesetz (rein, ohne Browser)
     try {
         globalThis.self = globalThis;
+        require(path.join(__dirname, "..", "samen-core.js")); // der Samen-Kern vor dem Gelände (E1: der Zufall am Ort)
         require(path.join(__dirname, "..", "gelaende-core.js"));
         const GKn = globalThis.__gelaendeCore;
         befund.bankung = GKn && typeof GKn.felsBankung === "function" ? GKn.felsBankung() : null;

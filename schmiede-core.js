@@ -475,9 +475,11 @@
     // ════════════════════════════════════════════════════════════════════
     // DIE HAUT — lawful readout: Oberfläche erzählt, was das Objekt IST (kein Anstrich).
     // ════════════════════════════════════════════════════════════════════
+    // der Sinus-Zufall am Ort ist die Art `samenOrt.sinus` des Samen-Kerns (E1, byte-gleich umgezogen), hier auf [−1, 1)
     function hnoise(x, y, z) {
-        const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453;
-        return (s - Math.floor(s)) * 2 - 1;
+        const S = root.__samenCore;
+        if (!S || !S.samenOrt) throw new Error("schmiede-core: der Samen-Kern fehlt (samen-core.js lädt vor jedem Kern)");
+        return S.samenOrt.sinus(x, y, z) * 2 - 1;
     }
     // PBR-Kopplung: helle (polierte) Punkte → glatt/glänzend, dunkle (Patina) → matt. Greift nur in der echten WebGL-App.
     function pbrHaut(mat) {

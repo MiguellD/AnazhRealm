@@ -3071,6 +3071,7 @@ async function planetSeite(mutant) {
 }
 // der Anker des Kerns in node, am Stand der gemessenen Wurzel: derselbe Kern, dieselbe Tafel des Ort-Gesetzes (kein Nachbau)
 function planetSoll(wurzel, samen) {
+    require(path.join(wurzel, "samen-core.js")); // der Samen-Kern vor dem Planeten (E1)
     const P = require(path.join(wurzel, "planet-core.js"));
     const og = gelaendeKern(wurzel).G.ortGesetz();
     const A = P.planetAnker(P.planetPlan(samen, P.PLANET_ERDE), 0, og);

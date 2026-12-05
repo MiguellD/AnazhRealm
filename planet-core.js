@@ -152,21 +152,20 @@
   }
 
   // ── Zufall (zählerbasiert) ──────────────────────────────────────────────────────────────────────────────
-  function mix32(h) {
-    h ^= h >>> 16; h = Math.imul(h, 0x7feb352d); h ^= h >>> 15; h = Math.imul(h, 0x846ca68b); h ^= h >>> 16;
-    return h >>> 0;
+  // E1: der Zufall am Ort liegt im Samen-Kern — `planetHash` ist lowbias32 über den EINEN Text-Hash (`mischeLowbias(samenHash)`),
+  // `planetZufall` die Art `samenOrt.planet`; je Ruf am globalen Namen gelesen, fehlt der Kern, bricht der Ruf beim Namen.
+  function samenKern() {
+    const S = root.__samenCore;
+    if (!S || !S.samenOrt) throw new Error('planet-core: der Samen-Kern fehlt (samen-core.js lädt vor planet-core.js)');
+    return S;
   }
   function planetHash(samen) {
     if (typeof samen !== 'string') throw new Error('planetHash: samen muss ein String sein');
-    let h = 0x811c9dc5;
-    for (let i = 0; i < samen.length; i++) { h ^= samen.charCodeAt(i); h = Math.imul(h, 0x01000193); }
-    return mix32(h);
+    const S = samenKern();
+    return S.mischeLowbias(S.samenHash(samen));
   }
   function planetZufall(k, a, b, c) {
-    let h = mix32((k ^ Math.imul((a | 0) + 0x27d4eb2f, 0x9e3779b1)) >>> 0);
-    h = mix32((h ^ Math.imul((b | 0) + 0x632be5ab, 0x85ebca77)) >>> 0);
-    h = mix32((h ^ Math.imul((c | 0) + 0x2545f491, 0xc2b2ae3d)) >>> 0);
-    return h / 4294967296;
+    return samenKern().samenOrt.planet(k, a, b, c);
   }
 
   // ── Gradienten-Rauschen 3D (quintisch, 16 Gradienten), mittelwertfrei ───────────────────────────────────

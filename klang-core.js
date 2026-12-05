@@ -2391,12 +2391,13 @@
     // schrittKlang(ctx, ausgang, boden, lage) → { quellen, band } | null — die Stimme EINES Schritts: die Ferse (Rauschen →
     // Band der Härte → Hülle aus Ferse, Rollen, Ballen und Dämpfung) und, auf losem Boden, das Knistern (Rauschen → Band der
     // Körnung, Q = 1/η → je Korn ein Stoß, dazwischen das Rollen). lage.gain ist die Spitze (der Wirt mischt Schritt und
-    // Landung). Math.random wählt Versatz und Körner: reiner Klang-Körper, keine Welt-Substanz.
+    // Landung). Versatz und Körner zieht ein Strom des Samen-Kerns (`umweltRng`) aus der Zeit des Schritts in ms (E1: kein
+    // Math.random im Kern — derselbe Schritt zur selben Zeit klingt gleich, je Schritt eine andere Folge).
     function schrittKlang(ctx, ausgang, boden, lage) {
         var S = SCHRITT, B = schrittBand(boden, lage), L = lage || {};
         var spitze = schrittZahl(L.gain) >= 0 ? L.gain : S.gain; // 0 bleibt 0: die stumme Landung schweigt (S13), nur ein fehlender Pegel nimmt den des Stoffs
         if (!B || !ctx || !ausgang) return null;
-        var t = ctx.currentTime, puf = schrittPuffer(ctx), quellen = [];
+        var t = ctx.currentTime, puf = schrittPuffer(ctx), quellen = [], rnd = umweltRng(Math.floor(t * 1000) + 1);
         var stimme = function (hz, q, pegel, huelle) {
             var src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), g = ctx.createGain();
             src.buffer = puf;
@@ -2410,7 +2411,7 @@
             band.connect(g);
             g.connect(ausgang);
             src.onended = function () { try { band.disconnect(); g.disconnect(); } catch (_e) {} };
-            src.start(t, Math.random() * puf.duration);
+            src.start(t, rnd() * puf.duration);
             src.stop(t + B.dauerSek + 0.02);
             quellen.push(src);
         };
@@ -2428,13 +2429,13 @@
         // das schmale Band (Q = 1/η) trägt weniger Rauschen — die Spitze hebt es um √(Q/kornQ) auf den Pegel des breiten
         if (B.kornHz) {
             var spann = lade * S.kornSpann, ts = [];
-            for (var i = 0; i < S.koerner; i++) ts.push(Math.random() * spann);
+            for (var i = 0; i < S.koerner; i++) ts.push(rnd() * spann);
             ts.sort(function (a, b) { return a - b; });
             var tk = Math.max(0.0005, B.kornSek), ende = Math.max(tk, B.ferseSek);
             stimme(B.kornHz, B.kornQ, spitze * Math.sqrt(Math.max(1, B.kornQ / S.kornQ)), function (p, P) {
                 p.linearRampToValueAtTime(P * S.rollen, t + an);
                 for (var k = 0; k < ts.length; k++) {
-                    p.setValueAtTime(P * (0.35 + 0.65 * Math.random()), t + an + ts[k]);
+                    p.setValueAtTime(P * (0.35 + 0.65 * rnd()), t + an + ts[k]);
                     p.setTargetAtTime(P * S.rollen, t + an + ts[k], tk);
                 }
                 p.setTargetAtTime(0, t + an + spann, ende);
@@ -2668,7 +2669,7 @@
         var koerperBauen = function (name) {
             gattung = fahrtMotor(name).name;
             koerper = new AudioWorkletNode(ctx, "omen-motor", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1],
-                processorOptions: { bau: fahrtMotorBau(gattung), saat: 1 + Math.floor(Math.random() * 1e6) } });
+                processorOptions: { bau: fahrtMotorBau(gattung), saat: 1 + Math.floor(umweltRng(Math.floor(ctx.currentTime * 1000) + 1)() * 1e6) } }); // die Saat des Körpers aus dem Samen-Kern (E1)
             kUpm = koerper.parameters.get("upm");
             kLast = koerper.parameters.get("last");
             kDop = koerper.parameters.get("doppler");

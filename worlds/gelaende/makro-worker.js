@@ -20,6 +20,7 @@ const V = (function () {
     }
 })();
 importScripts("../../vendor/simplex-noise.js");
+importScripts("../../samen-core.js" + (V ? "?v=" + V : "")); // der Samen-Kern vor dem Gelände (E1: der Zufall am Ort)
 importScripts("../../gelaende-core.js" + (V ? "?v=" + V : ""));
 const G = self.__gelaendeCore;
 if (!G || typeof G.lageAus !== "function")

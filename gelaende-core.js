@@ -542,20 +542,18 @@
     const OFFSET_SPLINE = splineTafel(OFFSET_KNOTEN);
     const RELIEF_SPLINE = splineTafel(RELIEF_KNOTEN);
 
+    // DER ZUFALL AM ORT liegt im Samen-Kern (E1): der Text-Hash ist `samenHash` (FNV-1a, bis hier byte-gleich als `saatHash` hier),
+    // der Gitter-Zufall die Art `samenOrt.gitter` — gelesen je Ruf am globalen Namen; fehlt der Kern, bricht der Ruf beim Namen.
+    function samenKern() {
+        const S = root.__samenCore;
+        if (!S || !S.samenOrt) throw new Error("gelaende-core: der Samen-Kern fehlt (samen-core.js lädt vor gelaende-core.js)");
+        return S;
+    }
     function saatHash(s) {
-        let h = 2166136261;
-        for (let i = 0; i < s.length; i++) {
-            h ^= s.charCodeAt(i);
-            h = Math.imul(h, 16777619);
-        }
-        return h >>> 0;
+        return samenKern().samenHash(s);
     }
     function zufall(sh, i, j, k) {
-        let h = sh ^ Math.imul(i | 0, 0x27d4eb2d) ^ Math.imul(j | 0, 0x165667b1) ^ Math.imul((k | 0) + 1, 0x9e3779b1);
-        h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-        h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-        h ^= h >>> 16;
-        return (h >>> 0) / 4294967296;
+        return samenKern().samenOrt.gitter(sh, i, j, k);
     }
     const glatt = (a, b, v) => {
         let t = (v - a) / (b - a);
