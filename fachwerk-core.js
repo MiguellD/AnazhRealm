@@ -15274,6 +15274,13 @@
     }
     var PASSUNG_LUFT = 0.02,
         PASSUNG_SCHRITTE = 4;
+    // DIE SCHWELLE DES ANBAUS (ABGELEITET, nicht gewählt): eine Traufe ragt höchstens 0,5 m über die Wand (ovEave 0,42 / ovRake
+    // 0,32 im Gesetz des Baus), eine Anbau-Zelle misst mindestens 2,9 m (ANBAU-ZELLEN-GESETZ, gw = clamp(…, 2,9, 3,7)). Ohne Anbau
+    // trennen die beiden x-Seiten darum höchstens 0,5 m, mit ihm mindestens 2,9 − 0,5 = 2,4 m; die Schwelle liegt mittig
+    // zwischen beiden Rändern, 1,45 m, je 0,95 m Abstand zu jedem
+    var PASSUNG_TRAUFE_MAX = 0.5,
+        PASSUNG_ANBAU_MIN = 2.9,
+        PASSUNG_ANBAU_SCHWELLE = (PASSUNG_TRAUFE_MAX + (PASSUNG_ANBAU_MIN - PASSUNG_TRAUFE_MAX)) / 2;
     // DAS MINDESTMASS DES STILS der Passung: die kleinste Breite und Tiefe, die das Gesetz einem Bau seiner Kultur selbst zieht — der
     // Wurf der Bauweise (`_bauweiseWurf`: Breite k.W − 1,1, Tiefe k.D − 0,9, je auf ½ m) im schmalsten Los des Parzellen-Gedächtnisses
     // (Breite × 0,80, PARZELLEN-GEDAECHTNIS im Plan der Häuser; das Wohl danach hebt sie nur). Barock (KULTUR.barock W 12, D 10):
@@ -15855,15 +15862,28 @@
         // DAS MINDESTMASS DES STILS (der Barock-Bruch 37/240/moderne: die Hülle des Barock-Baus von 1735 hält über W 11 → 10,6 m
         // ihre Traufe, nach vier Schritten blieben 0,04 m): über PASSUNG_SCHRITTE hinaus schreitet die Passung weiter, solange der
         // Schritt das Maß hält, das das Gesetz der Kultur selbst zieht (`passungMin`); darunter ROT beim Namen wie bisher
+        // DER ANBAU WEICHT ZUERST (siedlung.K4 Passung, Scan 320 Pläne: 1334 Bauten verloren > 25 % ihrer Breite, der Kern um das
+        // Doppelte des Überstands der Anbau-Zelle): trägt der Bau einen Anbau und ragt eine x-Seite um mehr als
+        // PASSUNG_ANBAU_SCHWELLE weiter über das Los als die Gegenseite, fällt erst eine Anbau-Zelle (kein Schritt der Passung),
+        // dann erst schmälert sich der Kern; ohne diesen Unterschied wie bisher
         for (i = 0; i < plan.houses.length; i++) {
             var hp0 = plan.houses[i],
                 Bm = massBauExport(hp0), // brandwand schreibt in die EINE hp-Quelle — ov (unten) liest sie
                 el = plan.lose[i] ? massBauExport(plan.lose[i]).ext : Bm.ext,
                 pMin = null;
             for (var k = 0; ; k++) {
-                var ax = Math.max(el.x0 - Bm.ext.x0, Bm.ext.x1 - el.x1),
+                var oL = el.x0 - Bm.ext.x0,
+                    oR = Bm.ext.x1 - el.x1,
+                    ax = Math.max(oL, oR),
                     az = Math.max(el.z0 - Bm.ext.z0, Bm.ext.z1 - el.z1);
                 if (ax <= PASSUNG_LUFT && az <= PASSUNG_LUFT) break;
+                var nAnbau = hp0.doppel ? 0 : hp0.annexN != null ? +hp0.annexN : hp0.annex ? 1 : 0;
+                if (nAnbau > 0 && Math.abs(oL - oR) > PASSUNG_ANBAU_SCHWELLE) {
+                    hp0 = plan.houses[i] = Object.assign({}, hp0, { annexN: nAnbau - 1, annex: nAnbau > 1 ? 1 : 0 });
+                    Bm = massBauExport(hp0);
+                    k--;
+                    continue;
+                }
                 var pW = ax > PASSUNG_LUFT ? hp0.W - 2 * ax - PASSUNG_LUFT : hp0.W,
                     pD = az > PASSUNG_LUFT ? hp0.D - 2 * az - PASSUNG_LUFT : hp0.D;
                 if (k >= PASSUNG_SCHRITTE && !((pMin = pMin || passungMin(hp0)) && pW >= pMin.W && pD >= pMin.D))
