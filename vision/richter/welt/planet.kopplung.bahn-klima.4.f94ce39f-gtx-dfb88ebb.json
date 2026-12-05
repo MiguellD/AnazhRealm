@@ -1,0 +1,61 @@
+{
+ "leiter": "planet.kopplung.bahn-klima",
+ "sprosse": 4,
+ "sha": "f94ce39fde294fd4f4099622878c383866499eae",
+ "gelandet": false,
+ "datum": "2026-12-05T23:52:39.923Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "anazh-realm-seed:heim",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "bluehzeit_verschiebt_sich_breitengrad_abw_d": null,
+   "laich_mondphase_rayleigh_p": null
+  },
+  "soll": [
+   {
+    "wort": "bluehzeit_verschiebt_sich_breitengrad_abw_d",
+    "richtung": "≤",
+    "soll": 1,
+    "einheit": "d"
+   },
+   {
+    "wort": "laich_mondphase_rayleigh_p",
+    "richtung": "≤",
+    "soll": 0.05,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "919cf882b350",
+  "wort": "plan/worte.json",
+  "wo": "anazh-realm-seed:heim",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT planet.kopplung.bahn-klima S4: bluehzeit_verschiebt_sich_breitengrad_abw_d ohne Zahl (≤ 1) · laich_mondphase_rayleigh_p ohne Zahl (≤ 0.05) · am Ort anazh-realm-seed:heim · das Soll des Buchs reißt: bluehzeit_verschiebt_sich_breitengrad_abw_d null d (≤ 1) · das Soll des Buchs reißt: laich_mondphase_rayleigh_p null zahl (≤ 0.05)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 423, karten 21, spiegel 23, dorf 1, blende 27, zeichnung 1, spielZeit 3942 s)",
+  "fenster": {
+   "bild_p95_ms": 100.18,
+   "bild_max_ms": 1993.86,
+   "bilder": 1066,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 423, karten 21, spiegel 23, dorf 1, blende 27, zeichnung 1, spielZeit 3942 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 423, karten 21, spiegel 23, dorf 1, blende 27, zeichnung 1, spielZeit 3942 s)",
+    "der Ring trägt nur 58.3 s (der Ring ist voll)",
+    "Akt 857 gtx · tausch"
+   ],
+   "vram_mb": 277.5,
+   "heap_mb": 339.7
+  }
+ }
+}
