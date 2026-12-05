@@ -377,7 +377,10 @@ class AnazhRealm_stoff_karte {
                 t.needsUpdate = true; // die Form steht; gewachsen: die neue Form, die GPU kopiert die gebackenen Schichten
             }
             at.cap = cap;
-            if (alt) this._karteWachsen(at, alt);
+            if (alt) {
+                this._karteWachsen(at, alt);
+                this._karteNerv(at, "Wachsen"); // die gewachsene Form bindet neu: Programm und Schichten im Maß des Atlas
+            }
             return at;
         }
         // rgba8: das Array-Ziel IST die Schicht (Albedo sRGB, Normale vormultipliziert mit der Deckung in z, Sonnen-Sicht),
