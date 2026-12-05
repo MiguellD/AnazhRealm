@@ -8546,18 +8546,39 @@
         const id=strecken.length, A=kreuzungen[K], B=kreuzungen[J];
         let ok=true, stelle=null;
         // die Spur je Punkt der Mitte und ihr Abstand zu ihr (`off`, NaN: in der Kreuzung gekürzt)
-        const spur=(Q,r0,r1)=>{ const S=[], off=new Float64Array(Q.length).fill(NaN);
-          for(let i=0;i<Q.length;i++){ const a=Q[Math.max(0,i-1)], b=Q[Math.min(Q.length-1,i+1)], l=Math.hypot(b.x-a.x,b.z-a.z)||1, ux=(b.x-a.x)/l, uz=(b.z-a.z)/l;
+        /*DIE SPUR IST DIE PARALLELE DER MITTE (Engstellen mit Sicht): im Knick der Mitte liegt ihr Punkt auf der Winkelhalbierenden
+          um spurM / cos(halber Knick) (die Gehrung, hoechstens das Doppelte) — so bleibt sie spurM neben jedem Stueck der Mitte, und
+          die Spuren hin und her bleiben zwei spurM auseinander. Bis hier stand der Punkt im Knick nur spurM neben ihm: die innere
+          Spur schnitt die Ecke, an Daetert im Knick von 76–138 Grad 1,46–2,3 m neben der Gegenspur (zwei Wagen der Linie Bug an Bug)*/
+        const spur=(Q,r0,r1)=>{ const S=[], off=new Float64Array(Q.length).fill(NaN), an=[];
+          for(let i=0;i<Q.length;i++){ const a=Q[Math.max(0,i-1)], b=Q[Math.min(Q.length-1,i+1)], l=Math.hypot(b.x-a.x,b.z-a.z)||1;
+            let [ux,uz,geh]=[(b.x-a.x)/l,(b.z-a.z)/l,1];
+            let p=i-1, n=i+1; while(p>=0&&Math.hypot(Q[i].x-Q[p].x,Q[i].z-Q[p].z)<1e-6) p--; while(n<Q.length&&Math.hypot(Q[n].x-Q[i].x,Q[n].z-Q[i].z)<1e-6) n++;
+            if(p>=0&&n<Q.length){ const l1=Math.hypot(Q[i].x-Q[p].x,Q[i].z-Q[p].z), l2=Math.hypot(Q[n].x-Q[i].x,Q[n].z-Q[i].z), u1x=(Q[i].x-Q[p].x)/l1, u1z=(Q[i].z-Q[p].z)/l1, u2x=(Q[n].x-Q[i].x)/l2, u2z=(Q[n].z-Q[i].z)/l2, tl=Math.hypot(u1x+u2x,u1z+u2z);
+              if(tl>1e-3){ [ux,uz]=[(u1x+u2x)/tl,(u1z+u2z)/tl]; geh=1/Math.max(0.5,tl/2); } }
             if(Math.hypot(Q[i].x-Q[0].x,Q[i].z-Q[0].z)<r0||Math.hypot(Q[i].x-Q[Q.length-1].x,Q[i].z-Q[Q.length-1].z)<r1) continue;
-            let q=null; for(const d of AUSWEICH){ const o=V.spurM+d, x=Q[i].x-uz*o, z=Q[i].z+ux*o; if(frei(x,z,V.halbM)){ q={x,z}; off[i]=o; break; } }
-            if(!q){ if(ok) stelle={x:Q[i].x, z:Q[i].z}; ok=false; q={x:Q[i].x-uz*V.spurM, z:Q[i].z+ux*V.spurM}; off[i]=V.spurM; }
-            S.push(q); }
-          return {S, off}; };
+            let q=null; for(const d of AUSWEICH){ const o=(V.spurM+d)*geh, x=Q[i].x-uz*o, z=Q[i].z+ux*o; if(frei(x,z,V.halbM)){ q={x,z}; off[i]=o; break; } }
+            if(!q){ if(ok) stelle={x:Q[i].x, z:Q[i].z}; ok=false; q={x:Q[i].x-uz*V.spurM*geh, z:Q[i].z+ux*V.spurM*geh}; off[i]=V.spurM*geh; }
+            S.push(q); an[i]=q; }
+          return {S, off, an}; };
         const hin=spur(M,A.r,B.r), her=spur(M.slice().reverse(),B.r,A.r);
         // DIE ENGE: wo eine Spur nach innen weicht, bis zwei Wagen nicht mehr nebeneinander passen (die Spuren näher als zwei
         // halbe Wagen), fährt einer zur Zeit — je Lauf solcher Punkte EIN Ort (Mitte, Radius über seine Punkte samt Wagen)
+        /*DIE ENGE IST DIE BREITE DER STRECKE (Engstellen mit Sicht, Koordinator 5.12.): zwei Wagen begegnen sich nur, wo die Spur hin
+          und die Spur her Stueck gegen Stueck zwei halbe Wagen auseinander liegen — der Abstand der Spuren zur Mitte allein (`off`)
+          sieht die Ecke nicht: im Knick der Mitte schneidet die innere Spur die Ecke und rueckt an die aeussere. Bis hier hiess nur
+          die Enge, was eine Sperre einweichen liess: an Daetert (Plan v2 der 4851) lagen die Spuren der Strecke 2 bei −106/−130 1,46 m
+          auseinander, bei −39/−176 auf Strecke 1 2,2 m — keine Enge, zwei Wagen der einen Linie trafen sich dort Bug an Bug.
+          `gegen(p, Q)`: p naeher als zwei halbe Wagen an einem Stueck der Spur Q (je Zelle von 2·halbM ihre Stuecke)*/
+        const g2E=2*V.halbM, stuecke=(Q)=>{ const R=new Map(); for(let j=1;j<Q.length;j++){ const a=Q[j-1], b=Q[j];
+            for(let x=Math.floor(Math.min(a.x,b.x)/g2E);x<=Math.floor(Math.max(a.x,b.x)/g2E);x++) for(let z=Math.floor(Math.min(a.z,b.z)/g2E);z<=Math.floor(Math.max(a.z,b.z)/g2E);z++){ const k=x*2097152+z; (R.get(k)||(R.set(k,[]),R.get(k))).push(j); } }
+          return R; }, rHin=stuecke(hin.S), rHer=stuecke(her.S);
+        const gegen=(p,Q,R)=>{ if(!p) return false; const ix=Math.floor(p.x/g2E), iz=Math.floor(p.z/g2E);
+          for(let x=ix-1;x<=ix+1;x++) for(let z=iz-1;z<=iz+1;z++) for(const j of R.get(x*2097152+z)||[]){ const a=Q[j-1], b=Q[j], dx=b.x-a.x, dz=b.z-a.z, t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1)));
+            if(Math.hypot(p.x-a.x-dx*t,p.z-a.z-dz*t)<g2E) return true; }
+          return false; };
         const engen=[]; let lauf=null;
-        for(let i=0;i<=M.length;i++){ const eng=i<M.length&&hin.off[i]+her.off[M.length-1-i]<2*V.halbM;
+        for(let i=0;i<=M.length;i++){ const eng=i<M.length&&(hin.off[i]+her.off[M.length-1-i]<2*V.halbM||gegen(hin.an[i],her.S,rHer)||gegen(her.an[M.length-1-i],hin.S,rHin));
           if(eng) (lauf||(lauf=[])).push(M[i]);
           else if(lauf){ const c={x:0,z:0}; for(const q of lauf){ c.x+=q.x/lauf.length; c.z+=q.z/lauf.length; }
             let r=0; for(const q of lauf) r=Math.max(r,Math.hypot(q.x-c.x,q.z-c.z)); engen.push({x:c.x, z:c.z, r:r+V.spurM+V.halbM}); lauf=null; } }
