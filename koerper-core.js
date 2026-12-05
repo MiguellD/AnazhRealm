@@ -8207,7 +8207,15 @@
         // Traube von 4 mit standM 1,2 (`traubeRadius` 1,02 m, ihr Mittelpunkt 0,32 m hinter der Linie: 1,34 m); die Reihe dahinter
         // stand nie auf dem Platz (`feld.frei`). Bis hier lagen 3 m frei: an Daetert (Platz 20,8 × 13,5 m) blieb ein Feld von 11,8 ×
         // 4,5 m — kürzer als das Ballspiel (12 m), 30 Abende ohne Partie
-        feld: Object.freeze({ randM: 1.4, ringM: 1.5, standM: 1.2, minLaengeM: 16, breiteMaxM: 10 }),
+        // DAS FELD IST FREI (die Partie, `spielFeldWahl`; der Wirt `_spielFeld`): das Spiel des Abends hat einen Ort, auf dem nichts
+        // steht — kein Tisch, kein Stand, kein Weg quer, kein Acker, kein Wald, kein Haus. Das Maß ist das kleine Feld des Verbands:
+        // FA „Recommended pitch sizes“, 5 gegen 5 (Mini-Soccer U7/U8): 36,6 × 27,4 m, 100 m² je Spieler (`fa`), das Tor 3,66 × 1,83 m
+        // (`tor`). Je `stufen` (der Anteil der Seiten) die größte, die der Grund im Umkreis `reichM` der Mitte des Platzes trägt,
+        // darin die nächste; das Feld samt `ringM` (dem Ring der Zuschauer) ganz frei, sein Gefälle höchstens `gefaelle` (ANGENOMMEN:
+        // eine Wiese, auf der der Ball liegen bleibt), `zelleM` das Raster des Grunds, `waldMax` die Dichte des Bestands, über der Bäume
+        // stehen (ANGENOMMEN). Bis tag 12 WAR das Feld der Platz: an Daetert lag es über den fünf Tafeln des Mahls — der Grund trug die
+        // Stände der Kinder nicht (6 von 10 Spielern ohne Auftritt in der Partie), kein Tor stand
+        feld: Object.freeze({ randM: 1.4, ringM: 1.5, standM: 1.2, minLaengeM: 16, fa: Object.freeze([36.6, 27.4]), stufen: Object.freeze([1, 0.75, 0.55, 0.45]), reichM: 100, zelleM: 2, gefaelle: 0.05, waldMax: 0.2, tor: Object.freeze({ breiteM: 3.66, hoeheM: 1.83, stangeM: 0.1 }) }), // prettier-ignore
         arten: Object.freeze({
             lauf: Object.freeze({ teil: Object.freeze([3, 6]), mass: "zeit", sieg: "klein", bahnM: 1.2, gaenge: 3 }),
             ringen: Object.freeze({
@@ -8309,7 +8317,7 @@
                 foul: 0.25,
                 reep: Object.freeze({ bisDrei: 0.915, passquote: 0.54 }),
                 pfiff: Object.freeze({ klar: 0.98, sicht: Object.freeze([Object.freeze([15, 0.95]), Object.freeze([20, 0.84]), Object.freeze([Infinity, 0.75])]) }), // prettier-ignore
-                schiri: Object.freeze({ alterJ: 25, seiteM: 0.3 }),
+                schiri: Object.freeze({ alterJ: 25, seiteM: 0.3, nahM: 13 }),
                 jubel: Object.freeze({ antizipS: 0.046, anstiegS: 0.1, abklingS: 1, halt: 0.3, schallMS: 343, fensterS: 3, schrittS: 0.01 }), // prettier-ignore
                 // DIE LAGE DER SPIELER (die Partie im Bild, `spielBallLagen` · `spielLage`): je Aktion der Partie steht jeder Spieler, wo
                 // Ball, Rolle und Seite ihn hinstellen — die Mannschaft rückt mit dem Ball längs um `schubX` seines Wegs und quer um
@@ -8740,6 +8748,68 @@
         if (!gast.rolle || !gast.orte || !gast.orte.platz || !Number.isInteger(gast.orte.tag)) return null;
         return _tagesSpiel(_tagesWendenOrt(gast.same, gast.rolle, gast.orte), gast.same, gast.orte);
     }
+    // DIE WAHL DES FELDS (feld.fa · stufen · gefaelle, Meisterkarte 2 mensch.sport.mannschaft S2; der Wirt `_spielFeld`): R = das Raster
+    // des Grunds um die Mitte des Platzes {n, zelleM, frei: je Zelle 1, wo der Grund ein Spiel trägt (Zelle (i, j) bei u = (i −
+    // (n − 1)/2) · zelleM, w ebenso), hoehe(u, w) → die Höhe des Bodens oder NaN (noch nicht da)}. Je Stufe (die größte zuerst) und
+    // je Lage (die lange Achse längs u, dann längs w) jedes Rechteck des Felds samt dem Ring, dessen Zellen alle frei sind — das
+    // nächste zur Mitte, dessen Gefälle (die größte Spanne der Höhe an Ecken, Kanten und Mitte über seiner Diagonale) trägt.
+    // Liefert {u, w, L, B, quer} (quer: die lange Achse längs w), {wartet: true} (eine Höhe fehlt noch) oder null (kein Feld).
+    function spielFeldWahl(R) {
+        var F = SPIEL_GESETZ.feld,
+            n = R.n,
+            z = R.zelleM,
+            m = (n - 1) / 2,
+            S = new Float64Array((n + 1) * (n + 1));
+        // (die Summe der gesperrten Zellen je Rechteck aus der Tafel der Teilsummen: jede Frage kostet vier Lesungen)
+        for (var i = 0; i < n; i++)
+            for (var j = 0; j < n; j++) S[(i + 1) * (n + 1) + j + 1] = (R.frei[i * n + j] ? 0 : 1) + S[i * (n + 1) + j + 1] + S[(i + 1) * (n + 1) + j] - S[i * (n + 1) + j]; // prettier-ignore
+        var zu = function (i0, j0, a, b) {
+            return S[(i0 + a) * (n + 1) + j0 + b] - S[i0 * (n + 1) + j0 + b] - S[(i0 + a) * (n + 1) + j0] + S[i0 * (n + 1) + j0];
+        };
+        for (var s = 0; s < F.stufen.length; s++) {
+            var L = F.fa[0] * F.stufen[s],
+                B = F.fa[1] * F.stufen[s],
+                kand = [];
+            if (L < F.minLaengeM) break;
+            for (var q = 0; q < 2; q++) {
+                var a = Math.ceil((q ? B : L) / z + (2 * F.ringM) / z) + 1,
+                    b = Math.ceil((q ? L : B) / z + (2 * F.ringM) / z) + 1;
+                for (var i0 = 0; i0 + a <= n; i0++)
+                    for (var j0 = 0; j0 + b <= n; j0++) {
+                        if (zu(i0, j0, a, b) > 0) continue;
+                        var u = (i0 + (a - 1) / 2 - m) * z,
+                            w = (j0 + (b - 1) / 2 - m) * z;
+                        kand.push([Math.hypot(u, w), q, u, w]);
+                    }
+            }
+            kand.sort(function (x, y) {
+                return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || x[3] - y[3];
+            });
+            for (var k = 0; k < kand.length; k++) {
+                var Q = kand[k],
+                    hu = (Q[1] ? B : L) / 2,
+                    hw = (Q[1] ? L : B) / 2,
+                    lo = Infinity,
+                    hi = -Infinity;
+                for (var e = -1; e <= 1; e++)
+                    for (var f = -1; f <= 1; f++) {
+                        var y = R.hoehe(Q[2] + e * hu, Q[3] + f * hw);
+                        if (!Number.isFinite(y)) return { wartet: true };
+                        lo = Math.min(lo, y);
+                        hi = Math.max(hi, y);
+                    }
+                if (hi - lo <= F.gefaelle * 2 * Math.hypot(hu, hw)) return { u: Q[2], w: Q[3], L: L, B: B, quer: Q[1] === 1 };
+            }
+        }
+        return null;
+    }
+    // DER SCHIRI LÄUFT DIE DIAGONALE (arten.ball.schiri.nahM): er steht an der Seitenlinie −z auf der Höhe des Balls, und wo der
+    // Ball weiter als nahM von ihr fort ist, tritt er ins Feld, bis nahM vor ihn — der Abstand, aus dem er am besten sieht (Mallo
+    // et al. 2012: die wenigsten Fehler bei 11–15 m). Auf einem Feld bis nahM Breite steht er immer an der Linie. → sein z
+    function spielSchiriZ(z, B) {
+        var G = SPIEL_GESETZ.arten.ball.schiri;
+        return Math.max(-(B / 2 + G.seiteM), z - G.nahM);
+    }
     // DIE GÄSTE DES ABENDS an einem Platz (Mitte mx, mz; R = sein Rand samt Saum): wer seinen Abend am Platz hat (abend binnen R), und
     // wer ihn daheim verbringt (abend null) und binnen `programm.nachbarM` des Platzes wohnt (heim) — kand = [{abend, heim}] je Mensch
     // ({x, z} oder null). Liefert die Indizes der Gäste in der Folge von kand. Leser: der Wirt (`_spielProgramm`), die Linse
@@ -9092,7 +9162,7 @@
                 });
                 auftritte[schiri].push(
                     lagenVon({ von: vonB, bis: bisB, akt: "wettkampf", x: 0, z: zS, blick: 0 }, function (k) {
-                        return { x: Math.max(-L / 2, Math.min(L / 2, Bb[k].x)), z: zS, blick: 0 };
+                        return { x: Math.max(-L / 2, Math.min(L / 2, Bb[k].x)), z: spielSchiriZ(Bb[k].z, feld.B), blick: 0 };
                     })
                 );
                 belegt[schiri].push([vonB, bisB]);
@@ -9357,7 +9427,7 @@
             var w = "ball:" + ++k,
                 sa = wer(team, w + ":a"),
                 sd = wer(1 - team, w + ":d"),
-                dS = Math.abs(z + W / 2 + G.schiri.seiteM);
+                dS = Math.abs(z - spielSchiriZ(z, W));
             if (vor(team) * x > L / 6 && _tagZahl(same, w + ":s") < G.schuss) {
                 // DER SCHUSS: Tor (Anstoß der anderen), sonst hält der Torwart oder der Ball geht ins Aus (Abstoß)
                 if (_tagZahl(same, w + ":t") < bt(G.tor, sa, sd)) {
@@ -15597,6 +15667,8 @@
         spielBrett: spielBrett,
         brettErlaubt: brettErlaubt,
         spielGaesteWahl: spielGaesteWahl,
+        spielFeldWahl: spielFeldWahl,
+        spielSchiriZ: spielSchiriZ,
         spielProgramm: spielProgramm,
         TRAUBE: TRAUBE,
         spielTischPartie: spielTischPartie,

@@ -2678,6 +2678,11 @@ class AnazhRealm_siedlung_bewohner {
             this._disposeSoulGroup(S.ballBild);
             S.ballBild = null;
         }
+        for (const t of S.toreBild || []) {
+            this.state.scene.remove(t);
+            this._disposeSoulGroup(t);
+        }
+        S.toreBild = null;
         const Z = S.stoffstrom;
         if (Z)
             for (const feld of ["bild", "stapelBild"])
@@ -4091,11 +4096,48 @@ class AnazhRealm_siedlung_bewohner {
         this._bevoelkerungStichprobe(S, stunde); // (die Menge am Ort ihres Plans, je Stunde der Welt)
         const sek = this._bewohnerStundeSek();
         this._spielEloTakt(S, tag, sek); // (das Buch bis gestern vor dem Programm von heute: es paart dessen Tische)
-        if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
+        if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste || S.feldWartet) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
         S.spielJetzt = g ? Object.assign(S.spiel.welt(g.x, g.z), { jubel: g.jubel === true }) : null;
         this._spielBallBild(S, g);
+        this._spielToreBild(S, stunde);
         this._erzaehlTakt(S, g);
+    }
+    // DIE TORE IM BILD (koerper SPIEL_GESETZ.feld.tor — FA, das Tor des 5 gegen 5: 3,66 × 1,83 m): solange die Partie des Abends
+    // läuft, stehen an beiden Enden des Felds zwei Stangen aufrecht, die Latte darüber — Holz, wie es jeder Ort schlägt. Wo der Ball
+    // ins Tor geht (koerper `spielBallPartie`: x = ± L/2, z = 0), steht die Mitte des Tors; das Tor öffnet sich zum Feld
+    _spielToreBild(S, stunde) {
+        const sp = S.spiel;
+        const b = sp && this.state.scene && sp.programm.gaenge.find((x) => x.art === "ball");
+        const an = !!b && stunde >= b.von && stunde < b.bis;
+        if (!an) {
+            if (S.toreBild) for (const t of S.toreBild) t.visible = false;
+            return;
+        }
+        const T = window.__koerperCore.SPIEL_GESETZ.feld.tor;
+        if (!S.toreBild) {
+            const stange = (x) => ({ shape: "cylinder", material: "holz", size: { x: T.stangeM, y: T.hoeheM, z: T.stangeM }, position: { x, y: T.hoeheM / 2, z: 0 }, segments: 8 }); // prettier-ignore
+            const latte = { shape: "box", material: "holz", size: { x: T.breiteM + T.stangeM, y: T.stangeM * 0.8, z: T.stangeM * 0.8 }, position: { x: 0, y: T.hoeheM, z: 0 } }; // prettier-ignore
+            S.toreBild = [0, 1].map(() => {
+                const t = this._buildFromBlueprint({
+                    name: "tor",
+                    parts: [stange(-T.breiteM / 2), stange(T.breiteM / 2), latte],
+                });
+                this.state.scene.add(t);
+                return t;
+            });
+        }
+        // (die Stangen stehen quer zur langen Achse des Felds: die lokale x-Achse des Tors längs w des Felds)
+        const [o, q] = [sp.welt(0, 0), sp.welt(0, 1)];
+        const dreh = Math.atan2(-(q.z - o.z), q.x - o.x);
+        S.toreBild.forEach((t, i) => {
+            const p = sp.welt((i ? 1 : -1) * (sp.feld.L / 2), 0);
+            const y = this._bodenSichtAt(p.x, p.z);
+            t.visible = y != null;
+            if (y == null) return;
+            t.position.set(p.x, y, p.z);
+            t.rotation.set(0, dreh, 0);
+        });
     }
     // DER BALL IM BILD (die Partie, koerper `spielGeschehen`): läuft das Ballspiel, liegt der Ball am Punkt des Geschehens — Ø 22 cm,
     // Leder (IFAB Spielregel 2: Umfang 68–70 cm); ruht das Spiel, ist er fort. Die Spieler laufen ihm nach (koerper `spielLage`)
@@ -4129,7 +4171,7 @@ class AnazhRealm_siedlung_bewohner {
         if (!sp && S.spielTag === tag && S.spielListe === S.liste && S.eloStill !== tag && S.plan) {
             S.eloStill = tag;
             const pz = S.plan.platz;
-            this._sprosse("mensch.sport.geistspiel", 2, [{ wort: "elo_min", wert: null, richtung: "≥", soll: 800, einheit: "zahl" }, { wort: "elo_max", wert: null, richtung: "≤", soll: 2000, einheit: "zahl" }, { wort: "rang_uebung_rho", wert: null, richtung: "≥", soll: 0.6, einheit: "zahl" }], String(S.plan.seed >>> 0), null, undefined, "kein Programm am Platz " + (pz ? Math.round(2 * pz.ex) + " × " + Math.round(2 * pz.ez) + " m (koerper spielProgramm: der Treff trägt keine " + KC.SPIEL_GESETZ.programm.minGaeste + " Gäste)" : "— der Ort hat keinen Platz")); // prettier-ignore
+            this._sprosse("mensch.sport.geistspiel", 2, [{ wort: "elo_min", wert: null, richtung: "≥", soll: 800, einheit: "zahl" }, { wort: "elo_max", wert: null, richtung: "≤", soll: 2000, einheit: "zahl" }, { wort: "rang_uebung_rho", wert: null, richtung: "≥", soll: 0.6, einheit: "zahl" }], String(S.plan.seed >>> 0), null, undefined, "kein Programm am Platz " + (!pz ? "— der Ort hat keinen Platz" : S.feldRaster && !this._spielFeld(S) ? Math.round(2 * pz.ex) + " × " + Math.round(2 * pz.ez) + " m: kein freies Feld binnen " + KC.SPIEL_GESETZ.feld.reichM + " m (koerper spielFeldWahl)" : Math.round(2 * pz.ex) + " × " + Math.round(2 * pz.ez) + " m (koerper spielProgramm: der Treff trägt keine " + KC.SPIEL_GESETZ.programm.minGaeste + " Gäste)")); // prettier-ignore
         }
         if (!sp || S.spielListe !== S.liste) return;
         const E = KC.SPIEL_GESETZ.arten.brett.elo;
@@ -4443,20 +4485,73 @@ class AnazhRealm_siedlung_bewohner {
     // Ort des Abends (auch im Stück des Platzes: dem Tritt eines Marktstands, dem Kreis eines Brunnens, fachwerk `imPlatzStueck`).
     // Liefert { programm, welt(u, w), wer, gaeste, feld } oder null (kein Platz, zu wenige Gäste, ein Feld ohne Lauf) — die Gäste und
     // das Feld trägt es mit, das Programm eines anderen Tags ist dieselbe Funktion des Kerns (die Station der Karte liest es so).
+    // DAS FREIE FELD DES ORTS (koerper SPIEL_GESETZ.feld, `spielFeldWahl`): das Raster des Grunds um die Mitte des Platzes, gerichtet
+    // wie er (je `zelleM`, bis `reichM`) — eine Zelle trägt ein Spiel, wo kein Grundriss, kein Weg, kein Platz und kein Acker liegt
+    // (`_imGrundriss`: die Flächen der EINEN Wege-Karte samt Häusern und Bauten), nichts, was dem Plan im Weg steht (fachwerk
+    // `planSperren`: Stand, Brunnen, Laterne, Hof-Baum, Gegenstand), keine Tafel des Orts (`_ortTafeln`), keine Parzelle der Flur
+    // (flur `flurSperren`), Land (`_landAt`) und kein Wald (die Dichte des Bestands, wo die Wildnis ihn trägt, über `waldMax`) — je
+    // um die halbe Diagonale der Zelle gewachsen, so trägt die Mitte die ganze Zelle. Die Wahl ist Kern; der Wirt reicht den Grund.
+    // → {u, w, L, B, quer, frei(x, z)} im Rahmen des Platzes, {wartet} oder null. Gemerkt je Plan und Bestand der Bauten.
+    _spielFeld(S) {
+        const KC = window.__koerperCore;
+        if (typeof KC.spielFeldWahl !== "function") return AnazhRealm._kernPflichtBruch("koerper:spielFeldWahl");
+        const [FC, FL] = [globalThis.__fachwerkCore, globalThis.__flurCore];
+        const [plan, pz, F] = [S.plan, S.plan.platz, KC.SPIEL_GESETZ.feld];
+        const n = 2 * Math.round(F.reichM / F.zelleM) + 1;
+        const bau = (this.state.architectures || []).length;
+        const M = S.feldRaster;
+        if (!M || M.plan !== plan || M.bau !== bau) {
+            const h = F.zelleM / Math.SQRT2 + AnazhRealm.BEWOHNER.saumM;
+            const fu = KC.tafelForm();
+            const T = this._ortTafeln(plan).map((t) => ({
+                cx: t.x,
+                cz: t.z,
+                phi: t.th || 0,
+                ex: fu.hu + h,
+                ez: fu.hw + h,
+            }));
+            const boxen = FC.planSperren(plan, 0, 0, h).concat(T, FL.flurSperren(plan.felder, 0, 0, h, null));
+            const imKasten = (x, z) =>
+                boxen.some((o) => {
+                    const [c, s, dx, dz] = [Math.cos(o.phi), Math.sin(o.phi), x - o.cx, z - o.cz];
+                    return Math.abs(dx * c - dz * s) <= o.ex && Math.abs(dx * s + dz * c) <= o.ez;
+                });
+            const frei = (x, z) =>
+                !this._imGrundriss(x, z, h) &&
+                !imKasten(x - S.ox, z - S.oz) &&
+                this._landAt(x, z, 0.2) &&
+                !(this._wildnisTraegt(x, z) && this._forestStandDensity(x, z) > F.waldMax);
+            const [pc, ps, mx, mz, m] = [Math.cos(pz.phi || 0), Math.sin(pz.phi || 0), S.ox + pz.cx, S.oz + pz.cz, (n - 1) / 2]; // prettier-ignore
+            const welt = (u, w) => ({ x: mx + u * pc + w * ps, z: mz - u * ps + w * pc });
+            const zellen = new Uint8Array(n * n);
+            for (let i = 0; i < n; i++)
+                for (let j = 0; j < n; j++) {
+                    const q = welt((i - m) * F.zelleM, (j - m) * F.zelleM);
+                    zellen[i * n + j] = frei(q.x, q.z) ? 1 : 0;
+                }
+            S.feldRaster = { plan, bau, zellen, frei, welt };
+        }
+        const R = S.feldRaster;
+        const hoehe = (u, w) => ((q) => this._voxelSurfaceY(q.x, q.z) ?? NaN)(R.welt(u, w));
+        const W = KC.spielFeldWahl({ n, zelleM: F.zelleM, frei: R.zellen, hoehe });
+        return W && !W.wartet ? Object.assign(W, { frei: R.frei }) : W;
+    }
     _spielProgramm(S, tag, sek) {
         const KC = window.__koerperCore;
         const pz = S.plan.platz;
         const L0 = S.liste || [];
         for (const b of L0) b.orte.spiel = null;
         if (!pz || !L0.length) return null;
-        const F = KC.SPIEL_GESETZ.feld;
-        const lang = pz.ex >= pz.ez;
-        const rand = F.randM + F.ringM;
-        const [L, B] = [2 * Math.max(pz.ex, pz.ez) - 2 * rand, Math.min(F.breiteMaxM, 2 * Math.min(pz.ex, pz.ez) - 2 * rand)]; // prettier-ignore
+        // DAS FELD IST FREI (koerper `spielFeldWahl`, `_spielFeld`): der Ort des Spiels ist das nächste freie Rechteck um den Platz —
+        // nie die Tafeln des Platzes; fehlt eine Höhe des Bodens noch, wartet der Abend (der nächste Takt fragt neu)
+        const FW = this._spielFeld(S);
+        S.feldWartet = !!(FW && FW.wartet);
+        if (!FW || FW.wartet) return null;
+        const { L, B } = FW;
         const [pc, ps, mx, mz] = [Math.cos(pz.phi || 0), Math.sin(pz.phi || 0), S.ox + pz.cx, S.oz + pz.cz];
-        // das Feld (u längs, w quer) im Rechteck des Platzes (wie `platzStand`) und in der Welt
+        // das Feld (u längs, w quer) um seine Mitte im Raster des Platzes (`_spielFeld`: FW.u, FW.w) und in der Welt
         const welt = (u, w) => {
-            const [lx, lz] = lang ? [u, w] : [w, u];
+            const [lx, lz] = FW.quer ? [FW.u + w, FW.w + u] : [FW.u + u, FW.w + w];
             return { x: mx + lx * pc + lz * ps, z: mz - lx * ps + lz * pc };
         };
         const o0 = welt(0, 0);
@@ -4515,12 +4610,10 @@ class AnazhRealm_siedlung_bewohner {
         const kunden = [...new Set(L0.filter((b) => b.orte.einkaufRunde && abends(b)).map((b) => b.orte.einkaufRunde))]
             .flat()
             .filter((p) => Math.hypot(p.x - mx, p.z - mz) <= R);
-        // (die Reihe hinter der ersten bleibt auf dem Platz, im Rechteck seines Plans: die Gasse trägt keine Traube)
-        const [eu, ew] = [Math.max(pz.ex, pz.ez), Math.min(pz.ex, pz.ez)];
+        // (jede Reihe steht auf dem Grund, der ein Spiel trägt — dieselbe Frage wie das Feld, `_spielFeld` frei: die Gasse, der
+        // Acker und die Tafel tragen keine Traube)
         const frei = (u, w) =>
-            Math.abs(u) <= eu &&
-            Math.abs(w) <= ew &&
-            ((q) => traegt(q) && !kunden.some((p) => Math.hypot(p.x - q.x, p.z - q.z) < raum))(welt(u, w));
+            ((q) => FW.frei(q.x, q.z) && traegt(q) && !kunden.some((p) => Math.hypot(p.x - q.x, p.z - q.z) < raum))(welt(u, w)); // prettier-ignore
         const programm = KC.spielProgramm(S.plan.seed >>> 0, tag, gaeste, { L, B, frei }, sek);
         if (!programm) return null;
         programm.auftritte.forEach((A, i) => {
