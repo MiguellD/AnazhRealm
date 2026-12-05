@@ -1154,6 +1154,10 @@ der Punkt `mitEdits`, das Gitter `editsImGitter`, die Reichweite `editReich` (Ed
 `editKrone` (die Garantie-Luft der Flächen-Probe), die Höhe mit Edits `editHoehe` (die Nässe der Ferne: der Fern-Ring trägt
 jeden Edit) und das Band des
 Gitters `bandOben`/`bandUnten`, das die Edits deckt (`bandUmEdits`); Stamm und voxel-worker rufen dieselben Funktionen.
+DAS EBNEN UND DER BODEN UNTER DER DECKE (relief4): der dritte Akt `ebne` führt die Säule zurück an die Fläche des Gesetzes, ihre
+halbe Höhe `editHalbHoch` (r + `ebneHoch`); wo ein Edit die Fläche öffnet oder überschüttet, endet die Decke und der Stoff des
+Schnitts liegt frei — `editAnschnitt` (je Vertex der Anteil unter der Decke, Unterboden und Fels nach `ANSCHNITT`), das
+Schnitt-Profil `schnittProfil` (Gesetz, Feld, Δ, Schichten und Stoff der Sohle an einem Punkt: das Werkzeug des Studios).
 DIE 3D-DICHTE UND DER WASSER-SPIEGEL (gelaende-k1k4): die Region einer Stelle `hydroRegion`, der Kanal `flussKanal`, das
 See-Becken `seeBecken` und ihre Form im Gelände `gewaesserForm`; die Dichte `dichte` aus dem Spalten-Kontext `dichteSpalte` und
 der Basis `dichteBasis`, ihr Gitter `dichteGitter` und `gitterMitEdits`; die Edit-Karte je Chunk `editKarte` mit `editsNah`,
