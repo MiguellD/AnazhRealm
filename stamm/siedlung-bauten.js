@@ -623,7 +623,8 @@ class AnazhRealm_siedlung_bauten {
     // Kerns, `LOD_AUGE.px`, Schirm-Höhe und Sichtfeld liest er selbst). d reist als `ov.__d` zum Guss (`_foundryFlattenFor`), der
     // Kern lässt fallen, was darunter keinen Bildpunkt trägt (fachwerk `hausDetail`, phyto `wuchsAnfang`). Gegossen wird in
     // √2-Stufen (aufgerundet: der Guss trägt nie weniger als das Auge) mit der Hysterese des Schirms (LOD_SCHIRM.hyst), nur im
-    // Kegel des Schirms. Ein Werk ohne Zeile gießt wie bisher (sein Schlüssel trägt kein d).
+    // Kegel des Schirms. Ein Werk ohne Zeile gießt wie bisher (sein Schlüssel trägt kein d). Der Baum zählt d in Bildpunkten seiner
+    // Sichthöhe (`_augeEinheit`) und gießt über dem größten Bild seiner Stufe deren Kanon (`_augeDeckel`).
     // Trägt die Stufe `lod` des Werks `preset` das Detail am Bild? (die Zeile seines Buchs, ohne Bruch: jede Art fragt)
     _augeAmBild(preset, lod) {
         const rec = this._foundry && this._foundry.recipes ? this._foundry.recipes[preset] : null;
@@ -647,8 +648,11 @@ class AnazhRealm_siedlung_bauten {
         if (!entry.instanced || !(entry._augeD > 0)) {
             const a = this._lodAuge();
             if (!a) return ov;
-            entry._augeD = this._augeDStufe(Math.hypot(wo.x - a.x, wo.z - a.z), entry._augeD);
+            const d = this._augeDAm(entry, preset, lod, Math.hypot(wo.x - a.x, wo.z - a.z));
+            if (d === undefined) return ov;
+            entry._augeD = d;
         }
+        if (!(entry._augeD < Infinity)) return ov; // über dem größten Bild der Stufe: ihr Kanon, ohne d
         // dasselbe Objekt, solange Stempel und d stehen (der Schlüssel merkt seinen Hash am Objekt, `_studioOvHash`)
         const c = entry._augeOvMerk;
         if (c && c.ov === ov && c.d === entry._augeD) return c.mit;
@@ -661,7 +665,33 @@ class AnazhRealm_siedlung_bauten {
         if (!entry.instFoundry && !entry._lodSpecies) return undefined;
         const preset = this._foundryPresetForEntry(entry);
         if (!preset || !this._augeAmBild(preset, lod)) return undefined;
-        return this._augeDStufe(dist, entry._augeD);
+        return this._augeDAm(entry, preset, lod, dist);
+    }
+    // DAS MASS DES DETAILS JE ART: der Bau zählt Bildpunkte je Meter (die Einheit 1 m), der Baum Bildpunkte seiner Sichthöhe
+    // (`_foundrySichtHoehe`: Art, Gestalt, Prägung und Größe des Eintrags; der Kern liest d als Bildhöhe, foundry `__baumBild`) —
+    // null, solange seine Höhe nicht steht
+    _augeEinheit(entry, preset) {
+        const rec = this._foundry && this._foundry.recipes ? this._foundry.recipes[preset] : null;
+        if (!rec || rec.kind !== "tree") return 1;
+        const wo = entry.position || entry.wo;
+        const s = Number.isFinite(entry.scale) && entry.scale > 0 ? entry.scale : wo && wo.scale;
+        const H = this._foundrySichtHoehe(preset, entry, s);
+        return H > 0 ? H : null;
+    }
+    // das größte Bild der Stufe `lod` (`LOD_AUGE.detail`): darüber gießt sie ihren Kanon (Infinity für jede Art ohne Zeile im Schirm)
+    _augeDeckel(preset, lod) {
+        const rec = this._foundry && this._foundry.recipes ? this._foundry.recipes[preset] : null;
+        return rec && rec.kind === "tree"
+            ? AnazhRealm._stufeKern().detail(AnazhRealm.LOD_SCHIRM, "tree", lod)
+            : Infinity;
+    }
+    // das d des Eintrags im Abstand `abstand` (m) in der Stufe `lod`: die √2-Stufe in der Einheit seiner Art, Infinity über dem
+    // größten Bild der Stufe (derselbe Guss wie ohne d), undefined, solange die Einheit fehlt
+    _augeDAm(entry, preset, lod, abstand) {
+        const E = this._augeEinheit(entry, preset);
+        if (!(E > 0)) return undefined;
+        const d = this._augeDStufe(abstand / E, entry._augeD);
+        return d < this._augeDeckel(preset, lod) ? d : Infinity;
     }
     // DER NEUGUSS IN DERSELBEN STUFE (d verließ seine Stufe): steht der Guss am neuen d, tauscht der Eintrag seine Slots (true);
     // lädt er, bleibt der alte Guss und der Eintrag wartet auf seine Zusage (null); kann er nicht (false), bleibt alles
@@ -686,10 +716,16 @@ class AnazhRealm_siedlung_bauten {
         if (!(spiel >= 0) || !(entry._augeD > 0)) return spiel;
         const preset = entry.instFoundry ? this._foundryPresetForEntry(entry) : null;
         if (!preset || !this._augeAmBild(preset, entry._lodLevel)) return spiel;
-        const f = AnazhRealm._schirmPx(1, 1, this._schirm().hoehe),
+        const E = this._augeEinheit(entry, preset);
+        if (!(E > 0)) return spiel;
+        const f = AnazhRealm._schirmPx(1, 1, this._schirm().hoehe) * E,
             h = AnazhRealm.LOD_SCHIRM.hyst,
-            s = entry._augeD;
-        return Math.min(spiel, Math.abs(dist - f / (s * (1 + h))), Math.abs(dist - f / ((s / Math.SQRT2) * (1 - h))));
+            s = entry._augeD,
+            grenzen =
+                s < Infinity ? [s * (1 + h), (s / Math.SQRT2) * (1 - h)] : [this._augeDeckel(preset, entry._lodLevel)];
+        let m = spiel;
+        for (const g of grenzen) if (g > 0 && g < Infinity) m = Math.min(m, Math.abs(dist - f / g));
+        return m;
     }
     // DER BLICK TRIFFT DIE GEHALTENEN (b): wer außerhalb des Kegels seinen Guss hielt, urteilt, sobald der Kegel sich um mehr als
     // seinen halben Rand drehte und ihn trifft — eine Drehung gießt nur, was in den Kegel tritt

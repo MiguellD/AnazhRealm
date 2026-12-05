@@ -1290,7 +1290,8 @@ class AnazhRealm_studio_gestalt {
         }
         return lod;
     }
-    _foundryFlattenFor(entry, preset, lodOverride) {
+    // `ohneAuge`: der Guss ohne das Detail am Bild (die Höhen-Stufe des Baums, `_foundryBaumHoehe`: seine Höhe ist die des Kanons)
+    _foundryFlattenFor(entry, preset, lodOverride, ohneAuge) {
         const f = this._ensureAssetFoundry();
         if (!f) return null;
         const variant = this._foundryGestaltFor(entry, preset);
@@ -1321,7 +1322,7 @@ class AnazhRealm_studio_gestalt {
         const stempelOv = this._artifactStudioOv(entry);
         // DAS DETAIL AM BILD (`_augeDetail`): trägt die Stufe die Zeile `amBild` ihres Buchs, gießt sie das Werk am d des Eintrags
         // (Bildpunkte je Meter, `ov.__d`) — der Schlüssel trägt es, jede √2-Stufe ist ein eigener Guss; ohne Zeile der alte Weg
-        const entryOv = this._augeOv(entry, preset, lod, stempelOv);
+        const entryOv = ohneAuge ? stempelOv : this._augeOv(entry, preset, lod, stempelOv);
         const key = this._foundryKoerperKey(preset, variant, lod, entryOv);
         const group = this._foundryCacheGet(key);
         if (group === undefined) {
@@ -1477,6 +1478,8 @@ class AnazhRealm_studio_gestalt {
                       fern: group._fern || null,
                       mass: group._mass || null,
                       wurfKosten,
+                      // das Detail des Gusses (`ov.__d`): die Streu trägt es im Namen ihrer Gruppe (eine Gestalt, ein Guss je d)
+                      auge: entryOv && entryOv.__d > 0 ? entryOv.__d : undefined,
                   }
                 : false;
         }

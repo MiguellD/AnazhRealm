@@ -4719,7 +4719,7 @@
         return B.sichtTon;
     }
     // EIN SOLL JE HAUS (der Bau-Satz: die L2 und ihr Wurf, die L3, reisen im selben Zug): der Schlüssel ist, was die Messung
-    // LIEST, nie das Datum, aus dem es fällt — der Plan ohne `__d`, der Ort, der Raum-Ton am Eingang, die Massen, Grundriss und
+    // LIEST, nie das Datum, aus dem es fällt — der Plan des Solls (`sollPlan`), der Ort, der Raum-Ton am Eingang, die Massen, Grundriss und
     // Maße des Innenkörpers, das Raum-Licht je Körper und die Decken (`deckenZeile`) und die Liste der Körper (`koerperKarte`).
     // Bis hier trug er das Raum-Datum selbst: der Mass-Bau der L2 und der Plan der L3 nennen dieselben Öffnungen in anderer
     // Folge, ihre Messung ist dieselbe (11 von 12 Stilen), der Schlüssel nicht — jeder Wurf baute sein Soll ein zweites Mal
@@ -4741,11 +4741,15 @@
             }),
         ]);
     }
-    // der Plan des Solls: derselbe ohne das Detail am Bild (ohne `__d` derselbe Gegenstand)
+    // der Plan des Solls: derselbe ohne das Detail am Bild (ohne `__d` derselbe Gegenstand) und ohne die Sehne der Stufe
+    // (`__sehne`): das Soll ist die ganze Fassade, ihre Biegung in der Teilung des Plans. Bis hier trug die gebogene L2 die Sehne
+    // ihrer Streckung ins Soll — jeder Schritt der Streckung (`buildInstance`, bis vier) und jeder Wurf maß ein eigenes Soll
+    // (31 von 60 L2 des Markts ohne Treffer)
     function sollPlan(p) {
-        if (!p || p.__d === undefined) return p;
+        if (!p || (p.__d === undefined && p.__sehne === undefined)) return p;
         var q = Object.assign({}, p);
         delete q.__d;
+        delete q.__sehne;
         return q;
     }
     function turmBau(B) {

@@ -557,6 +557,9 @@ const PORTAL_RENDER_CONFIG = {
                     // und ringToleranz 0,001 fielen — die L1 trägt den Kanon (tree[0]) am Detail ihres größten Bilds (782 px).
                     deckung: [0.8, 1.15],
                     wurf: { durchmesserM: 0.17, teil: "schatten", lagen: 12, tris: 1200 },
+                    // DIE L1 AM AUGE (omen-auge): der Wirt reicht das Detail des Eintrags (`ov.__d`, die Bildhöhe seiner Sichthöhe,
+                    // stamm `_augeEinheit`) — höchstens das größte Bild der Stufe (`__baumDetail`)
+                    amBild: true,
                 },
                 2: { tris: 2, draws: 1, schatten: 2, karte: true },
                 fernform: "karte",
@@ -2005,6 +2008,12 @@ function __roehreAmBild(r, d, H) {
 function __baumBild(stufe) {
     return LOD_AUGE.detail(LOD_AUGE.tafel(), "tree", stufe);
 }
+// DAS DETAIL DES EINTRAGS (omen-auge): reicht der Wirt das Bild des Baums an seinem Ort (`P.__d`, Bildpunkte seiner Höhe, stamm
+// `_augeOv`), wächst er an ihm — nie über dem größten Bild seiner Stufe (`__baumBild`); ohne `__d` das Bild der Stufe
+function __baumDetail(stufe, dWirt) {
+    const d = __baumBild(stufe);
+    return dWirt > 0 ? Math.min(d, dWirt) : d;
+}
 // DIE BAHN DER L1 (W6, 05.10.): ein Ast der Mittelfeld-Stufe traegt nur die Ringe, die seine Bahn im Bild zeigen. Ein
 // Ring faellt, wenn Mitte UND Radius hoechstens `tol` (Vorlagen-Einheiten) von der Strecke zwischen seinen bleibenden
 // Nachbarn abweichen (Douglas-Peucker auf Mitte und Radius; Erst- und Letzt-Ring, Fuss- und Zeilen-Ringe bleiben).
@@ -2203,7 +2212,7 @@ function emitTreeRezept(P, stufe) {
     // die Stufe (`__lod`): die L1 schnitt jeden Ast unter 0,25·trunkR (6–14 px an ihrer Nahkante), dünnte jeden 2. Ring, trug
     // eigene Wedel, die L2 eigene Nadeln und Klingen — jeder Wechsel tauschte Teile, die das Bild noch trug.
     const PC = self.__phytoCore;
-    const d = __baumBild(stufe),
+    const d = __baumDetail(stufe, P.__d),
         // die Höhe, die das Bild trägt: der höchste Punkt des gewachsenen Gerüsts (der gebrochene Totbaum ist kürzer als sein Wuchs)
         _H = nodes.segs.reduce((m, s) => Math.max(m, s.p0[1], s.p1[1]), 0) || nodes.height,
         _tol = _H / d; // ein Bildpunkt in Vorlagen-Einheiten (0 im Kanon)

@@ -973,7 +973,7 @@ class AnazhRealm_vegetation_streu {
             }
             if (ff && ff.instanceable && Array.isArray(ff.leaves) && ff.leaves.length) {
                 foundryFlat = ff;
-                bpName = "fscatter:" + preset + ":" + gestalt + ":" + ff.lod;
+                bpName = "fscatter:" + preset + ":" + gestalt + (ff.auge ? "@" + ff.auge : "") + ":" + ff.lod; // je d eine Gruppe
             } else {
                 // Studio-Asset noch nicht da → DEFERRIEREN (KEIN Grammatik-Nachbau). Die Region merkt
                 // sich das → `_tickScatterFoundryRefill` streamt sie neu, sobald das Studio liefert.
@@ -1065,7 +1065,13 @@ class AnazhRealm_vegetation_streu {
         // der Partner hängt hinter den Primär-Slots (sein Flat trägt Blätter: das Setzen liefert sie)
         if (partner)
             for (const ps of this._scatterInstanceAdd(
-                "fscatter:" + foundryPreset + ":" + gestalt + ":" + partner.lod,
+                "fscatter:" +
+                    foundryPreset +
+                    ":" +
+                    gestalt +
+                    (partner.auge ? "@" + partner.auge : "") +
+                    ":" +
+                    partner.lod,
                 tf.x,
                 fuss.y,
                 tf.z,
@@ -2551,7 +2557,7 @@ class AnazhRealm_vegetation_streu {
         const key = this._foundryKoerperKey(preset, gestalt, stufe, ovH);
         const h0 = f.hoehen ? f.hoehen.get(key) : undefined;
         if (h0 > 0) return h0;
-        const bestellt = this._foundryFlattenFor(entry, preset, stufe);
+        const bestellt = this._foundryFlattenFor(entry, preset, stufe, true); // ohne d: die Höhe des Kanons (`_augeEinheit` liest sie)
         // bestellt (null): der Zug läuft — der Wartende hängt sich an und hebt seinen Rang (`_foundryZug` im Flug)
         if (bestellt === null && wer) wer.wecke(this._foundryZug(key, preset, gestalt, stufe, ovH, wer.wo));
         if (bestellt === false) {
