@@ -1,0 +1,55 @@
+{
+ "leiter": "mensch.sport.arena",
+ "sprosse": 2,
+ "sha": "9a192813949fa0513f8b053ccfad58fc3804678d",
+ "gelandet": false,
+ "datum": "2026-12-05T00:19:44.426Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "lautstaerke_spitze_s": 0.6
+  },
+  "soll": [
+   {
+    "wort": "lautstaerke_spitze_s",
+    "richtung": "≤",
+    "soll": 0.5,
+    "einheit": "s"
+   }
+  ],
+  "richter": "9ed714181ee3",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.sport.arena S2: lautstaerke_spitze_s 0.6 (≤ 0.5) · am Ort 4014218534 · das Soll des Buchs reißt: lautstaerke_spitze_s 0.6 s (≤ 0.5) · Akt 1 meister",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 3, wald 163, spiegel 14, blende 22, huellen 98, zeichnung 1, spielZeit 210 s)",
+  "fenster": {
+   "bild_p95_ms": 543.85,
+   "bild_max_ms": 4678.87,
+   "bilder": 386,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 3, wald 163, spiegel 14, blende 22, huellen 98, zeichnung 1, spielZeit 210 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 3, wald 163, spiegel 14, blende 22, huellen 98, zeichnung 1, spielZeit 210 s)",
+    "der Ring trägt nur 56.0 s (der Ring ist voll)",
+    "Akt 8 fluss · eval",
+    "Akt 7 AnazhRealm-stimme · probe"
+   ],
+   "vram_mb": 403.4,
+   "heap_mb": 1289.5
+  }
+ }
+}
