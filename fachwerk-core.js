@@ -15341,6 +15341,103 @@
     // den Überstand mindert (`ov` der größte je Seite); sonst null. DER PFLICHT-TURM FÄLLT NIE: die Kirche trägt den Turm der Marke
     // ihrer Epoche (EPOCHEN.mark set turm, `markBei`) — er ist ihr Körper, kein Anbau; er weicht nur in eine andere Stellung des
     // Gesetzes (`turmStand` Ecke Ost, Ecke West, Heck-Mitte; `turm()` setzt ihn nur an eine freie Seite)
+    // DIE PASSUNG EINES BAUS IN SEIN LOS (der Leib der Schleife in `exportSettlement`, das Gesetz oben): `hp0` mit seinem Mass-Bau `Bm` in
+    // der Hülle `el` des Loses → { hp, B } (derselbe hp, wo er passt); ROT beim Namen, wo er es nach dem Mindestmaß nicht tut
+    function passeImLos(hp0, Bm, el) {
+        var pMin = null;
+        for (var k = 0; ; k++) {
+            var oL = el.x0 - Bm.ext.x0,
+                oR = Bm.ext.x1 - el.x1,
+                ax = Math.max(oL, oR),
+                az = Math.max(el.z0 - Bm.ext.z0, Bm.ext.z1 - el.z1);
+            if (ax <= PASSUNG_LUFT && az <= PASSUNG_LUFT) break;
+            var nAnbau = hp0.doppel ? 0 : hp0.annexN != null ? +hp0.annexN : hp0.annex ? 1 : 0;
+            if (nAnbau > 0 && Math.abs(oL - oR) > PASSUNG_ANBAU_SCHWELLE) {
+                hp0 = Object.assign({}, hp0, { annexN: nAnbau - 1, annex: nAnbau > 1 ? 1 : 0 });
+                Bm = massBauExport(hp0);
+                k--;
+                continue;
+            }
+            var hw = huelleWeicht(hp0, el, Math.max(ax, az));
+            if (hw) {
+                hp0 = hw.hp;
+                Bm = hw.B;
+                k--;
+                continue;
+            }
+            var pW = ax > PASSUNG_LUFT ? hp0.W - 2 * ax - PASSUNG_LUFT : hp0.W,
+                pD = az > PASSUNG_LUFT ? hp0.D - 2 * az - PASSUNG_LUFT : hp0.D;
+            if (k >= PASSUNG_SCHRITTE && !((pMin = pMin || passungMin(hp0)) && pW >= pMin.W && pD >= pMin.D))
+                throw new Error("fachwerk: der Bau von " + hp0.baujahr + " (" + hp0.kultur + ") passt nicht in sein Los (" + ax.toFixed(2) + "/" + az.toFixed(2) + " m)");
+            hp0 = Object.assign({}, hp0, { W: pW, D: pD });
+            Bm = massBauExport(hp0);
+        }
+        return { hp: hp0, B: Bm };
+    }
+    // DIE KIRCHE NIMMT FREIEN GRUND (siedlung.K4, der Los-Platz OHNE Kaskade): das Los ist die Hülle des heutigen Baus (der Schnitt
+    // des Plans, `lose.push(alle[a])`) — der Turm der Marke der Kirche von 1609 fand im Los der turmlosen von 1914 keinen Platz, die
+    // Passung nahm dem Schiff bis 34,8 % (40 Kirchen > 25 %). Das Layout bleibt, wie es lag (kein fremdes Los rückt): nach ihm wächst
+    // das Los der geschmälerten Kirche je Seite in den freien Grund, höchstens um ihren Überstand (GEWÄHLT: halbiert bis PASSUNG_LUFT,
+    // bis die Seite frei liegt), und die Passung (`passeImLos`) setzt sie neu in dieses Los. Frei heißt: keinem fremden Los näher als
+    // der Abstand der Norm (`norm.gap`) oder als das Los schon lag, dem Platz ebenso, und nicht tiefer in Gasse und Fußweg
+    // (`gehwegVon`) als das Los selbst. Rückgabe: die Zahl der Kirchen, die so wuchsen
+    function kircheVoll(plan, Bs, lay, voll) {
+        var n = 0;
+        Object.keys(voll).forEach(function (k) {
+            var i = +k,
+                q = lay.pl[i],
+                V = voll[i];
+            if (!q || !q.obb || !plan.lose[i]) return;
+            var el = V.el,
+                e = V.B.ext,
+                o0 = obbImLos(q, el),
+                ref = grundLage(plan, lay, o0, i, null),
+                will = { x0: el.x0 - e.x0, x1: e.x1 - el.x1, z0: el.z0 - e.z0, z1: e.z1 - el.z1 },
+                g = { x0: el.x0, x1: el.x1, z0: el.z0, z1: el.z1, y1: el.y1 };
+            ["x0", "x1", "z0", "z1"].forEach(function (s) {
+                for (var d = will[s]; d > PASSUNG_LUFT; d /= 2) {
+                    var h = Object.assign({}, g);
+                    h[s] = g[s] + (s[1] === "0" ? -d : d);
+                    if (grundLage(plan, lay, obbImLos(q, h), i, ref)) {
+                        g = h;
+                        return;
+                    }
+                }
+            });
+            if (g.x0 === el.x0 && g.x1 === el.x1 && g.z0 === el.z0 && g.z1 === el.z1) return;
+            var pa = passeImLos(V.hp, V.B, g);
+            if (pa.hp.W <= plan.houses[i].W && pa.hp.D <= plan.houses[i].D) return;
+            plan.houses[i] = pa.hp;
+            Bs[i] = pa.B;
+            n++;
+        });
+        return n;
+    }
+    // die Lage der obb `o` (des Loses i) zu fremden Losen, Platz und Gassen: ohne `ref` die Abstände selbst {los: [], platz, gasse},
+    // mit `ref` (die Abstände des Loses) das Urteil, ob `o` frei liegt
+    function grundLage(plan, lay, o, i, ref) {
+        var gap = (plan.norm || DORF_NORM).gap,
+            r = { los: [], platz: lay.platz ? obbSep(o, lay.platz) : Infinity, gasse: Infinity };
+        for (var j = 0; j < lay.pl.length; j++) {
+            var p = lay.pl[j];
+            r.los.push(j !== i && p && p.obb ? obbSep(o, p.obb) : Infinity);
+            if (ref && r.los[j] < Math.min(gap, ref.los[j]) - 1e-6) return false;
+        }
+        if (ref && r.platz < Math.min(gap, ref.platz) - 1e-6) return false;
+        var rs = lay.roads || [];
+        for (var a = 0; a < rs.length; a++) {
+            var rd = rs[a],
+                halb = rd.w / 2 + gehwegVon(plan, rd);
+            for (var b = 1; b < rd.pts.length; b++) {
+                var A = rd.pts[b - 1],
+                    B = rd.pts[b],
+                    m = Math.max(1, Math.ceil(Math.hypot(B.x - A.x, B.z - A.z) / 0.5));
+                for (var s = 0; s <= m; s++) r.gasse = Math.min(r.gasse, distPunktOBB(A.x + ((B.x - A.x) * s) / m, A.z + ((B.z - A.z) * s) / m, o) - halb);
+            }
+        }
+        if (ref) return r.gasse >= Math.min(0, ref.gasse) - 1e-6;
+        return r;
+    }
     // DIE PFLICHT-TEILE weichen nie: was die Marke der Kirche setzt (EPOCHEN.mark und `markBei`: Turm, Kuppel, Arkade — abgelesen,
     // nicht gewählt) und was die Zeile ihrer Nutzung setzt (BAU_NUTZUNG[rolle].mass „setze“: die Arkade des Gasthauses)
     var MARKE_TEILE = { turm: 1, kuppel: 1, arkade: 1 };
@@ -15936,6 +16033,7 @@
         }
         var ext = [];
         var Bs = [];
+        var voll = {}; // die Kirche in ganzer Gestalt, wo die Passung sie schmälerte (`kircheVoll` nach dem Layout)
         var i;
         // DIE JAHRESRINGE (siedlung.K4): das Layout packt die LOSE der Gestalt (`plan.lose`, wo im Schnitt ein früherer Bau steht),
         // der Slot trägt den Bau seines Jahrs — im Rahmen des Loses um denselben Ursprung
@@ -15953,35 +16051,10 @@
             var hp0 = plan.houses[i],
                 Bm = massBauExport(hp0), // brandwand schreibt in die EINE hp-Quelle — ov (unten) liest sie
                 el = plan.lose[i] ? massBauExport(plan.lose[i]).ext : Bm.ext,
-                pMin = null;
-            for (var k = 0; ; k++) {
-                var oL = el.x0 - Bm.ext.x0,
-                    oR = Bm.ext.x1 - el.x1,
-                    ax = Math.max(oL, oR),
-                    az = Math.max(el.z0 - Bm.ext.z0, Bm.ext.z1 - el.z1);
-                if (ax <= PASSUNG_LUFT && az <= PASSUNG_LUFT) break;
-                var nAnbau = hp0.doppel ? 0 : hp0.annexN != null ? +hp0.annexN : hp0.annex ? 1 : 0;
-                if (nAnbau > 0 && Math.abs(oL - oR) > PASSUNG_ANBAU_SCHWELLE) {
-                    hp0 = plan.houses[i] = Object.assign({}, hp0, { annexN: nAnbau - 1, annex: nAnbau > 1 ? 1 : 0 });
-                    Bm = massBauExport(hp0);
-                    k--;
-                    continue;
-                }
-                var hw = huelleWeicht(hp0, el, Math.max(ax, az));
-                if (hw) {
-                    hp0 = plan.houses[i] = hw.hp;
-                    Bm = hw.B;
-                    k--;
-                    continue;
-                }
-                var pW = ax > PASSUNG_LUFT ? hp0.W - 2 * ax - PASSUNG_LUFT : hp0.W,
-                    pD = az > PASSUNG_LUFT ? hp0.D - 2 * az - PASSUNG_LUFT : hp0.D;
-                if (k >= PASSUNG_SCHRITTE && !((pMin = pMin || passungMin(hp0)) && pW >= pMin.W && pD >= pMin.D))
-                    throw new Error("fachwerk: der Bau von " + hp0.baujahr + " (" + hp0.kultur + ") passt nicht in sein Los (" + ax.toFixed(2) + "/" + az.toFixed(2) + " m)");
-                hp0 = plan.houses[i] = Object.assign({}, hp0, { W: pW, D: pD });
-                Bm = massBauExport(hp0);
-            }
-            Bs.push(Bm);
+                pa = passeImLos(hp0, Bm, el);
+            if (pa.hp !== hp0 && hp0.rolle === "kirche") voll[i] = { hp: hp0, B: Bm, el: el };
+            plan.houses[i] = pa.hp;
+            Bs.push(pa.B);
             ext.push(el);
         }
         // DIE TRASSE LIEST DAS GELÄNDE (siedlung.K3): `dp.hoehe` ist das Höhen-Raster um den Ort (`trasseRahmen`, plan-lokal); ohne
@@ -16096,6 +16169,7 @@
             : [];
         globalThis.__ring = ring0;
         grenzKultur(plan, Bs, lay, dp.nachbarn);
+        kircheVoll(plan, Bs, lay, voll);
         var slots = [],
             slotVon = {};
         // DER TON DER LAGE (STADT_FORM): das Haus einer Kachel trägt die Palette seiner Kultur im Ton seines Orts in der Stadt
