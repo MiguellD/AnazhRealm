@@ -7393,6 +7393,221 @@
         if (wild && wild.ufer && isFinite(wild.ufer.x) && isFinite(wild.ufer.z)) aus.push({ art: "ufer", x: wild.ufer.x, z: wild.ufer.z, bietet: A.ufer });
         return aus;
     }
+    // DAS GESETZ DES ZUGANGS (bewohner1, Leiter mensch.menge.bevoelkerung): jeder Bewohner HAT einen Stand vor seiner Tür, der über
+    // den Punkt vor dem Eingang (`vorM`) am Wege-Netz hängt. Die EINE Tafel des Stands vor der Tür — der Wirt liest sie
+    // (`BEWOHNER`, `_bewohnerListe` ringStand · frei), der Plan in node ebenso (`hausZugang`). Der Ring: Versuch v liegt vor0M +
+    // ⌊v / jeStufe⌋ · stufeM (+ bis streuM aus dem Samen) von der Tür, im Winkel bis winkelRad zu beiden Seiten ihrer Richtung, nie
+    // näher als vorMinM an ihrer Wand. DER HAUSHALT STEHT BEISAMMEN (`hausRaumM`): zu jedem Fremden hält ein Stand `raumM`, zu den
+    // Seinen (die Leute hinter derselben Tür) die persönliche Distanz — Hall 1966 (The Hidden Dimension): persönlich, nahe Phase
+    // 0,46–0,76 m, ferne 0,76–1,22 m; sozial ab 1,22 m. Band hausRaumM 0,76 m (≥ zwei Kapseln 0,70 m). Bis hier hielt jeder Stand
+    // `raumM` zu jedem, auch zu den Seinen: am Plan „dorf 7 300“ (node) fanden in drei Häusern 4 von 16 Leuten keinen Stand,
+    // an der Stadt Sewert (GTX) 15 Häuser — der Wirt ließ sie still weg. Die Profis (Unreal Smart Objects, Epic 2024): ein Ort trägt
+    // eine endliche Zahl Slots, ein Agent beansprucht einen (Claim), ist keiner frei, nimmt er keinen — nie verschwindet er.
+    var ZUGANG_GESETZ = Object.freeze({
+        vorM: 1.6, // der Punkt vor dem Eingang (fachwerk `eingangVor`): dort geht jeder Weg hinein
+        raumM: 1.5, // der Raum eines Stands zu jedem fremden
+        hausRaumM: 0.76, // … und zu den Seinen (Hall 1966, s. o.)
+        saumM: 0.45, // der Saum um Grundriss und Tritt (planSperren) und Stück des Platzes
+        gasseFreiM: 1.6, // so weit hält jeder Stand die Mitte einer Gasse frei (wenigstens; sonst ihre halbe Breite + Kapsel)
+        standUmweg: 2, // der Stand erreicht seine Tür über das Netz höchstens auf standUmweg × Luftlinie + naehtM
+        naehtM: 25,
+        anschlussN: 48, // so viele nächste Knoten fragt ein Ort nach seinem Anschluss
+        ring: Object.freeze({ vor0M: 1.2, stufeM: 1.5, streuM: 2, winkelRad: 1.4, vorMinM: 0.6, jeStufe: 8, alle: 128 }),
+    });
+    // DER v-TE PUNKT DES RINGS vor der Tür T {ex, ez, ux, uz} (der Eingang und die Richtung hinaus, fachwerk `eingangVor`), mit den
+    // Würfeln wv (Weite) und wq (Winkel) aus [0, 1) — dieselbe Folge für Wirt und Plan.
+    function zugangRingPunkt(T, v, wv, wq) {
+        var R = ZUGANG_GESETZ.ring;
+        var rr = R.vor0M + Math.floor(v / R.jeStufe) * R.stufeM + wv * R.streuM,
+            th = (wq * 2 - 1) * R.winkelRad;
+        var vor = Math.max(R.vorMinM, rr * Math.cos(th)),
+            quer = rr * Math.sin(th);
+        return { x: T.ex + T.ux * vor - T.uz * quer, z: T.ez + T.uz * vor + T.ux * quer };
+    }
+    // DER ZUGANG DER HÄUSER EINES PLANS (rein, plan-lokal; Tür → freier Stand → Knoten): je Slot mit Tür und Leuten
+    // (stadt `leuteVon`) der Punkt vor dem Eingang, sein erster Knoten des Netzes `netz` (fachwerk `wegeNetz`, im Rahmen des Plans
+    // um ox, oz verschoben) in gerader Linie frei von jedem Grundriss (die obb samt Kapsel), und die Stände seines Haushalts im Ring
+    // (`zugangRingPunkt`, Würfel aus dem Samen des Slots) — frei, wo kein Stand (raumM, zu den Seinen hausRaumM), keine Gasse,
+    // kein Stück des Platzes (fachwerk `imPlatzStueck`), nichts, was dem Plan im Weg steht (fachwerk `planSperren`), und ein Knoten in
+    // gerader Linie, dessen Weg über das Netz zur Tür das Gesetz des Umwegs hält. Die Häuser in der Reihe der Slots, wie der Wirt.
+    // DER HAUSHALT TEILT SEINE STÄNDE (der Claim der Profis: ein Slot gehört dem, der ihn gerade nutzt): wer im Ring keinen eigenen
+    // findet, steht am Stand eines der Seinen (`geteilt`) — ein Haus OHNE jeden Stand hat keinen Zugang, das ist ein Bruch am Plan.
+    // Liefert { haeuser: [{ si, seed, rolle, leute, staende (eigene), vor {x, z}, knoten (−1: keiner), grund (null oder die Wände,
+    // die den Ring füllten: {belegt, gasse, stueck, sperre, knoten, umweg}) }], leute, geteilt (Leute am Stand der Seinen),
+    // ohneZugang (Häuser ohne jeden Stand), ohneKnoten (Türen ohne Knoten in gerader Linie) }. Die Wände der Welt (Hülle, Land, Spur, Natur) kennt der Plan nicht: was hier
+    // frei ist und im Wirt nicht, ist in der Welt verbaut. Leser: der Wirt (`_bewohnerListe`: der Grund eines Hauses ohne Zugang) und
+    // jeder, der den Plan in node schneidet (Stadt, Flur) — der Bruch am eigenen Tausch, nicht erst in der Welt eines anderen Geräts.
+    function hausZugang(FC, SC, TC, plan, netz, ox, oz) {
+        var Z = ZUGANG_GESETZ,
+            KR = LEIB.kapsel.radiusM,
+            GZ = 8;
+        ox = ox || 0;
+        oz = oz || 0;
+        var zelle = function (x, z) {
+            return Math.floor(x / GZ) * 2097152 + Math.floor(z / GZ);
+        };
+        var rein = function (M, x0, z0, x1, z1, wert) {
+            for (var i = Math.floor(x0 / GZ); i <= Math.floor(x1 / GZ); i++)
+                for (var j = Math.floor(z0 / GZ); j <= Math.floor(z1 / GZ); j++) {
+                    var k = i * 2097152 + j;
+                    (M.get(k) || M.set(k, []).get(k)).push(wert);
+                }
+        };
+        // die Gassen (Mitte samt halber Breite und Kapsel, wenigstens gasseFreiM) und die Sperren im Raster
+        var gassen = new Map();
+        (plan.roads || []).concat(plan.feldwege || []).forEach(function (rd) {
+            var p = rd.pts || [];
+            for (var i = 1; i < p.length; i++) {
+                var r = Math.max(Z.gasseFreiM, (rd.w || 0) / 2 + KR);
+                rein(gassen, Math.min(p[i - 1].x, p[i].x) - r, Math.min(p[i - 1].z, p[i].z) - r, Math.max(p[i - 1].x, p[i].x) + r, Math.max(p[i - 1].z, p[i].z) + r, [p[i - 1].x, p[i - 1].z, p[i].x, p[i].z, r]); // prettier-ignore
+            }
+        });
+        var seg2 = function (x, z, g) {
+            var dx = g[2] - g[0],
+                dz = g[3] - g[1],
+                L = dx * dx + dz * dz;
+            var t = L > 0 ? Math.max(0, Math.min(1, ((x - g[0]) * dx + (z - g[1]) * dz) / L)) : 0;
+            return (x - g[0] - t * dx) * (x - g[0] - t * dx) + (z - g[1] - t * dz) * (z - g[1] - t * dz);
+        };
+        var inGasse = function (x, z) {
+            var l = gassen.get(zelle(x, z)) || [];
+            for (var i = 0; i < l.length; i++) if (seg2(x, z, l[i]) < l[i][4] * l[i][4]) return true;
+            return false;
+        };
+        var boxRaster = function (boxen) {
+            var M = new Map();
+            boxen.forEach(function (o) {
+                var r = Math.hypot(o.ex, o.ez);
+                rein(M, o.cx - r, o.cz - r, o.cx + r, o.cz + r, o);
+            });
+            return function (x, z) {
+                var l = M.get(zelle(x, z)) || [];
+                for (var i = 0; i < l.length; i++) {
+                    var o = l[i],
+                        c = Math.cos(o.phi || 0),
+                        s = Math.sin(o.phi || 0),
+                        dx = x - o.cx,
+                        dz = z - o.cz;
+                    if (Math.abs(dx * c - dz * s) < o.ex && Math.abs(dx * s + dz * c) < o.ez) return true;
+                }
+                return false;
+            };
+        };
+        var gesperrt = boxRaster(FC.planSperren(plan, 0, 0, Z.saumM));
+        var wand = boxRaster(
+            (plan.slots || [])
+                .filter(function (sl) {
+                    return sl.obb;
+                })
+                .map(function (sl) {
+                    return { cx: sl.obb.cx, cz: sl.obb.cz, phi: sl.obb.phi || 0, ex: sl.obb.ex + KR, ez: sl.obb.ez + KR };
+                })
+        );
+        var linieFrei = function (a, b) {
+            var L = Math.hypot(b.x - a.x, b.z - a.z);
+            for (var u = 0; u <= L; u += 0.25) if (wand(a.x + ((b.x - a.x) * u) / (L || 1), a.z + ((b.z - a.z) * u) / (L || 1))) return false; // prettier-ignore
+            return true;
+        };
+        // die Knoten im Rahmen des Plans, ihr Raster; der Anschluss: der erste der anschlussN nächsten in gerader Linie frei
+        var K = netz.knoten.map(function (q) {
+            return { x: q.x - ox, z: q.z - oz };
+        });
+        var KM = new Map();
+        K.forEach(function (q, i) {
+            rein(KM, q.x, q.z, q.x, q.z, i);
+        });
+        var anschluss = function (p, bis) {
+            var c = [];
+            for (var w = 1; c.length < Z.anschlussN && w < 64; w *= 2) {
+                c = [];
+                for (var i = Math.floor(p.x / GZ) - w; i <= Math.floor(p.x / GZ) + w; i++)
+                    for (var j = Math.floor(p.z / GZ) - w; j <= Math.floor(p.z / GZ) + w; j++)
+                        (KM.get(i * 2097152 + j) || []).forEach(function (k) {
+                            c.push({ i: k, d: Math.hypot(K[k].x - p.x, K[k].z - p.z) });
+                        });
+            }
+            c.sort(function (a, b) {
+                return a.d - b.d;
+            });
+            for (var n = 0; n < Math.min(Z.anschlussN, c.length); n++) {
+                if (c[n].d > bis) return null;
+                if (linieFrei(p, K[c[n].i])) return c[n];
+            }
+            return null;
+        };
+        var laengen = new Map();
+        var LL = function (i) {
+            return laengen.get(i) || laengen.set(i, TC.wegLaengen(K.length, netz.kanten, i)).get(i);
+        };
+        var belegt = new Map();
+        var legen = function (x, z, haus) {
+            rein(belegt, x, z, x, z, [x, z, haus]);
+        };
+        var tueren = [];
+        (plan.slots || []).forEach(function (sl, si) {
+            if (!sl.tuer) return;
+            var E = FC.eingangVor(sl);
+            tueren.push({ si: si, sl: sl, T: E, vor: { x: E.ex + E.ux * Z.vorM, z: E.ez + E.uz * Z.vorM } });
+        });
+        tueren.forEach(function (t) {
+            legen(t.vor.x, t.vor.z, -1);
+        });
+        var aus = { haeuser: [], leute: 0, geteilt: 0, ohneZugang: 0, ohneKnoten: 0 };
+        tueren.forEach(function (t) {
+            var n = Math.max(0, SC.leuteVon(t.sl.ov) | 0);
+            if (!(n > 0)) return;
+            var a = anschluss(t.vor, Infinity);
+            var H = { si: t.si, seed: t.sl.seed >>> 0, rolle: typeof t.sl.rolle === "string" ? t.sl.rolle : "wohnhaus", leute: n, staende: 0, vor: t.vor, knoten: a ? a.i : -1, grund: null }; // prettier-ignore
+            if (!a) aus.ohneKnoten++;
+            var g = { belegt: 0, gasse: 0, stueck: 0, sperre: 0, knoten: 0, umweg: 0 };
+            var wurf = _zugangWurf(t.sl.seed >>> 0);
+            for (var k = 0; k < n; k++) {
+                var st = null;
+                for (var v = 0; v < Z.ring.alle && !st; v++) {
+                    var q = zugangRingPunkt(t.T, v, wurf(), wurf());
+                    var voll = false;
+                    for (var i = -1; i <= 1 && !voll; i++)
+                        for (var j = -1; j <= 1 && !voll; j++)
+                            (belegt.get(zelle(q.x, q.z) + i * 2097152 + j) || []).forEach(function (b) {
+                                var r = b[2] === t.si ? Z.hausRaumM : Z.raumM;
+                                if ((b[0] - q.x) * (b[0] - q.x) + (b[1] - q.z) * (b[1] - q.z) < r * r) voll = true;
+                            });
+                    var w = voll ? "belegt" : inGasse(q.x, q.z) ? "gasse" : FC.imPlatzStueck(plan, q.x, q.z, Z.saumM, false) ? "stueck" : gesperrt(q.x, q.z) ? "sperre" : null; // prettier-ignore
+                    if (!w) {
+                        var luft = Math.hypot(t.vor.x - q.x, t.vor.z - q.z);
+                        var bis = a ? Z.standUmweg * luft + Z.naehtM - a.d : Infinity;
+                        var e = bis >= 0 ? anschluss(q, bis) : null;
+                        w = !e ? "knoten" : a && !(a.d + LL(a.i)[e.i] + e.d <= Z.standUmweg * luft + Z.naehtM) ? "umweg" : null;
+                    }
+                    if (w) g[w]++;
+                    else st = q;
+                }
+                if (st) {
+                    legen(st.x, st.z, t.si);
+                    H.staende++;
+                }
+            }
+            aus.leute += n;
+            if (H.staende < n) {
+                H.grund = g;
+                if (H.staende) aus.geteilt += n - H.staende;
+                else aus.ohneZugang++;
+            }
+            aus.haeuser.push(H);
+        });
+        return aus;
+    }
+    // der Würfel des Plans je Haus (mulberry32 aus seinem Samen): dieselbe Folge in jedem Lauf
+    function _zugangWurf(s) {
+        var a = s >>> 0;
+        return function () {
+            a = (a + 0x6d2b79f5) >>> 0;
+            var t = a;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
     // DIE HAUSHALTE MIT JÄGER (TAGES_GESETZ.jagd.anteil): wie viele der n Haushalte einer Siedlung einen Jäger tragen — wenigstens
     // einer, wo ein Revier ist (die Siedlung, die jagt, jagt an ihrem Saum), sonst gerundet; ebenso viele einen Fischer, wo ein Ufer
     // ist. Leser: der Wirt (`_bewohnerListe`), die Station mensch.nahrung.tier S2.
@@ -16532,6 +16747,9 @@
         // mensch.K2 — DER TAG (VERHALTEN): das Gesetz, die Orte und die Bindung der Ziel-Kette, der Plan der Stunde (Leser: _bewohnerListe, _bewohnerSoll)
         TAGES_GESETZ: TAGES_GESETZ,
         tagesOrte: tagesOrte,
+        ZUGANG_GESETZ: ZUGANG_GESETZ, // bewohner1 — der Stand vor der Tür: Ring, Raum, Haushalt (der Wirt `BEWOHNER` liest ihn)
+        zugangRingPunkt: zugangRingPunkt,
+        hausZugang: hausZugang, // Tür → freier Stand → Knoten je Haus eines Plans (rein, node)
         tagesBindung: tagesBindung,
         pendelKS: pendelKS,
         tagesWege: tagesWege,

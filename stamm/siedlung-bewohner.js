@@ -1235,24 +1235,34 @@ class AnazhRealm_siedlung_bewohner {
         // ging: die Türen der Stadt stehen 2,06 m vom Rand der Fahrbahn (Median 2,11), der Punkt vor der Tür hält 1,5 m Raum —
         // jede Stufe ab der zweiten lag in der Gasse, auf der Fahrbahn oder jenseits (am Plan „dorf 7 300“ 325 von 1 387 Ständen
         // auf der Fahrbahn, Median 5,7 m von der Tür); in Lusi fanden 4–7 Bewohner je Laden keinen (OMEN A 4.12.)
-        const ringStand = function* (g, wort, tx, tz, ux, uz, gilt = null, nurRand = false, anker = { x: tx, z: tz }) {
+        // (`haus`: die Stände der Seinen als Set „x,z“ — der Heim-Stand hält zu ihnen nur die persönliche Distanz, koerper
+        // ZUGANG_GESETZ.hausRaumM; zu jedem Fremden `raumM`)
+        const ringStand = function* (
+            g,
+            wort,
+            tx,
+            tz,
+            ux,
+            uz,
+            gilt = null,
+            nurRand = false,
+            anker = { x: tx, z: tz },
+            haus = null
+        ) {
             const tuer = { x: tx + ux * BW.vorM, z: tz + uz * BW.vorM }; // der Punkt vor der Tür: dort geht jeder Weg hinein
             // (die Maße des Rings: BEWOHNER.ring — dieselbe Tafel liest gate:kreatur-takt zielplan als Schranke eines Stands). Der Gast (`nurRand`) geht am Rand ALLE Ringe bis an die Schranke: bis hier endete er nach `amRand` Versuchen (±9 m), an der 9,3-m-Gasse vor gasthaus #846868 (die Stadt dorf 7 30) fand 19 von 22 keinen Stand, kein Fremder kam an (zielplan) // prettier-ignore
             const RG = BW.ring;
+            const T = { ex: tx, ez: tz, ux, uz }; // (der Punkt des Rings: koerper `zugangRingPunkt`, dieselbe Folge wie der Plan in node)
+            const raumR = haus ? AnazhRealm.STAND_ZUGANG.hausRaumM : BW.raumM;
             // (zuletzt, wo der Plan vor der Tür nur Spur trägt, steht er am Rand der Spur wie die Wache ihn lässt — der Wagen hält
             // vor ihm, `_bewohnerStandPruefen`; am Plan „dorf 8 300“ (node) drei Leute des Hauses #614620, 502 von 784 Punkten binnen
             // 12 m Spur) — nie auf der Fahrbahn, nie in der Gasse: alle Ringe am Rand
             const amRand = true;
             for (const spurFrei of nurRand ? [true] : [true, false])
                 for (let v = 0; v < RG.alle; v++) {
-                    const stufe = Math.floor(v / RG.jeStufe);
-                    const rr = RG.vor0M + stufe * RG.stufeM + g.axis(wort + "vor" + v) * RG.streuM;
-                    const th = (g.axis(wort + "quer" + v) * 2 - 1) * RG.winkelRad;
-                    const [vor, quer] = [Math.max(RG.vorMinM, rr * Math.cos(th)), rr * Math.sin(th)];
-                    const x = tx + ux * vor - uz * quer;
-                    const z = tz + uz * vor + ux * quer;
+                    const { x, z } = KC.zugangRingPunkt(T, v, g.axis(wort + "vor" + v), g.axis(wort + "quer" + v));
                     if (gilt && !gilt(x, z)) continue;
-                    if (yield* frei(x, z, amRand, tuer, BW.raumM, null, spurFrei))
+                    if (yield* frei(x, z, amRand, tuer, raumR, haus, spurFrei))
                         return nimm(
                             {
                                 x,
@@ -1312,13 +1322,18 @@ class AnazhRealm_siedlung_bewohner {
         // (und die Tafeln am Platz, `_ortTafeln`: der Platz mit Tafel bietet Mahl und Treff, koerper `tagesOrte`)
         const tafelN = plan.platz ? this._ortTafeln(plan).length : 0;
         const wild = { ...(steg && steg.a && { ufer: { x: steg.a.x - S.ox, z: steg.a.z - S.oz } }), tafeln: tafelN };
-        // der Acker ist ein Ort, wo der Wirt ihn liegen lässt (`_ackerLiegt`, dasselbe Urteil wie das Register der Äcker)
+        // der Acker ist ein Ort, wo der Wirt ihn liegen lässt (`_ackerLiegt`, dasselbe Urteil wie das Register der Äcker). DIE GEHRE
+        // LIEGT MIT IHREM STREIFEN (flur `flurMass`: EIN Besitz, EINE Parzelle — `gehre` {cx, cz} ist der Ort ihres Streifens): sie
+        // fragt das Urteil an ihm, nie an der eigenen Mitte; fehlt ihr Streifen im Plan, ist sie kein Besitz und kein Ort (Fund
+        // flur 26: bis hier urteilte die Gehre an ihrer eigenen Mitte und lag auch ohne ihren Streifen)
         const fe = plan.felder || [];
+        const streifen = new Map(fe.filter((F) => F && !F.gehre).map((F) => [F.cx + "," + F.cz, F]));
+        const liegt = (F) => !!F && this._ackerLiegt(S.ox + F.cx, S.oz + F.cz);
         const orte = KC.tagesOrte(
             plan,
             (si) => tuerVon.has(si),
             wild,
-            (j) => this._ackerLiegt(S.ox + fe[j].cx, S.oz + fe[j].cz)
+            (j) => liegt(fe[j].gehre ? streifen.get(fe[j].gehre.cx + "," + fe[j].gehre.cz) : fe[j])
         );
         const ortVon = new Map(orte.map((o, i) => [o.slot, i]));
         // KEIN ZIEL OHNE PLAN (tetrapoda `wegTeile` über den Grund des Wege-Netzes, `_wegeNetzGrund`): der Teil, an dem ein Stand
@@ -1545,6 +1560,13 @@ class AnazhRealm_siedlung_bewohner {
             const [tuer, vor] = [{ x: tx, z: tz, blick: Math.atan2(-ux, -uz), haus }, { x: tx + ux * BW.vorM, z: tz + uz * BW.vorM }]; // prettier-ignore
             const ein = ex !== tx || ez !== tz ? { x: ex + ux * BW.vorM, z: ez + uz * BW.vorM } : null; // vor dem Hof-Tor
             const heimI = ortVon.get(si);
+            // DIE STÄNDE DES HAUSHALTS (koerper ZUGANG_GESETZ: der Haushalt steht beisammen und teilt seine Stände): je Haus seine
+            // Heim-Stände (`daheim`, die persönliche Distanz zu den Seinen) — wer im Ring keinen eigenen findet, steht am Stand eines der
+            // Seinen (`hausStaende`, der Reihe nach: der Slot gehört dem, der ihn gerade nutzt). Ein Haus OHNE jeden Stand hat keinen
+            // Zugang: EINE Zeile je Haus mit dem Grund am Plan (koerper `hausZugang`), und seine Leute stehen vor der Tür (`vor` — der
+            // Punkt, an dem jeder Weg des Hauses hängt). Bis hier ließ der Wirt jeden ohne Stand still weg, mit einer Zeile je Kopf: an
+            // der Stadt Sewert (GTX 5.12.) 15 Häuser, am Markt Daetert das pfarrhaus #16036.
+            const [daheim, hausStaende, ohne] = [new Set(), [], []];
             for (let k = 0; k < n; k++) {
                 yield;
                 S.listeRest--;
@@ -1557,14 +1579,18 @@ class AnazhRealm_siedlung_bewohner {
                     epoche
                 );
                 const kind = jahre < KC.ALTER_GESETZ.kindJ;
-                const heim = yield* ringStand(g, "", ex, ez, ux, uz, null, false, { x: tx, z: tz });
-                if (!heim) {
-                    this._bruchMelden(
-                        `BEWOHNER: ${rolle} #${sl.seed >>> 0} in „${plan.name || "?"}" — kein freier Stand vor der Tür`
-                    );
-                    continue;
-                }
-                geboren.push({ sl, si, k, g, rolle: kind ? "kind" : rolle, jahre, epoche, tuer, vor, ein, heimI, heim, platz: null }); // prettier-ignore
+                const heim = yield* ringStand(g, "", ex, ez, ux, uz, null, false, { x: tx, z: tz }, daheim);
+                if (heim) (daheim.add(`${heim.x},${heim.z}`), hausStaende.push(heim));
+                const P = { sl, si, k, g, rolle: kind ? "kind" : rolle, jahre, epoche, tuer, vor, ein, heimI, heim, platz: null }; // prettier-ignore
+                if (!heim) ohne.push(P);
+                geboren.push(P);
+            }
+            for (const [j, P] of ohne.entries()) P.heim = hausStaende[j % hausStaende.length] || null;
+            if (ohne.length && !hausStaende.length) {
+                // (die Leute des Hauses ohne Zugang stehen vor seiner Tür: der Punkt vor dem Eingang, sein Knoten wie jeder Stand)
+                const st = { x: (ein || vor).x, z: (ein || vor).z, blick: Math.atan2(ux, uz), anker: { x: tx, z: tz } };
+                for (const P of ohne) P.heim = st;
+                this._bruchMelden(`BEWOHNER: ${rolle} #${sl.seed >>> 0} in „${plan.name || "?"}“ bei ${tx.toFixed(1)}/${tz.toFixed(1)} hat keinen Zugang — kein Stand vor der Tür für ${n} Leute (${this._bewohnerZugangGrund(S, si)}); sie stehen vor der Tür`); // prettier-ignore
             }
         }
         // DER STAND AM MARKT GEHT ZUERST AN DEN EINKÄUFER (tages-gesetz, koerper `tagesEinkaeufer`): je Haushalt — die Leute hinter
@@ -2920,6 +2946,7 @@ class AnazhRealm_siedlung_bewohner {
             // DAS WERK DER LISTE (`listeWerk`): erst die Liste (`_bewohnerListe`), dann weicht jeder ihrer Stände der Welt — was
             // der Wald-Takt schon brachte, und die Spuren der Wagen (`_bewohnerStandPruefen`); erst danach lebt sie
             // (`lebt`: eine Liste, deren erstes Werk stand, lebt weiter, während ein Werk der Wache ihre Stände prüft)
+            if (S.werkBruch) continue; // ihr Werk warf (`_bewohnerWerkBruch`): sie steht ohne Leute, laut, bis ihr Plan wechselt
             if (!S.liste || (S.listeWerk && !S.lebt)) {
                 if (d2 > A.nearM * A.nearM) {
                     S.huellenOffen = 0; // jenseits des Nah-Rings wartet keine Liste
@@ -3438,9 +3465,23 @@ class AnazhRealm_siedlung_bewohner {
         // nehmen, Turnga und Paschmarmon (238 m) bekamen 0 Schritte
         werke.sort((a, c) => a[2] - c[2] || a[0] - c[0]);
         for (const [, S] of werke) {
+            // (ein Werk, das in DIESER Schleife fiel — der Umzug der Folge vor ihm nahm die Felder der Siedlung, `_bewohnerZiehtUm`;
+            // der Abschied einer Folge, `_bewohnerFort` —, geht nicht mehr: bis hier rief die Schleife es nach dem Sammeln trotzdem,
+            // `null.next()` warf, Fund tag 25)
+            if (!S.listeWerk) continue;
             let [w, frei] = [null, true];
-            do [w, frei] = [S.listeWerk.next(), performance.now() < bis];
-            while (!w.done && frei);
+            // EIN WERK, DAS WIRFT, BRICHT LAUT UND EINMAL (bewohner1): sein Generator ist danach zu, der nächste Takt läse „fertig“
+            // ohne Liste und begänne dasselbe Werk von vorn — an der Stadt Sewert (GTX 5.12.) kehrte so jede Zeile der Liste jede
+            // Sekunde wieder, `leute` stand bei 717 und die Welt kam nie zur Ruhe, die Tafel sagte STILL. Jetzt: EINE Zeile mit dem
+            // Wurf, die Siedlung steht ohne Leute (`werkBruch`, `_tickBewohner` beginnt ihr Werk nicht neu), bis ihr Plan wechselt.
+            try {
+                do [w, frei] = [S.listeWerk.next(), performance.now() < bis];
+                while (!w.done && frei);
+            } catch (e) {
+                this._bewohnerWerkBruch(S, e);
+                if (!frei) break;
+                continue;
+            }
             if (w.done) {
                 S.listeWerk = null;
                 if (!S.lebt) {
@@ -3452,6 +3493,24 @@ class AnazhRealm_siedlung_bewohner {
             }
             if (!frei) break; // die Frist ist um: die ferneren im nächsten Takt
         }
+    }
+    // DER WURF EINES WERKS (`_bewohnerWerkTakt`): EINE Zeile mit dem Wurf und seiner Stelle. Die Folge eines lebenden Orts geht, die
+    // alte Liste lebt weiter (kein neuer Umzug, bis der Plan wieder wechselt); das Werk der Wache an einer lebenden Liste fällt, ihre
+    // Leute leben weiter; die Liste, die noch nicht lebte, geht ganz, und die Siedlung steht ohne Leute (`werkBruch`), bis ihr Plan
+    // wechselt (`_bewohnerUmzug`) oder das Buch getauscht wird (`_bewohnerFort`).
+    _bewohnerWerkBruch(S, e) {
+        const wo = String((e && e.stack) || "").split("\n")[1] || "";
+        const text = `BEWOHNER: das Werk der Liste von „${(S.plan && S.plan.name) || S.key}“ warf — ${(e && e.message) || e} ${wo.trim()}`; // prettier-ignore
+        this._bruchMelden(`${text}; die Siedlung lebt nicht neu, bis ihr Plan wechselt`);
+        if (S.vor) {
+            const A = S.vor;
+            this._bewohnerFort(S);
+            if (A.folge === S) [A.folge, A.umzug] = [null, false];
+            return;
+        }
+        if (S.lebt) return void (S.listeWerk = null);
+        this._bewohnerFort(S);
+        S.werkBruch = text;
     }
     // DAS WERK DER GEBURT EINER LISTE (`_tickBewohner` beginnt es, `_bewohnerWerkTakt` treibt es): die Liste (`_bewohnerListe`),
     // dann je Anlage EIN Stück — Gestalten, Genome, Wache, die Wagen der Stadt (Leiter mensch.netz.verkehr), der Einkäufer je
@@ -6946,6 +7005,27 @@ class AnazhRealm_siedlung_bewohner {
     // seinen Plan neu (`_ortNeuRechnen`: das Netz fällt), zeigte die Zahl über das neue Netz hinaus, und tetrapoda `wegBaum`
     // warf im Spiel-Loop (am Start-Dorf nach dem Fremd-Slot: Tür-Knoten 415 im Grund von 406 Knoten, geboren an 419)
     // (`bauten`: die Frage der Liste — die Tür am Netz nur gegen die Bauten, gemerkt neben der Frage der Welt)
+    // DER GRUND EINES HAUSES OHNE ZUGANG (koerper `hausZugang`, der Plan allein — gemerkt je Plan, gerufen nur, wo ein Haus keinen
+    // Stand fand): trägt der Plan Stände vor der Tür und die Welt keinen, ist der Zugang in der Welt verbaut (Hülle, Land, Spur,
+    // Wand zum Knoten); trägt schon der Plan keinen, nennt er die Wände, die den Ring füllten, und ob die Tür einen Knoten sieht.
+    _bewohnerZugangGrund(S, si) {
+        const M = this._zugangMerk || (this._zugangMerk = new WeakMap());
+        let Z = M.get(S.plan);
+        if (!Z) {
+            const [KC, FC, SC, TC] = [globalThis.__koerperCore, globalThis.__fachwerkCore, globalThis.__stadtCore, globalThis.__tetrapodaCore]; // prettier-ignore
+            const W = AnazhRealm.WEGENETZ;
+            const netz = AnazhRealm.Gesetz("fachwerk:wegeNetz")(S.plan, AnazhRealm.BEWOHNER.kreuzM, W.halbM, W.nahtM);
+            M.set(S.plan, (Z = KC.hausZugang(FC, SC, TC, S.plan, netz)));
+        }
+        const H = Z.haeuser.find((h) => h.si === si);
+        if (!H) return "der Plan kennt das Haus nicht";
+        const tuer = H.knoten < 0 ? "; die Tür sieht keinen Knoten in gerader Linie" : "";
+        if (H.staende > 0) return `am Plan ${H.staende} Stände frei — in der Welt verbaut (Hülle, Land, Spur oder Wand zum Knoten)${tuer}`; // prettier-ignore
+        const g = Object.entries(H.grund || {})
+            .filter(([, n]) => n > 0)
+            .sort((a, b) => b[1] - a[1]);
+        return `am Plan kein Stand im Ring: ${g.map(([k, n]) => `${k} ${n}`).join(" · ")}${tuer}`;
+    }
     _bewohnerAnTuer(G, o, q, i, bauten = false) {
         const a = this._bewohnerTuerAm(G, o.tuerVor, bauten);
         if (!a) return true; // die Tür hängt an keinem Knoten (laut, `_bewohnerListe`): es urteilt die Gerade allein
@@ -7545,6 +7625,7 @@ class AnazhRealm_siedlung_bewohner {
     // an der Stadt (1 356 Köpfe) zählte `leute` 1 + 2 × Köpfe, je `SIEDLUNG_WACHS.taktS` von vorn: die Schlange KREISTE (Meister-
     // Welt 4.12.: 2 882 → 1 843 → 2 865 → 2 359 → 5 735 bei stehendem Spieler). Lebt keine Liste, geht das Werk wie bisher neu.
     _bewohnerUmzug(S) {
+        delete S.werkBruch; // (ein neuer Plan: das Werk, das am alten warf, rechnet neu)
         if (S.lebt && S.liste) {
             if (S.folge) this._bewohnerFort(S.folge); // ein neuer Wechsel: die Folge rechnet am neuen Plan von vorn
             [S.folge, S.umzug] = [null, true];
@@ -7864,6 +7945,9 @@ AnazhRealm.BEWOHNER_TAKT_PUFFER = Object.freeze([
     "_verkehrKandidaten",
     "_verkehrProben",
 ]);
+// DER STAND VOR DER TÜR (bewohner1): Ring, Raum, Haushalt, Umweg und Anschluss sind EINE Tafel im Körper-Kern (koerper
+// `ZUGANG_GESETZ`) — der Plan in node (koerper `hausZugang`) und der Wirt lesen dieselbe; der Tausch des Kerns liest sie neu
+AnazhRealm.STAND_ZUGANG = AnazhRealm._kernKopie("koerper", "STAND_ZUGANG", (K) => K.ZUGANG_GESETZ);
 AnazhRealm.BEWOHNER = Object.freeze({
     gestalten: 8,
     huellenJeTakt: 8,
@@ -7871,7 +7955,9 @@ AnazhRealm.BEWOHNER = Object.freeze({
     restMax: 0.03,
     restBau: Object.freeze([0.06, 0.03, 0.07, -0.02]),
     platzAnteil: 0.45,
-    raumM: 1.5,
+    get raumM() {
+        return AnazhRealm.STAND_ZUGANG.raumM;
+    },
     // DIE DICHTE DES GANGS (`_bewohnerDichte`, mensch.menge.dichte S3): der Kreis der Zählung (1,5 m wie die Station), je `dichteS`
     // Sekunden der Welt eine Zeile der Kurve, eine Klasse zählt ab `dichteKlasseS` Gehenden-Sekunden
     dichteM: 1.5,
@@ -7883,7 +7969,9 @@ AnazhRealm.BEWOHNER = Object.freeze({
     // DER GANG (`_bewohnerListe` `seine`; der Richter: gate:kreatur-takt bewohner „Wege", eine Wende ≥ gangM): zwei Orte
     // eines Tags liegen drei Schritte auseinander (die Schrittlänge des Gehens 0,65–0,75 m, Perry 1992 „Gait Analysis")
     gangM: 2,
-    saumM: 0.45,
+    get saumM() {
+        return AnazhRealm.STAND_ZUGANG.saumM;
+    },
     geburtenJeTakt: 2,
     woMs: 2, // die Frist der Ketten je Takt (`_bewohnerWo`: wo(person, t), je Mensch einmal am Tag ≈ 0,4 ms)
     fernFaktor: 1.25,
@@ -7923,8 +8011,12 @@ AnazhRealm.BEWOHNER = Object.freeze({
     gehwegM: 3,
     gehwegBreiteM: 0.2,
     kreuzM: 3,
-    naehtM: 25,
-    vorM: 1.6,
+    get naehtM() {
+        return AnazhRealm.STAND_ZUGANG.naehtM;
+    },
+    get vorM() {
+        return AnazhRealm.STAND_ZUGANG.vorM;
+    },
     kopfM: 1.8,
     rasterM: 5,
     ausweichS: 2.5,
@@ -7932,26 +8024,26 @@ AnazhRealm.BEWOHNER = Object.freeze({
     ausweichWahl: 6,
     tuerFreiM: 0.9,
     aufholen: 1,
-    gasseFreiM: 1.6,
+    get gasseFreiM() {
+        return AnazhRealm.STAND_ZUGANG.gasseFreiM;
+    },
     gasseZelleM: 8,
-    anschlussN: 48,
+    get anschlussN() {
+        return AnazhRealm.STAND_ZUGANG.anschlussN;
+    },
     // der Stand vor einer Tür erreicht sie über das Netz höchstens auf standUmweg × der Luftlinie + naehtM (`_bewohnerListe` frei)
-    standUmweg: 2,
+    get standUmweg() {
+        return AnazhRealm.STAND_ZUGANG.standUmweg;
+    },
     auswegM: 3,
     // DER RING EINES STANDS VOR EINER TÜR (`_bewohnerListe` ringStand): Versuch v liegt vor0M + ⌊v / jeStufe⌋ · stufeM (+ bis streuM
     // aus dem Samen) von der Tür, im Winkel bis winkelRad (80°) zu beiden Seiten ihrer Richtung, nie näher als vorMinM an ihrer Wand
     // (der Saum des Grundrisses samt Kapsel); alle am Rand der Gasse (erst frei von der Spur, dann an ihr). Seine Schranke: der größte Radius.
     // Bis w28-stadt-grammatik standen die Zahlen im Rumpf der Schleife, und die Linse des Ziel-Plans las einen eigenen Ring
     // (20 m, der Wirt reicht bis 30,8 m).
-    ring: Object.freeze({
-        vor0M: 1.2,
-        stufeM: 1.5,
-        streuM: 2,
-        winkelRad: 1.4,
-        vorMinM: 0.6,
-        jeStufe: 8,
-        alle: 128,
-    }),
+    get ring() {
+        return AnazhRealm.STAND_ZUGANG.ring;
+    },
     spurAuswegM: 15,
     gesetzAuswegM: 60,
     standRandM: 0.75,
