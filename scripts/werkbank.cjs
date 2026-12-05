@@ -4776,7 +4776,8 @@ const nervDateien = (z) => [...new Set([...String(z).matchAll(/\b((?:[\w-]+\/)*[
 // eigen: die Zeile nennt eine Datei, die der Autor berührte (`eigen`: Pfade seines Baums seit der Linie und sein WIP) — rein
 const nervEigen = (z, eigen) => { const n = new Set(eigen.map((d) => d.split("/").pop().replace(/\.(c?js|mjs|json|md|html)$/, ""))); return nervDateien(z).some((d) => n.has(d)); }; // prettier-ignore
 // der Impuls schreibt sein Log in den Baum (artifacts/glieder-lauf/nerv.log): Ablösung, Grenze und Urteil des Läufers stehen dort
-function nervImpuls() {
+// `buecher` (die Folge nach der Landung): genau die Bücher des gezogenen Kopfs feuern ihre Glieder, Autor „folge“
+function nervImpuls(buecher = null) {
     const dir = path.join(root, "artifacts", "glieder-lauf");
     const log = path.join(dir, "nerv.log");
     fs.mkdirSync(dir, { recursive: true });
@@ -4784,7 +4785,8 @@ function nervImpuls() {
         if (fs.statSync(log).size > 1 << 20) fs.renameSync(log, log + ".alt");
     } catch (e) {}
     const fd = fs.openSync(log, "a");
-    require("child_process").spawn(process.execPath, [__filename, "nerv", "--port", String(PORT)], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true }).unref();
+    const env = buecher ? { ...process.env, WERKBANK_AUTOR: "folge" } : process.env;
+    require("child_process").spawn(process.execPath, [__filename, "nerv", ...(buecher ? [buecher.join(","), "--folge"] : []), "--port", String(PORT)], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env }).unref(); // prettier-ignore
     fs.closeSync(fd);
 }
 // die Befehlszeile eines Prozesses (Windows: Win32_Process) — die Ablösung beendet nur den Nerv DIESES Baums, nie eine fremde PID,
@@ -4857,7 +4859,9 @@ async function nervBefehl(wort) {
     const wo = nervWo(process.env.WERKBANK_AUTOR, gitRuf("rev-parse", "--short=8", "HEAD").stdout.trim(), !!gitRuf("status", "--porcelain", "--untracked-files=no").stdout.trim()); // prettier-ignore
     // was der Autor berührte: sein Baum seit der Linie und sein WIP; je fremder Datei ihr Besitzer (das Wort vor dem Doppelpunkt im
     // Betreff ihres letzten Kopfs)
-    const eigen = [...gitRuf("diff", "--name-only", "origin/welt...HEAD").stdout.split("\n"), ...gitRuf("diff", "--name-only", "HEAD").stdout.split("\n")].filter(Boolean); // prettier-ignore
+    // gerufen von der Folge (`<bücher> --folge`): die Bücher des gelandeten Kopfs sind das Eigene — ihr Rot steht als Streifen über
+    // der Welt, und die Folge spiegelt ihn ins Log (`streifenWechsel`) beim Namen von Kopf und Glied
+    const eigen = hat("folge") ? wort.split(",").filter(Boolean) : [...gitRuf("diff", "--name-only", "origin/welt...HEAD").stdout.split("\n"), ...gitRuf("diff", "--name-only", "HEAD").stdout.split("\n")].filter(Boolean); // prettier-ignore
     const besitzer = (z) => [...new Set(nervDateien(z).map((d) => { const f = gitRuf("ls-files", "--", `*${d}.js`, `*${d}.cjs`, `*${d}.json`).stdout.split("\n")[0]; const b = f && gitRuf("log", "-1", "--no-merges", "--format=%s", "--", f).stdout; return (/^([\w-]+):/.exec(b || "") || [])[1]; }).filter(Boolean))].join("/") || "ohne Datei"; // prettier-ignore
     const sprich = async (ende) => {
         const roh = nervZeilen(u);
@@ -5496,7 +5500,7 @@ async function folgeSchritt(lebt, von, w = {}) {
     const manifestZiel = JSON.parse(gitText("show", `${ziel}:cores.manifest.json`));
     const faeden = fadenBuch(gitText("show", `${ziel}:stamm/gelaende-chunks.js`));
     const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(gitText("show", `${ziel}:index.html`), manifestZiel), ...faeden], kaltBuecher(ziel)); // prettier-ignore
-    // DER EIGENE KOPF AM HASH (K1, `schubBefehl`): ein Buch, dessen Fassung am Ziel die Welt schon trägt (der Schub seines Autors ließ
+    // DER EIGENE KOPF AM HASH (K1): ein Buch, dessen Fassung am Ziel die Welt schon trägt (der `tausch` seines Autors ließ
     // sie GRÜN in der Welt, `/akt` tausch[].blob), tauscht die Folge nicht noch einmal — ein Kern nur, wenn alle seine bewegten Bücher
     // die Bücher der Seite, die dieser Schritt in die Welt trägt (der Stoff des Zurück, `folgeZurueck`)
     o.buecher = [...new Set([...plan.stamm, ...manifestZiel.filter((c) => plan.kerne.includes(c.id)).flatMap((c) => c.scripts).filter((d) => dateien.includes(d))])]; // prettier-ignore
@@ -5782,79 +5786,6 @@ async function urteilBefehl(was) {
         }
         await sleep(URTEIL.taktMs);
     }
-}
-// DER SCHUB IST DER TAUSCH (Koordinator 4.12. K1, Wort des Schöpfers: „sauberer p2p fluss, ohne konflikte … wieso laufen noch
-// züge?“ — ein Kopf erfuhr sein Urteil bis 15 min nach dem Schub oder nie): `schub <kopf> --gegen <ferner sha> --port <n>` (der Haken
-// scripts/hooks/pre-push ruft es, BEVOR git bucht) trägt alle Seiten-Bücher des Kopfs (gegen die Gabel mit dem fernen Stand) als
-// EINE Probe in die lebende Welt (`/probe { bleibt }`: ein Türhalt, der Loop steht, alle Bücher, dann die Takte) — die Welt urteilt:
-// ROT (ein neuer Bruch, ein Wurf, eine Sprosse GRÜN → ROT) tauscht zurück und hält den Schub, GRÜN bleibt in der Welt, und die Folge
-// erkennt die Fassung am Blob. Ausgang 0 GRÜN oder nichts zu tauschen · 1 ROT · 2 die Welt kann nicht heiß urteilen (ein Buch lädt
-// kalt, die Welt antwortet nicht) — dann urteilt die Folge nach dem Neu-Laden (`urteil <kopf>`).
-// Band: Fraser 2009 (Differential Synchronization, DocEng): je Zyklus EIN kleiner Diff gegen den gemeinsamen Stand, sofort
-// angewandt, Antwort an den Autor im selben Zyklus; Erlang/OTP code_change: der Zustand überlebt den Tausch
-async function schubBefehl(was, gegen) {
-    const L = gitText("rev-parse", `${was || "HEAD"}^{commit}`);
-    const R = gegen && !/^0+$/.test(gegen) ? gegen : "origin/welt";
-    const k8 = L.slice(0, 8);
-    const dateien = gitText("diff", "--name-only", "--diff-filter=ACMR", `${R}...${L}`).split("\n").filter(Boolean);
-    const manifest = JSON.parse(gitText("show", `${L}:cores.manifest.json`));
-    const plan = folgePlan(dateien, manifest, [...wurzelBuecher(gitText("show", `${L}:index.html`), manifest), ...fadenBuch(gitText("show", `${L}:stamm/gelaende-chunks.js`))], kaltBuecher(L)); // prettier-ignore
-    const ohne = (z) => (console.log(z), process.exit(2));
-    if (!plan.kerne.length && !plan.stamm.length && !plan.laden.length) return console.log(`SCHUB ${k8}: keine Datei der Seite — die Welt bleibt`);
-    if (plan.laden.length) return ohne(`SCHUB ${k8}: ${plan.laden.slice(0, 3).join(", ")} lädt kalt — die Welt urteilt nach dem Neu-Laden der Folge (node scripts/werkbank.cjs urteil ${k8} --port ${PORT})`); // prettier-ignore
-    const kernBuecher = new Set(manifest.filter((c) => plan.kerne.includes(c.id)).flatMap((c) => c.scripts));
-    const buecher = nahtZuerst(dateien.filter((d) => plan.stamm.includes(d) || kernBuecher.has(d) || (d === "cores.manifest.json" && plan.kerne.length)));
-    const texte = Object.fromEntries(buecher.map((d) => [d, gitRuf("show", `${L}:${d}`).stdout]));
-    // DIE FRISCHE KOPIE ZUERST (Figma, „How Figma's multiplayer technology works“: nach der Trennung lädt der Client eine frische Kopie und
-    // legt die eigenen Änderungen obenauf; Unreal Multi-User lässt einen Client mit anderem Stand nicht in die Sitzung): trägt die Welt
-    // Köpfe der Linie, die dein Kopf nicht trägt, tauschte die Probe deine ältere Fassung über ihre — der Schub fällt mit ihrer Zahl
-    // KEINE WELT, KEIN STILLES DURCHWINKEN (Meister 23:38: an OMEN lief der Live-Teil gegen einen festen Port ins Leere, omen-b 85655ec1
-    // kam warf-fähig auf die Linie): antwortet am Port keine Welt, sagt der Schub es in EINER Zeile und endet mit 2 (der Haken geht laut)
-    const tuerJetzt = await rufe("/akt").catch(() => null);
-    if (!tuerJetzt) return ohne(`SCHUB ${k8}: kein Live-Urteil: keine Welt am Port ${PORT} — der Schub geht, die Folge urteilt`);
-    const welt = tuerJetzt.welt;
-    // DIE WELT HEILT (fluss 3, `heilen` der Werkbank): der Schub wartet in der Tür hinter der Heilung, laut — nie ein Abweisen
-    if (tuerJetzt.tot) return ohne(`SCHUB ${k8}: ${tuerJetzt.tot} — der Schub geht, die Folge urteilt`);
-    if (tuerJetzt.heilt) console.log(`SCHUB ${k8}: die Welt heilt seit ${tuerJetzt.heilt.seitS} s (${String(tuerJetzt.heilt.grund).slice(0, 160)}) — der Schub wartet in der Tür, bis sie wieder steht`); // prettier-ignore
-    if (welt && gitRuf("cat-file", "-e", `${welt}^{commit}`).status !== 0) gitRuf("fetch", "-q", "origin", "welt");
-    const fehlen = welt && gitRuf("cat-file", "-e", `${welt}^{commit}`).status === 0 ? +gitText("rev-list", "--count", "--no-merges", `${L}..${welt}`) : 0; // prettier-ignore
-    if (fehlen) {
-        console.log(`SCHUB ${k8}: die Welt trägt ${fehlen} Köpfe der Linie, die dein Kopf nicht trägt (Welt ${welt.slice(0, 8)}) — git pull --rebase origin welt, dann schiebe neu`); // prettier-ignore
-        process.exitCode = 1;
-        return;
-    }
-    const t0 = Date.now();
-    // die Leitern, die der Diff des Kopfs nennt (nur seine geänderten Zeilen — ein Buch trägt die Sprossen vieler Leitern)
-    const diffLeitern = [...urteilLeitern(gitText("diff", "-U0", `${R}...${L}`, "--", ...buecher).split("\n").filter((z) => /^[+-]/.test(z)))];
-    const o = await rufe("/probe", { texte, baum: path.basename(root), bleibt: L, leitern: diffLeitern }).catch((e) => ohne(`SCHUB ${k8}: die Welt :${PORT} antwortet nicht (${e.message}) — der Schub geht, die Folge urteilt`)); // prettier-ignore
-    const v = o.vorher || {};
-    const n = o.nachher || null;
-    if (o.fehler && /tauscht nicht heiß|lädt kalt/.test(o.fehler)) return ohne(`SCHUB ${k8}: ${o.fehler} — die Welt urteilt nach dem Neu-Laden der Folge`);
-    const leitern = urteilLeitern(Object.values(texte));
-    const kopfZeile = `SCHUB ${k8} in der Welt :${PORT} (Kopf ${o.kopf}, ${((Date.now() - t0) / 1000).toFixed(1)} s): ${(o.tausch || []).join(" + ") || "nichts getauscht"}${n ? ` · Bildzeit ${v.ms} → ${n.ms} ms` : ""}`; // prettier-ignore
-    console.log(kopfZeile);
-    for (const g of o.griff || []) console.log(`  GRIFF: ${g} — kein Schloss; sprich mit ihm, bevor einer den anderen überschreibt`);
-    for (const z of n ? sprossenWechsel(v.sprossen || [], n.sprossen || []) : []) if (leitern.has(z.replace(/^SPROSSE (\S+) S\d+:.*$/, "$1")) || /: GRÜN → ROT/.test(z)) console.log("  " + z); // prettier-ignore
-    const gesetz = n ? urteilGesetz(n.sprossen || [], leitern) : [];
-    // DAS URTEIL AM RUFER (fluss 4): dasselbe `schubUrteil` wie in der Tür, aus den zwei Stimmen der Antwort — auch eine Werkbank vor
-    // ihrem Neustart (sie hielt an jeder neuen Bruch-Zeile) hält dann nur, was MIT diesem Kopf neu rot wurde oder schlechter
-    const u = n ? schubUrteil(v, n, new Set(diffLeitern)) : { eigen: o.rot || [], fremd: [] };
-    // EIN VERMERK HEISST NIE ROT (Meister 4.12. 22:06: der Schub f48bd8ad von „flur“ urteilte GRÜN und hielt doch — die Zeile „GESETZ
-    // mensch.nahrung.erdbau S3 ROT“ einer Sprosse, die vorher schon rot stand und mit dem Kopf BESSER wurde, lief durch die
-    // Urteils-Wache, Exit 1): hält der Schub nicht, nennt die Gesetz-Zeile ein stehendes Rot „steht rot“ — das Urteil sagt allein `u`
-    const haelt = !!(o.fehler || u.eigen.length || o.rueckRot);
-    for (const g of gesetz) console.log(`  GESETZ ${g.id} ${!haelt && g.urteil === "ROT" ? "steht rot (hält nicht)" : g.urteil}${g.wort ? ": " + g.wort : ""}`); // prettier-ignore
-    for (const z of [...new Set([...(o.fremd || []), ...u.fremd])]) console.log(`  FREMD (hält nicht): ${z}`);
-    if (leitern.size && !gesetz.length) console.log(`  GESETZ: ${[...leitern].join(", ")} sprach in dieser Welt nicht (kein Fall an ihrem Ort)`);
-    if (o.fehler || u.eigen.length || o.rueckRot) {
-        for (const r of [o.fehler, ...u.eigen, o.rueckRot].filter(Boolean)) console.log(`  ROT: ${r}`);
-        console.log(`SCHUB ${k8} ROT — die Welt tauschte zurück (${(o.zurueck || []).join(", ") || "nichts"}); heile und schiebe neu`); // prettier-ignore
-        process.exitCode = 1;
-        return;
-    }
-    if (o.rot && o.rot.length) return ohne(`SCHUB ${k8}: die Tür hielt an stehendem Rot (ihre Werkbank läuft vor dem Neustart: ${String(o.rot[0]).slice(0, 120)}) — sie tauschte zurück; der Schub geht, die Folge tauscht ihn`); // prettier-ignore
-    if (!o.bleibt) return ohne(`SCHUB ${k8}: die Welt kennt den bleibenden Tausch nicht (ihre Werkbank läuft vor dem Neustart) — sie tauschte zurück, die Folge urteilt`); // prettier-ignore
-    console.log(`SCHUB ${k8} GRÜN — der Tausch BLEIBT in der Welt, git bucht ihn; die Folge erkennt die Fassung und tauscht nicht noch einmal`);
 }
 // DER GRIFF (Koordinator 4.12. K2, Band: Unreal Multi-User Editing — ein Asset, das ein anderer in der Sitzung geändert und nicht
 // gespeichert hat, trägt sein Zeichen im Content Browser, wer es dennoch ändert, sieht WER; das Schloss bleibt freiwillig): je Datei
@@ -6711,6 +6642,11 @@ async function folgeBefehl() {
                 const z = await folgeZurueck(o, uhr).catch((e) => `ZURÜCK warf — ${String((e && e.message) || e).slice(0, 200)}`);
                 if (z) console.log(`FOLGE ${uhr()} ${z}`), urteilOffen.u.rot.push(z);
             }
+            // DIE GLIEDER NACH DER LANDUNG (Koordinator 5.12.: der Haken hielt den Schub 51–244 s an der Vorab-Statik): die Folge gibt dem
+            // Nerv den Impuls über die Bücher dieses Schritts (`o.dateien`) — er feuert losgelöst die Glieder, deren Feld sie tragen; ein
+            // Rot steht als Streifen `NERV ROT · folge · Baum <kopf>` mit dem Glied und im Bruch-Buch der Welt (der Spiegel unten nennt
+            // ihn im Log beim Namen des Kopfs)
+            if (!hat("einmal") && o.dateien && o.dateien.length) nervImpuls(o.dateien), console.log(`FOLGE ${uhr()} NERV feuert die Glieder der ${o.dateien.length} Bücher am Kopf ${o.ziel.slice(0, 8)}`); // prettier-ignore
             const s = folgeStreifen(o);
             if (s !== undefined) await banner(s).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
         } else if (standRot) {
@@ -6856,11 +6792,9 @@ const frontenLesen = () => {
 // `form`: die schnelle Form eines langen Glieds — am Tausch fährt sie, das volle Glied feuert der Nerv (diag-profiband: das Gelände der
 // Orte trägt 9 der 10 s, die Wände der Wiese 1 s). `faeden`: so viele zugleich, das kürzeste zuerst (an der Meister-Welt teilt der
 // Reflex die Kerne mit der Welt, den Nerven und den anderen Machern — 15 zugleich trugen am 4.12. jedes Glied über das Fünffache)
-// `schubMs`: die Frist des Reflexes IM SCHUB (scripts/hooks/pre-push, Koordinator 4.12. Kopf 12) — dieselbe Wahl wie am Tausch (die
-// kurzen Glieder am Buch; die langen, diag-koerper-kern 13 s und diag-kreatur-leben 34 s im besten Lauf, fängt die Kette des Zugs),
-// mehr Frist, weil die Mitlast der Meister-Welt jedes Glied dehnt; reißt sie, lässt der Haken laut durch — ein hängender Haken wäre
-// die neue Schlange (gegen 274–337 s der Vorab-Statik je Fahrt des Zugs)
-const REFLEX = Object.freeze({ fristMs: 10000, schubMs: 240000, kurzMs: 12000, faeden: 8, leser: 6, zeiten: "artifacts/glieder-lauf/reflex.json", form: { "node scripts/diag-profiband.cjs": "node scripts/diag-profiband.cjs --nur-wiese" } }); // prettier-ignore
+// Im Schub fährt der Reflex nicht mehr (Koordinator 5.12.: der Haken hielt 51–244 s an den Gliedern der Vorab-Statik): dort laufen nur
+// die Glieder des Takts (scripts/hooks/pre-push.cjs); die Glieder am Buch feuert der Nerv nach der Landung (`folge` → `nervImpuls`)
+const REFLEX = Object.freeze({ fristMs: 10000, kurzMs: 12000, faeden: 8, leser: 6, zeiten: "artifacts/glieder-lauf/reflex.json", form: { "node scripts/diag-profiband.cjs": "node scripts/diag-profiband.cjs --nur-wiese" } }); // prettier-ignore
 const GL = () => require("./glieder-lauf.cjs");
 // die bekannten Zeiten je Glied (ms): die KÜRZESTE, die eine Kette des Geräts je maß (glieder-lauf schreibt je Skript eine Datei, der
 // Reflex die seine) — die Mitlast bläht jede Zeit (am 4.12. unter 74 % Last das Fünffache); lang ist, was auch im besten Lauf lang war
@@ -6902,21 +6836,17 @@ function reflexPlan(dateien, skripte, reflexe, zeiten, kurzMs = REFLEX.kurzMs) {
 // DER LAUF DES REFLEXES: REFLEX.faeden Glieder zugleich, das kürzeste zuerst; an der Frist bricht er die Übrigen ab (nur eigene
 // PIDs) und nennt sie beim Namen — ihre Zeit lernt er als lang, das nächste Mal feuert sie der Nerv. `bericht` spricht zum Autor,
 // SOBALD das Urteil steht oder die Frist fällt — nie erst nach dem Tausch (der Akt wartet an der Tür und schwingt ein: 42 s am 4.12.)
-function reflexStart(dateien, { fristMs = REFLEX.fristMs, kurzMs = REFLEX.kurzMs } = {}) {
+function reflexStart(dateien, { fristMs = REFLEX.fristMs } = {}) {
     const cp = require("child_process");
     const t0 = Date.now();
     const pkg = jsonLesen("package.json");
     const zeiten = reflexZeiten();
     dateien = dateien.map((d) => String(d).replace(/\\/g, "/"));
-    const plan = reflexPlan(dateien, pkg.scripts, pkg.reflexe, zeiten, kurzMs);
+    const plan = reflexPlan(dateien, pkg.scripts, pkg.reflexe, zeiten);
     const env = GL().umgebung();
     const laeuft = new Map();
     const fertig = [];
-    // IM SCHUB DAS LÄNGSTE ZUERST (kurzMs Infinity: jedes Glied muss urteilen): die Reihe nach der bekannten Zeit absteigend — die Spanne
-    // aller Glieder auf REFLEX.faeden Fäden ist dann ≈ die des längsten (Graham 1969, LPT: höchstens 4/3 der besten Spanne); am Tausch das
-    // kürzeste zuerst (das erste Urteil binnen Sekunden). Gemessen 5.12., Meister-Welt unter Mitlast: kürzestes zuerst ließ
-    // diag-kreatur-leben an der Frist 120 s ungeurteilt (es startete als letztes, nach diag-koerper-kern 70 s)
-    const reihe = kurzMs === Infinity ? plan.kurz.slice().sort((x, y) => (zeiten[y] || 0) - (zeiten[x] || 0)) : plan.kurz.slice();
+    const reihe = plan.kurz.slice();
     let aus = false;
     const faden = async () => {
         while (reihe.length && !aus) {
@@ -7873,9 +7803,9 @@ function studioSelbsttest() {
 function hakenSetzen() {
     const ist = gitRuf("config", "--get", "core.hooksPath").stdout.trim();
     if (ist === "scripts/hooks") return;
-    if (ist) return console.log(`HAKEN: core.hooksPath steht auf „${ist}“ — der Reflex im Schub (scripts/hooks/pre-push) bleibt aus`);
+    if (ist) return console.log(`HAKEN: core.hooksPath steht auf „${ist}“ — der Takt im Schub (scripts/hooks/pre-push) bleibt aus`);
     const g = gitRuf("config", "core.hooksPath", "scripts/hooks");
-    console.log(g.status === 0 ? "HAKEN: core.hooksPath = scripts/hooks gesetzt — ein Schub auf welt fährt ab jetzt den Reflex (scripts/hooks/pre-push)" : `HAKEN: core.hooksPath nicht gesetzt — ${gitZeile(g)}`); // prettier-ignore
+    console.log(g.status === 0 ? "HAKEN: core.hooksPath = scripts/hooks gesetzt — ein Schub auf welt fährt ab jetzt den Takt (scripts/hooks/pre-push: Prettier, node --check, Lint, Atlas)" : `HAKEN: core.hooksPath nicht gesetzt — ${gitZeile(g)}`); // prettier-ignore
 }
 hauptLauf(async () => {
     const cmd = argv[0];
@@ -7905,8 +7835,6 @@ hauptLauf(async () => {
     if (cmd === "folge") return folgeBefehl();
     // DAS URTEIL DER WELT JE KOPF (`urteilBefehl`): was die Folge beim Tausch dieses Kopfs spürte, zurück an den Autor
     if (cmd === "urteil") return urteilBefehl(a[0]);
-    // DER SCHUB IST DER TAUSCH (`schubBefehl`, der Haken scripts/hooks/pre-push): der Kopf in die lebende Welt, ihr Urteil zurück
-    if (cmd === "schub") return schubBefehl(a[0], opt("--gegen", ""));
     // DER NERV: `nerv [a,b|lerne]` feuert die berührten Glieder der Statik und spricht ihr Rot in die offene Welt
     if (cmd === "nerv") return nervBefehl(a[0] && !String(a[0]).startsWith("--") ? a[0] : "");
     // DER REFLEX OHNE WELT (koordinator 4.12.: kein Macher fährt mehr `check:vorab` ganz — 1,8 GB Spitze, Minuten): dieselbe Wahl wie am
@@ -7915,12 +7843,8 @@ hauptLauf(async () => {
     if (cmd === "reflex") {
         const dateien = a.length ? a : [...gitText("diff", "--name-only", "HEAD").split("\n"), ...gitText("ls-files", "-o", "--exclude-standard").split("\n")].filter(Boolean); // prettier-ignore
         if (!dateien.length) return console.log("REFLEX: kein Buch bewegt — nichts zu prüfen");
-        // DER SCHUB (`--schub`, der Haken scripts/hooks/pre-push): JEDES Glied am Buch, auch das lange, binnen REFLEX.schubMs — ein
-        // ungeurteiltes Glied hält den Schub wie ein Rot (Koordinator 5.12.: zwei rote Köpfe kamen heute so durch den Haken, f78328fb und
-        // 195f521f, beide mit roter diag-wetter-wache --quelle, „über der Frist nicht geurteilt“)
-        const schub = hat("schub");
-        const reflex = reflexStart(dateien, schub ? { fristMs: REFLEX.schubMs, kurzMs: Infinity } : {});
-        reflex.was = `${schub ? "im Schub" : "ohne Welt"} (${dateien.length} Bücher)`;
+        const reflex = reflexStart(dateien);
+        reflex.was = `ohne Welt (${dateien.length} Bücher)`;
         const r = await reflex.bericht;
         if (r.rot.length) process.exitCode = 1;
         return;
