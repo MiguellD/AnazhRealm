@@ -100,6 +100,12 @@ Zwischen A und C: **kein** Docs-only-Commit.
 - **An der geteilten Welt — an JEDEM Gerät gleich** (4.12., Schöpfer: „ist es nicht das Wie, anstelle der Anzahl?“; gelesen: Radeon
   fünf Macher + Welt = 8 node-Prozesse mit 380 MB und EIN Browser, kein Absturz · OMEN vier Macher mit Hintergrund-Läufen = 22 node
   und 17 Browser-Kinder, die Maschine fror dreimal ein). Die frühere Pflicht „Abdruck je Abgabe“ fällt dafür:
+    - Dein Werktisch ist das leichte Studio deines Baums, ohne Welt, in Sekunden: `node scripts/werkbank.cjs studio <name>`
+      (`--wort a,b` die Wörter der Brücke, `--werk '<json>'` das gereichte Werk), `… studio <name> eval|lesen "<code>"`,
+      `… studio <name> bild --neben <referenz> [--datei f.png]` (Studio und Referenz in einem Bild, daneben `<bild>.abnahme.json`
+      mit Werk, Maß und Pose), `… studio <name> tausch`; ein Edit an einer Datei, die die Seite las, lädt sie beim nächsten Ruf
+      selbst neu (Edit → Bild ≈ 4 s). `… studio <name> ende` schließt Halter und Browser. Das Studio prüft das Werk (Gestalt, Maß,
+      Gesetz), die Welt prüft das Bild: sie betrittst du erst zum Einfädeln, an EINEM Ort.
     - Du baust in node mit kurzen Rufen im EIGENEN Baum: höchstens zwei eigene node-Prozesse zugleich, kein Hintergrund-Lauf, kein
       Beobachter, keine Warte-Schleife, kein headless-Lauf, keine Mess-Reihe.
     - Du startest NIE einen Browser und nie `werkbank.cjs start | reload | folge | abdruck | status`, nichts unter `gpu-lauf.sh`. Die
