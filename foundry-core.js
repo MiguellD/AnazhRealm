@@ -6484,6 +6484,107 @@ function __aufsNiveau(verts, f, nx, ny, nz, lo, vox, level) {
         }
 }
 
+// DIE HAUT ZEICHNET IHR FELD (leben.evolution.fremde-physik S1): die Ecke der Surface-Nets liegt im Schwerpunkt der Kanten-Schnitte
+// des RASTER-Felds (Gibson 1998, US 6 084 593: der Knoten im Flächen-Würfel, entspannt zur Mitte seiner Nachbarn) — das trilineare
+// Raster, die Ecke im Schwerpunkt und die 2× Laplace-Glättung zogen jeden dünnen Lauf nach innen (Lauf-Fläche gegen das Feld bei
+// 0,3 g: Wolf −28,7 %, Fuchs −32,2 %; die Steigung über g 1,00 statt 0,82). Ju, Losasso, Schaefer & Warren 2002 (Dual Contouring of
+// Hermite Data, Gl. 1) setzen die Ecke ans Minimum von Σ (n_i·(x − p_i))² über die Kanten-Schnitte p_i und ihre Normalen n_i: auf die
+// Tangential-Ebenen, an gewölbter Fläche AUSSERHALB. Hier liegt die Fläche im MITTEL auf dem Feld, weder ein- noch umschrieben (ein
+// eingeschriebenes n-Eck trägt (n/2π)·sin(2π/n) der Kreisfläche — n = 12 Ecken um den Lauf: −4,5 %): (1) die Ecke auf die Null-Fläche
+// des Felds OHNE Raster (`leser`, Newton entlang des Raster-Gradienten, je Schritt ≤ ½ Zelle), (2) der Mittel-Fit: je Dreieck das
+// Feld an seinen drei Kanten-Mitten (die Mitten-Regel des Dreiecks, exakt für quadratische Felder), sein Mittel über den Fächer jeder
+// Ecke (flächen-gewichtet) rückt die Ecke entlang des Gradienten auf 0. Gemessen am Netz der nahen Haut, 6 Gattungen × 0,3/1/3 g:
+// Lauf-Fläche ÷ Feld 1,000 bis 1,009 (vorher 0,678 bis 0,965). Die Dreiecke bleiben dieselben.
+// je Ecke ein Newton-Schritt und EIN Fit (4 Lesungen des Felds je Ecke): an allen sechs Gattungen bei 0,3 g +0,1 bis +0,9 % gegen das Feld;
+// zwei und zwei (8 Lesungen) lagen kaum näher (Fuchs +0,5 statt +0,6 %) und kosteten das Doppelte
+var AUFS_FELD = Object.freeze({ newton: 1, fit: 1 });
+function __aufsFeld(verts, faces, f, nx, ny, nz, lo, vox, leser) {
+    const nV = verts.length,
+        R = { f, nx, ny, nz, lo },
+        h = 0.5 * vox;
+    const G = new Float64Array(nV * 3),
+        gL = new Float64Array(nV);
+    for (let i = 0; i < nV; i++) {
+        const p = verts[i];
+        // die Richtung: der Gradient des Rasters (ohne Lesung des Felds); der Wert: das Feld ohne Raster
+        const gx = (__feldWert(R, vox, p[0] + h, p[1], p[2]) - __feldWert(R, vox, p[0] - h, p[1], p[2])) / vox,
+            gy = (__feldWert(R, vox, p[0], p[1] + h, p[2]) - __feldWert(R, vox, p[0], p[1] - h, p[2])) / vox,
+            gz = (__feldWert(R, vox, p[0], p[1], p[2] + h) - __feldWert(R, vox, p[0], p[1], p[2] - h)) / vox;
+        const L = Math.sqrt(gx * gx + gy * gy + gz * gz);
+        if (!(L > 1e-6)) continue;
+        G[3 * i] = gx / L;
+        G[3 * i + 1] = gy / L;
+        G[3 * i + 2] = gz / L;
+        gL[i] = L;
+        for (let s = 0; s < AUFS_FELD.newton; s++) {
+            const t = Math.max(-h, Math.min(h, leser(p[0], p[1], p[2]) / L));
+            p[0] -= t * G[3 * i];
+            p[1] -= t * G[3 * i + 1];
+            p[2] -= t * G[3 * i + 2];
+        }
+    }
+    // die Kanten des Netzes (jede EINMAL) und je Dreieck seine drei
+    const kante = new Map(),
+        kA = [],
+        kB = [],
+        fk = new Int32Array(faces.length * 3);
+    for (let t = 0; t < faces.length; t++)
+        for (let m = 0; m < 3; m++) {
+            const a = faces[t][m],
+                b = faces[t][(m + 1) % 3],
+                key = a < b ? a * nV + b : b * nV + a;
+            let id = kante.get(key);
+            if (id === undefined) {
+                id = kA.length;
+                kante.set(key, id);
+                kA.push(a);
+                kB.push(b);
+            }
+            fk[3 * t + m] = id;
+        }
+    const fm = new Float64Array(kA.length),
+        acc = new Float64Array(nV),
+        w = new Float64Array(nV);
+    for (let it = 0; it < AUFS_FELD.fit; it++) {
+        for (let k = 0; k < kA.length; k++) {
+            const a = verts[kA[k]],
+                b = verts[kB[k]];
+            fm[k] = leser((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+        }
+        acc.fill(0);
+        w.fill(0);
+        for (let t = 0; t < faces.length; t++) {
+            const fc = faces[t],
+                A = verts[fc[0]],
+                B = verts[fc[1]],
+                C = verts[fc[2]];
+            const ux = B[0] - A[0],
+                uy = B[1] - A[1],
+                uz = B[2] - A[2],
+                vx = C[0] - A[0],
+                vy = C[1] - A[1],
+                vz = C[2] - A[2];
+            const cx = uy * vz - uz * vy,
+                cy = uz * vx - ux * vz,
+                cz = ux * vy - uy * vx;
+            const ar = Math.sqrt(cx * cx + cy * cy + cz * cz),
+                m = (fm[fk[3 * t]] + fm[fk[3 * t + 1]] + fm[fk[3 * t + 2]]) / 3;
+            for (let e = 0; e < 3; e++) {
+                acc[fc[e]] += ar * m;
+                w[fc[e]] += ar;
+            }
+        }
+        for (let i = 0; i < nV; i++)
+            if (w[i] > 0 && gL[i] > 0) {
+                const p = verts[i],
+                    t = Math.max(-h, Math.min(h, acc[i] / w[i] / gL[i]));
+                p[0] -= t * G[3 * i];
+                p[1] -= t * G[3 * i + 1];
+                p[2] -= t * G[3 * i + 2];
+            }
+    }
+}
+
 // DER SCHNITT EINER FLÄCHE an der Ebene { n, d } (w21-leib-bau, n·p = d): was auf der Seite `oben` (n·p ≥ d, sonst ≤) liegt,
 // bleibt; ein Dreieck über der Ebene wird an ihr geteilt (der Punkt jeder Kante entsteht EINMAL, beide Nachbarn teilen ihn), der
 // Umlauf bleibt. Eine Ecke näher als 0,15 Zellen an der Ebene rückt auf sie (keine Splitter-Dreiecke). Der neue Rand liegt GENAU
@@ -6726,7 +6827,9 @@ function __huelleAusFeld(hk, f, nx, ny, nz, lo, vox, level, clr, zentren, skinJo
                 v[2] = v[2] * 0.5 + acc[i * 3 + 2] * k;
             }
     }
-    if (aufsNiveau) __aufsNiveau(sn.verts, f, nx, ny, nz, lo, vox, level);
+    // aufsNiveau: der Leser des Felds ohne Raster (die Tier-Hülle, `__aufsFeld`) oder true (zurück aufs Raster, `__aufsNiveau`)
+    if (typeof aufsNiveau === "function") __aufsFeld(sn.verts, sn.faces, f, nx, ny, nz, lo, vox, aufsNiveau);
+    else if (aufsNiveau) __aufsNiveau(sn.verts, f, nx, ny, nz, lo, vox, level);
     if (schnitt) {
         const s = __flaecheSchneiden(sn.verts, sn.faces, schnitt.ebene, schnitt.oben, vox, schnitt.achse);
         sn.verts = s.verts;
@@ -9004,7 +9107,8 @@ function __tierRaumVorlage(kern, art, ov, lod) {
     if (!hk) throw new Error("TIER-RAUM: Hüllen-Maschine (koerper-core.surfaceNets) fehlt (fail-closed)");
     const eW = TIER_HAUT.eW * b.H;
     const F = R.feld;
-    const geo = __huelleAusFeld(hk, F.f, F.nx, F.ny, F.nz, F.lo, R.vox, 0, 0, zentren, skinJoints, eW * eW, kandidaten, fein);
+    // die Haut der Vorlage zeichnet ihr Feld wie der Guss (`__aufsFeld`)
+    const geo = __huelleAusFeld(hk, F.f, F.nx, F.ny, F.nz, F.lo, R.vox, 0, 0, zentren, skinJoints, eW * eW, kandidaten, __tierFeldLeser(R.prims, R.vox, R.blend));
     if (!geo) throw new Error("TIER-RAUM: die Haut der Vorlage " + art + " ohne Fläche (fail-closed)");
     return { kern, art, dials, fein, namen, b, vox: R.vox, blend: R.blend, P: R.prims, geo, H: b.H };
 }
@@ -10057,9 +10161,10 @@ function __tierHaut(kern, B, root, nodeName, fein, P, matFuer, fell) {
     for (const nm of nodeName.values()) if (genutzt.has(nm)) skinJoints.push(nm);
     const { zentren, kandidaten } = __primGewichte(prims, H, blend, vox, lo, hi);
     const eW = TIER_HAUT.eW * H;
-    // Die Grobstufe liegt auf dem Gesetz (__aufsNiveau): ihr Raster ist doppelt so grob, die Glättung zöge sie sonst nach
-    // innen — sie wirft den Schatten der feinen (B2c), ihr Umriss muss deren Umriss tragen.
-    const geo = __huelleAusFeld(hk, f, nx, ny, nz, lo, vox, 0, 0, zentren, skinJoints, eW * eW, kandidaten, fein);
+    // Beide Stufen zeichnen ihr Feld (`__aufsFeld`, das Feld ohne Raster): Raster, Ecke und Glättung zögen die Läufe sonst nach
+    // innen — die nahe Haut ist das Bild des Gesetzes, die Grobstufe wirft den Schatten der feinen (B2c), ihr Umriss trägt deren Umriss.
+    const leser = __tierFeldLeser(prims, vox, blend);
+    const geo = __huelleAusFeld(hk, f, nx, ny, nz, lo, vox, 0, 0, zentren, skinJoints, eW * eW, kandidaten, leser);
     if (!geo) throw new Error("TIER-HAUT: die Hüllen-Maschine lieferte keine Fläche");
     // Das Fell-Muster auf der Haut: beide Stufen über die Bone-Gewichte (EINE Regel; das Glied-Raten der Grobstufe fiel mit
     // ihrem Standbild).
@@ -10070,7 +10175,7 @@ function __tierHaut(kern, B, root, nodeName, fein, P, matFuer, fell) {
     // Die Kopf-Häute vor den Schalen: jede ist der Boden ihrer Kopf-Schalen (K28).
     const koepfe = fein ? [] : __tierKopfHaeute(hk, B, H, matFuer, kern, P);
     if (fell) {
-        const schalen = __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW * eW, kandidaten, fell, B, root, nodeName, koepfe);
+        const schalen = __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW * eW, kandidaten, fell, B, root, nodeName, koepfe, leser);
         root.add(new THREE.Mesh(schalen, matFuer("fellSchale")));
     }
     return skinJoints;
@@ -10484,6 +10589,55 @@ function __tierFeldAn(prims, vox, blend, x, y, z) {
     }
     return a;
 }
+// DER LESER DES FELDS (die Tier-Hülle zeichnet ihr Feld, `__aufsFeld`): `__tierFeldAn` über ein Zell-Raster (Zelle 4·vox) — je Zelle
+// die Primitive, deren Kugel ext sie berührt, in ihrer Folge: jedes andere spränge an jedem Punkt der Zelle über `d2 > ext²`. Derselbe
+// Wert (am Netz des Wolfs gegen alle Primitive gemessen: Abweichung 0), ein Sechzehntel der Primitive je Lesung (8 statt 131).
+function __tierFeldLeser(prims, vox, blend) {
+    const { lo, hi } = __primRahmen(prims),
+        C = 2 * vox;
+    const cn = [0, 1, 2].map((d) => Math.max(1, Math.ceil((hi[d] - lo[d]) / C)));
+    const zellen = new Array(cn[0] * cn[1] * cn[2]).fill(null);
+    const zi = (x, d) => Math.min(cn[d] - 1, Math.max(0, Math.floor((x - lo[d]) / C)));
+    // der Abstand² der Zelle (i, j, k) zum Punkt c, je Achse
+    const ab = (c, i, d) => {
+        const a = lo[d] + i * C,
+            u = c < a ? a - c : c > a + C ? c - a - C : 0;
+        return u * u;
+    };
+    for (const p of prims) {
+        const K = p.kette;
+        if (K && K.glieder[0] !== p) continue;
+        const pc = K ? K.c : p.c,
+            e = K ? K.ext : p.ext,
+            e2 = e * e;
+        for (let k = zi(pc[2] - e, 2); k <= zi(pc[2] + e, 2); k++) {
+            const dk = ab(pc[2], k, 2);
+            for (let j = zi(pc[1] - e, 1); j <= zi(pc[1] + e, 1); j++) {
+                const djk = dk + ab(pc[1], j, 1);
+                if (djk > e2) continue;
+                for (let i = zi(pc[0] - e, 0); i <= zi(pc[0] + e, 0); i++) {
+                    if (djk + ab(pc[0], i, 0) > e2) continue; // die Kugel ext berührt die Zelle nicht
+                    const id = i + cn[0] * (j + cn[1] * k);
+                    (zellen[id] || (zellen[id] = [])).push(p);
+                }
+            }
+        }
+    }
+    const leer = [],
+        iC = 1 / C,
+        [c0, c1, c2] = cn,
+        [l0, l1, l2] = lo;
+    return (x, y, z) => {
+        // die Zelle des Punkts, am Rand gehalten (jenseits des Rahmens liegt keine Kugel: das Feld ist dort 8·vox, wie ohne Raster)
+        let i = ((x - l0) * iC) | 0,
+            j = ((y - l1) * iC) | 0,
+            k = ((z - l2) * iC) | 0;
+        i = i < 0 ? 0 : i >= c0 ? c0 - 1 : i;
+        j = j < 0 ? 0 : j >= c1 ? c1 - 1 : j;
+        k = k < 0 ? 0 : k >= c2 ? c2 - 1 : k;
+        return __tierFeldAn(zellen[i + c0 * (j + c1 * k)] || leer, vox, blend, x, y, z);
+    };
+}
 // DER BEIN-QUERSCHNITT DES FELDS (leben.evolution.fremde-physik S1 als reine Funktion, DENKWEISE Satz 4: die Reihe, die das Wort
 // der Sprosse verlangt — „50 Saaten je g“ —, läuft im Kern, nie durch den teuren Guss): der bauTier-Baum der Gattung unter den
 // Dials ov (`__tierBaum`, derselbe Vorbau wie der Guss), seine Fell-Primitive wie die nahe Haut sie nimmt (`__tierPrims`, Raster
@@ -10492,7 +10646,7 @@ function __tierFeldAn(prims, vox, blend, x, y, z) {
 // ihren Surface-Nets. Die Fläche: die Zelle der Achse und jede über eine Kante mit Innerem verbundene (Raster h = voxNah/5), je
 // Zelle das Marching-Squares-Vieleck. Liefert { A (die Summe der vier; NaN, liegt die Achse eines Glieds außerhalb des Felds),
 // beine, vox }. Der Guss kostet ≈ 10,5 s (Farben 4,7 · Hülle 2,6 · 3-D-Feld 2,5 · Fell 1,8), dieser Schnitt ≈ 0,2 s: der Bau des Baums und vier
-// Ebenen. Er schneidet das GESETZ der Gestalt; die Surface-Nets der Haut zeichnen die Läufe dünner (an der Erde Wolf 12 %, Bär 6 %).
+// Ebenen. Er schneidet das GESETZ der Gestalt; die Haut zeichnet es (`__aufsFeld`: an der Erde Wolf 1,004, Bär 1,000 der Feld-Fläche).
 function __tierBeinQuerFeld(kern, presetId, ov) {
     // der Baum der Grobstufe (lod 1): seine Kugeln tragen 8×6 statt 20×14 Segmente, ihre Fell-Primitive (Radius, Rahmen, Auflage,
     // Reichweite, Verrundung) sind Byte für Byte die der nahen Stufe — gemessen an allen sechs Gattungen unter 3 g, der Baum in
@@ -10642,14 +10796,15 @@ function __tierKopfHaeute(hk, B, H, matFuer, kern, P) {
         const prims = __tierPrims(g, g, nimm, vox, blend, () => null);
         if (prims.length < 2) continue;
         const F = __tierFeld(prims, vox, blend);
-        const geo = __huelleAusFeld(hk, F.f, F.nx, F.ny, F.nz, F.lo, vox, 0, 0, null, null, 0);
+        const leser = __tierFeldLeser(prims, vox, blend);
+        const geo = __huelleAusFeld(hk, F.f, F.nx, F.ny, F.nz, F.lo, vox, 0, 0, null, null, 0, undefined, leser);
         if (!geo) throw new Error("TIER-HAUT: die Kopf-Haut lieferte keine Fläche");
         // Das Fell-Muster im Gesicht (Fang, Wangen, Stirn) — im Wurzel-Raum der Ruhe-Pose gelesen.
         const zuWurzel = new THREE.Matrix4().copy(t.wolf.matrixWorld).invert().multiply(g.matrixWorld);
         const name = g === t.jawGroup ? "jawGroup" : "headGroup";
         geo.setAttribute("color", new THREE.BufferAttribute(__tierMusterFarben(kern, P, B.masse, geo.attributes.position, () => [[name, 1]], zuWurzel), 3));
         g.add(new THREE.Mesh(geo, matFuer("fell"))); // Gelenk-lokal gebacken (Identität)
-        koepfe.push({ g, name, F, vox, zuWurzel, haut: g.children[g.children.length - 1] });
+        koepfe.push({ g, name, F, vox, leser, zuWurzel, haut: g.children[g.children.length - 1] });
     }
     return koepfe;
 }
@@ -10686,7 +10841,7 @@ var TIER_FELL = Object.freeze({
     reich: 0.6, // die Nähe der Look-Mischung in Ellipsoid-Einheiten um e = 1 (1 / (1 + ((e − 1) / reich)²))
     kamm: 0.6, // Lean zur Spitze (× Länge)
 });
-function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2, kandidaten, fell, B, root, nodeName, koepfe) {
+function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2, kandidaten, fell, B, root, nodeName, koepfe, leser) {
     const s = TIER_FELL.basisVox;
     const nx2 = Math.floor((nx - 1) / s) + 1,
         ny2 = Math.floor((ny - 1) / s) + 1,
@@ -10708,7 +10863,8 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
         zentren,
         skinJoints,
         eW2,
-        kandidaten
+        kandidaten,
+        leser // die Basis zeichnet dasselbe Feld wie die Haut (`__aufsFeld`), clr liegt darüber
     );
     if (!basis) throw new Error("FELL: die Schalen-Basis lieferte keine Fläche");
     // Die Zeilen in den Root-Raum (Ellipsoid-Inverse + Legerichtung), jede an IHREM Gelenk (der Knoten oder sein
@@ -10918,7 +11074,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
             for (let k = 0; k < kz; k++)
                 for (let j = 0; j < ky; j++)
                     for (let i = 0; i < kx; i++) fK[i + kx * (j + ky * k)] = F.f[i * sK + F.nx * (j * sK + F.ny * k * sK)];
-            const b = __huelleAusFeld(hk, fK, kx, ky, kz, F.lo, kp.vox * sK, 0, TIER_FELL.clr * kp.vox, null, null, 0);
+            const b = __huelleAusFeld(hk, fK, kx, ky, kz, F.lo, kp.vox * sK, 0, TIER_FELL.clr * kp.vox, null, null, 0, undefined, kp.leser);
             if (!b) throw new Error("FELL: die Kopf-Schalen-Basis (" + kp.name + ") lieferte keine Fläche");
             const tonK = __tierMusterFarben(fell.kern, fell.P, B.masse, b.attributes.position, () => [[kp.name, 1]], kp.zuWurzel);
             const M = new THREE.Matrix4().multiplyMatrices(invRoot, kp.g.matrixWorld);

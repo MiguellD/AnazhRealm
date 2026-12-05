@@ -622,11 +622,13 @@ function zeigeRaum(roh) {
 // ≈ 0,2 s je Guss statt ≈ 10,5 s im Bäcker; DENKWEISE Satz 4), gegen die Gestalt der Erde; die Abweichung `_beinStatikAbw`. DAS BILD
 // nimmt ab an Saat 0: je Gattung und g dazu der echte Guss (BAKERS_BY_KIND.kreatur), gemessen auf dem EINEN Weg der Welt-Zeile
 // (`_beinQuerGuss` → `_beinQuerLeib` → tetrapoda `beinQuerschnitt`) — auch die Haut muss im Band der Statik stehen; der Abstand
-// Feld ↔ Haut steht in der Zeile (die Surface-Nets zeichnen die Läufe dünner als ihr Feld: Wolf an der Erde 12 %). Und je Gattung,
+// Feld ↔ Haut steht in der Zeile (die Haut zeichnet ihr Feld, `__aufsFeld`: Wolf an der Erde 1,004). Und je Gattung,
 // dass der Baum der Grobstufe, den der Feld-Schnitt baut, die Primitive der nahen Stufe trägt (Byte für Byte, sonst ROT). Je Saat gießt er die Population DIESER Saat (`_ofenKreaturDials(…, saat)` → tetrapoda
 // `gattungDerWelt`: die Gestalt-Dials im Band der Art) — gegen ihre eigene Erd-Gestalt; je Schlüssel des Ofens einmal, wie das Memo. `--taeter`: der Guss unter g^1,5 statt
 // g (der Querschnitt ∝ g^1,2 statt g^0,8) — die Zeile muss an jeder Saat reißen. `--akte`: je Saat eine Saat-Akte (tafel-akte
-// `saatAkte`), nur über die Zahl des Buchs.
+// `saatAkte`), nur über die Zahl des Buchs. DIE HAUT ZEICHNET IHR FELD: je Gattung und g (0,3 · 1 · 3) die Lauf-Fläche der Haut des Gusses
+// (Saat 0) ÷ die des Felds im Band ±2 % (foundry-core `__aufsFeld`), sonst ROT beim Namen; `--taeter-haut`: die Haut ohne `__aufsFeld`
+// (die Ecken bleiben im Raster, geglättet) — die Zeile muss an „fox 0.3 g Haut ÷ Feld“ reißen.
 if (process.argv.includes("--fremde-physik")) {
     const vm = require("vm");
     const { saatAkte } = require("./lib/tafel-akte.cjs");
@@ -641,6 +643,9 @@ if (process.argv.includes("--fremde-physik")) {
     // (`_tetrapodaStudioDials`) gießt die Population der Saat um das Buch, wie der Vorrat sie gießt
     r._foundryTreeMaterial = () => new T.MeshStandardMaterial(); // der Stoff braucht die Node-Bibliothek des Renderers, die Haut nicht
     const taeter = process.argv.includes("--taeter");
+    const taeterHaut = process.argv.includes("--taeter-haut");
+    if (taeterHaut) vm.runInContext("__aufsFeld = function () {}", ctx); // die Mutante: die Haut zeichnet ihr Raster, nicht ihr Feld
+    const HAUT_BAND = 0.02; // Haut ÷ Feld der vier Läufe: 1 ± 2 %
     const N = Number((process.argv.find((v) => v.startsWith("--saaten=")) || "").slice(9)) || 50;
     const SCHWEREN = [0.3, 3];
     const ARTEN_FP = [...new Set(Object.values(KL.TETRAPODA_SOUL_MAP))];
@@ -675,7 +680,8 @@ if (process.argv.includes("--fremde-physik")) {
     };
     const t0 = Date.now();
     const je = [],
-        hautAbw = [];
+        hautAbw = [],
+        hautFeld = [];
     for (let k = 0; k < N; k++) {
         const saat = "fp-s" + k;
         const z = { saat, abw: -Infinity, wer: "" };
@@ -688,7 +694,11 @@ if (process.argv.includes("--fremde-physik")) {
                         H1 = haut.get(art + "|1");
                     const abwH = KL._beinStatikAbw(Hg, H1, g);
                     hautAbw.push({ wer: art + " " + g + " g", abw: abwH });
-                    console.log(`  ${art.padEnd(12)} ${g} g: Feld Steigung ${(Math.log(quer(art, k, g) / quer(art, k, 1)) / Math.log(g)).toFixed(3)} · ${abw.toFixed(1)} % | Haut ${(Math.log(Hg / H1) / Math.log(g)).toFixed(3)} · ${abwH.toFixed(1)} % | Feld↔Haut an der Erde +${((quer(art, k, 1) / H1 - 1) * 100).toFixed(1)} %`); // prettier-ignore
+                    for (const gg of g === SCHWEREN[0] ? [g, 1] : [g]) {
+                        const q0 = haut.get(art + "|" + gg) / quer(art, k, gg);
+                        hautFeld.push({ wer: art + " " + gg + " g", q: q0 });
+                    }
+                    console.log(`  ${art.padEnd(12)} ${g} g: Feld Steigung ${(Math.log(quer(art, k, g) / quer(art, k, 1)) / Math.log(g)).toFixed(3)} · ${abw.toFixed(1)} % | Haut ${(Math.log(Hg / H1) / Math.log(g)).toFixed(3)} · ${abwH.toFixed(1)} % | Haut ÷ Feld ${(Hg / quer(art, k, g)).toFixed(3)} · an der Erde ${(H1 / quer(art, k, 1)).toFixed(3)}`); // prettier-ignore
                 }
             }
         }
@@ -713,7 +723,8 @@ if (process.argv.includes("--fremde-physik")) {
     })`, ctx); // prettier-ignore
     const baumFremd = ARTEN_FP.filter((art) => !baumGleich(art, r._ofenKreaturDials(art, null, erde * 3, "fp-s0").dials));
     const hautRot = hautAbw.filter((z) => !(z.abw <= 20));
-    console.log(`FREMDE-PHYSIK ${JSON.stringify({ saaten: N, saatenJeG, rot: rot.length, schlechteste: je.reduce((a, z) => (!(z.abw <= a.abw) ? z : a)), taeter, gusse: guss.size, bildRot: hautRot.length, s: Math.round((Date.now() - t0) / 1000) })}`); // prettier-ignore
+    const hautFeldRot = hautFeld.filter((z) => !(Math.abs(z.q - 1) <= HAUT_BAND));
+    console.log(`FREMDE-PHYSIK ${JSON.stringify({ saaten: N, saatenJeG, rot: rot.length, schlechteste: je.reduce((a, z) => (!(z.abw <= a.abw) ? z : a)), taeter, gusse: guss.size, bildRot: hautRot.length, hautFeldRot: hautFeldRot.length, taeterHaut, s: Math.round((Date.now() - t0) / 1000) })}`); // prettier-ignore
     if (process.argv.includes("--akte") && !taeter && N === 50)
         for (const z of je)
             saatAkte({ leiter: "leben.evolution.fremde-physik", n: 1, saat: z.saat, masse: [
@@ -723,12 +734,21 @@ if (process.argv.includes("--fremde-physik")) {
     const v = rot.map((z) => `${z.saat}: ${z.wer} ${Number.isFinite(z.abw) ? z.abw.toFixed(1) + " %" : "ohne Ring"} (≤ 20 %)`);
     for (const z of hautRot) v.push(`das Bild (Saat 0, die Haut des Gusses): ${z.wer} ${Number.isFinite(z.abw) ? z.abw.toFixed(1) + " %" : "ohne Ring"} (≤ 20 %)`);
     for (const art of baumFremd) v.push(`der Baum der Grobstufe trägt andere Primitive als der nahe (${art}): der Feld-Schnitt schnitte einen anderen Leib`);
+    for (const z of hautFeldRot) v.push(`${z.wer} Haut ÷ Feld ${Number.isFinite(z.q) ? z.q.toFixed(3) : "ohne Ring"} (Band 1 ± ${HAUT_BAND}): die Haut zeichnet ihr Feld nicht`);
     if (saatenJeG < 50) v.push(`saaten_je_g ${saatenJeG} (≥ 50): die Saat wirkt nicht im Guss — n = ${saatenJeG} je Gattung und g, nicht ${N} Proben`);
-    urteilEnde(
-        taeter ? (rot.length ? 0 : 1) : v.length,
-        taeter ? "\n❌ SELBST-TEST ROT — der Guss unter g^1,5 blieb im Band" : `\n❌ ROT — ${v.length} Abweichung(en):\n  ` + v.slice(0, 12).join("\n  "),
-        taeter ? `\n✅ SELBST-TEST GRÜN — der Guss unter g^1,5 reißt an ${rot.length} von ${N} Saaten` : `\n✅ GRÜN — ${N} Saaten je g, jede Gattung im Band der Statik`
-    );
+    if (taeterHaut) {
+        const fuchs = hautFeldRot.find((z) => z.wer === "fox 0.3 g");
+        urteilEnde(
+            fuchs ? 0 : 1,
+            "\n❌ SELBST-TEST ROT — die Haut ohne `__aufsFeld` blieb an fox 0.3 g im Band",
+            `\n✅ SELBST-TEST GRÜN — ohne \`__aufsFeld\` reißt ${fuchs && fuchs.wer} Haut ÷ Feld ${fuchs && fuchs.q.toFixed(3)} (${hautFeldRot.length} Läufe außer Band)`
+        );
+    } else
+        urteilEnde(
+            taeter ? (rot.length ? 0 : 1) : v.length,
+            taeter ? "\n❌ SELBST-TEST ROT — der Guss unter g^1,5 blieb im Band" : `\n❌ ROT — ${v.length} Abweichung(en):\n  ` + v.slice(0, 12).join("\n  "),
+            taeter ? `\n✅ SELBST-TEST GRÜN — der Guss unter g^1,5 reißt an ${rot.length} von ${N} Saaten` : `\n✅ GRÜN — ${N} Saaten je g, jede Gattung im Band der Statik`
+        );
 }
 
 if (SELBSTTEST) {
