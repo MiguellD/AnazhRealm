@@ -2369,8 +2369,10 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
 });
 // DER HEISSE TAUSCH EINES KERNS (heiss-tausch-1, `kernTausch`; Profi-Band: Frykholm 2012, GDC „Cutting the Pipe“ — Änderung → Bild
 // unter 1 s): je tauschbarem Kern, was die Welt aus ihm ABLEITET und nach dem Tausch neu ableitet — `memo` die Gedächtnisse am Wirt,
-// die seinen Namensraum oder seine Zahlen halten (sie fallen), `ofen` die Anfänge der Schlüssel seiner Vorlagen im Ofen-Memo
-// (`_tierOfenMemo`, `_ofenRohMemo`: sie fallen, ein Leib, der eine hält, behält sie bis zu seinem Abschied), `produkte` seine Erzeugnisse
+// die seinen Namensraum oder seine Zahlen halten (sie fallen), die Vorlagen im Ofen-Memo (`_tierOfenMemo`, `_ofenRohMemo`: sie fallen,
+// ein Leib, der eine hält, behält sie bis zu seinem Abschied) ABGELEITET (`_kernTauschOfen`): trägt das Buch den Bäcker, fällt jede,
+// sonst die Rezepte des Buchs im Stammbaum — `ofen` nennt nur, was keine Ableitung sieht (ein Namensraum, den der Bäcker liest),
+// `produkte` seine Erzeugnisse
 // in der Welt und je Erzeugnis sein Leser, der NUR es neu ableitet (Gebot 7: die Kosten an der Änderung, nie an der Größe der Welt —
 // die Leute behalten Identität, Ort und Plan, `_bewohnerKoerperAlle`; der Leib des Spielers wird neu gegossen, `_spielerLeibNeu`). Ein Kern ohne Zeile ist NICHT tauschbar:
 // der Tausch bricht beim Namen, bevor er etwas anfasst (fail-closed). Die Studio-Fäden (Buch und Werk) entstehen mit jedem Tausch neu
@@ -2378,7 +2380,9 @@ AnazhRealm.GESETZ_KERNE = Object.freeze({
 AnazhRealm.KERN_TAUSCH = Object.freeze({
     koerper: Object.freeze({
         memo: Object.freeze(["_leibTaktMemo", "_bewegungsBlockMemo", "_schwimmGesetzMemo", "_schwimmBrustMemo"]),
-        ofen: Object.freeze(["mensch|"]),
+        // JEDE Vorlage (fluss18): beide Bäcker lesen `__koerperCore` beim Guss — die Tier-Haut (`__tierHaut`, foundry-core
+        // `surfaceNets`) wie der Mensch; die Lese-Spur des Gusses kennt nur die Platte im Faden, darum steht der Fall hier beim Namen
+        ofen: Object.freeze([""]),
         produkte: Object.freeze([
             Object.freeze({
                 was: "die Leute: Gestalten, Leib-Raum, Maß, Bein, Tempo, Satz, Lagen, Nah-Leiber",
@@ -2391,7 +2395,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     // entstehen die Körper der Bauten seiner Rezepte (`_kernWerkeNeu`); Ort, Plan und Slots bleiben
     fachwerk: Object.freeze({
         memo: Object.freeze([]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({ was: "die Körper der Bauten seiner Rezepte", leser: "_kernWerkeNeu" }),
         ]),
@@ -2406,7 +2409,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     samen: Object.freeze({
         amOrt: "der Samen-Baum trägt Wald, Wiese und das späte Fachwerk — jeder Faden des Gesetzes lädt ihn bei seiner Geburt",
         memo: Object.freeze([]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
                 was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
@@ -2417,7 +2419,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     phyto: Object.freeze({
         amOrt: "zwei Namensräume in einer Zeile (phyto-core: Kronen und Rezepte, foundry-core: Himmel, Wasser, Sichtbänder) — Wald, Karten und Streu heißen die ganze Pflanzenwelt neu",
         memo: Object.freeze([]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
                 was: "die Körper seiner Rezepte (Kronen, Pflanzen) im Cache des Buchs",
@@ -2432,7 +2433,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     gelaende: Object.freeze({
         amOrt: "die EINE 2D-Höhe trägt jede Ableitung — Chunks, Hydrosphäre, Wald, Orte, Himmel und Licht im Faden wie am Wirt",
         memo: Object.freeze([]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
                 was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
@@ -2443,7 +2443,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     planet: Object.freeze({
         amOrt: "Klima und Ort des Planeten tragen Gelände, Biome und Sonne der ganzen Welt",
         memo: Object.freeze([]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
                 was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
@@ -2457,7 +2456,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     // Bis hier lud die Sitzung neu (die Werkbank ≈ 46 s an der Stadt)
     menge: Object.freeze({
         memo: Object.freeze([]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({ was: "die Leute der wachen Orte: Gruppen am Platz, der Zug", leser: "_bewohnerFortAlle" }),
         ]),
@@ -2485,7 +2483,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
             "_jagdGesetzMemo",
             "_bissGesetzMemo",
         ]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
                 was: "die Körper seiner Rezepte im Cache des Buchs",
@@ -2500,7 +2497,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     vehicle: Object.freeze({
         amOrt: "die Fahrzeuge: Körper, Fahr-Gesetz, Schritt und Platz am Ort",
         memo: Object.freeze(["_fahrGesetzMemo", "_fahrSchrittMemo", "_fahrPlatzMemo"]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
                 was: "die Körper seiner Rezepte im Cache des Buchs",
@@ -2515,7 +2511,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     porta: Object.freeze({
         amOrt: "die Tore: Körper, Membran und Gestalt am Ort",
         memo: Object.freeze([]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
                 was: "die Körper seiner Rezepte im Cache des Buchs",
@@ -2532,7 +2527,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     // lesen das neue Stoff-Gesetz, die Geräte-Kapseln fallen, die Häuser wählen ihr Holz neu: `_stoffeNeu`)
     schmiede: Object.freeze({
         memo: Object.freeze(["_arenaGesetzMemo", "_alterGesetzMerk"]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({ was: "die Werke seiner Rezepte: Klingen, Geräte, Dojo", leser: "_kernWerkeNeu" }),
             Object.freeze({
@@ -2544,7 +2538,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     klang: Object.freeze({
         amOrt: "der Klang: Schritt, Umwelt und Musik der Welt, die Stimmen ihrer Orte",
         memo: Object.freeze(["_schrittGesetzMemo", "_umweltGesetzMemo", "_musikGesetzMemo"]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
                 was: "die Körper seiner Rezepte im Cache des Buchs",
@@ -2559,11 +2552,10 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     // das Buch der Wolke (planet.wetter.wolken): sein einziger Leser fragt den Strom je Ruf (`_wolkenAmOrt` →
     // `Gesetz("wolken:wolkeAm")`, dessen Memo der Tausch leert) — kein Gedächtnis, keine Vorlage, kein Erzeugnis bleibt alt.
     // Bis hier fehlte die Zeile: sein Tausch brach an „KERN_TAUSCH nennt nicht …“, und die Seite lud neu
-    wolken: Object.freeze({ memo: Object.freeze([]), ofen: Object.freeze([]), produkte: Object.freeze([]) }),
+    wolken: Object.freeze({ memo: Object.freeze([]), produkte: Object.freeze([]) }),
     leben: Object.freeze({
         amOrt: "das Erbe und der Leib über das Alter jedes Lebenden",
         memo: Object.freeze(["_lebenKernMemo"]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
                 was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
@@ -2576,7 +2568,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     // Listen gehen und kommen im Takt (`_bewohnerFortAlle`, die Köpfe je Haus aus `leuteVon`); Ort, Plan und Häuser bleiben
     stadt: Object.freeze({
         memo: Object.freeze([]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({
                 was: "die Leute der wachen Orte: ihre Listen (Köpfe je Haus, leuteVon)",
@@ -2589,7 +2580,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     // gemeldete meldet sich neu). Bis flur5 nannte die Zeile `_kernWerkeNeu`, der Kern trägt keine Rezepte: jeder Tausch meldete Bruch
     flur: Object.freeze({
         memo: Object.freeze([]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({ was: "die Flur jedes Orts (Äcker, Bänke, Erdbau)", leser: "_flurNeuPlanen" }),
         ]),
@@ -2598,7 +2588,6 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     // Ofen — neu entstehen die Netze der Wehr (Mauer, Turm, Zaun) (`_kernWerkeNeu`)
     wehr: Object.freeze({
         memo: Object.freeze([]),
-        ofen: Object.freeze([]),
         produkte: Object.freeze([
             Object.freeze({ was: "die Netze der Wehr (Mauer, Turm, Zaun)", leser: "_kernWerkeNeu" }),
         ]),

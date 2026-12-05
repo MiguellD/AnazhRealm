@@ -223,6 +223,7 @@ class AnazhRealm_studio_bruecke {
         if (ohneNs.length)
             throw bruch("kein Namensraum in " + ohneNs.join(", ") + " (`var __xCore =` oder `root.__xCore =`)");
         const alt = new Map(buecher.map((b) => [b.ns, globalThis[b.ns]]));
+        const baecker = AnazhRealm._ofenBaecker(); // die Bäcker des Ofens VOR dem Laden (`_kernTauschOfen`)
         const zurueck = () => {
             for (const [n, a] of alt) globalThis[n] = a;
         };
@@ -285,15 +286,12 @@ class AnazhRealm_studio_bruecke {
         for (const k of T.memo) AnazhRealm[k] = null;
         for (const k of AnazhRealm._kernKopien)
             if (pfade.has(k.kern)) AnazhRealm[k.name] = k.lies(globalThis[G[k.kern]]);
-        // die Vorlagen im Ofen: die Anfänge der Zeile UND jedes Rezept des Buchs im Stammbaum (`wolf|…`, `mensch|…` — der Schlüssel
-        // eines Ofen-Gusses beginnt mit seinem Rezept, `_ofenKreaturKey`); bis hier hielt der Ofen die Tiere des alten Buchs
-        const sb = f && f.stammbaum && (f.stammbaum.kerne || []).find((k) => k && k.kern === id);
-        const rez = (sb && sb.rezepte) || [];
-        this._ofenKernFaellt([...new Set([...T.ofen, ...rez.map((r) => r + "|")])]);
+        // die Vorlagen im Ofen (`_kernTauschOfen`, die EINE Entscheidung): trug das Buch den Bäcker, fällt jede; sonst die Rezepte
+        const { anfaenge, tiere } = this._kernTauschOfen(id, baecker);
+        this._ofenKernFaellt(anfaenge);
+        if (anfaenge.includes("")) this._gattungLeibMemo = null; // die Gestalt je Gattung misst der nächste Leser am neuen Guss
         // … und trägt das Buch Gattungen der Tiere (`TETRAPODA_SOUL_MAP`), fallen ihre Glieder (Treffer-Namen, Kapseln) und der
         // Ofen-Vorrat steht neu an: die Ankunft am Ort (`_foundryVorraete`) oder hier der Vorrat bestellt jede Gattung beim neuen Buch
-        const gattung = new Set(Object.values(AnazhRealm.TETRAPODA_SOUL_MAP));
-        const tiere = rez.filter((r) => gattung.has(r));
         if (tiere.length) {
             for (const r of tiere) if (this._trefferGliedNamen) this._trefferGliedNamen.delete(r);
             const K = this._gliedKapseln;
@@ -1672,6 +1670,31 @@ class AnazhRealm_studio_bruecke {
     // DIE VORLAGEN EINES GETAUSCHTEN KERNS FALLEN (`kernTausch`, `KERN_TAUSCH[id].ofen`): jeder Eintrag des Ofen-Memos und jeder
     // Rohguss, dessen Schlüssel so beginnt, verlässt das Memo in die Liste der Gefallenen (`_ofenGefallen`); ihre Geometrie gibt der
     // EINE Besitzer frei (`_ofenMemoRaeumen`): sofort ohne Leib, sonst sobald der letzte Leib, der sie hält, geht (`_ofenVorlageLoesen`)
+    // DIE BÄCKER DES OFENS (`BAKERS_BY_KIND`, foundry-core: kreatur · koerper) — die Funktionen, nie die Tafel: das Annehmen eines
+    // klassischen Buchs kann die alte Tafel spiegeln (`_klassischAnnehmen`), jede neu ausgewertete Funktion ist ein neues Objekt
+    static _ofenBaecker() {
+        const B = typeof globalThis !== "undefined" ? globalThis.BAKERS_BY_KIND : null;
+        return B ? Object.keys(B).map((k) => B[k]) : [];
+    }
+    // WAS BEIM TAUSCH DES KERNS `id` AUS DEM OFEN FÄLLT (rein, `kernTausch` ruft sie nach dem Laden mit den Bäckern davor): stehen
+    // danach andere Bäcker (`_ofenBaecker`), trug das Buch den Ofen selbst — JEDE Vorlage fällt (`[""]`) und mit ihr jede Gattung;
+    // sonst die Anfänge der Zeile (`KERN_TAUSCH[id].ofen`) und jedes Rezept des Buchs im Stammbaum (`wolf|…` — der Schlüssel eines
+    // Ofen-Gusses beginnt mit seinem Rezept, `_ofenKreaturKey`). Bis fluss18 erklärte eine Hand-Liste den Fall: phyto (mit
+    // foundry-core, dem Bäcker) trug `ofen: []`, der Wolf behielt nach dem Tausch die alte Haut (GTX 5.12.: Haut ÷ Feld 0,884 statt
+    // 1,004). Quelle: Flutter hot reload (docs.flutter.dev/tools/hot-reload) — geänderter Code baut JEDES abgeleitete Objekt neu
+    _kernTauschOfen(id, baeckerVorher) {
+        const T = AnazhRealm.KERN_TAUSCH[id] || {};
+        const f = this._foundry;
+        const sb = f && f.stammbaum && (f.stammbaum.kerne || []).find((k) => k && k.kern === id);
+        const rez = (sb && sb.rezepte) || [];
+        const jetzt = AnazhRealm._ofenBaecker();
+        const vor = baeckerVorher || [];
+        const baeckerNeu = jetzt.length !== vor.length || jetzt.some((b, i) => b !== vor[i]);
+        const anfaenge = baeckerNeu ? [""] : [...new Set([...(T.ofen || []), ...rez.map((r) => r + "|")])];
+        const gattung = new Set(Object.values(AnazhRealm.TETRAPODA_SOUL_MAP));
+        const tiere = anfaenge.includes("") ? [...gattung] : rez.filter((r) => gattung.has(r));
+        return { anfaenge, tiere, baeckerNeu };
+    }
     _ofenKernFaellt(anfaenge) {
         const hat = (k) => anfaenge.some((a) => String(k).startsWith(a));
         const R = AnazhRealm._ofenRohMemo;
