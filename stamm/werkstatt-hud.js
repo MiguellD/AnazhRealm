@@ -761,19 +761,21 @@ class AnazhRealm_werkstatt_hud {
         return n;
     }
 
-    // DER HALTER LEBT, SOLANGE ER SEINEN BAUM AUSLIEFERT (Gesetz 5): der Reiter eines Machers lädt alles unter `__baum/<baum>/` über
+    // DER PULS DER WERKSTATT (`W.puls`, je 5 s, Gesetz 5): (1) das Hauptbuch — hat sich sein Stand geändert (`_werkstattBuch`.zeichen),
+    // zeichnen Leiste und Kacheln neu, steht eine seiner Ansichten vorn, zeichnet sie (ihr Alter läuft); (2) jeder dritte Schlag fragt
+    // die Halter. DER HALTER LEBT, SOLANGE ER SEINEN BAUM AUSLIEFERT: der Reiter eines Machers lädt alles unter `__baum/<baum>/` über
     // seinen Halter (werkbank.cjs `studio`: `Fetch` an der Welt-Seite) — antwortet die Adresse seines Studios nicht mehr aus dem Baum
-    // (ohne Halter weist der Server der Seite sie ab, gemessen 405), ist er fort. Je Puls (`W.puls`, 15 s, nur solange ein Reiter eines
-    // Baums steht) EINE Frage je solchem Reiter; eine Frage ohne Antwort bis zum nächsten Puls zählt wie ein Nein. Ein Nein: die Kachel
-    // altert sichtbar (`stumm`); zwei in Folge: der Reiter schließt. Die Uhr ist der Puls selbst, keine Gerätezeit.
+    // (ohne Halter weist der Server der Seite sie ab, gemessen 405), ist er fort. EINE Frage je Reiter eines Baums; eine Frage ohne
+    // Antwort bis zur nächsten zählt wie ein Nein. Ein Nein: der Reiter altert sichtbar (`stumm`); zwei in Folge: er schließt. Die Uhr
+    // ist der Puls selbst, keine Gerätezeit.
     _werkstattPuls() {
         const W = this._werkstatt;
-        const halter = W ? [...W.reiter.values()].filter((R) => R.baum) : [];
-        if (!halter.length) {
-            if (W && W.puls) clearInterval(W.puls);
-            if (W) W.puls = null;
-            return;
-        }
+        if (!W) return;
+        W.schlag = (W.schlag | 0) + 1;
+        const B = this._werkstattBuch();
+        if ((B ? B.zeichen : null) !== W.buchZeichen) this._werkstattZeichneLeiste();
+        else this._werkstattHauptbuch(W, B);
+        if (W.schlag % 3) return;
         const fort = (R) => {
             if (R.stumm < 2 || W.reiter.get(R.id) !== R) return false;
             this.log(`Werkstatt: der Halter von ${R.name} (${R.baum}) verstummte — sein Reiter schließt`, "INFO");
@@ -781,7 +783,7 @@ class AnazhRealm_werkstatt_hud {
             return true;
         };
         let gealtert = false;
-        for (const R of halter) {
+        for (const R of [...W.reiter.values()].filter((x) => x.baum)) {
             if (R.frage) [R.stumm, gealtert] = [(R.stumm | 0) + 1, true]; // die Frage des letzten Pulses blieb ohne Antwort
             if (fort(R)) continue;
             const frage = (R.frage = fetch(R.welt, { method: "HEAD", cache: "no-store" }).then(
@@ -818,6 +820,12 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 .werkstatt-kachel:hover{box-shadow:0 0 0 1px #c89a4a}.werkstatt-kachel canvas{display:block;width:168px;height:76px;border-radius:5px;background:#111}
 .werkstatt-kachel .kopf{display:flex;justify-content:space-between;gap:4px;margin-top:3px}.werkstatt-kachel .baum{opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .werkstatt-kachel .gruen{color:#8f8}.werkstatt-kachel .rot{color:#f77}
+.werkstatt-kachel .buecher{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}.werkstatt-kachel.konflikt{box-shadow:0 0 0 1px #f77}
+.werkstatt-buch{position:absolute;inset:0;display:none;overflow:auto;padding:10px 14px;background:rgba(20,13,6,.97);border-radius:0 0 10px 10px;font:12px/1.35 system-ui,sans-serif;color:#eee}
+.werkstatt-buch.vorn{display:block;pointer-events:auto}.werkstatt-buch h3{margin:10px 0 4px;font:600 13px/1.3 system-ui,sans-serif;color:#e8c890}.werkstatt-buch h3.alt{opacity:.5}
+.werkstatt-buch table{width:100%;border-collapse:collapse;margin-bottom:6px}.werkstatt-buch th{text-align:left;font-weight:600;opacity:.7;padding:3px 8px;border-bottom:1px solid rgba(255,255,255,.18)}
+.werkstatt-buch td{padding:3px 8px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}.werkstatt-buch tr.konflikt td{background:rgba(255,80,80,.10)}.werkstatt-buch tr.alt td{opacity:.5}
+.werkstatt-buch .rot{color:#f77}.werkstatt-buch .gruen{color:#8f8}.werkstatt-buch .leise{opacity:.6}
 .werkstatt-kachel.puls{animation:werkstatt-puls 1.2s ease-out}@keyframes werkstatt-puls{0%{box-shadow:0 0 0 3px #ffd27a}100%{box-shadow:0 0 0 1px rgba(255,255,255,.12)}}`;
     }
 
@@ -833,7 +841,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             o.name
         );
         if (!R) {
-            R = { id, name: String(o.name || id), welt: meta.world, baum: o.baum || null, macher: o.macher || null, neutral: !!o.neutral, zug: null, urteil: null, sek: null, text: "", rahmen: null, zieht: false, genutzt: ++W.griff }; // prettier-ignore
+            R = { id, name: String(o.name || id), welt: meta.world, baum: o.baum || null, macher: o.macher || null, neutral: !!o.neutral, rahmen: null, zieht: false, genutzt: ++W.griff }; // prettier-ignore
             W.reiter.set(id, R);
         } else Object.assign(R, { welt: meta.world, baum: o.baum || R.baum, macher: o.macher || R.macher, neutral: o.neutral ?? R.neutral, stumm: 0 }); // prettier-ignore
         if (o.zieht !== undefined) R.zieht = !!o.zieht; // ein Halter öffnet mitten in seinem Zug: der Rahmen zeichnet ab dem Laden
@@ -896,7 +904,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     _werkstattVorne(id) {
         const W = this._werkstattTafel();
         const R = W.reiter.get(id);
-        W.vorn = R ? id : "werkbank";
+        W.vorn = R || id === "buecher" || id === "sitzungen" ? id : "werkbank";
         if (R && !R.rahmen) this._werkstattRahmen(R, true);
         if (R) R.genutzt = ++W.griff; // die Reihenfolge der Griffe (wer zuletzt vorn stand), keine Uhr
         if (this.state.uiActiveDrawer !== "werkstatt") this._menueZeigen("werkstatt", this._menueScheiben("werkstatt"));
@@ -924,15 +932,15 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         return true;
     }
 
-    // DIE ÜBERSICHT (Gesetz 3): was der Halter nach jedem Zug meldet — { zug, urteil: "GRÜN"|"ROT", sek, text }
+    // DAS BLATT DES HALTERS (Gesetz 3): Zug, Urteil und Sekunden stehen im Hauptbuch (`_werkstattBuch`) — der Halter reicht hier nur
+    // die BYTES seines letzten Blatts (das Buch trägt nur seinen Namen; Blätter reisen nicht übers Netz). Jedes andere Feld der
+    // Meldung fällt: kein Zwilling neben dem Buch
     _werkstattMelde(id, felder) {
         const R = this._werkstattTafel().reiter.get(id);
         if (!R) return false;
-        for (const k of ["zug", "urteil", "sek", "text", "baum", "macher"])
-            if (felder[k] !== undefined) R[k] = felder[k];
         R.stumm = 0; // wer meldet, lebt (`_werkstattPuls`)
         // das LETZTE BLATT des Zugs (der Bogen, den der Halter schon schrieb, als Daten-URL): die Kachel nimmt es klein, EINMAL je Zug
-        if (felder.blatt) [R.blatt, R.blattNeu] = [felder.blatt, true];
+        if (felder.blatt) R.blatt = felder.blatt;
         this._werkstattZeichneLeiste();
         return true;
     }
@@ -941,7 +949,53 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const W = this._werkstatt;
         if (!W) return [];
         const offen = this.state.uiActiveDrawer === "werkstatt";
-        return [...W.reiter.values()].map((R) => ({ id: R.id, name: R.name, welt: R.welt, baum: R.baum, macher: R.macher, zug: R.zug, urteil: R.urteil, sek: R.sek, text: R.text, lebt: !!R.rahmen, stumm: R.stumm | 0, zieht: R.zieht, vorn: offen && W.vorn === R.id})); // prettier-ignore
+        const B = this._werkstattBuch();
+        return [...W.reiter.values()].map((R) => {
+            const r = (B && B.amReiter.get(R.id)?.reiter) || {};
+            return { id: R.id, name: R.name, welt: R.welt, baum: R.baum, macher: R.macher, zug: r.zug ?? null, urteil: r.urteil ?? null, sek: r.s ?? null, lebt: !!R.rahmen, stumm: R.stumm | 0, zieht: R.zieht, vorn: offen && W.vorn === R.id }; // prettier-ignore
+        });
+    }
+
+    // DIE EINE LESE-FUNKTION DES HAUPTBUCHS (Schöpfer 5.12.: „siehst du … welche bücher ausgecheckt? eine art sap/erp system innerhalb
+    // der werkstatt … die mastersitzung (welche worker in dieser arbeiten) und die slavesitzungen“): Kacheln, Leiste, die Ansichten
+    // „Bücher“ und „Sitzungen“ und `_werkstattListe` lesen NUR sie, sie liest NUR `state.werkstatt.buch` (stamm/netz-p2p.js, Vertrag
+    // am Gesetz `_werkBuch`, Griff `_werkBuchLesen`: nach dem Altern, mit der Uhr des Buchs `jetzt` — hier liest keiner eine
+    // Gerätezeit). Das Alter eines Geräts zählt ab `gehoert` (Zeit am Empfänger), das eines Buchs ab `um` (am Sender).
+    // Band (Perforce `p4 opened -a`: je geöffnete Datei EINE Zeile — Datei · Änderung · wer@Arbeitsplatz; SAP-Belegliste: die
+    // Tatsache je Zeile, sortierbar): die Zeilen je Buch und Arbeiter, Konflikte oben, dann nach Buch.
+    // → null ohne Buch, sonst { geraete: [{ name, rolle, tuer, kopf, alt, gehoertS, arbeiter }], arbeiter: [{ name, geraet, baum,
+    //   zweig, akt, aktivS, reiter, buecher: [{ buch, seitS, konflikt }], konflikt, alt }], zeilen, konflikte, raum, amReiter, zeichen }
+    _werkstattBuch() {
+        const roh = this.state.werkstatt && this.state.werkstatt.buch && typeof this._werkBuchLesen === "function" ? this._werkBuchLesen() : null; // prettier-ignore
+        if (!roh) return null;
+        const { jetzt } = roh;
+        const alter = (um) => (Number.isFinite(um) && Number.isFinite(jetzt) ? Math.max(0, Math.round((jetzt - um) / 1000)) : null); // prettier-ignore
+        const streit = new Set((roh.konflikte || []).map((k) => k.buch));
+        const geraete = [];
+        const arbeiter = [];
+        const zeilen = [];
+        const amReiter = new Map(); // die id des Reiters an DIESER Werkstatt (`tuer-<tür>`, werkbank.cjs STUDIO_REITER) → sein Arbeiter
+        for (const [name, S] of Object.entries(roh.geraete || {})) {
+            const G = { name, rolle: S.rolle === "meister" ? "meister" : "slave", tuer: S.tuer, kopf: S.kopf, alt: !!S.alt, gehoertS: alter(S.gehoert), arbeiter: [] }; // prettier-ignore
+            for (const a of S.arbeiter || []) {
+                const buecher = (a.buecher || []).map((b) => ({ buch: b.buch, seitS: alter(b.um), konflikt: streit.has(b.buch) })); // prettier-ignore
+                const A = { name: a.name, geraet: name, baum: a.baum, zweig: a.zweig, akt: a.akt, aktivS: alter(a.aktivUm), reiter: a.reiter, buecher, konflikt: buecher.some((b) => b.konflikt), alt: G.alt }; // prettier-ignore
+                G.arbeiter.push(A);
+                arbeiter.push(A);
+                if (A.reiter && A.reiter.tuer != null) amReiter.set(`tuer-${A.reiter.tuer}`, A);
+                for (const b of buecher) zeilen.push({ ...b, wer: A.name, geraet: name, rolle: G.rolle, reiter: A.reiter, alt: G.alt }); // prettier-ignore
+            }
+            geraete.push(G);
+        }
+        geraete.sort(
+            (x, y) => (x.rolle === "meister" ? 0 : 1) - (y.rolle === "meister" ? 0 : 1) || x.name.localeCompare(y.name)
+        );
+        zeilen.sort(
+            (x, y) => y.konflikt - x.konflikt || x.buch.localeCompare(y.buch) || (x.seitS ?? 1e9) - (y.seitS ?? 1e9)
+        );
+        // das Zeichen des Stands (ohne die Uhr): die Kacheln zeichnen nur eine Änderung des Buchs
+        const zeichen = JSON.stringify([roh.geraete, roh.konflikte]);
+        return { geraete, arbeiter, zeilen, konflikte: roh.konflikte || [], raum: roh.raum, amReiter, zeichen };
     }
 
     // DER STAND DER WERKSTATT (nach jedem Wechsel): welcher Rahmen zeichnet, ob die Welt ruht, die Leiste
@@ -993,14 +1047,16 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const W = this._werkstatt;
         if (!W || !W.leiste) return;
         this._werkstattEigen(W);
-        // der Puls der Halter (Gesetz 5): ruft die Methode beim Namen (ein Tausch des Buchs gilt beim nächsten Puls); fällt sie mit
-        // einem Rücktausch, endet er — das Buch, das sie wieder trägt, stellt ihn neu
-        if (!W.puls && [...W.reiter.values()].some((R) => R.baum))
+        // der Puls (Gesetz 5): ruft die Methode beim Namen (ein Tausch des Buchs gilt beim nächsten Puls); fällt sie mit einem
+        // Rücktausch, endet er — das Buch, das sie wieder trägt, stellt ihn neu
+        if (!W.puls)
             W.puls = setInterval(() => {
                 if (typeof this._werkstattPuls === "function") return this._werkstattPuls();
                 clearInterval(W.puls);
                 W.puls = null;
-            }, 15000);
+            }, 5000);
+        const B = this._werkstattBuch();
+        W.buchZeichen = B ? B.zeichen : null;
         const offen = this.state.uiActiveDrawer === "werkstatt";
         const knopf = (vorn, inhalt, klick) => {
             const b = document.createElement("button");
@@ -1019,13 +1075,19 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 this._werkstattVorne("werkbank")
             ),
         ];
+        // die Ansichten des Hauptbuchs (`_werkstattHauptbuch`): „Bücher“ mit der Zahl der Konflikte, „Sitzungen“ mit der Zahl der Geräte
+        if (B) {
+            const k = B.konflikte.length;
+            teile.push(knopf(offen && W.vorn === "buecher", [span("", this._t("ui.werkstatt-buecher")), span(k ? "rot" : "baum", k ? `${k} ⚠` : String(B.zeilen.length))], () => this._werkstattVorne("buecher"))); // prettier-ignore
+            teile.push(knopf(offen && W.vorn === "sitzungen", [span("", this._t("ui.werkstatt-sitzungen")), span("baum", String(B.geraete.length))], () => this._werkstattVorne("sitzungen"))); // prettier-ignore
+        }
         for (const R of W.reiter.values()) {
             const zu = span("zu", "×");
             zu.title = this._t("ui.schliessen");
             zu.addEventListener("click", (e) => (e.stopPropagation(), this._werkstattSchliesse(R.id)));
-            const urteil = R.urteil ? span(R.urteil === "ROT" ? "rot" : "gruen", `${R.urteil}${R.sek != null ? ` ${String(R.sek).replace(".", ",")} s` : ""}`) : null; // prettier-ignore
-            const b = knopf(offen && W.vorn === R.id, [span("", R.name), span("baum", R.baum ? `${R.macher ? R.macher + " · " : ""}${R.baum}` : this._t("ui.werkstatt-welt")), ...(R.zug != null ? [span("", `Zug ${R.zug}`)] : []), ...(urteil ? [urteil] : []), ...(R.rahmen ? [] : [span("ruht", this._t("ui.werkstatt-ruht"))]), zu], () => this._werkstattVorne(R.id)); // prettier-ignore
-            if (R.text) b.title = R.text;
+            // Zug und Urteil stehen im Hauptbuch beim Arbeiter dieses Reiters (seine Tür), nie am Reiter
+            const r = (B && B.amReiter.get(R.id)?.reiter) || null;
+            const b = knopf(offen && W.vorn === R.id, [span("", R.name), span("baum", R.baum ? `${R.macher ? R.macher + " · " : ""}${R.baum}` : this._t("ui.werkstatt-welt")), ...(r && r.zug != null ? [span("", `Zug ${r.zug}`)] : []), ...(r ? this._werkstattUrteil(r) : []), ...(R.rahmen ? [] : [span("ruht", this._t("ui.werkstatt-ruht"))]), zu], () => this._werkstattVorne(R.id)); // prettier-ignore
             if (R.stumm > 0) b.classList.add("stumm");
             teile.push(b);
         }
@@ -1044,16 +1106,97 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         });
         teile.push(plus);
         W.leiste.replaceChildren(...teile);
-        this._werkstattKacheln(W);
+        this._werkstattHauptbuch(W, B);
+        this._werkstattKacheln(W, B);
+    }
+
+    // das Urteil eines Zugs (Hauptbuch `reiter`): „GRÜN 16,7 s“ grün oder rot, ohne Urteil nichts
+    _werkstattUrteil(r) {
+        if (!r || !r.urteil) return [];
+        const s = Object.assign(document.createElement("span"), { className: r.urteil === "ROT" ? "rot" : "gruen" });
+        s.textContent = `${r.urteil}${r.s != null ? ` ${String(r.s).replace(".", ",")} s` : ""}`;
+        return [s];
+    }
+
+    // die Dauer in Worten der Uhr (Sekunden → „12 s“, „4 min“, „2 h“); ohne Zahl „–“
+    _werkstattAlter(s) {
+        if (s == null) return "–";
+        return s < 90 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`;
+    }
+
+    // DIE ANSICHTEN DES HAUPTBUCHS IN DER WERKSTATT (Reiter „Bücher“ und „Sitzungen“ der Leiste; Quelle `_werkstattBuch`):
+    // „Bücher“ — das Auscheck-Buch: je Zeile Buch · wer · Gerät · seit · letzter Zug/Urteil, die Konflikte oben und rot (Perforce
+    // `p4 opened -a`); „Sitzungen“ — je Gerät seine Sitzung (Meister oder Slave, Tür, Kopf, zuletzt gehört) mit ihren Arbeitern
+    // (Baum · Zweig · Akt · Reiter · Bücher). Eine Fläche in der Bühne wie ein Rahmen (vorn heißt sichtbar); gezeichnet nur, wenn
+    // sie vorn steht — die Welt ruht dabei nicht (es zeichnet kein Studio)
+    _werkstattHauptbuch(W, B) {
+        const ansicht = this.state.uiActiveDrawer === "werkstatt" && (W.vorn === "buecher" || W.vorn === "sitzungen") ? W.vorn : null; // prettier-ignore
+        if (!W.buch) {
+            if (!ansicht) return;
+            W.buch = Object.assign(document.createElement("section"), { className: "werkstatt-buch" });
+            W.buehne.appendChild(W.buch);
+        }
+        W.buch.classList.toggle("vorn", !!ansicht);
+        if (!ansicht) return;
+        const el = (tag, klasse, text) => {
+            const e = document.createElement(tag);
+            if (klasse) e.className = klasse;
+            if (text != null) e.textContent = text;
+            return e;
+        };
+        const zeile = (zellen, klasse) => {
+            const tr = el("tr", klasse);
+            for (const z of zellen) tr.append(typeof z === "string" ? el("td", "", z) : z);
+            return tr;
+        };
+        const td = (...kinder) => {
+            const t = el("td");
+            t.append(...kinder);
+            return t;
+        };
+        const tabelle = (koepfe, zeilen) => {
+            const t = el("table");
+            const kopf = el("tr");
+            for (const k of koepfe) kopf.append(el("th", "", k));
+            t.append(el("thead"), el("tbody"));
+            t.tHead.append(kopf);
+            t.tBodies[0].append(...zeilen);
+            return t;
+        };
+        const zug = (r) => td(...(r ? [el("span", "", `${r.studio || ""}${r.zug != null ? ` · Zug ${r.zug} ` : " "}`), ...this._werkstattUrteil(r)] : [el("span", "leise", "–")])); // prettier-ignore
+        const teile = [];
+        if (!B || !B.geraete.length) {
+            teile.push(el("p", "leise", this._t("ui.werkstatt-buch-leer")));
+        } else if (ansicht === "buecher") {
+            const geraeteN = B.geraete.length;
+            teile.push(el("h3", "", `${this._t("ui.werkstatt-buecher")} · ${B.zeilen.length} · ${this._t("ui.werkstatt-konflikte")} ${B.konflikte.length} · ${this._t("ui.werkstatt-geraete")} ${geraeteN}`)); // prettier-ignore
+            const zeilen = B.zeilen.map(
+                (z) =>
+                zeile([td(el("span", z.konflikt ? "rot" : "", z.buch)), z.wer, td(el("span", "", z.geraet), el("span", "leise", ` ${z.rolle === "meister" ? "M" : "S"}`)), this._werkstattAlter(z.seitS), zug(z.reiter)], (z.konflikt ? "konflikt" : "") + (z.alt ? " alt" : "")) // prettier-ignore
+            );
+            teile.push(tabelle([this._t("ui.werkstatt-buch"), this._t("ui.werkstatt-wer"), this._t("ui.werkstatt-geraet"), this._t("ui.werkstatt-seit"), this._t("ui.werkstatt-zug")], zeilen)); // prettier-ignore
+        } else {
+            for (const G of B.geraete) {
+                teile.push(el("h3", G.alt ? "alt" : "", `${G.name} · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister" : "ui.werkstatt-slave")}${G.tuer != null ? ` · Tür ${G.tuer}` : ""}${G.kopf ? ` · ${G.kopf}` : ""} · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}${G.alt ? ` · ${this._t("ui.werkstatt-alt")}` : ""}`)); // prettier-ignore
+                const zeilen = G.arbeiter.map(
+                    (A) =>
+                    zeile([td(el("b", A.konflikt ? "rot" : "", A.name)), td(el("span", "", A.baum || "–"), el("span", "leise", A.zweig ? ` ${A.zweig}` : "")), A.akt && A.akt.was ? A.akt.was : this._werkstattAlter(A.aktivS), zug(A.reiter), td(...A.buecher.map((b, i) => el("span", b.konflikt ? "rot" : "", (i ? " · " : "") + b.buch)))], A.konflikt ? "konflikt" : "") // prettier-ignore
+                );
+                teile.push(tabelle([this._t("ui.werkstatt-wer"), this._t("ui.werkstatt-baum"), this._t("ui.werkstatt-akt"), this._t("ui.werkstatt-zug"), this._t("ui.werkstatt-buecher")], zeilen)); // prettier-ignore
+            }
+        }
+        W.buch.replaceChildren(...teile);
     }
 
     // DIE ARBEIT IST SICHTBAR, WÄHREND DIE WELT VORN IST (Schöpfer 5.12. 16:44: „sehe noch nicht das die geräte nun aktiv in dem fenster
-    // arbeiten“): am rechten Rand der Welt je Reiter eine Kachel — das letzte Blatt seines Zugs klein, Name · Zug · Urteil mit Sekunden ·
-    // Macher · Baum; ein neues Blatt pulst kurz. Kein Studio zeichnet dafür (Gesetz 1 bleibt: vorn zeichnet genau EINER) — das Blatt ist
-    // der Bogen, den der Halter nach dem Zug schon schrieb; die Kosten stehen an der Änderung (EIN Verkleinern je Zug, abseits des Takts
-    // in `createImageBitmap`). Klick → die Werkstatt vorn auf diesem Reiter. Kein Reiter → keine Kachel, kein leeres Möbel; ist die
-    // Werkstatt offen, ist die Leiste oben die Übersicht und die Kacheln ruhen (CSS).
-    _werkstattKacheln(W) {
+    // arbeiten“): am rechten Rand der Welt je ARBEITER des Hauptbuchs eine Kachel (`_werkstattBuch`; eine Kachel gibt es nur für einen
+    // Arbeiter, den das Buch nennt — ein Gerät, das schweigt, altert dort und fällt, nie ein Geist): Name · Gerät · Zug · Urteil mit
+    // Sekunden · seine ausgecheckten Bücher, ein Buch im Konflikt rot. Steht sein Reiter in DIESER Werkstatt, trägt die Kachel das letzte
+    // Blatt des Zugs klein (die Bytes reicht der Halter, `_werkstattMelde`; über das Netz reist nur der Name) — ein neues Blatt pulst.
+    // Kein Studio zeichnet dafür (Gesetz 1); die Kosten stehen an der Änderung (EIN Verkleinern je Blatt, abseits des Takts in
+    // `createImageBitmap`). Klick → die Werkstatt vorn auf seinem Reiter, sonst auf „Bücher“. Ist die Werkstatt offen, ist die Leiste
+    // oben die Übersicht und die Kacheln ruhen (CSS).
+    _werkstattKacheln(W, B) {
         if (typeof document === "undefined") return;
         const stil = this._werkstattStil();
         if (W.stil !== stil) W.blatt.replaceSync((W.stil = stil));
@@ -1062,42 +1205,54 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             W.kacheln.id = "werkstatt-kacheln";
             document.body.appendChild(W.kacheln);
         }
+        const je = W.kachelJe || (W.kachelJe = new Map());
         const span = (klasse, text) =>
             Object.assign(document.createElement("span"), { className: klasse, textContent: text });
         const alle = [];
-        for (const R of W.reiter.values()) {
-            let K = R.kachel;
+        const da = new Set();
+        for (const A of B ? B.arbeiter : []) {
+            const schluessel = `${A.geraet}/${A.name}`;
+            da.add(schluessel);
+            let K = je.get(schluessel);
             if (!K) {
-                K = R.kachel = { el: document.createElement("button"), bild: document.createElement("canvas"), zeile: document.createElement("div") }; // prettier-ignore
+                K = { el: document.createElement("button"), bild: document.createElement("canvas"), zeile: document.createElement("div"), blatt: null }; // prettier-ignore
                 [K.bild.width, K.bild.height] = [336, 152];
                 K.el.type = "button";
                 K.el.className = "werkstatt-kachel";
-                K.el.addEventListener("click", () => this._werkstattVorne(R.id));
-                K.el.append(K.bild, K.zeile);
+                je.set(schluessel, K);
             }
-            const urteil = R.urteil ? span(R.urteil === "ROT" ? "rot" : "gruen", `${R.urteil}${R.sek != null ? ` ${String(R.sek).replace(".", ",")} s` : ""}`) : span("baum", "–"); // prettier-ignore
+            const r = A.reiter;
+            const id = r && r.tuer != null ? `tuer-${r.tuer}` : null;
+            const R = id ? W.reiter.get(id) : null; // sein Reiter in DIESER Werkstatt (nur dann reisen die Bytes des Blatts)
+            K.el.onclick = () => this._werkstattVorne(R ? R.id : "buecher");
             const kopf = Object.assign(document.createElement("div"), { className: "kopf" });
-            // der Name und die Zug-Zeile wie in der Leiste oben (`_werkstattZeichneLeiste`): ein Teil je Feld
-            const name = span("", R.name);
-            kopf.append(name, urteil);
-            const zug = R.zug != null ? span("baum", ` · Zug ${R.zug}`) : null;
-            if (zug) name.append(zug);
-            K.zeile.replaceChildren(kopf, span("baum", R.baum ? `${R.macher ? R.macher + " · " : ""}${R.baum}` : this._t("ui.werkstatt-welt"))); // prettier-ignore
-            // ein Halter, der nicht mehr antwortet (`_werkstattPuls`): die Kachel altert sichtbar, beim zweiten Schweigen fällt sie
-            K.el.classList.toggle("stumm", R.stumm > 0);
-            if (R.stumm > 0) K.zeile.append(span("rot", this._t("ui.werkstatt-stumm")));
-            K.el.title = R.text || R.name;
-            if (R.blattNeu) {
-                R.blattNeu = false;
-                const url = R.blatt;
+            kopf.append(span(A.konflikt ? "rot" : "", A.name), ...(this._werkstattUrteil(r).length ? this._werkstattUrteil(r) : [span("baum", A.geraet)])); // prettier-ignore
+            const teile = [kopf];
+            if (r) teile.push(span("baum", `${r.studio || ""}${r.zug != null ? ` · Zug ${r.zug}` : ""} · ${A.geraet}`));
+            if (A.buecher.length) {
+                const b = document.createElement("div");
+                b.className = "buecher";
+                A.buecher.slice(0, 4).forEach((x, i) => b.append(span(x.konflikt ? "rot" : "", (i ? " · " : "") + x.buch.replace(/^.*\//, "")))); // prettier-ignore
+                if (A.buecher.length > 4) b.append(span("baum", ` +${A.buecher.length - 4}`));
+                teile.push(b);
+            }
+            K.zeile.replaceChildren(...teile);
+            K.el.classList.toggle("konflikt", A.konflikt);
+            // ein Gerät, das schweigt (`alt` im Buch), oder ein Halter, der nicht mehr antwortet (`_werkstattPuls`): die Kachel altert
+            K.el.classList.toggle("stumm", A.alt || !!(R && R.stumm > 0));
+            K.el.title = `${A.name} · ${A.geraet} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`; // prettier-ignore
+            const blatt = R && R.blatt;
+            K.el.replaceChildren(...(blatt ? [K.bild, K.zeile] : [K.zeile]));
+            if (blatt && K.blatt !== blatt) {
+                K.blatt = blatt;
                 // aus den Bytes, nie über fetch: die Seite lässt keine Daten-URL in ihren Abruf (gemessen: „Failed to fetch“)
-                const t = atob(url.slice(url.indexOf(",") + 1));
+                const t = atob(blatt.slice(blatt.indexOf(",") + 1));
                 const u = new Uint8Array(t.length);
                 for (let k = 0; k < t.length; k++) u[k] = t.charCodeAt(k);
                 window
-                    .createImageBitmap(new Blob([u], { type: url.slice(5, url.indexOf(";")) }))
+                    .createImageBitmap(new Blob([u], { type: blatt.slice(5, blatt.indexOf(";")) }))
                     .then((i) => {
-                        if (R.blatt !== url) return i.close();
+                        if (K.blatt !== blatt) return i.close();
                         // das Blatt füllt die Kachel in seiner Breite (oben die Bilder des Zugs; die Zeilen darunter schneidet sie ab)
                         const c = K.bild.getContext("2d");
                         c.fillStyle = "#111";
@@ -1109,11 +1264,12 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                         K.el.classList.add("puls");
                     })
                     .catch((e) =>
-                        this.log(`Werkstatt: das Blatt von ${R.name} las die Kachel nicht — ${e.message}`, "WARN")
+                        this.log(`Werkstatt: das Blatt von ${A.name} las die Kachel nicht — ${e.message}`, "WARN")
                     );
             }
             alle.push(K.el);
         }
+        for (const k of [...je.keys()]) if (!da.has(k)) je.delete(k);
         W.kacheln.replaceChildren(...alle);
         W.kacheln.hidden = !alle.length;
     }
