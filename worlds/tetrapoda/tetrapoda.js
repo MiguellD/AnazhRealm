@@ -2,18 +2,21 @@
 // Kerns (`gattungDerWelt`, cv 0,05 um das Buch) an der Saat, die die Welt am Tor reicht (enter `welt`, stamm `_portalSendEnter`);
 // ohne Tor das Buch. Die Schwere der Welt (g/g_Erde) reist als Dial `schwere` nur, wo sie von der Erde abweicht — wie der Guss
 // der Welt (stamm `_ofenKreaturDials`). Leser: die Vorlage-Knöpfe, das Zurücksetzen, der Guss, das Werk der Brücke.
-var welt={saat:null,schwere:1};
+// Das JAHR der Welt (`jahr`, die Phase ihrer Jahres-Uhr, stamm `state.seasonPhase`) reist mit: das Geweih steht im Jahr der Welt
+// (tetrapoda `geweihImJahr`); ohne Tor kein Jahr — das Buch (das blanke Geweih der Brunft).
+var welt={saat:null,schwere:1,jahr:null};
 function gattungHier(id){return __tetrapodaCore.gattungDerWelt(id,welt.saat);}
-function dialsJetzt(){var d={size:T.size,neck:T.neck,leg:T.leg,diet:T.diet,build:T.build};if(welt.schwere!==1)d.schwere=welt.schwere;return d;}
+// die Dials des Gusses: die Regler über den übrigen Dials der Population (Geweih, Alter — kein Regler, das Buch der Gattung)
+function dialsJetzt(){var d=Object.assign({},gattungHier(gattungAktiv),{size:T.size,neck:T.neck,leg:T.leg,diet:T.diet,build:T.build});if(welt.schwere!==1)d.schwere=welt.schwere;return d;}
 // DIE WELT KOMMT AN (das enter des Tors; der Studio-Griff spricht denselben Weg): jeder Regler, der auf der Population der alten Welt
 // steht, folgt der der neuen; ein bewegter Regler ist das Wort des Spielers und bleibt — dieselbe Lesart wie das Werk der Brücke.
 // Fail-closed: eine Saat, die kein Wort und keine Zahl ist, oder eine Schwere ≤ 0 wirft beim Namen.
 function weltSetzen(w){
-  w=w||{};var saat=w.saat===undefined||w.saat===null?null:w.saat,schwere=w.schwere===undefined?1:w.schwere;
+  w=w||{};var saat=w.saat===undefined||w.saat===null?null:w.saat,schwere=w.schwere===undefined?1:w.schwere,jahr=typeof w.jahr==="number"&&isFinite(w.jahr)?w.jahr:null;
   if(saat!==null&&typeof saat!=='string'&&!(typeof saat==='number'&&isFinite(saat)))throw new Error('Tetrapoda: die Saat der Welt ist kein Wort und keine Zahl ('+typeof saat+')');
   if(typeof schwere!=='number'||!isFinite(schwere)||schwere<=0)throw new Error('Tetrapoda: die Schwere der Welt ist keine Zahl über 0 ('+schwere+')');
   var alt=gattungHier(gattungAktiv),folgt={},k;
-  welt={saat:saat,schwere:schwere};
+  welt={saat:saat,schwere:schwere,jahr:jahr};
   var neu=gattungHier(gattungAktiv);for(k in neu)if(T[k]===alt[k])folgt[k]=neu[k];
   regler.setzen(folgt,true);
   weltZeile();buildAnimal();
@@ -43,7 +46,7 @@ var MJ=__tetrapodaCore.MASSSTAB.meterJeEinheit;
 // folgt ihm. Gefallen: die PD-Federn je Gelenk, die Rumpf-Feder aus der Zahl stehender Füße (`updateBodyPhysics`), das
 // Senken auf die tiefste Pfote, die eigenen Aktionen aus Math.random (`getBeh`) — ein ANDERES Tier als die Welt.
 var leib=null,tierBaum=null,laborUhr=0,aktionTakt=0,matrixTafel=null;
-var wirt={M3:THREE,nowS:function(){return laborUhr;},boden:function(){return 0;},kipp:function(){return {laengs:0,quer:0};},
+var wirt={M3:THREE,nowS:function(){return laborUhr;},jahr:function(){return welt.jahr;},boden:function(){return 0;},kipp:function(){return {laengs:0,quer:0};},
   zeile:function(){return null;},bruch:function(n){throw new Error('Labor: Kern-Pflicht '+n+' (fail-closed)');},tmp:{}};
 // was die Fenster vom Gang lesen (die Linse gate:tier-gang, die Matrix-Tafel): die Phasen der vier Beine (die Phasen DES
 // Leibs, tb._gang.ph), der Fußweg und der Tastgrad des Takts

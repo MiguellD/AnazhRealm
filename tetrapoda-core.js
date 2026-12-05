@@ -64,7 +64,7 @@
     // Wildbretaufkommen 2015/16 (Handbuch 2017), kg je Stueck: Rotwild 65, Rehwild 12,5, Schwarzwild 41 → 2,8 × (12,5/65)^⅓ = 1,62,
     // 2,8 × (41/65)^⅓ = 2,40 (der Widerrist ~0,64 bzw. ~0,83 m im MASSSTAB)
     // prettier-ignore
-    var GATTUNGEN = {wolf:{size:2.4,neck:0.263,leg:0.22,diet:1.0,build:0.42},fox:{size:1.5,neck:0.290,leg:0.22,diet:1.0,build:0.22},bear:{size:3.2,neck:0.180,leg:0.20,diet:0.5,build:0.70},deer:{size:2.8,neck:0.330,leg:0.28,diet:0.0,build:0.28},reh:{size:1.62,neck:0.330,leg:0.28,diet:0.0,build:0.28},wildschwein:{size:2.40,neck:0.180,leg:0.20,diet:0.5,build:0.70}};
+    var GATTUNGEN = {wolf:{size:2.4,neck:0.263,leg:0.22,diet:1.0,build:0.42},fox:{size:1.5,neck:0.290,leg:0.22,diet:1.0,build:0.22},bear:{size:3.2,neck:0.180,leg:0.20,diet:0.5,build:0.70},deer:{size:2.8,neck:0.330,leg:0.28,diet:0.0,build:0.28,geweih:0.72,alter:7},reh:{size:1.62,neck:0.330,leg:0.28,diet:0.0,build:0.28},wildschwein:{size:2.40,neck:0.180,leg:0.20,diet:0.5,build:0.70}};
     // DIE GATTUNG DER WELT (Karte 2 leben.evolution.fremde-physik#1, Koordinator 5.12.: „die Saat wirkt im Guss — das Band der
     // Art, nicht ein Zufallsrauschen ohne Herkunft“): die Population einer Welt ist eine Probe aus dem Band ihrer Art — die vier
     // Gestalt-Dials (size, neck, leg, build: Länge, Hals, Lauf, Bau; nie diet, die Nahrung ist keine Gestalt) weichen je Welt
@@ -73,6 +73,42 @@
     // ± grenze σ. Der Wurf ist eine Funktion der Saat der Welt und der Gattung (`vogelWurf` über den Hash der Saat): jeder Peer
     // und jeder Reload sieht dieselbe Population; die Masse folgt dem Guss (`_gattungKg` misst seine Gestalt). `mittel` (frei): das lebende
     // Rezept der Art (die Foundry, `recipes[id].s`) über dem Buch — um DIESES Mittel streut die Welt. Ohne Saat das Mittel.
+    // DAS GEWEIH (leben.tiere.arten S1, Fund Radeon 5.12.: „es gibt KEIN Geweih“): der Hirsch ♂ trägt Stangen, die jedes Jahr
+    // fallen und neu wachsen; die Kuh (Dial `weiblich` 1) trägt keine. Zwei Dials des Buchs: `geweih` = die reife Stange ÷ den
+    // Widerrist (Rothirsch: typisch 71 cm, groß bis 115 cm — Wikipedia „Red deer“; 70–90 cm, 1–3 kg je Stange — wildlifeonline
+    // „Red Deer Antlers“; das Buch 0,72 W ≈ 0,77 m bei W 1,07 m — die Stange am freien Bild Cervus_elaphus_11 ≈ 0,5 W über dem Kopf) und `alter` in Jahren. DIE ENDEN JE STANGE folgen dem Alter (ebd.:
+    // das erste Geweih im zweiten Jahr ein ungegabelter Spieß; der reife Hirsch 12–15 Enden; jenseits ~10 Jahren setzt er
+    // zurück) — die Zeile `enden` je vollendetem Jahr, die Länge ÷ die reife Stange in `laenge`. DAS JAHR DES GEWEIHS liest die
+    // Phase der EINEN Jahres-Uhr der Welt (stamm `state.seasonPhase`, 0 = Beginn des Frühlings, 1. März; `_seasonName`), nie eine
+    // eigene: Abwurf März/April (Rum: „cast … in March and April“, Edinburgh Rum Red Deer Project, The Deer Year; Spitze Mitte März
+    // bis Mitte April, wildlifeonline), der Kolben wächst im Bast bis in den Juli, gefegt im August (Rum August/September), blank
+    // durch die Brunft (Mitte September bis Mitte November) bis zum Abwurf. Phasen: `abwurf` 0,08 (≈ 1. April), `schiebt` 0,11 (der
+    // Rosenstock ruht ≈ 10 Tage), `voll` 0,40 (≈ Ende Juli), `gefegt` 0,46 (≈ Mitte August).
+    // prettier-ignore
+    var GEWEIH = Object.freeze({
+        enden:  Object.freeze([0, 0, 1, 3, 4, 5, 6, 6, 6, 6, 6, 6, 5]),
+        laenge: Object.freeze([0, 0, 0.3, 0.55, 0.7, 0.82, 0.92, 1, 1, 1, 1, 1, 0.95]),
+        jahr: Object.freeze({ abwurf: 0.08, schiebt: 0.11, voll: 0.4, gefegt: 0.46 }),
+        // die Farbe (sRGB): die blanke Stange dunkelbraun (vom Fegen an Rinde und Harz), die Enden poliert elfenbein, der Bast
+        // graubraun samtig — die Enden hellen über der halben Höhe der Stange auf (`fellFarbe`, Gelenk geweih · bast)
+        farbe: Object.freeze({ stange: Object.freeze([92, 70, 50]), enden: Object.freeze([226, 214, 186]), bast: Object.freeze([126, 104, 86]) }),
+    });
+    // Die Stange nach Alter (Jahre): Enden je Stange und Länge ÷ reife Stange; jenseits der Zeile ihr letzter Wert.
+    function geweihNachAlter(alter) {
+        var a = Math.max(0, Math.min(GEWEIH.enden.length - 1, Math.floor(typeof alter === "number" && isFinite(alter) ? alter : 0)));
+        return { enden: GEWEIH.enden[a], laenge: GEWEIH.laenge[a] };
+    }
+    // Das Geweih im Jahr: `laenge` 0 … 1 (der wachsende Kolben, smoothstep über die Wachs-Zeit) und `bast` (der Kolben trägt seine
+    // Haut). Ohne Phase (kein Jahr der Welt) das Buch: das blanke, volle Geweih der Brunft.
+    function geweihImJahr(phase) {
+        if (typeof phase !== "number" || !isFinite(phase)) return { laenge: 1, bast: false };
+        var J = GEWEIH.jahr,
+            p = ((phase % 1) + 1) % 1;
+        if (p >= J.gefegt || p < J.abwurf) return { laenge: 1, bast: false };
+        if (p < J.schiebt) return { laenge: 0, bast: false };
+        var t = Math.min(1, (p - J.schiebt) / (J.voll - J.schiebt));
+        return { laenge: t * t * (3 - 2 * t), bast: true };
+    }
     var GATTUNG_STREUUNG = Object.freeze({ cv: 0.05, grenze: 2.5, achsen: Object.freeze(["size", "neck", "leg", "build"]) });
     function gattungDerWelt(recId, saat, mittel) {
         if (!GATTUNGEN[recId]) return null;
@@ -963,6 +999,10 @@
             uDens = Math.round(15000 + build * 14000),
             maneCount = Math.round(2000 * diet),
             maneLen = 0.16;
+        // das Geweih des Leibs (GEWEIH): die reife Stange ÷ W, das Alter, das Geschlecht — ohne sie kein Geweih (Wolf, Fuchs, Bär, Reh)
+        var geweih = fin(d.geweih, 0),
+            alter = fin(d.alter, 0),
+            weiblich = fin(d.weiblich, 0);
         return {
             size: size,
             neckLen: neckLen,
@@ -991,6 +1031,9 @@
             maneCount: maneCount,
             maneLen: maneLen,
             throat: 0.15 + diet * 0.1,
+            geweih: geweih,
+            alter: alter,
+            weiblich: weiblich,
         };
     }
 
@@ -4304,6 +4347,14 @@
         var tmp = W.tmp || (W.tmp = {});
         var T = tb.teile;
         var nowS = W.nowS();
+        // DAS GEWEIH IM JAHR (GEWEIH): die Stangen wachsen im Bast und fallen im Spätwinter — die Phase der EINEN Jahres-Uhr der Welt
+        // (`W.jahr`, stamm `state.seasonPhase`); ohne sie das Geweih des Gusses. Ein abgeworfenes Gelenk steht bei 1e-4, nie 0
+        // (die Normalen-Matrix des starren Teils bleibt invertierbar).
+        if (T.geweih) {
+            var gJ = geweihImJahr(W.jahr ? W.jahr() : null);
+            T.geweih.scale.setScalar(Math.max(1e-4, gJ.laenge));
+            if (T.bast) T.bast.scale.setScalar(gJ.bast ? 1 : 1e-4);
+        }
         // Verhaltens-AKTION als transienter Profil-Overlay (VERHALTEN.aktionen, der Wirt stempelt ud._verhaltenAktion):
         // profil-Felder überlagern P, die Sonder-Kanäle dreh/kopfSweep/rollAmp/rollRate wirken an Rumpf/Kopf.
         // Abgelaufene Aktion fällt HIER (EIN Verfalls-Ort für beide Leser).
@@ -5233,15 +5284,16 @@
                 unten: [-0.08, -0.12, -0.1, -0.06, -0.07, -0.11, -0.16, -0.19, -0.185, -0.14, -0.04],
                 breit: [0.08, 0.12, 0.135, 0.12, 0.11, 0.125, 0.14, 0.145, 0.135, 0.11, 0.075] },
             bein: { dicke: 1.0, distal: 1.1, pfote: "zehe", pfoteGross: 1.55, kralle: 1.0 },
-            hals: { dicke: 1.2, lang: 1.0 },
+            hals: { dicke: 1.2, lang: 1.0, tief: 1.0, zulauf: 0.7 },
             kopf: { gross: 1.0, nase: 1.0, ohrForm: "spitz", ohrH: 0.1, ohrB: 0.03, schnauzeL: 1.0, schnauzeB: 1.0, schnauzeH: 1.0,
-                schaedelB: 1.0, schaedelH: 1.0, auge: [214, 160, 40] },
+                schaedelB: 1.0, schaedelH: 1.0, auge: [214, 160, 40], ganasche: 0, kehle: 1 },
             schwanz: { segs: 8, segL: 0.042, wurzel: 0.034, mitte: 0.045, spitze: 0.024, hang: 0.55, fell: 1.6 },
             fell: { lang: 1.5 },
             // Grauwolf: Agouti-Sattel dunkel, Flanken grau-lohfarben, Kehle/Bauch/Wangen cremeweiß, Läufe lohfarben,
             // die Rutenspitze schwarz.
             muster: { basis: [146, 132, 112], ruecken: [86, 80, 72], bauch: [214, 204, 184], beine: [172, 146, 108],
-                maske: [212, 202, 184], spitze: [38, 34, 30], ohr: [104, 92, 78], spiegel: [146, 132, 112] },
+                maske: [212, 202, 184], spitze: [38, 34, 30], ohr: [104, 92, 78], spiegel: [146, 132, 112], kehle: [214, 204, 184],
+                maehne: [86, 80, 72, 0] },
         }),
         fox: Object.freeze({
             rumpf: { lang: 1.18, vor: 0.12, hinter: 0.15,
@@ -5249,15 +5301,16 @@
                 unten: [-0.07, -0.11, -0.09, -0.055, -0.065, -0.1, -0.15, -0.175, -0.17, -0.13, -0.04],
                 breit: [0.068, 0.1, 0.115, 0.1, 0.093, 0.105, 0.118, 0.123, 0.115, 0.093, 0.064] },
             bein: { dicke: 0.85, distal: 1.4, pfote: "zehe", pfoteGross: 1.4, kralle: 0.9 },
-            hals: { dicke: 1.1, lang: 1.0 },
+            hals: { dicke: 1.1, lang: 1.0, tief: 1.0, zulauf: 0.7 },
             kopf: { gross: 1.0, nase: 1.0, ohrForm: "spitz", ohrH: 0.15, ohrB: 0.042, schnauzeL: 1.12, schnauzeB: 0.82, schnauzeH: 0.9,
-                schaedelB: 0.92, schaedelH: 0.95, auge: [206, 128, 30] },
+                schaedelB: 0.92, schaedelH: 0.95, auge: [206, 128, 30], ganasche: 0, kehle: 1 },
             schwanz: { segs: 10, segL: 0.058, wurzel: 0.04, mitte: 0.075, spitze: 0.045, hang: 0.3, fell: 2.4 },
             fell: { lang: 1.6 },
             // Rotfuchs: rostrot, Kehle/Brust/Bauch/Wangen weiß, schwarze „Strümpfe", schwarze Ohr-Rücken, weiße
             // Rutenspitze.
             muster: { basis: [186, 88, 34], ruecken: [168, 76, 30], bauch: [236, 228, 212], beine: [46, 34, 28],
-                maske: [236, 230, 216], spitze: [238, 234, 224], ohr: [38, 30, 26], spiegel: [186, 88, 34] },
+                maske: [236, 230, 216], spitze: [238, 234, 224], ohr: [38, 30, 26], spiegel: [186, 88, 34], kehle: [236, 228, 212],
+                maehne: [168, 76, 30, 0] },
         }),
         bear: Object.freeze({
             rumpf: { lang: 1.05, vor: 0.16, hinter: 0.2,
@@ -5265,14 +5318,15 @@
                 unten: [-0.07, -0.12, -0.16, -0.18, -0.2, -0.22, -0.235, -0.245, -0.235, -0.18, -0.06],
                 breit: [0.12, 0.18, 0.2, 0.2, 0.2, 0.21, 0.22, 0.22, 0.21, 0.17, 0.11] },
             bein: { dicke: 1.7, distal: 1.0, pfote: "sohle", pfoteGross: 1.9, kralle: 3.2 },
-            hals: { dicke: 1.3, lang: 0.9 },
+            hals: { dicke: 1.3, lang: 0.9, tief: 1.0, zulauf: 0.7 },
             kopf: { gross: 1.45, nase: 0.72, ohrForm: "rund", ohrH: 0.045, ohrB: 0.03, schnauzeL: 0.78, schnauzeB: 1.35, schnauzeH: 1.3,
-                schaedelB: 1.25, schaedelH: 1.0, auge: [62, 38, 20] },
+                schaedelB: 1.25, schaedelH: 1.0, auge: [62, 38, 20], ganasche: 0, kehle: 1 },
             schwanz: { segs: 2, segL: 0.03, wurzel: 0.035, mitte: 0.035, spitze: 0.025, hang: 0.25, fell: 1.2 },
             fell: { lang: 2.0 },
             // Braunbär: dunkelbraun, die Läufe dunkler, der Fang heller, kein heller Bauch.
             muster: { basis: [96, 64, 40], ruecken: [86, 58, 38], bauch: [74, 50, 34], beine: [56, 38, 26],
-                maske: [132, 98, 64], spitze: [96, 64, 40], ohr: [82, 56, 36], spiegel: [96, 64, 40] },
+                maske: [132, 98, 64], spitze: [96, 64, 40], ohr: [82, 56, 36], spiegel: [96, 64, 40], kehle: [74, 50, 34],
+                maehne: [86, 58, 38, 0] },
         }),
         deer: Object.freeze({
             rumpf: { lang: 0.97, vor: 0.11, hinter: 0.15,
@@ -5280,14 +5334,19 @@
                 unten: [-0.08, -0.13, -0.16, -0.19, -0.21, -0.22, -0.23, -0.24, -0.22, -0.16, -0.05],
                 breit: [0.065, 0.1, 0.11, 0.11, 0.115, 0.12, 0.12, 0.115, 0.105, 0.085, 0.06] },
             bein: { dicke: 0.85, distal: 1.5, pfote: "huf", pfoteGross: 1.0, kralle: 1.0 },
-            hals: { dicke: 1.0, lang: 1.7 },
+            hals: { dicke: 1.0, lang: 1.45, tief: 2.2, zulauf: 0.55 },
             kopf: { gross: 1.1, nase: 0.9, ohrForm: "blatt", ohrH: 0.16, ohrB: 0.042, schnauzeL: 1.3, schnauzeB: 0.8, schnauzeH: 1.45,
-                schaedelB: 0.85, schaedelH: 0.85, auge: [40, 24, 14] },
+                schaedelB: 0.85, schaedelH: 0.85, auge: [40, 24, 14], ganasche: 1, kehle: 0.45 },
             schwanz: { segs: 3, segL: 0.034, wurzel: 0.032, mitte: 0.034, spitze: 0.022, hang: 1.15, fell: 0.8 },
             fell: { lang: 0.9 },
-            // Hirsch im Sommerkleid: rotbraun, Bauch und Spiegel (Keulen-Fleck) hell, Läufe etwas dunkler.
-            muster: { basis: [156, 92, 50], ruecken: [134, 80, 46], bauch: [216, 198, 168], beine: [136, 92, 58],
-                maske: [176, 150, 120], spitze: [232, 222, 202], ohr: [136, 86, 52], spiegel: [228, 216, 192] },
+            // Rothirsch (Fund Radeon 5.12.: „das Fell hat keine Zeichnung, einfarbig orange“): die Decke rotbraun, gedämpft (vorher
+            // [156, 92, 50] — unter der Tonkurve orange), der Rücken-Sattel dunkler, Bauch graubeige (nie weiß), Läufe und Gesicht
+            // graubraun, der Spiegel um den Wedel rahmgelb, die Kehle dunkel und der Hals des Hirschs dunkelbraun (die Mähne;
+            // Wikipedia „Red deer“: „reddish-brown“ im Sommer, „greyish-brown with a darker yellowish rump patch“ im Winter, die
+            // Mähne der Hirsche im Herbst). `kehle` der Ton der Kehle (die Raubtiere: ihr Bauch), `maehne` [r, g, b, Gewicht am Hals].
+            muster: { basis: [128, 82, 56], ruecken: [84, 60, 46], bauch: [176, 158, 134], beine: [100, 82, 68],
+                maske: [112, 94, 78], spitze: [214, 196, 160], ohr: [110, 88, 72], spiegel: [226, 206, 162], kehle: [92, 72, 58],
+                maehne: [70, 54, 44, 0.6] },
         }),
     });
     // DAS SOLL der Art in Zahlen (Welle 5, die Natur-Bänder; gemessen von gate:tier-anatomie an der gebackenen Haut
@@ -5297,6 +5356,13 @@
     // der Kopf-Länge vor der Leib-Haut in Kopf-Höhe (der Kopf sitzt VOR dem Hals, nie in ihm), halsBreite = Breite der
     // Leib-Haut auf 60 % des Wegs Schulter → Kopf (ohne Fell-Schalen). Das Muster:
     // kontrast = Helligkeit Bauch / Rücken-Sattel, lauf = Läufe / Flanke, spitze = Rutenspitze / Flanke.
+    // DER HIRSCH (Fund Radeon 5.12., Lama-Hals ohne Kehlgang, ohne Geweih, einfarbig): halsWinkel = die Kammlinie des Halses in
+    // Grad (freies Bild Cervus_elaphus_11: Widerrist → Genick 46–47°; Vidal, Graf & Berthoz 1986: die Halswirbel ruhen steil),
+    // halsZulauf = Hals-Tiefe am Kopf ÷ am Bug (am Bild 0,5–0,57), ganasche = Kopf-Tiefe hinten ÷ Fang (am Bild ≈ 2,1), kehle =
+    // Hals am Kopf ÷ Kopf hinten (≈ 0,7, der Kehlgang). sattel = Flanke ÷ Rücken, spiegel = Keulen-Fleck ÷ Flanke, maehne =
+    // Flanke ÷ Hals. Das Geweih des Buch-Hirschs (7 Jahre, die Brunft): geweihM = die weiteste Spitze von der Rose in m
+    // (Stange 0,7–0,9 m, wildlifeonline; die Sehne der gebogenen Stange kürzer), geweihEnden je Stange (12–15 Enden beim
+    // reifen Hirsch), geweihJahr = Stange in der Brunft − nach dem Abwurf (die Pose liest die Jahres-Uhr der Welt).
     // prettier-ignore
     var ANATOMIE_SOLL = Object.freeze({
         wolf: { widerristM: [0.7, 0.9], brustTiefe: [0.42, 0.52], aufzug: [0.6, 0.75], rumpf: [1.1, 1.32],
@@ -5310,7 +5376,10 @@
             kontrast: [0.6, 1.1], lauf: [0, 0.8], spitze: [0.8, 1.2], kopfFrei: [0.5, 1], halsBreite: [0.18, 0.3] },
         deer: { widerristM: [0.9, 1.25], brustTiefe: [0.36, 0.5], aufzug: [0.55, 0.72], rumpf: [0.95, 1.2],
             unterarm: [0.05, 0.08], kopfHoehe: [1.25, 1.6], ohr: [0.09, 0.2], rute: [0.05, 0.2],
-            kontrast: [1.5, 3.0], lauf: [0.8, 1.2], spitze: [1.4, 3.0], kopfFrei: [0.5, 1], halsBreite: [0.08, 0.15] },
+            kontrast: [1.5, 3.0], lauf: [0.8, 1.2], spitze: [1.4, 3.0], kopfFrei: [0.5, 1], halsBreite: [0.08, 0.15],
+            halsWinkel: [40, 52], halsZulauf: [0.4, 0.68], ganasche: [1.8, 2.6], kehle: [0.45, 0.85],
+            sattel: [1.25, 2.0], spiegel: [1.3, 2.2], maehne: [1.3, 2.0],
+            geweihM: [0.55, 1.0], geweihEnden: [5, 8], geweihJahr: [0.99, 1.01] },
     });
     // Die Mischung: Gewicht je Art aus dem Abstand der Dials (je Dial über seine Lab-Spanne normiert), scharf
     // (σ² = 0,01 — die vier Presets liegen ≥ 0,37 auseinander, ein Preset ist seine Art zu > 99,99 %).
@@ -5400,6 +5469,11 @@
             return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
         };
         if (gelenk === "earL" || gelenk === "earR") return mu.ohr.slice();
+        if (gelenk === "bast") return GEWEIH.farbe.bast.slice();
+        if (gelenk === "geweih") {
+            var gh = M.geweih ? (y - M.geweih.y) / Math.max(1e-6, M.geweih.L) : 0;
+            return mix(GEWEIH.farbe.stange, GEWEIH.farbe.enden, ss(0.45, 0.95, gh));
+        }
         var tm = /^tailSeg(\d+)$/.exec(gelenk || "");
         if (tm || gelenk === "tailRoot") {
             var t = tm ? (Number(tm[1]) + 0.5) / Math.max(1, M.rute || 1) : 0;
@@ -5435,7 +5509,9 @@
         var hals = ss(R.zFront - 0.12 * H, R.zFront + 0.05 * H, z);
         var bauch = 1 - ss(0.1, 0.42, v);
         var kehle = hals * (1 - ss(0.35, 0.75, (y - un) / Math.max(1e-6, ob - un + hals * 0.15 * H)));
-        c = mix(c, mu.bauch, Math.max(bauch, kehle));
+        c = mix(c, mix(mu.bauch, mu.kehle, kehle / Math.max(1e-9, bauch + kehle)), Math.max(bauch, kehle));
+        // die Mähne (der Hirsch): der Hals dunkelt über Kamm und Kehle
+        c = mix(c, mu.maehne, hals * mu.maehne[3]);
         // der Spiegel: der helle Keulen-Fleck hinten über dem Sitzbein (Hirsch; die Raubtiere tragen dort ihre Basis)
         c = mix(c, mu.spiegel, (1 - ss(0.04, 0.16, u)) * ss(0.25, 0.5, v) * (1 - ss(0.72, 0.92, v)));
         return c;
@@ -6020,7 +6096,14 @@
         // vorher 0,075 + 0,13·Statur: der Hals war so dick wie der Brustkorb und verschluckte den Kopf (Bär) bzw. legte
         // ihm eine Kapuze um (Wolf).
         var nBasis = (0.05 + 0.085 * P.build) * A.hals.dicke;
-        var nR = [1, 0.92, 0.84, 0.7].map(function (t) {
+        // DER HALS DES HIRSCHS (leben.tiere.arten S1, Fund Radeon 5.12.: „lang, gerade und gleich dick wie ein Lama-Hals“): der Hals
+        // der Cerviden ist seitlich flach, an der Wurzel tief — der Kamm am Widerrist, die Unterlinie an der Brust — und läuft zum
+        // Kopf hin zu (`hals.zulauf` Radius Kopf ÷ Wurzel, `hals.tief` die Tiefe an der Wurzel ÷ die Breite, zum Kopf auf 1). Gemessen
+        // am freien Bild Cervus_elaphus_11 (Commons, gemeinfrei; Tiefe quer zur Achse ÷ Widerrist): Wurzel 0,28 W, am Kopf 0,14 W
+        // (die Kuh) — die Kammlinie Widerrist → Genick 46–47° gegen die Waagrechte; die Wirbelsäule des Halses steht in Ruhe steil
+        // (Vidal, Graf & Berthoz 1986, Exp. Brain Res. 61:549), die Muskeln davor tragen die flachere Linie. Wolf, Fuchs, Bär: 1 und 0,7.
+        var nZ = 1 - A.hals.zulauf;
+        var nR = [1, 1 - nZ * (0.08 / 0.3), 1 - nZ * (0.16 / 0.3), A.hals.zulauf].map(function (t) {
             return t * nBasis * H;
         });
         // Die Hals-Stationen liegen ENTLANG des Halses (je ein Glied, in Hals-Richtung gestreckt) und so dicht, dass
@@ -6034,9 +6117,14 @@
             var nq = Math.min(2, nt * 3),
                 nqi = Math.min(2, Math.floor(nq));
             var nRi = nR[nqi] + (nR[nqi + 1] - nR[nqi]) * (nq - nqi);
+            // die Tiefe der Station (zum Kopf auf 1) — die Mitte rückt um ein Viertel des Zuwachses bauchwärts: die Unterlinie
+            // erreicht die Brust, der Kamm steigt flacher aus dem Widerrist
+            var nTief = 1 + (A.hals.tief - 1) * (1 - nt) * (1 - nt);
+            nP.y -= 0.25 * (nTief - 1) * nRi * 0.94 * Math.cos(nAng);
+            nP.z += 0.25 * (nTief - 1) * nRi * 0.94 * Math.sin(nAng);
             var nSG = F.gruppe();
             nSG.position.copy(nP);
-            var nS = s(nRi, "fell", [0.9, 1.18, 0.94]);
+            var nS = s(nRi, "fell", [0.9, 1.18, 0.94 * nTief]);
             F.richte(nS, neckN);
             nSG.add(nS);
             wolf.add(nSG);
@@ -6091,7 +6179,9 @@
                 .add(F.v3(0, -0.008 * H, 0.005 * H))
         );
         wolf.add(larynxUp);
-        var neckHeadBlend = s(0.082 * H, "fell", [0.68, 1.01, 1.45]);
+        // die Kehle der Art (kopf.kehle): beim Hirsch tritt hinter der Ganasche der Kehlgang zurück — die Füllung zwischen Hals und
+        // Kopf schrumpft (Wolf · Fuchs · Bär 1: Hals und Kopf gehen glatt ineinander über)
+        var neckHeadBlend = s(0.082 * H * A.kopf.kehle, "fell", [0.68, 1.01, 1.45]);
         neckHeadBlend.position.copy(neckEnd);
         neckHeadBlend.position.y -= 0.008 * H;
         wolf.add(neckHeadBlend);
@@ -6262,9 +6352,19 @@
             jawGroup.add(incL);
         }
         headGroup.add(jawGroup);
-        var jawThroatFill = s(0.044 * H, "fell", [1.3, 1.6, 1.7]);
+        var jawThroatFill = s(0.044 * H * A.kopf.kehle, "fell", [1.3, 1.6, 1.7]);
         jawThroatFill.position.set(0, -0.006 * H, 0.01 * H);
         headGroup.add(jawThroatFill);
+        // DIE GANASCHE (kopf.ganasche, der Ast des Unterkiefers): beim Wiederkäuer steigt der Kiefer-Ast hinter den Backenzähnen als
+        // breite flache Platte zum Kiefer-Gelenk unter dem Ohr — der Kopf ist hinten tief (Tiefe hinten ÷ Fang ≈ 2,1 am freien Bild
+        // Cervus_elaphus_11, Hirsch und Kuh), dahinter liegt der Kehlgang. Die Raubtiere tragen den Ast im Kopf (0).
+        if (A.kopf.ganasche > 0.05)
+            for (var gs = -1; gs <= 1; gs += 2) {
+                var gan = s(0.04 * H * A.kopf.ganasche, "fell", [0.3, 1.2, 0.9]);
+                gan.position.set(gs * 0.036 * H * kB, -0.05 * H, -0.026 * H);
+                gan.rotation.x = 0.35;
+                headGroup.add(gan);
+            }
         var cheekFill = s(0.03 * H, "fell", [1.5, 0.85, 1.15]);
         cheekFill.position.set(0, 0.002 * H, 0.038 * H);
         headGroup.add(cheekFill);
@@ -6351,6 +6451,78 @@
         earR = buildEar(1);
         headGroup.add(earL);
         headGroup.add(earR);
+        // DAS GEWEIH (GEWEIH, die Dials geweih · alter · weiblich): zwei Stangen auf den Rosenstöcken zwischen Auge und Ohr — die Stange
+        // steigt rückwärts-auswärts und biegt zur Krone auf, die Sprossen stehen nach vorn; Enden je Stange nach dem Alter: 1 Spieß,
+        // 2 + Augsprosse, 3 + Mittelsprosse, 4 + Eissprosse, ab 5 die Krone (der Hirsch des Buchs, 7 Jahre: 6 je Stange, ein
+        // Zwölfer). Der Stangen-Durchmesser an der Rose ≈ 5 % der Stange (Umfang 12–15 cm bei 0,9 m), zur Spitze ein Drittel. Das
+        // Gelenk `geweih` trägt die blanken Stangen, sein Kind `bast` den Bast-Mantel (× 1,3 dicker, die Haut des wachsenden
+        // Kolbens): die Pose skaliert beide nach dem Jahr (`geweihImJahr` in tierPose) — der Guss ist das Geweih der Brunft.
+        var geweihG = null,
+            bastG = null,
+            gw = geweihNachAlter(P.alter);
+        var geweihL = P.weiblich > 0.5 ? 0 : P.geweih * gw.laenge * sY;
+        if (geweihL > 0.02 * H && gw.enden >= 1) {
+            geweihG = F.gruppe();
+            geweihG.position.set(0, 0.03 * H + P.skullR * H * 0.8, -0.03 * H);
+            bastG = F.gruppe();
+            geweihG.add(bastG);
+            headGroup.add(geweihG);
+            // die Stange misst in W, nie in der Kopf-Größe: der Kopf-Baum skaliert mit kG, das Geweih trägt 1 / kG in seinen Maßen
+            var gK = 1 / kG,
+                gL = geweihL * gK,
+                gR = 0.025 * gL;
+            // je Glied: Ort, Richtung, Länge, Radius unten/oben — in das blanke Gelenk und dicker in den Bast
+            var glied = function (o, d, l, r0, r1) {
+                var dn = F.v3(d[0], d[1], d[2]).normalize();
+                var mitte = F.v3(o[0] + (dn.x * l) / 2, o[1] + (dn.y * l) / 2, o[2] + (dn.z * l) / 2);
+                for (var k = 0; k < 2; k++) {
+                    var c = cH(r1 * (k ? 1.3 : 1), r0 * (k ? 1.3 : 1), l, "fell");
+                    c.position.copy(mitte);
+                    F.richte(c, dn);
+                    (k ? bastG : geweihG).add(c);
+                }
+                return [o[0] + dn.x * l, o[1] + dn.y * l, o[2] + dn.z * l];
+            };
+            for (var gsd = -1; gsd <= 1; gsd += 2) {
+                // die Stange: vier Glieder, rückwärts-auswärts, dann aufwärts, die Spitze nach vorn
+                var STANGE = [
+                    [0.42, 0.55, -0.72],
+                    [0.3, 0.68, -0.67],
+                    [0.15, 0.88, -0.45],
+                    [0.0, 0.98, -0.1],
+                ];
+                var o = [gsd * 0.03 * H, 0, 0],
+                    stangeAn = [o];
+                for (var sg = 0; sg < 4; sg++) {
+                    var dS = STANGE[sg];
+                    o = glied(o, [gsd * dS[0], dS[1], dS[2]], gL / 4, gR * (1 - sg * 0.17), gR * (1 - (sg + 1) * 0.17));
+                    stangeAn.push(o);
+                }
+                // die Sprossen: Ort an der Stange (Anteil), Richtung, Länge ÷ Stange — die erste Gruppe nach vorn, die Krone oben
+                var SPROSSEN = [
+                    { ab: 2, an: 0.05, d: [0.12, 0.32, 0.94], l: 0.26 }, // Augsprosse
+                    { ab: 4, an: 0.13, d: [0.16, 0.4, 0.9], l: 0.2 }, // Eissprosse
+                    { ab: 3, an: 0.46, d: [0.26, 0.36, 0.9], l: 0.22 }, // Mittelsprosse
+                    { ab: 5, an: 0.84, d: [0.5, 0.82, -0.1], l: 0.15 }, // Krone
+                    { ab: 6, an: 0.9, d: [-0.3, 0.86, 0.36], l: 0.13 },
+                    { ab: 7, an: 0.8, d: [0.1, 0.7, 0.7], l: 0.12 },
+                ];
+                for (var sp = 0; sp < SPROSSEN.length; sp++) {
+                    var S = SPROSSEN[sp];
+                    if (gw.enden < S.ab) continue;
+                    var f = S.an * 4,
+                        fi = Math.min(3, Math.floor(f)),
+                        ft = f - fi,
+                        a0 = stangeAn[fi],
+                        a1 = stangeAn[fi + 1];
+                    var ort = [a0[0] + (a1[0] - a0[0]) * ft, a0[1] + (a1[1] - a0[1]) * ft, a0[2] + (a1[2] - a0[2]) * ft];
+                    var rS = gR * (1 - S.an * 0.68) * 0.75;
+                    // zwei Glieder: die Sprosse biegt zur Spitze aufwärts
+                    var m1 = glied(ort, [gsd * S.d[0], S.d[1], S.d[2]], S.l * gL * 0.55, rS, rS * 0.7);
+                    glied(m1, [gsd * S.d[0] * 0.8, S.d[1] + 0.45, S.d[2] * 0.8], S.l * gL * 0.45, rS * 0.7, rS * 0.25);
+                }
+            }
+        }
         wolf.add(headGroup);
         // DER HALS IST EIN GELENK (Posen-Gesetz H1): die Wurzel des Halses (neckRoot, am Bug: neckStart) trägt seine Teile und den
         // Kopf — der Hals senkt den Kopf zum Boden und trägt das Nicken; die Haut des Halses bindet an ihn (foundry: das
@@ -6413,6 +6585,8 @@
                 pelvis: pelvis,
                 throatLower: throatLower,
                 cranium: cranium,
+                geweih: geweihG,
+                bast: bastG,
             },
             neckStart: neckStart,
             neckDir: neckDir,
@@ -6465,6 +6639,8 @@
             },
             P: P,
         };
+        // die Rose im Wurzel-Raum und die Stange (das Muster des Geweihs liest sie) — nur wer ein Geweih trägt, trägt den Schlüssel
+        if (geweihG) tierAus.masse.geweih = { y: headY + kG * geweihG.position.y, L: geweihL };
         wolf.add(neckRoot);
         for (var hT = 0; hT < halsTeile.length; hT++) {
             halsTeile[hT].position.sub(neckStart);
@@ -6860,6 +7036,9 @@
         GATTUNGEN: GATTUNGEN,
         GATTUNG_STREUUNG: GATTUNG_STREUUNG,
         gattungDerWelt: gattungDerWelt,
+        GEWEIH: GEWEIH,
+        geweihNachAlter: geweihNachAlter,
+        geweihImJahr: geweihImJahr,
         MOTION: MOTION,
         STAND_POSE: STAND_POSE,
         VERHALTEN: VERHALTEN,

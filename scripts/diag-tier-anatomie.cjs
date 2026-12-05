@@ -21,7 +21,8 @@
 "use strict";
 const { urteilEnde, fadenScope, SELBSTTEST, OFEN_KERNE } = require("./lib/welt-boot.cjs");
 
-const ARTEN = ["wolf", "fox", "bear", "deer"];
+const NUR_ART = process.argv.indexOf("--art"); // Hand-Lauf einer Art: --art deer
+const ARTEN = NUR_ART > 0 ? [process.argv[NUR_ART + 1]] : ["wolf", "fox", "bear", "deer"];
 const WOLLE_SCHWELLE = 0.05; // aSchale.y, ab der die inneren Schalen decken (Welt-Material fellSchale)
 const KAHL_MAX = 0.02; // höchster kahler Anteil je Region
 const KOPF_KAHL_MAX = 0.1; // höchster kahler Anteil des Kopf-Fells (das Fell weicht Auge, Nase, Lefze, Zahn und Ohr)
@@ -179,7 +180,7 @@ function teileDerRuhe(sb, g) {
         });
     });
     const lage = (n) => new T.Vector3().setFromMatrixPosition(welt(n));
-    return { teile, sk, lage };
+    return { teile, sk, lage, welt };
 }
 
 const { linSrgb, luma709 } = require("./lib/abnahme-urteil.cjs");
@@ -332,6 +333,88 @@ function messe(sb, g) {
         }
     const L = {};
     for (const [k, s] of Object.entries(region)) L[k] = s[3] ? lum([s[0] / s[3], s[1] / s[3], s[2] / s[3]]) : NaN;
+    // DER HALS IM PROFIL (Fund Radeon 5.12.: der Hirsch trug einen Lama-Hals — lang, gerade, gleich dick): die Leib-Haut des
+    // Gelenks neckRoot über der Achse neckRoot → headGroup in 20 Scheiben; halsWinkel = die Kammlinie (Regression der
+    // Ober-Kante auf 15–85 %) gegen die Waagrechte, halsZulauf = Tiefe am Kopf (85 %) ÷ Tiefe am Bug (20 %).
+    // Dazu der Kopf im Profil (die starren Kopf-Häute in 8 z-Bändern): ganasche = die tiefste Stelle der
+    // hinteren drei Achtel ÷ die Tiefe des Fangs (vordere 25 %), kehle = Hals-Tiefe am Kopf ÷ die Tiefe hinten — der Kehlgang.
+    const pR = lage("neckRoot"),
+        uz = pK.z - pR.z,
+        uy = pK.y - pR.y,
+        uL = Math.hypot(uz, uy);
+    const HB = 20,
+        hOb = new Array(HB).fill(-Infinity),
+        hUn = new Array(HB).fill(Infinity);
+    for (let i = 0; i < nV; i++) {
+        if (dominant(i) !== "neckRoot") continue;
+        const dz = P[i * 3 + 2] - pR.z,
+            dy = P[i * 3 + 1] - pR.y;
+        const s = (dz * uz + dy * uy) / (uL * uL),
+            t = (-dz * uy + dy * uz) / uL;
+        if (!(s >= 0 && s < 1)) continue;
+        const b = Math.floor(s * HB);
+        hOb[b] = Math.max(hOb[b], t);
+        hUn[b] = Math.min(hUn[b], t);
+    }
+    const hT = (s) => {
+        const b = Math.min(HB - 1, Math.floor(s * HB));
+        return hOb[b] - hUn[b];
+    };
+    let kx = 0,
+        ky = 0,
+        kxx = 0,
+        kxy = 0,
+        km = 0;
+    for (let b = 0; b < HB; b++) {
+        const s = (b + 0.5) / HB;
+        if (s < 0.15 || s > 0.85 || !Number.isFinite(hOb[b])) continue;
+        const z = pR.z + s * uz + (-uy / uL) * hOb[b],
+            y = pR.y + s * uy + (uz / uL) * hOb[b];
+        kx += z;
+        ky += y;
+        kxx += z * z;
+        kxy += z * y;
+        km++;
+    }
+    const halsWinkel = (Math.atan((km * kxy - kx * ky) / (km * kxx - kx * kx)) * 180) / Math.PI;
+    const KB = 8,
+        kOb = new Array(KB).fill(-Infinity),
+        kUn = new Array(KB).fill(Infinity);
+    for (const t of teile)
+        if ((t.joint === "headGroup" || t.joint === "jawGroup") && t.kl === "fell" && !t.SI)
+            for (let i = 0; i < t.P.length; i += 3) {
+                const b = Math.min(KB - 1, Math.floor(((t.P[i + 2] - hz0) / Math.max(1e-6, hz1 - hz0)) * KB));
+                kOb[b] = Math.max(kOb[b], t.P[i + 1]);
+                kUn[b] = Math.min(kUn[b], t.P[i + 1]);
+            }
+    const kT = kOb.map((x, b) => x - kUn[b]);
+    const kopfHinten = Math.max(kT[0], kT[1], kT[2]);
+    // DIE ZEICHNUNG (Fund Radeon 5.12.: „einfarbig orange“): sattel = Flanke ÷ Rücken-Sattel, spiegel = der Keulen-Fleck
+    // (die Leib-Haut der Wurzel im hinteren Zehntel des Rumpfs, 0,5–0,9 W hoch) ÷ Flanke, maehne = Flanke ÷ Hals (die
+    // Leib-Haut des neckRoot auf 25–75 % der Achse).
+    const zug = { spiegel: [0, 0, 0, 0], hals: [0, 0, 0, 0] };
+    const zu = (r, i) => {
+        zug[r][0] += haut.C[i * haut.CS];
+        zug[r][1] += haut.C[i * haut.CS + 1];
+        zug[r][2] += haut.C[i * haut.CS + 2];
+        zug[r][3]++;
+    };
+    if (haut.C)
+        for (let i = 0; i < nV; i++) {
+            const y = P[i * 3 + 1] - minY,
+                z = P[i * 3 + 2],
+                d = dominant(i);
+            if (d === sk.root && z < za + 0.1 * (ze - za) && y > 0.5 * W && y < 0.9 * W) zu("spiegel", i);
+            if (d === "neckRoot") {
+                const s = ((z - pR.z) * uz + (P[i * 3 + 1] - pR.y) * uy) / (uL * uL);
+                if (s > 0.25 && s < 0.75) zu("hals", i);
+            }
+        }
+    const zl = (r) => (zug[r][3] ? lum([zug[r][0] / zug[r][3], zug[r][1] / zug[r][3], zug[r][2] / zug[r][3]]) : NaN);
+    // DAS GEWEIH (GEWEIH): die Geometrie des Gelenks `geweih` — geweihM = die weiteste Spitze von der Rose (m über MASSSTAB im
+    // Urteil), geweihEnden = Enden je Stange (die Äste, geweihMessen). Dazu das Jahr: die Pose (tierPose, der echte Leser) setzt das Gelenk in der
+    // Brunft auf die volle Stange, nach dem Abwurf auf null — geweihJahr = Stange(Brunft) − Stange(Abwurf), 1 = das Jahr fließt.
+    const gw = geweihMessen(sb, g, teile, sk, lage);
     let tris = 0;
     for (const t of teile) tris += t.n;
     return {
@@ -348,13 +431,86 @@ function messe(sb, g) {
         kontrast: L.bauch / L.ruecken,
         lauf: L.lauf / L.flanke,
         spitze: L.spitze / L.flanke,
+        halsWinkel,
+        halsZulauf: hT(0.85) / hT(0.2),
+        ganasche: kopfHinten / ((kT[KB - 2] + kT[KB - 1]) / 2),
+        kehle: hT(0.85) / kopfHinten,
+        sattel: L.flanke / L.ruecken,
+        spiegel: zl("spiegel") / L.flanke,
+        maehne: L.flanke / zl("hals"),
+        geweihE: gw.L,
+        geweihEnden: gw.enden,
+        geweihJahr: gw.jahr,
         tris,
     };
 }
 
+// Das Geweih der gebackenen Gruppe: die Äste des Gelenks `geweih` — Rohre hängen über ihre Dreiecke und über gleiche Lage
+// zusammen (die Glieder einer Stange und einer Sprosse stoßen Deckel-Mitte an Deckel-Mitte; die Sprosse wurzelt in der Achse
+// der Stange, nie in ihrer Haut): je Stange ein Ast bis zur Spitze und einer je Sprosse — Enden je Stange = Äste ÷ 2.
+const GEWEIH_JAHR = { brunft: 0.6, abwurf: 0.09 };
+function geweihMessen(sb, g, teile, sk, lage) {
+    if (!sk.joints.some((j) => j.name === "geweih")) return { L: 0, enden: 0, jahr: 0 };
+    const jahr = geweihJahr(sb);
+    let mesh = null;
+    g.traverse((o) => {
+        if (o.isMesh && o.userData.__assetJoint === "geweih") mesh = o;
+    });
+    const t = teile.find((x) => x.joint === "geweih");
+    if (!mesh || !t) return { L: 0, enden: 0, jahr };
+    const P = t.P,
+        n = P.length / 3,
+        idx = mesh.geometry.index ? mesh.geometry.index.array : null;
+    // Zusammenhang: über die Dreiecke und über gleiche Lage (Mantel und Deckel eines Rohrs teilen keine Ecke, nur den Ort)
+    const wurzel = Array.from({ length: n }, (_, i) => i);
+    const finde = (i) => (wurzel[i] === i ? i : (wurzel[i] = finde(wurzel[i])));
+    const eine = (a, b) => (wurzel[finde(a)] = finde(b));
+    if (idx) for (let k = 0; k < idx.length; k += 3) eine(idx[k + 1], idx[k]), eine(idx[k + 2], idx[k]);
+    const ort = new Map();
+    for (let i = 0; i < n; i++) {
+        const key = [0, 1, 2].map((k) => Math.round(P[i * 3 + k] * 1e4)).join();
+        if (ort.has(key)) eine(i, ort.get(key));
+        else ort.set(key, i);
+    }
+    const gruppen = new Map();
+    for (let i = 0; i < n; i++) {
+        const r = finde(i);
+        if (!gruppen.has(r)) gruppen.set(r, []);
+        gruppen.get(r).push(i);
+    }
+    // die weiteste Spitze von der Rose
+    const rose = lage("geweih");
+    let L = 0;
+    for (let i = 0; i < n; i++) L = Math.max(L, Math.hypot(P[i * 3] - rose.x, P[i * 3 + 1] - rose.y, P[i * 3 + 2] - rose.z));
+    return { L, enden: gruppen.size / 2, jahr };
+}
+
+// Das Jahr durch den echten Leser: tierPose bis zum Gang (der Wirt hält dort an) — die Stange in der Brunft − nach dem Abwurf.
+function geweihJahr(sb) {
+    const halt = {};
+    const stange = (phase) => {
+        const gelenk = () => ({ s: 1, scale: { setScalar(v) { this.v = v; } } });
+        const teileP = { geweih: gelenk(), bast: gelenk() };
+        const tb = { teile: teileP };
+        Object.defineProperty(tb, "_gang", {
+            get() {
+                throw halt;
+            },
+        });
+        const W = { M3: null, tmp: {}, nowS: () => 0, jahr: () => phase };
+        try {
+            sb.__tetrapodaCore.tierPose(W, { userData: {} }, tb, 0, 0, false, {}, null);
+        } catch (e) {
+            if (e !== halt) throw e;
+        }
+        return Number.isFinite(teileP.geweih.scale.v) ? teileP.geweih.scale.v : 1;
+    };
+    return stange(GEWEIH_JAHR.brunft) - stange(GEWEIH_JAHR.abwurf);
+}
+
 function urteile(sb, art, m, M) {
     const S = sb.__tetrapodaCore.ANATOMIE_SOLL[art];
-    const roh = Object.assign({}, m, { widerristM: m.W * M });
+    const roh = Object.assign({}, m, { widerristM: m.W * M, geweihM: m.geweihE * M });
     const v = [];
     for (const [k, band] of Object.entries(S)) {
         const x = roh[k];
@@ -371,7 +527,7 @@ function lauf(sb, opts) {
     const budget = TC.PORTAL_RENDER_CONFIG.lod.budget.kreatur;
     const ergebnis = {};
     const fehler = [];
-    for (const art of ARTEN) {
+    for (const art of (opts && opts.arten) || ARTEN) {
         const g = sb.BAKERS_BY_KIND.kreatur(TC, art, 0, 0, null);
         if (opts?.verzerre) opts.verzerre(sb, g);
         const m = messe(sb, g);
@@ -383,9 +539,9 @@ function lauf(sb, opts) {
         u.v.push(...kz.v);
         u.roh.kopfFell = kz.roh;
         // die zweite Stufe (die gelenkige Grobstufe) gegen ihre Budget-Zeile
-        const g1 = sb.BAKERS_BY_KIND.kreatur(TC, art, 0, 1, null);
+        const g1 = opts && opts.ohneL1 ? null : sb.BAKERS_BY_KIND.kreatur(TC, art, 0, 1, null);
         let t1 = 0;
-        g1.traverse((o) => {
+        if (g1) g1.traverse((o) => {
             if (o.isMesh) t1 += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3;
         });
         if (m.tris > budget[0].tris) u.v.push(`${art} L0 ${m.tris} Dreiecke > ${budget[0].tris}`);
@@ -404,7 +560,7 @@ function zeige(ergebnis) {
             .map(([r, x]) => `${r} ${r3(x)}`)
             .join(" ");
         console.log(
-            `  ${art.padEnd(5)} W ${m.widerristM.toFixed(2)} m · Brust ${r3(m.brustTiefe)} · Aufzug ${r3(m.aufzug)} · Rumpf ${r3(m.rumpf)} · Unterarm ${r3(m.unterarm)} · Kopf ${r3(m.kopfHoehe)} · Ohr ${r3(m.ohr)} · Rute ${r3(m.rute)} · Kopf frei ${r3(m.kopfFrei)} · Hals ${r3(m.halsBreite)} · Kontrast ${r3(m.kontrast)} · Lauf ${r3(m.lauf)} · Spitze ${r3(m.spitze)} · Kopf-Fell ${JSON.stringify(m.kopfFell)} · L0 ${m.tris} / L1 ${m.trisL1} Dreiecke · kahl ${kahl}`
+            `  ${art.padEnd(5)} W ${m.widerristM.toFixed(2)} m · Brust ${r3(m.brustTiefe)} · Aufzug ${r3(m.aufzug)} · Rumpf ${r3(m.rumpf)} · Unterarm ${r3(m.unterarm)} · Kopf ${r3(m.kopfHoehe)} · Ohr ${r3(m.ohr)} · Rute ${r3(m.rute)} · Kopf frei ${r3(m.kopfFrei)} · Hals ${r3(m.halsBreite)} · Kontrast ${r3(m.kontrast)} · Lauf ${r3(m.lauf)} · Spitze ${r3(m.spitze)} · Kamm ${r3(m.halsWinkel)}° Zulauf ${r3(m.halsZulauf)} · Ganasche ${r3(m.ganasche)} · Kehle ${r3(m.kehle)} · Sattel ${r3(m.sattel)} · Spiegel ${r3(m.spiegel)} · Mähne ${r3(m.maehne)} · Geweih ${r3(m.geweihM)} m ${m.geweihEnden} Enden Jahr ${r3(m.geweihJahr)} · Kopf-Fell ${JSON.stringify(m.kopfFell)} · L0 ${m.tris} / L1 ${m.trisL1} Dreiecke · kahl ${kahl}`
         );
     }
 }
@@ -751,6 +907,65 @@ if (process.argv.includes("--fremde-physik")) {
         );
 }
 
+// Der Täter von S14/S15: die Hals-Haut (dominantes Gelenk neckRoot) in ihren 20 Scheiben auf die mittlere Tiefe gezogen und
+// um die Hals-Wurzel 12° steiler gedreht; die Rohre des Geweihs fallen aus dem Guss.
+function lamaOhneGeweih(sb, g) {
+    const T = sb.THREE;
+    const { sk, lage, welt } = teileDerRuhe(sb, g);
+    const R = lage("neckRoot"),
+        K = lage("headGroup");
+    const uz = K.z - R.z,
+        uy = K.y - R.y,
+        uL = Math.hypot(uz, uy),
+        ez = uz / uL,
+        ey = uy / uL;
+    const weg = [];
+    g.traverse((o) => {
+        if (o.isMesh && (o.userData.__assetJoint === "geweih" || o.userData.__assetJoint === "bast")) weg.push(o);
+        if (!o.isMesh || !o.geometry.attributes.skinIndex || o.userData.__assetJoint !== sk.root) return;
+        const A = o.geometry.attributes,
+            M = welt(sk.root),
+            Mi = M.clone().invert();
+        const hals = [];
+        const v = new T.Vector3();
+        for (let i = 0; i < A.position.count; i++) {
+            let b = -1,
+                w = -1;
+            for (let k = 0; k < 4; k++)
+                if (A.skinWeight.array[i * 4 + k] > w) {
+                    w = A.skinWeight.array[i * 4 + k];
+                    b = A.skinIndex.array[i * 4 + k];
+                }
+            if (sk.skinJoints[b] !== "neckRoot") continue;
+            v.fromBufferAttribute(A.position, i).applyMatrix4(M);
+            const s = ((v.z - R.z) * ez + (v.y - R.y) * ey) / uL,
+                t = -(v.z - R.z) * ey + (v.y - R.y) * ez;
+            hals.push({ i, s, t, x: v.x });
+        }
+        const NB = 20,
+            ob = new Array(NB).fill(-Infinity),
+            un = new Array(NB).fill(Infinity);
+        const bin = (s) => Math.max(0, Math.min(NB - 1, Math.floor(s * NB)));
+        for (const h of hals) {
+            ob[bin(h.s)] = Math.max(ob[bin(h.s)], h.t);
+            un[bin(h.s)] = Math.min(un[bin(h.s)], h.t);
+        }
+        const halb = ob.map((x, b) => (x - un[b]) / 2).filter(Number.isFinite);
+        const mittel = halb.reduce((a, x) => a + x, 0) / halb.length;
+        const dreh = (12 * Math.PI) / 180;
+        for (const h of hals) {
+            const b = bin(h.s),
+                mitte = (ob[b] + un[b]) / 2,
+                t = mitte + ((h.t - mitte) * mittel) / Math.max(1e-6, (ob[b] - un[b]) / 2);
+            const dz = h.s * uL * ez - t * ey,
+                dy = h.s * uL * ey + t * ez;
+            v.set(h.x, R.y + dz * Math.sin(dreh) + dy * Math.cos(dreh), R.z + dz * Math.cos(dreh) - dy * Math.sin(dreh)).applyMatrix4(Mi);
+            A.position.setXYZ(h.i, v.x, v.y, v.z);
+        }
+    });
+    for (const o of weg) o.parent.remove(o);
+}
+
 if (SELBSTTEST) {
     console.log("=== SELBST-TEST: die Anatomie-Linse feuert ===");
     let rot = 0;
@@ -785,6 +1000,8 @@ if (SELBSTTEST) {
         const r = lauf(sb);
         TC.fellFarbe = alt;
         pruefe("S2 das einfarbige Fell wird erkannt", r.fehler, /kontrast/);
+        pruefe("S2b der Hirsch ohne Sattel wird erkannt", r.fehler, /deer sattel/);
+        pruefe("S2c der Hirsch ohne Mähne wird erkannt", r.fehler, /deer maehne/);
     }
     // S3: der Maßstab 1 (Lab-Einheit = Meter — der Wolf stand 2,5 m hoch)
     {
@@ -880,6 +1097,20 @@ if (SELBSTTEST) {
             return P;
         };
         pruefe("S13 das smin je Glied wird erkannt", ketteUrteil(sb).v, /^__kettenRoehre: Röhre\/r/);
+    }
+    // S14–S16 (ein Hirsch-Guss, Fund Radeon 5.12.): der Lama-Hals kehrt zurück (die Hals-Haut gleich dick um ihre Mitte und 12°
+    // steiler um die Hals-Wurzel), das Geweih fehlt im Guss (seine Rohre fallen), der Wirt reicht kein Jahr (tierPose ohne W.jahr)
+    {
+        const sb = ladeWelt();
+        const TC = sb.__tetrapodaCore;
+        const altPose = TC.tierPose;
+        TC.tierPose = (W, ...rest) => altPose(Object.assign({}, W, { jahr: undefined }), ...rest);
+        const r = lauf(sb, { arten: ["deer"], ohneL1: true, verzerre: lamaOhneGeweih });
+        TC.tierPose = altPose;
+        pruefe("S14 der Lama-Hals (gleich dick) wird erkannt", r.fehler, /deer halsZulauf/);
+        pruefe("S14b der steile Hals wird erkannt", r.fehler, /deer halsWinkel/);
+        pruefe("S15 der Hirsch ohne Geweih wird erkannt", r.fehler, /deer geweihEnden/);
+        pruefe("S16 das Geweih ohne Jahr wird erkannt", r.fehler, /deer geweihJahr/);
     }
     urteilEnde(rot, `\n❌ SELBST-TEST ROT — ${rot} Linse(n) vakuös.`, "\n✅ SELBST-TEST GRÜN.");
 }

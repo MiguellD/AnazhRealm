@@ -10067,6 +10067,9 @@ function bakeTierInstance(kern, presetId, seed, lod, ov) {
         "lidTL",
         "lidTR",
         "tailRoot",
+        // das Geweih (tetrapoda GEWEIH): die blanken Stangen und ihr Bast-Mantel — die Pose skaliert sie im Jahr (`geweihImJahr`)
+        "geweih",
+        "bast",
     ];
     const nodeName = new Map();
     for (const n of namen) if (B.teile[n]) nodeName.set(B.teile[n], n);

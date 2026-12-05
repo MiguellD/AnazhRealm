@@ -2816,7 +2816,8 @@ class AnazhRealm_koerper_leib {
     }
     // DER WIRT DER TIER-POSE (tetrapoda `tierPose`, w11-leib): die THREE-Mathe der Welt, die Kreatur-Uhr, der Boden unter der
     // Pfote (`_kreaturFussBoden`), seine Neigung (`_gaitSohlenKipp` — EIN Gesetz für Mensch und Tier), die Gang-Zeile der
-    // Welt-Schwere und der laute Bruch — einmal je Instanz, der Zwischenspeicher der Pose wohnt an ihm.
+    // Welt-Schwere, das Jahr der Welt (die Phase der EINEN Jahres-Uhr, `_tickSeason` — das Geweih steht in ihm, tetrapoda
+    // `geweihImJahr`) und der laute Bruch — einmal je Instanz, der Zwischenspeicher der Pose wohnt an ihm.
     _tierWirt() {
         return (
             this._tierWirtMemo ||
@@ -2826,6 +2827,7 @@ class AnazhRealm_koerper_leib {
                 boden: (group, x, z) => this._kreaturFussBoden(group, x, z),
                 kipp: (x, z, gier, y, group) => this._gaitSohlenKipp(x, z, gier, y, group),
                 zeile: () => this._gangZeile(false),
+                jahr: () => this.state.seasonPhase,
                 bruch: (n) => AnazhRealm._kernPflichtBruch(n),
                 tmp: {},
             })

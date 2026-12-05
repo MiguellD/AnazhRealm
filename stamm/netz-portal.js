@@ -521,6 +521,9 @@ class AnazhRealm_netz_portal {
                 // der Teil `ort` ihres Gesetzes (Reise; die Heimat null): eine Bühne, die eine Lage baut, legt sie unter das
                 // Ort-Gesetz DIESER Welt (gelaende-core `ortGesetz(teil)`; Leser: die Prüfstrecke der Garage, `weltSetzen`)
                 ort: (this.state.worldMeta && AnazhRealm._weltGesetz(this.state.worldMeta).ort) || null,
+                // das Jahr der Welt (die Phase ihrer Jahres-Uhr, `_tickSeason`): ein Hirsch der Bühne trägt das Geweih DIESES Jahrs
+                // (tetrapoda `geweihImJahr`)
+                jahr: this.state.seasonPhase,
             };
         // Eine übersetzte Welt trägt ihre deklarative Szene (sanitiert in customWorlds); der Renderer in
         // worlds/translated/ baut sie auf. Die Szene ist DATEN — gerendert, nie ausgeführt.
