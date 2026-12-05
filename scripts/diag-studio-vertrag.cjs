@@ -167,7 +167,13 @@ function einWertTaeter(dateien, kerne) {
                     const k = p.type === "Property" && p.key && (p.key.name || p.key.value);
                     const reihe =
                         k && p.value.type === "ArrayExpression" && p.value.elements.length > 2 && p.value.elements;
-                    if (reihe && reihe.every((e) => e && zahl(e) != null))
+                    // eine Reihe zählt nur mit einer MARKANTEN Zahl, wie der Einzelwert (gtx 5.12.: `lage: [0, 0, 0]` des
+                    // Bewegungs-Wirts stand als Zwilling der Vogel-Lage [0, 0, 0] — Nullen sind kein Wert eines Kerns)
+                    if (
+                        reihe &&
+                        reihe.every((e) => e && zahl(e) != null) &&
+                        reihe.some((e) => ![0, 1, -1, 0.5, 2].includes(zahl(e)))
+                    )
                         z.push([k, reihe.map(zahl)], [k, reihe.map(zahl)]);
                     else if (
                         k &&
