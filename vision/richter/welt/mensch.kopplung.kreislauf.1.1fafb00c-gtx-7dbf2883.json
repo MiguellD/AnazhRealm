@@ -1,0 +1,55 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "1fafb00c39fba023869c1af18c37fd6a73dfe18b",
+ "gelandet": false,
+ "datum": "2026-12-05T02:10:13.159Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "3706346969",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "mahl_feld_pct": 0
+  },
+  "soll": [
+   {
+    "wort": "mahl_feld_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6ee0a8248098",
+  "wort": "plan/worte.json",
+  "wo": "3706346969",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 0 (≥ 90) · am Ort 3706346969 · das Soll des Buchs reißt: mahl_feld_pct 0 % (≥ 90)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 2, leute 1, spielZeit 1792 s)",
+  "fenster": {
+   "bild_p95_ms": 85.92,
+   "bild_max_ms": 1632.96,
+   "bilder": 1153,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 2, leute 1, spielZeit 1792 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 2, leute 1, spielZeit 1792 s)",
+    "Akt 131 omen-a · eval",
+    "Akt 130 omen-b · probe",
+    "Akt 129 omen-a · eval"
+   ],
+   "vram_mb": 254.7,
+   "heap_mb": 1121.3
+  }
+ }
+}
