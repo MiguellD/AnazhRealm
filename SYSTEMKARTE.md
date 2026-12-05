@@ -456,6 +456,20 @@ EINE Engine: 1 von 12 trusted Studios (~8 %); Hüllen-UI 12/12; Foundry-Worker a
 
 ## 7 EINHEIT — Quer-Systeme × Studios (einheit 1, 5.12., gelesen an welt 133e02e4)
 
+**Stand 5.12. nach einheit 5 (welt b59fcb15) und OMEN 41ea2c9e — je Quer-System EINE Quelle; `node scripts/lib/zwillinge.cjs` zählt die
+eigenen Zahlen je Domäne als reine Funktion (kein Richter, kein Gate):**
+- **Stufe:** `__terrainCore.LOD_AUGE` — auch das Labor liest sie (`baumBaenderAmAuge` foundry-core, `lodAmAuge` foundry-bruecke); LOD-Zwillinge 1 → 0.
+  Der Haushalt am Bild ist `LOD_AUGE.haushalt` (Pixel × 0,33 Dreiecke, `spec/profiband/haushalt.json`); die Form ist `wuchs(saat, d)` / `bau(saat, d)`.
+- **Jahr und Schwere:** `PLANET_ERDE` in planet-core (9,81 = Schwere am Anker; g_n 9,80665 und das tropische Jahr 365,2422 d stehen als Band am
+  Gesetz); gelaende `TEMPERATUR.jahrTage`, phyto `gruenSumme` (wirft ohne Jahr) und leben lesen den Planeten, die Fäden laden planet in `kerne`.
+  Eigene Jahres-Längen 10 → 6 (offen: `flur-core.js:246` 365,25/12 · `koerper-core.js:9534` SEUCHE 365 · welt-licht Probe), eigene g in den Skripten 10 → 0.
+- **Zufall:** samen-core. **EINE Quelle ist nicht EINE Formel:** ein eigener Rechenweg zieht BYTE-GLEICH als benannte Art mit festem Vektor ein
+  (beim Laden geprüft), die Welt einer Saat bleibt; eine Formel ändert sich nur in einem Kopf, der dieses Bild ohnehin ändert. Bestand trägt der
+  Stempel `worldMeta.genVersion`, nie ein Sondertag. Stand: gesamt 116 → 106; foundry-core 10 → 1 (Rest: Sinus-Hash im GLSL `:1067`); fachwerk-core
+  eigene Mischer 17 → 0 (offen dort: elf Inline-Start-Mischungen `(…*2654435761)>>>0` = `samenAlt.knuth` und ein imul-Mischer `:9267`);
+  koerper-core 13 offen. Offen in der Quelle selbst: zwei Tische für eine Klasse (`samenOrt` + `ORT_VEKTOR` ⇄ `samenAlt` + `ALT_VEKTOR`) → EIN Tisch.
+- **Stoff:** `STOFF_GESETZ` (schmiede-core) — 0 % geschnitten: 119 eigene Rauheits-Zeilen (vehicle 37, fachwerk 26, schmiede 12, foundry 10 …).
+
 **Zwillinge je Quer-System:** LOD 4 · Stoff 6 · Alter 5 · Physik 11 (g ×8, Wind ×1, Reibung ×2) · Zeit 7 · Saat 10 · Klima 3 · Licht 7 —
 **Studios ohne gemeinsame Bühne: 8 von 14** (16 Verzeichnisse in `worlds/` ohne `huelle`; `skeleton` ist ein Handschlag ohne Bild,
 `neuntes-buch` eine Fixture). Gelesen per Grep und Ausschnitt, `Datei:Zeile` gilt für welt 133e02e4; „ungelesen“ heißt ungelesen.
