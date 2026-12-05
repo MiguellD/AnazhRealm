@@ -312,6 +312,7 @@ class AnazhRealm_dirigent_takt {
                 // die Kamera ist Bild (ihre Glättung liest ihre eigene Uhr): der Zwischen-Takt wirft keinen Strahl — Genesis Third
                 // headless 0,68 ms je Takt ohne Bild (die Kugel der Third-Kamera durch das Dichtefeld)
                 if (!zwischen) this._loopCamera(spielZeit);
+                if (!ruht && !zwischen) this._verkehrNachKamera(); // das ferne Bild im Kegel der neuen Kamera (siedlung-verkehr)
 
                 if (!ruht && !zwischen) {
                     // Ring 5 V2: Soul-Animation. Glieder/Flügel/Schweif werden

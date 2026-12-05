@@ -928,6 +928,36 @@ class AnazhRealm_siedlung_verkehr {
         this._verkehrFernStellen(W, L.x, L.z, L.gier, L.v, L.s);
         return true;
     }
+    // DAS FERNE BILD NACH DER KAMERA (dirigent-takt, nach `_loopCamera`; Koordinator 5.12.: „ein Wagen steht im ersten Bild nach
+    // einer Drehung nicht mehr am alten Ort“): der Takt des Verkehrs läuft vor der Kamera, sein Kegel ist der des letzten Bilds —
+    // dreht der Blick, zeichnete das erste Bild den fernen Wagen dort, wo sein Bild zuletzt stand (Huagbog 4851: W0 am Platz
+    // −3781/−1129, im Bild danach an seiner Lage 48,3 m fort). Hier fragt jeder ferne Wagen, dessen Bild dieser Takt nicht stellte
+    // (`fernBildN`), mit dem Kegel der neuen Kamera noch einmal (`_verkehrFernBild`). Kosten je fernem Wagen eine Lage der Linie
+    // und zwei Kegel-Tests; gestellt wird nur, wen das Auge jetzt trägt.
+    _verkehrNachKamera() {
+        const alle = this._bewohnerSiedlungen;
+        const cam = this.state.camera;
+        const n = this._verkehrBildN;
+        if (!alle || !cam) return;
+        let [stunde, auge] = [null, null];
+        for (const S of alle.values()) {
+            const VK = S.verkehr;
+            if (!VK || !VK.wagen.length) continue;
+            for (const W of VK.wagen) {
+                if (!W.fern || W.fernBildN === n) continue;
+                if (stunde === null) {
+                    cam.updateMatrixWorld();
+                    this._verkehrBlick = null; // (der Kegel der neuen Kamera, `_verkehrImBlick`)
+                    [stunde, auge] = [this._verkehrStunde(), this._lodAuge() || (this.state.playerMesh && this.state.playerMesh.position)]; // prettier-ignore
+                }
+                if (!this._verkehrFernBild(W, stunde, auge)) continue;
+                W.fernBildN = n;
+                // (die Wache merkt das Bild, das dieses Bild zeichnet, `_verkehrBildWache`)
+                const a = W.wacheBild;
+                if (a && a.n === n) [a.x, a.z, a.v] = [W.entry.position.x, W.entry.position.z, Math.abs(W.entry._fahr.speed) || 0]; // prettier-ignore
+            }
+        }
+    }
     // trägt das Auge den Wagen W an der Lage q (im Nah-Ring `blickNahM` um das Auge oder im Kegel der Kamera, auf der Höhe seines
     // Bilds)? (q null: nein)
     _verkehrGesehen(W, q, auge = this._lodAuge() || (this.state.playerMesh && this.state.playerMesh.position)) {
@@ -1437,7 +1467,7 @@ class AnazhRealm_siedlung_verkehr {
                     if (f && (W.fern || !f.leib)) {
                         if (!W.fern) W.ankunft = true; // (die nächste Fahrt beginnt, wo die Funktion ihn hat)
                         [W.b, W.fern] = [f, true];
-                        this._verkehrFernBild(W, stunde, p);
+                        if (this._verkehrFernBild(W, stunde, p)) W.fernBildN = bildN; // (gestellt in diesem Bild, `_verkehrNachKamera`)
                         if (!f.leib) continue;
                     } else if (!f && W.fern) this._verkehrFernHeim(W);
                 } else if (W.fern) W.fern = false;
