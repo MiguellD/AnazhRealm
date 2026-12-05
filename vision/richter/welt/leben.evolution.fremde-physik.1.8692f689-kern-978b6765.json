@@ -1,0 +1,43 @@
+{
+ "leiter": "leben.evolution.fremde-physik",
+ "sprosse": 1,
+ "sha": "8692f6899f217fca3445a95abe4747230f043553",
+ "gelandet": false,
+ "datum": "2026-12-05T00:08:02.399Z",
+ "welt": {
+  "stehend": false,
+  "kern": true,
+  "geraet": "node",
+  "saat": "fp-s35"
+ },
+ "tafel": {
+  "masse": {
+   "saaten_je_g": 50,
+   "steigung_statik_abw_pct": 14.967455544383201
+  },
+  "soll": [
+   {
+    "wort": "saaten_je_g",
+    "richtung": "≥",
+    "soll": 50,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "steigung_statik_abw_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "ae26081e1326",
+  "wort": "plan/worte.json",
+  "wo": null,
+  "saat": "fp-s35",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": null,
+  "zeile": "GRÜN leben.evolution.fremde-physik S1: saaten_je_g 50 (≥ 50) · steigung_statik_abw_pct 14.967455544383201 (≤ 20) · Saat fp-s35",
+  "quelle": "Kern-Lauf des Machers (node, saatAkte): je Saat eine Akte — die Mechanik des Gesetzes, nie das Erlebnis"
+ },
+ "preis": null
+}
