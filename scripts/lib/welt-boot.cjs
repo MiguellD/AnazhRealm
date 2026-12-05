@@ -2609,6 +2609,7 @@ module.exports = {
     startePuppeteer,
     zweiteWeltUrteil,
     weltPortDesGeraets,
+    tuerAntwortet,
     browserUebernehmen,
     browserAbgeben,
     tempNeu,

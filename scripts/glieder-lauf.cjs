@@ -170,6 +170,16 @@ const ausloeser = (cmd, feld) => (Array.isArray(feld) && SELBSTTEST.test(cmd) ? 
 const feuertGlied = (cmd, feld, dateien) => feuert(ausloeser(cmd, feld), dateien);
 // was ein feuernder Reflex außerhalb seines Felds las (rein; der Vorlader selbst zählt nie)
 const fremdGelesen = (feld, gelesen) => gelesen.filter((r) => r !== LAEUFER[1] && (r === "*git" || !deckt(feld, r)));
+// der Satz der Schranke (scripts/lib/welt-boot.cjs `zweiteWeltUrteil`) und das Gedächtnis der Glieder, die an ihr fielen
+const SCHRANKE_SATZ = /startet keinen zweiten Browser/;
+const SCHRANKE_DATEI = path.join(ROOT, "artifacts", "glieder-lauf", "schranke.json");
+function schrankeGlieder() {
+    try {
+        return JSON.parse(fs.readFileSync(SCHRANKE_DATEI, "utf8"));
+    } catch (e) {
+        return [];
+    }
+}
 function ehrlich(x, feld) {
     if (!feld) return;
     // ein Reflex ohne mitgeschriebenes Feld (kein node-Prozess, kein Vorlader) ist nicht prüfbar — also kein Reflex
@@ -289,8 +299,13 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
                 } catch (e) {
                     erg[g.i].feld = null; // kein node-Prozess schrieb (ein Glied ohne node): es bleibt ohne Feld und feuert immer
                 }
+            // DIE SCHRANKE DER ZWEITEN WELT (fluss 25): ein Glied, das einen Browser braucht, fällt an einem Gerät mit offener Welt an
+            // welt-boot `zweiteWeltSchranke` — das ist kein Urteil über einen Kopf, sondern „nicht geurteilt: braucht die stehende Welt“
+            // (`schranke`); es wird weder rot noch Reflex-Feld (bis hier buchte die Folge diag-taille als „REFLEX-FELD … las *git“ beim
+            // OMEN, der es nicht verursacht hatte)
+            if (erg[g.i].code !== 0 && SCHRANKE_SATZ.test(erg[g.i].aus || "")) erg[g.i].schranke = true;
             // der Reflex liest nur sein Feld — sonst ist er rot beim Namen, bevor ein Leser sein Urteil sieht
-            if (felder) ehrlich(erg[g.i], felder.get(g.cmd));
+            else if (felder) ehrlich(erg[g.i], felder.get(g.cmd));
             if (fertig) fertig(erg[g.i]);
             if (!still) {
                 const x = erg[g.i];
@@ -301,7 +316,7 @@ async function lauf(liste, { faeden, zeiten = {}, still = false, env = umgebung(
     };
     await Promise.all(Array.from({ length: Math.max(1, Math.min(faeden, liste.length)) }, arbeiter));
     if (herz) clearInterval(herz);
-    const rot = erg.filter((r) => r.code !== 0); // Ketten-Ordnung: erg steht nach i
+    const rot = erg.filter((r) => r.code !== 0 && !r.schranke); // Ketten-Ordnung: erg steht nach i
     return { erg, rot, maxZugleich, wandMs: Date.now() - t0, summeMs: erg.reduce((s, r) => s + r.ms, 0) };
 }
 function urteilZeile(name, n, faeden, r) {
@@ -485,7 +500,14 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     const instrument = dateien && dateien.some((d) => LAEUFER.includes(d));
     const feldVon = (cmd) => (felder.has(cmd) && !instrument ? felder.get(cmd) : undefined);
     const beruehrt = liste.filter((cmd) => wunde.includes(cmd) || (dateien && !dateien.length ? false : feuertGlied(cmd, feldVon(cmd), dateien)));
-    const { wahl, offen, lang } = ganz ? { wahl: beruehrt, offen: [], lang: [] } : nervWahl(beruehrt, wunde, zeiten, faeden, NERV_LEBEN_MS);
+    // DIE GLIEDER DER STEHENDEN WELT (fluss 25): steht an diesem Gerät die offene Welt (ihre Tür antwortet), feuert kein Glied, das
+    // schon an der Schranke der zweiten Welt fiel (`schranke.json`) — es steht EINMAL beim Namen als „nicht geurteilt“ (`o.schranke`)
+    const WB = require("./lib/welt-boot.cjs");
+    const weltPort = WB.weltPortDesGeraets();
+    const weltOffen = !!weltPort && (await WB.tuerAntwortet(weltPort));
+    const schrankeAlt = weltOffen ? schrankeGlieder().filter((c) => beruehrt.includes(c)) : [];
+    const frei = beruehrt.filter((c) => !schrankeAlt.includes(c));
+    const { wahl, offen, lang } = ganz ? { wahl: frei, offen: [], lang: [] } : nervWahl(frei, wunde, zeiten, faeden, NERV_LEBEN_MS);
     try {
         os.setPriority(process.pid, os.constants.priority.PRIORITY_BELOW_NORMAL);
     } catch (e) {}
@@ -496,7 +518,7 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     // (werkbank.cjs nerv) spricht ein Rot in die offene Welt, sobald es fällt, nicht erst am Ende des längsten Glieds
     const t0 = Date.now();
     // `offen` steht live: was noch feuert und was aufgeschoben ist — wer den Läufer ablöst oder an der Grenze endet, liest es hier
-    const o = { skript: name, dateien, gefeuert: wahl.length, von: liste.length, wunde: wunde.length, lang, laeuft: wahl.length, wandS: 0, gruen: [], rot: [], offen: [...wahl, ...offen] };
+    const o = { skript: name, dateien, gefeuert: wahl.length, von: liste.length, wunde: wunde.length, lang, laeuft: wahl.length, wandS: 0, gruen: [], rot: [], offen: [...wahl, ...offen], schranke: [...schrankeAlt] };
     const schreibe = () => {
         o.wandS = +((Date.now() - t0) / 1000).toFixed(1);
         fs.writeFileSync(letzt + ".neu", JSON.stringify(o, null, 1));
@@ -517,7 +539,11 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
         o.laeuft--;
         o.offen = o.offen.filter((c) => c !== x.cmd);
         if (x.code === 0) o.gruen.push(x.cmd);
-        else o.rot.push({ cmd: x.cmd, ausgang: x.code, s: +(x.ms / 1000).toFixed(1), worte: worte(x.aus) });
+        else if (x.schranke) {
+            o.schranke.push(x.cmd);
+            const alt = schrankeGlieder();
+            if (!alt.includes(x.cmd)) fs.writeFileSync(SCHRANKE_DATEI, JSON.stringify([...alt, x.cmd].sort(), null, 1));
+        } else o.rot.push({ cmd: x.cmd, ausgang: x.code, s: +(x.ms / 1000).toFixed(1), worte: worte(x.aus) });
         schreibe();
     };
     const kurz = (l) => l.map((c) => c.replace(/^node scripts\//, "")).join(", ");
@@ -547,6 +573,7 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
     if (b) fs.writeFileSync(sdatei, JSON.stringify(b.jetzt, null, 1));
     const was = dateien ? `${dateien.length} bewegte Datei(en)${dateien.length ? ` (${dateien.slice(0, 4).join(", ")}${dateien.length > 4 ? " …" : ""})` : ""}` : "lernt jedes Glied";
     console.log(`NERV ${name}: ${was} → ${wahl.length} von ${liste.length} Gliedern feuern${lang.length ? ` (${lang.length} lange berührte nicht: ${kurz(lang)})` : ""}${o.offen.length ? ` · ${o.offen.length} aufgeschoben auf den nächsten Impuls: ${kurz(o.offen)}` : ""} · ${o.wandS} s · ${o.rot.length ? "ROT" : "GRÜN"}`);
+    if (o.schranke.length) console.log(`  NICHT GEURTEILT (braucht die stehende Welt, an diesem Gerät steht die offene :${weltPort}): ${kurz(o.schranke)}`); // prettier-ignore
     for (const x of o.rot) console.log(`  ROT ${x.cmd} (Ausgang ${x.ausgang}, ${x.s} s)\n    ${x.worte.join("\n    ")}`);
     process.exit(o.rot.length ? 1 : 0);
 }

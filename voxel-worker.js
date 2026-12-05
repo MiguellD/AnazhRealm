@@ -114,19 +114,21 @@ const BODEN_SOFORT = new Set(["boden-ein", "boden-aus", "boden-frei"]);
 const reihe = [];
 let reiheHaelt = false;
 const reiheTakt = new MessageChannel();
-// DIE ZEIT DER REIHE (fluss 25): je gelaufener Auftrag sein Typ, sein Ende und seine Dauer, die letzten 64 — `kern-neu` nennt
-// dem Wirt, was zwischen seiner Ankunft und seinem Zug rechnete (der Halter einer späten Quittung beim Namen, nie geraten)
+// DIE ZEIT DER REIHE (fluss 25): je gelaufener Auftrag sein Typ, seine Nummer und seine Dauer, die letzten 64 — `kern-neu` nennt
+// dem Wirt, was zwischen seiner Ankunft (die Nummer der Reihe, keine Uhr) und seinem Zug rechnete (der Halter einer späten
+// Quittung beim Namen, nie geraten). Die Dauer ist Messung (spec/uhr/geraetezeit.json `reiheSchritt`)
 const gelaufen = [];
-reiheTakt.port1.onmessage = () => {
+let reiheNr = 0;
+function reiheSchritt() {
     if (reiheHaelt || !reihe.length) return; // die letzte Region stößt sie wieder an (`hydroVom`)
     const e = reihe.shift();
     const t0 = performance.now();
     nachricht(e);
-    const ende = performance.now();
-    gelaufen.push({ typ: (e.data && e.data.type) || "?", ende, ms: ende - t0 });
+    gelaufen.push({ typ: (e.data && e.data.type) || "?", nr: ++reiheNr, ms: performance.now() - t0 });
     if (gelaufen.length > 64) gelaufen.shift();
     if (reihe.length) reiheTakt.port2.postMessage(0);
-};
+}
+reiheTakt.port1.onmessage = reiheSchritt;
 // DIE REGIONEN GEHEN VOR (w26-ankunft-horizont): `hydro-an` liest nur den Stand der Regionen — es tritt hinter die letzte
 // Nachricht der Reihe, die ihn ändert (`REGIONEN_STAND`), vor jeden Auftrag dahinter; die Regionen, die es reicht, sind dieselben
 // wie am Ende der Reihe. Bis hier stand es hinter jedem Chunk-Auftrag, und der neue Neben-Faden hielt seine ganze Reihe: GTX 1050
@@ -134,7 +136,7 @@ reiheTakt.port1.onmessage = () => {
 const REGIONEN_STAND = new Set(["init", "state-set", "state-update", "hydro"]);
 self.onmessage = function (e) {
     if (!reiheHaelt && e.data && BODEN_SOFORT.has(e.data.type)) return void nachricht(e);
-    if (e.data && e.data.type === "kern-neu") e.data.an = performance.now(); // die Ankunft des Tauschs (`gelaufen`)
+    if (e.data && e.data.type === "kern-neu") e.data.an = reiheNr; // die Ankunft des Tauschs: die Nummer der Reihe (`gelaufen`)
     if (e.data && e.data.type === "hydro-an") {
         let i = reihe.length;
         while (i > 0 && !REGIONEN_STAND.has(reihe[i - 1].data && reihe[i - 1].data.type)) i--;
@@ -197,7 +199,7 @@ function nachricht(e) {
                 // was vor ihm rechnete, seit er ankam: je Typ Zahl und Zeit, die längsten drei (`_fadenQuittZeile` des Wirts)
                 const je = new Map();
                 for (const g of gelaufen)
-                    if (g.ende >= msg.an) {
+                    if (g.nr > msg.an) {
                         const v = je.get(g.typ) || je.set(g.typ, { typ: g.typ, n: 0, ms: 0 }).get(g.typ);
                         v.n++;
                         v.ms += g.ms;
