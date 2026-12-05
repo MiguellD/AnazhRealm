@@ -3571,6 +3571,7 @@ async function starte() {
                             const o = await seitenTausch(x, null);
                             if (o.fehler) return send({ kern: name(x), fehler: o.fehler, zug, ms: Date.now() - t0 });
                             if (o.ok.neuLaden) {
+                                console.log(`[tür] LÄDT NEU: ${name(x)} — ${o.ok.neuLaden}`); // der Grund vor dem Laden (fluss 21)
                                 await lade();
                                 await loopAus();
                                 return send(Object.assign(o.ok, { kern: name(x), zug, neuGeladen: true, stehtMs: Date.now() - t0 }));
@@ -3594,6 +3595,7 @@ async function starte() {
                     // ein Buch, das die Sitzung nicht tauscht (`KERN_TAUSCH[id].neuLaden`), sagt es laut — die Werkbank lädt die Seite
                     // neu, die Antwort trägt den Grund und die Zeit (nie ein stiller Rückfall)
                     if (o.ok.neuLaden) {
+                        console.log(`[tür] LÄDT NEU: ${b.kern || b.datei} — ${o.ok.neuLaden}`); // der Grund vor dem Laden (fluss 21)
                         await lade();
                         await loopAus();
                         return send(Object.assign(o.ok, { neuGeladen: true, stehtMs: Date.now() - t0 }));
@@ -5339,19 +5341,31 @@ const fadenBuch = (quelle) => [...String(quelle).matchAll(/FADEN_QUELLE = Object
 // DER KERN EINER DATEI (EINE Regel für den Plan der Folge und das Hauptbuch der Werkstatt `buchVon`): der erste Kern des Manifests,
 // dessen Skripte sie trägt — derselbe Name, unter dem der Tausch ihn nimmt
 const kernVon = (d, manifest) => manifest.find((c) => c.scripts.includes(d));
-function folgePlan(dateien, manifest, wurzel = [], kalt = []) {
+// DIE STUDIO-SEITEN DER WELT (fluss 21): was die Welt-Seite `index.html` unter worlds/ als Skript oder Blatt lädt (heute die Hülle,
+// das Gelände- und das Wolken-Studio) — jede andere Seite unter worlds/ gehört dem REITER ihres Studios, der seinem Baum von selbst folgt
+const weltStudioSeiten = (html) => [...String(html).matchAll(/(?:src|href)="(worlds\/[^"?]+)/g)].map((m) => m[1]);
+const REITER_SEITE = /^worlds\/.+\.(js|html|css)$/;
+function folgePlan(dateien, manifest, wurzel = [], kalt = [], seite = []) {
     const kerne = [];
     const laden = [];
     const stamm = [];
+    const reiter = [];
     for (const d of dateien) {
         const z = kernVon(d, manifest);
         if (z) kerne.includes(z.id) || kerne.push(z.id);
         else if (kalt.includes(d)) laden.push(d); // die Naht des Tauschs selbst: die Seite lädt neu (`kaltBuecher`)
         else if (STAMM_BUCH.test(d) || wurzel.includes(d)) stamm.push(d);
+        // eine Studio-Seite, die die Welt nicht lädt, lädt die Welt nie neu (bis fluss 21: 4 von 11 Neu-Ladungen der Meister-Folge
+        // am 5.12. trugen nur worlds/garage/garage.js oder worlds/tetrapoda/*, Bildzeit 36,7 → 71,8 ms an der GTX)
+        else if (REITER_SEITE.test(d) && !seite.includes(d)) reiter.push(d);
         else if (!FOLGE_OHNE_WELT.test(d)) laden.push(d);
     }
-    return { kerne, laden, stamm };
+    return { kerne, laden, stamm, reiter };
 }
+// DER GRUND STEHT VOR DEM LADEN (fluss 21; Meister 5.12. 18:50:13: die Folge lud, der Grund stand erst 66 s später im Log): je Datei
+// die Regel, die sie kalt macht, und der Kopf — gesagt, BEVOR die Seite lädt (rein)
+const folgeLadeGrund = (laden, kalt, ziel) =>
+    `${laden.map((d) => `${d} (${kalt.includes(d) ? "die Naht des Tauschs selbst" : "kein heißer Weg: weder Kern, Stamm, Wurzel noch Faden"})`).join(", ")} · Kopf ${String(ziel).slice(0, 8)}`; // prettier-ignore
 const gitRuf = (...arg) => require("child_process").spawnSync("git", arg, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
 const gitZeile = (g) => String(g.stderr || g.stdout || "").trim().split("\n")[0];
 // die git-Prüfsumme eines Inhalts unter dem Pfad `d` (dieselben Filter wie der Baum: eol=lf) — der Vergleich mit dem Blob des Kopfs
@@ -5870,7 +5884,9 @@ async function folgeSchritt(lebt, von, w = {}) {
     // Der Plan steht VOR dem Merge, am Manifest der Landung (`git show` — der Baum trägt es noch nicht): er entscheidet das Vorher.
     const manifestZiel = JSON.parse(gitText("show", `${ziel}:cores.manifest.json`));
     const faeden = fadenBuch(gitText("show", `${ziel}:stamm/gelaende-chunks.js`));
-    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(gitText("show", `${ziel}:index.html`), manifestZiel), ...faeden], kaltBuecher(ziel)); // prettier-ignore
+    const [htmlZiel, kaltZiel] = [gitText("show", `${ziel}:index.html`), kaltBuecher(ziel)];
+    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(htmlZiel, manifestZiel), ...faeden], kaltZiel, weltStudioSeiten(htmlZiel)); // prettier-ignore
+    if (plan.reiter.length) o.tat.push(`${plan.reiter.join(", ")} gehört dem Reiter des Studios — die Welt lädt es nicht`);
     // DER EIGENE KOPF AM HASH (K1): ein Buch, dessen Fassung am Ziel die Welt schon trägt (der `tausch` seines Autors ließ
     // sie GRÜN in der Welt, `/akt` tausch[].blob), tauscht die Folge nicht noch einmal — ein Kern nur, wenn alle seine bewegten Bücher
     // die Bücher der Seite, die dieser Schritt in die Welt trägt (der Stoff des Zurück, `folgeZurueck`)
@@ -5909,6 +5925,7 @@ async function folgeSchritt(lebt, von, w = {}) {
         return o;
     }
     if (plan.laden.length) {
+        console.log(`FOLGE ${new Date().toTimeString().slice(0, 5)} LÄDT NEU: ${folgeLadeGrund(plan.laden, kaltZiel, ziel)}`);
         await rufe("/reload");
         o.tat.push(`neu geladen (${plan.laden.slice(0, 4).join(", ")}${plan.laden.length > 4 ? ` … ${plan.laden.length}` : ""})`);
     } else {
@@ -6407,7 +6424,8 @@ async function folgeBefehl() {
         soll(["phyto-core.js", "foundry-core.js"], "phyto", "");
         soll(["koerper-core.js", "stamm/dienst.js", ".github/workflows/check.yml", "spec/abnahme/soll-tafel.json"], "koerper", "", "stamm/dienst.js");
         soll(["stamm/siedlung-bewohner.js", "index.html"], "", "index.html", "stamm/siedlung-bewohner.js");
-        soll(["index.html", "worlds/fachwerk/index.html", ".gitignore"], "", "index.html,worlds/fachwerk/index.html");
+        // die Studio-Seite worlds/fachwerk/index.html gehört dem Reiter (fluss 21): bis hier lud sie die Welt neu
+        soll(["index.html", "worlds/fachwerk/index.html", "worlds/tor-ziele.json", ".gitignore"], "", "index.html,worlds/tor-ziele.json");
         soll(["welt-licht.js", "koerper-core.js"], "koerper", "", "welt-licht.js");
         // der Faden des Gesetzes tauscht heiß: sein Name kommt aus der Quelle des Stamms, nie aus einer Liste der Werkbank
         const faden = fadenBuch('AnazhRealm.FADEN_QUELLE = Object.freeze({\n    faden: "voxel-worker.js",\n    kerne: []');
@@ -6525,6 +6543,14 @@ async function folgeBefehl() {
                 const vorn = (a, b) => a === "A" && b === "B";
                 const hol = [[1, "A", "B"], [1, null, "B"], [1, "A", "A"], [1, "A", null], [1, "B", "A"], [0, "A", null]].map((x) => folgeHolHaelt(x[0], x[1], x[2], vorn)).join(); // prettier-ignore
                 if (hol !== "false,false,true,true,true,false") f.push(`folgeHolHaelt: ${hol}, Soll false,false,true,true,true,false`);
+            }
+            // die Studio-Seite gehört dem Reiter: worlds/tetrapoda/* lädt die Welt nie neu, die Hülle (index.html lädt sie) bleibt kalt beim Namen
+            {
+                const seite = weltStudioSeiten('<script src="worlds/huelle/huelle.js?v=1" defer></script><link href="worlds/x/a.css">');
+                const p = folgePlan(["worlds/tetrapoda/tetrapoda.js", "worlds/tetrapoda/index.html", "worlds/huelle/huelle.js", "worlds/tor-ziele.json"], [], [], [], seite); // prettier-ignore
+                if (seite.join() !== "worlds/huelle/huelle.js,worlds/x/a.css" || p.reiter.join() !== "worlds/tetrapoda/tetrapoda.js,worlds/tetrapoda/index.html" || p.laden.join() !== "worlds/huelle/huelle.js,worlds/tor-ziele.json") f.push(`folgePlan Reiter: seite [${seite}] reiter [${p.reiter}] laden [${p.laden}] — Soll reiter tetrapoda.js,index.html, laden huelle.js,tor-ziele.json`); // prettier-ignore
+                const g = folgeLadeGrund(["stamm/dirigent-kern.js", "worlds/huelle/huelle.js"], ["stamm/dirigent-kern.js"], "7ee5513882");
+                if (g !== "stamm/dirigent-kern.js (die Naht des Tauschs selbst), worlds/huelle/huelle.js (kein heißer Weg: weder Kern, Stamm, Wurzel noch Faden) · Kopf 7ee55138") f.push(`folgeLadeGrund: ${g}`); // prettier-ignore
             }
             // die Kosten an der Änderung (`tauschGebuchtJe`): zwei Rufe für jede Zahl von Einträgen, dasselbe Urteil wie je Eintrag
             {
