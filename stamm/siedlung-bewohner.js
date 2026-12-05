@@ -7522,8 +7522,10 @@ class AnazhRealm_siedlung_bewohner {
             S.koerperNeu = true;
             // DAS PROGRAMM DES ABENDS IST EIN ERZEUGNIS DES BUCHS (koerper `spielProgramm`): es fällt mit dem Tausch, der nächste Takt
             // rechnet den laufenden Tag neu (`_spielTag`) — bis tag 11 spielte der Abend bis zum nächsten Tag das Programm des alten
-            // Buchs (die Partie des neuen Gesetzes kam erst am Abend danach)
-            S.spielTag = null;
+            // Buchs (die Partie des neuen Gesetzes kam erst am Abend danach). Ebenso das Buch der Abende (`_spielEloTakt`: Wertung
+            // und Bilanz des Ballspiels je Tag sind dieselbe Funktion des Kerns) — es rechnet seine `tage` Abende neu; bis hier hielt
+            // es die Bilanzen des alten Buchs 30 Tage lang (an Daetert arena S2 0,6 s nach dem Tausch des Jubels)
+            [S.spielTag, S.elo] = [null, null];
         }
         this._bewohnerListenNeu();
     }
