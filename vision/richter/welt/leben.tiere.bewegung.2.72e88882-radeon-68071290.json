@@ -1,0 +1,66 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "72e8888270404b064ccfe47cd6f004074653d811",
+ "gelandet": false,
+ "datum": "2026-12-05T03:38:51.772Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "bestand -1,-2",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "strouhal_min": 0.25,
+   "strouhal_max": 0.99,
+   "fussfall_tastgrad_gehen_min": 0.68
+  },
+  "soll": [
+   {
+    "wort": "strouhal_min",
+    "richtung": "≥",
+    "soll": 0.2,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "strouhal_max",
+    "richtung": "≤",
+    "soll": 0.4,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "fussfall_tastgrad_gehen_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "9ed944c44843",
+  "wort": "plan/worte.json",
+  "wo": "bestand -1,-2",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "ROT leben.tiere.bewegung S2: strouhal_min 0.25 (≥ 0.2) · strouhal_max 0.99 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.68 (≥ 0.5) · am Ort bestand -1,-2 · das Soll des Buchs reißt: strouhal_max 0.99 zahl (≤ 0.4)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 6, spielZeit 4257 s)",
+  "fenster": {
+   "bild_p95_ms": 18.27,
+   "bild_max_ms": 132.01,
+   "bilder": 4458,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 6, spielZeit 4257 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 6, spielZeit 4257 s)"
+   ],
+   "vram_mb": 200.8,
+   "heap_mb": 694.5
+  }
+ }
+}
