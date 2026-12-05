@@ -1733,6 +1733,14 @@
             [xAbl, yb(0.12)],
             [Math.max(xSitz, xAbl + 0.06), ySill + 0.07],
         ]);
+        // DIE LADEFLÄCHE (`ladeflaeche`, die Gattung Pickup): hinter der Kabine eine zweite Wanne, offen — vom Rand der Krone (die
+        // Brüstung der Bordwand) innen `bordwand` m breit fast senkrecht hinab auf den Boden `ladeBoden` (m über der Straße); vorn
+        // die Stirnwand (`stirnwand` m vor dem Fuß der Heckscheibe), hinten die Heckklappe (`klappe` m dick). Die Kanten stehen
+        // als eigene Stationen der Fläche (`ladeX`), der Boden und die Innenseiten tragen den Stoff der Wanne (dunkel: die Beschichtung)
+        const lade = P.ladeflaeche
+            ? { x0: tailX + zahl(P.klappe, 0.1), x1: backX - zahl(P.stirnwand, 0.1), y: zahl(P.ladeBoden, ySill + 0.3), w: zahl(P.bordwand, 0.04) }
+            : null;
+        const wLade = (x) => glatt(lade.x0 - 0.03, lade.x0 + 0.01, x) * (1 - glatt(lade.x1 - 0.01, lade.x1 + 0.03, x));
         const nS = zahl(P.flanke, 2.2),
             eA = zahl(P.schulterRund, 2.6),
             th0 = klemm(zahl(P.schulterKante, 0), 0, 1.2),
@@ -1761,7 +1769,7 @@
                 kIn = x > xMid ? kIn0 : 0.72 * kIn0,
                 yM = mitte(x),
                 yI = yIn(x);
-            return {
+            const q = {
                 W,
                 ysh,
                 ylo: Math.min(yLo(x), ysh - 0.05),
@@ -1772,6 +1780,14 @@
                 Iy: (1 - wt) * (yM - (x > xMid ? 0.012 : 0.008)) + wt * yI,
                 Cy: (1 - wt) * yM + wt * yI,
             };
+            // die Ladefläche: innen von der Brüstung die Bordwand hinab, die Mitte auf dem Boden
+            const wl = lade ? wLade(x) : 0;
+            if (wl > 0) {
+                q.Iz += (q.Rz - lade.w - q.Iz) * wl;
+                q.Iy += (lade.y - q.Iy) * wl;
+                q.Cy += (lade.y - q.Cy) * wl;
+            }
+            return q;
         };
         // die Teilung (Detail-Gesetz `teil`): dicht an Schweller und Schulter (die Kanten), locker dazwischen
         const nB = teil(3, 1),
@@ -1891,7 +1907,10 @@
             nA,
             nBB,
             nC,
-            wanne: wTub,
+            wanne: lade ? (x) => Math.max(wTub(x), wLade(x)) : wTub,
+            // die Ladefläche (Pickup): ihr Maß und die Stationen ihrer Kanten (Heckklappe innen, Stirnwand)
+            lade,
+            ladeX: lade ? [lade.x0 - 0.03, lade.x0 - 0.01, lade.x0 + 0.01, lade.x1 - 0.01, lade.x1 + 0.01, lade.x1 + 0.03] : null,
             kante: th0 > 0,
             // die Kanten quer (Haubenkante, Abrisskante): ihr Ort, die Höhen der Stirn, und ob sie hart brechen
             xHK,
@@ -2040,6 +2059,7 @@
             st.push({ x: xk, b: null, k: 0 });
             if (hart) st.push({ x: xk, b: null, k: 1 });
         }
+        for (const x of R.ladeX || []) if (x > tailX && x < noseX && !imLauf(x)) st.push({ x, b: null }); // die Kanten der Ladefläche
         for (const L of R.lauf) {
             st.push({ x: L.ax - L.Ra, b: null, k: 0 });
             for (let k = NA; k >= 0; k--) st.push({ x: L.ax + L.Ra * Math.cos((Math.PI * k) / NA), b: L, k: 1 + NA - k });
@@ -2385,8 +2405,9 @@
                 for (let i = 0; i <= 2 * nQ; i++) pfad.push([yQ, -zQ + (2 * zQ * i) / (2 * nQ)]);
                 stirnWeg(pfad, true);
             }
-            if (P.heck === "steil") {
-                // die Klappe unter der Heckscheibe: zwei Kanten hinab, quer über dem Stoßfänger
+            if (P.heck === "steil" || R.lade) {
+                // die Klappe unter der Heckscheibe: zwei Kanten hinab, quer über dem Stoßfänger (die Heckklappe der Ladefläche: dieselbe
+                // Fuge, von der Brüstung bis über den Stoßfänger)
                 const yO = R.yD - 0.01,
                     yU = R.yLo(tailX) + 0.38 * (R.yD - R.yLo(tailX)),
                     zK = leuchteInnen > 0.2 ? leuchteInnen : R.stirnBreite((yO + yU) / 2, false) * 0.86,
@@ -2432,6 +2453,105 @@
             hinten: (y) => dBx + 0.01 + zug * Math.pow(1 - gy(y), 2.2),
         };
     }
+    // DIE LADEFLÄCHE ALS TEIL (die Gattung Pickup): was die Wanne der Fläche (`blechRiss` → lade) trägt — auf dem Boden die Riefen
+    // längs, über dem Hinterrad die Radkästen (zwischen ihnen 50,6 in, ANGABE Ford F-150; ihre Höhe über dem Boden GEWÄHLT 0,25 m),
+    // auf den Bordwänden die Kappen, auf der Heckklappe ihre Kappe, die Fuge zwischen Kabine und Kasten (zwei Bauteile auf einem
+    // Rahmen), hinten der Trittstoßfänger mit der Anhängerkupplung. Alles fest auf der Fläche (`blechFest`: die Verjüngung formt
+    // es nicht nach) — EINE Gruppe „ladeflaeche“, die Linse liest sie beim Namen.
+    function bauLadeflaeche(S, P, R, M) {
+        const g = new THREE.Group();
+        g.name = "ladeflaeche";
+        const L = R.lade,
+            { tailX, backX } = S,
+            fest = (m) => ((m.userData.blechFest = true), g.add(m), m),
+            wand = (x) => R.rand(x)[0] - L.w, // die Innenseite der Bordwand (halb)
+            xm = (L.x0 + L.x1) / 2,
+            zI = Math.min(wand(L.x0 + 0.15), wand(L.x1 - 0.15), wand(xm));
+        // eine Fläche aus fn(u, v), ihre Außenseite zu `zu` gewandt
+        const flaeche = (nu, nv, fn, m, zu) => {
+            const a = new THREE.Vector3(...fn(0, 0)),
+                b = new THREE.Vector3(...fn(0, 1)).sub(a),
+                c = new THREE.Vector3(...fn(1, 0)).sub(a);
+            return fest(gitter(nu, nv, fn, m, b.cross(c).dot(zu) < 0));
+        };
+        // die Riefen des Bodens: längs von der Klappe zur Stirnwand
+        const nR = 7;
+        for (let i = 0; i < nR; i++) {
+            const z = zI * 0.82 * (-1 + (2 * i) / (nR - 1));
+            fest(B(xm, L.y + 0.007, z, (L.x1 - L.x0) / 2 - 0.04, 0.007, 0.016, M.trim));
+        }
+        // die Radkästen: ein Bogen über dem Hinterrad, innen bis an die Bordwand
+        const La = R.lauf[1],
+            zRk = Math.min(zahlOder(P.radkasten, 0.643), zI - 0.05),
+            hRk = 0.25,
+            lRk = La.Ra + 0.03,
+            rRk = (lRk * lRk + hRk * hRk) / (2 * hRk),
+            yc = L.y + hRk - rRk,
+            a0 = Math.asin(Math.min(1, lRk / rRk)),
+            nA = teil(10, 5),
+            punkt = (u) => {
+                const a = -a0 + 2 * a0 * u;
+                return [La.ax + rRk * Math.sin(a), yc + rRk * Math.cos(a)];
+            };
+        for (const sd of [-1, 1]) {
+            flaeche(nA, 1, (u, v) => { const [x, y] = punkt(u); return [x, y, sd * (zRk + (zI + 0.01 - zRk) * v)]; }, M.liner, new THREE.Vector3(0, 1, 0)); // prettier-ignore
+            flaeche(nA, 1, (u, v) => { const [x, y] = punkt(u); return [x, L.y + (y - L.y) * v, sd * zRk]; }, M.liner, new THREE.Vector3(0, 0, -sd)); // prettier-ignore
+        }
+        // die Kappen der Bordwände (auf der Brüstung, dunkel) und der Heckklappe
+        for (const sd of [-1, 1]) {
+            const weg = [],
+                n = teil(10, 4);
+            for (let i = 0; i <= n; i++) {
+                const x = tailX + 0.03 + ((backX - 0.03 - tailX - 0.03) * i) / n,
+                    [rz, ry] = R.rand(x);
+                weg.push([x, ry + 0.004, sd * (rz - L.w * 0.35)]);
+            }
+            fest(strang(weg, [0, 0, 1], L.w * 0.9, 0.008, M.trim));
+        }
+        {
+            const xk = (tailX + 0.02 + L.x0 - 0.01) / 2;
+            fest(B(xk, R.mitte(xk) + 0.006, 0, (L.x0 - 0.01 - tailX - 0.02) / 2, 0.006, zI, M.trim));
+        }
+        // die Fuge zwischen Kabine und Kasten: an der Seite vom Schweller über die Krone bis zur Mitte oben, dunkel auf der Fläche
+        {
+            const x = backX - 0.045,
+                ysh = R.ySh(x),
+                ylo = Math.min(R.yLo(x), ysh - 0.05),
+                pfad = [],
+                nS = teil(10, 4);
+            for (let i = 0; i <= nS; i++) {
+                const y = ylo + ((ysh - ylo) * i) / nS;
+                pfad.push([R.seiteZ(x, y, R.Wsh(x), ysh, ylo, R.tuck(x)), y]);
+            }
+            for (let i = 1; i <= 6; i++) pfad.push(R.kronePunkt(x, i / 6));
+            for (let i = 1; i <= 8; i++) pfad.push(R.obenPunkt(x, (2 * i) / 8));
+            for (const sd of [-1, 1]) {
+                const A = [],
+                    Bb = [];
+                for (let i = 0; i < pfad.length; i++) {
+                    const [z1, y1] = pfad[Math.max(0, i - 1)],
+                        [z2, y2] = pfad[Math.min(pfad.length - 1, i + 1)],
+                        l = Math.hypot(z2 - z1, y2 - y1) || 1,
+                        [z, y] = pfad[i],
+                        nz = ((y2 - y1) / l) * 0.002,
+                        ny = (-(z2 - z1) / l) * 0.002;
+                    A.push([x - 0.005, y + ny, sd * (z + nz)]);
+                    Bb.push([x + 0.005, y + ny, sd * (z + nz)]);
+                }
+                fest(streifen(A, Bb, M.trim, () => new THREE.Vector3(0, 0.5, sd)));
+            }
+        }
+        // der Trittstoßfänger: quer unter der Heckklappe, in der Mitte die Trittfläche, darunter die Aufnahme der Kupplung
+        {
+            const yU = Math.max(P.fahrhoehe + 0.2, R.yLo(tailX) - 0.07),
+                yO = yU + 0.2,
+                zB = R.Wsh(tailX + 0.2) * 0.97;
+            fest(B(tailX - 0.03, (yU + yO) / 2, 0, 0.07, (yO - yU) / 2, zB, M.steel));
+            fest(B(tailX - 0.04, yO + 0.004, 0, 0.06, 0.006, zB * 0.42, M.trim));
+            fest(B(tailX - 0.06, yU - 0.035, 0, 0.04, 0.035, 0.035, M.housing));
+        }
+        return g;
+    }
     function buildSkin(H, P, ctx) {
         const M = (ctx && ctx.M) || materials();
         const bodyMat = (ctx && ctx.bodyMat) || materials().clay;
@@ -2464,6 +2584,7 @@
         // Schweller, Flanken, Radläufe, Schürzen, Haube und Deck; das Glashaus steht darüber
         const BR = blechRiss(S, P, O);
         g.add(blechFlaeche(S, P, M, bodyMat, BR));
+        if (BR.lade) g.add(bauLadeflaeche(S, P, BR, M)); // die Ladefläche des Pickups: ihr eigenes Teil auf der Wanne der Fläche
         // DIE SEITE DES GLASHAUSES (`glasRiss`): ihr Fuß auf dem Rand der Fläche, oben die Linie der Fenster; die Hinterkante des
         // letzten Glases (`cSaeule` am Gürtel vor der Heckscheibe, `cBogen` oben weiter vorn — der Bogen des Fensters am Heck)
         const GR = BR.GR,
@@ -2954,7 +3075,8 @@
                 );
             } // vordere Radhauswand: schliesst Kabinenseite vom Vorderrad/Motor (inboard → kein Durchstoss)
             {
-                const wT = Math.min(cellY + 0.17, yBelt - 0.02);
+                // (unter der Ladefläche des Pickups endet die Wand unter ihrem Boden: sie stach sonst in den Kasten)
+                const wT = Math.min(cellY + 0.17, yBelt - 0.02, P.ladeflaeche ? zahlOder(P.ladeBoden, yBelt) - 0.03 : Infinity);
                 g.add(
                     B(
                         (backX + rAx) / 2,
@@ -3559,6 +3681,7 @@
         // them“) — die anderen Gattungen vom Tourenwagen mit Wanne
         const renner = P.ahn === "renner",
             liefer = P.ahn === "liefer",
+            pritsche = P.ahn === "pritsche",
             zFahrer = -kb * 0.45;
         const rahmen = [];
         for (const sd of [-1, 1]) {
@@ -3662,6 +3785,31 @@
             }
             wanne.splice(0, wanne.length, ...teile);
         }
+        // der Pick-up (Ford Model T Runabout mit Pick-up-Kasten 1925 — The Henry Ford: der Kasten aus Stahl „56 inches long by 40-3/4
+        // inches wide", ab Werk, die Klappe verstellbar, vier Rungentaschen): vorn der Runabout mit EINEM Sitz unter dem Verdeck,
+        // dahinter von der Lehne bis ans Heck der Kasten auf dem Rahmen — seine Wände 0,36 m hoch (GEWÄHLT), oben ein Eisenband
+        if (pritsche) {
+            const xK0 = xT - 0.03,
+                xK1 = tailX,
+                kw = Math.min(kb, 0.5175 + 0.012),
+                yB0 = yR + 0.075,
+                yB1 = yB0 + 0.36;
+            wanne.splice(
+                0,
+                wanne.length,
+                B((xS + xT) / 2, yR + 0.07, 0, (xS - xT) / 2, 0.015, kb - 0.04, M.holzDunkel),
+                B(xS, (yR + yG) / 2, 0, 0.02, (yG - yR) / 2, kb - 0.04, lack),
+                B(xT - 0.01, (yR + yG) / 2 + 0.06, 0, 0.025, (yG - yR) / 2 + 0.06, kb, lack),
+                B((xK0 + xK1) / 2, yB0, 0, (xK0 - xK1) / 2, 0.018, kw, M.holzDunkel),
+                B(xK0 - 0.012, (yB0 + yB1) / 2, 0, 0.012, (yB1 - yB0) / 2, kw, lack),
+                B(xK1 + 0.012, (yB0 + yB1) / 2, 0, 0.012, (yB1 - yB0) / 2, kw, lack)
+            );
+            for (const sd of [-1, 1]) {
+                wanne.push(B((xK0 + xK1) / 2, (yB0 + yB1) / 2, sd * kw, (xK0 - xK1) / 2, (yB1 - yB0) / 2, 0.012, lack));
+                wanne.push(B((xK0 + xK1) / 2, yB1, sd * (kw + 0.01), (xK0 - xK1) / 2 + 0.01, 0.014, 0.02, M.eisen)); // das Band oben
+                for (const x of [xK0 - 0.08, xK1 + 0.08]) wanne.push(B(x, yB1 - 0.06, sd * (kw + 0.028), 0.03, 0.06, 0.016, M.eisen)); // die Rungentaschen
+            }
+        }
         for (const sd of renner || liefer ? [] : [-1, 1]) {
             const z = sd * (kb - 0.02);
             wanne.push(B((xS + xT) / 2, (yR + yG) / 2 + 0.03, z, (xS - xT) / 2, (yG - yR) / 2 + 0.03, 0.02, lack));
@@ -3682,7 +3830,7 @@
             schale.position.set(xS - 0.62, yR + 0.33, z);
             innen.add(baugruppe("bank", [B(xS - 0.5, yR + 0.13, z, 0.2, 0.05, 0.19, M.leder), schale]));
         }
-        for (const [x, hoch] of renner ? [] : liefer ? [[xS - 0.5, 0.3]] : [
+        for (const [x, hoch] of renner ? [] : liefer || pritsche ? [[xS - 0.5, 0.3]] : [
             [xS - 0.5, 0.3],
             [xT + 0.42, 0.4],
         ])
@@ -3753,7 +3901,7 @@
         for (const f of fluegel) aussen.add(f);
         aussen.add(tritt);
         for (const l of lampen) aussen.add(l);
-        if (!renner && !liefer) aussen.add(faltdach(xT + 0.14, yG - 0.04, kb + 0.03, S.yRoof, xS + 0.01, zu, M));
+        if (!renner && !liefer) aussen.add(faltdach(pritsche ? xT + 0.08 : xT + 0.14, yG - 0.04, kb + 0.03, S.yRoof, xS + 0.01, zu, M));
         return { innen, aussen };
     }
 
@@ -5171,9 +5319,15 @@
         const A = FAHR.antrieb,
             E = epocheStufe(P),
             Z = (E && E.antrieb) || muskel(P.antrieb) || {};
-        const len = P.radstand + P.ueberhangV + P.ueberhangH,
-            mass = len * P.spur * P.dach,
-            motor = Pm ? ((Pm.radstand + Pm.ueberhangV + Pm.ueberhangH) * Pm.spur * Pm.dach) / mass : 1,
+        // der Umriss trägt die Masse; die offene Ladefläche (Pickup, heute) ist über ihrem Boden leer — dort fällt ihr Raum heraus
+        const raum = (Q) => {
+            const v = (Q.radstand + Q.ueberhangV + Q.ueberhangH) * Q.spur * Q.dach;
+            if (!Q.ladeflaeche || Q.topo) return v;
+            const D = derive(Q);
+            return v - Math.max(0, D.backX - D.tailX) * Q.spur * Math.max(0, Q.dach - zahlOder(Q.ladeBoden, Q.guertel));
+        };
+        const mass = raum(P),
+            motor = Pm ? raum(Pm) / mass : 1,
             kg = mass * FAHR.masseDichte,
             cw = Z.cw != null ? Z.cw : P.cw,
             reibung = (Z.reibung != null ? Z.reibung : A.reibung) * FAHR.G,
@@ -5294,6 +5448,16 @@
         transporter: { name: "r4diesel", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 4, zuendfolge: [1, 3, 4, 2], bank: [0, 0, 0, 0],
               bohrungMm: 85, hubMm: 88, leerlaufUpm: 800, nennUpm: 3750, begrenzerUpm: 4500, gaenge: 6, diesel: true, aufladung: "turbo",
               kruemmerM: [0.2, 0.17, 0.17, 0.2], sammlerM: 0.4, rohrM: 3.8, rohrDmm: 55, topfL: 16, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.45 },
+        // F-150 5.0 Ti-VCT V8 („Coyote“, 4. Generation): 5 038 cm³, Bohrung 3,66 × Hub 3,65 in (93,0 × 92,7 mm), saugend, 90°-V, 400 hp
+        // bei 6 000/min, 410 lb-ft bei 4 250/min, 10-Gang-Automatik (ANGABE, Ford „2024 F-150 Technical Specifications"); Zündfolge
+        // 1-5-4-8-6-3-7-2 mit Bank 1–4 / 5–8 (ANGABE, Ford Performance „Coyote Technical Reference"), Querebenen-Kurbel. Begrenzer
+        // 6 500 (GEWÄHLT, über der Nenn-Drehzahl), Leerlauf 600 (GEWÄHLT). Guss-Krümmer je Bank (GEWÄHLT, wenig ungleich 0,36–0,42 m:
+        // bei 0,28–0,46 m und 0,7 m Sammler trug ab 4 600/min die 1. und 1,5. Ordnung mehr als die Zündung — das Grollen verschluckte
+        // den Motor, gate:klang-zensus Kö), beide Bänke im Y-Rohr vor EINEM Topf unter dem Kasten, ein langer Strang zur Mündung hinter
+        // dem Hinterrad (anlage einzel, Rohr 3 in)
+        pickup: { name: "v8coyote", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 5, 4, 8, 6, 3, 7, 2], bank: [0, 0, 0, 0, 1, 1, 1, 1],
+              bohrungMm: 93, hubMm: 92.7, leerlaufUpm: 600, nennUpm: 6000, begrenzerUpm: 6500, gaenge: 10,
+              kruemmerM: [0.36, 0.38, 0.4, 0.42, 0.42, 0.4, 0.38, 0.36], sammlerM: 0.5, rohrM: 3.2, rohrDmm: 76, topfL: 32, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.5 },
     };
     // der frühe Motorwagen (um 1900): ein stehender Zweizylinder, die Kurbel mit beiden Zapfen gleich (360°: gleiche Abstände), 1,5 l
     // (GEWÄHLT, die Größe der Daimler-Phoenix-Zeit: Bohrung 90 × Hub 120 mm), 300–1 400/min, zwei Gänge, ein kurzes offenes Rohr mit
@@ -6535,7 +6699,7 @@
             id: "radstand",
             lab: "Radstand",
             min: 2.2,
-            max: 3.4,
+            max: 3.8, // der Pickup (F-150 SuperCrew 3,69 m) — vorher 3,4
             step: 0.01,
             grp: "RAHMEN",
             law: "Achsen ±radstand/2 → Radkasten-Mitte",
@@ -6598,7 +6762,7 @@
             id: "guertel",
             lab: "Gürtellinie",
             min: 0.55,
-            max: 1.2,
+            max: 1.45, // der Pickup: die Fensterlinie auf der Brüstung des Kastens (1,37 m) — vorher 1,2
             step: 0.01,
             grp: "GREENHOUSE",
             law: "Gürtel = Fenster-Unterkante",
@@ -7060,6 +7224,82 @@
             },
             fx: { sig: "blade", heck: "steil", kasten: true, ahn: "liefer" },
         },
+        // DIE GATTUNG PICKUP (Wort des Schöpfers 5.12.: „Pickup z. B. auch noch fehlend“; rein additiv): eine Kabine auf dem
+        // Leiterrahmen, dahinter die OFFENE LADEFLÄCHE — die Wanne der Fläche hinter der Kabine (`ladeflaeche`, blechRiss: Bordwände
+        // bis zur Brüstung, der Boden auf `ladeBoden`, vorn die Stirnwand, hinten die Heckklappe) mit ihrem eigenen Teil (`bauLadeflaeche`:
+        // Riefen, Radkästen, Kappen, Fuge, Trittstoßfänger). Vorbild Ford F-150 der 14. Generation, SuperCrew mit 5,5-ft-Kasten, 4x2 —
+        // ANGABE nach Ford, „2024 F-150 Technical Specifications“ (fromtheroad.ford.com): Radstand 145,4 in, Länge 232,0 in, Kabinen-
+        // höhe 75,4 in, Spur 67,9 / 68,3 in, Überhang 37,4 / 49,2 in, Bodenfreiheit 8,2 in, Front bis Kabinen-Rückwand 155,6 in,
+        // offene Klappe über der Straße 32,9 in, Kasten innen 67,1 in lang, 21,4 in hoch, 50,6 in zwischen den Radkästen; Reifen
+        // 275/65 R18. Aus der Form folgt der Rest: die Masse aus dem Umriss (carPhys), der hohe Schwerpunkt aus Bodenfreiheit und Dach,
+        // die Blattfedern hinten steif für die Last; der Motor der V8 „Coyote“ (`MOTOR_BAU.pickup`), Hinterradantrieb (Ford: Front-
+        // motor, Hinterrad Standard). Im frühen Motorwagen trägt er seinen AHN (`pritsche`): das Model T Runabout mit Pick-up-Kasten 1925.
+        pickup: {
+            kind: "vehicle",
+            lab: "Pickup",
+            s: {
+                leistung: 48, // kW/t (das Antriebs-Gesetz, carPhys) — GEWÄHLT zwischen Transporter und SUV: 298 kW (Ford 5.0 V8: 400 hp) auf die schwere Form
+                cw: 0.45, // GEWÄHLT (Kasten und Kabine: kein Hersteller nennt ihn)
+                radstand: 3.69, // ANGABE (Ford F-150 SuperCrew 5,5 ft: 145,4 in = 3,693 m)
+                spur: 1.73, // ANGABE (67,9 / 68,3 in = 1,725 / 1,735 m)
+                ueberhangV: 0.95, // ANGABE (37,4 in = 0,950 m)
+                ueberhangH: 1.15, // ANGABE (49,2 in = 1,250 m bis zum Trittstoßfänger, der 0,10 m hinter der Klappe steht; Länge 232,0 in = 5,893 m)
+                radR: 0.4, // ANGABE (275/65 R18: Ø 0,815 m), statisch ≈ 0,40 m
+                felge: 0.56, // ANGABE (18-in-Felge: das Horn 0,229 m)
+                fahrhoehe: 0.21, // ANGABE (Bodenfreiheit 8,2 in = 0,208 m)
+                guertel: 1.37, // ANGABE abgeleitet: die Brüstung des Kastens 32,9 + 21,4 in = 1,379 m — die Fensterlinie der Kabine läuft auf ihr
+                dach: 1.92, // ANGABE (Kabinenhöhe 4x2 75,4 in = 1,915 m)
+                kabineMitte: -0.275, // ANGABE abgeleitet: die Kabinen-Rückwand 155,6 in = 3,952 m hinter der Front (backX −1,155)
+                kabineLaenge: 1.65, // GEWÄHLT (Dachvorderkante 1,3 m hinter der Vorderachse: die lange Haube des Pickups)
+                bSaeule: -0.02, // GEWÄHLT: Vordertür 1,2 m, Hintertür bis an die Rückwand (SuperCrew)
+                tumblehome: 0.05,
+                taille: 0.01,
+                tueren: 4,
+                springRate: 128, // GEWÄHLT: Blattfedern hinten auf der Starrachse (Ford: „Leaf spring/solid axle“) — steif für die Last
+                coke: 0.02,
+                grilleW: 0.62,
+                grilleDrop: 0.12,
+                lightH: 0.11,
+                roofArc: 0.01,
+                pillarCurve: 0.01,
+                pillarProfile: 0.006,
+                haunch: 0.012,
+                windshieldRake: 1.2, // GEWÄHLT: 40° über der Waagrechten
+                backlightRake: 0.1, // die Heckscheibe steht fast senkrecht in der Rückwand
+                cSaeule: 0.16,
+                cBogen: 0.04,
+                schweller: 0.24, // GEWÄHLT: die Unterkante der Türen 0,45 m über der Straße (der Rahmen trägt die Kabine hoch)
+                bugStirn: 0.78, // GEWÄHLT: die Stirn senkrecht — der Grill reicht von der Stoßstange bis unter die Haube
+                bugSturz: 0.1,
+                bugRund: 0.015,
+                bugPfeil: 0.07,
+                haube: 1.3, // GEWÄHLT: die Haubenkante 1,3 m über der Straße
+                haubeBogen: 2.2, // die Haube flach, sie fällt erst vor der Kante
+                kotfluegel: 0.01,
+                schulter: 0.06,
+                schulterKante: 0.3,
+                flanke: 4.2, // die Flanken fast senkrecht (der Kasten)
+                schulterRund: 3.2,
+                kroneIn: 0.05, // die Brüstung des Kastens 5 cm breit
+                heckStirn: 1.38,
+                heckSturz: 0,
+                heckRund: 0.01,
+                heckPfeil: 0.05, // die Heckklappe eben, die Ecken knapp gerundet
+                heckHub: 0.08,
+                deck: 0.012, // die Brüstung des Kastens auf dem Fuß der Heckscheibe
+                radlaufV: 0.075, // GEWÄHLT: der Lauf weit über dem Rad (Federweg des Rahmens)
+                radlaufH: 0.08,
+                grillH: 0.42,
+                leuchteH: 0.2, // die Rückleuchten senkrecht in den Ecken der Bordwände
+                leuchteB: 0.15,
+                tuerZug: 0,
+                ladeBoden: 0.836, // ANGABE (offene Klappe über der Straße 32,9 in)
+                bordwand: 0.045, // GEWÄHLT: die Bordwand doppelwandig 4,5 cm
+                stirnwand: 0.12, // GEWÄHLT: Stirnwand und Spalt zur Kabine — der Kasten innen 67,1 in lang (ANGABE)
+                klappe: 0.11, // GEWÄHLT: die Heckklappe 11 cm dick
+            },
+            fx: { sig: "c", heck: "stufe", ladeflaeche: true, ahn: "pritsche", radlaufLippe: "dunkel" },
+        },
         // DIE GATTUNG BOOT (fahrzeug-gattung, rein additiv — Karte 2 mensch.fahrzeug.gestalt#1): das Ruder-Skiff aus dem Gesetz des
         // Rumpfs (`bootRumpf`): sein Maß fällt aus Welle und Last (`fx.welle`, `fx.last` — der Wirt stempelt die Welle seines
         // Gewässers), kein Rad, der Ruderer als Antrieb. Die Regler s sind der Grund, den `gattungForm` mit dem Rumpf überschreibt.
@@ -7167,6 +7407,10 @@
         transporter: { vorbild: "Lieferwagen", L: [4.8, 5.4], H: [1.9, 2.1], WB: [3.0, 3.4], dlo: [0.34, 0.44], scheibe: [35, 50], frei: [0.14, 0.2] },
         gt: { vorbild: "GT", L: [4.3, 4.9], H: [1.18, 1.34], WB: [2.4, 2.95], dlo: [0.28, 0.36], scheibe: [23, 32], frei: [0.1, 0.15] },
         supersport: { vorbild: "Supersportwagen", L: [3.9, 4.8], H: [1.05, 1.17], WB: [2.4, 2.8], dlo: [0.28, 0.36], scheibe: [18, 28], frei: [0.075, 0.13] },
+        // der Pickup (die Gattung Pickup): um das Vorbild Ford F-150 SuperCrew 5,5 ft (Ford Technical Specifications: 5 893 · 1 915 ·
+        // 3 693 mm, Bodenfreiheit 208 mm; die Fläche endet an der Klappe, 0,10 m vor dem Trittstoßfänger) — das Band GEWÄHLT von der
+        // kurzen Kabine bis zum langen Kasten; das Glas über der Brüstung niedrig (die Kabine steht hoch auf dem Rahmen)
+        pickup: { vorbild: "Pickup", L: [5.2, 6.4], H: [1.78, 2.05], WB: [3.1, 4.0], dlo: [0.24, 0.34], scheibe: [32, 46], frei: [0.19, 0.28] },
     };
     function gattungBand(id, masse) {
         const B = GATTUNG_BAND[id],
@@ -7254,6 +7498,22 @@
                     form: [[[0, 0.45], [0, 2.05], [2.1, 2.05], [2.12, 1.15], [3.18, 1.18], [3.22, 0.8], [3.416, 0.72], [3.416, 0.45]]],
                     raeder: [[0.58, 0.381], [3.12, 0.381]],
                 },
+                pritsche: {
+                    quelle: "The Henry Ford, Ford Model T Runabout mit Pick-up-Kasten 1925: der Stahlkasten 56 × 40¾ in (das Fahrgestell des Model T: Radstand 100 in, Reifen 30 in)",
+                    L: 3.81,
+                    H: 1.85,
+                    WB: 2.54,
+                    radD: 0.762,
+                    gewaehlt: "Überhang vorn 0,30 m, hinten 0,97 m (der Kasten 1,42 m bis ans Heck); Kasten 0,36 m hoch ab 0,62 m; EIN Sitz 0,86 m hinter der Scheibe, die 1,2 m hinter der Vorderachse steht; Verdeck 1,85 m; Haube 1,0 m, Kühler 1,12 m; Rahmen 0,49–0,6 m",
+                    form: [
+                        [[0, 0.6], [0, 0.99], [1.42, 0.99], [1.42, 0.6]],
+                        [[1.42, 0.55], [1.42, 1.12], [1.36, 1.85], [2.32, 1.85], [2.32, 0.55]],
+                        [[2.32, 0.55], [2.32, 1.0], [3.43, 1.0], [3.43, 1.12], [3.56, 1.12], [3.56, 0.55]],
+                        [[0.05, 0.49], [0.05, 0.6], [3.76, 0.6], [3.76, 0.49]],
+                        [[3.5, 0.8], [3.5, 1.0], [3.69, 1.0], [3.69, 0.8]],
+                    ],
+                    raeder: [[0.97, 0.381], [3.51, 0.381]],
+                },
             },
         },
         // DIE PONTONFORM 1949 (Knoten der Zeit, `EPOCHE_ZWISCHEN`): je Ahn ein Vorbild der Jahre 1948–1950 mit den Maßen seines
@@ -7313,14 +7573,31 @@
             form: [[[0, 0.12], [0, 0.85], [0.35, 0.93], [0.75, 0.95], [1.15, 0.98], [1.55, 1.02], [2.15, 1.029], [2.5, 0.95], [2.85, 0.78], [3.3, 0.68], [3.75, 0.58], [4.0, 0.45], [4.064, 0.3], [4.064, 0.12]]],
             raeder: [[0.83, 0.33], [3.243, 0.33]],
         },
-        heute: { grund: "ohne Museums-Quelle (heute)" },
+        // heute trägt die Stufe kein Museums-Vorbild; der Ahn einer Gattung trägt sein eigenes aus den Maßen des Herstellers
+        heute: {
+            grund: "ohne Museums-Quelle (heute)",
+            ahn: {
+                pritsche: {
+                    quelle: "Ford, 2024 F-150 Technical Specifications, SuperCrew 5,5 ft 4x2: Länge 232,0 in, Kabinenhöhe 75,4 in, Radstand 145,4 in, Überhang 37,4 / 49,2 in, Front bis Kabinen-Rückwand 155,6 in, offene Klappe 32,9 in + Kasten innen 21,4 in, Böschungswinkel 21° / 18,6°, Reifen 275/65 R18",
+                    L: 5.893,
+                    H: 1.915,
+                    WB: 3.693,
+                    radD: 0.815,
+                    gewaehlt: "die Unterkante hinten 0,42 m und vorn 0,37 m auf den Böschungswinkeln; die Heckscheibe senkrecht in der Rückwand; Dachvorderkante 1,30 m hinter der Vorderachse, der Windschutz-Fuß 0,64 m davor auf 1,40 m; die Haube fällt zur Kante 1,30 m",
+                    form: [[[0, 0.42], [0, 1.379], [1.941, 1.379], [1.99, 1.915], [3.645, 1.915], [4.3, 1.4], [5.85, 1.3], [5.893, 1.25], [5.893, 0.37]]],
+                    raeder: [[1.25, 0.4075], [4.943, 0.4075]],
+                },
+            },
+        },
         zukunft: { grund: "ohne Museums-Quelle (2150)" },
     };
-    // das Vorbild einer Gattung auf einer Stufe: das ihres Ahns, sonst das der Stufe; null ohne Hülle
+    // das Vorbild einer Gattung auf einer Stufe: das ihres Ahns (auch auf einer Stufe ohne eigenes Vorbild: der Pickup von heute),
+    // sonst das der Stufe; null ohne Hülle
     function huelleVorbild(stufe, ahn) {
         const Q = SILHOUETTE_HUELLE[stufe];
-        if (!Q || !Q.L) return null;
-        return (Q.ahn && Q.ahn[ahn]) || Q;
+        if (!Q) return null;
+        if (Q.ahn && Q.ahn[ahn]) return Q.ahn[ahn];
+        return Q.L ? Q : null;
     }
     function huelleInnen(V, x, y) {
         for (const [cx, r] of V.raeder) if ((x - cx) * (x - cx) + (y - r) * (y - r) <= r * r) return true;
@@ -7446,20 +7723,25 @@
     // letzten ruft `fertig({ wert, bau })` — nie im Takt des Rufers (zwölf Paare am Stück: 0,9 s kalt in node).
     function silhouetteZeile(typen, fertig) {
         const ids = [...new Set(typen)].filter((t) => PRESETS[t]);
-        const stufen = Object.keys(SILHOUETTE_HUELLE).filter((k) => SILHOUETTE_HUELLE[k].L);
+        const stufen = Object.keys(SILHOUETTE_HUELLE).filter((k) => SILHOUETTE_HUELLE[k].L || SILHOUETTE_HUELLE[k].ahn);
         const offen = [];
         for (const st of stufen) for (const t of ids) if (!_silhouetteMerk.has(t + "|" + st)) offen.push([t, st]);
         const schluss = () => {
             const bau = { vorbild: "Maß-Hülle (nicht Museumsfoto: das Kriterium halb gelesen)" };
             let wert = Infinity;
             for (const [stufe, Q] of Object.entries(SILHOUETTE_HUELLE)) {
-                if (!Q.L) {
+                const je = Q.L || Q.ahn ? ids.map((t) => [t, silhouetteIoU(t, stufe)]).filter(([, w]) => Number.isFinite(w)) : [];
+                // eine Stufe ohne eigenes Vorbild: ihr Grund — mit dem Wert der Ahnen, die eine Gattung der Flotte dort trägt
+                if (!Q.L && !je.length) {
                     bau[stufe] = Q.grund;
                     continue;
                 }
-                const je = ids.map((t) => [t, silhouetteIoU(t, stufe)]).filter(([, w]) => Number.isFinite(w));
                 for (const [, w] of je) wert = Math.min(wert, w);
                 const ahnen = Object.values(Q.ahn || {}).map((A) => " · " + A.quelle + " · GEWÄHLT " + A.gewaehlt).join("");
+                if (!Q.L) {
+                    bau[stufe] = Q.grund + ahnen + " · " + je.map(([t, w]) => t + " " + w.toFixed(2)).join(" ");
+                    continue;
+                }
                 bau[stufe] = Q.quelle + " · GEWÄHLT " + Q.gewaehlt + ahnen + " · " + je.map(([t, w]) => t + " " + w.toFixed(2)).join(" ");
             }
             if (Number.isFinite(wert)) fertig({ wert, bau });
@@ -7576,6 +7858,9 @@
             ahn: {
                 renner: { radstand: 2.74, radR: 0.406, ueberhangV: 0.33, ueberhangH: 0.4, fahrhoehe: 0.3, guertel: 1.04, kabineMitte: -0.45, kabineLaenge: 1.3 },
                 liefer: { radstand: 2.54, radR: 0.381, ueberhangV: 0.3, ueberhangH: 0.58, guertel: 1.15, dach: 2.03 },
+                // der Pick-up 1925 (Model T Runabout, Radstand 100 in, Reifen 30 in): die Scheibe 1,2 m hinter der Vorderachse wie
+                // der Touring, EIN Sitz bis 0,86 m dahinter, dann der Kasten 56 in bis ans Heck (GEWÄHLT: Überhang 0,97 m); das Verdeck 1,85 m
+                pritsche: { radstand: 2.54, radR: 0.381, ueberhangV: 0.3, ueberhangH: 0.97, guertel: 1.02, dach: 1.85, kabineMitte: -0.36, kabineLaenge: 0.86 },
             },
             gestuft: { rad: "speiche", radFrei: true, antrieb: "motor", topo: "motorwagen" },
             // der frühe Motor: 0,15 der Leistung von heute je Tonne, das aufrechte Blech (cw 0,8), Vollgummi (0,02)

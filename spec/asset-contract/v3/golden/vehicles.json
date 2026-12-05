@@ -62,6 +62,16 @@
       "vertices": 23479,
       "sha256": "156aa9d4a77514ed93198e9e5fc3c36e36244e746b734ea74473bb4e7fbd2c26"
     },
+    "pickup-s7-L0": {
+      "objects": 216,
+      "vertices": 25435,
+      "sha256": "564c22526464bf2bc8567cf77e9b35ac2c9aa2c4de36813ab1c07f420c15a19e"
+    },
+    "pickup-s12345-L0": {
+      "objects": 216,
+      "vertices": 25435,
+      "sha256": "509fd3c7eef03139829352edf2cda68f303901e3cd8a38af436b59a302918522"
+    },
     "boot-s7-L0": {
       "objects": 5,
       "vertices": 940,
@@ -111,6 +121,11 @@
       "objects": 163,
       "vertices": 7798,
       "sha256": "3c45357313c616e54a0ed11fa21c337edccceb0dbde36474e3142216b4cebf22"
+    },
+    "pickup-s7-L1": {
+      "objects": 192,
+      "vertices": 8950,
+      "sha256": "6de62d38a0334fc01f6652e158fb756e221a71bf300e0f16978225bc7d441c90"
     },
     "boot-s7-L1": {
       "objects": 5,

@@ -2689,6 +2689,7 @@ class AnazhRealm_daten {
             "gestalt.pendelscheibe": ["Pendel-Scheibe", "Pendulum disc"],
             "gestalt.pendelziel": ["Pendelziel", "Pendulum target"],
             "gestalt.pfahllaterne": ["Pfahllaterne · Holzpfosten, Kopfbänder, Laterne", "Post lantern · timber post, knee braces, lantern"],
+            "gestalt.pickup": ["Pickup · Kabine, Ladefläche, Leiterrahmen", "Pickup truck · cab, bed, ladder frame"],
             "gestalt.podestleiter": ["Podestleiter · Holme, Stufen, Podest, Bügel", "Platform ladder · stiles, steps, platform, bail"],
             "gestalt.provenzalisch": ["Provenzalisch · Stein", "Provençal · stone"],
             "gestalt.pueblo": ["Pueblo · Adobe", "Pueblo · adobe"],
