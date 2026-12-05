@@ -5779,6 +5779,8 @@
         weite: Object.freeze([2.4, 0.5, 9.5]), saum: Object.freeze([6, 1.2]), schnitt: 4,
         // die Naht (mm, tag 23): so weit vom Ausschnitt der Haut legt sich das Netz auf ihr Feld (foundry `__gesichtNetzEin`)
         naht: 10,
+        // der Rand (tag 24): so viel des Netzes liegt mindestens im Ausschnitt der Haut, sonst bricht der Guss laut (foundry `__gesichtNetzEin`)
+        rand: 0.8,
         // DIE LIDSPALTE (mm; das Maß ist der Augapfel, Radius 12 mm): Höhe = MRD1 oben + MRD2 unten = 8,9 — Band 8,5–9,0 (Int
         // Ophthalmol 2023, 760 Augen Erwachsener: Höhe 8,7, Mann 9,0, Frau 8,5); Länge 29 — Annahme, Band 28–31 (gelesen nur höher:
         // 31,1 Frau / 32,6 Mann, philippinische Erwachsene 2024); kippe: der äußere Winkel höher als der innere (Annahme); mitte: die

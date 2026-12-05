@@ -10267,6 +10267,30 @@ function __gesichtFlaecheAn(F, x, y, z) {
 // Rand an die Ecken des Ausschnitts, und im Saum (`GESICHT_NETZ.naht`) legt sich das Netz radial auf die Fläche des Felds. Bis
 // hier tauchte der Rand des Netzes unter eine Haut, die an der Schläfe Millimeter vor ihm stand: 201 offene Kanten, schwarze
 // Spalten an Schläfe und Stirn. Der Streifen trägt Ecken der Haut (Index < n0): der Körper des Netzes kopiert sie samt Normale.
+// DIE SCHLEIFEN EINES RANDS (tag 24): `next` (Ecke → die Ecken, zu denen eine Rand-Kante von ihr läuft) → je Schleife ihre Ecken.
+// Jede KANTE wird genau einmal gegangen, eine Schleife schließt, wo sie begann. Bis hier ging der Läufer je ECKE einmal und nahm
+// an ihr nur die erste Kante: wo der Ausschnitt eine Ecke zweimal berührt (der gezackte Rand an der Schläfe — Dreieck um Dreieck
+// fällt und bleibt), zerfiel die eine Schleife in Stücke, und die größte war ein Bogen am Kinn — das Netz darin: 3 von 3 266
+// Dreiecken, bis keines mehr und „die Naht findet keinen Rand“ (OMEN 5.12., Welt 4851). Eine berührte Ecke trägt nun beide Wege.
+function __randSchleifen(next) {
+    const L = [],
+        rest = new Map();
+    for (const [k, v] of next) rest.set(k, v.slice());
+    for (const s of next.keys())
+        while (rest.get(s).length) {
+            const r = [s];
+            let x = rest.get(s).shift();
+            while (x !== s) {
+                r.push(x);
+                const o = rest.get(x);
+                if (!o || !o.length) break;
+                x = o.shift();
+            }
+            L.push(r);
+        }
+    return L;
+}
+var __gesichtNahtStat = null;
 function __gesichtNetzEin(kern, kopf, geo, zuKopf, LK, grob) {
     if (typeof kern.gesichtNetz !== "function") throw new Error("GESICHT-NETZ: koerper-core ohne gesichtNetz (fail-closed)");
     let GZ = null;
@@ -10299,19 +10323,7 @@ function __gesichtNetzEin(kern, kopf, geo, zuKopf, LK, grob) {
             if (weg[f]) e.weg++;
             else e.bleib = [a, b];
         }
-    const schleifen = (next) => {
-        const L = [], frei = new Set(next.keys()); // prettier-ignore
-        for (const s of next.keys()) {
-            if (!frei.has(s)) continue;
-            const r = [];
-            for (let x = s; x !== undefined && frei.has(x); x = (next.get(x) || [])[0]) {
-                frei.delete(x);
-                r.push(x);
-            }
-            L.push(r);
-        }
-        return L;
-    };
+    const schleifen = __randSchleifen;
     const parV = (x, y, z) => (v.set(x, y, z).applyMatrix4(Gi), N.parAn(v.x, v.y, v.z));
     const flaeche = (P) => P.reduce((s, p, i) => s + (P[(i + 1) % P.length][0] - p[0]) * (P[(i + 1) % P.length][1] + p[1]), 0) / -2;
     const groesste = (L, parVon) =>
@@ -10349,7 +10361,11 @@ function __gesichtNetzEin(kern, kopf, geo, zuKopf, LK, grob) {
         }
     }
     const nextN = new Map();
-    for (const e of nk.values()) if (e) nextN.set(e[0], [e[1]]);
+    for (const e of nk.values()) if (e) (nextN.get(e[0]) || nextN.set(e[0], []).get(e[0])).push(e[1]);
+    // DER RAND TRÄGT DAS NETZ (tag 24): innerhalb des Ausschnitts liegt das Netz bis auf seinen Saum (gelesen ≥ 0,879 an 120 Sätzen) —
+    // trägt er weniger als `GN.rand`, ist der Ausschnitt ein Stück des Rands, nie das Gesicht: laut, nie ein Gesicht aus drei Dreiecken
+    __gesichtNahtStat = { innen: netzI.length / N.idx.length, weg: weg.reduce((a, b) => a + b, 0) };
+    if (!(__gesichtNahtStat.innen >= GN.rand)) throw new Error("GESICHT-NETZ: der Ausschnitt trägt " + (100 * __gesichtNahtStat.innen).toFixed(1) + " % des Netzes, nicht " + 100 * GN.rand + " % (fail-closed)"); // prettier-ignore
     const R = groesste(schleifen(nextN), npar);
     // (3) der Reißverschluss: beide Schleifen gleich herum (der Ausschnitt läuft im gebliebenen Dreieck gegen das Loch, der Rand
     // des Netzes um sein Inneres), Start an der nächsten Ecke, je Schritt die kürzere Diagonale
@@ -11501,6 +11517,40 @@ function __bakeGelenkBaum(root, rootName, nodeName, fein, beipack) {
 // Kanten, und ein ULP von hypot wählte (Plattform-Probe) — darum die Stauchung, nie die Ebene.
 function __sohleFlach(y, sohle) {
     return y < sohle + 0.01 ? sohle + 0.01 + (y - sohle - 0.01) * 0.02 : y;
+}
+// DIE REIHE DER NAHT (tag 24, Selbsttest im Kern): `n` Sätze — jede Achse des Gesichts aus ihrem Wurf (koerper `gesichtSaat`), jeder
+// vierte an den Rändern der Bänder (Alter, Geschlecht, Statur, Masse, Kopf, Hals, Schulter, jede Achse ±`spanne`), Haar-Schnitt und
+// Oberteil der Reihe nach — jeder gegossen bei `lod` (der Weg der Welt: `bakeMenschInstance`). → { ohneRand, schwach (der Ausschnitt
+// trägt weniger als `GESICHT_NETZ.rand` des Netzes), von, knappste (der kleinste Anteil des Netzes im Ausschnitt), brueche: [Satz, Meldung] }. Gelesen an 822113fd (node, 120 Sätze L0): 19 von 120
+// schwach, der knappste 0,06 % (der Läufer zerbrach die Schleife) — nach dem Schnitt 0 von 120, der knappste 87,9 %.
+function gesichtNahtReihe(kern, n, lod) {
+    const stile = Object.keys(kern.HAAR_KAPPE),
+        oben = ["tshirt", "pullover", "tank", "poncho", "tunika", "kleid"],
+        sp = kern.GESICHT_STREUUNG.spanne,
+        o = { ohneRand: 0, schwach: 0, von: 0, knappste: Infinity, brueche: [] };
+    let h = 0x2545f491;
+    const zufall = () => ((h = (Math.imul(h, 1664525) + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < (n || 40); i++) {
+        const rand = i % 4 === 0,
+            w = (a, b) => (rand ? (zufall() < 0.5 ? a : b) : a + (b - a) * zufall());
+        const d = Object.assign({}, kern.START_PARAMS, kern.gesichtSaat(i + 1), {
+            age: w(-0.6, 1.3), gender: w(0, 1), height: w(0.4, 1.3), mass: w(0, 1), tone: w(0, 1), kopf: w(0.8, 1.7), // prettier-ignore
+            bauHals: w(-2, 2), bauSchulter: w(-2, 2), auge: w(0, 1), mund: w(0, 1), braue: w(0, 1), haaransatz: w(0, 1), // prettier-ignore
+            hairStyle: stile[i % stile.length], hairVol: w(0.5, 2), hairLen: w(0.3, 2), top: oben[i % oben.length], // prettier-ignore
+        });
+        if (rand) for (const k in kern.GESICHT_STREUUNG.achsen) d[k] = zufall() < 0.5 ? -sp : sp;
+        o.von++;
+        __gesichtNahtStat = null;
+        try {
+            bakeMenschInstance(kern, kern.KOERPER_HOST_RECIPE || "mensch", 1, lod | 0, { dials: d });
+            if (__gesichtNahtStat) o.knappste = Math.min(o.knappste, __gesichtNahtStat.innen);
+            if (__gesichtNahtStat && __gesichtNahtStat.innen < kern.GESICHT_NETZ.rand) o.schwach++;
+        } catch (e) {
+            if (/GESICHT-NETZ/.test(e.message)) o.ohneRand++;
+            o.brueche.push([i, String(e.message).slice(0, 120)]);
+        }
+    }
+    return o;
 }
 function bakeMenschInstance(kern, presetId, seed, lod, ov) {
     // DIE MENGEN-STUFEN SIND DER LEIB-RAUM (w26-leib-raum, REFERENZ-ATLAS §4): Stufe 2 und 3 gießen nie eine Person, sondern EINE
