@@ -2,7 +2,7 @@
  "leiter": "same.kopplung.aufwaerts",
  "sprosse": 2,
  "sha": "c477434b97a2e161a816e7449067531ac48137e8",
- "datum": "2026-12-05T05:10:53.039Z",
+ "datum": "2026-12-05T05:27:20.436Z",
  "soll": "Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥ 0,6); Bildpaar aus 10 km ΔE ≥ 5 an der Tat, sonst ≤ 1",
  "geraete": [
   {
@@ -27,11 +27,35 @@
      "heap_mb": 592.1
     }
    }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT same.kopplung.aufwaerts S2: rodung_bevoelkerung_r 0.99 (≥ 0.6) · bildpaar_10km_delta_e_tat 49.53 (≥ 5) · bildpaar_10km_delta_e_sonst_max 58.08 (≤ 1) · am Ort 256,22 · das Soll des Buchs reißt: bildpaar_10km_delta_e_sonst_max 58.08 ΔE (≤ 1)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: spiegel 13, spielZeit 4094 s)",
+    "fenster": {
+     "bild_p95_ms": 41.59,
+     "bild_max_ms": 168.72,
+     "bilder": 2087,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: spiegel 13, spielZeit 4094 s)",
+     "brach": [
+      "Welt steht nicht (offen: spiegel 13, spielZeit 4094 s)"
+     ],
+     "vram_mb": 211.9,
+     "heap_mb": 531
+    }
+   }
   }
  ],
  "nerv": {
   "tafeln": [
-   "same.kopplung.aufwaerts.2.c477434b-gtx-cc7d9547.json"
+   "same.kopplung.aufwaerts.2.c477434b-gtx-cc7d9547.json",
+   "same.kopplung.aufwaerts.2.c477434b-radeon-ce38688d.json"
   ],
   "koepfe": [
    "c477434b97a2e161a816e7449067531ac48137e8"
@@ -96,11 +120,11 @@
     "ort": "-5203,1111"
    },
    "bildpaar_10km_delta_e_sonst_max": {
-    "wert": 20.3,
-    "ort": "-960,-1249"
+    "wert": 58.08,
+    "ort": "-1436,1410"
    }
   },
-  "akten": 2149,
+  "akten": 2164,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
