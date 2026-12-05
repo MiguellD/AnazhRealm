@@ -795,20 +795,11 @@ class AnazhRealm_dirigent_takt {
         // DER LEIB IM RING (w28-leib-im-ring): geboren ist der STAND (die Hülle `b.leib`, Lage und Zahlen seines Baus) — den Leib
         // trägt nur, wen das Gesetz ihn tragen heißt (der Erste je Gestalt, solange er backt: er trägt ihn ab der Geburt; die
         // Nah-Wahl; der Fahrer im gezeichneten Wagen). Offen ist darum auch, wen die Nah-Wahl traf und der Deckel der Geburten
-        // noch warten lässt (`S.leibOffen`, `_tickBewohner`) — EINE Definition von „die Leute stehen“, die Proben lesen sie hier.
-        o.leute = 0;
-        if (this._bewohnerSiedlungen && st.renderer && !st.renderer._isHeadlessNull && st.playerMesh) {
-            const p = this._daseinAuge(); // der Ring des Daseins (`_tickBewohner`)
-            const nah = AnazhRealm.AUTO_SETTLEMENT.nearM;
-            for (const S of this._bewohnerSiedlungen.values()) {
-                // (das Werk einer Liste, die noch nicht lebt — das der Wache an einer lebenden prüft Stände, deren Leute stehen: bis
-                // w28-leute-funktion zählte es 1 + Stände, an der Meister-Welt 4.12. je paar Sekunden 1, nach dem Zug 139 für ein Bild)
-                if (S.listeWerk && !S.lebt && (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 <= nah * nah)
-                    o.leute += 1 + Math.max(0, S.listeRest | 0);
-                o.leute += S.leibOffen | 0;
-                o.leute += this._bewohnerOffen(S); // ungeboren oder in der Ankunft, wen der Blick trägt (`_bewohnerBraucht`)
-            }
-        }
+        // noch warten lässt (`S.leibOffen`, `_tickBewohner`) — EINE Definition von „die Leute stehen“: der Blick-Leser der Leute
+        // (`_bewohnerBlickOffen`, bewohner2: das Werk zählt nur, wenn ein Haus seines Plans im Blick steht), derselbe, den die Frist
+        // liest (`BLICK_OFFEN`). Bis takt1-blick zählte hier eine zweite Schleife jedes Werk im Nah-Ring ganz — der Markt Daetert
+        // hielt die Welt mit `leute` 1 274 offen, auch wenn der Spieler von ihm fortsah.
+        o.leute = st.renderer && !st.renderer._isHeadlessNull ? this._bewohnerBlickOffen() : 0;
         return o;
     }
     // DAS AUGE HAT NACHGELADEN (erleben.bild.kamera S1, `o.auge`): was am Auge, das zeichnet, noch in der Stufe eines ANDEREN Auges
@@ -887,6 +878,12 @@ class AnazhRealm_dirigent_takt {
             (this._saatOffen ? this._saatOffen.size : 0) +
             (st.pendingVegSpawns ? st.pendingVegSpawns.length : 0)
         );
+    }
+    // DIE OFFENE ARBEIT IM BLICK (`AnazhRealm.BLICK_OFFEN`): der Name des ersten Blick-Lesers, der offene Arbeit zählt, sonst null —
+    // Leser: die Frist (`_fristStellen`: ihr ganzes Soll im Bild-Takt, das Soll im Zwischen-Takt), ihr Buch nennt ihn (`T.blick`)
+    _blickOffen() {
+        for (const m of AnazhRealm.BLICK_OFFEN) if (this[m]() > 0) return m;
+        return null;
     }
     // DIE EINMAL-RENDERS IM BAU (der zweite Teil von `o.zeichnung`): je Einmal-Render (sein Schlüssel in `einmalWarte` der
     // Erst-Zeichnung), dessen Pipeline noch entsteht (`offen` der Warteschlange) — bis sie steht, hält sein Leser den alten Stand
@@ -2171,6 +2168,7 @@ class AnazhRealm_dirigent_takt {
                 pflicht: null, // wer das EINE Pflicht-Stück dieses Takts ging
                 vortritt: null, // … während er es geht: seine Frist ist `vortrittBis`
                 vortrittBis: 0,
+                blick: null, // der Blick-Leser, der offene Arbeit am Auge zählt (`_blickOffen`): die Frist baut im ganzen Soll
                 knapp: false, // ein Bauer baute nach der Frist (über sie hinaus oder sein Pflicht-Stück): sie band
                 kurz: false, // die Frist des Zwischen-Takts ist die Warte-Zeit der GPU, nicht das Soll: ihr Ende ist kein Über-Budget
                 zwischen: false, // ein gespielter Takt ohne Bild (die GPU-Leine hält es): die Folger des Bilds gehen nicht
@@ -2187,14 +2185,18 @@ class AnazhRealm_dirigent_takt {
         T.ohne = this._bauFristOhneEnde();
         T.lade = this._ladeTakt();
         T.soll = Math.hypot(tempo[0], tempo[1]) > S.bewegtAb ? S.bewegt : S.steht;
-        // DER OFFENE WALD BAUT IM GANZEN SOLL (auge 8, same.preis S1 „die Welt steht“): solange nach dem ersten Bild Wald offen ist
-        // (`_waldOffen`), zieht der Render die Frist nicht ab — die Lade-Arbeit des Haupt-Fadens ist ein festes Budget je Bild, nie
+        // DIE OFFENE ARBEIT IM BLICK BAUT IM GANZEN SOLL (auge 8, same.preis S1 „die Welt steht“): solange nach dem ersten Bild ein
+        // Blick-Leser offene Arbeit zählt (`_blickOffen`, die EINE Stelle `BLICK_OFFEN`: der Wald, die Leute im Blick), zieht der
+        // Render die Frist nicht ab — die Lade-Arbeit des Haupt-Fadens ist ein festes Budget je Bild, nie
         // der Rest neben der Zeichnung (Unity `backgroundLoadingPriority`: 4 / 10 ms je Bild im Spiel, 50 ms unter dem Ladeschirm;
         // Unreal `PriorityAsyncLoadingExtraTime`: Extra-Zeit, solange eine Ladung mit Vorrang aussteht). Bis hier stand die Frist
         // im Bild-Takt vor dem Kopf (Render 14,9 ms > Soll 5,8 ms, Meister-Welt 4.12.): ALLE Bauer warteten, der Wald wuchs nur im
-        // EINEN Pflicht-Stück je Takt — am Dorf 576–810 Stücke offen bis 73 s nach dem Laden, ganz erst nach ≈ 100 s
+        // EINEN Pflicht-Stück je Takt — am Dorf 576–810 Stücke offen bis 73 s nach dem Laden, ganz erst nach ≈ 100 s. Bis
+        // takt1-blick las die Frist nur den Wald: die Leute am Markt Daetert bekamen nach der Frist ein Stück je Takt (Hunger 7 von
+        // 11, ≈ 4 ms/s), während der Spieler auf die leeren Gassen sah
         const render = bild && sense && sense.phase ? sense.phase.render || 0 : 0;
-        T.bis = kopf + T.soll - (render && this.state._weltbildDa && this._waldOffen() > 0 ? 0 : render);
+        T.blick = this._blickOffen();
+        T.bis = kopf + T.soll - (render && this.state._weltbildDa && T.blick ? 0 : render);
         // DER ZWISCHEN-TAKT BAUT NUR IN DER WARTE-ZEIT DER GPU (Gebot 7: die Kosten folgen dem Bild, nie dem rAF): hält die Leine
         // den Takt, trägt seine Frist höchstens, was die GPU an den Bildern im Flug noch rechnet — die GEMESSENE Zeit je Bild
         // (timestamp-query, `gpuQuelle` „echt“) × Bilder im Flug, ab dem letzten Abschicken (`anMs`). Der Profi wartet, bis die
@@ -2203,11 +2205,11 @@ class AnazhRealm_dirigent_takt {
         // anderen Fäden). Bis hier baute jeder Zwischen-Takt das volle Soll: Radeon, Meister-Welt Daetert stehend, GPU 5,7 ms je
         // Bild, die Leine hielt 122 von 123 Bildern (die Fertig-Meldung des Bilds davor wartete hinter dem Takt), Phase `streaming`
         // 17,9 ms je Bild, Bild p50 41,5 · p95 60,7 ms. Ohne echte Messung (der Proxy enthält das Warten selbst) und solange Wald
-        // offen ist (die Lade-Arbeit, auge 8) bleibt das Soll.
+        // offen ist (die Lade-Arbeit im Blick, auge 8, `T.blick`) bleibt das Soll.
         T.kurz = false;
         // die Phase des Takts ohne Bild (der Leser: die Folger des Bilds im Planer, `_runFrameScheduler`)
         const zwischen = (T.zwischen = !bild && this._imTakt === true && !T.lade && !T.ohne);
-        if (zwischen && sense && sense.gpuQuelle === "echt" && !(this._waldOffen() > 0)) {
+        if (zwischen && sense && sense.gpuQuelle === "echt" && !T.blick) {
             const L = this._gpuLeine;
             const g = sense.phase && sense.phase.gpuMs;
             if (L && L.anMs != null && Number.isFinite(g)) {
@@ -3048,6 +3050,11 @@ AnazhRealm.TAKT_FRIST = Object.freeze({
     vortritt: 3,
     blick: Object.freeze(["pflanz"]),
 });
+// DIE OFFENE ARBEIT IM BLICK GEHT VOR (`_blickOffen`, die EINE Stelle des Planers): je Buch sein Blick-Leser — eine Methode, die
+// zählt, was am Auge noch entsteht. Zählt einer > 0, zieht der Render die Frist nicht ab, und der Zwischen-Takt bleibt beim Soll
+// statt der Warte-Zeit der GPU (Unity `backgroundLoadingPriority`: 4 / 10 ms je Bild im Spiel). Ein Buch hängt hier seinen Leser
+// an, nie einen Sonderfall in die Frist: der Wald (`_waldOffen`), die Leute im Blick (`_bewohnerBlickOffen`, siedlung-bewohner).
+AnazhRealm.BLICK_OFFEN = Object.freeze(["_waldOffen", "_bewohnerBlickOffen"]);
 // DER VORBAU IM BILD-TAKT (`_vorbauDran`): so viele Takte mit Bild in Folge wartet er, bevor er auch dort geht (ein Gerät, dessen
 // GPU-Leine nie hält, hat keinen Zwischen-Takt — 60 Bilder ≈ 1 s bei 60 fps)
 AnazhRealm.VORBAU_BILD_HUNGER = 60;
