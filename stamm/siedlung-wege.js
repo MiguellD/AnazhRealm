@@ -3846,9 +3846,17 @@ class AnazhRealm_siedlung_wege {
         };
         const flurFiel = vonJetzt("mensch.nahrung.flur S2", (fe) => fe.length > 0);
         const bankFiel = vonJetzt("mensch.nahrung.erdbau S3", (fe, S) => fe.some((fd) => fd.terrasse) && bankLiegt(S.plan.seed >>> 0, S.ox, S.oz)); // prettier-ignore
-        if (flurFiel && !(box && box.flur)) neuSprechen("mensch.nahrung.flur", 2, flurFiel);
-        if (box && box.flur) {
-            const o = box.flur;
+        // DIE ZEILE SPRICHT JE ORT, DESSEN PLAN IN DER WELT LIEGT (flur15): jeder Ort des Registers (`_bewohnerSiedlungen`), dessen
+        // Flur gemessen (`box.flur` seiner Form-Liste) oder dessen Bänke gelegt sind, spricht bei JEDEM Ruf neu, der Ort des Rufs
+        // zuletzt (der Melder liest ihn). Bis hier sprach nur der Ort des Rufs, und die Erinnerung (`_sprossenOrte`) verlor jeden Ort,
+        // der in einem Augenblick ohne gelegte Bank aus der Reihe fiel (`vonJetzt`) — er kam nie zurück, weil seine Bänke schon lagen
+        // und kein Ruf ihn wieder nannte: an der Meister-Welt trugen vier Orte gelegte Bänke (Daetert, Camlaegas, Bänmun,
+        // Deichlachbeg), die Zeile kannte zwei (erdbau S3), die Flur kannte Bänmun und Deichlachbeg gar nicht (flur S2).
+        const ich = String(plan.seed >>> 0);
+        const andere = this._bewohnerSiedlungen
+            ? [...this._bewohnerSiedlungen.values()].filter((S) => S && S.plan && String(S.plan.seed >>> 0) !== ich)
+            : [];
+        const flurSprich = (o) =>
             this._sprosse(
                 "mensch.nahrung.flur",
                 2,
@@ -3856,47 +3864,60 @@ class AnazhRealm_siedlung_wege {
                 o.ort,
                 { flurKm2: o.m2 / 1e6, hoefe: o.hoefe, sollKm2: o.sollM2 / 1e6, landKm2: o.landM2 / 1e6, aecker: o.aecker, terrassen: o.terrassen } // prettier-ignore
             );
-        }
+        const flurBox = new Map();
+        for (const b of (this.state.wegeKarte && this.state.wegeKarte.siedlungen) || []) if (b && b.flur) flurBox.set(b.flur.ort, b.flur); // prettier-ignore
+        let flurSprach = 0;
+        for (const S of andere)
+            if ((S.plan.felder || []).length && flurBox.has(String(S.plan.seed >>> 0)))
+                (flurSprich(flurBox.get(String(S.plan.seed >>> 0))), flurSprach++);
+        if (box && box.flur) flurSprich(box.flur);
+        else if (flurFiel && !flurSprach) neuSprechen("mensch.nahrung.flur", 2, flurFiel);
         // DIE BANK IST EBEN (mensch.nahrung.erdbau S3 „Terrassen über Schwelle ≥ 80 %“): je Bank der Terrasse (der Acker über der
         // Pflug-Grenze, fachwerk `flurErdbau` → der Erdbau des Orts) ihr Quergefälle am Boden der Welt (`getTerrainHeightAt`, der
-        // Erdbau als letzter Term) an drei Stellen längs — eben heißt höchstens `querMax`.
+        // Erdbau als letzter Term) an drei Stellen längs — eben heißt höchstens `querMax`. Je Plan EINMAL je Lage seines Erdbaus
+        // (`_bankEbenMemo`, schwach am Plan: die Kosten tragen die Änderung, nie die Zahl der Rufe).
         // FAO Watershed Management Field Manual (1998) Kap. 7: Gegengefälle der Bank 5 % (RH = Breite × 0,05), nach außen 3 % — `querMax`
         const T = FC.FLUR_GESETZ.terrasse;
-        const gelegt = baenke.length > 0 && bankLiegt(plan.seed >>> 0, origin.x, origin.z);
-        if (!gelegt) {
-            if (bankFiel) neuSprechen("mensch.nahrung.erdbau", 3, bankFiel);
-            return;
-        }
-        let eben = 0;
-        for (const fd of baenke) {
-            const [c, s, w] = [Math.cos(fd.phi), Math.sin(fd.phi), 0.7 * fd.ez];
-            let quer = 0;
-            for (const t of [-0.5, 0, 0.5]) {
-                const x = origin.x + fd.cx + t * fd.ex * c;
-                const z = origin.z + fd.cz - t * fd.ex * s;
-                quer = Math.max(quer, Math.abs(this.getTerrainHeightAt(x + w * s, z + w * c) - this.getTerrainHeightAt(x - w * s, z - w * c)) / (2 * w)); // prettier-ignore
+        const memo = this._bankEbenMemo || (this._bankEbenMemo = new WeakMap());
+        const bankEben = (P, ox, oz) => {
+            const k = AnazhRealm._ortSchluessel(P, { x: ox, z: oz });
+            const L = Array.isArray(E[k]) ? E[k] : E["flur:" + k.slice(4)];
+            if (!Array.isArray(L)) return null;
+            const m = memo.get(P);
+            if (m && m.L === L && m.ox === ox && m.oz === oz) return m;
+            const baenke = (P.felder || []).filter((fd) => fd.terrasse && this._ackerLiegt(ox + fd.cx, oz + fd.cz));
+            if (!baenke.length) return null;
+            let eben = 0;
+            for (const fd of baenke) {
+                const [c, s, w] = [Math.cos(fd.phi), Math.sin(fd.phi), 0.7 * fd.ez];
+                let quer = 0;
+                for (const t of [-0.5, 0, 0.5]) {
+                    const x = ox + fd.cx + t * fd.ex * c;
+                    const z = oz + fd.cz - t * fd.ex * s;
+                    quer = Math.max(quer, Math.abs(this.getTerrainHeightAt(x + w * s, z + w * c) - this.getTerrainHeightAt(x - w * s, z - w * c)) / (2 * w)); // prettier-ignore
+                }
+                if (quer <= T.querMax) eben++;
             }
-            if (quer <= T.querMax) eben++;
+            const r = { L, ox, oz, wert: (100 * eben) / baenke.length, baenke: baenke.length, F: P.flur || {} };
+            memo.set(P, r);
+            return r;
+        };
+        const bankSprich = (r, ort) =>
+            this._sprosse(
+                "mensch.nahrung.erdbau",
+                3,
+                [{ wort: "terrassen_ueber_schwelle_pct", wert: r.wert, richtung: "≥", soll: 80, einheit: "%" }],
+                ort, // der Ort beim Samen seines Plans: fern gemeldet und wach EIN Ort
+                { baenke: r.baenke, bankM2: r.F.terrasseM2, steileGewanne: r.F.steileGewanne }
+            );
+        let bankSprach = 0;
+        for (const S of andere) {
+            const r = (S.plan.felder || []).some((fd) => fd.terrasse) ? bankEben(S.plan, S.ox, S.oz) : null;
+            if (r) (bankSprich(r, String(S.plan.seed >>> 0)), bankSprach++);
         }
-        this._sprosse(
-            "mensch.nahrung.erdbau",
-            3,
-            [
-                {
-                    wort: "terrassen_ueber_schwelle_pct",
-                    wert: (100 * eben) / baenke.length,
-                    richtung: "≥",
-                    soll: 80,
-                    einheit: "%",
-                },
-            ],
-            String(plan.seed >>> 0), // der Ort beim Samen seines Plans: fern gemeldet und wach EIN Ort
-            {
-                baenke: baenke.length,
-                bankM2: F.terrasseM2,
-                steileGewanne: F.steileGewanne,
-            }
-        );
+        const hier = baenke.length ? bankEben(plan, origin.x, origin.z) : null;
+        if (hier) bankSprich(hier, ich);
+        else if (bankFiel && !bankSprach) neuSprechen("mensch.nahrung.erdbau", 3, bankFiel);
     }
 
     // DIE SPROSSE DES GARTENS (Meisterkarte 2 mensch.nahrung.jenseits S1 „Gewächshaus und Garten im Ort … nur in passendem Klima“):

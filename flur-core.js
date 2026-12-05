@@ -1029,9 +1029,25 @@
                 var lm = -q.ex + ((a + b) / 2) * l,
                     x = q.cx + lm * c,
                     z = q.cz - lm * s;
+                // DIE BANK FÜLLT IHRE TEILUNG BIS AN DEN RAIN (flur15, erdbau S3 Blind „Böschung liest als Stufe“): die Bankterrasse
+                // verwandelt den GANZEN Hang in ebene Bänke und steile Raine (FAO Watershed Management Field Manual 1998 Kap. 7:
+                // „level strips … supported by steep banks or risers“, der Rain ≤ 2 m, 0,75 : 1 von Hand). Die Teilung des Plans
+                // (Bank + Rain, `flurPlan`) steht am Gefälle des Gewanns; liegt die Bank flacher (die Natur fällt über die Teilung
+                // um h), bleibt der Rain h · U breit (der Grashang im Schüttwinkel, `terrasse.U`) und die Bank reicht talwärts über
+                // den Acker hinaus bis an ihn. Bis hier lag nur der Acker als Platte, zwischen zwei Bänken lief die Natur weiter: an
+                // Daetert (Gewann 33,8 %, Teilung 12,5 m, die Natur dort 9,8 %) fielen 1,25 m über 7 m Gras (18 %) — im Bild ein
+                // glatter Hang mit Farbstreifen, keine Stufe.
+                var T = q.terrasse.bankM + q.terrasse.stufeM * F.terrasse.U,
+                    hO = H(x - (T / 2) * s, z - (T / 2) * c),
+                    hU = H(x + (T / 2) * s, z + (T / 2) * c),
+                    tal = hU <= hO ? 1 : -1,
+                    rainM = Math.abs(hO - hU) * F.terrasse.U,
+                    e = Math.max(0, T - q.terrasse.bankM - rainM) / 2;
+                x += tal * e * s;
+                z += tal * e * c;
                 // die Böschung zur nächsten Bank aus Erde von Hand: U : 1 (FAO 0,75 : 1), als Neigung ihres Kegels (tan = 1 / U); die Bank
                 // ist ACKER, nie der reservierte Grund des Orts (gelaende-core `acker`: der Wirt `_ortFrei` zählt sie nicht als Bau-Grund)
-                liste.push({ art: "platte", cx: r6(ox + x), cz: r6(oz + z), phi: q.phi, ex: r6(((b - a) * l) / 2), ez: q.ez, y: r6((lo + hi) / 2), boeschung: r6(1 / F.terrasse.U), acker: true }); // prettier-ignore
+                liste.push({ art: "platte", cx: r6(ox + x), cz: r6(oz + z), phi: q.phi, ex: r6(((b - a) * l) / 2), ez: r6(q.ez + e), y: r6((lo + hi) / 2), boeschung: r6(1 / F.terrasse.U), acker: true }); // prettier-ignore
                 a = b;
             }
         }
