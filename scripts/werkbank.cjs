@@ -1606,6 +1606,12 @@ async function starte() {
             // an der Pose steht (`__weltStehtWarten`), und jeder Schuss beginnt seine Geschichte neu
             if (wahl > 0 && window.__buehneUhr) await __weltStehtWarten();
             lebt("die Welt stand");
+            // DAS BILD ZEIGT, WAS DER SPIELER SIEHT (erleben.bild.kamera S1, „Schärfe wie im Spiel“): das Bild des Blicks — ohne
+            // Klassen-Teilung (`--klasse`) und ohne Zeit-Paare (`--zeit`), die die Szene wie eine Station messen — zeichnet in der Skala
+            // des Spiels an diesem Gerät: der Halter der Skala (`__halten` skala, w28-bild-preis: der Inhalt einer Station urteilt nie das
+            // Gerät) steht für diesen Akt offen (`__offen`), wie im Preis-Lauf. Bis hier zeichnete jedes Bild der Macher in SZENE_SKALA
+            // 0,75 statt in der des Spiels — das Gesetz des Standbilds nannte jedes unscharf (Daetert 5.12.: 11 von 11)
+            const skalaOffen = !k.klasse && k.zeit == null && !(window.__offen ||= new Set()).has("skala") && !!window.__offen.add("skala");
             let auf;
             try {
                 const gewaehlt = wahl > 0 ? await __blickWahl({ ziel, wahl }) : null;
@@ -1617,8 +1623,14 @@ async function starte() {
                 // wartet auf keine stehende Welt (`bewegt`)
                 auf = await __ausgabeAufnahme(k.w, k.h, 1, { ziel, wahl: gewaehlt, rotBild: true, bewegt: !!k.bewegt });
                 lebt("die Aufnahme");
+                // DAS SPIELBILD AN DER POSE (erleben.bild.kamera S1, „Licht wie im Spiel“): nahm das Gesetz den Schuss als Standbild
+                // (`_standbildTuer`), zeichnet die Welt EIN Bild wie im Loop an derselben Pose auf die Leinwand — dort bucht es und misst
+                // sein Licht. Bis hier stellte `__bildSichtZurueck` (unten) die Sicht des Spielers zurück, ehe ein Spielbild an der Pose
+                // fiel: das Licht-Maß blieb offen (Daetert 5.12.: 11 von 11)
+                if (r._standbildTuer) window.__loopBild();
             } finally {
                 if (!hielt) window.__gehalten.delete("tiere");
+                if (skalaOffen) window.__offen.delete("skala");
             }
             // Die Welt RUHT zwischen den Befehlen (nur `umstellen` tickt): im Leerlauf fraß der Loop unter
             // swiftshader ~3 Kerne und verfälschte jede andere Messung.

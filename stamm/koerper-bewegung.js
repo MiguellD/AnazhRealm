@@ -2344,6 +2344,7 @@ class AnazhRealm_koerper_bewegung {
         const anders = new Set();
         this._augeOffen((art, d) => {
             if (art === "baum") return void anders.add(d);
+            if (art === "karte") return; // (das Karten-Ding ohne Bild zählt die Schleife der Bauten unten)
             if (im({ x: d.x, y: Number.isFinite(d.y) ? d.y : this._voxelSurfaceY(d.x, d.z) || s.y, z: d.z }, 6, 3))
                 zaehl("baeume", false);
         });
@@ -2399,7 +2400,7 @@ class AnazhRealm_koerper_bewegung {
         if (mittel < K && ++W.takte < 4 * K) return;
         const sp = this.state.scenePass;
         const c = this.state.renderer && this.state.renderer.domElement;
-        const N = (W.nach = { skala: sp ? sp.getResolutionScale() : 1, mittel, url: null, toene: 0, L: 0 });
+        const N = (W.nach = { skala: sp ? sp.getResolutionScale() : 1, spiel: this._szeneSkalaSpiel(), mittel, url: null, toene: 0, L: 0 }); // prettier-ignore
         N.streamt = !this._weltSteht(); // lud die Welt noch nach (`_weltSteht`): die Zahl „beim streamen“, ohne Urteil
         try {
             N.url = c.toDataURL("image/png");
@@ -2431,6 +2432,7 @@ class AnazhRealm_koerper_bewegung {
             frei: N.frei,
             leer: N.toene <= 1,
             skala: N.skala,
+            spiel: N.spiel,
             mittel: N.mittel,
             licht,
             streamt: N.streamt,
@@ -2448,7 +2450,8 @@ class AnazhRealm_koerper_bewegung {
     // derselben Pose sind kein neues Standbild). Gebucht wird am ersten Bild danach ohne Ziel, dem SPIELBILD: steht es an derselben
     // Pose, misst sich das Licht an ihm; sonst bleibt das Maß offen und das Bild zählt als eines mit anderem Licht.
     // Unity ScreenCapture (Doku 6000.x): aufnehmen erst, wenn das Bild ganz gerendert ist (WaitForEndOfFrame), superSize 1 = die
-    // Ausgabe-Auflösung — Band: der Schuss fällt am Ende von `_loopRender` nach der Post-Kette, scharf heißt Skala ≥ 1.
+    // Ausgabe-Auflösung des Spiels — Band: der Schuss fällt am Ende von `_loopRender` nach der Post-Kette, scharf heißt: nicht unter
+    // der Skala, in der das Spiel an diesem Gerät zeichnet (`_szeneSkalaSpiel`; das Wort: „Schärfe wie im Spiel“).
     _standbildTuerNehmen() {
         const st = this.state;
         const Z = st.renderer.getOutputRenderTarget();
@@ -2468,6 +2471,7 @@ class AnazhRealm_koerper_bewegung {
             ziel: Z,
             lage,
             mittel,
+            spiel: this._szeneSkalaSpiel(),
             skala: sp ? sp.getResolutionScale() : 1,
             streamt: !this._weltSteht(),
             probe: null,
@@ -2519,10 +2523,10 @@ class AnazhRealm_koerper_bewegung {
             const P = T.probe;
             if (!P) return;
             const licht = L > 0 && P.L > 0 ? Math.abs(Math.log2(P.L / L)) : null;
-            this._standbildReiheBuchen({ frei: P.toene > 1, leer: P.toene <= 1, skala: T.skala, mittel: T.mittel, licht, streamt: T.streamt, z: T.z, tuer: true }); // prettier-ignore
+            this._standbildReiheBuchen({ frei: P.toene > 1, leer: P.toene <= 1, skala: T.skala, spiel: T.spiel, mittel: T.mittel, licht, streamt: T.streamt, z: T.z, tuer: true }); // prettier-ignore
         });
     }
-    // DIE REIHE DER LETZTEN 20 (des Spielers und der Tür): frei und gezeichnet · leer (ein Ton) · unscharf (unter Skala 1 oder ohne
+    // DIE REIHE DER LETZTEN 20 (des Spielers und der Tür): frei und gezeichnet · leer (ein Ton) · unscharf (unter der Skala des Spiels oder ohne
     // das volle Mittel) · das Licht gegen das Spielbild · die Lücke je Klasse (`_standbildLuecke`)
     _standbildReiheBuchen(eintrag) {
         const K = AnazhRealm.STANDBILD_MITTEL;
@@ -2548,7 +2552,9 @@ class AnazhRealm_koerper_bewegung {
                 { wort: "standbilder", wert: R.filter((e) => e.frei).length, richtung: "≥", soll: 20 },
                 {
                     wort: "unscharfe standbilder",
-                    wert: R.filter((e) => e.skala < 1 || e.mittel < K).length,
+                    // SCHÄRFE WIE IM SPIEL: die Szene in der Skala, in der das Spiel an diesem Gerät zeichnet (`_szeneSkalaSpiel`), oder
+                    // feiner, und die volle Geschichte (bis hier verlangte das Maß Skala 1 — jedes Bild des Spiels an der Radeon hieß unscharf)
+                    wert: R.filter((e) => e.skala < (e.spiel ?? 1) - 0.005 || e.mittel < K).length,
                     richtung: "≤",
                     soll: 0,
                 },
@@ -2567,7 +2573,7 @@ class AnazhRealm_koerper_bewegung {
                 })),
             ],
             "",
-            `standbilder beim streamen ${R.filter((e) => e.streamt).length} von ${R.length} · leer ${R.filter((e) => e.leer).length} · orte ohne leute ${R.reduce((n, e) => Math.max(n, e.z.orte[0] - e.z.orte[1]), 0)} · sichten ${AnazhRealm.SICHTEN.length}${tuer.length ? ` · aus der Tür ${tuer.length} (Skala ${Math.min(...tuer.map((e) => e.skala))}: die Tür hält SZENE_SKALA; ohne Spielbild an ihrer Pose ${tuer.filter((e) => e.licht === null).length}: die Tür kehrt die Sicht zurück)` : ""}`,
+            `standbilder beim streamen ${R.filter((e) => e.streamt).length} von ${R.length} · leer ${R.filter((e) => e.leer).length} · orte ohne leute ${R.reduce((n, e) => Math.max(n, e.z.orte[0] - e.z.orte[1]), 0)} · sichten ${AnazhRealm.SICHTEN.length}${tuer.length ? ` · aus der Tür ${tuer.length} (unter der Skala des Spiels ${tuer.filter((e) => e.skala < (e.spiel ?? 1) - 0.005).length}: der Halter der Linse; ohne Spielbild an ihrer Pose ${tuer.filter((e) => e.licht === null).length})` : ""}`,
             "welt"
         ); // Geltungsraum: die Kamera ist EINE je Welt
     }

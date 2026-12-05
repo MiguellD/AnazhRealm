@@ -778,7 +778,24 @@ class AnazhRealm_dirigent_takt {
         const R = AnazhRealm.OCCLUSION.occDist;
         const ferne = this._ankunftsFerne();
         for (const e of st.architectures || []) {
-            if (!e || !e.position || !(e._lodLevel >= 2) || e._occluded === true || !this._archStufeWaehlt(e)) continue;
+            if (!e || !e.position) continue;
+            // DAS KARTEN-DING DIESSEITS SEINES HORIZONTS OHNE BILD (`_archImBild`): der Cull bestellt es am Auge der Stufen, sobald es
+            // diesseits seines Rands steht (`tickArchitectureCulling`, die Reihe `nahOffen`) — bis sein Bild steht, hat das Auge
+            // nicht nachgeladen. Bis hier zählte das Auge nur die Streu und die Karte, die feiner wählen sollte: die Tür schoss an
+            // der lebenden Welt, ehe der Cull an der neuen Kamera ging (Daetert 5.12., Radeon: 11 Tür-Bilder, die Lücke der Bäume
+            // bis 23 %, am Spieler 91 von 91 gezeichnet). Der Wagen des Verkehrs zählt als Wagen (`_standbildLuecke`).
+            if (
+                !e._verkehrWagen &&
+                !this._archIsRendered(e) &&
+                this._archKartenPreset(e) &&
+                Math.hypot(e.position.x - s.x, e.position.z - s.z) <= this._archKartenHorizont(e) &&
+                !this._archImBild(e)
+            ) {
+                n++;
+                if (je) je("karte", e);
+                continue;
+            }
+            if (!(e._lodLevel >= 2) || e._occluded === true || !this._archStufeWaehlt(e)) continue;
             const d = Math.hypot(e.position.x - s.x, e.position.z - s.z);
             if (d > R || !e._lodSpecies || !Number.isFinite(e._lodVariantIndex)) continue;
             const visH = this._lodTreeVisHeight(e);

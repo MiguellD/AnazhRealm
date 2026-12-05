@@ -2504,7 +2504,13 @@ class AnazhRealm_bild_kosten {
     // sonst `SZENE_SKALA`. Sie lebt nur mit der zeitlichen Auflösung: ohne sie (Holz kienspan) gibt es keinen Hochskalierer,
     // die Szene rendert in der Ausgabe-Auflösung.
     _szeneSkalaWirk() {
-        if (!this.state._traa || (this._standbildWunsch && this._standbildWunsch.voll)) return 1; // das verlangte Standbild rendert voll (`standbild`)
+        if (this._standbildWunsch && this._standbildWunsch.voll) return 1; // das verlangte Standbild rendert voll (`standbild`)
+        return this._szeneSkalaSpiel();
+    }
+    // DIE SKALA DES SPIELS an diesem Gerät (ohne den Wunsch eines Standbilds und ohne den Halter einer Linse, der nur
+    // `_szeneSkalaWirk` umhüllt): das Maß „Schärfe wie im Spiel“ (erleben.bild.kamera S1, `_standbildReiheBuchen`) liest sie
+    _szeneSkalaSpiel() {
+        if (!this.state._traa) return 1;
         if (this._geraeteMessung === undefined) this._geraeteMessungAblage();
         const s = this.state.szeneSkala;
         const g = this._geraeteMessung ? this._geraeteMessung.skala : null;
