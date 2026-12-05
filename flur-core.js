@@ -52,7 +52,9 @@
         breiteM: 9.6,
         breiteSigma: 0.447,
         breiteMinM: 4.6,
-        breiteMaxM: 20,
+        // die breiteste ist eine chain (22 yd = 4 Ruten = 20,117 m, ridge and furrow „up to a chain wide“, 4,6–20 m; Seebohm 1883:
+        // der Acre 40 × 4 Ruten): der Anteil wird schmaler oder länger, nie breiter (flur27, `streifenLegen`)
+        breiteMaxM: 20.1168,
         // DIE PARZELLE DES VORBILDS (das Maß der Feldgrößen, flur S2 KS ≤ 0,25): 0,1–0,4 ha als 5.–95. Perzentil
         parzelleM2: 2000,
         parzelleSigma: 0.421,
@@ -262,6 +264,64 @@
         });
         return aus;
     }
+    // DAS STÜCK DER FLUR (flur27, rein): die Box {cx, cz, phi, ex, ez} plan-lokal (x = cx + u·cos φ + v·sin φ, z = cz − u·sin φ +
+    // v·cos φ), die Gehre beschnitten von ihrem Keil (`keil` [ku, kv, kd]: drinnen ku·u + kv·v ≤ kd). `flurImStueck` trägt der Punkt
+    // (x, z)?, `flurStueckM2` die Fläche (das Rechteck an EINER Kante geschnitten, Sutherland–Hodgman). Leser: `flurMass`, `flurPlan`,
+    // `flurWegLuecke`, `flurKeil`, das Studio der Flur; der Maler der Welt liest denselben Keil (`_wegeFormAbstand`).
+    // der Abstand eines Punkts zu einem konvexen Vieleck [{x, z}, …] (0 drinnen) — Leser: der Keil der Gehre (`keilFrei`)
+function punktVieleck(x, z, P) {
+    var d = Infinity,
+        vz = 0,
+        innen = P.length > 2;
+    for (var i = 0; i < P.length; i++) {
+        var p = P[i],
+            n = P[(i + 1) % P.length],
+            ex = n.x - p.x,
+            ez = n.z - p.z,
+            l2 = ex * ex + ez * ez || 1,
+            t = Math.max(0, Math.min(1, ((x - p.x) * ex + (z - p.z) * ez) / l2)),
+            kr = Math.sign(ex * (z - p.z) - ez * (x - p.x));
+        d = Math.min(d, Math.hypot(x - p.x - t * ex, z - p.z - t * ez));
+        if (kr && vz && kr !== vz) innen = false;
+        if (kr) vz = kr;
+    }
+    return innen ? 0 : d;
+}
+function flurImStueck(q, x, z) {
+        var c = Math.cos(q.phi || 0),
+            s = Math.sin(q.phi || 0),
+            dx = x - q.cx,
+            dz = z - q.cz,
+            u = dx * c - dz * s,
+            v = dx * s + dz * c;
+        if (Math.abs(u) > q.ex || Math.abs(v) > q.ez) return false;
+        return !q.keil || q.keil[0] * u + q.keil[1] * v <= q.keil[2];
+    }
+    function flurStueckM2(q) {
+        if (!q.keil) return 4 * q.ex * q.ez;
+        var k = q.keil,
+            P = [
+                [-q.ex, -q.ez],
+                [q.ex, -q.ez],
+                [q.ex, q.ez],
+                [-q.ex, q.ez],
+            ],
+            A = [],
+            f = function (p) {
+                return k[0] * p[0] + k[1] * p[1] - k[2];
+            };
+        for (var i = 0; i < 4; i++) {
+            var a = P[i],
+                b = P[(i + 1) % 4],
+                fa = f(a),
+                fb = f(b);
+            if (fa <= 0) A.push(a);
+            if (fa <= 0 !== fb <= 0) A.push([a[0] + (fa / (fa - fb)) * (b[0] - a[0]), a[1] + (fa / (fa - fb)) * (b[1] - a[1])]);
+        }
+        var m2 = 0;
+        for (var j = 0; j < A.length; j++) m2 += A[j][0] * A[(j + 1) % A.length][1] - A[(j + 1) % A.length][0] * A[j][1];
+        return Math.abs(m2) / 2;
+    }
     // DIE GEHRE IST TEIL IHRES STREIFENS (flur26): ein Stück mit `gehre` {cx, cz} zählt in die Fläche des Streifens an dieser Stelle —
     // EIN Besitz, EINE Parzelle (Seebohm 1883: der „gored acre“ ist ein Acre); fehlt der Streifen in `felder` (der Wirt ließ ihn nicht
     // liegen), ist das Stück kein Besitz und zählt nicht (gemessen an der Meister-Welt: 120 Gehren ohne Streifen hoben Daetert 0,18 → 0,41).
@@ -276,7 +336,7 @@
         });
         (felder || []).forEach(function (q) {
             var k = q.gehre && q.gehre.cx + "," + q.gehre.cz;
-            if (k && je.has(k)) je.set(k, je.get(k) + 4 * q.ex * q.ez);
+            if (k && je.has(k)) je.set(k, je.get(k) + flurStueckM2(q));
         });
         (felder || []).forEach(function (q) {
             var a = 4 * q.ex * q.ez;
@@ -1140,10 +1200,11 @@
             parzellen.push(q);
             summe += fl;
             (gehrenVon.get(q) || []).forEach(function (g) {
+                var gm2 = flurStueckM2(g);
                 parzellen.push(g);
-                summe += 4 * g.ex * g.ez;
+                summe += gm2;
                 mass.gehren++;
-                mass.gehreM2 += 4 * g.ex * g.ez;
+                mass.gehreM2 += gm2;
             });
             if (q.rainM) {
                 mass.raine++;
@@ -1375,19 +1436,19 @@
                     if (off + w > quer1) break; // die Bank liegt ganz im Gewann
                     L = lauf(off + w / 2, w);
                 } else {
-                    // DER ANTEIL (Flurzwang): jeder Hof hält im Gewann einen Streifen seines Anteils — die Fläche des Streifens ist das
-                    // Maß (das Vorbild 0,1–0,4 ha), seine Breite folgt der Länge, die Gewann, Land und Hindernis ihm lassen (der
-                    // kurze Lauf trägt den breiten Streifen: ein Anteil aus mehreren Beeten von je 4,6–20 m, nie breiter als lang);
-                    // gelegt wird in der Breite des Anteils
+                    // DER ANTEIL IM BAND DER QUELLE (flur27): jeder Hof hält im Gewann einen Streifen seines Anteils — die Fläche ist das
+                    // Maß (das Vorbild 0,1–0,4 ha), die Breite folgt ihr durch den Lauf, im Band 4,6 m bis eine chain (20,1 m; ridge and
+                    // furrow, Seebohm 1883: der Acre 4 Ruten breit): der kurze Lauf trägt den breitesten Streifen, nie einen breiteren —
+                    // bis flur27 ohne Deckel, Daetert 58 von 248 Streifen außerhalb 4,6–20 m (p90 26 m; Ruten-Stufen statt stetig: KS 0,229)
                     var flaeche = lognormal(gauss(B), F.parzelleM2, F.parzelleSigma, 0, Infinity);
                     if (off + F.breiteM / 2 > quer1) break;
                     var L0 = lauf(off + F.breiteM / 2, F.breiteM);
                     var lang0 = L0 ? Math.min(L0.tb - L0.ta, fN > 1 ? fL - F.anwandM : Infinity) : 0; // der Lauf im Furlong
-                    w = L0 ? Math.max(F.breiteMinM, Math.min(lang0, flaeche / lang0)) : F.breiteM;
+                    w = Math.max(F.breiteMinM, Math.min(F.breiteMaxM, flaeche / Math.max(1, lang0)));
                     // der Rain zum nächsten Streifen: 2–3 Furchen ungepflügt (am Hang ist die Böschung der Stufe die Grenze)
                     rain = furcheM * (F.rainFurchen[0] + Math.floor(B() * (F.rainFurchen[1] - F.rainFurchen[0] + 1)));
-                    // der Streifen liegt ganz im Gewann; trägt das Stück die Breite des Anteils nicht (der Zwickel am Weg, die Gehre), liegt
-                    // der Anteil dort in der halben Breite, bis zur Breite des Streifens (`breiteM`)
+                    // der Streifen liegt ganz im Gewann; trägt das Stück die Breite des Anteils nicht (der Zwickel am Weg), liegt der Anteil
+                    // dort in halber Breite, bis zur mittleren
                     L = null;
                     for (; L0; w = Math.max(F.breiteM, w / 2)) {
                         if (off + w <= quer1) L = lauf(off + w / 2, w);
@@ -1430,14 +1491,18 @@
                         tq += lang + furcheM * (F.rainFurchen[0] + Math.floor(B() * (F.rainFurchen[1] - F.rainFurchen[0] + 1)));
                     }
                 }
-                // DIE GEHRE (flur26, der Keil am Weg): endet der Lauf an Weg, Hindernis oder Kante (nie am Schnitt des Furlongs), läuft
-                // jedes Band des Streifens (`gehre.stufeM` breit) für sich weiter, so weit sein Grund trägt — am schrägen Weg eine Treppe
-                // schmaler Stücke bis an die Anwand, der Streifen endet spitz statt rechtwinklig vor einem Zwickel Gras. Das Band:
-                // „corners of the fields which … could not be cut up into the usual acre or half-acre strips, were sometimes divided into
-                // tapering strips pointed at one end, and called gores“ (Seebohm, The English Village Community 1883, Kap. I; der Acre
-                // 40 × 4 Ruten ≈ 201 × 20 m, die Rute 5,03 m) — die Stufe ist die halbe Rute, die Gehre nie länger als ihr Streifen, ihr
-                // Stück nie kürzer als die halbe Anwand. Die Gehre gehört dem Besitz des Streifens (`gehre` {cx, cz} des Streifens):
-                // `flurMass` zählt sie in seine Fläche, Thünen legt sie mit ihm.
+                // DIE GEHRE IST EIN KEIL AM STOSS (flur27; flur26 legte sie als Treppe der Bänder an JEDEM Ende): endet der Lauf an
+                // einem Weg oder an der Grenze der Gemarkung (der Stoß liegt höchstens eine Streifenbreite hinter dem Ende, `stossAm`),
+                // läuft jedes Band des Streifens (`gehre.stufeM` breit) für sich weiter, so weit sein Grund trägt, und die Gehre ist EIN
+                // Stück: die Gerade unter den Läufen der Bänder (die kleinsten Quadrate über die Bänder am Stoß, so verschoben, dass sie
+                // kein Band überragt) schließt den Streifen schräg — Box und Halbebene (`keil` [ku, kv, kd] im Rahmen des Stücks: drinnen
+                // ku·u + kv·v ≤ kd). Am Hang, am Rand des Lands, am Rain eines anderen Gewanns endet der Streifen gerade (dort ist kein
+                // Stoß, die Gehre wäre mitten im Feld). Das Band: „corners of the fields which … could not be cut up into the usual acre
+                // or half-acre strips, were sometimes divided into tapering strips pointed at one end, and called gores“ (Seebohm, The
+                // English Village Community 1883, Kap. I; der Acre 40 × 4 Ruten ≈ 201 × 20 m, die Rute 5,03 m) — EIN spitzes Stück je
+                // Streifen und Stoß, nie länger als sein Streifen, nie kürzer als die halbe Anwand. Bis flur27 lag die Gehre als Treppe
+                // halber Ruten an jedem Ende (Daetert 1 224 Stücke, auch an Hang und Kreis): im Bild ein Kamm. Die Gehre gehört dem Besitz
+                // des Streifens (`gehre` {cx, cz} des Streifens): `flurMass` zählt sie in seine Fläche, Thünen legt sie mit ihm.
                 var front = null;
                 var schnitte = [];
                 for (var fk = 1; fk < fN; fk++) schnitte.push(fT0 + fk * fL);
@@ -1460,6 +1525,47 @@
                     for (var sl = 8 * F.kopfM; sl >= F.kopfM; sl /= 2) weit(sl);
                     return e;
                 };
+                // DER STOSS hinter dem Lauf des Bands (Mitte mj, Ende e, Richtung r): ein Weg der Gemarkung (seine Zellen) oder die Grenze
+                // (Mittelsenkrechte, Reich eines Weilers) höchstens `bisM` hinter dem Ende
+                var stossProbe = { cx: 0, cz: 0, phi: 0, ex: 0.5, ez: 0.5 };
+                var stossAm = function (mj, e, r, bisM) {
+                    for (var d = 0.5; d <= bisM; d += 1) {
+                        var su = mj * nu + (e + r * d) * ru,
+                            sv = mj * nv + (e + r * d) * rv,
+                            ci = Math.floor((su - g0) / Z),
+                            cj = Math.floor((sv - g0) / Z);
+                        if (ci >= 0 && cj >= 0 && ci < gN && cj < gN && wegZ[ci * gN + cj]) return true;
+                        var Ps = welt(su, sv);
+                        stossProbe.cx = Ps.x;
+                        stossProbe.cz = Ps.z;
+                        if (!gemarkung(stossProbe)) return true;
+                    }
+                    return false;
+                };
+                // DER KEIL STEHT FREI: das Vieleck (das Rechteck [−w/2, w/2] × [t, Ende], geschnitten an r·(T − α − β·x) ≤ 0) hält von
+                // jedem Hindernis der Eimer (Weg, Zaun, Brunnen, Stand, Hof-Baum: Halbbreite + `freiM`) seinen Abstand — die Bänder
+                // allein prüfen nur ihre Rechtecke, die Gerade über sie schnitt am Stern 6 von 118 Keilen in den Weg (4 Orte)
+                var keilFrei = function (mi, wk, t, al, be, r) {
+                    var tA = al + r * Math.abs(be) * (wk / 2),
+                        R = [[-wk / 2, t], [wk / 2, t], [wk / 2, tA], [-wk / 2, tA]], // prettier-ignore
+                        V = [];
+                    for (var i = 0; i < 4; i++) {
+                        var p = R[i], n = R[(i + 1) % 4], a = r * (p[1] - al - be * p[0]), b = r * (n[1] - al - be * n[0]); // prettier-ignore
+                        if (a <= 0) V.push(welt((mi + p[0]) * nu + p[1] * ru, (mi + p[0]) * nv + p[1] * rv));
+                        if (a <= 0 !== b <= 0) {
+                            var k = a / (a - b), x = p[0] + (n[0] - p[0]) * k, y = p[1] + (n[1] - p[1]) * k; // prettier-ignore
+                            V.push(welt((mi + x) * nu + y * ru, (mi + x) * nv + y * rv));
+                        }
+                    }
+                    var x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; // prettier-ignore
+                    for (var q = 0; q < V.length; q++) (x0 = Math.min(x0, V[q].x)), (x1 = Math.max(x1, V[q].x)), (z0 = Math.min(z0, V[q].z)), (z1 = Math.max(z1, V[q].z)); // prettier-ignore
+                    for (var i2 = Math.floor((x0 - rMax) / F.eimerM); i2 <= Math.floor((x1 + rMax) / F.eimerM); i2++)
+                        for (var j2 = Math.floor((z0 - rMax) / F.eimerM); j2 <= Math.floor((z1 + rMax) / F.eimerM); j2++) {
+                            var Le = eimer.get(i2 * 65536 + j2);
+                            if (Le) for (var k2 = 0; k2 < Le.length; k2 += 3) if (punktVieleck(Le[k2], Le[k2 + 1], V) < Le[k2 + 2]) return false; // prettier-ignore
+                        }
+                    return true;
+                };
                 for (var sq = 0; sq < stuecke.length; sq++) {
                     var ta = stuecke[sq][0],
                         tb = stuecke[sq][1],
@@ -1474,31 +1580,62 @@
                     var kB = Math.max(2, Math.round(w / F.gehre.stufeM)),
                         wj = w / kB,
                         weiter = sq + 1 < stuecke.length ? stuecke[sq + 1][0] : Infinity,
-                        geh = [];
+                        gl = [];
                     // die Gehre des Stücks davor reicht in die Lücke so weit wie ihr weitestes Band — die Gehre dieses Stücks beginnt
-                    // erst dahinter (zwei Besitze greifen nie Band um Band ineinander, ohne Rain)
+                    // erst dahinter (zwei Besitze greifen nie ineinander, ohne Rain)
                     var vorne = front ? Math.max.apply(null, front) : -Infinity;
                     if (!front) front = new Float64Array(kB).fill(-Infinity);
-                    for (var j = 0; j < kB; j++) {
-                        var mj = mitte - w / 2 + (j + 0.5) * wj,
-                            gA = sehne(mj - wj / 2),
-                            gZ = sehne(mj + wj / 2),
-                            lo = Math.max(gA[0], gZ[0], vorne),
-                            hi = Math.min(gA[1], gZ[1], weiter);
-                        for (var sk = 0; sk < schnitte.length; sk++) {
-                            if (schnitte[sk] <= ta) lo = Math.max(lo, schnitte[sk] + F.anwandM / 2);
-                            if (schnitte[sk] >= tb) hi = Math.min(hi, schnitte[sk] - F.anwandM / 2);
+                    var reicht = new Float64Array(kB).fill(tb);
+                    for (var r = -1; r <= 1; r += 2) {
+                        var t = r < 0 ? ta : tb;
+                        if (!laufEnde(t, r)) continue;
+                        var ej = [],
+                            xj = [],
+                            stoss = [];
+                        for (var j = 0; j < kB; j++) {
+                            var mj = mitte - w / 2 + (j + 0.5) * wj,
+                                gA = sehne(mj - wj / 2),
+                                gZ = sehne(mj + wj / 2),
+                                lo = Math.max(gA[0], gZ[0], vorne),
+                                hi = Math.min(gA[1], gZ[1], weiter);
+                            for (var sk = 0; sk < schnitte.length; sk++) {
+                                if (schnitte[sk] <= ta) lo = Math.max(lo, schnitte[sk] + F.anwandM / 2);
+                                if (schnitte[sk] >= tb) hi = Math.min(hi, schnitte[sk] - F.anwandM / 2);
+                            }
+                            ej.push(gehreBand(mj * nu, mj * nv, wj, t, r, r < 0 ? lo : hi, tb - ta));
+                            xj.push(mj - mitte);
                         }
-                        var ea = laufEnde(ta, -1) ? gehreBand(mj * nu, mj * nv, wj, ta, -1, lo, tb - ta) : ta,
-                            eb = laufEnde(tb, 1) ? gehreBand(mj * nu, mj * nv, wj, tb, 1, hi, tb - ta) : tb;
-                        if (ta - ea >= F.gehre.minM) geh.push([mj, ea, ta]);
-                        if (eb - tb >= F.gehre.minM) geh.push([mj, tb, eb]);
-                        front[j] = Math.max(front[j], eb);
+                        // die Gerade t = α + β·x über die Bänder: β aus den kleinsten Quadraten, α durch die Ecke, die ihr Band begrenzt
+                        // (das Band endet, wo seine dem Stoß nächste Ecke ihn erreicht — die Gerade des Stoßes läuft durch diese Ecken;
+                        // die engste zählt)
+                        var sx = 0, sy = 0, sxx = 0, sxy = 0; // prettier-ignore
+                        for (var q2 = 0; q2 < kB; q2++) (sx += xj[q2]), (sy += ej[q2]), (sxx += xj[q2] * xj[q2]), (sxy += xj[q2] * ej[q2]);
+                        var nen = kB * sxx - sx * sx,
+                            beta = nen > 1e-9 ? (kB * sxy - sx * sy) / nen : 0,
+                            alpha = r > 0 ? Infinity : -Infinity;
+                        for (var q3 = 0; q3 < kB; q3++) {
+                            var am = ej[q3] - beta * xj[q3] + r * Math.abs(beta) * (wj / 2);
+                            alpha = r > 0 ? Math.min(alpha, am) : Math.max(alpha, am);
+                        }
+                        // der Keil als Ganzes steht frei von Weg, Haus und Zaun (`keilFrei`, dieselben Hindernisse wie `frei`): die
+                        // Gerade weicht um je einen Meter zum Streifen zurück, bis er frei steht
+                        var tAus = alpha + r * Math.abs(beta) * (w / 2);
+                        while (r * (tAus - t) >= F.gehre.stufeM / 2 && !keilFrei(mitte, w, t, alpha, beta, r)) (alpha -= r), (tAus -= r);
+                        if (r * (tAus - t) < F.gehre.stufeM / 2) continue;
+                        // der Stoß: die Bänder an der weiten Seite des Keils enden an Weg oder Grenze (mindestens die Hälfte der Bänder)
+                        var amStoss = 0;
+                        for (var q4 = 0; q4 < kB; q4++) if (stossAm(mitte + xj[q4], ej[q4], r, w)) amStoss++;
+                        if (2 * amStoss < kB) continue;
+                        var t0g = Math.min(t, tAus),
+                            t1g = Math.max(t, tAus),
+                            tc = (t0g + t1g) / 2,
+                            Ng = Math.hypot(1, beta),
+                            Mg = welt(mitte * nu + tc * ru, mitte * nv + tc * rv);
+                        // drinnen: r·(t − α − β·x) ≤ 0 mit t = u + tc, x = v (die Mitte des Stücks liegt auf der Mitte des Streifens)
+                        gl.push({ cx: r6(Mg.x), cz: r6(Mg.z), phi: parz.phi, ex: r6((t1g - t0g) / 2), ez: r6(w / 2), zelge: parz.zelge, gehre: { cx: parz.cx, cz: parz.cz }, keil: [r6(r / Ng), r6((-r * beta) / Ng), r6((r * (alpha - tc)) / Ng)] }); // prettier-ignore
+                        if (r > 0) for (var q5 = 0; q5 < kB; q5++) reicht[q5] = Math.max(tb, alpha + beta * xj[q5] + Math.abs(beta) * (wj / 2));
                     }
-                    var gl = geh.map(function (g) {
-                        var Mg = welt(g[0] * nu + ((g[1] + g[2]) / 2) * ru, g[0] * nv + ((g[1] + g[2]) / 2) * rv);
-                        return { cx: r6(Mg.x), cz: r6(Mg.z), phi: parz.phi, ex: r6((g[2] - g[1]) / 2), ez: r6(wj / 2), zelge: parz.zelge, gehre: { cx: parz.cx, cz: parz.cz } }; // prettier-ignore
-                    });
+                    for (var q6 = 0; q6 < kB; q6++) front[q6] = Math.max(front[q6], reicht[q6]);
                     if (gl.length) gehrenVon.set(parz, gl);
                 }
             }
@@ -1531,8 +1668,9 @@
         }, 60);
         mass.wegLuecke = { seiten: lu.seiten, p50: lu.p50, p90: lu.p90 };
         // DER KEIL AM WEG (flur26, `flurKeil`): wie viele Streifen ein schräger Weg ohne Gehre zerschneidet (Soll 0), die Gehren je
-        // 100 m Weg-Rand mit Acker und das Gras der Zwickel. Leser: der Plan (`plan.flur.keil`), das Studio der Flur.
-        mass.keil = flurKeil(parzellen, [].concat(plan.roads || [], plan.feldwege || [], fremd));
+        // 100 m Weg-Rand mit Acker und das Gras der Zwickel; die Gehren ohne Weg und Grenze (Soll 0) und der Sägezahn der Kante am
+        // Weg (Soll ≤ 1 je 100 m, flur27) an der Grenze der Gemarkung. Leser: der Plan (`plan.flur.keil`), das Studio der Flur.
+        mass.keil = flurKeil(parzellen, [].concat(plan.roads || [], plan.feldwege || [], fremd), 0, { ebenen: nachbarn, kreise: enklaven });
         return { parzellen: parzellen, mass: mass };
     }
     // DIE LÜCKE ZWISCHEN WEG UND ERSTEM STREIFEN (flur21, rein): je 10 m eines Wegs `wege` [{w, pts}] (plan-lokal wie `felder`) und je
@@ -1554,14 +1692,7 @@
         });
         var acker = function (x, z) {
             var A = E.get(Math.floor(x / 20) * 65536 + Math.floor(z / 20)) || [];
-            for (var a = 0; a < A.length; a++) {
-                var f = A[a],
-                    c = Math.cos(f.phi),
-                    s = Math.sin(f.phi),
-                    dx = x - f.cx,
-                    dz = z - f.cz;
-                if (Math.abs(dx * c - dz * s) <= f.ex && Math.abs(dx * s + dz * c) <= f.ez) return true;
-            }
+            for (var a = 0; a < A.length; a++) if (flurImStueck(A[a], x, z)) return true;
             return false;
         };
         (wege || []).forEach(function (w) {
@@ -1600,8 +1731,17 @@
     // um mehr als eine Rute (5,03 m, Seebohm 1883) weiter weg liegt. → { kanteM (die Meter Weg-Rand mit Acker bis zur Anwand, je
     // Seite), enden, schraeg, keile (schräge Enden mit Gehre), ohneKeil (schräge Enden ohne Gehre: der Weg zerschneidet den
     // Streifen, Soll 0), ohneKeilAnteil, keileJe100m, zwickelM2 (Gras zwischen Streifen-Ende und Weg jenseits der halben Anwand an
-    // den Enden am Weg), zwickelJe100m }. Leser: `flurPlan` (`mass.keil`), das Studio der Flur.
-    function flurKeil(felder, wege, bisM) {
+    // den Enden am Weg), zwickelJe100m,
+    //   gehren, gehrenOhneStoss (flur27: die Gehren, hinter deren äußerer Kante binnen einer Breite ihres Streifens kein Weg und keine
+    //            Grenze `grenzen` {ebenen [nx, nz, d, …] (draußen x·nx + z·nz > d), kreise [x, z, r, …] (draußen im Kreis)} liegt — die
+    //            Gehre mitten im Feld, Soll 0),
+    //   saegeJe100m (flur27, DER SÄGEZAHN: je Seite eines Wegs, Meter für Meter, der Abstand vom Rand bis zum ersten Acker —
+    //            das Kleinste über ±1 m längs, so schließt sich der Rain von 2–3 Furchen; quert der Strahl zuerst einen anderen Weg,
+    //            liegt dort keine Kante dieses Wegs —, und auf jedem Saum mit Acker bis
+    //            `anwandM` + `breiteMaxM` die Wechsel der Richtung dieser Kante über eine halbe Rute (`gehre.stufeM`): EIN Keil je
+    //            Stoß hält die Kante ruhig, die Treppe der Bänder und der gerade Kopf am schrägen Weg sind Zähne; je 100 m Saum, Soll ≤ 1),
+    //   saumM, zaehne [x, z, …] (die Stellen der Wechsel) }. Leser: `flurPlan` (`mass.keil`), das Studio der Flur.
+    function flurKeil(felder, wege, bisM, grenzen) {
         var F = FLUR_GESETZ,
             B = bisM || 40,
             rute = 2 * F.gehre.stufeM,
@@ -1630,14 +1770,7 @@
         });
         var acker = function (x, z) {
             var A = E.get(Math.floor(x / 20) * 65536 + Math.floor(z / 20)) || [];
-            for (var a = 0; a < A.length; a++) {
-                var f = A[a],
-                    c = Math.cos(f.phi),
-                    s = Math.sin(f.phi),
-                    dx = x - f.cx,
-                    dz = z - f.cz;
-                if (Math.abs(dx * c - dz * s) <= f.ex && Math.abs(dx * s + dz * c) <= f.ez) return true;
-            }
+            for (var a = 0; a < A.length; a++) if (flurImStueck(A[a], x, z)) return true;
             return false;
         };
         var weg = function (x, z) {
@@ -1727,6 +1860,111 @@
         aus.keileJe100m = aus.kanteM ? r6((100 * aus.keile) / aus.kanteM) : 0;
         aus.zwickelJe100m = aus.kanteM ? r6((100 * aus.zwickelM2) / aus.kanteM) : 0;
         aus.zwickelM2 = r6(aus.zwickelM2);
+        // DIE GEHRE AM STOSS: je Gehre drei Linien längs ihres Streifens (¼ · ½ · ¾ ihrer Breite), ab der äußersten Stelle im Stück
+        // nach außen bis eine Breite ihres Streifens — trifft keine einen Weg oder die Grenze, steht die Gehre mitten im Feld
+        var GE = (grenzen && grenzen.ebenen) || [],
+            GK = (grenzen && grenzen.kreise) || [];
+        var draussen = function (x, z) {
+            for (var k = 0; k + 2 < GE.length; k += 3) if (x * GE[k] + z * GE[k + 1] > GE[k + 2]) return true;
+            for (var k2 = 0; k2 + 2 < GK.length; k2 += 3) if (Math.hypot(x - GK[k2], z - GK[k2 + 1]) < GK[k2 + 2]) return true;
+            return false;
+        };
+        var streifen = new Map();
+        (felder || []).forEach(function (f) {
+            if (!f.gehre && !f.terrasse) streifen.set(f.cx + "," + f.cz, f);
+        });
+        aus.gehren = 0;
+        aus.gehrenOhneStoss = 0;
+        (felder || []).forEach(function (g) {
+            if (!g.gehre) return;
+            aus.gehren++;
+            var c = Math.cos(g.phi),
+                s = Math.sin(g.phi),
+                sg = (g.cx - g.gehre.cx) * c - (g.cz - g.gehre.cz) * s >= 0 ? 1 : -1,
+                own = streifen.get(g.gehre.cx + "," + g.gehre.cz),
+                breit = 2 * (own ? own.ez : g.ez),
+                stoss = false;
+            for (var b = 1; b <= 3 && !stoss; b++) {
+                var v = -g.ez + (b * 2 * g.ez) / 4,
+                    u = sg * g.ex;
+                while (sg * u > -g.ex && !flurImStueck(g, g.cx + u * c + v * s, g.cz - u * s + v * c)) u -= sg * 0.5;
+                for (var d = 0.5; d <= breit && !stoss; d += 1) {
+                    var x = g.cx + (u + sg * d) * c + v * s,
+                        z = g.cz - (u + sg * d) * s + v * c;
+                    stoss = weg(x, z) || draussen(x, z);
+                }
+            }
+            if (!stoss) aus.gehrenOhneStoss++;
+        });
+        // DER SÄGEZAHN: je Weg und Seite die Kante d(t) im Meter, ihre Wechsel über eine halbe Rute auf jedem Saum mit Acker
+        var bisS = F.anwandM + F.breiteMaxM,
+            zahn = F.gehre.stufeM / 2,
+            wechsel = 0,
+            saum = 0,
+            zaehne = [];
+        (wege || []).forEach(function (w) {
+            var P = w.pts || [],
+                h = (w.w || 3) / 2;
+            for (var sg3 = -1; sg3 <= 1; sg3 += 2) {
+                var Dl = [],
+                    Dx = [];
+                for (var i = 0; i + 1 < P.length; i++) {
+                    var ux = P[i + 1].x - P[i].x,
+                        uz = P[i + 1].z - P[i].z,
+                        l = Math.hypot(ux, uz);
+                    if (!(l > 1e-6)) continue;
+                    var nx = (-uz / l) * sg3,
+                        nz = (ux / l) * sg3;
+                    for (var t = 0.5; t < l; t += 1) {
+                        var dm = bisS;
+                        for (var o = -1; o <= 1; o++) {
+                            var tt = Math.max(0, Math.min(l, t + o)),
+                                x0 = P[i].x + (ux * tt) / l,
+                                z0 = P[i].z + (uz * tt) / l;
+                            // die Kante am Weg ist die, die IHM zugewandt liegt: quert der Strahl vorher einen anderen Weg, ist dort keine
+                            for (var e = 0.5; e < dm; e += 0.5) {
+                                if (acker(x0 + nx * (h + e), z0 + nz * (h + e))) {
+                                    dm = e;
+                                    break;
+                                }
+                                if (e > 1 && weg(x0 + nx * (h + e), z0 + nz * (h + e))) break;
+                            }
+                        }
+                        Dl.push(dm);
+                        Dx.push(P[i].x + (ux * t) / l + nx * (h + dm), P[i].z + (uz * t) / l + nz * (h + dm));
+                    }
+                }
+                // die Säume: Folgen mit Acker bis bisS; je Saum die Wechsel der Richtung (Hysterese eine halbe Rute)
+                var richt = 0,
+                    ext = 0,
+                    lo = 0,
+                    hi = 0;
+                for (var q = 0; q < Dl.length; q++) {
+                    var dq = Dl[q];
+                    if (dq >= bisS) continue;
+                    saum++;
+                    if (q === 0 || Dl[q - 1] >= bisS) {
+                        richt = 0;
+                        lo = hi = ext = dq;
+                    } else if (!richt) {
+                        lo = Math.min(lo, dq);
+                        hi = Math.max(hi, dq);
+                        if (dq - lo >= zahn) (richt = 1), (ext = dq);
+                        else if (hi - dq >= zahn) (richt = -1), (ext = dq);
+                    } else if (richt * (dq - ext) > 0) ext = dq;
+                    else if (richt * (ext - dq) >= zahn) {
+                        wechsel++;
+                        zaehne.push(r6(Dx[2 * q]), r6(Dx[2 * q + 1]));
+                        richt = -richt;
+                        ext = dq;
+                    }
+                }
+            }
+        });
+        aus.saumM = saum;
+        aus.saegeWechsel = wechsel;
+        aus.zaehne = zaehne;
+        aus.saegeJe100m = saum ? r6((100 * wechsel) / saum) : 0;
         return aus;
     }
     // DER ACKER STEHT DEM WEG IM WEG (flur13, rein): die Parzellen `felder` eines Orts (`flurPlan`, plan-lokal) als gedrehte Boxen
@@ -1883,6 +2121,8 @@
         flurZelge: flurZelge,
         GARTEN_GESETZ: GARTEN_GESETZ,
         gartenKlima: gartenKlima,
+        flurImStueck: flurImStueck,
+        flurStueckM2: flurStueckM2,
         flurMass: flurMass,
         flurGemarkung: flurGemarkung,
         flurPlan: flurPlan,

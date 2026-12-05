@@ -6,7 +6,7 @@
     "use strict";
     var POSE = { x0: -130, z0: -200, x1: 130, z1: 40, s: 2.5 }; // die Pose am Stern der Wege von Daetert (flur 25), Welt-Meter
     var GANZ = { x0: -550, z0: -650, x1: 450, z1: 300, s: 0.65 }; // die ganze Flur
-    var FARBE = { zelge: ["#d6be6e", "#beaa50", "#968446"], gehre: "#eb7828", bank: "#c88c5a", weg: "#6e4628", haus: "#3c3c3c", gras: "#46703c" };
+    var FARBE = { zelge: ["#d6be6e", "#beaa50", "#968446"], gehre: "#eb7828", bank: "#c88c5a", weg: "#6e4628", haus: "#3c3c3c", gras: "#46703c", zahn: "#e0201c" }; // prettier-ignore
 
     function zeichne(g, ox, oz, R, fl, P, dx) {
         var w = Math.round((R.x1 - R.x0) * R.s),
@@ -23,15 +23,28 @@
             pz = function (z) {
                 return (z - R.z0) * R.s;
             };
-        // die Box {cx, cz, phi, ex, ez} plan-lokal (flur-core `ecken`: x = cx + u·cos + v·sin, z = cz − u·sin + v·cos)
+        // die Box {cx, cz, phi, ex, ez} plan-lokal (flur-core `ecken`: x = cx + u·cos + v·sin, z = cz − u·sin + v·cos); die Gehre am
+        // Stoß trägt ihren Keil [ku, kv, kd] (flur27, `flurImStueck`): das Rechteck geschnitten an ku·u + kv·v ≤ kd
         var box = function (q, farbe) {
             var c = Math.cos(q.phi || 0),
-                s = Math.sin(q.phi || 0);
+                s = Math.sin(q.phi || 0),
+                E = [[-q.ex, -q.ez], [q.ex, -q.ez], [q.ex, q.ez], [-q.ex, q.ez]]; // prettier-ignore
+            if (q.keil) {
+                var K = q.keil,
+                    an = function (p) { return K[0] * p[0] + K[1] * p[1] - K[2]; }, // prettier-ignore
+                    S = [];
+                E.forEach(function (p, i) {
+                    var n = E[(i + 1) % 4], a = an(p), b = an(n); // prettier-ignore
+                    if (a <= 0) S.push(p);
+                    if ((a <= 0) !== (b <= 0)) S.push([p[0] + (n[0] - p[0]) * a / (a - b), p[1] + (n[1] - p[1]) * a / (a - b)]); // prettier-ignore
+                });
+                E = S;
+            }
             g.fillStyle = farbe;
             g.beginPath();
-            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e, i) {
-                var u = e[0] * q.ex,
-                    v = e[1] * q.ez,
+            E.forEach(function (e, i) {
+                var u = e[0],
+                    v = e[1],
                     x = px(ox + q.cx + u * c + v * s),
                     z = pz(oz + q.cz - u * s + v * c);
                 if (i) g.lineTo(x, z);
@@ -60,6 +73,19 @@
         (P.slots || []).forEach(function (s) {
             if (s && s.obb) box(s.obb, FARBE.haus);
         });
+        // die Zähne der Gewann-Kante am Weg (flur-core `flurKeil` zaehne, flur27): ein rotes Kreuz je Richtungs-Wechsel
+        var Z = (fl.mass.keil || {}).zaehne || [];
+        g.strokeStyle = FARBE.zahn;
+        g.lineWidth = 2;
+        for (var i = 0; i < Z.length; i += 2) {
+            var zx = px(ox + Z[i]), zz = pz(oz + Z[i + 1]); // prettier-ignore
+            g.beginPath();
+            g.moveTo(zx - 5, zz - 5);
+            g.lineTo(zx + 5, zz + 5);
+            g.moveTo(zx + 5, zz - 5);
+            g.lineTo(zx - 5, zz + 5);
+            g.stroke();
+        }
         g.restore();
         return w;
     }
@@ -95,7 +121,13 @@
                 var g = document.getElementById("flur").getContext("2d");
                 var w = zeichne(g, P.ort.x, P.ort.z, POSE, r.fl, P, 0);
                 zeichne(g, P.ort.x, P.ort.z, GANZ, r.fl, P, w + 10);
+                var FG = window.__flurCore.FLUR_GESETZ,
+                    streifen = r.fl.parzellen.filter(function (q) { return !q.gehre && !q.terrasse; }), // prettier-ignore
+                    imBand = streifen.filter(function (q) { return 2 * q.ez >= FG.breiteMinM - 0.01 && 2 * q.ez <= FG.breiteMaxM + 0.01; }).length; // prettier-ignore
                 var mass = {
+                    gehren_ohne_stoss: { wert: k.gehrenOhneStoss, band: [0, 0] },
+                    saege_je_100m: { wert: k.saegeJe100m, band: [0, 1] },
+                    breite_im_band: { wert: streifen.length ? +(imBand / streifen.length).toFixed(3) : 1, band: [1, 1] },
                     ohne_keil: { wert: k.ohneKeil, band: [0, 0] },
                     schraeg: k.schraeg,
                     keile_je_100m: k.keileJe100m,

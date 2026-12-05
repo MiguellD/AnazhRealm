@@ -734,9 +734,14 @@ class AnazhRealm_siedlung_wege {
             }
             const rx = px - f.ax;
             const rz = pz - f.az;
-            const lx = Math.abs(f._co * rx - f._si * rz) - f.ex;
-            const lz = Math.abs(f._si * rx + f._co * rz) - f.ez;
-            return Math.hypot(Math.max(lx, 0), Math.max(lz, 0)) + Math.min(Math.max(lx, lz), 0);
+            const u = f._co * rx - f._si * rz;
+            const v = f._si * rx + f._co * rz;
+            const lx = Math.abs(u) - f.ex;
+            const lz = Math.abs(v) - f.ez;
+            const d = Math.hypot(Math.max(lx, 0), Math.max(lz, 0)) + Math.min(Math.max(lx, lz), 0);
+            // die Gehre am Stoß ist ein Keil (flur-core `keil` [ku, kv, kd], flur27): der Kasten geschnitten an der Halbebene
+            // ku·u + kv·v ≤ kd — dieselbe Probe wie `flurImStueck`
+            return f.keil ? Math.max(d, f.keil[0] * u + f.keil[1] * v - f.keil[2]) : d;
         }
         const dx = f.bx - f.ax;
         const dz = f.bz - f.az;
@@ -3677,11 +3682,12 @@ class AnazhRealm_siedlung_wege {
                 ez: fd.ez,
                 phi: fd.phi || 0,
                 halb: 0,
+                keil: fd.keil, // die Gehre am Stoß: der Keil schneidet den Kasten (flur27)
                 zelge: fd.zelge, // die Zelge der Parzelle (fachwerk `flurPlan`): der Boden-Stoff färbt sie nach ihrer Rolle im Jahr
             });
             // DER ACKER GEHÖRT SEINEM PLAN (der Körper des Ackers, `_ackerKoerperTakt`; das Verb `bestellen`, `_ackerAt`): er steht
             // in der Form-Liste seines Plans in der Wege-Karte (`box.aecker`, gelesen über `_aecker`) und fällt mit ihr
-            (box.aecker || (box.aecker = [])).push({ x: wx, z: wz, phi: fd.phi || 0, ex: fd.ex, ez: fd.ez, zelge: fd.zelge }); // prettier-ignore
+            (box.aecker || (box.aecker = [])).push({ x: wx, z: wz, phi: fd.phi || 0, ex: fd.ex, ez: fd.ez, keil: fd.keil, zelge: fd.zelge }); // prettier-ignore
         }
         const weide = this._gemarkungWeide(plan, origin, box.aecker);
         if (weide) form(weide);
@@ -4092,6 +4098,7 @@ class AnazhRealm_siedlung_wege {
         for (const a of this._aecker()) {
             const [u, v] = AnazhRealm._ackerLage(a, x, z);
             if (Math.abs(u) > a.ex || Math.abs(v) > a.ez || !this._ackerFlaeche(x, z)) continue; // auf Belag kein Acker
+            if (a.keil && a.keil[0] * u + a.keil[1] * v > a.keil[2]) continue; // jenseits des Keils der Gehre (flur27)
             if (lokal) [lokal.u, lokal.v] = [u, v];
             return a;
         }

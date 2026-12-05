@@ -1921,6 +1921,36 @@ function flurUrteil(FC, Gb) {
             const [c, s] = [Math.cos(q.phi), Math.sin(q.phi)];
             return [q.cx + a * q.ex * c + b * q.ez * s, q.cz - a * q.ex * s + b * q.ez * c];
         });
+    // das Vieleck der Gehre: das Rechteck geschnitten an ku·u + kv·v ≤ kd (flur-core `flurImStueck`), in Welt-Ecken
+    const keilEck = (q) => {
+        const [c, s, K] = [Math.cos(q.phi), Math.sin(q.phi), q.keil];
+        const E = [[-q.ex, -q.ez], [q.ex, -q.ez], [q.ex, q.ez], [-q.ex, q.ez]], U = []; // prettier-ignore
+        E.forEach((p, i) => {
+            const n = E[(i + 1) % 4], a = K[0] * p[0] + K[1] * p[1] - K[2], b = K[0] * n[0] + K[1] * n[1] - K[2]; // prettier-ignore
+            if (a <= 0) U.push(p);
+            if (a <= 0 !== b <= 0) U.push([p[0] + ((n[0] - p[0]) * a) / (a - b), p[1] + ((n[1] - p[1]) * a) / (a - b)]);
+        });
+        return U.map(([u, v]) => [q.cx + u * c + v * s, q.cz - u * s + v * c]);
+    };
+    const getrennt = (A, B) => // die trennende Achse zweier konvexer Vielecke
+        [A, B].some((P) => P.some((p, i) => {
+            const n = P[(i + 1) % P.length], [ax, az] = [-(n[1] - p[1]), n[0] - p[0]]; // prettier-ignore
+            const pro = (Q) => Q.map(([x, z]) => x * ax + z * az);
+            const [a, b] = [pro(A), pro(B)];
+            return Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a);
+        })); // prettier-ignore
+    const punktVieleck = (x, z, P) => {
+        let d = Infinity, innen = true, vz = 0;
+        P.forEach((p, i) => {
+            const n = P[(i + 1) % P.length], [ex, ez] = [n[0] - p[0], n[1] - p[1]], l2 = ex * ex + ez * ez || 1; // prettier-ignore
+            const t = Math.max(0, Math.min(1, ((x - p[0]) * ex + (z - p[1]) * ez) / l2));
+            d = Math.min(d, Math.hypot(x - p[0] - t * ex, z - p[1] - t * ez));
+            const kr = Math.sign(ex * (z - p[1]) - ez * (x - p[0]));
+            if (kr && vz && kr !== vz) innen = false;
+            if (kr) vz = kr;
+        });
+        return innen ? 0 : d;
+    };
     let steil = 0, bank = 0, bankFalsch = 0, haus = 0, nass = 0;
     for (const q of fl.parzellen) {
         const E = ecken(q).slice(0, 4).concat([[q.cx, q.cz]]);
@@ -1933,6 +1963,13 @@ function flurUrteil(FC, Gb) {
         } else if (g > Gb.ACKER_LAND.hangMax + 1e-6) steil++;
         if (g > F.terrasse.hangMax + 1e-6) steil++;
         if (wasserAt(q.cx, q.cz)) nass++;
+        // die Gehre am Stoß ist ein Keil (flur-core `keil`, flur27): sie urteilt mit ihrem Vieleck, nie mit dem Rechteck um ihn
+        if (q.keil) {
+            const V = keilEck(q);
+            if (plan.slots.some((s) => s.obb && !getrennt(V, ecken(s.obb).slice(0, 4)))) haus++;
+            if ((plan.roads || []).some((r) => (r.pts || []).some((p) => punktVieleck(p.x, p.z, V) < (r.w || 0) / 2))) haus++;
+            continue;
+        }
         if (plan.slots.some((s) => s.obb && FC.obbSep(q, s.obb) < 0)) haus++;
         if ((plan.roads || []).some((r) => (r.pts || []).some((p) => FC.distPunktOBB(p.x, p.z, q) < (r.w || 0) / 2))) haus++;
     }
