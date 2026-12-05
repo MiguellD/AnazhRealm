@@ -2548,7 +2548,9 @@
     });
     return g; }
   function turm(){ const g=grp(); if(!P.turm) return g;   // TURM — HOHL (LOCHWAND-GESETZ: echte Fenster + echtes Portal + Geschossböden), an die Ringmauer gebunden, Standort aus der BELEGUNGS-QUELLE, bei Burg ZINNENKRANZ
-    const tw=Math.min(2.2,Math.max(1.4,W*0.22)), _oE=OCC.has('E'),_oW=OCC.has('W'),_oN=OCC.has('N'), sx=!_oE?1:(!_oW?-1:0), szT=(!_oE||!_oW)?-1:1, tx=(sx===0)?0:sx*(W/2+tw/2-0.18), tz=szT<0?(-Dp/2+tw/2-0.18):(Dp/2+tw/2-0.18), h=ridgeY-baseY+Math.max(4.5,P.storeys*2.0), _tHolz=(P.stil==='huette'||P.stil==='stroh'), wr=_tHolz?(SICHT?'blockholz':'holz'):'stein', helmR=_tHolz&&SICHT?'stamm':'ziegel', twT=0.26;   // DER HOLZTURM (haus-stoff-1): Bohlen zwischen Eckständern und Riegeln (die Wand der Bohlenwand), der Helm in Schindeln (`stamm`) — bis hier Wand, Galerie und Helm in EINEM Ton, die Galerie aus Stein
+    const tw=Math.min(2.2,Math.max(1.4,W*0.22)), _oE=OCC.has('E'),_oW=OCC.has('W'),_oN=OCC.has('N'), _tS=(P.turmStand==='E'&&!_oE)||(P.turmStand==='W'&&!_oW)||(P.turmStand==='N'&&!_oN)?P.turmStand:null, sx=_tS?(_tS==='E'?1:_tS==='W'?-1:0):(!_oE?1:(!_oW?-1:0)), szT=_tS?(_tS==='N'?1:-1):((!_oE||!_oW)?-1:1), tx=(sx===0)?0:sx*(W/2+tw/2-0.18), tz=szT<0?(-Dp/2+tw/2-0.18):(Dp/2+tw/2-0.18), h=ridgeY-baseY+Math.max(4.5,P.storeys*2.0), _tHolz=(P.stil==='huette'||P.stil==='stroh'), wr=_tHolz?(SICHT?'blockholz':'holz'):'stein', helmR=_tHolz&&SICHT?'stamm':'ziegel', twT=0.26;   // DER HOLZTURM (haus-stoff-1): Bohlen zwischen Eckständern und Riegeln (die Wand der Bohlenwand), der Helm in Schindeln (`stamm`) — bis hier Wand, Galerie und Helm in EINEM Ton, die Galerie aus Stein
+    // DIE STELLUNG DES TURMS (`P.turmStand` 'E' | 'W' | 'N', die Passung wählt sie für den Pflicht-Turm der Kirche, `huelleWeicht`): eine der
+    // Stellungen des Gesetzes (Ecke Ost, Ecke West, Heck-Mitte), nur an einer freien Seite — sonst die Wahl der BELEGUNGS-QUELLE wie bisher
     if(_oE&&_oW&&_oN) return g;
     addMasse(Object.assign({art:'turm',x0:tx-tw/2,x1:tx+tw/2,z0:tz-tw/2,z1:tz+tw/2,y0:baseY,y1:baseY+h,spitze:P.zinnen?0:tw*2.4,zinnen:P.zinnen?1:0},_tHolz?{wandRolle:'holz',helmRolle:'stamm'}:null));   // TURM-VERZICHTS-GESETZ: kein freier Platz an der Hülle — ehrlich statt Kollision (E→W→Heck-Mitte)
     const fw2=Math.min(0.85,tw*0.5), fh=1.05, nLv=Math.max(1,Math.floor(h*0.72/2.4)), pw2=Math.min(0.6,tw*0.36), pH=1.55;
@@ -15316,6 +15318,49 @@
         };
         return { W: Math.max(4.5, halb(Math.max(5, halb(K.W - 1.1)) * 0.8)), D: Math.max(4, halb(K.D - 0.9)) };
     }
+    // DIE TEILE DER HÜLLE WEICHEN VOR DEM KERN (siedlung.K4 Passung, „Hülle > 25 % 69 → 0“): Turm neben dem Schiff, Veranda,
+    // Portikus stehen AUSSEN am Kern — schmälert sich der Kern, bleibt ihr Überstand, und die Passung nahm dem Kern das Doppelte
+    // des größten Überstands (hanseatische Kirche 1609: Turm 1,91 m an EINER Seite → W 11 → 7,2 m). Das Gesetz der Grenze zweier
+    // Kulturen (`grenzKultur`: „ragt ihre Hülle über die des Hauses, fallen Turm, Vorbau und Terrasse“) gilt auch hier: von den
+    // Teilen GRENZ_HUELLE, die der Bau trägt, weicht das, ohne das die Hülle am wenigsten über das Los ragt — nur, wenn sein Weichen
+    // den Überstand mindert (`ov` der größte je Seite); sonst null. DER PFLICHT-TURM FÄLLT NIE: die Kirche trägt den Turm der Marke
+    // ihrer Epoche (EPOCHEN.mark set turm, `markBei`) — er ist ihr Körper, kein Anbau; er weicht nur in eine andere Stellung des
+    // Gesetzes (`turmStand` Ecke Ost, Ecke West, Heck-Mitte; `turm()` setzt ihn nur an eine freie Seite)
+    // DIE PFLICHT-TEILE weichen nie: was die Marke der Kirche setzt (EPOCHEN.mark und `markBei`: Turm, Kuppel, Arkade — abgelesen,
+    // nicht gewählt) und was die Zeile ihrer Nutzung setzt (BAU_NUTZUNG[rolle].mass „setze“: die Arkade des Gasthauses)
+    var MARKE_TEILE = { turm: 1, kuppel: 1, arkade: 1 };
+    function pflichtTeil(hp, n) {
+        if (hp.rolle === "kirche" && MARKE_TEILE[n]) return true;
+        var N = BAU_NUTZUNG[hp.rolle];
+        return !!(
+            N &&
+            N.mass &&
+            N.mass.some(function (o) {
+                return o[0] === n && o[1] === "setze" && o[2];
+            })
+        );
+    }
+    function huelleWeicht(hp, el, ov) {
+        var best = null;
+        var pruefe = function (q) {
+            var B = massBauExport(q),
+                o = Math.max(el.x0 - B.ext.x0, B.ext.x1 - el.x1, el.z0 - B.ext.z0, B.ext.z1 - el.z1);
+            if (o < ov - PASSUNG_LUFT && (!best || o < best.o)) best = { hp: q, B: B, o: o };
+        };
+        GRENZ_HUELLE.forEach(function (n) {
+            if (!hp[n]) return;
+            if (n === "turm" && hp.rolle === "kirche")
+                ["E", "W", "N"].forEach(function (s) {
+                    if (hp.turmStand !== s) pruefe(Object.assign({}, hp, { turmStand: s }));
+                });
+            else if (!pflichtTeil(hp, n)) {
+                var q = Object.assign({}, hp);
+                q[n] = 0;
+                pruefe(q);
+            }
+        });
+        return best;
+    }
     // die obb des Baus mit der Hülle e im Rahmen q seines Loses (der Ursprung des Hauses bei q.x/q.z, gedreht um q.phi)
     // DER RING UM DEN KERN (siedlung.K4 Staffel 2, `exportSettlement`): die Lose des Rings (das Layout LB um den Kern K, ab der
     // Nummer nA) stehen um das Haus verschoben im Layout des Orts; wessen Grundriss das Haus oder einen Grundriss des Orts
@@ -15904,6 +15949,13 @@
                 if (nAnbau > 0 && Math.abs(oL - oR) > PASSUNG_ANBAU_SCHWELLE) {
                     hp0 = plan.houses[i] = Object.assign({}, hp0, { annexN: nAnbau - 1, annex: nAnbau > 1 ? 1 : 0 });
                     Bm = massBauExport(hp0);
+                    k--;
+                    continue;
+                }
+                var hw = huelleWeicht(hp0, el, Math.max(ax, az));
+                if (hw) {
+                    hp0 = plan.houses[i] = hw.hp;
+                    Bm = hw.B;
                     k--;
                     continue;
                 }
