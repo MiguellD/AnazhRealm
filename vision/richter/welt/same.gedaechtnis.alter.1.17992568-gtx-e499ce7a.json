@@ -1,0 +1,60 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "179925685c68ff75f35502328803f4bb28effed2",
+ "gelandet": false,
+ "datum": "2026-12-05T01:39:16.592Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "0,0",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": null,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "0,0",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d ohne Zahl (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort 0,0 · das Soll des Buchs reißt: delta_albedo_30d null zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: spiegel 10, dorf 1, zeichnung 2, leute 921, spielZeit 265 s)",
+  "fenster": {
+   "bild_p95_ms": 262.56,
+   "bild_max_ms": 6165.88,
+   "bilder": 589,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: spiegel 10, dorf 1, zeichnung 2, leute 921, spielZeit 265 s)",
+   "brach": [
+    "Welt steht nicht (offen: spiegel 10, dorf 1, zeichnung 2, leute 921, spielZeit 265 s)",
+    "Akt 14 himmel · eval"
+   ],
+   "vram_mb": 158.9,
+   "heap_mb": 533.4
+  }
+ }
+}
