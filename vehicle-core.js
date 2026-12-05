@@ -5728,8 +5728,40 @@
     const MOTOR_MODULAR = { name: "v8mod54", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 3, 7, 2, 6, 5, 4, 8], bank: [0, 0, 0, 0, 1, 1, 1, 1],
         bohrungMm: 90.2, hubMm: 105.8, leerlaufUpm: 850, nennUpm: 6500, begrenzerUpm: 6800, gaenge: 6, aufladung: "kompressor",
         kruemmerM: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], sammlerM: 0.4, rohrM: 1.4, rohrDmm: 70, topfL: 12, anlage: "doppel", muendungAbstandM: 0.9, ansaugM: 0.3 };
+    // DIE MOTOREN DER PONTONFORM 1949 (Koordinator 5.12.: „ein Motor von 2020 im Jahr 1949 ist ein Fehler“) — je Ahn der Motor
+    // seines Vorbilds; die Zündfolge jedes Reihen-Sechsers 1-5-3-6-2-4, die Krümmer und Rohre GEWÄHLT (Größenordnung der Zeit),
+    // Vergaser: im Schub fließt weiter Gemisch (`schubAbschaltung: false`).
+    //   renner: Jaguar XK120 (1948) — XK-Reihensechser 3 442 cm³, Bohrung 83 × Hub 106 mm, 160 bhp = 119 kW bei 5 000/min, vier
+    //           Gänge (Wikipedia „Jaguar XK120“, nach The Motor 1949), zwei Krümmer zu je drei, ein Strang
+    //   Grund:  Opel Kapitän 1948 — Reihensechser 2 473 cm³, Bohrung 80 × Hub 82 mm, 55 PS = 40 kW bei 3 500/min, drei Gänge
+    //           (Wikipedia „Opel Kapitän“)
+    //   klein, liefer: VW Käfer 1100 / Transporter T1 — Boxer-Vier 1 131 cm³, 25 PS = 18 kW bei 3 300/min (Volkswagen Newsroom,
+    //           Steckbrief Käfer 1100), Hub 64 mm, die Bohrung 75 mm aus Hubraum und Hub gerechnet, Zündfolge 1-4-3-2, Zylinder 1–2 /
+    //           3–4 je Seite, vier Gänge
+    // prettier-ignore
+    const MOTOR_XK120 = { name: "r6xk", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 6, zuendfolge: [1, 5, 3, 6, 2, 4], bank: [0, 0, 0, 1, 1, 1],
+        bohrungMm: 83, hubMm: 106, leerlaufUpm: 600, nennUpm: 5000, begrenzerUpm: 5500, gaenge: 4,
+        kruemmerM: [0.35, 0.3, 0.25, 0.25, 0.3, 0.35], sammlerM: 0.5, rohrM: 2.6, rohrDmm: 50, topfL: 10, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.3,
+        schubAbschaltung: false };
+    // prettier-ignore
+    const MOTOR_KAPITAEN = { name: "r6kapitaen", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 6, zuendfolge: [1, 5, 3, 6, 2, 4], bank: [0, 0, 0, 1, 1, 1],
+        bohrungMm: 80, hubMm: 82, leerlaufUpm: 450, nennUpm: 3500, begrenzerUpm: 4000, gaenge: 3,
+        kruemmerM: [0.4, 0.32, 0.25, 0.25, 0.32, 0.4], sammlerM: 0.5, rohrM: 3.2, rohrDmm: 45, topfL: 10, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.35,
+        schubAbschaltung: false };
+    // prettier-ignore
+    const MOTOR_KAEFER = { name: "boxer4kaefer", bauart: "boxer", bankwinkel: 180, kurbel: "boxer", zylinder: 4, zuendfolge: [1, 4, 3, 2], bank: [0, 0, 1, 1],
+        bohrungMm: 75, hubMm: 64, leerlaufUpm: 800, nennUpm: 3300, begrenzerUpm: 3700, gaenge: 4,
+        kruemmerM: [0.5, 0.5, 0.5, 0.5], sammlerM: 0.2, rohrM: 0.3, rohrDmm: 35, topfL: 6, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.45,
+        schubAbschaltung: false };
+    // die Fahrwerte des XK120 (`fahrDerZeit`): 119 kW (ANGABE) auf 1 220 kg (Leergewicht, Goodwood „Jaguar XK120 buyer's guide“)
+    // = 97,5 kW/t; Spitze 200,5 km/h und 0–60 mph 10,0 s (The Motor, November 1949, nach Wikipedia); cw GEWÄHLT (offener Zweisitzer
+    // mit Verdeck, keine Angabe), Last vorn/hinten GEWÄHLT 50/50 (Frontmotor), das Gas hinten, die Diagonal-Reifen 6.00-16 der Zeit
+    // haften schwächer (`grip` GEWÄHLT)
+    const FAHR_XK120 = { masseKg: 1220, leistung: 97.5, cw: 0.53, lastHinten: 0.5, grip: 0.8, antriebAchse: "hinten" };
     function motorBau(P, rezeptId) {
-        const E = epocheStufe(P);
+        const E = epocheStufe(P),
+            A = E && E.ahn && P.ahn && E.ahn[P.ahn];
+        if (A && A.motor) return A.motor; // der Motor des Ahns am Knoten (1949 der Renner: der XK-Sechser)
         if (E && E.motor) return E.motor; // der Motor eines Knotens der Linie (der GT40 1966: der 427)
         if (E && E.gestuft && E.gestuft.antrieb === "motor") return MOTOR_FRUEH;
         if (E && E.antrieb) return null; // Zug von Tier oder Mensch, der leise Antrieb der Zukunft: kein Motor dieser Tafel
@@ -5755,7 +5787,9 @@
     // (`fahr`: masseKg, leistung kW/t, cw, lastHinten, grip, antriebAchse), gelten sie statt der Maße der Gattung; sie springen
     // mit der Stufe (wie der Motor, `motorBau`). Jede andere Stufe und jedes Rezept ohne `fahr` bleibt byte-gleich.
     function fahrDerZeit(P, pre) {
-        const E = epocheStufe(P);
+        const E = epocheStufe(P),
+            A = E && E.ahn && P.ahn && E.ahn[P.ahn];
+        if (A && A.fahr) return A.fahr; // die Fahrwerte des Ahns am Knoten
         if (E && E.fahr) return E.fahr;
         return (!E || E.id === "heute") && pre && pre.fahr ? pre.fahr : null;
     }
@@ -8432,13 +8466,14 @@
             // das Scheibenrad unter der Radkappe (die geschlossene Scheibe der Achse, ihr Deckel im Eisen des gepressten Stahls)
             gestuft: { heck: "stufe", rad: "aero" },
             stoffe: { rimD: "eisen" },
+            motor: MOTOR_KAPITAEN, // der Motor der Zeit je Ahn (`motorBau`): der Grund fährt den Sechser des Kapitän
             ahn: {
                 // der Kleinwagen der Zeit (VW Käfer 1100, 1945–1953: L 4,07 m, Radstand 2,40 m, H 1,55 m — VW Newsroom; Reifen 5.00-16)
-                klein: { radstand: 2.4, spur: 1.29, ueberhangV: 0.71, ueberhangH: 0.96, radR: 0.33, felge: 0.62, fahrhoehe: 0.17, guertel: 1.02, dach: 1.55, kabineMitte: -0.75, kabineLaenge: 1.1, tumblehome: 0.16, windshieldRake: 0.6, backlightRake: 1.4, haube: 0.85, haubeBogen: 0.5, bugStirn: 0.45, bugSturz: 0.4, heckStirn: 0.45, heckSturz: 0.9, schweller: 0.24, roofArc: 0.09, gestuft: { heck: "fliess" } },
+                klein: { radstand: 2.4, spur: 1.29, ueberhangV: 0.71, ueberhangH: 0.96, radR: 0.33, felge: 0.62, fahrhoehe: 0.17, guertel: 1.02, dach: 1.55, kabineMitte: -0.75, kabineLaenge: 1.1, tumblehome: 0.16, windshieldRake: 0.6, backlightRake: 1.4, haube: 0.85, haubeBogen: 0.5, bugStirn: 0.45, bugSturz: 0.4, heckStirn: 0.45, heckSturz: 0.9, schweller: 0.24, roofArc: 0.09, gestuft: { heck: "fliess" }, motor: MOTOR_KAEFER },
                 // der Renner der Zeit (Porsche 356, ab 1948: L 3,87 m, Radstand 2,10 m, H 1,30 m; Reifen 5.00-16)
-                renner: { radstand: 2.1, spur: 1.29, ueberhangV: 0.83, ueberhangH: 0.94, radR: 0.33, felge: 0.62, fahrhoehe: 0.16, guertel: 0.85, dach: 1.3, kabineMitte: -0.7, kabineLaenge: 0.9, tumblehome: 0.18, windshieldRake: 0.9, backlightRake: 1.8, haube: 0.75, haubeBogen: 0.6, bugStirn: 0.4, bugSturz: 0.45, heckStirn: 0.45, heckSturz: 1.0, schweller: 0.22, roofArc: 0.08, gestuft: { heck: "fliess" } },
+                renner: { radstand: 2.1, spur: 1.29, ueberhangV: 0.83, ueberhangH: 0.94, radR: 0.33, felge: 0.62, fahrhoehe: 0.16, guertel: 0.85, dach: 1.3, kabineMitte: -0.7, kabineLaenge: 0.9, tumblehome: 0.18, windshieldRake: 0.9, backlightRake: 1.8, haube: 0.75, haubeBogen: 0.6, bugStirn: 0.4, bugSturz: 0.45, heckStirn: 0.45, heckSturz: 1.0, schweller: 0.22, roofArc: 0.08, gestuft: { heck: "fliess" }, motor: MOTOR_XK120, fahr: FAHR_XK120 },
                 // der Lieferwagen der Zeit (VW Transporter T1, ab 1950: L 4,15 m, Radstand 2,40 m, H 1,94 m — ADAC; Reifen 5.50-16)
-                liefer: { radstand: 2.4, spur: 1.37, ueberhangV: 0.72, ueberhangH: 1.03, radR: 0.343, felge: 0.6, fahrhoehe: 0.2, guertel: 1.25, dach: 1.94, kabineMitte: 0.1, kabineLaenge: 2.9, tumblehome: 0.05, windshieldRake: 0.25, haube: 1.2, bugStirn: 1.2, bugSturz: 0.3, heckStirn: 1.5, heckSturz: 0.2, schweller: 0.25, roofArc: 0.03 },
+                liefer: { radstand: 2.4, spur: 1.37, ueberhangV: 0.72, ueberhangH: 1.03, radR: 0.343, felge: 0.6, fahrhoehe: 0.2, guertel: 1.25, dach: 1.94, kabineMitte: 0.1, kabineLaenge: 2.9, tumblehome: 0.05, windshieldRake: 0.25, haube: 1.2, bugStirn: 1.2, bugSturz: 0.3, heckStirn: 1.5, heckSturz: 0.2, schweller: 0.25, roofArc: 0.03, motor: MOTOR_KAEFER },
             },
         },
         // DIE GT-LINIE (Schöpfer 5.12., „der erste Ford GT, mit dem sie das berühmte Rennen gewonnen haben, unvergleichbare Hüfte“):
