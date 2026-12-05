@@ -4912,7 +4912,14 @@ async function nervBefehl(wort) {
 // Darum am Rufer (die Pipeline fließt, die Tür bleibt): (1) ein Akt setzt die Kamera vor den Kopf, lässt die Welt takten, bis die
 // Nah-Wahl ihm den Leib gab, und hält die Bewohner (`__halten`, derselbe Halter wie der Schuss); (2) der Schuss an der Pose ohne Wahl;
 // (3) der Halt fällt. Band (Porträt-Fotografie, 85 mm: Kopf und Schultern aus 1,2–1,5 m ≈ 16° Blickfeld): aus 0,9 m trägt Kopf und
-// Schultern (≈ 0,5 m) ein Blickfeld von 2·atan(0,25/0,9) ≈ 31° — `--fov` 30 ist der Standard des Porträts
+// Schultern (≈ 0,5 m) ein Blickfeld von 2·atan(0,25/0,9) ≈ 31° — `--fov` 30 ist der Standard des Porträts.
+// DAS TIER (`--portraet tier [--wer <Art|Gattung|Name>]`, werk 7 5.12.): dasselbe Porträt am nächsten Tier der Welt (`state.creatures`),
+// das Auge auf Augenhöhe vor dem Kopf (`headGroup` + ¼ der Spanne Richtung Schnauze), vorn = Hals → Kopf (der Kopf wendet sich, der
+// Leib nicht), Profil = seine linke Seite. Der Abstand ∝ dem Tier statt fest: die Kopf-Schulter-Spanne K (`headGroup` ↔ `legFL`, der
+// Fuchs 0,22 m, der Bär 0,51 m) füllt wie am Menschen (Kopf-Gelenk ↔ Schulter ≈ 0,2 m in 0,5 m Bild) 1/2,5 der Bildhöhe:
+// nah = 1,25·K / tan(fov/2). Band (Tier-Porträt, Kopf und Schultern formatfüllend, TechRadar/REI: 200–400 mm aus 5–10 m auf 24 mm
+// Sensorhöhe ⇒ Bildhöhe 0,3–1,2 m): Fuchs 0,55 m, Bär 1,3 m. Der Halt `tiere` (x/z, derselbe Halter wie der Schuss) steht ab der
+// Wahl; die Stufe wählt das Auge der gesetzten Kamera (`_leiberAmAuge`) ohne Takt.
 async function portraetSetzen(r, T, o) {
     const st = r.state,
         pm = st.playerMesh;
@@ -4924,20 +4931,74 @@ async function portraetSetzen(r, T, o) {
     };
     let g = pm,
         b = null,
+        tier = null,
+        name = null,
         wer = "spieler";
+    const knochen = (n) => {
+        let h = null;
+        g.traverse((x) => !h && x.name === n && (h = x));
+        return h && h.getWorldPosition(new T.Vector3());
+    };
+    const hielt = !!window.__gehalten?.has(o.art === "tier" ? "tiere" : "bewohner");
+    if (o.art === "tier") {
+        const klein = (w) => String(w ?? "").toLowerCase();
+        let best = null;
+        for (const c of st.creatures || []) {
+            const u = c && c.userData;
+            if (!u || u.dying || u.hp <= 0 || (o.wer && ![u.soul, u.gattung, u.name].some((w) => klein(w) === klein(o.wer)))) continue; // prettier-ignore
+            const d = Math.hypot(c.position.x - pm.position.x, c.position.z - pm.position.z);
+            if (!best || d < best.d) best = { c, d };
+        }
+        if (!best) throw new Error(`--portraet tier: ${o.wer ? `kein Tier „${o.wer}“ (Art, Gattung oder Name)` : "kein Tier"} lebt in der Welt (${(st.creatures || []).length} Wesen)`); // prettier-ignore
+        [tier, g] = [best.c, best.c];
+        const u = tier.userData;
+        wer = `${u.name || "?"} (${u.soul || u.gattung}, ${best.d.toFixed(1)} m vom Spieler)`;
+        name = u.name;
+        __halten(["tiere"]);
+    }
     if (o.art === "bewohner") {
         let best = null;
         for (const [ort, S] of r._bewohnerSiedlungen || [])
             for (const x of S.liste || []) {
                 const l = x.leib;
-                if (!l || x.drinnen || x.amSteuer || (o.wer ? x.vorname !== o.wer : x.weg || x.rolle === "kind")) continue;
+                // ohne Namen der stehende Erwachsene: der Sitzende an der Tafel wendet den Kopf dem Gegenüber zu (Koordinator 5.12.:
+                // sein Profil zeigte Ohr und Hinterkopf, der Fehlertext versprach „steht still“)
+                if (!l || x.drinnen || x.amSteuer || (o.wer ? x.vorname !== o.wer : x.weg || x.rolle === "kind" || r._bewohnerSitzen(x))) continue; // prettier-ignore
                 const d = Math.hypot(l.position.x - pm.position.x, l.position.z - pm.position.z);
                 if (!best || d < best.d) best = { x, d, ort };
             }
         if (!best) throw new Error(`--portraet bewohner: ${o.wer ? `„${o.wer}“ steht nicht draußen` : "kein Erwachsener steht draußen still"} in einer lebenden Siedlung um den Spieler`); // prettier-ignore
         [b, g, wer] = [best.x, best.x.leib, `${best.x.vorname} (${best.x.rolle}, ${best.ort}, ${best.d.toFixed(1)} m vom Spieler)`];
+        name = best.x.vorname;
     }
+    // DAS GESICHT VORN (waagrecht): beim Tier Hals → Kopf, beim Menschen +z des Kopf-Gelenks; dazu vorn des Leibs (+z der Gruppe). Die
+    // Seite liest es nach dem Schuss noch einmal (`__portraetVorn`): der Winkel Blickachse ↔ Gesicht ist das Gesetz des Bilds
+    const vorn = () => {
+        g.updateMatrixWorld(true);
+        const [H, N] = tier ? ["headGroup", "neckRoot"].map(knochen) : [null, null];
+        const h = tier ? null : kopfVon(g);
+        const k = H && N ? H.clone().sub(N) : new T.Vector3(0, 0, 1).applyQuaternion((h || g).getWorldQuaternion(new T.Quaternion()));
+        const l = new T.Vector3(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new T.Quaternion()));
+        return { kopf: [k.x, k.z], leib: [l.x, l.z] };
+    };
+    window.__portraetVorn = vorn;
     const pose = () => {
+        if (tier) {
+            tier.updateMatrixWorld(true);
+            const [H, N, S] = ["headGroup", "neckRoot", "legFL"].map(knochen);
+            if (!H || !N || !S) throw new Error(`--portraet tier: ${wer} trägt kein Gerüst (headGroup ${!!H}, neckRoot ${!!N}, legFL ${!!S})`); // prettier-ignore
+            const K = H.distanceTo(S);
+            const fw = H.clone().sub(N).setY(0);
+            if (fw.lengthSq() < 1e-6) fw.set(0, 0, 1).applyQuaternion(tier.quaternion).setY(0);
+            fw.normalize();
+            const c = H.clone().addScaledVector(fw, 0.25 * K);
+            const nah = o.nahM ?? (1.25 * K) / Math.tan(((o.fov || 30) * Math.PI) / 360);
+            const e = c.clone().addScaledVector(o.profil ? new T.Vector3(fw.z, 0, -fw.x) : fw, nah);
+            // der Grund am Auge: steigt der Hang zur Kamera, steht sie 15 cm über ihm statt in ihm
+            const grund = r._koerperBodenUnter(e.x, e.y + 2, e.z);
+            if (Number.isFinite(grund) && e.y < grund + 0.15) e.y = grund + 0.15;
+            return { p: [...e.toArray(), ...c.toArray()].map((v) => +v.toFixed(3)), K: +K.toFixed(3), nah: +nah.toFixed(2) };
+        }
         const h = kopfVon(g);
         // die Augenhöhe: 8 cm über dem Kopf-Gelenk (wie `--gesicht`); die Richtung: das Gesicht — vorn (+z des KOPFS: der Leib wendet
         // den Kopf dem Geschehen zu, bis kopfMaxRad über dem Rumpf) oder seine Seite (+x)
@@ -4947,8 +5008,7 @@ async function portraetSetzen(r, T, o) {
         const e = c.clone().addScaledVector(fw.normalize(), o.nahM);
         return { p: [...e.toArray(), ...c.toArray()].map((v) => +v.toFixed(3)), kopf: !!h };
     };
-    const hielt = !!window.__gehalten?.has("bewohner");
-    if (!b) return { pose: pose().p, wer, hielt };
+    if (!b && !tier) return { pose: pose().p, wer, name, hielt };
     // DER LEIB AM AUGE: die Kamera (die freie Sicht des Spiels) steht vor dem Kopf, die Welt taktet, die Nah-Wahl gibt ihm den Leib
     const modus = st.cameraMode;
     if (modus !== "frei") r.setCameraMode("frei");
@@ -4962,33 +5022,58 @@ async function portraetSetzen(r, T, o) {
     try {
         setz();
         __loop(true);
-        while (!(b.nah && g.visible && g.userData.rig && kopfVon(g)) && performance.now() - t0 < 8000) await new Promise((j) => setTimeout(j, 200)), setz(); // prettier-ignore
+        const traegt = () => (tier ? (r._leiberAmAuge(), r._leibGezeichnet(g) && g.visible) : b.nah && g.visible && g.userData.rig && kopfVon(g)); // prettier-ignore
+        while (!traegt() && performance.now() - t0 < 8000) await new Promise((j) => setTimeout(j, 200)), setz();
     } finally {
         __loop(!!window.__weltLebt);
         if (modus !== "frei") r.setCameraMode(modus);
     }
+    if (tier) {
+        if (!g.visible) throw new Error(`--portraet tier: ${wer} zeichnete in ${Math.round(performance.now() - t0)} ms keinen nahen Leib am Auge (${tier.userData._satz ? "im Satz" : "im Feld"})`); // prettier-ignore
+        const q = pose();
+        return { pose: q.p, wer, name, hielt, leibMs: Math.round(performance.now() - t0), K: q.K, nah: q.nah };
+    }
     if (!(b.nah && g.userData.rig)) throw new Error(`--portraet: ${wer} bekam in ${Math.round(performance.now() - t0)} ms keinen Leib (nah ${!!b.nah}, rig ${!!g.userData.rig}, leibOffen der Welt) — die Nah-Wahl am Auge gab ihn nicht`); // prettier-ignore
     __halten(["bewohner"]);
-    return { pose: pose().p, wer, hielt, leibMs: Math.round(performance.now() - t0) };
+    return { pose: pose().p, wer, name, hielt, leibMs: Math.round(performance.now() - t0) };
 }
 async function portraet(art) {
-    if (!/^(bewohner|spieler)$/.test(art || "")) throw new Error(`--portraet erwartet bewohner oder spieler, nicht „${art}“`);
-    const nahM = Number(opt("--nah", 0.9));
-    const arg = { art, profil: hat("profil"), nahM, wer: opt("--wer") };
-    const vor = (await rufe("/eval", { code: `return await (${portraetSetzen})(r, T, ${JSON.stringify(arg)});`, name: "portraet" })).ergebnis;
+    if (!/^(bewohner|spieler|tier)$/.test(art || "")) throw new Error(`--portraet erwartet bewohner, spieler oder tier, nicht „${art}“`);
+    const fov = Number(opt("--fov") || 30);
+    const arg = { art, profil: hat("profil"), nahM: opt("--nah") != null ? Number(opt("--nah")) : art === "tier" ? null : 0.9, wer: opt("--wer"), fov }; // prettier-ignore
     const datei = zeitAblage(opt("--datei"), "portraet", "png");
     const jpg = /\.jpe?g$/i.test(datei);
-    const last = { ...bildLast(vor.pose), datei: jpg ? datei.replace(/\.jpe?g$/i, ".png") : datei, wahl: 0, fov: opt("--fov") || 30, spieler: art === "spieler", ziel: vor.wer, fuss: "false" }; // prettier-ignore
-    const wahl = [last.datei, last.datei.replace(/\.png$/i, "-rot.png")];
-    for (const d of wahl) fs.rmSync(d, { force: true }); // das Bild DIESES Schusses, nie das eines früheren am selben Namen
-    let o;
+    const soll = hat("profil") ? 90 : 0;
+    const grad = (a, b) => Math.round((Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1]) / (Math.hypot(...a) * Math.hypot(...b) || 1)))) * 180) / Math.PI); // prettier-ignore
+    const halt = { bewohner: "bewohner", tier: "tiere" }[art];
+    let vor, o, winkel, hielt;
+    const versuche = [];
     try {
-        o = await rufe("/bild", last);
+        // DAS GESETZ DES BILDS (Koordinator 5.12.): der Winkel zwischen der Achse Kopf → Kamera und dem Gesicht beim Schuss — frontal 0°,
+        // im Profil 90° (die Nasenspitze am Rand des Kopfs), je ± 10°. Der Halt hält Ort und Takt, nie den Kopf: das Tier äst und
+        // wendet ihn, solange der Schuss taktet (das Reh 5.12.: 11° nach 10 s) — darum zielt der Griff bis zu dreimal neu auf
+        // denselben Leib (`name`), jeder Versuch steht im Ergebnis; danach ROT mit dem Winkel statt eines stillen falschen Bilds
+        for (let k = 0; k < 3; k++) {
+            const ant = await rufe("/eval", { code: `return await (${portraetSetzen})(r, T, ${JSON.stringify(k && vor.name ? { ...arg, wer: vor.name } : arg)});`, name: "portraet" }); // prettier-ignore
+            vor = ant.ergebnis;
+            if (!vor) throw new Error(`--portraet: die Seite setzte kein Porträt — ${String(ant.fehler || JSON.stringify(ant)).slice(0, 400)}`);
+            hielt ??= vor.hielt;
+            const last = { ...bildLast(vor.pose), datei: jpg ? datei.replace(/\.jpe?g$/i, ".png") : datei, wahl: 0, fov, spieler: art === "spieler", ziel: vor.wer, fuss: "false" }; // prettier-ignore
+            for (const d of [last.datei, last.datei.replace(/\.png$/i, "-rot.png")]) fs.rmSync(d, { force: true }); // das Bild DIESES Schusses
+            o = await rufe("/bild", last);
+            const v = (await rufe("/eval", { code: "const v = window.__portraetVorn?.(); delete window.__portraetVorn; return v || null;", name: "portraet-vorn" })).ergebnis; // prettier-ignore
+            if (!v) throw new Error("--portraet: die Seite las das Gesicht nach dem Schuss nicht — ohne Winkel kein Porträt");
+            const [ex, , ez, cx, , cz] = vor.pose;
+            winkel = { kopf: grad([ex - cx, ez - cz], v.kopf), leib: grad([ex - cx, ez - cz], v.leib), soll };
+            versuche.push(winkel.kopf);
+            if (Math.abs(winkel.kopf - soll) <= 10) break;
+        }
     } finally {
-        if (art === "bewohner" && !vor.hielt) await rufe("/eval", { code: "window.__gehalten?.delete('bewohner'); return 1;", name: "portraet-frei" });
+        if (halt && hielt === false) await rufe("/eval", { code: `window.__gehalten?.delete("${halt}"); return 1;`, name: "portraet-frei" });
     }
     // die Ablage im Format des Namens: ein `.jpg` wandelt die Seite (die Leinwand der Welt kodiert, Node trägt keinen Kodierer)
-    const png = wahl.find((d) => fs.existsSync(d));
+    const pngDatei = jpg ? datei.replace(/\.jpe?g$/i, ".png") : datei;
+    const png = [pngDatei, pngDatei.replace(/\.png$/i, "-rot.png")].find((d) => fs.existsSync(d));
     let ab = png;
     if (jpg && png) {
         const b64 = fs.readFileSync(png).toString("base64");
@@ -4999,7 +5084,9 @@ async function portraet(art) {
         fs.writeFileSync(ab, Buffer.from(j.ergebnis, "base64"));
         fs.rmSync(png);
     }
-    return { portraet: { wer: vor.wer, art, profil: hat("profil"), nahM, pose: vor.pose, leibMs: vor.leibMs ?? null, datei: ab }, zeile: o.abnahme && o.abnahme.zeile, spieler: o.spieler }; // prettier-ignore
+    if (Math.abs(winkel.kopf - soll) > 10) throw new Error(`ROT --portraet: das Gesicht stand in ${versuche.length} Schüssen ${versuche.join("° · ")}° zur Achse Kopf → Kamera, das ${soll ? "Profil" : "Frontal-Bild"} verlangt ${soll}° ± 10 (Leib ${winkel.leib}°) — das Bild ${ab} zeigt nicht das Gesicht`); // prettier-ignore
+    // `kameraKopfM` ist der Abstand des Bilds; der Abstand der Kamera zum SPIELER (`spielerAbstandM`, die Welt lädt um ihn) steht daneben
+    return { portraet: { wer: vor.wer, art, profil: hat("profil"), kameraKopfM: vor.nah ?? arg.nahM, K: vor.K ?? null, winkel, versuche, pose: vor.pose, leibMs: vor.leibMs ?? null, datei: ab }, zeile: o.abnahme && o.abnahme.zeile, spielerAbstandM: o.spieler?.kameraAbstandM ?? null, spielerVerschobenM: o.spieler?.verschobenM ?? null, ...(o.fehler && { fehler: o.fehler }) }; // prettier-ignore
 }
 // DER PLAN EINER FOLGE (rein): je geänderter Datei, was die offene Welt tut — `kerne` tauschen heiß, `laden` lädt die Seite neu
 // DIE LAST EINES BILDS (`bild px py pz lx ly lz` und die Schalter; dieselbe für `bild` und den inneren Akt der `probe`)
