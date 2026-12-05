@@ -67,6 +67,7 @@ class AnazhRealm_dirigent_regler {
             for (let i = 0; i < 200; i++) performance.now();
             ns = Math.min(ns, ((performance.now() - t0) / 200) * 1e6);
         }
+        this._buchKarteLaden();
         return (this._uhr = {
             t: now, // der Zeiger: das Ende des letzten Teils
             bild: {}, // ms je Teil seit dem letzten gezeichneten Bild
@@ -133,32 +134,56 @@ class AnazhRealm_dirigent_regler {
         if (U.takte.length > 32) U.takte.splice(0, 2);
     }
 
-    // DAS BUCH EINES TEILS (die EINE Quelle: die Zone, aus der `_stammZonen` die Methode trug — dieselbe Ordnung, die
-    // spec/stamm/modul-karte.json schreibt): `faden:<name>` das Buch, das den Faden baute; `skript:<datei>` die Datei; ein Bauer
-    // des Planers das Buch der ersten Methode, die sein Lauf ruft. Gemerkt je Name.
+    // DAS BUCH EINES TEILS (die EINE Quelle: spec/stamm/modul-karte.json — je Modul die Namen seiner Glieder, der Atlas hält jeden
+    // Namen in der Datei seines Moduls; dieselbe Karte für jeden Lade-Weg, die Klasse trägt nichts): `faden:<name>` das Buch, das den
+    // Faden baute; `skript:<datei>` die Datei; ein Bauer des Planers das Buch der ersten Methode, die sein Lauf ruft. Gemerkt je
+    // Name, sobald die Karte da ist; bis dahin heißt ein Glied `ohne-karte` (die Lücke beim Namen, nie ein geratenes Buch).
     _buchVon(teil) {
         const M = this._buchJe || (this._buchJe = new Map());
         let b = M.get(teil);
         if (b) return b;
-        const zone = AnazhRealm._ZONE_VON || {};
+        const K = this._buchKarte;
         if (teil.startsWith("akt:")) b = "werkbank";
         else if (teil.startsWith("faden:")) {
             const e = globalThis.__fadenUhr && globalThis.__fadenUhr.je.get(teil.slice(6));
             b = (e && e.buch) || "faden";
         } else if (teil.startsWith("skript:")) b = teil.slice(7).replace(/\.js$/, "");
+        else if (teil === "schirm" || teil === "rest" || teil === "dom") b = teil;
+        else if (!K) return "ohne-karte";
         else if (this._istBauer(teil)) {
             const lauf = (AnazhRealm.TAKT_BAUER && AnazhRealm.TAKT_BAUER[teil]) || this._jobQuelle[teil];
-            for (const m of String(lauf).matchAll(/\b(?:w|this)\.(_?[A-Za-z]\w*)\(/g))
-                if (zone[m[1]] && zone[m[1]] !== "dirigent-takt") {
-                    b = zone[m[1]];
+            for (const m of String(lauf).matchAll(/\b(?:w|this)\.(_?[A-Za-z]\w*)\(/g)) {
+                const z = K.get(m[1]);
+                if (z && z !== "dirigent-takt") {
+                    b = z;
                     break;
                 }
+            }
             b = b || "dirigent-takt";
-        } else if (teil === "schirm" || teil === "rest" || teil === "dom") b = teil;
-        else if (zone[teil]) b = zone[teil];
-        else b = typeof AnazhRealm.prototype[teil] === "function" ? "dirigent-kern" : "dirigent-takt";
+        } else b = K.get(teil) || "dirigent-takt";
         M.set(teil, b);
         return b;
+    }
+
+    // DIE KARTE DER BÜCHER, einmal je Seite geholt (`_uhrNeu`): Name → Buch (`Bild/himmel` → `bild-himmel`, die Datei stamm/<buch>.js).
+    // Fehlt sie, sagt es das Logbuch einmal, und jedes Glied bleibt `ohne-karte`.
+    _buchKarteLaden() {
+        if (this._buchKarte !== undefined || typeof fetch !== "function") return;
+        this._buchKarte = null;
+        fetch("spec/stamm/modul-karte.json")
+            .then((a) => (a.ok ? a.json() : Promise.reject(new Error("HTTP " + a.status))))
+            .then((k) => {
+                const K = new Map();
+                for (const [modul, namen] of Object.entries(k.module)) {
+                    const buch = modul.toLowerCase().replace("/", "-");
+                    for (const n of namen) if (!n.startsWith("AnazhRealm.")) K.set(n, buch);
+                }
+                this._buchKarte = K;
+                if (this._buchJe) this._buchJe.clear();
+            })
+            .catch((e) =>
+                this.log("Buch-Uhr: die Karte der Bücher (spec/stamm/modul-karte.json) fehlt — " + e.message, "WARN")
+            );
     }
 
     // DIE FARBE EINES BUCHS (der Streifen der Leiste): ein fester Ton je Name (hsl(Ton, 80 %, 62 %) als [r, g, b]), nie eine Tafel
