@@ -2985,10 +2985,10 @@
    "summe": {
     "kriterien": 33,
     "sprossen": 223,
-    "heute": 32,
+    "heute": 33,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 17.8,
+    "anteilHeute": 18.1,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -5338,7 +5338,7 @@
        "richter": "100 Welten: Prüfliste ≥ 95 %; Fremdwelt-Probe (R10): Morphoraum-Abstand zur Erde über dem 95. Perzentil der Erd-internen Abstände bei ≥ 50 %, Ursache aus dem Körper gelesen Rang ≥ 0,7"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "ein Planet, g fest, eine Sonne.",
@@ -20101,7 +20101,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 202,
+  "heute": 203,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
@@ -20116,7 +20116,7 @@
   },
   "gliederLeitern": 9,
   "beide": 84,
-  "nachwache": 118
+  "nachwache": 119
  },
  "zusammengelegt": [
   {

@@ -1,0 +1,94 @@
+{
+ "leiter": "leben.evolution.fremde-physik",
+ "sprosse": 1,
+ "sha": "8692f6899f217fca3445a95abe4747230f043553",
+ "datum": "2026-12-05T00:08:02.399Z",
+ "soll": "Regression aus 50 Saaten je g aus Bildern: Steigung im Band der Statik",
+ "geraete": [
+  {
+   "geraet": "Kern (node)",
+   "richter": {
+    "wert": "GRÜN leben.evolution.fremde-physik S1: saaten_je_g 50 (≥ 50) · steigung_statik_abw_pct 14.967455544383201 (≤ 20) · Saat fp-s5",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Tafel-Akte trägt keinen Preis"
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.evolution.fremde-physik.1.8692f689-kern-fb4dd1ba.json"
+  ],
+  "koepfe": [
+   "8692f6899f217fca3445a95abe4747230f043553"
+  ],
+  "richter": "ae26081e1326",
+  "orte": [
+   "fp-s0",
+   "fp-s1",
+   "fp-s10",
+   "fp-s11",
+   "fp-s12",
+   "fp-s13",
+   "fp-s14",
+   "fp-s15",
+   "fp-s16",
+   "fp-s17",
+   "fp-s18",
+   "fp-s19",
+   "fp-s2",
+   "fp-s20",
+   "fp-s21",
+   "fp-s22",
+   "fp-s23",
+   "fp-s24",
+   "fp-s25",
+   "fp-s26",
+   "fp-s27",
+   "fp-s28",
+   "fp-s29",
+   "fp-s3",
+   "fp-s30",
+   "fp-s31",
+   "fp-s32",
+   "fp-s33",
+   "fp-s34",
+   "fp-s35",
+   "fp-s36",
+   "fp-s37",
+   "fp-s38",
+   "fp-s39",
+   "fp-s4",
+   "fp-s40",
+   "fp-s41",
+   "fp-s42",
+   "fp-s43",
+   "fp-s44",
+   "fp-s45",
+   "fp-s46",
+   "fp-s47",
+   "fp-s48",
+   "fp-s49",
+   "fp-s5",
+   "fp-s6",
+   "fp-s7",
+   "fp-s8",
+   "fp-s9"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "saaten_je_g": {
+    "wert": 50,
+    "ort": "fp-s31"
+   },
+   "steigung_statik_abw_pct": {
+    "wert": 14.967455544383201,
+    "ort": "fp-s31"
+   }
+  },
+  "akten": 50,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

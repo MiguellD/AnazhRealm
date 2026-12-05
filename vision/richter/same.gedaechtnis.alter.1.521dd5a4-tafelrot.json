@@ -1,0 +1,65 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "521dd5a47bfc1771a143f4016e141b33c506524d",
+ "datum": "2026-12-05T00:08:36.089Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.01 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort alemannisch · das Soll des Buchs reißt: delta_albedo_30d 0.01 zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: horizont 2, spielZeit 1303 s)",
+    "fenster": {
+     "bild_p95_ms": 47.5,
+     "bild_max_ms": 2391.14,
+     "bilder": 1601,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: horizont 2, spielZeit 1303 s)",
+     "brach": [
+      "Welt steht nicht (offen: horizont 2, spielZeit 1303 s)",
+      "Akt 119 folge · tausch",
+      "Akt 118 omen-c · probe"
+     ],
+     "vram_mb": 179.3,
+     "heap_mb": 737.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.521dd5a4-gtx-5cac728d.json"
+  ],
+  "koepfe": [
+   "521dd5a47bfc1771a143f4016e141b33c506524d"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "alemannisch",
+   "chinesisch",
+   "mittelalterlich",
+   "norwegisch",
+   "schwarzwald",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "norwegisch"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 1.28,
+    "ort": "chinesisch"
+   }
+  },
+  "akten": 98,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
