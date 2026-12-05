@@ -315,11 +315,13 @@ class AnazhRealm_stoff_karte {
             const ic = (AnazhRealm._studioRenderConfig && AnazhRealm._studioRenderConfig.impostor) || null;
             if (!ic || !(ic.views > 0 && ic.cellW > 0 && ic.cellH > 0)) return null; // das Buch fehlt noch
             at.V = ic.views;
-            at.cw = ic.cellW;
-            at.ch = ic.cellH;
+            // die Zelle am Blick (`_karteZellFaktor`): das Maß des Buchs × die Oktave, die am Übergang ein Texel je Pixel trägt
+            const k = this._karteZellFaktor(ic);
+            at.cw = ic.cellW * k;
+            at.ch = ic.cellH * k;
             // DIE HEBUNGS-RINGE (lod.K3): die Tafel des Karten-Gesetzes aus dem Rezept — höchstens vier (der Rechner der
             // Ablage trägt sie in einem vec4); ein Maß-Bruch bricht laut, nie eine Karte, die still nur waagrecht sieht
-            at.ringe = core.karteRinge(ic.views, ic.cellW, ic.cellH, ic.hebungen, ic.ringTeiler);
+            at.ringe = core.karteRinge(ic.views, at.cw, at.ch, ic.hebungen, ic.ringTeiler);
             if (!at.ringe || at.ringe.ringe.length > 4)
                 return AnazhRealm._kernPflichtBruch("terrain:PORTAL_RENDER_CONFIG.impostor.hebungen/ringTeiler");
             at.nt = core.KARTEN_GESETZ.normalTeiler;
@@ -422,6 +424,24 @@ class AnazhRealm_stoff_karte {
         }
         at.cap = cap;
         return at;
+    }
+
+    // DIE ZELLE AM BLICK (erleben.bild.ferne S1, Schöpfer 3.12.: „Maß = Verhältnis zum Blick“): die Karte zeigt sich, wo die L1
+    // ihren Fehler-Pixel erreicht (`_wechselGesetz("tree", 2)`), und dort steht ein Baum ab der Referenz-Höhe in GLEICH vielen
+    // Bildpunkten, an jedem Schirm und Sichtfeld (der Abstand wächst mit der Brennweite): sein Rahmen (2 · halfH = 1,02 h,
+    // phyto-core `impostorFrame`) trägt 1,02 ÷ fehler = 331 px; die Zelle des Buchs (foundry-core impostor, 256 Zeilen) trug
+    // dort 0,77 Texel je Pixel senkrecht, quer an der Eiche des Dorfs 0,47–0,73 — die Karte war am Übergang aufgezogen, ihr
+    // Laub ein Aquarell neben der L1 (Blatt-Struktur der Karte ÷ Atlas 0,58). Die Zelle backt in der Oktave des Buchs (× 2ⁿ:
+    // Mips, BC-Blöcke und Ring-Teiler bleiben ganz), die am Übergang ≥ 1 Texel je Bildpunkt trägt — quer für eine Krone der
+    // Zell-Proportion (halfW = ½ halfH); breitere Kronen tragen quer weniger (Buche-Gestalt 3 halfW 0,79 h: 0,25 → 0,5).
+    // Regel der Profis: getauscht wird erst, wo das Modell am Schirm ≤ der Auflösung seines Bakes steht (three.js-Forum „A forest
+    // of octahedral impostors“, 2025: Atlas 2048, 16 × 16 Ansichten = 128 px je Ansicht, Wechsel ab 100 m) — Band ≥ 1 Texel/px.
+    // Kosten (BC, 8 Ansichten, vier Ringe): je Schicht 0,62 → 2,48 MiB, die Bühne 0,46 → 1,84 Mpx.
+    _karteZellFaktor(ic) {
+        const ab = AnazhRealm._wechselGesetz("tree", 2, 1, 0); // der Übergang L1 → Karte für 1 m Sichthöhe (Schirm des Solls)
+        const px = AnazhRealm._schirmPx(1.02, ab, 0); // der Rahmen dort in Bildpunkten (an jedem Schirm derselbe)
+        const soll = Math.max(px / ic.cellH, (0.51 * px) / ic.cellW);
+        return 2 ** Math.max(0, Math.ceil(Math.log2(soll)));
     }
 
     // DIE QUELLE DER KARTE (w4-laub-karte): die Stufe, aus der eine Art ihre Karte backt und ihren Rahmen misst — die
