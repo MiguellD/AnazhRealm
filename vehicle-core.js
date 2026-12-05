@@ -6163,6 +6163,165 @@
         const liest = [...new Set(Object.values(GATTUNG_BAND).filter((X) => Object.keys(mass).every((k) => !X[k] || (mass[k] >= X[k][0] && mass[k] <= X[k][1]))).map((X) => X.vorbild))]; // prettier-ignore
         return { vorbild: B.vorbild, mass, aus, liest, erkannt: liest.length === 1 && liest[0] === B.vorbild };
     }
+    // DIE SILHOUETTE JE EPOCHE (mensch.fahrzeug.gestalt S2, Buch: „Silhouette gegen Museumsfoto IoU ≥ 0,7“) — HALB GELESEN: ohne
+    // Foto (Koordinator 5.12., Weg b: keine Downloads) ist das Vorbild eine MASS-HÜLLE aus den Maßen, die ein Museum zu seinem Objekt
+    // nennt; was das Museum nicht nennt, ist GEWÄHLT und steht beim Namen (`gewaehlt`). Eine Stufe ohne Museums-Objekt trägt keinen
+    // Wert (`grund`). Gemessen wird die gebaute Seiten-Silhouette (der Bau der Stufe, Vorlage längs x, Boden y 0, Raster `zelle`)
+    // gegen die Hülle, beide auf die Mitte ihrer Länge gelegt: IoU = Schnitt ÷ Vereinigung der Zellen.
+    const SILHOUETTE_HUELLE = {
+        schlitten: { grund: "ohne Museums-Quelle (Kuokkanen 2000 nennt nur Kufen-Längen)" },
+        ochsenkarren: { grund: "ohne Museums-Quelle (Laibacher Moor: nur Rad Ø 72 cm und Achse 125 cm, kein Wagen)" },
+        kutsche: {
+            quelle: "KHM Wien, Wagenburg W 7, Rokoko-Berline um 1740: L. 600 cm, H. 270 cm",
+            L: 6.0,
+            H: 2.7,
+            gewaehlt: "die Hülle ist das Rechteck L × H (das Museum nennt weder Räder noch Radstand: keine Innenlinie)",
+        },
+        motorwagen: {
+            quelle: "The Henry Ford 71.82.1, Ford Model T Touring 1914: overall length 134.5 in, height 76 in, wheelbase 100 in",
+            L: 3.416,
+            H: 1.93,
+            WB: 2.54,
+            radD: 0.762, // Reifen 30 × 3½ in (Ford-Katalog 1915, nicht das Museum)
+            gewaehlt: "Rad Ø aus dem Katalog; Überhänge vorn = hinten; Unterkante des Aufbaus auf Achshöhe",
+        },
+        heute: { grund: "ohne Museums-Quelle (heute)" },
+        zukunft: { grund: "ohne Museums-Quelle (2150)" },
+    };
+    function huellePolygon(stufe) {
+        const Q = SILHOUETTE_HUELLE[stufe];
+        if (!Q || !Q.L) return null;
+        if (!Q.WB) return [[0, 0], [Q.L, 0], [Q.L, Q.H], [0, Q.H]];
+        const r = Q.radD / 2,
+            xh = (Q.L - Q.WB) / 2;
+        // die untere Hälfte je Rad (24 Punkte je Kreis): das Rechteck [0, L] × [r, H] vereinigt mit den zwei Scheiben
+        const unten = (cx) =>
+            Array.from({ length: 13 }, (_, i) => [cx - r * Math.cos((Math.PI * i) / 12), r - r * Math.sin((Math.PI * i) / 12)]);
+        return [[0, r], ...unten(xh), ...unten(xh + Q.WB), [Q.L, r], [Q.L, Q.H], [0, Q.H]];
+    }
+    function seitenSilhouette(g, Z) {
+        g.updateMatrixWorld(true);
+        const tri = [],
+            v = new THREE.Vector3();
+        let x0 = Infinity,
+            x1 = -Infinity,
+            y0 = Infinity,
+            y1 = -Infinity;
+        g.traverse((o) => {
+            if (!o.isMesh || !o.geometry || o.visible === false) return;
+            const p = o.geometry.attributes.position,
+                ix = o.geometry.index,
+                P = [];
+            for (let i = 0; i < p.count; i++) {
+                v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+                P.push([v.x, v.y]);
+                [x0, x1, y0, y1] = [Math.min(x0, v.x), Math.max(x1, v.x), Math.min(y0, v.y), Math.max(y1, v.y)];
+            }
+            const n = ix ? ix.count : p.count;
+            for (let i = 0; i + 2 < n; i += 3)
+                tri.push([P[ix ? ix.getX(i) : i], P[ix ? ix.getX(i + 1) : i + 1], P[ix ? ix.getX(i + 2) : i + 2]]);
+        });
+        const yb = Math.min(0, y0),
+            W = Math.ceil((x1 - x0) / Z) + 1,
+            H = Math.ceil((y1 - yb) / Z) + 1,
+            R = new Uint8Array(W * H);
+        for (const [a, b, c] of tri) {
+            const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+            if (Math.abs(d) < 1e-12) continue;
+            const i0 = Math.max(0, Math.floor((Math.min(a[0], b[0], c[0]) - x0) / Z)),
+                i1 = Math.min(W - 1, Math.ceil((Math.max(a[0], b[0], c[0]) - x0) / Z)),
+                j0 = Math.max(0, Math.floor((Math.min(a[1], b[1], c[1]) - yb) / Z)),
+                j1 = Math.min(H - 1, Math.ceil((Math.max(a[1], b[1], c[1]) - yb) / Z));
+            for (let j = j0; j <= j1; j++)
+                for (let i = i0; i <= i1; i++) {
+                    const px = x0 + (i + 0.5) * Z - c[0],
+                        py = yb + (j + 0.5) * Z - c[1],
+                        l1 = ((b[1] - c[1]) * px + (c[0] - b[0]) * py) / d,
+                        l2 = ((c[1] - a[1]) * px + (a[0] - c[0]) * py) / d;
+                    if (l1 >= 0 && l2 >= 0 && l1 + l2 <= 1) R[j * W + i] = 1;
+                }
+        }
+        return { R, W, H, x0, yb, Z, L: x1 - x0 };
+    }
+    function silhouetteIoUPoly(S, poly) {
+        const innen = (x, y) => {
+            let c = false;
+            for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+                const [xi, yi] = poly[i],
+                    [xj, yj] = poly[j];
+                if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+            }
+            return c;
+        };
+        const px = poly.map((p) => p[0]),
+            dx = (Math.min(...px) + Math.max(...px)) / 2 - (S.x0 + S.L / 2),
+            Z = S.Z,
+            xa = Math.min(S.x0, Math.min(...px) - dx),
+            xb = Math.max(S.x0 + S.L, Math.max(...px) - dx),
+            yt = Math.max(S.yb + S.H * Z, ...poly.map((p) => p[1]));
+        let und = 0,
+            oder = 0;
+        for (let y = S.yb + Z / 2; y < yt; y += Z)
+            for (let x = xa + Z / 2; x < xb; x += Z) {
+                const i = Math.floor((x - S.x0) / Z),
+                    j = Math.floor((y - S.yb) / Z),
+                    a = i >= 0 && i < S.W && j >= 0 && j < S.H && S.R[j * S.W + i] === 1,
+                    b = innen(x + dx, y);
+                if (a && b) und++;
+                if (a || b) oder++;
+            }
+        return oder ? und / oder : 0;
+    }
+    // die IoU einer Gattung auf einer Stufe (Stufe 1 des Baus, Raster 2 cm; gegen Stufe 0 0,452 ↔ 0,448 an der Limousine 1900, ein
+    // Fünftel der Zeit) — die Geometrie ist samen-frei (buildInstance), die Zahl gilt je (Gattung, Stufe) und bleibt gemerkt
+    const _silhouetteMerk = new Map();
+    function silhouetteIoU(id, stufe) {
+        const k = id + "|" + stufe;
+        if (_silhouetteMerk.has(k)) return _silhouetteMerk.get(k);
+        const poly = huellePolygon(stufe),
+            e = EPOCHE_GESETZ.findIndex((E) => E.id === stufe),
+            pre = PRESETS[id];
+        let w = null;
+        if (poly && e >= 0 && pre && !GATTUNG_STOFF[(pre.fx && pre.fx.topo) || (pre.s && pre.s.topo)]) {
+            const g = buildInstance(id, 0, 1, { epoche: e });
+            if (g) w = silhouetteIoUPoly(seitenSilhouette(g, 0.02), poly);
+        }
+        _silhouetteMerk.set(k, w);
+        return w;
+    }
+    // DIE ZEILE DER STUFE 2 für eine Flotte (die Gattungen eines Orts): der kleinste Wert über Gattung × Stufe mit Hülle; `bau` nennt
+    // je Stufe die Quelle, das Gewählte oder den Grund ohne Wert, und je Gattung ihre Zahlen. Der Bau einer Gattung kostet 30–75 ms
+    // (node, Stufe 1): die fehlenden Paare rechnet je EINES ein Leerlauf-Takt (requestIdleCallback, sonst setTimeout), erst mit dem
+    // letzten ruft `fertig({ wert, bau })` — nie im Takt des Rufers (zwölf Paare am Stück: 0,9 s kalt in node).
+    function silhouetteZeile(typen, fertig) {
+        const ids = [...new Set(typen)].filter((t) => PRESETS[t]);
+        const stufen = Object.keys(SILHOUETTE_HUELLE).filter((k) => SILHOUETTE_HUELLE[k].L);
+        const offen = [];
+        for (const st of stufen) for (const t of ids) if (!_silhouetteMerk.has(t + "|" + st)) offen.push([t, st]);
+        const schluss = () => {
+            const bau = { vorbild: "Maß-Hülle (nicht Museumsfoto: das Kriterium halb gelesen)" };
+            let wert = Infinity;
+            for (const [stufe, Q] of Object.entries(SILHOUETTE_HUELLE)) {
+                if (!Q.L) {
+                    bau[stufe] = Q.grund;
+                    continue;
+                }
+                const je = ids.map((t) => [t, silhouetteIoU(t, stufe)]).filter(([, w]) => Number.isFinite(w));
+                for (const [, w] of je) wert = Math.min(wert, w);
+                bau[stufe] = Q.quelle + " · GEWÄHLT " + Q.gewaehlt + " · " + je.map(([t, w]) => t + " " + w.toFixed(2)).join(" ");
+            }
+            if (Number.isFinite(wert)) fertig({ wert, bau });
+        };
+        if (!offen.length) return schluss();
+        const spaeter = typeof root.requestIdleCallback === "function" ? (f) => root.requestIdleCallback(f) : (f) => setTimeout(f, 0);
+        const schritt = () => {
+            const p = offen.shift();
+            if (p) silhouetteIoU(p[0], p[1]);
+            if (offen.length) spaeter(schritt);
+            else schluss();
+        };
+        spaeter(schritt);
+    }
     // Der Regler-Grundzustand (Original garage.js Z.712–714) + die Preset-Klick-Basis
     // (Z.816: heck/windshieldRake reset) — die Shell UND buildInstance mergen identisch.
     const DEFAULT_P = {
@@ -6514,6 +6673,10 @@
         flotte: flotte,
         GATTUNG_BAND: GATTUNG_BAND,
         gattungBand: gattungBand,
+        // die Silhouette je Epoche (mensch.fahrzeug.gestalt S2): die Maß-Hüllen, die IoU je Gattung und Stufe, die Zeile einer Flotte
+        SILHOUETTE_HUELLE: SILHOUETTE_HUELLE,
+        silhouetteIoU: silhouetteIoU,
+        silhouetteZeile: silhouetteZeile,
         PARAMS_BY_KIND: { vehicle: PARAMS },
         // B8 — der Stammbaum (studios.K5): wie das Buch sich und seine Arten nennt (der Wirt leitet den EINEN Baum ab)
         STAMMBAUM: { studio: "Garage", arten: { vehicle: "Fahrzeuge" } },

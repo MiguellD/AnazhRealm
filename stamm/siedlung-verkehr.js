@@ -539,6 +539,8 @@ class AnazhRealm_siedlung_verkehr {
                 )
             )
         );
+        // die Gestalt je Epoche (mensch.fahrzeug.gestalt S2, Leiter omen-d): IoU gegen die Maß-Hülle eines Museums-Objekts, im Leerlauf (vehicle-core `silhouetteZeile`)
+        vcF.silhouetteZeile(typen, (s) => this._sprosse("mensch.fahrzeug.gestalt", 2, [{ wort: "silhouette_iou_masshuelle_min", wert: s.wert, richtung: "≥", soll: 0.7, einheit: "zahl" }], String(plan.seed >>> 0), s.bau)); // prettier-ignore
     }
     // DIE GATTUNGEN, DIE DIE STRASSE FÄHRT (`FLOTTE`; koordinator, 4.12.): das Boot und der Leiterwagen stehen am Ufer und im Hof, nie
     // im Ring. EINE Liste [Gattung, Fahr-Export] — der Bauer (Wendekreis, längste Hülle, Ausscheren im Raster) und `_verkehrWendeR`
