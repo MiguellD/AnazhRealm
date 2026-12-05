@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "453ce87dac923ca5a711446f7e2cb23a3e237857",
+ "gelandet": false,
+ "datum": "2026-12-05T12:23:47.673Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "2482532667",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "2482532667",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 10,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 2482532667",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 4, leute 31, spielZeit 36109 s)",
+  "fenster": {
+   "bild_p95_ms": 56.44,
+   "bild_max_ms": 2366.52,
+   "bilder": 1687,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 4, leute 31, spielZeit 36109 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 4, leute 31, spielZeit 36109 s)",
+    "der Ring trägt nur 58.4 s (der Ring ist voll)",
+    "Akt 227 gtx · eval blick-spieler",
+    "Akt 226 gtx · eval blick-spieler",
+    "Akt 223 gtx · eval blick-spieler"
+   ],
+   "vram_mb": 225.8,
+   "heap_mb": 949.3
+  }
+ }
+}
