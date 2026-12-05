@@ -5870,6 +5870,14 @@
     }
     // DAS GEBISS EINES LEIBS: das Alter (Regler `age` → Jahre) und die Saat → je Kiefer und Quadrant die stehenden Zähne
     // { milch: [oben, unten] je Quadrant die Indizes, bleibend: dito, zahl, sichtO, sichtU (mm) }
+    // DIE SAAT DER GESTALT (tag 25): der Ofen liest den Samen nie (gate:ofen-contract, Samen 7 == Samen 1) — der Guss eines Leibs
+    // ist eine Funktion seiner Regler, die Welt hält ihn je Regler-Satz (`_ofenMenschKey`). Was je Leib streut (die Lücken im
+    // Gebiss), streut darum je Gestalt: ein Hash über die Regler, sortiert nach Namen (Zahlen auf 1e-6)
+    function gestaltSaat(dials) {
+        var d = dials || {}, h = 0x811c9dc5, s = Object.keys(d).sort().map(function (k) { var v = d[k]; return k + "=" + (typeof v === "number" ? Math.round(v * 1e6) : String(v)); }).join(";"); // prettier-ignore
+        for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+        return h >>> 0;
+    }
     function gebiss(age, saat) {
         var J = alterJahre(+age || 0), M = MUND_GESETZ, V = M.verlust, s = saat >>> 0; // prettier-ignore
         var fehlen = _mundBand(V.J, V.fehlen, J), zahnlos = _mundHash(s, 77) < _mundBand(V.J, V.zahnlos, J); // prettier-ignore
@@ -16472,6 +16480,7 @@
         gesichtNetz: gesichtNetz,
         GESICHT_NETZ: GESICHT_NETZ,
         MUND_GESETZ: MUND_GESETZ,
+        gestaltSaat: gestaltSaat,
         gebiss: gebiss,
         mundRaum: mundRaum,
         LID_SCHLAG: LID_SCHLAG,

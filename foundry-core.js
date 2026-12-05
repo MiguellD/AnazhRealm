@@ -10493,7 +10493,7 @@ function __gesichtNetzEin(kern, kopf, geo, zuKopf, LK, grob) {
     // nie ein Lesen von undefined: ein heißer Zug, der den Ofen vor dem Kern tauschte, warf „reading '0'“ am Spieler)
     if (!N.lid || !N.kiefer || N.lid.length !== N.ton.length || N.kiefer.length !== N.ton.length)
         throw new Error("GESICHT-NETZ: der koerper-Kern gibt kein Lid/Kiefer je Ecke (gesichtNetz lid/kiefer) — Ofen und Kern stehen nicht auf einem Stand (fail-closed)");
-    if (typeof kern.mundRaum !== "function" || !kern.MUND_GESETZ)
+    if (typeof kern.mundRaum !== "function" || typeof kern.gestaltSaat !== "function" || !kern.MUND_GESETZ)
         throw new Error("MUNDRAUM: der koerper-Kern trägt kein mundRaum/MUND_GESETZ — Ofen und Kern stehen nicht auf einem Stand (fail-closed)");
     return { n0, iAlt: bleib.length, ton: N.ton, lid: N.lid, kiefer: N.kiefer, posZ, naht: [nF, nR] };
 }
@@ -12592,11 +12592,11 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
             netzKoerper.userData.__gesichtNetz = true;
             netzKoerper.userData.__amKopf = true;
             B.character.add(netzKoerper);
-            // DER MUNDRAUM (tag 25, koerper `mundRaum`): Zahnbögen, Zunge und Höhle aus dem Gesetz des Leibs (Alter und Saat: Milch-,
+            // DER MUNDRAUM (tag 25, koerper `mundRaum`): Zahnbögen, Zunge und Höhle aus dem Gesetz des Leibs (Alter und die Saat der Gestalt `gestaltSaat` — der Ofen liest den Samen nie: Milch-,
             // bleibendes Gebiss, Lücken im Alter), gegossen wie das Netz — die oberen Zähne am Kopf, die unteren und die Zunge am Kiefer,
             // die Höhle zwischen beiden. Die Töne sind die des Gesetzes (Zahn und Zahnfleisch, Zunge, Höhle); der Zahn trägt den Ton
             // des Auges (die Palette des Leibs tönt ihn nicht), das Übrige den der Lippe. Die Menge trägt keinen Mund.
-            const MR = kern.mundRaum(B.gesicht, dials, seed >>> 0, fein);
+            const MR = kern.mundRaum(B.gesicht, dials, kern.gestaltSaat(dials), fein);
             if (!MR || !(MR.dreiecke > 0)) throw new Error("MUNDRAUM: das Gesetz lieferte keinen Mund (fail-closed)");
             const mundGeo = new THREE.BufferGeometry();
             mundGeo.setAttribute("position", new THREE.BufferAttribute(MR.pos, 3));

@@ -2179,6 +2179,11 @@ class AnazhRealm_studio_bruecke {
         // koerper, der Spieler brach dazwischen („mensch L0: reading '0'“) und die Welt stand nie wieder (_weltOffen bau ≠ 0)
         const B = this._foundry && this._foundry.gebrochen;
         if (B) for (const k of [...B.keys()]) if (hat(k)) B.delete(k);
+        // … und mit ihm jede Bestellung des alten Buchs, die noch offen ist (`_ofenBestellt`): sie wird am neuen neu gegeben. Bis hier
+        // hielt eine Zusage, deren Auftrag im Tausch verloren ging, den Vorrat der Gattungen für immer (Meister-Welt 5.12. 20:31: 12
+        // Tier-Vorlagen offen, im Werk 0 im Flug — `wesen: 10` in `_weltOffen`, 0 Kreaturen)
+        const Q = this._ofenBestellt;
+        if (Q) for (const k of [...Q.keys()]) if (hat(k)) Q.delete(k);
         const memo = AnazhRealm._tierOfenMemo;
         if (!memo) return;
         const G = AnazhRealm._ofenGefallen || (AnazhRealm._ofenGefallen = new Set());
