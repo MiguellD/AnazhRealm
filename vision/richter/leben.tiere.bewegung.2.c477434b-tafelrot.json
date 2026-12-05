@@ -2,36 +2,36 @@
  "leiter": "leben.tiere.bewegung",
  "sprosse": 2,
  "sha": "c477434b97a2e161a816e7449067531ac48137e8",
- "datum": "2026-12-05T05:45:05.047Z",
+ "datum": "2026-12-05T06:02:24.397Z",
  "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.24 (≥ 0.2) · strouhal_max 1.14 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.78 (≥ 0.5) · am Ort bestand -1,-2 · das Soll des Buchs reißt: strouhal_max 1.14 zahl (≤ 0.4)",
+    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.46 (≥ 0.2) · strouhal_max 0.62 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.7 (≥ 0.5) · am Ort bestand 0,-1 · das Soll des Buchs reißt: strouhal_max 0.62 zahl (≤ 0.4)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: karten 5, spielZeit 5125 s)",
+    "fehlt": "Welt steht nicht (offen: horizont 2, spielZeit 6188 s)",
     "fenster": {
-     "bild_p95_ms": 41.87,
-     "bild_max_ms": 124.88,
-     "bilder": 1916,
+     "bild_p95_ms": 43.35,
+     "bild_max_ms": 177.85,
+     "bilder": 2119,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: karten 5, spielZeit 5125 s)",
+     "stehtNicht": "Welt steht nicht (offen: horizont 2, spielZeit 6188 s)",
      "brach": [
-      "Welt steht nicht (offen: karten 5, spielZeit 5125 s)"
+      "Welt steht nicht (offen: horizont 2, spielZeit 6188 s)"
      ],
-     "vram_mb": 214.1,
-     "heap_mb": 512.9
+     "vram_mb": 224.7,
+     "heap_mb": 572.8
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.tiere.bewegung.2.c477434b-radeon-68071290.json"
+   "leben.tiere.bewegung.2.c477434b-radeon-7b68956d.json"
   ],
   "koepfe": [
    "c477434b97a2e161a816e7449067531ac48137e8"
@@ -39,7 +39,8 @@
   "richter": "9ed944c44843",
   "orte": [
    "bestand -1,-1",
-   "bestand -1,-2"
+   "bestand -1,-2",
+   "bestand 0,-1"
   ],
   "raum": "ort",
   "schlechtester": {
@@ -56,7 +57,7 @@
     "ort": "bestand -1,-1"
    }
   },
-  "akten": 20,
+  "akten": 21,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
