@@ -1135,7 +1135,9 @@ der Flachland-Glieder `maeanderZahl`, die Messung `MESSUNG` (das Mess-Raster, de
 `abdruckFeld`, `messStatistik`, `schichtSchritte`/`schichtMessung`, und der Natur-Korridor `KORRIDOR` mit seinem `urteil`.
 DIE PLAN-TÜR (K16b): `PLAN_ART`, `PLAN_VERSION`, `planNormal`, `planErbgut`, `planAbbild`, `planLage` auf dem Grund `GRUND`,
 die Lage `lageAus`/`lageAbbild` mit ihrem Rausch-Strom `lageRausch`. DER ORT (K10): DER ERDBAU `ERDBAU` der Siedlungs-Pläne
-(Platte, Trasse, Brücken-Etikett als letzter Term der Höhe) mit seiner Normalform `erdbauNormal` über der Folge seiner Orte `erdbauFolge` (mp-folge 3: die Orte des Gesetzes, dann die Akte, je Rang nach dem Schlüssel — nie die Folge des Legens), der Höhe `erdbauY`, der
+(Platte, Trasse, Brücken-Etikett als letzter Term der Höhe) mit seiner Normalform `erdbauNormal` über der Folge seiner Orte `erdbauFolge` (mp-folge 3: die Orte des Gesetzes, dann die Akte, je Rang nach dem Schlüssel — nie die Folge des Legens), DEM KNOTEN FREMDER TRASSEN (relief2: die Herren der Reihe als `teile` der Normalform,
+`erdbauTeileOhne` für eine Teil-Liste; wo Trassen zweier Herren sich überdecken, eine Höhe und die Rampe im Band `ERDBAU_KNOTEN` — TxDOT 4.8.5,
+höchstens 6 % —, ihr Maß `erdbauStufen`), der Höhe `erdbauY`, der
 Fläche `erdbauFlaeche` und seiner Wand `erdbauWand` (K66: Böschung und Kante zwischen zwei Flächen tragen im Fels-Stoff den
 Schutt), DER GRUND DER HÄUSER (S4: die Art `grund` — der Körper-Satz und der Keller eines Hauses aus fachwerk `grundVon`; das gesetzte Haus ist ein
 Ein-Slot-Ort (bauen.K2): seinen Slot rechnet der Foundry-Faden, Kanal `slot-plan` → `slotPlan`, dieselbe Slot-Zeile wie der Export des Dorfs, seinen Plan v2

@@ -426,6 +426,7 @@ class AnazhRealm_gelaende_chunks {
             erbgut: this._erbgut(),
             // DER ERDBAU DER ORTE (K10): die Splat-Liste in der Reihenfolge der Orte — der Worker legt sie in die Normalform
             erdbau: this._erdbauRoh(),
+            erdbauTeile: this._erdbauTeile(), // je Herr seine Splats (relief2: der Knoten fremder Trassen)
             // DIE RÄNDER DER SIEDLUNGEN (w20-wald-kosten, `_ortRaender`): der Wald-Faden pflanzt den Saum am Siedlungsrand
             // (phyto-core `forestOrt`) mit derselben Liste wie der Wirt, der Fern-Faden die Kronen-Deckung
             orte: this._ortRaender(),

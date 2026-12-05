@@ -1599,12 +1599,16 @@ function ortWahl(msg) {
     // Auto-Dorfs, sein Plan wich vom Studio (roads 8/8 verschieden). Die Liste ohne Bänke hält der Faden je Stand der Reihe.
     const roh = state.erdbauRoh || [];
     let L = state;
+    // die Teil-Liste trägt ihre Herren mit (relief2, gelaende-core `erdbauTeileOhne`): der Knoten fremder Trassen gilt auch hier
+    const teil = (bleibt) =>
+        G.erdbauNormal(
+            roh.filter((p, i) => bleibt(i)),
+            G.erdbauTeileOhne(state.erdbauTeile, bleibt)
+        );
     if (msg.ohne)
-        L = Object.assign({}, state, {
-            erdbau: G.erdbauNormal(roh.filter((p, i) => !p.acker && (i < msg.ohne[0] || i >= msg.ohne[1]))),
-        });
+        L = Object.assign({}, state, { erdbau: teil((i) => !roh[i].acker && (i < msg.ohne[0] || i >= msg.ohne[1])) });
     else if (roh.some((p) => p.acker)) {
-        if (state.erdbauBauVon !== roh) [state.erdbauBau, state.erdbauBauVon] = [G.erdbauNormal(roh.filter((p) => !p.acker)), roh]; // prettier-ignore
+        if (state.erdbauBauVon !== roh) [state.erdbauBau, state.erdbauBauVon] = [teil((i) => !roh[i].acker), roh];
         L = Object.assign({}, state, { erdbau: state.erdbauBau });
     }
     // DIE GEMARKUNG (flur4, erdbau S3): die Anker der Nachbarn und der eigene (`_gemarkungAnker`) — die Flur endet an der
@@ -2652,7 +2656,9 @@ function applyStateSnapshot(snap) {
         state.gauStand = gauName(JSON.stringify(Object.assign({}, snap, { gauPlatte: undefined })));
     }
     // DER ERDBAU DER ORTE (K10): die Splat-Liste des Mains (`_erdbauRoh`), hier in die Normalform des Gesetzbuchs gelegt
-    if (snap.erdbau !== undefined) state.erdbau = G.erdbauNormal((state.erdbauRoh = snap.erdbau));
+    // … mit den Herren der Reihe (relief2, `_erdbauTeile`): der Knoten fremder Trassen liegt im Faden wie im Main
+    if (snap.erdbauTeile !== undefined) state.erdbauTeile = snap.erdbauTeile;
+    if (snap.erdbau !== undefined) state.erdbau = G.erdbauNormal((state.erdbauRoh = snap.erdbau), state.erdbauTeile);
     // DIE RÄNDER DER SIEDLUNGEN (w20-wald-kosten, `_ortRaender` des Mains): dieselbe Liste wie der Wald-Plan des Wirts
     if (snap.orte !== undefined) state.orte = snap.orte;
     if (snap.rodung !== undefined) state.rodung = snap.rodung; // die Orte der Rodung zu diesen Rändern (phyto-core `rodungOrte`)
@@ -2704,7 +2710,8 @@ function applyStateDelta(delta) {
         state.erdbauRoh = delta.erdbauDazu
             ? roh.slice(0, an).concat(delta.erdbauDazu, roh.slice(an))
             : roh.filter((_p, i) => !ohne.has(i));
-        state.erdbau = G.erdbauNormal(state.erdbauRoh);
+        if (delta.erdbauTeile !== undefined) state.erdbauTeile = delta.erdbauTeile;
+        state.erdbau = G.erdbauNormal(state.erdbauRoh, state.erdbauTeile);
         return;
     }
     applyStateSnapshot(delta);

@@ -1254,6 +1254,13 @@ class AnazhRealm_gelaende_boden {
         for (const k of this._erdbauReihe(E)) for (const p of E[k]) out.push(p);
         return out;
     }
+    // DIE HERREN DER REIHE (relief2): je Schlüssel der Reihe die Zahl seiner Splats in `_erdbauRoh` — die Normalform legt den Knoten,
+    // wo sich Trassen zweier Herren kreuzen (gelaende-core `erdbauNormal` teile); jeder Faden trägt sie mit der Liste.
+    _erdbauTeile() {
+        const wm = this.state.worldMeta;
+        const E = wm && wm.erdbau && typeof wm.erdbau === "object" ? wm.erdbau : null;
+        return E ? this._erdbauReihe(E).map((k) => E[k].length) : [];
+    }
     // DIE REIHE DER ORTE IM ERDBAU (mp-folge 3): die Schlüssel mit Splats in der Folge des Gesetzes (gelaende-core `erdbauFolge`:
     // die Orte des Gesetzes, dann die Akte, je Rang nach dem Schlüssel), nie in der Folge des Legens — derselbe Boden aus dem Stand
     // und aus dem Neu-Legen. Jeder Leser der Reihe liest sie hier: die Splats (`_erdbauRoh`), die Stelle eines Falls und eines neuen
@@ -1274,7 +1281,7 @@ class AnazhRealm_gelaende_boden {
             this._erdbauGemerktStand === this._erdbauStand
         )
             return this._erdbauNorm;
-        this._erdbauNorm = globalThis.__gelaendeCore.erdbauNormal(this._erdbauRoh());
+        this._erdbauNorm = globalThis.__gelaendeCore.erdbauNormal(this._erdbauRoh(), this._erdbauTeile());
         this._erdbauGemerkt = true;
         this._erdbauGemerktRoh = roh;
         this._erdbauGemerktStand = this._erdbauStand;
@@ -1461,7 +1468,20 @@ class AnazhRealm_gelaende_boden {
     // reist mit der Änderung an jeden Faden, und der schon gepflanzte Wald im Saum folgt dem neuen Plan (`_saumRaeumen`).
     _erdbauWirkt(splats, amWasser, delta) {
         const G = globalThis.__gelaendeCore;
+        // DER KNOTEN WIRKT ÜBER DEN ORT HINAUS (relief2): kam oder ging mit diesem Erdbau ein Knoten fremder Trassen (gelaende-core
+        // `erdbauNormal`), hebt oder senkt seine Rampe das Netz des Nachbarn bis |Δ| / 6 % weit — sein Kasten fällt mit
+        const knotenVorher = this._erdbauGemerkt && this._erdbauNorm ? this._erdbauNorm.knoten || [] : [];
         this._erdbauStand = (this._erdbauStand || 0) + 1;
+        const knotenNachher = (this._erdbauLage() || {}).knoten || [];
+        const knotenSchl = (k) => `${k.x},${k.z},${k.y}`;
+        const [schlVorher, schlNachher] = [
+            new Set(knotenVorher.map(knotenSchl)),
+            new Set(knotenNachher.map(knotenSchl)),
+        ];
+        const knotenKaesten = knotenVorher
+            .filter((k) => !schlNachher.has(knotenSchl(k)))
+            .concat(knotenNachher.filter((k) => !schlVorher.has(knotenSchl(k))))
+            .map((k) => k.kasten);
         const raenderVorher = this._ortRandGemeldet || [];
         const raender = (this._ortRandGemeldet = this._ortRaender());
         const R = G.ERDBAU.reichweiteM;
@@ -1479,6 +1499,7 @@ class AnazhRealm_gelaende_boden {
             const [hx, hz] = [p.ex * c + p.ez * s, p.ex * s + p.ez * c];
             return [p.cx - hx, p.cx + hx, p.cz - hz, p.cz + hz];
         });
+        for (const k of knotenKaesten) kaesten.push(k);
         const x0 = Math.min(...kaesten.map((k) => k[0]));
         const x1 = Math.max(...kaesten.map((k) => k[1]));
         const z0 = Math.min(...kaesten.map((k) => k[2]));
@@ -1550,7 +1571,7 @@ class AnazhRealm_gelaende_boden {
         // deren geborene Darts er fällt (`waldFall`, w14-strom-tempo) — im selben Zustand, nie davor
         this._voxelZustandPost({
             type: "state-update",
-            delta: Object.assign({ waldFall, orte: raender }, delta || { erdbau: this._erdbauRoh() }),
+            delta: Object.assign({ waldFall, orte: raender, erdbauTeile: this._erdbauTeile() }, delta || { erdbau: this._erdbauRoh() }), // prettier-ignore
         });
         // der gepflanzte Wald im Saum folgt dem neuen Plan (`_saumRaeumen`), nachdem jeder Faden Ränder und Fall trägt
         for (const r of wechsel) this._saumRaeumen(r);

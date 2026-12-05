@@ -3329,10 +3329,16 @@
     // Die NORMALFORM des Erdbaus: roh = die Splat-Liste (der Wirt reiht die Pläne seiner Orte nach `erdbauFolge`) →
     // { n, splats, zellen } mit einem Raster der Kante `zelleM` (je Zelle die Splats, deren Reichweite sie berührt). Fail-
     // closed: eine fremde Art oder eine fehlende Zahl wirft. Leer → null (der Term ruht).
-    function erdbauNormal(roh) {
+    // `teile` (optional, relief2): die Zahl der Splats je HERR in der Reihe (der Wirt: je Schlüssel seiner Reihe `_erdbauTeile`, die
+    // Summe ist roh.length) — wo zwei Trassen VERSCHIEDENER Herren sich kreuzen, legt die Normalform den KNOTEN (`erdbauKnotenLegen`);
+    // ohne `teile` ist die Liste EIN Herr (ein Plan, ein Ort) und die Normalform byte-dieselbe wie bis hier.
+    function erdbauNormal(roh, teile) {
         if (roh == null) return null;
         if (!Array.isArray(roh)) throw new Error("gelaende-core: der Erdbau ist keine Liste");
         if (!roh.length) return null;
+        const herr = erdbauHerren(roh.length, teile);
+        const hs = herr ? [] : null; // der Herr je Splat (nur bei mehr als einem)
+        let herrJetzt = 0;
         const Z = ERDBAU.zelleM;
         const splats = [];
         const zellen = new Map();
@@ -3367,6 +3373,7 @@
             const p = { platte: !frei, frei, cx, cz, c, s: sn, ex, ez, y: frei ? NaN : y, b: b > 0 ? b : ERDBAU.boeschung };
             if (acker) p.acker = true; // die Bank der Terrasse ist Acker, kein Bau-Grund des Orts (der Wirt `_ortFrei`)
             splats.push(p);
+            if (hs) hs.push(herrJetzt);
             const hx = Math.abs(ex * c) + Math.abs(ez * sn);
             const hz = Math.abs(ex * sn) + Math.abs(ez * c);
             reichen(cx - hx, cx + hx, cz - hz, cz + hz);
@@ -3374,6 +3381,7 @@
         for (let i = 0; i < roh.length; i++) {
             const p = roh[i];
             const art = p && p.art;
+            if (herr) herrJetzt = herr[i];
             const namen =
                 art === "platte"
                     ? ERDBAU_ZAHL
@@ -3430,11 +3438,40 @@
                 const len2 = dx * dx + dz * dz;
                 if (p.weg != null && !Number.isFinite(p.weg))
                     throw new Error("gelaende-core: Erdbau-Splat " + i + " trägt keinen Weg als Zahl");
-                const weg = p.weg == null ? -1 : p.weg;
+                // die Weg-Zahl gilt je Herr (der Plan zählt seine Wege von 0): die Wege des zweiten Herrn liegen über jedem des ersten —
+                // bis relief2 trug weg 2 von Nami unter der nächsten Mitte auch die weg 2 jedes Nachbarn
+                const weg = p.weg == null ? -1 : p.weg + herrJetzt * ERDBAU_KNOTEN.herrWeg;
                 const t = { platte: false, x0: p.x0, z0: p.z0, dx, dz, len2, y0: p.y0, dy: p.y1 - p.y0, hw: p.w / 2, weg };
                 splats.push(t);
+                if (hs) hs.push(herrJetzt);
                 const m = p.w / 2;
                 reichen(Math.min(p.x0, p.x1) - m, Math.max(p.x0, p.x1) + m, Math.min(p.z0, p.z1) - m, Math.max(p.z0, p.z1) + m);
+            }
+        }
+        // DER KNOTEN (relief2): kreuzen sich Trassen zweier Herren auf verschiedener Höhe, rechnet `erdbauKnotenLegen` sie auf EINE
+        // Höhe — die Liste der Splats wird neu (die Strecken der Rampen geteilt), ihr Kasten mit ihr
+        let knoten = null;
+        if (hs) {
+            // EIN Gang (ein zweiter über die geteilten Strecken kostet in der Meister-Welt mit Plänen > 60 s — gemessen relief2)
+            const K = erdbauKnotenLegen(splats, hs);
+            if (K) {
+                knoten = K.knoten;
+                splats.length = 0;
+                hs.length = 0;
+                kasten.length = 0;
+                for (let k = 0; k < K.splats.length; k++) {
+                    const p = K.splats[k];
+                    splats.push(p);
+                    hs.push(K.herr[k]);
+                    if (p.platte || p.frei) {
+                        const hx = Math.abs(p.ex * p.c) + Math.abs(p.ez * p.s);
+                        const hz = Math.abs(p.ex * p.s) + Math.abs(p.ez * p.c);
+                        reichen(p.cx - hx, p.cx + hx, p.cz - hz, p.cz + hz);
+                    } else {
+                        const [xa, za, xb, zb] = [p.x0, p.z0, p.x0 + p.dx, p.z0 + p.dz];
+                        reichen(Math.min(xa, xb) - p.hw, Math.max(xa, xb) + p.hw, Math.min(za, zb) - p.hw, Math.max(za, zb) + p.hw);
+                    }
+                }
             }
         }
         // DAS RASTER DER REICHWEITE: je Splat die Zellen seines Kastens samt R (eine Brücke ohne), je Zelle dl (der Abstand der
@@ -3442,7 +3479,314 @@
         // ganzzahligen Schlüssel im Kasten aller Splats (der Schlüssel der Welt liegt über 2³¹ und kostet je Eintrag ein Zahl-Objekt:
         // bis hier 0,5 µs je Eintrag), danach EINMAL je Zelle unter den Schlüssel der Welt gelegt
         erdbauRaster(splats, kasten, zellen, grenzen, freiZellen);
-        return { n: splats.length, splats, zellen, grenzen, freiZellen, gruende, grundZellen, kellerZellen, hohl, schnitt };
+        const E = { n: splats.length, splats, zellen, grenzen, freiZellen, gruende, grundZellen, kellerZellen, hohl, schnitt };
+        if (hs) [E.herr, E.knoten] = [hs, knoten || []];
+        return E;
+    }
+    // DIE HERREN DER REIHE (relief2): `teile` (die Zahl der Splats je Herr, in der Reihe) → der Herr je Stelle, oder null, wo die
+    // Liste EIN Herr ist (ohne `teile`, oder nur ein Teil trägt Splats). Fail-closed: Teile, deren Summe nicht die Liste ist, werfen.
+    function erdbauHerren(n, teile) {
+        if (teile == null) return null;
+        if (!Array.isArray(teile) || !teile.every((t) => Number.isInteger(t) && t >= 0))
+            throw new Error("gelaende-core: die Teile des Erdbaus sind keine Liste ganzer Zahlen");
+        let summe = 0;
+        let voll = 0;
+        for (const t of teile) [summe, voll] = [summe + t, voll + (t > 0 ? 1 : 0)];
+        if (summe !== n) throw new Error("gelaende-core: die Teile des Erdbaus zählen " + summe + " Splats, die Liste " + n);
+        if (voll < 2) return null;
+        const herr = new Int32Array(n);
+        let i = 0;
+        for (let k = 0; k < teile.length; k++) for (let j = 0; j < teile[k]; j++) herr[i++] = k;
+        return herr;
+    }
+    // DIE TEILE NACH EINER AUSWAHL (relief2): `teile` und die Stellen, die bleiben (`bleibt(i)`) → die Teile der kürzeren Liste.
+    // Leser: der Faden, der eine Teil-Liste rechnet (voxel-worker: ohne den eigenen Ort, ohne die Bänke).
+    function erdbauTeileOhne(teile, bleibt) {
+        if (teile == null) return null;
+        const aus = [];
+        let i = 0;
+        for (const t of teile) {
+            let n = 0;
+            for (let j = 0; j < t; j++, i++) if (bleibt(i)) n++;
+            aus.push(n);
+        }
+        return aus;
+    }
+
+    // DER KNOTEN FREMDER TRASSEN (relief2, das Gesetz „der Boden hat EINE Wahrheit“): wo die Trassen zweier Herren (zweier Orte, eines
+    // Orts und einer Trasse der Welt) einander überdecken, treffen sie sich auf EINER Höhe — nie gewinnt die spätere. Bis hier lag in
+    // der Überdeckung die Fläche des letzten Splats (`erdbauY`): bei Nami (−3714/−922) schnitt der Weg des Nachbarn Bänschon auf 53,36
+    // einen Graben von 6,2 m quer durch Namis Gasse auf 59,55, und kein Wagen fand dort eine fahrbare Wende. DAS GESETZ (TxDOT Roadway
+    // Design Manual 4.8.5, „vertical alignment at intersections“: bevorzugt „table-topping“ — beide Profile auf EINE Ebene —, sonst
+    // folgt die untergeordnete Straße der übergeordneten; die Zufahrt im Knoten höchstens 3 %, wo das nicht geht, nie über 6 %):
+    // DIE HÖHE Y des Knotens ist die des Herrn, dessen Ort dort liegt (mehr Platten binnen `reichweiteM` — die Straße, an der seine
+    // Häuser stehen, bleibt, die ankommende fügt sich), bei Gleichstand die Mitte (table-top). DIE RAMPE: der Herr, dessen Trasse
+    // sich fügt, hebt oder senkt sein Netz (die Trassen dieses Herrn, verbunden an ihren Enden — Saum und Kern derselben Strecke
+    // tragen dieselbe Rampe) um Δ = Y − y: voll auf dem Plateau `a` (die Breite der Überdeckung, (hw + hw') / sin θ), dann linear
+    // zurück über L = |Δ| / (rampe − g), g das Gefälle seiner Strecke am Knoten (mindestens rampe / 2) — das Gefälle der Rampe bleibt
+    // im Band 6 %. Wo zwei Knoten eines Netzes einander erreichen, gilt der größere Hub. `tolM`: darunter ist eine Kreuzung eben.
+    const ERDBAU_KNOTEN = Object.freeze({ rampe: 0.06, tolM: 0.02, zelleM: 32, herrWeg: 2097152 });
+    // Die Überdeckungen der Trassen verschiedener Herren mit Stufe (relief2): je Paar von Strecken (i, j), deren Korridore sich
+    // überdecken (der Abstand der Mittellinien unter hw + hw'), die nächsten Punkte (s auf i, u auf j) und ihre Höhen — wo
+    // |y_i − y_j| > tol. Leser: der Knoten (`erdbauKnotenLegen`) und das Maß der Stufen (`erdbauStufen`).
+    function erdbauKreuzungen(splats, hs, tol) {
+        const C = ERDBAU_KNOTEN.zelleM;
+        const raster = new Map();
+        const T = [];
+        for (let i = 0; i < splats.length; i++) {
+            const p = splats[i];
+            if (p.platte || p.frei) continue;
+            T.push(i);
+            const [xa, xb] = p.dx < 0 ? [p.x0 + p.dx, p.x0] : [p.x0, p.x0 + p.dx];
+            const [za, zb] = p.dz < 0 ? [p.z0 + p.dz, p.z0] : [p.z0, p.z0 + p.dz];
+            for (let a = Math.floor((xa - p.hw) / C); a <= Math.floor((xb + p.hw) / C); a++)
+                for (let b = Math.floor((za - p.hw) / C); b <= Math.floor((zb + p.hw) / C); b++) {
+                    const k = a * 1048576 + b;
+                    const l = raster.get(k);
+                    if (l) l.push(i);
+                    else raster.set(k, [i]);
+                }
+        }
+        const aus = [];
+        const gesehen = new Set();
+        const n = splats.length;
+        for (const l of raster.values())
+            for (let m = 0; m < l.length; m++)
+                for (let q = m + 1; q < l.length; q++) {
+                    const [i, j] = l[m] < l[q] ? [l[m], l[q]] : [l[q], l[m]];
+                    if (hs[i] === hs[j]) continue;
+                    const key = i * n + j;
+                    if (gesehen.has(key)) continue;
+                    gesehen.add(key);
+                    const A = splats[i];
+                    const B = splats[j];
+                    // die nächsten Punkte zweier Strecken (Ericson 2005, 5.1.9)
+                    const rx = A.x0 - B.x0;
+                    const rz = A.z0 - B.z0;
+                    const a = A.len2;
+                    const e = B.len2;
+                    const f = B.dx * rx + B.dz * rz;
+                    let s = 0;
+                    let u = 0;
+                    if (a <= 1e-12) u = e <= 1e-12 ? 0 : Math.min(1, Math.max(0, f / e));
+                    else {
+                        const c = A.dx * rx + A.dz * rz;
+                        if (e <= 1e-12) s = Math.min(1, Math.max(0, -c / a));
+                        else {
+                            const bb = A.dx * B.dx + A.dz * B.dz;
+                            const den = a * e - bb * bb;
+                            s = den > 1e-12 ? Math.min(1, Math.max(0, (bb * f - c * e) / den)) : 0;
+                            u = (bb * s + f) / e;
+                            if (u < 0) [u, s] = [0, Math.min(1, Math.max(0, -c / a))];
+                            else if (u > 1) [u, s] = [1, Math.min(1, Math.max(0, (bb - c) / a))];
+                        }
+                    }
+                    const [ax, az, bx, bz] = [A.x0 + A.dx * s, A.z0 + A.dz * s, B.x0 + B.dx * u, B.z0 + B.dz * u];
+                    if (Math.hypot(ax - bx, az - bz) >= A.hw + B.hw) continue;
+                    const yi = A.y0 + A.dy * s;
+                    const yj = B.y0 + B.dy * u;
+                    if (Math.abs(yi - yj) <= tol) continue;
+                    aus.push({ i, j, s, u, x: (ax + bx) / 2, z: (az + bz) / 2, yi, yj });
+                }
+        return aus;
+    }
+    // DER KNOTEN WIRD GELEGT (relief2, das Gesetz oben): splats, hs (der Herr je Splat) → { splats, herr, knoten } mit den Strecken
+    // der Rampen geteilt und gehoben, oder null ohne Stufe. `knoten` je Kreuzung { x, z, y, vorher (y_i − y_j), herren, kasten
+    // [x0, x1, z0, z1] (was er bewegt) } — der Wirt räumt die Gedächtnisse in diesem Kasten (`_erdbauWirkt`).
+    function erdbauKnotenLegen(splats, hs) {
+        const KN = ERDBAU_KNOTEN;
+        const paare = erdbauKreuzungen(splats, hs, KN.tolM);
+        if (!paare.length) return null;
+        const R = ERDBAU.reichweiteM;
+        // die Platten je Herr im Raster der Reichweite (wessen Ort liegt am Knoten?)
+        const platten = new Map();
+        for (let i = 0; i < splats.length; i++) {
+            const p = splats[i];
+            if (!p.platte) continue;
+            const k = Math.floor(p.cx / R) * 1048576 + Math.floor(p.cz / R);
+            const l = platten.get(k);
+            if (l) l.push(i);
+            else platten.set(k, [i]);
+        }
+        const ortZahl = (x, z, h) => {
+            let n = 0;
+            for (let a = Math.floor(x / R) - 1; a <= Math.floor(x / R) + 1; a++)
+                for (let b = Math.floor(z / R) - 1; b <= Math.floor(z / R) + 1; b++)
+                    for (const i of platten.get(a * 1048576 + b) || [])
+                        if (hs[i] === h && Math.hypot(splats[i].cx - x, splats[i].cz - z) <= R) n++;
+            return n;
+        };
+        // DAS NETZ JE HERR: die Kanten (eine je Paar von Enden — Saum und Kern einer Strecke teilen sie) und ihre Knoten
+        const rund = (v) => Math.round(v * 1000);
+        const ende = (h, x, z) => h + ":" + rund(x) + ":" + rund(z);
+        const kanteVon = new Int32Array(splats.length).fill(-1);
+        const kanten = [];
+        const kanteSchl = new Map();
+        const nachbarn = new Map();
+        for (let i = 0; i < splats.length; i++) {
+            const p = splats[i];
+            if (p.platte || p.frei) continue;
+            const [n0, n1] = [ende(hs[i], p.x0, p.z0), ende(hs[i], p.x0 + p.dx, p.z0 + p.dz)];
+            const ks = n0 + "|" + n1;
+            let k = kanteSchl.get(ks);
+            if (k === undefined) {
+                k = kanten.length;
+                kanteSchl.set(ks, k);
+                const len = Math.sqrt(p.len2);
+                kanten.push({ n0, n1, len, knoten: [] });
+                for (const [x, y] of [
+                    [n0, n1],
+                    [n1, n0],
+                ]) {
+                    const l = nachbarn.get(x);
+                    if (l) l.push([y, len]);
+                    else nachbarn.set(x, [[y, len]]);
+                }
+            }
+            kanteVon[i] = k;
+        }
+        // je Kreuzung die Höhe Y und je Seite, die sich fügt, ihr Hub (Δ, Plateau a, Rampe L) an ihrer Kante
+        // wer sich fügt, entscheidet das Paar der Herren EINMAL (die Summe seiner Platten an allen Überdeckungen) — sonst kippt die
+        // Wahl zwischen Saum und Kern derselben Kreuzung, und beide Seiten heben sich gegeneinander
+        const wahl = new Map();
+        for (const q of paare) {
+            const [a, b] = [hs[q.i], hs[q.j]];
+            const k = Math.min(a, b) * 1048576 + Math.max(a, b);
+            wahl.set(k, (wahl.get(k) || 0) + Math.sign(ortZahl(q.x, q.z, Math.min(a, b)) - ortZahl(q.x, q.z, Math.max(a, b))));
+        }
+        const knoten = [];
+        const hube = [];
+        for (const q of paare) {
+            const [A, B] = [splats[q.i], splats[q.j]];
+            const [ha, hb] = [hs[q.i], hs[q.j]];
+            const w = Math.sign(wahl.get(Math.min(ha, hb) * 1048576 + Math.max(ha, hb))) * (ha < hb ? 1 : -1);
+            const Y = w > 0 ? q.yi : w < 0 ? q.yj : (q.yi + q.yj) / 2;
+            const sin = Math.abs(A.dx * B.dz - A.dz * B.dx) / Math.sqrt(A.len2 * B.len2 || 1);
+            const a = Math.min((A.hw + B.hw) / Math.max(sin, 1e-6), 2 * (A.hw + B.hw));
+            let weit = a;
+            for (const [p, i, t, y] of [
+                [A, q.i, q.s, q.yi],
+                [B, q.j, q.u, q.yj],
+            ]) {
+                const d = Y - y;
+                if (Math.abs(d) <= KN.tolM) continue;
+                const g = p.len2 > 0 ? Math.abs(p.dy) / Math.sqrt(p.len2) : 0;
+                const L = Math.abs(d) / Math.max(KN.rampe - g, KN.rampe / 2);
+                hube.push({ k: kanteVon[i], t, d, a, L, D: null });
+                weit = Math.max(weit, a + L);
+            }
+            const r = weit + Math.max(A.hw, B.hw);
+            knoten.push({ x: q.x, z: q.z, y: Y, vorher: q.yi - q.yj, herren: [hs[q.i], hs[q.j]], kasten: [q.x - r, q.x + r, q.z - r, q.z + r] }); // prettier-ignore
+        }
+        // je Hub die Weite über sein Netz (Dijkstra von den Enden seiner Kante, bis a + L)
+        for (const H of hube) {
+            const K = kanten[H.k];
+            H.D = new Map();
+            const offen = [
+                [K.n0, H.t * K.len],
+                [K.n1, (1 - H.t) * K.len],
+            ];
+            const grenze = H.a + H.L;
+            while (offen.length) {
+                let m = 0;
+                for (let i = 1; i < offen.length; i++) if (offen[i][1] < offen[m][1]) m = i;
+                const [n, d] = offen[m];
+                offen[m] = offen[offen.length - 1];
+                offen.pop();
+                if (d >= grenze || (H.D.has(n) && H.D.get(n) <= d)) continue;
+                H.D.set(n, d);
+                for (const [y, len] of nachbarn.get(n) || []) if (!(H.D.has(y) && H.D.get(y) <= d + len)) offen.push([y, d + len]);
+            }
+            K.knoten.push(H);
+        }
+        // der Hub an der Stelle t einer Kante: je Hub sein Gewicht über die Weite (auf seiner Kante direkt, sonst über ein Ende), der größte
+        const hubAn = (K, liste, t) => {
+            let best = 0;
+            for (const H of liste) {
+                let d;
+                if (H.k === K.id) d = Math.abs(t - H.t) * K.len;
+                else {
+                    const d0 = H.D.get(K.n0);
+                    const d1 = H.D.get(K.n1);
+                    d = Math.min(d0 === undefined ? Infinity : d0 + t * K.len, d1 === undefined ? Infinity : d1 + (1 - t) * K.len);
+                }
+                const w = d <= H.a ? 1 : d >= H.a + H.L ? 0 : 1 - (d - H.a) / H.L;
+                if (Math.abs(H.d * w) > Math.abs(best)) best = H.d * w;
+            }
+            return best;
+        };
+        // je Kante die Hübe, die sie erreichen, und ihre Knicke (wo ein Gewicht seine Gerade wechselt)
+        const neu = [];
+        const herr = [];
+        for (let k = 0; k < kanten.length; k++) kanten[k].id = k;
+        const kantenAn = new Map();
+        for (const K of kanten)
+            for (const n of [K.n0, K.n1]) {
+                const l = kantenAn.get(n);
+                if (l) l.push(K.id);
+                else kantenAn.set(n, [K.id]);
+            }
+        const jeKante = new Map();
+        for (const H of hube) {
+            const ks = new Set([H.k]);
+            for (const n of H.D.keys()) for (const k of kantenAn.get(n) || []) ks.add(k);
+            for (const k of ks) {
+                const l = jeKante.get(k);
+                if (l) l.push(H);
+                else jeKante.set(k, [H]);
+            }
+        }
+        const knicke = (K, liste) => {
+            const ts = [0, 1];
+            const len = K.len || 1;
+            for (const H of liste) {
+                if (H.k === K.id) for (const v of [0, -H.a, H.a, -H.a - H.L, H.a + H.L]) ts.push(H.t + v / len);
+                else {
+                    const d0 = H.D.get(K.n0);
+                    const d1 = H.D.get(K.n1);
+                    for (const v of [H.a, H.a + H.L]) {
+                        if (d0 !== undefined) ts.push((v - d0) / len);
+                        if (d1 !== undefined) ts.push(1 - (v - d1) / len);
+                    }
+                    if (d0 !== undefined && d1 !== undefined) ts.push((d1 + len - d0) / (2 * len));
+                }
+            }
+            const t = ts.filter((v) => v >= 0 && v <= 1).sort((x, y) => x - y);
+            const aus = [t[0]];
+            for (let i = 1; i < t.length; i++) if ((t[i] - aus[aus.length - 1]) * len > 1e-3) aus.push(t[i]);
+            if (aus[aus.length - 1] !== 1) aus[aus.length - 1] = 1;
+            return aus;
+        };
+        const geteilt = new Map();
+        for (let i = 0; i < splats.length; i++) {
+            const p = splats[i];
+            const k = kanteVon[i];
+            const liste = k >= 0 ? jeKante.get(k) : null;
+            if (!liste) {
+                neu.push(p);
+                herr.push(hs[i]);
+                continue;
+            }
+            const K = kanten[k];
+            let ts = geteilt.get(k);
+            if (!ts) geteilt.set(k, (ts = knicke(K, liste).map((t) => [t, hubAn(K, liste, t)])));
+            for (let m = 1; m < ts.length; m++) {
+                const [ta, ha] = ts[m - 1];
+                const [tb, hb] = ts[m];
+                const [dx, dz] = [p.dx * (tb - ta), p.dz * (tb - ta)];
+                const y0 = p.y0 + p.dy * ta + ha;
+                neu.push({ platte: false, x0: p.x0 + p.dx * ta, z0: p.z0 + p.dz * ta, dx, dz, len2: dx * dx + dz * dz, y0, dy: p.y0 + p.dy * tb + hb - y0, hw: p.hw, weg: p.weg }); // prettier-ignore
+                herr.push(hs[i]);
+            }
+        }
+        return { splats: neu, herr, knoten };
+    }
+    // DIE STUFEN FREMDER TRASSEN in der Normalform E (relief2): je Überdeckung der Trassen zweier Herren, die nach dem Knoten noch
+    // über `tolM` auseinander liegen, { x, z, stufe } — leer, wo jeder Knoten liegt. Das Maß der Klasse (die reine Funktion über die
+    // wachen Orte; der Wirt `_erdbauLage`, die Probe in node).
+    function erdbauStufen(E) {
+        if (!E || !E.herr) return [];
+        return erdbauKreuzungen(E.splats, E.herr, ERDBAU_KNOTEN.tolM).map((q) => ({ x: q.x, z: q.z, stufe: q.yi - q.yj }));
     }
     // Das Raster der Reichweite (die Normalform, `erdbauNormal`) — eine eigene Funktion, damit die Maschine sie als Ganzes
     // übersetzt (in der Normalform lief sie als Schleife eines einmal gerufenen Rumpfs, 0,6 µs je Eintrag).
@@ -3559,13 +3903,17 @@
         let fest = NaN; // die Fläche, auf der der Punkt liegt (der letzte Splat mit d = 0): ihre Höhe ist Gesetz
         let festWeg = -2; // der Weg der Fläche (die Strecken EINES Wegs folgen einander: unter ihnen gilt die nächste Mitte)
         let festMitte = Infinity;
+        // UNTER DER BRÜCKE (frei) hält der Grund gegen jede Böschung — aber eine FLÄCHE, die dort liegt, gilt (relief2, „der Boden hat
+        // EINE Wahrheit“): bis hier gab der Frei-Splat den Grund zurück, bevor eine Fläche zählte, und die Rampe einer Gasse am
+        // Widerlager las den Hang (Nami −3686,7/−994,7: Trasse weg 10/11 auf 59,04, der Leser auf dem Ufer mit 0,7 m je m)
+        let bruecke = false;
         const frei = E.freiZellen.get(key);
         if (frei)
-            for (let k = 0; k < frei.length; k++) {
+            for (let k = 0; k < frei.length && !bruecke; k++) {
                 const p = E.splats[frei[k]];
                 const dx = x - p.cx;
                 const dz = z - p.cz;
-                if (Math.abs(dx * p.c - dz * p.s) <= p.ex && Math.abs(dx * p.s + dz * p.c) <= p.ez) return h; // unter der Brücke: der Grund
+                if (Math.abs(dx * p.c - dz * p.s) <= p.ex && Math.abs(dx * p.s + dz * p.c) <= p.ez) bruecke = true;
             }
         const g = E.grenzen.get(key);
         const h0 = h;
@@ -3601,11 +3949,11 @@
                 }
                 continue;
             }
-            erdbauBand(d, y, p.b);
+            if (!bruecke) erdbauBand(d, y, p.b);
         }
         if (gang) gang.flaeche = fest === fest;
         if (fest === fest) return fest;
-        if (h0 !== h0) return h0; // ohne Natur (die Fläche allein, `erdbauFlaeche`)
+        if (bruecke || h0 !== h0) return h0; // unter der Brücke der Grund; ohne Natur die Fläche allein (`erdbauFlaeche`)
         // Ein übersprungener Splat hält h0, nicht unbedingt die Höhe der Hülle: liegt sie (oder im Widerspruch das Intervall
         // zwischen min u und max l) außerhalb seiner Grenze, zählt er mit — bis die Hülle steht
         for (;;) {
@@ -10904,6 +11252,9 @@
         hoehe: hoehe,
         ERDBAU: ERDBAU,
         erdbauNormal: erdbauNormal,
+        ERDBAU_KNOTEN: ERDBAU_KNOTEN,
+        erdbauStufen: erdbauStufen,
+        erdbauTeileOhne: erdbauTeileOhne,
         erdbauFolge: erdbauFolge,
         erdbauY: erdbauY,
         erdbauFlaeche: erdbauFlaeche,
