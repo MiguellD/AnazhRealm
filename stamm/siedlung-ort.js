@@ -2154,6 +2154,20 @@ class AnazhRealm_siedlung_ort {
     _dorfZugBaut(q) {
         return q.spielerSperrt ? 0 : Math.max(0, q.plan.slots.length - q.idx);
     }
+    // DER ZUG, DER WARTET, HÄLT NUR SEINEN ORT (Koordinator 5.12.): ein Zug „wartet“, wenn sein letzter Schritt kein Haus hob, weil
+    // JEDES offene Los den Spieler in seinem Grund trägt (`q.spielerSperrt`, `_dorfZugSchritt`), und kein Gang seines Erlebnisses
+    // mehr geht (`q.gang`: der Gang kehrt vor dem Urteil um, sein Merker wäre alt) — er tritt beiseite (`_dorfZugWartend`, je Zelle)
+    // und gibt den EINEN Platz frei; ist er wieder frei, tritt er an (`_tickAutoSettlement`) und baut, sobald der Spieler geht. Ein
+    // Zug, der baut, wartet nie. Bis hier hielt er den Takt für jeden Ort: am Dorf Nami (Zelle −15,−4, Los 22 von 23 unter dem
+    // Spieler) kehrte keine Wiederkehr der Nachbarn je wieder, `dorf` 1 ohne Ende (Welt 4851, 140 s Takt). → ob er beiseite trat.
+    _dorfZugWartet(q) {
+        if (!q || !q.spielerSperrt || q.gang) return false;
+        if (!this._dorfZugWartend || this._dorfZugWartend.welt !== this.state)
+            this._dorfZugWartend = Object.assign(new Map(), { welt: this.state }); // Instanz-Feld (die _editSaveTimer-Klasse)
+        this._dorfZugWartend.set(q.cellKey, q);
+        this._autoSettlementQueue = null;
+        return true;
+    }
     // DIE WELT DES AKTS: ein Dorf gehört der Welt, in der es geworfen wurde. Der Welt-Wechsel tauscht den Zustand in der Seite
     // (`_weltAbschied`: `this.state` ist danach die Ziel-Welt) — ein Akt, der über ihn hinweg wartet (Buch, Export, Ort-Wahl,
     // der Zug über die Bilder), schrieb sein Gedächtnis (`settlementCells`) und seine Häuser in die NÄCHSTE Welt (gate:pruefbuehne
@@ -3878,6 +3892,7 @@ class AnazhRealm_siedlung_ort {
         if (
             !E ||
             this._autoSettlementQueue ||
+            (this._dorfZugWartend && this._dorfZugWartend.size) || // der Zug, der wartet, ist ein Zug (`_dorfZugWartet`)
             this._autoSettlementPendingKey ||
             this._ortWachsFlug ||
             this._stlWegePending
@@ -4642,6 +4657,15 @@ class AnazhRealm_siedlung_ort {
         // sein Schritt hebt mindestens EIN Haus (`_dorfZugSchritt`) — nach der Frist wartet er am Tor wie jeder Bauer, und sein
         // Hunger gibt ihm den Vortritt (`_bauPflichtGang`). Bis w28-stadt-netz lief er im Deko-Job hinter `_frameOverBudget`
         // (je 8 Takte ein Haus), davor kehrte er über dem Budget um (60 von 60 Proben: das Start-Dorf entstand nie).
+        // DER ZUG, DER AM SPIELER WARTET, HÄLT NUR SEINEN ORT (`_dorfZugWartet`, unten): ist der Platz frei, tritt er wieder an
+        // (er gehört der Welt, in der er wartete: nach einem Welt-Wechsel fällt der Wartesaal mit ihr)
+        const W = this._dorfZugWartend;
+        if (W && W.welt !== st) this._dorfZugWartend = null;
+        else if (!this._autoSettlementQueue && W && W.size) {
+            const [k, w] = W.entries().next().value;
+            W.delete(k);
+            this._autoSettlementQueue = w;
+        }
         const q = this._autoSettlementQueue;
         // der Zug eines Dorfs, dessen Zelle Kachel einer Stadt wurde (`_unterDerStadt`), endet: was er hob, fällt im Schlaf
         // (`_kachelSchlafTakt`) — headless an „dorf 7 10000“ wartete der Zug der Zelle 3,1 ohne Ende auf die Lose unter dem Spieler
@@ -4662,8 +4686,9 @@ class AnazhRealm_siedlung_ort {
                 );
                 // (nach dem Wachstum, `_ortWaechst`, stellen sich die Bewohner aus dem neuen Plan auf, sobald seine Häuser stehen —
                 // der Tausch des Plans nannte es ihnen, `_bewohnerUmzug`; bis w28-leute-funktion gingen sie hier ein zweites Mal)
+                return;
             }
-            return;
+            if (!this._dorfZugWartet(q)) return; // ein Zug, der baut, hält den Takt wie bisher
         }
         // ein Erwachen zur Zeit; ohne Kanal (M8) oder Gesetz (`reihe` null) kein Akt
         if (this._autoSettlementPendingKey || !reihe) return;
@@ -4955,6 +4980,7 @@ class AnazhRealm_siedlung_ort {
             if (!q || !q.plan || !Array.isArray(q.plan.slots) || !trifft(k, q.ox, q.oz, q.plan.slots.length)) continue;
             const zug = this._autoSettlementQueue;
             if (zug && zug.cellKey === k) this._autoSettlementQueue = null;
+            if (this._dorfZugWartend) this._dorfZugWartend.delete(k); // auch der Zug, der beiseite wartet (`_dorfZugWartet`)
             // ein Nachbar, der nur gemeldet ist, steht nicht — sein Eintrag im Register nennt einen Ort, den die Stadt nie trägt: er
             // geht (Lade-Folge „direkt in die Stadt“: 3,1 blieb als gemeldeter Nachbar im Register, „3,1“ 1 statt 0)
             if (q.gemeldet && !q.schlaeft) {

@@ -7532,7 +7532,13 @@ class AnazhRealm_siedlung_bewohner {
     }
     _bewohnerHaeuserWachsen(S) {
         const q = this._autoSettlementQueue;
-        return !!((q && q.cellKey === S.key) || (this._ortWachsHaeuser && this._ortWachsHaeuser.has(S.key)));
+        // (auch der Zug, der am Spieler wartet und beiseite trat, `_dorfZugWartet`: sein Ort wächst weiter wie bisher)
+        const W = this._dorfZugWartend;
+        return !!(
+            (q && q.cellKey === S.key) ||
+            (W && W.has(S.key)) ||
+            (this._ortWachsHaeuser && this._ortWachsHaeuser.has(S.key))
+        );
     }
     _bewohnerFolgeBeginnt(S) {
         if (this._bewohnerHaeuserWachsen(S)) return;
