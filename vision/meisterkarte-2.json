@@ -5567,10 +5567,10 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 78,
+    "heute": 80,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 13.4,
+    "anteilHeute": 13.6,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -6195,7 +6195,7 @@
        "richter": "N = 1 000: Regel-Abstand zwischen Kulturen > innerhalb; Fremdwelt-Probe (R10): Sportart aus Körper und Schwere der Spieler vorhergesagt Rang ≥ 0,7"
       }
      ],
-     "heute": 1,
+     "heute": 2,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "kein Regelspiel, keine Wertung; Ball nur am Seil im Prüfstand (schmiede-core.js:4627/4630)",
@@ -6423,7 +6423,7 @@
        "richter": "Tracking-Blindtest Spiel ↔ Liga ≤ 60 %"
       }
      ],
-     "heute": 1,
+     "heute": 2,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "0 Mannschaften; Bewohner folgen nur dem Tagesplan",
@@ -20101,11 +20101,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 203,
+  "heute": 205,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
-  "anteilHeute": 10.5,
+  "anteilHeute": 10.6,
   "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20115,7 +20115,7 @@
    "ungemessen": 113
   },
   "gliederLeitern": 9,
-  "beide": 84,
+  "beide": 86,
   "nachwache": 119
  },
  "zusammengelegt": [

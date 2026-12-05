@@ -38,30 +38,28 @@
   ],
   "richter": "bfa3cf1b2bd4",
   "orte": [
-   "gang -18,-21",
-   "gang -19,-5",
-   "spielgang"
+   "gang -18,-21"
   ],
   "raum": "ort",
   "schlechtester": {
    "arten_bild": {
-    "wert": 0,
-    "ort": "spielgang"
+    "wert": 2,
+    "ort": "gang -18,-21"
    },
    "biome": {
     "wert": 3,
-    "ort": "spielgang"
+    "ort": "gang -18,-21"
    },
    "spielstunden": {
-    "wert": 1.39,
-    "ort": "gang -19,-5"
+    "wert": 4.88,
+    "ort": "gang -18,-21"
    },
    "klassen_maske_px": {
     "wert": 200,
-    "ort": "spielgang"
+    "ort": "gang -18,-21"
    }
   },
-  "akten": 21,
+  "akten": 1,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
