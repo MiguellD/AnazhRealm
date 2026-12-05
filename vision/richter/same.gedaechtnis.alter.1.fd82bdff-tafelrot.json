@@ -1,0 +1,60 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "fd82bdffe221d529de8f0e9406b48a7bd2797762",
+ "datum": "2026-12-05T01:02:14.878Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.03 (≥ 0.02) · nord_wetterseite_delta_e_ab 1.35 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 1.35 zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "leute kreist (Welt steht nicht: leute 29)",
+    "fenster": {
+     "bild_p95_ms": 60.9,
+     "bild_max_ms": 168.84,
+     "bilder": 1546,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "leute kreist (Welt steht nicht: leute 29)",
+     "brach": [
+      "leute kreist (Welt steht nicht: leute 29)"
+     ],
+     "vram_mb": 195.8,
+     "heap_mb": 785.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.fd82bdff-gtx-acc238cb.json"
+  ],
+  "koepfe": [
+   "fd82bdffe221d529de8f0e9406b48a7bd2797762"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "chinesisch",
+   "norwegisch",
+   "renaissance"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "norwegisch"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0.82,
+    "ort": "renaissance"
+   }
+  },
+  "akten": 98,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
