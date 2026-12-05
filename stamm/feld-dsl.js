@@ -2440,6 +2440,30 @@ class AnazhRealm_feld_dsl {
                 }
                 throw this._dslKeinOrt("near_water", ["dsl.grund.kein-ufer-zwischen"]);
             },
+            // DER ORT AM WERK (erleben.schoepfen.satz S1, „eine alte Eiche am Brunnen“): das nächste Werk des Worts im Umkreis des
+            // Spielers — das Wort löst über den EINEN Wort-Katalog (`_studioWortTreffer`); ein Art-Wort („haus“) nimmt jedes Werk
+            // der Art, ein Werk-Wort („brunnen“) genau seinen Bauplan. Der Ort liegt neben ihm, zum Spieler hin, um den
+            // Pflanz-Abstand seines Bauplans (`_studioSpawnAbstand`) + 3 m; kein Wort, kein Werk im Umkreis → KEIN Ort, benannt.
+            near_werk: ([wort, radius], ctx) => {
+                const r = zahl("near_werk", ["dsl.was.radius"], radius, 8, 200, 80);
+                const p = spieler("near_werk", ctx);
+                const w = wort == null ? "" : String(wort);
+                const t = this._studioWortTreffer(w);
+                if (!t) throw this._dslKeinOrt("near_werk", ["dsl.grund.werk-wort", { wort: w }]);
+                const artVon = this._studioWortKatalog().artVon;
+                const art = t.stufe >= 2 ? artVon[t.ziel] : null;
+                let best = null,
+                    bd = r;
+                for (const e of this.state.architectures || []) {
+                    if (!e || !e.position || (e.type !== t.ziel && !(art && artVon[e.type] === art))) continue;
+                    const d = Math.hypot(e.position.x - p.x, e.position.z - p.z);
+                    if (d <= bd) [best, bd] = [e, d];
+                }
+                if (!best) throw this._dslKeinOrt("near_werk", ["dsl.grund.kein-werk", { wort: w, r: Math.round(r) }]);
+                const a = this._studioSpawnAbstand(best.type) + 3;
+                const [dx, dz] = bd > 0.01 ? [(p.x - best.position.x) / bd, (p.z - best.position.z) / bd] : [1, 0];
+                return { x: best.position.x + dx * a, y: p.y, z: best.position.z + dz * a };
+            },
             // Ein Ort in Koordinaten: x, y und z sind verlangt (jeder Erzeuger — Chat, Absender, Spieler-Wille — setzt alle
             // drei); bis 07.10. wurde eine fehlende oder ungültige zur 0 bzw. 50 (`Number(null) === 0`).
             at: ([x, y, z]) => ({

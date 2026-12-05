@@ -820,9 +820,11 @@ class AnazhRealm_feld_leben {
     // (_portalRouteDsl trägt die Drei-Stufen-Logik).
     _chatTryPortalRoute(command, chatInput, appendChatOutput) {
         if (!this._portalOverlay) return false;
-        const inWorld = this.parseChatToDsl(command);
+        const satz = this.parseChatToDsl(command);
+        const inWorld = satz && satz.program ? satz : null;
         const program = inWorld ? inWorld.program : this._portalParseWorldCommand(command);
-        if (program) {
+        if (satz && !inWorld && !program) appendChatOutput(satz.absage);
+        else if (program) {
             this._portalRouteDsl(program, inWorld ? inWorld.describe : command, appendChatOutput);
         } else {
             appendChatOutput(["chat.portal.kein-befehl", { befehl: command }]);
@@ -912,6 +914,12 @@ class AnazhRealm_feld_leben {
     _chatTryDslParse(command, chatInput, appendChatOutput) {
         const parsed = this.parseChatToDsl(command);
         if (!parsed) return false;
+        // die Absage des Satzes selbst (ein Negativ-Satz, `_satzDeutung`): es entsteht nichts, die Zeile sagt warum
+        if (!parsed.program) {
+            appendChatOutput(parsed.absage);
+            chatInput.value = "";
+            return true;
+        }
         // Die gesprochene Welt-Geste ist der Magie-Pfad: im PFAD-Modus kostet sie MANA ∝ Substanz (derselbe
         // Kosten-Walker wie das Nexus-Wirk-Budget — EINE Ökonomie). Kosten-0-Gesten bleiben frei; frieden
         // und schöpfer zahlen nicht.
@@ -942,6 +950,8 @@ class AnazhRealm_feld_leben {
         const weicht = this._ergebnisSatz(result.log);
         if (weicht) appendChatOutput(weicht.satz);
         else if (result.ok) appendChatOutput(parsed.describe);
+        // was der Satz prägte und welche Wörter er nicht deutete (`_satzDeutung`) — laut, wo etwas entstand
+        if (weicht || result.ok) for (const z of parsed.zusatz || []) appendChatOutput(z);
         else if (ohneOrt) {
             const satz = ohneOrt.grund || ["chat.ort.kein-ort"];
             appendChatOutput(
@@ -1861,17 +1871,12 @@ class AnazhRealm_feld_leben {
         return this._chatSystemPatternsCache;
     }
 
-    // Die Absage eines Studio-Satzes mit unbekanntem Wort (ohne KI-Begleiter): der Spieler hört, was die Studios kennen —
-    // aus dem EINEN Wort-Katalog (Befund L-Wortschatz: „bau mir eine scheune" hieß „Unbekannter Befehl. Meintest du 'baue
-    // dorf hier'?"). null, wenn der Satz kein Studio-Satz ist oder sein Wort auflöst — und wenn das „Wort" der Ort des
-    // Satzes ist („bau hier": `hier` steht ohne Ding, Gegenprüfung 08.10.).
+    // Die Absage eines Werk-Satzes mit unbekanntem Werk oder Ort (ohne KI-Begleiter) aus DER EINEN Deutung (`_satzDeutung`):
+    // der Spieler hört, was die Studios kennen (Befund L-Wortschatz: „bau mir eine scheune" hieß „Unbekannter Befehl. Meintest
+    // du 'baue dorf hier'?") oder welchen Ort sie nicht deuten. null, wenn der Satz kein Werk-Satz ist oder ganz gedeutet wird.
     _studioSatzAbsage(command) {
-        const m = String(command || "")
-            .trim()
-            .match(AnazhRealm.STUDIO_SATZ);
-        if (!m || !m[2] || m[2].toLowerCase() === "hier" || this._studioBlueprintForWord(m[2])) return null;
-        const kennt = this._studioWordsForPrompt(true);
-        return kennt ? ["studio.absage.wort", { wort: m[2], kennt }] : ["studio.absage.buch", { wort: m[2] }];
+        const d = this._satzDeutung(command);
+        return d && d.offen ? d.absage : null;
     }
 
     // Conversational-Fallback: Kreatur-Konversation (Welle 6.H Phase 2E V1),
@@ -3650,10 +3655,6 @@ AnazhRealm.SETZ_VERB = Object.freeze({
     gewachsen: "waechst",
     erschienen: "erscheint",
 });
-// DER STUDIO-SATZ (Leser: die letzte Chat-Regel und `_studioSatzAbsage`): Verb · Zahl · Art (auch leer vor einem Hain) ·
-// Hain/Wald/Gruppe · am Wasser | hier/vor mir.
-AnazhRealm.STUDIO_SATZ =
-    /^(?:pflanz|setz|bau|stell|erschaff|mach|wachs)\w*\s+(?:mir\s+|uns\s+)?(?:(ein\s+paar|ein(?:en|e|ige)?|zwei|drei|vier|fünf|fuenf|sechs|sieben|acht|neun|zehn|\d+)\s+)?([a-zäöüß_]*?)(hain|wald|gruppe)?(?:\s+(?:am|an|beim|zum|ans)\s+(wasser|fluss|see|ufer|bach|meer)|\s+(hier|vor mir))?\s*[.!]?$/i;
 
 // LIFE_FIELD — die SCHREIB-Seite des Feldes: über dem frozen worldFieldAt.lebendig-Kern liegt ein
 // sparse, langsam zerfallendes Overlay (16-m-Zellen); eine Geburt deponiert Leben, es zerfällt zum

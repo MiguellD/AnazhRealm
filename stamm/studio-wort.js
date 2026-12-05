@@ -613,6 +613,265 @@ class AnazhRealm_studio_wort {
         };
     }
 
+    // EIN SATZ WIRD WELT (erleben.schoepfen.satz S1) — DIE EINE DEUTUNG eines Satzes des Spielers in die Op `spawn_studio`, ohne
+    // fremdes LLM; das LLM steckt an derselben Tür ein (es liefert dieselbe Op, `_kiAbruf` reicht ihm die Regler). Die Grammatik
+    // folgt den Profis (Scribblenauts, 5th Cell 2009/10: ein Objekt-Wörterbuch und ein getrenntes Adjektiv-Wörterbuch, jedes
+    // Synonym zeigt auf EINEN Eintrag; Super Scribblenauts ≈ 10 000 neue Wörter, fast alle Adjektive): [Verb] [Zahl] Adjektiv*
+    // Nomen [mit|ohne Teil …] [Ort]. Das Nomen löst über den EINEN Wort-Katalog (`_studioWortTreffer`); ein Adjektiv über
+    // `SATZ_EIGENSCHAFT` (Wort → Regler-id → Anteil des Bereichs) auf die Zeilen der Art (PARAMS_BY_KIND) — was die Art nicht
+    // trägt, steht beim Namen in `ungedeutet`; ein Teil („mit Turm“, „mit steilem Dach“) über die Namen der Regler selbst (jedes
+    // neue Studio bringt seine Teil-Wörter mit); ein Ort über `SATZ_GRAMMATIK.wasser`, „hier“ oder ein Werk der Welt („am
+    // Brunnen“ → `near_werk`). Band: der Korpus `SATZ_KORPUS` (Karte S1: gültig ≥ 95 %, Absicht ≥ 85 %).
+    // Rückgabe: null (kein Werk-Satz: eine Frage, ohne Verb mit fremden Wörtern, ohne Nomen) · { verneint } (Negativ-Sätze tun
+    // nichts) · { offen: "werk"|"ort", absage } · { program, describe, zusatz, ungedeutet, deutung }.
+    _satzDeutung(satz) {
+        const roh = String(satz == null ? "" : satz).trim();
+        if (!roh || /\?\s*$/.test(roh)) return null;
+        const G = AnazhRealm.SATZ_GRAMMATIK;
+        const E = AnazhRealm.SATZ_EIGENSCHAFT;
+        const falte = AnazhRealm._wortFalten;
+        const ohneUmlaut = (w) => w.replace(/aeu/g, "au").replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u");
+        const staemme = (w) => [
+            w,
+            ...G.endung.filter((s) => w.length > s.length + 2 && w.endsWith(s)).map((s) => w.slice(0, -s.length)),
+        ];
+        const eigenschaft = (w) => {
+            for (const s of staemme(w)) if (Object.hasOwn(E, s)) return { wort: s, vek: E[s] };
+            return null;
+        };
+        const werkWort = (w) => {
+            for (const s of staemme(w)) {
+                const t = this._studioWortTreffer(s, true);
+                if (t) return { t, wort: s };
+            }
+            const t = this._studioWortTreffer(w);
+            return t ? { t, wort: w } : null;
+        };
+        const toks = roh
+            .split(/[\s,.;:!]+/)
+            .filter(Boolean)
+            .map((r) => ({ roh: r, w: falte(r) }));
+        let i = 0;
+        while (i < toks.length && G.fuell.has(toks[i].w)) i++;
+        let verb = false;
+        if (i < toks.length && G.verb.test(toks[i].w)) [verb, i] = [true, i + 1];
+        else if (i + 1 < toks.length && toks[i].w === "ich" && G.wunsch.test(toks[i + 1].w)) [verb, i] = [true, i + 2];
+        let n = null;
+        let verneint = null;
+        const np = []; // die Wörter der Nominal-Phrase (Adjektive, Nomen)
+        const teile = []; // { modus: mit|ohne, adj: [tok], nomen: tok }
+        let ort = null; // { op, wort?, roh }
+        let ortOffen = null;
+        let modus = "np";
+        let ortPraep = null;
+        const unbekannt = [];
+        for (; i < toks.length; i++) {
+            const t = toks[i];
+            const w = t.w;
+            if (G.verneinung.has(w) || /^kein(e[nmrs]?)?$/.test(w)) {
+                verneint = verneint || t.roh;
+                continue;
+            }
+            if (modus === "ort" && G.hier.has(w)) {
+                ort = { op: ["at_player_forward", 6], wo: ["chat.satz.vor-dir"] };
+                modus = "np";
+                continue;
+            }
+            if (G.fuell.has(w) || w === "und") continue;
+            if (G.sehr.has(w)) {
+                if (toks[i + 1]) toks[i + 1].sehr = true;
+                continue;
+            }
+            if (w === "mit" || w === "ohne") {
+                teile.push({ modus: w, adj: [], nomen: null });
+                modus = "teil";
+                continue;
+            }
+            if (G.praep.has(w)) {
+                modus = "ort";
+                ortPraep = t;
+                continue;
+            }
+            if (modus === "ort") {
+                if (G.artikel.has(w) || G.ortFuell.has(w) || Object.hasOwn(G.zahl, w)) continue;
+                if (eigenschaft(w)) {
+                    unbekannt.push(t.roh); // ein Adjektiv des Orts („am alten Brunnen“) prägt das Werk nicht — beim Namen
+                    continue;
+                }
+                const phrase = toks
+                    .slice(toks.indexOf(ortPraep), i + 1)
+                    .map((x) => x.roh)
+                    .join(" ");
+                if (staemme(w).some((s) => G.wasser.has(s)))
+                    ort = { op: ["near_water", 80], wo: ["chat.satz.am-wasser"] };
+                else {
+                    const h = werkWort(w);
+                    if (h) ort = { op: ["near_werk", h.wort, 80], wo: phrase };
+                    else ortOffen = phrase;
+                }
+                modus = "np";
+                continue;
+            }
+            if (modus === "teil") {
+                const tl = teile[teile.length - 1];
+                if (G.artikel.has(w) || Object.hasOwn(G.zahl, w)) continue;
+                if (eigenschaft(w)) tl.adj.push(t);
+                else if (tl.nomen) teile.push({ modus: tl.modus, adj: [], nomen: t });
+                else tl.nomen = t;
+                continue;
+            }
+            if (w === "ein" && toks[i + 1] && toks[i + 1].w === "paar") {
+                if (n == null) n = 3;
+                i++;
+                continue;
+            }
+            if (Object.hasOwn(G.zahl, w)) {
+                if (n == null) n = G.zahl[w];
+                continue;
+            }
+            if (/^\d+$/.test(w)) {
+                if (n == null) n = Number(w);
+                continue;
+            }
+            if (G.artikel.has(w)) continue;
+            if (G.hier.has(w)) {
+                ort = ort || { op: ["at_player_forward", 6], wo: ["chat.satz.vor-dir"] };
+                continue;
+            }
+            np.push(t);
+        }
+        // DAS NOMEN: das Wort des Katalogs; ein Hain/Wald ist einer seiner Art (ohne Art: der Präfix-Stamm des Art-Gesetzes)
+        const nomen = [];
+        const adj = [];
+        let hain = false;
+        for (const t of np) {
+            const e = eigenschaft(t.w);
+            const h = e ? null : werkWort(t.w);
+            if (e) adj.push(Object.assign(t, { e }));
+            else if (h) nomen.push(Object.assign(t, { h }));
+            else {
+                const m = /^(.*?)(hain|wald|gruppe|waeldchen)$/.exec(t.w);
+                const stamm = m ? m[1] || AnazhRealm.KIND_POLICY.tree.prefix.replace(/_+$/, "") : null;
+                const hs = stamm ? werkWort(stamm) : null;
+                if (hs) {
+                    hain = true;
+                    nomen.push(Object.assign(t, { h: hs }));
+                } else unbekannt.push(t.roh);
+            }
+        }
+        if (!verb && unbekannt.length) return null; // ohne Verb ist ein Satz mit fremden Wörtern Gespräch, kein Werk
+        if (!nomen.length) {
+            if (verneint && verb) return { verneint };
+            if (!verb || !unbekannt.length) return null;
+            const wort = unbekannt[unbekannt.length - 1];
+            const kennt = this._studioWordsForPrompt(true);
+            return {
+                offen: "werk",
+                wort,
+                absage: kennt ? ["studio.absage.wort", { wort, kennt }] : ["studio.absage.buch", { wort }],
+            };
+        }
+        if (verneint) return { verneint };
+        if (ortOffen) return { offen: "ort", wort: ortOffen, absage: ["chat.satz.ort-unbekannt", { ort: ortOffen }] };
+        const K = this._studioWortKatalog();
+        // der Kopf: das genaueste Werk (die kleinste Stufe: „gotisches Haus“ → das gotische), bei Gleichstand das erste; ein Werk
+        // einer anderen Art oder ein zweites derselben Stufe trägt ein Satz nicht — beim Namen
+        let kopf = nomen[0];
+        for (const t of nomen) if (t.h.t.stufe < kopf.h.t.stufe) kopf = t;
+        const art = K.artVon[kopf.h.t.ziel];
+        for (const t of nomen)
+            if (t !== kopf && !(K.artVon[t.h.t.ziel] === art && t.h.t.stufe >= 2 && kopf.h.t.stufe < t.h.t.stufe))
+                unbekannt.push(t.roh);
+        // ein Adjektiv, das ein Werk derselben Art nennt („modernes Haus“), wählt das Werk, wenn das Nomen nur die Art nennt
+        for (const t of adj.slice()) {
+            const h = kopf.h.t.stufe >= 2 ? this._studioWortTreffer(t.e.wort, true) : null;
+            if (h && h.stufe < 2 && K.artVon[h.ziel] === art) {
+                kopf = Object.assign({}, kopf, { h: { t: h, wort: t.e.wort } });
+                adj.splice(adj.indexOf(t), 1);
+            }
+        }
+        const name = kopf.h.t.ziel;
+        const PBK = (this._foundry && this._foundry.paramsByKind) || {};
+        const zeilen = Array.isArray(PBK[art]) ? PBK[art] : [];
+        const ov = {};
+        const gepraegt = [];
+        const wert = (d, f) => {
+            const v = d.min + Math.max(0, Math.min(1, f)) * (d.max - d.min);
+            const s = d.step > 0 ? d.step : 0.01;
+            return Number((Math.round(v / s) * s).toFixed(4));
+        };
+        const zahl = (v) => String(v).replace(".", ",");
+        // ein Adjektiv prägt die Regler seiner Art (im Teil nur die Regler des Teils); „sehr“ schiebt den Anteil an den Rand
+        const praege = (t, nur) => {
+            const treffer = [];
+            for (const [id, f0] of Object.entries(t.e.vek)) {
+                const d = zeilen.find((z) => z && z.id === id && (!nur || nur.includes(z)));
+                if (!d) continue;
+                const f = t.sehr ? (f0 >= 0.5 ? (1 + f0) / 2 : f0 / 2) : f0;
+                ov[id] = wert(d, f);
+                treffer.push(`${d.lab} ${zahl(ov[id])}`);
+            }
+            if (treffer.length) gepraegt.push(`„${t.roh}“ → ${treffer.join(", ")}`);
+            else unbekannt.push(t.roh);
+        };
+        for (const t of adj) praege(t, null);
+        // DER TEIL: sein Wort ist ein Name eines Reglers der Art (genau: „Turm“, „Balkon“, „Stelzen“; als Anfang ≥ 4: „Dach“ →
+        // Dachneigung, Dachform …). Genau EIN Regler ohne Adjektiv ist ein Merkmal: „mit“ setzt ihn auf 1 (höchstens sein
+        // Rand), „ohne“ auf seinen Boden; Adjektive prägen nur die Regler des Teils.
+        const namen = (d) =>
+            String(d.lab)
+                .split(/[^A-Za-zÄÖÜäöüß]+/)
+                .filter(Boolean)
+                .map((x) => ohneUmlaut(falte(x)));
+        for (const tl of teile) {
+            if (!tl.nomen) {
+                for (const t of tl.adj) unbekannt.push(t.roh);
+                continue;
+            }
+            const st = staemme(tl.nomen.w).map(ohneUmlaut);
+            const genau = zeilen.filter((d) => namen(d).some((x) => st.includes(x)));
+            const anfang = genau.length
+                ? genau
+                : zeilen.filter((d) => namen(d).some((x) => st.some((s) => s.length >= 4 && x.startsWith(s))));
+            if (!anfang.length) {
+                unbekannt.push(...tl.adj.map((t) => t.roh), tl.nomen.roh);
+                continue;
+            }
+            if (tl.adj.length && tl.modus === "mit") {
+                for (const t of tl.adj) praege(Object.assign(t, { e: eigenschaft(t.w) }), anfang);
+                continue;
+            }
+            if (anfang.length !== 1) {
+                unbekannt.push(tl.nomen.roh);
+                continue;
+            }
+            const d = anfang[0];
+            ov[d.id] = tl.modus === "mit" ? Math.min(d.max, Math.max(d.min, 1)) : d.min;
+            gepraegt.push(`„${tl.modus} ${tl.nomen.roh}“ → ${d.lab} ${zahl(ov[d.id])}`);
+        }
+        if (n == null || (hain && n === 1)) n = hain ? 6 : 1;
+        n = Math.max(1, Math.min(24, Math.round(n)));
+        const pos = ort ? ort.op : ["at_player_forward", 10];
+        const seed = this._bauSame("studio:" + name);
+        const label = this._werkLabel(name);
+        const program = ["spawn_studio", kopf.h.wort, pos, n, seed];
+        if (Object.keys(ov).length) program.push(ov);
+        const zusatz = [];
+        if (gepraegt.length) zusatz.push(["chat.satz.gepraegt", { liste: gepraegt.join(" · ") }]);
+        if (unbekannt.length)
+            zusatz.push(["chat.satz.ungedeutet", { woerter: unbekannt.map((w) => `„${w}“`).join(", "), was: label }]);
+        return {
+            program,
+            describe: [
+                this._istNatur({ type: name }) ? "chat.satz.studio-gewachsen" : "chat.satz.studio-gebaut",
+                { n: String(n), was: label, wo: ort ? ort.wo : ["chat.satz.vor-dir"] },
+            ],
+            zusatz,
+            ungedeutet: unbekannt,
+            deutung: { ziel: name, n, ort: pos[0], ov },
+        };
+    }
+
     // Die lebenden Wörter je benannter Art aus dem EINEN Wort-Katalog: { GRUPPE: {art: Name}, gruppen: {art: [[wort, nennung], …]} }
     // — der Prompt nennt sie, die Antwort-Form der Welt-KI (`_kiAntwortSchema`) erlaubt GENAU sie, je Art mit ihren Reglern.
     _studioWortGruppen() {
@@ -680,3 +939,183 @@ AnazhRealm._wortFalten = function (wort) {
         .replace(/ß/g, "ss")
         .replace(/[\s-]+/g, "_");
 };
+
+// DIE GRAMMATIK DES WERK-SATZES (`_satzDeutung`, erleben.schoepfen.satz S1): je Wortklasse EINE Menge gefalteter Wörter
+// (`_wortFalten`). Das Verb eröffnet den Satz (nie „baum“: die Endung ist Teil der Regel), ein Wunsch („ich möchte“) ebenso;
+// ohne Verb trägt ein Satz nur Wörter dieser Tafeln und des Katalogs, sonst ist er Gespräch.
+AnazhRealm.SATZ_GRAMMATIK = Object.freeze({
+    verb: /^(?:(?:pflanz|setz|bau|stell|erschaff|schaff|mach|wachs|leg|erricht|zauber|erzeug|platzier)(?:e|en|t|st)?|gib|lass|lasse)$/,
+    wunsch: /^(?:will|moechte|moecht|haette|haett|wuensche|brauche)$/,
+    fuell: new Set(
+        "bitte mir uns doch mal noch auch gern gerne jetzt dazu hin wachsen entstehen stehen erscheinen lassen bauen pflanzen setzen haben hinstellen aufstellen".split(
+            " "
+        )
+    ),
+    sehr: new Set(["sehr", "ganz", "richtig", "besonders", "extrem", "riesen"]),
+    verneinung: new Set(["nicht", "nie", "niemals"]),
+    praep: new Set("am an ans beim bei neben vor hinter zum zur ins im in auf unter nahe nah gegenueber".split(" ")),
+    artikel: new Set("der die das den dem des einem einer eines mein meine meinem meiner meinen".split(" ")),
+    ortFuell: new Set(["naehe", "rand", "seite", "mitte", "ende"]),
+    hier: new Set(["hier", "da", "mir", "mich", "dir", "uns"]),
+    wasser: new Set("wasser fluss see ufer bach meer teich strand kueste weiher tuempel flussufer seeufer".split(" ")),
+    zahl: Object.freeze({
+        ...{ ein: 1, eine: 1, einen: 1, einem: 1, eines: 1, zwei: 2, drei: 3, vier: 4, fuenf: 5, sechs: 6, sieben: 7 },
+        ...{ acht: 8, neun: 9, zehn: 10, elf: 11, zwoelf: 12, einige: 5, mehrere: 4, viele: 8, dutzend: 12 },
+    }),
+    endung: Object.freeze(["ern", "en", "em", "er", "es", "e", "n", "s"]),
+});
+
+// DAS ADJEKTIV-WÖRTERBUCH (Scribblenauts' getrenntes Adjektiv-Wörterbuch): je Wort (gefaltet, Stamm) ein Vektor Regler-id →
+// Anteil ihres Bereichs (0 = min, 1 = max; ein starkes Wort nahe am Rand, „sehr“ schiebt weiter). Die Art des Werks wählt die
+// Zeilen, die sie trägt (PARAMS_BY_KIND) — ein Wort ohne Zeile der Art steht beim Namen ungedeutet, nie still. „groß“ bei einem
+// Baum heißt stämmig: McMahon 1973, H = k·D^(2/3) — der große Baum ist relativ dicker (Schlankheit k 13 → 22 im Kern).
+AnazhRealm.SATZ_EIGENSCHAFT = (() => {
+    const E = {
+        alt: { flare: 0.9, slim: 0.2, apical: 0.25, weather: 0.85, verwitterung: 0.8, age: 0.85, epoche: 0.4 },
+        uralt: { flare: 1, slim: 0.05, apical: 0.1, weather: 1, verwitterung: 1, age: 1, epoche: 0.1 },
+        knorrig: { flare: 1, slim: 0.1, apical: 0.1, trop: 0.7 },
+        jung: { flare: 0.05, slim: 0.85, apical: 0.7, age: 0.1, weather: 0, verwitterung: 0 },
+        neu: { weather: 0, verwitterung: 0, ruin: 0, epoche: 1 },
+        modern: { epoche: 1 },
+        historisch: { epoche: 0.4 },
+        verwittert: { weather: 1, verwitterung: 1 },
+        morsch: { verwitterung: 1, weather: 0.9 },
+        verfallen: { ruin: 0.9, weather: 0.9, verwitterung: 1 },
+        schlank: { slim: 0.95, aspect: 0.95, mass: 0.1, build: 0.1 },
+        duenn: { slim: 0.9, mass: 0.05, build: 0.1, bladeW: 0.1 },
+        maechtig: { slim: 0.1, flare: 0.85, mass: 0.85, size: 0.9, W: 0.9 },
+        dick: { slim: 0.1, mass: 0.9, build: 0.9, flare: 0.7 },
+        massiv: { mass: 0.95, slim: 0.1 },
+        breit: { W: 0.95, spur: 0.9, slim: 0.2 },
+        dicht: { leafD: 0.95, density: 0.95, petalRich: 0.9 },
+        buschig: { leafD: 0.9, apical: 0.2, crownBase: 0.1 },
+        ueppig: { leafD: 1, density: 1, petalRich: 1, bloomCount: 0.9, fuelle: 0.9 },
+        belaubt: { leafD: 0.9 },
+        kahl: { leafD: 0.05, density: 0.05 },
+        licht: { leafD: 0.25, density: 0.3 },
+        haengend: { trop: 1 },
+        aufrecht: { trop: 0, apical: 0.8 },
+        hoch: { storeys: 0.3, crownBase: 0.85, slim: 0.8, height: 0.9, fahrhoehe: 0.9, dach: 0.9, bladeLen: 0.9 },
+        niedrig: { storeys: 0, crownBase: 0.1, height: 0.1, fahrhoehe: 0.1, dach: 0.1, bladeLen: 0.15 },
+        flach: { pitchDeg: 0.05, storeys: 0, dach: 0.05, fahrhoehe: 0.1 },
+        gross: {
+            ...{ W: 0.85, D: 0.85, storeys: 0.2, size: 0.85, height: 0.85, groesse: 0.9, radstand: 0.8, radR: 0.85 },
+            ...{ headR: 0.85, bladeLen: 0.85, flare: 0.7, slim: 0.3 },
+        },
+        riesig: {
+            ...{ W: 1, D: 1, storeys: 0.4, size: 1, height: 1, groesse: 1, radstand: 1, radR: 1, headR: 1 },
+            ...{ flare: 0.9, slim: 0.15 },
+        },
+        klein: {
+            ...{ W: 0.1, D: 0.1, storeys: 0, size: 0.1, height: 0.15, groesse: 0.1, radstand: 0.15, radR: 0.2 },
+            ...{ headR: 0.15, bladeLen: 0.2, flare: 0.1, slim: 0.7 },
+        },
+        winzig: { W: 0, D: 0, storeys: 0, size: 0, height: 0, groesse: 0, radstand: 0, radR: 0, headR: 0, flare: 0 },
+        lang: {
+            radstand: 0.95,
+            D: 0.9,
+            kabineLaenge: 0.9,
+            hairLen: 0.9,
+            bladeLen: 0.9,
+            klinge: 0.9,
+            neck: 0.9,
+            leg: 0.8,
+        },
+        kurz: { radstand: 0.05, D: 0.1, kabineLaenge: 0.1, hairLen: 0.1, bladeLen: 0.1, klinge: 0.1, neck: 0.1 },
+        steil: { pitchDeg: 0.95, rise: 0.9 },
+        spitz: { pitchDeg: 0.9, k: 0.95, apical: 0.9 },
+        rund: { roofCurve: 0.9, k: 0 },
+        geschwungen: { roofCurve: 1, bend: 0.7, wave: 0.8 },
+        golden: { metal: 1, hue: 0.12 },
+        metallisch: { metal: 0.95 },
+        leuchtend: { glow: 0.95, energy: 0.8 },
+        rot: { hue: 0 },
+        gruen: { hue: 0.33 },
+        blau: { hue: 0.62 },
+        gelb: { hue: 0.16 },
+        violett: { hue: 0.8 },
+        dunkel: { darkness: 0.9 },
+        hell: { darkness: 0.1 },
+        schnell: { bpm: 0.8 },
+        langsam: { bpm: 0.15, tension: 0.1 },
+        gelaendegaengig: { fahrhoehe: 0.95, radR: 0.9 },
+        tiefergelegt: { fahrhoehe: 0.05, dach: 0.15, grip: 0.9 },
+        muskuloes: { tone: 0.95, build: 0.9 },
+        mager: { mass: 0.05, build: 0.1 },
+        fett: { mass: 0.95 },
+        maennlich: { gender: 0.95 },
+        weiblich: { gender: 0.05 },
+        langhalsig: { neck: 1 },
+        bluehend: { petalRich: 0.9, bloomCount: 0.85 },
+        wehrhaft: { zinnen: 1, turm: 1 },
+    };
+    // die Synonyme zeigen auf EINEN Eintrag (die Sprungtafel der Profis), nie auf eine Kopie
+    const S = { hoh: "hoch", groess: "gross", gewaltig: "riesig", altehrwuerdig: "uralt", eisern: "metallisch" };
+    Object.assign(S, { zerfallen: "verfallen", ruiniert: "verfallen", gluehend: "leuchtend", duester: "dunkel" });
+    Object.assign(S, { froehlich: "hell", ruhig: "langsam", sportlich: "tiefergelegt", kraeftig: "muskuloes" });
+    Object.assign(S, { stark: "muskuloes", lila: "violett", gold: "golden", stattlich: "maechtig" });
+    for (const [w, ziel] of Object.entries(S)) E[w] = E[ziel];
+    for (const v of Object.values(E)) Object.freeze(v);
+    return Object.freeze(E);
+})();
+
+// DER EINGEFRORENE KORPUS (Karte erleben.schoepfen.satz S1: ≥ 40 Sätze, gültig ≥ 95 %, Absicht ≥ 85 %): je Satz das Soll —
+// `ziel` (der Bauplan), `n`, `ort` (die Orts-Op), `hoch`/`tief` (Regler über/unter der Mitte ihres Bereichs), `ungedeutet` (die
+// Wörter, die laut fallen müssen), `nichts` (Negativ-Satz: es entsteht nichts), `offen` (werk|ort: die Absage nennt das Wort).
+// `hilfe`: der Satz steht in der Hilfe des Spiels (`_hilfeZeilen` liest ihn über die Regel des Werk-Satzes).
+AnazhRealm.SATZ_KORPUS = Object.freeze(
+    [
+        ["pflanz mir einen eichenhain am wasser", { ziel: "baum_eiche", n: 6, ort: "near_water", hilfe: true }],
+        [
+            "eine alte eiche am brunnen",
+            { ziel: "baum_eiche", ort: "near_werk", hoch: ["flare"], tief: ["slim"], hilfe: true },
+        ],
+        ["pflanz mir drei birken", { ziel: "baum_birke", n: 3, hilfe: true }],
+        ["setz eine knorrige alte eiche vor mich", { ziel: "baum_eiche", hoch: ["flare"], tief: ["apical"] }],
+        ["eine junge schlanke birke hier", { ziel: "baum_birke", hoch: ["slim"], tief: ["flare"] }],
+        ["pflanz eine kahle tanne", { ziel: "baum_tanne", tief: ["leafD"] }],
+        ["lass eine dichte buche wachsen", { ziel: "baum_buche", hoch: ["leafD"] }],
+        ["eine hängende weide am ufer", { ziel: "baum_weide", ort: "near_water", hoch: ["trop"] }],
+        ["fünf kiefern am see", { ziel: "baum_kiefer", n: 5, ort: "near_water" }],
+        ["ein birkenwald", { ziel: "baum_birke", n: 6 }],
+        ["pflanz eine sehr alte eiche", { ziel: "baum_eiche", hoch: ["flare"], tief: ["slim"] }],
+        ["eine große eiche", { ziel: "baum_eiche", hoch: ["flare"] }],
+        ["bau mir ein haus", { ziel: "haus_alemannisch", hilfe: true }],
+        ["ein kleines fachwerkhaus mit rotem dach", { ziel: "haus_alemannisch", tief: ["W"], ungedeutet: ["rotem"] }],
+        ["bau ein gotisches haus", { ziel: "haus_gotisch" }],
+        ["bau mir ein großes haus mit turm", { ziel: "haus_alemannisch", hoch: ["W", "turm"] }],
+        ["ein hohes haus mit balkon", { ziel: "haus_alemannisch", hoch: ["balcony"] }],
+        ["ein haus mit steilem dach", { ziel: "haus_alemannisch", hoch: ["pitchDeg"] }],
+        ["bau ein flaches haus ohne turm", { ziel: "haus_alemannisch", tief: ["pitchDeg", "turm"] }],
+        ["stell mir eine holzhütte ans ufer", { ziel: "haus_holzhuette", ort: "near_water" }],
+        ["ein haus mit veranda und kuppel", { ziel: "haus_alemannisch", hoch: ["veranda", "kuppel"] }],
+        ["bau ein haus mit zinnen", { ziel: "haus_alemannisch", hoch: ["zinnen"] }],
+        ["bau ein modernes haus", { ziel: "haus_modern" }],
+        ["stell einen wagen hin", { ziel: "fahrzeug_gt" }],
+        ["ein floß am ufer", { ziel: "floss", ort: "near_water" }],
+        ["ein boot am wasser", { ziel: "fahrzeug_boot", ort: "near_water" }],
+        ["ein alter wagen", { ziel: "fahrzeug_gt", tief: ["epoche"] }],
+        ["einen karren mit großen rädern", { ziel: "fahrzeug_karren", hoch: ["radR"] }],
+        ["bau mir einen gt", { ziel: "fahrzeug_gt", hilfe: true }],
+        ["ein langer wagen", { ziel: "fahrzeug_gt", hoch: ["radstand"] }],
+        ["stell ein drachentor auf", { ziel: "tor_drachentor" }],
+        ["ein altes tor", { ziel: "tor_drachentor", hoch: ["weather"] }],
+        ["ein goldenes tor", { ziel: "tor_drachentor", hoch: ["metal"] }],
+        ["eine verfallene lyra", { ziel: "tor_lyra", hoch: ["ruin"] }],
+        ["stell einen brunnen hier", { ziel: "brunnen_dorf" }],
+        ["eine alte laterne am brunnen", { ziel: "laterne_dorf", ort: "near_werk", hoch: ["verwitterung"] }],
+        ["eine große kiste", { ziel: "kiste", hoch: ["groesse"] }],
+        ["ein fass", { ziel: "fass" }],
+        ["drei wölfe", { ziel: "wolf", n: 3 }],
+        ["ein großer bär", { ziel: "bear", hoch: ["size"] }],
+        ["zwei rehe am wasser", { ziel: "reh", n: 2, ort: "near_water" }],
+        ["ein kleiner fuchs", { ziel: "fox", tief: ["size"] }],
+        ["pflanz blumen", { ziel: "blume_blume" }],
+        ["bau mir kein haus", { nichts: true }],
+        ["keine eiche am wasser", { nichts: true }],
+        ["pflanz keine birken", { nichts: true }],
+        ["bau nicht hier", { nichts: true }],
+        ["bau mir eine scheune", { offen: "werk" }],
+        ["eine eiche auf dem mond", { offen: "ort" }],
+    ].map(([satz, soll]) => Object.freeze([satz, Object.freeze(soll)]))
+);

@@ -494,48 +494,26 @@ class AnazhRealm_feld_sprache {
                     describe: ["chat.satz.portal", { was: m[1].toLowerCase(), welt: m[2].toLowerCase() }],
                 }),
             },
-            // Satz → Studio (auch ohne KI-Schlüssel): "pflanz mir einen eichenhain am wasser", "bau ein haus".
-            // Das Wort löst über den EINEN Wort-Katalog auf (`_studioBlueprintForWord`); unbekannt → null, der Satz fällt an
-            // den LLM-Begleiter, ohne ihn sagt `_studioSatzAbsage`, was die Studios kennen. Ein Hain/Wald ohne Art ist einer
-            // der Baum-Art (der Präfix-Stamm des Art-Gesetzes). Bewusst die LETZTE Regel: Spezifischeres gewinnt.
+            // EIN SATZ WIRD WELT (auch ohne KI-Schlüssel, erleben.schoepfen.satz S1): „eine alte eiche am brunnen“, „ein kleines
+            // fachwerkhaus mit steilem dach“ → `spawn_studio` über DIE EINE Deutung (`_satzDeutung`: Wort-Katalog, Adjektiv-
+            // Wörterbuch, Teile aus den Reglern, Orte). Ein Negativ-Satz tut nichts und sagt es; ein unbekanntes Werk oder ein
+            // unbekannter Ort → null, der Satz fällt an den LLM-Begleiter (dieselbe Op), ohne ihn spricht `_studioSatzAbsage`
+            // aus derselben Deutung; ungedeutete Eigenschaften gehen mit Begleiter an ihn, ohne ihn steht das Werk und die Wörter
+            // fallen laut. Bewusst die LETZTE Regel: Spezifischeres gewinnt.
             {
                 example: "pflanz mir einen eichenhain am wasser",
-                // die v1-Sätze der Hilfe (`_hilfeZeilen`): dieselbe Regel, je ein Wort des Studios
-                hilfe: [
-                    "pflanz mir einen eichenhain am wasser",
-                    "bau mir ein haus",
-                    "pflanz mir drei birken",
-                    "bau mir einen gt",
-                ],
-                re: AnazhRealm.STUDIO_SATZ,
+                // die Sätze der Hilfe (`_hilfeZeilen`) sind die markierten des eingefrorenen Korpus
+                hilfe: AnazhRealm.SATZ_KORPUS.filter(([, soll]) => soll.hilfe).map(([satz]) => satz),
+                re: /\S/,
                 build: (m) => {
-                    const wort = (
-                        m[2] || (m[3] ? AnazhRealm.KIND_POLICY.tree.prefix.replace(/_+$/, "") : "")
-                    ).toLowerCase();
-                    const name = this._studioBlueprintForWord(wort);
-                    if (!name) return null;
-                    const ZAHL = { ein: 1, eine: 1, einen: 1, einige: 5, zwei: 2, drei: 3, vier: 4, fünf: 5, fuenf: 5 };
-                    Object.assign(ZAHL, { sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, "ein paar": 3 });
-                    const z = m[1] ? m[1].toLowerCase().replace(/\s+/g, " ") : null;
-                    let n = z ? (ZAHL[z] != null ? ZAHL[z] : parseInt(z, 10)) : m[3] ? 6 : 1;
-                    if (!Number.isFinite(n) || n < 1) n = 1;
-                    // „einen eichenHAIN" / „einen wald" = ein Hain, nicht ein Baum
-                    if (m[3] && (!z || ZAHL[z] === 1)) n = 6;
-                    const pos = m[4] ? ["near_water", 80] : ["at_player_forward", m[5] ? 6 : 10];
-                    // der Same aus dem Welt-Strom je Art (Befund D10: Math.random — kein Reload zog denselben Hain)
-                    const seed = this._bauSame("studio:" + name);
-                    const wo = [m[4] ? "chat.satz.am-wasser" : "chat.satz.vor-dir"];
-                    // Der Spieler liest das Label der Art („Eiche", „Alemannisch"), nie die interne id („baum_eiche", Befund
-                    // V-D8) — und ein Haus wächst nicht, es wird gebaut (die Art aus dem Wort-Katalog).
-                    const label = this._werkLabel(name);
-                    const natur = this._istNatur({ type: name });
-                    return {
-                        program: ["spawn_studio", wort, pos, n, seed],
-                        describe: [
-                            natur ? "chat.satz.studio-gewachsen" : "chat.satz.studio-gebaut",
-                            { n: String(n), was: label, wo },
-                        ],
-                    };
+                    const d = this._satzDeutung(m.input);
+                    if (!d) return null;
+                    if (d.verneint) return { absage: ["chat.satz.verneint", { wort: d.verneint }] };
+                    const stimme =
+                        (this.state.llm && this.state.llm.enabled) ||
+                        (typeof this._p2pVoiceAvailable === "function" && this._p2pVoiceAvailable());
+                    if (d.offen || (stimme && d.ungedeutet.length)) return null;
+                    return d;
                 },
             },
         ];
@@ -551,7 +529,8 @@ class AnazhRealm_feld_sprache {
             if (m) {
                 try {
                     const built = p.build(m);
-                    if (built && Array.isArray(built.program)) return built;
+                    // ein Programm — oder eine Absage des Satzes selbst (ein Negativ-Satz: es entsteht nichts, die Zeile sagt es)
+                    if (built && (Array.isArray(built.program) || Array.isArray(built.absage))) return built;
                 } catch (err) {
                     this.log(`Chat→DSL build-Fehler für '${p.example}': ${err.message}`, "ERROR");
                     return null;
