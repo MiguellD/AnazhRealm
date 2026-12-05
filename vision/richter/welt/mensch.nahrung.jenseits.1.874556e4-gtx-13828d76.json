@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "874556e49b843e60946690ed6fd9b987a9ac1b8c",
+ "gelandet": false,
+ "datum": "2026-12-05T12:20:46.174Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "601109835",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "601109835",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 10,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 601109835",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "leute kreist (Welt steht nicht: leute 549)",
+  "fenster": {
+   "bild_p95_ms": 41.26,
+   "bild_max_ms": 483.35,
+   "bilder": 638,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "leute kreist (Welt steht nicht: leute 549)",
+   "brach": [
+    "leute kreist (Welt steht nicht: leute 549)",
+    "der Ring trägt nur 18.3 s (der Ring ist voll)",
+    "Akt 215 gtx · eval blick-spieler",
+    "Akt 214 gtx · eval blick-spieler",
+    "Akt 213 gtx · eval"
+   ],
+   "vram_mb": 146.5,
+   "heap_mb": 366.9
+  }
+ }
+}
