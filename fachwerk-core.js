@@ -7153,14 +7153,33 @@
         });
         // DIE ZEILE (stadt 3): je Los das Stück der Gasse, das sein Grundriss deckt (die Ecken seines Rechtecks längs des Wegs); zwischen
         // zwei Nachbarn derselben Reihe (≤ 40 m) die LUFT — eine LÜCKE, wo sie über `lueckeM` reicht und keine Gasse in ihr mündet
-        var zeile = { paare: 0, luecken: 0, luftM: 0, laengeM: 0, je: [] };
+        var zeile = { paare: 0, luecken: 0, luftM: 0, laengeM: 0, je: [], ohneGrund: 0, gruende: {} };
+        // DER GRUND DER LÜCKE (stadt 3): die freie Front, die der Plan mit ihrem Gesetz trägt (`frei`, der Setzer `dorfLayout`) — sie liegt
+        // in der Reihe (an diesem Weg, auf dieser Seite, höchstens 4,5 m hinter seinem Rand: sie liegt 1,5 m hinter dem Rand des Layouts, der Fussweg des Exports traegt bis 2 m mehr) zwischen den Nachbarn der Lücke
+        var frei = ((plan && plan.frei) || []).map(function (f) { return { f: f }; });
+        var grundVon = function (A, Bq) {
+            var g = {};
+            frei.forEach(function (F) {
+                if (F.f.paar) {
+                    if ((F.f.paar[0] === A.i && F.f.paar[1] === Bq.i) || (F.f.paar[0] === Bq.i && F.f.paar[1] === A.i)) F.f.gesetz.split("+").forEach(function (w) { g[w] = 1; });
+                    return;
+                }
+                var m = naechst(F.f.x, F.f.z, A.m.ri);
+                if (m && m.seite === A.m.seite && m.d <= 4.5 && m.s >= A.hi - 0.5 && m.s <= Bq.lo + 0.5) F.f.gesetz.split("+").forEach(function (w) { g[w] = 1; });
+            });
+            // DIE ECKE (stadt 3): dreht die Front zwischen den Nachbarn um mehr als 30° (der Weg biegt um die Ecke, das Haus der anderen
+            // Front steht giebelständig im Grund), teilen sie keine Wand — die Luft hält die Ecke
+            var dp = Math.abs(A.o.phi - Bq.o.phi) % Math.PI;
+            if (Math.min(dp, Math.PI - dp) > 0.52) g.ecke = 1;
+            return Object.keys(g).sort().join("+") || null;
+        };
         var spanne = function (L) {
             var o = L.o, c = Math.cos(o.phi), s = Math.sin(o.phi), m = naechst(o.cx, o.cz, L.n.ri), lo = Infinity, hi = -Infinity;
             [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) {
                 var u = e[0] * o.ex, v = e[1] * o.ez, p = (u * c + v * s) * m.ux + (-u * s + v * c) * m.uz;
                 lo = Math.min(lo, m.s + p), hi = Math.max(hi, m.s + p);
             });
-            return { lo: lo, hi: hi, m: m, i: L.i };
+            return { lo: lo, hi: hi, m: m, i: L.i, o: o };
         };
         var muendet = function (A, Bq) {
             // die Mitte der Luft, 1,5 m hinter dem Rand des Wegs: liegt sie auf einem anderen Weg, mündet dort eine Gasse
@@ -7183,7 +7202,16 @@
                 if (luft > 40) continue;
                 zeile.paare++;
                 zeile.laengeM += sp[k].hi - sp[k - 1].lo;
-                if (luft > B.lueckeM && !muendet(sp[k - 1], sp[k])) (zeile.luecken++, (zeile.luftM += luft), zeile.je.push({ a: sp[k - 1].i, b: sp[k].i, luftM: Math.round(luft * 100) / 100 }));
+                // WAND AN WAND MISST DIE WAND (stadt 3): die Luft längs des Wegs liest die Ecken jedes Grundrisses an SEINER Tangente — am Bogen
+                // spreizen die hinteren Ecken tiefer Häuser (bis 19 m), und zwei Häuser, deren Wände 3–10 cm auseinander stehen, trugen 0,52–0,75 m
+                // „Luft“ (211/8, 282/8, 421/8: sieben von zehn Lücken ohne Grund). Eine Lücke ist erst, wo auch die Grundrisse selbst weiter als
+                // `lueckeM` auseinander stehen (`obbSep`)
+                if (luft > B.lueckeM && obbSep(sp[k - 1].o, sp[k].o) > B.lueckeM && !muendet(sp[k - 1], sp[k])) {
+                    var gr = grundVon(sp[k - 1], sp[k]);
+                    zeile.luecken++, (zeile.luftM += luft), zeile.je.push({ a: sp[k - 1].i, b: sp[k].i, luftM: Math.round(luft * 100) / 100, grund: gr });
+                    if (gr) zeile.gruende[gr] = (zeile.gruende[gr] || 0) + 1;
+                    else zeile.ohneGrund++;
+                }
             }
         });
         var q = function (a, f) {
@@ -7212,8 +7240,9 @@
             ohne: ohne.map(function (L) { return { i: L.i, rolle: L.s.rolle, x: L.s.x, z: L.s.z, d: L.n ? Math.round(L.n.d * 10) / 10 : null }; }),
             abw: A,
             imBand: [A.front, A.tiefe, A.gasse].every(function (v) { return v != null && Math.abs(v) <= B.abw; }),
-            // die geschlossene Zeile: Paare der Reihen, Lücken über `lueckeM` (ohne Mündung), ihr Anteil an der Länge der Paare
-            zeile: { paare: zeile.paare, luecken: zeile.luecken, luftM: Math.round(zeile.luftM * 10) / 10, anteil: zeile.laengeM ? Math.round((zeile.luftM / zeile.laengeM) * 1000) / 1000 : 0, je: zeile.je },
+            // die geschlossene Zeile: Paare der Reihen, Lücken über `lueckeM` (ohne Mündung), ihr Anteil an der Länge der Paare; je Lücke
+            // ihr Grund (das Gesetz der freien Front, `frei`) — `ohneGrund` zählt die Lücken, die kein Gesetz hält
+            zeile: { paare: zeile.paare, luecken: zeile.luecken, ohneGrund: zeile.ohneGrund, gruende: zeile.gruende, luftM: Math.round(zeile.luftM * 10) / 10, anteil: zeile.laengeM ? Math.round((zeile.luftM / zeile.laengeM) * 1000) / 1000 : 0, je: zeile.je },
         };
     }
     // die Größen-Klasse einer Häuserzahl (die Wände der Klassen: weiler < 8 ≤ dorf < 17 ≤ markt < 27 ≤ stadt < 49 ≤ grossstadt < 141)
@@ -9380,21 +9409,23 @@
       for(const sg of [1,-1]) for(let u=ab+(sg<0?SD.gasseTeilung/2:0); u<L-ab/2; u+=SD.gasseTeilung){ const P=at(rd,u);
         if(Math.hypot(P.x,P.z)<=Rw-SD.mauerM&&distPunktOBB(P.x,P.z,platzObb)>=SD.gasseAb&&!imTor(P.x,P.z,SD.gasseM)) gasse(i,P,P.th+sg*Math.PI/2); } } };
     zweige(0,nR,SD.gasseAb); const n1=roads.length; zweige(nR,n1,SD.gasseHinterM); }             /*die Gasse von der Strasse, dann die Hintergasse von der Gasse (sie traegt die Reihe im Blockinnern)*/
-  const curs=[], ENG_FUGE=0.25;   /*ein Viertelmeter: das halbe Raster der Breiten, das Fuenffache der Front, um die die Linse ein Los wackelt (5 cm)*/
+  const curs=[], frei=[], ENG_FUGE=0.25;   /*ein Viertelmeter: das halbe Raster der Breiten, das Fuenffache der Front, um die die Linse ein Los wackelt (5 cm)*/
   const ordn=[...roads.keys()].sort((a,b)=>{ const qa=(roads[a].gen===2&&(roads[a].len||99)<=44)?0:1, qb=(roads[b].gen===2&&(roads[b].len||99)<=44)?0:1; return qa-qb; });   /*QUERGASSEN-VORRANG (#1): Kurzgassen setzen ZUERST — sonst frisst das Hauptstrassen-Hinterland ihr Bauland (GEMESSEN 0 Saeumer trotz len)*/
   for(const r of ordn){ const st0= (edepth[r]===0&&platz)? platz.ex*0.7 : (roads[r].gen===2&&(roads[r].len||99)<=44? 1.6 : 2.5);
-    curs.push({rd:r, side: 1, cur:st0}); curs.push({rd:r, side:-1, cur:st0}); }
+    curs.push({rd:r, side: 1, cur:st0, lauf:[], laufFrei:true}); curs.push({rd:r, side:-1, cur:st0, lauf:[], laufFrei:true}); }
   const ortWurfBasis=[];
-  const parentCu={}, wegK=stadt?roads.map(rd=>wegKasten(rd.pts)):null;                       /*DIE VORAUSWAHL DER NAEHE in der Stadt (wie `fernOBB`): der Kasten jedes Wegs und der Umkreis jedes Grundrisses — was sicher fern liegt, rechnet keine Probe; das Urteil bleibt bit-gleich (stadt-voll: der Export 21 s → 3 s an der schwersten Saat)*/
+  const sAn={}, parentCu={}, wegK=stadt?roads.map(rd=>wegKasten(rd.pts)):null;                       /*DIE VORAUSWAHL DER NAEHE in der Stadt (wie `fernOBB`): der Kasten jedes Wegs und der Umkreis jedes Grundrisses — was sicher fern liegt, rechnet keine Probe; das Urteil bleibt bit-gleich (stadt-voll: der Export 21 s → 3 s an der schwersten Saat)*/
+  const endeGesehen=new Set(), endeFrei=(cu,ab,warum)=>{ const rd=roads[cu.rd], s1=rd.pts.length*DS-(rd.quer?2.8:6), key=cu.rd+':'+cu.side+':'+ab.toFixed(2); if(s1-ab<=1e-6||endeGesehen.has(key)) return; endeGesehen.add(key);   /*DIE FRONT BIS ANS ENDE DES WEGS NENNT IHR GESETZ (stadt 3): erreicht das Los das Ende, ohne zu stehen, traegt der Plan die Front ab dem Stand des Zeigers mit den Gesetzen, die es hielten — an der Ecke das Haus der anderen Front, giebelstaendig im Grund (`los`), die Gasse, die dort abgeht. Bis hier nannte sich nur die Front, hinter der noch ein Los stand*/
+    const q2=at(rd,(ab+s1)/2), a2=rd.w/2+gehwegVon(plan,rd)+1.5; frei.push({x:q2.x+cu.side*q2.nx*a2, z:q2.z+cu.side*q2.nz*a2, laengeM:s1-ab, gesetz:[...warum].filter(w=>w!=='reihe').sort().join('+')}); };
   const tryPlace=(i, cu, skipPair)=>{                                                       // SAT + STRASSEN-FREIHALTUNG + MAUER
     const amOrt=(k,salz)=>samenKern().samenOrt.los(ortWurfBasis[i]??=(samenOrt('los-ort:'+i)()*4294967296)>>>0, cu.rd, cu.side, k, salz);   /*DER SETZER WUERFELT JE ORT (Wuerfel je Los, 15/24): Versatz und Fuge eines Loses sind ein Wurf seines Orts — Los, Zeiger (Weg, Seite) und die Stelle k im Raster der Versuche ab dem Stand des Zeigers (k × 1,1 m) —, nie der n-te Zug seines Stroms ueber alle Zeiger. Bis hier zog jeder Versuch einen Wurf: wo der Nachbar 5 cm schmaler wurde, bekam wohnhaus 17155 vor dem Ende von Weg 2 einen Versuch mehr, und auf seinem naechsten Zeiger kippte jeder Versatz — es stand 1,04 m weiter*/
     const rd=roads[cu.rd], gw=gehwegVon(plan,rd), e=ext[i], exH=(e.x1-e.x0)/2, ezH=(e.z1-e.z0)/2, lcx=(e.x0+e.x1)/2, lcz=(e.z0+e.z1)/2;
     const QD=(globalThis.__qd=globalThis.__qd||{t:0,mauer:0,obb:0,laen:0,ok:0}); if(rd.quer)QD.t++;
     /*DIE FRONT DER STADT BLEIBT (STADT_DICHTE): der Zeiger sucht bis ans Ende seines Wegs und steht, wo er stand, wenn das Los nicht passt — `eng` merkt die schmalste Breite, die scheiterte (was davor steht, wird nie weniger: so breit passt hier nichts mehr). Ausser der Stadt 26 Versuche zu 1,1 m, und jeder gescheiterte verbrauchte sie: an stadt-voll trug eine Strasse im Ring ein Haus je 46 m Front (die Vorstadt eines je 20 m)*/
-    const cur0=cu.cur; if(stadt&&cu.eng+ENG_FUGE<=2*exH) return null;
+    const cur0=cu.cur, ab=cu.offen?cu.offen.ab:cur0, warum=new Set(cu.offen?cu.offen.warum:[]); if(stadt&&cu.eng+ENG_FUGE<=2*exH) return null;
     const bleibt=stadt||!!plan.aufbau; if(!stadt&&bleibt&&cu.eng+ENG_FUGE<=2*exH) return null;   /*DIE FRONT DES WIEDERAUFBAUS BLEIBT wie die der Stadt (`viertelNeu` `aufbau`): ein Los, das an keinem Zeiger passt, verbrauchte im Dorf-Gesetz je Zeiger 26 Versuche zu 1,1 m — 28,6 m Front je Zeiger fuer ein Haus, das nicht stand (7/120: 13 von 21 Losen, der Rest Brache an Strassen des Rasters)*/   /*DIE BREITE EINES ANDEREN LOSES URTEILT ERST UEBER DER FUGE (w28-bau-rezept-tuer, Welle SAMEN): `eng` ist die Breite eines anderen Loses, das hier scheiterte — mit seinem eigenen Wurf (Versatz je Versuch) und seiner Tiefe; bei GLEICHER Breite (die Lose wuerfeln auf das halbe Meter) hing das Ja an seinem Zentimeter: an dorf 7/30 machte Los 17 um 1 cm breiter sechs Haeuser neu (Wuerfel je Los 19 Verletzungen, im Plan 17). Mit der Fuge urteilt die Breite nur ueber ein Los, das um ENG_FUGE breiter ist*/
-    for(let tr=0;tr<(bleibt?1e4:26);tr++){
-      const sc=cu.cur+exH; if(sc>rd.pts.length*DS-(rd.quer?2.8:6)){ if(rd.quer)QD.laen++; if(bleibt){ cu.cur=cur0; cu.eng=2*exH; } return null; }   /*quer nutzt die volle Laenge*/
+    for(let tr=0, nV=0;tr<(bleibt?1e4:26)+nV;tr++){
+      const sc=cu.cur+exH; if(sc>rd.pts.length*DS-(rd.quer?2.8:6)){ if(rd.quer)QD.laen++; if(staedt&&warum.size&&!(warum.size===1&&warum.has('reihe'))) endeFrei(cu,ab,warum); if(bleibt){ cu.cur=cur0; cu.eng=2*exH; } else if(staedt) cu.cur=cur0; return null; }   /*quer nutzt die volle Laenge*/   /*DAS ENDE DES WEGS VERBRAUCHT KEINE FRONT (die Zeile des Markts ausser der Stadt): passt das Los nicht mehr vor das Ende, steht der Zeiger, wo er stand — bis hier stand er dort, wo das Los das Ende traf, und das naechste, kleinere Los liess die Front davor als Luecke ohne Gesetz (282/8: 4,4 m vor Los 66)*/
       const q=at(rd,sc), jit=(amOrt(tr,0)-0.5)*2*jitAmp;
       const phi=Math.atan2(cu.side*q.nx, cu.side*q.nz);
       const c=Math.cos(phi), s2=Math.sin(phi);
@@ -9402,25 +9433,25 @@
       const o={cx:ccx,cz:ccz,phi,ex:exH,ez:ezH};
       const hofT=(stadt&&i===0)?SD.friedhof.tiefM:0, hof=hofT?{cx:ccx+cu.side*q.nx*(ezH+SD.friedhof.abM+hofT), cz:ccz+cu.side*q.nz*(ezH+SD.friedhof.abM+hofT), phi, ex:exH, ez:hofT}:null;   /*DAS LOS DER KIRCHE traegt ihren Hof: der Friedhof hinter ihr ist frei wie ihr Grundriss (oL: Kirche und Hof)*/
       const oL=hof?{cx:ccx+cu.side*q.nx*(SD.friedhof.abM/2+hofT), cz:ccz+cu.side*q.nz*(SD.friedhof.abM/2+hofT), phi, ex:exH, ez:ezH+SD.friedhof.abM/2+hofT}:o;
-      let ok=true;
-      if(hof&&Math.hypot(oL.cx,oL.cz)+Math.hypot(oL.ex,oL.ez)>Rw-3) ok=false;
-      if(ok&&stadt&&(nassAm(ccx,ccz,Math.hypot(exH,ezH)+SD.wasserM)||(hof&&nassAm(hof.cx,hof.cz,Math.hypot(hof.ex,hof.ez)+SD.wasserM)))) ok=false;                   /*DAS LOS DER STADT STEHT NIE IM WASSER (`H.nass`): bis hier kannte der Plan nur die Hoehe — an stadt-voll nahm der Bach ein Haus, und die Ort-Wahl rueckte die ganze Stadt 112 m vom Anker ihres Messorts*/
+      let ok=true, naht=-1;
+      if(hof&&Math.hypot(oL.cx,oL.cz)+Math.hypot(oL.ex,oL.ez)>Rw-3) ok=false, warum.add('mauer');
+      if(ok&&stadt&&(nassAm(ccx,ccz,Math.hypot(exH,ezH)+SD.wasserM)||(hof&&nassAm(hof.cx,hof.cz,Math.hypot(hof.ex,hof.ez)+SD.wasserM)))) ok=false, warum.add('wasser');                   /*DAS LOS DER STADT STEHT NIE IM WASSER (`H.nass`): bis hier kannte der Plan nur die Hoehe — an stadt-voll nahm der Bach ein Haus, und die Ort-Wahl rueckte die ganze Stadt 112 m vom Anker ihres Messorts*/
       if(Rw){ const rc=Math.hypot(ccx,ccz), rq=Math.hypot(exH,ezH);                          // MAUER: Stadt innen, Vorstadt außen, Mauerband tabu
         if(!rd.vor&&rc>Rw-2.2-rq) ok=false;                                                  /*die Strasse der Vorstadt traegt ihr Wort `vor` — bis zur Stadt-Grammatik hiess jede Gasse der Stufe 2 Vorstadt: die 16 Gassen des Baums im Ring von stadt-voll (768 m) trugen nie ein Haus*/
         if(rd.vor&&rc<Rw+1.2+rq) ok=false; if(!ok&&rd.quer)QD.mauer++;
-        if(Math.abs(rc-Rw)<2.0+rq) ok=false; }
+        if(Math.abs(rc-Rw)<2.0+rq) ok=false; if(!ok) warum.add('mauer'); }
       const rL=Math.hypot(oL.ex,oL.ez); let vorg=0;
       if(ok) for(let j2=0;j2<obbs.length;j2++){ if(skipPair===obbs[j2].i)continue;
         if(stadt){ const b=obbs[j2].o, dx=b.cx-oL.cx, dz=b.cz-oL.cz, R=rL+Math.hypot(b.ex,b.ez)+1.5*gap+0.01; if(dx*dx+dz*dz>R*R) continue; }
-        const sep9=obbSep(oL,obbs[j2].o); if(sep9<gap-1e-6){ ok=false; if(obbs[j2].i===cu.lastI) vorg=gap-sep9; if(rd.quer)QD.obb++; break; } }
-      if(ok&&platzObb&&obbSep(oL,platzObb)<0.5) ok=false;
-      if(ok&&plan.aufbau&&Math.hypot(ccx-plan.aufbau.x,ccz-plan.aufbau.z)>=plan.aufbau.r) ok=false;   /*das Los des Wiederaufbaus steht mit seiner Mitte im Kreis, der fiel (`viertelNeu`): ein Los davor nahm eine Front ausserhalb, die Luecke im Kreis blieb*/
+        const sep9=obbSep(oL,obbs[j2].o); if(sep9<gap-1e-6){ ok=false; const b9=obbs[j2].i; if(b9===cu.lastI) vorg=gap-sep9; else { const w9=typeof b9!=='number'?b9:(parentCu[b9]&&parentCu[b9].rd===cu.rd&&parentCu[b9].side===cu.side)?'reihe':'los'; warum.add(w9); if(w9==='reihe'&&tr===0) naht=b9; } if(rd.quer)QD.obb++; break; } }
+      if(ok&&platzObb&&obbSep(oL,platzObb)<0.5) ok=false, warum.add('platz');
+      if(ok&&plan.aufbau&&Math.hypot(ccx-plan.aufbau.x,ccz-plan.aufbau.z)>=plan.aufbau.r) ok=false, warum.add('aufbau');   /*das Los des Wiederaufbaus steht mit seiner Mitte im Kreis, der fiel (`viertelNeu`): ein Los davor nahm eine Front ausserhalb, die Luecke im Kreis blieb*/
       if(ok){ const k0=(sc/DS)|0, kw=(((exH+rd.w/2+gw+4)/DS)|0)+1;
         for(let r2=0;r2<roads.length&&ok;r2++){ const rr=roads[r2], own=(r2===cu.rd);
           const frei5=staedt&&rr.w>=VERKEHR_GESETZ.breiteM?gehwegVon(plan,rr)-jitAmp-0.01:0.25;
           if(wegK&&fernKasten(oL.cx,oL.cz,wegK[r2],rr.w/2+frei5+rL)) continue;   /*DER GEHWEG DER FAHRSTRASSE GILT JEDER WAND (STADT_DICHTE.gehwegFahrM): auch die Flanke des Hauses einer Gasse haelt ihn — bis hier 0,25 m vom Bord (die Giebelseite von wohnhaus #918856 stand 1,1 m neben der Hauptstrasse: zwei Kapseln im Gegenverkehr, keine kam vorbei)*/
           for(let h5=0;h5<2*rr.pts.length-1;h5++){ const k5=h5>>1, A5=rr.pts[k5], B5=rr.pts[(h5+1)>>1], qx=(A5.x+B5.x)/2, qz=(A5.z+B5.z)/2, thr=(own&&Math.abs(k5-k0)<=kw)?(rr.w/2+0.02):(rr.w/2+frei5);   /*DER WEG IN HALBEN SCHRITTEN (mensch.netz.gestalt S1): jeder Punkt und die Mitte jedes Schritts — die Ecke eines Loses, das schraeg zum Weg steht (die Gasse am Hang, ihr Anschluss), fand zwischen zwei Punkten im Abstand DS bis 1,31 m an die Achse (die halbe Gasse: 1,4 m); in halben Schritten bleibt sie ueber 1,47 m*/
-            if(!fernOBB(qx,qz,oL,thr)&&distPunktOBB(qx,qz,oL)<thr){ ok=false; break; } } } }
+            if(!fernOBB(qx,qz,oL,thr)&&distPunktOBB(qx,qz,oL)<thr){ ok=false; warum.add(own?'bogen':'gasse'); break; } } } }
       if(ok){ const tx=ccx-(lcx*c+lcz*s2), tz=ccz-(-lcx*s2+lcz*c);
         const fmx=q.x+cu.side*q.nx*(rd.w/2+gw+jit), fmz=q.z+cu.side*q.nz*(rd.w/2+gw+jit);
         pl[i]={x:tx,z:tz,phi,obb:o,fm:[fmx,fmz],rd:cu.rd,fr:rd.w/2+gw,jit}; if(hof) pl[i].hof=hof;
@@ -9430,12 +9461,45 @@
           const a0=at(rd,prevEnd+0.35), a1=at(rd,sc-exH-0.35), off=rd.w/2+gw;
           fences.push({x0:a0.x+cu.side*a0.nx*off, z0:a0.z+cu.side*a0.nz*off, x1:a1.x+cu.side*a1.nx*off, z1:a1.z+cu.side*a1.nz*off}); }
         if(rd.quer){QD.ok++; (QD.pos=QD.pos||[]).push([Math.round(o.cx),Math.round(o.cz)]);}
+        if(staedt&&sc-exH-ab>1e-6&&warum.size&&!(warum.size===1&&warum.has('reihe'))){ const q2=at(rd,(ab+sc-exH)/2), a2=rd.w/2+gw+1.5; frei.push({x:q2.x+cu.side*q2.nx*a2, z:q2.z+cu.side*q2.nz*a2, laengeM:sc-exH-ab, gesetz:[...warum].filter(w=>w!=='reihe').sort().join('+')}); }   /*DIE FREIE FRONT NENNT IHR GESETZ (stadt 3): sprang der Zeiger ueber eine Front, an der dieses Los nicht stand, traegt der Plan sie mit dem Gesetz, das es dort hielt — die Gasse in seinem Grund (`gasse`), das Los einer anderen Front (`los`), der Bogen des eigenen Wegs (`bogen`), der Platz, der Torplatz, der Friedhof, die Mauer, das Wasser. Der Leser ist die Zeile (`planKennwerte`): eine Luecke ohne dieses Wort hat keinen Grund. Wo der Zeiger nur die Reihe eines anderen Zeigers traf (`reihe`), nennt sich kein Gesetz*/
+        sAn[i]={s0:sc-exH, sc};
+        cu.offen=null;
+        if(sc-exH-ab>1e-6&&warum.size){ cu.lauf=[i]; cu.laufFrei=!(warum.size===1&&warum.has('reihe')); } else if(cu.lauf) cu.lauf.push(i);   /*DER LAUF DES ZEIGERS: die Lose, die er Wand an Wand setzte, seit er frei begann (am Anfang seines Wegs, hinter einer Front mit Gesetz) — sprang er nur ueber eine fremde Reihe, ist sein Lauf nicht frei*/
         cu.lastEnd=sc+exH; cu.lastI=i;
         const dN9=(staedt&&plan.jahr>1700)? Math.min(1, Math.hypot(q.x,q.z)/(Rw*0.82)) : 1;   /*der Saum atmet: der Wurf der Fuge waechst mit dem Radius*/
         cu.cur=sc+exH+gap+(staedt?amOrt(tr,0x5bd1e995)*0.15*dN9:amOrt(tr,0x5bd1e995)*1.2);   /*DIE FUGE IST DIE NORM (HOFSTATT: Wand an Wand, `reihenSnap` schliesst die Traufen): das naechste Los beginnt NACH der Fuge, die die Probe verlangt (obbSep >= gap). Bis hier begann es bei gap x (0,22 + 0,78 x Radius) — im Kern UNTER ihr: der erste Versuch scheiterte am eigenen Vorgaenger (53 von 128 Losen, nH 124), der zweite stand 1,1 m weiter, und die Reihe hatte 1,1 m Luft statt der Brandmauer*/
         return pl[i]; }
+      if(naht>=0&&stadt&&cu.laufFrei&&cu.lauf&&cu.lauf.length&&cu.lastI===cu.lauf[cu.lauf.length-1]&&sAn[naht]){ const d=sAn[naht].s0-cu.lastEnd-gap; if(d>0.02){ const r9=rueckeLauf(cu,d); if(r9===true) cu.cur+=d; else nahtFrei(cu,sAn[naht].s0,r9); } }
+      if(staedt&&vorg>0&&vorg<1.1) nV++;   /*DER RUECK AN DEN VORGAENGER VERBRAUCHT KEINEN VERSUCH (die Zeile des Markts ausser der Stadt): die 26 Versuche des Dorf-Gesetzes zaehlen nur Schritte des Rasters — am Bogen scheiterte das Los 26-mal um Zentimeter an seinem Vorgaenger, der Zeiger stand 4,4 m weiter, und das naechste Los liess sie als Luecke ohne Gesetz (282/8: drei von sechs)*/
       cu.cur+=(vorg>0&&vorg<1.1)?vorg+0.05:1.1; }   /*DAS LOS RUECKT AN SEINEN VORGAENGER (HOFSTATT, Wand an Wand): scheitert es nur an ihm — am Bogen der Gasse dreht es um wenige Grad, und seine Hinterkante ragt Zentimeter in dessen —, rueckt es um genau die fehlende Fuge (+5 cm), nie um den Schritt des Rasters. Bis hier 1,1 m: die Reihe der Stadt trug an jedem zweiten Los 0,5–1,2 m Luft (nH 124: 106 von 387 Nachbarn), die Front p50 9,7 m statt der Hofstatt*/
+    if(staedt&&warum.size) cu.offen={ab, warum:[...warum]};   /*DIE VERBRAUCHTE FRONT TRAEGT IHR GESETZ WEITER (ausser der Stadt: 26 Versuche, dann steht der Zeiger weiter): das naechste Los des Zeigers nennt die Front ab hier mit den Gesetzen, die dieses hielten — bis hier stand es an seinem ersten Versuch, und die Luft dahinter war ohne Gesetz (282/8: drei von sechs Luecken)*/
     return null; };
+  const nahtGesehen=new Set(), nahtFrei=(cu,s0,gesetz)=>{ const key=cu.rd+':'+cu.side+':'+s0.toFixed(2); if(nahtGesehen.has(key)) return; nahtGesehen.add(key);   /*die Luft der Naht, die ein Gesetz offen haelt: der Plan traegt sie mit ihm (`frei`, wie die freie Front)*/
+    const rd=roads[cu.rd], q2=at(rd,(cu.lastEnd+s0)/2), a2=rd.w/2+gehwegVon(plan,rd)+1.5; frei.push({x:q2.x+cu.side*q2.nx*a2, z:q2.z+cu.side*q2.nz*a2, laengeM:s0-cu.lastEnd, gesetz}); };
+  const rueckeLauf=(cu,d)=>{   /*DIE NAHT ZWEIER ZEIGER (stadt 3): trifft ein Zeiger mit seinem ersten Versuch die Reihe eines anderen Zeigers desselben Wegs (der Zeiger des Viertels begann vor ihm an dessen Anker), rueckt sein Lauf — die Lose, die er Wand an Wand setzte, seit er hinter einer Front mit Gesetz oder am Anfang seines Wegs begann — um die Luft an diese Reihe; jedes Los geprueft wie beim Setzen (Wasser, Mauer, die Lose ausser dem Lauf, Platz, Aufbau, die Wege), die Kirche und ein Los mit Scheune nie. Bis hier blieb der Rest vor der fremden Reihe frei, schmaler als das naechste Los und ohne Gesetz: an Daetert 240–294 die einzige Luecke ohne Grund. Haelt ein Gesetz ein Los des Laufs (die Gasse, der Bogen, ein fremdes Los, Wasser, Mauer, Platz, der Friedhof der Kirche, die Scheune im Los), nennt es die Luft (`nahtFrei`)*/
+    const rd=roads[cu.rd], gw=gehwegVon(plan,rd), L=cu.lauf, ohne=new Set(L), neu=[];
+    if(L.includes(0)) return 'friedhof'; if(pl.some(p=>p&&p.parent!=null&&ohne.has(p.parent))) return 'scheune';
+    for(const k of L){ const e=ext[k], exH=(e.x1-e.x0)/2, ezH=(e.z1-e.z0)/2, sc=sAn[k].sc+d;
+      if(sc>rd.pts.length*DS-(rd.quer?2.8:6)) return 'bogen';
+      const q=at(rd,sc), jit=pl[k].jit, phi=Math.atan2(cu.side*q.nx, cu.side*q.nz), rL=Math.hypot(exH,ezH);
+      const ccx=q.x+cu.side*q.nx*(rd.w/2+gw+jit+ezH), ccz=q.z+cu.side*q.nz*(rd.w/2+gw+jit+ezH), o={cx:ccx,cz:ccz,phi,ex:exH,ez:ezH};
+      if(nassAm(ccx,ccz,rL+SD.wasserM)) return 'wasser';
+      if(Rw){ const rc=Math.hypot(ccx,ccz); if((!rd.vor&&rc>Rw-2.2-rL)||(rd.vor&&rc<Rw+1.2+rL)||Math.abs(rc-Rw)<2.0+rL) return 'mauer'; }
+      for(const B of obbs){ if(ohne.has(B.i)) continue; const b=B.o, dx=b.cx-ccx, dz=b.cz-ccz, R=rL+Math.hypot(b.ex,b.ez)+1.5*gap+0.01; if(dx*dx+dz*dz>R*R) continue; if(obbSep(o,b)<gap-1e-6) return typeof B.i!=='number'?B.i:'los'; }
+      for(const n of neu) if(obbSep(o,n.o)<gap-1e-6) return 'bogen';
+      if(platzObb&&obbSep(o,platzObb)<0.5) return 'platz';
+      if(plan.aufbau&&Math.hypot(ccx-plan.aufbau.x,ccz-plan.aufbau.z)>=plan.aufbau.r) return 'aufbau';
+      const k0=(sc/DS)|0, kw=(((exH+rd.w/2+gw+4)/DS)|0)+1;
+      for(let r2=0;r2<roads.length;r2++){ const rr=roads[r2], own=(r2===cu.rd), frei5=staedt&&rr.w>=VERKEHR_GESETZ.breiteM?gehwegVon(plan,rr)-jitAmp-0.01:0.25;
+        if(wegK&&fernKasten(ccx,ccz,wegK[r2],rr.w/2+frei5+rL)) continue;
+        for(let h5=0;h5<2*rr.pts.length-1;h5++){ const k5=h5>>1, A5=rr.pts[k5], B5=rr.pts[(h5+1)>>1], qx=(A5.x+B5.x)/2, qz=(A5.z+B5.z)/2, thr=(own&&Math.abs(k5-k0)<=kw)?(rr.w/2+0.02):(rr.w/2+frei5);
+          if(!fernOBB(qx,qz,o,thr)&&distPunktOBB(qx,qz,o)<thr) return own?'bogen':'gasse'; } }
+      neu.push({k,o,q,phi,sc,exH,jit}); }
+    for(const n of neu){ const e=ext[n.k], lcx=(e.x0+e.x1)/2, lcz=(e.z0+e.z1)/2, c=Math.cos(n.phi), s2=Math.sin(n.phi);
+      Object.assign(pl[n.k],{x:n.o.cx-(lcx*c+lcz*s2), z:n.o.cz-(-lcx*s2+lcz*c), phi:n.phi, obb:n.o, fm:[n.q.x+cu.side*n.q.nx*(rd.w/2+gw+n.jit), n.q.z+cu.side*n.q.nz*(rd.w/2+gw+n.jit)]});
+      for(const B of obbs) if(B.i===n.k) B.o=n.o;
+      sAn[n.k]={s0:n.sc-n.exH, sc:n.sc}; }
+    cu.lastEnd+=d; return true; };
   // DIE LAGE DER VIERTEL (STADT_GRAMMATIK `lage`): je Viertel sein Anker {x, z, r} — der Markt am Platz, die Kirche an ihm und
   // ihr Hof um sie (sobald sie steht), die Burg am höchsten Grund an einer Gasse im Ring (ohne Gelände: am weitesten vom Markt),
   // das Handwerk an der Gasse, die der Seite `zugHandwerk` des Plans am nächsten liegt. Ein Los seines Viertels zieht zum Anker
@@ -9523,6 +9587,9 @@
   if(plan.aufbau) for(const i of folge){ const P0=pl[i]; if(plan.houses[i].rolle==='scheune'||(P0&&Math.abs(P0.obb.cz)<5000)) continue;   /*DIE NACHLESE DES WIEDERAUFBAUS (`viertelNeu` `aufbau`): ein Los, das an keinem Zeiger stand, sucht jede Front des Rasters von ihrem Anfang — der Zeiger laeuft nur vor: wo ein grosses Los ueber eine Luecke hinweg weiterlief, blieb sie Brache*/
     for(const r of ordn){ let cu=null; for(const vers of [0,0.37,0.73]) for(const side of [1,-1]){ if(cu) break; const c0={rd:r, side, cur:vers+((edepth[r]===0&&platz)? platz.ex*0.7 : (roads[r].gen===2&&(roads[r].len||99)<=44? 1.6 : 2.5))}; if(tryPlace(i,c0,-1)) cu=c0; }   /*je Front drei Laeufe, um ein Drittel des Schritts (1,1 m) versetzt*/
       if(cu){ curs.push(cu); break; } } }
+  if(stadt) for(const cu of curs){ if(!cu.laufFrei||!cu.lauf||!cu.lauf.length||cu.lastI!==cu.lauf[cu.lauf.length-1]) continue;   /*DIE NAHT NACH DEM LETZTEN LOS: der Zeiger, der nicht wiederkam (kein Los versuchte sich an der fremden Reihe), rueckt seinen Lauf wie an der Naht — bis an die naechste Reihe eines anderen Zeigers vor ihm, hoechstens 12 m*/
+    let s0=Infinity; for(const k in sAn){ const p=parentCu[k]; if(p&&p!==cu&&p.rd===cu.rd&&p.side===cu.side&&sAn[k].s0>cu.lastEnd-0.01&&sAn[k].s0<s0) s0=sAn[k].s0; }
+    const d=s0-cu.lastEnd-gap; if(d>0.02&&d<12){ const r9=rueckeLauf(cu,d); if(r9!==true) nahtFrei(cu,s0,r9); } }
   const gradK=new Array(G.nodes.length).fill(0); if(stadt) for(const rd of roads) if(rd.a>=0&&rd.b>=0){ gradK[rd.a]++; gradK[rd.b]++; }
   roads.forEach((rd,r)=>{ rd.leer=!!rd.gasse&&!rd.durch&&!curs.some(cu=>cu.rd===r&&cu.lastEnd!=null); });   /*die Sackgasse der Dichte ohne ein Haus ist kein Weg*/
   const amK=new Array(G.nodes.length).fill(0); for(const rd of roads) if(!rd.leer){ if(rd.a>=0) amK[rd.a]++; if(rd.b>=0) amK[rd.b]++; }   /*DIE STRASSE REICHT BIS ZU IHREM ABZWEIG: je Knoten die Wege, die an ihm beginnen oder enden — der Export kuerzte die Strasse auf ihre Haeuser, und die Gasse, die an ihrem Ende-Knoten abzweigt, hing 7 m frei daneben (Stadt dorf 7 30: das Patrizierhaus #22772 an einem Netz-Teil von 21 Knoten, die Naht von einem Brunnen gesperrt, sein Bewohner ohne Besuch)*/
@@ -9626,7 +9693,7 @@
     plan.houses.forEach((h,i)=>{ const q=pl[i]; if(h.viertel&&q&&q.obb&&Math.abs(q.obb.cz)<5000) (V[h.viertel]=V[h.viertel]||[]).push(q.obb); });
     viertel=Object.keys(V).map(rolle=>{ const L=V[rolle], x=L.reduce((a,o)=>a+o.cx,0)/L.length, z=L.reduce((a,o)=>a+o.cz,0)/L.length;
       return {rolle, x, z, r:L.reduce((a,o)=>Math.max(a,Math.hypot(o.cx-x,o.cz-z)+Math.hypot(o.ex,o.ez)),0), lose:L.length}; }); }
-  return Object.assign({pl, roads:roads.map(rd=>({pts:rd.pts.filter((_,k2)=>k2*DS<=(rd.len||0)+DS), w:rd.w, gen:rd.gen, len:rd.len||0, licht:rd.licht, quer:rd.quer||false, vor:rd.vor||undefined, treppe:rd.treppe||undefined, ring:rd.ring||undefined, lichtOffen:rd.lichtOffen||undefined, lichtSorte:rd.lichtSorte, landstrasse:rd.landstrasse||undefined, jahr:rd.landstrasse?rd.jahr:undefined, geh:rd.aufbau?rd.geh:undefined, stumpf:rd.stumpf||undefined})),   /*der Fußweg der Strasse des Wiederaufbaus (`aufbauQuerschnitt`) reist mit ihr*/   /*Whitelist +quer — das Flag starb an dieser Kopie (#1-Sonde: 0 Gassen im lay)*/
+  return Object.assign({pl, frei, roads:roads.map(rd=>({pts:rd.pts.filter((_,k2)=>k2*DS<=(rd.len||0)+DS), w:rd.w, gen:rd.gen, len:rd.len||0, licht:rd.licht, quer:rd.quer||false, vor:rd.vor||undefined, treppe:rd.treppe||undefined, ring:rd.ring||undefined, lichtOffen:rd.lichtOffen||undefined, lichtSorte:rd.lichtSorte, landstrasse:rd.landstrasse||undefined, jahr:rd.landstrasse?rd.jahr:undefined, geh:rd.aufbau?rd.geh:undefined, stumpf:rd.stumpf||undefined})),   /*der Fußweg der Strasse des Wiederaufbaus (`aufbauQuerschnitt`) reist mit ihr*/   /*Whitelist +quer — das Flag starb an dieser Kopie (#1-Sonde: 0 Gassen im lay)*/
           feldwege, platz, brunnen, fences, felder, staende, spawn:{x:sp.x,z:sp.z}, trees, jitAmp, DS, mauer,
           laternen, marken, laterneNeben, wegRand, leuchte, lichtFrei:lichtVon(leuchte.sorte).freiWand,
           graph:{nV:G.nodes.length+sack, nE:roads.length, zyklen:Math.max(0,nzyk)},
@@ -14654,24 +14721,33 @@
     function reihenSnap(dorfB, pl, gap){
       const dicht=(gap<=0.6);
       let snaps=0;
-      if(dicht){
-      for(let i=0;i<dorfB.length;i++){ const A=dorfB[i]; if(!A.dims||A.kern) continue;
-        const qi=pl[i]; if(!imOrt(qi)) continue; const ci=Math.cos(qi.phi), si=Math.sin(qi.phi);
-        for(let j=i+1;j<dorfB.length;j++){ const Bj=dorfB[j]; if(!Bj.dims||Bj.kern) continue;
-          const qj=pl[j]; if(!imOrt(qj)) continue;
-          let dphi=Math.abs(qi.phi-qj.phi)%Math.PI; if(dphi>Math.PI/2)dphi=Math.PI-dphi;
-          if(dphi>0.18) continue;
-          const dx=qj.obb.cx-qi.obb.cx, dz=qj.obb.cz-qi.obb.cz;
-          const lx=dx*ci-dz*si, lz=dx*si+dz*ci;
-          const Wi=A.dims.W||8, Wj=Bj.dims.W||8, Di=A.dims.D||8, Dj=Bj.dims.D||8;
-          const soll=(Wi+Wj)/2+gap, fuge=Math.abs(lx)-(Wi+Wj)/2;
-          if(Math.abs(lz)>Math.min(Di,Dj)*0.45 || fuge<=gap+0.02 || fuge>1.8) continue;
-          const zug=(Math.abs(lx)-soll)/2*Math.min(1,(1.8-fuge)/0.3), s2=Math.sign(lx);   /*DER SNAP LAEUFT AUS (w28-bau-rezept-tuer, Welle SAMEN): unter 1,5 m schliesst er die Fuge ganz, bis 1,8 m immer weniger — bis hier sprang er an 1,8 m von 0 auf die ganze Fuge: an dorf 7/30 rueckte wohnhaus #163268 um 0,86 m an den Nachbarn, weil Los 8 um 5 cm schmaler war (seine Fuge 1,80 → 1,75), und trug danach eine Brandwand (Wuerfel je Los 1 Verletzung, 0,66 m). Jetzt rueckt eine Front von 5 cm ein Haus der Reihe hoechstens 0,15 m*/                                  // beide je halbe Fuge aufeinander zu — Straßenfronten bleiben
-          const mvx=s2*zug*ci, mvz=-s2*zug*si;                                                // lokal (±zug,0) → Welt via R(phi)
+      const lage=(i,j)=>{ const A=dorfB[i], Bj=dorfB[j], qi=pl[i], qj=pl[j], ci=Math.cos(qi.phi), si=Math.sin(qi.phi);   /*das Paar in der Zeile — null, wo es keins ist (gedreht, oder die Tiefen decken sich nicht)*/
+        let dphi=Math.abs(qi.phi-qj.phi)%Math.PI; if(dphi>Math.PI/2)dphi=Math.PI-dphi;
+        if(dphi>0.18) return null;
+        const dx=qj.obb.cx-qi.obb.cx, dz=qj.obb.cz-qi.obb.cz;
+        const lx=dx*ci-dz*si, lz=dx*si+dz*ci;
+        const Wi=A.dims.W||8, Wj=Bj.dims.W||8, Di=A.dims.D||8, Dj=Bj.dims.D||8;
+        const fuge=Math.abs(lx)-(Wi+Wj)/2;
+        const tief=Math.min(Di/2,lz+Dj/2)-Math.max(-Di/2,lz-Dj/2), losLuft=Math.abs(lx)-qi.obb.ex-qj.obb.ex;
+        const anteil=Math.max(Math.min(1,(1.8-fuge)/0.3), Math.min(1,(2.05-losLuft)/0.3));   /*DIE HUELLEN STEHEN AN DER FUGE, ALSO DIE WAENDE (stadt 3, HOFSTATT): das Layout setzt die Lose Huelle an Huelle (Traufe, Laube, Vordach: `ext`), die Brandwand schneidet die Huelle an der Wand — wo die Lose an der Fuge des Zeigers stehen (ihre Luft bis 1,75 m: sein Schritt 1,1 m und der Rueck an den Vorgaenger samt Fuge 0,06 + 0,15 m, am Bogen der Gasse mehr; darueber laeuft der Zug in 0,3 m aus), dockt die Wand, wie breit die Huelle ueber sie ragt. Bis hier las der Snap nur die Wand (Fuge bis 1,8 m): die Gerberei (Huelle 1,58 m ueber jeder Wand) und das Rathaus (1,96 m) standen mit 1,7–2 m Luft in der Zeile, an Daetert 13 von 33 Luecken*/
+        const ox=qj.x-qi.x, oz=qj.z-qi.z, lxo=ox*ci-oz*si, wi=A.wandX, wj=Bj.wandX, wand=(wi&&wj)?(lx>0?lxo-wi[1]+wj[0]:-lxo+wi[0]-wj[1]):fuge;   /*DIE LUFT DER AUSSENKANTEN (stadt 3): die Wand endet nicht an dims.W, sondern an ihrer Aussenkante (`wandX`, die Brandwand schneidet dort) — gedockt an W lagen die Grundrisse 0,2–0,3 m ineinander, und das Los-Gesetz rueckte sie wieder auseinander (zwischen zwei Festen blieb es stecken: an Daetert vier Paare mit 2–5 cm, als der Snap auch die Huellen las)*/
+        if(tief<Math.min(Di,Dj)*0.55) return null;   /*die Tiefe: der Streifen, den beide decken (die Fronten fluchten, die Tiefen sind verschieden) — bis hier der Abstand der Mitten (0,45 der kleineren Tiefe), und ein Haus von 7 m neben einem von 16,5 m stand nie in der Zeile*/
+        const s2=Math.sign(lx); return {s2, sj:Math.cos(qi.phi-qj.phi)<0?s2:-s2, wand:wand-tief*Math.sin(dphi)/2, anteil, ci, si}; };   /*sj: die Seite von i im Rahmen von j (steht j um 180° gedreht, wechselt sie)*/   /*DIE GEDREHTE WAND (stadt 3): steht der Nachbar um dphi gedreht (am Bogen der Gasse bis 0,03), kippt seine Wand ueber den Streifen, den beide decken, um tief x sin(dphi) — gedockt an der Mitte ragte die halbe Kippe in den Nachbarn (an 211/8 drei Paare 2–3,5 cm, nachdem sechzehn Gaenge die Fuge ganz schlossen)*/
+      const da=[]; for(let i=0;i<dorfB.length;i++) if(dorfB[i].dims&&!dorfB[i].kern&&imOrt(pl[i])) da.push(i);
+      const kand=[];   /*DIE ZEILE STEHT VOR DEM ERSTEN GANG FEST (stadt 3): welche Paare in der Zeile stehen (Luft der Wand unter 20 m) und wie weit sie ziehen (`anteil`), liest der Snap am Layout — bis hier las er es in jedem Gang neu: zog die Wand eines Hauses an den Nachbarn ueber dessen Huelle 2,4 m weit, stand sein anderer Nachbar ueber der Grenze des Zugs (1,8 m) und blieb stehen (421/8: 2,7 m zwischen zwei Haeusern, die das Layout mit 0,2 m gesetzt hatte)*/
+      if(dicht) for(let a=0;a<da.length;a++) for(let b=a+1;b<da.length;b++){ const L=lage(da[a],da[b]); if(L&&L.wand<20) kand.push([da[a],da[b],L.anteil]); }
+      if(dicht) for(let gang=0;gang<128;gang++){ let zugMax=0; const nah={};   /*DIE GAENGE (stadt 3): der Snap rueckt BEIDE je halb — in der Reihe a, b, c oeffnet der Zug von b an c die Fuge zu a um die Haelfte wieder, und in einer langen Reihe wandert die Luft in halben Schritten von Paar zu Paar. Ein Gang liess an Daetert vier Paare mit 0,5–0,6 m stehen, vier Gaenge an 211/3 und 282/3 ganze Zeilen mit 0,5–0,85 m zwischen jedem Haus. Die Luft einer langen Reihe wandert wie in einem Stab, der sich setzt: an 421/1 brauchte sie ueber 90 Gaenge. Er zieht nach, bis der groesste Zug unter 5 mm faellt (hoechstens 128 Gaenge, je Gang nur die Paare der Zeile)*/
+        for(const [i,j] of kand){ const L=lage(i,j); if(!L) continue;   /*DER NAECHSTE NACHBAR (stadt 3): je Haus und Seite dockt nur das Haus mit der kleinsten Luft der Aussenkanten. Bis hier zog der Snap jedes Paar mit gedeckter Tiefe: das Patrizierhaus (14 m tief) an 282/4 auch das Haus HINTER seinem Nachbarn — es schob sich 1,45 m in den Nachbarn, das Los-Gesetz trennte sie nur bis auf 2,8 cm*/
+          for(const [k,s,m] of [[i,L.s2,j],[j,L.sj,i]]){ const n=nah[k+':'+s]; if(!n||L.wand<n.wand) nah[k+':'+s]={j:m, wand:L.wand}; } }
+        for(const [i,j,an] of kand){ const L=lage(i,j);
+          if(!L||L.wand<=gap+0.02||!(an>0)) continue;
+          const ni=nah[i+':'+L.s2], nj=nah[j+':'+L.sj]; if(!ni||ni.j!==j||!nj||nj.j!==i) continue;
+          const qi=pl[i], qj=pl[j], zug=(L.wand-gap)/2*an, s2=L.s2;   /*DER SNAP LAEUFT AUS (w28-bau-rezept-tuer, Welle SAMEN): unter 1,5 m schliesst er die Fuge ganz, bis 1,8 m immer weniger — bis hier sprang er an 1,8 m von 0 auf die ganze Fuge: an dorf 7/30 rueckte wohnhaus #163268 um 0,86 m an den Nachbarn, weil Los 8 um 5 cm schmaler war (seine Fuge 1,80 → 1,75), und trug danach eine Brandwand (Wuerfel je Los 1 Verletzung, 0,66 m). Jetzt rueckt eine Front von 5 cm ein Haus der Reihe hoechstens 0,15 m*/                                  // beide je halbe Fuge aufeinander zu — Straßenfronten bleiben
+          const mvx=s2*zug*L.ci, mvz=-s2*zug*L.si;                                                // lokal (±zug,0) → Welt via R(phi)
           qi.x+=mvx; qi.z+=mvz; qi.obb.cx+=mvx; qi.obb.cz+=mvz;
           qj.x-=mvx; qj.z-=mvz; qj.obb.cx-=mvx; qj.obb.cz-=mvz;
-          snaps++; } }
-      }
+          snaps++; zugMax=Math.max(zugMax,zug); }
+        if(zugMax<0.005) break; }
       return snaps;
     }
     // DIE LOSE ÜBERDECKEN SICH NIE (w28-stadt-grammatik) — KONSUM BEIDSEITIG wie reihenSnap: buildDorf (Lab) und
@@ -14689,7 +14765,8 @@
     // den Weg auch über den Rang hinweg. Rein und in fester Folge (i < j, höchstens LOS_GESETZ.gaenge Gänge): jeder Leser rechnet dasselbe.
     // dorfB: [{ext, p}] · pl: lay.pl (wird MUTIERT: x/z + obb.cx/cz, wie reihenSnap) · lose: plan.lose (wo eins steht, trägt
     // der Slot den Bau im Los). Rückgabe { paare (im ersten Gang gerückt), rest: [[i, j, tief]] (was nach dem letzten Gang
-    // noch ineinander liegt — der Leser nennt es beim Namen) }.
+    // noch ineinander liegt — der Leser nennt es beim Namen), je: [[i, j]] (jedes Paar, das es rückte: die Luft, die es zwischen
+    // ihnen öffnet, ist frei nach diesem Gesetz — `frei` „grundriss“, der Leser die Zeile) }.
     var LOS_GESETZ = { fugeM: 0.02, gaenge: 8 };
     // der Grundriss, den der Slot trägt (`hausSlot`): der Bau im Los, an der Brandwand an der Außenkante der Wand geschnitten
     function losGrundriss(dorfB, pl, lose, i) {
@@ -14721,7 +14798,7 @@
         for (i = 0; i < n; i++) if (da(i)) zahl[rolle(i)] = (zahl[rolle(i)] || 0) + 1;
         var rang = function (k) { var ro = rolle(k); return ro === "wohnhaus" ? 0 : zahl[ro] === 1 ? 2 : 1; };
         var ruecke = function (k, dx, dz) { var q = pl[k]; q.x += dx; q.z += dz; q.obb.cx += dx; q.obb.cz += dz; };
-        var paare = 0, rest = [];
+        var paare = 0, rest = [], gerueckt = {};
         for (var gang = 0; gang <= LOS_GESETZ.gaenge; gang++) {
             var bewegt = 0;
             rest = [];
@@ -14743,12 +14820,13 @@
                     if (ai > 0) ruecke(i, -T.nx * T.d * ai, -T.nz * T.d * ai);
                     if (ai < 1) ruecke(j, T.nx * T.d * (1 - ai), T.nz * T.d * (1 - ai));
                     bewegt++;
+                    gerueckt[i + ":" + j] = [i, j];
                     if (gang === 0) paare++;
                 }
             }
             if (!bewegt) break;
         }
-        return { paare: paare, rest: rest };
+        return { paare: paare, rest: rest, je: Object.keys(gerueckt).map(function (k) { return gerueckt[k]; }) };
     }
     // DER PLATZ REICHT BIS ZUR BAUFLUCHT (w28-stadt-grammatik) — KONSUM BEIDSEITIG wie reihenSnap: buildDorf (Lab) und
     // exportSettlement rufen ihn NACH dem Snap (die Grundrisse stehen). Die Stadt der Grammatik hält um ihren Platz die Trassen
@@ -16626,7 +16704,9 @@
                 }),
                 plan.norm.gap
             );
-            L.loseRest = loseEntzerren(Bt, L.pl, p.lose).rest; // die Lose überdecken sich nie (nach Snap und Brandwand, vor den Wand-Stücken)
+            var E = loseEntzerren(Bt, L.pl, p.lose); // die Lose überdecken sich nie (nach Snap und Brandwand, vor den Wand-Stücken)
+            L.loseRest = E.rest;
+            L.gerueckt = E.je;
             // DIE BRANDWAND, WO DIE LOSE STEHEN (los-huelle-2): was das Los-Gesetz an einen Körper rückte, öffnet nicht zu ihm (der Ruf
             // davor trägt die gedockte Reihe durch das Los-Gesetz, `losGrundriss`; wie das Labor, buildDorf)
             brandwand(
@@ -16765,6 +16845,11 @@
         // {art, viertel, x, z, th} (der Leser: `_dorfErlebnis` über ORT_AUSSTATTUNG, das Labor über `ausstattungAm`)
         // der Boden des Wiederaufbaus (`viertelNeu`: Zone `aufbau`) reist auch im Dorf mit dem Plan
         if (!lay.viertel && (lay.zonen || []).some(function (q) { return q.viertel === "aufbau"; })) aus.zonen = lay.zonen;
+        // DIE FREIE FRONT MIT IHREM GESETZ (stadt 3, `dorfLayout` `frei`): {x, z, laengeM, gesetz} — wo der Zeiger der Zeile über eine
+        // Front sprang, 1,5 m hinter dem Rand des Wegs; der Leser ist die Zeile (`planKennwerte`: eine Lücke ohne Gesetz hat keinen Grund)
+        // — dazu je Paar, das das Los-Gesetz auseinander rückte (`loseEntzerren`), {paar: [Slot, Slot], gesetz: "grundriss"}
+        var frei = (lay.frei || []).concat((lay.gerueckt || []).filter(function (p) { return slotVon[p[0]] != null && slotVon[p[1]] != null; }).map(function (p) { return { paar: [slotVon[p[0]], slotVon[p[1]]], gesetz: "grundriss" }; }));
+        if (frei.length) aus.frei = frei;
         if (lay.viertel) {
             aus.viertel = lay.viertel;
             aus.lage = lay.lage; // die Lage des Plans: was sein Ort tragen kann (der Hafen nur mit Wasser am Ring)
