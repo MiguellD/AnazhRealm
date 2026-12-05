@@ -4098,7 +4098,7 @@ class AnazhRealm_siedlung_bewohner {
         this._erzaehlTakt(S, g);
     }
     // DER BALL IM BILD (die Partie, koerper `spielGeschehen`): läuft das Ballspiel, liegt der Ball am Punkt des Geschehens — Ø 22 cm,
-    // Leder (IFAB Spielregel 2: Umfang 68–70 cm); ruht das Spiel, ist er fort. Die Mannschaften stehen auf ihren Ständen des Programms
+    // Leder (IFAB Spielregel 2: Umfang 68–70 cm); ruht das Spiel, ist er fort. Die Spieler laufen ihm nach (koerper `spielLage`)
     _spielBallBild(S, g) {
         const q = g && g.gang.art === "ball" && this.state.scene ? S.spielJetzt : null;
         const y = q && this._bodenSichtAt(q.x, q.z);
@@ -4527,7 +4527,19 @@ class AnazhRealm_siedlung_bewohner {
             const auf = [];
             for (const e of A) {
                 const q = welt(e.x, e.z);
-                if (traegt(q)) auf.push({ von: e.von, bis: e.bis, akt: e.akt, x: q.x, z: q.z, blick: blick(e.blick), tempo: e.tempo || 0, gegner: e.gegner ?? null }); // prettier-ignore
+                if (!traegt(q)) continue;
+                const a = { von: e.von, bis: e.bis, akt: e.akt, x: q.x, z: q.z, blick: blick(e.blick), tempo: e.tempo || 0, gegner: e.gegner ?? null }; // prettier-ignore
+                // DIE LAGEN DER PARTIE (koerper `spielLage`): je Aktion der Ort, an den er läuft — wo der Grund eine nicht trägt, hält er
+                // die Lage davor (dasselbe Ziel: kein neuer Weg)
+                if (e.lagen) {
+                    a.lagen = [];
+                    for (const l of e.lagen) {
+                        const p = welt(l.x, l.z);
+                        const vor = a.lagen.length ? a.lagen[a.lagen.length - 1] : null;
+                        a.lagen.push(traegt(p) ? { von: l.von, x: p.x, z: p.z, blick: blick(l.blick), tempo: l.tempo, wegM: l.wegM } : vor || { von: l.von, x: a.x, z: a.z, blick: a.blick, tempo: l.tempo, wegM: 0 }); // prettier-ignore
+                    }
+                }
+                auf.push(a);
             }
             if (!auf.length) return;
             wer[i].orte.spiel = auf;
@@ -4944,8 +4956,14 @@ class AnazhRealm_siedlung_bewohner {
             const d = g ? ab(g.position, b.wagen.gleitJetzt || b.wagen.entry.position) : null;
             return { ok: !!b.amSteuer && d != null && d <= 2, d, wie: "wagen", akt: z.akt };
         }
-        const d = g && z.ziel ? ab(g.position, z.ziel) : null;
-        return { ok: d != null && d <= 2 && gez, d, wie: "ziel", akt: z.akt };
+        // (in der Partie läuft der Plan mit, koerper `spielLage`: zur neuen Lage fehlt ihm, was sein Lauf seit ihrem Beginn noch nicht
+        // tragen konnte — ihr Weg wegM weniger Tempo × Zeit)
+        const L = z.ziel && z.ziel.wegM > 0 ? z.ziel : null;
+        const lauf = L
+            ? Math.max(0, L.wegM - ((((h - L.von) % 24) + 24) % 24) * this._bewohnerStundeSek() * L.tempo)
+            : 0;
+        const d = g && z.ziel ? Math.max(0, ab(g.position, z.ziel) - lauf) : null;
+        return { ok: d != null && d <= 2 && gez, d, wie: L ? "lage" : "ziel", akt: z.akt };
     }
     // DIE STICHPROBE DER MENGE (mensch.menge.bevoelkerung#2): je Stunde der Welt EINMAL, an der Siedlung im Takt — 20 Menschen,
     // über die gezeichneten der Liste gestreut, je `_bewohnerAmPlan`; die Zeile trägt den weitesten (wer nicht angetroffen ist
@@ -4985,7 +5003,8 @@ class AnazhRealm_siedlung_bewohner {
         // Eingang des Plans — der Kern setzt ihn vor seine Tür, der Posten (Fahrer, Wache) hält seine Schicht: kein Wagen der
         // Stadt steht, keine Vertretung, die den Plan eines Zweiten liest (VK am Kopf e0714e46: „die Stadt steht nach 39102 Takten")
         const soll = KC.tagesZiel(this._bewohnerKette(b, regen), stunde);
-        const ort = b.amSteuer && soll.ort === o.werk ? b.wagen.entry.position : soll.ort;
+        // (in der Partie ist sein Ort die Lage der Stunde, koerper `spielLage`: der Gang trägt ihn von Lage zu Lage zum Ball)
+        const ort = b.amSteuer && soll.ort === o.werk ? b.wagen.entry.position : soll.ort && soll.ort.lagen ? KC.spielLage(soll.ort, stunde) : soll.ort; // prettier-ignore
         const ziel = soll.drinnen ? o.tuer : ort;
         // DIE FRONT DES BRANDS (`_bewohnerBrandSchau`, das EINE Brand-Feld): wer vor ihr floh, hält den Ort ohne Gefahr, solange
         // der Brand lebt — sein Plan führt ihn nie in die Front zurück; erlischt sie, gilt sein Tag wieder
@@ -7501,6 +7520,10 @@ class AnazhRealm_siedlung_bewohner {
                 Object.assign(R, { tonZeile: alt[i] ? alt[i].tonZeile : 0, pose: (alt[i] && alt[i].pose) || null })
             );
             S.koerperNeu = true;
+            // DAS PROGRAMM DES ABENDS IST EIN ERZEUGNIS DES BUCHS (koerper `spielProgramm`): es fällt mit dem Tausch, der nächste Takt
+            // rechnet den laufenden Tag neu (`_spielTag`) — bis tag 11 spielte der Abend bis zum nächsten Tag das Programm des alten
+            // Buchs (die Partie des neuen Gesetzes kam erst am Abend danach)
+            S.spielTag = null;
         }
         this._bewohnerListenNeu();
     }
