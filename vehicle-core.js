@@ -1035,6 +1035,8 @@
             bw: P.spur / 2 + 0.13,
             bugPfeil: P.bugPfeil || 0,
             bugStirn: P.bugStirn || 0,
+            heckStirn: P.heckStirn || 0,
+            heckSturz: P.heckSturz || 0,
             bugSturz: P.bugSturz || 0,
             cw: P.spur / 2 - 0.06,
             yFloor: P.fahrhoehe,
@@ -1626,8 +1628,8 @@
     function sturzVersatz(S, y) {
         return y > S.bugStirn ? S.bugSturz * (y - S.bugStirn) : 0;
     }
-    function sturzScheiben(group, S, tiefe) {
-        const hoehen = [S.bugStirn];
+    function sturzScheiben(group, S, tiefe, hoehe, hinten) {
+        const hoehen = [hoehe];
         group.updateMatrixWorld(true);
         const gInv = new THREE.Matrix4().copy(group.matrixWorld).invert(),
             toL = new THREE.Matrix4(),
@@ -1649,7 +1651,9 @@
                 if (v.y < y0) y0 = v.y;
                 if (v.y > y1) y1 = v.y;
             }
-            if (x1 <= S.noseX - tiefe) return;
+            let x0 = Infinity;
+            if (hinten) for (let i = 0; i < pos.count; i++) x0 = Math.min(x0, v.fromBufferAttribute(pos, i).applyMatrix4(toL).x);
+            if (hinten ? x0 >= S.tailX + tiefe : x1 <= S.noseX - tiefe) return;
             const schnitte = hoehen.filter((h) => h > y0 + 1e-4 && h < y1 - 1e-4).map((h) => (h - e[13]) / e[5]);
             if (!schnitte.length) return;
             if (e[5] < 0) schnitte.reverse();
@@ -1670,7 +1674,13 @@
             yHalfF = (S.yBelt - S.ySill) / 2 + 0.08; // ampV/yf: vertikale Stirnflächen-Wölbung
         const sturz = S.bugSturz > 0 && S.bugStirn > 0,
             sturzTiefe = sturz ? STURZ_BAND + STURZ_LAUF * sturzVersatz(S, S.yBelt + 0.1) : 0;
-        if (sturz) sturzScheiben(group, S, sturzTiefe);
+        // DAS HECK FÄLLT AB (derselbe Schnitt gespiegelt, `heckStirn` · `heckSturz`): über der Stirn des Heck-Stoßfängers neigt sich
+        // die Fläche nach vorn — das Heck eines GT ist ein Keil, kein Kasten
+        const heck = S.heckSturz > 0 && S.heckStirn > 0,
+            heckVersatz = (y) => (y > S.heckStirn ? S.heckSturz * (y - S.heckStirn) : 0),
+            heckTiefe = heck ? STURZ_BAND + STURZ_LAUF * heckVersatz(S.yBelt + 0.1) : 0;
+        if (sturz) sturzScheiben(group, S, sturzTiefe, S.bugStirn, false);
+        if (heck) sturzScheiben(group, S, heckTiefe, S.heckStirn, true);
         if (pfeil) bugScheiben(group, S, zoneF);
         group.updateMatrixWorld(true);
         const gInv = new THREE.Matrix4().copy(group.matrixWorld).invert();
@@ -1701,6 +1711,13 @@
                         lauf = STURZ_LAUF * d;
                     if (s <= 0) dx -= d;
                     else if (s < lauf) dx -= d * (1 - s / lauf) * (1 - s / lauf);
+                }
+                if (heck && v.x < tailX + heckTiefe && v.y > S.heckStirn) {
+                    const d = heckVersatz(v.y),
+                        s = v.x - tailX - STURZ_BAND,
+                        lauf = STURZ_LAUF * d;
+                    if (s <= 0) dx += d;
+                    else if (s < lauf) dx += d * (1 - s / lauf) * (1 - s / lauf);
                 }
                 v.x += dx;
                 v.applyMatrix4(mInv);
@@ -1825,6 +1842,41 @@
                 const archGap = WC.gap; // Spalt zum Rad = Bremstauchen+Squat+Reserve (aMax, ζ-Ueberschwingen)
                 const archTopV = Math.max(yBelt + 0.015, P.radR + rFrei + archGap),
                     humpRise = archTopV - yBelt; // Bogenscheitel über dem Rad
+                // DIE ZWICKEL (der Radlauf wird ein Bogen, Auge des Schöpfers 5.12.): die Flanke spart das Rad als eckige Kerbe aus
+                // (x ± archHalf, vom Schweller bis zum Gürtel) — zwischen ihrer oberen Ecke und dem Freigang-Kreis um die Radmitte
+                // (Halbmesser = Scheitel der Fahrphysik − Radmitte, „Bogen ist Master“) steht je Ecke ein Fächer-Blech in der Haut
+                {
+                    const rA = archTopV - P.radR,
+                        yO = Math.min(yBelt, P.radR + rA) - P.radR,
+                        w1 = Math.asin(Math.min(1, yO / rA)),
+                        w0 = rA > archHalf ? Math.acos(archHalf / rA) : Math.asin(Math.max(-1, Math.min(1, (ySill - P.radR) / rA)));
+                    const nZ = teil(6, 2);
+                    for (const vh of w1 - w0 > 0.08 ? [1, -1] : []) {
+                        const pos = [],
+                            idx = [];
+                        for (const z of [t, -t]) {
+                            const b0 = pos.length / 3;
+                            pos.push(vh * archHalf, yO, z);
+                            if (rA <= archHalf) pos.push(vh * archHalf, rA * Math.sin(w0), z);
+                            for (let i = 0; i <= nZ; i++) {
+                                const w = w0 + ((w1 - w0) * i) / nZ;
+                                pos.push(vh * Math.min(archHalf, rA * Math.cos(w)), Math.min(yO, rA * Math.sin(w)), z);
+                            }
+                            const nP = pos.length / 3 - b0;
+                            for (let i = 1; i + 1 < nP; i++) (z > 0) === (vh * sd > 0) ? idx.push(b0, b0 + i, b0 + i + 1) : idx.push(b0, b0 + i + 1, b0 + i);
+                        }
+                        const zg = new THREE.BufferGeometry();
+                        zg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+                        zg.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+                        zg.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+                        zg.setIndex(idx);
+                        zg.computeVertexNormals();
+                        const zw = new THREE.Mesh(zg, bodyMat);
+                        zw.position.set(x, P.radR, sd * bw);
+                        zw.castShadow = zw.receiveShadow = true;
+                        g.add(zw);
+                    }
+                }
                 {
                     const iwT = yBelt + humpRise + 0.04,
                         cy = (ySill + iwT) / 2,
@@ -1875,7 +1927,7 @@
                     wB = x - rFrei - 0.01; //   Reifen-Vorder-/Hinterkante (der freie Reifen)
                 const par = (xx) => yBelt + humpRise * (1 - Math.pow((xx - x) / archHalf, 2)); //   Bogen-Parabel
                 // ── RADLAUF-KOTFLÜGEL: gebogene Streifen entlang par (statt ~30 Box-Segmenten) ──
-                const NA = Math.max(34, Math.round(archHalf * 72)),
+                const NA = Math.max(20, Math.round(archHalf * 44)),
                     yTop = yBelt + humpRise,
                     parB = (tt) => par(x + tt * archHalf) - yBelt;
                 for (const seg of [
@@ -6128,6 +6180,8 @@
                 backlightRake: 2.75,
                 bugPfeil: 0.2, // GEWÄHLT (kein Grundriss mit Maß gelesen): die Ecke der Schürze 20 cm hinter der Nase
                 bugStirn: 0.5, // GELESEN (Seitenansicht 911 Typ 992, Radstand 2,457 m als Maßstab): die Stirn des Stoßfängers endet 0,53 m über der Straße
+                heckStirn: 0.55, // GEWÄHLT nach dem 992 (Stirn des Heck-Stoßfängers bis ≈ 0,60 m)
+                heckSturz: 1.2, // GEWÄHLT
                 bugSturz: 1.0, // GEWÄHLT: 45°. Am 992 gelesen 2,15 (0,63 m Rücksprung bei 0,81 m Höhe) — das trägt erst eine Lampe auf dem Kotflügel
             },
             fx: { sig: "hook", cLight: "l_rund", cGrille: "oval" },
@@ -6137,6 +6191,13 @@
             lab: "Supersport",
             s: {
                 leistung: 140, // kW/t (das Antriebs-Gesetz, carPhys)
+                // GEWÄHLT (kein Riss mit Maß gelesen — die Gesetze des GT, auf den Keil des Mittelmotor-Wagens gestellt):
+                schweller: 0.08,
+                bugPfeil: 0.22,
+                bugStirn: 0.42,
+                bugSturz: 1.3,
+                heckStirn: 0.62,
+                heckSturz: 0.8,
                 cw: 0.35,
                 radstand: 2.7,
                 spur: 1.66,
