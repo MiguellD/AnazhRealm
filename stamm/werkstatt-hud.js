@@ -921,6 +921,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 .werkstatt-liste-zeile:hover{background:rgba(255,255,255,.08)}.werkstatt-liste-zeile .punkt{flex:0 0 7px;height:7px;border-radius:50%;background:#666}
 .werkstatt-liste-zeile .punkt.hell{background:#f4e4b8}.werkstatt-liste-zeile .punkt.rot{background:#e44}.werkstatt-liste-zeile .name{flex:0 0 auto;color:#bbb}
 .werkstatt-liste-zeile.hell .name{color:#eee}.werkstatt-liste-zeile.rot .name,.werkstatt-liste-zeile .rot{color:#f77}.werkstatt-liste-zeile.ende{opacity:.55}
+.werkstatt-liste-zeile .iperka{flex:0 0 auto;font-weight:700;color:#e8c890}.werkstatt-liste-zeile .iperka.lang{color:#111;background:#fb3;border-radius:3px;padding:0 3px}
 .werkstatt-liste-zeile .buecher{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:.75}.werkstatt-liste-zeile .zug{flex:0 0 auto}.werkstatt-liste-zeile .gruen{color:#8f8}
 .werkstatt-buch{position:absolute;inset:0;display:none;overflow:auto;padding:10px 14px;background:rgba(20,13,6,.97);border-radius:0 0 10px 10px;font:12px/1.35 system-ui,sans-serif;color:#eee}
 .werkstatt-buch.vorn{display:block;pointer-events:auto}.werkstatt-buch h3{margin:10px 0 4px;font:600 13px/1.3 system-ui,sans-serif;color:#e8c890}.werkstatt-buch h3.alt{opacity:.5}
@@ -1134,7 +1135,11 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 const buecher = (a.buecher || []).map((b) => ({ buch: b.buch, seitS: alter(b.um), konflikt: streit.has(b.buch), zurueck: b.zurueck || null })); // prettier-ignore
                 // das Bild des Arbeiters (der Wächter seines Geräts reist es verkleinert, `_werkBlatt`) — an jedem Gerät dieselbe Quelle
                 const bild = typeof this._werkBlatt === "function" ? this._werkBlatt(name, a.name) : null;
-                const A = { name: a.name, geraet: name, baum: a.baum, zweig: a.zweig, akt: a.akt, aktivS, lebt, reiter: a.reiter, buecher, konflikt: buecher.some((b) => b.konflikt), alt: G.alt, bild }; // prettier-ignore
+                // DER SCHRITT IN IPERKA (Schöpfer 5.12.: „wo der jeweilige macher sich in iperka befindet … wie lange an seinem
+                // projektschritt, und gesamtaufgabe?“): das Feld der Tür (`/akt.schritte[autor]`: buchstabe · zeile · seitSchritt ·
+                // seitAufgabe in s · versuche · lang), je Gerät über den Draht des Buchs (`S.schritte`) — ohne Feld kein Schritt, nie geraten
+                const schritt = (S.schritte && S.schritte[a.name]) || null;
+                const A = { name: a.name, geraet: name, baum: a.baum, zweig: a.zweig, akt: a.akt, aktivS, lebt, reiter: a.reiter, buecher, konflikt: buecher.some((b) => b.konflikt), alt: G.alt, bild, schritt }; // prettier-ignore
                 G.arbeiter.push(A);
                 arbeiter.push(A);
                 for (const b of buecher) zeilen.push({ ...b, wer: A.name, geraet: name, rolle: G.rolle, reiter: A.reiter, alt: G.alt }); // prettier-ignore
@@ -1611,14 +1616,22 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const alter = (s) => (s != null && s < 60 ? this._t("ui.werkstatt-jetzt") : this._werkstattAlter(s));
         // die Zeilen als Daten (Klasse · Punkt · Teile · Titel · Ziel), dann EIN Vergleich — gebaut wird nur eine Änderung
         const zeilen = [];
-        for (const k of B.konflikte) {
+        const klasseRot = "buecher rot";
+        const KONFLIKT_FALTE = "⚠"; // der Schlüssel der Konflikt-Falte in `W.endeAuf` (kein Gerät heißt so)
+        // DIE KONFLIKTE IN RUHE (werk 12; Meister-Welt 5.12.: 18 rote Buch-Zeilen eines Machers deckten die halbe Spalte): bis zu
+        // KONFLIKT_ZEILEN stehen einzeln, mehr falten zu EINER roten Zeile „n Bücher doppelt offen“ (Titel: jedes Buch mit wem) —
+        // der Macher selbst bleibt rot in seiner Zeile; ein Klick faltet sie auf
+        const KONFLIKT_ZEILEN = 3;
+        const konfliktAuf = B.konflikte.length <= KONFLIKT_ZEILEN || !!(W.endeAuf && W.endeAuf.has(KONFLIKT_FALTE));
+        if (!konfliktAuf || B.konflikte.length > KONFLIKT_ZEILEN)
+            zeilen.push({ k: "rot", p: "rot", t: [[klasseRot, (konfliktAuf ? "▾ " : "▸ ") + this._t("ui.werkstatt-konflikte-n", { n: B.konflikte.length })]], titel: B.konflikte.map((k) => `${k.buch} — ${k.wer.map((w) => w.name).join(" · ")}`).join("\n"), falte: KONFLIKT_FALTE }); // prettier-ignore
+        for (const k of konfliktAuf ? B.konflikte : []) {
             const text = k.wer
                 .map((w) => `${w.name}@${kurz(w.geraet)}${w.zurueck ? ` ↶ ${w.zurueck}` : ""}`)
                 .join(" · ");
             zeilen.push({ k: "rot", p: "rot", t: [["name", k.buch.replace(/^.*\//, "")], ["buecher rot", text]], titel: `${k.buch}\n${k.wer.map((w) => `${w.name} @ ${w.geraet}${w.zurueck ? ` ${this._t("ui.werkstatt-zurueck", { kopf: w.zurueck })}` : ""}`).join("\n")}`, ziel: [k.wer[0].geraet, k.wer[0].name] }); // prettier-ignore
         }
         const rang = (A) => (A.konflikt || (A.lebt && A.reiter && A.reiter.urteil === "ROT") ? 0 : A.aktivS != null && A.aktivS <= 300 ? 1 : 2); // prettier-ignore
-        const klasseRot = "buecher rot";
         for (const G of B.geraete) {
             const kopf = this._werkstattWeltKopf(G);
             zeilen.push({ kopf, zeichen: this._werkstattKopfZeichen(kopf) });
@@ -1639,7 +1652,13 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 // die Kachel eines schwarzen Bilds fiel (`_werkstattKacheln`) — ihr Wort steht hier, rot: es verlangt Handlung
                 const schwarz =
                     A.bild && A.bild.schwarz ? [[klasseRot, ` ${this._t("ui.werkstatt-bild-schwarz")} `]] : [];
-                zeilen.push({ k: ["rot", "hell", ""][n], p: ["rot", "hell", ""][n], t: [["name", A.name], ["buecher", buecher], ...schwarz, ...zug, ["zug", alter(A.aktivS)]], titel: `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`, ziel: [A.geraet, A.name] }); // prettier-ignore
+                // IPERKA vorn (der Buchstabe der Tür, „?“ wenn sie keinen nennt; bei K die Versuche), dahinter Zeit im Schritt · Zeit der
+                // Aufgabe; ein Schritt, der länger dauert als üblich (`lang`), leuchtet. Die Zeile des Schritts ersetzt die Datei-Liste
+                // (EINE Zeile je Macher, in Ruhe wenig Fläche); die Bücher stehen dann im Titel beim Überfahren
+                const S2 = A.schritt;
+                const iperka = S2 ? [[S2.lang ? "iperka lang" : "iperka", (S2.buchstabe || "?") + (S2.versuche != null ? ` ${S2.versuche}` : "")], ["zug", `${alter(S2.seitSchritt)} · ${alter(S2.seitAufgabe)}`]] : []; // prettier-ignore
+                const was = S2 && S2.zeile ? String(S2.zeile) : buecher;
+                zeilen.push({ k: ["rot", "hell", ""][n], p: ["rot", "hell", ""][n], t: [...iperka.slice(0, 1), ["name", A.name], ["buecher", was], ...iperka.slice(1), ...schwarz, ...zug, ["zug", alter(A.aktivS)]], titel: `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}${S2 && S2.zeile ? "\n" + S2.zeile : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`, ziel: [A.geraet, A.name] }); // prettier-ignore
             }
             // DAS LETZTE BILD EINES BEENDETEN MACHERS ist EINE graue Zeile, keine Kachel (`werkArbeiterEnde` des Wächters) — gefaltet
             if (auf) for (const e of G.beendet) zeilen.push({ k: "ende", p: "", t: [["name", e.name], ["buecher", e.grund === "beendet" ? this._t("ui.werkstatt-beendet", { kopf: e.kopf || "–" }) : `${this._t("ui.werkstatt-still")} ${this._werkstattAlter(e.seitS)}${e.kopf ? " · " + e.kopf : ""}`], ["zug", e.grund === "beendet" ? alter(e.seitS) : ""]], titel: `${e.name} · ${G.name} · ${e.baum || ""}`, ziel: [G.name, e.name] }); // prettier-ignore

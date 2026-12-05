@@ -2318,6 +2318,7 @@ class AnazhRealm_daten {
             "ui.werkstatt-bild-schwarz": ["Bild schwarz", "image black"],
             "ui.werkstatt-beendet":["beendet · Kopf {kopf}", "finished · head {kopf}"],
             "ui.werkstatt-still": ["still seit", "silent for"],
+            "ui.werkstatt-konflikte-n": ["{n} Bücher doppelt offen", "{n} books open twice"],
             "ui.werkstatt-ende-n": ["+ {n} beendet oder still", "+ {n} finished or silent"],
             "ui.werkstatt-rot-n": ["rot {n}", "red {n}"],
             "ui.werkstatt-urteil-rot": ["ROT", "RED"],
