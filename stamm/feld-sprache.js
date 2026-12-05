@@ -296,6 +296,18 @@ class AnazhRealm_feld_sprache {
                 },
             },
             {
+                // `ebne boden` (relief4): der Boden um den Spieler zurück an die Fläche des Gesetzes (voxel_ebne)
+                example: "ebne boden",
+                re: /^ebnes+(?:dens+)?bodens*$/i,
+                build: () => {
+                    const p = this.state.playerMesh ? this.state.playerMesh.position : { x: 0, y: 0, z: 0 };
+                    return {
+                        program: ["voxel_ebne", p.x, p.y, p.z, 5],
+                        describe: ["chat.satz.ebne"],
+                    };
+                },
+            },
+            {
                 example: "erzähle Drachen leben hier",
                 // Erzähle <Text> → Narrativ in die Knowledge-Base. Die Capture-Gruppe greift auf das Rohkommando
                 // (nicht das lowercase-`parts`), damit das Casing 1:1 persistiert.

@@ -13,7 +13,8 @@
 // ein Tod mitten darin lässt beide, wie sie waren. Das Format auf der Platte ist das des Lesers (`_idbPreload`): {at, json}.
 //
 // DIE EDITS (Welt = Seed + Edits + Leben): je Edit x, y, z, r als Float64 (verlustfrei, little-endian) und der Modus als Bit
-// (1 = fill), im Stand base64 unter `voxelEdits` {n, xyzr, modus} — 43 Zeichen je Edit statt 64 im Objekt-JSON. Der Leser
+// (1 = fill; das Ebnen, relief4, trägt ein negatives r), im Stand base64 unter `voxelEdits` {n, xyzr, modus} — 43 Zeichen je
+// Edit statt 64 im Objekt-JSON. Der Leser
 // (`_standNormal`) legt sie zurück nach `worldMeta.voxelEdits`.
 //
 // Ops (in der Reihenfolge der Nachrichten): stand · ablegen · loeschen · abbild · server · still. Eine Nachricht mit Zusage

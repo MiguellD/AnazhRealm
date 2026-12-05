@@ -4343,20 +4343,37 @@
     // Kuppe einer Kugel trug das Netz 0,14–1,1 m unter dem Gesetz, eine Ebene trägt es genau — wer baut, steht auf dem, was er
     // sieht. Leser: der Punkt (`mitEdits`) und das Gitter (`editsImGitter`) in Stamm und Worker; die Reichweite (`editReich`)
     // die Edit-Karte, die Weckung um einen Edit und die Wache des Fern-Rings.
-    const EDIT_FORM = Object.freeze({ tiefeM: 4, rundM: 1, kanteM: 0.5 });
-    function editForm(n, ed, dx, dy, dz) {
+    //
+    // DAS EBNEN (relief4, der dritte Akt des Erdbaus): die Säule führt den Boden zurück an das GESETZ — in ihr gilt wieder die
+    // gekappte Basis `b` (Gelände, Erdbau, Gewässer ohne Edits), über den Saum `rundM` außen weich in das, was die Edits davor
+    // trugen. Ihr Mittelpunkt liegt auf der Gesetz-Fläche (`_addVoxelEdit`), ihre halbe Höhe ist r + `ebneHoch`: ein Schlag
+    // nimmt eine Grube bis r + 8 m Tiefe und einen Hügel derselben Höhe ganz zurück. Profis: Valheim ebnet mit der Hacke im
+    // Radius 2–3 m auf die Höhe der Füße, Unreal löscht im Landscape-Werkzeug „Erase" die Schicht zurück auf ihre Grundform (Epic,
+    // Landscape Edit Layers, UE 5) — hier ist die Ziel-Höhe die Ursprungs-Fläche, nie der Stand des Spielers. Band: Feld ↔ Gesetz
+    // ≤ 0,05 m nach einem Schlag (Grube Daetert 3,47 m).
+    const EDIT_FORM = Object.freeze({ tiefeM: 4, rundM: 1, kanteM: 0.5, ebneHoch: 8 });
+    function editHalbHoch(ed) {
+        return ed.mode === "ebne" ? ed.r + EDIT_FORM.ebneHoch : ed.r;
+    }
+    function editForm(n, ed, dx, dy, dz, b) {
         if (!(ed.r > 0)) return n; // ein Edit ohne Maß (Alt-Daten) ändert nichts
         const k = EDIT_FORM.rundM;
         const c = Math.min(EDIT_FORM.kanteM, ed.r * 0.5);
         const qx = Math.sqrt(dx * dx + dz * dz) - ed.r + c;
-        const qy = Math.abs(dy) - ed.r + c;
+        const qy = Math.abs(dy) - editHalbHoch(ed) + c;
         const s = c - Math.min(Math.max(qx, qy), 0) - Math.sqrt(Math.max(qx, 0) ** 2 + Math.max(qy, 0) ** 2);
+        if (ed.mode === "ebne") {
+            if (!(s > -k)) return n;
+            const t = s >= 0 ? 1 : (s + k) / k;
+            return n + (b - n) * t * t * (3 - 2 * t);
+        }
         if (ed.mode === "fill") return n > -k && s > -k ? Math.hypot(k + n, k + s) - k : Math.max(n, s);
         return n < k && s > -k ? k - Math.hypot(k - n, k + s) : Math.min(n, -s);
     }
     // so weit ändert ein Edit die Dichte: jenseits liegt seine Säule (die Ecke im Abstand r·√2) um mehr als tiefeM unter der
     // gekappten Dichte (die Kehle wirkt nur näher als rundM < tiefeM)
     function editReich(ed) {
+        if (ed.mode === "ebne" && ed.r > 0) return Math.hypot(ed.r + EDIT_FORM.rundM, editHalbHoch(ed) + EDIT_FORM.rundM);
         return (Number.isFinite(ed.r) ? Math.max(ed.r, 1) : 1) * Math.SQRT2 + EDIT_FORM.tiefeM;
     }
     function editKappe(basis) {
@@ -4381,11 +4398,15 @@
     // ihre Krone (y + r), ein Graben, dessen Säule die Fläche öffnet, senkt sie auf seinen Grund (y − r) — ohne die Kehle der
     // Vereinigung (`rundM`: wo zwei Füllungen sich treffen, trägt die Dichte die Krone bis 0,41 m höher). Leser: die Nässe der
     // Ferne (`fernNass`, Stamm `_fernNass`) — der Fern-Ring trägt jeden Edit, der Kern rechnet ihn einmal für Faden und Stamm.
+    // Ein Ebnen, dessen Säule die Fläche des Gesetzes h trägt, legt sie zurück auf h.
     function editHoehe(h, x, z, edits) {
+        const h0 = h;
         for (let i = 0; edits && i < edits.length; i++) {
             const e = edits[i];
             if (!e || !(e.r > 0) || (x - e.x) ** 2 + (z - e.z) ** 2 > e.r * e.r) continue;
-            if (e.mode === "fill") h = Math.max(h, e.y + e.r);
+            if (e.mode === "ebne") {
+                if (Math.abs(h0 - e.y) <= editHalbHoch(e)) h = h0;
+            } else if (e.mode === "fill") h = Math.max(h, e.y + e.r);
             else if (e.y + e.r >= h && e.y - e.r < h) h = e.y - e.r;
         }
         return h;
@@ -4403,7 +4424,7 @@
             const dy = y - ed.y;
             const dz = z - ed.z;
             const R = editReich(ed);
-            if (dx * dx + dy * dy + dz * dz < R * R) n = editForm(n, ed, dx, dy, dz);
+            if (dx * dx + dy * dy + dz * dz < R * R) n = editForm(n, ed, dx, dy, dz, editKappe(basis));
         }
         return Math.max(1, Math.abs(basis) / EDIT_FORM.tiefeM) * n;
     }
@@ -4438,7 +4459,7 @@
                             beruehrt[idx] = 1;
                             out[idx] = editKappe(basis[idx]);
                         }
-                        out[idx] = editForm(out[idx], ed, dx, dy, dz);
+                        out[idx] = editForm(out[idx], ed, dx, dy, dz, editKappe(basis[idx]));
                     }
                 }
             }
@@ -7820,6 +7841,60 @@
         }
         return { schutt: SW, feuchte: fe, moos };
     }
+    // DER BODEN UNTER DER DECKE (relief4, Wort des Schöpfers 5.12.: „beim Graben wird einfach das darübergelegte Pflaster wieder
+    // drauf gelegt, nicht der echte Boden darunter"): wo ein Edit die Fläche des Gesetzes öffnet oder überschüttet, liegt das
+    // Netz neben ihr — Pflaster, Weg, Acker und Rasen der Wege-Karte sind die DECKE der Fläche, nie ein Stoff der Tiefe. Je
+    // Vertex in der Reichweite eines Edits (r + `rundM`) der Abstand d zur Fläche des Gesetzes (`bodenY` über `hoehe`, ohne
+    // Edits): über `deckeM` weich (0,15 → 0,45 m) endet die Decke (`U` 0 … 1, der Boden-Stoff blendet mit 1 − U den Belag, er
+    // reist negativ in der Mulde, `muldeEcken`), und der Stoff ist der des Schnitts: der Unterboden (`anschnittErde`) bis
+    // `erdeBisM`, darunter über `felsAbM` der Fels des Orts. Profis: der Boden ist 0,5–1,5 m mächtig (USDA Soil Survey Manual
+    // 2017, Tiefenklassen „moderately deep" 50–100 cm, „deep" 100–150 cm), darunter der C-Horizont und der Fels. Ohne Edit am
+    // Netz null (byte-gleich). C wird gemischt; → U (Float32Array(n)) oder null.
+    const ANSCHNITT = Object.freeze({ deckeM: Object.freeze([0.15, 0.45]), erdeBisM: 1.5, felsAbM: 2.5 });
+    function editAnschnitt(L, B, o, P, N, C, n, edits) {
+        if (!edits || !edits.length || !(n > 0)) return null;
+        const U = new Float32Array(n);
+        const [a, b] = ANSCHNITT.deckeM;
+        const rand = EDIT_FORM.rundM;
+        let E = null,
+            km = null,
+            G = null,
+            jede = 0;
+        const t = [0, 0, 0];
+        for (let i = 0; i < n; i++) {
+            const x = P[3 * i],
+                y = P[3 * i + 1],
+                z = P[3 * i + 2];
+            let nah = false;
+            for (let e = 0; e < edits.length && !nah; e++) {
+                const ed = edits[e];
+                nah = !!ed && ed.r > 0 && (x - ed.x) ** 2 + (z - ed.z) ** 2 < (ed.r + rand) ** 2;
+            }
+            if (!nah) continue;
+            const g = bodenY(L, x, z, hoehe(L, x, z, true), null, null);
+            const d = Math.abs(g - y);
+            if (!(d > a)) continue;
+            const q = d >= b ? 1 : (d - a) / (b - a);
+            const u = q * q * (3 - 2 * q);
+            U[i] = u;
+            jede++;
+            if (!E) [E, km, G] = [anschnittErde(B, L), moosKlima(L), felsGeologie(L)];
+            // unter der Fläche: Erde bis erdeBisM, über felsAbM Fels; die Aufschüttung darüber ist Erde
+            const tief = g - y;
+            const f = tief <= ANSCHNITT.erdeBisM ? 0 : tief >= ANSCHNITT.felsAbM ? 1 : (tief - ANSCHNITT.erdeBisM) / (ANSCHNITT.felsAbM - ANSCHNITT.erdeBisM);
+            let [r0, g0, b0] = E;
+            if (f > 0) {
+                felsFarbe(B, x, y, z, N[3 * i], N[3 * i + 1], N[3 * i + 2], 0, 1, 0, o.fuss, t, km, G);
+                r0 += (t[0] - r0) * f;
+                g0 += (t[1] - g0) * f;
+                b0 += (t[2] - b0) * f;
+            }
+            C[3 * i] += (r0 - C[3 * i]) * u;
+            C[3 * i + 1] += (g0 - C[3 * i + 1]) * u;
+            C[3 * i + 2] += (b0 - C[3 * i + 2]) * u;
+        }
+        return jede ? U : null;
+    }
     // KEIN MOOS AUF DER SOHLE (omen-b 4.12., der Bach ist Gras): das Moos der Erde ist eine Landpflanze — unter der Mittelwasser-Linie
     // wurzelt keine (Ellenberg & Leuschner 2010, `flussSohle`); wo der Fluss den Grund trägt, deckt sein Korn ihn, nie das Moos. → der
     // Anteil, den das Moos am Punkt behält: 1 − Kronen-Blende × Sohle (dasselbe Gewicht wie das Korn der Sohle in `_bodenFarbeAt`).
@@ -8090,7 +8165,14 @@
         bisStufe: 1,
         memo: 262144,
     });
-    function muldeEcken(L, P, n, lod, memo) {
+    // `U` (optional, `editAnschnitt`): wo der Vertex unter der Decke liegt, trägt die Mulde −U (die Pfütze liest nur ihr Positives,
+    // der Belag der Wege-Karte endet mit 1 + min(Mulde, 0), Stamm `_bodenStufenKnoten` · `_wegeBodenFarbe`) — in jeder Stufe.
+    function muldeEcken(L, P, n, lod, memo, U) {
+        const M = muldeGesetz(L, P, n, lod, memo);
+        for (let v = 0; U && v < n; v++) if (U[v] > 0) M[v] = -U[v];
+        return M;
+    }
+    function muldeGesetz(L, P, n, lod, memo) {
         const M = new Float32Array(n);
         if (!(n > 0) || (lod | 0) > MULDE.bisStufe) return M;
         const d = MULDE.gitterM,
@@ -10090,6 +10172,57 @@
         const kachel = !hs || !hs.ready || hydroRegion(L, x, z) !== hs || hydroInHeimat(hs, x, z);
         return { y: ganz, grund, erdbau, flaeche: B.flaeche === 1, gewaesser: ohneEdit, edit: ganz, kachel, schichten: s };
     }
+    // DAS SCHNITT-PROFIL (relief4, das Werkzeug jedes Machers am Boden): ein senkrechter Schnitt durch (x, z) — die Fläche des
+    // Gesetzes (`hoeheHerkunft` ohne Edits), die Fläche mit den Edits (2D, `editHoehe`), das FELD (die oberste Fläche der Dichte
+    // mit den Edits, von gesetz + `ueberM` abwärts in `schrittM`, dann halbiert auf 1 mm), die Decke (Fläche des Erdbaus: sie trägt
+    // den Belag) und die Schichten des Schnitts unter dem Gesetz (`ANSCHNITT`: Decke, Unterboden, Übergang, Fels) samt dem Stoff
+    // an der Sohle des Felds. Der Kennwert ist `delta` = Feld − Gesetz (Band nach dem Ebnen ≤ 0,05 m). Rein, ohne Wirt: das
+    // Studio zeichnet ihn bei jedem Speichern am Spieler, ein Leser im Spiel fragt ihn an jedem Ort.
+    function schnittProfil(L, x, z, edits, o) {
+        const ueberM = (o && o.ueberM) || 16,
+            schrittM = (o && o.schrittM) || 0.25,
+            tiefM = (o && o.tiefM) || 24;
+        const H = hoeheHerkunft(L, x, z, edits);
+        const gesetz = H.gewaesser;
+        let feld = NaN;
+        let oben = dichte(L, x, gesetz + ueberM, z, edits);
+        for (let y = gesetz + ueberM - schrittM; y > gesetz - tiefM; y -= schrittM) {
+            const d = dichte(L, x, y, z, edits);
+            if (oben <= 0 && d > 0) {
+                let [lo, hi] = [y, y + schrittM];
+                while (hi - lo > 0.001) {
+                    const m = (lo + hi) / 2;
+                    if (dichte(L, x, m, z, edits) > 0) lo = m;
+                    else hi = m;
+                }
+                feld = lo;
+                break;
+            }
+            oben = d;
+        }
+        const A = ANSCHNITT;
+        const schichten = [
+            { name: H.flaeche ? "decke" : "grasnarbe", oben: gesetz, unten: gesetz - A.deckeM[0] },
+            { name: "unterboden", oben: gesetz - A.deckeM[0], unten: gesetz - A.erdeBisM },
+            { name: "uebergang", oben: gesetz - A.erdeBisM, unten: gesetz - A.felsAbM },
+            { name: "fels", oben: gesetz - A.felsAbM, unten: -Infinity },
+        ];
+        const tief = gesetz - feld;
+        const sohle = !(tief === tief) ? null : tief <= A.deckeM[0] && tief >= -A.deckeM[0] ? schichten[0].name : tief < 0 ? "aufschuettung" : schichten.find((s) => feld <= s.oben && feld > s.unten).name;
+        return {
+            x,
+            z,
+            grund: H.grund,
+            gesetz,
+            edit: H.y,
+            feld,
+            delta: feld - gesetz,
+            flaeche: H.flaeche,
+            schichten,
+            sohle,
+            herkunft: H.schichten,
+        };
+    }
     // liegt (x, z) in der Region der Heimat h? (`hydroRegion` gibt jenseits ohne Kachel die Heimat zurück)
     function hydroInHeimat(h, x, z) {
         const m = h.dim * h.cell;
@@ -11363,6 +11496,10 @@
         erdbauSchnitt: erdbauSchnitt,
         EDIT_FORM: EDIT_FORM,
         editForm: editForm,
+        editAnschnitt: editAnschnitt,
+        editHalbHoch: editHalbHoch,
+        schnittProfil: schnittProfil,
+        ANSCHNITT: ANSCHNITT,
         editReich: editReich,
         editKrone: editKrone,
         editHoehe: editHoehe,

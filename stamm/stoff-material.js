@@ -1222,7 +1222,17 @@ class AnazhRealm_stoff_material {
                         // DIE WEGE-KARTE (Chunk-Boden, V18.530): der Weg IST die Boden-Farbe des Fragments — die
                         // Vertex-Farbe mischt zur Pfad-Erde (`_wegeBodenFarbe`), und DIESE Farbe liest die Geologie.
                         const _weg = {};
-                        const _bodenVc = opts.wegeKarte === true ? this._wegeBodenFarbe(_Ta, albedoNode, _weg) : null;
+                        // DIE DECKE ENDET AM SCHNITT (relief4): wo ein Edit die Fläche öffnet, trägt der Vertex die Decke 0 (die
+                        // negative Mulde, gelaende-core `editAnschnitt`) — dort liegt der Boden des Schnitts, kein Belag der Karte
+                        const _bodenVc =
+                            opts.wegeKarte === true
+                                ? this._wegeBodenFarbe(
+                                      _Ta,
+                                      albedoNode,
+                                      _weg,
+                                      opts.geomorph ? this._bodenStufenKnoten().decke : null
+                                  )
+                                : null;
                         // die Asche des Brands (w28-brand-bild): die Geologie hält auf ihr Rauheit und Farbe ihrer Zeile
                         if (_weg.asche) {
                             _terrRough.asche = _weg.asche;
@@ -2448,6 +2458,8 @@ class AnazhRealm_stoff_material {
             schutt: fZ4.w,
             // die Mulde des Gesetzes (wetter.K2, gelaende-core `muldeEcken`) in der vierten Komponente der Normale
             mulde: normal4.w,
+            // die Decke (relief4): 1 auf der Fläche des Gesetzes, 0 unter dem Schnitt eines Edits (die Mulde trägt −U)
+            decke: T.float(1).add(T.min(normal4.w, 0)),
         };
         return this._bodenStufenK;
     }

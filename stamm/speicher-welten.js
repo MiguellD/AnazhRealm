@@ -1985,7 +1985,8 @@ class AnazhRealm_speicher_welten {
                 P.xyzr[j * 4] = e.x;
                 P.xyzr[j * 4 + 1] = e.y;
                 P.xyzr[j * 4 + 2] = e.z;
-                P.xyzr[j * 4 + 3] = e.r;
+                // das Ebnen (relief4) reist mit negativem Maß — das Bit des Modus kennt nur Graben und Aufschütten
+                P.xyzr[j * 4 + 3] = e.mode === "ebne" ? -e.r : e.r;
                 P.modus[j] = e.mode === "fill" ? 1 : 0;
             }
             S.werk += (bis - P.ab - P.n) / 32;
@@ -2533,7 +2534,14 @@ class AnazhRealm_speicher_welten {
         const edits = new Array(k.n);
         for (let i = 0; i < k.n; i++) {
             const f = (j) => d.getFloat64(i * 32 + j * 8, true);
-            edits[i] = { x: f(0), y: f(1), z: f(2), r: f(3), mode: modus[i >> 3] & (1 << (i & 7)) ? "fill" : "carve" };
+            const r = f(3);
+            edits[i] = {
+                x: f(0),
+                y: f(1),
+                z: f(2),
+                r: Math.abs(r),
+                mode: r < 0 ? "ebne" : modus[i >> 3] & (1 << (i & 7)) ? "fill" : "carve",
+            };
         }
         delete s.voxelEdits;
         if (k.n) s.worldMeta = { ...(s.worldMeta || {}), voxelEdits: edits };

@@ -3052,6 +3052,29 @@ class AnazhRealm_gelaende_boden {
         geom.setAttribute("aSchutt", new THREE.Float32BufferAttribute(S.schutt, 1));
         // die Linse (`gate:hoehlen-sicht` (k)) liest, womit das Moos gerechnet wurde
         if (S.feuchte !== undefined) geom.userData.felsFeuchte = S.feuchte;
+        // DER BODEN UNTER DER DECKE (relief4, gelaende-core `editAnschnitt`, wie der Faden in `buildChunkMesh`): die Edits des
+        // Kastens des Netzes; die Mulde (`_muldeStoff`) trägt die Decke weiter
+        const P = pos.array;
+        let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+        for (let i = 0; i < P.length; i += 3) {
+            if (P[i] < x0) x0 = P[i];
+            if (P[i] > x1) x1 = P[i];
+            if (P[i + 2] < z0) z0 = P[i + 2];
+            if (P[i + 2] > z1) z1 = P[i + 2];
+        }
+        geom.userData.unterDecke =
+            x1 >= x0
+                ? globalThis.__gelaendeCore.editAnschnitt(
+                      this._gelaende(),
+                      AnazhRealm.FELS_STOFF.basis,
+                      AnazhRealm.FELS_STOFF.netz,
+                      P,
+                      nor.array,
+                      col.array,
+                      pos.count,
+                      this._voxelEditsImKasten(x0, x1, z0, z1)
+                  )
+                : null;
         col.needsUpdate = true;
     }
 
@@ -3066,7 +3089,8 @@ class AnazhRealm_gelaende_boden {
             pos.array,
             pos.count,
             lod,
-            this._muldeMemo || (this._muldeMemo = new Map())
+            this._muldeMemo || (this._muldeMemo = new Map()),
+            geom.userData.unterDecke || null
         );
         geom.setAttribute("aMulde", new THREE.Float32BufferAttribute(M, 1));
         return M;

@@ -395,6 +395,7 @@ class AnazhRealm_daten {
                     "set_visible",
                     "voxel_carve",
                     "voxel_fill",
+                    "voxel_ebne",
                     "chain",
                     "say", // narrative-only Op (existing) bleibt erlaubt
                 ])
@@ -3266,6 +3267,7 @@ class AnazhRealm_daten {
             "chat.satz.hain": ["Hain (5 Bäume) gepflanzt", "Grove (5 trees) planted"],
             "chat.satz.heile-welt": ["Welt geheilt: sonnig, Kreaturen glücklich, Gravitation auf 1.5G zurück", "World healed: sunny, creatures happy, gravity back to 1.5G"],
             "chat.satz.huegel": ["Hügel gehoben", "Hill raised"],
+            "chat.satz.ebne": ["Boden zurück aufs Gesetz geebnet", "Ground levelled back to its law"],
             "chat.satz.kommt": ["die nächste Kreatur kommt näher zu mir", "the nearest creature comes closer to me"],
             "chat.satz.konsum": ["Konsum: {was}", "Consumed: {was}"],
             "chat.satz.kreaturen": ["{n} Kreaturen gespawnt (am Spieler)", "{n} creatures spawned (at the player)"],
@@ -3362,6 +3364,7 @@ class AnazhRealm_daten {
             "tat.schaden": ["fügt Kreatur #{id} {n} Schaden zu", "deals {n} damage to creature #{id}"],
             "tat.schnitzt": ["schnitzt das Voxel-Terrain bei ({x}, {y}, {z}) im Radius {r}", "carves the voxel terrain at ({x}, {y}, {z}) within radius {r}"],
             "tat.schuettet": ["schüttet das Voxel-Terrain bei ({x}, {y}, {z}) im Radius {r} auf", "heaps up the voxel terrain at ({x}, {y}, {z}) within radius {r}"],
+            "tat.ebnet": ["ebnet das Voxel-Terrain bei ({x}, {z}) im Radius {r} zurück auf das Gesetz", "levels the voxel terrain at ({x}, {z}) within radius {r} back to its law"],
             "tat.schwere": ["setzt die Schwerkraft auf {n}", "sets gravity to {n}"],
             "tat.seele": ["wandelt dich zur Seele „{seele}“", "turns you into the soul “{seele}”"],
             "tat.sichtbar": ["macht „{was}“ sichtbar", "makes “{was}” visible"],

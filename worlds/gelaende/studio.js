@@ -313,6 +313,42 @@ body.gelaende-studio-an #statusbar,body.gelaende-studio-an #fps{display:none!imp
         ctx.fill();
     }
 
+    // DAS SCHNITT-PROFIL (relief4, gelaende-core `schnittProfil`): am Spieler Gesetz · Feld · Δ und der Stoff der Sohle, die
+    // Schichten im Titel — und das WERK des Ebnens an derselben Stelle: eine Grube des Spatens (r 3,5, `_erdbauAkt`) und ein
+    // Ebnen danach, je Stand des Baums (Band Δ ≤ 0,05 m). Gesetz und Lage der Welt des Studios, ihre Edits am Punkt.
+    function schnittZeilen(kz) {
+        const r = st.realm;
+        const p = r && r.state && r.state.playerMesh && r.state.playerMesh.position;
+        if (!p || typeof r._gelaende !== "function") return [["Schnitt am Spieler", "…", null, "der Spieler steht noch nicht"]];
+        const G = st.G;
+        const L = r._gelaende();
+        const meta = r.state.worldMeta;
+        const eds = meta && meta.voxelEdits && meta.voxelEdits.length ? G.editsAm(r._voxelEditKarte(), p.x, p.z) : null;
+        const S = G.schnittProfil(L, p.x, p.z, eds);
+        const grube = { x: p.x, y: S.gesetz, z: p.z, r: 3.5, mode: "carve" };
+        const ebne = { x: p.x, y: S.gesetz, z: p.z, r: 3.5, mode: "ebne" };
+        const A = G.schnittProfil(L, p.x, p.z, [grube]);
+        const B = G.schnittProfil(L, p.x, p.z, [grube, ebne]);
+        const m = (v) => kz(Math.round(v * 100) / 100) + " m";
+        const sch = S.schichten
+            .map((s) => `${s.name} ${m(s.oben)} … ${s.unten === -Infinity ? "∞" : m(s.unten)}`)
+            .join(" · ");
+        return [
+            [
+                "Schnitt am Spieler",
+                `Gesetz ${m(S.gesetz)} · Feld ${m(S.feld)} · Δ ${m(S.delta)} · Sohle ${S.sohle}`,
+                Math.abs(S.delta) <= 0.05 ? true : null,
+                `Schichten: ${sch} — Herkunft ${S.herkunft.join(" + ")}${S.flaeche ? " (Fläche des Erdbaus: die Decke trägt den Belag)" : ""}`,
+            ],
+            [
+                "Ebnen (Werk)",
+                `Grube Δ ${m(A.delta)} (${A.sohle}) → geebnet Δ ${m(B.delta)}`,
+                Math.abs(B.delta) <= 0.05,
+                "Spaten r 3,5 am Spieler, danach EIN Ebnen (gelaende-core editForm \"ebne\"): Band Feld ↔ Gesetz ≤ 0,05 m",
+            ],
+        ];
+    }
+
     // ── die Zahl-Leiste ──
     function leiste() {
         const box = $(".leiste");
@@ -371,6 +407,7 @@ body.gelaende-studio-an #statusbar,body.gelaende-studio-an #fps{display:none!imp
                 "Anteil der Hänge",
             ],
         ];
+        zeilen.push(...schnittZeilen(kz));
         box.innerHTML = "";
         for (const [n, w, ok, titel] of zeilen) {
             const d = document.createElement("div");

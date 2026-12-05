@@ -2637,6 +2637,18 @@ class AnazhRealm_kampf {
                 this.log("Aufschütten: kein Ziel in Reichweite.", "INFO");
                 return false;
             }
+            // DAS EBNEN (relief4): mit gehaltenem Sprint führt der RMB den Boden im Radius des Spatens zurück an die Fläche des
+            // Gesetzes (`_erdbauAkt` "ebne", der DSL-Op voxel_ebne) — die Grube schließt sich, die Aufschüttung fällt, kein Material
+            // fließt. Profis: die Hacke in Valheim ebnet im Radius 2–3 m; hier ist das Ziel die Ursprungs-Fläche, nie die Füße.
+            if (this.state.verbTafel && this.state.verbTafel.sprint) {
+                this._consumeMouseStamina();
+                if (!this._erdbauAkt("ebne", fillHit.x, fillHit.y, fillHit.z, 3.5).getan) {
+                    this.log("Ebnen: der Boden blieb, wie er war.", "INFO");
+                    return false;
+                }
+                this.log("Geebnet: der Boden liegt wieder auf seinem Gesetz.", "INFO");
+                return true;
+            }
             // Phase 3c — im pfad-Modus kostet das Aufschütten Material
             // (der Erhaltungs-Kreis); in frieden + schöpfer ist es frei.
             if (!this._voxelFillGate().ok) {

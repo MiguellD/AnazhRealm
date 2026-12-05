@@ -3153,8 +3153,12 @@ class AnazhRealm_gelaende_chunks {
     // gemesht.
     // `folge` {w, von, n}: der Stempel des Akts, sein Urheber und die Nummer des Edits im Akt (`_editFolge`, die Rutschung
     // `_hangRutscht`) — ohne ihn der Spieler dieser Seite zur Welt-Uhr
+    // DAS EBNEN (relief4, `mode` "ebne"): die Säule steht auf der Fläche des Gesetzes an (x, z) — gelaende-core `hoeheHerkunft`
+    // ohne Edits (Grund, Erdbau, Gewässer); der Klick nennt nur den Ort. Jede Seite rechnet dieselbe Höhe aus demselben Gesetz.
     _addVoxelEdit(x, y, z, r, mode, folge = null) {
         if (!this.state.worldMeta) return false;
+        if (mode === "ebne" && Number.isFinite(x) && Number.isFinite(z))
+            y = globalThis.__gelaendeCore.hoeheHerkunft(this._gelaende(), x, z, null).gewaesser;
         if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
         if (!Array.isArray(this.state.worldMeta.voxelEdits)) this.state.worldMeta.voxelEdits = [];
         const edits = this.state.worldMeta.voxelEdits;
@@ -3170,7 +3174,7 @@ class AnazhRealm_gelaende_chunks {
         const Y_MAX = ceilY + radius + 8;
         if (y < Y_MIN || y > Y_MAX) return false;
         const yClamped = Math.max(floorY - radius, Math.min(ceilY + radius, y));
-        const art = mode === "fill" ? "fill" : "carve";
+        const art = mode === "fill" || mode === "ebne" ? mode : "carve";
         // DIE STELLE IN DER EINEN FOLGE (mp-folge, gelaende-core `editEinreihen`): der Edit trägt seinen Stempel und Schlüssel und
         // tritt an seine Stelle — auf jeder Seite dieselbe, gleich, wann er ankam
         const F = folge || this._editFolge(null);
@@ -3182,7 +3186,7 @@ class AnazhRealm_gelaende_chunks {
         this._editWirkt(newEdit, true);
         // Fill unter sich darf den Spieler nicht begraben (sonst steckt er Meter unter der neuen
         // Oberfläche im Fels) → Rettung. Nur fill schließt ein; carve öffnet.
-        if (mode === "fill") this._rescuePlayerFromEditSolid(x, yClamped, z, radius);
+        if (mode !== "carve") this._rescuePlayerFromEditSolid(x, yClamped, z, radius);
         // Persistenz debounced (~1.2 s nach dem letzten Hit): der nächste Stand reicht dem Speicher-Faden die neuen Edits als
         // Anhang. Der Edit liegt schon in `worldMeta.voxelEdits`; jeder andere Save nimmt ihn sofort mit.
         this._scheduleEditSave();
@@ -3258,18 +3262,28 @@ class AnazhRealm_gelaende_chunks {
         return this._addVoxelEdit(x, y, z, r, "fill", folge);
     }
 
+    ebneVoxel(x, y, z, r, folge = null) {
+        return this._addVoxelEdit(x, y, z, r, "ebne", folge);
+    }
+
     // DER ERDBAU DES SPIELERS (erdbau#1, 27.11.): EIN Weg für Graben und Aufschütten aus Hand und Wort — der DSL-Op (er reist zu
     // den Mitspielern) und seine Antwort: es gilt nur der Edit, den das Feld trägt (`voxel_carved`/`voxel_filled` im Log des
     // Programms); das Aufschütten zahlt sein Material erst danach (`_voxelFillGate` prüft nur). Bis hier buchte jeder Leser blind:
     // unter dem Halt einer Messung („Welt-Akt gehalten: human wollte voxel_carve“, `_messHalt`) grub der Klick nichts, und das
     // Inventar bekam 5× quarz (Radeon 27.11. am Fluss −714/616: Edits 3 → 3, Boden 22,28 → 22,28). → { getan, gate }; ohne
     // Material (`gate.ok` false) läuft kein Op.
+    // Das Ebnen (`mode` "ebne", relief4) kostet nichts und gibt nichts: es legt den Boden zurück, wie das Gesetz ihn trägt.
     _erdbauAkt(mode, x, y, z, r) {
         const fill = mode === "fill";
         const gate = fill ? this._voxelFillGate() : { ok: true, free: true };
         if (!gate.ok) return { getan: false, gate };
-        const res = this.dslRun([fill ? "voxel_fill" : "voxel_carve", x, y, z, r], { source: "human" });
-        const getan = !!res && res.log.some((e) => e.event === (fill ? "voxel_filled" : "voxel_carved"));
+        const [op, ev] = fill
+            ? ["voxel_fill", "voxel_filled"]
+            : mode === "ebne"
+              ? ["voxel_ebne", "voxel_geebnet"]
+              : ["voxel_carve", "voxel_carved"];
+        const res = this.dslRun([op, x, y, z, r], { source: "human" });
+        const getan = !!res && res.log.some((e) => e.event === ev);
         if (getan && !gate.free) this._consumeAnyMaterial(gate.cost);
         return { getan, gate };
     }
@@ -3325,7 +3339,7 @@ class AnazhRealm_gelaende_chunks {
             hiZ = (cz + 2) * span;
         for (let e = 0; e < edits.length; e++) {
             const ed = edits[e];
-            if (ed && ed.mode === "carve" && ed.x >= loX && ed.x <= hiX && ed.z >= loZ && ed.z <= hiZ) return true;
+            if (ed && ed.mode !== "fill" && ed.x >= loX && ed.x <= hiX && ed.z >= loZ && ed.z <= hiZ) return true;
         }
         return false;
     }
@@ -3365,14 +3379,17 @@ class AnazhRealm_gelaende_chunks {
         const vc = this.state.voxelChunks;
         if (!vc || !vc.size || !(ed.r > 0)) return 0;
         const { span, step } = this._voxelChunkConfig();
-        const [y0, y1, rr, fill] = [ed.y - ed.r, ed.y + ed.r, ed.r * ed.r, ed.mode === "fill"];
+        // das Ebnen legt die Ecken seiner Säule auf die Fläche des Gesetzes (sein y), Graben und Aufschütten an ihren Rand
+        const hh = globalThis.__gelaendeCore.editHalbHoch(ed);
+        const ebne = ed.mode === "ebne";
+        const [y0, y1, rr, fill] = [ed.y - hh, ed.y + hh, ed.r * ed.r, ed.mode === "fill"];
         // die Säule an der Lage A (Ecke v, ihre Normale in N), an Ort und Stelle → die Ecken, die sie bewegte
         const saeule = (A, N) => {
             const bewegt = [];
             for (let v = 0; v < A.length; v += 3) {
                 const [dx, y, dz] = [A[v] - ed.x, A[v + 1], A[v + 2] - ed.z];
                 if (dx * dx + dz * dz >= rr || !(y > y0 && y < y1)) continue;
-                A[v + 1] = N[v + 1] >= 0 === fill ? y1 : y0;
+                A[v + 1] = ebne ? ed.y : N[v + 1] >= 0 === fill ? y1 : y0;
                 bewegt.push(v / 3);
             }
             return bewegt;

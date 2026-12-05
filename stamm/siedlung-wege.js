@@ -1368,7 +1368,9 @@ class AnazhRealm_siedlung_wege {
     // dem Stein-Gesetz (`_kopfsteinFarbe`), nur auf Begehbarem — ein Hang unter dem Weg bleibt Hang. Die Stufe wählt dieselbe Grenze wie `_wegeFeldAt`. Ohne die
     // Karte bricht der Boden-Stoff laut (der Chunk-Boden liest sie immer, kein stiller Boden ohne Weg). `aus.stein`: der Belag
     // aus Stein für den Boden-Stoff (unten).
-    _wegeBodenFarbe(_T, vc, aus) {
+    // `decke` (optional, der Chunk-Boden): der Anteil der Decke am Vertex (1 auf der Fläche, 0 im Schnitt eines Edits, relief4)
+    // — jeder Belag der Karte liegt nur auf ihr; die Grube zeigt den Boden, der unter ihm liegt.
+    _wegeBodenFarbe(_T, vc, aus, decke = null) {
         const wk = this._wegeKarteEnsure();
         if (!wk || !wk.stufen[0].U || !_T.texture || !_T.positionWorld || !_T.normalWorldGeometry)
             throw new Error("Wege-Karte: der Boden-Stoff braucht Karte, Uniforms und TSL (texture/positionWorld)");
@@ -1391,7 +1393,7 @@ class AnazhRealm_siedlung_wege {
             .mix(wFern, wNah, innen)
             .mul(255 / WK.voll)
             .sub(WK.null / WK.voll)
-            .mul(imFenster);
+            .mul(decke ? imFenster.mul(decke) : imFenster);
         const _begehbar = _T.smoothstep(_T.float(0.6), _T.float(0.85), _T.normalWorldGeometry.y); // der Hang selbst, nie die Licht-Normale
         // DER BELAG (rg8 um `null`, je Kanal mit Vorzeichen gefiltert, dann geteilt — `_wegeBelagAt` rechnet dieselbe Teilung)
         // DER SAUM DER ERDE (`_wegeErdeSaum`, `WEGE_KARTE.saum`): der Rand der Erde folgt dem Rauschen des Bodens — dieselbe Probe

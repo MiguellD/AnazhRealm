@@ -238,6 +238,7 @@ class AnazhRealm_feld_dsl {
                 "terrain_base_height",
                 "voxel_carve",
                 "voxel_fill",
+                "voxel_ebne",
                 "lava",
                 "klee",
                 // schwere Struktur-Spawns (zu teuer für eine wiederholt feuernde Regel)
@@ -1039,6 +1040,21 @@ class AnazhRealm_feld_dsl {
                 ctx.log.push({
                     event: ok ? "voxel_carved" : "invalid_edit",
                     op: "voxel_carve",
+                    x: p.x,
+                    y: p.y,
+                    z: p.z,
+                    r,
+                });
+            },
+            // voxel_ebne(x, y, z, r) (relief4): der dritte Akt des Erdbaus — die Säule führt den Boden an (x, z) zurück an die
+            // Fläche des Gesetzes (`ebneVoxel`, y nennt nur den Ort; die Höhe rechnet jede Seite aus demselben Gesetz)
+            voxel_ebne: ([x, y, z, radius], ctx) => {
+                const p = this.dslEvalPos(["at", x, y, z], ctx);
+                const r = c(radius, 0.5, 12);
+                const ok = this.ebneVoxel(p.x, p.y, p.z, r, this._editFolge(ctx));
+                ctx.log.push({
+                    event: ok ? "voxel_geebnet" : "invalid_edit",
+                    op: "voxel_ebne",
                     x: p.x,
                     y: p.y,
                     z: p.z,
@@ -2742,6 +2758,7 @@ AnazhRealm.DSL_WELTAKTE = Object.freeze([
     "set_visible",
     "voxel_carve",
     "voxel_fill",
+    "voxel_ebne",
     "lava",
     "klee",
     "terrain_steepness",

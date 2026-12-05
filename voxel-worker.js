@@ -4933,7 +4933,7 @@ function chunkHasAnyWater(cx, cz, lod) {
     if (edits.length) {
         for (let e = 0; e < edits.length; e++) {
             const ed = edits[e];
-            if (!ed || ed.mode !== "carve") continue;
+            if (!ed || ed.mode === "fill") continue; // Graben und Ebnen öffnen
             const r = ed.r;
             if (!Number.isFinite(r) || r <= 0) continue;
             if (ed.y - r >= waterLevel) continue;
@@ -5118,6 +5118,18 @@ function buildChunkMesh(cx, cz, lod, saat = null) {
         nV,
         feuchteAt
     );
+    // DER BODEN UNTER DER DECKE (relief4, gelaende-core `editAnschnitt`): wo ein Edit die Fläche öffnet, trägt der Vertex den
+    // Stoff des Schnitts (Unterboden, darunter Fels) und keine Decke — vor der Boden-Karte, die diese Farbe liest
+    const unterDecke = G.editAnschnitt(
+        state,
+        FS.basis,
+        FS.netz,
+        positionsF32,
+        normals,
+        colors,
+        nV,
+        G.editsImKasten(editKarteFrisch(), ox - step, ox + span + step, oz - step, oz + span + step)
+    );
     // DIE BODEN-KARTE ENTSTEHT, WO DAS NETZ ENTSTEHT (w4-b-boden): gelaende-core `bodenKarte` über der FERTIGEN Lage und Farbe
     // (nach dem Stein unter Fels), dieselbe Rechnung wie der Sync-Bau des Stamms (`_bodenKarteAusMesh`) — der Main setzt sie nur
     // ein (`_buildVoxelChunkDataFromWorkerMesh`). Bis hierher rasterte der Haupt-Faden jede Karte beim Einbau (headless kalt
@@ -5127,7 +5139,7 @@ function buildChunkMesh(cx, cz, lod, saat = null) {
     const karte = G.bodenKarte(positionsF32, indicesU32, colors, cx, cz, cfg, BK.teilung, BK.gruenSchwelle, null, null);
     // DIE MULDE ENTSTEHT, WO DAS NETZ ENTSTEHT (wetter.K2): gelaende-core `muldeEcken` — die Senke des Gesetzes je Vertex, in der
     // der Regen als Pfütze steht; das Gedächtnis des Gitters teilt der Faden über seine Netze (`muldeMemo`)
-    const mulde = G.muldeEcken(state, positionsF32, nV, lod, muldeMemo);
+    const mulde = G.muldeEcken(state, positionsF32, nV, lod, muldeMemo, unterDecke);
     // DAS ZIEL DER GRÖBEREN STUFE (K51-2, Geomorph nach CDLOD): das Netz der Stufe lod+1 desselben Orts, eine grobe Zelle
     // weiter nach unten gepolstert (das Gitter beginnt zwei grobe Schritte vor dem Chunk, der Crop behält die Zelle vor der
     // Kante — sie ist die Saum-Zelle des unteren Nachbarn, so trifft jeder geteilte Vertex in beiden Chunks dieselbe Fläche),
@@ -6021,7 +6033,9 @@ function fernDachImBlick(dicht, dist, hoch, brennweite, aus, fussM) {
     if (!J || !Array.isArray(J.hoehe) || J.hoehe.length !== 5)
         throw new Error("Fern-Dach: die Wipfel-Höhen der Arten fehlen im Auftrag (jahr.hoehe)");
     if (!(brennweite > 0)) throw new Error("Fern-Dach: die Brennweite des Schirms fehlt im Auftrag (brennweite)");
-    if (!(fussM > 0))
+    // ein PUNKT (Masche 0, die Ecke des Rings als Bezug des Felds) hat den Fuß 0: sein Blick ist der senkrechte (v·n = 1) — nur
+    // ein fehlender oder negativer Fuß bricht (gate:worker-dichte, TEIL M: bis relief4 warf der Punkt, der Auftrag „ring" fiel)
+    if (!(fussM >= 0))
         throw new Error("Fern-Dach: der Fuß der Ecke fehlt (fussM, die Tiefe der Masche längs des Blicks)");
     let leer = true;
     let H = 0;
