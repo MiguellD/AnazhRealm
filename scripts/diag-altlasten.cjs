@@ -1083,7 +1083,9 @@ const ZWILLINGE = [
         [/\[\s*-0\.55\s*,\s*(?:-26|140)\s*\]/, "die Spline-Stützpunkte OFFSET/RELIEF"],
         [/\[\s*1600\s*,\s*400\s*,\s*100\s*\]/, "die drei Ebenen des Flussnetzes"],
         [/\bAUE_QUER\s*=/, "die Querneigung der Aue"],
-        [/kuppel\s*\*\s*\(/, "der Insel-Term des Erbguts"],
+        // der Abdruck ist die Kuppel über dem Abstand zum Rand (`kuppel * (t.r - r)`), nie das Wort: die Kuppel des Altbaums
+        // (phyto `baumLebenslauf`) ist ein anderes Gesetz
+        [/kuppel\s*\*\s*\(\s*[\w.]*\br\s*-/, "der Insel-Term des Erbguts"],
         [/\btan[UFWB]\s*:/, "die Normalform des Erbguts (`erbgutNormal`)"],
         // K16b — DIE MESSUNG (`MESSUNG`, `abdruckFeld`, `messStatistik`, `schichtSchritte`): das Raster der Statistik, der
         // Makro-Abdruck und der Schicht-Ort wohnen im Gesetzbuch — die Zahl-Leiste des Studios und die Gelände-Wände RUFEN

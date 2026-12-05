@@ -100,7 +100,9 @@ class AnazhRealm_kreatur_erbe {
             const key = this._ofenKreaturKey(t.g, d.dials, lod);
             if ((memo && memo.has(key)) || (roh && roh.has(key))) continue;
             da = false;
-            this._ofenVorlageBestellen(t.g, d, lod, { x: t.x, z: t.z }).catch(() => {}); // der Bruch steht im Bruch-Buch
+            this._ofenVorlageBestellen(t.g, d, lod, { x: t.x, z: t.z }).catch((e) =>
+                this._stoffBruch("die Jung-Vorlage der Gattung " + t.g, e)
+            );
         }
         return da;
     }
