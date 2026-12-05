@@ -263,7 +263,7 @@ class AnazhRealm_dirigent_takt {
 
                 // ### Unendliches Terrain — Voxel-Streaming ### (V9.44-f)
                 _pt = performance.now();
-                this._loopVoxelStreaming(wandDelta, zwischen);
+                this._loopVoxelStreaming(wandDelta);
                 this._perfSenseLap("streaming", _pt);
 
                 if (!ruht) {
@@ -2022,6 +2022,7 @@ class AnazhRealm_dirigent_takt {
                 vortrittBis: 0,
                 knapp: false, // ein Bauer baute nach der Frist (über sie hinaus oder sein Pflicht-Stück): sie band
                 kurz: false, // die Frist des Zwischen-Takts ist die Warte-Zeit der GPU, nicht das Soll: ihr Ende ist kein Über-Budget
+                zwischen: false, // ein gespielter Takt ohne Bild (die GPU-Leine hält es): die Folger des Bilds gehen nicht
                 fragen: 0, // jede Frage eines Lesers (`_bauFrist`): wer fragt, hat Arbeit
                 nachMs: 0, // die Bau-Arbeit dieses Takts nach der Frist (ms)
                 warten: [], // die Wartenden des Takts [wer, lauf, a, …]
@@ -2053,7 +2054,8 @@ class AnazhRealm_dirigent_takt {
         // 17,9 ms je Bild, Bild p50 41,5 · p95 60,7 ms. Ohne echte Messung (der Proxy enthält das Warten selbst) und solange Wald
         // offen ist (die Lade-Arbeit, auge 8) bleibt das Soll.
         T.kurz = false;
-        const zwischen = !bild && this._imTakt === true && !T.lade && !T.ohne;
+        // die Phase des Takts ohne Bild (der Leser: die Folger des Bilds im Planer, `_runFrameScheduler`)
+        const zwischen = (T.zwischen = !bild && this._imTakt === true && !T.lade && !T.ohne);
         if (zwischen && sense && sense.gpuQuelle === "echt" && !(this._waldOffen() > 0)) {
             const L = this._gpuLeine;
             const g = sense.phase && sense.phase.gpuMs;
@@ -2499,15 +2501,17 @@ class AnazhRealm_dirigent_takt {
     // `wandDelta` (s, optional): die Wanduhr des Bilds — die Pflanz-Schlange lädt mit ihr (`_pflanzKappe`), nie mit der Bildrate.
     // DIE FOLGER DES BILDS RECHNEN JE BILD (auge 16, same.preis S1, Gebot 7): was nur das Bild zeigt und aus Auge und Uhr folgt —
     // das Fern-Wasser („Render-only“, sein Anker), die Tönung des Jahrs samt Schnee, Pegel und Karten-Stufe (eine Funktion der
-    // Welt-Uhr, `_saisonPhaseZu`), der Körper der Äcker, die Kronen-Kacheln — geht im Zwischen-Takt (`zwischen`: die GPU-Leine hält
-    // sein Bild, profiband.K2) nicht: kein Pixel liest ihn dort, und das nächste Bild rechnet ihn aus derselben Funktion. Der Profi
+    // Welt-Uhr, `_saisonPhaseZu`), der Körper der Äcker, die Kronen-Kacheln — geht im Zwischen-Takt (`T.zwischen` der EINEN
+    // Frist, `_fristStellen`: die GPU-Leine hält sein Bild, profiband.K2) nicht: kein Pixel liest ihn dort, und das nächste Bild
+    // rechnet ihn aus derselben Funktion. Der Profi
     // bindet die Arbeit des Planers an den Zustand seiner Quellen, nie an den Tick (Epic, UE5 World Partition: der Zustand einer
     // Zelle — Raster 128 m, Lade-Reichweite 256 m — folgt allein den Streaming-Quellen, ihr Hash zeigt die Änderung).
     // Bis hier lief jeder davon in jedem Takt: Meister-Welt Daetert stehend (Radeon, 4.12.), 2,3 Takte des Planers je Bild, je
     // Lauf Fern-Wasser 0,11 · Jahr 0,14 · Acker 0,10 ms — Phase `streaming` p50 3,99 ms je Bild.
-    _runFrameScheduler(playerPos, wandDelta, zwischen = false) {
+    _runFrameScheduler(playerPos, wandDelta) {
         const st = this.state;
         const B = AnazhRealm.TAKT_BAUER;
+        const zwischen = !!this._bauFristTakt && this._bauFristTakt.zwischen === true;
         this._bedarfTakt(); // DER EINE RANG (w7-rang): das Tempo der Bahn, bevor eine Schlange dieses Bilds nach ihm fragt
         if (!zwischen) this._ensureFarWaterSheet(); // V18.381 — steady-state No-op (Anker-Hysterese), Rebuild budget-gegated
         st._frameChunksBuilt = false;
@@ -2554,14 +2558,14 @@ class AnazhRealm_dirigent_takt {
         if (T && T.knapp && !T.ohne && !T.lade && !T.kurz && st._nachlauf == null) st._frameOverBudget = true;
     }
 
-    _loopVoxelStreaming(wandDelta, zwischen = false) {
+    _loopVoxelStreaming(wandDelta) {
         // Der Planer dirigiert die Bau-Arbeit des Takts unter der EINEN Frist: der Strom zuerst [prio 0], Welt-Substanz
         // [prio 1], Deko [prio 2]; Terrain zuerst über `_dekoWartet` (nie verhungert). EIN Pfad.
         // DER STROM FOLGT DEM LEBENDEN AUGE (erleben.bild.kamera S1, `_daseinAuge`): unter einem Rig der Leib, in der freien Sicht
         // das Auge, das zeichnet — Ring, Orte, Wege-Karte, Acker und Boden stehen, wo das Bild entsteht. Bis hier ankerte der Strom
         // am Leib: über dem Markt von Lusi (Auge 846 64 470, der Leib 290 m fern) stand unter dem Auge kein Chunk des Rings, der
         // gezeichnete Boden antwortete null (`_bodenSichtAt`), und kein Stand zeigte seine Ware (0 von 5, `_bestandKisten`).
-        return this._runFrameScheduler(this._daseinAuge(), wandDelta, zwischen);
+        return this._runFrameScheduler(this._daseinAuge(), wandDelta);
     }
 
     // DAS SPEICHERN IM LEERLAUF (fahrt-takt, Lehre 14): der Takt entscheidet nur, dass ein Stand fällig ist; Schnappschuss,
