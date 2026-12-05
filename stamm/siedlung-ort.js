@@ -161,6 +161,7 @@ class AnazhRealm_siedlung_ort {
                 const a = ry + (i / n) * 2 * Math.PI;
                 const x = x0 + Math.sin(a) * r;
                 const z = z0 + Math.cos(a) * r;
+                if (!AnazhRealm._werkNieNaeher(entry._bestellt, x, z)) continue; // nie näher als bestellt (feld-dsl.js)
                 for (let j = r === 0 ? 1 : 0; j < P.richtungen; j++) {
                     const rj = ry + (j / P.richtungen) * 2 * Math.PI;
                     const g = this._fahrPlatzFrei(entry, G, k, x, z, rj);

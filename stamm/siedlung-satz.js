@@ -374,11 +374,17 @@ class AnazhRealm_siedlung_satz {
         return bis;
     }
     // LEBT DER AKT? Ein Werk (`entry`), dessen Akt (`_willeT`) nicht vergangen ist (`WILLE_VERGEHT_MS`); ohne Werk: irgendeiner der
-    // Welt (`_willeLetzt`). Die Uhr des Willens ist die des Bilds (`_taktZeit`, der rAF-Stempel des Takts). Leser: die Frist der
-    // Raten (`_willeBis`) und die Bestellung grob vor fein (`_rebuildArchitectureMesh`).
+    // Welt (`_willeLetzt`). Leser: die Frist der Raten (`_willeBis`) und die Bestellung grob vor fein (`_rebuildArchitectureMesh`).
     _willeLebt(entry) {
         const t = entry ? entry._willeT : this._willeLetzt;
-        return t > 0 && (this._taktZeit || 0) - t < AnazhRealm.WILLE_VERGEHT_MS;
+        return t > 0 && this._willeJetzt() - t < AnazhRealm.WILLE_VERGEHT_MS;
+    }
+    // DIE UHR DES WILLENS in ms: der Stempel des Takts (`_taktZeit`, die Wanduhr des Bilds in SEKUNDEN, stamm/dirigent-takt.js
+    // `wandZeit = t / 1000`). Bis hier las der Wille ihn als ms gegen sein Band (`WILLE_BILD_MS` 1 000, `WILLE_VERGEHT_MS` 10 000):
+    // die Frist eines Akts lag 1 000 s statt 1 s hinter ihm, jede Rate legte je Takt ≈ dt/1 000 s ihres Rests (die Frist rückte nie
+    // näher) — Meister-Welt stehend, Haus alemannisch: 4 Raten ihrer Stufe 0 traten nach 1,4 · 2,4 · 3,6 · 4,6 s ins Bild.
+    _willeJetzt() {
+        return (this._taktZeit || 0) * 1000;
     }
 
     // Die Raten dieses Takts, nah zuerst, Stück für Stück bis zur Frist `frist` (performance.now(); Infinity: ganz), mindestens EIN Stück.
@@ -387,13 +393,14 @@ class AnazhRealm_siedlung_satz {
     // Antwort auf einen Akt wartet nie hinter dem Bestand (Radeon ~0,1 µs je Ecke: ein Haus von 150 000 Ecken 15 ms).
     _bauSatzRaten(frist) {
         const R = this.state.bauSatzRaten;
-        const jetzt = this._taktZeit || 0;
+        const jetzt = this._willeJetzt();
         const dt = 1000 / Math.max(1, this.state.fps || 30);
         let erst = true;
         for (const r of Array.from(R.values()).sort((x, y) => (y.bis > 0) - (x.bis > 0) || x.d2 - y.d2)) {
             let soll = 0;
+            // die letzte Rate liegt ZWEI Takte vor dem Band: ein Takt legt, der nächste zeichnet den Bürger
             if (r.bis > 0 && frist !== Infinity)
-                soll = Math.ceil((((r.cnt - r.i) * r.n - r.v) * dt) / Math.max(dt, r.bis - jetzt - dt));
+                soll = Math.ceil((((r.cnt - r.i) * r.n - r.v) * dt) / Math.max(dt, r.bis - jetzt - 2 * dt));
             while (R.has(r.key) && (erst || soll > 0 || performance.now() < frist)) {
                 const stueck = frist === Infinity ? Infinity : Math.max(AnazhRealm.BAU_SATZ_STUECK, soll);
                 soll -= this._bauSatzRate(r, stueck);
@@ -1600,7 +1607,7 @@ class AnazhRealm_siedlung_satz {
         // DIE UHR DES WILLENS (erleben.schoepfen.hebel S1): ein Werk, das JETZT ein Akt setzt (nie ein Laden, nie ein Wiederkehr-Ort),
         // trägt den Augenblick seines Akts — sein Satz legt bis ans Band des Willens (`WILLE_BILD_MS`, `_willeBis`)
         if (entry.werk && opts.precise !== true && opts.silent !== true)
-            this._willeLetzt = entry._willeT = this._taktZeit || 0;
+            this._willeLetzt = entry._willeT = this._willeJetzt();
         // DIE MARKE DES WURFS (K10-6): was das FELD setzt und kein Wort, weicht dem Bau (`_weichtDemBau`) — es entscheidet die
         // Herkunft, nie die Art: der Wurf des Felds (`_enqueueVegetationSpawn`, der Stand, der ihn trägt) und jeder AKT des Felds
         // (`autonomous` ohne das Gesetz eines Orts: der Nexus und seine Regeln, `_feldHandelt` — Tempel, Wasserfall, Bauplan,
@@ -1723,7 +1730,11 @@ class AnazhRealm_siedlung_satz {
         }
         // DER PLATZ (Leben-Schau 2): wählt die Welt den Ort (dieselbe Weiche wie die Spieler-Klemme), steht ein Wagen auf
         // fahrbarem Grund; ein präziser Ort bleibt bit-treu. DER STAND (W5): er parkt auf der Ebene seiner vier Räder.
-        if (_playerClamp && !this._fahrPlatzSuche(entry)) return nein("platz");
+        // … nie näher als bestellt (`opts.bestellt`, `AnazhRealm._werkNieNaeher`: die Suche liest ihn am Eintrag, solange sie sucht)
+        entry._bestellt = _playerClamp && opts.bestellt ? opts.bestellt : null;
+        const platz = !_playerClamp || this._fahrPlatzSuche(entry);
+        delete entry._bestellt;
+        if (!platz) return nein("platz");
         this._fahrzeugStand(entry);
         this.state.architectures.push(entry);
         this._blockerEintritt(entry);

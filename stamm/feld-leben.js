@@ -3324,15 +3324,22 @@ class AnazhRealm_feld_leben {
     // die Ringe liegen um `p0`, so weit, dass sie den Grundriss um `pos` decken, und jeder Kandidat misst sich (geklemmt) an
     // `p0`. Gemessen an `pos` lag jeder Kandidat nahe am Spieler auf dem Kreis der Klemme, alle fast gleich weit — das Maß
     // verlor die Richtung des Verlangten: am Gleithang −910/−623 (3,96 m vom Wasser) stand das Haus 13,5 m vom Wasser.
+    // DER ORT TRÄGT MEHR ALS LAND (erleben.schoepfen.hebel S1): sein Sockel steht auch nicht auf Weg und Platz eines Dorfs (`_aufWeg`,
+    // dieselbe Fläche, auf der die Natur-Wand nichts wachsen lässt) — bis hier setzte das Wort „haus“ in Daetert seinen Sockel ins
+    // Pflaster des Platzes, still. Und der Ort liegt nie näher am Verlangenden als bestellt (`opts.bestellt`,
+    // `AnazhRealm._werkNieNaeher`). Rückgabe { x, y, z, grund } — `grund`: was der geklemmte Ort nicht trug (`wasser` · `dorfgrund`),
+    // die Suche wich ihm — oder { nein } (kein tragender Ort in Reichweite, der Grund beim Namen).
     _werkOrtSuchen(type, pos, opts, wurf) {
         const sc = opts && Number.isFinite(opts.scale) && opts.scale > 0 ? opts.scale : 1;
         const klemme = (p) => this._structureSpawnPos(type, p, { state: this.state }, sc);
-        const fuss = (q) => ({ x: q.x, y: this._werkFuss(q.x, q.z, q.y), z: q.z });
+        const fuss = (q, grund) => ({ x: q.x, y: this._werkFuss(q.x, q.z, q.y), z: q.z, grund });
         const p0 = klemme(pos);
         const g = this._grundrissVon(opts || {}, type);
-        if (!g || !this._werkImWasser(type, p0, opts)) return fuss(p0);
+        const grund = g ? this._werkOrtNein(type, p0, opts, g) : null;
+        if (!grund) return fuss(p0, null);
         const reich = Math.hypot(g.ex, g.ez) + Math.hypot(g.ox, g.oz) + 3 + Math.hypot(p0.x - pos.x, p0.z - pos.z);
         const a0 = wurf() * Math.PI * 2;
+        const bestellt = opts ? opts.bestellt : null;
         const kand = [];
         for (let r = 1.5; r <= reich; r += 1.5) {
             // je Ring so viele Richtungen, dass der Bogen ≤ 1,5 m bleibt (der Ring-Schritt): zwölf ließen auf 12 m Radius
@@ -3343,11 +3350,24 @@ class AnazhRealm_feld_leben {
                 const x = p0.x + Math.cos(a) * r;
                 const z = p0.z + Math.sin(a) * r;
                 const q = klemme({ x, y: p0.y, z });
-                kand.push([Math.hypot(q.x - p0.x, q.z - p0.z), q]);
+                if (AnazhRealm._werkNieNaeher(bestellt, q.x, q.z)) kand.push([Math.hypot(q.x - p0.x, q.z - p0.z), q]);
             }
         }
         kand.sort((a, b) => a[0] - b[0]);
-        for (const [, q] of kand) if (!this._werkImWasser(type, q, opts)) return fuss(q);
+        for (const [, q] of kand) if (!this._werkOrtNein(type, q, opts, g)) return fuss(q, grund);
+        return { nein: grund };
+    }
+
+    // WAS DER ORT `q` EINEM WERK MIT GRUNDRISS `g` NICHT TRÄGT: `wasser` (das Fundament samt Vorplatz nicht auf dem Land,
+    // `_werkImWasser`), `dorfgrund` (ein Punkt seines Sockels — der Grundriss im Meter-Raster, ohne den Vorplatz der Tür — auf Weg oder
+    // Platz eines Dorfs, `_aufWeg`) oder null.
+    _werkOrtNein(type, q, opts, g) {
+        if (this._werkImWasser(type, q, opts)) return "wasser";
+        const ry = opts && Number.isFinite(opts.rotationY) ? opts.rotationY : 0;
+        const c = Math.cos(ry),
+            s = Math.sin(ry);
+        for (const [lx, lz, sockel] of AnazhRealm._fundamentRaster(g, g.tuer, 1))
+            if (sockel && this._aufWeg(q.x + lx * c + lz * s, q.z - lx * s + lz * c, 0)) return "dorfgrund";
         return null;
     }
 
@@ -3378,9 +3398,17 @@ class AnazhRealm_feld_leben {
     // (die Linse verbietet ihn). { satz } oder null. Befunde: „Baum gepflanzt" bei 0 Bäumen auf der Genesis-Plattform
     // (Welle L, D3); „6× Birke … gewachsen" bei 2 (Runde 2); „10 Kreaturen gespawnt" bei 3, 0 und 0, „tempel vor dir gebaut"
     // bei 0, „dorf vor dir gebaut" im See bei 0 (Runde 3).
+    // DAS WEICHEN SPRICHT (erleben.schoepfen.hebel S1): wich ein gesetztes Werk von seinem verlangten Ort (`werk_weicht`, `_werkWeicht`),
+    // sagt der Satz um wie viel und warum — je Art EIN Satz am weitesten Weichen („Alemannisch steht 2 m weiter als verlangt — es hält
+    // Abstand zu dir“). Bis hier las der Satz nur gefallene Würfe: das Haus stand 2,25 m, der Wagen 4 m weiter, und der Spieler hörte nichts.
     _ergebnisSatz(log) {
         const ops = new Map();
+        const weichen = new Map();
         for (const e of log || []) {
+            if (e && e.event === "werk_weicht") {
+                const w = weichen.get(e.kind);
+                if (!w || e.um > w.um) weichen.set(e.kind, e);
+            }
             if (!e || e.event !== "ergebnis") continue;
             const key = e.op + "|" + JSON.stringify(e.art || ""); // die Art: ein Wort, eine Zeile oder `{ kopf }`
             let a = ops.get(key);
@@ -3391,7 +3419,7 @@ class AnazhRealm_feld_leben {
             for (const k of Object.keys(e.gruende || {})) a.gruende[k] = (a.gruende[k] || 0) + e.gruende[k];
         }
         const liste = [...ops.values()];
-        if (!liste.some((a) => a.folgt || a.gesetzt < a.gewollt)) return null;
+        if (!liste.some((a) => a.folgt || a.gesetzt < a.gewollt) && !weichen.size) return null;
         // jeder Satz ist eine Zeile der Tafel (spielgang.K5#2): die Art (ein Etikett der Sprache von jetzt oder eine Zeile), das
         // Verb und jeder Grund (`SETZ_GRUND`: Schlüssel der Tafel) sind Werte; `kern` trägt die Sätze ohne Punkt (die Stimme
         // des Felds setzt sie in Klammern), `satz` mit Punkt für den Chat
@@ -3423,7 +3451,13 @@ class AnazhRealm_feld_leben {
                     "ergebnis.teil",
                     { n: String(a.gesetzt), von: String(a.gewollt), art, verb, fehl: String(fehl), gruende },
                 ];
-            const weiter = a.gruende.lichtung || a.gruende.haus || a.gruende.bau || a.gruende.weg || a.gruende.wasser;
+            const weiter =
+                a.gruende.lichtung ||
+                a.gruende.haus ||
+                a.gruende.bau ||
+                a.gruende.weg ||
+                a.gruende.wasser ||
+                a.gruende.dorfgrund;
             const praes = AnazhRealm.SETZ_VERB[a.verb];
             return liste.length > 1
                 ? ["ergebnis.mehrere", { art, nichts: [`ergebnis.art.${praes}`], gruende }]
@@ -3432,6 +3466,15 @@ class AnazhRealm_feld_leben {
                       { nichts: [`ergebnis.hier.${praes}`], gruende },
                   ];
         });
+        for (const w of weichen.values())
+            saetze.push([
+                "ergebnis.weicht",
+                {
+                    art: this._werkLabel(w.kind),
+                    um: String(Math.max(1, Math.round(w.um))),
+                    grund: [`ergebnis.weicht.${w.grund}`],
+                },
+            ]);
         return {
             satz: kette(
                 saetze.map((z) => ["ergebnis.punkt", { s: z }]),
@@ -3554,6 +3597,7 @@ AnazhRealm.SETZ_GRUND = Object.freeze({
     gestalt: "grund.gestalt",
     buehne: "grund.buehne",
     platz: "grund.platz",
+    dorfgrund: "grund.dorfgrund", // der Sockel eines Werks auf Weg, Platz oder Acker eines Dorfs (`_werkOrtNein`)
     vertrag: "grund.vertrag",
     regler: "grund.regler",
     unbenannt: "grund.unbenannt",

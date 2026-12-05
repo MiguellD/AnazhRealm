@@ -993,6 +993,21 @@ class AnazhRealm_siedlung_instanz {
     // DIE BRÜCKEN-STUFE eines Eintrags (`_rebuildArchitectureMesh`): die Stufe, die steht, bis seine Wunsch-Stufe (`_lodLevel`) gedockt
     // ist — beim Baum diesseits der Karte die Karte (2), sonst die nächste gröbere Stufe, die die Art zeigt (kindStages ohne
     // nurWurf, die Stufen-Klammer `_foundryServierStufe` serviert die Wunsch-Stufe); null, wo keine gröbere steht.
+    // DER WILLE WARTET NICHT IN DER REIHE DER STUFEN-WAHL (erleben.schoepfen.hebel S1): die Brücke eines Werks, dessen Akt lebt, trägt
+    // genau bis zu ihrer Wunsch-Stufe `wunsch` — sie schläft auf deren Zusage (`_zusagenVon`, `_schlafen`) und wechselt, sobald sie
+    // gedockt ist (`_switchArchitectureLOD`), selbst. Bis hier wechselte erst der Gang der Stufen-Wahl, und der geweckte Eintrag
+    // stellte sich hinten an die Wache des Bestands (`W.wach`, je Bild bis zur Frist der Stufen): Haus alemannisch in Daetert, Stufe 0
+    // gedockt nach 0,50 s, gewechselt nach 1,36 s. Lädt sie nicht (Ablauf, Platte), hält die Brücke und der Gang urteilt wie bisher.
+    _brueckeBisZurStufe(entry, preset, wunsch) {
+        const Z = new Map();
+        this._zusagenVon(entry.position, () => this._foundryFlattenFor(entry, preset, wunsch), Z);
+        this._schlafen(entry._brueckeWer || (entry._brueckeWer = {}), Z, null, () => {
+            if (entry._bruecke !== true || !entry.instanced || entry._stufeEimer === -1) return;
+            entry._bruecke = false;
+            if (!this._switchArchitectureLOD(entry, wunsch)) entry._bruecke = true;
+        });
+    }
+
     _foundryGrobStufe(entry, preset) {
         const w = Math.max(0, Math.min(2, entry._lodLevel | 0));
         if (this._foundryPresetIsTree(preset)) return w < 2 ? 2 : null;
@@ -1049,11 +1064,14 @@ class AnazhRealm_siedlung_instanz {
             if (grob !== null && this._foundryStufeBereit(entry, fPreset, grob)) {
                 const bruecke = this._foundryFlattenFor(entry, fPreset, grob);
                 if (bruecke && bruecke.instanceable) {
+                    const wunsch = entry._lodLevel;
                     entry._bruecke = true;
                     entry._brueckeT = performance.now(); // seit wann die Brücke nah trägt (die Nah-Linse nennt die Dauer)
                     entry._lodLevel = grob;
                     entry._lodAmAbstand = false;
                     this._archInstanceAdd(entry, bruecke);
+                    if (!this._foundryPresetIsTree(fPreset) && this._willeLebt(entry))
+                        this._brueckeBisZurStufe(entry, fPreset, wunsch);
                     return null;
                 }
             }

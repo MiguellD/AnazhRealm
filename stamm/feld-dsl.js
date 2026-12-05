@@ -1243,10 +1243,11 @@ class AnazhRealm_feld_dsl {
                 }
                 const s = Number.isFinite(Number(seed)) ? Number(seed) >>> 0 : Math.floor(ctx.rng() * 0xffffffff);
                 const opts = { seed: s, autonomous: this._feldHandelt(ctx), werk: !this._feldHandelt(ctx) };
+                opts.bestellt = this._werkBestellt(ctx, ziel);
                 // der Ort, an dem das ganze Fundament auf dem Land steht (nach der Spieler-Klemme der Wurzel); keiner → benannt
                 const ort = this._werkOrtSuchen(name, ziel, opts, this._samenStrom(s));
-                if (!ort) {
-                    absage("wasser");
+                if (ort.nein) {
+                    absage(ort.nein);
                     ergebnis(0);
                     return;
                 }
@@ -1347,9 +1348,10 @@ class AnazhRealm_feld_dsl {
                 if (studioOv) opts.studioOv = studioOv;
                 // Ein Werk mit geteilter id steht, wo der Sender es gesetzt hat; sonst wählt das Programm den Ort — er trägt das
                 // ganze Fundament (`_werkOrtSuchen`, nach der Spieler-Klemme der Wurzel), keiner → benannt.
+                if (!sharedId) opts.bestellt = this._werkBestellt(ctx, ziel);
                 const ort = sharedId ? ziel : this._werkOrtSuchen(name, ziel, opts, this._samenStrom(s));
-                if (!ort) {
-                    absage("wasser");
+                if (ort.nein) {
+                    absage(ort.nein);
                     ergebnis(0);
                     return;
                 }
@@ -2173,6 +2175,8 @@ class AnazhRealm_feld_dsl {
                 trocken = false;
             let opts = null;
             let gewollt = pos; // der Ort, den der Wurf verlangt (ein Werk der Streu: sein Platz in ihr) — `_werkWeicht` misst an ihm
+            let ortGrund = null; // was die Ort-Suche am geklemmten Ort fand (sie wich)
+            let nein = null; // keiner trug: der Grund der Suche
             if (grundriss) {
                 // DAS WERK MIT GRUNDRISS: Drehung und Same zuerst (der Grundriss dreht mit), dann der Ort, der es trägt
                 opts = { seed: (baseSeed + i) >>> 0, rotationY: wurf() * Math.PI * 2, werk: !this._feldHandelt(ctx) };
@@ -2180,10 +2184,13 @@ class AnazhRealm_feld_dsl {
                 const off = n > 1 ? Math.max(jitter, 2.5) : 0;
                 const ziel = { x: pos.x + (wurf() - 0.5) * 2 * off, y: pos.y, z: pos.z + (wurf() - 0.5) * 2 * off };
                 gewollt = ziel;
+                opts.bestellt = this._werkBestellt(ctx, ziel);
                 const q = this._werkOrtSuchen(name, ziel, opts, wurf);
-                if (q) {
+                if (q.nein) nein = q.nein;
+                else {
                     x = q.x;
                     z = q.z;
+                    ortGrund = q.grund || null;
                     trocken = true;
                 }
             } else
@@ -2203,7 +2210,7 @@ class AnazhRealm_feld_dsl {
             // vier Würfe im Wasser (ein Werk mit Grundriss: kein tragender Ort in Reichweite): der Wurf fällt BENANNT (der Satz
             // sagt „im Wasser steht nichts, am Ufer schon", nie „gewachsen" bei 0)
             if (!trocken) {
-                absage(schwimmt ? "land" : "wasser");
+                absage(nein || (schwimmt ? "land" : "wasser"));
                 continue;
             }
             ctx.budget.spawnsLeft--;
@@ -2212,6 +2219,7 @@ class AnazhRealm_feld_dsl {
                 opts = { seed: (baseSeed + i) >>> 0, rotationY: wurf() * Math.PI * 2, werk: !this._feldHandelt(ctx) };
                 if (istBaum) opts.scale = 0.8 + wurf() * 0.45;
                 if (stamp) opts.studioOv = stamp;
+                opts.bestellt = this._werkBestellt(ctx, gewollt);
             }
             const ort = { x, y, z };
             // die Wand und die Wurzel nennen jede Absage (`absage`, die Wurzel über `opts.absage`)
@@ -2222,7 +2230,7 @@ class AnazhRealm_feld_dsl {
                 spawned++;
                 // das Werk ist eine Tat der Welt: sein Akt tritt zur Uhr des Programms in die Folge des Felds (`_werkAkt`)
                 if (!natur) this._werkAkt(werk, ctx, true);
-                this._werkWeicht(ctx, name, gewollt, werk, opts.scale);
+                this._werkWeicht(ctx, name, gewollt, werk, opts.scale, ortGrund);
             }
         }
         this._setzErgebnis(ctx, "spawn_studio", n, spawned, weicht, this._werkLabel(name), verb);
@@ -2235,16 +2243,28 @@ class AnazhRealm_feld_dsl {
     // Grund mit Bahn vor und hinter sich, `_fahrPlatzSuche`) oder `wasser` (der Ort trug das Werk nicht, die Suche am Ufer
     // `_werkOrtSuchen` oder ein weiterer Wurf fand den nächsten). Bis hier wich es still: das Haus des Worts „7 m vor dir“ stand 9,25 m
     // vor dem Spieler, der Wagen 3,05 m, das Log nannte den verlangten Ort (Meister-Welt Daetert, fluss 10 und 11).
-    _werkWeicht(ctx, name, gewollt, werk, scale) {
+    // `ortGrund`: was die Ort-Suche am geklemmten Ort fand (`_werkOrtSuchen`: `wasser`, `dorfgrund`), sie wich als letzte.
+    _werkWeicht(ctx, name, gewollt, werk, scale, ortGrund) {
         const steht = werk.position;
         if (!steht) return;
         const um = Math.hypot(steht.x - gewollt.x, steht.z - gewollt.z);
         if (!(um > AnazhRealm.WERK_WEICHT_M)) return;
         const k = this._structureSpawnPos(name, gewollt, { state: this.state }, scale > 0 ? scale : 1);
         const klemmt = Math.hypot(k.x - gewollt.x, k.z - gewollt.z) > AnazhRealm.WERK_WEICHT_M;
-        const grund = klemmt ? "spieler" : werk._fahrAchseX ? "fahrbahn" : "wasser";
+        const grund = ortGrund || (werk._fahrAchseX ? "fahrbahn" : klemmt ? "spieler" : "wasser");
         const r = (v) => Math.round(v * 100) / 100;
         ctx.log.push({ event: "werk_weicht", kind: name, um: r(um), grund, gewollt: { x: r(gewollt.x), z: r(gewollt.z) }, steht: { x: r(steht.x), z: r(steht.z) } }); // prettier-ignore
+    }
+
+    // DIE BESTELLUNG eines Orts (`AnazhRealm._werkNieNaeher`): wer ihn verlangt (der Spieler, in dessen Namen das Programm spricht — nie
+    // der Nexus), in welcher Richtung und wie tief. null: kein Verlangender oder der Ort liegt auf ihm (keine Richtung).
+    _werkBestellt(ctx, ziel) {
+        const p = !this._feldHandelt(ctx) && this.state.playerMesh ? this.state.playerMesh.position : null;
+        if (!p || !ziel) return null;
+        const dx = ziel.x - p.x,
+            dz = ziel.z - p.z,
+            tiefe = Math.hypot(dx, dz);
+        return tiefe > AnazhRealm.WERK_WEICHT_M ? { x: p.x, z: p.z, fx: dx / tiefe, fz: dz / tiefe, tiefe } : null;
     }
 
     // DIE GEBURT AUS EINEM PROGRAMM (spawn_creature und die Gattung aus spawn_studio): n Wesen im RING um den Ziel-Punkt, nie
@@ -2626,3 +2646,12 @@ AnazhRealm.SKY_TINT_MAX = 0.6;
 // DIE SCHWELLE DES WEICHENS (m, `_werkWeicht`): weiter als so steht ein gesetztes Werk nie still von dem Ort, den sein Wurf verlangte
 // — darüber nennt das Log den Grund (Soll ≤ 0,5 m, erleben.schoepfen.hebel S1; die Hand des Spielers trifft ihr Ziel auf eine halbe Schrittlänge).
 AnazhRealm.WERK_WEICHT_M = 0.5;
+// NIE NÄHER ALS BESTELLT (erleben.schoepfen.hebel S1, `_werkBestellt`): ein Werk, das ein Mensch an einen Ort vor sich verlangt, weicht —
+// muss es weichen — entlang seiner Richtung nach hinten oder seitlich, nie auf ihn zu: jeder Ort, den eine Suche dafür nimmt, liegt
+// in der Richtung des Verlangten (`b.fx`, `b.fz` ab dem Verlangenden `b.x`, `b.z`) mindestens so tief wie bestellt (`b.tiefe`, bis auf
+// WERK_WEICHT_M). Ohne Bestellung (`b` null: der Nexus, ein Laden, die Vorschau) gilt jeder Ort. Leser: die Suche am Ufer und am
+// Pflaster (`_werkOrtSuchen`) und die Suche des Fahr-Platzes (`_fahrPlatzWege`). Bis hier wich der Wagen des Worts „7 m vor dir“ auf
+// fahrbaren Grund 3,05 m vor dem Spieler und ragte unten aus dem Bild (Meister-Welt Daetert, fluss 11).
+AnazhRealm._werkNieNaeher = function (b, x, z) {
+    return !b || (x - b.x) * b.fx + (z - b.z) * b.fz >= b.tiefe - AnazhRealm.WERK_WEICHT_M;
+};
