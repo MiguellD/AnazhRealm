@@ -266,11 +266,24 @@ class AnazhRealm_studio_bruecke {
             const [ns, a, neu] = [buecher[i].ns, alt.get(buecher[i].ns), neuJe[i]];
             const pflicht = S[ns] || (S[ns] = Object.keys(a || {}));
             const fehlt = neu && neu !== a && typeof neu === "object" ? pflicht.filter((k) => !(k in neu)) : null;
-            if (!fehlt || fehlt.length) {
+            // DER SCHLÜSSEL FÄLLT AM ZUG (fluss 20; GTX 5.12.: der Kleintier-Kopf gab `fischLeib` in tetrapoda-core ab, weil der neue
+            // Stamm ihn nicht mehr liest — die Brücke lehnte ab, es blieb nur kalt mit Neuladen an drei Geräten): ein Pflicht-Schlüssel
+            // darf fallen, wenn im Stand NACH dem Zug kein Leser ihn liest — die Texte der Seite und des Fadens, wie der Server sie
+            // jetzt trägt (der Zug bringt seine Leser mit; das Buch selbst zählt nicht). Liest ihn einer: ROT mit dem Namen des Lesers
+            const leser = fehlt && fehlt.length ? await this._pflichtLeser(fehlt, zeile.scripts) : new Map();
+            const bleibt = fehlt ? fehlt.filter((k) => leser.get(k).length) : null;
+            if (!fehlt || bleibt.length) {
                 zurueck();
                 throw bruch(
-                    !fehlt ? "der Text setzt " + ns + " nicht neu" : "Pflicht-Schlüssel fehlen: " + fehlt.join(", ")
+                    !fehlt
+                        ? "der Text setzt " + ns + " nicht neu"
+                        : "Pflicht-Schlüssel fehlen: " +
+                              bleibt.map((k) => `${k} (gelesen von ${leser.get(k).slice(0, 3).join(", ")})`).join(", ")
                 );
+            }
+            if (fehlt.length) {
+                S[ns] = pflicht.filter((k) => !fehlt.includes(k));
+                this.log(`KERN-TAUSCH ${id}: ${fehlt.join(", ")} fällt mit dem Zug — kein Leser liest es`, "INFO");
             }
         }
         // ZUSTAND, DER NICHT REIST (`_klassischPlan`): die Seite lädt laut neu, beim Namen — nie ein halber Tausch, der alt weiterspielt
@@ -605,6 +618,27 @@ class AnazhRealm_studio_bruecke {
                     v[k] = a[k]; // die Zelle reist: Stoffe und Knoten halten sie
                 else a[k] = v[k];
         }
+    }
+    // DIE LESER DER SCHLÜSSEL `namen` IM STAND NACH DEM ZUG (`kernTausch`, die Pflicht am Zug): je Name die Skripte der Seite und der
+    // Faden des Gesetzes (`FADEN_QUELLE.faden`), deren Code ihn als Namen trägt (`x.name`, `name`, `["name"]`) — vom Server, wie er
+    // sie jetzt trägt; die Dateien des Buchs (`ohne`) zählen nicht. → Map Name → [Datei]
+    async _pflichtLeser(namen, ohne) {
+        const je = new Map(namen.map((k) => [k, []]));
+        const quellen = [...document.scripts]
+            .map((s) => (s.getAttribute("src") || "").replace(/\?.*$/, ""))
+            .filter((d) => d && /\.js$/.test(d) && !ohne.includes(d));
+        const F = AnazhRealm.FADEN_QUELLE;
+        if (F && F.faden && !ohne.includes(F.faden)) quellen.push(F.faden);
+        for (const d of [...new Set(quellen)]) {
+            const r = await fetch(new URL(d + "?v=" + AnazhRealm.VERSION, location.href).href, { cache: "no-cache" });
+            if (!r.ok) {
+                for (const k of namen) je.get(k).push(`${d} (antwortet ${r.status} — ungelesen)`);
+                continue;
+            }
+            const t = AnazhRealm._codeKern(await r.text());
+            for (const k of namen) if (new RegExp(`(?<![\\w$])${k}(?![\\w$])`).test(t)) je.get(k).push(d);
+        }
+        return je;
     }
     // DIE TEXTE DER ANDEREN BÜCHER DER SEITE (`_klassischPlan`: wer liest eine Bindung am Wirt?) — jedes Skript der Seite außer `ohne`
     async _seitenTexte(ohne) {
