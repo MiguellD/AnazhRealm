@@ -8591,9 +8591,33 @@
     // Fächer der Kätzchen eines Triebs, `spitze` die Dicke der Spitze ÷ die des Ansatzes, `seiten` die Röhre (6 Dreiecke).
     var KAETZCHEN_GESETZ = Object.freeze({
         arten: Object.freeze({
-            strauch: Object.freeze({ art: "busch_hazel", laenge: 0.085, band: [0.05, 0.12], dicke: 0.009, je: 2, teil: [1, 0.15], farbe: 0xd2ad55 }),
-            erle: Object.freeze({ art: "baum_erle", laenge: 0.075, band: [0.05, 0.13], dicke: 0.008, je: 2, teil: [1, 0.15], farbe: 0xb08a48 }),
-            birke: Object.freeze({ art: "baum_birke", laenge: 0.045, band: [0.03, 0.06], dicke: 0.006, je: 1, teil: [0.35, 0.1], farbe: 0xb49a50 }),
+            strauch: Object.freeze({
+                art: "busch_hazel",
+                laenge: 0.085,
+                band: [0.05, 0.12],
+                dicke: 0.009,
+                je: 2,
+                teil: [1, 0.15],
+                farbe: 0xd2ad55,
+            }),
+            erle: Object.freeze({
+                art: "baum_erle",
+                laenge: 0.075,
+                band: [0.05, 0.13],
+                dicke: 0.008,
+                je: 2,
+                teil: [1, 0.15],
+                farbe: 0xb08a48,
+            }),
+            birke: Object.freeze({
+                art: "baum_birke",
+                laenge: 0.045,
+                band: [0.03, 0.06],
+                dicke: 0.006,
+                je: 1,
+                teil: [0.35, 0.1],
+                farbe: 0xb49a50,
+            }),
         }),
         neigung: 0.15,
         streuung: 0.12,
@@ -8614,8 +8638,63 @@
         const v = [];
         for (const a of Object.keys(P.bluete))
             if (zu.filter((x) => x === a).length !== 1) v.push(`${a}: Blüte im PHAENO_GESETZ ohne genau ein Kätzchen`);
-        for (const r of Object.keys(K)) if (!Number.isFinite(P.bluete[K[r].art])) v.push(`${r}: Kätzchen ohne Blüte der Art ${K[r].art}`);
+        for (const r of Object.keys(K))
+            if (!Number.isFinite(P.bluete[K[r].art])) v.push(`${r}: Kätzchen ohne Blüte der Art ${K[r].art}`);
         return v;
+    }
+    // DER HERBST JE ART (Meisterkarte 2 leben.pflanzen.jahreslauf#2, additiv): jede Art des PHAENO_GESETZ färbt ihr Laub im Herbst
+    // in IHREM Ton — bis hier trug jede Laub-Krone der Welt und des Labors den EINEN Ton der Herbst-Stütze des SAISON_GESETZ
+    // (0xb0702a, CIELAB-Buntton h 67,7°: Birke, Hasel, Erle und Eiche glühten orange wie die Buche). Die Farbe des Herbsts ist die
+    // Chemie des Blatts: der Abbau des Chlorophylls legt die Carotinoide frei (gelb, h ≈ 90°), Gerbstoffe bräunen (Buche
+    // kupfer, Eiche gelbbraun), die Hänge-Birke bildet statt der roten Anthocyane farblose Flavonole und wird NIE rot („Degradation
+    // of chlorophyll and synthesis of flavonols during autumn senescence — the story told by individual leaves“, PMC6007487, mit
+    // Eberesche, Spitz-Ahorn, Traubenkirsche: „alle außer B. pendula werden rot“), die Schwarz-Erle wirft ihr Laub grün. Das Maß
+    // des Vergilbens (Turk. J. Agric. Food Sci. Technol. 14(4):929–940, 2026, Minolta CR-300, CIE L*a*b*, drei Arten): das grüne
+    // Blatt im September L* 32,5–34,7 · h 126–127°, das vergilbende im November L* 46,4–47,2
+    // · b* 30–32 · h 114–122° — es wird HELLER (L* +12,5 bis +13,9) und gelber. `ton` der Ton der Art (sRGB, wie die Stützen
+    // `ti`; er ersetzt für die Art die Herbst-Stütze), `band` sein CIELAB-Buntton h° (D65), `rezept` die Gestalt des Labors.
+    // `gelbHell` das Band der Helligkeit der gelben Arten (h 80–100°) über IHREM Sommer-Laub: L* +10 … +25. Die Bänder gelten am
+    // GEBACKENEN Blatt der Art (das Laub des Bäckers: Sommer-Tönung und `leafCol` der Art gemischt, linear), nie am Ton allein —
+    // die Linse rechnet dieses Blatt aus dem Phänotyp der Art. Eine Art ohne Zeile trägt den Ton der Stütze. Leser: die Welt
+    // (`_saisonMul` mit Art, der Stoff `_foundryTreeMaterial` über `herbstImJahr`, die Karte im Bake) und die Linse
+    // (gate:season-meadow F9); das Labor (r128, ein Laub-Stoff für alle Arten) tönt den Bestand.
+    var HERBST_GESETZ = Object.freeze({
+        arten: Object.freeze({
+            busch_hazel: Object.freeze({ rezept: "strauch", ton: 0xb08a30, band: Object.freeze([80, 100]) }),
+            baum_erle: Object.freeze({ rezept: "erle", ton: 0x5a6e30, band: Object.freeze([110, 130]) }),
+            baum_birke: Object.freeze({ rezept: "birke", ton: 0xa88c40, band: Object.freeze([80, 100]) }),
+            baum_buche: Object.freeze({ rezept: "buche", ton: 0xa85c2c, band: Object.freeze([55, 72]) }),
+            baum_eiche: Object.freeze({ rezept: "eiche", ton: 0x8a6a34, band: Object.freeze([72, 90]) }),
+        }),
+        gelbHell: Object.freeze([10, 25]),
+    });
+    // Die Art des Herbsts einer Gestalt des Labors (der Name des Rezepts) oder null
+    function herbstArtVon(rezept) {
+        const H = HERBST_GESETZ.arten;
+        for (const a of Object.keys(H)) if (H[a].rezept === rezept) return a;
+        return null;
+    }
+    // Der Versatz der Tönung einer Art an der Herbst-Stütze des SAISON_GESETZ `SG` (Index 2), je Kanal: die Tönung, die `bau` LINEAR
+    // auf den Ton der Art hebt (lin(ton) ÷ lin(bau) — der Stoff multipliziert die linearisierte Ecke, vegFarbe), weniger die Tönung
+    // der Stütze (ti ÷ bau roh ÷ 255, die Rechnung von `_saisonMul`); eine Art ohne Zeile [0, 0, 0]. Der Roh-Quotient traf am Blatt
+    // nur seine Wurzel: Eiche h 113° statt gelbbraun, Buche 103° statt kupfer (gate:season-meadow F9 am gebackenen Blatt).
+    function herbstVersatz(art, SG) {
+        const z = art ? HERBST_GESETZ.arten[art] : null;
+        const k = (hex, s) => ((hex >> s) & 255) / 255;
+        const lin = (hex, s) => LIN_AUS_SRGB8[(hex >> s) & 255]; // die EINE Tafel sRGB-Byte → linear des Kerns
+        return [16, 8, 0].map((s) =>
+            z
+                ? lin(z.ton, s) / Math.max(lin(SG.bau, s), 1e-4) -
+                  k(SG.stuetzen[2].ti, s) / Math.max(k(SG.bau, s), 1e-3)
+                : 0
+        );
+    }
+    // Die Tönung einer Art im Jahr über einer Algebra (WIND_ZAHLEN je Kanal, die TSL- und GLSL-Algebra je vec3): `mul` die Tönung
+    // des Bestands VOR ihrer Klemme, `gewicht` der Anteil der Herbst-Stütze an der Lage der Phase (0 außerhalb des Herbsts, 1 in
+    // seiner Mitte), `versatz` der der Art (`herbstVersatz`). Die Tönung ist linear in den Stützen: dieselbe Zahl, als ersetzte der
+    // Ton der Art die Stütze (die Linse prüft es). Die Klemme des SAISON_GESETZ (`mulMin` · `mulMax`) legt der Leser danach.
+    function herbstImJahr(A, mul, gewicht, versatz) {
+        return A.add(mul, A.mul(gewicht, versatz));
     }
     // DER ACKER UND SEINE FRUCHT (Meisterkarte 2 mensch.nahrung frucht S1 · hand S2, additiv): ein bestellter Acker trägt die Spur
     // der Arbeit und den Wuchs der Kulturpflanze als FUNKTION der Tage seit seiner Saat — kein Zustand, keine Liste. `furche`: die
@@ -9437,6 +9516,10 @@
         KAETZCHEN_GESETZ: KAETZCHEN_GESETZ, // jahreslauf#3 — das Kätzchen der Kätzchenblüher: Länge, Dicke, Farbe, je Trieb
         kaetzchenArt: kaetzchenArt, // jahreslauf#3 — die Zeile des Kätzchens eines Rezepts oder null
         kaetzchenKopplung: kaetzchenKopplung, // jahreslauf#3 — die Linse J: Blüte-Zeile ↔ Kätzchen → [Täter]
+        HERBST_GESETZ: HERBST_GESETZ, // jahreslauf#2 — der Herbst je Art: der Ton des Laubs und sein Band (CIELAB-Buntton)
+        herbstArtVon: herbstArtVon, // jahreslauf#2 — die Art des Herbsts eines Rezepts (Labor) oder null
+        herbstVersatz: herbstVersatz, // jahreslauf#2 — der Versatz der Tönung einer Art an der Herbst-Stütze, je Kanal
+        herbstImJahr: herbstImJahr, // jahreslauf#2 — die Tönung einer Art im Jahr über einer Algebra (CPU, Stoff, Labor)
         ACKER_GESETZ: ACKER_GESETZ, // acker-kette — der bestellte Acker: Furchen des Pflugs, die Kulturpflanze in Reihen, ihr Wuchs je Tag
         ackerStand: ackerStand, // acker-kette — der Stand des Ackers n Tage nach der Saat (Höhe, Reife, Deckung, Stoppel, Farbe)
         ackerTage: ackerTage, // acker-kette — die Tage seit der Saat des Dorfs zur Phase des Jahrs

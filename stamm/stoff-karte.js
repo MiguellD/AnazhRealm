@@ -1390,6 +1390,8 @@ class AnazhRealm_stoff_karte {
         still(su && su.uSeasonMul, (w) => w.setRGB(jahr.mul.r, jahr.mul.g, jahr.mul.b));
         // … und die Wärme der Stufe (jahreslauf#2, `uLaubJahr`): die Karte backt das Laub JE ART ihrer Gestalt (`_jahrLage`)
         still(su && su.uLaubJahr, (w) => w.set(jahr.laubJahr.g, jahr.laubJahr.herbst));
+        // … und ihr Herbst (jahreslauf#2, `uHerbst`): die Karte backt das Laub im Ton SEINER Art (`_foundryTreeMaterial`)
+        still(su && su.uHerbst, (w, u) => (u.value = jahr.herbst));
         // … und trocken: die Nässe der Welt (`atmoUniforms.naesse`, wetter.K2) dunkelt die Albedo jedes Foundry-Stoffs — Regen
         // backte sonst in die Karte (Nässe 1 und Winter-Tönung bewegten 320 085 Albedo-Bytes der Fichte, gehalten 0)
         const au = this.state.atmoUniforms;
@@ -2112,6 +2114,7 @@ class AnazhRealm_stoff_karte {
         this._saisonMul(mitte, o.mul);
         const J = this._laubJahr(mitte); // die Wärme der Stufe (jahreslauf#2): das Laub der Art im Bake
         o.laubJahr = { g: J.g, herbst: J.herbst };
+        o.herbst = AnazhRealm._herbstGewicht(mitte); // der Herbst der Stufe (jahreslauf#2): der Ton der Art im Bake
         return o;
     }
 
@@ -2174,9 +2177,15 @@ class AnazhRealm_stoff_karte {
         const q = (v) => Math.round(v * 255);
         const o = this._karteJahrPr || (this._karteJahrPr = { x: 1, y: 1, z: 1 });
         let k = q(jahr.mul.r) + "," + q(jahr.mul.g) + "," + q(jahr.mul.b);
+        const m = this._karteJahrMul || (this._karteJahrMul = { r: 1, g: 1, b: 1 });
         for (const a of arten) {
             this._saisonPraesenz(jahr.phase, o, a || undefined);
             k += ";" + q(o.x) + "," + q(o.y);
+            // … und die Tönung der Art (jahreslauf#2, `_saisonMul` mit Art): ihr Herbst backt ihren Ton
+            if (a) {
+                this._saisonMul(jahr.phase, m, a);
+                k += "," + q(m.r) + "," + q(m.g) + "," + q(m.b);
+            }
         }
         return k;
     }

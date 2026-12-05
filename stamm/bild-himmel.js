@@ -1562,6 +1562,8 @@ class AnazhRealm_bild_himmel {
             // die Wärme des Jahrs (`_laubJahr`: x die Grünland-Temperatursumme, y das Laub des Herbsts) — der Stoff rechnet daraus
             // das Laub und die Blüte JE ART (`_jahrLage`, phyto-core `laubImJahr` · `bluehImJahr`)
             uLaubJahr: TSL.uniform(new THREE.Vector2(1000, 1)),
+            // das Gewicht der Herbst-Stütze (`_herbstGewicht`): der Stoff tönt das Laub JE ART (`_foundryTreeMaterial`, jahreslauf#2)
+            uHerbst: TSL.uniform(0),
         };
         // UNIFORM-HEIMAT (Review-Riss F1, 19.07.): _tickSeason mutiert je Frame,
         // das Gras-Material ist diät-behandelt — ohne renderGroup fröre jeder
@@ -1575,18 +1577,26 @@ class AnazhRealm_bild_himmel {
     // Kanal clamp(tönung / bau, mulMin, mulMax) — in den Paletten-Werten (roh /255), wie das Studio mit r128-Farben
     // rechnet. Die Welt-Phase zählt die Saison-MITTEN (Sommer 0,375) → t = phase − 0,125; Sommer ist ×1. Rein (ohne
     // TSL), schreibt in `out` (r/g/b); das Gate ruft es GPU-frei.
-    _saisonMul(phase, out) {
+    // DER HERBST JE ART (leben.pflanzen.jahreslauf#2, phyto-core HERBST_GESETZ): `art` (die Spezies der Welt, `baum_birke` …) trägt
+    // im Herbst IHREN Ton — die Tönung des Bestands plus das Gewicht der Herbst-Stütze × der Versatz der Art (`herbstImJahr`), dann
+    // die Klemme; der Stoff rechnet dieselbe Zahl je Art (`_foundryTreeMaterial`: `uSeasonMul` + `uHerbst` × der Stoff-Wert
+    // `herbstArt`). Ohne Art (oder ohne Zeile) die Tönung des Bestands. Bis jahreslauf#2 trug jede Art den EINEN Ton der Stütze.
+    _saisonMul(phase, out, art) {
         const { SG, a: sa, b: sb, k } = AnazhRealm._saisonLage(phase);
         const a = sa.ti;
         const b = sb.ti;
         const kanal = (hex, s) => ((hex >> s) & 255) / 255;
-        const mul = (s) => {
-            const v = (kanal(a, s) + (kanal(b, s) - kanal(a, s)) * k) / Math.max(kanal(SG.bau, s), 1e-3);
+        const P = art ? globalThis.__phytoCore : null;
+        const vs = P ? P.herbstVersatz(art, SG) : null;
+        const w = vs ? AnazhRealm._herbstGewicht(phase) : 0;
+        const mul = (s, i) => {
+            let v = (kanal(a, s) + (kanal(b, s) - kanal(a, s)) * k) / Math.max(kanal(SG.bau, s), 1e-3);
+            if (vs) v = P.herbstImJahr(P.WIND_ZAHLEN, v, w, vs[i]);
             return v < SG.mulMin ? SG.mulMin : v > SG.mulMax ? SG.mulMax : v;
         };
-        out.r = mul(16);
-        out.g = mul(8);
-        out.b = mul(0);
+        out.r = mul(16, 0);
+        out.g = mul(8, 1);
+        out.b = mul(0, 2);
         return out;
     }
 
@@ -1667,6 +1677,7 @@ class AnazhRealm_bild_himmel {
         if (g && g.phase === st.seasonPhase && g.su === st.seasonUniforms) return;
         const su = this._ensureSeasonUniforms();
         if (su && su.uSeasonMul && su.uSeasonMul.value) this._saisonMul(st.seasonPhase, su.uSeasonMul.value);
+        if (su && su.uHerbst) su.uHerbst.value = AnazhRealm._herbstGewicht(st.seasonPhase);
         if (su && su.uLaubPraesenz && su.uLaubPraesenz.value)
             this._saisonPraesenz(st.seasonPhase, su.uLaubPraesenz.value);
         if (su && su.uLaubJahr && su.uLaubJahr.value) {
@@ -4790,6 +4801,13 @@ AnazhRealm._saisonLage = function (phase) {
     const f = ((((phase - 0.125) % 1) + 1) % 1) * 4;
     const i = Math.floor(f) % 4;
     return { SG, a: SG.stuetzen[i], b: SG.stuetzen[(i + 1) % 4], k: f - Math.floor(f) };
+};
+// DAS GEWICHT DER HERBST-STÜTZE (jahreslauf#2, phyto-core `herbstImJahr`): ihr Anteil an der Lage der Phase (`_saisonLage`) — 1 in
+// der Mitte des Herbsts, linear auf 0 zur Mitte des Sommers und des Winters. Die Uniform `uHerbst` trägt es zum Stoff (`_tickSeason`).
+AnazhRealm._herbstGewicht = function (phase) {
+    const { SG, a, b, k } = AnazhRealm._saisonLage(phase);
+    const H = SG.stuetzen[2];
+    return a === H ? 1 - k : b === H ? k : 0;
 };
 // DIE TÖNUNG DES JAHRS JE ECKE (himmel-buch-1, SAISON_GESETZ `bau` · `stroh`): das Jahr färbt den GRÜNEN Anteil einer Farbe, nie
 // den toten. Die lineare Farbe c (die gebackene Ecke, vegFarbe) entmischt in die zwei Glieder des Gesetzes — grün g = `bau`, tot

@@ -918,6 +918,9 @@ class AnazhRealm_studio_stoff {
             mat.userData.jahrArtName = jahrArt; // die wiegende Nah-Streu baut den Stoff ihrer Art mit derselben Art
             const ph = globalThis.__phytoCore.phaenoArt(jahrArt || globalThis.__phytoCore.PHAENO_GESETZ.bestand);
             mat.userData.jahrArt = new THREE.Vector2(ph[0], ph[1]);
+            // der Herbst der Art (jahreslauf#2, phyto-core `herbstVersatz`): der Versatz ihrer Tönung an der Herbst-Stütze
+            const hv = globalThis.__phytoCore.herbstVersatz(jahrArt, AnazhRealm._saisonGesetz());
+            mat.userData.herbstArt = new THREE.Vector3(hv[0], hv[1], hv[2]);
         }
         // DIE WERTE JE STOFF (1310-18): was nur diesen Stoff unterscheidet (das Leucht-Maß, der Ton-Anker der Strähnen-Achse),
         // liest der Graph als Stoff-Wert (`_stoffWert`), nie als eingefaltete Konstante — sonst trüge jeder Stoff seinen
@@ -993,13 +996,24 @@ class AnazhRealm_studio_stoff {
         // Wedel, ein Teil ohne Laub), die Rinde im Laub-Stoff (Typ 0: Zweig, Ast, Stiel) und der Halm (Typ 4) stehen in ihrer Farbe.
         // Bis saison-am-laub tönte die Welt jede Ecke außer −1 und 4: das Winter-Mul (1,39 · 0,84 · 1,67, gerechnet für das Sommer-
         // Laub `bau`) färbte die roten Zweige des Gestrüpps und den Korb der Blume magenta. `select`: exakt uSeasonMul oder 1.
-        const SGt = AnazhRealm._saisonGesetz().typ;
+        // DER HERBST JE ART (jahreslauf#2, phyto-core `herbstImJahr`): das Laub tönt in der Tönung SEINER Art — die des Bestands
+        // (`uSeasonMul`) plus das Gewicht der Herbst-Stütze (`uHerbst`) × der Versatz der Art (der Stoff-Wert `herbstArt`), in der
+        // Klemme des SAISON_GESETZ; dieselbe Zahl wie die CPU (`_saisonMul` mit Art). Bis jahreslauf#2 trug jede Art den EINEN Ton.
+        const SGa = AnazhRealm._saisonGesetz();
+        const SGt = SGa.typ;
         const _typ = TSL.vertexStage(TSL.attribute("aType", "float"));
         const _tonJeEcke =
             jahr === true && kind !== "grass" && _suF && _suF.uSeasonMul
                 ? TSL.select(
                       _typ.sub(SGt.laub).abs().lessThan(0.5).or(_typ.sub(SGt.bluete).abs().lessThan(0.5)),
-                      _suF.uSeasonMul,
+                      globalThis.__phytoCore
+                          .herbstImJahr(
+                              AnazhRealm._windTsl(TSL),
+                              TSL.vec3(_suF.uSeasonMul),
+                              _suF.uHerbst,
+                              this._stoffWert(TSL, "userData.herbstArt", "vec3")
+                          )
+                          .clamp(SGa.mulMin, SGa.mulMax),
                       TSL.vec3(1)
                   )
                 : null;

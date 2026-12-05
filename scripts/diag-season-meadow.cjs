@@ -138,6 +138,63 @@ function pruefe(o) {
         fehlerLaub < 1e-12 && Math.max(...hAehre) <= 1 && hAehre.every((q, i) => Math.abs(q - aehre[i]) < 1e-12) && kernLiest && stoffLiest, // prettier-ignore
         `Laub ×mul Fehler ${fehlerLaub.toExponential(1)} · Ähre Herbst ${hAehre.map((q) => q.toFixed(3)).join(",")} (Sommer ${aehre.map((q) => q.toFixed(3)).join(",")})` + (kernLiest ? "" : " · der Kern trägt die Ähre als Literal") + (stoffLiest ? "" : " · der Gras-Stoff tönt ohne `_saisonTon`") // prettier-ignore
     );
+    // F9 DER HERBST JE ART (jahreslauf#2, phyto-core HERBST_GESETZ): jede Art des PHAENO_GESETZ trägt in der Mitte des Herbsts IHR
+    // gebackenes Blatt (Sommer-Tönung und `leafCol` der Art, linear, wie der Bäcker) × ihre Tönung, und dessen CIELAB-Buntton h° liegt
+    // in IHREM Band (die Birke wird nie rot, die Buche kupfer, die Erle wirft grün); die gelben Arten (h 80–100°) werden heller (L*
+    // über ihrem Sommer-Blatt im Band `gelbHell`, Turk. J. Agric. Food Sci. Technol.
+    // 2026: +12,5 … +13,9); keine zwei Arten tragen denselben Ton (ΔE*ab ≥ 10); die Tönung je Art ist die des Bestands + Gewicht ×
+    // Versatz (`herbstImJahr`, die Zahl des Stoffs) über das ganze Jahr; der Sommer ist ×1; der Stoff (`_foundryTreeMaterial`) liest
+    // das Gesetz über den Stoff-Wert der Art, `_tickSeason` fährt `uHerbst`, die Karte backt den Herbst ihrer Stufe. Täter vorher:
+    // EIN Ton für jede Art (die Herbst-Stütze 0xb0702a, h 67,7°: Birke, Hasel, Erle, Eiche außer Band). → der Täter beim Namen
+    const HG = o.herbstGesetz || PC.HERBST_GESETZ;
+    const lab = (c) => { const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); const X = (0.4124 * c[0] + 0.3576 * c[1] + 0.1805 * c[2]) / 0.95047, Y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], Z = (0.0193 * c[0] + 0.1192 * c[1] + 0.9505 * c[2]) / 1.08883; const L = 116 * f(Y) - 16, a = 500 * (f(X) - f(Y)), b = 200 * (f(Y) - f(Z)); return [L, a, b, ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360]; }; // prettier-ignore
+    const mulArt = (ph, art) => (o.mulArt || ((p, a) => A.prototype._saisonMul.call(null, p, {}, a)))(ph, art);
+    // DAS GEBACKENE BLATT DER ART (die Bänder gelten an ihm, nie am Ton allein): der Bäcker (foundry-core `_blattTint`) mischt die
+    // Sommer-Tönung zum Akzent um den Wurf ×a (im Mittel a/2) und dann zu `leafCol` der Art (ihr Phänotyp `artPhaenotyp` über
+    // dem Rezept, PRESETS) um s (Strauch) bzw. b — linear (vegFarbe); die Linse liest a, s, b aus dem Kern (fehlt die Zeile: rot).
+    const kernText = (o.kern || ((t) => t))(require("fs").readFileSync(require("path").join(root, "foundry-core.js"), "utf8"));
+    const bm = /\.lerp\(lc2, \(s - Math\.floor\(s\)\) \* ([\d.]+)\)\s*\.lerp\(vegFarbe\(P\.leafCol\), P\.kind === "shrub" \? ([\d.]+) : ([\d.]+)\)/.exec(kernText); // prettier-ignore
+    const PRE = require("vm").runInContext("PRESETS", ctx);
+    const blatt = (art) => {
+        const r = PRE[HG.arten[art].rezept];
+        const ph = r && PC.artPhaenotyp(r.s, r);
+        if (!bm || !ph) return null;
+        const w = ph.kind === "shrub" ? +bm[2] : +bm[3];
+        const [b0, a0, l0] = [lin(SG.bau), lin(SG.stuetzen[1].ac), lin(ph.leafCol)];
+        return b0.map((q, i) => { const t = q + (a0[i] - q) * (+bm[1] / 2); return t + (l0[i] - t) * w; }); // prettier-ignore
+    };
+    const herbstTon = (art) => { const m = mulArt(0.625, art), c = blatt(art); return c && [lab(c.map((q, i) => q * [m.r, m.g, m.b][i])), lab(c)]; }; // prettier-ignore
+    const fehl = [];
+    const tone = {};
+    if (!bm) fehl.push("der Bäcker mischt das Blatt nicht mehr über `leafCol` der Art (foundry-core `_blattTint`) — das Blatt der Linse misst nichts"); // prettier-ignore
+    for (const art of REIHE) {
+        const z = HG.arten[art];
+        if (!z) { fehl.push(`${art} ohne Zeile des Herbsts`); continue; } // prettier-ignore
+        const tt = herbstTon(art);
+        if (!tt) { fehl.push(`${art}: kein gebackenes Blatt (Rezept ${z.rezept})`); continue; } // prettier-ignore
+        const t = (tone[art] = tt[0]);
+        if (!(t[3] >= z.band[0] && t[3] <= z.band[1])) fehl.push(`${art} h ${t[3].toFixed(1)}° außer [${z.band}]`);
+        const gelb = z.band[0] >= 80 && z.band[1] <= 100;
+        const dL = t[0] - tt[1][0];
+        if (gelb && !(dL >= HG.gelbHell[0] && dL <= HG.gelbHell[1])) fehl.push(`${art} L* +${dL.toFixed(1)} außer [${HG.gelbHell}]`); // prettier-ignore
+        const s = mulArt(0.375, art);
+        if (Math.abs(s.r - 1) + Math.abs(s.g - 1) + Math.abs(s.b - 1) > 1e-12) fehl.push(`${art} im Sommer nicht ×1`);
+        for (let i = 0; i < 52; i++) {
+            const ph = i / 52, m = mulArt(ph, art), b0 = WELT(ph), w = A._herbstGewicht(ph), v = (o.versatz || PC.herbstVersatz)(art, SG); // prettier-ignore
+            const st = [b0.r, b0.g, b0.b].map((q, k) => Math.min(SG.mulMax, Math.max(SG.mulMin, PC.herbstImJahr(PC.WIND_ZAHLEN, q, w, v[k])))); // prettier-ignore
+            if (Math.abs(st[0] - m.r) + Math.abs(st[1] - m.g) + Math.abs(st[2] - m.b) > 1e-9) { fehl.push(`${art} Woche ${i}: der Stoff (Bestand + Gewicht × Versatz) ≠ die CPU`); break; } // prettier-ignore
+        }
+    }
+    const arten9 = Object.keys(tone);
+    for (let i = 0; i < arten9.length; i++)
+        for (let j = i + 1; j < arten9.length; j++) {
+            const [p, q] = [tone[arten9[i]], tone[arten9[j]]];
+            const dE = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+            if (dE < 10) fehl.push(`${arten9[i]} und ${arten9[j]} tragen denselben Herbst (ΔE ${dE.toFixed(1)})`);
+        }
+    const stoffHerbst = !stammLib.fehlt("_foundryTreeMaterial", /herbstImJahr\([\s\S]*userData\.herbstArt/, { wandel: o.stamm }) && !stammLib.fehlt("_foundryTreeMaterial", /herbstVersatz\(jahrArt/, { wandel: o.stamm }) && !stammLib.fehlt("_tickSeason", /uHerbst\.value = AnazhRealm\._herbstGewicht\(/, { wandel: o.stamm }) && !stammLib.fehlt("_karteWeltBacken", /su && su\.uHerbst\b/, { wandel: o.stamm }); // prettier-ignore
+    if (!stoffHerbst) fehl.push("der Stoff, der Takt oder der Bake der Karte liest den Herbst der Art nicht");
+    pruef("F9 der Herbst je Art", fehl.length === 0, fehl.length ? fehl.join(" · ") : arten9.map((a) => `${a} h ${tone[a][3].toFixed(1)}° L* ${tone[a][0].toFixed(1)}`).join(" · ")); // prettier-ignore
     return aus;
 }
 const WELT = (ph) => A.prototype._saisonMul.call(null, ph, {});
@@ -168,6 +225,17 @@ if (SELBSTTEST) {
     check("Selbst-Test 14: jede Ecke × mul → F8 rot", roh({ ton: (Z, c, m) => c.map((q, i) => Z.mul(q, m[i])) }, "F8"));
     check("Selbst-Test 15: Stoff ohne Gesetz → F8 rot", roh({ stamm: (s) => s.replace("AnazhRealm._saisonTon(", "AnazhRealm._saisonTonAlt(") }, "F8")); // prettier-ignore
     check("Selbst-Test 16: Ähre als Literal → F8 rot", roh({ kern: (t) => t.replace("P.seedTan || SAISON_GESETZ.stroh", "P.seedTan || 0xc8b27a") }, "F8")); // prettier-ignore
+    // der Täter von jahreslauf#2 (Herbst): EIN Ton für jede Art, der Stoff tönt ohne die Art, die Karte backt ohne ihren Herbst
+    check("Selbst-Test 17: ein Herbst für jede Art → F9 rot", roh({ mulArt: (ph) => WELT(ph) }, "F9"));
+    check("Selbst-Test 18: Stoff ohne Herbst der Art → F9 rot", roh({ stamm: (s) => s.replace(".herbstImJahr(", ".herbstImJahrAlt(") }, "F9")); // prettier-ignore
+    check("Selbst-Test 19: Karte ohne Herbst → F9 rot", roh({ stamm: (s) => s.replace("su && su.uHerbst,", "su && su.uHerbstAlt,") }, "F9")); // prettier-ignore
+    // der Täter am Blatt (05.12.): die Tönung der Art als Roh-Quotient (ton ÷ bau, die Rechnung der Stütze) — am gebackenen Blatt
+    // stand die Eiche bei h 113°, die Buche bei 103°; und der Bäcker ohne die Mischung, die die Linse liest
+    const PC0 = ctx.__phytoCore, SG0 = ctx.SAISON_GESETZ, k8 = (h, s) => ((h >> s) & 255) / 255;
+    const rohV = (art, SG) => [16, 8, 0].map((s) => (k8(PC0.HERBST_GESETZ.arten[art].ton, s) - k8(SG.stuetzen[2].ti, s)) / k8(SG.bau, s)); // prettier-ignore
+    const rohQ = (ph, art) => { const m = WELT(ph), w = A._herbstGewicht(ph), v = rohV(art, SG0), c = (q, i) => Math.min(SG0.mulMax, Math.max(SG0.mulMin, q + w * v[i])); return { r: c(m.r, 0), g: c(m.g, 1), b: c(m.b, 2) }; }; // prettier-ignore
+    check("Selbst-Test 20: Ton der Art roh ÷ bau → F9 rot", roh({ mulArt: rohQ, versatz: rohV }, "F9"));
+    check("Selbst-Test 21: Bäcker ohne die Mischung der Art → F9 rot", roh({ kern: (t) => t.replace('.lerp(vegFarbe(P.leafCol), P.kind === "shrub" ? 0.72 : 0.45)', ".lerp(vegFarbe(P.leafCol), 0.45)") }, "F9")); // prettier-ignore
     selbsttestEnde(errs, "die Jahres-Linse feuert.");
     process.exit(0);
 }
