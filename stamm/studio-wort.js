@@ -301,6 +301,11 @@ class AnazhRealm_studio_wort {
     // Buchstaben, das erste in Katalog-Reihenfolge). null = unbekannt (kein Raten). `genau`: ohne den Kompositum-Anfang — der
     // Abruf der Welt-KI (`_kiAbruf`) liest jedes Wort eines Satzes, dort hieße „große" sonst Großschwert, „langen" Langschwert.
     _studioBlueprintForWord(word, genau = false) {
+        const h = this._studioWortTreffer(word, genau);
+        return h ? h.ziel : null;
+    }
+    // Der Treffer eines Worts im Katalog: { ziel, stufe } (die Stufe 0–3 unten: 2 und 3 nennen die ART, nie ein Werk) oder null.
+    _studioWortTreffer(word, genau = false) {
         if (typeof word !== "string" || !word.trim()) return null;
         const K = this._studioWortKatalog();
         const w = AnazhRealm._wortFalten(word);
@@ -311,13 +316,43 @@ class AnazhRealm_studio_wort {
             const ohne = k.replace(/aeu/g, "au").replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u");
             if (ohne !== k) kandidaten.push(ohne);
         }
-        for (const stufe of K.stufen) for (const t of kandidaten) if (stufe.has(t)) return stufe.get(t);
+        for (let s = 0; s < K.stufen.length; s++)
+            for (const t of kandidaten) if (K.stufen[s].has(t)) return { ziel: K.stufen[s].get(t), stufe: s };
         for (const t of genau ? [] : kandidaten) {
             if (t.length < 4) continue;
             for (const s of [1, 3])
-                for (const [name, ziel] of K.stufen[s]) if (name.length > t.length && name.startsWith(t)) return ziel;
+                for (const [name, ziel] of K.stufen[s])
+                    if (name.length > t.length && name.startsWith(t)) return { ziel, stufe: s };
         }
         return null;
+    }
+
+    // DAS WERK IN DER ZEIT DES ORTS (erleben.schoepfen.satz S1, „Absicht am Ausgabebild“): nennt ein Wort die ART („wagen“, „fahrzeug“ —
+    // Stufe 2 und 3 des Katalogs), steht ihr Werk in der Gegenwart des Orts, an dem es entsteht — die Zeit-Achse ist die des Kerns
+    // der Art: trägt ihre Regler-Zeile `epoche` (PARAMS_BY_KIND), rechnet ihr Kern das Jahr des Orts auf seine Achse (`epocheAusJahr`,
+    // vehicle-core EPOCHE_GESETZ: Schleife −5000 · Ochsenkarren −3000 · Kutsche 1700 · Motorwagen 1900 · heute 2025), und das Werk
+    // trägt diesen Regler im Stempel. Das Jahr des Orts ist die Gegenwart des nächsten Orts (`_trasseJahr`: plan.jahr + spanne).
+    // Nennt der Satz die Epoche selbst oder ein Werk beim Namen, gilt sein Wort; ohne Ort und ohne Achse das Werk von heute.
+    // Bis hier nahm das Art-Wort das ERSTE Werk der Art: „wagen“ setzte im Fachwerk-Dorf Daetert (Gegenwart 1949) den GT von heute.
+    // Rückgabe: das ov des Werks (das gegebene, um `epoche` ergänzt) — der Stempel (`_studioStampFor`) klemmt es wie jeden Regler.
+    _werkDerZeit(name, treffer, ort, ov) {
+        if (!treffer || treffer.stufe < 2 || !ort) return ov;
+        if (ov != null && (typeof ov !== "object" || Array.isArray(ov) || "epoche" in ov)) return ov;
+        const f = this._foundry;
+        const preset = f && f.recipes ? this._foundryPresetForEntry({ type: name }) : null;
+        const rec = preset ? f.recipes[preset] : null;
+        const zeile =
+            rec && f.paramsByKind ? (f.paramsByKind[rec.kind] || []).find((z) => z && z.id === "epoche") : null;
+        if (!zeile) return ov;
+        const kern = Object.values(AnazhRealm.GESETZ_KERNE)
+            .map((n) => globalThis[n])
+            .find((ns) => ns && ns.PRESETS && preset in ns.PRESETS && typeof ns.epocheAusJahr === "function");
+        if (!kern)
+            return AnazhRealm._kernPflichtBruch("epocheAusJahr (die Art " + rec.kind + " trägt den Regler epoche)");
+        const jahr = this._trasseJahr([ort.x, ort.z, ort.x, ort.z]);
+        if (!Number.isFinite(jahr)) return ov;
+        const schritt = zeile.step > 0 ? zeile.step : 0.01;
+        return Object.assign({}, ov, { epoche: Math.round(kern.epocheAusJahr(jahr) / schritt) * schritt });
     }
 
     // Der Katalog der Wörter, gestuft (die frühere Stufe gewinnt; in einer Stufe das erste in Katalog-Reihenfolge, ein

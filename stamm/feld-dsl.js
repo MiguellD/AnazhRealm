@@ -2096,7 +2096,8 @@ class AnazhRealm_feld_dsl {
     // Ort → `dslEvalPos` wirft benannt, `invalid_position` steht im Log). Ein Glied, damit der Griff der Werkstatt das Werk
     // setzt, ohne den Interpreter zu rufen (er zöge jede Op in die Werkstatt, gate:v1-pfad W7).
     _spawnStudioWerk([what, positionNode, count, seed, ov], ctx) {
-        const name = this._studioBlueprintForWord(what == null ? "" : String(what));
+        const treffer = this._studioWortTreffer(what == null ? "" : String(what));
+        const name = treffer ? treffer.ziel : null;
         if (!name) {
             ctx.log.push({ event: "unknown_studio_word", word: what, program_id: ctx.programId });
             return;
@@ -2110,7 +2111,16 @@ class AnazhRealm_feld_dsl {
         const pos = this.dslEvalPos(positionNode, ctx);
         const abstand = this._studioSpawnAbstand(name);
         const jitter = n > 1 ? abstand * Math.sqrt(n) : 0;
-        const spawned = this._dslSpawnStudioItems(name, pos, n, seed, ctx, jitter, ov);
+        // das Art-Wort setzt das Werk in der Zeit des Orts (`_werkDerZeit`)
+        const spawned = this._dslSpawnStudioItems(
+            name,
+            pos,
+            n,
+            seed,
+            ctx,
+            jitter,
+            this._werkDerZeit(name, treffer, pos, ov)
+        );
         ctx.log.push({ event: "spawned_studio", count: spawned, pos, kind: name });
     }
 
@@ -2162,12 +2172,14 @@ class AnazhRealm_feld_dsl {
                 z = pos.z,
                 trocken = false;
             let opts = null;
+            let gewollt = pos; // der Ort, den der Wurf verlangt (ein Werk der Streu: sein Platz in ihr) — `_werkWeicht` misst an ihm
             if (grundriss) {
                 // DAS WERK MIT GRUNDRISS: Drehung und Same zuerst (der Grundriss dreht mit), dann der Ort, der es trägt
                 opts = { seed: (baseSeed + i) >>> 0, rotationY: wurf() * Math.PI * 2, werk: !this._feldHandelt(ctx) };
                 if (stamp) opts.studioOv = stamp;
                 const off = n > 1 ? Math.max(jitter, 2.5) : 0;
                 const ziel = { x: pos.x + (wurf() - 0.5) * 2 * off, y: pos.y, z: pos.z + (wurf() - 0.5) * 2 * off };
+                gewollt = ziel;
                 const q = this._werkOrtSuchen(name, ziel, opts, wurf);
                 if (q) {
                     x = q.x;
@@ -2179,6 +2191,7 @@ class AnazhRealm_feld_dsl {
                     const off = n > 1 || t > 0 ? Math.max(jitter, 2.5) : 0;
                     x = pos.x + (wurf() - 0.5) * 2 * off;
                     z = pos.z + (wurf() - 0.5) * 2 * off;
+                    if (t === 0) gewollt = { x, y: pos.y, z }; // die Streu wirft den Platz, ein weiterer Wurf weicht dem Wasser
                     // DAS WERK DES WASSERS (mensch.fahrzeug.medium#3, Bauplan `medium`): das Floß trägt das Wasser, nie das Land —
                     // sein Ort ist nass, wo es trocken wäre, fällt der Wurf benannt („ein Floß schwimmt im Wasser")
                     trocken = schwimmt
@@ -2209,10 +2222,29 @@ class AnazhRealm_feld_dsl {
                 spawned++;
                 // das Werk ist eine Tat der Welt: sein Akt tritt zur Uhr des Programms in die Folge des Felds (`_werkAkt`)
                 if (!natur) this._werkAkt(werk, ctx, true);
+                this._werkWeicht(ctx, name, gewollt, werk, opts.scale);
             }
         }
         this._setzErgebnis(ctx, "spawn_studio", n, spawned, weicht, this._werkLabel(name), verb);
         return spawned;
+    }
+
+    // DAS WERK WEICHT BEIM NAMEN (erleben.schoepfen.hebel S1): steht ein gesetztes Werk weiter als WERK_WEICHT_M von dem Ort, den sein
+    // Wurf verlangte, nennt das Log, um wie viel und warum — `spieler` (die Spieler-Klemme `_structureSpawnPos`: ein Werk mit großem
+    // Grundriss hält Abstand zum Spieler, Grundriss-Reichweite + STRUCTURE_PLAYER_CLEAR_MARGIN), `fahrbahn` (ein Wagen steht auf fahrbarem
+    // Grund mit Bahn vor und hinter sich, `_fahrPlatzSuche`) oder `wasser` (der Ort trug das Werk nicht, die Suche am Ufer
+    // `_werkOrtSuchen` oder ein weiterer Wurf fand den nächsten). Bis hier wich es still: das Haus des Worts „7 m vor dir“ stand 9,25 m
+    // vor dem Spieler, der Wagen 3,05 m, das Log nannte den verlangten Ort (Meister-Welt Daetert, fluss 10 und 11).
+    _werkWeicht(ctx, name, gewollt, werk, scale) {
+        const steht = werk.position;
+        if (!steht) return;
+        const um = Math.hypot(steht.x - gewollt.x, steht.z - gewollt.z);
+        if (!(um > AnazhRealm.WERK_WEICHT_M)) return;
+        const k = this._structureSpawnPos(name, gewollt, { state: this.state }, scale > 0 ? scale : 1);
+        const klemmt = Math.hypot(k.x - gewollt.x, k.z - gewollt.z) > AnazhRealm.WERK_WEICHT_M;
+        const grund = klemmt ? "spieler" : werk._fahrAchseX ? "fahrbahn" : "wasser";
+        const r = (v) => Math.round(v * 100) / 100;
+        ctx.log.push({ event: "werk_weicht", kind: name, um: r(um), grund, gewollt: { x: r(gewollt.x), z: r(gewollt.z) }, steht: { x: r(steht.x), z: r(steht.z) } }); // prettier-ignore
     }
 
     // DIE GEBURT AUS EINEM PROGRAMM (spawn_creature und die Gattung aus spawn_studio): n Wesen im RING um den Ziel-Punkt, nie
@@ -2591,3 +2623,6 @@ AnazhRealm.DSL_WELTAKTE = Object.freeze([
 // gegen die Tag-Nacht-Farbe (0.6 = die Tönung bis 60 %, der Tag-Nacht-Himmel
 // bleibt zu 40 % sichtbar → die Tageszeit überlebt). Browser-justierbar.
 AnazhRealm.SKY_TINT_MAX = 0.6;
+// DIE SCHWELLE DES WEICHENS (m, `_werkWeicht`): weiter als so steht ein gesetztes Werk nie still von dem Ort, den sein Wurf verlangte
+// — darüber nennt das Log den Grund (Soll ≤ 0,5 m, erleben.schoepfen.hebel S1; die Hand des Spielers trifft ihr Ziel auf eine halbe Schrittlänge).
+AnazhRealm.WERK_WEICHT_M = 0.5;

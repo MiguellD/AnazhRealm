@@ -990,6 +990,18 @@ class AnazhRealm_siedlung_instanz {
             kegel.fx * kg.fx + kegel.fz * kg.fz < Math.cos((AnazhRealm.STADT_FERNE.kegelRandGrad * Math.PI) / 360)
         );
     }
+    // DIE BRÜCKEN-STUFE eines Eintrags (`_rebuildArchitectureMesh`): die Stufe, die steht, bis seine Wunsch-Stufe (`_lodLevel`) gedockt
+    // ist — beim Baum diesseits der Karte die Karte (2), sonst die nächste gröbere Stufe, die die Art zeigt (kindStages ohne
+    // nurWurf, die Stufen-Klammer `_foundryServierStufe` serviert die Wunsch-Stufe); null, wo keine gröbere steht.
+    _foundryGrobStufe(entry, preset) {
+        const w = Math.max(0, Math.min(2, entry._lodLevel | 0));
+        if (this._foundryPresetIsTree(preset)) return w < 2 ? 2 : null;
+        const wunsch = this._foundryServierStufe(preset, w);
+        let grob = null;
+        for (const s of this._foundryKindStages(preset) || [])
+            if (s > wunsch && !this._foundryNurWurf(preset, s) && (grob === null || s < grob)) grob = s;
+        return grob;
+    }
     _rebuildArchitectureMesh(entry) {
         if (!this.state.scene || !entry) return null;
         // Instanzierbare Baupläne gehen in die HISM-Registry statt in eine eigene Group (Kollision aus
@@ -1007,34 +1019,41 @@ class AnazhRealm_siedlung_instanz {
                 const dlod = this._foundryLodForEntry(entry);
                 if (Number.isFinite(dlod)) entry._lodLevel = dlod;
             }
+            // GROB ZUERST, FEIN DANACH (erleben.schoepfen.hebel S1; Hoppe 1996, „Progressive Meshes“ §3.3: das Grundnetz — 150 von
+            // 13 546 Flächen — geht zuerst und steht, die Verfeinerung folgt): ein Werk, das JETZT ein Akt setzt (`_willeLebt`), bestellt
+            // seine Brücken-Stufe (`_foundryGrobStufe`) VOR der Wunsch-Stufe — der Worker baut seine Schlange in der Reihe der Bestellung,
+            // die grobe Stufe steht vor der feinen (Haus alemannisch kalt, Radeon: Stufe 1 191 ms, Stufe 0 505 ms). Bis hier bestellte
+            // das Werk nur die Wunsch-Stufe und ihren Wurf: das Haus des Worts in 9 m trat erst mit der Stufe 0 ins Bild (Meister-Welt
+            // Daetert, Wille → Bild 1,876 s; die Stufe 3 stand nach 366 ms, das Werk wartete 1,2 s auf die Stufe 0 im Worker). Ein Baum
+            // bestellt nichts (seine Brücke ist die gedockte Karte, unten).
+            const grob = entry.instanced ? null : this._foundryGrobStufe(entry, fPreset);
+            if (grob !== null && !this._foundryPresetIsTree(fPreset) && this._willeLebt(entry))
+                this._foundryFlattenFor(entry, fPreset, grob);
             const fFlat = this._foundryFlattenFor(entry, fPreset, entry._lodLevel);
             if (fFlat && fFlat.instanceable) {
                 entry._bruecke = false;
                 this._archInstanceAdd(entry, fFlat);
                 return null;
             }
-            // DIE BRÜCKE: lädt die Wunsch-Stufe eines kalten Baums noch (die Anfrage ist eben gestellt), steht bis dahin
-            // seine gedockte Studio-Karte — VOLL gestempelt (`_lodSlotVoll`), denn diesseits ihres Bands blendete die
-            // Stufen-Maske sie aus. Der LOD-Tick wechselt auf die Wunsch-Stufe, sobald sie gedockt ist (er hält die
-            // Karte bis dahin). Vorher stand hier nichts: der Kapsel-Satz des Felds war nah und mittel die Gestalt.
-            // Eine 3D-Stufe kann keine Brücke sein — die Maske blendet L0/L1 außerhalb ihres Bands aus.
+            // DIE BRÜCKE: lädt die Wunsch-Stufe eines kalten Eintrags noch (die Anfrage ist eben gestellt), steht bis dahin
+            // seine gedockte gröbere Stufe (`_foundryGrobStufe`: beim Baum die Studio-Karte, sonst die nächste gezeigte Stufe der Art) —
+            // VOLL gestempelt (`_lodSlotVoll`), denn diesseits ihres Bands blendete die Stufen-Maske sie aus. Der LOD-Tick wechselt
+            // auf die Wunsch-Stufe, sobald sie gedockt ist (er hält die Brücke bis dahin; sie ist kein Zustand der Hysterese,
+            // `_lodAmAbstand`). Vorher stand hier nichts: der Kapsel-Satz des Felds war nah und mittel die Gestalt; bis
+            // erleben.schoepfen.hebel S1 trug nur der Baum eine Brücke, jedes Haus, Gerät und Fahrzeug stand bis zu seiner Wunsch-Stufe leer.
             // DIE BRÜCKE IST NUR BRÜCKE, WENN SIE DA IST (gedockt, `_foundryStufeBereit`): sie bestellt nichts und hebt keinen
             // Rang. Ihr Bedarf-Stempel hob bis 05.10. den kalten Karten-Bake des nahen Baums vor dessen eigene Geometrie,
             // die um Größen schneller ist (gemessen, die frühere Feld-Linse der Bauten Erst-Boot: die Karte einer Birke in 5 m ging vor elf
             // nahen Körpern in den Worker und hielt ihn 387 Takte; die Eichen-L0 brauchte 5). Den Rang einer Karte setzt,
-            // wer sie als GESTALT braucht (die Fernstufe, `_foundryBuildImpostorFlat`).
-            if (
-                !entry.instanced &&
-                entry._lodLevel < 2 &&
-                this._foundryPresetIsTree(fPreset) &&
-                this._foundryStufeBereit(entry, fPreset, 2)
-            ) {
-                const karte = this._foundryFlattenFor(entry, fPreset, 2);
-                if (karte && karte.instanceable) {
+            // wer sie als GESTALT braucht (die Fernstufe, `_foundryBuildImpostorFlat`); die Stufe eines Werks bestellt der Wille (oben).
+            if (grob !== null && this._foundryStufeBereit(entry, fPreset, grob)) {
+                const bruecke = this._foundryFlattenFor(entry, fPreset, grob);
+                if (bruecke && bruecke.instanceable) {
                     entry._bruecke = true;
-                    entry._brueckeT = performance.now(); // seit wann die Karte nah trägt (die Nah-Linse nennt die Dauer)
-                    entry._lodLevel = 2;
-                    this._archInstanceAdd(entry, karte);
+                    entry._brueckeT = performance.now(); // seit wann die Brücke nah trägt (die Nah-Linse nennt die Dauer)
+                    entry._lodLevel = grob;
+                    entry._lodAmAbstand = false;
+                    this._archInstanceAdd(entry, bruecke);
                     return null;
                 }
             }

@@ -364,15 +364,21 @@ class AnazhRealm_siedlung_satz {
     // BAU_SATZ_STUECK Ecken ein, eines je Takt, sobald die Frist der Bau-Arbeit leer war: an der Meister-Welt (Radeon, 18 Bilder/s)
     // stand das Haus des Satzes 4,1 s mit Slots und ohne Bild.
     _willeBis(g) {
-        const jetzt = this._taktZeit || 0; // der rAF-Stempel des Takts (`_taktZeit`): die Uhr des Willens ist die des Bilds
         const W = AnazhRealm.WILLE_BILD_MS;
-        if (!(jetzt - (this._willeLetzt || -Infinity) < AnazhRealm.WILLE_VERGEHT_MS)) return 0;
+        if (!this._willeLebt(null)) return 0;
         let bis = 0;
         for (let i = 0, n = g.liveCount | 0; i < n; i++) {
-            const t = g.slotEntry && g.slotEntry[i] ? g.slotEntry[i]._willeT : 0;
-            if (t > 0 && jetzt - t < AnazhRealm.WILLE_VERGEHT_MS) bis = bis ? Math.min(bis, t + W) : t + W;
+            const e = g.slotEntry && g.slotEntry[i];
+            if (e && this._willeLebt(e)) bis = bis ? Math.min(bis, e._willeT + W) : e._willeT + W;
         }
         return bis;
+    }
+    // LEBT DER AKT? Ein Werk (`entry`), dessen Akt (`_willeT`) nicht vergangen ist (`WILLE_VERGEHT_MS`); ohne Werk: irgendeiner der
+    // Welt (`_willeLetzt`). Die Uhr des Willens ist die des Bilds (`_taktZeit`, der rAF-Stempel des Takts). Leser: die Frist der
+    // Raten (`_willeBis`) und die Bestellung grob vor fein (`_rebuildArchitectureMesh`).
+    _willeLebt(entry) {
+        const t = entry ? entry._willeT : this._willeLetzt;
+        return t > 0 && (this._taktZeit || 0) - t < AnazhRealm.WILLE_VERGEHT_MS;
     }
 
     // Die Raten dieses Takts, nah zuerst, Stück für Stück bis zur Frist `frist` (performance.now(); Infinity: ganz), mindestens EIN Stück.
