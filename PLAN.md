@@ -11,7 +11,7 @@ Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selb
 
 | Gerät · Buch | Kopf | Werktisch | Werkzeug, das bleibt |
 |---|---|---|---|
-| Radeon · fluss | Griff „Studio“ an der Werkbank (an der Linie fe5a45a3: Edit am Kern → Studio-Bild 3,9 s) → `werkbank blick` + setzbare Pose im Studio (läuft seit 5.12. 11:21) → Tausch als Zug | `scripts/werkbank.cjs` | der Griff selbst, an jedem Gerät gleich |
+| Radeon · fluss | an der Linie seit 5.12.: Griff „Studio“ (fe5a45a3, Edit am Kern → Studio-Bild 3,9 s) · `werkbank blick` und setzbare Pose im Studio (ddec67c8) → als Nächstes: Tausch als Zug | `scripts/werkbank.cjs` | die Griffe selbst, an jedem Gerät gleich (Befehle in `champion.md`, Block „An der geteilten Welt“) |
 | OMEN · D | Fahrzeuge gegen Referenz und Maß-Hülle | `worlds/garage` | IoU live im Studio |
 | OMEN · A/B | Hülle, Los, Fenster; Torplatz (`fachwerk-core.js:18063`, Bild `bericht/0512-rueckblick/bild/meister-flur-0603.png`) | `worlds/huelle`, `worlds/fachwerk` | das Bauteil im Studio ohne Welt |
 | OMEN · C | Nerv „fern gebaut/alt je Takt“ im `/akt` | Spiel | der Nerv |
