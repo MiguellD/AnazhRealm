@@ -859,9 +859,17 @@
                             var sa2 = Math.abs(c[0] * kz - c[1] * kx);
                             return { c: c, lang: hi - lo, traegt: gm * sa2 <= 0.04 };
                         });
+                        // DER KOPF AM WEG TRÄGT NUR, WAS EINE PARZELLE TRÄGT (flur23): stößt der Streifen rechtwinklig an den Weg, ist das
+                        // Stück so tief, wie er lang ist — trägt diese Tiefe samt Anwand keine kleinste Parzelle (`parzelleMinM2` bei der
+                        // Breite des Vorbilds, 500 / 9,6 ≈ 52 m), läuft er längs am Weg (der Weg ist sein Rain, der erste Streifen liegt an
+                        // ihm). Bis hier stand das Stück zwischen zwei nahen Wegen quer geteilt und jeder Lauf unter 500 m² blieb Gras:
+                        // an Daetert lagen 141 Seiten fremder Feldwege am Pflugland, die Lücke zum ersten Streifen p50 35 m. Das Vorbild:
+                        // die Streifen eines Furlongs laufen alle in EINER Richtung, sie „abut upon a boundary at right angles“ (Gray,
+                        // English Field Systems 1915: die butts) — der Streifen liegt an der Grenze, 4,6–20 m breit, ≈ 200 m lang
+                        var kurz = richtungen[0].lang < F.parzelleMinM2 / F.breiteM + F.anwandM;
                         var kopfAmWeg = richtungen[0],
                             laengs = richtungen[1],
-                            wahl = kopfAmWeg.traegt && !(laengs.traegt && laengs.lang > 2 * kopfAmWeg.lang) ? kopfAmWeg : laengs.traegt ? laengs : null; // prettier-ignore
+                            wahl = kopfAmWeg.traegt && !kurz && !(laengs.traegt && laengs.lang > 2 * kopfAmWeg.lang) ? kopfAmWeg : laengs.traegt ? laengs : kopfAmWeg.traegt ? kopfAmWeg : null; // prettier-ignore
                         if (wahl) {
                             dx = wahl.c[0];
                             dz = wahl.c[1];
@@ -1140,6 +1148,17 @@
         mass.ks = r6(fm.ks);
         mass.ksGewann = r6(fm.ksGewann);
         mass.ksHang = r6(fm.ksHang);
+        // DIE LÜCKE AM WEG IM PLAN (flur23, `flurWegLuecke`): je Seite eines Wegs der Gemarkung (eigene und fremde), deren Land 6 m
+        // neben dem Rand den Pflug trägt — im Land des Orts, außer Mauer, Hülle, Weiler und Nässe, flach genug —, der Abstand bis
+        // zum ersten Streifen. Soll: die halbe Anwand (`anwandM` / 2 = 4 m). Leser: der Plan (`plan.flur.wegLuecke`) an der Welt.
+        var probe = { cx: 0, cz: 0, phi: 0, ex: 0.5, ez: 0.5 };
+        var lu = flurWegLuecke(parzellen, [].concat(plan.roads || [], plan.feldwege || [], fremd), function (x, z) {
+            probe.cx = x;
+            probe.cz = z;
+            if (Math.hypot(x, z) > rLand || !gemarkung(probe) || (mauerR && Math.hypot(x, z) < mauerR) || !huelleFern(probe, grenzM)) return false; // prettier-ignore
+            return !nass(ox + x, oz + z) && gefaelle(x, z) <= hangAcker;
+        }, 60);
+        mass.wegLuecke = { seiten: lu.seiten, p50: lu.p50, p90: lu.p90 };
         return { parzellen: parzellen, mass: mass };
     }
     // DIE LÜCKE ZWISCHEN WEG UND ERSTEM STREIFEN (flur21, rein): je 10 m eines Wegs `wege` [{w, pts}] (plan-lokal wie `felder`) und je
