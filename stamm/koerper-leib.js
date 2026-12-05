@@ -2385,7 +2385,8 @@ class AnazhRealm_koerper_leib {
     // Leerlauf sie gießt und eintauscht (`_leibFeinTausch`). Befund B5 (OMEN 18.10., GTX kalt): die feine wartete in w0 hinter dem Blatt-Atlas, baute 4,4 s und
     // hielt den Leib bis 10,46 s, die Grobstufe lag bei 4,23 s. Die Grobstufe zuerst: die erste Bestellung nach dem Buch
     // wartet im Werk hinter dem Atlas. `{ steht, da }`: steht = jede Vorlage des ersten Bilds liegt im Memo — oder ihr Guss
-    // fiel LAUT (`OFEN-PREFETCH LEER`), dann gießt der Bau sie hier wie ohne Faden; da = alle Vorlagen.
+    // fiel LAUT (`_ofenImFlug`: beim Namen `mensch|<Stufe>` im Bruch-Buch), dann gießt der Bau sie hier wie ohne Faden; da = alle
+    // Vorlagen (ein Bruch als Wert: der Vorrat endet an ihm, `_ofenPrefetchKreaturen`).
     _ofenSpielerVorlagen() {
         if (this._spielerVorlagen) return this._spielerVorlagen;
         const z = { steht: false, da: null };
@@ -2423,29 +2424,32 @@ class AnazhRealm_koerper_leib {
                 // die Stufen des ersten Bilds sind ein Kopf der Ankunft (`_foundryRang`: die Bahn ohne Arbeit, `_foundryPumpe`) —
                 // auch die feine, sobald das erste Bild sie wünscht (`_leibWunsch`)
                 // der Rang der feinen nach dem Bild steht am Zustand (`z.rang`): ein Griff vor ihr hebt ihn (`_leibFuerHand`)
+                // der Auftrag im Flug beim Namen (`_ofenImFlug`): eine leere oder gebrochene Antwort weist ab, laut mit `mensch|<Stufe>`
                 const bestellen = () =>
-                    this._foundryRequest(
-                        "mensch",
-                        0,
-                        lodM,
-                        { dials: dM, skinColor: fM.skin, hairColor: fM.hair },
-                        nachBild
-                            ? (z.rang = this._foundryRang(pm ? pm.position : undefined, z.gewuenscht === true))
-                            : this._foundryRang(pm ? pm.position : undefined, true)
-                    ).then((meshes) => {
-                        // fail-LAUT (V18.462): ein toter Prefetch war von Erfolg
-                        // nicht unterscheidbar — das eine Wort macht ihn sichtbar.
-                        if (!meshes || !meshes.length) {
-                            if (!memo.has(keyM))
-                                this.log(`OFEN-PREFETCH LEER: mensch lod${lodM} (Buch kalt/Timeout)`, "WARN");
-                            return;
-                        }
-                        // die feine nach dem Bild wartet ROH (`_ofenRoh`): zeigt das Bild nur den Wurf, gießt sie der Haupt-Faden
-                        // erst im Leerlauf (`_leibFeinTausch` im Vorbau) oder wenn ein anderer Leser sie fragt (die Ich-Bühne, ein Neubau)
-                        if (nachBild && !z.gewuenscht) {
-                            if (!memo.has(keyM)) this._ofenRoh(keyM, meshes);
-                        } else this._ofenVorlage(keyM, false, () => this._ofenAssembleAsset(meshes), true);
-                    });
+                    this._ofenImFlug(
+                        keyM,
+                        `mensch|${lodM}`,
+                        () =>
+                            this._foundryRequest(
+                                "mensch",
+                                0,
+                                lodM,
+                                { dials: dM, skinColor: fM.skin, hairColor: fM.hair },
+                                nachBild
+                                    ? (z.rang = this._foundryRang(pm ? pm.position : undefined, z.gewuenscht === true))
+                                    : this._foundryRang(pm ? pm.position : undefined, true)
+                            ),
+                        (meshes) => {
+                            if (!meshes || !meshes.length) return memo.has(keyM);
+                            // die feine nach dem Bild wartet ROH (`_ofenRoh`): zeigt das Bild nur den Wurf, gießt sie der Haupt-Faden
+                            // erst im Leerlauf (`_leibFeinTausch` im Vorbau) oder wenn ein anderer Leser sie fragt (die Ich-Bühne, ein Neubau)
+                            if (nachBild && !z.gewuenscht) {
+                                if (!memo.has(keyM)) this._ofenRoh(keyM, meshes);
+                            } else this._ofenVorlage(keyM, false, () => this._ofenAssembleAsset(meshes), true);
+                            return true;
+                        },
+                        false
+                    );
                 // DER WUNSCH FOLGT DEM BLICK: die feine kommt mit dem Ereignis des Bilds — oder früher, wenn das erste Bild sie
                 // doch zeigt (`_leibWunsch`: die Sicht wechselt vor ihm auf Third)
                 const fein = () => {
@@ -2595,7 +2599,9 @@ class AnazhRealm_koerper_leib {
             if (!d) continue;
             for (const lod of [0, 1]) auftraege.push(this._ofenVorlageBestellen(recId, d, lod, undefined, true));
         }
-        await Promise.all(auftraege);
+        // ein Auftrag, der brach, beendet den Lauf beim Namen (`_ofenImFlug`) — die Spieler-Vorlagen tragen ihren Bruch als Wert (`z.da`)
+        const bruch = (await Promise.all(auftraege)).find((x) => x && x.stoff === true);
+        if (bruch) throw bruch;
         // DER GLIED-VORRAT (dorf-takt-z13): jede Gattung, die der Lebensraum gebären kann, zerlegt ihre Gestalt im Leerlauf, bevor
         // ein Tier entsteht (`_kreaturenBereit` wartet auf diesen Vorrat) — der Takt liest danach nur das Memo (`_gattungGlieder`)
         const L = AnazhRealm._lebensraumGesetz().L;
@@ -2604,6 +2610,7 @@ class AnazhRealm_koerper_leib {
                 .filter((s) => map[s] in L.gattung)
                 .map((s) => this._gliederBestellen(s))
         );
+        this._ofenVorratBruch = null;
         this._ofenVorratSteht = true;
     }
     // DIE EINE BESTELLUNG EINER TIER-VORLAGE (w28-tiere-nach-bild): der Guss kommt aus dem Werk der Foundry (Platte zuerst), die
@@ -2615,20 +2622,72 @@ class AnazhRealm_koerper_leib {
         const key = this._ofenKreaturKey(recId, d.dials, lod);
         const halte = () => (memo.has(key) ? this._ofenVorlage(key, false, () => null, fest) : null);
         if (memo.has(key)) return Promise.resolve(halte());
+        return this._ofenImFlug(
+            key,
+            `${recId}|${lod}`,
+            () => this._foundryRequest(recId, 0, lod, d.istDefault ? null : d.dials, wo),
+            (meshes) => (
+                meshes && meshes.length && this._ofenVorlage(key, false, () => this._ofenAssembleAsset(meshes), fest),
+                memo.has(key)
+            ),
+            true
+        ).then(halte);
+    }
+    // DER AUFTRAG IM FLUG (gtx-vorrat-laut) — der EINE Merker der Ofen-Aufträge (`_ofenBestellt`, er reist mit dem Wirt): je Schlüssel
+    // der Auftrag mit Namen (Art und Stufe: `wolf|0`, `mensch|0`), Welt und Bestellzeit. Er geht nur auf, wenn seine Vorlage liegt
+    // (`liefern(meshes)` → true: im Memo oder roh) — sonst weist er ab, LAUT mit Namen und Alter (`_stoffBruch` → das Bruch-Buch;
+    // `_ofenVorratBruch` → der Satz des Felds `wesen`): gebrochen im Faden (`f.gebrochen`, die Brücke nennt den Grund) oder leer (Buch
+    // kalt, die Frist der Foundry). Der Lauf, der auf ihn wartet, endet mit diesem Namen, der nächste (`_foundryVorraete`) bestellt neu.
+    // EIN AUFTRAG GEHÖRT DER WELT, IN DER ER BESTELLT WURDE: ihr Abschied (`_weltAbschied`) legt jeden Wartenden der Foundry still, sein
+    // Versprechen geht nie auf — fragt ein Leser den Schlüssel aus einer anderen Welt, geht der Auftrag neu hinaus (beim Namen im Log),
+    // und wer auf den alten wartete, bekommt die Antwort des neuen. Bis hier hing jeder Lauf an ihm (GTX 5.12., Kopf 257842af: nach dem
+    // Neuladen `creaturesLeft` 10 über 15 min, `_ofenVorratSteht` nie, das Bruch-Buch leer, blick 35-mal verweigert; gate:ankunft LV).
+    // `teilen`: ein zweiter Besteller derselben Welt hängt sich an (die Tier-Vorlagen); ohne geht er selbst hinaus (der Leib des
+    // Spielers: seine Stufen wechseln mit dem Bild, `_ofenSpielerVorlagen`). → das Versprechen des Auftrags
+    // Quelle: Unity Addressables, docs.unity3d.com „Async operation handling“ — eine Operation endet in genau 2 Zuständen (Succeeded | Failed, dann mit OperationException), Completed feuert auch beim Fehlschlag
+    _ofenImFlug(key, name, anfrage, liefern, teilen) {
         const Q = this._ofenBestellt || (this._ofenBestellt = new Map());
-        let a = Q.get(key);
-        if (!a) {
-            a = this._foundryRequest(recId, 0, lod, d.istDefault ? null : d.dials, wo).then((meshes) => {
-                Q.delete(key);
-                if (!meshes || !meshes.length) {
-                    if (!memo.has(key)) this.log(`OFEN-PREFETCH LEER: ${recId} lod${lod} (Buch kalt/Timeout)`, "WARN");
-                    return;
-                }
-                this._ofenVorlage(key, false, () => this._ofenAssembleAsset(meshes), fest);
-            });
-            Q.set(key, a);
+        const alt = Q.get(key);
+        if (alt && alt.welt === this.state && teilen) return alt.da;
+        const a = { name, welt: this.state, seit: performance.now(), da: null };
+        a.da = new Promise((ja, nein) => Object.assign(a, { ja, nein }));
+        Q.set(key, a);
+        if (alt && alt.welt !== this.state) {
+            const s = ((a.seit - alt.seit) / 1000).toFixed(1);
+            this.log(
+                `OFEN-VORRAT: der Auftrag ${name} verfiel mit dem Abschied seiner Welt nach ${s} s — neu bestellt`,
+                "INFO"
+            );
+            a.da.then(alt.ja, alt.nein);
         }
-        return a.then(halte);
+        const fort = () => Q.get(key) === a && Q.delete(key);
+        anfrage()
+            .then((meshes) => {
+                fort();
+                if (liefern(meshes)) return a.ja();
+                const [art, lod] = name.split("|");
+                const B = this._foundry && this._foundry.gebrochen;
+                let grund = "leer: Buch kalt oder die Frist der Foundry";
+                for (const [k, g] of B || []) if (k.startsWith(`${art}|0|${lod}`)) grund = `gebrochen im Faden: ${g}`;
+                this._ofenVorratBruch = `${name} nach ${((performance.now() - a.seit) / 1000).toFixed(1)} s (${grund})`;
+                a.nein(
+                    this._stoffBruch(
+                        `OFEN-VORRAT: der Guss ${this._ofenVorratBruch} — der Lauf, der auf ihn wartet, endet`
+                    )
+                );
+            })
+            .catch((e) => (fort(), a.nein(this._stoffBruch(`OFEN-VORRAT: der Guss ${name}`, e))));
+        return a.da;
+    }
+    // WORAUF DER OFEN-VORRAT WARTET (gtx-vorrat-laut) — der Grund des Felds `wesen` im Satz der Welt (`_weltStandTakt`): der älteste
+    // Auftrag im Flug beim Namen und Alter (verfallen, wenn seine Welt ging — sein nächster Leser bestellt ihn neu), sonst der Bruch,
+    // an dem ein Lauf endete (`_ofenImFlug`); null, wenn nichts aussteht.
+    _ofenVorratWartet() {
+        let alt = null;
+        for (const a of this._ofenBestellt ? this._ofenBestellt.values() : []) if (!alt || a.seit < alt.seit) alt = a;
+        if (alt)
+            return `der Ofen-Vorrat wartet auf ${alt.name} seit ${((performance.now() - alt.seit) / 1000).toFixed(0)} s${alt.welt !== this.state ? " (verfallen mit seiner Welt)" : ""}`;
+        return this._ofenVorratBruch ? `der Ofen-Vorrat brach an ${this._ofenVorratBruch}` : null;
     }
     // DER VORRAT EINES STANDS (w28-tiere-nach-bild): die Wesen, die ein geladener Stand trägt (`_wesenAusstehend`), kehren
     // GATTUNG FÜR GATTUNG wieder, die des nächsten Wesens am Spieler zuerst — jede erst, wenn (1) IHRE Vorlagen im Memo liegen:
@@ -2672,13 +2731,16 @@ class AnazhRealm_koerper_leib {
                         for (const lod of [0, 1])
                             art.vorlagen.push(this._ofenVorlageBestellen(recId, d, lod, wo, i === 0));
             }
+            // ein Bruch einer Vorlage (`_ofenImFlug`) reist als Wert, bis seine Gattung an der Reihe ist — dann endet der Lauf an ihm
             for (const art of arten.values())
-                art.da = Promise.all(art.vorlagen).then(() =>
-                    art.recId in L.gattung ? this._gliederBestellen(art.seele) : null
+                art.da = Promise.all(art.vorlagen).then(
+                    () => (art.recId in L.gattung ? this._gliederBestellen(art.seele) : null),
+                    (bruch) => ({ bruch })
                 );
             // die Gattungen treten in der Folge der Nähe an: die des nächsten Wesens kehrt zuerst wieder
             for (const art of arten.values()) {
-                await art.da;
+                const b = await art.da;
+                if (b && b.bruch) throw b.bruch;
                 if (this._ofenStandAuftrag !== A || this._wesenAusstehend() !== stash) return;
                 A.reihe.push({ seele: art.seele, leiber: [...art.leiber.values()], gaeste: null, takte: 0 });
             }

@@ -592,6 +592,100 @@ function wand(quelle) {
     ];
 }
 
+// DER OFEN-VORRAT NENNT SEINEN BRUCH (gtx-vorrat-laut, LV — am Wirt im vm: stamm.cjs `ladeTaeter`, die Kette des Vorrats echt bis an
+// den Faden der Foundry; gepflanzt ist nur dessen Antwort, `_foundryWorkerRequest`). Befund GTX 5.12. (Kopf 257842af): nach dem
+// Neuladen stand `creaturesLeft` 10 über 15 min, `_ofenVorratSteht` nie, das Bruch-Buch leer — ein Lauf wartete auf ein Versprechen,
+// das nie aufging. Drei Fälle: (b) ein Guss bricht im Faden (der Radeon-Bruch „mensch L0: Cannot read properties of undefined
+// (reading '0')“), (v) ein Auftrag verfällt mit dem Abschied seiner Welt (`_weltAbschied` legt die Wartenden der Foundry still, der
+// Merker `_ofenBestellt` reist), (h) einer fliegt noch. → { bruch, verfall, haengt } (`vorratVerdict`)
+function vorratProbe(taeter) {
+    const vm = require("vm");
+    const { AnazhRealm: A, ctx } = stammLib.ladeTaeter(ROOT, taeter);
+    let uhr = 0;
+    ctx.performance.now = () => uhr;
+    A._lebensraumGesetz = () => ({ L: { gattung: {} } });
+    const welt = (plan) => {
+        [A._tierOfenMemo, A._ofenRohMemo] = [new Map(), new Map()];
+        const r = vm.runInContext("new AnazhRealm()", ctx);
+        const log = [];
+        r.state._weltbildDa = 1;
+        Object.assign(r, {
+            _foundry: { ready: true, worker: {} },
+            _foundryEnabled: () => true,
+            log: (t, art) => log.push(`${art} ${t}`),
+            _ofenKreaturDials: () => ({ dials: { size: 1 }, istDefault: true }),
+            _gliederBestellen: () => Promise.resolve([]),
+            _ofenAssembleAsset: () => ({ root: { traverse() {} } }),
+            _koerperStudioDials: () => null,
+            _menschGussFarben: () => ({ skin: 1, hair: 2 }),
+            // die Antwort des Fadens je `art|stufe`: „bricht“ (die Brücke nennt den Grund), „nie“ (verfallen), sonst ein Körper
+            _foundryWorkerRequest: (art, seed, lod) => {
+                const p = plan[`${art}|${lod}`];
+                if (p === "nie") return new Promise(() => {});
+                if (p === "bricht") return Promise.resolve(Object.assign([], { bruch: `${art} L${lod}: Cannot read properties of undefined (reading '0')` })); // prettier-ignore
+                return Promise.resolve([{ kind: "koerper" }]);
+            },
+        });
+        return { r, log };
+    };
+    const lauf = (r) => {
+        const z = { ende: "hängt" };
+        r._ofenPrefetchKreaturen().then(() => (z.ende = "steht"), (e) => (z.ende = `bricht: ${fehlerText(e)}`));
+        return z;
+    };
+    const ruhe = async () => {
+        for (let i = 0; i < 40; i++) await new Promise((ja) => setImmediate(ja));
+    };
+    const imBuch = (r, s) => [...(r._bruchBuch || new Map()).keys()].filter((k) => k.includes(s)).length;
+    const satz = (r) => (typeof r._ofenVorratWartet === "function" ? r._ofenVorratWartet() : null);
+    return (async () => {
+        const m = {};
+        {
+            const { r } = welt({ "mensch|0": "bricht" });
+            const z = lauf(r);
+            await ruhe();
+            m.bruch = { ende: z.ende, steht: r._ofenVorratSteht === true, buch: imBuch(r, "mensch|0"), satz: satz(r) };
+        }
+        {
+            const { r, log } = welt({ "wolf|0": "nie" });
+            const alt = lauf(r);
+            await ruhe();
+            uhr = 12000;
+            // der Abschied der Welt (`_weltAbschied`): ein neuer Zustand, die Felder der Welt am Wirt fallen, `_ofenBestellt` reist —
+            // der Faden lebt weiter, die Versprechen der alten Welt gehen nie auf
+            r.state = vm.runInContext("new AnazhRealm().state", ctx);
+            r.state._weltbildDa = 1;
+            for (const k of ["_spielerVorlagen", "_ofenStandAuftrag"]) delete r[k];
+            r._foundryWorkerRequest = () => Promise.resolve([{ kind: "koerper" }]);
+            const neu = lauf(r);
+            await ruhe();
+            m.verfall = { alt: alt.ende, neu: neu.ende, steht: r._ofenVorratSteht === true, laut: log.filter((l) => l.includes("wolf|0")).length }; // prettier-ignore
+            uhr = 0;
+        }
+        {
+            const { r } = welt({ "wolf|0": "nie" });
+            lauf(r);
+            await ruhe();
+            uhr = 912000;
+            m.haengt = { satz: satz(r) };
+            uhr = 0;
+        }
+        return m;
+    })();
+}
+function vorratVerdict(m) {
+    const [b, v, h] = [m.bruch, m.verfall, m.haengt];
+    return [
+        !/^bricht: .*mensch\|0/.test(b.ende) && `ein Guss, der im Faden bricht (mensch|0), beendet den Lauf des Ofen-Vorrats nicht beim Namen (der Lauf: ${b.ende}${b.steht ? ", `_ofenVorratSteht` wahr ohne seine Vorlage" : ""})`, // prettier-ignore
+        !b.buch && "der gebrochene Guss mensch|0 steht nicht im Bruch-Buch",
+        !(b.satz && b.satz.includes("mensch|0")) && `die Welt nennt nicht, woran ihr Vorrat brach (\`_ofenVorratWartet\` → ${b.satz}, Soll mensch|0): das Feld \`wesen\` zählt die Wesen offen ohne Grund`, // prettier-ignore
+        !(v.neu === "steht" && v.steht) && `nach dem Abschied der Welt wartet der neue Lauf des Vorrats auf den Auftrag wolf|0, der mit ihr verfiel (der Lauf: ${v.neu}, \`_ofenVorratSteht\` ${v.steht}) — die Wesen stehen still offen`, // prettier-ignore
+        v.alt === "hängt" && "der Lauf der alten Welt hängt still an seinem verfallenen Auftrag wolf|0",
+        !v.laut && "der verfallene Auftrag wolf|0 geht ohne seinen Namen im Log",
+        !(h.satz && /wolf\|0\D.*912 s/.test(h.satz)) && `ein Auftrag im Flug steht nicht mit Namen und Alter im Satz der Welt (\`_ofenVorratWartet\` → ${h.satz}, Soll „wolf|0 … 912 s“)`, // prettier-ignore
+    ].filter(Boolean);
+}
+
 // DIE WAND DER ZWEITEN ANFRAGE (w28-faden-quelle, L2a): der Server zählt je Boot jede Anfrage eines Skripts (.js, .json; die
 // Seite `/index.html` beginnt die Zählung neu). Je Datei trägt er höchstens die Anfrage der Seite (`seiteLaedt`) und die EINE der
 // Quelle aller Fäden (`_quelleFaden`) — jede weitere stellte ein Faden selbst, für ein Skript, das ein anderer auch lädt.
@@ -2446,6 +2540,18 @@ async function probe(arg) {
 }
 
 hauptLauf(async () => {
+    // LV allein (Node, ohne Browser): `node scripts/diag-ankunft.cjs --vorrat`
+    if (process.argv.includes("--vorrat")) {
+        const t0 = Date.now();
+        const m = await vorratProbe();
+        const fehl = vorratVerdict(m);
+        for (const f of fehl) check(`LV ${f}`, false, "");
+        check("LV der Ofen-Vorrat endet an jedem Bruch beim Namen, ein verfallener Auftrag hält keinen Lauf", !fehl.length, JSON.stringify(m)); // prettier-ignore
+        console.log(`  (LV) ${JSON.stringify(m)} · ${Date.now() - t0} ms`);
+        server.close();
+        wandEnde(errs, "der Ofen-Vorrat nennt seinen Bruch.");
+        return;
+    }
     if (SELBSTTEST) {
         console.log("=== SELBST-TEST — die Ankunfts-Linse nennt ihre Täter ===");
         const l2aTerme = ["welt", "boden", "horizont", "licht", "leib", "zeichnung", "buch", "bauten", "pflanzung", "streu", "karten", "dorf"];
@@ -2853,6 +2959,17 @@ hauptLauf(async () => {
         const gBm = grundWesen(gMut("_worldgenCleanupOldObjects", "if (!this._wesenAusstehend()) this.state.creatureEmotions = [];", "this.state.creatureEmotions = [];"), true); // prettier-ignore
         check("Selbst-Test G: gepflanzt „das Aufräumen löscht die Etiketten der Wartenden“ → 0 Etiketten fällt rot", gBm.stash === 4 && gBm.etik === "[]", JSON.stringify(gBm)); // prettier-ignore
         console.log(`  (G) Wiederkehr am Wirt · Grundstellung ${JSON.stringify(gb)} · gepflanzt Stash ${gs.imStand}, Teilung ${gt.etik}, Boot ${gBm.etik}`); // prettier-ignore
+        // LV DER OFEN-VORRAT NENNT SEINEN BRUCH (gtx-vorrat-laut): der Stamm grün, je gepflanzter Rückfall der Fall beim Namen rot
+        const lv = vorratVerdict(await vorratProbe());
+        check("Selbst-Test LV: der Ofen-Vorrat endet an jedem Bruch beim Namen, ein verfallener Auftrag hält keinen Lauf", !lv.length, lv.join(" | ")); // prettier-ignore
+        for (const [wie, mut, soll] of [
+            ["die leere Antwort geht auf", ["_ofenImFlug", "if (liefern(meshes)) return a.ja();", "if (liefern(meshes) || meshes === null) return a.ja();"], /mensch\|0\), beendet den Lauf/], // prettier-ignore
+            ["der Auftrag der alten Welt hält den neuen Lauf", ["_ofenImFlug", "if (alt && alt.welt === this.state && teilen) return alt.da;", "if (alt && teilen) return alt.da;"], /wartet der neue Lauf des Vorrats auf den Auftrag wolf\|0/], // prettier-ignore
+            ["der Satz schweigt", ["_ofenVorratWartet", "let alt = null;", "return null;"], /wolf\|0 … 912 s/],
+        ]) {
+            const v = vorratVerdict(await vorratProbe([mut]));
+            check(`Selbst-Test LV: gepflanzt „${wie}“ fällt rot beim Namen`, v.some((s) => soll.test(s)), v.join(" | ") || "grün");
+        }
         selbsttestEnde(errs, "die Ankunfts-Linse nennt ihre Täter beim Namen.");
         process.exit(0);
     }

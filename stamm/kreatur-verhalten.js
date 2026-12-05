@@ -2479,7 +2479,9 @@ class AnazhRealm_kreatur_verhalten {
         this.clearCreatures();
         if (this._wesenAusstehend()) {
             this.state._bootPhase3 = { creaturesLeft: 0, lastAt: 0, announced: false, wiederkehr: etiketten };
-            if (this._foundryEnabled()) this._ofenStandBestellen();
+            // ein Bruch seines Vorrats endet beim Namen (`_ofenImFlug`), auch wenn kein Ofen-Vorrat mehr auf ihn wartet
+            if (this._foundryEnabled())
+                this._ofenStandBestellen().catch((e) => this._stoffBruch("die Wiederkehr der Wesen", e));
             return;
         }
         const safe = Math.max(0, Math.min(count, this.state.maxCreatures));

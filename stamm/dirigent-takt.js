@@ -525,7 +525,7 @@ class AnazhRealm_dirigent_takt {
                                             : o.leute
                                               ? `Leute offen ${o.leute}`
                                               : o.wesen
-                                                ? `Wesen offen ${o.wesen} (Wiederkehr ${o.wesen - this._geburtenAusstehend()} · Geburten ${this._geburtenAusstehend()})`
+                                                ? `Wesen offen ${o.wesen} (Wiederkehr ${o.wesen - this._geburtenAusstehend()} · Geburten ${this._geburtenAusstehend()}${((v) => (v ? ` · ${v}` : ""))(this._ofenVorratWartet())})`
                                                 : o.huellen
                                                   ? `Hüllen offen ${o.huellen}`
                                                   : o.auge
@@ -684,7 +684,8 @@ class AnazhRealm_dirigent_takt {
         // das noch aussteht (`_wesenAusstehend`); eine Welt, deren Tiere noch kommen, steht nicht.
         // DIE GEBURTEN DER FRISCHEN WELT SIND DIESELBE KLASSE: der Boot bestellt ihre ersten Tiere (`_bootDeferCreatures`), die
         // Boot-Phase 3 wirft sie nach dem Bild, einen Atem je Wurf — bis dahin stand die Welt ohne sie. EIN Feld zählt beide:
-        // die Ausstehenden der Wiederkehr und die bestellten, noch nicht geworfenen Köpfe (`_geburtenAusstehend`).
+        // die Ausstehenden der Wiederkehr und die bestellten, noch nicht geworfenen Köpfe (`_geburtenAusstehend`). Ihr Satz nennt, worauf
+        // der Ofen-Vorrat wartet oder woran er brach, beim Namen und Alter (`_ofenVorratWartet`, gtx-vorrat-laut).
         const aus = this._wesenAusstehend();
         o.wesen = (aus ? aus.length : 0) + this._geburtenAusstehend();
         // DIE HÜLLEN DER ANKUNFT (w4-ankunft-2, `_tickHuellenNach`): die Bäume, deren Hülle vor dem ersten Bild wartete, bis jeder
