@@ -1,0 +1,59 @@
+{
+ "leiter": "leben.evolution.zivilisation",
+ "sprosse": 2,
+ "sha": "fe5a45a387e8657f7601bcfc6cef83ed5c9d5e5d",
+ "gelandet": false,
+ "datum": "2026-12-05T10:18:19.215Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "gruppe_raeuber_rho": 0,
+   "gruppe_raeuber_p": 1
+  },
+  "soll": [
+   {
+    "wort": "gruppe_raeuber_rho",
+    "richtung": ">",
+    "soll": 0,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "gruppe_raeuber_p",
+    "richtung": "≤",
+    "soll": 0.05,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "4fa5a0aebbcf",
+  "wort": "plan/worte.json",
+  "wo": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho 0 (> 0) · gruppe_raeuber_p 1 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho 0 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 1 zahl (≤ 0.05)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: horizont 4, spielZeit 21516 s)",
+  "fenster": {
+   "bild_p95_ms": 62.02,
+   "bild_max_ms": 247.2,
+   "bilder": 1464,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: horizont 4, spielZeit 21516 s)",
+   "brach": [
+    "Welt steht nicht (offen: horizont 4, spielZeit 21516 s)"
+   ],
+   "vram_mb": 216.6,
+   "heap_mb": 620.2
+  }
+ }
+}
