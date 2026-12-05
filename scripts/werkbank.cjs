@@ -5805,14 +5805,25 @@ function folgeZug(git, cwd, ziel, faelle) {
 // DIE TÜR ANTWORTETE NICHT (rein): ihre Frist endete den Akt (`laut`) oder die Verbindung riss (`riss`) — der Tausch kann längst in
 // der Seite liegen; nie dasselbe wie ein Tausch, der beim Namen fiel
 const folgeOhneAntwort = (t) => !!t && !!t.fehler && (t.laut === true || t.riss === true);
+// DAS VERLORENE SCHLOSS (fluss 21; Folge 4496 hielt fünfmal an „cannot lock ref 'refs/remotes/origin/welt': is at … but expected …“,
+// 4.12. 17:32 bis 5.12. 18:44): alle Bäume des Geräts sind Worktrees EINES Repos und teilen `refs/remotes/origin/*` — holt ein
+// anderer Baum im selben Augenblick, verliert einer das Schloss, und der Ref steht da schon am neueren Kopf. Ein Fetch, der scheitert,
+// während der Ref vorwärts lief (`vorher` Vorfahr von `nachher`), ist kein Bruch: die Folge liest den Ref und fährt weiter. Nur ein
+// Fetch, der scheitert und den Ref NICHT bewegte (das Netz, der Server), hält (rein) → true = hält
+const folgeHolHaelt = (status, vorher, nachher, vorn) =>
+    status !== 0 && !(nachher && nachher !== vorher && (!vorher || vorn(vorher, nachher)));
 // der Kopf, an dem ein Tausch der Folge fiel (die Welt blieb an ihrem): bis zur nächsten Landung fragt kein Schritt ihn noch einmal
 let folgeFiel = null;
 // EIN SCHRITT DER FOLGE: null — die Welt trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
 async function folgeSchritt(lebt, von, w = {}) {
     // `von` am Remote (origin/<zweig>) holt der Schritt selbst; ein lokaler Stand steht schon im Klon
     const fern = /^origin\/(.+)$/.exec(von);
+    const refAm = () => gitRuf("rev-parse", "--verify", "-q", von).stdout.trim() || null;
+    const vorher = fern ? refAm() : null;
     const holen = fern ? gitRuf("fetch", "-q", "origin", fern[1]) : { status: 0 };
-    if (holen.status !== 0) return { haelt: "git fetch " + von + ": " + gitZeile(holen), landungen: [], tat: [], rot: [] };
+    const nachher = holen.status !== 0 ? refAm() : null;
+    const haelt = folgeHolHaelt(holen.status, vorher, nachher, (a, b) => gitRuf("merge-base", "--is-ancestor", a, b).status === 0); // prettier-ignore
+    if (haelt) return { haelt: "git fetch " + von + ": " + gitZeile(holen), landungen: [], tat: [], rot: [] };
     const ziel = gitText("rev-parse", von);
     // DIE WELT TRÄGT IHREN KOPF (`/akt` welt: der Kopf, den die Seite zuletzt ganz trug — beim Laden, nach jedem ganzen Schritt):
     // verglichen wird Welt ↔ Linie, nie Baum ↔ Linie — wer den Baum ohne Tausch bewegte, ließ die Welt hinter sich, und die Folge
@@ -6509,6 +6520,12 @@ async function folgeBefehl() {
             // die Tür antwortete nicht (ihre Frist, ein Riss) ≠ der Tausch fiel beim Namen
             const ohne = [{ fehler: "TÜR: Akt 381 … beendet (Frist 60 s …)", laut: true }, { fehler: "/tausch: read ECONNRESET", riss: true }, { fehler: "der erste Takt warf: x" }, { zug: [] }].map(folgeOhneAntwort).join(); // prettier-ignore
             if (ohne !== "true,true,false,false") f.push(`folgeOhneAntwort: ${ohne}, Soll true,true,false,false`);
+            // das verlorene Schloss: Ref vorwärts → weiter; Ref still oder rückwärts (Netz, Zwang) → hält; ein ganzer Fetch hält nie
+            {
+                const vorn = (a, b) => a === "A" && b === "B";
+                const hol = [[1, "A", "B"], [1, null, "B"], [1, "A", "A"], [1, "A", null], [1, "B", "A"], [0, "A", null]].map((x) => folgeHolHaelt(x[0], x[1], x[2], vorn)).join(); // prettier-ignore
+                if (hol !== "false,false,true,true,true,false") f.push(`folgeHolHaelt: ${hol}, Soll false,false,true,true,true,false`);
+            }
             // die Kosten an der Änderung (`tauschGebuchtJe`): zwei Rufe für jede Zahl von Einträgen, dasselbe Urteil wie je Eintrag
             {
                 const tx = { "J:a.js": "x 2.0 y", "K:a.js": "x 1.0 y", "J:package.json": '{"version":"2.0"}', "K:package.json": '{"version":"1.0"}', b1: "x 1.0 y", b2: "anders" }; // prettier-ignore
