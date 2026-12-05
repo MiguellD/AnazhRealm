@@ -315,11 +315,11 @@ class AnazhRealm_stoff_karte {
             const ic = (AnazhRealm._studioRenderConfig && AnazhRealm._studioRenderConfig.impostor) || null;
             if (!ic || !(ic.views > 0 && ic.cellW > 0 && ic.cellH > 0)) return null; // das Buch fehlt noch
             at.V = ic.views;
-            // die Zelle am Blick (`_karteZelle`): das Maß des Buchs × je Achse die Oktave, die am Übergang ein Texel je Pixel trägt
-            [at.cw, at.ch] = this._karteZelle(ic, at);
+            at.cw = ic.cellW;
+            at.ch = ic.cellH;
             // DIE HEBUNGS-RINGE (lod.K3): die Tafel des Karten-Gesetzes aus dem Rezept — höchstens vier (der Rechner der
             // Ablage trägt sie in einem vec4); ein Maß-Bruch bricht laut, nie eine Karte, die still nur waagrecht sieht
-            at.ringe = core.karteRinge(ic.views, at.cw, at.ch, ic.hebungen, ic.ringTeiler);
+            at.ringe = core.karteRinge(ic.views, ic.cellW, ic.cellH, ic.hebungen, ic.ringTeiler);
             if (!at.ringe || at.ringe.ringe.length > 4)
                 return AnazhRealm._kernPflichtBruch("terrain:PORTAL_RENDER_CONFIG.impostor.hebungen/ringTeiler");
             at.nt = core.KARTEN_GESETZ.normalTeiler;
@@ -422,101 +422,6 @@ class AnazhRealm_stoff_karte {
         }
         at.cap = cap;
         return at;
-    }
-
-    // DIE ZELLE AM BLICK (erleben.bild.ferne S1, Schöpfer 3.12.: „Maß = Verhältnis zum Blick“): die Karte zeigt sich, wo die L1
-    // ihren Fehler-Pixel erreicht (`_wechselGesetz("tree", 2)`), und dort steht ein Baum ab der Referenz-Höhe in GLEICH vielen
-    // Bildpunkten, an jedem Schirm und Sichtfeld (der Abstand wächst mit der Brennweite): sein Rahmen (2 · halfH = 1,02 h,
-    // phyto-core `impostorFrame`) trägt 1,02 ÷ fehler = 331 px; die Zelle des Buchs (foundry-core impostor, 256 Zeilen) trug
-    // dort 0,77 Texel je Pixel senkrecht, quer an der Eiche des Dorfs 0,47–0,73 — die Karte war am Übergang aufgezogen, ihr
-    // Laub ein Aquarell neben der L1 (Blatt-Struktur der Karte ÷ Atlas 0,58). Die Zelle backt JE ACHSE in der Oktave des Buchs
-    // (× 2ⁿ: Mips, BC-Blöcke und Ring-Teiler bleiben ganz), die am Übergang ≥ 1 Texel je Bildpunkt trägt: senkrecht der Rahmen
-    // (331 px ÷ 256 → × 2), quer die breiteste Krone, deren Rahmen der Atlas trägt (die Bühne zieht halfW × halfH auf die Zelle:
-    // die Buche-Gestalt 3 mit halfW 1,55 halfH steht quer 513 px breit → × 4; vor dem ersten Rahmen die Zell-Proportion
-    // halfW = ½ halfH → × 2). Die Toleranz des Bands: 5 % (0,998 Texel je Pixel an der breitesten Krone ist ein Texel).
-    // Regel der Profis: getauscht wird erst, wo das Modell am Schirm ≤ der Auflösung seines Bakes steht (three.js-Forum „A forest
-    // of octahedral impostors“, 2025: Atlas 2048, 16 × 16 Ansichten = 128 px je Ansicht, Wechsel ab 100 m) — Band ≥ 1 Texel/px.
-    // Kosten (BC, 8 Ansichten, vier Ringe): je Schicht 0,62 → 2,48 MiB (× 2 · × 2), mit breiter Krone 4,95 MiB (× 4 · × 2);
-    // die Bühne 0,46 → 1,84 bzw. 3,67 Mpx.
-    _karteZelle(ic, at) {
-        const ab = AnazhRealm._wechselGesetz("tree", 2, 1, 0); // der Übergang L1 → Karte für 1 m Sichthöhe (Schirm des Solls)
-        const px = AnazhRealm._schirmPx(1.02, ab, 0); // der Rahmen dort in Bildpunkten (an jedem Schirm derselbe)
-        let breit = 0.5; // halfW ÷ halfH der breitesten Krone im Atlas
-        if (at && at.zellen)
-            for (const z of at.zellen.values())
-                if (z.frame && z.frame.halfH > 0) breit = Math.max(breit, z.frame.halfW / z.frame.halfH);
-        const oktave = (soll) => 2 ** Math.max(0, Math.ceil(Math.log2(0.95 * soll)));
-        return [ic.cellW * oktave((breit * px) / ic.cellW), ic.cellH * oktave(px / ic.cellH)];
-    }
-
-    // DER FADEN DER ZELLE (`STAMM_FAEDEN`, und je Takt am Kopf von `_tickImpostorBake`): trägt der Atlas eine Zelle, die das Gesetz
-    // von jetzt nicht mehr fordert (ein Tausch des Buchs, der Kerne oder des Wechsel-Gesetzes), folgt er ihm GANZ — Maße und Ring-
-    // Tafel, die Texturen in neuer Form (die alte GPU-Form fällt nach dem Submit, `_texturAbschied`), die Ziele der Bühne, ihr
-    // Rechenplan und die Lage der Ablage; das Programm der Karte liest Zelle und Ringe als Uniform (`uZelle`, `ringTafel`), und
-    // jede gebackene Karte backt neu. Rückgabe: die neu bestellten Karten.
-    _karteZelleFolgt(at = this._kartenAtlas) {
-        const ic = AnazhRealm._studioRenderConfig && AnazhRealm._studioRenderConfig.impostor;
-        if (!at || !at.masse || !at.map || !ic || !(ic.cellW > 0 && ic.cellH > 0)) return 0;
-        const [cw, ch] = this._karteZelle(ic, at);
-        if (at.cw === cw && at.ch === ch && at.V === ic.views) return 0;
-        const core = globalThis.__phytoCore;
-        const schicht = (M) => (at.fmt === "bc" ? M.aBytes + M.nBytes + M.lBytes + M.tBytes : M.w * M.h * 16);
-        const vorher = schicht(at.masse) * at.cap;
-        const ringe = core.karteRinge(ic.views, cw, ch, ic.hebungen, ic.ringTeiler);
-        if (!ringe || ringe.ringe.length !== at.ringe.ringe.length)
-            return AnazhRealm._kernPflichtBruch(
-                "terrain:PORTAL_RENDER_CONFIG.impostor.hebungen/ringTeiler (Zahl der Ringe)"
-            );
-        at.V = ic.views;
-        at.cw = cw;
-        at.ch = ch;
-        at.ringe = ringe;
-        const M = (at.masse = core.karteMasse(at.cw, at.ch, at.V, at.nt, at.fmt, at.ringe));
-        at.lage = null;
-        at.offen = null;
-        if (at.uZelle) at.uZelle.value.set(at.cw, at.ch, M.h);
-        if (at.ringTafel) at.ringe.ringe.forEach((r, i) => (at.ringTafel.array[i].z = r.y));
-        const rend = this.state.renderer;
-        const gpu = rend && !rend._isHeadlessNull && rend._textures;
-        if (at.fmt === "bc") {
-            const mips = (stufen) => stufen.map((s) => ({ data: null, width: s.w, height: s.h }));
-            at.map.mipmaps = mips(M.a);
-            at.map.image = { width: M.w, height: M.h, depth: at.cap };
-            at.nmap.mipmaps = mips(M.n);
-            at.nmap.image = { width: M.nw, height: M.nh, depth: at.cap };
-            at.lmap.image = { data: null, width: M.lw, height: M.lh, depth: at.cap };
-            at.tmap.mipmaps = mips(M.t);
-            at.tmap.image = { width: M.nw, height: M.nh, depth: at.cap };
-            for (const t of this._karteTexturen(at)) {
-                t.needsUpdate = true;
-                if (gpu) rend._textures.updateTexture(t); // die neue Form steht vor der ersten Ablage
-            }
-        } else {
-            at.rt.setSize(M.w, M.h, at.cap);
-            at.rtBereit = false;
-        }
-        // die Bühne: ihr Ziel trägt die Schicht in voller Größe (rgba8: das Array-Ziel selbst), der Rechenplan ihre Maße
-        const B = this._karteBuehneSatz;
-        if (B) {
-            if (at.fmt === "bc" && B.ziel && B.ziel !== at.rt) B.ziel.setSize(M.w, M.h);
-            if (B.rechen) for (const b of B.rechen.puffer) b.destroy();
-            B.rechen = null;
-            B.bereit = false;
-        }
-        const q = this._impostorBakeQueue || (this._impostorBakeQueue = []);
-        let n = 0;
-        for (const z of at.zellen.values())
-            if (z.gebacken) {
-                z._weltNeu = true;
-                if (!q.includes(z.key)) q.push(z.key);
-                n++;
-            }
-        const mib = (b) => (b / 1048576).toFixed(1).replace(".", ",");
-        this.log(
-            `KARTE FOLGT DER ZELLE ${at.cw} × ${at.ch} (× ${cw / ic.cellW} · × ${ch / ic.cellH}): ${at.cap} Schichten ${mib(vorher)} → ${mib(schicht(M) * at.cap)} MiB, ${n} Karten backen neu`,
-            "INFO"
-        );
-        return n;
     }
 
     // DIE QUELLE DER KARTE (w4-laub-karte): die Stufe, aus der eine Art ihre Karte backt und ihren Rahmen misst — die
@@ -792,7 +697,6 @@ class AnazhRealm_stoff_karte {
     // DER KARTEN-TAKT (S2): die Karten der Schlange backen im Welt-Renderer (`_tickKarteWelt`); ist sie leer, ruht die
     // Bühne (`_karteBuehneRuhe`). Headless/Null-Renderer/vor rendererReady → No-op (dort bäckt nie jemand).
     _tickImpostorBake() {
-        this._karteZelleFolgt(this._kartenAtlas); // die Zelle folgt dem Gesetz von jetzt (nach einem Tausch: alle Karten neu)
         if (!this._impostorBakeQueue || this._impostorBakeQueue.length === 0) return this._karteBuehneRuhe();
         const at = this._impostorAtlas();
         return at ? this._tickKarteWelt(at) : 0;
