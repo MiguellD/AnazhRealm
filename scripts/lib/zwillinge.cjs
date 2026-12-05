@@ -8,6 +8,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
+const { ohneKommentare } = require("./stamm.cjs");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 // je Domäne: das Muster einer eigenen Zahl im Code und die Quelle (Datei + Bereich, der nicht zählt)
@@ -24,11 +25,10 @@ const DOMAENEN = Object.freeze({
     stoff: { muster: /\b(?:roughness|rauheit|rough)\s*:\s*0?\.\d+/i, quelle: ["schmiede-core.js", /STOFF_GESETZ\s*=/, /^\s{4}\}\);?$/] },
 });
 
-// der Code ohne Kommentare, Zeile für Zeile (Block- und Zeilen-Kommentare; ein `//` in einem String bleibt ungelesen — grob genug
-// für Zahlen, die kein Text sind)
+// der Code ohne Kommentare, Zeile für Zeile: der EINE Kommentar-Stripper (stamm.cjs `ohneKommentare`, zeichenweise; Strings,
+// Regex- und Template-Literale bleiben, jeder Zeilenumbruch bleibt — die Zeilennummern sind die der Datei)
 function codeZeilen(text) {
-    const ohne = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
-    return ohne.split("\n").map((z) => z.replace(/(^|[^:"'`\\])\/\/.*$/, "$1"));
+    return ohneKommentare(text).split("\n");
 }
 
 // DIE REINE FUNKTION: `dateien` = [{ datei, text }] → { <domäne>: { zahl, stellen: ["datei:zeile"] } }
