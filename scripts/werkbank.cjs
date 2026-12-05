@@ -9011,7 +9011,7 @@ function studioSelbsttest() {
 
 // ═══ DAS HAUPTBUCH DER WERKSTATT (werk 6, 5.12.; Schöpfer: „siehst du auf jedem gerät, über die p2p verbindung, in der werkstatt,
 // welche bücher ausgecheckt? … die mastersitzung (welche worker in dieser arbeiten) und die slavesitzungen und ihre worker?“) ═══
-// Die TATSACHE statt der Erklärung im PLAN.md: welche Bücher ein Macher offen hält, steht in seinem Baum — die Dateien, die er gegen
+// Die TATSACHE statt der Erklärung im Plan-Blatt des Koordinators: welche Bücher ein Macher offen hält, steht in seinem Baum — die Dateien, die er gegen
 // die Linie änderte (`git diff --name-only <Basis>`, Basis = merge-base HEAD origin/welt, dazu die unverfolgten), abgebildet auf
 // Bücher (`buchVon`: der Kern des Manifests wie im Tausch, das Studio `worlds/<name>`, sonst die Datei). EIN Wächter je Gerät
 // (`buch --wache`, abgelöst vom Rufer wie der Halter des Studios) liest die Bäume, die in der letzten Stunde arbeiteten, und sendet
@@ -9021,7 +9021,14 @@ function studioSelbsttest() {
 // der lebenden Welt (`/lesen`, ohne die Tür) als Tabelle. Die Rolle: `meister` ist das Gerät, an dem der Signal-Dienst des Raums steht
 // Bänder: eine Stunde ohne Tausch ist Rückfall (CLAUDE.md, der Betrieb) → ein Baum ohne Regung seit WERK.arbeitMs ist kein Arbeiter;
 // Yjs awareness (y-protocols): Erneuerung nach outdatedTimeout/2 = 15 s
-const WERK = Object.freeze({ raum: "werkstatt", pv: 1, arbeitMs: 3600e3, erneuernMs: 15e3, ruheMs: 300, abgleichMs: 60e3, groesse: 60000, vorschauB: 36864 }); // prettier-ignore
+const WERK = Object.freeze({ raum: "werkstatt", pv: 1, arbeitMs: 3600e3, erneuernMs: 15e3, ruheMs: 300, abgleichMs: 60e3, groesse: 60000, vorschauB: 36864, eigenMs: 6 * 3600e3 }); // prettier-ignore
+// die eigenen Taten im Ref-Log eines Baums: ein Commit (auch amend) und jeder umgesetzte Kopf eines Rebase — nie der Start eines Rebase,
+// nie ein Pull, nie ein Checkout (sie zeigen auf fremde Köpfe)
+const WERK_EIGEN_TAT = /^(commit( \(amend\))?|(rebase|pull --rebase) \((pick|continue|reword|squash|fixup)\)):/;
+// DAS WUNDEN-BLATT DES GERÄTS (werk10): der Wächter schreibt, was er ohnehin weiß — je Baum seine offenen Dateien mit Rückbau und
+// fremder Landung, seine eigenen Köpfe, dazu die Bücher der anderen Geräte aus dem Raum und den Baum der Linie (die Folge) —, damit
+// der Wunden-Kopf jeder Antwort NUR LIEST (eine Datei, kein git, keine Seite: eine Frage an die Seite kostete 57–1 396 ms)
+const WERK_WUNDEN = path.join(require("os").tmpdir(), "anazh-werk-wunden.json");
 const buchVon = (d, manifest) => {
     const z = kernVon(d, manifest);
     if (z) return z.id;
@@ -9080,7 +9087,9 @@ function werkBaum(pfad, manifest) {
     const g = (...a) => new Promise((ja) => require("child_process").execFile("git", ["--no-optional-locks", "-C", pfad, ...a], { encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true }, (e, out) => ja(e ? "" : out))); // prettier-ignore
     // offen: Datei → mtime; kenn: Datei → {mt, blob}; alt: Datei → { h: die jüngste Landung an ihr, blobs: ihre Stände VOR den Landungen };
     // zurueck: Datei → die Landung, die ihr Stand zurückdrehen würde (DIE GEGENPROBE)
-    const B = { zweig: null, basis: null, blobs: new Map(), offen: new Map(), kenn: new Map(), alt: new Map(), zurueck: new Map() }; // prettier-ignore
+    // vor: Datei → { h, wer } die jüngste FREMDE Landung der Linie seit der Basis an einer offenen Datei; gelandet: die eigenen Köpfe
+    // des Baums (sein Ref-Log: commit · rebase-pick, ≤ WERK.eigenMs alt) mit ihren Dateien — beides nur für den Wunden-Kopf am Gerät
+    const B = { zweig: null, basis: null, blobs: new Map(), offen: new Map(), kenn: new Map(), alt: new Map(), zurueck: new Map(), vor: new Map(), gelandet: [] }; // prettier-ignore
     const datei = async (d, neuSehen = true) => {
         const voll = path.join(pfad, d);
         let st = null;
@@ -9169,6 +9178,23 @@ function werkBaum(pfad, manifest) {
                 if (a.blobs.has(wb) || a.blobs.has(imIndex.get(d))) B.zurueck.set(d, a.h);
             }
         }
+        // DIE WUNDEN DER HAND (werk10): fremde Landungen seit der Basis an den offenen Dateien (der Rückbau, BEVOR er entsteht) und die
+        // eigenen Köpfe mit ihren Dateien (das Rot der Folge an ihnen) — zwei git-Rufe je vollem Blick, gelesen vom Wunden-Kopf
+        const offenDa = [...B.offen.keys()].slice(0, 40);
+        const [linie, reflog] = await Promise.all([offenDa.length ? g("log", "--format=%x01%h%x09%s", "--name-only", `${B.basis}..origin/welt`, "--", ...offenDa) : "", g("log", "-g", "-n", "30", "--format=%x01%h%x09%ct%x09%gs", "--name-only", "HEAD")]); // prettier-ignore
+        B.vor = new Map();
+        for (const k of linie.split("\x01").slice(1)) {
+            const [kopf, ...dat] = k.split("\n");
+            const [h, betreff] = kopf.split("\t");
+            for (const d of dat.filter(Boolean)) if (!B.vor.has(d)) B.vor.set(d, { h, wer: (/^([\w-]+):/.exec(betreff || "") || [])[1] || "?" }); // prettier-ignore
+        }
+        B.gelandet = [];
+        for (const k of reflog.split("\x01").slice(1)) {
+            const [kopf, ...dat] = k.split("\n");
+            const [h, ct, gs] = kopf.split("\t");
+            if (Date.now() - Number(ct) * 1000 > WERK.eigenMs || !WERK_EIGEN_TAT.test(gs || "")) continue;
+            if (!B.gelandet.some((x) => x.h === h)) B.gelandet.push({ h, um: Number(ct) * 1000, dateien: dat.filter(Boolean) });
+        }
         return true;
     };
     return { voll, datei, stand: () => (B.basis ? werkBaumStand(pfad, manifest, B) : null) };
@@ -9208,7 +9234,10 @@ function werkBaumStand(pfad, manifest, B) {
     } catch {
         /* ohne Ablage kein Bild */
     }
-    return { zweig: zweig === "HEAD" ? null : zweig, buecher: [...je].map(([buch, um]) => ({ buch, um, ...(zj.has(buch) ? { zurueck: zj.get(buch) } : {}) })).sort((a, b) => (b.um || 0) - (a.um || 0)), reiter, bild }; // prettier-ignore
+    const S = { zweig: zweig === "HEAD" ? null : zweig, buecher: [...je].map(([buch, um]) => ({ buch, um, ...(zj.has(buch) ? { zurueck: zj.get(buch) } : {}) })).sort((a, b) => (b.um || 0) - (a.um || 0)), reiter, bild }; // prettier-ignore
+    // was am Gerät bleibt (nie im Raum): die Dateien des Baums mit Rückbau und fremder Landung, seine eigenen Köpfe — der Wunden-Kopf
+    Object.defineProperty(S, "lokal", { enumerable: false, value: { offen: [...B.offen.keys()].slice(0, 200).map((d) => ({ d, buch: buchVon(d, manifest), ...(B.zurueck.has(d) ? { zurueck: B.zurueck.get(d) } : {}), ...(B.vor.has(d) ? { vor: B.vor.get(d) } : {}) })), gelandet: B.gelandet.slice(0, 12) } }); // prettier-ignore
+    return S;
 }
 // DER STAND DES GERÄTS aus den Bäumen und der Tür (`/akt`: je Autor der letzte Akt — der Autor heißt wie sein Zweig oder sein Baum)
 function werkGeraetStand(staende, je, broker, seit, ort) {
@@ -9278,7 +9307,21 @@ async function buchWache() {
     const sendeBlaetter = () => {
         for (const B of blaetter.values()) if (B.data && offen) ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, data: B.data })); // prettier-ignore
     };
+    // das Wunden-Blatt des Geräts (`WERK_WUNDEN`, gelesen von `wundenKopf`): geschrieben bei jedem Stand und jedem fremden Stand,
+    // ersetzt im Ganzen (umbenannt, nie halb gelesen)
+    const fremd = new Map(); // Gerät → { gehoert, arbeiter: [{ name, buecher: [buch] }] } aus dem Raum
+    const schreibeWunden = () => {
+        const o = { um: Date.now(), geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), linie: ort.linie || null, baeume: {}, fremd: Object.fromEntries(fremd) }; // prettier-ignore
+        for (const [p, s] of baeume) if (s.stand && s.stand.lokal) o.baeume[path.resolve(p)] = { name: s.stand.zweig || path.basename(p), ...s.stand.lokal }; // prettier-ignore
+        try {
+            fs.writeFileSync(WERK_WUNDEN + ".neu", JSON.stringify(o));
+            fs.renameSync(WERK_WUNDEN + ".neu", WERK_WUNDEN);
+        } catch (e) {
+            sag(`Wunden-Blatt: ${e.message}`);
+        }
+    };
     const sende = (immer = false) => {
+        schreibeWunden();
         const S = werkGeraetStand(baeume, je, broker, seit, ort);
         vorschauen(S);
         let data = JSON.stringify(S);
@@ -9421,6 +9464,20 @@ async function buchWache() {
                 /* Daten, keine Befehle */
             }
             if (m && m.type === "peer-join") sende(true), sendeBlaetter(); // beim Beitritt: der Neue sieht Stand und Bilder sofort
+            // der Stand eines ANDEREN Geräts: seine Bücher gehen ins Wunden-Blatt (der Konflikt an einem eigenen Buch)
+            if (m && m.type === "subworld-net" && m.worldId === WERK.raum && typeof m.data === "string" && m.data.length < 2 * WERK.groesse) { // prettier-ignore
+                let s = null;
+                try {
+                    s = JSON.parse(m.data);
+                } catch {
+                    /* kein Stand */
+                }
+                const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
+                if (s && s.type === "werk-stand" && typeof s.geraet === "string" && s.geraet !== ich && Array.isArray(s.arbeiter)) {
+                    fremd.set(s.geraet.slice(0, 40), { gehoert: Date.now(), arbeiter: s.arbeiter.slice(0, 16).map((a) => ({ name: String(a.name || "?").slice(0, 40), buecher: (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).map((b) => String((b && b.buch) || "").slice(0, 100)).filter(Boolean) })) }); // prettier-ignore
+                    schreibeWunden();
+                }
+            }
         });
         ws.addEventListener("close", () => {
             offen = false;
@@ -9527,6 +9584,76 @@ async function buchBefehl() {
     return null;
 }
 
+// ═══ DER WUNDEN-KOPF (werk10, 5.12.; Schöpfer 18:28: „was sind noch fehler die der macher nicht in echtzeit sieht, ers durch deren
+// koordinator … Wir wollen uns selbst keine wände bauen, sondern werkzeuge um besser zu werden“): der Schmerz landet in der Hand, die
+// schnitt. Jede Antwort der Werkbank an einen Autor (`WUNDEN_BEFEHLE`, EIN Ort: `hauptLauf`) beginnt mit SEINEN offenen Wunden — je
+// EINE Zeile mit Quelle, Datei und Alter: (a) das Nerv-Rot seines Baums, (b) ein Buch, das ein anderer Arbeiter auch offen hält, (c) das
+// Rot der Folge an einem seiner eigenen Köpfe, (d) der Rückbau einer Landung und jede fremde Landung seit seinem Stand an einer Datei,
+// die er offen hat. Nichts offen = keine Zeile. Gelesen wird nur, was schon geschrieben steht (das Wunden-Blatt des Wächters, die
+// Urteile der Nerven) — kein git, keine Seite, kein Warten. Band: ISA-101 / ANSI/ISA-101.01-2015 (High-Performance-HMI: Farbe und
+// Text nur für das Abnormale, das Normale schweigt; Hollifield et al., „The High Performance HMI Handbook“ 2008: ein Alarm verlangt
+// eine Handlung — EEMUA 191: ≤ 1 Alarm je 10 min im Normalbetrieb, die Zeile steht nur, solange die Wunde offen ist)
+const WUNDEN_BEFEHLE = new Set(["tausch", "studio", "bild", "schirm", "eval", "probe", "buch", "reload", "karte", "blick", "urteil", "lesen"]); // prettier-ignore
+const WUNDE_STILL_MS = 120e3; // ein Gerät, dessen Stand so lange schweigt, hält kein Buch mehr (stamm/netz-p2p.js WERK_RAUM.fallMs)
+// die Zeilen (rein): `blatt` das Wunden-Blatt, `baum` der Pfad des Rufers, `nerv` sein Nerv-Urteil { u, um }, `folge` das der Linie
+function wundenZeilen(blatt, baum, nerv, folge, jetzt) {
+    const z = [];
+    const ich = blatt && blatt.baeume ? blatt.baeume[baum] : null;
+    const offen = ich ? ich.offen : [];
+    const eigen = [...offen.map((o) => o.d), ...(ich ? ich.gelandet.flatMap((g) => g.dateien) : [])];
+    // (a) das Nerv-Rot des eigenen Baums: jede Zeile an einer eigenen Datei oder ohne Datei (die Zeile an fremder Datei trägt der Besitzer)
+    if (nerv && nerv.u && Array.isArray(nerv.u.rot) && !nerv.u.laeuft)
+        for (const x of nervZeilen(nerv.u))
+            if (!nervDateien(x).length || nervEigen(x, eigen)) z.push(`${x.slice(0, 220)} · ${werkVor(nerv.um, jetzt)} (artifacts/glieder-lauf/nerv-letzt.json)`); // prettier-ignore
+    // (b) das Buch, das ein anderer offen hält: ein anderer Baum am Gerät oder ein Arbeiter eines anderen Geräts
+    const buecher = new Set(offen.map((o) => o.buch));
+    const halter = new Map();
+    for (const [p, B] of Object.entries((blatt && blatt.baeume) || {}))
+        if (p !== baum) for (const o of B.offen) if (buecher.has(o.buch)) halter.set(o.buch, [...(halter.get(o.buch) || []), `${B.name}@${blatt.geraet}`]); // prettier-ignore
+    for (const [g, F] of Object.entries((blatt && blatt.fremd) || {}))
+        if (jetzt - F.gehoert < WUNDE_STILL_MS) for (const a of F.arbeiter) for (const b of a.buecher) if (buecher.has(b)) halter.set(b, [...(halter.get(b) || []), `${a.name}@${g}`]); // prettier-ignore
+    for (const [b, wer] of halter) z.push(`BUCH ${b}: auch offen bei ${[...new Set(wer)].join(" · ")} (Hauptbuch)`);
+    // (c) das Rot der Folge an einem eigenen Kopf: ihr Nerv-Urteil, je roter Zeile an einer Datei eines eigenen Kopfs
+    if (folge && folge.u && Array.isArray(folge.u.rot) && ich)
+        for (const x of nervZeilen(folge.u)) {
+            const k = ich.gelandet.find((g) => nervEigen(x, g.dateien));
+            if (k) z.push(`FOLGE ${x.slice(5, 220)} · an deinem Kopf ${k.h} · ${werkVor(folge.um, jetzt)} (${folge.datei})`);
+        }
+    // (d) der Rückbau, BEVOR er entsteht: ein Stand, der eine Landung zurückdreht, und jede fremde Landung seit dem eigenen Stand
+    for (const o of offen) {
+        if (o.zurueck) z.push(`RÜCKBAU ${o.d}: dein Stand würde Landung ${o.zurueck} zurückdrehen (Index oder Baum vor ihr)`);
+        if (o.vor) z.push(`FREMD ${o.d}: Landung ${o.vor.h} (${o.vor.wer}) seit deinem Stand — erst \`git pull --rebase origin welt\``); // prettier-ignore
+    }
+    // das Blatt selbst schweigt: der Wächter des Geräts steht nicht (dann sieht die Hand nichts — das ist selbst eine Wunde)
+    if (!blatt) z.push("WÄCHTER: kein Wunden-Blatt am Gerät — `node scripts/werkbank.cjs buch` startet den Wächter");
+    else if (jetzt - blatt.um > 3 * WERK.abgleichMs) z.push(`WÄCHTER: das Wunden-Blatt schweigt seit ${werkVor(blatt.um, jetzt).replace(/^vor /, "")} (${WERK_WUNDEN})`); // prettier-ignore
+    else if (!ich && Object.keys(blatt.baeume).length) z.push(`WÄCHTER: der Baum ${path.basename(baum)} steht nicht im Wunden-Blatt (regte sich nicht in der letzten Stunde, oder der Wächter sah ihn noch nicht)`); // prettier-ignore
+    return z;
+}
+function wundenKopf() {
+    const t0 = process.hrtime.bigint();
+    const json = (p) => {
+        try {
+            return { u: JSON.parse(fs.readFileSync(p, "utf8")), um: fs.statSync(p).mtimeMs };
+        } catch {
+            return null;
+        }
+    };
+    const blatt = (json(WERK_WUNDEN) || {}).u || null;
+    const baum = path.resolve(root);
+    const nerv = json(path.join(baum, "artifacts", "glieder-lauf", "nerv-letzt.json"));
+    const linie = blatt && blatt.linie && path.resolve(blatt.linie) !== baum ? path.join(blatt.linie, "artifacts", "glieder-lauf", "nerv-letzt.json") : null; // prettier-ignore
+    const folge = linie ? Object.assign(json(linie) || {}, { datei: linie }) : null;
+    const z = wundenZeilen(blatt, baum, nerv, folge, Date.now());
+    const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+    if (process.env.WERK_WUNDEN_MS) console.log(`WUNDEN-KOPF ${ms.toFixed(1)} ms · ${z.length} Zeilen`);
+    if (!z.length) return;
+    console.log(`WUNDEN ${z.length} · ${path.basename(baum)}${blatt ? ` · Blatt ${werkVor(blatt.um, Date.now())}` : ""}`);
+    // ein Vermerk heißt nie ROT/❌ (scripts/lib/urteil-zeile.cjs): die Wunde ist nicht das Urteil DIESES Befehls
+    for (const x of z) console.log("  " + x.replace(/[❌⛔]\s*/g, "").replace(/(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/g, "rot")); // prettier-ignore
+    console.log("");
+}
+
 // DER HAKEN SETZT SICH SELBST (Koordinator 4.12. Kopf 12): `start`, `folge` und `reflex` setzen `core.hooksPath` auf scripts/hooks,
 // wenn der Klon keinen trägt (alle Arbeitsbäume eines Klons erben ihn), und sagen es in EINER Zeile; ein anderer Pfad bleibt, beim Namen
 function hakenSetzen() {
@@ -9539,6 +9666,8 @@ function hakenSetzen() {
 hauptLauf(async () => {
     const cmd = argv[0];
     if (["start", "folge", "reflex"].includes(cmd) && !SELBST) hakenSetzen();
+    // DER WUNDEN-KOPF: jede Antwort an einen Autor beginnt mit seinen offenen Wunden (nie am Wächter selbst, nie im Selbsttest)
+    if (WUNDEN_BEFEHLE.has(cmd) && !SELBST && !hat("wache")) wundenKopf();
     // DIE STEHENDE WELT DES GERÄTS (Meister 23:38): die Folge schreibt den Port der Welt, der sie folgt, an DIE Stelle, an der der Haken
     // ihn liest (`git config werkbank.welt`, neben core.hooksPath, alle Bäume des Klons) — nie ein fester Port im Haken
     if (cmd === "folge" && !SELBST) gitRuf("config", "werkbank.welt", String(PORT));
