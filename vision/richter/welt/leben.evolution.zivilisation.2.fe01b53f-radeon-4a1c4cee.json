@@ -1,0 +1,62 @@
+{
+ "leiter": "leben.evolution.zivilisation",
+ "sprosse": 2,
+ "sha": "fe01b53f7ba768c116956b148068ed202c69263c",
+ "gelandet": false,
+ "datum": "2026-12-05T02:15:43.524Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "gruppe_raeuber_rho": 0,
+   "gruppe_raeuber_p": 1
+  },
+  "soll": [
+   {
+    "wort": "gruppe_raeuber_rho",
+    "richtung": ">",
+    "soll": 0,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "gruppe_raeuber_p",
+    "richtung": "≤",
+    "soll": 0.05,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "4fa5a0aebbcf",
+  "wort": "plan/worte.json",
+  "wo": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho 0 (> 0) · gruppe_raeuber_p 1 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho 0 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 1 zahl (≤ 0.05)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "leute kreist (Welt steht nicht: leute 1)",
+  "fenster": {
+   "bild_p95_ms": 44.72,
+   "bild_max_ms": 33787.7,
+   "bilder": 1598,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "leute kreist (Welt steht nicht: leute 1)",
+   "brach": [
+    "leute kreist (Welt steht nicht: leute 1)",
+    "der Ring trägt nur 49.9 s (der Ring ist voll)",
+    "Akt 134 AnazhRealm-auge-main · probe",
+    "Akt 133 AnazhRealm-leib · probe"
+   ],
+   "vram_mb": 251.9,
+   "heap_mb": 1186.4
+  }
+ }
+}
