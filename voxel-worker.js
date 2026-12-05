@@ -5476,9 +5476,10 @@ function fernNischeCtx() {
 // ist die Studio-Laubfarbe der Arten, die der Wald-Generator HIER würfelt (phyto-core `forestNische`), × die Selbstbeschattung
 // der Krone; die Deckung ist der gepflanzte Bestand (`forestKronenDeckung`). `fuss` = die Masche, für die der Punkt steht
 // (dann das Mittel über sie, `fernFarbeMasche`); `fussM` die Kante einer Abtastung; `schutt` das Gewicht des Schutts aus dem
-// Höhen-Ruf, der `y` gab (null: EIN eigener Ruf). `jahr` (optional, 8 Zahlen, w21-laub-jahr-fern): DIE TEILE DES JAHRS je
+// Höhen-Ruf, der `y` gab (null: EIN eigener Ruf). `jahr` (optional, w21-laub-jahr-fern): DIE TEILE DES JAHRS je
 // Einheit Kronen-Deckung — [Laub der Laub werfenden Arten r, g, b · ihr Anteil an der Deckung · ihre Rinde r, g, b (× Anteil) ·
-// 0], wie das Dach × Selbstbeschattung; der Leser legt Präsenz und Tönung darüber (phyto-core `kroneImJahr`).
+// ihr Laub in der Tönung des Herbsts ihrer Art r, g, b] (phyto-core `kroneJahrTeile`, `KRONE_JAHR.teile` Zahlen), wie das Dach ×
+// Selbstbeschattung; der Leser legt Präsenz und Tönung darüber (phyto-core `kroneImJahr`).
 const FERN_KRONEN = [];
 // DAS BILD OHNE DIE RODUNG (same.kopplung.aufwaerts S2, phyto-core `rodungBildpaar`): der Auftrag „teile“ mit `ohneRodung` rechnet
 // die Fern-Farbe, wie sie ohne die Rodung je Einwohner stünde (`rodungFaktor` 1) — nur für seine Dauer, jeder andere Ruf rodet
@@ -5617,33 +5618,17 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht) {
     out[5] = b * k;
     if (jahr) {
         const J = fernJahr;
-        if (!J || !Array.isArray(J.rinde) || !Array.isArray(J.wirft) || J.rinde.length !== 5 || J.wirft.length !== 5)
-            throw new Error("Fern-Farbe: das Jahr der Arten fehlt im Auftrag (jahr: rinde · wirft)");
-        let dr = 0,
-            dg = 0,
-            db = 0,
-            dw = 0,
-            rr = 0,
-            rg = 0,
-            rb = 0;
-        for (let i = 0; i < 5; i++) {
-            if (!J.wirft[i]) continue;
-            dw += w[i];
-            dr += w[i] * L[i][0];
-            dg += w[i] * L[i][1];
-            db += w[i] * L[i][2];
-            rr += w[i] * J.rinde[i][0];
-            rg += w[i] * J.rinde[i][1];
-            rb += w[i] * J.rinde[i][2];
-        }
-        jahr[0] = dr * k;
-        jahr[1] = dg * k;
-        jahr[2] = db * k;
-        jahr[3] = summe > 0 ? dw / summe : 0;
-        jahr[4] = rr * k;
-        jahr[5] = rg * k;
-        jahr[6] = rb * k;
-        jahr[7] = 0;
+        if (
+            !J ||
+            !Array.isArray(J.rinde) ||
+            !Array.isArray(J.wirft) ||
+            !Array.isArray(J.herbst) ||
+            J.rinde.length !== 5 ||
+            J.wirft.length !== 5 ||
+            J.herbst.length !== 5
+        )
+            throw new Error("Fern-Farbe: das Jahr der Arten fehlt im Auftrag (jahr: rinde · wirft · herbst)");
+        core.kroneJahrTeile(w, L, J, S, jahr);
     }
     // DIE DICHTE DES DACHS (B6, phyto-core `forestDachDichte`): je Art ihre Kronen-Fläche × Deckung — das Dach im Blick liest sie
     if (dicht) core.forestDachDichte(FERN_KRONEN, out[6], dicht);
@@ -5654,9 +5639,10 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht) {
 // die längere Maschen-Seite × 1,5; exakt für jede Saison (Deckung ā = ⟨a⟩, Krone ⟨k·a⟩/ā, Boden (⟨c⟩ − ⟨c·a⟩)/(1 − ā)) — die
 // Teile des Jahrs je Einheit Deckung wie die Krone (⟨j·a⟩/ā).
 const FERN_MASCHE_T = new Float32Array(8);
-const FERN_MASCHE_J = new Float32Array(8);
+const FERN_JAHR_T = self.__phytoCore.KRONE_JAHR.teile; // die Zahlen der Teile des Jahrs je Punkt (`kroneJahrTeile`)
+const FERN_MASCHE_J = new Float32Array(FERN_JAHR_T);
 const FERN_MASCHE_S = new Float64Array(10);
-const FERN_MASCHE_JS = new Float64Array(8);
+const FERN_MASCHE_JS = new Float64Array(FERN_JAHR_T);
 const FERN_MASCHE_D = new Float32Array(5);
 const FERN_MASCHE_DS = new Float64Array(5);
 const FERN_U = [-2 / 3, 0, 2 / 3];
@@ -5689,7 +5675,7 @@ function fernFarbeMasche(x, y, z, out, fuss, schutt, jahr, dicht) {
                 S[6 + c] += t[3 + c] * a;
             }
             S[9] += a;
-            if (tj) for (let c = 0; c < 8; c++) SJ[c] += tj[c] * a;
+            if (tj) for (let c = 0; c < FERN_JAHR_T; c++) SJ[c] += tj[c] * a;
             if (td) for (let c = 0; c < 5; c++) SD[c] += td[c];
         }
     const a = S[9] / 9;
@@ -5699,7 +5685,7 @@ function fernFarbeMasche(x, y, z, out, fuss, schutt, jahr, dicht) {
         out[3 + c] = S[9] > 1e-6 ? S[6 + c] / S[9] : 0;
     }
     out[6] = a;
-    if (jahr) for (let c = 0; c < 8; c++) jahr[c] = S[9] > 1e-6 ? SJ[c] / S[9] : 0;
+    if (jahr) for (let c = 0; c < FERN_JAHR_T; c++) jahr[c] = S[9] > 1e-6 ? SJ[c] / S[9] : 0;
     if (dicht) for (let c = 0; c < 5; c++) dicht[c] = SD[c] / 9;
     return out;
 }
@@ -5707,7 +5693,7 @@ function fernFarbeMasche(x, y, z, out, fuss, schutt, jahr, dicht) {
 // DAS GEDÄCHTNIS DER RING-FARBEN (zwei Generationen à `memo` Punkte): Schnapp-Punkte sind ganzzahlig, der Schlüssel trägt die
 // Maschen-Breite in Viertel-Oktaven — ein Re-Anker rechnet nur, was neu ist; die Saat oder die Generation des Mains (`memo`:
 // jeder Abschied des Rings, wie bis B2 das Gedächtnis im Haupt-Faden) leert es.
-// Ein Eintrag trägt 16 Zahlen: die acht Teile und die acht des Jahrs (`fernFarbeTeile` `jahr`).
+// Ein Eintrag trägt die acht Teile, die des Jahrs (`fernFarbeTeile` `jahr`, FERN_JAHR_T) und die fünf der Dichte des Dachs.
 let fernMemo = { neu: new Map(), alt: new Map(), seed: null, gen: -1 };
 function fernRingTeile(x, z, law, fuss, schutt, gen) {
     // die Ränder der Siedlungen (`state.orte`, der Saum am Siedlungsrand) tragen die Kronen-Deckung: eine neue Liste leert es
@@ -5722,8 +5708,9 @@ function fernRingTeile(x, z, law, fuss, schutt, gen) {
     let f = fernMemo.neu.get(key);
     if (f) return f;
     if (!(f = fernMemo.alt.get(key))) {
-        f = new Float32Array(21);
-        fernFarbeTeile(x, law, z, f.subarray(0, 8), fuss, undefined, schutt, f.subarray(8, 16), f.subarray(16, 21));
+        const J = 8 + FERN_JAHR_T;
+        f = new Float32Array(J + 5);
+        fernFarbeTeile(x, law, z, f.subarray(0, 8), fuss, undefined, schutt, f.subarray(8, J), f.subarray(J, J + 5));
     }
     if (fernMemo.neu.size >= fernK().memo) {
         fernMemo.alt = fernMemo.neu;
@@ -6089,7 +6076,7 @@ function fernAuftrag(msg) {
         const flussC = new Float64Array(n);
         const flussSp = new Float64Array(n);
         const teile = new Float32Array(n * 8).fill(NaN);
-        const jahr = new Float32Array(n * 8); // die Teile des Jahrs je Punkt (`fernFarbeTeile` `jahr`)
+        const jahr = new Float32Array(n * FERN_JAHR_T); // die Teile des Jahrs je Punkt (`fernFarbeTeile` `jahr`)
         const krone = new Float64Array(n);
         // DAS DACH DES PUNKTS (B6, `fernDachImBlick`): die Höhe des Walds gegen den Himmel vom Auge (`augeY`) — der Stoff des Rings
         // hebt ihn um sie, wo kein echter Wald zeichnet (`_fernDachLift`), `law` bleibt das Gesetz des Bodens. `dachTol`: um so viele
@@ -6134,8 +6121,15 @@ function fernAuftrag(msg) {
             if (!zone && nass.y < G.spiegelNiedrigst(spiegelTeile, k * TS, nass.y, wl)) continue;
             const f = fernRingTeile(x, z, L, fuss, sh, msg.memo | 0);
             teile.set(f.subarray(0, 8), k * 8);
-            jahr.set(f.subarray(8, 16), k * 8);
-            fernDachImBlick(f.subarray(16, 21), msg.rad[k], msg.augeY - nass.y, msg.brennweite, dd, 2 * fuss.hr);
+            jahr.set(f.subarray(8, 8 + FERN_JAHR_T), k * FERN_JAHR_T);
+            fernDachImBlick(
+                f.subarray(8 + FERN_JAHR_T, 13 + FERN_JAHR_T),
+                msg.rad[k],
+                msg.augeY - nass.y,
+                msg.brennweite,
+                dd,
+                2 * fuss.hr
+            );
             // DER ORT LICHTET DAS DACH (w28-orte-horizont): die Masche einer Ecke ist am Horizont breiter als der Rand eines Orts
             // (1,6–2,5 km: 150–265 m gegen 100–150 m) — ihre Dichte trägt den Wald um ihn, und das Dach stand über seinen Häusern
             // (bis 28 m). Es ist 0, wo der nächste Rand (`waldOrt`, die Ränder `state.orte`) näher liegt als die halbe Masche (`fuss.ht`
@@ -6169,7 +6163,7 @@ function fernAuftrag(msg) {
             throw new Error("Fern-Feld: die Masche des Felds fehlt (naht · hr · azN)");
         const fuss = { ax: msg.ax, az: msg.az, ht: 0, hr: msg.hr };
         const t = new Float32Array(8);
-        const tj = new Float32Array(8);
+        const tj = new Float32Array(FERN_JAHR_T);
         const td = new Float32Array(5);
         const dd = [0, 0];
         const R = fernWasser;
@@ -6179,6 +6173,10 @@ function fernAuftrag(msg) {
         const pc = self.__phytoCore;
         if (!pc || typeof pc.kroneImJahr !== "function" || !Number.isFinite(msg.praesenz))
             throw new Error("Fern-Feld: das Jahr der Krone fehlt (phyto-core kroneImJahr · praesenz)");
+        // der Herbst je Art (jahreslauf#2): das Gewicht der Herbst-Stütze und die Tönung der Stütze
+        if (!Number.isFinite(msg.herbst) || !fernJahr || !Array.isArray(fernJahr.stuetze))
+            throw new Error("Fern-Feld: der Herbst je Art fehlt (herbst · jahr.stuetze)");
+        const Sh = fernJahr.stuetze;
         // DIE KRONE IM BLICK (B4, phyto-core `kroneImBlick`): das Dach deckt auf dem Weg des Blicks vom Auge (`augeY`) zum Texel —
         // das Feld ist eben gerechnet (n = +y: v·n = Höhe ÷ Abstand), wie die Lücke von oben bisher in jeden Blick
         if (typeof pc.kroneImBlick !== "function" || !Number.isFinite(msg.augeY))
@@ -6186,7 +6184,7 @@ function fernAuftrag(msg) {
         const Z = pc.WIND_ZAHLEN;
         const pr = msg.praesenz;
         const kanal = (c, S, vn) => {
-            const j = pc.kroneImJahr(Z, pr, S, t[3 + c], tj[c], tj[3], tj[4 + c]);
+            const j = pc.kroneImJahr(Z, pr, S, t[3 + c], tj[c], tj[3], tj[4 + c], tj[7 + c], msg.herbst, Sh[c]);
             const jd = Math.max(j.deckung, 1e-4);
             const d = pc.kroneImBlick(Z, t[6] * jd, vn, 1);
             return (t[c] + (j.farbe / jd - t[c]) * d) * (1 - t[7]) + R[c] * t[7];
@@ -6232,8 +6230,10 @@ function fernAuftrag(msg) {
         // die Teile des Jahrs in zwei Schichten der Fern-Karte (w21-laub-jahr-fern): [Laub der Laub werfenden Arten sRGB ·
         // ihr Anteil] und [ihre Rinde × Anteil sRGB · 1], je Schicht n Texel
         const jahr = new Uint8Array(n * 8);
+        // dazu das Laub in der Tönung des Herbsts seiner Art (jahreslauf#2, Schicht 5 der Fern-Karte, sRGB · 1)
+        const herbst = new Uint8Array(n * 4);
         const t = new Float32Array(8);
-        const tj = new Float32Array(8);
+        const tj = new Float32Array(FERN_JAHR_T);
         // DAS DACH DES NAHEN BODENS (B6): je Texel die Höhe des Walds im Blick vom Auge des Backens (`auge` x, y, z) in Stufen von
         // `dachStufe` m (`AnazhRealm.FERN_DACH_STUFE`) (Schicht 4 der Fern-Karte, Alpha, linear) — der Boden-Stoff hebt den Grund um sie, wo kein echter Wald
         // zeichnet (`_fernDachLift`); `dachTol` wie der Ring
@@ -6275,8 +6275,15 @@ function fernAuftrag(msg) {
             jahr[n * 4 + o + 1] = sRGB(tj[5]);
             jahr[n * 4 + o + 2] = sRGB(tj[6]);
             jahr[n * 4 + o + 3] = 255;
+            herbst[o] = sRGB(tj[7]);
+            herbst[o + 1] = sRGB(tj[8]);
+            herbst[o + 2] = sRGB(tj[9]);
+            herbst[o + 3] = 255;
         }
-        return { antwort: { rgba, jahr, dach: dachA, dachTol }, transfer: [rgba.buffer, jahr.buffer, dachA.buffer] };
+        return {
+            antwort: { rgba, jahr, herbst, dach: dachA, dachTol },
+            transfer: [rgba.buffer, jahr.buffer, herbst.buffer, dachA.buffer],
+        };
     }
     if (msg.art === "teile") {
         fernOhneRodung = msg.ohneRodung === true;
@@ -6292,12 +6299,12 @@ function fernAuftrag(msg) {
 function fernTeile(msg, n, p, wl, aus, nass) {
     {
         const teile = new Float32Array(n * 8);
-        const jahrA = new Float32Array(n * 8); // die Teile des Jahrs (w21-laub-jahr-fern), wie der Ring sie trägt
+        const jahrA = new Float32Array(n * FERN_JAHR_T); // die Teile des Jahrs (w21-laub-jahr-fern), wie der Ring sie trägt
         const law = new Float64Array(n);
         const schutt = new Float32Array(n);
         const nassA = new Uint8Array(n);
         const t = new Float32Array(8);
-        const tj = new Float32Array(8);
+        const tj = new Float32Array(FERN_JAHR_T);
         const fuss = msg.ht ? { ax: msg.ax, az: msg.az, ht: 0, hr: 0 } : null;
         for (let k = 0; k < n; k++) {
             const x = p[k * 2];
@@ -6318,7 +6325,7 @@ function fernTeile(msg, n, p, wl, aus, nass) {
             else if (msg.roh) fernFarbeTeile(x, y, z, t, null, 0, sh, tj);
             else fernFarbeTeile(x, y, z, t, fuss, undefined, sh, tj);
             teile.set(t, k * 8);
-            jahrA.set(tj, k * 8);
+            jahrA.set(tj, k * FERN_JAHR_T);
         }
         return {
             antwort: { teile, jahr: jahrA, law, schutt, nass: nassA },

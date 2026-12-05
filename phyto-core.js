@@ -8628,13 +8628,48 @@
     // Mit f = 1 − p (das gefallene Laub): farbe = K + D·(p·S − 1) + R·f·holz, deckung = 1 + delta·f·(holz − 1). p liegt nach
     // seinem Gesetz in [0, 1] (`_saisonPraesenz`: linear zwischen den Stützen `pr` des SAISON_GESETZ) — keine Klemme; f baut
     // jeder Leser frisch: im Stoff wird kein Knoten geteilt, das Boden-Programm trägt keine Variable des Jahrs mehr als nötig.
-    var KRONE_JAHR = Object.freeze({ holz: 0.05 });
-    function kroneImJahr(A, p, S, K, D, delta, R) {
+    // DER HERBST JE ART IN DER FERNE (jahreslauf#2): H das Laub der Laub werfenden Arten in der Tönung IHRES Herbsts (Σ D_i ⊙ T_i,
+    // T_i = `herbstTon` der Art, `kroneJahrTeile`), w das Gewicht der Herbst-Stütze (`_herbstGewicht`), Sh die Tönung der Stütze
+    // (`herbstStuetze`): jede Art tönt S + w·(T_i − Sh) wie nah (`herbstImJahr`) — linear, denn T_i liegt in der Klemme. Bis hier
+    // tönte das Dach jede Art mit dem Bestand S (Eiche fern h 109,8° statt 72–90°). `teile` die Zahlen der Teile des Jahrs je Punkt.
+    var KRONE_JAHR = Object.freeze({ holz: 0.05, teile: 10 });
+    function kroneImJahr(A, p, S, K, D, delta, R, H, w, Sh) {
         const fiel = (x) => A.mul(A.add(A.k(1), A.mul(p, A.k(-1))), A.k(x));
+        const herbst = A.mul(A.mul(p, w), A.add(H, A.mul(A.mul(D, Sh), A.k(-1))));
         return {
-            farbe: A.add(A.add(K, A.mul(D, A.add(A.mul(p, S), A.k(-1)))), A.mul(R, fiel(KRONE_JAHR.holz))),
+            farbe: A.add(
+                A.add(A.add(K, A.mul(D, A.add(A.mul(p, S), A.k(-1)))), herbst),
+                A.mul(R, fiel(KRONE_JAHR.holz))
+            ),
             deckung: A.add(A.k(1), A.mul(delta, fiel(KRONE_JAHR.holz - 1))),
         };
+    }
+    // DIE TEILE DES JAHRS EINES PUNKTS (der Fern-Faden `fernFarbeTeile`, die Linse gate:season-meadow F10): aus den Gewichten `w`
+    // der Arten, ihrer Laubfarbe `L` (linear) und ihrem Jahr `J` {wirft, rinde, herbst: `herbstTon` je Art} je Einheit
+    // Kronen-Deckung × `schatten` (die Selbstbeschattung): [Laub der Laub werfenden Arten r, g, b · ihr Anteil · ihre Rinde r, g, b
+    // · ihr Laub in der Tönung ihres Herbsts r, g, b] — die Zahlen, die `kroneImJahr` als D, delta, R, H liest.
+    function kroneJahrTeile(w, L, J, schatten, out) {
+        let summe = 0;
+        for (let i = 0; i < w.length; i++) summe += w[i];
+        const k = summe > 0 ? schatten / summe : 0;
+        const d = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let dw = 0;
+        for (let i = 0; i < w.length; i++) {
+            if (!J.wirft[i]) continue;
+            dw += w[i];
+            for (let c = 0; c < 3; c++) {
+                d[c] += w[i] * L[i][c];
+                d[3 + c] += w[i] * J.rinde[i][c];
+                d[6 + c] += w[i] * L[i][c] * J.herbst[i][c];
+            }
+        }
+        for (let c = 0; c < 3; c++) {
+            out[c] = d[c] * k;
+            out[4 + c] = d[3 + c] * k;
+            out[7 + c] = d[6 + c] * k;
+        }
+        out[3] = summe > 0 ? dw / summe : 0;
+        return out;
     }
     // DIE KRONE IM BLICK (B4, das Dach der Ferne): die Deckung des Kronendachs (`forestKronenDeckung`, die Lücke von OBEN) ist die
     // Deckung eines Blicks senkrecht von oben. Ein schräger Blick läuft länger durch das Dach: die Lücke des Bestands fällt nach
@@ -8870,16 +8905,28 @@
     // auf den Ton der Art hebt (lin(ton) ÷ lin(bau) — der Stoff multipliziert die linearisierte Ecke, vegFarbe), weniger die Tönung
     // der Stütze (ti ÷ bau roh ÷ 255, die Rechnung von `_saisonMul`); eine Art ohne Zeile [0, 0, 0]. Der Roh-Quotient traf am Blatt
     // nur seine Wurzel: Eiche h 113° statt gelbbraun, Buche 103° statt kupfer (gate:season-meadow F9 am gebackenen Blatt).
-    function herbstVersatz(art, SG) {
-        const z = art ? HERBST_GESETZ.arten[art] : null;
+    // DIE TÖNUNG DER ART AN DER HERBST-STÜTZE (`herbstTon`, je Kanal): lin(ton) ÷ lin(bau), in der Klemme des SAISON_GESETZ
+    // (`mulMin` · `mulMax`) wie jede Stütze — so bleibt die Tönung zwischen zwei Stützen linear und die Ferne (`kroneImJahr`, die
+    // Summe über die Arten) trägt dieselbe Zahl wie die Nähe; ungeklemmt stand die Birke bei R 5,01 (der Stoff klemmte auf 4).
+    // Eine Art ohne Zeile die Tönung der Stütze (`herbstStuetze`: ti ÷ bau roh ÷ 255, die Rechnung von `_saisonMul`).
+    function herbstStuetze(SG) {
         const k = (hex, s) => ((hex >> s) & 255) / 255;
+        return [16, 8, 0].map((s) =>
+            Math.min(SG.mulMax, Math.max(SG.mulMin, k(SG.stuetzen[2].ti, s) / Math.max(k(SG.bau, s), 1e-3)))
+        );
+    }
+    function herbstTon(art, SG) {
+        const z = art ? HERBST_GESETZ.arten[art] : null;
+        if (!z) return herbstStuetze(SG);
         const lin = (hex, s) => LIN_AUS_SRGB8[(hex >> s) & 255]; // die EINE Tafel sRGB-Byte → linear des Kerns
         return [16, 8, 0].map((s) =>
-            z
-                ? lin(z.ton, s) / Math.max(lin(SG.bau, s), 1e-4) -
-                  k(SG.stuetzen[2].ti, s) / Math.max(k(SG.bau, s), 1e-3)
-                : 0
+            Math.min(SG.mulMax, Math.max(SG.mulMin, lin(z.ton, s) / Math.max(lin(SG.bau, s), 1e-4)))
         );
+    }
+    function herbstVersatz(art, SG) {
+        const t = herbstTon(art, SG);
+        const h = herbstStuetze(SG);
+        return t.map((q, i) => q - h[i]);
     }
     // Die Tönung einer Art im Jahr über einer Algebra (WIND_ZAHLEN je Kanal, die TSL- und GLSL-Algebra je vec3): `mul` die Tönung
     // des Bestands VOR ihrer Klemme, `gewicht` der Anteil der Herbst-Stütze an der Lage der Phase (0 außerhalb des Herbsts, 1 in
@@ -9706,6 +9753,7 @@
         kroneImBlick: kroneImBlick, // B4 — DIE KRONE IM BLICK: die Deckung von oben auf dem Weg des Blicks (Beer–Lambert)
         KRONE_BLICK: KRONE_BLICK,
         kroneImJahr: kroneImJahr, // w21 — DIE KRONE IM JAHR über einer Algebra (Fern-Krone: Ring, Boden, Kamm, Panorama)
+        kroneJahrTeile: kroneJahrTeile, // jahreslauf#2 — die Teile des Jahrs eines Punkts aus den Arten (Fern-Faden, Linse F10)
         HALM_JAHR: HALM_JAHR, // w26 — die Gestalt des Halms im Jahr: ab welcher waagrechten Normale er seine Breite trägt
         halmImJahr: halmImJahr, // w26 — DER HALM IM JAHR über einer Algebra (Nah-Wiese, Ferne, Schale, Labor): Länge × ha, Breite bleibt
         PHAENO_GESETZ: PHAENO_GESETZ, // jahreslauf#2 — die Phänologie je Art: GTS-Schwellen von Laub und Blüte (DWD 1991–2020)
@@ -9719,6 +9767,8 @@
         HERBST_GESETZ: HERBST_GESETZ, // jahreslauf#2 — der Herbst je Art: der Ton des Laubs und sein Band (CIELAB-Buntton)
         herbstArtVon: herbstArtVon, // jahreslauf#2 — die Art des Herbsts eines Rezepts (Labor) oder null
         herbstVersatz: herbstVersatz, // jahreslauf#2 — der Versatz der Tönung einer Art an der Herbst-Stütze, je Kanal
+        herbstTon: herbstTon, // jahreslauf#2 — die Tönung einer Art an der Herbst-Stütze (in der Klemme), je Kanal
+        herbstStuetze: herbstStuetze, // jahreslauf#2 — die Tönung der Herbst-Stütze des Bestands, je Kanal
         herbstImJahr: herbstImJahr, // jahreslauf#2 — die Tönung einer Art im Jahr über einer Algebra (CPU, Stoff, Labor)
         ACKER_GESETZ: ACKER_GESETZ, // acker-kette — der bestellte Acker: Furchen des Pflugs, die Kulturpflanze in Reihen, ihr Wuchs je Tag
         ackerStand: ackerStand, // acker-kette — der Stand des Ackers n Tage nach der Saat (Höhe, Reife, Deckung, Stoppel, Farbe)

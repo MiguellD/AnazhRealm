@@ -572,7 +572,11 @@ class AnazhRealm_gelaende_fern {
                 wegeKarte: true,
                 kroneVertex: TSL.attribute("aKrone", "vec4"),
                 // das Jahr der Ecken-Krone (w21-laub-jahr-fern): ihr Laub werfender Anteil und ihre kahle Krone
-                jahrVertex: { laub: TSL.attribute("aLaub", "vec4"), kahl: TSL.attribute("aKahl", "vec3") },
+                jahrVertex: {
+                    laub: TSL.attribute("aLaub", "vec4"),
+                    kahl: TSL.attribute("aKahl", "vec3"),
+                    herbst: TSL.attribute("aHerbst", "vec3"), // das Laub im Herbst seiner Art (jahreslauf#2)
+                },
                 wasserVertex: TSL.attribute("aNass", "float"),
                 dachVertex: TSL.attribute("aDach", "float"),
                 fernNeigung: masche,
@@ -731,6 +735,7 @@ class AnazhRealm_gelaende_fern {
             // das Jahr der Krone (w21-laub-jahr-fern): der Laub werfende Anteil des Dachs und seine kahle Krone
             geo.setAttribute("aLaub", new THREE.Float32BufferAttribute(new Float32Array(per * 4), 4));
             geo.setAttribute("aKahl", new THREE.Float32BufferAttribute(new Float32Array(per * 3), 3));
+            geo.setAttribute("aHerbst", new THREE.Float32BufferAttribute(new Float32Array(per * 3), 3));
             geo.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(per * 3), 3));
             geo.setIndex(indices);
             geos.push(geo);
@@ -743,7 +748,7 @@ class AnazhRealm_gelaende_fern {
         const voll0 = geos[0].index.array;
         const teil = (index) => {
             const g = new THREE.BufferGeometry();
-            for (const k of ["position", "color", "aKrone", "aNass", "aDach", "aLaub", "aKahl", "normal"])
+            for (const k of ["position", "color", "aKrone", "aNass", "aDach", "aLaub", "aKahl", "aHerbst", "normal"])
                 g.setAttribute(k, geos[0].attributes[k]);
             g.setIndex(new THREE.BufferAttribute(index, 1));
             return g;
@@ -805,7 +810,8 @@ class AnazhRealm_gelaende_fern {
             flussC: new Float64Array(off),
             flussSp: new Float64Array(off),
             teile: new Float32Array(off * 8).fill(NaN),
-            jahr: new Float32Array(off * 8), // die Teile des Jahrs je Punkt (w21-laub-jahr-fern, `_fernRingSchreibe`)
+            // die Teile des Jahrs je Punkt (w21-laub-jahr-fern, `_fernRingSchreibe`; phyto-core `kroneJahrTeile`)
+            jahr: new Float32Array(off * globalThis.__phytoCore.KRONE_JAHR.teile),
             krone: new Float64Array(off).fill(-Infinity), // die Krone der Füll-Edits in der Masche (`fernKrone`, bauen.K4)
             dach: new Float64Array(off), // das Dach des Walds je Punkt (B6: die Höhe des Walds im Blick, der Fern-Faden)
             dachFenster: [-Infinity, Infinity], // das Fenster des Auges, in dem jedes Dach am Schirm ≤ 1 px wandert (`_fernDachAuge`)
@@ -1097,6 +1103,8 @@ class AnazhRealm_gelaende_fern {
         const laub = [];
         const wirft = [];
         const rinde = [];
+        const herbst = []; // die Tönung des Herbsts der Art (phyto-core `herbstTon`, jahreslauf#2)
+        const SG = AnazhRealm._saisonGesetz();
         for (const sp of arten) {
             const i = fuenf.indexOf(sp);
             const a = this._phytoArt(sp);
@@ -1112,8 +1120,9 @@ class AnazhRealm_gelaende_fern {
             c.setHex(d.barkB);
             rinde.push([c.r * S, c.g * S, c.b * S]);
             wirft.push(d.conifer ? 0 : 1);
+            herbst.push(globalThis.__phytoCore.herbstTon(sp, SG));
         }
-        return { laub, wirft, rinde };
+        return { laub, wirft, rinde, herbst, stuetze: globalThis.__phytoCore.herbstStuetze(SG) };
     }
 
     // Die Saison der Krone (der CPU-Spiegel `_fernSaison` und `_fernPraesenz`, wie das Feld): neu gefärbt, wenn Tönung oder
@@ -1130,8 +1139,9 @@ class AnazhRealm_gelaende_fern {
         const q = (v) => Math.round(v / K.saisonSchritt) * K.saisonSchritt;
         const s = { r: q(s0.r), g: q(s0.g), b: q(s0.b) };
         const pr = q(this._fernPraesenz());
-        if (alt && alt.r === s.r && alt.g === s.g && alt.b === s.b && alt.p === pr) return;
-        kk.saison = { r: s.r, g: s.g, b: s.b, p: pr };
+        const hw = q(this._fernHerbst());
+        if (alt && alt.r === s.r && alt.g === s.g && alt.b === s.b && alt.p === pr && alt.w === hw) return;
+        kk.saison = { r: s.r, g: s.g, b: s.b, p: pr, w: hw };
         const geo = kk.mesh.geometry;
         const art = geo.userData.kammArt;
         const col = geo.attributes.color;
@@ -1146,17 +1156,31 @@ class AnazhRealm_gelaende_fern {
         deckt.needsUpdate = true;
     }
     // DIE KRONE JE ART IM JAHR (die EINE Formel der Kamm-Krone und der Krone der Mitte): je Art [r, g, b, Deckung] nach phyto-core
-    // `kroneImJahr` aus der Laubfarbe, der Rinde und dem Wurf der Art (`_kammKroneLaub`) unter der gestuften Saison `s` {r, g, b, p}.
+    // `kroneImJahr` aus der Laubfarbe, der Rinde und dem Wurf der Art (`_kammKroneLaub`) unter der gestuften Saison `s` {r, g, b, p,
+    // w} — die Laub werfende Art tönt im Herbst IHRER Art (`herbstTon`, das Gewicht der Stütze w, jahreslauf#2).
     _kroneImJahrJe(laub, s) {
         const pc = globalThis.__phytoCore;
         const Z = pc.WIND_ZAHLEN;
         const S = [s.r, s.g, s.b];
+        const Sh = laub.stuetze;
         return laub.laub.map((L, a) => {
             const w = laub.wirft[a];
             const R = laub.rinde[a];
+            const T = laub.herbst[a];
             const out = [0, 0, 0, 1];
             for (let c = 0; c < 3; c++) {
-                const j = pc.kroneImJahr(Z, s.p, S[c], L[c], w ? L[c] : 0, w, w ? R[c] : 0);
+                const j = pc.kroneImJahr(
+                    Z,
+                    s.p,
+                    S[c],
+                    L[c],
+                    w ? L[c] : 0,
+                    w,
+                    w ? R[c] : 0,
+                    w ? L[c] * T[c] : 0,
+                    s.w,
+                    Sh[c]
+                );
                 out[c] = j.farbe / Math.max(j.deckung, 1e-4);
                 out[3] = j.deckung;
             }
@@ -1660,13 +1684,18 @@ class AnazhRealm_gelaende_fern {
     // DAS JAHR DER FÜNF WALD-ARTEN (w21-laub-jahr-fern, die Folge von `_fernLaubLinear`): je Art ihre Rinde (der Wipfel `barkB`
     // ihres Phänotyps, linear nach dem FARB-GESETZ — die Äste, die die kahle Krone zeigt) und ob sie ihr Laub wirft (keine
     // Konifere: der Phänotyp, dieselbe Quelle wie die Nadel der Karte). Der Fern-Faden trägt daraus die Teile des Jahrs
-    // (`fernFarbeTeile` `jahr`). Einmal je Sitzung — ohne Phänotyp bricht die Fern-Farbe laut.
+    // (`fernFarbeTeile` `jahr`). Einmal je Sitzung — ohne Phänotyp bricht die Fern-Farbe laut. DER HERBST JE ART (jahreslauf#2):
+    // je Art ihre Tönung an der Herbst-Stütze (phyto-core `herbstTon`, dieselbe Zeile wie nah `herbstVersatz`) und die Tönung der
+    // Stütze `stuetze` (`herbstStuetze`) — das Dach tönt jede Art in IHREM Herbst (`kroneImJahr` H · w · Sh).
     _fernJahrArten() {
         if (this._fernJahrArt) return this._fernJahrArt;
         const c = new THREE.Color();
         const rinde = [];
         const wirft = [];
         const hoehe = [];
+        const herbst = [];
+        const P = globalThis.__phytoCore;
+        const SG = AnazhRealm._saisonGesetz();
         for (const art of ["baum_kiefer", "baum_tanne", "baum_eiche", "baum_birke", "baum_erle"]) {
             const a = this._phytoArt(art);
             const d = a && globalThis.__phytoCore.artPhaenotyp(a.rec.s, a.rec);
@@ -1676,8 +1705,9 @@ class AnazhRealm_gelaende_fern {
             wirft.push(d.conifer ? 0 : 1);
             if (!(d.hoeheM > 0)) throw new Error("Fern-Farbe: die Wipfel-Höhe fehlt für " + art);
             hoehe.push(d.hoeheM); // die Wipfel-Höhe des Dachs (B6, phyto-core `forestDachImBlick`): dieselbe Zahl wie die Kamm-Krone
+            herbst.push(P.herbstTon(art, SG));
         }
-        return (this._fernJahrArt = { rinde, wirft, hoehe });
+        return (this._fernJahrArt = { rinde, wirft, hoehe, herbst, stuetze: P.herbstStuetze(SG) });
     }
 
     // Die Saison der laufenden Phase als {r, g, b} (der CPU-Spiegel von `uSeasonMul`, `_saisonMul` ist die EINE Formel).
@@ -1690,6 +1720,11 @@ class AnazhRealm_gelaende_fern {
     _fernPraesenz() {
         const ph = typeof this.state.seasonPhase === "number" ? this.state.seasonPhase : 0.375;
         return this._saisonPraesenz(ph, this._fernPraesenzV || (this._fernPraesenzV = { x: 1, y: 1, z: 1 })).x;
+    }
+    // Das Gewicht der Herbst-Stütze der laufenden Phase (der CPU-Spiegel von `uHerbst`, `_herbstGewicht`): Feld und Kamm-Krone tönen
+    // damit jede Art in IHREM Herbst (`kroneImJahr`, jahreslauf#2).
+    _fernHerbst() {
+        return AnazhRealm._herbstGewicht(typeof this.state.seasonPhase === "number" ? this.state.seasonPhase : 0.375);
     }
 
     // DER EINE Punkt-Helfer (CPU-Schleife UND Feld-Zeichner): globaler Vertex-Index → Schale/Lokal-
@@ -2115,13 +2150,14 @@ class AnazhRealm_gelaende_fern {
         const wet = nass.y < nass.spiegel;
         fr.nass[p.g] = wet ? 1 : 0;
         const o = p.g * 8;
+        const JT = globalThis.__phytoCore.KRONE_JAHR.teile;
         if (!wet && !(fr.teile[o] === fr.teile[o]))
             throw new Error("Fern-Ring: der trockene Punkt " + p.g + " trägt keine Teile aus dem Fern-Faden");
         AnazhRealm._fernRingSchreibe(
             geo,
             p.li,
             wet ? this._fernRingWasserTeile() : fr.teile.subarray(o, o + 8),
-            wet ? AnazhRealm.FERN_JAHR_LEER : fr.jahr.subarray(o, o + 8),
+            wet ? AnazhRealm.FERN_JAHR_LEER : fr.jahr.subarray(p.g * JT, p.g * JT + JT),
             wet ? 0 : fr.dach[p.g]
         );
     }
@@ -2465,7 +2501,7 @@ class AnazhRealm_gelaende_fern {
     }
 
     // `j` die Teile des Jahrs (der Fern-Faden, `fernFarbeTeile` `jahr`): aLaub = (Laub der Laub werfenden Arten, ihr Anteil),
-    // aKahl = ihre Rinde × Anteil — der Ring-Stoff legt Präsenz und Tönung darüber (`_fernKroneNahMisch`, `kroneImJahr`).
+    // aKahl = ihre Rinde × Anteil, aHerbst = ihr Laub in der Tönung des Herbsts ihrer Art (jahreslauf#2) — der Ring-Stoff legt Präsenz und Tönung darüber (`_fernKroneNahMisch`, `kroneImJahr`).
     // `dach` das Dach im Blick des Punkts (B6, m; der Stoff hebt die Ecke um es, `_fernDachLift`).
     static _fernRingSchreibe(geo, li, t, j, dach) {
         geo.attributes.color.setXYZ(li, t[0], t[1], t[2]);
@@ -2474,6 +2510,7 @@ class AnazhRealm_gelaende_fern {
         geo.attributes.aDach.setX(li, dach);
         geo.attributes.aLaub.setXYZW(li, j[0], j[1], j[2], j[3]);
         geo.attributes.aKahl.setXYZ(li, j[4], j[5], j[6]);
+        geo.attributes.aHerbst.setXYZ(li, j[7], j[8], j[9]);
     }
     static _fernRingAttributeHoch(geo) {
         geo.attributes.color.needsUpdate = true;
@@ -2482,6 +2519,7 @@ class AnazhRealm_gelaende_fern {
         geo.attributes.aDach.needsUpdate = true;
         geo.attributes.aLaub.needsUpdate = true;
         geo.attributes.aKahl.needsUpdate = true;
+        geo.attributes.aHerbst.needsUpdate = true;
     }
 
     // DIE FERN-KRONE DES NAHEN BODENS (0910-8, „die weiße Masse“): der Fern-Ring trägt den Wald als Kronendach × Deckung
@@ -2506,10 +2544,11 @@ class AnazhRealm_gelaende_fern {
         // (`_fernRingMaskeHoch`), Schicht 2 und 3 das Jahr der Krone (w21-laub-jahr-fern: der Laub werfende Anteil des Dachs, seine
         // kahle Krone — `fernFarbeTeile` `jahr`) — EIN Sampler für alle (gate:webgl-probe W6: ≤ 16 Einheiten je Stoff)
         // Schicht 4 das Dach im Blick (B6, Alpha linear in Stufen von `FERN_DACH_STUFE`; der Boden-Stoff hebt den Grund um es)
+        // Schicht 5 das Laub der Laub werfenden Arten in der Tönung des Herbsts ihrer Art (jahreslauf#2, `kroneJahrTeile` H, sRGB)
         const L = K.N * K.N * 4;
-        const lagen = new Uint8Array(L * 5);
+        const lagen = new Uint8Array(L * 6);
         const daten = lagen.subarray(0, L);
-        const tex = new THREE.DataArrayTexture(lagen, K.N, K.N, 5);
+        const tex = new THREE.DataArrayTexture(lagen, K.N, K.N, 6);
         tex.format = THREE.RGBAFormat;
         tex.type = THREE.UnsignedByteType;
         tex.colorSpace = THREE.SRGBColorSpace;
@@ -2534,6 +2573,7 @@ class AnazhRealm_gelaende_fern {
             maske: lagen.subarray(L, 2 * L),
             jahr: lagen.subarray(2 * L, 4 * L),
             dach: lagen.subarray(4 * L, 5 * L),
+            herbst: lagen.subarray(5 * L, 6 * L),
             dachFenster: [-Infinity, Infinity], // das Fenster des Auges der Karte (wie der Ring, `_fernDachAuge`)
             puffer: new Uint8Array(K.N * K.N * 4),
             U,
@@ -2591,6 +2631,8 @@ class AnazhRealm_gelaende_fern {
                 if (st.fernKroneNah !== k) return;
                 k.daten.set(antwort.rgba);
                 k.jahr.set(antwort.jahr);
+                k.herbst.set(antwort.herbst);
+                k.tex.addLayerUpdate(5);
                 k.dach.set(antwort.dach);
                 k.tex.addLayerUpdate(4);
                 k.dachFenster[0] = auge.y - antwort.dachTol[0];
@@ -2678,19 +2720,24 @@ class AnazhRealm_gelaende_fern {
         if (!k || !su || !su.uSeasonMul || !su.uLaubPraesenz || !_T.texture || !_T.positionWorld || !_T.cameraPosition)
             throw new Error("Fern-Krone (nah): der Boden-Stoff braucht Karte, Saison-Uniformen und TSL");
         if (!kroneVertex !== !jahrVertex)
-            throw new Error("Fern-Krone: die Ecken-Krone reist nur mit ihrem Jahr (aKrone · aLaub · aKahl)");
+            throw new Error("Fern-Krone: die Ecken-Krone reist nur mit ihrem Jahr (aKrone · aLaub · aKahl · aHerbst)");
         const xz = _T.positionWorld.xz;
         const uv = xz.sub(k.U.mitte).div(k.U.groesse).add(0.5);
         const lies = (lage) => _T.texture(k.tex, uv).depth(_T.int(lage));
         const s = lies(0);
         const sLaub = lies(2);
         const sKahl = lies(3);
+        const sHerbst = lies(5);
         const innen = _T.step(_T.max(uv.x.sub(0.5).abs(), uv.y.sub(0.5).abs()), _T.float(0.5));
         const ohneWald = this._fernKroneOhneWald(_T);
         const karte = innen.mul(k.U.bereit);
         const krone = kroneVertex ? _T.mix(kroneVertex, s, karte) : s;
         const laub = kroneVertex ? _T.mix(jahrVertex.laub, sLaub, karte) : sLaub;
         const kahl = kroneVertex ? _T.mix(jahrVertex.kahl, sKahl.rgb, karte) : sKahl.rgb;
+        // DER HERBST JE ART (jahreslauf#2): das Laub in der Tönung des Herbsts seiner Art (Schicht 5 bzw. `aHerbst`), das Gewicht der
+        // Stütze `uHerbst` und die Tönung der Stütze (phyto-core `herbstStuetze`) — jede Art tönt wie nah (`herbstImJahr`)
+        const herbst = kroneVertex ? _T.mix(jahrVertex.herbst, sHerbst.rgb, karte) : sHerbst.rgb;
+        if (!su.uHerbst) throw new Error("Fern-Krone (nah): der Herbst je Art braucht die Uniform uHerbst");
         const J = globalThis.__phytoCore.kroneImJahr(
             AnazhRealm._windTsl(_T),
             su.uLaubPraesenz.x,
@@ -2698,7 +2745,10 @@ class AnazhRealm_gelaende_fern {
             krone.rgb,
             laub.rgb,
             laub.a,
-            kahl
+            kahl,
+            herbst,
+            su.uHerbst,
+            _T.vec3(...globalThis.__phytoCore.herbstStuetze(AnazhRealm._saisonGesetz()))
         );
         // die Deckung im Jahr liegt nach dem Gesetz bei ≥ 1 − (1 − holz) = holz (die kahle Krone ganz Laub werfender Arten)
         const farbe = J.farbe.div(J.deckung);
@@ -2942,12 +2992,13 @@ class AnazhRealm_gelaende_fern {
         const bewegt = [[], [], []];
         const G = globalThis.__gelaendeCore;
         const TS = G.SPIEGEL_TEILE;
+        const JT = globalThis.__phytoCore.KRONE_JAHR.teile;
         const setze = (g, a, k) => {
             for (const f of ["law", "schutt", "nassY", "flussC", "flussSp", "krone", "dach"]) fr[f][g] = a[f][k];
             fr.spiegelTeile.set(a.spiegelTeile.subarray(k * TS, k * TS + TS), g * TS);
             fr.gezeitPunkt[g] = G.spiegelMitGezeit(a.spiegelTeile, k * TS) ? 1 : 0;
             fr.teile.set(a.teile.subarray(k * 8, k * 8 + 8), g * 8);
-            fr.jahr.set(a.jahr.subarray(k * 8, k * 8 + 8), g * 8);
+            fr.jahr.set(a.jahr.subarray(k * JT, k * JT + JT), g * JT);
             const v = a.voll[k];
             if (v === v) fr.vollY[g] = v;
             const p = this._fernRingPunkt(fr, g);
@@ -3148,8 +3199,9 @@ AnazhRealm.FERN_RING = Object.freeze({
     scheibe: 512,
     scheibenImFlug: 3,
 });
-// DIE TEILE DES JAHRS EINES NASSEN PUNKTS (w21-laub-jahr-fern, `_fernRingSchreibe`): Wasser trägt keine Krone — kein Laub, kein Holz.
-AnazhRealm.FERN_JAHR_LEER = Object.freeze([0, 0, 0, 0, 0, 0, 0, 0]);
+// DIE TEILE DES JAHRS EINES NASSEN PUNKTS (w21-laub-jahr-fern, `_fernRingSchreibe`): Wasser trägt keine Krone — kein Laub, kein Holz,
+// kein Herbst (die Länge phyto-core `KRONE_JAHR.teile`).
+AnazhRealm.FERN_JAHR_LEER = Object.freeze([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
 // DER ABSCHIED DER SAAT IN RATEN (`_saatGeht`): so viele Würfe eines gehenden Chunks fallen je Takt auch nach der Frist des
 // Abräumens (0,74 ms je Wurf, gegner-speicher 15.11.) — die Saat geht auch im vollen Takt, nie ungedeckelt.
 AnazhRealm.SAAT_GEHT_MIN = 4;

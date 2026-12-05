@@ -2255,7 +2255,8 @@ function nahFernSicht(opts) {
         // Fern-Ring an seinen Schnapp-Punkten (Schale 0: 24 m), die Karte des Boden-Stoffs im Raster N — hier das Mittel
         // derselben Formel (Boden unter dem Kronendach × Saison zur Deckung) fein über den Fußabdruck (32 × 32 Punkte).
         const saison = r._fernSaison(),
-            sm = [saison.r, saison.g, saison.b];
+            sm = [saison.r, saison.g, saison.b],
+            Sh = __phytoCore.herbstStuetze(AnazhRealm._saisonGesetz()); // der Herbst je Art (jahreslauf#2)
         const gesetz = async (x0, z0) => {
             const c = [0, 0, 0];
             let d = 0;
@@ -2266,10 +2267,11 @@ function nahFernSicht(opts) {
             for (let k = 0; k < 1024; k++) {
                 const nass = a.law[k] < wl;
                 const t = nass ? r._fernRingWasserTeile() : a.teile.subarray(k * 8, k * 8 + 8);
-                const j = nass ? AnazhRealm.FERN_JAHR_LEER : a.jahr.subarray(k * 8, k * 8 + 8);
+                const JT = __phytoCore.KRONE_JAHR.teile;
+                const j = nass ? AnazhRealm.FERN_JAHR_LEER : a.jahr.subarray(k * JT, k * JT + JT);
                 // die Krone im Jahr (w21-laub-jahr-fern): dieselbe Formel wie der Ring-Stoff (phyto-core `kroneImJahr`)
                 for (let q = 0; q < 3; q++) {
-                    const J = __phytoCore.kroneImJahr(__phytoCore.WIND_ZAHLEN, r._fernPraesenz(), sm[q], t[3 + q], j[q], j[3], j[4 + q]);
+                    const J = __phytoCore.kroneImJahr(__phytoCore.WIND_ZAHLEN, r._fernPraesenz(), sm[q], t[3 + q], j[q], j[3], j[4 + q], j[7 + q], r._fernHerbst(), Sh[q]);
                     c[q] += t[q] + (J.farbe - t[q] * J.deckung) * t[6];
                 }
                 d += t[6];

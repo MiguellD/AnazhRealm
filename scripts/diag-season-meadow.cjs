@@ -81,9 +81,9 @@ function pruefe(o) {
     const pw = SG.stuetzen[3].pr;
     pruef("F4 die Karte backt im Jahr", wi.praesenz.x === pw && d(wi.mul, o.welt(0.875)) < 1e-12, wi.praesenz.x);
     const kr = (...x) => (o.krone || ctx.__phytoCore.kroneImJahr)(ctx.__phytoCore.WIND_ZAHLEN, ...x);
-    const [so, la, na] = [kr(1, 1, 3, 2, 1, 1), kr(pw, 2, 3, 2, 1, 1), kr(pw, 2, 3, 0, 0, 0)];
+    const [so, la, na] = [kr(1, 1, 3, 2, 1, 1, 2, 0, 1), kr(pw, 2, 3, 2, 1, 1, 2, 0, 1), kr(pw, 2, 3, 0, 0, 0, 0, 0, 1)];
     const ecke = { setXYZ() {}, setX: (i, v) => (ecke[i] = v) };
-    const art = { laub: [[1, 1, 1], [1, 1, 1]], wirft: [1, 0], rinde: [[1, 1, 1], [1, 1, 1]] }; // prettier-ignore
+    const art = { laub: [[1, 1, 1], [1, 1, 1]], wirft: [1, 0], rinde: [[1, 1, 1], [1, 1, 1]], herbst: [[1, 1, 1], [1, 1, 1]], stuetze: [1, 1, 1] }; // prettier-ignore
     (o.kamm || A.prototype._kammKroneSaison).call(W, { laub: art, mesh: { geometry: { userData: { kammArt: [0, 1] }, attributes: { color: ecke, aDeckt: ecke } } } }); // prettier-ignore
     pruef(
         "F5 die Ferne liest das Jahr",
@@ -195,6 +195,55 @@ function pruefe(o) {
     const stoffHerbst = !stammLib.fehlt("_foundryTreeMaterial", /herbstImJahr\([\s\S]*userData\.herbstArt/, { wandel: o.stamm }) && !stammLib.fehlt("_foundryTreeMaterial", /herbstVersatz\(jahrArt/, { wandel: o.stamm }) && !stammLib.fehlt("_tickSeason", /uHerbst\.value = AnazhRealm\._herbstGewicht\(/, { wandel: o.stamm }) && !stammLib.fehlt("_karteWeltBacken", /su && su\.uHerbst\b/, { wandel: o.stamm }); // prettier-ignore
     if (!stoffHerbst) fehl.push("der Stoff, der Takt oder der Bake der Karte liest den Herbst der Art nicht");
     pruef("F9 der Herbst je Art", fehl.length === 0, fehl.length ? fehl.join(" · ") : arten9.map((a) => `${a} h ${tone[a][3].toFixed(1)}° L* ${tone[a][0].toFixed(1)}`).join(" · ")); // prettier-ignore
+    // F10 DER HERBST JE ART IN DER FERNE (jahreslauf#2): jede Wald-Art der Ferne (`_fernJahrArten`, die fünf des Fern-Fadens) tönt
+    // als reiner Bestand im Dach (phyto-core `kroneJahrTeile` → `kroneImJahr`, die Zahlen von Ring, Boden und Feld) und in der
+    // Kamm-Krone (`_kroneImJahrJe`) in JEDER Woche dieselbe Zahl wie die Krone mit der Tönung IHRER Art (`_saisonMul` mit Art), ihr
+    // Herbst-Ton (Laub der Ferne × Tönung) liegt in ihrem Band; die Leser tragen den Herbst (Faden, Ring-Stoff, Karte, Feld). Täter
+    // vorher: das Dach tönte jede Art mit dem Bestand (Eiche fern h 109,8° statt 72–90°). Dazu ΔE*ab nah↔fern am Übergang je Art
+    // (das gebackene Blatt × Tönung gegen das Laub der Ferne × ihre Tönung): der Herbst-Sprung höchstens der des Sommers + JND.
+    const Z = PC.WIND_ZAHLEN, holz = PC.KRONE_JAHR.holz, Wf = Object.assign(Object.create(A.prototype), { state: { seasonPhase: 0.625 } }); // prettier-ignore
+    const FJ = (o.fernArten || ((w) => A.prototype._fernJahrArten.call(w)))(Wf);
+    const FL = A.prototype._fernLaubLinear.call(Wf);
+    const FUENF = ["baum_kiefer", "baum_tanne", "baum_eiche", "baum_birke", "baum_erle"];
+    const Sh = PC.herbstStuetze(SG);
+    const kS = A.FERN_FARBE.kronenSchatten;
+    const f10 = [], f10d = [];
+    const dE = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    const JND = 2.3; // die Schwelle der Wahrnehmung ΔE*ab (Mahy et al. 1994, Color Res. Appl. 19(2): Radius 2,3) — der Herbst legt keinen sichtbaren Sprung auf den des Sommers
+    const KL = (o.kammLaub || ((w, a) => A.prototype._kammKroneLaub.call(w, a)))(Wf, FUENF);
+    for (let i = 0; i < 5; i++) {
+        const art = FUENF[i];
+        if (!FJ.wirft[i] || !HG.arten[art]) continue;
+        const g = FUENF.map((_, q) => (q === i ? 1 : 0));
+        const T = (o.jahrTeile || PC.kroneJahrTeile)(g, FL, FJ, kS, new Float64Array(PC.KRONE_JAHR.teile));
+        const K = [0, 1, 2].map((c) => FL[i][c] * kS);
+        const fern = (ph, p, mitRinde) => { const S = WELT(ph), w = A._herbstGewicht(ph); return [S.r, S.g, S.b].map((s, c) => PC.kroneImJahr(Z, p, s, K[c], T[c], T[3], mitRinde ? T[4 + c] : 0, T[7 + c], w, Sh[c]).farbe); }; // prettier-ignore
+        const soll = (ph, p, mitRinde) => { const S = mulArt(ph, art); return [S.r, S.g, S.b].map((s, c) => K[c] + T[c] * (p * s - 1) + (mitRinde ? T[4 + c] * (1 - p) * holz : 0)); }; // prettier-ignore
+        let wo = -1;
+        for (let k = 0; k < 52 && wo < 0; k++) {
+            const ph = k / 52, p = praes.call(Wj, ph, {}).x, a = fern(ph, p, true), b = soll(ph, p, true); // prettier-ignore
+            if (a.some((q, c) => Math.abs(q - b[c]) > 1e-9 * Math.max(1, Math.abs(b[c])))) wo = k;
+        }
+        if (wo >= 0) f10.push(`${art}: das Dach tönt in Woche ${wo} nicht im Herbst seiner Art`);
+        const kj = A.prototype._kroneImJahrJe.call(Wf, KL, Object.assign(WELT(0.625), { p: 1, w: A._herbstGewicht(0.625) }))[i];
+        const ks = soll(0.625, 1, false);
+        if (kj.slice(0, 3).some((q, c) => Math.abs(q - ks[c]) > 1e-9)) f10.push(`${art}: die Kamm-Krone tönt nicht im Herbst ihrer Art`); // prettier-ignore
+        const tf = lab(fern(0.625, 1, false)), z = HG.arten[art];
+        if (!(tf[3] >= z.band[0] && tf[3] <= z.band[1])) f10.push(`${art} fern h ${tf[3].toFixed(1)}° außer [${z.band}]`);
+        const bl = blatt(art);
+        if (bl) {
+            const m = mulArt(0.625, art), nah = lab(bl.map((q, c) => q * [m.r, m.g, m.b][c] * kS));
+            const [dH, dS] = [dE(nah, tf), dE(lab(bl.map((q) => q * kS)), lab(K))];
+            if (dH > dS + JND) f10.push(`${art}: der Sprung nah→fern im Herbst ΔE ${dH.toFixed(1)} > Sommer ${dS.toFixed(1)} + ${JND}`);
+            f10d.push(`${art} fern h ${tf[3].toFixed(1)}° nah ${nah[3].toFixed(1)}° ΔE ${dH.toFixed(1)} (Sommer ${dS.toFixed(1)})`); // prettier-ignore
+        }
+    }
+    const stammLiest = !stammLib.fehlt("_fernKroneNahMisch", /herbst,\s*su\.uHerbst,/, { wandel: o.stamm }) && !stammLib.fehlt("_fernRingSchreibe", /aHerbst\.setXYZ\(li, j\[7\], j\[8\], j\[9\]\)/, { wandel: o.stamm }) && !stammLib.fehlt("_fernKroneNahTakt", /k\.herbst\.set\(antwort\.herbst\)/, { wandel: o.stamm }) && !stammLib.fehlt("_feldPassMal", /herbst,\s*augeY/, { wandel: o.stamm }); // prettier-ignore
+    // (erst der Stamm, dann der Faden: der Helfer merkt EINEN Text)
+    const fernLiest = !stammLib.fehlt(null, /core\.kroneJahrTeile\(w, L, J, S, jahr\)/, { datei: "voxel-worker.js", wandel: o.worker }) && !stammLib.fehlt(null, /tj\[7 \+ c\], msg\.herbst, Sh\[c\]/, { datei: "voxel-worker.js", wandel: o.worker }) && !stammLib.fehlt(null, /herbst\[o\] = sRGB\(tj\[7\]\)/, { datei: "voxel-worker.js", wandel: o.worker }); // prettier-ignore
+    if (!fernLiest) f10.push("der Fern-Faden trägt den Herbst der Art nicht (Teile, Feld oder Karte)");
+    if (!stammLiest) f10.push("Ring-Stoff, Ring, Karte oder Feld lesen den Herbst der Art nicht");
+    pruef("F10 der Herbst je Art in der Ferne", f10.length === 0, (f10.length ? f10.join(" · ") + " | " : "") + f10d.join(" · ")); // prettier-ignore
     return aus;
 }
 const WELT = (ph) => A.prototype._saisonMul.call(null, ph, {});
@@ -236,6 +285,14 @@ if (SELBSTTEST) {
     const rohQ = (ph, art) => { const m = WELT(ph), w = A._herbstGewicht(ph), v = rohV(art, SG0), c = (q, i) => Math.min(SG0.mulMax, Math.max(SG0.mulMin, q + w * v[i])); return { r: c(m.r, 0), g: c(m.g, 1), b: c(m.b, 2) }; }; // prettier-ignore
     check("Selbst-Test 20: Ton der Art roh ÷ bau → F9 rot", roh({ mulArt: rohQ, versatz: rohV }, "F9"));
     check("Selbst-Test 21: Bäcker ohne die Mischung der Art → F9 rot", roh({ kern: (t) => t.replace('.lerp(vegFarbe(P.leafCol), P.kind === "shrub" ? 0.72 : 0.45)', ".lerp(vegFarbe(P.leafCol), 0.45)") }, "F9")); // prettier-ignore
+    // der Täter der Ferne (jahreslauf#2): das Dach tönt jede Art mit dem Bestand (der Herbst der Art fehlt im Jahr der Arten), der
+    // Faden rechnet die Teile ohne die Art, der Ring-Stoff, das Feld oder die Karte lesen den Herbst nicht, die Kamm-Krone tönt den Bestand
+    const ohneArt = (J) => Object.assign({}, J, { herbst: J.herbst.map(() => J.stuetze.slice()) });
+    check("Selbst-Test 22: Ferne ohne Art-Versatz → F10 rot", roh({ fernArten: (w) => ohneArt(A.prototype._fernJahrArten.call(w)) }, "F10")); // prettier-ignore
+    check("Selbst-Test 23: Teile ohne Herbst → F10 rot", roh({ jahrTeile: (g, L, J, s, out) => PC0.kroneJahrTeile(g, L, ohneArt(J), s, out) }, "F10")); // prettier-ignore
+    check("Selbst-Test 24: Feld ohne Herbst → F10 rot", roh({ worker: (t) => t.replace("tj[7 + c], msg.herbst, Sh[c]", "tj[c] * Sh[c], 0, Sh[c]") }, "F10")); // prettier-ignore
+    check("Selbst-Test 25: Ring-Stoff ohne Herbst → F10 rot", roh({ stamm: (s) => s.replace(/herbst,(\s*)su\.uHerbst,/,"laub.rgb,$1su.uHerbst,") }, "F10")); // prettier-ignore
+    check("Selbst-Test 26: Kamm ohne Art-Versatz → F10 rot", roh({ kammLaub: (w, a) => ohneArt(A.prototype._kammKroneLaub.call(w, a)) }, "F10")); // prettier-ignore
     selbsttestEnde(errs, "die Jahres-Linse feuert.");
     process.exit(0);
 }

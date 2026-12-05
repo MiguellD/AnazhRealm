@@ -463,6 +463,7 @@ async function probe(page, welt, mitAbdruck, zwilling = false) {
                     naht: rMin,
                     saison: r._fernSaison({ r: 1, g: 1, b: 1 }),
                     praesenz: r._fernPraesenz(),
+                    herbst: r._fernHerbst(),
                 });
                 const ring = await r._fernAuftrag("ring", {
                     ...kopf,

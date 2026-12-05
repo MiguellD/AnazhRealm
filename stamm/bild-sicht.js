@@ -2551,6 +2551,8 @@ class AnazhRealm_bild_sicht {
         const saison = this._fernSaison({ r: 1, g: 1, b: 1 });
         // die Präsenz des Laubs (w21-laub-jahr-fern): das Dach des Felds fällt wie Ring und Boden (`kroneImJahr` im Faden)
         const praesenz = this._fernPraesenz();
+        // das Gewicht der Herbst-Stütze (jahreslauf#2): das Dach tönt jede Art in IHREM Herbst (`kroneImJahr` im Faden)
+        const herbst = this._fernHerbst();
         const schnee = this._schneeGilt(); // der Faden färbt mit dem Versatz der Schneegrenze, den er trägt
         // die Masche des Texels: Azimut-Breite am Radius (im Faden je Texel), die radiale Zeile des Felds, die Naht zum Ring
         const hr = (P.rMaxM - rMin) / (2 * P.rad);
@@ -2568,6 +2570,7 @@ class AnazhRealm_bild_sicht {
                 naht: rMin,
                 saison,
                 praesenz,
+                herbst,
                 augeY,
                 brennweite: AnazhRealm._brennweite(this._schirm().hoehe),
             },
@@ -2586,6 +2589,7 @@ class AnazhRealm_bild_sicht {
                     fp.anchorZ = ankerZ;
                     fp.saison = saison;
                     fp.praesenz = praesenz;
+                    fp.herbst = herbst;
                     fp.schnee = schnee;
                 }
                 const d = antwort.daten;
@@ -2607,7 +2611,7 @@ class AnazhRealm_bild_sicht {
     }
 
     // Ist die Saison seit dem Bild des Feldes gewandert (je Kanal > `FERN_FARBE.saisonDrift`, die Präsenz des Laubs um mehr als
-    // denselben Schritt, oder die Schneegrenze um eine Stufe, `_schneeGilt`)? Ohne Bild nie.
+    // denselben Schritt, das Gewicht der Herbst-Stütze ebenso, oder die Schneegrenze um eine Stufe, `_schneeGilt`)? Ohne Bild nie.
     _feldSaisonDrift(fp) {
         if (!fp.saison || fp.flug) return false;
         if (fp.schnee !== this._schneeGilt()) return true;
@@ -2617,7 +2621,8 @@ class AnazhRealm_bild_sicht {
             Math.abs(jetzt.r - fp.saison.r) > d ||
             Math.abs(jetzt.g - fp.saison.g) > d ||
             Math.abs(jetzt.b - fp.saison.b) > d ||
-            !(Math.abs(this._fernPraesenz() - fp.praesenz) <= d)
+            !(Math.abs(this._fernPraesenz() - fp.praesenz) <= d) ||
+            !(Math.abs(this._fernHerbst() - fp.herbst) <= d)
         );
     }
 
