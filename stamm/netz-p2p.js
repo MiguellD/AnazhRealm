@@ -2672,6 +2672,8 @@ class AnazhRealm_netz_p2p {
     }
 
     p2pTick(currentTimeMs) {
+        // der Raum der Werkstatt (`_werkRaumTakt`): EINMAL je Seite der Wunsch aus dem Speicher, danach eine Feld-Prüfung je Takt
+        if (this._werkRaum === undefined) this._werkRaumTakt();
         const p2p = this.state.p2p;
         if (!p2p.enabled || !p2p.connected || !p2p.ws) return;
         // Position-Broadcast bei 30 Hz. lastBroadcastAt ist in ms,
@@ -3374,6 +3376,225 @@ class AnazhRealm_netz_p2p {
             .map((t) => t.art)
             .join(", ")}]${erde ? "" : " unter eigenem Gesetz"} reist nicht`;
     }
+
+    // ═══ DAS HAUPTBUCH DER WERKSTATT (Schöpfer 5.12.: „siehst du auf jedem gerät, über die p2p verbindung, in der werkstatt, welche
+    // bücher ausgecheckt? … die mastersitzung (welche worker in dieser arbeiten) und die slavesitzungen und ihre worker?“) ═══
+    // EINE Quelle, drei Schreiber, ein Leser-Vertrag. Je Gerät liest EIN Wächter (scripts/werkbank.cjs `buch --wache`) die Tatsache
+    // in den Bäumen der Macher — die Dateien, die jeder gegen die Linie änderte, abgebildet auf Bücher — und sendet den Stand seines
+    // Geräts als `werk-stand` in den Raum der Werkstatt am Signal-Dienst; jede Welt, die den Raum hält, führt die Stände ALLER Geräte
+    // in `state.werkstatt.buch`. Der Raum ist ein eigener Raum-Name im selben Dienst (`AnazhRealm.WERK_RAUM.name`), nie der Raum der
+    // Spieler: pos, world-request, Lockstep, DSL reisen dort nicht, die Welt jedes Geräts bleibt seine eigene. Der Dienst trägt den
+    // Stand im Umschlag, den er ohnehin weiterreicht (`subworld-net` mit worldId = Raum, ≤ 64 KiB) — kein neuer Typ am Dienst.
+    // DER VERTRAG (Leser: stamm/werkstatt-hud.js, `werkbank.cjs buch`; `um` = ms seit Epoche am Sender, `gehoert` am Empfänger):
+    //   state.werkstatt.buch = {
+    //     raum: { url, offen, peers, fehler },
+    //     geraete: { [geraet]: { rolle: "meister"|"slave", tuer, kopf, broker, seit, gehoert, alt, arbeiter: [
+    //         { name, baum, zweig, aktivUm, akt: { was, um } | null,
+    //           reiter: { studio, tuer, zug, urteil: "GRÜN"|"ROT"|null, s, blatt, um } | null,
+    //           buecher: [{ buch, um }] } ] } },
+    //     konflikte: [{ buch, wer: [{ name, geraet, um }] }],
+    //   }
+    // Band (Yjs awareness, y-protocols: ein Teilnehmer erneuert seinen Stand nach outdatedTimeout/2 = 15 s, nach 30 s ohne Erneuerung
+    // gilt er als fort): ein Gerät, das 30 s schweigt, steht `alt` (es hält kein Buch mehr im Konflikt), nach 120 s fällt es — nie ein
+    // Geist-Arbeiter. Band (Perforce `p4 opened -a`: mehrere öffnen dieselbe Datei zugleich, die Sperre +l ist eine Wahl): derselbe
+    // Buch-Name bei zwei Arbeitern ist eine WARNUNG — ein roter Eintrag in `konflikte` und EINE Zeile im Bruch-Buch, nie eine Sperre.
+    _werkBuch() {
+        const W = this.state.werkstatt || (this.state.werkstatt = {});
+        if (!W.buch) W.buch = { raum: { url: null, offen: false, peers: 0, fehler: null }, geraete: Object.create(null), konflikte: [] }; // prettier-ignore
+        return W.buch;
+    }
+
+    // DER WUNSCH ÜBERLEBT DAS NEU-LADEN (localStorage `anazh.werkstatt.raum`, gesetzt von `_werkRaumAuf`): ohne Wunsch öffnet keine
+    // Welt den Raum — eine Spieler-Welt, eine Welt der Gates bleiben still
+    _werkRaumTakt() {
+        this._werkRaum = null;
+        let url = null;
+        try {
+            url = localStorage.getItem("anazh.werkstatt.raum");
+        } catch {
+            /* ohne Speicher kein Wunsch */
+        }
+        if (url) this._werkRaumAuf(url);
+    }
+
+    // DER BEITRITT zum Raum der Werkstatt am Broker `url` (der Signal-Dienst, im LAN `ws://<ip>:4313`): ein eigener Sockel, denn der
+    // Dienst bindet einen Sockel an EINEN Raum; ein Riss heilt mit der Formel des Spieler-Netzes (`_p2pReconnectDelayMs`)
+    _werkRaumAuf(url) {
+        const u = String(url || "").trim();
+        if (!/^wss?:\/\/[\w.[\]:-]+\/?$/.test(u)) return { ok: false, grund: `kein Broker: ${u.slice(0, 80)}` };
+        if (typeof WebSocket === "undefined") return { ok: false, grund: "kein WebSocket" };
+        try {
+            localStorage.setItem("anazh.werkstatt.raum", u);
+        } catch {
+            /* der Raum steht trotzdem, nur bis zum Neu-Laden */
+        }
+        const B = this._werkBuch();
+        const alt = this._werkRaum;
+        if (alt) {
+            alt.zu = true;
+            try {
+                if (alt.ws) alt.ws.close();
+            } catch {
+                /* schon zu */
+            }
+        }
+        const R = (this._werkRaum = { url: u, ws: null, peerId: "w-" + this.p2pGenerateId(), versuch: 0, zu: false, peers: new Map() }); // prettier-ignore
+        Object.assign(B.raum, { url: u, offen: false, peers: 0, fehler: null });
+        const auf = () => {
+            if (this._werkRaum !== R || R.zu) return;
+            let ws;
+            try {
+                ws = R.ws = new WebSocket(u);
+            } catch (e) {
+                B.raum.fehler = String((e && e.message) || e).slice(0, 120);
+                return;
+            }
+            ws.addEventListener("open", () => {
+                if (R.ws !== ws) return;
+                R.versuch = 0;
+                Object.assign(B.raum, { offen: true, fehler: null });
+                ws.send(JSON.stringify({ type: "join", room: AnazhRealm.WERK_RAUM.name, peerId: R.peerId }));
+            });
+            ws.addEventListener("message", (ev) => R.ws === ws && this._werkRaumNachricht(ev.data));
+            ws.addEventListener("error", () => R.ws === ws && (B.raum.fehler = "der Signal-Dienst antwortet nicht"));
+            ws.addEventListener("close", () => {
+                if (R.ws !== ws) return;
+                B.raum.offen = false;
+                if (this._werkRaum === R && !R.zu) setTimeout(auf, this._p2pReconnectDelayMs(R.versuch++, R.peerId));
+            });
+        };
+        auf();
+        return { ok: true, url: u };
+    }
+
+    // DER EINGANG DES RAUMS: jede Nachricht sind DATEN (Längen-Deckel, kein eval, kein HTML) — Ankunft, Abschied, Stand im Umschlag
+    _werkRaumNachricht(raw) {
+        if (typeof raw !== "string" || raw.length > 70000) return;
+        let m;
+        try {
+            m = JSON.parse(raw);
+        } catch {
+            return;
+        }
+        if (!m || typeof m !== "object") return;
+        const B = this._werkBuch();
+        const R = this._werkRaum;
+        // die Teilnehmer des Raums (Wächter und Welten aller Geräte) beim Namen ihres Sockels, gedeckelt
+        const da = R ? R.da || (R.da = new Set()) : new Set();
+        if (m.type === "welcome" && Array.isArray(m.peers)) {
+            da.clear();
+            for (const p of m.peers.slice(0, 64)) if (typeof p === "string") da.add(p.slice(0, 64));
+        } else if (m.type === "peer-join" && typeof m.peerId === "string" && da.size < 64)
+            da.add(m.peerId.slice(0, 64));
+        else if (m.type === "peer-leave" && typeof m.peerId === "string") {
+            da.delete(m.peerId);
+            // der Wächter eines Geräts ging: sein Stand altert sofort (er hält kein Buch mehr im Konflikt)
+            const g = R && R.peers.get(m.peerId);
+            if (g && B.geraete[g]) B.geraete[g].alt = true;
+            if (R) R.peers.delete(m.peerId);
+            this._werkKonflikte();
+        } else if (m.type === "subworld-net" && m.worldId === AnazhRealm.WERK_RAUM.name && typeof m.data === "string") {
+            let innen;
+            try {
+                innen = JSON.parse(m.data);
+            } catch {
+                return;
+            }
+            if (innen && innen.type === "werk-stand") this._p2pMsgWerkStand(innen, m.peerId);
+        }
+        B.raum.peers = da.size;
+    }
+
+    // DER STAND EINES GERÄTS kommt an: gesiebt, unter dem Namen des Geräts abgelegt (ein Gerät = ein Eintrag, der neue ersetzt den alten)
+    _p2pMsgWerkStand(msg, peerId) {
+        const S = this._werkStandSieben(msg);
+        if (!S) return false;
+        const B = this._werkBuch();
+        if (!B.geraete[S.geraet] && Object.keys(B.geraete).length >= AnazhRealm.WERK_RAUM.geraeteMax) return false;
+        S.gehoert = Date.now();
+        S.alt = false;
+        B.geraete[S.geraet] = S;
+        if (this._werkRaum && typeof peerId === "string") this._werkRaum.peers.set(peerId.slice(0, 64), S.geraet);
+        this._werkKonflikte();
+        return true;
+    }
+
+    // DAS SIEB (rein): nur Namen, Zweige, Buch-Namen, Zahlen — Texte gedeckelt und ohne Steuer- und Winkel-Zeichen, Zahlen nach
+    // `_fremdeZahl`, Listen gedeckelt; ein fremder Protokoll-Stand (`pv`) fällt ganz
+    _werkStandSieben(m) {
+        const M = AnazhRealm.WERK_RAUM;
+        if (!m || typeof m !== "object" || m.pv !== M.pv) return null;
+        // eslint-disable-next-line no-control-regex
+        const T = (v, n = 80) => (typeof v === "string" && v ? v.replace(/[\u0000-\u001f<>]/g, "").slice(0, n) : null);
+        const Z = (v) => {
+            const n = this._fremdeZahl(v);
+            return Number.isFinite(n) ? n : null;
+        };
+        const geraet = T(m.geraet, 40);
+        if (!geraet || !/^[\w.-]+$/.test(geraet) || geraet === "__proto__") return null;
+        const liste = (v, n) => (Array.isArray(v) ? v.slice(0, n).filter((x) => x && typeof x === "object") : []);
+        const arbeiter = liste(m.arbeiter, M.arbeiterMax).map((a) => {
+            const r = a.reiter && typeof a.reiter === "object" ? a.reiter : null;
+            return {
+                name: T(a.name, 40) || "?",
+                baum: T(a.baum, 60),
+                zweig: T(a.zweig, 60),
+                aktivUm: Z(a.aktivUm),
+                akt: a.akt && typeof a.akt === "object" ? { was: T(a.akt.was, 60), um: Z(a.akt.um) } : null,
+                reiter: r ? { studio: T(r.studio, 40), tuer: Z(r.tuer), zug: Z(r.zug), urteil: r.urteil === "ROT" || r.urteil === "GRÜN" ? r.urteil : null, s: Z(r.s), blatt: T(r.blatt, 80), um: Z(r.um) } : null, // prettier-ignore
+                buecher: liste(a.buecher, M.buecherMax).map((b) => ({ buch: T(b.buch, 100), um: Z(b.um) })).filter((b) => b.buch), // prettier-ignore
+            };
+        });
+        return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), broker: T(m.broker, 64), seit: Z(m.seit), arbeiter }; // prettier-ignore
+    }
+
+    // DER KONFLIKT STEHT DA, BEVOR ER EINER WIRD: hält mehr als ein Arbeiter (an welchem Gerät auch immer) dasselbe Buch offen, steht es
+    // rot in `konflikte` und EINMAL im Bruch-Buch der Welt (`_bruchMelden`); löst er sich, fällt der Eintrag. Hier altert auch der
+    // Stand eines schweigenden Geräts (WERK_RAUM.altMs) und fällt (fallMs)
+    _werkKonflikte() {
+        const B = this._werkBuch();
+        const M = AnazhRealm.WERK_RAUM;
+        const jetzt = Date.now();
+        const halter = new Map();
+        for (const g of Object.keys(B.geraete)) {
+            const S = B.geraete[g];
+            const still = jetzt - S.gehoert;
+            if (still > M.fallMs) {
+                delete B.geraete[g];
+                continue;
+            }
+            if (still > M.altMs) S.alt = true;
+            if (S.alt) continue;
+            for (const a of S.arbeiter)
+                for (const b of a.buecher) {
+                    const L = halter.get(b.buch) || halter.set(b.buch, []).get(b.buch);
+                    if (!L.some((w) => w.name === a.name && w.geraet === g))
+                        L.push({ name: a.name, geraet: g, um: b.um });
+                }
+        }
+        B.konflikte = [...halter].filter(([, L]) => L.length > 1).map(([buch, wer]) => ({ buch, wer }));
+        const gemeldet = this._werkKonfliktGemeldet || (this._werkKonfliktGemeldet = new Set());
+        const jetztKeys = new Set();
+        for (const k of B.konflikte) {
+            const wer = k.wer.map((w) => `${w.name} @ ${w.geraet}`).join(" · ");
+            const key = `${k.buch}|${wer}`;
+            jetztKeys.add(key);
+            if (!gemeldet.has(key))
+                this._bruchMelden(`werkstatt: das Buch ${k.buch} ist ${k.wer.length}× offen — ${wer}`);
+        }
+        for (const key of gemeldet) if (!jetztKeys.has(key)) gemeldet.delete(key);
+        for (const key of jetztKeys) gemeldet.add(key);
+        return B.konflikte;
+    }
+
+    // DER LESE-GRIFF (werkbank.cjs `buch`, die Ansicht der Werkstatt): das Hauptbuch als Daten, nach dem Altern
+    _werkBuchLesen() {
+        this._werkKonflikte();
+        const B = this._werkBuch();
+        return JSON.parse(
+            JSON.stringify({ raum: B.raum, geraete: B.geraete, konflikte: B.konflikte, jetzt: Date.now() })
+        );
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_netz_p2p]);
 
@@ -3446,6 +3667,10 @@ AnazhRealm.REGION_CHUNKS = 8;
 // die echte Wand.
 AnazhRealm.SUBWORLD_NET_PEER_RATE_MAX = 120;
 AnazhRealm.SUBWORLD_POSE_PEER_RATE_MAX = 15;
+// DER RAUM DER WERKSTATT (`_werkRaumAuf`, `_p2pMsgWerkStand`, der Wächter in scripts/werkbank.cjs `buch --wache`): Raum-Name am
+// Signal-Dienst, Protokoll-Stufe des Stands, das Altern (Band Yjs awareness: Erneuerung nach 15 s, fort nach 30 s ohne) und die
+// Deckel fremder Stände (Geräte, Arbeiter je Gerät, Bücher je Arbeiter)
+AnazhRealm.WERK_RAUM = Object.freeze({ name: "werkstatt", pv: 1, altMs: 30000, fallMs: 120000, geraeteMax: 8, arbeiterMax: 16, buecherMax: 48 }); // prettier-ignore
 // Mesh-Router-Dispatch-Table: p2pHandleMessage mappt den WS-Nachrichtentyp auf eine
 // `_p2pMsg<Type>`-Methode — ein neuer Typ ist ein Eintrag + eine Methode. Kanal-exklusive Typen
 // (world-pull, llm-request, subworld-srv, …) laufen bewusst über _p2pHandleChannelMessage.

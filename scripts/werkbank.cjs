@@ -5210,12 +5210,15 @@ const wurzelBuecher = (html, manifest) =>
 // DER FADEN DES GESETZES (heiss-tausch-2 Scheibe D): die Datei, aus der Voxel-, Neben-, Planet- und Gau-Faden entstehen (stamm
 // `FADEN_QUELLE.faden`, gelesen am Stand der Landung) — sie tauscht heiß (`stammTausch` → `_fadenTausch`), nie lädt sie die Seite neu
 const fadenBuch = (quelle) => [...String(quelle).matchAll(/FADEN_QUELLE = Object\.freeze\(\{\s*faden: "([\w-]+\.js)"/g)].map((m) => m[1]);
+// DER KERN EINER DATEI (EINE Regel für den Plan der Folge und das Hauptbuch der Werkstatt `buchVon`): der erste Kern des Manifests,
+// dessen Skripte sie trägt — derselbe Name, unter dem der Tausch ihn nimmt
+const kernVon = (d, manifest) => manifest.find((c) => c.scripts.includes(d));
 function folgePlan(dateien, manifest, wurzel = [], kalt = []) {
     const kerne = [];
     const laden = [];
     const stamm = [];
     for (const d of dateien) {
-        const z = manifest.find((c) => c.scripts.includes(d));
+        const z = kernVon(d, manifest);
         if (z) kerne.includes(z.id) || kerne.push(z.id);
         else if (kalt.includes(d)) laden.push(d); // die Naht des Tauschs selbst: die Seite lädt neu (`kaltBuecher`)
         else if (STAMM_BUCH.test(d) || wurzel.includes(d)) stamm.push(d);
@@ -8796,6 +8799,360 @@ function studioSelbsttest() {
     return f;
 }
 
+// ═══ DAS HAUPTBUCH DER WERKSTATT (werk 6, 5.12.; Schöpfer: „siehst du auf jedem gerät, über die p2p verbindung, in der werkstatt,
+// welche bücher ausgecheckt? … die mastersitzung (welche worker in dieser arbeiten) und die slavesitzungen und ihre worker?“) ═══
+// Die TATSACHE statt der Erklärung im PLAN.md: welche Bücher ein Macher offen hält, steht in seinem Baum — die Dateien, die er gegen
+// die Linie änderte (`git diff --name-only <Basis>`, Basis = merge-base HEAD origin/welt, dazu die unverfolgten), abgebildet auf
+// Bücher (`buchVon`: der Kern des Manifests wie im Tausch, das Studio `worlds/<name>`, sonst die Datei). EIN Wächter je Gerät
+// (`buch --wache`, abgelöst vom Rufer wie der Halter des Studios) liest die Bäume, die in der letzten Stunde arbeiteten, und sendet
+// den Stand des Geräts als `werk-stand` in den Raum der Werkstatt (stamm/netz-p2p.js `_p2pMsgWerkStand`, dort steht der Vertrag
+// `state.werkstatt.buch`): bei jeder Änderung (Datei-Ereignis im Baum, WERK.ruheMs Ruhe), beim Beitritt eines Teilnehmers und als
+// Erneuerung alle WERK.erneuernMs; die Liste der Bäume gleicht er alle WERK.abgleichMs ab (nur `stat`). `buch` liest das Hauptbuch
+// der lebenden Welt (`/lesen`, ohne die Tür) als Tabelle. Die Rolle: `meister` ist das Gerät, an dem der Signal-Dienst des Raums steht
+// Bänder: eine Stunde ohne Tausch ist Rückfall (CLAUDE.md, der Betrieb) → ein Baum ohne Regung seit WERK.arbeitMs ist kein Arbeiter;
+// Yjs awareness (y-protocols): Erneuerung nach outdatedTimeout/2 = 15 s
+const WERK = Object.freeze({ raum: "werkstatt", pv: 1, arbeitMs: 3600e3, erneuernMs: 15e3, ruheMs: 300, abgleichMs: 60e3, groesse: 60000 }); // prettier-ignore
+const buchVon = (d, manifest) => {
+    const z = kernVon(d, manifest);
+    if (z) return z.id;
+    const w = /^worlds\/([\w.-]+)\//.exec(d);
+    return w ? `worlds/${w[1]}` : d;
+};
+// der Broker des Raums: `--broker` (bleibt in `git config werkbank.broker`, alle Bäume des Klons), sonst der Dienst am Gerät
+function werkBroker() {
+    const neu = opt("--broker", "");
+    if (neu) {
+        if (!/^wss?:\/\/[\w.[\]:-]+\/?$/.test(neu)) throw new Error(`--broker erwartet ws://<host>:<port>, nicht „${neu}“`);
+        gitRuf("config", "werkbank.broker", neu);
+        return neu;
+    }
+    return gitRuf("config", "--get", "werkbank.broker").stdout.trim() || "ws://127.0.0.1:4313";
+}
+// die Bäume des Klons mit ihrer Verwaltung (`<gemeinsam>/worktrees/<id>`): Pfad, Zweig und die Zeit ihrer letzten Regung in git
+// (HEAD-Log, Index) — nur `stat`, kein git-Ruf je Baum
+function werkBaeume() {
+    const gemein = path.resolve(root, gitRuf("rev-parse", "--git-common-dir").stdout.trim());
+    const regung = (dir) => Math.max(0, ...["logs/HEAD", "index", "HEAD"].map((f) => { try { return fs.statSync(path.join(dir, f)).mtimeMs; } catch { return 0; } })); // prettier-ignore
+    const out = [];
+    let wt = [];
+    try {
+        wt = fs.readdirSync(path.join(gemein, "worktrees"));
+    } catch {
+        /* ein Klon ohne weitere Bäume */
+    }
+    out.push({ pfad: path.dirname(gemein), regung: regung(gemein) });
+    for (const id of wt) {
+        const admin = path.join(gemein, "worktrees", id);
+        let pfad;
+        try {
+            pfad = path.dirname(fs.readFileSync(path.join(admin, "gitdir"), "utf8").trim());
+        } catch {
+            continue;
+        }
+        if (fs.existsSync(pfad)) out.push({ pfad: path.resolve(pfad), regung: regung(admin) });
+    }
+    return out;
+}
+// DIE PRÜFSUMME EINES INHALTS, wie git sie dem Blob gibt (sha1 über „blob <n>\0“ + Inhalt; Text mit CRLF zuerst nach LF — das
+// `* text=auto eol=lf` der .gitattributes): der Vergleich einer gespeicherten Datei mit der Basis ohne einen git-Ruf (gemessen an der
+// Radeon unter Last: jeder git-Ruf ≈ 1,2 s, schon `git --version`)
+function werkBlob(buf) {
+    if (!buf.includes(0) && buf.includes(13)) buf = Buffer.from(buf.toString("latin1").replace(/\r\n/g, "\n"), "latin1");
+    return require("crypto").createHash("sha1").update(`blob ${buf.length}\0`).update(buf).digest("hex");
+}
+// DER BAUM EINES ARBEITERS (die Tatsache): `voll` liest die Basis (merge-base HEAD origin/welt), ihre Blobs (`ls-tree`) und die Dateien,
+// die git sieht (`ls-files -c -o --exclude-standard`) — drei git-Rufe, nur wenn der Baum neu regsam wird oder git sich in ihm regte;
+// `datei` urteilt über EINE gespeicherte Datei ohne git (`werkBlob` gegen den Blob der Basis); `stand` nennt Zweig, Bücher mit der
+// Zeit ihres letzten Schreibens und den letzten Zug seines Studios. git ohne optionale Sperren: das Lesen schreibt keinen Index (sonst
+// hielte der Wächter jeden Baum durch sein eigenes Lesen „regsam“)
+function werkBaum(pfad, manifest) {
+    const g = (...a) => new Promise((ja) => require("child_process").execFile("git", ["--no-optional-locks", "-C", pfad, ...a], { encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true }, (e, out) => ja(e ? "" : out))); // prettier-ignore
+    const B = { zweig: null, basis: null, blobs: new Map(), offen: new Map(), kenn: new Map() }; // offen: Datei → mtime; kenn: Datei → {mt, gleich}
+    const datei = async (d, neuSehen = true) => {
+        const voll = path.join(pfad, d);
+        let st = null;
+        try {
+            st = fs.statSync(voll);
+        } catch {
+            /* gelöscht */
+        }
+        if (st && !st.isFile()) return;
+        const basisBlob = B.blobs.get(d);
+        if (!st) return basisBlob ? B.offen.set(d, null) : B.offen.delete(d); // gelöscht: offen, wenn die Basis sie trug
+        if (!basisBlob) {
+            // neu gegen die Basis: offen, wenn git sie sieht (nicht ignoriert) — EIN Ruf nur für eine unbekannte Datei
+            if (!B.kenn.has(d) && neuSehen && (await g("check-ignore", "--", d)).trim()) return;
+            B.kenn.set(d, { mt: st.mtimeMs, gleich: false });
+            return B.offen.set(d, Math.round(st.mtimeMs));
+        }
+        const k = B.kenn.get(d);
+        const gleich = k && k.mt === st.mtimeMs ? k.gleich : werkBlob(fs.readFileSync(voll)) === basisBlob;
+        B.kenn.set(d, { mt: st.mtimeMs, gleich });
+        if (gleich) B.offen.delete(d);
+        else B.offen.set(d, Math.round(st.mtimeMs));
+    };
+    const voll = async () => {
+        const [basis, zweig] = await Promise.all([g("merge-base", "HEAD", "origin/welt"), g("rev-parse", "--abbrev-ref", "HEAD")]);
+        if (!basis.trim()) return false;
+        B.zweig = zweig.trim() === "HEAD" ? null : zweig.trim();
+        if (B.basis !== basis.trim()) {
+            B.basis = basis.trim();
+            B.blobs = new Map();
+            B.kenn.clear();
+            // -z: Pfade roh, ohne die Anführung, die git Umlauten gibt
+            for (const z of (await g("ls-tree", "-r", "-z", "--full-tree", B.basis)).split("\0")) {
+                const m = /^100\d+ blob ([0-9a-f]{40})\t(.+)$/s.exec(z);
+                if (m) B.blobs.set(m[2], m[1]);
+            }
+            // ein gescheiterter Ruf ist keine leere Basis (sonst stünde jede Datei offen): der nächste Blick fragt neu
+            if (!B.blobs.size) return (B.basis = null), false;
+        }
+        // der volle Blick fragt git (es kennt die unveränderten Dateien aus dem Index, ohne sie zu lesen); die Blobs der Basis tragen
+        // danach jedes einzelne Speichern
+        const [geaendert, neu] = await Promise.all([g("diff", "--name-only", "-z", B.basis), g("ls-files", "-z", "-o", "--exclude-standard")]); // prettier-ignore
+        B.offen.clear();
+        for (const d of [...geaendert.split("\0"), ...neu.split("\0")].filter(Boolean)) {
+            let um = null;
+            try {
+                um = Math.round(fs.statSync(path.join(pfad, d)).mtimeMs);
+            } catch {
+                /* gelöscht: offen ohne Zeit */
+            }
+            B.offen.set(d, um);
+            if (!B.blobs.has(d)) B.kenn.set(d, { mt: um, gleich: false });
+        }
+        return true;
+    };
+    return { voll, datei, stand: () => (B.basis ? werkBaumStand(pfad, manifest, B) : null) };
+}
+function werkBaumStand(pfad, manifest, B) {
+    const je = new Map();
+    for (const [d, um] of B.offen) {
+        const b = buchVon(d, manifest);
+        je.set(b, Math.max(je.get(b) || 0, um || 0) || null);
+    }
+    const zweig = B.zweig || "HEAD";
+    // der letzte Zug des Studios dieses Baums (der Halter schreibt `artifacts/werkbank/studio-<tür>.zug.json`): Zug · Urteil · Sekunden
+    let reiter = null;
+    const ab = path.join(pfad, "artifacts", "werkbank");
+    try {
+        const z = fs.readdirSync(ab).filter((f) => /^studio-\d+\.zug\.json$/.test(f)).map((f) => ({ f, um: fs.statSync(path.join(ab, f)).mtimeMs })).sort((a, b) => b.um - a.um)[0]; // prettier-ignore
+        if (z && Date.now() - z.um < WERK.arbeitMs) {
+            const o = JSON.parse(fs.readFileSync(path.join(ab, z.f), "utf8"));
+            const rot = o.urteil === "ROT" || (Array.isArray(o.fehler) && o.fehler.length) || o.massRot || /ROT/.test(o.lastZeile || "");
+            reiter = { studio: o.studio || null, tuer: +/\d+/.exec(z.f)[0], zug: o.nr ?? null, urteil: o.urteil || (rot ? "ROT" : "GRÜN"), s: o.speichernBisBildS ?? null, blatt: o.bild ? path.basename(o.bild) : null, um: Math.round(z.um) }; // prettier-ignore
+        }
+    } catch {
+        /* kein Studio an diesem Baum */
+    }
+    return { zweig: zweig === "HEAD" ? null : zweig, buecher: [...je].map(([buch, um]) => ({ buch, um })).sort((a, b) => (b.um || 0) - (a.um || 0)), reiter }; // prettier-ignore
+}
+// DER STAND DES GERÄTS aus den Bäumen und der Tür (`/akt`: je Autor der letzte Akt — der Autor heißt wie sein Zweig oder sein Baum)
+function werkGeraetStand(staende, je, broker, seit, ort) {
+    const arbeiter = [];
+    for (const [pfad, s] of staende) {
+        if (!s.stand) continue;
+        const baum = path.basename(pfad);
+        const name = [s.stand.zweig, baum].find((n) => n && je[n] && Date.now() - je[n].seit < WERK.arbeitMs) || s.stand.zweig || baum; // prettier-ignore
+        const a = je[name] ? { was: String(je[name].was || ""), um: je[name].seit } : null;
+        const aktivUm = Math.max(s.regung || 0, ...s.stand.buecher.map((b) => b.um || 0), a ? a.um : 0, s.stand.reiter ? s.stand.reiter.um : 0); // prettier-ignore
+        if (Date.now() - aktivUm > WERK.arbeitMs) continue;
+        arbeiter.push({ name, baum, zweig: s.stand.zweig, aktivUm: Math.round(aktivUm), akt: a, reiter: s.stand.reiter, buecher: s.stand.buecher.slice(0, 48) }); // prettier-ignore
+    }
+    arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
+    const host = (/^wss?:\/\/([^:/]+)/.exec(broker) || [])[1] || "";
+    const lokal = ["127.0.0.1", "localhost", ...Object.values(require("os").networkInterfaces()).flat().map((i) => i && i.address)].includes(host); // prettier-ignore
+    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, broker, seit, arbeiter: arbeiter.slice(0, 16) }; // prettier-ignore
+}
+// DER WÄCHTER DES GERÄTS (`buch --wache`): Teilnehmer im Raum der Werkstatt, Leser der Bäume — Kosten an der Änderung
+async function buchWache() {
+    const broker = werkBroker();
+    const seit = Date.now();
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, "cores.manifest.json"), "utf8"));
+    const baeume = new Map(); // pfad → { regung, stand, wacht, frist }
+    let ws = null, offen = false, gesendet = "", je = {}; // prettier-ignore
+    const sag = (t) => console.log(`[buch ${new Date().toLocaleTimeString("de-DE")}] ${t}`);
+    const ort = { tuer: +(gitRuf("config", "--get", "werkbank.welt").stdout.trim() || PORT), kopf: "" };
+    const sende = (immer = false) => {
+        const S = werkGeraetStand(baeume, je, broker, seit, ort);
+        let data = JSON.stringify(S);
+        while (data.length > WERK.groesse && S.arbeiter.some((a) => a.buecher.length > 4)) {
+            for (const a of S.arbeiter) a.buecher = a.buecher.slice(0, Math.max(4, a.buecher.length >> 1));
+            data = JSON.stringify(S);
+        }
+        const neu = data.replace(/"seit":\d+,/, "") !== gesendet;
+        if (!offen || (!immer && !neu)) return;
+        gesendet = data.replace(/"seit":\d+,/, "");
+        ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, data }));
+        if (neu) sag(`Stand gesendet: ${S.arbeiter.length} Arbeiter, ${S.arbeiter.reduce((n, a) => n + a.buecher.length, 0)} Bücher`);
+    };
+    // EIN Baum spürt eine gespeicherte Datei (`fs.watch`): nach WERK.ruheMs Ruhe urteilt er über genau diese Dateien, ohne git
+    const gespuert = (pfad) => async () => {
+        const b = baeume.get(pfad);
+        if (!b || !b.stand) return;
+        const dateien = [...b.dateien];
+        b.dateien.clear();
+        for (const d of dateien) await b.baum.datei(d);
+        b.stand = b.baum.stand();
+        sende();
+    };
+    const AUSSEN = /^(\.git|node_modules|artifacts|test-results|\.claude)(\/|$)/;
+    const abgleich = async () => {
+        try {
+            const a = await fetch(`http://127.0.0.1:${ort.tuer}/akt`, { signal: AbortSignal.timeout(5000) });
+            je = (await a.json()).je || {};
+        } catch {
+            je = {}; // die Tür schweigt: kein Akt, die Bäume bleiben die Tatsache
+        }
+        // DER BAUM DER TÜR IST DIE LINIE, kein Arbeiter (die Folge zieht ihn; mitten in ihrem Zug stünden seine Dateien „offen“): sein
+        // Pfad ist der Ursprung des Profils der Welt (`/status` boot.profil, frei von der Tür) — EINMAL gelesen
+        if (ort.linie === undefined)
+            try {
+                const st = await (await fetch(`http://127.0.0.1:${ort.tuer}/status`, { signal: AbortSignal.timeout(20000) })).json();
+                ort.linie = st.boot && st.boot.profil ? path.resolve(String(st.boot.profil).split(/[\\/]artifacts[\\/]/)[0]) : null;
+                if (ort.linie) sag(`die Linie steht im Baum ${path.basename(ort.linie)} (der Baum der Tür) — kein Arbeiter`);
+            } catch {
+                /* die Tür schweigt: der nächste Abgleich fragt neu */
+            }
+        ort.kopf = (await new Promise((ja) => require("child_process").execFile("git", ["rev-parse", "--short=10", "origin/welt"], { cwd: root, windowsHide: true }, (e, o) => ja(e ? "" : o)))).trim(); // prettier-ignore
+        const regsam = new Set();
+        const voll = [];
+        for (const t of werkBaeume()) {
+            if (ort.linie && t.pfad.toLowerCase() === ort.linie.toLowerCase()) continue;
+            const name = path.basename(t.pfad);
+            const alt = baeume.get(t.pfad);
+            const akt = Object.entries(je).some(([n, v]) => (n === name || (alt && alt.stand && alt.stand.zweig === n)) && Date.now() - v.seit < WERK.arbeitMs); // prettier-ignore
+            if (Date.now() - t.regung > WERK.arbeitMs && !akt && !(alt && Date.now() - alt.fremd < WERK.arbeitMs)) continue;
+            regsam.add(t.pfad);
+            let b = alt;
+            if (!b) {
+                b = { regung: -1, baum: werkBaum(t.pfad, manifest), stand: null, wacht: null, frist: null, fremd: 0, dateien: new Set() }; // prettier-ignore
+                baeume.set(t.pfad, b);
+                try {
+                    b.wacht = fs.watch(t.pfad, { recursive: true }, (_, f) => {
+                        const d = String(f || "").replace(/\\/g, "/");
+                        if (!d || AUSSEN.test(d)) return;
+                        b.fremd = Date.now();
+                        b.dateien.add(d);
+                        clearTimeout(b.frist);
+                        b.frist = setTimeout(gespuert(t.pfad), WERK.ruheMs);
+                    });
+                } catch (e) {
+                    sag(`${name}: keine Wache über den Baum (${e.message}) — er folgt dem Abgleich`);
+                }
+            }
+            // git regte sich im Baum (Zweig, Commit, Index): der volle Blick, sonst nichts
+            if (b.regung !== t.regung)
+                voll.push(
+                    (async () => {
+                        const t0 = Date.now();
+                        b.regung = t.regung;
+                        if (await b.baum.voll()) b.stand = b.baum.stand();
+                        sag(`${name}: voller Blick in ${Date.now() - t0} ms · ${b.stand ? b.stand.buecher.length : "—"} Bücher offen`);
+                    })()
+                );
+        }
+        await Promise.all(voll);
+        for (const [p, b] of baeume)
+            if (!regsam.has(p)) {
+                if (b.wacht) b.wacht.close();
+                baeume.delete(p);
+            }
+        sende();
+    };
+    const verbinde = () => {
+        ws = new WebSocket(broker);
+        ws.addEventListener("open", () => {
+            offen = true;
+            ws.send(JSON.stringify({ type: "join", room: WERK.raum, peerId: `wache-${require("os").hostname().slice(0, 20)}-${process.pid}` })); // prettier-ignore
+            sag(`im Raum ${WERK.raum} am ${broker}`);
+            sende(true);
+        });
+        ws.addEventListener("message", (ev) => {
+            let m = null;
+            try {
+                m = JSON.parse(String(ev.data));
+            } catch {
+                /* Daten, keine Befehle */
+            }
+            if (m && m.type === "peer-join") sende(true); // beim Beitritt: der Neue sieht den Stand sofort
+        });
+        ws.addEventListener("close", () => {
+            offen = false;
+            setTimeout(verbinde, 5000);
+        });
+        ws.addEventListener("error", () => {});
+    };
+    await abgleich();
+    verbinde();
+    setInterval(() => abgleich().catch((e) => sag(`Abgleich: ${e.message}`)), WERK.abgleichMs);
+    setInterval(() => sende(true), WERK.erneuernMs);
+    sag(`wacht über ${baeume.size} regsame Bäume (pid ${process.pid})`);
+    await new Promise(() => {});
+}
+// DER WÄCHTER LÄUFT EINMAL JE GERÄT (sein Zeichen im Temp des Geräts): lebt er nicht, startet ihn der Rufer abgelöst
+function werkWacheSichern(broker) {
+    const zeichen = path.join(require("os").tmpdir(), "anazh-werk-wache.json");
+    try {
+        const z = JSON.parse(fs.readFileSync(zeichen, "utf8"));
+        process.kill(z.pid, 0);
+        if (z.broker === broker) return { pid: z.pid, neu: false };
+        process.kill(z.pid);
+    } catch {
+        /* kein lebender Wächter */
+    }
+    fs.mkdirSync(ablage(), { recursive: true });
+    const fd = fs.openSync(ablage("buch-wache.log"), "a");
+    const kind = require("child_process").spawn(process.execPath, [__filename, "buch", "--wache", "--port", String(PORT), "--broker", broker], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: process.env.WERKBANK_AUTOR || "buch" } }); // prettier-ignore
+    kind.unref();
+    fs.writeFileSync(zeichen, JSON.stringify({ pid: kind.pid, broker, baum: path.basename(root), seit: Date.now() }));
+    return { pid: kind.pid, neu: true };
+}
+const werkVor = (um, jetzt) => (um ? (jetzt - um < 90e3 ? `vor ${Math.round((jetzt - um) / 1000)} s` : jetzt - um < 5400e3 ? `vor ${Math.round((jetzt - um) / 60e3)} min` : `vor ${((jetzt - um) / 3600e3).toFixed(1)} h`) : "—"); // prettier-ignore
+// DIE TABELLE DES HAUPTBUCHS (rein): Geräte mit ihren Arbeitern, dann Buch · wer · Gerät · zuletzt · Zug/Urteil, dann die Konflikte
+function werkBuchTafel(B) {
+    const j = B.jetzt;
+    const z = [`HAUPTBUCH DER WERKSTATT · Raum ${WERK.raum} am ${B.raum.url || "—"} · ${B.raum.offen ? "offen" : `zu${B.raum.fehler ? ` (${B.raum.fehler})` : ""}`} · ${Object.keys(B.geraete).length} Geräte`]; // prettier-ignore
+    const zeilen = [];
+    for (const [g, S] of Object.entries(B.geraete)) {
+        z.push(``, `${g} · ${S.rolle} · Tür ${S.tuer ?? "—"} · Linie ${S.kopf || "—"} · gehört ${werkVor(S.gehoert, j)}${S.alt ? " · ALT" : ""} · ${S.arbeiter.length} Arbeiter`); // prettier-ignore
+        for (const a of S.arbeiter) {
+            const r = a.reiter ? ` · Studio ${a.reiter.studio} Zug ${a.reiter.zug} ${a.reiter.urteil || ""}${a.reiter.s != null ? ` ${a.reiter.s} s` : ""}` : ""; // prettier-ignore
+            z.push(`  ${a.name.padEnd(14)} ${String(a.baum).padEnd(22)} ${String(a.zweig || "—").padEnd(14)} regte sich ${werkVor(a.aktivUm, j)}${a.akt ? ` · Akt ${a.akt.was} ${werkVor(a.akt.um, j)}` : ""}${r} · ${a.buecher.length} Bücher`); // prettier-ignore
+            for (const b of a.buecher) zeilen.push([b.buch, a.name, g, werkVor(b.um, j), a.reiter ? `Zug ${a.reiter.zug} ${a.reiter.urteil || ""}` : "—"]); // prettier-ignore
+        }
+    }
+    const rot = new Set(B.konflikte.map((k) => k.buch));
+    const breit = [4, 3, 5].map((_, i) => Math.min(48, Math.max(["Buch", "wer", "Gerät"][i].length, ...zeilen.map((r) => r[i].length))));
+    z.push("", `${"Buch".padEnd(breit[0])}  ${"wer".padEnd(breit[1])}  ${"Gerät".padEnd(breit[2])}  zuletzt      Zug/Urteil`);
+    for (const r of zeilen.sort((a, b) => a[0].localeCompare(b[0])))
+        z.push(`${rot.has(r[0]) ? "!" : " "}${r[0].slice(0, 48).padEnd(breit[0] - 1)}  ${r[1].padEnd(breit[1])}  ${r[2].padEnd(breit[2])}  ${r[3].padEnd(11)}  ${r[4]}`); // prettier-ignore
+    z.push("", `KONFLIKTE ${B.konflikte.length}${B.konflikte.map((k) => `\n  ROT ${k.buch}: ${k.wer.map((w) => `${w.name} @ ${w.geraet} (${werkVor(w.um, j)})`).join(" · ")}`).join("")}`); // prettier-ignore
+    return z.join("\n");
+}
+// DER LESE-GRIFF (`buch [--broker ws://<ip>:4313]`): der Wächter des Geräts steht, die Welt hält den Raum (sonst EIN Akt, der den
+// Wunsch in ihren Speicher legt), dann die Tabelle aus `state.werkstatt.buch` der lebenden Welt
+async function buchBefehl() {
+    const broker = werkBroker();
+    const w = werkWacheSichern(broker);
+    const lies = async () => (await rufe("/lesen", { code: "return r._werkBuchLesen ? r._werkBuchLesen() : null", name: "buch" })).ergebnis; // prettier-ignore
+    let B = await lies();
+    if (!B) throw new Error("buch: die Welt trägt das Hauptbuch nicht — stamm/netz-p2p.js steht nicht an ihr (`tausch stamm/netz-p2p.js` oder die Folge)"); // prettier-ignore
+    if (B.raum.url !== broker) {
+        const o = (await rufe("/eval", { code: `return r._werkRaumAuf(${JSON.stringify(broker)});`, name: "werkstatt-raum" })).ergebnis; // prettier-ignore
+        if (!o || !o.ok) throw new Error(`buch: die Welt nahm den Raum nicht — ${JSON.stringify(o)}`);
+    }
+    const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
+    const t0 = Date.now();
+    while (!(B && B.raum.offen && B.geraete[ich]) && Date.now() - t0 < 10000) {
+        await new Promise((ja) => setTimeout(ja, 250));
+        B = await lies();
+    }
+    console.log(werkBuchTafel(B));
+    console.log(`\nWächter pid ${w.pid}${w.neu ? " (neu gestartet)" : ""} · Log ${ablage("buch-wache.log")}`);
+    return null;
+}
+
 // DER HAKEN SETZT SICH SELBST (Koordinator 4.12. Kopf 12): `start`, `folge` und `reflex` setzen `core.hooksPath` auf scripts/hooks,
 // wenn der Klon keinen trägt (alle Arbeitsbäume eines Klons erben ihn), und sagen es in EINER Zeile; ein anderer Pfad bleibt, beim Namen
 function hakenSetzen() {
@@ -8825,6 +9182,8 @@ hauptLauf(async () => {
     // DER STUDIO-GRIFF (`studioBefehl`): die leichte Seite eines Studios ohne Welt — der Werktisch; die Welt ist die Abnahme
     if (cmd === "studio" && SELBST) return selbsttestEnde(studioSelbsttest(), "der Studio-Griff nimmt nur Namen unter worlds/ mit index.html (kein Pfad hinaus, kein leerer), sieht die geänderte, verschwundene und entstandene Datei, nie die gleiche, und fährt EINEN Zug erst nach 150 ms Ruhe; Sichten und Maß lesen sich, ROT außerhalb des Bands"); // prettier-ignore
     if (cmd === "studio") return hat("halter") ? studioHalter() : studioBefehl(a);
+    // DAS HAUPTBUCH DER WERKSTATT (`buchBefehl`): die Tabelle aus der lebenden Welt; `--wache` ist der Wächter des Geräts
+    if (cmd === "buch") return hat("wache") ? buchWache() : buchBefehl();
     // DER VERTRAGS-AKT EINES KERNS in einem Griff (`kopfBefehl`): Goldens und Umschlag prägen, die geänderten Fälle beim Namen
     if (cmd === "kopf") return kopfBefehl(a);
     // DER ABDRUCK (w28-funktion-welt): ohne laufende Werkbank — er bootet seine eigene Null-Welt
