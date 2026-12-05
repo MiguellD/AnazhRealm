@@ -762,7 +762,20 @@ class AnazhRealm_studio_bruecke {
         }
         // was die Welt hielt, ging mit ihrem Abschied, was ein Faden oder ein geleerter Merker neu baute, ist neu — alt bleibt nur,
         // wessen altes Stück sein Glied jetzt noch hält
-        bleibt.splice(0, bleibt.length, ...bleibt.filter(nochAlt));
+        // DER FADEN BAUT AM ORT UM (wetter 5.12., `_karteZelleFolgt`: dieselben Texturen und derselbe Stoff des Karten-Atlas folgen dem
+        // Gesetz von jetzt AM ORT — Programm und Bindungen behalten ihre Textur): das Glied hält dasselbe Stück, und doch trägt es das
+        // neue Gesetz. Ein Glied, das ein gelaufener Faden beim Namen nennt (`this._x` in seinem Text oder in einer Methode, die er
+        // ruft), ist neu gebaut — nie „alt bleibt“ an einem Stück, das sein Faden eben umbaute
+        const fadenText = [...faeden]
+            .flatMap((fd) => [fd, ...[...String(this[fd] || "").matchAll(/\bthis\.(_\w+)\(/g)].map((c) => c[1])])
+            .map((fn) => (typeof this[fn] === "function" ? String(this[fn]) : ""))
+            .join("\n");
+        const amOrtUmgebaut = (text) => {
+            const [o, k] = altGuss.get(text) || [];
+            return !!o && new RegExp(`\\b${o === this ? "this" : "AnazhRealm"}\\.${k}\\b`).test(fadenText);
+        };
+        for (const t of bleibt.filter((t) => nochAlt(t) && amOrtUmgebaut(t))) neu.push(`${t} am Ort umgebaut`);
+        bleibt.splice(0, bleibt.length, ...bleibt.filter((t) => nochAlt(t) && !amOrtUmgebaut(t)));
         if (bleibt.length)
             this._bruchMelden(
                 `STAMM-TAUSCH ${datei}: alt bleibt, was das alte Gesetz schon goss — ${bleibt.join(", ")}; es trägt das alte Gesetz bis zum Abschied seines Halters`
@@ -927,6 +940,8 @@ class AnazhRealm_studio_bruecke {
         // die Vorschau der Werkstatt: sie legt die alte Gestalt ab und baut die neue aus dem Bauplan nach dem Gesetz von jetzt (ohne offene
         // Vorschau tut sie nichts — die nächste baut frisch); jeder Bauer, dessen Kette an sie steigt, hat sie als Faden
         _workshopRebuildPreviewMesh: "_workshopRebuildPreviewMesh",
+        // der Karten-Atlas: seine Zelle folgt dem Gesetz von jetzt am Ort (Maße, Ringe, Texturen; jede Karte backt neu)
+        _impostorAtlasTexturen: "_karteZelleFolgt",
     });
     // WAS EIN BAUER IST (die EINE Regel für den Tausch und für jede Zählung): eine Methode, die Gebautes erzeugt (`new THREE.…` Netz,
     // Geometrie, Stoff, Textur, Attribut; ein Knoten aus TSL) oder in ein Feld schreibt (`this._x`, `this.state.x`, `st.x`), das
