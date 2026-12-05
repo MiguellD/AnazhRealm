@@ -7990,7 +7990,16 @@ async function studioHalter() {
     };
     const ruf = (f, arg) => werte(`(${f})(${arg === undefined ? "" : JSON.stringify(arg)})`);
     // die Übersicht der Leiste: Zug · Urteil · Sekunden Speichern → Blatt (Gesetz 3)
-    const melde = (felder) => welt(`r._werkstattMelde(${JSON.stringify(ID)}, ${JSON.stringify(felder)})`).catch((e) => sag(`die Leiste nahm die Meldung nicht: ${e.message}`)); // prettier-ignore
+    // DAS LETZTE BLATT reist mit (werkstatt-hud `_werkstattKacheln`: die Kachel am Rand der Welt): der Bogen an der festen Adresse, sobald er
+    // neu geschrieben ist — EINMAL je Blatt, nie je Meldung
+    let blattStand = 0;
+    const blattNeu = () => {
+        const t = fs.existsSync(BILD) ? fs.statSync(BILD).mtimeMs : 0;
+        if (!t || t === blattStand) return {};
+        blattStand = t;
+        return { blatt: "data:image/jpeg;base64," + fs.readFileSync(BILD).toString("base64") };
+    };
+    const melde = (felder) => welt(`r._werkstattMelde(${JSON.stringify(ID)}, ${JSON.stringify({ ...felder, ...blattNeu() })})`).catch((e) => sag(`die Leiste nahm die Meldung nicht: ${e.message}`)); // prettier-ignore
     // die Seite ohne Pose: die größte Leinwand des Rahmens nach einem Bild (ein verdeckter Rahmen zeigt sich keinem Abzug der Welt)
     const abzug = async () => {
         const b = await werte(`(async () => { await new Promise((r) => requestAnimationFrame(() => r())); const c = [...document.querySelectorAll("canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0]; if (!c) throw new Error("der Rahmen trägt keine Leinwand"); return c.toDataURL("image/png").split(",")[1]; })()`); // prettier-ignore
