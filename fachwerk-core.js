@@ -3929,8 +3929,9 @@
     if(lage==='anbau'){ A.anbau+=a; continue; } if(lage==='fluegel'||lage==='hof_umlauf'){ A.fluegel+=a; continue; }
     if(lage==='turm') A.turm+=a;
     A[g==='og'?'og':g==='alle'?'alle':'eg']+=a; }
-  const pz=hp.parzelle||hp, F0=Math.max(20,pz.W*pz.D), dicht=!!rahmen.dicht, kultSt=(KULTUR[hp.kultur]||{}).st||1;
-  const turmig=A.turm>0&&A.turm>=0.5*(A.eg+A.og+A.alle), capK=Math.min(165, F0*(turmig?0.55:dicht?1.3:1.6)), capL=F0*(dicht?1.6:4);
+  const hofT=rahmen.hofstatt?stadtKern().STADT_FORM.tiefMax:0;   /*DAS HAUS DER HOFSTATT (HOFSTATT): die Front ist das Los, der Koerper endet an der Tiefe des Blocks — was der Haushalt mehr braucht, steigt*/
+  const pz=hp.parzelle||hp, F0=Math.max(20,pz.W*(hofT||pz.D)), dicht=!!rahmen.dicht, kultSt=(KULTUR[hp.kultur]||{}).st||1;
+  const turmig=A.turm>0&&A.turm>=0.5*(A.eg+A.og+A.alle), capK=Math.min(165, F0*(hofT?1:turmig?0.55:dicht?1.3:1.6)), capL=F0*(dicht?1.6:4);
   // DAS WORT DES ORTS gilt in beide Richtungen (stadt-rueckfall): was er über die Kultur hob (Stadtkörper, Viertel), steht über dem Maximum der Zeile;
   // was er unter sie senkte (die Höhe des Viertels fällt zum Rand, `erbe.hoch`), ist ihr Deckel — der Haushalt breitet sich, er steigt nicht.
   // Bis hier hörte das Programm nur das Heben: am Rand von „dorf 7 9310“ stieg das Wohnhaus von 1 auf 3 bis 5 Geschosse (Traufe Rand 3,2 → 8,6 m)
@@ -3942,19 +3943,21 @@
     // LAND_GESCHOSSE (oder die Zahl seiner Kultur, oder was der Ort hob) — der Fuß wächst bis 165 m², das Los folgt ihm.
     gmax=(!dicht&&N===BAU_NUTZUNG.wohnhaus)?Math.max(gmin, sO>kultSt?sO:0, Math.min(gmaxZ, Math.max(kultSt, LAND_GESCHOSSE))):gmaxZ;
   const fuss=(eg,s)=>(s>1?Math.max(eg+A.alle/s, A.og/(s-1)+A.alle/s):eg+A.og+A.alle)/nutz;
-  let gr='I', armF=0;
-  for(const g of N.grundriss){
+  let gr='I', armF=0, capH=capK, Wh=0, Dh=11;
+  if(hofT){ const egH=A.eg+A.fluegel+A.anbau, tiefH=HOFSTATT.fussM*HOFSTATT.tief; Wh=pz.W; Dh=hofT;
+    if(fuss(egH,gmax)>Wh*Dh) Dh=tiefH; if(fuss(egH,gmax)>Wh*Dh){ Wh=Math.min(2*pz.W, HOFSTATT.fussM*HOFSTATT.fuss/2); Dh=hofT; } capH=Wh*Dh; }   /*DIE HOFSTATT TRAEGT DAS HAUS ALS EINEN KOERPER: Fluegel und Anbau liegen in ihm (der Hof ist das Los dahinter), nie seitab an der Gasse; erst steigt er bis zu seinen Geschossen in der Tiefe des Blocks, dann reicht er nach hinten bis an die Tiefe der Hofstatt (60 Fuss), und erst was auch sie nicht traegt, nimmt den Teil des Nachbarn dazu (zwei Teile, hoechstens die halbe Hofstatt)*/
+  if(!hofT) for(const g of N.grundriss){
     if(g==='hof'&&A.offen>=20){ armF=Math.min(A.fluegel,42); if(fuss(A.eg+A.fluegel-armF,gmax)+A.offen<=capL){ gr='hof'; break; } armF=0; continue; }
     if((g==='U'||g==='T')&&A.fluegel>=24){ armF=Math.min(A.fluegel,30); if(fuss(A.eg+A.fluegel-armF,gmax)+armF/nutz<=capL){ gr=g; break; } armF=0; continue; }
     if(g==='kreuz'&&A.fluegel>=36){ armF=Math.min(A.fluegel,45); if(fuss(A.eg+A.fluegel-armF,gmax)+armF/nutz<=capL){ gr=g; break; } armF=0; continue; }
     if(g==='L'){ armF=Math.min(A.fluegel,15); const ueber=fuss(A.eg+A.fluegel-armF,gmax)-capK; if((A.fluegel>=8||ueber*nutz>=8)&&fuss(A.eg+A.fluegel-armF,gmax)+15/nutz<=capL){ gr='L'; if(!armF) armF=Math.min(15,ueber*nutz); break; } armF=0; continue; }
     if(g==='I'&&A.fluegel<8&&fuss(A.eg+A.fluegel,gmax)<=capK){ gr='I'; break; } }
-  const eg=A.eg+Math.max(0,A.fluegel-armF)-(gr==='L'&&!A.fluegel?armF:0);
-  let s=gmax; for(let k=Math.max(gmin,Math.min(sOrt,gmax)); k<=gmax; k++) if(fuss(eg,k)<=capK){ s=k; break; }
+  const eg=hofT?A.eg+A.fluegel+A.anbau:A.eg+Math.max(0,A.fluegel-armF)-(gr==='L'&&!A.fluegel?armF:0);
+  let s=gmax; for(let k=Math.max(gmin,Math.min(sOrt,gmax)); k<=gmax; k++) if(fuss(eg,k)<=capH){ s=k; break; }
   const F=Math.max(20, 0.45*F0*(turmig?0.55:1), Math.min(165, fuss(eg,s))), r=pz.W/Math.max(1,pz.D);
-  const halb=x=>Math.round(x*2)/2, Wn=Math.max(4.5,Math.min(15,halb(Math.sqrt(F*r))));
-  hp.W=Wn; hp.D=Math.max(4,Math.min(11,halb(F/Wn))); hp.storeys=s; hp.grundriss=gr;
-  if(A.anbau>0) hp.annexN=Math.min(2,Math.max(hp.annexN|0,Math.ceil(A.anbau/18)));
+  const halb=x=>Math.round(x*2)/2, Wn=hofT?Wh:Math.max(4.5,Math.min(15,halb(Math.sqrt(F*r))));
+  hp.W=Wn; hp.D=Math.max(4,Math.min(hofT?Dh:11,halb(F/Wn))); hp.storeys=s; hp.grundriss=gr;
+  if(hofT) hp.annexN=0; else if(A.anbau>0) hp.annexN=Math.min(2,Math.max(hp.annexN|0,Math.ceil(A.anbau/18)));
   if(A.keller>0) hp.keller=1; if(A.laubeOG>0&&s>=2) hp.balcony=1;
   if(A.turm>0&&!turmig) hp.turm=1;
   hp.leute=Math.max(0,Math.min(stadtKern().LEUTE_GESETZ.max,P)); hp.programm=N.zeile||null;
@@ -6979,9 +6982,23 @@
     //   gasseM 2,1 m — Alnwick, Lane Survey 2024 („The Lane here is 7ft wide")
     //   gebaeude ≥ 100 — das Wort der Sprosse (10² Gebäude mit Platz, Kirche, Markt, Mauer)
     var MARKTSTADT_BAND = { losFrontM: 8.1, losTiefeM: 31.2, gasseM: 2.1, abw: 0.3, gebaeude: 100, anschlussM: 6 };
+    // DIE HOFSTATT (Bern): die Lose sind einfache Teile von 100 Fuß — Gerechtigkeitsgasse 56 Fünftel, 18 Sechstel, 15 Achtel, 5 Viertel
+    // (Badische Heimat 1970/1, S. 42f.), Berner Fuß 0,2933 m (SAGW Bulletin 3/2019); zwei Achtel (3,7 m < W 5 m) sind ein Viertel
+    // Das Haus der Hofstatt steht Wand an Wand und wächst in Tiefe und Höhe, nie in die Breite: seine Front IST das Los (`bauProgramm`,
+    // rahmen.hofstatt), sein Körper endet an der Tiefe des Blocks (STADT_FORM.tiefMax). Schottische Burgage-Lose: 24 Fuß = 7,32 m Front
+    // (Coleman 2004, PSAS 134; Urban History 42, 2015, „Framework and form"). Bürger: die Lose der Häuser, Werkstätten und Läden der Gasse
+    var HOFSTATT = { fussM: 0.2933, fuss: 100, teile: [[6, 18], [5, 56], [4, 5 + 15 / 2]], minM: 5, tief: 60,
+        buerger: ["wohnhaus", "reihenhaus", "patrizierhaus", "kaufhaus", "zunfthaus", "werkstatt", "gerberei", "speicher", "backhaus", "schmiede", "schenke", "gaertnerei", "wohnturm"] };
+    function hofstattFront(seed) {
+        var H = HOFSTATT, u = (Math.imul(seed >>> 0 || 1, 2654435761) >>> 0) / 4294967296, s = 0, k, i;
+        for (i = 0; i < H.teile.length; i++) s += H.teile[i][1];
+        for (i = 0, k = H.teile[0][0]; i < H.teile.length && u >= 0; i++) (u -= H.teile[i][1] / s), (k = H.teile[i][0]);
+        return Math.max(H.minM, Math.round(((H.fussM * H.fuss) / k) * 100) / 100);
+    }
     // DIE KENNWERTE EINES PLANS (das Werkzeug der Klasse „Maß der Marktstadt"): reine Funktion über einem Export (Plan v1, plan-lokal)
     // — kein Bild, kein Gelände. Je Haus sein LOS: die Tür (`tuer`, vor slot.phi) am nächsten Rand eines Wegs; ANSCHLUSS hat es, wenn
-    // dieser Rand ≤ `anschlussM` vor der Tür liegt und die Gerade dorthin keinen fremden Grundriss quert. FRONT: der Abstand der
+    // dieser Rand ≤ `anschlussM` vor der Tür liegt und die Gerade dorthin keinen fremden Grundriss quert; die Scheune im Los ihres
+    // Hofs (`losVon`) öffnet in seinen Hof und hat seinen Anschluss, in Front und Tiefe zählt sie nicht; die Tür ist der Eingang (`eingangVon`). FRONT: der Abstand der
     // Nachbarn längs desselben Wegs auf derselben Seite (Mitte ↔ Mitte, ≤ 40 m); TIEFE: vom Rand des Wegs durch das Haus, bis ein
     // fremder Grundriss, ein Weg oder die Mauer beginnt (≤ 80 m). GASSE: die Breite der Wege unter der Fahrbahn
     // (VERKEHR_GESETZ.breiteM), je Meter gewichtet. → { gebaeude, front {p10, p50, p90, n}, tiefe {…}, gasseP50, fahrP50, marktM2, kirche,
@@ -6995,7 +7012,7 @@
         R.forEach(function (r, ri) {
             for (var i = 1, s = 0; i < r.pts.length; i++) {
                 var A = r.pts[i - 1], C = r.pts[i], L = Math.hypot(C.x - A.x, C.z - A.z);
-                segs.push({ ri: ri, A: A, C: C, L: L, s0: s, h: (r.w || 0) / 2 });
+                segs.push({ ri: ri, A: A, C: C, L: L, s0: s, h: (r.w || 0) / 2 + (isFinite(r.geh) ? r.geh : 0) }); // der Weg samt Fußweg (`geh`)
                 s += L;
             }
         });
@@ -7019,7 +7036,7 @@
             return Math.abs(dx * c - dz * s) <= o.ex && Math.abs(dx * s + dz * c) <= o.ez;
         };
         var lose = sl.map(function (s, i) {
-            var t = s.tuer || { x: 0, z: -((s.ov && s.ov.D) || 8) / 2 }, c = Math.cos(s.phi || 0), si = Math.sin(s.phi || 0);
+            var t = s.tuer ? { x: s.tuer.x, z: eingangVon(s).z } : { x: 0, z: -((s.ov && s.ov.D) || 8) / 2 }, c = Math.cos(s.phi || 0), si = Math.sin(s.phi || 0); // der EINGANG (`eingangVon`: beim Hof-Haus das Tor vor dem Hof)
             var tx = s.x + t.x * c + t.z * si, tz = s.z - t.x * si + t.z * c;
             var L = { i: i, s: s, o: s.obb, tx: tx, tz: tz, n: naechst(tx, tz) };
             if (L.o) {
@@ -7031,7 +7048,7 @@
         });
         var fremd = function (L, x, z) {
             var a = gitter.get(zelle(x, z)) || [];
-            for (var j = 0; j < a.length; j++) if (a[j] !== L && drin(a[j].o, x, z)) return true;
+            for (var j = 0; j < a.length; j++) if (a[j] !== L && a[j].s.losVon !== L.i && drin(a[j].o, x, z)) return true; // die eigene Scheune steht im Los
             return false;
         };
         var M = (plan && plan.mauer && plan.mauer.segs) || [];
@@ -7045,13 +7062,20 @@
             return false;
         };
         lose.forEach(function (L) {
-            var an = !!L.n && L.n.d <= B.anschlussM, k = an ? Math.ceil(Math.hypot(L.n.x - L.tx, L.n.z - L.tz) / 0.5) : 0;
+            if (L.s.losVon != null && lose[L.s.losVon]) return; // die Scheune im Los ihres Hofs: unten, mit ihm
+            // vor der Tür liegt zuerst der eigene Grund (Laube, Portikus, Treppe): der Weg beginnt, wo die Gerade ihn verlässt
+            var eig = 0, l0 = L.n ? Math.hypot(L.n.x - L.tx, L.n.z - L.tz) : 0;
+            if (L.o && l0 > 1e-6) while (eig < l0 && drin(L.o, L.tx + ((L.n.x - L.tx) * (eig + 0.25)) / l0, L.tz + ((L.n.z - L.tz) * (eig + 0.25)) / l0)) eig += 0.25;
+            var an = !!L.n && L.n.d - eig <= B.anschlussM, k = an ? Math.ceil(l0 / 0.5) : 0;
             for (var j = 1; j < k && an; j++) if (fremd(L, L.tx + ((L.n.x - L.tx) * j) / k, L.tz + ((L.n.z - L.tz) * j) / k)) an = false;
             L.an = an;
         });
+        lose.forEach(function (L) {
+            if (L.s.losVon != null && lose[L.s.losVon]) (L.an = lose[L.s.losVon].an), (L.imHof = true);
+        });
         var reihen = new Map(), front = [], tiefe = [];
         lose.forEach(function (L) {
-            if (!L.an) return;
+            if (!L.an || L.imHof) return;
             var kk = L.n.ri + ":" + L.n.seite;
             L.sm = naechst(L.s.x, L.s.z, L.n.ri).s;
             (reihen.get(kk) || reihen.set(kk, []).get(kk)).push(L);
@@ -7112,6 +7136,8 @@
         // die Tür liegt haus-lokal bei z = −4 (phi 0: zur Gasse), 0,5 m vor ihrem Rand; die Mauer 1 m dick ab 32,25 m
         var slots = [0, 8.1, 16.2, 24.3].map(function (x) { return haus(x, 5.55, 0); });
         slots.push(haus(-15, 30, 0));
+        // die Scheune im Hof des ersten Hauses (`losVon`): sein Anschluss, keine Front, kein Los ohne Weg
+        slots.push(Object.assign(haus(0, 16, 0), { rolle: "scheune", losVon: 0 }));
         var K = planKennwerte({
             slots: slots,
             roads: [{ pts: pts, w: 2.1 }],
@@ -7349,8 +7375,9 @@
     // endet sie; wasserM: so weit hält ein Los und eine Gasse vom Wasser des Rasters. markt*: die Tiefe des Platzes je Breite und ihr Band; standRandM: der Rand des Platzes ohne Stand, marktGangM: die halbe Breite seiner Gasse längs der Mitte. zug*: der
     // Radius, den ein Viertel um seinen Anker hält (Burg, Kirche, je Los des Handwerks), und der Bruchteil des Rings, auf dem
     // das Handwerk liegt. friedhof: seine halbe Tiefe (so breit wie die Kirche), sein Rand ohne Grab und der Abstand zur Kirche.
+    // DIE GASSE DER MARKTSTADT (mensch.stadt.groesse S2, MARKTSTADT_BAND.gasseM): 2,1 m — Alnwick Lane Survey 2024 („7ft wide“). Bis hier 2,8 m (+33 %)
     var STADT_DICHTE = {
-        gasseM: 2.8, gasseTeilung: 28, gasseAb: 14, gasseHinterM: 22, gasseMinM: 18, gasseLangM: 54, fluchtM: 7, mauerM: 16,
+        gasseM: 2.1, gasseTeilung: 28, gasseAb: 14, gasseHinterM: 22, gasseMinM: 18, gasseLangM: 54, fluchtM: 7, mauerM: 16,
         marktJeBreite: 1.3, marktTief: [12, 24], standRandM: 2.6, marktGangM: 3.2,
         wasserM: 3, zugBurgM: 24, zugKircheM: 16, zugJeLosM2: 170, zugSeite: 0.6, zugFremd: 300,
         friedhof: { tiefM: 7.5, randM: 1.4, abM: 1.5 },
@@ -7511,9 +7538,8 @@
     gr.push(ringe?chronikJahr(anker,i):by); fr.push([]);
     const pool=poolAt(by, ringe), kn=pool[(rnd()*pool.length)|0], hs=1+((rnd()*1e6)|0);
     const p=bauRezept({bauweise:kn},null,hs); p.seed=hs; p.kultur=kn; p.terrain=0; p.baujahr=by; p.rolle='wohnhaus';
-    if(ringe) p.W=Math.max(4.5, Math.min(15, Math.round(p.W*(0.80+0.38*t9r)*2)/2));         /*PARZELLEN-GEDAECHTNIS: schmale Buergerhaeuser im Kern, breite Lose am Saum*/
     const w=(1.22-0.5*(i/Math.max(1,n-1)))*(0.78+0.44*rnd()); p.wohl=Math.round(w*100)/100;
-    p.W=Math.max(5,Math.min(15,Math.round(p.W*(0.84+0.30*w)*2)/2));
+    p.W=staedtisch?hofstattFront(hs):Math.max(5,Math.min(15,Math.round(p.W*(0.84+0.30*w)*2)/2));   /*DIE FRONT DER STADT IST EIN TEIL DER HOFSTATT (HOFSTATT); bis hier Rezept × Wohlstand und im Ring ein Gradient von Hand*/
     if(staedtisch&&jahr>1880){ const t9=i/Math.max(1,n-1);                                     /*STADTKOERPER: in RING-Staedten macht die ZEIT den Gradient selbst (alt=niedrig innen); der Turm-Boost wandert an die MODERNE-KANTE — die europaeische Wahrheit (Altkern flach, Tuerme aussen)*/
       if(!ringe){ p.storeys=Math.max(1, Math.min(12, Math.round(p.storeys*(1.85-1.45*t9))));
         if(t9<0.16&&jahr>1920&&rnd()<0.6) p.storeys=Math.max(p.storeys, 7+((rnd()*5)|0)); }
@@ -7566,7 +7592,8 @@
     Raumprogramm fuer den Haushalt des Loses (`haushaltVon`); ein frueherer Bau unter dem Deckel des Loses, das ihn ersetzt, die Scheune unter
     ihrem eigenen. Eine Rolle ohne Zeile wirft beim Namen (`bauRezept`)*/
   const bandVon=y=>{ for(const z of SG.zeit) if(y>=z[1]&&y<z[2]) return z[0]; return null; };
-  const schreibe=(b,deckel)=>{ const rr={region, jahr, band:bandVon(b.baujahr), dicht:staedtisch};
+  const schreibe=(b,deckel)=>{ const hofLos=staedtisch&&HOFSTATT.buerger.indexOf(b.rolle)>=0, rr={region, jahr, band:bandVon(b.baujahr), dicht:staedtisch, hofstatt:hofLos};
+    if(hofLos&&!deckel) b.W=hofstattFront(b.seed);   /*das Los des Buergers ist ein Teil der Hofstatt, welche Rolle die Grammatik ihm gab (sie wuerfelt die Kultur neu, nie die Front)*/
     b.parzelle={W:b.W, D:b.D, storeys:b.storeys};
     bauRezept({nutzung:b.rolle==='wohnhaus'?wohnNutzung(b,rr):b.rolle, rahmen:rr, los:b, deckel:deckel||(b.rolle==='scheune'?b.parzelle:null)}, haushaltVon(b.seed,b.wohl), b.seed); };
   alle.forEach((b,ai)=>{ technikBau(b,stand,region,TS.jahre); schreibe(b,null); for(const f of za[ai].fr){ technikBau(f.v,stand,region,TS.jahre); schreibe(f.v,b); } });   /*DAS BILD FRAGT DEN GRAPHEN: was der Stand nicht traegt, steht nicht (`technikBau`, vor dem Rezept)*/
@@ -9052,7 +9079,7 @@
     // ════════════ dorfLayout v5 — GRAPH-WACHSTUM + MAUER ════════════
     // prettier-ignore
     function dorfLayout(plan, ext, seed, H){
-  const N=plan.norm, gap=N.gap, sW=N.strasseW, lw=N.laneW, n=ext.length, nG=plan.nGestalt||n;   /*nG: die Lose der GESTALT (der Chronik) — Mauer, Platz und Staende stehen fuer jeden Schnitt gleich*/
+  const N=plan.norm, gap=N.gap, sW=N.strasseW, lw=plan.staedtisch?STADT_DICHTE.gasseM:N.laneW, n=ext.length, nG=plan.nGestalt||n;   /*nG: die Lose der GESTALT (der Chronik) — Mauer, Platz und Staende stehen fuer jeden Schnitt gleich*/
   let s=((Math.round((seed||1)*389+71)*2654435761)>>>0); const rnd=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
   const samenOrt=samenKern().samenBaum(seed), losWuerfe=[], losWurf=(i)=>losWuerfe[i]||(losWuerfe[i]=samenOrt('los:'+i));   /*DER WUERFEL JE LOS (Welle SAMEN, los-wurf): jedes Los zieht Zeiger-Wahl, Versatz, Fuge und Scheunen-Stand aus seinem EIGENEN Strom — der Samen-Baum des Orts (`seed`) am Pfad `los:<i>` —, nie aus dem EINEN Strom `rnd` der Gestalt (Graph, Vorstadt, Felder und Mauer ziehen weiter aus ihm; jeder Versuch eines Baums aus `baum:<n>`). Bis hier kippte ein Los an einer Probe, und jedes Los danach wuerfelte neu: an main 986eff04 stand Same 431794 85 m weiter, weil das Rathaus an seiner Weg-Probe 21 Versuche mehr brauchte (p3/n1911/los-huelle/ursache), die wachen 3 x 3 Kacheln trugen +11 Haeuser*/
   const staedt=plan.staedtisch;
@@ -9215,10 +9242,10 @@
         if(!rd.vor&&rc>Rw-2.2-rq) ok=false;                                                  /*die Strasse der Vorstadt traegt ihr Wort `vor` — bis zur Stadt-Grammatik hiess jede Gasse der Stufe 2 Vorstadt: die 16 Gassen des Baums im Ring von stadt-voll (768 m) trugen nie ein Haus*/
         if(rd.vor&&rc<Rw+1.2+rq) ok=false; if(!ok&&rd.quer)QD.mauer++;
         if(Math.abs(rc-Rw)<2.0+rq) ok=false; }
-      const rL=Math.hypot(oL.ex,oL.ez);
+      const rL=Math.hypot(oL.ex,oL.ez); let vorg=0;
       if(ok) for(let j2=0;j2<obbs.length;j2++){ if(skipPair===obbs[j2].i)continue;
         if(stadt){ const b=obbs[j2].o, dx=b.cx-oL.cx, dz=b.cz-oL.cz, R=rL+Math.hypot(b.ex,b.ez)+1.5*gap+0.01; if(dx*dx+dz*dz>R*R) continue; }
-        if(obbSep(oL,obbs[j2].o)<gap-1e-6){ ok=false; if(rd.quer)QD.obb++; break; } }
+        const sep9=obbSep(oL,obbs[j2].o); if(sep9<gap-1e-6){ ok=false; if(obbs[j2].i===cu.lastI) vorg=gap-sep9; if(rd.quer)QD.obb++; break; } }
       if(ok&&platzObb&&obbSep(oL,platzObb)<0.5) ok=false;
       if(ok&&plan.aufbau&&Math.hypot(ccx-plan.aufbau.x,ccz-plan.aufbau.z)>=plan.aufbau.r) ok=false;   /*das Los des Wiederaufbaus steht mit seiner Mitte im Kreis, der fiel (`viertelNeu`): ein Los davor nahm eine Front ausserhalb, die Luecke im Kreis blieb*/
       if(ok){ const k0=(sc/DS)|0, kw=(((exH+rd.w/2+gw+4)/DS)|0)+1;
@@ -9236,11 +9263,11 @@
           const a0=at(rd,prevEnd+0.35), a1=at(rd,sc-exH-0.35), off=rd.w/2+gw;
           fences.push({x0:a0.x+cu.side*a0.nx*off, z0:a0.z+cu.side*a0.nz*off, x1:a1.x+cu.side*a1.nx*off, z1:a1.z+cu.side*a1.nz*off}); }
         if(rd.quer){QD.ok++; (QD.pos=QD.pos||[]).push([Math.round(o.cx),Math.round(o.cz)]);}
-        cu.lastEnd=sc+exH;
-        const dN9=(staedt&&plan.jahr>1700)? Math.min(1, Math.hypot(q.x,q.z)/(Rw*0.82)) : 1;   /*SETZER-VERDICHTUNG: die Fuge waechst mit dem Radius — der KERN rueckt in die Snap-Zone und fusioniert zur geschlossenen STRASSENWAND, der Saum atmet*/
-        cu.cur=sc+exH+gap*(0.22+0.78*dN9)+(staedt?amOrt(tr,0x5bd1e995)*0.15*dN9:amOrt(tr,0x5bd1e995)*1.2);
+        cu.lastEnd=sc+exH; cu.lastI=i;
+        const dN9=(staedt&&plan.jahr>1700)? Math.min(1, Math.hypot(q.x,q.z)/(Rw*0.82)) : 1;   /*der Saum atmet: der Wurf der Fuge waechst mit dem Radius*/
+        cu.cur=sc+exH+gap+(staedt?amOrt(tr,0x5bd1e995)*0.15*dN9:amOrt(tr,0x5bd1e995)*1.2);   /*DIE FUGE IST DIE NORM (HOFSTATT: Wand an Wand, `reihenSnap` schliesst die Traufen): das naechste Los beginnt NACH der Fuge, die die Probe verlangt (obbSep >= gap). Bis hier begann es bei gap x (0,22 + 0,78 x Radius) — im Kern UNTER ihr: der erste Versuch scheiterte am eigenen Vorgaenger (53 von 128 Losen, nH 124), der zweite stand 1,1 m weiter, und die Reihe hatte 1,1 m Luft statt der Brandmauer*/
         return pl[i]; }
-      cu.cur+=1.1; }
+      cu.cur+=(vorg>0&&vorg<1.1)?vorg+0.05:1.1; }   /*DAS LOS RUECKT AN SEINEN VORGAENGER (HOFSTATT, Wand an Wand): scheitert es nur an ihm — am Bogen der Gasse dreht es um wenige Grad, und seine Hinterkante ragt Zentimeter in dessen —, rueckt es um genau die fehlende Fuge (+5 cm), nie um den Schritt des Rasters. Bis hier 1,1 m: die Reihe der Stadt trug an jedem zweiten Los 0,5–1,2 m Luft (nH 124: 106 von 387 Nachbarn), die Front p50 9,7 m statt der Hofstatt*/
     return null; };
   // DIE LAGE DER VIERTEL (STADT_GRAMMATIK `lage`): je Viertel sein Anker {x, z, r} — der Markt am Platz, die Kirche an ihm und
   // ihr Hof um sie (sobald sie steht), die Burg am höchsten Grund an einer Gasse im Ring (ohne Gelände: am weitesten vom Markt),
@@ -16503,6 +16530,7 @@
             var lv = losVorn(q);
             if (lv !== null) slots[slots.length - 1].losVorn = lv;
             var gs = slots[slots.length - 1];
+            if (q.parent != null && slotVon[q.parent] != null) gs.losVon = slotVon[q.parent]; // die Scheune steht im Los ihres Hofs (`planKennwerte`: ihr Weg ist seiner)
             if (gartenWo && gs.rolle === "gaertnerei") gs.ov = Object.assign({}, gs.ov, { garten: gartenWo }); // der Garten des Loses (`gartenWo`)
             if (gartenWo && gartenFehlt && gs.rolle === "gaertnerei") gs.gartenFehlt = gartenFehlt; // was dem HALBEN Urteil fehlte (laut beim Wirt); ohne beide (das Labor) kein Feld — der Wirt meldet dort „Urteil fehlt“
         }
