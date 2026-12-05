@@ -6108,6 +6108,8 @@
         // Das Schiff (`schiffPlaetze`): die Reihen der Andacht (`andacht.reihe`: 0,91 m Reihe, 0,75 m Platz) im Bau, ab `tuerM`
         // hinter der Tür, `randM` von jeder Wand (der Saum der Kapsel); die vordere Reihe (am Altar, fern der Tür) füllt zuerst.
         gottesdienst: Object.freeze({ messen: Object.freeze([9.5, 11, 8, 14, 17, 15.5, 12.5, 19]), dauerH: 1, anteil: 0.608, schiff: Object.freeze({ tuerM: 1.5, randM: 0.6 }) }), // prettier-ignore
+        // (die Bänder gelesen 5.12.: BLS ATUS 2025 Tafel 1 „Participating in sports, exercise, and recreation“ 0,34 h im Mittel, 23,4 %,
+        // 1,47 h je Teilnehmer; ONS 2014–15 Children's engagement with the outdoors and sports activities, 8–15 J: Sport 33 min)
         spielAbend: Object.freeze({
             ab: 17.5,
             streuH: 1,
@@ -7207,8 +7209,7 @@
         if (R.regenfest || !orte || !orte.platz) return null;
         if (!Number.isInteger(orte.tag)) throw new Error("KERN-PFLICHT verletzt: das Spiel des Abends ohne den Tag der Welt (orte.tag, ganzzahlig)"); // prettier-ignore
         var K = R.spiel ? S.kind : S.erwachsen;
-        if (!(_tagZahl(same, "spiel:" + orte.tag) < K.anteil)) return null;
-        var von = Math.max(T.w1, S.ab + (_tagZahl(same, "spielAb:" + orte.tag) * 2 - 1) * S.streuH),
+        if (!(_tagZahl(same, "spiel:" + orte.tag) < K.anteil)) return null;        var von = Math.max(T.w1, S.ab + (_tagZahl(same, "spielAb:" + orte.tag) * 2 - 1) * S.streuH),
             bis = Math.min(T.ruhe, von + K.dauerH);
         return bis - von >= S.minH ? [von, bis] : null;
     }
@@ -8202,7 +8203,11 @@
         // Gedränge beiseite trat, findet seinen Stand frei (der Wirt führt ihn zurück, wenn kein Leib näher als 0,9 m daran steht,
         // BEWOHNER.tuerFreiM). Bis sport-regeln 3 standen die zwei am Brett 0,8 m und der Ring je 0,9 m (an seinen Ecken enger)
         // auseinander: pfarrhaus #723323 trat dem Kind am Tisch beiseite und kam nie zurück (Kreatur-Linse bewohner, 18,80 Uhr)
-        feld: Object.freeze({ randM: 3, ringM: 1.5, standM: 1.2, minLaengeM: 16, breiteMaxM: 10 }),
+        // DER RAND TRÄGT EINE REIHE DER TRAUBEN (die Partie): randM = die Tiefe der größten Traube hinter der Linie des Rings — die
+        // Traube von 4 mit standM 1,2 (`traubeRadius` 1,02 m, ihr Mittelpunkt 0,32 m hinter der Linie: 1,34 m); die Reihe dahinter
+        // stand nie auf dem Platz (`feld.frei`). Bis hier lagen 3 m frei: an Daetert (Platz 20,8 × 13,5 m) blieb ein Feld von 11,8 ×
+        // 4,5 m — kürzer als das Ballspiel (12 m), 30 Abende ohne Partie
+        feld: Object.freeze({ randM: 1.4, ringM: 1.5, standM: 1.2, minLaengeM: 16, breiteMaxM: 10 }),
         arten: Object.freeze({
             lauf: Object.freeze({ teil: Object.freeze([3, 6]), mass: "zeit", sieg: "klein", bahnM: 1.2, gaenge: 3 }),
             ringen: Object.freeze({
@@ -8282,7 +8287,11 @@
             // der Uhr, ANGENOMMEN 2 × 60 s), minLaengeM: das kürzeste Feld des Spiels — die Hälfte des kürzesten Futsal-Felds (FIFA Futsal-Regeln,
             // Regel 1: 25–42 × 16–25 m; ANGENOMMEN: das Spiel auf dem Dorfplatz trägt die Hälfte), anstossS die Pause nach dem Tor, aus/foul ANGENOMMEN (das Verhältnis Fouls ÷ Aus ≈ 0,3
             // eines Ligaspiels: ≈ 22 Fouls zu ≈ 70 Einwürfen, Abstößen, Ecken)
+            // DIE MANNSCHAFT KENNT KEINE KLASSE (die Partie): am Platz spielt, wessen Leib läuft, ab `alterJ` — die jüngste Klasse des
+            // Ballspiels im Verein sind die G-Junioren unter 7 J (DFB-Jugendordnung § 5; das Kind von 6 spielt mit). Bis hier wählte
+            // das Spiel nur die Klassen des Laufs (15–41 J): an Daetert 15 von 36 Gästen, die Kinder des Abends sahen zu
             ball: Object.freeze({
+                alterJ: 6,
                 teil: Object.freeze([3, 5]),
                 minLaengeM: 12,
                 dauerS: 120,
@@ -8706,6 +8715,11 @@
             ab = T.w1 + (T.w1 + TAGES_GESETZ.besuchH <= T.ruhe - 0.5 ? TAGES_GESETZ.besuchH : 0);
         return [ab, T.ruhe];
     }
+    // DAS SPIEL DES ABENDS EINES GASTS ({same, rolle, orte}): [von, bis) seiner Stunden des Spiels heute (`_tagesSpiel`) oder null
+    function _spielHeute(gast) {
+        if (!gast.rolle || !gast.orte || !gast.orte.platz || !Number.isInteger(gast.orte.tag)) return null;
+        return _tagesSpiel(_tagesWendenOrt(gast.same, gast.rolle, gast.orte), gast.same, gast.orte);
+    }
     // DIE GÄSTE DES ABENDS an einem Platz (Mitte mx, mz; R = sein Rand samt Saum): wer seinen Abend am Platz hat (abend binnen R), und
     // wer ihn daheim verbringt (abend null) und binnen `programm.nachbarM` des Platzes wohnt (heim) — kand = [{abend, heim}] je Mensch
     // ({x, z} oder null). Liefert die Indizes der Gäste in der Folge von kand. Leser: der Wirt (`_spielProgramm`), die Linse
@@ -8713,6 +8727,10 @@
     // DER HÄUSLICHE BLEIBT DAHEIM (absicht-zug; kand[i].same = der Same des Menschen, sein Zug `tagesZug`): wer empfängt
     // (TAGES_GESETZ.zuege `empfaengt`), ist kein Nachbar des Spiels — sein Abend daheim bleibt daheim. Bis hier stellte die Wahl
     // jeden mit dem Abend daheim binnen nachbarM in den Ring: an der Stadt stand der Häusliche ~1 h als Zuschauer am Platz.
+    // DER SPIELER KOMMT ZUR PARTIE (die Partie, mensch.sport.mannschaft S2): wessen Alter und Rolle heute das Spiel des Abends wählen
+    // (`_tagesSpiel`, kand[i].rolle und .orte mit Tag und Platz), ist Gast, wo immer er wohnt — sein Abend führt ihn auf den Platz.
+    // Bis hier stand er dort allein mit dem Akt „spiel“, während das Programm seine Mannschaften nur aus dem Treff suchte: an
+    // Daetert 2 Spieler um 19 Uhr, 15 Gäste der Klasse, nie eine Partie in 30 Abenden
     function spielGaesteWahl(kand, mx, mz, R) {
         var N = SPIEL_GESETZ.programm.nachbarM,
             wahl = [];
@@ -8721,6 +8739,10 @@
                 o = k.abend || k.heim,
                 r = k.abend ? R : N;
             if (!Number.isFinite(k.same)) throw new Error("KERN-PFLICHT verletzt: spielGaesteWahl ohne den Samen des Menschen (sein Zug wählt, zuege `empfaengt`)"); // prettier-ignore
+            if (k.rolle && _spielHeute(k)) {
+                wahl.push(i);
+                continue;
+            }
             if (!k.abend && TAGES_GESETZ.zuege[tagesZug(k.same)].empfaengt) continue;
             if (o && Math.hypot(o.x - mx, o.z - mz) <= r) wahl.push(i);
         }
@@ -8943,8 +8965,8 @@
             belegt[A2].push([P.ab, ende]);
             belegt[B2].push([P.ab, ende]);
         }
-        // DAS BALLSPIEL (arten.ball) NACH DEN GÄNGEN: wer zum Lauf antritt (seine Klasse, sein Leib) und für die ganze Partie frei
-        // ist, ohne Tisch, in der Folge des Loses bis 2 × teil[1]; gewählt wie auf dem Schulhof (die Stärksten zuerst, im Wechsel
+        // DAS BALLSPIEL (arten.ball) NACH DEN GÄNGEN: wessen Leib läuft (ab ball.alterJ) und wer für die ganze Partie frei ist, ohne
+        // Tisch — wer heute spielt zuerst, dann in der Folge des Loses — bis 2 × teil[1]; gewählt wie auf dem Schulhof (die Stärksten zuerst, im Wechsel
         // A B B A …); der Älteste der übrigen Freien ab schiri.alterJ pfeift. Ohne zwei Mannschaften ≥ teil[0] und ohne Schiri
         // fällt das Spiel an diesem Abend aus. Die Mannschaft A steht in der Hälfte −x (Torwart an ihrer Linie), B gespiegelt;
         // der Schiri an der Seitenlinie −z
@@ -8952,15 +8974,26 @@
         // in der die meisten Spieler frei sind — wer früher Feierabend hat, wartet nicht, wer später kommt, verpasst nicht
         var AF = S.arten.ball,
             dauerB = h(AF.dauerS + AF.anstossS + AF.aktS + 2 * P.pauseS),
+            // (wer heute spielt — `_spielHeute`, das Fenster seines Alters und seiner Rolle —, tritt zuerst an, dann die Gäste des Treffs)
+            heute = gaeste.map(_spielHeute),
             alleB = los
                 .map(function (e) {
                     return e[1];
                 })
                 .filter(function (gi) {
-                    return spielKlasse("lauf", gaeste[gi]) !== null && spielLeistung("lauf", gaeste[gi], tag) !== null;
+                    return gaeste[gi].alterJ >= AF.alterJ && spielLeistung("lauf", gaeste[gi], tag) !== null;
                 }),
             vonB = t,
             kandB = [];
+        alleB = alleB
+            .filter(function (gi) {
+                return !!heute[gi];
+            })
+            .concat(
+                alleB.filter(function (gi) {
+                    return !heute[gi];
+                })
+            );
         for (var vB = t; vB === t || vB + dauerB <= P.bis; vB += 0.25) {
             var kB = alleB.filter(function (gi) {
                 return kann(gi, vB, vB + dauerB) && traegt(gi, [{ von: vB, bis: vB + dauerB }]);
@@ -9000,7 +9033,8 @@
                     Tm.forEach(function (gi, j) {
                         var x = j === 0 ? sg * (L / 2 - 1) : sg * (L / 2) * ((j - 1) % 2 === 0 ? 0.55 : 0.2),
                             z = j === 0 || m <= 1 ? 0 : (feld.B / 2 - 1) * ((2 * (j - 1)) / (m - 1) - 1);
-                        auftritte[gi].push({ von: vonB, bis: bisB, akt: "wettkampf", x: x, z: z, blick: -sg * (Math.PI / 2) });
+                        // (der Spieler der Partie SPIELT: sein Akt ist der des Spiels — derselbe, den der Abend seines Alters wählt)
+                        auftritte[gi].push({ von: vonB, bis: bisB, akt: "spiel", x: x, z: z, blick: -sg * (Math.PI / 2) });
                         belegt[gi].push([vonB, bisB]);
                     });
                 });
@@ -9066,9 +9100,11 @@
         los.forEach(function (e) {
             var gi = e[1];
             if (!(frei[gi][0] < endeRing)) return;
+            // (wer heute spielt, schaut in den Stunden seines Spiels nicht zu — er spielt, `_spielHeute`; bis hier stellte der Ring jedes
+            // Kind des Treffs für den ganzen Abend an den Rand: an Nami spielten 8,3 % der Kinder-Halbstunden statt der Hälfte des Fensters)
             var a0 = Math.max(P.ab, frei[gi][0]),
                 b0 = Math.min(endeRing, frei[gi][1]),
-                B0 = belegt[gi].slice().sort(function (x, y) {
+                B0 = belegt[gi].concat(heute[gi] ? [heute[gi]] : []).sort(function (x, y) {
                     return x[0] - y[0];
                 }),
                 stuecke = [];

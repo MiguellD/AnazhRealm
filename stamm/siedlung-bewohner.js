@@ -2673,6 +2673,11 @@ class AnazhRealm_siedlung_bewohner {
                 g.bild = null;
             }
         S.gedeck = null;
+        if (S.ballBild) {
+            this.state.scene.remove(S.ballBild);
+            this._disposeSoulGroup(S.ballBild);
+            S.ballBild = null;
+        }
         const Z = S.stoffstrom;
         if (Z)
             for (const feld of ["bild", "stapelBild"])
@@ -4089,7 +4094,25 @@ class AnazhRealm_siedlung_bewohner {
         if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
         S.spielJetzt = g ? Object.assign(S.spiel.welt(g.x, g.z), { jubel: g.jubel === true }) : null;
+        this._spielBallBild(S, g);
         this._erzaehlTakt(S, g);
+    }
+    // DER BALL IM BILD (die Partie, koerper `spielGeschehen`): läuft das Ballspiel, liegt der Ball am Punkt des Geschehens — Ø 22 cm,
+    // Leder (IFAB Spielregel 2: Umfang 68–70 cm); ruht das Spiel, ist er fort. Die Mannschaften stehen auf ihren Ständen des Programms
+    _spielBallBild(S, g) {
+        const q = g && g.gang.art === "ball" && this.state.scene ? S.spielJetzt : null;
+        const y = q && this._bodenSichtAt(q.x, q.z);
+        if (y == null) {
+            if (S.ballBild) S.ballBild.visible = false;
+            return;
+        }
+        if (!S.ballBild) {
+            const teil = { shape: "sphere", material: "leder", size: { x: 0.22, y: 0.22, z: 0.22 }, position: { x: 0, y: 0.11, z: 0 } }; // prettier-ignore
+            S.ballBild = this._buildFromBlueprint({ name: "ball", parts: [teil] });
+            this.state.scene.add(S.ballBild);
+        }
+        S.ballBild.position.set(q.x, y, q.z);
+        S.ballBild.visible = true;
     }
     // DAS BUCH DER TISCHE (koerper SPIEL_GESETZ.arten.brett.elo, Meisterkarte 2 mensch.sport.geistspiel S2 „Elo 800–2 000, Rang ↔
     // Übung ρ ≥ 0,6“): der Verein des Orts wertet jede Partie seiner Tische (koerper `spielEloAbend`, Elo 1978 mit dem K der FIDE) —
@@ -4445,7 +4468,14 @@ class AnazhRealm_siedlung_bewohner {
         // (die Wertung des Buchs, ist es bis gestern voll: die Tische paaren nach ihr — `_spielEloTakt`, koerper `spielProgramm`)
         const EB = S.elo && S.elo.liste === L0 && S.elo.bis >= tag - 1 ? S.elo.buch : null;
         const elo = (b) => (EB ? (EB[b.same >>> 0] || { r: KC.SPIEL_GESETZ.arten.brett.elo.start }).r : undefined);
-        const wo = kand.map((b) => ({ abend: b.orte.abend, heim: b.orte.heim, same: b.same }));
+        // (Rolle und Orte des Tags: wer heute spielt, ist Gast, wo immer er wohnt — koerper `spielGaesteWahl`)
+        const wo = kand.map((b) => ({
+            abend: b.orte.abend,
+            heim: b.orte.heim,
+            same: b.same,
+            rolle: b.rolle,
+            orte: b.orte,
+        }));
         for (const i of KC.spielGaesteWahl(wo, mx, mz, R)) {
             const b = kand[i];
             const d = this._dialsAusGenom(b.genom);
