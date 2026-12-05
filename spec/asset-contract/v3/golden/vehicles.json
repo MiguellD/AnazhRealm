@@ -4,23 +4,23 @@
   "cases": {
     "gt-s7-L0": {
       "objects": 449,
-      "vertices": 31416,
-      "sha256": "b345326a12a7cba237a449a72009a6c0c5418f67709055b2ebca25069afe41fa"
+      "vertices": 30836,
+      "sha256": "8c03754c83a271d0bd22dfba621d403d5b3996f5ba0ca794629be61f070279e7"
     },
     "gt-s12345-L0": {
       "objects": 449,
-      "vertices": 31416,
-      "sha256": "6a8dfa770a7ed90112fcf951cbb98838f2ffa98ea4c64413cf50be01a65acdbb"
+      "vertices": 30836,
+      "sha256": "2d3e07cfa0f7f4db5826c3c4d7448d2f38a0797476f1716c120d0e57ede02942"
     },
     "supersport-s7-L0": {
       "objects": 343,
-      "vertices": 28176,
-      "sha256": "1635df2f73af81b4cd870f4dfb2bdc36d21642e93042b69c5f4d17be3213f2e0"
+      "vertices": 27936,
+      "sha256": "faaf08d4bcbab454698070fcffe9222a43bd91d39a01c50fe9590fdba5a80c67"
     },
     "supersport-s12345-L0": {
       "objects": 343,
-      "vertices": 28176,
-      "sha256": "47dfa9f8b54ac37ea90c3111e8f354d4281efb85fae20991a373dd9d3ad7ac14"
+      "vertices": 27936,
+      "sha256": "c3c9a29894e6748749f2446cdd8a000d2ba4842af07f8e77b652332d84803442"
     },
     "limousine-s7-L0": {
       "objects": 354,
@@ -84,13 +84,13 @@
     },
     "gt-s7-L1": {
       "objects": 393,
-      "vertices": 14464,
-      "sha256": "dc6decab0b91f799c226b4846c61017a20eba207193a9d27d076d754824e3612"
+      "vertices": 14546,
+      "sha256": "b8f3ed19bb6c6cda527b292020df2bf8fc44921289ef359a732e6739cf736051"
     },
     "supersport-s7-L1": {
       "objects": 343,
-      "vertices": 13748,
-      "sha256": "fa8f2c9f2ef880ad7755e9ceac36f1e9c63a11ceb054ed8f857619b908d3549f"
+      "vertices": 13764,
+      "sha256": "6a42cab208f24e71156a7893ce3b5a17108a261111bbbc8853814e5b2eb7d60d"
     },
     "limousine-s7-L1": {
       "objects": 354,
@@ -124,13 +124,13 @@
     },
     "gt-s7-L0-ov_toro": {
       "objects": 406,
-      "vertices": 30243,
-      "sha256": "cf3cf382de46144fc7644c65d7cadf8e972374bccd527e40ee139256ec4a8943"
+      "vertices": 29663,
+      "sha256": "9c31b435ca6e7796327937903a6a3dc3ac253a771a933a6019659ff8cf2e9392"
     },
     "supersport-s7-L0-ov_cavallo": {
       "objects": 452,
-      "vertices": 31266,
-      "sha256": "b21cf8f0bf839d8c89e2a1dfa35235dcce56dd643f717e285c22e49d1f6a42cf"
+      "vertices": 31026,
+      "sha256": "c57758f3f9763e24c159c31a16431702b9e8c4a61b59c7c12e33c52ed3344026"
     },
     "boot-s7-L0-welle0.5": {
       "objects": 6,

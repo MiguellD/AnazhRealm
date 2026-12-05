@@ -1035,6 +1035,7 @@
             bw: P.spur / 2 + 0.13,
             bugPfeil: P.bugPfeil || 0,
             bugStirn: P.bugStirn || 0,
+            radlaufHalb: P.radFrei ? 0 : reifenGestalt(P).rFrei * 1.18, // der Radlauf um den freien Reifen (buildSkin `archHalf`)
             heckStirn: P.heckStirn || 0,
             heckSturz: P.heckSturz || 0,
             bugSturz: P.bugSturz || 0,
@@ -1628,6 +1629,20 @@
     function sturzVersatz(S, y) {
         return y > S.bugStirn ? S.bugSturz * (y - S.bugStirn) : 0;
     }
+    // DER STURZ ENDET VOR DEM RADLAUF (Auge am Supersport 5.12.: der Reifen stand als schwarze Scheibe durch den Kotflügel): der
+    // Versatz d klingt hinter dem Band aus — über `STURZ_LAUF` · d, höchstens aber bis zum Rand des Radlaufs (`frei`, m hinter dem
+    // Band). Vorher lief er darüber hinaus und scherte Radlauf, Blech und Radhaus-Wand in den Reifen (GT bei 0,75 m Höhe 8 cm,
+    // Supersport mit 0,60 m Überhang 20 cm). Die Form des Laufs ist (1 − s/L)^k mit k = L/d zwischen 1 und 2: quadratisch, wo
+    // der Platz reicht (wie bisher), linear, wo er knapp ist — die Fläche faltet sich nie (Steigung k·d/L ≤ 1); mehr als
+    // 0,9 · L weicht nichts zurück (darüber steht die Stirn wieder senkrecht: der Überhang trägt den Keil nicht).
+    function sturzLauf(d, s, frei) {
+        const L = Math.min(STURZ_LAUF * d, frei);
+        if (!(L > 0.02)) return 0;
+        const dd = Math.min(d, 0.9 * L);
+        if (s <= 0) return dd;
+        if (s >= L) return 0;
+        return dd * Math.pow(1 - s / L, Math.max(1, Math.min(2, L / dd)));
+    }
     function sturzScheiben(group, S, tiefe, hoehe, hinten) {
         const hoehen = [hoehe];
         group.updateMatrixWorld(true);
@@ -1673,12 +1688,14 @@
             yMidF = (S.ySill + S.yBelt) / 2,
             yHalfF = (S.yBelt - S.ySill) / 2 + 0.08; // ampV/yf: vertikale Stirnflächen-Wölbung
         const sturz = S.bugSturz > 0 && S.bugStirn > 0,
-            sturzTiefe = sturz ? STURZ_BAND + STURZ_LAUF * sturzVersatz(S, S.yBelt + 0.1) : 0;
+            freiV = noseX - STURZ_BAND - (S.fAx + S.radlaufHalb),
+            freiH = S.rAx - S.radlaufHalb - (tailX + STURZ_BAND),
+            sturzTiefe = sturz ? STURZ_BAND + Math.min(STURZ_LAUF * sturzVersatz(S, S.yBelt + 0.1), Math.max(0, freiV)) : 0;
         // DAS HECK FÄLLT AB (derselbe Schnitt gespiegelt, `heckStirn` · `heckSturz`): über der Stirn des Heck-Stoßfängers neigt sich
         // die Fläche nach vorn — das Heck eines GT ist ein Keil, kein Kasten
         const heck = S.heckSturz > 0 && S.heckStirn > 0,
             heckVersatz = (y) => (y > S.heckStirn ? S.heckSturz * (y - S.heckStirn) : 0),
-            heckTiefe = heck ? STURZ_BAND + STURZ_LAUF * heckVersatz(S.yBelt + 0.1) : 0;
+            heckTiefe = heck ? STURZ_BAND + Math.min(STURZ_LAUF * heckVersatz(S.yBelt + 0.1), Math.max(0, freiH)) : 0;
         if (sturz) sturzScheiben(group, S, sturzTiefe, S.bugStirn, false);
         if (heck) sturzScheiben(group, S, heckTiefe, S.heckStirn, true);
         if (pfeil) bugScheiben(group, S, zoneF);
@@ -1706,18 +1723,10 @@
                     dx = -(amp * zf + ampV * yf) * r * r;
                 }
                 if (sturz && v.x > noseX - sturzTiefe && v.y > S.bugStirn) {
-                    const d = sturzVersatz(S, v.y),
-                        s = noseX - v.x - STURZ_BAND,
-                        lauf = STURZ_LAUF * d;
-                    if (s <= 0) dx -= d;
-                    else if (s < lauf) dx -= d * (1 - s / lauf) * (1 - s / lauf);
+                    dx -= sturzLauf(sturzVersatz(S, v.y), noseX - v.x - STURZ_BAND, freiV);
                 }
                 if (heck && v.x < tailX + heckTiefe && v.y > S.heckStirn) {
-                    const d = heckVersatz(v.y),
-                        s = v.x - tailX - STURZ_BAND,
-                        lauf = STURZ_LAUF * d;
-                    if (s <= 0) dx += d;
-                    else if (s < lauf) dx += d * (1 - s / lauf) * (1 - s / lauf);
+                    dx += sturzLauf(heckVersatz(v.y), v.x - tailX - STURZ_BAND, freiH);
                 }
                 v.x += dx;
                 v.applyMatrix4(mInv);
@@ -6193,10 +6202,10 @@
             kind: "vehicle",
             lab: "GT",
             s: {
-                radstand: 2.9,
+                radstand: 2.45, // ANGABE des Herstellers (992: Radstand 2,450 m, Länge 4,519 m; vorher 2,90 — der Keil der Nase hatte 0,26 m Platz vor dem Radlauf)
                 spur: 1.62,
-                ueberhangV: 0.78,
-                ueberhangH: 0.92,
+                ueberhangV: 0.99, // GEWÄHLT: die Überhänge zusammen 2,07 m (ANGABE Länge − Radstand), vorn kürzer als hinten (Heckmotor)
+                ueberhangH: 1.08,
                 radR: 0.34,
                 fahrhoehe: 0.13,
                 guertel: 0.89, // GELESEN (992 Seitenansicht): die Unterkante der Seitenscheibe 0,90 m über der Straße (vorher 0,79)
@@ -6243,8 +6252,8 @@
                 cw: 0.35,
                 radstand: 2.7,
                 spur: 1.66,
-                ueberhangV: 0.6,
-                ueberhangH: 0.7,
+                ueberhangV: 1.0, // GEWÄHLT nach ANGABE (Huracán: Länge 4,459 m, Radstand 2,620 m → Überhänge zusammen 1,84 m; vorher 0,60 — der Keil hatte keinen Platz vor dem Rad)
+                ueberhangH: 0.84, // GEWÄHLT (der Rest der 1,84 m; vorher 0,70)
                 radR: 0.36,
                 fahrhoehe: 0.085,
                 guertel: 0.74,
