@@ -2725,6 +2725,13 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "weltLicht",
         "spiegelLeser",
         "kontaktLeser",
+        // DER LESER DES RÜCKSTRAHLS REIST (fluss14, Meister-Welt 5.12.): seine Knoten (`an`, `boden`, `atmo`) goss die Umgebung in
+        // JEDES beleuchtete Programm (`_spiegelUmgebung` → `_rueckstrahlHalbraum`), und Programme bleiben der Seite. Fiel er mit der
+        // Welt, baute die Ankunft einen neuen Satz, den nur neue Programme lasen: nach zwei Ankünften am Ort (`_kernWeltAmOrt`)
+        // lasen 98 von 100 Programmen einen Boden, den niemand mehr schrieb (86 den des Boots, 12 den der ersten Ankunft) — der
+        // Boden des Mittags unter der Blende der Nacht (× 66 457): jeder Bau, jede Bank, jeder Baum flächig rosa. Erlang/OTP
+        // `code_change` (erlang.org/doc/system/release_handling): der Zustand eines laufenden Prozesses reist, nie ein zweiter daneben
+        "rueckstrahlLeser",
         "horizontKarte",
         "wolkenKarte",
         "_skyPmrem",

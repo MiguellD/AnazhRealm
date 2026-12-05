@@ -1545,8 +1545,14 @@ class AnazhRealm_speicher_laden {
         this._disposeAllScatterRegions();
         this._disposeHydrosphereMeshes();
         this._disposeFarWaterSheet();
+        // EINE GESTALT, DIE EIN REISENDES GLIED TRÄGT, BLEIBT IN DER SZENE (fluss14): das Stern-Feld reist (`WELT_GRENZE.seite`),
+        // entsteht aber erst mit dem ersten Bild, das Sterne zeigt (`_tickBootFernDeko`) — nach `_seite.szene`. Der Abschied nahm
+        // es aus der Szene, das Glied reiste, und kein Bauer hängte es wieder ein: nach der ersten Ankunft am Ort stand jede Nacht
+        // ohne Sterne (Meister-Welt 5.12., `starField.parent` null bei `_sterneZeigen` true)
+        const getragen = new Set();
+        for (const k of new Set([...S.zustand, ...G.seite])) if (alt[k] && alt[k].isObject3D) getragen.add(alt[k]);
         for (const o of [...alt.scene.children]) {
-            if (S.szene.has(o)) continue;
+            if (S.szene.has(o) || getragen.has(o)) continue;
             alt.scene.remove(o);
             const glieder = []; // erst gesammelt: ein Abschied (die Arena) nimmt Kinder aus dem Baum, den er geht
             o.traverse((x) => glieder.push(x));
@@ -1616,6 +1622,9 @@ class AnazhRealm_speicher_laden {
         for (const k of Object.keys(this)) if (k !== "state") karten(this[k], bleibtFeld(k) ? bleibt : faellt);
         for (const t of faellt) if (!bleibt.has(t)) this._queueDispose(t);
         this.state = neu;
+        // der Leser des Rückstrahls reist mit seinen Knoten, sein Boden nicht: er gilt dem Licht der alten Welt und verfällt wie
+        // nach jedem Sprung des Himmels (`_rueckstrahlSprung`: `an` 0, bis die erste Lesung der Ankunft zurück ist)
+        this._rueckstrahlSprung();
         for (const k of Object.keys(this)) if (!bleibtFeld(k)) delete this[k];
         for (const k of G.gedaechtnis) this[k] = null;
         if (this._takt) this._gameLoopTick = this._takt; // was eine Linse am Takt hängte, fällt mit der Welt
