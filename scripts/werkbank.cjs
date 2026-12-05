@@ -5922,6 +5922,24 @@ function landeBetreff(betreffe, siegel) {
     }
     return aus;
 }
+// DIE VORAUSSETZUNGEN DES TAKTS (rein; fluss 22, Fund der GTX: ein frischer Arbeitsbaum ohne `node_modules` fiel im Takt mit
+// MODULE_NOT_FOUND und sagte nur „ROT im Takt“): ein Rot nennt seine Ursache dort, wo der Macher sie behebt — je fehlender
+// Voraussetzung EINE Zeile mit dem Handgriff, der sie herstellt, VOR dem Kopf. `ist`: { dateien: Set der vorhandenen Pfade unter
+// dem Baum, hooksPath, haupt: der Hauptbaum des Klons (seine `node_modules` tragen die anderen Bäume als Verknüpfung) }
+const LANDE_TAKT_BRAUCHT = Object.freeze([
+    ["node_modules/prettier/bin/prettier.cjs", "Prettier"],
+    ["node_modules/eslint/bin/eslint.js", "Lint (eslint)"],
+    ["node_modules/acorn/package.json", "diag-atlas und der Stamm-Leser (acorn)"],
+]);
+function landeVoraussetzungen(ist) {
+    const aus = [];
+    const fehlt = LANDE_TAKT_BRAUCHT.filter(([d]) => !ist.dateien.has(d)).map(([, was]) => was);
+    if (fehlt.length)
+        aus.push(`dem Baum fehlt node_modules für ${fehlt.join(", ")} — der Takt fiele mit MODULE_NOT_FOUND. Handgriff: ${ist.haupt ? `\`New-Item -ItemType Junction -Path node_modules -Target "${ist.haupt}\\node_modules"\` (PowerShell, im Baum; wie die anderen Bäume des Klons)` : "`npm ci`"}`); // prettier-ignore
+    if (ist.hooksPath !== "scripts/hooks" || !ist.dateien.has("scripts/hooks/pre-push"))
+        aus.push(`der Takt im Schub ist aus (core.hooksPath „${ist.hooksPath || "leer"}“${ist.dateien.has("scripts/hooks/pre-push") ? "" : ", scripts/hooks/pre-push fehlt"}) — der Schub ginge ungeprüft. Handgriff: \`git config core.hooksPath scripts/hooks\``); // prettier-ignore
+    return aus;
+}
 async function landeBefehl() {
     const t0 = Date.now();
     const BETRIEB = require("./diag-betriebsgesetz.cjs");
@@ -5929,6 +5947,13 @@ async function landeBefehl() {
     const rot = (z) => (console.error(`LANDE ROT · ${z} — nichts gelandet (${((Date.now() - t0) / 1000).toFixed(1)} s)`), process.exit(1)); // prettier-ignore
     const autor = opt("--autor", process.env.WERKBANK_AUTOR || "");
     if (!autor) rot("der Macher trägt keinen Namen — WERKBANK_AUTOR=<name>");
+    const gemein = g("rev-parse", "--path-format=absolute", "--git-common-dir").stdout.trim();
+    const vor = landeVoraussetzungen({
+        dateien: new Set(["scripts/hooks/pre-push", ...LANDE_TAKT_BRAUCHT.map(([d]) => d)].filter((d) => fs.existsSync(path.join(root, d)))), // prettier-ignore
+        hooksPath: g("config", "--get", "core.hooksPath").stdout.trim(),
+        haupt: gemein && path.resolve(path.dirname(gemein)) !== path.resolve(root) ? path.resolve(path.dirname(gemein)) : null, // der Hauptbaum selbst: `npm ci`
+    });
+    if (vor.length) rot(vor.join(" | "));
     const zweig = g("symbolic-ref", "--short", "-q", "HEAD").stdout.trim();
     if (!zweig) rot("der Baum steht auf keinem Zweig (losgelöster Kopf)");
     const iM = argv.indexOf("-m");
@@ -6023,6 +6048,12 @@ function landeSelbsttest() {
     const bt = landeBetreff(["fluss: a 1 → 0", "fluss: alles fertig 2", "fluss: ohne Zahl", "fluss: 3 [ci voll]"], (s) => BETRIEB.siegelBefund(s, 5)); // prettier-ignore
     if (bt.length !== 3 || !/fertig/.test(bt[0]) || !/keine Zahl/.test(bt[1]) || !/ci voll/.test(bt[2])) f.push(`landeBetreff: ${bt.join(" | ")}`);
     if (BETRIEB.siegelBefund("x: RUND 1", 0) !== null) f.push("landeBetreff: bei Karte 2 ganz gebucht ist das Siegel legal");
+    // die Voraussetzungen des Takts: ein frischer Baum ohne node_modules und ohne Haken nennt beide mit Handgriff, ein ganzer keinen
+    const alle = new Set(["scripts/hooks/pre-push", ...LANDE_TAKT_BRAUCHT.map(([d]) => d)]);
+    const v0 = landeVoraussetzungen({ dateien: new Set(["scripts/hooks/pre-push"]), hooksPath: "", haupt: "C:\\haupt" });
+    if (v0.length !== 2 || !v0[0].includes('-Target "C:\\haupt\\node_modules"') || !/Prettier, Lint/.test(v0[0]) || !v0[1].includes("git config core.hooksPath scripts/hooks")) f.push(`landeVoraussetzungen: frischer Baum ${v0.join(" | ")}`); // prettier-ignore
+    if (landeVoraussetzungen({ dateien: alle, hooksPath: "scripts/hooks", haupt: null }).length) f.push("landeVoraussetzungen: ein ganzer Baum hält");
+    if (!/npm ci/.test(landeVoraussetzungen({ dateien: new Set(["scripts/hooks/pre-push"]), hooksPath: "scripts/hooks", haupt: null })[0] || "")) f.push("landeVoraussetzungen: der Hauptbaum ohne node_modules nennt `npm ci` nicht"); // prettier-ignore
     return f;
 }
 // der Kopf, an dem ein Tausch der Folge fiel (die Welt blieb an ihrem): bis zur nächsten Landung fragt kein Schritt ihn noch einmal
