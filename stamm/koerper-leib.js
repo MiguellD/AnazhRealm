@@ -269,6 +269,7 @@ class AnazhRealm_koerper_leib {
         rig.lidTR = P2("lidTR");
         rig.lidBL = P2("lidBL");
         rig.lidBR = P2("lidBR");
+        rig.kiefer = P2("kiefer"); // tag 25: der Unterkiefer (koerper `kiefer`) — seine Drehung öffnet den Mund
         wrap.userData._leibNah = klon; // die Nah-Gestalt (die Masse misst ihre Haut, nie die Fern-Gestalt)
         return { mesh: wrap, rig, kh, bones: [] };
     }
@@ -1087,24 +1088,26 @@ class AnazhRealm_koerper_leib {
         if (!(rig && (rig.irisL || rig.irisR || rig.lidTL || rig.lidTR))) return;
         const mp = this._koerperMotionProfile(false, emotions);
         if (!mp) return;
-        const blinkRate = Math.max(0.1, Number(mp.blinkRate) || 0.5);
-        // Deterministisch: Periode aus blinkRate (Lab-Mitte ~1.0/rate), Pulse ~0.09s.
-        const period = 1.0 / blinkRate;
-        const phase = ((t % period) + period) % period;
-        const blinkDur = 0.09;
-        let open = 1.0;
-        if (phase < blinkDur) {
-            const bf = phase / blinkDur;
-            // Lab-Form: zu → 0.3 → auf; open 1→0.3→1
-            open = bf < 0.45 ? 1.0 - (bf / 0.45) * 0.7 : 0.3 + ((bf - 0.45) / 0.55) * 0.7;
-        }
-        // DER LIDSCHLAG WANDERT (koerper `lidLage`, w28-gesicht): das Oberlid ist eine Schale hinter dem Augapfel, sein Rand fährt
-        // über ihn auf den des Unterlids — das Lab-Maß `open` (1 → 0,3 → 1) als Schluss 0 → 1 → 0. Bis hier stauchte der Schlag
-        // die Höhe des flachen Lids auf 0,3: es wurde dünner, das Auge ging auf.
+        // DER LIDSCHLAG IST GESETZ DES KERNS (tag 25, koerper `lidSchlag`): die Rate der Haltung (`blinkRate` × 34 je Minute, Ruhe 17 —
+        // Bentivoglio 1997), je Fenster ein Schlag an der Stelle der Saat des Leibs (`standPerson`, die Bewohner nie zugleich), 280 ms
+        // lang (Band 100–400) auf der Uhr des Leibs. Bis hier schlug jedes Lid alle 1/Rate s (30 je Minute) 90 ms lang und halb.
+        // Das Gelenk des Lids trägt die Schale UND die oberen Ringe des Gesichts-Netzes (foundry `__gesichtNetzEin` lid): das Lid
+        // des Gesichts schließt. DER MUND (koerper `mundOeffnung`/`mundWinkel`): die Haltung nennt das Tun (mahl kaut, gesellig
+        // spricht, joy lacht, die Ruhe gähnt selten), der Unterkiefer dreht um sein Gelenk.
         const KC = globalThis.__koerperCore;
-        if (!KC || typeof KC.lidLage !== "function")
-            throw new Error("AUGEN: koerper-Kern ohne lidLage — der Lidschlag folgt dem Gesetz (fail-closed)");
-        const [lidY, lidZ] = KC.lidLage((1 - open) / 0.7);
+        if (
+            !KC ||
+            typeof KC.lidLage !== "function" ||
+            typeof KC.lidSchlag !== "function" ||
+            typeof KC.mundOeffnung !== "function"
+        )
+            throw new Error(
+                "AUGEN: koerper-Kern ohne lidLage/lidSchlag/mundOeffnung — Lid und Mund folgen dem Gesetz (fail-closed)"
+            );
+        const saat = Math.round((Number(rig.standPerson) || 0) * 1e6);
+        const [lidY, lidZ] = KC.lidLage(KC.lidSchlag(t, Number(mp.blinkRate) || 0.5, saat));
+        if (rig.kiefer)
+            rig.kiefer.rotation.x = KC.mundWinkel(KC.mundOeffnung(this._koerperMotionName(false, emotions), t, saat));
         for (const lid of [rig.lidTL, rig.lidTR])
             if (lid && lid.position) {
                 lid.position.y = lidY;

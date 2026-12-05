@@ -1490,7 +1490,10 @@
         kopfHaut: Object.freeze({ vox: 0.026, voxGrob: 1.25, blend: 0.055, mundSpalt: 0.15, hoehleSaum: 0.4, brauSaum: Object.freeze([0.05, 0.008]),
             brauBogen: 0.04, verdeckung: Object.freeze({ schritt: 0.05, stufen: 4, staerke: 1.0, frei: 0.97, oben: 1,
                 kanal: Object.freeze([0.373, 1, 1]) }), rund: Object.freeze({ anteil: 0.8, max: 0.12, vor: 0.1, auge: 0.17 }),
-                haarVor: 0.1, lidRandTon: 0.72 }),
+                haarVor: 0.1, lidRandTon: 0.72,
+                // der Anteil des Unterlids am Ton der Wimpern-Linie: Zahl × Länge unten ÷ oben — 75–80 × 5–6 mm gegen 90–160 × 7–8 mm
+                // (Aumond & Bitton 2018, StatPearls NBK537278: 5–6 Reihen oben, 3–4 unten) ≈ 0,45
+                lidRandUnten: 0.45 }),
         handHaut: Object.freeze({ vox: 0.015, blend: 0.02 }),
         fussHaut: Object.freeze({ vox: 0.03, blend: 0.035 }),
         // DER HAUSHALT DER NAHEN STUFE (w28-leib-kanon; Leser: der Ofen, die Zeile der Stufe): der höchste Anteil der Zeile für
@@ -2873,6 +2876,7 @@
         [-1,1].forEach(sd=>{const n2=marke('noseA',reg('noseA'+(sd===1?'1':'-1'),s(0.035*GS.naseFluegel,matSkin,[0.93,0.82,1.12])));n2.position.set(sd*0.0565*GS.naseFluegel,PF.Sn[0]+0.022,PF.Sn[1]+0.002);GZ.add(n2);GT.nase.push(n2);});GT.nase.push(noseTip);
         const upperLip=marke('upperLip',s(0.12,matLips,[GS.mundBreite,0.42*GS.lippe,0.62*GS.lippe]));upperLip.position.set(0,PF.Ls[0],PF.Ls[1]-0.12*0.62*GS.lippe-GS.lippeBogen);GZ.add(upperLip);upperLipRef=upperLip;GT.mund.push(upperLip);
         const lowerLip=marke('lowerLip',s(0.14,matLips,[0.95,0.48*GS.lippe,0.64*GS.lippe]));lowerLip.position.set(0,lipY-0.052*GS.lippe,PF.Li[1]-0.14*0.64*GS.lippe-GS.lippeBogen);GZ.add(lowerLip);lowerLipRef=lowerLip;GT.mund.push(lowerLip);
+        { const KF=MUND_GESETZ.kiefer,OH0=MENSCH_GESTALT.ohr;const kiefer=reg('kiefer',F.gruppe());kiefer.position.set(0,eyeY-0.04-OH0.tiefer-KF.tiefer,OH0.z+KF.vor);GZ.add(kiefer); }   // tag25: DER UNTERKIEFER ist ein gelenk (MUND_GESETZ.kiefer): vor und unter dem ohr, seine drehung oeffnet den mund -- die unterlippe (gesichtNetz kiefer), die unteren zaehne und die zunge (mundRaum) haengen an ihm
         GZ.userData.__profil={G:PF.G,N:PF.N,Prn:PF.Prn,Sn:PF.Sn,Ls:PF.Ls,Li:PF.Li,Pg:PF.Pg,me:PF.me,sto:PF.sto,horn:PF.hornhaut,kehle:[(PF.Li[0]+PF.Pg[0])/2,PF.linie((PF.Li[0]+PF.Pg[0])/2)-PF.aKehle],auge:[aD/2,eyeY,eZ,0.12*AU.mass],bY:bY,schaedel:[0,kalCY,-SCH.hinten,kalHB,kalR*kalSY,kalR*SCH.lang]};
         { const fl=s(1,matSkin,[1,1,1]);fl.userData.__gesichtFlaeche=true;GZ.add(fl);gesichtFlaecheKasten(fl,GZ.userData.__profil); }   // die EINE haut des gesichts: ihr ellipsoid ist nur ihr kasten, ihr abstand ist der der flaeche (`gesichtFlaeche`)
         [-1,1].forEach(sd=>{const e=F.gruppe(),em=F.gruppe();const helix=s(0.12,matSkin,[0.35,1.7,0.95]);em.add(helix);const concha=s(0.09,matSocket,[0.55,0.95,0.5]);concha.position.set(sd*-0.02,0.0,0.03);e.add(concha);const tragus=s(0.042,matSkin,[0.6,0.75,0.5]);tragus.position.set(sd*-0.065,-0.03,0.07);em.add(tragus);const lobe=s(0.055,matSkin,[0.5,0.75,1]);lobe.position.set(sd*-0.01,-0.17,0.02);em.add(lobe);em.rotation.z=sd*-MENSCH_GESTALT.ohr.neig;e.add(em);const OH=MENSCH_GESTALT.ohr,oY=eyeY-0.04-OH.tiefer,oH=0.114*OH.mass;e.position.set(sd*(kalSeite(oY,OH.z)+OH.ab+oH*Math.sin(OH.dreh)),oY,OH.z-oH*Math.cos(OH.dreh));e.scale.setScalar(OH.mass);e.rotation.y=sd*-OH.dreh;e.userData.__ohr=true;headGroup.add(e);});   // w28-kopf-kalotte: die NEIGUNG des ohrs (ohr.neig) traegt die gruppe seiner HAUT-formen (muschel, tragus, laeppchen); die mulde (ton der hoehle) bleibt in der gruppe des ohrs -- mit ihr gedreht kippte ihre normale in der grobstufe an +-1 ULP von cos und sin (plattform-probe: mensch-L1|socket)
@@ -5801,7 +5805,201 @@
         // Zeile `zeilen`, um den Mund der Ring `haut`. Band (Epic, UE5 Static Mesh Automatic LOD: die Gruppe der Engine reduziert je
         // Stufe auf 50 % der Dreiecke, das Beispiel der Anleitung LOD2 25 %): L1 trägt 25–50 % von L0 — gelesen 1 136 von 3 310 (34 %)
         grob: Object.freeze({ weite: 2, ringe: Object.freeze([0, 1, 3, 5, 7]), zeilen: Object.freeze([0.5]), haut: Object.freeze([5]) }),
+        // DAS LID IM NETZ (tag 25): die Ringe der oberen Lidspalte hängen am Gelenk des Lids (lidTL/lidTR, `lidLage`) — der Lidrand und
+        // der Tarsus ganz (die Platte ist steif), die Furche und die Deckfalte zum Teil, die Fläche nicht; je Ring der Anteil
+        lidRinge: Object.freeze([1, 1, 1, 0.85, 0.35, 0.15, 0.05, 0]),
     }); // prettier-ignore
+    // DER MUNDRAUM (tag 25, mensch.leib.gesicht#3 „Zähne“; der Schöpfer 5.12.: „zähne, zunge, kommt auch irgendwann?“): hinter den Lippen
+    // eine Höhle mit ZAHNBÖGEN und ZUNGE, der Unterkiefer ein Gelenk (`kiefer`, Glied des Baums) — die Öffnung ist eine Drehung um ihn,
+    // die Lippe darunter folgt ihm (`gesichtNetz` kiefer), nie ein Loch und nie eine dunkle Fläche. Die Zähne je Quadrant von der Mitte
+    // (bleibend: Schneidezahn 1, 2, Eckzahn, Prämolar 1, 2, Molar 1, 2, 3 — 32; Milch: Schneidezahn 1, 2, Eckzahn, Milchmolar 1, 2 — 20)
+    // als [Breite mesiodistal, Kronenhöhe, Dicke] in mm: Wheeler's Dental Anatomy (Nelson & Ash 2010, Kronenmaße) aus der Erinnerung —
+    // der obere mittlere Schneidezahn 8,5 breit, 10,5 hoch (Band 8–9,5). Der Durchbruch [Jahr] je Zahn, der Wechsel der Milchzähne mit dem
+    // Durchbruch ihres Nachfolgers. DIE SICHT DER ZÄHNE (Vig & Brundo 1978, J Prosthet Dent 39:502, Schneidekante unter der Oberlippe in
+    // Ruhe, mm): oben 3,4 · 1,6 · 1,0 · 0,5 · 0 (unter 30 · 30–39 · 40–49 · 50–59 · über 60 Jahre), unten 0,5 · 0,8 · 2,0 · 2,4 · 3,0 —
+    // der junge Mund zeigt die oberen, der alte die unteren. DER VERLUST (DMS V, IDZ 2016, fehlende Zähne von 28): 35–44 J 2,1 · 65–74 J
+    // 11,1 (zahnlos 12,4 %) · 75–100 J 17,8 (zahnlos 32,8 %) — die Molaren zuerst (`verlust` je Zahn). Die Bögen [halbe Weite am
+    // Molaren, Tiefe bis zu ihm, Exponent] mm (Annahme: Eckzahn-Weite oben ≈ 34, Molaren-Weite ≈ 52, Band 31–37 / 48–56); die Zunge
+    // [halbe Breite, Höhe, Länge], die Höhle [halbe Breite, Höhe, Länge]; die Lippe vor den Schneidezähnen (Ls → Labialfläche) 12 mm.
+    var MUND_GESETZ = Object.freeze({
+        bleibend: Object.freeze({
+            oben: Object.freeze([[8.5, 10.5, 7], [6.5, 9, 6], [7.5, 10, 8], [7, 8.5, 9], [6.5, 8, 9], [10, 7.5, 11], [9, 7, 11], [8.5, 6.5, 10]]),
+            unten: Object.freeze([[5, 9, 6], [5.5, 9.5, 6], [7, 11, 7.5], [7, 8.5, 7.5], [7, 8, 8], [11, 7.5, 10.5], [10.5, 7, 10], [10, 7, 9.5]]),
+            durchbruch: Object.freeze([7, 8, 11, 10, 11, 6, 12, 19]),
+        }),
+        milch: Object.freeze({
+            oben: Object.freeze([[6.5, 6, 5], [5.1, 5.6, 4], [7, 6.5, 7], [7.3, 5.1, 8.5], [8.2, 5.7, 10]]),
+            unten: Object.freeze([[4.2, 5, 4], [4.7, 5.2, 4], [5, 6, 5], [7.7, 6, 7], [9.9, 5.5, 8.7]]),
+            durchbruch: Object.freeze([0.6, 0.9, 1.6, 1.3, 2.4]),
+        }),
+        weisheit: 0.5, // der dritte Molar steht (Annahme: Nichtanlage ≈ 20 %, gezogen ≈ 30 %)
+        sicht: Object.freeze({ J: Object.freeze([25, 35, 45, 55, 65]), oben: Object.freeze([3.4, 1.6, 1.0, 0.5, 0]), unten: Object.freeze([0.5, 0.8, 2.0, 2.4, 3.0]) }),
+        verlust: Object.freeze({ J: Object.freeze([20, 40, 70, 87]), fehlen: Object.freeze([0.3, 2.1, 11.1, 17.8]), zahnlos: Object.freeze([0, 0, 0.124, 0.328]), je: Object.freeze([0.5, 0.6, 0.4, 0.9, 1, 1.5, 1.5, 1.6]) }),
+        bogen: Object.freeze({ oben: Object.freeze([27, 30, 1.9]), unten: Object.freeze([25, 28, 1.9]) }),
+        lippe: 12, ueberbiss: 2.5, stufe: 2.5, // vor den Schneidezähnen; der Überbiss und die Stufe (overjet) der unteren
+        zunge: Object.freeze([17, 8, 24]), hoehle: Object.freeze([31, 17, 34]), kasten: 0.55, // die Höhle quer und längs kastig (Exponent): sie bleibt bis an die Mundwinkel breit
+        // die Töne (sRGB): Zahn, Zahnfleisch, Zunge, Höhle
+        farbe: Object.freeze([0xe6dcc4, 0xc4707a, 0xb0525a, 0x4a1a1e]),
+        // DIE STUFEN (Lehre 19: die Stufe kostet am Schirm): L0 jeder Zahn ein Sechseck-Prisma in drei Ringen (32 Dreiecke), die Zunge
+        // 10 × 6, die Höhle 12 × 8; L1 die Front (Schneidezähne und Eckzahn) als Vierkant, Zunge 6 × 4, Höhle 8 × 5; die Menge nichts
+        fein: Object.freeze({ ecken: 6, ringe: 3, zaehne: 8, zunge: Object.freeze([10, 6]), hoehle: Object.freeze([12, 8]) }),
+        grob: Object.freeze({ ecken: 4, ringe: 2, zaehne: 3, zunge: Object.freeze([6, 4]), hoehle: Object.freeze([8, 5]) }),
+        // DAS GELENK: vom Ohr (`ohr`, Kopf-Raum) um [tiefer, vor]; der Hebel bis zur Schneidekante (mm, Annahme: Condylion–Infradentale
+        // ≈ 100, Band 90–110)
+        kiefer: Object.freeze({ tiefer: 0.08, vor: 0.02, hebel: 100 }),
+        // DIE ÖFFNUNG an der Schneidekante (mm) je Tun: kauen — Po et al. 2011 (J Oral Rehabil 38:695): Kau-Takt 0,94–2,17 Hz, Mittel
+        // 1,4 Hz; die Öffnung 12–20 mm (Annahme) · sprechen — die Silben 4–5 je s (Annahme), die Öffnung 4–12 mm · lachen 15–25 mm ·
+        // gähnen — Provine 1986 (Ethology 72:109): die Dauer 6 s; die größte Öffnung 40–60 mm (Annahme), am Ruhenden 1 je 10 min
+        kauen: Object.freeze({ hz: 1.4, mm: Object.freeze([4, 16]), bissen: 14, schluck: 4 }),
+        sprechen: Object.freeze({ hz: 4.5, mm: Object.freeze([2, 9]), zug: 6, redet: 0.5 }),
+        lachen: Object.freeze({ hz: 5, mm: Object.freeze([14, 22]) }),
+        gaehnen: Object.freeze({ s: 6, mm: 40, jeS: 600 }),
+    }); // prettier-ignore
+    function _mundHash(a, b) {
+        var h = Math.imul((a | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((b | 0) + 0x632be5ab, 0xc2b2ae35);
+        h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+        h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+        return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+    }
+    function _mundBand(X, Y, x) {
+        if (x <= X[0]) return Y[0];
+        for (var i = 1; i < X.length; i++) if (x <= X[i]) return Y[i - 1] + ((Y[i] - Y[i - 1]) * (x - X[i - 1])) / (X[i] - X[i - 1]);
+        return Y[Y.length - 1];
+    }
+    // DAS GEBISS EINES LEIBS: das Alter (Regler `age` → Jahre) und die Saat → je Kiefer und Quadrant die stehenden Zähne
+    // { milch: [oben, unten] je Quadrant die Indizes, bleibend: dito, zahl, sichtO, sichtU (mm) }
+    function gebiss(age, saat) {
+        var J = alterJahre(+age || 0), M = MUND_GESETZ, V = M.verlust, s = saat >>> 0; // prettier-ignore
+        var fehlen = _mundBand(V.J, V.fehlen, J), zahnlos = _mundHash(s, 77) < _mundBand(V.J, V.zahnlos, J); // prettier-ignore
+        var jeSumme = 4 * V.je.slice(0, 7).reduce(function (a, b) { return a + b; }, 0); // prettier-ignore
+        var o = { milch: [[], []], bleibend: [[], []], zahl: 0, J: J, sichtO: _mundBand(M.sicht.J, M.sicht.oben, J), sichtU: _mundBand(M.sicht.J, M.sicht.unten, J) }; // prettier-ignore
+        for (var k = 0; k < 2; k++)
+            for (var q = 0; q < 2; q++) {
+                var B = o.bleibend[k][q] || (o.bleibend[k][q] = []), Mi = o.milch[k][q] || (o.milch[k][q] = []); // prettier-ignore
+                for (var i = 0; i < 8; i++) {
+                    var da = J >= M.bleibend.durchbruch[i] && (i < 7 || _mundHash(s, 900 + k * 2 + q) < M.weisheit);
+                    // der Verlust: die Wahrscheinlichkeit je Zahn nach seinem Gewicht (die Molaren zuerst), der Wurf der Saat je Zahn
+                    if (da && (zahnlos || _mundHash(s, 100 + k * 32 + q * 8 + i) < (fehlen * V.je[i]) / jeSumme)) da = false; // prettier-ignore
+                    if (da) B.push(i);
+                    // der Milchzahn steht von seinem Durchbruch bis zu dem seines Nachfolgers (Milchmolar 1, 2 → Prämolar 1, 2)
+                    if (i < 5 && J >= M.milch.durchbruch[i] && J < M.bleibend.durchbruch[i]) Mi.push(i);
+                }
+                o.zahl += B.length + Mi.length;
+            }
+        return o;
+    }
+    // DER RAUM DES MUNDS als Netz im Raum der Gruppe des Gesichts (der Ofen gießt ihn wie das Netz des Gesichts): → { pos, idx, ton (0 Zahn,
+    // 1 Zahnfleisch, 2 Zunge, 3 Höhle), kiefer (je Ecke ihr Anteil am Unterkiefer: die unteren Zähne und die Zunge 1, die Höhle
+    // unter der Ebene der Schneiden), gebiss, dreiecke }. `grob` die Stufe L1 (`MUND_GESETZ.grob`). Die Höhle zeigt nach innen: von
+    // außen fällt ihre Vorderwand (Rückseite), durch die Lippen sieht man ihre Hinterwand, Zunge und Zähne.
+    function mundRaum(GZ, dials, saat, grob) {
+        var M = MUND_GESETZ, S = grob ? M.grob : M.fein, PR = GZ.userData.__profil; // prettier-ignore
+        if (!PR || !PR.Ls) throw new Error("MUNDRAUM: die Gruppe des Gesichts trägt kein Profil (fail-closed)");
+        var mm = gesichtNetz(GZ, true).mm, sto = PR.sto, zL = PR.Ls[1] - M.lippe * mm, G = gebiss(dials && dials.age, saat); // prettier-ignore
+        var pos = [], idx = [], ton = [], kw = []; // prettier-ignore
+        var ecke = function (x, y, z, t, w) { pos.push(x, y, z); ton.push(t); kw.push(w); return ton.length - 1; }; // prettier-ignore
+        // der Bogen: z(x) = z0 − D·(|x|/W)^p, die Länge über x (Schritt 0,25 mm), je Zahn seine Mitte, Tangente und Normale
+        var bogen = function (B, z0, zaehne, yKante, unten, milch) {
+            var W = B[0] * mm, D = B[1] * mm, p = B[2], zz = function (x) { return z0 - D * Math.pow(Math.abs(x) / W, p); }; // prettier-ignore
+            var reihe = milch ? M.milch : M.bleibend, tafel = unten ? reihe.unten : reihe.oben; // prettier-ignore
+            [-1, 1].forEach(function (sd, q) {
+                var x = 0, s = 0, idxZ = zaehne[q] || [], start = 0; // prettier-ignore
+                for (var i = 0; i < Math.min(S.zaehne, tafel.length); i++) {
+                    var Z = tafel[i], w = Z[0] * mm, ziel = start + w / 2; // prettier-ignore
+                    while (s < ziel && x < 2 * W) { var dx = 0.25 * mm; s += Math.hypot(dx, zz(x + dx) - zz(x)); x += dx; } // prettier-ignore
+                    start += w;
+                    if (idxZ.indexOf(i) < 0) continue;
+                    // die Tangente (vom Mittel weg) und die Normale nach außen; der Bogen ist die Labialfläche, die Mitte liegt d/2 innen
+                    var tx = 0.5 * mm, tz = zz(x + tx) - zz(x), tl = Math.hypot(tx, tz), ux = (sd * tx) / tl, uz = tz / tl, nx = (-sd * tz) / tl, nz = tx / tl; // prettier-ignore
+                    var h = Z[1] * mm, d = Z[2] * mm, cx = sd * x - (nx * d) / 2, cz = zz(x) - (nz * d) / 2; // prettier-ignore
+                    // die Ebene der Kauflächen steigt nach hinten (Spee): 0,12 der Tiefe
+                    var kante = yKante + 0.12 * (z0 - zz(x));
+                    var form = i < 2 ? [0.95, 0.3] : i === 2 ? [0.5, 0.5] : [0.88, 0.85]; // die Schneide dünn, der Eckzahn spitz, die Kaufläche breit
+                    var ring = [], nE = S.ecken; // prettier-ignore
+                    for (var r = 0; r < S.ringe; r++) {
+                        var f = r / (S.ringe - 1), y = unten ? kante - h * (1 - f) : kante + h * (1 - f), b = 1 + (form[0] - 1) * f, dd = 1 + (form[1] - 1) * f; // prettier-ignore
+                        var tonR = S.ringe > 2 && r === 0 ? 1 : 0, lage = []; // prettier-ignore
+                        for (var e = 0; e < nE; e++) {
+                            var a = (2 * Math.PI * (e + 0.5)) / nE, lu = (Math.cos(a) * w * b) / 2, lv = (Math.sin(a) * d * dd) / 2; // prettier-ignore
+                            lage.push(ecke(cx + ux * lu + nx * lv, y, cz + uz * lu + nz * lv, tonR, unten ? 1 : 0));
+                        }
+                        ring.push(lage);
+                    }
+                    for (var r2 = 0; r2 < ring.length - 1; r2++) for (var e2 = 0; e2 < nE; e2++) { var a0 = ring[r2][e2], a1 = ring[r2][(e2 + 1) % nE], b0 = ring[r2 + 1][e2], b1 = ring[r2 + 1][(e2 + 1) % nE]; idx.push(a0, b0, a1, a1, b0, b1); } // prettier-ignore
+                    var kap = ring[ring.length - 1];
+                    for (var e3 = 1; e3 < nE - 1; e3++) idx.push(kap[0], kap[e3 + 1], kap[e3]);
+                }
+            });
+        };
+        var yO = sto - G.sichtO * mm, yU = yO + M.ueberbiss * mm, zU = zL - M.stufe * mm - 2 * mm; // prettier-ignore
+        var milch = G.milch[0][0].length + G.milch[0][1].length + G.milch[1][0].length + G.milch[1][1].length > 0; // prettier-ignore
+        bogen(M.bogen.oben, zL, G.bleibend[0], yO, false, false);
+        bogen(M.bogen.unten, zU, G.bleibend[1], yU, true, false);
+        if (milch) { bogen(M.bogen.oben.map(function (v, i) { return i < 2 ? v * 0.8 : v; }), zL, G.milch[0], yO, false, true); bogen(M.bogen.unten.map(function (v, i) { return i < 2 ? v * 0.8 : v; }), zU, G.milch[1], yU, true, true); } // prettier-ignore
+        // die Ellipsoide: Zunge (außen) und Höhle (innen) — UV-Kugel w × h
+        var kugel = function (c, h, nW, nH, t, innen, kiefer, ex) {
+            var ka = function (v) { return ex ? Math.sign(v) * Math.pow(Math.abs(v), ex) : v; }; // prettier-ignore
+            var o = ton.length;
+            for (var j = 0; j <= nH; j++)
+                for (var i = 0; i < nW; i++) {
+                    var th = (Math.PI * j) / nH, ph = (2 * Math.PI * i) / nW, x = c[0] + h[0] * ka(Math.sin(th) * Math.cos(ph)), y = c[1] + h[1] * Math.cos(th), z = c[2] + h[2] * ka(Math.sin(th) * Math.sin(ph)); // prettier-ignore
+                    ecke(x, y, z, t, kiefer(y));
+                }
+            for (var j2 = 0; j2 < nH; j2++)
+                for (var i2 = 0; i2 < nW; i2++) {
+                    var a = o + j2 * nW + i2, b = o + j2 * nW + ((i2 + 1) % nW), c2 = a + nW, d = b + nW; // prettier-ignore
+                    if (j2 > 0) innen ? idx.push(a, c2, b) : idx.push(a, b, c2);
+                    if (j2 < nH - 1) innen ? idx.push(b, c2, d) : idx.push(b, d, c2);
+                }
+        };
+        var Zg = M.zunge, Ho = M.hoehle; // prettier-ignore
+        kugel([0, yU - (Zg[1] + 2) * mm, zU - 6 * mm - Zg[2] * mm], Zg.map(function (v) { return v * mm; }), S.zunge[0], S.zunge[1], 2, false, function () { return 1; }); // prettier-ignore
+        kugel([0, sto - 4 * mm, zL + 4 * mm - Ho[2] * mm], Ho.map(function (v) { return v * mm; }), S.hoehle[0], S.hoehle[1], 3, true, function (y) { var u = Math.max(0, Math.min(1, (yO + mm - y) / (7 * mm))); return u * u * (3 - 2 * u); }, M.kasten); // prettier-ignore
+        return { pos: Float32Array.from(pos), idx: Uint32Array.from(idx), ton: Uint8Array.from(ton), kiefer: Float32Array.from(kw), gebiss: G, dreiecke: idx.length / 3, mm: mm };
+    }
+    // DER LIDSCHLAG IN DER ZEIT (tag 25, mensch.leib.gesicht#2 „Lidschlag“): → `zu` ∈ [0, 1] des Lids zur Uhr t (s, die Uhr des Leibs —
+    // nie die Wanduhr) für einen Leib der Saat `saat`. Die Rate: Bentivoglio et al. 1997 (Mov Disord 12:1028, 150 Gesunde): in Ruhe
+    // 17 je Minute, im Gespräch 26, beim Lesen 4,5 — der Regler `blinkRate` der Haltung (MOTION, Ruhe 0,5) × `jeRate` (34) = je Minute.
+    // Die Dauer 100–400 ms (Band; der Schluss schneller als das Öffnen, Kwon et al. 2008): zu `zu` s, geschlossen `halt`, auf `auf`.
+    // Je Fenster von 60/Rate s EIN Schlag an einer Stelle aus der Saat — die Abstände streuen 0…2 Fenster, nie alle Leiber zugleich.
+    var LID_SCHLAG = Object.freeze({ jeRate: 34, zu: 0.08, halt: 0.04, auf: 0.16 });
+    function lidSchlag(t, blinkRate, saat) {
+        var L = LID_SCHLAG, n = Math.max(0.5, L.jeRate * (+blinkRate || 0)), fenster = 60 / n, dauer = L.zu + L.halt + L.auf; // prettier-ignore
+        var k = Math.floor(t / fenster), s0 = k * fenster + _mundHash(saat | 0, k) * Math.max(0, fenster - dauer), d = t - s0; // prettier-ignore
+        if (d < 0 || d > dauer) return 0;
+        if (d < L.zu) return d / L.zu;
+        if (d < L.zu + L.halt) return 1;
+        var u = (d - L.zu - L.halt) / L.auf;
+        return 1 - u * u * (3 - 2 * u);
+    }
+    // DIE ÖFFNUNG DES MUNDS zur Uhr t (s, die Uhr des Leibs) im Tun `tun` (der Name der Haltung: mahl/brotzeit kauen, gesellig spricht,
+    // joy lacht, sonst ruht er und gähnt selten) → mm an der Schneidekante; `mundWinkel` die Drehung des Gelenks dazu (rad, + öffnet)
+    function mundOeffnung(tun, t, saat) {
+        var M = MUND_GESETZ, s = saat | 0, h; // prettier-ignore
+        if (tun === "mahl" || tun === "brotzeit") {
+            var K = M.kauen, zyk = K.bissen + K.schluck, ph = t - Math.floor(t / zyk) * zyk; // prettier-ignore
+            if (ph > K.bissen) return 0;
+            // je Kau-Zyklus seine Höhe zwischen mm[0] und mm[1] (der Bissen wird kleiner), die Zähne treffen sich am Grund
+            var c = 0.5 - 0.5 * Math.cos(2 * Math.PI * K.hz * ph);
+            return (K.mm[0] + (K.mm[1] - K.mm[0]) * _mundHash(s, Math.floor(ph * K.hz) + 7 * Math.floor(t / zyk))) * c;
+        }
+        if (tun === "gesellig") {
+            var Sp = M.sprechen, z = Math.floor(t / Sp.zug); // prettier-ignore
+            if (_mundHash(s, z) > Sp.redet) return 0;
+            var silbe = Math.max(0, Math.sin(2 * Math.PI * Sp.hz * t + 6.283 * _mundHash(s, z + 3)));
+            h = _mundHash(s, Math.floor(t * Sp.hz * 2) + 11);
+            return Sp.mm[0] + (Sp.mm[1] - Sp.mm[0]) * silbe * (0.4 + 0.6 * h);
+        }
+        if (tun === "joy") {
+            var La = M.lachen;
+            return La.mm[0] + (La.mm[1] - La.mm[0]) * (0.5 + 0.5 * Math.sin(2 * Math.PI * La.hz * t));
+        }
+        var Ga = M.gaehnen, gz = Math.floor(t / Ga.jeS), g0 = gz * Ga.jeS + _mundHash(s, gz + 101) * (Ga.jeS - Ga.s), gd = (t - g0) / Ga.s; // prettier-ignore
+        return gd > 0 && gd < 1 ? Ga.mm * Math.pow(Math.sin(Math.PI * gd), 1.5) : 0;
+    }
+    function mundWinkel(mm) {
+        return Math.asin(Math.max(0, Math.min(0.9, (+mm || 0) / MUND_GESETZ.kiefer.hebel)));
+    }
     // Bowyer-Watson über (X, Y): die Dreiecke als Index-Tripel (gegen den Uhrzeigersinn)
     function _delaunay(X, Y) {
         var n = X.length, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, i, k; // prettier-ignore
@@ -5835,7 +6033,7 @@
     var _gnMerk = typeof WeakMap === "function" ? new WeakMap() : null,
         _gnMarken = _gnMerk && new WeakMap(),
         _gnGrob = _gnMerk && new WeakMap();
-    // → { pos (Raum der Gruppe, je Ecke 3), idx, ton (0 Haut — der Ofen wählt den Ton am Ort —, 1 Lippenrot, 2 Nasenloch, 3 Lidrand,
+    // → { pos (Raum der Gruppe, je Ecke 3), idx, ton (0 Haut — der Ofen wählt den Ton am Ort —, 1 Lippenrot, 2 Nasenloch, 3 Lidrand (oben; 5 unten),
     // 4 Lippenspalt), marken { g, se, prn, sn, al, ch } (Raum der Gruppe), spalte (die Ecken des hinteren Lidrands, rechts),
     // schnitt(x, y, z) (die Haut des Felds fällt hier: das Netz zeichnet sie), mm (Kopf-Einheiten je mm am Augapfel) }
     // `nurMarken`: die benannten Ecken und die Spalte ohne Fläche und Delaunay (die Maß-Reihe liest nur sie — ihre Lage ist
@@ -5885,6 +6083,8 @@
             var Ye = (A.kippe / 2) * xi + s * ((ob ? A.oben : A.unten) + o); // prettier-ignore
             return [Xa, Ya + b * (Ye - Ya)];
         };
+        // der Weg des Lids (mm am Augapfel): das Gelenk wandert offen → zu um `lidLage` (Raum des Auges: Radius 0,12 = 12 mm)
+        var lidWeg = (Math.abs(lidLage(1)[0] - lidLage(0)[0]) / 0.01) * (es[1] / es[2]);
         var augRinge = (GR ? GR.ringe.map(function (k) { return A.ringe[k]; }) : A.ringe).map(function (R, k) { // prettier-ignore
             var o = R[0], umf = Math.PI * (A.laenge / 2 + o + (A.oben + A.unten) / 2 + o), n = Math.max(GR ? 12 : 16, Math.round(umf / (R[4] * gw))); // prettier-ignore
             var ring = { pts: [], poly: [] };
@@ -5894,7 +6094,15 @@
                 var p0 = augeP(XY[0], XY[1], h), t = parT(augeP(XY[0], XY[1], 0)); // prettier-ignore
                 var p = senk ? augeP(XY[0], XY[1] - senk, h) : p0;
                 if (R[5] > 0) { var f = surf(parT(p), p[1]); p = [p[0] + R[5] * (f[0] - p[0]), p[1] + R[5] * (f[1] - p[1]), p[2] + R[5] * (f[2] - p[2])]; } // prettier-ignore
-                ring.pts.push(add(t, XY[1] * mm + ec[1], p, k < 2 ? 3 : 0, R[4]));
+                // DIE WIMPERN-LINIE (tag 25): der Lidrand-Ton liegt am Rand selbst — der Spalt (Ring 0) und die Kante des Lids (Ring 1, 0,6 mm)
+                // nur, wo sein Nachbar nah liegt (`fein`); im groben Netz (Ring 1 → 3: 5,5 mm) verlief er als Brillen-Rahmen. Unten trägt
+                // er den Anteil der Wimpern (Ton 5, KOPF_HAUT lidRandUnten)
+                var rk = GR ? GR.ringe[k] : k, rand = rk === 0 || (rk === 1 && !GR); // prettier-ignore
+                var qa = add(t, XY[1] * mm + ec[1], p, rand ? (ob ? 3 : 5) : 0, R[4]);
+                // DAS LID IM NETZ (tag 25): oben hängt der Ring am Gelenk des Lids — so weit, dass sein Rand den unteren trifft (der Weg
+                // des Rands an dieser Stelle ÷ der Weg des Gelenks `lidLage`), je Ring sein Anteil (`lidRinge`)
+                if (ob && s > 1e-6) qa.lw = Math.max(0, Math.min(1, (spalte(phi, 0)[1] - spalte(-phi, 0)[1] - 0.2) / lidWeg)) * GN.lidRinge[GR ? GR.ringe[k] : k]; // prettier-ignore
+                ring.pts.push(qa);
                 ring.poly.push([t, XY[1] * mm + ec[1]]);
             }
             return ring;
@@ -5979,25 +6187,41 @@
         pts.forEach(function (q) { var e = rand(q.t, q.y); if (e < GN.saum[0]) q.p = radial(q.p, -GN.saum[1] * mm * Math.pow(1 - e / GN.saum[0], 2)); }); // prettier-ignore
         var n0 = pts.length, spiegel = []; // prettier-ignore
         for (var m = 0; m < n0; m++) spiegel[m] = pts[m].t > 1e-7 ? add(-pts[m].t, pts[m].y, [-pts[m].p[0], pts[m].p[1], pts[m].p[2]], pts[m].ton, pts[m].w).i : m; // prettier-ignore
+        // (das Lid links hängt am linken Gelenk: das Zeichen des Anteils nennt die Seite, + rechts)
+        for (var m2 = 0; m2 < n0; m2++) if (pts[m2].lw && spiegel[m2] !== m2) pts[spiegel[m2]].lw = -pts[m2].lw;
         harte = harte.concat(harte.map(function (h) { return { pts: h.pts.map(function (q) { return pts[spiegel[q.i]]; }), innen: h.innen, ton: h.ton }; })); // prettier-ignore
         var tri = _delaunay(pts.map(function (q) { return q.t * rRef + 1e-7 * Math.sin(q.i * 12.9898); }), pts.map(function (q) { return q.y + 1e-7 * Math.sin(q.i * 78.233); })).filter(function (T) { // prettier-ignore
             var ct = (pts[T[0]].t + pts[T[1]].t + pts[T[2]].t) / 3, cy = (pts[T[0]].y + pts[T[1]].y + pts[T[2]].y) / 3; // prettier-ignore
-            return cy > yBf(ct) - 0.002 && !_imPoly(spaltPoly, Math.abs(ct), cy);
+            if (!(cy > yBf(ct) - 0.002 && !_imPoly(spaltPoly, Math.abs(ct), cy))) return false;
+            // DER MUND IST OFFEN (tag 25): die Dreiecke über dem Spalt der Lippen (alle drei Ecken im Spalt, über und unter Stomion) fallen —
+            // geschlossen liegen ihre Zeilen aufeinander, offen trennt der Kiefer sie (die Höhle dahinter, `mundRaum`)
+            var ys = [pts[T[0]].y, pts[T[1]].y, pts[T[2]].y];
+            return !(Math.max(Math.abs(ys[0] - sto), Math.abs(ys[1] - sto), Math.abs(ys[2] - sto)) < 0.2 * mm && Math.min(ys[0], ys[1], ys[2]) < sto - 1e-9 && Math.max(ys[0], ys[1], ys[2]) > sto + 1e-9); // prettier-ignore
         });
         // (7) die harten Ränder: die Dreiecke innen tragen eigene Ecken (eigene Normalen, eigener Ton)
-        var pos = pts.map(function (q) { return q.p; }), ton = pts.map(function (q) { return q.ton; }), par = pts.map(function (q) { return [q.t, q.y]; }); // prettier-ignore
+        var pos = pts.map(function (q) { return q.p; }), ton = pts.map(function (q) { return q.ton; }), par = pts.map(function (q) { return [q.t, q.y]; }), lw = pts.map(function (q) { return q.lw || 0; }); // prettier-ignore
         harte.forEach(function (h) {
             var auf = {}, dup = {};
             h.pts.forEach(function (q) { auf[q.i] = true; }); // prettier-ignore
             tri.forEach(function (T) {
                 var ct = (par[T[0]][0] + par[T[1]][0] + par[T[2]][0]) / 3, cy = (par[T[0]][1] + par[T[1]][1] + par[T[2]][1]) / 3; // prettier-ignore
                 if (!h.innen(ct, cy)) return;
-                for (var v = 0; v < 3; v++) if (auf[T[v]]) { if (dup[T[v]] == null) { dup[T[v]] = pos.length; pos.push(pos[T[v]].slice()); ton.push(h.ton); par.push(par[T[v]]); } T[v] = dup[T[v]]; } // prettier-ignore
+                for (var v = 0; v < 3; v++) if (auf[T[v]]) { if (dup[T[v]] == null) { dup[T[v]] = pos.length; pos.push(pos[T[v]].slice()); ton.push(h.ton); par.push(par[T[v]]); lw.push(lw[T[v]]); } T[v] = dup[T[v]]; } // prettier-ignore
             });
         });
+        var ss = function (a, b, x) { var u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); }; // prettier-ignore
+        var kieferAnteil = function (t, y) {
+            var dy = (sto - y) / mm, u = Math.abs(t) / thCh, ex = Math.max(0, ((Math.abs(t) - thCh) * Q.rLs) / mm); // prettier-ignore
+            if (u < 1) return dy > 0 ? 1 - 0.5 * ss(0.6, 1, u) * (1 - ss(0, 6, dy)) : 0.5 * ss(0.6, 1, u) * (1 - ss(0, 4, -dy)); // prettier-ignore
+            return Math.max(0, Math.min(1, 0.5 + (dy - 0.5 * ex) / 14));
+        };
         var out = { schluessel: schluessel, pos: new Float32Array(pos.length * 3), idx: new Uint32Array(tri.length * 3), ton: Uint8Array.from(ton), marken: marken, mm: mm, achse: zA, spalte: augRinge[0].pts.map(function (q) { return q.p; }) }; // prettier-ignore
         // der Parameter-Raum (Bogen × Höhe, Raum der Gruppe): je Ecke ihr Ort, und `parAn` für jeden Punkt — dort näht der Ofen den
         // Rand des Netzes an den Ausschnitt der Haut (foundry `__gesichtNetzEin`)
+        // DIE GEWICHTE DER GELENKE (tag 25) je Ecke: `lid` der Anteil am Gelenk des Lids (+ rechts, − links), `kiefer` der am Unterkiefer —
+        // die Unterlippe und das Kinn ganz, die Oberlippe nur am Winkel, die Wange zwischen beiden (der Winkel des Munds trägt die Hälfte)
+        out.lid = Float32Array.from(lw);
+        out.kiefer = Float32Array.from(par, function (q) { return kieferAnteil(q[0], q[1]); }); // prettier-ignore
         out.par = new Float32Array(par.length * 2);
         par.forEach(function (q, i) { out.par[i * 2] = q[0] * rRef; out.par[i * 2 + 1] = q[1]; }); // prettier-ignore
         out.parAn = function (x, y, z) { return [Math.atan2(x, z - zA) * rRef, y]; }; // prettier-ignore
@@ -16233,6 +16457,13 @@
         gesichtFlaecheTon: gesichtFlaecheTon,
         gesichtNetz: gesichtNetz,
         GESICHT_NETZ: GESICHT_NETZ,
+        MUND_GESETZ: MUND_GESETZ,
+        gebiss: gebiss,
+        mundRaum: mundRaum,
+        LID_SCHLAG: LID_SCHLAG,
+        lidSchlag: lidSchlag,
+        mundOeffnung: mundOeffnung,
+        mundWinkel: mundWinkel,
         GESICHT_FLAECHE: GESICHT_FLAECHE,
         haarKappe: haarKappe,
         HAAR_VOLUMEN: HAAR_VOLUMEN,

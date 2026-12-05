@@ -10482,7 +10482,7 @@ function __gesichtNetzEin(kern, kopf, geo, zuKopf, LK, grob) {
         if (e1.dot(q) < 0) [zipp[t + 1], zipp[t + 2]] = [zipp[t + 2], zipp[t + 1]];
     }
     geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(bleib.concat(netzI.map((k) => k + n0), zipp)), 1));
-    return { n0, iAlt: bleib.length, ton: N.ton, posZ, naht: [nF, nR] };
+    return { n0, iAlt: bleib.length, ton: N.ton, lid: N.lid, kiefer: N.kiefer, posZ, naht: [nF, nR] };
 }
 function __gesichtFlaecheTonAn(F, x, y, z) {
     const m = F.Mg;
@@ -12456,7 +12456,7 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
             return [spalt ? fb.map((x, c) => x * ML[c]) : fb, kern.menschTon(kl)];
         };
         // DER TON DER ECKE DES NETZES (koerper `gesichtNetz` ton): 1 das Lippenrot, 4 der Spalt der Lippen, 2 das Nasenloch, 3 der Lidrand
-        // (die Haut am Ort, dunkler), 0 die Haut am Ort
+        // (die Haut am Ort, dunkler — die Wimpern-Linie oben; 5 unten mit dem Anteil der Wimpern), 0 die Haut am Ort
         const netzTon = (i, x, y, z) => {
             const k = netz.ton[i - netz.n0];
             if (k === 1 || k === 4) return [k === 4 ? farbeVon.get(lippe).map((v, c) => v * ML[c]) : farbeVon.get(lippe), kern.menschTon("lips")];
@@ -12465,7 +12465,9 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
                 return [farbeVon.get(h), kern.menschTon("socket")];
             }
             const r = hautTonAn(x, y, z, true);
-            return k === 3 ? [r[0].map((v) => v * KH.lidRandTon), r[1]] : r;
+            if (k === 5 && !(KH.lidRandUnten >= 0 && KH.lidRandUnten <= 1)) throw new Error("MENSCH-HAUT: kopfHaut.lidRandUnten fehlt (fail-closed)");
+            const f = k === 3 ? KH.lidRandTon : k === 5 ? 1 - (1 - KH.lidRandTon) * KH.lidRandUnten : 1;
+            return f !== 1 ? [r[0].map((v) => v * f), r[1]] : r;
         };
         for (let i = 0; i < pa.count; i++) {
             const [c, t] = netz && i >= netz.n0 ? netzTon(i, pa.getX(i), pa.getY(i), pa.getZ(i)) : hautTonAn(pa.getX(i), pa.getY(i), pa.getZ(i));
@@ -12555,9 +12557,54 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
                 geo.setAttribute(k, new THREE.BufferAttribute(a.array.slice(0, netz.n0 * a.itemSize), a.itemSize));
             }
             geo.setIndex(new THREE.BufferAttribute(ix.slice(0, netz.iAlt), 1));
+            // DAS NETZ HÄNGT AN DEN GELENKEN DES GESICHTS (tag 25, koerper `gesichtNetz` lid · kiefer): je Ecke der Kopf, der Unterkiefer
+            // (die Unterlippe, das Kinn, die Wange zum Teil) und das Lid ihrer Seite (der obere Lidrand und der Tarsus) — der Mund öffnet
+            // und das Lid schließt als Bewegung DIESES Netzes (bis hier stand es starr am Kopf, der Lidschlag war die Schale dahinter).
+            // Es liegt im Raum des Leibs und reist im geskinnten Eimer der Haut (kein Zeichen-Aufruf mehr; die Naht trägt der Kopf).
+            const gelenk = (nm) => (skinJoints.indexOf(nm) < 0 ? skinJoints.push(nm) - 1 : skinJoints.indexOf(nm));
+            const jK = gelenk("head"), jU = gelenk("kiefer"), jL = gelenk("lidTL"), jR = gelenk("lidTR"); // prettier-ignore
+            const zuLeib = new THREE.Matrix4().copy(B.character.matrixWorld).invert();
+            const haengen = (g, gewicht) => {
+                const n = g.attributes.position.count, si = new Float32Array(n * 4), sw = new Float32Array(n * 4); // prettier-ignore
+                for (let i = 0; i < n; i++) {
+                    const [wU, wL, jl] = gewicht(i), wK = Math.max(0, 1 - wU - wL); // prettier-ignore
+                    si.set([jK, jU, jl, jK], i * 4);
+                    sw.set([wK, wU, wL, 0], i * 4);
+                }
+                g.setAttribute("skinIndex", new THREE.BufferAttribute(si, 4));
+                g.setAttribute("skinWeight", new THREE.BufferAttribute(sw, 4));
+            };
+            haengen(netzGeo, (i) => (i < nNetz ? [netz.kiefer[i], Math.abs(netz.lid[i]), netz.lid[i] < 0 ? jL : jR] : [0, 0, jK]));
+            netzGeo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(zuLeib, kopf.matrixWorld));
             const netzKoerper = new THREE.Mesh(netzGeo, matFuer("haut"));
             netzKoerper.userData.__gesichtNetz = true;
-            kopf.add(netzKoerper);
+            netzKoerper.userData.__amKopf = true;
+            B.character.add(netzKoerper);
+            // DER MUNDRAUM (tag 25, koerper `mundRaum`): Zahnbögen, Zunge und Höhle aus dem Gesetz des Leibs (Alter und Saat: Milch-,
+            // bleibendes Gebiss, Lücken im Alter), gegossen wie das Netz — die oberen Zähne am Kopf, die unteren und die Zunge am Kiefer,
+            // die Höhle zwischen beiden. Die Töne sind die des Gesetzes (Zahn und Zahnfleisch, Zunge, Höhle); der Zahn trägt den Ton
+            // des Auges (die Palette des Leibs tönt ihn nicht), das Übrige den der Lippe. Die Menge trägt keinen Mund.
+            const MR = kern.mundRaum(B.gesicht, dials, seed >>> 0, fein);
+            if (!MR || !(MR.dreiecke > 0)) throw new Error("MUNDRAUM: das Gesetz lieferte keinen Mund (fail-closed)");
+            const mundGeo = new THREE.BufferGeometry();
+            mundGeo.setAttribute("position", new THREE.BufferAttribute(MR.pos, 3));
+            mundGeo.setIndex(new THREE.BufferAttribute(MR.idx, 1));
+            const mFarbe = kern.MUND_GESETZ.farbe.map(lin),
+                mCol = new Float32Array(MR.ton.length * 3),
+                mTon = new Float32Array(MR.ton.length);
+            for (let i = 0; i < MR.ton.length; i++) {
+                mCol.set(mFarbe[MR.ton[i]], i * 3);
+                mTon[i] = kern.menschTon(MR.ton[i] === 0 ? "eye" : "lips");
+            }
+            mundGeo.setAttribute("color", new THREE.BufferAttribute(mCol, 3));
+            mundGeo.setAttribute("aTon", new THREE.BufferAttribute(mTon, 1));
+            haengen(mundGeo, (i) => [MR.kiefer[i], 0, jK]);
+            mundGeo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(zuLeib, B.gesicht.matrixWorld));
+            mundGeo.computeVertexNormals();
+            const mundKoerper = new THREE.Mesh(mundGeo, matFuer("haut"));
+            mundKoerper.userData.__mundRaum = MR.gebiss.zahl;
+            mundKoerper.userData.__amKopf = true;
+            B.character.add(mundKoerper);
         }
         const kopfHaut = new THREE.Mesh(geo, matFuer("haut")); // Kopf-lokal gebacken (Identität)
         kopfHaut.userData.__huelle = true;
@@ -12704,6 +12751,8 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
         "ankle1",
         "ankle-1",
         // V18.491.85 — Augen-Welle: iris/lid/eye als Ofen-Gelenke (NICHT skinJoints).
+        // tag 25 — der Unterkiefer (koerper `kiefer`): an ihm hängen Unterlippe, Kinn, untere Zähne und Zunge (der Mund öffnet)
+        "kiefer",
         "irisL",
         "irisR",
         "lidTL",
@@ -12748,7 +12797,7 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
                 gr.roh += d;
             } else {
                 festD += d;
-                if (imKopf.has(node)) kopfFest += d;
+                if (imKopf.has(node) || node.userData.__amKopf) kopfFest += d; // (Netz und Mund des Gesichts hängen am Leib, sie zählen zum Kopf — tag 25)
             }
         });
         if (kopfZeile > 0) {
