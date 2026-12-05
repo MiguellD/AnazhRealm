@@ -96,13 +96,16 @@
 //                                                           laufende Werkbank; scripts/lib/abdruck.cjs): je Ort und benanntem Ding ein Inhalt-Hash
 //   node scripts/werkbank.cjs abdruck --gegen <datei|sha> [--mit f.json]  nennt je Domäne die Dinge, die anders sind (Exit 0)
 //   node scripts/werkbank.cjs abdruck --a-gegen-a | --selbsttest  DIE LINSE „derselbe Kopf zweimal = 0 anders" (Exit 1 beim Namen)
-//   node scripts/werkbank.cjs studio <name> [eval|lesen "<code>" | bild [--neben <referenz>] [--datei f.png] | tausch | ende]
-//                                                           [--wort a,b] [--werk '<json>'] [--query q] [--fenster 1280x800] [--tuer 4470]
-//                                                           DER STUDIO-GRIFF: die leichte Seite worlds/<name> dieses Baums ohne Welt (`studioBefehl`);
-//                                                           `bild --kamera x,y,z --ziel x,y,z [--fov f]` die gesetzte Pose (`STUDIO_POSE`),
-//                                                           `bild --sicht <Knopf>` eine Sicht der Seite ([data-ansicht], die Garage: Perspektive · Isometrie · Seite)
-//                                                           nach JEDEM Laden (öffnen, tausch) die Zeile LAST von selbst: Dreiecke je Stufe gegen die Budget-Zeile
-//                                                           des Kerns, Mesh-Zahl und Bau-ms gegen das Laden davor (`STUDIO_LAST`, der passive Nerv der Werkstatt)
+//   node scripts/werkbank.cjs studio <name> reihe [--nach "<code>"] [--sichten "a=x,y,z>x,y,z;b=…"] [--fov f] [--neben r.jpg[,r2.jpg]]
+//                                                           [--mass "<code>"]  DER STUDIO-GRIFF (`studioBefehl`): die leichte Seite worlds/<name> dieses Baums
+//                                                           als SLAVE der Hauptwerkbank (ein eigenes Fenster in ihrem Browser, `studioHalter`); jede Änderung
+//                                                           einer gelesenen Datei fährt von selbst EINEN Zug: laden → LAST → --nach → Sichten → --mass → Bogen
+//                                                           Vorher · Nachher · Referenz auf artifacts/werkbank/studio-<tür>.jpg
+//   node scripts/werkbank.cjs studio <name> sieh [--seit <zug>]   wartet ≤ 60 s auf den Zug nach dem letzten Speichern: Zeilen + Bild
+//   node scripts/werkbank.cjs studio <name> [eval|lesen "<code>" | bild [--neben r] [--datei f.png] [--kamera x,y,z --ziel x,y,z [--fov f]]
+//                                                           [--sicht <Knopf>] | tausch | ende] [--wort a,b] [--werk '<json>'|null] [--query q] [--fenster 660x820]
+//                                                           [--tuer 4470] [--meister <tür der Hauptwerkbank>, sonst git config werkbank.welt]
+//   node scripts/werkbank.cjs studio                        je Slave des Geräts (Türen 4470–4479) eine Zeile: Studio · Baum · Zug · Alter · Fehler
 //   node scripts/werkbank.cjs kopf <kern>                    DER VERTRAGS-AKT EINES KERNS in EINEM Griff (`kopfBefehl`): prägt die Goldens seines Vertrags
 //                                                           (diag-<kern>-contract, MINT_FORCE) und den Umschlag (mint-asset-goldens, MINT_NUR_DATEN) neu und
 //                                                           nennt in EINER Zeile die Fälle, die gegen HEAD anders sind — das Signal ist diese Zeile, nicht das Rot
@@ -7112,23 +7115,24 @@ function pngHelle(png) {
 // das Tor war die Leinwand im Schnappschuss schwarz — der Blick meldete es als Bild): ein sichtbares Tor oder eine Mitte der Leinwand
 // unter BLICK_SCHWARZ (die Luma eines unbeleuchteten Bildschirms; die dunkelste Nacht trägt Himmel, Sterne, Lichter darüber) wirft
 const BLICK_SCHWARZ = Object.freeze({ mittel: 2, max: 12 });
-// DER BLICK OHNE AKT (die EINE Naht für `blick` und den Bild-Posten der Folge): das Bild der Welt, wie sie gerade steht —
-// `Page.captureScreenshot` über den DevTools-Port des Profils der Sitzung (`/status` nennt es, frei an der Tür), keine Kamera, keine
-// Bühne, kein Takt, keine Tür. → JPEG-Puffer; bricht beim Namen, nie still
-async function blickNehmen({ blind = false } = {}) {
-    const s = await rufe("/status");
+// DER ANSCHLUSS AN DEN BROWSER EINER WERKBANK (die EINE Naht für den Bild-Posten der Folge und den Slave des Studios): `/status` der
+// Tür nennt das Profil der Sitzung (frei an der Tür), sein `DevToolsActivePort` den Browser-Endpunkt (der Endpunkt einer Seite weist
+// eine zweite Verbindung ab). Rohes CDP, flach: wer hier spricht, hängt sich NUR an Ziele, die er selbst nennt — kein Auto-Anhängen,
+// kein Halt neuer Ziele (puppeteer 24 `connect` setzt beides am ganzen Browser und fragt seinen Ziel-Filter erst NACH dem Anhängen:
+// cdp/TargetManager.js `initialize` · `#onAttachedToTarget`). → { cdp(methode, parameter, sitzung), hoere(f), ende(), profil }
+async function browserAnschluss(port, wer) {
+    const s = await werkbankRuf(port, "/status");
     const profil = s && s.boot && s.boot.profil;
-    if (!profil) throw new Error(`blick: die Werkbank :${PORT} nennt kein Profil — ${JSON.stringify(s).slice(0, 160)}`);
+    if (!profil) throw new Error(`${wer}: die Werkbank :${port} nennt kein Profil — ${JSON.stringify(s).slice(0, 160)}`);
     let dt;
     try {
         dt = fs.readFileSync(path.join(profil, "DevToolsActivePort"), "utf8").split(/\r?\n/);
     } catch (e) {
-        throw new Error(`blick: das Profil ${profil} trägt keinen DevTools-Port — ${e.message}`);
+        throw new Error(`${wer}: das Profil ${profil} trägt keinen DevTools-Port — ${e.message}`);
     }
-    // über den Browser-Endpunkt (der Endpunkt der Seite weist eine zweite Verbindung ab): die Welt-Seite suchen, flach anhängen,
-    // das Bild nehmen, lösen — der Browser und die Seite der Werkbank bleiben unberührt
     const ws = new WebSocket(`ws://127.0.0.1:${dt[0]}${dt[1]}`);
     const offen = new Map();
+    const hoerer = new Set();
     let nr = 0;
     const cdp = (method, params, sessionId) =>
         new Promise((ja, nein) => {
@@ -7138,18 +7142,37 @@ async function blickNehmen({ blind = false } = {}) {
         });
     ws.onmessage = (m) => {
         const d = JSON.parse(m.data);
+        if (d.id === undefined) return hoerer.forEach((h) => h(d));
         const o = offen.get(d.id);
         if (!o) return;
         offen.delete(d.id);
-        if (d.error) o.nein(new Error(`blick: ${o.method} — ${d.error.message}`));
+        if (d.error) o.nein(new Error(`${wer}: ${o.method} — ${d.error.message}`));
         else o.ja(d.result);
     };
-    await new Promise((ja, nein) => ((ws.onopen = ja), (ws.onerror = (e) => nein(new Error(`blick: der DevTools-Port ${dt[0]} nahm die Verbindung nicht — ${e.message || "Fehler"}`))))); // prettier-ignore
+    await new Promise((ja, nein) => ((ws.onopen = ja), (ws.onerror = (e) => nein(new Error(`${wer}: der DevTools-Port ${dt[0]} nahm die Verbindung nicht — ${e.message || "Fehler"}`))))); // prettier-ignore
+    // reißt die Verbindung, fällt jede offene Frage beim Namen, und die Hörer erfahren es (`__zu`)
+    ws.onclose = () => {
+        for (const o of offen.values()) o.nein(new Error(`${wer}: der Browser der Werkbank :${port} schloss die Verbindung (${o.method})`));
+        offen.clear();
+        hoerer.forEach((h) => h({ method: "__zu" }));
+    };
+    return { cdp, hoere: (h) => hoerer.add(h), ende: () => ws.close(), profil };
+}
+// die Seite der Welt im Browser einer Werkbank (rein): `index.html` an der Wurzel des Servers, nie ein Studio unter /worlds/
+const istWeltSeite = (url) => /^https?:\/\/[^/]+\/index\.html(?:[?#]|$)/.test(String(url || ""));
+// DER BLICK OHNE AKT (die EINE Naht für `blick` und den Bild-Posten der Folge): das Bild der Welt, wie sie gerade steht —
+// `Page.captureScreenshot` über den DevTools-Port des Profils der Sitzung (`/status` nennt es, frei an der Tür), keine Kamera, keine
+// Bühne, kein Takt, keine Tür. → JPEG-Puffer; bricht beim Namen, nie still
+async function blickNehmen({ blind = false } = {}) {
+    // die Welt-Seite suchen, flach anhängen, das Bild nehmen, lösen — der Browser und die Seite der Werkbank bleiben unberührt
+    const { cdp, ende } = await browserAnschluss(PORT, "blick");
     let uhr;
-    const frist = new Promise((_, nein) => (uhr = setTimeout(() => (ws.close(), nein(new Error("blick: die Seite gab binnen 15 s kein Bild"))), 15000)));
+    const frist = new Promise((_, nein) => (uhr = setTimeout(() => (ende(), nein(new Error("blick: die Seite gab binnen 15 s kein Bild"))), 15000)));
     const nimm = async () => {
         const { targetInfos } = await cdp("Target.getTargets");
-        const seite = targetInfos.find((t) => t.type === "page" && /\/index\.html/.test(t.url));
+        // die Welt-Seite ist das `index.html` an der Wurzel ihres Servers — nie ein Studio (`/worlds/<name>/index.html`), das als Slave im
+        // selben Browser ein eigenes Fenster trägt (`studioHalter`)
+        const seite = targetInfos.find((t) => t.type === "page" && istWeltSeite(t.url));
         if (!seite) throw new Error(`blick: keine Welt-Seite im Browser (${targetInfos.map((t) => t.type + " " + t.url).join(" | ").slice(0, 200)})`);
         const { sessionId } = await cdp("Target.attachToTarget", { targetId: seite.targetId, flatten: true });
         // BLIND (der Bild-Posten): nur die Leinwand — die Bänder von NERV und FOLGE nennen Kopf und Macher (4496 4.12.: „FOLGE ROT ·
@@ -7177,7 +7200,7 @@ async function blickNehmen({ blind = false } = {}) {
         return await Promise.race([frist, nimm()]);
     } finally {
         clearTimeout(uhr);
-        ws.close();
+        ende();
     }
 }
 
@@ -7279,6 +7302,9 @@ function blickSelbsttest() {
     if (!c.bild || c.bild[0] !== 0xff || c.grund) f.push("die stehende Welt gab kein Bild");
     if (blickBefund({ fehler: "eval brach" }).bild) f.push("ein Fehler der Tür gab ein Bild");
     if (blickBefund({ ergebnis: { offen: {}, bild: null, n: 0 } }).bild) f.push("eine Antwort ohne Frame gab ein Bild");
+    // die Welt-Seite, nie ein Studio-Slave im selben Browser
+    if (!istWeltSeite("http://localhost:4396/index.html") || !istWeltSeite("http://127.0.0.1:4490/index.html?welt=1")) f.push("istWeltSeite erkennt die Welt nicht");
+    if (istWeltSeite("http://127.0.0.1:53766/worlds/portale/index.html") || istWeltSeite("about:blank")) f.push("istWeltSeite nahm ein Studio oder eine leere Seite");
     try {
         new Function("r", "T", "return (async () => {" + BLICK_SPIELER(0.5, -0.1) + "\n})()");
         new Function("r", "T", "return (async () => {" + BLICK_SPIELER(null, null) + "\n})()");
@@ -7288,17 +7314,22 @@ function blickSelbsttest() {
     return f;
 }
 
-// ── DER STUDIO-GRIFF (fluss, Schöpfer 5.12.: „wieso nicht die dinge im leichten studio … und erst am schluss im gesamtsystem“) ──
-// `studio <name> [eval|lesen|bild|tausch|ende]`: die leichte Seite `worlds/<name>/index.html` DIESES Baums in einem eigenen kopflosen
-// Browser, gehalten von EINEM Halter-Prozess an der Studio-Tür (`--tuer`, 4470) — ohne Welt, ohne die Seite der Welt, an jedem Gerät
-// gleich. Das Studio prüft das Werk (Gestalt, Maß, Gesetz), die Welt prüft das Bild (DENKWEISE Satz 3). Die Grammatik ist die der Tür:
-// `eval`/`lesen` sprechen in die Seite, `bild [--neben <referenz>]` nimmt sie (die Referenz im selben Bild, beschriftet) und legt die
-// Abnahme-Zeile `<bild>.abnahme.json` mit Studio, Parametern, Werk, Maß und Pose daneben, `tausch` lädt die Seite neu. Der Tausch
-// geschieht auch von selbst: der Halter kennt jede Datei, die die Seite las (Pfad und Stand auf der Platte), und lädt neu, sobald eine
-// sich änderte — ein Edit am Kern steht mit dem nächsten `bild` im Bild. Profis: Unity „Prefab Mode in isolation“ (das Asset ohne die
-// Szene im Standard-Himmel, die Szene ist der zweite Schritt „in context“) · Flutter Hot Reload, Edit → Bild 978 ms (Beispiel der Doku).
+// ── DER STUDIO-GRIFF (fluss, Schöpfer 5.12.: „wieso nicht die dinge im leichten studio … und erst am schluss im gesamtsystem“ ·
+// 13:53: „Studio headless, wieso nicht als slaves in der hauptwerkbank? … wieso nicht echtzeit“) ──
+// `studio <name> [reihe|sieh|eval|lesen|bild|tausch|ende]`: die leichte Seite `worlds/<name>/index.html` DIESES Baums als SLAVE der
+// Hauptwerkbank des Geräts — ein eigenes FENSTER in ihrem Browser (rohes CDP über `browserAnschluss`, ihre Tür aus `git config
+// werkbank.welt`), gehalten von EINEM Halter-Prozess an der Studio-Tür (`--tuer`, 4470–4479). Kein eigener Browser, kein Tab im Fenster
+// der Welt (ein Tab im Vordergrund nähme ihr requestAnimationFrame); der Halter fasst NUR das Ziel an, das er öffnete, und schließt beim
+// Ende nur es. Das Studio prüft das Werk (Gestalt, Maß, Gesetz), die Welt prüft das Bild (DENKWEISE Satz 3).
+// ECHTZEIT: der Halter kennt jede Datei, die die Seite las (Pfad und Stand), prüft sie im Takt STUDIO_TAKT_MS und fährt, sobald eine
+// sich änderte und der Baum STUDIO_STILL_MS ruht, EINEN Zug (`studioTakt`): laden → LAST → `--nach` → die Sichten (STUDIO_POSE) →
+// `--mass` → der Bogen Vorher (erster Zug der Reihe) · Nachher · Referenz mit der Zeile, auf der festen Adresse `studio-<tür>.jpg`.
+// Der Macher: einmal `reihe`, dann Edit → `sieh` → Bild lesen. Profis: webpack `watchOptions.aggregateTimeout` (Vorgabe 20 ms, Beispiel
+// 600 ms: Änderungen einer Ruhe = EIN Bau) · Flutter Hot Reload, Edit → Bild 978 ms (Beispiel der Doku) · Unity „Prefab Mode in isolation“.
 const STUDIO_TUER = Number(opt("--tuer", process.env.WERKBANK_STUDIO_TUER || 4470));
-const STUDIO_RUHE_MS = 30 * 60000; // ohne Ruf schließt der Halter nach 30 min selbst — kein verwaister Browser
+const STUDIO_RUHE_MS = 30 * 60000; // ohne Ruf und ohne Zug schließt der Halter nach 30 min selbst sein Fenster — kein verwaistes
+const STUDIO_TAKT_MS = 250; // der Blick auf die gelesenen Dateien
+const STUDIO_STILL_MS = 150; // so lange ruht der Baum, bevor ein Zug fährt (alle Dateien einer Änderung = EIN Zug)
 const STUDIO_REISE = "anazh.huelle.reise"; // der Schlüssel des reisenden Werks der Hülle (worlds/huelle/huelle.js `REISE`)
 // die Seite des Studios (nur ein Name unter worlds/ mit index.html, nie ein Pfad hinaus)
 function studioSeite(name, wurzel = root) {
@@ -7307,15 +7338,64 @@ function studioSeite(name, wurzel = root) {
         throw new Error(`studio: „${name || ""}“ ist kein Studio dieses Baums — ${alle().join(" · ")}`);
     return `worlds/${name}/index.html`;
 }
-// die Dateien, die sich seit dem Lesen der Seite änderten (gelesen: Datei → Stand beim Lesen; eine verschwundene zählt)
-function studioGeaendert(gelesen, stand = (d) => fs.statSync(d).mtimeMs) {
-    return [...gelesen].filter(([d, t]) => {
+// die Dateien, die sich seit dem Lesen der Seite änderten (gelesen: Datei → Stand beim Lesen, `null` = fehlte beim Lesen; eine
+// verschwundene zählt, eine fehlende erst, wenn sie entsteht); `mitStand` hängt den Stand an („a.js@123“, der Abdruck des Takts)
+function studioGeaendert(gelesen, stand = (d) => fs.statSync(d).mtimeMs, mitStand = false) {
+    const ab = [];
+    for (const [d, t] of gelesen) {
+        let s = "weg";
         try {
-            return stand(d) > t;
-        } catch {
-            return true;
-        }
-    }).map(([d]) => path.relative(root, d).replace(/\\/g, "/"));
+            s = stand(d);
+        } catch {}
+        if (t === null ? s === "weg" : s !== "weg" && !(s > t)) continue;
+        const r = path.relative(root, d).replace(/\\/g, "/");
+        ab.push(mitStand ? `${r}@${s}` : r);
+    }
+    return ab;
+}
+// DER TAKT DER ECHTZEIT (rein): `abdruck` = die geänderten Dateien mit Stand (leer = nichts geändert). Ein Zug fährt erst, wenn der
+// Abdruck seit `still` ms gleich blieb — ein Macher, der drei Dateien speichert, bekommt EINEN Zug, nicht drei halbe
+function studioTakt(z, abdruck, jetzt, still = STUDIO_STILL_MS) {
+    if (!abdruck) return { abdruck: "", seit: null, zug: false };
+    if (abdruck !== z.abdruck) return { abdruck, seit: jetzt, zug: false };
+    return { abdruck, seit: z.seit, zug: jetzt - z.seit >= still };
+}
+// DIE SICHTEN DER REIHE (rein): „frontal=0,1.10,0.55>0,1.10,0;profil=…“ → [{ name, ort, ziel }] — Ort > Ziel in Metern
+function studioSichten(text) {
+    return String(text || "")
+        .split(";")
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .map((t) => {
+            const m = /^([\w-]+)=([^>]+)>(.+)$/.exec(t);
+            if (!m) throw new Error(`studio reihe --sichten: „${t}“ — erwartet name=x,y,z>x,y,z (Ort > Ziel in Metern)`);
+            return { name: m[1], ort: studioDrei(m[2], `--sichten ${m[1]} Ort`), ziel: studioDrei(m[3], `--sichten ${m[1]} Ziel`) };
+        });
+}
+// DIE ZEILE DES MASSES (rein): `mass` aus `--mass` = { name: zahl | { wert, band: [lo, hi] } }, `vor` = das Maß des Zugs davor; je
+// Kennwert Wert (Δ gegen den Zug davor) [Band], ROT außerhalb des Bands → { zeile, rot }
+function studioMassZeile(mass, vor) {
+    if (mass == null) return { zeile: "", rot: false };
+    if (typeof mass !== "object") return { zeile: `MASS ${String(mass).slice(0, 160)}`, rot: false };
+    const w = (x) => (x && typeof x === "object" ? x.wert : x);
+    const f = (n) => (typeof n === "number" ? String(+n.toFixed(3)) : JSON.stringify(n));
+    let rot = false;
+    const teile = Object.entries(mass).map(([k, x]) => {
+        const v = w(x), a = vor && typeof vor === "object" ? w(vor[k]) : undefined; // prettier-ignore
+        const d = typeof v === "number" && typeof a === "number" && v !== a ? ` (${v > a ? "+" : "−"}${f(Math.abs(v - a))})` : "";
+        const b = x && typeof x === "object" && Array.isArray(x.band) ? x.band : null;
+        const aus = !!b && !(v >= b[0] && v <= b[1]);
+        if (aus) rot = true;
+        return `${k} ${f(v)}${d}${b ? ` [${b[0]}…${b[1]}]${aus ? " ROT" : ""}` : ""}`;
+    });
+    return { zeile: `MASS ${teile.join(" · ")}${rot ? " · ROT" : ""}`, rot };
+}
+// ein geworfener Fehler der Seite in einer Zeile, mit Datei:Zeile (`Runtime.exceptionThrown` · `Runtime.evaluate`)
+function studioCdpFehler(x) {
+    if (!x) return "Fehler ohne Angabe";
+    const t = (x.exception && (x.exception.description || x.exception.value)) || x.text || "Fehler";
+    const ort = x.url ? ` (${x.url.replace(/^https?:\/\/[^/]+\//, "").replace(/\?.*$/, "")}:${(x.lineNumber || 0) + 1})` : "";
+    return (String(t).split("\n")[0] + ort).slice(0, 300);
 }
 // DER HAKEN DER SEITE (vor ihrem ersten Skript, ohne eine Zeile im Studio): die Brücke der Hülle (`AnazhHuelle.bruecke(opt)`) und jede
 // Bühne (`AnazhHuelle.buehne`) merken sich — so spricht der Griff dieselben Wörter wie die Welt durchs Tor (`opt.wort`), liest das Werk
@@ -7428,7 +7508,7 @@ function studioLastZeile(last, vor) {
 // (`B.werkSteht` · `B.bild`, der Vorbau und die Treue der Welt), ohne Bühne durch `renderer.render` der Brücke; die Leinwand im selben
 // Takt gelesen. Wie Playwright `toHaveScreenshot`: das Bild gilt, wenn zwei Bilder nacheinander gleich sind (höchstens 12), sonst
 // steht es UNRUHIG beim Namen. Danach weckt ein `resize` die Seite, die wieder mit ihrer eigenen Kamera zeichnet
-async function STUDIO_POSE({ ort, ziel, fov }) {
+async function STUDIO_POSE({ ort, ziel, fov, merke }) {
     const S = window.__studio || {}, b = S.bruecke; // prettier-ignore
     const q = b && b.panorama ? await b.panorama() : null;
     const T = (q && q.THREE) || window.THREE;
@@ -7445,15 +7525,40 @@ async function STUDIO_POSE({ ort, ziel, fov }) {
     const zeichne = B ? () => B.bild(K) : () => (q.renderer.render(q.scene, K), true);
     const takt = () => new Promise((ok) => requestAnimationFrame(() => ok()));
     if (B && B.werkSteht) await B.werkSteht(K);
-    let alt = null, n = 0, url = null; // prettier-ignore
+    // je Bild EIN Abzug der Leinwand im Takt des Zeichnens (eine 2D-Kopie), verglichen an einem Daumen von 256 px Breite — kodiert wird
+    // nur das letzte (ein PNG je Versuch kostete am Studio-Slave ≈ 2 s je Sicht); `merke` legt es als Leinwand in die Seite (der Bogen
+    // des Zugs liest es dort, kein Weg durch node)
+    const fang = () => {
+        const L = R.domElement, c = new OffscreenCanvas(L.width, L.height); // prettier-ignore
+        c.getContext("2d").drawImage(L, 0, 0);
+        return c;
+    };
+    const daumen = (c) => {
+        const d = new OffscreenCanvas(256, Math.max(1, Math.round((256 * c.height) / c.width)));
+        const g = d.getContext("2d", { willReadFrequently: true });
+        g.drawImage(c, 0, 0, d.width, d.height);
+        return g.getImageData(0, 0, d.width, d.height).data;
+    };
+    let alt = null, n = 0, bild = null; // prettier-ignore
     for (; n < 12; n++) {
         let ok = false;
         for (let j = 0; j < 120 && !(ok = zeichne()); j++) await takt();
         if (!ok) return { fehlt: "die Bühne gab binnen 120 Takten kein Bild frei (B.darf)" };
-        url = R.domElement.toDataURL("image/png");
-        if (url === alt) break;
-        alt = url;
+        bild = fang();
+        const d = daumen(bild);
+        if (alt && d.length === alt.length && d.every((v, i) => v === alt[i])) break;
+        alt = d;
         await takt();
+    }
+    let url = null;
+    if (merke) (window.__studioSicht = window.__studioSicht || {})[merke] = bild;
+    else {
+        const blob = await bild.convertToBlob({ type: "image/png" });
+        url = await new Promise((ok) => {
+            const f = new FileReader();
+            f.onload = () => ok(f.result);
+            f.readAsDataURL(blob);
+        });
     }
     const d = K.getWorldDirection(new T.Vector3());
     dispatchEvent(new Event("resize"));
@@ -7482,136 +7587,441 @@ const STUDIO_CODE = studioCode();
 // die Pose aus dem Ruf: „x,y,z“ → [x, y, z] (drei endliche Zahlen) oder ein Fehler beim Namen
 function studioDrei(wort, was) {
     const v = String(wort).split(",").map(Number);
-    if (v.length !== 3 || !v.every(Number.isFinite)) throw new Error(`studio bild: ${was} erwartet x,y,z in Metern — „${wort}“`);
+    if (v.length !== 3 || !v.every(Number.isFinite)) throw new Error(`studio: ${was} erwartet x,y,z in Metern — „${wort}“`);
     return v;
 }
+// DIE HAUPTWERKBANK DES GERÄTS (die Tür, an deren Browser der Slave hängt): `--meister <tür>`, sonst `git config werkbank.welt` (die Folge
+// schreibt sie, alle Bäume des Klons lesen sie) — keine Vorgabe, kein Rückfall auf einen eigenen Browser
+function studioMeister() {
+    const t = String(opt("--meister", "") || gitRuf("config", "--get", "werkbank.welt").stdout.trim());
+    if (!/^\d+$/.test(t)) throw new Error("studio: dieses Gerät nennt keine Hauptwerkbank (`git config werkbank.welt` leer, kein `--meister <tür>`) — sie steht mit `node scripts/werkbank.cjs start --echt --port 4496`"); // prettier-ignore
+    return Number(t);
+}
+// DER BOGEN (eine Funktion der Seite des Slaves, kein Bild-Werkzeug, kein zweiter Browser): je Reihe die Zellen (Vorher · Nachher ·
+// Referenz oder Studio · Referenz) in gleicher Höhe, jede mit ihrem Titel, darunter die Zeilen; ROT steht rot. Eine Zelle ist eine
+// Sicht dieses Zugs (`sicht`: die Leinwand, die STUDIO_POSE mit `merke` in der Seite ließ) oder ein Bild als base64 (über
+// `createImageBitmap(Blob)` gelesen — die CSP der Studios lässt `fetch(data:)` nicht zu); `merke: <name>` gibt die Zelle in ihrer
+// Bogen-Größe als JPEG zurück (Vorher und Referenz reisen so ab dem zweiten Zug klein). → { bild (base64), gemerkt: { name: base64 } }
+async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png" }) {
+    const b64 = async (blob) => {
+        const u = new Uint8Array(await blob.arrayBuffer());
+        let s = "";
+        for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+        return btoa(s);
+    };
+    const lies = (z) => {
+        if (z && z.sicht) return (window.__studioSicht || {})[z.sicht] || null;
+        if (!z || !z.b64) return null;
+        const s = atob(z.b64), u = new Uint8Array(s.length); // prettier-ignore
+        for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+        return createImageBitmap(new Blob([u], { type: z.art || "image/png" }));
+    };
+    const bm = [];
+    for (const r of reihen) bm.push(await Promise.all(r.zellen.map(lies)));
+    const H = hoehe, KOPF = 18, RAND = 8, ZH = 16; // prettier-ignore
+    const breit = (b) => (b ? Math.round((b.width * H) / b.height) : Math.round(H * 0.6));
+    const spalten = [];
+    reihen.forEach((r, i) => r.zellen.forEach((_, j) => (spalten[j] = Math.max(spalten[j] || 0, breit(bm[i][j])))));
+    const W = Math.max(640, spalten.reduce((a, b) => a + b + RAND, RAND));
+    const proZeile = Math.max(40, Math.floor((W - 2 * RAND) / 7.3));
+    const umbruch = [];
+    for (const z of zeilen) for (let i = 0, t = String(z.text); i < t.length || i === 0; i += proZeile) umbruch.push({ text: t.slice(i, i + proZeile), rot: z.rot });
+    const Ht = RAND + reihen.length * (KOPF + H + RAND) + umbruch.length * ZH + RAND;
+    const c = new OffscreenCanvas(W, Ht);
+    const g = c.getContext("2d");
+    g.fillStyle = "#111";
+    g.fillRect(0, 0, W, Ht);
+    g.font = "12px monospace";
+    g.textBaseline = "top";
+    const gemerkt = {};
+    for (let i = 0; i < reihen.length; i++) {
+        let x = RAND;
+        const y = RAND + i * (KOPF + H + RAND);
+        for (let j = 0; j < reihen[i].zellen.length; j++) {
+            const z = reihen[i].zellen[j], b = bm[i][j], w = breit(b); // prettier-ignore
+            g.fillStyle = z.fehlt || !b ? "#f55" : "#ccc";
+            g.fillText(`${reihen[i].name} · ${z.titel}${z.fehlt ? " — " + z.fehlt : b ? "" : " — kein Bild"}`.slice(0, Math.floor(spalten[j] / 7.3)), x, y + 2); // prettier-ignore
+            if (b) g.drawImage(b, x, y + KOPF, w, H);
+            else ((g.strokeStyle = "#f55"), g.strokeRect(x + 0.5, y + KOPF + 0.5, w - 1, H - 1));
+            if (b && z.merke) {
+                const k = new OffscreenCanvas(w, H);
+                k.getContext("2d").drawImage(b, 0, 0, w, H);
+                gemerkt[z.merke] = await b64(await k.convertToBlob({ type: "image/jpeg", quality: 0.92 }));
+            }
+            x += spalten[j] + RAND;
+        }
+    }
+    umbruch.forEach((z, k) => {
+        g.fillStyle = z.rot ? "#f55" : "#eee";
+        g.fillText(z.text, RAND, RAND + reihen.length * (KOPF + H + RAND) + k * ZH);
+    });
+    return { bild: await b64(await c.convertToBlob(art === "image/png" ? { type: art } : { type: art, quality: 0.92 })), gemerkt };
+}
+const STUDIO_BOGEN_HOEHE = 420;
+const studioBildArt = (d) => ({ ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" })[path.extname(d).toLowerCase()];
 // DER HALTER (`studio --halter`, gestartet vom ersten Ruf, abgekoppelt): Statik-Server dieses Baums (welt-boot `statikServer`, ohne Cache,
-// jede gelesene Datei mit ihrem Stand), EIN kopfloser Browser (Rezept linse: WebGPU der Karte, WebGL für r128), EINE Seite, die Tür
+// jede gelesene Datei mit ihrem Stand), EIN Fenster im Browser der Hauptwerkbank (`browserAnschluss`, rohes CDP, flach nur am eigenen
+// Ziel), die Tür, der Takt der Echtzeit
 async function studioHalter() {
-    const { linsenWebGpuArgs, adapterZeile } = require("./lib/software-gpu.cjs");
-    const m = /^(\d+)x(\d+)$/.exec(String(opt("--fenster", "1280x800")));
+    const meister = studioMeister();
+    const m = /^(\d+)x(\d+)$/.exec(String(opt("--fenster", "660x820")));
     if (!m) throw new Error("studio --fenster erwartet <Breite>x<Höhe>");
-    const fenster = { width: +m[1], height: +m[2], deviceScaleFactor: 1 };
     const gelesen = new Map();
     const seiten = statikServer({
         keinCache: true,
         wandle: (p, d) => {
-            if (d) gelesen.set(path.join(root, p), fs.statSync(path.join(root, p)).mtimeMs);
+            const fp = path.join(root, p);
+            try {
+                gelesen.set(fp, d ? fs.statSync(fp).mtimeMs : null);
+            } catch {
+                gelesen.set(fp, null);
+            }
             return d;
         },
     });
     await seiten.lausche(0);
-    const browser = await startePuppeteer({ __rezept: "linse", headless: true, args: linsenWebGpuArgs(), defaultViewport: fenster, protocolTimeout: 180000 }); // prettier-ignore
-    await adapterZeile(browser); // der Adapter der Weiche steht im Log des Halters (W4)
-    const page = await browser.newPage();
-    for (const p of await browser.pages()) if (p !== page) await p.close().catch(() => {});
-    await page.evaluateOnNewDocument(STUDIO_INSTALL);
-    const fehler = [];
-    page.on("pageerror", (e) => fehler.push(fehlerText(e).split("\n")[0].slice(0, 300)));
-    page.on("console", (c) => c.type() === "error" && !/favicon|^Failed to load resource/.test(c.text()) && fehler.push(("[konsole] " + c.text()).slice(0, 300))); // prettier-ignore
-    // eine fehlende Datei nennt ihre Adresse (die Konsole sagt nur „404“)
-    page.on("response", (r) => r.status() >= 400 && !/favicon/.test(r.url()) && fehler.push(`[${r.status()}] ${r.url().replace(/^https?:\/\/[^/]+/, "")}`)); // prettier-ignore
-    const z = { name: null, query: "", worte: [], werk: null, geladen: 0 };
+    const { cdp, hoere, ende } = await browserAnschluss(meister, "studio");
+    const ZIEL = ablage(`studio-${STUDIO_TUER}.ziel.json`), REIHE = ablage(`studio-${STUDIO_TUER}.reihe.json`); // prettier-ignore
+    const BILD = ablage(`studio-${STUDIO_TUER}.jpg`), ZUG = ablage(`studio-${STUDIO_TUER}.zug.json`); // prettier-ignore
     const sag = (t) => console.log(`[studio] ${new Date().toISOString()} ${t}`);
-    // DAS LADEN (öffnen und Tausch sind derselbe Weg): die Seite neu, bis die Brücke rief und jede Bühne steht, dann die Wörter der Welt
-    const laden = async (b) => {
-        const t0 = Date.now();
-        Object.assign(z, { name: b.name, query: b.query || "", worte: b.worte || [], werk: b.werk || null });
-        gelesen.clear();
-        fehler.length = 0;
-        const reise = z.werk && (await page.evaluateOnNewDocument((k, w) => sessionStorage.setItem(k, w), STUDIO_REISE, JSON.stringify(z.werk)));
-        const url = `http://127.0.0.1:${seiten.address().port}/${studioSeite(z.name)}${z.query ? "?" + z.query : ""}`;
-        try {
-            await page.goto(url, { waitUntil: "load", timeout: 120000 });
-        } finally {
-            if (reise) await page.removeScriptToEvaluateOnNewDocument(reise.identifier).catch(() => {});
+    // das Fenster eines abgeschossenen Halters DIESER Tür: nur das Ziel mit der gemerkten ID — nie ein fremdes, nie die Welt
+    try {
+        const alt = jsonLesen(ZIEL).targetId;
+        if (alt && (await cdp("Target.getTargets")).targetInfos.some((t) => t.targetId === alt)) {
+            await cdp("Target.closeTarget", { targetId: alt });
+            sag(`das verwaiste Fenster ${alt} des Halters davor geschlossen`);
         }
-        const steht = `(async () => { const S = window.__studio || {}; for (const B of S.buehnen || []) await B.steht; for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r)); return !!S.bruecke; })()`; // prettier-ignore
-        let bruecke = await page.waitForFunction("!!(window.__studio && window.__studio.bruecke)", { timeout: 30000 }).then(() => true, () => false); // prettier-ignore
-        await page.evaluate(steht);
-        for (const w of z.worte) if (!(await page.evaluate((w) => (window.__studio.bruecke && window.__studio.bruecke.wort ? (window.__studio.bruecke.wort(w), true) : false), w))) bruecke = false; // prettier-ignore
-        if (z.worte.length) await page.evaluate(steht);
-        z.geladen = Date.now();
-        sag(`geladen ${url} in ${Date.now() - t0} ms${bruecke ? "" : " — ohne Brücke"}`);
-        return { url, ladeMs: Date.now() - t0 };
-    };
-    // DER STAND JEDER ANTWORT: Studio, Parameter, Werk, Maß, Pose, die Fehler der Seite seit dem Laden
-    const stand = async () => ({ studio: z.name, query: z.query, worte: z.worte, gereicht: z.werk, ...(await page.evaluate(STUDIO_STAND)), fehler: fehler.slice(0, 20), baum: gitRuf("rev-parse", "--short", "HEAD").stdout.trim(), schmutzig: gitText("diff", "--name-only", "HEAD").split("\n").filter(Boolean) }); // prettier-ignore
-    let ruhe = null;
-    let reihe = Promise.resolve();
+    } catch {}
+    const versatz = STUDIO_TUER - 4470;
+    const { targetId } = await cdp("Target.createTarget", { url: "about:blank", newWindow: true, background: true, left: 1240 - versatz * 40, top: 60 + versatz * 30, width: +m[1], height: +m[2] }); // prettier-ignore
+    jsonAb(ZIEL, { targetId, pid: process.pid, meister });
+    const { sessionId: S } = await cdp("Target.attachToTarget", { targetId, flatten: true });
+    const fehler = [];
+    let geworfen = 0;
+    let geladenWarter = null;
+    let zu = false;
     const schluss = async (grund) => {
+        if (zu) return;
+        zu = true;
         sag(`schließt: ${grund}`);
-        await browser.close().catch(() => {});
+        await cdp("Target.closeTarget", { targetId }).catch(() => {});
+        try {
+            fs.unlinkSync(ZIEL);
+        } catch {}
+        ende();
         process.exit(0);
     };
-    const wecke = () => (clearTimeout(ruhe), (ruhe = setTimeout(() => void schluss("30 min ohne Ruf"), STUDIO_RUHE_MS)));
-    browser.on("disconnected", () => void schluss("der Browser riss"));
+    hoere((d) => {
+        if (d.method === "__zu") return void schluss("der Browser der Hauptwerkbank schloss die Verbindung");
+        if (d.method === "Target.detachedFromTarget" && d.params && d.params.sessionId === S) return void schluss("das Fenster des Studios ging zu");
+        if (d.sessionId !== S) return;
+        const p = d.params || {};
+        if (d.method === "Runtime.exceptionThrown") (geworfen++, fehler.push(studioCdpFehler(p.exceptionDetails)));
+        else if (d.method === "Runtime.consoleAPICalled" && p.type === "error") {
+            const t = (p.args || []).map((a) => (a.value !== undefined ? a.value : a.description || "")).join(" ");
+            if (!/favicon|^Failed to load resource/.test(t)) fehler.push(("[konsole] " + t).slice(0, 300));
+        } else if (d.method === "Network.responseReceived" && p.response && p.response.status >= 400 && !/favicon/.test(p.response.url))
+            fehler.push(`[${p.response.status}] ${p.response.url.replace(/^https?:\/\/[^/]+/, "")}`);
+        else if (d.method === "Page.loadEventFired" && geladenWarter) geladenWarter();
+    });
+    for (const x of ["Page.enable", "Runtime.enable", "Network.enable"]) await cdp(x, {}, S);
+    await cdp("Network.setCacheDisabled", { cacheDisabled: true }, S);
+    await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `(${STUDIO_INSTALL})()` }, S);
+    const werte = async (ausdruck) => {
+        const r = await cdp("Runtime.evaluate", { expression: ausdruck, awaitPromise: true, returnByValue: true }, S);
+        if (r.exceptionDetails) throw new Error(studioCdpFehler(r.exceptionDetails));
+        return r.result.value;
+    };
+    const ruf = (f, arg) => werte(`(${f})(${arg === undefined ? "" : JSON.stringify(arg)})`);
+    const titel = (t) => cdp("Runtime.evaluate", { expression: `document.title = ${JSON.stringify(t)}` }, S).catch(() => {});
+    const abzug = async () => Buffer.from((await cdp("Page.captureScreenshot", { format: "png" }, S)).data, "base64");
+    // die Seite zeichnet selbst: zwei gleiche Abzüge nacheinander, höchstens 12 (die Sicht rastet gedämpft ein)
+    const ruhigesBild = async () => {
+        let alt = null;
+        for (let i = 1; i <= 12; i++) {
+            const png = await abzug();
+            if (alt && png.equals(alt)) return { png, gleich: i };
+            alt = png;
+            await sleep(120);
+        }
+        return { png: alt, gleich: null };
+    };
+    // der Stand des Baums (Kopf + ungebuchte Dateien): zwei git-Rufe, je ≈ 1 s an der Radeon — sie laufen NEBEN dem Zug, nie in seiner Reihe
+    const gitNeben = (...arg) => new Promise((ok) => require("child_process").execFile("git", arg, { cwd: root, maxBuffer: 1 << 24, windowsHide: true }, (e, out) => ok(e ? "" : String(out)))); // prettier-ignore
+    const baumStand = async () => {
+        const [kopf, diff] = await Promise.all([gitNeben("rev-parse", "--short", "HEAD"), gitNeben("diff", "--name-only", "HEAD")]);
+        return { baum: `${path.basename(root)} ${kopf.trim()}`, schmutzig: diff.split("\n").filter(Boolean) };
+    };
+    const z = { name: null, query: "", worte: [], werk: null, geladen: 0, last: null };
+    // DAS LADEN (der eine Weg jedes Zugs): die Seite neu, bis die Brücke rief und jede Bühne steht, dann die Wörter der Welt
+    const laden = async () => {
+        const t0 = Date.now();
+        gelesen.clear();
+        fehler.length = 0;
+        geworfen = 0;
+        // das gereichte Werk reist über sessionStorage; OHNE Werk nimmt derselbe Haken es zurück (OMEN 5.12.: `--werk null` trug das
+        // alte Werk über jedes Laden weiter — der Haken setzte nur, löschte nie)
+        const K = JSON.stringify(STUDIO_REISE);
+        const reise = (await cdp("Page.addScriptToEvaluateOnNewDocument", { source: z.werk ? `sessionStorage.setItem(${K}, ${JSON.stringify(JSON.stringify(z.werk))})` : `sessionStorage.removeItem(${K})` }, S)).identifier; // prettier-ignore
+        const url = `http://127.0.0.1:${seiten.address().port}/${studioSeite(z.name)}${z.query ? "?" + z.query : ""}`;
+        try {
+            const geladen = new Promise((ja, nein) => {
+                const u = setTimeout(() => ((geladenWarter = null), nein(new Error(`studio: ${url} lud nicht binnen 120 s`))), 120000);
+                geladenWarter = () => ((geladenWarter = null), clearTimeout(u), ja());
+            });
+            const n = await cdp("Page.navigate", { url }, S);
+            if (n.errorText) throw new Error(`studio: ${url} — ${n.errorText}`);
+            await geladen;
+        } finally {
+            await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: reise }, S).catch(() => {});
+        }
+        // die Brücke: ≤ 30 s — nach dem ersten geworfenen Fehler nur noch 1,5 s (ein Syntax-Fehler steht sofort, nie erst nach 30 s)
+        let bruecke = false;
+        const tb = Date.now();
+        let erst = null;
+        while (Date.now() - tb < 30000) {
+            if ((bruecke = await werte("!!(window.__studio && window.__studio.bruecke)").catch(() => false))) break;
+            if (geworfen && !erst) erst = Date.now();
+            if (erst && Date.now() - erst > 1500) break;
+            await sleep(100);
+        }
+        const steht = `Promise.race([(async () => { const S = window.__studio || {}; for (const B of S.buehnen || []) await B.steht; for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r)); return true; })(), new Promise((r) => setTimeout(() => r(false), 30000))])`; // prettier-ignore
+        if (bruecke) {
+            if (!(await werte(steht).catch(() => false))) fehler.push("die Bühne stand nicht binnen 30 s (B.steht)");
+            for (const w of z.worte)
+                if (!(await werte(`(() => { const b = window.__studio.bruecke; return b && b.wort ? (b.wort(${JSON.stringify(w)}), true) : false; })()`).catch(() => false))) // prettier-ignore
+                    fehler.push(`die Brücke trägt das Wort „${w}“ nicht`);
+            if (z.worte.length) await werte(steht).catch(() => {});
+        } else fehler.unshift(`die Brücke rief nicht (${geworfen ? "nach einem geworfenen Fehler" : "30 s"}) — kein Werk im Studio`);
+        z.geladen = Date.now();
+        sag(`geladen ${url} in ${Date.now() - t0} ms${bruecke ? "" : " — ohne Brücke"}`);
+        return { url, ladeMs: Date.now() - t0, bruecke };
+    };
+    // DIE REIHE (`studio <name> reihe …`): steht einmal, gemerkt in studio-<tür>.reihe.json (ein neuer Halter findet sie und ihr Vorher)
+    let reihe = null;
+    try {
+        reihe = jsonLesen(REIHE);
+    } catch {}
+    let zugNr = (reihe && reihe.zug) || 0;
+    let fertigNr = zugNr;
+    let letzter = null;
+    try {
+        letzter = jsonLesen(ZUG);
+    } catch {}
+    let ruhe = null;
+    const wecke = () => (clearTimeout(ruhe), (ruhe = setTimeout(() => void schluss("30 min ohne Ruf und ohne Zug"), STUDIO_RUHE_MS)));
+    // DER ZUG (der EINE Weg, von selbst nach der Ruhe oder auf `reihe`/`tausch`): laden → LAST → --nach → Sichten → --mass → Bogen
+    const zug = async (grund, ab = []) => {
+        wecke();
+        const t0 = Date.now();
+        const bs = baumStand();
+        const R = reihe && reihe.name === z.name ? reihe : { name: z.name, sichten: [], vorher: {} };
+        // Speichern → Bild: vom jüngsten Stand der geänderten Dateien (ohne Änderung: vom Ruf) bis zum Bild auf der Platte
+        const gespeichert = Math.max(0, ...ab.map((x) => Number(String(x).split("@").pop()) || 0)) || t0;
+        const o = { nr: ++zugNr, grund, studio: z.name, wann: new Date().toISOString(), getauscht: ab.map((x) => String(x).replace(/@[^@]*$/, "")), fehler: [], schritte: {} }; // prettier-ignore
+        // die Zeit je Schritt (ms): wo ein Zug seine Sekunden lässt, steht in seiner Zeile
+        let tS = t0;
+        const schritt = (n) => ((o.schritte[n] = Date.now() - tS), (tS = Date.now()));
+        try {
+            Object.assign(o, await laden());
+        } catch (e) {
+            o.fehler.push(fehlerText(e).split("\n")[0]);
+        }
+        schritt("laden");
+        try {
+            const last = await ruf(STUDIO_LAST);
+            if (last) Object.assign(o, { last, lastVor: z.last }), (z.last = last);
+        } catch (e) {
+            o.fehler.push(`LAST: ${fehlerText(e).split("\n")[0]}`);
+        }
+        schritt("last");
+        const nachEval = async (was, code) => {
+            try {
+                return await werte(`(async () => { ${code}\n})()\n//# sourceURL=werkbank/studio/${z.name}-${was}.js`);
+            } catch (e) {
+                o.fehler.push(`--${was}: ${fehlerText(e).split("\n")[0]}`);
+                return undefined;
+            }
+        };
+        if (R.nach) o.nach = await nachEval("nach", R.nach);
+        schritt("nach");
+        const sichten = R.sichten && R.sichten.length ? R.sichten : [{ name: "seite" }];
+        // das Nachher bleibt als Leinwand in der Seite (STUDIO_POSE `merke`); nur die Seite ohne Pose reist als PNG
+        const nachher = {};
+        for (const v of sichten) {
+            try {
+                if (!v.ort) nachher[v.name] = { b64: (await ruhigesBild()).png.toString("base64") };
+                else {
+                    const p = await ruf(STUDIO_POSE, { ort: v.ort, ziel: v.ziel, fov: R.fov || null, merke: v.name });
+                    if (p.fehlt) throw new Error(p.fehlt);
+                    nachher[v.name] = { sicht: v.name };
+                }
+            } catch (e) {
+                o.fehler.push(`Sicht ${v.name}: ${fehlerText(e).split("\n")[0]}`);
+            }
+        }
+        schritt("sichten");
+        if (R.mass) o.mass = await nachEval("mass", R.mass);
+        schritt("mass");
+        const mz = studioMassZeile(o.mass, letzter && letzter.studio === z.name ? letzter.mass : null);
+        o.fehler.unshift(...fehler.filter((f) => !o.fehler.includes(f)));
+        const lastZeile = o.last ? studioLastZeile(o.last, o.lastVor).trim() : "";
+        // das Vorher: der erste Zug der Reihe (eine neue Reihe nimmt ein neues), gemerkt in Bogen-Größe; die Referenz ebenso, einmal je Stand
+        const erster = R === reihe && !reihe.vorherZug;
+        const vorherZug = erster ? o.nr : R.vorherZug || null;
+        Object.assign(o, await bs, { massZeile: mz.zeile, massRot: mz.rot, lastZeile, vorherZug });
+        o.speichernBisBildS = +((Date.now() - gespeichert) / 1000).toFixed(1);
+        const klein = (d) => {
+            try {
+                return { b64: fs.readFileSync(d).toString("base64"), art: studioBildArt(d) };
+            } catch (e) {
+                return { fehlt: e.code || e.message };
+            }
+        };
+        const neben = R.neben || [];
+        const refKlein = (i) => {
+            const d = neben[i], k = ablage(`studio-${STUDIO_TUER}.referenz-${i}.jpg`); // prettier-ignore
+            const stand = `${d}@${fs.existsSync(d) ? fs.statSync(d).mtimeMs : "weg"}@${STUDIO_BOGEN_HOEHE}`;
+            if (R.referenz && R.referenz[i] === stand && fs.existsSync(k)) return klein(k);
+            return { ...klein(d), merke: `referenz-${i}`, stand };
+        };
+        const reihen = sichten.map((v, i) => {
+            const n = Math.min(i, neben.length - 1);
+            const nh = nachher[v.name];
+            return {
+                name: v.name,
+                zellen: [
+                    erster && nh ? { titel: `VORHER Zug ${o.nr}`, ...nh, merke: `vorher-${v.name}` } : R.vorher && R.vorher[v.name] ? { titel: `VORHER Zug ${vorherZug}`, ...klein(R.vorher[v.name]) } : null, // prettier-ignore
+                    { titel: `NACHHER Zug ${o.nr}`, ...(nh || { fehlt: "kein Bild" }) },
+                    neben.length ? { titel: `REFERENZ ${path.basename(neben[n])}`, ...refKlein(n) } : null,
+                ].filter(Boolean),
+            };
+        });
+        const zeilen = [
+            { text: `STUDIO ${z.name} · Zug ${o.nr} (${grund}) · Baum ${o.baum}${o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""} · Speichern → Zug ${o.speichernBisBildS} s${o.getauscht.length ? " · getauscht " + o.getauscht.join(", ") : ""}${o.nach !== undefined ? " · nach → " + JSON.stringify(o.nach).slice(0, 80) : ""}`, rot: false }, // prettier-ignore
+            ...(lastZeile ? [{ text: lastZeile, rot: /ROT/.test(lastZeile) }] : []),
+            ...(mz.zeile ? [{ text: mz.zeile, rot: mz.rot }] : []),
+            ...o.fehler.slice(0, 6).map((f) => ({ text: `FEHLER ${f}`, rot: true })),
+        ];
+        try {
+            const b = await ruf(STUDIO_BOGEN, { reihen, zeilen, hoehe: STUDIO_BOGEN_HOEHE, art: "image/jpeg" });
+            fs.writeFileSync(BILD, Buffer.from(b.bild, "base64"));
+            o.bild = BILD;
+            for (const [k, w] of Object.entries(b.gemerkt || {})) {
+                const d = ablage(`studio-${STUDIO_TUER}.${k}.jpg`);
+                fs.writeFileSync(d, Buffer.from(w, "base64"));
+                if (k.startsWith("vorher-")) (reihe.vorher[k.slice(7)] = d), (reihe.vorherZug = o.nr);
+                else if (reihe && reihe.name === z.name) (reihe.referenz = reihe.referenz || {})[k.slice(9)] = reihen.flatMap((r) => r.zellen).find((c) => c.merke === k).stand; // prettier-ignore
+            }
+        } catch (e) {
+            // kein stilles Alt-Bild: scheitert der Bogen, fällt das Bild an der festen Adresse
+            fs.rmSync(BILD, { force: true });
+            o.bild = null;
+            o.fehler.push(`der Bogen brach: ${fehlerText(e).split("\n")[0]}`);
+        }
+        if (reihe) jsonAb(REIHE, { ...reihe, zug: o.nr });
+        schritt("bogen");
+        o.speichernBisBildS = +((Date.now() - gespeichert) / 1000).toFixed(1);
+        o.zugMs = Date.now() - t0;
+        jsonAb(ZUG, o);
+        await titel(`STUDIO ${z.name} · ${path.basename(root)} · Zug ${o.nr}${o.fehler.length ? " · FEHLER " + o.fehler[0].slice(0, 80) : ""}`);
+        sag(`Zug ${o.nr} (${grund}) in ${o.zugMs} ms, Speichern → Bild ${o.speichernBisBildS} s${o.fehler.length ? " · FEHLER " + o.fehler[0] : ""}`);
+        letzter = o;
+        fertigNr = o.nr;
+        return o;
+    };
+    // DIE KETTE: Züge und Akte der Tür nacheinander, nie zwei zugleich an derselben Seite
+    let kette = Promise.resolve();
+    let laufend = 0;
+    const inKette = (f) => {
+        laufend++;
+        const p = kette.then(f).finally(() => laufend--);
+        kette = p.catch(() => {});
+        return p;
+    };
+    const offen = () => laufend > 0 || (!!z.name && studioGeaendert(gelesen).length > 0);
+    // DER TAKT: ändert sich eine gelesene Datei und ruht der Baum STUDIO_STILL_MS, fährt EIN Zug — kein Griff des Machers
+    let takt = { abdruck: "", seit: null };
+    const tick = () => {
+        if (z.name && !laufend) {
+            const ab = studioGeaendert(gelesen, undefined, true);
+            takt = studioTakt(takt, ab.join("|"), Date.now());
+            if (takt.zug) {
+                takt = { abdruck: "", seit: null };
+                inKette(() => zug("Änderung", ab)).catch((e) => sag(`Zug brach: ${fehlerText(e)}`));
+            }
+        }
+        setTimeout(tick, takt.abdruck ? STUDIO_STILL_MS : STUDIO_TAKT_MS);
+    };
+    // SIEH (außerhalb der Kette): der Zug nach dem letzten Speichern — wartet ≤ 60 s, solange ein Zug fährt oder eine Änderung ansteht
+    const sieh = async (seit) => {
+        const t0 = Date.now();
+        const soll = seit != null ? Number(seit) + 1 : offen() ? fertigNr + 1 : fertigNr;
+        while (Date.now() - t0 < 60000 && (fertigNr < soll || offen())) await sleep(100);
+        return { zug: letzter, gewartetMs: Date.now() - t0, offen: offen(), soll };
+    };
+    // DER STAND EINER ANTWORT der Akte eval · lesen · bild · oeffne: Studio, Parameter, Werk, Maß, Pose, die Fehler der Seite
+    const stand = async () => ({ studio: z.name, query: z.query, worte: z.worte, gereicht: z.werk, ...(await werte(STUDIO_STAND)), fehler: fehler.slice(0, 20), ...(await baumStand()) }); // prettier-ignore
     const tat = async (b) => {
         const v = b.verb;
         if (v === "ende") return { ende: true };
-        let getauscht = null;
         // die Parameter bleiben stehen, bis ein Ruf sie nennt (ein anderes Studio beginnt bei seiner Vorgabe)
         const da = b.name === z.name;
         const soll = { name: b.name, query: b.query ?? (da ? z.query : ""), worte: b.worte ?? (da ? z.worte : []), werk: b.werk !== undefined ? b.werk : da ? z.werk : null }; // prettier-ignore
         const neu = !da || soll.query !== z.query || JSON.stringify(soll.worte) !== JSON.stringify(z.worte) || JSON.stringify(soll.werk) !== JSON.stringify(z.werk); // prettier-ignore
-        const ab = z.name ? studioGeaendert(gelesen) : [];
-        let lade = null;
-        if (neu || v === "tausch" || (v !== "lesen" && ab.length)) {
-            getauscht = ab;
-            lade = await laden(soll);
+        Object.assign(z, soll);
+        if (v === "reihe") {
+            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], mass: b.mass || null, vorher: {}, vorherZug: null }; // prettier-ignore
+            return { zug: await zug("Reihe") };
         }
-        const o = { ...(lade || {}), getauscht, seitLadenS: +((Date.now() - z.geladen) / 1000).toFixed(1) };
-        // der passive Nerv: jedes Laden misst die Last des Werks und reicht das Laden davor mit (kein Verb, kein Griff)
-        if (lade) {
-            const last = await page.evaluate(STUDIO_LAST).catch((e) => ({ werk: "?", stufen: [{ stufe: 0, fehler: fehlerText(e).split("\n")[0] }] }));
-            if (last) Object.assign(o, { last, lastVor: z.last || null }), (z.last = last);
-        }
+        const ab = z.geladen ? studioGeaendert(gelesen, undefined, true) : [];
+        let o = {};
+        if (v === "tausch" || neu || ab.length || !z.geladen) o.zug = await zug(v === "tausch" ? "tausch" : neu || !z.geladen ? "öffnen" : "Änderung", ab);
+        o.seitLadenS = +((Date.now() - z.geladen) / 1000).toFixed(1);
         if (v === "eval" || v === "lesen") {
             const t0 = Date.now();
             try {
-                o.ergebnis = await page.evaluate(`(async () => { ${b.code}\n})()\n//# sourceURL=werkbank/studio/${z.name}.js`);
+                o.ergebnis = await werte(`(async () => { ${b.code}\n})()\n//# sourceURL=werkbank/studio/${z.name}.js`);
             } catch (e) {
                 o.fehler = fehlerText(e).split("\n")[0];
             }
             o.ms = Date.now() - t0;
         }
         if (v === "bild" && b.sicht) {
-            const s = await page.evaluate(STUDIO_SICHT, b.sicht);
+            const s = await ruf(STUDIO_SICHT, b.sicht);
             if (s.fehlt) throw new Error(`studio ${z.name} bild --sicht: ${s.fehlt}`);
             o.sicht = s.sicht;
         }
-        Object.assign(o, await stand());
+        const f = o.fehler;
+        o = { ...o, ...(await stand()) };
+        if (f) o.fehler = f;
         if (v === "bild") {
             let png = null;
             if (b.kamera) {
-                const p = await page.evaluate(STUDIO_POSE, { ort: b.kamera, ziel: b.ziel, fov: b.fov || null });
+                const p = await ruf(STUDIO_POSE, { ort: b.kamera, ziel: b.ziel, fov: b.fov || null });
                 if (p.fehlt) throw new Error(`studio ${z.name} bild --kamera: ${p.fehlt}`);
                 png = Buffer.from(p.url.split(",")[1], "base64");
                 Object.assign(o, { pose: p.pose, gleichNach: p.gleich });
             } else {
-                // die Seite zeichnet selbst: zwei gleiche Abzüge nacheinander, höchstens 12 (die Sicht rastet gedämpft ein)
-                let alt = null;
-                o.gleichNach = null;
-                for (let i = 1; i <= 12 && !o.gleichNach; i++) {
-                    png = await page.screenshot({ type: "png" });
-                    if (alt && png.equals(alt)) o.gleichNach = i;
-                    else {
-                        alt = png;
-                        await sleep(120);
-                    }
-                }
+                const r = await ruhigesBild();
+                png = r.png;
+                o.gleichNach = r.gleich;
                 // die Pose nach dem Einrasten (vor ihm las der Stand die Kugel unterwegs)
-                if (o.sicht) o.pose = { ...((await page.evaluate(STUDIO_STAND)).pose || {}), sicht: o.sicht };
+                if (o.sicht) o.pose = { ...((await werte(STUDIO_STAND)).pose || {}), sicht: o.sicht };
             }
             if (!o.gleichNach) o.unruhig = "zwei Bilder nacheinander blieben verschieden (12 Versuche) — die Seite steht nicht";
             const h = pngHelle(png);
             if (h.mittel < BLICK_SCHWARZ.mittel && h.max < BLICK_SCHWARZ.max) o.schwarz = `die Leinwand ist schwarz (Luma ${h.mittel} im Mittel, ${h.max} hellstes Pixel)`;
             let bild = png;
-            if (b.neben) bild = await studioNeben(browser, png, b.neben, `STUDIO ${z.name} · ${o.werk ? `${o.werk.kind} ${o.werk.preset} Same ${o.werk.seed}` : "ohne Werk"} · ${studioPoseZeile(o.pose)} · Baum ${o.baum}${o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""}`); // prettier-ignore
+            // die Referenz im selben Bild: derselbe Bogen wie der Zug (Studio · Referenz), keine zweite Seite
+            if (b.neben) {
+                const studioZeile = `STUDIO ${z.name} · ${o.werk ? `${o.werk.kind} ${o.werk.preset} Same ${o.werk.seed}` : "ohne Werk"} · ${studioPoseZeile(o.pose)} · Baum ${o.baum}${o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""}`; // prettier-ignore
+                const reihen = [{ name: z.name, zellen: [{ titel: "STUDIO", b64: png.toString("base64") }, { titel: `REFERENZ ${path.basename(b.neben)}`, b64: fs.readFileSync(b.neben).toString("base64"), art: studioBildArt(b.neben) }] }]; // prettier-ignore
+                bild = Buffer.from((await ruf(STUDIO_BOGEN, { reihen, zeilen: [{ text: studioZeile, rot: false }], hoehe: 720 })).bild, "base64");
+            }
             ordnerFuer(b.datei);
             fs.writeFileSync(b.datei, bild);
-            const zeile = { bild: b.datei, neben: b.neben || null, wann: new Date().toISOString(), luma: h, ...o };
-            jsonAb(b.datei.replace(/\.png$/i, "") + ".abnahme.json", zeile);
+            jsonAb(b.datei.replace(/\.png$/i, "") + ".abnahme.json", { bild: b.datei, neben: b.neben || null, wann: new Date().toISOString(), luma: h, ...o });
             o.bild = b.datei;
         }
         return o;
@@ -7621,38 +8031,35 @@ async function studioHalter() {
         req.on("data", (c) => (d += c));
         req.on("end", () => {
             const antwort = (o) => (res.writeHead(200, { "Content-Type": "application/json" }), res.end(JSON.stringify(o)));
-            if (req.url === "/akt") return antwort({ studio: z.name, seitLadenS: z.geladen ? Math.round((Date.now() - z.geladen) / 1000) : null, pid: process.pid, code: STUDIO_CODE }); // prettier-ignore
+            // `/akt` trägt kein Feld `halter` und kein `reihe` (werkbankRuf liest beide als Akte, die an der Tür warten)
+            if (req.url === "/akt") return antwort({ studio: z.name, zug: fertigNr, alterS: letzter ? Math.round((Date.now() - Date.parse(letzter.wann)) / 1000) : null, fehler: letzter ? letzter.fehler.length : 0, ersterFehler: letzter && letzter.fehler[0] ? letzter.fehler[0] : null, baum: path.basename(root), pid: process.pid, code: STUDIO_CODE, meister, hatReihe: !!(reihe && reihe.name === z.name) }); // prettier-ignore
             wecke();
             let b = {};
             try {
                 b = JSON.parse(d || "{}");
             } catch {}
-            reihe = reihe.then(() => tat(b)).then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
-            if (b.verb === "ende") reihe.then(() => setTimeout(() => void schluss("ende"), 50));
+            if (req.url === "/sieh") return void sieh(b.seit).then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
+            inKette(() => tat(b)).then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
+            if (b.verb === "ende") kette.then(() => setTimeout(() => void schluss("ende"), 50));
         });
     });
     await new Promise((ja, nein) => tuer.once("error", nein).listen(STUDIO_TUER, "127.0.0.1", ja));
+    process.on("SIGINT", () => void schluss("SIGINT"));
+    process.on("SIGTERM", () => void schluss("SIGTERM"));
     wecke();
-    sag(`Tür :${STUDIO_TUER} offen, Seiten :${seiten.address().port}, Browser ${browser.process()?.pid}, Halter ${process.pid}`);
+    tick();
+    sag(`Tür :${STUDIO_TUER} offen, Seiten :${seiten.address().port}, Fenster ${targetId} im Browser der Hauptwerkbank :${meister}, Halter ${process.pid}`); // prettier-ignore
 }
-// DIE REFERENZ IM SELBEN BILD (`bild --neben <png|jpg>`): eine zweite Seite des Studio-Browsers legt Studio-Bild und Referenz in gleicher
-// Höhe nebeneinander, jedes mit seiner Zeile darunter, nimmt das Bild und schließt sich — keine Bild-Bibliothek, kein zweiter Browser
-async function studioNeben(browser, png, neben, zeileStudio) {
-    const art = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" }[path.extname(neben).toLowerCase()];
-    if (!art) throw new Error(`bild --neben: ${neben} ist kein Bild (png, jpg, webp)`);
-    const ref = fs.readFileSync(neben);
-    const p = await browser.newPage();
-    try {
-        const H = 720;
-        const fig = (src, zeile) => `<figure><img src="${src}"><figcaption>${zeile.replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"))}</figcaption></figure>`; // prettier-ignore
-        await p.setViewport({ width: 800, height: H + 40, deviceScaleFactor: 1 });
-        await p.setContent(`<html><body style="margin:0;background:#111;display:flex;width:max-content"><style>figure{margin:0}img{height:${H}px;display:block}figcaption{font:12px/16px monospace;color:#eee;padding:4px 8px;height:32px;max-width:100%;overflow:hidden;white-space:normal;word-break:break-all}</style>${fig("data:image/png;base64," + png.toString("base64"), zeileStudio)}${fig(`data:${art};base64,${ref.toString("base64")}`, "REFERENZ " + path.basename(neben))}</body></html>`, { waitUntil: "load" }); // prettier-ignore
-        const w = await p.evaluate(() => Math.ceil(document.body.scrollWidth));
-        await p.setViewport({ width: w, height: H + 40, deviceScaleFactor: 1 });
-        return await p.screenshot({ type: "png" });
-    } finally {
-        await p.close().catch(() => {});
-    }
+// DIE ZEILEN EINES ZUGS (rein, `sieh` · `reihe` · `tausch`): Kopf · LAST · MASS · FEHLER · BILD
+function studioZugZeilen(o) {
+    if (!o) return ["STUDIO: noch kein Zug — erst `studio <name> reihe …`"];
+    return [
+        `STUDIO ${o.studio} · Zug ${o.nr} (${o.grund}${o.vorherZug ? `, Vorher = Zug ${o.vorherZug}` : ""}) · Speichern → Bild ${o.speichernBisBildS} s${o.schritte ? ` (${Object.entries(o.schritte).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}`).join(" · ")})` : ""}${o.getauscht && o.getauscht.length ? " · getauscht " + o.getauscht.join(", ") : ""} · Baum ${o.baum}${o.schmutzig && o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""}`, // prettier-ignore
+        ...(o.lastZeile ? ["  " + o.lastZeile] : []),
+        ...(o.massZeile ? ["  " + o.massZeile] : []),
+        ...(o.fehler && o.fehler.length ? [`  FEHLER ${o.fehler.slice(0, 3).join(" | ")}`] : []),
+        `  BILD ${o.bild || "KEINS (der Bogen brach)"}`,
+    ];
 }
 // DER KOPF EINES KERNS (`kopf <kern>`, Schöpfer 5.12.: versteckte Prüfschleifen benennen und abbauen): ein Kopf an einem Kern mit
 // Goldens brauchte drei Griffe von Hand (Vertrag rot → MINT_FORCE → Umschlag rot → MINT_NUR_DATEN → beide noch einmal, ≈ 2 min am
@@ -7703,20 +8110,38 @@ function kopfBefehl(a) {
     for (const l of rot) console.log(`  ROT ${l.datei} (Exit ${l.exit}):\n    ${l.ende.join("\n    ")}`);
     process.exitCode = rot.length ? 1 : 0;
 }
-// DER RUFER (`studio <name> [verb] …`): weckt den Halter, wenn die Tür nicht antwortet, und spricht EINEN Akt
+// DER RUFER (`studio <name> [verb] …`): weckt den Halter, wenn die Tür nicht antwortet, und spricht EINEN Akt; `studio` ohne Namen nennt
+// je Slave des Geräts eine Zeile
 async function studioBefehl(a) {
     const [name, verb = "oeffne"] = a;
+    const lebtAn = (t) => werkbankRuf(t, "/akt").then((x) => x, () => null);
+    if (!name) {
+        const z = [];
+        for (let t = 4470; t <= 4479; t++) {
+            const s = await lebtAn(t);
+            if (s) z.push(`STUDIO :${t} ${s.studio || "-"} · Baum ${s.baum || "?"} · Zug ${s.zug}${s.alterS != null ? ` vor ${s.alterS} s` : ""}${s.fehler ? ` · ${s.fehler} FEHLER: ${s.ersterFehler}` : ""} · Halter ${s.pid} · Slave der Werkbank :${s.meister}`); // prettier-ignore
+        }
+        return console.log(z.length ? z.join("\n") : "STUDIO: kein Slave an den Türen 4470–4479");
+    }
     const ruf = (b) => werkbankRuf(STUDIO_TUER, "/studio", b);
-    const lebt = () => werkbankRuf(STUDIO_TUER, "/akt").then((x) => x, () => null);
+    const lebt = () => lebtAn(STUDIO_TUER);
     if (verb === "ende") {
         const s = await lebt();
         if (!s) return console.log(`STUDIO: an der Tür :${STUDIO_TUER} hält kein Halter — nichts offen`);
         await ruf({ verb: "ende" });
-        return console.log(`STUDIO ${s.studio || "-"} geschlossen (Halter ${s.pid} und sein Browser enden)`);
+        return console.log(`STUDIO ${s.studio || "-"} geschlossen (Halter ${s.pid} endet, sein Fenster schließt; der Browser der Hauptwerkbank bleibt)`);
     }
-    if (!["oeffne", "eval", "lesen", "bild", "tausch"].includes(verb)) throw new Error(`studio: das Verb „${verb}“ kennt der Griff nicht — oeffne · eval · lesen · bild · tausch · ende`);
+    if (!["oeffne", "reihe", "sieh", "eval", "lesen", "bild", "tausch"].includes(verb)) throw new Error(`studio: das Verb „${verb}“ kennt der Griff nicht — oeffne · reihe · sieh · eval · lesen · bild · tausch · ende`); // prettier-ignore
     studioSeite(name);
     const t0 = Date.now();
+    if (verb === "sieh") {
+        if (!(await lebt())) throw new Error(`studio ${name} sieh: an der Tür :${STUDIO_TUER} hält kein Halter — erst \`studio ${name} reihe …\``);
+        const o = await werkbankRuf(STUDIO_TUER, "/sieh", opt("--seit") != null ? { seit: Number(opt("--seit")) } : {});
+        if (o.fehler && typeof o.fehler === "string") throw new Error(`studio ${name} sieh: ${o.fehler}`);
+        console.log(studioZugZeilen(o.zug).join("\n") + (o.offen ? `\n  NOCH OFFEN nach ${Math.round(o.gewartetMs / 1000)} s: ein Zug fährt oder eine Änderung steht an — erneut \`sieh\`` : "")); // prettier-ignore
+        if (!o.zug || (o.zug.fehler && o.zug.fehler.length) || o.offen) process.exitCode = 1;
+        return;
+    }
     const vorher = await lebt();
     if (vorher && vorher.code !== studioCode()) {
         console.log(`STUDIO: der Halter ${vorher.pid} fährt einen älteren Code als der Baum (${vorher.code || "ohne Stand"} ↔ ${studioCode()}) — er schließt, ein neuer wacht`); // prettier-ignore
@@ -7724,10 +8149,14 @@ async function studioBefehl(a) {
         for (let i = 0; i < 40 && (await lebt()); i++) await sleep(250);
     }
     if (!(await lebt())) {
+        // der Slave braucht die Hauptwerkbank: steht sie nicht, EIN Satz mit der Start-Zeile — kein eigener Browser, kein Rückfall
+        const meister = studioMeister();
+        const s = await werkbankRuf(meister, "/status").catch(() => null);
+        if (!s || !s.boot || !s.boot.profil) throw new Error(`studio: an der Tür :${meister} steht keine Hauptwerkbank — das Studio öffnet nur als Fenster in ihrem Browser; sie steht mit \`node scripts/werkbank.cjs start --echt --port ${meister}\``); // prettier-ignore
         const log = ablage(`studio-${STUDIO_TUER}.log`);
         ordnerFuer(log);
         const fd = fs.openSync(log, "a");
-        const kind = require("child_process").spawn(process.execPath, [__filename, "studio", "--halter", "--tuer", String(STUDIO_TUER), "--fenster", String(opt("--fenster", "1280x800"))], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true }); // prettier-ignore
+        const kind = require("child_process").spawn(process.execPath, [__filename, "studio", "--halter", "--tuer", String(STUDIO_TUER), "--meister", String(meister), "--fenster", String(opt("--fenster", "660x820"))], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true }); // prettier-ignore
         kind.unref();
         let tot = null;
         kind.once("exit", (c) => (tot = c));
@@ -7742,23 +8171,49 @@ async function studioBefehl(a) {
     if (opt("--wort") != null) b.worte = String(opt("--wort")).split(",").filter(Boolean);
     if (opt("--werk") != null) b.werk = JSON.parse(opt("--werk"));
     if (verb === "eval" || verb === "lesen") b.code = a[2] || "";
+    const fov = () => {
+        if (opt("--fov") == null) return undefined;
+        const f = Number(opt("--fov"));
+        if (!(f > 1 && f < 170)) throw new Error(`studio: --fov in Grad (1–170) — „${opt("--fov")}“`);
+        return f;
+    };
+    const bildDatei = (d) => {
+        const p = path.resolve(d);
+        if (!studioBildArt(p)) throw new Error(`studio: ${d} ist kein Bild (png, jpg, webp)`);
+        if (!fs.existsSync(p)) throw new Error(`studio: die Referenz ${p} fehlt`);
+        return p;
+    };
+    if (verb === "reihe") {
+        // DIE REIHE steht einmal: --nach (nach JEDEM Laden in der Seite) · --sichten · --fov · --neben (eine Referenz je Sicht oder eine
+        // für alle) · --mass (Kennwerte { name: zahl | { wert, band } })
+        if (opt("--nach") != null) b.nach = String(opt("--nach"));
+        if (opt("--mass") != null) b.mass = String(opt("--mass"));
+        b.sichten = studioSichten(opt("--sichten", ""));
+        b.fov = fov();
+        b.neben = opt("--neben") ? String(opt("--neben")).split(",").map(bildDatei) : [];
+    }
     if (verb === "bild") {
         b.datei = zeitAblage(opt("--datei", ""), `studio-${name}`, "png");
-        if (opt("--neben")) b.neben = path.resolve(opt("--neben"));
+        if (opt("--neben")) b.neben = bildDatei(opt("--neben"));
         // DIE POSE (`--kamera x,y,z --ziel x,y,z [--fov f]`, beide oder keins) und die SICHT der Seite (`--sicht <Knopf>`)
         if (opt("--sicht") != null) b.sicht = String(opt("--sicht"));
         if ((opt("--kamera") != null) !== (opt("--ziel") != null)) throw new Error("studio bild: --kamera und --ziel nur zusammen (Ort und Blickpunkt in Metern)");
         if (opt("--kamera") != null) Object.assign(b, { kamera: studioDrei(opt("--kamera"), "--kamera"), ziel: studioDrei(opt("--ziel"), "--ziel") });
-        if (opt("--fov") != null) b.fov = Number(opt("--fov"));
-        if (b.fov !== undefined && !(b.fov > 1 && b.fov < 170)) throw new Error(`studio bild: --fov in Grad (1–170) — „${opt("--fov")}“`);
+        b.fov = fov();
     }
     const o = await ruf(b);
+    if (verb === "reihe" || verb === "tausch") {
+        if (o.fehler && typeof o.fehler === "string") throw new Error(`studio ${name} ${verb}: ${o.fehler}`);
+        console.log(studioZugZeilen(o.zug).join("\n") + `\n  (${Date.now() - t0} ms) — ab jetzt: Edit → \`studio ${name} sieh\` → Bild lesen`);
+        if (o.zug && o.zug.fehler.length) process.exitCode = 1;
+        return;
+    }
     const werkZeile = o.werk && !o.werk.fehler ? `${o.werk.kind} ${o.werk.preset} Same ${o.werk.seed}` : "ohne Werk";
     const massZeile = o.mass && o.mass.buehne ? ` · Maß Bühne ${o.mass.buehne.join("×")} m ↔ Welt ${o.mass.welt.join("×")} m ${o.urteil && o.urteil.length ? "ROT" : "GRÜN"}` : "";
     const saat = o.gereicht && !o.reise ? ` · SAAT NICHT GELESEN: die Brücke des Studios trägt kein reise() — das gereichte Werk (Same ${o.gereicht.seed}) fällt still` : ""; // prettier-ignore
-    const kopf = `STUDIO ${name} ${verb}${o.getauscht ? ` · neu geladen in ${o.ladeMs} ms${o.getauscht.length ? " (Tausch: " + o.getauscht.join(", ") + ")" : ""}` : ` · Seite steht seit ${o.seitLadenS} s`} · ${werkZeile}${massZeile}${o.pose && o.pose.ort ? ` · ${studioPoseZeile(o.pose)}` : ""} · ${Date.now() - t0} ms${saat}`; // prettier-ignore
+    const kopf = `STUDIO ${name} ${verb}${o.zug ? ` · Zug ${o.zug.nr} (${o.zug.grund}) in ${o.zug.zugMs} ms${o.zug.getauscht.length ? " (Tausch: " + o.zug.getauscht.join(", ") + ")" : ""}` : ` · Seite steht seit ${o.seitLadenS} s`} · ${werkZeile}${massZeile}${o.pose && o.pose.ort ? ` · ${studioPoseZeile(o.pose)}` : ""} · ${Date.now() - t0} ms${saat}`; // prettier-ignore
     console.log(kopf);
-    if (o.last) console.log(studioLastZeile(o.last, o.lastVor));
+    if (o.zug && o.zug.lastZeile) console.log("  " + o.zug.lastZeile);
     if (o.bild) console.log(`  BILD ${o.bild}${o.schwarz ? " — ROT: " + o.schwarz : ""}${o.unruhig ? " — UNRUHIG: " + o.unruhig : ` · steht nach ${o.gleichNach} Bildern`} · Abnahme ${o.bild.replace(/\.png$/i, "")}.abnahme.json`); // prettier-ignore
     if (o.sichten && o.sichten.length) console.log(`  SICHTEN der Seite (--sicht): ${o.sichten.join(" · ")}`);
     if ("ergebnis" in o) console.log(JSON.stringify(o.ergebnis, null, 1));
@@ -7776,14 +8231,33 @@ function studioSelbsttest() {
     };
     ["../garage", "garage/../../x", "", "kein-studio-xyz"].forEach(nein);
     if (studioSeite("garage") !== "worlds/garage/index.html") f.push("studioSeite garage");
-    const g = new Map([[path.join(root, "a.js"), 10], [path.join(root, "b.js"), 10], [path.join(root, "weg.js"), 10]]);
-    const platte = { "a.js": 10, "b.js": 11 };
-    const ist = studioGeaendert(g, (d) => {
+    const g = new Map([[path.join(root, "a.js"), 10], [path.join(root, "b.js"), 10], [path.join(root, "weg.js"), 10], [path.join(root, "fehlt.js"), null], [path.join(root, "neu.js"), null]]); // prettier-ignore
+    const platte = { "a.js": 10, "b.js": 11, "neu.js": 12 };
+    const stand = (d) => {
         if (!(path.basename(d) in platte)) throw new Error("ENOENT");
         return platte[path.basename(d)];
-    }).join();
-    if (ist !== "b.js,weg.js") f.push(`studioGeaendert: ${ist}, Soll b.js,weg.js (die geänderte und die verschwundene, nie die gleiche)`);
-    // die Pose: drei Zahlen oder ein Fehler beim Namen; die Zeile nennt gesetzt Ort → Ziel, sonst Ort → Blick, die Sicht dazu
+    };
+    const ist = studioGeaendert(g, stand).join();
+    if (ist !== "b.js,weg.js,neu.js") f.push(`studioGeaendert: ${ist}, Soll b.js,weg.js,neu.js (die geänderte, die verschwundene, die entstandene — nie die gleiche, nie die weiter fehlende)`); // prettier-ignore
+    if (studioGeaendert(g, stand, true)[0] !== "b.js@11") f.push("studioGeaendert mitStand trägt den Stand nicht");
+    // der Takt: eine Änderung fährt erst nach der Ruhe EINEN Zug; ändert sie sich in der Ruhe, beginnt die Ruhe neu; nichts geändert = nichts
+    let t = studioTakt({ abdruck: "", seit: null }, "a@1", 1000);
+    if (t.zug) f.push("studioTakt fuhr ohne Ruhe");
+    t = studioTakt(t, "a@1|b@2", 1100);
+    if (t.zug || t.seit !== 1100) f.push("studioTakt: eine zweite Datei in der Ruhe beginnt die Ruhe nicht neu");
+    if (!studioTakt(t, "a@1|b@2", 1250).zug) f.push("studioTakt fuhr nach 150 ms Ruhe nicht");
+    if (studioTakt(t, "", 5000).zug) f.push("studioTakt fuhr ohne Änderung");
+    // die Sichten und das Maß
+    const s = studioSichten("frontal=0,1.10,0.55>0,1.10,0;profil=0.55,1.1,0.02>0,1.1,0.02");
+    if (s.length !== 2 || s[1].name !== "profil" || s[0].ort.join() !== "0,1.1,0.55") f.push(`studioSichten: ${JSON.stringify(s)}`);
+    try {
+        studioSichten("frontal=0,1,0");
+        f.push("studioSichten nahm eine Sicht ohne Ziel");
+    } catch {}
+    const mz = studioMassZeile({ nase: { wert: 52, band: [45, 50] }, kinn: 3 }, { nase: { wert: 50 }, kinn: 3 });
+    if (!mz.rot || !/nase 52 \(\+2\) \[45…50\] ROT/.test(mz.zeile) || /kinn 3 \(/.test(mz.zeile)) f.push(`studioMassZeile: ${mz.zeile}`);
+    if (studioMassZeile({ nase: { wert: 47, band: [45, 50] } }).rot) f.push("studioMassZeile: im Band ROT");
+    // pose und Zeile
     if (studioDrei("0,-0.6,5.5", "x").join() !== "0,-0.6,5.5") f.push("studioDrei las 0,-0.6,5.5 nicht");
     for (const w of ["1,2", "1,2,x", "", "1,2,3,4"]) {
         try {
@@ -7795,6 +8269,13 @@ function studioSelbsttest() {
     if (pz !== "Pose gesetzt 0,0.7,6 → Ziel 0,0.6,0 fov 34") f.push(`studioPoseZeile gesetzt: ${pz}`);
     if (!/Blick .* Sicht Seite$/.test(studioPoseZeile({ ort: [1, 2, 3], blick: [0, 0, -1], fov: 34, sicht: "Seite" }))) f.push("studioPoseZeile nennt Blick und Sicht nicht");
     if (studioPoseZeile(null) !== "Pose unbekannt") f.push("studioPoseZeile ohne Pose");
+    // der Bogen und der Haken lassen sich lesen (sie laufen in der Seite)
+    try {
+        new Function(`return (${STUDIO_BOGEN})`)();
+        new Function(`return (${STUDIO_INSTALL})`)();
+    } catch (e) {
+        f.push(`der Code der Seite lässt sich nicht lesen: ${e.message}`);
+    }
     return f;
 }
 
@@ -7825,7 +8306,7 @@ hauptLauf(async () => {
     const a = argv.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
     let o;
     // DER STUDIO-GRIFF (`studioBefehl`): die leichte Seite eines Studios ohne Welt — der Werktisch; die Welt ist die Abnahme
-    if (cmd === "studio" && SELBST) return selbsttestEnde(studioSelbsttest(), "der Studio-Griff nimmt nur Namen unter worlds/ mit index.html (kein Pfad hinaus, kein leerer) und lädt neu an der geänderten und der verschwundenen Datei, nie an der gleichen"); // prettier-ignore
+    if (cmd === "studio" && SELBST) return selbsttestEnde(studioSelbsttest(), "der Studio-Griff nimmt nur Namen unter worlds/ mit index.html (kein Pfad hinaus, kein leerer), sieht die geänderte, verschwundene und entstandene Datei, nie die gleiche, und fährt EINEN Zug erst nach 150 ms Ruhe; Sichten und Maß lesen sich, ROT außerhalb des Bands"); // prettier-ignore
     if (cmd === "studio") return hat("halter") ? studioHalter() : studioBefehl(a);
     // DER VERTRAGS-AKT EINES KERNS in einem Griff (`kopfBefehl`): Goldens und Umschlag prägen, die geänderten Fälle beim Namen
     if (cmd === "kopf") return kopfBefehl(a);

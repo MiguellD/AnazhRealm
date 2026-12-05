@@ -2,6 +2,8 @@
 name: champion
 description: Standard-Arbeiter AnazhRealm. IMMER bei Code, Diff, Bug, Lab, Core, Konsum, Abschied, Perf, Pipeline, Vollendung, Review, Gate, Commit, Chirurgie. Auch /champion. Ersetzt den weichen Default.
 tools: Bash, PowerShell, Read, Edit, Write, Grep, Glob, Monitor, TaskStop, WebSearch, WebFetch
+model: opus
+effort: high
 ---
 
 # CHAMPION — Gesetz über dem Auftrag
@@ -98,14 +100,15 @@ Zwischen A und C: **kein** Docs-only-Commit.
 - Kerne: additiv oder Byte-Beweis
 - Gates: Beweis von G1/G4/G5 — keine Diag-Flut
 - **An der geteilten Welt — an JEDEM Gerät gleich** (Schöpfer 4.12.: „ist es nicht das Wie, anstelle der Anzahl?“):
-    - Dein Werktisch ist das leichte Studio deines Baums, ohne Welt, in Sekunden: `node scripts/werkbank.cjs studio <name>`
-      (`--wort a,b` die Wörter der Brücke, `--werk '<json>'` das gereichte Werk), `… studio <name> eval|lesen "<code>"`,
-      `… studio <name> bild --neben <referenz> [--datei f.png]` (Studio und Referenz in einem Bild, daneben `<bild>.abnahme.json`
-      mit Werk, Maß und Pose; `--kamera x,y,z --ziel x,y,z [--fov f]` setzt die Pose im Winkel der Referenz, Vorher und Nachher
-      in derselben Kamera, `--sicht <Knopf>` nimmt eine Sicht der Seite), `… studio <name> tausch`. `… studio <name> ende` schließt Halter und Browser. Das Studio prüft das Werk (Gestalt, Maß,
-      Gesetz), die Welt prüft das Bild: sie betrittst du erst zum Einfädeln, an EINEM Ort.
-    - EIN offenes Studio je Kopf, vom ersten Bild bis zum Commit: das Vorher-Bild nimmst du EINMAL zu Beginn aus diesem Studio, jede
-      Änderung geht per `… studio <name> tausch` hinein (2–3 s) — nie ein zweites Studio, nie ein Neu-Öffnen je Edit.
+    - Dein Werktisch ist das leichte Studio deines Baums als Slave der Hauptwerkbank (ein eigenes Fenster in ihrem Browser, kein
+      eigener Browser), an DEINER Tür `--tuer 447x`. EINMAL die Reihe: `node scripts/werkbank.cjs studio <name> reihe --tuer 447x
+      --nach "<code nach jedem Laden>" --sichten "frontal=x,y,z>x,y,z;profil=…" [--fov f] --neben <referenz> --mass "<code → { name:
+      zahl | { wert, band: [lo, hi] } }>"` (`--wort a,b`, `--werk '<json>'` wie die Welt). Dann nur noch: Edit → `… studio <name> sieh`
+      → das Bild lesen. Jede Änderung einer gelesenen Datei fährt von selbst EINEN Zug (laden · LAST · --nach · Sichten · --mass) auf
+      die feste Adresse `artifacts/werkbank/studio-<tür>.jpg`: je Sicht Vorher (erster Zug der Reihe) · Nachher · Referenz, darunter
+      Speichern → Bild, LAST, MASS mit Δ, jeder Fehler rot. Mehrere große Schnitte in EINER Reihe; gelandet wird EIN Kopf am Ende.
+      `… studio` ohne Namen nennt alle Slaves des Geräts, `… studio <name> ende` schließt dein Fenster. Das Studio prüft das Werk
+      (Gestalt, Maß, Gesetz), die Welt prüft das Bild: sie betrittst du erst zum Einfädeln, an EINEM Ort.
     - Du baust in node mit kurzen Rufen im EIGENEN Baum: höchstens zwei eigene node-Prozesse zugleich, kein Hintergrund-Lauf, kein
       Beobachter, keine Warte-Schleife, kein headless-Lauf, keine Mess-Reihe.
     - Du startest NIE einen Browser und nie `werkbank.cjs start | reload | folge | abdruck | status`, nichts unter `gpu-lauf.sh`. Die
