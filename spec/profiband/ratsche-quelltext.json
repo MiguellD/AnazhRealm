@@ -15,7 +15,7 @@
             "stamm": 6
         },
         "scripts/diag-asset-contract.cjs": {
-            "zweck": "Messung: führt phyto-core im Faden (vm) mit zwei Mutanten aus (Raster-Wand R: das ganze Rechteck gefragt · das Innere je Pixel gezählt)",
+            "zweck": "Messung: führt die Kerne im Faden (vm) mit ihren Mutanten aus, EIN Leser kernText (Raster-Wand R: das ganze Rechteck gefragt · das Innere je Pixel gezählt; Lebenslauf LB am phyto-core; Zerfall Z am foundry-core)",
             "datei": 1
         },
         "scripts/diag-atlas.cjs": {

@@ -548,11 +548,13 @@ function lebenslaufUrteil(M) {
         v.push({ name: "der Wald ohne Jahre", art: "wald", wort: `_waldDartSetzen an ${W.n} Darts (${LB_WALD.length} Arten × die Phase des Flecks): ${W.mitJahren} mit Prägung (≥ ${LB_BAND.wald} verlangt), Sätze je Art ${JSON.stringify(W.saetze)} (≤ ${LB_BAND.saetze}) — die Welt liest das Alter nicht (Täter: _waldPraegung im Stamm, phyto-core forestAlterStufe)` }); // prettier-ignore
     return v;
 }
-// DER EINE LESER DES PHYTO-KERNS (gate:source-probes, Quelltext-Wand): die Mutanten der Wände (R) und (LB) schneiden in denselben Text
-let _phytoKernText = null;
-function phytoKernText() {
-    return _phytoKernText || (_phytoKernText = ausDatei(path.join(__dirname, "..", "phyto-core.js")));
+// DER EINE LESER DER KERNE (gate:source-probes, Quelltext-Wand): die Mutanten der Wände (R) und (LB) schneiden in den Text des
+// phyto-core, die der Wand (Z) in den des foundry-core — je Kern ein Text
+const _kernTexte = {};
+function kernText(kern) {
+    return _kernTexte[kern] || (_kernTexte[kern] = ausDatei(path.join(__dirname, "..", kern + "-core.js")));
 }
+const phytoKernText = () => kernText("phyto");
 function lebenslaufWand(fails) {
     const kernText = phytoKernText();
     const M = lebenslaufMass({}, true);
@@ -674,13 +676,13 @@ function zerfallUrteil(M) {
     return v;
 }
 function zerfallWand(fails) {
-    const kernText = ausDatei(path.join(__dirname, "..", "foundry-core.js"));
+    const kernQuelle = kernText("foundry");
     const M = zerfallMass();
     const rot = zerfallUrteil(M);
     fails.push(...rot.map((x) => "Zerfall: " + x.wort));
     const zS = Object.entries(ZERFALL_MUTANTEN).map(([name, [alt, neu, soll]]) => {
-        if (kernText.split(alt).length !== 2) return `${name}: die Mutante greift nicht (${kernText.split(alt).length - 1} Stellen)`;
-        const r = zerfallUrteil(zerfallMass({ "foundry-core.js": kernText.replace(alt, neu) }));
+        if (kernQuelle.split(alt).length !== 2) return `${name}: die Mutante greift nicht (${kernQuelle.split(alt).length - 1} Stellen)`;
+        const r = zerfallUrteil(zerfallMass({ "foundry-core.js": kernQuelle.replace(alt, neu) }));
         return r.length === soll && r.every((x) => x.name === name) ? null : `${name}: rot als [${r.map((x) => x.name).join(",") || "—"}]`; // prettier-ignore
     });
     const zOk = zS.every((x) => x === null);
