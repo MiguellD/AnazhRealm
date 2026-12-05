@@ -196,15 +196,19 @@ function flugMessung(VC) {
         z.vlong = v;
         z.speed = v;
         let luft = 0,
-            griff = 0;
+            griff = 0,
+            kipp = 0;
         for (let i = 0; i < FLUG.bilder; i++) {
             VC.fahrKraefte(z, { throttle: 0.4 }, G, dt);
             VC.fahrStand(z, G, boden, dt);
             if (z.luft === true) luft++;
+            // die Kippphase (vehicle-core fahrStand, G11): die Hinterräder greifen noch auf dem oberen Boden, der Aufbau kippt um die
+            // Hinterachse — kein Griff des Federwegs; sie zählt eigens und endet, wenn die Hinterachse die Kante verlässt
+            if (z.nickKippt) kipp++;
             const eb = VC.fahrEbene(G, boden, z.x, z.z, z.yaw, z.einsinken);
-            if (z.luft !== true && eb && !eb.traegt && z.y - eb.y > VC.FAHR.schritt.luftEps) griff++;
+            if (z.luft !== true && !z.nickKippt && eb && !eb.traegt && z.y - eb.y > VC.FAHR.schritt.luftEps) griff++;
         }
-        return { luft, griff };
+        return { luft, griff, kipp };
     };
     const [A, lam] = FLUG.welle,
         [s, l] = FLUG.rampe,
@@ -221,6 +225,8 @@ function flugMessung(VC) {
             rampe: lauf(G, (x) => (x < 0 ? 0 : x < l ? s * x : s * l), FLUG.vRampe).luft,
             kante: kante.griff,
             kanteLuft: kante.luft,
+            kanteKipp: kante.kipp,
+            kippSoll: Math.ceil(G.L / (FLUG.vKante / 60)) + 1, // die Hinterachse quert die Kante: Radstand ÷ Weg je Bild, ein Bild Rand
         };
     }
     return m;
@@ -236,6 +242,7 @@ function flugVerdict(m) {
         if (!(f.kante === 0))
             out.push(`${pid} greift auf der Kante ${FLUG.kante[0]} m (${f.kante} Bilder am Boden, wo die Ebene nicht trägt — vehicle-core.js fahrStand: der Federweg gilt nur, wo die Ebene trägt)`);
         if (!(f.kanteLuft > 0)) out.push(`${pid} fliegt nicht über die Kante ${FLUG.kante[0]} m (vakuös)`);
+        if (f.kanteKipp > f.kippSoll) out.push(`${pid} kippt ${f.kanteKipp} Bilder an der Kante ${FLUG.kante[0]} m (Soll ≤ ${f.kippSoll}: die Hinterachse quert sie, dann fliegt er)`);
     }
     return out;
 }
@@ -622,13 +629,14 @@ hauptLauf(async () => {
         // A10: der Flug — gesund schweigt er; die Welle von main (GT 84 Bilder in der Luft), eine Rampe ohne Sprung, der Griff
         // auf der Kante (der Federweg ohne `traegt`: GT 5 Bilder), eine Kante ohne Flug und eine Messung mit 3 Gattungen nennen je
         // ihren Täter
-        const flugGesund = Object.fromEntries(["gt", "supersport", "limousine", "kompakt_fwd", "suv", "transporter"].map((p) => [p, { hub: 0.2, welle: 0, rampe: 60, kante: 0, kanteLuft: 90 }]));
+        const flugGesund = Object.fromEntries(["gt", "supersport", "limousine", "kompakt_fwd", "suv", "transporter"].map((p) => [p, { hub: 0.2, welle: 0, rampe: 60, kante: 0, kanteLuft: 90, kanteKipp: 10, kippSoll: 13 }]));
         for (const [b, n] of [
             [{}, 0],
             [{ gt: { hub: 0.204, welle: 84, rampe: 70, kante: 0, kanteLuft: 90 } }, 1],
             [{ suv: { hub: 0.246, welle: 0, rampe: 0, kante: 0, kanteLuft: 90 } }, 1],
             [{ gt: { hub: 0.204, welle: 0, rampe: 60, kante: 5, kanteLuft: 84 } }, 1],
             [{ limousine: { hub: 0.204, welle: 0, rampe: 58, kante: 0, kanteLuft: 0 } }, 1],
+            [{ suv: { hub: 0.246, welle: 0, rampe: 55, kante: 0, kanteLuft: 40, kanteKipp: 330, kippSoll: 13 } }, 1], // er kriecht kippend an der Klippe
         ]) {
             const v = flugVerdict({ ...flugGesund, ...b });
             check(`Selbst-Test flugVerdict ${JSON.stringify(b)}`, v.length === n, v.join(" · "));

@@ -4232,6 +4232,9 @@
             stufeRad: 0.5, // Anteil radR: die Stufe, die ein Rad in einem Schritt hinaufsteigt (hoeher ist eine Wand)
             radHub: 0.6, // Anteil radR: so weit federt ein Rad einzeln zu seinem Boden (die Ebene der vier ist eine Ebene)
             luftEps: 0.02, // m: der Reifen ueber dem Federweg (auf.hub): so weit unter der Fallkurve greift das Rad noch
+            // die Nick-Trägheit je Gier-Trägheit (Heydinger et al. 1999, SAE 1999-01-1336, NHTSA-Messungen: Pkw klein Jyy 1632,2 /
+            // Jzz 1798,8 = 0,907, groß 2749,7 / 2893,3 = 0,950 kg·m²; das Mittel): k_y² = nickZuGier · Izz/m (`fahrStand` die Kippphase)
+            nickZuGier: 0.93,
             nickMax: 0.12, // rad: Anschlag der Nick-/Wank-Feder
             hubMax: 0.08, // m: Anschlag der Hub-Feder (der Landestoss schlaegt hier an)
             hubBoden: 1, // Anteil des Boden-Stosses, den die Hub-Feder als Fusspunkt-Erregung traegt (fahrzeug.K5)
@@ -4894,7 +4897,7 @@
         if (!Number.isFinite(y)) return null;
         // Auf der Kante ist die Lage die der Klammer (die Punkte liegen auf Rand und Grund, keine Flaeche).
         const kl = (w) => (traegt ? w : Math.max(-S.ebeneMax, Math.min(S.ebeneMax, w)));
-        return { y: y, steig: kl(steig), wank: kl(wank), traegt: traegt };
+        return { y: y, steig: kl(steig), wank: kl(wank), traegt: traegt, hV: hV, hH: hH };
     }
     // DIE KIPPGRENZE (mensch.fahrzeug.form#2) — die Form trägt sie: der Schwerpunkt h über dem Boden, die halbe Spur w2 der
     // Aufstandspunkte (auf.quer, dieselbe, über der fahrEbene den Wank misst). Die statische Formel (NHTSA, Static Stability
@@ -5003,13 +5006,34 @@
             // der Boden gegen den Boden des letzten Schritts: eine Wand haelt den Wagen EINEN Schritt (der Wirt schiebt ihn
             // heraus); liegt er danach noch unter seinem Gesetz, steigt er darauf, je Schritt hoechstens eine Stufe.
             const yB0 = Number.isFinite(z.yBoden) ? z.yBoden : eb.y;
+            // DIE KIPPPHASE AN DER KANTE (G11, Kicker): die Hinterräder greifen noch (ihr Boden in Reichweite: Federweg + Reifen),
+            // die Vorderräder hängen frei — der Aufbau kippt um die Hinterachse, sein Schwerpunkt sinkt mit g · c²/(k_y² + c²)
+            // (der starre Körper um den Drehpunkt, c der Abstand Schwerpunkt → Hinterachse, k_y² = nickZuGier · Izz/m), nicht mit g.
+            // Bis hier fiel er frei, sobald die Vorderachse die Kante verliess (an der Kante 0,82 m/s Steigrate verloren, Sprung 16,3 m).
+            // Die Lage bleibt die der Rampe (wie im Flug), der Griff hält (kein `luft`).
+            const reich = S.luftEps + (G.auf && G.auf.hub > 0 ? G.auf.hub : 0),
+                tS = Math.tan(z.steig || 0),
+                kipp =
+                    yBall >= eb.y &&
+                    (!warLuft || z.nickKippt === true) &&
+                    G.auf &&
+                    G.Izz > 0 &&
+                    G.m > 0 &&
+                    Number.isFinite(eb.hH) &&
+                    Math.abs(z.y + G.auf.hinten * tS - eb.hH) <= reich &&
+                    z.y + G.auf.vorn * tS - eb.hV > reich;
+            z.nickKippt = kipp;
             if (yBall >= eb.y) {
                 // DER BODEN FAELLT UNTER DIE FALLKURVE (Kuppe mit v²/R > g, Klippe, Spalt): der Wagen fliegt; die Reifen
                 // greifen, solange der Spalt unter Federweg + Reifen bleibt (auf.hub + luftEps: eine Bodenwelle hebt ihn
-                // nicht aus dem Griff; er faellt frei und landet auf den Federn).
+                // nicht aus dem Griff; er faellt frei und landet auf den Federn). In der Kippphase faellt er durch DENSELBEN
+                // Zweig, mit der Schwere um die Hinterachse g · c²/(k_y² + c²), und die Hinterraeder greifen.
+                const c = -G.auf.hinten,
+                    g = kipp ? (G.g * c * c) / ((S.nickZuGier * G.Izz) / G.m + c * c) : G.g,
+                    yFall = kipp ? z.y + z.vy * dt - 0.5 * g * dt * dt : yBall;
                 z.vy -= g * dt;
-                z.y = yBall;
-                z.luft = z.y - eb.y > S.luftEps + (eb.traegt && G.auf && G.auf.hub > 0 ? G.auf.hub : 0);
+                z.y = yFall;
+                z.luft = !kipp && z.y - eb.y > S.luftEps + (eb.traegt && G.auf && G.auf.hub > 0 ? G.auf.hub : 0);
             } else if (eb.y - yBall <= stufe) {
                 // DER BODEN TRAEGT: folgen — oder LANDEN, dann schlaegt der Stoss (relativ zum Boden) in die Hub-Feder.
                 // fahrzeug.K5 (rein additiv — auf ebenem Grund byte-gleich): folgt das Rad dem Boden, ist jede Aenderung seiner
@@ -5037,8 +5061,8 @@
                 z.luft = false;
             }
             z.yBoden = eb.y;
-            // Im Flug behaelt der Aufbau seine Lage; am Boden liegt er in der Ebene der Raeder.
-            if (!z.luft) {
+            // Im Flug und in der Kippphase behaelt der Aufbau seine Lage; am Boden liegt er in der Ebene der Raeder.
+            if (!z.luft && !z.nickKippt) {
                 z.steig = eb.steig;
                 z.wank = eb.wank;
             }

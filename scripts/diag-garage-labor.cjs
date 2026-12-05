@@ -120,7 +120,7 @@ function epocheVerdict(e) {
 
 // ── G11 DIE PRÜFSTRECKE (w11-fahrzeug, Node; Eintrag F): der Wagen der Bühne (spec/pruefbuehne/strecke.json `soll.gattung`) fährt
 // zwei Runden auf der Bahn des Gelände-Gesetzes (gelaende-core `bahn`), gelenkt vom Fahrer der Linie (vehicle-core `pruefFahrt`,
-// fester Schritt 1/60 s, ohne Zufall) — gerichtet wird die fliegende Runde: ihre Zeit und die Weite am Kicker (F: 55–65 s, 18–22 m),
+// fester Schritt 1/60 s, ohne Zufall) — gerichtet wird die fliegende Runde: ihre Zeit und die Weite am Kicker (F: 55–65 s; die Weite aus `flugHerleitung`, vorher 18–22 m der Punkt),
 // der Landestoß, der Bodenkontakt, die Ablage quer zur Linie, die Querbeschleunigung je Kurve und die Überhöhung (dieselbe R
 // überhöht schneller im Scheitel als eben), der Federweg (er arbeitet, der Anschlag nur an der Landung) und die Wiederholung
 // (zwei Läufe, dieselbe Spur). Sie richtet seit w11-fahrzeug auch die Vertikale (vorher gate:fahr-leben K5: Kuppe und Klippe).
@@ -132,9 +132,34 @@ function streckeMessen(VC, GC) {
         G = VC.fahrGesetz(VC.exportDrive(VC.presetPatch(S.soll.gattung))),
         lauf = () => VC.pruefFahrt(G, b, (x, z) => GC.hoehe(L, x, z, false), 2, 1 / 60),
         [a, c] = [lauf(), lauf()];
-    return { soll: S.soll, r: a.runden[1], gleich: a.spur === c.spur };
+    const sprung = S.erbgut.terme.find((t) => t.art === "bahn").profil.find((p) => p.art === "sprung");
+    return { soll: S.soll, r: a.runden[1], gleich: a.spur === c.spur, herleitung: flugHerleitung(VC, sprung, S.soll.gattung, 1 / 60) };
 }
-function streckeVerdict({ soll, r, gleich }) {
+// DIE WEITE AM KICKER AUS DER HERLEITUNG (spec `flugHerleitung`): der Punkt-Wurf (tempo, winkel des Sprungs) minus der Nick-Verlust des
+// starren Körpers über die Kante — die Vorderräder hängen, die Hinterachse trägt, der Schwerpunkt sinkt mit g·c²/(k_y² + c²) über
+// τ = L/vx, k_y² = r · Izz/m; dann der Wurf, bis das hängende Rad (Federweg + Reifen) den Tisch erreicht. Die Breite aus den
+// Eingängen: r 0,907–0,950 (Heydinger et al. 1999, SAE 1999-01-1336, NHTSA: Pkw klein Jyy/Jzz 1632,2/1798,8, groß 2749,7/2893,3),
+// die Kippphase in ganzen Schritten (τ ± dt), Start und Ende je ± v·dt. Vorher stand 18–22 (Karten-Eintrag F, w11: der Punkt).
+function flugHerleitung(VC, sprung, gattung, dt) {
+    const G = VC.fahrGesetz(VC.exportDrive(VC.presetPatch(gattung))),
+        g = G.g,
+        th = (sprung.winkel * Math.PI) / 180,
+        v = sprung.tempo,
+        vx = v * Math.cos(th),
+        vy0 = v * Math.sin(th),
+        c = -G.auf.hinten,
+        reich = G.auf.hub + VC.FAHR.schritt.luftEps;
+    const weite = (r, dTau) => {
+        const an = (g * c * c) / ((r * G.Izz) / G.m + c * c),
+            tau = G.L / vx + dTau,
+            vy1 = vy0 - an * tau,
+            y0 = c * Math.sin(th) - (an * tau * tau) / 2;
+        return (vx * (vy1 + Math.sqrt(vy1 * vy1 + 2 * g * (y0 - reich)))) / g;
+    };
+    const w = [0.907, 0.95].flatMap((r) => [-dt, 0, dt].map((d) => weite(r, d)));
+    return [Math.floor((Math.min(...w) - v * dt) * 10) / 10, Math.ceil((Math.max(...w) + v * dt) * 10) / 10];
+}
+function streckeVerdict({ soll, r, gleich, herleitung }) {
     if (!r) return ["runde: keine fliegende Runde"];
     const out = [],
         drin = (v, [lo, hi]) => v >= lo && v <= hi,
@@ -142,6 +167,7 @@ function streckeVerdict({ soll, r, gleich }) {
         [k70b, , k70] = r.kurven;
     if (!drin(r.zeit, soll.rundeS)) out.push(`runde ${r.zeit} s ∉ ${soll.rundeS}`);
     if (!drin(weite, soll.flugM)) out.push(`flug ${weite} m ∉ ${soll.flugM}`);
+    if (herleitung && herleitung.join() !== soll.flugM.join()) out.push(`flugM ${soll.flugM} ≠ Herleitung ${herleitung}`);
     if (r.fluege.some((f) => f.stoss > soll.landestossMS)) out.push(`landung ${JSON.stringify(r.fluege)}`);
     if (!(r.kontakt >= soll.kontakt)) out.push(`kontakt ${r.kontakt}`);
     if (!(r.ablage <= soll.ablageM)) out.push(`ablage ${r.ablage} m`);
