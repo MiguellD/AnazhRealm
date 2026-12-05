@@ -2118,7 +2118,8 @@ class AnazhRealm_siedlung_ort {
         return akt;
     }
     // Was das Dorf noch baut: die Akte im Flug, das Wachstum eines Orts (`_ortWaechst` im Flug, seine Züge in
-    // `_ortWachsHaeuser`) und die Häuser des Zugs im Takt (und sein Gang, `_dorfErlebnis`) samt dem Export ihrer Zelle
+    // `_ortWachsHaeuser`), der stehende Ort, der nach einem Tausch neu plant (`_ortNeuOffen`, flur20: bis hier stand die Welt, während
+    // Daetert nach dem Tausch von flur-core ≈ 3 s neu plante, und ein Blick zeigte die alte Flur) und die Häuser des Zugs im Takt (und sein Gang, `_dorfErlebnis`) samt dem Export ihrer Zelle
     // (`_tickAutoSettlement`)
     // — der Zug nur, solange sein Takt lebt (`_dorfTaktLebt`, dasselbe Urteil wie der Term „dorf" des ersten Weltbilds): ein Ort
     // ohne Dorf-Zug hält ihn an, und ein Zug, den kein Takt baut, hielt die Welt ewig offen (CI 39780312347: „Dorf offen 18").
@@ -2131,7 +2132,8 @@ class AnazhRealm_siedlung_ort {
             zug +
             (this._autoSettlementPendingKey ? 1 : 0) +
             (this._ortWachsFlug ? 1 : 0) +
-            (H ? H.size : 0)
+            (H ? H.size : 0) +
+            (this._ortNeuOffen ? this._ortNeuOffen.size : 0) // ein stehender Ort, der sich am Ort neu ableitet (`_ortAbleiten`)
         );
     }
     // DIE HÄUSER, DIE DER ZUG NOCH BAUT (die EINE Frage für `_dorfOffen` und den Term „dorf" des Weltbilds, `_weltbildLuecken`):

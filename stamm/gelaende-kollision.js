@@ -503,6 +503,7 @@ class AnazhRealm_gelaende_kollision {
         const wirkt = liegt
             .filter((p) => !b.has(JSON.stringify(p)))
             .concat(neu.erdbau.filter((p) => !a.has(JSON.stringify(p))));
+        const gleich = !wirkt.length && JSON.stringify(neu) === JSON.stringify(alt); // derselbe Plan: nichts leitet sich neu ab
         for (const k of Object.keys(alt)) if (!(k in neu)) delete alt[k];
         Object.assign(alt, neu);
         wm.erdbau[key] = neu.erdbau; // an seinem Platz in der Reihe der Orte
@@ -514,18 +515,37 @@ class AnazhRealm_gelaende_kollision {
         // Bis w28-trasse-boden fiel nur ihr Netz, die Stellen blieben aus dem alten Plan („BEWOHNER: kein Weg im Dorf-Plan“
         // Ebestert, Pelhenert).
         for (const S of (this._bewohnerSiedlungen || new Map()).values()) if (S.plan === alt) this._bewohnerUmzug(S);
-        if (!wirkt.length) return !!wuchs;
-        this._erdbauWirkt(wirkt, this._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(wirkt)));
-        const wk = this.state.wegeKarte;
-        const statt = wk ? wk.siedlungen.findIndex((x) => x.plan === alt) : -1;
-        if (statt >= 0) {
-            const [b0] = wk.siedlungen.splice(statt, 1);
-            this._grundrissFaellt(b0.x0, b0.z0, b0.x1, b0.z1); // die alte Fläche fällt aus der Natur-Wand
-            this._stlWegeBuild(alt, alt.ort, null, true);
-            for (const st of wk.stufen) if (st.zentriert) this._wegeStufeMalen(st); // der EINE Neu-Maler
-            this._nahWieseNeuIn(b0.x0, b0.z0, b0.x1, b0.z1);
-        }
+        if (gleich) return !!wuchs;
+        this._ortAbleiten(key, alt, wirkt);
         return true;
+    }
+    // DIE ABLEITUNG DES STEHENDEN ORTS — DER HAKEN (flur20; Wort des Schöpfers 5.12.: „erkennen der seeds und änderungen zu schärfen,
+    // das wir sowieso für das system benötigen“): der Plan eines stehenden Orts entstand am Ort neu (`_ortNeuRechnen`: der Tausch eines
+    // Buchs, das ihn plant — KERN_TAUSCH.flur `_flurNeuPlanen` —, ein Fremd-Slot, sein Wachstum), und was die Welt aus dem Plan baut,
+    // leitet sich hier neu ab: je Zeile der Tafel `ORT_ABLEITUNG` in ihrer Reihe `this[leser](key, plan, wirkt)` — `plan` das Objekt
+    // des Plans (es trägt schon den neuen), `wirkt` die Splats des Erdbaus, die gingen und kamen. GEBRAUCH: ein Buch, das etwas aus dem
+    // Plan baut (die Mauer, die ferne Hülle, der Torplatz), hängt seinen Leser als Zeile an die Tafel — nie ein zweiter Weg, nie ein
+    // Neu-Laden. Bis flur20 baute die Fläche nur neu, wenn der Erdbau sich änderte: der Tausch von flur-core mit gedrehten Zelgen
+    // plante Daetert neu (298 Äcker) und die Wege-Karte malte 285 von 285 in der alten Zelge — sichtbar erst nach dem Neu-Laden (≈ 180 s).
+    // Band: webpack HMR `module.hot.accept` — die Grenze, die das Update annimmt, leitet ihr Erzeugnis neu ab, sonst lädt die Seite neu
+    _ortAbleiten(key, plan, wirkt) {
+        for (const z of AnazhRealm.ORT_ABLEITUNG) this[z.leser](key, plan, wirkt);
+    }
+    // der Erdbau des Orts: nur die Splats, die gingen und kamen, wirken (`_erdbauWirkt`)
+    _ortErdbauAbleiten(key, plan, wirkt) {
+        if (wirkt.length) this._erdbauWirkt(wirkt, this._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(wirkt)));
+    }
+    // die Fläche des Orts in der Wege-Karte (Wege, Plätze, Äcker mit ihrer Zelge, Weide): die alte fällt aus der Natur-Wand, die neue
+    // malt der EINE Neu-Maler (`_wegeStufeMalen`), die Wiese wächst in der alten Fläche neu
+    _ortFlaecheAbleiten(key, plan) {
+        const wk = this.state.wegeKarte;
+        const statt = wk ? wk.siedlungen.findIndex((x) => x.plan === plan) : -1;
+        if (statt < 0) return;
+        const [b0] = wk.siedlungen.splice(statt, 1);
+        this._grundrissFaellt(b0.x0, b0.z0, b0.x1, b0.z1);
+        this._stlWegeBuild(plan, plan.ort, null, true);
+        for (const st of wk.stufen) if (st.zentriert) this._wegeStufeMalen(st);
+        this._nahWieseNeuIn(b0.x0, b0.z0, b0.x1, b0.z1);
     }
 
     // Die Blocker-Boxen eines Hauses: je Hüllen-Box eine GEDREHTE Box (obb: Mitte, Gier, Halb-Maße — das Labor-overlap-
@@ -1557,6 +1577,13 @@ AnazhRealm.KEIN_FLUEGEL = Object.freeze([]);
 // Die Leihe des Geländers (`_gelaenderVon`): so viele Häuser halten ihre Strahl-Boxen zugleich (je Haus der Metropole im Mittel
 // 292 Boxen zu 28 Byte); ein Strahl fragt nur die Häuser seines Nah-Culls (80 m + Reichweite um seinen Start).
 AnazhRealm.GELAENDER_LEIHE = 64;
+// DIE ABLEITUNG DES STEHENDEN ORTS (`_ortAbleiten`, der Haken): je Zeile, was die Welt aus dem Plan eines Orts baut, und ihr Leser
+// `(key, plan, wirkt)` — in dieser Reihe (der Erdbau vor der Fläche: der Neu-Maler liest den Boden von jetzt). Ein Buch, das mehr aus
+// dem Plan baut (Mauer, ferne Hülle, Torplatz), hängt hier seine Zeile an.
+AnazhRealm.ORT_ABLEITUNG = Object.freeze([
+    Object.freeze({ was: "der Erdbau, der ging und kam", leser: "_ortErdbauAbleiten" }),
+    Object.freeze({ was: "die Fläche: Wege, Plätze, Äcker mit ihrer Zelge, Weide", leser: "_ortFlaecheAbleiten" }),
+]);
 // DIE ZAHLEN EINER HAUS-BOX: der Kasten (c bei o, h bei o+3, asset-lokal in F) in der Lage R (`_hausLage`) → W ab i: Mitte cx, cz,
 // Halb-Maße hx, hz, die halben Kanten des Welt-Rahmens ex, ez, Ober- und Unterkante — lokal = (Δx·c − Δz·s, Δx·s + Δz·c). Die EINE
 // Formel jeder Blocker- und Strahl-Box eines Hauses (bis heap-huelle-gepackt `_hausObb`).
