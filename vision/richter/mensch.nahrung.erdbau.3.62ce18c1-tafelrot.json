@@ -39,6 +39,7 @@
   ],
   "richter": "c64248d60c6f",
   "orte": [
+   "1302354430",
    "1415214866",
    "1496180800",
    "1589865774",
@@ -47,6 +48,7 @@
    "1751349452",
    "1939795180",
    "2124744580",
+   "2893774378",
    "3044522844",
    "3088511402",
    "3172719722",
@@ -66,7 +68,7 @@
     "ort": "1721241171"
    }
   },
-  "akten": 1152,
+  "akten": 1179,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

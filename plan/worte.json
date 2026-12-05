@@ -7,8 +7,8 @@
   "mitListe": 253,
   "mitWorten": 138,
   "offen": 115,
-  "hoeher": 873,
-  "gebucht": 134
+  "hoeher": 872,
+  "gebucht": 135
  },
  "sprossen": [
   {
@@ -14667,8 +14667,9 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 1,
-   "heute": 0,
-   "naechste": true,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
    "hash": "46d881101c6a",
    "richter": "≥ 30 % der Gläubigen im Kultbau; Festtag ≥ 3× Werktag",
    "woerter": [
@@ -14691,8 +14692,8 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 2,
-   "heute": 0,
-   "naechste": false,
+   "heute": 1,
+   "naechste": true,
    "hash": "b0128710667b",
    "richter": "Ausrichtung ≤ 5° von der Regel; blind getrennt ≥ 80 %",
    "woerter": [
@@ -14711,7 +14712,7 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 3,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "a410fb2cf68f",
    "richter": "Gräberzahl ± 20 %; Schichtung 1320/1860",
@@ -14730,7 +14731,7 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 4,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "0c681d77467e",
    "richter": "≥ 70 % an Extremen; Pilgerstrom vom Hügel",
@@ -14749,7 +14750,7 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 5,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "140ae25ace5e",
    "richter": "Stammbaum RF ≤ 0,3; Mischriten an Grenzorten ≥ 30 %",
@@ -14773,7 +14774,7 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 6,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "cf4d1e082f68",
    "richter": "Hauptgötter ↔ reales Phänomen der Saat ≥ 80 %",
