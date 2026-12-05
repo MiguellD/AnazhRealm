@@ -4958,8 +4958,9 @@ const nahtZuerst = (liste, datei = (x) => x) => [...liste.filter((x) => datei(x)
 // lädt kalt“ — D spielte per eval ein): gelesen aus der EINEN Regel der Naht (`stammTausch` in stamm/studio-bruecke.js am Stand `ref`:
 // `datei === "<buch>"`), nie eine zweite Liste. Die Folge lädt ihre Landung neu statt sie zu tauschen; `tausch` und `probe` sagen es
 // VOR der Tür in einer Zeile und nennen den kalten Weg
-function kaltBuecher(ref = "HEAD") {
-    const q = gitRuf("show", `${ref}:${TAUSCH_NAHT}`).stdout;
+// (`text`: die Naht am Stand `ref`, schon gelesen — der Halter des Studios liest sie neben dem Zug, nie im Takt seiner Schleife)
+function kaltBuecher(ref = "HEAD", text = null) {
+    const q = text != null ? text : gitRuf("show", `${ref}:${TAUSCH_NAHT}`).stdout;
     const a = q.indexOf("async stammTausch(");
     const kopf = a < 0 ? "" : q.slice(a, q.indexOf("throw bruch(", a));
     return [...kopf.matchAll(/datei === "([\w/.-]+\.js)"/g)].map((m) => m[1]);
@@ -7330,6 +7331,7 @@ const STUDIO_TUER = Number(opt("--tuer", process.env.WERKBANK_STUDIO_TUER || 447
 const STUDIO_RUHE_MS = 30 * 60000; // ohne Ruf und ohne Zug schließt der Halter nach 30 min selbst sein Fenster — kein verwaistes
 const STUDIO_TAKT_MS = 250; // der Blick auf die gelesenen Dateien
 const STUDIO_STILL_MS = 150; // so lange ruht der Baum, bevor ein Zug fährt (alle Dateien einer Änderung = EIN Zug)
+const STUDIO_LUECKE_MS = 1500; // so lange ruht eine gelesene Datei, die fehlt oder leer ist (`studioTakt`, die Lücke eines Checkouts)
 const STUDIO_REISE = "anazh.huelle.reise"; // der Schlüssel des reisenden Werks der Hülle (worlds/huelle/huelle.js `REISE`)
 // die Seite des Studios (nur ein Name unter worlds/ mit index.html, nie ein Pfad hinaus)
 function studioSeite(name, wurzel = root) {
@@ -7339,8 +7341,10 @@ function studioSeite(name, wurzel = root) {
     return `worlds/${name}/index.html`;
 }
 // die Dateien, die sich seit dem Lesen der Seite änderten (gelesen: Datei → Stand beim Lesen, `null` = fehlte beim Lesen; eine
-// verschwundene zählt, eine fehlende erst, wenn sie entsteht); `mitStand` hängt den Stand an („a.js@123“, der Abdruck des Takts)
-function studioGeaendert(gelesen, stand = (d) => fs.statSync(d).mtimeMs, mitStand = false) {
+// verschwundene zählt, eine fehlende erst, wenn sie entsteht); `mitStand` hängt Stand UND Größe an („a.js@123#4096“, der Abdruck des
+// Takts) — ein `git checkout`, das die Datei erst kürzt und dann schreibt, gab zwei Züge (Fund werk 2, 5.12.: der erste las sie halb
+// geschrieben); die Ruhe fährt erst, wenn Größe und Stand zweimal nacheinander gleich stehen (`studioTakt`)
+function studioGeaendert(gelesen, stand = (d) => fs.statSync(d).mtimeMs, mitStand = false, groesse = (d) => fs.statSync(d).size) {
     const ab = [];
     for (const [d, t] of gelesen) {
         let s = "weg";
@@ -7349,16 +7353,25 @@ function studioGeaendert(gelesen, stand = (d) => fs.statSync(d).mtimeMs, mitStan
         } catch {}
         if (t === null ? s === "weg" : s !== "weg" && !(s > t)) continue;
         const r = path.relative(root, d).replace(/\\/g, "/");
-        ab.push(mitStand ? `${r}@${s}` : r);
+        let g = "weg";
+        if (mitStand && s !== "weg")
+            try {
+                g = groesse(d);
+            } catch {}
+        ab.push(mitStand ? `${r}@${s}#${g}` : r);
     }
     return ab;
 }
 // DER TAKT DER ECHTZEIT (rein): `abdruck` = die geänderten Dateien mit Stand (leer = nichts geändert). Ein Zug fährt erst, wenn der
 // Abdruck seit `still` ms gleich blieb — ein Macher, der drei Dateien speichert, bekommt EINEN Zug, nicht drei halbe
+// DIE LÜCKE (abgenommen 5.12., `git checkout -- koerper-core.js`: Zug 18 lud die Seite, als das Buch fehlte — `__koerperCore` undefiniert —,
+// Zug 19 nach ihm; Vermutung: git löscht und legt neu an, die Lücke überdauerte die Ruhe): eine gelesene Datei, die fehlt oder leer ist,
+// ruht erst nach STUDIO_LUECKE_MS — ein echtes Löschen fährt danach seinen Zug, ein Neuanlegen fährt nur EINEN
 function studioTakt(z, abdruck, jetzt, still = STUDIO_STILL_MS) {
     if (!abdruck) return { abdruck: "", seit: null, zug: false };
     if (abdruck !== z.abdruck) return { abdruck, seit: jetzt, zug: false };
-    return { abdruck, seit: z.seit, zug: jetzt - z.seit >= still };
+    const ruhe = /@weg#|#0(||$)/.test(abdruck) ? Math.max(still, STUDIO_LUECKE_MS) : still;
+    return { abdruck, seit: z.seit, zug: jetzt - z.seit >= ruhe };
 }
 // DIE SICHTEN DER REIHE (rein): „frontal=0,1.10,0.55>0,1.10,0;profil=…“ → [{ name, ort, ziel }] — Ort > Ziel in Metern
 function studioSichten(text) {
@@ -7446,23 +7459,47 @@ const STUDIO_STAND = `(async () => {
 // der Brücke in jeder Stufe seiner Art (`PORTAL_RENDER_CONFIG.lod.kindStages`) und zählt Dreiecke, Meshes und die Bauzeit (die
 // kleinste aus höchstens drei Bauten in 250 ms) gegen die Zeile seines Budgets — für jedes Studio der Bühne, ohne Griff von Hand.
 // Über der Zeile dünnt das Detail-Gesetz still aus: darum steht die Mesh-Zahl gegen das Laden davor
-function STUDIO_LAST() {
+// DAS WERK DER REIHE (Fund der Abnahme werk 2, 5.12.: die Zeile las „gate kathedrale Same 1“ der Brücke, während `--nach` einen
+// Menschen goss): trägt die Reihe ein `--nach`, misst die Last das Werk, das `--nach` zurückgibt ({ kind|art, preset|rezept, seed }),
+// sonst `window.__g.userData.werk`; baut kein Kern die Art (oder fehlt der Same), zählt sie die gegossene Gruppe `window.__g` — und
+// kennt sie kein Werk, sagt sie es laut, nie das der Brücke
+function STUDIO_LAST(a) {
     const S = window.__studio || {}, b = S.bruecke; // prettier-ignore
-    let w = null;
-    try {
-        w = b && b.werk ? b.werk() : null;
-    } catch {}
-    if (!w || !w.kind) return null;
+    const art = (x) => (x && typeof x === "object" && (x.kind || x.art) && (x.preset || x.rezept) ? { kind: x.kind || x.art, preset: x.preset || x.rezept, seed: Number.isInteger(x.seed) ? x.seed : null, ov: x.ov, lod: x.lod | 0 } : null); // prettier-ignore
+    let w = null, von = "Brücke"; // prettier-ignore
+    const G = a && a.reihe ? window.__g : null;
+    if (a && a.reihe) {
+        w = art(a.nach) || art(G && G.userData && G.userData.werk);
+        von = art(a.nach) ? "--nach" : "window.__g";
+        if (!w) return { werk: null, unbekannt: "Werk der Reihe unbekannt — --nach gab kein Werk { kind, preset, seed } und window.__g.userData.werk fehlt" }; // prettier-ignore
+    } else {
+        try {
+            w = art(b && b.werk ? b.werk() : null);
+        } catch {}
+        if (!w) return null;
+    }
+    const name = `${w.kind} ${w.preset} Same ${w.seed == null ? "?" : w.seed}`;
     const K = Object.keys(window)
         .filter((n) => /^__\w+Core$/.test(n))
         .map((n) => window[n])
         .filter((k) => k && k.PARAMS_BY_KIND && k.PARAMS_BY_KIND[w.kind] && typeof k.buildInstance === "function")[0];
-    if (!K) return null;
+    if (!K || w.seed == null) {
+        if (!G || typeof G.traverse !== "function") return a && a.reihe ? { werk: name, von, unbekannt: `kein Kern baut die Art ${w.kind} (buildInstance) und keine Gruppe window.__g` } : null; // prettier-ignore
+        const z = { stufe: w.lod, zeile: null, ms: null, buehne: true, tris: 0, meshes: 0 };
+        G.traverse((o) => {
+            if (!o.isMesh || !o.geometry) return;
+            z.meshes += 1;
+            z.tris += ((o.isInstancedMesh ? o.count : 1) * (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count)) / 3;
+        });
+        z.tris = Math.round(z.tris);
+        return { werk: name, von, stufen: [z] };
+    }
     const lod = (K.PORTAL_RENDER_CONFIG && K.PORTAL_RENDER_CONFIG.lod) || {};
     const stufen = (lod.kindStages && lod.kindStages[w.kind]) || [0];
     const zeilen = (lod.budget && lod.budget[w.kind]) || {};
     return {
-        werk: `${w.kind} ${w.preset} Same ${w.seed}`,
+        werk: name,
+        von,
         stufen: stufen.map((s) => {
             const z = { stufe: s, zeile: zeilen[s] && zeilen[s].tris ? zeilen[s].tris : null, ms: Infinity };
             try {
@@ -7490,6 +7527,7 @@ function STUDIO_LAST() {
 }
 // die Zeile der Last: je Stufe „Dreiecke von Zeile (Δ) · Meshes (Δ) · ms“, ROT über der Zeile; `vor` = das Laden davor (dasselbe Werk)
 function studioLastZeile(last, vor) {
+    if (last.unbekannt) return `  LAST ${last.werk ? `${last.werk} (${last.von}) — ` : ""}${last.unbekannt}`;
     const t = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
     const d = (a, b) => (b == null || a === b ? "" : ` (${a > b ? "+" : "−"}${t(Math.abs(a - b))})`);
     let rot = false;
@@ -7499,9 +7537,9 @@ function studioLastZeile(last, vor) {
         const ueber = s.zeile != null && s.tris > s.zeile;
         if (ueber) rot = true;
         const duenn = v && s.meshes < v.meshes ? " FALLEN" : "";
-        return `Stufe ${s.stufe} ${t(s.tris)}${s.zeile != null ? " von " + t(s.zeile) : ""} Dreiecke${d(s.tris, v && v.tris)}${ueber ? " ÜBER DER ZEILE" : ""} · ${s.meshes} Meshes${d(s.meshes, v && v.meshes)}${duenn} · ${s.ms} ms`; // prettier-ignore
+        return `Stufe ${s.stufe} ${t(s.tris)}${s.zeile != null ? " von " + t(s.zeile) : ""} Dreiecke${d(s.tris, v && v.tris)}${ueber ? " ÜBER DER ZEILE" : ""} · ${s.meshes} Meshes${d(s.meshes, v && v.meshes)}${duenn} · ${s.buehne ? "gegossen von der Bühne" : s.ms + " ms"}`; // prettier-ignore
     });
-    return `  LAST ${last.werk} · ${teile.join(" | ")} · ${rot ? "ROT" : "GRÜN"}${vor && vor.werk === last.werk ? "" : " · erstes Laden, kein Vorher"}`;
+    return `  LAST ${last.werk}${last.von && last.von !== "Brücke" ? ` (${last.von})` : ""} · ${teile.join(" | ")} · ${rot ? "ROT" : "GRÜN"}${vor && vor.werk === last.werk ? "" : " · erstes Laden, kein Vorher"}`;
 }
 // DIE POSE DES STUDIO-BILDS (`bild --kamera x,y,z --ziel x,y,z [--fov f]`): das Bild im Winkel der Referenz, Vorher und Nachher mit
 // derselben Kamera — ein Klon der Kamera der Brücke (`panorama().kamera`) an Ort und Ziel, gezeichnet durch das EINE Tor der Bühne
@@ -7596,6 +7634,77 @@ function studioMeister() {
     const t = String(opt("--meister", "") || gitRuf("config", "--get", "werkbank.welt").stdout.trim());
     if (!/^\d+$/.test(t)) throw new Error("studio: dieses Gerät nennt keine Hauptwerkbank (`git config werkbank.welt` leer, kein `--meister <tür>`) — sie steht mit `node scripts/werkbank.cjs start --echt --port 4496`"); // prettier-ignore
     return Number(t);
+}
+// DER IMPULS ZUM MEISTER (Schöpfer 3.12.: „sie pushen ihre änderung zum master, er erkennt ob es mutanten gibt, ungewollte verletzung
+// bei der neuen bindung, ein impuls durch die geänderten verlinkungen“ · 5.12.: „wieso nicht echtzeit“): nach jedem Zug des Slaves gehen
+// die geänderten Bücher der Welt über die EINE Naht `/probe` der Hauptwerkbank — Texte aus diesem Baum → heißer Tausch → der innere
+// Akt der Reihe (`--welt`) → der Stand des Kopfs zurück im `finally` —, die Antwort steht im Blatt des Zugs. Profis: Vite HMR
+// (vite.dev/guide/api-hmr) tauscht, was eine Grenze annimmt, und lädt laut ganz neu, was `decline()` sagt — hier: ein Kern, ein Buch des
+// Stamms oder der Wurzel tauschen heiß; ein Kern des Bodens (`KERN_TAUSCH[id].amOrt`, die Welt käme ≈ 40 s am Ort neu an) und ein
+// kaltes Buch (`kaltBuecher`, ein Skript, das nur mit der Seite lädt) gehen nur auf Zuruf; was die Welt nicht liest, geht nie. Band:
+// Speichern → Urteil der Welt ≤ 10 s (Nielsen 1993, die Grenze, an der der Autor bei seiner Aufgabe bleibt; BILD_FRIST_MS)
+const STUDIO_WELT_WARTE_MS = 20000; // so lange wartet ein Impuls auf eine Tür, die ein anderer Akt hält — dann laut ausgelassen
+// die Kerne des Bodens (rein): je Zeile `<id>: Object.freeze({` in `AnazhRealm.KERN_TAUSCH` die, deren nächste Zeile `amOrt:` trägt
+function kernAmOrt(text) {
+    const t = String(text || "");
+    const a = t.indexOf("AnazhRealm.KERN_TAUSCH = Object.freeze({");
+    if (a < 0) return null;
+    const ids = [];
+    let id = null;
+    for (const z of t.slice(a).split(/\r?\n/).slice(1)) {
+        if (/^\}\);/.test(z)) break;
+        const m = /^ {4}(\w+): Object\.freeze\(\{$/.exec(z);
+        if (m) id = m[1];
+        else if (id && /^ {8}amOrt:/.test(z)) ids.push(id);
+    }
+    return ids;
+}
+// WELCHE BÜCHER GEHEN (rein): K = { manifest, wurzel (Bücher der Wurzel + Faden), kalt (`kaltBuecher`), amOrt (`kernAmOrt`), seite (jedes
+// Skript von index.html) } → { geht, zuruf: [{ d, grund, kalt }], ohne } — `kalt` geht auch von Hand nie (der Tausch spräche einen Bruch)
+function studioWeltPlan(dateien, K) {
+    const o = { geht: [], zuruf: [], ohne: [] };
+    for (const d of dateien) {
+        const z = K.manifest.find((c) => c.scripts.includes(d));
+        if (d === "cores.manifest.json") o.geht.push(d);
+        else if (z && (K.amOrt || []).includes(z.id)) o.zuruf.push({ d, grund: `Kern ${z.id} kommt am Ort neu an (KERN_TAUSCH amOrt, ≈ 40 s)`, kalt: false }); // prettier-ignore
+        else if (z) o.geht.push(d);
+        else if (K.kalt.includes(d)) o.zuruf.push({ d, grund: "tauscht nur kalt (die Naht des Tauschs)", kalt: true });
+        else if (STAMM_BUCH.test(d) || K.wurzel.includes(d)) o.geht.push(d);
+        else if (d === "index.html" || K.seite.includes(d)) o.zuruf.push({ d, grund: "lädt nur mit der Seite (kein Buch des heißen Tauschs)", kalt: true }); // prettier-ignore
+        else o.ohne.push(d);
+    }
+    return o;
+}
+// DER INNERE AKT DER REIHE (rein): `--welt "eval <code>"` · `"bild px py pz lx ly lz"` (das Bild der Welt → Spalte WELT, `datei`) ·
+// `"stimme"` (nur Bruch-Buch, Wurf, Sprossen, Bildzeit) → der `innen` der Naht `/probe`
+function studioWeltAkt(text, datei) {
+    const t = String(text || "").trim();
+    const art = t.split(/\s+/)[0];
+    const rest = t.slice(art.length).trim();
+    if (art === "stimme" && !rest) return null;
+    if (art === "eval" && rest) return { weg: "/eval", last: { code: rest, name: "studio-welt" } };
+    if (art === "bild") {
+        const v = rest.split(/[\s,]+/).filter(Boolean).map(Number);
+        if (v.length !== 6 || !v.every(Number.isFinite)) throw new Error(`studio reihe --welt bild: sechs Zahlen px py pz lx ly lz — „${rest}“`);
+        return { weg: "/bild", last: { px: v[0], py: v[1], pz: v[2], lx: v[3], ly: v[4], lz: v[5], datei, w: 640, h: 360 } };
+    }
+    throw new Error(`studio reihe --welt: „${t}“ — eval <code> · bild px py pz lx ly lz · stimme`);
+}
+// DIE ZEILEN DER WELT (rein, wie der Rufer `probe`): Kopf, Tausch, Bildzeit, jede gekippte Sprosse, jede NEUE Bruch-Zeile ROT, der Akt
+function studioWeltZeilen(a, art, meister) {
+    const v = a.vorher || {}, n = a.nachher || null; // prettier-ignore
+    const neu = n ? stimmeNeu({ bruch: [], ...v }, { bruch: [], ...n }) : [];
+    const imAkt = a.innen && a.innen.fehler;
+    const rot = !!(a.fehler || a.rueckRot || neu.length || imAkt);
+    const z = [{ text: `WELT :${meister} ${rot ? "ROT" : "GRÜN"} · Kopf ${a.kopf || "?"} · getauscht ${(a.tausch || []).join(" · ") || "nichts"} · zurück ${(a.zurueck || []).join(" · ") || "nichts"} · ${a.probeMs} ms im Akt${n ? ` · Bildzeit ${v.ms} → ${n.ms} ms` : ""}`, rot }]; // prettier-ignore
+    for (const s of n ? sprossenWechsel(v.sprossen || [], n.sprossen || []) : []) z.push({ text: "  " + s, rot: /→ ROT/.test(s) });
+    for (const b of neu) z.push({ text: "  ROT " + String(b).split("\n")[0].slice(0, 300), rot: true });
+    if (a.innen && !imAkt) z.push({ text: `  ${art}: ${JSON.stringify(a.innen.ergebnis !== undefined ? a.innen.ergebnis : a.innen.datei || "").slice(0, 300)}`, rot: false }); // prettier-ignore
+    if (imAkt) z.push({ text: "  ROT im Akt: " + String(imAkt).slice(0, 300), rot: true });
+    if (a.fehler) z.push({ text: "  ROT " + String(a.fehler).slice(0, 300), rot: true });
+    if (a.rueckRot) z.push({ text: "  ROT " + String(a.rueckRot).slice(0, 300), rot: true });
+    if (a.amOrt) z.push({ text: "  am Ort neu angekommen: " + a.amOrt.join(" · "), rot: false });
+    return { zeilen: z, rot };
 }
 // DER BOGEN (eine Funktion der Seite des Slaves, kein Bild-Werkzeug, kein zweiter Browser): je Reihe die Zellen (Vorher · Nachher ·
 // Referenz oder Studio · Referenz) in gleicher Höhe, jede mit ihrem Titel, darunter die Zeilen; ROT steht rot. Eine Zelle ist eine
@@ -7817,24 +7926,20 @@ async function studioHalter() {
         const bs = baumStand();
         const R = reihe && reihe.name === z.name ? reihe : { name: z.name, sichten: [], vorher: {} };
         // Speichern → Bild: vom jüngsten Stand der geänderten Dateien (ohne Änderung: vom Ruf) bis zum Bild auf der Platte
-        const gespeichert = Math.max(0, ...ab.map((x) => Number(String(x).split("@").pop()) || 0)) || t0;
-        const o = { nr: ++zugNr, grund, studio: z.name, wann: new Date().toISOString(), getauscht: ab.map((x) => String(x).replace(/@[^@]*$/, "")), fehler: [], schritte: {} }; // prettier-ignore
+        const gespeichert = Math.max(0, ...ab.map((x) => Number(String(x).split("@").pop().split("#")[0]) || 0)) || t0;
+        const o = { nr: ++zugNr, grund, studio: z.name, wann: new Date().toISOString(), gespeichert, getauscht: ab.map((x) => String(x).replace(/@[^@]*$/, "")), fehler: [], schritte: {} }; // prettier-ignore
         // die Zeit je Schritt (ms): wo ein Zug seine Sekunden lässt, steht in seiner Zeile
         let tS = t0;
         const schritt = (n) => ((o.schritte[n] = Date.now() - tS), (tS = Date.now()));
+        // DER IMPULS ZUM MEISTER fährt MIT dem Zug los, nicht nach ihm (abgenommen 5.12.: hinter dem Zug stand das Urteil der Welt 20,5 s nach
+        // dem Speichern, der Zug allein 9,3 s): die Texte kommen aus dem Baum, die Welt braucht das Blatt nicht — nur ihre Zeilen warten auf es
+        o.welt = weltAnstoss(o, R, grund, false, bs);
         try {
             Object.assign(o, await laden());
         } catch (e) {
             o.fehler.push(fehlerText(e).split("\n")[0]);
         }
         schritt("laden");
-        try {
-            const last = await ruf(STUDIO_LAST);
-            if (last) Object.assign(o, { last, lastVor: z.last }), (z.last = last);
-        } catch (e) {
-            o.fehler.push(`LAST: ${fehlerText(e).split("\n")[0]}`);
-        }
-        schritt("last");
         const nachEval = async (was, code) => {
             try {
                 return await werte(`(async () => { ${code}\n})()\n//# sourceURL=werkbank/studio/${z.name}-${was}.js`);
@@ -7845,6 +7950,14 @@ async function studioHalter() {
         };
         if (R.nach) o.nach = await nachEval("nach", R.nach);
         schritt("nach");
+        // die Last NACH `--nach`: sie misst das Werk der Reihe (`STUDIO_LAST`), nie still das der Brücke
+        try {
+            const last = await ruf(STUDIO_LAST, { reihe: !!R.nach, nach: o.nach === undefined ? null : o.nach });
+            if (last) Object.assign(o, { last, lastVor: z.last }), (z.last = last);
+        } catch (e) {
+            o.fehler.push(`LAST: ${fehlerText(e).split("\n")[0]}`);
+        }
+        schritt("last");
         const sichten = R.sichten && R.sichten.length ? R.sichten : [{ name: "seite" }];
         // das Nachher bleibt als Leinwand in der Seite (STUDIO_POSE `merke`); nur die Seite ohne Pose reist als PNG
         const nachher = {};
@@ -7920,15 +8033,106 @@ async function studioHalter() {
             o.fehler.push(`der Bogen brach: ${fehlerText(e).split("\n")[0]}`);
         }
         if (reihe) jsonAb(REIHE, { ...reihe, zug: o.nr });
+        bogen = o.bild ? { nr: o.nr, reihen, zeilen } : null;
         schritt("bogen");
         o.speichernBisBildS = +((Date.now() - gespeichert) / 1000).toFixed(1);
         o.zugMs = Date.now() - t0;
+        letzter = o;
+        fertigNr = o.nr;
         jsonAb(ZUG, o);
         await titel(`STUDIO ${z.name} · ${path.basename(root)} · Zug ${o.nr}${o.fehler.length ? " · FEHLER " + o.fehler[0].slice(0, 80) : ""}`);
         sag(`Zug ${o.nr} (${grund}) in ${o.zugMs} ms, Speichern → Bild ${o.speichernBisBildS} s${o.fehler.length ? " · FEHLER " + o.fehler[0] : ""}`);
-        letzter = o;
-        fertigNr = o.nr;
         return o;
+    };
+    // ── DER IMPULS (`studioWeltPlan` · `studioWeltAkt` · `studioWeltZeilen`): EIN Impuls zugleich; ein Zug, der während eines Impulses
+    // fertig wird, wartet als EINER (der jüngste), nie als Schlange — die Welt urteilt über den Stand des Baums, nicht über jeden Zwischenstand
+    let bogen = null;
+    let weltLauf = null;
+    let weltWunsch = null;
+    const weltOffen = () => !!weltLauf || !!weltWunsch;
+    const weltDatei = ablage(`studio-${STUDIO_TUER}.welt.png`);
+    // was die Welt liest, aus DIESEM Baum: Manifest, Bücher der Wurzel und Faden, die kalten Bücher, die Kerne des Bodens, die Skripte der Seite
+    const weltKenntnis = async () => {
+        const manifest = jsonLesen("cores.manifest.json");
+        const html = ausDatei(path.join(root, "index.html"));
+        const amOrt = kernAmOrt(ausDatei(path.join(root, "stamm/dienst.js")));
+        if (!amOrt) throw new Error("stamm/dienst.js trägt keine AnazhRealm.KERN_TAUSCH — welcher Kern am Ort ankommt, bleibt unbekannt");
+        const wurzel = [...wurzelBuecher(html, manifest), ...fadenBuch(ausDatei(path.join(root, "stamm/gelaende-chunks.js")))];
+        const seite = [...html.matchAll(/src="([^"?]+)/g)].map((m) => m[1]);
+        return { manifest, wurzel, kalt: kaltBuecher("HEAD", await gitNeben("show", `HEAD:${TAUSCH_NAHT}`)), amOrt, seite };
+    };
+    // der Stand eines Impulses als Zeile (ohne Antwort der Welt): ausgelassen, nur auf Zuruf, wartet — laut, nie still
+    const weltNur = (o, text, rot = false) => ({ zeilen: [{ text, rot }], rot, fertig: true, speichernBisWeltS: +((Date.now() - (o.gespeichert || Date.now())) / 1000).toFixed(1) }); // prettier-ignore
+    const weltAnstoss = (o, R, grund, hand = false, bs = null) => {
+        if (!hand && (!R || R.welt === undefined || R.name !== z.name)) return null;
+        if (weltWunsch && weltWunsch.o !== o) weltWunsch.o.welt = weltNur(weltWunsch.o, `WELT — übersprungen: Zug ${o.nr} trägt den jüngeren Stand`);
+        weltWunsch = { o, R, grund, hand, bs };
+        if (!weltLauf)
+            weltLauf = (async () => {
+                while (weltWunsch) {
+                    const w = weltWunsch;
+                    weltWunsch = null;
+                    let e = null;
+                    try {
+                        e = await weltImpuls(w);
+                    } catch (x) {
+                        e = weltNur(w.o, `WELT ROT — der Impuls brach: ${fehlerText(x).split("\n")[0]}`, true);
+                    }
+                    w.o.welt = e;
+                    if (letzter === w.o || !letzter) jsonAb(ZUG, w.o);
+                    sag(`Welt zu Zug ${w.o.nr}: ${e.zeilen[0].text}`);
+                }
+            })().finally(() => (weltLauf = null));
+        return { zeilen: [{ text: "WELT: der Impuls fährt", rot: false }], fertig: false };
+    };
+    const weltImpuls = async ({ o, R, grund, hand, bs }) => {
+        const K = await weltKenntnis();
+        const dateien = [...new Set([...(o.getauscht || []), ...(o.schmutzig || (bs ? (await bs).schmutzig : []))])];
+        const plan = studioWeltPlan(dateien, K);
+        const imZug = studioWeltPlan(o.getauscht || [], K);
+        const zuruf = (p) => p.zuruf.map((x) => `${x.d}: ${x.grund}`).join(" · ");
+        // ein Zug, der kein Buch der Welt änderte, fragt sie nicht (die Reihe fragt einmal: der Stand der Welt am Anfang)
+        if (!hand && grund !== "Reihe" && !imZug.geht.length && !imZug.zuruf.length) return weltNur(o, `WELT — kein Buch der Welt in Zug ${o.nr} (${(o.getauscht || []).join(", ") || "nichts getauscht"}): die Welt urteilt nicht`); // prettier-ignore
+        if (!hand && plan.zuruf.length) return weltNur(o, `WELT nur auf Zuruf — ${zuruf(plan)}: \`studio ${o.studio} welt\` fährt den Impuls von Hand`); // prettier-ignore
+        const kalt = plan.zuruf.filter((x) => x.kalt);
+        const geht = [...plan.geht, ...plan.zuruf.filter((x) => !x.kalt).map((x) => x.d)];
+        const vorweg = kalt.length ? [{ text: `  KALT, nie im Impuls: ${kalt.map((x) => `${x.d}: ${x.grund}`).join(" · ")} — ${KALT_WEG}`, rot: false }] : []; // prettier-ignore
+        // die Tür: hält ein anderer Akt sie, wartet der Impuls höchstens STUDIO_WELT_WARTE_MS und sagt es
+        const tw = Date.now();
+        let h = null;
+        let wer = null;
+        for (;;) {
+            const t = await werkbankRuf(meister, "/akt").catch((e) => ({ fehler: e.message }));
+            if (t.fehler) return weltNur(o, `WELT ROT — die Tür :${meister} antwortet nicht: ${t.fehler}`, true);
+            h = t.halter;
+            if (h) wer = h;
+            if (!h || Date.now() - tw >= STUDIO_WELT_WARTE_MS) break;
+            await sleep(250);
+        }
+        if (h) return weltNur(o, `WELT WARTET NICHT LÄNGER — die Tür :${meister} hält Akt ${h.nr} (${h.autor} · ${h.was}, seit ${h.seitS} s): der Impuls zu Zug ${o.nr} ist nach ${STUDIO_WELT_WARTE_MS / 1000} s ausgelassen — der nächste Zug oder \`studio ${o.studio} welt\``); // prettier-ignore
+        const gewartet = Date.now() - tw;
+        const mit = geht.some((d) => K.manifest.some((c) => c.scripts.includes(d))) && !geht.includes("cores.manifest.json") ? ["cores.manifest.json"] : []; // prettier-ignore
+        const texte = Object.fromEntries(nahtZuerst([...geht, ...mit]).filter((d) => fs.existsSync(path.join(root, d))).map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")])); // prettier-ignore
+        const art = String(R && R.welt != null ? R.welt : "stimme").split(/\s+/)[0];
+        fs.rmSync(weltDatei, { force: true });
+        const nebenZug = fertigNr < o.nr; // die Probe beginnt, während das Studio noch zieht
+        const a = await werkbankRuf(meister, "/probe", { texte, baum: path.basename(root), innen: studioWeltAkt(R && R.welt != null ? R.welt : "stimme", weltDatei) }); // prettier-ignore
+        const W = studioWeltZeilen(a, art, meister);
+        W.zeilen.splice(1, 0, ...vorweg);
+        if (wer) W.zeilen.splice(1, 0, { text: `  die Tür hielt Akt ${wer.nr} (${wer.autor} · ${wer.was}) — der Impuls wartete ${(gewartet / 1000).toFixed(1)} s`, rot: false }); // prettier-ignore
+        const bildW = a.innen && a.innen.datei && fs.existsSync(a.innen.datei) ? a.innen.datei : null;
+        // das Blatt des Zugs trägt die Welt: ihre Zeilen unter denen des Studios, ihr Bild als Spalte WELT — nur, solange kein jüngerer Zug stand
+        const s = +((Date.now() - o.gespeichert) / 1000).toFixed(1);
+        // die Bildzeit der Welt nahm die Probe, während das Studio im selben Browser zog: sie steht dann beim Namen, nie als Maß des Kopfs
+        W.zeilen[0].text += ` · Speichern → Urteil der Welt ${s} s${hand ? " (von Hand)" : ""}${nebenZug || fertigNr < o.nr ? " · Bildzeit neben dem Zug des Studios" : ""}`;
+        await inKette(async () => {
+            if (letzter !== o || !bogen || bogen.nr !== o.nr) return;
+            const zelle = bildW ? { titel: `WELT :${meister}`, b64: fs.readFileSync(bildW).toString("base64"), art: studioBildArt(bildW) } : null; // prettier-ignore
+            const reihen = bogen.reihen.map((r, i) => ({ name: r.name, zellen: [...r.zellen.map(({ merke, ...c }) => c), ...(i === 0 && zelle ? [zelle] : [])] })); // prettier-ignore
+            const b = await ruf(STUDIO_BOGEN, { reihen, zeilen: [...bogen.zeilen, ...W.zeilen], hoehe: STUDIO_BOGEN_HOEHE, art: "image/jpeg" });
+            fs.writeFileSync(BILD, Buffer.from(b.bild, "base64"));
+        });
+        return { ...W, fertig: true, speichernBisWeltS: s, bisBlattS: +((Date.now() - o.gespeichert) / 1000).toFixed(1), bild: bildW, kopf: a.kopf, probeMs: a.probeMs }; // prettier-ignore
     };
     // DIE KETTE: Züge und Akte der Tür nacheinander, nie zwei zugleich an derselben Seite
     let kette = Promise.resolve();
@@ -7953,12 +8157,22 @@ async function studioHalter() {
         }
         setTimeout(tick, takt.abdruck ? STUDIO_STILL_MS : STUDIO_TAKT_MS);
     };
-    // SIEH (außerhalb der Kette): der Zug nach dem letzten Speichern — wartet ≤ 60 s, solange ein Zug fährt oder eine Änderung ansteht
-    const sieh = async (seit) => {
+    // SIEH (außerhalb der Kette): der Zug nach dem letzten Speichern — wartet ≤ 60 s, solange ein Zug fährt oder eine Änderung ansteht,
+    // dann ≤ 90 s auf das Urteil der Welt (Tür 20 s + die Frist der Probe); `ohneWelt` nur auf das Studio
+    const sieh = async (seit, ohneWelt) => {
         const t0 = Date.now();
         const soll = seit != null ? Number(seit) + 1 : offen() ? fertigNr + 1 : fertigNr;
         while (Date.now() - t0 < 60000 && (fertigNr < soll || offen())) await sleep(100);
-        return { zug: letzter, gewartetMs: Date.now() - t0, offen: offen(), soll };
+        const t1 = Date.now();
+        if (!ohneWelt) while (Date.now() - t1 < 90000 && weltOffen()) await sleep(100);
+        return { zug: letzter, gewartetMs: Date.now() - t0, offen: offen(), weltOffen: weltOffen(), soll };
+    };
+    // DER IMPULS VON HAND (`studio <name> welt`, außerhalb der Kette): der Stand des Baums zum Zug davor, auch ein Kern des Bodens
+    const weltHand = async () => {
+        if (!letzter) throw new Error("noch kein Zug — erst `studio <name> reihe …`");
+        weltAnstoss(letzter, reihe, "Zuruf", true);
+        while (weltOffen()) await sleep(100);
+        return { zug: letzter };
     };
     // DER STAND EINER ANTWORT der Akte eval · lesen · bild · oeffne: Studio, Parameter, Werk, Maß, Pose, die Fehler der Seite
     const stand = async () => ({ studio: z.name, query: z.query, worte: z.worte, gereicht: z.werk, ...(await werte(STUDIO_STAND)), fehler: fehler.slice(0, 20), ...(await baumStand()) }); // prettier-ignore
@@ -7971,7 +8185,7 @@ async function studioHalter() {
         const neu = !da || soll.query !== z.query || JSON.stringify(soll.worte) !== JSON.stringify(z.worte) || JSON.stringify(soll.werk) !== JSON.stringify(z.werk); // prettier-ignore
         Object.assign(z, soll);
         if (v === "reihe") {
-            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], mass: b.mass || null, vorher: {}, vorherZug: null }; // prettier-ignore
+            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], mass: b.mass || null, welt: b.welt, vorher: {}, vorherZug: null }; // prettier-ignore
             return { zug: await zug("Reihe") };
         }
         const ab = z.geladen ? studioGeaendert(gelesen, undefined, true) : [];
@@ -8038,7 +8252,8 @@ async function studioHalter() {
             try {
                 b = JSON.parse(d || "{}");
             } catch {}
-            if (req.url === "/sieh") return void sieh(b.seit).then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
+            if (req.url === "/sieh") return void sieh(b.seit, b.ohneWelt).then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
+            if (req.url === "/welt") return void weltHand().then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
             inKette(() => tat(b)).then(antwort, (e) => antwort({ fehler: fehlerText(e).split("\n")[0] }));
             if (b.verb === "ende") kette.then(() => setTimeout(() => void schluss("ende"), 50));
         });
@@ -8059,6 +8274,7 @@ function studioZugZeilen(o) {
         ...(o.massZeile ? ["  " + o.massZeile] : []),
         ...(o.fehler && o.fehler.length ? [`  FEHLER ${o.fehler.slice(0, 3).join(" | ")}`] : []),
         `  BILD ${o.bild || "KEINS (der Bogen brach)"}`,
+        ...(o.welt ? o.welt.zeilen.map((z) => "  " + z.text) : []),
     ];
 }
 // DER KOPF EINES KERNS (`kopf <kern>`, Schöpfer 5.12.: versteckte Prüfschleifen benennen und abbauen): ein Kopf an einem Kern mit
@@ -8131,15 +8347,16 @@ async function studioBefehl(a) {
         await ruf({ verb: "ende" });
         return console.log(`STUDIO ${s.studio || "-"} geschlossen (Halter ${s.pid} endet, sein Fenster schließt; der Browser der Hauptwerkbank bleibt)`);
     }
-    if (!["oeffne", "reihe", "sieh", "eval", "lesen", "bild", "tausch"].includes(verb)) throw new Error(`studio: das Verb „${verb}“ kennt der Griff nicht — oeffne · reihe · sieh · eval · lesen · bild · tausch · ende`); // prettier-ignore
+    if (!["oeffne", "reihe", "sieh", "eval", "lesen", "bild", "tausch", "welt"].includes(verb)) throw new Error(`studio: das Verb „${verb}“ kennt der Griff nicht — oeffne · reihe · sieh · welt · eval · lesen · bild · tausch · ende`); // prettier-ignore
     studioSeite(name);
     const t0 = Date.now();
-    if (verb === "sieh") {
-        if (!(await lebt())) throw new Error(`studio ${name} sieh: an der Tür :${STUDIO_TUER} hält kein Halter — erst \`studio ${name} reihe …\``);
-        const o = await werkbankRuf(STUDIO_TUER, "/sieh", opt("--seit") != null ? { seit: Number(opt("--seit")) } : {});
-        if (o.fehler && typeof o.fehler === "string") throw new Error(`studio ${name} sieh: ${o.fehler}`);
-        console.log(studioZugZeilen(o.zug).join("\n") + (o.offen ? `\n  NOCH OFFEN nach ${Math.round(o.gewartetMs / 1000)} s: ein Zug fährt oder eine Änderung steht an — erneut \`sieh\`` : "")); // prettier-ignore
-        if (!o.zug || (o.zug.fehler && o.zug.fehler.length) || o.offen) process.exitCode = 1;
+    // `sieh [--ohne-welt]`: der Zug und das Urteil der Welt · `welt`: der Impuls von Hand (auch ein Kern des Bodens, nie ein kaltes Buch)
+    if (verb === "sieh" || verb === "welt") {
+        if (!(await lebt())) throw new Error(`studio ${name} ${verb}: an der Tür :${STUDIO_TUER} hält kein Halter — erst \`studio ${name} reihe …\``);
+        const o = verb === "welt" ? await werkbankRuf(STUDIO_TUER, "/welt", {}) : await werkbankRuf(STUDIO_TUER, "/sieh", { ...(opt("--seit") != null ? { seit: Number(opt("--seit")) } : {}), ohneWelt: hat("ohne-welt") }); // prettier-ignore
+        if (o.fehler && typeof o.fehler === "string") throw new Error(`studio ${name} ${verb}: ${o.fehler}`);
+        console.log(studioZugZeilen(o.zug).join("\n") + (o.offen ? `\n  NOCH OFFEN nach ${Math.round(o.gewartetMs / 1000)} s: ein Zug fährt oder eine Änderung steht an — erneut \`sieh\`` : "") + (o.weltOffen ? "\n  DIE WELT URTEILT NOCH — erneut `sieh`" : "")); // prettier-ignore
+        if (!o.zug || (o.zug.fehler && o.zug.fehler.length) || o.offen || (o.zug.welt && o.zug.welt.rot)) process.exitCode = 1;
         return;
     }
     const vorher = await lebt();
@@ -8156,7 +8373,8 @@ async function studioBefehl(a) {
         const log = ablage(`studio-${STUDIO_TUER}.log`);
         ordnerFuer(log);
         const fd = fs.openSync(log, "a");
-        const kind = require("child_process").spawn(process.execPath, [__filename, "studio", "--halter", "--tuer", String(STUDIO_TUER), "--meister", String(meister), "--fenster", String(opt("--fenster", "660x820"))], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true }); // prettier-ignore
+        // der Halter trägt den Namen des Rufers (`werkbankAutor`): sein Impuls steht an der Tür des Meisters als dessen Akt, nie „unbenannt“
+        const kind = require("child_process").spawn(process.execPath, [__filename, "studio", "--halter", "--tuer", String(STUDIO_TUER), "--meister", String(meister), "--fenster", String(opt("--fenster", "660x820"))], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: opt("--autor", process.env.WERKBANK_AUTOR || "studio") } }); // prettier-ignore
         kind.unref();
         let tot = null;
         kind.once("exit", (c) => (tot = c));
@@ -8188,6 +8406,8 @@ async function studioBefehl(a) {
         // für alle) · --mass (Kennwerte { name: zahl | { wert, band } })
         if (opt("--nach") != null) b.nach = String(opt("--nach"));
         if (opt("--mass") != null) b.mass = String(opt("--mass"));
+        // DER IMPULS ZUM MEISTER (`studioWeltAkt`): nach jedem Zug der innere Akt in der Hauptwerkbank — die Form steht vor der Tür
+        if (opt("--welt") != null) studioWeltAkt((b.welt = String(opt("--welt"))), "x.png");
         b.sichten = studioSichten(opt("--sichten", ""));
         b.fov = fov();
         b.neben = opt("--neben") ? String(opt("--neben")).split(",").map(bildDatei) : [];
@@ -8239,7 +8459,40 @@ function studioSelbsttest() {
     };
     const ist = studioGeaendert(g, stand).join();
     if (ist !== "b.js,weg.js,neu.js") f.push(`studioGeaendert: ${ist}, Soll b.js,weg.js,neu.js (die geänderte, die verschwundene, die entstandene — nie die gleiche, nie die weiter fehlende)`); // prettier-ignore
-    if (studioGeaendert(g, stand, true)[0] !== "b.js@11") f.push("studioGeaendert mitStand trägt den Stand nicht");
+    if (studioGeaendert(g, stand, true, () => 7)[0] !== "b.js@11#7") f.push("studioGeaendert mitStand trägt Stand und Größe nicht");
+    // die halb geschriebene Datei: gleicher Stand, andere Größe — die Ruhe beginnt neu, kein Zug
+    let h = studioTakt({ abdruck: "", seit: null }, "a@1#0", 1000);
+    h = studioTakt(h, "a@1#4096", 1200);
+    if (h.zug || h.seit !== 1200) f.push("studioTakt fuhr über eine Datei, deren Größe in der Ruhe wuchs");
+    // die Lücke: eine fehlende oder leere Datei fährt erst nach STUDIO_LUECKE_MS
+    for (const l of ["a@weg#weg", "b@3#1|a@5#0"]) {
+        const x = studioTakt({ abdruck: "", seit: null }, l, 1000);
+        if (studioTakt(x, l, 1300).zug) f.push(`studioTakt fuhr in der Lücke ${l} nach 300 ms`);
+        if (!studioTakt(x, l, 1000 + STUDIO_LUECKE_MS).zug) f.push(`studioTakt fuhr nach der Lücke ${l} nicht`);
+    }
+    if (!studioTakt(studioTakt({ abdruck: "", seit: null }, "a@5#10", 1000), "a@5#10", 1200).zug) f.push("studioTakt: eine volle Datei wartet auf die Lücke");
+    // der Impuls: welche Bücher gehen, welche nur auf Zuruf, welche nie
+    const K = { manifest: [{ id: "koerper", scripts: ["koerper-core.js"] }, { id: "gelaende", scripts: ["gelaende-core.js"] }], wurzel: ["welt-licht.js"], kalt: ["stamm/dirigent-kern.js"], amOrt: ["gelaende"], seite: ["worlds/huelle/huelle.js"] }; // prettier-ignore
+    const p = studioWeltPlan(["koerper-core.js", "stamm/bauen.js", "welt-licht.js", "gelaende-core.js", "stamm/dirigent-kern.js", "worlds/huelle/huelle.js", "worlds/portale/index.html", "scripts/x.cjs"], K); // prettier-ignore
+    if (p.geht.join() !== "koerper-core.js,stamm/bauen.js,welt-licht.js") f.push(`studioWeltPlan geht: ${p.geht.join()}`);
+    if (p.zuruf.map((x) => `${x.d}:${x.kalt}`).join() !== "gelaende-core.js:false,stamm/dirigent-kern.js:true,worlds/huelle/huelle.js:true") f.push(`studioWeltPlan zuruf: ${JSON.stringify(p.zuruf)}`); // prettier-ignore
+    if (p.ohne.join() !== "worlds/portale/index.html,scripts/x.cjs") f.push(`studioWeltPlan ohne: ${p.ohne.join()}`);
+    const amOrt = kernAmOrt("x\nAnazhRealm.KERN_TAUSCH = Object.freeze({\n    koerper: Object.freeze({\n        memo: [],\n    }),\n    samen: Object.freeze({\n        amOrt: \"a\",\n    }),\n});\n    phyto: Object.freeze({\n        amOrt: \"b\",\n"); // prettier-ignore
+    if (!amOrt || amOrt.join() !== "samen") f.push(`kernAmOrt: ${amOrt}, Soll samen (nie ein Kern nach dem Ende der Tafel)`);
+    if (kernAmOrt("ohne Tafel") !== null) f.push("kernAmOrt fand eine Tafel, wo keine steht");
+    if (studioWeltAkt("stimme") !== null || studioWeltAkt("eval return r._weltOffen()").last.code !== "return r._weltOffen()") f.push("studioWeltAkt stimme/eval");
+    if (studioWeltAkt("bild 1 2 3 4 5 6", "w.png").last.lz !== 6 || studioWeltAkt("bild 1 2 3 4 5 6", "w.png").last.datei !== "w.png") f.push("studioWeltAkt bild");
+    for (const w of ["bild 1 2 3", "eval", "schau", ""]) {
+        try {
+            studioWeltAkt(w, "w.png");
+            f.push(`studioWeltAkt nahm „${w}“`);
+        } catch {}
+    }
+    // die Zeilen der Welt: eine NEUE Bruch-Zeile ist ROT, eine stehende nicht; ein Kipp → ROT ist rot
+    const W = studioWeltZeilen({ kopf: "abc", tausch: ["koerper 120"], zurueck: ["koerper"], probeMs: 900, vorher: { ms: 12, bruch: ["alt"], t: 5, sprossen: [["a#1", ""]] }, nachher: { ms: 13, bruch: ["alt", "neu"], bruchSeit: [1, 9], t: 9, sprossen: [["a#1", "dc"]] }, innen: { ergebnis: { chunks: 0 } } }, "eval", 4496); // prettier-ignore
+    if (!W.rot || !W.zeilen.some((z) => z.rot && /Bruch-Buch: neu/.test(z.text)) || W.zeilen.some((z) => /Bruch-Buch: alt/.test(z.text)) || !W.zeilen.some((z) => z.rot && /SPROSSE a#1: GRÜN → ROT/.test(z.text))) f.push(`studioWeltZeilen: ${JSON.stringify(W.zeilen)}`); // prettier-ignore
+    if (studioWeltZeilen({ kopf: "abc", probeMs: 1, vorher: { ms: 1, bruch: [] }, nachher: { ms: 1, bruch: [] }, innen: { ergebnis: 1 } }, "eval", 4496).rot) f.push("studioWeltZeilen: eine stille Welt ROT"); // prettier-ignore
+    if (!/Werk der Reihe unbekannt/.test(studioLastZeile({ werk: null, unbekannt: "Werk der Reihe unbekannt — x" }))) f.push("studioLastZeile nennt das unbekannte Werk nicht");
     // der Takt: eine Änderung fährt erst nach der Ruhe EINEN Zug; ändert sie sich in der Ruhe, beginnt die Ruhe neu; nichts geändert = nichts
     let t = studioTakt({ abdruck: "", seit: null }, "a@1", 1000);
     if (t.zug) f.push("studioTakt fuhr ohne Ruhe");
