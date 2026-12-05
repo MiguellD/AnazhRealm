@@ -1330,8 +1330,17 @@ class AnazhRealm_siedlung_ort {
                 ufer.push(...hier);
             }
         // den Wind trägt jeder Ort (die Windmühlen nach dem Bedarf), das Wasser nur der am Lauf: er mahlt dazu am Rad
+        // DAS UFER TRÄGT DIE WASSERMÜHLE, WO IHR FUSS FREI STEHT (flur16): am Lauf ist ein Platz, dessen Rad im Strom steht UND dessen
+        // Fuß `frei` (Plan, Netz, Wasser-Wand, Bau-Wand) — trägt der Bach keinen, mahlt der Ort mit dem Wind seines Bedarfs (die
+        // Bockwindmühle der Reihe; sie fehlt laut, wenn sie keinen Platz findet), und das Log nennt den Bach beim Namen. Bis hier
+        // war jede Stelle mit Rad im Strom eine Forderung: an Daetert standen je nach Pegel 0, 5, 8 oder 20 Stellen am Bach,
+        // keine trug den Fuß — der Melder sprach „MÜHLE ohne Platz: Ort start“ neben der stehenden Bockwindmühle (58cd50bf trug
+        // die Klasse nicht: der Ruhe-Spiegel änderte die Zahl der Stellen, nicht die Forderung).
         const reihe = Array.from({ length: soll }, () => ({ typ: "muehle_wind" }));
-        if (ufer.length) reihe.push({ typ: "muehle_wasser", ufer });
+        const uferFrei = ufer.filter((u) => frei("muehle_wasser", u.p, u.ry));
+        if (uferFrei.length) reihe.push({ typ: "muehle_wasser", ufer: uferFrei });
+        else if (ufer.length)
+            this.log(`MÜHLE am Bach: Ort ${so.key} — keine der ${ufer.length} Stellen mit Rad im Strom trägt den Fuß der Wassermühle frei, es mahlt der Wind`, "INFO"); // prettier-ignore
         for (let k = S.muehlen.length; k < reihe.length; k++) {
             const R = reihe[k];
             // sie steht schon (der Stand trug sie, ihr Same): sie bleibt die k-te
@@ -5748,36 +5757,41 @@ class AnazhRealm_siedlung_ort {
         const mz = (pa.z + pb.z) / 2;
         const lang = Math.hypot(pb.x - pa.x, pb.z - pa.z);
         const m = Math.ceil((lang / 2 + Math.max(W.randM, lang * W.randAnteil)) / W.schrittM);
-        const kante = { a: ka, b: kb, pts: null };
+        const kante = { a: ka, b: kb, pts: null, weg: null, stein: null, register: new Set(this._wegenetzRegister()) };
+        const rahmen = { x0: -m * W.schrittM, z0: -m * W.schrittM, d: W.schrittM, n: 2 * m + 1 };
         kante.fertig = this._nebenAuftrag("ort", {
             type: "ort-weg",
             x: mx,
             z: mz,
-            rahmen: { x0: -m * W.schrittM, z0: -m * W.schrittM, d: W.schrittM, n: 2 * m + 1 },
+            rahmen,
             a: Aa.map((q) => ({ x: q.x - mx, z: q.z - mz })),
             b: Ab.map((q) => ({ x: q.x - mx, z: q.z - mz })),
             W: AnazhRealm.ORT_WAHL, // das Urteil über das Wasser (`ortNass` im Faden): wie bei der Wahl des Orts
             M: AnazhRealm.WERK_LAND_M,
             wegHalbM: W.breiteM / 2,
-            // was dem Weg in beiden Orten im Weg steht (fachwerk `planSperren`), in den Koordinaten des Rasters — und der Acker
-            // jeder Flur, die die Sitzung kennt (flur-core `flurSperren`, flur13: der Weg läuft auf ihrer Anwand, nie quer durch
-            // die Streifen; bis hier schnitt er an der Meister-Welt 40 m Acker, der Feldweg zweier Weiler durch die Flur ihres Hauptorts)
+            // was dem Weg in beiden Orten im Weg steht (fachwerk `planSperren`), in den Koordinaten des Rasters — und was das
+            // Register der Wege-Karte trägt (`_wegenetzRegister`, flur16): der Acker jeder gemalten Flur (flur-core `flurSperren`,
+            // flur13: der Weg läuft auf ihrer Anwand, nie quer durch die Streifen) und die Grundrisse jedes gemalten Plans
             sperren: [Sa, Sb]
                 .flatMap((S) => AnazhRealm.Gesetz("fachwerk:planSperren")(S.plan, S.ox - mx, S.oz - mz, W.halbM))
-                .concat(
-                    [...B.values()].flatMap((S) =>
-                        S.plan && S.plan.felder && S.plan.felder.length
-                            ? globalThis.__flurCore.flurSperren(S.plan.felder, S.ox - mx, S.oz - mz, W.breiteM / 2, {
-                                  x0: -m * W.schrittM,
-                                  z0: -m * W.schrittM,
-                                  d: W.schrittM,
-                                  n: 2 * m + 1,
-                              })
-                            : []
-                    )
-                ),
+                .concat([...kante.register].flatMap((box) => this._wegenetzSperren(box, -mx, -mz, rahmen))),
         }).then(
             (antwort) => {
+                // DER WEG WEICHT DEM, WAS WÄHREND SEINER SUCHE INS REGISTER KAM (flur16): quert er einen Plan, den die Suche nicht
+                // kannte, sucht er neu — mit ihm
+                if (antwort.pts && this._wegenetzKanten === K && K.get(paar) === kante) {
+                    const welt0 = antwort.pts.map((q) => ({ x: q.x + mx, z: q.z + mz }));
+                    if (
+                        this._wegenetzRegister().some(
+                            (box) => !kante.register.has(box) && this._wegenetzQuert(welt0, box) > 0
+                        )
+                    ) {
+                        K.delete(paar);
+                        const B2 = this._bewohnerSiedlungen;
+                        const da = (k) => B2 && B2.has(k) && B2.get(k).plan;
+                        return da(ka) && da(kb) ? this._wegenetzLegen(ka, kb) : null;
+                    }
+                }
                 const lok = antwort.pts;
                 if (!lok) {
                     this.log(
@@ -5786,7 +5800,8 @@ class AnazhRealm_siedlung_ort {
                     );
                     return null;
                 }
-                this._stlWegeBuild({ feldwege: [{ pts: lok, w: W.breiteM }] }, { x: mx, z: mz }, "netz:" + paar);
+                kante.weg = { feldwege: [{ pts: lok, w: W.breiteM }] };
+                this._stlWegeBuild(kante.weg, { x: mx, z: mz }, "netz:" + paar);
                 const welt = lok.map((q) => ({ x: q.x + mx, z: q.z + mz }));
                 // wo er Wasser quert, trägt ihn die Brücke (fachwerk `brueckenAmWeg`: je Punkt das Wasser und die Höhe aus dem
                 // Faden), und über dem Wasser läuft er auf ihrer Achse (`wegUeberBruecken`) — die Kante des Netzes, die der Fahrer fährt
@@ -5798,8 +5813,8 @@ class AnazhRealm_siedlung_ort {
                     welt,
                     sp.map((s) => [s.wa, s.wb])
                 );
-                if (sp.length) this._brueckenLegen(sp, "netz:" + paar);
-                this._markSteinSetzen(kante.pts, antwort.nass, Sa, Sb, paar);
+                if (sp.length) this._brueckenLegen(sp, "netz:" + paar, (kante.bruecken = []));
+                kante.stein = this._markSteinSetzen(kante.pts, antwort.nass, Sa, Sb, paar);
                 return kante;
             },
             (e) => {
@@ -5810,6 +5825,106 @@ class AnazhRealm_siedlung_ort {
         );
         K.set(paar, kante);
         return kante.fertig;
+    }
+
+    // ═══ DER FELDWEG WEICHT DEM REGISTER (flur16, Karte 2 mensch.nahrung.flur S2) ═══ Der Feldweg zwischen zwei Orten kannte nur, was
+    // beim Legen im Register stand; was danach kam — die Flur eines Nachbarn, der neue Plan nach dem Tausch des Flur-Buchs
+    // (`_flurNeuPlanen`) oder nach dem Wachsen, der Grundriss eines Orts, der erwacht —, lag unter ihm: an der Meister-Welt liefen nach
+    // dem Tausch zwei Feldwege als X über fünf Streifen nördlich von Daetert (flur15-nachher; an Nami, Verdacht OMEN-D, ein Weg in ein Haus). Jetzt
+    // ist das Register die EINE Ordnung: was die Wege-Karte als Plan trägt (Acker und Grundriss), sperrt die Suche
+    // (`_wegenetzSperren`); kommt ein Plan ins Register, fällt jeder gelegte Feldweg, der ihn quert (`_wegenetzQuert`), und sucht
+    // neu (`_wegenetzWeicht`) — die Kosten tragen der neue Plan und die Wege, die er trifft, nie die Größe der Welt. Das Band der
+    // Gewannflur: der Streifen reicht von Anwand zu Anwand, eine Furchenlänge (furlong, „furrow long“) = 220 yd = 201 m
+    // (Wikipedia „Furlong“) — der Weg liegt auf der Anwand am Kopf des Gewanns, im Abstand einer Streifen-Länge, 0 m quer im Acker.
+
+    // DAS REGISTER DER SPERREN: jeder Kasten der Wege-Karte mit einem Plan (Ursprung `ox`/`oz`, `_stlWegeRaten`), der Acker trägt oder Häuser
+    _wegenetzRegister() {
+        const wk = this.state.wegeKarte;
+        return (wk ? wk.siedlungen : []).filter(
+            (b) => b && b.plan && Number.isFinite(b.ox) && (b.aecker || Array.isArray(b.plan.slots))
+        );
+    }
+    // WAS EIN KASTEN DES REGISTERS DEM WEG SPERRT, um (dx, dz) verschoben, nur was das Raster `r` {x0, z0, d, n} berührt: die
+    // Grundrisse und Tritte seines Plans (fachwerk `planSperren`) und sein gemalter Acker (flur-core `flurSperren`, je um die halbe
+    // Breite des Wegs gewachsen)
+    _wegenetzSperren(box, dx, dz, r) {
+        const W = AnazhRealm.WEGENETZ;
+        const [x0, z0, x1, z1] = [r.x0, r.z0, r.x0 + (r.n - 1) * r.d, r.z0 + (r.n - 1) * r.d];
+        const haus = Array.isArray(box.plan.slots)
+            ? AnazhRealm.Gesetz("fachwerk:planSperren")(box.plan, box.ox + dx, box.oz + dz, W.halbM).filter((o) => {
+                  const R = Math.hypot(o.ex, o.ez);
+                  return o.cx + R >= x0 && o.cx - R <= x1 && o.cz + R >= z0 && o.cz - R <= z1;
+              })
+            : [];
+        const felder = (box.aecker || []).map((a) => ({ cx: a.x, cz: a.z, phi: a.phi || 0, ex: a.ex, ez: a.ez }));
+        return haus.concat(globalThis.__flurCore.flurSperren(felder, dx, dz, W.breiteM / 2, r));
+    }
+    // DIE METER DES WEGS `pts` (Welt) IM KASTEN: seine Achse, je 0,5 m gelesen, tiefer als 0,5 m in einem gemalten Acker oder in
+    // einem Grundriss seines Plans — das Maß, das im Bild liegt (der Weg über dem Streifen). Leser: `_wegenetzWeicht`, das
+    // Urteil am Ende der Suche (`_wegenetzLegen`) und die Messung.
+    _wegenetzQuert(pts, box) {
+        const F = [];
+        for (const a of box.aecker || []) F.push(a.x, a.z, a.phi || 0, a.ex - 0.5, a.ez - 0.5);
+        for (const sl of (box.plan && box.plan.slots) || []) {
+            const o = sl && sl.obb;
+            if (o && Number.isFinite(o.cx)) F.push(box.ox + o.cx, box.oz + o.cz, o.phi || 0, o.ex, o.ez);
+        }
+        let m = 0;
+        for (let i = 0; i + 1 < (pts || []).length; i++) {
+            const [p, q] = [pts[i], pts[i + 1]];
+            const L = Math.hypot(q.x - p.x, q.z - p.z);
+            if (!(L > 0)) continue;
+            const n = Math.ceil(L / 0.5);
+            for (let k = 0; k < F.length; k += 5) {
+                const [cx, cz, ex, ez] = [F[k], F[k + 1], F[k + 3], F[k + 4]];
+                const R = Math.hypot(ex, ez);
+                if (!(ex > 0 && ez > 0) || Math.max(p.x, q.x) < cx - R || Math.min(p.x, q.x) > cx + R) continue;
+                if (Math.max(p.z, q.z) < cz - R || Math.min(p.z, q.z) > cz + R) continue;
+                const [c, s] = [Math.cos(F[k + 2]), Math.sin(F[k + 2])];
+                for (let j = 0; j < n; j++) {
+                    const x = p.x + ((q.x - p.x) * (j + 0.5)) / n - cx;
+                    const z = p.z + ((q.z - p.z) * (j + 0.5)) / n - cz;
+                    if (Math.abs(x * c - z * s) < ex && Math.abs(x * s + z * c) < ez) m += L / n;
+                }
+            }
+        }
+        return m;
+    }
+    // EIN PLAN KAM INS REGISTER (`_stlWegeRaten`): jeder gelegte Feldweg, der ihn nicht kannte und ihn quert, fällt und sucht neu
+    // (beide Orte im Register der Bewohner). → die Zahl der Wege, die weichen
+    _wegenetzWeicht(box) {
+        const K = this._wegenetzKanten;
+        const B = this._bewohnerSiedlungen;
+        if (!K || !K.size) return 0;
+        let n = 0;
+        let m = 0;
+        for (const [paar, k] of [...K]) {
+            if (!k.pts || !k.register || k.register.has(box)) continue;
+            const quer = this._wegenetzQuert(k.pts, box);
+            if (!(quer > 0)) continue;
+            this._wegenetzFaellt(paar);
+            if (B && B.has(k.a) && B.has(k.b) && B.get(k.a).plan && B.get(k.b).plan) this._wegenetzLegen(k.a, k.b);
+            n++;
+            m += quer;
+        }
+        if (n) this.log(`WEGENETZ: ${n} Feldweg(e) weichen dem neuen Plan im Register (${m.toFixed(1)} m quer durch Acker oder Haus)`, "INFO"); // prettier-ignore
+        return n;
+    }
+    // DER FELDWEG EINES PAARS FÄLLT: seine Kante, sein Kasten in der Wege-Karte (`_wegeKastenFaellt`), seine Brücken und sein
+    // Markstein — und die Marken der Sitzung, damit der neue Weg sie neu legt
+    _wegenetzFaellt(paar) {
+        const K = this._wegenetzKanten;
+        const k = K && K.get(paar);
+        if (!k) return;
+        K.delete(paar);
+        if (this._stlWegeKeys) this._stlWegeKeys.delete("netz:" + paar);
+        const wk = this.state.wegeKarte;
+        const box = k.weg && wk ? wk.siedlungen.find((b) => b.plan === k.weg) : null;
+        if (box) this._wegeKastenFaellt(box);
+        for (const e of k.bruecken || []) this.removeArchitecture(e, { still: true });
+        if (this._brueckenSchluessel) this._brueckenSchluessel.delete("netz:" + paar);
+        if (k.stein) this.removeArchitecture(k.stein, { still: true });
+        if (this._grenzSchluessel) this._grenzSchluessel.delete(paar);
     }
 
     // DER MARKSTEIN AM FELDWEG (ort-ausstattung, Leiter mensch.macht.grenze): wo der Weg zwischen den Orten Sa und Sb das Reich
@@ -5976,8 +6091,8 @@ class AnazhRealm_siedlung_ort {
     // Joch, Durchlass), aus dem Gesetz (`ausGesetz`: der Stand trägt sie nie, jeder Boot legt sie neu), der Same je Spanne und
     // Feld aus dem Schlüssel (die Gasse eines Orts „dorf:…“, der Feldweg eines Paars „netz:…“), je Schlüssel einmal je Sitzung.
     // Bis hier querte jeder Weg das Wasser als Furt: das Brücken-Etikett des Plans reiste unkonsumiert, der Feldweg kannte keins.
-    // Rückgabe: die Zahl der gelegten Felder.
-    _brueckenLegen(spannen, schluessel) {
+    // Rückgabe: die Zahl der gelegten Felder; `werke` (optional) sammelt sie (der Feldweg, der neu gelegt wird, nimmt sie mit).
+    _brueckenLegen(spannen, schluessel, werke) {
         const typ = "bruecke_jochfeld";
         if (!spannen || !spannen.length || !this.state.blueprints || !this.state.blueprints[typ]) return 0;
         const K = this._brueckenSchluessel || (this._brueckenSchluessel = new Set());
@@ -6000,6 +6115,7 @@ class AnazhRealm_siedlung_ort {
                     }
                 );
                 if (e) n++;
+                if (e && werke) werke.push(e);
             })
         );
         return n;

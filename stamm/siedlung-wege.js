@@ -2109,13 +2109,20 @@ class AnazhRealm_siedlung_wege {
     // EINE Neu-Maler — bis 06.10. wartete der Abbau auf den Takt, der ohne Weg und Krone früh zurückkehrte: die
     // GPU-Karte zeigte weiter Erde, der CPU-Leser 0), Wiese und Nah-Streu wachsen über der Fläche zurück.
     _trittFlaecheLoesen(entry) {
-        const wk = this.state.wegeKarte;
         const box = entry ? entry._trittBox : null;
+        if (!box || !this.state.wegeKarte) return;
+        entry._trittBox = undefined;
+        this._wegeKastenFaellt(box);
+    }
+    // EIN KASTEN FÄLLT AUS DER WEGE-KARTE (die Trittfläche, der Feldweg zwischen den Orten, der neu gelegt wird — `_wegenetzFaellt`):
+    // aus dem Register und der Räumung, aus der Natur-Wand, jede zentrierte Stufe malt nur seinen Kasten neu, die Wiese wächst zurück
+    _wegeKastenFaellt(box) {
+        const wk = this.state.wegeKarte;
         if (!box || !wk) return;
         const i = wk.siedlungen.indexOf(box);
         if (i >= 0) wk.siedlungen.splice(i, 1);
+        if (wk.raeumen.includes(box)) wk.raeumen.splice(wk.raeumen.indexOf(box), 1);
         this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1); // die Fläche fällt aus der Natur-Wand (`_aufWeg`)
-        entry._trittBox = undefined;
         for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeStufeMalen(stufe, null, null, box); // nur ihr Kasten malt neu
         this._nahWieseNeuIn(box.x0, box.z0, box.x1, box.z1);
     }
@@ -3331,7 +3338,7 @@ class AnazhRealm_siedlung_wege {
         const wk = this._wegeKarteEnsure();
         let n = 0;
         // Die Siedlung merkt ihre Formen samt Hülle (der Fenster-Umzug verwirft ferne Siedlungen in O(1)).
-        const box = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity, formen: [], plan };
+        const box = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity, formen: [], plan, ox: origin.x, oz: origin.z }; // prettier-ignore
         wk.siedlungen.push(box); // von der ersten Form an im Register (leer fällt sie am Ende wieder heraus)
         const form = (f) => {
             box.formen.push(f);
@@ -3629,6 +3636,8 @@ class AnazhRealm_siedlung_wege {
             wk.raeumen.push(box); // was schon auf Weg, Platz und Acker wuchs, räumt der Takt (`_wegeRaeumen`)
             this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1); // die Natur-Wand kennt die neue Fläche (`_aufWeg`)
         } else wk.siedlungen.splice(wk.siedlungen.indexOf(box), 1); // ein Plan ohne Form steht nicht im Register
+        // der Feldweg zwischen den Orten weicht dem, was jetzt im Register steht (`_wegenetzWeicht`, flur16): Acker und Grundriss
+        if (box.formen.length && (box.aecker || Array.isArray(plan.slots))) this._wegenetzWeicht(box);
         for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeSchichtHoch(stufe.tex, stufe.schicht);
         // DIE ERSTE SIEDLUNG zentriert die Karte SOFORT: die Wiese über ihr wächst im selben Takt neu
         // (`_nahWieseNeuIn` → `_tickNahWiese` vor `_tickWegeKarte`) und läse vor dem Zentrieren 0 — Halme im Weg.
