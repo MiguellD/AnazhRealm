@@ -1,0 +1,55 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "ee98c775fd3ede901fd1e0f3b5ac6aa25e798cb1",
+ "gelandet": false,
+ "datum": "2026-12-05T12:14:50.781Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "4209202968",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 87.9
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "4209202968",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 3,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 87.9 (≥ 80) · am Ort 4209202968",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 13, horizont 4, spielZeit 35757 s)",
+  "fenster": {
+   "bild_p95_ms": 100,
+   "bild_max_ms": 230.76,
+   "bilder": 984,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 13, horizont 4, spielZeit 35757 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 13, horizont 4, spielZeit 35757 s)"
+   ],
+   "vram_mb": 187.8,
+   "heap_mb": 663.8
+  }
+ }
+}
