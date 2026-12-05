@@ -1804,6 +1804,13 @@
             const q = schnitt(x);
             return kroneZY(t, q.W, q.ysh, q.Rz, q.Ry);
         };
+        // ein Punkt der Mitte oben (die Fugen von Haube und Deckel): s ∈ [0, 1] vom Rand der Krone über die Wanne, (1, 2] zur Mitte
+        const obenPunkt = (x, s) => {
+            const q = schnitt(x);
+            if (s <= 1) return [q.Rz + (q.Iz - q.Rz) * s, q.Ry + ((q.Iy - q.Ry) * (1 - Math.cos(Math.PI * s))) / 2];
+            const u = Math.min(1, s - 1);
+            return [q.Iz * (1 - u), q.Iy + ((q.Cy - q.Iy) * (1 - Math.cos(Math.PI * u))) / 2];
+        };
         return {
             halb,
             zAn,
@@ -1811,6 +1818,7 @@
             stirn,
             stirnBreite,
             kronePunkt,
+            obenPunkt,
             lauf,
             Wsh,
             ySh,
@@ -1883,8 +1891,8 @@
     // DAS PFLASTER (Lampe, Leuchte, Grill, Einlass): ein Teil, das der Fläche folgt — eine Superellipse (Halbachsen hw quer, hh
     // hoch, Exponent n; groß = Rechteck) um (yc, zc) auf der Stirn (vorn) bzw. dem Heck, `ab` vor der Fläche, in Ringen so dicht,
     // dass keine Sehne unter die Fläche taucht. → { m: das Netz, rand(t, ab): ein Punkt seines Rands (t ∈ [0, 1), ab +z gegen
-    // den Uhrzeigersinn von vorn), n: die Normale der Mitte }
-    function pflaster(R, vorn, yc, zc, hw, hh, n, ab, mat) {
+    // den Uhrzeigersinn von vorn), n: die Normale der Mitte }; `dreh` neigt die Form in ihrer Ebene (rad, + hebt die Seite +z)
+    function pflaster(R, vorn, yc, zc, hw, hh, n, ab, mat, dreh) {
         const nr = teil(2, 1),
             nt = teil(20, 10),
             e = 2 / Math.max(0.5, n);
@@ -1892,7 +1900,11 @@
             const a = 2 * Math.PI * t,
                 c = Math.cos(a),
                 s = Math.sin(a);
-            return [yc + f * hh * Math.sign(s) * Math.pow(Math.abs(s), e), zc + f * hw * Math.sign(c) * Math.pow(Math.abs(c), e)];
+            const dy = f * hh * Math.sign(s) * Math.pow(Math.abs(s), e),
+                dz = f * hw * Math.sign(c) * Math.pow(Math.abs(c), e),
+                cd = Math.cos(dreh || 0),
+                sn = Math.sin(dreh || 0);
+            return [yc + dy * cd + dz * sn, zc + dz * cd - dy * sn];
         };
         const nM = R.stirn(yc, zc, vorn).n;
         const auf = (t, f) => {
@@ -2063,21 +2075,23 @@
         if (P.lampe === "kotfluegel") {
             // DIE LAMPE AUF DEM KOTFLÜGEL (992: die Lampe sitzt auf der Krone, 0,63 m hinter der Nase, Oberkante 0,81 m): ihr Glas
             // blickt nach vorn und oben, so geneigt wie der Kotflügel unter ihr
+            // Das Glas ist ein OVAL in der Kuppe, kein Topf: ein Pflaster auf der Stirn des Kotflügels (die Fläche über der Haube,
+            // von vorn gesehen), geneigt (`lampeNeig`, rad — die Außenseite fällt), darin der Ring des Tagfahrlichts.
+            // GELESEN am 992 GT3 Touring (Seite, 545 px/m): das Glas 0,27 × 0,19 m, Mitte 0,70 m über der Straße
             const xl = R.xF(0.6),
-                e = 0.02,
-                yK = R.krone(xl),
-                steig = (R.krone(xl + e) - R.krone(xl - e)) / (2 * e),
-                r = Math.max(0.1, (P.lightH || 0.07) * 1.25);
+                hwL = zahlOder(P.lampeB, 0.11),
+                hhL = zahlOder(P.lampeH, 0.085),
+                neig = zahlOder(P.lampeNeig, 0.2),
+                zL = R.Wsh(xl) * 0.8,
+                yL = Math.max(R.hK + hhL * 0.4, R.krone(xl) - hhL - 0.03);
             for (const sd of [-1, 1]) {
-                const zK = R.Wsh(xl) * 0.85,
-                    n = new THREE.Vector3(-steig, 1, 0).normalize().multiplyScalar(0.3).add(new THREE.Vector3(0.95, 0, sd * 0.16)).normalize(),
-                    at = new THREE.Vector3(xl, yK - r * 0.1, sd * zK),
-                    L = new THREE.Group();
-                L.add(C(-0.16, 0, 0, "x", r + 0.018, 0.32, bodyMat, teil(20, 8))); // der Lampentopf läuft in den Kotflügel
-                L.add(C(-0.024, 0, 0, "x", r + 0.004, 0.06, M.housing, teil(20, 8)));
-                shapedLens(L, "l_rund", 0.008, 0, 0, r, r, M.lensW);
-                headlightShape(L, "l_rund", 0.006, 0, 0, r, r, M);
-                setze([L], at, n);
+                const zc = sd * zL,
+                    dr = -sd * neig;
+                g.add(pflaster(R, true, yL, zc, hwL + 0.014, hhL + 0.012, 2.4, 0.0015, M.trim, dr).m);
+                const lp = pflaster(R, true, yL, zc, hwL, hhL, 2.4, 0.003, M.housing, dr);
+                g.add(lp.m);
+                g.add(randStrich(lp, 0, 1, 0.006, 0.012, 0.005, M.drl));
+                g.add(pflaster(R, true, yL, zc, hwL * 0.42, hhL * 0.5, 2, 0.005, M.lensW, dr).m);
             }
             // die Stirn trägt die Einlässe: der mittlere in der Form des Grills, zwei seitliche, darüber die Blinker
             const yG = yLoN + 0.11,
@@ -2094,10 +2108,10 @@
                 yLc = Math.max(R.bS + lh * 0.6, R.hK - lh - 0.025),
                 yGT = Math.min(yBelt - (P.grilleDrop != null ? P.grilleDrop : 0.18), R.hK - 0.035),
                 gH = Math.min(zahlOder(P.grillH, 0.2), yGT - yLoN - 0.1) / 2,
-                zB = R.stirnBreite(yLc, true),
+                zB = Math.min(R.stirnBreite(yLc + lh + 0.012, true), R.stirnBreite(yLc - lh - 0.012, true)),
                 gW = Math.min(bw * (P.grilleW || 0.33) * 0.75, 0.5 * R.stirnBreite(yGT - gH, true)),
                 zI = Math.max(gW + 0.05, 0.42 * zB),
-                zO = 0.94 * zB,
+                zO = 0.9 * zB,
                 hw = Math.max(0.05, (zO - zI) / 2),
                 nL = formN(P.cLight, 5);
             const sig = P.sig || "blade",
@@ -2113,16 +2127,20 @@
                 };
             for (const sd of [-1, 1]) {
                 const zc = sd * (zI + hw);
-                g.add(pflaster(R, true, yLc, zc, hw + 0.016, lh + 0.014, nL, 0.003, M.housing).m);
-                const lp = pflaster(R, true, yLc, zc, hw, lh, nL, 0.007, M.lensW);
+                // bündig in der Fläche: der Rahmen 1,5 mm, der dunkle Körper unter dem Glas 3 mm vor ihr; das Licht ist der
+                // Projektor im Körper (außen) und der Strich auf seinem Rand — kein weißes Feld
+                g.add(pflaster(R, true, yLc, zc, hw + 0.014, lh + 0.012, nL, 0.0015, M.trim).m);
+                const lp = pflaster(R, true, yLc, zc, hw, lh, nL, 0.003, M.housing);
                 g.add(lp.m);
+                const rP = Math.min(lh * 0.62, hw * 0.32);
+                g.add(pflaster(R, true, yLc + lh * 0.08, sd * (zI + hw * 1.45), rP, rP, 2, 0.005, M.lensW).m);
                 // die Striche laufen von der äußeren Seite (t 0 bei +z) — links gespiegelt
                 for (const [a, b] of STRICH[sig] || STRICH.blade) {
                     const t0 = sd > 0 ? a : 0.5 - b,
                         t1 = sd > 0 ? b : 0.5 - a;
-                    g.add(randStrich(lp, t0, t1, 0.011, 0.012, 0.006, M.drl));
+                    g.add(randStrich(lp, t0, t1, 0.006, 0.012, 0.005, M.drl));
                 }
-                g.add(pflaster(R, true, yLc - lh * 0.55, sd * (zI + hw * 0.35), hw * 0.28, lh * 0.22, 6, 0.01, M.lensA).m);
+                g.add(pflaster(R, true, yLc - lh * 0.5, sd * (zI + hw * 0.35), hw * 0.28, lh * 0.2, 6, 0.005, M.lensA).m);
             }
             // der Grill zwischen den Lampen (Form `cGrille`), sein Rahmen und die Stäbe; darunter der Einlass im Stoßfänger
             const yGc = yGT - gH,
@@ -2153,6 +2171,7 @@
         }
         // DAS HECK: die Leuchten (`leuchte: "band"` quer über die Rundung unter der Abrisskante; sonst in den Ecken, `leuchteH`
         // halb hoch, über `leuchteB` der Breite bis in die Rundung), der Einsatz unten, die Endrohre
+        let leuchteInnen = null; // die Innenkante der Eckleuchten: dort läuft die Fuge der Klappe
         if (P.leuchte === "band") {
             const yT = R.krone(R.xR(0.95)) - 0.02,
                 band = [],
@@ -2165,17 +2184,21 @@
             }
             g.add(strang(band, [0, 1, 0], 0.032, 0.012, M.lensR));
         } else {
+            // die Leuchte ist ein EINSATZ in der Fläche: ganz unter der Schulter (darüber zieht die Krone ein — dort trug die Ecke
+            // keine Fläche, und das Pflaster brach nach vorn: der Klumpen), ihre Breite die schmalste ihrer Höhe
             const lhR = zahlOder(P.leuchteH, 0.06),
-                yRc = R.yD - 0.025 - lhR,
-                zB = R.stirnBreite(yRc, false),
-                zO = 0.97 * zB,
+                yOb = Math.min(R.yD - 0.02, R.ySh(R.xR(0.9)) - 0.004),
+                yRc = yOb - lhR - 0.012,
+                zB = Math.min(R.stirnBreite(yOb, false), R.stirnBreite(yRc - lhR - 0.012, false)),
+                zO = 0.86 * zB,
                 hwR = Math.max(0.04, (zahlOder(P.leuchteB, 0.35) * zB) / 2);
+            leuchteInnen = zO - 2 * hwR - 0.025;
             for (const sd of [-1, 1]) {
                 const zc = sd * (zO - hwR);
-                g.add(pflaster(R, false, yRc, zc, hwR + 0.014, lhR + 0.012, 6, 0.003, M.housing).m);
-                const lp = pflaster(R, false, yRc, zc, hwR, lhR, 6, 0.007, M.lensR);
+                g.add(pflaster(R, false, yRc, zc, hwR + 0.012, lhR + 0.01, 6, 0.0015, M.trim).m);
+                const lp = pflaster(R, false, yRc, zc, hwR, lhR, 6, 0.003, M.lensR);
                 g.add(lp.m);
-                g.add(pflaster(R, false, yRc - lhR * 0.5, sd * (zO - hwR * 1.5), hwR * 0.3, lhR * 0.25, 6, 0.01, M.lensA).m);
+                g.add(pflaster(R, false, yRc - lhR * 0.45, sd * (zO - hwR * 1.5), hwR * 0.3, lhR * 0.25, 6, 0.005, M.lensA).m);
             }
         }
         {
@@ -2212,6 +2235,101 @@
                     rows.push(row);
                 }
                 g.add(bahnen(rows, M.grille, () => new THREE.Vector3(0, 0, sd)));
+            }
+        }
+        // DIE FUGEN von Haube, Deckel und Klappe: feine dunkle Linien in der Fläche wie die der Tür (7 mm breit, 2 mm über ihr).
+        // `obenWeg`: ein Weg über die Mitte oben (x, s — s der Lauf von der Krone zur Mitte, `obenPunkt`), `stirnWeg`: ein Weg über
+        // Stirn bzw. Heck (y, z); die Ränder des Bands liegen beide auf der Fläche
+        {
+            const breit = 0.0035,
+                hoch = 0.002,
+                ds = 0.016;
+            const oben = (x, s, sd) => {
+                const [z, y] = R.obenPunkt(x, s);
+                return [x, y + hoch, sd * z];
+            };
+            // längs: x von x0 nach x1 auf dem Lauf s (die Ränder s ± ds)
+            const obenLaengs = (x0, x1, s, sd, n) => {
+                const A = [],
+                    B2 = [];
+                for (let i = 0; i <= n; i++) {
+                    const x = x0 + ((x1 - x0) * i) / n;
+                    A.push(oben(x, s - ds, sd));
+                    B2.push(oben(x, s + ds, sd));
+                }
+                g.add(streifen(A, B2, M.trim, () => new THREE.Vector3(0, 1, 0)));
+            };
+            // quer über die Mitte an der Station x: von s0 links über die Mitte bis s0 rechts (die Ränder x ± breit)
+            const obenQuer = (x, s0, n) => {
+                const A = [],
+                    B2 = [];
+                for (let i = 0; i <= 2 * n; i++) {
+                    const sd = i < n ? -1 : 1,
+                        s = i < n ? s0 + ((2 - s0) * i) / n : 2 - ((2 - s0) * (i - n)) / n;
+                    A.push(oben(x - breit, s, sd));
+                    B2.push(oben(x + breit, s, sd));
+                }
+                g.add(streifen(A, B2, M.trim, () => new THREE.Vector3(0, 1, 0)));
+            };
+            const stirnWeg = (pfad, vorn) => {
+                const A = [],
+                    B2 = [],
+                    s = vorn ? 1 : -1;
+                for (let i = 0; i < pfad.length; i++) {
+                    const [y2, z2] = pfad[Math.min(pfad.length - 1, i + 1)],
+                        [y1, z1] = pfad[Math.max(0, i - 1)],
+                        l = Math.hypot(y2 - y1, z2 - z1) || 1,
+                        qy = (-(z2 - z1) / l) * breit,
+                        qz = ((y2 - y1) / l) * breit,
+                        [y, z] = pfad[i];
+                    A.push([R.xAn(y + qy, z + qz, vorn) + s * hoch, y + qy, z + qz]);
+                    B2.push([R.xAn(y - qy, z - qz, vorn) + s * hoch, y - qy, z - qz]);
+                }
+                g.add(streifen(A, B2, M.trim, () => new THREE.Vector3(s, 0, 0)));
+            };
+            const nL = teil(12, 5),
+                nQ = teil(8, 4),
+                sF = 0.12;
+            // die Haube: längs über die Kotflügel-Kante vom Fuß der Scheibe bis vor die Haubenkante, quer unter der Kante
+            {
+                const x0 = S.cowlX - 0.05,
+                    x1 = R.xHK - 0.02,
+                    yQ = R.hK - 0.012,
+                    zQ = Math.min(R.obenPunkt(x1, sF)[0], R.stirnBreite(yQ, true) * 0.98);
+                for (const sd of [-1, 1]) obenLaengs(x0, x1, sF, sd, nL);
+                obenQuer(x0, sF, nQ);
+                const pfad = [];
+                for (let i = 0; i <= 2 * nQ; i++) pfad.push([yQ, -zQ + (2 * zQ * i) / (2 * nQ)]);
+                stirnWeg(pfad, true);
+            }
+            if (P.heck === "steil") {
+                // die Klappe unter der Heckscheibe: zwei Kanten hinab, quer über dem Stoßfänger
+                const yO = R.yD - 0.01,
+                    yU = R.yLo(tailX) + 0.38 * (R.yD - R.yLo(tailX)),
+                    zK = leuchteInnen > 0.2 ? leuchteInnen : R.stirnBreite((yO + yU) / 2, false) * 0.86,
+                    pfad = [];
+                for (let i = 0; i <= nQ; i++) pfad.push([yO + ((yU - yO) * i) / nQ, -zK]);
+                for (let i = 1; i < 2 * nQ; i++) pfad.push([yU, -zK + (2 * zK * i) / (2 * nQ)]);
+                for (let i = 0; i <= nQ; i++) pfad.push([yU + ((yO - yU) * i) / nQ, zK]);
+                stirnWeg(pfad, false);
+            } else {
+                // der Deckel: quer hinter der Scheibe, längs über die Kanten bis zur Abrisskante, hinab und quer über das Heck
+                const x0 = S.backX - 0.04,
+                    x1 = R.xKH + 0.02,
+                    zK = R.obenPunkt(x1, sF)[0],
+                    yO = R.yD - 0.03,
+                    yU = Math.max(R.yLo(tailX) + 0.12, R.hS - 0.1);
+                if (x0 - x1 > 0.12) {
+                    for (const sd of [-1, 1]) obenLaengs(x0, x1, sF, sd, nL);
+                    obenQuer(x0, sF, nQ);
+                    if (yO - yU > 0.04) {
+                        const pfad = [];
+                        for (let i = 0; i <= nQ; i++) pfad.push([yO + ((yU - yO) * i) / nQ, -zK]);
+                        for (let i = 1; i < 2 * nQ; i++) pfad.push([yU, -zK + (2 * zK * i) / (2 * nQ)]);
+                        for (let i = 0; i <= nQ; i++) pfad.push([yU + ((yO - yU) * i) / nQ, zK]);
+                        stirnWeg(pfad, false);
+                    }
+                }
             }
         }
         // (die Fugen der Tür und das Türblatt: `tuerBlatt` in buildSkin — das Blatt fährt mit der Tür)
@@ -2340,6 +2458,14 @@
             );
             bend(rf, "x", "y", (t) => (P.roofArc != null ? P.roofArc : 0.022) * (1 - Math.pow(t, 4)));
             g.add(rf);
+            // DER DACHSPOILER (`dachSpoiler`, m): das Dach läuft über die Heckscheibe hinaus und fällt leicht, darunter ein dunkler
+            // Schlitz — die Klappe liest sich geneigt, nicht als Wand eines Kombis
+            if (P.dachSpoiler > 0) {
+                const sL = P.dachSpoiler,
+                    xs = roofR - sL / 2 + 0.015;
+                g.add(B(xs, yRoof - 0.004, 0, sL / 2 + 0.02, 0.014, cwK * 0.97, bodyMat, 0.12));
+                g.add(B(xs - 0.01, yRoof - 0.024, 0, sL / 2, 0.005, cwK * 0.92, M.trim, 0.12));
+            }
             // DER DACHHIMMEL (nur volle Stufe): die Unterseite des Dachs ist Lack und fängt das Grün des Bodens — durch das Glas
             // gesehen stand eine gelbgrüne Fläche über der Kabine. Eine dunkle Tafel knapp unter den Holmen deckt sie.
             if (_vd === FAHRZEUG_DETAIL && roofF - roofR > 0.1)
@@ -2461,6 +2587,13 @@
                     true
                 )
             ); // Heckscheibe gewölbt (konvex, dezenter) — der Kasten (`kasten`) trägt dort Blech: die Hecktür des Laderaums
+            // DIE HUTABLAGE der Klappe: eine dunkle Tafel knapp unter dem Fuß der Heckscheibe deckt den Laderaum — durch das Glas
+            // stand die offene Wanne, und die Klappe las sich als Ladefläche
+            if (P.heck === "steil" && !P.kasten) {
+                const xa = backX + 0.03,
+                    xb = Math.min(backX + 0.62, roofR + 0.25);
+                if (xb - xa > 0.1) g.add(B((xa + xb) / 2, footR - 0.02, 0, (xb - xa) / 2, 0.006, cwK - 0.04, M.trim));
+            }
             if (tueren < 4)
                 for (const sd of [-1, 1]) {
                     const gBr = Math.max(gB, footR);
@@ -2627,16 +2760,45 @@
                 auf(box(0.13, 0.024, 0.01, M.pillar), xg, yg, sd * (seiteAn(xg, yg) + 0.003));
             }
             if (mirror) {
-                const xm = xHinge - 0.08,
-                    zm = BR.zG(xm);
-                auf(box(0.07, 0.05, 0.04, mat), xm, yBelt + 0.04, sd * (zm + 0.015));
-                const arm = box(0.05, 0.022, 0.09, mat);
-                arm.rotation.x = sd * 0.25;
-                auf(arm, xm - 0.01, yBelt + 0.07, sd * (zm + 0.07));
-                const kopf = box(0.07, 0.065, 0.12, mat);
-                kopf.rotation.y = sd * 0.1;
-                auf(kopf, xm - 0.03, yBelt + 0.1, sd * (zm + 0.15));
-                auf(box(0.004, 0.05, 0.1, M.pillar), xm - 0.067, yBelt + 0.1, sd * (zm + 0.15));
+                // DER SPIEGEL: ein Fuß auf dem Türblatt (vor dem Glas, auf der Brüstung), ein schlanker Arm hinaus und das Gehäuse als
+                // Tropfen — vorn gewölbt (eine halbe Kugel), innen schmal, außen voll; das Glas schaut nach hinten
+                const xm = xHinge - 0.09,
+                    zm = BR.zG(xm),
+                    yF = yBelt + 0.012,
+                    yK = yBelt + 0.1,
+                    zK = zm + 0.17,
+                    rx = 0.055,
+                    ry = 0.052,
+                    rz = 0.1,
+                    fuss = [],
+                    nF = teil(4, 2);
+                for (let k = 0; k <= nF; k++) {
+                    const u = k / nF;
+                    fuss.push([xm - 0.02 * u - o.x, yF + (yK - 0.02 - yF) * u * u - o.y, sd * (zm + 0.004 + (zK - rz * 0.7 - zm) * u) - o.z]);
+                }
+                pv.add(fest(strang(fuss, [1, 0, 0], 0.035, 0.022, mat)));
+                const ku = new THREE.SphereGeometry(1, teil(12, 6), teil(8, 4), Math.PI / 2, Math.PI),
+                    pK = ku.attributes.position;
+                for (let i = 0; i < pK.count; i++) {
+                    const z = pK.getZ(i),
+                        t = (sd * z + 1) / 2; // 0 innen, 1 außen (nie gespiegelt: die Außenseite bleibt außen)
+                    pK.setXYZ(i, pK.getX(i) * rx, pK.getY(i) * ry * (0.55 + 0.45 * Math.sqrt(t)), z * rz);
+                }
+                ku.computeVertexNormals();
+                const kopf = new THREE.Mesh(ku, mat);
+                kopf.rotation.y = sd * 0.08;
+                auf(kopf, xm - 0.035, yK, sd * zK);
+                const gl = new THREE.CircleGeometry(1, teil(12, 6)),
+                    pG = gl.attributes.position;
+                for (let i = 0; i < pG.count; i++) {
+                    const z = pG.getX(i),
+                        t = (sd * z + 1) / 2;
+                    pG.setXYZ(i, 0, pG.getY(i) * (ry - 0.006) * (0.55 + 0.45 * Math.sqrt(t)), z * (rz - 0.006));
+                }
+                gl.computeVertexNormals();
+                const glas = new THREE.Mesh(gl, M.steel);
+                glas.rotation.y = sd * 0.08;
+                auf(glas, xm - 0.037, yK, sd * zK);
             }
         }
         makeDoor(dFx, dBx, glasVor ? (y) => xAt(y) - 0.02 : dFxAt, (y) => dBx + 0.02, true); // Vordertür (vorn raked A-Säule, hinten an B-Säule)
@@ -6440,13 +6602,12 @@
                 heckHub: 0.2, // GEWÄHLT: der Diffusor
                 heckRund: 0.02, // GEWÄHLT
                 grillH: 0.1, // GEWÄHLT
-                leuchteH: 0.03, // GEWÄHLT: die Leuchten ein schmales Band an den Ecken
-                leuchteB: 0.6, // GEWÄHLT
                 tuerZug: 0.1, // GEWÄHLT
             },
             // V18.491.151 — first recipe grip≠1 so export gripK = 6*0.85 = 5.1; Lab garage already uses P.grip.
             // GEWÄHLT: der Motor atmet vor dem Hinterrad (`flankeEinlass`)
-            fx: { sig: "split", grip: 0.85, flankeEinlass: true, ahn: "renner" },
+            // GEWÄHLT: das Leuchtband quer über das Heck (die schmalen Ecken brachen auf der Rundung)
+            fx: { sig: "split", grip: 0.85, flankeEinlass: true, ahn: "renner", leuchte: "band" },
         },
         limousine: {
             kind: "vehicle",
@@ -6480,6 +6641,7 @@
                 haunch: 0.02,
                 windshieldRake: 1.43, // GELESEN (Fuß 0,231 → Dachkante 0,447 · Radstand über die Glashöhe)
                 backlightRake: 1.35, // der Fuß der Heckscheibe bleibt, wo er stand (gelesen 1,12 · Radstand hinter der Vorderachse)
+                cSaeule: 0.34, // GELESEN (W222: das Seitenglas endet am Gürtel über der Hinterachse, die Heckscheibe fußt 0,40 m dahinter — die C-Säule ist Blech, das Stufenheck liest sich)
                 schweller: 0.13, // GELESEN (V222: Unterkante der Tür 0,28 m ± 0,07 über der Straße)
                 bugStirn: 0.43, // GELESEN (V222, tiefen-korrigiert ± 0,04; roh 0,53)
                 bugSturz: 0.5, // GELESEN (± 0,05 m je m, Stirn bis Haubenkante)
@@ -6535,8 +6697,9 @@
                 pillarProfile: 0.012,
                 haunch: 0.015,
                 windshieldRake: 1.5, // GELESEN (0,75 m Lauf über 0,46–0,51 m Höhe; vorher 1,6)
-                backlightRake: 0.62, // GELESEN (Heckscheibe Spoilerkante → Fuß: 0,62 m je m; vorher 0,55)
-                heckAbsatz: 0.15, // GEWÄHLT nach dem Bild (der Scheibenfuß trifft die geneigte Klappe über `heckSturz`; gelesen 0,15 scheinbar, 0,29 tiefen-korrigiert)
+                backlightRake: 0.78, // GELESEN (Golf 8: Heckscheibe unter dem Spoiler → Fuß 0,8 m je m; vorher 0,62 von der Spoilerkante)
+                dachSpoiler: 0.11, // GELESEN (Golf 8: der Dachspoiler steht 0,11 m über die Scheibe hinaus, ein dunkler Schlitz darunter)
+                heckAbsatz: 0.08, // GEWÄHLT nach dem Bild (vorher 0,15 — der Absatz las sich als Ladefläche eines Kombis; der Scheibenfuß trifft die geneigte Klappe über `heckSturz`; gelesen 0,15 scheinbar, 0,29 tiefen-korrigiert)
                 cSaeule: 0.65, // GELESEN (das Seitenglas endet 0,04 m VOR der Hinterachse, die Heckscheibe fußt 0,6–0,7 m dahinter: die C-Säule ist Blech)
                 schweller: 0.13, // GELESEN (Golf 8: Unterkante der Tür 0,264 m über der Straße)
                 bugStirn: 0.51, // GELESEN (Golf 8, tiefen-korrigiert ± 0,04; roh 0,59)
