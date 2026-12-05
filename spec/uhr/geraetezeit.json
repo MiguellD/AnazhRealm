@@ -62,7 +62,7 @@
   "studio-gestalt": "messung _foundryAwaitBook:2 · frist _tickHuellenNach",
   "vegetation-baum": "messung _ensureFoliageClusterAtlas:2 · frist _pflanzGang _tickSaat tickArchitectureCulling:3",
   "vegetation-streu": "gpu _archGroupLeerDispose · frist _scatterPass _tickFoliageThin _tickScatterLod _tickScatterStreaming:2",
-  "vegetation-wiese": "frist _tickNahStreu _tickNahWiese:5 _tickPendingGrass _tickScatterRegrow:2 _tickWaldPlan:2 · laden _waldDartsAn",
+  "vegetation-wiese": "frist _nahWieseKachelLauf:4 _tickNahStreu _tickNahWiese:5 _tickPendingGrass _tickScatterRegrow:2 _tickWaldPlan:2 · laden _waldDartsAn",
   "wasser-zellen": "frist _tickPendingWaterIso:3",
   "werkstatt-bauen": "eingabe beginKeybindRebind · laden tickBuildMode",
   "werkstatt-hof": "speicher _creatureLatestDeed _renderHofChronik · frist _rezeptBau:2",
