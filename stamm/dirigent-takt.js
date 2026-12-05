@@ -14,6 +14,8 @@ class AnazhRealm_dirigent_takt {
             // des Augenblicks; der rAF danach trägt den Beginn SEINES Bilds, der davor liegen kann — er ist dann ein zeitloser Takt
             const t0 = Number.isFinite(time) ? time : performance.now();
             const t = t0 < lastTime && lastTime === this._taktNachT ? lastTime : t0;
+            // DIE BUCH-UHR am Kopf (`_uhrKopf`): die Lücke seit dem Ende des letzten Takts bekommt ihre Namen, bevor der Takt rechnet
+            this._uhrKopf(t0, kopf);
             // DIE WANDUHR UND DER SPIEL-TAKT (K21, Lehre 13): EINE Obergrenze des Takts, HIER an der Wurzel. Eine Pause
             // (versteckter Tab, Debugger, Lade-Stau) ist eine Pause — die Welt läuft danach mit höchstens EINEM Schritt
             // von `TAKT_DECKEL_S` weiter (vorher trug der ungedeckelte Takt jedes laufende Tier um Tempo × Pause: 73 m bis
@@ -44,17 +46,20 @@ class AnazhRealm_dirigent_takt {
             // dessen Zurück-Knopf es verlässt (`_eingabeTakt`)
             if (this._spur) this._spurTakt(false); // die fällige Spur zuerst (spielgang.K1): sie IST die Eingabe dieses Takts
             this._eingabeTakt(delta);
+            this._perfSenseLap("_eingabeTakt");
             // die gefrorene Heimat backt nur, was das Labor im Tor erfragt (`_tickKarteAbzug`, pipeline.K2): ihr Takt treibt den
             // Bäcker; ein Bruch geht an die Fehler-Grenze des Loops, die Frist des Abzugs nennt ihn dem Labor
             if (this._portalOverlay) {
                 try {
                     this._tickKarteAbzug();
+                    this._perfSenseLap("_tickKarteAbzug");
                 } catch (err) {
                     this._loopErrorBoundary(err);
                 }
                 return;
             }
             this._kalenderZeit(); // der Regler der Tag-Länge gilt ab der Grenze des Takts (der Versatz legt sich vor dem Schritt)
+            this._perfSenseLap("_kalenderZeit");
             this.state.spielZeit += delta; // DIE WELT-UHR: nur Takte der Heimat-Welt zählen (das Portal friert sie ein)
             this.state.weltTakt++; // … und ihre Takte (der Eintritt einer Karte, `aEin`)
             const spielZeit = this.state.spielZeit; // die Uhr jedes Glieds dieses Takts, das Welt trägt oder zeichnet
@@ -87,6 +92,7 @@ class AnazhRealm_dirigent_takt {
                 // jeder Takt.
                 const bild = this._gpuLeineFrei();
                 this._fristStellen(kopf, bild); // die EINE Frist dieses Takts, ab seinem Kopf
+                this._perfSenseLap("_fristStellen");
                 // DAS BILD ZÄHLT SICH SELBST (w28-bild-ganz): wer in DIESEM Bild zeichnen will und nicht zeichnet, trägt sich ab
                 // hier neu ein (`_erstWartet` (3)) — das erste Weltbild liest die Liste nach dem Render (`_bildWartet`)
                 if (bild) this._erstZeichnungStand().bildWartet.clear();
@@ -115,22 +121,28 @@ class AnazhRealm_dirigent_takt {
                 // DER SCHIRM einmal je Takt (die EINE Quelle jeder Schirm-Größe, `_schirm`) — und mit ihm die Schwellen der Stufen
                 // (das Gesetz des Wechsels, `_stufenSchirm`: sie folgen dem Schirm, nie der Bildrate).
                 this._schirmMessen();
+                this._perfSenseLap("_schirmMessen");
                 this._stufenSchirm();
+                this._perfSenseLap("_stufenSchirm");
                 // Foundry so FRÜH wie möglich anwerfen: das Studio-iframe lädt ~1–2 s, und `_ensureAssetFoundry`
                 // entstünde sonst erst lazy beim ersten Foundry-Baum (`_foundryRewarmColdTrees` liest `_foundry`,
                 // erzeugt es nicht). Billig (nur iframe); das Gate (foundry-aus → null, headless-Null → No-op)
                 // prüft `_ensureAssetFoundry` selbst.
                 if (!this._foundry) this._ensureAssetFoundry(); // ihr Boot-Fehler bricht in ihr selbst laut (K22)
+                this._perfSenseLap("_ensureAssetFoundry");
 
                 if (!ruht) {
                     // ### Nexus-Update ### (V9.44-f → _loopNexusUpdate)
                     this._loopNexusUpdate();
+                    this._perfSenseLap("_loopNexusUpdate");
 
                     // ### Grok-Stimme (Ring 1) ###
                     this.grokTick(wandZeit);
+                    this._perfSenseLap("grokTick");
 
                     // ### Nexus-DSL Scheduler (Ring 2) ###
                     this.dslTick(spielZeit);
+                    this._perfSenseLap("dslTick");
 
                     // ### Welt-Regeln ###
                     // Stehende Bedingung→Effekt-Regeln prüfen + feuern (gebudgetet); nach dslTick, damit eine soeben
@@ -138,57 +150,72 @@ class AnazhRealm_dirigent_takt {
                     // Erneuerung jedes Gesetzes (Nexus, Gemüt, Spieler) zählen `spielZeit` — die Uhr, die jeder Mitspieler trägt
                     // (`_weltUhrNimm`) und die der Wurf schon las (`_worldRuleSeed`); bis feld.K2#2 die Takt-Uhr der Seite.
                     this._tickWorldRules(this.state.spielZeit);
+                    this._perfSenseLap("_tickWorldRules");
 
                     // ### Player-Emotionen (Ring 3) ###
                     this.updatePlayerEmotions(spielZeit);
+                    this._perfSenseLap("updatePlayerEmotions");
 
                     // ### Player-Boosts (Welle 6.D Etappe 2) ###
                     // 1×/s self-throttled — Emotion-Trigger, Resonance-Trigger, Ablauf.
                     this.tickPlayerBoosts(spielZeit);
+                    this._perfSenseLap("tickPlayerBoosts");
 
                     // ### Kreatur-Boosts (Welle 6.H Phase 2F.3) ###
                     // 1×/s per-creature self-throttled — säubert abgelaufene Konsumable-Boosts.
                     this.tickCreatureBoosts(spielZeit);
+                    this._perfSenseLap("tickCreatureBoosts");
 
                     // ### Vitals-Tick (Wunde·Stamina·Mana — ALTLASTEN-NULL) ###
                     // HP-Regen während aktiver Wandlung + Ablauf-Detection.
                     this.tickPlayerVitals(spielZeit);
+                    this._perfSenseLap("tickPlayerVitals");
 
                     // ### Stats-HUD (Welle 6.X.4 B3) ###
                     // HP/Stamina-Bars über der Hotbar, throttled auf 10 Hz.
                     this.tickStatsHud(wandZeit);
+                    this._perfSenseLap("tickStatsHud");
 
                     // ### Tag-Nacht-Zyklus ###
                     // timeOfDay läuft jedes Bild an der Welt-Uhr (`spielZeit`, sein Anker `_uhrSpielZeit`); Lights + Skybox folgen.
                     if (!zwischen) this.tickDayNight(spielZeit);
+                    this._perfSenseLap("tickDayNight");
 
                     // ### Wetter-Übergang (Welle 6.G3.b) ###
                     // Cross-Fade über 45 s. No-op wenn kein Übergang aktiv.
                     this.tickWeatherTransition(spielZeit);
+                    this._perfSenseLap("tickWeatherTransition");
 
                     // ### Fauna-Lifecycle (Ökologie K2) ###
                     // je Takt der Spiel-Zeit die Bilanz des Bestands: Geburt unter, Hunger über der Kapazität aus Nahrung × Lebensraum.
                     this.tickFaunaLifecycle();
+                    this._perfSenseLap("tickFaunaLifecycle");
 
                     // ### Boot-Phase 3 (V18.308) — die deferierte Boot-Arbeit progressiv ###
                     // Spawnt die Initial-Kreaturen NACH der Kontrolle, einen Atem je Wurf (die Geburt
                     // wartet nicht auf Frame-Luft, `_tickBootPhase3`). No-op, sobald P3 vollendet ist.
                     this._tickBootPhase3(performance.now());
+                    this._perfSenseLap("_tickBootPhase3");
 
                     // ### Fern-Deko (P0.3 Bühnen-Ordnung) — das Sternfeld NACH der Bühne ###
                     // No-op, wenn nichts deferiert ist (headless baut sofort in createGalaxySkybox).
                     this._tickBootFernDeko();
+                    this._perfSenseLap("_tickBootFernDeko");
 
                     // ### Symphonie (Ring 4): Lofi + Klang-Welt ###
                     this.symphonyTick();
+                    this._perfSenseLap("symphonyTick");
 
                     // ### Status-Panel (UI V1) ###
                     this.updateStatusPanel(wandZeit);
+                    this._perfSenseLap("updateStatusPanel");
 
                     // ### Bodenprüfung / Frustum-Culling ### (V9.44-f)
                     this._loopGroundCheck(spielZeit);
+                    this._perfSenseLap("_loopGroundCheck");
                     if (!zwischen) {
                         this._loopFrustumCulling();
+                        this._perfSenseLap("_loopFrustumCulling");
                     }
                 }
 
@@ -206,20 +233,22 @@ class AnazhRealm_dirigent_takt {
                 // Ring 11 V1 — Multi-User Position-Sync: Broadcast (30 Hz Drosselung intern) + Peer-Mesh-Update + Idle-
                 // Purge. No-op wenn p2p.enabled === false oder nicht verbunden.
                 this.p2pTick(performance.now());
+                this._perfSenseLap("p2pTick");
 
                 // ### Physik-Simulation ###
                 // Der AKKUMULATOR dirigiert die Sim (Physik + Bewegung pro FIXED_DT-Häppchen, framerate-unabhängig)
                 // — der EINE Pfad; `_loopPhysicsSync` lebt als Sim-Schritt in `_stepFixedSim`,
                 // `_loopPlayerMovement` zusätzlich im `replayRun`-Pfad. Der Perf-Sense misst jede schwere Phase.
-                let _pt = performance.now();
                 this._loopFixedStep(delta, spielZeit);
-                this._perfSenseLap("physics", _pt);
+                this._perfSenseLap("_loopFixedStep");
                 // das Rumble aus dem Zustand dieses Takts (Fahrt, Treffer), nach der Sim
                 if (!ruht) this._rumbleTakt(delta, wandZeit);
+                this._perfSenseLap("_rumbleTakt");
 
                 // V17.28 — Boden unter dem Boden: fällt der Spieler durch (Struktur-
                 // Remesh-Timing, Teleport in ungebauten Chunk, …), fängt ihn das ab.
                 this._rescuePlayerFromVoid();
+                this._perfSenseLap("_rescuePlayerFromVoid");
                 // DETERMINISMUS-BOGEN P3 — der „weiche Boden" (V18.271) ist entfallen: der
                 // Feld-Controller (`_stepCharacter`) erdet den Spieler direkt aus dem Dichtefeld,
                 // das überall definiert ist (auch unter ungebauten Chunks) → kein Durchfallen.
@@ -228,19 +257,23 @@ class AnazhRealm_dirigent_takt {
                     // V17.55 W1 — Halten-zum-Abbauen: der Auto-Hieb-Tick (gegated durch die gehaltene Abbau-Aktion der
                     // Verb-Tafel; das kontinuierliche Mahlen in der strikeInterval-Kadenz).
                     this._tickHarvest();
+                    this._perfSenseLap("_tickHarvest");
 
                     // 3-Phasen-Schwung-Tick: treibt Windup/Strike/Recover auf der ANZEIGE-Uhr (der Hit-Stop pausiert
                     // sie, die fixe Sim läuft weiter) und fegt in der Strike-Phase die Klingen-Kapsel durch die
                     // Kreaturen (_kampfSweepTick).
                     this._tickKampfSchwung(spielZeit);
+                    this._perfSenseLap("_tickKampfSchwung");
 
                     // BOGEN (B3-Inventar N4) — der Pfeil-Tick: dieselbe Anzeige-Uhr wie der
                     // Schwung (die fixe Sim bleibt unberührt); No-op ohne lebende Pfeile.
                     this._tickPfeile(spielZeit);
+                    this._perfSenseLap("_tickPfeile");
 
                     // ARENA-GEFÜHL — der Bogen-Auszug (FOV-Zug + Abbruch-Wache);
                     // No-op ohne gespannten Bogen (byte-alt).
                     this._tickBogenZug(spielZeit);
+                    this._perfSenseLap("_tickBogenZug");
 
                     // ### Spielerbewegung + Sprung ### — V18.355/.358 PHASE C: die Bewegung läuft IM
                     // Akkumulator (`_stepFixedSim` pro FIXED_DT-Schritt, inkl. der Replay-Capture-Ernte)
@@ -248,27 +281,33 @@ class AnazhRealm_dirigent_takt {
 
                     // ### Selbstanalyse + Nexus-Evolution-Trigger ### (V9.44-f)
                     this._loopSelfAnalysis(spielZeit);
+                    this._perfSenseLap("_loopSelfAnalysis");
 
                     // ### Schicht 1 — IQ-Ticks ###
                     // Pfad-Bucket-Sample (alle 2 s), Activity-Sample (jeden Frame), Keyword-Window-Cleanup (60 s),
                     // pending Outcomes finalisieren (5 s nach Programm-Lauf: Emotion/Activity-Delta).
                     this.samplePathBuckets(spielZeit);
+                    this._perfSenseLap("samplePathBuckets");
                     this.samplePlayerActivity(spielZeit);
+                    this._perfSenseLap("samplePlayerActivity");
                     this.pruneRecentKeywords(spielZeit);
+                    this._perfSenseLap("pruneRecentKeywords");
                     this.finalizePendingOutcomes(spielZeit);
+                    this._perfSenseLap("finalizePendingOutcomes");
 
                     // ### Kreaturen, Wetter, Wachstum ### (V9.44-f → _loopWeatherAndGrowth) — das Leben im Takt seines Bilds
                     if (!zwischen) this._loopWeatherAndGrowth(deltaBild);
+                    this._perfSenseLap("_loopWeatherAndGrowth");
                 }
 
                 // ### Unendliches Terrain — Voxel-Streaming ### (V9.44-f)
-                _pt = performance.now();
                 this._loopVoxelStreaming(wandDelta);
-                this._perfSenseLap("streaming", _pt);
+                this._perfSenseLap("_loopVoxelStreaming");
 
                 if (!ruht) {
                     // ### Portal-Membranen ### (V18.464 — die Passage atmet + Hindurchgehen)
                     this._tickPortalMembranes(spielZeit);
+                    this._perfSenseLap("_tickPortalMembranes");
                 }
 
                 // DAS BILD, DAS JE TAKT EINSCHWINGT, füttert das erste Weltbild wie der Boden: Rauch (RAUCH_GESETZ je Frame,
@@ -276,20 +315,27 @@ class AnazhRealm_dirigent_takt {
                 // JEDEM Takt — nur im Lade-Bild stand der Rauch im ersten Bild mit 3 statt 24 Teilchen (B3-n1, Radeon kalt).
                 // ### Haus-Türen ### (DORF-ERLEBNIS — die Tür öffnet sich dem Reisenden)
                 this._tickHausTueren(spielZeit);
+                this._perfSenseLap("_tickHausTueren");
                 // ### Die Haspel ### (brunnen-haspel — die gekurbelte Welle dreht der Hand nach, Seil und Eimer folgen ihr)
                 this._tickHaspel(delta);
+                this._perfSenseLap("_tickHaspel");
 
                 // ### Der Genesis-Ort ### (Ring der Kern-Portale + Portal-Vorschauen, vor jedem Budget)
                 this._tickGenesisOrt(spielZeit);
+                this._perfSenseLap("_tickGenesisOrt");
 
                 // ### Kamin-Rauch ### (.105 — Quellen + minimale Lab-Partikel)
                 this._updateDorfRauch(delta);
+                this._perfSenseLap("_updateDorfRauch");
                 // ### Das Bild des Brands ### (stoffe.K2#2 — Flammen auf der Front, die Fahne des Rauchs)
                 this._brandBild(delta);
+                this._perfSenseLap("_brandBild");
                 // ### Der Staub der Druckwelle ### (druckwelle-bild — die Asche der Narbe, die ihre Front hebt; auf der Welt-Uhr)
                 this._druckBild();
+                this._perfSenseLap("_druckBild");
                 // ### Funken ### (halten.K2 — die Späne eines Treffers aus dem Stoff-Paar fliegen und verlöschen)
                 this._funkenTakt(delta);
+                this._perfSenseLap("_funkenTakt");
 
                 if (!ruht) {
                     // ### Fähigkeiten ### (rule) — gehalten über die Verb-Tafel: ihre Taste oder ihr Pad-Knopf (`_verbTaste`)
@@ -299,42 +345,49 @@ class AnazhRealm_dirigent_takt {
 
                     // ### Speichern ### (V9.44-f → _loopAutoSave)
                     this._loopAutoSave(wandZeit);
+                    this._perfSenseLap("_loopAutoSave");
                 }
 
                 // ### Kamera ### (V9.44-f → _loopCamera)
                 // V18.355 — PHASE C: VOR der Kamera die Render-Interpolation anwenden (das Auge
                 // folgt der glatt interpolierten Spieler-Position, nicht der gestuften Sim-Position).
                 this._applyFixedInterpolation();
+                this._perfSenseLap("_applyFixedInterpolation");
                 // DER RITT IM BILD VOR DER KAMERA (F1): der Wagen steht, wo der Reiter gezeichnet wird, BEVOR die Chase-Cam ihn
                 // liest — sie las die Sim-Lage des letzten Schritts (ohne Schritt die gezeichnete des Vor-Bilds) und blickte auf
                 // den interpolierten Reiter: Lage und Blick aus zwei Quellen derselben Lage.
                 this._tickMountedMovement(delta);
+                this._perfSenseLap("_tickMountedMovement");
                 // die Kamera ist Bild (ihre Glättung liest ihre eigene Uhr): der Zwischen-Takt wirft keinen Strahl — Genesis Third
                 // headless 0,68 ms je Takt ohne Bild (die Kugel der Third-Kamera durch das Dichtefeld)
                 if (!zwischen) this._loopCamera(spielZeit);
+                this._perfSenseLap("_loopCamera");
 
                 if (!ruht && !zwischen) {
                     // Ring 5 V2: Soul-Animation. Glieder/Flügel/Schweif werden
                     // jedes Bild über sin/cos relativ zum aktuellen walkPhase
                     // rotiert (ihre Uhr: `animationLastTick`). Idle-Loop (atmen, hover) läuft auch im Stand.
                     this.animatePlayerSoul(spielZeit);
+                    this._perfSenseLap("animatePlayerSoul");
                 }
 
                 // Ring 6 V2: Culling-Tick (1 Hz) — baut/disposed Meshes je nach
                 // Spieler-Distanz. Daten-Einträge bleiben immer.
-                _pt = performance.now();
                 this.tickArchitectureCulling();
-                this._perfSenseLap("archCulling", _pt);
+                this._perfSenseLap("tickArchitectureCulling");
                 if (!ruht) {
                     if (!zwischen) {
                         // Ring 6 V2: Bau-Modus — Phantom-Position nachziehen wenn aktiv.
                         this.tickBuildMode();
+                        this._perfSenseLap("tickBuildMode");
                         // Ring 6: Bau-Werke mit Animations-Hook (nur Wasserfälle aktuell).
                         this.tickArchitectures(this._bildZeit);
+                        this._perfSenseLap("tickArchitectures");
                     }
                     // Welle 10b.3 — Affordance-Welt-Reaktionen: mounted-Movement +
                     // focusing-Hitze-Tick. Magnifying läuft asynchron via Tastendruck.
                     this.tickAffordances(delta);
+                    this._perfSenseLap("tickAffordances");
                 }
 
                 // V9.75 (Welle C.4+5) — kein reaktiver Hydro-Tick mehr. Die
@@ -346,15 +399,19 @@ class AnazhRealm_dirigent_takt {
                 // Bild der ruhenden Welt schickte den nächsten Auftrag, jede Antwort landete zwischen zwei Bildern, das Wasser am
                 // Bach der Mess-Wiese wechselte unter der stehenden Welt (gate:ziel-zensus RUNDUNG: dieselbe Phase 0,011 der Pixel)
                 if (!ruht) this._spiegelFeldTakt();
+                this._perfSenseLap("_spiegelFeldTakt");
                 // ### Das Haar ### (haar.K3) — die Feder des nahen, gezeichneten Haars im Takt der Welt (`spielZeit`), nie im Bild
                 this._haarFederTakt();
+                this._perfSenseLap("_haarFederTakt");
                 // DAS SEIL AM LEIB (physik.K4): als Letztes vor dem Bild — jede Haltung dieses Takts steht, der Anker folgt der Hand
                 if (!ruht) this._seilTakt(delta);
+                this._perfSenseLap("_seilTakt");
 
                 // ### Rendering ###
                 // VOR dem Render: entscheiden, ob die Schatten-Map neu muss (im Stand gecacht). Eine erste Zeichnung baut
                 // verteilt und kompiliert asynchron (die Erst-Zeichnung, `_configureRenderer`) — kein Vorwärmen.
                 this._kernPflichtWand();
+                this._perfSenseLap("_kernPflichtWand");
                 // DIE GPU-LEINE: sind schon GPU_FRAMES_IM_FLUG Frames unterwegs, schickt dieser Takt nichts an die GPU
                 // (Simulation, Eingabe und Streaming laufen weiter) — sonst lief die CPU der GPU davon (`bild`, die Phase
                 // des Takts oben).
@@ -369,11 +426,12 @@ class AnazhRealm_dirigent_takt {
                     this._gpuLeine.versuch = false;
                 } else if (bild) {
                     if (!ruht) this._verkehrNachKamera(); // das ferne Bild im Kegel der Kamera, mit der gleich gezeichnet wird (siedlung-verkehr)
-                    _pt = performance.now();
+                    this._perfSenseLap("_verkehrNachKamera");
                     this._loopShadowUpdate();
+                    this._perfSenseLap("_loopShadowUpdate");
                     this._loopRender();
                     // das Ende der Zeichnung ist der Stempel der Leine (`_gpuLeineAnlegen`): EINE Lesung der Wanduhr, die Messung der Phase
-                    this._gpuLeineAnlegen(this._perfSenseLap("render", _pt));
+                    this._gpuLeineAnlegen(this._perfSenseLap("_loopRender"));
                 }
             } catch (err) {
                 // Ein Frame-Fehler erstarrt die Welt NICHT mehr (V18.278) — abfangen, loggen, weiter.
@@ -391,6 +449,7 @@ class AnazhRealm_dirigent_takt {
                 try {
                     this.updateFps(_fms / 1000);
                     this._perfSenseFoldFrame(_fms, _fms / 1000);
+                    this._perfSenseLap("_perfSenseFoldFrame");
                 } catch (err) {
                     this._loopErrorBoundary(err);
                 }
@@ -399,8 +458,10 @@ class AnazhRealm_dirigent_takt {
             // Phasen-Fehler den Drain für immer aus. Sekunden-normalisiert: `wandDelta` (s) treibt eine
             // fps-unabhängige Freigabe-Rate (gedeckelt) — die Welt lädt mit der Wanduhr, nicht der Framerate.
             this._tickFoundryIngest(wandDelta);
+            this._perfSenseLap("_tickFoundryIngest");
             // DER STAND DER WELT je Takt (A9, `_weltSteht`): auf der LÄUFT-IMMER-Seite wie das Laden, das ihn bewegt
             this._weltStandTakt();
+            this._perfSenseLap("_weltStandTakt");
 
             // Deferierter Avatar-Bau: EINMAL bauen, sobald seine zwei Vorlagen aus dem Faden im Memo liegen (`_leibBereit`,
             // K60-2 — bis dahin hielt der Guss im sechsten Frame den Haupt-Faden 2,4 s, und nach dem Buch goss er neu).
@@ -414,6 +475,7 @@ class AnazhRealm_dirigent_takt {
                     } catch (err) {
                         this._loopErrorBoundary(err);
                     }
+                    this._perfSenseLap("applyPlayerSoul");
                 }
             }
             // was die nächste Eingabe zeigt, baut im Leerlauf vor (`_vorbauBedienung`) — als Bauer der EINEN Frist im Planer
@@ -434,6 +496,7 @@ class AnazhRealm_dirigent_takt {
                 this._imTakt = vor;
                 this._ladeBildTakt = false; // der Bild-Takt endet mit dem Takt (`_ladeFrist`)
                 this._bauFristTakt = null; // … und mit ihm seine Frist (`_fristStellen`)
+                this._uhrEnde(); // der letzte Teil des Takts schließt (die Buch-Uhr)
             }
         };
         this._gameLoopTick = takt;
@@ -1875,16 +1938,24 @@ class AnazhRealm_dirigent_takt {
         // ### Kreaturen und Wetter ### — das Wachsen der Tiere (updateGrowth, ×1,01 je 5-%-Würfel, V7.66) ist gefallen:
         // die Größe ist die Achse bodySize aus der Identität (Leben-Prüfung R-D2: ×1,05 in Minuten, der Reload setzte
         // zurück).
-        const _ct = performance.now();
+        // jedes Glied des Lebens ein Teil der Buch-Uhr (die Domäne „creatures“ des Reglers ist ihre Summe, PERF_DOMAENE)
+        this._perfSenseLap("_loopWeatherAndGrowth");
         this.updateCreatures(delta);
+        this._perfSenseLap("updateCreatures");
         this._tickBewohner(delta); // die Bewohner der Siedlungen (Meisterkarte mensch.K1)
+        this._perfSenseLap("_tickBewohner");
         this._tickVerkehr(); // wer einsteigt, heimfährt, aussteigt; der Leib am Steuer (Leiter mensch.netz.verkehr)
+        this._perfSenseLap("_tickVerkehr");
         this._vogelTakt(); // die Vögel des Hör-Kreises (Klang K1: jeder Ruf hat einen Leib)
+        this._perfSenseLap("_vogelTakt");
         this._fischTakt(delta); // die Fische lesen die Strömung (luftwasser.K3)
+        this._perfSenseLap("_fischTakt");
         this._bestaeuberTakt(delta); // die Bestäuber lesen Blüte, Wind, Feuchte und Tag (luftwasser.K4)
+        this._perfSenseLap("_bestaeuberTakt");
         this._artenImBild(); // die Arten im Bild nennen ihre Sprosse (leben.tiere.arten S1)
+        this._perfSenseLap("_artenImBild");
         this._tierZeilen(); // die Gesetz-Zeilen der Tiere: Strouhal und Fußfall, Streifgebiet, Gruppe und Räuber
-        this._perfSenseLap("creatures", _ct);
+        this._perfSenseLap("_tierZeilen");
         // DER WETTER-ZUG AUF DER WELT-UHR (wetter.K1, feld.K2#2): je `WETTER_ZUG_SEK` (120 s) der Welt-Uhr (`spielZeit`) EIN Zug
         // (`_wetterZugZiehen`). Steht das Wort des Spielers (`wetterWort`) oder der Halt einer Messung, zählt er seinen Zug und
         // zieht nicht (danach steht das Wetter bis zum nächsten): der Zug bleibt eine Funktion der Welt-Uhr, auch unter dem Wort,
@@ -1964,8 +2035,10 @@ class AnazhRealm_dirigent_takt {
         const ran = [];
         const sorted = jobs.slice().sort((a, b) => (a.prio || 0) - (b.prio || 0));
         this._schedFrameNo = (this._schedFrameNo || 0) + 1; // der 4er-Takt der Terrain-zuerst-Regel (`_dekoWartet`)
+        const Q = this._jobQuelle || (this._jobQuelle = Object.create(null)); // der Lauf je Job: sein Buch (`_buchVon`)
         for (const job of sorted) {
             if (!job || typeof job.run !== "function") continue;
+            if (!Q[job.name]) Q[job.name] = job.run;
             try {
                 if (this._bauer(job.name, AnazhRealm._jobLauf, job)) ran.push(job.name);
             } catch (e) {
@@ -2216,15 +2289,18 @@ class AnazhRealm_dirigent_takt {
     // festen Ticks. Vor der Frist geht er (und baut mindestens ein Stück: jeder Leser fragt die Frist erst nach seinem ersten);
     // nach ihr wartet er auf den Pflicht-Gang. Gemessen wird, was er NACH der Frist baute — die Linse nennt ihn beim Namen
     // („Arbeit nach der Frist: <Bauer> X ms“). → true, wenn er jetzt ging.
+    // DIE BUCH-UHR AM TOR: was der Planer vor dem Bauer rechnete, schließt als `_runFrameScheduler`, der Gang des Bauers als sein
+    // Name (`wer`; sein Buch die Zone der Methode, die sein Lauf ruft, `_buchVon`) — dieselben Lesungen der Wanduhr wie die Frist
     _bauer(wer, lauf, a) {
         const T = this._bauFristTakt || this._fristAufgabe();
-        const start = performance.now();
+        const start = this._perfSenseLap("_runFrameScheduler");
         if (T.ohne || T.lade) {
             lauf(this, a);
+            const ende = this._perfSenseLap(wer);
             // die Arbeit des Lade-Takts beim Namen (`lade` · `ladeMax`, ms): wer den Lade-Frame trägt, steht im Hauptbuch
             if (T.lade) {
                 const h = this._bauHungerVon(wer);
-                h.lade = performance.now() - start;
+                h.lade = ende - start;
                 if (h.lade > h.ladeMax) h.ladeMax = h.lade;
             }
             return true;
@@ -2238,7 +2314,7 @@ class AnazhRealm_dirigent_takt {
         h.hunger = 0; // er geht: er wartet nicht
         h.nr = T.nr;
         lauf(this, a);
-        const ende = performance.now();
+        const ende = this._perfSenseLap(wer);
         // über die Frist gebaut (er fragte sie oder arbeitete merklich): die Linse liest es
         if (ende > T.bis && (T.fragen !== fragen || ende - start >= AnazhRealm.TAKT_FRIST.stueckAb))
             this._bauNachFrist(T, h, ende - T.bis);
@@ -2384,12 +2460,10 @@ class AnazhRealm_dirigent_takt {
                     // Hebel des Reglers 3,5–8 ms, bei Rückstau 22 ms — mit Rückstau band sie nie, ohne ihn gab es nichts zu bauen).
                     // Ohne Frist (Null-Renderer, ruhender Loop) bleibt ihre Scheibe (OHNE_FRIST_MS): der Takt der Linse misst wie zuvor.
                     const backlog = st.pendingWaterIso && st.pendingWaterIso.size > 0;
-                    const _wt = performance.now();
                     this._tickPendingWaterIso(
                         backlog ? 32 : 4,
                         Number.isFinite(ms) ? ms : AnazhRealm.OHNE_FRIST_MS.wasser
                     );
-                    this._perfSenseLap("waterIso", _wt);
                 },
             },
             {
@@ -2400,7 +2474,6 @@ class AnazhRealm_dirigent_takt {
                     // erst die Saat der Chunks (`_tickSaat`, mindestens ein Schritt), dann die Zellen und Pflanzungen des Walds
                     this._tickSaat(_wp + ms, null, false, 1);
                     this._tickWaldPlan(ms - (performance.now() - _wp));
-                    this._perfSenseLap("waldPlan", _wp);
                 },
             },
             {
@@ -2418,9 +2491,7 @@ class AnazhRealm_dirigent_takt {
                 prio: 1,
                 run: (ms) => {
                     if (this._dekoWartet()) return;
-                    const _nw = performance.now();
-                    this._tickNahWiese(Number.isFinite(ms) ? _nw + ms : undefined);
-                    this._perfSenseLap("nahWiese", _nw);
+                    this._tickNahWiese(Number.isFinite(ms) ? performance.now() + ms : undefined);
                 },
             },
             {
@@ -2428,8 +2499,8 @@ class AnazhRealm_dirigent_takt {
                 prio: 2, // reine Optik — wartet, wenn das Terrain diesen Frame baute oder die Frist abgelaufen ist
                 run: (ms) => {
                     if (this._dekoWartet()) return; // erst der Boden, dann der Wald — nie verhungert
-                    // Scatter mit `_perfSenseLap`-Tap (phase.scatter in perfSense + Flugschreiber — neue welt-formende
-                    // Last wird attribuiert). Der Region-Bau läuft bis zur EINEN Frist (`ms`, ihr Rest) statt atomar (~54 ms);
+                    // Die Streu zählt die Buch-Uhr als Bauer `scatterDeco` (`_bauer`, ihr Buch die Zone von `_tickScatterStreaming`).
+                    // Der Region-Bau läuft bis zur EINEN Frist (`ms`, ihr Rest) statt atomar (~54 ms);
                     // bis w28-takt-frist schnitt er daneben in eigenen Scheiben (6 ms, im Takt mit Terrain-Bau 2,5 ms).
                     // Im Lade-Takt ist die Deko ein Leser mit Kappe (K60-2): bis zur EINEN Frist des Lade-Frames, mindestens ihr
                     // Boden — das Gras baut darin.
@@ -2445,13 +2516,11 @@ class AnazhRealm_dirigent_takt {
                           : st._frameChunksBuilt || st._frameBodenWartet
                             ? performance.now() + S
                             : undefined;
-                    const _sct = performance.now();
                     this._tickScatterStreaming(playerPos, _dl);
                     this._tickPendingGrass(lade ? Infinity : 1, lade ? _dl : undefined);
                     this._tickScatterRegrow(this._weltStunde());
                     this._tickLebenStufen();
                     this._tickNahStreu(_dl);
-                    this._perfSenseLap("scatter", _sct);
                     const nowTiles = performance.now();
                     const lastTileCheck = this._lastHydroTileCheck ?? -Infinity;
                     if (nowTiles - lastTileCheck > 1000 && playerPos) {
@@ -2587,7 +2656,9 @@ class AnazhRealm_dirigent_takt {
         const B = AnazhRealm.TAKT_BAUER;
         const zwischen = !!this._bauFristTakt && this._bauFristTakt.zwischen === true;
         this._bedarfTakt(); // DER EINE RANG (w7-rang): das Tempo der Bahn, bevor eine Schlange dieses Bilds nach ihm fragt
+        this._perfSenseLap("_bedarfTakt");
         if (!zwischen) this._ensureFarWaterSheet(); // V18.381 — steady-state No-op (Anker-Hysterese), Rebuild budget-gegated
+        this._perfSenseLap("_ensureFarWaterSheet");
         st._frameChunksBuilt = false;
         st._frameBodenWartet = false; // der Boden-Strom setzt ihn, wenn ein Netz im Fenster seines Fadens wartet
         st._bodenEinbau = null; // der Einbau des Frames (`_finalizeVoxelChunkBuild` → `_tickDirtyVoxelChunks`, K69-2)
@@ -2598,6 +2669,7 @@ class AnazhRealm_dirigent_takt {
         const auge = this._lodAuge(); // das EINE Auge der Stufen (Maske und Wahl messen vom selben Ort)
         this._bauer("stufen", B.stufen, auge);
         this._tickWerkAlter(); // DAS ALTER DER WERKE (stoffe.K4): EIN Vergleich je Takt, Arbeit nur am Tag-Wechsel
+        this._perfSenseLap("_tickWerkAlter");
         // DER KARTEN-TAKT (S2: die Karte backt im Welt-Renderer, `_tickKarteWelt`; lazy beim ersten L2-Bedarf
         // enqueued; headless No-op) läuft hier, ungegatet wie sein eigenes
         // Gesetz („EAGER, netto last-senkend"). Bis 04.10. hing er im Deko-Job (prio 2: nur ohne Chunk-Bau im Frame,
@@ -2607,17 +2679,27 @@ class AnazhRealm_dirigent_takt {
         this._bauer("streuLod", B.streuLod, auge); // V18.464 — der Fernwald folgt der LIVE-Distanz (baum-D1), vom Auge (K36)
         this._bauer("horizont", B.horizont, playerPos); // STUFE 2 (das-feld-zeichnet §2) — der Horizont-Tick (headless-default No-op)
         this._tickWegeKarte(playerPos); // Wege-, Kronen- und Fluss-Karte folgen dem Spieler
+        this._perfSenseLap("_tickWegeKarte");
         this._wegeRaeumen(); // die neuen Flächen eines Dorfs räumen die Natur, die schon auf ihnen stand (K52)
+        this._perfSenseLap("_wegeRaeumen");
         if (!zwischen) {
             this._tickSeason(); // JAHRESZEIT: die langsame Jahres-Uhr (Foundry-Phaenologie)
+            this._perfSenseLap("_tickSeason");
             this._ackerKoerperTakt(playerPos); // der Acker trägt Furche und Frucht im Stand seiner Saat (mensch.nahrung, phyto ACKER_GESETZ)
+            this._perfSenseLap("_ackerKoerperTakt");
         }
         this._tickRain(); // WETTER: sichtbarer Regen bei rainy/stormy (auf der Bild-Uhr)
+        this._perfSenseLap("_tickRain");
         this._tickBrand(); // BRAND: das Feuer auf dem Feld, nur in brennenden Zellen (feld.K3#2)
+        this._perfSenseLap("_tickBrand");
         this._tickDruck(); // DRUCKWELLE: die Fristen der Ladungen und der Körper, die eine Welle trifft (same.physik.reaktion#2)
+        this._perfSenseLap("_tickDruck");
         if (!zwischen) this._tickCanopyStreaming();
+        this._perfSenseLap("_tickCanopyStreaming");
         this._stauFelder(); // der Stau folgt den Werken (ein Bau kam oder fiel; die Edits rechnen ihn sofort)
+        this._perfSenseLap("_stauFelder");
         this._tickWorldWaterCA();
+        this._perfSenseLap("_tickWorldWaterCA");
         this._bauer("boden", B.boden, playerPos);
         this._bauer("todLage", B.todLage); // die Tafel eines Gefallenen Winkel für Winkel, bevor sein Fall sie braucht (`_todLageTakt`)
         // DER VORBAU DER BEDIENUNG IST EIN BAUER DER EINEN FRIST (w28-preis-ort, Schnitt 3): was die nächste Eingabe zeigt, baut
@@ -2626,6 +2708,7 @@ class AnazhRealm_dirigent_takt {
         // stehenden Spielers (Radeon, Mess-Wiese 41ec3a96: Rezeptbuch 175,6 · Werkstatt 159,1 · Tuch-Gitter 159,0 ms in EINEM Bild)
         if (this._vorbauDran()) this._bauer("vorbau", B.vorbau);
         this._bauPflichtGang(); // nach der Frist: der EINE mit Vortritt geht sein Pflicht-Stück
+        this._perfSenseLap("_bauPflichtGang");
         // `_frameOverBudget` als FOLGE der abgelaufenen Frist (zusätzliches Signal; der Regler setzt es am Frame-Ende weiter aus
         // frameMs): ein Bauer baute nach ihr — eine Welt, die nichts zu bauen hat, reißt sie nie
         const T = this._bauFristTakt;

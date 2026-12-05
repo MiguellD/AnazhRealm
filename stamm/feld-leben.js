@@ -704,12 +704,6 @@ class AnazhRealm_feld_leben {
             this._spawnVoxelTestChunk();
             return true;
         }
-        // V18.263 — der Perf-Sense als Fenster: zeigt, was der Nexus an Last MISST
-        // (pro-Subsystem ms) + wie der Regelkreis steht (loadScale/δ/Stellgrößen).
-        if (vc === "perf" || vc === "perf sense" || vc === "debug perf") {
-            this._togglePerfOverlay();
-            return true;
-        }
         // ANALOG E — eine Zeile Tris/dc/weltMarch/kapseln in den Chat (neben dem Bild).
         if (vc === "metrologie" || vc === "analog e" || vc === "zahlen") {
             const zeile = this._analogEMetrologieZeile();

@@ -587,9 +587,6 @@ class AnazhRealm_speicher_laden {
             if (Number.isFinite(sk)) this.state.szeneSkala = Math.max(AnazhRealm.SZENE_SKALA_MIN, Math.min(1, sk));
             const rr = Number(state.chunkRingRadius);
             if (Number.isFinite(rr)) this.state.chunkRingRadius = Math.max(1, Math.min(12, rr));
-            // V18.389 (P5) — die Perf-Panel-Sichtbarkeit überlebt den Reload (nur ein expliziter
-            // Boolean übersteuert; fehlt das Feld [Alt-Snapshot], bleibt der Default an).
-            if (typeof state.perfPanel === "boolean") this.state.perfPanel = state.perfPanel;
             if (typeof state.untertitel === "boolean") this.state.untertitel = state.untertitel;
             // spielgang.K4 — der Zugang: jede Wahl geprüft auf ihren Bereich (eine fremde Art fällt auf „aus“, das Sichtfeld klemmt)
             const zg = state.zugang;

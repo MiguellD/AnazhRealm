@@ -40,11 +40,126 @@ class AnazhRealm_dirigent_regler {
     // der das TEUERSTE Subsystem zuerst nachgeben lässt: Architektur (Cull-Radius/Build-Budget),
     // Streaming (Stream-Budget/MaxPerFrame), Wasser-Iso-Budget. `_nexusAdaptiveQuality(fps)` speist nur
     // DENSELBEN Regler. SENSE (immer an): `_perfSenseLap` je Loop-Phase, `_perfMark` für Sub-Signale.
-    _perfSenseLap(label, since) {
+    // DIE BUCH-UHR (takt1, 5.12.; Schöpfer: „wieviele ms sie benötigen, welche flüsse wie belasten, von arbeiter zu renderer … als
+    // passive fähigkeit“): EIN Zeiger, der nie springt — jeder Schnitt schreibt die Zeit SEIT DEM LETZTEN Schnitt dem Teil zu, das
+    // eben lief (der Name einer Methode, eines Bauers, eines Fadens), das Buch des Teils ist die Zone, aus der der Stamm die Methode
+    // trug (`_buchVon`). So hat jede Millisekunde zwischen zwei Bildern genau einen Namen: der Takt Schnitt an Schnitt, die Lücke
+    // davor beim Kopf (`_uhrKopf`: Fäden · Skripte · der Takt des Schirms · Rest). Wie Tracy (Zonen immer an, ≈ 2,25 ns je Zone,
+    // Handbuch §2.2.3) und Unreal `stat unit` (Frame = Game + Draw + GPU-Wartezeit): der Zeiger kostet eine Lesung der Wanduhr je Teil.
+    // Bis hier maßen neun Runden ihre Phase mit Start-Stempel daneben: 28,5 von 68 ms des Bilds hatten einen Namen (Meister-Welt 22:08).
+    _perfSenseLap(label) {
         const now = performance.now();
-        const s = this.state._perfFrame || (this.state._perfFrame = {});
-        s[label] = (s[label] || 0) + (now - since);
+        const U = this._uhr || this._uhrNeu(now);
+        U.bild[label] = (U.bild[label] || 0) + (now - U.t);
+        U.t = now;
+        U.n++;
         return now;
+    }
+
+    _uhrNeu(now) {
+        // die Kosten einer Lesung der Wanduhr, EINMAL je Seite: der Preis des Sinns zählt sie je Schnitt (`_uhrFalten`)
+        const t0 = performance.now();
+        for (let i = 0; i < 2000; i++) performance.now();
+        const ns = ((performance.now() - t0) / 2000) * 1e6;
+        return (this._uhr = {
+            t: now, // der Zeiger: das Ende des letzten Teils
+            bild: {}, // ms je Teil seit dem letzten gezeichneten Bild
+            n: 0, // Schnitte seit dem letzten Bild (der Preis des Zeigers)
+            skript: {}, // Skripte außerhalb des Takts (long-animation-frame), bis der nächste Kopf sie bucht
+            takte: [], // [kopf, ende] der letzten Takte: ein Skript, das IN einem Takt lag, zählt der Takt selbst
+            periode: 1000 / 60, // der Takt des Schirms (ms), aus den kürzesten rAF-Abständen
+            rafT: null,
+            letzt: null, // das letzte Bild (Teile, ms) — der Stocker und der Streifen lesen es
+            stockerAm: -Infinity,
+            ns,
+        });
+    }
+
+    // DER KOPF DES TAKTS bucht die Lücke seit dem Ende des letzten Takts: die Arbeit der Fäden am Wirt (`__fadenUhr`, jede Antwort
+    // beim Namen ihres Fadens), die Skripte, die der Browser außerhalb des Takts nannte (Tausch eines Kerns, ein Hörer des Netzes),
+    // dann das Warten auf den Takt des Schirms — höchstens EINE Periode (rAF kommt am nächsten Vsync, Unreal nennt es die Wartezeit
+    // des Spiel-Fadens) — und was darüber liegt, ehrlich als `rest`: das Ungenannte, nie still.
+    _uhrKopf(t, kopf) {
+        const U = this._uhr || this._uhrNeu(kopf);
+        const B = U.bild;
+        let luecke = Math.max(0, kopf - U.t);
+        const F = globalThis.__fadenUhr;
+        if (F)
+            for (const [name, e] of F.je) {
+                if (!(e.offen > 0)) continue;
+                const ms = Math.min(luecke, e.offen);
+                e.offen = 0;
+                B["faden:" + name] = (B["faden:" + name] || 0) + ms;
+                luecke -= ms;
+            }
+        for (const k in U.skript) {
+            const ms = Math.min(luecke, U.skript[k]);
+            if (ms > 0) {
+                B[k] = (B[k] || 0) + ms;
+                luecke -= ms;
+            }
+        }
+        U.skript = {};
+        if (Number.isFinite(t) && Number.isFinite(U.rafT) && t > U.rafT) {
+            const d = t - U.rafT;
+            if (d < U.periode * 1.25) U.periode += 0.1 * (d - U.periode);
+        }
+        if (Number.isFinite(t)) U.rafT = t;
+        const schirm = Math.min(luecke, U.periode);
+        if (schirm > 0) B.schirm = (B.schirm || 0) + schirm;
+        // ein Akt der Tür im Flug (`__werkAkt`, die Werkbank setzt ihn um jeden Akt): was über dem Schirm liegt, ist sein — der
+        // Werkbank, nie der Welt (`weltMs`); sonst steht es als Rest
+        if (luecke > schirm) {
+            const a = globalThis.__werkAkt;
+            const k = a ? "akt:" + String(a.autor || "?") : "rest";
+            B[k] = (B[k] || 0) + (luecke - schirm);
+        }
+        U.t = kopf;
+        U.kopf = kopf;
+    }
+
+    // DAS ENDE DES TAKTS: der letzte Teil schließt, der Takt merkt sich [kopf, ende] für die Skripte des Browsers
+    _uhrEnde() {
+        const U = this._uhr;
+        if (!U) return;
+        const ende = this._perfSenseLap("dirigent");
+        U.takte.push(U.kopf, ende);
+        if (U.takte.length > 32) U.takte.splice(0, 2);
+    }
+
+    // DAS BUCH EINES TEILS (die EINE Quelle: die Zone, aus der `_stammZonen` die Methode trug — dieselbe Ordnung, die
+    // spec/stamm/modul-karte.json schreibt): `faden:<name>` das Buch, das den Faden baute; `skript:<datei>` die Datei; ein Bauer
+    // des Planers das Buch der ersten Methode, die sein Lauf ruft. Gemerkt je Name.
+    _buchVon(teil) {
+        const M = this._buchJe || (this._buchJe = new Map());
+        let b = M.get(teil);
+        if (b) return b;
+        const zone = AnazhRealm._ZONE_VON || {};
+        if (teil.startsWith("akt:")) b = "werkbank";
+        else if (teil.startsWith("faden:")) {
+            const e = globalThis.__fadenUhr && globalThis.__fadenUhr.je.get(teil.slice(6));
+            b = (e && e.buch) || "faden";
+        } else if (teil.startsWith("skript:")) b = teil.slice(7).replace(/\.js$/, "");
+        else if (this._istBauer(teil)) {
+            const lauf = (AnazhRealm.TAKT_BAUER && AnazhRealm.TAKT_BAUER[teil]) || this._jobQuelle[teil];
+            for (const m of String(lauf).matchAll(/\b(?:w|this)\.(_?[A-Za-z]\w*)\(/g))
+                if (zone[m[1]] && zone[m[1]] !== "dirigent-takt") {
+                    b = zone[m[1]];
+                    break;
+                }
+            b = b || "dirigent-takt";
+        } else if (teil === "schirm" || teil === "rest" || teil === "dom") b = teil;
+        else if (zone[teil]) b = zone[teil];
+        else b = typeof AnazhRealm.prototype[teil] === "function" ? "dirigent-kern" : "dirigent-takt";
+        M.set(teil, b);
+        return b;
+    }
+
+    // DIE FARBE EINES BUCHS (der Streifen der Leiste): ein fester Ton je Name, nie eine Tafel
+    _buchFarbe(buch) {
+        let h = 0;
+        for (let i = 0; i < buch.length; i++) h = (h * 31 + buch.charCodeAt(i)) >>> 0;
+        return `hsl(${h % 360},80%,62%)`;
     }
 
     _perfMark(field, ms) {
@@ -108,13 +223,19 @@ class AnazhRealm_dirigent_regler {
         const m = st._perfMarks || {};
         const A = AnazhRealm.PERF_SENSE_ALPHA;
         const ewma = (prev, x) => prev + A * (x - prev);
-        // "streaming" wrappt _loopVoxelStreaming (inkl. dem genesteten waterIso) →
-        // für DISJUNKTE Phasen das Wasser abziehen (sonst doppelt gezählt im Aktuator).
-        const streamingExcl = Math.max(0, (f.streaming || 0) - (f.waterIso || 0));
+        // DIE BUCH-UHR FÄLLT IN DAS BILD: der Teil vor der Faltung schließt, das Bild nimmt seine Teile, die Domänen des Reglers sind
+        // ihre Summen (`_perfDomaenen`, EINE Messung — bis hier maßen die Phasen mit eigenen Stempeln daneben)
+        const U = this._uhr || this._uhrNeu(performance.now());
+        const sinnVon = this._perfSenseLap("updateFps");
+        const B = U.bild;
+        const nSchnitte = U.n;
+        U.bild = {};
+        U.n = 0;
+        this._perfDomaenen(B, f);
         if (!sense.phaseMax) sense.phaseMax = {};
         let cpuMs = 0; // die CPU-Zeit dieses Bilds über die disjunkten Phasen (das Urteil „an die GPU gebunden“ der Skala)
         for (const k of AnazhRealm.PERF_PHASES) {
-            const v = k === "streaming" ? streamingExcl : f[k] || 0;
+            const v = f[k] || 0;
             cpuMs += v;
             sense.phase[k] = ewma(sense.phase[k] || 0, v);
             // V18.268 — der Spike neben dem Mittel (abklingender Max): die EWMA glättet
@@ -128,6 +249,7 @@ class AnazhRealm_dirigent_regler {
         sense.renderTrisMax = Math.max(f.renderTris || 0, (sense.renderTrisMax || 0) * 0.92);
         sense.frameMs = ewma(sense.frameMs, frameMs);
         sense.frameMaxMs = Math.max(frameMs, sense.frameMaxMs * 0.92); // abklingende Spitze
+        this._uhrFalten(sense, B, frameMs, nSchnitte, sinnVon);
         this._szeneSkalaMessen(frameMs, cpuMs);
         const nCre = st.creatures ? st.creatures.length : 0;
         sense.perCreatureMs = ewma(sense.perCreatureMs, nCre > 0 ? (f.creatures || 0) / nCre : 0);
@@ -174,8 +296,105 @@ class AnazhRealm_dirigent_regler {
         st._perfFrame = {};
         st._perfMarks = {};
         this._nexusPerfRegulate(dtSec); // die RÜCKKOPPLUNG
-        if (st.perfOverlay) this._perfSenseRender(); // der Debug-Dump (Entwickler, `perf`-Chatbefehl)
-        this._perfPanelRender(); // V18.389 — das saubere Standalone-Panel (default sichtbar)
+    }
+
+    // DIE DOMÄNEN DES REGLERS aus den Teilen der Buch-Uhr: seine Stellgrößen greifen je Domäne (Architektur · Strom · Wasser), der
+    // Flugschreiber und die Skala lesen dieselben Summen. Jeder Bauer des Planers zählt zum Strom, das Wasser für sich.
+    _perfDomaenen(B, f) {
+        const D = AnazhRealm.PERF_DOMAENE;
+        for (const k of AnazhRealm.PERF_PHASES) f[k] = 0;
+        for (const teil in B) {
+            const dom = D[teil] || (this._istBauer(teil) ? (teil === "waterIso" ? "waterIso" : "streaming") : null);
+            if (dom) f[dom] += B[teil];
+        }
+    }
+
+    _istBauer(teil) {
+        return !!((AnazhRealm.TAKT_BAUER && AnazhRealm.TAKT_BAUER[teil]) || (this._jobQuelle && this._jobQuelle[teil]));
+    }
+
+    // DAS BILD IN BÜCHERN (`perfSense.buch` ms je Bild, EWMA, und `buchMax` die abklingende Spitze; `teil` je Teil): die Summe aller
+    // Teile ist die Wanduhr zwischen zwei Bildern — GANZ; `benannt` der Anteil ohne `rest` (Band ≥ 0,95). `weltMs` ist das Bild ohne
+    // das, was nicht der Welt gehört (der Rest und die Skripte eines Tauschs) — der Regler regelt auf sie (`_nexusPerfRegulate`).
+    // Der Stocker (Bild > STOCKER_MS, wie long-animation-frame: 50 ms) schreibt seinen Täter ins Logbuch, höchstens einmal je
+    // Sekunde. Der Preis des Sinns (`sinnMs`): diese Faltung plus je Schnitt eine Lesung der Wanduhr — Band LEITSTAND_BAND.ms.
+    _uhrFalten(sense, B, frameMs, nSchnitte, sinnVon) {
+        const U = this._uhr;
+        const A = AnazhRealm.PERF_SENSE_ALPHA;
+        if (!sense.buch)
+            Object.assign(sense, { buch: {}, buchMax: {}, teil: {}, benannt: 1, restMs: 0, weltMs: frameMs });
+        const buchJetzt = {};
+        let summe = 0;
+        let fremd = 0;
+        let topTeil = null;
+        let topMs = 0;
+        for (const teil in B) {
+            const ms = B[teil];
+            summe += ms;
+            const b = this._buchVon(teil);
+            buchJetzt[b] = (buchJetzt[b] || 0) + ms;
+            if (b === "rest" || b === "werkbank" || teil.startsWith("skript:")) fremd += ms;
+            if (teil !== "schirm" && ms > topMs) ((topMs = ms), (topTeil = teil));
+            const alt = sense.teil[teil] || 0;
+            sense.teil[teil] = alt + A * (ms - alt);
+        }
+        for (const teil in sense.teil) if (!(teil in B)) sense.teil[teil] *= 1 - A;
+        for (const b in buchJetzt) if (!(b in sense.buch)) ((sense.buch[b] = 0), (sense.buchMax[b] = 0));
+        for (const b in sense.buch) {
+            const v = buchJetzt[b] || 0;
+            sense.buch[b] += A * (v - sense.buch[b]);
+            sense.buchMax[b] = Math.max(v, sense.buchMax[b] * 0.92);
+        }
+        const rest = B.rest || 0;
+        sense.restMs += A * (rest - sense.restMs);
+        sense.bildMs = (sense.bildMs || summe) + A * (summe - (sense.bildMs || summe));
+        sense.benannt = sense.bildMs > 0 ? Math.max(0, 1 - sense.restMs / sense.bildMs) : 1;
+        sense.weltMs += A * (Math.max(0, frameMs - Math.min(frameMs, fremd)) - sense.weltMs);
+        // das letzte Bild: der Bild-Zeit-Ring des Flugschreibers trägt sein schuldiges Buch je Platz (`_bildRingTick`), der Streifen liest es
+        const topBuch = topTeil ? this._buchVon(topTeil) : null;
+        U.letzt = { B, frameMs, topTeil, topMs, topBuch, am: sinnVon, vor: U.letzt ? U.letzt.am : null };
+        // DER STOCKER NENNT SEINEN TÄTER (ins Logbuch, nie ins Bruch-Buch): die drei größten Teile mit Buch, dazu, was außerhalb des
+        // Takts lief (ein Skript — der Tausch eines Kerns —, ein Faden, der Rest)
+        if (frameMs > AnazhRealm.STOCKER_MS && sinnVon - U.stockerAm >= 1000) {
+            U.stockerAm = sinnVon;
+            const top = Object.entries(B)
+                .filter(([k]) => k !== "schirm")
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3)
+                .map(([k, v]) => `${k} (${this._buchVon(k)}) ${v.toFixed(1)}`);
+            const davor = Object.keys(B).filter((k) => k.startsWith("skript:") || k.startsWith("akt:") || k === "rest");
+            this.log(
+                `STOCKER ${frameMs.toFixed(0)} ms: ${top.join(" · ")}${davor.length ? " — außerhalb des Takts: " + davor.join(", ") : ""}`,
+                "INFO"
+            );
+            sense.stocker = (sense.stocker || 0) + 1;
+        }
+        if (frameMs > AnazhRealm.STOCKER_MS)
+            sense.stockerOhneTaeter = (sense.stockerOhneTaeter || 0) + (topTeil && topTeil !== "rest" ? 0 : 1);
+        // DIE FÄDEN je Sekunde (`perfSense.faeden`): ms des Einarbeitens am Wirt, Antworten und Aufträge — aus ihren Zählern
+        const F = globalThis.__fadenUhr;
+        if (F && sinnVon - (U.fadenAm || 0) >= 1000) {
+            const dt = U.fadenAm ? (sinnVon - U.fadenAm) / 1000 : 0;
+            U.fadenAm = sinnVon;
+            const fa = sense.faeden || (sense.faeden = {});
+            const vor = U.fadenVor || (U.fadenVor = {});
+            for (const [name, e] of F.je) {
+                const v = vor[name] || { ms: 0, n: 0, post: 0 };
+                if (dt > 0)
+                    fa[name] = {
+                        buch: e.buch,
+                        ms_s: Math.round(((e.ms - v.ms) / dt) * 100) / 100,
+                        antworten_s: Math.round(((e.n - v.n) / dt) * 10) / 10,
+                        auftraege_s: Math.round(((e.post - v.post) / dt) * 10) / 10,
+                    };
+                vor[name] = { ms: e.ms, n: e.n, post: e.post };
+            }
+        }
+        // der Preis: die Lesungen der Wanduhr (einmal gemessen) je Schnitt + die Zeit dieser Faltung + der Streifen seit dem letzten Bild
+        const preis = (nSchnitte * U.ns) / 1e6 + (performance.now() - sinnVon) + (U.streifen || 0);
+        U.streifen = 0;
+        sense.sinnMs = (sense.sinnMs || preis) + A * (preis - (sense.sinnMs || preis));
+        sense.schnitte = nSchnitte;
     }
 
     // Echte GPU-Zeit statt Proxy: frameMs − ΣCPU enthält vsync/GC/Compositor und lügt unter vsync-Druck.
@@ -258,11 +477,15 @@ class AnazhRealm_dirigent_regler {
         // trieb loadScale an 500-ms-Lade-Bildern auf 0 (gate:regler-sim S7: 0 statt Seed 0,7).
         // DAS STANDBILD MISST NICHTS (erleben.bild.kamera S1, `standbild`): seine Bilder zeichnen in Skala 1 und mitteln
         // STANDBILD_MITTEL Bilder — ihr Abstand ist der Preis des Fotos, nie die Last des Spiels; das Integral hält.
+        // DIE WERKBANK DROSSELT DIE WELT NICHT (takt1): der Regler regelt auf die Bildzeit der WELT (`weltMs`, `_uhrFalten`: das
+        // Bild ohne den Rest und ohne die Skripte eines Tauschs) — was ein Akt der Werkbank, ein Tausch oder ein fremder Hörer kostet,
+        // kann keine Stellgröße der Welt heilen; bis hier nahm er jedes ms des Bilds und drosselte die Welt für ihre Abnahme
+        const ms = Number.isFinite(sense.weltMs) ? sense.weltMs : sense.frameMs;
         if (this._ladeTakt() || this._standbildWunsch) err = 0;
-        else if (sense.frameMs > throttleMs)
-            err = (sense.frameMs - throttleMs) / throttleMs; // zu langsam → drosseln (loadScale ↓)
-        else if (sense.frameMs < growMs)
-            err = (sense.frameMs - growMs) / growMs; // Kopfraum → wachsen (loadScale ↑)
+        else if (ms > throttleMs)
+            err = (ms - throttleMs) / throttleMs; // zu langsam → drosseln (loadScale ↓)
+        else if (ms < growMs)
+            err = (ms - growMs) / growMs; // Kopfraum → wachsen (loadScale ↑)
         else err = 0; // Totband → halten
         const K = AnazhRealm.PERF_PID;
         // velocity-PID: Δu = Kp·Δe + Ki·e·dt + Kd·(e−2e'+e'')/dt → loadScale −= Δu
@@ -562,329 +785,81 @@ class AnazhRealm_dirigent_regler {
         }
     }
 
-    // OBSERVABILITÄT (kein Regler, nur ein Fenster IN den Sense): der Schöpfer
-    // SIEHT, was das System misst + wie der Regelkreis steht. `perf` im Chat.
-    _ensurePerfOverlayDiv() {
-        if (typeof document === "undefined" || !document.body) return null;
-        let div = document.getElementById("perf-overlay");
-        if (!div) {
-            div = document.createElement("div");
-            div.id = "perf-overlay";
-            div.style.cssText =
-                "position:fixed;top:52px;left:8px;z-index:9999;background:rgba(0,0,0,0.74);" +
-                "color:#cfe6ff;font:11px/1.5 monospace;padding:7px 10px;border-radius:6px;" +
-                "pointer-events:none;white-space:pre;border:1px solid rgba(120,200,255,0.28)";
-            document.body.appendChild(div);
-        }
-        return div;
-    }
-
-    _togglePerfOverlay() {
-        this.state.perfOverlay = !this.state.perfOverlay;
-        const div = this._ensurePerfOverlayDiv();
-        if (div) div.style.display = this.state.perfOverlay ? "block" : "none";
-        this.log(
-            this.state.perfOverlay
-                ? "Perf-Sense AN (oben links) — der Nexus zeigt, was er misst: pro-Subsystem ms, der Regelkreis (loadScale/δ), die Stellgrößen."
-                : "Perf-Sense AUS.",
-            "INFO"
-        );
-        return this.state.perfOverlay;
-    }
-
-    _perfSenseRender() {
-        if (!this.state.perfOverlay) return;
-        const now = performance.now();
-        if (this._perfRenderLast && now - this._perfRenderLast < 400) return;
-        this._perfRenderLast = now;
-        const div = this._ensurePerfOverlayDiv();
-        if (!div) return;
-        const s = this.state.perfSense;
-        if (!s) return;
-        const p = s.phase;
-        const targetMs = Number.isFinite(this.state.perfTargetMs) ? this.state.perfTargetMs : AnazhRealm.PERF_TARGET_MS;
-        const ph = (k) => (p[k] || 0).toFixed(1).padStart(5);
-        const fm = s.frameMaxMs;
-        const fmCol = fm > 33 ? "#ff6b6b" : fm > 22 ? "#ffd166" : "#8fe98f";
-        const lsCol = s.loadScale < 0.6 ? "#ff6b6b" : s.loadScale < 0.9 ? "#ffd166" : "#8fe98f";
-        // V18.268 — die neuen Augen: die GPU-Render-Last + der schlimmste Subsystem-Spike.
-        const rc = s.renderCalls || 0;
-        const rcCol = rc > 1000 ? "#ff6b6b" : rc > 600 ? "#ffd166" : "#8fe98f";
-        const pm = s.phaseMax || {};
-        let spikeK = "—",
-            spikeV = 0;
-        for (const k of AnazhRealm.PERF_PHASES)
-            if ((pm[k] || 0) > spikeV) {
-                spikeV = pm[k];
-                spikeK = k;
-            }
-        const spCol = spikeV > 33 ? "#ff6b6b" : spikeV > 16 ? "#ffd166" : "#8fe98f";
-        const vc = this.state.voxelChunks ? this.state.voxelChunks.size : 0;
-        const arch = this.state.architectures ? this.state.architectures.length : 0;
-        let coll = 0;
-        if (this.state.architectures) for (const e of this.state.architectures) if (e && e.collision) coll++;
-        const wq = this.state.voxelMeshPending ? this.state.voxelMeshPending.size : 0;
-        // Erweiterter Readout: fps · Szenen-Skala% · dc · tris + die Spieler-Position.
-        const fps = s.frameMs > 0 ? Math.round(1000 / s.frameMs) : 0;
-        const fpsCol = fps < 30 ? "#ff6b6b" : fps < 55 ? "#ffd166" : "#8fe98f";
-        const szenePct = Math.round(this._szeneSkalaWirk() * 100);
-        const trisK = Math.round((s.renderTris || 0) / 1000);
-        const pmesh = this.state.playerMesh && this.state.playerMesh.position;
-        const posStr = pmesh ? `${pmesh.x.toFixed(0)}, ${pmesh.y.toFixed(0)}, ${pmesh.z.toFixed(0)}` : "—";
-        const gpuMs = ph("gpuMs");
-        div.innerHTML = [
-            this._t("kern.perf-kopf"),
-            this._t("kern.perf-hud", {
-                fps: `<span style="color:${fpsCol}">${fps}</span>`,
-                szene: szenePct,
-                dc: rc.toFixed(0),
-                tris: trisK,
-            }),
-            this._t("kern.perf-pos", { pos: posStr }),
-            this._t("kern.perf-frame", {
-                mittel: s.frameMs.toFixed(1),
-                max: `<span style="color:${fmCol}">${fm.toFixed(0)}</span>`,
-                soll: targetMs,
-            }),
-            this._t("kern.perf-phasen-welt", {
-                stream: ph("streaming"),
-                wasser: ph("waterIso"),
-                bau: ph("archCulling"),
-            }),
-            this._t("kern.perf-phasen-leben", { wesen: ph("creatures"), physik: ph("physics"), bild: ph("render") }),
-            this._t(s.gpuQuelle === "echt" ? "kern.perf-gpu-echt" : "kern.perf-gpu-proxy", { ms: gpuMs }),
-            this._t("kern.perf-rload", {
-                dc: `<span style="color:${rcCol}">${rc.toFixed(0)}</span>`,
-                tris: (s.renderTris / 1e6).toFixed(2),
-                dcmax: (s.renderCallsMax || 0).toFixed(0),
-                trismax: ((s.renderTrisMax || 0) / 1e6).toFixed(2),
-            }),
-            this._t("kern.perf-spike", {
-                phase: spikeK,
-                ms: `<span style="color:${spCol}">${spikeV.toFixed(0)}</span>`,
-                max: fm.toFixed(0),
-            }),
-            this._t("kern.perf-regel", {
-                skala: `<span style="color:${lsCol}">${(s.loadScale * 100).toFixed(0)}%</span>`,
-                delta: (s.frameMs - targetMs).toFixed(1),
-            }),
-            this._t("kern.perf-stellgr", {
-                stream: (this.state._voxelStreamBudgetMs || 0).toFixed(1),
-            }),
-            this._t("kern.perf-chunk", {
-                sync: s.syncBuildN.toFixed(2),
-                syncms: s.syncBuildMs.toFixed(0),
-                worker: s.workerMeshN.toFixed(2),
-                q: wq,
-            }),
-            this._t("kern.perf-kosten", {
-                ms: s.perCreatureMs.toFixed(3),
-                chunks: vc,
-                arch,
-                coll,
-            }),
-        ].join("\n");
-        // V18.293 — die Blackbox-Zeile: der schlimmste erfasste Frame + seine GPU-Lücke
-        // (frameMs − CPU-Phasen ≈ Present/GPU — die Zeit, für die der ganze Freeze-Bogen blind war).
+    // DER STREIFEN IN DER LEISTE (takt1; Schöpfer 5.12.: „ein panel mit performance über zeit … könnte das bild, ui auch weiter
+    // überfüllen“): die Bildzeit der letzten STREIFEN_S Sekunden als Streifen am unteren Rand der Statusleiste — kein Pixel Breite
+    // mehr, die Welt darunter frei; grau im Band (≤ PERF_BAND_MS, ISA-101: das Normale ruhig), darüber in der Farbe des Buchs, das
+    // das Bild trug (`_buchFarbe`); der Tipp nennt die Bücher mit ms. Wie der Frame-Time-Graph von CapFrameX und PresentMon: die
+    // Spitzen und ihr Verlauf statt der mittleren FPS. Er ersetzt das Panel (`_perfPanelRender`) und den Debug-Dump (`perf`).
+    // Gezeichnet im Takt der Leiste (`updateStatusPanel`, 0,4 s) — nie bei verdecktem Reiter und nie, wenn die Leiste weicht.
+    _bildStreifen() {
+        if (typeof document === "undefined" || document.hidden || !document.body) return;
+        if (document.body.classList.contains("im-spiel") || document.body.classList.contains("hud-hidden")) return;
         const fr = this.state.flightRecorder;
-        if (fr && fr.worst && fr.worst.length) {
-            const w = fr.worst[0];
-            const wCol = w.frameMs > 100 ? "#ff6b6b" : w.frameMs > 50 ? "#ffd166" : "#8fe98f";
-            div.innerHTML +=
-                "\n" +
-                this._t("kern.perf-blackbox", {
-                    ms: `<span style="color:${wCol}">${w.frameMs}</span>`,
-                    luecke: String(w.gpuGapMs),
-                    cpu: String(w.cpuSumMs),
-                    frames: fr.frames,
-                });
+        const R = fr && fr.bildRing;
+        const leiste = document.getElementById("statusbar");
+        if (!R || !R.buch || !leiste) return; // ein Ring von vor der Buch-Uhr (ein Tausch des Reglers) trägt sein Buch erst ab dem nächsten Bild
+        let cv = this._streifenEl;
+        if (!cv || !cv.isConnected) {
+            cv = this._streifenEl = document.createElement("canvas");
+            cv.id = "bild-streifen";
+            cv.style.cssText =
+                "position:absolute;left:0;bottom:0;width:100%;height:7px;cursor:help;border-radius:0 0 4px 4px;pointer-events:auto";
+            cv.addEventListener("mousemove", (ev) => this._streifenTipp(ev));
+            leiste.appendChild(cv);
         }
-    }
-
-    // Standalone-Perf-Panel (top-right, default sichtbar, EINE Zeile): liest DIESELBE `perfSense`-Quelle
-    // wie der Regler (frameMs/renderCalls/renderTris + die Szenen-Skala `_szeneSkalaWirk`), kein
-    // eigener Zähler. Der Debug-Overlay (`_perfSenseRender`, hinter `perfOverlay`) bleibt Dev-Werkzeug.
-    _ensurePerfPanelDiv() {
-        if (typeof document === "undefined" || !document.body) return null;
-        let div = document.getElementById("perf-panel");
-        if (!div) {
-            div = document.createElement("div");
-            div.id = "perf-panel";
-            // V18.472 — SCREENSHOT-FIRST (Schöpfer: „damit du durch das Panel im Screenshot
-            // alles sauber auswerten kannst"): opakerer Grund, größere Mono-Schrift, feste
-            // Breite — jedes Feld muss ein JPEG/Downscale überleben.
-            div.style.cssText =
-                "position:fixed;top:10px;right:12px;z-index:50;width:392px;" +
-                "font:700 13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;" +
-                "color:#e8f2ff;background:rgba(5,11,19,0.92);padding:10px 12px;border-radius:10px;" +
-                "pointer-events:none;user-select:none;border:1px solid rgba(120,200,255,0.35)";
-            div.innerHTML =
-                '<div id="pp-head"></div>' +
-                '<canvas id="pp-ring" width="368" height="64" style="display:block;margin:6px 0;border:1px solid rgba(120,200,255,0.25);border-radius:4px"></canvas>' +
-                '<div id="pp-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px"></div>' +
-                '<div id="pp-buckets" style="margin-top:4px"></div>' +
-                '<div id="pp-worst" style="margin-top:4px;color:#ffb3b3"></div>' +
-                '<div style="margin-top:4px;color:#9fb8d0;font-weight:600">' +
-                this._t("kern.perf-export") +
-                "</div>";
-            document.body.appendChild(div);
+        const W = Math.max(60, Math.round(cv.clientWidth || 0));
+        const H = 7;
+        if (cv.width !== W) cv.width = W;
+        if (cv.height !== H) cv.height = H;
+        const ctx = cv.getContext("2d");
+        if (!ctx) return;
+        const jetzt = performance.now();
+        const fenster = AnazhRealm.STREIFEN_S * 1000;
+        const spalteMs = this._streifenMs && this._streifenMs.length === W ? this._streifenMs.fill(0) : (this._streifenMs = new Float32Array(W)); // prettier-ignore
+        const spalteBuch = this._streifenBuch && this._streifenBuch.length === W ? this._streifenBuch.fill(null) : (this._streifenBuch = new Array(W).fill(null)); // prettier-ignore
+        for (let k = 0; k < R.n; k++) {
+            const t = R.t[k];
+            if (!(t > 0) || jetzt - t > fenster) continue;
+            const x = Math.min(W - 1, Math.max(0, Math.floor(((t - jetzt + fenster) / fenster) * W)));
+            if (R.ms[k] > spalteMs[x]) ((spalteMs[x] = R.ms[k]), (spalteBuch[x] = R.buch[k]));
         }
-        return div;
+        ctx.clearRect(0, 0, W, H);
+        const band = AnazhRealm.PERF_BAND_MS;
+        for (let x = 0; x < W; x++) {
+            const ms = spalteMs[x];
+            if (!(ms > 0)) continue;
+            const h = Math.max(1, Math.round(Math.min(1, ms / AnazhRealm.STREIFEN_DECKE_MS) * H));
+            ctx.fillStyle = ms <= band || !spalteBuch[x] ? "rgba(214,200,170,0.45)" : this._buchFarbe(spalteBuch[x]);
+            ctx.fillRect(x, H - h, 1, h);
+        }
+        // der Streifen gehört zum Preis des Sinns: die nächste Faltung zählt ihn (`_uhrFalten`)
+        if (this._uhr) this._uhr.streifen = (this._uhr.streifen || 0) + (performance.now() - jetzt);
     }
 
-    _togglePerfPanel() {
-        this.state.perfPanel = !this.state.perfPanel;
-        const div = this._ensurePerfPanelDiv();
-        if (div) div.style.display = this.state.perfPanel ? "block" : "none";
-        return this.state.perfPanel;
-    }
-
-    _perfPanelRender() {
-        if (this.state.perfPanel === false) return;
-        const div = this._ensurePerfPanelDiv();
-        if (!div) return;
-        // gedrosselt (alle Quellen sind schon geführt: perfSense-EWMA · Flugschreiber · Zensus).
-        const now = typeof performance !== "undefined" ? performance.now() : Date.now();
-        if (this._perfPanelLast && now - this._perfPanelLast < 500) return;
-        this._perfPanelLast = now;
-        const s = this.state.perfSense;
+    // DER TIPP DES STREIFENS (nur beim Zeigen): das Bild unter dem Zeiger mit seinem Buch, dazu die Bücher der Welt in ms je Bild
+    _streifenTipp(ev) {
+        const cv = this._streifenEl;
         const fr = this.state.flightRecorder;
-        const head = document.getElementById("pp-head");
-        if (!s || !head) {
-            if (head) head.textContent = this._t("kern.perf-fps-leer");
-            return;
+        const R = fr && fr.bildRing;
+        if (!cv || !R || !R.buch) return;
+        const W = cv.clientWidth || 1;
+        const fenster = AnazhRealm.STREIFEN_S * 1000;
+        const ziel = performance.now() - fenster + (ev.offsetX / W) * fenster;
+        let best = -1;
+        let abstand = Infinity;
+        for (let k = 0; k < R.n; k++) {
+            const d = Math.abs(R.t[k] - ziel);
+            if (R.t[k] > 0 && d < abstand) ((abstand = d), (best = k));
         }
-        // ── Kopf: Version (der Screenshot MUSS sie tragen) + die große fps-Zahl ──
-        const fps = s.frameMs > 0 ? Math.round(1000 / s.frameMs) : 0;
-        const fpsCol = fps < 30 ? "#ff8a8a" : fps < 55 ? "#ffd166" : "#8fe98f";
-        const pm = this.state.playerMesh && this.state.playerMesh.position;
-        head.innerHTML =
-            `<span style="font-size:22px;color:${fpsCol}">${fps}</span><span style="color:#9fb8d0"> fps</span>` +
-            `<span style="float:right;color:#9fb8d0;font-weight:600">V${AnazhRealm.VERSION}` +
-            (pm ? ` · ${pm.x.toFixed(0)},${pm.y.toFixed(0)},${pm.z.toFixed(0)}` : "") +
-            "</span>";
-        // ── Sekunden-Ring (max-Frame je Sekunde, ~3 min): Stocker als Balken ──
-        const cv = document.getElementById("pp-ring");
-        if (cv && fr && fr.secRing && cv.getContext) {
-            const ctx = cv.getContext("2d");
-            if (ctx) {
-                const W = cv.width,
-                    H = cv.height,
-                    CAP = 250;
-                ctx.fillStyle = "rgba(5,11,19,1)";
-                ctx.fillRect(0, 0, W, H);
-                const N = fr.secRing.length;
-                const n = fr.secRingN | 0;
-                const bw = W / N;
-                for (let i = 0; i < n; i++) {
-                    // ältester zuerst: Ring rückwärts ab secRingI
-                    const v = fr.secRing[(fr.secRingI - n + i + N) % N];
-                    if (!(v > 0)) continue;
-                    const h = Math.min(1, v / CAP) * (H - 2);
-                    ctx.fillStyle = v < 17 ? "#4caf50" : v < 33 ? "#8fe98f" : v < 100 ? "#ffd166" : "#ff6b6b";
-                    ctx.fillRect(i * bw, H - 1 - h, Math.max(1, bw - 0.5), h);
-                }
-                // Führungslinien 17/33/100 ms + Beschriftung (Screenshot-lesbar)
-                ctx.fillStyle = "rgba(160,200,255,0.45)";
-                for (const g of [17, 33, 100]) {
-                    const gy = H - 1 - Math.min(1, g / CAP) * (H - 2);
-                    ctx.fillRect(0, gy, W, 1);
-                    ctx.fillText(g + "ms", W - 34, gy - 2);
-                }
-                ctx.fillStyle = "#9fb8d0";
-                ctx.fillText(this._t("kern.perf-ring", { n }), 4, 10);
-            }
-        }
-        // ── Kern-Zahlen (2 Spalten, Label gedimmt / Wert hell) ──
-        const grid = document.getElementById("pp-grid");
-        if (grid) {
-            const row = (l, v, col) =>
-                `<div><span style="color:#9fb8d0;font-weight:600">${l} </span><span style="color:${col || "#e8f2ff"}">${v}</span></div>`;
-            const ms = fr && fr.memSeries && fr.memSeries.length ? fr.memSeries[fr.memSeries.length - 1] : null;
-            const heap = ms && Number.isFinite(ms.heapMB) ? ms.heapMB.toFixed(0) + " MB" : "—";
-            const z = typeof this._impostorCensus === "function" ? this._impostorCensus() : null;
-            const szene = Math.round(this._szeneSkalaWirk() * 100);
-            // GPU-ZEIT-WELLE — das Grid trägt die WAHRE GPU-Zeit (EWMA) + das Quelle-Feld:
-            // "echt" = timestamp-query, "proxy" = frameMs−ΣCPU (der Screenshot zeigt IMMER,
-            // welcher Messung er glaubt). Rot über der Frame-Decke (PERF_TARGET_MS).
-            const gpuMs = s.phase && Number.isFinite(s.phase.gpuMs) ? s.phase.gpuMs : null;
-            const gpuQ = s.gpuQuelle === "echt" ? "echt" : "proxy";
-            // HITCH-TELEMETRIE (das-feld-zeichnet §5.1) — die vier Hitch-Zellen:
-            // LongTask-ms der letzten Sekunde · Major-GC-Zähler · neue Pipelines/s ·
-            // Upload-Rate (Frame-EWMA × fps → MB/s). Dieselben Quellen wie der Trace.
-            const ltSec = fr && fr._ltSec ? fr._ltSec : null;
-            const upMBs = ((s.uploadBytesEwma || 0) * (s.frameMs > 0 ? 1000 / s.frameMs : 0)) / 1048576;
-            grid.innerHTML =
-                row(this._t("kern.perf-frame-mittel"), (+s.frameMs).toFixed(1) + " ms") +
-                row(
-                    this._t("kern.perf-frame-max"),
-                    fr ? fr.maxFrameMs.toFixed(0) + " ms" : "—",
-                    fr && fr.maxFrameMs > 100 ? "#ff8a8a" : undefined
-                ) +
-                row(this._t("kern.perf-draw-calls"), Math.round(s.renderCalls || 0)) +
-                row(this._t("kern.perf-tris"), Math.round((s.renderTris || 0) / 1000) + "k") +
-                row(this._t("kern.perf-heap"), heap) +
-                row(
-                    this._t("kern.perf-gpu", { quelle: gpuQ }),
-                    gpuMs != null ? gpuMs.toFixed(1) + " ms" : "—",
-                    gpuMs != null && gpuMs > AnazhRealm.PERF_TARGET_MS ? "#ff8a8a" : undefined
-                ) +
-                row(this._t("kern.perf-szene"), szene + "%") +
-                row(
-                    this._t("kern.perf-impostor"),
-                    z ? `${z.gebacken}✓ ${z.wartend}○ ${z.gescheitert}✗` : "—",
-                    z && z.gescheitert > 0 ? "#ff8a8a" : "#8fe98f"
-                ) +
-                row(
-                    this._t("kern.perf-lt"),
-                    ltSec ? ltSec.ms.toFixed(0) + " ms" : "—",
-                    ltSec && ltSec.ms > 50 ? "#ff8a8a" : undefined
-                ) +
-                row(this._t("kern.perf-gc"), fr ? String(fr.gcN || 0) : "—") +
-                row(this._t("kern.perf-pipes"), (s.pipesNeuProS || 0).toFixed(1) + "/s") +
-                row(this._t("kern.perf-upload"), upMBs.toFixed(2), upMBs > 8 ? "#ffd166" : undefined);
-        }
-        // ── Verteilung (die 6 Flugschreiber-Eimer als Prozent-Zeile) ──
-        const bk = document.getElementById("pp-buckets");
-        if (bk && fr && fr.frames > 0) {
-            const L = ["<17", "17-33", "33-50", "50-100", "100-200", ">200"];
-            const C = ["#4caf50", "#8fe98f", "#ffd166", "#ffab5e", "#ff8a8a", "#ff5252"];
-            bk.innerHTML =
-                `<span style="color:#9fb8d0;font-weight:600">${this._t("kern.perf-verteilung")} </span>` +
-                fr.buckets
-                    .map(
-                        (c2, i) => `<span style="color:${C[i]}">${L[i]}:${((c2 / fr.frames) * 100).toFixed(0)}%</span>`
-                    )
-                    .join(" ");
-        }
-        // ── die schlimmsten 3 Frames (mit Top-CPU-Phase — die Attribution im Bild) ──
-        const wd = document.getElementById("pp-worst");
-        if (wd && fr && fr.worst && fr.worst.length) {
-            wd.innerHTML = fr.worst
-                .slice(0, 3)
-                .map((w) => {
-                    let top = "";
-                    try {
-                        const e = Object.entries(w.cpu || {}).sort((a, c) => c[1] - a[1])[0];
-                        if (e && e[1] > 0.5) top = this._t("kern.perf-phase", { phase: e[0], ms: e[1].toFixed(0) });
-                    } catch {
-                        /* Anzeige-only */
-                    }
-                    // GPU-ZEIT-WELLE — echtes gpuMs, wenn der Snapshot es trägt (alte
-                    // Snapshots ohne das Feld fallen auf den gpuGapMs-Proxy zurück).
-                    const g = Number.isFinite(w.gpuMs) ? w.gpuMs : w.gpuGapMs;
-                    const gq = w.gpuQuelle === "echt" ? "echt" : "proxy";
-                    return this._t("kern.perf-worst", {
-                        frame: w.frameMs,
-                        gpu: g,
-                        quelle: gq,
-                        cpu: w.cpuSumMs,
-                        top,
-                        dc: w.drawCalls,
-                    });
-                })
-                .join("<br>");
-        }
+        const zeilen = [];
+        if (best >= 0)
+            zeilen.push(
+                this._t("kern.streifen-bild", { ms: R.ms[best].toFixed(0), buch: R.buch[best] || "—", vor: Math.round((performance.now() - R.t[best]) / 1000) }) // prettier-ignore
+            );
+        const L = this._leistung();
+        for (const [b, ms] of L.buecher || []) zeilen.push(`${b} ${ms}`);
+        zeilen.push(this._t("kern.streifen-fuss", { benannt: L.benannt_pct, sinn: L.sinn_ms }));
+        cv.title = zeilen.join("\n");
     }
 
     // V18.472 — DER PERF-EXPORT (Schöpfer: „ein File, das ich im Chat zustellen kann"):
@@ -994,6 +969,43 @@ class AnazhRealm_dirigent_regler {
                 this._ltObs.observe({ type: "longtask", buffered: true });
             } catch {
                 this._ltObs = null; // fail-soft — ohne Ohr bleiben ltN/ltMs ehrlich 0
+            }
+        }
+        // DAS SKRIPT-OHR DER BUCH-UHR (long-animation-frame, Chrome 123+): der Browser nennt je langem Bild jedes Skript mit Datei —
+        // was AUSSERHALB des Takts lief (der Tausch eines Kerns, ein Hörer des Netzes) und das Zeichnen des DOM danach, bucht der
+        // nächste Kopf (`_uhrKopf`). Ein Skript im Takt zählt der Takt selbst, eine Antwort eines Fadens sein Faden (`__fadenUhr`).
+        // Fehlt der Entry-Typ, bleibt die Lücke beim Schirm und beim Rest — ehrlich, nie geraten.
+        if (!this._loafObs && typeof PerfObs === "function") {
+            try {
+                this._loafObs = new PerfObs((l) => {
+                    const U = this._uhr;
+                    if (!U) return;
+                    const imTakt = (a) => {
+                        for (let i = 0; i < U.takte.length; i += 2)
+                            if (a >= U.takte[i] && a <= U.takte[i + 1]) return true;
+                        return false;
+                    };
+                    for (const e of l.getEntries()) {
+                        for (const sk of e.scripts || []) {
+                            if (sk.invokerType === "user-callback" || String(sk.invoker).startsWith("Worker."))
+                                continue;
+                            if (imTakt(sk.startTime)) continue;
+                            const datei = String(sk.sourceURL || sk.invoker || "skript")
+                                .split("?")[0]
+                                .split("/")
+                                .pop();
+                            const k = "skript:" + (datei || "skript");
+                            U.skript[k] = (U.skript[k] || 0) + sk.duration;
+                        }
+                        if (e.styleAndLayoutStart > 0) {
+                            const dom = e.startTime + e.duration - e.styleAndLayoutStart;
+                            if (dom > 0) U.skript.dom = (U.skript.dom || 0) + dom;
+                        }
+                    }
+                });
+                this._loafObs.observe({ type: "long-animation-frame" });
+            } catch {
+                this._loafObs = null; // ohne den Entry-Typ: die Lücke bleibt beim Schirm und beim Rest
             }
         }
         // DAS BEDIENUNGS-OHR (spielgang.K3): die Event-Timing-API misst jede Interaktion des Spielers (Eingabe bis zum
@@ -1416,6 +1428,7 @@ class AnazhRealm_dirigent_regler {
                 t0: new Float64Array(L),
                 nr: new Uint32Array(L),
                 akt: new Int32Array(L),
+                buch: new Array(L).fill(null),
                 i: 0,
                 n: 0,
                 start: jetzt,
@@ -1423,6 +1436,7 @@ class AnazhRealm_dirigent_regler {
                 sammel: 0,
                 bildNr: null,
             });
+        if (!R.buch) R.buch = new Array(L).fill(null); // ein Ring von vor der Buch-Uhr (ein Tausch des Reglers)
         R.sammel += Number.isFinite(frameMs) ? frameMs : 0;
         if (bildNr != null && bildNr === R.bildNr) return false;
         R.bildNr = bildNr;
@@ -1451,13 +1465,14 @@ class AnazhRealm_dirigent_regler {
         }
         const a = globalThis.__werkAkt;
         const nr = a && a.nr ? Number(a.nr) || 0 : 0;
+        const buch = (this && this._uhr && this._uhr.letzt && this._uhr.letzt.topBuch) || null;
         const ms = R.sammel;
         R.sammel = 0;
         const j = (R.i - 1 + L) % L;
         if (R.n && ms < Q && R.ms[j] < Q && R.akt[j] === nr && jetzt - R.t0[j] < Q) {
             R.nr[j]++;
             R.t[j] = jetzt;
-            if (ms > R.ms[j]) R.ms[j] = ms;
+            if (ms > R.ms[j]) ((R.ms[j] = ms), (R.buch[j] = buch));
             return true;
         }
         R.ms[R.i] = ms;
@@ -1465,6 +1480,7 @@ class AnazhRealm_dirigent_regler {
         R.t0[R.i] = jetzt;
         R.nr[R.i] = 1;
         R.akt[R.i] = nr;
+        R.buch[R.i] = buch; // das Buch, das das Bild trug (die Buch-Uhr, `_uhrFalten`): der Streifen der Leiste färbt mit ihm
         // je Akt sein Name und seine ART (die Tür führt sie, scripts/werkbank.cjs): „liest“ bricht kein Fenster, alles andere schon
         if (nr && !R.akte.has(nr)) {
             R.akte.set(nr, { name: String(a.autor || "?") + " · " + String(a.was || "").slice(0, 60), art: a.art === "liest" ? "liest" : "aendert" }); // prettier-ignore
@@ -2283,6 +2299,68 @@ class AnazhRealm_dirigent_regler {
 _stammZonen(AnazhRealm, [AnazhRealm_dirigent_regler]);
 
 // ===== ATLAS · Dirigent/regler — Außen-Konstanten =====
+// DIE FADEN-UHR (die Buch-Uhr am Wirt, takt1): jeder Faden der Seite trägt seinen Namen (`new Worker(url, { name })`) und das Buch,
+// das ihn baute (die erste Datei unter stamm/ im Stapel seines Baus); jede Antwort, die der Wirt einarbeitet, zählt ihre ms beim
+// Namen (`offen` bis zum nächsten Kopf des Takts, `_uhrKopf`, und `ms` · `n` · `post` je Sitzung für `perfSense.faeden`). EINE
+// Stelle für alle Fäden — kein Faden und kein Buch ändert dafür eine Zeile, kein neuer Kanal, kein Ping.
+AnazhRealm._fadenUhrAnlegen = () => {
+    const W0 = globalThis.Worker;
+    if (typeof W0 !== "function" || W0.__fadenUhr) return;
+    const uhr = globalThis.__fadenUhr || (globalThis.__fadenUhr = { je: new Map() });
+    const eintrag = (name, buch) => {
+        let e = uhr.je.get(name);
+        if (!e) uhr.je.set(name, (e = { ms: 0, n: 0, post: 0, offen: 0, buch }));
+        return e;
+    };
+    const gemessen = (e, f) =>
+        function (ev) {
+            const t = performance.now();
+            try {
+                return f.call(this, ev);
+            } finally {
+                const d = performance.now() - t;
+                e.ms += d;
+                e.offen += d;
+                e.n++;
+            }
+        };
+    const huellen = new WeakMap();
+    class Faden extends W0 {
+        constructor(url, opts) {
+            super(url, opts);
+            const m = /stamm\/([a-z0-9-]+)\.js/.exec(
+                String(new Error().stack || "")
+                    .split("\n")
+                    .filter((z) => !z.includes("dirigent-regler"))
+                    .join("\n")
+            );
+            this.__faden = eintrag((opts && opts.name) || "faden", m ? m[1] : "faden");
+        }
+        set onmessage(f) {
+            this.__roh = f;
+            super.onmessage = typeof f === "function" ? gemessen(this.__faden, f) : f;
+        }
+        get onmessage() {
+            return this.__roh !== undefined ? this.__roh : super.onmessage;
+        }
+        addEventListener(typ, f, o) {
+            if (typ !== "message" || typeof f !== "function") return super.addEventListener(typ, f, o);
+            let h = huellen.get(f);
+            if (!h) huellen.set(f, (h = gemessen(this.__faden, f)));
+            return super.addEventListener(typ, h, o);
+        }
+        removeEventListener(typ, f, o) {
+            return super.removeEventListener(typ, (typ === "message" && huellen.get(f)) || f, o);
+        }
+        postMessage(...a) {
+            this.__faden.post++;
+            return super.postMessage(...a);
+        }
+    }
+    Faden.__fadenUhr = true;
+    globalThis.Worker = Faden;
+};
+AnazhRealm._fadenUhrAnlegen();
 // DER HAUSHALT DER RÄNDER (`_randSchirm`): die Mesh-Zone der Bauten (ARCH_QUALITY_RADIUS_MAX) und die Reichweite der Vegetation
 // (PERF_FOLIAGE_RADIUS_MAX), an jedem Schirm ganz. Das Build-Budget je Frame pendelt mit dem Regler zwischen MIN und MAX.
 AnazhRealm.ARCH_QUALITY_RADIUS_MAX = 150;
@@ -2304,6 +2382,46 @@ AnazhRealm._forceWebGL = function () {
 };
 // Performance-Regelkreis: die Loop-Phasen, deren Kosten der Nexus pro Frame misst (perfSense.phase).
 AnazhRealm.PERF_PHASES = Object.freeze(["streaming", "waterIso", "archCulling", "creatures", "physics", "render"]);
+// DIE DOMÄNEN DES REGLERS je Teil der Buch-Uhr (`_perfDomaenen`): was seine Stellgrößen regeln; jeder Bauer des Planers zählt zum Strom
+// (`_istBauer`), sein Wasser für sich. Teile ohne Domäne (Licht, Rauch, Kamera, Fäden, …) stehen in `perfSense.buch`, nie im Regler.
+AnazhRealm.PERF_DOMAENE = Object.freeze({
+    _loopFixedStep: "physics",
+    _loopVoxelStreaming: "streaming",
+    _runFrameScheduler: "streaming",
+    _bedarfTakt: "streaming",
+    _ensureFarWaterSheet: "streaming",
+    _tickWerkAlter: "streaming",
+    _tickWegeKarte: "streaming",
+    _wegeRaeumen: "streaming",
+    _tickSeason: "streaming",
+    _ackerKoerperTakt: "streaming",
+    _tickRain: "streaming",
+    _tickBrand: "streaming",
+    _tickDruck: "streaming",
+    _tickCanopyStreaming: "streaming",
+    _stauFelder: "streaming",
+    _tickWorldWaterCA: "streaming",
+    _bauPflichtGang: "streaming",
+    tickArchitectureCulling: "archCulling",
+    _loopWeatherAndGrowth: "creatures",
+    updateCreatures: "creatures",
+    _tickBewohner: "creatures",
+    _tickVerkehr: "creatures",
+    _vogelTakt: "creatures",
+    _fischTakt: "creatures",
+    _bestaeuberTakt: "creatures",
+    _artenImBild: "creatures",
+    _tierZeilen: "creatures",
+    _loopShadowUpdate: "render",
+    _loopRender: "render",
+});
+// DER STOCKER (`_uhrFalten`): ein Bild über 50 ms — die Schwelle von long-animation-frame und longtask (W3C, Chrome 123+)
+AnazhRealm.STOCKER_MS = 50;
+// DER STREIFEN DER LEISTE (`_bildStreifen`): sein Fenster (s), die Bildzeit seiner vollen Höhe (ms) und das Band, unter dem er grau
+// bleibt — das Profi-Band p95 ≤ 33 ms (docs/roadmap.md §0.v1)
+AnazhRealm.STREIFEN_S = 30;
+AnazhRealm.STREIFEN_DECKE_MS = 100;
+AnazhRealm.PERF_BAND_MS = 33;
 // Die DECKE: über dieser Frame-Zeit drosselt der Regler die Qualität (≈59 fps); der Wachstums-Boden
 // liegt PERF_HEADROOM_MS darunter.
 AnazhRealm.PERF_TARGET_MS = 17;

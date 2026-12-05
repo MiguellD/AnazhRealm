@@ -18,7 +18,7 @@
 //       bliebe sonst vergiftet) + `gpuQuelle`, und ohne echte GPU ist die
 //       Quelle SAUBER der Proxy.
 //   (3) TRACE + PANEL tragen das Feld: worstFrames[].gpuMs/gpuQuelle,
-//       steadyState.gpuMsEwma/gpuQuelle, Panel-Grid „GPU (echt|proxy)".
+//       steadyState.gpuMsEwma/gpuQuelle.
 //   (4) DIE ECHT-LEITUNG (API-treu): ein Fake-Renderer mit der exakten
 //       r184-Oberfläche (backend.trackTimestamp === true + resolveTimestamps-
 //       Async("render") → Promise<ms>) → `_perfGpuResolveKick` konsumiert
@@ -95,11 +95,6 @@ const { errs, check } = pruefer();
             );
             res.steadyQuelle = res.steady ? res.steady.gpuQuelle : null;
 
-            // ── (3c) das Panel-Grid trägt „GPU (echt|proxy)" ──
-            st.perfPanel = true;
-            r._perfPanelLast = 0;
-            r._perfPanelRender();
-            res.grid = (document.getElementById("pp-grid") || {}).textContent || "";
 
             // ── (4) DIE ECHT-LEITUNG: exakte r184-Oberfläche als Fake, fire-and-forget ──
             const savedRenderer = st.renderer;
@@ -143,10 +138,6 @@ const { errs, check } = pruefer();
             r._perfSenseFoldFrame(16.7, 0.0167);
             res.echtQuelle = st.perfSense.gpuQuelle;
             res.echtSample = st.perfSense.phase.gpuMs;
-            // Panel folgt derselben Quelle:
-            r._perfPanelLast = 0;
-            r._perfPanelRender();
-            res.gridEcht = (document.getElementById("pp-grid") || {}).textContent || "";
             // ABGESTANDEN (> PERF_GPU_TS_STALE_MS) ⇒ ehrlich zurück auf "proxy":
             r._gpuTsAtMs = performance.now() - (AnazhRealm.PERF_GPU_TS_STALE_MS + 1000);
             st._perfFrame = { streaming: 2 };
@@ -195,11 +186,6 @@ const { errs, check } = pruefer();
         out.steady ? `gpuMsEwma ${out.steady.gpuMsEwma} · Quelle ${out.steady.gpuQuelle}` : "kein steadyState"
     );
     check(
-        `(3) Panel-Grid trägt „GPU (proxy)" headless`,
-        /GPU \(proxy\)/.test(out.grid),
-        (out.grid || "").replace(/\s+/g, " ").slice(0, 90)
-    );
-    check(
         "(4) die Echt-Leitung: Kick blockt nie (Wert landet ASYNC), der nächste Kick im Takt des Lesers ruft nichts, die Stempel-Karte fällt",
         out.kickSynchronNichtGelandet && out.echtWertGelandet && out.resolveCalls === 1 && out.karteGefallen,
         `resolveCalls=${out.resolveCalls} · gelandet=${out.echtWertGelandet} · Karte gefallen=${out.karteGefallen}`
@@ -214,7 +200,6 @@ const { errs, check } = pruefer();
         out.echtQuelle === "echt" && Number.isFinite(out.echtSample),
         `Quelle=${out.echtQuelle} · sample=${out.echtSample != null ? (+out.echtSample).toFixed(2) : "—"}`
     );
-    check(`(4) Panel folgt: „GPU (echt)" im Grid`, /GPU \(echt\)/.test(out.gridEcht));
     check("(4) ohne das Adapter-Feature (backend.trackTimestamp) ruft der Kick nichts", out.torOhneFeature === true);
     check(
         `(4) abgestandener Messwert (> Stale-Fenster) fällt ehrlich auf "proxy" zurück`,
@@ -230,6 +215,6 @@ const { errs, check } = pruefer();
         errs,
         "die GPU-Zeit ist gemessen statt geglaubt: timestamp-query fail-soft angefordert, " +
             "async gelesen (der Loop blockt nie), gpuMs als eigene perfSense-Phase mit Quelle-Feld " +
-            '("echt"|"proxy") in Trace, worst-Frames und Panel; headless bleibt sauber Proxy.'
+            '("echt"|"proxy") in Trace und worst-Frames; headless bleibt sauber Proxy.'
     );
 })();

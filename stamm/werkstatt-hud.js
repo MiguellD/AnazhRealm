@@ -2268,6 +2268,10 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         }
         const r3 = (x) => Math.round(x * 1000) / 1000;
         const bilder = pf && pf.bilder > 0 ? pf.bilder : 0;
+        // DIE BÜCHER DES BILDS (die Buch-Uhr, `_uhrFalten`): ms je Bild je Buch, die größten zuerst, dazu der benannte Anteil, der
+        // Rest, die Welt ohne Fremdes (der Regler), der Preis des Sinns, die Fäden und die Stocker — jeder Macher liest SEIN Buch
+        const r1 = (x) => Math.round(x * 10) / 10;
+        const buecher = s && s.buch ? Object.entries(s.buch).filter(([, v]) => v >= 0.05).sort((a, b) => b[1] - a[1]).slice(0, AnazhRealm.LEISTUNG_BUECHER).map(([b, v]) => [b, r1(v)]) : []; // prettier-ignore
         return {
             fps: this.state.fps || 0,
             ms: s && Number.isFinite(s.frameMs) ? Math.round(s.frameMs * 10) / 10 : null,
@@ -2275,6 +2279,14 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             leitstand_ms: bilder ? r3(summe / bilder) : null,
             leitstand_spitze_ms: r3(spitze),
             kontext_verloren: S.kontextVerloren | 0,
+            buecher,
+            benannt_pct: s && Number.isFinite(s.benannt) ? Math.round(s.benannt * 1000) / 10 : null,
+            rest_ms: s && Number.isFinite(s.restMs) ? r1(s.restMs) : null,
+            welt_ms: s && Number.isFinite(s.weltMs) ? r1(s.weltMs) : null,
+            sinn_ms: s && Number.isFinite(s.sinnMs) ? r3(s.sinnMs) : null,
+            faeden: s && s.faeden ? s.faeden : null,
+            stocker: s ? s.stocker | 0 : 0,
+            stocker_ohne_taeter: s ? s.stockerOhneTaeter | 0 : 0,
         };
     }
 
@@ -2331,6 +2343,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 }
             }
             this._hudSchreib(r.fps, String(this.state.fps || 0) + bild + extra);
+            this._bildStreifen(); // der Streifen der Bildzeit am Rand der Leiste (die Buch-Uhr, `_bildStreifen`)
             const zuLang = ms != null && ms > 33;
             if (r.fps.classList.contains("rot") !== zuLang) r.fps.classList.toggle("rot", zuLang);
         }
@@ -2762,7 +2775,6 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         setze("slider-szeneskala", sk, `${sk} %`);
         const lod = Math.max(4, Math.min(30, Math.round(Number.isFinite(st.lodRef) ? st.lodRef : 14)));
         setze("slider-lodref", lod, `${lod} m`);
-        setze("perf-panel-toggle", st.perfPanel !== false);
         setze("untertitel-toggle", st.untertitel === true);
         // spielgang.K4 — der Zugang
         const Z = st.zugang || {};
@@ -2919,16 +2931,6 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 const v = Math.max(4, Math.min(30, parseInt(lodS.value, 10) || 14));
                 this.state.lodRef = v;
                 if (lodSv) lodSv.textContent = `${v} m`;
-            });
-        }
-        // (4) V18.389 (P5) — der Perf-Panel-Toggle: schaltet das saubere Standalone-Panel
-        // (default an). Setzt `state.perfPanel` (persistiert) + spiegelt die Sichtbarkeit sofort.
-        const panelCb = document.getElementById("perf-panel-toggle");
-        if (panelCb) {
-            panelCb.addEventListener("change", () => {
-                this.state.perfPanel = !!panelCb.checked;
-                const div = this._ensurePerfPanelDiv();
-                if (div) div.style.display = this.state.perfPanel ? "block" : "none";
             });
         }
         // spielgang.K4 — die Untertitel der Klang-Welt (default aus): aus, fällt jede stehende Zeile.
@@ -4185,6 +4187,8 @@ _stammZonen(AnazhRealm, [AnazhRealm_werkstatt_hud]);
 // nach der Kur 1,2 ms (Einzelspieler) bis 3,9 ms (Warzone) je Bild auf der PS4; web.dev „Optimize JavaScript execution“: JS je Bild
 // 3–4 ms. Der Leitstand ist ein Werkzeug neben dem Spiel: ≤ 0,1 ms (≤ 1/12 der kleinsten ganzen HUD); kein Griff ≥ 50 ms (RAIL)
 AnazhRealm.LEITSTAND_BAND = Object.freeze({ ms: 0.1, griffMs: 50 });
+// die Bücher in `_leistung` (`/akt.leistung`, der Tipp des Streifens): die größten zuerst
+AnazhRealm.LEISTUNG_BUECHER = 8;
 // DIE GERÄTE-GRENZEN (G1): die Grenzen je Shader-Stufe, die jedes Gerät der Seite in der Höhe seines Adapters verlangt
 // (`_rendererGeraet` → `requiredLimits`) — die WebGPU-Standards (16 Texturen · 16 Sampler · 8 Speicher-Puffer · 4 Speicher-
 // Texturen · 12 Uniform-Puffer) gelten sonst auch auf einem Adapter, der mehr trägt (Radeon 890M: 48 · 16 · 16 · 8 · 12). Dazu die

@@ -1398,8 +1398,6 @@ class AnazhRealm_speicher_welten {
             ["lodRef", () => zahl(st().lodRef, 14)],
             ["szeneSkala", () => zahl(st().szeneSkala, null)],
             ["chunkRingRadius", () => zahl(st().chunkRingRadius, 4)],
-            // V18.389 (P5) — die Sichtbarkeit des sauberen Perf-Panels (default an).
-            ["perfPanel", () => st().perfPanel !== false],
             ["untertitel", () => st().untertitel === true],
             ["zugang", () => Object.assign({}, st().zugang)],
             // V8.28 6.G4.b — Atmosphäre-Slider (Cel-Stufen seit V18.236 und der Fog-Regler seit V18.530 gestrichen).
@@ -2793,6 +2791,7 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_gpuLeine",
         "_ltObs",
         "_ltAcc",
+        "_loafObs", // das Skript-Ohr der Buch-Uhr (long-animation-frame): EIN Beobachter je Seite
         "_uploadBytesAcc",
         "_uploadBuckets",
         "_gpuTsKickMs",

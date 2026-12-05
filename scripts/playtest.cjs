@@ -946,7 +946,7 @@ if (require.main === module) hauptLauf(async () => {
             await timed(BAND.checkBandFoundrySpeicherFlach, ctx);
             await timed(BAND.checkBandSeamNormal, ctx);
             await timed(BAND.checkBandCarveWorker, ctx);
-            await timed(BAND.checkBandPerfPanel, ctx);
+            await timed(BAND.checkBandBuchUhr, ctx);
             await timed(BAND.checkBandExistenzBoden, ctx);
             await timed(BAND.checkBandKristallKleid, ctx);
             await timed(BAND.checkBandGodray, ctx);

@@ -1186,14 +1186,13 @@ async function checkBandV18331ReplayDeterminism({ page, check }) {
     );
 }
 
-// Perf-Panel + Perf-Export — eingefaltet aus gate:perf-panel: Schöpfer V18.472 „optimiere das perf-panel … damit ich
-// spielen kann, einen screenshot erstellen kann … einen button für den export der daten". (P) das Panel füllt seine Felder
-// aus den EINEN Quellen (perfSense · Flugschreiber · Impostor-Zensus), der Kopf trägt die VERSION; (E) der Export liefert
-// denselben Flugschreiber-Trace als Datei; SELBST-TEST: ein leerer Flugschreiber liest als „kein Export".
-async function checkBandPerfPanel({ page, check }) {
+// Die Buch-Uhr, der Streifen der Leiste und der Perf-Export (takt1, 5.12.; vorher gate:perf-panel): (U) die Teile des letzten Bilds
+// sind GANZ die Wanduhr zwischen zwei Faltungen, jeder Teil hat ein Buch aus der Zone seiner Methode (`_buchVon`); (S) der Streifen
+// am Rand der Statusleiste ist gemalt; (E) der Export liefert denselben Flugschreiber-Trace als Datei; SELBST-TEST: ein leerer
+// Flugschreiber liest als „kein Export", ein Teil ohne Zone liest nie ein fremdes Buch.
+async function checkBandBuchUhr({ page, check }) {
     const out = await safeEvaluate(page, async () => {
         const res = {};
-        // ~4 s Sim pumpen, damit Flugschreiber + Sekunden-Ring Substanz tragen (der Ring rollt an echter Wanduhr)
         let t = performance.now();
         for (let i = 0; i < 40; i++) {
             for (let k = 0; k < 12; k++) {
@@ -1202,26 +1201,25 @@ async function checkBandPerfPanel({ page, check }) {
                     r._gameLoopTick(t);
                 } catch {}
             }
-            await sleep(110);
+            await sleep(20);
         }
-        const panelVorher = st.perfPanel;
-        st.perfPanel = true;
-        r._perfPanelLast = 0;
-        r._perfPanelRender();
-        const fr = st.flightRecorder;
-        res.ringN = fr?.secRingN ? fr.secRingN : 0;
-        res.head = (document.getElementById("pp-head") || {}).textContent || "";
-        res.grid = (document.getElementById("pp-grid") || {}).textContent || "";
-        res.buckets = (document.getElementById("pp-buckets") || {}).textContent || "";
-        const cv = document.getElementById("pp-ring");
-        // Canvas wirklich GEMALT: Pixel über dem Hintergrund
+        const L = r._uhr && r._uhr.letzt;
+        res.summe = L ? Object.values(L.B).reduce((a, b) => a + b, 0) : NaN;
+        res.wand = L && L.vor != null ? L.am - L.vor : NaN;
+        res.teile = L ? Object.keys(L.B).length : 0;
+        res.buecher = Object.keys(st.perfSense.buch || {});
+        res.buchHimmel = r._buchVon("tickDayNight");
+        res.buchStrom = r._buchVon("stream");
+        res.buchFremd = r._buchVon("kein-teil-der-welt");
+        res.leistung = r._leistung();
+        r._bildStreifen();
+        const cv = document.getElementById("bild-streifen");
         if (cv?.getContext && cv.getContext("2d")) {
             const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
             let hit = 0;
-            for (let i = 0; i < d.length; i += 4) if (d[i] > 30 || d[i + 1] > 30 || d[i + 2] > 60) hit++;
-            res.canvasPixel = hit;
+            for (let i = 3; i < d.length; i += 4) if (d[i] > 0) hit++;
+            res.streifenPixel = hit;
         }
-        // Export (a.click lädt headless nichts herunter — Rückgabe + JSON sind der Beweis)
         const exp = r._exportPerfTrace();
         res.export = exp ? { name: exp.name, bytes: exp.bytes } : null;
         const trace = exp ? r._flightRecorderBuildTrace() : null;
@@ -1230,23 +1228,29 @@ async function checkBandPerfPanel({ page, check }) {
         st.flightRecorder = null;
         res.selbstTestKeinTrace = r._exportPerfTrace() === null;
         st.flightRecorder = saved;
-        st.perfPanel = panelVorher;
         return res;
     });
     const o = out || {};
-    const version = require(path.join(SKRIPTE, "..", "package.json")).version;
-    check("Perf-Panel (P) Kopf trägt fps + VERSION (Screenshot-Pflichtfeld)", /fps/.test(o.head) && String(o.head).includes("V" + version), String(o.head).slice(0, 60));
     check(
-        "Perf-Panel (P) Grid trägt frame · draw-calls · tris · GPU (echt|proxy) · Impostor, die ms-Verteilung ihre 6 Eimer",
-        /frame ø/.test(o.grid) && /draw-calls/.test(o.grid) && /tris/.test(o.grid) && /GPU \((echt|proxy)\)/.test(o.grid) && /Impostor/.test(o.grid) && /ms-Verteilung/.test(o.buckets) && /<17/.test(o.buckets)
+        `Buch-Uhr (U) die Teile des letzten Bilds sind GANZ die Wanduhr zwischen zwei Faltungen (${(+o.summe).toFixed(3)} gegen ${(+o.wand).toFixed(3)} ms, ${o.teile} Teile)`,
+        Number.isFinite(o.summe) && Math.abs(o.summe - o.wand) < 0.01 && o.teile >= 20
     );
-    check(`Perf-Panel (P) Sekunden-Ring rollt (${o.ringN}s) + Canvas ist GEMALT (${o.canvasPixel || 0} px)`, o.ringN >= 2 && (o.canvasPixel || 0) > 200);
     check(
-        "Perf-Panel (E) der Export liefert die Datei, ihr Trace trägt session/impostorZensus/version",
+        `Buch-Uhr (U) das Buch je Teil aus der Zone: tickDayNight → ${o.buchHimmel}, Bauer stream → ${o.buchStrom}; ${(o.buecher || []).length} Bücher`,
+        o.buchHimmel === "bild-himmel" && o.buchStrom === "gelaende-chunks" && (o.buecher || []).length >= 5
+    );
+    check("Buch-Uhr SELBST-TEST: ein Teil ohne Zone liest das Buch des Takts, nie ein fremdes", o.buchFremd === "dirigent-takt");
+    check(
+        `Buch-Uhr (U) /akt.leistung trägt Bücher, benannten Anteil und den Preis (${o.leistung && o.leistung.sinn_ms} ms)`,
+        !!(o.leistung && o.leistung.buecher && o.leistung.buecher.length > 0 && Number.isFinite(o.leistung.benannt_pct) && Number.isFinite(o.leistung.sinn_ms))
+    );
+    check(`Streifen (S) am Rand der Leiste ist GEMALT (${o.streifenPixel || 0} px)`, (o.streifenPixel || 0) > 20);
+    check(
+        "Perf-Export (E) der Export liefert die Datei, ihr Trace trägt session/impostorZensus/version",
         !!(o.export && /^anazhRealmPerf-V[\d.]+-.*\.json$/.test(o.export.name) && o.export.bytes > 500 && o.trace),
         o.export ? `${o.export.name} · ${o.export.bytes} B` : "null"
     );
-    check("Perf-Panel SELBST-TEST: ohne Flugschreiber kein Export (die Linse feuert)", o.selbstTestKeinTrace === true);
+    check("Perf-Export SELBST-TEST: ohne Flugschreiber kein Export (die Linse feuert)", o.selbstTestKeinTrace === true);
 }
 
 // Existenz unter der EINEN Frist (w28-takt-frist; bis dahin der Zeit-Boden des Budget-Pools, gate:existenz-boden): ist die Frist des
@@ -1421,7 +1425,7 @@ async function checkBandSzeneSkala({ page, check }) {
         // die GTX (16,8 ms), ein CPU-gebundenes Bild (41,9 ms bei 30 ms CPU) und der Wert des Spielers (0,9) bleiben. Der
         // Konsum-Leser ist `_szeneSkalaWirk`; die Mutante liest die eingemessene Skala nicht (die Formel bis w28) und fällt.
         const sicher = { nul: st.renderer?._isHeadlessNull, mess: r._geraeteMessung, leine: r._gpuLeine, traa: st._traa, pend: st.voxelMeshPending, sk: st.szeneSkala, fen: r._skalaFenster, nach: st._nachlauf, sense: st.perfSense };
-        const stubs = ["_ladeTakt", "_nexusPerfRegulate", "_flightRecorderTick", "_perfPanelRender"];
+        const stubs = ["_ladeTakt", "_nexusPerfRegulate", "_flightRecorderTick"];
         const alt = Object.fromEntries(stubs.map((n) => [n, Object.prototype.hasOwnProperty.call(r, n) ? r[n] : undefined]));
         const mess = () => {
             // je Bild hielt die GPU-Leine den Takt (`ausgesetzt` steigt), außer im CPU-gebundenen Fall
@@ -1852,6 +1856,6 @@ module.exports = {
     checkInitialState, checkRing1Grok, checkBandV1778LadderCut, checkBandV18278LoopErrorBoundary,
     checkBandWellePerfENexusGovernor, checkBandWaldbodenKaskade, checkBandTailleOmega5, checkBandV18149Statusbar,
     checkBandV18163DetailTiefe, checkBandV18165KonsoleHeil, checkBandV18177AAA, checkBandV18210Verdrahtung,
-    checkBandRauschGesetz, checkBandV18331ReplayDeterminism, checkBandPerfPanel, checkBandExistenzBoden,
+    checkBandRauschGesetz, checkBandV18331ReplayDeterminism, checkBandBuchUhr, checkBandExistenzBoden,
     checkBandGodray, checkBandSzeneSkala, checkBandReglerSim, checkBandSpiegelOhneFeld,
 };

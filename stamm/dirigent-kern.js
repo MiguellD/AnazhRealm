@@ -797,10 +797,6 @@ class AnazhRealm {
             // spielgang.K4 — DER ZUGANG (Einstellungen › Ton & Sicht, im Snapshot): die Farbsicht (FARBSICHT.arten), das Sichtfeld
             // (null = KAM_FOV_GRAD), das Kopfwackeln (Landung, Tempo-Sichtfeld) und die Unschärfe der Bewegung (`_zugangTakt`)
             zugang: { farbsicht: "aus", fov: null, wackeln: true, unschaerfe: true },
-            // Standalone-Perf-Panel (top-right, eine Zeile {fps} · Szene {skala}% · {dc}dc · {tri}k▲),
-            // liest perfSense (kein Parallel-Zähler); der PERF-SENSE-Debug-Dump bleibt hinter perfOverlay.
-            // Toggle im Einstellungen-Drawer, persistiert via Snapshot.
-            perfPanel: false, // V18.390 — das zweite Panel retiret: die Trias lebt jetzt SYNERGETISCH in der Status-Bar (Schöpfer-Befund). Toggle in Einstellungen bringt das Standalone-Panel zurück, falls gewünscht.
             // Flugschreiber (Blackbox, KEIN Regler): lazy-init in _flightRecorderTick; sichert die N
             // schlimmsten Frames (aus perfSense) nach anazhRealmPerf.json — dasselbe Rohr wie der State-Save.
             flightRecorder: null,
@@ -2704,6 +2700,22 @@ function _stammZonen(Ziel, zonen) {
 }
 
 // ===== ATLAS · Dirigent/kern — Außen-Konstanten =====
+// DAS BUCH JE METHODE (die Buch-Uhr, `_buchVon` in dirigent-regler): jede weitere Datei des Stamms trägt ihre Zone mit dem Naht-Ruf;
+// der Ruf merkt sich hier, aus welcher Zone (= welchem Buch, stamm/<buch>.js) jede Methode kommt. Die Naht selbst bleibt Zeile für
+// Zeile, wie scripts/lib/stamm.cjs sie schreibt; die Methoden des Kerns stehen in der Klasse selbst (`dirigent-kern`).
+AnazhRealm._ZONE_VON = Object.create(null);
+// eslint-disable-next-line no-func-assign
+_stammZonen = ((naht) => (Ziel, zonen) => {
+    const M = Ziel._ZONE_VON;
+    if (M)
+        for (const Z of zonen) {
+            const buch = String(Z.name || "")
+                .replace(/^AnazhRealm_/, "")
+                .replace(/_/g, "-");
+            for (const k of Object.getOwnPropertyNames(Z.prototype)) if (k !== "constructor") M[k] = buch;
+        }
+    return naht(Ziel, zonen);
+})(_stammZonen);
 // Welle 4 Phase 1 — Material-Tag-Achsen. Zehn Felder aus Konzept §2.2,
 // kondensiert. Alle Werte 0..1. MATERIAL_TAG_DEFAULTS startet jeden Tag
 // auf 0, damit `_defaultMaterials` nur die positiven Felder setzen muss.
