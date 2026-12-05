@@ -271,6 +271,11 @@
   // ── Tafeln ───────────────────────────────────────────────────────────────────────────────────────────────
   // kernAnteil: der Radius des Eisenkerns ÷ Radius des Planeten (Erde 3 480 / 6 371 km = 0,546, PREM: Dziewonski & Anderson 1981) —
   // die Quelle des Felds (planetMagnetfeld)
+  // g 9,81 m/s² ist die Schwere am Anker der Welt (GRS80-Normalschwere bei 50,6° Breite 9,8112, Moritz 1980): Band = die Norm-Schwere
+  // g_n 9,80665 (3. CGPM 1901, ISO 80000-3, gilt bei 45°) … 9,8112 — 9,81 liegt 0,035 % über g_n, 0,012 % unter dem Anker; jede
+  // Schwere des Systems liest diese Zahl (E5: eigene g 16 → 0, das Spielgefühl als Faktor wie fachwerk BEGEH_SCHWERE_FAKTOR).
+  // jahrTage 365 ist das Gemeinjahr des Kalenders (ganze Tage): Band = das tropische Jahr 365,2422 d (Meeus 1991) — −0,066 %,
+  // ein Schalttag in 4,13 Jahren; jedes Jahr des Systems liest diese Zahl (gelaende-core `TEMPERATUR.jahrTage`, einheit5).
   const PLANET_ERDE = Object.freeze({ radiusKm: 6371, g: 9.81, wasserKm: 2.62, krustenAnteil: 0.41, neigungRad: 0.4091,
     tagStunden: 24, jahrTage: 365, drehsinn: 1, sternFluss: 1, alterMa: 4570, kernAnteil: 0.546 });   // das Jahr der Erde ist das Jahr des Ort-Gesetzes (R5)
   const RAND_ART = Object.freeze({ innen: 0, divergent: 1, transform: 2, konvergent: 3 });

@@ -583,7 +583,6 @@ function nachricht(e) {
             // `tuchGitter`, spät geladen aus der EINEN Quelle), dieselben Zahlen — der Wirt reicht die Felder seiner Meshes, die
             // der Kern liest (Lage, Normale, Haut-Gewichte, Index, Bindung), und bekommt das Gitter per Transfer (Lehre 24). Bis
             // hier rechnete der Vorbau es am Haupt-Faden in EINEM Takt (Radeon, Mess-Wiese: 159 ms).
-            if (!self.__planetCore) importScripts(QUELLE.spaet.planet); // die Schwere der Heimat (koerper-core `LEIB.sprung.refG`, E5)
             if (!self.__koerperCore) importScripts(QUELLE.spaet.koerper);
             const form = (f) => ({
                 bindMatrix: { elements: f.bind },
@@ -817,7 +816,6 @@ function gauGeht(gx, gz) {
 }
 let gauWelt = null;
 function gauKern(wirt) {
-    if (!self.__planetCore) importScripts(QUELLE.spaet.planet); // die Schwere der Heimat (tetrapoda-core `GANG_GESETZ.g`, E5)
     if (!self.__tetrapodaCore) importScripts(QUELLE.spaet.tetrapoda);
     if (!self.__lebenCore) importScripts(QUELLE.spaet.leben);
     const key = JSON.stringify(wirt);
@@ -1851,7 +1849,7 @@ function genesisPlan(msg) {
 // der Heimat wahr ist (planet-core `planetAnker` am Ort-Gesetz des Gelände-Kerns, `ortGesetz()`: EINE Tafel, kein Nachbau im
 // Faden). Der Planet bekommt den Samen des PLANETEN (`msg.samen`, der Wirt `_planetSamen`: die Saat der Heimat, nie die Ort-Saat
 // einer Reise-Welt) und den Körper `PLANET_ERDE` (sein Jahr ist das des Ort-Gesetzes; ein zweites bricht im Kern beim Namen, R5).
-// Der Kern lädt spät (`QUELLE.spaet.planet`) im schlanken Planet-Faden (`_planetAuftrag`: ohne den Stand der Welt). Eine reine
+// Der Kern lädt mit den Kernen jedes Fadens (`QUELLE.kerne`, vor dem Gelände) im schlanken Planet-Faden (`_planetAuftrag`: ohne den Stand der Welt). Eine reine
 // Funktion des Samens (Lehre 7) — sie liest weder die Lage dieses Fadens noch eine Uhr (was sie kostet, misst die Linse, K6).
 // Rückgabe { samen, version, breite, laenge (rad), kuesteKm }. Der Plan entsteht einmal je Samen im Faden (der Kern merkt
 // Scheiben und Anker je Plan).
@@ -1901,7 +1899,6 @@ function planetKoerper(k, erde) {
 }
 const planetPlaene = new Map();
 function planetPlanVon(samen, koerper) {
-    if (!self.__planetCore) importScripts(QUELLE.spaet.planet);
     const P = self.__planetCore;
     const k = planetKoerper(koerper, P.PLANET_ERDE);
     const key = k ? samen + "|" + JSON.stringify(k) : samen;

@@ -563,7 +563,10 @@
         const ZEIT = (() => {
             const jahreRef = ZJ.jahreRef;
             const taktJeJahr = G.refS / TAKT_S / jahreRef;
-            return Object.freeze({ jahreRef, taktJeJahr, tageJeTakt: 365.25 / taktJeJahr, jahrS: taktJeJahr * TAKT_S });
+            // die Tage des Jahrs liest der Planet (planet-core `PLANET_ERDE.jahrTage`, einheit5; bis hier das julianische Jahr 365,25 d)
+            const P = globalThis.__planetCore;
+            if (!(P && P.PLANET_ERDE && P.PLANET_ERDE.jahrTage > 0)) throw new Error("leben-core: der Planet fehlt (planet-core.js `PLANET_ERDE.jahrTage`) — das Jahr der Uhr");
+            return Object.freeze({ jahreRef, taktJeJahr, tageJeTakt: P.PLANET_ERDE.jahrTage / taktJeJahr, jahrS: taktJeJahr * TAKT_S });
         })();
         const TJ = ZEIT.taktJeJahr;
         const TAGE = ZEIT.tageJeTakt;

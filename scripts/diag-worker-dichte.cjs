@@ -778,7 +778,7 @@ function kernWandle(p, roh) {
     // die Fäden des Gesetzes holen ihre Kerne aus der EINEN Quelle, deren Liste der Stamm nennt (`FADEN_QUELLE`, w28-faden-quelle):
     // dort liest der Voxel-Faden den Kern des Fadens
     if (p !== "/stamm/gelaende-chunks.js" || !roh || KERN_MODUS.faden === KERN_MODUS.haupt) return roh;
-    return String(roh).replace('"phyto-core.js", "gelaende-core.js"]', '"phyto-core.js", "gelaende-core.faden.js"]');
+    return String(roh).replace('"planet-core.js", "gelaende-core.js"]', '"planet-core.js", "gelaende-core.faden.js"]');
 }
 // in Seite und Faden: die Leser an den Punkten, je Wert eine JSON-Zahl (−0, NaN, ±Infinity als Text)
 const KERN_HILFE = `self.__kern = {

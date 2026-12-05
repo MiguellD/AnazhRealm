@@ -87,7 +87,8 @@
         "scripts": ["leben-core.js"],
         "vertrag": "leben-core.js",
         "ns": "__lebenCore",
-        "funktion": true
+        "funktion": true,
+        "liest": ["planet"]
     },
     {
         "id": "gelaende",

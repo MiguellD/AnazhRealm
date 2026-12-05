@@ -8787,7 +8787,10 @@
     // Phase des Frühlings liegt dazwischen): im Herbst steht die Summe auf ihrem Wert zur Mitte des Sommers. Tagesmittel = Mittel +
     // die Jahres-Welle (der Tagesgang mittelt sich weg); der 1. Januar liegt `kaltTag` Tage vor dem kältesten Tag der Welle.
     function gruenSumme(welle, phase, jahrTage, sommer, winter) {
-        const N = jahrTage > 0 ? jahrTage : 365;
+        // das Jahr reicht der Rufer (gelaende-core `TEMPERATUR.jahrTage`, das Jahr des Planeten) — bis einheit5 fiel ein fehlendes Jahr
+        // still auf 365 Tage
+        if (!(jahrTage > 0)) throw new Error("[phyto] gruenSumme: das Jahr fehlt (jahrTage, das Jahr des Planeten)");
+        const N = jahrTage;
         const ring = (v) => ((v % 1) + 1) % 1;
         const imFruehling = ring(phase - winter) <= ring(sommer - winter);
         const bis = imFruehling ? phase : sommer;

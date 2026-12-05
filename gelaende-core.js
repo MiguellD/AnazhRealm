@@ -1455,7 +1455,9 @@
         eHorizont: 7.6,
         daemmerDekJeGrad: 0.4,
         eStern: 2e-5,
-        tage: 365,
+        get tage() {
+            return TEMPERATUR.jahrTage; // die Tage des Jahrs der Säule: das Jahr des Planeten (einheit5; bis hier 365 als eigene Zahl)
+        },
         jahre: 4,
         schritte: 8,
     });
@@ -2228,7 +2230,12 @@
         sommerPhase: 0.375,
         tagAmp: 5,
         tagGipfel: 0.625,
-        jahrTage: 365,
+        // DAS JAHR liest der Planet (E5, einheit5: planet-core `PLANET_ERDE.jahrTage`, das Gemeinjahr 365 d; Band das tropische Jahr
+        // 365,2422 d) — bis einheit5 hielt die Tafel 365 selbst, R5 prüfte die Gleichheit; KERN-PFLICHT beim Lesen, nie beim Laden
+        // (der Faden lädt die Kerne in Manifest-Folge)
+        get jahrTage() {
+            return _planet().PLANET_ERDE.jahrTage;
+        },
     });
     function temperaturFeld(L, y, traegTage) {
         if (!Number.isFinite(y)) throw new Error("gelaende-core temperaturFeld: die Höhe fehlt");
@@ -2396,7 +2403,9 @@
     // Niederschlag ist die Umkehrung N = 900 q / (1 − q). Leser: der Schneefall des Pegels (`schneeFall`: fall × N / N_H, in der
     // Heimat × 1, bit-gleich), die Tafel `ortKlima` (das Klima des Plans) und über sie das Dach (fachwerk `ortNeigung`).
     const NIEDERSCHLAG = Object.freeze({
-        heimatMm: SCHMELZE.fall * 1000 * TEMPERATUR.jahrTage,
+        get heimatMm() {
+            return SCHMELZE.fall * 1000 * TEMPERATUR.jahrTage; // das Jahr des Planeten (beim Lesen, `TEMPERATUR.jahrTage`)
+        },
         quoteMm: 900,
         quoteMax: 0.99,
     });
