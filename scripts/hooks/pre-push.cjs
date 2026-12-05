@@ -12,7 +12,7 @@
 require("../lib/kein-fenster.cjs"); // KEIN FENSTER: kein Kind dieses Werkzeugs öffnet eine Konsole (Schöpfer 4.12.: „du basht 100 fenster“)
 const cp = require("child_process");
 
-const HAKEN = Object.freeze({ ref: "refs/heads/welt", gegen: "origin/welt", fristS: 45, liveS: 90, leer: /^0+$/ });
+const HAKEN = Object.freeze({ ref: "refs/heads/welt", gegen: "origin/welt", fristS: 270, liveS: 90, leer: /^0+$/ });
 // DIE WELT DES GERÄTS (Meister 23:38: `welt: 4496` stand hier fest — an OMEN (Welt 4851) und GTX lief der Live-Teil ins Leere und
 // winkte durch, omen-b 85655ec1 kam mit einem Wurf im Ort-Faden auf die Linie): der Port steht dort, wo die Folge ihn beim Start
 // schreibt (`git config werkbank.welt`, `werkbank.cjs folge`) → Zahl | null
@@ -86,12 +86,16 @@ function fremdesRot(aus, buecher) {
 }
 function hakenUrteil(status, signal, aus, buecher = null) {
     const z = String(aus || "");
+    // KEIN UNGEURTEILTES GLIED GEHT (Koordinator 5.12.: f78328fb und 195f521f kamen mit roter diag-wetter-wache --quelle durch, „nicht jedes
+    // Glied geurteilt — der Schub geht“): was der Reflex am Buch nicht urteilte — über seiner Frist, an der Frist des Hakens gerissen, oder
+    // weil er selbst fiel —, hält den Schub wie ein Rot; der Grund steht beim Namen (die Glieder des Reflexes sind die am Buch des Schubs)
+    if (signal || status === null) return { halten: true, zeile: `HAKEN: der Schub auf welt HÄLT — der Reflex riss die Frist ${HAKEN.fristS} s, kein Glied ist sicher geurteilt; schiebe neu, wenn die Last sinkt` }; // prettier-ignore
+    if (/über der Frist/.test(z)) return { halten: true, zeile: "HAKEN: der Schub auf welt HÄLT — nicht jedes Glied am Buch geurteilt (oben beim Namen); schiebe neu, wenn die Last sinkt" }; // prettier-ignore
     const fremd = status === 1 && buecher ? fremdesRot(z, buecher) : null;
     if (fremd) return { halten: false, zeile: `HAKEN: das Rot nennt nur fremde Bücher (${fremd.slice(0, 4).join(", ")}) — kein Buch deines Schubs; er geht, die Täter heilen vorwärts` }; // prettier-ignore
-    if (signal || status === null) return { halten: false, zeile: `HAKEN: der Reflex riss die Frist ${HAKEN.fristS} s — der Schub geht, die Kette des Zugs urteilt` };
     if (status === 1 && /\n?\s*ROT /.test(z)) return { halten: true, zeile: "HAKEN: der Schub auf welt HÄLT — der Reflex nennt ROT (oben, mit der Zeile des Glieds); heile und schiebe neu" };
-    if (status === 0) return { halten: false, zeile: /über der Frist/.test(z) ? "HAKEN: kein Rot, aber nicht jedes Glied geurteilt (oben beim Namen) — der Schub geht, die Kette des Zugs urteilt" : null };
-    return { halten: false, zeile: `HAKEN: der Reflex fiel selbst (Ausgang ${status}) — der Schub geht, laut: ${z.trim().split("\n").pop().slice(0, 200)}` };
+    if (status === 0) return { halten: false, zeile: null };
+    return { halten: true, zeile: `HAKEN: der Schub auf welt HÄLT — der Reflex fiel selbst (Ausgang ${status}): ${z.trim().split("\n").pop().slice(0, 200)}` }; // prettier-ignore
 }
 
 function selbsttest() {
@@ -108,8 +112,9 @@ function selbsttest() {
     soll(schubBuecher("(delete) 0000 refs/heads/welt bbbb\n", git), [], "ein Löschen von welt: nichts zu prüfen");
     soll(hakenUrteil(1, null, "REFLEX …\n  ROT diag-wetter-wache --quelle (4.1 s)\n").halten, true, "ROT hält");
     soll(hakenUrteil(0, null, "REFLEX … kein Rot").halten, false, "kein Rot geht");
-    soll(hakenUrteil(null, "SIGTERM", "").halten, false, "die gerissene Frist geht, laut");
-    soll(hakenUrteil(2, null, "werkbank.cjs ABSTURZ: x").halten, false, "ein Absturz des Reflexes geht, laut");
+    soll(hakenUrteil(null, "SIGTERM", "").halten, true, "die gerissene Frist hält");
+    soll(hakenUrteil(2, null, "werkbank.cjs ABSTURZ: x").halten, true, "ein Absturz des Reflexes hält");
+    soll(hakenUrteil(0, null, "REFLEX im Schub · über der Frist 120.0 s nicht geurteilt (der Nerv feuert sie): diag-wetter-wache --quelle").halten, true, "ein ungeurteiltes Glied hält"); // prettier-ignore
     soll(/nicht jedes Glied/.test(hakenUrteil(0, null, "über der Frist 40.0 s nicht geurteilt").zeile), true, "ungeurteilte Glieder stehen beim Namen");
     const vertrag = "  ROT diag-studio-vertrag (6.1 s)\n  ❌ planet-core.js: §9: ERDE_HYPS steht nicht in der Erklärung\n  ❌ 1 Täter: stamm/dirigent-regler.js:1524 ersatz\n";
     soll(hakenUrteil(1, null, vertrag, ["stamm/studio-bruecke.js", "scripts/werkbank.cjs"]).halten, false, "ein Rot, das nur fremde Bücher nennt, geht");
@@ -128,7 +133,7 @@ function selbsttest() {
         console.error("❌ SELBSTTEST ROT — " + f.join(" · "));
         process.exit(1);
     }
-    console.log("✅ SELBSTTEST GRÜN — der Haken prüft nur einen Schub auf welt (die Bücher seit der Gabel, ohne gelöschte, ein unbekannter ferner Stand gegen origin/welt), ROT hält, eine gerissene Frist und ein fallender Reflex gehen laut, jeder Schub auf welt nennt den Befehl seines Urteils; die Linie bleibt gerade (ein Schub gegen einen alten Stand oder mit Merge-Commits fällt und wird umgestellt)");
+    console.log("✅ SELBSTTEST GRÜN — der Haken prüft nur einen Schub auf welt (die Bücher seit der Gabel, ohne gelöschte, ein unbekannter ferner Stand gegen origin/welt), ROT hält, ein ungeurteiltes Glied, eine gerissene Frist und ein fallender Reflex halten, jeder Schub auf welt nennt den Befehl seines Urteils; die Linie bleibt gerade (ein Schub gegen einen alten Stand oder mit Merge-Commits fällt und wird umgestellt)");
 }
 
 if (require.main === module) {

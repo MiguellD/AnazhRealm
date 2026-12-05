@@ -6835,7 +6835,7 @@ const frontenLesen = () => {
 // kurzen Glieder am Buch; die langen, diag-koerper-kern 13 s und diag-kreatur-leben 34 s im besten Lauf, fängt die Kette des Zugs),
 // mehr Frist, weil die Mitlast der Meister-Welt jedes Glied dehnt; reißt sie, lässt der Haken laut durch — ein hängender Haken wäre
 // die neue Schlange (gegen 274–337 s der Vorab-Statik je Fahrt des Zugs)
-const REFLEX = Object.freeze({ fristMs: 10000, schubMs: 30000, kurzMs: 12000, faeden: 8, leser: 6, zeiten: "artifacts/glieder-lauf/reflex.json", form: { "node scripts/diag-profiband.cjs": "node scripts/diag-profiband.cjs --nur-wiese" } }); // prettier-ignore
+const REFLEX = Object.freeze({ fristMs: 10000, schubMs: 240000, kurzMs: 12000, faeden: 8, leser: 6, zeiten: "artifacts/glieder-lauf/reflex.json", form: { "node scripts/diag-profiband.cjs": "node scripts/diag-profiband.cjs --nur-wiese" } }); // prettier-ignore
 const GL = () => require("./glieder-lauf.cjs");
 // die bekannten Zeiten je Glied (ms): die KÜRZESTE, die eine Kette des Geräts je maß (glieder-lauf schreibt je Skript eine Datei, der
 // Reflex die seine) — die Mitlast bläht jede Zeit (am 4.12. unter 74 % Last das Fünffache); lang ist, was auch im besten Lauf lang war
@@ -6887,7 +6887,11 @@ function reflexStart(dateien, { fristMs = REFLEX.fristMs, kurzMs = REFLEX.kurzMs
     const env = GL().umgebung();
     const laeuft = new Map();
     const fertig = [];
-    const reihe = plan.kurz.slice();
+    // IM SCHUB DAS LÄNGSTE ZUERST (kurzMs Infinity: jedes Glied muss urteilen): die Reihe nach der bekannten Zeit absteigend — die Spanne
+    // aller Glieder auf REFLEX.faeden Fäden ist dann ≈ die des längsten (Graham 1969, LPT: höchstens 4/3 der besten Spanne); am Tausch das
+    // kürzeste zuerst (das erste Urteil binnen Sekunden). Gemessen 5.12., Meister-Welt unter Mitlast: kürzestes zuerst ließ
+    // diag-kreatur-leben an der Frist 120 s ungeurteilt (es startete als letztes, nach diag-koerper-kern 70 s)
+    const reihe = kurzMs === Infinity ? plan.kurz.slice().sort((x, y) => (zeiten[y] || 0) - (zeiten[x] || 0)) : plan.kurz.slice();
     let aus = false;
     const faden = async () => {
         while (reihe.length && !aus) {
@@ -7264,9 +7268,11 @@ hauptLauf(async () => {
     if (cmd === "reflex") {
         const dateien = a.length ? a : [...gitText("diff", "--name-only", "HEAD").split("\n"), ...gitText("ls-files", "-o", "--exclude-standard").split("\n")].filter(Boolean); // prettier-ignore
         if (!dateien.length) return console.log("REFLEX: kein Buch bewegt — nichts zu prüfen");
-        // DER SCHUB (`--schub`, der Haken scripts/hooks/pre-push): die kurzen Glieder am Buch, binnen REFLEX.schubMs
+        // DER SCHUB (`--schub`, der Haken scripts/hooks/pre-push): JEDES Glied am Buch, auch das lange, binnen REFLEX.schubMs — ein
+        // ungeurteiltes Glied hält den Schub wie ein Rot (Koordinator 5.12.: zwei rote Köpfe kamen heute so durch den Haken, f78328fb und
+        // 195f521f, beide mit roter diag-wetter-wache --quelle, „über der Frist nicht geurteilt“)
         const schub = hat("schub");
-        const reflex = reflexStart(dateien, schub ? { fristMs: REFLEX.schubMs } : {});
+        const reflex = reflexStart(dateien, schub ? { fristMs: REFLEX.schubMs, kurzMs: Infinity } : {});
         reflex.was = `${schub ? "im Schub" : "ohne Welt"} (${dateien.length} Bücher)`;
         const r = await reflex.bericht;
         if (r.rot.length) process.exitCode = 1;

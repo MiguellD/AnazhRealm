@@ -364,7 +364,7 @@ class AnazhRealm_siedlung_satz {
     // BAU_SATZ_STUECK Ecken ein, eines je Takt, sobald die Frist der Bau-Arbeit leer war: an der Meister-Welt (Radeon, 18 Bilder/s)
     // stand das Haus des Satzes 4,1 s mit Slots und ohne Bild.
     _willeBis(g) {
-        const jetzt = performance.now();
+        const jetzt = this._taktZeit || 0; // der rAF-Stempel des Takts (`_taktZeit`): die Uhr des Willens ist die des Bilds
         const W = AnazhRealm.WILLE_BILD_MS;
         if (!(jetzt - (this._willeLetzt || -Infinity) < AnazhRealm.WILLE_VERGEHT_MS)) return 0;
         let bis = 0;
@@ -381,7 +381,7 @@ class AnazhRealm_siedlung_satz {
     // Antwort auf einen Akt wartet nie hinter dem Bestand (Radeon ~0,1 µs je Ecke: ein Haus von 150 000 Ecken 15 ms).
     _bauSatzRaten(frist) {
         const R = this.state.bauSatzRaten;
-        const jetzt = performance.now();
+        const jetzt = this._taktZeit || 0;
         const dt = 1000 / Math.max(1, this.state.fps || 30);
         let erst = true;
         for (const r of Array.from(R.values()).sort((x, y) => (y.bis > 0) - (x.bis > 0) || x.d2 - y.d2)) {
@@ -1594,7 +1594,7 @@ class AnazhRealm_siedlung_satz {
         // DIE UHR DES WILLENS (erleben.schoepfen.hebel S1): ein Werk, das JETZT ein Akt setzt (nie ein Laden, nie ein Wiederkehr-Ort),
         // trägt den Augenblick seines Akts — sein Satz legt bis ans Band des Willens (`WILLE_BILD_MS`, `_willeBis`)
         if (entry.werk && opts.precise !== true && opts.silent !== true)
-            this._willeLetzt = entry._willeT = performance.now();
+            this._willeLetzt = entry._willeT = this._taktZeit || 0;
         // DIE MARKE DES WURFS (K10-6): was das FELD setzt und kein Wort, weicht dem Bau (`_weichtDemBau`) — es entscheidet die
         // Herkunft, nie die Art: der Wurf des Felds (`_enqueueVegetationSpawn`, der Stand, der ihn trägt) und jeder AKT des Felds
         // (`autonomous` ohne das Gesetz eines Orts: der Nexus und seine Regeln, `_feldHandelt` — Tempel, Wasserfall, Bauplan,
