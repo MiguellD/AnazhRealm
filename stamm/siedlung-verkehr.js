@@ -67,7 +67,17 @@ class AnazhRealm_siedlung_verkehr {
         // Gesetz (Welt und Plan 91,60) und 0,22–0,24 m gegeneinander versetzt — drei Stufen, keine fahrbare Wende; an Huagbog hebt
         // der Damm des Flusses (gelaende-core `gewaesserForm`, weiches Maximum über der Fläche) die Spur um 0,10 m
         const [GL, LG] = [globalThis.__gelaendeCore, this._gelaende()];
-        const h = (x, z) => GL.hoehe(LG, x, z, true);
+        // WAS DIE STUFE NICHT MEHR MELDET, MELDET DER BODEN (Koordinator 5.12., „Feature vor Richter“): an denselben Proben das Feld
+        // (`getTerrainHeightAt`, der Boden der Räder) gegen das Gesetz — die größte Abweichung über `flaecheM` (fachwerk
+        // VERKEHR_GESETZ: so weit darf eine Fläche der Stadt von ihrer Höhe liegen, Ring und Plätze der Wende) ruft unten EINEN Bruch
+        // je Stadt, beim Täter-Kandidaten, nie dem Verkehr zugerechnet; die Stadt fährt trotzdem
+        const feld = { d: 0, x: 0, z: 0, f: 0, g: 0 };
+        const h = (x, z) => {
+            const g = GL.hoehe(LG, x, z, true);
+            const f = this.getTerrainHeightAt(x, z);
+            if (Math.abs(f - g) > feld.d) Object.assign(feld, { d: Math.abs(f - g), x, z, f, g });
+            return g;
+        };
         // DIE STUFE: wo der Boden längs einer Spur, eines Abbiegers oder der Bahn einer Wende je halben Meter um mehr als `stufeM`
         // springt (die Kante einer Erdbau-Platte, die Böschung neben der Trasse), steht der Wagen vor einer Wand — die Strecke
         // trägt ihn nicht, der Abbieger ist verboten, die Wende fällt (die Stellen zählt `zahl.stufen`, je Stelle `wo`: Strecke,
@@ -178,6 +188,10 @@ class AnazhRealm_siedlung_verkehr {
         VK.vor = vorAus(VK.folge);
         for (const s of VK.strecken) if (s.fahrbar) VK.zahl.laengeM += s.laenge;
         for (const ki of [...VK.wenden.keys()]) if (!fahrbarAn(ki).length) VK.wenden.delete(ki);
+        if (feld.d > VG.flaecheM)
+            this._bruchMelden(
+                `BODEN: das Feld weicht an der Spur von „${S.plan.name || S.key}“ vom Gesetz ab, größte ${feld.d.toFixed(2)} m bei ${Math.round(feld.x)}/${Math.round(feld.z)} (Feld ${feld.f.toFixed(2)}, Gesetz ${feld.g.toFixed(2)}), vermutlich Fluss-Damm/Kanal gelaende-core:10041 (gewaesserForm)` // prettier-ignore
+            );
         // (und die Stadt, deren Netz am Ende keine fahrbare Wende trägt — die Stufe des Bodens an Strecke, Abbieger, Wende —, laut)
         if (!VK.wenden.size) {
             // je Stufe der Sprung am Boden des Gesetzes (h0 → h1), dazu das Feld der Voxel und der Plan allein (`_ortGrundY`) dort —
