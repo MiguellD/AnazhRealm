@@ -287,9 +287,17 @@ class AnazhRealm_siedlung_verkehr {
         if (!vcF || typeof vcF.flotte !== "function" || typeof vcF.gattungBand !== "function")
             return AnazhRealm._kernPflichtBruch("vehicle:flotte");
         const seed = S.plan.seed >>> 0;
-        const flotte = vcF.flotte(von.slots.length, seed);
+        // die Gattung aus dem Anteil, der Pickup aus der Rolle des Hauses (vehicle-core `flotte`, `LAST_ROLLE`), die Form aus Rolle ×
+        // Jahr × Kulturraum des Orts (`wagenFuer`, die Region des Plans)
+        const flotte = vcF.flotte(
+            von.slots.length,
+            seed,
+            von.slots.map((si) => S.plan.slots[si] && S.plan.slots[si].rolle)
+        );
         const jahr = S.plan.jahr + (S.plan.spanne || 0);
-        const fahrzeuge = von.slots.map((_, w) => AnazhRealm._verkehrFahrzeug(flotte[w], jahr, seed + w));
+        const fahrzeuge = von.slots.map((_, w) =>
+            AnazhRealm._verkehrFahrzeug(flotte[w], jahr, seed + w, S.plan.region)
+        );
         const gattungen = [...new Map(fahrzeuge.map((F) => [F.key, F.satz]))];
         VK.wendeR = AnazhRealm._verkehrWendeR(gattungen);
         VK.wendeRMax = Math.max(...VK.wendeR.values());
@@ -613,7 +621,7 @@ class AnazhRealm_siedlung_verkehr {
             return AnazhRealm._kernPflichtBruch("vehicle:flotte");
         const von = FC.verkehrVon(plan);
         if (!von.n || !von.slots.length) return;
-        const typen = vcF.flotte(von.slots.length, plan.seed >>> 0).slice(0, von.slots.length);
+        const typen = vcF.flotte(von.slots.length, plan.seed >>> 0, von.slots.map((si) => plan.slots[si] && plan.slots[si].rolle)).slice(0, von.slots.length); // prettier-ignore
         const band = new Map(typen.map((t) => [t, vcF.gattungBand(t)]));
         const erkannt = typen.filter((t) => band.get(t) && band.get(t).erkannt).length;
         const vorbilder = [...new Set([...band.values()].filter(Boolean).map((b) => b.vorbild))];
@@ -649,10 +657,10 @@ class AnazhRealm_siedlung_verkehr {
     // DER WAGEN DES PLATZES (Koordinator 5.12., „EINE Lage-Quelle“): die Gattung der Flotte, das Jahr des Orts und der Same des
     // Wagens → was vehicle-core `wagenFuer` dort fahren lässt ({ rezept, ov }), sein Schlüssel (Rezept samt Stempel der Zeit) und
     // sein Fahr-Satz (`exportDrive` mit demselben Stempel, den der Bau trägt, `_verkehrWagenStellen`) — EINE Quelle für Wendekreis,
-    // Linie und Fahrplan. Ohne Jahr der Wagen von heute (`wagenFuer`).
-    static _verkehrFahrzeug(typ, jahr, saat) {
+    // Linie und Fahrplan. Ohne Jahr der Wagen von heute (`wagenFuer`); `kultur` der Kulturraum des Orts (die Region des Plans).
+    static _verkehrFahrzeug(typ, jahr, saat, kultur) {
         const vc = globalThis.__vehicleCore;
-        const wahl = vc.wagenFuer(typ, jahr, saat);
+        const wahl = vc.wagenFuer(typ, jahr, saat, kultur);
         const P = vc.PRESETS[wahl.rezept];
         const key = wahl.rezept + (wahl.ov ? ":" + JSON.stringify(wahl.ov) : "");
         return { key, wahl, satz: vc.exportDrive(Object.assign({}, P.s, P.fx, wahl.ov || {}), wahl.rezept) };
@@ -1399,7 +1407,7 @@ class AnazhRealm_siedlung_verkehr {
     // außerhalb der Epoche ihres Orts (Gegenwart 928 bis 1949), der SUV am Markt von Daetert inbegriffen.
     _verkehrWagenStellen(W) {
         const p = W.park;
-        const wahl = W.wahl || globalThis.__vehicleCore.wagenFuer(W.typ, W.S.plan.jahr + (W.S.plan.spanne || 0), (W.S.plan.seed >>> 0) + W.nr); // prettier-ignore
+        const wahl = W.wahl || globalThis.__vehicleCore.wagenFuer(W.typ, W.S.plan.jahr + (W.S.plan.spanne || 0), (W.S.plan.seed >>> 0) + W.nr, W.S.plan.region); // prettier-ignore
         const e = this.spawnArchitecture(
             "fahrzeug_" + wahl.rezept,
             { x: p.x, y: this.getTerrainHeightAt(p.x, p.z) + 0.5, z: p.z },
