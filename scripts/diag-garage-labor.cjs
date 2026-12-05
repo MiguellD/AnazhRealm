@@ -24,7 +24,7 @@
 //   node scripts/diag-garage-labor.cjs [--selftest | --epoche]          Port: GARAGE_LABOR_PORT (Standard 4414)
 /* eslint-disable no-undef */
 "use strict";
-const { statikServer, pruefer, hauptLauf, sleep, urteilEnde, selbsttestEnde, SELBSTTEST, studioKern, ausDatei, jsonLesen, nullWelt } = require("./lib/welt-boot.cjs");
+const { statikServer, pruefer, hauptLauf, sleep, urteilEnde, selbsttestEnde, SELBSTTEST, studioKern, ausDatei, jsonLesen, nullWelt, fadenQuellen } = require("./lib/welt-boot.cjs");
 const { tempoVerdict, tempoSpion } = require("./lib/fahr-proben.cjs");
 const { kernAusText } = require("./lib/asset-worker-harness.cjs");
 
@@ -276,7 +276,10 @@ hauptLauf(async () => {
         const echt = kerne();
         for (const [k, a, b, muss, U] of MUTANTEN) {
             const [src, ns] = [ausDatei(`${k}-core.js`), `__${k}Core`],
-                v = src.split(a).length === 2 ? U({ ...echt, [ns]: kernAusText(src.replace(a, b), ns) }) : [`Anker fehlt: ${a}`];
+                // der Mutant lädt wie sein Faden: vor ihm die Kerne, die er beim Namen liest (`fadenQuellen`: das Manifest — der
+                // Stellmacher des Fahrzeugs liest das Holz der Schmiede; ohne sie stürzte der Selbsttest ab, statt den Täter zu nennen)
+                vor = fadenQuellen([`${k}-core.js`]).slice(0, -1).map((d) => ausDatei(d)),
+                v = src.split(a).length === 2 ? U({ ...echt, [ns]: kernAusText([...vor, src.replace(a, b)], ns) }) : [`Anker fehlt: ${a}`];
             check(`Selbst-Test Kern-Mutante ${k} ${muss}`, v.some((t) => muss.test(t)), v.slice(0, 3).join(" · "));
         }
         // der Selbsttest: die Labor-Linse nennt Maus, HUD, Tacho, Preset, Kultur, Lehren, jeden Modus der Ansicht und die

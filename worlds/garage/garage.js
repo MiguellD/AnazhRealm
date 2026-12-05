@@ -488,15 +488,26 @@ function ansichtSchritt(dt,t){
 // Ebene mit einem eigenen cos²-Hügel (ein Sonder-Gelände, das keine Welt kannte). Das Netz: das Gelände je 4 m (eine Spanne
 // tiefer gezeichnet, nie über der Bahn) und darüber die Bahn mit ihren Böschungen je Meter der Linie; die Probefahrt startet,
 // sobald die Strecke geladen ist (die Knöpfe warten).
-const GC=window.__gelaendeCore,ground=new THREE.Group();ground.visible=false;scene.add(ground);
+const GC=window.__gelaendeCore,ground=new THREE.Group(),streckeG=new THREE.Group();ground.visible=false;ground.add(streckeG);scene.add(ground);
 let bodenL=null,bahn=null,strecke=null;
 function bodenY(x,z){return GC.hoehe(bodenL,x,z,false);}
-fetch('../../spec/pruefbuehne/strecke.json').then(r=>r.json()).then(S=>{strecke=S;const T=GC.erbgutNormal(S.erbgut);bodenL={erbgut:{terme:T},baseHeight:0,erdbau:null};
-  bahn=Object.assign({},T[1],{am:(x,z,ab)=>GC.bahnAm(T[1],x,z,ab)});streckeBauen();[startB,pruefB].forEach(b=>b&&(b.disabled=false));});
+// DER ORT DER STRECKE (Reise): jede Lage trägt ihr Ort-Gesetz (gelaende-core `ortDer`, Pflicht wie ihr Meer — ohne es bricht jeder
+// Leser von `hoehe` beim Namen, die Probefahrt stand seit planet a995572d ohne Boden). Die Garage steht auf der Welt, die sie
+// betrat: `weltOrt` ist der Teil `ort` ihres Gesetzes, den die Welt am Tor reicht (`msg.welt.ort`, netz-portal `_portalSendEnter`);
+// ohne Tor steht die Bühne auf ihrer Eingangs-Welt, der Heimat (Teil null — dieselbe Lage, die die Prüfung G11 fährt). Einen
+// Teil, den die Tafel nicht kennt, lehnt `ortGesetz` beim Namen ab: nie ein stiller Ersatz-Ort.
+let weltOrt=null;
+function bodenLage(){const T=GC.erbgutNormal(strecke.erbgut);bodenL={erbgut:{terme:T},baseHeight:0,erdbau:null,ort:GC.ortGesetz(weltOrt)};
+  bahn=Object.assign({},T[1],{am:(x,z,ab)=>GC.bahnAm(T[1],x,z,ab)});
+  for(const m of streckeG.children.slice()){streckeG.remove(m);m.geometry.dispose();m.material.dispose();}
+  streckeBauen();}
+function weltSetzen(w){const ort=w&&w.ort!==undefined?w.ort:null;GC.ortGesetz(ort);   // die Tafel prüft den Teil, ehe die Strecke ihn trägt
+  if(JSON.stringify(ort)===JSON.stringify(weltOrt))return;weltOrt=ort;if(strecke)bodenLage();}
+fetch('../../spec/pruefbuehne/strecke.json').then(r=>r.json()).then(S=>{strecke=S;bodenLage();[startB,pruefB].forEach(b=>b&&(b.disabled=false));});
 function streckeBauen(){const B=bahn,netz=(nx,nz,pos,farbe)=>{const ge=new THREE.BufferGeometry(),ix=[];
     for(let i=0;i<nx-1;i++)for(let k=0;k<nz-1;k++){const a=i*nz+k;ix.push(a,a+1,a+nz,a+1,a+nz+1,a+nz);}
     ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.setAttribute('color',new THREE.Float32BufferAttribute(farbe,3));ge.setIndex(ix);ge.computeVertexNormals();
-    const me=new THREE.Mesh(ge,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,metalness:0}));me.receiveShadow=true;ground.add(me);};
+    const me=new THREE.Mesh(ge,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,metalness:0}));me.receiveShadow=true;streckeG.add(me);};
   // das Gelände (900 m im Quadrat um die Bahn, je 4 m), eine Spanne unter dem Gesetz gezeichnet — die Bahn liegt darüber
   let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(let i=0;i<B.N;i++){x0=Math.min(x0,B.X[i]);x1=Math.max(x1,B.X[i]);z0=Math.min(z0,B.Z[i]);z1=Math.max(z1,B.Z[i]);}
   const mx=(x0+x1)/2,mz=(z0+z1)/2,n=226,pos=[],farbe=[];
@@ -752,7 +763,8 @@ AnazhHuelle.bruecke({
     // DER HIMMEL DER HEIMAT (w27-studio-mesh): die Welt reicht beim Betreten ihren Himmel am Tor (Ort, Bild-Uhr, Zug der Wolken,
     // Deckung) — die Bühne steht unter ihm (welt-licht `himmelSetzen`); kommt er vor dem Renderer, nimmt ihn die Bühne bei ihrem Bau
     enter: function (_a, m) {
-        if (!m.himmel) return;
+        if (m && m.welt) weltSetzen(m.welt); // der Ort der Welt: die Strecke der Probefahrt liegt unter ihrem Gesetz
+        if (!m || !m.himmel) return;
         BUEHNE.himmel(m.himmel), _wecke(), (_kamAlt = null);
     },
     // DAS ZIEL-BILD (D8): die Hülle rendert diese Welt als Panorama aus dem Blick ihrer Kamera — die Tor-Membran der Heimat zeigt es

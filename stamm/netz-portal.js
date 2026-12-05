@@ -508,6 +508,9 @@ class AnazhRealm_netz_portal {
             msg.welt = {
                 saat: AnazhRealm._saatJe(this),
                 schwere: this.state.gravity / AnazhRealm.WELT_GESETZ_ERDE.schwere,
+                // der Teil `ort` ihres Gesetzes (Reise; die Heimat null): eine Bühne, die eine Lage baut, legt sie unter das
+                // Ort-Gesetz DIESER Welt (gelaende-core `ortGesetz(teil)`; Leser: die Prüfstrecke der Garage, `weltSetzen`)
+                ort: (this.state.worldMeta && AnazhRealm._weltGesetz(this.state.worldMeta).ort) || null,
             };
         // Eine übersetzte Welt trägt ihre deklarative Szene (sanitiert in customWorlds); der Renderer in
         // worlds/translated/ baut sie auf. Die Szene ist DATEN — gerendert, nie ausgeführt.
