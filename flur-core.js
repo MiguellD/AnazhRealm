@@ -65,6 +65,10 @@
         // Gewann die Hälfte). Bis flur13 hielt das Gewann nur den halben Rain (2 Furchen): kein Weg fand eine Grenze, der Feldweg
         // zwischen den Orten lief quer durch die Streifen (Meister-Welt: 40 m Weg-Achse im Acker)
         anwandM: 8,
+        // DER ERSTE STREIFEN AM WEG (flur21): trägt die Lage eines Streifens keinen Lauf (Weg, Mauer, Hof, Rand des Reichs), rückt der
+        // nächste nur `rueckM` weiter, nie eine ganze Teilung — so beginnt die Flur am Rand des Hindernisses (Anwand am Weg), nicht
+        // bis zu einer Streifenbreite (≤ 20 m) dahinter
+        rueckM: 2,
         zelgen: 3,
         // DAS JAHR DER ZELGEN (Dreifelderwirtschaft, `flurZelge`): Brache → Winterfrucht → Sommerfrucht, je Jahr rückt jede Zelge
         // eine Rolle weiter. Die Tage zählen ab der Sommersaat (Georgi 26.4.): die Brache ist Viehweide bis Johanni (24.6., +59) und
@@ -966,13 +970,33 @@
                 if (best * sL < F.laengeMinM) return null;
                 return { ta: t0 + (bestEnde + 1 - best) * sL, tb: t0 + (bestEnde + 1) * sL, pu: pu, pv: pv, alle: alle };
             };
+            // DIE STUFE LIEST DEN HANG UNTER DER BANK (flur21): die Höhe der Böschung VI = S·Wb / (100 − S·U) gilt dem Hang, auf dem die
+            // Bank liegt — das Mittel der Schritte ihres Probe-Laufs, nie das Mittel des Gewanns. Bis hier trug die Ebene in einem
+            // Gewann mit steilem Rest die Stufe des Mittels: am Ort Daetert vor der Mauer (3–4 % Grund, 34 % Mittel des Gewanns, das
+            // den Ort, die Ebene und den Steilhang trägt) je 10 m Bank 12 m Böschung — die Ebene lag zur Hälfte als Gras
+            var hangLauf = function (L) {
+                var s = 0,
+                    n = 0;
+                L.alle.forEach(function (q) {
+                    for (var tt = q[0] + F.schrittM / 2; tt < q[1]; tt += F.schrittM) {
+                        var pp = welt(L.pu + tt * ru, L.pv + tt * rv);
+                        s += gefaelle(pp.x, pp.z);
+                        n++;
+                    }
+                });
+                return n ? s / n : gm;
+            };
             for (var off = n0 + grenzM; off < n1 - grenzM; ) {
                 var w, teilung, L,
-                    rain = 0;
+                    rain = 0,
+                    gB = gm;
                 if (terr) {
+                    if (off + T.bankM[0] > n1 - grenzM) break;
+                    var LP = lauf(off + F.breiteM / 2, F.breiteM);
+                    if (LP) gB = Math.min(T.hangMax, hangLauf(LP));
                     // die Bank: ein Streifen des Pflugs (lognormal wie der Streifen des Gewanns), so schmal, dass die Stufe ≤ stufeMaxM
                     // bleibt (VI = S·Wb/(100 − S·U), S in %)
-                    var Sp = gm * 100,
+                    var Sp = Math.max(gB, 0.005) * 100,
                         wbMax = Math.min(T.bankM[1], (T.stufeMaxM * (100 - Sp * T.U)) / Sp);
                     w = Math.min(Math.max(T.bankM[0], wbMax), lognormal(gauss(B), F.breiteM, F.breiteSigma, T.bankM[0], T.bankM[1]));
                     var vi = (Sp * w) / (100 - Sp * T.U);
@@ -994,19 +1018,27 @@
                     teilung = w + rain;
                     L = L0 && lauf(off + w / 2, w);
                 }
+                if (!L) {
+                    off += F.rueckM;
+                    continue;
+                }
                 off += teilung;
-                if (!L) continue;
                 // DIE BANK IN IHREN BÖSCHUNGEN (die Hang-Form): längs der Bank je Besitz eine Böschung ihres Bands (`flurBankLaenge`
                 // aus `flurBoeschung`, dasselbe Vorbild, an dem `flurMass` sie misst), je zwei getrennt vom Rain (2–3 Furchen); den Rest
                 // des Laufs trägt die erste wartende Bank, die in ihm liegt — trägt ihn keine, bleibt er Rain (Gras am Ende der Bank).
                 // Bis flur12 wurde ein Lauf, der die eine wartende Länge nicht trug, GANZ zur Bank: die Läufe des Gewanns (um 188 m)
                 // lagen als Bänke statt der Böschungen (Median 130 statt 92 m) — die Hang-Bühne ksHang im Median 0,274, schlechtester
                 // Ort 0,81 gegen das Band 0,25. Der Streifen des Gewanns ist EIN Stück.
-                var stuecke = wegAmGewann ? L.alle : [[L.ta, L.tb]];
+                // DER STREIFEN REICHT BIS AN WEG UND RAIN, AUF JEDER SEITE (flur21): jeder Lauf ≥ `laengeMinM` des Streifens wird Acker,
+                // auch auf der Bank — bis hier nur der längste, wenn kein Weg das Gewann teilte: quert ein fremder Weg, ein Baum, ein
+                // Zaun den Streifen, lag der kürzere Teil als Gras (de.wikipedia „Gewann“: der Streifen reicht „von einem Anwandel zum
+                // andern“; der Weg ist die Anwand, an der er endet)
+                var stuecke = L.alle;
                 if (terr) {
                     stuecke = [];
-                    for (var tq = L.ta; ; ) {
-                        var rest = L.tb - tq,
+                    for (var la = 0; la < L.alle.length; la++)
+                    for (var tq = L.alle[la][0]; ; ) {
+                        var rest = L.alle[la][1] - tq,
                             wi2 = -1;
                         for (;;) {
                             for (var qw = 0; qw < warte.length && wi2 < 0; qw++) if (warte[qw] <= rest) wi2 = qw;
@@ -1028,12 +1060,15 @@
                     var wi = ((Math.atan2(M.z, M.x) - th) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
                     parz.zelge = Math.min(F.zelgen - 1, Math.floor((wi / (2 * Math.PI)) * F.zelgen));
                     if (rain) parz.rainM = r6(rain);
-                    if (terr) parz.terrasse = { bankM: r6(w), stufeM: r6((gm * 100 * w) / (100 - gm * 100 * T.U)), hang: r6(gm) };
+                    if (terr) parz.terrasse = { bankM: r6(w), stufeM: r6((gB * 100 * w) / (100 - gB * 100 * T.U)), hang: r6(gB) };
                     imGewann.push(parz);
                 }
             }
         }
         mass.flaecheM2 = r6(summe);
+        // DER ANTEIL DER GEMARKUNG UNTER DEM PFLUG (flur21): die Fläche der Flur am Land des Orts — das Gesetz begrenzt ihn auf
+        // `anteilAcker` (Domesday 1086: 35 %)
+        mass.pflugAnteil = r6(summe / landM2);
         mass.terrasseM2 = r6(mass.terrasseM2);
         mass.rainM2 = r6(mass.rainM2);
         mass.randM = r6(mass.randM);
@@ -1051,6 +1086,64 @@
     // {cx, cz, phi, ex, ez} um (dx, dz) verschoben und um `halbM` (die halbe Breite des Wegs) gewachsen — nur die, die das Raster
     // `r` {x0, z0, d, n} berühren. Der Feldweg zwischen den Orten (fachwerk `wegZwischen`) läuft so auf der Anwand, nie quer durch
     // die Streifen. Leser: der Wirt (`_wegenetzLegen`).
+    // DIE LÜCKE ZWISCHEN WEG UND ERSTEM STREIFEN (flur21, rein): je 10 m eines Wegs `wege` [{w, pts}] (plan-lokal wie `felder`) und je
+    // Seite, deren Land 6 m neben dem Rand den Pflug trägt (`traegt(x, z)`, der Rufer: Hang, Nässe, Gemarkung), der Abstand vom
+    // Rand des Wegs bis zum ersten Acker längs der Normalen (≤ `bisM`). Der Streifen reicht bis an die Anwand am Weg (4 m, die
+    // halbe `anwandM`) — eine Seite ohne Acker bis `bisM` zählt `bisM`. Rückgabe { seiten, p50, p90, max } in m.
+    function flurWegLuecke(felder, wege, traegt, bisM) {
+        var B = bisM || 60,
+            E = new Map(),
+            L = [];
+        (felder || []).forEach(function (f) {
+            var r = Math.hypot(f.ex, f.ez);
+            for (var i = Math.floor((f.cx - r) / 20); i <= Math.floor((f.cx + r) / 20); i++)
+                for (var j = Math.floor((f.cz - r) / 20); j <= Math.floor((f.cz + r) / 20); j++) {
+                    var k = i * 65536 + j;
+                    if (!E.has(k)) E.set(k, []);
+                    E.get(k).push(f);
+                }
+        });
+        var acker = function (x, z) {
+            var A = E.get(Math.floor(x / 20) * 65536 + Math.floor(z / 20)) || [];
+            for (var a = 0; a < A.length; a++) {
+                var f = A[a],
+                    c = Math.cos(f.phi),
+                    s = Math.sin(f.phi),
+                    dx = x - f.cx,
+                    dz = z - f.cz;
+                if (Math.abs(dx * c - dz * s) <= f.ex && Math.abs(dx * s + dz * c) <= f.ez) return true;
+            }
+            return false;
+        };
+        (wege || []).forEach(function (w) {
+            var P = w.pts || [],
+                h = (w.w || 3) / 2;
+            for (var i = 0; i + 1 < P.length; i++) {
+                var ux = P[i + 1].x - P[i].x,
+                    uz = P[i + 1].z - P[i].z,
+                    l = Math.hypot(ux, uz);
+                if (!(l > 1e-6)) continue;
+                for (var t = 0; t < l; t += 10)
+                    [-1, 1].forEach(function (sg) {
+                        var x0 = P[i].x + (ux * t) / l,
+                            z0 = P[i].z + (uz * t) / l,
+                            nx = (-uz / l) * sg,
+                            nz = (ux / l) * sg;
+                        if (!traegt(x0 + nx * (h + 6), z0 + nz * (h + 6))) return;
+                        var d = 0;
+                        while (d < B && !acker(x0 + nx * (h + d), z0 + nz * (h + d))) d += 1;
+                        L.push(d);
+                    });
+            }
+        });
+        L.sort(function (a, b) {
+            return a - b;
+        });
+        var q = function (p) {
+            return L.length ? L[Math.min(L.length - 1, Math.floor(p * L.length))] : 0;
+        };
+        return { seiten: L.length, p50: q(0.5), p90: q(0.9), max: L.length ? L[L.length - 1] : 0 };
+    }
     function flurSperren(felder, dx, dz, halbM, r) {
         var aus = [],
             lo = r ? r.x0 : -Infinity,
@@ -1205,6 +1298,7 @@
         flurGemarkung: flurGemarkung,
         flurPlan: flurPlan,
         flurSperren: flurSperren,
+        flurWegLuecke: flurWegLuecke,
         flurErdbau: flurErdbau,
         flurArbeit: flurArbeit,
         VERSION: VERSION,
