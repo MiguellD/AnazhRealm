@@ -764,6 +764,9 @@
     // Die Kufe: zwei Läufer unter dem Kasten, vorn hochgebogen, die Pfosten paarweise alle 0,5 m zum Boden (ySill). Der Läufer liegt
     // bis `flach` seiner Länge auf (dahinter biegt er auf) — die Auflage, die der Boden trägt (exportDrive.huelle.kufeL).
     const KUFE_FLACH = 0.55;
+    // der flache Anteil des Läufers der Kultur (FUHRWERK `kufeFlach`: der Kasten-Schlitten von Oseberg trägt fast über die ganze
+    // Kufe), sonst der der Steinzeit
+    const kufeFlach = (P) => (P.kufeFlach != null ? P.kufeFlach : KUFE_FLACH);
     function kufeLauf(S) {
         const x0 = S.tailX + 0.08,
             x1 = S.noseX + 0.05;
@@ -774,15 +777,20 @@
         const S = scal(H, P),
             hz = P.spur / 2;
         const { x0, x1, len } = kufeLauf(S);
+        // die Kufe der Kultur (FUHRWERK, ohne ihre Wörter byte-gleich): `kufeFlach` der flache Anteil, `kufeVorn` wie hoch die
+        // Spitze aufbiegt
+        const fl = kufeFlach(P),
+            bog = P.kufeFlach != null ? 1 - fl : 0.45,
+            kv = P.kufeVorn != null ? P.kufeVorn : 0.32;
         for (const sd of [-1, 1]) {
             const lauf = Bsub((x0 + x1) / 2, 0.025, sd * hz, len / 2, 0.025, RAD_BREITE.kufeHalb, M.rimM, teil(16, 6), 1);
-            bend(lauf, "x", "y", (u) => (u > KUFE_FLACH ? Math.pow((u - KUFE_FLACH) / 0.45, 2) * 0.32 : 0));
+            bend(lauf, "x", "y", (u) => (u > fl ? Math.pow((u - fl) / bog, 2) * kv : 0));
             g.add(lauf); // der Läufer, vorn aufgebogen
             // die Pfosten paarweise, „the distance between pairs of post-holes has been around 50 cm“ (Kuokkanen 2000), über
             // das flache Stück des Läufers
-            const n = Math.max(2, Math.floor((len * KUFE_FLACH) / 0.5));
+            const n = Math.max(2, Math.floor((len * fl) / 0.5));
             for (let i = 0; i <= n; i++) {
-                const x = x0 + 0.12 + ((len * KUFE_FLACH - 0.12) * i) / n;
+                const x = x0 + 0.12 + ((len * fl - 0.12) * i) / n;
                 g.add(B(x, (0.05 + S.ySill) / 2, sd * hz, 0.025, (S.ySill - 0.05) / 2, 0.025, M.rimD));
             }
         }
@@ -945,7 +953,9 @@
         corners.length = 0;
         if (P.rad === "keins") return g; // das Boot trägt sein Wasser, kein Rad (fahrzeug-gattung)
         if (P.rad === "kufe") {
-            g.add(kufen(H, P, M)); // der Schlitten gleitet: keine Ecke dreht, keine lenkt
+            // der Schlitten gleitet: keine Ecke dreht, keine lenkt; was getragen wird (FUHRWERK `getragen`: der Saumsattel auf dem
+            // Tier, die Sänfte auf den Schultern), trägt keine Kufe — der Schritt des Trägers ist sein Lauf
+            if (!P.getragen) g.add(kufen(H, P, M));
             return g;
         }
         const zeit = P.rad === "voll" || P.rad === "speiche";
@@ -4912,10 +4922,17 @@
             unter.push(B(fAx, rF, 0, 0.06, 0.06, hzR - 0.05, dunkel));
             unter.push(B(rAx, (rR + yS) / 2 + 0.03, 0, 0.06, (yS - rR) / 2, hb + 0.05, holz));
             unter.push(B(fAx, (rF + yS) / 2 + 0.03, 0, 0.06, (yS - rF) / 2, hb + 0.05, holz));
-            const kranz = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.018, teil(6, 3), teil(24, 10)), eisen);
-            kranz.rotation.x = Math.PI / 2;
-            kranz.position.set(fAx, (rF + yS) / 2 + 0.02, 0);
-            unter.push(kranz);
+            if (P.wiege) {
+                // DIE WIEGE (Oseberg): der Korb ruht lose in den gebogenen Böcken über den festen Achsen — „Oppå de ovenfor beskrevne
+                // tverstykker er anbragt bukker hvorpå vognens karm hviler“ (KHM C55000/224) —, kein Drehschemel
+                const kb = hb + ((P.korb || hb) - hb) * 0.6;
+                for (const xa of [rAx, fAx]) unter.push(strang([[xa, yB + hoch * 0.6, -kb], [xa, yB - 0.03, -hb], [xa, yB - 0.03, hb], [xa, yB + hoch * 0.6, kb]], [1, 0, 0], 0.08, 0.07, holz));
+            } else {
+                const kranz = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.018, teil(6, 3), teil(24, 10)), eisen);
+                kranz.rotation.x = Math.PI / 2;
+                kranz.position.set(fAx, (rF + yS) / 2 + 0.02, 0);
+                unter.push(kranz);
+            }
             unter.push(strang([[x0 + 0.15, rR + 0.05, 0], [rAx, rR + 0.08, 0], [fAx, rF + 0.1, 0]], [0, 0, 1], 0.09, 0.08, dunkel));
         }
         // die Bodenbretter längs (5 cm Fuge zum Nachbarn wäre Schüttgut-fern: 1 cm)
@@ -5039,6 +5056,30 @@
                     w.push(B(xm, yB + hoch * 0.3, sd * hb, r * 0.8, hoch * 0.3, 0.01, holz)); // das Geflecht im Bogen
                 }
             w.push(B(x1 - 0.02, yB + hoch * 0.3, 0, 0.02, hoch * 0.3, hb, holz));
+        } else if (P.wand === "korb") {
+            // der Korb von Oseberg: drei geklinkerte Planken je Seite, unten so weit wie der Boden, oben `korb` (die halbe Breite der
+            // Oberkante: „bredde ved overkanten er 1,69 m“, der Boden 70 cm — KHM C55000/224), die Giebel als Trapez
+            const nP = 3,
+                ko = P.korb || hb;
+            for (const sd of [-1, 1])
+                for (let i = 0; i < nP; i++) {
+                    const za = hb + ((ko - hb) * i) / nP,
+                        zb = hb + ((ko - hb) * (i + 1)) / nP,
+                        pl = B((x0 + x1) / 2, yB + (hoch * (i + 0.5)) / nP, sd * (za + zb) / 2, (x1 - x0) / 2, hoch / nP / 2 + 0.012, 0.015, holz);
+                    pl.rotation.x = sd * Math.atan2(zb - za, hoch / nP);
+                    w.push(pl);
+                }
+            const giebel = new THREE.Shape();
+            giebel.moveTo(-hb, yB);
+            giebel.lineTo(hb, yB);
+            giebel.lineTo(ko, yB + hoch);
+            giebel.lineTo(-ko, yB + hoch);
+            for (const x of [x0, x1 - 0.03]) {
+                const m = new THREE.Mesh(new THREE.ExtrudeGeometry(giebel, { depth: 0.03, bevelEnabled: false }), holz);
+                m.rotation.y = Math.PI / 2;
+                m.position.x = x;
+                w.push(m);
+            }
         }
         return w;
     }
@@ -5057,15 +5098,16 @@
         const { x0, x1, len } = kufeLauf(S);
         const yQ = S.ySill;
         const flach = [];
-        const n = Math.max(2, Math.floor((len * KUFE_FLACH) / 0.5));
+        const fl = kufeFlach(P);
+        const n = Math.max(2, Math.floor((len * fl) / 0.5));
         for (let i = 0; i <= n; i++) {
-            const x = x0 + 0.12 + ((len * KUFE_FLACH - 0.12) * i) / n;
+            const x = x0 + 0.12 + ((len * fl - 0.12) * i) / n;
             flach.push(B(x, yQ + 0.015, 0, 0.02, 0.015, hz + 0.04, dunkel)); // das Querholz auf dem Pfosten-Paar
         }
         // die Ladefläche folgt den Reglern der Kabine (GEWÄHLT: die Last ist der Raum der Urzeit): Mitte ± Länge/2 über dem
         // flachen Lauf, der Einzug (tumblehome) zieht die äußeren Leisten zur Mitte
         const fa = x0 + 0.05,
-            fb = x0 + len * KUFE_FLACH + 0.05,
+            fb = x0 + len * fl + 0.05,
             lL = Math.min(fb - fa, P.kabineLaenge),
             xm = Math.min(fb - lL / 2, Math.max(fa + lL / 2, (fa + fb) / 2 + P.kabineMitte)),
             xa = xm - lL / 2,
@@ -5075,14 +5117,122 @@
             const z = -zw + (k * 2 * zw) / 4;
             flach.push(B((xa + xb) / 2, yQ + 0.036, z, (xb - xa) / 2, 0.0055, 0.0185, holz)); // die Leiste der Ladefläche
         }
+        // DIE SCHLITTEN DER KULTUR (FUHRWERK, ohne ihre Wörter byte-gleich): `bord` der Kasten über der Ladefläche (die Schlitten von
+        // Oseberg), `stirn` sein Stirnbrett, `kopf` die zwei Pfosten am Heck (Sheteligs Schlitten: 42,5 cm, die Tierköpfe), `fuder`
+        // die Last über dem Kasten (Heu, Holz: der Hornschlitten), `hoerner` die Spitzen der Läufer bis zur Hand des Lenkers (der
+        // Hornschlitten), `gabel` die Schere des Pferds statt des Seils
+        const wand = [];
+        const yW = yQ + 0.042;
+        if (P.bord) {
+            const st = P.stirn != null ? P.stirn : P.bord;
+            for (const sd of [-1, 1]) wand.push(B((xa + xb) / 2, yW + P.bord / 2, sd * zw, (xb - xa) / 2, P.bord / 2, 0.015, holz));
+            wand.push(B(xa + 0.015, yW + P.bord / 2, 0, 0.015, P.bord / 2, zw, holz)); // das Rückbrett
+            wand.push(B(xb - 0.015, yW + st / 2, 0, 0.015, st / 2, zw, holz)); // das Stirnbrett
+            for (const sd of [-1, 1]) wand.push(strang([[xa, yW + P.bord, sd * (zw + 0.01)], [xb, yW + P.bord, sd * (zw + 0.01)]], [0, 1, 0], 0.035, 0.03, dunkel));
+        }
+        if (P.kopf) for (const sd of [-1, 1]) wand.push(C(xa + 0.03, yW + P.kopf / 2, sd * zw, "y", 0.035, P.kopf, dunkel, 8));
+        if (P.fuder) wand.push(B((xa + xb) / 2, yW + (P.bord || 0) + P.fuder / 2, 0, (xb - xa) / 2 + 0.05, P.fuder / 2, zw + 0.08, Q("segeltuch")));
         const zug = [];
-        const yS = 0.025 + 0.32; // die Spitze des Läufers (`kufen`: aufgebogen um 0,32 m)
+        const kv = P.kufeVorn != null ? P.kufeVorn : 0.32,
+            yS = 0.025 + kv; // die Spitze des Läufers (`kufen`: aufgebogen um 0,32 m)
         zug.push(B(x1 - 0.04, yS, 0, 0.02, 0.015, hz + 0.05, dunkel)); // das Querholz der Spitzen
-        zug.push(strang([[x1 - 0.02, yS, 0], [x1 + 0.7, 0.18, 0], [x1 + 1.55, 0.03, 0]], [0, 0, 1], 0.024, 0.024, dunkel)); // das Zugseil
+        if (P.hoerner) for (const sd of [-1, 1]) wand.push(strang([[x1 - 0.01, yS, sd * hz], [x1 + 0.02, (yS + P.hoerner) / 2, sd * hz], [x1 - 0.2, P.hoerner, sd * hz]], [0, 0, 1], 0.035, 0.035, dunkel));
+        const schere = [];
+        if (P.gabel) {
+            // die Schere: zwei Bäume von der Ladefläche zum Rücken des Tiers (`deichselZug`), am Kopf das Querholz
+            const yK = P.deichselZug != null ? P.deichselZug : 1.1,
+                xk = x1 + (P.deichselL != null ? P.deichselL : 2.0);
+            for (const sd of [-1, 1]) schere.push(strang([[xa + 0.2, yW, sd * P.gabel], [x1, (yW + yK) / 2, sd * P.gabel], [xk, yK, sd * P.gabel]], [0, 0, 1], 0.04, 0.04, dunkel));
+        } else if (!P.hoerner) zug.push(strang([[x1 - 0.02, yS, 0], [x1 + 0.7, 0.18, 0], [x1 + 1.55, 0.03, 0]], [0, 0, 1], 0.024, 0.024, dunkel)); // das Zugseil (am Hornschlitten führt die Hand)
         const innen = new THREE.Group();
         innen.add(baugruppe("ladeflaeche", flach));
         const aussen = new THREE.Group();
         aussen.add(baugruppe("zug", zug));
+        if (wand.length) aussen.add(baugruppe("kasten", wand));
+        if (schere.length) aussen.add(baugruppe("deichsel", schere));
+        return { innen, aussen };
+    }
+    // ── DER SAUMSATTEL (`topo: "saum"`, FUHRWERK): wo kein Wagen fährt, trägt das Tier die Last — der Säumer über die Pässe der
+    // Alpen (bis die Fahrstraßen kamen: Simplon 1806, Splügen 1822, Gotthard 1830 — de.wikipedia „Saumpfad“), das Kløvpferd des
+    // Nordens im Sommer. Der Sattel: zwei Bretter längs je Seite des Rückgrats, vorn und hinten gehalten von je einem Bogen (snl
+    // „kløv“: „to bonger (trefjøler) som i for- og bak-kant holdes sammen med bueformede brugder“), darunter das Polster; je Seite
+    // eine Last, beide gleich schwer (dieselbe Quelle). Der Saum, die Last des Tiers: 120–130 kg (de.wikipedia „Saumtier“) — je
+    // Seite ein Lägel (das Fässchen der Säumer) oder ein Sack (`last`: [Länge, Höhe, Breite]; GEWÄHLT aus 62 kg). Das Tier selbst ist
+    // ein Wesen des Kreatur-Gesetzes (wie das Zugtier jedes Fuhrwerks): hier stehen sein Rücken (`ruecken`) und die Last.
+    function bauSaum(H, P, ctx) {
+        const Q = epocheStoff,
+            holz = ctx.bodyMat,
+            dunkel = Q("holzDunkel"),
+            leder = Q("leder");
+        const S = scal(H, P),
+            xm = (S.fAx + S.rAx) / 2,
+            yR = P.ruecken,
+            [lL, lH, lB] = P.last,
+            sL = 0.62; // die Länge des Sattels (GEWÄHLT: der Rücken zwischen Widerrist und Kruppe)
+        const sattel = [B(xm, yR + 0.015, 0, sL / 2 + 0.06, 0.015, 0.26, leder)]; // das Polster
+        for (const sd of [-1, 1]) {
+            const bong = B(xm, yR + 0.06, sd * 0.13, sL / 2, 0.02, 0.07, holz);
+            bong.rotation.x = sd * 0.5; // das Brett (bong) liegt schräg am Rücken
+            sattel.push(bong);
+        }
+        for (const dx of [-sL / 2 + 0.05, sL / 2 - 0.05])
+            sattel.push(strang([[xm + dx, yR + 0.05, -0.2], [xm + dx, yR + 0.2, -0.08], [xm + dx, yR + 0.24, 0], [xm + dx, yR + 0.2, 0.08], [xm + dx, yR + 0.05, 0.2]], [1, 0, 0], 0.035, 0.03, dunkel)); // der Bogen (brugd)
+        const last = [];
+        for (const sd of [-1, 1]) {
+            const z = sd * (0.24 + lB / 2),
+                y = yR - lH / 2 + 0.06;
+            if (P.lastArt === "fass") last.push(C(xm, y, z, "x", lH / 2, lL, holz, teil(14, 8))); // das Lägel
+            else last.push(B(xm, y, z, lL / 2, lH / 2, lB / 2, Q("segeltuch"))); // der Sack
+            last.push(strang([[xm, yR + 0.22, sd * 0.06], [xm, y + lH / 2, z - sd * lB * 0.3]], [1, 0, 0], 0.012, 0.012, leder)); // der Strick zum Bogen
+        }
+        const innen = new THREE.Group();
+        innen.add(baugruppe("sattel", sattel));
+        const aussen = new THREE.Group();
+        aussen.add(baugruppe("last", last));
+        return { innen, aussen };
+    }
+    // ── DIE SÄNFTE (`topo: "saenfte"`, FUHRWERK): der Kasten auf zwei Tragstangen, Menschen tragen ihn auf den Schultern (die Sänfte
+    // Chinas — das „Bu yu“ der Sui „方四尺“, vier Chi im Geviert, zh.wikipedia 轎子 —, die Lettiga Italiens). `stange` die Höhe der
+    // Stangen (die Schulter, GEWÄHLT 1,3 m), `boden` der Boden des Kastens, `h` seine Wand, `dachArt` spitz (das Zeltdach) oder
+    // bogen (das Tuch auf Bögen).
+    function bauSaenfte(H, P, ctx) {
+        const Q = epocheStoff,
+            holz = ctx.bodyMat,
+            dunkel = Q("holzDunkel");
+        const S = scal(H, P),
+            hb = S.hz,
+            xm = (S.fAx + S.rAx) / 2,
+            kL = P.kabineLaenge,
+            xa = xm - kL / 2,
+            xb = xm + kL / 2,
+            yB = P.boden,
+            yW = yB + P.kastenH;
+        const kasten = [B(xm, yB, 0, kL / 2, 0.025, hb, dunkel)]; // der Boden
+        for (const sd of [-1, 1]) kasten.push(B(xm, (yB + yW) / 2, sd * hb, kL / 2, (yW - yB) / 2, 0.02, holz)); // die Seite
+        for (const x of [xa, xb]) kasten.push(B(x, (yB + yW) / 2, 0, 0.02, (yW - yB) / 2, hb, holz)); // Stirn und Rücken
+        for (const [x, z] of [[xa, -hb], [xa, hb], [xb, -hb], [xb, hb]]) kasten.push(C(x, (yB + yW) / 2, z, "y", 0.035, yW - yB + 0.04, dunkel, 8)); // der Eckpfosten
+        const dach = [];
+        if (P.dachArt === "bogen") {
+            const tuch = Q("segeltuch"),
+                hoch = 0.3,
+                punkt = (u, v, s) => [xa + kL * u, yW + hoch * Math.sin(Math.PI * v) * s, (hb + 0.03) * s * Math.cos(Math.PI * v)];
+            dach.push(gitter(teil(6, 2), teil(10, 5), (u, v) => punkt(u, v, 1), tuch, false));
+            dach.push(gitter(teil(6, 2), teil(10, 5), (u, v) => punkt(u, v, 0.985), tuch, true));
+        } else {
+            const r = Math.max(kL, 2 * hb) * 0.74,
+                zelt = new THREE.Mesh(new THREE.ConeGeometry(r, 0.38, 4, 1), holz);
+            zelt.rotation.y = Math.PI / 4;
+            zelt.scale.set(kL / (r * 1.38), 1, (2 * hb) / (r * 1.38));
+            zelt.position.set(xm, yW + 0.19, 0);
+            dach.push(zelt, C(xm, yW + 0.42, 0, "y", 0.05, 0.1, Q("messing"), 8));
+        }
+        const stangen = [];
+        for (const sd of [-1, 1]) stangen.push(B(xm, P.stange, sd * (hb + 0.06), (S.noseX - S.tailX) / 2, 0.04, 0.035, dunkel)); // die Tragstange
+        const innen = new THREE.Group();
+        innen.add(baugruppe("kasten", kasten));
+        const aussen = new THREE.Group();
+        aussen.add(baugruppe("dach", dach));
+        aussen.add(baugruppe("stangen", stangen));
         return { innen, aussen };
     }
     // ── DER SCHEIBENKARREN (`topo: "scheibenkarren"`, −3000; fahrzeug.gestalt#2): vier Scheibenräder (`zeitRad`, das Rad aus dem
@@ -5176,7 +5326,7 @@
         return { innen, aussen };
     }
     // die Gestalten mit eigenem Zug (Seil, Joch): `buildDeichsel` zeichnet für sie nichts
-    const EIGENER_ZUG = new Set(["schleife", "scheibenkarren"]);
+    const EIGENER_ZUG = new Set(["schleife", "scheibenkarren", "saum", "saenfte"]);
     const TOPO = {
         kutsche: bauKutsche,
         motorwagen: bauMotorwagen,
@@ -5185,6 +5335,8 @@
         karren: bauKarren,
         schleife: bauSchleife,
         scheibenkarren: bauScheibenkarren,
+        saum: bauSaum,
+        saenfte: bauSaenfte,
     };
 
     // Schwerpunkthöhe ABGELEITET aus der Form: Bodenfreiheit + Masse sitzt tief (Chassis/Akku) + etwas Aufbau.
@@ -7692,8 +7844,11 @@
     // DIE KULTUR wählt die Form, wo die Quelle ein eigenes Fuhrwerk nennt (`WAGEN_KULTUR`): die keltischen Räume den Vierradwagen
     // von Hochdorf und den Wagen von Wetwang statt Plaustrum und Cisium, Fernost die Wagen der Shang, Zhou und Qin, das Gissha, den
     // Pekinger Karren, das Daihachiguruma und die Rikscha, der Mittelmeerraum den iberischen Scheibenkarren und den sizilianischen
-    // Karren, der Norden Karjol und Stolkjerre. Was die Quellen für einen Raum nicht trennen, fährt die Zeile der Zeit (`_`): alpin
-    // wie Mitteleuropa, der Norden vor 1800 wie Mitteleuropa (benannt halb). Jede Form steht in `FUHRWERK` (ihre Maße, ihre Quelle).
+    // Karren, der Norden Karjol und Stolkjerre; vor 1800 den Schlitten (die Schleife der Steinzeit, die Schlitten und den Wagen von
+    // Oseberg, Kjelke, Pulk) und im Sommer das Kløvpferd, die Alpen den Hornschlitten, die Schleife der steilen Wege und bis zu den
+    // Fahrstraßen über die Pässe das Saumtier; im Mittelalter die Sänfte Chinas, den Handwagen von Heian und die Lettiga Italiens.
+    // Was die Quellen für einen Raum nicht trennen, fährt die Zeile der Zeit (`_`) bzw. die des Raums, den er erbt (`RAUM_ERBT`).
+    // Jede Form steht in `FUHRWERK` (ihre Maße, ihre Quelle).
     // DER WENDEKREIS: der Radstand jedes Fuhrwerks bleibt unter dem der Gattung von heute auf seinem Platz (der Bauer rechnet den
     // Wendekreis je Gattung von heute, `VK.wendeR`) — die Berline (3,65 m) steht darum als Stadtkutsche auf 3,0 m. Der Einachser
     // trägt seinen Radstand bis zum Zugtier (die vordere Ecke des Fahr-Satzes ist der Rücken des Tiers, `achsen: 1`).
@@ -7731,25 +7886,34 @@
     const WAGEN_KULTUR = {
         scheibe: {
             _: { transporter: "scheibenwagen", limousine: "ur_wagen", suv: "scheibenkarre", kompakt_fwd: "scheibenhandkarre", gt: "ur_plattform", supersport: "ur_sattel", pickup: "scheibenkastenkarre" },
+            nordisch: { transporter: "kufenschleife" },
+            alpin: { kompakt_fwd: "bergschleife" },
         },
         antike: {
             _: { transporter: "plaustrum", limousine: "carpentum", suv: "raeda", kompakt_fwd: "handkarren", gt: "cisium", supersport: "biga", pickup: "kastenkarren" },
             mitteleuropa: { transporter: "vierradwagen", gt: "keltenwagen" },
+            nordisch: { transporter: "arbeidsslede", kompakt_fwd: "kjelke" },
+            alpin: { kompakt_fwd: "bergschleife" },
             fernost: { transporter: "cn_ochsenkarren", limousine: "qin_anche", suv: "cn_ochsenkarren_reise", gt: "qin_gaoche", supersport: "zhou_wagen" },
         },
         mittelalter: {
             _: { transporter: "leiterwagen", limousine: "kobelwagen", suv: "zweiradkarren", kompakt_fwd: "handkarren", gt: "einspaenner", supersport: "biroccio", pickup: "kastenkarren" },
-            mediterran: { transporter: "carro" },
-            fernost: { transporter: "cn_ochsenkarren", limousine: "gissha" },
+            nordisch: { transporter: "arbeidsslede", limousine: "oseberg", kompakt_fwd: "kjelke", gt: "shetelig_slede", supersport: "pulk", pickup: "kloev" },
+            alpin: { transporter: "saumtier", kompakt_fwd: "bergschleife", pickup: "hornschlitten" },
+            mediterran: { transporter: "carro", gt: "lettiga" },
+            fernost: { transporter: "cn_ochsenkarren", limousine: "gissha", gt: "jiaozi", supersport: "teguruma" },
         },
         neuzeit: {
             _: { transporter: "leiterwagen", limousine: "stadtkutsche", suv: "planwagen", kompakt_fwd: "handkarren", gt: "kalesche", supersport: "biroccio", pickup: "kastenkarren" },
+            nordisch: { transporter: "arbeidsslede", kompakt_fwd: "kjelke", gt: "shetelig_slede", supersport: "pulk", pickup: "kloev" },
+            alpin: { transporter: "saumtier", kompakt_fwd: "bergschleife", pickup: "hornschlitten" },
             mediterran: { transporter: "carro" },
             fernost: { transporter: "cn_ochsenkarren", limousine: "pekingkarren", pickup: "daihachiguruma" },
         },
         feder: {
             _: { transporter: "leiterwagen", limousine: "brougham", suv: "planwagen", kompakt_fwd: "gig", gt: "phaeton", supersport: "sulky", pickup: "kastenkarren" },
             nordisch: { kompakt_fwd: "karjol", gt: "stolkjerre" },
+            alpin: { kompakt_fwd: "bergschleife", pickup: "hornschlitten" },
             mediterran: { transporter: "carro", pickup: "carretto" },
             iberisch: { pickup: "kastenkarren" },
             fernost: { transporter: "cn_ochsenkarren", limousine: "pekingkarren", kompakt_fwd: "rikscha", pickup: "daihachiguruma" },
@@ -7769,8 +7933,10 @@
     const FUHRWERK = {
         // ── DAS SCHEIBENRAD (−3500 … −2000): das Rad aus dem Laibacher Moor (Ø 72 cm, Achse 125 cm — dLib „Kolo z osjo“; en.wikipedia
         // „Ljubljana Marshes Wheel“), die Wagen der Standarte von Ur (vier Scheibenräder aus drei Teilen, vier Equiden, zwei Mann —
-        // en.wikipedia „Standard of Ur“), das Kupfermodell von Tell Agrab (ein Zweirad, auf dem der Lenker reitet). Maße der Wagen
-        // von Ur: keine im Netz gelesen (Littauer & Crouwel 1979 nicht zur Hand) — GEWÄHLT um das Laibacher Rad.
+        // en.wikipedia „Standard of Ur“), das Kupfermodell von Tell Agrab (ein Zweirad, auf dem der Lenker reitet; vier Onager —
+        // en.wikipedia „Tell Agrab“ GELESEN). Maße der Wagen von Ur: keine im Netz gelesen (Littauer & Crouwel 1979 nicht zur Hand; die
+        // Räder aus dem Königsfriedhof „apparently made up of three pieces“ ohne Ø; zum Vergleich der Wagen von Susa, Grab B 280: Räder
+        // 83 und 64,4 cm — nur der Auszug, nicht am Text geprüft) — GEWÄHLT um das Laibacher Rad.
         scheibenwagen: { topo: "scheibenkarren", achsen: 2, L: 3.0, WB: 2.1, D: 0.72, b: 1.2, bord: 0.25, zieher: "rind", kabineMitte: -0.1, kabineLaenge: 1.4, quelle: "Laibacher Moor: Rad Ø 72 cm GELESEN; Wagen des Bronocice-Gefäßes, vier Räder" },
         ur_wagen: { topo: "scheibenkarren", achsen: 2, L: 2.1, WB: 1.4, D: 0.72, b: 1.0, bord: 0.5, schirm: 1.1, zieher: "onager", quelle: "Standarte von Ur (um 2600 v. Chr.): vier Scheibenräder, Brustwehr vorn, vier Equiden; Maße GEWÄHLT" },
         ur_plattform: { topo: "scheibenkarren", achsen: 1, L: 1.1, t: 0.45, WB: 1.9, D: 0.72, b: 1.0, bord: 0.55, schirm: 0.95, zieher: "onager", quelle: "der zweirädrige Plattformwagen Mesopotamiens (Ur); Maße GEWÄHLT" },
@@ -7794,7 +7960,7 @@
         // (Weller) GELESEN — die Breite auf 1,3 m GEWÄHLT (die Gasse), Rad Ø 1,0 m (Neupotz)
         raeda: { topo: "karren", achsen: 2, L: 3.0, WB: 2.2, D: 1.0, b: 1.3, h: 0.5, wand: "brett", sitz: "bank", sitzLage: 0.72, zieher: "maultier", quelle: "thrakischer Reisewagen: Kasten ≈ 3 m (Weller) GELESEN; Rad Ø 1,0 m (Neupotz)" },
         // das Cisium (der leichte Zweiräder für ein Maultier, 250–300 kg — Weller); Maße GEWÄHLT
-        cisium: { topo: "karren", achsen: 1, L: 0.9, t: 0.5, WB: 1.9, D: 1.2, b: 0.9, h: 0.25, wand: "brett", sitz: "bank", sitzH: 0.35, sitzLage: 0.45, spritz: 0.35, gabel: 0.35, zieher: "maultier", quelle: "Cisium 250–300 kg (Weller); Maße GEWÄHLT" },
+        cisium: { topo: "karren", achsen: 1, L: 0.9, t: 0.5, WB: 1.9, D: 1.2, b: 0.9, h: 0.25, wand: "brett", sitz: "bank", sitzLage: 0.45, spritz: 0.35, gabel: 0.35, zieher: "maultier", quelle: "Cisium 250–300 kg (Weller); der Sitz auf der Kniekehlenhöhe des Gesetzes (0,45 m); Maße GEWÄHLT" },
         // die Biga des Circus: Rad ≈ 65 cm, Kasten 60 × 55 cm, Brustwehr ≈ 70 cm, 25–30 kg (en.wikipedia „Biga (chariot)“ nach
         // Junkelmann 2000, rekonstruiert) GELESEN; der Lenker steht auf der Achse
         biga: { topo: "karren", achsen: 1, L: 0.55, t: 0.4, WB: 2.0, D: 0.65, b: 0.6, h: 0.7, wand: "brust", boden: 0.38, radAussen: 0.14, sitz: "keiner", zieher: "pferd", quelle: "Junkelmann 2000: Rad 65 cm, Kasten 60 × 55 cm, Brust 70 cm GELESEN" },
@@ -7813,8 +7979,9 @@
         // 78 × 88 cm, Schirm-Halbmesser ≈ 65 cm (travelchinaguide.com, keine Museums-Seite) GELESEN und verdoppelt; Rad wie Zhou
         qin_anche: { topo: "karren", achsen: 1, L: 1.76, t: 0.5, WB: 2.4, D: 1.3, b: 1.3, h: 0.95, wand: "brett", schirm: [1.15, 1.3], radAussen: 0.35, speichen: 26, sitz: "keiner", zieher: "pferd", quelle: "Qin Nr. 2 (halbe Größe) Kasten 78 × 88 cm, Schirm r 65 cm GELESEN, × 2" },
         qin_gaoche: { topo: "karren", achsen: 1, L: 1.0, t: 0.5, WB: 2.3, D: 1.3, b: 1.2, h: 0.6, wand: "brust", boden: 0.72, schirm: [2.0, 1.1], radAussen: 0.5, speichen: 26, sitz: "keiner", zieher: "pferd", quelle: "Qin Nr. 1, der hohe Wagen mit Schirm; Maße wie Zhou, Schirm GEWÄHLT" },
-        // der chinesische Ochsenkarren auf zwei Bäumen (die Schere ist chinesisch, 4. Jh. v. Chr.); Rad wie der Pekinger Karren
-        cn_ochsenkarren: { topo: "karren", achsen: 1, L: 2.4, t: 0.45, WB: 2.4, D: 1.24, b: 1.0, h: 0.45, wand: "brett", speichen: 18, sitz: "keiner", gabel: 0.4, zieher: "rind", quelle: "Rad Ø 1,24 m wie der Pekinger Karren GELESEN; Kasten GEWÄHLT" },
+        // der chinesische Ochsenkarren auf zwei Bäumen (die Schere ist chinesisch, 4. Jh. v. Chr.); Rad wie der Pekinger Karren; der
+        // Kasten mit Geländer, so hoch wie die Räder (der Lastwagen der Song, 太平車: zwei Räder so hoch wie der Kasten — 東京夢華錄 卷三 „般載雜賣“) GELESEN als Form
+        cn_ochsenkarren: { topo: "karren", achsen: 1, L: 2.4, t: 0.45, WB: 2.4, D: 1.24, b: 1.0, h: 0.7, wand: "brett", speichen: 18, sitz: "keiner", gabel: 0.4, zieher: "rind", quelle: "Rad Ø 1,24 m wie der Pekinger Karren GELESEN; Kasten bis an die Räder (太平車) GELESEN als Form, Maße GEWÄHLT" },
         cn_ochsenkarren_reise: { topo: "karren", achsen: 1, L: 2.0, t: 0.45, WB: 2.4, D: 1.24, b: 1.0, h: 0.45, wand: "brett", plane: 0.65, speichen: 18, sitz: "keiner", gabel: 0.4, zieher: "rind", quelle: "der Ochsenkarren mit Dach (Reise); GEWÄHLT" },
         // ── DAS MITTELALTER (500 … 1550)
         // der Kobelwagen: vier hohe Räder gleicher Größe, langer Kasten mit halbhohen Seiten, Tuchverdeck (de.wikipedia „Kobelwagen“)
@@ -7825,10 +7992,14 @@
         // das Biroccio (it. „biroccio“ < lat. birotus, der leichte Zweiräder; der Pirutsch): der Sitz über der Achse, kein Kasten
         biroccio: { topo: "karren", achsen: 1, L: 0.9, t: 0.5, WB: 1.9, D: 1.3, b: 0.8, h: 0.1, wand: "keine", sitz: "bank", sitzH: 0.3, sitzLage: 0.5, spritz: 0.35, gabel: 0.35, zieher: "pferd", quelle: "biroccio (Treccani); Maße GEWÄHLT" },
         // der iberische Ochsenkarren (carro de bois): die Scheibe aus drei Bohlen fest auf der drehenden Achse (pt.wikipedia „Carro
-        // de bois“) GELESEN als Form; Maße GEWÄHLT (Galhano 1973 nicht zur Hand)
-        carro: { topo: "scheibenkarren", achsen: 1, L: 2.6, t: 0.5, WB: 2.6, D: 0.9, b: 1.2, bord: 0.45, zieher: "rind", quelle: "carro de bois: Scheibe aus drei Bohlen, drehende Achse GELESEN (Form)" },
-        // das Gissha (der Ochsenwagen des Hofs von Heian): der hohe Kasten mit Dach auf zwei großen Rädern, zwei lange Bäume
-        gissha: { topo: "karren", achsen: 1, L: 2.0, t: 0.55, WB: 2.6, D: 1.6, b: 1.0, h: 1.0, wand: "brett", plane: 0.3, planeUeber: 0.35, speichen: 18, sitz: "keiner", gabel: 0.45, zieher: "rind", quelle: "Gissha (Heian); Maße GEWÄHLT" },
+        // de bois“) GELESEN als Form; „a súa lonxitude é duns 5 m, con rodas macizas de 1 m de diámetro“, über 500 kg (gl.wikipedia
+        // „Carro galego“) GELESEN — Kasten 2,6 m + Deichsel 2,4 m sind die 5 m; Breite und Bord GEWÄHLT (Galhano 1973 nennt sie, nicht
+        // zur Hand)
+        carro: { topo: "scheibenkarren", achsen: 1, L: 2.6, t: 0.5, WB: 2.6, D: 1.0, b: 1.2, bord: 0.45, zieher: "rind", quelle: "Carro galego: Länge ≈ 5 m, Vollrad Ø 1 m GELESEN; Form pt.wikipedia GELESEN; Breite, Bord GEWÄHLT" },
+        // das Gissha (der Ochsenwagen des Hofs von Heian): das Haus „長さ8尺、高さ3尺4寸、広さ3尺2寸“ (Engishiki nach ja.wikipedia 牛車;
+        // 1 Shaku ≈ 0,303 m: 2,42 × 1,03 × 0,97 m) GELESEN; die Räder aus Kyōto Ø 1,44 / 1,48 m mit 21 Speichen (Nabunken, nur der
+        // Auszug) und die Spur der Furchen 1,45 m (Nagaoka-kyō) — der Kasten 0,97 + zweimal das Rad außen
+        gissha: { topo: "karren", achsen: 1, L: 2.42, t: 0.55, WB: 2.6, D: 1.46, b: 0.97, h: 0.83, wand: "brett", plane: 0.2, planeUeber: 0.35, radAussen: 0.24, speichen: 21, sitz: "keiner", gabel: 0.45, zieher: "rind", quelle: "Engishiki: Haus 8 × 3,4 × 3,2 Shaku GELESEN; Rad 1,44–1,48 m, 21 Speichen (Auszug); Spur 1,45 m GELESEN" },
         // ── DIE NEUZEIT (1550 … 1800)
         // die Stadtkutsche: die Berline der Achse (KHM Wien W 7) auf den Radstand der Stadt gekürzt, ohne Krone
         stadtkutsche: { topo: "kutsche", kutsche: { radstand: 3.0, spur: 1.3, ueberhangV: 0.3, ueberhangH: 0.6, radR: 0.75, radVorn: 0.66, fahrhoehe: 0.55, guertel: 1.5, dach: 2.25, kabineMitte: -0.15, kabineLaenge: 1.9, verdeck: 1, krone: false }, zieher: "pferd", quelle: "Berline KHM W 7 (L 600, H 270 cm) gekürzt; GEWÄHLT" },
@@ -7855,13 +8026,57 @@
         // die Stolkjerre (zwei Sitze über dem Kasten); Maße GEWÄHLT
         karjol: { topo: "karren", achsen: 1, L: 0.9, t: 0.5, WB: 2.0, D: 1.4, b: 0.75, h: 0.1, wand: "keine", sitz: "bank", sitzH: 0.35, sitzLage: 0.45, spritz: 0.45, verdeck: 0.75, gabel: 0.35, zieher: "pferd", quelle: "Karjol: große Räder, ein Sitz, Spritzbrett, Klappverdeck GELESEN (Form)" },
         stolkjerre: { topo: "karren", achsen: 1, L: 1.5, t: 0.45, WB: 2.1, D: 1.3, b: 1.1, h: 0.5, wand: "brett", sitz: "bank", sitzH: 0.45, sitzLage: 0.55, spritz: 0.4, gabel: 0.35, zieher: "pferd", quelle: "Stolkjerre; GEWÄHLT" },
-        // der sizilianische Karren: zwölf Speichen (it.wikipedia „Carretto siciliano“) GELESEN, bemalt; Maße GEWÄHLT
+        // der sizilianische Karren: „Ciascuna delle due ruote è composta da 12 raggi“, die zwei bemalten Seiten (masciddari, it.wikipedia
+        // „Carretto siciliano“) GELESEN; die Nabe ≈ 22 cm Ø, 25 cm lang (ICCD, Casa-Museo Uccello — nur der Auszug); Rad, Kasten und
+        // Schere nennt keine Museums-Seite: GEWÄHLT
         carretto: { topo: "karren", achsen: 1, L: 1.8, t: 0.5, WB: 2.2, D: 1.4, b: 0.9, h: 0.6, wand: "brett", bemalt: true, speichen: 12, sitz: "keiner", gabel: 0.35, zieher: "maultier", quelle: "Carretto siciliano: 12 Speichen, bemalt GELESEN" },
         // die Rikscha (Jinrikisha, Japan 1869): Rad 3 ft 6 in, Spur 3 ft, Sitz 21 in (industrialhistoryhk.org) GELESEN
         rikscha: { topo: "karren", achsen: 1, L: 0.85, t: 0.45, WB: 1.3, D: 1.07, b: 0.55, h: 0.1, wand: "keine", radAussen: 0.18, sitz: "bank", sitzH: 0.35, sitzLage: 0.5, verdeck: 1, gabel: 0.3, deichselL: 1.2, zieher: "mensch", quelle: "Rikscha: Rad 3 ft 6 in, Spur 3 ft, Sitz 21 in GELESEN" },
+        // ── DER NORDEN VOR 1800: „All tungtransport til lands ble kjørt på slede, hovedsakelig på vinterføre“, der Bauernkarren
+        // „utviklet seg som typer lite fra oldtiden“ (snl.no „hestekjøretøy“) — der Schlitten trägt die Last, im Sommer das Kløvpferd.
+        // `L` die Länge der Kufe, `WB` der Abstand der Stützen (der Radstand der Fahrt), `b` die Spur der Läufer, `deck` die Höhe der
+        // Ladefläche, `kasten` die Länge des Kastens, `bord` seine Wand
+        // die Schleife der Steinzeit (Kuokkanen 2000, „Stone Age sledges of central-grooved type“, Fennoscandia archaeologica XVI): die
+        // ganzen Kufen 317,5 / 396 / 410 cm, die Querleisten 87–108 cm GELESEN — im Norden fährt sie, wo der Süden schon das Rad trägt
+        kufenschleife: { topo: "schleife", L: 3.2, WB: 2.0, b: 1.0, deck: 0.4, kasten: 1.2, zieher: "mensch", quelle: "Kuokkanen 2000: Kufen 317,5–410 cm, Querleisten 87–108 cm GELESEN" },
+        // der Arbeitsschlitten von Oseberg (um 834, KHM C55000.202 „Den simple slede“): Kasten oben 2,05 m, unten 1,95 m, Grund 1,72 ×
+        // 0,70 m, Seiten 36–38 cm GELESEN (digitaltmuseum.no); die Kufe und die Höhe der Ladefläche GEWÄHLT (nach Sheteligs Schlitten)
+        arbeidsslede: { topo: "schleife", L: 2.5, WB: 1.7, b: 0.88, deck: 0.37, kasten: 1.95, bord: 0.37, kufeFlach: 0.8, kufeVorn: 0.35, gabel: 0.35, deichselL: 2.0, zieher: "pferd", quelle: "Oseberg C55000.202: Kasten 2,05/1,95 m, Grund 1,72 × 0,70 m, Seiten 36–38 cm GELESEN" },
+        // Sheteligs Schlitten (Oseberg, 1904 Nr. 242): Länge 2,02 m, über den Kufen ≈ 65 cm, Höhe vom Lauf zum Brett 36–38 cm, die
+        // lange Seite 1,30 m, der Pfosten am Heck (Tierkopf) 42,5 cm GELESEN (digitaltmuseum.no 0210212051445); die Wand GEWÄHLT
+        shetelig_slede: { topo: "schleife", L: 2.02, WB: 1.4, b: 0.65, deck: 0.37, kasten: 1.3, bord: 0.22, stirn: 0.3, kopf: 0.425, kufeFlach: 0.66, kufeVorn: 0.35, gabel: 0.32, deichselL: 2.0, zieher: "pferd", quelle: "Sheteligs Schlitten: 2,02 m, 65 cm, 36–38 cm, Seite 1,30 m, Pfosten 42,5 cm GELESEN" },
+        // die Pulk (sv. „ackja“): gebaut „som en båt med köl, stäv, spant och bord“ (sv.wikipedia „Ackja“) GELESEN als Form; 240 × 50 ×
+        // 17 cm (Museum Europäischer Kulturen II C 2481 a, Enontekiö um 1930 — nur der Auszug, nicht am Blatt geprüft); das Rentier zieht
+        pulk: { topo: "schleife", L: 2.4, WB: 1.6, b: 0.5, deck: 0.1, kasten: 2.0, bord: 0.12, stirn: 0.22, kufeFlach: 0.7, kufeVorn: 0.22, zieher: "rentier", quelle: "Ackja: wie ein Boot GELESEN; 240 × 50 × 17 cm (Auszug, ungeprüft)" },
+        // der Kjelke: „Mindre utgaver med mennesker som trekk-kraft kalles kjelker“ (snl.no „slede“) GELESEN als Form; Maße GEWÄHLT
+        kjelke: { topo: "schleife", L: 1.3, WB: 0.9, b: 0.5, deck: 0.28, kasten: 0.9, bord: 0.12, zieher: "mensch", quelle: "kjelke (snl): der kleine Schlitten des Menschen GELESEN; Maße GEWÄHLT" },
+        // das Kløvpferd: der Kløvsattel aus zwei Brettern und zwei Bögen, die Last je Seite gleich (snl.no „kløv“) GELESEN; der Rücken
+        // des Fjordpferds und die Säcke GEWÄHLT
+        kloev: { topo: "saum", L: 2.0, WB: 1.1, b: 0.5, ruecken: 1.38, last: [0.62, 0.48, 0.34], lastArt: "sack", zieher: "pferd", quelle: "kløvsal (snl): zwei Bretter, zwei Bögen, gleiche Last je Seite GELESEN" },
+        // der Oseberg-Wagen (um 834, KHM C55000/224, digitaltmuseum.no 0210212051481): Länge mit den Rädern 2,63 m, die Stange 2,65 m,
+        // der Korb 1,95 m lang, oben 1,69 m, am Boden 70 cm weit, Rad Ø 1 m mit 12 Speichen, Achsen 1,50 m GELESEN; der Korb liegt lose
+        // in den Böcken auf festen Achsen (`wiege`). Radstand = 2,63 − 1,0; die Höhe des Bodens und die des Korbs (≈ 42–44 cm, der
+        // Südgiebel im Grabungs-Tagebuch) GEWÄHLT
+        oseberg: { topo: "karren", achsen: 2, L: 1.95, WB: 1.63, D: 1.0, b: 0.7, h: 0.43, korb: 0.845, wand: "korb", wiege: true, boden: 0.78, radAussen: 0.2, speichen: 12, sitz: "keiner", deichselL: 2.5, zieher: "pferd", quelle: "Oseberg C55000/224: 2,63 m mit Rädern, Stange 2,65 m, Korb 1,95 × 1,69 m (Boden 0,70), Rad 1 m, 12 Speichen, Achse 1,50 m GELESEN" },
+        // ── DIE ALPEN: der Hornschlitten — die Kufen „vorn nach oben verlängert“ (die Hörner), mit Heu beladen „leicht mehr als eine
+        // Tonne“ (de.wikipedia „Hornschlitten“) GELESEN; Länge, Spur und Höhe der Hörner GEWÄHLT (keine Quelle nennt sie)
+        hornschlitten: { topo: "schleife", L: 2.6, WB: 1.8, b: 0.8, deck: 0.35, kasten: 2.0, fuder: 0.9, hoerner: 1.1, kufeFlach: 0.72, kufeVorn: 0.3, zieher: "mensch", quelle: "Hornschlitten: Hörner, Last > 1 t GELESEN; Maße GEWÄHLT" },
+        // die Schleife der steilen Wege (die „Schleipfe“; die Steirische „Mistschlapfn“ bei Koren — nicht gelesen): kurz, steil
+        // aufgebogen, eine Last Holz; GEWÄHLT
+        bergschleife: { topo: "schleife", L: 1.8, WB: 1.2, b: 0.6, deck: 0.25, kasten: 1.0, fuder: 0.3, kufeVorn: 0.5, zieher: "mensch", quelle: "GEWÄHLT (keine Quelle mit Maß gefunden)" },
+        // das Saumtier der Pässe: der Saum 120–130 kg (de.wikipedia „Saumtier“) GELESEN — je Seite ein Lägel von 62 l (r 0,19, L 0,55
+        // GEWÄHLT aus der Masse); die Fahrstraßen erst Simplon 1806, Splügen 1822, Gotthard 1830 (de.wikipedia „Saumpfad“)
+        saumtier: { topo: "saum", L: 2.1, WB: 1.15, b: 0.45, ruecken: 1.32, last: [0.55, 0.38, 0.38], lastArt: "fass", zieher: "maultier", quelle: "Saum 120–130 kg GELESEN; Fahrstraßen ab 1806 GELESEN; Lägel GEWÄHLT" },
+        // ── DAS MITTELALTER DER KULTUREN (gt, supersport): die Sänfte Chinas — „方四尺“, das Bu yu der Sui vier Chi im Geviert (Chi
+        // der Sui ≈ 29,6 cm; zh.wikipedia 轎子) GELESEN, vier Träger; Stangen und Höhe GEWÄHLT
+        jiaozi: { topo: "saenfte", L: 3.0, WB: 2.4, b: 1.18, kasten: 1.18, boden: 0.45, kastenH: 1.05, stange: 1.25, dachArt: "spitz", zieher: "mensch", quelle: "Bu yu (Sui): vier Chi im Geviert GELESEN; Stangen GEWÄHLT" },
+        // die Lettiga (lat. lectica, die Tragsänfte Italiens): das Tuch auf Bögen über dem Liegenden, zwei Träger; GEWÄHLT
+        lettiga: { topo: "saenfte", L: 3.0, WB: 2.4, b: 0.75, kasten: 1.75, boden: 0.5, kastenH: 0.55, stange: 1.1, dachArt: "bogen", zieher: "mensch", quelle: "lectica/lettiga (Form); Maße GEWÄHLT" },
+        // der Handwagen des Hofs von Heian (輦車, teguruma): ein Gissha, das Menschen ziehen — der Kasten kleiner; GEWÄHLT
+        teguruma: { topo: "karren", achsen: 1, L: 1.8, t: 0.55, WB: 1.8, D: 1.2, b: 0.85, h: 0.75, wand: "brett", plane: 0.22, planeUeber: 0.3, speichen: 18, sitz: "keiner", gabel: 0.4, deichselL: 0.6, zieher: "mensch", quelle: "teguruma (Form wie das Gissha, Menschen ziehen); Maße GEWÄHLT" },
     };
     // die Höhe der Deichsel am Kopf: der Rücken (Schere) bzw. der Hals (Joch) des Tiers, die Hand des Menschen (GEWÄHLT)
-    const ZUG_HOEHE = { pferd: 1.15, maultier: 1.05, onager: 1.0, rind: 1.1, mensch: 0.85 };
+    const ZUG_HOEHE = { pferd: 1.15, maultier: 1.05, onager: 1.0, rind: 1.1, mensch: 0.85, rentier: 0.75 };
     // DIE FORM DES FUHRWERKS (der EINE Durchgang `epocheForm`, vor der Zeit): P mit `fuhrwerk` → die Maße seiner Zeile. Ohne `fuhrwerk`
     // dasselbe Objekt (byte-gleich); eine unbekannte Zeile bricht laut. Idempotent: die Maße sind die der Zeile, nie die des P.
     function fuhrwerkForm(P) {
@@ -7874,8 +8089,28 @@
         if (F.topo === "kutsche") return Object.assign(Q, { rad: "speiche", epocheStufe: "kutsche", tumblehome: 0, taille: 0, haut: F.kutsche.verdeck >= 0.5 ? null : "offen" }, F.kutsche);
         const ein = F.achsen === 1,
             uH = ein ? F.L * (F.t != null ? F.t : 0.5) : (F.L - F.WB) / 2;
-        const WORT = ["wand", "plane", "planeUeber", "schirm", "sitz", "sitzH", "sitzLage", "spritz", "verdeck", "gabel", "speichen", "radAussen", "boden", "bemalt", "bord", "sattel", "joch", "deichselL", "zieher", "kabineMitte", "kabineLaenge"];
+        const WORT = ["wand", "plane", "planeUeber", "schirm", "sitz", "sitzH", "sitzLage", "spritz", "verdeck", "gabel", "speichen", "radAussen", "boden", "bemalt", "bord", "sattel", "joch", "deichselL", "zieher", "kabineMitte", "kabineLaenge", "korb", "wiege", "kufeFlach", "kufeVorn", "stirn", "kopf", "fuder", "hoerner", "ruecken", "last", "lastArt", "stange", "kastenH", "dachArt"];
         for (const k of WORT) if (F[k] !== undefined) Q[k] = F[k];
+        // OHNE RAD (der Schlitten, der Saumsattel, die Sänfte): die Kufe der Zeit vor dem Rad (`epocheStufe` schlitten: ihre Stoffe
+        // und der Schritt des Ziehers), die Ladefläche auf `deck`; was getragen wird, trägt keine Kufe (`getragen`)
+        if (F.topo === "schleife" || F.topo === "saum" || F.topo === "saenfte") {
+            const deck = F.deck != null ? F.deck : 0.4;
+            const uK = (F.L - F.WB) / 2;
+            Object.assign(Q, { achsen: 2, radstand: F.WB, ueberhangH: uK, ueberhangV: uK, spur: F.b, radR: 0.2, radVorn: 1, tumblehome: 0, taille: 0 });
+            const fh = Math.min(0.22, deck / 2);
+            Object.assign(Q, { rad: "kufe", epocheStufe: "schlitten", schweller: deck - fh, fahrhoehe: fh });
+            if (F.topo === "schleife") {
+                [Q.kabineMitte, Q.kabineLaenge] = [F.kabineMitte || 0, F.kasten || F.L];
+                Q.guertel = deck + (F.bord || 0.05);
+                Q.dach = Math.max(Q.guertel + (F.fuder || 0), deck + (F.kopf || 0), F.hoerner || 0) + 0.1;
+                if (F.gabel) Q.deichselZug = ZUG_HOEHE[F.zieher] || 1.1;
+                return Q;
+            }
+            Q.getragen = true;
+            if (F.topo === "saum") [Q.guertel, Q.dach] = [F.ruecken + 0.1, F.ruecken + 0.35];
+            else [Q.kabineMitte, Q.kabineLaenge, Q.guertel, Q.dach] = [0, F.kasten, F.boden + F.kastenH, F.boden + F.kastenH + 0.5];
+            return Q;
+        }
         Object.assign(Q, {
             achsen: F.achsen,
             radstand: F.WB,
