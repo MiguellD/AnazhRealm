@@ -5750,10 +5750,23 @@ class AnazhRealm_siedlung_ort {
             W: AnazhRealm.ORT_WAHL, // das Urteil über das Wasser (`ortNass` im Faden): wie bei der Wahl des Orts
             M: AnazhRealm.WERK_LAND_M,
             wegHalbM: W.breiteM / 2,
-            // was dem Weg in beiden Orten im Weg steht (fachwerk `planSperren`), in den Koordinaten des Rasters
-            sperren: [Sa, Sb].flatMap((S) =>
-                AnazhRealm.Gesetz("fachwerk:planSperren")(S.plan, S.ox - mx, S.oz - mz, W.halbM)
-            ),
+            // was dem Weg in beiden Orten im Weg steht (fachwerk `planSperren`), in den Koordinaten des Rasters — und der Acker
+            // jeder Flur, die die Sitzung kennt (flur-core `flurSperren`, flur13: der Weg läuft auf ihrer Anwand, nie quer durch
+            // die Streifen; bis hier schnitt er an der Meister-Welt 40 m Acker, der Feldweg zweier Weiler durch die Flur ihres Hauptorts)
+            sperren: [Sa, Sb]
+                .flatMap((S) => AnazhRealm.Gesetz("fachwerk:planSperren")(S.plan, S.ox - mx, S.oz - mz, W.halbM))
+                .concat(
+                    [...B.values()].flatMap((S) =>
+                        S.plan && S.plan.felder && S.plan.felder.length
+                            ? globalThis.__flurCore.flurSperren(S.plan.felder, S.ox - mx, S.oz - mz, W.breiteM / 2, {
+                                  x0: -m * W.schrittM,
+                                  z0: -m * W.schrittM,
+                                  d: W.schrittM,
+                                  n: 2 * m + 1,
+                              })
+                            : []
+                    )
+                ),
         }).then(
             (antwort) => {
                 const lok = antwort.pts;

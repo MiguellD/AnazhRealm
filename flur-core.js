@@ -58,6 +58,13 @@
         // DER RAIN (Grenze zweier Streifen): „two or three furrows left unploughed“ (Gray, English Field Systems 1915) — der Rain
         // ist so breit wie 2–3 Furchen des Pflugs (die Furche: phyto-core ACKER_GESETZ.furche.abstandM), das Gras bleibt stehen
         rainFurchen: Object.freeze([2, 3]),
+        // DIE ANWAND (flur13, der Weg folgt der Flur): der Streifen reicht „von einem Anwandel zum andern“ (de.wikipedia „Gewann“),
+        // der Pflug wendet auf dem Kopf des Streifens (Ridge and furrow: ein furlong ≈ 200 m, das Gespann wendet „along the headland“)
+        // — zwischen zwei Gewannen, an der Grenze der Gemarkung und am Rand des Orts liegt ein ungepflügter Streifen, und er ist der
+        // Weg der Flur: so breit, dass der Feldweg des Netzes (3,4 m) samt dem Raster seiner Suche (4 m) in ihm läuft (8 m, je
+        // Gewann die Hälfte). Bis flur13 hielt das Gewann nur den halben Rain (2 Furchen): kein Weg fand eine Grenze, der Feldweg
+        // zwischen den Orten lief quer durch die Streifen (Meister-Welt: 40 m Weg-Achse im Acker)
+        anwandM: 8,
         zelgen: 3,
         // DAS JAHR DER ZELGEN (Dreifelderwirtschaft, `flurZelge`): Brache → Winterfrucht → Sommerfrucht, je Jahr rückt jede Zelge
         // eine Rolle weiter. Die Tage zählen ab der Sommersaat (Georgi 26.4.): die Brache ist Viehweide bis Johanni (24.6., +59) und
@@ -360,7 +367,8 @@
         // DER RAIN AM GEWANN: auch zwei Gewanne stoßen nie aneinander — jedes hält am Rand den halben Rain der kleinsten Zahl Furchen,
         // jeder Streifen liegt ganz in seinem Gewann (bis hier ragte er quer bis zur halben Breite hinaus, längs bis an die Kante:
         // an der Bühne AH lagen 2 von 784 Nachbar-Streifen ohne Rain, Stoß an Stoß über die Grenze zweier Gewanne)
-        var grenzM = (furcheM * F.rainFurchen[0]) / 2;
+        // DIE ANWAND AM GEWANN (flur13): die Grenze trägt den Weg der Flur — je Gewann die halbe Anwand (`anwandM`)
+        var grenzM = F.anwandM / 2;
         // DIE GEMARKUNG liegt UM den gebauten Ort: das Land des Orts (`landM2`) ist der Ring zwischen dem Rand seiner Häuser
         // (`rOrt`, die äußerste Ecke eines Grundrisses) und rLand — π(rLand² − rOrt²) = landM2. Bis hier stand der Kreis um die
         // Mitte: die Metropole (dorf 7 300, Häuser bis 408 m) trug in ihm keinen Acker, ihre Bauern banden fremde Werke.
@@ -498,10 +506,17 @@
             var n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z)));
             for (var t = 0; t <= n; t++) legen(a.x + ((b.x - a.x) * t) / n, a.z + ((b.z - a.z) * t) / n, r);
         };
+        // die Stücke der Wege [ax, az, bx, bz, Weg, …] plan-lokal: die Grenze des Gewanns, das sie quert (flur13)
+        var wegStuecke = [],
+            wegNr = 0;
         [plan.roads, plan.feldwege].forEach(function (L) {
             (L || []).forEach(function (w) {
                 var P = w.pts || [];
-                for (var i = 0; i + 1 < P.length; i++) strecke(P[i], P[i + 1], (w.w || 0) / 2 + F.freiM);
+                for (var i = 0; i + 1 < P.length; i++) {
+                    strecke(P[i], P[i + 1], (w.w || 0) / 2 + F.freiM);
+                    if (Math.hypot(P[i + 1].x - P[i].x, P[i + 1].z - P[i].z) > 1e-6) wegStuecke.push(P[i].x, P[i].z, P[i + 1].x, P[i + 1].z, wegNr); // prettier-ignore
+                }
+                wegNr++;
             });
         });
         [plan.brunnen, plan.staende, plan.trees].forEach(function (L) {
@@ -556,7 +571,7 @@
         var frei = function (o) {
             if (!gemarkung(o)) return false;
             if (mauerR && fachwerkKern().distPunktOBB(0, 0, o) < mauerR) return false;
-            if (!huelleFern(o, F.freiM)) return false;
+            if (!huelleFern(o, grenzM)) return false; // am Rand des Orts die halbe Anwand: der Weg um den Ort (flur13)
             var w = Math.hypot(o.ex, o.ez) + rMax,
                 i0 = Math.floor((o.cx - w) / F.eimerM),
                 i1 = Math.floor((o.cx + w) / F.eimerM),
@@ -676,10 +691,85 @@
                 var gl = Math.hypot(gx, gz) || 1;
                 dx = -gz / gl;
                 dz = gx / gl;
+                // DER PFLUG-ACKER AM HANG LIEGT IM GEWANN (flur13): liegt eine Achse des Gewanns so nah an der Höhenlinie, dass ihr
+                // Gefälle längs ≤ der Hälfte des Hangs und ≤ 4 % bleibt (USDA NRCS Conservation Practice Standard 330 „Contour
+                // Farming“ 2017: „maximum row grade … one-half of the up-and-down-hill slope … maximum 4-percent“), läuft der Streifen
+                // längs ihr — von Anwand zu Anwand, der Kopf rechtwinklig am Weg; die Bank der Terrasse bleibt auf der Höhenlinie
+                var au = dx * cT + dz * sT,
+                    av = -dx * sT + dz * cT,
+                    sa = Math.min(Math.abs(au), Math.abs(av));
+                if (!terr && sa <= 0.5 && gm * sa <= 0.04) {
+                    if (Math.abs(au) >= Math.abs(av)) (dx = cT), (dz = sT);
+                    else (dx = -sT), (dz = cT);
+                }
             } else {
-                var wR = th + 2 * Math.PI * S("richtung:" + W.i + ":" + W.j)();
+                // im Flachen läuft der Streifen von Anwand zu Anwand: längs einer Achse des Gewanns (aus seinem Strom), sein Kopf stößt
+                // rechtwinklig an den Weg der Flur (flur13; bis hier lag er in jeder Richtung, der Kopf schräg an der Grenze)
+                var wR = th + (S("richtung:" + W.i + ":" + W.j)() < 0.5 ? 0 : Math.PI / 2);
                 dx = Math.cos(wR);
                 dz = Math.sin(wR);
+            }
+            // DER WEG WIRD ZUR GRENZE DES GEWANNS (flur13): läuft ein Weg des Plans (Gasse, Feldweg) durch das Gewann, teilen sich
+            // die Streifen an ihm — sie stoßen rechtwinklig an ihn (der Weg ist ihre Anwand) oder laufen längs (er ist ihr Rain),
+            // am Hang nur, was die Regel der Höhenlinie trägt (NRCS 330, oben); die Bank der Terrasse bleibt auf der Höhenlinie.
+            // Bis hier lagen die Streifen in der Richtung des Gewanns, und die Landstraße durch den Ort schnitt sie schräg
+            var wegAmGewann = false;
+            if (!terr) {
+                var wLen = {},
+                    wVx = {},
+                    wVz = {},
+                    wBest = 0,
+                    wx = 0,
+                    wz = 0;
+                for (var ws = 0; ws < wegStuecke.length; ws += 5) {
+                    var a0 = wegStuecke[ws] * cT + wegStuecke[ws + 1] * sT,
+                        b0 = -wegStuecke[ws] * sT + wegStuecke[ws + 1] * cT,
+                        a1 = wegStuecke[ws + 2] * cT + wegStuecke[ws + 3] * sT,
+                        b1 = -wegStuecke[ws + 2] * sT + wegStuecke[ws + 3] * cT;
+                    var q0 = 0,
+                        q1 = 1;
+                    [
+                        [a1 - a0, a0, W.u0, W.u1],
+                        [b1 - b0, b0, W.v0, W.v1],
+                    ].forEach(function (Q) {
+                        if (Math.abs(Q[0]) < 1e-12) {
+                            if (Q[1] < Q[2] || Q[1] > Q[3]) q1 = -1;
+                            return;
+                        }
+                        var e0 = (Q[2] - Q[1]) / Q[0],
+                            e1 = (Q[3] - Q[1]) / Q[0];
+                        q0 = Math.max(q0, Math.min(e0, e1));
+                        q1 = Math.min(q1, Math.max(e0, e1));
+                    });
+                    if (!(q1 > q0)) continue;
+                    // je Weg (sein Zug aus Stücken) die Länge im Gewann und seine Richtung dort (die Summe seiner Stücke)
+                    var wi = wegStuecke[ws + 4];
+                    wLen[wi] = (wLen[wi] || 0) + (q1 - q0) * Math.hypot(wegStuecke[ws + 2] - wegStuecke[ws], wegStuecke[ws + 3] - wegStuecke[ws + 1]); // prettier-ignore
+                    wVx[wi] = (wVx[wi] || 0) + (q1 - q0) * (wegStuecke[ws + 2] - wegStuecke[ws]);
+                    wVz[wi] = (wVz[wi] || 0) + (q1 - q0) * (wegStuecke[ws + 3] - wegStuecke[ws + 1]);
+                    if (wLen[wi] > wBest) {
+                        wBest = wLen[wi];
+                        var vl = Math.hypot(wVx[wi], wVz[wi]) || 1;
+                        wx = wVx[wi] / vl;
+                        wz = wVz[wi] / vl;
+                    }
+                }
+                if (wBest >= F.laengeMinM) {
+                    var gk2 = Math.hypot(gx, gz) || 1,
+                        kx = -gz / gk2,
+                        kz = gx / gk2;
+                    [
+                        [-wz, wx],
+                        [wx, wz],
+                    ].some(function (c) {
+                        var sa2 = Math.abs(c[0] * kz - c[1] * kx);
+                        if (gm > F.konturHang && !(sa2 <= 0.5 && gm * sa2 <= 0.04)) return false;
+                        dx = c[0];
+                        dz = c[1];
+                        wegAmGewann = true;
+                        return true;
+                    });
+                }
             }
             // die Richtung im gedrehten Rahmen und ihre Normale; die Streifen quer über das Gewann, je einer seine Breite
             var ru = dx * cT + dz * sT,
@@ -740,7 +830,8 @@
                     sL = (t1 - t0) / nS;
                 var n = 0,
                     best = 0,
-                    bestEnde = -1;
+                    bestEnde = -1,
+                    alle = []; // jeder Lauf ≥ laengeMinM (das Gewann am Weg trägt die Streifen zu beiden Seiten)
                 for (var k = 0; k < nS; k++) {
                     var tm = t0 + (k + 0.5) * sL,
                         P = welt(pu + tm * ru, pv + tm * rv);
@@ -761,14 +852,16 @@
                         !nass(ox + P.x, oz + P.z) &&
                         gefaelle(P.x, P.z) <= gMax &&
                         ecke4;
+                    if (!ok && n * sL >= F.laengeMinM) alle.push([t0 + (k - n) * sL, t0 + k * sL]);
                     n = ok ? n + 1 : 0;
                     if (n > best) {
                         best = n;
                         bestEnde = k;
                     }
                 }
+                if (n * sL >= F.laengeMinM) alle.push([t0 + (nS - n) * sL, t0 + nS * sL]);
                 if (best * sL < F.laengeMinM) return null;
-                return { ta: t0 + (bestEnde + 1 - best) * sL, tb: t0 + (bestEnde + 1) * sL, pu: pu, pv: pv };
+                return { ta: t0 + (bestEnde + 1 - best) * sL, tb: t0 + (bestEnde + 1) * sL, pu: pu, pv: pv, alle: alle };
             };
             for (var off = n0 + grenzM; off < n1 - grenzM; ) {
                 var w, teilung, L,
@@ -806,7 +899,7 @@
                 // Bis flur12 wurde ein Lauf, der die eine wartende Länge nicht trug, GANZ zur Bank: die Läufe des Gewanns (um 188 m)
                 // lagen als Bänke statt der Böschungen (Median 130 statt 92 m) — die Hang-Bühne ksHang im Median 0,274, schlechtester
                 // Ort 0,81 gegen das Band 0,25. Der Streifen des Gewanns ist EIN Stück.
-                var stuecke = [[L.ta, L.tb]];
+                var stuecke = wegAmGewann ? L.alle : [[L.ta, L.tb]];
                 if (terr) {
                     stuecke = [];
                     for (var tq = L.ta; ; ) {
@@ -875,6 +968,26 @@
         mass.ksGewann = r6(fm.ksGewann);
         mass.ksHang = r6(fm.ksHang);
         return { parzellen: parzellen, mass: mass };
+    }
+    // DER ACKER STEHT DEM WEG IM WEG (flur13, rein): die Parzellen `felder` eines Orts (`flurPlan`, plan-lokal) als gedrehte Boxen
+    // {cx, cz, phi, ex, ez} um (dx, dz) verschoben und um `halbM` (die halbe Breite des Wegs) gewachsen — nur die, die das Raster
+    // `r` {x0, z0, d, n} berühren. Der Feldweg zwischen den Orten (fachwerk `wegZwischen`) läuft so auf der Anwand, nie quer durch
+    // die Streifen. Leser: der Wirt (`_wegenetzLegen`).
+    function flurSperren(felder, dx, dz, halbM, r) {
+        var aus = [],
+            lo = r ? r.x0 : -Infinity,
+            hiX = r ? r.x0 + (r.n - 1) * r.d : Infinity,
+            loZ = r ? r.z0 : -Infinity,
+            hiZ = r ? r.z0 + (r.n - 1) * r.d : Infinity;
+        (felder || []).forEach(function (f) {
+            if (!f || !isFinite(f.cx) || !isFinite(f.cz)) return;
+            var cx = f.cx + dx,
+                cz = f.cz + dz,
+                R = Math.hypot(f.ex, f.ez) + halbM;
+            if (cx + R < lo || cx - R > hiX || cz + R < loZ || cz - R > hiZ) return;
+            aus.push({ cx: cx, cz: cz, phi: f.phi || 0, ex: f.ex + halbM, ez: f.ez + halbM });
+        });
+        return aus;
     }
     // DER ERDBAU DER FLUR (Karte 2 mensch.nahrung.erdbau S3, rein): je Bank einer Terrasse (`flurPlan`, `terrasse`) ihre ebenen
     // Platten längs der Höhenlinie, je Schritt des Laufs (`FLUR_GESETZ.schrittM`) eine — die Höhe der Platte die Natur an ihrer
@@ -997,6 +1110,7 @@
         flurMass: flurMass,
         flurGemarkung: flurGemarkung,
         flurPlan: flurPlan,
+        flurSperren: flurSperren,
         flurErdbau: flurErdbau,
         flurArbeit: flurArbeit,
         VERSION: VERSION,
