@@ -942,6 +942,8 @@ class AnazhRealm_studio_bruecke {
         _workshopRebuildPreviewMesh: "_workshopRebuildPreviewMesh",
         // der Karten-Atlas: seine Zelle folgt dem Gesetz von jetzt am Ort (Maße, Ringe, Texturen; jede Karte backt neu)
         _impostorAtlasTexturen: "_karteZelleFolgt",
+        // die fernen Halm-Stoffe (`_halmFerneStoffe`): der Knoten der Ferne baut neu, jeder gegossene Klon nimmt ihn am Ort
+        _halmFerne: "_halmFerneFaden",
     });
     // WAS EIN BAUER IST (die EINE Regel für den Tausch und für jede Zählung): eine Methode, die Gebautes erzeugt (`new THREE.…` Netz,
     // Geometrie, Stoff, Textur, Attribut; ein Knoten aus TSL) oder in ein Feld schreibt (`this._x`, `this.state.x`, `st.x`), das

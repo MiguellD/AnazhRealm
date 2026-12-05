@@ -63,8 +63,10 @@ class AnazhRealm_stoff_material {
     // die Füße der Halme um die Streckung des Gesetzes (bis 14-fach, begrenzt von `_wieseFernGrenzen` in der vierten Zeile der
     // Instanz-Matrix), bis w22-strauch-karte wurde der Halm quer um sie breiter (Keile von 2,5 m Breite im mittleren Gras), bis
     // w14-wiese-saum streckte er jede waagrechte Lage (der Halm lag 12° über dem Boden).
-    _halmFerne(mat) {
-        const da = this._halmFerneStoffe && this._halmFerneStoffe.get(mat);
+    // DER FADEN DER FERNE (`STAMM_FAEDEN`, `_halmFerneFaden`): `am` ist ein schon gegossener Klon — er nimmt den Knoten des Gesetzes
+    // von jetzt AM ORT (dasselbe Stück, das die Netze der Ferne tragen), statt dass ein zweiter Klon daneben entsteht.
+    _halmFerne(mat, am = null) {
+        const da = !am && this._halmFerneStoffe && this._halmFerneStoffe.get(mat);
         if (da) return da;
         const T = THREE.TSL;
         if (!this._halmFerneKnoten) {
@@ -104,13 +106,23 @@ class AnazhRealm_stoff_material {
             // die Gestalt um den Fuß des Büschels: waagrecht × breite — die Füße streuen mit der Breite der Halme (keine Klumpung,
             // Nilsons Ω = 1) —, senkrecht × hoehe (1: so hoch wie die Nähe), ihr Wiegen mit ihr
             this._halmFerneKnoten = jahr.add(sway).mul(T.vec3(H.breite, H.hoehe, H.breite).mul(v));
-            this._halmFerneStoffe = new Map();
         }
+        if (!this._halmFerneStoffe) this._halmFerneStoffe = new Map();
         // der Klon trägt die Stoff-Werte des Halms (Zahlen; `userData` als Kopie, `_stoffWert` liest sie am Stoff)
-        const m = mat.clone();
+        const m = am || mat.clone();
         m.positionNode = this._halmFerneKnoten;
+        if (am) am.needsUpdate = true; // das Programm baut neu, das Netz behält seinen Stoff
         this._halmFerneStoffe.set(mat, m);
         return m;
+    }
+    // DER FADEN DER FERNEN HALME: nach einem Tausch des Gesetzes baut der Knoten der Ferne neu (`_halmFerne`), und jeder gegossene
+    // Klon nimmt ihn am Ort — das Register `this._halmFerneStoffe` hält danach dieselben Stoffe im neuen Gesetz. Rückgabe: ihre Zahl.
+    _halmFerneFaden() {
+        const S = this._halmFerneStoffe;
+        this._halmFerneKnoten = null;
+        if (!S || !S.size) return 0;
+        for (const [mat, m] of S) this._halmFerne(mat, m);
+        return S.size;
     }
 
     // DER HALM IM JAHR (w26-winter-fichte, vegetation.K5#2) — der EINE Leser der Gestalt des Halms im Stoff: phyto-core
