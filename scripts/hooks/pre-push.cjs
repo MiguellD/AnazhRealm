@@ -78,11 +78,24 @@ function schubBuecher(text, git) {
 // „ERDE_HYPS“ in planet-core.js, „PREIS_RUHE_S || 65“ in stamm/dirigent-regler.js —, alles Rot der Linie, kein Buch des Schubs): nennen
 // die Rot-Zeilen Dateien und keine davon ist ein Buch des Schubs, ist es nicht seins — er geht, laut mit den Tätern; nennen sie
 // keine Datei, hält er (nie geraten)
+// JE ROTEM GLIED (fluss 5.12.: die Wetter-Wache nennt ihre Täter ohne Endung — „siedlung-satz:367 performance.now“ —, die Liste las nur
+// Namen mit Endung; stand daneben ein fremdes Rot mit Dateinamen, ging ein eigenes Rot der Wache als fremd durch): jedes rote Glied muss
+// selbst eine Datei nennen, und keine davon darf ein Buch des Schubs sein — auch beim Stamm ohne Endung (`name:zeile`)
 function fremdesRot(aus, buecher) {
-    const genannt = new Set();
-    for (const z of String(aus || "").split("\n")) if (/❌/.test(z)) for (const m of z.matchAll(/\b((?:[\w-]+\/)*[\w.-]+\.(?:c?js|mjs|json|md|html))\b/g)) genannt.add(m[1]);
-    const eigen = [...genannt].filter((d) => (buecher || []).some((b) => b === d || b.endsWith("/" + d) || d.endsWith("/" + b)));
-    return genannt.size && !eigen.length ? [...genannt] : null;
+    const alle = new Set();
+    const stamm = (b) => b.replace(/^.*\//, "").replace(/\.\w+$/, "");
+    const eigenB = (d) => (buecher || []).some((b) => b === d || b.endsWith("/" + d) || d.endsWith("/" + b) || stamm(b) === d);
+    for (const block of ("\n" + String(aus || "")).split(/\n\s*ROT /).slice(1)) {
+        const genannt = new Set();
+        for (const z of block.split("\n"))
+            if (/❌/.test(z)) {
+                for (const m of z.matchAll(/\b((?:[\w-]+\/)*[\w.-]+\.(?:c?js|mjs|json|md|html))\b/g)) genannt.add(m[1]);
+                for (const m of z.matchAll(/(?<![\w./-])([\w-]+):\d+\b/g)) genannt.add(m[1]);
+            }
+        if (!genannt.size || [...genannt].some(eigenB)) return null;
+        for (const d of genannt) alle.add(d);
+    }
+    return alle.size ? [...alle] : null;
 }
 function hakenUrteil(status, signal, aus, buecher = null) {
     const z = String(aus || "");
@@ -120,6 +133,9 @@ function selbsttest() {
     soll(hakenUrteil(1, null, vertrag, ["stamm/studio-bruecke.js", "scripts/werkbank.cjs"]).halten, false, "ein Rot, das nur fremde Bücher nennt, geht");
     soll(hakenUrteil(1, null, vertrag, ["stamm/dirigent-regler.js"]).halten, true, "ein Rot an einem Buch des Schubs hält");
     soll(hakenUrteil(1, null, "  ROT x (1 s)\n  ❌ das Gesetz bricht\n", ["stamm/a.js"]).halten, true, "ein Rot ohne Datei hält");
+    const wache = "  ROT diag-wetter-wache --quelle (6 s)\n    ❌ ROT — (W) WANDUHR _willeBis liest die Gerätezeit ohne Grund — siedlung-satz:367 performance.now\n";
+    soll(hakenUrteil(1, null, vertrag + wache, ["stamm/siedlung-satz.js"]).halten, true, "ein eigenes Rot ohne Endung neben fremdem Rot hält"); // prettier-ignore
+    soll(hakenUrteil(1, null, vertrag + wache, ["stamm/studio-bruecke.js"]).halten, false, "ein fremdes Rot ohne Endung geht"); // prettier-ignore
     soll(urteilZeilen("refs/heads/x aaaabbbbccccdddd refs/heads/welt 0000\nrefs/heads/k eeee refs/heads/koordination ffff\n", 4851), [`dein Urteil: node scripts/werkbank.cjs urteil aaaabbbbcccc --port 4851`], "dein Urteil: nur der Kopf auf welt");
     soll(urteilZeilen("(delete) 0000 refs/heads/welt bbbb\n", 4851), [], "ein Löschen von welt: kein Urteil");
     const lg = (vorn, merges) => (a) => (a[0] === "merge-base" ? { status: vorn ? 0 : 1 } : { status: 0, stdout: merges });
