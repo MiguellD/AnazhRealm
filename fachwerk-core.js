@@ -8450,9 +8450,10 @@
     // keinen Wagen (`frei`); wo die Spuren dabei näher rücken als zwei halbe Wagen, ist eine ENGE (einer zur Zeit). Durch die
     // Kreuzung fährt er geradeaus gerade, sonst im Bogen seines Wendekreises (`kurveR`); trägt keiner (ein Grundriss, ein Tritt
     // im Bogen, der Bogen länger als die Kreuzung), ist das Abbiegen verboten (`wege`, `verboten`). Ein Netz
-    // ohne Wende fährt nicht: DIE WENDE am Ende jeder Trasse — ein Kreis von `wendeM` (den der größte Wagen der Stadt im Kriechen
-    // samt der Glättung seiner Linie umfährt: die Limousine, Radstand 3,05 m, 0,52 rad, bei 2,5 m/s 6,3 m um ihren Schwerpunkt; bis
-    // w4-verkehr-c2 6,5 m, die Linie zog ihn auf 6,1 m, und sie fuhr 0,8 m außen um jeden) (frei um
+    // ohne Wende fährt nicht: DIE WENDE am Ende jeder Trasse — ein Kreis vom Ring des Orts (`wendeRVon`: den der größte Wagen
+    // SEINER Flotte im Kriechen samt der Glättung seiner Linie umfährt, nie enger als `wendeM` — die Limousine, Radstand 3,05 m,
+    // 0,52 rad, bei 2,5 m/s 6,3 m um ihren Schwerpunkt; bis w4-verkehr-c2 6,5 m, die Linie zog ihn auf 6,1 m, und sie fuhr 0,8 m
+    // außen um jeden) (frei um
     // `halbM` + `wendeRandM`) `wendeAbM` vom Ende in jeder Richtung, die Spur hinein, der Kreis den langen Weg herum (von der
     // Spur heraus fort), die Spur heraus (`bahn`), je Ende bis `wendeN` — und um ihn DER PLATZ: die Stellen eines Wagens
     // (`parkL` × `parkB`) längs des Kreises, frei von Grundriss, Tritt, der Mitte jedes Wegs (die Gasse bleibt dem Fuß) und der
@@ -8461,7 +8462,34 @@
     // Boden (`verkehrsBoden`). `wendeAbM` reicht bis 80 m (höchstens die halbe Strecke): bis w12-verkehr 40 — an der Stadt des
     // Worts (stadt-voll, 836,09/438,24) trug das Ende im Osten in 40 m keinen freien Kreis, mit ihm 3 statt 1 Wende, 21 Plätze für 20.
     var VERKEHR_GESETZ = { hausJeWagen: 15, breiteM: 4.9, naheM: 2.5, stossM: 3.1, spurM: 1.25, halbM: 1.2, ausweichM: 3, einweichM: 2.5, kreuzM: 6, kurveR: 5.5, abbiegRandM: 0.3, wendeM: 7,
-      wendeRandM: 1.2, wendeAbM: [7, 80], abzweigM: 2, abzweigAussenM: 0.3, abzweigZulaufM: 10, abzweigFreiM: 8, wendeN: 8, parkL: 5.4, parkB: 2.3, parkRandM: 0.6, zelleM: 8, hangMax: 0.3, ringRandM: 1, flaecheM: 0.1, kreuzSpurM: 3 };
+      wendeRandM: 1.2, wendeAbM: [7, 80], abzweigM: 2, abzweigAussenM: 0.3, abzweigZulaufM: 10, abzweigFreiM: 8, wendeN: 8, parkL: 5.4, parkB: 2.3, parkRandM: 0.6, zelleM: 8, hangMax: 0.3, ringRandM: 1, flaecheM: 0.1, kreuzSpurM: 3,
+      kriechMs: 2.5, linieM: 4 };
+    // DER RING DER WENDE JE ORT (Koordinator 6.12., der Pickup von heute, Radstand 3,69 m): der Wendekreis gehört dem Wagen, nicht
+    // dem Gesetz. Die Flotte des Orts folgt aus dem Plan allein — `verkehrVon` (Menge und Häuser) → vehicle-core `flotte` (die
+    // Gattung aus dem Anteil und der Rolle des Hauses) → `wagenFuer` (die Form aus Jahr, Same und Kulturraum) → `exportDrive` —,
+    // dieselbe Wahl wie der Wirt (`_verkehrAnlegen`); sie liest keine Wende, die Wende liest sie. Je Wagen sein Wendekreis
+    // (`wendeKreis`: die Lenksäule trägt maxSteer / (1 + kriechMs · sfK), die Hinterachse rollt im Abstand L / tan δ um die
+    // Mitte, der Schwerpunkt c vor ihr: R = √((L / tan δ)² + c²)) und der Ring, auf dem ihn die Linie des Fahrers nie enger fährt
+    // (`linieKreis`: die Linie mittelt je Meter über ±linieM, ein Kreis vom Radius ρ rückt dabei auf ρ · Σ cos(k/ρ) / (2·linieM + 1),
+    // 1 % darüber) — der Ring des Orts ist der größte, nie enger als `wendeM`. `kriechMs` und `linieM` sind der Stil des Wirts
+    // (AnazhRealm.VERKEHR.stil.kriechMs, kurveM; er liest dieselben zwei Funktionen und meldet laut, wenn eine Wende enger liegt).
+    // Bis hier trug jede Wende 7 m, bemessen für die Limousine: heute (Jahr 2025) wendeten 53 Pickups von 202 Wagen (23 Orte des
+    // Nachbaus) nicht im Kreis, mit den Transportern 66 nicht auf der Linie.
+    function wendeKreis(d, lenk, kriechMs){
+      const delta=lenk*d.lenkung.maxSteer/(1+kriechMs*d.lenkung.sfK);
+      return Math.hypot((d.zweispur.b+d.zweispur.c)/Math.tan(delta), d.zweispur.c); }
+    function linieKreis(R, linieM){
+      const zieht=(r)=>{ let c=1; for(let k=1;k<=linieM;k++) c+=2*Math.cos(k/r); return c/(2*linieM+1); };
+      let r=R; for(let k=0;k<8;k++) r=R/zieht(r); return r*1.01; }
+    function wendeRVon(plan){
+      const V=VERKEHR_GESETZ, von=verkehrVon(plan); if(!von.n) return V.wendeM;
+      const VC=globalThis.__vehicleCore;
+      if(!VC||typeof VC.flotte!=='function'||typeof VC.wagenFuer!=='function'||typeof VC.exportDrive!=='function') throw new Error('fachwerk: der Ring der Wende liest die Flotte des Orts (vehicle-core flotte · wagenFuer · exportDrive) — der Kern ist nicht geladen');
+      const seed=plan.seed>>>0, jahr=plan.jahr+(plan.spanne||0), fl=VC.flotte(von.slots.length,seed,von.slots.map(si=>plan.slots[si]&&plan.slots[si].rolle));
+      let R=V.wendeM;
+      for(let w=0;w<von.slots.length;w++){ const wahl=VC.wagenFuer(fl[w],jahr,seed+w,plan.region), P=VC.PRESETS[wahl.rezept];
+        R=Math.max(R,linieKreis(wendeKreis(VC.exportDrive(Object.assign({},P.s,P.fx,wahl.ov||{}),wahl.rezept),1,V.kriechMs),V.linieM)); }
+      return Math.ceil(R*100-1e-9)/100; }
     // so viele Kreise neben der Strecke prueft die Wende am Weg (`verkehrsNetz`, die zweite Suche eines Endes ohne Wende) hoechstens
     var WENDE_WEG_N = 48;
     function verkehrVon(plan){
@@ -8499,6 +8527,7 @@
     function verkehrsNetz(plan, ox, oz, ohneWende, boden){
       const V=VERKEHR_GESETZ, zu=sperrenRaster(planSperren(plan,ox,oz,0),V.zelleM);
       const zuP=sperrenRaster(planSperren(plan,ox,oz,0.2),V.zelleM);
+      const ringR=ohneWende?V.wendeM:wendeRVon(plan);   /*der Ring jeder Wende: der größte Wagen der Flotte des Orts (`wendeRVon`)*/
       const frei=(x,z,r)=>!zu(x,z,r);
       const gang=(p,q,r)=>{ const m=Math.max(1,Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/0.5)); for(let u=0;u<=m;u++) if(!frei(p.x+(q.x-p.x)*u/m,p.z+(q.z-p.z)*u/m,r)) return false; return true; };
       // DIE KNOTEN: je Punkt einer Trasse, die zwei Wagen trägt (über dem Wasser die Achse der Brücke, `wegUeberBruecken`), die
@@ -8681,7 +8710,7 @@
               for(let k=1;k<=n2;k++) pts.push({x:p1.x+tx*k/n2, z:p1.z+tz*k/n2});
               return pts; }}); } }
         return alle.sort((x,y)=>x.L-y.L); };
-      // DIE WENDE AM ENDE (`wenden`, je Ende bis `wendeN`, die kürzeste Bahn zuerst): ein freier Kreis (`wendeM`, frei um `halbM` +
+      // DIE WENDE AM ENDE (`wenden`, je Ende bis `wendeN`, die kürzeste Bahn zuerst): ein freier Kreis (der Ring des Orts `ringR`, frei um `halbM` +
       // `wendeRandM`) `wendeAbM` vom Ende in jeder Richtung — und DER ABZWEIG: die Bahn hinein (`ein`) verlässt die Spur hinein dort,
       // wo der Kreis am nächsten liegt (je `abzweigM` bis `wendeAbM`[1] vor dem Ende, `einAb` Punkte vor ihrem Ende; je 2 m — mit
       // dem Ausscheren unten fanden je 4 m 233 von 586 Enden der Städte eine Wende, je 2 m 334, vorher 331), die Bahn
@@ -8689,7 +8718,7 @@
       // fährt der größte Wagen) und die Gerade, die ihn und den Kreis in der Richtung des Umlaufs (`dreh`) berührt
       // (`uebergang`), der Kreis dazwischen. Gewählt ist die kürzeste Bahn (gemessen von Spur zu Spur samt dem Stück der Spuren,
       // das sie abschneidet), die frei ist (kein Grundriss, kein Tritt näher als `halbM` samt dem Ausscheren des größten Wagens im
-      // Bogen der Wende, (parkL/2)²/(2·wendeM) — bis w4-verkehr-c2 nur `halbM`: die Bahn heraus der Wende im Norden von stadt-voll
+      // Bogen der Wende, (parkL/2)²/(2·ringR) — bis w4-verkehr-c2 nur `halbM`: die Bahn heraus der Wende im Norden von stadt-voll
       // lief 1,40 m an der Laterne 907,6/301,2 vorbei, jeder Wagen streifte sie, 10 Uhr 309×) und KEINEN WAGEN KREUZT: `ein` und
       // `aus` bleiben zwei halbe Wagen voneinander, `ein` quert die Spur heraus nur, wo noch keiner fährt (vor `ausAb`), `aus` die
       // Spur hinein nur hinter `einAb`, keine fern ihres Abzweigs ihre eigene, und der Ring bleibt zwei halbe Wagen neben beiden
@@ -8702,7 +8731,7 @@
         if(!torAuch&&plan.kachel&&Math.max(Math.abs(K.x-ox),Math.abs(K.z-oz))>plan.kachel.m/2-2){ K.tor=true; return; }   /*EIN TOR IST KEIN ENDE (w28-stadt-netz): die Strasse der Kachel einer Stadt endet an ihrer Kante im Tor — sie laeuft im Nachbarn weiter, dort wendet kein Wagen (bis hier suchte jedes der vier Tore der Hauptstrassen acht Wenden: 32 je Kachel, Plan v2 1041 KB)*/ const s=strecken[K.strecken[0]];
         const rein=s.b===ki?s.spur[0]:s.spur[1], raus=s.b===ki?s.spur[1]:s.spur[0], M=s.b===ki?s.mitte:s.mitte.slice().reverse();
         if(rein.length<2||raus.length<2) return;
-        const nR=rein.length, nA=raus.length, cR=new Float64Array(nR), cA=new Float64Array(nA), g2=2*V.halbM, R=V.wendeM;
+        const nR=rein.length, nA=raus.length, cR=new Float64Array(nR), cA=new Float64Array(nA), g2=2*V.halbM, R=ringR;
         for(let k=nR-2;k>=0;k--) cR[k]=cR[k+1]+Math.hypot(rein[k+1].x-rein[k].x,rein[k+1].z-rein[k].z);
         for(let k=1;k<nA;k++) cA[k]=cA[k-1]+Math.hypot(raus[k].x-raus[k-1].x,raus[k].z-raus[k-1].z);
         const tang=(Q,k)=>{ const a=Q[Math.max(0,k-2)], b=Q[Math.min(Q.length-1,k+2)], l=Math.hypot(b.x-a.x,b.z-a.z)||1; return {x:(b.x-a.x)/l, z:(b.z-a.z)/l}; };
@@ -20331,6 +20360,9 @@
         wegeNetz: wegeNetz, // fahrzeug.K2 — das Wege-Netz eines Plans samt den Nähten, die es zu EINEM Netz schließen
         VERKEHR_GESETZ: VERKEHR_GESETZ, // Leiter mensch.netz.verkehr — der Verkehr der Stadt (Wagen je Häuser, halbe Breite, der Platz)
         verkehrVon: verkehrVon, // Leiter mensch.netz.verkehr — wie viele Wagen eine Siedlung fährt und aus welchen Häusern ihre Fahrer kommen
+        wendeKreis: wendeKreis, // Leiter mensch.netz.verkehr — der Wendekreis eines Wagens aus seinem Fahr-Satz (Radstand, Einschlag, Kriechen)
+        linieKreis: linieKreis, // Leiter mensch.netz.verkehr — der Ring, auf dem die Linie des Fahrers nie enger fährt als sein Wendekreis
+        wendeRVon: wendeRVon, // Leiter mensch.netz.verkehr — der Ring der Wenden eines Orts aus dem größten Wagen seiner Flotte
         verkehrsNetz: verkehrsNetz, // Leiter mensch.netz.verkehr — das Netz der Wagen: die zweispurigen Trassen, ihre Kreuzungen, Spuren, Wenden und Plätze
         verkehrsBoden: verkehrsBoden, // Leiter mensch.netz.verkehr — das Netz samt seinen Wenden als Boden des Plans v2 (der Wirt liest `plan.verkehr`; die Linse rechnet es nach)
         planSperren: planSperren, // fahrzeug.K2 — was einem Weg im Plan im Weg steht (Grundrisse und Tritte, um die halbe Wagen-Breite)

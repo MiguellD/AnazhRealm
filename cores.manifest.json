@@ -60,7 +60,7 @@
         "scripts": ["fachwerk-core.js"],
         "vertrag": "fachwerk-core.js",
         "ns": "__fachwerkCore",
-        "liest": ["planet", "stadt", "flur", "wehr", "schmiede", "phyto"]
+        "liest": ["planet", "stadt", "flur", "wehr", "schmiede", "phyto", "vehicle"]
     },
     {
         "id": "klang",

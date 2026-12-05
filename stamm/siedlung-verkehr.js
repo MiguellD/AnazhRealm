@@ -305,21 +305,15 @@ class AnazhRealm_siedlung_verkehr {
         // (`_fahrerLinie`) — ein Kreis vom Radius ρ rückt dabei auf ρ · Σ cos(k/ρ) / (2·kurveM + 1) zusammen (kurveM 4, ρ 7 m:
         // 6,57 m). So weit (`linieR`, je Gattung, 1 % darüber) biegt ihre Route, dass die Linie nie enger dreht als ihr Wendekreis:
         // der Transporter 7,35 m, der SUV 6,35 m. Leser: der Bogen zwischen Platz und Kreis und die Route der Linie
-        // (`_verkehrImKreis`)
-        const kM = AnazhRealm.VERKEHR.kurveM;
-        const zieht = (r) => {
-            let c = 1;
-            for (let k = 1; k <= kM; k++) c += 2 * Math.cos(k / r);
-            return c / (2 * kM + 1);
-        };
-        VK.linieR = new Map(
-            [...VK.wendeR].map(([g, R]) => {
-                let r = R;
-                for (let k = 0; k < 8; k++) r = R / zieht(r);
-                return [g, r * 1.01];
-            })
-        );
+        // (`_verkehrImKreis`). Die Formel ist die des Gesetzes (fachwerk `linieKreis`): mit ihr bemisst der Plan den Ring jeder
+        // Wende nach dem größten Wagen der Flotte (`wendeRVon`)
+        VK.linieR = new Map([...VK.wendeR].map(([g, R]) => [g, FC.linieKreis(R, AnazhRealm.VERKEHR.kurveM)]));
         VK.linieRMax = Math.max(...VK.linieR.values());
+        // DIE WENDE TRÄGT DEN GRÖSSTEN WAGEN (Koordinator 6.12.): liegt ein Ring enger als die Linie eines Wagens der Flotte, schert
+        // er aus ihm — laut, nie still (ein Plan vor dem Ring je Ort, ein Stil des Wirts, der vom Gesetz abweicht)
+        const eng = [...VK.wenden.values()].filter((w) => w.r < VK.linieRMax - 1e-6);
+        if (eng.length)
+            this._bruchMelden(`VERKEHR: ${eng.length} Wende(n) von „${S.plan.name || S.key}" liegen enger (${eng[0].r} m) als die Linie des größten Wagens (${VK.linieRMax.toFixed(2)} m)`); // prettier-ignore
         // der längste halbe Wagen der Flotte (exportDrive.huelle wie `_verkehrMass`): so weit reicht eine Hülle über ihre Mitte
         // hinaus (die Boxen, die sie erreicht, `_verkehrSchritt`)
         VK.hlMax = Math.max(...gattungen.map(([, d]) => Math.max(d.huelle.noseX, -d.huelle.tailX)));
@@ -669,14 +663,10 @@ class AnazhRealm_siedlung_verkehr {
     // Siedlung — der Bauer (`_verkehrAnlegen`) und jede Bühne, die einen Verkehr ohne Plan stellt (scripts/diag-takt.cjs T11), lesen
     // ihn HIER. Bis hier rechnete ihn nur der Bauer; die Bühne trug einen Verkehr von Hand ohne `wendeR`, und seit die Folge ihn
     // liest (`_verkehrFolge`, 719490cd) stürzte die Takt-Wand am main ab („reading 'get'“, Nachwache 099e3d4c)
+    // Die Formel ist die des Gesetzes (fachwerk `wendeKreis`, mit ihr bemisst der Plan den Ring der Wende), der Stil der des Wirts.
     static _verkehrWendeR(gattungen = AnazhRealm._verkehrGattungen()) {
-        const ST = AnazhRealm.VERKEHR.stil;
-        return new Map(
-            gattungen.map(([g, d]) => {
-                const delta = (ST.lenk * d.lenkung.maxSteer) / (1 + ST.kriechMs * d.lenkung.sfK);
-                return [g, Math.hypot((d.zweispur.b + d.zweispur.c) / Math.tan(delta), d.zweispur.c)];
-            })
-        );
+        const [ST, FC] = [AnazhRealm.VERKEHR.stil, globalThis.__fachwerkCore];
+        return new Map(gattungen.map(([g, d]) => [g, FC.wendeKreis(d, ST.lenk, ST.kriechMs)]));
     }
 
     // DIE LIEFERUNG (Meisterkarte 2 mensch.wirtschaft.handel S1; das Gesetz: koerper BESTAND_GESETZ, `bestandAnkunft` ·
