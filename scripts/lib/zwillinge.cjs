@@ -15,7 +15,12 @@ const DOMAENEN = Object.freeze({
     stufe: { muster: /\bLOD_D[01]\b|\blod\.d[01]\b|\bLOD_FADE0?\b/, quelle: ["foundry-core.js", /var LOD_AUGE = /, /^__terrainCore\.LOD_AUGE/] },
     jahr: { muster: /(?<![\w.])365(?:\.\d+)?(?![\w.])/, quelle: ["planet-core.js", /const PLANET_ERDE = /, /\}\);/] },
     schwere: { muster: /(?<![\w.])9\.8(?:0665|1)(?![\w.])|\b(?:g|G|gravity|schwere)\s*[:=]\s*-?9\.8\b/, quelle: ["planet-core.js", /const PLANET_ERDE = /, /\}\);/] },
-    zufall: { muster: /\b(?:1103515245|1664525|22695477|214013)\b|0x6d2b79f5/i, quelle: ["samen-core.js", /^/, /$^/] },
+    // Zufall: die Schritte der Generatoren (LCG-Faktoren, Knuth ⌊2^32/φ⌋, γ von mulberry32) und die Konstanten der Mischer
+    // (murmur3, lowbias32, Wang 0x45d9f3b, der Sinus-Hash 43 758,5) — ein Shader-Text zählt mit (er ist ein eigener Mischer)
+    zufall: {
+        muster: /\b(?:1103515245|1664525|22695477|214013|2654435761)\b|0x(?:6d2b79f5|45d9f3b|2c1b3c6d|297a2d39|85ebca6b|c2b2ae35|7feb352d|846ca68b)\b|43758\.5/i,
+        quelle: ["samen-core.js", /^/, /$^/],
+    },
     stoff: { muster: /\b(?:roughness|rauheit|rough)\s*:\s*0?\.\d+/i, quelle: ["schmiede-core.js", /STOFF_GESETZ\s*=/, /^\s{4}\}\);?$/] },
 });
 

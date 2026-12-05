@@ -7597,16 +7597,12 @@
         });
         return aus;
     }
-    // der Würfel des Plans je Haus (mulberry32 aus seinem Samen): dieselbe Folge in jedem Lauf
+    // der Würfel des Plans je Haus: der EINE Generator (samen-core `mulberry32`) aus seinem Samen, dieselbe Folge in jedem Lauf —
+    // bis einheit5 stand hier eine eigene Kopie (byte-gleich); ohne Samen-Kern bricht der Ruf beim Namen
     function _zugangWurf(s) {
-        var a = s >>> 0;
-        return function () {
-            a = (a + 0x6d2b79f5) >>> 0;
-            var t = a;
-            t = Math.imul(t ^ (t >>> 15), t | 1);
-            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
+        var S = root.__samenCore;
+        if (!S) throw new Error("koerper-core: der Samen-Kern fehlt (samen-core.js `mulberry32`) — der Würfel des Zugangs");
+        return S.mulberry32(s >>> 0);
     }
     // DIE HAUSHALTE MIT JÄGER (TAGES_GESETZ.jagd.anteil): wie viele der n Haushalte einer Siedlung einen Jäger tragen — wenigstens
     // einer, wo ein Revier ist (die Siedlung, die jagt, jagt an ihrem Saum), sonst gerundet; ebenso viele einen Fischer, wo ein Ufer

@@ -14,11 +14,11 @@
 //
 // DER VERTRAG DES ZUFALLS AM ORT (E1, 5.12.): wer Zufall aus Saat + Ort braucht, liest `__samenCore.samenOrt.<art>(…)` je Ruf am
 // globalen Namen und schreibt keine eigene Mischung; ein Kern ohne Samen-Kern bricht beim Namen (nie ein `|| eigenerHash`).
-// Eine neue Art kommt nur mit festem Vektor in `ORT_VEKTOR` hierher — heute sechs Arten (gitter · planet · netz · paar · sinus · sinusRaster).
+// Eine neue Art kommt nur mit festem Vektor in `ORT_VEKTOR` hierher — heute elf Arten (gitter · planet · netz · paar · sinus · sinusRaster · totholz · locke · haarTon · stummel · blatt).
 //
 // GESETZ-KERN (studio-vertrag §9): STUDIO_VERTRAG = 1 und FUNKTION = 1 — keine Rezepte, keine Gestalt, kein Welt-Zustand außer den
-// Strömen, die er aus der Saat ableitet. Ganzzahl-Arithmetik (Math.imul, >>>): auf jeder Plattform dieselben Bits — außer den zwei
-// Sinus-Arten des Orts-Zufalls (Gleitkomma, byte-gleich aus schmiede und fachwerk gezogen; Stufe B ersetzt sie).
+// Strömen, die er aus der Saat ableitet. Ganzzahl-Arithmetik (Math.imul, >>>): auf jeder Plattform dieselben Bits — außer den vier
+// Sinus-Arten des Orts-Zufalls (Gleitkomma, byte-gleich aus schmiede, fachwerk und foundry gezogen; Stufe B ersetzt sie).
 (function (root) {
     "use strict";
 
@@ -108,6 +108,17 @@
         };
     }
 
+    // DER STROM DER STRÄHNEN (Alt-Formel, hält die Welt — EINE Quelle ist nicht EINE Formel): das LCG der ANSI-C-Norm (C89
+    // §4.10.2.2, `rand`-Beispiel: × 1 103 515 245 + 12 345), uint32 → [0, 1) ab einem fertigen Start OHNE Wächter. Die Lage jeder
+    // Strähne des Haars (foundry `__streuGeo`) zog ihn bis hier selbst — byte-gleich hierher gezogen (das Produkt ist Gleitkomma wie
+    // dort: oberhalb 2^53 rundet es, dieselben Bits auf jeder Plattform, weil IEEE 754 runden MUSS).
+    function haarStrom(s) {
+        return function () {
+            s = (s * 1103515245 + 12345) >>> 0;
+            return s / 4294967296;
+        };
+    }
+
     // DIE ZWEI MISCHER (32 → 32 bit, Bijektionen): `mischeMurmur` ist der Abschluss von murmur3 (Austin Appleby, fmix32: 16 · ×0x85ebca6b ·
     // 13 · ×0xc2b2ae35 · 16), `mischeLowbias` der lowbias32 (Chris Wellons 2018, Hash-Prospector: 16 · ×0x7feb352d · 15 · ×0x846ca68b ·
     // 16, exakter Bias 0,1735 — das Maß des Prospectors: Abstand der Lawinen-Tafel vom Ideal 1/2). Leser: stadt `rangSchluessel` (murmur), planet `planetHash` (lowbias über `samenHash`).
@@ -127,9 +138,9 @@
     }
 
     // DER ORTS-ZUFALL (E1, Saat × Ort → Zahl, zustandslos): jede Art ist die Arithmetik, die ein Kern bis hier selbst schrieb —
-    // byte-gleich hierher gezogen, beim Namen ihres Lesers. Es sind EHRLICH sechs Arten, nicht eine (das Vereinen ändert die Welt
-    // jeder Saat und ist ein eigener Schnitt); die zwei Sinus-Arten sind Gleitkomma (Math.sin: ihre Bits sind je Plattform nicht
-    // garantiert — die vier Ganzzahl-Arten prüft der Kern beim Laden, `ORT_VEKTOR`).
+    // byte-gleich hierher gezogen, beim Namen ihres Lesers. Es sind EHRLICH elf Arten, nicht eine (das Vereinen ändert die Welt
+    // jeder Saat und ist ein eigener Schnitt); die vier Sinus-Arten (sinus, sinusRaster, stummel, blatt) sind Gleitkomma (Math.sin: ihre Bits sind je Plattform nicht
+    // garantiert — die sieben Ganzzahl-Arten prüft der Kern beim Laden, `ORT_VEKTOR`).
     // gitter: gelaende `zufall` — die Saat sh, drei Gitter-Zahlen (k + 1), Ausgangs-Mischung 15 · 13 · 16 → [0, 1)
     function ortGitter(sh, i, j, k) {
         let h = sh ^ Math.imul(i | 0, 0x27d4eb2d) ^ Math.imul(j | 0, 0x165667b1) ^ Math.imul((k | 0) + 1, 0x9e3779b1);
@@ -171,6 +182,33 @@
         const h = (Math.round(Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 1e9) / 1e9) * 43758.5453;
         return h - Math.floor(h);
     }
+    // DIE FÜNF ARTEN DES BAUMS UND DES HAARS (einheit5, 5.12.; Alt-Formeln, sie halten die Welt jeder Saat): foundry-core schrieb
+    // sie bis hier selbst — byte-gleich hierher gezogen, der Name sagt, was sie würfeln.
+    // totholz: foundry `__totholzSchnitt` — Lauf k, Glied n, die Saat s (ganzzahlig) → [0, 1): ob und wo ein Lauf bricht
+    function ortTotholz(s, k, n) {
+        let h = Math.imul((k + 1) ^ 0x2c1b3c6d, 0x297a2d39) ^ Math.imul(n + 7, 0x5bd1e995) ^ s;
+        h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+        return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+    }
+    // locke: foundry `__streuGeo` — die Saat s und die Nummer i der Locke → [0, 1): der Ton der Locke
+    function ortLocke(s, i) {
+        const h = (Math.imul((i + 1) ^ (s >>> 0), 0x45d9f3b) ^ (Math.imul(i + 1, 0x27d4eb2d) >>> 15)) >>> 0;
+        return (Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0) / 4294967296;
+    }
+    // haarTon: foundry `__streuGeo` — der Start des Ton-Stroms der Strähnen aus der Saat (Knuths multiplikativer Hash, ×⌊2^32/φ⌋) → uint32
+    function ortHaarTon(s) {
+        return (Math.imul(s >>> 0 || 1, 2654435761) ^ 0x9e3779b9) >>> 0;
+    }
+    // stummel: foundry `emitTreeRezept` (die Stummel toter Äste) — ein Punkt des Stamms → [0, 1), Gleitkomma (Sinus, 43 758,5)
+    function ortStummel(x, y, z) {
+        const n = Math.sin(x * 12.9 + y * 78.2 + z * 37.7) * 43758.5;
+        return n - Math.floor(n);
+    }
+    // blatt: foundry `emitTreeRezept` (der Ton eines Blatts, in jeder Stufe derselbe) — die Lage des Blatts → [0, 1), Gleitkomma
+    function ortBlatt(x, y, z) {
+        const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+        return s - Math.floor(s);
+    }
     const samenOrt = Object.freeze({
         gitter: ortGitter,
         planet: ortPlanet,
@@ -178,6 +216,11 @@
         paar: ortPaar,
         sinus: ortSinus,
         sinusRaster: ortSinusRaster,
+        totholz: ortTotholz,
+        locke: ortLocke,
+        haarTon: ortHaarTon,
+        stummel: ortStummel,
+        blatt: ortBlatt,
     });
 
     // DER FESTE VEKTOR JE ART (Selbsttest beim Laden): 1 000 Aufrufe an festen Orten, die Prüfsumme (FNV-1a über die 32-bit-Bilder
@@ -190,6 +233,11 @@
         paar: 1135545517,
         sinus: 251833773,
         sinusRaster: 3934855773,
+        totholz: 1329903482,
+        locke: 2694643955,
+        haarTon: 602409941,
+        stummel: 771060136,
+        blatt: 1771003779,
     });
     function ortVektor(art) {
         const f = samenOrt[art];
@@ -203,7 +251,9 @@
             if (art === "gitter") v = f(s, a, b, c);
             else if (art === "planet") v = f(s, a, b, c);
             else if (art === "netz") v = f(s, a, b, c, n);
-            else if (art === "paar") v = f(s, a);
+            else if (art === "paar" || art === "locke") v = f(s, a);
+            else if (art === "totholz") v = f(s, a, b);
+            else if (art === "haarTon") v = f(s);
             else v = f(a * 0.37, b * 0.11, c * 1.3);
             const u = v < 1 ? Math.floor(v * 4294967296) >>> 0 : v >>> 0;
             p = Math.imul(p ^ u, 16777619);
@@ -218,7 +268,7 @@
         }
         return r;
     }
-    for (const art of ["gitter", "planet", "netz", "paar"]) {
+    for (const art of ["gitter", "planet", "netz", "paar", "totholz", "locke", "haarTon"]) {
         const ist = ortVektor(art);
         if (ist !== ORT_VEKTOR[art])
             throw new Error("samen-core: der Orts-Zufall `" + art + "` weicht vom festen Vektor ab (" + ist + " ≠ " + ORT_VEKTOR[art] + ")");
@@ -260,6 +310,7 @@
         samenStromRoh: samenStromRoh,
         samenStromSchritt: samenStromSchritt,
         xorshiftStrom: xorshiftStrom,
+        haarStrom: haarStrom,
         samenSaat: samenSaat,
         samenBaum: samenBaum,
         mischeMurmur: mischeMurmur,

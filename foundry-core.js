@@ -21,6 +21,14 @@ function samenRoh(s) {
     return S.samenStromRoh(s);
 }
 
+// DER ORTS-ZUFALL und die Ströme mit eigener Alt-Formel (samen-core `samenOrt.<art>`, `haarStrom`) — der Kern würfelt nichts selbst
+// (einheit5: Totholz, Locke, Ton-Start, Stummel, Blatt-Ton und die Strähnen zogen byte-gleich in den Samen-Kern); derselbe Bruch beim Namen.
+function samenKern() {
+    const S = self.__samenCore;
+    if (!S) throw new Error("foundry-core: der Samen-Kern fehlt (samen-core.js lädt vor jedem Kern)");
+    return S;
+}
+
 function nearestFib(x) {
     let best = FIB[0],
         bd = 1e9;
@@ -2674,10 +2682,8 @@ function emitTreeRezept(P, stufe) {
             stubHi = yBot + span * 0.52;
         const deadA = new THREE.Color(P.barkA).multiplyScalar(0.72),
             deadB = new THREE.Color(P.barkB).multiplyScalar(0.72); // STAMMrinde, nur abgedunkelt (tot) — kein graues Fremdmaterial
-        const dh = (p) => {
-            let n = Math.sin(p[0] * 12.9 + p[1] * 78.2 + p[2] * 37.7) * 43758.5;
-            return n - Math.floor(n);
-        };
+        const stummelZ = samenKern().samenOrt.stummel,
+            dh = (p) => stummelZ(p[0], p[1], p[2]);
         // Die Stummel-Maße sind am Stamm der FORM bemessen (phyto-core trunkForm): der schlanke Stamm des Welt-Maßes (K20)
         // zieht sie mit (ein Stummel von 3,5 cm Vorlage stand dicker als der Stamm).
         const stummel = nodes.trunkForm > 0 ? nodes.trunkR / nodes.trunkForm : 1;
@@ -2744,11 +2750,12 @@ function emitTreeRezept(P, stufe) {
         throw new Error("[phyto] lod.budget." + (_strauchKarte ? "shrub[0]" : "tree[0]") + ".blattKarte fehlt");
     // Die Schatten-Karten (L1, S4): eine Teilmenge der L1-Karten, die wurf.lagen Lagen haelt (dieselbe Lagen-Wahl).
     const _wurfBlatt = _wurf1 && _laubKrone ? new Set(__lagenWahl(nodes.leaves, _blattKarte, _wurf1.lagen)) : null;
+    const _blattTon = samenKern().samenOrt.blatt;
     const _blattTint = (l) => {
-        const s = Math.sin(l.pos[0] * 127.1 + l.pos[1] * 311.7 + l.pos[2] * 74.7) * 43758.5453; // FIX v35: Tint = hash(Blattposition) — dasselbe Blatt hat in JEDER LOD-Stufe dieselbe Farbe
+        // FIX v35: Tint = hash(Blattposition) — dasselbe Blatt hat in JEDER LOD-Stufe dieselbe Farbe (samen-core `samenOrt.blatt`)
         return lc
             .clone()
-            .lerp(lc2, (s - Math.floor(s)) * 0.5)
+            .lerp(lc2, _blattTon(l.pos[0], l.pos[1], l.pos[2]) * 0.5)
             .lerp(vegFarbe(P.leafCol), P.kind === "shrub" ? 0.72 : 0.45);
     };
     // DIE PARTIEN DER KRONE (T2): die Laubkrone (Baum, keine Konifere, kein Trauer-Vorhang) lichtet je Ast-Partie — jede
@@ -2839,10 +2846,9 @@ function emitTreeRezept(P, stufe) {
         for (const [w, Lw] of _peitschen) {
             const { pts, Lm } = _peitschenBahn.get(w);
             const farben = Lw.map((l) => {
-                const h = Math.sin(l.pos[0] * 127.1 + l.pos[1] * 311.7 + l.pos[2] * 74.7) * 43758.5453;
                 const c = lc
                     .clone()
-                    .lerp(lc2, (h - Math.floor(h)) * 0.5)
+                    .lerp(lc2, _blattTon(l.pos[0], l.pos[1], l.pos[2]) * 0.5)
                     .lerp(vegFarbe(P.leafCol), 0.45);
                 return _rindeMittel ? c.lerp(_rindeMittel, _st.holz) : c;
             });
@@ -4636,11 +4642,8 @@ function __totholzSchnitt(nodes, P, seed) {
         vlerp = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
     const hB = nodes.height * P.totBruch,
         rMin = (nodes.trunkR || 0.1) * 0.16,
-        hsh = (k, n) => {
-            let h = Math.imul((k + 1) ^ 0x2c1b3c6d, 0x297a2d39) ^ Math.imul(n + 7, 0x5bd1e995) ^ Math.floor(seed);
-            h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-            return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
-        };
+        totZ = samenKern().samenOrt.totholz,
+        hsh = (k, n) => totZ(Math.floor(seed), k, n);
     const laeufe = new Map();
     for (const sg of nodes.segs) {
         if (Math.max(sg.r0, sg.r1) < rMin) continue;
@@ -6289,13 +6292,11 @@ function __tierHautGelenke(geo, skinJoints) {
 // Bis haar.K2 stand jede Strähne als Kreuz-Karte in `d` von der Schale ab: vorn tauchte sie in die Kappe, hinten stand sie dem
 // Blick entgegen — das Bild zeigte das Raster der Kappe (die Kopf-Haut) statt Strähnen.
 function __streuGeo(row, seed, tonRGB, zone) {
-    let sLcg = seed >>> 0 || 1;
-    const rnd = () => {
-        sLcg = (sLcg * 1103515245 + 12345) >>> 0;
-        return sLcg / 4294967296;
-    };
-    // der Ton-Strom ist der Strom der Welt (samen-core `samenStromRoh`, E1) ab dem gemischten Start — byte-gleich dem LCG, das hier stand
-    const rndTon = samenRoh((Math.imul(seed >>> 0 || 1, 2654435761) ^ 0x9e3779b9) >>> 0);
+    // die Lage der Strähnen zieht der Strom der Strähnen (samen-core `haarStrom`, Alt-Formel ANSI-C-LCG), der Ton der Strom der Welt
+    // (`samenStromRoh`, E1) ab dem Ton-Start (`samenOrt.haarTon`) — byte-gleich den Formeln, die hier standen (einheit5)
+    const S = samenKern(),
+        rnd = S.haarStrom(seed >>> 0 || 1);
+    const rndTon = samenRoh(S.samenOrt.haarTon(seed));
     const pos = [];
     const col = [];
     const idx = [];
@@ -6358,8 +6359,7 @@ function __streuGeo(row, seed, tonRGB, zone) {
             let f = tonJ ? 1 + tonJ * (2 * rndTon() - 1) : 1;
             if (lk) {
                 const i = Math.floor((theta / (2 * Math.PI)) * lk[0]) % lk[0];
-                const hsh = (Math.imul((i + 1) ^ (seed >>> 0), 0x45d9f3b) ^ (Math.imul(i + 1, 0x27d4eb2d) >>> 15)) >>> 0;
-                f *= 1 + lk[1] * (2 * ((Math.imul(hsh ^ (hsh >>> 16), 0x45d9f3b) >>> 0) / 4294967296) - 1);
+                f *= 1 + lk[1] * (2 * S.samenOrt.locke(seed, i) - 1);
             }
             const [r0, r1, r2] = R;
             r0.p.set(row.c[0] + ax * sph * Math.cos(theta), row.c[1] + ay * cph, row.c[2] + az * sph * Math.sin(theta));
