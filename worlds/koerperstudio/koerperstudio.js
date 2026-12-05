@@ -98,7 +98,7 @@ const {trochanterY}=window.__koerperCore.labProportionen();
 var KC=window.__koerperCore,BZ=KC.PORTAL_RENDER_CONFIG.lod.budget.koerper,STUFEN=KC.PORTAL_RENDER_CONFIG.lod.kindStages.koerper;
 var HL=KC.HAUT_LOOK,HAL=KC.HAAR_LOOK;
 var uZeit={value:0},uSchirmH={value:renderer.getDrawingBufferSize(new THREE.Vector2()).y},stufeWahl='auto',gestalt=null;
-var character=null,torsoG=null,headGroup=null,irisL=null,irisR=null,lidTL=null,lidTR=null,hairGroup=null,torsoR=0.38;
+var character=null,torsoG=null,headGroup=null,irisL=null,irisR=null,lidTL=null,lidTR=null,kiefer=null,hairGroup=null,torsoR=0.38;
 function gf(x){var s=(+x).toString();return s.indexOf('.')<0&&s.indexOf('e')<0?s+'.0':s;}
 function gv(a){return 'vec3('+gf(a[0])+','+gf(a[1])+','+gf(a[2])+')';}
 var GLSL_RAUSCHEN='vec3 mod289_s(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}\nvec4 mod289_s(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}\nvec4 permute_s(vec4 x){return mod289_s(((x*34.0)+1.0)*x);}\nvec4 taylorInvSqrt_s(vec4 r){return 1.79284291400159-0.85373472095314*r;}\nfloat snoise(vec3 v){const vec2 C=vec2(1.0/6.0,1.0/3.0);const vec4 D=vec4(0.0,0.5,1.0,2.0);vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.0-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;i=mod289_s(i);vec4 p=permute_s(permute_s(permute_s(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));float n_=0.142857142857;vec3 ns=n_*D.wyz-D.xzx;vec4 j=p-49.0*floor(p*ns.z*ns.z);vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.0*x_);vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.0-abs(x)-abs(y);vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);vec4 s0=floor(b0)*2.0+1.0;vec4 s1=floor(b1)*2.0+1.0;vec4 sh=-step(h,vec4(0.0));vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);vec4 norm=taylorInvSqrt_s(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0);m=m*m;return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}\n';
@@ -225,7 +225,7 @@ function gestaltNeu(){
   var ov=gussOv(),cache={};
   var s0=stufeAnlegen(STUFEN[0],ov,null,cache),s1=stufeAnlegen(STUFEN[1],ov,s0.baum,{}),t=s0.baum.teile;
   for(var k in parts)delete parts[k];Object.assign(parts,t);
-  character=t[s0.sk.root];torsoG=t.torso;headGroup=t.head;irisL=t.irisL||null;irisR=t.irisR||null;lidTL=t.lidTL||null;lidTR=t.lidTR||null;
+  character=t[s0.sk.root];torsoG=t.torso;headGroup=t.head;irisL=t.irisL||null;irisR=t.irisR||null;lidTL=t.lidTL||null;lidTR=t.lidTR||null;kiefer=t.kiefer||null;mundLidBlatt();
   ['arm1','arm-1'].forEach(function(n){if(t[n]){t[n].userData.baseRotZ=t[n].rotation.z;t[n].userData.baseRotX=t[n].rotation.x;}});
   if(lageAlt){character.position.copy(lageAlt.p);character.rotation.copy(lageAlt.r);}
   character.updateMatrixWorld(true);torsoR=torsoHalbmesser(s0);
@@ -286,7 +286,7 @@ function _pn(t,f,s){return Math.sin(t*f+s*12.9898)*0.62+Math.sin(t*f*1.618+s*78.
 // gesenkt / freude: lebhaft / kampf: fokussiert). die augen springen SCHNELL zum ziel (14/s),
 // der kopf bekommt dasselbe ziel klein aufaddiert und folgt TRAEGE ueber die PD-federn ->
 // 'eyes lead, head follows'. jede ~2. sakkade loest ein blinzeln aus (menschlicher reflex).
-var _gz={x:0,y:0,tx:0,ty:0,next:0,blinkKick:false},_blkNext=1.4,_blkPh=99;
+var _gz={x:0,y:0,tx:0,ty:0,next:0};
 function _gazeUpdate(dt,t,mode){
   if(t>_gz.next){var cad,ax,ay,by=0;
     if(mode==='fear'){cad=0.5+Math.random()*0.7;ax=1.0;ay=0.55;}
@@ -295,10 +295,13 @@ function _gazeUpdate(dt,t,mode){
     else if(mode==='joy'){cad=0.9+Math.random()*1.0;ax=0.90;ay=0.55;by=0.15;}
     else if(mode==='fight'){cad=0.8+Math.random()*0.8;ax=0.50;ay=0.20;}
     else{cad=1.4+Math.random()*2.2;ax=0.70;ay=0.40;}
-    _gz.next=t+cad;_gz.tx=(Math.random()*2-1)*ax;_gz.ty=(Math.random()*2-1)*ay+by;
-    _gz.blinkKick=Math.random()<0.55;}
+    _gz.next=t+cad;_gz.tx=(Math.random()*2-1)*ax;_gz.ty=(Math.random()*2-1)*ay+by;}
   var k=1-Math.exp(-14*dt);_gz.x+=(_gz.tx-_gz.x)*k;_gz.y+=(_gz.ty-_gz.y)*k;}
-const clock=new THREE.Clock(); var blinkTimer=0;
+const clock=new THREE.Clock();
+// DAS BLATT DES MUNDS UND DES LIDS (tag 25): die Kennwerte des Kerns zur Gestalt — Zähne nach Alter (koerper `gebiss`), die Rate
+// des Lidschlags (`lidSchlag`, Ruhe 17 je Minute — Bentivoglio 1997) und seine Dauer (Band 100–400 ms)
+function mundLidBlatt(){var el=document.getElementById('mundLidIst');if(!el)return;var KC=window.__koerperCore,G=KC.gebiss(params.age,0),L=KC.LID_SCHLAG;
+  el.textContent=Math.round(G.J)+' J · Zähne '+G.zahl+(function(){var m=[].concat.apply([],[].concat.apply([],G.milch)).length;return m?' (Milch '+m+')':'';})()+' · Schneide '+G.sichtO+'/'+G.sichtU+' mm'+' · Lid '+Math.round(L.jeRate*0.5)+'/min in Ruhe · '+Math.round((L.zu+L.halt+L.auf)*1000)+' ms';}
 // DER TAKT DES LABORS: Emotion, Verhalten und PD-Federn treiben die GELENKE des Gusses (dieselben Namen liest der Stamm-Rig:
 // mensch · torso · head · arm/elbow/hand · hip/knee/ankle · Lider · Iris) — was die Welt nicht als Gelenk trägt (Atem-Skalen
 // der Brust, Muskel-Spannung, Finger-Faust, Brauen, Lippen), bewegt auch das Labor nicht mehr.
@@ -347,12 +350,10 @@ if(parts['knee-1'])parts['knee-1'].rotation.x=phys.kneeL.current;
 if(parts['ankle1'])parts['ankle1'].rotation.x=phys.ankleR.current;
 if(parts['ankle-1'])parts['ankle-1'].rotation.x=phys.ankleL.current;
 // V18.491.131 AUGEN_VIS.lab=gaze-iris
-blinkTimer+=dt;var rate=Math.max(0.1,e.blinkRate);
-if(blinkTimer>=_blkNext){blinkTimer=0;_blkNext=(0.55+Math.random()*0.95)/rate;_blkPh=0;}   // randomisierte intervalle: kein metronom-blinzeln mehr
-if(_gz.blinkKick){_gz.blinkKick=false;if(_blkPh>0.1)_blkPh=0;}                             // sakkade loest blinzeln aus (menschlicher reflex)
-var blink=1.0;
-if(_blkPh<0.09){_blkPh+=dt;var _bf=Math.min(1,_blkPh/0.09);blink=_bf<0.45?1.0-(_bf/0.45)*0.7:0.3+((_bf-0.45)/0.55)*0.7;}
-var _lidL=window.__koerperCore.lidLage((1-blink)/0.7);if(lidTL){lidTL.position.y=_lidL[0];lidTL.position.z=_lidL[1];}if(lidTR){lidTR.position.y=_lidL[0];lidTR.position.z=_lidL[1];}   // w28-gesicht: der lidschlag WANDERT (koerper lidLage) -- das lid ist eine schale hinter dem augapfel, bis hier stauchte der schlag seine hoehe (das auge ging auf)
+// DER LIDSCHLAG UND DER KIEFER SIND GESETZ DES KERNS (tag 25, koerper `lidSchlag`/`mundOeffnung`) — dieselben wie im Spiel (stamm
+// `_animateHumanoidAugen`); bis hier blinzelte das Labor zufällig je Sakkade 90 ms halb (ein Zwilling des Gesetzes)
+var _KC=window.__koerperCore;if(kiefer)kiefer.rotation.x=_KC.mundWinkel(_KC.mundOeffnung(emoMode==='joy'?'joy':'gesellig',t,0));
+var _lidL=_KC.lidLage(_KC.lidSchlag(t,e.blinkRate,0));if(lidTL){lidTL.position.y=_lidL[0];lidTL.position.z=_lidL[1];}if(lidTR){lidTR.position.y=_lidL[0];lidTR.position.z=_lidL[1];}   // w28-gesicht: der lidschlag WANDERT (koerper lidLage) -- das lid ist eine schale hinter dem augapfel, bis hier stauchte der schlag seine hoehe (das auge ging auf)
 var irisX=_gz.x*0.016+_pn(t,2.0+e.irisSpeed*2.0,22)*0.003;var irisY=_gz.y*0.010+_pn(t,1.6+e.irisSpeed*1.6,23)*0.002;if(irisL)irisL.position.set(irisX,irisY,0.08);if(irisR)irisR.position.set(irisX,irisY,0.08);
 if(contactShadow){var bh=bodyPhys.y+groundSmooth;contactShadow.material.opacity=0.35*Math.max(0.1,1-bh*2);contactShadow.scale.setScalar(3.0*Math.max(0.3,1+bh*0.5));}
 fxaa.uniforms['resolution'].value.set(1/innerWidth,1/innerHeight);controls.update();_poseGuard();stufeSchalten();tuchTakt(dt);composer.render();}
