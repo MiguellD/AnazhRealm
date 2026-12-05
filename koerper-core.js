@@ -8724,10 +8724,15 @@
         }
         return { zuege: zuege, sieger: -1 };
     }
-    // DER ABEND EINES GASTS: ab wann er frei ist (nach dem Werk und dem Besuch seines Abends, `_tagesWenden`) und bis wann er bleibt
+    // DER ABEND EINES GASTS: ab wann er frei ist (nach dem Werk und dem Besuch seines Abends — die Wenden SEINES Tags mit seinen
+    // Orten, `_tagesWendenOrt`, wie sie der Plan liest) und bis wann er bleibt. Wer am Acker steht (der Tag der Flur, Werk bis 19 Uhr),
+    // ist erst nach seinem Weg vom Acker frei (`orte.werk.wegH`, der Wirt misst ihn). Bis tag 11 las die Wahl die Wenden ohne die
+    // Orte: an Daetert stellte sie Schnitter in die Partie um 18 Uhr, deren Plan sie bis 19 Uhr 300–490 m fort am Acker hielt — zur
+    // Stunde des Anstoßes standen 2 der 10 Spieler auf dem Feld, der Schiri 200 m fort
     function _spielFrei(gast) {
-        var T = _tagesWenden(gast.same, gast.rolle),
-            ab = T.w1 + (T.w1 + TAGES_GESETZ.besuchH <= T.ruhe - 0.5 ? TAGES_GESETZ.besuchH : 0);
+        var T = _tagesWendenOrt(gast.same, gast.rolle, gast.orte),
+            weg = gast.orte && gast.orte.werk && gast.orte.werk.flur ? Math.max(0, +gast.orte.werk.wegH || 0) : 0,
+            ab = T.w1 + Math.max(weg, T.w1 + TAGES_GESETZ.besuchH <= T.ruhe - 0.5 ? TAGES_GESETZ.besuchH : 0);
         return [ab, T.ruhe];
     }
     // DAS SPIEL DES ABENDS EINES GASTS ({same, rolle, orte}): [von, bis) seiner Stunden des Spiels heute (`_tagesSpiel`) oder null
