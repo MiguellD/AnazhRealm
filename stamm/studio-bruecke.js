@@ -608,6 +608,31 @@ class AnazhRealm_studio_bruecke {
                 (v) => gegossen(v) || (!!v && typeof v === "object" && Object.values(v).some(gegossen))
             );
         const [neu, bleibt] = [[], []];
+        // WAS ALT BLEIBT, STEHT MIT SEINEN STÜCKEN (wetter 5.12.: jeder Tausch von stoff-karte.js stand ROT an „alt bleibt … r._kartenAtlas
+        // (1 Stoff)“, auch wenn ein Faden den Atlas neu baute — die Liste entstand VOR dem Faden): je Eintrag das Glied und die Stücke,
+        // die es jetzt hält; nach den Fäden und der Ankunft bleibt nur, wessen altes Stück das Glied NOCH hält
+        const istStoff = (v) => typeof THREE !== "undefined" && v instanceof THREE.Material;
+        const stueckVon = (v) => !!v && typeof v === "object" && (gegossen(v) || istStoff(v));
+        const behaelter = (v) => v instanceof Map || v instanceof Set || Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype; // prettier-ignore
+        const gussVon = (v) =>
+            !v || typeof v !== "object"
+                ? []
+                : stueckVon(v)
+                  ? [v]
+                  : behaelter(v)
+                    ? [...(v instanceof Map || v instanceof Set ? v.values() : Object.values(v))].flatMap((x) => stueckVon(x) ? [x] : x && typeof x === "object" && behaelter(x) ? Object.values(x).filter(stueckVon) : []) // prettier-ignore
+                    : [];
+        const altGuss = new Map(); // der Text des Eintrags → [Ort, Schlüssel, die Stücke beim Tausch]
+        const merkeAlt = (text, o, k) => {
+            altGuss.set(text, [o, k, gussVon(o[k])]);
+            return text;
+        };
+        const nochAlt = (text) => {
+            const [o, k, alt] = altGuss.get(text) || [];
+            if (!o) return true;
+            const jetzt = new Set(gussVon(Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null));
+            return alt.some((x) => jetzt.has(x));
+        };
         for (const f of faul) {
             const [wer, k] = f.split(".");
             const o = wer === "this" ? this : A;
@@ -615,7 +640,7 @@ class AnazhRealm_studio_bruecke {
             const name = f.replace(/^this\./, "r.");
             const reg = o[k] instanceof Map || o[k] instanceof Set;
             if (reg && !o[k].size) continue;
-            if (reg && haeltGuss(o[k])) bleibt.push(`${name} (${o[k].size})`);
+            if (reg && haeltGuss(o[k])) bleibt.push(merkeAlt(`${name} (${o[k].size})`, o, k));
             else if (delete o[k]) neu.push(name);
         }
         // — die Stoffe (THREE.Material), die das Buch in ein eigenes Feld schrieb (`_foundryMats`, `_stlWegeMat`, `_treeShadowTwinMats`):
@@ -635,7 +660,7 @@ class AnazhRealm_studio_bruecke {
             const o = wer === "this" ? this : A;
             if (faul.has(f) || !Object.prototype.hasOwnProperty.call(o, k)) continue;
             const n = stoffe(o[k]);
-            if (n) bleibt.push(`${f.replace(/^this\./, "r.")} (${n} Stoff${n > 1 ? "e" : ""})`);
+            if (n) bleibt.push(merkeAlt(`${f.replace(/^this\./, "r.")} (${n} Stoff${n > 1 ? "e" : ""})`, o, k));
         }
         // DAS GEBAUTE EINER GEÄNDERTEN METHODE (Bruch 3.12.: ein Tausch meldete GRÜN, das Bild blieb byte-alt): eine Methode, deren
         // Text der Tausch ändert, ist ein BAUER, wenn sie Gebautes erzeugt (`new THREE.…` Netz, Geometrie, Stoff, Textur, Attribut;
@@ -656,11 +681,14 @@ class AnazhRealm_studio_bruecke {
         // alles, was der Bauer baute, der WELT gehört — oder laut neu laden, der Grund beim Namen
         const FF = AnazhRealm.STAMM_FAEDEN;
         let H = bauer.size ? this._stammHerkunft() : null;
-        const [ohneFaden, amOrt] = [[], []];
+        const [ohneFaden, amOrt, faeden, merker] = [[], [], new Set(), new Set()];
         for (const [k, w] of bauer) {
             const u = this._bauerFaden(k, H);
             if (u.amOrt) amOrt.push(k);
             else if (!u.faden) ohneFaden.push([k, [...w, u.grund]]);
+            if (u.faden) faeden.add(u.faden);
+            for (const f of u.faeden || []) faeden.add(f);
+            for (const m of u.merker || []) merker.add(m);
         }
         // DIE TAFELN, DIE DER KONSTRUKTOR ABLEITET (form 4.12.: der Tausch von stamm/bau-vorlagen.js spielte die alte Bauplan-Tafel
         // weiter, sie entstand nur in `constructor`, dirigent-kern.js — still byte-alt): die Tafeln des Zustands leitet EINE Methode ab
@@ -705,8 +733,25 @@ class AnazhRealm_studio_bruecke {
         }
         if ([...geaendert].some((k) => quellen.has(k)))
             neu.push(`Tafeln des Zustands (${Object.entries(this._zustandTafeln()).map(([k, n]) => `${k} ${n}`).join(", ")})`); // prettier-ignore
-        for (const fd of new Set([...bauer.keys()].filter((k) => FF[k]).map((k) => FF[k])))
-            neu.push(`${fd} (${this[fd]()})`);
+        // die Merker der Seite fallen zuerst (`_merkerLeeren`): jeder Faden und die Ankunft fragen sie nach dem Gesetz von jetzt
+        // DER MERKER TRÄGT DEN FADEN SEINES BAUERS: jeder Merker, den ein geänderter Bauer oder ein Glied, das er ruft, füllt
+        // (`this._x = …`, `this._x.set(…)`, `this.state.x …`), hält Gebautes nach dem alten Gesetz — auch wo die Kette ihn nicht nennt
+        // (der geteilte Graph `_geteilteGraphen` in `_graphTeilen` hinter `_werkStoffGestalt`: ohne ihn nähme der neue Stoff den alten
+        // Graphen beim gleichen Zeichen). Ein Register, das kein geänderter Bauer füllt, bleibt (es trägt Eigentum bis zum Abschied)
+        if (H) {
+            const nah = new Set(bauer.keys());
+            for (const k of bauer.keys()) for (const c of String(this[k]).matchAll(/\bthis\.(_\w+)\(/g)) nah.add(c[1]);
+            for (const k of nah)
+                if (typeof this[k] === "function")
+                    for (const m of String(this[k]).matchAll(
+                        /\bthis\.(state\.)?(\w+)(?:\s*(?:\|\||\?\?)?=(?!=)|\.set\()/g
+                    )) {
+                        const v = m[1] ? this.state && this.state[m[2]] : this[m[2]];
+                        if (H.merkerWert(v)) merker.add((m[1] ? "state." : "r.") + m[2]);
+                    }
+        }
+        if (merker.size) neu.push(`Merker der Seite geleert: ${this._merkerLeeren([...merker]).join(", ")}`);
+        for (const fd of faeden) neu.push(`${fd} (${this[fd]()})`);
         // DIE WELT KOMMT AM ORT NEU AN (die Ankunft, die jede Reise der Welt nimmt, `_kernWeltAmOrt`): was die geänderten Bauer der
         // Welt bauten, fällt mit ihrem Abschied, die Ankunft baut es nach dem Gesetz von jetzt; Spieler, Uhr und Journal reisen, die
         // Seite, ihre Programme und jedes getauschte Buch bleiben warm. Was die Seite selbst trägt, hat oben einen Faden — oder lud neu
@@ -714,10 +759,10 @@ class AnazhRealm_studio_bruecke {
         if (welt) {
             await this._kernWeltAmOrt("STAMM-TAUSCH " + datei);
             neu.push(`die Welt am Ort (${welt})`);
-            // was die Welt hielt, ging mit ihrem Abschied — alt bleibt nur, was die Seite weiter hält
-            const traegt = (n) => /^r\./.test(n) ? n.slice(2) in this : n.split(".")[1] in AnazhRealm; // prettier-ignore
-            bleibt.splice(0, bleibt.length, ...bleibt.filter((b) => traegt(b.split(" ")[0])));
         }
+        // was die Welt hielt, ging mit ihrem Abschied, was ein Faden oder ein geleerter Merker neu baute, ist neu — alt bleibt nur,
+        // wessen altes Stück sein Glied jetzt noch hält
+        bleibt.splice(0, bleibt.length, ...bleibt.filter(nochAlt));
         if (bleibt.length)
             this._bruchMelden(
                 `STAMM-TAUSCH ${datei}: alt bleibt, was das alte Gesetz schon goss — ${bleibt.join(", ")}; es trägt das alte Gesetz bis zum Abschied seines Halters`
@@ -786,10 +831,37 @@ class AnazhRealm_studio_bruecke {
             ? [...wirkt].filter((k) => texte.some((t) => new RegExp("\\b" + ns + "\\." + k + "\\b").test(t)))
             : null;
         const F = AnazhRealm.WURZEL_FAEDEN[datei];
-        const offen = gelesen ? gelesen.filter((k) => !(F && F.traegt.includes(k))) : null;
+        // EIN GEÄNDERTER EXPORT FINDET SEINE GEBAUTEN LESER ÜBER DIE EINE REGEL DER FÄDEN (fluss 9, 5.12.: welt-licht.js lud die
+        // Meister-Welt neu an „geänderte Exporte ohne Faden …: himmelSicht“): jede Methode der Seite, die ihn liest (`__ns.k`), trägt
+        // `_bauerFaden` — ein Faden, ein Merker der Seite, die Ankunft am Ort — oder der Export bleibt offen und die Seite lädt laut
+        // neu, der Leser und sein Grund beim Namen
+        const ohneTafel = gelesen ? gelesen.filter((k) => !(F && F.traegt.includes(k))) : null;
+        const [faeden, merker, amOrt, offen] = [new Set(), new Set(), [], []];
+        if (ohneTafel && ohneTafel.length) {
+            const H = this._stammHerkunft();
+            for (const k of ohneTafel) {
+                const re = new RegExp("\\b" + ns + "\\s*\\.\\s*" + k + "\\b"); // auch über den Zeilenwechsel (`__weltLicht\n.himmelSicht`)
+                const leser = [...H.code]
+                    .filter(([m, q]) => !m.startsWith("AnazhRealm.") && re.test(q))
+                    .map(([m]) => m);
+                const ohne = [];
+                for (const m of leser) {
+                    // jeder Leser ist ein Bauer: ein Export der Wurzel gießt Knoten (`himmelSicht` → TSL), ihr Gebautes erkennt
+                    // `_bauerWarum` am Leser nicht
+                    if (typeof this[m] !== "function") continue;
+                    const u = this._bauerFaden(m, H);
+                    if (u.grund) ohne.push(`${m} (${u.grund})`);
+                    if (u.faden) faeden.add(u.faden);
+                    for (const f of u.faeden || []) faeden.add(f);
+                    for (const x of u.merker || []) merker.add(x);
+                    if (u.amOrt) amOrt.push(m);
+                }
+                if (ohne.length) offen.push(`${k} ← ${ohne.join(" · ")}`);
+            }
+        }
         const ms = () => Math.round(performance.now() - t0);
-        if (!offen || offen.length) {
-            const grund = !offen
+        if (!ohneTafel || offen.length) {
+            const grund = !ohneTafel
                 ? "der Text, den die Seite trug, ist unbekannt — die Änderung ist nicht zu nennen"
                 : `geänderte Exporte ohne Faden, der ihre gebauten Leser neu baut: ${offen.join(", ")}`;
             this.log(`STAMM-TAUSCH ${datei}: lädt neu — ${grund}`, "WARN");
@@ -797,14 +869,39 @@ class AnazhRealm_studio_bruecke {
             return { datei, neuLaden: grund, neu: [ns], mit, ms: ms(), alt: [] };
         }
         (this._buchTexte || (this._buchTexte = new Map())).set(datei, text);
-        // der Faden baut, was die gelesenen geänderten Exporte goss (die Zahl: die neu gebauten Stoffe)
-        const gebaut = gelesen.length && F ? this[F.leser]() : 0;
+        // der Faden der Tafel baut, was die gelesenen geänderten Exporte goss (die Zahl: die neu gebauten Stoffe); die Leser nach der
+        // Regel: die Merker fallen, ihre Fäden bauen, die Welt kommt am Ort neu an
+        const tafel = !!F && gelesen.some((k) => F.traegt.includes(k));
+        const gebaut = tafel ? this[F.leser]() : 0;
+        const nach = [];
+        if (merker.size) nach.push(`Merker der Seite geleert: ${this._merkerLeeren([...merker]).join(", ")}`);
+        for (const fd of faeden) nach.push(`${fd} (${this[fd]()})`);
+        if (amOrt.length) {
+            await this._kernWeltAmOrt("STAMM-TAUSCH " + datei);
+            nach.push(`die Welt am Ort (gebaute Leser: ${amOrt.join(", ")})`);
+        }
         this._kernBanner("kern-tausch-banner", null);
+        const zeile = [
+            gelesen.length ? `geändert gelesen: ${gelesen.join(", ")}` : "",
+            tafel ? `${F.leser} baut ${gebaut} Stoffe neu` : "",
+            ...nach,
+        ].filter(Boolean);
         this.log(
-            `STAMM-TAUSCH ${datei}: ${ns} neu, mit ihm ${mit.join(", ") || "kein Leser"}${gelesen.length ? `; geändert gelesen: ${gelesen.join(", ")} — ${F.leser} baut ${gebaut} Stoffe neu` : ""} (${ms()} ms)`,
+            `STAMM-TAUSCH ${datei}: ${ns} neu, mit ihm ${mit.join(", ") || "kein Leser"}${zeile.length ? "; " + zeile.join(" — ") : ""} (${ms()} ms)`,
             "INFO"
         );
-        return { datei, griffe: 1, zustand: 0, neu: [ns], mit, geaendert: gelesen, gebaut, ms: ms(), alt: [] };
+        return {
+            datei,
+            griffe: 1,
+            zustand: 0,
+            neu: [ns, ...nach],
+            mit,
+            geaendert: gelesen,
+            gebaut,
+            ms: ms(),
+            alt: [],
+            ...(amOrt.length ? { amOrt: amOrt.join(", ") } : {}),
+        };
     }
     // DIE FÄDEN DER BÜCHER DER WURZEL: je Buch die Exporte, deren gebaute Leser ein Faden neu baut (`traegt`), und der Faden
     // (`leser`, eine Methode der Welt) — welt-licht.js: die Bestrahlung der Stoffe (die Umgebung der Welt, `_umgebungNeuBauen`) und
@@ -827,6 +924,9 @@ class AnazhRealm_studio_bruecke {
         _ackerKoerperTakt: "_ackerKoerperFaden", // der Körper des Ackers: seine Pools fallen, der nächste Takt legt sie aus dem Plan neu
         _rueckstrahlLeser: "_rueckstrahlFaden", // der Satz des Rückstrahls: neu nach dem Gesetz, Zustand und Knoten wandern mit
         _rueckstrahlFaden: "_rueckstrahlFaden",
+        // die Vorschau der Werkstatt: sie legt die alte Gestalt ab und baut die neue aus dem Bauplan nach dem Gesetz von jetzt (ohne offene
+        // Vorschau tut sie nichts — die nächste baut frisch); jeder Bauer, dessen Kette an sie steigt, hat sie als Faden
+        _workshopRebuildPreviewMesh: "_workshopRebuildPreviewMesh",
     });
     // WAS EIN BAUER IST (die EINE Regel für den Tausch und für jede Zählung): eine Methode, die Gebautes erzeugt (`new THREE.…` Netz,
     // Geometrie, Stoff, Textur, Attribut; ein Knoten aus TSL) oder in ein Feld schreibt (`this._x`, `this.state.x`, `st.x`), das
@@ -963,6 +1063,42 @@ class AnazhRealm_studio_bruecke {
         }
         const seiteFeld = (k) => !S || S.felder.has(k) || G.wirt.includes(k) || G.sammler.has(k);
         const seiteZustand = (k) => !S || S.zustand.includes(k) || G.seite.includes(k);
+        // DER SEITEN-CACHE (fluss 9, 5.12.: 13 Bauer hingen an `r._werkStoffGestalt`, 6 an `r._foundryMats` — die Merker der Stoffe
+        // leben am Wirt, über jede Ankunft, und luden die Welt bei jedem Tausch ihres Buchs neu): ein Glied der Seite, das ein
+        // VERZEICHNIS von Gebautem hält — eine Map, deren Einträge Gebautes tragen; ein Objekt, dessen Werte Stoffe, Texturen,
+        // Geometrien, Netze oder abgeleitete Knoten sind (nie ein Satz Uniformen: den lesen bleibende Stoffe je Bild); ein WeakMap/WeakSet —, ist ein Merker: der
+        // Tausch leert ihn (`_merkerLeeren`), sein Besitzer füllt ihn beim nächsten Fragen nach dem Gesetz von jetzt, und die Ankunft
+        // am Ort fragt. Was ein bleibender Halter schon nahm, behält sein altes Gesetz bis zu seinem Abschied (wie jeder Bau der Welt).
+        // Quelle: Vite HMR API (vite.dev/guide/api-hmr): `import.meta.hot.dispose(cb)` — der Besitzer eines gebauten Zustands räumt ihn beim Tausch selbst ab, `accept` nimmt das neue Modul an; ohne Annahme steigt der Tausch bis zum vollen Neu-Laden
+        const stueck = (x) => !!x && typeof x === "object" && !!(x.isMaterial || x.isTexture || x.isBufferGeometry || x.isObject3D); // prettier-ignore
+        // ein Eintrag trägt Gebautes bis zwei Ebenen tief (`_werkStoffGestalt`: { werte, graph: { colorNode, … } })
+        const knoten = (y) => stueck(y) || (!!y && typeof y === "object" && y.isNode === true);
+        const flach = (x) => !!x && typeof x === "object" && (Array.isArray(x) || Object.getPrototypeOf(x) === Object.prototype); // prettier-ignore
+        const traegtGebautes = (x) =>
+            knoten(x) ||
+            (flach(x) && Object.values(x).some((y) => knoten(y) || (flach(y) && Object.values(y).some(knoten))));
+        const merkerWert = (v) => {
+            if (v instanceof WeakMap || v instanceof WeakSet) return true;
+            if (v instanceof Map) return v.size > 0 && [...v.values()].every(traegtGebautes);
+            if (!v || typeof v !== "object" || Object.getPrototypeOf(v) !== Object.prototype) return false;
+            const w = Object.values(v);
+            return w.length > 0 && w.every((y) => stueck(y) || (!!y && y.isNode === true && !y.isUniformNode));
+        };
+        // — DAS FAULE EINZELSTÜCK (`_instanzMatrixKnoten`, `_stlWegeMatMemo`): ein abgeleiteter Knoten, ein Stoff, eine Textur, eine
+        // Geometrie, die ihr Besitzer nur faul legt (`X || (X = …)`, `X ??= …`, `if (!X) X = …`, `if (X) return X`) — jeder Leser
+        // trug ihr Fehlen schon vor dem ersten Bau. Nie eine Uniform: sie schreibt der Takt je Bild in DAS Stück, das bleibende Stoffe lesen
+        let alles = null;
+        const faul = (k) => {
+            alles = alles || [...code.values()].join("\n");
+            const g = "(?:this\\.state|this|st)\\." + k + "\\b";
+            // der Code ohne Leerraum zwischen Zeichen (`_codeKern`): `if(!this.X)this.X=…`, `this.X||(this.X=…)`
+            return new RegExp(`${g}\\|\\|\\(${g}=(?!=)|${g}(?:\\|\\||\\?\\?)=(?!=)|if\\(!${g}\\)\\{?\\n?${g}=(?!=)|if\\(${g}\\)return\\b`).test(alles); // prettier-ignore
+        };
+        const einzel = (v) => stueck(v) || (!!v && typeof v === "object" && v.isNode === true && !v.isUniformNode);
+        const merker = (art, k) => {
+            const v = art === "zustand" ? this.state && this.state[k] : this[k];
+            return merkerWert(v) || (einzel(v) && faul(k));
+        };
         // DIE SZENE DER SEITE (`_seite.szene`, was init hineinstellte — die Ankunft lässt es stehen): hält jedes ihrer Glieder ein Glied
         // der Seite beim Namen (`state.skybox`, `state.sunMesh` …), stellt, wer nur `scene.add` ruft, der Welt hinein — sonst greift
         // jedes `scene.add` die Seite. Eine Gestalt der Seite trägt ihre Gestalt-Glieder mit (das Ziel des Sonnenlichts `light.target`:
@@ -1010,7 +1146,7 @@ class AnazhRealm_studio_bruecke {
                 if (b && b.length === 1 && !(b[0] === "feld" && a[3] === "state")) al.set(a[1], [b[0], a[3]]);
             }
             const AEND = "((?:\\.\\w+)*\\.(?:set|push|add|unshift|splice|attach)\\(|\\s*(?:\\|\\||\\?\\?|\\+|-)?=(?!=)|\\[[^\\]\\n]*\\]\\s*=(?!=)|(?:\\.\\w+)+\\s*=(?!=))"; // prettier-ignore
-            const [seite, welt] = [new Set(), new Set()];
+            const [seite, welt, merk] = [new Set(), new Set(), new Set()];
             // EIN WERT TRÄGT KEIN ERZEUGNIS: geleert (`= null`), gezählt (`+=`, `n + 1`, `aussen + 500`), eine Zahl, ein Text, eine
             // Zeit — nie ein Objekt, das ein Bauer goss (`st.camera.far = aussen + 500` am Fern-Ring, `fr.rauchQuellen = n` am Rauch);
             // ein Vektor, der sich setzt (`.position.set(…)`), ebenso
@@ -1030,7 +1166,10 @@ class AnazhRealm_studio_bruecke {
                 // die Szene selbst ist der Seite, ihre Glieder sind der Welt — außer was die Seite hineinstellt (`_seite.szene`)
                 if (art === "zustand" && k === "scene" && /^\.(?:add|attach)\(/.test(rest) && szeneFrei) return;
                 const n = (art === "zustand" ? "state." : "r.") + k;
-                (art === "zustand" ? seiteZustand(k) : statisch.has(m) || seiteFeld(k)) ? seite.add(n) : welt.add(n);
+                const derSeite = art === "zustand" ? seiteZustand(k) : statisch.has(m) || seiteFeld(k);
+                // ein Merker der Seite fällt am Tausch wie ein Glied der Welt mit ihrem Abschied: er ist die Grenze, nie der Grund
+                if (derSeite && !statisch.has(m) && merker(art, k)) (merk.add(n), welt.add(n));
+                else (derSeite ? seite : welt).add(n);
             };
             for (const x of q.matchAll(new RegExp("\\bthis\\.state\\.(\\w+)" + AEND, "g"))) nimm("zustand", x[1], x);
             for (const x of q.matchAll(new RegExp("(?<![\\w$.])this\\.(?!state\\b)(\\w+)" + AEND, "g"))) nimm("feld", x[1], x); // prettier-ignore
@@ -1040,28 +1179,52 @@ class AnazhRealm_studio_bruecke {
                     else nimm(b[0], b[1], x);
             if (/\bAnazhRealm\.\w+(?:\s*(?:\|\||\?\?)?=(?!=)|(?:\.\w+)*\.(?:set|push|add)\()/.test(q))
                 seite.add("AnazhRealm.*");
-            const g = { seite: [...seite], welt: [...welt] };
+            const g = { seite: [...seite], welt: [...welt], merker: [...merk] };
             griffe.set(m, g);
             return g;
         };
         // WAS EIN RUFER MIT DEM ERZEUGNIS VON `von` TUT, je Zeile, die es nennt: „reicht“ (gibt es weiter: `return`, `=> this.von(`),
         // „verwirft“ (der Ruf allein: `this.von(…);` — der Bauer legte es selbst ab), sonst „haelt“ (er legt es irgendwo hin)
         // (der Satz beginnt nach dem letzten `;`, `{` oder `}` am Zeilenende vor dem Namen)
+        // NUR EIN RUF NIMMT EIN ERZEUGNIS (fluss 9, 5.12.: 15 Bauer stiegen über `typeof this._workshopRebuildPreviewMesh ===
+        // "function"` und `if (bp) this.selectBlueprintForEdit(…);` bis in die Omnibox und luden die Welt neu): ein Name, der kein Glied
+        // ist (in einer Zeichenkette, im Log), und ein Typ-Test (`typeof this.von`) nehmen nichts; ein Ruf, der hinter seiner
+        // Bedingung (`if (…)`, `else`) den Satz beendet, verwirft seinen Wert wie der Ruf allein
+        const klammerZu = (s, i) => {
+            for (let t = 0; i < s.length; i++) if (s[i] === "(") t++; else if (s[i] === ")" && --t === 0) return i; // prettier-ignore
+            return -1;
+        };
+        const ohneBedingung = (satz) => {
+            for (let s = satz.trim(), alt = null; ; alt = s) {
+                if (s === alt) return s;
+                s = s.replace(/^\}\s*/, "").replace(/^else\b\s*/, "");
+                const b = /^(?:if|while)\s*\(/.exec(s);
+                if (b) {
+                    const z = klammerZu(s, b[0].length - 1);
+                    if (z < 0) return s;
+                    s = s.slice(z + 1).trim();
+                }
+            }
+        };
         const fluss = (m, von) => {
             const q = code.get(m) || "";
             if (tafel.has(m)) return "verwirft";
             let art = "verwirft";
             for (const x of q.matchAll(new RegExp("(?<![\\w$])" + von + "(?![\\w$])", "g"))) {
                 const vor = q.slice(0, x.index);
+                if (!/\.$/.test(vor) || /\btypeof\s+(?:this|AnazhRealm)\.$/.test(vor)) continue;
                 const a = Math.max(vor.lastIndexOf(";\n"), vor.lastIndexOf("{\n"), vor.lastIndexOf("}\n"));
                 const satz = vor.slice(a < 0 ? 0 : a + 2);
                 if (/^return\b/.test(satz) || /=>\s*\(?\s*(?:this|AnazhRealm)\.$/.test(satz)) return "reicht";
-                if (!/^(?:await\s+)?(?:this|AnazhRealm)\.$/.test(satz) || q[x.index + von.length] !== "(")
-                    art = "haelt";
+                const ruf = q[x.index + von.length] === "(";
+                if (ruf && /^(?:await\s+)?(?:this|AnazhRealm)\.$/.test(satz)) continue;
+                const zu = ruf ? klammerZu(q, x.index + von.length) : -1;
+                if (zu > 0 && /^(?:await\s+)?(?:this|AnazhRealm)\.$/.test(ohneBedingung(satz)) && /^\s*(?:[;}\n]|$)/.test(q.slice(zu + 1, zu + 3))) continue; // prettier-ignore
+                art = "haelt";
             }
             return art;
         };
-        return { code, rufer, greift, fluss, seiteFeld, seiteZustand, szeneFrei };
+        return { code, rufer, greift, fluss, seiteFeld, seiteZustand, szeneFrei, merkerWert };
     }
     // DER FADEN EINES BAUERS — DIE EINE REGEL (Wort des Koordinators 4.12.: „ein Schub tauscht, er lädt die Welt nicht neu“; Band:
     // webpack HMR — ein Update steigt vom geänderten Modul durch seine Importeure bis zur nächsten Grenze, die es annimmt, findet es
@@ -1075,25 +1238,71 @@ class AnazhRealm_studio_bruecke {
         const FF = AnazhRealm.STAMM_FAEDEN;
         if (FF[k] && typeof this[FF[k]] === "function") return { faden: FF[k] };
         const oben = new Map(); // je Methode: nehmen ihre Rufer, was sie weiterreicht (null) — oder der Grund; ein Kreis gilt als genommen
+        const merk = new Set(); // die Merker der Seite (`merkerWert`), an denen die Kette vorbeikam: der Tausch leert sie vor der Ankunft
+        const traeger = new Set(); // die Fäden, an die die Kette stieg: sie bauen ihr Erzeugnis aus dem Gesetz von jetzt
+        let welt = false; // ein Erzeugnis liegt in einem Glied der Welt: die Ankunft am Ort leitet es neu ab
         const steigt = (m, von, tiefe) => {
             const art = von ? H.fluss(m, von) : "reicht";
             if (art === "verwirft") return null; // der Rufer nimmt das Erzeugnis nicht: was er sonst greift, ist nicht seins
+            // EIN FADEN AUF DER KETTE TRÄGT SIE (die Vorschau der Werkstatt, `_workshopRebuildPreviewMesh`: sie baut ihr Erzeugnis bei
+            // jedem Ruf ganz neu) — was über ihm liegt, nimmt nur, was er baut
+            if (von && FF[m] === m && typeof this[m] === "function") {
+                traeger.add(m);
+                return null;
+            }
             const g = H.greift(m);
+            for (const x of g.merker || []) merk.add(x);
             if (g.seite.length)
                 return `${m} greift ${g.seite.slice(0, 2).join(", ")} — die Seite trägt es über jede Ankunft`;
-            if (von && art === "haelt" && g.welt.length) return null; // die Grenze: es liegt in einem Glied der Welt
+            // die Grenze: es liegt in einem Glied der Welt
+            if (von && art === "haelt" && g.welt.length) {
+                welt = true;
+                return null;
+            }
             if (oben.has(m)) return oben.get(m);
             oben.set(m, null);
             const R = H.rufer(m);
             let x = null;
             if (tiefe > 8) x = `${m}: die Kette der Rufer reicht über 8 Glieder`;
-            else if (!R.length) x = !von && g.welt.length ? null : `${m}: kein Rufer in der Seite nimmt, was es baut`;
+            else if (!R.length)
+                x = !von && g.welt.length ? ((welt = true), null) : `${m}: kein Rufer in der Seite nimmt, was es baut`; // prettier-ignore
             else for (const c of R) if ((x = steigt(c, m, tiefe + 1))) break;
             oben.set(m, x);
             return x;
         };
         const grund = steigt(k, null, 0);
-        return grund ? { grund } : { amOrt: true };
+        if (grund) return { grund };
+        const mit = { ...(merk.size ? { merker: [...merk] } : {}), ...(traeger.size ? { faeden: [...traeger] } : {}) };
+        // trägt ein Faden die ganze Kette und liegt nichts in der Welt, baut er allein — sonst kommt die Welt am Ort neu an
+        return !welt && traeger.size && !merk.size ? { faden: [...traeger][0], ...mit } : { amOrt: true, ...mit };
+    }
+    // DER MERKER FÄLLT (`merkerWert` in `_stammHerkunft`): eine Map und ein Verzeichnis leeren sich am Ort (jeder Leser hält dasselbe
+    // Glied, nie ein undefined), ein WeakMap/WeakSet steht neu — der Besitzer füllt ihn beim nächsten Fragen nach dem Gesetz von jetzt.
+    // Was ein Halter schon nahm, gibt der Merker nicht frei (kein dispose: ein bleibendes Netz trüge sonst einen zerstörten Stoff)
+    // → je Glied „Name (Einträge)“
+    _merkerLeeren(namen) {
+        return namen.map((n) => {
+            const [o, k] = n.startsWith("state.") ? [this.state, n.slice(6)] : [this, n.slice(2)];
+            const v = o[k];
+            if (v instanceof WeakMap || v instanceof WeakSet) {
+                o[k] = new v.constructor();
+                return `${n} (schwach)`;
+            }
+            if (v instanceof Map) {
+                const z = v.size;
+                v.clear();
+                return `${n} (${z})`;
+            }
+            // das faule Einzelstück (ein Knoten, ein Stoff, eine Textur): das Glied fällt, sein Besitzer legt es beim nächsten Fragen neu
+            if (!v || typeof v !== "object" || Object.getPrototypeOf(v) !== Object.prototype) {
+                if (o === this) delete o[k];
+                else o[k] = null;
+                return `${n} (Einzelstück)`;
+            }
+            const z = Object.keys(v).length;
+            for (const x of Object.keys(v)) delete v[x];
+            return `${n} (${z})`;
+        });
     }
     // DER TEXT EINES BUCHS DER WURZEL, WIE DIE SEITE IHN TRÄGT: nach einem Tausch der getauschte, sonst der, den der Browser beim
     // Laden der Seite speicherte (`only-if-cached`: nie ein neuer Abruf) — fehlt er, ist er unbekannt (null)
