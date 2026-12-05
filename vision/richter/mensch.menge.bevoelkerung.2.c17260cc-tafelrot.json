@@ -1,0 +1,81 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "c17260cc459c47726e7f550888360726b8cb9c38",
+ "datum": "2026-12-05T00:39:26.970Z",
+ "soll": "20 Stichproben-Personen ± 2 m angetroffen",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 331.3 (≤ 2) · am Ort 4014218534 · das Soll des Buchs reißt: stichproben_personen_abw_m 331.3 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: horizont 1, spielZeit 1276 s)",
+    "fenster": {
+     "bild_p95_ms": 90.36,
+     "bild_max_ms": 559.3,
+     "bilder": 977,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: horizont 1, spielZeit 1276 s)",
+     "brach": [
+      "Welt steht nicht (offen: horizont 1, spielZeit 1276 s)",
+      "Akt 39 buch · eval"
+     ],
+     "vram_mb": 525.4,
+     "heap_mb": 894.3
+    }
+   }
+  },
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 290.28 (≤ 2) · am Ort 1496180800 · das Soll des Buchs reißt: stichproben_personen_abw_m 290.28 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: wald 18, spielZeit 955 s)",
+    "fenster": {
+     "bild_p95_ms": 52.01,
+     "bild_max_ms": 929.89,
+     "bilder": 1798,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 18, spielZeit 955 s)",
+     "brach": [
+      "Welt steht nicht (offen: wald 18, spielZeit 955 s)",
+      "Akt 29 omen-c · eval"
+     ],
+     "vram_mb": 175.5,
+     "heap_mb": 508.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.bevoelkerung.2.c17260cc-radeon-8577169f.json",
+   "mensch.menge.bevoelkerung.2.c17260cc-gtx-8099255c.json"
+  ],
+  "koepfe": [
+   "c17260cc459c47726e7f550888360726b8cb9c38"
+  ],
+  "richter": "861e7c12a12c",
+  "orte": [
+   "1496180800",
+   "4014218534"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "stichproben_personen_abw_m": {
+    "wert": 331.3,
+    "ort": "4014218534"
+   }
+  },
+  "akten": 82,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

@@ -1,0 +1,63 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "4b38be5c67ff402450d9c3453bca06fc9ab8f9fd",
+ "datum": "2026-12-05T00:37:15.224Z",
+ "soll": "Anteil im Spiel 5–15 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 3.88 (≥ 5) · anteil_spiel_max_pct 3.88 (≤ 15) · am Ort 822913027 · das Soll des Buchs reißt: anteil_spiel_min_pct 3.88 % (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: chunks 2, horizont 2, spielZeit 472 s)",
+    "fenster": {
+     "bild_p95_ms": 35.58,
+     "bild_max_ms": 2562.95,
+     "bilder": 2214,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 2, horizont 2, spielZeit 472 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 2, horizont 2, spielZeit 472 s)",
+      "Akt 13 folge · tausch"
+     ],
+     "vram_mb": 127.6,
+     "heap_mb": 400.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.sport.1.4b38be5c-gtx-de8f207c.json"
+  ],
+  "koepfe": [
+   "4b38be5c67ff402450d9c3453bca06fc9ab8f9fd"
+  ],
+  "richter": "9635b991bc91",
+  "orte": [
+   "1496180800",
+   "2124744580",
+   "4014218534",
+   "570977236",
+   "822913027"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "anteil_spiel_min_pct": {
+    "wert": 3.88,
+    "ort": "822913027"
+   },
+   "anteil_spiel_max_pct": {
+    "wert": 7.5,
+    "ort": "2124744580"
+   }
+  },
+  "akten": 135,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

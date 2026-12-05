@@ -1,0 +1,61 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "c17260cc459c47726e7f550888360726b8cb9c38",
+ "datum": "2026-12-05T00:39:26.970Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.03 (≥ 0.02) · nord_wetterseite_delta_e_ab 1.35 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 1.35 zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: wald 18, spielZeit 955 s)",
+    "fenster": {
+     "bild_p95_ms": 52.01,
+     "bild_max_ms": 929.89,
+     "bilder": 1798,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 18, spielZeit 955 s)",
+     "brach": [
+      "Welt steht nicht (offen: wald 18, spielZeit 955 s)",
+      "Akt 29 omen-c · eval"
+     ],
+     "vram_mb": 175.5,
+     "heap_mb": 508.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.c17260cc-gtx-acc238cb.json"
+  ],
+  "koepfe": [
+   "c17260cc459c47726e7f550888360726b8cb9c38"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "chinesisch",
+   "norwegisch",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "norwegisch"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 1.35,
+    "ort": "chinesisch"
+   }
+  },
+  "akten": 88,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

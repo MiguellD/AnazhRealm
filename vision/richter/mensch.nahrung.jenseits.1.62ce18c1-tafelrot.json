@@ -57,14 +57,14 @@
    "2444418919",
    "3088511402",
    "3172719722",
-   "3175448704",
    "3461530332",
    "3638110662",
    "3676284956",
    "3776939100",
    "4014218534",
    "570977236",
-   "601109835"
+   "601109835",
+   "822913027"
   ],
   "raum": "ort",
   "schlechtester": {
@@ -73,7 +73,7 @@
     "ort": "570977236"
    }
   },
-  "akten": 547,
+  "akten": 491,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
