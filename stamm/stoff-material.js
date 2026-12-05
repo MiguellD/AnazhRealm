@@ -1301,7 +1301,15 @@ class AnazhRealm_stoff_material {
                                     // DIE HEBUNGS-RINGE (lod.K3): die Tafel der Schicht (phyto-core `karteRinge`, aufsteigend) — je
                                     // Ring Hebung, Teiler und erste Zeile; die Schicht misst cw × _Hs Texel
                                     const _rg = _at.ringe.ringe;
-                                    const _Hs = _at.masse.h;
+                                    // DIE ZELLE IN TEXELN (Breite, Höhe, Schicht-Höhe) ist eine Uniform wie die Ring-Tafel: folgt die
+                                    // Zelle einem neuen Gesetz (`_karteZelleFolgt`), liest dasselbe Programm die neuen Maße
+                                    if (!_at.uZelle)
+                                        _at.uZelle = _Ta
+                                            .uniform(new THREE.Vector3(_at.cw, _at.ch, _at.masse.h))
+                                            .setName("karteZelle");
+                                    const _cw = _at.uZelle.x,
+                                        _ch = _at.uZelle.y,
+                                        _Hs = _at.uZelle.z;
                                     const _alg = AnazhRealm._windTsl(_Ta); // die Algebra der Gesetze (`karteRingHalbe`)
                                     const _uvRoh = _Ta.attribute("uv", "vec2"); // die Ecke im Gitter (`_uv` unten: wo sie steht)
                                     // (Schicht, Halbbreite, Höhe, ±Sichthöhe)
@@ -1446,8 +1454,8 @@ class AnazhRealm_stoff_material {
                                     const _ntT = _at.fmt === "rgba8" ? 1 : _at.nt; // die Tiefe liegt im Maß der Normale
                                     const _tiefeAn = (R, a, u, v, stufe) => {
                                         const tR = R.y;
-                                        const bw = _Ta.float(_at.cw).div(tR),
-                                            bh = _Ta.float(_at.ch).div(tR);
+                                        const bw = _cw.div(tR),
+                                            bh = _ch.div(tR);
                                         const texel = _Ta.exp2(stufe).mul(_ntT);
                                         const hu = texel.mul(0.5).div(bw).min(0.5),
                                             hv = texel.mul(0.5).div(bh).min(0.5);
@@ -1456,7 +1464,7 @@ class AnazhRealm_stoff_material {
                                                 .mod(a, tR)
                                                 .mul(bw)
                                                 .add(u.clamp(hu, _Ta.float(1.0).sub(hu)).mul(bw))
-                                                .div(_at.cw),
+                                                .div(_cw),
                                             R.z
                                                 .add(_Ta.floor(a.div(tR)).mul(bh))
                                                 .add(
@@ -1486,8 +1494,8 @@ class AnazhRealm_stoff_material {
                                     const _ringLese = (_ring) => {
                                         const _eW = _ring.x;
                                         const _tW = _ring.y;
-                                        const _bw = _Ta.float(_at.cw).div(_tW),
-                                            _bh = _Ta.float(_at.ch).div(_tW); // die Zelle des Rings in Texeln
+                                        const _bw = _cw.div(_tW),
+                                            _bh = _ch.div(_tW); // die Zelle des Rings in Texeln
                                         // ── DIE GEKIPPTE KARTE IM RING: ein Punkt b der Karte (Höhe ±_hPhi um ihre Mitte) liegt im Bild des
                                         //    Rings e bei b / cos(φ − e) — der Strahl des Auges durch die Ebene des Rings; die halbe
                                         //    Bild-Höhe ist die des Rahmen-Zylinders (`karteRingHalbe`, dieselbe Formel liest die Bühne).
@@ -1609,7 +1617,7 @@ class AnazhRealm_stoff_material {
                                             const u = tr.u.clamp(rand, _Ta.float(1.0).sub(rand));
                                             const vZ = _Ta.float(1.0).sub(tr.v.clamp(_halb, _Ta.float(1.0).sub(_halb)));
                                             const uv = _Ta.vec2(
-                                                x0.add(u.mul(_bw)).div(_at.cw),
+                                                x0.add(u.mul(_bw)).div(_cw),
                                                 y0.add(vZ.mul(_bh)).div(_Hs)
                                             );
                                             return { x0, y0, uv, u, vZ, drin: tr.drin };
@@ -1622,7 +1630,7 @@ class AnazhRealm_stoff_material {
                                         // jede Peilung auf einer Ansicht). Die Gradienten kommen aus der STETIGEN Koordinate (die
                                         // Quad-Koordinate ohne Sprung, auf die Zelle des Rings skaliert) — alle vier Stichproben, Albedo
                                         // und Normale (gate:foundry-impostor D).
-                                        const _skZ = _Ta.vec2(_bw.div(_at.cw), _mR.mul(_bh).div(_Hs).negate());
+                                        const _skZ = _Ta.vec2(_bw.div(_cw), _mR.mul(_bh).div(_Hs).negate());
                                         const _gX = _uv.dFdx().mul(_skZ);
                                         const _gY = _uv.dFdy().mul(_skZ);
                                         const _probeA = (tex, uv) =>
@@ -1643,8 +1651,8 @@ class AnazhRealm_stoff_material {
                                         // jede Krone in Texel-Treppen — Blöcke von 3–10 px mit rechteckigen Löchern zwischen 30 und 60 m
                                         // (Werkbank, Radeon: Texel bis 3,3 px). Die geglättete Deckung trägt die Kante zwischen den
                                         // Texeln; unter einem Pixel je Texel bleibt die deckungstreue Mip-Wahl allein (Gewicht `_kubW`).
-                                        const _gpX = _Ta.vec2(_gX.x.mul(_at.cw), _gX.y.mul(_Hs)).length();
-                                        const _gpY = _Ta.vec2(_gY.x.mul(_at.cw), _gY.y.mul(_Hs)).length();
+                                        const _gpX = _Ta.vec2(_gX.x.mul(_cw), _gX.y.mul(_Hs)).length();
+                                        const _gpY = _Ta.vec2(_gY.x.mul(_cw), _gY.y.mul(_Hs)).length();
                                         const _kubW = _Ta
                                             .float(1.0)
                                             .div(_gpX.max(_gpY).max(_Ta.float(1e-4)))
@@ -1679,9 +1687,7 @@ class AnazhRealm_stoff_material {
                                             // in der eigenen Zelle: die Abgriffe bleiben einen Texel vor ihrer Kante
                                             const ziel = (hx, hy) =>
                                                 _Ta.vec2(
-                                                    z.x0
-                                                        .add(ix.add(hx).clamp(_Ta.float(1.0), _bw.sub(1.0)))
-                                                        .div(_at.cw),
+                                                    z.x0.add(ix.add(hx).clamp(_Ta.float(1.0), _bw.sub(1.0))).div(_cw),
                                                     z.y0.add(iy.add(hy).clamp(_Ta.float(1.0), _bh.sub(1.0))).div(_Hs)
                                                 );
                                             const lies = (hx, hy) =>
@@ -1940,14 +1946,7 @@ class AnazhRealm_stoff_material {
                                             .add(0.5);
                                         // die Stufe: ein Texel misst eine halbe Gitter-Zelle der Ansicht (`_tiefeAn` hält die Probe einen
                                         // halben Texel der Stufe in IHRER Ansicht)
-                                        const stufe = _Ta
-                                            .log2(
-                                                _Ta
-                                                    .float(_at.cw)
-                                                    .div(tR)
-                                                    .div(_ntT * 2 * _gNX)
-                                            )
-                                            .max(0.0);
+                                        const stufe = _Ta.log2(_cw.div(tR).div(_ntT * 2 * _gNX)).max(0.0);
                                         const cE = _Ta.cos(eR),
                                             sE = _Ta.sin(eR);
                                         const vBild = vC.mul(2.0).sub(1.0).mul(hE); // die Höhe im Bild des Rings
