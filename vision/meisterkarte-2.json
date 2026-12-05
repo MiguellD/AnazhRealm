@@ -5567,10 +5567,10 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 80,
+    "heute": 81,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 13.6,
+    "anteilHeute": 13.8,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -6500,7 +6500,7 @@
        "richter": "Partie in Sichtweite in ≥ 30 % der Stadt-Stichproben am Nachmittag"
       }
      ],
-     "heute": 1,
+     "heute": 2,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Prüfstand-Hof 22 Geräte, Spielplatz mit Bänken (fachwerk-core.js:10014); 0 Zuschauer, 0 Ligen",
@@ -20101,7 +20101,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 205,
+  "heute": 206,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
@@ -20115,7 +20115,7 @@
    "ungemessen": 113
   },
   "gliederLeitern": 9,
-  "beide": 86,
+  "beide": 87,
   "nachwache": 119
  },
  "zusammengelegt": [

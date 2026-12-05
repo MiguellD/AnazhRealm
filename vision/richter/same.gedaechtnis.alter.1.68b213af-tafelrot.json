@@ -1,0 +1,93 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "68b213afae8388bd773c0de8428c1f12bbd1a5a4",
+ "datum": "2026-12-05T01:17:31.471Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.02 (≥ 0.02) · nord_wetterseite_delta_e_ab 0.82 (≥ 2.3) · am Ort renaissance · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 0.82 zahl (≥ 2.3) · Akt 128 flur",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: spiegel 1, auge 1, zeichnung 3, bau 2, spielZeit 1191 s)",
+    "fenster": {
+     "bild_p95_ms": 175.7,
+     "bild_max_ms": 5592.7,
+     "bilder": 748,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: spiegel 1, auge 1, zeichnung 3, bau 2, spielZeit 1191 s)",
+     "brach": [
+      "Welt steht nicht (offen: spiegel 1, auge 1, zeichnung 3, bau 2, spielZeit 1191 s)",
+      "der Ring trägt nur 56.0 s (der Ring ist voll)",
+      "Akt 138 buch · bild",
+      "Akt 137 wetter · bild",
+      "Akt 136 buch · eval",
+      "Akt 135 wetter · eval"
+     ],
+     "vram_mb": 1117.3,
+     "heap_mb": 819
+    }
+   }
+  },
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.03 (≥ 0.02) · nord_wetterseite_delta_e_ab 1.35 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 1.35 zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 1, spielZeit 2867 s)",
+    "fenster": {
+     "bild_p95_ms": 78.24,
+     "bild_max_ms": 2231.8,
+     "bilder": 1274,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 1, spielZeit 2867 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 1, spielZeit 2867 s)",
+      "Akt 147 omen-d · eval",
+      "Akt 141 omen-d · eval",
+      "Akt 139 omen-d · bild",
+      "Akt 137 omen-d · eval"
+     ],
+     "vram_mb": 1155.2,
+     "heap_mb": 1317
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.68b213af-radeon-8aa8e6a0.json",
+   "same.gedaechtnis.alter.1.68b213af-gtx-acc238cb.json"
+  ],
+  "koepfe": [
+   "68b213afae8388bd773c0de8428c1f12bbd1a5a4"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "chinesisch",
+   "norwegisch",
+   "renaissance"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "norwegisch"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0.82,
+    "ort": "renaissance"
+   }
+  },
+  "akten": 107,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

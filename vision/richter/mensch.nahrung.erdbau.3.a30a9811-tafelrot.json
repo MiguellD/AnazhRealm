@@ -1,0 +1,78 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "a30a981155774fc6485f80f2db415860f3d34c44",
+ "datum": "2026-12-05T01:13:20.260Z",
+ "soll": "Blindurteil ≤ 65 %; Terrassen über Schwelle ≥ 80 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 78.86 (≥ 80) · am Ort 355119439 · das Soll des Buchs reißt: terrassen_ueber_schwelle_pct 78.86 % (≥ 80) · Akt 127 buch",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 16, chunks 13, wald 124, karten 11, dorf 6, stau 1, horizont 18, zeichnung 23, tore 3, wesen 15, spielZeit 1131 s)",
+    "fenster": {
+     "bild_p95_ms": 778.46,
+     "bild_max_ms": 1581.64,
+     "bilder": 25,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 16, chunks 13, wald 124, karten 11, dorf 6, stau 1, horizont 18, zeichnung 23, tore 3, wesen 15, spielZeit 1131 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 16, chunks 13, wald 124, karten 11, dorf 6, stau 1, horizont 18, zeichnung 23, tore 3, wesen 15, spielZeit 1131 s)",
+      "Neu-Laden vor 26.8 s"
+     ],
+     "vram_mb": 151.7,
+     "heap_mb": 341.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.erdbau.3.a30a9811-radeon-c5bbc835.json"
+  ],
+  "koepfe": [
+   "a30a981155774fc6485f80f2db415860f3d34c44"
+  ],
+  "richter": "c64248d60c6f",
+  "orte": [
+   "1126391640",
+   "1373447071",
+   "1388763646",
+   "1415214866",
+   "1496180800",
+   "1589865774",
+   "1628797770",
+   "1721241171",
+   "1751349452",
+   "1939795180",
+   "2124744580",
+   "2496047866",
+   "2893774378",
+   "3044522844",
+   "3088511402",
+   "355119439",
+   "3776939100",
+   "4014218534",
+   "4209202968",
+   "496348792",
+   "601109835",
+   "822913027",
+   "958628206",
+   "968910950"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "terrassen_ueber_schwelle_pct": {
+    "wert": 8.7,
+    "ort": "1721241171"
+   }
+  },
+  "akten": 982,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
