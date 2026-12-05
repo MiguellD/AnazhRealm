@@ -67,7 +67,6 @@
    "3638110662",
    "3706346969",
    "3776939100",
-   "3876614159",
    "4014218534",
    "4178532127",
    "4209202968",
@@ -82,11 +81,11 @@
   "raum": "ort",
   "schlechtester": {
    "verteilung_reale_flur_ks": {
-    "wert": 0.27,
-    "ort": "3876614159"
+    "wert": 0.26,
+    "ort": "3407287696"
    }
   },
-  "akten": 1450,
+  "akten": 1669,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

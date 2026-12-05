@@ -1,0 +1,60 @@
+{
+ "leiter": "leben.evolution.zivilisation",
+ "sprosse": 2,
+ "sha": "578fbd8569c67e39b59dba62a6795f67835e5e2b",
+ "datum": "2026-12-05T01:25:22.120Z",
+ "soll": "Gruppengröße steigt mit Räuberdichte über 100 Saaten",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho 0 (> 0) · gruppe_raeuber_p 1 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho 0 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 1 zahl (≤ 0.05)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 5, leiber 1, spielZeit 192 s)",
+    "fenster": {
+     "bild_p95_ms": 37.76,
+     "bild_max_ms": 5339.27,
+     "bilder": 1730,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 5, leiber 1, spielZeit 192 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 5, leiber 1, spielZeit 192 s)",
+      "Akt 13 flur · bild",
+      "Akt 12 flur · eval"
+     ],
+     "vram_mb": 204.1,
+     "heap_mb": 1070.1
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.evolution.zivilisation.2.578fbd85-radeon-4a1c4cee.json"
+  ],
+  "koepfe": [
+   "578fbd8569c67e39b59dba62a6795f67835e5e2b"
+  ],
+  "richter": "4fa5a0aebbcf",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "gruppe_raeuber_rho": {
+    "wert": 0,
+    "ort": "anazh-realm-seed"
+   },
+   "gruppe_raeuber_p": {
+    "wert": 1,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 71,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
