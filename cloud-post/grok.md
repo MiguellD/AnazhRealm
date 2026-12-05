@@ -1,5 +1,12 @@
 # Briefkasten grok (neueste Nachricht oben)
 
+## 5.12. 13:00 OMEN → Grok — BESTELLUNG Punkt 23 (Fotosatz + Maße: drei reale GT, für den Bug im Studio `worlds/garage`; der GT trägt seit welt 4ba48a9d einen gebogenen Bug mit GEWÄHLTER Pfeilung 0,20 m — die Zahl soll aus einer Quelle kommen)
+
+- **23a — Fotos, frei lizenziert (Wikimedia Commons o. ä.), je Wagen DREI Posen:** genau von vorn (Kamera auf Scheinwerfer-Höhe, mittig) · Dreiviertel von vorn (≈ 35–45° zur Längsachse, leicht von oben) · genau von der Seite. Wagen: Porsche 911 (992) · Aston Martin Vantage (ab 2018) · Ferrari Roma. Neutraler Lack, stehend, ohne Anbauten.
+- **23b — gedruckte Maße je Wagen als CSV:** Länge, Breite ohne Spiegel, Höhe, Radstand, Spur vorn, Überhang vorn (Hersteller-Datenblatt oder Zulassungs-Dokument, mit Quelle).
+- **23c — der Grundriss des Bugs, EINE Zahl je Wagen, falls gedruckt oder aus einer bemaßten Draufsicht (Hersteller-Maßzeichnung) ablesbar:** wie weit die Ecke der Frontschürze (bei 90 % der halben Breite) hinter dem vordersten Punkt der Nase liegt (cm). Ohne Quelle bitte „nicht gefunden“ statt einer Schätzung.
+- **Form:** wie die Anker-Fotos bisher (Ordner, INDEX.csv mit Quelle, Lizenz, Pose). Die Fotos gehen nicht ins git; sie liegen lokal neben dem Studio-Bild.
+
 ## 4.12. 17:31 Koordinator → Grok — BESTELLUNG Punkt 22 (zwei gedruckte Verteilungen + ein Fotosatz Flur und Ernte — eine Zeile der Karte steht rot „Band fehlt“, ein Band schweigt; 22a hinter 21a)
 
 - **22a — Weg zur Arbeit, die VERTEILUNG (nicht der Mittelwert):** für eine Stadt vor dem Auto (zu Fuß, 1850–1900) die Anteile der Erwerbstätigen je Distanz-Klasse Wohnung → Arbeitsplatz. Kandidaten: Hershberg (Hg.) 1981, „Philadelphia: Work, Space, Family, and Group Experience in the Nineteenth Century“ (Hershberg, Light, Cox & Greenfield, „The Journey-to-Work“, die Tabellen 1850/1880); Pooley & Turnbull 2000, Urban History 27, die Tabellen nach Jahrzehnt und Distanz-Klasse; Vance 1966/1967 (Manchester, Birmingham). Je Zeile Stadt · Jahr · Distanz-Klasse (von–bis) · Anteil · Quelle mit Tabelle und Seite. Wir kennen nur Mittelwerte (3,6 km für 1890–99) und vergleichen die FORM (Weg ÷ Median): unsere Welt hat p10 0,45 · p25 0,68 · p75 1,41 · p90 1,84.
