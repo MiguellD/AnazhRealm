@@ -1002,28 +1002,22 @@
                 // Bis flur12 wurde ein Lauf, der die eine wartende Länge nicht trug, GANZ zur Bank: die Läufe des Gewanns (um 188 m)
                 // lagen als Bänke statt der Böschungen (Median 130 statt 92 m) — die Hang-Bühne ksHang im Median 0,274, schlechtester
                 // Ort 0,81 gegen das Band 0,25. Der Streifen des Gewanns ist EIN Stück.
-                // DER WEG TEILT AUCH DIE BANK (flur19): am Hang (`terr`, dort fragt das Gewann nie `wegAmGewann`) trägt jeder Lauf
-                // ≥ laengeMinM seine Böschungen — die Bank endet am Weg (oder Haus, Nässe) auf der Anwand und beginnt jenseits neu. Bis
-                // hier legte der Hang nur den längsten Lauf ([ta, tb]): seit flur17 der fremde Weg das Gewann sperrt, fiel die Seite
-                // jenseits ganz (an der Meister-Welt Wiese vor Daetert; node-Hang 25 %: Fläche ≤ 100 m am Weg 62 379 → 73 029 m²).
-                var laeufe = wegAmGewann || terr ? L.alle : [[L.ta, L.tb]],
-                    stuecke = laeufe;
+                var stuecke = wegAmGewann ? L.alle : [[L.ta, L.tb]];
                 if (terr) {
                     stuecke = [];
-                    for (var lq = 0; lq < laeufe.length; lq++)
-                        for (var tq = laeufe[lq][0]; ; ) {
-                            var rest = laeufe[lq][1] - tq,
-                                wi2 = -1;
-                            for (;;) {
-                                for (var qw = 0; qw < warte.length && wi2 < 0; qw++) if (warte[qw] <= rest) wi2 = qw;
-                                if (wi2 >= 0 || warte.length >= T.warte) break;
-                                warte.push(flurBankLaenge(bankNr++, bankDreh));
-                            }
-                            if (wi2 < 0) break;
-                            var lang = warte.splice(wi2, 1)[0];
-                            stuecke.push([tq, tq + lang]);
-                            tq += lang + furcheM * (F.rainFurchen[0] + Math.floor(B() * (F.rainFurchen[1] - F.rainFurchen[0] + 1)));
+                    for (var tq = L.ta; ; ) {
+                        var rest = L.tb - tq,
+                            wi2 = -1;
+                        for (;;) {
+                            for (var qw = 0; qw < warte.length && wi2 < 0; qw++) if (warte[qw] <= rest) wi2 = qw;
+                            if (wi2 >= 0 || warte.length >= T.warte) break;
+                            warte.push(flurBankLaenge(bankNr++, bankDreh));
                         }
+                        if (wi2 < 0) break;
+                        var lang = warte.splice(wi2, 1)[0];
+                        stuecke.push([tq, tq + lang]);
+                        tq += lang + furcheM * (F.rainFurchen[0] + Math.floor(B() * (F.rainFurchen[1] - F.rainFurchen[0] + 1)));
+                    }
                 }
                 for (var sq = 0; sq < stuecke.length; sq++) {
                     var ta = stuecke[sq][0],
