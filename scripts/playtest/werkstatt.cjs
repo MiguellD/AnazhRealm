@@ -361,10 +361,8 @@ async function checkBandCadWorkshop({ page, check }) {
     const resizeResults = await safeEvaluate(page, () => {
         const out = {};
         try {
-            const consoleEl = document.getElementById("console");
-            // die Konsole sitzt UNTEN-LINKS (bottom-verankert); der Resize-Griff ist
-            // „tr" (oben-rechts, wächst nach oben), nicht mehr „br". Der Test wandert mit.
-            out.consoleHasHandle = !!(consoleEl && consoleEl.querySelector(":scope > .resize-handle.resize-tr"));
+            // die Konsole trägt KEINEN Griff mehr (werk 12: in Ruhe ist sie kein Kasten, offen wächst sie mit ihrem Inhalt)
+            out.consoleHasHandle = !document.querySelector("#console > .resize-handle");
             // die V18-Drawer tragen einen HÖHEN-only Griff (.resize-b), NICHT den alten
             // breiten-brechenden .resize-bl (der die left/right-Symmetrie zerstörte). Heilung statt
             // Schnitt (Schöpfer „Samen geschnitten"): anpassbar bleiben, Symmetrie wahren.
@@ -380,8 +378,8 @@ async function checkBandCadWorkshop({ page, check }) {
             out.drawerCount = drawerCount;
             // Idempotenz: zweiter installResizeHandles-Call erzeugt keine Duplikate
             r.installResizeHandles();
-            const handlesAfterSecond = document.querySelectorAll("#console > .resize-handle").length;
-            out.consoleHandleNotDuplicated = handlesAfterSecond === 1;
+            const eine = [...document.querySelectorAll(".drawer[data-drawer]")].every((d) => d.querySelectorAll(":scope > .resize-handle").length === 1); // prettier-ignore
+            out.consoleHandleNotDuplicated = eine;
             // localStorage-Persistence: simulate drag end
             const werkstatt = document.querySelector('[data-drawer="werkstatt"]');
             if (werkstatt) {
@@ -413,7 +411,7 @@ async function checkBandCadWorkshop({ page, check }) {
 
     if (ohneWurf(check, "Resize", resizeResults)) {
         check(
-            "Resize: Konsole hat .resize-tr Handle (oben-rechts, wächst nach oben; bottom-verankert)",
+            "Resize: die Konsole trägt keinen Griff (in Ruhe kein Kasten)",
             resizeResults.consoleHasHandle
         );
         check(
@@ -1511,7 +1509,7 @@ async function checkBandEarlyRingsAndUi({ page, check }) {
         const out = {};
         const panel = document.getElementById("console");
         out.chatOutputInside = panel && panel.querySelector("#chat-output") !== null;
-        out.logInside = panel && panel.querySelector("#log") !== null;
+        out.logInside = panel && panel.querySelector("#logbuch") !== null;
         out.chatInputInside = panel && panel.querySelector("#chat-input") !== null;
 
         // der FADING-FEED (der freie Bildschirm): die Konsole startet EINGEKLAPPT
@@ -1520,35 +1518,29 @@ async function checkBandEarlyRingsAndUi({ page, check }) {
         out.chatFeedInside = panel && panel.querySelector("#chat-feed") !== null;
         out.feedWired = !!r?._chatFeedWired;
 
-        // Collapse-Toggle
-        const toggle = document.getElementById("console-collapse");
-        out.initiallyCollapsed = panel && panel.classList.contains("collapsed");
-
-        if (toggle) toggle.click();
-        out.afterFirstClickOpen = panel && !panel.classList.contains("collapsed");
-        out.toggleLabelChanged = toggle && toggle.textContent === "−";
-
-        if (toggle) toggle.click();
-        out.afterSecondClickCollapsed = panel && panel.classList.contains("collapsed");
-
-        // Persistenz: localStorage hat die Wahl (nach zwei Klicks: open → collapsed)
-        out.localStoragePersists = localStorage.getItem("anazhRealmConsole") === "collapsed";
+        // geschlossen in Ruhe, die Chat-Taste öffnet, Esc schließt (werk 12; der Klapp-Knopf und seine gemerkte Wahl fielen)
+        r._chatSchliessen();
+        out.initiallyCollapsed = panel && !panel.classList.contains("offen");
+        r._chatOeffnen();
+        out.afterFirstClickOpen = panel && panel.classList.contains("offen");
+        r._chatSchliessen();
+        out.afterSecondClickCollapsed = panel && !panel.classList.contains("offen");
+        out.localStoragePersists = localStorage.getItem("anazhRealmConsole") === null;
 
         return out;
     });
 
     if (erreichbar(check, "UI V2: Konsole-Snapshot erreichbar", consoleResults)) {
         check(
-            "UI V2: #chat-output, #log, #chat-input leben in der Konsole",
+            "UI V2: #chat-output, #logbuch, #chat-input leben in der Konsole",
             consoleResults.chatOutputInside && consoleResults.logInside && consoleResults.chatInputInside
         );
         check("UI V2: #chat-feed (Fading-Feed) in der Konsole", consoleResults.chatFeedInside);
         check("UI V2: der Fading-Feed-Observer ist verdrahtet (_chatFeedWired)", consoleResults.feedWired);
-        check("UI V2: Konsole startet EINGEKLAPPT (der freie Bildschirm, V18.82)", consoleResults.initiallyCollapsed);
-        check("UI V2: Erster Klick entfaltet", consoleResults.afterFirstClickOpen);
-        check("UI V2: Toggle-Label wechselt zu '−'", consoleResults.toggleLabelChanged);
-        check("UI V2: Zweiter Klick klappt wieder ein", consoleResults.afterSecondClickCollapsed);
-        check("UI V2: Konsole-Status in localStorage persistiert", consoleResults.localStoragePersists);
+        check("Konsole: in Ruhe geschlossen (der freie Bildschirm)", consoleResults.initiallyCollapsed);
+        check("Konsole: die Chat-Taste öffnet (Verlauf · Logbuch · Eingabe)", consoleResults.afterFirstClickOpen);
+        check("Konsole: Senden oder Esc schließt", consoleResults.afterSecondClickCollapsed);
+        check("Konsole: keine gemerkte Wahl hält sie offen (anazhRealmConsole fort)", consoleResults.localStoragePersists);
     }
 }
 
@@ -1834,29 +1826,8 @@ async function checkBandV18147ForYou({ page, check }) {
 async function checkBandM5HudPolitur({ page, check }) {
     const res = await safeEvaluate(page, () => {
         const out = {};
-        // (1) der RESIZE-Sprung ist tot: 1-px-Drag an der EINGEKLAPPTEN Konsole
-        // (105 px) bleibt bei ~105 (nie die harte 180er-Min).
-        const consoleEl = document.getElementById("console");
-        const handle = consoleEl && consoleEl.querySelector(".resize-handle");
-        if (consoleEl && handle) {
-            const savedH = consoleEl.style.height;
-            const before = consoleEl.getBoundingClientRect();
-            const hr = handle.getBoundingClientRect();
-            const mk = (type, x, y) =>
-                new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true });
-            handle.dispatchEvent(mk("mousedown", hr.x + 2, hr.y + 2));
-            window.dispatchEvent(mk("mousemove", hr.x + 2, hr.y + 1));
-            window.dispatchEvent(mk("mouseup", hr.x + 2, hr.y + 1));
-            const after = consoleEl.getBoundingClientRect();
-            out.resizeNoJump = Math.abs(after.height - before.height) <= 4;
-            consoleEl.style.height = savedH;
-            consoleEl.style.width = "";
-            try {
-                localStorage.removeItem("anazh.resize.console");
-            } catch {
-                /* egal */
-            }
-        }
+        // (1) der Resize-Sprung der Konsole ist tot mit ihrem Griff (werk 12: in Ruhe kein Kasten, offen wächst sie mit dem Inhalt)
+        out.resizeNoJump = !document.querySelector("#console .resize-handle");
         // (3) der Emotion-Track ist auf dem dunklen Readout HELL (P11-Klasse).
         const probeBar = document.querySelector(".ich-readout .emotion .bar");
         if (probeBar) {
@@ -1916,7 +1887,7 @@ async function checkBandM5HudPolitur({ page, check }) {
         return out;
     });
     check(
-        "M5 HUD: der Resize-Sprung ist tot — die eingeklappte Konsole (105 px) bleibt beim Drag-Start stehen",
+        "M5 HUD: der Resize-Sprung ist tot — die Konsole trägt keinen Griff mehr (werk 12)",
         res.resizeNoJump
     );
     check("M5 HUD: der Emotion-Balken-Track ist auf dem dunklen Readout hell (P11-Klasse)", res.emotionTrackBright);

@@ -408,128 +408,72 @@
             body:has(> #inventory-overlay:not([hidden])) > #fadenkreuz {
                 display: none;
             }
-            /* Konsole — fusioniertes Chat + Log + Input, einklappbar.
-           Links unten, sitzt unter der Status-Bar; bottom: 16px. */
             /* Alte FPS-Div bleibt versteckt — der Wert lebt jetzt in der Status-Bar.
            updateFps() schreibt weiter in #fps.innerText, also nicht entfernen. */
             #fps {
                 display: none;
             }
 
+            /* DIE KONSOLE (werk 12, Schöpfer 5.12.: „die konsole/chat/logbuch ist voll mit altlasten … verdeckt die ganze zeit“):
+               in Ruhe ist sie KEIN Kasten — nur die Zeilen der Welt (#chat-feed: Antwort, Wesen, Tat des Felds) stehen kurz über
+               ihr und verblassen nach 10 s. Band: Minecraft (minecraft.wiki/w/Chat) — die Chat-Taste T öffnet, „/“ mit Schrägstrich,
+               100 Nachrichten Verlauf, im Spiel blenden Zeilen nach 10 s (Java) aus. Die Chat-Taste (Enter, `_chatOeffnen`) öffnet
+               sie (`.offen`: Verlauf · Logbuch · Eingabe), Senden, Esc oder der Fokus woanders schließen sie (`_chatSchliessen`).
+               Gefallen mit ihr: der Kopf „Konsole“ mit seinem Klapp-Knopf und der gemerkten Wahl „open“ (sie hielt die leere Kiste
+               über jeder Welt offen), der Größen-Griff, das Diagnose-Log (#log, die Zeilen der Maschine — sie stehen in der
+               Entwickler-Konsole des Browsers) und seine zwei Schalter. */
             #console {
                 position: absolute;
-                /* V18.83 (Schöpfer „wie machen es die Profis, wo damit er nicht stört?") — der Chat
-                   sitzt UNTEN-LINKS (die Game-Konvention: Minecraft · LoL · Fortnite · MMORPGs). Das
-                   ist die periphere Ecke (Mitte = Action, unten-Mitte = Hotbar); der Chat stört dort
-                   nicht. Bottom-verankert, wächst nach OBEN (max-height); der „tr"-Resize-Griff
-                   (oben-rechts) wächst nach oben + behält den Anker. */
-                top: auto;
                 bottom: 16px;
                 left: 16px;
-                width: 360px;
+                width: 380px;
                 max-height: 50vh;
                 display: flex;
                 flex-direction: column;
-                background: rgba(20, 12, 5, 0.62);
                 color: #f4e4b8;
                 border-radius: 6px;
                 z-index: 4;
-                box-shadow: var(--shadow-deep);
-                overflow: hidden;
-            }
-            #console::after {
-                content: "";
-                position: absolute;
-                inset: 0;
-                border-radius: inherit;
                 pointer-events: none;
-                box-shadow:
-                    inset 0 0 0 1px rgba(0, 0, 0, 0.55),
-                    inset 0 0 0 4px var(--iron-1),
-                    inset 0 0 0 5px rgba(0, 0, 0, 0.55),
-                    inset 0 0 0 7px var(--brass-3),
-                    inset 0 0 0 8px rgba(0, 0, 0, 0.4);
             }
-            #console > * {
-                position: relative;
-                z-index: 1;
+            #console.offen {
+                background: rgba(20, 12, 5, 0.8);
+                box-shadow: var(--shadow-deep);
+                pointer-events: auto;
             }
-            #console-header {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                padding: 6px 12px 6px 14px;
-                border-bottom: 1px solid var(--brass-3);
-                background: linear-gradient(180deg, rgba(60, 38, 16, 0.65), rgba(20, 12, 5, 0.4));
+            #console-body,
+            #console-footer,
+            #console.offen #chat-feed {
+                display: none;
             }
-            #console-header h3 {
-                margin: 0;
-                font-family: "Cinzel", Georgia, serif;
-                font-size: var(--schrift-min);
-                letter-spacing: 0.18em;
-                text-transform: uppercase;
-                color: var(--brass-1);
-                font-weight: 600;
-            }
-            #console-collapse {
-                background: transparent;
-                border: 1px solid var(--brass-3);
-                color: var(--brass-1);
-                font-size: var(--schrift-min);
-                padding: 0 8px;
-                cursor: pointer;
-                border-radius: 2px;
-                line-height: 1.4;
-                font-family: serif;
-            }
-            #console-collapse:hover {
-                color: #fbe9b8;
-                border-color: var(--brass-1);
-            }
-            #console-body {
-                flex: 1;
+            #console.offen #console-body {
                 display: flex;
                 flex-direction: column;
                 gap: 8px;
-                padding: 10px 12px 8px 12px;
+                flex: 1 1 auto;
                 min-height: 0;
+                padding: 10px 12px 4px 12px;
             }
-            #console.collapsed #console-body {
-                display: none;
+            #console.offen #console-footer {
+                display: block;
+                padding: 4px 12px 10px 12px;
             }
-            /* W-A (V18.165, Korpus R-001 — GEMESSEN diag-audit2): die Drag-Inline-
-               Höhe übersteuerte den Einklapp-Zustand (Toggle ohne sichtbare Wirkung,
-               h blieb 229). Die ZUSTANDS-Sprache erklärt hier ihre Supremacy: im
-               .collapsed gewinnt das Widget-Maß über JEDEN Inline-Schreiber (Drag/
-               Restore) — beim Entfalten kehrt die gezogene Größe von selbst zurück
-               (die Inline-Styles leben weiter, nur der Zustand deckt sie). */
-            #console.collapsed {
-                width: 340px !important;
-                height: auto !important;
-                max-height: 38vh !important;
-            }
-            /* V18.82 — DER FADING-FEED (der freie Bildschirm, BotW/Minecraft): default ist die Konsole
-               eingeklappt → ein schlankes Chat-Widget (Header · Feed · Eingabe). Neue Nachrichten
-               erscheinen hier kurz + verblassen, ohne den Bildschirm zu blocken. Beim Entfalten zeigt
-               die volle Historie (#console-body) → der Feed weicht. */
+            /* die Zeilen der Welt in Ruhe: jede trägt ihren eigenen leisen Grund, der Kasten darum ist leer */
             #chat-feed {
                 display: flex;
                 flex-direction: column;
+                align-items: flex-start;
                 gap: 2px;
-                padding: 6px 12px 2px;
                 max-height: 30vh;
                 overflow: hidden;
                 pointer-events: none;
                 font-size: var(--schrift-min);
                 line-height: 1.35;
             }
-            #console:not(.collapsed) #chat-feed {
-                display: none;
-            }
-            #chat-feed:empty {
-                padding: 0;
-            }
             .chat-feed-line {
+                max-width: 100%;
+                padding: 1px 8px;
+                border-radius: 3px;
+                background: rgba(20, 12, 5, 0.62);
                 opacity: 1;
                 transform: translateY(0);
                 transition:
@@ -553,12 +497,14 @@
                 pointer-events: none;
                 transition: opacity 0.45s ease;
             }
-            /* IM SPIEL (spielgang.K3): hält der Spieler den Zeiger (Pointer-Lock), gehört das Bild der Welt — die Menü-Leiste,
-               die Status-Zeile und die Konsole weichen (1080p, Mess-Wiese: 12,51 → 3,18 % gedeckt); Esc, Schublade und Chat-Taste
-               geben den Zeiger frei und holen sie zurück. Leben, Hotbar, Fadenkreuz und Untertitel bleiben. */
+            /* IM SPIEL (spielgang.K3): hält der Spieler den Zeiger (Pointer-Lock), gehört das Bild der Welt — die Menü-Leiste
+               und die Status-Zeile weichen (1080p, Mess-Wiese: 12,51 → 3,18 % gedeckt); Esc, Schublade und Chat-Taste geben den
+               Zeiger frei und holen sie zurück. Leben, Hotbar, Fadenkreuz, Untertitel und die Zeilen der Welt (#chat-feed, die
+               Konsole in Ruhe ist nichts als sie) bleiben. IN RUHE (werk 12, `_ruheWache`: 3 s ohne Zeiger, Taste, Rad — Band
+               Video.js 2 s, YouTube/Vimeo nach der letzten Mausbewegung) weicht die Menü-Leiste ebenso; jede Regung holt sie. */
             body.im-spiel #topbar,
             body.im-spiel #statusbar,
-            body.im-spiel #console {
+            body.ruht #topbar {
                 opacity: 0;
                 pointer-events: none;
                 transition: opacity 0.25s ease;
@@ -576,78 +522,10 @@
                 pointer-events: none;
                 z-index: 6;
             }
-            #console-chat-section,
-            #console-log-section {
-                display: flex;
-                flex-direction: column;
-                min-height: 0;
-            }
-            /* V8.17 — Chat oben-bündig (nimmt den verfügbaren Platz), Logbuch
-               unten-bündig (nur so viel Höhe wie nötig). Schöpfer-Wunsch:
-               Chat bleibt im Vordergrund, Logbuch lebt am Boden der Konsole. */
-            /* aus dem Inhalt, nie aus null (w12-menue): die Konsole wächst mit ihm bis 50vh — eine Basis 0 bei min-height 0
-               legte den Chat auf 0 px, sein Label, das Logbuch und die Eingabe lagen übereinander */
-            #console-chat-section {
-                flex: 1 1 auto;
-                min-height: 0;
-            }
-            /* V8.36 — eingeklappt: nur das Label, am Boden der Konsole.
-               Ausgeklappt (#log sichtbar): flex:1 1 0 wie der Chat → beide
-               teilen die Konsole 50/50, das Logbuch verdeckt den Chat
-               nicht mehr (Schöpfer-Browser-Test V8.35). */
-            #console-log-section {
-                flex: 0 0 auto;
-                margin-top: auto;
-                min-height: 0;
-            }
-            #console-log-section:has(#log:not([hidden])) {
-                flex: 1 1 auto;
-                margin-top: 0;
-            }
-            #console-log-section #log:not([hidden]) {
-                flex: 1 1 0;
-                min-height: 60px;
-                overflow-y: auto;
-            }
-            .console-section-label {
-                font-family: "IM Fell English", Georgia, serif;
-                font-style: italic;
-                color: var(--brass-2);
-                font-size: var(--schrift-min);
-                text-transform: uppercase;
-                letter-spacing: 0.12em;
-                margin-bottom: 4px;
-            }
-            /* Welle 6.X.2 V8.14 — Logbuch-Inline-Toggle (Click im Konsole-
-               Drawer öffnet/schließt das Logbuch separat vom globalen
-               Einstellungen-Toggle). Beide Toggles synchron via Helper. */
-            button.console-log-toggle {
-                appearance: none;
-                background: transparent;
-                border: none;
-                color: var(--brass-2);
-                cursor: pointer;
-                padding: 0;
-                text-align: left;
-                width: 100%;
-                font-family: inherit;
-                font-style: inherit;
-                font-size: inherit;
-                text-transform: inherit;
-                letter-spacing: inherit;
-            }
-            button.console-log-toggle .caret {
-                display: inline-block;
-                transition: transform 0.2s ease-out;
-                color: var(--brass-1);
-                margin-right: 4px;
-            }
-            button.console-log-toggle[aria-expanded="true"] .caret {
-                transform: rotate(90deg);
-            }
             #chat-output {
-                flex: 1;
-                min-height: 80px;
+                flex: 1 1 auto;
+                min-height: 0;
+                max-height: 28vh;
                 overflow-y: auto;
                 font-size: var(--schrift-min);
                 color: #e8d8a8;
@@ -655,20 +533,24 @@
                 line-height: 1.45;
                 padding-right: 4px;
             }
-            #log {
-                flex: 1;
-                min-height: 80px;
+            /* DAS LOGBUCH: je Tat der Welt EINE Zeile (`_logbuchZeile`) — wann · wer · was · wo, der Nexus in seiner Farbe */
+            #logbuch {
+                flex: 0 1 auto;
+                min-height: 0;
+                max-height: 18vh;
                 overflow-y: auto;
-                font-size: var(--schrift-min);
-                color: var(--brass-1);
-                font-family: "JetBrains Mono", monospace;
-                padding-right: 4px;
-                line-height: 1.5;
-            }
-            #console-footer {
-                padding: 8px 12px 10px 12px;
+                padding-top: 6px;
                 border-top: 1px solid var(--brass-3);
-                background: linear-gradient(180deg, rgba(20, 12, 5, 0.4), rgba(60, 38, 16, 0.55));
+                font-size: var(--schrift-min);
+                font-family: "JetBrains Mono", monospace;
+                line-height: 1.4;
+                color: var(--brass-1);
+            }
+            #logbuch:empty {
+                display: none;
+            }
+            .logbuch-zeile.nexus {
+                color: #d9bcff;
             }
             #chat-input {
                 width: 100%;
@@ -718,12 +600,16 @@
                 color: var(--ink-on-dark-soft, #cdbf9d);
                 margin-top: 2px;
             }
+            /* DIE STIMME DES FELDS (`grokRender`: der Nexus, der Begleiter, die KI) hat EINEN Platz (werk 12, Schöpfer 5.12.: „der nexus …
+               dessen text sich mit dem ui überlagert“): unten in der Mitte über der Hotbar, wo Spiele den Untertitel der Rede setzen
+               — nie über Menü-Leiste und Status-Zeile (top 28 px lag sie über beiden), nie über Leitstand oder Konsole (die Breite
+               endet vor den Spalten: höchstens 46 vw). */
             #dialogue-box {
                 position: absolute;
-                top: 28px;
+                bottom: 132px;
                 left: 50%;
                 transform: translateX(-50%);
-                max-width: 60%;
+                max-width: min(46vw, 860px);
                 padding: 12px 22px;
                 background-color: rgba(20, 12, 5, 0.82);
                 color: #f4e4b8;
@@ -2512,10 +2398,7 @@
                    die primäre Wand, overscroll-behavior:contain die zweite. */
                 overscroll-behavior: contain;
             }
-            /* V8.00 — Resize-Handle für Konsole + Drawer.
-               Konsole: unten-rechts (resize-br, nwse-cursor)
-               Drawer: unten-links (resize-bl, nesw-cursor) — wächst nach
-               links + unten, weil Drawer am rechten Bildschirmrand fix. */
+            /* V8.00 — der Größen-Griff der Schubladen (nur die Höhe, `_installResizeHandle`). */
             .resize-handle {
                 position: absolute;
                 width: 18px;
@@ -2544,17 +2427,6 @@
             .resize-handle:hover {
                 opacity: 1;
             }
-            .resize-handle.resize-br {
-                bottom: 2px;
-                right: 2px;
-                cursor: nwse-resize;
-            }
-            .resize-handle.resize-bl {
-                bottom: 2px;
-                left: 2px;
-                cursor: nesw-resize;
-                transform: scaleX(-1);
-            }
             /* V18.43 — HÖHEN-only Griff (Drawer): unten-mittig, ns-resize. Nur die Höhe ist
                anpassbar (die Breite bleibt beim symmetrischen CSS-Rahmen). Eine dezente Greif-Leiste
                statt des Eck-Dreiecks (klare „ziehen-für-Höhe"-Affordanz). Heilt den Schöpfer-Befund
@@ -2572,26 +2444,6 @@
             }
             .resize-handle.resize-b:hover {
                 opacity: 0.95;
-            }
-            /* Welle 6.X.2 V8.15 — top-right Resize-Handle für die Konsole.
-               Sitzt am freien Eck (zur Welt hin), nicht am verdeckten unten-
-               rechts wo Hotbar + Stats-HUD im Wege sind. */
-            .resize-handle.resize-tr {
-                top: 2px;
-                right: 2px;
-                cursor: nesw-resize;
-                /* W-A (V18.165, Korpus R-001): der Griff war eine UNSICHTBARE Zone —
-                   der Schöpfer griff unten-links ins Leere. Jetzt eine sichtbare
-                   Ecken-Affordanz (Messing-Winkel, hover hebt) an der Wachstums-Ecke
-                   des unten-links-Panels (es wächst nach OBEN-rechts). */
-                border-top: 2px solid var(--brass-2, #b08648);
-                border-right: 2px solid var(--brass-2, #b08648);
-                border-top-right-radius: 6px;
-                opacity: 0.55;
-                transition: opacity 0.15s ease;
-            }
-            .resize-handle.resize-tr:hover {
-                opacity: 1;
             }
             .drawer h2 {
                 font-family: "Cinzel", Georgia, serif;
@@ -9231,21 +9083,6 @@
                             <button data-t="ui.standard-wiederherstellen" type="button" id="keybindings-reset"></button>
                         </div>
                     </section>
-                    <!-- Welle 6.X.2 B1 — Logbuch-Sichtbarkeit. Default versteckt, damit die Konsole ruhig bleibt. -->
-                    <section class="section default-collapsed" id="logbook-section">
-                        <h3>
-                            <span data-t="ui.logbuch"></span>
-                            <span class="help-dot" tabindex="0" data-t-aria-label="ui.hilfe"
-                                >?<span data-t="ui.diagnose-logs-sind-standardmaessig-verst" class="help-pop"
-                                    ></span
-                                ></span
-                            >
-                        </h3>
-                        <label class="radio-label">
-                            <input type="checkbox" id="logbook-toggle" />
-                            <span data-t="ui.logbuch-sichtbar"></span>
-                        </label>
-                    </section>
                 </div>
             </div>
 
@@ -9755,41 +9592,12 @@
             </div>
         </aside>
         <aside id="console" data-t-aria-label="ui.konsole">
-            <header id="console-header">
-                <h3 data-t="ui.konsole"></h3>
-                <button id="console-collapse" type="button" aria-pressed="false" data-t-aria-label="ui.konsole-einklappen">
-                    −
-                </button>
-            </header>
+            <!-- DIE KONSOLE (werk 12): in Ruhe nur die Zeilen der Welt (#chat-feed, je Zeile 10 s); offen (`.offen`, die Chat-Taste)
+                 der Verlauf (#chat-output), das Logbuch der Taten (#logbuch) und die Eingabe. -->
             <div id="console-body">
-                <div id="console-chat-section">
-                    <div data-t="ui.chat" class="console-section-label"></div>
-                    <div id="chat-output"></div>
-                </div>
-                <!-- Welle 6.X.2 V8.14 — Logbuch direkt in der Konsole
-                     ein-/ausklappbar (zusätzlich zum globalen Toggle in
-                     Einstellungen). Click-Label wechselt aria-expanded
-                     und blendet #log ein/aus. Beide Toggles synchron. -->
-                <div id="console-log-section" hidden>
-                    <button
-                        type="button"
-                        id="console-log-toggle"
-                        class="console-section-label console-log-toggle"
-                        aria-expanded="false"
-                        data-t-title="ui.logbuch-ein-ausklappen"
-                    >
-                        <span class="caret" aria-hidden="true">▸</span> <span data-t="ui.logbuch"></span>
-                    </button>
-                    <!-- spielgang.K5 — das Logbuch ist die Entwickler-Sicht (standardmäßig verborgen): seine Zeilen sind die
-                         Diagnose der Maschine mit Version und Stufe, keine Sprache des Spielers (translate="no"). -->
-                    <div id="log" translate="no" hidden></div>
-                </div>
+                <div id="chat-output"></div>
+                <div id="logbuch" translate="no"></div>
             </div>
-            <!-- V18.82 — der FADING-FEED (der freie Bildschirm, BotW/Minecraft-Modell): die Konsole
-                 ist default eingeklappt; neue Nexus-/Wesen-Nachrichten erscheinen hier kurz + verblassen,
-                 ohne den Bildschirm zu blocken. Ein MutationObserver spiegelt jede neue #chat-output-Zeile
-                 herein (der EINE Hook für alle ~17 Append-Quellen). Beim Entfalten zeigt die volle
-                 Historie (#console-body) → der Feed weicht. -->
             <div id="chat-feed" aria-live="polite"></div>
             <div id="console-footer">
                 <input type="text" id="chat-input" data-t-placeholder="ui.sprich-und-die-welt-antwortet" />

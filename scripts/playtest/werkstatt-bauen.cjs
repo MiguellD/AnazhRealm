@@ -1160,34 +1160,10 @@ async function checkBandWelle6XAudit({ page, check }) {
     const wave6x2Results = await safeEvaluate(page, () => {
         const out = {};
 
-        // B1 — Logbuch-Toggle (Section sichtbar, #log toggelt)
-        out.logbookSectionExists = !!document.getElementById("logbook-section");
-        out.logbookToggleExists = !!document.getElementById("logbook-toggle");
-        const consoleLog = document.getElementById("console-log-section");
-        const logEl = document.getElementById("log");
-        out.logbookConsoleSectionExists = !!consoleLog;
-        // Section bleibt sichtbar, NUR #log (innen) hidden default
-        out.logbookHiddenByDefault = !!logEl && logEl.hidden === true;
-        out.consoleLogToggleExists = !!document.getElementById("console-log-toggle");
-        // Toggle aktivieren → #log wird sichtbar (Section bleibt sichtbar)
-        const toggle = document.getElementById("logbook-toggle");
-        if (toggle) {
-            toggle.checked = true;
-            toggle.dispatchEvent(new Event("change"));
-            out.logbookVisibleAfterToggle = !!logEl && logEl.hidden === false;
-            // Cleanup für nachfolgende Tests
-            toggle.checked = false;
-            toggle.dispatchEvent(new Event("change"));
-            out.logbookHiddenAfterUntoggle = !!logEl && logEl.hidden === true;
-        }
-        // Inline-Console-Toggle togglet selber State
-        const inlineBtn = document.getElementById("console-log-toggle");
-        if (inlineBtn && logEl) {
-            inlineBtn.click();
-            out.inlineToggleExpands = logEl.hidden === false;
-            inlineBtn.click();
-            out.inlineToggleCollapses = logEl.hidden === true;
-        }
+        // B1 — das Logbuch der Konsole (werk 12): EIN Logbuch, die Taten der Welt (#logbuch); das Diagnose-Log #log und seine zwei
+        // Schalter fielen (die Zeilen der Maschine stehen in der Entwickler-Konsole des Browsers)
+        out.logbuchDa = !!document.getElementById("logbuch");
+        out.logbuchSchalterWeg = !["log", "logbook-toggle", "logbook-section", "console-log-toggle", "console-log-section"].some((id) => document.getElementById(id)); // prettier-ignore
 
         // B2 — Welt-Bauwerke-Buttons entfernt
         out.architectureActionsRemoved = !document.getElementById("architecture-actions");
@@ -1211,17 +1187,7 @@ async function checkBandWelle6XAudit({ page, check }) {
     });
 
     if (erreichbar(check, "Welle 6.X.2: UI-Politur-Tests laufen", wave6x2Results)) {
-        check("Welle 6.X.2 B1: #logbook-section im DOM", wave6x2Results.logbookSectionExists);
-        check("Welle 6.X.2 B1: #logbook-toggle im DOM", wave6x2Results.logbookToggleExists);
-        check(
-            "Welle 6.X.2 B1 V8.14: #log default hidden (Section bleibt sichtbar)",
-            wave6x2Results.logbookHiddenByDefault
-        );
-        check("Welle 6.X.2 V8.14: #console-log-toggle Inline-Button im DOM", wave6x2Results.consoleLogToggleExists);
-        check("Welle 6.X.2 B1: Toggle aktivieren macht Logbuch sichtbar", wave6x2Results.logbookVisibleAfterToggle);
-        check("Welle 6.X.2 B1: Toggle deaktivieren versteckt Logbuch", wave6x2Results.logbookHiddenAfterUntoggle);
-        check("Welle 6.X.2 V8.14: Inline-Toggle expandiert Logbuch", wave6x2Results.inlineToggleExpands);
-        check("Welle 6.X.2 V8.14: Inline-Toggle collapsed Logbuch", wave6x2Results.inlineToggleCollapses);
+        check("Konsole: EIN Logbuch (#logbuch) — das Diagnose-Log und seine zwei Schalter sind fort", wave6x2Results.logbuchDa && wave6x2Results.logbuchSchalterWeg); // prettier-ignore
         check(
             "Welle 6.X.2 B2: #architecture-actions aus dem world-drawer entfernt",
             wave6x2Results.architectureActionsRemoved

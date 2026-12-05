@@ -2723,7 +2723,7 @@ async function selbsttest() {
         // Arbeit, die Bild um Bild wartet (`__seitenTakt`) — der Abbruch an der ruhenden Seite (unten `bildAbbruch`)
         "/abbruch-bild.html":
             "<!doctype html><script>window.anazhRealm={_weltStand:{takte:0},_gameLoopTick(){}};window.R={f:'ur',tiefe:0};(function bild(){requestAnimationFrame(bild);const u=R.f;R.f='huelle';R.tiefe++;for(const e=performance.now()+40;performance.now()<e;);R.f=u;R.tiefe--;})();__los=()=>{(async()=>{try{for(;;)await __seitenTakt()}finally{window.__fin=1}})().catch((x)=>(__wort=x.message))}</script>",
-        "/wirft.html": `<!doctype html><meta charset="utf-8"><script>setTimeout(function(){console.log('[ERROR] STOFF: die Post-Kette');AnazhRealm={BRUCH_BUCH_MAX:9,BRUCH_WIEDER_MS:50};anazhRealm={state:{logBuffer:[],displayedLogs:[]},flushLog(){},${["log", "_bruchMelden", "_loopErrorBoundary"].map(glied)},_gameLoopTick(){throw Error('__handWurf')}};for(i=7;i--;)r._loopErrorBoundary(Error('__taktWurf'));__handTakt();function __werfer(){throw new Error('__seitenWurf')}function __leser(){__werfer()}function __rufer(){__leser()}__rufer()},50)</script>`,
+        "/wirft.html": `<!doctype html><meta charset="utf-8"><script>setTimeout(function(){console.log('[ERROR] STOFF: die Post-Kette');AnazhRealm={BRUCH_BUCH_MAX:9,BRUCH_WIEDER_MS:50};anazhRealm={state:{logBuffer:[]},${["log", "_bruchMelden", "_loopErrorBoundary"].map(glied)},_gameLoopTick(){throw Error('__handWurf')}};for(i=7;i--;)r._loopErrorBoundary(Error('__taktWurf'));__handTakt();function __werfer(){throw new Error('__seitenWurf')}function __leser(){__werfer()}function __rufer(){__leser()}__rufer()},50)</script>`,
     };
     const server = statikServer({ seiten });
     await server.lausche(0);

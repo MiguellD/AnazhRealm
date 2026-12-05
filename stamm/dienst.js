@@ -11,26 +11,14 @@ class AnazhRealm_dienst {
         if (this.state.logBuffer.length > this.state.maxLogEntries) {
             this.state.logBuffer.shift();
         }
-        this.state.displayedLogs.push(logMessage);
-        if (this.state.displayedLogs.length > this.state.maxLogEntries) {
-            this.state.displayedLogs.shift();
-        }
-        this.flushLog();
+        // (werk 12) die Zeilen der Maschine stehen im Puffer und in der Entwickler-Konsole — keine Zeile im Spiel: das Diagnose-Log
+        // #log fiel mit seinem Zwilling `displayedLogs` und `flushLog`, das je Ruf den ganzen Puffer in den versteckten Knoten schrieb
     }
     logError(error) {
         const errorMessage = `[Error] ${error.message} at ${new Date().toISOString()}`;
         this.state.errorLog.push(errorMessage);
         this.log(errorMessage, "ERROR");
         if (this.state.errorLog.length > 50) this.state.errorLog.shift();
-    }
-    flushLog() {
-        requestAnimationFrame(() => {
-            const logDiv = document.getElementById("log");
-            if (logDiv && this.state.displayedLogs.length > 0) {
-                logDiv.textContent = this.state.displayedLogs.join("\n");
-                logDiv.scrollTop = logDiv.scrollHeight;
-            }
-        });
     }
 
     // DIE EINE TÜR ZUM MODELL — der Satz des Spielers hat Vorrang (KI H1, 20.10.): am lokalen Modell verweigerte sie 2 von 3

@@ -1651,7 +1651,8 @@ class AnazhRealm_siedlung_bauten {
     // `text` null nimmt ihn ab (der nächste Tausch gelang). Er liegt ÜBER dem Ladeschirm (index.html #ladeschirm, z 2147483000):
     // ein Bruch, der die Welt am Erwachen hindert, stand sonst unter „Die Welt erwacht …“ und keiner las ihn (2.12., welt-nerv 1).
     // Die Streifen stehen UNTEREINANDER in EINER Säule: jeder lag fest bei top 0, der Streifen des Tauschs deckte den des Nervs
-    // ganz zu — das Rot des Reflexes (Buch, Glied, Zeile) stand im DOM und keiner sah es (3.12., reflex 1)
+    // ganz zu — das Rot des Reflexes (Buch, Glied, Zeile) stand im DOM und keiner sah es (3.12., reflex 1). Jeder Streifen ist EINE
+    // Zeile (werk 12, 5.12.: zwei Streifen deckten 104 px über die ganze Breite): der lange Rest steht im Titel, nie im Bild
     _kernBanner(id, text) {
         if (typeof document === "undefined" || !document.body) return;
         let b = document.getElementById(id);
@@ -1668,10 +1669,11 @@ class AnazhRealm_siedlung_bauten {
             b = document.createElement("div");
             b.id = id;
             b.style.cssText =
-                "background:#7a1010;color:#fff;font:14px monospace;padding:8px 12px;text-align:center;border-bottom:1px solid #000";
+                "background:#7a1010;color:#fff;font:13px monospace;padding:3px 12px;text-align:center;border-bottom:1px solid #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
             saeule.appendChild(b);
         }
         b.textContent = text;
+        b.title = text;
     }
 
     // DIE BACKEND-WAND der WGSL-Konsumenten (Welt-March · Feld-Pass): sie urteilt am BACKEND — ohne Adapter fällt der

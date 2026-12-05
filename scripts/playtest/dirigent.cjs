@@ -565,56 +565,40 @@ async function checkBandV18163DetailTiefe({ page, check }) {
     );
 }
 
-// W-A KONSOLE: die Zustands-CSS gewinnt über JEDEN Inline-Schreiber (Drag/Restore) — eine Drag-
-// Höhe wird vom Einklappen GEDECKT und kehrt beim Entfalten zurück (drei unterscheidbare Höhen).
-// Der Griff ist eine SICHTBARE Ecken-Affordanz (Messing-Winkel) mit Richtungs-Titel.
+// DIE KONSOLE IN RUHE (werk 12): geschlossen deckt sie nichts — kein Grund, kein Kopf, keine Eingabe, nur die Zeilen der Welt
+// (#chat-feed); die Chat-Taste öffnet sie (`_chatOeffnen`: Verlauf · Logbuch · Eingabe mit Fokus), Esc schließt (`_chatSchliessen`).
+// JEDE Tat der Welt wird EINE Zeile im Logbuch (`_tatWerten` → `_logbuchTat`), die Tat des Nexus dazu eine Zeile im Feed.
+// (Bis 5.12. prüfte diese Wand den Klapp-Knopf und den Eck-Griff der Konsole — beide fielen mit ihrem Kasten.)
 async function checkBandV18165KonsoleHeil({ page, check }) {
     const res = await safeEvaluate(page, () => {
-        const out = {};
+        const r = window.anazhRealm;
         const cons = document.getElementById("console");
-        if (!cons) return { fehlt: true };
-        const wasCollapsed = cons.classList.contains("collapsed");
-        // Drag simulieren: Inline-Höhe KLAR über dem Widget-Deckel (38vh) — genau
-        // der R-001-Bruch (die gezogene Höhe hielt die eingeklappte Konsole groß).
-        cons.classList.remove("collapsed");
-        cons.style.height = "500px";
-        cons.style.maxHeight = "none";
-        const hOffen = cons.getBoundingClientRect().height;
-        cons.classList.add("collapsed");
-        const hZu = cons.getBoundingClientRect().height;
-        const wZu = cons.getBoundingClientRect().width;
-        cons.classList.remove("collapsed");
-        const hWieder = cons.getBoundingClientRect().height;
-        out.offen = Math.round(hOffen);
-        out.zu = Math.round(hZu);
-        out.zuBreite = Math.round(wZu);
-        out.wieder = Math.round(hWieder);
-        // Der Kern: zugeklappt gilt der WIDGET-DECKEL (≤ 38vh, content-getrieben —
-        // die Inline-500 ist GEDECKT), entfaltet kehrt die gezogene Höhe zurück.
-        const deckel = window.innerHeight * 0.38 + 4;
-        out.zustandGewinnt =
-            hZu <= deckel && hZu < hOffen - 100 && Math.abs(hWieder - hOffen) < 2 && Math.abs(wZu - 340) < 2;
-        // Aufräumen: Inline-Größe zurücknehmen + Ursprungs-Zustand.
-        cons.style.height = "";
-        cons.style.maxHeight = "";
-        cons.classList.toggle("collapsed", wasCollapsed);
-        // Der Griff ist sichtbar (Messing-Winkel, kein unsichtbares Feld) + sagt die Richtung.
-        const handle = cons.querySelector(".resize-handle");
-        if (handle) {
-            const cs = getComputedStyle(handle);
-            out.griffSichtbar = parseFloat(cs.borderTopWidth) >= 1 && parseFloat(cs.opacity) > 0.2;
-            out.griffTitel = /wächst nach oben/.test(handle.getAttribute("title") || "");
-        }
+        if (!r || !cons) return { fehlt: true };
+        const flaeche = (el) => {
+            const b = el.getBoundingClientRect();
+            return getComputedStyle(el).display === "none" ? 0 : Math.round(b.width * b.height);
+        };
+        const out = {};
+        r._chatSchliessen();
+        const cs = getComputedStyle(cons);
+        out.ruheGrund = cs.backgroundColor === "rgba(0, 0, 0, 0)" && cs.boxShadow === "none";
+        out.ruheTeile = flaeche(document.getElementById("console-body")) + flaeche(document.getElementById("console-footer"));
+        out.offen = r._chatOeffnen() && cons.classList.contains("offen") && flaeche(document.getElementById("console-footer")) > 0;
+        r._chatSchliessen();
+        out.zu = !cons.classList.contains("offen");
+        const buch = document.getElementById("logbuch");
+        const vor = buch.children.length;
+        const feedVor = document.getElementById("chat-feed").children.length;
+        r._tatWerten({ op: "spawn_creature", args: [["at_player"]], aussen: null, ort: null, knoten: null, sitVor: 0 }, { source: "nexus", programId: "evo_probe" }, true); // prettier-ignore
+        out.zeile = buch.children.length === vor + 1 && buch.lastChild.classList.contains("nexus") ? buch.lastChild.textContent : null; // prettier-ignore
+        out.feed = document.getElementById("chat-feed").children.length > feedVor;
         return out;
     });
     check(
-        `W-A Konsole: die Zustands-CSS gewinnt über die Drag-Inline-Höhe (offen ${res.offen} → zu ${res.zu}@${res.zuBreite}px → wieder ${res.wieder}) — der R-001-Bruch ist strukturell unmöglich`,
-        !res.fehlt && res.zustandGewinnt
+        `Konsole in Ruhe: kein Kasten (Grund ${res.ruheGrund}, Kopf/Eingabe ${res.ruheTeile} px²), die Chat-Taste öffnet (${res.offen}), Esc schließt (${res.zu})`,
+        !res.fehlt && res.ruheGrund && res.ruheTeile === 0 && res.offen && res.zu
     );
-    check(
-        "W-A Konsole: der Griff ist eine SICHTBARE Affordanz (Messing-Winkel) und benennt die Wachstums-Richtung",
-        res.griffSichtbar && res.griffTitel
-    );
+    check(`Logbuch: die Tat des Nexus ist EINE Zeile („${res.zeile}“) und steht im Feed (${res.feed})`, !!res.zeile && /evo_probe/.test(res.zeile) && res.feed); // prettier-ignore
 }
 
 // AAA-Atmosphäre-Wand: AERIAL ist frozen, und KEIN `static get AERIAL()` in der Klasse überdeckt

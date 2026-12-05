@@ -2765,7 +2765,6 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "perfSense",
         "flightRecorder",
         "logBuffer",
-        "displayedLogs",
         "errorLog",
         "revokedKeys",
         "signedWorlds",

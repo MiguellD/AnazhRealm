@@ -244,7 +244,6 @@ class AnazhRealm {
             abilities: {},
             selfAwareness: { components: [], weaknesses: [] },
             logBuffer: [],
-            displayedLogs: [],
             maxLogEntries: 50,
             errorLog: [],
             debugLogging: false,

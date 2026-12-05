@@ -331,6 +331,9 @@ class AnazhRealm_feld_leben {
             player_speed: (a) => ["tat.tempo", { n: s(a[0]) }],
             player_soul: (a) => ["tat.seele", { seele: s(a[0]) }],
             set_visible: (a) => [a[1] ? "tat.sichtbar" : "tat.unsichtbar", { was: s(a[0]) }],
+            // die Selbst-Heilung des Nexus (`selfAwarenessAnalyze` → `_handTat`): keine Ops der DSL, aber Taten mit Zeile im Logbuch
+            ccd: () => ["tat.ccd"],
+            spieler_sichtbar: () => ["tat.spieler-sichtbar"],
         };
     }
 
@@ -367,10 +370,12 @@ class AnazhRealm_feld_leben {
         // _nexusPerfRegulate); die Selbstanalyse trägt nur die Schwäche-Erinnerung.
 
         // Tunneling-Erkennung
+        // DIE SELBST-HEILUNG DES NEXUS IST EINE TAT (werk 12): beide Griffe in die Welt gehen durch die Engstelle der Taten
+        // (`_handTat` mit Quelle „nexus“) — eine Zeile im Logbuch, nie still
         if (this.state.errorLog.some((log) => log.includes("Tunneling"))) {
             this.recordWeakness("Tunneling detected");
             this.log("Selbstanalyse: Tunneling erkannt – Optimiere...");
-            this.optimizeCollisions();
+            this._handTat("ccd", null, () => this.optimizeCollisions(), "nexus");
         }
 
         // Spielerprüfung (der Boden-Fehlt-Selbstheil war ein Heightfield-Pfad,
@@ -379,10 +384,8 @@ class AnazhRealm_feld_leben {
         if (!this.state.playerMesh || !this.state.playerMesh.visible) {
             this.recordWeakness("Spieler unsichtbar");
             this.log("Selbstanalyse: Spieler unsichtbar – Setze Sichtbarkeit...");
-            if (this.state.playerMesh) {
-                this.state.playerMesh.visible = true;
-                this.log("Spieler-Sichtbarkeit auf true gesetzt");
-            }
+            const pm = this.state.playerMesh;
+            if (pm) this._handTat("spieler_sichtbar", pm.position, () => (pm.visible = true), "nexus");
         }
     }
 

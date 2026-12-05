@@ -1175,10 +1175,12 @@ class AnazhRealm_feld_sprache {
     // Wertung (`_tatWerten`, Quelle „human" wie der Satz des Spielers). Die Narbe senkt das Leben des Orts: die schädliche Tat
     // wertet negativ, der Chor des Orts verstummt. Bis affekt.K1#2 wertete nur `dslEval` — ein gefällter Baum und ein getötetes
     // Tier blieben ohne δ.
-    _handTat(op, pos, wirken) {
-        const ctx = { source: "human", tat: null };
+    // Dieselbe Engstelle trägt die Selbst-Heilung des Nexus (`quelle` "nexus", `selfAwarenessAnalyze`, werk 12): auch sie wird EINE Tat
+    // mit Zeile im Logbuch, nie ein stiller Griff in die Welt; ohne Ort (`pos` null) wirkt sie überall.
+    _handTat(op, pos, wirken, quelle = "human") {
+        const ctx = { source: quelle, tat: null };
         const tat = this._tatBeginnt(op, [], ctx);
-        this._tatOrt(tat, pos, "hand");
+        if (pos) this._tatOrt(tat, pos, "hand");
         wirken();
         this._tatWerten(tat, ctx, true);
     }
@@ -1241,6 +1243,7 @@ class AnazhRealm_feld_sprache {
         buch.push(e);
         if (buch.length > W.tatBuch) buch.splice(0, buch.length - W.tatBuch);
         this._feldStimme(e);
+        this._logbuchTat(e); // jede Tat EINE Zeile im Logbuch der Konsole (werk 12, stamm/werkstatt-hud.js)
         return e;
     }
 

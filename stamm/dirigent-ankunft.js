@@ -57,8 +57,6 @@ class AnazhRealm_dirigent_ankunft {
         this.creatureSpeechInitDOM();
         // V8.37 — Einstellungen-Sektionen faltbar machen.
         this._initCollapsibleSettings();
-        // Welle 6.X.2 B1 — Logbuch-Sichtbarkeit-Toggle aufsetzen.
-        this.logbookInitDOM();
         // Welle 6.X.4 F1 — Begleiter-Name + Avatar-Name laden + binden.
         this.identityInitDOM();
         // W13 Phase 1 — Vibe-Pass-Sektion verkabeln (Render folgt mit

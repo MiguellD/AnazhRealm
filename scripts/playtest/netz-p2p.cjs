@@ -2241,20 +2241,14 @@ async function checkBandV8SoulRoleAndWorkshop({ page, check }) {
             }
         }
 
-        // 5. Logbuch: aufgeklappt wächst es wie der Chat (50/50), eingeklappt nicht — am berechneten Layout.
+        // 5. Die offene Konsole (werk 12): Verlauf und Logbuch stehen untereinander, das Logbuch verdeckt den Verlauf nie.
         {
-            const sec = document.getElementById("console-log-section"),
-                chat = document.getElementById("console-chat-section"),
-                log = document.getElementById("log"),
-                knopf = document.getElementById("console-log-toggle");
-            const war = log.hidden;
-            if (war) knopf.click();
-            const offen = !log.hidden,
-                gAuf = getComputedStyle(sec).flexGrow;
-            knopf.click();
-            const gZu = getComputedStyle(sec).flexGrow;
-            if (!war) knopf.click();
-            out.logCssRule = offen && gAuf === "1" && gAuf === getComputedStyle(chat).flexGrow && gZu === "0";
+            r._chatOeffnen();
+            const c = document.getElementById("chat-output").getBoundingClientRect(),
+                l = document.getElementById("logbuch");
+            const lb = l.getBoundingClientRect();
+            out.logCssRule = document.getElementById("console").classList.contains("offen") && (getComputedStyle(l).display === "none" || lb.top >= c.bottom - 0.5);
+            r._chatSchliessen();
         }
 
         // 6. Neue Werkstatt-Parts landen im Ursprung (0,0,0).
@@ -2283,7 +2277,7 @@ async function checkBandV8SoulRoleAndWorkshop({ page, check }) {
         // P3 — die Player-Body-Sleep-Checks (DISABLE_DEACTIVATION / forceActivationState)
         // sind gestrichen: es gibt keinen Ammo-Body mehr (feld-nativer Controller).
         check("die Killplane fängt einen Durchfall und stellt den Körper auf die Oberfläche", v836Results.waterGate);
-        check("das aufgeklappte Logbuch teilt die Konsole 50/50 (verdeckt den Chat nicht)", v836Results.logCssRule);
+        check("die offene Konsole: das Logbuch steht unter dem Verlauf (verdeckt ihn nicht)", v836Results.logCssRule);
         check("neue Werkstatt-Parts landen im Ursprung (0,0,0)", v836Results.partAtOrigin);
     }
 

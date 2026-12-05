@@ -196,4 +196,133 @@ async function fensterSelbsttest() {
     return v;
 }
 
-module.exports = { fensterRoute, fensterSelbsttest, stufenRoute, stufenGang };
+// DER SCHIRM-ANTEIL DER OBERFLÄCHE (werk 12, Schöpfer 5.12.: „die konsole … verdeckt die ganze zeit“): wie viel des Bilds die
+// Oberfläche über der Welt deckt — in Ruhe, wie das Auge sie sieht, das die Welt abnimmt. Die Seite nennt die Rechtecke, die
+// MALEN (`oberflaecheRechtecke`: Grund, Rand, Schatten, Bild, Feld, eigener Text; sichtbar, Deckkraft > 0,02, beschnitten von jedem
+// Vorfahren mit `overflow` und vom Schirm), je Teil beim Namen des Kinds von `body`; die reine Funktion `oberflaecheAnteil` rastert
+// sie auf 4-px-Zellen und nennt den Anteil am ganzen Schirm, an der Mitte (die mittleren 60 % × 60 %) und die Teile nach Fläche.
+// Band (die Profis): Minecraft zeigt in Ruhe Hotbar und Fadenkreuz, Chat-Zeilen blenden nach 10 s aus (≈ 3–5 % des Schirms);
+// das Soll dieses Kopfs ≤ 10 % ganz, 0 % in der Mitte. `werkbank schirm` nennt die Zeile vorn bei jedem Bild.
+function oberflaecheRechtecke() {
+    const W = innerWidth,
+        H = innerHeight,
+        teile = [];
+    const deck = new Map([[document.body, 1]]);
+    const voll = (c) => {
+        const m = /rgba?\(([^)]+)\)/.exec(c || "");
+        if (!m) return false;
+        const p = m[1].split(/[ ,/]+/).filter(Boolean);
+        return p.length < 4 || parseFloat(p[3]) > 0.05;
+    };
+    const schnitt = (a, b) => {
+        const x = Math.max(a[0], b[0]),
+            y = Math.max(a[1], b[1]);
+        const w = Math.min(a[0] + a[2], b[0] + b[2]) - x,
+            h = Math.min(a[1] + a[3], b[1] + b[3]) - y;
+        return w > 0 && h > 0 ? [x, y, w, h] : null;
+    };
+    const rahmen = (el) => {
+        let r = [0, 0, W, H];
+        if (getComputedStyle(el).position === "fixed") return r;
+        for (let p = el.parentElement; p && p !== document.body && r; p = p.parentElement) {
+            const s = getComputedStyle(p);
+            if (s.overflow !== "visible") {
+                const b = p.getBoundingClientRect();
+                r = schnitt(r, [b.left, b.top, b.width, b.height]);
+            }
+            if (s.position === "fixed") break;
+        }
+        return r;
+    };
+    const name = (el) => {
+        let t = el;
+        while (t.parentElement && t.parentElement !== document.body) t = t.parentElement;
+        return t.id ? "#" + t.id : t.tagName.toLowerCase() + (t.classList[0] ? "." + t.classList[0] : "");
+    };
+    const leg = (el, liste) => {
+        const r = rahmen(el);
+        if (!r) return;
+        for (const b of liste) {
+            const s = schnitt(r, [b.left, b.top, b.width, b.height]);
+            if (s) teile.push({ name: name(el), r: s.map(Math.round) });
+        }
+    };
+    const gang = (el) => {
+        if (el.id === "world-canvas" || (el.tagName === "CANVAS" && el.width >= W * 0.9)) return;
+        const s = getComputedStyle(el);
+        if (s.display === "none") return;
+        const d = (deck.get(el.parentElement) ?? 1) * parseFloat(s.opacity || "1");
+        if (d <= 0.02) return;
+        deck.set(el, d);
+        if (s.visibility !== "hidden") {
+            const malt =
+                voll(s.backgroundColor) ||
+                s.backgroundImage !== "none" ||
+                s.boxShadow !== "none" ||
+                (parseFloat(s.borderTopWidth) > 0 && voll(s.borderTopColor)) ||
+                /^(IMG|CANVAS|VIDEO|IFRAME|svg|INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+            if (malt) leg(el, [el.getBoundingClientRect()]);
+            else
+                for (const k of el.childNodes)
+                    if (k.nodeType === 3 && k.textContent.trim()) {
+                        const g = document.createRange();
+                        g.selectNodeContents(k);
+                        leg(el, g.getClientRects());
+                    }
+        }
+        for (const k of el.children) gang(k);
+    };
+    for (const k of document.body.children) gang(k);
+    return { W, H, teile };
+}
+function oberflaecheAnteil({ W, H, teile }, zelle = 4) {
+    const nx = Math.ceil(W / zelle),
+        ny = Math.ceil(H / zelle),
+        feld = new Uint8Array(nx * ny),
+        je = new Map();
+    const [mx0, mx1, my0, my1] = [nx * 0.2, nx * 0.8, ny * 0.2, ny * 0.8];
+    for (const t of teile) {
+        const [x, y, w, h] = t.r;
+        const e = je.get(t.name) || je.set(t.name, new Set()).get(t.name);
+        // eine Zelle zählt, wenn ihre Mitte im Rechteck liegt
+        for (let j = Math.ceil(y / zelle - 0.5); j < Math.min(ny, Math.ceil((y + h) / zelle - 0.5)); j++)
+            for (let i = Math.ceil(x / zelle - 0.5); i < Math.min(nx, Math.ceil((x + w) / zelle - 0.5)); i++)
+                if (i >= 0 && j >= 0) (feld[j * nx + i] = 1), e.add(j * nx + i);
+    }
+    let n = 0,
+        nm = 0,
+        mitte = 0;
+    for (let j = 0; j < ny; j++)
+        for (let i = 0; i < nx; i++) {
+            const m = i + 0.5 >= mx0 && i + 0.5 < mx1 && j + 0.5 >= my0 && j + 0.5 < my1;
+            nm += m;
+            if (feld[j * nx + i]) (n++, m && mitte++);
+        }
+    const pct = (a, b) => +((100 * a) / Math.max(1, b)).toFixed(2);
+    const inM = (z) => (z % nx) + 0.5 >= mx0 && (z % nx) + 0.5 < mx1 && ((z / nx) | 0) + 0.5 >= my0 && ((z / nx) | 0) + 0.5 < my1; // prettier-ignore
+    const liste = [...je].map(([name, s]) => ({ name, pct: pct(s.size, nx * ny), mitte: pct([...s].filter(inM).length, nm) }));
+    return { W, H, pct: pct(n, nx * ny), mittePct: pct(mitte, nm), teile: liste.filter((t) => t.pct > 0).sort((a, b) => b.pct - a.pct) };
+}
+// die Zeile vorn in der Antwort von `werkbank schirm`
+const oberflaecheZeile = (a) =>
+    `OBERFLÄCHE ${String(a.pct).replace(".", ",")} % des Schirms ${a.W} × ${a.H} · Mitte ${String(a.mittePct).replace(".", ",")} %` +
+    (a.teile.length ? ` · ${a.teile.slice(0, 6).map((t) => `${t.name} ${String(t.pct).replace(".", ",")} %${t.mitte ? ` (Mitte ${String(t.mitte).replace(".", ",")} %)` : ""}`).join(" · ")}` : ""); // prettier-ignore
+function oberflaecheSelbsttest() {
+    const v = [];
+    const a = oberflaecheAnteil({ W: 100, H: 100, teile: [{ name: "#l", r: [0, 0, 10, 100] }, { name: "#l", r: [0, 0, 10, 50] }, { name: "#m", r: [40, 40, 20, 20] }] }, 1); // prettier-ignore
+    if (a.pct !== 14 || a.mittePct !== 11.11 || a.teile[0].name !== "#l" || a.teile[0].pct !== 10 || a.teile[1].mitte !== 11.11)
+        v.push(`oberflaecheAnteil: ${JSON.stringify(a)}`);
+    if (oberflaecheAnteil({ W: 100, H: 100, teile: [] }).pct !== 0) v.push("oberflaecheAnteil leer ≠ 0");
+    return v;
+}
+
+module.exports = {
+    fensterRoute,
+    fensterSelbsttest,
+    stufenRoute,
+    stufenGang,
+    oberflaecheRechtecke,
+    oberflaecheAnteil,
+    oberflaecheZeile,
+    oberflaecheSelbsttest,
+};

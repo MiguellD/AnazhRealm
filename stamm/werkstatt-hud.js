@@ -352,13 +352,8 @@ class AnazhRealm_werkstatt_hud {
                 /* Privacy-Modus — Default bleibt Essenz */
             }
             statusbar.classList.toggle("dev-hidden", !devOn);
-            // Das Logbuch ist Entwickler-Sicht: die Sektion ruht hinter DEMSELBEN Dev-Schalter wie die
-            // Werkstatt-Zahlen (kein zweiter Toggle); sie bleibt im DOM, ihr logbook-toggle wirkt weiter.
-            const logbookSection = document.getElementById("logbook-section");
-            if (logbookSection) logbookSection.style.display = devOn ? "" : "none";
             devToggle.addEventListener("click", () => {
                 const hidden = statusbar.classList.toggle("dev-hidden");
-                if (logbookSection) logbookSection.style.display = hidden ? "none" : "";
                 try {
                     localStorage.setItem("anazh.ui.statusDev", hidden ? "0" : "1");
                 } catch {
@@ -547,76 +542,151 @@ class AnazhRealm_werkstatt_hud {
         }
     }
 
-    // Konsole-Panel: einklappbar via #console-collapse. Im eingeklappten
-    // Zustand bleiben Header + Input sichtbar; Chat-Output + Log verschwinden.
-    // localStorage merkt sich die Wahl (anazhRealmConsole = "collapsed"/"open").
+    // DIE KONSOLE (werk 12, Schöpfer 5.12.: „die konsole/chat/logbuch ist voll mit altlasten und funktioniert kaum, verdeckt die
+    // ganze zeit“): in Ruhe kein Kasten — die Zeilen der Welt stehen kurz im Feed (`_feedZeile`) und verblassen; offen ist sie nur,
+    // solange der Spieler spricht (`_chatOeffnen` setzt `.offen`, `_chatSchliessen` und der Fokus, der die Konsole verlässt, nehmen
+    // es). Gefallen: der Klapp-Knopf mit der gemerkten Wahl `anazhRealmConsole` („open“ hielt die leere Kiste über jeder Welt offen),
+    // der Größen-Griff `anazh.resize.console`, das Diagnose-Log #log mit seinen zwei Schaltern (`anazh.logbookVisible`).
     initConsoleDOM() {
+        if (typeof document === "undefined") return;
         const panel = document.getElementById("console");
-        const toggle = document.getElementById("console-collapse");
-        if (!panel || !toggle) return;
-        const setCollapsed = (collapsed) => {
-            panel.classList.toggle("collapsed", collapsed);
-            toggle.setAttribute("aria-pressed", collapsed ? "true" : "false");
-            toggle.textContent = collapsed ? "+" : "−";
-            toggle.setAttribute(
-                "aria-label",
-                collapsed ? this._t("hud.konsole-entfalten") : this._t("hud.konsole-einklappen")
-            );
-        };
-        const stored = (() => {
-            try {
-                return localStorage.getItem("anazhRealmConsole");
-            } catch {
-                return null;
-            }
-        })();
-        // V18.82 — default EINGEKLAPPT (der freie Bildschirm, BotW/Minecraft): die Konsole ist
-        // ein schlankes Chat-Widget, bis der Spieler die Historie aufruft. Nur wenn er sie
-        // explizit „open" gemerkt hat, bleibt sie offen.
-        setCollapsed(stored !== "open");
-        toggle.addEventListener("click", () => {
-            const next = !panel.classList.contains("collapsed");
-            setCollapsed(next);
-            try {
-                localStorage.setItem("anazhRealmConsole", next ? "collapsed" : "open");
-            } catch {
-                /* Persistenz best-effort. */
-            }
+        if (!panel || this._konsoleVerdrahtet) return;
+        this._konsoleVerdrahtet = true;
+        // die Reste der gefallenen Wahl räumen (ein Profil trug „open“ und eine gezogene Höhe)
+        try {
+            for (const k of ["anazhRealmConsole", "anazh.resize.console", "anazh.logbookVisible"])
+                localStorage.removeItem(k);
+        } catch {
+            /* Privacy-Modus — nichts gemerkt */
+        }
+        panel.addEventListener("focusout", (e) => {
+            if (!panel.contains(e.relatedTarget)) panel.classList.remove("offen");
         });
         this._installChatFeed();
+        this._ruheWache();
     }
 
-    // Fading-Feed: ein MutationObserver auf #chat-output spiegelt JEDE neue Zeile (aller
-    // Append-Quellen) in #chat-feed, wo sie kurz erscheint und verblasst; die volle Historie bleibt
-    // einen Klick entfernt.
+    // DER FEED: ein MutationObserver auf #chat-output spiegelt JEDE neue Zeile (aller Schreiber, `_chatEcho`) in #chat-feed; die
+    // Taten der Welt legt das Logbuch selbst hinein (`_logbuchTat`)
     _installChatFeed() {
         if (typeof document === "undefined" || typeof window === "undefined" || !window.MutationObserver) return;
         if (this._chatFeedWired) return;
         const out = document.getElementById("chat-output");
-        const feed = document.getElementById("chat-feed");
-        if (!out || !feed) return;
+        if (!out || !document.getElementById("chat-feed")) return;
         this._chatFeedWired = true;
-        const FADE_MS = 8200;
         const obs = new window.MutationObserver((muts) => {
-            for (const m of muts) {
-                for (const node of m.addedNodes) {
-                    if (!node || node.nodeType !== 1) continue;
-                    const clone = node.cloneNode(true);
-                    clone.classList.add("chat-feed-line");
-                    feed.appendChild(clone);
-                    const t1 = setTimeout(() => clone.classList.add("chat-feed-out"), FADE_MS - 700);
-                    const t2 = setTimeout(() => clone.remove(), FADE_MS);
-                    clone._feedTimers = [t1, t2];
-                    // nur die letzten ~5 zeigen (der Feed ist ein flüchtiger Blick, keine Historie).
-                    while (feed.children.length > 5) {
-                        const old = feed.firstChild;
-                        if (old._feedTimers) old._feedTimers.forEach(clearTimeout);
-                        old.remove();
-                    }
-                }
-            }
+            for (const m of muts) for (const node of m.addedNodes) if (node && node.nodeType === 1) this._feedZeile(node.cloneNode(true)); // prettier-ignore
         });
         obs.observe(out, { childList: true });
+        // der Verlauf hält die letzten 100 Zeilen (Minecraft: 100 Nachrichten)
+        const kappe = new window.MutationObserver(() => {
+            while (out.children.length > AnazhRealm.KONSOLE.verlauf) out.firstChild.remove();
+        });
+        kappe.observe(out, { childList: true });
+    }
+
+    // EINE Zeile im Feed: sie steht `KONSOLE.zeileMs` (10 s, Minecraft Java), die letzten 0,7 s verblasst sie; höchstens
+    // `KONSOLE.feed` Zeilen zugleich. → die Zeile
+    _feedZeile(el) {
+        const feed = typeof document !== "undefined" && document.getElementById("chat-feed");
+        if (!feed) return null;
+        const K = AnazhRealm.KONSOLE;
+        el.classList.add("chat-feed-line");
+        el.classList.remove("chat-feed-out");
+        if (el._feedTimers) el._feedTimers.forEach(clearTimeout);
+        if (el.parentNode !== feed) feed.appendChild(el);
+        el._feedTimers = [
+            setTimeout(() => el.classList.add("chat-feed-out"), K.zeileMs - 700),
+            setTimeout(() => el.remove(), K.zeileMs),
+        ];
+        while (feed.children.length > K.feed) {
+            const alt = feed.firstChild;
+            if (alt._feedTimers) alt._feedTimers.forEach(clearTimeout);
+            alt.remove();
+        }
+        return el;
+    }
+
+    // DAS LOGBUCH (werk 12, Schöpfer 5.12.: „der nexus … evt. zu proaktiv und ungesehen dinge verändert“): JEDE Tat, die die Welt
+    // ändert, geht durch die EINE Engstelle `_tatWerten` (stamm/feld-sprache.js — Nexus, seine Gesetze, die Stimmung, die Wesen, die
+    // KI, der Spieler, und die Selbst-Heilung des Nexus `_handTat(…, "nexus")`) — dort ruft sie hierher, und hier wird sie EINE Zeile:
+    // wann (die Uhr der Welt) · wer · was · wo (x, z) · Gesetz oder Programm. Die Zeile steht im Logbuch der offenen Konsole (die
+    // letzten `KONSOLE.verlauf`); eine Tat der WELT (`_himmelSchreiber` „welt“: Nexus, Gesetz, Stimmung, Wesen) steht dazu im Feed —
+    // dieselbe Quelle (Gesetz oder Programm) frischt dort ihre Zeile auf (×n) statt zu stapeln und meldet sich höchstens alle
+    // `KONSOLE.quelleMs` neu (ein Gesetz, das alle 4,7 s Leben sät, füllte sonst den Schirm).
+    _logbuchTat(e) {
+        if (typeof document === "undefined" || !e) return;
+        const buch = document.getElementById("logbuch");
+        if (!buch) return;
+        const K = AnazhRealm.KONSOLE;
+        const welt = this._himmelSchreiber(e.wer, "wetter") === "welt";
+        const zeile = this._logbuchZeile(e);
+        const el = document.createElement("div");
+        el.className = "logbuch-zeile" + (welt ? " nexus" : "");
+        this._tSetze(el, zeile[0], zeile[1]);
+        buch.appendChild(el);
+        while (buch.children.length > K.verlauf) buch.firstChild.remove();
+        buch.scrollTop = buch.scrollHeight;
+        if (!welt) return;
+        const quelle = e.regel != null ? `regel:${e.regel}` : `programm:${e.programm}`;
+        const Q = this._logbuchQuellen || (this._logbuchQuellen = new Map());
+        const jetzt = performance.now();
+        const q = Q.get(quelle);
+        if (q && q.el.isConnected) {
+            q.n++;
+            this._tSetze(q.el, "logbuch.mal", { zeile, n: String(q.n) });
+            this._feedZeile(q.el);
+            return;
+        }
+        if (q && jetzt - q.um < K.quelleMs) return void q.n++;
+        const f = el.cloneNode(true);
+        this._tSetze(f, zeile[0], zeile[1]);
+        Q.set(quelle, { el: f, n: 1, um: jetzt });
+        this._feedZeile(f);
+    }
+
+    // die Zeile einer Tat als Zeile der Tafel `[schlüssel, werte]` (spielgang.K5: die Sprache von jetzt), jede Angabe aus ihrem Eintrag
+    _logbuchZeile(e) {
+        const wer = e.wer === "human" ? ["logbuch.du"] : this._tatSchreiber(e.wer).nom;
+        const was = e.wunsch
+            ? ["feldstimme.wunsch", { wetter: this._wetterZeile(e.args[0]) }]
+            : this.describeProgram([e.op, ...(e.args || [])]);
+        const wo = e.x != null ? ["logbuch.ort", { x: String(Math.round(e.x)), z: String(Math.round(e.z)) }] : ["feldstimme.ueberall"]; // prettier-ignore
+        const g =
+            e.regel != null
+                ? ["feldstimme.gesetz", { n: String(e.regel), wer: this._tatSchreiber(e.wer).gen }]
+                : e.programm
+                  ? ["feldstimme.programm", { name: String(e.programm) }]
+                  : null;
+        const gesetz = g ? ["logbuch.und", { g }] : "";
+        // die Uhr der Welt ohne ihr Tageszeit-Zeichen (`_timeOfDayLabel` „☀️ 12:00“ → „12:00“): die Zeile ist Schrift, kein Bild
+        const uhr = typeof this._timeOfDayLabel === "function" ? this._timeOfDayLabel(this.state.timeOfDay).replace(/^\D+/, "") : ""; // prettier-ignore
+        return ["logbuch.zeile", { uhr, wer, was, wo, gesetz }];
+    }
+
+    // DIE RUHE DER OBERFLÄCHE (werk 12): 3 s ohne Zeiger, Taste oder Rad (Band Video.js: die Steuerung weicht nach 2 s; YouTube und
+    // Vimeo nach der letzten Mausbewegung) trägt der Körper `ruht` — die Menü-Leiste weicht (index.html `body.ruht #topbar`), jede
+    // Regung holt sie. Nie, solange ein Feld den Fokus hält oder eine Schublade offen ist (Video.js: der Fokus hält die Steuerung).
+    _ruheWache() {
+        if (typeof window === "undefined" || typeof document === "undefined" || this._ruhe) return;
+        const R = (this._ruhe = { t: null, um: 0 });
+        const ms = AnazhRealm.KONSOLE.ruheMs;
+        const ruhe = () => {
+            R.t = null;
+            const f = document.activeElement;
+            if ((f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) || this._uiSchubladeOffen()) return void (R.t = setTimeout(ruhe, ms)); // prettier-ignore
+            document.body.classList.add("ruht");
+        };
+        const regt = () => {
+            const jetzt = performance.now();
+            if (document.body.classList.contains("ruht")) document.body.classList.remove("ruht");
+            else if (R.t && jetzt - R.um < 250) return; // ein Zeiger in Fahrt stellt die Frist höchstens viermal je Sekunde
+            R.um = jetzt;
+            if (R.t) clearTimeout(R.t);
+            R.t = setTimeout(ruhe, ms);
+        };
+        for (const art of ["pointermove", "pointerdown", "keydown", "wheel"]) window.addEventListener(art, regt, { passive: true, capture: true }); // prettier-ignore
+        regt();
     }
 
     // Die Taste einer Schublade (K/P/B/I, `_verbTaste`): ist sie offen, schließt sie, sonst zeigt sie sich — über den EINEN
@@ -1359,7 +1429,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             const c = el.children;
             if (c.length !== kinder.length || kinder.some((k, i) => c[i] !== k)) el.replaceChildren(...kinder);
         };
-        const mitBild = B ? B.arbeiter.filter((A) => A.bild).length : 0;
+        const mitBild = B ? B.arbeiter.filter((A) => A.bild && !A.bild.schwarz).length : 0;
         const griff = W.zu ? `◀ ${mitBild}` : "▶";
         if (W.griffKnopf.textContent !== griff) W.griffKnopf.textContent = griff;
         W.kacheln.classList.toggle("zu", !!W.zu);
@@ -1387,7 +1457,9 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             else this._werkstattKopfPreis(alt.el, neu);
             teile.push(kopfJe.get(G.name).el);
             for (const A of G.arbeiter) {
-                if (!A.bild) continue;
+                // EIN SCHWARZES BILD IST KEIN BILD (werk 12): die Kachel fällt ganz, das Wort „Bild schwarz“ steht in der Zeile des
+                // Arbeiters in der Liste (`_werkstattLeitstand`)
+                if (!A.bild || A.bild.schwarz) continue;
                 const schluessel = `${G.name}/${A.name}`;
                 hier.add(schluessel);
                 let K = je.get(schluessel);
@@ -1417,7 +1489,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 // KEINE KACHEL IST WORTLOS SCHWARZ (fluss 24; zwei schwarze Kacheln ohne Wort am Leitstand 5.12.): verlor der Rahmen dieses
                 // Reiters seinen Kontext (`_werkstattKontext`), sagt die Kachel es mit Zahl; maß der Wächter das Bild schwarz (`schwarz`
                 // im Blatt, dasselbe Maß wie der Blick), sagt sie „Bild schwarz“ — rot, denn beides verlangt Handlung
-                const wunde = R && R.kontextWeg ? this._t("ui.werkstatt-kontext-weg", { n: R.kontext | 0 }) : A.bild.schwarz ? this._t("ui.werkstatt-bild-schwarz") : null; // prettier-ignore
+                const wunde = R && R.kontextWeg ? this._t("ui.werkstatt-kontext-weg", { n: R.kontext | 0 }) : null;
                 const zz = JSON.stringify([A.konflikt, A.name, r ? [r.studio, r.zug, r.urteil, r.s] : 0, A.lebt ? 0 : this._werkstattAlter(A.aktivS), wunde]); // prettier-ignore
                 if (K.zz !== zz) {
                     K.zz = zz;
@@ -1546,20 +1618,32 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             zeilen.push({ k: "rot", p: "rot", t: [["name", k.buch.replace(/^.*\//, "")], ["buecher rot", text]], titel: `${k.buch}\n${k.wer.map((w) => `${w.name} @ ${w.geraet}${w.zurueck ? ` ${this._t("ui.werkstatt-zurueck", { kopf: w.zurueck })}` : ""}`).join("\n")}`, ziel: [k.wer[0].geraet, k.wer[0].name] }); // prettier-ignore
         }
         const rang = (A) => (A.konflikt || (A.lebt && A.reiter && A.reiter.urteil === "ROT") ? 0 : A.aktivS != null && A.aktivS <= 300 ? 1 : 2); // prettier-ignore
+        const klasseRot = "buecher rot";
         for (const G of B.geraete) {
             const kopf = this._werkstattWeltKopf(G);
             zeilen.push({ kopf, zeichen: this._werkstattKopfZeichen(kopf) });
+            // IN RUHE NUR, WAS LEBT (werk 12; ISA-101: das Normale schweigt): beendete und stille Macher — die Zeilen `beendet` des
+            // Wächters und Arbeiter ohne Regung seit 5 min (Rang 2, auch wenn ihr Prozess noch lebt) — falten je Gerät zu EINER Zeile
+            // „+ n beendet oder still“; ein Klick faltet sie auf (`W.endeAuf`), ein zweiter wieder zu
+            const still = G.arbeiter.filter((A) => rang(A) === 2);
+            const ende = G.beendet.length + still.length;
+            const auf = !!(W.endeAuf && W.endeAuf.has(G.name));
             for (const A of [...G.arbeiter].sort(
                 (x, y) => rang(x) - rang(y) || (x.aktivS ?? 1e9) - (y.aktivS ?? 1e9)
             )) {
+                if (!auf && still.includes(A)) continue;
                 const n = rang(A);
                 const r = A.reiter;
                 const buecher = A.buecher.slice(0, 2).map((x) => x.buch.replace(/^.*\//, "")).join(" · ") + (A.buecher.length > 2 ? ` +${A.buecher.length - 2}` : ""); // prettier-ignore
                 const zug = r && r.zug != null ? [["zug", `${this._t("ui.werkstatt-zug-n", { n: r.zug })} `], ["urteil", r.urteil, r.s, A.lebt]] : []; // prettier-ignore
-                zeilen.push({ k: ["rot", "hell", ""][n], p: ["rot", "hell", ""][n], t: [["name", A.name], ["buecher", buecher], ...zug, ["zug", alter(A.aktivS)]], titel: `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`, ziel: [A.geraet, A.name] }); // prettier-ignore
+                // die Kachel eines schwarzen Bilds fiel (`_werkstattKacheln`) — ihr Wort steht hier, rot: es verlangt Handlung
+                const schwarz =
+                    A.bild && A.bild.schwarz ? [[klasseRot, ` ${this._t("ui.werkstatt-bild-schwarz")} `]] : [];
+                zeilen.push({ k: ["rot", "hell", ""][n], p: ["rot", "hell", ""][n], t: [["name", A.name], ["buecher", buecher], ...schwarz, ...zug, ["zug", alter(A.aktivS)]], titel: `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`, ziel: [A.geraet, A.name] }); // prettier-ignore
             }
-            // DAS LETZTE BILD EINES BEENDETEN MACHERS ist EINE graue Zeile, keine Kachel (`werkArbeiterEnde` des Wächters)
-            for (const e of G.beendet) zeilen.push({ k: "ende", p: "", t: [["name", e.name], ["buecher", e.grund === "beendet" ? this._t("ui.werkstatt-beendet", { kopf: e.kopf || "–" }) : `${this._t("ui.werkstatt-still")} ${this._werkstattAlter(e.seitS)}${e.kopf ? " · " + e.kopf : ""}`], ["zug", e.grund === "beendet" ? alter(e.seitS) : ""]], titel: `${e.name} · ${G.name} · ${e.baum || ""}`, ziel: [G.name, e.name] }); // prettier-ignore
+            // DAS LETZTE BILD EINES BEENDETEN MACHERS ist EINE graue Zeile, keine Kachel (`werkArbeiterEnde` des Wächters) — gefaltet
+            if (auf) for (const e of G.beendet) zeilen.push({ k: "ende", p: "", t: [["name", e.name], ["buecher", e.grund === "beendet" ? this._t("ui.werkstatt-beendet", { kopf: e.kopf || "–" }) : `${this._t("ui.werkstatt-still")} ${this._werkstattAlter(e.seitS)}${e.kopf ? " · " + e.kopf : ""}`], ["zug", e.grund === "beendet" ? alter(e.seitS) : ""]], titel: `${e.name} · ${G.name} · ${e.baum || ""}`, ziel: [G.name, e.name] }); // prettier-ignore
+            if (ende) zeilen.push({ k: "ende", p: "", t: [["buecher", (auf ? "▾ " : "▸ ") + this._t("ui.werkstatt-ende-n", { n: ende })]], titel: [...G.beendet.map((e) => e.name), ...still.map((A) => A.name)].join("\n"), falte: G.name }); // prettier-ignore
         }
         const sig = JSON.stringify(zeilen.map((z) => (z.kopf ? z.zeichen : z)));
         if (sig === W.listeSig) {
@@ -1583,7 +1667,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             if (z.kopf) return z.kopf;
             const el = Object.assign(document.createElement("button"), { type: "button", className: "werkstatt-liste-zeile " + z.k, title: z.titel || "" }); // prettier-ignore
             el.append(span("punkt " + z.p, ""), ...z.t.flatMap(([k, t, s, lebt]) => (k === "urteil" ? this._werkstattUrteil({ urteil: t, s }, lebt) : [span(k, t)]))); // prettier-ignore
-            el.addEventListener("click", folge(z.ziel));
+            el.addEventListener("click", z.falte ? () => { const F = W.endeAuf || (W.endeAuf = new Set()); if (!F.delete(z.falte)) F.add(z.falte); W.listeSig = null; this._werkstattZeichneLeiste(); } : folge(z.ziel)); // prettier-ignore
             return el;
         });
         W.liste.replaceChildren(W.listeGriff, ...knoten);
@@ -2072,23 +2156,15 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         this._menueZeigen(null);
     }
 
-    // Resize-Handles: Konsole „tr" (wächst nach oben, bottom-Anker), Drawer „b" (nur Höhe).
-    // Größen persistieren in localStorage (`anazh.resize.<id>`); Doppelklick auf den Griff → Default.
+    // Der Größen-Griff der Schubladen „b“ (nur die Höhe; die Breite hält ihr symmetrischer CSS-Rahmen left:12;right:12). Die Höhe
+    // überlebt den Reload (`anazh.resize.<schublade>`); Doppelklick → Standard. (Der Eck-Griff der Konsole fiel mit ihrem Kasten, werk 12.)
     installResizeHandles() {
         if (typeof document === "undefined") return;
-        const consoleEl = document.getElementById("console");
-        // V18.83 — die Konsole sitzt jetzt UNTEN-LINKS, bottom-verankert (Game-Konvention).
-        // Der „tr"-Griff (oben-rechts) wächst nach OBEN + behält den bottom-Anker — die Historie
-        // wächst nach oben aus dem Eingabe-Feld, wie ein echter Chat.
-        if (consoleEl) this._installResizeHandle(consoleEl, "tr");
-        const drawers = document.querySelectorAll(".drawer[data-drawer]");
-        // Die Drawer sind CSS-bounded symmetrisch (left:12;right:12;width:auto) — eine Inline-Breite
-        // bräche das. Darum stale Inline-Breite räumen und nur einen HÖHEN-Griff (corner "b") geben.
-        drawers.forEach((d) => {
+        document.querySelectorAll(".drawer[data-drawer]").forEach((d) => {
             this._wrapDrawerScroll(d);
             d.style.width = "";
             d.style.maxHeight = "";
-            this._installResizeHandle(d, "b");
+            this._installResizeHandle(d);
         });
     }
 
@@ -2113,134 +2189,56 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         drawer.appendChild(wrapper);
     }
 
-    _installResizeHandle(container, corner) {
+    _installResizeHandle(container) {
         if (!container) return;
         if (container.querySelector(":scope > .resize-handle")) return; // idempotent
         const handle = document.createElement("div");
-        handle.className = `resize-handle resize-${corner}`;
-        // W-A (V18.165, Korpus R-001): die Konsole wächst nach OBEN (bottom-Anker) —
-        // der Griff sagt es jetzt (Titel + sichtbare Ecken-Affordanz im CSS).
-        this._tSetze(handle, corner === "tr" ? "hud.groesse-ziehen" : "hud.groesse-default", null, "title");
+        handle.className = "resize-handle resize-b";
+        this._tSetze(handle, "hud.groesse-default", null, "title");
         this._tSetze(handle, "hud.groesse-aendern", null, "aria-label");
         container.appendChild(handle);
-
-        // Container-ID für Persistence (entweder #id oder data-drawer)
-        const cid = container.id || container.getAttribute("data-drawer") || "container";
-        const storageKey = `anazh.resize.${cid}`;
-        // V18.43 — corner "b" = HÖHEN-only (Drawer): die Breite bleibt beim CSS-Rahmen
-        // (left:12;right:12), nur die Höhe ist anpassbar → Symmetrie bleibt.
-        const heightOnly = corner === "b";
-
-        // Gespeicherte Größe wiederherstellen
-        const restoreSavedSize = () => {
-            const raw = typeof localStorage !== "undefined" ? localStorage.getItem(storageKey) : null;
-            if (!raw) return;
-            try {
-                const saved = JSON.parse(raw);
-                if (!heightOnly && saved && typeof saved.width === "number" && saved.width > 0) {
-                    container.style.width = `${saved.width}px`;
-                }
-                if (saved && typeof saved.height === "number" && saved.height > 0) {
-                    container.style.height = `${saved.height}px`;
-                    container.style.maxHeight = "none";
-                    // V18.83 — bei „tr" (Konsole, bottom-verankert, wächst nach oben) BLEIBT der
-                    // bottom-Anker; nur die alte top-verankerte br/bl-Variante bräuchte bottom:auto.
-                    if (container.id === "console" && (corner === "br" || corner === "bl")) {
-                        container.style.bottom = "auto";
-                    }
-                }
-            } catch {
-                /* ignore */
+        const storageKey = `anazh.resize.${container.id || container.getAttribute("data-drawer") || "container"}`;
+        try {
+            const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+            if (saved && typeof saved.height === "number" && saved.height > 0) {
+                container.style.height = `${saved.height}px`;
+                container.style.maxHeight = "none";
             }
-        };
-        restoreSavedSize();
-
-        // Drag-State
+        } catch {
+            /* Privacy-Modus oder defekter Eintrag — die CSS-Höhe gilt */
+        }
         let drag = null;
-        const onDown = (event) => {
+        handle.addEventListener("mousedown", (event) => {
             event.preventDefault();
             event.stopPropagation();
-            const rect = container.getBoundingClientRect();
-            drag = {
-                startX: event.clientX,
-                startY: event.clientY,
-                startW: rect.width,
-                startH: rect.height,
-            };
-        };
-        const onMove = (event) => {
+            drag = { y: event.clientY, h: container.getBoundingClientRect().height };
+        });
+        window.addEventListener("mousemove", (event) => {
             if (!drag) return;
-            const dx = event.clientX - drag.startX;
-            const dy = event.clientY - drag.startY;
-            let newW;
-            let newH;
-            if (corner === "br") {
-                // bottom-right: wächst nach rechts (+dx) + unten (+dy)
-                newW = drag.startW + dx;
-                newH = drag.startH + dy;
-            } else if (corner === "bl") {
-                // bottom-left: wächst nach links (-dx) + unten (+dy)
-                newW = drag.startW - dx;
-                newH = drag.startH + dy;
-            } else if (corner === "tr") {
-                // Welle 6.X.2 V8.15 — top-right: wächst nach rechts (+dx) +
-                // OBEN (-dy). Konsole hat bottom-anchor, also vergrößern wir
-                // sie nach oben statt nach unten.
-                newW = drag.startW + dx;
-                newH = drag.startH - dy;
-            } else if (corner === "b") {
-                // V18.43 — bottom-center: NUR Höhe (+dy), Breite unangetastet (CSS-Rahmen).
-                newW = drag.startW;
-                newH = drag.startH + dy;
-            } else {
-                // Fallback (top-left, falls jemals genutzt)
-                newW = drag.startW - dx;
-                newH = drag.startH - dy;
-            }
-            // Clamp: Min + Max (Viewport-Abstand). Die Min respektiert den START-Zustand: wer kleiner startet
-            // (eingeklappte Konsole 105 px), springt beim ersten Drag nicht auf die harte Min — die gilt nur
-            // beim Größer-Ziehen.
-            const minW = Math.min(220, drag.startW);
-            const minH = Math.min(180, drag.startH);
-            const clampedW = Math.max(minW, Math.min(window.innerWidth - 40, newW));
-            const clampedH = Math.max(minH, Math.min(window.innerHeight - 140, newH));
-            if (!heightOnly) container.style.width = `${clampedW}px`;
-            container.style.height = `${clampedH}px`;
+            // die Mindesthöhe achtet den Start (wer kleiner beginnt, springt nicht auf 180 px)
+            const h = Math.max(
+                Math.min(180, drag.h),
+                Math.min(window.innerHeight - 140, drag.h + event.clientY - drag.y)
+            );
+            container.style.height = `${h}px`;
             container.style.maxHeight = "none";
-            if (container.id === "console") {
-                // top-right Konsole behält bottom-anchor + height wächst nach oben.
-                // Nur bei br/bl muss bottom auf auto (CSS-Default bleibt sonst).
-                if (corner === "br" || corner === "bl") container.style.bottom = "auto";
-            }
-        };
-        const onUp = () => {
+        });
+        window.addEventListener("mouseup", () => {
             if (!drag) return;
-            // Persist
-            try {
-                const w = heightOnly ? 0 : parseInt(container.style.width, 10) || 0;
-                const h = parseInt(container.style.height, 10) || 0;
-                if (typeof localStorage !== "undefined") {
-                    localStorage.setItem(storageKey, JSON.stringify({ width: w, height: h }));
-                }
-            } catch {
-                /* ignore */
-            }
             drag = null;
-        };
-        handle.addEventListener("mousedown", onDown);
-        window.addEventListener("mousemove", onMove);
-        window.addEventListener("mouseup", onUp);
-
-        // Doppelklick → Reset auf Default (CSS-Werte greifen wieder)
+            try {
+                localStorage.setItem(storageKey, JSON.stringify({ width: 0, height: parseInt(container.style.height, 10) || 0 })); // prettier-ignore
+            } catch {
+                /* Quota — die Höhe gilt für diese Sitzung */
+            }
+        });
         handle.addEventListener("dblclick", (event) => {
             event.preventDefault();
             event.stopPropagation();
-            container.style.width = "";
             container.style.height = "";
             container.style.maxHeight = "";
-            if (container.id === "console") container.style.bottom = "";
             try {
-                if (typeof localStorage !== "undefined") localStorage.removeItem(storageKey);
+                localStorage.removeItem(storageKey);
             } catch {
                 /* ignore */
             }
@@ -3297,57 +3295,6 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         }
     }
 
-    // Welle 6.X.2 B1 (Audit 17.05.2026) + V8.14 Erweiterung — Logbuch-Toggle.
-    //
-    // **Zwei Schichten** (V8.14):
-    // 1. Section-Visibility (`#console-log-section.hidden`): steuert ob das
-    //    Logbuch-Section überhaupt im Konsole-Drawer erscheint. Default
-    //    sichtbar, Spieler kann es global in Einstellungen ausblenden.
-    // 2. Log-Expanded (`#log.hidden`): innerhalb der Section steuert das
-    //    Logbuch selbst (das eigentliche Log-Stream). Default eingeklappt
-    //    damit Chat im Fokus bleibt. Click auf Konsole-Label expanded.
-    //
-    // Beide State-Werte synchronisieren über `localStorage`. Der Einstellungen-
-    // Toggle steuert „expanded" (sync mit Konsole-Toggle). Die Section bleibt
-    // immer sichtbar — Spieler kann sie im DOM finden und expandieren.
-    logbookInitDOM() {
-        if (typeof document === "undefined") return;
-        let expanded = false;
-        if (typeof localStorage !== "undefined") {
-            const raw = localStorage.getItem("anazh.logbookVisible");
-            if (raw === "1" || raw === "true") expanded = true;
-        }
-        this.state.logbookVisible = expanded;
-        const section = document.getElementById("console-log-section");
-        const logEl = document.getElementById("log");
-        const cb = document.getElementById("logbook-toggle");
-        const inlineBtn = document.getElementById("console-log-toggle");
-        // Section bleibt sichtbar; nur das Log selbst togglet (V8.14 Vision).
-        if (section) section.hidden = false;
-        const applyExpanded = (value) => {
-            this.state.logbookVisible = !!value;
-            if (logEl) logEl.hidden = !value;
-            if (inlineBtn) inlineBtn.setAttribute("aria-expanded", value ? "true" : "false");
-            if (cb) cb.checked = !!value;
-            if (typeof localStorage !== "undefined") {
-                try {
-                    localStorage.setItem("anazh.logbookVisible", value ? "1" : "0");
-                } catch {
-                    /* ignore */
-                }
-            }
-        };
-        applyExpanded(expanded);
-        if (cb) {
-            cb.addEventListener("change", () => applyExpanded(!!cb.checked));
-        }
-        if (inlineBtn) {
-            inlineBtn.addEventListener("click", () => {
-                applyExpanded(!this.state.logbookVisible);
-            });
-        }
-    }
-
     // Keybindings-UI: je Aktion Label, aktuelle Taste und Pad-Knopf, je ein „Ändern"-Button → Rebind-Capture (die nächste
     // Taste, Maus-Taste oder der nächste Pad-Knopf bindet, leib.K5); Reset stellt die Defaults beider Schichten her.
     keybindingsInitDOM() {
@@ -4024,8 +3971,12 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         if (!ci) return false;
         this._uiZeigerFrei();
         this._alleTastenLos();
-        // Wer spricht, sieht das Feld: ein mit H ausgeblendetes HUD kommt zurück.
+        // Wer spricht, sieht das Feld: ein mit H ausgeblendetes HUD kommt zurück; die Konsole öffnet (Verlauf · Logbuch · Eingabe)
         if (document.body) document.body.classList.remove("hud-hidden");
+        const panel = document.getElementById("console");
+        if (panel) panel.classList.add("offen");
+        const lb = document.getElementById("logbuch");
+        if (lb) lb.scrollTop = lb.scrollHeight;
         ci.focus();
         return document.activeElement === ci;
     }
@@ -4037,6 +3988,8 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         if (typeof document === "undefined") return;
         const ci = document.getElementById("chat-input");
         if (ci && document.activeElement === ci) ci.blur();
+        const panel = document.getElementById("console");
+        if (panel) panel.classList.remove("offen"); // die Antwort steht im Feed
         if (this.state.inventoryOpen || this._uiSchubladeOffen() || this._portalOverlay) return;
         const canvas = this.state.renderer && this.state.renderer.domElement;
         if (!canvas || typeof canvas.requestPointerLock !== "function" || document.pointerLockElement === canvas)
@@ -4189,6 +4142,12 @@ _stammZonen(AnazhRealm, [AnazhRealm_werkstatt_hud]);
 AnazhRealm.LEITSTAND_BAND = Object.freeze({ ms: 0.1, griffMs: 50 });
 // die Bücher in `_leistung` (`/akt.leistung`, der Tipp des Streifens): die größten zuerst
 AnazhRealm.LEISTUNG_BUECHER = 8;
+// DIE KONSOLE (werk 12, 5.12.; Leser `_feedZeile`, `_logbuchTat`, `_ruheWache`, `_installChatFeed`): eine Zeile der Welt steht
+// zeileMs im Feed (Minecraft: Chat-Zeilen weichen nach Sekunden — Bedrock 3 s einstellbar, Java ≈ 10 s; minecraft.wiki/w/Chat),
+// höchstens feed Zeilen zugleich; Verlauf und Logbuch halten verlauf Zeilen (Minecraft: 100 Nachrichten). Dieselbe Quelle (Regel/
+// Programm) schreibt höchstens alle quelleMs eine neue Feed-Zeile, sonst zählt die stehende „×n“. Die Oberfläche ruht nach ruheMs
+// ohne Eingabe (Video.js: 2 s; YouTube/Vimeo ≈ 3 s)
+AnazhRealm.KONSOLE = Object.freeze({ zeileMs: 10000, feed: 5, verlauf: 100, quelleMs: 60000, ruheMs: 3000 });
 // DIE GERÄTE-GRENZEN (G1): die Grenzen je Shader-Stufe, die jedes Gerät der Seite in der Höhe seines Adapters verlangt
 // (`_rendererGeraet` → `requiredLimits`) — die WebGPU-Standards (16 Texturen · 16 Sampler · 8 Speicher-Puffer · 4 Speicher-
 // Texturen · 12 Uniform-Puffer) gelten sonst auch auf einem Adapter, der mehr trägt (Radeon 890M: 48 · 16 · 16 · 8 · 12). Dazu die

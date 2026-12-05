@@ -11603,6 +11603,10 @@ hauptLauf(async () => {
         process.exit(o.befunde.length ? 1 : 0);
     } else if (cmd === "schirm") {
         o = await rufe("/schirm", { datei: opt("--datei"), regler: opt("--regler", "frei") });
+        // DER SCHIRM-ANTEIL DER OBERFLÄCHE vorn (werk 12, scripts/lib/schirm-proben.cjs `oberflaecheAnteil`): jedes Bild nennt, wie
+        // viel die Oberfläche von ihm deckt — lesend neben dem Akt, die Tür bleibt, wie sie ist
+        const flaeche = await rufe("/lesen", { code: `return (${SP.oberflaecheRechtecke})()`, name: "oberflaeche" }).catch(() => null); // prettier-ignore
+        if (flaeche && flaeche.ergebnis && flaeche.ergebnis.teile) console.log(SP.oberflaecheZeile((o.oberflaeche = SP.oberflaecheAnteil(flaeche.ergebnis)))); // prettier-ignore
         const L = o && o.leiber;
         if (L && L.n) console.log(`LEIBER ${L.ganz ? "GRÜN" : "ROT"}: ${L.n - L.halb} von ${L.n} Leibern näher als ${L.nahM} m ganz (${L.teile} Teile)${L.ganz ? "" : " — " + L.fehlt.join(", ")}`);
         if (L && !L.ganz) endeMit(o, false);
