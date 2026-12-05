@@ -77,6 +77,33 @@ class AnazhRealm_kreatur_erbe {
     _bestandBs(t) {
         return Math.cbrt(this._bestandKg(t) / this._gattungKg(t.g));
     }
+    // DAS JUNGTIER IM GUSS (Karte 2 leben.tiere.lebenszyklus#2, tetrapoda `jungStufe`): ein Tier des Bestands unter der letzten
+    // Guss-Stufe seiner Art trägt die Gestalt seines Alters — die Dials { alter } seiner Stufe (je Stufe EINE Vorlage: Lauf und Kopf
+    // relativ zum Rumpf, kein Geweih), die Größe bleibt die seiner Masse (`_bestandBs`). null: das Alttier des Buchs oder eine Art
+    // ohne Zeile. Das Alter in Jahren liest die EINE Uhr des Bestands (leben-core: refS ≙ jahreRef Jahre).
+    _jungGuss(t) {
+        const core = globalThis.__tetrapodaCore;
+        if (!core.GATTUNGEN[t.g]) return null;
+        const M = this._jungArtMemo || (this._jungArtMemo = {});
+        const art = M[t.g] || (M[t.g] = core.artGestalt(core.deriveTierParams(core.GATTUNGEN[t.g])).art);
+        const L = AnazhRealm._lebenKern();
+        const s = core.jungStufe(art, t.alterS / (L.gesetz().refS / L.zeitJagd().jahreRef));
+        return s === null ? null : { alter: s };
+    }
+    // Stehen beide Vorlagen (nah und grob) der Stufe `jung` im Memo des Ofens? Sonst sind sie im Werk bestellt (`_ofenVorlageBestellen`,
+    // am Ort des Tiers) und die Antwort ist nein — sein Bruch reist beim Namen (`_ofenImFlug`).
+    _jungVorlageDa(t, jung) {
+        const d = this._ofenKreaturDials(t.g, jung);
+        const [memo, roh] = [AnazhRealm._tierOfenMemo, AnazhRealm._ofenRohMemo];
+        let da = true;
+        for (const lod of [0, 1]) {
+            const key = this._ofenKreaturKey(t.g, d.dials, lod);
+            if ((memo && memo.has(key)) || (roh && roh.has(key))) continue;
+            da = false;
+            this._ofenVorlageBestellen(t.g, d, lod, { x: t.x, z: t.z }).catch(() => {}); // der Bruch steht im Bruch-Buch
+        }
+        return da;
+    }
     // DAS ERBE UND DAS ALTER EINES GEZEICHNETEN LEIBS OHNE HERKUNFT (die Annahme, `_bestandAdoptieren`): sein Leib ist gemessen,
     // seine Geschichte nicht. Ein ausgewachsener Leib (bs ≥ 1 − `LEIB_WUCHS_TOLERANZ`) trägt den Phänotyp P = ln(bs³) — der Boot-Leib
     // das Art-Mittel (P = 0), ein Leib nach dem Größen-Hauch seine Größe — und daraus Zuchtwert und Umwelt-Streuung als ihren

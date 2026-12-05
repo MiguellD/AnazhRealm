@@ -11,8 +11,9 @@
 //   (S3) der Maßstab 1 → widerristM rot · (S4) der Hals 1,8× breit → halsBreite rot · (S5) der Kopf in den Hals
 //   geschoben → kopfFrei rot · (S6) die Läufe ohne ihre Fell-Zeilen → beinUnten kahl · (S7) die Wurzel ohne
 //   Deck-Mantel und Rumpf-Zeilen → rumpf kahl · (S8) der Kopf ohne Schalen → Kopf-Fell rot · (S9) die äußerste Schale
-//   kehrt zurück → äußerste rot · (S10) das Kopf-Fell unter der Wolle-Schwelle → Kopf-Fell kahl. Die Linse feuert, sonst
-//   ist sie vakuös.
+//   kehrt zurück → äußerste rot · (S10) das Kopf-Fell unter der Wolle-Schwelle → Kopf-Fell kahl · (S17) jedes Tier im Alter des
+//   Buchs gegossen → das Kalb ist das verkleinerte Alttier mit Geweih. Die Linse feuert, sonst ist sie vakuös.
+// DIE KALB-LINSE (`--kalb` allein, ~1 min): der Hirsch je Guss-Stufe des Alters (tetrapoda JUNG_GESTALT) gegen das Band der Natur.
 // Dazu kopfFrei (Anteil der Kopf-Länge vor der Leib-Haut) und halsBreite (die Leib-Haut auf 60 % Schulter → Kopf).
 // DIE KAHL-LINSE: je Region (rumpf · hals · beinOben · beinUnten · rute — nach dem dominanten Bone
 // der Schale) der Anteil der innersten Fell-Schale, deren Dichte unter der Wolle-Schwelle des Welt-Materials liegt
@@ -565,6 +566,64 @@ function zeige(ergebnis) {
     }
 }
 
+// DAS KALB (Karte 2 leben.tiere.lebenszyklus#2, tetrapoda JUNG_GESTALT): der Hirsch gegossen im Alter jeder Guss-Stufe und als
+// Alttier des Buchs, durch denselben Bäcker; gemessen Lauf (Schulter-Gelenk über der Sohle), Kopf (Länge der Kopf-Häute) und Rumpf
+// (Schulter- bis Hüft-Gelenk) — Lauf ÷ Rumpf und Kopf ÷ Rumpf je ÷ dieselben am Alttier, gegen das Band der Natur (`soll`) je Alter;
+// das Kalb unter zwei Jahren trägt kein Geweih. Rot nennt den Täter: `deer Kalb 0 J: Lauf/Rumpf 1.000 < 1.3 — das Kalb ist das
+// verkleinerte Alttier`. Dazu die Dreiecke beider Stufen je Alter (das Kalb ohne Geweih trägt weniger).
+function jungMessen(sb, g) {
+    const { teile, sk, lage } = teileDerRuhe(sb, g);
+    let minY = Infinity,
+        z0 = Infinity,
+        z1 = -Infinity;
+    for (const t of teile) if (t.kl !== "fellSchale") for (let i = 1; i < t.P.length; i += 3) minY = Math.min(minY, t.P[i]);
+    for (const t of teile)
+        if ((t.joint === "headGroup" || t.joint === "jawGroup") && t.kl === "fell")
+            for (let i = 2; i < t.P.length; i += 3) (z0 = Math.min(z0, t.P[i])), (z1 = Math.max(z1, t.P[i]));
+    const rumpf = lage("legFL").z - lage("legHL").z;
+    let tris = 0;
+    g.traverse((o) => {
+        if (o.isMesh) tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3;
+    });
+    return { bein: (lage("legFL").y - minY) / rumpf, kopf: (z1 - z0) / rumpf, geweih: sk.joints.some((j) => j.name === "geweih"), tris };
+}
+function jungUrteil(sb, art = "deer") {
+    const TC = sb.__tetrapodaCore;
+    const J = TC.JUNG_GESTALT && TC.JUNG_GESTALT[art];
+    const v = [],
+        roh = {};
+    if (!J) return { v: [`${art}: JUNG_GESTALT trägt keine Zeile — das Kalb ist das verkleinerte Alttier`], roh };
+    const guss = (ov, lod) => sb.BAKERS_BY_KIND.kreatur(TC, art, 0, lod, ov);
+    const alt = jungMessen(sb, guss(null, 0));
+    roh.alt = Object.assign(alt, { trisL1: jungMessen(sb, guss(null, 1)).tris });
+    const r3 = (x) => x.toFixed(3);
+    for (const a of J.stufen) {
+        const m = jungMessen(sb, guss({ alter: a }, 0));
+        const q = { bein: m.bein / alt.bein, kopf: m.kopf / alt.kopf };
+        roh[a] = { bein: q.bein, kopf: q.kopf, geweih: m.geweih, tris: m.tris, trisL1: jungMessen(sb, guss({ alter: a }, 1)).tris };
+        const S = J.soll[a];
+        if (!S) v.push(`${art} Kalb ${a} J: kein Band der Natur (JUNG_GESTALT.soll)`);
+        for (const [k, nm] of [["bein", "Lauf/Rumpf"], ["kopf", "Kopf/Rumpf"]]) {
+            if (!S) break;
+            const zuKlein = !(q[k] >= S[k][0]);
+            if (zuKlein || !(q[k] <= S[k][1]))
+                v.push(`${art} Kalb ${a} J: ${nm} ${r3(q[k])} ${zuKlein ? "< " + S[k][0] : "> " + S[k][1]}${Math.abs(q[k] - 1) < 0.01 ? " — das Kalb ist das verkleinerte Alttier" : ""}`); // prettier-ignore
+        }
+        if (a < 2 && m.geweih) v.push(`${art} Kalb ${a} J trägt ein Geweih`);
+        const B = TC.PORTAL_RENDER_CONFIG.lod.budget.kreatur;
+        if (m.tris > B[0].tris) v.push(`${art} Kalb ${a} J L0 ${m.tris} Dreiecke > ${B[0].tris}`);
+        if (roh[a].trisL1 > B[1].tris) v.push(`${art} Kalb ${a} J L1 ${roh[a].trisL1} Dreiecke > ${B[1].tris}`);
+    }
+    return { v, roh };
+}
+function zeigeJung(roh) {
+    const z = Object.keys(roh)
+        .filter((k) => k !== "alt")
+        .sort((a, b) => a - b)
+        .map((a) => `${a} J Lauf ${roh[a].bein.toFixed(3)} Kopf ${roh[a].kopf.toFixed(3)}${roh[a].geweih ? " Geweih" : ""} L0 ${roh[a].tris} / L1 ${roh[a].trisL1}`);
+    if (roh.alt) console.log(`  Kalb (÷ Alttier, L0 ${roh.alt.tris} / L1 ${roh.alt.trisL1}): ${z.join(" · ")}`);
+}
+
 // DER LEIB-RAUM DES TIERS (w28-raum-ofen; der Spike Leib-Raum im Zweig `koordination`): eine Gestalt ist ein PUNKT auf
 // EINER Vorlage (foundry `__tierRaumVorlage` · `__tierRaumTafel` · `__tierRaumLeib`, der Re-Fit `__leibRaumRefit`). Die Linse mischt
 // die Tafel wie der Satz (je Achse stückweise linear zwischen zwei Knoten) und misst die gemischten Ecken an der WAHREN Fläche des
@@ -574,8 +633,9 @@ function zeige(ergebnis) {
 //   F3 das Jungtier: Hirsch → Kalb auf EINER Alters-Achse (Knoten Kalb · ½ · erwachsen), am Kalb und bei ¼ · ¾ → max ≤ 10 mm.
 // Rot nennt den Täter: `__leibRaumRefit: Kalb 21,6 % der Ecken > 10 mm neben der Fläche` (der Rahmen ohne Radius),
 // `__tierRaumTafel: F1 +2σ max 3,1 mm > 2` (die Mischung). σ 5 % (Hals, Bein, Größe) und 0,05 (Statur) sind gewählt (Spike), bis
-// die Achsen ihre σ aus leben-core lesen; das Kalb: Masse q = 0,06 der Mutter (Entscheid §1.1, Größe × q^⅓), Läufe relativ × 1,4.
-const RAUM = { f1MaxMm: 2, kalbMaxMm: 10, nebenMm: 10, sigma: 0.05, kalbQ: 0.06, kalbBein: 1.4 };
+// die Achsen ihre σ aus leben-core lesen; das Kalb ist das Gesetz (tetrapoda `jungGestalt`: die Größe × der Rumpf des Alters, der Lauf ×
+// sein Lauf relativ zum Rumpf — Größe und Lauf, die zwei Dials, die der Raum trägt; den Kopf des Alters trägt der Guss, die Kalb-Linse).
+const RAUM = { f1MaxMm: 2, kalbMaxMm: 10, nebenMm: 10, sigma: 0.05 };
 // der Punkt eines Werts auf einer Achse (Knoten-Index samt Bruch) und die Mischung der Tafel an einem Punkt (je Achse ein Bruch)
 const raumBruch = (K, v) => {
     if (v <= K[0]) return 0;
@@ -642,8 +702,10 @@ function raumUrteil(sb, nurKalb) {
     // F3 — das Kalb auf der Alters-Achse des Hirschs
     {
         const g = TC.GATTUNGEN.deer;
-        const q3 = Math.cbrt(RAUM.kalbQ);
-        const alter = { achse: "alter", knoten: [0, 0.5, 1], dials: (t) => ({ size: g.size * (q3 + (1 - q3) * t), leg: g.leg * (RAUM.kalbBein - (RAUM.kalbBein - 1) * t) }) };
+        // die Achse ist der Weg der Gestalt vom Kalb (u 0, `jungGestalt` im Alter 0) zum Alttier (u 1) — die Kurve über die Jahre
+        // geht nicht linear (der Lauf reift zuerst); sie liest der Guss je Stufe, der Raum trägt den Weg dazwischen
+        const k0 = TC.jungGestalt("deer", 0);
+        const alter = { achse: "alter", knoten: [0, 0.5, 1], dials: (u) => ({ size: g.size * (k0.rumpf + (1 - k0.rumpf) * u), leg: g.leg * (k0.bein - (k0.bein - 1) * u) }) };
         const V = sb.__tierRaumVorlage(TC, "deer", null, 1);
         const T = sb.__tierRaumTafel(TC, V, [alter]);
         roh.kalb = { ecken: T.n };
@@ -659,13 +721,13 @@ function raumUrteil(sb, nurKalb) {
     return { roh, v };
 }
 // E7, der Satz der Vorlage (foundry `__tierRaumSatz` → `__tierPrims` liest `userData.__haut`): an jeder Land-Wurzel (Wolf, Fuchs, Bär,
-// Hirsch) als Vorlage, nah und grob, findet jedes ihrer Primitive am Knoten (±2σ: Größe und Lauf; das Kalb: Größe × q^⅓, Lauf × 1,4)
+// Hirsch) als Vorlage, nah und grob, findet jedes ihrer Primitive am Knoten (±2σ: Größe und Lauf; das Kalb: Größe und Lauf aus `jungGestalt`, Alter 0)
 // seinen Partner und kein fremdes kommt hinzu: an 22 Knoten 0. Urteilte die Schwelle minVox je Art (an der Rasterweite des Knotens),
 // fehlten 6 Partner und kämen 3 fremde (Fuchs nah ±2σ und Kalb, Hirsch grob Kalb, Bär grob −2σ). Rot: `__tierPrims: Partner fehlt 2 ·
 // fremd 0 — fox lod 0 Kalb`.
 function satzUrteil(sb) {
     const TC = sb.__tetrapodaCore;
-    const q3 = Math.cbrt(RAUM.kalbQ);
+    const kalb = TC.jungGestalt("deer", 0);
     const v = [],
         roh = { knoten: 0, fehlt: 0, extra: 0 };
     const t0 = Date.now();
@@ -676,7 +738,7 @@ function satzUrteil(sb) {
             const zwei = (vz) => ({ size: g.size * (1 + 2 * vz * RAUM.sigma), leg: g.leg * (1 + 2 * vz * RAUM.sigma) });
             const knoten = [["+2σ", zwei(1)], ["−2σ", zwei(-1)]];
             // der Welpe des Wolfs wechselt heute den Baum (die Glieder-Zahl folgt der Größe; EIN Bauplan mit fester Zahl ist T1)
-            if (art !== "wolf") knoten.push(["Kalb", { size: g.size * q3, leg: g.leg * RAUM.kalbBein }]);
+            if (art !== "wolf") knoten.push(["Kalb", { size: g.size * kalb.rumpf, leg: g.leg * kalb.bein }]);
             for (const [nm, ov] of knoten) {
                 const S = sb.__tierRaumSatz(V, Object.assign({}, g, ov));
                 roh.knoten++;
@@ -1112,9 +1174,26 @@ if (SELBSTTEST) {
         pruefe("S15 der Hirsch ohne Geweih wird erkannt", r.fehler, /deer geweihEnden/);
         pruefe("S16 das Geweih ohne Jahr wird erkannt", r.fehler, /deer geweihJahr/);
     }
+    {
+        // S17 der alte Guss der Welt: jedes Tier trägt das Alter des Buchs (der Zwölfer, 7 Jahre) — das Kalb ist das Alttier
+        const sb = ladeWelt();
+        const TC = sb.__tetrapodaCore;
+        const alt = TC.bauTier;
+        TC.bauTier = (F, d) => alt(F, Object.assign({}, d, { alter: TC.GATTUNGEN.deer.alter }));
+        const r = jungUrteil(sb);
+        TC.bauTier = alt;
+        pruefe("S17 das verkleinerte Alttier als Kalb wird erkannt", r.v, /deer Kalb 0 J: Lauf\/Rumpf 1\.000 < .* verkleinerte Alttier/);
+        pruefe("S17b das Kalb mit Geweih wird erkannt", r.v, /deer Kalb 0 J trägt ein Geweih/);
+    }
     urteilEnde(rot, `\n❌ SELBST-TEST ROT — ${rot} Linse(n) vakuös.`, "\n✅ SELBST-TEST GRÜN.");
 }
 
+// `--kalb`: nur das Kalb (der Hand-Lauf der Alters-Gestalt, Sekunden)
+if (process.argv.includes("--kalb")) {
+    const r = jungUrteil(ladeWelt());
+    zeigeJung(r.roh);
+    urteilEnde(r.v.length, `\n❌ ROT — ${r.v.length} Abweichung(en):\n  ` + r.v.join("\n  "), "\n✅ GRÜN — das Kalb trägt die Gestalt seines Alters.");
+}
 console.log("=== DIE ANATOMIE-LINSE: die gebackene Gestalt gegen das Soll der Art (tetrapoda ANATOMIE_SOLL) ===");
 const sb = ladeWelt();
 const { ergebnis, fehler } = lauf(sb);
@@ -1122,6 +1201,9 @@ zeige(ergebnis);
 const raum = raumUrteil(sb);
 zeigeRaum(raum.roh);
 fehler.push(...raum.v);
+const jung = jungUrteil(sb);
+zeigeJung(jung.roh);
+fehler.push(...jung.v);
 const satz = satzUrteil(sb);
 console.log(`  Satz der Vorlage (E7): ${satz.roh.knoten} Knoten an 4 Land-Wurzeln · Partner fehlt ${satz.roh.fehlt} · fremd ${satz.roh.extra} · ${satz.roh.s.toFixed(1)} s`);
 fehler.push(...satz.v);

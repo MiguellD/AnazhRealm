@@ -119,7 +119,11 @@ class AnazhRealm_kreatur_leben {
         // die Kreatur wie GEGOSSEN wiederkehrt, auch wenn die aktuelle Übergabe inzwischen anders ist.
         // Frischer Spawn (kein dialsOv) liest die aktuelle Übergabe.
         const gussOv = opts.dialsOv && typeof opts.dialsOv === "object" ? opts.dialsOv : null;
-        const group = this._buildCreatureGroup(chosenSoul, gussOv ? { dialsOv: gussOv } : undefined);
+        // DAS JUNGTIER (lebenszyklus#2, `_jungGuss`): die Guss-Stufe seines Alters formt den Leib über dem Guss — sie ist keine
+        // Prägung (der Stempel `gussDials` trägt sie nie: das Alter wächst, die Zeichnung gießt den Leib je Stufe neu)
+        const jung = opts.jung && typeof opts.jung === "object" ? opts.jung : null;
+        const bauOv = jung ? Object.assign({}, gussOv || {}, jung) : gussOv;
+        const group = this._buildCreatureGroup(chosenSoul, bauOv ? { dialsOv: bauOv } : undefined);
         if (!group) return nein("gestalt");
         if (weicht) this._bestandEntkoerpern(weicht); // erst der gegossene Leib nimmt den Platz (eine Absage räumt keinen)
         group.position.set(x, y, z);
@@ -151,6 +155,7 @@ class AnazhRealm_kreatur_leben {
         // Das Template wird NUR UNIFORM skaliert — Symmetrie und Physik-Verhältnisse bleiben invariant.
         // Muss VOR der hp-Init unten stehen (die Stats lesen bodySize).
         group.userData.bodySize = Number.isFinite(opts.bodySize) ? opts.bodySize : 1;
+        group.userData._jungStufe = jung ? jung.alter : null; // die Stufe, in der der Leib gegossen ist (`_bestandVerkoerpern`)
         // Die Körpergröße skaliert das Studio-Tier UNIFORM; die Glied-Dicke ist Gesetz der Art (ART_GESTALT.bein,
         // deriveTierParams: Beinmuskel ∝ Größe^0,67). Die Galileo-Allometrie des Wirts (√L auf die Glied-Kinder) fiel
         // (Integration W5-Körper): das Studio-Tier trägt keine Teil-Kinder, sie lief seit Welle 5 für kein Wesen mehr.
@@ -343,6 +348,7 @@ class AnazhRealm_kreatur_leben {
             // von vor leben-erbe trug Band-Größen bis 2,7)
             bodySize: Number.isFinite(snap.bodySize) ? this._lebenSpanne(snap.bodySize) : undefined,
             dialsOv: restoreDials,
+            jung: snap.jung, // die Guss-Stufe, die der Ruf des Bestands reicht (`_bestandLeib`) — kein Feld des Stands
         });
         if (!c) return null;
         if (typeof snap.name === "string" && snap.name.length > 0) {
@@ -2825,9 +2831,21 @@ class AnazhRealm_kreatur_leben {
         // DER LEIB WÄCHST MIT SEINEM TIER (leben-erbe): je Takt trägt jeder gezeichnete Leib das Alter seines Tiers und, weicht
         // die Größe seines Erbes zur Zeit (`_bestandBs`) um mehr als 2 % von der gezeichneten, diese Größe (`_kreaturGroesseSetzen`,
         // der EINE Schreiber der Größe: Stats und Wunde gehen mit) — das Kalb wächst an seiner Mutter heran.
-        for (const c of st.creatures) {
+        // DAS KALB WÄCHST IN DIE GESTALT DES ALTTIERS (lebenszyklus#2): erreicht sein Tier die nächste Guss-Stufe (`_jungGuss`), geht
+        // der Leib außer Blick als Zahl in sein Tier zurück, und die Zeichnung gießt ihn in der Gestalt seines Alters neu — ein Leib,
+        // den ein Grund hält (`_bestandHaelt`: Riss, Bindung, Auftrag, Nah-Kreis), trägt seine Stufe, bis er frei ist
+        for (const c of st.creatures.slice()) {
             const t = c.userData._bestand;
             if (!t) continue;
+            const jung = this._jungGuss(t);
+            if (
+                (jung ? jung.alter : null) !== (c.userData._jungStufe ?? null) &&
+                !bleibt.has(c) &&
+                this._bestandAusserBlick(c)
+            ) {
+                this._bestandEntkoerpern(c);
+                continue;
+            }
             c.userData.alterS = t.alterS;
             const bs = this._bestandBs(t);
             if (!(Math.abs(bs / c.userData.bodySize - 1) <= AnazhRealm.LEIB_WUCHS_TOLERANZ))
@@ -2916,6 +2934,12 @@ class AnazhRealm_kreatur_leben {
     // (130 m, die Boot-Regel V18.315) vom Spieler und außer Blick: an der Mess-Wiese stand die Herde, deren Tier 31 m fern steht,
     // 135–174 m fern, der nächste Leib im Median 93 m — die Ich-Sicht sah in 600 Spiel-s Gang kein Tier (tiere.K5#1).
     _bestandLeiber(fehlt, gruppe = fehlt) {
+        // ein Jungtier, dessen Vorlage noch im Werk steht (`_jungVorlageDa` bestellt sie), wartet als Zahl — der Rest der Gruppe kommt
+        fehlt = fehlt.filter((t) => {
+            const jung = this._jungGuss(t);
+            return !jung || this._jungVorlageDa(t, jung);
+        });
+        if (!fehlt.length) return [];
         const ort = this._bestandLeibOrt(fehlt[0]);
         if (!ort) return [];
         const platz = Math.min(
@@ -2996,13 +3020,17 @@ class AnazhRealm_kreatur_leben {
         // (samen-core `samenHash`), nie aus `_creatureNetSeq` (A gegen A an ea7885fb `tier:wesen` anders: je Lauf kamen andere Leiber)
         const nr = 1e6 + (globalThis.__samenCore.samenHash(String(t.id)) % 9e8);
         const bodySize = this._bestandBs(t);
+        // das Jungtier trägt die Gestalt seines Alters (`_jungGuss`); steht die Vorlage seiner Stufe noch nicht, ist sie bestellt und
+        // das Tier bleibt Zahl, bis sie steht (nie ein Guss auf dem Haupt-Faden, nie das Alttier als Ersatz)
+        const jung = this._jungGuss(t);
+        if (jung && !this._jungVorlageDa(t, jung)) return null;
         const c = t.snap
             ? this._restoreCreatureFromSnapshot(
-                  Object.assign({}, t.snap, { position: { x, y, z }, verband: undefined, bodySize }),
+                  Object.assign({}, t.snap, { position: { x, y, z }, verband: undefined, bodySize, jung }),
                   "happy",
                   nr
               )
-            : this.spawnCreatureAt(x, y, z, "happy", t.soul, { bodySize, los: nr });
+            : this.spawnCreatureAt(x, y, z, "happy", t.soul, { bodySize, los: nr, jung });
         if (!c) return null;
         // die Wiederkehr klemmt den Stand auf die Spanne (`_lebenSpanne`); das Tier trägt seine eine Masse ungeklemmt
         if (c.userData.bodySize !== bodySize) this._kreaturGroesseSetzen(c, bodySize);

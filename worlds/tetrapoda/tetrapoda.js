@@ -7,7 +7,10 @@
 var welt={saat:null,schwere:1,jahr:null};
 function gattungHier(id){return __tetrapodaCore.gattungDerWelt(id,welt.saat);}
 // die Dials des Gusses: die Regler über den übrigen Dials der Population (Geweih, Alter — kein Regler, das Buch der Gattung)
-function dialsJetzt(){var d=Object.assign({},gattungHier(gattungAktiv),{size:T.size,neck:T.neck,leg:T.leg,diet:T.diet,build:T.build});if(welt.schwere!==1)d.schwere=welt.schwere;return d;}
+// DAS ALTER DES TIERS (tetrapoda JUNG_GESTALT, lebenszyklus#2): unter `bis` Jahren trägt der Leib die Gestalt seines Alters (Lauf und Kopf
+// relativ zum Rumpf, das Geweih der Jahre) — dasselbe Gesetz wie der Guss der Welt (`_jungGuss`); ab `bis` das Alttier des Buchs.
+var alterWerte={alter:__tetrapodaCore.JUNG_GESTALT.deer.bis},alterRegler=null;
+function dialsJetzt(){var d=Object.assign({},gattungHier(gattungAktiv),{size:T.size,neck:T.neck,leg:T.leg,diet:T.diet,build:T.build});if(welt.schwere!==1)d.schwere=welt.schwere;if(alterWerte.alter<__tetrapodaCore.JUNG_GESTALT.deer.bis)d.alter=alterWerte.alter;return d;}
 // DIE WELT KOMMT AN (das enter des Tors; der Studio-Griff spricht denselben Weg): jeder Regler, der auf der Population der alten Welt
 // steht, folgt der der neuen; ein bewegter Regler ist das Wort des Spielers und bleibt — dieselbe Lesart wie das Werk der Brücke.
 // Fail-closed: eine Saat, die kein Wort und keine Zahl ist, oder eine Schwere ≤ 0 wirft beim Namen.
@@ -233,6 +236,7 @@ function init(){
   document.querySelectorAll('#stufen button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#stufen button').forEach(function(b2){b2.classList.toggle('active',b2===b);});stufeWahl=b.dataset.s;stufeSchalten();});});
   document.querySelectorAll('#emotions button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#emotions button').forEach(function(b2){b2.classList.remove('active');});b.classList.add('active');emoMode=b.dataset.e;emo.set(emoMode);});});
   gangRegler=AnazhHuelle.regler(document.getElementById("gang"),[{id:"tempo",lab:"Tempo v̂ (Froude-Wurzel)",min:0,max:4,step:0.05,def:0}],{werte:gangWerte,gruppen:false,ruheMs:0});
+  alterRegler=AnazhHuelle.regler(document.getElementById("alter"),[{id:"alter",lab:"Alter (Jahre) — ab "+alterWerte.alter+" das Alttier",min:0,max:alterWerte.alter,step:0.25,def:alterWerte.alter}],{werte:alterWerte,gruppen:false,ruheMs:200,nachRuhe:function(){buildAnimal();}});
   // DAS FENSTER IN DEN KERN (die EINE Matrix-Tafel der Hülle, dieselbe im Körper-Studio): die Phasen des Leibs, die Pfoten,
   // das Lot der Rumpf-Wurzel über der Stützfläche der stehenden Pfoten
   matrixTafel=AnazhHuelle.matrix({ziel:document.body,quelle:'tetrapoda tierPose — der Leib der Welt',lesen:function(){

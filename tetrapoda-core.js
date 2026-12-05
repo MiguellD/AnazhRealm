@@ -109,6 +109,55 @@
         var t = Math.min(1, (p - J.schiebt) / (J.voll - J.schiebt));
         return { laenge: t * t * (3 - 2 * t), bast: true };
     }
+    // DAS JUNGTIER (Karte 2 leben.tiere.lebenszyklus#2): das Kalb ist kein verkleinertes Alttier — der Nestflüchter wird mit fast
+    // fertigen Läufen und großem Kopf auf kurzem Rumpf geboren, die Läufe reifen zuerst, der Rumpf zuletzt (Huftiere: Hammond 1932,
+    // der Wachstums-Gradient vom Kopf und den Läufen zur Lende). Je Teil der Anteil am Alttier X(a) = 1 − (1 − geburt)·e^(−a/tau)
+    // über das Alter a in Jahren; der Guss trägt Lauf und Kopf RELATIV zum Rumpf (bein = X_bein ÷ X_rumpf, kopf = X_kopf ÷ X_rumpf),
+    // die Größe trägt die Welt über die Masse (`_bestandBs`). Die Zahlen: der Lauf ist mit ½ Jahr fertig (Weißwedel, Ft. Hood: die
+    // Hinterfuß-Länge des ½-Jährigen ohne Unterschied zum Alttier, reif mit 1,5 Jahren — UNT 2009), Unterkiefer 90 % und Masse 70 %
+    // mit 8–10 Monaten (Reh, De Marinis et al. 2019, PLoS ONE 14:e0222150), ein Rehkitz von 1,7 kg trägt 185 mm Hinterfuß
+    // (Präparat, museum-digital rlp 831; das Alttier ~ 31 cm gesetzt: 0,6); der Kopf bei Geburt zwischen Lauf und Rumpf (gesetzt,
+    // der Gradient); der Rumpf geht mit der Masse (q = 0,06 → q^⅓ = 0,39, leben-core geburtAnteil) und ihrem τ (Hirsch 0,59 Jahre,
+    // leben-core reifeS ÷ jahrS). Ab `bis` Jahren die Gestalt des Alttiers (der
+    // Sprung dort < 0,5 %). `stufen`: die Alter, in denen die Welt den Leib gießt (je Stufe EINE Vorlage, `jungStufe`). `soll`: das
+    // Band der Natur je Alter (Lauf ÷ Rumpf und Kopf ÷ Rumpf, je ÷ das Alttier; gate:tier-anatomie, die Kalb-Linse).
+    // prettier-ignore
+    var JUNG_GESTALT = Object.freeze({
+        deer: Object.freeze({
+            bis: 3,
+            stufen: Object.freeze([0, 0.5, 1]),
+            geburt: Object.freeze({ bein: 0.6, kopf: 0.55, rumpf: 0.4 }),
+            tau: Object.freeze({ bein: 0.22, kopf: 0.45, rumpf: 0.6 }),
+            soll: Object.freeze({
+                0: Object.freeze({ bein: [1.3, 1.7], kopf: [1.2, 1.5] }),
+                0.5: Object.freeze({ bein: [1.15, 1.4], kopf: [1.05, 1.25] }),
+                1: Object.freeze({ bein: [1.05, 1.2], kopf: [1.0, 1.12] }),
+            }),
+        }),
+    });
+    // Die Gestalt des Jungtiers der Art `art` (ART_GESTALT-Schlüssel) im Alter a (Jahre): { bein, kopf, rumpf } — bein und kopf je
+    // ÷ den Rumpf, rumpf der Anteil des Rumpfs am Alttier. Ohne Zeile der Art, ohne Alter oder ab `bis`: das Alttier (1, 1, 1).
+    function jungGestalt(art, alter) {
+        var J = JUNG_GESTALT[art];
+        if (!J || typeof alter !== "number" || !isFinite(alter) || alter >= J.bis) return { bein: 1, kopf: 1, rumpf: 1 };
+        var a = Math.max(0, alter);
+        var X = function (teil) {
+            return 1 - (1 - J.geburt[teil]) * Math.exp(-a / J.tau[teil]);
+        };
+        var r = X("rumpf");
+        return { bein: X("bein") / r, kopf: X("kopf") / r, rumpf: r };
+    }
+    // Die Guss-Stufe eines Tiers im Alter a (Jahre): die nächste der `stufen` der Art — null ab der Mitte über der letzten (das
+    // Alttier des Buchs) und für Arten ohne Zeile. Die Welt gießt je Stufe EINE Vorlage (stamm `_jungGuss`).
+    function jungStufe(art, alter) {
+        var J = JUNG_GESTALT[art];
+        if (!J || typeof alter !== "number" || !isFinite(alter)) return null;
+        var S = J.stufen,
+            n = S.length - 1;
+        if (alter >= S[n] + (S[n] - S[n - 1]) / 2) return null;
+        for (var i = 0; i < n; i++) if (alter < (S[i] + S[i + 1]) / 2) return S[i];
+        return S[n];
+    }
     var GATTUNG_STREUUNG = Object.freeze({ cv: 0.05, grenze: 2.5, achsen: Object.freeze(["size", "neck", "leg", "build"]) });
     function gattungDerWelt(recId, saat, mittel) {
         if (!GATTUNGEN[recId]) return null;
@@ -985,7 +1034,14 @@
             skullR = 0.064 * (Math.round(Math.pow(size / 2.4, 0.25) * 1e9) / 1e9);
         // DIE FELL-TÖNE DER ART (Welle 5): Grund = basis, dunkel = Rücken-Sattel, hell = Bauch des Art-Musters
         // (vorher je Ernährung: Wolf und Fuchs trugen dasselbe Braun, der Hirsch das Braun eines Bären).
-        var mu = artGestalt({ size: size, neckLen: neckLen, legLen: legLen, diet: diet, build: build }).muster;
+        var artG = artGestalt({ size: size, neckLen: neckLen, legLen: legLen, diet: diet, build: build }),
+            mu = artG.muster;
+        // DAS JUNGTIER (JUNG_GESTALT): das genannte Alter der Art trägt Lauf und Kopf relativ zum Rumpf — der Lauf im Bau
+        // (`legLen` × bein, jeder Leser der Glieder folgt), der Kopf-Baum in `bauTier` (× kopf); `legArt` hält den Lauf des Buchs
+        // für die Mischung der Arten (`artGewichte`: das Kalb bleibt Hirsch). Ohne genanntes Alter das Alttier (1, 1).
+        var jung = jungGestalt(artG.art, typeof d.alter === "number" ? d.alter : NaN),
+            legArt = legLen;
+        legLen = legLen * jung.bein;
         var hx = function (c) {
             return (Math.round(c[0]) << 16) | (Math.round(c[1]) << 8) | Math.round(c[2]);
         };
@@ -1008,6 +1064,8 @@
             neckLen: neckLen,
             neckAng: neckAng,
             legLen: legLen,
+            legArt: legArt,
+            jungKopf: jung.kopf,
             legMuscle: legMuscle,
             beinQuer: beinQuer,
             beinHaltung: beinHaltung,
@@ -5394,7 +5452,9 @@
     // (σ² = 0,01 — die vier Presets liegen ≥ 0,37 auseinander, ein Preset ist seine Art zu > 99,99 %).
     var ART_SPANNE = Object.freeze({ size: 3, neck: 0.25, leg: 0.2, diet: 1, build: 1 });
     function artGewichte(P) {
-        var d = { size: P.size, neck: P.neckLen, leg: P.legLen, diet: P.diet, build: P.build };
+        // der Lauf des Buchs (`legArt`, deriveTierParams): das Jungtier trägt längere Läufe und bleibt seine Art
+        var leg = typeof P.legArt === "number" ? P.legArt : P.legLen;
+        var d = { size: P.size, neck: P.neckLen, leg: leg, diet: P.diet, build: P.build };
         var w = {},
             sum = 0,
             best = null;
@@ -6225,7 +6285,8 @@
         }
         // Die Kopf-Größe der Art (ART_GESTALT.kopf.gross: der Bär trägt einen großen Kopf, die Allometrie skullR ∝ Größe^0,25
         // verkleinert ihn sonst) — der ganze Kopf-Baum skaliert, sein Zentrum rückt um dieselbe Zahl vor den Hals.
-        var kG = A.kopf.gross;
+        // Das Jungtier trägt den großen Kopf seines Alters (JUNG_GESTALT, `P.jungKopf` aus deriveTierParams; das Alttier 1).
+        var kG = A.kopf.gross * (P.jungKopf > 0 ? P.jungKopf : 1);
         var headY = neckEnd.y - 0.02 * H - 0.008 * H,
             headZ = neckEnd.z + 0.12 * H * kG;
         headGroup = F.gruppe();
@@ -7048,6 +7109,9 @@
         GEWEIH: GEWEIH,
         geweihNachAlter: geweihNachAlter,
         geweihImJahr: geweihImJahr,
+        JUNG_GESTALT: JUNG_GESTALT,
+        jungGestalt: jungGestalt,
+        jungStufe: jungStufe,
         MOTION: MOTION,
         STAND_POSE: STAND_POSE,
         VERHALTEN: VERHALTEN,
