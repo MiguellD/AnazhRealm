@@ -188,8 +188,19 @@ class AnazhRealm_vegetation_wiese {
             if (v === undefined) naehrJe.set(k, (v = this._wieseNaehrAt(px, pz)));
             return v;
         };
+        // DER SCHRITT HÄLT SEIN MASS (Hebel same.preis, Nami 5.12.): eine Zeile trug bis zu 8,5 ms — das Grün des Gesetzes am Fuß
+        // (`_bodenGruenAt`) kostet je Zelle p50 0,09 ms, p95 0,61, bis 3,1 ms und trug 73 % des Schwanzes über 3 ms. Das Maß der
+        // Frist (`schrittMs`, das Längste der letzten Schritte) lag so in 84 % der Takte über dem Stück der Wiese (3 ms), und die
+        // Ferne baute 0,11 Kacheln je s. Darum gibt der Lauf nach `teilMs` (1 ms, ein Drittel des Stücks) auch mitten in der Zeile ab — dieselben
+        // Büschel in derselben Folge, nur in kürzeren Schritten
+        const teilMs = 1;
+        let teilBis = performance.now() + teilMs;
         for (let gj = Math.ceil(z0 / step); gj * step < z0 + NW.kachel; gj++) {
             for (let gi = Math.ceil(x0 / step); gi * step < x0 + NW.kachel; gi++) {
+                if (performance.now() > teilBis) {
+                    yield;
+                    teilBis = performance.now() + teilMs;
+                }
                 if (gemaeht.has(gi + "|" + gj)) continue;
                 const w = M32(((gi * 73856093) ^ (gj * 19349663) ^ seedInt ^ 0x6a09e667) >>> 0 || 1);
                 const x = gi * step + (w() - 0.5) * 0.68;
@@ -253,6 +264,7 @@ class AnazhRealm_vegetation_wiese {
                 out.push({ x, y, z, s: sb, rot, vorlage, o, f, gi, gj, gx: eb.gx, gz: eb.gz });
             }
             yield;
+            teilBis = performance.now() + teilMs;
         }
         out.sort((a, b) => a.o - b.o);
         return out;
