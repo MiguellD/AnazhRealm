@@ -2134,12 +2134,63 @@ class AnazhRealm_siedlung_wege {
     // Es fallen nur die Kacheln im Rechteck (auch wenn nur das Licht der Kronen sich änderte, `_kronenStreuWiese`: ihr Wurf und
     // ihr Tint lesen es). Bis w28-wiese-schale fiel ohne dieses Wissen der Rand von 3 × 3 Kacheln der Ferne samt Gittern (am
     // Messort, Null-Renderer, 750 Takte, 1 915 Kacheln in 1 951 ms gegen 915 ms); die Ferne liest seither kein Gitter.
+    // DER SETZER RECHNET AB (Kopf Setzer, Nami 5.12.: die Welt ist eine Funktion — gleiche Eingabe, kein Wurf): ein Maler der
+    // Wege-Karte, der einen Kasten setzt oder nimmt (`_stlWegeRaten`, `_stadtFerneStrassen`, `_ferneWegeFallen`), wirft nicht
+    // mehr jede Kachel darin, sondern bucht seine Formen (+1 gesetzt, −1 genommen); der Wurf (`_setzerWirft`, am Beginn von
+    // `_tickNahWiese` und vor jedem anderen Wurf) trifft nur das Rechteck jeder Form, deren Bilanz nicht 0 ist. Ein Ort, der
+    // fällt und mit demselben Plan neu malt (ein neuer Plan nach einem Tausch, der ferne Anstrich, der dem eigenen weicht), wirft
+    // so nichts; ein neuer Weg wirft sein Rechteck. Bis hier warf jeder Bau alle Kacheln seines Kastens (Nami 35 Kacheln der
+    // Ferne alt, an der Radeon 733 nach einem fremden Tausch).
+    static _setzerSchluessel(f) {
+        try {
+            return Object.keys(f)
+                .filter((k) => k[0] !== "_")
+                .sort()
+                .map((k) => k + ":" + (f[k] !== null && typeof f[k] === "object" ? JSON.stringify(f[k]) : String(f[k])))
+                .join("|");
+        } catch {
+            return f; // eine Form, die sich nicht schreiben lässt, ist nur sich selbst gleich
+        }
+    }
+    _setzerBucht(box, vz) {
+        const P = this._setzerOffen || (this._setzerOffen = new Map());
+        for (const f of box.formen) {
+            const k = AnazhRealm._setzerSchluessel(f);
+            const e = P.get(k);
+            if (!e) P.set(k, { n: vz, f });
+            else if ((e.n += vz) === 0) P.delete(k);
+        }
+    }
+    _setzerWirft() {
+        const P = this._setzerOffen;
+        if (!P || !P.size) return 0;
+        this._setzerOffen = null;
+        const R = [];
+        for (const { f } of P.values()) {
+            const r = AnazhRealm._wegeFormRadius(f);
+            R.push([
+                Math.min(f.ax, f.bx) - r,
+                Math.min(f.az, f.bz) - r,
+                Math.max(f.ax, f.bx) + r,
+                Math.max(f.az, f.bz) + r,
+            ]);
+        }
+        return this._nahWieseNeuInListe(R);
+    }
     _nahWieseNeuIn(x0, z0, x1, z1, karte = false) {
+        this._setzerWirft(); // was die Maler bis hier buchten, fällt vor diesem Wurf
+        return this._nahWieseNeuInListe([[x0, z0, x1, z1]], karte);
+    }
+    // derselbe Wurf über eine Liste von Rechtecken [x0, z0, x1, z1] (die Kachel fällt, wenn eines sie trifft) — EIN Weckruf
+    _nahWieseNeuInListe(R, karte = false) {
         this._weltRegt(karte, karte); // die Kacheln fallen: die Stand-Wache weckt Wiese und Streu
         let n = 0;
         const imRechteck = (key, K, rand = 0) => {
             const [tx, tz] = key.split(",").map(Number);
-            return !((tx + 1) * K + rand < x0 || tx * K - rand > x1 || (tz + 1) * K + rand < z0 || tz * K - rand > z1);
+            for (const [x0, z0, x1, z1] of R)
+                if (!((tx + 1) * K + rand < x0 || tx * K - rand > x1 || (tz + 1) * K + rand < z0 || tz * K - rand > z1))
+                    return true;
+            return false;
         };
         // DIE KACHEL FÄLLT ERST MIT IHREM NACHFOLGER (`_nahWieseKachelFaellt`, `_nahStreuKachelFaellt`): ihr Satz gilt HIER als alt,
         // unter dem Weckruf oben (kein Rückruf: die Schreiber-Wand deckt nur den eigenen Pfad) — sie steht, bis ihr Takt den
@@ -3191,7 +3242,7 @@ class AnazhRealm_siedlung_wege {
             if (wk.raeumen.includes(box)) wk.raeumen.splice(wk.raeumen.indexOf(box), 1);
             this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1);
             for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeStufeMalen(stufe, null, null, box);
-            this._nahWieseNeuIn(box.x0, box.z0, box.x1, box.z1);
+            this._setzerBucht(box, -1); // der Wurf trifft nur, was sich änderte (`_setzerWirft`)
             return;
         }
         const box = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity, formen: [], ferne: true };
@@ -3221,7 +3272,7 @@ class AnazhRealm_siedlung_wege {
             }
         wk.raeumen.push(box);
         this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1);
-        this._nahWieseNeuIn(box.x0, box.z0, box.x1, box.z1);
+        this._setzerBucht(box, 1);
     }
     // Der ferne Anstrich eines gemeldeten Orts fällt (`_stadtFerneTakt`): er erwachte und malt seine Gassen selbst, oder sein Plan
     // wechselte. Seine Form-Liste geht aus dem Register, nur ihr Kasten malt neu, und die Marke fällt mit (ein neuer Anstrich darf).
@@ -3309,7 +3360,7 @@ class AnazhRealm_siedlung_wege {
         if (wk.raeumen.includes(box)) wk.raeumen.splice(wk.raeumen.indexOf(box), 1);
         this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1);
         for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeStufeMalen(stufe, null, null, box);
-        this._nahWieseNeuIn(box.x0, box.z0, box.x1, box.z1);
+        this._setzerBucht(box, -1);
     }
     // Die Boden-Schichten EINES Settlement-Exports (Straßen · Feldwege · Platz · Äcker) in die Wege-Karte und die
     // Zäune in den Satz der Einfriedung — verankert am `origin`, je Form Wasser-bewacht (`_nassAt`; Fluss-Querungen
@@ -3639,11 +3690,11 @@ class AnazhRealm_siedlung_wege {
         // der Feldweg zwischen den Orten weicht dem, was jetzt im Register steht (`_wegenetzWeicht`, flur16): Acker und Grundriss
         if (box.formen.length && (box.aecker || Array.isArray(plan.slots))) this._wegenetzWeicht(box);
         for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeSchichtHoch(stufe.tex, stufe.schicht);
-        // DIE ERSTE SIEDLUNG zentriert die Karte SOFORT: die Wiese über ihr wächst im selben Takt neu
-        // (`_nahWieseNeuIn` → `_tickNahWiese` vor `_tickWegeKarte`) und läse vor dem Zentrieren 0 — Halme im Weg.
+        // DIE ERSTE SIEDLUNG zentriert die Karte SOFORT: die Wiese über ihr wächst neu (die Bilanz des Setzers, `_setzerBucht`,
+        // wirft am Beginn von `_tickNahWiese`) und läse vor dem Zentrieren 0 — Halme im Weg.
         const pm = this.state.playerMesh;
         if (pm && wk.stufen.some((s) => !s.zentriert)) this._tickWegeKarte(pm.position);
-        if (box.x0 < box.x1) this._nahWieseNeuIn(box.x0, box.z0, box.x1, box.z1);
+        if (box.x0 < box.x1) this._setzerBucht(box, 1);
         if (nurWege) return n;
         // ZÄUNE (fences-Schicht): je Segment ein Zaun des Gesetzbuchs (fachwerk `zaunNetz`: Pfosten und zwei Riegel, wie im
         // Labor) im Satz der Einfriedung — bewusst KEIN Blocker, das Dorf bleibt durchlässig. Bis mauer-im-stoff stand je
@@ -4164,11 +4215,22 @@ class AnazhRealm_siedlung_wege {
             return { rolle: r.rolle, weide: r.weide, gruen: g, stand, jahr };
         });
         // DAS GRÜN TRÄGT HALM (`_ackerGrund`): ändert sich der Grad einer Zelge um ein Sechzehntel, wirft die Wiese über den Äckern
-        // neu — die Änderung trägt die Kosten, nie der Takt
+        // neu — die Änderung trägt die Kosten, nie der Takt. Sie wirft NUR die Äcker der Zelge, deren Grad wechselte (ihr Kasten
+        // samt 1 m Saum des Malers): bis hier warf jeder Wechsel die Hülle jedes Orts mit Äckern (Ort −15,−4: 1,6 × 1,6 km), und
+        // der Ring der Ferne baute je Wechsel ganz neu (149 von 149 Kacheln, nah 14, Streu 86 — die Äcker einer Zelge treffen 3–27)
         const wurf = aus.map((z) => Math.round(z.gruen * 16)).join(",");
         if (wk && wk.zelgen && wk.zelgen.wurf !== wurf) {
+            const vorher = String(wk.zelgen.wurf || "").split(",");
+            const wechsel = wurf.split(",").map((g, k) => g !== vorher[k]);
             wk.zelgen.wurf = wurf;
-            for (const b of wk.siedlungen) if (b.aecker) this._nahWieseNeuIn(b.x0, b.z0, b.x1, b.z1);
+            const R = [];
+            for (const b of wk.siedlungen)
+                for (const a of b.aecker || [])
+                    if (wechsel[a.zelge] !== false) {
+                        const m = Math.hypot(a.ex, a.ez) + 1;
+                        R.push([a.x - m, a.z - m, a.x + m, a.z + m]);
+                    }
+            if (R.length) this._nahWieseNeuInListe(R);
         }
         return aus;
     }

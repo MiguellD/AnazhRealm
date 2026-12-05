@@ -568,6 +568,8 @@ class AnazhRealm_vegetation_wiese {
             st.nahWiese = { kacheln: new Map(), senken: new Map(), vorlagen: new Map(), neu: true, offen: 0 };
         const nw = st.nahWiese;
         if (!nw.fern) nw.fern = { kacheln: new Map() };
+        // die Bilanz der Maler der Wege-Karte (`_setzerBucht`): geworfen wird nur, was sich änderte, bevor eine Kachel baut
+        this._setzerWirft();
         // der Bestand der Nähe für die Wahl der GPU (eine Senke, die auf ihre Arena wartet, zählt hier ein)
         this._nahWieseBestand();
         // DAS EINE AUGE (`_lodAuge`) und sein FÄCHER (`_wieseFaecher`): die Kacheln stehen, wo das Auge hinsieht
