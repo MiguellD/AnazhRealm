@@ -1936,6 +1936,12 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         if (!this._statusRefs) return;
         if (currentTime - this._statusRefs.lastTick < 0.4) return;
         this._statusRefs.lastTick = currentTime;
+        // DIE WERKSTATT WACHT MIT DEM HAUPTBUCH (Gesetz 5): steht `state.werkstatt.buch`, stehen die Werkstatt und ihr Puls — auch ohne
+        // Reiter, nach dem Boot und nach einem Tausch dieses Buchs (die Kacheln nennen die Arbeiter, bevor einer ein Studio öffnet)
+        const WS = this._werkstatt;
+        if (this.state.werkstatt && this.state.werkstatt.buch && !(WS && WS.puls))
+            if (WS && WS.el) this._werkstattZeichneLeiste();
+            else this._werkstattTafel();
         const r = this._statusRefs;
         // das Wetter als Wort der Sprach-Tafel (`wetter.<wort>`, `_wetterZeile`) — nie das Wort des Gesetzes am Schirm; der Name
         // der Welt ist ein Datum (`#status-slug` trägt translate="no")
