@@ -499,7 +499,8 @@ class AnazhRealm_feld_sprache {
             // Wörterbuch, Teile aus den Reglern, Orte). Ein Negativ-Satz tut nichts und sagt es; ein unbekanntes Werk oder ein
             // unbekannter Ort → null, der Satz fällt an den LLM-Begleiter (dieselbe Op), ohne ihn spricht `_studioSatzAbsage`
             // aus derselben Deutung; ungedeutete Eigenschaften gehen mit Begleiter an ihn, ohne ihn steht das Werk und die Wörter
-            // fallen laut. Bewusst die LETZTE Regel: Spezifischeres gewinnt.
+            // fallen laut. Der Reise-Satz („reise zur nächsten Stadt ab 300 Häusern“) kommt aus derselben Deutung als `{ reise }`, der
+            // Akt der Konsole (`_reiseZumOrt`) setzt den Spieler. Bewusst die LETZTE Regel: Spezifischeres gewinnt.
             {
                 example: "pflanz mir einen eichenhain am wasser",
                 // die Sätze der Hilfe (`_hilfeZeilen`) sind die markierten des eingefrorenen Korpus
@@ -530,7 +531,8 @@ class AnazhRealm_feld_sprache {
                 try {
                     const built = p.build(m);
                     // ein Programm — oder eine Absage des Satzes selbst (ein Negativ-Satz: es entsteht nichts, die Zeile sagt es)
-                    if (built && (Array.isArray(built.program) || Array.isArray(built.absage))) return built;
+                    if (built && (Array.isArray(built.program) || Array.isArray(built.absage) || built.reise))
+                        return built;
                 } catch (err) {
                     this.log(`Chat→DSL build-Fehler für '${p.example}': ${err.message}`, "ERROR");
                     return null;

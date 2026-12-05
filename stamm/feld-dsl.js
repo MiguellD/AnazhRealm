@@ -2093,6 +2093,94 @@ class AnazhRealm_feld_dsl {
         return Number.isFinite(sy) ? this._bauDachUnter(x, z, sy) + 0.5 : y;
     }
 
+    // DIE SUCHE NACH DEM ORT MIT EIGENSCHAFT (der Reise-Satz; Leser: das Ort-Op `near_ort` und der Akt der Konsole `_reiseZumOrt`):
+    // über das Siedlungs-Feld, wie es die Saat legt — die Städte des Worts und des Rangs (`_staedteUm`) und je Welt-Zelle ihr Ort
+    // (`_autoSettlementCellInfo`, ohne die Viertel einer Stadt: sie zählt als Ganzes) —, reine Funktionen, die nichts gründen und nichts
+    // wecken. Der Umkreis ist der Abstand der obersten Ordnung des Rang-Gesetzes (`SIEDLUNG.rang`, Christaller 1933: A 12 km — in ihm
+    // liegt nach dem Marktprinzip jeder Ort im Gebiet eines Orts dieser Ordnung). Das Prädikat `p` (`_satzReise`): die Klasse
+    // `ORT_ART[p.art]`, die Grenzen `p.ab`/`p.unter` (Häuser oder Einwohner ÷ `SIEDLUNG.dorf.haushalt`), `p.markt` (die Klasse des
+    // Markts), `p.wasser` (Wasser in der Reichweite des Orts, `siedlungsReich`), `p.groesste` (der größte statt des nächsten).
+    // Rückgabe { ort: {x, z, nH, d, key}, n, groesster } — oder { grund } beim Namen: der Umkreis, die Zahl der Orte in ihm und der
+    // größte mit seiner Entfernung. DIE SUCHE IN SCHEIBEN: `_ortSuche` gibt nach je `ORT_SUCHE_SCHEIBE` Zellen ab (kalt kostet eine
+    // Zelle ≈ 30 µs, der Umkreis trägt ≈ 9 000) — der Akt der Konsole fährt sie über die Bilder (`_reiseZumOrt`), das Ort-Op am Stück.
+    _ortSuchen(p, von) {
+        const it = this._ortSuche(p, von);
+        for (;;) {
+            const s = it.next();
+            if (s.done) return s.value;
+        }
+    }
+    *_ortSuche(p, von) {
+        const S = AnazhRealm._siedlungGesetz();
+        if (!S || !von) return { grund: ["dsl.grund.ort-ohne-gesetz"] };
+        const H = S.dorf.haushalt;
+        const haeuser = (g) =>
+            g == null ? null : typeof g === "string" ? S.rang.find((r) => r.ordnung === g).nH : Math.round(g / H);
+        const grenze = (q) =>
+            q && Number.isFinite(q.n) ? (q.einheit === "einwohner" ? Math.round(q.n / H) : q.n) : null;
+        const K = AnazhRealm.ORT_ART[p.art || "ort"] || AnazhRealm.ORT_ART.ort;
+        const lo = Math.max(haeuser(K.ab) || 0, grenze(p.ab) || 0, p.markt ? haeuser(AnazhRealm.ORT_ART.markt.ab) : 0);
+        const hiG = grenze(p.unter);
+        const hi = Math.min(haeuser(K.unter) || Infinity, hiG == null ? Infinity : hiG + 1); // ausschließlich
+        const R = S.rang[S.rang.length - 1].abstandKm * 1000;
+        const C = S.cellM;
+        const reich = AnazhRealm.Gesetz("stadt:siedlungsReich");
+        const [cx, cz] = [Math.floor(von.x / C), Math.floor(von.z / C)];
+        let best = null;
+        let groesster = null;
+        let n = 0;
+        const pruefe = (o) => {
+            const d = Math.hypot(o.x - von.x, o.z - von.z);
+            if (!(d <= R) || !(o.nH > 0)) return;
+            n++;
+            if (!groesster || o.nH > groesster.nH) groesster = { nH: o.nH, d };
+            if (o.nH < lo || o.nH >= hi) return;
+            if (best && (p.groesste ? o.nH <= best.nH : d >= best.d)) return;
+            if (p.wasser && !this._ortAmWasser(o.x, o.z, reich(S, o.nH))) return;
+            best = { x: o.x, z: o.z, nH: o.nH, d, key: o.key };
+        };
+        for (const s of this._staedteUm(cx, cz, 1)) pruefe(s);
+        // die Zellen in Ringen um den Spieler: der nächste Ort endet die Suche, sobald kein Ring mehr näher liegen kann (der Anker
+        // rückt höchstens `siteProbeR` einer Zelle aus ihr)
+        const ringe = Math.ceil(R / C);
+        let zellen = 0;
+        for (let r = 0; r <= ringe; r++) {
+            if (best && !p.groesste && (r - 1.5) * C > best.d) break;
+            for (let i = -r; i <= r; i++)
+                for (let k = -r; k <= r; k++) {
+                    if (Math.max(Math.abs(i), Math.abs(k)) !== r) continue;
+                    const q = this._autoSettlementCellInfo(cx + i, cz + k);
+                    if (q && !q.stadt) pruefe(q);
+                    if (++zellen % AnazhRealm.ORT_SUCHE_SCHEIBE === 0) yield zellen;
+                }
+        }
+        if (best) return { ort: best, n, groesster };
+        const km = (m) => String(Math.round(m / 100) / 10).replace(".", ",");
+        return {
+            n,
+            groesster,
+            grund: groesster
+                ? [
+                      "dsl.grund.ort-praedikat",
+                      { km: km(R), n: String(n), gross: String(groesster.nH), gkm: km(groesster.d) },
+                  ]
+                : ["dsl.grund.ort-umkreis", { km: km(R) }],
+        };
+    }
+    // AM WASSER liegt ein Ort, wenn in seiner Reichweite (um seine Mitte, `siedlungsReich`) Wasser steht: die Mitte und zwei Kreise
+    // (die halbe und die ganze Reichweite) mit Proben höchstens 16 m auseinander (`_nassAt`, das Wasser der Welt).
+    _ortAmWasser(x, z, r) {
+        if (this._nassAt(x, z, 0.2)) return true;
+        for (const rr of [r / 2, r]) {
+            const n = Math.max(8, Math.ceil((2 * Math.PI * rr) / 16));
+            for (let k = 0; k < n; k++) {
+                const a = (k * 2 * Math.PI) / n;
+                if (this._nassAt(x + Math.cos(a) * rr, z + Math.sin(a) * rr, 0.2)) return true;
+            }
+        }
+        return false;
+    }
+
     // DAS WERK EINES WORTS (der Op `spawn_studio` und der Griff der Bibliothek, `_stammbaumGriff`): das Wort löst über den EINEN
     // Wort-Katalog auf, eine Prägung steht an keinem Ort, sonst setzt `_dslSpawnStudioItems` n Werke am aufgelösten Ort (kein
     // Ort → `dslEvalPos` wirft benannt, `invalid_position` steht im Log). Ein Glied, damit der Griff der Werkstatt das Werk
@@ -2464,6 +2552,14 @@ class AnazhRealm_feld_dsl {
                 const [dx, dz] = bd > 0.01 ? [(p.x - best.position.x) / bd, (p.z - best.position.z) / bd] : [1, 0];
                 return { x: best.position.x + dx * a, y: p.y, z: best.position.z + dz * a };
             },
+            // DER ORT MIT EIGENSCHAFT (der Reise-Satz, `_satzReise`): die Mitte des nächsten Orts des Siedlungs-Felds, der das
+            // Prädikat trägt (`_ortSuchen`: Art, Grenze, am Wasser, Markt, größte) — kein Ort im Umkreis → KEIN Ort, benannt mit
+            // dem größten, der dort steht. Er gründet nie.
+            near_ort: ([praedikat], ctx) => {
+                const f = this._ortSuchen(praedikat || {}, spieler("near_ort", ctx));
+                if (!f.ort) throw this._dslKeinOrt("near_ort", f.grund);
+                return { x: f.ort.x, y: this._werkFuss(f.ort.x, f.ort.z, 0), z: f.ort.z };
+            },
             // Ein Ort in Koordinaten: x, y und z sind verlangt (jeder Erzeuger — Chat, Absender, Spieler-Wille — setzt alle
             // drei); bis 07.10. wurde eine fehlende oder ungültige zur 0 bzw. 50 (`Number(null) === 0`).
             at: ([x, y, z]) => ({
@@ -2610,6 +2706,20 @@ AnazhRealm.DSL_WERTE = (() => {
         player_speed: leib("speed"),
     });
 })();
+// DIE KLASSEN DER ORTE (der Reise-Satz, `_ortSuchen`): je Wort der Art ihre Grenzen — eine Zahl in Einwohnern (die Suche zählt
+// Häuser: ÷ `SIEDLUNG.dorf.haushalt`), ein Buchstabe die Ordnung des Rang-Gesetzes (`SIEDLUNG.rang`, ihre Häuser). Quellen: Christaller
+// 1933 (das Dorf unter dem Marktort M, 1 000 Einwohner; der Markt ab M) und die Internationale Statistikkonferenz 1887 (Landstadt ab
+// 2 000, Kleinstadt 5 000–20 000, Mittelstadt 20 000–100 000, Großstadt ab 100 000 Einwohnern). `ab` einschließlich, `unter` nicht.
+AnazhRealm.ORT_SUCHE_SCHEIBE = 128; // Zellen je Scheibe der Suche (`_ortSuche`): kalt ≈ 4 ms
+AnazhRealm.ORT_ART = Object.freeze({
+    ort: Object.freeze({}),
+    dorf: Object.freeze({ unter: "M" }),
+    markt: Object.freeze({ ab: "M" }),
+    stadt: Object.freeze({ ab: 2000 }),
+    kleinstadt: Object.freeze({ ab: 5000, unter: 20000 }),
+    mittelstadt: Object.freeze({ ab: 20000, unter: 100000 }),
+    grossstadt: Object.freeze({ ab: 100000 }),
+});
 AnazhRealm.DSL_WELTAKTE = Object.freeze([
     "spawn_creature",
     "spawn_tree",

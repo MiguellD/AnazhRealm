@@ -823,7 +823,8 @@ class AnazhRealm_feld_leben {
         const satz = this.parseChatToDsl(command);
         const inWorld = satz && satz.program ? satz : null;
         const program = inWorld ? inWorld.program : this._portalParseWorldCommand(command);
-        if (satz && !inWorld && !program) appendChatOutput(satz.absage);
+        if (satz && satz.absage && !inWorld && !program)
+            appendChatOutput(satz.absage); // die Reise trägt keine
         else if (program) {
             this._portalRouteDsl(program, inWorld ? inWorld.describe : command, appendChatOutput);
         } else {
@@ -914,6 +915,12 @@ class AnazhRealm_feld_leben {
     _chatTryDslParse(command, chatInput, appendChatOutput) {
         const parsed = this.parseChatToDsl(command);
         if (!parsed) return false;
+        // der Reise-Satz (`_satzReise`) ist ein Akt der Konsole, nie ein Programm: die KI trägt den Spieler nicht fort
+        if (parsed.reise) {
+            this._reiseZumOrt(parsed.reise, appendChatOutput, parsed.zusatz);
+            chatInput.value = "";
+            return true;
+        }
         // die Absage des Satzes selbst (ein Negativ-Satz, `_satzDeutung`): es entsteht nichts, die Zeile sagt warum
         if (!parsed.program) {
             appendChatOutput(parsed.absage);
@@ -962,6 +969,49 @@ class AnazhRealm_feld_leben {
         }
         chatInput.value = "";
         return true;
+    }
+
+    // DIE REISE ZUM ORT MIT EIGENSCHAFT (der Reise-Satz „reise zur nächsten Stadt ab 300 Häusern“): ein Akt der Konsole wie jede
+    // Reise — die Suche nach Gesetz (`_ortSuchen`, das Siedlungs-Feld der Saat), dann steht der Spieler in der Mitte des Orts auf
+    // seinem Boden. Sie gründet nichts und verdrängt nichts (die Orte des Felds bleiben, wie die Saat sie legt; anders als das Wort
+    // „dorf“, das gründet); der Ort erwacht, wie jeder Ort erwacht, an dem der Spieler steht. Kein Ort im Umkreis → die Zeile nennt
+    // Umkreis, Zahl der Orte und den größten mit seiner Entfernung, der Spieler bleibt. Die Suche läuft in Scheiben über die Bilder
+    // (`_ortSuche`, je Bild `REISE_SCHEIBEN_JE_BILD` Scheiben — die Bild-Uhr, nie die Wanduhr): kalt trägt der Umkreis ≈ 9 000 Zellen, am Stück ein Hänger von 225 ms.
+    // Rückgabe: ein Versprechen des Orts oder null.
+    _reiseZumOrt(p, append, zusatz) {
+        const pm = this.state.playerMesh;
+        if (!pm) {
+            append(["dsl.grund.kein-spieler", { op: "reise" }]);
+            return Promise.resolve(null);
+        }
+        const it = this._ortSuche(p, { x: pm.position.x, z: pm.position.z });
+        const bild = (f) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(f) : setTimeout(f, 0));
+        return new Promise((fertig) => {
+            const scheibe = () => {
+                let s = it.next();
+                for (let k = 1; k < AnazhRealm.REISE_SCHEIBEN_JE_BILD && !s.done; k++) s = it.next();
+                if (s.done) fertig(this._reiseAnkunft(s.value, append, zusatz));
+                else bild(scheibe);
+            };
+            scheibe();
+        });
+    }
+    _reiseAnkunft(f, append, zusatz) {
+        const pm = this.state.playerMesh;
+        if (!f.ort || !pm) {
+            append(["chat.reise.kein-ort", { grund: f.grund || ["dsl.grund.kein-spieler", { op: "reise" }] }]);
+            return null;
+        }
+        const o = f.ort;
+        const sy = this._voxelSurfaceY(o.x, o.z);
+        pm.position.set(o.x, (Number.isFinite(sy) ? sy : this.getTerrainHeightAt(o.x, o.z)) + 1.8, o.z);
+        if (this.state.playerVel) this.state.playerVel.setValue(0, 0, 0);
+        this.state._fieldVy = 0;
+        const km = String(Math.round(o.d / 100) / 10).replace(".", ",");
+        const leute = Math.round(o.nH * AnazhRealm._siedlungGesetz().dorf.haushalt);
+        append(["chat.reise.da", { n: String(o.nH), leute: String(leute), km }]);
+        for (const z of zusatz || []) append(z);
+        return o;
     }
 
     // DER SATZ DER ABSAGE (Leben-Schau 07.10., V-D8: Spieler-Text und Log sind getrennte Kanäle): wirkte ein Programm nicht,
@@ -3644,6 +3694,9 @@ AnazhRealm.WEICHT_GRUND = Object.freeze({
 // = 32 m tief ab ihr — so weit sucht das Wort „haus“ die nächste Lücke, bevor es ablehnt.
 AnazhRealm.WERK_DREH_RASTER = Object.freeze([0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]);
 AnazhRealm.WERK_DORF_RING_M = 32;
+// DIE REISE IN SCHEIBEN (`_reiseZumOrt`): so viele Scheiben der Suche (je `ORT_SUCHE_SCHEIBE` Zellen, kalt ≈ 4 ms) nimmt sich ein
+// Bild — das Band der Karte S1 „0 Hänger > 100 ms“, ein Bild bei 60 Hz trägt 16,7 ms, die Hälfte bleibt dem Bild.
+AnazhRealm.REISE_SCHEIBEN_JE_BILD = 2;
 AnazhRealm.WERK_NACHBAR_RAND_M = 0.5; // ≥ halber Raster-Schritt (1 m): keine Wand liegt zwischen zwei Sockel-Punkten
 // DIE VERBEN DES ERGEBNIS-SATZES (`_setzErgebnis`): je Verb sein Präsens („hier wächst nichts"); Verb und Präsens sind Zeilen
 // der Tafel (`ergebnis.verb.<verb>`, `ergebnis.art.<präsens>`, `ergebnis.hier.<präsens>` — gate:sprache F zählt sie hier). Ein

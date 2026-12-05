@@ -648,11 +648,14 @@ class AnazhRealm_studio_wort {
             return t ? { t, wort: w } : null;
         };
         const toks = roh
+            .replace(/(\d)[.'’ ](?=\d{3}(?!\d))/g, "$1") // „1.000 Einwohner“: der Punkt der Tausender trennt kein Wort
             .split(/[\s,.;:!]+/)
             .filter(Boolean)
             .map((r) => ({ roh: r, w: falte(r) }));
         let i = 0;
         while (i < toks.length && G.fuell.has(toks[i].w)) i++;
+        // DIE REISE (Verb der Reise, `SATZ_GRAMMATIK.reise`): derselbe Satz, ein anderes Ziel — ein Ort der Welt mit Eigenschaft
+        if (i < toks.length && G.reise.verb.test(toks[i].w)) return this._satzReise(toks, i + 1, staemme);
         let verb = false;
         if (i < toks.length && G.verb.test(toks[i].w)) [verb, i] = [true, i + 1];
         else if (i + 1 < toks.length && toks[i].w === "ich" && G.wunsch.test(toks[i + 1].w)) [verb, i] = [true, i + 2];
@@ -872,6 +875,81 @@ class AnazhRealm_studio_wort {
         };
     }
 
+    // DER REISE-SATZ (erleben.schoepfen.satz, Fund OMEN 5.12.: „reise zur nächsten Stadt ab 300 Häusern“): nach dem Verb der Reise
+    // das Ziel als PRÄDIKAT über die Orte des Siedlungs-Felds — die Art (`SATZ_GRAMMATIK.reise.art` → die Klasse `ORT_ART`), eine
+    // Grenze („ab|über|mindestens N“, „unter|weniger als|höchstens N“, je Häuser oder Einwohner), „am Wasser“ (die Wörter des
+    // Wassers), „mit Markt“, „größte“ (sonst die nächste). Die Suche nach Gesetz ist `_ortSuchen` (feld-dsl), der Akt der Konsole
+    // `_reiseZumOrt` (feld-leben) — die Deutung kennt keine Welt. Ein Satz ohne Prädikat ist keine Reise zu einem Ort (null: „reise
+    // heim“, „reise 47 8“ gehen an ihre Befehle); ein Wort, das kein Prädikat trägt, steht beim Namen ungedeutet.
+    // Rückgabe null | { reise: { art, ab, unter, wasser, markt, groesste }, zusatz, ungedeutet }.
+    _satzReise(toks, i, staemme) {
+        const G = AnazhRealm.SATZ_GRAMMATIK;
+        const R = G.reise;
+        const p = { art: null, ab: null, unter: null, wasser: false, markt: false, groesste: false };
+        const fremd = [];
+        let vergleich = null; // ab | unter — wartet auf seine Zahl
+        let streng = false;
+        let traegt = false;
+        const zahlVon = (w) =>
+            /^\d+$/.test(w)
+                ? Number(w)
+                : Object.hasOwn(R.zahl, w)
+                  ? R.zahl[w]
+                  : Object.hasOwn(G.zahl, w)
+                    ? G.zahl[w]
+                    : null;
+        for (; i < toks.length; i++) {
+            const { w, roh } = toks[i];
+            const st = staemme(w);
+            if (R.ab.has(w) || R.unter.has(w)) {
+                vergleich = R.ab.has(w) ? "ab" : "unter";
+                streng = R.streng.has(w);
+                if (toks[i + 1] && toks[i + 1].w === "als") i++;
+                continue;
+            }
+            const n = zahlVon(w);
+            const einheit = toks[i + 1] ? R.einheit.find(([, re]) => re.test(toks[i + 1].w)) : null;
+            // eine Zahl ist eine Grenze mit ihrem Vergleich oder ihrer Einheit („ab 300“, „300 Häuser“) — ein Artikel („einem“) ist keine
+            if (
+                n != null &&
+                (vergleich || einheit) &&
+                !(G.artikel.has(w) || (!vergleich && !/^\d/.test(w) && n === 1))
+            ) {
+                const art = einheit ? einheit[0] : "haus";
+                const v = vergleich || "ab";
+                // „mehr als 200“: die Häuser sind ganze — 201; die Einwohner zählt die Suche in Häusern (`haushalt`)
+                p[v] = { n: streng && art === "haus" ? n + (v === "ab" ? 1 : -1) : n, einheit: art };
+                [vergleich, streng, traegt] = [null, false, true];
+                if (einheit) i++;
+                continue;
+            }
+            if (st.some((s) => G.wasser.has(s))) {
+                [p.wasser, traegt] = [true, true];
+                continue;
+            }
+            if (R.groesst.test(w)) {
+                [p.groesste, traegt] = [true, true];
+                continue;
+            }
+            const art = st.map((s) => R.art[s]).find(Boolean);
+            if (art) {
+                // „mit Markt“: der Markt ist ein Teil des Orts, keine Art — die Klasse des Markts (Christaller M) als Grenze
+                if (art === "markt" && toks[i - 1] && toks[i - 1].w === "mit") p.markt = true;
+                else p.art = p.art || art;
+                traegt = true;
+                continue;
+            }
+            if (R.fuell.test(w) || G.fuell.has(w) || G.hier.has(w) || G.artikel.has(w) || G.praep.has(w)) continue;
+            if (w === "mit" || w === "und" || Object.hasOwn(G.zahl, w)) continue;
+            fremd.push(roh);
+        }
+        if (!traegt) return null;
+        const zusatz = fremd.length
+            ? [["chat.reise.ungedeutet", { woerter: fremd.map((w) => `„${w}“`).join(", ") }]]
+            : [];
+        return { reise: p, zusatz, ungedeutet: fremd };
+    }
+
     // Die lebenden Wörter je benannter Art aus dem EINEN Wort-Katalog: { GRUPPE: {art: Name}, gruppen: {art: [[wort, nennung], …]} }
     // — der Prompt nennt sie, die Antwort-Form der Welt-KI (`_kiAntwortSchema`) erlaubt GENAU sie, je Art mit ihren Reglern.
     _studioWortGruppen() {
@@ -963,6 +1041,27 @@ AnazhRealm.SATZ_GRAMMATIK = Object.freeze({
         ...{ acht: 8, neun: 9, zehn: 10, elf: 11, zwoelf: 12, einige: 5, mehrere: 4, viele: 8, dutzend: 12 },
     }),
     endung: Object.freeze(["ern", "en", "em", "er", "es", "e", "n", "s"]),
+    // DER REISE-SATZ (`_satzReise`): das Verb der Reise, die Vergleiche einer Grenze, ihre Einheiten (die Einwohner zählt die
+    // Suche in Häusern), die Wörter der Art eines Orts (Stamm → Klasse der Tafel `ORT_ART`, feld-dsl) und der Superlativ
+    reise: Object.freeze({
+        verb: /^(?:reise|reis|geh|gehe|fahr|fahre|flieg|fliege|bring|bringe|fuehr|fuehre|teleportier|teleportiere|spring|springe|zeig|zeige)$/,
+        ab: new Set(["ab", "ueber", "mindestens", "mehr", "groesser", "wenigstens"]),
+        unter: new Set(["unter", "weniger", "hoechstens", "bis", "kleiner", "maximal"]),
+        streng: new Set(["ueber", "mehr", "groesser", "unter", "weniger", "kleiner"]),
+        einheit: Object.freeze([
+            ["haus", /^(?:haus|haeuser|haeusern|hof|hoefe|hoefen|gebaeude|gebaeuden)$/],
+            ["einwohner", /^(?:einwohner|einwohnern|einwohnerinnen|menschen|leute|leuten|seelen|bewohner|bewohnern)$/],
+        ]),
+        zahl: Object.freeze({ hundert: 100, tausend: 1000, zweihundert: 200, dreihundert: 300, fuenfhundert: 500 }),
+        groesst: /^(?:groesst|meist|volkreichst)/,
+        art: Object.freeze({
+            ...{ dorf: "dorf", doerf: "dorf", doerfchen: "dorf", weiler: "dorf", markt: "markt", marktort: "markt" },
+            ...{ marktflecken: "markt", flecken: "markt", marktplatz: "markt", stadt: "stadt", staedt: "stadt" },
+            ...{ staedtchen: "stadt", landstadt: "stadt", kleinstadt: "kleinstadt", mittelstadt: "mittelstadt" },
+            ...{ grossstadt: "grossstadt", ort: "ort", ortschaft: "ort", siedlung: "ort" },
+        }),
+        fuell: /^(?:naechst|naeh|naehst|zu|nach|bis|irgend|dort|dorthin|hin|mich|uns|weg)/,
+    }),
 });
 
 // DAS ADJEKTIV-WÖRTERBUCH (Scribblenauts' getrenntes Adjektiv-Wörterbuch): je Wort (gefaltet, Stamm) ein Vektor Regler-id →
@@ -1117,5 +1216,23 @@ AnazhRealm.SATZ_KORPUS = Object.freeze(
         ["bau nicht hier", { nichts: true }],
         ["bau mir eine scheune", { offen: "werk" }],
         ["eine eiche auf dem mond", { offen: "ort" }],
+        // DER REISE-SATZ (`_satzReise`): `reise` das Soll des Prädikats (nur die genannten Felder), `reise: null` kein Reise-Satz
+        ["reise zur nächsten stadt ab 300 häusern", { reise: { art: "stadt", ab: 300 }, hilfe: true }],
+        ["reise zum nächsten dorf", { reise: { art: "dorf" } }],
+        ["bring mich zur nächsten stadt", { reise: { art: "stadt" } }],
+        ["geh zum nächsten dorf am wasser", { reise: { art: "dorf", wasser: true } }],
+        ["reise zur größten stadt", { reise: { art: "stadt", groesste: true } }],
+        ["reise zu einem ort mit mehr als 200 häusern", { reise: { art: "ort", ab: 201 } }],
+        ["reise zu einer stadt mit 5.000 einwohnern", { reise: { art: "stadt", ab: 5000, einheit: "einwohner" } }],
+        ["fahr zum nächsten markt", { reise: { art: "markt" } }],
+        ["bring mich in die nächste großstadt", { reise: { art: "grossstadt" } }],
+        ["reise zum nächsten ort mit markt", { reise: { art: "ort", markt: true } }],
+        ["geh zu einem dorf mit weniger als 20 häusern", { reise: { art: "dorf", unter: 19 } }],
+        ["reise zur nächsten kleinstadt am fluss", { reise: { art: "kleinstadt", wasser: true } }],
+        ["flieg zur nächsten siedlung über 1000 einwohner", { reise: { art: "ort", ab: 1000, einheit: "einwohner" } }],
+        ["zeig mir die nächste stadt am meer", { reise: { art: "stadt", wasser: true } }],
+        ["reise zu einem dorf mit höchstens 30 häusern am see", { reise: { art: "dorf", unter: 30, wasser: true } }],
+        ["reise heim", { reise: null }],
+        ["reise 47 8", { reise: null }],
     ].map(([satz, soll]) => Object.freeze([satz, Object.freeze(soll)]))
 );
