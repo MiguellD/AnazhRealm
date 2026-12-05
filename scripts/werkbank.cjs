@@ -101,6 +101,8 @@
 //                                                           DER STUDIO-GRIFF: die leichte Seite worlds/<name> dieses Baums ohne Welt (`studioBefehl`);
 //                                                           `bild --kamera x,y,z --ziel x,y,z [--fov f]` die gesetzte Pose (`STUDIO_POSE`),
 //                                                           `bild --sicht <Knopf>` eine Sicht der Seite ([data-ansicht], die Garage: Perspektive · Isometrie · Seite)
+//                                                           nach JEDEM Laden (öffnen, tausch) die Zeile LAST von selbst: Dreiecke je Stufe gegen die Budget-Zeile
+//                                                           des Kerns, Mesh-Zahl und Bau-ms gegen das Laden davor (`STUDIO_LAST`, der passive Nerv der Werkstatt)
 //   node scripts/werkbank.cjs blick [--gier <rad>] [--nick <rad>] [--datei f.jpg] | blick --selbsttest
 //                                                           DER BLICK DES SPIELERS (`blickBefehl`): der Frame der ersten Person nach dem letzten
 //                                                           Pass, mit Pose, Alter und `_weltOffen()` — verweigert, solange die Welt baut
@@ -7426,6 +7428,68 @@ const STUDIO_STAND = `(async () => {
     const sichten = [...document.querySelectorAll("[data-ansicht]")].map((k) => k.textContent.trim());
     return { bruecke: !!b, reise: !!(b && b.reise), werk, mass, urteil, pose, sichten, fenster: [innerWidth, innerHeight] };
 })()`;
+// DIE LAST DES WERKS (der passive Nerv der Werkstatt, Schöpfer 5.12.: „hotswaps, wir erkennen ob alles stabil bleibt, und weiter
+// gehts“): nach JEDEM Laden der Seite baut der Kern, der die Art trägt (wie `werkMass`: `PARAMS_BY_KIND` + `buildInstance`), das Werk
+// der Brücke in jeder Stufe seiner Art (`PORTAL_RENDER_CONFIG.lod.kindStages`) und zählt Dreiecke, Meshes und die Bauzeit (die
+// kleinste aus höchstens drei Bauten in 250 ms) gegen die Zeile seines Budgets — für jedes Studio der Bühne, ohne Griff von Hand.
+// Über der Zeile dünnt das Detail-Gesetz still aus: darum steht die Mesh-Zahl gegen das Laden davor
+function STUDIO_LAST() {
+    const S = window.__studio || {}, b = S.bruecke; // prettier-ignore
+    let w = null;
+    try {
+        w = b && b.werk ? b.werk() : null;
+    } catch {}
+    if (!w || !w.kind) return null;
+    const K = Object.keys(window)
+        .filter((n) => /^__\w+Core$/.test(n))
+        .map((n) => window[n])
+        .filter((k) => k && k.PARAMS_BY_KIND && k.PARAMS_BY_KIND[w.kind] && typeof k.buildInstance === "function")[0];
+    if (!K) return null;
+    const lod = (K.PORTAL_RENDER_CONFIG && K.PORTAL_RENDER_CONFIG.lod) || {};
+    const stufen = (lod.kindStages && lod.kindStages[w.kind]) || [0];
+    const zeilen = (lod.budget && lod.budget[w.kind]) || {};
+    return {
+        werk: `${w.kind} ${w.preset} Same ${w.seed}`,
+        stufen: stufen.map((s) => {
+            const z = { stufe: s, zeile: zeilen[s] && zeilen[s].tris ? zeilen[s].tris : null, ms: Infinity };
+            try {
+                const t0 = performance.now();
+                for (let i = 0; i < 3 && (i === 0 || performance.now() - t0 < 250); i++) {
+                    const t = performance.now(), g = K.buildInstance(w.preset, w.seed, s, w.ov); // prettier-ignore
+                    z.ms = Math.min(z.ms, performance.now() - t);
+                    z.tris = z.meshes = 0;
+                    g.traverse((o) => {
+                        if (!o.isMesh || !o.geometry) return;
+                        const n = o.isInstancedMesh ? o.count : 1;
+                        z.meshes += 1;
+                        z.tris += (n * (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count)) / 3;
+                    });
+                }
+                z.tris = Math.round(z.tris);
+                z.ms = +z.ms.toFixed(1);
+            } catch (e) {
+                z.fehler = String(e.message || e).slice(0, 160);
+                z.ms = null;
+            }
+            return z;
+        }),
+    };
+}
+// die Zeile der Last: je Stufe „Dreiecke von Zeile (Δ) · Meshes (Δ) · ms“, ROT über der Zeile; `vor` = das Laden davor (dasselbe Werk)
+function studioLastZeile(last, vor) {
+    const t = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
+    const d = (a, b) => (b == null || a === b ? "" : ` (${a > b ? "+" : "−"}${t(Math.abs(a - b))})`);
+    let rot = false;
+    const teile = last.stufen.map((s) => {
+        if (s.fehler) return ((rot = true), `Stufe ${s.stufe} BAUT NICHT: ${s.fehler}`);
+        const v = vor && vor.werk === last.werk ? vor.stufen.find((x) => x.stufe === s.stufe && !x.fehler) : null;
+        const ueber = s.zeile != null && s.tris > s.zeile;
+        if (ueber) rot = true;
+        const duenn = v && s.meshes < v.meshes ? " FALLEN" : "";
+        return `Stufe ${s.stufe} ${t(s.tris)}${s.zeile != null ? " von " + t(s.zeile) : ""} Dreiecke${d(s.tris, v && v.tris)}${ueber ? " ÜBER DER ZEILE" : ""} · ${s.meshes} Meshes${d(s.meshes, v && v.meshes)}${duenn} · ${s.ms} ms`; // prettier-ignore
+    });
+    return `  LAST ${last.werk} · ${teile.join(" | ")} · ${rot ? "ROT" : "GRÜN"}${vor && vor.werk === last.werk ? "" : " · erstes Laden, kein Vorher"}`;
+}
 // DIE POSE DES STUDIO-BILDS (`bild --kamera x,y,z --ziel x,y,z [--fov f]`): das Bild im Winkel der Referenz, Vorher und Nachher mit
 // derselben Kamera — ein Klon der Kamera der Brücke (`panorama().kamera`) an Ort und Ziel, gezeichnet durch das EINE Tor der Bühne
 // (`B.werkSteht` · `B.bild`, der Vorbau und die Treue der Welt), ohne Bühne durch `renderer.render` der Brücke; die Leinwand im selben
@@ -7564,6 +7628,11 @@ async function studioHalter() {
             lade = await laden(soll);
         }
         const o = { ...(lade || {}), getauscht, seitLadenS: +((Date.now() - z.geladen) / 1000).toFixed(1) };
+        // der passive Nerv: jedes Laden misst die Last des Werks und reicht das Laden davor mit (kein Verb, kein Griff)
+        if (lade) {
+            const last = await page.evaluate(STUDIO_LAST).catch((e) => ({ werk: "?", stufen: [{ stufe: 0, fehler: fehlerText(e).split("\n")[0] }] }));
+            if (last) Object.assign(o, { last, lastVor: z.last || null }), (z.last = last);
+        }
         if (v === "eval" || v === "lesen") {
             const t0 = Date.now();
             try {
@@ -7707,6 +7776,7 @@ async function studioBefehl(a) {
     const saat = o.gereicht && !o.reise ? ` · SAAT NICHT GELESEN: die Brücke des Studios trägt kein reise() — das gereichte Werk (Same ${o.gereicht.seed}) fällt still` : ""; // prettier-ignore
     const kopf = `STUDIO ${name} ${verb}${o.getauscht ? ` · neu geladen in ${o.ladeMs} ms${o.getauscht.length ? " (Tausch: " + o.getauscht.join(", ") + ")" : ""}` : ` · Seite steht seit ${o.seitLadenS} s`} · ${werkZeile}${massZeile}${o.pose && o.pose.ort ? ` · ${studioPoseZeile(o.pose)}` : ""} · ${Date.now() - t0} ms${saat}`; // prettier-ignore
     console.log(kopf);
+    if (o.last) console.log(studioLastZeile(o.last, o.lastVor));
     if (o.bild) console.log(`  BILD ${o.bild}${o.schwarz ? " — ROT: " + o.schwarz : ""}${o.unruhig ? " — UNRUHIG: " + o.unruhig : ` · steht nach ${o.gleichNach} Bildern`} · Abnahme ${o.bild.replace(/\.png$/i, "")}.abnahme.json`); // prettier-ignore
     if (o.sichten && o.sichten.length) console.log(`  SICHTEN der Seite (--sicht): ${o.sichten.join(" · ")}`);
     if ("ergebnis" in o) console.log(JSON.stringify(o.ergebnis, null, 1));
