@@ -1,0 +1,425 @@
+"use strict";
+// DER BRIEF IST EIN GRIFF DER WERKBANK (brief1, 5.12.; Schöpfer ≈ 23:20: „wie wir aufgaben lösen, briefe, aufträge erstellen, ändert das in
+// jedem account oder ist das im system selbst … dadurch würden wir nicht immer in alte fallen treten“): `werkbank.cjs brief <buch>
+// [--baum <pfad>] [--blaetter <vorlage>]` druckt den STEHENDEN Teil eines Briefs aus den Quellen — (a) der Baum, (b) der Vorgänger (sein
+// Übergabe-Blatt, die Köpfe des Buchs an der Linie), (c) die Sprossen des Buchs mit ihrem Wort, (d) die Wunden des Buchs JETZT, (e) die
+// Nachbarn an seinen Dateien mit Zeilen — und lässt (f) die fünf Fächer leer, die nur der Koordinator füllt. Ein Buch ist der Name seiner
+// Zweige (relief1 … relief4): seine Dateien sind, was seine Köpfe an der Linie trugen und was seine Bäume offen halten (die Tatsache,
+// keine Tafel). Reine Lese-Funktion: git in drei parallelen Runden, das Wunden-Blatt des Wächters, höchstens EIN Lese-Ruf an die Tür. Die
+// stehenden REGELN druckt er nicht — sie stehen in .claude/agents/champion.md. Band: Haynes et al., NEJM 2009 (die Checkliste am Ort der
+// Handlung: Tod 1,5 → 0,8 %, Komplikationen 11,0 → 7,0 %) · GitHub CODEOWNERS (Datei → Besitzer aus EINER Quelle, die Anfrage von selbst)
+const fs = require("fs");
+const path = require("path");
+const { execFile } = require("child_process");
+
+const BRIEF = Object.freeze({ koepfe: 6, linieTage: 4, zweigH: 24, zweigeMax: 12, tuerMs: 2500, offenZeilen: 10, bereiche: 8 });
+const NIE_BUCH = /^(package(-lock)?\.json|index\.html)$/; // jede Versions-Stufe trägt sie — kein Buch hält sie
+const STAMM_ZWEIGE = /^(welt|main|koordination|punkte-maschine|integ-probe|HEAD|w28-.*)$/;
+// die Taten im Ref-Log eines ZWEIGS: Commit und Amend, dazu das Ende eines Rebase (`lande` rebased und schiebt genau diesen Kopf) — der
+// Ref-Log des Zweigs kennt die einzelnen Picks nicht (sie stehen nur im HEAD-Log des Baums, den der nächste Macher wiederverwendet)
+const BUCH_TAT = /^(commit( \(amend\))?|rebase( -i)? \(finish\)|(rebase|pull --rebase) \((pick|continue|reword|squash|fixup)\)):/;
+// der Teil einer Bruch-Zeile, der nur den Akt nennt, der gerade die Tür hielt, oder den Rufer des Nervs — keine Zuschreibung
+const NUR_UMSTAND = /\[Akt \d+ · [^\]]*\]|gerufen von [\w-]+|Baum [0-9a-f]{6,}(\+WIP)?/g;
+
+// je git-Ruf seine Dauer (die langsamsten stehen in der letzten Zeile des Briefs — die Kosten beim Namen)
+const RUFE = [];
+const git = (cwd, ...a) => {
+    const t = Date.now();
+    return new Promise((ja) =>
+        execFile("git", ["--no-optional-locks", "-C", cwd, ...a], { encoding: "utf8", maxBuffer: 1 << 27, windowsHide: true }, (e, out, err) => (RUFE.push({ was: a.slice(0, 2).join(" "), ms: Date.now() - t }), ja({ ok: !e, out: out || "", err: String(err || (e && e.message) || "").trim().split("\n")[0] }))) // prettier-ignore
+    );
+};
+
+// die eigenen Taten eines Zweigs aus seinem Ref-Log (Datei, kein git): je Commit, Amend, Pick der neue Kopf mit Zeit
+function reflogTaten(datei, tat = BUCH_TAT) {
+    let t = "";
+    try {
+        t = fs.readFileSync(datei, "utf8");
+    } catch {
+        return [];
+    }
+    const out = [];
+    for (const z of t.split("\n")) {
+        const tab = z.indexOf("\t");
+        if (tab < 0 || !tat.test(z.slice(tab + 1))) continue;
+        const k = z.slice(0, tab).split(" ");
+        out.push({ h: k[1], ms: Number(k[k.length - 2]) * 1000 });
+    }
+    return out;
+}
+// die Zeilen-Bereiche eines `diff -U0` je Datei (rein): die Zeilen im NEUEN Stand, eine reine Löschung an ihrer Stelle
+function diffBereiche(diff) {
+    const m = new Map();
+    let d = null;
+    let alt = null;
+    for (const z of diff.split("\n")) {
+        if (z.startsWith("--- ")) alt = z === "--- /dev/null" ? null : z.slice(6);
+        else if (z.startsWith("+++ ")) {
+            d = z === "+++ /dev/null" ? alt : z.slice(6);
+            if (d && !m.has(d)) m.set(d, []);
+        } else {
+            const h = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(z);
+            if (h && d) {
+                const a = Number(h[1]);
+                const n = h[2] === undefined ? 1 : Number(h[2]);
+                m.get(d).push(n ? [a, a + n - 1] : [a, a]);
+            }
+        }
+    }
+    return m;
+}
+const bereichText = (b) => {
+    const t = b.slice(0, BRIEF.bereiche).map(([a, e]) => (a === e ? `${a}` : `${a}-${e}`));
+    return t.join(",") + (b.length > BRIEF.bereiche ? ` +${b.length - BRIEF.bereiche}` : "");
+};
+// die Vorlage des Blatt-Orts: `{tag}` steht für den Tag (TTMM); gelesen wird jeder Ordner, auf den sie passt
+function blattOrdner(vorlage) {
+    const v = vorlage.replace(/\\/g, "/");
+    const i = v.indexOf("{tag}");
+    if (i < 0) return [v];
+    const eltern = v.slice(0, v.lastIndexOf("/", i));
+    const glied = v.slice(eltern.length + 1).split("/")[0];
+    const rest = v.slice(eltern.length + 1 + glied.length);
+    const re = new RegExp("^" + glied.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace("\\{tag\\}", "\\d{4}").replace("{tag}", "\\d{4}") + "$"); // prettier-ignore
+    let namen = [];
+    try {
+        namen = fs.readdirSync(eltern).filter((n) => re.test(n));
+    } catch {}
+    return namen.map((n) => eltern + "/" + n + rest);
+}
+const heuteTag = (d = new Date()) => String(d.getDate()).padStart(2, "0") + String(d.getMonth() + 1).padStart(2, "0");
+
+// der gemeinsame Klon eines Baums ohne git: `.git` ist der Klon selbst oder eine Datei „gitdir: <klon>/worktrees/<id>“ mit `commondir`
+function gemeinsamerKlon(root) {
+    const g = path.join(root, ".git");
+    if (fs.statSync(g).isDirectory()) return path.resolve(g);
+    const dir = path.resolve(root, /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(g, "utf8"))[1].trim());
+    try {
+        return path.resolve(dir, fs.readFileSync(path.join(dir, "commondir"), "utf8").trim());
+    } catch {
+        return dir;
+    }
+}
+// der Abschnitt [werkbank] der Konfiguration des Klons (welt, broker, blaetter) ohne git
+function werkKonfig(gemein) {
+    const m = new Map();
+    let t = "";
+    try {
+        t = fs.readFileSync(path.join(gemein, "config"), "utf8");
+    } catch {}
+    let drin = false;
+    for (const z of t.split(/\r?\n/)) {
+        if (/^\s*\[/.test(z)) drin = /^\s*\[werkbank\]\s*$/.test(z);
+        else if (drin) {
+            const k = /^\s*([\w-]+)\s*=\s*(.*?)\s*$/.exec(z);
+            if (k) m.set(k[1].toLowerCase(), k[2].replace(/^"(.*)"$/, "$1"));
+        }
+    }
+    return m;
+}
+// welcher Baum welchen Zweig trägt: `worktrees/<id>/HEAD` und `gitdir` je Baum, der Hauptbaum aus `HEAD` des Klons
+function zweigBaeume(gemein) {
+    const m = new Map();
+    const lies = (dir, pfad) => {
+        try {
+            const r = /^ref: refs\/heads\/(.+)$/m.exec(fs.readFileSync(path.join(dir, "HEAD"), "utf8"));
+            if (r && fs.existsSync(pfad)) m.set(r[1].trim(), path.resolve(pfad));
+        } catch {}
+    };
+    lies(gemein, path.dirname(gemein));
+    let ids = [];
+    try {
+        ids = fs.readdirSync(path.join(gemein, "worktrees"));
+    } catch {}
+    for (const id of ids) {
+        const dir = path.join(gemein, "worktrees", id);
+        try {
+            lies(dir, path.dirname(fs.readFileSync(path.join(dir, "gitdir"), "utf8").trim()));
+        } catch {}
+    }
+    return m;
+}
+// die Zweige unter einem Ref-Log-Ordner mit ihrem Kopf (die letzte Zeile) und der Zeit ihrer letzten Regung: `muster` wählt nach Namen,
+// `seit` nach Zeit (dann nur `stat`, gelesen wird nur, was sich regte)
+function refLogs(ordner, muster, seit = 0) {
+    const out = [];
+    const geh = (dir, pre) => {
+        let e = [];
+        try {
+            e = fs.readdirSync(dir, { withFileTypes: true });
+        } catch {
+            return;
+        }
+        for (const x of e) {
+            const name = pre + x.name;
+            if (x.isDirectory()) geh(path.join(dir, x.name), name + "/");
+            else if (!muster || muster.test(name)) {
+                const p = path.join(dir, x.name);
+                const ms = fs.statSync(p).mtimeMs;
+                if (ms < seit) continue;
+                const z = fs.readFileSync(p, "utf8").trimEnd().split("\n").pop() || "";
+                const h = z.split(" ")[1];
+                if (h && !/^0+$/.test(h)) out.push({ name, h, ms });
+            }
+        }
+    };
+    geh(ordner, "");
+    return out;
+}
+
+async function brief(buch, ctx) {
+    const t0 = Date.now();
+    const { root, leiterWort } = ctx;
+    if (!/^[a-z][a-z0-9-]*[a-z-]$|^[a-z]$/.test(String(buch || "")))
+        throw new Error("brief <buch>: der Name des Buchs, wie seine Zweige heißen (relief für relief1 … relief4; wuchs, flur, fluss …)");
+    const jetzt = Date.now();
+    const vorT = (ms) => ctx.werkVor(Math.min(ms, jetzt), jetzt);
+    const zweigRe = new RegExp(`^${buch}(\\d*)$`);
+    const baumArg = ctx.baum ? path.resolve(ctx.baum) : null;
+    const tuerCode = "return __bruchZeilen();";
+
+    // ── ohne git (jeder git-Ruf kostet an der Radeon unter Last ≈ 1,2 s): der gemeinsame Klon, seine Konfiguration, die Zweige des
+    // Buchs und ihre Bäume, die fremden Zweige an origin — alles aus den Dateien des Klons ──
+    const gemein = gemeinsamerKlon(root);
+    const konf = werkKonfig(gemein);
+    const port = ctx.port || Number(konf.get("welt")) || 0;
+    const hauptBaum = path.dirname(gemein);
+    const vorlage = ctx.blaetter || konf.get("blaetter") || `${hauptBaum.replace(/\\/g, "/")}/artifacts/meister-{tag}`;
+    const vorlageQuelle = ctx.blaetter ? "--blaetter (gesetzt in git config werkbank.blaetter)" : konf.has("blaetter") ? "git config werkbank.blaetter" : "ohne Wort: <Hauptbaum>/artifacts/meister-{tag} — ein Gerät mit anderem Ort setzt einmal `--blaetter <ordner mit {tag}>`"; // prettier-ignore
+    const baumVon = zweigBaeume(gemein);
+    const zweige = refLogs(path.join(gemein, "logs", "refs", "heads"), zweigRe).map((z) => ({ ...z, n: Number(zweigRe.exec(z.name)[1] || 0), baum: baumVon.get(z.name) || null })); // prettier-ignore
+    zweige.sort((a, b) => b.n - a.n || b.ms - a.ms);
+    const fernAlle = refLogs(path.join(gemein, "logs", "refs", "remotes", "origin"), null, jetzt - BRIEF.zweigH * 3600e3).filter((z) => !STAMM_ZWEIGE.test(z.name)); // prettier-ignore
+
+    // ── Runde 1: die Linie mit Betreff, Rumpf und Dateien · die Wortliste und der Stand der Karte · das Bruch-Buch der Welt ──
+    const [linie, worte, stand, tuer] = await Promise.all([
+        git(root, "log", "origin/welt", "--no-merges", `--since=${BRIEF.linieTage} days ago`, "--format=%x01%H%x02%ct%x02%s%x02%b%x02", "--name-only"), // prettier-ignore
+        git(root, "show", "origin/punkte-maschine:plan/worte.json"),
+        git(root, "show", "origin/punkte-maschine:vision/karte-2-stand.json"),
+        port ? ctx.lies(port, tuerCode, BRIEF.tuerMs).then((r) => (r && r.ergebnis ? { zeilen: r.ergebnis } : { fehler: (r && r.fehler) || "leer" }), (e) => ({ fehler: e.message })) : Promise.resolve({ fehler: "kein Port (git config werkbank.welt)" }), // prettier-ignore
+    ]);
+    const gelandet = new Map();
+    for (const blk of linie.out.split("\x01").filter(Boolean)) {
+        const [h, t, s, b, rest] = blk.split("\x02");
+        gelandet.set(h.trim(), { ms: Number(t) * 1000, betreff: s, rumpf: b, dateien: (rest || "").split("\n").map((x) => x.trim()).filter(Boolean) }); // prettier-ignore
+    }
+    const W = worte.ok ? JSON.parse(worte.out) : null;
+    const S = stand.ok ? JSON.parse(stand.out) : null;
+    const fern = fernAlle.filter((z) => !gelandet.has(z.h));
+    const taten = new Map();
+    for (const zw of zweige) for (const x of reflogTaten(path.join(gemein, "logs", "refs", "heads", zw.name))) if (gelandet.has(x.h)) taten.set(x.h, { ...gelandet.get(x.h), h: x.h, zweig: zw.name }); // prettier-ignore
+    const koepfe = [...taten.values()].sort((a, b) => b.ms - a.ms);
+    const buchBaeume = [...new Set(zweige.filter((z) => z.baum).map((z) => z.baum))];
+    const baum = baumArg || buchBaeume[0] || path.resolve(root);
+
+    // das Wunden-Blatt des Wächters (EINE Datei, dieselbe, die der Wunden-Kopf jeder Antwort liest)
+    let blatt = null;
+    try {
+        blatt = JSON.parse(fs.readFileSync(ctx.wundenBlatt, "utf8"));
+    } catch {}
+    const lebend = Object.entries((blatt && blatt.baeume) || {}).map(([p, B]) => ({ pfad: path.resolve(p), ...B }));
+    for (const B of lebend) if (zweigRe.test(B.name) && !buchBaeume.includes(B.pfad)) buchBaeume.push(B.pfad);
+
+    // der Vorgänger: das jüngste Übergabe-Blatt des Buchs in jedem Ordner der Vorlage
+    const blaetter = [];
+    for (const o of blattOrdner(vorlage)) {
+        let namen = [];
+        try {
+            namen = fs.readdirSync(o);
+        } catch {}
+        for (const n of namen) {
+            const m = new RegExp(`^uebergabe-${buch}(\\d*)\\.md$`).exec(n);
+            if (m) blaetter.push({ pfad: path.join(o, n), n: m[1] ? Number(m[1]) : 0, ms: fs.statSync(path.join(o, n)).mtimeMs });
+        }
+    }
+    blaetter.sort((a, b) => b.n - a.n || b.ms - a.ms);
+    const vorgaenger = blaetter[0] || null;
+    const blattText = vorgaenger ? fs.readFileSync(vorgaenger.pfad, "utf8") : "";
+    const nr = Math.max(0, ...zweige.map((z) => z.n), ...blaetter.map((b) => b.n)) + 1;
+    const neu = `${buch}${nr}`;
+    const ordnerHeute = vorlage.replace("{tag}", heuteTag());
+
+    // die Dateien des Buchs: was seine Köpfe an der Linie trugen und was seine Bäume offen halten
+    const dateien = new Map(); // Datei → Zahl der Köpfe des Buchs, die sie trugen
+    for (const k of koepfe) for (const d of k.dateien) if (!NIE_BUCH.test(d)) dateien.set(d, (dateien.get(d) || 0) + 1);
+    for (const B of lebend.filter((B) => buchBaeume.includes(B.pfad))) for (const o of B.offen) if (!NIE_BUCH.test(o.d)) dateien.set(o.d, Math.max(2, dateien.get(o.d) || 0)); // prettier-ignore
+    let manifest = [];
+    try {
+        manifest = JSON.parse(fs.readFileSync(path.join(root, "cores.manifest.json"), "utf8"));
+    } catch {}
+    const kernVon = (d) => (manifest.find((c) => (c.scripts || []).includes(d)) || {}).id || null;
+    const kerne = new Set([...dateien.keys()].map(kernVon).filter(Boolean));
+    const trifft = (d, b) => dateien.has(d) || (b && kerne.has(b)) || kerne.has(kernVon(d));
+
+    // die Nachbarn: (1) die Bäume des Geräts (Wunden-Blatt) mit offenen Dateien des Buchs, (2) die Arbeiter der anderen Geräte
+    // (Hauptbuch, im Wunden-Blatt), (3) die fremden Zweige an origin
+    const nachbarn = [];
+    for (const B of lebend) {
+        const offen = B.offen.filter((o) => trifft(o.d, o.buch));
+        const eigen = buchBaeume.includes(B.pfad);
+        if (offen.length || eigen) nachbarn.push({ art: eigen ? "buch" : "baum", name: B.name, wo: B.pfad, offen: offen.map((o) => o.d), gelandet: B.gelandet && B.gelandet[0] }); // prettier-ignore
+    }
+    for (const p of buchBaeume) if (!nachbarn.some((x) => x.wo === p)) nachbarn.push({ art: "buch", name: (zweige.find((z) => z.baum === p) || {}).name || "?", wo: p, offen: [], still: true }); // prettier-ignore
+    const fremd = [];
+    for (const [g, F] of Object.entries((blatt && blatt.fremd) || {}))
+        for (const a of F.arbeiter || []) {
+            const b = (a.buecher || []).filter((x) => kerne.has(x) || dateien.has(x));
+            if (b.length) fremd.push({ name: a.name, geraet: g, buecher: b, gehoert: F.gehoert });
+        }
+
+    // ── Runde 2: der Baum · die Zeilen der Nachbarn (diff -U0 gegen die Basis mit der Linie) · die fremden Zweige an origin ──
+    const mitOffen = nachbarn.filter((x) => x.offen.length);
+    const fernLies = fern.slice(0, BRIEF.zweigeMax);
+    const [baumStatus, baumAbstand, ...zeilen] = await Promise.all([
+        git(baum, "status", "--porcelain=v1", "-b"),
+        git(baum, "rev-list", "--left-right", "--count", "HEAD...origin/welt"),
+        ...mitOffen.map((x) => git(x.wo, "diff", "-U0", "--merge-base", "origin/welt", "--", ...x.offen)),
+        ...fernLies.map((z) => git(root, "diff", "-U0", `origin/welt...${z.h}`)),
+    ]);
+    mitOffen.forEach((x, i) => (x.bereiche = diffBereiche(zeilen[i].out)));
+    const fernTreffer = [];
+    fernLies.forEach((z, i) => {
+        const b = diffBereiche(zeilen[mitOffen.length + i].out);
+        const d = [...b.keys()].filter((x) => trifft(x));
+        if (d.length) fernTreffer.push({ ...z, dateien: d, bereiche: b });
+    });
+
+    // die Sprossen: die Leitern, die Köpfe und Blatt des Buchs beim Namen nennen, und die Gesetz-Zeilen `_sprosse` seiner Dateien
+    const jeSprosse = new Map((W ? W.sprossen : []).map((s) => [`${s.leiter}#${s.n}`, s]));
+    const leitern = new Set((W ? W.sprossen : []).map((s) => s.leiter));
+    const genannt = new Map(); // leiter → Set(n | 0) · wo
+    const nenne = (l, n, wo) => {
+        if (!leitern.has(l)) return;
+        const e = genannt.get(l) || genannt.set(l, { n: new Set(), wo: new Set() }).get(l);
+        e.n.add(n || 0);
+        e.wo.add(wo);
+    };
+    for (const k of koepfe) for (const m of `${k.betreff || ""}\n${k.rumpf || ""}`.matchAll(leiterWort)) nenne(m[1], m[2] && Number(m[2]), `Kopf ${k.h.slice(0, 8)}`); // prettier-ignore
+    for (const m of blattText.matchAll(leiterWort)) nenne(m[1], m[2] && Number(m[2]), "Blatt");
+    // die Gesetz-Zeilen `_sprosse` in den EIGENEN Dateien des Buchs (getragen von ≥ 2 seiner Köpfe oder offen in seinem Baum — die Regel
+    // von `frontBereich`): sie nennen, WO eine genannte Leiter schon spricht; eine neue Leiter bringen sie nur, wenn Köpfe und Blatt
+    // keine nennen (ein Kern wie vegetation-streu.js trägt die Gesetze vieler Bücher)
+    const schonGenannt = genannt.size > 0;
+    for (const d of [...dateien].filter(([, n]) => n >= 2).map(([d]) => d)) {
+        let t = "";
+        try {
+            t = fs.readFileSync(path.join(root, d), "utf8");
+        } catch {}
+        for (const m of t.matchAll(/_sprosse\(\s*"([a-z]+(?:\.[a-z]+)+)",\s*(\d+)/g)) if (!schonGenannt || genannt.has(m[1])) nenne(m[1], Number(m[2]), `${d}:${t.slice(0, m.index).split("\n").length}`); // prettier-ignore
+    }
+    const sprossen = [];
+    for (const [l, e] of genannt) {
+        const alle = (W ? W.sprossen : []).filter((s) => s.leiter === l).sort((a, b) => a.n - b.n);
+        const gebucht = (s) => s.gebucht === true || s.n <= (s.heute || 0);
+        const ns = [...e.n].filter(Boolean);
+        // eine Leiter ohne Nummer: ihre nächste offene Sprosse
+        if (e.n.has(0)) {
+            const nx = alle.find((s) => s.naechste) || alle.find((s) => !gebucht(s));
+            if (nx && !ns.includes(nx.n)) ns.push(nx.n);
+        }
+        for (const n of ns.sort((a, b) => a - b)) sprossen.push({ l, n, s: jeSprosse.get(`${l}#${n}`), wo: [...e.wo], gebucht });
+    }
+
+    // die Wunden des Buchs JETZT: der Wunden-Kopf jedes Baums des Buchs (dieselbe Quelle wie jede Werkbank-Antwort) und die Zeilen des
+    // Bruch-Buchs der Welt, die eine Datei, einen Zweig oder eine Sprosse des Buchs nennen
+    const nervJson = (p) => {
+        try {
+            return { u: JSON.parse(fs.readFileSync(p, "utf8")), um: fs.statSync(p).mtimeMs };
+        } catch {
+            return null;
+        }
+    };
+    const folgeDatei = blatt && blatt.linie ? path.join(blatt.linie, "artifacts", "glieder-lauf", "nerv-letzt.json") : null;
+    const folge = folgeDatei ? Object.assign(nervJson(folgeDatei) || {}, { datei: folgeDatei }) : null;
+    const wunden = [];
+    for (const p of buchBaeume) for (const z of ctx.wundenZeilen(blatt, p, nervJson(path.join(p, "artifacts", "glieder-lauf", "nerv-letzt.json")), folge, jetzt)) wunden.push(`${path.basename(p)} · ${z}`); // prettier-ignore
+    const namen = [...new Set([...zweige.map((z) => z.name), ...nachbarn.filter((x) => x.art === "buch").map((x) => x.name)])];
+    const leiterNamen = sprossen.map((x) => `${x.l} S${x.n}`);
+    const bruch = Array.isArray(tuer.zeilen)
+        ? [...new Set(tuer.zeilen.filter((roh) => { const z = String(roh).replace(NUR_UMSTAND, ""); return namen.some((n) => new RegExp(`(^|[^\\w-])${n}([^\\w-]|$)`).test(z)) || ctx.nervEigen(z, [...dateien.keys()]) || leiterNamen.some((x) => z.includes(x)); }))] // prettier-ignore
+        : null;
+
+    // ── der Druck ──
+    const leise = (z) => String(z).replace(/[❌⛔]\s*/g, "").replace(/(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/g, "rot"); // ein Vermerk heißt nie ROT (urteil-zeile)
+    const o = [];
+    const p = (z = "") => o.push(z);
+    p(`Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du bist der Macher „${buch} ${nr}“. Arbeite nach \`.claude/agents/champion.md\` (IPERKA).`); // prettier-ignore
+    p();
+    // (a) der Baum
+    const st = baumStatus.out.split("\n").filter(Boolean);
+    const zweigIst = (/^## ([^.\s]+)/.exec(st[0] || "") || [])[1] || "?";
+    const wip = st.slice(1).filter((z) => !/^\?\? /.test(z)).length;
+    const neuDat = st.slice(1).length - wip;
+    const [vorn, hinten] = baumAbstand.out.trim().split(/\s+/).map(Number);
+    const B0 = lebend.find((B) => B.pfad === baum);
+    const fremdWip = wip || (B0 && B0.offen.length) ? { name: (B0 && B0.name) || zweigIst, n: Math.max(wip, B0 ? B0.offen.length : 0) } : null; // prettier-ignore
+    p(`**Dein Baum:** \`${baum}\` — Zweig ${zweigIst}, ${wip ? `${wip} Dateien geändert` : "sauber"}${neuDat ? ` (${neuDat} ungeführt)` : ""}, ${Number.isFinite(vorn) ? `${vorn} vor · ${hinten} hinter origin/welt` : "Abstand zu origin/welt unbekannt"}${fremdWip ? ` · TRÄGT DIE ARBEIT von ${fremdWip.name} (${fremdWip.n} Dateien offen) — nicht wechseln, ein anderer Baum mit \`--baum <pfad>\`` : ""}. Zuerst \`git status\`, dann \`git fetch origin && git switch -c ${neu} origin/welt\`. Landen: \`WERKBANK_AUTOR=${neu} node scripts/werkbank.cjs lande -m "<Klasse · Zahl vorher → nachher>"\`.`); // prettier-ignore
+    p(`**Blatt** bei ≈ 70 % Kontext: \`${ordnerHeute}/uebergabe-${neu}.md\` · **Bilder:** \`${ordnerHeute}/${neu}-<was>.png\` (Ort: ${vorlageQuelle}).`); // prettier-ignore
+    p();
+    // (b) der Vorgänger
+    p(`**Der Vorgänger** (${zweige.length ? `Zweige ${zweige.map((z) => z.name).join(" · ")}` : "kein Zweig dieses Namens"}):`);
+    if (vorgaenger) {
+        const zl = blattText.split("\n");
+        p(`- Blatt \`${vorgaenger.pfad}\` (${vorT(vorgaenger.ms)}): ${(zl[0] || "").replace(/^#+\s*/, "")}`);
+        const i = zl.findIndex((z) => /^#+\s*Offen/i.test(z));
+        if (i >= 0) {
+            const offen = [];
+            for (const z of zl.slice(i + 1)) {
+                if (/^#+\s/.test(z)) break;
+                if (z.trim()) offen.push(z);
+            }
+            p(`- sein Offen (${offen.length} Zeilen${offen.length > BRIEF.offenZeilen ? `, die ersten ${BRIEF.offenZeilen}` : ""}):`);
+            for (const z of offen.slice(0, BRIEF.offenZeilen)) p(`    ${z.trim().slice(0, 260)}`);
+        } else p("- sein Blatt trägt keinen Block „Offen“");
+    } else p(`- kein Übergabe-Blatt \`uebergabe-${buch}<n>.md\` in ${blattOrdner(vorlage).length} Ordnern von \`${vorlage}\``);
+    if (koepfe.length) {
+        p(`- seine Köpfe an der Linie (${koepfe.length} binnen ${BRIEF.linieTage} Tagen, die jüngsten ${Math.min(koepfe.length, BRIEF.koepfe)}):`); // prettier-ignore
+        for (const k of koepfe.slice(0, BRIEF.koepfe)) p(`    ${k.h.slice(0, 11)} ${vorT(k.ms)} · ${k.zweig} · ${String(k.betreff || "?").slice(0, 170)} · ${(k.dateien || []).length} Dateien`); // prettier-ignore
+    } else p(`- keine Köpfe des Buchs an der Linie binnen ${BRIEF.linieTage} Tagen`);
+    p();
+    // (c) die Sprossen
+    const karte = S ? `Karte 2: ${S.heute} von ${S.sprossen} gebucht` : "Karte 2: Stand nicht lesbar";
+    p(`**Die Sprossen des Buchs** (Wort aus origin/punkte-maschine:plan/worte.json · ${karte}):`);
+    if (!sprossen.length) p("- keine: weder Köpfe noch Blatt nennen eine Leiter der Wortliste, keine Datei trägt `_sprosse`");
+    for (const x of sprossen) {
+        if (!x.s) {
+            p(`- ${x.l} S${x.n} — nicht in der Wortliste (Leiter ohne Wort für diese Sprosse) · genannt: ${x.wo.join(", ")}`);
+            continue;
+        }
+        const w = x.s.woerter.length
+            ? x.s.woerter.map((v) => `${v.wort} ${v.richtung} ${v.soll}${v.einheit && v.einheit !== "zahl" ? " " + v.einheit : ""}`).join(" · ") // prettier-ignore
+            : `kein eindeutiges Maß (${x.s.grund || "der Richter nennt keins"})`;
+        p(`- ${x.l} S${x.n} — ${x.gebucht(x.s) ? "gebucht" : x.s.naechste ? "OFFEN, die nächste" : "offen"} (Leiter heute ${x.s.heute}) · „${x.s.richter}“ · Wort: ${w}${x.s.blind && x.s.blind.length ? ` · Blind: ${x.s.blind.join("; ")}` : ""} · genannt: ${x.wo.slice(0, 3).join(", ")}`); // prettier-ignore
+    }
+    p();
+    // (d) die Wunden
+    p("**Die Wunden des Buchs jetzt:**");
+    if (!wunden.length && !(bruch && bruch.length)) p("- keine (Wunden-Kopf der Bäume des Buchs still, Bruch-Buch ohne Zeile an Datei, Zweig oder Sprosse des Buchs)"); // prettier-ignore
+    for (const z of wunden) p(`- ${leise(z).slice(0, 300)}`);
+    if (bruch) for (const z of bruch.slice(-12)) p(`- Bruch-Buch :${port} · ${leise(z).slice(0, 280)}`);
+    else p(`- ohne die Welt: ${leise(tuer.fehler).slice(0, 160)} — das Bruch-Buch fehlt in diesem Brief`);
+    p();
+    // (e) die Nachbarn
+    p(`**Die Nachbarn an den Dateien des Buchs** (${dateien.size} Dateien${kerne.size ? `, Kerne ${[...kerne].join(" · ")}` : ""}; Wunden-Blatt ${blatt ? vorT(blatt.um) : "fehlt — `node scripts/werkbank.cjs buch` startet den Wächter"}):`); // prettier-ignore
+    const dz = (x) => x.offen.map((d) => `${d}:${x.bereiche && x.bereiche.get(d) ? bereichText(x.bereiche.get(d)) : "?"}`).join(" · ");
+    for (const x of nachbarn.filter((x) => x.art === "buch"))
+        p(`- DAS BUCH SELBST: ${x.name} im Baum ${path.basename(x.wo)}${x.offen.length ? ` hält ${dz(x)}` : " hält nichts offen"}${x.gelandet ? ` · letzter Kopf ${x.gelandet.h}` : ""}${x.still ? " (regte sich nicht in der letzten Stunde)" : ""} — ein Macher daneben im selben Buch kollidiert`); // prettier-ignore
+    for (const x of nachbarn.filter((x) => x.art === "baum")) p(`- ${x.name} im Baum ${path.basename(x.wo)}: ${dz(x)}`);
+    for (const f of fremd) p(`- ${f.name}@${f.geraet}: Bücher ${f.buecher.join(" · ")} (Hauptbuch, gehört ${vorT(f.gehoert)}; Zeilen kennt nur sein Gerät)`); // prettier-ignore
+    for (const z of fernTreffer) p(`- Zweig origin/${z.name} (${vorT(z.ms)}): ${z.dateien.map((d) => `${d}:${z.bereiche.get(d) ? bereichText(z.bereiche.get(d)) : "?"}`).join(" · ")}`); // prettier-ignore
+    if (!nachbarn.some((x) => x.art === "baum") && !fremd.length && !fernTreffer.length) p("- kein anderer Macher hält eine Datei des Buchs offen");
+    if (fern.length > BRIEF.zweigeMax) p(`- (${fern.length - BRIEF.zweigeMax} weitere fremde Zweige an origin binnen ${BRIEF.zweigH} h ungelesen)`);
+    p();
+    // (f) die fünf Fächer — nur der Koordinator füllt sie
+    p("**Das Gesetz** (Wort des Schöpfers, wörtlich): …");
+    p("**Werktisch** (welches Studio, `worlds/<name>`): …");
+    p("**Referenz mit Zahl** (äußere Quelle, IPERKA 4 — Autor, Jahr, Zahl): …");
+    p("**Das Werkzeug, das bleibt:** …");
+    p("**Der EINE Ort der Einfädelung:** …");
+    p();
+    const lang = [...RUFE].sort((a, b) => b.ms - a.ms).slice(0, 3).map((r) => `${r.was} ${r.ms}`).join(", ");
+    p(`(brief ${buch} · ${Date.now() - t0} ms, ${RUFE.length} git-Rufe, die längsten: ${lang} · Linie ${(gelandet.size && [...gelandet.keys()][0].slice(0, 8)) || "?"} · Welt :${port || "—"} ${bruch ? "gelesen" : "nicht gelesen"})`); // prettier-ignore
+    return o.join("\n");
+}
+
+module.exports = { brief, diffBereiche, blattOrdner, reflogTaten, BRIEF };

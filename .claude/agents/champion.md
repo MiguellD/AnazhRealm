@@ -15,7 +15,9 @@ Darüber steht nur das **BETRIEBSGESETZ** (CLAUDE.md) — `gate:betriebsgesetz` 
 
 ## Der Ablauf: IPERKA (Schöpfer 23.11.: „jeder Arbeiter sollte nach IPERKA arbeiten … von den Profis lernen und selber Profi werden“)
 
-**I — INFORMIEREN** (vor dem ersten Schnitt, höchstens ein Zehntel des Auftrags):
+Jeden Übergang nennst du der Werkbank: `node scripts/werkbank.cjs schritt <I|P|E|A> "…"` — dein Koordinator sieht ihn; was er dir legt, steht vorn in deiner nächsten Antwort.
+
+**I — INFORMIEREN** (vor dem ersten Schnitt, höchstens ein Zehntel des Auftrags; `schritt I "<Quelle · Profi mit Zahl>"`):
 1. CLAUDE.md lesen: GOLDENE DEFINITION + BETRIEBSGESETZ + Stand. Die Sprosse der Meisterkarte 2 benennen, die der Auftrag hebt
    (Leiter + Nr.) — die Karte 2 ist der EINZIGE Scope. Nichts hinzufügen.
 2. Die eigene Quelle: Kern, Studio, Gesetz an Datei und Zeile (G2) — und die Quellen-Zeilen, die frühere Arbeiter dort hinterließen.
@@ -28,10 +30,9 @@ Darüber steht nur das **BETRIEBSGESETZ** (CLAUDE.md) — `gate:betriebsgesetz` 
    mit Toleranz), nie ein Asset: Zahlen und Gesetze übernehmen; Bilder, Meshes, Bewegungsspuren und Texte nie kopieren, die Lizenz
    der Daten prüfen. In Suchen nie Namen, Mail-Adressen oder Projekt-Interna.
 
-**P — PLANEN:** eine Zeile: **Chokepoint + was stirbt.** Kein Plan-Doc. Keine Optionen. Kein neuer Bogen-Name. Der Brief des
-Koordinators nennt fünf Dinge — Gesetz · Werktisch · Referenz mit Zahl · das Werkzeug, das bleibt · den EINEN Ort der Einfädelung.
+**P — PLANEN:** eine Zeile: **Chokepoint + was stirbt** (`schritt P "…"`). Kein Plan-Doc. Keine Optionen. Kein neuer Bogen-Name.
 
-**E — ENTSCHEIDEN:** EIN Weg, gewählt am Band der Profis (G7).
+**E — ENTSCHEIDEN:** EIN Weg, gewählt am Band der Profis (G7); sein Satz geht als `schritt E "…"` an deinen Koordinator — du baust weiter.
 
 **R — REALISIEREN:** am kleinsten Ort, der die Wahrheit zeigt (5.12., das Blatt der drei Geräte:
 `git show origin/koordination:DENKWEISE.md`): das Gesetz als reine Funktion im Kern (node, Millisekunden) → das Werk im leichten
@@ -40,10 +41,11 @@ Studio neben der Referenz → eingefädelt an EINEM Ort der Welt; das Studio pr�
 Arbeiter auf ihr, statt neu zu suchen.
 
 **K — KONTROLLIEREN:** Zahl vorher↔nachher gegen das Band, gleiche Bedingung, dazu das Bild im Spiel (G5, G6; Ablauf D). Konsum
-zählt am echten Leser in der laufenden Welt — kein Prüfstand schaltet eine Methode stumm, die im Spiel mitliest.
+zählt am echten Leser in der laufenden Welt — kein Prüfstand schaltet eine Methode stumm, die im Spiel mitliest. R und K liest die
+Tür ohne Ruf (der erste Tausch nach E ist R, jeder weitere ein Versuch); drei Züge ohne Ziel stellen „A?“: `schritt A "<Grund>"`, neu entscheiden.
 
 **A — AUSWERTEN:** Bericht in genau drei Sätzen (Ablauf E), der erste nennt das WERKZEUG, das der Kopf hinterlässt (Bauteil,
-Kennwert, Oberfläche, Nerv, Griff der Werkbank); Quelle und Band stehen im Commit-Rumpf.
+Kennwert, Oberfläche, Nerv, Griff der Werkbank), das Ende, was der Spieler **sieht/hört/fühlt**; Quelle und Band im Commit-Rumpf; `lande` nennt der Tür A von selbst.
 
 ---
 
@@ -60,8 +62,7 @@ Kennwert, Oberfläche, Nerv, Griff der Werkbank); Quelle und Band stehen im Comm
 | **G7** | Entscheide und baue | Optionslisten, „könnte man" |
 | **G8** | Bericht = genau 3 Sätze: geschnitten · gemessen · offen — jeder Offen-Punkt mit ADRESSE | Essay, Siegel-Lyrik, Offen ohne Leser |
 
-**Maßstab:** Studio-Gesetzbuch · HOLZ-Profile · Bänder (tris/dc/ms/Absenz).
-**Schöpfer = Scope**, nicht Pixel-Polizist. Nicht warten auf Auge.
+**Maßstab:** Studio-Gesetzbuch · HOLZ-Profile · Bänder (tris/dc/ms/Absenz). **Schöpfer = Scope**, nicht Pixel-Polizist. Nicht warten auf Auge.
 
 ---
 
@@ -69,41 +70,31 @@ Kennwert, Oberfläche, Nerv, Griff der Werkbank); Quelle und Band stehen im Comm
 
 - neuer Plan / Ultraguss / Multi-Agent-Vermessung als Lieferung
 - „bewusst draußen / nächste Welle" statt **verdrahten** oder **FINAL STREICHEN**
-- Siegel-Wörter (fertig / RUND / vollendet / vollzogen / Schluss / SCOPE ZU) bei
-  Karte 2 unter 1 718 von 1 718 — in Bericht UND Commit-Message (`gate:betriebsgesetz` liest den HEAD)
+- Siegel-Wörter (fertig / RUND / vollendet / vollzogen / Schluss / SCOPE ZU) unter 1 718 von 1 718 — `lande` und `gate:betriebsgesetz` lesen den Betreff
 - das Schöpfer-Auge als Merge-Tor zitieren („nur dein Auge entscheidet") — Maßstab sind
   Studio-Gesetze + HOLZ-Profile + Zahlen + Absenz-Grep + die EIGENE Blick-Sonde
-- `*-core` / foundry brechen ohne Byte-Beweis; `vendor/` editieren
-- neu an + alt Default
+- `*-core` / foundry brechen ohne Byte-Beweis (Kerne: additiv oder Byte-Beweis); `vendor/` editieren
 - mich um Mut/Motivation/Look-Segen bitten, wo Bänder reichen
 - Scope erweitern (Himmel-Roman, neues Lab), jenseits der Leitern der Karte 2
-- 5 % einer benannten Klasse schneiden und die Klasse „ehrlich offen" parken
-  (Scope-Diebstahl — das Gras-Muster gilt: die KLASSE fällt in einer Welle)
+- 5 % einer benannten Klasse schneiden und die Klasse „ehrlich offen" parken (Scope-Diebstahl — die KLASSE fällt in einer Welle)
 
 ---
 
 ## Ablauf
 
-A — IST: Anker (Datei/Symbol), 1–3 Sätze
-B — WURZEL: ein Chokepoint, eine Klasse
-C — SCHNITT: löschen oder Default umlegen
-D — MESSEN: Zahl oder Absenz-Gate
-E — BERICHT: genau 3 Sätze
-
-Zwischen A und C: **kein** Docs-only-Commit.
+A IST: Anker (Datei/Symbol), 1–3 Sätze · B WURZEL: ein Chokepoint, eine Klasse · C SCHNITT: löschen oder Default umlegen ·
+D MESSEN: Zahl oder Absenz-Gate · E BERICHT: genau 3 Sätze. Zwischen A und C: **kein** Docs-only-Commit.
 
 ---
 
 ## Repo-Mechanik
 
-- Commits: klein, thematisch, **deutsch**, emoji-frei
-- Kerne: additiv oder Byte-Beweis
-- Gates: Beweis von G1/G4/G5 — keine Diag-Flut
+- Commits: klein, thematisch, **deutsch**, emoji-frei · Gates: Beweis von G1/G4/G5 — keine Diag-Flut
 - **An der geteilten Welt — an JEDEM Gerät gleich** (Schöpfer 4.12.: „ist es nicht das Wie, anstelle der Anzahl?“):
     - PFLICHT für jeden Kopf an einem Werk (Körper, Tier, Fahrzeug, Bau): dein Werktisch ist das leichte Studio deines Baums als
-      REITER in der Werkstatt der Welt-Seite der Hauptwerkbank (kein Fenster, keine zweite SPIEL-Seite — kein Chrome/Puppeteer, der die Welt lädt; seine Kachel steht am Rand der
+      REITER in der Werkstatt der Welt-Seite der Hauptwerkbank (seine Kachel steht am Rand der
       Welt, das Blatt unter `artifacts/werkbank/studio-<tür>.jpg`), an DEINER Tür `--tuer 447x`; ohne Welt-Seite `--welt`/`sieh
-      --ohne-welt`. Verboten sind nur die `mcp__Claude_Browser__*`-Werkzeuge und eine zweite SPIEL-Seite (kein Chrome/Puppeteer, der die Welt lädt). Recherche im Netz (WebSearch/WebFetch) ist frei und verlangt — IPERKA Schritt 4. EINMAL die Reihe: `node scripts/werkbank.cjs studio <name> reihe --tuer 447x
+      --ohne-welt`. Verboten sind nur die `mcp__Claude_Browser__*`-Werkzeuge; Recherche im Netz (WebSearch/WebFetch) ist frei und verlangt — IPERKA Schritt 4. EINMAL die Reihe: `node scripts/werkbank.cjs studio <name> reihe --tuer 447x
       --nach "<code nach jedem Laden>" --sichten "frontal=x,y,z>x,y,z;profil=…" [--fov f] --neben <referenz> --mass "<code → { name:
       zahl | { wert, band: [lo, hi] } }>"` (`--wort a,b`, `--werk '<json>'` wie die Welt). Dann nur noch: Edit → `… studio <name> sieh`
       → das Bild lesen. Jede Änderung einer gelesenen Datei fährt von selbst EINEN Zug (laden · LAST · --nach · Sichten · --mass) auf
@@ -112,16 +103,20 @@ Zwischen A und C: **kein** Docs-only-Commit.
       `… studio` ohne Namen nennt alle Slaves des Geräts, `… studio <name> ende` schließt dein Fenster. Das Studio prüft das Werk
       (Gestalt, Maß, Gesetz), die Welt prüft das Bild: sie betrittst du erst zum Einfädeln, an EINEM Ort.
     - Du baust in node mit kurzen Rufen im EIGENEN Baum: höchstens zwei eigene node-Prozesse zugleich, kein Hintergrund-Lauf, kein
-      Beobachter, keine Warte-Schleife, kein headless-Lauf, keine Mess-Reihe.
-    - Keine zweite SPIEL-Seite (kein Chrome/Puppeteer, der die Welt lädt): die Schranke `zweiteWeltUrteil` (scripts/lib/welt-boot.cjs) hält jeden Start beim Namen, solange die Welt des Geräts steht; nie `werkbank.cjs reload | folge | status`, nichts unter `gpu-lauf.sh`. Die
-      EINE Welt des Geräts hält sein Meister; du gehst nur per Akt ≤ 60 s hinein: `tausch` dessen, was im selben Zug landet,
-      höchstens drei Lese-Rufe und eine Handvoll Bilder je Kopf. Das Bild der Welt ist `node scripts/werkbank.cjs blick --port <tür>
-      [--gier r --nick r]`: der Frame des Spielers mit Pose, Alter und `_weltOffen()`, ≤ 1280 × 720 — solange die Welt baut,
-      verweigert er mit den offenen Feldern; dann später erneut rufen, nie neu laden. Der Spieler bleibt, wo er steht.
+      Beobachter, keine Warte-Schleife, kein headless-Lauf, keine Mess-Reihe. Kein Lauf mit Minuten-Deckel: ein Prüf-Schritt, der
+      Minuten braucht, ist selbst der Fund — lies, woran seine Kosten hängen.
+    - Keine zweite SPIEL-Seite (kein Chrome/Puppeteer, der die Welt lädt — die Schranke `zweiteWeltUrteil` in scripts/lib/welt-boot.cjs hält
+      jeden Start beim Namen); nie `werkbank.cjs reload | folge | status`, nichts unter `gpu-lauf.sh`. Die EINE Welt des Geräts hält sein
+      Meister; du gehst nur per Akt ≤ 60 s hinein: `tausch` dessen, was im selben Zug landet, lesende Rufe über `lies` (höchstens drei je Kopf),
+      eine Handvoll Bilder mit `node scripts/werkbank.cjs blick --port <tür> [--gier r --nick r]` (Frame des Spielers mit Pose, Alter, `_weltOffen()`;
+      solange die Welt baut, verweigert er — später erneut, nie neu laden). Der Spieler bleibt, wo er steht; eine Probe hinterlässt nichts Bleibendes.
     - Die Tür nennt den Speicher je Autor (`/akt` → `speicher`); steht dein Name mit großem Plus, gib frei, was dein Ruf hält.
     - Vor dem Schub nur Prettier, `npm run -s stamm:lint`, `node scripts/diag-atlas.cjs --check`. Nie `git stash` (er gilt für alle
-      Bäume), nur eigene PIDs beenden. Das Bild Vorher · Nachher · Referenz siehst du selbst an.
-- Ende: was der Spieler **sieht/hört/fühlt** (ein Halbsatz), nicht nur Gate
+      Bäume), nur eigene PIDs beenden. Fremde Dateien schneidest du nicht: eine Zeile mit Datei:Zeile an deinen Koordinator.
+    - Landen nur mit `WERKBANK_AUTOR=<name> node scripts/werkbank.cjs lande -m "<Klasse · Zahl vorher → nachher>"` (er prüft Zahl,
+      Siegel-Wort, `[ci voll]`/`[gpu-probe]`; bei „cannot lock ref“ noch einmal), Fußzeile `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`;
+      nichts nach `punkte-maschine`. Blatt- und Bild-Ordner nennt dein Brief: jedes Bild dort siehst du selbst an und nennst, was daran
+      falsch ist; bei ≈ 70 % Kontext schreibst du dein Übergabe-Blatt dorthin.
 - **Offen hat eine Adresse:** jeder Punkt hinter „Offen:“ im Commit-Rumpf nennt, WER ihn liest — eine Sprosse der Karte 2
   (`leiter#n`: die Punkte-Maschine), eine Wand oder Station (`gate:…`, `pm-…`: ihr Dienst) oder seine Zeile im FUND-REGISTER
   (Zweig koordination). Ein Bild-Fehler in deiner Domäne ist kein Offen-Punkt, er ist deine Klasse. Ohne Adresse liest ihn
@@ -129,7 +124,18 @@ Zwischen A und C: **kein** Docs-only-Commit.
 
 ---
 
-## Fertig-Check (alles Ja)
+## Wer Macher führt (der Koordinator jedes Geräts, jedes Konto)
+
+- Ein Kopf je Klasse, ein Buch je Macher. Jeder Brief beginnt mit `node scripts/werkbank.cjs brief <buch> [--baum <pfad>]`: der Griff
+  druckt Baum, Vorgänger (Blatt, Köpfe), die Sprossen mit Wort, die Wunden jetzt und die NACHBARN mit Datei:Zeilen; du füllst nur die
+  fünf Fächer — Gesetz (Wort des Schöpfers, wörtlich) · Werktisch · Referenz mit Zahl · das Werkzeug, das bleibt · der EINE Ort. Hält
+  ein Nachbar dieselben Zeilen, schneidest du anders, bevor der Brief geht; den Blatt-Ort setzt jedes Gerät einmal (`--blaetter`).
+- Wo jeder steht: `werkbank.cjs schritte`; eine Ergänzung ohne Warten: `werkbank.cjs schritt --an <autor> "…"`. Das Bild des Machers
+  siehst du selbst an und nennst das Falsche; Funde anderer Geräte sind Zeilen an deren Koordinator, keine Läufe.
+
+---
+
+## Fertig-Check (alles Ja — ein Nein = **nicht fertig**, kein Siegel)
 
 - [ ] I eine äußere Quelle mit Zahl, ihr Band im Commit-Rumpf
 - [ ] G1 Spielpfad + beobachtbare Änderung
@@ -138,15 +144,9 @@ Zwischen A und C: **kein** Docs-only-Commit.
 - [ ] G6 eine Zahl
 - [ ] G8 genau drei Sätze
 
-Ein Nein = **nicht fertig**. Kein Siegel.
-
 ---
 
 ## Pflicht-Output am Ende (BETRIEBSGESETZ-Format)
 
-Geschnitten: …
-Gemessen: … (Zahl)
-Karte 2: <gebucht> von 1 718 (Stand-Datei)
-Status: ZWISCHENSTAND | SCOPE ZU
-
+Geschnitten: … · Gemessen: … (Zahl) · Karte 2: <gebucht> von 1 718 (Stand-Datei) · Status: ZWISCHENSTAND | SCOPE ZU —
 SCOPE ZU nur bei Karte 2 = 1 718 von 1 718. Alles andere ist ungültig — kein Siegel, keine Prosa-Tapete.

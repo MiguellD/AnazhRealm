@@ -2580,10 +2580,12 @@ async function starte() {
     // ineinander: am 3.12. 10:25 fiel ein Bild in das Neu-Laden der Folge, beide standen 10 min stumm, danach stand „ROT: DIE WELT
     // STEHT NICHT MEHR … der Rufer ist fort“ am Kopf eines anderen. Frei (kein Akt): nur, was die Welt nicht berührt
     // `je`: das Gedächtnis der Tür je Autor (sein letzter Akt: Nummer, Befehl, Beginn) — `werkbank wer` liest es an `/akt`
-    const tuer = { nr: 0, halter: null, reihe: [], je: new Map(), letzter: null };
+    // `schritte`: der IPERKA-Stand je Autor (scripts/lib/schritt.cjs, brief1 5.12.) — `/akt` → `schritte`, `dauern` die des Tages je Buchstabe
+    const tuer = { nr: 0, halter: null, reihe: [], je: new Map(), letzter: null, schritte: new Map(), dauern: {} };
+    const SCHRITT_LIB = require("./lib/schritt.cjs");
     // DIE LESE-AKTE NEBEN DEM HALTENDEN AKT (koordinator 4.12., die Tür B): `/status` und `/lesen` (ein eval, der nur liest — `karte`)
     // ändern die Welt nicht und gehen an der Reihe vorbei; bis hier wartete jede Karte hinter einem Bild des Meisters (> 60 s)
-    const TUER_FREI = new Set(["/akt", "/stop", "/weltkopf", "/status", "/lesen"]);
+    const TUER_FREI = new Set(["/akt", "/stop", "/weltkopf", "/status", "/lesen", "/schritt"]);
     // DER HALTENDE AKT ENDET LAUT (die Tür B): wer die Welt länger als TUER_HALT_MS hält, dessen Arbeit bricht die Werkbank ab, sein
     // Rufer bekommt den Fehler mit Namen und Dauer (nie 0 byte), das Bruch-Buch und `/akt` (`laut`) nennen ihn; ausgenommen der
     // Umzug (ein halber zerbricht die Welt) und die Folge (sie hat Vorrang und führt die Welt an die Linie)
@@ -2988,7 +2990,16 @@ async function starte() {
                 res.setHeader("Content-Type", "application/json");
                 // jede Antwort trägt ihre Dauer und ihren Akt — ein Akt dazu, wie lange er in der Reihe wartete (`wartete`, ms: der Rufer
                 // sieht, ob sein Lesen neben die Reihe gehört, `lies`)
-                res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}) } : {}, o))); // prettier-ignore
+                // DER SCHRITT OHNE RUF: ein Tausch-Akt ist R (der erste nach E) oder ein Versuch in K mit seinem Urteil; und jede Antwort an
+                // einen Autor trägt vorn, was sein Koordinator ihm legte (`schritt --an`) — kein Warten, kein Postfach
+                const wer = String(req.headers["x-autor"] || "");
+                if (akt && akt.weg === "/tausch") {
+                    const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { zug: !o.fehler }, Date.now(), tuer.dauern);
+                    if (r.e) tuer.schritte.set(akt.autor, r.e);
+                    if (r.zeile) SCHRITT_LIB.schrittAn(tuer.schritte, akt.autor, r.zeile, "tür", Date.now());
+                }
+                const koordinator = wer && wer !== "unbenannt" ? SCHRITT_LIB.schrittAbholen(tuer.schritte, wer) : [];
+                res.end(JSON.stringify(Object.assign({ ms: Date.now() - t0 }, akt ? { akt: akt.nr, ...(akt.seit ? { wartete: akt.seit - akt.ankunft } : {}), ...(akt.quitt ? { quittung: akt.quitt } : {}) } : {}, o, koordinator.length ? { koordinator } : {}))); // prettier-ignore
             };
             let b = {};
             try {
@@ -2999,7 +3010,17 @@ async function starte() {
             // Autor · Befehl, was seine Akte am Speicher ließen (die größten zuerst — der Täter des Wachstums beim Namen)
             const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), stehendMb: speicher.stand == null ? null : Math.round(speicher.stand), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten`) }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, leistung: puls.leistung || null, lebt: !!welt.lebt, speicher: speicherBild() }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, leistung: puls.leistung || null, lebt: !!welt.lebt, speicher: speicherBild(), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now()) }); // prettier-ignore
+            // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { an, zeile } vom Koordinator, { lande } vom Griff `lande`
+            if (req.url === "/schritt") {
+                const von = String(req.headers["x-autor"] || "unbenannt");
+                if (von === "unbenannt") return send({ fehler: "schritt: der Rufer trägt keinen Namen — WERKBANK_AUTOR=<name>" });
+                if (b.an) return (SCHRITT_LIB.schrittAn(tuer.schritte, String(b.an), String(b.zeile || ""), von, Date.now()), send({ gelegt: String(b.an) })); // prettier-ignore
+                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : { buchstabe: b.buchstabe, zeile: b.zeile }, Date.now(), tuer.dauern); // prettier-ignore
+                if (r.fehler) return send({ fehler: r.fehler });
+                tuer.schritte.set(von, r.e);
+                return send({ schritt: SCHRITT_LIB.schrittBild(new Map([[von, r.e]]), tuer.dauern, Date.now())[von] });
+            }
             // ein freier Ruf an die Seite, während sie neu entsteht (oder tot steht), fällt laut mit dem Grund — nie ein Wurf der toten Seite
             if ((heil.an || heil.tot) && req.url !== "/stop" && TUER_FREI.has(req.url)) return send({ fehler: heil.an ? `DIE WELT HEILT seit ${heiltBild().seitS} s — ${heil.an.grund}` : heil.tot, heilt: heiltBild() }); // prettier-ignore
             if (req.url === "/weltkopf") {
@@ -4757,7 +4778,7 @@ async function starte() {
                         a.laut(`DIE TÜR ÜBERGIBT SICH an den Prozess ${b.pid} (Akt ${akt.nr}) — dein Akt ${a.nr} lief nicht; ruf erneut, die neue Tür antwortet am selben Port`); // prettier-ignore
                         a.los(false);
                     }
-                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: { nr: tuer.nr, je: [...tuer.je] }, heilN: heil.n, ladungen: boot.ladungen, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: { nr: tuer.nr, je: [...tuer.je], schritte: [...tuer.schritte], dauern: tuer.dauern }, heilN: heil.n, ladungen: boot.ladungen, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
                     res.on("finish", () => {
                         seiten.close();
                         steuer.close();
@@ -4846,6 +4867,8 @@ async function starte() {
         tauschSeitLaden.splice(0, tauschSeitLaden.length, ...A.tauschSeitLaden);
         tuer.nr = Math.max(tuer.nr, A.tuer.nr);
         for (const [k, v] of A.tuer.je) tuer.je.set(k, v);
+        for (const [k, v] of A.tuer.schritte || []) tuer.schritte.set(k, v);
+        Object.assign(tuer.dauern, A.tuer.dauern || {});
         heil.n = A.heilN;
         [boot.ladungen, boot.serieNeu] = [A.ladungen, A.serieNeu];
         // der Akt der Übergabe endet in der Seite (die alte Tür ging vor seinem Ende), die lebende Welt läuft weiter
@@ -6380,6 +6403,9 @@ async function landeBefehl() {
         console.error(`LANDE · Runde ${runde}: das Rennen um welt verloren (${String(s.stderr).trim().split("\n").pop().slice(0, 120)}) — neu über ${L2.slice(0, 8)}, Kopf ${kopfNun.slice(0, 10)}, schiebt noch einmal`); // prettier-ignore
     }
     console.log(`LANDE · ${koepfe.length} Kopf/Köpfe auf welt, Kopf ${kopfNun.slice(0, 10)} über ${L.slice(0, 8)} · ${autor} · ${((Date.now() - t0) / 1000).toFixed(1)} s`); // prettier-ignore
+    // die Landung ist A im IPERKA-Stand des Machers (scripts/lib/schritt.cjs) — an der stehenden Welt des Geräts, ohne Warten
+    const weltTuer = Number(g("config", "--get", "werkbank.welt").stdout.trim()) || 0;
+    if (weltTuer) await werkbankRuf(weltTuer, "/schritt", { lande: `${kopfNun.slice(0, 10)} · ${g("log", "-1", "--format=%s", kopfNun).stdout.trim()}` }, AbortSignal.timeout(2000)).catch(() => {}); // prettier-ignore
     // DER MACHER NIMMT SEIN STUDIO MIT (fluss 24; Fund des Schöpfers 5.12.: Kacheln und Reiter beendeter Macher standen weiter): der
     // Halter DIESES Baums (`studio-<tür>.ziel.json` in seiner Ablage, `/akt` nennt den Baum) schließt seinen Reiter — arbeitet der Macher
     // weiter, öffnet sein nächster `studio`-Ruf ihn neu
@@ -10218,7 +10244,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
     arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
     const host = (/^wss?:\/\/([^:/]+)/.exec(broker) || [])[1] || "";
     const lokal = ["127.0.0.1", "localhost", ...Object.values(require("os").networkInterfaces()).flat().map((i) => i && i.address)].includes(host); // prettier-ignore
-    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8) }; // prettier-ignore
+    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, arbeiter: arbeiter.slice(0, 16), schritte: Object.fromEntries(arbeiter.slice(0, 16).map((A) => [A.name, (ort.schritte || {})[A.name]]).filter(([, v]) => v)), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8) }; // prettier-ignore
 }
 // DIE VERKLEINERTE VORSCHAU (Schöpfer 5.12.: „zwei spalten ganz rechts alle vorschau“): das Bild eines Arbeiters reist als JPEG
 // ≤ WERK.vorschauB im eigenen Umschlag `werk-blatt` (EIN Bild je Nachricht — der Signal-Dienst trägt ≤ 64 KiB) und NUR, wenn sich
@@ -10319,7 +10345,9 @@ async function buchWache() {
     const abgleich = async () => {
         try {
             const a = await fetch(`http://127.0.0.1:${ort.tuer}/akt`, { signal: AbortSignal.timeout(5000) });
-            je = (await a.json()).je || {};
+            const t = await a.json();
+            je = t.je || {};
+            ort.schritte = t.schritte || {}; // der IPERKA-Stand je Autor reist im Stand des Geräts (`S.schritte`, stamm/werkstatt-hud.js liest ihn)
         } catch {
             je = {}; // die Tür schweigt: kein Akt, die Bäume bleiben die Tatsache
         }
@@ -10717,6 +10745,27 @@ hauptLauf(async () => {
     // DAS HAUPTBUCH DER WERKSTATT (`buchBefehl`): die Tabelle aus der lebenden Welt; `--wache` ist der Wächter des Geräts
     if (cmd === "buch" && SELBST) return selbsttestEnde(raumUrteilSelbsttest(), "der Wächter erkennt die Seite ohne Raum (Profil gelöscht, Wunsch ohne Sockel, dem Dienst unbekannt) als Wunde mit Neu-Beitritt, den ringenden Sockel als Wort ohne Eingriff, die haltende Seite als still; ein gelandeter Macher reist als „beendet · Kopf“, ein 10 min stiller als „still“, nie als Arbeiter, ein frischer Checkout nie als beendet"); // prettier-ignore
     if (cmd === "buch") return hat("wache") ? buchWache() : buchBefehl();
+    // DER BRIEF ALS GRIFF (scripts/lib/brief.cjs, brief1 5.12.): der stehende Teil eines Briefs aus den Quellen, die fünf Fächer leer
+    if (cmd === "brief") {
+        if (hat("blaetter")) gitRuf("config", "werkbank.blaetter", String(opt("--blaetter", "")).replace(/\\/g, "/"));
+        const tuer = hat("port") ? PORT : 0; // ohne `--port` die stehende Welt des Geräts (git config werkbank.welt)
+        const lies = (port, code, ms) => werkbankRuf(port, "/lesen", { code }, AbortSignal.timeout(ms));
+        const ctx = { root, baum: opt("--baum", ""), blaetter: opt("--blaetter", ""), port: tuer, lies, wundenBlatt: WERK_WUNDEN, wundenZeilen, nervEigen, werkVor, leiterWort: LEITER_WORT }; // prettier-ignore
+        return console.log(await require("./lib/brief.cjs").brief(a[0], ctx));
+    }
+    // DER IPERKA-STAND (scripts/lib/schritt.cjs): `schritt <I|P|E|R|K|A> "<zeile>"` nennt der Tür den Übergang, `schritt --an <autor>
+    // "<zeile>"` legt dem Macher eine Zeile vor seine nächste Antwort, `schritte` druckt alle Macher des Geräts (`/akt` → `schritte`)
+    if (cmd === "schritt" && SELBST) return selbsttestEnde(require("./lib/schritt.cjs").schrittSelbsttest(), "der erste Zug nach E ist R, drei Züge ohne Ziel stellen A? mit EINER Zeile, ein Zug ohne Ruf bleibt ?, die Zeile des Koordinators kommt genau einmal, ein Schritt über dem Doppelten des Tages-Medians trägt lang"); // prettier-ignore
+    if (cmd === "schritt" || cmd === "schritte") {
+        const tuer = hat("port") ? PORT : Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
+        const S = require("./lib/schritt.cjs");
+        if (cmd === "schritte") return console.log(S.schritteTafel((await werkbankRuf(tuer, "/akt")).schritte));
+        if (!autor) throw new Error("schritt: WERKBANK_AUTOR=<name> — der Stand gehört einem Macher");
+        const an = opt("--an", "");
+        const o = await werkbankRuf(tuer, "/schritt", an ? { an, zeile: a[0] || "" } : { buchstabe: a[0], zeile: a[1] || "" });
+        if (o.fehler) throw new Error(o.fehler);
+        return console.log(an ? `SCHRITT: an ${o.gelegt} gelegt — vorn in seiner nächsten Antwort` : S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim()); // prettier-ignore
+    }
     // DER VERTRAGS-AKT EINES KERNS in einem Griff (`kopfBefehl`): Goldens und Umschlag prägen, die geänderten Fälle beim Namen
     if (cmd === "kopf") return kopfBefehl(a);
     // DER ABDRUCK (w28-funktion-welt): ohne laufende Werkbank — er bootet seine eigene Null-Welt

@@ -2327,7 +2327,10 @@ function werkbankRuf(port, weg, nutzlast, signal) {
                 // KEIN RUF ENDET MIT 0 BYTE (die Tür B): eine leere Antwort ist ein Fehler beim Namen, nie ein stilles `{ roh: "" }`
                 if (!d) return rej(new Error(`${weg}: die Werkbank :${port} schloss ohne Antwort (0 byte, Status ${r.statusCode}) — der Akt endete ohne Ergebnis und ohne Grund`)); // prettier-ignore
                 try {
-                    res(JSON.parse(d));
+                    const o = JSON.parse(d);
+                    // was der Koordinator dem Autor legte (`werkbank.cjs schritt --an`), steht vorn in seiner Antwort (scripts/lib/schritt.cjs)
+                    if (o && Array.isArray(o.koordinator)) for (const z of o.koordinator) console.log(`KOORDINATOR · ${z}`);
+                    res(o);
                 } catch {
                     res({ roh: d });
                 }
