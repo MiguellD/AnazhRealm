@@ -7,7 +7,9 @@ class AnazhRealm_netz_portal {
     _sanitizePortalMeta(portalMeta, fallbackLabel) {
         const src = portalMeta && typeof portalMeta === "object" ? portalMeta : {};
         let world = String(src.world || "").trim();
-        if (!/^worlds\/[\w./-]+$/.test(world) || world.includes("..")) {
+        // `__baum/<baum>/worlds/…` ist derselbe Ursprung: der Baum eines Machers, den sein Halter der Werkstatt ausliefert
+        // (werkbank.cjs `studioHalter`, CDP `Fetch` am Pfad) — am Server ohne Halter ein 404, nie ein fremder Ursprung
+        if (!/^(?:__baum\/[\w-]+\/)?worlds\/[\w./-]+$/.test(world) || world.includes("..")) {
             world = AnazhRealm.PORTAL_SKELETON_WORLD;
         }
         const label =
@@ -129,6 +131,19 @@ class AnazhRealm_netz_portal {
         return out;
     }
 
+    // DER EINE RAHMEN-BAUER (Portal und Werkstatt, Schöpfer 5.12.: „im system wie in einem browser mehrere tabs der studios“):
+    // das iframe einer gesäuberten Welt (`_sanitizePortalMeta`) mit der Sandbox ihrer Vertrauensstufe (`_portalSandboxAttr`) —
+    // der Aufrufer setzt `src`, sobald seine Hörer stehen
+    _weltRahmen(meta, klasse) {
+        const iframe = document.createElement("iframe");
+        iframe.className = klasse;
+        iframe.title = meta.label || this._t("portal.welt");
+        // Sandbox aus der Vertrauensstufe der Welt — EINE Quelle _portalSandboxAttr
+        // (sandboxed: allow-scripts ALLEIN, nie allow-same-origin).
+        iframe.setAttribute("sandbox", this._portalSandboxAttr(meta));
+        return iframe;
+    }
+
     // Portal-Overlay: Vollbild-iframe lädt die Sub-Welt (portalMeta.world) sandboxed; Eltern-Seite des
     // postMessage-Handshakes (Avatar-Schnappschuss bei load und {type:"ready"}). Refs liegen auf
     // this._portalOverlay, damit _disposePortalOverlay sie tief räumt.
@@ -149,12 +164,7 @@ class AnazhRealm_netz_portal {
             (computeRole === "host" ? this._portalSelfConnId() : null);
         const overlay = document.createElement("div");
         overlay.id = "portal-overlay";
-        const iframe = document.createElement("iframe");
-        iframe.className = "portal-frame";
-        iframe.title = meta.label || this._t("portal.welt");
-        // Sandbox aus der Vertrauensstufe der Welt — EINE Quelle _portalSandboxAttr
-        // (sandboxed: allow-scripts ALLEIN, nie allow-same-origin).
-        iframe.setAttribute("sandbox", this._portalSandboxAttr(meta));
+        const iframe = this._weltRahmen(meta, "portal-frame");
         const hint = document.createElement("div");
         hint.className = "portal-hint";
         // W18-A — der Hinweis kommt aus dem EINEN Schreiber (_portalRefreshHint,

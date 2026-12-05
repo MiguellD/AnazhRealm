@@ -669,7 +669,295 @@ class AnazhRealm_werkstatt_hud {
         this._hofHandleDrawerChange(null);
         this._feedHandleDrawerChange(null);
         if (ziel) this._uiZeigerFrei(); // die Tafel gehört der Maus (Welle L, V-D2)
+        if (this._werkstatt) this._werkstattStand(); // die Reiter der Werkstatt folgen der Tafel (vorn zeichnet genau EINER)
         this._menueNachbau(scheiben);
+    }
+
+    // ═══ DIE STUDIOS SIND REITER DER WERKSTATT (Schöpfer 5.12.: „im system wie in einem browser mehrere tabs der studios öffnen …
+    // die übersicht haben, die systeme innerhalb der masterwerkstatt“) ═══
+    // Die Werkstatt trägt eine Leiste: „Werkbank“ (die Tafel, wie sie war) und je offenem Studio ein Reiter — Name · wessen Baum ·
+    // Zug · letztes Urteil mit Sekunden Speichern → Blatt. Der Rahmen kommt aus dem EINEN Rahmen-Bauer (`_weltRahmen`, Vertrauen
+    // „eigener Code“); ein Macher öffnet seinen Reiter über den Halter seines Baums (werkbank.cjs `studio`), der Spieler über „+“.
+    // DAS GESETZ (Gebot 7, Kosten an Schirm + Änderung; Probe des Koordinators 15:27: Welt und Rahmen teilen EINEN Haupt-Faden,
+    // Welt 21,2 → 15,2 Bilder/s, solange ein Studio sichtbar mitzeichnet, verdeckt kein Verlust):
+    // (1) vorn zeichnet genau EINER — ein Studio vorn, ruht die Welt (`_werkstattRuhe`: ihre Bild-Schleife steht, wer dann tickt,
+    //     tickt selbst; ein Wunsch, sie wieder anzuhängen, wartet bis zum Wechsel); die Welt vorn, zeichnet kein Studio.
+    // (2) ein Studio im Hintergrund zeichnet nur auf einen Zug (`_werkstattZug`: sichtbar ohne Deckkraft, danach wieder aus).
+    // (3) die Leiste IST die Übersicht, lebend (`_werkstattMelde`); `_werkstattListe` liest dieselbe Liste für die Werkbank.
+    // (4) höchstens vier Rahmen leben; der älteste verdeckte gibt seinen frei, sein Reiter bleibt.
+    _werkstattTafel() {
+        if (this._werkstatt) return this._werkstatt;
+        // `hoechstens`: so viele Rahmen leben zugleich (Gesetz 4; Wieder-Öffnen eines freigegebenen ≈ 1 s, Probe 15:27)
+        const W = (this._werkstatt = {
+            reiter: new Map(),
+            vorn: "werkbank",
+            ruhe: null,
+            katalog: null,
+            hoechstens: 4,
+            griff: 0,
+        });
+        if (typeof document === "undefined") return W;
+        // das Stil-Blatt der Leiste und der Rahmen (Daten, heiß getauscht mit dem Buch: ein angenommenes Blatt, kein Block in index.html)
+        W.blatt = new window.CSSStyleSheet();
+        W.blatt
+            .replaceSync(`#werkstatt-reiter{position:fixed;top:70px;left:12px;right:12px;bottom:14px;z-index:7;display:flex;flex-direction:column;pointer-events:none}
+#werkstatt-leiste{visibility:hidden;pointer-events:auto;display:flex;gap:4px;align-items:center;height:30px;flex:0 0 30px;padding:0 6px;background:rgba(28,18,8,.94);border-radius:10px 10px 0 0;font:12px/1.2 system-ui,sans-serif;color:#eee;overflow-x:auto;white-space:nowrap}
+body.werkstatt-offen #werkstatt-leiste{visibility:visible}
+body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(100vh - 116px)}
+.werkstatt-tab{display:inline-flex;gap:6px;align-items:center;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,.08);cursor:pointer;border:0;color:inherit;font:inherit}
+.werkstatt-tab.vorn{background:#7a5424;color:#fff}.werkstatt-tab .baum{opacity:.7}.werkstatt-tab .gruen{color:#8f8}.werkstatt-tab .rot{color:#f77}
+.werkstatt-tab .ruht{opacity:.5;font-style:italic}.werkstatt-tab .zu{opacity:.6;padding:0 2px}.werkstatt-tab .zu:hover{opacity:1;color:#f77}
+#werkstatt-buehne{position:relative;flex:1;pointer-events:none}
+.werkstatt-rahmen{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#111;border-radius:0 0 10px 10px}
+.werkstatt-rahmen.vorn{display:block;pointer-events:auto}.werkstatt-rahmen.zieht{display:block;opacity:0;pointer-events:none}`);
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, W.blatt];
+        const el = document.createElement("div");
+        el.id = "werkstatt-reiter";
+        const leiste = document.createElement("nav");
+        leiste.id = "werkstatt-leiste";
+        leiste.setAttribute("role", "tablist");
+        const buehne = document.createElement("div");
+        buehne.id = "werkstatt-buehne";
+        el.append(leiste, buehne);
+        document.body.appendChild(el);
+        Object.assign(W, { el, leiste, buehne });
+        // was ein Studio der Werkstatt der Welt sagt: sein Werk reicht es über den EINEN Übergabe-Kanal, „exit“ führt zur Welt
+        W.hoerer = (ev) => {
+            const R = [...W.reiter.values()].find((x) => x.rahmen && ev.source === x.rahmen.contentWindow);
+            const m = R && ev.data;
+            if (!m || typeof m !== "object") return;
+            if (m.type === "uebergabe") this._studioUebergabeEmpfang(m);
+            else if (m.type === "exit") this.closeAllDrawers();
+        };
+        window.addEventListener("message", W.hoerer);
+        this._werkstattZeichneLeiste();
+        return W;
+    }
+
+    // einen Reiter öffnen (idempotent je `id`): { id, name, welt (worlds/… oder __baum/<baum>/worlds/…), baum, macher, neutral, vorn }
+    // `neutral` — der Werktisch eines Machers: das enter trägt keinen Spieler, keinen Himmel (Vorher und Nachher zweier Züge
+    // stehen unter demselben Licht). → { id, rahmen: der Name des Rahmens (window.name), neu }
+    _werkstattOeffne(o) {
+        const W = this._werkstattTafel();
+        const id = String(o.id || o.name);
+        let R = W.reiter.get(id);
+        const meta = this._sanitizePortalMeta(
+            { world: o.welt || `worlds/${o.name}/index.html`, label: o.name },
+            o.name
+        );
+        if (!R) {
+            R = { id, name: String(o.name || id), welt: meta.world, baum: o.baum || null, macher: o.macher || null, neutral: !!o.neutral, zug: null, urteil: null, sek: null, text: "", rahmen: null, zieht: false, genutzt: ++W.griff }; // prettier-ignore
+            W.reiter.set(id, R);
+        } else Object.assign(R, { welt: meta.world, baum: o.baum || R.baum, macher: o.macher || R.macher, neutral: o.neutral ?? R.neutral }); // prettier-ignore
+        if (o.zieht !== undefined) R.zieht = !!o.zieht; // ein Halter öffnet mitten in seinem Zug: der Rahmen zeichnet ab dem Laden
+        const neu = !R.rahmen;
+        if (neu) this._werkstattRahmen(R, o.src !== false);
+        if (o.vorn) this._werkstattVorne(id);
+        else this._werkstattZeichneLeiste();
+        return { id, rahmen: R.rahmen.name, neu };
+    }
+
+    // DER RAHMEN EINES REITERS: aus dem EINEN Rahmen-Bauer; die Werkstatt hält höchstens `W.hoechstens` (der älteste verdeckte,
+    // der nicht zieht, gibt seinen frei — sein Reiter bleibt, das Wieder-Öffnen lädt ihn neu)
+    _werkstattRahmen(R, laden) {
+        const W = this._werkstatt;
+        const leben = [...W.reiter.values()].filter((x) => x.rahmen && x !== R);
+        while (leben.length >= W.hoechstens) {
+            const frei = leben.filter((x) => x.id !== W.vorn && !x.zieht).sort((a, b) => a.genutzt - b.genutzt)[0];
+            if (!frei) break;
+            frei.rahmen.remove();
+            frei.rahmen = null;
+            leben.splice(leben.indexOf(frei), 1);
+        }
+        const f = this._weltRahmen({ label: R.name, trust: "trusted" }, "werkstatt-rahmen");
+        f.name = `werkstatt-${R.id}`;
+        f.addEventListener("load", () => {
+            const win = f.contentWindow;
+            if (!win) return;
+            // DAS TOR DES BILDTAKTS (Gesetz 2): ein Rahmen desselben Ursprungs teilt den Haupt-Faden der Welt, und Chrome drosselt sein
+            // requestAnimationFrame unter display:none NICHT (gemessen 15:42: ein verdecktes Studio rief 35 Bilder/s) — die Werkstatt hält
+            // jeden Ruf des Rahmens an, solange er weder vorn steht noch zieht, und reicht die wartenden weiter, sobald er es tut
+            const roh = win.requestAnimationFrame.bind(win);
+            const rohWeg = win.cancelAnimationFrame.bind(win);
+            const wartet = new Map();
+            let n = 0;
+            win.requestAnimationFrame = (cb) => {
+                if (R.zeichnet) return roh(cb);
+                wartet.set(--n, cb);
+                return n;
+            };
+            win.cancelAnimationFrame = (id) => (id < 0 ? wartet.delete(id) : rohWeg(id));
+            R.wecke = () => {
+                const w = [...wartet.values()];
+                wartet.clear();
+                for (const cb of w) roh(cb);
+            };
+            // das enter der Hülle: der Spieler-Reiter trägt den Reisenden, der Werktisch eines Machers keinen (`neutral`)
+            win.postMessage(
+                { type: "enter", avatar: R.neutral ? {} : this._portalEnterPayload() },
+                window.location.origin
+            );
+        });
+        R.rahmen = f;
+        R.genutzt = ++W.griff;
+        W.buehne.appendChild(f);
+        if (laden) f.src = R.welt;
+        this._werkstattStand();
+    }
+
+    // welcher Reiter vorn steht: "werkbank" (die Tafel) oder die id eines Studios — öffnet die Werkstatt, wenn sie zu ist
+    _werkstattVorne(id) {
+        const W = this._werkstattTafel();
+        const R = W.reiter.get(id);
+        W.vorn = R ? id : "werkbank";
+        if (R && !R.rahmen) this._werkstattRahmen(R, true);
+        if (R) R.genutzt = ++W.griff; // die Reihenfolge der Griffe (wer zuletzt vorn stand), keine Uhr
+        if (this.state.uiActiveDrawer !== "werkstatt") this._menueZeigen("werkstatt", this._menueScheiben("werkstatt"));
+        else this._werkstattStand();
+        if (R && R.rahmen) R.rahmen.focus();
+    }
+
+    _werkstattSchliesse(id) {
+        const W = this._werkstattTafel();
+        const R = W.reiter.get(id);
+        if (!R) return false;
+        if (R.rahmen) R.rahmen.remove();
+        W.reiter.delete(id);
+        if (W.vorn === id) W.vorn = "werkbank";
+        this._werkstattStand();
+        return true;
+    }
+
+    // DER ZUG EINES VERDECKTEN STUDIOS (Gesetz 2): sichtbar ohne Deckkraft, solange der Zug zeichnet — danach wieder aus
+    _werkstattZug(id, an) {
+        const R = this._werkstattTafel().reiter.get(id);
+        if (!R) return false;
+        R.zieht = !!an;
+        this._werkstattStand();
+        return true;
+    }
+
+    // DIE ÜBERSICHT (Gesetz 3): was der Halter nach jedem Zug meldet — { zug, urteil: "GRÜN"|"ROT", sek, text }
+    _werkstattMelde(id, felder) {
+        const R = this._werkstattTafel().reiter.get(id);
+        if (!R) return false;
+        for (const k of ["zug", "urteil", "sek", "text", "baum", "macher"])
+            if (felder[k] !== undefined) R[k] = felder[k];
+        this._werkstattZeichneLeiste();
+        return true;
+    }
+
+    _werkstattListe() {
+        const W = this._werkstatt;
+        if (!W) return [];
+        const offen = this.state.uiActiveDrawer === "werkstatt";
+        return [...W.reiter.values()].map((R) => ({ id: R.id, name: R.name, welt: R.welt, baum: R.baum, macher: R.macher, zug: R.zug, urteil: R.urteil, sek: R.sek, text: R.text, lebt: !!R.rahmen, zieht: R.zieht, vorn: offen && W.vorn === R.id })); // prettier-ignore
+    }
+
+    // DER STAND DER WERKSTATT (nach jedem Wechsel): welcher Rahmen zeichnet, ob die Welt ruht, die Leiste
+    _werkstattStand() {
+        const W = this._werkstatt;
+        if (!W || typeof document === "undefined") return;
+        const offen = this.state.uiActiveDrawer === "werkstatt";
+        document.body.classList.toggle("werkstatt-offen", offen);
+        const studioVorn = offen && W.reiter.has(W.vorn) ? W.reiter.get(W.vorn) : null;
+        for (const R of W.reiter.values()) {
+            if (!R.rahmen) continue;
+            R.rahmen.classList.toggle("vorn", R === studioVorn);
+            R.rahmen.classList.toggle("zieht", R !== studioVorn && R.zieht);
+            const zeichnet = R === studioVorn || R.zieht;
+            if (zeichnet && !R.zeichnet && R.wecke) R.wecke();
+            R.zeichnet = zeichnet;
+        }
+        this._werkstattRuhe(!!studioVorn);
+        this._werkstattZeichneLeiste();
+    }
+
+    // DIE WELT RUHT, solange ein Studio vorn steht (Gesetz 1): ihre Bild-Schleife steht (`_loopRuht`: wer dann tickt, tickt selbst
+    // — die Akte der Tür tun es); wer sie währenddessen wieder anhängt (die Tür nach einem Akt), dessen Wunsch gilt erst beim Wechsel
+    _werkstattRuhe(an) {
+        const W = this._werkstatt;
+        const R = this.state.renderer;
+        if (!R || typeof R.setAnimationLoop !== "function") return;
+        if (an && !W.ruhe) {
+            let wunsch = null;
+            try {
+                wunsch = R.getAnimationLoop();
+            } catch {
+                return; // vor dem init des Renderers kommt ohnehin kein Takt (`_loopRuht`)
+            }
+            const eigen = Object.prototype.hasOwnProperty.call(R, "setAnimationLoop");
+            W.ruhe = { wunsch, eigen, orig: R.setAnimationLoop };
+            W.ruhe.orig.call(R, null);
+            R.setAnimationLoop = (f) => void (W.ruhe.wunsch = f);
+        } else if (!an && W.ruhe) {
+            const r = W.ruhe;
+            W.ruhe = null;
+            if (r.eigen) R.setAnimationLoop = r.orig;
+            else delete R.setAnimationLoop;
+            R.setAnimationLoop(r.wunsch);
+        }
+    }
+
+    _werkstattZeichneLeiste() {
+        const W = this._werkstatt;
+        if (!W || !W.leiste) return;
+        const offen = this.state.uiActiveDrawer === "werkstatt";
+        const knopf = (vorn, inhalt, klick) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "werkstatt-tab" + (vorn ? " vorn" : "");
+            b.setAttribute("role", "tab");
+            b.setAttribute("aria-selected", vorn ? "true" : "false");
+            b.append(...inhalt);
+            b.addEventListener("click", klick);
+            return b;
+        };
+        const span = (klasse, text) =>
+            Object.assign(document.createElement("span"), { className: klasse, textContent: text });
+        const teile = [
+            knopf(offen && W.vorn === "werkbank", [span("", this._t("ui.werkstatt-werkbank"))], () =>
+                this._werkstattVorne("werkbank")
+            ),
+        ];
+        for (const R of W.reiter.values()) {
+            const zu = span("zu", "×");
+            zu.title = this._t("ui.schliessen");
+            zu.addEventListener("click", (e) => (e.stopPropagation(), this._werkstattSchliesse(R.id)));
+            const urteil = R.urteil ? span(R.urteil === "ROT" ? "rot" : "gruen", `${R.urteil}${R.sek != null ? ` ${String(R.sek).replace(".", ",")} s` : ""}`) : null; // prettier-ignore
+            const b = knopf(offen && W.vorn === R.id, [span("", R.name), span("baum", R.baum ? `${R.macher ? R.macher + " · " : ""}${R.baum}` : this._t("ui.werkstatt-welt")), ...(R.zug != null ? [span("", `Zug ${R.zug}`)] : []), ...(urteil ? [urteil] : []), ...(R.rahmen ? [] : [span("ruht", this._t("ui.werkstatt-ruht"))]), zu], () => this._werkstattVorne(R.id)); // prettier-ignore
+            if (R.text) b.title = R.text;
+            teile.push(b);
+        }
+        // „+“: ein Studio der Welt öffnen (die Studios mit Tor, `worlds/tor-ziele.json` — die Datei, die das Tor schon liest)
+        const plus = document.createElement("select");
+        plus.className = "werkstatt-tab";
+        plus.setAttribute("aria-label", this._t("ui.werkstatt-studio-oeffnen"));
+        const wahl = (text, wert) =>
+            Object.assign(document.createElement("option"), { textContent: text, value: wert });
+        plus.append(wahl("+", ""));
+        for (const w of W.katalog || []) plus.append(wahl(w.split("/")[1], w));
+        plus.addEventListener("focus", () => this._werkstattKatalog(), { once: true });
+        plus.addEventListener("change", () => {
+            const w = plus.value;
+            if (w) this._werkstattOeffne({ id: "welt-" + w.split("/")[1], name: w.split("/")[1], welt: w, vorn: true });
+        });
+        teile.push(plus);
+        W.leiste.replaceChildren(...teile);
+    }
+
+    _werkstattKatalog() {
+        const W = this._werkstatt;
+        if (W.katalog) return;
+        fetch("worlds/tor-ziele.json")
+            .then((r) => r.json())
+            .then((j) => {
+                W.katalog = Object.keys(j.welten || {}).filter((w) => /^worlds\/[\w-]+\/index\.html$/.test(w));
+                this._werkstattZeichneLeiste();
+            })
+            .catch((e) =>
+                this.log(`Werkstatt: die Liste der Studios fehlt (worlds/tor-ziele.json) — ${e.message}`, "WARN")
+            );
     }
 
     // DIE SCHEIBEN JEDER TAFEL (spielgang.K3, für `_menueZeigen`): was die Tafel `ziel` nach ihrem ersten Bild füllt — die des Ich
