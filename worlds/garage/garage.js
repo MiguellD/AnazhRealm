@@ -239,7 +239,7 @@ function rebuild(){_wecke();RAEDER.length=0;sonne.shadow.needsUpdate=true;
   // LABOR = WELT (18.10.): der Wagen kommt vom Bauer der Welt (vehicle-core buildInstance — derselbe Bau wie der Foundry-Worker,
   // Baukörper · Haut · Räder, verjüngt und plan-konvex), mit den Hörern der Werkstatt (Lack, Türen, Rad-Ecken); die Ebenen
   // Rahmen · Gelenke · Lehren · Negativ legt die Werkstatt darüber.
-  [gPackage,gBody,gWheels]=VC.buildInstance(presetId,1,0,PE,ctx).children.slice();
+  [gPackage,gBody,gWheels]=VC.buildInstance(presetId,werkSame(),0,PE,ctx).children.slice();   // der Same des Werks (`werkSame`), bis 5.12. stand hier fest die 1
   gPackage.visible=V.pkg;gSprung.add(gPackage);gBody.visible=V.body;gSprung.add(gBody);
   gWheels.visible=V.wheels;vehicle.add(gWheels);  // ungefedert → bleibt am Boden geerdet
   gFrame=VC.buildFrame(H,PE,ctx); gFrame.visible=V.frame;   gSprung.add(gFrame);
@@ -291,11 +291,28 @@ let presetId='gt',kulturId=null;
 // Gattung und Kultur (Strg+Z · Strg+Umschalt+Z); der Rückweg baut wie der Hinweg.
 // (markiert: ob die Gattung noch leuchtet — ein Regler-Zug löscht die Marke, sein Rückgängig stellt sie wieder her)
 const sitz=AnazhHuelle.sitzung({werte:P,zustand:()=>({presetId,kulturId,markiert:[...pdiv.children].some(c=>c.classList.contains('on'))}),
-  zustandSetzen:z=>{presetId=z.presetId;kulturId=z.kulturId;const ids=Object.keys(VC.PRESETS);
-    [...pdiv.children].forEach((c,i)=>c.classList.toggle('on',z.markiert&&ids[i]===presetId));
-    const cids=Object.keys(CULTURES);[...cdiv.querySelectorAll('button')].forEach((c,i)=>c.classList.toggle('on',cids[i]===kulturId));},
+  zustandSetzen:z=>{presetId=z.presetId;kulturId=z.kulturId;marken(z.markiert);},
   anwenden:()=>rebuild()});
 sitz.leiste(document.getElementById('sitzung'),{seed:false});
+// die Marken der Leiste: die Gattung leuchtet nur `markiert` (kein Form-Regler weicht von ihr ab), die Kultur, solange sie gilt
+function marken(markiert){const ids=Object.keys(VC.PRESETS),cids=Object.keys(CULTURES);
+  [...pdiv.children].forEach((c,i)=>c.classList.toggle('on',!!markiert&&ids[i]===presetId));
+  [...cdiv.querySelectorAll('button')].forEach((c,i)=>c.classList.toggle('on',cids[i]===kulturId));}
+// DAS GEREICHTE WERK (der Rückweg der Hülle, `bruecke({ reise })`; 5.12.): ein Werk { preset, seed, ov } — das zuletzt gereichte der
+// Sitzung, sonst die Prägung der Welt aus dem enter — steht an der Bühne, wie der Bauer der Welt es mergt (`buildInstance`:
+// DEFAULT_P + Gattung + ov; ohne `epoche` im ov steht es heute). Der Same wählt den Lack der Gestalt (`lackIndex`) und bleibt der
+// Same des Werks, solange dieser Lack an der Leiste steht (`werkSame`); die Kultur nennt das ov an ihren fünf Zeichen (cEdge …
+// cLight, kein Regler trägt sie). Es kommt nach dem Stand von gestern (`sitzung` lädt zuerst) und liegt als EIN Schritt darüber:
+// das gereichte Werk hat Vorrang vor der gemerkten Gattung. Bis hier trug die Brücke kein `reise`: jedes gereichte Werk fiel still.
+function werkSetzen(w){const ov=w.ov||{};
+  if(!VC.PRESETS[w.preset])throw new Error('Garage: das gereichte Werk nennt keine Gattung des Kerns ('+w.preset+')');
+  if(!Number.isInteger(w.seed)||w.seed<0)throw new Error('Garage: der Same des gereichten Werks ist keine ganze Zahl ab 0 ('+w.seed+')');
+  presetId=w.preset;kulturId=Object.keys(CULTURES).find(c=>Object.entries(CULTURES[c].fx).every(([k,v])=>ov[k]===v))||null;
+  // eine Regler-Zeile, die weder Gattung noch Werk nennen (die Epoche), steht auf ihrem Startwert `def` — wie beim Zurücksetzen der Hülle
+  const basis=Object.assign({},VC.DEFAULT_P,VC.presetPatch(presetId));PARAMS.forEach(z=>{if(typeof basis[z.id]!=='number')basis[z.id]=z.def;});
+  for(const k in P)delete P[k];Object.assign(P,basis,ov);
+  werkSaat=w.seed;lackSetzen(VC.lackIndex(werkSaat));
+  marken(PARAMS.every(z=>z.dyn||P[z.id]===basis[z.id]));syncSliders();rebuild();}
 function presetSetzen(pid){presetId=pid;const ep=P.epoche;for(const k in P)delete P[k];   // die Gattung wählt die Form, nie die Zeit: die Epoche bleibt
   Object.assign(P,VC.DEFAULT_P,VC.presetPatch(pid),kulturId?CULTURES[kulturId].fx:{});if(ep!=null)P.epoche=ep;syncSliders();rebuild();}
 function kulturSetzen(kid){const alt=kulturId?CULTURES[kulturId].fx:{};const basis=Object.assign({},VC.DEFAULT_P,VC.presetPatch(presetId));
@@ -341,13 +358,19 @@ const PAINTS=VC.LACK_GESETZ;
 // DER SAME DES WERKS (studios.K4): die Gestalt der Welt, die den Lack der Leiste trägt — der Kern wählt je Gestalt einen Lack
 // (`lackIndex`), die Welt stellt ein Werk in die Gestalt, die die Bühne zeigte (`_foundryGestaltFor` liest den Samen als
 // `__gestalt`); Übergabe und Kosten-Leiste bauen sie. null, wenn keine Gestalt den Lack trägt (die Hülle sagt es).
-function werkSame(){const li=PAINTS.findIndex(pt=>pt[0]===lackMat.userData.__lack);for(let s=1;s<PAINTS.length;s++)if(VC.lackIndex(s)===li)return s;return null;}
+// DER SAME EINES GEREICHTEN WERKS (`werkSetzen`): er bleibt der Same der Bühne, solange sein Lack an der Leiste steht — acht
+// Lacke tragen jeden Samen (`lackIndex` reihum), ohne ihn meldete die Bühne für Same 12 den ersten Samen seines Lacks (4).
+let werkSaat=null;
+function werkSame(){const li=PAINTS.findIndex(pt=>pt[0]===lackMat.userData.__lack);if(werkSaat!==null&&VC.lackIndex(werkSaat)===li)return werkSaat;
+  for(let s=1;s<PAINTS.length;s++)if(VC.lackIndex(s)===li)return s;return null;}
 const prow=document.getElementById('paintrow');
+// W5: das Farbfeld IST der Lack der Welt (FARB-GESETZ + Lack-Art, derselbe Stoff je Lack); EIN Weg für den Klick und das gereichte Werk
+function lackSetzen(li){const pt=PAINTS[li];if(pt[2]){bodyMat=M.clay;}else{lackMat=VC.lackStoff(li);bodyMat=lackMat;}
+  document.querySelectorAll('#paintrow .sw').forEach((b,i)=>b.style.boxShadow=i===li?'0 0 0 2px var(--steel-bright)':'');clayB.classList.toggle('on',!pt[2]);}
 PAINTS.forEach((pt,li)=>{const sw=document.createElement('button');sw.className='sw';sw.title=pt[0];
   sw.style.cssText='width:21px;height:21px;border-radius:50%;border:2px solid rgba(120,150,175,.32);background:#'+pt[1].toString(16).padStart(6,'0')+';cursor:pointer;padding:0;flex:none';
   if(pt[0]===lackMat.userData.__lack)sw.style.boxShadow='0 0 0 2px var(--steel-bright)';
-  sw.onclick=()=>{if(pt[2]){bodyMat=M.clay;}else{lackMat=VC.lackStoff(li);bodyMat=lackMat;}   // W5: das Farbfeld IST der Lack der Welt (FARB-GESETZ + Lack-Art, derselbe Stoff je Lack)
-    document.querySelectorAll('#paintrow .sw').forEach(b=>b.style.boxShadow='');sw.style.boxShadow='0 0 0 2px var(--steel-bright)';clayB.classList.toggle('on',!pt[2]);rebuild();};
+  sw.onclick=()=>{lackSetzen(li);rebuild();};
   prow.appendChild(sw);});
 // Ergebnis: nur das fertige Fahrzeug (Haut + Räder + Zelle/Sitze), ohne Hilfsgeometrie & Notizen
 const ergB=document.getElementById('ergebnis');let ergOn=false;
@@ -792,6 +815,13 @@ AnazhHuelle.bruecke({
         const ov = Object.assign({}, kulturId && VC.CULTURES[kulturId] ? VC.CULTURES[kulturId].fx : {});
         PARAMS.forEach((z) => (ov[z.id] = P[z.id]));
         return { kind: "vehicle", preset: presetId, seed, ov };
+    },
+    // DER RÜCKWEG: das reisende Werk (das zuletzt gereichte der Sitzung, sonst die Prägung der Welt) stellt Gattung, Same (den Lack
+    // der Gestalt), Kultur und Regler der Bühne — EIN Schritt der Sitzung (`werkSetzen`)
+    reise: function (w) {
+        sitz.schritt(function () {
+            werkSetzen(w);
+        });
     },
     wurzel: () => vehicle,
     werkOrt: document.getElementById("werkOrt"),
