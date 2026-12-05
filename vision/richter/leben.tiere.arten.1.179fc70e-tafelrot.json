@@ -47,18 +47,17 @@
   ],
   "richter": "bfa3cf1b2bd4",
   "orte": [
-   "gang -19,-5",
-   "spielgang"
+   "gang -19,-5"
   ],
   "raum": "ort",
   "schlechtester": {
    "arten_bild": {
-    "wert": 0,
-    "ort": "spielgang"
+    "wert": 3,
+    "ort": "gang -19,-5"
    },
    "biome": {
     "wert": 3,
-    "ort": "spielgang"
+    "ort": "gang -19,-5"
    },
    "spielstunden": {
     "wert": 1.39,
@@ -66,10 +65,10 @@
    },
    "klassen_maske_px": {
     "wert": 200,
-    "ort": "spielgang"
+    "ort": "gang -19,-5"
    }
   },
-  "akten": 20,
+  "akten": 4,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
