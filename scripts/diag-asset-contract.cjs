@@ -480,6 +480,16 @@ function leuchtUrteil(flaechen, fc = FC) {
 // Wedel der Konifere Laub (Typ 1): Fichte, Tanne und Mammut standen im Winter nah kahl, ihre Karte voll.
 const jahrUrteil = (mess) =>
     mess.filter((m) => (m.nadel ? m.laub : m.blatt && !m.laub)).map((m) => `Jahr: ${m.fall} ${m.nadel ? "Nadel fällt" : "Laub steht"} im Winter`);
+// (J) DIE BLÜTE DER KÄTZCHENBLÜHER (jahreslauf#3, rein — der Selbsttest füttert es): jede Art, deren Blüte das PHAENO_GESETZ
+// trägt (Hasel, Erle, Birke), trägt in jeder Stufe mit Kätzchen (phyto-core KAETZCHEN_GESETZ `teil`) Ecken vom Typ der Blüte —
+// ihr Leser ist `_jahrLage` (`bluehImJahr` der Art) und der Bake der Karte. Bis jahreslauf#3 rechnete der Stoff die Blüte dieser
+// Arten, aber 0 Ecken trugen sie (Hasel, Erle, Birke je L0 und L1: 0 Blüten-Ecken). `mess` [{ fall, rezept, art, bluete }],
+// `kopplung` die Täter von phyto-core `kaetzchenKopplung`, `rezepte` die Rezepte mit Kätzchen → [Täter]
+const bluetenUrteil = (mess, kopplung, rezepte) => [
+    ...kopplung.map((x) => `Blüte: ${x}`),
+    ...mess.filter((m) => !(m.bluete > 0)).map((m) => `Blüte: ${m.fall} trägt die Blüte der Art ${m.art} (PHAENO_GESETZ), aber keine Ecke der Blüte`),
+    ...rezepte.filter((r) => !mess.some((m) => m.rezept === r)).map((r) => `Blüte: das Kätzchen von ${r} wurde nie gebaut — die Wand sieht es nicht`),
+]; // prettier-ignore
 // (Ä) DIE ÄHRE AM FUSS UND DER WIRT JEDER GESTALT (w26-winter-fichte-2, die Ecken des Jahrs): der Wirt (`_foundryBuildMesh` der
 // geladenen Klasse) baut JEDE gelieferte Gestalt ohne Wurf — ein Wurf am Bau cacht nie, die Welt bestellt neu und wirft
 // tausendfach —, und emitGrass gebiert den Anker jeder Ähre (Typ `halm`, aCenter y > 0) auf dem Fuß ihres Stängels (aCenter
@@ -627,6 +637,7 @@ hauptLauf(async () => {
     const bildMess = {};
     const wurfMess = [];
     const jahrMess = [];
+    const bluetenMess = []; // (J) die Blüte der Kätzchenblüher
     const [aehren, aehrenProbe, eckForm, verbandProbe] = [[], {}, [], []];
     const [leuchtFlaechen, leuchtGesehen] = [[], new Set()];
     let kronenProbe = null;
@@ -670,6 +681,14 @@ hauptLauf(async () => {
         const fernMess = [];
         // SCHWEBE + BODEN je gebauter Baum-L0 (Goldens und Gestalten der Welt).
         const kroneWand = (c, a, fall) => {
+            // (J) die Blüte der Kätzchenblüher, Baum UND Strauch, je Stufe mit Kätzchen
+            const kz = c.lod <= 1 ? PC.kaetzchenArt(c.presetId) : null;
+            if (kz && kz.teil[c.lod] > 0) {
+                const T = KLASSE.ctx.SAISON_GESETZ.typ;
+                let bl = 0;
+                for (const m of a.meshes) for (const t of m.attrs?.aType ? dek(m.attrs.aType.b64, Float32Array) : []) bl += t === T.bluete;
+                bluetenMess.push({ fall, rezept: c.presetId, art: kz.art, bluete: bl });
+            }
             if (c.lod > 1 || artVon(c.presetId) !== "tree") return;
             // (J) die Ecken des Jahrs je Gestalt, L0 und L1 (die Typen liest der Kern der Klasse: SAISON_GESETZ `typ`)
             const T = KLASSE.ctx.SAISON_GESETZ.typ;
@@ -968,6 +987,16 @@ hauptLauf(async () => {
         const jS = jahrUrteil([{ nadel: 1, laub: 1 }, { blatt: 1 }]).length === 2;
         console.log(`Jahres-Wand (J): ${jahrMess.length} Gestalten · Selbsttest ${jS ? "✅" : "❌"}`);
         if (!jS) fails.push("Selbsttest der Jahres-Wand feuert nicht");
+        // (J) DIE BLÜTE und ihr Selbsttest: die Gestalt ohne Blüten-Ecke (jede Kätzchen-Art vor jahreslauf#3), die Art mit Blüte ohne
+        // Kätzchen (eine Blüte-Zeile mehr im PHAENO_GESETZ) und das nie gebaute Kätzchen MÜSSEN rot werden
+        const kzRezepte = Object.keys(PC.KAETZCHEN_GESETZ.arten);
+        fails.push(...bluetenUrteil(bluetenMess, PC.kaetzchenKopplung(), kzRezepte));
+        const bS =
+            bluetenUrteil([{ fall: "S", rezept: "strauch", art: "busch_hazel", bluete: 0 }], [], ["strauch"]).length === 1 &&
+            bluetenUrteil([], PC.kaetzchenKopplung({ bluete: Object.assign({ baum_eiche: 400 }, PC.PHAENO_GESETZ.bluete) }), []).length === 1 &&
+            bluetenUrteil([], [], ["strauch"]).length === 1;
+        console.log(`Blüten-Wand (J): ${bluetenMess.length} Gestalten mit Kätzchen (${bluetenMess.map((m) => m.fall + " " + m.bluete).join(" · ")}) · Selbsttest ${bS ? "✅" : "❌"}`); // prettier-ignore
+        if (!bS) fails.push("Selbsttest der Blüten-Wand feuert nicht");
         // (Ä) DIE ÄHRE AM FUSS und ihr Selbsttest an den gebauten Teilen: die Geburt bis w26 (der Anker auf der Spitze seines
         // Stängels) und die zweite Verlegung im Wirt (`halmAehrenFuss` über den geborenen Ankern, am Gras wie am Schilf) MÜSSEN rot werden
         fails.push(...aehren.filter(Boolean).map((x) => "Ähre: " + x));

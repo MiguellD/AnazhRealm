@@ -8575,6 +8575,48 @@
         const ab = A.min(A.max(A.mul(A.add(d, A.k(-P.bluehKd)), A.k(h)), A.k(0)), A.k(1));
         return A.mul(A.mul(auf, A.add(A.k(1), A.mul(ab, A.k(-1)))), A.k(P.bluehMax));
     }
+    // DAS KÄTZCHEN (Meisterkarte 2 leben.pflanzen.jahreslauf#3, additiv): die Arten, deren Blüte das PHAENO_GESETZ trägt — Hasel,
+    // Schwarz-Erle, Hänge-Birke, die Kätzchenblüher —, tragen ihre Blüte als Organ der Gestalt: das männliche Kätzchen hängt am
+    // Trieb (Ecken vom Typ der Blüte, SAISON_GESETZ `typ.bluete`, ihre Mitte der Ansatz am Trieb), das Jahr zieht es über
+    // `bluehImJahr` der Art aus dem Ansatz und wieder zurück (`_jahrLage`, Labor `injectWind`). Bis hier rechnete der Stoff die
+    // Blüte dieser drei Arten je Art, aber keine Ecke ihrer Gestalt trug den Typ der Blüte: das Gesetz hatte 0 Leser-Ecken.
+    // Die Maße zur Blüte (die Länge im Welt-Maß, m — die Gestalt teilt durch die Welt-Skala ihrer Art): Hasel 5–12 cm, blassgelb,
+    // vor dem Laub (Corylus avellana, Wikipedia); Schwarz-Erle bis 6 cm (Woodland Trust 2018), 5–10 cm (Wikipedia), 5–13 cm
+    // (USDA Silvics), zur Blüte gelb; Hänge-Birke 4–5 cm (Woodland Trust 2018), 3–6 cm, gelbbraun, je Trieb 2–4. `je` die Kätzchen
+    // je Trieb der Nah-Stufe, `teil` der Anteil der Triebe, die Kätzchen tragen, je Stufe [Nah, Mittel] (derselbe Wurf aus der Lage
+    // des Triebs: die Mittel-Stufe eine Teilmenge der Nah-Stufe). Beide hält die Zeile der Stufe (lod.budget tree/shrub): über 12
+    // Samen gemessen bleibt jede Stufe in ihrer Zeile, ohne dass die Rinde neu geteilt wird — die Birke trägt darum 1 je Trieb an
+    // 35 % der Triebe (das Band 2–4 je Trieb trüge tree[0] nicht: ihre dichteste Nah-Stufe hält 11 450 von 12 000 Dreiecken).
+    // `neigung` das Hängen (unten + neigung × die Richtung des Triebs: das Kätzchen hängt schlaff, fast lotrecht), `streuung` der
+    // Fächer der Kätzchen eines Triebs, `spitze` die Dicke der Spitze ÷ die des Ansatzes, `seiten` die Röhre (6 Dreiecke).
+    var KAETZCHEN_GESETZ = Object.freeze({
+        arten: Object.freeze({
+            strauch: Object.freeze({ art: "busch_hazel", laenge: 0.085, band: [0.05, 0.12], dicke: 0.009, je: 2, teil: [1, 0.15], farbe: 0xd2ad55 }),
+            erle: Object.freeze({ art: "baum_erle", laenge: 0.075, band: [0.05, 0.13], dicke: 0.008, je: 2, teil: [1, 0.15], farbe: 0xb08a48 }),
+            birke: Object.freeze({ art: "baum_birke", laenge: 0.045, band: [0.03, 0.06], dicke: 0.006, je: 1, teil: [0.35, 0.1], farbe: 0xb49a50 }),
+        }),
+        neigung: 0.15,
+        streuung: 0.12,
+        spitze: 0.75,
+        seiten: 3,
+    });
+    // Die Zeile des Kätzchens einer Gestalt (der Name des Rezepts, `strauch` · `erle` · `birke`) oder null
+    function kaetzchenArt(rezept) {
+        const z = KAETZCHEN_GESETZ.arten[rezept];
+        return z || null;
+    }
+    // DER LESER DES BLÜTE-GESETZES (die Linse J der Asset-Wand): jede Art mit einer Zeile der Blüte im PHAENO_GESETZ trägt genau
+    // eine Zeile des Kätzchens, jede Zeile des Kätzchens eine Art mit Blüte → [Täter] (leer: gekoppelt)
+    function kaetzchenKopplung(phaeno, kaetzchen) {
+        const P = phaeno || PHAENO_GESETZ,
+            K = (kaetzchen || KAETZCHEN_GESETZ).arten;
+        const zu = Object.keys(K).map((r) => K[r].art);
+        const v = [];
+        for (const a of Object.keys(P.bluete))
+            if (zu.filter((x) => x === a).length !== 1) v.push(`${a}: Blüte im PHAENO_GESETZ ohne genau ein Kätzchen`);
+        for (const r of Object.keys(K)) if (!Number.isFinite(P.bluete[K[r].art])) v.push(`${r}: Kätzchen ohne Blüte der Art ${K[r].art}`);
+        return v;
+    }
     // DER ACKER UND SEINE FRUCHT (Meisterkarte 2 mensch.nahrung frucht S1 · hand S2, additiv): ein bestellter Acker trägt die Spur
     // der Arbeit und den Wuchs der Kulturpflanze als FUNKTION der Tage seit seiner Saat — kein Zustand, keine Liste. `furche`: die
     // Kämme des Pflugs quer zur Zugrichtung gereiht (Abstand der Furchen eines Beetpflugs 0,25–0,35 m, der frisch gewendete Kamm
@@ -9392,6 +9434,9 @@
         gruenSumme: gruenSumme, // jahreslauf#2 — die Grünland-Temperatursumme zur Phase aus der Jahres-Welle des Orts
         laubImJahr: laubImJahr, // jahreslauf#2 — das Laub einer Art im Jahr über einer Algebra (CPU, Stoff)
         bluehImJahr: bluehImJahr, // jahreslauf#2 — die Blüte einer Art im Jahr über einer Algebra (CPU, Stoff)
+        KAETZCHEN_GESETZ: KAETZCHEN_GESETZ, // jahreslauf#3 — das Kätzchen der Kätzchenblüher: Länge, Dicke, Farbe, je Trieb
+        kaetzchenArt: kaetzchenArt, // jahreslauf#3 — die Zeile des Kätzchens eines Rezepts oder null
+        kaetzchenKopplung: kaetzchenKopplung, // jahreslauf#3 — die Linse J: Blüte-Zeile ↔ Kätzchen → [Täter]
         ACKER_GESETZ: ACKER_GESETZ, // acker-kette — der bestellte Acker: Furchen des Pflugs, die Kulturpflanze in Reihen, ihr Wuchs je Tag
         ackerStand: ackerStand, // acker-kette — der Stand des Ackers n Tage nach der Saat (Höhe, Reife, Deckung, Stoppel, Farbe)
         ackerTage: ackerTage, // acker-kette — die Tage seit der Saat des Dorfs zur Phase des Jahrs

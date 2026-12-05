@@ -2926,6 +2926,45 @@ function emitTreeRezept(P, stufe) {
             __holzEnde(barkGeos, b.p, b.d, b.r, P, splitter, false, vegFarbe(0x8a7a62), vegFarbe(0x9a8e7e));
         __totholzRinde(barkGeos, nodes, P);
     }
+    // DAS KÄTZCHEN (jahreslauf#3, phyto-core KAETZCHEN_GESETZ): die Kätzchenblüher (Hasel, Erle, Birke) hängen an jedem gewählten
+    // Trieb ihre Kätzchen — Ecken vom Typ der Blüte, die Mitte ihr Ansatz: das Jahr zieht sie über die Blüte ihrer Art
+    // (`bluehImJahr`) aus dem Trieb und wieder hinein, außerhalb der Blüte stehen sie im Ansatz (kein Bildpunkt). Sie reisen im
+    // Teil der Rinde (die Rinde lebt über ihre Ecken-Farbe, Rauheit 0,93 — kein neuer Draw: die Zeile tree[0] trägt 2), Nah-
+    // und Mittel-Stufe; die Wahl ist ein Wurf aus der Lage des Triebs (kein Zug aus RNG: jeder andere Teil bleibt byte-gleich).
+    {
+        const z = !P.tot && stufe <= 1 ? self.__phytoCore.kaetzchenArt(CURRENT) : null;
+        if (z) {
+            const K = self.__phytoCore.KAETZCHEN_GESETZ;
+            const sk = __weltSkalaArt(CURRENT);
+            const len = z.laenge / sk,
+                r0 = (z.dicke * 0.5) / sk;
+            const col = vegFarbe(z.farbe),
+                teil = z.teil[stufe],
+                je = stufe === 0 ? z.je : 1;
+            const fr = (v) => v - Math.floor(v);
+            for (const l of nodes.leaves) {
+                const h = fr(Math.sin(l.pos[0] * 269.5 + l.pos[1] * 183.3 + l.pos[2] * 246.1) * 43758.5453);
+                if (!(h < teil)) continue;
+                for (let k = 0; k < je; k++) {
+                    const a = (h * 7.0 + k * 0.618) * 6.2832,
+                        ox = Math.cos(a) * K.streuung,
+                        oz = Math.sin(a) * K.streuung;
+                    const d = vnorm([l.dir[0] * K.neigung + ox, -1 + l.dir[1] * K.neigung, l.dir[2] * K.neigung + oz]);
+                    const p0 = [l.pos[0] + ox * len * k, l.pos[1], l.pos[2] + oz * len * k];
+                    const p1 = vadd(p0, vscl(d, len * (0.8 + 0.4 * fr(h * 13.7 + k * 0.37))));
+                    const n0 = barkGeos.length;
+                    pushSegment(barkGeos, p0, p1, r0, r0 * K.spitze, K.seiten, l.sway, l.sway, l.phase, l.omega, col, col, SAISON_GESETZ.typ.bluete);
+                    if (barkGeos.length === n0) continue;
+                    const ac = barkGeos[n0].attributes.aCenter.array;
+                    for (let i = 0; i < ac.length; i += 3) {
+                        ac[i] = p0[0];
+                        ac[i + 1] = p0[1];
+                        ac[i + 2] = p0[2];
+                    }
+                }
+            }
+        }
+    }
     addMerged(barkGeos, P.barkType === "birch" ? barkMatBirch : barkMat); // KEIN Weld -> eigene Normalen, kein verschmierter Blob am Fuss
     emitRoots(P); // Wurzeln zurueck (hochgeladene Version: emitRoots, Farbe barkA*0.72/barkB*0.58, aus dem Flarefuss)
     // DIE NORMALE DER KRONE (K68): Klingen, Nadeln, Karten und Wedel der Krone lichten mit dem Kronen-Ellipsoid (phyto-core
