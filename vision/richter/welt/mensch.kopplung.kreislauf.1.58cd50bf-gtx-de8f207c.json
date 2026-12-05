@@ -1,0 +1,52 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "58cd50bfbb76e2dd75dba5494e3977de75574a32",
+ "gelandet": false,
+ "datum": "2026-12-05T01:00:28.452Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "822913027",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "mahl_feld_pct": 0
+  },
+  "soll": [
+   {
+    "wort": "mahl_feld_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6ee0a8248098",
+  "wort": "plan/worte.json",
+  "wo": "822913027",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 0 (≥ 90) · am Ort 822913027 · das Soll des Buchs reißt: mahl_feld_pct 0 % (≥ 90)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: horizont 2, spielZeit 1811 s)",
+  "fenster": {
+   "bild_p95_ms": 65.29,
+   "bild_max_ms": 2696.83,
+   "bilder": 1425,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: horizont 2, spielZeit 1811 s)",
+   "brach": [
+    "Welt steht nicht (offen: horizont 2, spielZeit 1811 s)"
+   ],
+   "vram_mb": 133.1,
+   "heap_mb": 469.6
+  }
+ }
+}
