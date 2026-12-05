@@ -236,10 +236,36 @@ class AnazhRealm_studio_bruecke {
         };
         const ankunft = urteil.fall === "bauer" && T.produkte.some((p) => p.leser === "_kernWeltAmOrt");
         const urteilZeile = `${urteil.fall}${urteil.geaendert.length ? ` (geändert: ${urteil.geaendert.slice(0, 6).join(", ")}${urteil.geaendert.length > 6 ? ` … ${urteil.geaendert.length}` : ""})` : ""}${urteil.welt.length ? ` — verlangt von ${urteil.welt.slice(0, 4).join(", ")}` : ""}`; // prettier-ignore
+        // DER BEWEIS AM NAMENSRAUM (fluss 22; Band: Vite HMR — ein Update, das keine Grenze annimmt, lädt die Seite GANZ und sagt es,
+        // vite.dev/guide/api-hmr; Erlang/OTP: die neue Fassung gilt erst, wenn der Code-Server sie geladen meldet,
+        // erlang.org/doc/system/code_loading): „getauscht“ heißt, jeder Export des neuen Texts steht im Namensraum der Seite — sonst
+        // kam die Datei nicht an, und der Tausch sagt „lädt neu“ mit ihrem Namen VOR dem Laden, nie GRÜN über dem alten Rumpf.
+        // Das Zeichen: jede Funktion des Namensraums trägt den Code des neuen Texts (`_nsFaehrt`) — der Faden lädt denselben Text
+        // (`_gesetzFaedenTausch`, die Quelle `ersetze`)
+        const getragen = [];
+        for (const d of zeile.scripts) getragen.push(await this._buchGeladen(d));
+        const angekommen = () => {
+            const fehlt = [];
+            let n = 0;
+            zeile.scripts.forEach((d, i) => {
+                const f = AnazhRealm._nsFaehrt(globalThis[buecher[i].ns], texte[i], getragen[i]);
+                n += f.n;
+                if (f.alt.length) fehlt.push(`${d} (${buecher[i].ns} fährt ${f.alt.slice(0, 4).join(", ")}${f.alt.length > 4 ? ` … ${f.alt.length}` : ""} alt)`); // prettier-ignore
+            });
+            return { fehlt, n };
+        };
+        const nichtAn = (fehlt) => {
+            const grund = "nicht angekommen: " + fehlt.join("; ");
+            this.log("KERN-TAUSCH " + id + ": lädt neu — " + grund, "WARN");
+            this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-neu", { kern: id, grund }));
+            return { kern: id, neuLaden: grund, dateien: [], alt: [], urteil: urteilZeile };
+        };
         if (urteil.fall === "nichts") {
+            const an = angekommen();
+            if (an.fehlt.length) return nichtAn(an.fehlt);
             merkeTexte();
             this.log(`KERN-TAUSCH ${id}: ${urteilZeile} — kein Leser liest eine Änderung, nichts fällt`, "INFO");
-            return { kern: id, dateien: urls, faeden: 0, alt: [], urteil: urteilZeile };
+            return { kern: id, dateien: urls, faeden: 0, alt: [], urteil: urteilZeile, namensraum: an.n };
         }
         const alt = new Map(buecher.map((b) => [b.ns, globalThis[b.ns]]));
         const baecker = AnazhRealm._ofenBaecker(); // die Bäcker des Ofens VOR dem Laden (`_kernTauschOfen`)
@@ -358,6 +384,8 @@ class AnazhRealm_studio_bruecke {
                   ]),
             ...planLeser,
         ].join(" · ");
+        const an = angekommen();
+        if (an.fehlt.length) return nichtAn(an.fehlt);
         this.log(
             `KERN-TAUSCH ${id}: ${urls.length} Datei(en) neu (${[...alt.keys()].join(", ")}), Urteil ${urteilZeile}, ${leser}`,
             "INFO"
@@ -368,6 +396,7 @@ class AnazhRealm_studio_bruecke {
             faeden,
             alt: halter,
             urteil: urteilZeile,
+            namensraum: an.n,
             ...(planLeser.length ? { plaene: planLeser } : {}),
             ...(plaene.size ? { umzug: [...plaene.values()].map((p) => p.zahl) } : {}),
             ...(ankunft ? { amOrt: `${T.welt} — verlangt von ${urteil.welt.slice(0, 4).join(", ")}` } : {}),
@@ -1569,15 +1598,37 @@ class AnazhRealm_studio_bruecke {
             return `${n} (${z})`;
         });
     }
-    // DER TEXT EINES BUCHS DER WURZEL, WIE DIE SEITE IHN TRÄGT: nach einem Tausch der getauschte, sonst der, den der Browser beim
-    // Laden der Seite speicherte (`only-if-cached`: nie ein neuer Abruf) — fehlt er, ist er unbekannt (null)
+    // DER TEXT EINES BUCHS DER WURZEL, WIE DIE SEITE IHN TRÄGT: EINE Quelle, `_buchTexte` — nach einem Tausch der getauschte, vor
+    // ihm der Text des Ladens, den die Tür VOR dem Tausch hineinlegt (werkbank `seitenTausch` `getragen`: `git show <Kopf des
+    // Ladens>:<datei>`) — fehlt er, ist er unbekannt (null, das Urteil sagt laut „bauer“). Bis fluss 22 las sie den Speicher des
+    // Browsers (`only-if-cached`); jeder Abruf mit `no-cache` schreibt ihn neu — der Tausch selbst holte den neuen Text VOR dem
+    // Urteil (`kernTausch` `hole`), das Urteil verglich neu mit neu („nichts“), die Folge meldete samen getauscht, die Seite fuhr
+    // den alten Rumpf (einheit 2, 7ebc674f, 5.12. 19:40)
     async _buchGeladen(datei) {
-        if (this._buchTexte && this._buchTexte.has(datei)) return this._buchTexte.get(datei);
-        const s = [...document.scripts].find((x) => (x.getAttribute("src") || "").replace(/\?.*$/, "") === datei);
-        const a = s
-            ? await fetch(s.getAttribute("src"), { cache: "only-if-cached", mode: "same-origin" }).catch(() => null)
-            : null;
-        return a && a.ok ? a.text() : null;
+        return this._buchTexte && this._buchTexte.has(datei) ? this._buchTexte.get(datei) : null;
+    }
+    // DER RUMPF, DEN DER NAMENSRAUM FÄHRT (rein bis auf die Seite): je Funktion im Namensraum `ns` ihr Text (`Function.prototype.toString`
+    // gibt die Quelle, die die Seite lud), als Code (`_codeKern`: ohne Kommentar und Umbruch) gesucht im Code des neuen Texts — eine
+    // Funktion, deren Code der neue Text nicht trägt, der getragene (`getragen`, der Text vor dem Tausch) aber schon, fährt die alte
+    // Fassung, ebenso eine, deren Name der neue Text als Funktion erklärt (so hält der Beweis auch, wenn der getragene Text falsch
+    // wäre); sonst gehört sie einem anderen Buch (fachwerk reicht `flurPlan` der Flur weiter). → { alt: [Name], n: geprüfte Funktionen }
+    static _nsFaehrt(ns, text, getragen = null) {
+        const [neu, vor] = [AnazhRealm._codeKern(text), getragen == null ? null : AnazhRealm._codeKern(getragen)];
+        const aus = { alt: [], n: 0 };
+        for (const k of Object.keys(ns || {})) {
+            const f = ns[k];
+            if (typeof f !== "function") continue;
+            const q = Function.prototype.toString.call(f);
+            if (q.includes("[native code]")) continue;
+            const c = AnazhRealm._codeKern(q).trim();
+            // das eigene Glied: sein Code stand im getragenen Text, oder der neue Text erklärt eine Funktion seines Namens
+            const eigen = () =>
+                (vor !== null && vor.includes(c)) ||
+                (/^[A-Za-z_$][\w$]*$/.test(f.name) && new RegExp(`function\\s*\\*?\\s*${f.name.replace(/\$/g, "\\$")}\\s*\\(`).test(text)); // prettier-ignore
+            if (neu.includes(c)) aus.n++;
+            else if (eigen()) aus.alt.push(k);
+        }
+        return aus;
     }
     // WAS EIN NEUER TEXT EINES BUCHS DER WURZEL ÄNDERT (`var __ns = (function () { … return Object.freeze({ … }); })();`): seine
     // Glieder sind die Erklärungen der obersten Ebene (`function x`, `const|let|var x`), je bis zur nächsten, ohne ganze

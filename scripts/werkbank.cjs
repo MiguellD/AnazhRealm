@@ -2618,17 +2618,53 @@ async function starte() {
     };
     // DER TAUSCH IN DER SEITE (die EINE Naht für `/tausch` und `/probe`): `stammTausch` · `fadenTausch` · `kernTausch` lesen ihren Text
     // wie immer über `fetch` — trägt der Akt den Text selbst (`texte`: Pfad → Inhalt, aus dem Baum des Rufers oder vom Kopf der Welt),
-    // antwortet die Seite für genau diese Pfade mit ihm, solange der Tausch läuft; jede andere Datei und der Blick auf den geladenen
-    // Text (`only-if-cached`, `_buchGeladen`) gehen an den Server der Seite. So tauscht die Welt einen Stand, den ihr Baum nie trägt
-    const seitenTausch = (arg, texte) =>
+    // antwortet die Seite für genau diese Pfade mit ihm, solange der Tausch läuft; jede andere Datei geht an den Server der Seite.
+    // So tauscht die Welt einen Stand, den ihr Baum nie trägt.
+    // DER GELADENE TEXT KOMMT VON DER TÜR (fluss 22, `getragen`): je Datei, die das Urteil vergleicht (die Zeile des Kerns und die
+    // Zeilen, die ihn lesen, oder das Buch), legt die Tür VOR dem Tausch den Text in `_buchTexte`, den die Seite trägt — aus der
+    // EINEN Quelle `weltFassung` (der letzte Tausch, sonst `git show <Kopf des Ladens>`), nur wo die Seite noch keinen eigenen hat.
+    // Bis hier las die Seite den Speicher des Browsers, den ihr eigener Abruf eben neu geschrieben hatte
+    const ladeText = new Map(); // `${ladeKopf}:${datei}` → Text (ein Kopf ändert sich nie; ein git-Ruf ≈ 0,6 s)
+    const getragenFuer = async (arg, texte) => {
+        const dateien = new Set(arg.datei ? [arg.datei] : []);
+        if (arg.kern) {
+            let M = [];
+            try {
+                M = JSON.parse((texte && texte["cores.manifest.json"]) || fs.readFileSync(path.join(root, "cores.manifest.json"), "utf8"));
+            } catch {}
+            for (const c of M) if (c && (c.id === arg.kern || (c.liest || []).includes(arg.kern))) for (const d of c.scripts) dateien.add(d);
+        }
+        const hat = new Set(await page.evaluate((ds) => ds.filter((d) => r._buchTexte && r._buchTexte.has(d)), [...dateien]));
+        const aus = {};
+        for (const k of ladeText.keys()) if (!k.startsWith(`${welt.ladeKopf}:`)) ladeText.delete(k); // ein neues Laden, ein neuer Kopf
+        for (const d of dateien) {
+            if (hat.has(d)) continue;
+            try {
+                aus[d] = weltTraegt.has(d) ? weltTraegt.get(d) : ladeText.get(`${welt.ladeKopf}:${d}`);
+                if (aus[d] === undefined) ladeText.set(`${welt.ladeKopf}:${d}`, (aus[d] = weltFassung(weltTraegt, d, welt.ladeKopf, (ref) => gitRuf("show", ref)))); // prettier-ignore
+            } catch {
+                delete aus[d]; // die Datei trug der Kopf des Ladens nicht: unbekannt, das Urteil sagt „bauer“ laut
+            }
+        }
+        return aus;
+    };
+    // die Probe fragt das Urteil VOR dem Tausch (`kernUrteil`): derselbe geladene Text liegt vorher in der Seite
+    const getragenLegen = async (arg, texte) =>
+        page.evaluate((getragen) => {
+            const B = r._buchTexte || (r._buchTexte = new Map());
+            for (const [d, t] of Object.entries(getragen)) if (!B.has(d)) B.set(d, t);
+        }, await getragenFuer(arg, texte));
+    const seitenTausch = async (arg, texte) =>
         page.evaluate(
-            async (id, datei, texte) => {
+            async (id, datei, texte, getragen) => {
+                const B = r._buchTexte || (r._buchTexte = new Map());
+                for (const [d, t] of Object.entries(getragen)) if (!B.has(d)) B.set(d, t);
                 const echt = window.fetch;
                 const basis = decodeURIComponent(new URL(".", location.href).pathname);
                 if (texte)
                     window.fetch = (u, o) => {
                         const p = decodeURIComponent(new URL(typeof u === "string" ? u : u.url, location.href).pathname).slice(basis.length);
-                        if (texte[p] === undefined || (o && o.cache === "only-if-cached")) return echt(u, o);
+                        if (texte[p] === undefined) return echt(u, o);
                         return Promise.resolve(new Response(texte[p], { status: 200, headers: { "Content-Type": "text/javascript" } }));
                     };
                 try {
@@ -2642,7 +2678,8 @@ async function starte() {
             },
             arg.kern || null,
             arg.datei || null,
-            texte || null
+            texte || null,
+            await getragenFuer(arg, texte)
         );
     // DIE STIMME DER WELT IM AKT (die Probe, vorher und nachher): das Bruch-Buch, der Wurf, je Sprosse ihr Rot, die Bildzeit (Median
     // von 15 Takten der Werkbank) — gelesen in der Seite, ohne zweiten Akt
@@ -3643,6 +3680,7 @@ async function starte() {
                         // verlangt ein geänderter Bauer der Welt die Ankunft am Ort, stünden vorher ↔ nachher nicht in derselben Welt, und der
                         // Rücktausch hieße eine zweite — die Probe nimmt es nicht, VOR jedem Griff, beim Namen; der Ofen und ein Kommentar fließen
                         for (const x of args.filter((y) => y.kern)) {
+                            await getragenLegen(x, texte);
                             const u = await page.evaluate((id, t) => r.kernUrteil(id, t), x.kern, hinText(x));
                             if (u.ankunft) throw new Error(`${x.kern} kommt am Ort neu an — geändert ${u.geaendert.slice(0, 4).join(", ") || "(der Rumpf)"}, verlangt von ${u.welt.slice(0, 4).join(", ")} (Urteil nach ${Date.now() - t0} ms) — die Probe nimmt es nicht, die Folge tauscht es`); // prettier-ignore
                         }
@@ -5330,6 +5368,17 @@ function stammRegelSelbsttest(teile) {
     ohneSeite._seite = undefined;
     const u0 = ohneSeite._bauerFaden("_kammKroneMesh", ohneSeite._stammHerkunft());
     if (!u0.grund) f.push("ohne `_seite` (die Seite stand nie) gehört alles der Seite — die Regel nahm die Ankunft: " + JSON.stringify(u0)); // prettier-ignore
+    // DER BEWEIS AM NAMENSRAUM (fluss 22, `_nsFaehrt`): die Seite fährt den alten Rumpf von `a` — ROT, auch wenn der getragene Text
+    // falsch der neue ist (der Fall samen 7ebc674f); ein Kommentar ist keine alte Fassung; die weitergereichte fremde Funktion zählt nie
+    if (typeof A._nsFaehrt !== "function") return f.concat("die Naht trägt den Beweis am Namensraum nicht (`_nsFaehrt`)");
+    const buch = (a) => `var __xCore = (function () {\n    function a(s) {\n        ${a}\n    }\n    function b() {\n        return 2;\n    }\n    return Object.freeze({ a, b, c: globalThis.__fremd });\n})();`; // prettier-ignore
+    const [altT, neuT, komT] = [buch("return s + 1;"), buch("return s + 2;"), buch("// nur ein Wort\n        return s + 1;")];
+    const ns = require("vm").runInContext(`globalThis.__fremd = function flurPlan() { return 9; }; ${altT}; __xCore`, K.ctx);
+    const nf = (t, g) => A._nsFaehrt(ns, t, g).alt.join(",");
+    if (nf(neuT, altT) !== "a") f.push(`_nsFaehrt: die Seite fährt a alt — Soll „a“, Ist „${nf(neuT, altT)}“`);
+    if (nf(neuT, neuT) !== "a") f.push(`_nsFaehrt: mit falschem getragenem Text (= neu) bleibt a alt — Ist „${nf(neuT, neuT)}“`);
+    if (nf(komT, altT) !== "") f.push(`_nsFaehrt: ein Kommentar ist keine alte Fassung — Ist „${nf(komT, altT)}“`);
+    if (nf(altT, altT) !== "" || A._nsFaehrt(ns, altT, altT).n !== 2) f.push("_nsFaehrt: die getragene Fassung fährt a und b (2 geprüft), die fremde c zählt nie"); // prettier-ignore
     return f;
 }
 // DIE BÜCHER DER WURZEL (heiss-tausch-2 k4): was index.html als Skript der Wurzel lädt und kein Kern des Manifests ist (welt-licht.js)
