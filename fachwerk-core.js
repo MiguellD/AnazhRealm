@@ -8172,6 +8172,8 @@
     // Worts (stadt-voll, 836,09/438,24) trug das Ende im Osten in 40 m keinen freien Kreis, mit ihm 3 statt 1 Wende, 21 Plätze für 20.
     var VERKEHR_GESETZ = { hausJeWagen: 15, breiteM: 4.9, naheM: 2.5, stossM: 3.1, spurM: 1.25, halbM: 1.2, ausweichM: 3, einweichM: 2.5, kreuzM: 6, kurveR: 5.5, abbiegRandM: 0.3, wendeM: 7,
       wendeRandM: 1.2, wendeAbM: [7, 80], abzweigM: 2, abzweigAussenM: 0.3, abzweigZulaufM: 10, abzweigFreiM: 8, wendeN: 8, parkL: 5.4, parkB: 2.3, parkRandM: 0.6, zelleM: 8, hangMax: 0.3, ringRandM: 1, flaecheM: 0.1, kreuzSpurM: 3 };
+    // so viele Kreise neben der Strecke prueft die Wende am Weg (`verkehrsNetz`, die zweite Suche eines Endes ohne Wende) hoechstens
+    var WENDE_WEG_N = 48;
     function verkehrVon(plan){
       const sl=(plan&&plan.slots)||[], N=plan&&plan.staedtisch?Math.ceil(sl.length/VERKEHR_GESETZ.hausJeWagen):0, slots=[];
       /*DER WAGEN DER STADT GEHOERT EINEM HAUS IM RING (w28-stadt-grammatik): sein Platz liegt an der Wende am Tor, sein Fahrer geht
@@ -8495,6 +8497,17 @@
         if(!(boden&&K.wenden.length))                                                         /*traegt der Kreis des Torplatzes (das Urteil der Hoehe), steht die Wende des Endes fest: die Suche endet — der Plan zahlt je Ende EINEN Kreis statt acht samt ihrer Bahnen*/
         for(let k=V.wendeAbM[0];k<=V.wendeAbM[1]&&K.wenden.length<V.wendeN;k++) for(const a of [0,0.5,-0.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5]){ if(K.wenden.length>=V.wendeN) break;
           versuch(e.x+(ux*Math.cos(a)-uz*Math.sin(a))*k, e.z+(uz*Math.cos(a)+ux*Math.sin(a))*k); }
+        /*DIE WENDE AM WEG DER STRECKE (Leiter mensch.netz.verkehr S2, das Gesetz des Netzes: JEDES Ende eines Netzes, das Wagen traegt, hat seine Wende): traegt kein Kreis um das Ende (der Hang, die Grundrisse am Ende, ein Kern einer Gasse auf anderer Hoehe unter dem Ring), fuehrt die Strecke den Wagen zurueck bis an die naechste tragende Flaeche — die Abzweige reichen ueber die ganze Strecke (bis `wendeAbM`[1], vor einer Kreuzung bis an ihren Rand, zwischen zwei Enden bis zur Haelfte), die Kreise liegen neben ihr (beidseits, so weit, dass der Ring samt Rand die Spur und den halben Wagen darauf freilaesst), je `abzweigZulaufM`/3 vom Ende fort, die erste tragende gilt (hoechstens `WENDE_WEG_N` Kreise). Erst die Suche, die auch hier nichts findet, laesst das Ende ohne Wende — und das nennt der Plan (`ohneWende`, verkehrsBoden; der Wirt meldet den Bruch). Bis hier endete die Suche um das Ende: an Nami (4851, −3697/−942, nH 23, 2 Wagen laut Gesetz) trug keines der zwei Enden eine Wende, die Stadt fuhr still 0 Wagen*/
+        if(boden&&!K.wenden.length){ const so=kreuzungen[s.a===ki?s.b:s.a], zwei=!!(so&&so.ende), ab2=Math.min(V.wendeAbM[1],zwei?cR[0]/2:cR[0]-V.abzweigM,zwei?cA[nA-1]/2:cA[nA-1]-V.abzweigM);
+          const quer=R+V.halbM+V.ringRandM/2+V.spurM+V.halbM, schritt=V.abzweigZulaufM/3, fenster=quer+V.wendeAbM[0]+V.abzweigZulaufM;
+          // je Kreis die Abzweige seines Fensters (je `abzweigM`, binnen `fenster` um seinen Fuss auf der Strecke): die Bahn sucht nur dort — ueber die ganze Strecke kostete die zweite Suche an Nami 12 s (node), so faellt sie im Rauschen der ersten (24 gegen 23–26 s)
+          const fuss=(c,n0,lo,hi)=>{ const k=[]; for(let i=0, nx=-Infinity;i<n0;i++){ const j=c===cR?n0-1-i:i; if(c[j]<lo||c[j]>hi) continue; if(c[j]>=nx){ k.push(j); nx=c[j]+V.abzweigM; } } return k; };
+          let n=0;
+          for(let i=M.length-1, d=0, nx=0;i>0&&d<=ab2&&!K.wenden.length&&n<WENDE_WEG_N;i--){
+            if(d>=nx){ nx=d+schritt; const a=M[Math.max(0,i-1)], b=M[i], l2=Math.hypot(b.x-a.x,b.z-a.z)||1, tx=(b.x-a.x)/l2, tz=(b.z-a.z)/l2;
+              kR.splice(0,kR.length,...fuss(cR,nR,d-fenster,Math.min(ab2,d+fenster))); kA.splice(0,kA.length,...fuss(cA,nA,d-fenster,Math.min(ab2,d+fenster)));
+              for(const off of [quer,quer+4]) for(const sg of [1,-1]){ if(K.wenden.length||n>=WENDE_WEG_N) break; n++; versuch(b.x-tz*sg*off, b.z+tx*sg*off); } }
+            d+=Math.hypot(M[i].x-M[i-1].x,M[i].z-M[i-1].z); } }
         K.wenden.sort((p,q)=>(q.tor?1:0)-(p.tor?1:0)||p.L-q.L); });
       let laenge=0; for(const s of strecken) if(s.frei) laenge+=s.laenge;
       return {kreuzungen, strecken, laenge}; }
@@ -8558,8 +8571,12 @@
             return Math.max(...hs)-Math.min(...hs)<=V.hangMax*V.parkL; });
           return {plaetze, y:r6(y), hEin, hAus}; } };
       const N=verkehrsNetz(plan,ox,oz,false,boden);
-      for(const K of N.kreuzungen){ K.wende=null; if(!K.ende) continue;
+      // DAS ENDE OHNE WENDE IST LAUT (Leiter mensch.netz.verkehr S2): verkehrsBoden rechnet nur, wo das Gesetz Wagen verlangt (`verkehrVon`) — ein Ende
+      // (kein Tor), das auch die Wende am Weg nicht traegt, nennt der Plan [ki, x, z]; der Wirt meldet es als Bruch (`_verkehrAnlegen`), nie still 0 Wagen
+      const ohneWende=[];   /*(nur wo eines fehlt, traegt der Plan das Feld: jeder andere Plan bleibt byte-derselbe)*/
+      for(const [ki,K] of N.kreuzungen.entries()){ K.wende=null; if(!K.ende) continue;
         if(K.wenden.length) K.wende=Object.assign({},K.wenden[0],K.wenden[0].boden);
+        else if(!K.tor&&K.strecken.length) ohneWende.push([ki,r6(K.x),r6(K.z)]);
         for(const q of K.wenden) delete q.boden;
         const w=K.wende; if(!w) continue; delete w.boden;
         const ring=[]; for(let a=0;a<=2*Math.PI+1e-9;a+=1/w.r) ring.push({x:w.x+Math.cos(a)*w.r, z:w.z+Math.sin(a)*w.r});
@@ -8567,6 +8584,7 @@
         lege(w.hEin,2*V.halbM); lege(w.hAus,2*V.halbM); delete w.hEin; delete w.hAus;
         for(const p of w.plaetze){ const fx=Math.sin(p.fahrt)*V.parkL*0.5, fz=Math.cos(p.fahrt)*V.parkL*0.5;
           trasse({x:p.x-fx,z:p.z-fz},{x:p.x+fx,z:p.z+fz},w.y,V.parkB); } }
+      if(ohneWende.length) N.ohneWende=ohneWende;
       // DER ABBIEGER IST BODEN DER STADT (Leiter mensch.netz.verkehr): die Bahn jedes Wegs durch eine Kreuzung (`wege`: vom Ende der Spur hinein
       // gerade oder im Bogen bis an die Spur hinaus) liegt als Erdbau, breit wie die Bahn der Wende — je Meter auf der Höhe der
       // Fläche, die sie kreuzt (Kern, Saum, Platz), über die Ecke dazwischen gleichmäßig von Fläche zu Fläche. Bis hier lagen nur
@@ -20001,6 +20019,7 @@
         VERKEHR_GESETZ: VERKEHR_GESETZ, // Leiter mensch.netz.verkehr — der Verkehr der Stadt (Wagen je Häuser, halbe Breite, der Platz)
         verkehrVon: verkehrVon, // Leiter mensch.netz.verkehr — wie viele Wagen eine Siedlung fährt und aus welchen Häusern ihre Fahrer kommen
         verkehrsNetz: verkehrsNetz, // Leiter mensch.netz.verkehr — das Netz der Wagen: die zweispurigen Trassen, ihre Kreuzungen, Spuren, Wenden und Plätze
+        verkehrsBoden: verkehrsBoden, // Leiter mensch.netz.verkehr — das Netz samt seinen Wenden als Boden des Plans v2 (der Wirt liest `plan.verkehr`; die Linse rechnet es nach)
         planSperren: planSperren, // fahrzeug.K2 — was einem Weg im Plan im Weg steht (Grundrisse und Tritte, um die halbe Wagen-Breite)
         STEG_GESETZ: STEG_GESETZ, // fahrzeug-gattung — der Steg am Anleger (Feld, lichte Breite, Träger-Abstand, Fuge)
         BRUECKE_GESETZ: BRUECKE_GESETZ, // fahrzeug.K2 — die Jochbrücke des Wegs (Feld, lichte Breite, Geländer, Pfahl, Einbindung)

@@ -44,7 +44,19 @@ class AnazhRealm_siedlung_verkehr {
         // DAS NETZ UND SEINE WENDEN trägt der Plan v2 (fachwerk `ortPlan` → `verkehrsBoden`, im Ort-Faden gerechnet): die Wende
         // jedes Endes, die Land und Hang tragen, liegt dort schon als Boden der Stadt
         const N = S.plan.verkehr;
-        if (!N || !Array.isArray(N.kreuzungen)) return VK;
+        // DAS ENDE OHNE WENDE IST EIN BRUCH (Leiter mensch.netz.verkehr S2, das Gesetz des Netzes: jedes Ende eines Netzes, das Wagen
+        // trägt, hat seine Wende — fachwerk `verkehrsNetz` sucht sie um das Ende und längs der Strecke): verlangt das Gesetz Wagen und
+        // trägt ein Ende keine Wende (der Plan nennt es, `ohneWende`) oder fehlt das Netz, meldet der Wirt es beim Namen des Orts. Bis
+        // hier fuhr eine solche Stadt still 0 Wagen (Nami an der 4851, 5.12.: zwei Enden, keine Wende, 0 von 2 Wagen, kein Wort)
+        const ort = `„${S.plan.name || "?"}“ (${S.key}, ${von.n} Wagen laut Gesetz)`;
+        if (!N || !Array.isArray(N.kreuzungen)) {
+            this._bruchMelden(`VERKEHR: ${ort} trägt kein Netz der Wagen (Plan v2 ohne \`verkehr\`)`);
+            return VK;
+        }
+        if (Array.isArray(N.ohneWende) && N.ohneWende.length)
+            this._bruchMelden(
+                `VERKEHR: ${ort} — ${N.ohneWende.length} Ende(n) ohne Wende: ${N.ohneWende.map(([, x, z]) => Math.round(x) + "/" + Math.round(z)).join(", ")} (fachwerk verkehrsNetz fand keine tragende Fläche, auch nicht längs der Strecke)` // prettier-ignore
+            );
         VK.strecken = N.strecken.map((s) => Object.assign({}, s, { fahrbar: s.frei }));
         VK.kp = N.kreuzungen.map((K) => Object.assign({}, K, { verboten: (K.verboten || []).slice() }));
         for (const [ki, K] of VK.kp.entries())
@@ -155,7 +167,13 @@ class AnazhRealm_siedlung_verkehr {
         VK.vor = vorAus(VK.folge);
         for (const s of VK.strecken) if (s.fahrbar) VK.zahl.laengeM += s.laenge;
         for (const ki of [...VK.wenden.keys()]) if (!fahrbarAn(ki).length) VK.wenden.delete(ki);
-        if (!VK.wenden.size) return VK;
+        // (und die Stadt, deren Netz am Ende keine fahrbare Wende trägt — die Stufe des Bodens an Strecke, Abbieger, Wende —, laut)
+        if (!VK.wenden.size) {
+            this._bruchMelden(
+                `VERKEHR: ${ort} fährt keinen Wagen — keine fahrbare Wende (Wenden im Plan ${N.kreuzungen.filter((K) => K.wende).length}, Stufen ${VK.zahl.stufen.map((q) => q.wo + "@" + Math.round(q.x) + "/" + Math.round(q.z)).join(" ") || "keine"})` // prettier-ignore
+            );
+            return VK;
+        }
         // DIE WENDE IST BODEN DER STADT (der Hebel der Dörfer, `_stlWegeBuild`): ihr Ring und ihre Plätze tragen Weg — die Natur
         // weicht ihnen (die Natur-Wand, `_aufWeg`), was schon dort wuchs, räumt der Takt. DER GEHWEG gehört zur Straße: jede
         // Trasse (ab `breiteM`) trägt ihn beidseits, so weit die Menge auf ihr geht (`_bewohnerStrecke`: `gehwegM` samt Streuung
