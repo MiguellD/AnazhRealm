@@ -1894,9 +1894,18 @@
                 // Gürtel, steht Blech über dem Rad. Vorher: je Ecke ein Fächer zu einem Kreis durch den Scheitel ÜBER dem Gürtel — an
                 // jedem hohen Wagen eine fast eckige Kerbe (SUV: Halbmesser 0,67 m um einen Reifen von 0,43 m).
                 {
-                    const rand = 0.025,
+                    // DER REIFEN TAUCHT HINTER DAS BLECH (gelesen an sechs Seitenansichten 5.12.: der Scheitel des Radlaufs steht 2–10 cm
+                    // über dem Reifen, nie den vollen Federweg): nennt das Rezept den Spalt am Scheitel (`radlaufV` / `radlaufH`, m), endet
+                    // das Blech dort — das Radhaus dahinter (Schale, Wände, Deckel) behält den vollen Weg der Fahrphysik, und das Blech
+                    // ist innen dünn (6 mm statt 25), damit die Flanke des Reifens 14 mm Luft hinter ihm hat. Ohne die Zahl bleibt die
+                    // Hülle der Weg (die Fahrzeuge der Zeit-Achse: byte-gleich).
+                    const spalt = isFront ? P.radlaufV : P.radlaufH,
+                        taucht = spalt != null && spalt < archGap,
+                        rand = 0.025,
                         rr = rFrei + rand,
-                        hub = Math.max(0, archGap - rand),
+                        hub = Math.max(0, (taucht ? spalt : archGap) - rand),
+                        zAus = sd * t,
+                        zIn = -sd * (taucht ? 0.006 : t),
                         yO = yBelt - P.radR,
                         w0 = Math.atan2(ySill - P.radR, archHalf),
                         wE = Math.atan2(yO, archHalf),
@@ -1919,7 +1928,7 @@
                     });
                     const pos = [],
                         idx = [];
-                    for (const z of [t, -t]) {
+                    for (const z of [Math.max(zAus, zIn), Math.min(zAus, zIn)]) {
                         const b0 = pos.length / 3;
                         for (const k of kante) pos.push(k.r * k.c, k.r * k.s, z, k.d * k.c, k.d * k.s, z);
                         for (let i = 0; i + 1 < kante.length; i++) {
@@ -1932,7 +1941,7 @@
                     // die Kante des Radlaufs (die Dicke des Blechs, zur Radmitte gewandt) — eigene Ecken, damit sie hart bricht
                     if (nW > 6) {
                         const b0 = pos.length / 3;
-                        for (const k of kante) pos.push(k.r * k.c, k.r * k.s, t, k.r * k.c, k.r * k.s, -t);
+                        for (const k of kante) pos.push(k.r * k.c, k.r * k.s, Math.max(zAus, zIn), k.r * k.c, k.r * k.s, Math.min(zAus, zIn));
                         for (let i = 0; i + 1 < kante.length; i++) {
                             if (kante[i].d - kante[i].r < 1e-4 && kante[i + 1].d - kante[i + 1].r < 1e-4) continue;
                             const a = b0 + 2 * i;
@@ -6270,6 +6279,8 @@
                 heckStirn: 0.55, // GEWÄHLT nach dem 992 (Stirn des Heck-Stoßfängers bis ≈ 0,60 m)
                 heckSturz: 1.2, // GEWÄHLT
                 bugSturz: 1.0, // GEWÄHLT: 45°. Am 992 gelesen 2,15 (0,63 m Rücksprung bei 0,81 m Höhe) — das trägt erst eine Lampe auf dem Kotflügel
+                radlaufV: 0.025, // Spalt Reifen ↔ Scheitel des Radlaufs vorn, m — GELESEN (992: 0,024 m; die Reserve 25 mm ist die untere Grenze)
+                radlaufH: 0.025,
             },
             fx: { sig: "hook", cLight: "l_rund", cGrille: "oval" },
         },
@@ -6312,6 +6323,8 @@
                 hoodArc: 0.02,
                 windshieldRake: 2.25,
                 backlightRake: 2.5,
+                radlaufV: 0.03, // Spalt Reifen ↔ Scheitel des Radlaufs vorn, m — GEWÄHLT (kein Foto gelesen)
+                radlaufH: 0.03,
             },
             // V18.491.151 — first recipe grip≠1 so export gripK = 6*0.85 = 5.1; Lab garage already uses P.grip.
             fx: { sig: "split", grip: 0.85 },
@@ -6353,6 +6366,8 @@
                 bugSturz: 0.5, // GELESEN (± 0,05 m je m, Stirn bis Haubenkante)
                 heckStirn: 0.66, // GELESEN (tiefen-korrigiert ± 0,04; roh 0,74)
                 heckSturz: 0.43, // GELESEN (bis zum Gürtel)
+                radlaufV: 0.058, // Spalt Reifen ↔ Scheitel des Radlaufs vorn, m — GELESEN (V222, ± 0,01)
+                radlaufH: 0.097,
             },
             fx: { sig: "blade" },
         },
@@ -6393,6 +6408,8 @@
                 bugSturz: 0.59, // GELESEN (± 0,05 m je m)
                 heckStirn: 0.56, // GELESEN (tiefen-korrigiert ± 0,04; roh 0,63)
                 heckSturz: 0.37, // GELESEN (± 0,05)
+                radlaufV: 0.045, // Spalt Reifen ↔ Scheitel des Radlaufs vorn, m — GELESEN (Golf 8, ± 0,01)
+                radlaufH: 0.056,
             },
             fx: { sig: "c", heck: "steil" },
         },
@@ -6431,6 +6448,8 @@
                 schweller: 0.19, // GELESEN (L460: lackierte Unterkante der Tür 0,405 m − ANGABE Bodenfreiheit 0,219 m)
                 bugStirn: 0.82, // GELESEN als Verhältnis (L460: Stirn senkrecht bis 0,90 m bei Dach 1,82 m)
                 bugSturz: 0.55, // GELESEN (± 0,05 m je m, Stirn bis Haubenkante)
+                radlaufV: 0.066, // Spalt Reifen ↔ Scheitel des Radlaufs vorn, m — GELESEN (L460, ± 0,015)
+                radlaufH: 0.039,
             },
             fx: { sig: "brow", heck: "steil" },
         },
@@ -6476,6 +6495,8 @@
                 bugSturz: 0.74, // GELESEN (± 0,06 m je m, Scheinwerfer-Fläche bis Haubenkante)
                 heckStirn: 1.16, // GELESEN (das Heck steht senkrecht bis 1,16 m)
                 heckSturz: 0.12, // GELESEN (darüber bis zur Dachkante)
+                radlaufV: 0.061, // Spalt Reifen ↔ Scheitel des Radlaufs vorn, m — GELESEN (Vivaro C, ± 0,015)
+                radlaufH: 0.061,
             },
             fx: { sig: "blade", heck: "steil", kasten: true },
         },
