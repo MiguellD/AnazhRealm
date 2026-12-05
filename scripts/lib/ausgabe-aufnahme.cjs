@@ -1070,8 +1070,19 @@ async function blickWahl(opt) {
     const ms = (t) => Math.round(performance.now() - t);
     const t0 = performance.now();
     let gewaehlt = null;
+    // NUR IM GEBAUTEN NAH-FELD (auge 22; GTX 02:47: `bild 0 92 0 300 100 0` wich 435–540 m vom Spieler aus, wo kein Nah-Chunk steht,
+    // und zeichnete die Ferne von innen — Fern-Dach als Decke, blaue Quader — bei ABNAHME GRÜN): eine Ausweich-Pose gilt nur über dem
+    // gezeichneten Boden (`_bodenSichtAt` endlich, die Kamera darüber); trägt keine, bleibt die bestellte Pose und die Abnahme wirft
+    // beim Namen — die Wahl wandert nie ins Ungebaute
+    let ungebaut = 0;
     for (const { k, p } of reihe) {
         const tk = performance.now();
+        const g = k ? r._bodenSichtAt(p[0], p[2]) : 0;
+        if (k && !(Number.isFinite(g) && p[1] > g)) {
+            ungebaut++;
+            posen.push({ k, kamera: p.map((x) => Math.round(x * 10) / 10), rot: [`ungebaut: kein Nah-Chunk unter der Pose (Boden ${g})`], ms: 0 }); // prettier-ignore
+            continue;
+        }
         cam.position.set(...p);
         cam.lookAt(z.x, z.y, z.z + 1e-4);
         cam.updateMatrixWorld(true);
@@ -1094,7 +1105,7 @@ async function blickWahl(opt) {
         }
     }
     if (gewaehlt == null) cam.position.copy(P0), cam.quaternion.copy(Q0), cam.updateMatrixWorld(true);
-    return { versucht: posen.length, gewaehlt, posen, ms: ms(t0) };
+    return { versucht: posen.length, gewaehlt, ungebaut, posen, ms: ms(t0) };
 }
 
 // DIE ABNAHME AM BILD (w18-abnahme-sicht, kamera-nah `o.ziel.tiefe`): gemessen mit der Tiefe S des Bilds; zeigt S an einem Ziel-Punkt eine
