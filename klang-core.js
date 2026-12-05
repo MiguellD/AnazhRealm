@@ -2449,11 +2449,11 @@
     //  Wagens folgt seiner Fahrt (Befund: Fahren war stumm).
     //   MOTOR: ein Viertakter zuendet je Kurbel-Umdrehung zylinder/2-mal — sein
     //     Grundton ist die Zuend-Folge f = Upm/60 · zylinder/2 (V8: Leerlauf
-    //     800/min → 53 Hz, Begrenzer 6800/min → 453 Hz). Die Drehzahl folgt
-    //     dem Tempo im Gang: gaenge gleich weite Tempo-Baender bis vmax, im ersten
-    //     vom Leerlauf, in jedem weiteren von schaltUpm zum Begrenzer; rueckwaerts
-    //     EIN Band bis zum Rueckwaerts-Deckel. Pegel aus Leerlauf, Last (Gas) und
-    //     Drehzahl.
+    //     800/min → 53 Hz, Begrenzer 6800/min → 453 Hz). Drehzahl, Gang und
+    //     Last folgen dem Fahr-Gesetz des Wagens (omen-klang-4, `fahrtAntrieb`):
+    //     das Getriebe aus vKnick und vmax, das Moment aus den Termen von
+    //     `fahrKraefte`. Bis dahin: gleich weite Tempo-Baender je Gang und ein
+    //     Pegel nach Gas und Drehzahl, beide geraten.
     //   DER MOTOR ALS KOERPER (omen-klang-2/3): der Prozessor "omen-motor"
     //     (klang-motor.worklet.js) rechnet ihn Probe fuer Probe aus seiner FORM
     //     (vehicle-core MOTOR_BAU: Zuendfolge, Baenke, Kruemmer, Rohr, Topf) —
@@ -2483,17 +2483,18 @@
     // prettier-ignore
     var FAHRT = {
         // der Motor ohne Gattung (und der GT): V8 mit Querebenen-Kurbel, wie bisher
-        zylinder: 8, leerlaufUpm: 800, begrenzerUpm: 6800, schaltUpm: 3600, gaenge: 3,
-        // der Pegel des Motors am Bus (dB fuer den Koerper mit RMS 1 bei Volllast): Leerlauf, Volllast, Hub ueber das Drehzahl-Band
-        motor: { leerDb: -32, lastDb: -20, upmDb: 6 },
+        zylinder: 8, leerlaufUpm: 800, nennUpm: 6000, begrenzerUpm: 6800, gaenge: 3,
+        // der Pegel des Motors am Bus: EIN Bezug fuer den Koerper (Last und Drehzahl traegt er selbst, `fahrtMischung`) — der
+        // alte Volllast-Pegel in der Mitte des Bands (−20 dB + 6 dB · ½)
+        motor: { bezugDb: -17 },
         // DIE GATTUNGEN (vehicle-core PRESETS-Namen; ohne Zeile der Motor oben): Zylinder und Band, wo kein Rezept die Form
         // traegt (der Koerper laeuft dann gleichmaessig mit einer Bank). Der Kompakte als Reihen-Vierer (Leerlauf 850, Begrenzer
         // 6500, fuenf Gaenge), das SUV als Sechser (120° Zuend-Abstand), der GT als V8. Die Form eines Wagens lehrt vehicle-core
         // (`fahrtMotorLernen`); bis omen-klang-3 trugen die Zeilen auch Pegel je Zuendung und ein Rohr nach Gehoer (die Tafel).
         gattung: {
             gt: {},
-            suv: { zylinder: 6, leerlaufUpm: 700, begrenzerUpm: 6000, schaltUpm: 3200, gaenge: 4 },
-            kompakt_fwd: { zylinder: 4, leerlaufUpm: 850, begrenzerUpm: 6500, schaltUpm: 3800, gaenge: 5 }
+            suv: { zylinder: 6, leerlaufUpm: 700, nennUpm: 5500, begrenzerUpm: 6000, gaenge: 4 },
+            kompakt_fwd: { zylinder: 4, leerlaufUpm: 850, nennUpm: 5500, begrenzerUpm: 6500, gaenge: 5 }
         },
         abrollen: { refDb: -26, vRef: 15, exponent: 1.75, vMin: 0.3, hzBasis: 260, hzProMs: 45, q: 0.7,
                     grundHz: 1.5, teiltoene: 1024, saat: 131 },
@@ -2580,53 +2581,93 @@
         var G = (name && F.gattung[name]) || {};
         var nimm = function (k) { return G[k] !== undefined ? G[k] : F[k]; };
         m = { name: name, zylinder: nimm("zylinder"), leerlaufUpm: nimm("leerlaufUpm"), begrenzerUpm: nimm("begrenzerUpm"),
-              schaltUpm: nimm("schaltUpm"), gaenge: nimm("gaenge") };
+              nennUpm: nimm("nennUpm"), gaenge: nimm("gaenge") };
         FORM_FELDER.forEach(function (k) { if (G[k] !== undefined) m[k] = G[k]; });
         fahrtMotoren[name] = m;
         return m;
     }
     // DER MOTOR DES WAGENS (omen-d): vehicle-core traegt den Motor jeder Gattung in ihrer Zeit (`exportDrive.art.bauart`, ein Name
     // und dieselben Felder wie eine Zeile oben); der Wirt lehrt ihn hier, einmal je Name, und waehlt ihn dann mit `lage.gattung` =
-    // sein Name. Die Zeilen oben bleiben die Proben des Richters (`fahrtRichter`) — die Welt liest den Motor des Wagens.
+    // sein Name. Die Zeilen oben tragen den Motor ohne Rezept — die Welt liest den Motor des Wagens.
     function fahrtMotorLernen(bau) {
         if (!bau || typeof bau.name !== "string" || !bau.name) return "";
         if (!FAHRT.gattung[bau.name]) {
             var z = {};
-            ["zylinder", "leerlaufUpm", "begrenzerUpm", "schaltUpm", "gaenge"].concat(FORM_FELDER).forEach(function (k) {
+            ["zylinder", "leerlaufUpm", "nennUpm", "begrenzerUpm", "gaenge"].concat(FORM_FELDER).forEach(function (k) {
                 if (bau[k] !== undefined) z[k] = bau[k];
             });
             FAHRT.gattung[bau.name] = z;
         }
         return bau.name;
     }
-    // Die Drehzahl (Upm) zu Tempo v (m/s, rueckwaerts negativ) und den Deckeln vmax/rueckVmax (m/s), im Band der Gattung.
-    function fahrtUpm(v, vmax, rueckVmax, gattung) {
-        var F = fahrtMotor(gattung), a = Math.abs(v), spanne = F.begrenzerUpm - F.leerlaufUpm;
-        if (!(vmax > 0)) return F.leerlaufUpm;
-        if (v < 0) return F.leerlaufUpm + spanne * Math.min(1, a / Math.max(0.1, rueckVmax || vmax * 0.32));
-        var band = vmax / F.gaenge, g = Math.min(F.gaenge, Math.floor(a / band) + 1);
-        var u = Math.min(1, (a - (g - 1) * band) / band);
-        if (a >= vmax) return F.begrenzerUpm;
-        return g === 1 ? F.leerlaufUpm + spanne * u : F.schaltUpm + (F.begrenzerUpm - F.schaltUpm) * u;
+    // ═══════════════════════════════════════════════════════════════════════
+    //  DER ANTRIEB AUS DEM FAHR-GESETZ (omen-klang-4) — Drehzahl, Gang und Last des Motors folgen dem Zustand der Fahrt, wie
+    //  ihn vehicle-core je Bild rechnet (`fahrGesetz` → `fahrKraefte`), nicht einer geratenen Kurve. `fahr` ist der Fahr-Satz
+    //  des Wagens (aEngine, aLeist, schlepp, vmax), `gas` der Tritt, den der Schritt faehrt (`throttle`).
+    //   DAS GETRIEBE aus Gesetz und Form: das Gesetz kennt volles Moment bis vKnick = aLeist / aEngine und darueber volle
+    //     Leistung — der ERSTE Gang erreicht die Nenn-Drehzahl (Leistungs-Spitze) bei vKnick, der LETZTE bei vmax (ein Wagen
+    //     ist so uebersetzt, dass er seine Hoechst-Geschwindigkeit an der Leistungs-Spitze faehrt); die Gaenge dazwischen
+    //     geometrisch (gleicher Drehzahl-Sprung je Gang). In Gang k: U/min = nenn · |v| / v_k.
+    //   DAS MOMENT ist das des Gesetzes: netto zieht der Motor gas · min(aEngine, aLeist/|v|) − (1 − gas) · schlepp (genau die
+    //     Terme von `fahrKraefte`); voll kann er in Gang k aLeist · min(1, U/min / nenn) / |v| (gleiches Moment unter der
+    //     Nenn-Drehzahl, gleiche Leistung darueber). Der Quotient ist die LAST (Anteil am Volllast-Moment, im Schub negativ).
+    //   DIE WAHL DES GANGS (Automatik): der hoechste Gang, der das Moment traegt (Last ≤ 1) und ueber der Ruckel-Grenze
+    //     (1,5 · Leerlauf, GEWAEHLT) bleibt; traegt keiner (Vollgas ueber vKnick), der mit dem meisten Moment unter dem
+    //     Begrenzer — so dreht der Wagen unter Vollgas bis an den Begrenzer und schaltet, und rollt bei 80 km/h im letzten Gang.
+    //   DER SCHUB: ohne Gas und ueber der Wiedereinsetz-Drehzahl (1,2 · Leerlauf) schneidet die Einspritzung den Kraftstoff ab
+    //     (`last` −1: der Koerper pumpt nur); darunter und im Stand haelt der Leerlauf-Regler (Last 0). Unter der Drehzahl des
+    //     ersten Gangs am Leerlauf schleift die Kupplung: der Motor dreht im Leerlauf. Rueckwaerts der Rueckwaertsgang wie
+    //     der erste.
+    //  fahrtAntrieb(v, gas, fahr, gattung) → { upm, gang, moment, last }
+    // ═══════════════════════════════════════════════════════════════════════
+    var ANTRIEB = { ruckel: 1.5, wiederein: 1.2 };
+    function fahrtAntrieb(v, gas, fahr, gattung) {
+        var M = fahrtMotor(gattung), A = ANTRIEB, a = Math.abs(v), g = Math.max(0, Math.min(1, gas || 0));
+        var leer = M.leerlaufUpm, nenn = M.nennUpm, begr = M.begrenzerUpm, n = Math.max(1, M.gaenge | 0);
+        var stand = { upm: leer, gang: 0, moment: 0, last: g > 0.03 ? g : 0 };
+        if (!(a > 0)) return stand;
+        if (!fahr || !(fahr.aLeist > 0) || !(fahr.aEngine > 0) || !(fahr.vmax > 0))
+            throw new Error("fahrtAntrieb: die Fahrt ohne Fahr-Gesetz (aLeist, aEngine, vmax) — keine Drehzahl");
+        var vKnick = fahr.aLeist / fahr.aEngine, schlepp = fahr.schlepp > 0 ? fahr.schlepp : 0;
+        var netto = g * Math.min(fahr.aEngine, fahr.aLeist / Math.max(0.1, a)) - (1 - g) * schlepp;
+        var vGang = function (k) { return n > 1 ? vKnick * Math.pow(fahr.vmax / vKnick, (k - 1) / (n - 1)) : fahr.vmax; };
+        var voll = function (u) { return (fahr.aLeist * Math.min(1, u / nenn)) / Math.max(0.1, a); };
+        var gang = 1, upm = (nenn * a) / vGang(1), last;
+        if (v > 0) {
+            var best = -1, bestL = Infinity;
+            for (var k = n; k >= 1; k--) {
+                var u = (nenn * a) / vGang(k), L = netto / voll(u);
+                if (u > begr || u < A.ruckel * leer) continue;
+                if (L <= 1) { best = k; bestL = L; break; }
+                if (L < bestL) { best = k; bestL = L; }
+            }
+            if (best > 0) { gang = best; upm = (nenn * a) / vGang(best); }
+            else if (upm > begr) { gang = 1; upm = begr; } // ueber dem Begrenzer im ersten (Rollen bergab im Stand-Gang)
+        }
+        upm = Math.min(begr, Math.max(leer, upm));
+        var moment = netto / voll(upm);
+        // die Last des Koerpers: gezuendet der Anteil am Volllast-Moment (≥ 0); im Schub ohne Kraftstoff −1
+        if (g > 0.03) last = Math.max(0, Math.min(1, moment));
+        else last = upm > A.wiederein * leer ? -1 : 0;
+        return { upm: upm, gang: v > 0 ? gang : -1, moment: moment, last: last };
     }
-    // lage = { v, vmax, rueckVmax, gas (0..1), luft, gattung, medium } → { upm, motorHz, motorDb, rollDb, rollHz, gattung,
-    // zylinder, last } (motorHz: die Zuend-Folge, die der Koerper aus upm und seiner Form selbst zuendet)
+    // lage = { v, vmax, gas (0..1), fahr (der Fahr-Satz), luft, gattung, medium, motor } → { upm, gang, moment, last, motorHz,
+    // motorDb, rollDb, rollHz, gattung, zylinder } (motorHz: die Zuend-Folge, die der Koerper aus upm und seiner Form zuendet).
+    // DER PEGEL des Motors am Bus ist EIN Bezug (FAHRT.motor.bezugDb): Last und Drehzahl hoert man aus dem Koerper selbst (die
+    // Fuellung im Stoss, die Zahl der Stoesse) — bis omen-klang-4 hob eine geratene Kurve ihn mit dem Gas um 12 dB und mit der
+    // Drehzahl um 6 dB.
     function fahrtMischung(lage) {
-        var F = FAHRT, M = F.motor, L = lage || {}, G = fahrtMotor(L.gattung);
+        var F = FAHRT, L = lage || {}, G = fahrtMotor(L.gattung);
         var R = L.medium === "wasser" ? F.wasser : F.abrollen;
         var zahl = function (x, d) { return typeof x === "number" && isFinite(x) ? x : d; };
-        var v = zahl(L.v, 0), a = Math.abs(v), gas = Math.max(0, Math.min(1, zahl(L.gas, 0)));
-        var upm = fahrtUpm(v, zahl(L.vmax, 0), zahl(L.rueckVmax, 0), G.name);
-        var hz = (upm / 60) * (G.zylinder / 2);
-        var anteil = (upm - G.leerlaufUpm) / (G.begrenzerUpm - G.leerlaufUpm);
+        var v = zahl(L.v, 0), a = Math.abs(v);
+        var an = L.motor === false ? { upm: G.leerlaufUpm, gang: 0, moment: 0, last: 0 } : fahrtAntrieb(v, zahl(L.gas, 0), L.fahr, G.name);
         var rollDb = L.luft || a < R.vMin ? -Infinity : R.refDb + 20 * R.exponent * Math.log10(a / R.vRef);
         return {
-            upm: upm, motorHz: hz,
-            motorDb: M.leerDb + (M.lastDb - M.leerDb) * gas + M.upmDb * anteil,
+            upm: an.upm, gang: an.gang, moment: an.moment, last: an.last,
+            motorHz: (an.upm / 60) * (G.zylinder / 2), motorDb: F.motor.bezugDb,
             rollDb: rollDb, rollHz: R.hzBasis + R.hzProMs * a,
-            gattung: G.name, zylinder: G.zylinder,
-            // DIE LAST des Koerpers: Gas → Volllast-Anteil; ohne Gas ueber dem Leerlauf der Schub (−1), im Leerlauf haelt er sich
-            last: gas > 0.03 ? gas : upm > 1.2 * G.leerlaufUpm ? -1 : 0.12
+            gattung: G.name, zylinder: G.zylinder
         };
     }
     // fahrtStimme(ctx, ausgang) → { anwenden(lage, t), stop(t), zensus(), knoten } — die Stimme EINES Wagens: der KOERPER des
@@ -2784,120 +2825,8 @@
         return m;
     }
 
-    // ═══════════════════════════════════════════════════════════════════════
-    //  DER RICHTER AM ABGRIFF (omen-klang-1, erleben.klang.ereignis S2: „Motor r = 1,0, Doppler r ≥ 0,99 am Abgriff“) — die
-    //  Stimme der Fahrt (`fahrtStimme`, derselbe Graph wie in der Welt) offline gerendert, je Probe EIN Kontext, die Lage fest ab 0,
-    //  gemessen von messAbSek bis zum Ende (die Rampen stehen). Das Abrollen schweigt (luft), es klingt nur der Motor.
-    //   (M) DIE DREHZAHL: je Gattung Tempi ueber das Band bei Vollgas — die STAERKSTE Linie in 20–1000 Hz (Goertzel, fein um den
-    //       Gipfel) gegen die Zuend-Folge f = U/min / 60 · zylinder / 2: r und der groesste Fehler.
-    //   (G) DAS GAS: Stufen bei halbem vmax — der Pegel (RMS, dB) gegen motorDb: r.
-    //   (D) DER DOPPLER: eine Vorbeifahrt (vorbei.v m/s, vorbei.quer m neben dem Ohr), Punkte laengs der Bahn — der Faktor der
-    //       gemessenen Linie (gegen die Linie bei Faktor 1) gegen f'/f = c / (c − v·û): r und der groesste Fehler.
-    //   (A) DER ABSTAND: der Pegel gegen −20·log10(d/dMin): r.
-    //  fahrtRichter(Offline) → Promise<{ motor, gas, doppler, abstand }>; Offline der Konstruktor (OfflineAudioContext) der Seite.
-    //  Je Probe laedt der Kontext den Koerper (`fahrtMotorLaden`, addModule): der Richter hoert den Prozessor, keine Tafel.
-    // ═══════════════════════════════════════════════════════════════════════
-    // prettier-ignore
-    var FAHRT_RICHTER = { sr: 48000, sek: 1, messAbSek: 0.45, tempi: [0, 0.08, 0.2, 0.3, 0.45, 0.6, 0.75, 0.9],
-                          gas: [0, 0.2, 0.4, 0.6, 0.8, 1], vorbei: { v: 25, quer: 10, x: [-40, -25, -12, -5, 0, 5, 12, 25, 40] },
-                          abstand: [4, 8, 16, 32, 64, 128], vmax: 40 };
-    // die Leistung der Linie f im Signal d (Goertzel)
-    function fahrtLinie(d, sr, f) {
-        var c = 2 * Math.cos((2 * Math.PI * f) / sr), a = 0, b = 0;
-        for (var i = 0; i < d.length; i++) { var n = d[i] + c * a - b; b = a; a = n; }
-        return a * a + b * b - c * a * b;
-    }
-    // die staerkste Linie in [von, bis] Hz: grob im Schritt w, dann zweimal fein um den Gipfel — unter einem Hann-Fenster (die
-    // Hauptkeule ±2/T: das grobe Raster faellt nie in eine Nullstelle der Linie; ohne Fenster traf der 2-Hz-Schritt bei 0,55 s die
-    // Null neben f und waehlte 2f)
-    function fahrtGipfel(d, sr, von, bis, w) {
-        var x = von, p = -Infinity, schritt = w || 1, n = d.length, h = new Float32Array(n);
-        for (var i = 0; i < n; i++) h[i] = d[i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1)));
-        d = h;
-        for (var stufe = 0; stufe < 3; stufe++) {
-            for (var f = von; f <= bis; f += schritt) {
-                var q = fahrtLinie(d, sr, f);
-                if (q > p) { p = q; x = f; }
-            }
-            von = x - schritt; bis = x + schritt; schritt /= 8;
-        }
-        return x;
-    }
-    function fahrtPearson(a, b) {
-        var n = a.length, ma = 0, mb = 0, sab = 0, saa = 0, sbb = 0;
-        for (var i = 0; i < n; i++) { ma += a[i] / n; mb += b[i] / n; }
-        for (var j = 0; j < n; j++) { sab += (a[j] - ma) * (b[j] - mb); saa += (a[j] - ma) * (a[j] - ma); sbb += (b[j] - mb) * (b[j] - mb); }
-        return sab / Math.sqrt(saa * sbb);
-    }
-    // kern: ein anderer Stand des Gesetzbuchs (fahrtStimme, fahrtImOhr, fahrtAmOhr) — fuer Vorher ↔ Nachher; ohne ihn dieser
-    function fahrtRichter(Offline, kern) {
-        var Q = FAHRT_RICHTER, ab = Math.round(Q.messAbSek * Q.sr), K = kern || { fahrtStimme: fahrtStimme, fahrtImOhr: fahrtImOhr, fahrtAmOhr: fahrtAmOhr };
-        var laden = K.fahrtMotorLaden || fahrtMotorLaden;
-        // je Probe-Kontext steht erst der Koerper (omen-klang-3): ohne ihn gibt es keinen Motor zu richten — der Richter bricht beim
-        // Grund, statt eine Stille (bis hier: die Tafel) zu messen
-        var render = function (lage) {
-            var ctx = new Offline(1, Q.sr * Q.sek, Q.sr);
-            return laden(ctx).then(function (l) {
-                if (!(l === true || (l && l.ok))) throw new Error("fahrtRichter: der Koerper laedt nicht (" + ((l && l.grund) || "?") + ")");
-                K.fahrtStimme(ctx, ctx.destination).anwenden(lage, 0);
-                return ctx.startRendering();
-            }).then(function (buf) {
-                var d = buf.getChannelData(0).subarray(ab), e = 0;
-                for (var i = 0; i < d.length; i++) e += d[i] * d[i];
-                return { d: d, db: 10 * Math.log10(e / d.length), m: K.fahrtImOhr(lage) };
-            });
-        };
-        var reihe = function (lagen) {
-            var aus = [], p = Promise.resolve();
-            lagen.forEach(function (L) { p = p.then(function () { return render(L).then(function (x) { aus.push(x); }); }); });
-            return p.then(function () { return aus; });
-        };
-        var basis = function (extra) {
-            var L = { v: Q.vmax / 2, vmax: Q.vmax, gas: 1, luft: true, motor: true };
-            for (var k in extra) L[k] = extra[k];
-            return L;
-        };
-        var M = [], namen = [""].concat(Object.keys(FAHRT.gattung).filter(function (g) { return g !== "gt"; }));
-        namen.forEach(function (g) { Q.tempi.forEach(function (u) { M.push(basis({ v: u * Q.vmax, gattung: g })); }); });
-        var V = Q.vorbei, ohr = { x: 0, y: 0, z: V.quer };
-        var D = [basis({})].concat(V.x.map(function (x) {
-            var am = K.fahrtAmOhr({ x: x, y: 0, z: 0, vx: V.v, vy: 0, vz: 0 }, ohr);
-            return basis({ doppler: am.doppler });
-        }));
-        var A = Q.abstand.map(function (d) { return basis({ dDb: K.fahrtAmOhr({ x: 0, y: 0, z: 0 }, { x: d, y: 0, z: 0 }).dDb }); });
-        var G = Q.gas.map(function (g) { return basis({ gas: g }); });
-        var urteil = {};
-        return reihe(M).then(function (rs) {
-            var soll = [], ist = [], fehler = 0;
-            rs.forEach(function (x) {
-                var f = fahrtGipfel(x.d, Q.sr, 20, 1000, 2);
-                soll.push(x.m.motorHz); ist.push(f);
-                fehler = Math.max(fehler, Math.abs(f / x.m.motorHz - 1));
-            });
-            urteil.motor = { r: fahrtPearson(soll, ist), fehlerMax: fehler, n: rs.length,
-                             zeilen: rs.map(function (x, i) { return [x.m.gattung || "-", Math.round(x.m.upm), +soll[i].toFixed(1), +ist[i].toFixed(1)]; }) };
-            return reihe(D);
-        }).then(function (rs) {
-            var f0 = fahrtGipfel(rs[0].d, Q.sr, 20, 1000, 2), soll = [], ist = [], fehler = 0;
-            rs.slice(1).forEach(function (x) {
-                var f = fahrtGipfel(x.d, Q.sr, 0.85 * f0, 1.15 * f0, 0.5) / f0;
-                soll.push(x.m.doppler); ist.push(f);
-                fehler = Math.max(fehler, Math.abs(f - x.m.doppler));
-            });
-            urteil.doppler = { r: fahrtPearson(soll, ist), fehlerMax: fehler, f0: f0,
-                               zeilen: soll.map(function (s, i) { return [V.x[i], +s.toFixed(4), +ist[i].toFixed(4)]; }) };
-            return reihe(A);
-        }).then(function (rs) {
-            urteil.abstand = { r: fahrtPearson(rs.map(function (x, i) { return -20 * Math.log10(Q.abstand[i] / FAHRT_OHR.dMin); }),
-                                               rs.map(function (x) { return x.db; })),
-                               db: rs.map(function (x) { return +x.db.toFixed(2); }) };
-            return reihe(G);
-        }).then(function (rs) {
-            urteil.gas = { r: fahrtPearson(rs.map(function (x) { return x.m.motorDb; }), rs.map(function (x) { return x.db; })),
-                           db: rs.map(function (x) { return +x.db.toFixed(2); }), soll: rs.map(function (x) { return +x.m.motorDb.toFixed(2); }) };
-            return urteil;
-        });
-    }
+    // DER RICHTER AM ABGRIFF (omen-klang-1, `fahrtRichter`) ist fort (omen-klang-4): er hatte keinen Leser, und seine Proben
+    // liefen ohne Fahr-Gesetz. Den Koerper richten diag-klang-zensus (F) am Abgriff der Welt und (Koe) in node.
 
     root.__klangCore = {
         VERSION: VERSION,
@@ -2965,7 +2894,8 @@
         schrittKlang: schrittKlang,
         // Leben-Schau 2 (rein additiv) — die Stimme der Fahrt
         FAHRT: FAHRT,
-        fahrtUpm: fahrtUpm,
+        fahrtAntrieb: fahrtAntrieb,
+        ANTRIEB: ANTRIEB,
         fahrtMischung: fahrtMischung,
         fahrtStimme: fahrtStimme,
         fahrtWelle: fahrtWelle,
@@ -2973,17 +2903,13 @@
         FAHRT_OHR: FAHRT_OHR,
         fahrtAmOhr: fahrtAmOhr,
         fahrtImOhr: fahrtImOhr,
-        // omen-klang-1 (rein additiv) — der Motor der Gattung, der Richter am Abgriff
+        // omen-klang-1 (rein additiv) — der Motor der Gattung
         fahrtMotor: fahrtMotor,
         fahrtMotorLernen: fahrtMotorLernen,
         // omen-klang-2 (rein additiv) — der Motor als Koerper: die Kurbel je Bauart, der Bau fuer den Prozessor, sein Laden
         KOERPER: KOERPER,
         fahrtMotorBau: fahrtMotorBau,
         fahrtMotorLaden: fahrtMotorLaden,
-        FAHRT_RICHTER: FAHRT_RICHTER,
-        fahrtLinie: fahrtLinie,
-        fahrtGipfel: fahrtGipfel,
-        fahrtRichter: fahrtRichter,
         STUDIO_VERTRAG: STUDIO_VERTRAG,
         MESHFREI: MESHFREI,
         PRESETS: VERTRAG_PRESETS,

@@ -13,7 +13,8 @@
 //       Sammler offen auf den größeren Querschnitt (Reflexion −) — je Zylinder und Bank verschieden lang: daher das Grummeln.
 //   (3) DER SAMMLER je Bank → das Rohr mit Schalldämpfer → das OFFENE ENDE: Reflexion mit Vorzeichen-Umkehr und Tiefpass (hohe
 //       Frequenzen strahlen ab), abgestrahlt wird die Ableitung des Flusses (Kugelstrahler).
-//   (4) DAS ANSAUGEN: Rauschen im Takt der Ansaug-Hübe durch die Resonanz des Ansaugrohrs, mit der Drossel offen lauter.
+//   (4) DAS ANSAUGEN: der Sog jedes Ansaug-Hubs und das Rauschen des Stroms durch die Resonanz des Ansaugrohrs, mit der
+//       Füllung (der Drossel) lauter.
 //   (5) DIE MECHANIK: der Ventiltrieb klickt je Zylinder und Spiel; der Diesel nagelt (Verbrennungs-Stoß durch den Block).
 // Nach: A. Yaghi, engine-sim (quelloffen; Abgas je Zylinder als Wellenleiter → Sammler → Schalldämpfer → offenes Ende);
 // S. Baldan, H. Lachambre, S. Delle Monache, P. Boussard, „Physically informed car engine sound synthesis for virtual and
@@ -25,6 +26,18 @@
     "use strict";
     var C_ABGAS = 500; // m/s: Schall im heißen Abgas (c = 20,05·√T: ≈ 350 °C … 500 °C)
     var C_LUFT = 343;
+    // DIE FÜLLUNG (omen-klang-4): die Last des Fahr-Gesetzes (Anteil am Volllast-Moment, `fahrtAntrieb`) bestimmt, wie viel
+    // Ladung der Zylinder trägt, und damit den Druck, den das Auslassventil vorfindet — die Stärke des Stoßes.
+    //   Der OTTO drosselt die Luft: Füllung φ = Saugrohrdruck / Umgebung, im Leerlauf ≈ 0,3 (Heywood, „Internal Combustion
+    //     Engine Fundamentals“, Kap. 7: Saugrohrdruck im Leerlauf 0,2–0,35 bar), unter Volllast 1; der Kraftstoff folgt der Luft.
+    //   Der DIESEL drosselt nicht (φ = 1): die Last ist die Einspritzmenge, im Leerlauf ≈ 10 % der vollen (GEWÄHLT).
+    //   Der DRUCK beim Öffnen des Auslasses ∝ φ · (1 + (τ − 1) · Kraftstoff-Anteil): verbrannte Ladung steht dort etwa τ = 4-mal
+    //     so hoch wie geschleppte (Heywood Kap. 1/9: gezündet 3–5 bar, geschleppt um 1 bar), bezogen auf Volllast. Im Schub
+    //     ohne Kraftstoff pumpt der Otto also φ_leer / τ ≈ 0,08, der Diesel 1/τ = 0,25 (er saugt ungedrosselt).
+    //   Das ANSAUGEN rauscht mit dem Fluss durch die Drossel: ∝ φ.
+    //   DER FLUSS des Stoßes: die Ladung verlässt den Zylinder in der Zeit des Auslass-Hubs (∝ 1 / U/min) — dieselbe Masse in
+    //     kürzerer Zeit, der Fluss steigt mit der Drehzahl (bezogen auf `bezugUpm`, wo die Eichung des Pegels gilt).
+    var FUELLUNG = { leer: 0.3, dieselLeer: 0.1, tau: 4, bezugUpm: 3000 };
     // die Ecken je Probe-Rate (omen-klang-3: bis hier je Probe fest gerechnet — bei 48 kHz diese Ecken, in node bei 24 kHz die
     // Hälfte): das offene Ende strahlt die Höhen ab (Tiefpass der Reflexion), die Mündung trägt keinen Gleichfluss (Hochpass)
     var RAND_HZ = 3290,
@@ -99,6 +112,10 @@
         this.knall = !!B.knall; // ohne Schub-Abschaltung des Kraftstoffs kann im Schub Gemisch im heißen Rohr nachbrennen
         this.durch = B.durch != null ? B.durch : 0.056; // was der Topf über seiner Ecke höchstens durchlässt
         this.cAbgas = B.cAbgas || C_ABGAS;
+        // EIN Teil allein (die Messung in node: "abgas" | "ansaug"); ohne Angabe klingen alle
+        this.gAbgas = B.teil === "ansaug" ? 0 : 1;
+        this.gAnsaug = B.teil === "abgas" ? 0 : 1;
+        this.gMech = B.teil ? 0 : 1;
         // die zweite Mündung: ihr Weg in der Luft bis zum Ohr
         this.ringL = new Ring(Math.ceil((2 * sr) / C_LUFT) + 8);
         this.ringL2 = new Ring(Math.ceil((2 * sr) / C_LUFT) + 8);
@@ -147,22 +164,27 @@
         s.t = 0;
         s.dauer = Math.max(0.0015, blow);
         var schwank = this.sLeer + (this.sLauf - this.sLeer) * Math.min(1, anteil * 3 + Math.max(0, last) * 0.5);
-        var brennt = last > 0 && !(upm >= 0.999 * this.begrenzer && this.z() < 0.6);
+        // gezündet ab Last 0 (der Leerlauf-Regler hält den Motor), am Begrenzer fallen Zündungen aus; −1 ist der Schub ohne Kraftstoff
+        var brennt = last >= 0 && !(upm >= 0.999 * this.begrenzer && this.z() < 0.6);
+        var lz = Math.max(0, Math.min(1, last)), FU = FUELLUNG;
+        var phi = this.diesel ? 1 : last >= 0 ? FU.leer + (1 - FU.leer) * lz : FU.leer;
+        var kraftstoff = !brennt ? 0 : this.diesel ? FU.dieselLeer + (1 - FU.dieselLeer) * lz : 1;
+        var druck = (this.stossMass * (this.turbo ? 0.7 : 1) * phi * (1 + (FU.tau - 1) * kraftstoff) * (upm / FU.bezugUpm)) / FU.tau;
         if (brennt) {
-            s.amp = this.stossMass * (this.turbo ? 0.7 : 1) * (0.6 + 0.4 * last) * Math.max(0.2, 1 + schwank * this.gauss());
-            s.rauh = this.rauh * (0.5 + 0.5 * last);
+            s.amp = druck * Math.max(0.2, 1 + schwank * this.gauss());
+            s.rauh = this.rauh * (0.5 + 0.5 * lz);
         } else if (this.knall && last <= -0.9 && anteil > 0.25 && this.z() < 0.004) {
             // Nachbrennen im Schub (nur ohne Schub-Abschaltung: der Vergaser gibt weiter Gemisch): ein kurzer, harter Knall
             s.amp = 1.6 * this.stossMass;
             s.rauh = 1.2;
             s.dauer *= 0.5;
         } else {
-            s.amp = 0.16 * this.stossMass * (1 + 0.1 * this.gauss()); // Pump-Stoß ohne Verbrennung
+            s.amp = druck * (1 + 0.1 * this.gauss()); // Pump-Stoß ohne Verbrennung: die geschleppte Ladung
             s.rauh = 0.15;
         }
-        // der Ansaug-Hub dieses Zylinders folgt 360° später (Drossel: Last), der Ventiltrieb klickt beim Schließen
+        // der Ansaug-Hub dieses Zylinders folgt 360° später (der Fluss durch die Drossel: φ), der Ventiltrieb klickt beim Schließen
         s.ans = -360;
-        s.ansAmp = brennt ? 0.25 + 0.75 * last : 0.12;
+        s.ansAmp = phi;
         s.klick = -180;
         // das nächste Öffnen dieses Auslasses: 720° später, auf den Grad (die Nockenwelle; omen-klang-3 — bis hier streute der
         // Zeitpunkt um σ 2°, und wo sich die Stöße im Sammler überlagern (Boxer-Sechs in EINEN Topf, die ungleichen Krümmer
@@ -208,7 +230,10 @@
                 // die Hübe danach: Ansaugen (Rauschen durch das Rohr) und Klick des Ventiltriebs, in ° gezählt
                 if (s.ans > -1e8) {
                     s.ans += dg;
-                    if (s.ans >= 0 && s.ans < 160) ansaug += s.ansAmp * Math.sin((Math.PI * s.ans) / 160) * (this.z() * 2 - 1);
+                    // der Sog des Kolbens (eine Halbwelle über den Hub: der Fluss folgt der Kolben-Geschwindigkeit) und das Rauschen des Stroms
+                    // an der Drossel (die Hälfte des Sogs, GEWÄHLT) — der Sog trägt die Ordnungen des Ansaugens, das Rauschen die Breite
+                    if (s.ans >= 0 && s.ans < 160)
+                        ansaug += s.ansAmp * Math.sin((Math.PI * s.ans) / 160) * (1 + 0.5 * (this.z() * 2 - 1));
                     if (s.ans >= 160) s.ans = -1e9;
                 }
                 if (s.klick > -1e8) {
@@ -255,7 +280,9 @@
             }
             aus[i] =
                 this.eich *
-                (ton * 6 + ansPegel * this.ansaug.tick(ansaug) + klickPegel * klick + blockPegel * this.block.tick(brand));
+                (this.gAbgas * ton * 6 +
+                    this.gAnsaug * ansPegel * this.ansaug.tick(ansaug) +
+                    this.gMech * (klickPegel * klick + blockPegel * this.block.tick(brand)));
             this.w++;
         }
     };

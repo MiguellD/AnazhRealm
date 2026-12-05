@@ -1480,38 +1480,53 @@ function bahnKernRueck(VC) {
     }
     return rows;
 }
-// FK2 — DIE DREHZAHL ÜBER 0…vmax (Node, klang:FAHRT): je Rezept vom Stand bis vmax in 1 %-Schritten.
+// FK2 — DIE DREHZAHL AUS DEM FAHR-GESETZ (Node, klang `fahrtAntrieb`, omen-klang-4): je Rezept mit Motor der Motor seiner Form
+// (`art.bauart`) und sein Fahr-Satz — im Stand der Leerlauf, unter Vollgas bei vmax die Nenn-Drehzahl im letzten Gang (das
+// Getriebe des Gesetzes), in jedem Gang steigt die Drehzahl mit dem Tempo, der Motor-Ton ist die Zünd-Folge, rückwärts im Band,
+// und 80 km/h mit dem Gas, das das Tempo hält, fahren in keinem kleineren Gang als Vollgas.
 function bahnKernStimme(KC, VC) {
-    if (!KC || !KC.FAHRT || typeof KC.fahrtMischung !== "function")
-        return ["klang-core ohne klang:FAHRT / fahrtMischung — die Fahrt hat keine Stimme"];
-    const F = KC.FAHRT;
+    if (!KC || !KC.FAHRT || typeof KC.fahrtMischung !== "function" || typeof KC.fahrtAntrieb !== "function")
+        return ["klang-core ohne klang:FAHRT / fahrtMischung / fahrtAntrieb — die Fahrt hat keine Stimme"];
     const out = [];
     for (const rezept of Object.keys(VC.PRESETS)) {
-        if (!artVon(VC, rezept).motor) continue; // Zugtier und Ruderer: kein Motor, keine Drehzahl
-        const G = gesetzVon(VC, rezept);
+        const art = artVon(VC, rezept);
+        if (!art.motor) continue; // Zugtier und Ruderer: kein Motor, keine Drehzahl
+        // der Wagen des Rezepts (exportDrive mit seiner Id): sein Motor (`art.bauart`) und sein Fahr-Satz
+        const D = VC.exportDrive({ ...VC.DEFAULT_P, ...VC.presetPatch(rezept) }, rezept);
+        const G = VC.fahrGesetz(D);
         if (!G) continue;
+        const gattung = D.art && D.art.bauart && KC.fahrtMotorLernen ? KC.fahrtMotorLernen(D.art.bauart) : "";
+        const M = KC.fahrtMotor(gattung);
         const vmax = G.vmax;
         const rueckVmax = vmax * VC.FAHR.schritt.rueckVmax;
-        const lage = (v) => KC.fahrtMischung({ v, vmax, rueckVmax, gas: 1 });
+        const lage = (v, gas = 1) => KC.fahrtMischung({ v, vmax, rueckVmax, gas, fahr: G, gattung, motor: true });
         const m0 = lage(0);
         const m1 = lage(vmax);
-        if (m0.upm !== F.leerlaufUpm) out.push(`${rezept}: Stand ${m0.upm} U/min ≠ Leerlauf ${F.leerlaufUpm}`);
-        if (m1.upm !== F.begrenzerUpm) out.push(`${rezept}: vmax ${m1.upm} U/min ≠ Begrenzer ${F.begrenzerUpm}`);
+        if (m0.upm !== M.leerlaufUpm) out.push(`${rezept}: Stand ${m0.upm} U/min ≠ Leerlauf ${M.leerlaufUpm}`);
+        if (!(Math.abs(m1.upm - M.nennUpm) <= 1e-6 * M.nennUpm))
+            out.push(`${rezept}: vmax ${Math.round(m1.upm)} U/min ≠ Nenn ${M.nennUpm} im letzten Gang`);
         let fallend = 0;
         let vorher = m0;
         for (let i = 1; i <= 100; i++) {
             const m = lage((vmax * i) / 100);
-            const gang = (v) => Math.min(F.gaenge, Math.floor(v / (vmax / F.gaenge)) + 1);
-            if (m.upm < vorher.upm && gang((vmax * i) / 100) === gang((vmax * (i - 1)) / 100)) fallend++;
-            if (Math.abs(m.motorHz - (m.upm / 60) * (F.zylinder / 2)) > 1e-9) {
+            if (m.upm < vorher.upm - 1e-9 && m.gang === vorher.gang) fallend++;
+            if (Math.abs(m.motorHz - (m.upm / 60) * (m.zylinder / 2)) > 1e-9) {
                 out.push(`${rezept}: Motor-Ton ${m.motorHz} Hz ≠ Zünd-Folge bei ${m.upm} U/min`);
                 break;
             }
             vorher = m;
         }
         if (fallend) out.push(`${rezept}: die Drehzahl fällt in ${fallend} Schritten innerhalb eines Gangs`);
-        const r0 = KC.fahrtMischung({ v: -rueckVmax, vmax, rueckVmax });
-        if (r0.upm !== F.begrenzerUpm) out.push(`${rezept}: rückwärts am Deckel ${r0.upm} U/min ≠ Begrenzer`);
+        const r0 = lage(-rueckVmax);
+        if (!(r0.upm >= M.leerlaufUpm && r0.upm <= M.begrenzerUpm))
+            out.push(`${rezept}: rückwärts ${r0.upm} U/min außer Leerlauf … Begrenzer`);
+        // 80 km/h (oder 0,8 vmax) mit dem Gas, das das Tempo hält (vehicle-core `fahrerLinie`: Widerstand + Schlepp durch
+        // Antrieb + Schlepp)
+        const v = Math.min(80 / 3.6, 0.8 * vmax);
+        const halten = (G.reibung + G.dragK * v * v + G.schlepp) / (Math.min(G.aEngine, G.aLeist / v) + G.schlepp);
+        const teil = lage(v, Math.min(1, halten));
+        const voll = lage(v, 1);
+        if (teil.gang < voll.gang) out.push(`${rezept}: ${Math.round(v * 3.6)} km/h Teillast im ${teil.gang}., Vollgas im ${voll.gang}. Gang`);
     }
     return out;
 }
@@ -2926,7 +2941,7 @@ hauptLauf(async () => {
                 KCs.fahrtMischung = mischung;
                 check(
                     "Selbst-Test FK2: eine starre Drehzahl (Leerlauf bei vmax) → beim Namen",
-                    sAlt.some((t) => /vmax 800 U\/min ≠ Begrenzer/.test(t)),
+                    sAlt.some((t) => /vmax 800 U\/min ≠ Nenn/.test(t)),
                     sAlt.slice(0, 2).join(" · ")
                 );
                 // K9 (wie bis dahin gate:vehicle-drive B-e): quer 90°, Aufdrehen 3,4 g·μ, Schwimmwinkel 70° — jeder beim Namen
@@ -3541,7 +3556,7 @@ hauptLauf(async () => {
         require(path.join(root, "klang-core.js"));
         const fk2 = bahnKernStimme(globalThis.__klangCore, globalThis.__vehicleCore);
         check(
-            "FK2 die Drehzahl über 0…vmax (klang:FAHRT): Stand = Leerlauf, vmax = Begrenzer, steigt in jedem Gang, Motor-Ton = U/min/60 · Zylinder/2",
+            "FK2 die Drehzahl aus dem Fahr-Gesetz (klang fahrtAntrieb): Stand = Leerlauf, Vollgas bei vmax = Nenn im letzten Gang, steigt in jedem Gang, Motor-Ton = U/min/60 · Zylinder/2, Teillast nie im kleineren Gang",
             fk2.length === 0,
             fk2.length
                 ? "Täter: " + fk2.slice(0, 6).join(" · ")

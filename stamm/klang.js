@@ -1328,6 +1328,8 @@ class AnazhRealm_klang {
                 motor: art.motor && (imSattel || !!(W && W.b && W.b.amSteuer)),
                 gattung: art.gattung,
                 medium: art.medium,
+                // der Fahr-Satz des Wagens (vehicle-core `fahrGesetz`): Drehzahl, Gang und Last des Motors folgen ihm (klang `fahrtAntrieb`)
+                fahr: e._fahrSatz,
                 doppler: am.doppler,
                 dDb: am.dDb,
             };

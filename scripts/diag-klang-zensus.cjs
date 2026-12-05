@@ -1246,7 +1246,7 @@ async function takt(page, erg) {
 // (F) DER KÖRPER KLINGT AUS BEWEGUNG (klang.K4 Staffel 2, am Messort nach dem Zensus): je Abgriff liegt der Master-Bus EINEN
 // Klang-Takt (oder einen Sturz) lang an einem OfflineAudioContext (wie Q11 halten.K2 in gate:kampf-gefuehl); die Probe fährt den
 // festen Schritt des Leibs selbst. Doppler ist Zeit-Stauchung: er misst sich an der Periode. (M) im
-// Sattel des GT, Gas über die Taste: der Grundton je Drehzahl der Fahrt (klang `fahrtUpm`), Hz/Upm fest ± 2 % über ≥ 4 Stufen;
+// Sattel des GT, Gas über die Taste: der Grundton je Drehzahl der Fahrt (klang `fahrtAntrieb`, Vollgas), Hz/Upm fest ± 2 % über ≥ 4 Stufen;
 // (L) ein Hopser aus 0,2 m bleibt stumm, Stürze aus 1 · 2 · 4 · 8 · 12 m bei 30 Bildern/s (zwei
 // Sim-Schritte je Bild) landen genau einmal mit dem Aufprall-Tempo des Leib-Lösers (`_sturzTempo` am Schritt), je Stufe ≥ 0,5 dB
 // lauter am Bus. (D) ein gestoßener GT rutscht 4 m am stehenden Ohr vorbei: die Periode seines Abrollens (klang
@@ -1323,7 +1323,7 @@ async function koerperSeite(m, mut) {
                 const d = await abgriff(() => r._fahrtKlangTick());
                 // die Drehzahl im Band SEINES Motors (der Wirt wählt ihn über `_fahrtKlangArt`: die Bauart aus vehicle-core)
                 const art = r._fahrtKlangArt(e).gattung;
-                F.motor.push([K.fahrtUpm(e._fahr.vlong, e._fahrSatz.vmax, 0, art), gipfel(linie(d), 20, 1000, 1)]);
+                F.motor.push([K.fahrtAntrieb(e._fahr.vlong, 1, e._fahrSatz, art).upm, gipfel(linie(d), 20, 1000, 1)]);
             }
             halt[gas] = false;
             r.dismountArchitecture();
@@ -1421,7 +1421,7 @@ function koerperUrteil(F) {
 // für die Drehzahl (er läuft immer im Leerlauf). Allein: `--koerper` (kein Browser, ~4 s).
 function koerperNode(mut) {
     const lade = (d) => require(UEBER && fs.existsSync(path.join(UEBER, d)) ? path.join(UEBER, d) : path.join(root, d));
-    ["samen-core.js", "vehicle-core.js", "klang-core.js", "klang-motor.worklet.js"].forEach(lade);
+    ["samen-core.js", "planet-core.js", "vehicle-core.js", "klang-core.js", "klang-motor.worklet.js"].forEach(lade);
     const [K, VC, MM, sr] = [globalThis.__klangCore, globalThis.__vehicleCore, globalThis.__klangMotor.MotorModell, 48000];
     const namen = new Set();
     for (const g of Object.keys(VC.PRESETS))
