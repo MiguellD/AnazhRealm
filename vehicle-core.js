@@ -151,7 +151,7 @@
                 envMapIntensity: 0.5,
             }),
             trim: new THREE.MeshStandardMaterial({ color: 0x26282e, roughness: 0.6, metalness: 0.2 }),
-            brake: new THREE.MeshStandardMaterial({ color: 0x9a948f, roughness: 0.4, metalness: 0.6 }),
+            brake: new THREE.MeshStandardMaterial({ color: 0x5e5a56, roughness: 0.45, metalness: 0.7 }), // Grauguss (vorher 0x9a948f: die Scheibe las als helle Platte hinter den Speichen)
             door: new THREE.MeshStandardMaterial({
                 color: 0x969da3,
                 roughness: 0.85,
@@ -849,16 +849,22 @@
     // Das Rad zweier Teile: `dreht` rollt (die Felge mit Speichen, Bett, Scheibe, Nabe), `steht` hängt an der Nabe (lenkt und
     // federt, rollt nie) — der Luft-Reifen ist um die Achse rund, sein Aufstand liegt immer unten. Das starre Rad der Zeit
     // dreht ganz (`steht` null).
+    // DIE BREMSSCHEIBE füllt die Felge bis 2,5 cm unter dem Horn-Innenrand (992: 410 mm Scheibe in 20 Zoll; vorher 0,55 · r —
+    // die kleine Felge trug eine kleine Scheibe, die große zeigte dahinter Leere). Der Sattel liest denselben Halbmesser.
+    const bremsR = (P) => P.radR * (P.felge || 0.66) * 0.8;
     function makeWheel(P, os, ctx, rEcke) {
         const M = (ctx && ctx.M) || materials();
         if (P.rad === "voll" || P.rad === "speiche") return { dreht: zeitRad(P, os, M, rEcke), steht: null };
         const g = new THREE.Group();
         const w = radBreite(P),
             r = P.radR;
-        const rimLip = r * 0.66,
+        // `felge`: der Halbmesser des Felgenhorns als Anteil am Rad — 17 Zoll auf 0,68 m sind 0,66, die 20/21 Zoll des 992 auf
+        // Flachquerschnitt 35/30 sind 0,74 (ANGABE 255/35 R20 · 315/30 R21); die Speichen reichen bis ans Horn
+        const rimLip = r * (P.felge || 0.66),
             hubR = r * 0.18,
             Rin = r * 0.2,
-            Rout = r * 0.6;
+            Rout = rimLip - 0.012, // die Speiche reicht bis an den Felgenring (vorher 0,6 · r: ein Spalt von 2 cm am Horn)
+            rotR = bremsR(P);
         // DER REIFEN UNTER SEINER LAST (fahrzeug-gestalt): drei Stoffe — die Lauffläche (tire, rauer Gummi), die Flanke
         // (flanke, der glatt gepresste Gummi) und die Felge (rimM, unten). Die getonnte Lauffläche wölbt bis zum FREIEN
         // Halbmesser rFrei = radR + dz (`reifenGestalt`: dz = W / kz, W die Last je Rad, mit der das Rad im Boden einsinkt) und
@@ -878,7 +884,7 @@
         const barrel = new THREE.Mesh(new THREE.CylinderGeometry(rimLip, rimLip, w * 0.84, teil(36, 12), 1, true), M.rimM);
         barrel.rotation.x = Math.PI / 2;
         g.add(barrel);
-        const rotor = new THREE.Mesh(new THREE.CylinderGeometry(Rout * 0.92, Rout * 0.92, w * 0.18, teil(28, 10)), M.brake);
+        const rotor = new THREE.Mesh(new THREE.CylinderGeometry(rotR, rotR, w * 0.18, teil(28, 10)), M.brake);
         rotor.rotation.x = Math.PI / 2;
         rotor.position.z = -os * w * 0.1;
         g.add(rotor);
@@ -933,9 +939,20 @@
                 }
             } // Vollscheibe
             else {
+                // DIE SPEICHE einer geschmiedeten Felge: an der Nabe breit, am Horn schmal (Fuß 1,5 ×, Kopf 0,6 × der Breite),
+                // und die Schüssel: die Nabe sitzt um `schuessel` · Breite tiefer als das Horn — vorher eine gerade Leiste in einer Ebene
+                const dish = os * w * (P.schuessel != null ? P.schuessel : 0.08);
                 for (let i = 0; i < nSp; i++) {
                     const a = (i / nSp) * Math.PI * 2;
-                    const sp = box(Rout - Rin, spW, w * 0.16, M.rimM);
+                    const L = Rout - Rin,
+                        sp = box(L, spW, w * 0.16, M.rimM),
+                        q = sp.geometry.attributes.position;
+                    for (let k = 0; k < q.count; k++) {
+                        const t = q.getX(k) / L + 0.5; // 0 an der Nabe, 1 am Horn
+                        q.setY(k, q.getY(k) * (1.5 - 0.9 * t));
+                        q.setZ(k, q.getZ(k) - dish * (1 - t));
+                    }
+                    sp.geometry.computeVertexNormals();
                     sp.position.set((Math.cos(a) * (Rin + Rout)) / 2, (Math.sin(a) * (Rin + Rout)) / 2, fz);
                     sp.rotation.z = a;
                     g.add(sp);
@@ -946,18 +963,23 @@
         const rimRing = new THREE.Mesh(new THREE.TorusGeometry(rimLip, 0.016, teil(8, 3), teil(36, 12)), M.rimM);
         rimRing.position.z = fz;
         g.add(rimRing);
-        const wear = new THREE.Mesh(new THREE.TorusGeometry(Rout * 0.74, 0.006, teil(6, 3), teil(28, 10)), M.rimD);
-        wear.position.z = -os * w * 0.1;
-        g.add(wear);
+        // Der Abnutzungs-Ring und die Radbolzen sind Nah-Teile: Stufe 1 (ab ≈ 15 m) trägt sie nicht — je Rad 6 Meshes und ≈ 200
+        // Dreiecke, die dort kein Pixel tragen (der SUV stand in Stufe 1 auf 10 600 von 10 600)
+        const nah = _vd === FAHRZEUG_DETAIL;
+        if (nah) {
+            const wear = new THREE.Mesh(new THREE.TorusGeometry(rotR * 0.8, 0.006, teil(6, 3), teil(28, 10)), M.rimD);
+            wear.position.z = -os * w * 0.1;
+            g.add(wear);
+        }
         const cap = new THREE.Mesh(new THREE.CylinderGeometry(hubR, hubR, w * 0.3, teil(18, 8)), M.rimM);
         cap.rotation.x = Math.PI / 2;
-        cap.position.z = os * w * 0.34;
+        cap.position.z = os * w * (0.34 - (P.schuessel != null ? P.schuessel : 0.08));
         g.add(cap);
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; nah && i < 5; i++) {
             const a = (i / 5) * Math.PI * 2 + 0.3;
             const lb = cyl(r * 0.025, r * 0.025, w * 0.12, M.rimD, 8);
             lb.rotation.x = Math.PI / 2;
-            lb.position.set(Math.cos(a) * r * 0.1, Math.sin(a) * r * 0.1, os * w * 0.4);
+            lb.position.set(Math.cos(a) * r * 0.1, Math.sin(a) * r * 0.1, os * w * (0.4 - (P.schuessel != null ? P.schuessel : 0.08)));
             g.add(lb);
         }
         if (P.rad === "aero") {
@@ -1005,9 +1027,13 @@
             spin.add(TOPO[P.topo] && !zeit ? baugruppe("rad", [rad.dreht]) : rad.dreht); // die Gestalt der Zeit: je Stoff EIN Mesh
             if (rad.steht) hub.add(TOPO[P.topo] ? baugruppe("reifen", [rad.steht]) : rad.steht); // der Reifen rollt nicht (fahrzeug-gestalt)
             if (!zeit) {
-                const cal = box(0.05, P.radR * 0.24, 0.085, M.cal);
-                cal.position.set(0, P.radR * 0.5, -Math.sign(p[2]) * 0.07);
-                hub.add(cal); // Bremssattel (über Rotor, innerhalb Lauffläche)
+                // der Bremssattel greift ÜBER die Scheibe (ihre Mitte bei −0,1 · Breite) und steht zwischen den Speichen im Bild —
+                // vorher lag er 7 cm innen hinter der Scheibe und war von außen nie zu sehen
+                const rb = bremsR(P),
+                    cal = box(rb * 0.55, rb * 0.26, 0.07, M.cal);
+                cal.position.set(-rb * 0.32, rb * 0.72, -Math.sign(p[2]) * radBreite(P) * 0.1);
+                cal.rotation.z = 0.42;
+                hub.add(cal); // Bremssattel (über der Scheibe, hinten oben am Rad)
             }
             g.add(hub);
             corners.push({ grp: hub, wheelSpin: spin, front, phase: k.endsWith("L") ? 0 : Math.PI * 0.5, baseY: p[1] });
@@ -1113,12 +1139,15 @@
                 const half = Math.max(0.05, (fAx - rAx) / 2);
                 const waistAmp = P.waist != null ? P.waist : coke * 0.8; // Taillen-Pinch an der Tür → echter Hourglass (nicht 6 %)
                 const haunchAmp = P.haunch != null ? P.haunch : 0; // optionale Hüfte über den Achsen (default 0 → kein Stance-Verlust)
+                // `haunchH`: die Hüfte über der Hinterachse eigen — der Heckmotor-Wagen trägt sie breiter als vorn (992: die Karosserie
+                // hinten 1,852 m gegen vorn ≈ 1,80 m)
+                const haunchR = P.haunchH != null ? P.haunchH : haunchAmp;
                 const sig = half * 0.42,
-                    bl = Math.exp(-Math.pow((x - fAx) / sig, 2)) + Math.exp(-Math.pow((x - rAx) / sig, 2));
+                    bl = haunchAmp * Math.exp(-Math.pow((x - fAx) / sig, 2)) + haunchR * Math.exp(-Math.pow((x - rAx) / sig, 2));
                 // die Taille endet am Radlauf (wie der Einzug zy oben: NUR an der Tür) — bis zur Achse gezogen stand die Flanke am
                 // Rand des Radlaufs 5 cm innen vom Reifen, das Rad klebte außen am Wagen (GT: Haut 0,87 m, Reifen 0,92 m)
                 const tuer = Math.max(0.05, half - rFrei - 0.05);
-                zx = 1 + haunchAmp * bl - waistAmp * Math.max(0, 1 - Math.pow(x / tuer, 2));
+                zx = 1 + bl - waistAmp * Math.max(0, 1 - Math.pow(x / tuer, 2));
             }
         } // Taille mittig maximal, voll an den Achsen
         return zy * zx;
@@ -6288,6 +6317,7 @@
                 ueberhangV: 0.99, // GEWÄHLT: die Überhänge zusammen 2,07 m (ANGABE Länge − Radstand), vorn kürzer als hinten (Heckmotor)
                 ueberhangH: 1.08,
                 radR: 0.34,
+                felge: 0.75, // ANGABE (992 GT3: 255/35 R20 vorn, 315/30 R21 hinten — das Horn 0,51 m auf 0,69 m Rad; vorher 0,45 m)
                 fahrhoehe: 0.13,
                 guertel: 0.89, // GELESEN (992 Seitenansicht): die Unterkante der Seitenscheibe 0,90 m über der Straße (vorher 0,79)
                 dach: 1.29, // ANGABE des Herstellers (992: 1,298–1,302 m; vorher 1,20)
@@ -6308,6 +6338,7 @@
                 pillarProfile: 0.024,
                 schweller: 0.08, // GELESEN (992 Seitenansicht): die lackierte Unterkante der Tür 0,21 m über der Straße
                 haunch: 0.035,
+                haunchH: 0.07, // GEWÄHLT nach dem 992: die Hüfte über dem Hinterrad doppelt so weit wie vorn
                 hoodArc: 0.028,
                 windshieldRake: 1.72, // GELESEN (Windschutz-Fuß 0,36 m HINTER der Vorderachse, Lauf 0,69 m bis zur Dachkante; vorher 2,05 — der Fuß stand 0,09 m hinter der Achse, das Türglas trug eine zweite Säule)
                 backlightRake: 2.75,
@@ -6339,6 +6370,7 @@
                 ueberhangV: 1.0, // GEWÄHLT nach ANGABE (Huracán: Länge 4,459 m, Radstand 2,620 m → Überhänge zusammen 1,84 m; vorher 0,60 — der Keil hatte keinen Platz vor dem Rad)
                 ueberhangH: 0.84, // GEWÄHLT (der Rest der 1,84 m; vorher 0,70)
                 radR: 0.36,
+                felge: 0.71, // ANGABE (Mittelmotor-Sportwagen der Gegenwart: 20 Zoll, 245/35 vorn · 305/35 hinten — das Horn 0,254 m)
                 fahrhoehe: 0.085,
                 guertel: 0.74,
                 dach: 1.12,
@@ -6377,6 +6409,7 @@
                 ueberhangV: 0.85, // GELESEN (Mercedes S-Klasse V222, Seitenansicht: 0,84 m; vorher 0,88)
                 ueberhangH: 1.15, // GEWÄHLT nach GELESEN (V222: 1,29 m bei 5,30 m Länge — die Gattung bleibt in ihrem Band, Länge 5,05 m; vorher 1,00)
                 radR: 0.34,
+                felge: 0.71, // ANGABE (W222: 245/45 R19 — das Horn 0,241 m)
                 fahrhoehe: 0.14,
                 guertel: 1.0, // GELESEN als Verhältnis (V222: Gürtel 1,035 m bei Dach 1,50 m = 0,69; vorher 0,92)
                 dach: 1.46, // GEWÄHLT im Band (V222 ANGABE 1,496 m; vorher 1,42)
@@ -6420,6 +6453,7 @@
                 ueberhangV: 0.82, // GELESEN (Golf 8 Seitenansicht, auf die ANGABE Länge − Radstand = 1,65 m verteilt; vorher 0,72)
                 ueberhangH: 0.83, // GELESEN (wie vorn; vorher 0,52 — das Heck endete am Rad)
                 radR: 0.31, // GELESEN (Golf 8: statischer Radius 0,31 m)
+                felge: 0.7, // ANGABE (Golf 8: 225/45 R17 — das Horn 0,216 m)
                 fahrhoehe: 0.135,
                 guertel: 0.95, // GELESEN (Golf 8: Unterkante der Seitenscheibe 0,946 m; vorher 0,92)
                 dach: 1.46, // ANGABE (Golf 8: 1,456 m; gelesen 1,444)
@@ -6464,6 +6498,7 @@
                 ueberhangV: 0.82,
                 ueberhangH: 0.86,
                 radR: 0.41,
+                felge: 0.68, // ANGABE (L460: 285/40 R22 — das Horn 0,279 m)
                 fahrhoehe: 0.22,
                 guertel: 1.14, // GELESEN als Verhältnis (Range Rover L460: Gürtel 1,28 m bei Dach 1,82 m = 0,70; vorher 1,06)
                 dach: 1.66,
@@ -6510,6 +6545,7 @@
                 ueberhangV: 0.86, // GELESEN (Vivaro Seitenansicht, auf die ANGABE Länge − Radstand = 1,68 m verteilt; vorher 0,70)
                 ueberhangH: 0.82, // GELESEN (wie vorn; vorher 0,95)
                 radR: 0.33,
+                felge: 0.65, // ANGABE (Vivaro: 215/60 R17 — das Horn 0,216 m)
                 fahrhoehe: 0.16,
                 guertel: 1.21, // GELESEN (Vivaro: Unterkante der Seitenscheibe 1,21 m ± 0,015; vorher 1,15)
                 dach: 1.94, // ANGABE (Vivaro: 1,89–1,94 m; gelesen 1,863; vorher 2,00)
