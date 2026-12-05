@@ -1,0 +1,55 @@
+{
+ "leiter": "mensch.nahrung.hand",
+ "sprosse": 3,
+ "sha": "a088c75076eab86d0a7edd1c6b2d4080cc0d153e",
+ "datum": "2026-12-04T20:41:43.485Z",
+ "soll": "Erntetag gegen Foto ≤ 65 %; Fläche je Stunde ± 30 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.nahrung.hand S3: erntetag_foto_pct ohne Zahl (≤ 65) · flaeche_stunde_abw_pct 100 (≤ 30) · am Ort 594043044 · das Soll des Buchs reißt: flaeche_stunde_abw_pct 100 % (≤ 30)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 1, chunks 26, leute 1, spielZeit 1512 s)",
+    "fenster": {
+     "bild_p95_ms": 68.56,
+     "bild_max_ms": 306.44,
+     "bilder": 1524,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, chunks 26, leute 1, spielZeit 1512 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 1, chunks 26, leute 1, spielZeit 1512 s)",
+      "Akt 67 wetter · eval"
+     ],
+     "vram_mb": 202.3,
+     "heap_mb": 665.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.hand.3.a088c750-radeon-a2884085.json"
+  ],
+  "koepfe": [
+   "a088c75076eab86d0a7edd1c6b2d4080cc0d153e"
+  ],
+  "richter": "0e10d3f05a46",
+  "orte": [
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "flaeche_stunde_abw_pct": {
+    "wert": 100,
+    "ort": "594043044"
+   }
+  },
+  "akten": 6,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
