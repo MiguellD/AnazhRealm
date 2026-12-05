@@ -1031,6 +1031,8 @@
             hz: P.spur / 2,
             bw: P.spur / 2 + 0.13,
             bugPfeil: P.bugPfeil || 0,
+            bugStirn: P.bugStirn || 0,
+            bugSturz: P.bugSturz || 0,
             cw: P.spur / 2 - 0.06,
             yFloor: P.fahrhoehe,
             yBatt: P.fahrhoehe + 0.12,
@@ -1606,6 +1608,49 @@
             geo.dispose();
         });
     }
+    // ── DER BUG IM SEITENRISS (mensch.fahrzeug.form): `S.bugStirn` (m über dem Boden des Baus) ist die Oberkante der senkrechten
+    // Stirn (der Stoßfänger), `S.bugSturz` (m je m Höhe) die Neigung der Fläche darüber: x −= sturz · u(y) · w(s). u ist die Höhe
+    // über der Stirn (darunter 0: die Kante ist die Fuge zwischen Stoßfänger und Haube); s der Abstand hinter der Nase. Was vorn in der Haut liegt (das
+    // Band `STURZ_BAND`: Rahmen, Lampe mit Wanne, Linse und Ring) weicht starr zurück — die Schichten einer Lampe behalten ihren
+    // Abstand, die Lampe LIEGT auf der Schräge; dahinter klingt der Versatz quadratisch aus, über die Länge `STURZ_LAUF` · Versatz
+    // (> 2: die Fläche faltet sich nie). Von vorn bleibt jede Öffnung, wie sie stand (der Versatz hängt nur an der Höhe). Ohne
+    // `bugSturz` bleibt der Bau byte-gleich. Vorher schneidet `scheiben` jedes Blech, das die Kante quert, an ihrer Höhe.
+    const STURZ_BAND = 0.1,
+        STURZ_LAUF = 2.4;
+    function sturzVersatz(S, y) {
+        return y > S.bugStirn ? S.bugSturz * (y - S.bugStirn) : 0;
+    }
+    function sturzScheiben(group, S, tiefe) {
+        const hoehen = [S.bugStirn];
+        group.updateMatrixWorld(true);
+        const gInv = new THREE.Matrix4().copy(group.matrixWorld).invert(),
+            toL = new THREE.Matrix4(),
+            v = new THREE.Vector3();
+        group.traverse((o) => {
+            const geo = o.geometry;
+            if (!o.isMesh || !geo || !geo.attributes.position) return;
+            toL.multiplyMatrices(gInv, o.matrixWorld);
+            const e = toL.elements;
+            // nur wo die Hoch-Achse der Geometrie die des Wagens ist
+            if (Math.abs(Math.abs(e[5]) - 1) > 1e-6 || Math.abs(e[1]) + Math.abs(e[4]) + Math.abs(e[6]) + Math.abs(e[9]) > 1e-6) return;
+            const pos = geo.attributes.position;
+            let x1 = -Infinity,
+                y0 = Infinity,
+                y1 = -Infinity;
+            for (let i = 0; i < pos.count; i++) {
+                v.fromBufferAttribute(pos, i).applyMatrix4(toL);
+                if (v.x > x1) x1 = v.x;
+                if (v.y < y0) y0 = v.y;
+                if (v.y > y1) y1 = v.y;
+            }
+            if (x1 <= S.noseX - tiefe) return;
+            const schnitte = hoehen.filter((h) => h > y0 + 1e-4 && h < y1 - 1e-4).map((h) => (h - e[13]) / e[5]);
+            if (!schnitte.length) return;
+            if (e[5] < 0) schnitte.reverse();
+            o.geometry = scheiben(geo, 1, schnitte);
+            geo.dispose();
+        });
+    }
     function bowEnds(group, S) {
         const noseX = S.noseX,
             tailX = S.tailX,
@@ -1617,6 +1662,9 @@
             pfeil = S.bugPfeil > amp ? S.bugPfeil - amp : 0,
             yMidF = (S.ySill + S.yBelt) / 2,
             yHalfF = (S.yBelt - S.ySill) / 2 + 0.08; // ampV/yf: vertikale Stirnflächen-Wölbung
+        const sturz = S.bugSturz > 0 && S.bugStirn > 0,
+            sturzTiefe = sturz ? STURZ_BAND + STURZ_LAUF * sturzVersatz(S, S.yBelt + 0.1) : 0;
+        if (sturz) sturzScheiben(group, S, sturzTiefe);
         if (pfeil) bugScheiben(group, S, zoneF);
         group.updateMatrixWorld(true);
         const gInv = new THREE.Matrix4().copy(group.matrixWorld).invert();
@@ -1640,6 +1688,13 @@
                 } else if (v.x < tailX + zoneR) {
                     const r = Math.min(1, (tailX + zoneR - v.x) / zoneR);
                     dx = -(amp * zf + ampV * yf) * r * r;
+                }
+                if (sturz && v.x > noseX - sturzTiefe && v.y > S.bugStirn) {
+                    const d = sturzVersatz(S, v.y),
+                        s = noseX - v.x - STURZ_BAND,
+                        lauf = STURZ_LAUF * d;
+                    if (s <= 0) dx -= d;
+                    else if (s < lauf) dx -= d * (1 - s / lauf) * (1 - s / lauf);
                 }
                 v.x += dx;
                 v.applyMatrix4(mInv);
@@ -6065,6 +6120,8 @@
                 windshieldRake: 2.05,
                 backlightRake: 2.75,
                 bugPfeil: 0.2, // GEWÄHLT (kein Grundriss mit Maß gelesen): die Ecke der Schürze 20 cm hinter der Nase
+                bugStirn: 0.5, // GELESEN (Seitenansicht 911 Typ 992, Radstand 2,457 m als Maßstab): die Stirn des Stoßfängers endet 0,53 m über der Straße
+                bugSturz: 1.0, // GEWÄHLT: 45°. Am 992 gelesen 2,15 (0,63 m Rücksprung bei 0,81 m Höhe) — das trägt erst eine Lampe auf dem Kotflügel
             },
             fx: { sig: "hook", cLight: "l_rund", cGrille: "oval" },
         },
