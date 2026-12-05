@@ -1,0 +1,57 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "c1c17110b2679b38afedf40f6e1ff6dc936a9f5c",
+ "gelandet": true,
+ "datum": "2026-12-05T12:51:03.768Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "968910950",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.11
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "968910950",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 6,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.11 (≤ 0.25) · am Ort 968910950",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 37603 s)",
+  "fenster": {
+   "bild_p95_ms": 83.43,
+   "bild_max_ms": 529.97,
+   "bilder": 1223,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 37603 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 1, spielZeit 37603 s)",
+    "der Ring trägt nur 55.6 s (der Ring ist voll)",
+    "Akt 276 gtx · eval blick-spieler"
+   ],
+   "vram_mb": 230.8,
+   "heap_mb": 657.8
+  }
+ }
+}
