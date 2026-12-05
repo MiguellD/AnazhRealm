@@ -1429,7 +1429,16 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         for (const k of [...je.keys()]) if (!hier.has(k)) je.delete(k);
         for (const k of [...kopfJe.keys()]) if (!B.geraete.some((G) => G.name === k)) kopfJe.delete(k);
         // höchstens ZWEI groß: die jüngsten unter den aktiven (neues Bild in den letzten 4 Pulsen, ein roter Zug, ein „folgen“)
-        const gross = kacheln.filter((K) => K.bis >= schlag || (K.zugRot && K.aktiv)).sort((x, y) => y.aktiv - x.aktiv).slice(0, 2); // prettier-ignore
+        // — und nie übereinander (werk11, Bild 5.12.: zwei große Nachbarn wuchsen ineinander): eine große Kachel deckt 2,08 Plätze zur
+        // Mitte der Spalte hin; die zweite wird nur groß, wenn ihre Fläche die der ersten nicht schneidet
+        const flaeche = (K) => { const i = kacheln.indexOf(K); return i >= kacheln.length / 2 ? [i - 1.08, i + 1] : [i, i + 2.08]; }; // prettier-ignore
+        const gross = [];
+        for (const K of kacheln
+            .filter((x) => x.bis >= schlag || (x.zugRot && x.aktiv))
+            .sort((x, y) => y.aktiv - x.aktiv)) {
+            const [a, b] = flaeche(K);
+            if (gross.length < 2 && gross.every((G) => { const [c, d] = flaeche(G); return b <= c || d <= a; })) gross.push(K); // prettier-ignore
+        }
         kacheln.forEach((K, i) => {
             K.el.classList.toggle("gross", gross.includes(K));
             K.el.classList.toggle("unten", i >= kacheln.length / 2); // die untere Hälfte wächst nach oben
