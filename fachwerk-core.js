@@ -69,8 +69,10 @@
     var VERSION = "1.0.0";
     var STUDIO_VERTRAG = 1; // G4.3 — EINE Versions-Semantik (v1.1 ist Adressierungs-Norm, kein Block-Bruch)
 
-    // DER SAMEN-KERN beim Namen (Welle SAMEN): jeder mulberry32-Strom dieses Kerns (die Ausstattung `ausZufall`, der Würfel
-    // je Los `dorfLayout`) zieht aus dem EINEN Generator (samen-core.js `__samenCore`), gelesen je Ruf am globalen Namen — die
+    // DER SAMEN-KERN beim Namen (Welle SAMEN): jeder Strom dieses Kerns — mulberry32 (die Ausstattung `ausZufall`, der Würfel
+    // je Los `dorfLayout`), das LCG (`samenStromRoh`, am Haus `samenStromSchritt`), der Xorshift der Textur-Samen
+    // (`xorshiftStrom`) — und jeder Text-Hash (`samenHash`) zieht aus dem EINEN Generator (samen-core.js `__samenCore`),
+    // gelesen je Ruf am globalen Namen — die
     // Lese-Spur der Platte (`_foundrySchale`) sieht ihn. Fehlt er, bricht der Ruf beim Namen.
     function samenKern() {
         var S = root.__samenCore;
@@ -650,7 +652,7 @@
   // ════ DIE WAND DES STILS (w28-putz-wand) — malt der Stil das Gerüst in den Stoff der Wand (RM.holz ≡ RM.gefach: stein · modern → putz, glas → metall, klinker → backstein), dann IST die Fassade eine WAND: kein Ständer, kein Rähm, keine Schwelle, kein Riegel, keine Strebe, kein Nagel unter der Farbe — die Felder schließen als Platten über die Achsen (`wandFelder`), EIN Ton statt der Patina je Brett. Der Verband Stein für Stein steht nur, wo der Stil ihn als Backstein zeigt (klinker); umgemalt wäre er Relief ohne Stoff. Vorher (griechisch, Saat 902392) waren 37 548 von 61 324 Dreiecken der L0, 8 280 von 10 768 der L1 und 2 464 von 2 838 der L2 umgemaltes Fachwerk — das Gitter, das im Bild als Schleier vor der Wand stand. ════
   const GLATT=!!(sm&&sm.RM.holz&&sm.RM.holz===sm.RM.gefach), VERBAND=!GLATT||!sm.RM.backstein;
   const pitch=clamp(P.pitchDeg, grenzNeigung(P), 62)*D2R;   // EINE Grenzneigung (STIL_GRENZNEIGUNG), dieselbe, die das Bau-Gesetz ins Rezept schreibt
-  let _s=(P.seed*2654435761>>>0)||1; const rnd=()=>((_s=(_s*1664525+1013904223)>>>0)/4294967296);
+  const _sk=samenKern(), _z={s:(P.seed*2654435761>>>0)||1}; const rnd=()=>_sk.samenStromSchritt(_z,'s');   // der Zustand liegt beim Haus: Einheit B des Doppelhauses setzt ihn zurück
 
   const baseY=P.foundH+(P.pilotis?2.6:0);   // PILOTIS: das ganze Haus steigt → alles relativ zu baseY folgt automatisch (Synergie)
   P.keller = (P.keller===0)?0:1;                                                 // Keller default an (abschaltbar via {keller:0}); echtes Untergeschoss unter Grade
@@ -1141,7 +1143,7 @@
   const _essZ=P.programm&&!ROUND&&!P.turmbau?ROLLEN_ZEICHEN[NUTZUNG_ZEILE[P.programm]]:null, _essM=_essZ&&_essZ.find(t=>t[0]==='vordach');
   if(_essM){ const E=ESSE_MASS(_essM[1]); WALLS.forEach(w=>{ if(!w.win||!w.horiz||!(w.fixed<0)||!(w.yLo<levels[0].top)) return; const c=(w.lo+w.hi)/2, h=w.win.wd/2+0.1;
     if(c+h>E.x-E.b/2 && c-h<E.x+E.b/2){ w.type='pier'; w.win=null; } }); }
-  let _si=(Math.round(P.seed*97+41)*2654435761+12345)>>>0; const rndI=()=>{ _si=(_si*1664525+1013904223)>>>0; return _si/4294967296; };
+  const rndI=samenKern().samenStromRoh((Math.round(P.seed*97+41)*2654435761+12345)>>>0);
   const zMinI=-Dp/2+0.12, zMaxI=Dp/2-0.12;
   // RAUMPROGRAMM: ein Haus hat Räume mit GRÖSSENVERHÄLTNISSEN, nicht gleich große Zellen. Schnitte aus Gewichten abgeleitet.
   const prog=(k,isServ)=>{ const r=rndI();                                       // Gewichts-Folge je Streifen/Geschoss
@@ -2765,9 +2767,9 @@
     gefache:MK('gefache',gefache), giebel:MK('giebel',giebel), dachwerk:MK('dachwerk',dachwerk), dachdeckung:MK('dachdeckung',dachdeckung),
     boeden:MK('boeden',boeden), innenwaende:MK('innenwaende',innenwaende), herd:MK('herd',herd), treppe:MK('treppe',treppe), tueren:MK('tueren',tueren), fenster:MK('fenster',fenster), moebel:MK('moebel',moebel),
     anbau:MK('anbau',anbau), fluegel:MK('fluegel',()=>{ try{ return fluegel(); }catch(e){ throw new Error('fachwerk: der Flügel bricht ('+P.grundriss+', W '+W+', D '+Dp+'): '+e.message); } }), balkon:MK('balkon',balkon), kuppel:MK('kuppel',kuppel), portikus:MK('portikus',portikus), hof:MK('hof',hof), dachAlt:MK('dachAlt',dachAlt), arkade:MK('arkade',arkade), turm:MK('turm',turm), zinnen:MK('zinnen',zinnen), veranda:MK('veranda',veranda), vorkragung:MK('vorkragung',vorkragung), pilotis:MK('pilotis',pilotis), terrasse:MK('terrasse',terrasse), rundbau:MK('rundbau',rundbau), zeichen:MK('zeichen',zeichen) });   // NUR-VOLLGATTER-GESETZ: JEDE Fabrik durch MK — 16 von 30 liefen am nur-Gate vorbei, DESTNUR/Aufsatz-Schlüssel waren drei Runden lang TOT (Eigendach- und Giebel-Fix griffen nie)
-  const _s0=_s;                                                                                          // RNG-Schnappschuss vor Einheit A
+  const _s0=_z.s;                                                                                          // RNG-Schnappschuss vor Einheit A
   const subsystems=_mkSubs(); _flBau();                                                                 // Einheit A
-  if(P.doppel){ _s=_s0; SHIFT=W; const B=_mkSubs(); _flBau(); SHIFT=0;                                             // Einheit B: identisch, Collision um +W (SHIFT), Geometrie um +W über Gruppen-Transform
+  if(P.doppel){ _z.s=_s0; SHIFT=W; const B=_mkSubs(); _flBau(); SHIFT=0;                                             // Einheit B: identisch, Collision um +W (SHIFT), Geometrie um +W über Gruppen-Transform
     for(const k in B){ if(k==='gelaende')continue; if(subsystems[k]){ B[k].position.x=W; subsystems[k].add(B[k]); } }
     beam(subsystems.geruest, W/2, baseY+(eaveY-baseY)/2, 0, 0.34, eaveY-baseY, Dp-0.1, 'stein'); }       // BRANDWAND: massive geteilte Wand zwischen den Einheiten
   function bendPlan(){ if(!(P.bend>0) || typeof THREE==='undefined' || !THREE.Matrix4 || !THREE.Vector3) return;
@@ -3361,7 +3363,7 @@
     function texZiegelwand(grund,seed2){ try{                                                     // TEXTUR-SAME MAUERWERK: Läuferverband aus NF-Regeln (24×7.1cm, Fuge 1.1cm, Halbstein-Versatz, Brandton je Stein) — wächst aus demselben Wissen wie die Stein-für-Stein-Geometrie
   const cv=document.createElement('canvas'); cv.width=256; cv.height=256; const cx=cv.getContext&&cv.getContext('2d'); if(!cx) return null;
   const V=VERBAND_GESETZ.mauerwerk, M1=VERBAND_GESETZ.pxJeM, sw=V.steinM*M1, sh=V.hoeheM*M1, fu=V.fugeM*M1;
-  let hh=(seed2*2654435761)>>>0; const r2=()=>{hh^=hh<<13;hh^=hh>>>17;hh^=hh<<5;hh>>>=0;return (hh&0xffff)/0x10000;};
+  const r2=samenKern().xorshiftStrom((seed2*2654435761)>>>0);
   const gr=grund>>16&255, gg=grund>>8&255, gb=grund&255;
   cx.fillStyle=_verbandHex(V.fuge); cx.fillRect(0,0,256,256);
   for(let y=0,reihe=0;y<256;y+=sh+fu,reihe++){ const off=(reihe%2)*(sw+fu)*V.versatz;
@@ -3373,7 +3375,7 @@
     function texDach(grund,seed2){ try{                                                           // TEXTUR-SAME DECKUNG: Biberschwanz (Deckmaß 0.32m, Breite 0.18, Halbversatz, Schattenfuge = Reihenüberdeckung)
   const cv=document.createElement('canvas'); cv.width=256; cv.height=256; const cx=cv.getContext&&cv.getContext('2d'); if(!cx) return null;
   const V=VERBAND_GESETZ.deckung, M1=VERBAND_GESETZ.pxJeM, rw=V.deckM*M1, zb=V.breiteM*M1;
-  let hh=(seed2*40503)>>>0; const r2=()=>{hh^=hh<<13;hh^=hh>>>17;hh^=hh<<5;hh>>>=0;return (hh&0xffff)/0x10000;};
+  const r2=samenKern().xorshiftStrom((seed2*40503)>>>0);
   const gr=grund>>16&255, gg=grund>>8&255, gb=grund&255;
   for(let y=256,reihe=0;y>-rw;y-=rw,reihe++){ const off=(reihe%2)*zb*V.versatz;
     for(let x=-zb;x<256+zb;x+=zb){ const t=V.ton[0]+r2()*V.ton[1];
@@ -3385,7 +3387,7 @@
     function texPutz(seed2){ try{                                                                /*TEXTUR-SAME PUTZ: Kellenwurf — koernige Sprenkel + horizontale Kellenzuege, deterministisch*/
   const cv=document.createElement('canvas'); cv.width=256; cv.height=256; const cx=cv.getContext&&cv.getContext('2d'); if(!cx) return null;
   const V=VERBAND_GESETZ.putz, Z=V.zugFarbe;
-  let hh=(seed2*747796405)>>>0; const r2=()=>{hh^=hh<<13;hh^=hh>>>17;hh^=hh<<5;hh>>>=0;return (hh&0xffff)/0x10000;};
+  const r2=samenKern().xorshiftStrom((seed2*747796405)>>>0);
   cx.fillStyle=_verbandHex(V.grund); cx.fillRect(0,0,256,256);
   for(let k=0;k<V.sprenkel;k++){ const t=V.ton[0]+r2()*V.ton[1]; cx.fillStyle='rgba('+(V.korn[0]*t|0)+','+(V.korn[1]*t|0)+','+(V.korn[2]*t|0)+','+V.deck+')';
     cx.fillRect((r2()*256)|0,(r2()*256)|0, V.kornPx[0]+((r2()*V.kornPx[1])|0), V.kornPx[0]+((r2()*V.kornPx[1])|0)); }
@@ -3395,7 +3397,7 @@
     function texStein(seed2){ try{                                                                /*TEXTUR-SAME NATURSTEIN: Quaderverband 46×28cm, Fuge 1.6, Halbversatz, Bruchton je Stein*/
   const cv=document.createElement('canvas'); cv.width=256; cv.height=256; const cx=cv.getContext&&cv.getContext('2d'); if(!cx) return null;
   const V=VERBAND_GESETZ.naturstein, M1=VERBAND_GESETZ.pxJeM, sw=V.steinM*M1, sh=V.hoeheM*M1, fu=V.fugeM*M1;
-  let hh=(seed2*2654435761)>>>0; const r2=()=>{hh^=hh<<13;hh^=hh>>>17;hh^=hh<<5;hh>>>=0;return (hh&0xffff)/0x10000;};
+  const r2=samenKern().xorshiftStrom((seed2*2654435761)>>>0);
   cx.fillStyle=_verbandHex(V.fuge); cx.fillRect(0,0,256,256);
   for(let y=0,reihe=0;y<256;y+=sh+fu,reihe++){ const off=(reihe%2)*(sw+fu)*V.versatz;
     for(let x=-sw;x<256+sw;x+=sw+fu){ const t=V.ton[0]+r2()*V.ton[1];
@@ -3875,7 +3877,7 @@
     // der Würfel der bauweise (die Streu-Folge pitch → W → D → st, byte-treu dem früheren Kultur-Rezept)
     // prettier-ignore
     function _bauweiseWurf(k, seed){
-  let s=((Math.round(seed*977+13)*2654435761)>>>0); const rnd=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
+  const rnd=samenKern().samenStromRoh((Math.round(seed*977+13)*2654435761)>>>0);
   return {
     pitchDeg: Math.max(8,  Math.min(62, Math.round(k.pitch + (rnd()-0.5)*5))),
     W:        Math.max(5,  Math.min(15, Math.round((k.W + (rnd()-0.5)*2.2)*2)/2)),
@@ -5922,7 +5924,7 @@
   const geoms={}; B.hofFrag=geoms;
   const gap=B.hofGap||0, sp=B.spawnL, e=B.ext, rolle=(B.p&&B.p.rolle)||'wohnhaus';
   if(!sp||!e||rolle==='turm'||rolle==='halle'||rolle==='kirche') return geoms;
-  let hh=((B.p.seed||7)*2654435761)>>>0; const rnd=()=>{ hh^=hh<<13; hh^=hh>>>17; hh^=hh<<5; hh>>>=0; return (hh&0xffff)/0x10000; };
+  const rnd=samenKern().xorshiftStrom(((B.p.seed||7)*2654435761)>>>0);
   const grp=new THREE.Group();
   const box=(x,y,z,lx,ly,lz,mtl)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(lx,ly,lz), mtl); m.position.set(x,y,z); grp.add(m); };
   { const eave=Math.max(2.4, Math.min(((B.dims&&B.dims.eaveY)||5.4), 11));                    /*ENTWAESSERUNGS-KETTE v2 — WURZEL-FIX: die Traufen des HAUPTKOERPERS (dims.W/D um den Tuer-Punkt), NICHT die Anbau-Huelle e — Michis schwebende Rinnen am Giebel/vor Fluegeln*/
@@ -6450,7 +6452,7 @@
         : vokal ? new RegExp('(^|' + _NV + ')' + x + '(?!' + _VK + ')', 'g') : kette ? new RegExp('()' + x, 'g') : new RegExp('()' + x, 'g');
       f = ort === 'apokope' ? function (w) { return (w.match(_SILBE) || []).length >= 2 ? w.replace(re, '$1') : w; } : function (w) { return w.replace(re, '$1' + y); };
       _GESETZE.set(k, f); return f; }
-    function _sprachU(saat, k) { var h = 2166136261, t = String(saat) + "|" + k; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+    function _sprachU(saat, k) { return samenKern().samenHash(String(saat) + "|" + k) / 4294967296; }
     // der Zug nach dem Rang: Gewicht 1/r
     function _rangZug(A, u) { var H = 0, i; for (i = 0; i < A.length; i++) H += 1 / (i + 1); var a = u * H; for (i = 0; i < A.length; i++) if ((a -= 1 / (i + 1)) < 0) return A[i]; return A[A.length - 1]; }
     // die Ursprache der Familie: das Gesetz der Region, je Bedeutung EIN Wort (aus dem Gesetz gebaut, nie aus einer Liste von Formen),
@@ -7584,7 +7586,7 @@
         terrain:0, rolle:'scheune', parent:pi, baujahr:za[pi].gr, wohl:p.wohl,   // das Los der Scheune; ihre Form ist die Zeile `scheune` am Schreiber-Ende
         treppgiebel:0,kuppel:0,portikus:0,arkade:0,turm:0,zinnen:0,veranda:0,vorkragung:0,pilotis:0,terrasse:0}); za.push({gr:za[pi].gr, fr:[]}); } });
   /*DIE VIERTEL DER STADT (STADT_GRAMMATIK, nach den Scheunen: der Strom des Plans `rnd` zieht, was er vor der Grammatik zog — sie wuerfelt aus eigener Saat): je Los sein Viertel, je Bau des Loses der Bau-Typ seiner Epoche; das Burg-Viertel stellt seine Lose hinter den Palas. `nBurg` Lose mehr als das alte Mass: Mauer und Netz wachsen mit den Haeusern (`nGestalt`), nicht mit den Tuermen des Herrn*/
-  let sv=((Math.round((DP.seed||1)*827+53)*2654435761)>>>0); const rv=()=>{ sv=(sv*1664525+1013904223)>>>0; return sv/4294967296; };
+  const rv=samenKern().samenStromRoh((Math.round((DP.seed||1)*827+53)*2654435761)>>>0);
   const nBurg=grammatik?stadtViertel(geb, fr, n, {region, jahr, burg:herr?burgAb:-1, poolAt:y=>poolAt(y, ringe), rv}).map(p=>{ alle.push(p); za.push({gr:p.baujahr, fr:[]}); }).length:0;
   for(const a of alle) if(a.rolle==='scheune'&&alle[a.parent].viertel) a.viertel=alle[a.parent].viertel;   /*die Scheune steht im Viertel ihres Hofs*/
   /*DAS SCHREIBER-ENDE (w28-bau-rezept): jeder Schreiber oben setzt nur das Los (Mass, Kultur, Jahr, Rolle) — hier schreibt das Bau-Gesetz
@@ -8888,7 +8890,7 @@
   const gatePts=[];
   for(const t of th){ if(gatePts.some(g=>Math.abs(Math.atan2(Math.sin(g.th-t),Math.cos(g.th-t)))<0.5)) continue; gatePts.push({x:Math.cos(t)*Rw, z:Math.sin(t)*Rw, th:t}); }
   if(gatePts.length<2){ const t=(gatePts[0]?gatePts[0].th:0)+Math.PI; gatePts.push({x:Math.cos(t)*Rw, z:Math.sin(t)*Rw, th:t}); }
-  let s=((Math.round((seed||1)*577+13)*2654435761)>>>0); const rnd=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
+  const rnd=samenKern().samenStromRoh((Math.round((seed||1)*577+13)*2654435761)>>>0);
   return mauerRing(Rw, gatePts, rnd); }
     // DER GEFALLENE RING WIRD GASSE (mensch.macht.wehrbau#3): faellt die Mauer (die Entfestigung nach MAUER_BIS), legt die Stadt auf
     // ihre Spur die Ringstrasse — die Linie des Rings im letzten Jahr der Mauer (derselbe Ring, `exportSettlement` am Jahr
@@ -9084,7 +9086,7 @@
     // prettier-ignore
     function dorfLayout(plan, ext, seed, H){
   const N=plan.norm, gap=N.gap, sW=N.strasseW, lw=plan.staedtisch?STADT_DICHTE.gasseM:N.laneW, n=ext.length, nG=plan.nGestalt||n;   /*nG: die Lose der GESTALT (der Chronik) — Mauer, Platz und Staende stehen fuer jeden Schnitt gleich*/
-  let s=((Math.round((seed||1)*389+71)*2654435761)>>>0); const rnd=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
+  const rnd=samenKern().samenStromRoh((Math.round((seed||1)*389+71)*2654435761)>>>0);
   const samenOrt=samenKern().samenBaum(seed), losWuerfe=[], losWurf=(i)=>losWuerfe[i]||(losWuerfe[i]=samenOrt('los:'+i));   /*DER WUERFEL JE LOS (Welle SAMEN, los-wurf): jedes Los zieht Zeiger-Wahl, Versatz, Fuge und Scheunen-Stand aus seinem EIGENEN Strom — der Samen-Baum des Orts (`seed`) am Pfad `los:<i>` —, nie aus dem EINEN Strom `rnd` der Gestalt (Graph, Vorstadt, Felder und Mauer ziehen weiter aus ihm; jeder Versuch eines Baums aus `baum:<n>`). Bis hier kippte ein Los an einer Probe, und jedes Los danach wuerfelte neu: an main 986eff04 stand Same 431794 85 m weiter, weil das Rathaus an seiner Weg-Probe 21 Versuche mehr brauchte (p3/n1911/los-huelle/ursache), die wachen 3 x 3 Kacheln trugen +11 Haeuser*/
   const staedt=plan.staedtisch;
   const jitAmp= staedt?0.05 : (plan.jahr<1500?0.9 : plan.jahr<1780?0.45 : 0.2);
@@ -9224,7 +9226,7 @@
   const parentCu={}, wegK=stadt?roads.map(rd=>wegKasten(rd.pts)):null;                       /*DIE VORAUSWAHL DER NAEHE in der Stadt (wie `fernOBB`): der Kasten jedes Wegs und der Umkreis jedes Grundrisses — was sicher fern liegt, rechnet keine Probe; das Urteil bleibt bit-gleich (stadt-voll: der Export 21 s → 3 s an der schwersten Saat)*/
   const tryPlace=(i, cu, skipPair)=>{                                                       // SAT + STRASSEN-FREIHALTUNG + MAUER
     const amOrt=(k,salz)=>{ let h=(ortWurfBasis[i]??=(samenOrt('los-ort:'+i)()*4294967296)>>>0)^Math.imul(cu.rd+1,0x9e3779b1)^Math.imul(cu.side>0?0x85ebca6b:0xc2b2ae35,1)^Math.imul(k+1,0x27d4eb2f)^salz;
-      h=Math.imul(h^(h>>>16),0x7feb352d); h=Math.imul(h^(h>>>15),0x846ca68b); return ((h^(h>>>16))>>>0)/4294967296; };   /*DER SETZER WUERFELT JE ORT (Wuerfel je Los, 15/24): Versatz und Fuge eines Loses sind ein Wurf seines Orts — Los, Zeiger (Weg, Seite) und die Stelle k im Raster der Versuche ab dem Stand des Zeigers (k × 1,1 m) —, nie der n-te Zug seines Stroms ueber alle Zeiger. Bis hier zog jeder Versuch einen Wurf: wo der Nachbar 5 cm schmaler wurde, bekam wohnhaus 17155 vor dem Ende von Weg 2 einen Versuch mehr, und auf seinem naechsten Zeiger kippte jeder Versatz — es stand 1,04 m weiter*/
+      return samenKern().mischeLowbias(h)/4294967296; };   /*DER SETZER WUERFELT JE ORT (Wuerfel je Los, 15/24): Versatz und Fuge eines Loses sind ein Wurf seines Orts — Los, Zeiger (Weg, Seite) und die Stelle k im Raster der Versuche ab dem Stand des Zeigers (k × 1,1 m) —, nie der n-te Zug seines Stroms ueber alle Zeiger. Bis hier zog jeder Versuch einen Wurf: wo der Nachbar 5 cm schmaler wurde, bekam wohnhaus 17155 vor dem Ende von Weg 2 einen Versuch mehr, und auf seinem naechsten Zeiger kippte jeder Versatz — es stand 1,04 m weiter*/
     const rd=roads[cu.rd], gw=gehwegVon(plan,rd), e=ext[i], exH=(e.x1-e.x0)/2, ezH=(e.z1-e.z0)/2, lcx=(e.x0+e.x1)/2, lcz=(e.z0+e.z1)/2;
     const QD=(globalThis.__qd=globalThis.__qd||{t:0,mauer:0,obb:0,laen:0,ok:0}); if(rd.quer)QD.t++;
     /*DIE FRONT DER STADT BLEIBT (STADT_DICHTE): der Zeiger sucht bis ans Ende seines Wegs und steht, wo er stand, wenn das Los nicht passt — `eng` merkt die schmalste Breite, die scheiterte (was davor steht, wird nie weniger: so breit passt hier nichts mehr). Ausser der Stadt 26 Versuche zu 1,1 m, und jeder gescheiterte verbrauchte sie: an stadt-voll trug eine Strasse im Ring ein Haus je 46 m Front (die Vorstadt eines je 20 m)*/
@@ -9293,7 +9295,7 @@
   // DER FRIEDHOF (das Viertel kirchhof): der Hof im Los der Kirche hinter ihr (`tryPlace` hält ihn frei wie ihren Grundriss) — ein
   // umzäunter Rasen in ihrer Flucht, in ihm die Gräber seiner Zeile in Reihen um den Mittelgang (`dinge`), der Zaun offen zur Kirche.
   const friedhof=(o,f)=>{ const F=SD.friedhof, zeile=SG.viertel.kirchhof.dinge.find(q=>q.art==='grabstein'), c=Math.cos(f.phi), s=Math.sin(f.phi);
-    let sf=((Math.round((seed||1)*457+31)*2654435761)>>>0); const rf=()=>{ sf=(sf*1664525+1013904223)>>>0; return sf/4294967296; };
+    const rf=samenKern().samenStromRoh((Math.round((seed||1)*457+31)*2654435761)>>>0);
     obbs.push({i:'friedhof',o:f}); zonen.push(zoneVon('friedhof','flaeche','kasten',f,'gras',{viertel:'kirchhof'}));
     const ecke=(lx,lz)=>({x:f.cx+lx*c+lz*s, z:f.cz-lx*s+lz*c}), E=[ecke(-f.ex,-f.ez),ecke(f.ex,-f.ez),ecke(f.ex,f.ez),ecke(-f.ex,f.ez)], ab=(a,b)=>Math.hypot((a.x+b.x)/2-o.cx,(a.z+b.z)/2-o.cz);
     const nah=Math.min(...E.map((a,j)=>ab(a,E[(j+1)%4])));
@@ -18884,24 +18886,12 @@
     // DIE SAAT DES GENESIS-ORTS aus der Saat der Welt (FNV-1a über „<Welt-Saat>:genesis") — Wirt, Studio und Linse rechnen den
     // Plan aus derselben Zahl
     function genesisSaat(weltSaat) {
-        var s = String(weltSaat) + ":genesis";
-        var h = 2166136261 >>> 0;
-        for (var i = 0; i < s.length; i++) {
-            h ^= s.charCodeAt(i);
-            h = Math.imul(h, 16777619) >>> 0;
-        }
-        return h >>> 0 || 1;
+        return samenKern().samenHash(String(weltSaat) + ":genesis") || 1;
     }
     // DER PLAN-HASH (Studio = Welt): FNV-1a über das JSON eines Plans, 8 Hex-Ziffern — das Labor zeigt ihn, die Linse und der Wirt
     // nennen ihn, byte-derselbe Plan trägt denselben Hash
     function ortHash(plan) {
-        var s = JSON.stringify(plan);
-        var h = 2166136261 >>> 0;
-        for (var i = 0; i < s.length; i++) {
-            h ^= s.charCodeAt(i);
-            h = Math.imul(h, 16777619) >>> 0;
-        }
-        return ("0000000" + h.toString(16)).slice(-8);
+        return ("0000000" + samenKern().samenHash(JSON.stringify(plan)).toString(16)).slice(-8);
     }
     // der Same eines Elements: die Saat des Orts, die Art (salz) und die Nummer
     function genesisSame(seed, salz, i) {

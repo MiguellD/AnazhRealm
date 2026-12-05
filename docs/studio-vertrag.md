@@ -1325,8 +1325,10 @@ geschrieben; der Standard der Bühne ist der Schönwetter-Tag, γθ 8 K/km träg
 γ = 0x6d2b79f5), sein Schritt auf einem Zustand des Wirts `mulberrySchritt` (die Harmonie der Lofi-Musik, der Strauch des
 Waldes), der EINE Text-Hash `samenHash` (FNV-1a über die UTF-16-Einheiten: Bau-Same, Strom eines Namens, Same des Walds), der
 Strom eines Samens `samenStrom` (das LCG der Welt: die Würfe eines Akts im Stamm `_samenStrom`, der Bestand des Gaus über den
-Wirt im Gau-Faden; `samenStromRoh` derselbe Strom ab fertigem Start ohne Null-Wächter: der Würfel des Dorfs), die zwei Mischer
-`mischeMurmur` (fmix32: der Rang-Schlüssel der Stadt) und `mischeLowbias` (lowbias32: die Saat des Planeten), der Zufall am Ort
+Wirt im Gau-Faden; `samenStromRoh` derselbe Strom ab fertigem Start ohne Null-Wächter: der Würfel des Dorfs, des Hauses, der Bauweise, der
+Mauer; `samenStromSchritt` sein Schritt auf einem Zustand des Wirts: das Doppelhaus setzt Einheit B auf den Schnappschuss),
+der Xorshift-Strom `xorshiftStrom` (Marsaglia 13 · 17 · 5, 16 bit: die Textur-Samen und der Hof des Hauses), die zwei Mischer
+`mischeMurmur` (fmix32: der Rang-Schlüssel der Stadt) und `mischeLowbias` (lowbias32: die Saat des Planeten, der Wurf je Los), der Zufall am Ort
 `samenOrt` (E1: sechs Arten byte-gleich aus ihren Kernen — gitter · planet · netz · paar · sinus · sinusRaster —, je Art ein
 fester Vektor `ORT_VEKTOR`, die Ganzzahl-Arten geprüft beim Laden, alle in `samenOrtProbe`), der Strom je Same und Salz `salzStrom` (die Ausstattung des Fachwerks, die Arena der Schmiede), die Saat eines Pfads `samenSaat` und
 der Baum `samenBaum` (Welt-Samen → je benanntem Pfad ein eigener Strom: das Los eines Dorfs `los:<i>`, die Op eines Programms

@@ -72,14 +72,40 @@
     // (`_samenStrom`) reicht ihn durch, der Gau-Faden (voxel-worker) reicht ihn dem Kern. Bis hier stand er im Stamm
     // (stamm/siedlung-ort.js `_samenStrom`), der Faden kannte ihn nicht. `samenStromRoh` ist derselbe Strom ab einem fertigen
     // uint32-Start OHNE den Wächter der Null (der Würfel des Dorfs, fachwerk `dorfWuerfel`, mischt seinen Start selbst).
+    // `lcgSchritt` ist sein EINER Schritt (uint32 → uint32), gerufen vom Strom und vom Schritt auf fremdem Zustand.
+    function lcgSchritt(s) {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s;
+    }
     function samenStromRoh(s) {
         return function () {
-            s = (s * 1664525 + 1013904223) >>> 0;
+            s = lcgSchritt(s);
             return s / 4294967296;
         };
     }
     function samenStrom(same) {
         return samenStromRoh(Number(same) >>> 0 || 1);
+    }
+    // DERSELBE STROM AUF FREMDEM ZUSTAND (wie `mulberrySchritt`): der Wirt hält den uint32-Zustand selbst (`halter[feld]`), weil er
+    // ihn liest — das Haus (fachwerk `HAUS`) nimmt vor Einheit A einen Schnappschuss und setzt Einheit B des Doppelhauses auf ihn
+    // zurück, damit beide Hälften dieselben Züge ziehen.
+    function samenStromSchritt(halter, feld) {
+        return (halter[feld] = lcgSchritt(halter[feld])) / 4294967296;
+    }
+
+    // DER XORSHIFT-STROM (Marsaglia 2003, „Xorshift RNGs", Tripel 13 · 17 · 5), [0, 1) in 16 bit (die unteren 16 Bit des Zustands
+    // / 2^16): die vier Textur-Samen des Hauses (fachwerk `texZiegelwand`, `texDach`, `texPutz`, `texStein`) und sein Hof
+    // (`hofFuer`) schrieben ihn bis hier fünfmal selbst — byte-gleich hierher gezogen. Ab einem fertigen uint32-Start OHNE
+    // Wächter: der Start 0 bleibt 0 (der Strom zieht dann ewig 0, wie er es dort tat).
+    function xorshiftStrom(s) {
+        s = s >>> 0;
+        return function () {
+            s ^= s << 13;
+            s ^= s >>> 17;
+            s ^= s << 5;
+            s >>>= 0;
+            return (s & 0xffff) / 0x10000;
+        };
     }
 
     // DIE ZWEI MISCHER (32 → 32 bit, Bijektionen): `mischeMurmur` ist der Abschluss von murmur3 (Austin Appleby, fmix32: 16 · ×0x85ebca6b ·
@@ -232,6 +258,8 @@
         salzStrom: salzStrom,
         samenStrom: samenStrom,
         samenStromRoh: samenStromRoh,
+        samenStromSchritt: samenStromSchritt,
+        xorshiftStrom: xorshiftStrom,
         samenSaat: samenSaat,
         samenBaum: samenBaum,
         mischeMurmur: mischeMurmur,

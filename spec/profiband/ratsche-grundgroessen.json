@@ -22,7 +22,6 @@
             "stamm/speicher-welten.js": ["Math.random ×4"],
             "phyto-core.js": ["1664525 ×7"],
             "foundry-core.js": ["1103515245"],
-            "fachwerk-core.js": ["1664525 ×7"],
             "koerper-core.js": ["1664525"],
             "worlds/begegnung/index.html": ["Math.random ×4"],
             "worlds/fachwerk/fachwerk.js": ["Math.random ×10", "1103515245"],
@@ -48,7 +47,7 @@
         },
         "kraft": {
             "stamm/kreatur-verhalten.js": ["c.position.x += v.x * h", "c.position.z += v.z * h"],
-            "vehicle-core.js": ["vy -= g * dt ×2", "x += v * dt", "G: 9.8", "9.81"],
+            "vehicle-core.js": ["vy -= g * dt ×2", "x += v * dt"],
             "worlds/fachwerk/fachwerk.js": ["p.y+=player.vy*dt ×2"],
             "worlds/garage/garage.js": ["p.sp.position.x+=p.vx*dt ×3", "c.x+=c.vx*dt ×4"],
             "worlds/klang/klang.js": ["p3.x += p3.vx * dt ×3", "vy += p3.grav * dt"],
