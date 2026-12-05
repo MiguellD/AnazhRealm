@@ -4957,22 +4957,26 @@
         // Wirt setzt Reiter-Sitz und Kollisions-Hülle aus dem Gesetzbuch statt
         // aus einer eingefrorenen Donor-Substanz. buildInstance byte-unberührt.
         const D = derive(P);
+        // DIE HÜLLE LIEST DIE GEZEICHNETE FLÄCHE (blechMass): die Haut von heute ist EINE Fläche über Landmarken — ihre Breite
+        // ist die der Fläche (die Hüfte des GT 1,01 m, die Station bw = Spur/2 + 0,13 nur 0,94 m), ihre Länge Nase bis Heck. Die
+        // Gestalten der Zeit (TOPO) bauen ihren eigenen Körper: dort bleibt die Station.
+        const BM = TOPO[P.topo] ? null : blechMass(P);
         const VMAX_REF = 10; // GT-Eich-Anker: vmax_GT≈16 / Host-Vier-Rad-Cap 1.6
         return {
             // SITZ — der vordere seatRow-Anker (frontCx = cowlX − 0.72; Ober-
             // kante der Sitzfläche ySill + 0.11 + 0.055; Fahrerseite z −0.4).
             sitz: gattungSitz(P) || { x: D.cowlX - 0.72, y: P.fahrhoehe + 0.18 + 0.165, z: -0.4 },
             art: gattungArt(P),
-            // HÜLLE — die Blocker-Stationen (scal: bw = spur/2+0.13, cw = spur/2−0.06,
-            // ySill = fahrhoehe+0.18); der Wirt komponiert daraus Unterkörper + Greenhouse + Räder als Pseudo-Parts.
+            // HÜLLE — die Blocker-Stationen (bw: die halbe Breite der gezeichneten Fläche aus `blechMass`; cw = spur/2−0.06,
+            // ySill = fahrhoehe + schweller); der Wirt komponiert daraus Unterkörper + Greenhouse + Räder als Pseudo-Parts.
             huelle: {
-                noseX: D.noseX,
-                tailX: D.tailX,
+                noseX: BM ? BM.noseX : D.noseX,
+                tailX: BM ? BM.tailX : D.tailX,
                 cowlX: D.cowlX,
                 backX: D.backX,
                 fAx: D.fAx,
                 rAx: D.rAx,
-                bw: P.spur / 2 + 0.13,
+                bw: BM ? BM.bw : P.spur / 2 + 0.13,
                 cw: P.spur / 2 - 0.06,
                 yFloor: P.fahrhoehe,
                 ySill: P.fahrhoehe + schwellerHub(P),
@@ -6726,8 +6730,10 @@
             pre = PRESETS[id];
         if (!B || !pre) return null;
         const P = Object.assign({}, DEFAULT_P, BASE_P, pre.s, pre.fx);
+        // die Länge liest die gezeichnete Fläche (`blechMass`: Nase bis Heck — dieselbe Zahl wie Radstand + Überhänge, denn die
+        // Fläche endet an beiden Stationen)
         const mass = masse || {
-            L: P.radstand + P.ueberhangV + P.ueberhangH,
+            L: blechMass(P).L,
             H: P.dach,
             WB: P.radstand,
             dlo: (P.dach - P.guertel) / P.dach,
