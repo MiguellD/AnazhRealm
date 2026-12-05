@@ -351,22 +351,21 @@ class AnazhRealm_stoff_karte {
             // eine Textur mit version 0 als die geteilte 1×1-Vorgabe an (`createDefaultTexture`) — in sie passt keine Ablage,
             // die Schicht blieb leer. Darum steht die Form ab dem Bau (needsUpdate) und lädt nichts (dataReady false; WebGPU
             // nullt jede neue Textur).
-            const mips = (stufen) => stufen.map((s) => ({ data: null, width: s.w, height: s.h }));
-            if (da) this._karteFormen(at, cap);
-            else {
-                // Die Namen tragen den Erzeuger (die Band-Linse zählt je Name).
-                at.map = new THREE.CompressedArrayTexture(mips(M.a), M.w, M.h, cap, T.RGBA_S3TC_DXT1_Format);
+            if (!da) {
+                // Die Namen tragen den Erzeuger (die Band-Linse zählt je Name); Stufen und Bild setzt `_karteFormen` (unten)
+                at.map = new THREE.CompressedArrayTexture([], 1, 1, 1, T.RGBA_S3TC_DXT1_Format);
                 at.map.name = "karte-albedo:atlas";
                 at.map.colorSpace = T.SRGBColorSpace;
-                at.nmap = new THREE.CompressedArrayTexture(mips(M.n), M.nw, M.nh, cap, T.RED_GREEN_RGTC2_Format);
+                at.nmap = new THREE.CompressedArrayTexture([], 1, 1, 1, T.RED_GREEN_RGTC2_Format);
                 at.nmap.name = "karte-normal:atlas";
-                at.lmap = new THREE.DataArrayTexture(null, M.lw, M.lh, cap);
+                at.lmap = new THREE.DataArrayTexture(null, 1, 1, 1);
                 at.lmap.name = "karte-licht:atlas";
                 at.lmap.format = T.RGBAFormat; // die Sonnen-Sicht: die vier Beiwerte ihres linearen Felds (w14-nadel-licht)
                 // die Tiefe je Texel (w4-laub-karte, phyto-core `karteTiefe`): BC4 im Maß und mit der Kette der Normale
-                at.tmap = new THREE.CompressedArrayTexture(mips(M.t), M.nw, M.nh, cap, T.RED_RGTC1_Format);
+                at.tmap = new THREE.CompressedArrayTexture([], 1, 1, 1, T.RED_RGTC1_Format);
                 at.tmap.name = "karte-tiefe:atlas";
             }
+            this._karteFormen(at, cap); // die EINE Form: Bau, Wachsen und der Faden der Zelle
             for (const t of [at.map, at.nmap, at.lmap, at.tmap]) {
                 t.generateMipmaps = false;
                 t.minFilter = t === at.lmap ? T.LinearFilter : T.LinearMipmapLinearFilter;
@@ -436,7 +435,7 @@ class AnazhRealm_stoff_karte {
         return [ic.cellW * k, ic.cellH * k]; // die EINE Quelle der Zelle: der Bau des Atlas und sein Faden
     }
 
-    // DIE FORM DER BC-SCHICHTEN (der Bau des Atlas, sein Wachsen und der Faden der Zelle lesen sie): je Textur Stufen und Bild aus dem
+    // DIE FORM DER BC-SCHICHTEN (der Bau des Atlas, sein Wachsen und der Faden der Zelle setzen sie hier, nie daneben): je Textur Stufen und Bild aus dem
     // Maß der Schicht (`at.masse`) für `cap` Schichten, ohne Daten — die neue GPU-Form legt der EINE Abschied an (`_texturAbschied`)
     _karteFormen(at, cap) {
         const M = at.masse;
