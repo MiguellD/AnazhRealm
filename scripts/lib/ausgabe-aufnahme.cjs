@@ -363,15 +363,18 @@ async function weltStehtWarten(max) {
     let stroemte = null;
     // an der lebenden Welt wartet der Schuss nur auf den Boden und die Bauten in Arbeit (`_weltOffen` chunks · foundry — der Spieler steht,
     // was im Blick strömt, kommt an), nie auf die Ruhe des Walds und der Fege-Takte
+    // UND AUF DAS AUGE (meister 5.12., gelesen von auge d6f3adf8: `bild` schoss an der lebenden Welt nach 0 Welt-Takten — an einer Kamera
+    // 86 m vom Spieler standen 17 von 17 Streu-Bäumen als Karte): `_weltOffen().auge` zählt, was am zeichnenden Auge noch in der Stufe
+    // eines anderen Auges steht; der Schuss taktet, bis es 0 ist oder die Frist endet
     const angekommen = () => {
         const o = r._weltOffen();
-        return r._weltSteht() || (!o.chunks && !o.foundry);
+        return r._weltSteht() || (!o.chunks && !o.foundry && !o.auge);
     };
     if (!r._weltSteht() && bis) {
         while (!angekommen() && !window.__standUm) (await takt(), n++);
         if (!angekommen()) {
             const o = r._weltOffen();
-            stroemte = `Chunks ${o.chunks} · Bauten ${o.foundry} offen (nach ${n} Takten an der Frist — die Welt lebt)`;
+            stroemte = `Chunks ${o.chunks} · Bauten ${o.foundry} · Auge ${o.auge || 0} offen (nach ${n} Takten an der Frist — die Welt lebt)`;
         }
     } else if (!r._weltSteht()) n = await __weltStehtNach(takt, max);
     if (st.timeOfDay !== uhr) r._uhrSetzen(uhr, "regler");
