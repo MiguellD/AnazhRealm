@@ -1543,6 +1543,7 @@ class AnazhRealm_koerper_fahrt {
         entry._terrainRollZiel = eb.wank;
         entry._rideTerrainPitch = Math.max(-kl, Math.min(kl, eb.nick));
         entry._rideRoll = Math.max(-kl, Math.min(kl, eb.wank));
+        this._wagenSicht(entry);
     }
 
     // DER GRUND DES STEHENDEN WAGENS (w20-lack-spiegel, die Natur-Wand der Halme): wo ein Wagen hält, wachsen Nah-Wiese und
@@ -1572,15 +1573,20 @@ class AnazhRealm_koerper_fahrt {
         if (!m) return;
         m.position.set(
             entry.position.x + (entry._rideKippX || 0),
-            entry.position.y - 0.5 + (Number.isFinite(entry._rideHeave) ? entry._rideHeave : 0),
+            entry.position.y -
+                0.5 +
+                (Number.isFinite(entry._rideHeave) ? entry._rideHeave : 0) +
+                (entry._sichtHub || 0),
             entry.position.z + (entry._rideKippZ || 0)
         );
         const rp =
             (Number.isFinite(entry._ridePitch) ? entry._ridePitch : 0) +
-            (Number.isFinite(entry._rideTerrainPitch) ? entry._rideTerrainPitch : 0);
+            (Number.isFinite(entry._rideTerrainPitch) ? entry._rideTerrainPitch : 0) +
+            (entry._sichtNick || 0);
         const rr =
             (Number.isFinite(entry._rideRoll) ? entry._rideRoll : 0) +
-            (Number.isFinite(entry._rideKurvenRoll) ? entry._rideKurvenRoll : 0);
+            (Number.isFinite(entry._rideKurvenRoll) ? entry._rideKurvenRoll : 0) +
+            (entry._sichtWank || 0);
         const ry = Number.isFinite(entry._rideYaw) ? this._rittGier(entry, entry._rideYaw) : m.rotation.y;
         // Längs x: der Nick (Bug ab = +) dreht um z gegen den Sinn, der Wank um x; längs z: Nick um x, Wank um z.
         if (entry._fahrAchseX) m.rotation.set(rr, ry, -rp, "YZX");
@@ -1623,6 +1629,118 @@ class AnazhRealm_koerper_fahrt {
         entry._rideSp = fz.speed;
         if (Number.isFinite(entry._rideYaw)) entry.rotationY = this._rittGier(entry, entry._rideYaw);
         entry._ridePhase = fz.wheelAng / 1.6;
+        // (der fahrende Wagen des Verkehrs außer Blick zeichnet nicht: sein Bild liest die Sicht im ersten Schritt im Blick)
+        const W = entry._verkehrFaehrt && entry._verkehrWagen;
+        if (!W || W.imBlick || W.bildSieht) this._wagenSicht(entry);
+    }
+
+    // DER WAGEN STEHT IM BILD AUF DEM BODEN, DEN DAS AUGE SIEHT (Lehre 22, Entscheid a der Leben-Synthese — wie Fuß, Huf und
+    // das einzelne Rad): die Sim fährt und steht auf dem Gesetz (`_fahrBoden`, `_werkBoden`: der Fahr-Zustand, die Hülle
+    // und die Lage des Eintrags bleiben dort), das Bild legt die Ebene der vier Räder auf den Stand-Leser der Sicht
+    // (`_standSicht` um den Boden des Gesetzes je Aufstandspunkt) — DIESELBE Ebene des Kerns (vehicle-core `fahrEbene`),
+    // einmal über dem Gesetz, einmal über dem gezeichneten Boden. Ihr Unterschied (die Höhe unter dem Ursprung, Nick Bug ab
+    // = +, Wank) reist als Lage des Bilds am Eintrag (`_sichtHub`, `_sichtNick`, `_sichtWank`). Leser: die Matrix der
+    // Instanz (`_archEntryWorldMatrix`, gefedert wie ungefedert — das Rad federt von dort nur noch um den Rest seiner Nabe),
+    // die Pose des Gruppen-Pfads (`_rittMeshPose`), der Sitz des Fahrers (`_verkehrSitz`) und des Reiters. Bis hier stand
+    // der Aufbau auf dem Gesetz: wo das Netz die Kante einer Terrasse rundet (Nami −3693/−976: |Gesetz − Sicht| p95 0,31 m,
+    // 580 von 2 257 Punkten über 10 cm), schwebten die Räder über dem Boden oder standen in ihm — das einzelne Rad federt
+    // nur um seinen Federweg (0,6 radR), das Rad des stehenden Wagens gar nicht. Schwimmt das Werk an einem Punkt, trägt
+    // dort der Spiegel (nie die Karte des Grunds); ohne Ebene (ungebaut) ruht der Unterschied bei 0. Schreiber: die Lage des
+    // Fahr-Schritts (`_wagenLage`), der Stand (`_fahrzeugStand`), der Ritt ohne Fahr-Gesetz und die neue Karte unter dem
+    // stehenden Wagen (`_wagenSichtNeu`). → änderte sich die Lage des Bilds?
+    _wagenSicht(entry) {
+        const { vc } = AnazhRealm._fahrSchrittGesetz();
+        const fz = entry._fahr && Number.isFinite(entry._fahr.y) ? entry._fahr : null;
+        const gier = Number.isFinite(entry._rideYaw)
+            ? entry._rideYaw - Math.PI / 2
+            : Number.isFinite(entry.rotationY)
+              ? entry.rotationY
+              : 0;
+        const [x, z, yaw, sink] = fz
+            ? [fz.x, fz.z, fz.yaw, fz.einsinken]
+            : [entry.position.x, entry.position.z, gier, 0];
+        const G = fz && entry._fahrSatz ? entry._fahrSatz : { auf: this._rittAufstand(entry) };
+        const boden = fz ? this._fahrBoden(entry) : this._werkBoden(entry);
+        // (das Wasser: der Boden des Fahr-Schritts fragte es an diesem Punkt, `gestalt.lage` trägt seine Antwort; der Ritt
+        // ohne Fahr-Gesetz trägt sie am Eintrag)
+        const gestalt = boden === entry._fahrBodenFn ? entry._fahrBodenGestalt : null;
+        const nass = () => (gestalt ? gestalt.linie !== Infinity && gestalt.lage.schwimmt : entry._afloat === true);
+        // je Punkt EINE Frage an das Gesetz: die Ebene der Sicht liest dieselben Punkte in derselben Reihe (dieselbe Funktion,
+        // dieselben Argumente), ihre Antworten stehen gemerkt
+        const merk = this._wagenSichtMerk || (this._wagenSichtMerk = []);
+        merk.length = 0;
+        const ebG = vc.fahrEbene(
+            G,
+            (px, pz) => {
+                const g = boden(px, pz);
+                merk.push(Number.isFinite(g) && !nass() ? this._standSicht(px, pz, g, false) : g);
+                return g;
+            },
+            x,
+            z,
+            yaw,
+            sink
+        );
+        let i = 0;
+        const ebS = ebG ? vc.fahrEbene(G, () => merk[i++], x, z, yaw, sink) : null;
+        const [h, n, w] = ebS ? [ebS.y - ebG.y, ebG.steig - ebS.steig, ebS.wank - ebG.wank] : [0, 0, 0];
+        // (auch die reine Verwindung zählt: sie lässt die Ebene stehen, aber jedes Rad liest einen anderen Boden — der Boden je
+        // Nabe, den das einzelne Rad sich merkt, `_radBodenMerk`, fällt mit jeder neuen Antwort der Sicht)
+        const alt = entry._sichtPunkte || (entry._sichtPunkte = []);
+        let gleich =
+            alt.length === merk.length &&
+            h === (entry._sichtHub || 0) &&
+            n === (entry._sichtNick || 0) &&
+            w === (entry._sichtWank || 0);
+        for (let k = 0; gleich && k < merk.length; k++) gleich = Object.is(alt[k], merk[k]);
+        if (gleich) return false;
+        alt.length = merk.length;
+        for (let k = 0; k < merk.length; k++) alt[k] = merk[k];
+        entry._radBodenMerk = null;
+        [entry._sichtHub, entry._sichtNick, entry._sichtWank] = [h, n, w];
+        return true;
+    }
+
+    // DER STAND FOLGT DEM GEZEICHNETEN BODEN (wie der stehende Bewohner, `_bewohnerBildNeu`): wer steht, fährt keinen Schritt —
+    // sein Bild trug die Karte, die galt, als er hielt oder gestellt wurde (nach dem Laden: keine, der Chunk unter ihm baute
+    // später). Steht die Karte eines Chunks neu (Bau, Stufen-Wechsel, Naht: `_wagenSichtNeu`, das Rechteck wie der Fuß der
+    // Streu) oder rückt das Auge der Stufen durch das Übergangs-Band unter ihm (`_wagenSichtAuge`: der Geomorph), liest
+    // jeder Studio-Wagen dort seine Ebene der Sicht neu und zeichnet nach, wenn sie sich änderte (`_verkehrBild`, der EINE
+    // Visual-Weg). Die Wagen einer Welt sind wenige (das Blocker-Netz, `_blockerMit`); die Kosten trägt die Änderung.
+    _wagenSichtNeu(gilt) {
+        let n = 0;
+        for (const w of this._blockerMit("moveable")) {
+            if (!w._fahrAchseX || !w.position || !gilt(w.position.x, w.position.z)) continue;
+            if (!this._wagenSicht(w)) continue;
+            this._verkehrBild(w);
+            n++;
+        }
+        return n;
+    }
+    _wagenSichtKarte(cx, cz) {
+        const C = this._voxelChunkConfig(0);
+        // (der Saum, den die Karte den oberen Nachbarn leiht, und der längste Radstand daneben)
+        const [x0, z0, x1, z1] = [
+            cx * C.span - 4,
+            cz * C.span - 4,
+            (cx + 1) * C.span + 2 * C.step + 4,
+            (cz + 1) * C.span + 2 * C.step + 4,
+        ];
+        return this._wagenSichtNeu((x, z) => x >= x0 && x < x1 && z >= z0 && z < z1);
+    }
+    _wagenSichtAuge() {
+        const a = this.state.stufeAuge;
+        if (!a) return 0;
+        const v = this._wagenAugeVor || (this._wagenAugeVor = { x: NaN, z: NaN });
+        const m = Math.max(Math.abs(a.x - v.x), Math.abs(a.z - v.z));
+        if (m < 0.1) return 0;
+        const rand = (Number.isFinite(m) ? m : Infinity) + 4;
+        [v.x, v.z] = [a.x, a.z];
+        const S = AnazhRealm.BODEN_STUFEN.stufen;
+        return this._wagenSichtNeu((x, z) => {
+            const d = Math.max(Math.abs(x - a.x), Math.abs(z - a.z));
+            return S.some((st, lod) => lod < 3 && d > st.bis - st.band - rand && d < st.bis + rand);
+        });
     }
 
     // DER FAHR-SCHRITT EINES WAGENS OHNE REITER (der EINE Fahr-Schritt des Kerns — Kräfte, Hülle, Lage): der gestoßene Wagen im
@@ -1756,7 +1874,7 @@ class AnazhRealm_koerper_fahrt {
                 return;
             }
             this._wagenLage(entry, fz);
-            pm.y = entry.position.y - 0.5 + sitz + fz.fHub;
+            pm.y = entry.position.y - 0.5 + sitz + fz.fHub + (entry._sichtHub || 0); // er sitzt im gezeichneten Wagen (`_wagenSicht`)
             // Feld-nativ: das Gefährt führt die Vertikale → den Feld-Fall-Zustand nullen.
             this.state._fieldVy = 0;
             return this._rittBlocker(entry);
@@ -1790,7 +1908,8 @@ class AnazhRealm_koerper_fahrt {
             else entry.position.y = entry._rideY + (targetY - entry._rideY) * (1 - Math.exp(-8 * tick));
             entry._rideVy = 0;
             entry._rideY = entry.position.y;
-            pm.y = entry.position.y - 0.5 + sitz;
+            this._wagenSicht(entry);
+            pm.y = entry.position.y - 0.5 + sitz + (entry._sichtHub || 0);
             this.state._fieldVy = 0;
         } else {
             // Ungebauter Chunk: der Reiter führt, das Werk hängt am Sitz.
@@ -2313,7 +2432,8 @@ class AnazhRealm_koerper_fahrt {
         entry.position.z = pm.z;
         this._blockerBewegt(entry);
         const sitz = Number.isFinite(entry._sitzHeight) ? entry._sitzHeight : AnazhRealm.MOUNT_FOLLOW_HEIGHT;
-        entry.position.y = pm.y + 0.5 - sitz - (Number.isFinite(entry._rideHeave) ? entry._rideHeave : 0);
+        entry.position.y =
+            pm.y + 0.5 - sitz - (Number.isFinite(entry._rideHeave) ? entry._rideHeave : 0) - (entry._sichtHub || 0);
         // DIE GIER IM BILD wie die Lage (F1): zwischen den zwei jüngsten Sim-Zuständen um den Rest des Akkumulators — die
         // Sim-Gier stand je Bild um 0, 1 oder 2 Schritte weiter, der Wagen drehte im Bild ruckweise (Spielgang, Radeon, Kreis
         // 3 m/s: Ruck der Kamera gegen den Wagen p95 0,10 m je Bild). Die Chase-Cam liest den gezeichneten Wagen. Ein Aufruf

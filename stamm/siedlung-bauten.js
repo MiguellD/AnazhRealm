@@ -857,7 +857,10 @@ class AnazhRealm_siedlung_bauten {
         // byte-alte Matrix; dasselbe Muster wie rp/rr unten).
         const baseY =
             (Number.isFinite(entry.position.y) ? entry.position.y - 0.5 : 0) +
-            (!ungefedert && Number.isFinite(entry._rideHeave) ? entry._rideHeave : 0);
+            (!ungefedert && Number.isFinite(entry._rideHeave) ? entry._rideHeave : 0) +
+            // DIE EBENE DER SICHT (`_wagenSicht`): der Wagen steht im Bild auf dem Boden, den das Auge sieht — Aufbau und Räder
+            // (0/undefined für alles, was kein Wagen ist = die byte-alte Matrix), Nick und Wank unten
+            (entry._sichtHub || 0);
         const s = Number.isFinite(entry.scale) && entry.scale > 0 ? entry.scale : 1;
         // PRO-INSTANZ-ROTATION: `entry.rotationY` (seed-gesetzt für Bäume/Felsen, default 0 = Bauwerke
         // unberührt) dreht die Instanz um die Hoch-Achse — sonst liest sich ein Wald als Klon-Feld. Reine
@@ -868,12 +871,14 @@ class AnazhRealm_siedlung_bauten {
         // Nick addiert, Wank als R_z danach. NUR Optik — Kollisions-AABB/Blocker lesen rotationY allein.
         const rp =
             (!ungefedert && Number.isFinite(entry._ridePitch) ? entry._ridePitch : 0) +
-            (Number.isFinite(entry._rideTerrainPitch) ? entry._rideTerrainPitch : 0);
+            (Number.isFinite(entry._rideTerrainPitch) ? entry._rideTerrainPitch : 0) +
+            (entry._sichtNick || 0);
         // ZENSUS-REST V18.488 — der Kurven-Wank addiert auf den Gelände-Wank
         // (derselbe R_z wie der Group-Pfad; 0 für Nicht-Gerittenes).
         const rr =
             (Number.isFinite(entry._rideRoll) ? entry._rideRoll : 0) +
-            (!ungefedert && Number.isFinite(entry._rideKurvenRoll) ? entry._rideKurvenRoll : 0);
+            (!ungefedert && Number.isFinite(entry._rideKurvenRoll) ? entry._rideKurvenRoll : 0) +
+            (entry._sichtWank || 0);
         if (ry !== 0) {
             const c = Math.cos(ry);
             const sn = Math.sin(ry);

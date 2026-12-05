@@ -3476,6 +3476,7 @@ class AnazhRealm_gelaende_boden {
         const U = this.state.atmoUniforms;
         if (U && U.stufeAuge) U.stufeAuge.value.set(p.x, p.z);
         this._streuFussAuge(); // der Fuß der Streu folgt demselben Auge wie der Geomorph des Stoffs (Gelände H5)
+        this._wagenSichtAuge(); // … und der stehende Wagen im Übergangs-Band (`_wagenSicht`)
     }
 
     // DAS ZIEL DER GRÖBEREN STUFE im Sync-Bau (Spiegel von `stufeZielNetz` im voxel-worker): das Netz der Stufe `grobLod` um
