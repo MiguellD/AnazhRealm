@@ -820,16 +820,20 @@ function streichUrteil(quelle) {
 // Gesetz (`_wasserMedium` → `planktonTyp`) und der Wasser-Stoff folgt ihm (`_dayNightApplyLuft` → `_wasserTypTakt`).
 // `quelle` (ein Wandel des Stamms) die Mutante „der Wirt ohne Plankton“, `kern` (ein Wandel des Kerns) die Mutante „ein Jahr
 // ohne Jahreszeit“. → die Abweichungen beim Namen
+// DER KÖRPER DER ERDE (planet-core `PLANET_ERDE`, E5): Schwere und Schiefe liest die Wache beim Planeten — bis einheit5 hielt sie
+// g 9,80665 und die Schiefe 0,4091 selbst (die Norm-Schwere neben der Schwere des Planeten 9,81)
+let _erde = null;
+const ERDE = () => (_erde ||= require("./lib/welt-boot.cjs").fadenScope(["planet-core.js"]).__planetCore.PLANET_ERDE);
 function planktonUrteil(quelle, kern) {
     const G0 = require("./lib/welt-boot.cjs").fadenScope(["gelaende-core.js", "schmiede-core.js"]);
     const G = kern ? kern(G0.__gelaendeCore) : G0.__gelaendeCore;
     const v = [];
     if (typeof G.planktonJahr !== "function") return { v: ["gelaende-core trägt kein Plankton-Gesetz (planktonJahr fehlt) — die Trübe ist eine Konstante des Typs"] };
     const RAD = Math.PI / 180;
-    const g = 9.80665;
+    const g = ERDE().g;
     const aus = {};
     for (const [b, ref] of [[-50.5, 2.76], [50, 1.81]]) {
-        const J = G.planktonJahr(b * RAD, 0.4091, 3682, 0, g);
+        const J = G.planktonJahr(b * RAD, ERDE().neigungRad, 3682, 0, g);
         let i = 0;
         let j = 0;
         J.chl.forEach((x, k) => ((i = x > J.chl[i] ? k : i), (j = x < J.chl[j] ? k : j)));
@@ -842,13 +846,13 @@ function planktonUrteil(quelle, kern) {
     // die Schwere ist ein Wert der Welt (die DSL `gravity` setzt 0 … 30, die Fahr-Linse fährt g = 0): das Gesetz antwortet bei
     // g = 0 (kein Auftrieb, die Schicht steht), nur eine fehlende Schwere wirft (plankton-gesetz Kopf 1: der Wurf im Spiel-Takt)
     try {
-        const J0 = G.planktonJahr(-50.5 * RAD, 0.4091, 3682, 0, 0);
+        const J0 = G.planktonJahr(-50.5 * RAD, ERDE().neigungRad, 3682, 0, 0);
         if (!Number.isFinite(J0.mittel)) v.push(`das Gesetz ohne Antwort bei g = 0 (mittel ${J0.mittel})`);
     } catch (e) {
         v.push(`das Gesetz wirft in einer Welt ohne Schwere (g = 0): ${String(e.message || e).slice(0, 90)}`);
     }
-    const tag = G.streuSchicht(-50.5 * RAD, 0.4091, 0, 0.5, 3682, 0, g).tiefeM;
-    const nacht = G.streuSchicht(-50.5 * RAD, 0.4091, 0, 0, 3682, 0, g).tiefeM;
+    const tag = G.streuSchicht(-50.5 * RAD, ERDE().neigungRad, 0, 0.5, 3682, 0, g).tiefeM;
+    const nacht = G.streuSchicht(-50.5 * RAD, ERDE().neigungRad, 0, 0, 3682, 0, g).tiefeM;
     aus.hubM = Math.round(tag - nacht);
     if (!(tag - nacht >= 200)) v.push(`die Streuschicht hebt sich nur ${(tag - nacht).toFixed(0)} m (Mittag ${tag.toFixed(0)}, Mitternacht ${nacht.toFixed(0)} m; Soll ≥ 200)`);
     const SG = G0.__schmiedeCore.STOFF_GESETZ;
@@ -870,8 +874,8 @@ function planktonUrteil(quelle, kern) {
             v.push(`das Meer ist kein Case 1: bei Chl ${chl} sieht es ${sd.toFixed(1)} m gegen ${soll && soll.toFixed(1)} m (Morel 2007, ±25 %)`);
         return [chl, Math.round((sd / soll) * 1000) / 1000];
     });
-    const offen = G.planktonJahr(-50.5 * RAD, 0.4091, 3682, 0, g).mittel;
-    const anker = G.planktonAnker("meer", -50.5 * RAD, 0.4091, g);
+    const offen = G.planktonJahr(-50.5 * RAD, ERDE().neigungRad, 3682, 0, g).mittel;
+    const anker = G.planktonAnker("meer", -50.5 * RAD, ERDE().neigungRad, g);
     if (!(Math.abs(anker / offen - 1) < 1e-9)) v.push(`die Trophie des Meers ist ${anker} mg/m³, nicht der offene Ozean des Gesetzes ${offen.toFixed(3)}`);
     if (stammLib.fehlt("_wasserMedium", /\.planktonTyp\(/, quelle)) v.push("der Wirt ohne Plankton: `_wasserMedium` liest `planktonTyp` nicht");
     if (stammLib.fehlt("_dayNightApplyLuft", /this\._wasserTypTakt\(\)/, quelle)) v.push("der Wasser-Stoff folgt dem Plankton nicht (`_dayNightApplyLuft` ruft `_wasserTypTakt` nicht)");
@@ -908,7 +912,7 @@ function netzUrteil(quelle, kern) {
     if (typeof T.fischNetz !== "function" || !(T.FISCH_GESETZ && T.FISCH_GESETZ.netz))
         return { v: ["tetrapoda-core trägt kein Netz (fischNetz / FISCH_GESETZ.netz fehlt) — die Dichte ist der Wurf der Zelle"] };
     const RAD = Math.PI / 180;
-    const J0 = G.planktonJahr(0, 0.4091, 3682, 0, 9.80665);
+    const J0 = G.planktonJahr(0, ERDE().neigungRad, 3682, 0, ERDE().g);
     if (!(J0.pp > 0)) return { v: ["planktonJahr trägt keine Primärproduktion (pp) — der Fisch hat nichts, dem er folgt"] };
     const F = T.FISCH_GESETZ;
     for (const [pp, n, e] of [[50, 5, 0.1], [300, 1.5, 0.2]]) {
@@ -920,7 +924,7 @@ function netzUrteil(quelle, kern) {
     for (const b of [0, 10, 20, 30, 40, 50, 60, 70])
         for (const t of [100, 1000, 3682])
             for (const z of [0, 0.5 / 30, 1 / 30]) {
-                const J = G.planktonJahr(b * RAD, 0.4091, t, z, 9.80665);
+                const J = G.planktonJahr(b * RAD, ERDE().neigungRad, t, z, ERDE().g);
                 const N = T.fischNetz(J.pp, F);
                 if (J.pp > 0 && N.schwarmG > 0) X.push(Math.log10(J.pp)), Y.push(Math.log10(N.schwarmG));
             }
@@ -929,8 +933,8 @@ function netzUrteil(quelle, kern) {
     let [sxy, sxx, syy] = [0, 0, 0];
     X.forEach((x, k) => ((sxy += (x - mx) * (Y[k] - my)), (sxx += (x - mx) ** 2), (syy += (Y[k] - my) ** 2)));
     const r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
-    const offen = T.fischNetz(G.planktonJahr(0, 0.4091, 3682, 0, 9.80665).pp, F).schwarmG;
-    const auf = T.fischNetz(G.planktonJahr(0, 0.4091, 3682, 1 / 30, 9.80665).pp, F).schwarmG;
+    const offen = T.fischNetz(G.planktonJahr(0, ERDE().neigungRad, 3682, 0, ERDE().g).pp, F).schwarmG;
+    const auf = T.fischNetz(G.planktonJahr(0, ERDE().neigungRad, 3682, 1 / 30, ERDE().g).pp, F).schwarmG;
     const aus = { r: Math.round(r * 1000) / 1000, saeulen: X.length, offen, auf };
     if (!(X.length >= 50 && r >= 0.6)) v.push(`der Schwarm folgt der Produktion nicht: r ${r.toFixed(3)} über ${X.length} Säulen (Soll ≥ 0,6 an ≥ 50)`);
     if (!(auf >= 100 * offen)) v.push(`der Auftrieb trägt ${auf.toPrecision(3)} g/m² gegen ${offen.toPrecision(3)} im offenen Ozean (Soll ≥ 100 ×)`);
@@ -941,7 +945,7 @@ function netzUrteil(quelle, kern) {
     const sb = planktonFaden(quelle);
     if (!sb) v.push("der Planet-Faden ohne Netz: voxel-worker trägt kein `planktonAmOrt`");
     else {
-        const K = { neigungRad: 0.4091, g: 9.80665 };
+        const K = { neigungRad: ERDE().neigungRad, g: ERDE().g };
         const [o, a] = [0, 1].map((z) => sb.planktonAmOrt(0, K, 3682, z));
         const soll = (p) => sb.__tetrapodaCore.fischNetz(p.ppGC, sb.__tetrapodaCore.FISCH_GESETZ).schwarmG;
         const nah = (p) => p && p.fisch && Math.abs(p.fisch.schwarmG - soll(p)) <= 0.01 * soll(p) + 1e-9;
@@ -983,7 +987,7 @@ function spektrumUrteil(quelle, kern) {
     for (const b of [0, 10, 20, 30, 40, 50, 60, 70])
         for (const t of [100, 1000, 3682])
             for (const z of [0, 0.5 / 30, 1 / 30]) {
-                const J = G.planktonJahr(b * RAD, 0.4091, t, z, 9.80665);
+                const J = G.planktonJahr(b * RAD, ERDE().neigungRad, t, z, ERDE().g);
                 const S = J.pp > 0 ? T.fischSpektrum(J.pp, J.phytoC, F) : null;
                 if (!S) continue;
                 const k = S.klassen;
@@ -996,7 +1000,7 @@ function spektrumUrteil(quelle, kern) {
     const raus = st.filter((x) => !(Math.abs(x + 1) <= 0.2));
     if (raus.length) v.push(`das Spektrum fällt nicht mit −1 ±0,2: an ${raus.length} von ${st.length} Säulen, Steigung ${aus.min.toFixed(3)} … ${aus.max.toFixed(3)} (Sheldon 1972)`);
     // an der Stufe des Schwarms (der offene Ozean: 5 Stufen) trägt das Spektrum die Biomasse des Netzes
-    const J5 = G.planktonJahr(0, 0.4091, 100, 0, 9.80665);
+    const J5 = G.planktonJahr(0, ERDE().neigungRad, 100, 0, ERDE().g);
     const S5 = T.fischSpektrum(J5.pp, J5.phytoC, F);
     const N5 = T.fischNetz(J5.pp, F);
     if (S5 && Number.isInteger(N5.stufen) && S5.klassen[N5.stufen] && !(Math.abs(S5.klassen[N5.stufen][1] - N5.schwarmG) <= 0.01 * N5.schwarmG))
@@ -1004,8 +1008,8 @@ function spektrumUrteil(quelle, kern) {
     // der Planet-Faden IM FADEN (vm, wie B13): `planktonAmOrt` antwortet mit dem Spektrum seiner Säule
     const sb = planktonFaden(quelle, kern);
     if (sb) {
-        const o = sb.planktonAmOrt(0.7, { neigungRad: 0.4091, g: 9.80665 }, 3682, 0);
-        const J = G.planktonJahr(0.7, 0.4091, 3682, 0, 9.80665);
+        const o = sb.planktonAmOrt(0.7, { neigungRad: ERDE().neigungRad, g: ERDE().g }, 3682, 0);
+        const J = G.planktonJahr(0.7, ERDE().neigungRad, 3682, 0, ERDE().g);
         const S = T.fischSpektrum(J.pp, J.phytoC, F);
         const gleich = o.spektrum && S && o.spektrum.klassen.length === S.klassen.length && o.spektrum.klassen.every(([m, b], k) => Math.abs(m / S.klassen[k][0] - 1) < 1e-3 && Math.abs(b / S.klassen[k][1] - 1) < 1e-3);
         aus.faden = o.spektrum ? o.spektrum.klassen.length : 0;
