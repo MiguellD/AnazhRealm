@@ -4136,12 +4136,9 @@
     }
     // DER VERHALTENS-HASH (FNV-1a über zwei Zahlen; kein Math.random — dieselbe Kreatur würfelt reproduzierbar)
     function verhaltenHash(a, b) {
-        var h = 2166136261 >>> 0;
-        h ^= a >>> 0;
-        h = Math.imul(h, 16777619) >>> 0;
-        h ^= b >>> 0;
-        h = Math.imul(h, 16777619) >>> 0;
-        return h >>> 0;
+        var S = root.__samenCore;
+        if (!S || !S.samenOrt) throw new Error("tetrapoda-core: der Samen-Kern fehlt (samen-core.js lädt vor jedem Kern)");
+        return S.samenOrt.paar(a, b);
     }
     // DIE WAHL DER AKTION (der Takt des Verhaltens, Welt UND Labor): je Stimmung `mood` im deterministischen Takt
     // (alle = [min, max] s, der Hash aus Index i + Zeit-Bucket) eine AKTION aus dem Buch V an ud._verhaltenAktion; `fort`:
