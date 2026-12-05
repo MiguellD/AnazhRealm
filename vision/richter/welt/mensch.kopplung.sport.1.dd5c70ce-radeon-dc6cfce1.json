@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "dd5c70ce2c17d1521300fe7b0824c77900209c96",
+ "gelandet": false,
+ "datum": "2026-12-05T12:33:18.810Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "1721241171",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "anteil_spiel_min_pct": 4.95,
+   "anteil_spiel_max_pct": 4.95
+  },
+  "soll": [
+   {
+    "wort": "anteil_spiel_min_pct",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "%"
+   },
+   {
+    "wort": "anteil_spiel_max_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "9635b991bc91",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "1721241171",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 4.95 (≥ 5) · anteil_spiel_max_pct 4.95 (≤ 15) · am Ort 1721241171 · das Soll des Buchs reißt: anteil_spiel_min_pct 4.95 % (≥ 5) · Akt 100 folge",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 17, spiegel 2, zeichnung 1, spielZeit 28969 s)",
+  "fenster": {
+   "bild_p95_ms": 195.36,
+   "bild_max_ms": 1944.13,
+   "bilder": 610,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 17, spiegel 2, zeichnung 1, spielZeit 28969 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 17, spiegel 2, zeichnung 1, spielZeit 28969 s)",
+    "Akt 110 AnazhRealm-licht · probe"
+   ],
+   "vram_mb": 200.2,
+   "heap_mb": 458.1
+  }
+ }
+}
