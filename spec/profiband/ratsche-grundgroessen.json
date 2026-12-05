@@ -22,8 +22,7 @@
             "stamm/speicher-welten.js": ["Math.random ×4"],
             "phyto-core.js": ["1664525 ×7"],
             "foundry-core.js": ["1103515245", "1664525"],
-            "fachwerk-core.js": ["1664525 ×8"],
-            "klang-core.js": ["Math.random ×3"],
+            "fachwerk-core.js": ["1664525 ×7"],
             "koerper-core.js": ["1664525"],
             "worlds/begegnung/index.html": ["Math.random ×4"],
             "worlds/fachwerk/fachwerk.js": ["Math.random ×10", "1103515245"],
@@ -31,7 +30,7 @@
             "worlds/garage/garage.js": ["Math.random ×4"],
             "worlds/huelle/huelle.js": ["Math.random"],
             "worlds/klang/klang.js": ["Math.random ×27"],
-            "worlds/koerperstudio/koerperstudio.js": ["Math.random ×25"],
+            "worlds/koerperstudio/koerperstudio.js": ["Math.random ×23"],
             "worlds/schwarm/index.html": ["Math.random ×5"],
             "worlds/terrain/phytogenesis.js": ["Math.random ×5"],
             "worlds/translated/translated.js": ["Math.random ×6"]
