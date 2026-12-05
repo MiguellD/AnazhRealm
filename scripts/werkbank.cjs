@@ -4902,6 +4902,104 @@ async function nervBefehl(wort) {
     }
     if (u.rot.length) process.exit(1);
 }
+// DAS PORTRÄT (`bild --portraet [bewohner|spieler] [--profil] [--nah m] [--wer <Vorname>]`, werk 5 5.12.): das Gesicht eines Menschen DER
+// WELT von vorn (oder im Profil) auf Augenhöhe aus `--nah` m (0,9), im Licht der Welt, mit dem Leib, den die Welt reicht, weil die
+// Kamera nah ist. Dreimal scheiterte es an `bild` mit der Pose vor dem Kopf (tag 20, tag 21, der Koordinator: Kamera 0,9 m vor dem
+// Spieler → der Markt von oben, „Sicht 0.0 % · Blickziel im Bild frei 8.04 m“): die Blick-Wahl (ausgabe-aufnahme `blickWahl`, 42 Posen)
+// verwarf die genannte Pose und stieg je Runde vier Meter, und ein Bewohner trug am Auge des Spielers (9 m) keinen Leib — die Nah-Wahl
+// misst vom Auge der Stufen (`_lodAuge`, die gesetzte Kamera), aber nur im Takt (`_tickBewohner`), den der Schuss ohne Wahl nie gibt.
+// Darum am Rufer (die Pipeline fließt, die Tür bleibt): (1) ein Akt setzt die Kamera vor den Kopf, lässt die Welt takten, bis die
+// Nah-Wahl ihm den Leib gab, und hält die Bewohner (`__halten`, derselbe Halter wie der Schuss); (2) der Schuss an der Pose ohne Wahl;
+// (3) der Halt fällt. Band (Porträt-Fotografie, 85 mm: Kopf und Schultern aus 1,2–1,5 m ≈ 16° Blickfeld): aus 0,9 m trägt Kopf und
+// Schultern (≈ 0,5 m) ein Blickfeld von 2·atan(0,25/0,9) ≈ 31° — `--fov` 30 ist der Standard des Porträts
+async function portraetSetzen(r, T, o) {
+    const st = r.state,
+        pm = st.playerMesh;
+    const kopfVon = (g) => {
+        let h = null;
+        g.updateMatrixWorld(true);
+        g.traverse((x) => !h && x.name === "head" && (h = x));
+        return h;
+    };
+    let g = pm,
+        b = null,
+        wer = "spieler";
+    if (o.art === "bewohner") {
+        let best = null;
+        for (const [ort, S] of r._bewohnerSiedlungen || [])
+            for (const x of S.liste || []) {
+                const l = x.leib;
+                if (!l || x.drinnen || x.amSteuer || (o.wer ? x.vorname !== o.wer : x.weg || x.rolle === "kind")) continue;
+                const d = Math.hypot(l.position.x - pm.position.x, l.position.z - pm.position.z);
+                if (!best || d < best.d) best = { x, d, ort };
+            }
+        if (!best) throw new Error(`--portraet bewohner: ${o.wer ? `„${o.wer}“ steht nicht draußen` : "kein Erwachsener steht draußen still"} in einer lebenden Siedlung um den Spieler`); // prettier-ignore
+        [b, g, wer] = [best.x, best.x.leib, `${best.x.vorname} (${best.x.rolle}, ${best.ort}, ${best.d.toFixed(1)} m vom Spieler)`];
+    }
+    const pose = () => {
+        const h = kopfVon(g);
+        // die Augenhöhe: 8 cm über dem Kopf-Gelenk (wie `--gesicht`); die Richtung: das Gesicht — vorn (+z des KOPFS: der Leib wendet
+        // den Kopf dem Geschehen zu, bis kopfMaxRad über dem Rumpf) oder seine Seite (+x)
+        const c = h ? h.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 0.08, 0)) : g.position.clone().add(new T.Vector3(0, 1.6 * (g.scale.y || 1), 0)); // prettier-ignore
+        const fw = new T.Vector3(o.profil ? 1 : 0, 0, o.profil ? 0 : 1).applyQuaternion((h || g).getWorldQuaternion(new T.Quaternion()));
+        fw.y = 0;
+        const e = c.clone().addScaledVector(fw.normalize(), o.nahM);
+        return { p: [...e.toArray(), ...c.toArray()].map((v) => +v.toFixed(3)), kopf: !!h };
+    };
+    const hielt = !!window.__gehalten?.has("bewohner");
+    if (!b) return { pose: pose().p, wer, hielt };
+    // DER LEIB AM AUGE: die Kamera (die freie Sicht des Spiels) steht vor dem Kopf, die Welt taktet, die Nah-Wahl gibt ihm den Leib
+    const modus = st.cameraMode;
+    if (modus !== "frei") r.setCameraMode("frei");
+    const setz = () => {
+        const q = pose().p;
+        st.camera.position.set(q[0], q[1], q[2]);
+        st.camera.lookAt(q[3], q[4], q[5] + 1e-4);
+        st.camera.updateMatrixWorld(true);
+    };
+    const t0 = performance.now();
+    try {
+        setz();
+        __loop(true);
+        while (!(b.nah && g.visible && g.userData.rig && kopfVon(g)) && performance.now() - t0 < 8000) await new Promise((j) => setTimeout(j, 200)), setz(); // prettier-ignore
+    } finally {
+        __loop(!!window.__weltLebt);
+        if (modus !== "frei") r.setCameraMode(modus);
+    }
+    if (!(b.nah && g.userData.rig)) throw new Error(`--portraet: ${wer} bekam in ${Math.round(performance.now() - t0)} ms keinen Leib (nah ${!!b.nah}, rig ${!!g.userData.rig}, leibOffen der Welt) — die Nah-Wahl am Auge gab ihn nicht`); // prettier-ignore
+    __halten(["bewohner"]);
+    return { pose: pose().p, wer, hielt, leibMs: Math.round(performance.now() - t0) };
+}
+async function portraet(art) {
+    if (!/^(bewohner|spieler)$/.test(art || "")) throw new Error(`--portraet erwartet bewohner oder spieler, nicht „${art}“`);
+    const nahM = Number(opt("--nah", 0.9));
+    const arg = { art, profil: hat("profil"), nahM, wer: opt("--wer") };
+    const vor = (await rufe("/eval", { code: `return await (${portraetSetzen})(r, T, ${JSON.stringify(arg)});`, name: "portraet" })).ergebnis;
+    const datei = zeitAblage(opt("--datei"), "portraet", "png");
+    const jpg = /\.jpe?g$/i.test(datei);
+    const last = { ...bildLast(vor.pose), datei: jpg ? datei.replace(/\.jpe?g$/i, ".png") : datei, wahl: 0, fov: opt("--fov") || 30, spieler: art === "spieler", ziel: vor.wer, fuss: "false" }; // prettier-ignore
+    const wahl = [last.datei, last.datei.replace(/\.png$/i, "-rot.png")];
+    for (const d of wahl) fs.rmSync(d, { force: true }); // das Bild DIESES Schusses, nie das eines früheren am selben Namen
+    let o;
+    try {
+        o = await rufe("/bild", last);
+    } finally {
+        if (art === "bewohner" && !vor.hielt) await rufe("/eval", { code: "window.__gehalten?.delete('bewohner'); return 1;", name: "portraet-frei" });
+    }
+    // die Ablage im Format des Namens: ein `.jpg` wandelt die Seite (die Leinwand der Welt kodiert, Node trägt keinen Kodierer)
+    const png = wahl.find((d) => fs.existsSync(d));
+    let ab = png;
+    if (jpg && png) {
+        const b64 = fs.readFileSync(png).toString("base64");
+        const code = `const t = atob("${b64}"), u = new Uint8Array(t.length); for (let k = 0; k < t.length; k++) u[k] = t.charCodeAt(k); const i = await createImageBitmap(new Blob([u], { type: "image/png" })); const c = new OffscreenCanvas(i.width, i.height); c.getContext("2d").drawImage(i, 0, 0); const b = new Uint8Array(await (await c.convertToBlob({ type: "image/jpeg", quality: 0.92 })).arrayBuffer()); let s = ""; for (let k = 0; k < b.length; k += 32768) s += String.fromCharCode.apply(null, b.subarray(k, k + 32768)); return btoa(s);`; // prettier-ignore
+        ab = png.endsWith("-rot.png") ? datei.replace(/(\.jpe?g)$/i, "-rot$1") : datei;
+        const j = await rufe("/lesen", { code, name: "portraet-jpg" });
+        if (typeof j.ergebnis !== "string") throw new Error(`--portraet: die Seite kodierte kein JPEG (${j.fehler || "ohne Ergebnis"}) — das Bild liegt als ${png}`);
+        fs.writeFileSync(ab, Buffer.from(j.ergebnis, "base64"));
+        fs.rmSync(png);
+    }
+    return { portraet: { wer: vor.wer, art, profil: hat("profil"), nahM, pose: vor.pose, leibMs: vor.leibMs ?? null, datei: ab }, zeile: o.abnahme && o.abnahme.zeile, spieler: o.spieler }; // prettier-ignore
+}
 // DER PLAN EINER FOLGE (rein): je geänderter Datei, was die offene Welt tut — `kerne` tauschen heiß, `laden` lädt die Seite neu
 // DIE LAST EINES BILDS (`bild px py pz lx ly lz` und die Schalter; dieselbe für `bild` und den inneren Akt der `probe`)
 const bildLast = (a) => ({
@@ -8774,7 +8872,8 @@ hauptLauf(async () => {
         selbsttestEnde(await AA.bildLinsenSelbsttest(), "die Bild-Linsen nennen den Leib vor der Linse, das leere Ziel, Gras in Magenta, die hochgerechnete Leinwand, den Fuß unter dem Bild, den Baum des Samens ohne Stufe, den Baum, der nach dem Sprung im Saum seines Orts fällt, und den nahen Leib ohne sein Teil ROT beim Namen, jede Mutante von main besteht nicht");
         selbsttestEnde(await SP.fensterSelbsttest(), "`/fenster` antwortet am gleichen Fenster ohne Takt, auch wenn die Welt nicht steht, und lässt sie nach einem Wechsel des Schirms an ihm leben; die Mutanten (main 01a6714a, der Stand vor w28-probe-schirm) bestehen nicht");
         process.exit(0);
-    } else if (cmd === "bild") {
+    } else if (cmd === "bild" && opt("--portraet") != null) o = await portraet(opt("--portraet"));
+    else if (cmd === "bild") {
         // die Pose fällt schon am Rufer (er trägt das Werkzeug seines Baums, die offene Welt das ihres Starts): ohne `--gesicht`/`--arm`
         // sind Ort und Ziel in x und z Zahlen, die Höhen genannt
         if (opt("--gesicht") == null && opt("--arm") == null && !([0, 2, 3, 5].every((i) => a[i] != null && Number.isFinite(Number(a[i]))) && a[1] != null && a[4] != null))
