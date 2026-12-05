@@ -945,7 +945,7 @@ class AnazhRealm_bild_himmel {
 
     // DIE STERNSCHNUPPEN (Karte 2 planet.kosmos.ereignisse#1, welt-licht.js `meteorStunde`): die Welt-Uhr läuft über die Zeit eines
     // Meteors der Saat (seine Stunde, sein Anteil `t`) — ist er heller als die Grenzgröße der Tag-Achse (`starFieldUniforms.grenze`,
-    // dieselbe, an der jeder Stern steht), fällt er: in ECHTEN Sekunden (`dauerS`, sein Flug in der Luft ist kein Zeitraffer) zieht
+    // dieselbe, an der jeder Stern steht), fällt er: in Sekunden der Bild-Uhr (`dauerS`, sein Flug in der Luft ist kein Zeitraffer) zieht
     // der Kopf von `beginn` nach `ende`, hinter ihm die Spur der Nachwirkung (`METEOR.nachS`). Jeder seiner Punkte ist ein Punkt im
     // STOFF DES EINEN Sternfelds (`_meteorPunkte`: eine Instanz-Menge am Stoff des Felds, an seinem Ort und in seiner Drehung): Licht,
     // Streu-Scheibe, Schwelle des Auges und die Wolke sind die der Sterne — kein zweiter Stoff. Die Lichtkurve über die Bahn x ∈ [0, 1]:
@@ -962,7 +962,9 @@ class AnazhRealm_bild_himmel {
         const tau = ((wm ? wm.tag || 0 : 0) + (typeof st.timeOfDay === "number" ? st.timeOfDay : 0.5)) * 24;
         const u = st.starFieldUniforms;
         const G = u && u.grenze ? u.grenze.value : -10;
-        const jetzt = performance.now() / 1000;
+        // der Flug an der BILD-UHR (die Spiel-Zeit des Takts, `_bildZeit`, dieselbe Uhr wie Wind und Wolke) — nie die Gerätezeit:
+        // dieselbe Spiel-Zeit zeigt auf jedem Gerät denselben Kopf, die gehaltene Uhr hält ihn an
+        const jetzt = this._bildZeit;
         const S =
             this._meteorStand && this._meteorStand.K === k.K
                 ? this._meteorStand
@@ -1016,7 +1018,7 @@ class AnazhRealm_bild_himmel {
         mf.quaternion.copy(sf.quaternion);
         const R = sf.userData.radius,
             mags = mf.userData.mags;
-        S.aktiv = S.aktiv.filter((a) => jetzt - a.ab <= a.m.dauerS + ME.nachS);
+        S.aktiv = S.aktiv.filter((a) => jetzt >= a.ab && jetzt - a.ab <= a.m.dauerS + ME.nachS);
         const N = MH.punkte;
         for (let p = 0; p < MH.plaetze; p++) {
             const a = S.aktiv[p];
