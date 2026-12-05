@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "9e6614c021b8a8b35ae6f9def3b2965827067fa1",
+ "gelandet": false,
+ "datum": "2026-12-05T00:53:19.666Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "3461530332",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "3461530332",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 10,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 3461530332 · Akt 1 meister",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 251, spiegel 4, blende 31, zeichnung 8, spielZeit 362 s)",
+  "fenster": {
+   "bild_p95_ms": 101.29,
+   "bild_max_ms": 3399.05,
+   "bilder": 1056,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 251, spiegel 4, blende 31, zeichnung 8, spielZeit 362 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 251, spiegel 4, blende 31, zeichnung 8, spielZeit 362 s)",
+    "der Ring trägt nur 57.5 s (der Ring ist voll)",
+    "Akt 55 buch · bild",
+    "Akt 54 AnazhRealm-licht · probe",
+    "Akt 53 AnazhRealm-leib · probe",
+    "Akt 52 auge · bild",
+    "Akt 51 buch · bild",
+    "Akt 47 AnazhRealm-auge-main · probe"
+   ],
+   "vram_mb": 1141.1,
+   "heap_mb": 1502
+  }
+ }
+}
