@@ -3334,6 +3334,11 @@
             xK = fAx - 0.02,
             hwK = hwH + 0.03,
             yK = yG + 0.1;
+        // DER AHN (`ahn`, im Rezept; die Zeit trägt ihn unverändert): der Sportwagen stammt vom RENNER ab (Mercer Raceabout
+        // 1911, Stutz Bearcat 1912: „no doors, no windshield, a monocle glass, two bucket seats and a round fuel tank behind
+        // them“) — die anderen Gattungen vom Tourenwagen mit Wanne
+        const renner = P.ahn === "renner",
+            zFahrer = -kb * 0.45;
         const rahmen = [];
         for (const sd of [-1, 1]) {
             rahmen.push(B((noseX + tailX) / 2, yR, sd * (kb - 0.14), (noseX - tailX) / 2 - 0.05, 0.055, 0.03, M.eisen));
@@ -3368,20 +3373,47 @@
             for (let i = 0; i < 7; i++) haube.push(B(hx - hl * 0.6 + (hl * 1.2 * i) / 6, (hy0 + hy1) / 2 + 0.04, sd * (hwH + 0.012), 0.008, (hy1 - hy0) * 0.28, 0.004, T.grille));
         }
         // Spritzwand, Scheibe, Wanne, Rücken, Gepäckkasten
-        const ws = [
+        const monokel = () => {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.012, teil(6, 3), teil(20, 8)), M.messing);
+            ring.rotation.y = Math.PI / 2;
+            ring.position.set(xS + 0.1, yG + 0.12, zFahrer);
+            return [C(xS + 0.1, yG + 0.12, zFahrer, "x", 0.125, 0.006, T.glass, teil(20, 8)), ring, B(xS + 0.1, yG - 0.01, zFahrer, 0.012, 0.07, 0.012, M.messing)];
+        };
+        const ws = renner ? monokel() : [
             B(xS + 0.012, yG + 0.3, 0, 0.004, 0.27, kb - 0.08, T.glass),
             B(xS + 0.012, yG + 0.6, 0, 0.014, 0.014, kb - 0.06, M.messing),
             B(xS + 0.012, yG + 0.3, 0, 0.012, 0.01, kb - 0.06, M.messing),
         ];
-        for (const sd of [-1, 1]) ws.push(B(xS + 0.012, yG + 0.3, sd * (kb - 0.06), 0.014, 0.31, 0.014, M.messing));
-        const wanne = [
+        for (const sd of [-1, 1]) if (!renner) ws.push(B(xS + 0.012, yG + 0.3, sd * (kb - 0.06), 0.014, 0.31, 0.014, M.messing));
+        // der Renner: der Boden auf dem Rahmen, die Spritzwand bis zur Haube, der runde Tank quer hinter den Sitzen (Messing-
+        // Bänder, der Deckel oben), das Reserverad stehend am Ende des Rahmens
+        const yTank = yR + 0.26,
+            rTank = 0.19,
+            xTank = Math.max(tailX + rR * 0.9 + rTank + 0.06, xT + 0.1);
+        const reserve = () => {
+            const t = new THREE.Mesh(new THREE.TorusGeometry(rR - 0.05, 0.05, teil(8, 4), teil(24, 10)), T.tire);
+            t.rotation.y = Math.PI / 2;
+            t.position.set(xTank - rTank - 0.08, yR + rR - 0.02, 0);
+            return t;
+        };
+        const wanne = renner
+            ? [
+                  B((xS + xTank) / 2, yR + 0.07, 0, (xS - xTank) / 2, 0.015, kb - 0.08, M.holzDunkel),
+                  B(xS, (yR + yG) / 2, 0, 0.02, (yG - yR) / 2, kb - 0.06, lack),
+                  C(xTank, yTank, 0, "z", rTank, 2 * kb * 0.86, lack, teil(18, 8)),
+                  C(xTank, yTank, kb * 0.5, "z", rTank + 0.008, 0.03, M.messing, teil(18, 8)),
+                  C(xTank, yTank, -kb * 0.5, "z", rTank + 0.008, 0.03, M.messing, teil(18, 8)),
+                  C(xTank, yTank + rTank + 0.02, kb * 0.3, "y", 0.045, 0.05, M.messing, 10),
+                  reserve(),
+              ]
+            : [
             B(xS, (yR + yG) / 2 + 0.03, 0, 0.02, (yG - yR) / 2 + 0.03, kb, M.holz),
             B(xS + 0.01, yG + 0.03, 0, 0.03, 0.012, kb, M.messing),
             B((xS + xT) / 2, (yR + yFl) / 2, 0, (xS - xT) / 2, (yFl - yR) / 2, kb - 0.02, lack),
             B(xT - 0.02, (yR + yG) / 2 + 0.06, 0, 0.03, (yG - yR) / 2 + 0.06, kb, lack, 0.12),
             B((xT + tailX) / 2 + 0.03, yR + 0.2, 0, (xT - tailX) / 2 - 0.06, 0.15, kb * 0.8, M.holzDunkel),
         ];
-        for (const sd of [-1, 1]) {
+        for (const sd of renner ? [] : [-1, 1]) {
             const z = sd * (kb - 0.02);
             wanne.push(B((xS + xT) / 2, (yR + yG) / 2 + 0.03, z, (xS - xT) / 2, (yG - yR) / 2 + 0.03, 0.02, lack));
             wanne.push(C((xS + xT) / 2, yG + 0.06, z, "x", 0.03, xS - xT, M.leder, 10)); // der Wulst
@@ -3392,7 +3424,16 @@
                 wanne.push(strang([[a, yR + 0.1, sd * (kb + 0.006)], [a, yG - 0.04, sd * (kb + 0.006)], [b, yG - 0.04, sd * (kb + 0.006)], [b, yR + 0.1, sd * (kb + 0.006)]], [0, 0, sd], 0.008, 0.02, T.grille));
         }
         const innen = new THREE.Group();
-        for (const [x, hoch] of [
+        // der Renner: zwei Schalensitze nebeneinander, niedrig auf dem Boden, die Lehne als halbe Schale
+        const lederSchale = renner ? M.leder.clone() : null; // die offene Schale zeigt beide Seiten — eigener Stoff, das Leder der Zeit bleibt einseitig
+        if (lederSchale) lederSchale.side = THREE.DoubleSide;
+        for (const sd of renner ? [-1, 1] : []) {
+            const z = sd * kb * 0.45,
+                schale = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.42, teil(14, 6), 1, true, Math.PI * 0.5, Math.PI), lederSchale);
+            schale.position.set(xS - 0.62, yR + 0.33, z);
+            innen.add(baugruppe("bank", [B(xS - 0.5, yR + 0.13, z, 0.2, 0.05, 0.19, M.leder), schale]));
+        }
+        for (const [x, hoch] of renner ? [] : [
             [xS - 0.5, 0.3],
             [xT + 0.42, 0.4],
         ])
@@ -3403,7 +3444,7 @@
                 ])
             );
         // das Lenkrad: steile Säule vom Boden an der Spritzwand, das Rad senkrecht auf ihr
-        const zL = -kb * 0.45,
+        const zL = zFahrer,
             a = new THREE.Vector3(xS - 0.06, yFl, zL),
             e = new THREE.Vector3(xS - 0.4, yG + 0.16, zL),
             dir = e.clone().sub(a).normalize();
@@ -3425,16 +3466,22 @@
             nk = teil(12, 6);
         const fluegel = [-1, 1].map((sd) => {
             const z = sd * hzR,
-                vorn = bogen(fAx, rF, rF + 0.08, 0.2, Math.PI - 0.55, nk).map(([x, y]) => [x, y, z]),
-                hinten = bogen(rAx, rR, rR + 0.08, Math.PI - 0.5, 0.25, nk).map(([x, y]) => [x, y, z]);
-            vorn.push([xRB1, yRB + 0.01, z]);
-            hinten.unshift([xRB0, yRB + 0.01, z]);
+                vorn = renner ? bogen(fAx, rF, rF + 0.06, 0.45, Math.PI - 0.15, nk).map(([x, y]) => [x, y, z]) : bogen(fAx, rF, rF + 0.08, 0.2, Math.PI - 0.55, nk).map(([x, y]) => [x, y, z]),
+                hinten = renner ? bogen(rAx, rR, rR + 0.06, Math.PI - 0.3, 0.6, nk).map(([x, y]) => [x, y, z]) : bogen(rAx, rR, rR + 0.08, Math.PI - 0.5, 0.25, nk).map(([x, y]) => [x, y, z]);
+            if (!renner) {
+                vorn.push([xRB1, yRB + 0.01, z]);
+                hinten.unshift([xRB0, yRB + 0.01, z]);
+            }
             return baugruppe("kotfluegel", [strang(vorn, [0, 0, 1], 0.22, 0.014, lack), strang(hinten, [0, 0, 1], 0.24, 0.014, lack)]);
         });
         const zTB = (kb + hzR) / 2 + 0.02,
             tritt = baugruppe(
                 "trittbrett",
-                [-1, 1].map((sd) => strang([[xRB1, yRB, sd * zTB], [xRB0, yRB, sd * zTB]], [0, 0, 1], hzR - kb + 0.1, 0.03, M.holzDunkel))
+                [-1, 1].map((sd) =>
+                    renner
+                        ? strang([[xS - 0.2, yRB, sd * zTB], [xS - 0.62, yRB, sd * zTB]], [0, 0, 1], hzR - kb + 0.04, 0.025, M.eisen)
+                        : strang([[xRB1, yRB, sd * zTB], [xRB0, yRB, sd * zTB]], [0, 0, 1], hzR - kb + 0.1, 0.03, M.holzDunkel)
+                )
             );
         // die Scheinwerfer-Töpfe: Messing-Trommel, Glut-Scheibe, Arm zum Rahmen
         const lampen = [-1, 1].map((sd) => {
@@ -3458,7 +3505,7 @@
         aussen.add(tritt);
         for (const l of lampen) aussen.add(l);
         const zu = P.verdeck != null ? Math.max(0, Math.min(1, P.verdeck)) : 0;
-        aussen.add(faltdach(xT + 0.14, yG - 0.04, kb + 0.03, S.yRoof, xS - 0.04, zu, M));
+        if (!renner) aussen.add(faltdach(xT + 0.14, yG - 0.04, kb + 0.03, S.yRoof, xS - 0.04, zu, M));
         return { innen, aussen };
     }
 
@@ -6327,6 +6374,7 @@
                 tumblehome: 0.13,
                 taille: 0.1,
                 tueren: 2,
+                ahn: "renner", // der Ahn in der Motorwagen-Stufe: der Renner (Mercer Raceabout, Stutz Bearcat)
                 springRate: 100,
                 coke: 0.18,
                 grilleW: 0.42,
@@ -6379,6 +6427,7 @@
                 tumblehome: 0.17,
                 taille: 0.13,
                 tueren: 2,
+                ahn: "renner", // der Ahn in der Motorwagen-Stufe: der Renner (Mercer Raceabout, Stutz Bearcat)
                 springRate: 135,
                 coke: 0.22,
                 grilleW: 0.44,
