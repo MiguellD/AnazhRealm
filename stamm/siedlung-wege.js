@@ -3677,7 +3677,8 @@ class AnazhRealm_siedlung_wege {
         }
         const weide = this._gemarkungWeide(plan, origin, box.aecker);
         if (weide) form(weide);
-        if (plan.flur && key) this._flurSprosse(plan, origin, key, box); // die Flur des Orts nennt ihre Sprosse (mensch.nahrung.flur S2)
+        // die Flur des Orts nennt ihre Sprosse (mensch.nahrung.flur S2) — JEDE gelegte Fläche misst, auch die neu abgeleitete ohne Schlüssel
+        if (plan.flur) this._flurSprosse(plan, origin, key, box);
         if (key) this._gartenSprosse(plan, origin, key); // der Garten des Orts nennt seine (mensch.nahrung.jenseits S1)
         if (key && Array.isArray(plan.slots)) {
             this._flotteSprosse(plan); // die Flotte des Orts nennt ihre (mensch.fahrzeug.gestalt S1)
@@ -3876,7 +3877,10 @@ class AnazhRealm_siedlung_wege {
         // (`ort`) — derselbe Ort, ob fern gemeldet (`ferne:…`) oder wach, zählt einmal — und urteilt über die Orte selbst (`_sprosse`
         // trägt den schlechtesten, schweigt unter drei). Bis hier schrieb sie den schlechtesten aller Orte ohne Ort (`wo` null): ihr
         // Gedächtnis kannte EINEN Ort, und die Zeile schwieg „1 von 3 Orten gesehen“ bei KS 0,23
-        if (box && (plan.felder || []).length) box.flur = { key, ort: String(plan.seed >>> 0), ks, m2, aecker: liegt.length, hoefe: F.hoefe, sollM2: F.sollM2, landM2: F.landM2, terrassen: F.terrassen }; // prettier-ignore
+        // die Messung trägt den Abdruck der Felder, an denen sie maß (`sig`): plant der Ort anders, gilt sie nicht mehr (derselbe Plan
+        // neu gerechnet — `_ortNeuRechnen` gleich — trägt neue Felder mit demselben Abdruck)
+        const sig = (fe) => fe.reduce((h, fd) => (h * 31 + Math.round(10 * fd.cx) * 7 + Math.round(10 * fd.cz) * 3 + Math.round(10 * fd.ex) + Math.round(10 * fd.ez) * 5) % 2147483647, fe.length); // prettier-ignore
+        if (box && (plan.felder || []).length) box.flur = { key, ort: String(plan.seed >>> 0), sig: sig(plan.felder), ks, m2, aecker: liegt.length, hoefe: F.hoefe, sollM2: F.sollM2, landM2: F.landM2, terrassen: F.terrassen }; // prettier-ignore
         // DIE ZEILE ZÄHLT, WAS GELEGT IST, AN DEN ORTEN VON JETZT (flur11, erdbau S3): eine Bank misst ihr Quergefälle erst, wenn der
         // Erdbau ihres Orts liegt — der ganze Grund (`ort:…`, der wache Ort) oder die Bänke der Ferne (`flur:…`, `_ferneBankTakt`);
         // und die Erinnerung der Zeile (`_sprossenOrte`) trägt nur die Orte des Registers (`_bewohnerSiedlungen`), deren JETZIGER
@@ -3926,12 +3930,27 @@ class AnazhRealm_siedlung_wege {
                 o.ort,
                 { flurKm2: o.m2 / 1e6, hoefe: o.hoefe, sollKm2: o.sollM2 / 1e6, landKm2: o.landM2 / 1e6, aecker: o.aecker, terrassen: o.terrassen } // prettier-ignore
             );
+        // DIE ZEILE LIEST DEN LEBENDEN PLAN (flur25): je Ort die Form-Liste SEINES Plans (`b.plan === S.plan`) und ihre Messung nur,
+        // wenn sie an seinen JETZIGEN Feldern maß (`sig`); eine gelegte Fläche ohne gültige Messung spricht ROT „Plan fehlt“ (kein
+        // Wert), ein Ort, dessen Fläche noch nicht liegt, fällt aus der Erinnerung — nie spricht ein alter Wert. Bis hier las die Zeile
+        // die Messung beim Samen, und die neu gelegte Fläche eines umgeplanten Orts (`_ortFlaecheAbleiten`, ohne Schlüssel) maß nie:
+        // an der Meister-Welt sprach Daetert KS 0,26 aus dem Plan vor flur24, sein lebender Plan maß 0,169.
         const flurBox = new Map();
-        for (const b of (this.state.wegeKarte && this.state.wegeKarte.siedlungen) || []) if (b && b.flur) flurBox.set(b.flur.ort, b.flur); // prettier-ignore
+        for (const b of (this.state.wegeKarte && this.state.wegeKarte.siedlungen) || []) if (b && b.plan && (b.flur || b.aecker)) flurBox.set(b.plan, b); // prettier-ignore
+        const flurO = this._sprossenOrte && this._sprossenOrte.get("mensch.nahrung.flur S2");
         let flurSprach = 0;
-        for (const S of andere)
-            if ((S.plan.felder || []).length && flurBox.has(String(S.plan.seed >>> 0)))
-                (flurSprich(flurBox.get(String(S.plan.seed >>> 0))), flurSprach++);
+        for (const S of andere) {
+            if (!(S.plan.felder || []).length) continue;
+            const o = String(S.plan.seed >>> 0);
+            const b = flurBox.get(S.plan);
+            if (!b) {
+                if (flurO) flurO.je.delete(o); // die Fläche des Plans liegt noch nicht: kein Wert, auch kein alter
+                continue;
+            }
+            if (b.flur && b.flur.sig === sig(S.plan.felder)) flurSprich(b.flur);
+            else this._sprosse("mensch.nahrung.flur", 2, [{ wort: "verteilung_reale_flur_ks", wert: null, richtung: "≤", soll: 0.25, einheit: "zahl" }], o, { grund: "Plan fehlt: die gelegte Flur trägt keine Messung des lebenden Plans" }); // prettier-ignore
+            flurSprach++;
+        }
         if (box && box.flur) flurSprich(box.flur);
         else if (flurFiel && !flurSprach) neuSprechen("mensch.nahrung.flur", 2, flurFiel);
         // DIE BANK IST EBEN (mensch.nahrung.erdbau S3 „Terrassen über Schwelle ≥ 80 %“): je Bank der Terrasse (der Acker über der
