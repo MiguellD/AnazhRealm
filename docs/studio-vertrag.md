@@ -362,6 +362,9 @@ eines Gesetzbuchs als Primitive, asset-lokal (Vorlagen-Raum, Meter), JEDE Zahl a
   (0..1, fehlt = 0) schneidet die zwei Stirnen quer zum First mit derselben Neigung: von (1 − walm) der Höhe an der Stirn
   bis zum First, der um walm × Tiefe kürzer wird (walm 1 über einem Quadrat: die Pyramide).
 - `kapsel`: die Strecke `a → b` mit Radius `r` (Kuppel, Rundbau, Zwiebel).
+- `fenster` (nur `box`, additiv, must-ignore): das Fenster-Raster des Kastens als EINE ganze Zahl (30 Bit, fachwerk
+  `fensterRasterVon`: je Richtung der Wand Zahl · Lage · Takt, die Reihen, das Maß) — der Welt-March malt seine Zellen im Ton des
+  Schlaf-Glases (`HUELLE_FENSTER_WGSL`); es reist als negativer f32 im Platz des Kasten-Typs (`_huelleFensterTraeger`, Bit 9 des Codes).
 - `farbe` (linear, drei Zahlen): Pflicht für jedes sichtbare Teil; `rolle` trennt die Leser der EINEN Liste: `"fest"`
   (die Kollision), `"sicht"` (das Fernbild des Welt-March — höchstens 24 Teile je Liste, die Kosten-Grenze: je Pixel
   läuft der March über alle Teile seines Eintrags), `"wurf"` (nur die NUR-WURF-Stufe: ihr Gitter ist die GANZE Liste, der

@@ -5675,8 +5675,142 @@
     function huelleVonBau(B) {
         return {
             stufe: 3,
-            teile: koerperTeile(B),
+            teile: _mitFensterRaster(B, koerperTeile(B)),
         };
+    }
+    // DAS FENSTER IN DER HÜLLE (huelle-fenster): jenseits der Mesh-Zone zeichnet der Welt-March die Liste — bis hier ohne ein
+    // Fenster (der Kasten des Hauses eine Fläche im Wand-Ton; das Fenster der L0, 1,05 m breit, misst bei 160 m 4,6 Bildpunkte).
+    // Das Fenster ist kein Teil (die 24er-Grenze, je Pixel läuft der March über jedes): es ist ein FELD des Kastens, der es
+    // trägt — sein Raster aus den Öffnungen des Baus (`B.raum.oeffnungen`, glas: dieselbe Liste wie die L2 `fensterDerHuelle`),
+    // je Richtung der Wand (Flächen ⟂ z: u längs x · Flächen ⟂ x: u längs z) die Zahl je Seite der Mitte, die Lage (u = a·(k+1) ·
+    // a·(k+½) · a·k) und der Takt a, die Reihen (die Mitte der ersten über dem Fuß des Kastens, ihr Abstand, ihre Zahl — 3: so
+    // viele der Kasten hält) und das Maß des Fensters. 30 Bit (`fenster`, ganzzahlig); der Welt-March malt die Zelle im Ton des
+    // Schlaf-Glases (M.glasdunkel). Ein Kasten ohne Öffnung trägt kein Feld. Die Spannen der Stufen decken die Öffnungen der 32
+    // Kulturen (gemessen am Plan, seed 12345: Lage der ersten 0,62–1,31 m, Takt 1,2–1,6 m, Fuß 1,1–2,05 m, Reihen-Abstand 2,3–2,52 m,
+    // Breite 0,68–1,05 m, Höhe 1,0–1,55 m); jede Stufe trifft ihr Maß auf einen halben Schritt (der Takt 0,1 m: bei 160 m 0,44 px).
+    var FENSTER_RASTER = {
+        takt: { ab: 0.4, schritt: 0.2, bits: 4 },
+        y0: { ab: 1.0, schritt: 0.1, bits: 4 },
+        ay: { ab: 1.8, schritt: 0.1, bits: 4 },
+        w: { ab: 0.7, schritt: 0.1, bits: 2 },
+        h: { ab: 0.9, schritt: 0.2, bits: 2 },
+    };
+    function _rasterStufe(f, v) {
+        return Math.max(0, Math.min((1 << f.bits) - 1, Math.round((v - f.ab) / f.schritt)));
+    }
+    function _rasterWert(f, i) {
+        return f.ab + f.schritt * i;
+    }
+    // Die Öffnungen auf den Flächen eines Kastens (die Mitte auf seiner Ebene ± 0,12 m, in seinem Bereich).
+    function _fensterAmKasten(t, O) {
+        return O.filter(function (o) {
+            var ax = o.perp === "x" ? 0 : 2,
+                ux = 2 - ax;
+            return (
+                Math.abs(Math.abs((ax ? o.cz : o.cx) - t.c[ax]) - t.h[ax]) < 0.12 &&
+                Math.abs((ax ? o.cx : o.cz) - t.c[ux]) <= t.h[ux] &&
+                Math.abs(o.cy - t.c[1]) <= t.h[1]
+            );
+        });
+    }
+    // Die Werte einer Reihe, verschmolzen unter `tol` (aufsteigend).
+    function _staffel(vs, tol) {
+        var s = vs.slice().sort(function (a, b) {
+            return a - b;
+        }),
+            aus = [];
+        for (var i = 0; i < s.length; i++) if (!aus.length || s[i] - aus[aus.length - 1] > tol) aus.push(s[i]);
+        return aus;
+    }
+    // Eine Richtung: die |u| der Fenster → [n, lage, taktStufe] (n 0..3 je Seite der Mitte), die Wahl mit dem kleinsten Fehler.
+    function _fensterRichtung(us) {
+        var m = _staffel(us, 0.15);
+        if (!m.length) return [0, 0, 0];
+        var n = Math.min(3, m.length),
+            best = null;
+        for (var lage = 0; lage < 3; lage++)
+            for (var ti = 0; ti < 1 << FENSTER_RASTER.takt.bits; ti++) {
+                var a = _rasterWert(FENSTER_RASTER.takt, ti),
+                    off = lage === 0 ? 1 : lage === 1 ? 0.5 : 0,
+                    e = 0;
+                for (var k = 0; k < n; k++) e += Math.abs(m[k] - a * (k + off));
+                if (!best || e < best[3] - 1e-9) best = [n, lage, ti, e];
+            }
+        return best.slice(0, 3);
+    }
+    // Die Mitte (Median) eines Maßes über die Öffnungen.
+    function _mitteVon(L, k) {
+        var s = L.map(function (o) {
+            return o[k];
+        }).sort(function (p, q) {
+            return p - q;
+        });
+        return s[s.length >> 1];
+    }
+    // Das Feld `fenster` eines Kastens (30 Bit, s. o.) — null: der Kasten trägt keine Öffnung.
+    function fensterRasterVon(t, O) {
+        var L0 = _fensterAmKasten(t, O);
+        if (!L0.length) return null;
+        // das Raster trägt die Fenster der Höhe, die der Kasten am meisten trägt (ihre Mitte ± 0,2 m) — ein Giebel-Fenster
+        // anderer Höhe (barock 0,8 × 0,66 m über den Geschossen) zöge die Reihen aus ihrem Takt
+        var mh = _mitteVon(L0, "h"),
+            L = L0.filter(function (o) {
+                return Math.abs(o.h - mh) <= 0.2;
+            }),
+            mw = _mitteVon(L, "w");
+        var R = FENSTER_RASTER,
+            fuss = t.c[1] - t.h[1];
+        var dz = _fensterRichtung(
+                L.filter(function (o) {
+                    return o.perp === "z";
+                }).map(function (o) {
+                    return Math.abs(o.cx - t.c[0]);
+                })
+            ),
+            dx = _fensterRichtung(
+                L.filter(function (o) {
+                    return o.perp === "x";
+                }).map(function (o) {
+                    return Math.abs(o.cz - t.c[2]);
+                })
+            );
+        var ys = _staffel(
+            L.map(function (o) {
+                return o.cy - fuss;
+            }),
+            0.15
+        );
+        var ay = ys.length > 1 ? (ys[ys.length - 1] - ys[0]) / (ys.length - 1) : _rasterWert(R.ay, (1 << R.ay.bits) - 1);
+        var w = mw,
+            h = mh;
+        var code =
+            dz[0] |
+            (dz[1] << 2) |
+            (dz[2] << 4) |
+            (dx[0] << 8) |
+            (dx[1] << 10) |
+            (dx[2] << 12) |
+            (_rasterStufe(R.y0, ys[0]) << 16) |
+            (_rasterStufe(R.ay, ay) << 20) |
+            (Math.min(3, ys.length - 1) << 24) |
+            (_rasterStufe(R.w, w) << 26) |
+            (_rasterStufe(R.h, h) << 28);
+        return code >>> 0;
+    }
+    // Die Liste mit dem Feld je Kasten im Fernbild (neue Objekte: `koerperTeile` bleibt die Liste der L2, unberührt).
+    function _mitFensterRaster(B, teile) {
+        // die Öffnungen des Baus: der Plan trägt seinen Raum (`planBau`), ein Bau ohne ihn misst ihn am Mass-Bau (`_raumDatum`,
+        // dieselbe Quelle wie die L2) — jeder Weg zur Hülle (Vertrag, Labor, Wirt) trägt dasselbe Raster
+        var raum = B.raum || (B.p ? _raumDatum(B) : null);
+        var O = ((raum && raum.oeffnungen) || []).filter(function (o) {
+            return o.glas;
+        });
+        if (!O.length) return teile;
+        return teile.map(function (t) {
+            if (t.art !== "box" || (t.rolle !== "sicht" && t.rolle !== "beide")) return t;
+            var f = fensterRasterVon(t, O);
+            return f ? Object.assign({}, t, { fenster: f }) : t;
+        });
     }
     // DIE TEILE DER HÜLLE IM STOFF IHRES SOLLS (S8, `sollTon`): je Teil die Farbe, die sein Soll in seiner Fläche zeigt (beide Klassen,
     // gewichtet nach dem, was ein Auge an ihm sieht) — ein Teil unter `TON_PIXEL` gesehenen Pixeln bleibt in der Farbe seiner Rolle.

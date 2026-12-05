@@ -945,6 +945,9 @@ class AnazhRealm_studio_bruecke {
         _impostorAtlasTexturen: "_karteZelleFolgt",
         // die fernen Halm-Stoffe (`_halmFerneStoffe`): der Knoten der Ferne baut neu, jeder gegossene Klon nimmt ihn am Ort
         _halmFerne: "_halmFerneFaden",
+        // der Pass des Felds (bild-sicht, der Welt-March mit seinem WGSL — huelle-fenster): er fällt, der nächste Takt baut ihn aus dem
+        // Gesetz von jetzt (`_tickFeldPass` › `_feldPassEnsure`); der Welt-March (`state.weltMarch`, Liste und Kapseln) bleibt
+        _feldPassEnsure: "_feldPassDispose",
     });
     // WAS EIN BAUER IST (die EINE Regel für den Tausch und für jede Zählung): eine Methode, die Gebautes erzeugt (`new THREE.…` Netz,
     // Geometrie, Stoff, Textur, Attribut; ein Knoten aus TSL) oder in ein Feld schreibt (`this._x`, `this.state.x`, `st.x`), das
@@ -4096,13 +4099,14 @@ class AnazhRealm_studio_bruecke {
             if (art === 1) t.first = AnazhRealm.HUELLE_FIRST[(code >> 5) & 3];
             if (code & 128) t.walm = F[o + k++];
             if (code & 256) t.farbe = v(k);
+            if (code & 512) t.fenster = F[o + k + (code & 256 ? 3 : 0)]; // der Träger des Fenster-Rasters (`_huelleFensterTraeger`)
             out.push(t);
         });
         return n == null ? null : out;
     }
     // DER EINE LESER DES SPEICHERS: je Teil der Rolle `rolle` (und jedes "beide") `fn(art, o, code)` — art 0 Kasten · 1 Keil ·
     // 2 Kapsel, `o` der Versatz seiner Zahlen in `h.f` (Kasten/Keil c·h, Kapsel a·b·r, danach walm, danach farbe), `code` die Bits
-    // (art 0–1, rolle 2–4, first 5–6, walm 7, farbe 8). Gibt die Zahl der Teile der Rolle; null: keine Hülle. Eine Hülle, die nicht
+    // (art 0–1, rolle 2–4, first 5–6, walm 7, farbe 8, fenster 9 — eine Zahl nach der Farbe). Gibt die Zahl der Teile der Rolle; null: keine Hülle. Eine Hülle, die nicht
     // gepackt eintrat, ist ein Bruch beim Namen (der Wirt hält die Objekt-Liste nie).
     static _huelleLauf(h, rolle, quelle, fn) {
         if (!h) return null;
@@ -4122,7 +4126,7 @@ class AnazhRealm_studio_bruecke {
                 if (fn) fn(art, o, code);
             } else if (rolle === "sicht" && (r === ri || r === 3))
                 return AnazhRealm._kernPflichtBruch((quelle || "huelle") + " (Hüllen-Form: farbe)");
-            o += (art === 2 ? 7 : 6) + (code & 128 ? 1 : 0) + (code & 256 ? 3 : 0);
+            o += (art === 2 ? 7 : 6) + (code & 128 ? 1 : 0) + (code & 256 ? 3 : 0) + (code & 512 ? 1 : 0);
         }
         return n;
     }
@@ -4168,6 +4172,12 @@ class AnazhRealm_studio_bruecke {
                 c |= 256;
                 zahlen.push(...t.farbe);
             }
+            if (t.fenster != null) {
+                if (t.art !== "box" || !Number.isInteger(t.fenster) || !(t.fenster > 0 && t.fenster < 2 ** 30))
+                    return bruch("box fenster");
+                c |= 512;
+                zahlen.push(AnazhRealm._huelleFensterTraeger(t.fenster));
+            }
             code[i] = c;
         }
         const out = {};
@@ -4205,6 +4215,16 @@ class AnazhRealm_studio_bruecke {
     }
     // Die Teile einer Hülle als Welt-March-Defs (`_weltKapselHolen`): Kasten, Keil (Typ 2..5 = First +z · −z · +x · −x, der
     // Walm im Bruchteil), Kapsel — die Farbe linear wie jedes Mesh.
+    // DER TRÄGER DES FENSTER-RASTERS (huelle-fenster, fachwerk `fensterRasterVon`: 30 Bit je Kasten): die Zahl als NEGATIVER, normaler
+    // f32 — die Bits 0–22 in der Mantisse, 23–29 im Exponenten (+1: nie denormal), das Vorzeichen gesetzt. Er reist im Platz des
+    // Kasten-Typs (pB.w, `_weltKapselHolen`): jeder Leser, der „pB.w < 0,5 = Kasten“ fragt, liest ihn als Kasten; das WGSL
+    // `fensterTon` liest die Bits zurück (bitcast). Ein Kasten ohne Raster trägt dort 0 wie bisher.
+    static _huelleFensterTraeger(code) {
+        const u = AnazhRealm._hfU || (AnazhRealm._hfU = new Uint32Array(1));
+        const f = AnazhRealm._hfF || (AnazhRealm._hfF = new Float32Array(u.buffer));
+        u[0] = (0x80000000 | ((((code >>> 23) & 127) + 1) << 23) | (code & 0x7fffff)) >>> 0;
+        return f[0];
+    }
     static _huelleMarchDefs(teile) {
         const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
         const F = (a) => ({ r: a[0], g: a[1], b: a[2] });
@@ -4220,7 +4240,9 @@ class AnazhRealm_studio_bruecke {
                         h: V(t.h),
                         farbe: F(t.farbe),
                     }
-                  : { box: true, c: V(t.c), h: V(t.h), farbe: F(t.farbe) }
+                  : t.fenster
+                    ? { box: true, c: V(t.c), h: V(t.h), farbe: F(t.farbe), fenster: t.fenster }
+                    : { box: true, c: V(t.c), h: V(t.h), farbe: F(t.farbe) }
         );
     }
     // DIE EINE NAH-GRENZE der Streu-Fernform (Schöpfer-Wort 30.09.: „AAA nah, nicht Kapseln"): die Fernform einer Art
@@ -5033,6 +5055,38 @@ AnazhRealm.KONSUM_LESER = Object.freeze({
     welt: "werk.leser.welt",
 });
 AnazhRealm.KNUTH_INVERS = 244002641;
+// DIE FENSTER-ZELLE DES KASTENS (huelle-fenster, neben ihrem Träger `_huelleFensterTraeger`): der Welt-March malt den Treffer auf
+// einer Wand-Fläche (die Normale ⟂ y) eines Kastens mit Raster (pB.w < 0) im Ton des Schlaf-Glases, wenn er in einer Zelle liegt —
+// `q` der Treffer relativ zur Mitte des Kastens, `hb` seine Halbmaße, `n` die Achsen-Normale (Kasten-Raum). Die Felder wie
+// fachwerk `FENSTER_RASTER` (Takt 0,4 + 0,2·i · Fuß der ersten Reihe 1,0 + 0,1·i · Reihen-Abstand 1,8 + 0,1·i · Breite 0,7 + 0,1·i ·
+// Höhe 0,9 + 0,2·i). Der Ton: fachwerk M.glasdunkel 0x1e2830 (sRGB) linear — das Schlaf-Glas der L0, das die L2 fern deckend trägt.
+AnazhRealm.HUELLE_FENSTER_WGSL =
+    "fn fensterTon(rgb: vec3<f32>, w: f32, q: vec3<f32>, hb: vec3<f32>, n: vec3<f32>) -> vec3<f32> {\n" +
+    "    if (w >= 0.0 || abs(n.y) > 0.5) { return rgb; }\n" +
+    "    let b = bitcast<u32>(w);\n" +
+    "    let c = ((((b >> 23u) & 255u) - 1u) << 23u) | (b & 0x7fffffu);\n" +
+    "    let amZ = abs(n.z) > 0.5;\n" +
+    "    let d = c >> select(8u, 0u, amZ);\n" +
+    "    let nn = d & 3u;\n" +
+    "    if (nn == 0u) { return rgb; }\n" +
+    "    let lage = (d >> 2u) & 3u;\n" +
+    "    let a = 0.4 + 0.2 * f32((d >> 4u) & 15u);\n" +
+    "    let off = select(select(0.0, 0.5, lage == 1u), 1.0, lage == 0u);\n" +
+    "    let u = abs(select(q.z, q.x, amZ));\n" +
+    "    let k = clamp(round(u / a - off), 0.0, f32(nn) - 1.0);\n" +
+    "    let fw = 0.7 + 0.1 * f32((c >> 26u) & 3u);\n" +
+    "    if (abs(u - a * (k + off)) > fw * 0.5) { return rgb; }\n" +
+    "    let fh = 0.9 + 0.2 * f32((c >> 28u) & 3u);\n" +
+    "    let y0 = 1.0 + 0.1 * f32((c >> 16u) & 15u);\n" +
+    "    let ay = 1.8 + 0.1 * f32((c >> 20u) & 15u);\n" +
+    "    let nyc = (c >> 24u) & 3u;\n" +
+    "    let ny = select(f32(nyc + 1u), floor((2.0 * hb.y - 0.5 * fh - y0) / ay) + 1.0, nyc == 3u);\n" +
+    "    if (ny < 1.0) { return rgb; }\n" +
+    "    let v = q.y + hb.y;\n" +
+    "    let r = clamp(round((v - y0) / ay), 0.0, ny - 1.0);\n" +
+    "    if (abs(v - (y0 + r * ay)) > fh * 0.5) { return rgb; }\n" +
+    "    return vec3<f32>(0.01298, 0.02122, 0.02957);\n" +
+    "}";
 // DIE NAMEN DER STREU (`_foundryPresetFor`, die Tabelle vor der generischen Regel): die Spezies, unter denen Wald, Streu und
 // Scatter der Welt ein Studio-Rezept setzen (historische Namen, Nischen, Fels- und Kristall-Formen) → das Rezept, das ihre Gestalt
 // baut. Der Stammbaum (`_stammbaum`) liest sie als Leser der Streu: ein Rezept, auf das ein Name zeigt, konsumiert die Welt.

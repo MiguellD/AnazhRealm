@@ -2021,6 +2021,8 @@ class AnazhRealm_bild_sicht {
         // klemmt auf die Ebene: das Fragment schreibt seine Tiefe selbst, die Raster-Tiefe entscheidet nur die Deckung.
         // DER TEIL IM JAHR (saison-am-laub, `FELD_JAHR_WGSL` neben seinem Schreiber): Laub und Blüte ziehen sich und tönen, der Rest steht
         const jahrPunktFn = TSL.wgslFn(AnazhRealm.FELD_JAHR_WGSL);
+        // DAS FENSTER IM KASTEN (huelle-fenster, `HUELLE_FENSTER_WGSL` neben seinem Träger): liest nur das Raster eines Kastens (pB.w < 0)
+        const fensterTonFn = TSL.wgslFn(AnazhRealm.HUELLE_FENSTER_WGSL);
         const sv = `${W.gesetzBlock}u`;
         const stellvertreter = TSL.wgslFn(
             "fn feldStellvertreter(i: u32, ecke: vec3<f32>, vp: mat4x4<f32>, camPos: vec3<f32>, liste: texture_2d<f32>, kapseln: texture_2d<f32>) -> vec4<f32> {\n" +
@@ -2204,6 +2206,7 @@ class AnazhRealm_bild_sicht {
                 "                            bestN = normalize(vec3<f32>(cy * gvG.x + sy * gvG.z, gvG.y, cy * gvG.z - sy * gvG.x));\n" +
                 "                        }\n" +
                 "                        bestRgb = vec3<f32>(f32((ciG >> 16u) & 255u), f32((ciG >> 8u) & 255u), f32(ciG & 255u)) / 255.0 * select(vec3<f32>(1.0), saison, jahrPunkt(pP, qA, qB, vec3<f32>(0.0)).w < 0.5);\n" +
+                "                        bestRgb = fensterTon(bestRgb, qB.w, pJ - qA.xyz, qB.xyz, gvG);\n" +
                 "                        break;\n" +
                 "                    }\n" +
                 "                    tG = tG + max(dmG * sk, 0.004);\n" +
@@ -2285,6 +2288,7 @@ class AnazhRealm_bild_sicht {
                 "                        r0.z * gvK.x + r1.z * gvK.y + r2.z * gvK.z));\n" +
                 "                }\n" +
                 "                bestRgb = vec3<f32>(f32((ci >> 16u) & 255u), f32((ci >> 8u) & 255u), f32(ci & 255u)) / 255.0 * select(vec3<f32>(1.0), saison, jahrPunkt(pL, pA, pB, vec3<f32>(0.0)).w < 0.5);\n" +
+                "                bestRgb = fensterTon(bestRgb, pB.w, pJ - pA.xyz, pB.xyz, gvK);\n" +
                 "                break;\n" +
                 "            }\n" +
                 "            tK = tK + max(dm / lenDL, 0.004);\n" +
@@ -2295,7 +2299,7 @@ class AnazhRealm_bild_sicht {
                 "    // je Paar das obere um +2 verschoben — der Exponent des f32 ist nie 0, kein Denormal fällt der Hardware zum Opfer\n" +
                 "    return vec4<f32>(bitcast<f32>(pack2x16float(vec2<f32>(bestRgb.r, bestRgb.g + 2.0))), bitcast<f32>(pack2x16float(vec2<f32>(bestRgb.b, bestN.x + 2.0))), bitcast<f32>(pack2x16float(vec2<f32>(bestN.y, bestN.z + 2.0))), bestT);\n" +
                 "}",
-            [sdEllipsoidRauFn, gradEllipsoidRauFn, sdKeilFn, gradKeilFn, kapselTexelFn, jahrPunktFn] // der raue Ellipsoid, der Keil, die 2D-Kapsel-Liste + der Teil im Jahr
+            [sdEllipsoidRauFn, gradEllipsoidRauFn, sdKeilFn, gradKeilFn, kapselTexelFn, jahrPunktFn, fensterTonFn] // der raue Ellipsoid, der Keil, die 2D-Kapsel-Liste + der Teil im Jahr
         );
         const feldAlbedo = TSL.wgslFn(
             "fn feldAlbedo(p: vec4<f32>) -> vec3<f32> {\n" +

@@ -1257,7 +1257,9 @@ class AnazhRealm_dienst {
                     ? def.keilTyp + 0.49 * Math.max(0, Math.min(1, def.walm || 0))
                     : def.ellipsoid
                       ? 1
-                      : 0;
+                      : def.fenster < 0
+                        ? def.fenster // DAS FENSTER-RASTER des Kastens (huelle-fenster, `_huelleFensterTraeger`: negativ — weiter ein Kasten)
+                        : 0;
                 lokalMin.x = Math.min(lokalMin.x, def.c.x - def.h.x);
                 lokalMin.y = Math.min(lokalMin.y, def.c.y - def.h.y);
                 lokalMin.z = Math.min(lokalMin.z, def.c.z - def.h.z);
