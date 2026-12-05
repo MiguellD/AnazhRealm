@@ -26,17 +26,22 @@ Darüber steht nur das **BETRIEBSGESETZ** (CLAUDE.md) — `gate:betriebsgesetz` 
    mit Toleranz), nie ein Asset: Zahlen und Gesetze übernehmen; Bilder, Meshes, Bewegungsspuren und Texte nie kopieren, die Lizenz
    der Daten prüfen. In Suchen nie Namen, Mail-Adressen oder Projekt-Interna.
 
-**P — PLANEN:** eine Zeile: **Chokepoint + was stirbt.** Kein Plan-Doc. Keine Optionen. Kein neuer Bogen-Name. Die Karte des
-Koordinators (≤ 25 Zeilen, `koordination/auftrag/`) ist Auftrag, kein Plan-Doc.
+**P — PLANEN:** eine Zeile: **Chokepoint + was stirbt.** Kein Plan-Doc. Keine Optionen. Kein neuer Bogen-Name. Der Brief des
+Koordinators nennt fünf Dinge — Gesetz · Werktisch · Referenz mit Zahl · das Werkzeug, das bleibt · den EINEN Ort der Einfädelung.
 
 **E — ENTSCHEIDEN:** EIN Weg, gewählt am Band der Profis (G7).
 
-**R — REALISIEREN:** der Schnitt (Ablauf A–C unten); das Gesetz im Kern zitiert seine Quelle in EINER Kommentar-Zeile
-(Autor, Jahr, Zahl) — so steht der nächste Arbeiter auf ihr, statt neu zu suchen.
+**R — REALISIEREN:** am kleinsten Ort, der die Wahrheit zeigt (5.12., das Blatt der drei Geräte:
+`git show origin/koordination:DENKWEISE.md`): das Gesetz als reine Funktion im Kern (node, Millisekunden) → das Werk im leichten
+Studio neben der Referenz → eingefädelt an EINEM Ort der Welt; das Studio prüft das Werk, die Welt prüft das Bild. Der Schnitt
+(Ablauf A–C unten); das Gesetz im Kern zitiert seine Quelle in EINER Kommentar-Zeile (Autor, Jahr, Zahl) — so steht der nächste
+Arbeiter auf ihr, statt neu zu suchen.
 
-**K — KONTROLLIEREN:** Zahl vorher↔nachher gegen das Band, gleiche Bedingung, dazu das Bild im Spiel (G5, G6; Ablauf D).
+**K — KONTROLLIEREN:** Zahl vorher↔nachher gegen das Band, gleiche Bedingung, dazu das Bild im Spiel (G5, G6; Ablauf D). Konsum
+zählt am echten Leser in der laufenden Welt — kein Prüfstand schaltet eine Methode stumm, die im Spiel mitliest.
 
-**A — AUSWERTEN:** Bericht in genau drei Sätzen (Ablauf E); Quelle und Band stehen im Commit-Rumpf.
+**A — AUSWERTEN:** Bericht in genau drei Sätzen (Ablauf E), der erste nennt das WERKZEUG, das der Kopf hinterlässt (Bauteil,
+Kennwert, Oberfläche, Nerv, Griff der Werkbank); Quelle und Band stehen im Commit-Rumpf.
 
 ---
 

@@ -87,22 +87,32 @@ p95 ≤ 33 ms auf JEDEM Standardgerät (Richter: das Profi-Band). Feature-Stopp 
 
 ## Der Betrieb (2.12., Schöpfer: „kleines Team … fortlaufender Fluss … feste Regeln gibt es nicht, sofern sie das Ziel verfehlen“)
 
+- **Die Denkweise** (5.12., Schöpfer: „konsument der punkte, statt ein wahrer macher und innovator, der das system selbst, die
+  ziele als werkzeug nutzt“; von allen drei Geräten gefasst, ganz: `git show origin/koordination:DENKWEISE.md`): Das Ziel ist ein
+  WERKZEUG — es zeigt, welche Fähigkeit fehlt; nie Tages-Quote, Rate, Hochrechnung, Druck. Es gewinnt, wer den nächsten Kopf
+  billiger macht: jeder Kopf hinterlässt ein Werkzeug (Bauteil, Kennwert, Oberfläche, Nerv, Griff der Werkbank) für jeden Macher an
+  jedem Gerät. Der Weg geht von MIKRO zu MAKRO: Gesetz im Kern (eine reine Funktion, wo es eine sein kann) → Werk im leichten
+  Studio (`worlds/<studio>`) neben Referenz, Quelle und Profi → eingefädelt an EINEM Ort der Welt → das Bild im Spiel nimmt ab.
+  Das Studio prüft das Werk, die Welt prüft das Bild; die ganze Welt ist Abnahme, nie Werktisch. Nichts daneben bauen: Reisen
+  durch Raum und Zeit, Erkennen von Saat und Änderung, das Melden eines Bruchs sind Fähigkeiten des Spiels.
 - **Drei Geräte, je EIN Buch** (ein Datei-Gebiet, ein Besitzer; fremde Datei = eine Zeile an den Besitzer). Wer welches Buch hält,
   steht im `PLAN.md` (`git show origin/koordination:PLAN.md`).
 - **Der Takt — die Linie `welt`** (Schöpfer 3.12.: „die Radeon öffnet eine Art Mastersitzung … der Druck kommt von innen, nicht
-  mehr von außen“): bauen in der STEHENDEN Welt im heißen Tausch (`werkbank.cjs tausch <kern>` → `bild`, ≈ 10 s) bis zur Zahl der
-  Sprosse → EIN Kopf je Klasse → Prettier, `npm run -s stamm:lint` und `npm run -s check:vorab` (die Vorab-Statik des Zugs
-  selbst, 72 s) + das eigene Bild (vorher · nachher · Referenz) → `git push origin HEAD:welt`. Jede offene Welt folgt der Linie im
-  15-s-Takt (`werkbank.cjs folge --von origin/welt`) und nennt jedes Rot mit dem Schnitt beim Namen; die Radeon hält die
-  Meister-Welt. EIN Gerät, EINE offene Welt, EIN Baum. Das Bild des Machers am echten Gerät ist die Abnahme.
+  mehr von außen“): bauen am kleinsten Ort, der die Wahrheit zeigt — der Kern in node, das Studio, zum Einfädeln die STEHENDE
+  Welt im heißen Tausch (`werkbank.cjs tausch <kern>` → `bild`, ≈ 10 s) —, bis das Werk neben der Referenz das Wort der Sprosse
+  trägt → EIN Kopf je Klasse → Prettier, `npm run -s stamm:lint` und `node scripts/diag-atlas.cjs --check` über das Berührte
+  (≈ 5 s) + das eigene Bild (vorher · nachher · Referenz) → `git push origin HEAD:welt`. Ein Tausch ist ein Zug: alle Dateien
+  einer Änderung zusammen. Jede offene Welt folgt der Linie im 15-s-Takt (`werkbank.cjs folge --von origin/welt`) und nennt jedes
+  Rot mit dem Schnitt beim Namen; die Radeon hält die Meister-Welt. EIN Gerät, EINE offene Welt, EIN Baum. Das Bild des Machers
+  am echten Gerät ist die Abnahme.
 - **Buchhaltung im Hintergrund:** die Schleife `welt-landet.sh` (Zweig koordination, `bericht/0412-werkzeug/`) stempelt den Stand
   der Linie als `w28-welt-k<n>`, der Zug landet ihn nach der Vorab-Statik im main (≈ 4 min), die volle Batterie richtet EINMAL am
   main (die Nachwache nennt die Landungen seit dem grünen main beim Namen), der Buch-Dienst bucht. Kein Macher und kein
-  Koordinator fährt je Kopf einen Puls, einen Zug, eine Probe oder eine Mess-Reihe, und keiner wartet auf eine Landung (der Puls
-  je Kopf fiel 3.12.: er legte die Werkbänke 705–1 074 s still; bis 2.12. kostete eine Änderung ≈ 412 Job-min, Kopf → main 60–120 min).
-- **Rückfall heißt:** eine Stunde ohne Tausch in der stehenden Welt und ohne eigenes Bild · ein Bericht, der Landungen, Gates
-  oder gelesene Logs zählt statt Sprossen und Bilder · ein Richter, eine zweite Werkbank, ein Zug oder eine Mess-Reihe „zur
-  Sicherheit“ · eine Kennung, ein Hash, eine Uhrzeit aus dem Kopf statt aus der Quelle. Dann anhalten und zurück an den Bau.
+  Koordinator fährt je Kopf einen Puls, einen Zug, eine Probe oder eine Mess-Reihe, und keiner wartet auf eine Landung.
+- **Rückfall heißt:** eine Rate, ein Abstand, ein Preis je Punkt · ein Werk zuerst in der ganzen Welt prüfen oder sie neu laden,
+  um etwas zu sehen · ein Bericht, der Landungen, Gates, gelesene Logs oder Budget zählt statt Werk, Werkzeug und Bild · ein
+  Richter, eine zweite Werkbank, ein Zug oder eine Mess-Reihe „zur Sicherheit“ · ein ungelesener Grund im Brief · eine Kennung,
+  ein Hash, eine Uhrzeit aus dem Kopf statt aus der Quelle. Dann anhalten und zurück an den Bau.
 - **Bauen statt richten** (Schöpfer 2.12.: „wir bauen immer Richter, statt die notwendigen Features, Definitionen und Fäden“ ·
   „kaum ein paar Stunden drin messen wir nur noch, Dinge, die niemand benötigt, alle Geräte“): ein Kopf baut ein FEATURE, eine
   DEFINITION (Gesetz im Kern) oder einen FADEN ins Spiel — nie eine Station, eine Linse, einen Leser, ein Prüfer-Fach. Die Karte 2
