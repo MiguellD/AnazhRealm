@@ -8535,20 +8535,28 @@ function STUDIO_LAST(a) {
         von,
         stufen: stufen.map((s) => {
             const z = { stufe: s, zeile: zeilen[s] && zeilen[s].tris ? zeilen[s].tris : null, ms: Infinity };
+            // DER STEIN AUSSER DER ZEILE (E8.1): die Zeile, die `ohneVerband` nennt, zählt den Stein dieses Verbands nicht — wie der
+            // Bau selbst (fachwerk buildInstance `ohneStein`), der Ausgang (phyto-core `budgetFrei`, Stoff `mat.verband`) und die
+            // Kosten-Leiste der Seite (huelle „Stein frei“). Bis hier stand das Haus hier ROT, wo es nur durch seinen Backstein über
+            // der Zeile lag (viktorianisch Same 3: 149 306 roh, 38 206 gegen 132 000)
+            const vb = zeilen[s] && zeilen[s].ohneVerband > 0 ? zeilen[s].ohneVerband : 0;
             try {
                 const t0 = performance.now();
                 for (let i = 0; i < 3 && (i === 0 || performance.now() - t0 < 250); i++) {
                     const t = performance.now(), g = K.buildInstance(w.preset, w.seed, s, w.ov); // prettier-ignore
                     z.ms = Math.min(z.ms, performance.now() - t);
-                    z.tris = z.meshes = 0;
+                    z.tris = z.meshes = z.frei = 0;
                     g.traverse((o) => {
                         if (!o.isMesh || !o.geometry) return;
                         const n = o.isInstancedMesh ? o.count : 1;
                         z.meshes += 1;
-                        z.tris += (n * (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count)) / 3;
+                        const d = (n * (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count)) / 3;
+                        if (vb && o.material && o.material.userData && o.material.userData.__verband === vb) z.frei += d;
+                        z.tris += d;
                     });
                 }
                 z.tris = Math.round(z.tris);
+                z.frei = Math.round(z.frei);
                 z.ms = +z.ms.toFixed(1);
             } catch (e) {
                 z.fehler = String(e.message || e).slice(0, 160);
@@ -8567,10 +8575,10 @@ function studioLastZeile(last, vor) {
     const teile = last.stufen.map((s) => {
         if (s.fehler) return ((rot = true), `Stufe ${s.stufe} BAUT NICHT: ${s.fehler}`);
         const v = vor && vor.werk === last.werk ? vor.stufen.find((x) => x.stufe === s.stufe && !x.fehler) : null;
-        const ueber = s.zeile != null && s.tris > s.zeile;
+        const ueber = s.zeile != null && s.tris - (s.frei || 0) > s.zeile;
         if (ueber) rot = true;
         const duenn = v && s.meshes < v.meshes ? " FALLEN" : "";
-        return `Stufe ${s.stufe} ${t(s.tris)}${s.zeile != null ? " von " + t(s.zeile) : ""} Dreiecke${d(s.tris, v && v.tris)}${ueber ? " ÜBER DER ZEILE" : ""} · ${s.meshes} Meshes${d(s.meshes, v && v.meshes)}${duenn} · ${s.buehne ? "gegossen von der Bühne" : s.ms + " ms"}`; // prettier-ignore
+        return `Stufe ${s.stufe} ${t(s.tris)}${s.zeile != null ? " von " + t(s.zeile) : ""} Dreiecke${d(s.tris, v && v.tris)}${s.frei > 0 ? " (Stein frei " + t(s.frei) + ")" : ""}${ueber ? " ÜBER DER ZEILE" : ""} · ${s.meshes} Meshes${d(s.meshes, v && v.meshes)}${duenn} · ${s.buehne ? "gegossen von der Bühne" : s.ms + " ms"}`; // prettier-ignore
     });
     return `  LAST ${last.werk}${last.von && last.von !== "Brücke" ? ` (${last.von})` : ""} · ${teile.join(" | ")} · ${rot ? "ROT" : "GRÜN"}${vor && vor.werk === last.werk ? "" : " · erstes Laden, kein Vorher"}`;
 }
