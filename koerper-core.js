@@ -5777,6 +5777,8 @@
         // mm: die Weite [am Zug, Zuwachs je mm Abstand, fern]; der Saum, über den das Netz am Rand unter die Haut des Kopfs taucht
         // [Breite, Tiefe]; der Schnitt: so weit innerhalb des Rands fallen die Dreiecke des Felds
         weite: Object.freeze([2.4, 0.5, 9.5]), saum: Object.freeze([6, 1.2]), schnitt: 4,
+        // die Naht (mm, tag 23): so weit vom Ausschnitt der Haut legt sich das Netz auf ihr Feld (foundry `__gesichtNetzEin`)
+        naht: 10,
         // DIE LIDSPALTE (mm; das Maß ist der Augapfel, Radius 12 mm): Höhe = MRD1 oben + MRD2 unten = 8,9 — Band 8,5–9,0 (Int
         // Ophthalmol 2023, 760 Augen Erwachsener: Höhe 8,7, Mann 9,0, Frau 8,5); Länge 29 — Annahme, Band 28–31 (gelesen nur höher:
         // 31,1 Frau / 32,6 Mann, philippinische Erwachsene 2024); kippe: der äußere Winkel höher als der innere (Annahme); mitte: die
@@ -5823,17 +5825,22 @@
         for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) if (poly[i][1] > y !== poly[j][1] > y && x < ((poly[j][0] - poly[i][0]) * (y - poly[i][1])) / (poly[j][1] - poly[i][1]) + poly[i][0]) innen = !innen; // prettier-ignore
         return innen;
     }
-    var _gnMerk = typeof WeakMap === "function" ? new WeakMap() : null;
+    var _gnMerk = typeof WeakMap === "function" ? new WeakMap() : null,
+        _gnMarken = _gnMerk && new WeakMap(),
+        _gnGrob = _gnMerk && new WeakMap();
     // → { pos (Raum der Gruppe, je Ecke 3), idx, ton (0 Haut — der Ofen wählt den Ton am Ort —, 1 Lippenrot, 2 Nasenloch, 3 Lidrand,
     // 4 Lippenspalt), marken { g, se, prn, sn, al, ch } (Raum der Gruppe), spalte (die Ecken des hinteren Lidrands, rechts),
     // schnitt(x, y, z) (die Haut des Felds fällt hier: das Netz zeichnet sie), mm (Kopf-Einheiten je mm am Augapfel) }
-    function gesichtNetz(GZ) {
+    // `nurMarken`: die benannten Ecken und die Spalte ohne Fläche und Delaunay (die Maß-Reihe liest nur sie — ihre Lage ist
+    // dieselbe: Saum und Füllung rühren sie nicht); `grob`: die Stufe L1 aus DERSELBEN Topologie (`GESICHT_NETZ.grob`)
+    function gesichtNetz(GZ, nurMarken, grob) {
         var D = gesichtFlaeche(GZ), Q = D.quelle, P = Q.P, GN = GESICHT_NETZ, zA = D.achse; // prettier-ignore
         var eye = (GZ.userData.__augen || []).filter(function (e) { return e.position.x > 0; })[0]; // prettier-ignore
         if (!eye) throw new Error("GESICHT-NETZ: die Gruppe des Gesichts trägt kein rechtes Auge (fail-closed)");
         var ec = [eye.position.x, eye.position.y, eye.position.z], es = [eye.scale.x, eye.scale.y, eye.scale.z]; // prettier-ignore
         var schluessel = D.schluessel + "|" + ec.join(",") + "," + es.join(",");
-        var alt = _gnMerk && _gnMerk.get(GZ);
+        var merk = nurMarken ? _gnMarken : grob ? _gnGrob : _gnMerk,
+            alt = merk && merk.get(GZ);
         if (alt && alt.schluessel === schluessel) return alt;
         var Rz = 0.12 * es[2], mm = Rz / 12, HBe = es[2] / es[0], rRef = GN.rRef; // prettier-ignore
         var surf = function (t, y, dr) { var r = D.rAn(t, y) + (dr || 0); return [r * Math.sin(t), y, zA + r * Math.cos(t)]; }; // prettier-ignore
@@ -5937,6 +5944,11 @@
         }
         // (4) DIE MITTELLINIE: die benannten Ecken des Profils
         [["g", P.bY], ["se", Q.seY], ["prn", Q.prn[0]], ["sn", P.Sn[0]]].forEach(function (m) { marken[m[0]] = add(0, m[1], surf(0, m[1]), 0, 2).p; }); // prettier-ignore
+        if (nurMarken) {
+            var nm = { schluessel: schluessel, marken: marken, mm: mm, spalte: augRinge[0].pts.map(function (q) { return q.p; }) }; // prettier-ignore
+            if (merk) merk.set(GZ, nm);
+            return nm;
+        }
         // (5) DER RAND (fest, jede Weite) und die Fläche dazwischen, die Weite wächst mit dem Abstand zum nächsten Zug
         var zuege = pts.length, wd = GN.weite; // prettier-ignore
         for (var yy = yBf(Th); yy <= yT + 1e-9; yy += (yT - yBf(Th)) / Math.round((yT - yBf(Th)) / (6 * mm))) add(Th, yy, surf(Th, yy), 0, 6); // prettier-ignore
@@ -5975,12 +5987,17 @@
                 for (var v = 0; v < 3; v++) if (auf[T[v]]) { if (dup[T[v]] == null) { dup[T[v]] = pos.length; pos.push(pos[T[v]].slice()); ton.push(h.ton); par.push(par[T[v]]); } T[v] = dup[T[v]]; } // prettier-ignore
             });
         });
-        var out = { schluessel: schluessel, pos: new Float32Array(pos.length * 3), idx: new Uint32Array(tri.length * 3), ton: Uint8Array.from(ton), marken: marken, mm: mm, spalte: augRinge[0].pts.map(function (q) { return q.p; }) }; // prettier-ignore
+        var out = { schluessel: schluessel, pos: new Float32Array(pos.length * 3), idx: new Uint32Array(tri.length * 3), ton: Uint8Array.from(ton), marken: marken, mm: mm, achse: zA, spalte: augRinge[0].pts.map(function (q) { return q.p; }) }; // prettier-ignore
+        // der Parameter-Raum (Bogen × Höhe, Raum der Gruppe): je Ecke ihr Ort, und `parAn` für jeden Punkt — dort näht der Ofen den
+        // Rand des Netzes an den Ausschnitt der Haut (foundry `__gesichtNetzEin`)
+        out.par = new Float32Array(par.length * 2);
+        par.forEach(function (q, i) { out.par[i * 2] = q[0] * rRef; out.par[i * 2 + 1] = q[1]; }); // prettier-ignore
+        out.parAn = function (x, y, z) { return [Math.atan2(x, z - zA) * rRef, y]; }; // prettier-ignore
         pos.forEach(function (p, i) { out.pos.set(p, i * 3); }); // prettier-ignore
         tri.forEach(function (T, i) { out.idx.set([T[0], T[1], T[2]], i * 3); }); // prettier-ignore
         var sT = Th - (GN.schnitt * mm) / rRef, sY1 = yT - GN.schnitt * mm; // prettier-ignore
         out.schnitt = function (x, y, z) { var t = Math.atan2(x, z - zA); return Math.abs(t) < sT && y > yBf(t) + GN.schnitt * mm && y < sY1 && Math.hypot(x, z - zA) > D.rAn(t, y) - 0.2; }; // prettier-ignore (bis in den Boden der Augen-Schale des Felds: ihre Wände standen vor den Ringen der Lider)
-        if (_gnMerk) _gnMerk.set(GZ, out);
+        if (merk) merk.set(GZ, out);
         return out;
     }
 
@@ -6194,7 +6211,7 @@
         // DAS GEZEICHNETE GESICHT (tag 22): Glabella, Sellion, Pronasale, Subnasale, Alare und Cheilion sind benannte Ecken des Netzes
         // (`gesichtNetz`, das der Ofen L0 zeichnet) — bis hier las der Strahl das Feld darunter und Alare, Cheilion die Marken
         if (!gz) throw new Error("GESICHT-MASS: der Kopf trägt keine Gruppe des Gesichts (fail-closed)");
-        var NZ = gesichtNetz(gz), Mz = lage.get(gz), zuKopf = function (q) { return [Mz[0] * q[0] + Mz[1] * q[1] + Mz[2] * q[2] + Mz[9], Mz[3] * q[0] + Mz[4] * q[1] + Mz[5] * q[2] + Mz[10], Mz[6] * q[0] + Mz[7] * q[1] + Mz[8] * q[2] + Mz[11]]; }; // prettier-ignore
+        var NZ = gesichtNetz(gz, true), Mz = lage.get(gz), zuKopf = function (q) { return [Mz[0] * q[0] + Mz[1] * q[1] + Mz[2] * q[2] + Mz[9], Mz[3] * q[0] + Mz[4] * q[1] + Mz[5] * q[2] + Mz[10], Mz[6] * q[0] + Mz[7] * q[1] + Mz[8] * q[2] + Mz[11]]; }; // prettier-ignore
         ["g", "se", "prn", "sn", "al", "ch"].forEach(function (k) { marken[k] = zuKopf(NZ.marken[k]); }); // prettier-ignore
         var spalte = NZ.spalte.map(zuKopf);
         marken.pu = [Math.abs(lage.get(A.irisL)[9] - lage.get(A.irisR)[9]) / 2, lage.get(A.irisL)[10], lage.get(A.irisL)[11]];

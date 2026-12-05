@@ -10262,40 +10262,171 @@ function __gesichtFlaecheAn(F, x, y, z) {
 // DAS NETZ DES GESICHTS IN DIE HAUT DES KOPFS (tag 22, koerper `gesichtNetz`): die Dreiecke des Felds, die das Netz zeichnet, fallen
 // (ihre Mitte im Raum der Gruppe, `schnitt`); die Ecken des Netzes hängen hinten an (Kopf-Raum), dazu ihre Lage im Raum des Felds
 // (zeichen-lokal, für die Verdeckung). Rückgabe { n0 (die erste Ecke des Netzes), iAlt (die Indizes der Haut davor), ton, posZ }.
-function __gesichtNetzEin(kern, kopf, geo, zuKopf) {
+// DIE NAHT IST ZU (tag 23): der Ausschnitt der Haut (der Rand der gebliebenen Dreiecke) und der Rand des Netzes teilen dieselben
+// Ecken — das Netz behält nur die Dreiecke innerhalb des Ausschnitts (Parameter-Raum), ein Reißverschluss-Streifen näht seinen
+// Rand an die Ecken des Ausschnitts, und im Saum (`GESICHT_NETZ.naht`) legt sich das Netz radial auf die Fläche des Felds. Bis
+// hier tauchte der Rand des Netzes unter eine Haut, die an der Schläfe Millimeter vor ihm stand: 201 offene Kanten, schwarze
+// Spalten an Schläfe und Stirn. Der Streifen trägt Ecken der Haut (Index < n0): der Körper des Netzes kopiert sie samt Normale.
+function __gesichtNetzEin(kern, kopf, geo, zuKopf, LK, grob) {
     if (typeof kern.gesichtNetz !== "function") throw new Error("GESICHT-NETZ: koerper-core ohne gesichtNetz (fail-closed)");
     let GZ = null;
     kopf.traverse((n) => n.userData.__gesichtFlaeche && (GZ = n.parent));
     if (!GZ) throw new Error("GESICHT-NETZ: der Kopf trägt keine Gruppe des Gesichts (fail-closed)");
-    const N = kern.gesichtNetz(GZ);
+    const N = kern.gesichtNetz(GZ, false, grob),
+        GN = kern.GESICHT_NETZ;
+    if (!GN || !(GN.naht > 0) || !N.par || !N.parAn) throw new Error("GESICHT-NETZ: GESICHT_NETZ.naht oder der Parameter-Raum fehlt (fail-closed)");
     const G = new THREE.Matrix4().copy(kopf.matrixWorld).invert().multiply(GZ.matrixWorld),
         Gi = G.clone().invert(),
         v = new THREE.Vector3();
     const pa = geo.attributes.position,
         I = geo.index.array,
         n0 = pa.count,
-        bleib = [];
+        bleib = [],
+        weg = new Uint8Array(I.length / 3);
     for (let i = 0; i < I.length; i += 3) {
         v.set(0, 0, 0);
         for (let k = 0; k < 3; k++) v.x += pa.getX(I[i + k]) / 3, v.y += pa.getY(I[i + k]) / 3, v.z += pa.getZ(I[i + k]) / 3; // prettier-ignore
         v.applyMatrix4(Gi);
         if (!N.schnitt(v.x, v.y, v.z)) bleib.push(I[i], I[i + 1], I[i + 2]);
+        else weg[i / 3] = 1;
     }
+    // (1) der Ausschnitt: die Kanten zwischen gebliebenem und gefallenem Dreieck, gerichtet wie im gebliebenen; die größte Schleife
+    const kante = new Map();
+    for (let f = 0; f < weg.length; f++)
+        for (let k = 0; k < 3; k++) {
+            const a = I[f * 3 + k], b = I[f * 3 + ((k + 1) % 3)], s = a < b ? a + "," + b : b + "," + a; // prettier-ignore
+            const e = kante.get(s) || kante.set(s, { bleib: null, weg: 0 }).get(s);
+            if (weg[f]) e.weg++;
+            else e.bleib = [a, b];
+        }
+    const schleifen = (next) => {
+        const L = [], frei = new Set(next.keys()); // prettier-ignore
+        for (const s of next.keys()) {
+            if (!frei.has(s)) continue;
+            const r = [];
+            for (let x = s; x !== undefined && frei.has(x); x = (next.get(x) || [])[0]) {
+                frei.delete(x);
+                r.push(x);
+            }
+            L.push(r);
+        }
+        return L;
+    };
+    const parV = (x, y, z) => (v.set(x, y, z).applyMatrix4(Gi), N.parAn(v.x, v.y, v.z));
+    const flaeche = (P) => P.reduce((s, p, i) => s + (P[(i + 1) % P.length][0] - p[0]) * (P[(i + 1) % P.length][1] + p[1]), 0) / -2;
+    const groesste = (L, parVon) =>
+        !L.length
+            ? (() => {
+                  throw new Error("GESICHT-NETZ: die Naht findet keinen Rand (fail-closed)");
+              })()
+            : L.map((r) => ({ r, P: r.map(parVon) })).reduce((a, b) => (Math.abs(flaeche(b.P)) > Math.abs(flaeche(a.P)) ? b : a));
+    const nextF = new Map();
+    for (const e of kante.values()) if (e.bleib && e.weg) (nextF.get(e.bleib[0]) || nextF.set(e.bleib[0], []).get(e.bleib[0])).push(e.bleib[1]);
+    const F = groesste(schleifen(nextF), (i) => parV(pa.getX(i), pa.getY(i), pa.getZ(i)));
+    // (2) das Netz innerhalb des Ausschnitts (alle drei Ecken), sein äußerer Rand (verschweißt über die Lage: die harten Ränder
+    // tragen doppelte Ecken)
+    const imF = (p) => {
+        let innen = false;
+        for (let i = 0, j = F.P.length - 1; i < F.P.length; j = i++) if (F.P[i][1] > p[1] !== F.P[j][1] > p[1] && p[0] < ((F.P[j][0] - F.P[i][0]) * (p[1] - F.P[i][1])) / (F.P[j][1] - F.P[i][1]) + F.P[i][0]) innen = !innen; // prettier-ignore
+        return innen;
+    };
     const nN = N.pos.length / 3,
-        pos = new Float32Array((n0 + nN) * 3),
-        posZ = new Float32Array((n0 + nN) * 3),
-        zuZ = zuKopf.clone().invert();
+        npar = (i) => [N.par[i * 2], N.par[i * 2 + 1]],
+        drin = Uint8Array.from({ length: nN }, (_, i) => imF(npar(i)));
+    const schl = (i) => N.pos[i * 3].toFixed(6) + "," + N.pos[i * 3 + 1].toFixed(6) + "," + N.pos[i * 3 + 2].toFixed(6),
+        eins = new Map(),
+        kanon = Int32Array.from({ length: nN }, (_, i) => (eins.has(schl(i)) ? eins.get(schl(i)) : (eins.set(schl(i), i), i)));
+    const netzI = [],
+        nk = new Map();
+    for (let f = 0; f < N.idx.length; f += 3) {
+        const T = [N.idx[f], N.idx[f + 1], N.idx[f + 2]];
+        if (!T.every((i) => drin[i])) continue;
+        netzI.push(...T);
+        for (let k = 0; k < 3; k++) {
+            const a = kanon[T[k]], b = kanon[T[(k + 1) % 3]], s = a < b ? a + "," + b : b + "," + a; // prettier-ignore
+            const e = nk.get(s);
+            nk.set(s, e ? null : [a, b]);
+        }
+    }
+    const nextN = new Map();
+    for (const e of nk.values()) if (e) nextN.set(e[0], [e[1]]);
+    const R = groesste(schleifen(nextN), npar);
+    // (3) der Reißverschluss: beide Schleifen gleich herum (der Ausschnitt läuft im gebliebenen Dreieck gegen das Loch, der Rand
+    // des Netzes um sein Inneres), Start an der nächsten Ecke, je Schritt die kürzere Diagonale
+    if (Math.sign(flaeche(F.P)) !== Math.sign(flaeche(R.P))) (F.r.reverse(), F.P.reverse());
+    const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+    let j0 = 0;
+    for (let j = 1; j < R.P.length; j++) if (d2(R.P[j], F.P[0]) < d2(R.P[j0], F.P[0])) j0 = j;
+    const nF = F.r.length,
+        nR = R.r.length,
+        zipp = [];
+    for (let i = 0, j = 0; i < nF || j < nR; ) {
+        const f0 = F.r[i % nF], f1 = F.r[(i + 1) % nF], r0 = R.r[(j0 + j) % nR], r1 = R.r[(j0 + j + 1) % nR]; // prettier-ignore
+        const fRund = j >= nR || (i < nF && d2(F.P[(i + 1) % nF], R.P[(j0 + j) % nR]) < d2(F.P[i % nF], R.P[(j0 + j + 1) % nR]));
+        if (fRund) (zipp.push(f0, f1, r0 + n0), i++);
+        else (zipp.push(f0, r1 + n0, r0 + n0), j++);
+    }
+    // (4) der Saum: im Abstand `naht` (mm, Parameter-Raum) vom Ausschnitt legt sich das Netz radial auf die Fläche des Felds
+    const zuZ = zuKopf.clone().invert(),
+        Mz = zuZ.clone().multiply(G),
+        mm = N.mm,
+        B = GN.naht * mm,
+        zA = N.achse,
+        q = new THREE.Vector3();
+    const abstF = (p) => {
+        let b = Infinity;
+        for (let i = 0; i < F.P.length; i++) {
+            const a = F.P[i], c = F.P[(i + 1) % F.P.length], ux = c[0] - a[0], uy = c[1] - a[1]; // prettier-ignore
+            const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / (ux * ux + uy * uy || 1)));
+            b = Math.min(b, Math.hypot(p[0] - a[0] - t * ux, p[1] - a[1] - t * uy));
+        }
+        return b;
+    };
+    const P = Float32Array.from(N.pos);
+    for (let i = 0; i < nN; i++) {
+        if (!drin[i]) continue;
+        const d = abstF(npar(i));
+        if (!(d < B)) continue;
+        const w = 1 - d / B, g = w * w * (3 - 2 * w), x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], rl = Math.hypot(x, z - zA) || 1; // prettier-ignore
+        const an = (s) => (q.set(x + (x / rl) * s, y, z + ((z - zA) / rl) * s).applyMatrix4(Mz), __feldWert(LK.feld, LK.vox, q.x, q.y, q.z));
+        // die Nullstelle des Felds längs des Strahls, die nächste an der Ecke (−6 … +16 mm)
+        let best = null;
+        for (let s = -6 * mm, f0 = an(s); s < 16 * mm; s += 0.5 * mm) {
+            const f1 = an(s + 0.5 * mm);
+            if (f0 <= 0 !== f1 <= 0) {
+                const r = s + (0.5 * mm * f0) / (f0 - f1);
+                if (best === null || Math.abs(r) < Math.abs(best)) best = r;
+            }
+            f0 = f1;
+        }
+        if (best === null) continue;
+        P[i * 3] = x + (x / rl) * best * g;
+        P[i * 3 + 2] = z + ((z - zA) / rl) * best * g;
+    }
+    const pos = new Float32Array((n0 + nN) * 3),
+        posZ = new Float32Array((n0 + nN) * 3);
     pos.set(pa.array.subarray(0, n0 * 3));
     for (let i = 0; i < n0; i++) posZ.set(v.fromBufferAttribute(pa, i).applyMatrix4(zuZ).toArray(), i * 3);
     for (let i = 0; i < nN; i++) {
-        v.fromArray(N.pos, i * 3).applyMatrix4(G);
+        v.fromArray(P, i * 3).applyMatrix4(G);
         pos.set([v.x, v.y, v.z], (n0 + i) * 3);
         posZ.set(v.applyMatrix4(zuZ).toArray(), (n0 + i) * 3);
     }
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(bleib.concat(Array.from(N.idx, (k) => k + n0))), 1));
-
-    return { n0, iAlt: bleib.length, ton: N.ton, posZ };
+    // die Streifen nach außen (die Normale weg von der Achse des Gesichts — die Fläche wölbt sich um sie)
+    const A0 = new THREE.Vector3(0, 0, zA).applyMatrix4(G),
+        Ay = new THREE.Vector3(0, 1, zA).applyMatrix4(G).sub(A0).normalize(),
+        e1 = new THREE.Vector3(),
+        e2 = new THREE.Vector3();
+    for (let t = 0; t < zipp.length; t += 3) {
+        const [a, b, c] = [zipp[t], zipp[t + 1], zipp[t + 2]].map((k) => new THREE.Vector3().fromArray(pos, k * 3));
+        e1.subVectors(b, a).cross(e2.subVectors(c, a));
+        q.copy(a).add(b).add(c).divideScalar(3).sub(A0);
+        q.addScaledVector(Ay, -q.dot(Ay));
+        if (e1.dot(q) < 0) [zipp[t + 1], zipp[t + 2]] = [zipp[t + 2], zipp[t + 1]];
+    }
+    geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(bleib.concat(netzI.map((k) => k + n0), zipp)), 1));
+    return { n0, iAlt: bleib.length, ton: N.ton, posZ, naht: [nF, nR] };
 }
 function __gesichtFlaecheTonAn(F, x, y, z) {
     const m = F.Mg;
@@ -12108,7 +12239,7 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
         // DAS GESICHT IST EIN NETZ MIT SCHLEIFEN (tag 22, koerper `gesichtNetz`): an der nahen Stufe fällt die Haut des Felds im
         // Gesicht, das Netz tritt an ihre Stelle (seine Ecken hinten an die der Haut gehängt, sie färbt dieselbe Regel); nach dem
         // Färben wird es ein eigener Körper (fest: der Kollaps der Kopf-Haut berührt seine Ringe nie)
-        const netz = fein ? null : __gesichtNetzEin(kern, kopf, geo, zuKopf);
+        const netz = fein ? null : __gesichtNetzEin(kern, kopf, geo, zuKopf, LK, false);
         geo.computeVertexNormals();
         // je Vertex die Farbe des nächsten Primitivs (normierter Abstand |Mi·p|/r − 1), linear wie das Material
         const farbeVon = new Map();
@@ -12271,7 +12402,9 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
             const lp = netz ? netz.posZ : LK.pos;
             // (eine Ecke des Netzes IM Feld — der Lidrand, die Lidfurche, der Spalt: das Netz liegt dort hinter der Fläche des Rasters —
             // tastet kein Feld: ihre Verdeckung ist ihre Form im Licht)
-            if (netz && i >= netz.n0 && __feldWert(LK.feld, LK.vox, lp[i * 3], lp[i * 3 + 1], lp[i * 3 + 2]) < 0) continue;
+            // (tag 23: und jede Ecke, die mehr als eine Zelle VOR dem Feld liegt — die Lider vor seiner Augen-Schale: das Feld
+            // tastete dort seine eigene Höhle und legte dunkle Ringe um jedes Auge)
+            if (netz && i >= netz.n0 && Math.abs(__feldWert(LK.feld, LK.vox, lp[i * 3], lp[i * 3 + 1], lp[i * 3 + 2])) > LK.vox) continue;
             const ao = __feldVerdeckung(LK.feld, LK.vox, lp[i * 3], lp[i * 3 + 1], lp[i * 3 + 2], VDl);
             for (let c = 0; c < 3; c++) if (ao[c] < VD.frei) col[i * 3 + c] *= ao[c];
         }
@@ -12309,14 +12442,23 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
         }
         if (netz) {
             // das Netz wird ein eigener Körper: seine Ecken und Dreiecke liegen hinter denen der Haut
+            // (die Naht: ein Streifen-Dreieck auf einer Ecke der Haut trägt ihre Kopie — Lage, Ton und Normale der Haut, gerechnet
+            // über beide Seiten der Naht)
             const ix = geo.index.array,
-                netzGeo = new THREE.BufferGeometry();
-            for (const k of ["position", "color", "aTon"]) {
-                const a = geo.attributes[k];
-                netzGeo.setAttribute(k, new THREE.BufferAttribute(a.array.slice(netz.n0 * a.itemSize), a.itemSize));
+                netzGeo = new THREE.BufferGeometry(),
+                nNetz = geo.attributes.position.count - netz.n0,
+                kopie = [],
+                kopieVon = new Map();
+            const nI = Uint32Array.from(ix.subarray(netz.iAlt), (v) => (v >= netz.n0 ? v - netz.n0 : nNetz + (kopieVon.has(v) ? kopieVon.get(v) : kopieVon.set(v, kopie.push(v) - 1).get(v))));
+            for (const k of ["position", "normal", "color", "aTon"]) {
+                const a = geo.attributes[k],
+                    s = a.itemSize,
+                    arr = new Float32Array((nNetz + kopie.length) * s);
+                arr.set(a.array.subarray(netz.n0 * s));
+                kopie.forEach((v, i) => arr.set(a.array.subarray(v * s, v * s + s), (nNetz + i) * s));
+                netzGeo.setAttribute(k, new THREE.BufferAttribute(arr, s));
             }
-            netzGeo.setIndex(new THREE.BufferAttribute(Uint32Array.from(ix.subarray(netz.iAlt), (v) => v - netz.n0), 1));
-            netzGeo.computeVertexNormals();
+            netzGeo.setIndex(new THREE.BufferAttribute(nI, 1));
             for (const k of Object.keys(geo.attributes)) {
                 const a = geo.attributes[k];
                 geo.setAttribute(k, new THREE.BufferAttribute(a.array.slice(0, netz.n0 * a.itemSize), a.itemSize));
