@@ -6223,7 +6223,10 @@ function landeVoraussetzungen(ist) {
 }
 // das verlorene Rennen um die Linie (rein): die Zeile von git, die sagt, ein anderer schob zuerst
 const LANDE_RENNEN = 3;
-const landeRennen = (fehler) => /cannot lock ref|fetch first|non-fast-forward|[rejected]|failed to update ref/i.test(String(fehler || ""));
+// ein RENNEN ist nur, was die Linie abweist — nie ein Haken (pre-push), der rot hält (bis hier war `[rejected]` eine Zeichen-Klasse
+// und jeder Fehler ein Rennen: der rote Takt schob dreimal)
+const landeRennen = (fehler) =>
+    /cannot lock ref|fetch first|non-fast-forward|\[rejected\]|failed to update ref/i.test(String(fehler || "")) && !/HAKEN|hook declined|pre-push/i.test(String(fehler || ""));
 // DIE GLIEDER DER BÜCHER DES SCHUBS (fluss 25, `landeBefehl` (c')): der Glieder-Läufer im Baum über genau diese Bücher, sein Urteil
 // (artifacts/glieder-lauf/nerv-letzt.json) als { rot: [Zeile], grenze: [Glied], zeile } — die Zeilen des Nervs (`nervZeilen`)
 function landeGlieder(buecher, baum) {
