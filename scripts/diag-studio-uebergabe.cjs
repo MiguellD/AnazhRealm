@@ -39,7 +39,9 @@ function welt(buch, teile) {
     const { AnazhRealm, ctx } = stammLib.ladeKlasse(ROOT, teile ? { teile } : {});
     AnazhRealm._studioRenderConfig = buch.renderConfig;
     const r = Object.create(AnazhRealm.prototype);
-    r.state = { blueprints: {}, player: { soul: "human" } };
+    // die Welt trägt ihre Saat (die Gattung der Welt streut um das Buch, `_tetrapodaStudioDials`) — die Prägung jeder Regler-Zeile gilt
+    // genau darüber, der Bau gleicht dem des Studios an jeder Saat
+    r.state = { blueprints: {}, player: { soul: "human" }, worldMeta: { seed: "uebergabe-" + SAAT } };
     r._foundry = { ready: true, worker: {}, recipes: buch.book, paramsByKind: buch.paramsByKind };
     r.log = r.applyPlayerSoul = r._stoffBruch = () => {}; // der Avatar ohne Szene: --welt gießt ihn
     // der Weg in den Faden: was `_foundryRequest` beauftragt, hält die Probe fest (gebaut wird es im Kanal)

@@ -64,6 +64,38 @@
     // 2,8 × (41/65)^⅓ = 2,40 (der Widerrist ~0,64 bzw. ~0,83 m im MASSSTAB)
     // prettier-ignore
     var GATTUNGEN = {wolf:{size:2.4,neck:0.263,leg:0.22,diet:1.0,build:0.42},fox:{size:1.5,neck:0.290,leg:0.22,diet:1.0,build:0.22},bear:{size:3.2,neck:0.180,leg:0.20,diet:0.5,build:0.70},deer:{size:2.8,neck:0.330,leg:0.28,diet:0.0,build:0.28},reh:{size:1.62,neck:0.330,leg:0.28,diet:0.0,build:0.28},wildschwein:{size:2.40,neck:0.180,leg:0.20,diet:0.5,build:0.70}};
+    // DIE GATTUNG DER WELT (Karte 2 leben.evolution.fremde-physik#1, Koordinator 5.12.: „die Saat wirkt im Guss — das Band der
+    // Art, nicht ein Zufallsrauschen ohne Herkunft“): die Population einer Welt ist eine Probe aus dem Band ihrer Art — die vier
+    // Gestalt-Dials (size, neck, leg, build: Länge, Hals, Lauf, Bau; nie diet, die Nahrung ist keine Gestalt) weichen je Welt
+    // log-normal vom Buch ab, mit dem Variationskoeffizienten linearer Maße der Säuger: „4 bis 10 %“ für Längen einer
+    // Population (Simpson, Roe & Lewontin 1960, Quantitative Zoology, S. 91) — hier das untere Mittel, cv 0,05, gestutzt bei
+    // ± grenze σ. Der Wurf ist eine Funktion der Saat der Welt und der Gattung (`vogelWurf` über den Hash der Saat): jeder Peer
+    // und jeder Reload sieht dieselbe Population; die Masse folgt dem Guss (`_gattungKg` misst seine Gestalt). `mittel` (frei): das lebende
+    // Rezept der Art (die Foundry, `recipes[id].s`) über dem Buch — um DIESES Mittel streut die Welt. Ohne Saat das Mittel.
+    var GATTUNG_STREUUNG = Object.freeze({ cv: 0.05, grenze: 2.5, achsen: Object.freeze(["size", "neck", "leg", "build"]) });
+    function gattungDerWelt(recId, saat, mittel) {
+        if (!GATTUNGEN[recId]) return null;
+        var b = {},
+            k;
+        for (k in GATTUNGEN[recId]) b[k] = GATTUNGEN[recId][k];
+        if (mittel && typeof mittel === "object") for (k in mittel) b[k] = mittel[k]; // das lebende Rezept der Art ist ihr Mittel
+        var out = {};
+        for (k in b) out[k] = b[k];
+        if (saat === undefined || saat === null || saat === "") return out;
+        var s = String(saat) + "|" + recId,
+            h = 2166136261;
+        for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+        var A = GATTUNG_STREUUNG.achsen;
+        for (var a = 0; a < A.length; a++) {
+            // Box-Muller aus zwei Würfen der Achse; gestutzt bei ± grenze σ, gerastert auf 1e-9 (die Wände der Potenzen)
+            var u1 = vogelWurf(h, a, 0, 0) || 1e-12,
+                u2 = vogelWurf(h, a, 0, 1);
+            var z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(6.283185307179586 * u2);
+            z = Math.max(-GATTUNG_STREUUNG.grenze, Math.min(GATTUNG_STREUUNG.grenze, z));
+            out[A[a]] = Math.round(b[A[a]] * Math.exp(GATTUNG_STREUUNG.cv * z) * 1e9) / 1e9;
+        }
+        return out;
+    }
     // ── Die Stand-Pose (byte-treu Lab Z.96; das CPG-Kopplungsnetz Z.80 fiel mit dem Pass-Netz, Tiere H3) ──
     // prettier-ignore
     var STAND_POSE = [[0.02,-0.03,0.05,0.02],[0.02,-0.03,0.05,0.02],[-0.02,0.02,0.05,-0.02],[-0.02,0.02,0.05,-0.02]];
@@ -6415,6 +6447,8 @@
         STAMMBAUM: { studio: "Tetrapoda", arten: { kreatur: "Tiere" } },
         // Die Lab-Quellen (die Shell liest DIESE eine Quelle — Aliasse):
         GATTUNGEN: GATTUNGEN,
+        GATTUNG_STREUUNG: GATTUNG_STREUUNG,
+        gattungDerWelt: gattungDerWelt,
         MOTION: MOTION,
         STAND_POSE: STAND_POSE,
         VERHALTEN: VERHALTEN,

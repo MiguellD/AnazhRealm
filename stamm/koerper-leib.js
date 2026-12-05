@@ -1121,17 +1121,26 @@ class AnazhRealm_koerper_leib {
     // ABSCHIEDS-WELLE (Koerper-Dock A2) — DIE EINE KREATUR-DIAL-QUELLE: liest die fünf
     // allometrischen Dials einer tetrapoda-Gattung LIVE (f.recipes[id].s — das
     // `_klangStudioPreset`-Muster). Fail-soft: kaltes Buch/fremder kind → null.
-    _tetrapodaStudioDials(recId) {
+    _tetrapodaStudioDials(recId, saat) {
         const f = this._foundry;
         const rec = f && f.recipes ? f.recipes[recId] : null;
         // WELCHES Rezept eine Seele liest, pinnt TETRAPODA_SOUL_MAP (Daten) — hier nur
         // die Form-Wache (must-ignore, kein kind-Literal: das klang-Leser-Muster).
         const s = rec && rec.s && typeof rec.s === "object" ? rec.s : null;
+        // DIE GATTUNG DER WELT (tetrapoda `gattungDerWelt`, fremde-physik#1): die Population dieser Saat streut um das Mittel aus
+        // Buch und lebendem Rezept — HIER, an der EINEN Dial-Quelle, damit jeder Leser (Guss, Modul-Glieder, Guss-Stempel) dieselbe
+        // Population sieht; `saat` (frei) gießt die Population einer anderen Saat (der Kern-Lauf), ohne sie die der Welt (`_saatJe`).
+        const core = typeof window !== "undefined" && window.__tetrapodaCore;
+        const welt =
+            core && core.GATTUNGEN && core.GATTUNGEN[recId]
+                ? core.gattungDerWelt(recId, saat !== undefined ? saat : AnazhRealm._saatJe(this), s)
+                : s;
         // DIE PRÄGUNG DER GATTUNG = VORRANG-Quelle (ws.studioOv, geschrieben vom EINEN Übergabe-Kanal und den Werkstatt-
-        // Reglern): die fünf allometrischen Dials ÜBER das Buch. Beide Konsumenten folgen: _ofenKreaturDials (Memo-Key trägt die
-        // Dials) und _tetrapodaSoulParts. Nur KÜNFTIGE Spawns lesen hier; bestehende Kreaturen bleiben wie gegossen.
+        // Reglern): die fünf allometrischen Dials ÜBER die Population — das Wort des Spielers gilt genau. Alle Konsumenten folgen:
+        // _ofenKreaturDials (Memo-Key trägt die Dials) und _tetrapodaSoulParts. Nur KÜNFTIGE Spawns lesen hier; bestehende
+        // Kreaturen bleiben wie gegossen.
         const p = this._studioPraegung(recId);
-        return p ? Object.assign({}, s || {}, p) : s;
+        return p ? Object.assign({}, welt || {}, p) : welt;
     }
     // ═══ DER KREATUR-OFEN ═══
     // Die Gattung reist als ASSET durch dieselbe Foundry wie die Pflanzen (BAKERS_BY_KIND.kreatur, Worker
@@ -1139,13 +1148,17 @@ class AnazhRealm_koerper_leib {
     // Kreatur ist ein Template-CLONE. _ofenKreaturDials: TETRAPODA_SOUL_MAP = welches Rezept,
     // TETRAPODA_DIAL_MAP = wie; tag-neutral (nur Längen/Positionen). null → Modul-bodyParts bleiben.
     // `schwere` (frei, m/s² wie `state.gravity`): die Schwere, unter der gegossen wird — ohne sie die der Welt (die Erd-Gestalt
-    // einer fremden Welt, `_beinQuerErde`, fragt mit der der Erde)
-    _ofenKreaturDials(recId, ovOpt, schwere) {
+    // einer fremden Welt, `_beinQuerErde`, fragt mit der der Erde). `saat` (frei): die Saat, deren Population gegossen wird —
+    // ohne sie die der Welt (`_saatJe`); der Kern-Lauf (diag-tier-anatomie --fremde-physik) gießt je Saat seine eigene.
+    // DIE GATTUNG DER WELT (tetrapoda `gattungDerWelt`, fremde-physik#1): die Gestalt-Dials der Population dieser Saat im Band der
+    // Art, gelesen an der EINEN Dial-Quelle (`_tetrapodaStudioDials`). Weicht sie vom Buch ab, reist sie als Dials (istDefault false: die
+    // Platte trägt sie unter ihrem Hash, `_foundryRequest`), sonst gießt der Faden das Buch.
+    _ofenKreaturDials(recId, ovOpt, schwere, saat) {
         const core = typeof window !== "undefined" && window.__tetrapodaCore;
         if (!core || !core.GATTUNGEN || !core.GATTUNGEN[recId]) return null;
-        const basis = core.GATTUNGEN[recId];
-        const buch = this._tetrapodaStudioDials(recId);
-        const dials = Object.assign({}, basis, buch || {}, ovOpt && typeof ovOpt === "object" ? ovOpt : {});
+        const buchG = core.GATTUNGEN[recId];
+        const buch = this._tetrapodaStudioDials(recId, saat);
+        const dials = Object.assign({}, buchG, buch || {}, ovOpt && typeof ovOpt === "object" ? ovOpt : {});
         // DIE SCHWERE DER WELT IM GUSS (Karte 2 leben.evolution.fremde-physik#1): der Leib wird unter dem Gesetz der Welt
         // gegossen (`state.gravity`, `_weltGesetz` schwere) — tetrapoda `deriveTierParams` liest sie als `schwere` (g/g_Erde, der
         // Glied-Querschnitt ∝ g^0,80, Biewener 2005). Das Wort der Erde ist der Wert des Dials ohne ihn: an der Erde reist er nicht
@@ -1155,7 +1168,7 @@ class AnazhRealm_koerper_leib {
         if (gWelt !== gErde) dials.schwere = gWelt / gErde;
         // istDefault steuert den IDB-Pfad: nur die unveränderte Gattungs-Gestalt
         // darf die Platte lesen/schreiben (Regler-Unikate bleiben Unikate, W-A1).
-        const istDefault = !ovOpt && JSON.stringify(dials) === JSON.stringify(Object.assign({}, basis));
+        const istDefault = !ovOpt && JSON.stringify(dials) === JSON.stringify(Object.assign({}, buchG));
         return { dials, istDefault };
     }
     _ofenKreaturKey(recId, dials, lod) {

@@ -619,8 +619,8 @@ function zeigeRaum(roh) {
 // der Statik“; `--fremde-physik [--saaten=N] [--taeter] [--akte]`): je Saat und je Schwere der Station (0,3 g und 3 g) jede Gattung
 // gegossen wie im Werk (der Bäcker BAKERS_BY_KIND.kreatur mit den Dials des Ofens, `_ofenKreaturDials` unter dieser Schwere) und
 // gemessen auf dem EINEN Weg der Welt-Zeile (`_beinQuerGuss` → `_beinQuerLeib` → tetrapoda `beinQuerschnitt`), gegen die Gestalt der
-// Erde; die Abweichung `_beinStatikAbw`. Der Guss trägt keine Saat (der Schlüssel des Ofens, `_ofenKreaturKey`: Art · Stufe · Dials
-// — der Bäcker liest `seed` nicht): der Lauf gießt je Schlüssel einmal, wie das Memo der Welt. `--taeter`: der Guss unter g^1,5 statt
+// Erde; die Abweichung `_beinStatikAbw`. Je Saat gießt er die Population DIESER Saat (`_ofenKreaturDials(…, saat)` → tetrapoda
+// `gattungDerWelt`: die Gestalt-Dials im Band der Art) — gegen ihre eigene Erd-Gestalt; je Schlüssel des Ofens einmal, wie das Memo. `--taeter`: der Guss unter g^1,5 statt
 // g (der Querschnitt ∝ g^1,2 statt g^0,8) — die Zeile muss an jeder Saat reißen. `--akte`: je Saat eine Saat-Akte (tafel-akte
 // `saatAkte`), nur über die Zahl des Buchs.
 if (process.argv.includes("--fremde-physik")) {
@@ -633,7 +633,8 @@ if (process.argv.includes("--fremde-physik")) {
     const r = Object.create(KL.prototype);
     r.state = { gravity: KL.WELT_GESETZ_ERDE.schwere, pendingDisposals: new Set() };
     r.log = () => {};
-    r._tetrapodaStudioDials = () => null; // das Buch des Studios ohne Prägung: die Gattung, wie der Vorrat sie gießt
+    r._studioPraegung = () => null; // ohne Prägung des Spielers und ohne lebendes Rezept (kein _foundry): die EINE Dial-Quelle
+    // (`_tetrapodaStudioDials`) gießt die Population der Saat um das Buch, wie der Vorrat sie gießt
     r._foundryTreeMaterial = () => new T.MeshStandardMaterial(); // der Stoff braucht die Node-Bibliothek des Renderers, die Haut nicht
     const taeter = process.argv.includes("--taeter");
     const N = Number((process.argv.find((v) => v.startsWith("--saaten=")) || "").slice(9)) || 50;
@@ -646,7 +647,7 @@ if (process.argv.includes("--fremde-physik")) {
     // nicht im Guss, ist das n = 1 je Gattung und g, gleich wie viele Saaten der Lauf zählt.
     const proben = new Map();
     const quer = (art, saat, gRel) => {
-        const d = r._ofenKreaturDials(art, null, erde * gRel);
+        const d = r._ofenKreaturDials(art, null, erde * gRel, "fp-s" + saat); // die Population DIESER Saat (`gattungDerWelt`)
         if (taeter && gRel !== 1) d.dials.schwere = Math.pow(gRel, 1.5);
         const key = r._ofenKreaturKey(art, d.dials, 0);
         const pk = art + "|" + gRel;

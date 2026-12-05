@@ -1417,6 +1417,10 @@ const ENTSORGUNG_BESITZER = {
         arten: ["geometry", "material"],
         grund: "die Bauplan-Vorschau: nur ihre eigenen Teile (geteilte stehen, die Gestalt des Ofens rührt sie nie an)",
     },
+    _beinQuerGuss: {
+        arten: ["geometry"],
+        grund: "die Erd-Gestalt und der Guss je Saat (fremde-physik#1): je Antwort frisch zusammengesetzt (`_ofenAssembleAsset` → `_foundryBuildMesh`), gemessen, nie im Memo",
+    },
     _ofenMemoRaeumen: {
         arten: ["geometry"],
         grund: "das Ofen-Memo: eine Vorlage ohne lebenden Leib fällt (das Memo ist ihr Eigentümer)",
