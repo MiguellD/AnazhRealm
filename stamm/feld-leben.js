@@ -3329,10 +3329,6 @@ class AnazhRealm_feld_leben {
     // Pflaster des Platzes, still. Und der Ort liegt nie näher am Verlangenden als bestellt (`opts.bestellt`,
     // `AnazhRealm._werkNieNaeher`). Rückgabe { x, y, z, grund } — `grund`: was der geklemmte Ort nicht trug (`wasser` · `dorfgrund`),
     // die Suche wich ihm — oder { nein } (kein tragender Ort in Reichweite, der Grund beim Namen).
-    // DIE SUCHE WÄHLT ORT UND DREHUNG (erleben.schoepfen.hebel S1): je Ort die gewürfelte Drehung zuerst, dann im 90°-Raster
-    // (`WERK_DREH_RASTER`) — die Drehung des Hauses schreibt sie in `opts.rotationY`, die Wurzel stellt es so. Im Dorf reicht ihr Ring
-    // bis `WERK_DORF_RING_M` (die nächste Baulücke, der Rand). Bis hier blieb die gewürfelte Drehung, der Ring endete 3 m hinter dem
-    // Grundriss: das Wort „haus“ in Daetert hörte „Hier steht nichts“, wo 15 m weiter, um 90° gedreht, eine Lücke trug (fluss 13).
     _werkOrtSuchen(type, pos, opts, wurf) {
         const sc = opts && Number.isFinite(opts.scale) && opts.scale > 0 ? opts.scale : 1;
         const klemme = (p) => this._structureSpawnPos(type, p, { state: this.state }, sc);
@@ -3341,21 +3337,7 @@ class AnazhRealm_feld_leben {
         const g = this._grundrissVon(opts || {}, type);
         const grund = g ? this._werkOrtNein(type, p0, opts, g) : null;
         if (!grund) return fuss(p0, null);
-        const ry0 = opts && Number.isFinite(opts.rotationY) ? opts.rotationY : 0;
-        const dreh = AnazhRealm.WERK_DREH_RASTER.map((d) => ry0 + d);
-        const traegt = (q) => {
-            for (const ry of dreh) {
-                if (this._werkOrtNein(type, q, Object.assign({}, opts, { rotationY: ry }), g)) continue;
-                if (opts) opts.rotationY = ry;
-                return true;
-            }
-            return false;
-        };
-        if (traegt(p0)) return fuss(p0, null); // am verlangten Ort trägt eine andere Drehung: kein Weichen
-        const reich = Math.max(
-            Math.hypot(g.ex, g.ez) + Math.hypot(g.ox, g.oz) + 3 + Math.hypot(p0.x - pos.x, p0.z - pos.z),
-            grund === "dorfgrund" ? AnazhRealm.WERK_DORF_RING_M : 0
-        );
+        const reich = Math.hypot(g.ex, g.ez) + Math.hypot(g.ox, g.oz) + 3 + Math.hypot(p0.x - pos.x, p0.z - pos.z);
         const a0 = wurf() * Math.PI * 2;
         const bestellt = opts ? opts.bestellt : null;
         const kand = [];
@@ -3372,27 +3354,20 @@ class AnazhRealm_feld_leben {
             }
         }
         kand.sort((a, b) => a[0] - b[0]);
-        for (const [, q] of kand) if (traegt(q)) return fuss(q, grund);
+        for (const [, q] of kand) if (!this._werkOrtNein(type, q, opts, g)) return fuss(q, grund);
         return { nein: grund };
     }
 
-    // WAS DER ORT `q` EINEM WERK MIT GRUNDRISS `g` NICHT TRÄGT: `dorfgrund` (ein Punkt seines Sockels — der Grundriss im Meter-Raster,
-    // ohne den Vorplatz der Tür — auf Weg, Platz oder Acker eines Dorfs oder in einem Haus, einem Bau daneben, `_imGrundriss` mit
-    // WERK_NACHBAR_RAND_M: das Raster fängt jede Wand zwischen zwei Punkten), `wasser` (das Fundament samt Vorplatz nicht auf dem Land,
-    // `_werkImWasser`) oder null. Der Grund des Dorfs zuerst: er fragt das Gitter, das Wasser das Gelände im halben Meter.
+    // WAS DER ORT `q` EINEM WERK MIT GRUNDRISS `g` NICHT TRÄGT: `wasser` (das Fundament samt Vorplatz nicht auf dem Land,
+    // `_werkImWasser`), `dorfgrund` (ein Punkt seines Sockels — der Grundriss im Meter-Raster, ohne den Vorplatz der Tür — auf Weg oder
+    // Platz eines Dorfs, `_aufWeg`) oder null.
     _werkOrtNein(type, q, opts, g) {
+        if (this._werkImWasser(type, q, opts)) return "wasser";
         const ry = opts && Number.isFinite(opts.rotationY) ? opts.rotationY : 0;
         const c = Math.cos(ry),
             s = Math.sin(ry);
-        const rand = AnazhRealm.WERK_NACHBAR_RAND_M;
-        for (const [lx, lz, sockel] of AnazhRealm._fundamentRaster(g, g.tuer, 1)) {
-            if (!sockel) continue;
-            const x = q.x + lx * c + lz * s,
-                z = q.z - lx * s + lz * c;
-            const w = this._imGrundriss(x, z, rand);
-            if (w ? w !== "lichtung" || this._aufWeg(x, z, rand) : false) return "dorfgrund";
-        }
-        if (this._werkImWasser(type, q, opts)) return "wasser";
+        for (const [lx, lz, sockel] of AnazhRealm._fundamentRaster(g, g.tuer, 1))
+            if (sockel && this._aufWeg(q.x + lx * c + lz * s, q.z - lx * s + lz * c, 0)) return "dorfgrund";
         return null;
     }
 
@@ -3622,7 +3597,7 @@ AnazhRealm.SETZ_GRUND = Object.freeze({
     gestalt: "grund.gestalt",
     buehne: "grund.buehne",
     platz: "grund.platz",
-    dorfgrund: "grund.dorfgrund", // der Sockel eines Werks auf Weg, Platz, Acker oder einem Haus eines Dorfs (`_werkOrtNein`)
+    dorfgrund: "grund.dorfgrund", // der Sockel eines Werks auf Weg, Platz oder Acker eines Dorfs (`_werkOrtNein`)
     vertrag: "grund.vertrag",
     regler: "grund.regler",
     unbenannt: "grund.unbenannt",
@@ -3634,12 +3609,6 @@ AnazhRealm.WEICHT_GRUND = Object.freeze({
     wasser: "ergebnis.weicht.wasser",
     dorfgrund: "ergebnis.weicht.dorfgrund",
 });
-// DIE SUCHE EINES WERKS IM DORF (`_werkOrtSuchen`, erleben.schoepfen.hebel S1): Drehraster, Ring, Abstand zum Nachbarn.
-// Profi-Band (Colossal Order, Cities: Skylines 2015): ein Bau dreht im 90°-Raster zur Straße, sein Grund reicht 4 Zonen-Zellen à 8 m
-// = 32 m tief ab ihr — so weit sucht das Wort „haus“ die nächste Lücke, bevor es ablehnt.
-AnazhRealm.WERK_DREH_RASTER = Object.freeze([0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]);
-AnazhRealm.WERK_DORF_RING_M = 32;
-AnazhRealm.WERK_NACHBAR_RAND_M = 0.5; // ≥ halber Raster-Schritt (1 m): keine Wand liegt zwischen zwei Sockel-Punkten
 // DIE VERBEN DES ERGEBNIS-SATZES (`_setzErgebnis`): je Verb sein Präsens („hier wächst nichts"); Verb und Präsens sind Zeilen
 // der Tafel (`ergebnis.verb.<verb>`, `ergebnis.art.<präsens>`, `ergebnis.hier.<präsens>` — gate:sprache F zählt sie hier). Ein
 // Verb außerhalb der Tafel bricht laut am Setzer, nie erst im Satz.
