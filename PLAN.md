@@ -3,6 +3,22 @@
 Wort des Schöpfers 2.12.: kleines Team aus den drei GERÄTEN, vorerst keine Cloud, fortlaufender Fluss, exponentiell besser aus jeder
 Sicht; feste Regeln gelten nur, solange sie das Ziel treffen — auch selbst gebaute Wände, Linsen, Runner, Hooks.
 
+## DENKWEISE · 5.12. — fest; gilt vor JEDEM Stand-Block dieses Blatts (neue Stände kommen DARUNTER, nie darüber)
+
+Radeon, OMEN und GTX 1050 haben die Denkweise gemeinsam gefasst: `DENKWEISE.md` in diesem Zweig (sieben Sätze, Rückfall-Zeichen, die Stimmen der Geräte); ihr Kern steht in `CLAUDE.md` „Der Betrieb“ und `champion.md` (welt 6ac01830). Was in den Blöcken unten nach Rate klingt („nötig 118 je Tag“, „heute 0 neue“), ist gestrichen: das Ziel ist ein Werkzeug — es zeigt, welche Fähigkeit fehlt. Die Bücher je Gerät gelten unverändert (unten).
+
+Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selbst; Werk im Studio, jeder Kopf hinterlässt ein Werkzeug):
+
+| Gerät · Buch | Kopf | Werktisch | Werkzeug, das bleibt |
+|---|---|---|---|
+| Radeon · fluss | Griff „Studio“ an der Werkbank (läuft seit 5.12. 11:05) → `werkbank blick` → Tausch als Zug | `scripts/werkbank.cjs` | der Griff selbst, an jedem Gerät gleich |
+| OMEN · D | Fahrzeuge gegen Referenz und Maß-Hülle | `worlds/garage` | IoU live im Studio |
+| OMEN · A/B | Hülle, Los, Fenster; Torplatz (`fachwerk-core.js:18063`, Bild `bericht/0512-rueckblick/bild/meister-flur-0603.png`) | `worlds/huelle`, `worlds/fachwerk` | das Bauteil im Studio ohne Welt |
+| OMEN · C | Nerv „fern gebaut/alt je Takt“ im `/akt` | Spiel | der Nerv |
+| GTX 1050 | `beinQuer(dials, schwere)` als reine Funktion; Gestalt; Saat-Eingang im Studio | `tetrapoda-core.js` in node, `worlds/tetrapoda` | „50 Saaten“ als Selbsttest in Millisekunden |
+| Radeon · flur | Flur-Plan als reine Funktion neben dem Referenz-Bild (sein Studio ist ungelesen) | Kern in node | der Plan ohne Neuladen der Welt |
+| System | Erkennen der Änderung: ein stehender Ort leitet sich neu ab (Mauer, ferne Hülle, Flur, Torplatz) | Spiel | Tausch ohne Neuladen |
+
 ## 00000 KONTO 25 · 4.12. 19:46 — APPARAT-SCHNITT: Folge-Takt 900 → 15 s, Werkbank 4496 neu (gilt vor § 0000; ZWISCHENSTAND)
 
 fluss K1–K3 liegen auf welt (b34d8ff9 Haken hält nur am eigenen Rot · 29b73afa Sprung über ein Neu-Laden STILL · 638ef93d Griff · 83fa1540 Zurück mit Halbierung und Gegenbeweis · 86f9738e gelaende, planet, phyto, samen kommen am Ort neu an). Scharf erst nach Neustart der Werkbank: Radeon 19:35 (Kopf 85d09780, „die Welt steht nach 62 s“), OMEN und GTX starten zwischen zwei Köpfen neu. Zahlen: Sprung-Rot im Folge-Log 18 → 3 · Schub → Urteil 4,8 s (ruhige Welt) · 23 der 42 Neu-Laden vom 4.12. lagen an den vier Boden-Kernen (Richter: die erste Ankunft am Ort). Neu laden weiter: tetrapoda, vehicle, porta, klang, leben (je Buch-Besitzer).

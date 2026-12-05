@@ -1,0 +1,97 @@
+{
+ "satz": "beweis",
+ "stand": {
+  "version": "18.546.658",
+  "sha": "c477434b97a2e161a816e7449067531ac48137e8"
+ },
+ "buehne": {
+  "saison": "summer",
+  "wetter": "sunny",
+  "uhr": 0.5,
+  "bildUhr": 12.5,
+  "tiereGehalten": true,
+  "weltTakte": 0,
+  "stroemte": "Fege-Takt strom wartet, nahWiese wartet, nahStreu wartet, archLod 0/255, streuLod 0/1640 (nach dem Himmel des Schusses — die Welt lebt)",
+  "zeilen": 1080
+ },
+ "geraet": {
+  "backend": "WebGPU",
+  "adapter": "amd rdna-3",
+  "leinwand": [
+   1920,
+   1080
+  ]
+ },
+ "sicht": {
+  "radius": 2,
+  "deckung": 0,
+  "taeter": {},
+  "vordergrund": {
+   "radius": 8,
+   "deckung": 0,
+   "taeter": {},
+   "leib": {
+    "deckung": 0,
+    "taeter": {}
+   }
+  }
+ },
+ "ziel": {
+  "name": "Blickziel",
+  "imBild": true,
+  "ndc": [
+   0,
+   0
+  ],
+  "frei": true,
+  "vor": null,
+  "vorAbstand": null,
+  "leiber": null,
+  "abstand": 25.03,
+  "gestalt": [],
+  "gezeichnet": true
+ },
+ "pose": {
+  "kamera": [
+   -60.07,
+   107.93,
+   -97.57
+  ],
+  "blick": [
+   0.8859,
+   -0.45673,
+   -0.08111
+  ]
+ },
+ "seitenfehler": 0,
+ "bild": {
+  "w": 1280,
+  "h": 720,
+  "mittel": 95.3,
+  "sigma": 33.4,
+  "schwarz": 0.0006,
+  "weiss": 0
+ },
+ "wahl": {
+  "versucht": 1,
+  "gewaehlt": 0,
+  "ungebaut": 0,
+  "posen": [
+   {
+    "k": 0,
+    "kamera": [
+     -60.07,
+     107.93,
+     -97.57
+    ],
+    "rot": [],
+    "ms": 611
+   }
+  ],
+  "ms": 611
+ },
+ "ok": true,
+ "zeile": "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel Blickziel im Bild frei 25.03 m · Luma 95.3 σ 33.4 schwarz 0.1 % weiß 0.0 % · Stand 18.546.658 · Bühne summer sunny 0.50 Tiere gehalten · Gerät WebGPU amd rdna-3 · Blick-Wahl 1 Posen · STRÖMTE an der Frist 10 s: Fege-Takt strom wartet, nahWiese wartet, nahStreu wartet, archLod 0/255, streuLod 0/1640 (nach dem Himmel des Schusses — die Welt lebt)",
+ "rot": [],
+ "urteil": "GRÜN"
+}
