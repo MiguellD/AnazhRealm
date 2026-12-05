@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "bebca4ee1efbe18848efb8f0e782ac6bda6e2071",
+ "gelandet": false,
+ "datum": "2026-12-05T02:21:10.840Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "3776939100",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.07
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3776939100",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 6,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.07 (≤ 0.25) · am Ort 3776939100 · Akt 42 AnazhRealm-acker",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 5, spielZeit 2856 s)",
+  "fenster": {
+   "bild_p95_ms": 31.34,
+   "bild_max_ms": 327.14,
+   "bilder": 2591,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 5, spielZeit 2856 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 5, spielZeit 2856 s)",
+    "Akt 140 AnazhRealm-leib · probe"
+   ],
+   "vram_mb": 253.9,
+   "heap_mb": 1035
+  }
+ }
+}
