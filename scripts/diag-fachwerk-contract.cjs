@@ -546,8 +546,15 @@ function stummFaelle() {
         FC.exportSettlement(dp);
         for (const p of FC.massGedaechtnisBauten()) if (!vor.has(p)) vor.add(p), out.push([n + " " + (p.kultur || "") + "/" + (p.programm || p.rolle || ""), p]);
     }
+    out.push(STUMM_RINNE);
     return out;
 }
+// DER FESTE FALL DER TRAUFRINNE (Koordinator 5.12., Bisect des OMEN an 682144d2): die stumme `dachdeckung/dunkel` bewegt die Hülle nur
+// über die Traufrinne (fachwerk `TRAUFRINNEN-GESETZ`, ohne `DECK.traufe`: z1 2,575 ↔ 2,556 m) — bis hier nahm der Selbsttest sein Haus
+// aus dem Plan „Kachel Samen 3 · 4 750 · 1,0“; seit den Losen der Hofstatt trug der Plan es nicht mehr (195 Häuser, keines bewegt ext),
+// und die Wache war stumm. Der Fall steht fest, gebaut ohne Plan: die fränkische Hof-Scheune 4 × 4 m, wie der Plan sie bis dahin trug
+// prettier-ignore
+const STUMM_RINNE = ["fränkische Hof-Scheune 4 × 4 m (Traufrinne, fest)", {"W":4,"D":4,"storeys":1,"pitchDeg":42,"brace":"k","stil":"huette","hip":0,"roofCurve":0,"dachTyp":"sattel","bogenTyp":"none","seed":843987,"kultur":"fraenkisch","col":{"holz":7626059,"gefach":14071941,"ziegel":11557424,"ziegel2":9389092,"blockholz":7958627,"stamm":7958886},"terrain":0,"rolle":"scheune","parent":41,"baujahr":1406,"wohl":1.03,"treppgiebel":0,"kuppel":0,"portikus":0,"arkade":0,"turm":0,"zinnen":0,"veranda":0,"vorkragung":0,"pilotis":0,"terrasse":0,"viertel":"wohnen","parzelle":{"W":4,"D":4,"storeys":1},"keller":0,"annexN":0,"balcony":0,"grundriss":"I","leute":0,"programm":"hof:scheune"}];
 const STUMM_PLAENE = [
     ["Kachel Samen 3 · 4 750 · 1,0", { kachel: { samen: 3, nH: 4750, i: 1, k: 0 } }],
     ["Kachel Samen 9 · 10 000 · 0,0", { kachel: { samen: 9, nH: 10000, i: 0, k: 0 } }],
@@ -589,13 +596,12 @@ function stummLinse() {
     (ziegel.dachdeckung || (ziegel.dachdeckung = {})).ziegel = 1;
     const dunkel = JSON.parse(JSON.stringify(T));
     (dunkel.dachdeckung || (dunkel.dachdeckung = {})).dunkel = 1;
-    const plan = faelle.filter((f) => f[0].startsWith(STUMM_PLAENE[0][0]));
     const fehler = taeterFaelle(
         [
             { name: "der Ziegel der Deckung stumm (Rezepte)", z: ziegel, muss: /^STUMM dachdeckung[/]ziegel bewegt ext/ },
-            { name: "das Dunkel der Deckung stumm (die Reihenhäuser des Plans)", z: dunkel, muss: /^STUMM dachdeckung[/]dunkel bewegt ext/ },
+            { name: "das Dunkel der Deckung stumm (die Traufrinne des festen Falls)", z: dunkel, muss: /^STUMM dachdeckung[/]dunkel bewegt ext/ },
         ],
-        (t) => stummBefunde(t, t === ziegel ? faelle.slice(0, 3) : plan)
+        (t) => stummBefunde(t, t === ziegel ? faelle.slice(0, 3) : [STUMM_RINNE])
     );
     check("STUMM SELBST-TEST: die gepflanzte stumme Rolle ist ROT beim Namen", !fehler.length, fehler.join(" · "));
     const b = stummBefunde(T, faelle);
