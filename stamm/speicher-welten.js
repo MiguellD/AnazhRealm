@@ -2799,6 +2799,10 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_leuchtKnoten",
         "_instanzMatrixKnoten",
         "_weltNahtKnoten",
+        // das Auge der Wiese und sein Pixel (`_halmImJahr`, stoff-material): der Halm des Studios (Stoff-Cache der Seite) bindet sie
+        // beim Bau — fielen sie, trug er nach dem Abschied am Ort das Auge der alten Welt (Nami 5.12.: 120 m, Band 34 cm statt 2 cm)
+        "_halmFerneAuge",
+        "_halmFernePixel",
         "_instanzMitteKnoten",
         "_baumWindKnoten",
         "_karteWindU",
