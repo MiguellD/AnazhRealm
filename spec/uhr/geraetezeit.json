@@ -40,6 +40,7 @@
   "gelaende-chunks": "messung _acquireVoxelChunkBuild:2 _faedenStumm _nebenFaden:2 · frist _tickFoliageGrowth:2 _tickVoxelChunkStreaming:4",
   "gelaende-fern": "messung _ensureFarWaterSheet:2 · frist _fernRingEinhaengen:2 _fernRingWasserNeu _kronenFeldTakt:2 _kronenFeldWand _pruneDistantVoxelChunks _saatGehtZuEnde _zellGedaechtnisGeht:2",
   "klang": "anzeige playInventoryHoverPing",
+  "koerper-leib": "laden _ofenImFlug:2 _ofenVorratWartet",
   "koerper-fahrt": "messung _tuchTakt · ruhe _tuchGitterRuhe",
   "kreatur-leben": "speicher _creatureRemember _serializeCreature spawnCreatureAt · ki _maybeTriggerCreatureRareEventLlm · frist _todLageTick:2 _todLageTakt",
   "kreatur-verhalten": "buehne _buehneSteht:2",
