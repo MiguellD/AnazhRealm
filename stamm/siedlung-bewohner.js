@@ -2985,7 +2985,7 @@ class AnazhRealm_siedlung_bewohner {
                 if (this._bewohnerHaeuserWachsen(S)) continue; // die Häuser wachsen noch
                 if (!S.listeWerk && !this._bewohnerHuellenDa(S)) continue; // die Häuser stehen erst mit ihrer Hülle
                 // das Werk beginnt hier, es rechnet im Takt-Planer (`_bewohnerWerkTakt`); bis es steht, lebt die Siedlung nicht
-                if (!S.listeWerk) ((S.listeWerk = this._bewohnerListeWerk(S)), (S.werkAb = performance.now()), this._bewohnerZugWartet(S)); // prettier-ignore
+                if (!S.listeWerk) ((S.listeWerk = this._bewohnerListeWerk(S)), (S.werkAb = this.state.weltTakt | 0), this._bewohnerZugWartet(S)); // prettier-ignore
                 continue;
             }
             // der Zug, der am Spieler wartete, baute seine Lose (`_bewohnerZugWartet`): die Leute der neuen Häuser kommen als Folge
@@ -3437,8 +3437,11 @@ class AnazhRealm_siedlung_bewohner {
     // dem neuen Gesetz geprüft; Identität, Ort, Plan und Gang bleiben. → die Zahl der Siedlungen mit Liste
     _bewohnerListenNeu() {
         let n = 0;
+        // (das Werk einer Liste, die noch nicht lebt, rechnet mit dem Generator des ALTEN Gesetzes weiter — es fällt und beginnt im
+        // nächsten Takt nach dem neuen; bis hier lief es nach dem Tausch des Buchs mit dem alten Stamm zu Ende, bewohner2 5.12.)
         for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : [])
-            if (S.liste) [S.aktivListe, n] = [null, n + 1];
+            if (S.listeWerk && !S.lebt && !S.vor) this._bewohnerFort(S);
+            else if (S.liste) [S.aktivListe, n] = [null, n + 1];
         return n;
     }
 
@@ -3578,7 +3581,7 @@ class AnazhRealm_siedlung_bewohner {
         S.lebt = true; // die Liste lebt ab jetzt
         S.planStunde = null;
         S.uhrStunde = ((((Number.isFinite(tag) ? tag : 0.5) % 1) + 1) % 1) * 24;
-        if (S.werkAb != null) S.lebtNachS = (performance.now() - S.werkAb) / 1000; // (der Kennwert, `_bewohnerBlickStand`)
+        if (S.werkAb != null) S.lebtNachTakten = (this.state.weltTakt | 0) - S.werkAb; // (der Kennwert, `_bewohnerBlickStand`: Takte der Welt, keine Wanduhr)
     }
     // DIE LEUTE IM BLICK OFFEN (bewohner2, die EINE Zahl für `_weltOffen` leute und die Frist der Bau-Arbeit): je Siedlung im Nah-Ring
     // das Werk einer Liste, die noch nicht lebt, nur wenn ein Haus ihres Plans im Blick steht (`_bewohnerImBlick`; sonst ist sie ein
@@ -3608,8 +3611,8 @@ class AnazhRealm_siedlung_bewohner {
         return !this._stadtKegelStand || (S.plan.slots || []).some((sl) => this._bewohnerImBlick({ x: S.ox + sl.x, z: S.oz + sl.z })); // prettier-ignore
     }
     // DER KENNWERT „LEUTE IM BLICK“ (bewohner2): je Siedlung mit Liste, wen der Blick trägt (`_bewohnerBraucht` nicht false) und wie
-    // viele davon ihren Leib tragen, dazu die Sekunden vom Beginn ihres Werks bis die Liste lebte (`lebtNachS`) und ob ihr Werk der
-    // Stände noch geht — → [{ name, gebaut, imBlick, lebtNachS, werk, rest }] (die Werkbank und das Studio nennen ihn).
+    // viele davon ihren Leib tragen, dazu die Takte der Welt vom Beginn ihres Werks bis die Liste lebte (`lebtNachTakten`) und ob ihr Werk der
+    // Stände noch geht — → [{ name, gebaut, imBlick, lebtNachTakten, werk, rest }] (die Werkbank und das Studio nennen ihn).
     _bewohnerBlickStand() {
         const st = this.state.timeOfDay;
         const stunde = ((((Number.isFinite(st) ? st : 0.5) % 1) + 1) % 1) * 24;
@@ -3618,7 +3621,7 @@ class AnazhRealm_siedlung_bewohner {
             if (!S.liste && !S.listeWerk) continue;
             let [m, n] = [0, 0];
             for (const b of S.lebt ? S.liste : []) if (this._bewohnerBraucht(b, stunde)) (m++, (n += b.leib && !b.drinnen ? 1 : 0)); // prettier-ignore
-            o.push({ name: S.plan && S.plan.name, gebaut: n, imBlick: m, lebtNachS: S.lebtNachS == null ? null : +S.lebtNachS.toFixed(1), werk: !!S.listeWerk, rest: S.listeRest | 0 }); // prettier-ignore
+            o.push({ name: S.plan && S.plan.name, gebaut: n, imBlick: m, lebtNachTakten: S.lebtNachTakten == null ? null : S.lebtNachTakten, werk: !!S.listeWerk, rest: S.listeRest | 0 }); // prettier-ignore
         }
         return o;
     }
