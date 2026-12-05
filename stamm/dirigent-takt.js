@@ -2866,7 +2866,13 @@ class AnazhRealm_dirigent_takt {
         else this._rueckstrahlLeser().an.value = 0;
         // Das erste fertige Weltbild nimmt den Ladeschirm weg (L2: nie die schwarze Leinwand).
         if (!this.state._weltbildDa || this.state._nachlauf != null) this._ankunftsBild();
-        if (this._standbildWunsch) this._standbildNehmen(); // das Standbild der Welt: dieses Bild der Leinwand (`standbild`)
+        if (this._standbildWunsch)
+            this._standbildNehmen(); // das Standbild der Welt: dieses Bild der Leinwand (`standbild`)
+        else if (
+            this._standbildTuer ||
+            (this.state.renderer.getOutputRenderTarget && this.state.renderer.getOutputRenderTarget())
+        )
+            this._standbildTuerNehmen(); // … und das der Tür: ihr Schuss in der freien Sicht (der Null-Zeichner hat kein Ziel)
         // GPU-Last in den perfSense-Frame-Akku (Draw-Calls + Dreiecke, alle Pässe). Im r184-WebGPU-Info ist
         // `render.calls` ein LEBENSZEIT-Zähler der render()-Aufrufe (reset() löscht ihn nicht) → er
         // vergiftete HUD/Flugschreiber/Regler mit wachsender Phantom-Last. Pro Frame zählt

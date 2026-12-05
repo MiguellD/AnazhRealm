@@ -2270,7 +2270,10 @@ class AnazhRealm_koerper_bewegung {
         [k.width, k.height] = [32, 18];
         const x = k.getContext("2d", { willReadFrequently: true });
         x.drawImage(c, 0, 0, 32, 18);
-        const d = x.getImageData(0, 0, 32, 18).data;
+        return this._standbildToene(x.getImageData(0, 0, 32, 18).data);
+    }
+    // … ihre Töne und ihr Licht aus 32 × 18 Pixeln (RGBA, sRGB) — die Leinwand des Spielbilds und das Ziel der Tür messen gleich
+    _standbildToene(d) {
         const S = new Set();
         const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
         let L = 0;
@@ -2424,21 +2427,108 @@ class AnazhRealm_koerper_bewegung {
         } catch (err) {
             this._bruchMelden("STANDBILD: die Leinwand gab kein Spielbild her (" + (err && err.message) + ")");
         }
-        const [K, frei, skala, mittel] = [AnazhRealm.STANDBILD_MITTEL, N.frei, N.skala, N.mittel];
-        const url = N.url;
-        // die Reihe der letzten 20 verlangten: frei und gezeichnet · leer (ein Ton) · unscharf (unter Skala 1 oder ohne das volle
-        // Mittel) · die Lücke je Klasse (`_standbildLuecke`)
-        let R = this._standbildReihe || (this._standbildReihe = []);
-        if (R.length && !(R[0].z && R[0].z.wasser && R[0].skala && "streamt" in R[0])) R = this._standbildReihe = []; // (die Reihe vor ihren Klassen)
-        R.push({
-            frei,
+        const e = {
+            frei: N.frei,
             leer: N.toene <= 1,
-            skala,
-            mittel,
+            skala: N.skala,
+            mittel: N.mittel,
             licht,
             streamt: N.streamt,
             z: N.z,
+        };
+        this._standbildReiheBuchen(e);
+        for (const ok of W) ok(N.url);
+    }
+    // DAS STANDBILD DER TÜR (erleben.bild.kamera S1, aus dem Fluss der Macher): jeder Schuss der Tür (`werkbank bild`, die Aufnahme
+    // in scripts/lib/ausgabe-aufnahme.cjs) stellt die freie Sicht und zeichnet über `_loopRender` in sein Ausgabe-Ziel — die Welt
+    // selbst setzt nie eines (`setOutputRenderTarget`). Das IST ein Standbild aus freier Lage; bis hier speiste es das Gesetz nicht,
+    // die Reihe stand an der Meister-Welt bei 0, weil dort niemand den Auslöser des Spielers drückt. Jetzt nimmt das Gesetz es am
+    // ENDE des Bilds, in dem die Geschichte das volle Mittel trägt (STANDBILD_MITTEL), aus dem Ziel (die Leinwand trägt im Schuss
+    // noch das Spielbild von vorher) — der letzte solche Augenblick eines Schusses gilt, je Lage EINES (die Mess- und Klassen-Schüsse
+    // derselben Pose sind kein neues Standbild). Gebucht wird am ersten Bild danach ohne Ziel, dem SPIELBILD: steht es an derselben
+    // Pose, misst sich das Licht an ihm; sonst bleibt das Maß offen und das Bild zählt als eines mit anderem Licht.
+    // Unity ScreenCapture (Doku 6000.x): aufnehmen erst, wenn das Bild ganz gerendert ist (WaitForEndOfFrame), superSize 1 = die
+    // Ausgabe-Auflösung — Band: der Schuss fällt am Ende von `_loopRender` nach der Post-Kette, scharf heißt Skala ≥ 1.
+    _standbildTuerNehmen() {
+        const st = this.state;
+        const Z = st.renderer.getOutputRenderTarget();
+        const T = this._standbildTuer;
+        if (T && T.ziel !== Z) this._standbildTuerBuchen(T, !Z); // der Schuss ist vorbei: ohne Ziel ist dies das Spielbild
+        if (!Z || st.cameraMode !== "frei") return;
+        const tr = st.traaNode;
+        const K = AnazhRealm.STANDBILD_MITTEL;
+        const mittel = tr && tr._anlauf ? tr._anlauf.value + 1 : K;
+        const selbe = !!T && T.ziel === Z;
+        if (tr && tr._anlauf ? mittel !== K : selbe) return;
+        const lage = Array.from(st.camera.matrixWorld.elements, (e) => Math.round(e * 100)).join(",");
+        if (!selbe && lage === this._standbildLage) return;
+        const sp = st.scenePass;
+        const [w, h] = [Z.width, Z.height];
+        const N = {
+            ziel: Z,
+            lage,
+            mittel,
+            skala: sp ? sp.getResolutionScale() : 1,
+            streamt: !this._weltSteht(),
+            probe: null,
+        };
+        N.z = this._standbildLuecke();
+        // die Lesung des Ziels steht in der Schlange der GPU vor jedem weiteren Bild des Schusses: sie trägt DIESES Bild
+        N.lesung = st.renderer.readRenderTargetPixelsAsync(Z, 0, 0, w, h).then(
+            (px) => (N.probe = this._standbildToene(this._standbildVerkleinern(px, w, h))),
+            (err) => this._bruchMelden("STANDBILD: das Ziel der Tür gab kein Bild her (" + (err && err.message) + ")")
+        );
+        this._standbildTuer = N;
+    }
+    // 32 × 18 aus dem Ziel: je Feld das Mittel seiner Pixel (jedes zweite in jeder Richtung) — die Verkleinerung der Leinwand
+    // (`_standbildLicht`), aus Zeilen zu W·4 Byte, die WebGPU auf 256 Byte ausrichtet
+    _standbildVerkleinern(px, w, h) {
+        const roh = px instanceof Uint8Array ? px : new Uint8Array(px.buffer || px);
+        const zeile = roh.length >= Math.ceil((w * 4) / 256) * 256 * h ? Math.ceil((w * 4) / 256) * 256 : w * 4;
+        const d = new Uint8ClampedArray(32 * 18 * 4);
+        for (let j = 0; j < 18; j++)
+            for (let i = 0; i < 32; i++) {
+                const [x0, x1, y0, y1] = [
+                    (i * w) >> 5,
+                    ((i + 1) * w) >> 5,
+                    Math.floor((j * h) / 18),
+                    Math.floor(((j + 1) * h) / 18),
+                ];
+                const s = [0, 0, 0];
+                let n = 0;
+                for (let y = y0; y < y1; y += 2)
+                    for (let x = x0, o = y * zeile + x * 4; x < x1; x += 2, o += 8, n++)
+                        ((s[0] += roh[o]), (s[1] += roh[o + 1]), (s[2] += roh[o + 2]));
+                const q = (j * 32 + i) * 4;
+                [d[q], d[q + 1], d[q + 2], d[q + 3]] = [s[0] / n, s[1] / n, s[2] / n, 255];
+            }
+        return d;
+    }
+    _standbildTuerBuchen(T, spielbild) {
+        const st = this.state;
+        this._standbildTuer = null;
+        this._standbildLage = T.lage;
+        let L = 0;
+        const lage = Array.from(st.camera.matrixWorld.elements, (e) => Math.round(e * 100)).join(",");
+        try {
+            if (spielbild && lage === T.lage) L = this._standbildLicht().L;
+        } catch (err) {
+            this._bruchMelden("STANDBILD: die Leinwand gab kein Spielbild her (" + (err && err.message) + ")");
+        }
+        T.lesung.then(() => {
+            const P = T.probe;
+            if (!P) return;
+            const licht = L > 0 && P.L > 0 ? Math.abs(Math.log2(P.L / L)) : null;
+            this._standbildReiheBuchen({ frei: P.toene > 1, leer: P.toene <= 1, skala: T.skala, mittel: T.mittel, licht, streamt: T.streamt, z: T.z, tuer: true }); // prettier-ignore
         });
+    }
+    // DIE REIHE DER LETZTEN 20 (des Spielers und der Tür): frei und gezeichnet · leer (ein Ton) · unscharf (unter Skala 1 oder ohne
+    // das volle Mittel) · das Licht gegen das Spielbild · die Lücke je Klasse (`_standbildLuecke`)
+    _standbildReiheBuchen(eintrag) {
+        const K = AnazhRealm.STANDBILD_MITTEL;
+        let R = this._standbildReihe || (this._standbildReihe = []);
+        if (R.length && !(R[0].z && R[0].z.wasser && R[0].skala && "streamt" in R[0])) R = this._standbildReihe = []; // (die Reihe vor ihren Klassen)
+        R.push(eintrag);
         if (R.length > 20) R.shift();
         // (jedes Standbild nennt den Stand: bis 20 freie Bilder stehen, hält das Maß „standbilder“ die Sprosse ROT)
         // die Lücke einer Klasse: das schlechteste Bild der Reihe, in Prozent dessen, was dort da ist
@@ -2446,7 +2536,8 @@ class AnazhRealm_koerper_bewegung {
         // DIE SPROSSE URTEILT ÜBER DIE VOLLE REIHE: vor dem zwanzigsten Bild schweigt sie (bis hier rief jedes Bild ROT
         // „standbilder 2 … 6 (Soll ≥ 20)“ ins Bruch-Buch); „beim streamen“ steht frei daneben (`bau`: wie viele der 20 fielen,
         // während die Welt nachlud — ihr Licht misst sich trotzdem am Spielbild des nächsten Takts)
-        if (R.length < 20) return void W.forEach((ok) => ok(url));
+        if (R.length < 20) return;
+        const tuer = R.filter((e) => e.tuer); // die Täter der Tür beim Namen (`_standbildTuerNehmen`)
         this._sprosse(
             "erleben.bild.kamera",
             1,
@@ -2476,10 +2567,9 @@ class AnazhRealm_koerper_bewegung {
                 })),
             ],
             "",
-            `standbilder beim streamen ${R.filter((e) => e.streamt).length} von ${R.length} · leer ${R.filter((e) => e.leer).length} · orte ohne leute ${R.reduce((n, e) => Math.max(n, e.z.orte[0] - e.z.orte[1]), 0)} · sichten ${AnazhRealm.SICHTEN.length}`,
+            `standbilder beim streamen ${R.filter((e) => e.streamt).length} von ${R.length} · leer ${R.filter((e) => e.leer).length} · orte ohne leute ${R.reduce((n, e) => Math.max(n, e.z.orte[0] - e.z.orte[1]), 0)} · sichten ${AnazhRealm.SICHTEN.length}${tuer.length ? ` · aus der Tür ${tuer.length} (Skala ${Math.min(...tuer.map((e) => e.skala))}: die Tür hält SZENE_SKALA; ohne Spielbild an ihrer Pose ${tuer.filter((e) => e.licht === null).length}: die Tür kehrt die Sicht zurück)` : ""}`,
             "welt"
         ); // Geltungsraum: die Kamera ist EINE je Welt
-        for (const ok of W) ok(url);
     }
     // DAS EINE SICHTFELD (H3): der EINZIGE Schreiber von camera.fov in der Welt, je Bild aus dem Rig gerufen — die Ruhe
     // KAM_FOV_GRAD, dazu das Tempo der Chase-Cam (`chaseKamera` → fovPlus) und der Bogen-Auszug (fovZug − fovRuhe) × Anteil;
