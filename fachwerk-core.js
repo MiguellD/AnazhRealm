@@ -7620,7 +7620,9 @@
   const rnd=dorfWuerfel(DP.seed);
   const RK=dorfRegion(DP, rnd), {samenT, E0, TS0, ep0, leg0, achse, chronik, leg}=RK; let {region, jahr, spanne, d}=RK;
   const TS=TS0&&TS0.region===region?TS0:technikStand(samenT,region), stand=TS.stand;   /*der Stand in der Region des Orts (mit Legende ihre)*/
-  const nZiel=Math.max(4,Math.min(stadtKern().STADT_FUNKTION.voll,DP.nH||(leg&&stadtKern().GROESSE_N[leg.groesse])||18));         // ZIEL-GESETZ: der Regler IST die Stadt; ohne Regler die Klasse der Epoche (EPOCHEN.groesse, siedlung.K2), sonst 18 (bis K2 der Export-Zwilling 18 neben 24 hier)
+  const nWunsch=DP.nH||(leg&&stadtKern().GROESSE_N[leg.groesse])||18, nVoll=stadtKern().STADT_FUNKTION.voll;
+  if(nWunsch>nVoll) throw new Error('fachwerk DORF: '+nWunsch+' Häuser sind Rang '+groesseVon(nWunsch)+' — ein Plan trägt höchstens '+nVoll+' (stadt-core STADT_FUNKTION.voll); darüber baut die Stadt in Kacheln (exportSettlement, stadt-core viertelWort)');   /*DIE WAND KLEMMT NICHT (stadt 3): bis hier schnitt Math.min den Wunsch still auf die Wand — ein Ort von 4 750 Häusern stand mit 500*/
+  const nZiel=Math.max(4,nWunsch);         // ZIEL-GESETZ: der Regler IST die Stadt; ohne Regler die Klasse der Epoche (EPOCHEN.groesse, siedlung.K2), sonst 18 (bis K2 der Export-Zwilling 18 neben 24 hier)
   const staedtischVon=g=>(g==='markt'||g==='stadt'||g==='grossstadt'||g==='metropole'), kr=rnd(), vor=achse.filter(k=>leg&&EPOCHEN[k].jahr<leg.jahr);
   const NB=DP.neubau||null;   /*DER NEUBAU EINES VIERTELS (der Wiederaufbau, `viertelNeu`): jedes Los steht im Jahr des Neubaus (kein Jahresring), in der Klasse seiner Stadt (`NB.groesse`), ohne Herrn; die Kirche nur, wo eine fiel (`NB.kirche`)*/
   const gStadt=DP.erbe&&DP.erbe.stadt>0?groesseVon(DP.erbe.stadt):null;   /*DIE KACHEL TRAEGT DIE KLASSE IHRER STADT (stadt 3, `viertelWort` erbe.stadt): ein Viertel von 190 Haeusern einer Stadt von 9 310 ist Grossstadt, nie Dorf — die Klasse zaehlt die Stadt, nie die Kachel*/
