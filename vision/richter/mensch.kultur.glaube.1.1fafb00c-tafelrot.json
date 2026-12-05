@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.kultur.glaube",
+ "sprosse": 1,
+ "sha": "1fafb00c39fba023869c1af18c37fd6a73dfe18b",
+ "datum": "2026-12-05T02:15:42.540Z",
+ "soll": "≥ 30 % der Gläubigen im Kultbau; Festtag ≥ 3× Werktag",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kultur.glaube S1: glaeubigen_kultbau_pct 0 (≥ 30) · festtag_x 0 (≥ 3) · am Ort 2124744580 · das Soll des Buchs reißt: glaeubigen_kultbau_pct 0 % (≥ 30) · das Soll des Buchs reißt: festtag_x 0 × (≥ 3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 10, spielZeit 1905 s)",
+    "fenster": {
+     "bild_p95_ms": 54.2,
+     "bild_max_ms": 153.2,
+     "bilder": 1561,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 10, spielZeit 1905 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 10, spielZeit 1905 s)"
+     ],
+     "vram_mb": 204.9,
+     "heap_mb": 888.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kultur.glaube.1.1fafb00c-gtx-afde4e92.json"
+  ],
+  "koepfe": [
+   "1fafb00c39fba023869c1af18c37fd6a73dfe18b"
+  ],
+  "richter": "46d881101c6a",
+  "orte": [
+   "2124744580",
+   "4014218534"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "glaeubigen_kultbau_pct": {
+    "wert": 0,
+    "ort": "2124744580"
+   },
+   "festtag_x": {
+    "wert": 0,
+    "ort": "2124744580"
+   }
+  },
+  "akten": 24,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

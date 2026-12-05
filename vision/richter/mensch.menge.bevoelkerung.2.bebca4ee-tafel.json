@@ -1,0 +1,58 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "bebca4ee1efbe18848efb8f0e782ac6bda6e2071",
+ "datum": "2026-12-05T02:20:10.798Z",
+ "soll": "20 Stichproben-Personen ± 2 m angetroffen",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "GRÜN mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 0.04 (≤ 2) · am Ort 1496180800",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "leute kreist (Welt steht nicht: leute 7)",
+    "fenster": {
+     "bild_p95_ms": 80.03,
+     "bild_max_ms": 1814.62,
+     "bilder": 1269,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "leute kreist (Welt steht nicht: leute 7)",
+     "brach": [
+      "leute kreist (Welt steht nicht: leute 7)"
+     ],
+     "vram_mb": 270.1,
+     "heap_mb": 921
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.bevoelkerung.2.bebca4ee-gtx-8099255c.json"
+  ],
+  "koepfe": [
+   "bebca4ee1efbe18848efb8f0e782ac6bda6e2071"
+  ],
+  "richter": "861e7c12a12c",
+  "orte": [
+   "1496180800",
+   "2124744580",
+   "363366173",
+   "4014218534",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "stichproben_personen_abw_m": {
+    "wert": 1,
+    "ort": "930286066"
+   }
+  },
+  "akten": 149,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
