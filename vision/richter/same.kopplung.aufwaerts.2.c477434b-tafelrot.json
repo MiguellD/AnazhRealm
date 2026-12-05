@@ -88,8 +88,8 @@
   "raum": "ort",
   "schlechtester": {
    "rodung_bevoelkerung_r": {
-    "wert": 0.96,
-    "ort": "-4236,416"
+    "wert": 0.95,
+    "ort": "-610,636"
    },
    "bildpaar_10km_delta_e_tat": {
     "wert": 13.02,
@@ -100,7 +100,7 @@
     "ort": "-960,-1249"
    }
   },
-  "akten": 2127,
+  "akten": 2149,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
