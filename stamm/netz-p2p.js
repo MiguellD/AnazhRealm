@@ -3572,7 +3572,11 @@ class AnazhRealm_netz_p2p {
                         L.push({ name: a.name, geraet: g, um: b.um });
                 }
         }
-        B.konflikte = [...halter].filter(([, L]) => L.length > 1).map(([buch, wer]) => ({ buch, wer }));
+        // die Halter nach Gerät und Name: derselbe Konflikt trägt denselben Schlüssel, wie auch die Arbeiter gerade sortiert stehen
+        const reihe = (a, b) => (a.geraet + "\0" + a.name < b.geraet + "\0" + b.name ? -1 : 1);
+        B.konflikte = [...halter]
+            .filter(([, L]) => L.length > 1)
+            .map(([buch, wer]) => ({ buch, wer: wer.sort(reihe) }));
         const gemeldet = this._werkKonfliktGemeldet || (this._werkKonfliktGemeldet = new Set());
         const jetztKeys = new Set();
         for (const k of B.konflikte) {

@@ -9118,15 +9118,15 @@ function werkBuchTafel(B) {
         z.push(``, `${g} · ${S.rolle} · Tür ${S.tuer ?? "—"} · Linie ${S.kopf || "—"} · gehört ${werkVor(S.gehoert, j)}${S.alt ? " · ALT" : ""} · ${S.arbeiter.length} Arbeiter`); // prettier-ignore
         for (const a of S.arbeiter) {
             const r = a.reiter ? ` · Studio ${a.reiter.studio} Zug ${a.reiter.zug} ${a.reiter.urteil || ""}${a.reiter.s != null ? ` ${a.reiter.s} s` : ""}` : ""; // prettier-ignore
-            z.push(`  ${a.name.padEnd(14)} ${String(a.baum).padEnd(22)} ${String(a.zweig || "—").padEnd(14)} regte sich ${werkVor(a.aktivUm, j)}${a.akt ? ` · Akt ${a.akt.was} ${werkVor(a.akt.um, j)}` : ""}${r} · ${a.buecher.length} Bücher`); // prettier-ignore
+            z.push(`  ${a.name.slice(0, 20).padEnd(20)} ${String(a.baum).slice(0, 24).padEnd(24)} ${String(a.zweig || "—").slice(0, 16).padEnd(16)} regte sich ${werkVor(a.aktivUm, j)}${a.akt ? ` · Akt ${a.akt.was} ${werkVor(a.akt.um, j)}` : ""}${r} · ${a.buecher.length} Bücher`); // prettier-ignore
             for (const b of a.buecher) zeilen.push([b.buch, a.name, g, werkVor(b.um, j), a.reiter ? `Zug ${a.reiter.zug} ${a.reiter.urteil || ""}` : "—"]); // prettier-ignore
         }
     }
     const rot = new Set(B.konflikte.map((k) => k.buch));
     const breit = [4, 3, 5].map((_, i) => Math.min(48, Math.max(["Buch", "wer", "Gerät"][i].length, ...zeilen.map((r) => r[i].length))));
-    z.push("", `${"Buch".padEnd(breit[0])}  ${"wer".padEnd(breit[1])}  ${"Gerät".padEnd(breit[2])}  zuletzt      Zug/Urteil`);
+    z.push("", ` ${"Buch".padEnd(breit[0])}  ${"wer".padEnd(breit[1])}  ${"Gerät".padEnd(breit[2])}  zuletzt      Zug/Urteil`);
     for (const r of zeilen.sort((a, b) => a[0].localeCompare(b[0])))
-        z.push(`${rot.has(r[0]) ? "!" : " "}${r[0].slice(0, 48).padEnd(breit[0] - 1)}  ${r[1].padEnd(breit[1])}  ${r[2].padEnd(breit[2])}  ${r[3].padEnd(11)}  ${r[4]}`); // prettier-ignore
+        z.push(`${rot.has(r[0]) ? "!" : " "}${r[0].slice(0, 48).padEnd(breit[0])}  ${r[1].padEnd(breit[1])}  ${r[2].padEnd(breit[2])}  ${r[3].padEnd(11)}  ${r[4]}`); // prettier-ignore
     z.push("", `KONFLIKTE ${B.konflikte.length}${B.konflikte.map((k) => `\n  ROT ${k.buch}: ${k.wer.map((w) => `${w.name} @ ${w.geraet} (${werkVor(w.um, j)})`).join(" · ")}`).join("")}`); // prettier-ignore
     return z.join("\n");
 }
