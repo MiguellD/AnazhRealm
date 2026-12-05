@@ -13099,17 +13099,27 @@
                 continue;
             }
             quader(F, 0, F.L, -T - 0.04, 0, 0.06, -m.fuge, 0, [0.55, 0.55, 0.55]);
+            // DIE LAGE FÜLLT IHRE LÄNGE MIT EINER ZAHL VON QUADERN, DIE DER SAME NICHT WÜRFELT (die Zeile gilt jedem Samen): die
+            // ungerade Lage beginnt mit einem halben Stein (der Versatz des Verbands), der Rest trägt n = Länge / mittlere Länge
+            // Quader (gerundet); der Same würfelt ihre Längen in `steinM` und streckt sie gemeinsam auf die Länge der Lage — ihre
+            // Breiten wechseln, ihre Zahl nicht. Bis hier würfelte er die Länge Stein um Stein bis zum Ende der Flucht: die Zahl
+            // je Lage, und mit ihr die Dreiecke, hingen am Samen (Samen 1: 15 612 = die Zeile, 3: 15 624, 42: 15 636)
+            var mitte = (m.stein[0] + m.stein[1]) / 2;
             for (k = 0; k < m.lagen; k++) {
                 var y0 = -T + k * m.lage,
                     y1 = Math.min(0, y0 + m.lage),
-                    t = k % 2 ? -(m.stein[0] + m.stein[1]) / 4 : 0;
-                while (t < F.L - 1e-6) {
-                    var l = m.stein[0] + zQ() * (m.stein[1] - m.stein[0]),
-                        t0 = Math.max(0, t),
-                        t1 = Math.min(F.L, t + l);
-                    if (F.L - t1 < m.stein[0] / 2) t1 = F.L; // kein Splitter am Ende der Flucht
+                    halb = k % 2 ? Math.min(mitte / 2, F.L / 2) : 0,
+                    n = Math.max(1, Math.round((F.L - halb) / mitte)),
+                    laengen = [],
+                    summe = 0,
+                    j;
+                for (j = 0; j < n; j++) summe += laengen[j] = m.stein[0] + zQ() * (m.stein[1] - m.stein[0]);
+                var streck = (F.L - halb) / summe,
+                    t = 0;
+                for (j = halb > 0 ? -1 : 0; j < n; j++) {
+                    var t0 = t,
+                        t1 = j < 0 ? halb : j === n - 1 ? F.L : t + laengen[j] * streck;
                     t = t1;
-                    if (t1 - t0 < 0.05) continue;
                     var vor = (zQ() - 0.5) * 0.012,
                         hf = m.quaderFuge / 2;
                     quader(F, t0 + hf, t1 - hf, y0 + hf, y1 - hf, 0.1, vor, 0, ausTon(zQ, 0.12, 0.03));
