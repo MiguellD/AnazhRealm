@@ -5796,6 +5796,11 @@
         // DIE NASE (mm): das Nasenloch (GESICHT_FLAECHE: D.loch) sinkt in die Nase [hoch, zurück], die Flügelfurche um den Flügel
         // [Radius quer, hoch, Tiefe], der Flügel tritt vor; die Nasolabial-Linie [Tiefe, die Wange daneben]
         nase: Object.freeze({ loch: Object.freeze([2.0, 1.5]), furche: Object.freeze([5, 6, 1.0]), fluegel: 0.6, nasolabial: Object.freeze([0.6, 0.5]) }),
+        // DIE STUFE L1 AUS DEMSELBEN NETZ (tag 24): dieselben Züge (Lidrand, Lippenrot, Nasenloch — die harten Ränder bleiben), jede
+        // Weite × `weite`, von den Augen-Ringen nur `ringe` (Spalte, Lidrand, Tarsus/Unterlid, Deckfalte, Fläche), vom Rot die
+        // Zeile `zeilen`, um den Mund der Ring `haut`. Band (Epic, UE5 Static Mesh Automatic LOD: die Gruppe der Engine reduziert je
+        // Stufe auf 50 % der Dreiecke, das Beispiel der Anleitung LOD2 25 %): L1 trägt 25–50 % von L0 — gelesen 1 136 von 3 310 (34 %)
+        grob: Object.freeze({ weite: 2, ringe: Object.freeze([0, 1, 3, 5, 7]), zeilen: Object.freeze([0.5]), haut: Object.freeze([5]) }),
     }); // prettier-ignore
     // Bowyer-Watson über (X, Y): die Dreiecke als Index-Tripel (gegen den Uhrzeigersinn)
     function _delaunay(X, Y) {
@@ -5844,7 +5849,7 @@
         var merk = nurMarken ? _gnMarken : grob ? _gnGrob : _gnMerk,
             alt = merk && merk.get(GZ);
         if (alt && alt.schluessel === schluessel) return alt;
-        var Rz = 0.12 * es[2], mm = Rz / 12, HBe = es[2] / es[0], rRef = GN.rRef; // prettier-ignore
+        var Rz = 0.12 * es[2], mm = Rz / 12, HBe = es[2] / es[0], rRef = GN.rRef, GR = grob ? GN.grob : null, gw = GR ? GR.weite : 1; // prettier-ignore
         var surf = function (t, y, dr) { var r = D.rAn(t, y) + (dr || 0); return [r * Math.sin(t), y, zA + r * Math.cos(t)]; }; // prettier-ignore
         var radial = function (p, dr, dy) { var t = Math.atan2(p[0], p[2] - zA), r = Math.hypot(p[0], p[2] - zA) + dr; return [r * Math.sin(t), p[1] + (dy || 0), zA + r * Math.cos(t)]; }; // prettier-ignore
         var parT = function (p) { return Math.atan2(p[0], p[2] - zA); }; // prettier-ignore
@@ -5880,8 +5885,8 @@
             var Ye = (A.kippe / 2) * xi + s * ((ob ? A.oben : A.unten) + o); // prettier-ignore
             return [Xa, Ya + b * (Ye - Ya)];
         };
-        var augRinge = A.ringe.map(function (R, k) {
-            var o = R[0], umf = Math.PI * (A.laenge / 2 + o + (A.oben + A.unten) / 2 + o), n = Math.max(16, Math.round(umf / R[4])); // prettier-ignore
+        var augRinge = (GR ? GR.ringe.map(function (k) { return A.ringe[k]; }) : A.ringe).map(function (R, k) { // prettier-ignore
+            var o = R[0], umf = Math.PI * (A.laenge / 2 + o + (A.oben + A.unten) / 2 + o), n = Math.max(GR ? 12 : 16, Math.round(umf / (R[4] * gw))); // prettier-ignore
             var ring = { pts: [], poly: [] };
             for (var i = 0; i < n; i++) {
                 var phi = (2 * Math.PI * i) / n, s = Math.sin(phi), XY = spalte(phi, o), ob = s >= 0; // prettier-ignore
@@ -5900,31 +5905,32 @@
         var thCh = D.thCh, sto = D.sto, M = GN.mund; // prettier-ignore
         var randO = function (t) { var u = Math.min(1, Math.abs(t) / thCh); return sto + D.oben * Math.pow(1 - Math.pow(u, 2.2), 0.55) - D.bogen * Math.exp(-Math.pow(t / D.saeule, 2) * 2.5) + D.bogen * 0.4 * Math.exp(-Math.pow((Math.abs(t) - D.saeule) / (0.5 * D.saeule), 2)); }; // prettier-ignore
         var randU = function (t) { var u = Math.min(1, Math.abs(t) / thCh); return sto - D.unten * Math.pow(1 - u * u, 0.6); }; // prettier-ignore
-        var nM = Math.max(8, Math.round((thCh * Q.rLs) / mm / M.weite)), rotPts = []; // prettier-ignore
+        var nM = Math.max(GR ? 5 : 8, Math.round((thCh * Q.rLs) / mm / (M.weite * gw))), rotPts = [], mZeilen = GR ? GR.zeilen : M.zeilen, mHaut = GR ? GR.haut : M.haut; // prettier-ignore
         for (var i = 0; i < nM; i++) {
             var t = (thCh * i) / nM, u = i / nM, tief = -M.spalt * mm * Math.sqrt(1 - u * u); // prettier-ignore
             add(t, sto + 0.15 * mm, surf(t, sto, tief), 4, M.weite);
             add(t, sto - 0.15 * mm, surf(t, sto, tief), 4, M.weite);
-            M.zeilen.forEach(function (f) { add(t, sto + f * (randO(t) - sto), surf(t, sto + f * (randO(t) - sto)), 1, M.weite); add(t, sto + f * (randU(t) - sto), surf(t, sto + f * (randU(t) - sto)), 1, M.weite); }); // prettier-ignore
+            mZeilen.forEach(function (f) { add(t, sto + f * (randO(t) - sto), surf(t, sto + f * (randO(t) - sto)), 1, M.weite); add(t, sto + f * (randU(t) - sto), surf(t, sto + f * (randU(t) - sto)), 1, M.weite); }); // prettier-ignore
             rotPts.push(add(t, randO(t), surf(t, randO(t), M.rand * mm), 0, M.weite), add(t, randU(t), surf(t, randU(t), M.rand * mm), 0, M.weite));
-            M.haut.forEach(function (o) { add(t, randO(t) + o * mm, surf(t, randO(t) + o * mm), 0, M.weite + o * 0.4); add(t, randU(t) - o * mm, surf(t, randU(t) - o * mm), 0, M.weite + o * 0.4); }); // prettier-ignore
+            mHaut.forEach(function (o) { add(t, randO(t) + o * mm, surf(t, randO(t) + o * mm), 0, M.weite + o * 0.4); add(t, randU(t) - o * mm, surf(t, randU(t) - o * mm), 0, M.weite + o * 0.4); }); // prettier-ignore
         }
         marken.ch = add(thCh, sto, surf(thCh, sto), 0, M.weite).p;
         rotPts.push(pts[pts.length - 1]);
-        M.haut.forEach(function (o) {
+        mHaut.forEach(function (o) {
             for (var a = -2; a <= 2; a++) { var al2 = (a * Math.PI) / 6, t2 = thCh + (o * mm * Math.cos(al2)) / Q.rLs, y2 = sto + o * mm * Math.sin(al2); add(t2, y2, surf(t2, y2), 0, M.weite + o * 0.4); } // prettier-ignore
         });
         harte.push({ pts: rotPts, innen: function (t, y) { return Math.abs(t) < thCh && y < randO(t) && y > randU(t); }, ton: 1 }); // prettier-ignore
         // die Säulen des Philtrums (vor) und seine Rinne (zurück), vom Amorbogen bis unter die Columella
-        for (var py = randO(D.saeule) + 2 * mm; py < P.Sn[0] - 2 * mm; py += 2 * mm) {
+        for (var py = randO(D.saeule) + 2 * mm; py < P.Sn[0] - 2 * mm; py += 2 * gw * mm) {
             add(D.saeule, py, surf(D.saeule, py, M.saeule * mm), 0, 2);
             if (py > randO(0) + 2 * mm) add(0, py, surf(0, py, -M.rinne * mm), 0, 2);
         }
         // (3) DIE NASE: das Nasenloch (sein Rand hart, innen sinkt es in die Nase — der Überhang), der Flügel, seine Furche
         var NS = GN.nase, L = D.loch, lochPts = []; // prettier-ignore
         [[0.5, 12], [1, 18], [1.7, 20]].forEach(function (R, k) {
-            for (var i = 0; i < R[1]; i++) {
-                var a = (2 * Math.PI * i) / R[1], t = L[0] + R[0] * L[2] * Math.cos(a), y = L[1] + R[0] * L[3] * Math.sin(a); // prettier-ignore
+            var nL = Math.max(8, Math.round(R[1] / gw));
+            for (var i = 0; i < nL; i++) {
+                var a = (2 * Math.PI * i) / nL, t = L[0] + R[0] * L[2] * Math.cos(a), y = L[1] + R[0] * L[3] * Math.sin(a); // prettier-ignore
                 var q = add(t, y, k === 0 ? radial(surf(t, y), -NS.loch[1] * mm, NS.loch[0] * mm) : surf(t, y, k === 2 ? 0.3 * mm : 0), k === 0 ? 2 : 0, 1.6); // prettier-ignore
                 if (k === 1) lochPts.push(q);
             }
@@ -5932,15 +5938,15 @@
         add(L[0], L[1], radial(surf(L[0], L[1]), -NS.loch[1] * 1.4 * mm, NS.loch[0] * 1.3 * mm), 2, 1.6);
         harte.push({ pts: lochPts, innen: function (t, y) { return Math.pow((Math.abs(t) - L[0]) / L[2], 2) + Math.pow((y - L[1]) / L[3], 2) < 1; }, ton: 2 }); // prettier-ignore
         var rAl = Math.hypot(Q.al[0], Q.al[2] - zA), trA = (NS.furche[0] * mm) / rAl, tA = Q.thAl - 0.6 * trA, yA = Q.al[1] + mm; // prettier-ignore
-        for (var a = -80; a <= 140; a += 12) {
+        for (var a = -80; a <= 140; a += 12 * gw) {
             var c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); // prettier-ignore
             add(tA + trA * c, yA + NS.furche[1] * mm * s, surf(tA + trA * c, yA + NS.furche[1] * mm * s, -NS.furche[2] * mm), 0, 1.8);
             var q = add(tA + 0.6 * trA * c, yA + 0.6 * NS.furche[1] * mm * s, surf(tA + 0.6 * trA * c, yA + 0.6 * NS.furche[1] * mm * s, NS.fluegel * mm), 0, 1.8); // prettier-ignore
-            if (a === 4) marken.al = q.p;
+            if (a === 4 || (GR && a === 16)) marken.al = q.p;
         }
         // die Nasolabial-Linie: vom Fuß des Flügels zum Mundwinkel, seitlich die Wange
-        for (var k = 0; k <= 8; k++) {
-            var f = k / 8, t = Q.thAl + (3 * mm) / rAl + f * (thCh + (5 * mm) / Q.rLs - Q.thAl - (3 * mm) / rAl), y = P.Sn[0] + mm + f * (sto - 5 * mm - P.Sn[0] - mm); // prettier-ignore
+        for (var k = 0, kN = Math.round(8 / gw); k <= kN; k++) {
+            var f = k / kN, t = Q.thAl + (3 * mm) / rAl + f * (thCh + (5 * mm) / Q.rLs - Q.thAl - (3 * mm) / rAl), y = P.Sn[0] + mm + f * (sto - 5 * mm - P.Sn[0] - mm); // prettier-ignore
             add(t, y, surf(t, y, -NS.nasolabial[0] * mm), 0, 3.5);
             add(t + (3 * mm) / rRef, y, surf(t + (3 * mm) / rRef, y, NS.nasolabial[1] * mm), 0, 3.5);
         }
@@ -5952,10 +5958,10 @@
             return nm;
         }
         // (5) DER RAND (fest, jede Weite) und die Fläche dazwischen, die Weite wächst mit dem Abstand zum nächsten Zug
-        var zuege = pts.length, wd = GN.weite; // prettier-ignore
-        for (var yy = yBf(Th); yy <= yT + 1e-9; yy += (yT - yBf(Th)) / Math.round((yT - yBf(Th)) / (6 * mm))) add(Th, yy, surf(Th, yy), 0, 6); // prettier-ignore
-        for (var tt = (6 * mm) / rRef; tt < Th - (3 * mm) / rRef; tt += (6 * mm) / rRef) { add(tt, yBf(tt), surf(tt, yBf(tt)), 0, 6); add(tt, yT, surf(tt, yT), 0, 6); } // prettier-ignore
-        var kand = [], st = 1.8 * mm; // prettier-ignore
+        var zuege = pts.length, wd = GN.weite.map(function (w, i) { return i === 1 ? w : w * gw; }); // prettier-ignore
+        for (var yy = yBf(Th); yy <= yT + 1e-9; yy += (yT - yBf(Th)) / Math.round((yT - yBf(Th)) / (6 * gw * mm))) add(Th, yy, surf(Th, yy), 0, 6 * gw); // prettier-ignore
+        for (var tt = (6 * gw * mm) / rRef; tt < Th - (3 * gw * mm) / rRef; tt += (6 * gw * mm) / rRef) { add(tt, yBf(tt), surf(tt, yBf(tt)), 0, 6 * gw); add(tt, yT, surf(tt, yT), 0, 6 * gw); } // prettier-ignore
+        var kand = [], st = 1.8 * gw * mm; // prettier-ignore
         for (var cy = yB + st; cy < yT - st * 0.5; cy += st)
             for (var ct = 0; ct < Th - (st * 0.5) / rRef; ct += st / rRef) {
                 if (cy < yBf(ct) + st * 0.5 || _imPoly(spaltPoly, ct, cy) || Math.pow((ct - L[0]) / L[2], 2) + Math.pow((cy - L[1]) / L[3], 2) < 1 || (ct < thCh && cy < randO(ct) && cy > randU(ct))) continue; // prettier-ignore

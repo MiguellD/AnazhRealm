@@ -12288,8 +12288,9 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
         geo.setIndex(new THREE.BufferAttribute(LK.idx, 1));
         // DAS GESICHT IST EIN NETZ MIT SCHLEIFEN (tag 22, koerper `gesichtNetz`): an der nahen Stufe fällt die Haut des Felds im
         // Gesicht, das Netz tritt an ihre Stelle (seine Ecken hinten an die der Haut gehängt, sie färbt dieselbe Regel); nach dem
-        // Färben wird es ein eigener Körper (fest: der Kollaps der Kopf-Haut berührt seine Ringe nie)
-        const netz = fein ? null : __gesichtNetzEin(kern, kopf, geo, zuKopf, LK, false);
+        // Färben wird es ein eigener Körper (fest: der Kollaps der Kopf-Haut berührt seine Ringe nie). JEDE STUFE (tag 24): die grobe
+        // trägt dasselbe Netz in ihrer Weite (`GESICHT_NETZ.grob`) — bis hier zeichnete L1 das Gesicht aus dem Raster des Felds
+        const netz = __gesichtNetzEin(kern, kopf, geo, zuKopf, LK, fein);
         geo.computeVertexNormals();
         // je Vertex die Farbe des nächsten Primitivs (normierter Abstand |Mi·p|/r − 1), linear wie das Material
         const farbeVon = new Map();

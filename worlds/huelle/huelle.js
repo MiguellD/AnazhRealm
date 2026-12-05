@@ -2545,7 +2545,19 @@
                 const ov = wirt._foundryGestaltOv(praegung);
                 const g = new T.Group();
                 const werk = (g.userData.werk = { art: rec.kind, rezept: w.preset, lod, fluegel: [], raeder: [], leib: null, tris: 0, frei: 0, null: 0 });
-                const ofen = wirt._workshopOvenPreview(rec, w.preset, ov, lod);
+                // DIE GESTALT EINES BEWOHNERS (`w.gestalt`: das `ov` einer Gestalt der Welt, `_bewohnerGestalten` — Gesicht, Kopf, Tracht):
+                // der Leib gießt sie über DENSELBEN Weg wie die Welt (`_bewohnerLeibAn`: `_buildHumanGroup(G.ov)` unter dem Sentinel des
+                // Mitspielers, ohne die Übergabe des Spielers) — bis hier schluckte der Prüfer der Übergabe jede Zahl außer seinen acht
+                // Zeilen, und die Bühne zeigte für jede Gestalt denselben Menschen (24 Saaten, L1, L2: je 53 776 Dreiecke, tag 23)
+                const gestalt = w.gestalt && typeof w.gestalt === "object" && rec.kind === "koerper" ? w.gestalt : null;
+                const peer = wirt._activePeerUebergabe;
+                if (gestalt) wirt._activePeerUebergabe = {};
+                let ofen;
+                try {
+                    ofen = wirt._workshopOvenPreview(rec, w.preset, gestalt ? Object.assign({}, ov || {}, gestalt) : ov, lod);
+                } finally {
+                    if (gestalt) wirt._activePeerUebergabe = peer;
+                }
                 if (ofen !== undefined) {
                     wirt._wsOvenMemo = null; // der Guss gehört der Bühne, nie dem Memo der Werkstatt
                     if (!ofen) throw new Error("DIE BÜHNE: der Ofen der Welt gießt keinen Leib (" + rec.kind + " " + w.preset + ")");
@@ -2571,7 +2583,12 @@
                     }
                     B.fluegel(g, null);
                 }
-                g.traverse((x) => nichtsTeil(x) || (werk.tris += (x.geometry.index ? x.geometry.index.count : x.geometry.attributes.position.count) / 3));
+                // gezählt wird, was das Auge sieht: die Gelenk-Gestalt trägt beide Stufen, nur eine zeichnet (Ebene 0 des Auges)
+                const sieht = (x) => {
+                    for (let p = x; p; p = p.parent) if (!p.visible) return false;
+                    return (x.layers.mask & 1) !== 0;
+                };
+                g.traverse((x) => nichtsTeil(x) || !sieht(x) || (werk.tris += (x.geometry.index ? x.geometry.index.count : x.geometry.attributes.position.count) / 3));
                 return g;
             });
         // DIE FLÜGEL EINES WERKS (Tor, Haustür) beim Öffnungs-Anteil `act` 0..1 (eine Zahl, oder je Flügel `act(tuer, ruhe)`) — der
