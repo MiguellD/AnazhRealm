@@ -5814,6 +5814,7 @@
         // Sport-Töpfe mit Klappe. Vorher stand hier der Boxer-Sechs des Porsche 992 (das Rezept trug den 992).
         gt: { name: "v8lt2", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 8, 7, 2, 6, 5, 4, 3], bank: [0, 1, 0, 1, 0, 1, 0, 1],
               bohrungMm: 103.25, hubMm: 92, leerlaufUpm: 700, nennUpm: 6450, begrenzerUpm: 6600, gaenge: 8, getriebe: "dk", momentUpm: 5150,
+              uebersetzung: [2.91, 1.76, 1.22, 0.88, 0.65, 0.51, 0.4, 0.33], achse: 5.18,
               kruemmerM: [0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45], sammlerM: 0.4, rohrM: 1.3, rohrDmm: 70, topfL: 14, anlage: "doppel", muendungAbstandM: 0.9, ansaugM: 0.3 },
         // Mittelmotor-V8 mit flacher Kurbel: Ferrari F136 F (458 Italia) 4 497 cm³, Bohrung 94 × Hub 81 mm, Nenn 9 000 (ANGABE,
         // Wikipedia „Ferrari F136 engine"; Begrenzer 9 000, ANGABE Ferrari 458 Italia), sieben Gänge (Doppelkupplung, ANGABE), flache Kurbel 180°, 90°-V; Zündfolge
@@ -5821,29 +5822,32 @@
         // 4-2-1-Fächer je Bank (GEWÄHLT 0,45 m), je Bank ein Strang (doppel), offene Sport-Töpfe
         supersport: { name: "v8flach", bauart: "v", bankwinkel: 90, kurbel: "flach", zylinder: 8, zuendfolge: [1, 5, 3, 7, 4, 8, 2, 6], bank: [0, 0, 0, 0, 1, 1, 1, 1],
               bohrungMm: 94, hubMm: 81, leerlaufUpm: 1000, nennUpm: 9000, begrenzerUpm: 9000, gaenge: 7, getriebe: "dk", momentUpm: 6000,
+              uebersetzung: [3.08, 2.19, 1.63, 1.29, 1.03, 0.84, 0.69], achse: 5.14,
               kruemmerM: [0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45], sammlerM: 0.35, rohrM: 1.0, rohrDmm: 63, topfL: 12, anlage: "doppel", muendungAbstandM: 0.9, ansaugM: 0.22 },
         // W222 S 500 (Mercedes M278 DE 46 LA, V8 biturbo): 4 663 cm³, Bohrung 92,9 × Hub 86 mm, Zündfolge 1-5-4-2-6-3-7-8 (ANGABE,
         // Wikipedia „Mercedes-Benz M278", motorreviewer M278), Querebene, 90°-V, Bank 1–4 / 5–8; Nenn 5 250–5 500. Je Bank ein Turbo am
         // Guss-Krümmer (GEWÄHLT, ungleich: 0,22–0,40 m), zwei Stränge bis zu den Mündungen links und rechts (doppel), große Töpfe;
         // 7G-TRONIC PLUS, sieben Gänge (ANGABE, Mercedes-Benz W222 bis 2015)
         limousine: { name: "v8quer", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 5, 4, 2, 6, 3, 7, 8], bank: [0, 0, 0, 0, 1, 1, 1, 1],
-              bohrungMm: 92.9, hubMm: 86, leerlaufUpm: 650, nennUpm: 5500, begrenzerUpm: 6300, gaenge: 7, getriebe: "wandler", aufladung: "turbo",
+              bohrungMm: 92.9, hubMm: 86, leerlaufUpm: 650, nennUpm: 5250, begrenzerUpm: 6300, gaenge: 7, getriebe: "wandler", aufladung: "turbo",
+              momentUpm: 2650, uebersetzung: [4.377, 2.859, 1.921, 1.368, 1, 0.82, 0.728], achse: 2.65,
               kruemmerM: [0.22, 0.3, 0.36, 0.4, 0.4, 0.36, 0.3, 0.22], sammlerM: 0.6, rohrM: 3.4, rohrDmm: 65, topfL: 30, anlage: "doppel", muendungAbstandM: 1.3, ansaugM: 0.4 },
         // Golf 8 1.5 TSI (VW EA211 evo): 1 498 cm³, Bohrung 74,5 × Hub 85,9 mm, Zündfolge 1-3-4-2 (ANGABE, Wikipedia „VW EA211"),
         // Turbo, ein Strang; Nenn 5 000–6 000; sechs Gänge (Schaltgetriebe, ANGABE VW)
         kompakt_fwd: { name: "r4", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 4, zuendfolge: [1, 3, 4, 2], bank: [0, 0, 0, 0],
-              bohrungMm: 74.5, hubMm: 85.9, leerlaufUpm: 850, nennUpm: 5500, begrenzerUpm: 6500, gaenge: 6, aufladung: "turbo",
+              bohrungMm: 74.5, hubMm: 85.9, leerlaufUpm: 850, nennUpm: 5000, begrenzerUpm: 6500, gaenge: 6, aufladung: "turbo", momentUpm: 1500,
               kruemmerM: [0.24, 0.2, 0.2, 0.24], sammlerM: 0.4, rohrM: 3.0, rohrDmm: 50, topfL: 14, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.35 },
         // L460 P400 (JLR Ingenium AJ300, Reihen-Sechs 3,0 l): 2 996 cm³, Bohrung 83 × Hub 92,29 mm, Zündfolge 1-5-3-6-2-4 (ANGABE,
         // Wikipedia „Jaguar Land Rover Ingenium engine"; die Folge jedes Reihen-Sechsers), Twin-Scroll-Turbo: zwei Sammler zu je drei
         // (1–3, 4–6), ein Strang; ZF-Automatik mit acht Gängen (ANGABE, Range Rover L460)
         suv: { name: "r6", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 6, zuendfolge: [1, 5, 3, 6, 2, 4], bank: [0, 0, 0, 1, 1, 1],
               bohrungMm: 83, hubMm: 92.29, leerlaufUpm: 700, nennUpm: 5500, begrenzerUpm: 6500, gaenge: 8, getriebe: "wandler", aufladung: "turbo",
+              momentUpm: 3500, uebersetzung: [5.5, 3.52, 2.2, 1.72, 1.317, 1, 0.823, 0.64], achse: 3.55,
               kruemmerM: [0.3, 0.26, 0.22, 0.22, 0.26, 0.3], sammlerM: 0.5, rohrM: 3.6, rohrDmm: 60, topfL: 28, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.38 },
         // Vivaro 2.0 Diesel (PSA/Stellantis DW10, 2,0 BlueHDi): 1 997 cm³, Bohrung 85 × Hub 88 mm, Zündfolge 1-3-4-2 (ANGABE, Wikipedia
         // „PSA DW engine"), Diesel mit Turbo; Nenn 3 750, Begrenzer ≈ 4 500
         transporter: { name: "r4diesel", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 4, zuendfolge: [1, 3, 4, 2], bank: [0, 0, 0, 0],
-              bohrungMm: 85, hubMm: 88, leerlaufUpm: 800, nennUpm: 3750, begrenzerUpm: 4500, gaenge: 6, diesel: true, aufladung: "turbo",
+              bohrungMm: 85, hubMm: 88, leerlaufUpm: 800, nennUpm: 4000, begrenzerUpm: 4500, gaenge: 6, diesel: true, aufladung: "turbo", momentUpm: 2000,
               kruemmerM: [0.2, 0.17, 0.17, 0.2], sammlerM: 0.4, rohrM: 3.8, rohrDmm: 55, topfL: 16, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.45 },
         // F-150 5.0 Ti-VCT V8 („Coyote“, 4. Generation): 5 038 cm³, Bohrung 3,66 × Hub 3,65 in (93,0 × 92,7 mm), saugend, 90°-V, 400 hp
         // bei 6 000/min, 410 lb-ft bei 4 250/min, 10-Gang-Automatik (ANGABE, Ford „2024 F-150 Technical Specifications"); Zündfolge
@@ -5854,6 +5858,7 @@
         // dem Hinterrad (anlage einzel, Rohr 3 in)
         pickup: { name: "v8coyote", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 5, 4, 8, 6, 3, 7, 2], bank: [0, 0, 0, 0, 1, 1, 1, 1],
               bohrungMm: 93, hubMm: 92.7, leerlaufUpm: 600, nennUpm: 6000, begrenzerUpm: 6500, gaenge: 10, getriebe: "wandler", momentUpm: 4250,
+              uebersetzung: [4.696, 2.985, 2.146, 1.769, 1.52, 1.275, 1, 0.854, 0.689, 0.636], achse: 3.31,
               kruemmerM: [0.36, 0.38, 0.4, 0.42, 0.42, 0.4, 0.38, 0.36], sammlerM: 0.5, rohrM: 3.2, rohrDmm: 76, topfL: 32, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.5 },
     };
     // der frühe Motorwagen (um 1900): ein stehender Zweizylinder, die Kurbel mit beiden Zapfen gleich (360°: gleiche Abstände), 1,5 l
@@ -5890,6 +5895,15 @@
     //   klein, liefer: VW Käfer 1100 / Transporter T1 — Boxer-Vier 1 131 cm³, 25 PS = 18 kW bei 3 300/min (Volkswagen Newsroom,
     //           Steckbrief Käfer 1100), Hub 64 mm, die Bohrung 75 mm aus Hubraum und Hub gerechnet, Zündfolge 1-4-3-2, Zylinder 1–2 /
     //           3–4 je Seite, vier Gänge
+    // DER MOTOR DES FORD GT 2017 (Supersport-Knoten): 3,5-l-EcoBoost-V6 mit zwei Turbos, 3 497 cm³, Bohrung 92,51 × Hub 86,7 mm,
+    // 482 kW bei 6 250/min, 745 Nm bei 5 900/min, Getrag 7DCL750: 3,397 / 2,186 / 1,626 / 1,285 / 1,029 / 0,839 / 0,634, Achse
+    // 3,667 (Ford-Datenblatt 05/2017, Pressemappe 25.01.2017). 60°-V; Zündfolge 1-4-2-5-3-6 und Bank 1–3 / 4–6 der Cyclone-Familie,
+    // auf der der EcoBoost-V6 steht (GEWÄHLT: das Datenblatt nennt sie nicht); Leerlauf, Begrenzer und Abgasanlage GEWÄHLT
+    // prettier-ignore
+    const MOTOR_ECOBOOST35 = { name: "v6ecoboost", bauart: "v", bankwinkel: 60, kurbel: "quer", zylinder: 6, zuendfolge: [1, 4, 2, 5, 3, 6], bank: [0, 0, 0, 1, 1, 1],
+        bohrungMm: 92.51, hubMm: 86.7, leerlaufUpm: 750, nennUpm: 6250, begrenzerUpm: 7000, gaenge: 7, getriebe: "dk", momentUpm: 5900, aufladung: "turbo",
+        uebersetzung: [3.397, 2.186, 1.626, 1.285, 1.029, 0.839, 0.634], achse: 3.667,
+        kruemmerM: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], sammlerM: 0.35, rohrM: 1.1, rohrDmm: 70, topfL: 10, anlage: "doppel", muendungAbstandM: 0.3, ansaugM: 0.3 };
     // prettier-ignore
     const MOTOR_XK120 = { name: "r6xk", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 6, zuendfolge: [1, 5, 3, 6, 2, 4], bank: [0, 0, 0, 1, 1, 1],
         bohrungMm: 83, hubMm: 106, leerlaufUpm: 600, nennUpm: 5000, begrenzerUpm: 6000, gaenge: 4, uebersetzung: [3.375, 1.982, 1.367, 1], achse: 3.64,
@@ -5897,12 +5911,12 @@
         schubAbschaltung: false };
     // prettier-ignore
     const MOTOR_KAPITAEN = { name: "r6kapitaen", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 6, zuendfolge: [1, 5, 3, 6, 2, 4], bank: [0, 0, 0, 1, 1, 1],
-        bohrungMm: 80, hubMm: 82, leerlaufUpm: 450, nennUpm: 3500, begrenzerUpm: 4000, gaenge: 3,
+        bohrungMm: 80, hubMm: 82, leerlaufUpm: 450, nennUpm: 3500, begrenzerUpm: 4000, gaenge: 3, momentUpm: 1700,
         kruemmerM: [0.4, 0.32, 0.25, 0.25, 0.32, 0.4], sammlerM: 0.5, rohrM: 3.2, rohrDmm: 45, topfL: 10, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.35,
         schubAbschaltung: false };
     // prettier-ignore
     const MOTOR_KAEFER = { name: "boxer4kaefer", bauart: "boxer", bankwinkel: 180, kurbel: "boxer", zylinder: 4, zuendfolge: [1, 4, 3, 2], bank: [0, 0, 1, 1],
-        bohrungMm: 75, hubMm: 64, leerlaufUpm: 800, nennUpm: 3300, begrenzerUpm: 3700, gaenge: 4, momentUpm: 2000,
+        bohrungMm: 75, hubMm: 64, leerlaufUpm: 800, nennUpm: 3300, begrenzerUpm: 3700, gaenge: 4, momentUpm: 2000, uebersetzung: [3.6, 2.07, 1.25, 0.8],
         kruemmerM: [0.5, 0.5, 0.5, 0.5], sammlerM: 0.2, rohrM: 0.3, rohrDmm: 35, topfL: 6, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.45,
         schubAbschaltung: false };
     // die Fahrwerte des XK120 (`fahrDerZeit`): 119 kW (ANGABE) auf 1 220 kg (Leergewicht, Goodwood „Jaguar XK120 buyer's guide“)
@@ -5911,9 +5925,19 @@
     // haften schwächer (`grip` GEWÄHLT)
     const FAHR_XK120 = { masseKg: 1220, leistung: 97.5, cw: 0.53, lastHinten: 0.5, grip: 0.8, antriebAchse: "hinten" };
     // die Fahrwerte des Käfers (Ahn klein der Pontonform): 18 kW (ANGABE, VW Newsroom) auf 775 kg (Leergewicht Typ 11, auto motor
-    // und sport „Brezelkäfer Typ 11“) = 23,2 kW/t; cw GEWÄHLT 0,48 (keine Angabe der Zeit), Last hinten GEWÄHLT 0,6 (Heckmotor), das
+    // und sport „Brezelkäfer Typ 11“) = 23,2 kW/t; Spitze 105 km/h, 0–100 km/h 50 s, Gänge 3,60 / 2,07 / 1,25 / 0,80 (Wikipedia „VW
+    // Käfer“, VW-Betriebsanleitung 1950); cw GEWÄHLT 0,42 (die Stirn der Form, Spur × Dach 2,0 m², ist größer als die des runden
+    // Käfers: mit cw 0,48 lief er 100 statt 105 km/h), Last hinten GEWÄHLT 0,6 (Heckmotor), das
     // Gas hinten, die Diagonal-Reifen 5.00-16 der Zeit (`grip` GEWÄHLT)
-    const FAHR_KAEFER = { masseKg: 775, leistung: 23.2, cw: 0.48, lastHinten: 0.6, grip: 0.8, antriebAchse: "hinten" };
+    const FAHR_KAEFER = { masseKg: 775, leistung: 23.2, cw: 0.42, lastHinten: 0.6, grip: 0.8, antriebAchse: "hinten" };
+    // DIE FAHRWERTE DER ÜBRIGEN KNOTEN (Koordinator 6.12., „Quellwerte aller Gattungen“): masseKg und Leistung der Quelle (leistung =
+    // kW ÷ Masse), cw und Last, wo die Quelle sie nennt, sonst GEWÄHLT; die Achse des Gases (`antriebAchse`; ohne Angabe Allrad).
+    //   Kapitän '48 (der Grund der Pontonform: Limousine, SUV, Pickup): 40 kW, 1 210 kg (ADAC Autokatalog „Opel Kapitän '48“);
+    //     Spitze 126 km/h, 0–100 km/h 29,0 s (ebd.); cw GEWÄHLT 0,5, Last GEWÄHLT 50/50, das Gas hinten
+    //   VW T1 (Ahn liefer): 18,4 kW, 890 kg (Wikipedia „VW T1“, ADAC), Spitze 85 km/h (ebd.); cw GEWÄHLT 0,5 (die Stirn des
+    //     Kastens), Last hinten GEWÄHLT 0,55 (Heckmotor), das Gas hinten
+    const FAHR_KAPITAEN = { masseKg: 1210, leistung: 33.1, cw: 0.5, lastHinten: 0.5, grip: 0.8, antriebAchse: "hinten" };
+    const FAHR_T1 = { masseKg: 890, leistung: 20.7, cw: 0.5, lastHinten: 0.55, grip: 0.8, antriebAchse: "hinten" };
     // ══ DER ANTRIEBSSTRANG AUS DER FORM (Koordinator 6.12.: „Leistungskurve aus dem MOTOR-Rezept, Gänge aus den Übersetzungen der
     // Quelle, Schaltzeit nach Epoche und Getriebeart; der Klang folgt der Drehzahl“). Vorher zog jeder Motor ohne Getriebe: volles
     // Moment bis vKnick 12 m/s, darüber volle Leistung bei jedem Tempo — der XK120 lief 0–60 mph in 6,4 s (Quelle 10,0 s).
@@ -5926,7 +5950,8 @@
     //   DIE GÄNGE: `uebersetzung` (Getriebe) × `achse` der Quelle und der Rad-Halbmesser der Form: im Gang k fährt Nenn bei
     //     v_k = Nenn/60 · 2π · radR / (ü_k · Achse). Fehlt die Achse, trägt der letzte Gang Nenn bei vmax (GEWÄHLT); fehlen die
     //     Gänge, sind sie geometrisch gespreizt über `gaenge` mit der Spreizung 1,2 · n^0,85 (GEWÄHLT: 4 Gänge 3,9, 6 Gänge 5,4,
-    //     8 Gänge 7,0 — die Spanne der Getriebe ihrer Art), der letzte Gang Nenn bei vmax.
+    //     8 Gänge 7,0 — die Spanne der Getriebe ihrer Art), der letzte Gang Nenn bei vmax; ab sechs Gängen fährt der vorletzte die
+    //     Spitze und der letzte ist Schongang (GEWÄHLT, der Bau der Getriebe von heute).
     //   DIE WAHL DES GANGS: unter Vollgas der Gang mit dem meisten Zug unter dem Begrenzer (der jetzige bleibt, bis ein anderer
     //     3 % mehr zieht); unter Teillast (Soll = Gas × Zug des besten Gangs) der höchste Gang, der das Soll trägt und über der
     //     Ruckel-Grenze (1,5 · Leerlauf, GEWÄHLT wie der Klang) dreht. Im ersten Gang unter der Anfahr-Drehzahl schleift die
@@ -5935,8 +5960,8 @@
     //     nimmt das Gas (Zugkraft 0, Last 0) 1,2 s um 1900 (ohne Synchron, Zwischengas), 1,0 s 1949, 0,7 s 1966, 0,5 s heute; der
     //     Wandler-Automat 0,35 s mit halber Zugkraft; die Doppelkupplung 0,1 s ohne Zugkraft-Unterbrechung (ANGABE Tremec, unten;
     //     die Zündung nimmt kurz zurück: Last 0,5 GEWÄHLT). Die Drehzahl fällt in der Schaltzeit vom alten zum neuen Gang: das hört man.
-    //   DIE DREHMASSEN: der Massenfaktor je Gang λ = 1,04 + 0,0025 · i² (i die Gesamt-Übersetzung; Bosch „Kraftfahrtechnisches
-    //     Taschenbuch“, Fahrwiderstände) teilt die Beschleunigung; schleift die Kupplung, hängt der Motor nicht am Rad (1,04).
+    //   DIE DREHMASSEN: der Massenfaktor je Gang λ (nach Bosch, `antriebsStrang`) teilt die Beschleunigung; schleift die Kupplung,
+    //     hängt der Motor nicht am Rad (1,04).
     // `getriebe` des Motors: "hand" (ohne Angabe), "wandler", "dk".
     // DIE ANGABEN DER MOTOREN (die Felder uebersetzung, achse, momentUpm, getriebe):
     //   XK120: Gesamt-Übersetzungen 12,29 / 7,22 / 4,98 und direkt im Vierten (Motor Sport, April 1951, „The Jaguar XK 120
@@ -5952,7 +5977,11 @@
     //   F136 (458): Doppelkupplung, 540 Nm bei 6 000/min (Ferrari 458 Italia); Coyote: 10-Gang-Wandler, 410 lb-ft bei 4 250/min
     //     (Ford, oben); M278 7G-TRONIC und Ingenium ZF-Achtgang: Wandler (oben); EA211 und DW10: Schaltgetriebe (oben).
     //   Käfer 1100: 68 Nm bei 2 000/min (Volkswagen Newsroom, „Motorversionen Käfer 1100“); die Gänge GEWÄHLT.
-    //   Abgleich der gerechneten Moment-Spitze (Rechnung / Quelle): Käfer 64 / 68 Nm, GT40 721 / 644, Ford GT 720 / 678, C8 622 / 637.
+    //   Abgleich der gerechneten Moment-Spitze (Rechnung / Quelle, Nm): Käfer 64 / 67, Kapitän 143 / 142, GT40 721 / 644, Ford GT 2005
+    //     720 / 678, Ford GT 2017 761 / 745, C8 622 / 637, 458 559 / 540, S 500 779 / 700, Golf 290 / 250, Range Rover 616 / 550,
+    //     Vivaro 334 / 370, F-150 563 / 556 (die Turbos mit langem Plateau liegen über ihrer Angabe: die Parabel kennt kein Plateau).
+    //   Kapitän: 142 Nm bei 1 700/min (ADAC); S 500: Nenn 5 250, Moment-Mitte 2 650 (700 Nm bei 1 800–3 500); Golf: Nenn 5 000, 250 Nm
+    //     ab 1 500 (ADAC); Range Rover: Moment-Mitte 3 500 (550 Nm bei 2 000–5 000); Vivaro: Nenn 4 000, 370 Nm bei 2 000 (ADAC).
     const STRANG = {
         reibBar: [0.97, 0.15, 0.05],
         xMoment: { saug: 0.6, turbo: 0.4, diesel: 0.5 },
@@ -6013,15 +6042,20 @@
             vN = ue.map((u) => umf / (u * achse));
         } else {
             // der erste Gang: so lang, dass er am Moment-Spitze den Reifen gerade trägt (μ · g), höchstens die Spreizung der Gänge
+            // ab sechs Gängen fährt der vorletzte Gang die Spitze, der letzte ist Schongang (ein Sprung weiter); die Spreizung gilt
+            // über alle Gänge
             const n = Math.max(1, M.gaenge | 0),
+                m = n >= 6 ? n - 2 : n - 1,
                 aGrip = FAHR.G * (P.grip > 0 ? P.grip : 1) * FAHR.maxGrip,
-                v1 = n > 1 ? Math.min(ph.vmax, Math.max((ph.aLeist * strangT(mo, mo.xT)) / aGrip, ph.vmax / STRANG.spreizung(n))) : ph.vmax;
+                v1 = m > 0 ? Math.min(ph.vmax, Math.max((ph.aLeist * strangT(mo, mo.xT)) / aGrip, ph.vmax / Math.pow(STRANG.spreizung(n), m / (n - 1)))) : ph.vmax;
             vN = [];
-            for (let k = 0; k < n; k++) vN.push(n > 1 ? v1 * Math.pow(ph.vmax / v1, k / (n - 1)) : ph.vmax);
+            for (let k = 0; k < n; k++) vN.push(m > 0 ? v1 * Math.pow(ph.vmax / v1, k / m) : ph.vmax);
         }
-        // der Massenfaktor je Gang (die Drehmassen von Motor und Strang, auf das Rad gerechnet): λ = 1,04 + 0,0025 · i² mit i der
-        // Gesamt-Übersetzung (Bosch „Kraftfahrtechnisches Taschenbuch“, Fahrwiderstände: Beschleunigungswiderstand)
-        const lam = vN.map((v) => 1.04 + 0.0025 * Math.pow(umf / v, 2));
+        // der Massenfaktor je Gang (die Drehmassen von Motor und Strang, auf das Rad gerechnet): λ = 1,04 + J · i² / (m · r²) mit i der
+        // Gesamt-Übersetzung. Bosch („Kraftfahrtechnisches Taschenbuch“, Beschleunigungswiderstand) schreibt 1,04 + 0,0025 · i² für den
+        // mittleren Pkw; mit seiner Masse und seinem Rad (GEWÄHLT 1 200 kg, 0,3 m) ist das die Drehmasse J = 0,27 kg·m² — sie gilt hier
+        // für jeden Motor, geteilt durch die Masse und das Rad DIESES Wagens (die Bosch-Zahl gab dem Range Rover im ersten Gang 1,99)
+        const lam = vN.map((v) => 1.04 + (0.27 * Math.pow(umf / v, 2)) / (ph.kg * P.radR * P.radR));
         const art = STRANG.schalt[M.getriebe] || STRANG.schalt.hand,
             jahr = E && E.jahr > 0 ? E.jahr : 2025;
         return {
@@ -6038,6 +6072,8 @@
             aLeist: ph.aLeist,
             nmSpitze: mo.nmSpitze,
             schaltS: strangSchaltS(art.s, jahr),
+            // die Abregelung der Quelle (`abgeregelt` km/h in den Fahrwerten): darüber nimmt die Steuerung das Moment
+            ...(P.abgeregelt > 0 ? { vAb: P.abgeregelt / 3.6 } : null),
             kraft: art.kraft,
             schaltLast: art.last,
             getriebe: M.getriebe || "hand",
@@ -6122,6 +6158,7 @@
             upm = strangUpm(S, A.k, v, thr);
             last = thr > 0.03 ? (zk > 0 ? Math.min(1, soll / zk) : 1) : -1;
         }
+        if (S.vAb && v >= S.vAb && a > res) a = res;
         if (!(thr > 0.03) && !(upm > STRANG.wiederein * S.leer)) last = 0;
         A.gang = vL < 0 ? -1 : (A.rest > 0 ? A.nach : A.k) + 1;
         A.upm = upm;
@@ -6182,7 +6219,7 @@
         if (strang) {
             let v = 0;
             while (v < ph.vmax + 1 && strangBest(strang, v + 0.05).a > ph.reibung + ph.dragK * (v + 0.05) * (v + 0.05)) v += 0.05;
-            ph.vmax = Math.max(0.5, Math.min(ph.vmax, v));
+            ph.vmax = Math.max(0.5, Math.min(ph.vmax, v, strang.vAb || Infinity));
         }
         // DONOR-ABSCHIED (18.07., rein additiv): die Stations-Wahrheit des Baus
         // (derive + scal-Y-Linien + seatRow-Anker) reist als DATEN mit — der
@@ -6290,6 +6327,8 @@
                 c: P.radstand * (P.lastHinten > 0 ? 1 - P.lastHinten : 0.5),
                 // der Antrieb nur über die Hinterachse (`antriebAchse: "hinten"`): sein Teil des Reibkreises ist ihre Last
                 ...(P.antriebAchse === "hinten" ? { antriebHinten: true } : null),
+                // der Frontantrieb (`antriebAchse: "vorne"`, Golf und Vivaro): das Gas greift nur an der Vorderachse
+                ...(P.antriebAchse === "vorne" ? { antriebVorne: true } : null),
                 Izz: (ph.mass * (P.radstand * P.radstand + P.spur * P.spur)) / 12 * FAHR.izzK,
                 mass: ph.mass,
                 grip: P.grip,
@@ -6458,6 +6497,7 @@
             luft: fahrLuft(a, masse), // wetter.K5 (rein additiv): die Flanke im Wind, dieselbe Masse
             reifen: fahrReifen(zs), // K1 (rein additiv): die Kurve mit Spitze je Achse
             ...(zs.antriebHinten ? { antriebHinten: true } : null), // das Gas greift nur hinten (die GT-Linie)
+            ...(zs.antriebVorne ? { antriebVorne: true } : null), // das Gas greift nur vorn (der Frontantrieb)
             ...(d.strang ? { strang: d.strang } : null), // der Antriebsstrang: fahrTakt schaltet (`strangTakt`)
             // fahrzeug-medium (rein additiv): das Rad im Boden — die Geometrie aus den Aufstandspunkten, die Last je Rad aus
             // derselben Masse (vier Räder, zwei Läufer); `radImBoden` liest sie
@@ -6985,9 +7025,10 @@
             const aF = WS > 0 ? Wf / WS : 0.5;
             const FsF = sperrF ? sperre * aF : 0;
             // der Antrieb nur hinten (`antriebHinten`, die GT-Linie): das Gas greift an der Hinterachse, der Rest nach der Last
-            const FgH = G.antriebHinten ? aGas * m : 0,
-                FxF = (Fr - FgH) * aF + FsF,
-                FxR = Fr - (Fr - FgH) * aF + sperre - FsF;
+            // (`antriebVorne`: an der Vorderachse; ohne beide nach der Last — der Allrad)
+            const FgH = G.antriebHinten || G.antriebVorne ? aGas * m : 0,
+                FxF = (Fr - FgH) * aF + (G.antriebVorne ? FgH : 0) + FsF,
+                FxR = Fr - (FxF - FsF) + sperre - FsF;
             // die Kraft der Vorderachse im Koerperframe: ihr Laengsanteil, die Seitenkraft gedreht um den Einschlag — sie, nie ihr
             // Wunsch im Rad, traegt das Budget. Unter Schritttempo ist die Seitenkraft kinematisch (die Blende lowF, unten: der
             // gedaempfte Schlupf meldet am Stand den vollen Einschlag) und zehrt nicht am Budget — sonst nahm sie dem Antrieb
@@ -7677,7 +7718,12 @@
             // V18.491.151 — first recipe grip≠1 so export gripK = 6*0.85 = 5.1; Lab garage already uses P.grip.
             // GEWÄHLT: der Motor atmet vor dem Hinterrad (`flankeEinlass`)
             // GEWÄHLT: das Leuchtband quer über das Heck (die schmalen Ecken brachen auf der Rundung)
-            fx: { sig: "split", grip: 0.85, flankeEinlass: true, ahn: "renner", leuchte: "band" },
+            fx: { sig: "split", grip: 0.85, flankeEinlass: true, ahn: "renner", leuchte: "band", linie: "supersport" },
+            // DIE FAHRWERTE AUS DER QUELLE (nur heute, `fahrDerZeit`): Ferrari 458 Italia — 419 kW bei 9 000/min auf 1 485 kg (ADAC
+            // Autokatalog, Leergewicht EU) = 282 kW/t, Spitze über 325 km/h, 0–100 km/h unter 3,4 s (Ferrari), cw 0,33 (Ferrari), Gänge
+            // 3,08 / 2,19 / 1,63 / 1,29 / 1,03 / 0,84 / 0,69, Achse 5,14 (auto motor und sport, Test 05/2010); Last hinten GEWÄHLT 0,58
+            // (Mittelmotor), das Gas hinten, die Haftung der Sport-Reifen `grip` GEWÄHLT 1,2
+            fahr: { masseKg: 1485, leistung: 282, cw: 0.33, lastHinten: 0.58, grip: 1.2, antriebAchse: "hinten" },
         },
         limousine: {
             kind: "vehicle",
@@ -7737,6 +7783,11 @@
             },
             // gestalt4: der Rahmen der Fenster blank (W222: Chrom rundum, die B-Säule schwarz im Glas) — GELESEN
             fx: { sig: "blade", dlo: "chrom" },
+            // DIE FAHRWERTE AUS DER QUELLE (nur heute): Mercedes S 500 (W222, kurz) — 335 kW auf 1 955 kg (ADAC, Leergewicht EU) =
+            // 171 kW/t, Spitze 250 km/h abgeregelt (ADAC; die Abregelung ist der Brauch der deutschen Hersteller, GEWÄHLT), 0–100 km/h
+            // 4,8 s (ADAC), cw 0,27 (ultimatespecs); 700 Nm bei 1 800–3 500/min, 7G-TRONIC PLUS 4,377 / 2,859 / 1,921 / 1,368 / 1 /
+            // 0,82 / 0,728, Achse 2,65 (die US-Ausführung desselben Antriebs, carspecs.us); Last GEWÄHLT 50/50, das Gas hinten
+            fahr: { masseKg: 1955, leistung: 171, cw: 0.27, lastHinten: 0.5, antriebAchse: "hinten", abgeregelt: 250 },
         },
         kompakt_fwd: {
             kind: "vehicle",
@@ -7798,6 +7849,10 @@
                 tuerZug: 0.03,
             },
             fx: { sig: "c", heck: "steil", ahn: "klein" },
+            // DIE FAHRWERTE AUS DER QUELLE (nur heute): VW Golf 8 1.5 TSI — 110 kW bei 5 000/min auf 1 331 kg (ADAC, Leergewicht EU) =
+            // 83 kW/t, 250 Nm ab 1 500/min, Spitze 224 km/h, 0–100 km/h 8,5 s (ADAC), cw 0,275 (VW Newsroom); die sechs Gänge GEWÄHLT
+            // (keine Quelle), Last hinten GEWÄHLT 0,38 (Frontmotor), das Gas vorn
+            fahr: { masseKg: 1331, leistung: 82.6, cw: 0.275, lastHinten: 0.38, antriebAchse: "vorne" },
         },
         suv: {
             kind: "vehicle",
@@ -7855,6 +7910,11 @@
             },
             // die Radläufe mit dunkler Kunststoff-Lippe (`radlaufLippe`) — GELESEN am L460
             fx: { sig: "brow", heck: "steil", radlaufLippe: "dunkel" },
+            // DIE FAHRWERTE AUS DER QUELLE (nur heute): Range Rover P400 (L460, kurz) — 294 kW auf 2 454 kg (Land Rover, Technische
+            // Daten 22MY, Leergewicht EU) = 120 kW/t, 550 Nm bei 2 000–5 000/min, Spitze 242 km/h, 0–100 km/h 5,8 s, cw ab 0,32, ZF
+            // 5,5 / 3,52 / 2,2 / 1,72 / 1,317 / 1 / 0,823 / 0,64, Achse 3,55 (ebd.); Last GEWÄHLT 50/50, Allrad; die Spitze 242 liegt
+            // unter dem Gleichgewicht seiner Leistung (268 km/h): abgeregelt (GEWÄHLT, die Quelle sagt es nicht)
+            fahr: { masseKg: 2454, leistung: 120, cw: 0.32, lastHinten: 0.5, abgeregelt: 242 },
         },
         // DIE GATTUNG LIEFERWAGEN (fahrzeug-gattungen, rein additiv — Karte 2 mensch.fahrzeug.gestalt#1): der KASTEN, den ein
         // Betrachter am Umriss von SUV und Kleinwagen trennt — die Kabine vorn (kurze Haube, Windschutz steil 0,3), eine Tür je
@@ -7917,6 +7977,10 @@
                 tuerZug: 0,
             },
             fx: { sig: "blade", heck: "steil", kasten: true, ahn: "liefer" },
+            // DIE FAHRWERTE AUS DER QUELLE (nur heute): Opel Vivaro C 2.0 Diesel — 110 kW bei 4 000/min auf 1 801 kg (ADAC, Kombi M,
+            // Leergewicht EU) = 61 kW/t, 370 Nm bei 2 000/min, Spitze 182 km/h, 0–100 km/h 12,6 s (ADAC); die sechs Gänge GEWÄHLT, cw
+            // GEWÄHLT 0,33, Last hinten GEWÄHLT 0,42, das Gas vorn
+            fahr: { masseKg: 1801, leistung: 61.1, cw: 0.33, lastHinten: 0.42, antriebAchse: "vorne" },
         },
         // DIE GATTUNG PICKUP (Wort des Schöpfers 5.12.: „Pickup z. B. auch noch fehlend“; rein additiv): eine Kabine auf dem
         // Leiterrahmen, dahinter die OFFENE LADEFLÄCHE — die Wanne der Fläche hinter der Kabine (`ladeflaeche`, blechRiss: Bordwände
@@ -7993,6 +8057,12 @@
                 klappe: 0.11, // GEWÄHLT: die Heckklappe 11 cm dick
             },
             fx: { sig: "c", heck: "stufe", ladeflaeche: true, ahn: "pritsche", radlaufLippe: "dunkel" },
+            // DIE FAHRWERTE AUS DER QUELLE (nur heute): Ford F-150 5.0 V8 4x2 SuperCrew — 298 kW (400 hp, Ford „2024 F-150 Technical
+            // Specifications“) auf 2 143 kg (gewogen, Car and Driver 2018, 5.0 4x2 SuperCrew) = 139 kW/t, Spitze 171 km/h abgeregelt,
+            // 0–60 mph 5,5 s (ebd., mit 1 ft Rollout); 10R80 4,696 / 2,985 / 2,146 / 1,769 / 1,52 / 1,275 / 1 / 0,854 / 0,689 / 0,636
+            // (Ford), Achse 3,31 (eine der drei Achsen des 5.0, Ford-Anhängerführer 2024; GEWÄHLT); cw GEWÄHLT 0,45, Last hinten
+            // GEWÄHLT 0,43, das Gas hinten
+            fahr: { masseKg: 2143, leistung: 139, cw: 0.45, lastHinten: 0.43, antriebAchse: "hinten", abgeregelt: 171 },
         },
         // DIE GATTUNG BOOT (fahrzeug-gattung, rein additiv — Karte 2 mensch.fahrzeug.gestalt#1): das Ruder-Skiff aus dem Gesetz des
         // Rumpfs (`bootRumpf`): sein Maß fällt aus Welle und Last (`fx.welle`, `fx.last` — der Wirt stempelt die Welle seines
@@ -8938,13 +9008,14 @@
             gestuft: { heck: "stufe", rad: "aero" },
             stoffe: { rimD: "eisen" },
             motor: MOTOR_KAPITAEN, // der Motor der Zeit je Ahn (`motorBau`): der Grund fährt den Sechser des Kapitän
+            fahr: FAHR_KAPITAEN, // und seine Fahrwerte (`fahrDerZeit`)
             ahn: {
                 // der Kleinwagen der Zeit (VW Käfer 1100, 1945–1953: L 4,07 m, Radstand 2,40 m, H 1,55 m — VW Newsroom; Reifen 5.00-16)
                 klein: { radstand: 2.4, spur: 1.29, ueberhangV: 0.71, ueberhangH: 0.96, radR: 0.33, felge: 0.62, fahrhoehe: 0.17, guertel: 1.02, dach: 1.55, kabineMitte: -0.75, kabineLaenge: 1.1, tumblehome: 0.16, windshieldRake: 0.6, backlightRake: 1.4, haube: 0.85, haubeBogen: 0.5, bugStirn: 0.45, bugSturz: 0.4, heckStirn: 0.45, heckSturz: 0.9, schweller: 0.24, roofArc: 0.09, gestuft: { heck: "fliess" }, motor: MOTOR_KAEFER, fahr: FAHR_KAEFER },
                 // der Renner der Zeit (Porsche 356, ab 1948: L 3,87 m, Radstand 2,10 m, H 1,30 m; Reifen 5.00-16)
                 renner: { radstand: 2.1, spur: 1.29, ueberhangV: 0.83, ueberhangH: 0.94, radR: 0.33, felge: 0.62, fahrhoehe: 0.16, guertel: 0.85, dach: 1.3, kabineMitte: -0.7, kabineLaenge: 0.9, tumblehome: 0.18, windshieldRake: 0.9, backlightRake: 1.8, haube: 0.75, haubeBogen: 0.6, bugStirn: 0.4, bugSturz: 0.45, heckStirn: 0.45, heckSturz: 1.0, schweller: 0.22, roofArc: 0.08, gestuft: { heck: "fliess" }, motor: MOTOR_XK120, fahr: FAHR_XK120 },
                 // der Lieferwagen der Zeit (VW Transporter T1, ab 1950: L 4,15 m, Radstand 2,40 m, H 1,94 m — ADAC; Reifen 5.50-16)
-                liefer: { radstand: 2.4, spur: 1.37, ueberhangV: 0.72, ueberhangH: 1.03, radR: 0.343, felge: 0.6, fahrhoehe: 0.2, guertel: 1.25, dach: 1.94, kabineMitte: 0.1, kabineLaenge: 2.9, tumblehome: 0.05, windshieldRake: 0.25, haube: 1.2, bugStirn: 1.2, bugSturz: 0.3, heckStirn: 1.5, heckSturz: 0.2, schweller: 0.25, roofArc: 0.03, motor: MOTOR_KAEFER },
+                liefer: { radstand: 2.4, spur: 1.37, ueberhangV: 0.72, ueberhangH: 1.03, radR: 0.343, felge: 0.6, fahrhoehe: 0.2, guertel: 1.25, dach: 1.94, kabineMitte: 0.1, kabineLaenge: 2.9, tumblehome: 0.05, windshieldRake: 0.25, haube: 1.2, bugStirn: 1.2, bugSturz: 0.3, heckStirn: 1.5, heckSturz: 0.2, schweller: 0.25, roofArc: 0.03, motor: MOTOR_KAEFER, fahr: FAHR_T1 },
             },
         },
         // DIE GT-LINIE (Schöpfer 5.12., „der erste Ford GT, mit dem sie das berühmte Rennen gewonnen haben, unvergleichbare Hüfte“):
@@ -8985,6 +9056,25 @@
             s: { radstand: 2.71, spur: 1.6, ueberhangV: 0.95, ueberhangH: 0.98, radR: 0.35, felge: 0.7, fahrhoehe: 0.1, guertel: 0.8, dach: 1.125, kabineMitte: -0.3, kabineLaenge: 0.85, tumblehome: 0.2, taille: 0.06, windshieldRake: 2.2, backlightRake: 1.2, deck: 0.06, haube: 0.62, haubeBogen: 0.6, bugStirn: 0.38, bugSturz: 1.4, heckStirn: 0.75, heckSturz: 1.1, schweller: 0.07, kotfluegel: 0.11, kotfluegelH: 0.13, haunch: 0.05, haunchH: 0.12, blechBreite: 0.866, glasBreite: 0.62, kabineEinzug: 0.18, heckRund: 0.03, heckHub: 0.15, coke: 0.22, tuerDach: 0.2 },
             gestuft: { heck: "fliess" },
             fahr: { masseKg: 1581, leistung: 259, cw: 0.39, lastHinten: 0.57, grip: 1.1, antriebAchse: "hinten" },
+        },
+        // DIE SUPERSPORT-LINIE (Koordinator 5.12.: „der Ford GT von 2017 liest sich ehrlich als Supersport — gib ihm einen Knoten in
+        // der Supersport-Linie; so bleibt die Ford-Linie GT40 → 2005 → 2017 sichtbar“): Ford GT (2017), Ford-Datenblatt 05/2017
+        // („GT technical specs“) und Ford-Pressemappe 25.01.2017: L 4 779, B 2 003, H 1 109 mm, Radstand 2 710, Spur 1 694 / 1 662 mm,
+        // Reifen hinten 325/30 R20 (Halbmesser 0,351 m), Masse 1 385 kg (trocken), 647 hp SAE = 482 kW bei 6 250/min, 745 Nm bei
+        // 5 900/min, Spitze 347 km/h, 0–100 km/h unter 3 s, cw 0,388 (V-Max-Modus); Getrag-Doppelkupplung 7DCL750 (Gänge unten,
+        // `MOTOR_ECOBOOST35`). Die Form zwischen den Maßen GEWÄHLT nach dem GT 2005 (Flügeltüren in das Dach, `tuerDach`); Last
+        // hinten GEWÄHLT 0,6 (Mittelmotor), die Haftung der Cup-2-Reifen `grip` GEWÄHLT 1,3.
+        {
+            id: "fordgt2017",
+            lab: "Ford GT 2017",
+            zwischen: true,
+            linie: "supersport",
+            jahr: 2017,
+            erbe: 0,
+            motor: MOTOR_ECOBOOST35,
+            s: { radstand: 2.71, spur: 1.68, ueberhangV: 1.0, ueberhangH: 1.07, radR: 0.351, felge: 0.72, fahrhoehe: 0.12, guertel: 0.78, dach: 1.109, kabineMitte: -0.3, kabineLaenge: 0.85, tumblehome: 0.24, taille: 0.06, windshieldRake: 2.3, backlightRake: 1.4, deck: 0.05, haube: 0.6, haubeBogen: 0.6, bugStirn: 0.34, bugSturz: 1.5, heckStirn: 0.7, heckSturz: 1.1, schweller: 0.07, kotfluegel: 0.12, kotfluegelH: 0.14, haunch: 0.06, haunchH: 0.13, blechBreite: 0.89, glasBreite: 0.58, kabineEinzug: 0.22, heckRund: 0.03, heckHub: 0.15, coke: 0.3, tuerDach: 0.2 },
+            gestuft: { heck: "fliess" },
+            fahr: { masseKg: 1385, leistung: 348, cw: 0.388, lastHinten: 0.6, grip: 1.3, antriebAchse: "hinten" },
         },
     ];
     function epocheZiel(E, P, k) {
