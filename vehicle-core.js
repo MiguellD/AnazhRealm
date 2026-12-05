@@ -2851,6 +2851,25 @@
         // Führung des Eckfensters; die Hintertür bis an die Fuge vor dem Eckfenster bzw. bis an die C/D-Säule
         makeDoor(dFx, dBx, () => dBx + (vier ? 0.045 : 0.004), () => (hasVent ? dFx - 0.012 : cowlX - 0.07), true);
         if (vier) makeDoor(dBx, dRx, hasRearQ ? () => dRx + 0.012 : xE, () => dBx - 0.045, false);
+        // DAS EINE DUNKLE MESH (OMEN 5.12., Zeichen-Aufrufe): jedes Dreieck im Stoff `liner` — die Wanne der Kabine, die Radhäuser
+        // je Rad und Seite, der Himmel unter dem Dach — liegt in EINEM Mesh je Wagen (vorher 15). Die Normalen trägt jedes Teil
+        // aus seiner ganzen Fläche mit; alle sind fest (`blechFest`, keine Verjüngung), die Lage zur Haut bleibt
+        const dunkel = [];
+        g.updateMatrixWorld(true);
+        const zuHaut = new THREE.Matrix4().copy(g.matrixWorld).invert();
+        g.traverse((o) => {
+            if (o.isMesh && o.material === M.liner) dunkel.push(o);
+        });
+        if (dunkel.length > 1) {
+            for (const o of dunkel) {
+                const m = new THREE.Matrix4().multiplyMatrices(zuHaut, o.matrixWorld);
+                o.parent.remove(o);
+                m.decompose(o.position, o.quaternion, o.scale);
+            }
+            const b = baugruppe("radhaus", dunkel);
+            b.traverse((o) => (o.userData.blechFest = true));
+            g.add(b);
+        }
         return g;
     }
 
