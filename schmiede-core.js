@@ -2271,11 +2271,20 @@
     //   Gattungs-Tafel; die Vorlage baut die Glieder in der Ruhe-Lage (`seilRuhe`), der Leser bewegt sie nach dem Zustand
     //   (`seilZustand` · `seilSchritt`).
     // ════════════════════════════════════════════════════════════════════
+    // DIE SCHWERE DER HEIMAT liest der Planet (E5, planet-core `PLANET_ERDE.g`, 9,81 m/s²; GRS80 nach Somigliana am Anker der Heimat
+    // 9,8112): KERN-PFLICHT, ohne planet-core bricht der Ruf beim Namen (cores.manifest.json `liest`) — bis E5 hielt der Kern die Zahl selbst
+    function schwereErde() {
+        var P = root.__planetCore;
+        if (!P || !P.PLANET_ERDE) throw new Error("schmiede-core: der Planet fehlt (planet-core.js `PLANET_ERDE.g`) — die Schwere der Heimat");
+        return P.PLANET_ERDE.g;
+    }
     var SEIL_GESETZ = Object.freeze({
         schrittS: 1 / 240, // der Teil-Schritt (wie das Gerät)
         iter: 12, // Relaxations-Runden je Teil-Schritt
         daempfungS: 1.1, // 1/s — v ← v · e^(−d·h): die Amplitude halbiert sich in ~0,6 s
-        schwere: 9.81,
+        get schwere() {
+            return schwereErde();
+        },
         ruheM: 2e-4, // m je Teil-Schritt: darunter steht ein Punkt (und der Anker)
         ruheSchritte: 48, // so viele stille Teil-Schritte in Folge → das Seil ruht
         maxSchritte: 16, // je Aufruf höchstens (nach einer Pause springt der Anker, die Kette schießt nicht)
@@ -5632,7 +5641,7 @@
     // trägt die Reibung ihres Lagers (rad/s², ohne Rückstellung bringt sie das Kreuz in endlicher Zeit zum Stand); Pendel und
     // Feder dämpfen nur viskos — eine trockene Reibung unter ihrer Rückstellung hielte sie zitternd in der Totzone. Das Pendel
     // schlägt höchstens pendelMaxRad aus; der Teil-Schritt (s) hält die Feder stabil.
-    var GERAET_GESETZ = { ruheRad: 0.008, ruheRadS: 0.02, ruheMs: 0.01, drehLagerRadS2: 0.3, pendelMaxRad: 1.3, schrittS: 1 / 240, schwere: 9.81 };
+    var GERAET_GESETZ = { ruheRad: 0.008, ruheRadS: 0.02, ruheMs: 0.01, drehLagerRadS2: 0.3, pendelMaxRad: 1.3, schrittS: 1 / 240, get schwere() { return schwereErde(); } };
     // Der Zustand eines Geräts: Masse, Trägheit und Schwerpunkt aus der Gestalt, das Gesetz seiner Art, Lage und Tempo 0. Der Leib
     // wankt um seinen Fuß wie eine Feder und gleitet als Ganzes (die Streitpuppe auf ihren Kufen).
     function geraetZustand(id, ov, seed) {

@@ -46,7 +46,9 @@
                     // bakeMenschInstance). L0 162 412 → 39 995, L1 38 444 → 13 994 Dreiecke; die Grobstufe trägt 35 % der
                     // feinen (das alte Ziel 8 000 ließ den Wurf-Zwilling den Umriss nur noch zu 0,92 decken).
                     0: { tris: 40000, draws: 8, schatten: 1 },
-                    1: { tris: 14000, draws: 6, schatten: 1, ab: 40, wurf: { seh: ["haut", "stoff", "haar"] } },
+                    // die Grenze der Grobstufe steht am Schirm, nie hier in Metern (E3: foundry-core `LOD_AUGE`, Tafel-Zeile koerper — bis E3
+                    // stand hier `ab: 40`, das die Welt nie las und nur das Labor beschriftete)
+                    1: { tris: 14000, draws: 6, schatten: 1, wurf: { seh: ["haut", "stoff", "haar"] } },
                     // DIE MENGEN-STUFE (mensch.K1): die Bewohner einer Siedlung stehen jenseits der Armlänge als Instanz-Satz (der
                     // Wirt backt ihren Gang einmal, `_bewohnerSatz`). Re-Mint mensch.K4 (Lehre 19, Vertrags-Akt): DER LEIB DER MENGE
                     // ist EINE Hülle (foundry-core `__mengenLeib`: der SDF-Guss des ganzen Leibs wie die Tier-Haut, die Farbe der
@@ -6536,11 +6538,23 @@
     //    Menschen der START_PARAMS (1,7 m); die Gelenk-Einheit des Gusses (labProportionen H = 6) misst 8 · kopfM / H Meter
     //    (`leibMassstab`). Wirt (PLAYER_KH, der Wrap `_buildHumanoidRig`) und Labor (die Bühne des Spiel-Modus in Metern)
     //    lesen DIESE Zahl. ──
+    // DIE SCHWERE DER HEIMAT liest der Planet (E5, planet-core `PLANET_ERDE.g`, 9,81 m/s²; GRS80 nach Somigliana am Anker der Heimat
+    // 9,8112): KERN-PFLICHT, ohne planet-core bricht der Ruf beim Namen (cores.manifest.json `liest`) — bis E5 hielt der Kern die Zahl selbst
+    function schwereErde() {
+        var P = root.__planetCore;
+        if (!P || !P.PLANET_ERDE) throw new Error("koerper-core: der Planet fehlt (planet-core.js `PLANET_ERDE.g`) — die Schwere der Heimat");
+        return P.PLANET_ERDE.g;
+    }
     var LEIB = Object.freeze({
         dichteKgM3: 985,
         armAnteil: 0.05,
         sturz: Object.freeze({ schadlosMs: 7.7, lebenJeJkg: 1.15 }),
-        sprung: Object.freeze({ abdruckM: 0.4, refG: 9.81 }),
+        sprung: Object.freeze({
+            abdruckM: 0.4,
+            get refG() {
+                return schwereErde();
+            },
+        }),
         kraft: 2.0,
         kopfM: 0.2125,
         // DIE KAPSEL DES LEIBS (m, am 1-m-Box-Collider geeicht): fussM die Sohle unter der Mitte der Kapsel, stufeM wie hoch der

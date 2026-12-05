@@ -338,7 +338,7 @@
     const radiusKm = zahl(ki.radiusKm, 2500 + Z(1, 1) * 9500);
     const koerper = Object.freeze({
       radiusKm,
-      g: zahl(ki.g, 9.81 * radiusKm / 6371 * (0.8 + 0.4 * Z(1, 2))),
+      g: zahl(ki.g, PLANET_ERDE.g * radiusKm / PLANET_ERDE.radiusKm * (0.8 + 0.4 * Z(1, 2))),
       wasserKm: zahl(ki.wasserKm, 1.9 + 1.2 * Z(1, 3)),
       krustenAnteil: zahl(ki.krustenAnteil, 0.33 + 0.15 * Z(1, 4)),
       freibordKm: zahl(ki.freibordKm, 0.25 + 0.5 * Z(1, 5)),
@@ -359,7 +359,7 @@
     const R = radiusKm;
     // die Schwere trägt das Relief (gS: Gipfel ∝ 1/g, Weisskopf 1975) — ein Körper ohne Schwere hat kein Relief, er bricht beim Namen
     if (!(koerper.g > 0 && koerper.g <= 30)) throw new Error('planetPlan: der Körper trägt keine Schwere im Band 0–30 m/s² (g ' + koerper.g + ')');
-    const gS = 9.81 / koerper.g;
+    const gS = PLANET_ERDE.g / koerper.g;
     const nS = ki.schollenZahl !== undefined ? ki.schollenZahl : 20 + Math.floor(Z(2, 0) * 21);
     const nO = ki.ozeanPlatten !== undefined ? ki.ozeanPlatten : 3 + Math.floor(Z(3, 0) * 4);
     if (!(nS >= 4 && nS <= 48 && nO >= 2 && nO <= 16)) throw new Error('planetPlan: Schollen- oder Ozeanplatten-Zahl außerhalb des Gesetzes');
@@ -2461,6 +2461,56 @@
     const h = kacos(ch), ar = (1 - e * kcos(lam - w)) / (1 - e * e);
     return ar * ar / PI * (h * sp * sd + cp * cd * Math.sqrt(1 - ch * ch));
   }
+  // ── DER PLANET IST DIE QUELLE DES ORTS (E5, Systemkarte §7) ──────────────────────────────────────────────────────────────
+  // DER LAUF DER SONNE ÜBER DAS JAHR (Karte 2 planet.kosmos.himmelsmechanik#2; Meeus, Astronomical Algorithms, 2. Aufl., Kap. 25 und
+  // 28; umgezogen aus welt-licht.js, das ihn seither hier liest): die Heimat läuft auf ihrer Ellipse (Kepler), nicht auf dem Kreis — die
+  // wahre Länge λ = ν + ϖ☉ eilt der mittleren L bis ±1,9° voraus oder nach (Mittelpunktsgleichung C = 1,9146°·sin M + …), die
+  // Zeitgleichung E = L − α (Meeus 28.1) stellt die wahre Sonne gegen die Uhr (−14,2 min im Februar, +16,4 min im November). Die Bahn
+  // der Heimat ist die der Erde zur Epoche J2000 (Meeus Kap. 25: e = 0,016708634, ϖ☉ = L0 − M = 280,46646° − 357,52911° =
+  // 282,93735°). `s0` die Bestrahlung oben bei 1 AE (Kopp & Lean 2011, GRL 38 L01706: 1 360,8 ± 0,5 W/m² im Minimum 2008, SORCE/TIM —
+  // Band 1 360,3 … 1 361,3; 1 361 trägt es), ein Körper trägt seinen Stern als `sternFluss` × s0. Die Saison-Phase p ist der Anteil des
+  // Jahrs seit der wahren Gleiche des Frühlings des Orts (p = 0: λ = 0; auf der Südhalbkugel λ = π, ihr Frühling): L(p) = L₀ + 2πp,
+  // L₀ die mittlere Länge zur Gleiche. → { laenge λ, mittel L, dekl δ, zeit E } (rad). In planetMathe (K9): gegen den Lauf auf
+  // Math.* (welt-licht bis E5) weicht er über das Jahr ≤ 1e-15 rad ab. Bis E5 rechneten zwei Leser die Deklination auf dem Kreis
+  // (gelaende-core Plankton und Streuschicht: δ = asin(sin ε·sin 2πp), bis 1,48° neben Meeus, ohne Zeitgleichung).
+  const SONNE_LAUF = Object.freeze({ e: 0.016708634, perigaeum: (282.93735 * PI) / 180, s0: 1361 });
+  function kasin(s) { return katan2(s, Math.sqrt((1 - s) * (1 + s))); }
+  function ringPi(d) { return d - TAU * Math.floor(d / TAU + 0.5); }
+  function sonnenKepler(L) {
+    const e = SONNE_LAUF.e, M = L - SONNE_LAUF.perigaeum;
+    let E = M;
+    for (let k = 0; k < 6; k++) E -= (E - e * ksin(E) - M) / (1 - e * kcos(E));
+    return SONNE_LAUF.perigaeum + 2 * katan2(Math.sqrt(1 + e) * ksin(E / 2), Math.sqrt(1 - e) * kcos(E / 2));
+  }
+  function sonnenLauf(phase, neigung, sued) {
+    if (!(Number.isFinite(phase) && Number.isFinite(neigung)))
+      throw new Error('sonnenLauf: die Phase des Jahrs und die Schiefe aus Zahlen, nie ' + JSON.stringify({ phase, neigung }));
+    const ziel = sued ? PI : 0;
+    let L0 = ziel;   // die mittlere Länge zur Gleiche (dλ/dL = 1 ± 2e — vier Schritte stehen unter 10⁻¹²)
+    for (let k = 0; k < 4; k++) L0 -= ringPi(sonnenKepler(L0) - ziel);
+    const L = L0 + TAU * phase, lam = sonnenKepler(L), sl = ksin(lam);
+    return { laenge: lam, mittel: L, dekl: kasin(ksin(neigung) * sl), zeit: ringPi(L - katan2(kcos(neigung) * sl, kcos(lam))) };
+  }
+  // DIE SCHWERE DES ORTS — das Band (Moritz 1980, GRS80, die Normalschwere nach Somigliana: γ(φ) = 9,7803267715 ·
+  // (1 + 0,001931851353 sin²φ)/√(1 − 0,0066943800229 sin²φ) m/s²): Äquator 9,7803 · 45,5° 9,80665 (die Norm g_n, CGPM 1901) · der Anker
+  // der Heimat (50,51° S) 9,8112 · Pol 9,8322. Die Heimat trägt `PLANET_ERDE.g` = 9,81 (−0,0012 m/s² am Anker); bis E5 hielten acht
+  // Stellen ihre eigene Zahl (9,80665 im Plankton ohne Ort: −0,0045 am Anker; 9,8 im Fahr-Gesetz).
+  // DER EINE RUF DES ORTS: was ein Ort vom Planeten liest — die Schwere g (m/s²), der Stern oben s0 (W/m², × `sternFluss`), Schiefe,
+  // Tag und Jahr des Körpers und der Lauf der Sonne zur Phase (`sonnenLauf`, δ in der Halbkugel des Orts), dazu die Tages-Einstrahlung
+  // oben `tagQ` (W/m², Berger 1978 `tagesEinstrahlung` auf der Ellipse der Heimat). `koerper` ein Körper des Plans (`planetPlan(…).koerper`)
+  // oder `PLANET_ERDE`; fehlt ein Feld, bricht der Ruf beim Namen. Leser: welt-licht `sonnenBahn` (Licht, Schatten, Himmel über
+  // `sonnenLauf`), gelaende-core Plankton und Streuschicht, der Wirt (`WELT_GESETZ_ERDE.schwere`).
+  function ortQuelle(breite, phase, koerper) {
+    const k = koerper;
+    if (!k || ![breite, phase, k.neigungRad, k.g, k.sternFluss, k.tagStunden, k.jahrTage].every(Number.isFinite) || !(k.g >= 0))
+      throw new Error('ortQuelle: Breite, Phase und ein Körper { g ≥ 0, neigungRad, sternFluss, tagStunden, jahrTage } aus Zahlen, nie ' +
+        JSON.stringify({ breite, phase, koerper: k }));
+    const lauf = sonnenLauf(phase, k.neigungRad, breite < 0), s0 = SONNE_LAUF.s0 * k.sternFluss;
+    return {
+      g: k.g, s0, neigung: k.neigungRad, tagStunden: k.tagStunden, jahrTage: k.jahrTage, lauf,
+      tagQ: s0 * tagesEinstrahlung(breite, lauf.laenge, k.neigungRad, SONNE_LAUF.e, SONNE_LAUF.perigaeum - PI),
+    };
+  }
   // DAS EIS DER BAHN (Imbrie & Imbrie 1980, Science 207, 943): dV/dt = (1 ∓ b)·(x − V)/Tm — das Eis wächst langsam (1 − b), es schmilzt
   // schnell (1 + b), b 0,6, Tm 17 ka (die Werte der Quelle, nie gestimmt); x = −(Q − Q̄)/σ die Juni-Insolation 65° N des Körpers
   // (λ = 90°), normiert über die letzte Ma je ka. Der Zustand zur Zeit t: 400 ka Anlauf aus V = 0 im festen Gitter ganzer ka, der
@@ -2473,8 +2523,8 @@
   // sie polwärts. Die tiefe Zeit: das Eis schwingt mit der Kappe, die das Modell ohne Glazial trägt — (1 − x_s(t))/(1 − x_s Erde heute):
   // ohne Kappe kein Glazial.
   const EIS_BAHN = Object.freeze({ b: 0.6, tmKa: 17, anlaufKa: 400, breite: 65 * GRAD, normKa: 1000, meerLgmM: -130, fensterKa: 30,
-    restEisM: 7.42 + 3.3, mJeEinheit: 239.07, glazialWm2: 6.115, s0: 1361 });   // die zwei Eichungen: das Hochglazial −18 ka des Körpers der Erde
-  // trägt y − y0 = 0,5438 (× 239,07 = 130 m), κ 6,115 W/m² kühlt sein Mittel um 6,10 K (die Eis-Linie 74,4° → 57,8°); S0 1 361 W/m² (Kopp & Lean 2011)
+    restEisM: 7.42 + 3.3, mJeEinheit: 239.07, glazialWm2: 6.115 });   // die zwei Eichungen: das Hochglazial −18 ka des Körpers der Erde
+  // trägt y − y0 = 0,5438 (× 239,07 = 130 m), κ 6,115 W/m² kühlt sein Mittel um 6,10 K (die Eis-Linie 74,4° → 57,8°); S0 die des Sterns der Heimat (`SONNE_LAUF.s0`)
   const KOERPER_BAHN = new Map();                                     // Neigung|Sternfluss → { q: Map(ka → Q/S0), mq, sq, sn, y0 }
   function juniQ(kb, tKa) {
     let q = kb.q.get(tKa); if (q !== undefined) return q;
@@ -2561,7 +2611,7 @@
   }
   // DIE KANTE DER ZELLE (rad): φH nach Held & Hou an der Krümmung ΔH, das Jahresmittel der Kanten der Sonnwende nach Lindzen & Hou (oben)
   function hadleyMass(kp, R, K, neigung) {
-    const om = TAU / (kp.tagStunden * 3600), a = R * 1000, H = KLIMA.tropoKm * 1000 * (9.81 / kp.g) * (K.T0K / 288);
+    const om = TAU / (kp.tagStunden * 3600), a = R * 1000, H = KLIMA.tropoKm * 1000 * (PLANET_ERDE.g / kp.g) * (K.T0K / 288);
     let phiH = Math.sqrt(5 / 3 * kp.g * H * K.dH / (om * om * a * a));
     if (phiH > HALBPI) phiH = HALBPI; if (phiH < 0.05) phiH = 0.05;
     return phiH * hadleyJahr(KLIMA.schubMeer * neigung / phiH);
@@ -2633,7 +2683,7 @@
       sternFluss: K.fluss, tMittelC: K.T0, tAequatorC: K.T0 - 0.5 * K.T2, tPolC: K.T0 + K.T2, T0: K.T0, T2: K.T2,
       eisBreite: K.xs >= 1 ? HALBPI : katan2(K.xs, Math.sqrt(1 - K.xs * K.xs)), eisX: K.xs,
       zellBreite, zellen, deltaH: K.dH,
-      neigung, exzentrizitaet: b[1], perihel: b[2], dPraez, insolation65N: EIS_BAHN.s0 * kp.sternFluss * juniQ(kb, tKa), meerGlazialM, glazial,
+      neigung, exzentrizitaet: b[1], perihel: b[2], dPraez, insolation65N: SONNE_LAUF.s0 * kp.sternFluss * juniQ(kb, tKa), meerGlazialM, glazial,
       treibhausK: TH.dT, meerTreibhausM: TH.meerM, co2Faktor: TH.co2,
     });
     M.klimaG.set(zeitMa, G); return G;
@@ -4111,7 +4161,7 @@
 
   const api = Object.freeze({
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
-    planetMathe, planetHash, planetZufall, PLANET_ERDE, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
+    planetMathe, planetHash, planetZufall, PLANET_ERDE, SONNE_LAUF, sonnenLauf, ortQuelle, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,

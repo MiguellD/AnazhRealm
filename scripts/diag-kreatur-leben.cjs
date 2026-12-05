@@ -3564,6 +3564,7 @@ const { errs, check } = pruefer();
 
 // ── Kern laden (Namensraum-Muster: self/globalThis) ──
 global.self = global;
+require(path.join(root, "planet-core.js")); // die Schwere der Heimat (tetrapoda `GANG_GESETZ.g` liest den Planeten, E5)
 require(path.join(root, "tetrapoda-core.js"));
 const core = global.__tetrapodaCore;
 

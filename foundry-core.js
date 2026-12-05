@@ -14,6 +14,13 @@ function mulberry32(a) {
     return S.mulberry32(a);
 }
 
+// DER STROM EINES SAMENS (samen-core `samenStromRoh`, das LCG der Welt) ab einem fertigen uint32-Start — derselbe Bruch beim Namen.
+function samenRoh(s) {
+    const S = self.__samenCore;
+    if (!S) throw new Error("foundry-core: der Samen-Kern fehlt (samen-core.js lädt vor jedem Kern)");
+    return S.samenStromRoh(s);
+}
+
 function nearestFib(x) {
     let best = FIB[0],
         bd = 1e9;
@@ -6287,11 +6294,8 @@ function __streuGeo(row, seed, tonRGB, zone) {
         sLcg = (sLcg * 1103515245 + 12345) >>> 0;
         return sLcg / 4294967296;
     };
-    let sTon = (Math.imul(seed >>> 0 || 1, 2654435761) ^ 0x9e3779b9) >>> 0;
-    const rndTon = () => {
-        sTon = (Math.imul(sTon, 1664525) + 1013904223) >>> 0;
-        return sTon / 4294967296;
-    };
+    // der Ton-Strom ist der Strom der Welt (samen-core `samenStromRoh`, E1) ab dem gemischten Start — byte-gleich dem LCG, das hier stand
+    const rndTon = samenRoh((Math.imul(seed >>> 0 || 1, 2654435761) ^ 0x9e3779b9) >>> 0);
     const pos = [];
     const col = [];
     const idx = [];
@@ -11577,8 +11581,7 @@ function gesichtNahtReihe(kern, n, lod) {
         oben = ["tshirt", "pullover", "tank", "poncho", "tunika", "kleid"],
         sp = kern.GESICHT_STREUUNG.spanne,
         o = { ohneRand: 0, schwach: 0, von: 0, knappste: Infinity, brueche: [] };
-    let h = 0x2545f491;
-    const zufall = () => ((h = (Math.imul(h, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const zufall = samenRoh(0x2545f491); // der Strom der Welt (samen-core `samenStromRoh`, E1), byte-gleich dem LCG, das hier stand
     for (let i = 0; i < (n || 40); i++) {
         const rand = i % 4 === 0,
             w = (a, b) => (rand ? (zufall() < 0.5 ? a : b) : a + (b - a) * zufall());

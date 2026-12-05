@@ -964,7 +964,7 @@ class AnazhRealm_feld_brand {
                 f.z = z;
                 const takt = (Math.PI * s) / lang - uhr / Math.sqrt(Math.max(0.05, Rt * b.tr)) + Math.sin(phase);
                 f.lang = lang * (1 + puls * Math.sin(takt));
-                f.kipp = Math.atan(u / Math.sqrt(9.81 * lang));
+                f.kipp = Math.atan(u / Math.sqrt(Math.abs(this.state.gravity) * lang)); // die Schwere der Welt (Froude der Flamme)
                 f.wx = w.x;
                 f.wz = w.z;
                 f.dreh = phase;
@@ -1070,7 +1070,7 @@ class AnazhRealm_feld_brand {
                     g: f.y, // der Fuß seiner Flamme: die Höhe über Grund, in der der Wind ihn trägt (`_rauchWindAt`)
                     b0,
                     s: b0,
-                    w: Math.min(R.wMax, Math.cbrt((9.81 * f.I * 1000) / (1.2 * 1005 * 300))),
+                    w: Math.min(R.wMax, Math.cbrt((Math.abs(this.state.gravity) * f.I * 1000) / (1.2 * 1005 * 300))),
                     m,
                     tr2,
                     a,

@@ -23,6 +23,7 @@
 "use strict";
 const { urteilEnde, SELBSTTEST, studioKern } = require("./lib/welt-boot.cjs");
 
+require("../planet-core.js"); // der Planet vor den Kernen, die ihn beim Namen lesen (die Schwere der Heimat, E5 — cores.manifest.json `liest`)
 require("../koerper-core.js");
 // DER TAG DER LINSE (koerper TAGES_GESETZ.woche, `_tagesWoche`): der Plan eines Menschen braucht den Tag der Welt und sein Alter —
 // die Linse liest einen Montag (Tag 0, Werktag) eines Fünfunddreißigjährigen; an ihm ruht das Werk nach dem Soll (ATUS) bei ≈ 23 %

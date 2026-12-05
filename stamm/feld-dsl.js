@@ -2701,7 +2701,11 @@ AnazhRealm.DSL_WERTE = (() => {
             (v) => v == null || v === "eiche" || v === "kiefer",
             () => "kind: eiche | kiefer — jede andere Art: spawn_studio",
         ],
-        gravity: [0, (v) => zahlIn(v, -30, 0), (r) => `-30–0 (Erde -9.81, jetzt ${r.state.gravity})`],
+        gravity: [
+            0,
+            (v) => zahlIn(v, -30, 0),
+            (r) => `-30–0 (Erde ${AnazhRealm.WELT_GESETZ_ERDE.schwere}, jetzt ${r.state.gravity})`,
+        ],
         player_jump_power: leib("jumpPower"),
         player_speed: leib("speed"),
     });

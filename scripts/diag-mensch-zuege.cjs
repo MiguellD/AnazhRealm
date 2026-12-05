@@ -35,6 +35,7 @@ const path = require("path");
 const vm = require("vm");
 const { urteilEnde, SELBSTTEST } = require("./lib/welt-boot.cjs");
 
+require("../planet-core.js"); // die Schwere der Heimat (tetrapoda `GANG_GESETZ.g`, koerper `LEIB.sprung.refG` lesen den Planeten, E5)
 require("../tetrapoda-core.js");
 require("../koerper-core.js");
 const TC = globalThis.__tetrapodaCore;

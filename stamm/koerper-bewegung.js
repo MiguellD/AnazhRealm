@@ -92,7 +92,7 @@ class AnazhRealm_koerper_bewegung {
             beinM: 0,
             mass: null,
             masse: 0,
-            g: 9.81,
+            g: Math.abs(this.state.gravity), // die Schwere der Welt schon beim ersten Ruf (bis E5 hier 9,81 — der erste Sprung einer fremden Welt fiel unter der Erde)
             amBoden: () => this.isPlayerGrounded(),
             hangSprung: () => this._canSoulJumpFromSlope(),
             abdruck: () => this._sprungAbdruck(),

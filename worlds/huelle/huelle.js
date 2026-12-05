@@ -1657,20 +1657,35 @@
                 return w && k && k.PARAMS_BY_KIND && k.PARAMS_BY_KIND[w.kind] && typeof k.buildInstance === "function";
             })[0];
         if (!T || !g || !K) return null;
-        // DIE FLÜGEL IM MASS DES BAUS: die Bühne stellt sie in die Ruhe der Welt (`B.fluegel`, die Fern-Pose des Tors), der Kern
-        // baut sie zu — gemessen wird der Bau, nie die Pose (portale: die Wurzel 9,18 m tief gegen 8,39 m, die Flügel offen)
+        // DIE FLÜGEL IM MASS DES BAUS: gemessen wird der Bau in EINER Pose — der Ruhe der Welt (`B.fluegel`: das Tor in seiner
+        // Fern-Pose `_tuerFernAnteil`, die Haustür zu), in jeder Stufe und auf beiden Seiten. Die L1/L2 eines Tors tragen die Flügel
+        // fest in der Fern-Pose (porta-core `baueStufe`), die Welt stellt die ferne L0 in dieselbe; der Kern baut die L0 zu. Bis
+        // 5.12. schloss das Maß die L0 der Bühne: die Kathedrale stand am Stufen-Vergleich L1 0,73 m tiefer als L0 (falsches Rot,
+        // in der Ruhe-Pose sind beide auf 0,1 mm gleich). Gedreht wird hier im Maß, nie im Kern (`_tickTorFluegel` dreht die Welt).
         var A = stammKlasse(),
             zu = new Map(),
             fA = new T.Matrix4(),
             fB = new T.Matrix4();
+        var ruheWinkel = function (tuer) {
+            return (Number.isFinite(tuer.offen) && tuer.offen !== 0 ? 0 : A._tuerFernAnteil()) * A._tuerOffenRad();
+        };
         ((g.userData.werk && g.userData.werk.fluegel) || []).forEach(function (f) {
             if (!A || f.mesh.parent !== g) return;
-            A._fluegelSchwenk(f.tuer, 0, fA, fB);
+            A._fluegelSchwenk(f.tuer, ruheWinkel(f.tuer), fA, fB);
             var m = new T.Matrix4().multiplyMatrices(f.welt, fA);
             zu.set(f.mesh, f.tuer.basis ? m.multiply(f.tuer.basis) : m);
         });
         // gemessen im Rahmen der Wurzel (w28-studio-seiten), das Werk der Welt in der Stufe, die die Bühne zeigt (die Stufe am Auge,
         // `S.stufeAmAuge`): der Teller der Bühne dreht das Werk ins Streiflicht, seine Maße nicht
+        var fluegelVon = function (x) {
+            for (var a = x.parent; a; a = a.parent)
+                if (a.userData && typeof a.userData.side === "number") {
+                    var t = { seite: a.userData.side, hx: a.position.x, zf: a.position.z };
+                    if (typeof a.userData.offen === "number" && a.userData.offen !== 0) t.offen = a.userData.offen;
+                    return t;
+                }
+            return null;
+        };
         var mass = function (o, sicht) {
             var b = new T.Box3(),
                 m = new T.Box3(),
@@ -1684,7 +1699,11 @@
                     if (!x.geometry.boundingBox) x.geometry.computeBoundingBox();
                     m.copy(x.geometry.boundingBox);
                     if (x.isInstancedMesh) x.getMatrixAt(i, im), m.applyMatrix4(im);
-                    b.union(m.applyMatrix4(o === g && zu.has(x) ? zu.get(x) : rel.multiplyMatrices(rahmen, x.matrixWorld)));
+                    rel.multiplyMatrices(rahmen, x.matrixWorld);
+                    // der Flügel des Kerns (die Gruppe trägt ihr Scharnier, foundry-bruecke `out.tuer`) in der Ruhe der Welt
+                    var tuer = o !== g && A ? fluegelVon(x) : null;
+                    if (tuer) A._fluegelSchwenk(tuer, ruheWinkel(tuer), fA, fB), rel.premultiply(fA);
+                    b.union(m.applyMatrix4(o === g && zu.has(x) ? zu.get(x) : rel));
                 }
             });
             return b.isEmpty() ? null : b.getSize(new T.Vector3()).toArray().map(function (v) {
@@ -2536,7 +2555,7 @@
         //   · jede andere Art: die Lieferung des Fadens durch `_foundryBuildGroup` (Stoff der Welt, Wind und Stempel der Art) und
         //     `_foundryFlatTeile` (die Teile des Flats der Welt: Welt-Skala, verschmolzen, das Rad je Ecke, der Flügel als Instanz)
         // Die Prägung klemmt der Prüfer der Übergabe (`_studioWerkPruefen`): die Bühne zeichnet, was die Welt aus dem Werk baut.
-        // g.userData.werk = { art, rezept, lod, fluegel, raeder, leib, tris, null: die Höhe des Bodens im Rahmen des Werks }
+        // g.userData.werk = { art, rezept, seed, ov (die Prägung), lod, fluegel, raeder, leib, tris, null: die Höhe des Bodens im Rahmen des Werks }
         const nichtsTeil = (x) => !x.isMesh || !x.geometry;
         B.werk = (w) =>
             B.engine().then(async (wirt) => {
@@ -2550,7 +2569,7 @@
                 if (hatOv && !praegung) throw new Error("DIE BÜHNE: die Welt nimmt das Werk nicht (" + rec.kind + " " + w.preset + ": der Prüfer der Übergabe)");
                 const ov = wirt._foundryGestaltOv(praegung);
                 const g = new T.Group();
-                const werk = (g.userData.werk = { art: rec.kind, rezept: w.preset, lod, fluegel: [], raeder: [], leib: null, tris: 0, frei: 0, null: 0 });
+                const werk = (g.userData.werk = { art: rec.kind, rezept: w.preset, seed, ov: praegung, lod, fluegel: [], raeder: [], leib: null, tris: 0, frei: 0, null: 0 });
                 // DIE GESTALT EINES BEWOHNERS (`w.gestalt`: das `ov` einer Gestalt der Welt, `_bewohnerGestalten` — Gesicht, Kopf, Tracht):
                 // der Leib gießt sie über DENSELBEN Weg wie die Welt (`_bewohnerLeibAn`: `_buildHumanGroup(G.ov)` unter dem Sentinel des
                 // Mitspielers, ohne die Übergabe des Spielers) — bis hier schluckte der Prüfer der Übergabe jede Zahl außer seinen acht
@@ -2971,15 +2990,14 @@
             const L = W && W._studioRenderConfig && W._studioRenderConfig.lod;
             const st = werk && L && L.kindStages ? L.kindStages[werk.art] : null;
             if (!st) return S.stufe;
-            const TS = W.LOD_SCHIRM;
-            const art = L.budget ? L.budget[werk.art] : null;
-            const f = KS.brennweite(TS, R.domElement.height, K.fov);
-            const karte = W.KIND_POLICY && W.KIND_POLICY[werk.art];
-            const G = KS.grenzen(TS, st, art, !!(karte && karte.impostor === true), 0, (s) =>
-                KS.wechsel(TS, werk.art, s, 1, f, W.KAM_FOV_GRAD, werk.rezept, L.budget)
-            );
+            // DERSELBE RUF WIE DIE WELT (`_werkStufenGrenzen`, Gebot 4): der Grundriss des Werks aus DEMSELBEN Leser
+            // (`_grundrissVon` am Gesetz seiner Art und seines Samens), die Brennweite am Schirm der Bühne; gemessen wird wie in der
+            // Welt waagrecht vom Auge zum Anker (`_bedarfAbstand`). Bis 5.12. rechnete die Bühne ohne Grundriss und im Raum.
+            const fp = werk.art === "haus" ? B.wirt._grundrissVon({ seed: werk.seed, scale: 1, studioOv: werk.ov || undefined }, werk.rezept, werk.seed) : null;
+            const G = W._werkStufenGrenzen(werk.art, werk.rezept, st, fp, 1, KS.brennweite(W.LOD_SCHIRM, R.domElement.height, K.fov));
             if (!G) return st[0];
-            return KS.stufe(K.position.distanceTo(S.wurzel.getWorldPosition(new T.Vector3())), S.stufe, G, 1);
+            const a = S.wurzel.getWorldPosition(new T.Vector3());
+            return KS.stufe(Math.hypot(K.position.x - a.x, K.position.z - a.z), S.stufe, G, 1);
         };
         S.bau = () => {
             const [nr, tBau, w] = [++bauNr, jetzt(), o.werk()];

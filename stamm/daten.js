@@ -72,18 +72,24 @@ class AnazhRealm_daten {
     // und die RAFFUNG des Jahrs: `jahreJeTag` Jahre vergehen in einem Spieltag — am Standard-Tag (60 min) dauert ein Jahr 40 min
     // wie vor dem Gesetz (die Saison-Drift der Bühne), an jedem anderen folgt es dem Tag. `stundeS`: die Sekunden einer Stunde
     // der Natur — ein Prozess, der in echter Zeit rechnet (das Erkalten der Lava im Kern), liest die Stunde des Tags der Prozesse so.
+    // DIE SCHWERE DER ERDE liest der Planet (E5, planet-core `PLANET_ERDE.g`, 9,81 m/s²; GRS80 am Anker 9,8112) — bis E5 hielt der
+    // Wirt die Zahl hier selbst; ohne planet-core bricht die Welt beim Namen (KERN-PFLICHT).
     static get WELT_GESETZ_ERDE() {
         const A = AnazhRealm.Gesetz("terrain:ATMO_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:ATMO_GESETZ");
+        const P = globalThis.__planetCore;
+        if (!(P && P.PLANET_ERDE && P.PLANET_ERDE.g > 0)) AnazhRealm._kernPflichtBruch("planet:PLANET_ERDE.g");
+        const E = P.PLANET_ERDE;
         const T = globalThis.__gelaendeCore && globalThis.__gelaendeCore.TEMPERATUR;
         if (!(T && T.jahrTage > 0)) throw new Error("gelaende-core fehlt: TEMPERATUR.jahrTage (der Kalender der Welt)");
         return this._einmal(
             "WELT_GESETZ_ERDE",
             Object.freeze({
-                schwere: -9.81,
+                schwere: -E.g,
                 himmel: Object.freeze({ rayleighTiefe: Object.freeze(A.rayleighTiefe.slice()) }),
                 wetter: AnazhRealm.WETTER_WORT,
                 gelaende: null,
-                kalender: Object.freeze({ tagStunden: 24, stundeS: 3600, jahrTage: T.jahrTage, jahreJeTag: 1.5 }),
+                // prettier-ignore
+                kalender: Object.freeze({ tagStunden: E.tagStunden, stundeS: 3600, jahrTage: T.jahrTage, jahreJeTag: 1.5 }),
             })
         );
     }

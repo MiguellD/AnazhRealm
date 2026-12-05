@@ -2665,7 +2665,7 @@ class AnazhRealm_bau_teile {
     _tickWerkGesetz(dt) {
         const B = this._werkGesetzImTakt;
         if (!B || !B.size) return;
-        const schwere = Number.isFinite(this.state.gravity) ? Math.max(0, -this.state.gravity) : 9.81;
+        const schwere = Math.max(0, -this.state.gravity);
         const aus = this._werkFeldAus || (this._werkFeldAus = {});
         for (const e of B) {
             const g = e._gesetz;

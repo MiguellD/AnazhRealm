@@ -1457,8 +1457,17 @@
     // SCHWUNG (0…π) kehrt er auf einer Hermite-Kurve nach vorn, die an beiden Enden mit der Stand-Rate rückwärts läuft
     // (kein Vorwärts-Rutschen beim Aufsetzen), gehoben um hub·h·sin(Phase)^hubForm. Hüfte und Unterglied stellt der Wirt per
     // ebener Zwei-Knochen-IK auf dieses Ziel (die Pfote bleibt waagrecht) — der Fuß steht, wo das Gesetz ihn hinstellt.
+    // DIE SCHWERE DER HEIMAT liest der Planet (E5, planet-core `PLANET_ERDE.g`, 9,81 m/s²; GRS80 nach Somigliana am Anker der Heimat
+    // 9,8112): KERN-PFLICHT, ohne planet-core bricht der Ruf beim Namen (cores.manifest.json `liest`) — bis E5 hielt der Kern die Zahl selbst
+    function schwereErde() {
+        var P = root.__planetCore;
+        if (!P || !P.PLANET_ERDE) throw new Error("tetrapoda-core: der Planet fehlt (planet-core.js `PLANET_ERDE.g`) — die Schwere der Heimat");
+        return P.PLANET_ERDE.g;
+    }
     var GANG_GESETZ = Object.freeze({
-        g: 9.81,
+        get g() {
+            return schwereErde();
+        },
         // DIE SCHRITT-LÄNGE DER VIERBEINER (Meisterkarte Tiere H3): λ/L = schrittBasis + schrittFroude · v̂, an Alexander & Jayes
         // 1983 gelegt (λ/L ≈ 2,3 · v̂^0,6 — v̂ 1,2: 2,6 · v̂ 3,5: 4,9): der Wolf galoppiert bei 8,7 m/s mit 2,8 Schritten je
         // Sekunde (Natur ~3). Vorher 1,2 + 2,0 · v̂ (8,2 L im Galopp, 1,7 Schritte je Sekunde, langsamer als sein Trab).

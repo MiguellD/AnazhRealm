@@ -1116,42 +1116,15 @@ var __weltLicht = (function () {
     function sonnenRichtung(winkel, bahn = BUEHNE_BAHN) {
         return himmelsOrt(sonnenStunde(winkel, bahn), bahn.breite, bahn.dekl);
     }
-    // DER LAUF DER SONNE ÜBER DAS JAHR (Karte 2 planet.kosmos.himmelsmechanik#2; Meeus, Astronomical Algorithms, 2. Aufl., Kap. 25 und
-    // 28): die Heimat läuft auf ihrer Ellipse (Kepler), nicht auf dem Kreis — die wahre Länge der Sonne λ = ν + ϖ☉ eilt der mittleren
-    // L bis ±1,9° voraus oder nach (die Mittelpunktsgleichung, Meeus 25: C = 1,9146°·sin M + 0,0200°·sin 2M), und die Zeitgleichung
-    // E = L − α (Meeus 28.1, α die Rektaszension aus λ und der Schiefe ε) stellt die wahre Sonne gegen die Uhr: −14,2 min im Februar,
-    // +16,4 min im November. Die Bahn der Heimat ist die der Erde (`SONNE_LAUF`, Meeus Kap. 25 zur Epoche J2000: e = 0,016708634, das
-    // Perigäum der Sonne ϖ☉ = L0 − M = 280,46646° − 357,52911° = 282,93735°) — dieselbe Ellipse, auf der der Kosmos die Heimat um
-    // ihren Stern führt (`kosmosSystem`: die Sonne des Felds läuft auf ihr). Die Saison-Phase p ist der Anteil des Jahrs seit der
-    // wahren Gleiche des Frühlings (p = 0: λ = 0; auf der Südhalbkugel λ = π, ihr Frühling): L(p) = L₀ + 2πp, L₀ die mittlere Länge
-    // zur Gleiche. → { laenge λ, mittel L, dekl δ, zeit E } (rad). Gegen Meeus über ein Jahr: `sonnenLaufProbe`.
-    // Bis sonnenlauf stand λ = 2πp — die Sonne lief auf dem Kreis: die Deklination wich bis 1,48° von Meeus ab, die Zeitgleichung
-    // fehlte ganz (bis 16,4 min), der Mittag der Sonne stand an jedem Tag des Jahrs um 12 Uhr.
-    const SONNE_LAUF = Object.freeze({ e: 0.016708634, perigaeum: (282.93735 * Math.PI) / 180 });
-    function sonnenKepler(L) {
-        const e = SONNE_LAUF.e,
-            M = L - SONNE_LAUF.perigaeum;
-        let E = M;
-        for (let k = 0; k < 6; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
-        return SONNE_LAUF.perigaeum + 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
-    }
-    function sonnenLauf(phase, neigung, sued) {
-        if (![phase, neigung].every(Number.isFinite))
-            throw new Error("sonnenLauf: die Phase des Jahrs und die Schiefe aus Zahlen, nie " + JSON.stringify({ phase, neigung }));
-        const ziel = sued ? Math.PI : 0;
-        // L₀: die mittlere Länge zur Gleiche (dλ/dL = 1 ± 2e — vier Schritte stehen unter 10⁻¹²)
-        let L0 = ziel;
-        for (let k = 0; k < 4; k++) {
-            let d = sonnenKepler(L0) - ziel;
-            d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
-            L0 -= d;
-        }
-        const L = L0 + 2 * Math.PI * phase,
-            lam = sonnenKepler(L);
-        const sl = Math.sin(lam);
-        let zeit = L - Math.atan2(Math.cos(neigung) * sl, Math.cos(lam));
-        zeit -= 2 * Math.PI * Math.round(zeit / (2 * Math.PI));
-        return { laenge: lam, mittel: L, dekl: Math.asin(Math.sin(neigung) * sl), zeit };
+    // DER LAUF DER SONNE ÜBER DAS JAHR liest den Planeten (E5, planet-core `sonnenLauf` · `SONNE_LAUF`: Kepler-Ellipse der Heimat,
+    // Meeus Kap. 25 und 28 — δ, Zeitgleichung, wahre Länge): Licht, Schatten, Himmelskörper und der Kosmos tragen DIESELBE Bahn wie
+    // Plankton und Streuschicht des Gelände-Kerns. Bis E5 stand der Lauf hier (Math.*), gelaende-core rechnete daneben den Kreis.
+    // KERN-PFLICHT: ohne planet-core bricht der Ruf beim Namen (die Bühne der Studios liest `BUEHNE_BAHN`, nie den Lauf).
+    function planetKern() {
+        const P = globalThis.__planetCore;
+        if (!P || typeof P.sonnenLauf !== "function")
+            throw new Error("welt-licht: der Planet fehlt (planet-core.js `sonnenLauf`) — der Lauf der Sonne ist ein Gesetz des Planeten");
+        return P;
     }
     // DIE PROBE GEGEN MEEUS (der Selbsttest des Laufs, Millisekunden): Meeus' eigene Reihen als Richter — Kap. 25 (die scheinbare Länge
     // aus L0, M, C, Nutation und Aberration; δ mit der scheinbaren Schiefe) und Kap. 28 (die Zeitgleichung nach Smart, 28.3) —, Tag
@@ -1160,7 +1133,7 @@ var __weltLicht = (function () {
     // Schattens ist ihr Kotangens) aus DERSELBEN Formel, die Licht und Schatten der Welt lesen (`sonnenBahn` → `sonnenRichtung`), an
     // drei Breiten × vier Daten (die Extreme der Zeitgleichung) zu 8 · 10 · 12 · 14 · 16 Uhr der mittleren Ortszeit, und der Polartag
     // bei 80° N am 21. Juni (die kleinste Höhe über den Tag). → { deklAbwGrad, zeitAbwMin, hoeheAbwGrad, polartagMinHoeheGrad }.
-    function sonnenLaufProbe(neigung = 0.4091, jahr = 2461041.5) {
+    function sonnenLaufProbe(neigung = planetKern().PLANET_ERDE.neigungRad, jahr = 2461041.5) {
         const G = Math.PI / 180;
         const meeus = (jd) => {
             const T = (jd - 2451545) / 36525;
@@ -1198,7 +1171,7 @@ var __weltLicht = (function () {
         for (let d = 0; d < 365; d++) {
             const jd = jahr + d + 0.5,
                 m = meeus(jd),
-                w = sonnenLauf(phase(jd, false), neigung, false);
+                w = planetKern().sonnenLauf(phase(jd, false), neigung, false);
             dA = Math.max(dA, Math.abs(w.dekl - m.dekl) / G);
             let z = w.zeit - m.zeit;
             z -= 2 * Math.PI * Math.round(z / (2 * Math.PI));
@@ -1246,7 +1219,7 @@ var __weltLicht = (function () {
             );
         const ce = Math.cos(koerper.neigungRad),
             se = Math.sin(koerper.neigungRad);
-        const lauf = sonnenLauf(phase, koerper.neigungRad, hem < 0);
+        const lauf = planetKern().sonnenLauf(phase, koerper.neigungRad, hem < 0);
         const lS = lauf.laenge,
             lM = lS + mond.dLaenge,
             cb = Math.cos(mond.breite),
@@ -2519,8 +2492,9 @@ var __weltLicht = (function () {
         // Die Würfe oben bleiben (jede Zahl danach hält ihren Wurf); bis sonnenlauf trug die Heimat e = 0,03·u² und ein freies Perihel.
         for (const p of planeten)
             if (p.heim) {
-                p.e = SONNE_LAUF.e;
-                p.peri = SONNE_LAUF.perigaeum - KM.PI - p.knoten;
+                const SL = planetKern().SONNE_LAUF;
+                p.e = SL.e;
+                p.peri = SL.perigaeum - KM.PI - p.knoten;
             }
         const ebene = kDrehung(w(), w(), w());
         // DER MOND DER HEIMAT auf seiner Bahn um sie (`KOSMOS.mond`), gewürfelt NACH der Ebene: jede Zahl davor bleibt bitgleich
@@ -2972,7 +2946,8 @@ var __weltLicht = (function () {
     function stromProbe() {
         const G = KM.PI / 180,
             mu = STROM.gauss * STROM.gauss;
-        const heim = { q: 1 - SONNE_LAUF.e, e: SONNE_LAUF.e, i: 0, w: SONNE_LAUF.perigaeum - KM.PI, O: 0, mu };
+        const SL = planetKern().SONNE_LAUF;
+        const heim = { q: 1 - SL.e, e: SL.e, i: 0, w: SL.perigaeum - KM.PI, O: 0, mu };
         const b = { q: 0.9595, e: 0.9632, i: 113.45 * G, w: 152.98 * G, O: 139.38 * G };
         // der absteigende Knoten der wirklichen Bahn (ν = π − ω, r 1,014 AE — der aufsteigende liegt bei 13 AE): die Heimat steht bei Ω + π
         const komet = Object.assign({}, b, { knotenNu: KM.PI - b.w });
@@ -3259,8 +3234,6 @@ var __weltLicht = (function () {
         sonnenWinkel,
         sonnenRichtung,
         sonnenStunde,
-        SONNE_LAUF,
-        sonnenLauf,
         sonnenLaufProbe,
         sonnenBahn,
         BUEHNE_BAHN,

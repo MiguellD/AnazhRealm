@@ -96,6 +96,8 @@ const {trochanterY}=window.__koerperCore.labProportionen();
    der Haut mit ihren Gewichten (Ofen `__stoffAusHaut`). Die Stoffe webt `laborStoff` aus dem Bäcker-Stoff und den Look-Gesetzen HAUT_LOOK ·
    HAAR_LOOK und der Webung der Kleid-Zeile — dieselben Zahlen liest der Welt-Stoff (stamm, TSL). */
 var KC=window.__koerperCore,BZ=KC.PORTAL_RENDER_CONFIG.lod.budget.koerper,STUFEN=KC.PORTAL_RENDER_CONFIG.lod.kindStages.koerper;
+/* DIE STUFE AM AUGE (E3, foundry-core LOD_AUGE): der Leib wechselt, wo der Fehler seiner Grobstufe (Tafel-Zeile koerper, der Fuß im Gang 0,335 m) am Schirm DIESER Seite einen Bildpunkt trägt — dasselbe Gesetz wie die Welt (am Schirm 1080 bei 75° 236 m); bis E3 las das Labor die Meter-Grenze des Buchs `ab` 40 m, die die Welt nie las */
+var _lodTafel=null;function leibAb(){var LA=window.__terrainCore&&window.__terrainCore.LOD_AUGE,FW=window.__fachwerkCore;if(!LA||!FW||!FW.LEUCHTE_FORM)throw new Error("KÖRPERSTUDIO: die Stufe am Auge fehlt (foundry-core LOD_AUGE, fachwerk LEUCHTE_FORM)");var T=_lodTafel||(_lodTafel=LA.tafel(FW.LEUCHTE_FORM));return LA.wechsel(T,"koerper",STUFEN[1],1,LA.brennweite(T,renderer.domElement.height,camera.fov),null);}
 var HL=KC.HAUT_LOOK,HAL=KC.HAAR_LOOK;
 var uZeit={value:0},uSchirmH={value:renderer.getDrawingBufferSize(new THREE.Vector2()).y},stufeWahl='auto',gestalt=null;
 var character=null,torsoG=null,headGroup=null,irisL=null,irisR=null,lidTL=null,lidTR=null,kiefer=null,hairGroup=null,torsoR=0.38;
@@ -203,7 +205,7 @@ function gestaltFort(){if(!gestalt)return;scene.remove(gestalt.root);gestalt.roo
 // immer als Zwilling (r128: der Zwilling zeichnet nah ohne Farbe und Tiefe, sein Tiefen-Stoff wirft). Wählbar: auto · L0 · L1.
 var _sp=new THREE.Vector3();
 function stufeSchalten(){if(!gestalt)return;var fern;
-  if(stufeWahl==='auto'){(headGroup||character).getWorldPosition(_sp);var d=camera.position.distanceTo(_sp),h=gestalt.hyst;fern=!(d<gestalt.ab*(gestalt.istFern?1-h:1+h));}
+  if(stufeWahl==='auto'){(headGroup||character).getWorldPosition(_sp);var d=camera.position.distanceTo(_sp),h=gestalt.hyst;fern=!(d<leibAb()*(gestalt.istFern?1-h:1+h));}
   else fern=stufeWahl==='1';
   if(fern===gestalt.istFern)return;gestalt.istFern=fern;
   gestalt.l0.forEach(function(m){m.visible=!fern;});gestalt.m1.forEach(function(mt){mt.colorWrite=fern;mt.depthWrite=fern;});
@@ -238,7 +240,7 @@ function gestaltNeu(){
   var sohle=Infinity,bb=new THREE.Box3(),pAlt=character.position.clone(),rAlt=character.rotation.clone();character.position.set(0,0,0);character.rotation.set(0,0,0);s0.baum.root.updateMatrixWorld(true);
   s0.liste.forEach(function(n){if(!n.geometry.boundingBox)n.geometry.computeBoundingBox();bb.copy(n.geometry.boundingBox).applyMatrix4(n.matrixWorld);if(bb.min.y<sohle)sohle=bb.min.y;});
   character.position.copy(pAlt);character.rotation.copy(rAlt);s0.baum.root.updateMatrixWorld(true);
-  gestalt={root:s0.baum.root,l0:s0.liste,l1:s1.liste,m1:s1.liste.map(function(n){return n.material;}).filter(function(mt,i,a){return a.indexOf(mt)===i;}),ab:z1.ab,hyst:BZ.hyst,istFern:null,sk:s0.sk,sohleY:sohle,rig:KC.leibRig(t)};
+  gestalt={root:s0.baum.root,l0:s0.liste,l1:s1.liste,m1:s1.liste.map(function(n){return n.material;}).filter(function(mt,i,a){return a.indexOf(mt)===i;}),hyst:BZ.hyst,istFern:null,sk:s0.sk,sohleY:sohle,rig:KC.leibRig(t)};
   gestalt.tuch=tuchAnlegen(s0,s1);
   if(kosten){kosten.messen({traverse:function(f){s0.liste.forEach(f);}},STUFEN[0]);kosten.messen({traverse:function(f){s1.liste.forEach(f);}},STUFEN[1]);
     /* die Fern-Stufen zeigt das Labor nicht — die Leiste misst sie am Welt-Guss derselben Dials (eine Wegwerf-Gestalt) */
@@ -259,7 +261,7 @@ function fmtVal(k){if(k==='height')return params.height.toFixed(2);if(k==='age')
 var _gussT=null;function gussBald(){clearTimeout(_gussT);_gussT=setTimeout(gestaltNeu,150);}
 const sitz=AnazhHuelle.sitzung({werte:params,anwenden:()=>{syncUI();gestaltNeu();}});sitz.leiste(document.getElementById('sitzung'));
 const KPARAMS=window.__koerperCore.PARAMS_BY_KIND.koerper;
-const kosten=AnazhHuelle.kosten(document.getElementById('kosten'),{budget:BZ,stufen:STUFEN,renderer:renderer,quelle:'gemessen an der gezeigten Gestalt = dem Welt-Guss (foundry-core BAKERS_BY_KIND.koerper, dieselben Dials und Farben, Saat 0): L0 nah, L1 jenseits '+BZ[STUFEN[1]].ab+' (± '+Math.round(BZ.hyst*100)+' %) und als Wurf'});
+const kosten=AnazhHuelle.kosten(document.getElementById('kosten'),{budget:BZ,stufen:STUFEN,renderer:renderer,quelle:'gemessen an der gezeigten Gestalt = dem Welt-Guss (foundry-core BAKERS_BY_KIND.koerper, dieselben Dials und Farben, Saat 0): L0 nah, L1 jenseits '+Math.round(leibAb())+' m am Auge dieser Seite (± '+Math.round(BZ.hyst*100)+' %) und als Wurf'});
 const reglerKoerper=['KOERPER','POSE','HAAR'].map(g=>AnazhHuelle.regler(document.getElementById(g==='KOERPER'?'reglerKoerper':g==='POSE'?'reglerPose':'reglerHaar'),KPARAMS.filter(z=>z.grp===g),{werte:params,sitzung:sitz,gruppen:false,zuruecksetzen:false,ruheMs:150,format:z=>fmtVal(z.id),bei:()=>updateLabel(),nachRuhe:()=>gussBald()}));
 function syncUI(){reglerKoerper.forEach(r=>r.sync());}
 const HAARSTILE=[...document.querySelectorAll('#hairStyles button')].map(b=>b.dataset.h);

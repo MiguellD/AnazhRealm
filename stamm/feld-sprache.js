@@ -117,7 +117,12 @@ class AnazhRealm_feld_sprache {
                 example: "heile welt",
                 re: /^heile\s+welt\s*$/i,
                 build: () => ({
-                    program: ["chain", ["weather", "sunny"], ["creatures_emotion", "happy"], ["gravity", -9.81]],
+                    program: [
+                        "chain",
+                        ["weather", "sunny"],
+                        ["creatures_emotion", "happy"],
+                        ["gravity", AnazhRealm.WELT_GESETZ_ERDE.schwere],
+                    ],
                     describe: ["chat.satz.heile-welt"],
                 }),
             },

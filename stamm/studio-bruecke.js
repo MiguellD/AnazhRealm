@@ -4573,28 +4573,18 @@ class AnazhRealm_studio_bruecke {
         const f = this._foundry;
         const rec = preset && f && f.recipes ? f.recipes[preset] : null;
         if (!rec) return null; // das Buch lädt: noch kein Urteil, der nächste Takt fragt neu
-        const L = AnazhRealm._studioRenderConfig && AnazhRealm._studioRenderConfig.lod;
-        const art = L && L.budget ? L.budget[rec.kind] : null;
         const st = this._foundryKindStages(preset) || [];
-        const karte = AnazhRealm.KIND_POLICY[rec.kind];
-        // der Umkreis des Grundrisses vom Anker, in den Metern der Grenzen (Größe 1; die Wahl nimmt sie × die Größe des Eintrags)
+        // der Umkreis des Grundrisses vom Anker (`_grundrissVon`), in den Metern der Grenzen (Größe 1; die Wahl nimmt sie × die Größe)
         const fp = rec.kind === "haus" && entry.position ? this._grundrissVon(entry) : null;
-        const innen = fp
-            ? (h) =>
-                  Math.hypot(Math.abs(fp.ox) + fp.ex, Math.abs(fp.oz) + fp.ez) /
-                  (Number.isFinite(entry.scale) && entry.scale > 0 ? entry.scale : 1) /
-                  (1 - h)
-            : 0;
         entry._stufenGrenzenZeilen = wahl;
         entry._stufenGrenzenHuelle = entry._hausHuelle;
-        // die Grenzen fragt der Kern (`LOD_AUGE.grenzen`, E3 — dieselben fragt die Studio-Bühne), den Abstand je Stufe der Wirt
-        entry._stufenGrenzen = AnazhRealm._stufeKern().grenzen(
-            AnazhRealm.LOD_SCHIRM,
+        entry._stufenGrenzen = AnazhRealm._werkStufenGrenzen(
+            rec.kind,
+            preset,
             st,
-            art,
-            !!(karte && karte.impostor === true),
-            innen,
-            (s) => this._wechselAbstand(rec.kind, s, 1, preset)
+            fp,
+            Number.isFinite(entry.scale) && entry.scale > 0 ? entry.scale : 1,
+            AnazhRealm._brennweite(this._schirm().hoehe)
         );
         return entry._stufenGrenzen;
     }
@@ -5789,3 +5779,38 @@ AnazhRealm.FOUNDRY_WERK_FAEDEN = 4;
 // Fremdlast lief ein Karten-Bake über zwei Fristen (die frühere Feld-Linse der Bauten 05.10.: die Weide dreimal gesendet in ~1000 Takten) —
 // vier tragen ihn, ein toter Auftrag fällt.
 AnazhRealm.FOUNDRY_GEIST_FACH = 4;
+
+// DIE GRENZEN EINES WERKS (E3, Gebot 4): die Welt (`_archStufenGrenzen`) und die Studio-Bühne (huelle `S.stufeAmAuge`) fragen
+// DENSELBEN Ruf mit denselben Eingängen — Art, Vorlage, Stufen, Grundriss `fp` (`_grundrissVon`), Größe, Brennweite `f` des
+// eigenen Schirms. Die Grenzen fragt der Kern (`LOD_AUGE.grenzen`/`wechsel`); ein HAUS legt jede Grenze um den Umkreis seines
+// Grundrisses ÷ (1 − Hysterese) hinaus (Karis 2021, Nanite: der Fehler an der Bounds-Kugel, innen die feinste Stufe). Bis 5.12.
+// rechnete die Bühne `innen = 0`: sie wechselte jedes Haus um den Umkreis seines Grundrisses (4–14 m) früher als die Welt.
+AnazhRealm._werkStufenGrenzen = function (kind, preset, st, fp, groesse, f) {
+    const L = AnazhRealm._studioRenderConfig && AnazhRealm._studioRenderConfig.lod;
+    const budget = L ? L.budget : undefined;
+    const karte = AnazhRealm.KIND_POLICY[kind];
+    const K = AnazhRealm._stufeKern();
+    const innen =
+        kind === "haus" && fp
+            ? (h) => Math.hypot(Math.abs(fp.ox) + fp.ex, Math.abs(fp.oz) + fp.ez) / groesse / (1 - h)
+            : 0;
+    return K.grenzen(
+        AnazhRealm.LOD_SCHIRM,
+        st,
+        budget ? budget[kind] : null,
+        !!(karte && karte.impostor === true),
+        innen,
+        (s) =>
+            K.wechsel(
+                AnazhRealm.LOD_SCHIRM,
+                kind,
+                s,
+                1,
+                f,
+                AnazhRealm.KAM_FOV_GRAD,
+                preset,
+                budget,
+                AnazhRealm._kernPflichtBruch
+            )
+    );
+};

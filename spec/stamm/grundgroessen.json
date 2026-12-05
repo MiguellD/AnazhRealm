@@ -187,7 +187,7 @@
                     "FIXED_DT = 1 / 60"
                 ],
                 "stamm/daten.js": [
-                    "kalender: Object.freeze({ tagStunden: 24, stundeS: 3600, jahrTage: T.jahrTage, jahreJeTag: 1.5 })"
+                    "kalender: Object.freeze({ tagStunden: E.tagStunden, stundeS: 3600, jahrTage: T.jahrTage, jahreJeTag: 1.5 })"
                 ],
                 "planet-core.js": [
                     "tagStunden: 24, jahrTage: 365"
@@ -232,11 +232,11 @@
         "kraft": {
             "name": "Kraft/Bewegung",
             "welle": "KRAFT",
-            "schreiber": "stamm/daten.js `WELT_GESETZ_ERDE.schwere` → `state.gravity` · koerper-core.js `leibFall`",
+            "schreiber": "planet-core.js `PLANET_ERDE.g` (die Schwere der Heimat, E5: jeder Kern liest sie, der Wirt über) stamm/daten.js `WELT_GESETZ_ERDE.schwere` → `state.gravity` · koerper-core.js `leibFall`",
             "leser": "\\bstate\\.gravity\\b|\\bleibFall\\(|_leibTakt\\(",
             "kanon": {
-                "stamm/daten.js": [
-                    "schwere: -9.81"
+                "planet-core.js": [
+                    "radiusKm: 6371, g: 9.81,"
                 ],
                 "stamm/feld-leben.js": [
                     ".gravity = AnazhRealm.WELT_GESETZ_ERDE.schwere"

@@ -478,7 +478,7 @@ class AnazhRealm_feld_leben {
         // Nexus-Namen mappen auf ihre DSL-Äquivalente (die Tafel
         // hier). Unbekannte Namen werden geloggt.
         const legacyToDsl = {
-            gravityShift: ["gravity", -9.81],
+            gravityShift: ["gravity", AnazhRealm.WELT_GESETZ_ERDE.schwere],
             creatureDance: ["repeat", 10, ["spawn_creature", ["near_player", 5], 1, "happy"]],
             terrainFlatten: ["terrain_steepness", this.state.terrainSteepness * 0.8],
         };

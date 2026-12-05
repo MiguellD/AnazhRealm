@@ -1407,9 +1407,9 @@
     // Säule begrenzt sie (am Grund steht die Schicht still). Leser: das Medium des Wassers (`gewaesserOptik` mit `chl`, über den
     // Wirt `_wasserMedium`: Trübe und Farbe des Sees, des Meers, der Ferne) und der Planet-Faden (die Antwort des Orts, `delta.plankton`).
     const PLANKTON_GESETZ = Object.freeze({
-        // die Einstrahlung: Solarkonstante 1 361 W/m² (Kopp & Lean 2011), am Boden 185 von 340 W/m² im globalen Mittel (Wild et al.
-        // 2013, Clim. Dyn. 40:3107 → 0,54), PAR 43 % des Kurzwelligen, 4,57 µmol/J (McCree 1972) → mol je Tag 0,395 je W/m²
-        s0: 1361,
+        // die Einstrahlung: der Stern oben ist der des Planeten (planet-core `ortQuelle`: s0 · sternFluss, Kopp & Lean 2011), am Boden
+        // 185 von 340 W/m² im globalen Mittel (Wild et al. 2013, Clim. Dyn. 40:3107 → 0,54), PAR 43 % des Kurzwelligen, 4,57 µmol/J
+        // (McCree 1972) → mol je Tag 0,395 je W/m²
         durchlass: 0.54,
         par: 0.43,
         umolJeJ: 4.57,
@@ -1444,9 +1444,10 @@
         // Oceanography 23:112), der See im Mittel 3,9 m (Messager et al. 2016, Nat. Commun. 7:13603, HydroLAKES)
         saeule: Object.freeze({ meer: 3682, see: 3.9 }),
         // der Ort des Typs, wenn der Leser keinen reicht (ein Studio ohne Welt, `gewaesserOptik` ohne chl): die Breite der Bühne
-        // (welt-licht BUEHNE_BAHN, atan(0,4 · √½) = 15,8°) unter der Schiefe der Erde (23,44°, Laskar 1986 — die Bühne trägt Schiefe 0,
-        // ein Jahr ohne Jahreszeit mischt nie: Chl 0,000) und der Norm-Schwere 9,80665 m/s² → der offene Ozean Chl 0,253
-        ohneOrt: Object.freeze({ breite: Math.atan(0.4 * Math.SQRT1_2), neigung: 0.4091, g: 9.80665 }),
+        // (welt-licht BUEHNE_BAHN, atan(0,4 · √½) = 15,8°) am Körper der Heimat (planet-core `PLANET_ERDE`: Schiefe 23,44° und Schwere —
+        // die Bühne trägt Schiefe 0, ein Jahr ohne Jahreszeit mischt nie: Chl 0,000). Bis E5 hielt die Zeile Schiefe und Norm-Schwere
+        // 9,80665 m/s² selbst (−0,0045 m/s² neben der Schwere des Ankers, GRS80)
+        ohneOrt: Object.freeze({ breite: Math.atan(0.4 * Math.SQRT1_2) }),
         // die Streuschicht: E_iso 10⁻⁷ µmol m⁻² s⁻¹ (Aksnes 2017); das Licht am Spiegel: die Sonne (1 361 · sin h · 0,54 · 0,43 ·
         // 4,57 µmol), im Horizont 7,6 µmol (400 lx, 53 lx je µmol), die Dämmerung fällt 0,4 Dekaden je Grad (Rozenberg 1966), das
         // Sternlicht 2·10⁻⁵ µmol (10⁻³ lx)
@@ -1459,15 +1460,27 @@
         schritte: 8,
     });
     const _planktonMemo = new Map();
+    // DER PLANET IST DIE QUELLE DES ORTS (E5): Sonne, Stern und Schwere liest das Plankton beim Planeten (planet-core `ortQuelle`:
+    // der Lauf der Sonne auf der Kepler-Ellipse, Meeus Kap. 25/28, die Tages-Einstrahlung oben nach Berger 1978) — am Körper der
+    // Welt (Schiefe `neigung`, Schwere `g`), sonst der Heimat (`PLANET_ERDE`). KERN-PFLICHT: ohne planet-core bricht der Ruf beim
+    // Namen (cores.manifest.json `liest`). Bis E5 rechnete das Plankton die Deklination auf dem Kreis (δ = asin(sin ε·sin 2πp): bis
+    // 1,49° neben Meeus, kein Abstand der Ellipse, keine Zeitgleichung) und hielt die Solarkonstante selbst.
+    function _planet() {
+        const Q = globalThis.__planetCore;
+        if (!Q || typeof Q.ortQuelle !== "function")
+            throw new Error("gelaende-core: der Planet fehlt (planet-core.js `ortQuelle`) — Sonne, Stern und Schwere des Orts liest das Plankton dort");
+        return Q;
+    }
+    function _planktonOrt(breite, phase, neigung, g) {
+        const Q = _planet();
+        return Q.ortQuelle(breite, phase, Object.assign({}, Q.PLANET_ERDE, { neigungRad: neigung, g }));
+    }
     function _planktonEinstrahlung(phi, p, neigung) {
-        const P = PLANKTON_GESETZ;
-        const d = Math.asin(Math.sin(neigung) * Math.sin(2 * Math.PI * p));
-        const c = -Math.tan(phi) * Math.tan(d);
-        const h0 = c >= 1 ? 0 : c <= -1 ? Math.PI : Math.acos(c);
-        return (P.s0 / Math.PI) * (h0 * Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.sin(h0)) * P.durchlass;
+        return _planktonOrt(phi, p, neigung, 0).tagQ * PLANKTON_GESETZ.durchlass;
     }
     // DAS JAHR DER SÄULE → { chl, h } je Tag (Float64Array, Tag 0 = das lokale Frühlings-Äquinoktium, `seasonPhase` 0), `mittel`
-    // das Jahresmittel des Chlorophylls. Die Breite |φ| (die Phase ist lokal: beide Halbkugeln blühen in ihrem Frühjahr), `neigung` die
+    // das Jahresmittel des Chlorophylls. Die Breite φ (die Phase ist lokal: beide Halbkugeln blühen in ihrem Frühjahr; der Süden hat
+    // seinen Sommer am Perihel: der Abstand zur Sonne trägt die Einstrahlung oben ±3,4 %), `neigung` die
     // Schiefe des Planeten (rad), `tiefeM` die Säule, `zufuhr` Auftrieb + Mündung (1/d), `g` die Schwere der Welt (m/s², der Auftrieb
     // der Konvektion B = g·α·Q/ρc_p — je Welt ihr Gesetz). Der Speicher hält die FUNKTION je Klasse
     // (½°, 5 % Tiefe, 0,005/d), nie ein Feld der Welt. DIE PRIMÄRPRODUKTION (karte2.leben.wasser.netz#3): im selben Lauf die
@@ -1479,7 +1492,7 @@
         // die Schwere ist ein Wert der Welt (die DSL `gravity` setzt 0 … 30): g = 0 ist ein Gesetz (kein Auftrieb, B = 0 — die
         // Säule mischt nicht konvektiv, die Schicht bleibt stehen), nur eine FEHLENDE Schwere wirft
         if (!(Number.isFinite(g) && g >= 0)) throw new Error("gelaende-core planktonJahr: keine Schwere der Welt (g)");
-        const bQ = Math.round((Math.abs(breite) * 180) / Math.PI / 0.5) * 0.5;
+        const bQ = Math.round((breite * 180) / Math.PI / 0.5) * 0.5; // mit dem Vorzeichen: der Sommer des Südens steht am Perihel
         const tQ = Math.exp(Math.round(Math.log(tiefeM) / 0.05) * 0.05);
         const zQ = Math.round((zufuhr || 0) / 0.005) * 0.005;
         const nQ = Math.round(neigung * 1e4) / 1e4;
@@ -1591,9 +1604,10 @@
     function planktonAnker(art, breite, neigung, g) {
         const A = GEWAESSER_OPTIK.arten[art];
         const O = PLANKTON_GESETZ.ohneOrt;
+        const E = breite == null && A && A.fall1 ? _planet().PLANET_ERDE : null;
         if (A && A.fall1)
-            return breite == null
-                ? planktonJahr(O.breite, O.neigung, PLANKTON_GESETZ.saeule[art], 0, O.g).mittel
+            return E
+                ? planktonJahr(O.breite, E.neigungRad, PLANKTON_GESETZ.saeule[art], 0, E.g).mittel
                 : planktonJahr(breite, neigung, PLANKTON_GESETZ.saeule[art], 0, g).mittel;
         return planktonRef(art);
     }
@@ -1609,11 +1623,14 @@
     function streuSchicht(breite, neigung, phase, tag, tiefeM, zufuhr, g) {
         const P = PLANKTON_GESETZ;
         const o = plankton(breite, neigung, phase, tiefeM, zufuhr, g);
-        const phi = Math.abs(breite);
-        const d = Math.asin(Math.sin(neigung) * Math.sin(2 * Math.PI * phase));
-        const sh = Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.cos(2 * Math.PI * (tag - 0.5));
+        // die Sonne des Orts zur Uhr `tag`: Deklination und Zeitgleichung aus dem Lauf des Planeten (der Stundenwinkel der wahren
+        // Sonne wie welt-licht `sonnenStunde`: H = 2π(tag − ½) + E)
+        const Q = _planktonOrt(breite, phase, neigung, g);
+        const d = Q.lauf.dekl;
+        const H = 2 * Math.PI * (tag - 0.5) + Q.lauf.zeit;
+        const sh = Math.sin(breite) * Math.sin(d) + Math.cos(breite) * Math.cos(d) * Math.cos(H);
         const hGrad = (Math.asin(Math.max(-1, Math.min(1, sh))) * 180) / Math.PI;
-        const sonne = P.s0 * Math.max(0, sh) * P.durchlass * P.par * P.umolJeJ;
+        const sonne = Q.s0 * Math.max(0, sh) * P.durchlass * P.par * P.umolJeJ;
         const E = sonne + P.eHorizont * Math.pow(10, P.daemmerDekJeGrad * Math.min(0, hGrad)) + P.eStern;
         const tau = Math.log(E / P.eIso);
         const kd = P.kdW + P.kdChl[0] * Math.pow(Math.max(o.chl, 1e-4), P.kdChl[1]);

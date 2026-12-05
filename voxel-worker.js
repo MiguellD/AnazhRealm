@@ -583,6 +583,7 @@ function nachricht(e) {
             // `tuchGitter`, spät geladen aus der EINEN Quelle), dieselben Zahlen — der Wirt reicht die Felder seiner Meshes, die
             // der Kern liest (Lage, Normale, Haut-Gewichte, Index, Bindung), und bekommt das Gitter per Transfer (Lehre 24). Bis
             // hier rechnete der Vorbau es am Haupt-Faden in EINEM Takt (Radeon, Mess-Wiese: 159 ms).
+            if (!self.__planetCore) importScripts(QUELLE.spaet.planet); // die Schwere der Heimat (koerper-core `LEIB.sprung.refG`, E5)
             if (!self.__koerperCore) importScripts(QUELLE.spaet.koerper);
             const form = (f) => ({
                 bindMatrix: { elements: f.bind },
@@ -816,6 +817,7 @@ function gauGeht(gx, gz) {
 }
 let gauWelt = null;
 function gauKern(wirt) {
+    if (!self.__planetCore) importScripts(QUELLE.spaet.planet); // die Schwere der Heimat (tetrapoda-core `GANG_GESETZ.g`, E5)
     if (!self.__tetrapodaCore) importScripts(QUELLE.spaet.tetrapoda);
     if (!self.__lebenCore) importScripts(QUELLE.spaet.leben);
     const key = JSON.stringify(wirt);
