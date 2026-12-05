@@ -951,7 +951,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const offen = this.state.uiActiveDrawer === "werkstatt";
         const B = this._werkstattBuch();
         return [...W.reiter.values()].map((R) => {
-            const r = (B && B.amReiter.get(R.id)?.reiter) || {};
+            const r = (B && B.amReiter(R)?.reiter) || {};
             return { id: R.id, name: R.name, welt: R.welt, baum: R.baum, macher: R.macher, zug: r.zug ?? null, urteil: r.urteil ?? null, sek: r.s ?? null, lebt: !!R.rahmen, stumm: R.stumm | 0, zieht: R.zieht, vorn: offen && W.vorn === R.id }; // prettier-ignore
         });
     }
@@ -964,7 +964,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     // Band (Perforce `p4 opened -a`: je geöffnete Datei EINE Zeile — Datei · Änderung · wer@Arbeitsplatz; SAP-Belegliste: die
     // Tatsache je Zeile, sortierbar): die Zeilen je Buch und Arbeiter, Konflikte oben, dann nach Buch.
     // → null ohne Buch, sonst { geraete: [{ name, rolle, tuer, kopf, alt, gehoertS, arbeiter }], arbeiter: [{ name, geraet, baum,
-    //   zweig, akt, aktivS, reiter, buecher: [{ buch, seitS, konflikt }], konflikt, alt }], zeilen, konflikte, raum, amReiter, zeichen }
+    //   zweig, akt, aktivS, reiter, buecher: [{ buch, seitS, konflikt }], konflikt, alt }], zeilen, konflikte, raum, amReiter(R), zeichen }
     _werkstattBuch() {
         const roh = this.state.werkstatt && this.state.werkstatt.buch && typeof this._werkBuchLesen === "function" ? this._werkBuchLesen() : null; // prettier-ignore
         if (!roh) return null;
@@ -974,7 +974,6 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const geraete = [];
         const arbeiter = [];
         const zeilen = [];
-        const amReiter = new Map(); // die id des Reiters an DIESER Werkstatt (`tuer-<tür>`, werkbank.cjs STUDIO_REITER) → sein Arbeiter
         for (const [name, S] of Object.entries(roh.geraete || {})) {
             const G = { name, rolle: S.rolle === "meister" ? "meister" : "slave", tuer: S.tuer, kopf: S.kopf, alt: !!S.alt, gehoertS: alter(S.gehoert), arbeiter: [] }; // prettier-ignore
             for (const a of S.arbeiter || []) {
@@ -982,7 +981,6 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 const A = { name: a.name, geraet: name, baum: a.baum, zweig: a.zweig, akt: a.akt, aktivS: alter(a.aktivUm), reiter: a.reiter, buecher, konflikt: buecher.some((b) => b.konflikt), alt: G.alt }; // prettier-ignore
                 G.arbeiter.push(A);
                 arbeiter.push(A);
-                if (A.reiter && A.reiter.tuer != null) amReiter.set(`tuer-${A.reiter.tuer}`, A);
                 for (const b of buecher) zeilen.push({ ...b, wer: A.name, geraet: name, rolle: G.rolle, reiter: A.reiter, alt: G.alt }); // prettier-ignore
             }
             geraete.push(G);
@@ -995,6 +993,10 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         );
         // das Zeichen des Stands (ohne die Uhr): die Kacheln zeichnen nur eine Änderung des Buchs
         const zeichen = JSON.stringify([roh.geraete, roh.konflikte]);
+        // DER ARBEITER EINES REITERS DIESER WERKSTATT: seine Tür (`tuer-<tür>`, werkbank.cjs STUDIO_REITER), sein Baum und sein Studio —
+        // die Tür allein trügt, jedes Gerät zählt seine Studio-Türen ab 4470 (Meister-Welt 5.12.: der Slave omen-d-gestalt2 trug das
+        // Blatt von tag24)
+        const amReiter = (R) => arbeiter.find((A) => A.reiter && `tuer-${A.reiter.tuer}` === R.id && A.baum === R.baum && A.reiter.studio === R.name) || null; // prettier-ignore
         return { geraete, arbeiter, zeilen, konflikte: roh.konflikte || [], raum: roh.raum, amReiter, zeichen };
     }
 
@@ -1086,7 +1088,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             zu.title = this._t("ui.schliessen");
             zu.addEventListener("click", (e) => (e.stopPropagation(), this._werkstattSchliesse(R.id)));
             // Zug und Urteil stehen im Hauptbuch beim Arbeiter dieses Reiters (seine Tür), nie am Reiter
-            const r = (B && B.amReiter.get(R.id)?.reiter) || null;
+            const r = (B && B.amReiter(R)?.reiter) || null;
             const b = knopf(offen && W.vorn === R.id, [span("", R.name), span("baum", R.baum ? `${R.macher ? R.macher + " · " : ""}${R.baum}` : this._t("ui.werkstatt-welt")), ...(r && r.zug != null ? [span("", `Zug ${r.zug}`)] : []), ...(r ? this._werkstattUrteil(r) : []), ...(R.rahmen ? [] : [span("ruht", this._t("ui.werkstatt-ruht"))]), zu], () => this._werkstattVorne(R.id)); // prettier-ignore
             if (R.stumm > 0) b.classList.add("stumm");
             teile.push(b);
@@ -1210,7 +1212,10 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             Object.assign(document.createElement("span"), { className: klasse, textContent: text });
         const alle = [];
         const da = new Set();
-        for (const A of B ? B.arbeiter : []) {
+        // eine Kachel nur für einen Arbeiter, der sich REGT (ein Akt an der Tür, eine Änderung in seinem Baum in den letzten 5 min) ODER
+        // ein Buch offen hat — ein beendeter Arbeiter ohne Buch und ein Baum ohne Buch stehen nur in „Sitzungen“ (Koordinator 5.12. 18:05)
+        const regt = (A) => A.buecher.length > 0 || !!(A.akt && A.akt.was) || (A.aktivS != null && A.aktivS <= 300);
+        for (const A of B ? B.arbeiter.filter(regt) : []) {
             const schluessel = `${A.geraet}/${A.name}`;
             da.add(schluessel);
             let K = je.get(schluessel);
@@ -1222,8 +1227,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 je.set(schluessel, K);
             }
             const r = A.reiter;
-            const id = r && r.tuer != null ? `tuer-${r.tuer}` : null;
-            const R = id ? W.reiter.get(id) : null; // sein Reiter in DIESER Werkstatt (nur dann reisen die Bytes des Blatts)
+            const R = r ? [...W.reiter.values()].find((x) => B.amReiter(x) === A) || null : null; // sein Reiter in DIESER Werkstatt (nur dann reisen die Bytes des Blatts)
             K.el.onclick = () => this._werkstattVorne(R ? R.id : "buecher");
             const kopf = Object.assign(document.createElement("div"), { className: "kopf" });
             kopf.append(span(A.konflikt ? "rot" : "", A.name), ...(this._werkstattUrteil(r).length ? this._werkstattUrteil(r) : [span("baum", A.geraet)])); // prettier-ignore
