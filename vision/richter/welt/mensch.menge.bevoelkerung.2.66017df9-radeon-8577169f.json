@@ -1,0 +1,57 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "66017df9f4050050d92e89a2ada5f4fe8ec0a194",
+ "gelandet": false,
+ "datum": "2026-12-05T00:41:47.840Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "stichproben_personen_abw_m": 331.3
+  },
+  "soll": [
+   {
+    "wort": "stichproben_personen_abw_m",
+    "richtung": "≤",
+    "soll": 2,
+    "einheit": "Erd-m"
+   }
+  ],
+  "richter": "861e7c12a12c",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 331.3 (≤ 2) · am Ort 4014218534 · das Soll des Buchs reißt: stichproben_personen_abw_m 331.3 Erd-m (≤ 2)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 1, spielZeit 1415 s)",
+  "fenster": {
+   "bild_p95_ms": 69.93,
+   "bild_max_ms": 5365.56,
+   "bilder": 891,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 1, spielZeit 1415 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 1, spielZeit 1415 s)",
+    "Akt 53 buch · bild",
+    "Akt 52 buch · bild",
+    "Akt 51 buch · bild",
+    "Akt 50 buch · bild",
+    "Akt 49 buch · bild"
+   ],
+   "vram_mb": 491.8,
+   "heap_mb": 904.8
+  }
+ }
+}
