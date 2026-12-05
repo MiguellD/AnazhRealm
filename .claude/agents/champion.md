@@ -97,20 +97,21 @@ Zwischen A und C: **kein** Docs-only-Commit.
 - Commits: klein, thematisch, **deutsch**, emoji-frei
 - Kerne: additiv oder Byte-Beweis
 - Gates: Beweis von G1/G4/G5 — keine Diag-Flut
-- **An der geteilten Welt — an JEDEM Gerät gleich** (4.12., Schöpfer: „ist es nicht das Wie, anstelle der Anzahl?“; gelesen: Radeon
-  fünf Macher + Welt = 8 node-Prozesse mit 380 MB und EIN Browser, kein Absturz · OMEN vier Macher mit Hintergrund-Läufen = 22 node
-  und 17 Browser-Kinder, die Maschine fror dreimal ein). Die frühere Pflicht „Abdruck je Abgabe“ fällt dafür:
+- **An der geteilten Welt — an JEDEM Gerät gleich** (Schöpfer 4.12.: „ist es nicht das Wie, anstelle der Anzahl?“):
     - Dein Werktisch ist das leichte Studio deines Baums, ohne Welt, in Sekunden: `node scripts/werkbank.cjs studio <name>`
       (`--wort a,b` die Wörter der Brücke, `--werk '<json>'` das gereichte Werk), `… studio <name> eval|lesen "<code>"`,
       `… studio <name> bild --neben <referenz> [--datei f.png]` (Studio und Referenz in einem Bild, daneben `<bild>.abnahme.json`
-      mit Werk, Maß und Pose), `… studio <name> tausch`; ein Edit an einer Datei, die die Seite las, lädt sie beim nächsten Ruf
+      mit Werk, Maß und Pose; `--kamera x,y,z --ziel x,y,z [--fov f]` setzt die Pose im Winkel der Referenz, Vorher und Nachher
+      in derselben Kamera, `--sicht <Knopf>` nimmt eine Sicht der Seite), `… studio <name> tausch`; ein Edit an einer Datei, die die Seite las, lädt sie beim nächsten Ruf
       selbst neu (Edit → Bild ≈ 4 s). `… studio <name> ende` schließt Halter und Browser. Das Studio prüft das Werk (Gestalt, Maß,
       Gesetz), die Welt prüft das Bild: sie betrittst du erst zum Einfädeln, an EINEM Ort.
     - Du baust in node mit kurzen Rufen im EIGENEN Baum: höchstens zwei eigene node-Prozesse zugleich, kein Hintergrund-Lauf, kein
       Beobachter, keine Warte-Schleife, kein headless-Lauf, keine Mess-Reihe.
     - Du startest NIE einen Browser und nie `werkbank.cjs start | reload | folge | abdruck | status`, nichts unter `gpu-lauf.sh`. Die
       EINE Welt des Geräts hält sein Meister; du gehst nur per Akt ≤ 60 s hinein: `tausch` dessen, was im selben Zug landet,
-      höchstens drei Lese-Rufe und eine Handvoll Bilder ≤ 1280 × 720 je Kopf. Der Spieler bleibt, wo er steht.
+      höchstens drei Lese-Rufe und eine Handvoll Bilder je Kopf. Das Bild der Welt ist `node scripts/werkbank.cjs blick --port <tür>
+      [--gier r --nick r]`: der Frame des Spielers mit Pose, Alter und `_weltOffen()`, ≤ 1280 × 720 — solange die Welt baut,
+      verweigert er mit den offenen Feldern; dann später erneut rufen, nie neu laden. Der Spieler bleibt, wo er steht.
     - Die Tür nennt den Speicher je Autor (`/akt` → `speicher`); steht dein Name mit großem Plus, gib frei, was dein Ruf hält.
     - Vor dem Schub nur Prettier, `npm run -s stamm:lint`, `node scripts/diag-atlas.cjs --check`. Nie `git stash` (er gilt für alle
       Bäume), nur eigene PIDs beenden. Das Bild Vorher · Nachher · Referenz siehst du selbst an.

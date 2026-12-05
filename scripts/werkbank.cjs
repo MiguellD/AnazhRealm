@@ -98,7 +98,12 @@
 //   node scripts/werkbank.cjs abdruck --a-gegen-a | --selbsttest  DIE LINSE „derselbe Kopf zweimal = 0 anders" (Exit 1 beim Namen)
 //   node scripts/werkbank.cjs studio <name> [eval|lesen "<code>" | bild [--neben <referenz>] [--datei f.png] | tausch | ende]
 //                                                           [--wort a,b] [--werk '<json>'] [--query q] [--fenster 1280x800] [--tuer 4470]
-//                                                           DER STUDIO-GRIFF: die leichte Seite worlds/<name> dieses Baums ohne Welt (`studioBefehl`)
+//                                                           DER STUDIO-GRIFF: die leichte Seite worlds/<name> dieses Baums ohne Welt (`studioBefehl`);
+//                                                           `bild --kamera x,y,z --ziel x,y,z [--fov f]` die gesetzte Pose (`STUDIO_POSE`),
+//                                                           `bild --sicht <Knopf>` eine Sicht der Seite ([data-ansicht], die Garage: Perspektive · Isometrie · Seite)
+//   node scripts/werkbank.cjs blick [--gier <rad>] [--nick <rad>] [--datei f.jpg] | blick --selbsttest
+//                                                           DER BLICK DES SPIELERS (`blickBefehl`): der Frame der ersten Person nach dem letzten
+//                                                           Pass, mit Pose, Alter und `_weltOffen()` — verweigert, solange die Welt baut
 //   node scripts/werkbank.cjs reload | status | stop
 //
 // DIE MESS-SERIE: jeder `start` fährt ein eigenes Browser-Profil (ERST-Boot), jedes `reload` einen ZWEIT-Boot; `--serie <name>`
@@ -7241,6 +7246,113 @@ async function blickNehmen({ blind = false } = {}) {
     }
 }
 
+// ── DER BLICK DES SPIELERS (`blick [--gier <rad>] [--nick <rad>] [--datei f.jpg]`, fluss 5.12. nach der Vorlage der GTX
+// `koordination:bericht/0512-werkzeug/blick-spieler.cjs`): ein Bild der Welt ist erst ein Befund, wenn seine Kamera bekannt ist und
+// die Welt steht (DENKWEISE, Rückfall-Zeichen der GTX und Radeon). EIN Akt über `/akt` und `/eval` der Tür, kein Neustart der
+// Werkbank: die Kamera der ersten Person mit Gier und Nick (ohne Angabe die des Spielers), nach BLICK_BILDER Bildern der Frame
+// NACH dem letzten Pass auf die Leinwand (≤ 1280 × 720, JPEG) — Pose, Alter seit dem Laden, `_weltOffen()` und die Tür in der Antwort
+// und in `<bild>.abnahme.json`. VERWEIGERT, solange ein Feld von `_weltOffen()` nicht 0 ist: kein Bild, die offenen Felder beim Namen;
+// das Warten liegt beim Rufer, nie in der eval. Sicht, Gier und Nick stehen nach dem Bild wieder, wie der Spieler sie trug.
+// Profis: Playwright `toHaveScreenshot` nimmt ein Bild erst, wenn zwei Bilder nacheinander gleich sind (Animationen aus, Schwelle
+// 0,2 je Pixel) — feste Kamera und stehende Szene vor dem Vergleich; die Welt weht und lebt, ihr „steht“ ist `_weltOffen()` = 0
+const BLICK_BILDER = 20;
+const BLICK_SPIELER = (gier, nick, bilder = BLICK_BILDER) => `const st = r.state, TH = T || window.THREE;
+    const o = typeof r._weltOffen === "function" ? r._weltOffen() || {} : null, offen = {};
+    const alter = { seitLadenS: +(performance.now() / 1000).toFixed(1), spielZeit: +(+st.spielZeit || 0).toFixed(1) };
+    if (!o) return { verweigert: "die Welt trägt kein _weltOffen()", offen, alter };
+    for (const k in o) if (o[k]) offen[k] = o[k];
+    const weltOffen = { ...o };
+    if (Object.keys(offen).length) return { verweigert: "die Welt baut noch", offen, weltOffen, alter };
+    const R = st.renderer, cam = st.camera;
+    if (!R || !cam) return { verweigert: "die Welt trägt keinen Renderer oder keine Kamera", offen, weltOffen, alter };
+    const vor = { modus: st.cameraMode, gier: st.yaw, nick: st.pitch };
+    const soll = { modus: "first", gier: ${gier == null ? "vor.gier" : +gier}, nick: ${nick == null ? "vor.nick" : +nick} };
+    const orig = R.render;
+    let n = 0, fang = false, kand = null, bild = null, pk = null, pose = null;
+    const haltePose = () => { cam.updateMatrixWorld(true); const p = cam.getWorldPosition(new TH.Vector3()), d = cam.getWorldDirection(new TH.Vector3());
+        const L = st.playerMesh && st.playerMesh.position;
+        return { modus: st.cameraMode, gier: +(+st.yaw).toFixed(3), nick: +(+st.pitch).toFixed(3), fov: cam.fov, kamera: p.toArray().map((v) => +v.toFixed(2)),
+            blick: d.toArray().map((v) => +v.toFixed(3)), spieler: L ? [L.x, L.y, L.z].map((v) => +v.toFixed(2)) : null }; };
+    try {
+        if (vor.modus !== soll.modus) r.setCameraMode(soll.modus);
+        st.yaw = soll.gier; st.pitch = soll.nick;
+        if (vor.modus !== soll.modus || vor.gier !== soll.gier || vor.nick !== soll.nick) await new Promise((ok) => setTimeout(ok, 1500));
+        R.render = function (szene, kamera, ...x) {
+            if (kamera === cam) { if (kand && !bild) (bild = kand), (pose = pk); if (++n === ${+bilder}) fang = true; }
+            const v = orig.call(this, szene, kamera, ...x);
+            // nur ein Pass auf die Leinwand zählt (nie ein Ziel wie Schatten oder Spiegel); der letzte vor dem nächsten Spieler-Pass gilt
+            if (fang && !bild && !(R.getRenderTarget && R.getRenderTarget())) {
+                const L = R.domElement, s = Math.min(1, 1280 / L.width, 720 / L.height), c = document.createElement("canvas");
+                [c.width, c.height] = [Math.round(L.width * s), Math.round(L.height * s)];
+                c.getContext("2d").drawImage(L, 0, 0, c.width, c.height);
+                kand = c.toDataURL("image/jpeg", 0.9); pk = pk || haltePose();
+            }
+            return v; };
+        const t0 = performance.now();
+        while (!bild && performance.now() - t0 < 20000) await new Promise((ok) => setTimeout(ok, 50));
+    } finally {
+        R.render = orig;
+        [st.yaw, st.pitch] = [vor.gier, vor.nick];
+        if (st.cameraMode !== vor.modus) r.setCameraMode(vor.modus);
+    }
+    const zurueck = st.cameraMode === vor.modus && st.yaw === vor.gier && st.pitch === vor.nick;
+    return { bild, n, pose, weltOffen, alter, zurueck, vor };`;
+// DER BEFUND EINER ANTWORT (rein, der Selbsttest liest ihn): Bild nur aus einer Antwort ohne offenes Feld, sonst der Grund beim Namen
+function blickBefund(a) {
+    const e = (a && a.ergebnis) || null;
+    if (!e) return { bild: null, grund: `die Tür gab kein Ergebnis — ${String((a && a.fehler) || JSON.stringify(a)).slice(0, 200)}` };
+    const offen = Object.entries(e.offen || {}).filter(([, v]) => v);
+    if (e.verweigert || offen.length)
+        return { bild: null, grund: `VERWEIGERT: ${e.verweigert || "die Welt baut noch"}${offen.length ? ` — offen ${offen.map(([k, v]) => `${k} ${v}`).join(" · ")}` : ""}`, offen: Object.fromEntries(offen), e }; // prettier-ignore
+    if (!e.bild) return { bild: null, grund: `kein Frame binnen 20 s (${e.n || 0} Bilder der Spieler-Kamera) — läuft der Loop der Welt?`, e };
+    return { bild: Buffer.from(String(e.bild).split(",")[1] || "", "base64"), grund: null, e };
+}
+async function blickBefehl() {
+    const t0 = Date.now();
+    const zahl = (k) => (opt(k) == null ? null : Number(opt(k)));
+    const [gier, nick] = [zahl("--gier"), zahl("--nick")];
+    if ([gier, nick].some((v) => v !== null && !Number.isFinite(v))) throw new Error("blick: --gier und --nick nehmen Radiant (Zahl)");
+    const akt = await rufe("/akt").catch((e) => ({ fehler: e.message }));
+    if (akt.fehler) throw new Error(`blick: die Tür :${PORT} antwortet nicht — ${akt.fehler}`);
+    const tuer = { welt: akt.welt ? String(akt.welt).slice(0, 10) : null, halter: akt.halter || null, ungebucht: (akt.tausch || []).filter((t) => !t.gebucht).map((t) => `${t.nr} ${t.autor} ${t.datei}`) }; // prettier-ignore
+    const B = blickBefund(await rufe("/eval", { code: BLICK_SPIELER(gier, nick), name: "blick-spieler" }));
+    const e = B.e || {};
+    const al = e.alter ? `Welt seit ${e.alter.seitLadenS} s geladen, Spielzeit ${e.alter.spielZeit} s` : "Alter unbekannt";
+    const tz = `Tür: Welt ${tuer.welt || "?"}${tuer.halter ? ` · hielt Akt ${tuer.halter.nr} ${tuer.halter.autor} · ${tuer.halter.was}` : ""}${tuer.ungebucht.length ? ` · ungebucht ${tuer.ungebucht.join(", ")}` : " · kein ungebuchter Tausch"}`; // prettier-ignore
+    if (!B.bild) {
+        console.log(`BLICK :${PORT} ${B.grund} · ${al} · ${tz} — erneut rufen, wenn die Welt steht`);
+        process.exitCode = 2;
+        return;
+    }
+    const datei = zeitAblage(opt("--datei", ""), "blick", "jpg");
+    ordnerFuer(datei);
+    fs.writeFileSync(datei, B.bild);
+    const p = e.pose || {};
+    const zeile = { bild: datei, wann: new Date().toISOString(), port: PORT, autor: process.env.WERKBANK_AUTOR || opt("--autor", ""), pose: p, alter: e.alter, weltOffen: e.weltOffen, zurueck: e.zurueck, vor: e.vor, tuer, bilder: e.n }; // prettier-ignore
+    jsonAb(datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json", zeile);
+    console.log(`BLICK :${PORT} ${datei} (${Math.round(B.bild.length / 1024)} KB, ${Date.now() - t0} ms) · Pose ${p.modus} Gier ${p.gier} Nick ${p.nick} fov ${p.fov} · Kamera ${(p.kamera || []).join(",")} → ${(p.blick || []).join(",")} · Spieler ${(p.spieler || []).join(",")}`); // prettier-ignore
+    console.log(`  ${al} · _weltOffen() alle 0 (${Object.keys(e.weltOffen || {}).length} Felder) · Sicht ${e.zurueck ? "zurück wie vorher" : "NICHT zurück"} (${e.vor.modus}, Gier ${(+e.vor.gier).toFixed(3)}, Nick ${(+e.vor.nick).toFixed(3)}) · ${tz}`); // prettier-ignore
+    if (!e.zurueck) process.exitCode = 1;
+}
+function blickSelbsttest() {
+    const f = [];
+    const a = blickBefund({ ergebnis: { verweigert: "die Welt baut noch", offen: { chunks: 3, wald: 1 }, bild: "data:image/jpeg;base64,AAAA" } });
+    if (a.bild || !/chunks 3/.test(a.grund) || !/wald 1/.test(a.grund)) f.push(`ein offenes Feld gab ${a.bild ? "ein Bild" : "keinen Namen"}: ${a.grund}`);
+    const b = blickBefund({ ergebnis: { offen: { karten: 2 }, bild: "data:image/jpeg;base64,AAAA" } });
+    if (b.bild || !/karten 2/.test(b.grund)) f.push(`ein offenes Feld ohne Wort gab ein Bild: ${b.grund}`);
+    const c = blickBefund({ ergebnis: { offen: {}, bild: "data:image/jpeg;base64,/9j/AA==", n: 21 } });
+    if (!c.bild || c.bild[0] !== 0xff || c.grund) f.push("die stehende Welt gab kein Bild");
+    if (blickBefund({ fehler: "eval brach" }).bild) f.push("ein Fehler der Tür gab ein Bild");
+    if (blickBefund({ ergebnis: { offen: {}, bild: null, n: 0 } }).bild) f.push("eine Antwort ohne Frame gab ein Bild");
+    try {
+        new Function("r", "T", "return (async () => {" + BLICK_SPIELER(0.5, -0.1) + "\n})()");
+        new Function("r", "T", "return (async () => {" + BLICK_SPIELER(null, null) + "\n})()");
+    } catch (e) {
+        f.push(`der Code des Blicks lässt sich nicht lesen: ${e.message}`);
+    }
+    return f;
+}
+
 // ── DER STUDIO-GRIFF (fluss, Schöpfer 5.12.: „wieso nicht die dinge im leichten studio … und erst am schluss im gesamtsystem“) ──
 // `studio <name> [eval|lesen|bild|tausch|ende]`: die leichte Seite `worlds/<name>/index.html` DIESES Baums in einem eigenen kopflosen
 // Browser, gehalten von EINEM Halter-Prozess an der Studio-Tür (`--tuer`, 4470) — ohne Welt, ohne die Seite der Welt, an jedem Gerät
@@ -7311,8 +7423,71 @@ const STUDIO_STAND = `(async () => {
         if (k && T) { k.updateMatrixWorld(true); const p = k.getWorldPosition(new T.Vector3()), d = k.getWorldDirection(new T.Vector3());
             pose = { ort: p.toArray().map((v) => +v.toFixed(3)), blick: d.toArray().map((v) => +v.toFixed(3)), fov: k.fov }; }
     } catch (e) { pose = { fehler: String(e.message || e) }; }
-    return { bruecke: !!b, reise: !!(b && b.reise), werk, mass, urteil, pose, fenster: [innerWidth, innerHeight] };
+    const sichten = [...document.querySelectorAll("[data-ansicht]")].map((k) => k.textContent.trim());
+    return { bruecke: !!b, reise: !!(b && b.reise), werk, mass, urteil, pose, sichten, fenster: [innerWidth, innerHeight] };
 })()`;
+// DIE POSE DES STUDIO-BILDS (`bild --kamera x,y,z --ziel x,y,z [--fov f]`): das Bild im Winkel der Referenz, Vorher und Nachher mit
+// derselben Kamera — ein Klon der Kamera der Brücke (`panorama().kamera`) an Ort und Ziel, gezeichnet durch das EINE Tor der Bühne
+// (`B.werkSteht` · `B.bild`, der Vorbau und die Treue der Welt), ohne Bühne durch `renderer.render` der Brücke; die Leinwand im selben
+// Takt gelesen. Wie Playwright `toHaveScreenshot`: das Bild gilt, wenn zwei Bilder nacheinander gleich sind (höchstens 12), sonst
+// steht es UNRUHIG beim Namen. Danach weckt ein `resize` die Seite, die wieder mit ihrer eigenen Kamera zeichnet
+async function STUDIO_POSE({ ort, ziel, fov }) {
+    const S = window.__studio || {}, b = S.bruecke; // prettier-ignore
+    const q = b && b.panorama ? await b.panorama() : null;
+    const T = (q && q.THREE) || window.THREE;
+    if (!q || !q.kamera || !T) return { fehlt: "die Brücke der Seite trägt kein panorama() mit Kamera — kein Eingang für eine gesetzte Pose" };
+    const B = (S.buehnen || []).find((x) => x.renderer && x.renderer.domElement === (q.renderer || {}).domElement) || (S.buehnen || [])[0] || null;
+    const K = q.kamera.isPerspectiveCamera ? q.kamera.clone() : new T.PerspectiveCamera(fov || 35, innerWidth / innerHeight, 0.05, 600);
+    if (fov) K.fov = fov;
+    K.up.set(0, 1, 0);
+    K.position.set(ort[0], ort[1], ort[2]);
+    K.lookAt(new T.Vector3(ziel[0], ziel[1], ziel[2]));
+    K.updateProjectionMatrix();
+    K.updateMatrixWorld(true);
+    const R = B ? B.renderer : q.renderer;
+    const zeichne = B ? () => B.bild(K) : () => (q.renderer.render(q.scene, K), true);
+    const takt = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    if (B && B.werkSteht) await B.werkSteht(K);
+    let alt = null, n = 0, url = null; // prettier-ignore
+    for (; n < 12; n++) {
+        let ok = false;
+        for (let j = 0; j < 120 && !(ok = zeichne()); j++) await takt();
+        if (!ok) return { fehlt: "die Bühne gab binnen 120 Takten kein Bild frei (B.darf)" };
+        url = R.domElement.toDataURL("image/png");
+        if (url === alt) break;
+        alt = url;
+        await takt();
+    }
+    const d = K.getWorldDirection(new T.Vector3());
+    dispatchEvent(new Event("resize"));
+    return { url, gleich: n < 12 ? n + 1 : null, pose: { ort, ziel, blick: d.toArray().map((v) => +v.toFixed(3)), fov: K.fov, gesetzt: true, durch: B ? "Bühne" : "panorama" } }; // prettier-ignore
+}
+// DIE SICHT DER SEITE (`bild --sicht <Name>`): ein Knopf `[data-ansicht]` der Seite (die Garage: Perspektive · Isometrie · Seite), über
+// ihren echten Weg geklickt; das Bild gilt, wenn zwei Abzüge nacheinander gleich sind (die Kugel rastet gedämpft ein)
+function STUDIO_SICHT(n) {
+    const alle = [...document.querySelectorAll("[data-ansicht]")];
+    const k = alle.find((x) => x.dataset.ansicht === n || x.textContent.trim().toLowerCase() === String(n).toLowerCase());
+    if (!k) return { fehlt: alle.length ? `die Seite bietet die Sicht „${n}“ nicht — ${alle.map((x) => x.textContent.trim()).join(" · ")}` : "die Seite bietet keine Sichten ([data-ansicht])" }; // prettier-ignore
+    k.click();
+    return { sicht: k.textContent.trim() };
+}
+// die Pose in einer Zeile (Kopf des Rufers, Etikett des `--neben`-Bilds): gesetzt Ort → Ziel, sonst Ort → Blick der Seite, dazu fov, Sicht
+function studioPoseZeile(p) {
+    if (!p || !p.ort) return "Pose unbekannt";
+    const z = (v) => v.map((x) => +(+x).toFixed(2)).join(",");
+    return `Pose ${p.gesetzt ? "gesetzt " + z(p.ort) + " → Ziel " + z(p.ziel) : z(p.ort) + " → Blick " + z(p.blick)} fov ${p.fov}${p.sicht ? " · Sicht " + p.sicht : ""}`; // prettier-ignore
+}
+// DER HALTER TRÄGT SEINEN CODE (fluss 5.12.: das Etikett „+ cripts/werkbank.cjs“ der Garage neben dem 911 schrieb ein Halter, dessen
+// Code ein ungebuchter Stand des Griffs war — ein Halter lebt 30 min, der Rufer ändert sich mit jedem Edit): der Stand von werkbank.cjs
+// und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen
+const studioCode = () => [__filename, path.join(__dirname, "lib", "welt-boot.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
+const STUDIO_CODE = studioCode();
+// die Pose aus dem Ruf: „x,y,z“ → [x, y, z] (drei endliche Zahlen) oder ein Fehler beim Namen
+function studioDrei(wort, was) {
+    const v = String(wort).split(",").map(Number);
+    if (v.length !== 3 || !v.every(Number.isFinite)) throw new Error(`studio bild: ${was} erwartet x,y,z in Metern — „${wort}“`);
+    return v;
+}
 // DER HALTER (`studio --halter`, gestartet vom ersten Ruf, abgekoppelt): Statik-Server dieses Baums (welt-boot `statikServer`, ohne Cache,
 // jede gelesene Datei mit ihrem Stand), EIN kopfloser Browser (Rezept linse: WebGPU der Karte, WebGL für r128), EINE Seite, die Tür
 async function studioHalter() {
@@ -7398,13 +7573,39 @@ async function studioHalter() {
             }
             o.ms = Date.now() - t0;
         }
+        if (v === "bild" && b.sicht) {
+            const s = await page.evaluate(STUDIO_SICHT, b.sicht);
+            if (s.fehlt) throw new Error(`studio ${z.name} bild --sicht: ${s.fehlt}`);
+            o.sicht = s.sicht;
+        }
         Object.assign(o, await stand());
         if (v === "bild") {
-            const png = await page.screenshot({ type: "png" });
+            let png = null;
+            if (b.kamera) {
+                const p = await page.evaluate(STUDIO_POSE, { ort: b.kamera, ziel: b.ziel, fov: b.fov || null });
+                if (p.fehlt) throw new Error(`studio ${z.name} bild --kamera: ${p.fehlt}`);
+                png = Buffer.from(p.url.split(",")[1], "base64");
+                Object.assign(o, { pose: p.pose, gleichNach: p.gleich });
+            } else {
+                // die Seite zeichnet selbst: zwei gleiche Abzüge nacheinander, höchstens 12 (die Sicht rastet gedämpft ein)
+                let alt = null;
+                o.gleichNach = null;
+                for (let i = 1; i <= 12 && !o.gleichNach; i++) {
+                    png = await page.screenshot({ type: "png" });
+                    if (alt && png.equals(alt)) o.gleichNach = i;
+                    else {
+                        alt = png;
+                        await sleep(120);
+                    }
+                }
+                // die Pose nach dem Einrasten (vor ihm las der Stand die Kugel unterwegs)
+                if (o.sicht) o.pose = { ...((await page.evaluate(STUDIO_STAND)).pose || {}), sicht: o.sicht };
+            }
+            if (!o.gleichNach) o.unruhig = "zwei Bilder nacheinander blieben verschieden (12 Versuche) — die Seite steht nicht";
             const h = pngHelle(png);
             if (h.mittel < BLICK_SCHWARZ.mittel && h.max < BLICK_SCHWARZ.max) o.schwarz = `die Leinwand ist schwarz (Luma ${h.mittel} im Mittel, ${h.max} hellstes Pixel)`;
             let bild = png;
-            if (b.neben) bild = await studioNeben(browser, png, b.neben, `STUDIO ${z.name} · ${o.werk ? `${o.werk.kind} ${o.werk.preset} Same ${o.werk.seed}` : "ohne Werk"} · Baum ${o.baum}${o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""}`); // prettier-ignore
+            if (b.neben) bild = await studioNeben(browser, png, b.neben, `STUDIO ${z.name} · ${o.werk ? `${o.werk.kind} ${o.werk.preset} Same ${o.werk.seed}` : "ohne Werk"} · ${studioPoseZeile(o.pose)} · Baum ${o.baum}${o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""}`); // prettier-ignore
             ordnerFuer(b.datei);
             fs.writeFileSync(b.datei, bild);
             const zeile = { bild: b.datei, neben: b.neben || null, wann: new Date().toISOString(), luma: h, ...o };
@@ -7418,7 +7619,7 @@ async function studioHalter() {
         req.on("data", (c) => (d += c));
         req.on("end", () => {
             const antwort = (o) => (res.writeHead(200, { "Content-Type": "application/json" }), res.end(JSON.stringify(o)));
-            if (req.url === "/akt") return antwort({ studio: z.name, seitLadenS: z.geladen ? Math.round((Date.now() - z.geladen) / 1000) : null, pid: process.pid });
+            if (req.url === "/akt") return antwort({ studio: z.name, seitLadenS: z.geladen ? Math.round((Date.now() - z.geladen) / 1000) : null, pid: process.pid, code: STUDIO_CODE }); // prettier-ignore
             wecke();
             let b = {};
             try {
@@ -7443,7 +7644,7 @@ async function studioNeben(browser, png, neben, zeileStudio) {
         const H = 720;
         const fig = (src, zeile) => `<figure><img src="${src}"><figcaption>${zeile.replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"))}</figcaption></figure>`; // prettier-ignore
         await p.setViewport({ width: 800, height: H + 40, deviceScaleFactor: 1 });
-        await p.setContent(`<html><body style="margin:0;background:#111;display:flex;width:max-content"><style>figure{margin:0}img{height:${H}px;display:block}figcaption{font:13px monospace;color:#eee;padding:6px 8px;height:28px;max-width:100%;overflow:hidden;white-space:nowrap}</style>${fig("data:image/png;base64," + png.toString("base64"), zeileStudio)}${fig(`data:${art};base64,${ref.toString("base64")}`, "REFERENZ " + path.basename(neben))}</body></html>`, { waitUntil: "load" }); // prettier-ignore
+        await p.setContent(`<html><body style="margin:0;background:#111;display:flex;width:max-content"><style>figure{margin:0}img{height:${H}px;display:block}figcaption{font:12px/16px monospace;color:#eee;padding:4px 8px;height:32px;max-width:100%;overflow:hidden;white-space:normal;word-break:break-all}</style>${fig("data:image/png;base64," + png.toString("base64"), zeileStudio)}${fig(`data:${art};base64,${ref.toString("base64")}`, "REFERENZ " + path.basename(neben))}</body></html>`, { waitUntil: "load" }); // prettier-ignore
         const w = await p.evaluate(() => Math.ceil(document.body.scrollWidth));
         await p.setViewport({ width: w, height: H + 40, deviceScaleFactor: 1 });
         return await p.screenshot({ type: "png" });
@@ -7465,6 +7666,12 @@ async function studioBefehl(a) {
     if (!["oeffne", "eval", "lesen", "bild", "tausch"].includes(verb)) throw new Error(`studio: das Verb „${verb}“ kennt der Griff nicht — oeffne · eval · lesen · bild · tausch · ende`);
     studioSeite(name);
     const t0 = Date.now();
+    const vorher = await lebt();
+    if (vorher && vorher.code !== studioCode()) {
+        console.log(`STUDIO: der Halter ${vorher.pid} fährt einen älteren Code als der Baum (${vorher.code || "ohne Stand"} ↔ ${studioCode()}) — er schließt, ein neuer wacht`); // prettier-ignore
+        await ruf({ verb: "ende" }).catch(() => {});
+        for (let i = 0; i < 40 && (await lebt()); i++) await sleep(250);
+    }
     if (!(await lebt())) {
         const log = ablage(`studio-${STUDIO_TUER}.log`);
         ordnerFuer(log);
@@ -7487,14 +7694,21 @@ async function studioBefehl(a) {
     if (verb === "bild") {
         b.datei = zeitAblage(opt("--datei", ""), `studio-${name}`, "png");
         if (opt("--neben")) b.neben = path.resolve(opt("--neben"));
+        // DIE POSE (`--kamera x,y,z --ziel x,y,z [--fov f]`, beide oder keins) und die SICHT der Seite (`--sicht <Knopf>`)
+        if (opt("--sicht") != null) b.sicht = String(opt("--sicht"));
+        if ((opt("--kamera") != null) !== (opt("--ziel") != null)) throw new Error("studio bild: --kamera und --ziel nur zusammen (Ort und Blickpunkt in Metern)");
+        if (opt("--kamera") != null) Object.assign(b, { kamera: studioDrei(opt("--kamera"), "--kamera"), ziel: studioDrei(opt("--ziel"), "--ziel") });
+        if (opt("--fov") != null) b.fov = Number(opt("--fov"));
+        if (b.fov !== undefined && !(b.fov > 1 && b.fov < 170)) throw new Error(`studio bild: --fov in Grad (1–170) — „${opt("--fov")}“`);
     }
     const o = await ruf(b);
     const werkZeile = o.werk && !o.werk.fehler ? `${o.werk.kind} ${o.werk.preset} Same ${o.werk.seed}` : "ohne Werk";
     const massZeile = o.mass && o.mass.buehne ? ` · Maß Bühne ${o.mass.buehne.join("×")} m ↔ Welt ${o.mass.welt.join("×")} m ${o.urteil && o.urteil.length ? "ROT" : "GRÜN"}` : "";
     const saat = o.gereicht && !o.reise ? ` · SAAT NICHT GELESEN: die Brücke des Studios trägt kein reise() — das gereichte Werk (Same ${o.gereicht.seed}) fällt still` : ""; // prettier-ignore
-    const kopf = `STUDIO ${name} ${verb}${o.getauscht ? ` · neu geladen in ${o.ladeMs} ms${o.getauscht.length ? " (Tausch: " + o.getauscht.join(", ") + ")" : ""}` : ` · Seite steht seit ${o.seitLadenS} s`} · ${werkZeile}${massZeile}${o.pose && o.pose.ort ? ` · Pose ${o.pose.ort.join(",")} → ${o.pose.blick.join(",")}` : ""} · ${Date.now() - t0} ms${saat}`; // prettier-ignore
+    const kopf = `STUDIO ${name} ${verb}${o.getauscht ? ` · neu geladen in ${o.ladeMs} ms${o.getauscht.length ? " (Tausch: " + o.getauscht.join(", ") + ")" : ""}` : ` · Seite steht seit ${o.seitLadenS} s`} · ${werkZeile}${massZeile}${o.pose && o.pose.ort ? ` · ${studioPoseZeile(o.pose)}` : ""} · ${Date.now() - t0} ms${saat}`; // prettier-ignore
     console.log(kopf);
-    if (o.bild) console.log(`  BILD ${o.bild}${o.schwarz ? " — ROT: " + o.schwarz : ""} · Abnahme ${o.bild.replace(/\.png$/i, "")}.abnahme.json`);
+    if (o.bild) console.log(`  BILD ${o.bild}${o.schwarz ? " — ROT: " + o.schwarz : ""}${o.unruhig ? " — UNRUHIG: " + o.unruhig : ` · steht nach ${o.gleichNach} Bildern`} · Abnahme ${o.bild.replace(/\.png$/i, "")}.abnahme.json`); // prettier-ignore
+    if (o.sichten && o.sichten.length) console.log(`  SICHTEN der Seite (--sicht): ${o.sichten.join(" · ")}`);
     if ("ergebnis" in o) console.log(JSON.stringify(o.ergebnis, null, 1));
     if (o.fehler && o.fehler.length) console.log(`  FEHLER der Seite: ${[].concat(o.fehler).join(" | ")}`);
     if (o.urteil && o.urteil.length) console.log(`  MASS ROT: ${o.urteil.join(" | ")}`);
@@ -7517,6 +7731,18 @@ function studioSelbsttest() {
         return platte[path.basename(d)];
     }).join();
     if (ist !== "b.js,weg.js") f.push(`studioGeaendert: ${ist}, Soll b.js,weg.js (die geänderte und die verschwundene, nie die gleiche)`);
+    // die Pose: drei Zahlen oder ein Fehler beim Namen; die Zeile nennt gesetzt Ort → Ziel, sonst Ort → Blick, die Sicht dazu
+    if (studioDrei("0,-0.6,5.5", "x").join() !== "0,-0.6,5.5") f.push("studioDrei las 0,-0.6,5.5 nicht");
+    for (const w of ["1,2", "1,2,x", "", "1,2,3,4"]) {
+        try {
+            studioDrei(w, "--kamera");
+            f.push(`studioDrei nahm „${w}“`);
+        } catch {}
+    }
+    const pz = studioPoseZeile({ ort: [0, 0.7, 6], ziel: [0, 0.6, 0], fov: 34, gesetzt: true });
+    if (pz !== "Pose gesetzt 0,0.7,6 → Ziel 0,0.6,0 fov 34") f.push(`studioPoseZeile gesetzt: ${pz}`);
+    if (!/Blick .* Sicht Seite$/.test(studioPoseZeile({ ort: [1, 2, 3], blick: [0, 0, -1], fov: 34, sicht: "Seite" }))) f.push("studioPoseZeile nennt Blick und Sicht nicht");
+    if (studioPoseZeile(null) !== "Pose unbekannt") f.push("studioPoseZeile ohne Pose");
     return f;
 }
 
@@ -7581,19 +7807,11 @@ hauptLauf(async () => {
     // es nennt, die Maß-Namen, die ihr Gesetz tragen muss — gelesen aus der EINEN Wortliste der Punkte-Maschine (`plan/worte.json`, von
     // `punkte.cjs worte` aus dem Richter der Karte 2), nie eine zweite; je Wort, ob das Buch es schon schreibt. So weiß der Macher vor dem
     // ersten Tausch, welches Wort seiner Sprosse fehlt
-    // DER BLICK OHNE AKT (`blick [--datei f]`, koordinator 4.12.: das erste Bild der Meister-Welt ohne Tür, während die Folge sie hielt):
-    // das Bild der Welt, wie sie gerade steht — `Page.captureScreenshot` über den DevTools-Port des Profils der Sitzung (`/status`
-    // nennt es, frei an der Tür), keine Kamera, keine Bühne, kein Takt. Für jeden, der nur SEHEN will, was die Welt gerade zeigt
-    if (cmd === "blick") {
-        const t0 = Date.now();
-        const png = await blickNehmen({ blind: hat("blind") }); // `--blind`: nur die Leinwand, wie der Bild-Posten
-        const datei = zeitAblage(opt("--datei", ""), "blick", "jpg");
-        ordnerFuer(datei);
-        fs.writeFileSync(datei, png);
-        const tuer = await rufe("/akt").catch(() => ({}));
-        console.log(`BLICK ${datei}: ${Math.round(png.length / 1024)} KB in ${Date.now() - t0} ms, ohne Akt${tuer.halter ? ` (die Tür hielt Akt ${tuer.halter.nr}: ${tuer.halter.autor} · ${tuer.halter.was}, seit ${tuer.halter.seitS} s)` : " (die Tür war frei)"}`); // prettier-ignore
-        return;
-    }
+    // DER BLICK DES SPIELERS (`blickBefehl`): der Frame der Welt mit bekannter Kamera, erst wenn sie steht. Der frühere Blick ohne Akt
+    // (Bildschirm-Abzug über den DevTools-Port, ohne Pose und ohne `_weltOffen`) fiel als Befehl — er bleibt allein der Bild-Posten der
+    // Folge (`blickNehmen`), dessen Bild ein Urteil ohne Namen sieht, nie ein Befund des Machers
+    if (cmd === "blick" && SELBST) return selbsttestEnde(blickSelbsttest(), "der Blick gibt kein Bild, solange ein Feld von _weltOffen() offen ist (die Felder beim Namen), ein Bild nur aus der stehenden Welt, und sein Code liest sich"); // prettier-ignore
+    if (cmd === "blick") return blickBefehl();
     if (cmd === "karte" && hat("buch")) {
         const d = String(opt("--buch", "")).replace(/\\/g, "/");
         if (!d) throw new Error("karte --buch <datei>: welches Buch?");
