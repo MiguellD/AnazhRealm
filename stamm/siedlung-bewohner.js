@@ -1060,7 +1060,12 @@ class AnazhRealm_siedlung_bewohner {
         // Runde geht jede einmal ab (`ohne`)
         const budeVon = new WeakMap();
         let zugVon = null; // (der Zug jeder Bude für die Runde, Stunde × Ware — gesetzt, wenn die Halter stehen, unten)
+        // (die Front ist voll wie der Platz, `platzVoll`: fanden die 40 Würfe von drei Ständen in Folge vor den Buden keinen Ort
+        // — einer allein kann an den eigenen Ständen scheitern, `seine` —, wirft kein weiterer; die Punkte der Runde, `gang`, nehmen
+        // keinen Raum und werfen weiter)
+        let marktLeer = 0;
         const marktStand = function* (g, ohne = null, gang = false) {
+            if (marktLeer >= 3 && !gang) return null;
             const vorn = AZ.punkte.filter(
                 (p) => p.art === "gast" && !(ohne && ohne.has(p)) && !(gang && zugVon && !(zugVon.get(p) > 0))
             );
@@ -1098,11 +1103,13 @@ class AnazhRealm_siedlung_bewohner {
                 ) {
                     const zu = { x: S.ox + P.zu.x, z: S.oz + P.zu.z };
                     const st = { x, z, blick: Math.atan2(zu.x - x, zu.z - z), anker: zu, theke: P.stand };
+                    if (!gang) marktLeer = 0;
                     budeVon.set(st, P);
                     return gang ? st : nimm(Object.assign(st, { gilt: amPlatzRand }), amRand);
                 }
                 yield;
             }
+            if (!gang) marktLeer++;
             return null;
         };
         // der Stand auf dem Platz (ein gedrehtes Rechteck um seine Mitte, zur Mitte gewandt); ist er voll, der Rand des Platzes
@@ -1146,6 +1153,11 @@ class AnazhRealm_siedlung_bewohner {
                 if (!(seine || []).some((p) => p && (p.x - o.x) ** 2 + (p.z - o.z) ** 2 < BW.gangM * BW.gangM))
                     return imK(stand(o.x, o.z, o.blick, o.amRand, offen.mitte), o, offen.K);
             }
+            // EIN VOLLER PLATZ BLEIBT VOLL, AUCH VOR DER BINDUNG (bewohner2; das Gesetz `platzVoll` unten): fand eine Suche über den
+            // ganzen Platz, seinen Rand und seine Gassen keinen Ort, sucht keine weitere — die offenen Kreise oben füllen sich weiter.
+            // Bis hier galt es nur der Bindung: der Stand am Platz jedes Menschen suchte den vollen Platz ab, an Daetert (Meister-Welt
+            // 5.12., 699 Leute) 8,8 s und 827 000 Schritte der Liste zwischen dem letzten Heim-Stand und der ersten Bindung
+            if (platzVoll) return null;
             const [n0, kreis] = [AnazhRealm.Gesetz("menge:gruppe")(g.axis("gruppe")), AnazhRealm.Gesetz("menge:kreis")];
             // die Gruppe von n um den Punkt (x, z), im Rechteck wie an seinem Rand — wer allein steht, sieht zur Mitte des Platzes
             const imKreis = function* (x, z, amRand, n) {
@@ -1225,6 +1237,7 @@ class AnazhRealm_siedlung_bewohner {
                         }
                     }
             }
+            platzVoll = true;
             return null;
         };
         // der Stand im Ring vor der Tür (`wort` trennt den Heim-Stand von der Station des Werks) am Rand der Gasse, sonst in ihr
@@ -1366,7 +1379,7 @@ class AnazhRealm_siedlung_bewohner {
         // (in Raten: je Ort ein Schritt der Liste — an stadt-voll 15 ms in EINEM Schritt über 1 000 Orte)
         const PLATZ_ANKER = [[0, -0.5], [0, 0.5], [0.5, 0], [-0.5, 0], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5], [-0.5, -0.5]]; // prettier-ignore
         const anschliessen = function* () {
-            const ortAm = [];
+            const [ortAm, ohneKnoten] = [[], []];
             for (const o of orte) {
                 yield;
                 const T = o.art === "platz" || o.art === "feld" ? null : tuerVon.get(o.slot);
@@ -1392,9 +1405,13 @@ class AnazhRealm_siedlung_bewohner {
                     const [lu, lw] = [u * P.ex, w * P.ez];
                     c = yield* am({ x: p.x + lu * pc + lw * ps, z: p.z - lu * ps + lw * pc });
                 }
-                if (!c) realm._bruchMelden(`BEWOHNER: ${o.art} #${(plan.slots[o.slot] || {}).seed >>> 0} in „${plan.name || "?"}" hängt an keinem Knoten des Netzes`); // prettier-ignore
+                if (!c) ohneKnoten.push(`${o.art} ${feld ? "Acker " + o.feld : "#" + ((plan.slots[o.slot] || {}).seed >>> 0)} bei ${p.x.toFixed(1)}/${p.z.toFixed(1)}`); // prettier-ignore
                 ortAm.push(c ? { k: c.i, d: c.d } : null);
             }
+            // DIE ORTE OHNE KNOTEN: EINE Zeile je Liste mit ihrer Zahl und den ersten drei beim Namen (der Acker mit seiner Zahl im Plan,
+            // nie dem Samen eines Slots — bis hier hieß jeder Acker „feld #0“, eine Zeile je Ort, an Daetert 48 je Liste)
+            if (ohneKnoten.length)
+                realm._bruchMelden(`BEWOHNER: ${ohneKnoten.length} Orte in „${plan.name || "?"}" hängen an keinem Knoten des Netzes (${ohneKnoten.slice(0, 3).join(" · ")}${ohneKnoten.length > 3 ? " …" : ""}) — keiner wählt sie`); // prettier-ignore
             // (vorab je Ort der Teil seines Knotens: wer wählt, wählt nur am Teil seiner Tür — der Stand prüft danach genau)
             ortTeil = ortAm.map((a) => (!zerfaellt ? 0 : a ? teile[a.k] : -1));
             // DER WEG ZU EINEM ORT (koerper `tagesWege`): die Bindung wählt nach dem Weg, den der Mensch über das Wege-Netz des
@@ -1511,9 +1528,8 @@ class AnazhRealm_siedlung_bewohner {
                 // IST er sein Spiel — allein steht es am Stand, der Theke zugewandt, wie jeder, den der Tag an den Platz bindet)
                 if (o.art === "platz" && P.rolle === "kind" && P.platz && P.platz.kreis) return P.platz;
                 if (o.art === "platz") {
-                    const st =
-                        (yield* marktStand(P.g)) || (platzVoll ? null : yield* platzStand(P.g, wo + "|" + P.rolle));
-                    return st || ((platzVoll = true), P.platz);
+                    const st = (yield* marktStand(P.g)) || (yield* platzStand(P.g, wo + "|" + P.rolle));
+                    return st || P.platz;
                 }
                 if (o.art === "feld") return yield* feldStand(P.g, plan.felder[o.feld]);
                 const T = tuerVon.get(o.slot);
@@ -1848,12 +1864,21 @@ class AnazhRealm_siedlung_bewohner {
             const it = bodenGangIn(ax, az, y, ex, ez, h);
             for (let w = it.next(); ; w = it.next()) if (w.done) return w.value;
         };
+        // DER GANG KOMMT VOM KNOTEN DER NAHT (bewohner2, Gebot 7: die Kosten an der Änderung, nie an der Ferne des Netzes): gegangen
+        // wird von jedem Knoten, an dem der Leib anschließen kann, der höchstens `naehtM` hinter dem ersten frei erreichten liegt —
+        // dieselbe Naht, die das Gesetz des Zugangs einem Stand als Umweg zur Tür lässt (koerper ZUGANG_GESETZ.naehtM); wen Baum und
+        // Fels weiter fort drängen, der geht einen Umweg, den kein Stand trägt. Bis hier ging der Boden von jedem der 48 nächsten
+        // Knoten, wie fern auch: am Markt Daetert (Meister-Welt 5.12., 152 Leute) trug `_koerperBodenUnter` 8,8 s von 11,0 s der
+        // Liste — 347 388 Böden für die Posten, die Runden der Wache und den Jäger am Revier hinter den Äckern
         const erreicht = function* (x, z) {
             const h = realm._koerperBodenUnter(x, NaN, z);
             if (!Number.isFinite(h)) return false;
             const q = { x, z };
+            let bis = Infinity;
             for (const c of (NG.raster || (NG.raster = knotenRaster(NG.knoten)))(x, z, BW.anschlussN)) {
+                if (c.d > bis * bis) break;
                 if (realm._bewohnerWand(q, c.k, false, 0, true)) continue;
+                if (bis === Infinity) bis = Math.sqrt(c.d) + BW.naehtM;
                 if (!(yield* bodenGangIn(c.k.x, c.k.z, realm._koerperBodenUnter(c.k.x, NaN, c.k.z), x, z, h)))
                     return false;
                 yield;
@@ -2960,7 +2985,7 @@ class AnazhRealm_siedlung_bewohner {
                 if (this._bewohnerHaeuserWachsen(S)) continue; // die Häuser wachsen noch
                 if (!S.listeWerk && !this._bewohnerHuellenDa(S)) continue; // die Häuser stehen erst mit ihrer Hülle
                 // das Werk beginnt hier, es rechnet im Takt-Planer (`_bewohnerWerkTakt`); bis es steht, lebt die Siedlung nicht
-                if (!S.listeWerk) ((S.listeWerk = this._bewohnerListeWerk(S)), this._bewohnerZugWartet(S));
+                if (!S.listeWerk) ((S.listeWerk = this._bewohnerListeWerk(S)), (S.werkAb = performance.now()), this._bewohnerZugWartet(S)); // prettier-ignore
                 continue;
             }
             // der Zug, der am Spieler wartete, baute seine Lose (`_bewohnerZugWartet`): die Leute der neuen Häuser kommen als Folge
@@ -3492,11 +3517,7 @@ class AnazhRealm_siedlung_bewohner {
             }
             if (w.done) {
                 S.listeWerk = null;
-                if (!S.lebt) {
-                    S.lebt = true; // die Liste lebt ab jetzt
-                    S.planStunde = null;
-                    S.uhrStunde = (((tag % 1) + 1) % 1) * 24;
-                }
+                this._bewohnerLebtAb(S, tag);
                 if (S.vor) this._bewohnerZiehtUm(S.vor, S);
             }
             if (!frei) break; // die Frist ist um: die ferneren im nächsten Takt
@@ -3525,6 +3546,13 @@ class AnazhRealm_siedlung_bewohner {
     // Haushalt (koerper `tagesEinkaeufer`, wenn jede Rolle steht) —, dann die Stände und die Pfade der Ketten
     // (`_bewohnerPfadeWerk`, werk-am-ort: die Ankunft liest sie gemerkt). Bis die Siedlung lebt (`lebt`), liest der Takt der
     // Leute ihre Liste nicht.
+    // DIE LISTE LEBT, SOBALD SIE STEHT (bewohner2, Gebot 7: die Leute sind eine Funktion des Schirms, nie ein Sack, der ganz gebaut
+    // wird): nach den Anlagen lebt eine neue Liste (`_bewohnerLebtAb`) — der Takt gebiert, wen der Blick trägt (`_bewohnerBraucht`),
+    // und die Prüfung ihrer Stände gegen die Welt und die Pfade der Ketten gehen danach als ihr Werk weiter wie das Werk der Wache an
+    // jeder lebenden Liste (`_bewohnerWacheTakt`: die Leute leben dabei); offen zählt es nicht mehr (`_weltOffen` leute zählt das Werk
+    // einer Liste, die noch nicht lebt). Die Folge eines lebenden Orts (`vor`) zieht erst mit dem ganzen Werk um — bis dahin leben
+    // die Leute des alten Plans. Bis hier lebte die Liste erst nach der Prüfung jedes Stands und jedes Pfads: an Daetert (180 Häuser)
+    // stand der Markt nach jedem Laden Minuten leer, `leute` 1 274 hielt die Welt offen.
     *_bewohnerListeWerk(S) {
         const liste = yield* this._bewohnerListe(S);
         S.gestalten = this._bewohnerGestalten(S);
@@ -3541,8 +3569,58 @@ class AnazhRealm_siedlung_bewohner {
         }
         this._einkaufAnlegen(S);
         yield;
+        if (!S.vor) this._bewohnerLebtAb(S);
         yield* this._bewohnerStandPruefen(S, null);
         yield* this._bewohnerPfadeWerk(S);
+    }
+    _bewohnerLebtAb(S, tag = this.state.timeOfDay) {
+        if (S.lebt) return;
+        S.lebt = true; // die Liste lebt ab jetzt
+        S.planStunde = null;
+        S.uhrStunde = ((((Number.isFinite(tag) ? tag : 0.5) % 1) + 1) % 1) * 24;
+        if (S.werkAb != null) S.lebtNachS = (performance.now() - S.werkAb) / 1000; // (der Kennwert, `_bewohnerBlickStand`)
+    }
+    // DIE LEUTE IM BLICK OFFEN (bewohner2, die EINE Zahl für `_weltOffen` leute und die Frist der Bau-Arbeit): je Siedlung im Nah-Ring
+    // das Werk einer Liste, die noch nicht lebt, nur wenn ein Haus ihres Plans im Blick steht (`_bewohnerImBlick`; sonst ist sie ein
+    // Zustand im Hintergrund mit Zahl, `_bewohnerBlickStand`), samt ihrem Rest; dazu, wen die Nah-Wahl traf und der Deckel noch warten
+    // lässt (`leibOffen`), und wen der Blick trägt und der Takt noch nicht gebar (`_bewohnerOffen`). Bis hier zählte `_weltOffen` jedes
+    // Werk im Nah-Ring ganz — der Markt Daetert hielt die Welt mit `leute` 1 274 offen, auch wenn der Spieler von ihm fortsah.
+    _bewohnerBlickOffen() {
+        if (!this._bewohnerSiedlungen || !this.state.playerMesh) return 0;
+        const p = this._daseinAuge();
+        const nah = AnazhRealm.AUTO_SETTLEMENT.nearM;
+        let n = 0;
+        for (const S of this._bewohnerSiedlungen.values()) {
+            if (
+                S.listeWerk &&
+                !S.lebt &&
+                (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2 <= nah * nah &&
+                this._bewohnerPlanImBlick(S)
+            )
+                n += 1 + Math.max(0, S.listeRest | 0);
+            n += S.leibOffen | 0;
+            n += this._bewohnerOffen(S);
+        }
+        return n;
+    }
+    // steht ein Haus des Plans im Blick (die Tür seines Slots, `_bewohnerImBlick`)? Ohne Kegel trägt der Blick jeden.
+    _bewohnerPlanImBlick(S) {
+        return !this._stadtKegelStand || (S.plan.slots || []).some((sl) => this._bewohnerImBlick({ x: S.ox + sl.x, z: S.oz + sl.z })); // prettier-ignore
+    }
+    // DER KENNWERT „LEUTE IM BLICK“ (bewohner2): je Siedlung mit Liste, wen der Blick trägt (`_bewohnerBraucht` nicht false) und wie
+    // viele davon ihren Leib tragen, dazu die Sekunden vom Beginn ihres Werks bis die Liste lebte (`lebtNachS`) und ob ihr Werk der
+    // Stände noch geht — → [{ name, gebaut, imBlick, lebtNachS, werk, rest }] (die Werkbank und das Studio nennen ihn).
+    _bewohnerBlickStand() {
+        const st = this.state.timeOfDay;
+        const stunde = ((((Number.isFinite(st) ? st : 0.5) % 1) + 1) % 1) * 24;
+        const o = [];
+        for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : []) {
+            if (!S.liste && !S.listeWerk) continue;
+            let [m, n] = [0, 0];
+            for (const b of S.lebt ? S.liste : []) if (this._bewohnerBraucht(b, stunde)) (m++, (n += b.leib && !b.drinnen ? 1 : 0)); // prettier-ignore
+            o.push({ name: S.plan && S.plan.name, gebaut: n, imBlick: m, lebtNachS: S.lebtNachS == null ? null : +S.lebtNachS.toFixed(1), werk: !!S.listeWerk, rest: S.listeRest | 0 }); // prettier-ignore
+        }
+        return o;
     }
 
     // DER RUHENDE (bewohner-takt, `_tickBewohner`): er trägt einen Leib, steht an seinem Ziel ohne Weg, ohne Vorhaben (Tür, Platz,
@@ -5760,6 +5838,20 @@ class AnazhRealm_siedlung_bewohner {
                 if (k < 0) this._bruchMelden(`BEWOHNER: ${name} — der Ort ${o.x.toFixed(1)}/${o.z.toFixed(1)} im Dorf-Plan „${S.plan.name || "?"}" erreicht keinen Weg frei und keinen Ausweg`); // prettier-ignore
             return null;
         }
+        // KEIN WEG ZWISCHEN ZWEI TEILEN IST EIN ZUSTAND DES NETZES, NIE EINE FRAGE JE BEWOHNER (bewohner2): liegen Anschluss und Ziel in
+        // verschiedenen Teilen (`N.teil`, die das Netz nach seinen Nähten ließ), gibt es keinen Weg — ohne Baum, und laut EINMAL je
+        // Paar der Teile und Stand des Netzes (`N.keinWeg`) mit dem ersten Ort beider Seiten; jede weitere Frage desselben Paars
+        // schweigt. Bis hier rechnete jede Frage den Baum ihres Knotens und meldete ihre eigene Zeile: an Daetert (Netz in 5 Teilen)
+        // ≥ 20 Zeilen „kein Weg im Dorf-Plan“ je Prüfung der Folge, und das Werk der Pfade maß jeden solchen Pfad immer neu.
+        if (N.teil && N.teil[a] !== N.teil[e]) {
+            const paar = N.teil[a] + ">" + N.teil[e];
+            const K = N.keinWeg || (N.keinWeg = new Set());
+            if (!K.has(paar)) {
+                K.add(paar);
+                this._bruchMelden(`BEWOHNER: kein Weg im Dorf-Plan „${S.plan.name || "?"}" von Teil ${N.teil[a]} (${von.x.toFixed(1)}/${von.z.toFixed(1)}) zu Teil ${N.teil[e]} (${ziel.x.toFixed(1)}/${ziel.z.toFixed(1)}) — das Netz zerfällt; jeder weitere Weg dieses Paars schweigt`); // prettier-ignore
+            }
+            return null;
+        }
         const kette = globalThis.__tetrapodaCore.wegKette(this._bewohnerBaum(N, a), a, e);
         if (!kette) {
             this._bruchMelden(
@@ -6943,6 +7035,7 @@ class AnazhRealm_siedlung_bewohner {
             }
             kante(kanten, naht[1], naht[2]);
         }
+        N.teil = teil; // (der Teil jedes Knotens, den die Nähte ließen: `_bewohnerStrecke` liest „kein Weg“ an ihm, je Paar einmal)
         return (S.netz = N);
     }
 
