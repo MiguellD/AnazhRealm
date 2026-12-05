@@ -3455,7 +3455,8 @@ class AnazhRealm_netz_p2p {
                 Object.assign(B.raum, { offen: true, fehler: null });
                 ws.send(JSON.stringify({ type: "join", room: AnazhRealm.WERK_RAUM.name, peerId: R.peerId }));
             });
-            ws.addEventListener("message", (ev) => R.ws === ws && this._werkRaumNachricht(ev.data));
+            // jede Nachricht des Raums ist Arbeit des Leitstands (`_leitstandMiss`, stamm/werkstatt-hud.js: `leitstand_ms`)
+            ws.addEventListener("message", (ev) => R.ws === ws && this._leitstandMiss(() => this._werkRaumNachricht(ev.data))); // prettier-ignore
             ws.addEventListener("error", () => R.ws === ws && (B.raum.fehler = "der Signal-Dienst antwortet nicht"));
             ws.addEventListener("close", () => {
                 if (R.ws !== ws) return;
@@ -3501,7 +3502,9 @@ class AnazhRealm_netz_p2p {
                 return;
             }
             if (innen && innen.type === "werk-stand") this._p2pMsgWerkStand(innen, m.peerId);
-            else if (innen && innen.type === "werk-blatt") this._p2pMsgWerkBlatt(innen);
+            // DAS FREMDE BLATT AM SLAVE ist Last ohne Bild: seine Bytes zählen (`B.raum.fremdB`) — der Signal-Dienst adressiert es seit
+            // werk11 nur an den Meister und das eigene Gerät (signaling-server.js `an: "nah"`); ein Dienst älteren Codes reicht es allen
+            else if (innen && innen.type === "werk-blatt" && !this._p2pMsgWerkBlatt(innen) && innen.geraet !== (this.state.werkstatt || {}).hier) B.raum.fremdB = (B.raum.fremdB || 0) + m.data.length; // prettier-ignore
         }
         B.raum.peers = da.size;
     }
@@ -3583,7 +3586,8 @@ class AnazhRealm_netz_p2p {
                 buecher: liste(a.buecher, M.buecherMax).map((b) => ({ buch: T(b.buch, 100), um: Z(b.um), ...(typeof b.zurueck === "string" && /^[0-9a-f]{7,12}$/.test(b.zurueck) ? { zurueck: b.zurueck } : {}) })).filter((b) => b.buch), // prettier-ignore
             };
         });
-        const w = m.welt && typeof m.welt === "object" ? { ms: Z(m.welt.ms), folge: m.welt.folge === "ROT" ? "ROT" : m.welt.folge === "GRÜN" ? "GRÜN" : null } : null; // prettier-ignore
+        // die Welt des Geräts: das p95 SEINER Leiste (`_leistung`, werk11) — ein Augenblick `ms` eines älteren Wächters fällt
+        const w = m.welt && typeof m.welt === "object" ? { p95: Z(m.welt.p95), folge: m.welt.folge === "ROT" ? "ROT" : m.welt.folge === "GRÜN" ? "GRÜN" : null } : null; // prettier-ignore
         return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), arbeiter }; // prettier-ignore
     }
 

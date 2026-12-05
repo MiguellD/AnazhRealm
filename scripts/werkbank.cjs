@@ -2912,6 +2912,8 @@ async function starte() {
             const u = bildUrteil(puls.stand, s, { jetzt: Date.now(), ruht: ruht || spaet, aktEnde: puls.aktEnde });
             puls.stand = u.stand;
             puls.jetzt = u.bild;
+            // DIE LEISTUNG DER WELT (werk11): `_leistung` der Seite (FPS · Bildzeit · p95 · leitstand_ms), derselbe Wert wie die Leiste — `/akt` → `leistung`
+            if (s && s.leistung) puls.leistung = s.leistung;
             if (!u.tot) return void (puls.tot = null);
             if (puls.tot) return; // derselbe Tod steht schon, die Heilung läuft oder fiel laut
             puls.tot = u.tot;
@@ -2957,7 +2959,7 @@ async function starte() {
             // Autor · Befehl, was seine Akte am Speicher ließen (die größten zuerst — der Täter des Wachstums beim Namen)
             const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), stehendMb: speicher.stand == null ? null : Math.round(speicher.stand), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten`) }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, lebt: !!welt.lebt, speicher: speicherBild() }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, bild: puls.jetzt, leistung: puls.leistung || null, lebt: !!welt.lebt, speicher: speicherBild() }); // prettier-ignore
             // ein freier Ruf an die Seite, während sie neu entsteht (oder tot steht), fällt laut mit dem Grund — nie ein Wurf der toten Seite
             if ((heil.an || heil.tot) && req.url !== "/stop" && TUER_FREI.has(req.url)) return send({ fehler: heil.an ? `DIE WELT HEILT seit ${heiltBild().seitS} s — ${heil.an.grund}` : heil.tot, heilt: heiltBild() }); // prettier-ignore
             if (req.url === "/weltkopf") {
@@ -5564,7 +5566,7 @@ const heilKreist = (geheilt, jetzt) => geheilt != null && jetzt - geheilt < BILD
 const BILD_PULS_SEITE = `(() => { const r = window.anazhRealm, st = r && r.state, R = st && st.renderer, herkunft = Math.round(performance.timeOrigin);
 if (typeof THREE === "undefined" && document.readyState !== "loading") return { herkunft, gebrochen: "THREE fehlt nach dem Laden der Seite (vendor/three-bootstrap.js lud nicht)" };
 if (!R || !R.info || !R.info.render) return { herkunft, nein: "der Stamm lebt nicht" };
-return { herkunft, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden" }; })()`; // prettier-ignore
+return { herkunft, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null }; })()`; // prettier-ignore
 // `bildUrteil(vor, s, z)` → { stand, tot, ruht, bild }: `vor` der Stand des letzten Schlags (null beim ersten), `s` die Antwort der
 // Seite (null: keine binnen `evalMs`), `z` = { jetzt, ruht } (ruht: der Grund der gewollten Ruhe oder null)
 function bildUrteil(vor, s, z) {
@@ -9567,7 +9569,7 @@ async function buchWache() {
         const B = blaetter.get(name);
         if (!B || B.key !== key) return;
         B.data = data;
-        if (offen) ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, data }));
+        if (offen) ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, an: "nah", data }));
         sag(`Vorschau ${name}: ${(v.bytes / 1024).toFixed(1)} KiB · ${v.w}×${v.h} · ${Date.now() - t0} ms vom Bild bis zum Raum`);
     };
     const vorschauen = (S) => {
@@ -9580,7 +9582,10 @@ async function buchWache() {
         }
     };
     const sendeBlaetter = () => {
-        for (const B of blaetter.values()) if (B.data && offen) ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, data: B.data })); // prettier-ignore
+        // DAS BILD REIST NUR, WO ES GESEHEN WIRD (werk11): `an: "nah"` — der Signal-Dienst reicht es an den Meister (die Teilnehmer an
+        // seinem Gerät) und an das eigene Gerät, nie an einen fremden Slave (signaling-server.js `nahAn`); ein Dienst älteren Codes
+        // überliest das Feld und reicht es allen (der Slave verwirft es dann, stamm/netz-p2p.js `_p2pMsgWerkBlatt`)
+        for (const B of blaetter.values()) if (B.data && offen) ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, an: "nah", data: B.data })); // prettier-ignore
     };
     // das Wunden-Blatt des Geräts (`WERK_WUNDEN`, gelesen von `wundenKopf`): geschrieben bei jedem Stand und jedem fremden Stand,
     // ersetzt im Ganzen (umbenannt, nie halb gelesen)
@@ -9648,8 +9653,18 @@ async function buchWache() {
         // Baum ab, der diesen Stand trägt (zuerst der Baum der Tür) — er übernimmt Zeichen und Log, dieser endet
         // (nur der Wächter des Zeichens — ein zweiter Prozess löst nie den des Geräts ab)
         const imZeichen = (() => { try { return JSON.parse(fs.readFileSync(WERK_ZEICHEN, "utf8")).pid === process.pid; } catch { return false; } })(); // prettier-ignore
+        // EIN WÄCHTER JE GERÄT: nennt das Zeichen einen anderen lebenden Wächter (zwei Weckrufe zugleich, `werkWacheWecken`), endet dieser
+        const anderer = (() => { try { const p = JSON.parse(fs.readFileSync(WERK_ZEICHEN, "utf8")).pid; return p !== process.pid && (process.kill(p, 0), true); } catch { return false; } })(); // prettier-ignore
+        if (anderer) {
+            sag(`das Zeichen nennt einen anderen lebenden Wächter — dieser endet`);
+            return void setTimeout(() => process.exit(0), 100);
+        }
         if (imZeichen && linieBlob && /^[0-9a-f]{40}$/.test(linieBlob) && linieBlob !== WERK_CODE) {
-            const neu = [ort.linie, ...werkBaeume().map((t) => t.pfad)].filter(Boolean).map((p) => path.join(p, "scripts", "werkbank.cjs")).find((d) => { try { return werkBlob(fs.readFileSync(d)) === linieBlob; } catch { return false; } }); // prettier-ignore
+            // NUR AUS DEM BAUM DER LINIE (werk11, 5.12.: 20:09:48 löste ein Wächter aus dem Macher-Baum AnazhRealm-licht ab — der Baum
+            // trug den Code, weil sein Macher eben landete; der Nachfolger starb binnen 1 s stumm, das Wunden-Blatt schwieg 23 min): ein
+            // Macher-Baum trägt WIP und wechselt unter dem Wächter; der Baum der Tür folgt nur der Linie — trägt er den Code noch nicht,
+            // wartet der Wächter auf den nächsten Abgleich (die Folge zieht binnen 15 s)
+            const neu = [ort.linie].filter(Boolean).map((p) => path.join(p, "scripts", "werkbank.cjs")).find((d) => { try { return werkBlob(fs.readFileSync(d)) === linieBlob; } catch { return false; } }); // prettier-ignore
             if (neu) {
                 const kind = werkWacheStarte(neu, broker, [1, 2]);
                 sag(`die Linie trägt neuen Code des Wächters (${linieBlob.slice(0, 10)}): abgelöst von pid ${kind.pid} aus ${path.basename(path.resolve(path.dirname(neu), ".."))} — dieser endet`); // prettier-ignore
@@ -9669,11 +9684,12 @@ async function buchWache() {
         } catch {
             ort.bilder = [];
         }
-        // DIE WELT DES GERÄTS in einer Zeile (der Kopf der Werkstatt je Gerät): ihre Bildzeit (`perfSense.frameMs`, die Uhr der Schleife)
+        // DIE WELT DES GERÄTS in einer Zeile (der Kopf der Werkstatt je Gerät): das p95 ihrer Leiste (`_leistung`, stamm/werkstatt-hud.js
+        // — dieselbe Quelle wie die Leiste oben, nie ein Augenblick der Bildzeit: werk11, der Kopf trug 208,8 ms bei 114 ms in der Leiste)
         // und ob ihre Folge rot steht (das rote Band der Folge an ihr)
         try {
-            const w = (await werkbankRuf(ort.tuer, "/lesen", { code: `(r.state.werkstatt || (r.state.werkstatt = {})).hier = ${JSON.stringify(require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40))}; const s = r.state.perfSense, b = document.getElementById("kern-banner-saeule"); return { ms: s && Number.isFinite(s.frameMs) ? Math.round(s.frameMs * 10) / 10 : null, folge: b && /FOLGE ROT/.test(b.textContent || "") ? "ROT" : "GRÜN" };`, name: "werk-welt" })).ergebnis; // prettier-ignore
-            ort.welt = w && typeof w === "object" ? { ms: w.ms ?? null, folge: w.folge === "ROT" ? "ROT" : "GRÜN" } : null;
+            const w = (await werkbankRuf(ort.tuer, "/lesen", { code: `(r.state.werkstatt || (r.state.werkstatt = {})).hier = ${JSON.stringify(require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40))}; const L = typeof r._leistung === "function" ? r._leistung() : null, b = document.getElementById("kern-banner-saeule"); return { p95: L && Number.isFinite(L.p95) ? Math.round(L.p95) : null, folge: b && /FOLGE ROT/.test(b.textContent || "") ? "ROT" : "GRÜN" };`, name: "werk-welt" })).ergebnis; // prettier-ignore
+            ort.welt = w && typeof w === "object" ? { p95: w.p95 ?? null, folge: w.folge === "ROT" ? "ROT" : "GRÜN" } : null;
         } catch {
             ort.welt = null;
         }
@@ -9902,8 +9918,33 @@ function wundenZeilen(blatt, baum, nerv, folge, jetzt) {
     // das Blatt selbst schweigt: der Wächter des Geräts steht nicht (dann sieht die Hand nichts — das ist selbst eine Wunde)
     if (!blatt) z.push("WÄCHTER: kein Wunden-Blatt am Gerät — `node scripts/werkbank.cjs buch` startet den Wächter");
     else if (jetzt - blatt.um > 3 * WERK.abgleichMs) z.push(`WÄCHTER: das Wunden-Blatt schweigt seit ${werkVor(blatt.um, jetzt).replace(/^vor /, "")} (${WERK_WUNDEN})`); // prettier-ignore
-    else if (!ich && Object.keys(blatt.baeume).length) z.push(`WÄCHTER: der Baum ${path.basename(baum)} steht nicht im Wunden-Blatt (regte sich nicht in der letzten Stunde, oder der Wächter sah ihn noch nicht)`); // prettier-ignore
+    // der Baum der Linie (die Welt der Tür, `blatt.linie`) ist kein Macher-Baum — der Wächter überspringt ihn gewollt (werk11: die Zeile
+    // stand in jeder Antwort an den Meister, Falsch-Rot lehrt Weghören)
+    else if (!ich && Object.keys(blatt.baeume).length && !(blatt.linie && path.resolve(blatt.linie).toLowerCase() === path.resolve(baum).toLowerCase())) z.push(`WÄCHTER: der Baum ${path.basename(baum)} steht nicht im Wunden-Blatt (regte sich nicht in der letzten Stunde, oder der Wächter sah ihn noch nicht)`); // prettier-ignore
     return z;
+}
+// DER WÄCHTER STIRBT NIE STUMM (werk11, 5.12.: sein Nachfolger starb 20:09 binnen 1 s, das Wunden-Blatt schwieg 23 min, jede Antwort
+// nannte es nur): steht das Zeichen des Geräts (es lief hier schon ein Wächter) und lebt sein Prozess nicht, weckt die nächste Antwort
+// der Werkbank ihn — aus dem Baum der Linie (`blatt.linie`, der Baum der Tür, ohne WIP), sonst aus diesem Baum, mit dem Dienst seines
+// Zeichens; sein Log ist `artifacts/werkbank/buch-wache.log` jenes Baums. Ein Gerät ohne Zeichen bleibt ohne Wächter
+function werkWacheWecken(linie) {
+    let z;
+    try {
+        z = JSON.parse(fs.readFileSync(WERK_ZEICHEN, "utf8"));
+    } catch {
+        return null;
+    }
+    try {
+        process.kill(z.pid, 0);
+        return null;
+    } catch (e) {
+        if (e && e.code === "EPERM") return null; // er lebt unter fremdem Recht
+    }
+    const baum = linie && fs.existsSync(path.join(linie, "scripts", "werkbank.cjs")) ? path.resolve(linie) : root;
+    fs.mkdirSync(path.join(baum, "artifacts", "werkbank"), { recursive: true });
+    const fd = fs.openSync(path.join(baum, "artifacts", "werkbank", "buch-wache.log"), "a");
+    const kind = werkWacheStarte(path.join(baum, "scripts", "werkbank.cjs"), z.broker || werkBroker(), [fd, fd]);
+    return { tot: z.pid, pid: kind.pid, baum: path.basename(baum) };
 }
 function wundenKopf() {
     const t0 = process.hrtime.bigint();
@@ -9919,7 +9960,9 @@ function wundenKopf() {
     const nerv = json(path.join(baum, "artifacts", "glieder-lauf", "nerv-letzt.json"));
     const linie = blatt && blatt.linie && path.resolve(blatt.linie) !== baum ? path.join(blatt.linie, "artifacts", "glieder-lauf", "nerv-letzt.json") : null; // prettier-ignore
     const folge = linie ? Object.assign(json(linie) || {}, { datei: linie }) : null;
-    const z = wundenZeilen(blatt, baum, nerv, folge, Date.now());
+    let z = wundenZeilen(blatt, baum, nerv, folge, Date.now());
+    const geweckt = process.env.CI ? null : werkWacheWecken(blatt && blatt.linie);
+    if (geweckt) z = [`WÄCHTER: lag tot (pid ${geweckt.tot}) — geweckt aus ${geweckt.baum} (pid ${geweckt.pid}); das Blatt steht nach seinem ersten Abgleich`, ...z.filter((x) => !/^WÄCHTER:/.test(x))]; // prettier-ignore
     const ms = Number(process.hrtime.bigint() - t0) / 1e6;
     if (process.env.WERK_WUNDEN_MS) console.log(`WUNDEN-KOPF ${ms.toFixed(1)} ms · ${z.length} Zeilen`);
     if (!z.length) return;

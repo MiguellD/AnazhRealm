@@ -145,6 +145,20 @@ function sendTo(ws, obj) {
     }
 }
 
+// DIE ADRESSE EINES TEILNEHMERS: die Adresse seines Sockels (IPv4 ohne „::ffff:“). Am Gerät des Dienstes steht, wer über Loopback oder
+// eine Adresse dieses Rechners kommt (`ANAZH_SIGNALING_MEISTER`: eine Liste, die sie ersetzt — nur für den Beweis in node)
+const adresse = (ws) => String((ws && ws.remoteAddress) || "").replace(/^::ffff:/, "");
+const MEISTER_ADRESSEN = new Set(
+    process.env.ANAZH_SIGNALING_MEISTER
+        ? process.env.ANAZH_SIGNALING_MEISTER.split(",")
+        : ["127.0.0.1", "::1", ...Object.values(os.networkInterfaces()).flat().map((i) => i && i.address.replace(/^::ffff:/, ""))] // prettier-ignore
+);
+// `nahAn(von, an)` (rein): erreicht eine Nachricht `an: "nah"` von `von` den Teilnehmer `an`? Am Meister-Gerät: ja; am Gerät des Senders: ja
+function nahAn(von, an) {
+    const a = adresse(an);
+    return MEISTER_ADRESSEN.has(a) || a === adresse(von);
+}
+
 function broadcastToRoom(roomId, obj, exceptWs) {
     const set = rooms.get(roomId);
     if (!set) return 0;
@@ -342,7 +356,16 @@ function handleClientMessage(ws, raw) {
         const worldId = typeof msg.worldId === "string" ? msg.worldId.slice(0, 200) : "";
         const data = typeof msg.data === "string" ? msg.data : "";
         if (!worldId || !data || data.length > 65536) return;
-        broadcastToRoom(ws.anazh.room, { type: "subworld-net", peerId: ws.anazh.peerId, worldId, data }, ws);
+        const out = { type: "subworld-net", peerId: ws.anazh.peerId, worldId, data };
+        // DIE ADRESSE `an: "nah"` (werk11, 5.12.; Schöpfer: „der Meister sieht alles, ein Slave nur das Eigene“): das Vorschau-Blatt eines
+        // Wächters erreicht nur den Meister (die Teilnehmer am Gerät dieses Dienstes) und das Gerät des Senders — nie einen fremden Slave
+        // (vorher reiste jedes Blatt zu jedem Slave und fiel erst dort). Ohne Feld: alle, wie immer (ein Wächter älteren Codes)
+        if (msg.an === "nah") {
+            const set = rooms.get(ws.anazh.room);
+            for (const peer of set || []) if (peer !== ws && nahAn(ws, peer)) sendTo(peer, out);
+            return;
+        }
+        broadcastToRoom(ws.anazh.room, out, ws);
         return;
     }
     if (msg.type === "portal-invite") {
@@ -588,4 +611,4 @@ server.listen(PORT, HOST, () => {
 });
 
 // Export für Tests, falls als Modul geladen (kein Effect bei direct-run).
-module.exports = { server, rooms, lobby };
+module.exports = { server, rooms, lobby, nahAn };
