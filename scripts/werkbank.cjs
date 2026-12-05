@@ -7316,7 +7316,7 @@ const STUDIO_STAND = `(async () => {
 // DER HALTER (`studio --halter`, gestartet vom ersten Ruf, abgekoppelt): Statik-Server dieses Baums (welt-boot `statikServer`, ohne Cache,
 // jede gelesene Datei mit ihrem Stand), EIN kopfloser Browser (Rezept linse: WebGPU der Karte, WebGL für r128), EINE Seite, die Tür
 async function studioHalter() {
-    const { linsenWebGpuArgs } = require("./lib/software-gpu.cjs");
+    const { linsenWebGpuArgs, adapterZeile } = require("./lib/software-gpu.cjs");
     const m = /^(\d+)x(\d+)$/.exec(String(opt("--fenster", "1280x800")));
     if (!m) throw new Error("studio --fenster erwartet <Breite>x<Höhe>");
     const fenster = { width: +m[1], height: +m[2], deviceScaleFactor: 1 };
@@ -7330,6 +7330,7 @@ async function studioHalter() {
     });
     await seiten.lausche(0);
     const browser = await startePuppeteer({ __rezept: "linse", headless: true, args: linsenWebGpuArgs(), defaultViewport: fenster, protocolTimeout: 180000 }); // prettier-ignore
+    await adapterZeile(browser); // der Adapter der Weiche steht im Log des Halters (W4)
     const page = await browser.newPage();
     for (const p of await browser.pages()) if (p !== page) await p.close().catch(() => {});
     await page.evaluateOnNewDocument(STUDIO_INSTALL);
