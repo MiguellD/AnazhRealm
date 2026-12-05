@@ -609,7 +609,11 @@ class AnazhRealm_gelaende_kollision {
         // DIE GEZEIGTE STUFE BRINGT SIE (stadt-core-1 K2): ein Haus in der Mesh-Zone bestellt der Schirm ohnehin in seiner Stufe
         // (`_foundryLodForEntry`, derselbe Schlüssel) — ihre Lieferung trägt die Hülle; bis hier bestellte die Liste daneben die
         // Stufe 3 (stadt-gross: ~95 Häuser im Radius, jedes zweimal gebaut). Jenseits bleibt es beim Fernkörper.
-        const p = this.state.playerMesh ? this.state.playerMesh.position : null;
+        // DIE MESH-ZONE STEHT AM LEBENDEN AUGE (erleben.bild.kamera S1, `_daseinAuge`) — wie der Cull, der die Stufe bestellt, und die
+        // Liste der Bewohner, die hier fragt (`_bewohnerHuellenDa`); bis hier fragte sie am Leib: in der freien Sicht 86–150 m vom
+        // Spieler bestellte das Haus vor der Kamera seine Fernstufe neben der Stufe, die der Schirm ohnehin bestellt. Der Profi (Epic,
+        // UE5 World Partition, Doku 2025): `ForceUsingCameraAsStreamingSource 1` — die Kamera ist die Quelle, Lade-Reichweite 256 m.
+        const p = this._daseinAuge();
         const R = this.state.architectureCullingRadius;
         // (ein Haus jenseits des Kegels des Schirms, `_stadtAusserKegel`, bestellt keine gezeigte Stufe: es nimmt den Fernkörper)
         const nah =

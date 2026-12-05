@@ -1792,10 +1792,10 @@ class AnazhRealm_siedlung_satz {
             // sechs Eichen am Ufer des Flusses −872/−1127 weckten 15 Chunks, der Automat rechnete den fließenden Fluss in
             // ganzen Zellen nach, der Quellen-Pin füllte das Tal: nach 20 s standen 6 von 6 Stämmen 1,9–3,8 m unter Wasser.
         }
-        // V2: kein Cap mehr — wir bauen den Mesh nur, wenn der Spieler nahe
-        // genug ist. Sonst bleibt der Eintrag „cold" (nur Daten) und der
-        // Culling-Tick baut ihn auf, sobald der Spieler herankommt.
-        const playerPos = this.state.playerMesh ? this.state.playerMesh.position : null;
+        // Das Mesh entsteht sofort nur in der Mesh-Zone des LEBENDEN AUGES (erleben.bild.kamera S1, `_daseinAuge`: unter einem Rig der
+        // Leib, in der freien Sicht die Kamera — wo der Cull misst); sonst bleibt der Eintrag „cold" (nur Daten), und der Cull baut
+        // ihn, sobald das Auge naht. Bis hier maß es am Leib: erwachte ein Ort vor der freien Kamera, baute es die Häuser am Spieler.
+        const playerPos = this._daseinAuge();
         const inRange =
             !playerPos ||
             Math.hypot(entry.position.x - playerPos.x, entry.position.z - playerPos.z) <=

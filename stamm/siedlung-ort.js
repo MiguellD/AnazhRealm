@@ -5311,7 +5311,7 @@ class AnazhRealm_siedlung_ort {
         if (info.seed !== c.seed || info.nH !== c.nH) return false;
         if (!(c.x === c.wx && c.z === c.wz && c.ort === AnazhRealm._ortSchluessel(c, c))) return false;
         const [A, W, wm] = [AnazhRealm.AUTO_SETTLEMENT, AnazhRealm.ORT_WAHL, this.state.worldMeta || {}];
-        const pm = this.state.playerMesh && this.state.playerMesh.position;
+        const pm = this._daseinAuge(); // der Vorlauf am Auge, an dem der Ort erwacht (`_tickAutoSettlement`, erleben.bild.kamera S1)
         if (pm) {
             const [qx, qz, nah] = this._ortAmSchirm(k, c.x, c.z, info.mehrM, pm);
             const vor = nah + A.vorlaufM;
