@@ -501,7 +501,9 @@
         else if (sig === "l_single") {
             g.add(B(xF, (yb + yt) / 2, (sd * (zi + zo)) / 2, dx, w * 0.85, Math.abs(zo - zi) / 2, mat));
         } // Audi: durchgehender LED-Balken
-        else if (sig === "l_oval") {
+        else if (sig === "l_rund") {
+            // der runde Scheinwerfer trägt keinen Strich: sein Ring ist die Blende (headlightShape)
+        } else if (sig === "l_oval") {
             Hr(yt, zi, zo);
             Vr(zi, yb, yt);
         } // Ferrari: L — oben + innen runter, elegant
@@ -1028,6 +1030,7 @@
             roofR: H.HDR_R[0],
             hz: P.spur / 2,
             bw: P.spur / 2 + 0.13,
+            bugPfeil: P.bugPfeil || 0,
             cw: P.spur / 2 - 0.06,
             yFloor: P.fahrhoehe,
             yBatt: P.fahrhoehe + 0.12,
@@ -1237,7 +1240,11 @@
     // ── KULTUR: geformte LEUCHTFLÄCHE (gefüllte Markenform) — die Linse selbst ist oval/winklig/breit/hoch, parametrisch wie Türen/Sitze. ──
     function shapedLens(g, type, cx, yc, zc, hw, hh, mat) {
         let sides, rw, rh, rot;
-        if (type === "l_oval") {
+        if (type === "l_rund") {
+            sides = teil(24, 10);
+            rw = rh = Math.min(hw, hh) * 0.86;
+            rot = 0;
+        } else if (type === "l_oval") {
             sides = 22;
             rw = hw;
             rh = hh * 0.82;
@@ -1276,9 +1283,45 @@
         ge.computeVertexNormals();
         g.add(new THREE.Mesh(ge, mat));
     }
+    // DIE MASKE DES RUNDEN SCHEINWERFERS (mensch.fahrzeug.form): das Blech schließt die Rechteck-Öffnung der Schürze bis auf den
+    // Kreis r — vier Fächer von der Ecke über ihren Viertelbogen, die Fläche blickt nach +x (vorn) bzw. −x (`vorn` false).
+    function rundMaske(g, cx, yc, zc, hw, hh, r, mat, vorn) {
+        const n = teil(8, 3),
+            v = [],
+            idx = [];
+        for (const sy of [-1, 1])
+            for (const sz of [-1, 1]) {
+                const o = v.length / 3;
+                v.push(cx, yc + sy * hh, zc + sz * hw);
+                for (let i = 0; i <= n; i++) {
+                    const a = (i / n) * (Math.PI / 2);
+                    v.push(cx, yc + sy * Math.sin(a) * r, zc + sz * Math.cos(a) * r);
+                }
+                // Randpunkte der Öffnung über und neben dem Bogen: die Fächer decken das ganze Eck
+                const m = v.length / 3;
+                v.push(cx, yc, zc + sz * hw, cx, yc + sy * hh, zc);
+                const dreh = sy * sz > 0 === !!vorn;
+                const tri = (a, b, c) => (dreh ? idx.push(a, b, c) : idx.push(a, c, b));
+                for (let i = 0; i < n; i++) tri(o, o + 1 + i, o + 2 + i);
+                tri(o, m, o + 1);
+                tri(o, o + 1 + n, m + 1);
+            }
+        const ge = new THREE.BufferGeometry();
+        ge.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+        ge.setIndex(idx);
+        ge.computeVertexNormals();
+        const me = new THREE.Mesh(ge, mat);
+        me.castShadow = true;
+        g.add(me);
+    }
     function headlightShape(g, type, cx, yc, zc, hw, hh, M) {
         let sides, rw, rh, rot;
-        if (type === "l_oval") {
+        if (type === "l_rund") {
+            sides = teil(24, 10);
+            rw = rh = Math.min(hw, hh);
+            rot = 0;
+        } // der runde Scheinwerfer: ein Kreis im kleineren Halbmaß der Öffnung
+        else if (type === "l_oval") {
             sides = 22;
             rw = hw;
             rh = hh * 0.82;
@@ -1434,6 +1477,135 @@
         }
         if (mesh.geometry.computeVertexNormals) mesh.geometry.computeVertexNormals();
     }
+    // ── DAS BLECH IN SCHEIBEN (mensch.fahrzeug.form, das Werkzeug jedes Verformers): schneidet eine Geometrie an den Ebenen
+    // `schnitte` (aufsteigend, Achse 0/1/2 im Raum der Geometrie) in Streifen — die Gestalt bleibt punktgleich, sie trägt danach
+    // Punkte, an denen ein Feld (bowEnds, taperBody) sie biegen kann. Ein Kasten aus acht Ecken folgte keinem Feld: seine Fläche
+    // blieb die Sehne zwischen ihren Rändern (die Schürze des GT: drei ebene Tafeln auf drei Tiefen statt eines Bogens). Punkte
+    // einer Fläche bleiben geteilt (ein Index je Ecke und je Kante × Ebene): die Fläche schattiert nach dem Biegen glatt, die
+    // Kante zwischen zwei Flächen bleibt.
+    function scheiben(geo, achse, schnitte) {
+        const p = geo.attributes.position,
+            nA = geo.attributes.normal,
+            uA = geo.attributes.uv,
+            ix = geo.index,
+            n = ix ? ix.count : p.count;
+        const pos = [],
+            nor = [],
+            uv = [],
+            idx = [],
+            alt = new Int32Array(p.count).fill(-1),
+            kante = new Map();
+        // die Ecke der Vorlage: einmal übernommen, von jedem Dreieck geteilt wie zuvor
+        const ecke = (i) => {
+            if (alt[i] < 0) {
+                alt[i] = pos.length / 3;
+                pos.push(p.getX(i), p.getY(i), p.getZ(i));
+                if (nA) nor.push(nA.getX(i), nA.getY(i), nA.getZ(i));
+                if (uA) uv.push(uA.getX(i), uA.getY(i));
+            }
+            return alt[i];
+        };
+        // der Punkt einer Kante auf der Ebene c: je (Kante, Ebene) EINER, von der kleineren Ecke aus gerechnet (beide Dreiecke
+        // einer Fläche treffen dasselbe Bit)
+        const auf = (i, j, k, c) => {
+            const lo = Math.min(i, j),
+                hi = Math.max(i, j),
+                key = (lo * 65536 + hi) * 64 + k;
+            let m = kante.get(key);
+            if (m === undefined) {
+                const t = (c - pos[lo * 3 + achse]) / (pos[hi * 3 + achse] - pos[lo * 3 + achse]);
+                m = pos.length / 3;
+                for (let d = 0; d < 3; d++) pos.push(d === achse ? c : pos[lo * 3 + d] + (pos[hi * 3 + d] - pos[lo * 3 + d]) * t);
+                if (nA) nor.push(nor[lo * 3], nor[lo * 3 + 1], nor[lo * 3 + 2]);
+                if (uA) for (let d = 0; d < 2; d++) uv.push(uv[lo * 2 + d] + (uv[hi * 2 + d] - uv[lo * 2 + d]) * t);
+                kante.set(key, m);
+            }
+            return m;
+        };
+        // Sutherland–Hodgman an EINER Ebene: seite +1 behält ≥ c, −1 behält ≤ c
+        const halb = (poly, k, c, seite) => {
+            const aus = [];
+            for (let i = 0; i < poly.length; i++) {
+                const a = poly[i],
+                    b = poly[(i + 1) % poly.length],
+                    da = (pos[a * 3 + achse] - c) * seite,
+                    db = (pos[b * 3 + achse] - c) * seite;
+                if (da >= 0) aus.push(a);
+                if ((da > 0 && db < 0) || (da < 0 && db > 0)) aus.push(auf(a, b, k, c));
+            }
+            return aus;
+        };
+        const faecher = (poly) => {
+            for (let i = 1; i + 1 < poly.length; i++) idx.push(poly[0], poly[i], poly[i + 1]);
+        };
+        for (let i = 0; i + 2 < n; i += 3) {
+            let rest = [ecke(ix ? ix.getX(i) : i), ecke(ix ? ix.getX(i + 1) : i + 1), ecke(ix ? ix.getX(i + 2) : i + 2)];
+            const w = rest.map((e) => pos[e * 3 + achse]),
+                lo = Math.min(w[0], w[1], w[2]),
+                hi = Math.max(w[0], w[1], w[2]);
+            for (let k = 0; k < schnitte.length; k++) {
+                const c = schnitte[k];
+                if (c <= lo + 1e-6 || c >= hi - 1e-6) continue;
+                const unten = halb(rest, k, c, -1);
+                if (unten.length >= 3) faecher(unten);
+                rest = halb(rest, k, c, 1);
+            }
+            if (rest.length >= 3) faecher(rest);
+        }
+        const neu = new THREE.BufferGeometry();
+        neu.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+        if (nA) neu.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+        if (uA) neu.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+        neu.setIndex(idx);
+        return neu;
+    }
+    // ── DER BUG IM GRUNDRISS (mensch.fahrzeug.form): `S.bugPfeil` (m, das Gesetz der Gattung) — so weit steht die Ecke der Schürze
+    // hinter der Nase; ohne ihn bleibt der Bau byte-gleich (die Wölbung `amp` der Mitte allein: 7 cm über die halbe Breite, die
+    // Front las als Kasten). Die Mitte bleibt, wo sie stand (die Länge der Gattung hält ihr Band), die Ecke weicht zurück:
+    // x += amp · zf · r² − (pfeil − amp) · (1 − zf) · r³. Vorher schneidet `scheiben` jedes Blech der Zone quer (z) so fein, dass
+    // die Sehne höchstens `BUG_SEHNE` vom Bogen abweicht (Schritt = √(8 · Sehne ÷ Krümmung), Krümmung 2 · pfeil ÷ bw²; unter
+    // der Stufe 1 um das Detail-Gesetz gröber) — die Teilung folgt aus dem Bogen, nie aus einem Regler.
+    const BUG_SEHNE = 0.004;
+    function bugScheiben(group, S, zoneF) {
+        const schritt = Math.sqrt((8 * (BUG_SEHNE / _vd.k)) / ((2 * S.bugPfeil) / (S.bw * S.bw)));
+        group.updateMatrixWorld(true);
+        const gInv = new THREE.Matrix4().copy(group.matrixWorld).invert(),
+            toL = new THREE.Matrix4(),
+            v = new THREE.Vector3();
+        group.traverse((o) => {
+            const geo = o.geometry;
+            if (!o.isMesh || !geo || !geo.attributes.position) return;
+            toL.multiplyMatrices(gInv, o.matrixWorld);
+            const e = toL.elements;
+            // nur wo die quere Achse der Geometrie die des Wagens ist (jedes Blech außer den geneigten Scheiben und Strichen)
+            if (Math.abs(Math.abs(e[10]) - 1) > 1e-6 || Math.abs(e[2]) + Math.abs(e[6]) + Math.abs(e[8]) + Math.abs(e[9]) > 1e-6) return;
+            const pos = geo.attributes.position;
+            let x1 = -Infinity,
+                z0 = Infinity,
+                z1 = -Infinity;
+            const zs = [];
+            for (let i = 0; i < pos.count; i++) {
+                v.fromBufferAttribute(pos, i).applyMatrix4(toL);
+                if (v.x > x1) x1 = v.x;
+                if (v.z < z0) z0 = v.z;
+                if (v.z > z1) z1 = v.z;
+                zs.push(v.z);
+            }
+            if (x1 <= S.noseX - zoneF || z1 - z0 <= schritt) return;
+            // geschnitten wird nur, wo das Blech quer keine Punkte trägt (eine Lücke über dem Schritt) — die gewölbte Haube und
+            // der gebogene Radlauf bleiben, wie sie sind
+            zs.sort((a, b) => a - b);
+            const schnitte = [];
+            for (let i = 1; i < zs.length; i++)
+                if (zs[i] - zs[i - 1] > schritt)
+                    for (let k = Math.ceil((zs[i - 1] + 1e-4) / schritt); k * schritt < zs[i] - 1e-4; k++)
+                        schnitte.push((k * schritt - e[14]) / e[10]);
+            if (!schnitte.length || schnitte.length > 60) return;
+            if (e[10] < 0) schnitte.reverse();
+            o.geometry = scheiben(geo, 2, schnitte);
+            geo.dispose();
+        });
+    }
     function bowEnds(group, S) {
         const noseX = S.noseX,
             tailX = S.tailX,
@@ -1442,8 +1614,10 @@
             zoneR = Math.max(0.2, (S.backX - tailX) * 0.55),
             amp = 0.07,
             ampV = 0.052,
+            pfeil = S.bugPfeil > amp ? S.bugPfeil - amp : 0,
             yMidF = (S.ySill + S.yBelt) / 2,
             yHalfF = (S.yBelt - S.ySill) / 2 + 0.08; // ampV/yf: vertikale Stirnflächen-Wölbung
+        if (pfeil) bugScheiben(group, S, zoneF);
         group.updateMatrixWorld(true);
         const gInv = new THREE.Matrix4().copy(group.matrixWorld).invert();
         const v = new THREE.Vector3(),
@@ -1462,7 +1636,7 @@
                 let dx = 0; // yf=vertikale Wölbung (Mitte-Fascia max)
                 if (v.x > noseX - zoneF) {
                     const r = Math.min(1, (v.x - (noseX - zoneF)) / zoneF);
-                    dx = (amp * zf + ampV * yf) * r * r;
+                    dx = (amp * zf + ampV * yf) * r * r - pfeil * (1 - zf) * r * r * r;
                 } else if (v.x < tailX + zoneR) {
                     const r = Math.min(1, (tailX + zoneR - v.x) / zoneR);
                     dx = -(amp * zf + ampV * yf) * r * r;
@@ -1806,6 +1980,7 @@
                 g.add(B(noseX - 0.012, yLc, sd * zc, 0.008, yLh - 0.012, zhw - 0.012, M.steel)); //   Reflektor (tief, klein)
                 shapedLens(g, P.cLight || "rect", noseX - 0.002, yLc, sd * zc, zhw * 0.88, yLh * 0.92, M.lensW); //   KULTUR: geformte LEUCHTFLÄCHE (Linse als Markenform)
                 headlightShape(g, P.cLight || "rect", noseX + 0.006, yLc, sd * zc, zhw * 0.92, yLh * 0.98, M); //   geformte Blende (Ring) um die Linse
+                if (P.cLight === "l_rund") rundMaske(g, noseX + t, yLc, sd * zc, zhw, yLh, Math.min(zhw * 0.92, yLh * 0.98) + 0.012, bodyMat, true); //   das Blech um den Kreis
                 g.add(B(noseX + 0.006, yLc - 0.014, sd * (zc - zhw * 0.35), 0.008, 0.014, 0.024, M.lensW)); //   Projektor = Hauptlicht (hinter der Signatur)
                 lightStrokes(g, P.cLight || P.sig || "blade", sd, zLi, zLo, yLb, yLt, noseX + 0.028, wSig, M.drl); //   DRL-SIGNATUR — Charakter über P.sig
                 g.add(B(noseX + 0.026, yLb + wSig * 0.7, sd * (zLi + 0.06), 0.006, wSig * 0.45, 0.05, M.lensA)); //   Blinker (amber, fester Slot: unten innen)
@@ -5878,10 +6053,10 @@
                 tueren: 2,
                 springRate: 100,
                 coke: 0.18,
-                grilleW: 0.36,
-                grilleDrop: 0.18,
-                lightH: 0.05,
-                lightDrop: 0.115,
+                grilleW: 0.42,
+                grilleDrop: 0.29,
+                lightH: 0.085,
+                lightDrop: 0.105,
                 roofArc: 0.03,
                 pillarCurve: 0.045,
                 pillarProfile: 0.024,
@@ -5889,8 +6064,9 @@
                 hoodArc: 0.028,
                 windshieldRake: 2.05,
                 backlightRake: 2.75,
+                bugPfeil: 0.2, // GEWÄHLT (kein Grundriss mit Maß gelesen): die Ecke der Schürze 20 cm hinter der Nase
             },
-            fx: { sig: "hook" },
+            fx: { sig: "hook", cLight: "l_rund", cGrille: "oval" },
         },
         supersport: {
             kind: "vehicle",
