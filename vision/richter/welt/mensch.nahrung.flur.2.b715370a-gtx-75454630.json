@@ -1,0 +1,55 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "b715370ac801e0b168b51123f1b0cf5be7ca11e2",
+ "gelandet": false,
+ "datum": "2026-12-05T04:01:55.076Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "3172719722",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.17
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3172719722",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 12,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.17 (≤ 0.25) · am Ort 3172719722 · Akt 123 himmel",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "leute kreist (Welt steht nicht: leute 401)",
+  "fenster": {
+   "bild_p95_ms": 45.15,
+   "bild_max_ms": 266.62,
+   "bilder": 2010,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "leute kreist (Welt steht nicht: leute 401)",
+   "brach": [
+    "leute kreist (Welt steht nicht: leute 401)"
+   ],
+   "vram_mb": 175.6,
+   "heap_mb": 448.3
+  }
+ }
+}
