@@ -47,20 +47,26 @@ class AnazhRealm_dirigent_regler {
     // davor beim Kopf (`_uhrKopf`: Fäden · Skripte · der Takt des Schirms · Rest). Wie Tracy (Zonen immer an, ≈ 2,25 ns je Zone,
     // Handbuch §2.2.3) und Unreal `stat unit` (Frame = Game + Draw + GPU-Wartezeit): der Zeiger kostet eine Lesung der Wanduhr je Teil.
     // Bis hier maßen neun Runden ihre Phase mit Start-Stempel daneben: 28,5 von 68 ms des Bilds hatten einen Namen (Meister-Welt 22:08).
-    _perfSenseLap(label) {
+    // `ersetzt`: der Schnitt nimmt eine Lesung, die der Rufer ohnehin las (der Start und das Ende eines Bauers, der Stempel der
+    // Leine) — er kostet den Sinn keine Lesung, der Preis zählt ihn nicht
+    _perfSenseLap(label, ersetzt) {
         const now = performance.now();
         const U = this._uhr || this._uhrNeu(now);
         U.bild[label] = (U.bild[label] || 0) + (now - U.t);
         U.t = now;
-        U.n++;
+        if (!ersetzt) U.n++;
         return now;
     }
 
     _uhrNeu(now) {
-        // die Kosten einer Lesung der Wanduhr, EINMAL je Seite: der Preis des Sinns zählt sie je Schnitt (`_uhrFalten`)
-        const t0 = performance.now();
-        for (let i = 0; i < 2000; i++) performance.now();
-        const ns = ((performance.now() - t0) / 2000) * 1e6;
+        // die Kosten einer Lesung der Wanduhr, EINMAL je Seite, das Minimum aus 10 Gängen (ein Gang, den der Planer des Browsers
+        // unterbrach, misst die Unterbrechung): der Preis des Sinns zählt sie je Schnitt (`_uhrFalten`)
+        let ns = Infinity;
+        for (let g = 0; g < 10; g++) {
+            const t0 = performance.now();
+            for (let i = 0; i < 200; i++) performance.now();
+            ns = Math.min(ns, ((performance.now() - t0) / 200) * 1e6);
+        }
         return (this._uhr = {
             t: now, // der Zeiger: das Ende des letzten Teils
             bild: {}, // ms je Teil seit dem letzten gezeichneten Bild
@@ -155,11 +161,21 @@ class AnazhRealm_dirigent_regler {
         return b;
     }
 
-    // DIE FARBE EINES BUCHS (der Streifen der Leiste): ein fester Ton je Name, nie eine Tafel
+    // DIE FARBE EINES BUCHS (der Streifen der Leiste): ein fester Ton je Name (hsl(Ton, 80 %, 62 %) als [r, g, b]), nie eine Tafel
     _buchFarbe(buch) {
+        const M = this._farbeJe || (this._farbeJe = new Map());
+        let f = M.get(buch);
+        if (f) return f;
         let h = 0;
         for (let i = 0; i < buch.length; i++) h = (h * 31 + buch.charCodeAt(i)) >>> 0;
-        return `hsl(${h % 360},80%,62%)`;
+        const ton = h % 360;
+        const a = 0.8 * Math.min(0.62, 1 - 0.62);
+        const kanal = (n) => {
+            const k = (n + ton / 30) % 12;
+            return Math.round(255 * (0.62 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+        };
+        M.set(buch, (f = [kanal(0), kanal(8), kanal(4)]));
+        return f;
     }
 
     _perfMark(field, ms) {
@@ -302,9 +318,12 @@ class AnazhRealm_dirigent_regler {
     // Flugschreiber und die Skala lesen dieselben Summen. Jeder Bauer des Planers zählt zum Strom, das Wasser für sich.
     _perfDomaenen(B, f) {
         const D = AnazhRealm.PERF_DOMAENE;
+        const M = this._domJe || (this._domJe = new Map()); // die Domäne je Teil, gemerkt (ein Teil wechselt sie nie)
         for (const k of AnazhRealm.PERF_PHASES) f[k] = 0;
         for (const teil in B) {
-            const dom = D[teil] || (this._istBauer(teil) ? (teil === "waterIso" ? "waterIso" : "streaming") : null);
+            let dom = M.get(teil);
+            if (dom === undefined)
+                M.set(teil, (dom = D[teil] || (this._istBauer(teil) ? (teil === "waterIso" ? "waterIso" : "streaming") : null))); // prettier-ignore
             if (dom) f[dom] += B[teil];
         }
     }
@@ -807,7 +826,10 @@ class AnazhRealm_dirigent_regler {
             cv.addEventListener("mousemove", (ev) => this._streifenTipp(ev));
             leiste.appendChild(cv);
         }
-        const W = Math.max(60, Math.round(cv.clientWidth || 0));
+        // die Breite liest das Layout nur, wenn das Fenster sich änderte (`clientWidth` erzwänge sonst je Zeichnung ein Layout)
+        if (cv._fensterB !== window.innerWidth)
+            ((cv._fensterB = window.innerWidth), (cv._W = Math.max(60, Math.round(cv.clientWidth || 0))));
+        const W = cv._W;
         const H = 7;
         if (cv.width !== W) cv.width = W;
         if (cv.height !== H) cv.height = H;
@@ -817,21 +839,36 @@ class AnazhRealm_dirigent_regler {
         const fenster = AnazhRealm.STREIFEN_S * 1000;
         const spalteMs = this._streifenMs && this._streifenMs.length === W ? this._streifenMs.fill(0) : (this._streifenMs = new Float32Array(W)); // prettier-ignore
         const spalteBuch = this._streifenBuch && this._streifenBuch.length === W ? this._streifenBuch.fill(null) : (this._streifenBuch = new Array(W).fill(null)); // prettier-ignore
-        for (let k = 0; k < R.n; k++) {
+        // der Ring läuft im Kreis: vom jüngsten Platz rückwärts, bis das Fenster endet (≈ 30 s Bilder statt des ganzen Rings)
+        const L = R.t.length;
+        for (let s = 1; s <= R.n; s++) {
+            const k = (R.i - s + L) % L;
             const t = R.t[k];
-            if (!(t > 0) || jetzt - t > fenster) continue;
+            if (!(t > 0) || jetzt - t > fenster) break;
             const x = Math.min(W - 1, Math.max(0, Math.floor(((t - jetzt + fenster) / fenster) * W)));
             if (R.ms[k] > spalteMs[x]) ((spalteMs[x] = R.ms[k]), (spalteBuch[x] = R.buch[k]));
         }
-        ctx.clearRect(0, 0, W, H);
+        // EIN Bild-Puffer, EIN Wurf (`putImageData`): grau im Band, darüber das Buch in seiner Farbe — kein Pinsel je Spalte
+        const img = this._streifenBild && this._streifenBild.width === W ? this._streifenBild : (this._streifenBild = ctx.createImageData(W, H)); // prettier-ignore
+        const px = img.data;
+        px.fill(0);
         const band = AnazhRealm.PERF_BAND_MS;
+        const decke = AnazhRealm.STREIFEN_DECKE_MS;
         for (let x = 0; x < W; x++) {
             const ms = spalteMs[x];
             if (!(ms > 0)) continue;
-            const h = Math.max(1, Math.round(Math.min(1, ms / AnazhRealm.STREIFEN_DECKE_MS) * H));
-            ctx.fillStyle = ms <= band || !spalteBuch[x] ? "rgba(214,200,170,0.45)" : this._buchFarbe(spalteBuch[x]);
-            ctx.fillRect(x, H - h, 1, h);
+            const b = spalteBuch[x];
+            const [cr, cg, cb, ca] = ms > band && b ? this._buchFarbe(b) : AnazhRealm.STREIFEN_GRAU;
+            const h = Math.max(1, Math.round(Math.min(1, ms / decke) * H));
+            for (let y = H - h; y < H; y++) {
+                const o = (y * W + x) * 4;
+                px[o] = cr;
+                px[o + 1] = cg;
+                px[o + 2] = cb;
+                px[o + 3] = ca === undefined ? 255 : ca;
+            }
         }
+        ctx.putImageData(img, 0, 0);
         // der Streifen gehört zum Preis des Sinns: die nächste Faltung zählt ihn (`_uhrFalten`)
         if (this._uhr) this._uhr.streifen = (this._uhr.streifen || 0) + (performance.now() - jetzt);
     }
@@ -2421,6 +2458,7 @@ AnazhRealm.STOCKER_MS = 50;
 // bleibt — das Profi-Band p95 ≤ 33 ms (docs/roadmap.md §0.v1)
 AnazhRealm.STREIFEN_S = 30;
 AnazhRealm.STREIFEN_DECKE_MS = 100;
+AnazhRealm.STREIFEN_GRAU = [214, 200, 170, 115]; // das Band: ruhig, halb durchsichtig (ISA-101)
 AnazhRealm.PERF_BAND_MS = 33;
 // Die DECKE: über dieser Frame-Zeit drosselt der Regler die Qualität (≈59 fps); der Wachstums-Boden
 // liegt PERF_HEADROOM_MS darunter.

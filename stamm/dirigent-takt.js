@@ -431,7 +431,7 @@ class AnazhRealm_dirigent_takt {
                     this._perfSenseLap("_loopShadowUpdate");
                     this._loopRender();
                     // das Ende der Zeichnung ist der Stempel der Leine (`_gpuLeineAnlegen`): EINE Lesung der Wanduhr, die Messung der Phase
-                    this._gpuLeineAnlegen(this._perfSenseLap("_loopRender"));
+                    this._gpuLeineAnlegen(this._perfSenseLap("_loopRender", true));
                 }
             } catch (err) {
                 // Ein Frame-Fehler erstarrt die Welt NICHT mehr (V18.278) — abfangen, loggen, weiter.
@@ -2293,7 +2293,7 @@ class AnazhRealm_dirigent_takt {
     // Name (`wer`; sein Buch die Zone der Methode, die sein Lauf ruft, `_buchVon`) — dieselben Lesungen der Wanduhr wie die Frist
     _bauer(wer, lauf, a) {
         const T = this._bauFristTakt || this._fristAufgabe();
-        const start = this._perfSenseLap("_runFrameScheduler");
+        const start = this._perfSenseLap("_runFrameScheduler", true);
         if (T.ohne || T.lade) {
             lauf(this, a);
             const ende = this._perfSenseLap(wer);
@@ -2314,7 +2314,7 @@ class AnazhRealm_dirigent_takt {
         h.hunger = 0; // er geht: er wartet nicht
         h.nr = T.nr;
         lauf(this, a);
-        const ende = this._perfSenseLap(wer);
+        const ende = this._perfSenseLap(wer, true);
         // über die Frist gebaut (er fragte sie oder arbeitete merklich): die Linse liest es
         if (ende > T.bis && (T.fragen !== fragen || ende - start >= AnazhRealm.TAKT_FRIST.stueckAb))
             this._bauNachFrist(T, h, ende - T.bis);
