@@ -1330,6 +1330,8 @@ class AnazhRealm_klang {
                 medium: art.medium,
                 // der Fahr-Satz des Wagens (vehicle-core `fahrGesetz`): Drehzahl, Gang und Last des Motors folgen ihm (klang `fahrtAntrieb`)
                 fahr: e._fahrSatz,
+                // der Antriebsstrang im Takt (vehicle-core `strangTakt`): Gang, Drehzahl, Last, das Schalten — der Klang folgt ihm
+                antrieb: fz.antrieb || null,
                 doppler: am.doppler,
                 dDb: am.dDb,
             };

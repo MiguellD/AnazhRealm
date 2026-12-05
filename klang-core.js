@@ -2630,7 +2630,10 @@
             throw new Error("fahrtAntrieb: die Fahrt ohne Fahr-Gesetz (aLeist, aEngine, vmax) — keine Drehzahl");
         var vKnick = fahr.aLeist / fahr.aEngine, schlepp = fahr.schlepp > 0 ? fahr.schlepp : 0;
         var netto = g * Math.min(fahr.aEngine, fahr.aLeist / Math.max(0.1, a)) - (1 - g) * schlepp;
-        var vGang = function (k) { return n > 1 ? vKnick * Math.pow(fahr.vmax / vKnick, (k - 1) / (n - 1)) : fahr.vmax; };
+        // traegt der Fahr-Satz den Antriebsstrang (vehicle-core `antriebsStrang`), sind seine Gaenge die des Wagens
+        var S = fahr.strang && fahr.strang.vN && fahr.strang.vN.length ? fahr.strang : null;
+        if (S) { n = S.vN.length; nenn = S.nenn; }
+        var vGang = function (k) { return S ? S.vN[k - 1] : n > 1 ? vKnick * Math.pow(fahr.vmax / vKnick, (k - 1) / (n - 1)) : fahr.vmax; };
         var voll = function (u) { return (fahr.aLeist * Math.min(1, u / nenn)) / Math.max(0.1, a); };
         var gang = 1, upm = (nenn * a) / vGang(1), last;
         if (v > 0) {
@@ -2661,10 +2664,16 @@
         var R = L.medium === "wasser" ? F.wasser : F.abrollen;
         var zahl = function (x, d) { return typeof x === "number" && isFinite(x) ? x : d; };
         var v = zahl(L.v, 0), a = Math.abs(v);
-        var an = L.motor === false ? { upm: G.leerlaufUpm, gang: 0, moment: 0, last: 0 } : fahrtAntrieb(v, zahl(L.gas, 0), L.fahr, G.name);
+        // DER ANTRIEB DER FAHRT (vehicle-core `strangTakt`, `lage.antrieb` = z.antrieb des Wagens): Drehzahl, Gang und Last
+        // rechnet der Fahr-Schritt — der Klang folgt ihnen, das Schalten (der Einbruch der Drehzahl, die Last weg) hoert man so,
+        // wie der Wagen schaltet. Ohne ihn rechnet `fahrtAntrieb` den Gang aus dem Tempo.
+        var A = L.antrieb && typeof L.antrieb.upm === "number" && isFinite(L.antrieb.upm) ? L.antrieb : null;
+        var an = L.motor === false ? { upm: G.leerlaufUpm, gang: 0, moment: 0, last: 0 }
+            : A ? { upm: A.upm, gang: A.gang, moment: A.last, last: A.last, schaltet: !!A.schaltet }
+            : fahrtAntrieb(v, zahl(L.gas, 0), L.fahr, G.name);
         var rollDb = L.luft || a < R.vMin ? -Infinity : R.refDb + 20 * R.exponent * Math.log10(a / R.vRef);
         return {
-            upm: an.upm, gang: an.gang, moment: an.moment, last: an.last,
+            upm: an.upm, gang: an.gang, moment: an.moment, last: an.last, schaltet: !!an.schaltet,
             motorHz: (an.upm / 60) * (G.zylinder / 2), motorDb: F.motor.bezugDb,
             rollDb: rollDb, rollHz: R.hzBasis + R.hzProMs * a,
             gattung: G.name, zylinder: G.zylinder
@@ -2754,7 +2763,8 @@
                 // faellt das Ziel um mehr als 12 % unter Gas, nimmt das Getriebe fuer schalten.sek Last weg, die Drehzahl faellt
                 // mit der Rampe des Schaltens
                 if (koerper) {
-                    if (!kNeu && m.upm < 0.88 * upmAlt && m.last > 0) schaltBis = zeit + F.schalten.sek;
+                    // (der Fahr-Schritt schaltet selbst — `m.schaltet`: dann traegt er Drehzahl und Last durch den Wechsel)
+                    if (!kNeu && !m.schaltet && !(lage && lage.antrieb) && m.upm < 0.88 * upmAlt && m.last > 0) schaltBis = zeit + F.schalten.sek;
                     upmAlt = m.upm;
                     var imSchalten = zeit < schaltBis;
                     if (kNeu) { kUpm.setValueAtTime(m.upm, zeit); kDop.setValueAtTime(m.doppler, zeit); kLast.setValueAtTime(m.last, zeit); }

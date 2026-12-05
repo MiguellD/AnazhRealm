@@ -5813,21 +5813,21 @@
         // acht Gänge (Tremec-Doppelkupplung, ANGABE). Die Krümmer kurz und gleich (GEWÄHLT 0,45 m), je Bank ein Strang (doppel) in
         // Sport-Töpfe mit Klappe. Vorher stand hier der Boxer-Sechs des Porsche 992 (das Rezept trug den 992).
         gt: { name: "v8lt2", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 8, 7, 2, 6, 5, 4, 3], bank: [0, 1, 0, 1, 0, 1, 0, 1],
-              bohrungMm: 103.25, hubMm: 92, leerlaufUpm: 700, nennUpm: 6450, begrenzerUpm: 6600, gaenge: 8,
+              bohrungMm: 103.25, hubMm: 92, leerlaufUpm: 700, nennUpm: 6450, begrenzerUpm: 6600, gaenge: 8, getriebe: "dk", momentUpm: 5150,
               kruemmerM: [0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45], sammlerM: 0.4, rohrM: 1.3, rohrDmm: 70, topfL: 14, anlage: "doppel", muendungAbstandM: 0.9, ansaugM: 0.3 },
         // Mittelmotor-V8 mit flacher Kurbel: Ferrari F136 F (458 Italia) 4 497 cm³, Bohrung 94 × Hub 81 mm, Nenn 9 000 (ANGABE,
         // Wikipedia „Ferrari F136 engine"; Begrenzer 9 000, ANGABE Ferrari 458 Italia), sieben Gänge (Doppelkupplung, ANGABE), flache Kurbel 180°, 90°-V; Zündfolge
         // 1-5-3-7-4-8-2-6 mit Bank 1–4 / 5–8 (GEWÄHLT aus der Kurbel: die flache Kurbel zündet die Bänke im Wechsel). Gleich lange
         // 4-2-1-Fächer je Bank (GEWÄHLT 0,45 m), je Bank ein Strang (doppel), offene Sport-Töpfe
         supersport: { name: "v8flach", bauart: "v", bankwinkel: 90, kurbel: "flach", zylinder: 8, zuendfolge: [1, 5, 3, 7, 4, 8, 2, 6], bank: [0, 0, 0, 0, 1, 1, 1, 1],
-              bohrungMm: 94, hubMm: 81, leerlaufUpm: 1000, nennUpm: 9000, begrenzerUpm: 9000, gaenge: 7,
+              bohrungMm: 94, hubMm: 81, leerlaufUpm: 1000, nennUpm: 9000, begrenzerUpm: 9000, gaenge: 7, getriebe: "dk", momentUpm: 6000,
               kruemmerM: [0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45], sammlerM: 0.35, rohrM: 1.0, rohrDmm: 63, topfL: 12, anlage: "doppel", muendungAbstandM: 0.9, ansaugM: 0.22 },
         // W222 S 500 (Mercedes M278 DE 46 LA, V8 biturbo): 4 663 cm³, Bohrung 92,9 × Hub 86 mm, Zündfolge 1-5-4-2-6-3-7-8 (ANGABE,
         // Wikipedia „Mercedes-Benz M278", motorreviewer M278), Querebene, 90°-V, Bank 1–4 / 5–8; Nenn 5 250–5 500. Je Bank ein Turbo am
         // Guss-Krümmer (GEWÄHLT, ungleich: 0,22–0,40 m), zwei Stränge bis zu den Mündungen links und rechts (doppel), große Töpfe;
         // 7G-TRONIC PLUS, sieben Gänge (ANGABE, Mercedes-Benz W222 bis 2015)
         limousine: { name: "v8quer", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 5, 4, 2, 6, 3, 7, 8], bank: [0, 0, 0, 0, 1, 1, 1, 1],
-              bohrungMm: 92.9, hubMm: 86, leerlaufUpm: 650, nennUpm: 5500, begrenzerUpm: 6300, gaenge: 7, aufladung: "turbo",
+              bohrungMm: 92.9, hubMm: 86, leerlaufUpm: 650, nennUpm: 5500, begrenzerUpm: 6300, gaenge: 7, getriebe: "wandler", aufladung: "turbo",
               kruemmerM: [0.22, 0.3, 0.36, 0.4, 0.4, 0.36, 0.3, 0.22], sammlerM: 0.6, rohrM: 3.4, rohrDmm: 65, topfL: 30, anlage: "doppel", muendungAbstandM: 1.3, ansaugM: 0.4 },
         // Golf 8 1.5 TSI (VW EA211 evo): 1 498 cm³, Bohrung 74,5 × Hub 85,9 mm, Zündfolge 1-3-4-2 (ANGABE, Wikipedia „VW EA211"),
         // Turbo, ein Strang; Nenn 5 000–6 000; sechs Gänge (Schaltgetriebe, ANGABE VW)
@@ -5838,7 +5838,7 @@
         // Wikipedia „Jaguar Land Rover Ingenium engine"; die Folge jedes Reihen-Sechsers), Twin-Scroll-Turbo: zwei Sammler zu je drei
         // (1–3, 4–6), ein Strang; ZF-Automatik mit acht Gängen (ANGABE, Range Rover L460)
         suv: { name: "r6", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 6, zuendfolge: [1, 5, 3, 6, 2, 4], bank: [0, 0, 0, 1, 1, 1],
-              bohrungMm: 83, hubMm: 92.29, leerlaufUpm: 700, nennUpm: 5500, begrenzerUpm: 6500, gaenge: 8, aufladung: "turbo",
+              bohrungMm: 83, hubMm: 92.29, leerlaufUpm: 700, nennUpm: 5500, begrenzerUpm: 6500, gaenge: 8, getriebe: "wandler", aufladung: "turbo",
               kruemmerM: [0.3, 0.26, 0.22, 0.22, 0.26, 0.3], sammlerM: 0.5, rohrM: 3.6, rohrDmm: 60, topfL: 28, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.38 },
         // Vivaro 2.0 Diesel (PSA/Stellantis DW10, 2,0 BlueHDi): 1 997 cm³, Bohrung 85 × Hub 88 mm, Zündfolge 1-3-4-2 (ANGABE, Wikipedia
         // „PSA DW engine"), Diesel mit Turbo; Nenn 3 750, Begrenzer ≈ 4 500
@@ -5853,7 +5853,7 @@
         // den Motor, gate:klang-zensus Kö), beide Bänke im Y-Rohr vor EINEM Topf unter dem Kasten, ein langer Strang zur Mündung hinter
         // dem Hinterrad (anlage einzel, Rohr 3 in)
         pickup: { name: "v8coyote", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 5, 4, 8, 6, 3, 7, 2], bank: [0, 0, 0, 0, 1, 1, 1, 1],
-              bohrungMm: 93, hubMm: 92.7, leerlaufUpm: 600, nennUpm: 6000, begrenzerUpm: 6500, gaenge: 10,
+              bohrungMm: 93, hubMm: 92.7, leerlaufUpm: 600, nennUpm: 6000, begrenzerUpm: 6500, gaenge: 10, getriebe: "wandler", momentUpm: 4250,
               kruemmerM: [0.36, 0.38, 0.4, 0.42, 0.42, 0.4, 0.38, 0.36], sammlerM: 0.5, rohrM: 3.2, rohrDmm: 76, topfL: 32, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.5 },
     };
     // der frühe Motorwagen (um 1900): ein stehender Zweizylinder, die Kurbel mit beiden Zapfen gleich (360°: gleiche Abstände), 1,5 l
@@ -5873,12 +5873,12 @@
     // engine“), 550 hp bei 6 500/min (ANGABE), sechs Gänge (Ricardo, Wikipedia „Ford GT“)
     // prettier-ignore
     const MOTOR_427 = { name: "v8fe427", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 5, 4, 2, 6, 3, 7, 8], bank: [0, 0, 0, 0, 1, 1, 1, 1],
-        bohrungMm: 107.49, hubMm: 96.14, leerlaufUpm: 900, nennUpm: 6200, begrenzerUpm: 6500, gaenge: 4,
+        bohrungMm: 107.49, hubMm: 96.14, leerlaufUpm: 900, nennUpm: 6200, begrenzerUpm: 6500, gaenge: 4, uebersetzung: [2.22, 1.43, 1.19, 1], momentUpm: 3400,
         kruemmerM: [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9], sammlerM: 0.3, rohrM: 0.8, rohrDmm: 76, topfL: 3, anlage: "doppel", muendungAbstandM: 0.7, ansaugM: 0.2,
         schubAbschaltung: false }; // die Vergaser (Holley) geben im Schub weiter Gemisch
     // prettier-ignore
     const MOTOR_MODULAR = { name: "v8mod54", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 3, 7, 2, 6, 5, 4, 8], bank: [0, 0, 0, 0, 1, 1, 1, 1],
-        bohrungMm: 90.2, hubMm: 105.8, leerlaufUpm: 850, nennUpm: 6500, begrenzerUpm: 6800, gaenge: 6, aufladung: "kompressor",
+        bohrungMm: 90.2, hubMm: 105.8, leerlaufUpm: 850, nennUpm: 6500, begrenzerUpm: 6800, gaenge: 6, uebersetzung: [2.61, 1.71, 1.23, 0.94, 0.77, 0.63], achse: 3.36, momentUpm: 4500, aufladung: "kompressor",
         kruemmerM: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], sammlerM: 0.4, rohrM: 1.4, rohrDmm: 70, topfL: 12, anlage: "doppel", muendungAbstandM: 0.9, ansaugM: 0.3 };
     // DIE MOTOREN DER PONTONFORM 1949 (Koordinator 5.12.: „ein Motor von 2020 im Jahr 1949 ist ein Fehler“) — je Ahn der Motor
     // seines Vorbilds; die Zündfolge jedes Reihen-Sechsers 1-5-3-6-2-4, die Krümmer und Rohre GEWÄHLT (Größenordnung der Zeit),
@@ -5892,7 +5892,7 @@
     //           3–4 je Seite, vier Gänge
     // prettier-ignore
     const MOTOR_XK120 = { name: "r6xk", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 6, zuendfolge: [1, 5, 3, 6, 2, 4], bank: [0, 0, 0, 1, 1, 1],
-        bohrungMm: 83, hubMm: 106, leerlaufUpm: 600, nennUpm: 5000, begrenzerUpm: 5500, gaenge: 4,
+        bohrungMm: 83, hubMm: 106, leerlaufUpm: 600, nennUpm: 5000, begrenzerUpm: 6000, gaenge: 4, uebersetzung: [3.375, 1.982, 1.367, 1], achse: 3.64,
         kruemmerM: [0.35, 0.3, 0.25, 0.25, 0.3, 0.35], sammlerM: 0.5, rohrM: 2.6, rohrDmm: 50, topfL: 10, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.3,
         schubAbschaltung: false };
     // prettier-ignore
@@ -5902,7 +5902,7 @@
         schubAbschaltung: false };
     // prettier-ignore
     const MOTOR_KAEFER = { name: "boxer4kaefer", bauart: "boxer", bankwinkel: 180, kurbel: "boxer", zylinder: 4, zuendfolge: [1, 4, 3, 2], bank: [0, 0, 1, 1],
-        bohrungMm: 75, hubMm: 64, leerlaufUpm: 800, nennUpm: 3300, begrenzerUpm: 3700, gaenge: 4,
+        bohrungMm: 75, hubMm: 64, leerlaufUpm: 800, nennUpm: 3300, begrenzerUpm: 3700, gaenge: 4, momentUpm: 2000,
         kruemmerM: [0.5, 0.5, 0.5, 0.5], sammlerM: 0.2, rohrM: 0.3, rohrDmm: 35, topfL: 6, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.45,
         schubAbschaltung: false };
     // die Fahrwerte des XK120 (`fahrDerZeit`): 119 kW (ANGABE) auf 1 220 kg (Leergewicht, Goodwood „Jaguar XK120 buyer's guide“)
@@ -5910,6 +5910,229 @@
     // mit Verdeck, keine Angabe), Last vorn/hinten GEWÄHLT 50/50 (Frontmotor), das Gas hinten, die Diagonal-Reifen 6.00-16 der Zeit
     // haften schwächer (`grip` GEWÄHLT)
     const FAHR_XK120 = { masseKg: 1220, leistung: 97.5, cw: 0.53, lastHinten: 0.5, grip: 0.8, antriebAchse: "hinten" };
+    // die Fahrwerte des Käfers (Ahn klein der Pontonform): 18 kW (ANGABE, VW Newsroom) auf 775 kg (Leergewicht Typ 11, auto motor
+    // und sport „Brezelkäfer Typ 11“) = 23,2 kW/t; cw GEWÄHLT 0,48 (keine Angabe der Zeit), Last hinten GEWÄHLT 0,6 (Heckmotor), das
+    // Gas hinten, die Diagonal-Reifen 5.00-16 der Zeit (`grip` GEWÄHLT)
+    const FAHR_KAEFER = { masseKg: 775, leistung: 23.2, cw: 0.48, lastHinten: 0.6, grip: 0.8, antriebAchse: "hinten" };
+    // ══ DER ANTRIEBSSTRANG AUS DER FORM (Koordinator 6.12.: „Leistungskurve aus dem MOTOR-Rezept, Gänge aus den Übersetzungen der
+    // Quelle, Schaltzeit nach Epoche und Getriebeart; der Klang folgt der Drehzahl“). Vorher zog jeder Motor ohne Getriebe: volles
+    // Moment bis vKnick 12 m/s, darüber volle Leistung bei jedem Tempo — der XK120 lief 0–60 mph in 6,4 s (Quelle 10,0 s).
+    //   DAS MOMENT ÜBER DER DREHZAHL aus Hubraum, Bauart und Nennleistung: der Nutz-Mitteldruck bei Nenn (Leistung der Quelle ÷
+    //     Hubraum: pme = 4π · M / V), die Reibung des Triebwerks nach Heywood („Internal Combustion Engine Fundamentals“, 1988,
+    //     Kap. 13, die Korrelation des Gesamt-Reibmitteldrucks: 0,97 + 0,15 · n/1000 + 0,05 · (n/1000)² bar), die Füllung (der
+    //     indizierte Mitteldruck) eine Parabel mit der Spitze bei der Drehzahl des größten Moments — `momentUpm`, wo die Quelle
+    //     sie nennt, sonst GEWÄHLT nach Bauart (Sauger 0,6 · Nenn, Turbo 0,4, Diesel 0,5). Ihre Höhe und Krümmung folgen aus zwei
+    //     Bedingungen: bei Nenn die Leistung der Quelle, und dort ihre Spitze (dP/dn = 0). Keine gezeichnete Kurve.
+    //   DIE GÄNGE: `uebersetzung` (Getriebe) × `achse` der Quelle und der Rad-Halbmesser der Form: im Gang k fährt Nenn bei
+    //     v_k = Nenn/60 · 2π · radR / (ü_k · Achse). Fehlt die Achse, trägt der letzte Gang Nenn bei vmax (GEWÄHLT); fehlen die
+    //     Gänge, sind sie geometrisch gespreizt über `gaenge` mit der Spreizung 1,2 · n^0,85 (GEWÄHLT: 4 Gänge 3,9, 6 Gänge 5,4,
+    //     8 Gänge 7,0 — die Spanne der Getriebe ihrer Art), der letzte Gang Nenn bei vmax.
+    //   DIE WAHL DES GANGS: unter Vollgas der Gang mit dem meisten Zug unter dem Begrenzer (der jetzige bleibt, bis ein anderer
+    //     3 % mehr zieht); unter Teillast (Soll = Gas × Zug des besten Gangs) der höchste Gang, der das Soll trägt und über der
+    //     Ruckel-Grenze (1,5 · Leerlauf, GEWÄHLT wie der Klang) dreht. Im ersten Gang unter der Anfahr-Drehzahl schleift die
+    //     Kupplung: der Motor hält sie (Leerlauf + Gas × (Moment-Spitze − Leerlauf)), das Rad bekommt ihr Moment.
+    //   DAS SCHALTEN nach Getriebeart und Epoche (GEWÄHLT, die Größenordnung der Zeit): der Handschalter trennt die Kupplung und
+    //     nimmt das Gas (Zugkraft 0, Last 0) 1,2 s um 1900 (ohne Synchron, Zwischengas), 1,0 s 1949, 0,7 s 1966, 0,5 s heute; der
+    //     Wandler-Automat 0,35 s mit halber Zugkraft; die Doppelkupplung 0,1 s ohne Zugkraft-Unterbrechung (ANGABE Tremec, unten;
+    //     die Zündung nimmt kurz zurück: Last 0,5 GEWÄHLT). Die Drehzahl fällt in der Schaltzeit vom alten zum neuen Gang: das hört man.
+    //   DIE DREHMASSEN: der Massenfaktor je Gang λ = 1,04 + 0,0025 · i² (i die Gesamt-Übersetzung; Bosch „Kraftfahrtechnisches
+    //     Taschenbuch“, Fahrwiderstände) teilt die Beschleunigung; schleift die Kupplung, hängt der Motor nicht am Rad (1,04).
+    // `getriebe` des Motors: "hand" (ohne Angabe), "wandler", "dk".
+    // DIE ANGABEN DER MOTOREN (die Felder uebersetzung, achse, momentUpm, getriebe):
+    //   XK120: Gesamt-Übersetzungen 12,29 / 7,22 / 4,98 und direkt im Vierten (Motor Sport, April 1951, „The Jaguar XK 120
+    //     two-seater“), Achse 3,64 (Getriebe 3,375 / 1,982 / 1,367 / 1); Begrenzer 6 000 GEWÄHLT (The Motor fuhr 200,5 km/h, auf
+    //     der Achse 3,64 über 5 500/min). Moment-Spitze GEWÄHLT (0,6 · Nenn).
+    //   427 (GT40 Mk II): Ford T-44, 2,22 / 1,43 / 1,19 / 1,00, 644 Nm bei 3 200–3 600/min (ultimatecarpage „Ford GT40 Mk II“). Die
+    //     Achse 2,77 derselben Quelle trägt mit dem Rad der Form (0,33 m) bei 6 200/min nur 292 km/h gegen ihre Spitze 346 km/h —
+    //     die Achse folgt der Spitze (GEWÄHLT), die Gang-Sprünge der Quelle bleiben.
+    //   Modular 5,4 (Ford GT 2005): Ricardo, 2,61 / 1,71 / 1,23 / 0,94 / 0,77 / 0,63, Achse 3,36 (autobytel, truecar „2005 Ford GT
+    //     specs“), 678 Nm bei 4 500/min (Wikipedia „Ford GT“).
+    //   LT2 (C8): Doppelkupplung Tremec TR-9080, der Wechsel unter 100 ms ohne Zugkraft-Unterbrechung (lsxmag „Inside the dual-clutch
+    //     transmission that redefined the Corvette“), 637 Nm bei 5 150/min (Wikipedia „Chevrolet Corvette (C8)“); die Gänge GEWÄHLT.
+    //   F136 (458): Doppelkupplung, 540 Nm bei 6 000/min (Ferrari 458 Italia); Coyote: 10-Gang-Wandler, 410 lb-ft bei 4 250/min
+    //     (Ford, oben); M278 7G-TRONIC und Ingenium ZF-Achtgang: Wandler (oben); EA211 und DW10: Schaltgetriebe (oben).
+    //   Käfer 1100: 68 Nm bei 2 000/min (Volkswagen Newsroom, „Motorversionen Käfer 1100“); die Gänge GEWÄHLT.
+    //   Abgleich der gerechneten Moment-Spitze (Rechnung / Quelle): Käfer 64 / 68 Nm, GT40 721 / 644, Ford GT 720 / 678, C8 622 / 637.
+    const STRANG = {
+        reibBar: [0.97, 0.15, 0.05],
+        xMoment: { saug: 0.6, turbo: 0.4, diesel: 0.5 },
+        spreizung: (n) => 1.2 * Math.pow(n, 0.85),
+        ruckel: 1.5,
+        wiederein: 1.2,
+        haltenVor: 1.03,
+        runterVor: 1.15,
+        teilHoch: 1.08,
+        schalt: {
+            hand: { s: [[1900, 1.2], [1949, 1.0], [1966, 0.7], [2025, 0.5]], kraft: 0, last: 0 },
+            wandler: { s: [[1900, 0.35], [2025, 0.35]], kraft: 0.5, last: 0.5 },
+            dk: { s: [[1900, 0.1], [2025, 0.1]], kraft: 1, last: 0.5 },
+        },
+    };
+    function strangSchaltS(tafel, jahr) {
+        if (jahr <= tafel[0][0]) return tafel[0][1];
+        for (let i = 1; i < tafel.length; i++)
+            if (jahr <= tafel[i][0]) return tafel[i - 1][1] + ((tafel[i][1] - tafel[i - 1][1]) * (jahr - tafel[i - 1][0])) / (tafel[i][0] - tafel[i - 1][0]);
+        return tafel[tafel.length - 1][1];
+    }
+    // das Moment je Drehzahl-Anteil x = n/Nenn, bezogen auf das Moment bei Nenn: t(1) = 1, die Leistung x · t(x) hat bei x = 1
+    // ihre Spitze. M: der Motor; pW: seine Leistung bei Nenn [W] (der Quelle bzw. der Gattung).
+    function strangMoment(M, pW) {
+        const R = STRANG.reibBar,
+            nenn = M.nennUpm,
+            V = M.zylinder * (Math.PI / 4) * Math.pow(M.bohrungMm / 1000, 2) * (M.hubMm / 1000),
+            pmeN = (4 * Math.PI * (pW / ((nenn * 2 * Math.PI) / 60))) / V / 1e5, // bar
+            reib = (u) => R[0] + (R[1] * u) / 1000 + R[2] * Math.pow(u / 1000, 2),
+            reibX = (R[1] / 1000 + (2 * R[2] * nenn) / 1e6) * nenn, // d reib / dx bei Nenn
+            xT = M.momentUpm > 0 ? M.momentUpm / nenn : M.diesel ? STRANG.xMoment.diesel : M.aufladung ? STRANG.xMoment.turbo : STRANG.xMoment.saug,
+            d = 1 / xT - 1,
+            s = reibX - pmeN, // die Steigung der Füllung bei Nenn (dP/dx = 0)
+            I0 = pmeN + reib(nenn) - (s * xT * d) / 2,
+            k = s < 0 && d > 0 ? (-s * xT) / (2 * d) / I0 : 0;
+        const mo = { I0, k, xT, pmeN, nenn };
+        mo.nmSpitze = (strangT(mo, xT) * pW) / ((nenn * 2 * Math.PI) / 60);
+        return mo;
+    }
+    // t(x): das Moment bei x = n/Nenn, bezogen auf das Moment bei Nenn (mo: die Zahlen von strangMoment bzw. der Strang)
+    function strangT(mo, x) {
+        const R = STRANG.reibBar,
+            u = (x * mo.nenn) / 1000;
+        return Math.max(0, mo.I0 * (1 - mo.k * Math.pow(x / mo.xT - 1, 2)) - (R[0] + R[1] * u + R[2] * u * u)) / mo.pmeN;
+    }
+    // der Strang des Wagens (exportDrive): null ohne Motor, ohne Form des Motors oder ohne Leistung
+    function antriebsStrang(M, P, ph, E) {
+        if (!M || !(M.nennUpm > 0) || !(M.bohrungMm > 0) || !(M.hubMm > 0) || !(ph.aLeist > 0) || !(P.radR > 0)) return null;
+        const FA = FAHR.antrieb,
+            pW = (ph.aLeist / FA.eta) * ph.kg,
+            mo = strangMoment(M, pW),
+            nenn = M.nennUpm,
+            umf = (nenn / 60) * 2 * Math.PI * P.radR;
+        let vN;
+        if (Array.isArray(M.uebersetzung) && M.uebersetzung.length) {
+            const ue = M.uebersetzung,
+                achse = M.achse > 0 ? M.achse : (umf / ph.vmax) / ue[ue.length - 1];
+            vN = ue.map((u) => umf / (u * achse));
+        } else {
+            // der erste Gang: so lang, dass er am Moment-Spitze den Reifen gerade trägt (μ · g), höchstens die Spreizung der Gänge
+            const n = Math.max(1, M.gaenge | 0),
+                aGrip = FAHR.G * (P.grip > 0 ? P.grip : 1) * FAHR.maxGrip,
+                v1 = n > 1 ? Math.min(ph.vmax, Math.max((ph.aLeist * strangT(mo, mo.xT)) / aGrip, ph.vmax / STRANG.spreizung(n))) : ph.vmax;
+            vN = [];
+            for (let k = 0; k < n; k++) vN.push(n > 1 ? v1 * Math.pow(ph.vmax / v1, k / (n - 1)) : ph.vmax);
+        }
+        // der Massenfaktor je Gang (die Drehmassen von Motor und Strang, auf das Rad gerechnet): λ = 1,04 + 0,0025 · i² mit i der
+        // Gesamt-Übersetzung (Bosch „Kraftfahrtechnisches Taschenbuch“, Fahrwiderstände: Beschleunigungswiderstand)
+        const lam = vN.map((v) => 1.04 + 0.0025 * Math.pow(umf / v, 2));
+        const art = STRANG.schalt[M.getriebe] || STRANG.schalt.hand,
+            jahr = E && E.jahr > 0 ? E.jahr : 2025;
+        return {
+            vN,
+            lam,
+            nenn,
+            leer: M.leerlaufUpm,
+            begr: M.begrenzerUpm > nenn ? M.begrenzerUpm : nenn,
+            xA: mo.xT,
+            xT: mo.xT,
+            I0: mo.I0,
+            k: mo.k,
+            pmeN: mo.pmeN,
+            aLeist: ph.aLeist,
+            nmSpitze: mo.nmSpitze,
+            schaltS: strangSchaltS(art.s, jahr),
+            kraft: art.kraft,
+            schaltLast: art.last,
+            getriebe: M.getriebe || "hand",
+        };
+    }
+    // der Zug [m/s², Kraft am Rad je Masse] im Gang k bei v unter Vollgas (null: der Gang dreht über dem Begrenzer oder unter
+    // der Ruckel-Grenze)
+    function strangZug(S, k, v) {
+        const x = v / S.vN[k],
+            u = x * S.nenn;
+        if (u > S.begr) return null;
+        if (k === 0) return (S.aLeist * strangT(S, Math.max(x, S.xA))) / S.vN[0];
+        if (u < STRANG.ruckel * S.leer) return null;
+        return (S.aLeist * strangT(S, x)) / S.vN[k];
+    }
+    // der beste Gang bei v (Vollgas): der mit der meisten Beschleunigung (Zug durch den Massenfaktor); a sein Zug
+    function strangBest(S, v) {
+        let k0 = -1,
+            a0 = 0,
+            b0 = 0;
+        for (let k = 0; k < S.vN.length; k++) {
+            const a = strangZug(S, k, v);
+            if (a != null && a / S.lam[k] > b0) (a0 = a), (b0 = a / S.lam[k]), (k0 = k);
+        }
+        return { k: k0 < 0 ? S.vN.length - 1 : k0, a: a0, b: b0 };
+    }
+    function strangWahl(S, v, thr, gang) {
+        const B = strangBest(S, v),
+            zj = strangZug(S, gang, v),
+            jetzt = zj == null ? null : zj / S.lam[gang];
+        if (thr >= 0.9) {
+            // hinauf, wenn ein höherer Gang 3 % mehr zieht; hinunter nur, wenn der jetzige nicht mehr trägt oder der tiefere
+            // unter 90 % des Begrenzers 15 % mehr zieht (sonst pendelt er nach dem Schalten an der Grenze zurück)
+            if (jetzt == null) return B.k;
+            if (B.k > gang) return jetzt * STRANG.haltenVor >= B.b ? gang : B.k;
+            if (B.k < gang) return B.b > jetzt * STRANG.runterVor && (v / S.vN[B.k]) * S.nenn <= 0.9 * S.begr ? B.k : gang;
+            return gang;
+        }
+        const soll = thr * B.a;
+        for (let k = S.vN.length - 1; k >= 0; k--) {
+            const a = strangZug(S, k, v);
+            if (a != null && a >= soll * (k > gang ? STRANG.teilHoch : 1)) return k;
+        }
+        return B.k;
+    }
+    // die Drehzahl im Gang k bei v (im ersten unter der Anfahr-Drehzahl hält die schleifende Kupplung den Motor)
+    function strangUpm(S, k, v, thr) {
+        const u = (v / S.vN[k]) * S.nenn;
+        const a = k === 0 ? Math.max(u, S.leer + thr * (S.xA * S.nenn - S.leer)) : u;
+        return Math.max(S.leer, Math.min(S.begr, a));
+    }
+    // DER TAKT DES STRANGS (fahrTakt): Gang, Schalten, Drehzahl und Last in `z.antrieb` ({ gang 1…n, −1 rückwärts, upm, last,
+    // schaltet }), der Zug unter dem Gas zurück [m/s²]. Die Drehmassen (Massenfaktor λ des Gangs) nehmen der Beschleunigung ihren
+    // Teil: m · λ · a = F − W, also a_Zug = (F/m − W/m) / λ + W/m (res: Rollen und Luft bei v); in der Schaltzeit dreht der Motor frei
+    // (λ der Räder allein, 1,04)
+    function strangTakt(S, z, vL, thr, dt, res) {
+        const n = S.vN.length,
+            v = Math.abs(vL);
+        let A = z.antrieb;
+        if (!A || A.strang !== S) A = z.antrieb = { strang: S, k: 0, nach: 0, rest: 0, von: S.leer, gang: 1, upm: S.leer, last: 0, schaltet: false };
+        if (A.rest > 0) {
+            A.rest -= dt;
+            if (A.rest <= 0) (A.rest = 0), (A.k = A.nach);
+        } else if (vL >= 0) {
+            const w = strangWahl(S, v, thr, Math.min(A.k, n - 1));
+            if (w !== A.k) (A.von = strangUpm(S, A.k, v, thr)), (A.nach = w), (A.rest = S.schaltS);
+        }
+        if (vL < 0) A.k = 0;
+        const B = strangBest(S, v),
+            soll = thr * B.a;
+        let a, upm, last;
+        if (A.rest > 0) {
+            const q = 1 - A.rest / S.schaltS;
+            a = (S.kraft * soll - res) / 1.04 + res;
+            upm = A.von + (strangUpm(S, A.nach, v, thr) - A.von) * q;
+            last = thr > 0.03 ? S.schaltLast * thr : -1;
+        } else {
+            // unter Vollgas zieht der jetzige Gang voll; schleift im ersten die Kupplung, hängt der Motor nicht am Rad (λ der Räder)
+            const zk = strangZug(S, A.k, v),
+                lam = A.k === 0 && (v / S.vN[0]) < S.xA ? 1.04 : S.lam[A.k];
+            a = ((zk != null ? Math.min(thr >= 0.9 ? thr * zk : soll, zk) : 0) - res) / lam + res;
+            upm = strangUpm(S, A.k, v, thr);
+            last = thr > 0.03 ? (zk > 0 ? Math.min(1, soll / zk) : 1) : -1;
+        }
+        if (!(thr > 0.03) && !(upm > STRANG.wiederein * S.leer)) last = 0;
+        A.gang = vL < 0 ? -1 : (A.rest > 0 ? A.nach : A.k) + 1;
+        A.upm = upm;
+        A.last = last;
+        A.schaltet = A.rest > 0;
+        return a;
+    }
+    // der volle Zug bei v — mit Strang der beste Gang, ohne das Gesetz min(aEngine, aLeist / v) (fahrerLinie, das Halte-Gas)
+    function antriebVoll(G, v) {
+        return G.strang ? strangBest(G.strang, Math.abs(v)).a : Math.min(G.aEngine, G.aLeist / Math.max(0.1, Math.abs(v)));
+    }
     function motorBau(P, rezeptId) {
         const E = epocheStufe(P),
             A = E && E.ahn && P.ahn && E.ahn[P.ahn];
@@ -5953,6 +6176,14 @@
             P = F ? Object.assign({}, P0, F) : P0;
         const Pm = pre ? epocheForm(Object.assign({}, DEFAULT_P, BASE_P, pre.s, pre.fx, Pin && Pin.epoche != null ? { epoche: Pin.epoche } : null)) : null;
         const ph = carPhys(P, Pm);
+        // DER ANTRIEBSSTRANG (`antriebsStrang`): mit ihm ist vmax das Gleichgewicht des besten Gangs unter dem Begrenzer
+        const motorArt = motorBau(P, rezeptId),
+            strang = P.topo === "boot" ? null : antriebsStrang(motorArt, P, ph, epocheStufe(P));
+        if (strang) {
+            let v = 0;
+            while (v < ph.vmax + 1 && strangBest(strang, v + 0.05).a > ph.reibung + ph.dragK * (v + 0.05) * (v + 0.05)) v += 0.05;
+            ph.vmax = Math.max(0.5, Math.min(ph.vmax, v));
+        }
         // DONOR-ABSCHIED (18.07., rein additiv): die Stations-Wahrheit des Baus
         // (derive + scal-Y-Linien + seatRow-Anker) reist als DATEN mit — der
         // Wirt setzt Reiter-Sitz und Kollisions-Hülle aus dem Gesetzbuch statt
@@ -5968,7 +6199,7 @@
             // kante der Sitzfläche ySill + 0.11 + 0.055; Fahrerseite z −0.4).
             sitz: gattungSitz(P) || { x: D.cowlX - 0.72, y: P.fahrhoehe + 0.18 + 0.165, z: -0.4 },
             // `bauart`: der Motor der Gattung in ihrer Zeit (`motorBau`) — der Klang lernt ihn (null: der Motor ohne Gattung)
-            art: Object.assign(gattungArt(P), { bauart: motorBau(P, rezeptId) }),
+            art: Object.assign(gattungArt(P), { bauart: motorArt }),
             // HÜLLE — die Blocker-Stationen (bw: die halbe Breite der gezeichneten Fläche aus `blechMass`; cw = spur/2−0.06,
             // ySill = fahrhoehe + schweller); der Wirt komponiert daraus Unterkörper + Greenhouse + Räder als Pseudo-Parts.
             huelle: {
@@ -6002,6 +6233,8 @@
             // Kern-Masse reist als Mess-Flaeche mit, wird aber nicht gefahren.
             mass: ph.mass,
             vmax: ph.vmax,
+            // der Antriebsstrang (`antriebsStrang`, rein additiv): Gänge, Moment-Kurve, Schaltzeit — fahrTakt schaltet, der Klang hört
+            ...(strang ? { strang } : null),
             // die Masse aus der Quelle (`masseKg`, die Knoten der GT-Linie): fahrGesetz liest sie als die EINE Masse
             ...(P.masseKg > 0 ? { masseKg: P.masseKg } : null),
             // same.physik.flug#3 (rein additiv, nur das Boot): der Rumpf im Wasser und sein Segel (`bootFahrt`) — vmax oben ist
@@ -6225,6 +6458,7 @@
             luft: fahrLuft(a, masse), // wetter.K5 (rein additiv): die Flanke im Wind, dieselbe Masse
             reifen: fahrReifen(zs), // K1 (rein additiv): die Kurve mit Spitze je Achse
             ...(zs.antriebHinten ? { antriebHinten: true } : null), // das Gas greift nur hinten (die GT-Linie)
+            ...(d.strang ? { strang: d.strang } : null), // der Antriebsstrang: fahrTakt schaltet (`strangTakt`)
             // fahrzeug-medium (rein additiv): das Rad im Boden — die Geometrie aus den Aufstandspunkten, die Last je Rad aus
             // derselben Masse (vier Räder, zwei Läufer); `radImBoden` liest sie
             rad: a.rad ? Object.assign({ W: radLast(masse, a.rad.kufe) }, a.rad) : null,
@@ -6707,7 +6941,9 @@
             // Das Band 100 → 0 trocken: ADAC 2016, über 500 Bremstests, Mittel 36,4 m, Spanne 31,3–47,8 m (Karte 30–50 m).
             let aDrive = 0,
                 aGas = 0;
-            if (thr > 0) aDrive += aGas = Math.min(G.aEngine, G.aLeist / Math.max(0.1, Math.abs(vL))) * thr;
+            // mit Strang (`antriebsStrang`): der Zug des Gangs, der Takt schaltet — auch ohne Gas (der Gang des Rollens)
+            if (G.strang) aDrive += aGas = motor ? strangTakt(G.strang, z, vL, thr, dt, G.reibung + G.dragK * vL * vL) : 0;
+            else if (thr > 0) aDrive += aGas = Math.min(G.aEngine, G.aLeist / Math.max(0.1, Math.abs(vL))) * thr;
             // DER TRITT IST ANALOG wie das Gas (w16-fahrt-weg): die Bremse verzögert brakeDecel · brk, der Rückwärtsgang zieht
             // aEngine · rueckAntrieb · brk. Bis hier las der Schritt nur brk > 0: jeder Druck bremste voll — der Abzug des Pads
             // (`lt`) war ein Schalter, und der Fahrer der Linie (`fahrerLinie`: im Rest des Reibkreises) wie der Fahrer der Welt
@@ -6926,7 +7162,7 @@
             // aLeist/v)) plus den Schlepp; darüber regelt gasK die
             // Abweichung. Vorher hob ein fester Sockel 0,15 das Gas: der Wagen stand 0,19 m/s unter dem Soll und verlor auf dem
             // Kicker (11°) bis an die Kante 0,6 m/s (23,5 verlangt, 22,97 an der Kante)
-            aVoll = Math.min(G.aEngine, G.aLeist / Math.max(0.1, Math.abs(v))),
+            aVoll = antriebVoll(G, v),
             halten = aVoll > 0 ? Math.max(0, (G.reibung + G.dragK * v * v + G.schlepp + G.g * Math.sin(z.steig || 0)) / (aVoll + G.schlepp)) : 0;
         return {
             steer: Math.max(-1, Math.min(1, (delta * (1 + v * G.sfK)) / G.maxSteer)),
@@ -8704,7 +8940,7 @@
             motor: MOTOR_KAPITAEN, // der Motor der Zeit je Ahn (`motorBau`): der Grund fährt den Sechser des Kapitän
             ahn: {
                 // der Kleinwagen der Zeit (VW Käfer 1100, 1945–1953: L 4,07 m, Radstand 2,40 m, H 1,55 m — VW Newsroom; Reifen 5.00-16)
-                klein: { radstand: 2.4, spur: 1.29, ueberhangV: 0.71, ueberhangH: 0.96, radR: 0.33, felge: 0.62, fahrhoehe: 0.17, guertel: 1.02, dach: 1.55, kabineMitte: -0.75, kabineLaenge: 1.1, tumblehome: 0.16, windshieldRake: 0.6, backlightRake: 1.4, haube: 0.85, haubeBogen: 0.5, bugStirn: 0.45, bugSturz: 0.4, heckStirn: 0.45, heckSturz: 0.9, schweller: 0.24, roofArc: 0.09, gestuft: { heck: "fliess" }, motor: MOTOR_KAEFER },
+                klein: { radstand: 2.4, spur: 1.29, ueberhangV: 0.71, ueberhangH: 0.96, radR: 0.33, felge: 0.62, fahrhoehe: 0.17, guertel: 1.02, dach: 1.55, kabineMitte: -0.75, kabineLaenge: 1.1, tumblehome: 0.16, windshieldRake: 0.6, backlightRake: 1.4, haube: 0.85, haubeBogen: 0.5, bugStirn: 0.45, bugSturz: 0.4, heckStirn: 0.45, heckSturz: 0.9, schweller: 0.24, roofArc: 0.09, gestuft: { heck: "fliess" }, motor: MOTOR_KAEFER, fahr: FAHR_KAEFER },
                 // der Renner der Zeit (Porsche 356, ab 1948: L 3,87 m, Radstand 2,10 m, H 1,30 m; Reifen 5.00-16)
                 renner: { radstand: 2.1, spur: 1.29, ueberhangV: 0.83, ueberhangH: 0.94, radR: 0.33, felge: 0.62, fahrhoehe: 0.16, guertel: 0.85, dach: 1.3, kabineMitte: -0.7, kabineLaenge: 0.9, tumblehome: 0.18, windshieldRake: 0.9, backlightRake: 1.8, haube: 0.75, haubeBogen: 0.6, bugStirn: 0.4, bugSturz: 0.45, heckStirn: 0.45, heckSturz: 1.0, schweller: 0.22, roofArc: 0.08, gestuft: { heck: "fliess" }, motor: MOTOR_XK120, fahr: FAHR_XK120 },
                 // der Lieferwagen der Zeit (VW Transporter T1, ab 1950: L 4,15 m, Radstand 2,40 m, H 1,94 m — ADAC; Reifen 5.50-16)
@@ -9111,6 +9347,9 @@
         // WELLE L (rein additiv) — der EINE Fahr-Schritt (Probefahrt UND Welt-Ritt)
         fahrAufstand: fahrAufstand,
         fahrGesetz: fahrGesetz,
+        antriebVoll: antriebVoll,
+        antriebsStrang: antriebsStrang,
+        strangT: strangT,
         fahrZustand: fahrZustand,
         fahrEbene: fahrEbene,
         fahrStand: fahrStand,
