@@ -641,10 +641,17 @@ if (process.argv.includes("--fremde-physik")) {
     const ARTEN_FP = [...new Set(Object.values(KL.TETRAPODA_SOUL_MAP))];
     const erde = KL.WELT_GESETZ_ERDE.schwere;
     const guss = new Map();
+    // DIE PROBEN JE GATTUNG UND g (Koordinator 5.12.: „sind es nicht 50 Proben, sondern EINE fünfzigmal“): `saaten_je_g` zählt die
+    // VERSCHIEDENEN Güsse, die eine Gattung unter einer Schwere über die Saaten trägt (der Schlüssel des Ofens) — wirkt die Saat
+    // nicht im Guss, ist das n = 1 je Gattung und g, gleich wie viele Saaten der Lauf zählt.
+    const proben = new Map();
     const quer = (art, saat, gRel) => {
         const d = r._ofenKreaturDials(art, null, erde * gRel);
         if (taeter && gRel !== 1) d.dials.schwere = Math.pow(gRel, 1.5);
         const key = r._ofenKreaturKey(art, d.dials, 0);
+        const pk = art + "|" + gRel;
+        if (!proben.has(pk)) proben.set(pk, new Set());
+        proben.get(pk).add(key);
         if (!guss.has(key)) {
             const g = BAKER.kreatur(TC, art, saat, 0, d.dials);
             const e = [];
@@ -658,7 +665,6 @@ if (process.argv.includes("--fremde-physik")) {
     };
     const t0 = Date.now();
     const je = [];
-    const zaehl = new Map(SCHWEREN.map((g) => [g, 0]));
     for (let k = 0; k < N; k++) {
         const saat = "fp-s" + k;
         const z = { saat, abw: -Infinity, wer: "" };
@@ -668,11 +674,13 @@ if (process.argv.includes("--fremde-physik")) {
                 if (!(abw <= z.abw)) Object.assign(z, { abw, wer: art + " " + g + " g" }); // NaN (kein Ring) bleibt der schlechteste
                 if (k === 0) console.log(`  ${art.padEnd(12)} ${g} g: Steigung ${(Math.log(quer(art, k, g) / quer(art, k, 1)) / Math.log(g)).toFixed(3)} · ${abw.toFixed(1)} %`); // prettier-ignore
             }
-            zaehl.set(g, zaehl.get(g) + 1);
         }
         je.push(z);
     }
-    const saatenJeG = Math.min(...zaehl.values());
+    // je Gattung und g die Zahl der verschiedenen Güsse (die Erde, gRel 1, zählt als Bezug nicht); die schwächste trägt die Zeile
+    const jeArtG = [...proben].filter(([k]) => !k.endsWith("|1")).map(([k, s]) => [k, s.size]);
+    const saatenJeG = Math.min(...jeArtG.map(([, n]) => n));
+    console.log(`  verschiedene Güsse je Gattung und g: ${jeArtG.map(([k, n]) => k.replace("|", " ") + " g " + n).join(" · ")}`);
     const rot = je.filter((z) => !(z.abw <= 20));
     console.log(`FREMDE-PHYSIK ${JSON.stringify({ saaten: N, saatenJeG, rot: rot.length, schlechteste: je.reduce((a, z) => (!(z.abw <= a.abw) ? z : a)), taeter, gusse: guss.size, s: Math.round((Date.now() - t0) / 1000) })}`); // prettier-ignore
     if (process.argv.includes("--akte") && !taeter && N === 50)
@@ -682,9 +690,9 @@ if (process.argv.includes("--fremde-physik")) {
                 { wort: "steigung_statik_abw_pct", wert: z.abw, richtung: "≤", soll: 20, einheit: "%" },
             ] }); // prettier-ignore
     const v = rot.map((z) => `${z.saat}: ${z.wer} ${Number.isFinite(z.abw) ? z.abw.toFixed(1) + " %" : "ohne Ring"} (≤ 20 %)`);
-    if (saatenJeG < 50) v.push(`saaten_je_g ${saatenJeG} (≥ 50)`);
+    if (saatenJeG < 50) v.push(`saaten_je_g ${saatenJeG} (≥ 50): die Saat wirkt nicht im Guss — n = ${saatenJeG} je Gattung und g, nicht ${N} Proben`);
     urteilEnde(
-        taeter ? (v.length ? 0 : 1) : v.length,
+        taeter ? (rot.length ? 0 : 1) : v.length,
         taeter ? "\n❌ SELBST-TEST ROT — der Guss unter g^1,5 blieb im Band" : `\n❌ ROT — ${v.length} Abweichung(en):\n  ` + v.slice(0, 12).join("\n  "),
         taeter ? `\n✅ SELBST-TEST GRÜN — der Guss unter g^1,5 reißt an ${rot.length} von ${N} Saaten` : `\n✅ GRÜN — ${N} Saaten je g, jede Gattung im Band der Statik`
     );
