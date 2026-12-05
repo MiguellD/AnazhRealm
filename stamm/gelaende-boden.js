@@ -1510,6 +1510,9 @@ class AnazhRealm_gelaende_boden {
         const genKarte = this._chunkGenKarte || (this._chunkGenKarte = new Map());
         this._editGenZaehler = (this._editGenZaehler || 0) + 1; // EIN steigender Zähler mit den Edits (nie wiederholt)
         this._freiWeckenIn(x0 - R, x1 + R, z0 - R, z1 + R); // was über dem Edit ruht, wacht auf und fragt seinen Grund neu
+        // … und der ruhende Wagen stellt sich auf den neuen Grund (`_wagenStandNeuIn`; das Gesetz liest den Erdbau schon im
+        // neuen Stand, `_erdbauLage` je `_erdbauStand`): ein Ort legt seine Terrassen NACH seinen Wagen
+        this._wagenStandNeuIn(x0 - R, x1 + R, z0 - R, z1 + R);
         const gezeichnet = this.state.voxelChunks;
         if (gezeichnet && gezeichnet.size && !this.state.dirtyVoxelChunks) this.state.dirtyVoxelChunks = new Set();
         if (!this.state.grassDirtyChunks) this.state.grassDirtyChunks = new Set();

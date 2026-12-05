@@ -1743,6 +1743,42 @@ class AnazhRealm_koerper_fahrt {
         });
     }
 
+    // DER STAND FOLGT DEM GESETZ DES BODENS: legt oder fällt ein Erdbau unter einem ruhenden Wagen (`_erdbauWirkt`, neben den
+    // freien Körpern über dem Edit, `_freiWeckenIn`), stellt er sich neu auf die Ebene seiner Räder — ohne Fahr-Zustand wie
+    // beim Setzen (`_fahrzeugStand`), mit einem ruhenden Fahr-Zustand im Stand ohne Zeit des Kerns (wie die Ankunft des
+    // Verkehrs: die Höhe fällt, `fahrStand` stellt ihn an seiner Lage auf seinen Boden, den Spiegel eingeschlossen) —, Hülle
+    // und Bild ziehen mit. Ein Ort legt seine Terrassen NACH seinen Wagen: der Bestand kehrt beim Laden vor dem Erdbau wieder
+    // (`spawnArchitecture` → `_fahrzeugStand` auf dem Hang unter der Terrasse), und niemand stellte ihn danach neu (Nami,
+    // OMEN 5.12., Linie 47c7c725: zwei geparkte GT, der Aufstand ihrer 8 Räder 2,59–7,05 m unter dem gezeichneten Boden).
+    // Wer fährt, fliegt oder nachläuft, liest seinen Boden je Schritt selbst (der Reiter, `_verkehrFaehrt`, `_fahrLos`).
+    // → wie viele stehen anders?
+    _wagenStandNeuIn(x0, x1, z0, z1) {
+        const pl = this.state.player;
+        let n = 0;
+        for (const w of this._blockerMit("moveable")) {
+            const p = w._fahrAchseX && w.position;
+            if (!p || p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue;
+            if ((pl && pl.mountedArch === w.id) || w._verkehrFaehrt || (this._fahrLos && this._fahrLos.has(w)))
+                continue;
+            const vor = [p.y, w._rideTerrainPitch, w._rideRoll];
+            const fz = w._fahr;
+            if (fz && w._fahrSatz) {
+                fz.y = NaN;
+                AnazhRealm._fahrSchrittGesetz().vc.fahrStand(fz, w._fahrSatz, this._fahrBoden(w), 0);
+                if (Number.isFinite(fz.y)) this._wagenLage(w, fz);
+            } else this._fahrzeugStand(w);
+            if (p.y === vor[0] && w._rideTerrainPitch === vor[1] && w._rideRoll === vor[2]) continue;
+            this._blockerBewegt(w, w.blockerAABBs ? 0 : undefined); // der neue Stand gestempelt, kein Beweger
+            if (w.blockerAABBs) {
+                this._populateBlockerAABBs(w);
+                w._blockerStampAt = null;
+            }
+            this._verkehrBild(w);
+            n++;
+        }
+        return n;
+    }
+
     // DER FAHR-SCHRITT EINES WAGENS OHNE REITER (der EINE Fahr-Schritt des Kerns — Kräfte, Hülle, Lage): der gestoßene Wagen im
     // Nachlauf (`_fahrNachlauf`, die Handbremse) und der Wagen mit einem Bewohner am Steuer (`_verkehrSchritt`, Gas · Bremse ·
     // Lenkung seines Fahrers) fahren ihn; der Ritt des Spielers fährt denselben Kern über den Kontakt-Löser seines Leibs. Die Hülle

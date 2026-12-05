@@ -649,6 +649,7 @@ class AnazhRealm_siedlung_instanz {
             this._archTmpEntryM || (this._archTmpEntryM = new THREE.Matrix4())
         );
         const m = this._archTmpLeafM || (this._archTmpLeafM = new THREE.Matrix4());
+        let ewU = null; // die ungefederte Lage der Räder (`_archBlattMatrix`)
         // DER HALT AB GEBURT (K36): eine neue Primär-Stufe hält VOLL, bis die Band-Pflege ihren Partner geurteilt hat
         // (`_updateFoundryLodBand` löst ihn nur, wo der Partner steht). Bis K36 blendete sie vom ersten
         // Bild an — und urteilte die schlafende Stufen-Wahl nie über sie, stand die L1 vor der ungebackenen Karte halb
@@ -700,7 +701,7 @@ class AnazhRealm_siedlung_instanz {
             if (leaf.tuer) ref.tuer = leaf.tuer;
             if (leaf.welle) ref.welle = leaf.welle;
             const slot = ref.slot;
-            m.multiplyMatrices(ew, leaf.localMatrix);
+            ewU = this._archBlattMatrix(entry, leaf, ew, ewU, m);
             g.mesh.setMatrixAt(slot, m);
             // V18.181-merge-Λ Sub 3d / V18.475: die EINE Slot-Farbe (leaf.tint ×
             // Entry-Tint, _archSlotColor) — lazy Allocation des Color-Buffers.
@@ -791,21 +792,12 @@ class AnazhRealm_siedlung_instanz {
             this._archTmpEntryM || (this._archTmpEntryM = new THREE.Matrix4())
         );
         const m = this._archTmpLeafM || (this._archTmpLeafM = new THREE.Matrix4());
-        let ewU = null; // die ungefederte Lage der Räder (erst beim ersten Rad-Leaf)
+        let ewU = null; // die ungefederte Lage der Räder (`_archBlattMatrix`)
         for (let i = 0; i < slots.length && i < flat.leaves.length; i++) {
             const { key, slot } = slots[i];
             const g = this.state.archInstanceGroups && this.state.archInstanceGroups.get(key);
             if (!g) continue;
-            const lf = flat.leaves[i];
-            if (lf.rad && (entry._fahr || entry._fahrAchseX)) {
-                if (!ewU)
-                    ewU = this._archEntryWorldMatrix(
-                        entry,
-                        this._archTmpRadU || (this._archTmpRadU = new THREE.Matrix4()),
-                        true
-                    );
-                this._archRadMatrix(entry, lf, ewU, m);
-            } else m.multiplyMatrices(ew, lf.localMatrix);
+            ewU = this._archBlattMatrix(entry, flat.leaves[i], ew, ewU, m);
             g.mesh.setMatrixAt(slot, m);
             g.mesh.instanceMatrix.needsUpdate = true;
             // SUBMIT-WAL — Matrix-Mutation einer ggf. gebündelten Gruppe (Fahrzeug-
@@ -815,6 +807,27 @@ class AnazhRealm_siedlung_instanz {
             // THREE cacht sie sonst stale).
             g.mesh.boundingSphere = null;
         }
+    }
+
+    // DAS BLATT IN DER WELT — EIN Weg für die Geburt (`_archInstanceAdd`: Setzen, Stufen-Wechsel, Rückkehr aus dem Cull, das
+    // Band) und den Nachzug (`_archInstanzSlotsSetzen`): das Rad eines Wagens (`lf.rad`; im Ritt trägt er `_fahr`, im Stand
+    // `_fahrAchseX`) steht in der ungefederten Lage auf seinem Boden (`_archRadMatrix`), jedes andere Blatt in der Lage des
+    // Eintrags. `ewU` ist die ungefederte Lage dieses Gangs (null vor dem ersten Rad; der Rufer reicht die Antwort weiter).
+    // Bis hier setzte die Geburt jedes Blatt starr (`ew · localMatrix`) und der Nachzug das Rad nur mit `_fahr`: das Rad des
+    // geparkten Wagens stand in der Ebene der vier — und das des einmal gefahrenen nach jedem Stufen-Wechsel wieder.
+    _archBlattMatrix(entry, lf, ew, ewU, out) {
+        if (!lf.rad || !(entry._fahr || entry._fahrAchseX)) {
+            out.multiplyMatrices(ew, lf.localMatrix);
+            return ewU;
+        }
+        if (!ewU)
+            ewU = this._archEntryWorldMatrix(
+                entry,
+                this._archTmpRadU || (this._archTmpRadU = new THREE.Matrix4()),
+                true
+            );
+        this._archRadMatrix(entry, lf, ewU, out);
+        return ewU;
     }
 
     // DAS RAD IM RITT (Welle L, Q13 F-D8 — Befund 06.10.: die Studio-Instanz war starr, 12 Blätter mit unveränderter
