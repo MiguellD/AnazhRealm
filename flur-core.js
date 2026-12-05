@@ -1082,10 +1082,6 @@
         mass.ksHang = r6(fm.ksHang);
         return { parzellen: parzellen, mass: mass };
     }
-    // DER ACKER STEHT DEM WEG IM WEG (flur13, rein): die Parzellen `felder` eines Orts (`flurPlan`, plan-lokal) als gedrehte Boxen
-    // {cx, cz, phi, ex, ez} um (dx, dz) verschoben und um `halbM` (die halbe Breite des Wegs) gewachsen — nur die, die das Raster
-    // `r` {x0, z0, d, n} berühren. Der Feldweg zwischen den Orten (fachwerk `wegZwischen`) läuft so auf der Anwand, nie quer durch
-    // die Streifen. Leser: der Wirt (`_wegenetzLegen`).
     // DIE LÜCKE ZWISCHEN WEG UND ERSTEM STREIFEN (flur21, rein): je 10 m eines Wegs `wege` [{w, pts}] (plan-lokal wie `felder`) und je
     // Seite, deren Land 6 m neben dem Rand den Pflug trägt (`traegt(x, z)`, der Rufer: Hang, Nässe, Gemarkung), der Abstand vom
     // Rand des Wegs bis zum ersten Acker längs der Normalen (≤ `bisM`). Der Streifen reicht bis an die Anwand am Weg (4 m, die
@@ -1144,6 +1140,10 @@
         };
         return { seiten: L.length, p50: q(0.5), p90: q(0.9), max: L.length ? L[L.length - 1] : 0 };
     }
+    // DER ACKER STEHT DEM WEG IM WEG (flur13, rein): die Parzellen `felder` eines Orts (`flurPlan`, plan-lokal) als gedrehte Boxen
+    // {cx, cz, phi, ex, ez} um (dx, dz) verschoben und um `halbM` (die halbe Breite des Wegs) gewachsen — nur die, die das Raster
+    // `r` {x0, z0, d, n} berühren. Der Feldweg zwischen den Orten (fachwerk `wegZwischen`) läuft so auf der Anwand, nie quer durch
+    // die Streifen. Leser: der Wirt (`_wegenetzLegen`).
     function flurSperren(felder, dx, dz, halbM, r) {
         var aus = [],
             lo = r ? r.x0 : -Infinity,

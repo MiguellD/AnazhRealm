@@ -1271,7 +1271,7 @@ Namen aus dem Haus-Buch (`fachwerkKern()`); geladen vor `fachwerk-core.js` vom S
 scripts/kern-umzug.cjs): die Gewannflur `FLUR_GESETZ`, der Winkel des Gewanns `flurPhi`, der KS-Abstand der Feldgrößen `flurKS`, die
 Böschung `flurBoeschung`, die Länge einer Bank aus dem Band der Böschungen `flurBankLaenge`, die Rolle einer Zelge im Jahr `flurZelge`,
 der Garten im FAO-EcoCrop `GARTEN_GESETZ` und `gartenKlima`, die Form der Flur und ihr Maß `flurMass`, das Land eines Orts zwischen
-seinen Nachbarn `flurGemarkung`, die Flur eines Orts `flurPlan` (`ortPlan` Schritt 5), die Äcker als Sperre des Feldwegs `flurSperren`, die ebenen Bänke als Platten des Erdbaus
+seinen Nachbarn `flurGemarkung`, die Flur eines Orts `flurPlan` (`ortPlan` Schritt 5), die Äcker als Sperre des Feldwegs `flurSperren`, die Lücke zwischen Weg und erstem Streifen `flurWegLuecke`, die ebenen Bänke als Platten des Erdbaus
 `flurErdbau` und die Arbeit am Acker `flurArbeit`. Rein. Das Haus-Buch liest es je Ruf beim Namen (`flurKern()` in fachwerk-core.js,
 seine Namen bleiben dort als Getter), es selbst liest die Ferne zum Grundriss, Stadt, Phyto und Samen je Ruf aus dem Haus-Buch (`fachwerkKern()`);
 geladen vor `fachwerk-core.js` vom Stamm, vom Foundry- und Voxel-Worker; heiß tauschbar (`KERN_TAUSCH.flur`). DIE ERKLÄRUNG:
