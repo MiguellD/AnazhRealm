@@ -1061,6 +1061,7 @@ var __weltLicht = (function () {
     const BUEHNE_BAHN = Object.freeze({
         breite: Math.atan(0.4 * Math.SQRT1_2),
         dekl: 0,
+        zeit: 0,
         drehsinn: 1,
         schiefe: 0,
         mond: Object.freeze({ dekl: 0, stunde: Math.PI, nah: 0 }),
@@ -1074,13 +1075,14 @@ var __weltLicht = (function () {
         const b = himmel && himmel.bahn;
         if (b == null) return BUEHNE_BAHN;
         const m = b.mond;
-        if (![b.breite, b.dekl, b.drehsinn].every(Number.isFinite) || !m || ![m.dekl, m.stunde, m.nah].every(Number.isFinite))
+        if (![b.breite, b.dekl, b.zeit, b.drehsinn].every(Number.isFinite) || !m || ![m.dekl, m.stunde, m.nah].every(Number.isFinite))
             throw new Error(
-                "DIE BÜHNE DER WELT: die Bahn { breite, dekl, drehsinn, mond { dekl, stunde, nah } } aus Zahlen, nie " + JSON.stringify(b)
+                "DIE BÜHNE DER WELT: die Bahn { breite, dekl, zeit, drehsinn, mond { dekl, stunde, nah } } aus Zahlen, nie " + JSON.stringify(b)
             );
         return Object.freeze({
             breite: b.breite,
             dekl: b.dekl,
+            zeit: b.zeit,
             drehsinn: b.drehsinn < 0 ? -1 : 1,
             mond: Object.freeze({ dekl: m.dekl, stunde: m.stunde, nah: m.nah }),
         });
@@ -1088,6 +1090,7 @@ var __weltLicht = (function () {
     const gleicheBahn = (a, b) =>
         a.breite === b.breite &&
         a.dekl === b.dekl &&
+        a.zeit === b.zeit &&
         a.drehsinn === b.drehsinn &&
         a.mond.dekl === b.mond.dekl &&
         a.mond.stunde === b.mond.stunde &&
@@ -1101,19 +1104,137 @@ var __weltLicht = (function () {
             cH = Math.cos(H);
         return [-cd * Math.sin(H), sp * sd + cp * cd * cH, sp * cd * cH - cp * sd];
     }
+    // DER STUNDENWINKEL DER WAHREN SONNE: die Uhr der Welt geht nach der MITTLEREN Sonne (der Winkel `winkel` − π/2), die wahre steht
+    // um die Zeitgleichung `bahn.zeit` (rad, `sonnenLauf`) weiter — bis ±16 min der Uhr, der Mittag der Sonne wandert übers Jahr.
+    function sonnenStunde(winkel, bahn) {
+        if (!bahn || ![bahn.breite, bahn.dekl, bahn.zeit].every(Number.isFinite))
+            throw new Error(
+                "DIE SONNENBAHN: ohne Breite, Deklination und Zeitgleichung steht keine Sonne (`sonnenBahn`), nie " + JSON.stringify(bahn)
+            );
+        return (winkel - Math.PI / 2 + bahn.zeit) * (bahn.drehsinn < 0 ? -1 : 1);
+    }
     function sonnenRichtung(winkel, bahn = BUEHNE_BAHN) {
-        if (!bahn || !Number.isFinite(bahn.breite) || !Number.isFinite(bahn.dekl))
-            throw new Error("DIE SONNENBAHN: ohne Breite und Deklination steht keine Sonne (`sonnenBahn`)");
-        return himmelsOrt((winkel - Math.PI / 2) * (bahn.drehsinn < 0 ? -1 : 1), bahn.breite, bahn.dekl);
+        return himmelsOrt(sonnenStunde(winkel, bahn), bahn.breite, bahn.dekl);
+    }
+    // DER LAUF DER SONNE ÜBER DAS JAHR (Karte 2 planet.kosmos.himmelsmechanik#2; Meeus, Astronomical Algorithms, 2. Aufl., Kap. 25 und
+    // 28): die Heimat läuft auf ihrer Ellipse (Kepler), nicht auf dem Kreis — die wahre Länge der Sonne λ = ν + ϖ☉ eilt der mittleren
+    // L bis ±1,9° voraus oder nach (die Mittelpunktsgleichung, Meeus 25: C = 1,9146°·sin M + 0,0200°·sin 2M), und die Zeitgleichung
+    // E = L − α (Meeus 28.1, α die Rektaszension aus λ und der Schiefe ε) stellt die wahre Sonne gegen die Uhr: −14,2 min im Februar,
+    // +16,4 min im November. Die Bahn der Heimat ist die der Erde (`SONNE_LAUF`, Meeus Kap. 25 zur Epoche J2000: e = 0,016708634, das
+    // Perigäum der Sonne ϖ☉ = L0 − M = 280,46646° − 357,52911° = 282,93735°) — dieselbe Ellipse, auf der der Kosmos die Heimat um
+    // ihren Stern führt (`kosmosSystem`: die Sonne des Felds läuft auf ihr). Die Saison-Phase p ist der Anteil des Jahrs seit der
+    // wahren Gleiche des Frühlings (p = 0: λ = 0; auf der Südhalbkugel λ = π, ihr Frühling): L(p) = L₀ + 2πp, L₀ die mittlere Länge
+    // zur Gleiche. → { laenge λ, mittel L, dekl δ, zeit E } (rad). Gegen Meeus über ein Jahr: `sonnenLaufProbe`.
+    // Bis sonnenlauf stand λ = 2πp — die Sonne lief auf dem Kreis: die Deklination wich bis 1,48° von Meeus ab, die Zeitgleichung
+    // fehlte ganz (bis 16,4 min), der Mittag der Sonne stand an jedem Tag des Jahrs um 12 Uhr.
+    const SONNE_LAUF = Object.freeze({ e: 0.016708634, perigaeum: (282.93735 * Math.PI) / 180 });
+    function sonnenKepler(L) {
+        const e = SONNE_LAUF.e,
+            M = L - SONNE_LAUF.perigaeum;
+        let E = M;
+        for (let k = 0; k < 6; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+        return SONNE_LAUF.perigaeum + 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
+    }
+    function sonnenLauf(phase, neigung, sued) {
+        if (![phase, neigung].every(Number.isFinite))
+            throw new Error("sonnenLauf: die Phase des Jahrs und die Schiefe aus Zahlen, nie " + JSON.stringify({ phase, neigung }));
+        const ziel = sued ? Math.PI : 0;
+        // L₀: die mittlere Länge zur Gleiche (dλ/dL = 1 ± 2e — vier Schritte stehen unter 10⁻¹²)
+        let L0 = ziel;
+        for (let k = 0; k < 4; k++) {
+            let d = sonnenKepler(L0) - ziel;
+            d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
+            L0 -= d;
+        }
+        const L = L0 + 2 * Math.PI * phase,
+            lam = sonnenKepler(L);
+        const sl = Math.sin(lam);
+        let zeit = L - Math.atan2(Math.cos(neigung) * sl, Math.cos(lam));
+        zeit -= 2 * Math.PI * Math.round(zeit / (2 * Math.PI));
+        return { laenge: lam, mittel: L, dekl: Math.asin(Math.sin(neigung) * sl), zeit };
+    }
+    // DIE PROBE GEGEN MEEUS (der Selbsttest des Laufs, Millisekunden): Meeus' eigene Reihen als Richter — Kap. 25 (die scheinbare Länge
+    // aus L0, M, C, Nutation und Aberration; δ mit der scheinbaren Schiefe) und Kap. 28 (die Zeitgleichung nach Smart, 28.3) —, Tag
+    // für Tag über das Jahr `jahr` (JD des 1. Januar 0 h TT); die Phase p der Welt aus dem Abstand zur Gleiche (die Gleiche aus Meeus:
+    // λ = 0 im März, λ = 180° im September für die Südhalbkugel; das tropische Jahr 365,2422 d). Die Höhe der Sonne (die Länge des
+    // Schattens ist ihr Kotangens) aus DERSELBEN Formel, die Licht und Schatten der Welt lesen (`sonnenBahn` → `sonnenRichtung`), an
+    // drei Breiten × vier Daten (die Extreme der Zeitgleichung) zu 8 · 10 · 12 · 14 · 16 Uhr der mittleren Ortszeit, und der Polartag
+    // bei 80° N am 21. Juni (die kleinste Höhe über den Tag). → { deklAbwGrad, zeitAbwMin, hoeheAbwGrad, polartagMinHoeheGrad }.
+    function sonnenLaufProbe(neigung = 0.4091, jahr = 2461041.5) {
+        const G = Math.PI / 180;
+        const meeus = (jd) => {
+            const T = (jd - 2451545) / 36525;
+            const L0 = (280.46646 + 36000.76983 * T + 0.0003032 * T * T) * G,
+                M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * G,
+                e = 0.016708634 - 0.000042037 * T,
+                Om = (125.04 - 1934.136 * T) * G;
+            const C = ((1.914602 - 0.004817 * T) * Math.sin(M) + (0.019993 - 0.000101 * T) * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M)) * G;
+            const lam = L0 + C - (0.00569 + 0.00478 * Math.sin(Om)) * G,
+                eps = (23.439291 - 0.0130042 * T + 0.00256 * Math.cos(Om)) * G,
+                y = Math.tan(eps / 2) ** 2;
+            const E =
+                y * Math.sin(2 * L0) -
+                2 * e * Math.sin(M) +
+                4 * e * y * Math.sin(M) * Math.cos(2 * L0) -
+                0.5 * y * y * Math.sin(4 * L0) -
+                1.25 * e * e * Math.sin(2 * M);
+            return { lam, dekl: Math.asin(Math.sin(eps) * Math.sin(lam)), zeit: E };
+        };
+        const gleiche = (ziel, ab) => {
+            let jd = ab;
+            for (let k = 0; k < 8; k++) {
+                let d = meeus(jd).lam - ziel;
+                d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
+                jd -= d / ((2 * Math.PI) / 365.2422);
+            }
+            return jd;
+        };
+        const fruehling = gleiche(0, jahr + 79),
+            herbst = gleiche(Math.PI, jahr + 265),
+            J = 365.2422;
+        const phase = (jd, sued) => ((((jd - (sued ? herbst : fruehling)) / J) % 1) + 1) % 1;
+        let dA = 0,
+            zA = 0;
+        for (let d = 0; d < 365; d++) {
+            const jd = jahr + d + 0.5,
+                m = meeus(jd),
+                w = sonnenLauf(phase(jd, false), neigung, false);
+            dA = Math.max(dA, Math.abs(w.dekl - m.dekl) / G);
+            let z = w.zeit - m.zeit;
+            z -= 2 * Math.PI * Math.round(z / (2 * Math.PI));
+            zA = Math.max(zA, (Math.abs(z) * 1440) / (2 * Math.PI));
+        }
+        const koerper = { neigungRad: neigung, drehsinn: 1, radiusKm: KOSMOS_ERDRADIUS_KM },
+            mond = { dLaenge: Math.PI, breite: 0, abstandKm: 384400 };
+        const hoehe = (breiteGrad, jd, uhr) => {
+            const b = sonnenBahn(breiteGrad * G, phase(jd, breiteGrad < 0), koerper, mond);
+            return Math.asin(sonnenRichtung(sonnenWinkel(uhr / 24), b)[1]) / G;
+        };
+        const hoeheMeeus = (breiteGrad, jd, uhr) => {
+            const m = meeus(jd),
+                H = (uhr / 24 - 0.5) * 2 * Math.PI + m.zeit,
+                p = breiteGrad * G;
+            return Math.asin(Math.sin(p) * Math.sin(m.dekl) + Math.cos(p) * Math.cos(m.dekl) * Math.cos(H)) / G;
+        };
+        let hA = 0;
+        for (const br of [0, 45, -50.5])
+            for (const tag of [41, 134, 237, 306])
+                for (const uhr of [8, 10, 12, 14, 16]) {
+                    const jd = jahr + tag + uhr / 24;
+                    hA = Math.max(hA, Math.abs(hoehe(br, jd, uhr) - hoeheMeeus(br, jd, uhr)));
+                }
+        let polar = Infinity;
+        for (let uhr = 0; uhr < 24; uhr += 0.25) polar = Math.min(polar, hoehe(80, jahr + 171 + uhr / 24, uhr));
+        return { deklAbwGrad: dA, zeitAbwMin: zA, hoeheAbwGrad: hA, polartagMinHoeheGrad: polar };
     }
     // DIE BAHN DER SONNE aus dem Ort und dem Jahr: die Breite φ des Ankers (rad), die Saison-Phase p (0 die Gleiche des Frühlings ·
     // 0,25 die Sonnwende des Sommers · 0,5 · 0,75 — die Phasen der Saison-Worte 0,125 · 0,375 · 0,625 · 0,875) und der Körper
-    // (Schiefe ε `neigungRad`, `drehsinn`, planet-core `planetPlan(...).koerper`): δ = asin(sin ε · sin 2πp), auf der Südhalbkugel
-    // gespiegelt — das Saison-Wort ist das des Orts, sein Sommer steht über seinem Pol.
+    // (Schiefe ε `neigungRad`, `drehsinn`, planet-core `planetPlan(...).koerper`): δ und die Zeitgleichung aus dem Lauf auf der
+    // Ellipse (`sonnenLauf`), auf der Südhalbkugel gespiegelt — das Saison-Wort ist das des Orts, sein Sommer steht über seinem Pol.
     // DER MOND AUF DERSELBEN BAHN DES HIMMELS (Karte 2 planet.kosmos.systeme#1): `mond` ist seine Lage gegen die Sonne aus der Zeit
     // des Kosmos (`kosmosZeit(...).mond`: der Abstand der Längen, die Breite zur Ekliptik, der Abstand in km). Die Sonne steht an der
-    // Länge λ☉ = 2πp (auf der Südhalbkugel + π: ihr Sommer ist der des Südpols), der Mond an λ☉ + Δλ und β; beide in den Äquator
-    // gedreht (Schiefe ε, Meeus Kap. 13: α, δ) → seine Deklination und sein Stundenwinkel gegen den der Sonne (H☾ = H☉ + α☉ − α☾,
+    // wahren Länge λ☉ (`sonnenLauf`; auf der Südhalbkugel + π: ihr Sommer ist der des Südpols), der Mond an λ☉ + Δλ und β; beide in
+    // den Äquator gedreht (Schiefe ε, Meeus Kap. 13: α, δ) → seine Deklination und sein Stundenwinkel gegen den der Sonne (H☾ = H☉ + α☉ − α☾,
     // `stunde`) und `nah` = R/d, der Sinus seiner Parallaxe (der Radius des Körpers `radiusKm`). Bis kosmos-bahn stand der Mond
     // stets der Sonne gegenüber (−Sonne, der ewige Vollmond: keine Phase, kein eigener Lauf).
     function sonnenBahn(breite, phase, koerper, mond) {
@@ -1125,7 +1246,8 @@ var __weltLicht = (function () {
             );
         const ce = Math.cos(koerper.neigungRad),
             se = Math.sin(koerper.neigungRad);
-        const lS = 2 * Math.PI * phase + (hem < 0 ? Math.PI : 0),
+        const lauf = sonnenLauf(phase, koerper.neigungRad, hem < 0);
+        const lS = lauf.laenge,
             lM = lS + mond.dLaenge,
             cb = Math.cos(mond.breite),
             sb = Math.sin(mond.breite);
@@ -1136,7 +1258,8 @@ var __weltLicht = (function () {
         stunde -= 2 * Math.PI * Math.round(stunde / (2 * Math.PI));
         return {
             breite,
-            dekl: hem * Math.asin(Math.sin(koerper.neigungRad) * Math.sin(2 * Math.PI * phase)),
+            dekl: lauf.dekl,
+            zeit: lauf.zeit,
             drehsinn: koerper.drehsinn < 0 ? -1 : 1,
             schiefe: koerper.neigungRad,
             mond: { dekl: Math.asin(Math.max(-1, Math.min(1, zm))), stunde, nah: koerper.radiusKm / mond.abstandKm },
@@ -1149,7 +1272,7 @@ var __weltLicht = (function () {
         const m = bahn && bahn.mond;
         if (!m || ![m.dekl, m.stunde, m.nah].every(Number.isFinite))
             throw new Error("DER MOND: ohne seine Bahn { dekl, stunde, nah } steht kein Mond (`sonnenBahn` mit `kosmosZeit(...).mond`)");
-        const g = himmelsOrt((winkel - Math.PI / 2) * (bahn.drehsinn < 0 ? -1 : 1) + m.stunde, bahn.breite, m.dekl);
+        const g = himmelsOrt(sonnenStunde(winkel, bahn) + m.stunde, bahn.breite, m.dekl);
         const y = g[1] - m.nah,
             n = Math.hypot(g[0], y, g[2]);
         return [g[0] / n, y / n, g[2] / n];
@@ -2391,6 +2514,14 @@ var __weltLicht = (function () {
                 ring,
             };
         });
+        // DIE BAHN DER HEIMAT ist die der Erde (`SONNE_LAUF`, Meeus Kap. 25): ihre Exzentrizität und ihr Perihel (heliozentrisch ϖ☉ − π,
+        // die Länge im Rahmen des Felds: Knoten + Perizentrum) — dieselbe Ellipse, auf der die Sonne der Saison läuft (`sonnenLauf`).
+        // Die Würfe oben bleiben (jede Zahl danach hält ihren Wurf); bis sonnenlauf trug die Heimat e = 0,03·u² und ein freies Perihel.
+        for (const p of planeten)
+            if (p.heim) {
+                p.e = SONNE_LAUF.e;
+                p.peri = SONNE_LAUF.perigaeum - KM.PI - p.knoten;
+            }
         const ebene = kDrehung(w(), w(), w());
         // DER MOND DER HEIMAT auf seiner Bahn um sie (`KOSMOS.mond`), gewürfelt NACH der Ebene: jede Zahl davor bleibt bitgleich
         const mond = heimat ? kMond(w) : null;
@@ -2622,10 +2753,6 @@ var __weltLicht = (function () {
     // Median 45°, GMN 46,5°) → die Spur L = Δh ÷ sin e (GMN Median 16,08 km, p25 12,2, p75 22,2 — das Band `spurKm`), die Dauer L ÷ v
     // (GMN Median 0,41 s). Die Mitte der Spur steht im Raumwinkel über 10° gleichverteilt. Die Farbe: das Hauptspektrum der Meteore,
     // 4 000–5 000 K (Borovička 1994) → `kelvin`.
-    // `meteorStunde(K, stunde)` → die Meteore der Welt-Stunde `stunde` (ganze Stunden der Welt-Uhr seit ihrem Anfang; dieselbe Stunde
-    // derselben Saat trägt dieselben Meteore auf jedem Gerät): je einer { t (Anteil der Stunde), m (die Größe im Maximum, am Auge),
-    // v (km/s), beginn, ende (km, Achsen der Welt: x Osten, y oben, −z Norden, vom Auge), spurKm, dauerS }. Unabhängig vom Ort am
-    // Boden: der Staub fällt überall gleich (die Breite trägt erst der Radiant der Ströme, ereignisse#2).
     const METEOR = Object.freeze({
         zhr: 10,
         gang: 1 / 3,
@@ -2648,6 +2775,8 @@ var __weltLicht = (function () {
         kelvin: 4500,
         // die Nachwirkung des Auges (Bloch-Gesetz, kritische Dauer ≈ 0,1 s): so lang zieht der Kopf seine Spur im Bild nach
         nachS: 0.1,
+        // der Kennwert der Lichtkurve (`meteorLicht`): der Ort des Maximums längs der Bahn, das Mittel der schwachen Meteore (CAMO)
+        F: 0.49,
     });
     // die Stundenrate an der Grenzgröße G zur Stunde h des Tags (0–24)
     function meteorRate(h, G) {
@@ -2655,27 +2784,286 @@ var __weltLicht = (function () {
         const zhr = M.zhr * (1 + M.gang * KM.cos((2 * KM.PI * (h - M.gipfelStunde)) / 24));
         return zhr * KM.pow(M.r, G - M.grenze0);
     }
-    function meteorStunde(K, stunde) {
+    // DIE LICHTKURVE (Karte 2 planet.kosmos.ereignisse#1, die Spur am Himmel): das Licht über die Bahn x ∈ [0, 1] (Beginn → Ende) als
+    // Kurve mit dem Kennwert F (Fleming u. a. 1993: der Ort des Maximums zwischen Beginn und Ende; 0,5 symmetrisch, > 0,5 spät) —
+    // I(x) = x^(2F)·(1 − x)^(2(1 − F)), auf das Maximum bei x = F geeicht. Das Band: die schwachen Meteore der Video-Netze sind im
+    // Mittel symmetrisch, F = 0,49 (Subasinghe, Campbell-Brown & Stokan 2016, MNRAS 457:1289, CAMO) — der klassische Einzelkörper
+    // der Ablation stünde spät bei F ≈ 0,7 (Murray u. a. 1999); die Meteore des Auges bleiben im Mittel der Daten. Bis hier stand
+    // 4x(1 − x) von Hand im Zeichner (F = 0,5, ohne Quelle).
+    function meteorLicht(x, F = METEOR.F) {
+        if (!(x > 0 && x < 1)) return 0;
+        const a = 2 * F,
+            b = 2 * (1 - F);
+        return KM.pow(x / F, a) * KM.pow((1 - x) / (1 - F), b);
+    }
+    // DIE STRÖME DER SAAT (Karte 2 planet.kosmos.ereignisse#2): ein Strom ist der Staub EINES Kometen, längs seiner Bahn verteilt — die
+    // Heimat kreuzt ihn, wo die Bahn des Kometen ihre schneidet (am Knoten). DIE KOMETEN (`kosmosStroeme`): die Mutter-Körper der
+    // Ströme, die die Heimat trifft — ihre Zahl Poisson um `zahl` = 9 (IMO Meteor Shower Calendar, die Ströme mit ZHR ≥ 10: Quadrantiden,
+    // Lyriden, η-Aquariiden, Südl. δ-Aquariiden, Perseiden, Orioniden, Leoniden, Geminiden, Ursiden), ihre Bahn: e in `e` (Quadrantiden
+    // 2003 EH1 0,62 … Halley 0,967, Swift–Tuttle 0,963), cos i gleichverteilt (Halley-Typ und lange Perioden, Perseiden 113°), der Knoten Ω
+    // frei, auf- oder absteigend, das Perihel q so, dass der Knoten AUF der Bahn der Heimat liegt (r(ν_Knoten) = r der Heimat dort).
+    // Daraus, nie aus einer Tabelle: DAS DATUM — die Sonne steht zum Maximum bei λ☉ = Länge des Knotens + 180° (jedes Jahr derselbe Tag
+    // der Bahn), DER RADIANT — die Richtung, aus der der Staub kommt: −(v_Komet − v_Heimat) am Knoten (die Heimat läuft weiter, der
+    // Radiant wandert ≈ 1° je Tag mit), die Geschwindigkeit v_g und am Rand der Luft v∞ = √(v_g² + 11,19²) km/s. Gegen den Profi: die Bahn
+    // von 109P/Swift–Tuttle (q 0,9595 · e 0,9632 · i 113,45° · ω 152,98° · Ω 139,38°, JPL) gibt die Perseiden der IMO (α 48°, δ +58°,
+    // v∞ 59 km/s, λ☉ 140,0°) — `stromProbe`.
+    // DIE STÄRKE: die ZHR im Maximum gleichverteilt im Logarithmus zwischen 10 und 200, N(> Z) ∝ ln(200/Z) (die neun der IMO: > 100
+    // drei, > 50 vier, > 20 sechs, > 15 acht — das Gesetz 2,1 · 4,2 · 6,9 · 7,8), das Profil nach Jenniskens 1994 (A&A 287:990, Meteor stream activity I): ZHR(λ☉) = ZHR_max · 10^(−B·|λ☉ −
+    // λ_max|), B je Grad Sonnenlänge im Aufstieg 0,08 … 0,40 (η-Aquariiden 0,08, Perseiden 0,20, Geminiden 0,39), im Abstieg das 1–2-Fache
+    // (Geminiden 0,72); der Populationsindex r 2,0 … 3,1 (Jenniskens 1994: Perseiden 2,5, Geminiden 2,6, Orioniden 3,1); die Streuung
+    // der Radianten, der Median des Abstands eines Meteors vom Radianten, 0,32° … 1,41° (Moorhead, Clements & Vida 2022, GMN, zwölf Ströme).
+    // Die Rate am Auge: ZHR · sin h_R · r^(G − 6,5) (IMO: die ZHR gilt für den Radianten im Zenit) — unter dem Horizont fällt keiner.
+    const STROM = Object.freeze({
+        zahl: 9,
+        zhr: Object.freeze([10, 200]),
+        e: Object.freeze([0.6, 0.995]),
+        qMin: 0.1,
+        bAuf: Object.freeze([0.08, 0.4]),
+        bAbFaktor: Object.freeze([1, 2]),
+        r: Object.freeze([2.0, 3.1]),
+        streuGrad: Object.freeze([0.32, 1.41]),
+        vFlucht: 11.19,
+        gauss: 0.01720209895, // die Gaußsche Gravitationskonstante (AE^1,5 / d je Sonnenmasse^0,5)
+        sinRadiantMin: KM.sin((2 * KM.PI) / 180),
+    });
+    const KM_JE_AE_TAG = KOSMOS_AE_KM / 86400;
+    // die Ekliptik (X zum Frühlingspunkt, Z zum Nordpol) → der Rahmen des Felds (x Frühlingspunkt, ŷ = −Pol, z die Länge 90°)
+    const kInsFeldEkl = (v) => [v[0], -v[2], v[1]];
+    // Lage und Geschwindigkeit (AE, AE/d) auf einer Kepler-Bahn { a oder q, e, i, w (ω), O (Ω) } zur wahren Anomalie ν, μ in AE³/d²
+    function kKepler(b, nu, mu) {
+        const p = b.q * (1 + b.e);
+        const cw = KM.cos(b.w),
+            sw = KM.sin(b.w),
+            cO = KM.cos(b.O),
+            sO = KM.sin(b.O),
+            ci = KM.cos(b.i),
+            si = KM.sin(b.i);
+        const P = [cw * cO - sw * sO * ci, cw * sO + sw * cO * ci, sw * si],
+            Q = [-sw * cO - cw * sO * ci, -sw * sO + cw * cO * ci, cw * si];
+        const r = p / (1 + b.e * KM.cos(nu)),
+            k = KM.sqrt(mu / p),
+            c = KM.cos(nu),
+            s = KM.sin(nu);
+        return {
+            r: [0, 1, 2].map((j) => r * (c * P[j] + s * Q[j])),
+            v: [0, 1, 2].map((j) => k * (-s * P[j] + (b.e + c) * Q[j])),
+        };
+    }
+    // die Bahn der Heimat als Kepler-Bahn derselben Gestalt (heliozentrisch, die Länge des Perihels = Knoten + Perizentrum im Feld)
+    function kHeimKepler(K) {
+        const SY = K.heim.system,
+            H = SY.planeten[SY.heim];
+        return { q: H.a * (1 - H.e), e: H.e, i: 0, w: H.knoten + H.peri, O: 0, mu: STROM.gauss * STROM.gauss * SY.masse };
+    }
+    // die Sonne des Felds am Tag t (Einheit, Rahmen des Felds) — dieselbe wie `kosmosZeit(...).sonne`
+    function kSonneFeld(K, t) {
+        const rH = [0, 0, 0];
+        kBahn(K.heim.system.planeten[K.heim.system.heim], t, rH);
+        const n = KM.hypot(rH[0], rH[1], rH[2]);
+        return [-rH[0] / n, -rH[1] / n, -rH[2] / n];
+    }
+    // DER RADIANT eines Kometen-Stroms zur Sonnenlänge λ☉ (rad, im Feld: die Länge der Sonne des Felds), die Heimat auf ihrer Bahn
+    // `heim` → { feld (Einheit, Rahmen des Felds), vg, vInf (km/s) }
+    function stromRadiant(komet, heim, lamSonne) {
+        const nuK = komet.knotenNu;
+        const kv = kKepler(komet, nuK, heim.mu).v;
+        const L = lamSonne + KM.PI,
+            hv = kKepler(heim, L - heim.w, heim.mu).v;
+        const g = [kv[0] - hv[0], kv[1] - hv[1], kv[2] - hv[2]],
+            n = KM.hypot(g[0], g[1], g[2]);
+        const vg = n * KM_JE_AE_TAG;
+        return { feld: kInsFeldEkl([-g[0] / n, -g[1] / n, -g[2] / n]), vg, vInf: KM.sqrt(vg * vg + STROM.vFlucht * STROM.vFlucht) };
+    }
+    // DER KOMET AM KNOTEN: ω so, dass die Bahn die der Heimat am Knoten Ω (aufsteigend) bzw. Ω + π (absteigend) schneidet
+    function kKometAmKnoten(q, e, i, O, ab, aussen, heim) {
+        const Ln = O + (ab ? KM.PI : 0);
+        const rH = (heim.q * (1 + heim.e)) / (1 + heim.e * KM.cos(Ln - heim.w));
+        const c = KM.max(-1, KM.min(1, (q * (1 + e)) / rH - 1) / e);
+        const nu = (aussen ? 1 : -1) * KM.acos(KM.max(-1, KM.min(1, c)));
+        // aufsteigend: ν = −ω; absteigend: ν = π − ω
+        const w = ab ? KM.PI - nu : -nu;
+        return { q, e, i, w, O, knotenNu: nu, knotenLaenge: Ln, rKnoten: rH };
+    }
+    function kosmosStroeme(K) {
+        if (K._stroeme) return K._stroeme;
+        const S = STROM,
+            heim = kHeimKepler(K);
+        let z = 0;
+        const w = () => kU((K.s ^ 0x5d3a11c7) >>> 0, z++, 0, 0);
+        // die Zahl: Poisson um `zahl`
+        let n = 0,
+            p = KM.exp(-S.zahl),
+            F = p;
+        const u0 = w();
+        while (u0 > F && n < 40) {
+            n++;
+            p *= S.zahl / n;
+            F += p;
+        }
+        const aus = [];
+        for (let j = 0; j < n; j++) {
+            const e = S.e[0] + (S.e[1] - S.e[0]) * w(),
+                i = KM.acos(1 - 2 * w()),
+                O = 2 * KM.PI * w(),
+                ab = w() < 0.5,
+                aussen = w() < 0.5;
+            const Ln = O + (ab ? KM.PI : 0);
+            const rH = (heim.q * (1 + heim.e)) / (1 + heim.e * KM.cos(Ln - heim.w));
+            // q zwischen der Grenze, an der die Bahn die Heimat noch erreicht (q(1 + e) ≥ r(1 − e)), und knapp innerhalb ihrer Bahn
+            const qLo = KM.max(S.qMin, (1 - e) / (1 + e)) * rH,
+                q = qLo + (0.98 * rH - qLo) * w();
+            const komet = kKometAmKnoten(q, e, i, O, ab, aussen, heim);
+            const zhr = S.zhr[0] * KM.pow(S.zhr[1] / S.zhr[0], w());
+            const bAuf = S.bAuf[0] + (S.bAuf[1] - S.bAuf[0]) * w();
+            const bAb = bAuf * (S.bAbFaktor[0] + (S.bAbFaktor[1] - S.bAbFaktor[0]) * w());
+            const r = S.r[0] + (S.r[1] - S.r[0]) * w();
+            const streu = ((S.streuGrad[0] + (S.streuGrad[1] - S.streuGrad[0]) * w()) * KM.PI) / 180;
+            let lamMax = Ln + KM.PI;
+            lamMax -= 2 * KM.PI * KM.floor(lamMax / (2 * KM.PI));
+            const R = stromRadiant(komet, heim, lamMax);
+            aus.push(Object.freeze({ j, komet: Object.freeze(komet), lamMax, zhr, bAuf, bAb, r, streu, vg: R.vg, vInf: R.vInf, radiant: R.feld }));
+        }
+        // die Folge: nach der Stärke (der erste ist der stärkste Strom der Saat)
+        aus.sort((a, b) => b.zhr - a.zhr);
+        K._stroeme = Object.freeze({ heim, liste: Object.freeze(aus) });
+        return K._stroeme;
+    }
+    // die ZHR des Stroms zur Sonnenlänge λ☉ (Jenniskens 1994, das doppelt-exponentielle Profil; B je Grad)
+    function stromZhr(S, lamSonne) {
+        let d = ((lamSonne - S.lamMax) * 180) / KM.PI;
+        d -= 360 * KM.round(d / 360);
+        return S.zhr * KM.pow(10, -(d < 0 ? S.bAuf : S.bAb) * KM.abs(d));
+    }
+    // DAS DATUM DES MAXIMUMS je Jahr (Tage seit dem Anfang des Jahrs der Saat, `jahrTage`): der Tag, an dem die Sonne des Felds die Länge
+    // des Maximums kreuzt — über `jahre` Jahre; → { tage: [...], abwD: die größte Abweichung vom Mittel }
+    function stromDatum(K, S, jahre = 10) {
+        const P = K.heim.jahrTage,
+            tage = [];
+        const lam = (t) => {
+            const s = kSonneFeld(K, t);
+            return KM.atan2(s[2], s[0]);
+        };
+        const ab = (t) => {
+            let d = lam(t) - S.lamMax;
+            return d - 2 * KM.PI * KM.round(d / (2 * KM.PI));
+        };
+        for (let y = 0; y < jahre; y++) {
+            let lo = y * P,
+                hi = lo;
+            // die Sonne läuft ≈ 1° je Tag: der Tag, an dem die Abweichung das Zeichen wechselt, dann halbiert
+            for (let t = y * P; t < (y + 1) * P; t += 1)
+                if (ab(t) < 0 && ab(t + 1) >= 0) {
+                    lo = t;
+                    hi = t + 1;
+                    break;
+                }
+            for (let k = 0; k < 30; k++) {
+                const m = (lo + hi) / 2;
+                if (ab(m) < 0) lo = m;
+                else hi = m;
+            }
+            tage.push(lo - y * P);
+        }
+        const mittel = tage.reduce((a, b) => a + b, 0) / tage.length;
+        return { tage, abwD: KM.max(...tage.map((t) => KM.abs(t - mittel))) };
+    }
+    // DIE PROBE GEGEN DEN PROFI: die Bahn von 109P/Swift–Tuttle (JPL, J2000) um die Sonne der Erde → der Radiant der Perseiden gegen die
+    // IMO (α 48°, δ +58°, v∞ 59 km/s, λ☉ 140,0°) → { radiantAbwGrad, lamMaxGrad, vInf }
+    function stromProbe() {
+        const G = KM.PI / 180,
+            mu = STROM.gauss * STROM.gauss;
+        const heim = { q: 1 - SONNE_LAUF.e, e: SONNE_LAUF.e, i: 0, w: SONNE_LAUF.perigaeum - KM.PI, O: 0, mu };
+        const b = { q: 0.9595, e: 0.9632, i: 113.45 * G, w: 152.98 * G, O: 139.38 * G };
+        // der absteigende Knoten der wirklichen Bahn (ν = π − ω, r 1,014 AE — der aufsteigende liegt bei 13 AE): die Heimat steht bei Ω + π
+        const komet = Object.assign({}, b, { knotenNu: KM.PI - b.w });
+        const lamMax = b.O;
+        const R = stromRadiant(komet, heim, lamMax % (2 * KM.PI));
+        // Feld → Ekliptik → Äquator (ε J2000)
+        const f = R.feld,
+            X = f[0],
+            Y = f[2],
+            Z = -f[1],
+            eps = 23.4393 * G;
+        const ya = Y * KM.cos(eps) - Z * KM.sin(eps),
+            za = Y * KM.sin(eps) + Z * KM.cos(eps);
+        const ra = KM.atan2(ya, X),
+            de = KM.asin(za);
+        const a0 = 48 * G,
+            d0 = 58 * G;
+        const cosD = KM.sin(de) * KM.sin(d0) + KM.cos(de) * KM.cos(d0) * KM.cos(ra - a0);
+        return {
+            radiantAbwGrad: KM.acos(KM.min(1, cosD)) / G,
+            alphaGrad: (((ra / G) % 360) + 360) % 360,
+            deltaGrad: de / G,
+            lamMaxGrad: ((lamMax / G) % 360 + 360) % 360,
+            vInf: R.vInf,
+        };
+    }
+    // `meteorStunde(K, stunde, bahn)` → die Meteore der Welt-Stunde `stunde` (ganze Stunden der Welt-Uhr seit ihrem Anfang; dieselbe
+    // Stunde derselben Saat am selben Ort trägt dieselben Meteore auf jedem Gerät): je einer { t (Anteil der Stunde), m (die Größe im
+    // Maximum, am Auge), v (km/s), beginn, ende (km, Achsen der Welt: x Osten, y oben, −z Norden, vom Auge), spurKm, dauerS, F (die
+    // Lichtkurve), strom (der Index in `kosmosStroeme(K).liste`, sporadisch null), radiant (die Welt-Richtung seines Stroms zu seiner
+    // Zeit) }. Der sporadische Staub fällt überall gleich; die Ströme tragen den Ort: `bahn` (`sonnenBahn`: Breite, Schiefe, Drehsinn)
+    // stellt ihren Radianten an den Himmel des Orts (`feldLage`, dieselbe Drehung wie jeder Stern).
+    function meteorStunde(K, stunde, bahn) {
         if (!K || !Number.isFinite(K.s) || !Number.isInteger(stunde))
             throw new Error("meteorStunde: der Kosmos (`kosmos`) und die ganze Stunde der Welt-Uhr, nie " + stunde);
+        if (!bahn || ![bahn.breite, bahn.schiefe].every(Number.isFinite))
+            throw new Error("meteorStunde: die Bahn des Orts (`sonnenBahn`: Breite und Schiefe) — der Radiant eines Stroms steht nur an einem Ort, nie " + JSON.stringify(bahn)); // prettier-ignore
         const M = METEOR,
             RE = KOSMOS_ERDRADIUS_KM;
         const lo = stunde >>> 0,
             hi = KM.floor(stunde / 4294967296) >>> 0;
         let z = 0;
         const w = () => kU((K.s ^ 0x3e7e0a2b) >>> 0, z++, lo, hi);
-        // die Zahl der Stunde: Poisson um die Rate an der Grenze 6,5 (die schwächeren zählt das Auge nicht; die Grenze der Nacht liest der Zeichner)
+        const poisson = (lam, u) => {
+            let n = 0,
+                p = KM.exp(-lam),
+                F = p;
+            while (u > F && n < 400) {
+                n++;
+                p *= lam / n;
+                F += p;
+            }
+            return n;
+        };
+        // die Spur eines Meteors: Mitte im Raumwinkel über 10°, Hub und Höhe aus v (GMN), Richtung d (Welt, AUS dem Radianten)
+        const spur = (wurf, t, m, v, d, extra) => {
+            const zN = KM.sqrt(-2 * KM.log(wurf())) * KM.cos(2 * KM.PI * wurf());
+            const dh = (M.hubKm[0] + M.hubKm[1] * v) * KM.exp(M.hubStreuung * zN);
+            const hM = M.mitteKm[0] + M.mitteKm[1] * v;
+            const se = M.sinMitteMin + (1 - M.sinMitteMin) * wurf(),
+                ce = KM.sqrt(1 - se * se),
+                A = 2 * KM.PI * wurf();
+            const s = -RE * se + KM.sqrt(RE * RE * se * se + hM * hM + 2 * RE * hM);
+            const P = [s * ce * KM.sin(A), s * se, -s * ce * KM.cos(A)];
+            const sr = d ? KM.max(STROM.sinRadiantMin, d[1]) : KM.sqrt(wurf());
+            if (!d) {
+                const cr = KM.sqrt(1 - sr * sr),
+                    Ar = 2 * KM.PI * wurf();
+                d = [cr * KM.sin(Ar), sr, -cr * KM.cos(Ar)];
+            }
+            const L = dh / sr;
+            return Object.assign(
+                {
+                    t,
+                    m,
+                    v,
+                    beginn: [P[0] + (d[0] * L) / 2, P[1] + (d[1] * L) / 2, P[2] + (d[2] * L) / 2],
+                    ende: [P[0] - (d[0] * L) / 2, P[1] - (d[1] * L) / 2, P[2] - (d[2] * L) / 2],
+                    spurKm: L,
+                    dauerS: L / v,
+                    F: M.F,
+                    strom: null,
+                    radiant: null,
+                },
+                extra
+            );
+        };
+        // DER SPORADISCHE STAUB: die Zahl der Stunde Poisson um die Rate an der Grenze 6,5 (die schwächeren zählt das Auge nicht; die
+        // Grenze der Nacht liest der Zeichner) — die Würfe in der Folge bis ereignisse#2 (dieselben Meteore)
         const h = (((stunde % 24) + 24) % 24) + 0.5;
-        const lam = meteorRate(h, M.grenze0);
-        let n = 0,
-            p = KM.exp(-lam),
-            F = p;
-        const u0 = w();
-        while (u0 > F && n < 200) {
-            n++;
-            p *= lam / n;
-            F += p;
-        }
+        const n = poisson(meteorRate(h, M.grenze0), w());
         const aus = [];
         for (let i = 0; i < n; i++) {
             const t = w();
@@ -2690,31 +3078,59 @@ var __weltLicht = (function () {
                 b -= anteil;
             }
             if (!(v > 0)) v = M.vBaender[M.vBaender.length - 1][1];
-            // der Hub: lognormal um sein Mittel (Box–Muller aus zwei Würfen)
-            const zN = KM.sqrt(-2 * KM.log(w())) * KM.cos(2 * KM.PI * w());
-            const dh = (M.hubKm[0] + M.hubKm[1] * v) * KM.exp(M.hubStreuung * zN);
-            const hM = M.mitteKm[0] + M.mitteKm[1] * v;
-            // die Mitte am Himmel: im Raumwinkel über 10° gleichverteilt, ihr Abstand aus der Höhe über der Kugel der Heimat
-            const se = M.sinMitteMin + (1 - M.sinMitteMin) * w(),
-                ce = KM.sqrt(1 - se * se),
-                A = 2 * KM.PI * w();
-            const s = -RE * se + KM.sqrt(RE * RE * se * se + hM * hM + 2 * RE * hM);
-            const P = [s * ce * KM.sin(A), s * se, -s * ce * KM.cos(A)];
-            // der Radiant: sin²e gleichverteilt, das Azimut frei — die Bahn kommt AUS ihm
-            const sr = KM.sqrt(w()),
-                cr = KM.sqrt(1 - sr * sr),
-                Ar = 2 * KM.PI * w();
-            const d = [cr * KM.sin(Ar), sr, -cr * KM.cos(Ar)];
-            const L = dh / sr;
-            aus.push({
-                t,
-                m,
-                v,
-                beginn: [P[0] + (d[0] * L) / 2, P[1] + (d[1] * L) / 2, P[2] + (d[2] * L) / 2],
-                ende: [P[0] - (d[0] * L) / 2, P[1] - (d[1] * L) / 2, P[2] - (d[2] * L) / 2],
-                spurKm: L,
-                dauerS: L / v,
-            });
+            aus.push(spur(w, t, m, v, null, null));
+        }
+        // DIE STRÖME: die Sonnenlänge des Felds zur Mitte der Stunde (die Tage der Welt-Uhr sind die Tage des Kosmos), je Strom seine
+        // ZHR dort, der Radiant am Himmel des Orts (`feldLage` zur Uhr der Mitte) → die Zahl; je Meteor der Radiant zu SEINER Zeit,
+        // gestreut um `streu` (zwei Normal-Würfe quer zur Richtung, der Median des Abstands = streu)
+        const ST = kosmosStroeme(K);
+        if (ST.liste.length) {
+            const tag = (stunde + 0.5) / 24;
+            const sMitte = kSonneFeld(K, tag),
+                lamS = KM.atan2(sMitte[2], sMitte[0]);
+            const Lm = new Array(9);
+            const welt = (L, f) => [
+                L[0] * f[0] + L[1] * f[1] + L[2] * f[2],
+                L[3] * f[0] + L[4] * f[1] + L[5] * f[2],
+                L[6] * f[0] + L[7] * f[1] + L[8] * f[2],
+            ];
+            feldLage(sonnenWinkel(tag - KM.floor(tag)), bahn, sMitte, Lm);
+            for (const S of ST.liste) {
+                const zhr = stromZhr(S, lamS);
+                if (zhr < 0.01) continue;
+                const R = stromRadiant(S.komet, ST.heim, lamS);
+                const sinH = welt(Lm, R.feld)[1];
+                if (!(sinH > 0)) continue;
+                let zs = 0;
+                const ws = () => kU((K.s ^ 0x2b51c0de) >>> 0, zs++, lo ^ (S.j * 0x9e3779b1), hi);
+                const ns = poisson(zhr * sinH, ws());
+                // zwei Achsen quer zum Radianten (im Feld) für die Streuung
+                const f = R.feld,
+                    ax = KM.abs(f[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+                let e1 = [f[1] * ax[2] - f[2] * ax[1], f[2] * ax[0] - f[0] * ax[2], f[0] * ax[1] - f[1] * ax[0]];
+                const n1 = KM.hypot(e1[0], e1[1], e1[2]);
+                e1 = e1.map((c) => c / n1);
+                const e2 = [f[1] * e1[2] - f[2] * e1[1], f[2] * e1[0] - f[0] * e1[2], f[0] * e1[1] - f[1] * e1[0]];
+                const sig = S.streu / KM.sqrt(2 * KM.LN2);
+                const L = new Array(9);
+                for (let i = 0; i < ns; i++) {
+                    const t = ws();
+                    const m = KM.max(M.hellste, M.grenze0 + KM.log(ws()) / KM.log(S.r));
+                    const ta = (stunde + t) / 24;
+                    feldLage(sonnenWinkel(ta - KM.floor(ta)), bahn, sMitte, L);
+                    const rW = welt(L, f);
+                    if (!(rW[1] > 0)) continue;
+                    const g1 = KM.sqrt(-2 * KM.log(ws())),
+                        g2 = 2 * KM.PI * ws();
+                    const a = sig * g1 * KM.cos(g2),
+                        c = sig * g1 * KM.sin(g2);
+                    const fs = [0, 1, 2].map((q) => f[q] + a * e1[q] + c * e2[q]);
+                    const nf = KM.hypot(fs[0], fs[1], fs[2]);
+                    const d = welt(L, [fs[0] / nf, fs[1] / nf, fs[2] / nf]);
+                    if (!(d[1] > 0)) continue;
+                    aus.push(spur(ws, t, m, S.vInf, d, { strom: S.j, radiant: rW }));
+                }
+            }
         }
         return aus.sort((a, b) => a.t - b.t);
     }
@@ -2842,6 +3258,10 @@ var __weltLicht = (function () {
         e0,
         sonnenWinkel,
         sonnenRichtung,
+        sonnenStunde,
+        SONNE_LAUF,
+        sonnenLauf,
+        sonnenLaufProbe,
         sonnenBahn,
         BUEHNE_BAHN,
         himmelBahn,
@@ -2882,6 +3302,14 @@ var __weltLicht = (function () {
         METEOR,
         meteorRate,
         meteorStunde,
+        meteorLicht,
+        STROM,
+        kosmosStroeme,
+        stromZhr,
+        stromRadiant,
+        stromDatum,
+        stromProbe,
+        kSonneFeld,
         kosmosBand,
         kosmosBandLicht,
         kosmosBandUniformen,

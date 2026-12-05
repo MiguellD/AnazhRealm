@@ -949,10 +949,14 @@ class AnazhRealm_bild_himmel {
     // der Kopf von `beginn` nach `ende`, hinter ihm die Spur der Nachwirkung (`METEOR.nachS`). Jeder seiner Punkte ist ein Punkt im
     // STOFF DES EINEN Sternfelds (`_meteorPunkte`: eine Instanz-Menge am Stoff des Felds, an seinem Ort und in seiner Drehung): Licht,
     // Streu-Scheibe, Schwelle des Auges und die Wolke sind die der Sterne — kein zweiter Stoff. Die Lichtkurve über die Bahn x ∈ [0, 1]:
-    // 4x(1 − x) im Licht (gesetzt, symmetrisch); die Spur fällt im Quadrat zum Ende der Nachwirkung. Springt die Uhr (Reise, Wort,
-    // Laden: mehr als eine Stunde), fällt nichts nach.
-    // DIE ZÄHLUNG (die Sprosse): in dunkler Nacht (Sonne ≤ −18°, Himmel offen) zählt die Welt die Stunden und die Meteore, die sie
-    // zeigt, samt ihrer Spur in km — ab 6 dunklen Stunden und 30 Meteoren nennt sie Rate und Spur gegen das Band (je neue Stunde).
+    // das Gesetz des Kerns (`meteorLicht`, der Kennwert F je Meteor); die Spur fällt im Quadrat zum Ende der Nachwirkung. Springt die
+    // Uhr (Reise, Wort, Laden: mehr als eine Stunde), fällt nichts nach. Die Meteore der Ströme (ereignisse#2) fallen an DIESEM Ort
+    // (`meteorStunde(K, h, _sonnenBahn())`: ihr Radiant steht am Himmel der Breite und der Sternzeit) und laufen von ihm weg.
+    // DIE ZÄHLUNG (die Sprossen): in dunkler Nacht (Sonne ≤ −18°, Himmel offen) zählt die Welt die Stunden und die sporadischen
+    // Meteore, die sie zeigt, samt ihrer Spur in km — ab 6 dunklen Stunden und 30 Meteoren nennt sie Rate und Spur gegen das Band
+    // (ereignisse#1, je neue Stunde). Die Meteore eines Stroms zählt sie getrennt: je einer der Abstand seiner Spur (der Großkreis
+    // durch Beginn und Ende, vom Auge) zu seinem Radianten — ab 20 nennt sie das 90. Perzentil gegen ±2° und den Tag des Maximums über
+    // zehn Jahre der Bahn (`stromDatum`) gegen ±1 d (ereignisse#2).
     _meteore(sf, L) {
         const st = this.state,
             wm = st.worldMeta,
@@ -968,7 +972,7 @@ class AnazhRealm_bild_himmel {
         const S =
             this._meteorStand && this._meteorStand.K === k.K
                 ? this._meteorStand
-                : (this._meteorStand = { K: k.K, tau, aktiv: [], stunde: null, liste: null, zeigt: false, dunkelH: 0, n: 0, spur: [], gesagt: -1 }); // prettier-ignore
+                : (this._meteorStand = { K: k.K, tau, aktiv: [], stunde: null, liste: null, zeigt: false, dunkelH: 0, n: 0, spur: [], gesagt: -1, strom: new Map() }); // prettier-ignore
         const dt = tau - S.tau;
         if (dt > 0 && dt <= 1) {
             const dunkel = !!u && u.opacity.value > 0 && this._sonnenRichtung().y <= -Math.sin((18 * Math.PI) / 180);
@@ -976,16 +980,16 @@ class AnazhRealm_bild_himmel {
             for (let h = Math.floor(S.tau); h <= Math.floor(tau); h++) {
                 if (S.stunde !== h) {
                     S.stunde = h;
-                    S.liste = __weltLicht.meteorStunde(k.K, h);
+                    S.liste = __weltLicht.meteorStunde(k.K, h, this._sonnenBahn());
                 }
                 for (const m of S.liste) {
                     const t0 = h + m.t;
                     if (!(t0 > S.tau && t0 <= tau) || m.m > G) continue;
                     if (S.aktiv.length < MH.plaetze) S.aktiv.push({ m, ab: jetzt });
-                    if (dunkel) {
+                    if (dunkel && m.strom === null) {
                         S.n++;
                         S.spur.push(m.spurKm);
-                    }
+                    } else if (dunkel) this._stromZaehlt(S, m);
                 }
             }
             // DIE SPROSSE je neue Stunde (die Wörter wörtlich aus plan/worte.json, ereignisse#1)
@@ -1034,7 +1038,7 @@ class AnazhRealm_bild_himmel {
                     x = kopf - (j / (N - 1)) * nach;
                     const aus = alter > M.dauerS ? 1 - (alter - M.dauerS) / ME.nachS : 1;
                     const f = (1 - j / N) ** 2;
-                    const I = 4 * x * (1 - x) * f * aus;
+                    const I = __weltLicht.meteorLicht(x, M.F) * f * aus;
                     if (x > 0 && I > 1e-4) m = M.m - 2.5 * Math.log10(I);
                 }
                 mags[i] = m;
@@ -1054,6 +1058,38 @@ class AnazhRealm_bild_himmel {
         mf.instanceMatrix.needsUpdate = true;
         if (mf.instanceColor) mf.instanceColor.needsUpdate = true;
         mf.userData.kante.needsUpdate = true;
+    }
+    // DER STROM AM HIMMEL DES ORTS (ereignisse#2, `_meteore`): je gezeigter Meteor eines Stroms der Abstand seines Großkreises (Beginn ×
+    // Ende, vom Auge) zum Radianten seines Stroms zu seiner Zeit — ab 20 die Sprosse: das 90. Perzentil gegen ±2°, der Tag des
+    // Maximums über zehn Jahre (`stromDatum`, die Bahn der Heimat) gegen ±1 d, und die ZHR des Stroms im Maximum.
+    _stromZaehlt(S, m) {
+        const b = m.beginn,
+            e = m.ende,
+            r = m.radiant;
+        const n = [b[1] * e[2] - b[2] * e[1], b[2] * e[0] - b[0] * e[2], b[0] * e[1] - b[1] * e[0]];
+        const nl = Math.hypot(n[0], n[1], n[2]);
+        const abw = (Math.asin(Math.min(1, Math.abs(n[0] * r[0] + n[1] * r[1] + n[2] * r[2]) / nl)) * 180) / Math.PI;
+        const Z = S.strom.get(m.strom) || { abw: [], gesagt: false };
+        S.strom.set(m.strom, Z);
+        Z.abw.push(abw);
+        if (Z.gesagt || Z.abw.length < 20) return;
+        Z.gesagt = true;
+        const ST = __weltLicht.kosmosStroeme(S.K),
+            St = ST.liste.find((x) => x.j === m.strom);
+        const datum = __weltLicht.stromDatum(S.K, St, 10);
+        const a = Z.abw.slice().sort((x, y) => x - y);
+        const p90 = a[Math.min(a.length - 1, Math.floor(0.9 * a.length))];
+        this._sprosse(
+            "planet.kosmos.ereignisse",
+            2,
+            [
+                { wort: "maximum_festem_datum_abw_d", wert: datum.abwD, richtung: "≤", soll: 1, einheit: "d" },
+                { wort: "radiant_abw_grad", wert: p90, richtung: "≤", soll: 2, einheit: "°" },
+            ],
+            "",
+            { strom: St.j, meteore: a.length, zhrMax: Math.round(St.zhr * 10) / 10, rang: ST.liste.indexOf(St) + 1, tagMax: Math.round(datum.tage[0] * 100) / 100, vInf: Math.round(St.vInf * 10) / 10, radiantMedianGrad: Math.round(a[Math.floor((a.length - 1) / 2)] * 100) / 100 }, // prettier-ignore
+            "welt"
+        );
     }
     // DIE PUNKTE DER STERNSCHNUPPEN (`_meteore`): `HIMMEL.meteor` Plätze × Punkte als Instanz-Menge am STOFF des Sternfelds (dieselben
     // Knoten: Streu-Scheibe, Auge, Schwelle vor dem Himmel — die Kante je Punkt `aKante`, das Licht die Instanz-Farbe), dunkel
@@ -2423,6 +2459,19 @@ class AnazhRealm_bild_himmel {
                     sonne: { L: s.L, R: s.R, T: s.T, alterMa: s.alterMa, zeitMa },
                 };
                 this._himmelSprung = true;
+                // DER LAUF DER SONNE GEGEN MEEUS (Karte 2 planet.kosmos.himmelsmechanik#2, `__weltLicht.sonnenLaufProbe`): mit dem Körper
+                // dieser Welt (seine Schiefe) die Höhe der Sonne — die Länge des Schattens ist ihr Kotangens — aus DERSELBEN Bahn, die
+                // Licht und Schatten lesen, an 3 Breiten × 4 Daten gegen Meeus; dazu Deklination und Zeitgleichung über das Jahr und
+                // der Polartag bei 80° N im Juni (9 ms, EINMAL je Anker)
+                const P = __weltLicht.sonnenLaufProbe(a.neigungRad);
+                this._sprosse(
+                    "planet.kosmos.himmelsmechanik",
+                    2,
+                    [{ wort: "schattenlaenge_breiten_daten_meeus_abw_grad", wert: P.hoeheAbwGrad, richtung: "≤", soll: 0.5, einheit: "°" }], // prettier-ignore
+                    "",
+                    { deklAbwGrad: P.deklAbwGrad, zeitAbwMin: P.zeitAbwMin, polartagMinHoeheGrad: P.polartagMinHoeheGrad, schiefeGrad: (a.neigungRad * 180) / Math.PI }, // prettier-ignore
+                    "welt"
+                );
             },
             (e) =>
                 this._sonnenAnkerFrage === frage &&
