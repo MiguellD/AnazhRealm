@@ -565,7 +565,9 @@
         const heck = P.heck || "stufe";
         let backX;
         if (heck === "steil") {
-            backX = tailX + 0.06;
+            // `heckAbsatz`: wie weit der Fuß der Heckscheibe vor dem Heck steht (m) — am Schrägheck trägt die Klappe unter der
+            // Scheibe eine Schulter (Leuchten, Griffleiste), am Kasten keine
+            backX = tailX + (P.heckAbsatz != null ? P.heckAbsatz : 0.06);
             roofR = backX + dRk * (P.backlightRake != null ? P.backlightRake : 0.2);
         } // 2-BOX: Dach bis nahe Heck, steile Klappe, KEIN Kofferraum
         else if (heck === "fliess") {
@@ -2594,15 +2596,29 @@
             if (hasRearQ)
                 for (const sd of [-1, 1]) {
                     const gBr = Math.max(gB, footR);
-                    g.add(
-                        quad4(
-                            [dRx, gBr, sd * cwK],
-                            [xAtC2(gBr), gBr, sd * cwK],
-                            [xAtC2(gT), gT, sd * cwK],
-                            [dRx, gT, sd * cwK],
-                            M.glass
-                        )
-                    ); // hinteres Eckfenster (Sail) — Basis auf Schulter
+                    // DIE C-SÄULE IST BLECH (`cSaeule`, m): das Glas endet so weit VOR der Linie der Heckscheibe, dahinter steht
+                    // Lack — ohne sie reicht das Eckfenster bis an die Heckscheibe, und der Zweibox liest sich als Kombi
+                    const cS = P.cSaeule > 0 ? P.cSaeule : 0,
+                        xQ = (y) => Math.min(dRx, xAtC2(y) + cS);
+                    if (dRx - xQ(gBr) > 0.04 || !cS)
+                        g.add(
+                            quad4(
+                                [dRx, gBr, sd * cwK],
+                                [xQ(gBr), gBr, sd * cwK],
+                                [xQ(gT), gT, sd * cwK],
+                                [dRx, gT, sd * cwK],
+                                M.glass
+                            )
+                        ); // hinteres Eckfenster (Sail) — Basis auf Schulter
+                    if (cS) {
+                        // Blech zeigt EINE Seite: beide Umläufe, damit die Säule von außen und aus der Kabine steht
+                        const a = [xQ(gBr), gBr, sd * cwK],
+                            b = [xAtC2(gBr), gBr, sd * cwK],
+                            c = [xAtC2(yRoof), yRoof, sd * cwK],
+                            d = [xQ(yRoof), yRoof, sd * cwK];
+                        g.add(quad4(a, b, c, d, bodyMat));
+                        g.add(quad4(b, a, d, c, bodyMat));
+                    }
                     g.add(B(dRx, (gBr + yRoof) / 2, sd * cwK, 0.024, (yRoof - gBr) / 2, 0.024, bodyMat)); // Säule zwischen Hintertür und Eckfenster
                 }
         }
@@ -2828,7 +2844,8 @@
         } // Kopfstütze
         const frontCx = cowlX - 0.72;
         seatRow(frontCx); // vordere Reihe
-        if (tueren >= 4) seatRow(backX + 0.58); // hintere Reihe (nur 4-Türer)
+        // hintere Reihe (nur 4-Türer): vor der Heckscheibe, aber nie hinter der Hinterachse — am Schrägheck liegt dort der Laderaum
+        if (tueren >= 4) seatRow(Math.max(backX + 0.58, rAx + 0.42));
         {
             const tBot = Math.max(yFloor + 0.1, ySill + 0.01);
             g.add(B(frontCx + 0.1, (tBot + yFloor + 0.3) / 2, 0, 0.32, (yFloor + 0.3 - tBot) / 2, 0.06, M.trim));
@@ -6385,8 +6402,8 @@
                 fahrhoehe: 0.135,
                 guertel: 0.95, // GELESEN (Golf 8: Unterkante der Seitenscheibe 0,946 m; vorher 0,92)
                 dach: 1.46, // ANGABE (Golf 8: 1,456 m; gelesen 1,444)
-                kabineMitte: -0.1,
-                kabineLaenge: 1.2,
+                kabineMitte: -0.29, // GELESEN (Golf 8 Seitenansicht, 452,6 px/m am Radstand, ± 0,04: B-Säule 1,61 m hinter der Vorderachse; vorher −0,10)
+                kabineLaenge: 0.9, // GELESEN (Dachvorderkante 1,16 m hinter der Vorderachse — der Windschutz-Fuß steht 0,39 m HINTER ihr, der Wagen trägt eine Haube; vorher 1,2: Fuß über der Achse, das Bild eines Vans)
                 tumblehome: 0.1,
                 taille: 0.05,
                 tueren: 4,
@@ -6401,8 +6418,10 @@
                 pillarProfile: 0.012,
                 haunch: 0.015,
                 hoodArc: 0.012,
-                windshieldRake: 1.6,
-                backlightRake: 0.55,
+                windshieldRake: 1.5, // GELESEN (0,75 m Lauf über 0,46–0,51 m Höhe; vorher 1,6)
+                backlightRake: 0.62, // GELESEN (Heckscheibe Spoilerkante → Fuß: 0,62 m je m; vorher 0,55)
+                heckAbsatz: 0.15, // GEWÄHLT nach dem Bild (der Scheibenfuß trifft die geneigte Klappe über `heckSturz`; gelesen 0,15 scheinbar, 0,29 tiefen-korrigiert)
+                cSaeule: 0.65, // GELESEN (das Seitenglas endet 0,04 m VOR der Hinterachse, die Heckscheibe fußt 0,6–0,7 m dahinter: die C-Säule ist Blech)
                 schweller: 0.13, // GELESEN (Golf 8: Unterkante der Tür 0,264 m über der Straße)
                 bugStirn: 0.51, // GELESEN (Golf 8, tiefen-korrigiert ± 0,04; roh 0,59)
                 bugSturz: 0.59, // GELESEN (± 0,05 m je m)
