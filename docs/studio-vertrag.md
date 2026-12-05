@@ -1099,8 +1099,10 @@ Reglern `streichC`/`streichS` und dem Feld der Geologie `faltung` im Wildnis-Ter
 (Karte 2 planet.zeit.archiv: das Gestein trägt Zeit) `SCHICHTFOLGE` mit `SCHICHT_FAZIES` — `schichtMilieu` (die bereiste Geschichte
 eines Orts zu einer Zeit → Fazies), `schichtfolge` (die Phasen ab −540 Ma → Lagen mit Alter, Gestein, Milieu; der Abtrag frisst von
 oben, die Diskordanz trägt ihre Phasen), `schichtZeiten`/`schichtfolgeAus` (der Zeitplan der planet-ort-Fragen und ihr Abbild — der
-Leser `_schichtfolgeDerWelt` und die Station rechnen über dieselbe Funktion), `schichtfolgeAn` (Tiefe → Lage) und `schichtfolgeBei`
-(die Bank-Fläche des Fels-Gesetzes → Lage), der Schutt
+Leser `_schichtfolgeDerWelt` und die Station rechnen über dieselbe Funktion), `schichtfolgeAn` (Tiefe → Lage), `schichtfolgeBei`
+(die Bank-Fläche des Fels-Gesetzes → Lage) und der Fund einer Lage `fossilAn` (Karte 2 leben.evolution.fossil S1: eine Art liegt, wo ihr
+Milieu das der Lage trifft und ihre Zeit die der Lage schneidet — Art, Alter, Tiefe, Fazies; noch kein Leser in der Szene, die Probe
+der Funde in node), der Schutt
 `schuttKorn`/`schuttMittel`, die Decke des Bodens nach Steile, Feuchte, Licht und Klima (karte2.planet.relief.boden#1): der Schutt
 am Steilen `HANG_SCHUTT`/`HANG_SCHUTT_ST`/`hangSchuttAnteil`/`hangSchutt` (Flecken, deren Mittel die Kurve der Steile ist; die Ferne
 liest `HANG_SCHUTT_ST` im Boden-Shader) und der Fächer unter der Wand `SCHUTT_FAECHER`/`schuttFaecher` (der Schatten 27,5° ihrer
