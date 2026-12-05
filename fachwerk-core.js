@@ -4653,7 +4653,7 @@
             var pB = B.p,
                 pS = sollPlan(pB),
                 g = B.frag && B.fragStufe === 1 && !turmBau(B) && pS === pB ? B.frag : null,
-                sk = JSON.stringify([pS, B.q, B.masse || null, _raumDatum(B)]),
+                sk = sollSchluessel(B, pS),
                 da = SOLL_TON.get(sk);
             // der Wert: der Sicht-Ton und der Raum-Ton, den die Messung am Bau lässt (`B.innenTon`, die Scheibe der Stufe liest ihn)
             if (da) {
@@ -4717,6 +4717,29 @@
             SOLL_TON.set(sk, { sicht: B.sichtTon, innen: B.innenTon });
         }
         return B.sichtTon;
+    }
+    // EIN SOLL JE HAUS (der Bau-Satz: die L2 und ihr Wurf, die L3, reisen im selben Zug): der Schlüssel ist, was die Messung
+    // LIEST, nie das Datum, aus dem es fällt — der Plan ohne `__d`, der Ort, der Raum-Ton am Eingang, die Massen, Grundriss und
+    // Maße des Innenkörpers, das Raum-Licht je Körper und die Decken (`deckenZeile`) und die Liste der Körper (`koerperKarte`).
+    // Bis hier trug er das Raum-Datum selbst: der Mass-Bau der L2 und der Plan der L3 nennen dieselben Öffnungen in anderer
+    // Folge, ihre Messung ist dieselbe (11 von 12 Stilen), der Schlüssel nicht — jeder Wurf baute sein Soll ein zweites Mal
+    function sollSchluessel(B, pS) {
+        var raum = _raumDatum(B),
+            d = B.dims || {},
+            licht = B.masse && !turmBau(B) ? raumLichtJe(B, null).map(function (x) { return [x[1], x[2]]; }) : null; // prettier-ignore
+        return JSON.stringify([
+            pS,
+            B.q,
+            B.innenTon === undefined ? null : B.innenTon,
+            B.masse || null,
+            B.fp || null,
+            [d.W, d.D, d.eaveY],
+            licht,
+            deckenZeile(B.masse, raum),
+            koerperListe(B).map(function (x) {
+                return [x.rolle, x.teil];
+            }),
+        ]);
     }
     // der Plan des Solls: derselbe ohne das Detail am Bild (ohne `__d` derselbe Gegenstand)
     function sollPlan(p) {
