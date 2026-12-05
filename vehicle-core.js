@@ -6909,7 +6909,7 @@
                 leuchteB: 0.45,
                 tuerZug: 0.03,
             },
-            fx: { sig: "c", heck: "steil" },
+            fx: { sig: "c", heck: "steil", ahn: "klein" },
         },
         suv: {
             kind: "vehicle",
@@ -7114,7 +7114,7 @@
         const u = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
         if (j < M.ab || u >= (j - M.ab) / (M.voll - M.ab)) return { rezept: "karren", ov: null, stufe: "karren" };
         const e = Math.max(3, epocheAusJahr(j)); // die Achse des Jahrs, nie unter dem Motorwagen
-        return { rezept: gattung, ov: e === 4 ? null : { epoche: e }, stufe: EPOCHE_GESETZ[Math.round(e)].id };
+        return { rezept: gattung, ov: e === 4 ? null : { epoche: e }, stufe: stufeBei(e) };
     }
     // ── DAS BAND DER GATTUNG (mensch.fahrzeug.gestalt S1): woran das Auge die Gattung eines Wagens auf der Straße liest — Länge,
     // Höhe, Radstand, der Glas-Anteil der Flanke und die Neigung der Frontscheibe — als Band der Vorbilder. Quellen: Wikipedia-
@@ -7226,6 +7226,51 @@
                 },
             },
         },
+        // DIE PONTONFORM 1949 (Knoten der Zeit, `EPOCHE_ZWISCHEN`): je Ahn ein Vorbild der Jahre 1948–1950 mit den Maßen seines
+        // Herstellers bzw. eines Katalogs; der Umriss zwischen ihnen ist GEWÄHLT nach der Seitenansicht, die jedes Lexikon zeigt
+        // (Heckneigung, Haube, Dachlinie), die Räder aus der Reifengröße (Zoll: Felge + 2 × Flanke)
+        ponton: {
+            quelle: "Opel Kapitän 1948–1950: Länge 4620 mm, Radstand 2695 mm (Wikipedia), Höhe 1640 mm; Reifen 5.50-16 (ADAC Autokatalog, Kapitän ´50)",
+            L: 4.62,
+            H: 1.64,
+            WB: 2.695,
+            radD: 0.686,
+            gewaehlt: "Überhang vorn 0,75 m, hinten 1,175 m; Kofferraum-Deck 1,05 m, Heckscheibe ab 0,85 m, Dach 1,75–2,75 m ab Heck, Scheibenfuß 1,15 m, Haube 1,1 → 1,02 m, Unterkante 0,3 m",
+            form: [[[0, 0.3], [0, 0.7], [0.25, 0.92], [0.85, 1.05], [1.35, 1.55], [1.75, 1.64], [2.75, 1.64], [3.1, 1.15], [3.35, 1.1], [4.35, 1.02], [4.55, 0.85], [4.62, 0.55], [4.62, 0.3]]],
+            raeder: [[1.175, 0.343], [3.87, 0.343]],
+            ahn: {
+                klein: {
+                    quelle: "VW Käfer 1100 (1945–1953): Länge 4070 mm, Radstand 2400 mm, Höhe 1550 mm (Volkswagen Newsroom, Fahrzeugdaten); Reifen 5.00-16",
+                    L: 4.07,
+                    H: 1.55,
+                    WB: 2.4,
+                    radD: 0.66,
+                    gewaehlt: "Überhang vorn 0,71 m, hinten 0,96 m; das Heck fällt in einem Bogen vom Dach (1,5–2,05 m ab Heck) bis 0,5 m, Scheibenfuß 1,05 m, Haube 0,92 → 0,62 m, Unterkante 0,28 m",
+                    form: [[[0, 0.28], [0, 0.5], [0.12, 0.78], [0.45, 1.15], [0.95, 1.45], [1.5, 1.55], [2.05, 1.53], [2.45, 1.38], [2.75, 1.05], [3.3, 0.92], [3.8, 0.8], [4.0, 0.62], [4.07, 0.4], [4.07, 0.28]]],
+                    raeder: [[0.96, 0.33], [3.36, 0.33]],
+                },
+                renner: {
+                    quelle: "Porsche 356 (ab 1948): Länge 3870 mm, Radstand 2100 mm, Höhe 1300 mm (Wikipedia, die kürzeste Länge und das Coupé); Reifen 5.00-16",
+                    L: 3.87,
+                    H: 1.3,
+                    WB: 2.1,
+                    radD: 0.66,
+                    gewaehlt: "Überhang vorn 0,83 m, hinten 0,94 m; das Heck fällt im Bogen vom Dach (1,15–2,0 m ab Heck), Scheibenfuß 0,98 m, Haube 0,82 → 0,55 m, Unterkante 0,25 m",
+                    form: [[[0, 0.25], [0, 0.45], [0.2, 0.72], [0.6, 0.98], [1.15, 1.25], [1.6, 1.3], [2.0, 1.25], [2.3, 0.98], [2.9, 0.82], [3.5, 0.72], [3.8, 0.55], [3.87, 0.35], [3.87, 0.25]]],
+                    raeder: [[0.94, 0.33], [3.04, 0.33]],
+                },
+                liefer: {
+                    quelle: "VW Transporter T1 (ab 1950): Länge 4150 mm, Radstand 2400 mm, Höhe 1940 mm (ADAC Autokatalog); Reifen 5.50-16",
+                    L: 4.15,
+                    H: 1.94,
+                    WB: 2.4,
+                    radD: 0.686,
+                    gewaehlt: "Überhang vorn 0,72 m, hinten 1,03 m; der Kasten bis 1,94 m mit gerundeten Kanten, die Front unter der geteilten Scheibe gewölbt bis 0,55 m, Unterkante 0,3 m",
+                    form: [[[0, 0.3], [0, 1.75], [0.12, 1.9], [0.35, 1.94], [3.75, 1.94], [3.98, 1.85], [4.08, 1.55], [4.13, 1.0], [4.15, 0.55], [4.15, 0.3]]],
+                    raeder: [[1.03, 0.343], [3.43, 0.343]],
+                },
+            },
+        },
         heute: { grund: "ohne Museums-Quelle (heute)" },
         zukunft: { grund: "ohne Museums-Quelle (2150)" },
     };
@@ -7334,20 +7379,21 @@
         return oder ? und / oder : 0;
     }
     // die IoU einer Gattung auf einer Stufe (Stufe 1 des Baus, Raster 2 cm) — die Geometrie ist samen-frei (buildInstance), die
-    // Zahl gilt je (Gattung, Stufe) und bleibt gemerkt
+    // Zahl gilt je (Gattung, Stufe) und bleibt gemerkt. Die Stufe ist eine der Achse oder ein Knoten der Zeit (`stufeAchse`: der
+    // Knoten auf der Achse seines Jahrs). `ov` (das Labor): ein Stempel über dem Rezept — gerechnet, nie gemerkt.
     const _silhouetteMerk = new Map();
-    function silhouetteIoU(id, stufe) {
+    function silhouetteIoU(id, stufe, ov) {
         const k = id + "|" + stufe;
-        if (_silhouetteMerk.has(k)) return _silhouetteMerk.get(k);
+        if (!ov && _silhouetteMerk.has(k)) return _silhouetteMerk.get(k);
         const pre = PRESETS[id],
             V = pre && huelleVorbild(stufe, (pre.fx && pre.fx.ahn) || (pre.s && pre.s.ahn)),
-            e = EPOCHE_GESETZ.findIndex((E) => E.id === stufe);
+            e = stufeAchse(stufe);
         let w = null;
-        if (V && e >= 0 && !GATTUNG_STOFF[(pre.fx && pre.fx.topo) || (pre.s && pre.s.topo)]) {
-            const g = buildInstance(id, 0, 1, { epoche: e });
+        if (V && e != null && !GATTUNG_STOFF[(pre.fx && pre.fx.topo) || (pre.s && pre.s.topo)]) {
+            const g = buildInstance(id, 0, 1, Object.assign({ epoche: e }, ov));
             if (g) w = silhouetteIoUHuelle(seitenSilhouette(g, 0.02), V);
         }
-        _silhouetteMerk.set(k, w);
+        if (!ov) _silhouetteMerk.set(k, w);
         return w;
     }
     // DIE ZEILE DER STUFE 2 für eine Flotte (die Gattungen eines Orts): der kleinste Wert über Gattung × Stufe mit Hülle; `bau` nennt
@@ -7418,7 +7464,7 @@
     // trägt den Lack des Samens).
     // `gestalt` nennt die Baugruppen, die die eigene Gestalt beim Namen trägt (die Linse E zählt sie am Bau; wer sie trägt, trägt
     // nie die Haut von heute `autoHaut`). Zwischen zwei Stufen interpoliert die Form stetig, die Sprünge trägt die nächste Stufe (Math.round): der Motorwagen
-    // springt bei 2,5 aus der Kutsche, die Felge bei 3,5 aus dem Speichenrad. „heute" trägt nichts — der Regler auf 4 (und
+    // springt bei 2,5 aus der Kutsche, das Scheibenrad der Pontonform 1946 (3,37, ein Knoten der Zeit: `EPOCHE_ZWISCHEN`) aus dem Speichenrad. „heute" trägt nichts — der Regler auf 4 (und
     // jeder Bau ohne Epoche) ist der Bau von heute, byte-gleich (gate:asset-contract).
     const EPOCHE_GESETZ = [
         {
@@ -7495,8 +7541,10 @@
         },
         // DER WEG NACH HEUTE (omen-d zeit1, `bahn`): die Form läuft nicht linear über die 125 Jahre, sie holt früh auf — das Dach,
         // das Rad, die Bodenfreiheit und die Überhänge hatten um 1960 schon drei Viertel des Wegs hinter sich (Zwischen-Epoche
-        // 3,5 = 1962: der Bruchteil 1 − (1 − t)² = 0,75; vorher 0,5 — ein Kasten auf hohen Rädern statt einer Limousine der Zeit)
-        { id: "heute", lab: "heute", jahr: 2025, bahn: 2 },
+        // 3,5 = 1962: der Bruchteil 1 − (1 − t)² = 0,75; vorher 0,5 — ein Kasten auf hohen Rädern statt einer Limousine der Zeit).
+        // Seit der Pontonform (Koordinator 5.12., `EPOCHE_ZWISCHEN`) trägt ein Knoten mit den Maßen von 1949 das frühe Aufholen:
+        // die Form läuft linear über ihn, die Kurve `bahn` (1 − (1 − t)²) fiel — sie las 1949 als Kasten von 1910.
+        { id: "heute", lab: "heute", jahr: 2025 },
         {
             id: "zukunft",
             lab: "Zukunft",
@@ -7511,6 +7559,37 @@
         },
     ];
     const EPOCHE_FORM = ["radstand", "spur", "ueberhangV", "ueberhangH", "taille", "radR", "fahrhoehe", "guertel", "dach", "kabineMitte", "kabineLaenge", "tumblehome", "windshieldRake", "radVorn", "verdeck"];
+    // DIE KNOTEN DER ZEIT (Koordinator 5.12., „1949 liest wie 1910“): Formen zwischen zwei Stufen, die keine eigene Stufe der
+    // Achse sind (der Regler 0…5 und jeder Stempel behalten ihre Bedeutung) — `epocheKnoten` führt die Form über sie.
+    // DIE PONTONFORM (1949): der Kotflügel verschmilzt mit dem Leib, die Haube wird breit, die Scheibe steht steil, die Räder
+    // werden kleiner, das Trittbrett fällt — die Haut des Wagens ist eine Fläche, nicht mehr Kasten auf Rahmen: ab 1946 trägt
+    // jeder Wagen mit Motor die Haut (kein `topo`, die Stoffe und der Lack von heute), mit den Maßen seiner Zeit. Die Maße
+    // tragen die Vorbilder der Hülle (`SILHOUETTE_HUELLE.ponton`); was ihre Quelle nicht nennt, ist GEWÄHLT, am Umriss des
+    // Vorbilds gelesen.
+    const EPOCHE_ZWISCHEN = [
+        {
+            id: "ponton",
+            lab: "Ponton",
+            zwischen: true,
+            jahr: 1949,
+            ab: 1946,
+            erbe: 0.15,
+            // die Limousine der Zeit (Opel Kapitän 1948: L 4,62 m, Radstand 2,695 m, H 1,64 m, Reifen 5.50-16) — der Grund der
+            // Gattungen ohne eigenen Ahn (Limousine, SUV)
+            s: { radstand: 2.695, spur: 1.4, ueberhangV: 0.75, ueberhangH: 1.175, radR: 0.343, felge: 0.6, fahrhoehe: 0.2, guertel: 1.12, dach: 1.64, kabineMitte: -0.62, kabineLaenge: 1.25, tumblehome: 0.14, taille: 0.02, windshieldRake: 0.55, backlightRake: 0.9, haube: 1.0, haubeBogen: 0.6, bugStirn: 0.6, bugSturz: 0.35, heckStirn: 0.6, heckSturz: 0.5, schweller: 0.25, roofArc: 0.05, cSaeule: 0.5 },
+            // das Scheibenrad unter der Radkappe (die geschlossene Scheibe der Achse, ihr Deckel im Eisen des gepressten Stahls)
+            gestuft: { heck: "stufe", rad: "aero" },
+            stoffe: { rimD: "eisen" },
+            ahn: {
+                // der Kleinwagen der Zeit (VW Käfer 1100, 1945–1953: L 4,07 m, Radstand 2,40 m, H 1,55 m — VW Newsroom; Reifen 5.00-16)
+                klein: { radstand: 2.4, spur: 1.29, ueberhangV: 0.71, ueberhangH: 0.96, radR: 0.33, felge: 0.62, fahrhoehe: 0.17, guertel: 1.02, dach: 1.55, kabineMitte: -0.75, kabineLaenge: 1.1, tumblehome: 0.16, windshieldRake: 0.6, backlightRake: 1.4, haube: 0.85, haubeBogen: 0.5, bugStirn: 0.45, bugSturz: 0.4, heckStirn: 0.45, heckSturz: 0.9, schweller: 0.24, roofArc: 0.09, gestuft: { heck: "fliess" } },
+                // der Renner der Zeit (Porsche 356, ab 1948: L 3,87 m, Radstand 2,10 m, H 1,30 m; Reifen 5.00-16)
+                renner: { radstand: 2.1, spur: 1.29, ueberhangV: 0.83, ueberhangH: 0.94, radR: 0.33, felge: 0.62, fahrhoehe: 0.16, guertel: 0.85, dach: 1.3, kabineMitte: -0.7, kabineLaenge: 0.9, tumblehome: 0.18, windshieldRake: 0.9, backlightRake: 1.8, haube: 0.75, haubeBogen: 0.6, bugStirn: 0.4, bugSturz: 0.45, heckStirn: 0.45, heckSturz: 1.0, schweller: 0.22, roofArc: 0.08, gestuft: { heck: "fliess" } },
+                // der Lieferwagen der Zeit (VW Transporter T1, ab 1950: L 4,15 m, Radstand 2,40 m, H 1,94 m — ADAC; Reifen 5.50-16)
+                liefer: { radstand: 2.4, spur: 1.37, ueberhangV: 0.72, ueberhangH: 1.03, radR: 0.343, felge: 0.6, fahrhoehe: 0.2, guertel: 1.25, dach: 1.94, kabineMitte: 0.1, kabineLaenge: 2.9, tumblehome: 0.05, windshieldRake: 0.25, haube: 1.2, bugStirn: 1.2, bugSturz: 0.3, heckStirn: 1.5, heckSturz: 0.2, schweller: 0.25, roofArc: 0.03 },
+            },
+        },
+    ];
     function epocheZiel(E, P, k) {
         const A = E.ahn && P.ahn && E.ahn[P.ahn];
         if (A && A[k] != null) return A[k];
@@ -7556,6 +7635,8 @@
         if (t === 0 && !E0.s && !E0.gestuft && !E0.stoffe) return P; // eine Stufe, die nichts trägt (heute), formt nichts
         const Q = Object.assign({}, P);
         delete Q.epoche;
+        const Z = t > 0 && i1 !== i0 ? EPOCHE_ZWISCHEN.filter((K) => K.jahr > E0.jahr && K.jahr < E1.jahr) : [];
+        if (Z.length) return epocheKnoten(P, Q, E0, E1, Z, t);
         const tf = E1.bahn && i1 !== i0 ? 1 - Math.pow(1 - t, E1.bahn) : t;
         for (const k of EPOCHE_FORM) {
             const a = epocheZiel(E0, P, k),
@@ -7569,6 +7650,63 @@
         Q.epocheStufe = Es.id;
         return Q;
     }
+    // DER WEG ÜBER DIE KNOTEN (Koordinator 5.12., „1949 liest wie 1910“): trägt der Weg zwischen zwei Stufen einen Knoten seiner
+    // Zeit (`EPOCHE_ZWISCHEN`), läuft die Form stückweise linear über ihn — von Stufe zu Knoten zu Stufe —, und die Sprünge
+    // (`gestuft`) trägt, wessen Schwelle die Achse überschritten hat: die des Knotens ist sein Jahr `ab` (die Pontonform ab
+    // 1946), die der Stufe danach die Mitte zwischen beiden. Ein Maß, das der Knoten nennt und keine Regler-Grundlage hat
+    // (Haube, Bug, Heck des Blechs), gilt absolut; die Maße des Grund-Wagens erben wie die Stufen (`erbe`). Der Ahn des Rezepts
+    // (`ahn`: klein, renner, liefer) trägt seine eigene Form und seine eigenen Sprünge.
+    function knotenWert(K, P, k) {
+        const A = K.ahn && P.ahn && K.ahn[P.ahn];
+        if (A && A[k] != null) return A[k];
+        if (!K.s || K.s[k] == null) return P[k];
+        const ref = DEFAULT_P[k] != null ? DEFAULT_P[k] : BASE_P[k];
+        return ref == null || P[k] == null ? K.s[k] : K.s[k] + (P[k] - ref) * K.erbe;
+    }
+    function epocheKnoten(P, Q, E0, E1, Z, t) {
+        const span = E1.jahr - E0.jahr;
+        const kn = [{ t: 0, E: E0, w: (k) => epocheZiel(E0, P, k) }];
+        for (const K of Z) kn.push({ t: (K.jahr - E0.jahr) / span, ab: (K.ab - E0.jahr) / span, E: K, w: (k) => knotenWert(K, P, k) });
+        kn.push({ t: 1, E: E1, w: (k) => epocheZiel(E1, P, k) });
+        let a = 0;
+        while (a < kn.length - 2 && t > kn[a + 1].t) a++;
+        const [A, B] = [kn[a], kn[a + 1]],
+            u = (t - A.t) / (B.t - A.t);
+        const schluessel = new Set(EPOCHE_FORM);
+        for (const K of [A.E, B.E]) {
+            if (!K.zwischen) continue;
+            for (const k in K.s || {}) schluessel.add(k);
+            const Ah = K.ahn && P.ahn && K.ahn[P.ahn];
+            for (const k in Ah || {}) if (typeof Ah[k] === "number") schluessel.add(k);
+        }
+        for (const k of schluessel) {
+            const x = A.w(k),
+                y = B.w(k);
+            if (x == null && y == null) continue;
+            Q[k] = x == null ? y : y == null ? x : x + (y - x) * u;
+        }
+        // die Schwelle je Knoten: sein `ab`, sonst die Mitte zu seinem Vorgänger
+        let s = kn[0];
+        for (let i = 1; i < kn.length; i++) if (t + 1e-9 >= (kn[i].ab != null ? kn[i].ab : (kn[i - 1].t + kn[i].t) / 2)) s = kn[i]; // das Jahr der Schwelle selbst trägt sie (die Achse rundet)
+        const Es = s.E;
+        if (Es.gestuft) Object.assign(Q, Es.gestuft);
+        const Ah = Es.zwischen && Es.ahn && P.ahn && Es.ahn[P.ahn];
+        if (Ah && Ah.gestuft) Object.assign(Q, Ah.gestuft);
+        Q.epocheStufe = Es.id;
+        return Q;
+    }
+    // die Achse einer Stufe oder eines Knotens (der Knoten auf der Achse seines Jahrs)
+    function stufeAchse(id) {
+        const i = EPOCHE_GESETZ.findIndex((E) => E.id === id);
+        if (i >= 0) return i;
+        const K = EPOCHE_ZWISCHEN.find((X) => X.id === id);
+        return K ? epocheAusJahr(K.jahr) : null;
+    }
+    // die Stufe, die die Achse e baut (der Name; „heute“ ohne Sprung)
+    function stufeBei(e) {
+        const Q = epocheZeit({ epoche: e });
+        return (Q && Q.epocheStufe) || "heute";
+    }
     // Das Jahr eines Orts → die Achse (stückweise linear zwischen den Jahren der Stufen, geklemmt).
     function epocheAusJahr(jahr) {
         const J = EPOCHE_GESETZ.map((E) => E.jahr);
@@ -7577,7 +7715,8 @@
         return J.length - 1;
     }
     function epocheStufe(P) {
-        return EPOCHE_GESETZ.find((E) => E.id === (P && P.epocheStufe)) || null;
+        const id = P && P.epocheStufe;
+        return EPOCHE_GESETZ.find((E) => E.id === id) || EPOCHE_ZWISCHEN.find((K) => K.id === id) || null;
     }
     function presetPatch(id) {
         const pre = PRESETS[id];
@@ -7765,6 +7904,10 @@
         BASE_P: BASE_P,
         // die Zeit-Achse (rein additiv): die Tafel der Stufen, die Form eines P, das Jahr eines Orts auf der Achse
         EPOCHE_GESETZ: EPOCHE_GESETZ,
+        // die Knoten der Zeit zwischen den Stufen (die Pontonform 1949) und die Achse einer Stufe oder eines Knotens
+        EPOCHE_ZWISCHEN: EPOCHE_ZWISCHEN,
+        stufeAchse: stufeAchse,
+        stufeBei: stufeBei,
         epocheForm: epocheForm,
         // die Gattungen ohne Motor und auf dem Wasser (fahrzeug-gattung, rein additiv): das Gesetz des Rumpfs, die Welle des
         // Gewässers, der Antrieb des Muskels, die Form der Gattung im EINEN Durchgang
