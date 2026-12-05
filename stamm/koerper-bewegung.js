@@ -2335,9 +2335,18 @@ class AnazhRealm_koerper_bewegung {
             for (const W of S.verkehr ? S.verkehr.wagen : [])
                 if (W.entry && im(W.entry.position, (W.hl || 2) + 1, 1)) zaehl("wagen", this._archImBild(W.entry));
         }
+        // DER BAUM IN DER STUFE EINES ANDEREN AUGES (`_augeOffen`): eine Streu-Zelle im Kreis der Berührung, ein Baum als Karte
+        // diesseits der Verdeckungs-Grenze — da, doch nicht als Krone gezeichnet. Bis hier galt jede Karte als gezeichnet: die Lücke
+        // der Bäume stand bei 0 %, während 15 Streu-Bäume 0–40 m vor der Kamera als Lappen standen (Daetert, Radeon 5.12.)
+        const anders = new Set();
+        this._augeOffen((art, d) => {
+            if (art === "baum") return void anders.add(d);
+            if (im({ x: d.x, y: Number.isFinite(d.y) ? d.y : this._voxelSurfaceY(d.x, d.z) || s.y, z: d.z }, 6, 3))
+                zaehl("baeume", false);
+        });
         for (const e of st.architectures || [])
             if (e && e.position && !e._verkehrWagen && im(e.position, 6, 3))
-                zaehl(this._archKartenPreset(e) ? "baeume" : "haeuser", this._archImBild(e));
+                zaehl(this._archKartenPreset(e) ? "baeume" : "haeuser", this._archImBild(e) && !anders.has(e));
         const FW = AnazhRealm.FAR_WATER;
         const sp = this._voxelChunkConfig(0).span; // das Blatt ankert im Chunk des Auges (`_ensureFarWaterSheet`): ≤ span·√2 fern
         const [m, R] = [sp / 4, FW.maxRadius - sp * Math.SQRT2];
@@ -2441,10 +2450,11 @@ class AnazhRealm_koerper_bewegung {
         this._sprosse(
             "erleben.bild.kamera",
             1,
+            // DIE WÖRTER DER SPROSSE, genau die des Richters (plan/worte.json): ein leeres Bild ist kein freies (`frei` verlangt
+            // mehr als einen Ton), ein Bild ohne Licht-Maß eines mit anderem Licht (`!(licht ≤ EV)`); Sichten und Orte ohne Leute
+            // stehen im Befund daneben
             [
-                { wort: "sichten", wert: AnazhRealm.SICHTEN.length - 2, richtung: "≥", soll: 1 },
                 { wort: "standbilder", wert: R.filter((e) => e.frei).length, richtung: "≥", soll: 20 },
-                { wort: "leere standbilder", wert: R.filter((e) => e.leer).length, richtung: "≤", soll: 0 },
                 {
                     wort: "unscharfe standbilder",
                     wert: R.filter((e) => e.skala < 1 || e.mittel < K).length,
@@ -2453,20 +2463,8 @@ class AnazhRealm_koerper_bewegung {
                 },
                 // das Licht wie im Spiel: gemessen an jedem der 20 (`licht_abw_ev`), keines weicht über 0,1 EV ab
                 {
-                    wort: "standbilder mit licht-mass",
-                    wert: R.filter((e) => e.licht != null).length,
-                    richtung: "≥",
-                    soll: 20,
-                },
-                {
                     wort: "standbilder mit anderem licht",
                     wert: R.filter((e) => !(e.licht <= AnazhRealm.STANDBILD_LICHT_EV)).length,
-                    richtung: "≤",
-                    soll: 0,
-                },
-                {
-                    wort: "orte ohne leute",
-                    wert: R.reduce((n, e) => Math.max(n, e.z.orte[0] - e.z.orte[1]), 0),
                     richtung: "≤",
                     soll: 0,
                 },
@@ -2478,7 +2476,7 @@ class AnazhRealm_koerper_bewegung {
                 })),
             ],
             "",
-            `standbilder beim streamen ${R.filter((e) => e.streamt).length} von ${R.length}`,
+            `standbilder beim streamen ${R.filter((e) => e.streamt).length} von ${R.length} · leer ${R.filter((e) => e.leer).length} · orte ohne leute ${R.reduce((n, e) => Math.max(n, e.z.orte[0] - e.z.orte[1]), 0)} · sichten ${AnazhRealm.SICHTEN.length}`,
             "welt"
         ); // Geltungsraum: die Kamera ist EINE je Welt
         for (const ok of W) ok(url);

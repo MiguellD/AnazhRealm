@@ -1111,7 +1111,8 @@ class AnazhRealm_bild_himmel {
     _tickCanopyStreaming() {
         const atmo = this.state.atmosphere;
         if (!atmo || atmo.canopyStreaming !== true) return 0;
-        const pm = this.state.playerMesh && this.state.playerMesh.position;
+        // das Fenster steht um das lebende Auge (`_daseinAuge`, erleben.bild.kamera S1): in der freien Sicht die Kamera, die zeichnet
+        const pm = this._daseinAuge();
         if (!pm) return 0;
         const C = this._canopyChunkConfig();
         const playerRegX = Math.floor(pm.x / C.regionM);

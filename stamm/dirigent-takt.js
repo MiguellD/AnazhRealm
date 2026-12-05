@@ -528,13 +528,15 @@ class AnazhRealm_dirigent_takt {
                                                 ? `Wesen offen ${o.wesen} (Wiederkehr ${o.wesen - this._geburtenAusstehend()} · Geburten ${this._geburtenAusstehend()})`
                                                 : o.huellen
                                                   ? `Hüllen offen ${o.huellen}`
-                                                  : o.ankunft
-                                                    ? `Ankunft gleitet ${o.ankunft}`
-                                                    : o.tore
-                                                      ? `Tore offen ${o.tore} (das Fenster wartet auf sein Ziel)`
-                                                      : o.zeichnung
-                                                        ? `Zeichnung offen ${o.zeichnung}: ${this._zeichnungZeuge()}`
-                                                        : null;
+                                                  : o.auge
+                                                    ? `Auge offen ${o.auge} (Bäume in der Stufe eines anderen Auges)`
+                                                    : o.ankunft
+                                                      ? `Ankunft gleitet ${o.ankunft}`
+                                                      : o.tore
+                                                        ? `Tore offen ${o.tore} (das Fenster wartet auf sein Ziel)`
+                                                        : o.zeichnung
+                                                          ? `Zeichnung offen ${o.zeichnung}: ${this._zeichnungZeuge()}`
+                                                          : null;
         // DER SCHIRM DIESES TAKTS (w28-probe-schirm): die Zeilen, an denen er wählte — wechselten sie seit dem letzten, bricht das die
         // Ruhe wie eine Regung (`_weltSteht` fragt zwischen den Takten selbst, ob der Schirm seither wechselte)
         // (stufe-ein-auge: `zeilen` bleibt die Zahl, die das Bild liest; `wahl` trägt dazu das Sichtfeld der EINEN Brennweite)
@@ -601,6 +603,7 @@ class AnazhRealm_dirigent_takt {
                 horizont: 0,
                 blende: 0,
                 huellen: 0,
+                auge: 0,
                 zeichnung: 0,
                 tore: 0,
                 alter: 0,
@@ -685,6 +688,7 @@ class AnazhRealm_dirigent_takt {
         // sie fühlt — bis dahin stößt kein Leib an ihnen; offen nur, die ein Leib fragt (`_huellenOffen`, w14-ankunft-weg): was
         // keiner fragt, baut niemand, die Welt steht ohne sie
         o.huellen = this._huellenOffen();
+        o.auge = this._augeOffen(); // was am Auge, das zeichnet, noch in der Stufe eines anderen Auges steht (erleben.bild.kamera S1)
         // DIE WELT STEHT, WENN SIE GEZEICHNET IST (w28-welt-steht): bis hier zählte jedes Feld GESETZTES (das Tor trägt seine Membran,
         // die Schlange ist leer), nie GEZEICHNETES — ein Bürger der Welt-Szene, dessen Pipeline der GPU-Prozess noch übersetzt, zeichnet
         // nicht (`_erstWartet` (3)), und die Welt durfte sich ruhig nennen. Gemessen an der Radeon mit der kalten Platte der GTX 1050
@@ -738,6 +742,54 @@ class AnazhRealm_dirigent_takt {
             }
         }
         return o;
+    }
+    // DAS AUGE HAT NACHGELADEN (erleben.bild.kamera S1, `o.auge`): was am Auge, das zeichnet, noch in der Stufe eines ANDEREN Auges
+    // steht — die Bäume der Streu im Kreis der Berührung um das lebende Auge (`_daseinAuge`, SCATTER.promoteM: dort ist jeder Baum
+    // ein echter Eintrag, `_tickScatterStreaming` (3)), solange sie noch als Streu-Zelle stehen, und jeder Baum-Eintrag diesseits der
+    // Verdeckungs-Grenze (OCCLUSION.occDist) um das Auge der Stufen (`_lodAuge`), der als Karte steht, wo seine Wahl am Abstand
+    // (`_chooseLODForDistance`, mit Hysterese-Zustand und Sichthöhe wie `_archStufeUrteil`) eine feinere Stufe nennt. `je(art, ding)`
+    // (optional) nimmt jedes. Bis hier wusste die Welt es nicht: die Sonde `bild` setzte die Kamera 86 m vom Spieler, die Welt
+    // nannte sich nach 0 Takten angekommen, und 15 Streu-Bäume und 2 Baum-Einträge in 0–40 m vor der Kamera standen als Karte (Daetert,
+    // Radeon 5.12.: die Kronen als verschmierte Lappen). Der Profi (Epic, UE5 World Partition, Doku 2025): „The state of a World
+    // Partition cell is determined by nearby streaming sources“ — die Quelle folgt dem Pawn, `ForceUsingCameraAsStreamingSource`
+    // legt sie auf die Kamera, die Kamera der Simulation ist selbst eine Quelle; Zelle 128 m, Lade-Reichweite 256 m um die Quelle.
+    _augeOffen(je) {
+        const st = this.state;
+        const a = this._daseinAuge();
+        const s = this._lodAuge();
+        if (!a || !s) return 0;
+        const M = this._augeOffenMemo || (this._augeOffenMemo = { v: [], n: 0 });
+        const v = [st.weltTakt | 0, a.x, a.z, s.x, s.z, this._weltRegung | 0, this._bauRegung | 0];
+        if (!je && v.every((x, i) => x === M.v[i])) return M.n;
+        let n = 0;
+        const SC = AnazhRealm.SCATTER;
+        const [pr, regM] = [SC.promoteM, SC.regionM];
+        const map = st.scatterRegions;
+        for (let rx = Math.floor((a.x - pr) / regM); map && rx <= Math.floor((a.x + pr) / regM); rx++)
+            for (let rz = Math.floor((a.z - pr) / regM); rz <= Math.floor((a.z + pr) / regM); rz++) {
+                const reg = map.get(`${rx},${rz}`);
+                for (const c of reg && Array.isArray(reg.cells) ? reg.cells : []) {
+                    if (!c || !c.slots || !c.promotable || (c.x - a.x) ** 2 + (c.z - a.z) ** 2 > pr * pr) continue;
+                    if (this._scatterIsCellPromoted(c.x, c.z, c.layer)) continue;
+                    n++;
+                    if (je) je("streu", c);
+                }
+            }
+        const R = AnazhRealm.OCCLUSION.occDist;
+        const ferne = this._ankunftsFerne();
+        for (const e of st.architectures || []) {
+            if (!e || !e.position || !(e._lodLevel >= 2) || e._occluded === true || !this._archStufeWaehlt(e)) continue;
+            const d = Math.hypot(e.position.x - s.x, e.position.z - s.z);
+            if (d > R || !e._lodSpecies || !Number.isFinite(e._lodVariantIndex)) continue;
+            const visH = this._lodTreeVisHeight(e);
+            if (visH === null) continue; // die Höhen-Stufe lädt: die Bauten der Foundry halten die Welt (`o.foundry`)
+            const zustand = e._lodAmAbstand === true && ferne <= 1 ? e._lodLevel : undefined;
+            if (this._chooseLODForDistance(d * ferne, e._bruecke ? undefined : zustand, visH) >= 2) continue;
+            n++;
+            if (je) je("baum", e);
+        }
+        if (!je) [M.v, M.n] = [v, n];
+        return n;
     }
     // DER OFFENE WALD (`o.wald`, die EINE Zählung): die Schlange des Walds, seine Pflanz- und Saat-Wartenden, die Würfe der
     // Pflanz-Schlange und der Nachwuchs der frischen Taten — Leser: der Stand (`_weltOffen`) und die Frist (`_fristStellen`)
@@ -816,7 +868,7 @@ class AnazhRealm_dirigent_takt {
             ` · Würfe ${P.length} (außer Blick ` +
             `${P.filter((t) => t && !this._rangImErstenBlick(this._foundryAuftragD2(t.position))).length}) · Nachwuchs ` +
             `${n(this._sukzessionNeu)} · Karten: ${(this._impostorBakeQueue || []).map((k) => zelle(k))} · halbe ` +
-            `${o ? `${o.z.key} r${o.r} v${o.v | 0}${o.frage ? " frage" : ""}` : "-"} · Wesen des Stands ${n(this._wesenAusstehend())} · Geburten ${this._geburtenAusstehend()} · Leine ${this._gpuLeineStraff()} · Zeichnung ${this._zeichnungZeuge() || "ganz"} · Tore ohne Fenster ${this._toreOffen()} · Weltbild ` +
+            `${o ? `${o.z.key} r${o.r} v${o.v | 0}${o.frage ? " frage" : ""}` : "-"} · Wesen des Stands ${n(this._wesenAusstehend())} · Geburten ${this._geburtenAusstehend()} · Leine ${this._gpuLeineStraff()} · Zeichnung ${this._zeichnungZeuge() || "ganz"} · Tore ohne Fenster ${this._toreOffen()} · Auge ${this._augeOffen()} · Weltbild ` +
             `${st._weltbildDa ? "da" : `fehlt: ${this._weltbildFehlt()}`} · Lade-Takt ${this._ladeTakt()} · Frist ` +
             `${this._bauFristOhneEnde() ? "ohne Ende" : "im Takt"} · Hunger ${[...(this._bauHunger || [])].map(([k, h]) => `${k} ${h.hunger}/${h.satt}`)}` +
             ` · nach der Frist ${[...(this._bauHunger || [])].filter(([, h]) => h.nachMax > 0).map(([k, h]) => `${k} ${h.nachMax.toFixed(1)} ms`)}`
