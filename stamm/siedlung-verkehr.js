@@ -815,13 +815,19 @@ class AnazhRealm_siedlung_verkehr {
     }
 
     // DIE LAGE SEINER LINIE zur Stunde, ohne die Frage nach der Schicht (`_verkehrWo` fragt sie; der Tag des Fahrers am fernen
-    // Wagen, siedlung-bewohner `_bewohnerWo`, weiß sie schon) → { x, z, gier, v, s, i, faehrt, linie, zug } oder null
+    // Wagen, siedlung-bewohner `_bewohnerWo`, weiß sie schon) → { x, z, gier, v, s, i, faehrt, linie, zug, tau } oder null.
+    // DIE FUNKTION TRÄGT DAS WARTEN (Koordinator 5.12. 18:44): die Lage ist f(t − δ) — δ (`W.delta`, s) ist EIN Wert je Wagen, kein
+    // Zähler: er ändert sich nur am Ende eines Wartens (`_verkehrWarteSchritt`) und wenn der vor ihm wartete (`_verkehrWartenErbt`)
     _verkehrLinieLage(W, stunde) {
         const FP = W.S && W.S.verkehr && W.S.verkehr.fahrplan;
         const wf = W.fahrplan;
         if (!FP || !wf) return null;
-        const P = FP.linien[wf.li];
-        const L = AnazhRealm._verkehrLage(P, stunde * this._bewohnerStundeSek() + wf.phi);
+        return this._verkehrLinieBei(W, FP.linien[wf.li], stunde * this._bewohnerStundeSek() + wf.phi - (W.delta || 0));
+    }
+    // die Lage der Linie P zur Linien-Zeit τ samt ihrem Zug (`zugAb`)
+    _verkehrLinieBei(W, P, tau) {
+        const L = AnazhRealm._verkehrLage(P, tau);
+        L.tau = tau;
         let [lo, hi] = [0, P.zugAb.length - 1];
         while (lo < hi) {
             const m = (lo + hi + 1) >> 1;
@@ -1559,12 +1565,13 @@ class AnazhRealm_siedlung_verkehr {
         const V = AnazhRealm.VERKEHR;
         const e = W.entry;
         const fz = e._fahr;
-        const L =
+        let L =
             !W.heim && W.fahrplan && VK.fahrplan && e._fahrSatz
                 ? this._verkehrLinieLage(W, this._verkehrStunde())
                 : null;
         if (!L) {
             if (W.folgt) {
+                if (W.warte) this._verkehrWarteEnde(S, W, null);
                 W.folgt = false;
                 [W.fernStand, W.fernStempel] = [null, null];
                 const Lh = W.fahrplan && VK.fahrplan ? this._verkehrLinieLage(W, this._verkehrStunde()) : null;
@@ -1586,7 +1593,9 @@ class AnazhRealm_siedlung_verkehr {
             if (W.spur) W.spur.length = 0;
         }
         const [x0, z0] = [fz.x, fz.z];
-        this._verkehrFernStellen(W, L.x, L.z, L.gier, L.v, L.s, { bild: W.bildSieht || nah, boxM: W.d2 < V.huelleM * V.huelleM ? 0.5 : V.boxFernM }); // prettier-ignore
+        const Lw = this._verkehrWarteSchritt(S, W, L, W.bildSieht || nah);
+        this._verkehrFernStellen(W, Lw.x, Lw.z, Lw.gier, Lw.v, Lw.s, { bild: W.bildSieht || nah, boxM: W.d2 < V.huelleM * V.huelleM ? 0.5 : V.boxFernM }); // prettier-ignore
+        L = Lw;
         const dw = Math.hypot(fz.x - x0, fz.z - z0);
         if (dw < V.trasseM) {
             W.weg += dw;
@@ -1604,6 +1613,158 @@ class AnazhRealm_siedlung_verkehr {
         }
         W.folgtLeg = leg;
         return true;
+    }
+
+    // DAS WARTEN (Koordinator 5.12. 18:44, „die Funktion trägt das Warten“): steht ein Leib (Bewohner, Spieler) oder ein Wagen in
+    // seiner Bahn binnen Bremsweg samt `abstandM` (`_verkehrBahnVorn`, nur im Blick: außer ihm gibt es keine Leiber, und δ steht),
+    // bremst er mit dem Gesetz des Fahr-Satzes (`bremsMs2`) vor ihm bis in den Stand — sein Weg ist ab hier der Weg auf seiner
+    // Linie (`weg`), seine Zeit die Linien-Zeit, die an diesem Punkt steht (`_verkehrZeitBei`). Ist die Bahn frei und trifft die
+    // verschobene Zeit keinen Ort eines anderen (Enge, Kreuzung, Halt, `_verkehrOrtTrifft` — sonst wartet er, der Spätere, weiter),
+    // fährt er an (`bremsMs2`), bis er das Tempo der Funktion an seinem Punkt hat: dort endet das Warten, δ = t − τ, und Lage und
+    // Tempo sind wieder die geschlossene Form, nur verschoben (`_verkehrWarteEnde`). → die Lage dieses Schritts (wie L)
+    _verkehrWarteSchritt(S, W, L, sieht) {
+        const V = AnazhRealm.VERKEHR;
+        const P = L.linie;
+        const um = (x, m) => ((x % m) + m) % m;
+        const jetzt = L.tau + (W.delta || 0); // (die Zeit ohne Warten: Tag-Sekunde + φ)
+        let w = W.warte;
+        if (!w) {
+            if (!sieht || !(L.v > 0.05)) return L; // (im Halt wartet die Linie selbst)
+            const vorn = this._verkehrBahnVorn(S, W, P, L.s, L.v);
+            if (!(vorn.gap < (L.v * L.v) / (2 * V.bremsMs2) + V.abstandM + 1)) return L;
+            w = W.warte = { tau0: L.tau, s0: L.s, weg: 0, v: L.v, t: jetzt, ab: jetzt, wer: vorn.wer, art: vorn.art };
+            S.verkehr.zahl.warten = (S.verkehr.zahl.warten || 0) + 1;
+        }
+        if (!sieht) return this._verkehrWarteEnde(S, W, P);
+        const dt = Math.min(1, Math.max(0, um(jetzt - w.t + 1, P.T) - 1));
+        w.t = jetzt;
+        const tauW = () => AnazhRealm._verkehrZeitNah(P, w.s0 + w.weg, w.tau0);
+        let tau = tauW();
+        const vF = AnazhRealm._verkehrLage(P, tau).v;
+        const vorn = this._verkehrBahnVorn(S, W, P, um(w.s0 + w.weg, P.L), Math.max(vF, w.v));
+        const vStop = vorn.gap > V.abstandM ? Math.sqrt(2 * V.bremsMs2 * (vorn.gap - V.abstandM)) : 0;
+        // (frei: steht er, fragt er die Orte mit der Zeit, die er jetzt hätte — trifft sie einen anderen, wartet er weiter)
+        const halt = vorn.gap === Infinity && w.v < 0.05 && this._verkehrOrtWartet(S, W, P, jetzt - tau);
+        const soll = Math.min(vF, vStop, halt ? 0 : Infinity);
+        w.v = soll < w.v ? soll : Math.min(soll, w.v + V.bremsMs2 * dt);
+        w.weg += w.v * dt;
+        tau = tauW();
+        if (vorn.gap === Infinity && !halt && w.v >= AnazhRealm._verkehrLage(P, tau).v - 0.05)
+            return this._verkehrWarteEnde(S, W, P);
+        if (vorn.gap !== Infinity) [w.wer, w.art] = [vorn.wer, vorn.art];
+        return Object.assign(this._verkehrLinieBei(W, P, tau), { v: w.v });
+    }
+    // DAS ENDE DES WARTENS: δ = t − τ an seinem Punkt (ein Wert, gesetzt; `P` null: die Folge endet, er wartet nicht mehr), und wer
+    // ungesehen hinter ihm auf derselben Linie fährt oder einen Ort nach ihm befährt, erbt sein Warten (`_verkehrWartenErbt`)
+    _verkehrWarteEnde(S, W, P) {
+        const w = W.warte;
+        W.warte = null;
+        if (!w || !P) return P ? this._verkehrLinieLage(W, this._verkehrStunde()) : null;
+        const um = (x, m) => ((x % m) + m) % m;
+        const tau = AnazhRealm._verkehrZeitNah(P, w.s0 + w.weg, w.tau0);
+        const d = um(w.t - tau, P.T); // (δ mod T: die Linie wiederholt sich je Takt)
+        const Z = S.verkehr.zahl;
+        Z.warteS = (Z.warteS || 0) + um(d - (W.delta || 0), P.T);
+        const dAlt = W.delta || 0;
+        W.delta = d;
+        this._verkehrWartenErbt(S, W, dAlt);
+        return this._verkehrLinieLage(W, this._verkehrStunde());
+    }
+    // WER NACH IHM KOMMT, ERBT SEIN WARTEN (`_verkehrWarten`, rein): je Wagen seiner Stadt die verschobene Phase φ − δ; der, der
+    // ungesehen hinter ihm folgte oder einen Ort nach ihm befährt, wartet um so viel länger, wie er ihn sonst einholte (ein Sprung
+    // seines δ, ungesehen). Wer im Blick ist, sieht ihn in seiner Bahn und wartet selbst (`_verkehrWarteSchritt`).
+    _verkehrWartenErbt(S, W, dAlt) {
+        const VK = S.verkehr;
+        const FP = VK.fahrplan;
+        const G = AnazhRealm.VERKEHR_FAHRPLAN;
+        const wahl = VK.wagen.map((o) => (o.fahrplan ? o.fahrplan.li : -1));
+        const phi = VK.wagen.map((o) => (o.fahrplan ? o.fahrplan.phi - (o.delta || 0) : 0));
+        const fest = VK.wagen.map(
+            (o) => o === W || !!o.warte || (o.entry && this._verkehrImBlick(o.entry.position, o.hl + 1))
+        );
+        const alt = phi.slice();
+        alt[VK.wagen.indexOf(W)] = W.fahrplan.phi - dAlt;
+        const mehr = AnazhRealm._verkehrWarten(FP.linien, wahl, phi, VK.wagen.indexOf(W), { tagS: FP.tagS, randS: G.randS, abstandS: G.abstandS, schrittS: G.schrittS }, fest, alt); // prettier-ignore
+        for (const [i, x] of mehr) {
+            const o = VK.wagen[i];
+            o.delta = (o.delta || 0) + x;
+            VK.zahl.erbt = (VK.zahl.erbt || 0) + 1;
+        }
+    }
+    // trifft seine Zeit (die Phase φ − δ) einen Ort, den ein anderer zur selben Zeit befährt, der nicht erben kann? (dann wartet er)
+    _verkehrOrtWartet(S, W, P, delta) {
+        const VK = S.verkehr;
+        const FP = VK.fahrplan;
+        const G = AnazhRealm.VERKEHR_FAHRPLAN;
+        const fa = W.fahrplan.phi - delta;
+        // (nur gegen den, der nicht erben kann: eine andere Linie im Blick oder wartend — wer ungesehen fährt, erbt sein Warten,
+        // `_verkehrWartenErbt`; dieselbe Linie ordnet der Abstand, und wer vor ihm steht, steht in seiner Bahn)
+        for (const o of VK.wagen)
+            if (o !== W && o.fahrplan && o.fahrplan.li !== W.fahrplan.li && (o.warte || (o.entry && this._verkehrImBlick(o.entry.position, o.hl + 1))) && AnazhRealm._verkehrOrtTrifft(P, fa, FP.linien[o.fahrplan.li], o.fahrplan.phi - (o.delta || 0), { tagS: FP.tagS, randS: G.randS })) return true; // prettier-ignore
+        return false;
+    }
+    // WAS IN SEINER BAHN STEHT (im Blick): Bewohner (mit Leib, nicht drinnen, nicht am Steuer), der Spieler (wenn er nicht dieses
+    // Steuer hält) und jeder andere Wagen der Stadt — der nächste vor ihm auf seiner Linie P ab `s`, binnen Bremsweg zu `v` samt
+    // `abstandM` und `leuteRandM`, quer näher als der halbe Wagen samt Leib (Kapsel) oder halbem Wagen und `seitM`. Wer schon
+    // in seinem Leib steht (Lücke ≤ 0), ist ein Stoß (`zahl.stoss.leib`, einmal je Leib und Warten). → { gap (m, Infinity: frei), wer, art }
+    _verkehrBahnVorn(S, W, P, s, v) {
+        const V = AnazhRealm.VERKEHR;
+        const R = AnazhRealm.PLAYER_WALL_RADIUS;
+        const bis = W.hl + (v * v) / (2 * V.bremsMs2) + V.abstandM + V.leuteRandM + R;
+        // das Fenster der Linie: die Punkte ab s bis s + bis (um den Ring)
+        const pts = [];
+        let [lo, hi] = [0, P.n - 1];
+        while (lo < hi) {
+            const m = (lo + hi + 1) >> 1;
+            if (P.s[m] <= s) lo = m;
+            else hi = m - 1;
+        }
+        for (let k = 0, i = lo; k < P.n; k++, i = (i + 1) % P.n) {
+            const sl = P.s[i] + (i < lo ? P.L : 0) - s;
+            pts.push({ x: P.x[i], z: P.z[i], s: sl });
+            if (sl > bis) break;
+        }
+        const [x0, x1, z0, z1] = [Math.min(...pts.map((q) => q.x)) - 6, Math.max(...pts.map((q) => q.x)) + 6, Math.min(...pts.map((q) => q.z)) - 6, Math.max(...pts.map((q) => q.z)) + 6]; // prettier-ignore
+        const auf = (x, z) => {
+            let [bq, bs] = [Infinity, 0];
+            for (let i = 0; i + 1 < pts.length; i++) {
+                const [a, b] = [pts[i], pts[i + 1]];
+                const [dx, dz] = [b.x - a.x, b.z - a.z];
+                const l2 = dx * dx + dz * dz || 1;
+                const u = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2));
+                const q2 = (x - a.x - dx * u) ** 2 + (z - a.z - dz * u) ** 2;
+                if (q2 < bq) [bq, bs] = [q2, a.s + u * (b.s - a.s)];
+            }
+            return { quer: Math.sqrt(bq), s: bs };
+        };
+        let best = { gap: Infinity, wer: null, art: null };
+        const pruefe = (x, z, halb, quer, wer, art) => {
+            if (x < x0 || x > x1 || z < z0 || z > z1) return;
+            const a = auf(x, z);
+            if (a.quer > quer || a.s < -W.hl) return;
+            const gap = a.s - W.hl - halb;
+            if (gap <= 0 && art === "leib") {
+                const w = W.warte;
+                const merk = w ? w.stoss || (w.stoss = new Set()) : null;
+                if (merk && !merk.has(wer)) {
+                    merk.add(wer);
+                    S.verkehr.zahl.stoss.leib++;
+                }
+            }
+            if (gap < best.gap) best = { gap, wer, art };
+        };
+        for (const b of S.liste || []) {
+            const g = b.leib;
+            if (!g || b.drinnen || b.amSteuer || b.wagenLeib || !g.visible) continue;
+            pruefe(g.position.x, g.position.z, R, W.hw + R + V.seitM, b, "leib");
+        }
+        const pm = this.state.playerMesh;
+        const pl = this.state.player;
+        if (pm && !(pl && W.entry && pl.mountedArch === W.entry.id)) pruefe(pm.position.x, pm.position.z, R, W.hw + R + V.seitM, null, "leib"); // prettier-ignore
+        for (const O of S.verkehr.wagen)
+            if (O !== W && O.entry && (O.zustand === "faehrt" || O.fernBild))
+                pruefe(O.entry.position.x, O.entry.position.z, O.hl, W.hw + O.hw + V.seitM, O, "wagen");
+        return best;
     }
 
     // DIE ERSTE FAHRT (die Ankunft: der Tag ist f(Same, t), auch für den, den keiner sah): der Wagen steht nicht am Platz, sondern
@@ -1800,7 +1961,7 @@ class AnazhRealm_siedlung_verkehr {
         W.zonen = [];
         W.letzter = null;
         W.F = null;
-        [W.folgt, W.folgtLeg] = [false, undefined];
+        [W.folgt, W.folgtLeg, W.warte] = [false, undefined, null];
         e._verkehrFaehrt = false;
         this._archFahrt(e, false);
         this._blockerBewegt(e, e.blockerAABBs ? 0 : undefined); // er steht: sein Platz ohne Rand, kein Beweger
@@ -1843,6 +2004,7 @@ class AnazhRealm_siedlung_verkehr {
                     schichtH: NaN,
                     folgt: false,
                     folgtLeg: undefined,
+                    warte: null,
                 },
             });
             Object.assign(W, { takt: W.nr, denk: 0, folgeH, dtAcc: 0, aufgeschoben: false, kurz: false, heim: false });
@@ -3495,6 +3657,101 @@ AnazhRealm._verkehrLage = function (P, tau) {
     return { x: P.x[i] + (dx * d) / ds, z: P.z[i] + (dz * d) / ds, gier, v: v0 + a * u, i, s: P.s[i] + d, t };
 };
 
+// DIE ZEIT AN EINEM PUNKT DER LINIE (die Umkehr von `_verkehrLage`) — rein: die Linien-Zeit τ (mod T), zu der die Linie bei s (m)
+// steht; im Halt die Abfahrt. → { tau, v, i }
+AnazhRealm._verkehrZeitBei = function (P, s) {
+    const n = P.n;
+    const sm = ((s % P.L) + P.L) % P.L;
+    let [lo, hi] = [0, n - 1];
+    while (lo < hi) {
+        const m = (lo + hi + 1) >> 1;
+        if (P.s[m] <= sm) lo = m;
+        else hi = m - 1;
+    }
+    const [i, j] = [lo, (lo + 1) % n];
+    const ds = P.s[i + 1] - P.s[i] || 1e-9;
+    const dt = Math.max(1e-9, (j === 0 ? P.T : P.ab[j]) - P.auf[i]);
+    const [v0, v1] = [P.v[i], P.v[j]];
+    const a = (v1 - v0) / dt;
+    const d = Math.min(ds, sm - P.s[i]);
+    let u;
+    if (v0 + v1 <= 1e-6) u = (d * dt) / ds;
+    else if (Math.abs(a) < 1e-9) u = v0 > 1e-9 ? d / v0 : 0;
+    else u = (-v0 + Math.sqrt(Math.max(0, v0 * v0 + 2 * a * d))) / a;
+    u = Math.max(0, Math.min(dt, u));
+    return { tau: P.auf[i] + u, v: v0 + a * u, i };
+};
+
+// (die Zeit an s, die τ0 am nächsten liegt — vor oder nach ihm um höchstens einen halben Takt: der Wartende rückt nur wenig vor)
+AnazhRealm._verkehrZeitNah = function (P, s, tau0) {
+    const d = AnazhRealm._verkehrZeitBei(P, s).tau - tau0;
+    return tau0 + ((((d + P.T / 2) % P.T) + P.T) % P.T) - P.T / 2;
+};
+
+// DAS TREFFEN AN EINEM ORT — rein (der Versatz und das Warten lesen es): die Linie A mit Phase fa und B mit fb (Linien-Zeit =
+// Tag-Sekunde + Phase) befahren einen Ort ihrer `belegt` zugleich (samt `randS`) → wie oft
+AnazhRealm._verkehrOrtTrifft = function (A, fa, B, fb, G) {
+    const um = (x, P) => ((x % P) + P) % P;
+    const trifft = (a0, a1, b0, b1, P) => um(b0 - a0, P) < a1 - a0 || um(a0 - b0, P) < b1 - b0;
+    const gleich = Math.abs(A.T - B.T) < 1e-6;
+    let n = 0;
+    for (const [oa, a0, a1] of A.belegt)
+        for (const [ob, b0, b1] of B.belegt) {
+            if (oa !== ob) continue;
+            if (gleich) {
+                if (trifft(a0 - fa - G.randS, a1 - fa + G.randS, b0 - fb, b1 - fb, A.T)) n++;
+                continue;
+            }
+            for (let p = 0; p < A.k; p++) {
+                const x0 = a0 - fa + p * A.T - G.randS;
+                const q0 = Math.floor((x0 - (b0 - fb)) / B.T);
+                for (const q of [q0, q0 + 1])
+                    if (trifft(x0, a1 - fa + p * A.T + G.randS, b0 - fb + q * B.T, b1 - fb + q * B.T, G.tagS)) n++;
+            }
+        }
+    return n;
+};
+
+// DAS ERBE DES WARTENS — rein (Koordinator 5.12. 18:44): der Wagen `a` wartete (seine Phase `phi[a]` ist schon φ − δ). Wer auf
+// derselben Linie hinter ihm näher als `abstandS` folgt, und wer einen Ort zugleich mit einem Wartenden befährt und nach ihm kommt
+// (der Spätere), wartet so viel länger, wie es braucht (je `schrittS`, höchstens einen Takt) — der Reihe nach, bis keiner mehr
+// erbt. `fest`: wer nicht erbt (der Wartende selbst, wer im Blick ist: er sieht ihn und wartet selbst); `phiAlt`: die Phasen vor dem
+// Warten (die Reihe auf der Linie). → Map(Wagen → mehr Warten, s); `phi` trägt danach die neuen Phasen
+AnazhRealm._verkehrWarten = function (linien, wahl, phi, a, G, fest = [], phiAlt = null) {
+    const um = (x, P) => ((x % P) + P) % P;
+    const nah = (x, P) => um(x + P / 2, P) - P / 2; // (vorzeichenrichtig, um 0)
+    const alt = phiAlt || phi.slice(); // (die Reihe auf der Linie vor dem Warten: wer hinter wem fuhr)
+    const mehr = new Map();
+    const reihe = [a];
+    for (let runde = 0; reihe.length && runde < 64; runde++) {
+        const x = reihe.shift();
+        const A = linien[wahl[x]];
+        for (const [b, li] of wahl.entries()) {
+            if (b === x || li < 0 || fest[b]) continue;
+            const B = linien[li];
+            let warte = 0;
+            // (hinter ihm auf derselben Linie — wer vor dem Warten hinter x fuhr: so weit, wie seine Linien-Zeit kleiner ist; jetzt
+            // näher als abstandS oder schon vorbei, wartet er bis abstandS hinter ihm)
+            if (li === wahl[x]) {
+                const hinter = nah(phi[x] - phi[b], A.T);
+                if (nah(alt[x] - alt[b], A.T) >= 0 && hinter < G.abstandS) warte = G.abstandS - hinter;
+            } else if (AnazhRealm._verkehrOrtTrifft(A, phi[x], B, phi[b], G)) {
+                // (der Spätere an einem Ort: kommt b nach x, wartet b, bis keiner mehr trifft)
+                for (let m = 1; m * G.schrittS <= B.T; m++)
+                    if (!AnazhRealm._verkehrOrtTrifft(A, phi[x], B, phi[b] - m * G.schrittS, G)) {
+                        warte = m * G.schrittS;
+                        break;
+                    }
+            }
+            if (!(warte > 0)) continue;
+            phi[b] -= warte;
+            mehr.set(b, (mehr.get(b) || 0) + warte);
+            reihe.push(b);
+        }
+    }
+    return mehr;
+};
+
 // DER VERSATZ DES FAHRPLANS — rein (Koordinator 5.12.: „die Begegnung mehrerer Wagen ohne Leib löst der Fahrplan“): je Wagen (`wahl`,
 // der Index seiner Linie, −1 ohne) die Zeit φ, um die er seine Linie versetzt fährt (die Lage zur Tages-Sekunde d ist die der Linie
 // bei d + φ). Gewählt der Reihe nach, zuerst gleich verteilt über die Wagen seiner Linie, dann je `schrittS` weiter: der erste
@@ -3516,21 +3773,8 @@ AnazhRealm._verkehrVersatz = function (linien, wahl, G) {
             const B = linien[wahl[v]];
             const gleich = Math.abs(A.T - B.T) < 1e-6;
             if (wahl[v] === wahl[w] && Math.min(um(f - phi[v], A.T), um(phi[v] - f, A.T)) < G.abstandS) n++;
-            for (const [oa, a0, a1] of A.belegt)
-                for (const [ob, b0, b1] of B.belegt) {
-                    if (oa !== ob) continue;
-                    // (die Tages-Zeit der Durchfahrt: Linien-Zeit − φ)
-                    if (gleich) {
-                        if (trifft(a0 - f - G.randS, a1 - f + G.randS, b0 - phi[v], b1 - phi[v], A.T)) n++;
-                        continue;
-                    }
-                    for (let p = 0; p < A.k; p++) {
-                        const x0 = a0 - f + p * A.T - G.randS;
-                        const q0 = Math.floor((x0 - (b0 - phi[v])) / B.T);
-                        for (const q of [q0, q0 + 1])
-                            if (trifft(x0, a1 - f + p * A.T + G.randS, b0 - phi[v] + q * B.T, b1 - phi[v] + q * B.T, G.tagS)) n++; // prettier-ignore
-                    }
-                }
+            // (die Tages-Zeit der Durchfahrt: Linien-Zeit − φ, `_verkehrOrtTrifft`)
+            n += AnazhRealm._verkehrOrtTrifft(A, f, B, phi[v], G);
         }
         return n;
     };
@@ -3655,6 +3899,11 @@ AnazhRealm._verkehrSprosse = function (VK, traegt, vorher) {
         stillstand: Z.fest + (Z.kriechen || 0),
         kriechen: Z.kriechen || 0,
         kriecht: W.filter((w) => w.kriechOrt).length,
+        // (das Warten vor einem Leib oder Wagen in der Bahn, `_verkehrWarteSchritt`: Fälle, ihre Zeit in s, die Erben, wer jetzt wartet)
+        warten: Z.warten || 0,
+        warteS: Math.round((Z.warteS || 0) * 10) / 10,
+        erbt: Z.erbt || 0,
+        wartet: W.filter((w) => w.warte).length,
         gesetzt: Z.ziele.gesetzt,
         erreicht: Z.ziele.erreicht,
         anlass: Object.assign({}, Z.anlass),
