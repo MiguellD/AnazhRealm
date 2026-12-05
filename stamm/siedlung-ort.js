@@ -5996,19 +5996,56 @@ class AnazhRealm_siedlung_ort {
                       return o.cx + R >= x0 && o.cx - R <= x1 && o.cz + R >= z0 && o.cz - R <= z1;
                   })
                 : [];
-        const felder = (box.aecker || []).map((a) => ({ cx: a.x, cz: a.z, phi: a.phi || 0, ex: a.ex, ez: a.ez }));
+        // DIE GEHRE SPERRT ALS KEIL (flur 27, a1b64a38: das Gehren-Stück ist Kasten UND Halbebene, flur-core `flurImStueck`): ihr
+        // Stück geht in Streifen der Raster-Weite (`_flurKeilKaesten`), je Streifen nur, was der Keil trägt — bis hier sperrte das
+        // volle Rechteck das freie Gras jenseits der Schräge
+        const felder = (box.aecker || []).flatMap((a) =>
+            this._flurKeilKaesten({ cx: a.x, cz: a.z, phi: a.phi || 0, ex: a.ex, ez: a.ez, keil: a.keil }, r.d)
+        );
         return haus.concat(globalThis.__flurCore.flurSperren(felder, dx, dz, W.breiteM / 2, r));
+    }
+    // DAS STÜCK DER FLUR ALS KÄSTEN (rein): ohne Keil das Stück selbst; mit Keil (`keil` [ku, kv, kd], drinnen ku·u + kv·v ≤ kd im
+    // Rahmen des Stücks, flur-core `flurImStueck`) Streifen quer zur Schräge, je höchstens `d` breit (höchstens 16), jeder so lang,
+    // wie der Keil an einem seiner Enden reicht — die Kästen decken das Stück ganz und das Gras jenseits der Schräge bis auf einen
+    // Streifen. Leser: `_wegenetzSperren`
+    _flurKeilKaesten(q, d) {
+        const k = q.keil;
+        if (!k || !(Math.abs(k[0]) + Math.abs(k[1]) > 0)) return !k || k[2] >= 0 ? [q] : [];
+        const [c, s] = [Math.cos(q.phi), Math.sin(q.phi)];
+        // die Achse der Streifen: längs der kleineren Komponente der Normalen (u, wenn |kv| ≥ |ku|)
+        const amU = Math.abs(k[1]) >= Math.abs(k[0]);
+        const [E, Q, ka, kq] = amU ? [q.ex, q.ez, k[0], k[1]] : [q.ez, q.ex, k[1], k[0]];
+        const n = Math.min(16, Math.max(1, Math.ceil((2 * E) / Math.max(d, 0.1))));
+        const aus = [];
+        for (let i = 0; i < n; i++) {
+            const [t0, t1] = [-E + (2 * E * i) / n, -E + (2 * E * (i + 1)) / n];
+            // je Ende die Grenze quer (kq·w ≤ kd − ka·t), der Streifen trägt die weitere
+            const g = [t0, t1].map((t) => (k[2] - ka * t) / kq);
+            const [lo, hi] = kq > 0 ? [-Q, Math.min(Q, Math.max(...g))] : [Math.max(-Q, Math.min(...g)), Q];
+            if (!(hi > lo)) continue;
+            const [tm, wm] = [(t0 + t1) / 2, (lo + hi) / 2];
+            const [u, v] = amU ? [tm, wm] : [wm, tm];
+            const [eu, ev] = amU ? [(t1 - t0) / 2, (hi - lo) / 2] : [(hi - lo) / 2, (t1 - t0) / 2];
+            aus.push({ cx: q.cx + u * c + v * s, cz: q.cz - u * s + v * c, phi: q.phi, ex: eu, ez: ev });
+        }
+        return aus;
     }
     // DIE METER DES WEGS `pts` (Welt) IM KASTEN: seine Achse, je 0,5 m gelesen, tiefer als 0,5 m in einem gemalten Acker oder in
     // einem Grundriss seines Plans — das Maß, das im Bild liegt (der Weg über dem Streifen). Leser: `_wegenetzWeicht`, das
     // Urteil am Ende der Suche (`_wegenetzLegen`) und die Messung.
     _wegenetzQuert(pts, box) {
-        const F = [];
-        for (const a of box.aecker || []) F.push(a.x, a.z, a.phi || 0, a.ex - 0.5, a.ez - 0.5);
+        // je Stück die EINE Punkt-Probe der Flur (flur-core `flurImStueck`: Kasten und Keil der Gehre), der Acker 0,5 m eingezogen
+        const [F, imStueck] = [[], globalThis.__flurCore.flurImStueck];
+        for (const a of box.aecker || []) {
+            const k = a.keil;
+            const keil = k ? [k[0], k[1], k[2] - 0.5 * Math.hypot(k[0], k[1])] : null;
+            F.push({ cx: a.x, cz: a.z, phi: a.phi || 0, ex: a.ex - 0.5, ez: a.ez - 0.5, keil });
+        }
         const U = this._wegenetzUrsprung(box);
         for (const sl of (U && box.plan && box.plan.slots) || []) {
             const o = sl && sl.obb;
-            if (o && Number.isFinite(o.cx)) F.push(U.x + o.cx, U.z + o.cz, o.phi || 0, o.ex, o.ez);
+            if (o && Number.isFinite(o.cx))
+                F.push({ cx: U.x + o.cx, cz: U.z + o.cz, phi: o.phi || 0, ex: o.ex, ez: o.ez });
         }
         let m = 0;
         for (let i = 0; i + 1 < (pts || []).length; i++) {
@@ -6016,17 +6053,13 @@ class AnazhRealm_siedlung_ort {
             const L = Math.hypot(q.x - p.x, q.z - p.z);
             if (!(L > 0)) continue;
             const n = Math.ceil(L / 0.5);
-            for (let k = 0; k < F.length; k += 5) {
-                const [cx, cz, ex, ez] = [F[k], F[k + 1], F[k + 3], F[k + 4]];
-                const R = Math.hypot(ex, ez);
-                if (!(ex > 0 && ez > 0) || Math.max(p.x, q.x) < cx - R || Math.min(p.x, q.x) > cx + R) continue;
-                if (Math.max(p.z, q.z) < cz - R || Math.min(p.z, q.z) > cz + R) continue;
-                const [c, s] = [Math.cos(F[k + 2]), Math.sin(F[k + 2])];
-                for (let j = 0; j < n; j++) {
-                    const x = p.x + ((q.x - p.x) * (j + 0.5)) / n - cx;
-                    const z = p.z + ((q.z - p.z) * (j + 0.5)) / n - cz;
-                    if (Math.abs(x * c - z * s) < ex && Math.abs(x * s + z * c) < ez) m += L / n;
-                }
+            for (const o of F) {
+                const R = Math.hypot(o.ex, o.ez);
+                if (!(o.ex > 0 && o.ez > 0) || Math.max(p.x, q.x) < o.cx - R || Math.min(p.x, q.x) > o.cx + R) continue;
+                if (Math.max(p.z, q.z) < o.cz - R || Math.min(p.z, q.z) > o.cz + R) continue;
+                for (let j = 0; j < n; j++)
+                    if (imStueck(o, p.x + ((q.x - p.x) * (j + 0.5)) / n, p.z + ((q.z - p.z) * (j + 0.5)) / n))
+                        m += L / n;
             }
         }
         return m;
