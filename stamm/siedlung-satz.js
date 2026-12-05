@@ -355,18 +355,45 @@ class AnazhRealm_siedlung_satz {
             v: 0,
             d2: this._spielerD2(im[12], im[14]),
             bau: this._bauSatzStand(g),
+            bis: this._willeBis(g),
         });
     }
 
+    // DIE FRIST DES WILLENS einer Gruppe (`WILLE_BILD_MS`): der früheste Akt unter ihren lebenden Werken, der nicht vergangen ist,
+    // plus das Band — 0, wo kein Akt wartet. Bis hier trat das Werk des Spielers wie jeder Bereich der Welt in Stücken von
+    // BAU_SATZ_STUECK Ecken ein, eines je Takt, sobald die Frist der Bau-Arbeit leer war: an der Meister-Welt (Radeon, 18 Bilder/s)
+    // stand das Haus des Satzes 4,1 s mit Slots und ohne Bild.
+    _willeBis(g) {
+        const jetzt = performance.now();
+        const W = AnazhRealm.WILLE_BILD_MS;
+        if (!(jetzt - (this._willeLetzt || -Infinity) < AnazhRealm.WILLE_VERGEHT_MS)) return 0;
+        let bis = 0;
+        for (let i = 0, n = g.liveCount | 0; i < n; i++) {
+            const t = g.slotEntry && g.slotEntry[i] ? g.slotEntry[i]._willeT : 0;
+            if (t > 0 && jetzt - t < AnazhRealm.WILLE_VERGEHT_MS) bis = bis ? Math.min(bis, t + W) : t + W;
+        }
+        return bis;
+    }
+
     // Die Raten dieses Takts, nah zuerst, Stück für Stück bis zur Frist `frist` (performance.now(); Infinity: ganz), mindestens EIN Stück.
+    // DIE RATE DES WILLENS (`r.bis`, `_willeBis`) geht vor und legt je Takt ihren Teil bis an ihr Band — der Rest ihrer Ecken
+    // geteilt durch die Takte bis dorthin (die Bildzeit aus `state.fps`), ist das Band erreicht, alles —, an der Frist vorbei: die
+    // Antwort auf einen Akt wartet nie hinter dem Bestand (Radeon ~0,1 µs je Ecke: ein Haus von 150 000 Ecken 15 ms).
     _bauSatzRaten(frist) {
         const R = this.state.bauSatzRaten;
+        const jetzt = performance.now();
+        const dt = 1000 / Math.max(1, this.state.fps || 30);
         let erst = true;
-        for (const r of Array.from(R.values()).sort((x, y) => x.d2 - y.d2))
-            while (R.has(r.key) && (erst || performance.now() < frist)) {
-                this._bauSatzRate(r, frist === Infinity ? Infinity : AnazhRealm.BAU_SATZ_STUECK);
+        for (const r of Array.from(R.values()).sort((x, y) => (y.bis > 0) - (x.bis > 0) || x.d2 - y.d2)) {
+            let soll = 0;
+            if (r.bis > 0 && frist !== Infinity)
+                soll = Math.ceil((((r.cnt - r.i) * r.n - r.v) * dt) / Math.max(dt, r.bis - jetzt - dt));
+            while (R.has(r.key) && (erst || soll > 0 || performance.now() < frist)) {
+                const stueck = frist === Infinity ? Infinity : Math.max(AnazhRealm.BAU_SATZ_STUECK, soll);
+                soll -= this._bauSatzRate(r, stueck);
                 erst = false;
             }
+        }
     }
 
     _bauSatzRate(r, budget) {
@@ -1564,6 +1591,10 @@ class AnazhRealm_siedlung_satz {
         // die KI, eine Regel des Spielers (`opts.werk`, die Spawn-Ops der DSL ohne das Feld) —, ist Werk und weicht keinem
         // Räumer (`_weichtDemBau`), gleich aus welchem Stoff. Sie reist durch den Save.
         if (opts.werk === true || (typeof opts.id === "string" && opts.id)) entry.werk = true;
+        // DIE UHR DES WILLENS (erleben.schoepfen.hebel S1): ein Werk, das JETZT ein Akt setzt (nie ein Laden, nie ein Wiederkehr-Ort),
+        // trägt den Augenblick seines Akts — sein Satz legt bis ans Band des Willens (`WILLE_BILD_MS`, `_willeBis`)
+        if (entry.werk && opts.precise !== true && opts.silent !== true)
+            this._willeLetzt = entry._willeT = performance.now();
         // DIE MARKE DES WURFS (K10-6): was das FELD setzt und kein Wort, weicht dem Bau (`_weichtDemBau`) — es entscheidet die
         // Herkunft, nie die Art: der Wurf des Felds (`_enqueueVegetationSpawn`, der Stand, der ihn trägt) und jeder AKT des Felds
         // (`autonomous` ohne das Gesetz eines Orts: der Nexus und seine Regeln, `_feldHandelt` — Tempel, Wasserfall, Bauplan,
@@ -1811,6 +1842,11 @@ AnazhRealm.BAU_SATZ = Object.freeze({
 // Bau-Arbeit (ein Bereich darüber tritt in Raten ein; ist die Frist leer, geht der Takt EIN Stück) — gemessen Messort stadt:
 // Radeon 890M ~0,1 µs, GTX 1060 ~0,6 µs je Ecke; bis w25-stadt-takt-2 der Deckel je Takt (BAU_SATZ_ECKEN_JE_TAKT, 8 192).
 AnazhRealm.BAU_SATZ_STUECK = 2048;
+// DAS BAND DES WILLENS (erleben.schoepfen.hebel S1, `_willeBis`): vom Akt bis das Werk im Bild steht — Nielsen 1993, „Response
+// Times: The 3 Important Limits“: 0,1 s gilt als unmittelbar, bis 1,0 s bleibt der Gedankenfluss, ab 10 s geht die Aufmerksamkeit.
+// Eine Rate des Willens legt bis 1,0 s nach dem Akt ganz; nach 10 s ist der Akt vergangen (seine Raten gehen wie jede andere).
+AnazhRealm.WILLE_BILD_MS = 1000;
+AnazhRealm.WILLE_VERGEHT_MS = 10000;
 // DIE RUHE DER WERKBANK (w28-heap-deckel, `_satzWerkRuhe`): so lange (ms) legt kein Block eine Ecke, dann fällt die Werkbank.
 AnazhRealm.SATZ_WERK_RUHE_MS = 2000;
 AnazhRealm.BAU_SATZ_ATTR = Object.freeze([
