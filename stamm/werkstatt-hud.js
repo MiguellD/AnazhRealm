@@ -1122,7 +1122,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             zu.addEventListener("click", (e) => (e.stopPropagation(), this._werkstattSchliesse(R.id)));
             // Zug und Urteil stehen im Hauptbuch beim Arbeiter dieses Reiters (seine Tür), nie am Reiter
             const r = (B && B.amReiter(R)?.reiter) || null;
-            const b = knopf(offen && W.vorn === R.id, [span("", R.name), span("baum", R.baum ? `${R.macher ? R.macher + " · " : ""}${R.baum}` : this._t("ui.werkstatt-welt")), ...(r && r.zug != null ? [span("", `Zug ${r.zug}`)] : []), ...(r ? this._werkstattUrteil(r) : []), ...(R.rahmen ? [] : [span("ruht", this._t("ui.werkstatt-ruht"))]), zu], () => this._werkstattVorne(R.id)); // prettier-ignore
+            const b = knopf(offen && W.vorn === R.id, [span("", R.name), span("baum", R.baum ? `${R.macher ? R.macher + " · " : ""}${R.baum}` : this._t("ui.werkstatt-welt")), ...(r && r.zug != null ? [span("", this._t("ui.werkstatt-zug-n", { n: r.zug }))] : []), ...(r ? this._werkstattUrteil(r) : []), ...(R.rahmen ? [] : [span("ruht", this._t("ui.werkstatt-ruht"))]), ...(R.stumm > 0 ? [span("rot", this._t("ui.werkstatt-stumm"))] : []), zu], () => this._werkstattVorne(R.id)); // prettier-ignore
             if (R.stumm > 0) b.classList.add("stumm");
             teile.push(b);
         }
@@ -1150,8 +1150,14 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     _werkstattUrteil(r) {
         if (!r || !r.urteil) return [];
         const s = Object.assign(document.createElement("span"), { className: r.urteil === "ROT" ? "rot" : "gruen" });
-        s.textContent = `${r.urteil}${r.s != null ? ` ${String(r.s).replace(".", ",")} s` : ""}`;
+        s.textContent = `${this._werkstattUrteilWort(r.urteil)}${r.s != null ? ` ${String(r.s).replace(".", ",")} s` : ""}`;
         return [s];
+    }
+
+    // das Wort eines Urteils (das Protokoll spricht GRÜN/ROT, der Spieler seine Sprache); ohne Urteil „–“
+    _werkstattUrteilWort(u) {
+        if (!u) return "–";
+        return u === "ROT" ? this._t("ui.werkstatt-urteil-rot") : u === "GRÜN" ? this._t("ui.werkstatt-urteil-gruen") : String(u); // prettier-ignore
     }
 
     // die Dauer in Worten der Uhr (Sekunden → „12 s“, „4 min“, „2 h“); ohne Zahl „–“
@@ -1199,7 +1205,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             t.tBodies[0].append(...zeilen);
             return t;
         };
-        const zug = (r) => td(...(r ? [el("span", "", `${r.studio || ""}${r.zug != null ? ` · Zug ${r.zug} ` : " "}`), ...this._werkstattUrteil(r)] : [el("span", "leise", "–")])); // prettier-ignore
+        const zug = (r) => td(...(r ? [el("span", "", `${r.studio || ""}${r.zug != null ? ` · ${this._t("ui.werkstatt-zug-n", { n: r.zug })} ` : " "}`), ...this._werkstattUrteil(r)] : [el("span", "leise", "–")])); // prettier-ignore
         const teile = [];
         if (!B || !B.geraete.length) {
             teile.push(el("p", "leise", this._t("ui.werkstatt-buch-leer")));
@@ -1208,12 +1214,12 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             teile.push(el("h3", "", `${this._t("ui.werkstatt-buecher")} · ${B.zeilen.length} · ${this._t("ui.werkstatt-konflikte")} ${B.konflikte.length} · ${this._t("ui.werkstatt-geraete")} ${geraeteN}`)); // prettier-ignore
             const zeilen = B.zeilen.map(
                 (z) =>
-                zeile([td(el("span", z.konflikt ? "rot" : "", z.buch)), z.wer, td(el("span", "", z.geraet), el("span", "leise", ` ${z.rolle === "meister" ? "M" : "S"}`)), this._werkstattAlter(z.seitS), zug(z.reiter)], (z.konflikt ? "konflikt" : "") + (z.alt ? " alt" : "")) // prettier-ignore
+                zeile([td(el("span", z.konflikt ? "rot" : "", z.buch)), z.wer, td(el("span", "", z.geraet), el("span", "leise", ` ${this._t(z.rolle === "meister" ? "ui.werkstatt-meister-kurz" : "ui.werkstatt-slave-kurz")}`)), this._werkstattAlter(z.seitS), zug(z.reiter)], (z.konflikt ? "konflikt" : "") + (z.alt ? " alt" : "")) // prettier-ignore
             );
             teile.push(tabelle([this._t("ui.werkstatt-buch"), this._t("ui.werkstatt-wer"), this._t("ui.werkstatt-geraet"), this._t("ui.werkstatt-seit"), this._t("ui.werkstatt-zug")], zeilen)); // prettier-ignore
         } else {
             for (const G of B.geraete) {
-                teile.push(el("h3", G.alt ? "alt" : "", `${G.name} · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister" : "ui.werkstatt-slave")}${G.tuer != null ? ` · Tür ${G.tuer}` : ""}${G.kopf ? ` · ${G.kopf}` : ""} · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}${G.alt ? ` · ${this._t("ui.werkstatt-alt")}` : ""}`)); // prettier-ignore
+                teile.push(el("h3", G.alt ? "alt" : "", `${G.name} · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister" : "ui.werkstatt-slave")}${G.tuer != null ? ` · ${this._t("ui.werkstatt-tuer-n", { n: G.tuer })}` : ""}${G.kopf ? ` · ${G.kopf}` : ""} · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}${G.alt ? ` · ${this._t("ui.werkstatt-alt")}` : ""}`)); // prettier-ignore
                 const zeilen = G.arbeiter.map(
                     (A) =>
                     zeile([td(el("b", A.konflikt ? "rot" : "", A.name)), td(el("span", "", A.baum || "–"), el("span", "leise", A.zweig ? ` ${A.zweig}` : "")), A.akt && A.akt.was ? A.akt.was : this._werkstattAlter(A.aktivS), zug(A.reiter), td(...A.buecher.map((b, i) => el("span", b.konflikt ? "rot" : "", (i ? " · " : "") + b.buch)))], A.konflikt ? "konflikt" : "") // prettier-ignore
@@ -1286,7 +1292,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 if (K.zugRot && !K.aktiv) K.aktiv = ++W.griff;
                 const R = reiterVon.get(A) || null;
                 K.el.onclick = () => (R ? this._werkstattVorne(R.id) : this._werkstattFolge(W, schluessel));
-                K.zeile.replaceChildren(span(A.konflikt ? "rot" : "", A.name), span("", r ? ` · ${r.studio || ""}${r.zug != null ? ` · Zug ${r.zug}` : ""} ` : ""), ...this._werkstattUrteil(r)); // prettier-ignore
+                K.zeile.replaceChildren(span(A.konflikt ? "rot" : "", A.name), span("", r ? ` · ${r.studio || ""}${r.zug != null ? ` · ${this._t("ui.werkstatt-zug-n", { n: r.zug })}` : ""} ` : ""), ...this._werkstattUrteil(r)); // prettier-ignore
                 K.el.title = `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`; // prettier-ignore
                 K.el.classList.toggle("konflikt", A.konflikt);
                 K.el.classList.toggle("zugrot", K.zugRot);
@@ -1325,8 +1331,9 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const s = (k, t) => Object.assign(document.createElement(k === "b" ? "b" : "span"), { className: k === "b" ? "" : k, textContent: t }); // prettier-ignore
         const w = G.welt || {};
         const rot = G.arbeiter.filter((A) => A.konflikt || (A.reiter && A.reiter.urteil === "ROT")).length;
-        d.append(s("b", G.name), s("", ` · ${G.rolle === "meister" ? "M" : "S"}${G.kopf ? ` · ${G.kopf.slice(0, 8)}` : ""}${w.ms != null ? ` · ${String(w.ms).replace(".", ",")} ms` : ""} · `), s(w.folge === "ROT" ? "rot" : "", `Folge ${w.folge || "–"}`), s("", ` · ${G.arbeiter.length} Arbeiter`), ...(rot ? [s("rot", ` · rot ${rot}`)] : [])); // prettier-ignore
-        d.title = `${G.name} · Tür ${G.tuer ?? "–"} · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}`;
+        const folgeRot = w.folge === "ROT";
+        d.append(s("b", G.name), s("", ` · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister-kurz" : "ui.werkstatt-slave-kurz")}${G.kopf ? ` · ${G.kopf.slice(0, 8)}` : ""}${w.ms != null ? ` · ${String(w.ms).replace(".", ",")} ms` : ""} · `), s(folgeRot ? "rot" : "", this._t("ui.werkstatt-folge-n", { urteil: this._werkstattUrteilWort(w.folge) })), s("", ` · ${this._t("ui.werkstatt-arbeiter-n", { n: G.arbeiter.length })}`), ...(rot ? [s("rot", ` · ${this._t("ui.werkstatt-rot-n", { n: rot })}`)] : [])); // prettier-ignore
+        d.title = `${G.name} · ${this._t("ui.werkstatt-tuer-n", { n: G.tuer ?? "–" })} · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}`; // prettier-ignore
         return d;
     }
 
@@ -1379,7 +1386,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 .map((w) => `${w.name}@${kurz(w.geraet)}${w.zurueck ? ` ↶ ${w.zurueck}` : ""}`)
                 .join(" · ");
             const A = B.arbeiter.find((x) => x.name === k.wer[0].name && x.geraet === k.wer[0].geraet);
-            teile.push(zeile("rot", "rot", [span("name", k.buch.replace(/^.*\//, "")), span("buecher rot", text)], A ? folge(A) : () => {}, `${k.buch}\n${k.wer.map((w) => `${w.name} @ ${w.geraet}${w.zurueck ? ` würde Landung ${w.zurueck} zurückdrehen` : ""}`).join("\n")}`)); // prettier-ignore
+            teile.push(zeile("rot", "rot", [span("name", k.buch.replace(/^.*\//, "")), span("buecher rot", text)], A ? folge(A) : () => {}, `${k.buch}\n${k.wer.map((w) => `${w.name} @ ${w.geraet}${w.zurueck ? ` ${this._t("ui.werkstatt-zurueck", { kopf: w.zurueck })}` : ""}`).join("\n")}`)); // prettier-ignore
         }
         const rang = (A) => (A.konflikt || (A.reiter && A.reiter.urteil === "ROT") ? 0 : A.aktivS != null && A.aktivS <= 300 ? 1 : 2); // prettier-ignore
         for (const G of B.geraete) {
@@ -1390,7 +1397,10 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 const n = rang(A);
                 const r = A.reiter;
                 const buecher = A.buecher.slice(0, 2).map((x) => x.buch.replace(/^.*\//, "")).join(" · ") + (A.buecher.length > 2 ? ` +${A.buecher.length - 2}` : ""); // prettier-ignore
-                const zug = r && r.zug != null ? [span("zug", `Zug ${r.zug} `), ...this._werkstattUrteil(r)] : [];
+                const zug =
+                    r && r.zug != null
+                        ? [span("zug", `${this._t("ui.werkstatt-zug-n", { n: r.zug })} `), ...this._werkstattUrteil(r)]
+                        : [];
                 teile.push(zeile(["rot", "hell", ""][n], ["rot", "hell", ""][n], [span("name", A.name), span("buecher", buecher), ...zug, span("zug", this._werkstattAlter(A.aktivS))], folge(A), `${A.name} · ${G.name} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`)); // prettier-ignore
             }
         }

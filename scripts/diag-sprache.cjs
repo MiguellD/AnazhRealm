@@ -86,7 +86,7 @@ const nameVon = (c) =>
 
 // die Senke, die einen Knoten trägt (am AST, die Ahnen von innen nach außen): eine Zuweisung an ein Text-Feld (rechts),
 // ein Senken-Ruf (in seinen Argumenten), setAttribute mit einem Text-Attribut (sein Wert); ein Daten-Attribut schweigt
-function senke(n, ahnen) {
+function senke(n, ahnen, helfer) {
     let rueck = false;
     for (let i = ahnen.length - 1, kind = n; i >= 0; kind = ahnen[i--]) {
         const a = ahnen[i];
@@ -103,8 +103,25 @@ function senke(n, ahnen) {
         const ruf = a.type === "CallExpression" && kind !== a.callee && nameVon(a.callee);
         if (ruf && (SENKE_RUF.test(ruf) || (ruf === "setAttribute" && SENKE_ATTR.test(a.arguments[0]?.value))))
             return ruf;
+        if (ruf && helfer.has(ruf) && a.arguments[helfer.get(ruf)] === kind) return ruf;
     }
     return null;
+}
+
+// DER EIGENE DOM-HELFER (werk10, 5.12.): ein lokaler Pfeil `span = (klasse, text) => …{ textContent: text }` ist selbst eine Senke —
+// an seinem TEXT-Parameter (die Klasse schweigt). Bis werk10 sah die Wand nur `append(`: der Leitstand schrieb „Zug 3“, „Tür 4496“,
+// „Folge ROT“ über `span`/`el`/`s` an der Tafel vorbei (9 Literale in stamm/werkstatt-hud.js, kein anderer Ort im Stamm)
+function helferVon(text, baum) {
+    const helfer = new Map();
+    stammLib.wandere(baum, (n) => {
+        if (n.type !== "VariableDeclarator" || n.id.type !== "Identifier" || !/Function/.test(n.init?.type || "")) return;
+        const leib = text.slice(n.init.body.start, n.init.body.end);
+        const i = n.init.params.findIndex(
+            (p) => p.type === "Identifier" && new RegExp(`textContent\\s*[:=]\\s*${p.name}(?![\\w$])`).test(leib)
+        );
+        if (i >= 0) helfer.set(n.id.name, i);
+    });
+    return helfer;
 }
 
 function pruefe({ dateien, html, Z, Q }) {
@@ -113,7 +130,8 @@ function pruefe({ dateien, html, Z, Q }) {
     const familien = new Map();
     const praefix = [...new Set(Object.keys(Z).map((k) => k.split(".")[0]))].join("|") || "ui";
     const SCHLUESSEL = new RegExp(`^(?:${praefix})\\.[a-z0-9][a-z0-9.-]*$`);
-    for (const { pfad, text } of dateien)
+    for (const { pfad, text } of dateien) {
+        const helfer = helferVon(text, stammLib.ast(text));
         stammLib.wandere(stammLib.ast(text), (n, ahnen) => {
             const vater = ahnen[ahnen.length - 1];
             const chat = nameVon(n.callee || {}) === "_t" && ahnen.findLast((a) => CHAT.test(nameVon(a.callee || {})));
@@ -123,7 +141,7 @@ function pruefe({ dateien, html, Z, Q }) {
             const s = quasi ? quasi.join(" ") : n.type === "Literal" && typeof n.value === "string" && n.value;
             if (s === false || (vater.type === "Property" && vater.key === n)) return;
             const ort = `${pfad}:${stammLib.zeileVon(text, n.start)}`;
-            const wo = wort(s) && senke(n, ahnen);
+            const wo = wort(s) && senke(n, ahnen, helfer);
             if (wo) rot.push(`C: ${ort} ${wo}: ${text.slice(n.start, n.end).slice(0, 90)}`);
             if (quasi?.length > 1 && /^[a-z0-9]+(\.[a-z0-9-]+)*\.$/.test(quasi[0])) familien.set(quasi[0], ort);
             if (quasi || !(SCHLUESSEL.test(s) || (nameVon(vater.callee || {}) === "_t" && vater.arguments[0] === n)))
@@ -131,6 +149,7 @@ function pruefe({ dateien, html, Z, Q }) {
             genutzt.add(s);
             if (!(s in Z)) rot.push(`K: ${ort} der Schlüssel „${s}“ fehlt in der Tafel`);
         });
+    }
     for (const k of html.matchAll(/\sdata-t(?:-[a-z-]+)?="([^"]*)"/g))
         if (k[1] in Z) genutzt.add(k[1]);
         else rot.push(`K: index.html:${html.slice(0, k.index).split("\n").length} der Schlüssel „${k[1]}“ fehlt`);
@@ -188,6 +207,11 @@ if (require.main !== module) {
             mit('class X { _dslDescriptionTable() { return { abbau: () => "baut ein Bauwerk ab" }; } }'),
         ],
         ["harter title", "C", mit('function p(el) { el.setAttribute("title", "Schließen"); }')],
+        [
+            "harter Text am eigenen Helfer",
+            "C",
+            mit('function p(d) { const s = (k, t) => Object.assign(d, { className: k, textContent: t }); s("rot", `Folge ${d}`); }'), // prettier-ignore
+        ],
         ["fremder Schlüssel", "K", mit('function p(el) { el.textContent = this._t("gibt.es.nicht"); }')],
         ["aufgelöste Chat-Zeile", "Z", mit('function p() { this._chatEcho(this._t("ui.abbrechen")); }')],
         ["fremder Schlüssel im DOM", "K", html('<body data-t="gibt.es.nicht"')],
