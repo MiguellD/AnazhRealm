@@ -1265,10 +1265,16 @@ class AnazhRealm_siedlung_verkehr {
 
     // DER WAGEN STEHT AUF SEINEM PLATZ: das Werk des Gesetzes (`fahrzeug_<typ>`, ausGesetz, präzise — die Wende ist sein Platz),
     // sein Fahr-Zustand auf der Ebene seiner Räder (vehicle-core fahrZustand · fahrStand), seine Lage, sein Bild.
+    // DER WAGEN LIEST DIE EPOCHE SEINES ORTS (Koordinator 5.12.): was auf dem Platz der Gattung `W.typ` steht, sagt vehicle-core
+    // `wagenFuer` aus dem Jahr des Orts (seine Gegenwart, plan.jahr + spanne) — vor dem Motor das Fuhrwerk (`fahrzeug_karren`),
+    // danach die Gattung auf der Zeit-Achse ihres Jahrs (der Stempel `epoche`); `W.typ` bleibt die Gattung des Platzes (sein
+    // Wendekreis). Bis hier stand in jedem Ort der Wagen von heute — um die Welt anazh-realm-seed 313 von 313 Wagen in 28 Plänen
+    // außerhalb der Epoche ihres Orts (Gegenwart 928 bis 1949), der SUV am Markt von Daetert inbegriffen.
     _verkehrWagenStellen(W) {
         const p = W.park;
+        const wahl = globalThis.__vehicleCore.wagenFuer(W.typ, W.S.plan.jahr + (W.S.plan.spanne || 0), (W.S.plan.seed >>> 0) + W.nr); // prettier-ignore
         const e = this.spawnArchitecture(
-            "fahrzeug_" + W.typ,
+            "fahrzeug_" + wahl.rezept,
             { x: p.x, y: this.getTerrainHeightAt(p.x, p.z) + 0.5, z: p.z },
             {
                 seed: Math.floor(W.gen.axis("same") * 4294967296) >>> 0,
@@ -1276,6 +1282,7 @@ class AnazhRealm_siedlung_verkehr {
                 silent: true,
                 precise: true,
                 ausGesetz: true,
+                ...(wahl.ov ? { studioOv: wahl.ov } : null),
             }
         );
         if (!e) return false;

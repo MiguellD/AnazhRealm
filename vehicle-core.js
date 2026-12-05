@@ -7079,6 +7079,43 @@
         }
         return out;
     }
+    // ── DER WAGEN DES ORTS (Koordinator 5.12., „Der Wagen liest die Epoche seines Orts“): ein Fahrzeug der Welt ist eine Funktion
+    // von Ort und Zeit — `wagenFuer(gattung, jahr, saat)` nimmt die Gattung, die die Flotte dem Platz gibt (`flotte`), das Jahr des
+    // Orts (seine Gegenwart, plan.jahr + spanne — dasselbe Jahr, in dem das Wort „wagen“ dort sein Werk stellt) und einen Samen des
+    // Wagens und nennt, was dort fährt: { rezept, ov (der Stempel der Zeit-Achse, null = der Bau von heute, byte-gleich), stufe }.
+    // Die Grenzen sind die der Verbreitung, nie die Stufen-Jahre der Achse (deren Mitte wirft sonst die Kutsche ab −650 und den
+    // Motorwagen ab 1800, `epocheAusJahr` + Math.round):
+    //   · das Rad: das älteste Bild eines Wagens auf Rädern, das Gefäß von Bronocice, um 3500 v. Chr. (davor die Schleife);
+    //   · das Speichenrad: die Wagen-Gräber von Sintaschta und Kriwoje Osero, um 2000 v. Chr. (davor der Scheibenkarren); ab da
+    //     fährt die Stadt das Fuhrwerk — der Leiterwagen mit Speichenrad, Eisenreif und Pferd (`karren`, kein Motor: `muskel`);
+    //   · der Motorwagen: Benz' Patent-Motorwagen 1886, die erste Serie 1894 (Benz Velo, rund 1 200 Stück), im Verkehr
+    //     der Städte zwischen 1890 und 1910 (`motor`: in dieser Spanne fährt der Anteil (jahr − ab) / (voll − ab) der Plätze
+    //     Motor, welche, wählt der Same) — danach jede Gattung der Flotte auf der Achse ihres Jahres (`epocheAusJahr`, nie
+    //     unter der Stufe des Motorwagens).
+    // Die Kutsche (ab ~1550, die Berline der Achse 1700) fährt NICHT im Verkehr der Stadt: seine Wagen sind Lieferwagen (der Stand
+    // holt mit ihnen seine Ware, `_verkehrLieferung`), die Kutsche ist der Wagen der Leute; dazu trägt die Berline 3,65 m Radstand,
+    // mehr als der Wendekreis jedes Platzes der Flotte (der Bauer rechnet ihn je Gattung von heute). Das Boot (Ufer) und der
+    // Leiterwagen tragen keine Zeit-Stufe (`OHNE_ZEIT`) — sie passen in jede Zeit, die sie kennt.
+    // Leser: der Verkehr der Siedlung (`_verkehrWagenStellen`).
+    const WAGEN_ZEIT = {
+        rad: -3500, // Bronocice-Gefäß (Polen), um 3500 v. Chr.
+        speiche: -2000, // Sintaschta / Kriwoje Osero (Ural), um 2000 v. Chr.
+        motor: { ab: 1890, voll: 1910 }, // Benz 1886 / Velo 1894; die Stadt fährt Motor zwischen 1890 und 1910
+    };
+    function wagenFuer(gattung, jahr, saat) {
+        const j = +jahr;
+        if (!Number.isFinite(j)) return { rezept: gattung, ov: null, stufe: "heute" }; // ohne Jahr der Wagen von heute (das Labor)
+        if (j < WAGEN_ZEIT.rad) return { rezept: gattung, ov: { epoche: 0 }, stufe: "schlitten" };
+        if (j < WAGEN_ZEIT.speiche) return { rezept: gattung, ov: { epoche: 1 }, stufe: "ochsenkarren" };
+        const M = WAGEN_ZEIT.motor;
+        let h = (saat >>> 0) ^ 0x85ebca6b; // der Same des Wagens → [0, 1): wer in der Spanne schon Motor fährt
+        h = Math.imul(h ^ (h >>> 16), 0x7feb352d) >>> 0;
+        h = Math.imul(h ^ (h >>> 15), 0x846ca68b) >>> 0;
+        const u = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+        if (j < M.ab || u >= (j - M.ab) / (M.voll - M.ab)) return { rezept: "karren", ov: null, stufe: "karren" };
+        const e = Math.max(3, epocheAusJahr(j)); // die Achse des Jahrs, nie unter dem Motorwagen
+        return { rezept: gattung, ov: e === 4 ? null : { epoche: e }, stufe: EPOCHE_GESETZ[Math.round(e)].id };
+    }
     // ── DAS BAND DER GATTUNG (mensch.fahrzeug.gestalt S1): woran das Auge die Gattung eines Wagens auf der Straße liest — Länge,
     // Höhe, Radstand, der Glas-Anteil der Flanke und die Neigung der Frontscheibe — als Band der Vorbilder. Quellen: Wikipedia-
     // Infobox VW Golf 8 4 284 · 1 456 · 2 636 mm, VW Tiguan II 4 486 · 1 673 · 2 681 mm, Volvo XC60 4 708 · 1 651 · 2 865 mm;
@@ -7710,6 +7747,9 @@
         GATTUNGEN: GATTUNGEN,
         FLOTTE: FLOTTE,
         flotte: flotte,
+        // der Wagen des Orts (Koordinator 5.12.): Gattung des Platzes × Jahr des Orts × Same → Rezept und Stufe der Zeit
+        WAGEN_ZEIT: WAGEN_ZEIT,
+        wagenFuer: wagenFuer,
         GATTUNG_BAND: GATTUNG_BAND,
         gattungBand: gattungBand,
         // die Silhouette je Epoche (mensch.fahrzeug.gestalt S2): die Maß-Hüllen, die IoU je Gattung und Stufe, die Zeile einer Flotte
