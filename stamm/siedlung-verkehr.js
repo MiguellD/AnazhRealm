@@ -1124,7 +1124,7 @@ class AnazhRealm_siedlung_verkehr {
         const fern = this._gelenkStufe(g, p, e.position); // die Stufe des Fahrers misst vom Wagen
         const sitzH = Number.isFinite(e._sitzHeight) ? e._sitzHeight : AnazhRealm.MOUNT_FOLLOW_HEIGHT;
         const q = W.gleitJetzt || e.position; // er sitzt, wo sein Wagen in diesem Bild gezeichnet ist (`_verkehrGleit`)
-        const [x, y, z] = [q.x, q.y - 0.5 + sitzH + (e._rideHeave || 0), q.z];
+        const [x, y, z] = [q.x, q.y - 0.5 + sitzH + (e._rideHeave || 0) + (e._sichtHub || 0), q.z]; // (im gezeichneten Wagen, `_wagenSicht`)
         const gier = W.gleitJetzt ? W.gleitJetzt.g : Number.isFinite(e._rideYaw) ? e._rideYaw : g.rotation.y;
         const L = W.leibLage || (W.leibLage = { x: NaN, y: NaN, z: NaN, gier: NaN });
         if (W.sitzt && W.fern === fern && L.x === x && L.y === y && L.z === z && L.gier === gier) return;

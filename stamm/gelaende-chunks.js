@@ -1738,6 +1738,7 @@ class AnazhRealm_gelaende_chunks {
         // die eigene Naht aus dem Faden, im Takt des Einbaus (`bodenSelbst`: gegen den Ring, wie der Faden ihn beim Bau kannte)
         if (fresh.teil) this._bodenTeilLegen(fresh.teil);
         this._streuFussNeu(cx, cz); // die Streu über ihm steht auf seiner Karte (Gelände H5)
+        this._wagenSichtKarte(cx, cz); // … und der stehende Wagen (`_wagenSicht`)
         // DIE NEUEN ZELLEN TRAGEN DAS GESETZ (F3): Kappe und Quellen des Automaten leiten sich aus ihnen neu ab, und mit der
         // neuen Kappe legt `_ensureWaterCALevel` das Level auf das Gesetz. Bis F3 hielt der Automat die Kappe der alten Zellen,
         // wenn der Neubau nach dem Edit kam (der Fußabdruck baut im Worker, bau-faden): der Graben zeichnete trocken.
@@ -1970,6 +1971,7 @@ class AnazhRealm_gelaende_chunks {
             e.surfMap = t.karte && t.karte.hoehe;
             e.gruenMap = t.karte && t.karte.gruen;
             this._streuFussNeu(cx, cz);
+            this._wagenSichtKarte(cx, cz);
         }
         if (t.nahtNeu) this._bodenNahtBandLegen(e, t.key, t.band);
         return true;
@@ -3423,6 +3425,7 @@ class AnazhRealm_gelaende_chunks {
                         : null;
                 [E.surfMap, E.gruenMap, E.surfMapZiel] = [k && k.hoehe, k && k.gruen, kz && kz.hoehe];
                 this._streuFussNeu(cx, cz);
+                this._wagenSichtKarte(cx, cz);
                 n++;
             }
         if (fill) this._saeuleVorlaeufig(ed);

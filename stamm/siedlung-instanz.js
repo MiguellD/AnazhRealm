@@ -797,7 +797,7 @@ class AnazhRealm_siedlung_instanz {
             const g = this.state.archInstanceGroups && this.state.archInstanceGroups.get(key);
             if (!g) continue;
             const lf = flat.leaves[i];
-            if (lf.rad && entry._fahr) {
+            if (lf.rad && (entry._fahr || entry._fahrAchseX)) {
                 if (!ewU)
                     ewU = this._archEntryWorldMatrix(
                         entry,
@@ -826,13 +826,24 @@ class AnazhRealm_siedlung_instanz {
     // vehicle-core FAHR.schritt.radHub × radR) — die Ebene der vier Räder ist eine Ebene, der Boden nicht. Nur das DREHENDE
     // Teil rollt (`rd.dreht`, im Studio der Knoten radDreht); der Bremssattel (R:s) hängt an der Nabe wie im Labor (garage
     // corners: grp lenkt, wheelSpin rollt) — er lenkt und federt mit, rollt aber nie (Gegenprüfung 07.10.: er kreiste mit).
+    // DAS RAD IM STAND federt wie das Rad im Ritt: der geparkte Wagen trägt keinen Fahr-Zustand (`_fahr` fällt beim Abstieg, ein
+    // gesetzter Wagen hatte nie einen) — sein Boden ist der des Werks (`_werkBoden`), sein Federweg der seiner Aufstandspunkte
+    // (`_rittAufstand`, dieselbe Zahl, mit der die Ebene des Stands rechnet: was das Rad nicht trägt, hob sie schon), sein
+    // Rad-Winkel der des letzten Ritts (`_ridePhase`). Bis hier stand es starr in der Ebene der vier: auf verwundenem Grund
+    // hing die tiefe Diagonale in der Luft (Nami, fünf geparkte GT: Spalt zum gezeichneten Boden p50 0,49 m, max 0,84 m).
     _archRadMatrix(entry, lf, ewU, out) {
         const rd = lf.rad;
-        const fz = entry._fahr;
+        const fz = entry._fahr || null;
         const R = this._archTmpRadR || (this._archTmpRadR = new THREE.Matrix4());
         const Q = this._archTmpRadQ || (this._archTmpRadQ = new THREE.Matrix4());
         const lenk = rd.front && Number.isFinite(entry._rideSteerYaw) ? entry._rideSteerYaw : 0;
-        const ang = Number.isFinite(fz.wheelAng) ? fz.wheelAng : 0;
+        const ang = fz
+            ? Number.isFinite(fz.wheelAng)
+                ? fz.wheelAng
+                : 0
+            : Number.isFinite(entry._ridePhase)
+              ? entry._ridePhase * 1.6
+              : 0;
         R.makeRotationY(lenk + rd.dreh);
         if (rd.dreht) R.multiply(Q.makeRotationZ(rd.dreh ? ang : -ang));
         R.setPosition(rd.hx, rd.hy, rd.hz);
@@ -850,7 +861,7 @@ class AnazhRealm_siedlung_instanz {
             M = entry._radBodenMerk = { x: E[12], z: E[14], c: E[0], s: E[2], naben: new Map() };
         let boden = M.naben.get(rd.hx * 1009 + rd.hz);
         if (boden === undefined) {
-            const g = this._fahrBoden(entry)(P.x, P.z);
+            const g = (fz ? this._fahrBoden(entry) : this._werkBoden(entry))(P.x, P.z);
             M.naben.set(rd.hx * 1009 + rd.hz, (boden = Number.isFinite(g) ? this._standSicht(P.x, P.z, g, false) : g));
         }
         if (Number.isFinite(boden)) {
@@ -859,8 +870,9 @@ class AnazhRealm_siedlung_instanz {
             // im weichen Boden, wie das Gesetz es sinken lässt (`fz.einsinken`, vehicle-core radImBoden — dieselbe Tiefe, um die
             // die Ebene der Sim liegt): bis hier federte es auf die Fläche zurück, und im Schlamm stand der Reifen oben, der
             // Wagen um die Rinne tiefer (dorf, nasses Gras, der GT im Stand: Gesetz 4,33 cm, gezeichnet 0)
-            const hub = entry._fahrSatz.auf.hub;
-            const sink = fz.einsinken > 0 ? fz.einsinken : 0;
+            if (!Number.isFinite(M.hub)) M.hub = (fz ? entry._fahrSatz.auf : this._rittAufstand(entry)).hub || 0;
+            const hub = M.hub;
+            const sink = fz && fz.einsinken > 0 ? fz.einsinken : 0;
             out.elements[13] += Math.max(-hub, Math.min(hub, boden - sink - P.y));
         }
         return out;
