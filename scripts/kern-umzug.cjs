@@ -18,6 +18,7 @@
 //        --von FLUR_GESETZ --bis flurArbeit [--bleibt A,B] [--titel "…"] [--nach stadtKern] [--schreiben]
 // Ohne --schreiben nur der Bericht (was zieht, was über die Kante liest, die neuen Schlüssel). §9: die Schlüssel des neuen
 // Namensraums gehören in die Erklärung (docs/studio-vertrag.md „Stand der Gesetz-Kerne“), Manifest und Lader zieht der Macher.
+require("./lib/urteil-zeile.cjs").wache(); // Lehre 6: eine gedruckte ROTE Zeile bei Exit 0 wird Exit 1
 const fs = require("fs");
 const path = require("path");
 const espree = require("espree");
