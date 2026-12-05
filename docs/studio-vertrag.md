@@ -1002,6 +1002,8 @@ Der GUSS ihres Ofens (§8.4, `BAKERS_BY_KIND.kreatur/.koerper`) trägt seit S1 W
 `spec/asset-contract/ofen/` (`gate:ofen-contract`): sha256 je Stoff-Klasse × Gelenk, je Gelenk und je
 Beipack, jede Art × jede Stufe der Ofen-Stufen-Zeile (§8.5).
 
+**Die Fläche des Gesichts (koerper, tag 21):** `gesichtFlaeche(gruppe)` spannt das Gesicht des Menschen als EINE Höhen-Fläche r(θ, y) über die Landmarken der Gruppe des Gesichts (Profil des Gesetzes + die Marken `noseTip · noseA · upperLip · gonion · chin`, nie gegossen: `userData.__haut = false`), `gesichtFlaecheAbstand(netz, x, y, z)` ist ihr Abstand im Raum der Gruppe (der Ofen liest ihn über `__tierPrims`/`__tierAbstand` für L0 · L1 · die Menge, `gesichtLandmarken` misst an ihm), `gesichtFlaecheTon(netz, x, y, z)` ihr Ton (Lippenrot bis zum Amorbogen, Nasenloch); das Gesetz `GESICHT_FLAECHE`. Ein Studio liest dasselbe Netz, kein Zwilling der Ellipsoide.
+
 ## §9 v1.2 — Der Gesetz-Kern: reine Funktionen ohne Rezept (NORMATIV, K09a)
 
 Ein Kern, der ein GESETZ als reine Funktion trägt und weder Rezepte noch Gestalt liefert (die Gelände-Höhe:

@@ -9243,7 +9243,9 @@ function __leibHaut(kern, B, dials, gelenkVon, skinJoints, fein) {
     };
     const nahtVon = (P) => {
         let h = Infinity;
-        for (const p of P) if (p.kopf && p.node.material.userData.__klasse !== "haarKappe") h = Math.min(h, hoehe(p.c) - halbN(p));
+        for (const p of P)
+            if (p.flaeche) for (const q of p.flaeche.unten) h = Math.min(h, hoehe(q)); // (die Fläche des Gesichts: ihr Menton und ihre Kieferwinkel)
+            else if (p.kopf && p.node.material.userData.__klasse !== "haarKappe") h = Math.min(h, hoehe(p.c) - halbN(p));
         return h - LH.naht.unterKinn;
     };
     // (DIE DICKE ÜBER DER NAHT ist gefallen, leib-ruhe 29: seit dem schmalen Hals von leib-ruhe 20 — Rohr 0,09 E, der Kopfwender
@@ -10121,6 +10123,7 @@ function __primGewichte(prims, H, blend, vox, lo, hi) {
 // Abstand zum Ellipsoid-Primitiv (erste Ordnung, exakt auf der Fläche): (|q| − r) / |Miᵀ·q̂| − auf, q = Mi·p.
 function __tierAbstand(p, x, y, z) {
     if (p.rock) return __mengenRockAbstand(p, x, y, z); // (die Röhre des fallenden Rocks der Menge, `__mengenRock`)
+    if (p.flaeche) return __gesichtFlaecheAn(p.flaeche, x, y, z) - p.auf; // (die Fläche des Gesichts, koerper `gesichtFlaeche`)
     const m = p.Mi;
     const qx = m[0] * x + m[4] * y + m[8] * z + m[12],
         qy = m[1] * x + m[5] * y + m[9] * z + m[13],
@@ -10133,6 +10136,27 @@ function __tierAbstand(p, x, y, z) {
         gy = m[4] * ux + m[5] * uy + m[6] * uz,
         gz = m[8] * ux + m[9] * uy + m[10] * uz;
     return (ql - p.r) / (Math.sqrt(gx * gx + gy * gy + gz * gz) || 1e-9) - p.auf;
+}
+
+// DIE FLÄCHE DES GESICHTS IM RAUM DES FELDS (tag 21, koerper `gesichtFlaeche`): ihr Netz aus den Marken der Gruppe (der Eltern-Knoten
+// des Flächen-Knotens), die Matrix Feld → Gruppe und die Länge, um die ein Schritt der Gruppe im Feld wächst (das Mittel der Achsen)
+function __gesichtFlaecheVon(node, inv) {
+    const KC = typeof __koerperCore !== "undefined" ? __koerperCore : null;
+    if (!KC || typeof KC.gesichtFlaeche !== "function") throw new Error("GESICHT-FLÄCHE: koerper-core ohne gesichtFlaeche (fail-closed)");
+    const G = new THREE.Matrix4().multiplyMatrices(inv, node.parent.matrixWorld),
+        e = G.elements;
+    const s = (Math.hypot(e[0], e[1], e[2]) + Math.hypot(e[4], e[5], e[6]) + Math.hypot(e[8], e[9], e[10])) / 3;
+    const D = KC.gesichtFlaeche(node.parent);
+    const unten = D.tief.map((q) => new THREE.Vector3(q[0], q[1], q[2]).applyMatrix4(G).toArray());
+    return { D, Mg: Float64Array.from(G.invert().elements), s, unten, ab: KC.gesichtFlaecheAbstand, ton: KC.gesichtFlaecheTon };
+}
+function __gesichtFlaecheAn(F, x, y, z) {
+    const m = F.Mg;
+    return F.ab(F.D, m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]) * F.s;
+}
+function __gesichtFlaecheTonAn(F, x, y, z) {
+    const m = F.Mg;
+    return F.ton(F.D, m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]);
 }
 
 // Die Fell-Ellipsoide eines Teil-Baums im Raum `ref` (Matrix ref⁻¹ · Welt): Kugeln der Klasse fell, die
@@ -10175,6 +10199,7 @@ function __tierPrims(baum, ref, nimm, vox, blend, gelenkVon, klassen, zylinder) 
         const auf = Math.max(0, TIER_HAUT.minDicke * vox - minHalb);
         const prim = { node, r, Mi, c: [sp.x, sp.y, sp.z], ext: ext + auf, auf, halb: minHalb, j: gelenkVon(node) };
         if (quer) prim.blend = bl;
+        if (node.userData.__gesichtFlaeche) prim.flaeche = __gesichtFlaecheVon(node, inv);
         prims.push(prim);
     });
     __kettenAus(prims, baum, blend, vox);
@@ -11889,6 +11914,9 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
         geo.computeVertexNormals();
         // je Vertex die Farbe des nächsten Primitivs (normierter Abstand |Mi·p|/r − 1), linear wie das Material
         const farbeVon = new Map();
+        // das Lippenrot der Fläche trägt den Stoff der Lippe (ihre Marke: die Oberlippe, nie gegossen)
+        const lippe = { node: B.augen.upperLipRef };
+        farbeVon.set(lippe, [lippe.node.material.color.r, lippe.node.material.color.g, lippe.node.material.color.b]);
         for (const p of prims.concat(hoehlen)) {
             const c = p.node.material.color;
             farbeVon.set(p, [c.r, c.g, c.b]);
@@ -11942,6 +11970,12 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
             let best = liste[0],
                 bd = Infinity;
             for (const p of liste) {
+                // (die Fläche des Gesichts: ihr Abstand in Einheiten einer Form des Gesichts, 0,15 — auf ihr 0 wie jede Form auf ihrer Haut)
+                if (p.flaeche) {
+                    const df = __gesichtFlaecheAn(p.flaeche, x, y, z) / (0.15 * p.flaeche.s);
+                    if (df < bd) [bd, best] = [df, p];
+                    continue;
+                }
                 const m = p.Mi;
                 const qx = m[0] * x + m[4] * y + m[8] * z + m[12],
                     qy = m[1] * x + m[5] * y + m[9] * z + m[13],
@@ -11980,6 +12014,12 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
         // DER TON DER HAUT AN EINEM ORT (Kopf-Raum) → [Farbe, Ton]: die EINE Regel für die Kopf-Haut und die Lider
         const hautTonAn = (x, y, z) => {
             let [best] = naechstes(prims, x, y, z);
+            // DIE FLÄCHE DES GESICHTS TRÄGT IHRE TÖNE (koerper `gesichtFlaecheTon`): das Lippenrot bis an seine Grenze (der Amorbogen), das Nasenloch
+            if (best.flaeche) {
+                const tf = __gesichtFlaecheTonAn(best.flaeche, x, y, z);
+                if (tf === "lips") best = lippe;
+                else if (tf === "socket") best = naechstes(hoehlen, x, y, z)[0];
+            }
             const [hoehle, hd] = naechstes(hoehlen, x, y, z);
             if ((hd < KH.hoehleSaum || inOrbita(x, y, z)) && best.node.material.userData.__klasse !== "lips" && !imBrau(x, y, z, KH.brauBogen)) best = hoehle;
             const kl = best.node.material.userData.__klasse;
