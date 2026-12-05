@@ -531,6 +531,7 @@ function init() {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(innerWidth, innerHeight);
     renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+    lodAmAuge(_schirmZeilen(), camera.fov); // die Bänder am Auge stehen vor dem ersten Bild (foundry-bruecke)
     renderer.info.autoReset = false; // Attribution: info sammelt ueber ALLE Paesse eines Frames (Composer!), Reset macht animate()
     if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2295,8 +2296,8 @@ function buildForest() {
             uTime: { value: 0 },
             uWind: { value: 0.1 },
             uWindDir: { value: WIND.uWindDir.value },
-            uFade: { value: LOD_FADE },
-            uD1: { value: LOD_D1 },
+            uFade: _lodU.uLodFade, // die Bänder am Auge (foundry-bruecke `lodAmAuge`), live wie die Blende von injectWind
+            uD1: _lodU.uLodD1,
             uPres: SEASON.uLeafPresence,
             uSeasonMul: SEASON.uSeasonMul,
             uLodMaskOn: _lodU.uLodMaskOn,
@@ -2728,13 +2729,23 @@ function updateForestHint() {
         ? "FLIEGEN | WASD + Maus | Space = hoch | Shift = runter | Space x2 = gehen"
         : look + " | WASD = Gehen | Shift = Rennen | Space x2 = Fliegen | ESC = Maus frei";
 }
+// DIE ZEILEN DES SCHIRMS, den das Auge sieht: die Fenster-Höhe in Bildpunkten des Geräts — nie der Zeichenpuffer, den der
+// Regler der Bildrate staucht (`setRenderScale`): die Stufe folgt dem Schirm, nie der Bildrate (lod.K5)
+function _schirmZeilen() {
+    return Math.round(innerHeight * devicePixelRatio);
+}
 function updateTreeLOD() {
+    // DIE STUFE AM AUGE (E3, einheit5): Schwellen, Bänder und Hysterese am Schirm, der zeichnet (Zeilen des Zeichenpuffers, das
+    // Sichtfeld der Kamera) — foundry-bruecke `lodAmAuge` aus foundry-core `baumBaenderAmAuge`, dieselben Uniforms wie die Blende
+    lodAmAuge(_schirmZeilen(), camera.fov);
     if (!_treeLOD.length) return;
     const cx = camera.position.x,
         cz = camera.position.z;
-    const M = PORTAL_RENDER_CONFIG.lod.hyst,
-        n0 = LOD_D0 - LOD_FADE0,
-        n1 = LOD_D1 - LOD_FADE; // M = Hysterese-Rand (>= 1m-Trigger + eine Frame-Bewegung im Flug); die Shader-Blende bleibt exakt, die Mitgliedschaft ueberdeckt sie nur
+    const D0 = _lodU.uLodD0.value,
+        D1 = _lodU.uLodD1.value;
+    const M = _lodU.hyst,
+        n0 = D0 - _lodU.uLodFade0.value,
+        n1 = D1 - _lodU.uLodFade.value; // M = Hysterese-Rand (>= 1m-Trigger + eine Frame-Bewegung im Flug); die Shader-Blende bleibt exakt, die Mitgliedschaft ueberdeckt sie nur
     const fogD = scene && scene.fog ? scene.fog.far + 6 : 1e9; // FIX v30: AUSSER SICHTWEITE = NULL KOSTEN — jenseits fog.far ist jeder Baum 100% Nebelfarbe; wir zeichnen ihn gar nicht erst (Sichtweite-Regler wird zum ehrlichen Performance-Regler)
     const occOn = !!_occG;
     for (const e of _treeLOD) {
@@ -2783,10 +2794,10 @@ function updateTreeLOD() {
                         1,
                         HREF / p.bhL
                     ); /* dn: Baum-Metrik (Silhouette/Skelett). dnL: Blatt-Metrik (absolut gekappt) -- dnL>=dn, Laub schaltet also NIE spaeter, bei grossen Baeumen deutlich frueher */
-            if (dn < LOD_D0 + M) b0.push(p.m); // Skelett L0 nach Baum-Metrik
-            if (dn > n0 - M && dn < LOD_D1 + M) b1.push(p.m); // Skelett L1 ueber das GANZE Band + Rand
-            if (dnL < LOD_D0 + M) f0.push(p.m); // FIX v30: Laub L0 nach BLATT-Metrik (Mammut-Krone -> L1-Aggregat ab ~30m real statt ~92m)
-            if (dnL > n0 - M && dn < LOD_D1 + M) f1.push(p.m); // Laub L1: Einstieg Blatt-Metrik, Ausstieg Baum-Metrik (muss das Billboard treffen)
+            if (dn < D0 + M) b0.push(p.m); // Skelett L0 nach Baum-Metrik
+            if (dn > n0 - M && dn < D1 + M) b1.push(p.m); // Skelett L1 ueber das GANZE Band + Rand
+            if (dnL < D0 + M) f0.push(p.m); // FIX v30: Laub L0 nach BLATT-Metrik (Mammut-Krone -> L1-Aggregat ab ~30m real statt ~92m)
+            if (dnL > n0 - M && dn < D1 + M) f1.push(p.m); // Laub L1: Einstieg Blatt-Metrik, Ausstieg Baum-Metrik (muss das Billboard treffen)
             if (dn > n1 - M) {
                 b2m.push(p.bm);
                 b2o.push(0);
@@ -3895,14 +3906,14 @@ function animate() {
                 lim = Math.min(k === "pebble" ? 46 : k === "shrub" ? 88 : 67, fogT);
             const d2 = dx * dx + dz * dz,
                 st = m.userData.tileStage;
-            // LOD-WURZEL (08.07.): zweistufige Kacheln — nah-Stufe bis LOD_D0(+2), fern-Stufe
-            // ab LOD_D0(−2) bis zum Art-Limit (der ±2-m-Ueberlapp deckt den Wechsel: kein Loch,
+            // LOD-WURZEL (08.07.): zweistufige Kacheln — nah-Stufe bis uLodD0(+2), fern-Stufe
+            // ab uLodD0(−2) bis zum Art-Limit (der ±2-m-Ueberlapp deckt den Wechsel: kein Loch,
             // kein Flackern); einstufige Kacheln behalten das alte Limit-Gesetz byte-gleich.
             if (st === "near") {
-                const nl = Math.min(LOD_D0 + 2, lim);
+                const nl = Math.min(_lodU.uLodD0.value + 2, lim);
                 m.visible = d2 < nl * nl;
             } else if (st === "far") {
-                const nf = Math.max(0, LOD_D0 - 2);
+                const nf = Math.max(0, _lodU.uLodD0.value - 2);
                 m.visible = d2 >= nf * nf && d2 < lim * lim;
             } else {
                 m.visible = d2 < lim * lim;
@@ -4258,6 +4269,7 @@ addEventListener("resize", () => {
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
     composer.setSize(innerWidth, innerHeight);
+    updateTreeLOD(); // ein neuer Schirm ist eine neue Stufe am Auge (`lodAmAuge`)
     fxaa.uniforms["resolution"].value.set(1 / innerWidth, 1 / innerHeight);
 });
 

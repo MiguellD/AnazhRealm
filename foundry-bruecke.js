@@ -211,16 +211,40 @@ let __dials =
 /* ---------- Saison (Phaenologie) ------------------------------------------ */
 let curSeason = "summer";
 
-// EINE Quelle fuers LOD-Band (aus PORTAL_RENDER_CONFIG.lod): <D0 fein, D0..D1 mittel, >D1 Billboard;
-// KOMPLEMENTAERES Dither-Crossfade -- dieselbe Maske teilt die Pixel exakt (kein Pop, keine Luecke). FADE0
-// 4 = das nahe L0->L1-Band (fast identische Meshes) traegt ein schmaleres Dither-Feld; die Fern-Blende
-// (FADE=8, 3D->Billboard) bleibt breit. Editiert der Schoepfer die Distanzen HIER (im Config-Block), folgt
-// das Studio-LOD UND — ueber den get-render-config-Kanal — AnazhRealms LOD.
-const LOD_D0 = PORTAL_RENDER_CONFIG.lod.d0,
-    LOD_D1 = PORTAL_RENDER_CONFIG.lod.d1,
-    LOD_FADE = PORTAL_RENDER_CONFIG.lod.fade,
-    LOD_FADE0 = PORTAL_RENDER_CONFIG.lod.fade0;
-const _lodU = { uLodMaskOn: { value: 1 }, uLodRef: { value: PORTAL_RENDER_CONFIG.lod.ref }, uDitherT: { value: 0 } };
+// DAS LOD-BAND AM AUGE (E3, einheit5): <uLodD0 fein, uLodD0..uLodD1 mittel, >uLodD1 Billboard; KOMPLEMENTAERES
+// Dither-Crossfade -- dieselbe Maske teilt die Pixel exakt (kein Pop, keine Luecke); das nahe L0->L1-Band (uLodFade0) ist
+// schmaler als die Fern-Blende (uLodFade, 3D->Billboard). Schwellen, Baender und Hysterese legt das Gesetz des Wechsels am
+// Schirm, der zeichnet (`lodAmAuge`: foundry-core `baumBaenderAmAuge` aus `LOD_AUGE`) — dieselbe Ableitung wie die Welt
+// (`_stufenSchirm`); die Shader-Blende (`injectWind`) und die CPU-Wahl (`updateTreeLOD`) lesen dieselben Uniforms. Bis einheit5
+// standen hier LOD_D0/LOD_D1 12/26 m aus dem Buch, im Shader GEBACKEN.
+const _lodU = {
+    uLodMaskOn: { value: 1 },
+    uLodRef: { value: PORTAL_RENDER_CONFIG.lod.ref },
+    uDitherT: { value: 0 },
+    uLodD0: { value: NaN },
+    uLodD1: { value: NaN },
+    uLodFade: { value: NaN },
+    uLodFade0: { value: NaN },
+    hyst: NaN,
+};
+// DIE BÄNDER AM AUGE des Labors: `zeilen` die Höhe des Zeichenpuffers, `fovGrad` das Sichtfeld der Kamera, die zeichnet; die
+// Referenz-Höhe ist uLodRef (der Regler PHYTO_LODREF). Geschrieben nur, wenn Schirm oder Referenz wechseln (Kosten an
+// Änderung). KERN-PFLICHT: ohne `LOD_AUGE` bricht das Labor beim Namen. → true, wenn die Bänder neu stehen.
+let _lodAugeStand = "";
+function lodAmAuge(zeilen, fovGrad) {
+    const ref = _lodU.uLodRef.value;
+    const stand = zeilen + "|" + fovGrad + "|" + ref;
+    if (stand === _lodAugeStand) return false;
+    const K = globalThis.__terrainCore;
+    if (!K || !K.LOD_AUGE || typeof K.baumBaenderAmAuge !== "function")
+        throw new Error("foundry-bruecke: die Stufe am Auge fehlt (foundry-core `LOD_AUGE`, `baumBaenderAmAuge`)");
+    const A = K.LOD_AUGE,
+        T = A.tafel();
+    const B = K.baumBaenderAmAuge(T, PORTAL_RENDER_CONFIG.lod, ref, A.brennweite(T, zeilen, fovGrad), A.brennweite(T, T.zeilen, fovGrad));
+    [_lodU.uLodD0.value, _lodU.uLodD1.value, _lodU.uLodFade.value, _lodU.uLodFade0.value, _lodU.hyst] = [B.d0, B.d1, B.fade, B.fade0, B.hyst];
+    _lodAugeStand = stand;
+    return true;
+}
 // DER FOUNDRY-MODUS: die Stoffe + der Sommer, ohne Renderer und ohne Szene — der Worker-Start unten UND das Labor im
 // Asset-Motor-Modus (?asset-foundry, phytogenesis init) rufen DIESE Funktion. Ein Bruch hier bricht laut (kein try).
 function foundryModus() {
@@ -343,8 +367,6 @@ const foundryKanal = (() => {
             // zweistufig · Blume [0,2] · Fels einstufig). Der Empfaenger clampt seine Distanz-Wahl
             // auf die naechste verfuegbare Stufe (tiefe Kopie, JSON-klonbar).
             lod: {
-                d0: c.lod.d0,
-                d1: c.lod.d1,
                 fade: c.lod.fade,
                 fade0: c.lod.fade0,
                 ref: c.lod.ref,

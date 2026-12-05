@@ -435,9 +435,11 @@ const PORTAL_RENDER_CONFIG = {
     sight: 120,
     fogNearMul: 0.35,
     camFarPad: 20,
-    // Baum-LOD — Wahrnehmungs-Distanzen (Screen-Space-Error, hoehen-gewichtet ueber `ref`): <d0 = L0 volle
-    // Geometrie, d0..d1 = L1 mittel, >d1 = L2 Billboard. `fade`/`fade0` = die Dither-Crossfade-Baender; `hyst`
-    // = die Membership-Hysterese (M); `ref` = die Referenz-Sichthoehe (uLodRef).
+    // Baum-LOD — die Schwellen <d0 = L0 volle Geometrie, d0..d1 = L1 mittel, >d1 = L2 Billboard legt das Gesetz des Wechsels am
+    // Auge (`baumBaenderAmAuge` aus `LOD_AUGE`, Zeile `tree`: 12/26 m am Schirm des Solls, 1080 Zeilen bei 75°) — für Welt UND
+    // Labor; hier stehen nur die Bänder in Metern am Schirm des Solls: `fade`/`fade0` = die Dither-Crossfade-Baender; `hyst`
+    // = die Membership-Hysterese (M); `ref` = die Referenz-Sichthoehe (uLodRef). Bis einheit5 standen hier d0 12 / d1 26 als
+    // eigene Distanzen des Labors.
     // kindStages (08.07.) — DIE STUFEN-WAHRHEIT JE ART ALS DATEN (die eine Quelle fuer den
     // Studio-Wald UND jeden Empfaenger): welche buildInstance-Stufen eine Art TRAEGT und
     // NUTZT. Baeume und seit Welle 6 der Strauch die volle Kaskade (0/1 + Billboard-Atlas jenseits d1; die zwei
@@ -453,8 +455,6 @@ const PORTAL_RENDER_CONFIG = {
     // 7,72 ms, und das Band wurde ROT: Busch 163k → 763k Dreiecke (die Strauch-L1 bis 40 m), Haus-L1 +20 Befehle,
     // Fichten-L0 bis 73 m (Wand 64 m). Labor und Welt lesen dieselben Zahlen.
     lod: {
-        d0: 12,
-        d1: 26,
         fade: 8,
         fade0: 4,
         ref: 12.0,
@@ -1033,6 +1033,7 @@ function injectWind(mat, foliage, isGrass, baum, krone) {
         sh.uniforms.uLodMaskOn = _lodU.uLodMaskOn;
         sh.uniforms.uLodRef = _lodU.uLodRef;
         sh.uniforms.uDitherT = _lodU.uDitherT;
+        for (const u of ["uLodD0", "uLodD1", "uLodFade", "uLodFade0"]) sh.uniforms[u] = _lodU[u];
         sh.vertexShader = sh.vertexShader.replace(
             "#include <common>",
             "#include <common>\nattribute vec3 aWind;\nattribute vec3 aCenter;\nattribute float aType;\nattribute float aLodLevel;\nattribute float aH0;\nattribute float aH0L;\nuniform float uTime,uWindStrength,uGust,uLeafPresence,uBloom,uLodRef;\nuniform vec3 uWindDir;\nvarying float vLod;\nvarying float vLodD;\nvarying float vLodDL;" +
@@ -1064,17 +1065,10 @@ function injectWind(mat, foliage, isGrass, baum, krone) {
         ); // Gras-LOD: schrumpft mit Distanz weich in den Boden (kein Pop)
         sh.fragmentShader = sh.fragmentShader.replace(
             "void main() {",
-            "uniform float uLodMaskOn; uniform float uDitherT; varying float vLod; varying float vLodD; varying float vLodDL;\nvoid main() {\n if(uLodMaskOn>0.5 && vLod>0.5){ float _dh=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))+uDitherT);" +
-                " float _f1=clamp((vLodD-" +
-                (LOD_D1 - LOD_FADE).toFixed(1) +
-                ")/" +
-                LOD_FADE.toFixed(1) +
-                ",0.0,1.0);" +
-                " float _f0=clamp((vLodDL-" +
-                (LOD_D0 - LOD_FADE0).toFixed(1) +
-                ")/" +
-                LOD_FADE0.toFixed(1) +
-                ",0.0,1.0);" +
+            "uniform float uLodMaskOn; uniform float uDitherT; uniform float uLodD0,uLodD1,uLodFade,uLodFade0; varying float vLod; varying float vLodD; varying float vLodDL;\nvoid main() {\n if(uLodMaskOn>0.5 && vLod>0.5){ float _dh=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))+uDitherT);" +
+                // die Bänder am Auge als Uniforms (foundry-bruecke `lodAmAuge`, foundry-core `baumBaenderAmAuge`) — nie gebacken
+                " float _f1=clamp((vLodD-(uLodD1-uLodFade))/uLodFade,0.0,1.0);" +
+                " float _f0=clamp((vLodDL-(uLodD0-uLodFade0))/uLodFade0,0.0,1.0);" +
                 " float _f1o=clamp(_f1*2.0-1.0,0.0,1.0);" +
                 (foliage
                     ? " if(vLod<1.5){ if(clamp(_f0*2.0-1.0,0.0,1.0)>=_dh)discard; } else { if(min(_f0*2.0,1.0)<_dh)discard; if(_f1o>=_dh)discard; } }"
@@ -13347,3 +13341,18 @@ __terrainCore.LOD_AUGE = LOD_AUGE;
 function __baumHaushalt(stufe) {
     return LOD_AUGE.haushalt(LOD_AUGE.tafel(), "tree", stufe);
 }
+// DIE BÄNDER DES BAUMS AM AUGE (E3, einheit5) — die EINE Ableitung der Baum-Stufen für Welt (`_stufenSchirm`) und Labor
+// (foundry-bruecke `lodAmAuge`, `updateTreeLOD` und die Blende von `injectWind`): die Schwellen d0/d1 sind das Gesetz des Wechsels
+// (`LOD_AUGE.wechsel`, Zeile `tree`) für einen Baum der Referenz-Höhe `ref` an der Brennweite `f` des Schirms, der zeichnet; Blende
+// (fade, fade0) und Hysterese (hyst) des Buchs `lod` stehen in Metern am Schirm des Solls (`fSoll`, LOD_SCHIRM.zeilen im Sichtfeld
+// des Rufers) und folgen den Schwellen mit k = Schwelle am Schirm ÷ Schwelle am Soll. Bis einheit5 trug das Labor eigene 12/26 m
+// (PORTAL_RENDER_CONFIG.lod.d0/d1), im Shader GEBACKEN — bei 34° Sichtfeld stand ein Baum der Referenz-Höhe an seiner L0/L1-Grenze
+// 2,5-mal so groß im Bild wie in der Welt (1080 Zeilen: Brennweite 1 766 gegen 704 px). Band: Luebke et al. 2003 (p = ε·H / (2d·tan(θ/2))), Karis 2021 (Nanite: < 1 px Fehler).
+// → { d0, d1, fade, fade0, hyst } in Metern der Wahrnehmungs-Distanz (`vLodD`).
+function baumBaenderAmAuge(T, lod, ref, f, fSoll) {
+    const d0 = LOD_AUGE.wechsel(T, "tree", 1, ref, f),
+        d1 = LOD_AUGE.wechsel(T, "tree", 2, ref, f);
+    const k = d0 / LOD_AUGE.wechsel(T, "tree", 1, ref, fSoll);
+    return { d0, d1, fade: lod.fade * k, fade0: lod.fade0 * k, hyst: lod.hyst * k };
+}
+__terrainCore.baumBaenderAmAuge = baumBaenderAmAuge;

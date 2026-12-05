@@ -37,14 +37,18 @@ const { errs, check } = pruefer();
 const KLASSE = stammLib.ladeKlasse(root);
 const A = KLASSE.AnazhRealm;
 const CORE = KLASSE.ctx.__phytoCore;
-const CFG = vm.runInContext("PORTAL_RENDER_CONFIG.lod", KLASSE.ctx);
-// Die Bindung des Wirts (foundry-bruecke: LOD_* aus PORTAL_RENDER_CONFIG.lod, die Uniform-Sätze), dann der Fragment-Satz,
-// den `injectWind` einsetzt — die Blende vom `if(uLodMaskOn` bis zu ihrer Klammer als JS: [keep, _dh].
-vm.runInContext(
-    "var _lodU = {}, _folDepthU = {}, LOD_D0 = PORTAL_RENDER_CONFIG.lod.d0, LOD_D1 = PORTAL_RENDER_CONFIG.lod.d1, " +
-        "LOD_FADE = PORTAL_RENDER_CONFIG.lod.fade, LOD_FADE0 = PORTAL_RENDER_CONFIG.lod.fade0;",
-    KLASSE.ctx
-);
+// Die Bänder des Baums am Schirm des Solls (foundry-core `baumBaenderAmAuge`, E3: dieselbe Ableitung in Welt und Labor) über dem
+// Buch `PORTAL_RENDER_CONFIG.lod` — die Schwellen d0/d1 trägt das Buch seit einheit5 nicht mehr.
+const CFG = (() => {
+    const lod = vm.runInContext("PORTAL_RENDER_CONFIG.lod", KLASSE.ctx);
+    const S = A.LOD_SCHIRM,
+        f = A._brennweite(S.zeilen);
+    const B = KLASSE.ctx.__terrainCore.baumBaenderAmAuge(S, lod, lod.ref, f, f);
+    return Object.assign({}, lod, { d0: B.d0, d1: B.d1, fade: B.fade, fade0: B.fade0 });
+})();
+// Die Bindung des Wirts (foundry-bruecke: die Uniform-Sätze `_lodU`, die Bänder am Auge), dann der Fragment-Satz, den
+// `injectWind` einsetzt — die Blende vom `if(uLodMaskOn` bis zu ihrer Klammer als JS: [keep, _dh].
+vm.runInContext("var _lodU = {}, _folDepthU = {};", KLASSE.ctx);
 function studioBlende(laub) {
     const mat = {};
     KLASSE.ctx.injectWind(mat, laub, false, false);
@@ -59,7 +63,9 @@ function studioBlende(laub) {
         .replace(/gl_FragCoord\.xy/g, "FC")
         .replace(/\bvec2\(/g, "V(");
     const glsl = "const uLodMaskOn = 1, V = (x, y) => [x, y], dot = (p, q) => p[0] * q[0] + p[1] * q[1], fract = (v) => v - Math.floor(v), ";
-    const glsl2 = "clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi), min = Math.min, max = Math.max;\n";
+    const glsl2 =
+        "clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi), min = Math.min, max = Math.max, " +
+        `uLodD0 = ${CFG.d0}, uLodD1 = ${CFG.d1}, uLodFade = ${CFG.fade}, uLodFade0 = ${CFG.fade0};\n`;
     return new Function("FC", "uDitherT", "vLod", "vLodD", "vLodDL", glsl + glsl2 + js + "\nreturn [true, _dh];");
 }
 const STUDIO = { rinde: studioBlende(false), laub: studioBlende(true) };

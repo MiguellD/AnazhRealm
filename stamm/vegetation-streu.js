@@ -2429,10 +2429,19 @@ class AnazhRealm_vegetation_streu {
         const B0 = D.buch;
         if (!(h === this._stufenSchirmH && ref === this._stufenSchirmRef && B0 === this._stufenSchirmB)) {
             [this._stufenSchirmH, this._stufenSchirmRef, this._stufenSchirmB] = [h, ref, B0];
-            D.thresh01 = this._wechselAbstand("tree", 1, ref);
-            D.thresh12 = this._wechselAbstand("tree", 2, ref);
-            const k = D.thresh01 / AnazhRealm._wechselGesetz("tree", 1, ref, AnazhRealm.LOD_SCHIRM.zeilen);
-            [D.fade, D.fade0, D.hysteresis] = [B0.fade * k, B0.fade0 * k, B0.hyst * k];
+            // die EINE Ableitung mit dem Labor (foundry-core `baumBaenderAmAuge`, einheit5): Welt und Studio lesen dieselbe Funktion
+            const K = globalThis.__terrainCore;
+            if (!K || typeof K.baumBaenderAmAuge !== "function")
+                AnazhRealm._kernPflichtBruch("terrain:baumBaenderAmAuge");
+            const S = AnazhRealm.LOD_SCHIRM;
+            const Z = K.baumBaenderAmAuge(
+                S,
+                B0,
+                ref,
+                AnazhRealm._brennweite(this._schirm().hoehe),
+                AnazhRealm._brennweite(S.zeilen)
+            );
+            [D.thresh01, D.thresh12, D.fade, D.fade0, D.hysteresis] = [Z.d0, Z.d1, Z.fade, Z.fade0, Z.hyst];
         }
         const M = D.hysteresis;
         // die Grenzen der Wahl folgen den Schwellen (EINE Quelle): wer sie stellt — das Gesetz des Schirms oder die Linse der Karte
