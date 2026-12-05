@@ -19,6 +19,16 @@ Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selb
 | Radeon · flur | Flur-Plan als reine Funktion neben dem Referenz-Bild (sein Studio ist ungelesen) | Kern in node | der Plan ohne Neuladen der Welt |
 | System | Erkennen der Änderung: ein stehender Ort leitet sich neu ab (Mauer, ferne Hülle, Flur, Torplatz) | Spiel | Tausch ohne Neuladen |
 
+## ÜBERGABE · 5.12. 11:41 — Kontowechsel an allen Geräten (Stand je Gerät; steht UNTER der Denkweise, wie jeder Stand)
+
+| Gerät | bereit | Linie | Welt | halbe Zweige | erster Kopf des nächsten Kontos |
+|---|---|---|---|---|---|
+| Radeon | ja (11:41) | ddec67c8 | Meister-Welt 4496 steht, endet mit der Sitzung; Start-Befehle in der Übergabe des Koordinators | `auge22-voll` a975ca987d7 in `AnazhRealm-auge-main` | flur: der Tausch leitet den stehenden Flur neu ab (ohne Neuladen), Muster welt 86f9738e |
+| OMEN | ja (11:39) | ddec67c8 | 4851 steht nicht; `bash /d/omen/mess/offen/neustart2.sh`, dann umstellen −3698/−942 | B e4c57001 haus-mesh-zone · C 52d49292 gras-wege-stand | D: GT-Front im Studio garage gegen die Maß-Hülle, eingefädelt am GT in Nami |
+| GTX 1050 | Antwort steht aus (Bitte 11:38) | — | — | — | `beinQuer(dials, schwere)` als reine Funktion, dann Saat-Eingang in `worlds/tetrapoda` |
+
+Gemeinsam: Karte 2 gebucht 206 von 1 718 · main steht bei ce8cba63 (4.12. 17:31), die Linie `welt` ist seither nicht gelandet · Werkzeuge an der Linie seit heute: `werkbank.cjs studio <name>` und `werkbank.cjs blick` (Befehle in `champion.md`).
+
 ## 00000 KONTO 25 · 4.12. 19:46 — APPARAT-SCHNITT: Folge-Takt 900 → 15 s, Werkbank 4496 neu (gilt vor § 0000; ZWISCHENSTAND)
 
 fluss K1–K3 liegen auf welt (b34d8ff9 Haken hält nur am eigenen Rot · 29b73afa Sprung über ein Neu-Laden STILL · 638ef93d Griff · 83fa1540 Zurück mit Halbierung und Gegenbeweis · 86f9738e gelaende, planet, phyto, samen kommen am Ort neu an). Scharf erst nach Neustart der Werkbank: Radeon 19:35 (Kopf 85d09780, „die Welt steht nach 62 s“), OMEN und GTX starten zwischen zwei Köpfen neu. Zahlen: Sprung-Rot im Folge-Log 18 → 3 · Schub → Urteil 4,8 s (ruhige Welt) · 23 der 42 Neu-Laden vom 4.12. lagen an den vier Boden-Kernen (Richter: die erste Ankunft am Ort). Neu laden weiter: tetrapoda, vehicle, porta, klang, leben (je Buch-Besitzer).
