@@ -3501,6 +3501,7 @@ class AnazhRealm_netz_p2p {
                 return;
             }
             if (innen && innen.type === "werk-stand") this._p2pMsgWerkStand(innen, m.peerId);
+            else if (innen && innen.type === "werk-blatt") this._p2pMsgWerkBlatt(innen);
         }
         B.raum.peers = da.size;
     }
@@ -3517,6 +3518,32 @@ class AnazhRealm_netz_p2p {
         if (this._werkRaum && typeof peerId === "string") this._werkRaum.peers.set(peerId.slice(0, 64), S.geraet);
         this._werkKonflikte();
         return true;
+    }
+
+    // DAS BILD EINES ARBEITERS kommt an (`werk-blatt`, der Wächter sendet es verkleinert nur bei Änderung): EIN JPEG ≤ 48 KiB als
+    // Daten-Adresse, abgelegt neben dem Buch (`state.werkstatt.blaetter`, Schlüssel `<gerät>/<arbeiter>`) — nie im Buch selbst, das
+    // jeder Leser kopiert. Leser: stamm/werkstatt-hud.js `_werkstattBuch` über `_werkBlatt`
+    _p2pMsgWerkBlatt(m) {
+        const M = AnazhRealm.WERK_RAUM;
+        if (!m || m.pv !== M.pv || typeof m.geraet !== "string" || !/^[\w.-]{1,40}$/.test(m.geraet)) return false;
+        // eslint-disable-next-line no-control-regex
+        if (typeof m.name !== "string" || !m.name || m.name.length > 40 || /[\u0000-\u001f<>]/.test(m.name))
+            return false;
+        if (typeof m.b64 !== "string" || m.b64.length > 65536 || !/^[A-Za-z0-9+/]+=*$/.test(m.b64)) return false;
+        if (typeof m.sum !== "string" || !/^[0-9a-f]{12}$/.test(m.sum)) return false;
+        const W = this.state.werkstatt || (this.state.werkstatt = {});
+        const L = W.blaetter || (W.blaetter = new Map());
+        const key = `${m.geraet}/${m.name}`;
+        if (!L.has(key) && L.size >= M.geraeteMax * M.arbeiterMax) return false;
+        const Z = (v) => (Number.isFinite(this._fremdeZahl(v)) ? this._fremdeZahl(v) : null);
+        L.set(key, { sum: m.sum, src: "data:image/jpeg;base64," + m.b64, um: Z(m.um), w: Z(m.w), h: Z(m.h) });
+        return true;
+    }
+
+    // das Bild eines Arbeiters (`_p2pMsgWerkBlatt`) oder null
+    _werkBlatt(geraet, name) {
+        const L = this.state.werkstatt && this.state.werkstatt.blaetter;
+        return (L && L.get(`${geraet}/${name}`)) || null;
     }
 
     // DAS SIEB (rein): nur Namen, Zweige, Buch-Namen, Zahlen — Texte gedeckelt und ohne Steuer- und Winkel-Zeichen, Zahlen nach
@@ -3542,10 +3569,11 @@ class AnazhRealm_netz_p2p {
                 aktivUm: Z(a.aktivUm),
                 akt: a.akt && typeof a.akt === "object" ? { was: T(a.akt.was, 60), um: Z(a.akt.um) } : null,
                 reiter: r ? { studio: T(r.studio, 40), tuer: Z(r.tuer), zug: Z(r.zug), urteil: r.urteil === "ROT" || r.urteil === "GRÜN" ? r.urteil : null, s: Z(r.s), blatt: T(r.blatt, 80), um: Z(r.um) } : null, // prettier-ignore
-                buecher: liste(a.buecher, M.buecherMax).map((b) => ({ buch: T(b.buch, 100), um: Z(b.um) })).filter((b) => b.buch), // prettier-ignore
+                buecher: liste(a.buecher, M.buecherMax).map((b) => ({ buch: T(b.buch, 100), um: Z(b.um), ...(typeof b.zurueck === "string" && /^[0-9a-f]{7,12}$/.test(b.zurueck) ? { zurueck: b.zurueck } : {}) })).filter((b) => b.buch), // prettier-ignore
             };
         });
-        return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), broker: T(m.broker, 64), seit: Z(m.seit), arbeiter }; // prettier-ignore
+        const w = m.welt && typeof m.welt === "object" ? { ms: Z(m.welt.ms), folge: m.welt.folge === "ROT" ? "ROT" : m.welt.folge === "GRÜN" ? "GRÜN" : null } : null; // prettier-ignore
+        return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), arbeiter }; // prettier-ignore
     }
 
     // DER KONFLIKT STEHT DA, BEVOR ER EINER WIRD: hält mehr als ein Arbeiter (an welchem Gerät auch immer) dasselbe Buch offen, steht es
@@ -3569,22 +3597,27 @@ class AnazhRealm_netz_p2p {
                 for (const b of a.buecher) {
                     const L = halter.get(b.buch) || halter.set(b.buch, []).get(b.buch);
                     if (!L.some((w) => w.name === a.name && w.geraet === g))
-                        L.push({ name: a.name, geraet: g, um: b.um });
+                        L.push({ name: a.name, geraet: g, um: b.um, ...(b.zurueck ? { zurueck: b.zurueck } : {}) });
                 }
         }
-        // die Halter nach Gerät und Name: derselbe Konflikt trägt denselben Schlüssel, wie auch die Arbeiter gerade sortiert stehen
+        // die Halter nach Gerät und Name: derselbe Konflikt trägt denselben Schlüssel, wie auch die Arbeiter gerade sortiert stehen.
+        // DIE GEGENPROBE (Wächter `werkBaum`): ein Halter, dessen Stand eine Landung zurückdrehen würde, ist ROT auch allein
         const reihe = (a, b) => (a.geraet + "\0" + a.name < b.geraet + "\0" + b.name ? -1 : 1);
         B.konflikte = [...halter]
-            .filter(([, L]) => L.length > 1)
+            .filter(([, L]) => L.length > 1 || L.some((w) => w.zurueck))
             .map(([buch, wer]) => ({ buch, wer: wer.sort(reihe) }));
         const gemeldet = this._werkKonfliktGemeldet || (this._werkKonfliktGemeldet = new Set());
         const jetztKeys = new Set();
         for (const k of B.konflikte) {
-            const wer = k.wer.map((w) => `${w.name} @ ${w.geraet}`).join(" · ");
+            const wer = k.wer.map((w) => `${w.name} @ ${w.geraet}${w.zurueck ? ` würde ${w.zurueck} zurückdrehen` : ""}`).join(" · "); // prettier-ignore
             const key = `${k.buch}|${wer}`;
             jetztKeys.add(key);
             if (!gemeldet.has(key))
-                this._bruchMelden(`werkstatt: das Buch ${k.buch} ist ${k.wer.length}× offen — ${wer}`);
+                this._bruchMelden(
+                    k.wer.length > 1
+                        ? `werkstatt: das Buch ${k.buch} ist ${k.wer.length}× offen — ${wer}`
+                        : `werkstatt: ${k.buch} — ${wer}`
+                );
         }
         for (const key of gemeldet) if (!jetztKeys.has(key)) gemeldet.delete(key);
         for (const key of jetztKeys) gemeldet.add(key);
