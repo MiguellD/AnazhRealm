@@ -169,11 +169,24 @@ function nachricht(e) {
             // DER HEISSE TAUSCH IM FADEN (heiss-tausch-1, der Wirt `_gesetzFaedenTausch`): das Buch `ns` steht im neuen Text —
             // was dieser Faden spät lädt, liest er ab jetzt von der neuen Adresse; trägt er das Buch schon, lädt er es jetzt neu
             // (an derselben Stelle der Reihe: jeder Auftrag dahinter liest das neue Buch). Wirft der Text, bricht es beim Namen.
-            if (msg.name && QUELLE.spaet[msg.name]) QUELLE.spaet[msg.name] = msg.url;
-            if (self[msg.ns]) importScripts(msg.url);
-            gelaendeBinden(); // die Bindungen beim Laden folgen dem neuen Buch (sonst rechnet der Faden gemischt alt + neu)
-            // das Gesetz der neuen Tafel (die Quelle rechnet es über den neuen Text): der Stempel der Platte trägt es (`platteAuf`)
-            if (typeof msg.gesetz === "string") QUELLE.gesetz = msg.gesetz;
+            // DIE BESTÄTIGUNG (fluss 23, der Wirt `_gesetzFaedenTausch`): an den Port die Quellen des Namensraums, wie DIESER Faden ihn
+            // jetzt fährt (`[Schlüssel, Quelle, Name]` je Funktion, die Form von `_nsQuellen`) — der Wirt urteilt mit derselben Regel
+            // wie am Haupt-Faden; `quellen: null`, wenn der Faden das Buch nicht trägt; ein Wurf geht beim Namen an den Port
+            try {
+                if (msg.name && QUELLE.spaet[msg.name]) QUELLE.spaet[msg.name] = msg.url;
+                if (self[msg.ns]) importScripts(msg.url);
+                gelaendeBinden(); // die Bindungen beim Laden folgen dem neuen Buch (sonst rechnet der Faden gemischt alt + neu)
+                // das Gesetz der neuen Tafel (die Quelle rechnet es über den neuen Text): der Stempel der Platte trägt es (`platteAuf`)
+                if (typeof msg.gesetz === "string") QUELLE.gesetz = msg.gesetz;
+            } catch (e) {
+                if (msg.port) msg.port.postMessage({ fehler: String((e && e.message) || e) });
+                throw e;
+            }
+            if (msg.port) {
+                const ns = self[msg.ns];
+                const quellen = ns ? Object.keys(ns).filter((k) => typeof ns[k] === "function").map((k) => [k, Function.prototype.toString.call(ns[k]), ns[k].name]) : null; // prettier-ignore
+                msg.port.postMessage({ quellen });
+            }
         } else if (msg.type === "hydro-an") {
             // DIE REGIONEN AN EINEN NEBEN-FADEN: ein Faden, der nach einer Bestellung geboren wurde, rechnete sie nicht — dieser
             // Faden reicht ihm jede, die er trägt (alle Bestellungen vor dem Port stehen hier schon), je eine Kopie per Transfer.

@@ -41,10 +41,15 @@
  */
 (function (wurzel) {
     "use strict";
-    if (wurzel.AnazhHuelle) return;
+    // DER HEISSE TAUSCH (fluss 23, der Vertrag `__seitenTausch` der Welt-Seite, stamm/studio-bruecke.js `_seitenTeilTausch`): die
+    // Hülle lädt EINMAL je Seite — außer die Seite tauscht sie; dann entsteht sie neu, ihr Zustand reist (`tauschZustand` unten), die
+    // Adresse ist die der Datei (der Text kommt als Blob)
+    var TAUSCH = wurzel.__seitenTausch || null;
+    if (wurzel.AnazhHuelle && !TAUSCH) return;
+    var ALT = TAUSCH ? wurzel.AnazhHuelle || null : null;
     var doc = wurzel.document;
     // der Ort dieses Skripts (Studio-Shell wie Welt-Werkstatt): von ihm aus liegt das Profi-Band (`band`, die Kosten-Leiste)
-    var HIER = doc && doc.currentScript ? doc.currentScript.src : null;
+    var HIER = TAUSCH ? TAUSCH.src : doc && doc.currentScript ? doc.currentScript.src : null;
 
     function el(tag, klasse, text) {
         var e = doc.createElement(tag);
@@ -3038,7 +3043,27 @@
         return S;
     }
 
+    // DER ZUSTAND, DER REIST (der heiße Tausch oben): der Reisende der Heimat, der Gang der Griffe, die Zahl der Sitzungen (ihr
+    // Schlüssel im Speicher), das Werk und die Wurzel der Bühne, das geladene Profi-Band, die Bühne der Seite. Eine Hülle ohne
+    // `tauschZustand` (älter als der Vertrag) reicht, was ihr Gesicht trägt (`gang()`, `reisender()`): Sitzung, Werk und Wurzel der
+    // Bühne setzen nur die Studio-Shells (`sitzung`, `bruecke`), und die tauschen nie — der Vertrag gilt nur in der Welt-Seite, deren
+    // Stamm die Hülle liest (regler, kosten, panorama; grep stamm/ 5.12.)
+    if (ALT) {
+        var z =
+            typeof ALT.tauschZustand === "function"
+                ? ALT.tauschZustand()
+                : { reisender: ALT.reisender(), gang: ALT.gang(), sitzungZahl: 0, werkDerBuehne: null, werkWurzel: null, band: null }; // prettier-ignore
+        reisender = z.reisender;
+        gang = z.gang;
+        sitzungZahl = z.sitzungZahl;
+        werkDerBuehne = z.werkDerBuehne;
+        werkWurzel = z.werkWurzel;
+        band = z.band;
+    }
     wurzel.AnazhHuelle = {
+        tauschZustand: function () {
+            return { reisender: reisender, gang: gang, sitzungZahl: sitzungZahl, werkDerBuehne: werkDerBuehne, werkWurzel: werkWurzel, band: band }; // prettier-ignore
+        },
         buehne: buehne,
         studio: studio,
         studios: studios,
@@ -3070,4 +3095,6 @@
         knopfMitText: knopfMitText,
         kugel: kugel,
     };
+    if (ALT && ALT.buehneDerSeite) wurzel.AnazhHuelle.buehneDerSeite = ALT.buehneDerSeite;
+    if (TAUSCH) TAUSCH.ns = "AnazhHuelle"; // angenommen: die Welt-Seite prüft den Namensraum am neuen Text (`_nsFaehrt`)
 })(typeof window !== "undefined" ? window : globalThis);

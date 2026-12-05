@@ -926,7 +926,8 @@ async function starte() {
     // DER ZUSTAND DER HEILUNG (`heilen`): `an` trägt Grund und Beginn, solange die Welt neu entsteht; `ende` setzt `/stop` (ein gewollter Tod heilt nie)
     const heil = { an: null, n: 0, ende: false };
     // `aufruf`: Baum und Schalter dieser Tür — die Übergabe (`tuerUebergeben`) startet den Nachfolger genau so
-    const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0, aufruf: { datei: __filename, argv: process.argv.slice(2) } };
+    const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0, aufruf: { datei: __filename, argv: process.argv.slice(2) }, code: werkzeugStempel() }; // prettier-ignore
+    berichtEin(); // der Bericht des tödlichen Fehlers (fluss 23): die Tür schreibt ihn, `berichtVon` nennt ihn
     const geburt = async () => {
     const ueber = uebernimm;
     uebernimm = null; // nur die erste Geburt übernimmt — die Heilung gebiert neu
@@ -3617,7 +3618,8 @@ async function starte() {
                                 return send(Object.assign(o.ok, { kern: name(x), zug, neuGeladen: true, stehtMs: Date.now() - t0 }));
                             }
                             griffDateien.push(...(await tauschMerken(akt, x.datei ? [o.ok.datei || x.datei, ...(o.ok.mit || [])] : o.ok.dateien || [])));
-                            zug.push({ kern: name(x), ms: o.ok.ms, alt: o.ok.alt || [], ...(o.ok.amOrt ? { amOrt: o.ok.amOrt } : {}) });
+                            // je Faden „fährt neu“ (fluss 23: die Fäden bestätigen ihren Tausch; wer alt fährt, steht in `alt`)
+                            zug.push({ kern: name(x), ms: o.ok.ms, alt: o.ok.alt || [], ...(o.ok.fahrtNeu ? { fahrtNeu: o.ok.fahrtNeu } : {}), ...(o.ok.amOrt ? { amOrt: o.ok.amOrt } : {}) }); // prettier-ignore
                         }
                         const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
                         if (t) return send({ kern: zug.map((z) => z.kern).join(" + "), fehler: `der erste Takt nach dem Zug (${zug.length} Bücher) warf: ${t}`, zug, ms: Date.now() - t0 }); // prettier-ignore
@@ -4935,7 +4937,12 @@ const nervGlied = (cmd) => {
     return kopf.replace(/\.(cjs|js|mjs)$/, "") + (zweit && zweit.startsWith("--") ? " " + zweit : "");
 };
 // die Schmerz-Zeilen eines Nerv-Urteils (rein): je rotem Glied EINE, mit dem Namen des Glieds und seinem letzten roten Wort
-const nervZeilen = (u) => u.rot.map((x) => `NERV ${nervGlied(x.cmd)}: ${(x.worte[x.worte.length - 1] || "Ausgang " + x.ausgang).slice(0, 300)}`);
+// DAS GLIED, DAS AN DER GRENZE FIEL, IST EINE WUNDE (fluss 23; diag-wetter-wache --quelle erreichte die 50 s nie, und die Wunde kam nie
+// beim Macher an — der Läufer schrieb `ende`, die Zeilen lasen nur `rot`): je Glied in `grenze` EINE Zeile beim Namen
+const nervZeilen = (u) => [
+    ...u.rot.map((x) => `NERV ${nervGlied(x.cmd)}: ${(x.worte[x.worte.length - 1] || "Ausgang " + x.ausgang).slice(0, 300)}`),
+    ...(u.grenze || []).map((c) => `NERV ${nervGlied(c)}: fiel an der ${u.ende || "Lebensgrenze"} ungeurteilt — es feuert im nächsten Impuls vorn (sofort: der Griff \`nerv ganz\`)`), // prettier-ignore
+];
 // WER DER NERV IST (rein): der Autor des Rufers und sein Baum — der Text für Zeile und Streifen, der Name seines Streifens
 const nervWo = (autor, kopf, wip) => {
     const a = String(autor || "ohne Autor");
@@ -5013,9 +5020,19 @@ async function nervBefehl(wort) {
     const grenzeMs = GL().NERV_GRENZE_MS + 7000;
     const grenze = wort
         ? null
-        : setTimeout(() => {
+        : setTimeout(async () => {
               if (kind) GL().baumEnde(kind.pid);
               console.log(`${uhr()} nerv ${process.pid}: endet an seiner Lebensgrenze ${grenzeMs / 1000} s — nicht mehr gelesen: ${offenVon()}`);
+              // was nicht mehr gelesen wurde, steht als Wunde (fluss 23): im Urteil (`grenze`, der Wunden-Kopf liest es) und in der Welt
+              try {
+                  const v = jsonLesen("artifacts/glieder-lauf/nerv-letzt.json");
+                  if (!v.grenze || !v.grenze.length) Object.assign(v, { grenze: v.offen || [], ende: `Lebensgrenze des Nervs ${grenzeMs / 1000} s`, laeuft: 0 }); // prettier-ignore
+                  fs.writeFileSync(letzt, JSON.stringify(v, null, 1));
+                  u = v;
+                  await Promise.race([sprich(true), sleep(3000)]);
+              } catch (e) {
+                  console.log(`${uhr()} nerv ${process.pid}: die Wunde der Grenze steht nicht — ${(e && e.message) || e}`);
+              }
               if (meinSchloss()) fs.rmSync(schloss, { force: true });
               process.exit(2);
           }, grenzeMs);
@@ -5290,6 +5307,8 @@ const bildLast = (a) => ({
     });
 // DIE REIHE DER TÜR (rein): ein Akt der Folge tritt vor jeden wartenden Akt, der nicht selbst die Folge ist; jeder andere hinten an
 const tuerEinreihen = (reihe, akt) => {
+    // die Übergabe der Tür tritt vor alle (fluss 23): hinter ihr wartet jeder Akt nur die Lücke von 1–4 ms, vor ihr stirbt sie
+    if (akt.autor === "uebergabe") return reihe.unshift(akt), reihe;
     const vorne = akt.autor === "folge" ? reihe.findIndex((x) => x.autor !== "folge") : -1;
     if (vorne < 0) reihe.push(akt);
     else reihe.splice(vorne, 0, akt);
@@ -5319,6 +5338,15 @@ function kaltBuecher(ref = "HEAD", text = null) {
     const a = q.indexOf("async stammTausch(");
     const kopf = a < 0 ? "" : q.slice(a, q.indexOf("throw bruch(", a));
     return [...kopf.matchAll(/datei === "([\w/.-]+\.js)"/g)].map((m) => m[1]);
+}
+// DIE TEILE DER SEITE, DIE HEISS TAUSCHEN (fluss 23; Meister 5.12.: Landung 4e0c8e6a lud die Welt 67 s neu für worlds/huelle/huelle.js):
+// die Studio-Seiten, die die Welt-Seite lädt, und die Prozessoren des Audio-Fadens — gelesen aus der EINEN Regel der Naht
+// (`static _seitenTeil` in stamm/studio-bruecke.js am Stand `ref`: ihre regulären Ausdrücke), nie eine zweite Liste
+function seitenTeile(ref = "HEAD", text = null) {
+    const q = text != null ? text : gitRuf("show", `${ref}:${TAUSCH_NAHT}`).stdout;
+    const a = q.indexOf("static _seitenTeil(");
+    const kopf = a < 0 ? "" : q.slice(a, q.indexOf("\n    }", a));
+    return [...kopf.matchAll(/\/(\^[^\n]+?\$)\/\.test\(/g)].map((m) => new RegExp(m[1]));
 }
 const KALT_WEG = "der kalte Weg: schiebe den Kopf auf welt — die Folge lädt die Seite neu — oder probiere an deiner eigenen Welt (`werkbank.cjs start --port <frei>`, `reload`)"; // prettier-ignore
 // die Absage ist eine Zeile und Exit 1, nie ein ABSTURZ mit Stapel: die Welt blieb unberührt
@@ -5382,6 +5410,13 @@ function stammRegelSelbsttest(teile) {
     if (nf(neuT, neuT) !== "a") f.push(`_nsFaehrt: mit falschem getragenem Text (= neu) bleibt a alt — Ist „${nf(neuT, neuT)}“`);
     if (nf(komT, altT) !== "") f.push(`_nsFaehrt: ein Kommentar ist keine alte Fassung — Ist „${nf(komT, altT)}“`);
     if (nf(altT, altT) !== "" || A._nsFaehrt(ns, altT, altT).n !== 2) f.push("_nsFaehrt: die getragene Fassung fährt a und b (2 geprüft), die fremde c zählt nie"); // prettier-ignore
+    // DER FADEN URTEILT MIT DERSELBEN REGEL (fluss 23, voxel-worker `kern-neu` → `_quellenFahren`): die Quellen, die ein Faden
+    // schickt, der das alte Buch fährt, sind ROT; die eines Fadens am neuen Text GRÜN
+    if (typeof A._quellenFahren !== "function" || typeof A._nsQuellen !== "function") return f.concat("die Naht trägt das Urteil der Fäden nicht (`_quellenFahren`, `_nsQuellen`)"); // prettier-ignore
+    const qAlt = A._nsQuellen(ns);
+    if (A._quellenFahren(qAlt, neuT, altT).alt.join() !== "a") f.push("_quellenFahren: ein Faden am alten Text fährt a alt — nicht erkannt");
+    const nsNeu = require("vm").runInContext(`${neuT}; __xCore`, K.ctx);
+    if (A._quellenFahren(A._nsQuellen(nsNeu), neuT, altT).alt.length) f.push("_quellenFahren: ein Faden am neuen Text steht ROT");
     return f;
 }
 // DIE BÜCHER DER WURZEL (heiss-tausch-2 k4): was index.html als Skript der Wurzel lädt und kein Kern des Manifests ist (welt-licht.js)
@@ -5397,7 +5432,7 @@ const kernVon = (d, manifest) => manifest.find((c) => c.scripts.includes(d));
 // das Gelände- und das Wolken-Studio) — jede andere Seite unter worlds/ gehört dem REITER ihres Studios, der seinem Baum von selbst folgt
 const weltStudioSeiten = (html) => [...String(html).matchAll(/(?:src|href)="(worlds\/[^"?]+)/g)].map((m) => m[1]);
 const REITER_SEITE = /^worlds\/.+\.(js|html|css)$/;
-function folgePlan(dateien, manifest, wurzel = [], kalt = [], seite = []) {
+function folgePlan(dateien, manifest, wurzel = [], kalt = [], seite = [], teil = []) {
     const kerne = [];
     const laden = [];
     const stamm = [];
@@ -5410,6 +5445,8 @@ function folgePlan(dateien, manifest, wurzel = [], kalt = [], seite = []) {
         // eine Studio-Seite, die die Welt nicht lädt, lädt die Welt nie neu (bis fluss 21: 4 von 11 Neu-Ladungen der Meister-Folge
         // am 5.12. trugen nur worlds/garage/garage.js oder worlds/tetrapoda/*, Bildzeit 36,7 → 71,8 ms an der GTX)
         else if (REITER_SEITE.test(d) && !seite.includes(d)) reiter.push(d);
+        // ein Teil der Seite, der heiß tauscht (`seitenTeile`, fluss 23): die Studio-Seite der Welt, der Prozessor des Klangs
+        else if (teil.some((re) => re.test(d))) stamm.push(d);
         else if (!FOLGE_OHNE_WELT.test(d)) laden.push(d);
     }
     return { kerne, laden, stamm, reiter };
@@ -6116,8 +6153,9 @@ async function folgeSchritt(lebt, von, w = {}) {
     // Der Plan steht VOR dem Merge, am Manifest der Landung (`git show` — der Baum trägt es noch nicht): er entscheidet das Vorher.
     const manifestZiel = JSON.parse(gitText("show", `${ziel}:cores.manifest.json`));
     const faeden = fadenBuch(gitText("show", `${ziel}:stamm/gelaende-chunks.js`));
-    const [htmlZiel, kaltZiel] = [gitText("show", `${ziel}:index.html`), kaltBuecher(ziel)];
-    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(htmlZiel, manifestZiel), ...faeden], kaltZiel, weltStudioSeiten(htmlZiel)); // prettier-ignore
+    const [htmlZiel, nahtZiel] = [gitText("show", `${ziel}:index.html`), gitText("show", `${ziel}:${TAUSCH_NAHT}`)];
+    const kaltZiel = kaltBuecher(ziel, nahtZiel);
+    const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(htmlZiel, manifestZiel), ...faeden], kaltZiel, weltStudioSeiten(htmlZiel), seitenTeile(ziel, nahtZiel)); // prettier-ignore
     if (plan.reiter.length) o.tat.push(`${plan.reiter.join(", ")} gehört dem Reiter des Studios — die Welt lädt es nicht`);
     // DER EIGENE KOPF AM HASH (K1): ein Buch, dessen Fassung am Ziel die Welt schon trägt (der `tausch` seines Autors ließ
     // sie GRÜN in der Welt, `/akt` tausch[].blob), tauscht die Folge nicht noch einmal — ein Kern nur, wenn alle seine bewegten Bücher
@@ -6192,7 +6230,7 @@ async function folgeSchritt(lebt, von, w = {}) {
             o.tat.push(`kein Neu-Laden: die Welt bleibt an ${welt.slice(0, 8)} für ${kern} — die nächste Landung tauscht vorwärts`);
         } else if (t.neuGeladen) o.tat.push(`neu geladen (${kern} — ${t.neuLaden}, ${t.stehtMs} ms)`);
         else {
-            o.tat.push(`${t.zug.map((z) => `${z.kern}${z.ms ? ` ${z.ms} ms` : ""}`).join(" + ")} heiß getauscht${t.zug.length > 1 ? ` als EIN Zug` : ""} (${t.stehtMs} ms)`); // prettier-ignore
+            o.tat.push(`${t.zug.map((z) => `${z.kern}${z.ms ? ` ${z.ms} ms` : ""}${z.fahrtNeu && z.fahrtNeu.length ? ` (fährt neu: ${z.fahrtNeu.join(", ")})` : ""}`).join(" + ")} heiß getauscht${t.zug.length > 1 ? ` als EIN Zug` : ""} (${t.stehtMs} ms)`); // prettier-ignore
             const amOrt = t.zug.filter((z) => z.amOrt).map((z) => z.kern);
             if (amOrt.length) o.tat.push(`am Ort neu angekommen (${amOrt.join(" + ")} — der Zustand reiste, die Seite blieb warm)`);
         }
@@ -6776,13 +6814,15 @@ async function folgeBefehl() {
                 const hol = [[1, "A", "B"], [1, null, "B"], [1, "A", "A"], [1, "A", null], [1, "B", "A"], [0, "A", null]].map((x) => folgeHolHaelt(x[0], x[1], x[2], vorn)).join(); // prettier-ignore
                 if (hol !== "false,false,true,true,true,false") f.push(`folgeHolHaelt: ${hol}, Soll false,false,true,true,true,false`);
             }
-            // die Studio-Seite gehört dem Reiter: worlds/tetrapoda/* lädt die Welt nie neu, die Hülle (index.html lädt sie) bleibt kalt beim Namen
+            // die Studio-Seite gehört dem Reiter: worlds/tetrapoda/* lädt die Welt nie neu; die Hülle (index.html lädt sie) und der
+            // Prozessor des Klangs tauschen heiß (`seitenTeile` aus der Naht dieses Baums, fluss 23), ein Blatt der Seite lädt neu
             {
                 const seite = weltStudioSeiten('<script src="worlds/huelle/huelle.js?v=1" defer></script><link href="worlds/x/a.css">');
-                const p = folgePlan(["worlds/tetrapoda/tetrapoda.js", "worlds/tetrapoda/index.html", "worlds/huelle/huelle.js", "worlds/tor-ziele.json"], [], [], [], seite); // prettier-ignore
-                if (seite.join() !== "worlds/huelle/huelle.js,worlds/x/a.css" || p.reiter.join() !== "worlds/tetrapoda/tetrapoda.js,worlds/tetrapoda/index.html" || p.laden.join() !== "worlds/huelle/huelle.js,worlds/tor-ziele.json") f.push(`folgePlan Reiter: seite [${seite}] reiter [${p.reiter}] laden [${p.laden}] — Soll reiter tetrapoda.js,index.html, laden huelle.js,tor-ziele.json`); // prettier-ignore
-                const g = folgeLadeGrund(["stamm/dirigent-kern.js", "worlds/huelle/huelle.js"], ["stamm/dirigent-kern.js"], "7ee5513882");
-                if (g !== "stamm/dirigent-kern.js (die Naht des Tauschs selbst), worlds/huelle/huelle.js (kein heißer Weg: weder Kern, Stamm, Wurzel noch Faden) · Kopf 7ee55138") f.push(`folgeLadeGrund: ${g}`); // prettier-ignore
+                const teil = seitenTeile("HEAD", fs.readFileSync(path.join(root, TAUSCH_NAHT), "utf8"));
+                const p = folgePlan(["worlds/tetrapoda/tetrapoda.js", "worlds/tetrapoda/index.html", "worlds/huelle/huelle.js", "worlds/tor-ziele.json", "klang-motor.worklet.js", "worlds/x/a.css"], [], [], [], seite, teil); // prettier-ignore
+                if (teil.length !== 2 || seite.join() !== "worlds/huelle/huelle.js,worlds/x/a.css" || p.reiter.join() !== "worlds/tetrapoda/tetrapoda.js,worlds/tetrapoda/index.html" || p.stamm.join() !== "worlds/huelle/huelle.js,klang-motor.worklet.js" || p.laden.join() !== "worlds/tor-ziele.json,worlds/x/a.css") f.push(`folgePlan Reiter: teil ${teil.length} seite [${seite}] reiter [${p.reiter}] stamm [${p.stamm}] laden [${p.laden}] — Soll teil 2, reiter tetrapoda.js,index.html, stamm huelle.js,klang-motor.worklet.js, laden tor-ziele.json,a.css`); // prettier-ignore
+                const g = folgeLadeGrund(["stamm/dirigent-kern.js", "worlds/x/a.css"], ["stamm/dirigent-kern.js"], "7ee5513882");
+                if (g !== "stamm/dirigent-kern.js (die Naht des Tauschs selbst), worlds/x/a.css (kein heißer Weg: weder Kern, Stamm, Wurzel noch Faden) · Kopf 7ee55138") f.push(`folgeLadeGrund: ${g}`); // prettier-ignore
             }
             // die Kosten an der Änderung (`tauschGebuchtJe`): zwei Rufe für jede Zahl von Einträgen, dasselbe Urteil wie je Eintrag
             {
@@ -6924,6 +6964,16 @@ async function folgeBefehl() {
             const t2 = z(tuerEinreihen(reihe("folge", "holz"), { autor: "folge" }));
             const t3 = z(tuerEinreihen(reihe("folge"), { autor: "holz" }));
             if (`${t1} | ${t2} | ${t3}` !== "folge,holz,form | folge,folge,holz | folge,holz") f.push(`tuerEinreihen: ${t1} | ${t2} | ${t3}`);
+            // die Übergabe tritt vor alle, auch vor die Folge (fluss 23); ihr Kind entsteht erst an der freien Tür, sonst nennt sie den Halter
+            const t4 = z(tuerEinreihen(reihe("folge", "holz"), { autor: "uebergabe" }));
+            if (t4 !== "uebergabe,folge,holz") f.push(`tuerEinreihen uebergabe: ${t4}`);
+            const akte = [{ halter: { nr: 197, autor: "stadt2", was: "probe" }, reihe: [] }, { halter: null, reihe: [{}] }, { halter: null, reihe: [] }]; // prettier-ignore
+            const gesagt = [];
+            const frei = await tuerFreiAbwarten((x) => gesagt.push(x), 5000, async () => akte.shift());
+            if (!(frei >= 400) || !/Akt 197: stadt2 · probe/.test(gesagt[0] || "")) f.push(`tuerFreiAbwarten: wartete ${frei} ms, sagte ${JSON.stringify(gesagt)}`); // prettier-ignore
+            const nie = await tuerFreiAbwarten(() => {}, 300, async () => ({ halter: { nr: 5, autor: "x", was: "bild" }, reihe: [] })).then(() => "frei", (e) => e.message); // prettier-ignore
+            if (!/blieb \d+ s belegt \(Akt 5: x · bild\) — kein Kind entstand/.test(nie)) f.push(`tuerFreiAbwarten an belegter Tür: ${nie}`);
+            if (!/^[0-9a-f]{12}$/.test(werkzeugStempel())) f.push(`werkzeugStempel: ${werkzeugStempel()}`);
             // wer den Umzug hält: die Schleife, das Offene ohne die Nullen, der letzte Bruch der Ruhe
             const h1 = umzugHalter({ chunks: 4, foundry: 0, dorf: 27, huellen: 3 }, { name: "Messort hochhaus-dach: das Dach bei 122 m", n: 8400 }, { grund: "Fege-Takt strom" }); // prettier-ignore
             const h2 = umzugHalter({ chunks: 0 }, null, null);
@@ -6949,6 +6999,11 @@ async function folgeBefehl() {
         const ng = [nervGlied("eslint stamm phyto-core.js worlds/gelaende"), nervGlied("node scripts/diag-altlasten.cjs --selftest"), nervGlied("node scripts/format-teile.cjs --selftest stamm")].join(" | ");
         if (ng !== "eslint | diag-altlasten --selftest | format-teile --selftest") f.push("nervGlied: „" + ng + "“");
         if (nervZeilen({ rot: [] }).length) f.push("nervZeilen: ein grüner Nerv spricht");
+        // das Glied, das an der Grenze fiel, spricht beim Namen (fluss 23) — auch im Wunden-Kopf des Machers
+        const grz = nervZeilen({ rot: [], ende: "Lebensgrenze 50 s", grenze: ["node scripts/diag-wetter-wache.cjs --quelle"] }).join(" | ");
+        if (grz !== "NERV diag-wetter-wache --quelle: fiel an der Lebensgrenze 50 s ungeurteilt — es feuert im nächsten Impuls vorn (sofort: der Griff `nerv ganz`)") f.push(`nervZeilen an der Grenze: ${grz}`); // prettier-ignore
+        const grw = wundenZeilen(null, "/b", { u: { rot: [], laeuft: 0, ende: "Lebensgrenze 50 s", grenze: ["node scripts/diag-wetter-wache.cjs --quelle"] }, um: Date.now() }, null, Date.now()); // prettier-ignore
+        if (!grw.some((z) => z.startsWith("NERV diag-wetter-wache --quelle: fiel an der Lebensgrenze"))) f.push(`wundenZeilen an der Grenze: ${JSON.stringify(grw)}`); // prettier-ignore
         // DIE WELT OHNE STAND: neu gebrochen ROT beim Namen, weiter gebrochen ROT, geheilt eine Tat, beide stehen → das Urteil fährt
         const fs0 = folgeOhneStand(new Error("folge: die offene Welt gibt keinen Stand — Zeit um")).fehlt;
         const sw = [folgeSteht(null, fs0), folgeSteht(fs0, fs0), folgeSteht(fs0, null), folgeSteht(null, null)].map((x) => (x ? x.rot || x.tat : "null")).join(" | ");
@@ -7243,6 +7298,7 @@ async function folgeBefehl() {
     // nachzog (`FOLGE_NEU`) oder starb — `--einmal` bleibt ein Lauf ohne Hüter
     if (!hat("einmal") && !process.env.WERKBANK_FOLGE_HUETER) return folgeHueter(uhr);
     const eigen = hat("einmal") ? null : eigenerCode();
+    if (eigen) berichtEin(), totenschein(PORT, (z) => console.log(`FOLGE ${uhr()}: ${z}`));
     if (eigen) setInterval(() => folgeHueterLebt(Number(process.env.WERKBANK_FOLGE_HUETER)) || process.exit(0), 2000).unref(); // prettier-ignore
     const banner = (text) => nebenRuf(`r._kernBanner("folge-banner", ${JSON.stringify(text)}); return true;`);
     if (lebt) await evalRuf("if (window.__buehneAus) __buehneAus(); __loop(true); return true;");
@@ -7266,11 +7322,15 @@ async function folgeBefehl() {
         }
     };
     let bildWort = null;
+    // der Code, den diese Folge fährt, und die Übergabe der Tür im Takt (`folgeUebergabeTakt`)
+    const meinCode = eigen ? werkzeugStempel() : null;
+    let uebergabe = { offen: !!eigen, ab: 0 };
     for (;;) {
         // DAS BILD DER WELT (`bildZeile`, der Herzschlag der Tür): je Takt ein freier Ruf `/akt` — tot oder heilend steht ROT in der
         // nächsten Zeile, das Wiederkommen als GEHEILT. Die Tür vergaß die lebende Welt (sie startete neu, die Folge nicht): die Folge
         // sagt es ihr wieder, sonst ruht der Herzschlag gewollt und sähe kein totes Bild
         const tuerBild = await rufe("/akt").catch(() => null);
+        uebergabe = await folgeUebergabeTakt(uebergabe, meinCode, tuerBild, (z) => console.log(`FOLGE ${uhr()}: ${z}`));
         if (lebt && tuerBild && tuerBild.lebt === false) {
             await evalRuf("if (window.__buehneAus) __buehneAus(); __loop(true); return true;").catch(() => null);
             await rufe("/weltkopf", { lebt: true }).catch(() => null);
@@ -7344,7 +7404,7 @@ async function folgeBefehl() {
             console.log(`FOLGE ${uhr()}: ihr eigenes Werkzeug kam mit der Landung (${neu.join(", ")}) — sie startet mit dem neuen Code neu`); // prettier-ignore
             // der Code der TÜR kam mit (werkbank.cjs, scripts/lib): die Tür übergibt sich an ihren Nachfolger, die Welt lädt nicht neu
             if (neu.some((f) => /^scripts\/(werkbank\.cjs|lib\/)/.test(f)))
-                await tuerUebergeben().then(
+                await tuerUebergeben((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(
                     (z) => console.log(`FOLGE ${uhr()}: die Tür lebt mit dem neuen Code — ${z}`),
                     (e) => console.log(`FOLGE ${uhr()}: die Tür übergab sich NICHT — ${e.message}`)
                 );
@@ -7356,10 +7416,94 @@ async function folgeBefehl() {
 // DIE ÜBERGABE DER TÜR (werk 7 5.12.; `uebergabe --port P` und die Folge, wenn eine Landung den Code der Tür nachzog): der Nachfolger
 // startet mit dem Aufruf der Tür (`/status` · `boot.aufruf`: ihr Baum, ihre Schalter) und `--uebergabe`, abgelöst, sein Log ist
 // `artifacts/werkbank/tuer-<Port>.log`; gewartet wird auf seine Zeile „ÜBERNAHM“ oder seinen Tod — dann der Grund aus seinem Log
-async function tuerUebergeben() {
+// DIE ÜBERGABE WARTET IHRE REIHE AB, BEVOR IHR KIND ENTSTEHT (fluss 23; Meister 5.12. 18:53 und 20:11: das Kind wartete 10–12 s
+// hinter einem laufenden Akt — „stadt2 · probe“ — und starb nativ mit 0xC0000409, die Tür blieb alt bis zur nächsten Landung ihres
+// Codes). Band: Envoy hot restart — der neue Prozess steht erst ganz bereit, dann übernimmt er die Sockel, der alte leert seine
+// laufende Arbeit (`--drain-time-s` 600 s, `--parent-shutdown-time-s` 900 s, envoyproxy.io/docs/envoy/latest/operations/cli), nie
+// wird laufende Arbeit abgeschnitten; hier: das Kind entsteht erst an einer FREIEN Tür (kein Halter, leere Reihe), tritt vor jeden
+// Akt (`tuerEinreihen`), die Lücke bleibt die von heute (1–4 ms). Bleibt die Tür TUER_UEBERGABE_WARTE_MS belegt (zwei Fristen eines
+// Akts), entsteht kein Kind: die Folge sagt es und versucht es im nächsten Takt (`folgeUebergabeTakt`)
+const TUER_UEBERGABE_WARTE_MS = 120000;
+async function tuerFreiAbwarten(sag = (z) => console.log(z), warteMs = TUER_UEBERGABE_WARTE_MS, akt = () => rufe("/akt")) {
+    const t0 = Date.now();
+    let gesagt = 0;
+    for (;;) {
+        const a = await akt().catch(() => null);
+        if (a && !a.halter && !(a.reihe || []).length) return Date.now() - t0;
+        const wer = a && a.halter ? `Akt ${a.halter.nr}: ${a.halter.autor} · ${a.halter.was}` : a ? `${a.reihe.length} Akte in der Reihe` : "die Tür antwortet nicht"; // prettier-ignore
+        if (Date.now() - t0 >= warteMs) throw new Error(`die Tür :${PORT} blieb ${Math.round((Date.now() - t0) / 1000)} s belegt (${wer}) — kein Kind entstand, die Übergabe versucht es im nächsten Takt`); // prettier-ignore
+        if (Date.now() - gesagt >= 15000) sag(`die Übergabe der Tür :${PORT} wartet ihre Reihe ab — ${wer}`), (gesagt = Date.now());
+        await sleep(250);
+    }
+}
+// DER STEMPEL DES WERKZEUGS (fluss 23): der Inhalt von werkbank.cjs und scripts/lib/*.cjs — die Tür trägt ihn ab ihrem Start (`/status`
+// boot.code), die Folge vergleicht ihn mit dem Code, den sie selbst fährt: weicht er ab, übergibt sich die Tür (auch dann, wenn die
+// Übergabe der vorigen Folge fiel)
+function werkzeugStempel(dir = root) {
+    const h = require("crypto").createHash("sha1");
+    const lib = path.join(dir, "scripts", "lib");
+    for (const f of [path.join(dir, "scripts", "werkbank.cjs"), ...fs.readdirSync(lib).filter((x) => x.endsWith(".cjs")).sort().map((x) => path.join(lib, x))]) h.update(fs.readFileSync(f)); // prettier-ignore
+    return h.digest("hex").slice(0, 12);
+}
+// DER BERICHT EINES TOTEN KINDS (fluss 23): die Folge und die Tür schalten beim Start den Bericht des tödlichen Fehlers ein
+// (`process.report.reportOnFatalError`, Node schreibt ihn mit nativem und JS-Stapel, nodejs.org/api/report.html); `berichtVon(pid)`
+// nennt ihn, sonst „kein Bericht“ (der Abbruch kam ohne tödlichen Fehler von Node — ein nativer Schnellabbruch)
+const BERICHTE = () => ablage("berichte");
+function berichtEin() {
+    try {
+        fs.mkdirSync(BERICHTE(), { recursive: true });
+        process.report.directory = BERICHTE();
+        process.report.reportOnFatalError = true;
+    } catch (e) {
+        console.error(`[bericht] der Bericht des tödlichen Fehlers ist aus — ${(e && e.message) || e}`);
+    }
+}
+// DER TOTENSCHEIN DER FOLGE (fluss 23; Meister 5.12. 16:51, 20:16, 20:26: „STARB: Ausgang 3221226505“ ohne eine Zeile davor, der Hüter
+// lief mit dem Code seines Starts und sah die Ausgabe seines Kinds nie): das Kind schreibt seine letzte Zeile und die letzten drei
+// seiner Fehlerausgabe in `folge-<Port>-letzte.json`; ein Ende durch Node (Exit, auch FOLGE_NEU) setzt `sauber`. Die nächste Folge liest
+// den Schein beim Start: starb die vorige unsauber, steht sie beim Namen — letzte Zeile, Fehlerausgabe, Bericht — im Folge-Log
+function totenschein(port, sag) {
+    const datei = ablage(`folge-${port}-letzte.json`);
+    try {
+        const v = JSON.parse(fs.readFileSync(datei, "utf8"));
+        if (v && v.pid !== process.pid && !v.sauber && !folgeHueterLebt(v.pid))
+            sag(`die vorige Folge (Prozess ${v.pid}, seit ${v.seit}) starb ohne Ende durch Node — letzte Zeile: ${String(v.aus || "—").slice(0, 200)} · Fehlerausgabe: ${(v.err || []).join(" | ").slice(0, 400) || "—"} · ${berichtVon(v.pid)}`); // prettier-ignore
+    } catch {}
+    const s = { pid: process.pid, seit: new Date().toTimeString().slice(0, 8), aus: "", err: [], sauber: false };
+    const schreib = () => {
+        try {
+            fs.writeFileSync(datei, JSON.stringify(s));
+        } catch {}
+    };
+    const haken = (strom, merke) => {
+        const w = strom.write.bind(strom);
+        strom.write = (c, ...rest) => {
+            const z = String(c).split("\n").map((x) => x.trim()).filter(Boolean);
+            if (z.length) z.forEach(merke), schreib();
+            return w(c, ...rest);
+        };
+    };
+    haken(process.stdout, (x) => (s.aus = x));
+    haken(process.stderr, (x) => s.err.push(x) > 3 && s.err.shift());
+    process.on("exit", () => ((s.sauber = true), schreib()));
+    schreib();
+}
+function berichtVon(pid) {
+    try {
+        const f = fs.readdirSync(BERICHTE()).filter((x) => x.includes(`.${pid}.`)).sort().pop();
+        if (!f) return "kein Bericht";
+        const b = JSON.parse(fs.readFileSync(path.join(BERICHTE(), f), "utf8"));
+        const js = ((b.javascriptStack && b.javascriptStack.stack) || [])[0] || "";
+        return `Bericht ${path.relative(root, path.join(BERICHTE(), f))}: ${(b.header && b.header.event) || "?"}${js ? ` · ${String(js).trim()}` : ""}`.slice(0, 300); // prettier-ignore
+    } catch {
+        return "kein Bericht";
+    }
+}
+async function tuerUebergeben(sag = (z) => console.log(z)) {
     const s = await rufe("/status").catch((e) => ({ fehler: e.message }));
     const auf = s.boot && s.boot.aufruf;
     if (!auf || !s.boot.abgeloest) throw new Error(`die Tür :${PORT} ${auf ? "trägt ihren Browser als Kind (er stürbe mit ihr)" : `nennt keinen Aufruf (${String(s.fehler || "ihr Code ist älter als die Übergabe").slice(0, 160)})`} — sie übernimmt neuen Code erst nach EINEM Neustart mit diesem`); // prettier-ignore
+    const wartete = await tuerFreiAbwarten(sag);
     const log = ablage(`tuer-${PORT}.log`);
     fs.mkdirSync(path.dirname(log), { recursive: true });
     const ab = fs.existsSync(log) ? fs.statSync(log).size : 0;
@@ -7372,9 +7516,23 @@ async function tuerUebergeben() {
     for (const t0 = Date.now(); ; await sleep(250)) {
         const neu = fs.readFileSync(log).subarray(ab).toString("utf8");
         const z = /^WERKBANK ÜBERNAHM.*$/m.exec(neu);
-        if (z) return `${z[0]} (Prozess ${kind.pid}, Log ${path.relative(root, log)})`;
-        if (tot != null || Date.now() - t0 > 180000) throw new Error(`die Übergabe der Tür :${PORT} fiel (${tot != null ? `Ausgang ${tot}` : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)}`); // prettier-ignore
+        if (z) return `${z[0]} (Prozess ${kind.pid}, Log ${path.relative(root, log)}${wartete > 1000 ? `, wartete ${Math.round(wartete / 1000)} s auf die freie Tür` : ""})`; // prettier-ignore
+        if (tot != null || Date.now() - t0 > 180000) throw new Error(`die Übergabe der Tür :${PORT} fiel (${tot != null ? `Ausgang ${tot}` : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
     }
+}
+// DIE ÜBERGABE IM NÄCHSTEN TAKT (fluss 23): trägt die Tür einen anderen Code als die Folge (`werkzeugStempel`, `/status` boot.code; eine
+// Tür ohne Stempel ist älter), übergibt sie sich, sobald sie frei ist — fällt es, sagt die Folge es und versucht es nach 60 s wieder.
+// Eine Tür aus einem anderen Baum oder ohne Aufruf übergibt die Folge nie. → der neue Zustand { offen, ab }
+async function folgeUebergabeTakt(z, mein, tuerBild, sag) {
+    if (!z.offen || Date.now() < z.ab || !tuerBild || tuerBild.halter || (tuerBild.reihe || []).length) return z;
+    const s = await rufe("/status").catch(() => null);
+    const auf = s && s.boot && s.boot.aufruf;
+    if (!s) return { offen: true, ab: Date.now() + 60000 };
+    if (!auf || !s.boot.abgeloest || path.resolve(path.dirname(auf.datei), "..") !== path.resolve(root) || s.boot.code === mein) return { offen: false, ab: 0 }; // prettier-ignore
+    return tuerUebergeben(sag).then(
+        (w) => (sag(`die Tür trug anderen Code (${s.boot.code || "ohne Stempel"} ≠ ${mein}) — sie lebt mit dem der Folge: ${w}`), { offen: false, ab: 0 }), // prettier-ignore
+        (e) => (sag(`die Tür übergab sich NICHT — ${e.message} · nächster Versuch in 60 s`), { offen: true, ab: Date.now() + 60000 })
+    );
 }
 // DER HÜTER DER FOLGE (Koordinator 4.12. 17:03: die Folge endete nach < 60 s ohne Fehlerzeile mit Ausgang 127, während sie 16 Köpfe
 // nachzog, darunter scripts/werkbank.cjs — und bis hier lief jede Folge nach einer Landung ihres eigenen Werkzeugs mit dem alten
@@ -8353,6 +8511,8 @@ function studioWeltPlan(dateien, K) {
         else if (z) o.geht.push(d);
         else if (K.kalt.includes(d)) o.zuruf.push({ d, grund: "tauscht nur kalt (die Naht des Tauschs)", kalt: true });
         else if (STAMM_BUCH.test(d) || K.wurzel.includes(d)) o.geht.push(d);
+        // ein Teil der Seite, der heiß tauscht (`seitenTeile`, fluss 23): die Studio-Seite, die die Welt lädt, der Prozessor des Klangs
+        else if ((K.teil || []).some((re) => re.test(d)) && (K.seite.includes(d) || !/^worlds\//.test(d))) o.geht.push(d);
         else if (d === "index.html" || K.seite.includes(d)) o.zuruf.push({ d, grund: "lädt nur mit der Seite (kein Buch des heißen Tauschs)", kalt: true }); // prettier-ignore
         else o.ohne.push(d);
     }
@@ -8801,7 +8961,8 @@ async function studioHalter() {
         const html = ausDatei(path.join(root, "index.html"));
         const wurzel = [...wurzelBuecher(html, manifest), ...fadenBuch(ausDatei(path.join(root, "stamm/gelaende-chunks.js")))];
         const seite = [...html.matchAll(/src="([^"?]+)/g)].map((m) => m[1]);
-        return { manifest, wurzel, kalt: kaltBuecher("HEAD", await gitNeben("show", `HEAD:${TAUSCH_NAHT}`)), seite };
+        const naht = await gitNeben("show", `HEAD:${TAUSCH_NAHT}`);
+        return { manifest, wurzel, kalt: kaltBuecher("HEAD", naht), seite, teil: seitenTeile("HEAD", naht) };
     };
     // der Stand eines Impulses als Zeile (ohne Antwort der Welt): ausgelassen, nur auf Zuruf, wartet — laut, nie still
     const weltNur = (o, text, rot = false) => ({ zeilen: [{ text, rot }], rot, fertig: true, speichernBisWeltS: +((Date.now() - (o.gespeichert || Date.now())) / 1000).toFixed(1) }); // prettier-ignore
@@ -9227,11 +9388,11 @@ function studioSelbsttest() {
     if (!studioTakt(studioTakt({ abdruck: "", seit: null }, "a@5#10", 1000), "a@5#10", 1200).zug) f.push("studioTakt: eine volle Datei wartet auf die Lücke");
     // der Impuls: welche Bücher gehen, welche nur auf Zuruf, welche nie
     // ein Kern des Bodens geht wie jeder Kern: ob er am Ort ankäme, urteilt die Probe über die Änderung (`kernUrteil`), nie die Zeile
-    const K = { manifest: [{ id: "koerper", scripts: ["koerper-core.js"] }, { id: "gelaende", scripts: ["gelaende-core.js"] }], wurzel: ["welt-licht.js"], kalt: ["stamm/dirigent-kern.js"], seite: ["worlds/huelle/huelle.js"] }; // prettier-ignore
-    const p = studioWeltPlan(["koerper-core.js", "stamm/bauen.js", "welt-licht.js", "gelaende-core.js", "stamm/dirigent-kern.js", "worlds/huelle/huelle.js", "worlds/portale/index.html", "scripts/x.cjs"], K); // prettier-ignore
-    if (p.geht.join() !== "koerper-core.js,stamm/bauen.js,welt-licht.js,gelaende-core.js") f.push(`studioWeltPlan geht: ${p.geht.join()}`);
-    if (p.zuruf.map((x) => `${x.d}:${x.kalt}`).join() !== "stamm/dirigent-kern.js:true,worlds/huelle/huelle.js:true") f.push(`studioWeltPlan zuruf: ${JSON.stringify(p.zuruf)}`); // prettier-ignore
-    if (p.ohne.join() !== "worlds/portale/index.html,scripts/x.cjs") f.push(`studioWeltPlan ohne: ${p.ohne.join()}`);
+    const K = { manifest: [{ id: "koerper", scripts: ["koerper-core.js"] }, { id: "gelaende", scripts: ["gelaende-core.js"] }], wurzel: ["welt-licht.js"], kalt: ["stamm/dirigent-kern.js"], seite: ["worlds/huelle/huelle.js", "welt.css"], teil: seitenTeile("HEAD", fs.readFileSync(path.join(root, TAUSCH_NAHT), "utf8")) }; // prettier-ignore
+    const p = studioWeltPlan(["koerper-core.js", "stamm/bauen.js", "welt-licht.js", "gelaende-core.js", "stamm/dirigent-kern.js", "worlds/huelle/huelle.js", "klang-motor.worklet.js", "welt.css", "worlds/portale/index.html", "worlds/portale/x.js", "scripts/x.cjs"], K); // prettier-ignore
+    if (p.geht.join() !== "koerper-core.js,stamm/bauen.js,welt-licht.js,gelaende-core.js,worlds/huelle/huelle.js,klang-motor.worklet.js") f.push(`studioWeltPlan geht: ${p.geht.join()}`); // prettier-ignore
+    if (p.zuruf.map((x) => `${x.d}:${x.kalt}`).join() !== "stamm/dirigent-kern.js:true,welt.css:true") f.push(`studioWeltPlan zuruf: ${JSON.stringify(p.zuruf)}`); // prettier-ignore
+    if (p.ohne.join() !== "worlds/portale/index.html,worlds/portale/x.js,scripts/x.cjs") f.push(`studioWeltPlan ohne: ${p.ohne.join()}`);
     if (studioWeltAkt("stimme") !== null || studioWeltAkt("eval return r._weltOffen()").last.code !== "return r._weltOffen()") f.push("studioWeltAkt stimme/eval");
     if (studioWeltAkt("bild 1 2 3 4 5 6", "w.png").last.lz !== 6 || studioWeltAkt("bild 1 2 3 4 5 6", "w.png").last.datei !== "w.png") f.push("studioWeltAkt bild");
     for (const w of ["bild 1 2 3", "eval", "schau", ""]) {
@@ -10197,7 +10358,7 @@ hauptLauf(async () => {
         // ein Buch des Stamms (heiss-tausch-2): `tausch stamm/<buch>.js` — die Seite tauscht sein Gesetz, sein Zustand bleibt
         const wb = w.replace(/\\/g, "/");
         // ein Buch der Wurzel (kein Kern des Manifests) prüft die Seite selbst an ihren Skripten (stammTausch)
-        const buch = !zeile && (STAMM_BUCH.test(wb) || /^[\w-]+\.js$/.test(wb)) ? wb : null;
+        const buch = !zeile && (STAMM_BUCH.test(wb) || /^[\w-]+\.js$/.test(wb) || seitenTeile().some((re) => re.test(wb))) ? wb : null;
         if (!zeile && !buch) throw new Error(`tausch: „${w}" ist weder ein Kern des Manifests (cores.manifest.json) noch ein Buch des Stamms`);
         if (buch && kaltBuecher().includes(buch)) kaltNein(`tausch: ${buch} tauscht nur kalt (die Naht des Tauschs selbst, stamm/studio-bruecke.js stammTausch) — keine Tür genommen; ${KALT_WEG}`); // prettier-ignore
         // DER TAUSCH TRÄGT NUR DEN KOPF DER WELT (koordinator 4.12.: WIP im Baum der Meister-Welt hielt die Folge viermal an einem Tag):

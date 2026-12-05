@@ -20,7 +20,13 @@
     } catch (_e) {
         return;
     }
+    // DER VERTRAG DES TAUSCHS (fluss 23, stamm/studio-bruecke.js `_seitenTeilTausch`): fährt die Seite das Studio nicht, ist der neue
+    // Text getragen und nichts fällt; ist die Seite das Studio selbst, lädt sie laut neu — Panel, Faden und Uhren entstehen mit ihr
     if (such.get("studio") !== "gelaende") return;
+    if (window.__seitenTausch) {
+        window.__seitenTausch.nein = "die Seite ist das Gelände-Studio selbst (?studio=gelaende) — Panel, Faden und Uhren laden mit ihr";
+        return;
+    }
     const SKRIPT = document.currentScript && document.currentScript.src;
     const V = (() => {
         try {

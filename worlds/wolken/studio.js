@@ -17,7 +17,13 @@
     } catch (_e) {
         return;
     }
+    // DER VERTRAG DES TAUSCHS (fluss 23, stamm/studio-bruecke.js `_seitenTeilTausch`): fährt die Seite die Bühne nicht, ist der neue
+    // Text getragen und nichts fällt; ist die Seite die Bühne selbst, lädt sie laut neu — Panel und Uhr entstehen mit ihr
     if (such.get("studio") !== "wolken") return;
+    if (window.__seitenTausch) {
+        window.__seitenTausch.nein = "die Seite ist die Wolken-Bühne selbst (?studio=wolken) — Panel und Uhr laden mit ihr";
+        return;
+    }
     const SKRIPT = document.currentScript && document.currentScript.src;
     const V = (() => {
         try {

@@ -526,6 +526,8 @@ async function nerv(name, liste, zeiten, zdatei, faedenGeraet, wort, reflexe) {
         ? null
         : setTimeout(() => {
               o.ende = `Lebensgrenze ${NERV_GRENZE_MS / 1000} s`;
+              // die Glieder, die feuerten und an der Grenze fielen (fluss 23): sie stehen als Wunde (werkbank.cjs `nervZeilen`), nie stumm
+              o.grenze = o.offen.filter((c) => wahl.includes(c));
               o.laeuft = 0;
               schreibe();
               console.log(`NERV ${name}: endet an der ${o.ende} — nicht mehr gelesen: ${kurz(o.offen)}`);

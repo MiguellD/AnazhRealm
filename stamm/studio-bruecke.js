@@ -332,11 +332,13 @@ class AnazhRealm_studio_bruecke {
             });
         const f = this._foundry;
         if (f && f.worker) this._studioFaedenTausch(f);
-        const faeden = await this._gesetzFaedenTausch(
+        const faedenUrteil = await this._gesetzFaedenTausch(
             buecher.map((b) => b.ns),
             urls,
-            texte
+            texte,
+            getragen
         );
+        const faeden = faedenUrteil.n;
         // die Gesetz-Pfade jedes getauschten Namensraums (phyto trägt __terrainCore: „terrain:…“) fallen aus dem Memo des Stroms
         const G = AnazhRealm.GESETZ_KERNE;
         const pfade = new Set([id, ...Object.keys(G).filter((k) => alt.has(G[k]))]);
@@ -372,7 +374,8 @@ class AnazhRealm_studio_bruecke {
             this._bruchMelden(`KERN-TAUSCH ${id}: ${p.was} ist alt — kein Leser ${p.leser}`);
             return `ROT: ${p.was} ist alt`;
         });
-        const halter = [...alt.values()].flatMap((a) => (a ? this._kernAltHalter(a) : []));
+        // ein Faden, der alt fährt oder nicht bestätigt, hält das alte Buch wie ein Feld am Wirt — beim Namen, nie still
+        const halter = [...[...alt.values()].flatMap((a) => (a ? this._kernAltHalter(a) : [])), ...faedenUrteil.alt];
         if (halter.length)
             this._bruchMelden("KERN-TAUSCH " + id + ": am Wirt hält das alte Buch — " + halter.join(", "));
         const leser = [
@@ -394,6 +397,7 @@ class AnazhRealm_studio_bruecke {
             kern: id,
             dateien: urls,
             faeden,
+            fahrtNeu: faedenUrteil.neu,
             alt: halter,
             urteil: urteilZeile,
             namensraum: an.n,
@@ -709,6 +713,8 @@ class AnazhRealm_studio_bruecke {
             this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-banner", { kern: datei, grund }));
             return new Error(text);
         };
+        // eine Studio-Seite der Welt (worlds/…) und ein Prozessor des Klangs (*.worklet.js) tauschen durch `_seitenTeilTausch`
+        if (AnazhRealm._seitenTeil(datei)) return this._seitenTeilTausch(datei, bruch, t0);
         // ein Buch ist, was die Seite als Skript lädt: stamm/<buch>.js oder ein Buch der Wurzel (welt-licht.js); die Naht lädt kalt;
         // der Faden des Gesetzes (voxel-worker.js) ist kein Skript der Seite — er tauscht durch `fadenTausch`
         const wurzel = /^[\w-]+\.js$/.test(String(datei));
@@ -1197,6 +1203,9 @@ class AnazhRealm_studio_bruecke {
     });
     // der Satz eines Tauschs ohne Ziel (`kernTausch`, die Tür der Werkbank, die Folge): die Folge lädt an ihm NICHT neu
     static TAUSCH_OHNE_ZIEL = "Rufer neuer als die Tür — Werkbank neu starten (der Tausch trägt weder kern noch datei)";
+    // so lange wartet `_gesetzFaedenTausch` auf die Bestätigung jedes Fadens: ein Bau in seiner Reihe trägt 50–200 ms (voxel-worker
+    // „DIE NÄHTE GEHEN VOR“), die Frist der Tür 60 s — 5 s sind 25 Bauten, und der Tausch bleibt weit unter der Frist
+    static FADEN_QUITT_MS = 5000;
     // DIE FÄDEN DER STAMM-BÜCHER: je Bauer (eine Methode, die Gebautes erzeugt oder hält) der Faden, der es aus dem Gesetz von
     // jetzt neu baut — die Umgebung der Stoffe (bild-sicht `_spiegelUmgebung`: der Knoten der Umgebung, sein Faden selbst)
     static STAMM_FAEDEN = Object.freeze({
@@ -1607,24 +1616,124 @@ class AnazhRealm_studio_bruecke {
     async _buchGeladen(datei) {
         return this._buchTexte && this._buchTexte.has(datei) ? this._buchTexte.get(datei) : null;
     }
+    // DIE TEILE DER SEITE OHNE GESETZ (fluss 23): die Studio-Seiten, die die Welt-Seite selbst lädt (worlds/huelle/huelle.js, das
+    // Gelände- und das Wolken-Studio), und die Prozessoren des Audio-Fadens (klang-motor.worklet.js) — bis hier lud ihre Landung die
+    // ganze Welt neu (Meister 5.12., Landung 4e0c8e6a: 67 s für die Hülle), obwohl die Welt sie heiß nehmen oder gar nicht braucht
+    static _seitenTeil(datei) {
+        return /^worlds\/[\w/.-]+\.js$/.test(String(datei)) || /^[\w-]+\.worklet\.js$/.test(String(datei));
+    }
+    // DER TAUSCH EINES TEILS DER SEITE (`stammTausch`; Band: Vite HMR — ein Modul nimmt sein Update an (`import.meta.hot.accept`)
+    // oder sagt laut ab, dann lädt die Seite GANZ, vite.dev/guide/api-hmr; Erlang/OTP `code_change` — der Zustand wandert in die neue
+    // Fassung). DIE STUDIO-SEITE lädt ihren neuen Text als Skript unter dem Vertrag `__seitenTausch` ({ datei, src, ns, nein }): sie
+    // nimmt ihn an (setzt `ns`, ihr Namensraum steht neu, ihr Zustand reiste — der Beweis am Namensraum `_nsFaehrt` wie am Kern),
+    // sagt laut ab (`nein`: die Seite ist das Studio selbst, sein Panel lädt mit ihr) oder fährt in dieser Seite gar nicht (keins von
+    // beiden: der Text ist getragen, nichts fällt). Ein Text ohne den Vertrag lädt laut neu, nie still doppelt
+    async _seitenTeilTausch(datei, bruch, t0) {
+        const url = new URL(datei + "?v=" + AnazhRealm.VERSION, location.href).href;
+        const getragen = await this._buchGeladen(datei);
+        const antwort = await fetch(url, { cache: "no-cache" });
+        if (!antwort.ok) throw bruch(url + " antwortet " + antwort.status);
+        const text = await antwort.text();
+        const ms = () => Math.round(performance.now() - t0);
+        const merke = () => (this._buchTexte || (this._buchTexte = new Map())).set(datei, text);
+        const laut = (grund) => {
+            this.log("STAMM-TAUSCH " + datei + ": lädt neu — " + grund, "WARN");
+            this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-neu", { kern: datei, grund }));
+            return { datei, neuLaden: grund, dateien: [], alt: [] };
+        };
+        if (/\.worklet\.js$/.test(datei)) return this._workletTausch(datei, text, bruch, ms, merke);
+        if (![...document.scripts].some((s) => (s.getAttribute("src") || "").replace(/\?.*$/, "") === datei))
+            throw bruch(
+                "kein Skript dieser Seite — eine Studio-Seite, die die Welt nicht lädt, gehört dem Reiter ihres Studios"
+            );
+        if (!text.includes("__seitenTausch"))
+            return laut(`${datei} trägt den Vertrag des Tauschs nicht (\`__seitenTausch\`)`);
+        const T = (globalThis.__seitenTausch = { datei, src: url, ns: null, nein: null });
+        try {
+            await AnazhRealm._skriptLaden(text, url);
+        } catch (e) {
+            throw bruch("der neue Text wirft beim Laden — " + ((e && e.message) || e));
+        } finally {
+            delete globalThis.__seitenTausch;
+        }
+        if (T.nein) return laut(T.nein);
+        if (!T.ns) {
+            merke();
+            this.log(`STAMM-TAUSCH ${datei}: diese Seite fährt es nicht — der Text ist getragen, nichts fällt`, "INFO");
+            return { datei, ms: ms(), alt: [], namensraum: 0, faehrt: "nicht in dieser Seite — nichts fällt" };
+        }
+        const f = AnazhRealm._nsFaehrt(globalThis[T.ns], text, getragen);
+        if (f.alt.length) return laut(`nicht angekommen: ${datei} (${T.ns} fährt ${f.alt.slice(0, 4).join(", ")} alt)`);
+        merke();
+        this._kernBanner("kern-tausch-banner", null);
+        this.log(`STAMM-TAUSCH ${datei}: ${T.ns} neu, ${f.n} Funktionen am neuen Text (${ms()} ms)`, "INFO");
+        return { datei, ms: ms(), alt: [], namensraum: f.n, faehrt: T.ns };
+    }
+    // DER PROZESSOR DES AUDIO-FADENS (`_seitenTeilTausch`): ein Prozessor-Name gilt je Kontext EINMAL (`registerProcessor` wirft beim
+    // zweiten) — darum prüft ein stiller Kontext (OfflineAudioContext, ohne Geste) den neuen Text, die Seite merkt seine Adresse
+    // (`_workletAdressen`, stamm/klang.js `initSymphony` lädt sie), und ein laufender Klang baut sich mit einem NEUEN Kontext neu: der
+    // Audio-Faden bestätigt, wenn `fahrtMotorLaden` dort den neuen Prozessor geladen meldet. Schläft der Klang, lädt ihn der nächste
+    // Kontext. Wirft der neue Text, bleibt der alte Prozessor (fail-closed)
+    async _workletTausch(datei, text, bruch, ms, merke) {
+        const A = this._workletAdressen || (this._workletAdressen = new Map());
+        const neu = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
+        if (typeof globalThis.OfflineAudioContext !== "function")
+            throw bruch("kein OfflineAudioContext — der neue Prozessor bliebe ungeprüft");
+        try {
+            await new globalThis.OfflineAudioContext(1, 128, 44100).audioWorklet.addModule(neu);
+        } catch (e) {
+            URL.revokeObjectURL(neu);
+            throw bruch("der neue Prozessor lädt nicht — " + ((e && (e.message || e.name)) || e));
+        }
+        const vor = A.get(datei);
+        A.set(datei, neu);
+        const s = this.state.symphony;
+        let faden = "Audio-Faden schläft (kein Kontext) — der nächste lädt den neuen Prozessor";
+        if (s && s.enabled) {
+            this.disposeSymphony();
+            this.initSymphony();
+            const l = s.ctx
+                ? await AnazhRealm._umweltGesetz().kern.fahrtMotorLaden(s.ctx, neu)
+                : { ok: false, grund: "kein Kontext" };
+            if (!l.ok) {
+                if (vor) A.set(datei, vor);
+                else A.delete(datei);
+                this.disposeSymphony();
+                this.initSymphony();
+                throw bruch("der Audio-Faden lädt den neuen Prozessor nicht — " + l.grund);
+            }
+            faden = "Audio-Faden fährt neu (ein neuer Kontext lud den neuen Prozessor)";
+        }
+        if (vor) URL.revokeObjectURL(vor);
+        merke();
+        this.log(`STAMM-TAUSCH ${datei}: ${faden} (${ms()} ms)`, "INFO");
+        return { datei, ms: ms(), alt: [], fahrtNeu: [faden] };
+    }
     // DER RUMPF, DEN DER NAMENSRAUM FÄHRT (rein bis auf die Seite): je Funktion im Namensraum `ns` ihr Text (`Function.prototype.toString`
     // gibt die Quelle, die die Seite lud), als Code (`_codeKern`: ohne Kommentar und Umbruch) gesucht im Code des neuen Texts — eine
     // Funktion, deren Code der neue Text nicht trägt, der getragene (`getragen`, der Text vor dem Tausch) aber schon, fährt die alte
     // Fassung, ebenso eine, deren Name der neue Text als Funktion erklärt (so hält der Beweis auch, wenn der getragene Text falsch
     // wäre); sonst gehört sie einem anderen Buch (fachwerk reicht `flurPlan` der Flur weiter). → { alt: [Name], n: geprüfte Funktionen }
     static _nsFaehrt(ns, text, getragen = null) {
+        return AnazhRealm._quellenFahren(AnazhRealm._nsQuellen(ns), text, getragen);
+    }
+    // DIE QUELLEN EINES NAMENSRAUMS (rein bis auf `ns`): je Funktion [Schlüssel, Quelle, Name] — dieselbe Form liefert jeder Faden aus
+    // seinem eigenen Namensraum (voxel-worker `kern-neu`, fluss 23), so urteilt EINE Regel (`_quellenFahren`) über Haupt-Faden und Fäden
+    static _nsQuellen(ns) {
+        return Object.keys(ns || {})
+            .filter((k) => typeof ns[k] === "function")
+            .map((k) => [k, Function.prototype.toString.call(ns[k]), ns[k].name]);
+    }
+    static _quellenFahren(quellen, text, getragen = null) {
         const [neu, vor] = [AnazhRealm._codeKern(text), getragen == null ? null : AnazhRealm._codeKern(getragen)];
         const aus = { alt: [], n: 0 };
-        for (const k of Object.keys(ns || {})) {
-            const f = ns[k];
-            if (typeof f !== "function") continue;
-            const q = Function.prototype.toString.call(f);
+        for (const [k, q, name] of quellen) {
             if (q.includes("[native code]")) continue;
             const c = AnazhRealm._codeKern(q).trim();
             // das eigene Glied: sein Code stand im getragenen Text, oder der neue Text erklärt eine Funktion seines Namens
             const eigen = () =>
                 (vor !== null && vor.includes(c)) ||
-                (/^[A-Za-z_$][\w$]*$/.test(f.name) && new RegExp(`function\\s*\\*?\\s*${f.name.replace(/\$/g, "\\$")}\\s*\\(`).test(text)); // prettier-ignore
+                (/^[A-Za-z_$][\w$]*$/.test(name) && new RegExp(`function\\s*\\*?\\s*${name.replace(/\$/g, "\\$")}\\s*\\(`).test(text)); // prettier-ignore
             if (neu.includes(c)) aus.n++;
             else if (eigen()) aus.alt.push(k);
         }
@@ -1916,7 +2025,13 @@ class AnazhRealm_studio_bruecke {
     // der Datei eine neue Adresse), und jeder lebende Faden lädt den neuen Text, wenn er das Buch trägt (voxel-worker `kern-neu`);
     // was er erst später lädt, liest er von der neuen Adresse. → die Zahl der Fäden, die es hörten. `nsJe`: je Datei ihr Namensraum
     // (phyto: phyto-core `__phytoCore`, foundry-core `__terrainCore` — der Faden lädt neu, was er trägt)
-    async _gesetzFaedenTausch(nsJe, urls, texte) {
+    // JEDER FADEN BESTÄTIGT SEINEN TAUSCH (fluss 23; Band: Erlang/OTP — die neue Fassung gilt erst, wenn der Code-Server sie geladen
+    // meldet, erlang.org/doc/system/code_loading; Vite HMR — ein Modul, das das Update nicht annimmt, sagt es laut): mit `kern-neu`
+    // reist ein Port, der Faden antwortet an derselben Stelle seiner Reihe mit den Quellen seines Namensraums (`_nsQuellen`, oder
+    // `traegt: false` — er lädt das Buch erst später, von der neuen Adresse), und EINE Regel (`_quellenFahren`) urteilt wie am
+    // Haupt-Faden. → { n: Fäden, neu: [Name], alt: [„Faden <name>: …“] } — ein Faden, der alt fährt, wirft oder in FADEN_QUITT_MS
+    // nicht antwortet, steht beim Namen in `alt` (bis hier: kein Faden antwortete, der Beweis stand nur am Haupt-Faden)
+    async _gesetzFaedenTausch(nsJe, urls, texte, getragen = []) {
         const S = this._quelleStand();
         if (S.faden) {
             S.faden = null;
@@ -1924,21 +2039,60 @@ class AnazhRealm_studio_bruecke {
         }
         const spaet = AnazhRealm.FADEN_QUELLE.spaet;
         const datei = (u) => u.replace(/\?.*$/, "").replace(/^.*\//, "");
-        const faeden = new Set(
-            [
-                this.state.voxelWorker,
-                this._bodenFaden,
-                ...[...(this._nebenFaeden || new Map()).values()].map((n) => n && n.worker),
-                this._planetFadenStand && this._planetFadenStand.worker,
-                this._gauFadenStand && this._gauFadenStand.worker,
-            ].filter(Boolean)
-        );
+        const je = new Map();
+        const dazu = (w, n) => w && !je.has(w) && je.set(w, n);
+        dazu(this.state.voxelWorker, "voxel");
+        dazu(this._bodenFaden, "boden");
+        for (const [k, n] of this._nebenFaeden || new Map()) dazu(n && n.worker, k);
+        dazu(this._planetFadenStand && this._planetFadenStand.worker, "planet");
+        dazu(this._gauFadenStand && this._gauFadenStand.worker, "gau");
+        const antworten = [];
+        const bestaetigt = new Set();
+        const urteilJe = new Map();
         for (let i = 0; i < urls.length; i++) {
             const name = Object.keys(spaet).find((k) => spaet[k] === datei(urls[i])) || null;
             const url = URL.createObjectURL(new Blob([texte[i]], { type: "text/javascript" }));
-            for (const w of faeden) w.postMessage({ type: "kern-neu", ns: nsJe[i], name, url, gesetz: S.gesetz });
+            for (const [w, faden] of je) {
+                const kanal = new MessageChannel();
+                const frist = AnazhRealm.FADEN_QUITT_MS;
+                antworten.push(
+                    new Promise((ja) => {
+                        const uhr = setTimeout(() => ja({ still: true }), frist);
+                        kanal.port1.onmessage = (ev) => (clearTimeout(uhr), ja(ev.data || {}));
+                    }).then((a) => {
+                        kanal.port1.close();
+                        const wer = `Faden ${faden} (${nsJe[i]})`;
+                        if (a.still)
+                            return `${wer} bestätigt nicht in ${frist} ms — seine Reihe hält, er fährt unbestätigt`;
+                        if (a.fehler) return `${wer} wirft beim Laden — ${a.fehler}`;
+                        if (!a.quellen) return null; // er trägt das Buch nicht: was er später lädt, liest er von der neuen Adresse
+                        // dieselben Quellen urteilen EINMAL (sieben Fäden tragen meist denselben Text: 1,2 s → einmal ≈ 0,2 s, gelaende-core)
+                        const schluessel = i + "\u0000" + a.quellen.map((q) => q[1]).join("\u0000");
+                        const f =
+                            urteilJe.get(schluessel) ||
+                            urteilJe
+                                .set(
+                                    schluessel,
+                                    AnazhRealm._quellenFahren(
+                                        a.quellen,
+                                        texte[i],
+                                        getragen[i] == null ? null : getragen[i]
+                                    )
+                                ) // prettier-ignore
+                                .get(schluessel);
+                        if (!f.alt.length) bestaetigt.add(faden);
+                        return f.alt.length ? `${wer} fährt ${f.alt.slice(0, 4).join(", ")}${f.alt.length > 4 ? ` … ${f.alt.length}` : ""} alt` : null; // prettier-ignore
+                    })
+                );
+                w.postMessage({ type: "kern-neu", ns: nsJe[i], name, url, gesetz: S.gesetz, port: kanal.port2 }, [
+                    kanal.port2,
+                ]);
+            }
         }
-        return faeden.size;
+        const alt = (await Promise.all(antworten)).filter(Boolean);
+        // „fährt neu“ heißt: er trug das Buch, lud es und sein Namensraum steht am neuen Text; wer es nicht trug, lädt es später
+        const neu = [...bestaetigt].filter((f) => !alt.some((z) => z.startsWith(`Faden ${f} `)));
+        return { n: je.size, neu, spaeter: [...je.values()].filter((f) => !neu.includes(f) && !alt.some((z) => z.startsWith(`Faden ${f} `))), alt }; // prettier-ignore
     }
     // EIN SKRIPT AUS TEXT im Haupt-Faden (`kernTausch`): als Blob-Skript (die CSP der Seite trägt blob:, kein eval) — sein Wurf beim
     // Laden (Syntax, Laufzeit) kommt als Fehler-Ereignis der Seite mit Datei, Zeile und Spalte; er bricht das Versprechen beim Namen

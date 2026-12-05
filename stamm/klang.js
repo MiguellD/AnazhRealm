@@ -39,9 +39,12 @@ class AnazhRealm_klang {
         // DER MOTOR ALS KÖRPER (omen-klang-2): der Prozessor "omen-motor" (klang-motor.worklet.js, neben dem Kern) lädt einmal je
         // Kontext; jede Stimme rechnet den Motor dann Probe für Probe im Audio-Faden. Bis er steht, schweigt der Motor (das Rollen
         // klingt). Lädt er nicht, ist das ein BRUCH beim Namen, mit dem Grund (omen-klang-3) — es gibt keinen stillen Zwilling.
-        UM.kern.fahrtMotorLaden(ctx).then((l) => {
-            if (!l.ok) this._bruchMelden(`KLANG-MOTOR: der Körper lädt nicht, der Motor schweigt — ${l.grund}`);
-        });
+        // die Adresse des Prozessors nach einem heißen Tausch (stamm/studio-bruecke.js `_workletTausch`), sonst neben dem Kern
+        UM.kern
+            .fahrtMotorLaden(ctx, this._workletAdressen && this._workletAdressen.get("klang-motor.worklet.js"))
+            .then((l) => {
+                if (!l.ok) this._bruchMelden(`KLANG-MOTOR: der Körper lädt nicht, der Motor schweigt — ${l.grund}`);
+            });
         UM.kern.fahrtWelle(ctx);
         const warm = UM.kern.fahrtStimme(ctx, ctx.createGain());
         warm.anwenden({ v: 0, vmax: 1, motor: true, ...UM.kern.fahrtAmOhr({}, {}) }, ctx.currentTime);
