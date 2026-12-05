@@ -133,31 +133,35 @@ function streckeMessen(VC, GC) {
         lauf = () => VC.pruefFahrt(G, b, (x, z) => GC.hoehe(L, x, z, false), 2, 1 / 60),
         [a, c] = [lauf(), lauf()];
     const sprung = S.erbgut.terme.find((t) => t.art === "bahn").profil.find((p) => p.art === "sprung");
-    return { soll: S.soll, r: a.runden[1], gleich: a.spur === c.spur, herleitung: flugHerleitung(VC, sprung, S.soll.gattung, 1 / 60) };
+    return { soll: S.soll, r: a.runden[1], gleich: a.spur === c.spur, herleitung: flugHerleitung(VC, sprung, S.soll.gattung, 1 / 60, S.diskretisierungM) };
 }
-// DIE WEITE AM KICKER AUS DER HERLEITUNG (spec `flugHerleitung`): der Punkt-Wurf (tempo, winkel des Sprungs) minus der Nick-Verlust des
-// starren Körpers über die Kante — die Vorderräder hängen, die Hinterachse trägt, der Schwerpunkt sinkt mit g·c²/(k_y² + c²) über
-// τ = L/vx, k_y² = r · Izz/m; dann der Wurf, bis das hängende Rad (Federweg + Reifen) den Tisch erreicht. Die Breite aus den
-// Eingängen: r 0,907–0,950 (Heydinger et al. 1999, SAE 1999-01-1336, NHTSA: Pkw klein Jyy/Jzz 1632,2/1798,8, groß 2749,7/2893,3),
-// die Kippphase in ganzen Schritten (τ ± dt), Start und Ende je ± v·dt. Vorher stand 18–22 (Karten-Eintrag F, w11: der Punkt).
-function flugHerleitung(VC, sprung, gattung, dt) {
+// DIE WEITE AM KICKER AUS DER HERLEITUNG (spec `flugHerleitung`, a priori vor jeder Messung des Schnitts): das Tempo der Bühne
+// `tempo` ist waagrecht (gelaende-core VZIEL, der Fahrer regelt z.speed gegen es): vx = tempo, vy0 = vx · tan θ. Der starre Körper
+// kippt über die Kante um die Hinterachse (die Vorderräder hängen, die Hinterachse trägt): der Schwerpunkt sinkt mit
+// g·c²/(k_y² + c²) über τ = L/vx, k_y² = r · Izz/m; dann der Wurf, bis das hängende Rad (Federweg + Reifen) den Tisch erreicht,
+// gebremst vom Luftwiderstand des Gesetzes (dragK · vx²). Die VERSCHIEBUNG `diskretisierungM` der spec: der Kern rechnet in
+// Schritten zu dt, die Kippphase beginnt und endet auf ganzen Schritten — belegt durch den Konvergenz-Lauf an scharfer Kante
+// (`diskretisierungBeleg`). Die Breite aus den Eingängen: r 0,907–0,950 (Heydinger et al. 1999, SAE 1999-01-1336, NHTSA: Pkw klein
+// Jyy/Jzz 1632,2/1798,8, groß 2749,7/2893,3) und je Ende ± v·dt. Vorher 18–22 (Karten-Eintrag F, w11: der Punkt), dann 16,4–18,5
+// (9e6614c0, nach der Messung erweitert: gefallen).
+function flugHerleitung(VC, sprung, gattung, dt, verschiebung) {
     const G = VC.fahrGesetz(VC.exportDrive(VC.presetPatch(gattung))),
         g = G.g,
         th = (sprung.winkel * Math.PI) / 180,
-        v = sprung.tempo,
-        vx = v * Math.cos(th),
-        vy0 = v * Math.sin(th),
+        vx = sprung.tempo,
+        vy0 = vx * Math.tan(th),
         c = -G.auf.hinten,
         reich = G.auf.hub + VC.FAHR.schritt.luftEps;
-    const weite = (r, dTau) => {
+    const weite = (r) => {
         const an = (g * c * c) / ((r * G.Izz) / G.m + c * c),
-            tau = G.L / vx + dTau,
+            tau = G.L / vx,
             vy1 = vy0 - an * tau,
-            y0 = c * Math.sin(th) - (an * tau * tau) / 2;
-        return (vx * (vy1 + Math.sqrt(vy1 * vy1 + 2 * g * (y0 - reich)))) / g;
+            y0 = c * Math.sin(th) - (an * tau * tau) / 2,
+            t = (vy1 + Math.sqrt(vy1 * vy1 + 2 * g * (y0 - reich))) / g;
+        return vx * t - 0.5 * G.dragK * vx * vx * t * t + verschiebung;
     };
-    const w = [0.907, 0.95].flatMap((r) => [-dt, 0, dt].map((d) => weite(r, d)));
-    return [Math.floor((Math.min(...w) - v * dt) * 10) / 10, Math.ceil((Math.max(...w) + v * dt) * 10) / 10];
+    const w = [0.907, 0.95].map(weite);
+    return [Math.floor((Math.min(...w) - vx * dt) * 10) / 10, Math.ceil((Math.max(...w) + vx * dt) * 10) / 10];
 }
 function streckeVerdict({ soll, r, gleich, herleitung }) {
     if (!r) return ["runde: keine fliegende Runde"];
