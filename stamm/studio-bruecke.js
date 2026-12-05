@@ -940,6 +940,9 @@ class AnazhRealm_studio_bruecke {
         // die Vorschau der Werkstatt: sie legt die alte Gestalt ab und baut die neue aus dem Bauplan nach dem Gesetz von jetzt (ohne offene
         // Vorschau tut sie nichts — die nächste baut frisch); jeder Bauer, dessen Kette an sie steigt, hat sie als Faden
         _workshopRebuildPreviewMesh: "_workshopRebuildPreviewMesh",
+        // der Karten-Atlas: seine Zelle folgt dem Gesetz von jetzt (Maße, Ringe, Texturen leer, jede Karte backt neu) und sein
+        // PROGRAMM baut neu (`_karteProgrammNeu`: es backt die Maße beim Bau ein) — der Nerv `_karteNerv` urteilt danach
+        _impostorAtlasTexturen: "_karteZelleFolgt",
         // die fernen Halm-Stoffe (`_halmFerneStoffe`): der Knoten der Ferne baut neu, jeder gegossene Klon nimmt ihn am Ort
         _halmFerne: "_halmFerneFaden",
     });

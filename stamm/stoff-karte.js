@@ -315,11 +315,13 @@ class AnazhRealm_stoff_karte {
             const ic = (AnazhRealm._studioRenderConfig && AnazhRealm._studioRenderConfig.impostor) || null;
             if (!ic || !(ic.views > 0 && ic.cellW > 0 && ic.cellH > 0)) return null; // das Buch fehlt noch
             at.V = ic.views;
-            at.cw = ic.cellW;
-            at.ch = ic.cellH;
+            // die Zelle am Blick (`_karteZellFaktor`): das Maß des Buchs × die Oktave, die am Übergang ein Texel je Pixel trägt
+            const k = this._karteZellFaktor(ic);
+            at.cw = ic.cellW * k;
+            at.ch = ic.cellH * k;
             // DIE HEBUNGS-RINGE (lod.K3): die Tafel des Karten-Gesetzes aus dem Rezept — höchstens vier (der Rechner der
             // Ablage trägt sie in einem vec4); ein Maß-Bruch bricht laut, nie eine Karte, die still nur waagrecht sieht
-            at.ringe = core.karteRinge(ic.views, ic.cellW, ic.cellH, ic.hebungen, ic.ringTeiler);
+            at.ringe = core.karteRinge(ic.views, at.cw, at.ch, ic.hebungen, ic.ringTeiler);
             if (!at.ringe || at.ringe.ringe.length > 4)
                 return AnazhRealm._kernPflichtBruch("terrain:PORTAL_RENDER_CONFIG.impostor.hebungen/ringTeiler");
             at.nt = core.KARTEN_GESETZ.normalTeiler;
@@ -422,6 +424,221 @@ class AnazhRealm_stoff_karte {
         }
         at.cap = cap;
         return at;
+    }
+
+    // DIE ZELLE AM BLICK (erleben.bild.ferne S1, Schöpfer 3.12.: „Maß = Verhältnis zum Blick“): die Karte zeigt sich, wo die L1
+    // ihren Fehler-Pixel erreicht (`_wechselGesetz("tree", 2)`); dort steht ein Baum ab der Referenz-Höhe an JEDEM Schirm in gleich
+    // vielen Bildpunkten (die Brennweite kürzt sich): sein Rahmen (2 · halfH = 1,02 h, phyto-core `impostorFrame`) trägt
+    // 1,02 ÷ 0,003079 = 331 px. Die Zelle des Buchs (foundry-core impostor 128 × 256) trug dort senkrecht 0,77 Texel je Pixel, quer an
+    // der Eiche des Dorfs 0,73 — die Karte stand am Übergang aufgezogen. Die Zelle backt in der Oktave des Buchs (× 2ⁿ: Mips,
+    // BC-Blöcke und Ring-Teiler bleiben ganz), die am Übergang ≥ 1 Texel je Pixel trägt, für eine Krone der Zell-Proportion
+    // (halfW = ½ halfH): n = 1, 256 × 512, Eiche quer 0,73 → 1,46. EINE Zelle für den ganzen Atlas aus dem Blick, nie aus der
+    // breitesten Krone (wetter 13, 5.12.: eine Krone mit halfW 1,63 halfH setzte 1 024 × 512 für alle — 218 MiB statt 54,5): breite
+    // Kronen (Buche-Gestalt 3, Karst: halfW 0,77–0,79 h) stehen quer bei ≈ 0,5 Texel je Pixel.
+    // Band der Profis: Epic Impostor Baker (Fortnite) 2048er Atlas ÷ 12 Ansichten = 170 Texel je Ansicht ferner Bäume — eine
+    // Ansicht zeigt sich höchstens so groß, wie sie Texel trägt: ≥ 1 Texel je Pixel am Übergang.
+    _karteZellFaktor(ic) {
+        const ab = AnazhRealm._wechselGesetz("tree", 2, 1, 0); // der Übergang L1 → Karte für 1 m Sichthöhe
+        const px = AnazhRealm._schirmPx(1.02, ab, 0); // der Rahmen dort in Bildpunkten (an jedem Schirm derselbe)
+        const soll = Math.max(px / ic.cellH, (0.51 * px) / ic.cellW);
+        return 2 ** Math.max(0, Math.ceil(Math.log2(soll)));
+    }
+
+    // DER NERV DER KARTE (wetter 14, 5.12.: „eine Karte, die im Bild steht, trägt Laub“): am Ort, an dem das Gesetz backt und bindet,
+    // kennt es seine Bedingungen — ohne Mess-Lauf, ohne Readback je Bild. Er meldet über den EINEN Melder (`_bruchMelden`), sobald
+    // (1) das Programm der Karte Maße trägt, die nicht die des Atlas sind (Zelle, Schicht-Höhe; die Ring-Tafel, die es liest, ≠ den
+    // Zeilen, für die es gebaut wurde) — die Zahlen backt der Stoff beim Bau ein (`_impostorAtlasMaterial` stempelt sie an ihn);
+    // (2) eine Schicht in Gebrauch leer ist: gebacken, nicht im Maß des Atlas gelegt und keine im Backen (ein leerer BC1-Block aus
+    // Nullen ist schwarz und DECKEND); (3) ein Ring einer gebackenen Schicht kein Laub trägt — die Deckung zählt die Ablage aus den
+    // Bytes, die sie ohnehin zur Platte liest (`_karteDeckung`), je Hebungs-Ring: von der Seite UND von oben (Ring 80°).
+    // Täter 5.12. (wetter 13): das Programm von vor dem Tausch las 128 × 256 (Schicht 3 584), die Ring-Tafel trug die Zeilen von
+    // 256 × 512, die neuen Schichten waren leer — der Wald stand als dunkle Platten am Horizont, von oben blau über den Feldern.
+    _karteNerv(at, wo) {
+        if (!at || !at.masse || !at.ringe) return 0;
+        const M = at.masse;
+        const br = [];
+        const P = at.mat ? at.mat.userData.karteProgramm : null;
+        if (at.mat && !P) br.push("das Programm trägt keine Maße (gebaut vor dem Gesetz seiner Zelle)");
+        else if (P && (P.cw !== at.cw || P.ch !== at.ch || P.h !== M.h))
+            br.push(
+                `Programm-Zelle ${P.cw} × ${P.ch} (Schicht ${P.h}) ≠ Atlas-Zelle ${at.cw} × ${at.ch} (Schicht ${M.h})`
+            );
+        if (P && at.ringTafel) {
+            const tafel = at.ringTafel.array.map((v) => v.z);
+            if (tafel.some((y, i) => y !== P.zeilen[i]))
+                br.push(`Ring-Tafel ${tafel.join("/")} ≠ Zeilen des Programms ${P.zeilen.join("/")}`);
+        }
+        const rend = this.state && this.state.renderer;
+        if (rend && !rend._isHeadlessNull) {
+            const q = this._impostorBakeQueue || [];
+            const [leer, ohne] = [[], []];
+            for (const z of at.zellen.values()) {
+                if (!z.gebacken || z.gescheitert) continue;
+                if (z._gelegt !== M && !q.includes(z.key)) leer.push(z.key);
+                if (z._deckung)
+                    z._deckung.forEach((d, i) => !(d > 0) && ohne.push(`${z.key} Ring ${at.ringe.ringe[i].hebung}°`));
+            }
+            if (leer.length)
+                br.push(`${leer.length} Schicht(en) in Gebrauch leer, nicht im Maß ${at.cw} × ${at.ch} gelegt: ${leer.slice(0, 3).join(", ")}`); // prettier-ignore
+            if (ohne.length)
+                br.push(
+                    `${ohne.length} Ring(e) ohne Laub (BC1 leer oder schwarz deckend): ${ohne.slice(0, 3).join(", ")}`
+                );
+        }
+        for (const b of br) this._bruchMelden(`KARTE OHNE LAUB (${wo}): ${b}`);
+        return br.length;
+    }
+
+    // DIE DECKUNG DER SCHICHT AUS IHREN BYTES (der Nerv, Bedingung 3): je Hebungs-Ring der Anteil der BC1-Blöcke der Albedo (Stufe 0),
+    // die Laub tragen — weder der leere Block des Rechners (Endpunkte 0, Indizes 3: transparent) noch der Block aus Nullen (schwarz
+    // deckend). `kopien` die Lage der Ablage (`_karteRechenPlan`), rgba8 trägt keine Bytes (null).
+    _karteDeckung(bytes, kopien, ringe) {
+        const q = bytes && kopien ? kopien.find((k) => k.tex === 0 && k.mip === 0) : null;
+        if (!q) return null;
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const bx = Math.ceil(q.w / 4);
+        return ringe.map((r) => {
+            let [laub, n] = [0, 0];
+            for (let by = r.y >> 2; by < (r.y + r.h) >> 2; by++)
+                for (let x = 0; x < bx; x++) {
+                    const o = q.off + by * q.zeileB + x * 8;
+                    if (o + 8 > bytes.byteLength) continue;
+                    const [c, i] = [dv.getUint32(o, true), dv.getUint32(o + 4, true)];
+                    n++;
+                    if (!(c === 0 && (i === 0xffffffff || i === 0))) laub++;
+                }
+            return n ? laub / n : 0;
+        });
+    }
+
+    // DER FADEN DER ZELLE (`STAMM_FAEDEN` → `_impostorAtlasTexturen`): trägt der Atlas eine andere Zelle, als das Gesetz von jetzt
+    // fordert (`_karteZellFaktor`, ein Tausch), oder sein Programm andere Maße als er, folgt die Karte GANZ: Maße, Ringe und Ring-
+    // Tafel, die Texturen in neuer Form (die alte GPU-Form fällt nach dem Submit, `_texturAbschied`) und die Albedo jeder Schicht
+    // LEER (BC1-Block transparent: bis zum neuen Bake zeichnet die Karte nichts, nie eine schwarze Platte), die Bühne, ihr Rechenplan
+    // und die Lage der Ablage, jede gebackene Karte backt neu — und das PROGRAMM baut neu (`_karteProgrammNeu`): es backt Zelle,
+    // Schicht-Höhe und Ringe beim Bau ein, ein Tausch der Zeilen allein läse den Atlas im alten Maß. Rückgabe: Karten neu + Netze.
+    _karteZelleFolgt() {
+        const at = this._kartenAtlas;
+        const ic = AnazhRealm._studioRenderConfig && AnazhRealm._studioRenderConfig.impostor;
+        if (!at || !at.masse || !at.map || !ic || !(ic.views > 0 && ic.cellW > 0 && ic.cellH > 0)) return 0;
+        const core = globalThis.__phytoCore;
+        const k = this._karteZellFaktor(ic);
+        const [cw, ch] = [ic.cellW * k, ic.cellH * k];
+        const umbau = at.cw !== cw || at.ch !== ch || at.V !== ic.views;
+        const schicht = (M) => (at.fmt === "bc" ? M.aBytes + M.nBytes + M.lBytes + M.tBytes : M.w * M.h * 16);
+        const vorher = schicht(at.masse) * at.cap;
+        const rend = this.state.renderer;
+        const gpu = !!(rend && !rend._isHeadlessNull && rend._textures);
+        let n = 0;
+        if (umbau) {
+            const ringe = core.karteRinge(ic.views, cw, ch, ic.hebungen, ic.ringTeiler);
+            if (!ringe || ringe.ringe.length !== at.ringe.ringe.length)
+                return AnazhRealm._kernPflichtBruch(
+                    "terrain:PORTAL_RENDER_CONFIG.impostor.hebungen/ringTeiler (Zahl der Ringe)"
+                );
+            [at.V, at.cw, at.ch, at.ringe] = [ic.views, cw, ch, ringe];
+            const M = (at.masse = core.karteMasse(cw, ch, at.V, at.nt, at.fmt, ringe));
+            at.lage = null;
+            at.offen = null;
+            if (at.ringTafel) ringe.ringe.forEach((r, i) => (at.ringTafel.array[i].z = r.y));
+            if (at.fmt === "bc") {
+                const mips = (stufen) => stufen.map((s) => ({ data: null, width: s.w, height: s.h }));
+                at.map.mipmaps = mips(M.a);
+                at.map.image = { width: M.w, height: M.h, depth: at.cap };
+                at.nmap.mipmaps = mips(M.n);
+                at.nmap.image = { width: M.nw, height: M.nh, depth: at.cap };
+                at.lmap.image = { data: null, width: M.lw, height: M.lh, depth: at.cap };
+                at.tmap.mipmaps = mips(M.t);
+                at.tmap.image = { width: M.nw, height: M.nh, depth: at.cap };
+                for (const t of this._karteTexturen(at)) {
+                    t.needsUpdate = true;
+                    if (gpu) rend._textures.updateTexture(t); // die neue Form steht vor der ersten Ablage
+                }
+                const ziele = gpu ? this._karteGpuTexturen(at) : null;
+                if (ziele) {
+                    // die Albedo jeder Schicht leer: je Block Endpunkte 0, Indizes 3 (transparent) — WebGPU nullt, und Nullen decken schwarz
+                    const a = ziele[0];
+                    for (let m = 0; m < a.mipLevelCount; m++) {
+                        const [bx, by] = [
+                            Math.ceil(Math.max(1, a.width >> m) / 4),
+                            Math.ceil(Math.max(1, a.height >> m) / 4),
+                        ];
+                        const leer = new Uint32Array(bx * by * 2);
+                        for (let i = 1; i < leer.length; i += 2) leer[i] = 0xffffffff;
+                        for (let s = 0; s < a.depthOrArrayLayers; s++)
+                            rend.backend.device.queue.writeTexture(
+                                { texture: a, mipLevel: m, origin: { x: 0, y: 0, z: s } },
+                                leer,
+                                { bytesPerRow: bx * 8, rowsPerImage: by },
+                                { width: bx * 4, height: by * 4, depthOrArrayLayers: 1 }
+                            );
+                    }
+                }
+            } else {
+                at.rt.setSize(M.w, M.h, at.cap); // das neue Ziel ist genullt: Deckung 0, die Karte zeichnet nichts bis zum Bake
+                at.rtBereit = false;
+            }
+            const B = this._karteBuehneSatz;
+            if (B) {
+                if (at.fmt === "bc" && B.ziel && B.ziel !== at.rt) B.ziel.setSize(M.w, M.h);
+                if (B.rechen) for (const b of B.rechen.puffer) b.destroy();
+                B.rechen = null;
+                B.bereit = false;
+            }
+            const q = this._impostorBakeQueue || (this._impostorBakeQueue = []);
+            for (const z of at.zellen.values())
+                if (z.gebacken) {
+                    z._weltNeu = true;
+                    z._deckung = null;
+                    z._platte = null; // die Platte trägt die Bytes des alten Maßes: die Karte backt
+                    if (!q.includes(z.key)) q.push(z.key);
+                    n++;
+                }
+        } else for (const z of at.zellen.values()) if (z.gebacken && z._gelegt === undefined) z._gelegt = at.masse; // gelegt im Maß, das steht
+        const P = at.mat && at.mat.userData.karteProgramm;
+        const neu = !!at.mat && !(P && P.cw === at.cw && P.ch === at.ch && P.h === at.masse.h);
+        const netze = neu ? this._karteProgrammNeu(at) : 0;
+        if (umbau || neu) {
+            const mib = (b) => (b / 1048576).toFixed(1).replace(".", ",");
+            this.log(
+                `KARTE FOLGT DER ZELLE ${at.cw} × ${at.ch}: ${at.cap} Schichten ${mib(vorher)} → ${mib(schicht(at.masse) * at.cap)} MiB, ${n} Karten backen neu, Programm ${neu ? `neu (${netze} Netze)` : "steht"}`, // prettier-ignore
+                "INFO"
+            );
+        }
+        at._nervWach = true;
+        this._karteNerv(at, "Faden der Zelle");
+        return n + netze;
+    }
+
+    // DAS PROGRAMM DER KARTE NEU (der Faden der Zelle): der Stoff fällt aus dem Speicher der geteilten Stoffe, baut aus dem Atlas von
+    // jetzt (dieselben Texturen und Knoten, die neuen Maße), und jedes Netz, das den alten trug — die Atlas-Gruppen (Bild und Wurf),
+    // jede Karte der Szene und jedes gecachte Leaf —, nimmt den neuen; der alte geht. Rückgabe: die umgehängten Netze.
+    _karteProgrammNeu(at) {
+        const alt = at.mat;
+        const st = this.state;
+        if (st._foliageMatCache)
+            for (const [s, m] of [...st._foliageMatCache]) if (m === alt) st._foliageMatCache.delete(s);
+        at.mat = null;
+        const neu = this._impostorAtlasMaterial();
+        if (!neu) throw this._stoffBruch("die Karte: ihr Programm baut nicht neu");
+        let n = 0;
+        const haenge = (o) => {
+            if (!o || o.material !== alt) return;
+            o.material = neu;
+            n++;
+            if (o.parent && o.parent.isBundleGroup) o.parent.needsUpdate = true;
+        };
+        if (st.archInstanceGroups)
+            for (const g of st.archInstanceGroups.values()) {
+                if (!g) continue;
+                if (g.mat === alt) g.mat = neu;
+                haenge(g.mesh);
+            }
+        if (st.scene) st.scene.traverse(haenge);
+        for (const z of this._kartenAtlas.zellen.values())
+            if (z._flat && z._flat.leaves) for (const l of z._flat.leaves) if (l.mat === alt) l.mat = neu;
+        alt.dispose();
+        return n;
     }
 
     // DIE QUELLE DER KARTE (w4-laub-karte): die Stufe, aus der eine Art ihre Karte backt und ihren Rahmen misst — die
@@ -587,7 +804,17 @@ class AnazhRealm_stoff_karte {
             metalness: R.mt,
         };
         const mat = this._sharedFoliageMaterial(matOpts);
+        // DIE MASSE DES PROGRAMMS (der Nerv, `_karteNerv`): der Stoff backt Zelle, Schicht-Höhe und Ring-Zeilen beim Bau als Zahlen ein
+        // (stoff-material, der Atlas-Zweig) — der Stempel trägt sie, wie der Atlas sie in diesem Moment trägt
+        if (!mat.userData.karteProgramm)
+            mat.userData.karteProgramm = {
+                cw: at.cw,
+                ch: at.ch,
+                h: at.masse.h,
+                zeilen: at.ringe.ringe.map((r) => r.y),
+            };
         at.mat = mat;
+        this._karteNerv(at, "Bau des Programms");
         return mat;
     }
 
@@ -697,7 +924,15 @@ class AnazhRealm_stoff_karte {
     // DER KARTEN-TAKT (S2): die Karten der Schlange backen im Welt-Renderer (`_tickKarteWelt`); ist sie leer, ruht die
     // Bühne (`_karteBuehneRuhe`). Headless/Null-Renderer/vor rendererReady → No-op (dort bäckt nie jemand).
     _tickImpostorBake() {
-        if (!this._impostorBakeQueue || this._impostorBakeQueue.length === 0) return this._karteBuehneRuhe();
+        if (!this._impostorBakeQueue || this._impostorBakeQueue.length === 0) {
+            // die Schlange ist leer: jede Schicht in Gebrauch steht jetzt gelegt (der Nerv, einmal je geleerter Schlange)
+            const at = this._kartenAtlas;
+            if (at && at._nervWach) {
+                at._nervWach = false;
+                this._karteNerv(at, "die Schlange ist leer");
+            }
+            return this._karteBuehneRuhe();
+        }
         const at = this._impostorAtlas();
         return at ? this._tickKarteWelt(at) : 0;
     }
@@ -1032,7 +1267,9 @@ class AnazhRealm_stoff_karte {
                     );
                 this._foundryLiefer(this._foundry, "platte", "karte", z._liefer, performance.now() - t0);
                 this._karteJahrGelegt(z, z._platteJahr || jahr);
+                z._deckung = this._karteDeckung(k.bytes, lage.kopien, at.ringe.ringe); // der Nerv: Laub je Ring
                 if (!z.gebacken) this._karteGebacken(z, k.frame);
+                this._karteNerv(at, "Platte");
                 return true;
             }
         }
@@ -1691,6 +1928,7 @@ class AnazhRealm_stoff_karte {
     // zurück und per Transfer in den Faden der Schale (`karte-ablage`) — der Haupt-Faden schreibt keine Platte. `saum`
     // ([e je Ring, Kronen-Fuß je Ring, nadel, Stärke], `_karteSaumVon`) liest die Wahl der Stufen (`saumK`).
     _karteAblage(at, idx, B, platte, saum) {
+        const masse = at.masse; // das Maß dieser Ablage (der Nerv liest ihre Bytes nur, solange es steht)
         const rend = this.state.renderer;
         const dev = rend.backend.device;
         const R = this._karteRechner();
@@ -1743,6 +1981,12 @@ class AnazhRealm_stoff_karte {
                 () => {
                     const bytes = new Uint8Array(lese.getMappedRange().slice(0));
                     lese.destroy();
+                    // DER NERV AUS DEM BAKE SELBST: die Deckung je Ring aus den Bytes, die ohnehin zur Platte reisen (vor dem Transfer)
+                    const z = [...at.zellen.values()].find((x) => x.idx === idx);
+                    if (z && at.masse === masse) {
+                        z._deckung = this._karteDeckung(bytes, plan.kopien, at.ringe.ringe);
+                        this._karteNerv(at, "Ablage");
+                    }
                     // die Stufe des Jahrs reist im Wert (`_karteJahr`): die Platte trägt die Karte EINER Stufe
                     const karte = { bytes, frame: platte.frame, jahr: platte.jahr };
                     const msg = { type: "karte-ablage", presetId: platte.preset, platte: platte.rest, koerper: platte.koerper, karte }; // prettier-ignore
@@ -1877,6 +2121,8 @@ class AnazhRealm_stoff_karte {
         const neu = this._karteJahrNeu(z, jahr, jetzt);
         this._karteJahrSetzen(z, neu ? jahr : jetzt);
         z._weltNeu = neu;
+        // die Schicht steht im Maß des Atlas (der Nerv: eine Schicht in Gebrauch, die nicht im Maß von jetzt gelegt ist, ist leer)
+        z._gelegt = this._kartenAtlas && this._kartenAtlas.masse;
     }
     // Die Zelle steht in der Stufe `jahr`: ihre Stufe, ihr Jahr (die Eingänge des Schlüssels) und die Tönung ihrer Reihe.
     _karteJahrSetzen(z, jahr) {
