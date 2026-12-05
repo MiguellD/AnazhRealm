@@ -2501,9 +2501,11 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         welt: "die Fahrzeuge: Körper, Fahr-Gesetz, Schritt und Platz am Ort",
         memo: Object.freeze(["_fahrGesetzMemo", "_fahrSchrittMemo", "_fahrPlatzMemo"]),
         produkte: Object.freeze([
+            // die Grenze (`_kernAenderung`, fluss 20): eine Änderung, die nur bis zur Bau-Funktion steigt, baut die Körper neu
             Object.freeze({
                 was: "die Körper seiner Rezepte im Cache des Buchs",
                 leser: "_kernWerkeNeu",
+                grenze: "buildInstance",
             }),
             Object.freeze({
                 was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",
@@ -2515,9 +2517,11 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         welt: "die Tore: Körper, Membran und Gestalt am Ort",
         memo: Object.freeze([]),
         produkte: Object.freeze([
+            // die Grenze (`_kernAenderung`, fluss 20): eine Änderung, die nur bis zur Bau-Funktion steigt, baut die Körper neu
             Object.freeze({
                 was: "die Körper seiner Rezepte im Cache des Buchs",
                 leser: "_kernWerkeNeu",
+                grenze: "buildInstance",
             }),
             Object.freeze({
                 was: "die Welt am Ort: Abschied und Ankunft derselben Welt, die Seite bleibt warm",

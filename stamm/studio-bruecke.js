@@ -224,7 +224,7 @@ class AnazhRealm_studio_bruecke {
             throw bruch("kein Namensraum in " + ohneNs.join(", ") + " (`var __xCore =` oder `root.__xCore =`)");
         // DAS URTEIL ÜBER DIE ÄNDERUNG (`_kernAenderung`, fluss 19): es entscheidet, was fällt — nie die Zeile. (c) nichts geändert,
         // was ein Leser liest: das Buch bleibt, der Text gilt als getragen, nichts fällt
-        const urteil = await this._kernAenderung(zeile.scripts, texte);
+        const urteil = await this._kernAenderung(zeile.scripts, texte, AnazhRealm._kernKoerperGrenze(T));
         const merkeTexte = () => {
             const B = this._buchTexte || (this._buchTexte = new Map());
             zeile.scripts.forEach((d, i) => B.set(d, texte[i]));
@@ -312,20 +312,25 @@ class AnazhRealm_studio_bruecke {
             const K = this._gliedKapseln;
             if (K) for (const k of [...K.keys()]) if (tiere.some((r) => k.startsWith("kapsel:" + r + ":"))) K.delete(k);
             this._ofenVorratSteht = false;
-            if (!ankunft && urteil.fall !== "ofen")
+            if (!ankunft && !(urteil.fall !== "bauer" && urteil.ofen.length))
                 this._ofenPrefetchKreaturen().catch((e) => this._stoffBruch("der Ofen-Vorrat", e));
         }
-        // die Leser, die das Urteil nennt: (a) der Ofen — die stehenden Leiber der Leute, des Spielers und der Tiere gießt sein Faden
-        // neu (`_leibGussFaden`, er bestellt den Vorrat), keine Ankunft; (b) jeder Leser der Zeile, die Ankunft am Ort eingeschlossen
-        const ofenLeser = urteil.fall === "ofen" ? this._leibGussFaden() : null;
+        // die Leser, die das Urteil nennt: (a) die Grenze eines Körper-Lesers — der Ofen (die stehenden Leiber der Leute, des Spielers
+        // und der Tiere gießt sein Faden neu, `_leibGussFaden`, er bestellt den Vorrat) und die Körper der Rezepte (`_kernWerkeNeu`: der
+        // Cache fällt, jeder gezeichnete Bau wartet auf seinen neuen Körper), keine Ankunft; (b) jeder Leser der Zeile, mit der Ankunft
+        const ofenLeser = urteil.fall !== "bauer" && urteil.ofen.length ? this._leibGussFaden() : null;
+        const werkeLeser = urteil.fall === "werke" ? this._kernWerkeNeu(id) : null;
         if (urteil.fall === "bauer") for (const p of T.produkte) await this[p.leser](id);
         const halter = [...alt.values()].flatMap((a) => (a ? this._kernAltHalter(a) : []));
         if (halter.length)
             this._bruchMelden("KERN-TAUSCH " + id + ": am Wirt hält das alte Buch — " + halter.join(", "));
         const leser =
-            urteil.fall === "ofen"
-                ? `_leibGussFaden (${ofenLeser})`
-                : T.produkte.map((p) => p.leser).join(" · ") || "jeder Leser liest beim Ruf";
+            urteil.fall === "bauer"
+                ? T.produkte.map((p) => p.leser).join(" · ") || "jeder Leser liest beim Ruf"
+                : [
+                      ...(ofenLeser != null ? [`_leibGussFaden (${ofenLeser})`] : []),
+                      ...(werkeLeser != null ? [`_kernWerkeNeu (${werkeLeser} Bauten warten)`] : []),
+                  ].join(" · ");
         this.log(
             `KERN-TAUSCH ${id}: ${urls.length} Datei(en) neu (${[...alt.keys()].join(", ")}), Urteil ${urteilZeile}, ${leser}`,
             "INFO"
@@ -352,14 +357,20 @@ class AnazhRealm_studio_bruecke {
     // der Ankunft am Ort, wo sie eine trägt — beim Namen, WELCHES Glied sie verlangt. Ein unbekannter alter Text ist (b), laut.
     // Band: Vite HMR (vite.dev/guide/api-hmr) — ein Update ohne `accept`-Grenze auf seinem Weg lädt ganz; Erlang/OTP `code_change`
     // (erlang.org/doc/system/release_handling): der Zustand reist, nur die Fassung des geänderten Moduls wechselt.
-    async _kernAenderung(dateien, neu) {
+    // DIE GRENZE DER KÖRPER (fluss 20, `koerper`: die Glieder, deren Erzeugnis ein Leser der Zeile ganz neu baut — KERN_TAUSCH
+    // `produkte[].grenze`, `_kernKoerperGrenze`; vehicle und porta: `buildInstance`, die EINE Bau-Funktion des Studio-Vertrags,
+    // docs/studio-vertrag.md B2, der Faden ruft sie je Auftrag und legt den Körper in den Cache, den `_kernWerkeNeu` räumt): wie der
+    // Ofen hält sie das Steigen der Änderung an — eine Änderung, die nur bis zu ihr steigt, baut die Körper der Rezepte neu, KEINE
+    // Ankunft (Fall a `werke`; Band: webpack HMR — die `accept`-Grenze nimmt das Update, ihre Importeure sehen es nie)
+    async _kernAenderung(dateien, neu, koerper = new Set()) {
         const grenze = new Set([
             "BAKERS_BY_KIND",
             ...AnazhRealm._ofenBaecker()
                 .map((b) => b.name)
                 .filter(Boolean),
+            ...koerper,
         ]);
-        const [geaendert, ofen, welt, fragen] = [[], new Set(), [], []];
+        const [geaendert, ofen, welt, fragen, werke] = [[], new Set(), [], [], new Set()];
         for (let i = 0; i < dateien.length; i++) {
             const d = dateien[i];
             const alt = await this._buchGeladen(d);
@@ -374,7 +385,8 @@ class AnazhRealm_studio_bruecke {
                 welt.push(`${d}: der Rumpf (Kopf, Anweisungen, Export)`);
             const rumpf = W.betroffen.size ? W.liest(rn) : new Set();
             for (const k of W.betroffen) {
-                if (grenze.has(k)) ofen.add(k);
+                if (koerper.has(k)) werke.add(k);
+                else if (grenze.has(k)) ofen.add(k);
                 else if (rumpf.has(k)) welt.push(`${k} (der Rumpf liest es)`);
                 else if (W.N.ebene > 0)
                     continue; // ein Glied einer IIFE liest nur das Buch selbst
@@ -390,7 +402,15 @@ class AnazhRealm_studio_bruecke {
             if (!seite.has(d)) seite.set(d, await this._seitenTexte([d]));
             if (seite.get(d).some((t) => t.includes(k) && liest(t).has(k))) welt.push(`${k} (die Seite liest es)`);
         }
-        return { fall: welt.length ? "bauer" : ofen.size ? "ofen" : "nichts", geaendert, ofen: [...ofen], welt };
+        const fall = welt.length ? "bauer" : werke.size ? "werke" : ofen.size ? "ofen" : "nichts";
+        return { fall, geaendert, ofen: [...ofen], werke: [...werke], welt };
+    }
+    // die Grenze der Körper einer Zeile (`KERN_TAUSCH[id].produkte[].grenze`, nur am Leser `_kernWerkeNeu`): die Glieder, deren Erzeugnis er
+    // ganz neu baut
+    static _kernKoerperGrenze(T) {
+        return new Set(
+            ((T && T.produkte) || []).filter((p) => p.leser === "_kernWerkeNeu" && p.grenze).map((p) => p.grenze)
+        );
     }
     // DIE FRAGE DER PROBE (werkbank `/probe`, VOR jedem Griff): das Urteil über DIESE Texte (`texte`: Pfad → Inhalt, sonst die Datei
     // von jetzt) — `ankunft`, wenn ein Bauer der Welt sich ändert und die Zeile die Ankunft am Ort trägt; nichts wird angefasst
@@ -407,7 +427,7 @@ class AnazhRealm_studio_bruecke {
             return { fall: "bauer", ankunft: false, geaendert: [], ofen: [], welt: [`${id}: keine Zeile`] };
         const neu = [];
         for (const d of zeile.scripts) neu.push(await hole(d));
-        const u = await this._kernAenderung(zeile.scripts, neu);
+        const u = await this._kernAenderung(zeile.scripts, neu, AnazhRealm._kernKoerperGrenze(T));
         return { ...u, ankunft: u.fall === "bauer" && T.produkte.some((p) => p.leser === "_kernWeltAmOrt") };
     }
     // DIE ART EINES BUCHS (`kernTausch`): sein Namensraum — die Zeile des Manifests, sonst der Text (`var __xCore =` · `root.__xCore =`)
