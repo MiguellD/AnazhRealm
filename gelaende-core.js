@@ -4626,14 +4626,17 @@
     // (`erdbauY(…, NaN)` zweimal) — auf jeder Trasse und jedem Platz, die den Grund um mehr als `wandM` / 2 heben, kostete
     // jede Spalte der Dichte drei Gänge über ihre Liste (am Messort stadt 123 Splats: das Feld des stehenden Spielers 0,35 →
     // 0,73 ms je Takt).
+    // `aus.flaeche` (relief3): 1, wo (x, z) auf einer Fläche des Erdbaus liegt (Platte, Trasse, Grund) — die Spalte der Dichte liest
+    // es (`dichteSpalte`: eine Fläche formt kein Gewässer).
     const ERDBAU_GANG = { flaeche: false };
     function hoehe(L, x, z, mitDetail = true, aus, fuss) {
         let h = hoeheGrund(L, x, z, mitDetail, aus, fuss);
-        if (aus) aus.wand = 0;
+        if (aus) aus.wand = aus.flaeche = 0;
         // der Erdbau der Orte (K10) liegt als letzter Term auf allem: der Ort vor dem Hang
         const E = L.erdbau;
         if (E) {
             const h2 = erdbauY(E, x, z, h, ERDBAU_GANG);
+            if (aus && ERDBAU_GANG.flaeche) aus.flaeche = 1;
             if (aus && h2 !== h) {
                 aus.hang = 0;
                 if (Math.abs(h2 - h) > ERDBAU.wandM / 2 && !ERDBAU_GANG.flaeche) aus.wand = 1;
@@ -10012,9 +10015,76 @@
         out.wild = wild;
         out.ceilOffset = ceilOffset;
         out.hydroActive = aktiv;
-        out.hydroCarve = aktiv ? flussKanal(L, x, z) : null;
-        out.lake = aktiv ? seeBecken(L, x, z) : null;
+        // EINE FLÄCHE DES ERDBAUS FORMT KEIN GEWÄSSER (relief3, „die Höhe eines Orts hat EINE Quelle“): Platz, Gasse und Grund
+        // liegen auf ihrer Höhe, Damm, Kanal und See-Becken formen nur den Boden neben ihnen — am Ufer steht die Fläche als
+        // Kaimauer und Widerlager. Bis hier formte das Gewässer jede Fläche nach dem Erdbau: das Feld las an Nami −3686,7/−994,7
+        // die Bank des Kanals (50,68) unter der Gasse am Widerlager (59,04), an Huagbog hob der Damm die Spur um 0,386 m. Band:
+        // Feld ↔ Gesetz auf der Fläche ≤ 0,02 m — die Kapsel steht 1,9 cm über ihrem Boden (Epic, UE 4.26 CharacterMovement MIN_FLOOR_DIST).
+        const flaeche = SPALTE_HANG.flaeche === 1;
+        out.hydroCarve = aktiv && !flaeche ? flussKanal(L, x, z) : null;
+        out.lake = aktiv && !flaeche ? seeBecken(L, x, z) : null;
         return out;
+    }
+
+    // DER BODEN ÜBER DER HÖHE DES GESETZES h (relief3, der EINE 2D-Boden): das Gewässer (Kanal, Damm, See-Becken, `gewaesserForm`
+    // bei y = 0 — nie auf einer Fläche des Erdbaus, wie `dichteSpalte`), danach die Edits (`editHoehe`, der Wille des Spielers
+    // zuletzt). Vor der Hydrosphäre das Gesetz allein. Dieselbe Fläche, die die Dichte trägt, als Höhe — Leser: die Ferne
+    // (Stamm `_fernNass`, voxel-worker `fernNass`) und `hoeheHerkunft`. `aus` (optional): { flaeche, kanal, see, edit } (0 | 1).
+    function bodenY(L, x, z, h, edits, aus) {
+        let y = h;
+        const E = L.erdbau;
+        const f = E ? erdbauY(E, x, z, NaN) : NaN;
+        const flaeche = f === f;
+        if (aus) aus.flaeche = aus.kanal = aus.see = aus.edit = 0;
+        const hs = L.hydrosphere;
+        if (!flaeche && hs && hs.ready && !L.hydroComputing) {
+            const kn = flussKanal(L, x, z);
+            const lk = seeBecken(L, x, z);
+            y = gewaesserForm(y, 0, kn, lk);
+            if (aus) [aus.kanal, aus.see] = [kn && y !== h ? 1 : 0, lk ? 1 : 0];
+        }
+        if (edits && edits.length) {
+            const y2 = editHoehe(y, x, z, edits);
+            if (aus && y2 !== y) aus.edit = 1;
+            y = y2;
+        }
+        if (aus) aus.flaeche = flaeche ? 1 : 0;
+        return y;
+    }
+
+    // DIE HÖHE MIT HERKUNFT (relief3, das Werkzeug jedes Machers: „welche Schicht fehlt?“): die Höhe an (x, z) in der festen
+    // Folge der Schichten — der Grund (die Terme des Erbguts samt Krater, `hoeheGrund`), der Erdbau der Orte (Fläche oder Böschung,
+    // `erdbauY`), das Gewässer (`bodenY`), die Edits — und je Schicht ihre Höhe danach. So liest Unreal die Landschaft: EIN
+    // Höhenfeld trägt Bild und Kollision, die Schichten (Edit Layers, Splines) verrechnen sich in fester Reihenfolge (Epic,
+    // Landscape Edit Layers, UE 5). Ein Haus, das schwebt, oder ein Wagen an einer Stufe nennt so die Schicht, die ihm fehlt.
+    // `edits`: die Edits am Punkt (`editsAm`) oder null. `kachel`: false, wo (x, z) jenseits der Heimat ohne ihre Wasser-Kachel
+    // liegt (die Antwort trägt dann kein Gewässer — der Leser sagt es laut). → { y, grund, erdbau, flaeche, gewaesser, edit,
+    // kachel, schichten: [Namen der Schichten, die die Höhe änderten] }
+    function hoeheHerkunft(L, x, z, edits) {
+        const grund = hoeheGrund(L, x, z, true);
+        const s = ["grund"];
+        let y = grund;
+        const E = L.erdbau;
+        if (E) {
+            y = erdbauY(E, x, z, grund, ERDBAU_GANG);
+            if (ERDBAU_GANG.flaeche) s.push("flaeche");
+            else if (y !== grund) s.push("boeschung");
+        }
+        const erdbau = y;
+        const B = {};
+        const ohneEdit = bodenY(L, x, z, y, null, B);
+        if (B.kanal) s.push(ohneEdit > y ? "damm" : "kanal");
+        if (B.see) s.push("see");
+        const ganz = edits && edits.length ? editHoehe(ohneEdit, x, z, edits) : ohneEdit;
+        if (ganz !== ohneEdit) s.push("edit");
+        const hs = L.hydrosphere;
+        const kachel = !hs || !hs.ready || hydroRegion(L, x, z) !== hs || hydroInHeimat(hs, x, z);
+        return { y: ganz, grund, erdbau, flaeche: B.flaeche === 1, gewaesser: ohneEdit, edit: ganz, kachel, schichten: s };
+    }
+    // liegt (x, z) in der Region der Heimat h? (`hydroRegion` gibt jenseits ohne Kachel die Heimat zurück)
+    function hydroInHeimat(h, x, z) {
+        const m = h.dim * h.cell;
+        return x >= h.originX && z >= h.originZ && x < h.originX + m && z < h.originZ + m;
     }
     // DIE DICHTE OHNE EDITS an (x, y, z) über der Spalte ctx (> 0 Fels, < 0 Luft): die Fläche − y, Rauheit und Höhle als
     // Wildnis (Wurm, Kaverne, Halle unter der Hülle aus Boden und Decke; ohne ihr Gewicht kein noise3D), danach das Gewässer.
@@ -11267,6 +11337,8 @@
         RELIEF_KNOTEN: RELIEF_KNOTEN,
         NETZ_KANTE: NETZ_KANTE,
         hoehe: hoehe,
+        bodenY: bodenY, // relief3 (additiv): der EINE 2D-Boden über dem Gesetz — Gewässer (nie auf einer Fläche), dann die Edits
+        hoeheHerkunft: hoeheHerkunft, // relief3 (additiv): die Höhe mit Herkunft — Zahl und die Schichten, die sie trugen
         ERDBAU: ERDBAU,
         erdbauNormal: erdbauNormal,
         ERDBAU_KNOTEN: ERDBAU_KNOTEN,

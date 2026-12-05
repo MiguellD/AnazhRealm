@@ -2422,6 +2422,7 @@ function voxelSurfaceY(x, z, gitter, L = state) {
         const solid = d > 0;
         if (solid && prevAir) {
             const dLuft = prevD != null ? prevD : feld(y + 1.2);
+            if (dLuft > 0) return null; // über dem Band (relief3, wie `_voxelSurfaceY` des Wirts): null, nie still die Decke
             const t = d - dLuft > 1e-9 ? d / (d - dLuft) : 0;
             return y + 1.2 * Math.min(1, Math.max(0, t));
         }
@@ -2789,7 +2790,12 @@ function stauRechnen(msg) {
     state.stau = null;
     let r;
     try {
-        const boden = (x, z) => voxelSurfaceY(x, z) ?? G.hoehe(state, x, z, true);
+        // der Boden des Staus ist das Feld (relief3: kein stiller Rückfall auf das Gesetz ohne Gewässer und Edits — laut)
+        const boden = (x, z) => {
+            const y = voxelSurfaceY(x, z);
+            if (y == null) throw new Error(`voxel-worker: der Stau fragt den Boden an ${x}/${z}, das Feld trägt dort keine Oberfläche im Band`); // prettier-ignore
+            return y;
+        };
         const kacheln = state.hydroTiles ? state.hydroTiles.size : 0;
         r = G.stauFelder(
             state,
@@ -5442,7 +5448,7 @@ function fernNass(x, z, law, wl, aus, teile, o) {
         return law < wl;
     }
     const edits = state.voxelEdits && state.voxelEdits.length ? G.editsAm(editKarteFrisch(), x, z) : null;
-    const y = G.editHoehe(G.gewaesserForm(law, 0, hydrosphereCarveAt(x, z), hydrosphereLakeAt(x, z)), x, z, edits);
+    const y = G.bodenY(state, x, z, law, edits); // der EINE 2D-Boden des Kerns (relief3: Gewässer nie auf einer Fläche)
     aus.y = y;
     if (teile) G.spiegelTeile(state, x, z, y, teile, o);
     atlasWaterLevelAt(x, z, y, aus);

@@ -3815,12 +3815,52 @@ class AnazhRealm_gelaende_boden {
         return extractor(cb, rc.hit);
     }
 
-    // Voxel ist permanent: getTerrainHeightAt/findSurfaceAbove lesen nur den Voxel-Pfad; Default
-    // `terrainBaseHeight || 0`, falls `_voxelSurfaceY` nicht-finit ist (vor Welt-Aufbau, Edge-Case).
+    // DIE HÖHE EINES ORTS (relief3, „EINE Quelle oder ein lauter Bruch“): die Oberfläche des Felds (`_voxelSurfaceY`: dieselbe
+    // Dichte, die Leib, Netz und Wasser tragen — Grund, Erdbau, Gewässer, Höhle, Edits). Zwei Fälle sagen es laut, beim Namen der
+    // Wasser-Kachel (der Text ist der Schlüssel im Bruch-Buch): (x, z) liegt jenseits der Heimat ohne seine Kachel — die Antwort trägt
+    // kein Gewässer, die Frage bestellt die Kachel; das Feld trägt an (x, z) keine Oberfläche im Band — die Antwort ist die Höhe mit
+    // Herkunft (`hoeheMitHerkunft`, dieselben Schichten in 2D). Bis hier fiel der Leser dort still auf `terrainBaseHeight || 0`
+    // (0 m, die Grundform). Gemessen an der stehenden Meister-Welt (5.12.): 104 214 Rufe in 20 s, keiner ohne Kachel, keiner ohne Feld.
     getTerrainHeightAt(x, z) {
         const vy = this._voxelSurfaceY(x, z);
+        const h = this.state.hydrosphere;
+        if (h && h.ready) {
+            const m = h.dim * h.cell;
+            if (!(x >= h.originX && z >= h.originZ && x < h.originX + m && z < h.originZ + m)) {
+                const G = globalThis.__gelaendeCore;
+                const t =
+                    this.state.hydroTiles && this.state.hydroTiles.get(G.kachelSchluessel(this._gelaende(), x, z));
+                if (!(t && t.ready)) {
+                    this._ensureHydroTilesAround(x, z, 0);
+                    this._bruchMelden(
+                        `HÖHE: getTerrainHeightAt liest an der Kachel ${G.kachelSchluessel(this._gelaende(), x, z)} ohne ihre Hydrosphäre — ` +
+                            "die Antwort trägt kein Gewässer (die Kachel ist bestellt)"
+                    );
+                }
+            }
+        }
         if (typeof vy === "number" && Number.isFinite(vy)) return vy;
-        return this.state.terrainBaseHeight || 0;
+        const H = this.hoeheMitHerkunft(x, z);
+        this._bruchMelden(
+            `HÖHE: das Feld trägt an der Kachel ${globalThis.__gelaendeCore.kachelSchluessel(this._gelaende(), x, z)} keine ` +
+                `Oberfläche im Band — getTerrainHeightAt antwortet mit der Höhe des Gesetzes (${H.schichten.join(" + ")})`
+        );
+        return H.y;
+    }
+    // DIE HÖHE MIT HERKUNFT an (x, z) (relief3, das Werkzeug jedes Machers: ein Haus schwebt, ein Wagen steht an einer Stufe — welche
+    // Schicht fehlt?): gelaende-core `hoeheHerkunft` an der Lage dieser Welt mit den Edits am Punkt — { y, grund, erdbau, flaeche,
+    // gewaesser, edit, kachel, schichten } — dazu `feld`, die Oberfläche des Felds (`_voxelSurfaceY`, null ohne), und `bild`, der
+    // gezeichnete Boden (`_bodenSichtAt`, null ungebaut). Feld und y gehen nur über einer Höhle oder einem Überhang auseinander
+    // (das Feld ist 3D); jede andere Abweichung nennt die Schicht, die ein Leser auslässt.
+    hoeheMitHerkunft(x, z) {
+        const G = globalThis.__gelaendeCore;
+        const meta = this.state.worldMeta;
+        const edits =
+            meta && meta.voxelEdits && meta.voxelEdits.length ? G.editsAm(this._voxelEditKarte(), x, z) : null;
+        const H = G.hoeheHerkunft(this._gelaende(), x, z, edits);
+        H.feld = this._voxelSurfaceY(x, z);
+        H.bild = this._bodenSichtAt ? this._bodenSichtAt(x, z) : null;
+        return H;
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_gelaende_boden]);

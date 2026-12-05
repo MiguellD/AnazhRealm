@@ -2303,6 +2303,9 @@ class AnazhRealm_gelaende_chunks {
                 // Fels-Gitterpunkt lag bis 1,2 m UNTER dem gezeichneten Boden (gemessen 01.10.: Haus, Tiere,
                 // Sonden-Kameras eingesunken; Kamera 0,5 m über dem Wert stand im Gelände).
                 const dLuft = prevD != null ? prevD : this._fieldDensityAt(x, y + 1.2, z, colCtx);
+                // ÜBER DEM BAND (relief3): ist auch die Probe darüber Fels, liegt die Oberfläche über der Decke des Scans — null, nie
+                // still die Decke (bis hier antwortete die Spalte mit top + 1,2 m, wo der Boden höher stand)
+                if (dLuft > 0) return null;
                 // ÜBER EINEM KELLER (S4, `erdbauHohl`) ist die Dichte im Schritt nicht linear: der Boden des Hohlraums ist ein Knick
                 // (unter ihm die Dichte des Grunds, über ihm der Abstand zur nächsten Wand) — die Gerade durch die beiden Proben lag
                 // in der Sohle des Grabens 0,41 m über dem Boden, den das Feld trägt (49,956 statt 49,548). Dort halbiert die Suche den
