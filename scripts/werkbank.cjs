@@ -5826,6 +5826,155 @@ const folgeOhneAntwort = (t) => !!t && !!t.fehler && (t.laut === true || t.riss 
 // Fetch, der scheitert und den Ref NICHT bewegte (das Netz, der Server), hält (rein) → true = hält
 const folgeHolHaelt = (status, vorher, nachher, vorn) =>
     status !== 0 && !(nachher && nachher !== vorher && (!vorher || vorn(vorher, nachher)));
+// DER GRIFF `lande` (fluss 21; Schöpfer 5.12.: „wir wollen ihre arbeit vereinfachen und reibung reduzieren … werkzeuge um besser zu
+// werden“): EIN Akt des Machers in seinem Baum statt acht Zeilen Git-Ritual im Brief — `WERKBANK_AUTOR=<name> node scripts/werkbank.cjs
+// lande -m "<Betreff>"` (a) zeigt und sichert den Index als Kopf, holt die Linie in den EIGENEN FETCH_HEAD (nie das geteilte Schloss
+// refs/remotes/origin/welt, siehe `folgeHolHaelt`) und stellt den Stand auf sie; (b) nimmt der Unterschied Linie → Kopf Zeilen einer
+// FREMDEN Landung zurück, die seit der Basis des Machers kam, fällt er ROT mit Datei · Kopf · Autor und landet nichts (`--nimmt
+// <kopf>` sagt: ich nehme sie bewusst); (c) die Glieder fährt der EINE Takt des Schubs (scripts/hooks/pre-push: Prettier, node
+// --check, Lint, Atlas, Quelltext-Proben) — kein zweiter Prüfer; (d) jeder Betreff trägt eine Zahl, kein Siegel-Wort
+// (`siegelBefund` aus gate:betriebsgesetz) und keine Marke der vollen Batterie; (e) schiebt auf welt und nennt Hash und Dauer.
+// `--trocken` endet vor dem Schub. Band: Sadowski et al., ICSE 2015 (Tricorder) / CACM 2018 — der Befund beim Autor im Fluss, unter
+// 10 % effektiv falsch positiv; Memon et al., ICSE-SEIP 2017 (TAP) — vor dem Einreichen nur das Schnelle.
+// die Basis des Machers (rein): der älteste Stand seines Zweigs im Fenster der Sitzung (`fensterMs`) — auch über ein `reset`, das den
+// Kopf bewegte, ohne die Dateien zu bewegen. `eintraege`: der Reflog des Zweigs, neuester zuerst, je { sha, msg, ms }
+const LANDE = Object.freeze({ fensterMs: 12 * 3600e3, marke: /\[(ci voll|gpu-probe)\]/i });
+function landeBasis(eintraege, jetzt, fensterMs = LANDE.fensterMs) {
+    const im = eintraege.filter((e) => jetzt - e.ms <= fensterMs);
+    return im.length ? im[im.length - 1].sha : null;
+}
+// die eigenen Köpfe (rein): je Betreff, den der Reflog des Zweigs als Commit, Pick oder Amend nennt
+const landeEigen = (eintraege) =>
+    new Set(eintraege.map((e) => /^(?:commit(?: \([\w-]+\))?|rebase(?: -i)? \((?:pick|reword|squash|fixup)\)|cherry-pick): (.*)$/.exec(e.msg)).filter(Boolean).map((m) => m[1])); // prettier-ignore
+// das Urteil über fremde Zeilen (rein): je zurückgenommener Zeile ihr Kopf am Stand der Linie (`blame`) — liegt er unter den
+// fremden Landungen seit der Basis (`fremd`: sha → { autor, betreff }) und nimmt der Macher ihn nicht bewusst (`nimmt`), steht
+// er beim Namen. `zeilen`: [{ datei, kopf }] → ["datei · Kopf k · Autor a · n Zeilen"]
+function landeFremd(zeilen, fremd, nimmt = []) {
+    const je = new Map();
+    for (const { datei, kopf } of zeilen) {
+        if (!fremd.has(kopf) || nimmt.some((n) => n && kopf.startsWith(n))) continue;
+        const k = `${datei}\0${kopf}`;
+        je.set(k, (je.get(k) || 0) + 1);
+    }
+    return [...je].map(([k, n]) => {
+        const [datei, kopf] = k.split("\0");
+        return `${datei} · Kopf ${kopf.slice(0, 10)} · Autor ${fremd.get(kopf).autor} („${fremd.get(kopf).betreff.slice(0, 60)}“) · ${n} Zeile${n > 1 ? "n" : ""}`; // prettier-ignore
+    });
+}
+// das Urteil über die Betreffe (rein): je Kopf des Schubs eine Zahl, kein Siegel-Wort, keine Marke der vollen Batterie
+function landeBetreff(betreffe, siegel) {
+    const aus = [];
+    for (const b of betreffe) {
+        const s = siegel(b);
+        if (s) aus.push(`„${b.slice(0, 60)}“ trägt das Siegel-Wort „${s}“ (BETRIEBSGESETZ 1)`);
+        if (!/\d/.test(b)) aus.push(`„${b.slice(0, 60)}“ trägt keine Zahl (vorher → nachher)`);
+        if (LANDE.marke.test(b)) aus.push(`„${b.slice(0, 60)}“ trägt ${b.match(LANDE.marke)[0]} — die Batterie fährt der Zug, nie der Kopf`);
+    }
+    return aus;
+}
+async function landeBefehl() {
+    const t0 = Date.now();
+    const BETRIEB = require("./diag-betriebsgesetz.cjs");
+    const g = (...a) => gitRuf(...a);
+    const rot = (z) => (console.error(`LANDE ROT · ${z} — nichts gelandet (${((Date.now() - t0) / 1000).toFixed(1)} s)`), process.exit(1)); // prettier-ignore
+    const autor = opt("--autor", process.env.WERKBANK_AUTOR || "");
+    if (!autor) rot("der Macher trägt keinen Namen — WERKBANK_AUTOR=<name>");
+    const zweig = g("symbolic-ref", "--short", "-q", "HEAD").stdout.trim();
+    if (!zweig) rot("der Baum steht auf keinem Zweig (losgelöster Kopf)");
+    const iM = argv.indexOf("-m");
+    // `-m <Betreff>` oder `-F <Datei>` (Betreff und Rumpf, wie git commit -F)
+    const iF = argv.indexOf("-F");
+    const betreff = iM >= 0 ? String(argv[iM + 1] || "") : iF >= 0 ? String(argv[iF + 1] || "") : "";
+    const nimmt = argv.flatMap((x, i) => (argv[i - 1] === "--nimmt" ? [x] : []));
+    // (a) der Index wird der Kopf — mit dem Bild dessen, was er trägt (bis hier die Zeile `git diff --cached --stat` im Brief)
+    const index = g("diff", "--cached", "--stat").stdout.trim();
+    if (betreff && !index) rot("-m ohne Index — `git add` die Dateien des Zugs");
+    if (index && !betreff) rot("der Index trägt einen Zug ohne Betreff — `-m \"<Betreff mit Zahl>\"`");
+    const offenB = g("diff", "--name-only").stdout.trim();
+    if (offenB) rot(`dein Baum trägt Ungesichertes außerhalb des Index (${offenB.split("\n").slice(0, 4).join(", ")}) — nimm es in den Zug (\`git add\`) oder lege es ab, die Linie stellt nur einen sauberen Baum um`); // prettier-ignore
+    if (index) {
+        console.log(index);
+        const c = g("commit", "-q", iM >= 0 ? "-m" : "-F", betreff);
+        if (c.status !== 0) rot(`der Kopf entsteht nicht: ${gitZeile(c)}`);
+    }
+    // die Linie in den eigenen FETCH_HEAD (`--refmap=`: kein Schloss auf dem geteilten Ref)
+    const hol = g("fetch", "-q", "--refmap=", "origin", "+refs/heads/welt");
+    if (hol.status !== 0) rot(`die Linie kommt nicht: ${gitZeile(hol)}`);
+    const L = g("rev-parse", "FETCH_HEAD").stdout.trim();
+    const reflog = g("reflog", "show", "--format=%H%x09%ct%x09%gs", zweig).stdout.split("\n").filter(Boolean).map((z) => { const [sha, s, ...m] = z.split("\t"); return { sha, ms: +s * 1000, msg: m.join("\t") }; }); // prettier-ignore
+    const roh = landeBasis(reflog, Date.now()) || g("rev-parse", "HEAD").stdout.trim();
+    const basis = g("merge-base", roh, L).stdout.trim();
+    if (g("merge-base", "--is-ancestor", L, "HEAD").status !== 0) {
+        const r = g("-c", "core.editor=true", "rebase", "-q", L);
+        if (r.status !== 0) {
+            const k = g("diff", "--name-only", "--diff-filter=U").stdout.split("\n").filter(Boolean);
+            g("rebase", "--abort");
+            rot(`die Linie (${L.slice(0, 8)}) und dein Kopf ändern dieselben Zeilen in ${k.join(", ") || gitZeile(r)} — mische von Hand`);
+        }
+    }
+    const H = g("rev-parse", "HEAD").stdout.trim();
+    const koepfe = g("rev-list", `${L}..${H}`).stdout.split("\n").filter(Boolean);
+    if (!koepfe.length) rot(`dein Kopf trägt nichts über der Linie (${L.slice(0, 8)})`);
+    // (b) fremde Zeilen: was der Unterschied Linie → Kopf wegnimmt, je Zeile ihr Kopf an der Linie
+    const eigen = landeEigen(reflog);
+    const fremd = new Map();
+    for (const z of g("log", "--format=%H%x09%an%x09%s", `${basis}..${L}`).stdout.split("\n").filter(Boolean)) {
+        const [sha, an, s] = z.split("\t");
+        if (!eigen.has(s)) fremd.set(sha, { autor: (/^([\w-]+):/.exec(s) || [])[1] || an, betreff: s });
+    }
+    // nur Dateien, die eine fremde Landung berührte UND dein Kopf ändert (die Kosten am Schnitt, nie an der Größe der Datei)
+    const [beruehrt, zeilen] = [new Set(), []];
+    let jetzt = null;
+    for (const z of g("log", "--format=>%H", "--name-only", `${basis}..${L}`).stdout.split("\n").filter(Boolean))
+        z.startsWith(">") ? (jetzt = z.slice(1)) : fremd.has(jetzt) && beruehrt.add(z);
+    const beide = g("diff", "--name-only", L, H).stdout.split("\n").filter((d) => d && beruehrt.has(d));
+    // eigener Ruf statt util.promisify: kein-fenster.cjs hüllt execFile, die Hülle trägt die zweiteilige Antwort nicht
+    const blame = (cmd, arg, o) => new Promise((ok, nein) => require("child_process").execFile(cmd, arg, o, (e, stdout) => (e ? nein(e) : ok({ stdout }))));
+    const je = [];
+    for (const block of beide.length ? g("diff", "-U0", "--no-color", "--no-ext-diff", L, H, "--", ...beide).stdout.split(/^diff --git /m).slice(1) : []) { // prettier-ignore
+        const datei = (/^--- a\/(.+)$/m.exec(block) || [])[1];
+        const L0 = [...block.matchAll(/^@@ -(\d+)(?:,(\d+))? /gm)].map((m) => [+m[1], m[2] == null ? 1 : +m[2]]).filter(([, n]) => n > 0); // prettier-ignore
+        // je Datei EIN blame, alle zugleich (ein git-Ruf kostet hier ≈ 0,6 s; nacheinander trug die Gegenprobe 23 s)
+        if (datei && L0.length) je.push(blame("git", ["blame", "--porcelain", ...L0.flatMap(([a, n]) => ["-L", `${a},${a + n - 1}`]), L, "--", datei], { cwd: root, maxBuffer: 1 << 28, windowsHide: true }).then((b) => { for (const m of b.stdout.matchAll(/^([0-9a-f]{40}) \d+ \d+/gm)) zeilen.push({ datei, kopf: m[1] }); })); // prettier-ignore
+    }
+    await Promise.all(je);
+    const zurueck = landeFremd(zeilen, fremd, nimmt);
+    if (zurueck.length) rot(`dein Stand nähme eine fremde Landung seit deiner Basis ${basis.slice(0, 8)} zurück: ${zurueck.join(" | ")} — hole die Datei von der Linie und setze nur deine Zeilen (bewusst: --nimmt <kopf>)`); // prettier-ignore
+    // (d) die Betreffe
+    const offen = (() => {
+        try {
+            const st = JSON.parse(g("show", BETRIEB.KARTE_STAND).stdout);
+            return st.sprossen === BETRIEB.KARTE_SPROSSEN && Number.isInteger(st.heute) ? BETRIEB.KARTE_SPROSSEN - st.heute : null;
+        } catch {
+            return null; // unlesbar zählt als offen (die Wand wird nie still grün)
+        }
+    })();
+    const bf = landeBetreff(g("log", "--format=%s", `${L}..${H}`).stdout.split("\n").filter(Boolean), (s) => BETRIEB.siegelBefund(s, offen)); // prettier-ignore
+    if (bf.length) rot(bf.join(" | "));
+    if (hat("trocken")) return console.log(`LANDE TROCKEN · ${koepfe.length} Kopf/Köpfe auf ${L.slice(0, 8)} stünden bereit, fremde Zeilen 0 — kein Schub (${((Date.now() - t0) / 1000).toFixed(1)} s)`); // prettier-ignore
+    // (e) der Schub — der Takt des Hakens fährt die Glieder (c)
+    const s = require("child_process").spawnSync("git", ["push", "-q", "origin", "HEAD:welt"], { cwd: root, encoding: "utf8", stdio: ["ignore", "inherit", "inherit"] }); // prettier-ignore
+    if (s.status !== 0) rot("der Schub fiel (oben die Zeile des Takts oder der Linie)");
+    console.log(`LANDE · ${koepfe.length} Kopf/Köpfe auf welt, Kopf ${H.slice(0, 10)} über ${L.slice(0, 8)} · ${autor} · ${((Date.now() - t0) / 1000).toFixed(1)} s`); // prettier-ignore
+}
+function landeSelbsttest() {
+    const f = [];
+    const BETRIEB = require("./diag-betriebsgesetz.cjs");
+    const h = 3600e3;
+    const R = [{ sha: "c3", ms: 10 * h, msg: "rebase (finish): x" }, { sha: "c2", ms: 9 * h, msg: "commit: fluss: a 1 → 2" }, { sha: "c1", ms: 8 * h, msg: "reset: moving to origin/welt" }, { sha: "c0", ms: 1 * h, msg: "branch: Created from origin/welt" }]; // prettier-ignore
+    const b = [landeBasis(R, 10 * h), landeBasis(R, 20 * h), landeBasis(R, 40 * h)].join();
+    if (b !== "c0,c1,") f.push(`landeBasis: ${b}, Soll c0,c1, (der älteste Stand im Fenster, über ein reset hinweg)`);
+    const e = [...landeEigen([...R, { sha: "c4", msg: "commit (amend): fluss: b 3 → 4" }, { sha: "c5", msg: "rebase (pick): fluss: c 5" }])].join("|"); // prettier-ignore
+    if (e !== "fluss: a 1 → 2|fluss: b 3 → 4|fluss: c 5") f.push(`landeEigen: ${e}`);
+    const fremd = new Map([["aaaa1111", { autor: "satz", betreff: "satz: die Zeile 0 → 1" }]]);
+    const z = landeFremd([{ datei: "stamm/x.js", kopf: "aaaa1111" }, { datei: "stamm/x.js", kopf: "aaaa1111" }, { datei: "stamm/x.js", kopf: "bbbb" }], fremd); // prettier-ignore
+    if (z.join() !== "stamm/x.js · Kopf aaaa1111 · Autor satz („satz: die Zeile 0 → 1“) · 2 Zeilen") f.push(`landeFremd: ${z.join()}`);
+    if (landeFremd([{ datei: "stamm/x.js", kopf: "aaaa1111" }], fremd, ["aaaa"]).length) f.push("landeFremd: --nimmt aaaa nimmt den Kopf nicht");
+    const bt = landeBetreff(["fluss: a 1 → 0", "fluss: alles fertig 2", "fluss: ohne Zahl", "fluss: 3 [ci voll]"], (s) => BETRIEB.siegelBefund(s, 5)); // prettier-ignore
+    if (bt.length !== 3 || !/fertig/.test(bt[0]) || !/keine Zahl/.test(bt[1]) || !/ci voll/.test(bt[2])) f.push(`landeBetreff: ${bt.join(" | ")}`);
+    if (BETRIEB.siegelBefund("x: RUND 1", 0) !== null) f.push("landeBetreff: bei Karte 2 ganz gebucht ist das Siegel legal");
+    return f;
+}
 // der Kopf, an dem ein Tausch der Folge fiel (die Welt blieb an ihrem): bis zur nächsten Landung fragt kein Schritt ihn noch einmal
 let folgeFiel = null;
 // EIN SCHRITT DER FOLGE: null — die Welt trägt den Stand `von`; sonst { ziel, landungen, tat, rot, haelt }
@@ -9739,6 +9888,9 @@ hauptLauf(async () => {
     if (cmd === "abdruck") return abdruckBefehl();
     // DIE OFFENE WELT FOLGT DEM MAIN (welt-folgt-main-1): die Schleife neben der laufenden Werkbank
     if (cmd === "folge") return folgeBefehl();
+    // DER GRIFF DES MACHERS (`landeBefehl`): EIN Akt vom Index bis welt
+    if (cmd === "lande" && SELBST) return selbsttestEnde(landeSelbsttest(), "die Basis des Machers ist der älteste Stand seiner Sitzung (über ein reset hinweg), eigene Köpfe nennt sein Reflog, eine fremde zurückgenommene Zeile steht mit Datei · Kopf · Autor (--nimmt nimmt sie), ein Betreff ohne Zahl, mit Siegel-Wort oder Batterie-Marke fällt");
+    if (cmd === "lande") return landeBefehl();
     // DIE TÜR ÜBERGIBT SICH (`uebergabe --port P`): ihr Nachfolger mit dem neuen Code übernimmt den lebenden Browser, die Welt lädt nicht
     if (cmd === "uebergabe") return console.log(await tuerUebergeben());
     // DAS URTEIL DER WELT JE KOPF (`urteilBefehl`): was die Folge beim Tausch dieses Kopfs spürte, zurück an den Autor

@@ -663,4 +663,6 @@ function main() {
     );
 }
 
-main();
+// der Griff `lande` (werkbank.cjs) liest die Siegel-Wörter HIER — nie eine Kopie
+module.exports = { siegelBefund, KARTE_STAND, KARTE_SPROSSEN };
+if (require.main === module) main();

@@ -96,6 +96,8 @@ function taktPlan(buecher, lintPfade = [], geprueft = []) {
         ...(syntax.length ? [{ name: "node --check", args: ["-e", "const c=require('child_process');let f=0;for(const d of process.argv.slice(1)){const r=c.spawnSync(process.execPath,['--check',d],{encoding:'utf8'});if(r.status)f=1,process.stdout.write(r.stderr)}process.exit(f)", ...syntax] }] : []), // prettier-ignore
         ...(lint.length ? [{ name: "lint", args: ["node_modules/eslint/bin/eslint.js", ...lint] }] : []),
         ...(seite ? [{ name: "diag-atlas --check", args: ["scripts/diag-atlas.cjs", "--check"] }] : []),
+        // ein Skript bewegt: die Quelltext-Proben (≈ 1 s) — bis fluss 21 stand ihre Zeile von Hand im Brief jedes Machers
+        ...(buecher.some((d) => /^scripts\/.+\.c?js$/.test(d)) ? [{ name: "diag-source-probes", args: ["scripts/diag-source-probes.cjs"] }] : []), // prettier-ignore
     ];
 }
 // DAS URTEIL DES TAKTS (rein): je Glied { name, code (null: nicht geurteilt), ms, aus } → { halten, zeilen } — ROT eines geurteilten
@@ -158,7 +160,7 @@ function selbsttest() {
     // DER PLAN DES TAKTS: ein Stamm-Buch und ein Kern → alle vier Glieder; ein Skript allein → ohne Atlas; ein Blatt → nur Prettier
     const namen = (b) => taktPlan(b, ["stamm", "stadt-core.js"], ["stadt-core.js"]).map((g) => g.name + (g.name === "lint" || g.name === "node --check" ? " " + g.args.slice(g.name === "lint" ? 1 : 2).join(",") : "")); // prettier-ignore
     soll(namen(["stamm/netz-portal.js", "stadt-core.js", "worlds/tetrapoda/t.js"]), ["prettier", "node --check stamm/netz-portal.js,stadt-core.js", "lint stamm/netz-portal.js,stadt-core.js", "diag-atlas --check"], "Stamm-Buch und Kern: vier Glieder, das Studio-Modul ohne node --check"); // prettier-ignore
-    soll(namen(["scripts/werkbank.cjs"]), ["prettier", "node --check scripts/werkbank.cjs"], "ein Skript: Prettier und node --check, kein Atlas");
+    soll(namen(["scripts/werkbank.cjs"]), ["prettier", "node --check scripts/werkbank.cjs", "diag-source-probes"], "ein Skript: Prettier, node --check und die Quelltext-Proben, kein Atlas");
     soll(namen(["docs/a.md"]), ["prettier"], "ein Blatt: nur Prettier");
     soll(namen([]), [], "nichts bewegt: kein Glied");
     // DAS URTEIL: ROT hält, GRÜN geht, ein ungeurteiltes Glied geht laut beim Namen (bis hier hielt es: GTX 244,4 s)
