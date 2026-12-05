@@ -8508,13 +8508,28 @@
 }
     // DER RING DER MAUER (STADTMAUER-GESETZ, EIN Gesetz fuer das Layout und den Schnitt): NV Ecken auf dem Radius Rw (je ±1,5 %
     // aus rnd), offen auf gA rad um jedes Tor, je fuenfte Ecke ein Turm. Leser: dorfLayout (die ummauerte Gestalt) · schnittMauer.
+    // DIE KURTINE STEHT NIE ALLEIN (erleben.bild.kamera S1): ein Lauf zusammenhaengender Stuecke zwischen zwei Toren, kuerzer als
+    // KURTINE_MIN_M, steht nicht — die Luecken beider Tore werden eine. Bis hier blieb zwischen zwei Toren 0,5–0,8 rad auseinander
+    // (die Luecke je Tor 2 · gA) EIN Stueck von 13 m stehen: Daetert (Radeon 5.12.) zeigte es als graue Kiste mitten auf der Wiese,
+    // 16 von 78 ummauerten Exporten (Saat 1–40, 1300/1500/1650) trugen einen solchen Stummel. Der Profi (Stadtmauern Irlands:
+    // Mauertuerme je 50–80 m; Norwich, City Walls Survey: der erste Turm 22 m vom Tor) — die Mauer laeuft vom Tor bis zu ihrem
+    // naechsten festen Punkt, ein Stueck unter 20 m zwischen zwei Toren ist keine Kurtine.
+    var KURTINE_MIN_M = 20;
     // prettier-ignore
     function mauerRing(Rw, gatePts, rnd){ const NV=30, segs=[], towers=[], vr=[];
     for(let k2=0;k2<NV;k2++) vr.push(Rw*(0.985+rnd()*0.03));
     const gA=0.30;
+    const steht=[], lang=[];
     for(let k2=0;k2<NV;k2++){ const a0=k2/NV*2*Math.PI, a1=(k2+1)/NV*2*Math.PI, am=(a0+a1)/2;
-      const nearGate=gatePts.some(g2=>Math.abs(Math.atan2(Math.sin(am-g2.th),Math.cos(am-g2.th)))<gA);
-      if(nearGate) continue;
+      steht.push(!gatePts.some(g2=>Math.abs(Math.atan2(Math.sin(am-g2.th),Math.cos(am-g2.th)))<gA));
+      lang.push(Math.hypot(Math.cos(a1)*vr[(k2+1)%NV]-Math.cos(a0)*vr[k2], Math.sin(a1)*vr[(k2+1)%NV]-Math.sin(a0)*vr[k2])); }
+    // je Lauf (zyklisch, ab einem offenen Stueck) seine Laenge; ein kurzer faellt
+    const ab=steht.indexOf(false);
+    if(ab>=0) for(let i=1;i<=NV;i++){ const k=(ab+i)%NV; if(!steht[k]||steht[(k+NV-1)%NV]) continue;
+      let L=0, n=0; while(steht[(k+n)%NV]) L+=lang[(k+n++)%NV];
+      if(L<KURTINE_MIN_M) for(let j=0;j<n;j++) steht[(k+j)%NV]=false; }
+    for(let k2=0;k2<NV;k2++){ const a0=k2/NV*2*Math.PI, a1=(k2+1)/NV*2*Math.PI;
+      if(!steht[k2]) continue;
       segs.push({x0:Math.cos(a0)*vr[k2], z0:Math.sin(a0)*vr[k2], x1:Math.cos(a1)*vr[(k2+1)%NV], z1:Math.sin(a1)*vr[(k2+1)%NV]});
       if(k2%5===0) towers.push({x:Math.cos(a0)*vr[k2], z:Math.sin(a0)*vr[k2]}); }
     return {segs, towers, R:Rw, gates:gatePts}; }
