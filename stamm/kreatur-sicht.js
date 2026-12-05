@@ -118,9 +118,12 @@ class AnazhRealm_kreatur_sicht {
     // vorigen Auges: leben.tiere.masse#1 (Herde am Hang, GTX bed6256c und Radeon b3740dd5) — die fliehende Herde jenseits
     // ANALOG_NAH_M des vorigen Auges stand im Schuss auf 42,9 m als Feld-Kapseln, die Abnahme nannte 5 von 5 UNGEZEICHNET.
     // Vorher lebte die Wahl als Zwilling in der Kreatur-Probe (`stufenAm`, scripts/lib/kreatur-proben.cjs).
+    // DIE BAUTEN ZUERST (werk 7 5.12., `_bautenAmAuge`): jeder Rufer dieses Bilds ohne Takt braucht auch ihre Stufen am neuen Auge —
+    // der gehaltene Schuss zeigte sonst die Stufe des vorigen Auges unter der Maske des neuen (Reliefs als Geister-Bögen über der Fassade)
     _leiberAmAuge() {
         const au = this._lodAuge();
         if (!au) return;
+        this._bautenAmAuge();
         this._loopFrustumCulling();
         this._tickKreaturZiegel(au, this._feldGrenzen(false));
         this._tickTierSatz(au);

@@ -261,6 +261,26 @@ class AnazhRealm_siedlung_bauten {
         return bewegt + z.switches;
     }
 
+    // DIE STUFEN DER BAUTEN FOLGEN DEM AUGE (das Bild ohne Takt — der Schuss, die Pose einer Probe, das Porträt; `_leiberAmAuge`
+    // ruft sie): die Stufen-Wahl geht am Auge der gesetzten Kamera, wie es die Takte des Spiels nach dem Sprung täten, bis ein Gang
+    // nichts mehr wechselt und die Runde der Wache gegangen ist. Bis hier zeichnete der gehaltene Schuss die Stufen des VORIGEN Auges
+    // unter der Maske des neuen (`uLodAuge` folgt der Kamera je Bild): an Daetert (Radeon 5.12., Kamera 10 m hinter dem Spieler) standen
+    // die Reliefs über den Fenstern des Patrizierhauses als halb durchsichtige Bögen über der Fassade — das laufende Bild derselben
+    // Pose zeigte sie nicht. Die Wahl der lebenden Welt nach dem Ankommen: dieselbe Funktion, ohne Wechsel-Budget und ohne Frist je
+    // Bild (der Schuss trägt kein Bild-Budget), höchstens 64 Gänge. → Wechsel
+    _bautenAmAuge() {
+        const au = this._lodAuge();
+        if (!au) return 0;
+        let n = 0;
+        for (let i = 0; i < 64; i++) {
+            const w = this._tickArchitectureLOD(Infinity, au) | 0;
+            n += w;
+            const W = this._stufenWacheStand;
+            if (!w && !(W && W.rest > 0)) break;
+        }
+        return n;
+    }
+
     // DIE WACHE DER STUFEN (`_tickArchitectureLOD`): je Epoche — der Bestand (`state.architectures`), die Grenzen der Bäume
     // (`_stufenSchirm`), der Schirm der Bau-Grenzen und der Stand des Wunschs (Buch, Wahrnehmung, Regler, die Ankunft aus der
     // Ferne: solange sie misst, schläft keiner) — die wachen Einträge (`wach`) und die schlafenden in Eimern
