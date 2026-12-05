@@ -497,7 +497,9 @@ const PORTAL_RENDER_CONFIG = {
         // Nahbild bis d0): aus dem Haushalt Baum L0/L1+Werfer 150k (W5 rechnete 14 L0-Baeume bei 20 m: 10 714 je
         // Baum); das Soll-Bild (Cluster-Karten an ihrem Traeger, Weiden-Straehnen entlang der Peitsche, Stamm und
         // Starkaeste ganz) braucht hoechstens 17,6k (Tanne s2) — die Zeile steht offen bei 18 000, der Haushalt
-        // verschiebt sich um das L0-Band (docs/studio-vertrag.md B2c). flower und rock stehen als gemessene Huelle ueber 17 Samen; ihr Band-Schnitt ist offen
+        // verschiebt sich um das L0-Band (docs/studio-vertrag.md B2c). DER HAUSHALT AM BILD (wuchs2, 5.12.): die Dreiecks-Zeilen
+        // tree[0] und tree[1] sind keine Zahl je Stufe mehr, sondern die Pixel ihres größten Bilds × der Dichte des Schirms
+        // (`LOD_AUGE.haushalt`, `__baumHaushalt`) — bis wuchs2 fest 12 000 / 2 900. flower und rock stehen als gemessene Huelle ueber 17 Samen; ihr Band-Schnitt ist offen
         // (Leiter same.preis.takt). Konsum: gate:asset-contract (die Wand baut jede Stufe — Goldens, Samen 7 und jede
         // Gestalt der Welt — und nennt den Taeter), gate:studio-vertrag B2c (Vollstaendigkeit, Monotonie: tris faellt
         // je Stufe streng, draws steigt nie). Die Kosten-Regler der Kronen wohnen in ihrer Zeile: blattKarte (Kante der
@@ -527,7 +529,9 @@ const PORTAL_RENDER_CONFIG = {
         budget: {
             tree: {
                 0: {
-                    tris: 12000,
+                    get tris() {
+                        return __baumHaushalt(0);
+                    },
                     draws: 2,
                     schatten: 1,
                     lagen: 16,
@@ -539,7 +543,9 @@ const PORTAL_RENDER_CONFIG = {
                     boden: 0.02,
                 },
                 1: {
-                    tris: 2900,
+                    get tris() {
+                        return __baumHaushalt(1);
+                    },
                     draws: 2,
                     schatten: 1,
                     quote: 0.35,
@@ -13033,6 +13039,9 @@ var LOD_AUGE = (function () {
             px: 1,
             zeilen: 1080,
             hyst: 0.1,
+            // die Dreiecke je bedecktem Pixel (`haushalt`): das Profi-Band 680 000 Dreiecke am Schirm 1920 × 1080 (spec/profiband/
+            // haushalt.json `band`) = 0,33 — unter der Decke von Nanite (Karis 2021, SIGGRAPH Advances: ≈ 1 Dreieck je Pixel)
+            trisJePx: 0.33,
             bewegungMS: 1.4,
             ausserBild: 1e-3,
             fehler: (() => {
@@ -13321,7 +13330,20 @@ var LOD_AUGE = (function () {
         const h = Number.isFinite(hyst) ? hyst : T.hyst;
         return T.px / (e * (1 - h));
     }
-    return Object.freeze({ tafel, brennweite, grenze, px, wechsel, grenzen, stufe, detail });
+    // DER HAUSHALT AM BILD (wuchs2, 5.12.): die Dreiecke, die eine Stufe höchstens kostet — die Pixel ihres größten Bilds (das
+    // Quadrat der Bildhöhe: die Stufe 0 so hoch wie der Schirm, jede weitere ihr `detail`) mal der Dichte `trisJePx`. Die
+    // Kosten folgen dem Schirm, nie einer Zahl je Stufe (Karis 2021, Nanite: die Arbeit folgt den Pixeln). Baum am Schirm 1080:
+    // L0 384 912, L1 201 763 (bis wuchs2 12 000 / 2 900 — die Zeile schnitt die Röhren der Birke, `_roehreDetail`).
+    function haushalt(T, kind, stufe) {
+        const h = stufe > 0 ? detail(T, kind, stufe) : T.zeilen;
+        if (!(T.trisJePx > 0)) return wirf("LOD_SCHIRM.trisJePx");
+        return Math.round(T.trisJePx * h * h);
+    }
+    return Object.freeze({ tafel, brennweite, grenze, px, wechsel, grenzen, stufe, detail, haushalt });
 })();
 // DIE STUFE AM AUGE reist im Terrain-Namensraum zu jedem Leser (Wirt, Studio-Bühne, node): EINE Quelle (E3).
 __terrainCore.LOD_AUGE = LOD_AUGE;
+// die Dreiecks-Zeile einer gebauten Baum-Stufe am Schirm des Solls (`lod.budget.tree[stufe].tris`, gelesen beim Bau)
+function __baumHaushalt(stufe) {
+    return LOD_AUGE.haushalt(LOD_AUGE.tafel(), "tree", stufe);
+}

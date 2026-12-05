@@ -2604,38 +2604,60 @@
     //      Ein Wechsel nimmt Äste und Blätter weg oder fügt sie hinzu, er würfelt nie neu (Hoppe 1996, Progressive Meshes: jede
     //      Stufe der Folge ist ein Anfang der nächsten; Weber & Penn 1995, Degradation at Range: dieselbe Saat, die Teile fallen
     //      einzeln — „removal or modification of each facet one at a time“, keine „resolution waves“).
-    //  (b) HAUSHALT AM BILD — die Zahl der Teile folgt der bedeckten Fläche (∝ d²; Karis 2021, Nanite: die Kosten folgen den
-    //      Pixeln, Cluster ≈ 128 Dreiecke, Wechsel unter 1 px Fehler), nie einer Konstante je Stufe: `wuchsZahl(nVoll, d)`.
-    //      `dVoll` = die Bildhöhe, ab der die volle Form steht: das Band ist die Dichte der vollen Form je bedecktem Pixel —
-    //      geeicht an der alten Mittelstufe (600 von 3 600 Strängen am größten Bild der L1, 782 px: (782/1916)² = 1/6); die alten
-    //      Kisten lagen auf dem Gesetz (Laub-Bälle 35 → 4/1, das Gesetz 6/1; Astteile 44 → 8/2, das Gesetz 7/2).
+    //  (b) DER FEHLER AM BILD (wuchs2, 5.12.) — ein Teil fällt erst, wenn sein Bild unter einem Pixel liegt (Karis 2021,
+    //      Nanite: Wechsel bei Fehler < 1 px, ≈ 1 Dreieck je Pixel): ein Lauf bleibt, solange sein Durchmesser am Fuß ≥ 1 px
+    //      trägt (`wuchsAnfang`: der Anfang der Reihe, Schwelle Baumhöhe ÷ 2d), ein Blatt, solange sein Maß ≥ 1 px trägt. Erst
+    //      UNTER dem Pixel gilt der Flächen-Erhalt (Cook, Halstead, Planck & Ryu 2007, Stochastic Simplification of Aggregate
+    //      Detail: von n Teilen bleiben u, jedes um die Fläche n/u größer — `blattAmBild`: u = n·σ², das Bleibende trägt
+    //      genau 1 px). So folgt der Haushalt den Pixeln von selbst (die Zahl ∝ d² erst unter dem Pixel), ohne Konstante je
+    //      Stufe. Bis wuchs2 schnitt der Anteil (d ÷ 1916)² auch über dem Pixel: die L1 am Wechsel (782 px) trug 80 von 480
+    //      Blättern √6-fach vergrößert — die Silhouette sprang 12,7–56 px (Eiche 45,7, Birke 56, Kiefer 14, Tanne 12,7).
     //  (c) die Bahn eines Strangs trägt am Bild nur die Punkte, die mehr als 1 px Versatz tragen (`bahnAmBild`, Toleranz =
     //      Baumhöhe ÷ d — Douglas-Peucker auf Mitte und Radius; Karis 2021: Fehler < 1 px).
     // Kennwerte (reine Funktionen, keine Reihe): `verschachtelung` (Anteil der Äste und Blätter des kleineren Wuchses, die im
     // größeren an derselben Stelle stehen; Soll 100 %) und `sprungPx` (der Versatz der Silhouette am Wechsel in px; Band ≤ 1 px
     // Nanite, das 95. Perzentil der Kanten). Das Muster für Leib und Bau: EIN Kanon, EINE Reihenfolge nach Gewicht, die Zahl aus
-    // `wuchsZahl(nVoll, d)` — der Kopf nah am Auge trägt mehr als die feste Zeile, weil d groß ist, nicht weil eine Stufe es sagt.
-    const WUCHS_BILD = Object.freeze({ dVoll: 1916, sprungPx: 1, perzentil: 0.95 });
-    // der Anteil der vollen Form am Detail d (1 = der Kanon)
-    function wuchsAnteil(d) {
-        if (!(d > 0)) throw new Error("[phyto] wuchsAnteil: das Detail d fehlt (LOD_AUGE.detail)");
-        return d >= WUCHS_BILD.dVoll ? 1 : (d / WUCHS_BILD.dVoll) * (d / WUCHS_BILD.dVoll);
+    // dem Bild jedes Teils (`wuchsAnfang`, `blattAmBild`) — der Kopf nah am Auge trägt mehr als die feste Zeile, weil d groß ist,
+    // nicht weil eine Stufe es sagt.
+    const WUCHS_BILD = Object.freeze({ px: 1, sprungPx: 1, perzentil: 0.95 });
+    // das Bild eines Maßes am Detail d: Bildpunkte je Vorlagen-Einheit (d = die Bildhöhe des Baums der Höhe H; Infinity = ∞)
+    function __proPx(d, H) {
+        if (!(d > 0) || !(H > 0))
+            throw new Error("[phyto] wuchs am Bild: Detail d und Baumhöhe H fehlen (LOD_AUGE.detail)");
+        return d / H;
     }
-    // die Zahl der Teile am Detail d: der Kanon `nVoll` mal dem Anteil, nie unter `min` (die volle Form trägt genau nVoll)
-    function wuchsZahl(nVoll, d, min) {
-        const q = wuchsAnteil(d);
-        return q >= 1 ? nVoll : Math.max(min || 0, Math.min(nVoll, Math.round(nVoll * q)));
+    // die Gewichte der Läufe geschlossen unter ihren Eltern (ein Lauf wiegt höchstens seinen Träger)
+    function __wuchsGewichte(laeufe) {
+        const we = new Map();
+        for (const l of laeufe) {
+            const p = l.eltern != null && we.has(l.eltern) ? we.get(l.eltern) : Infinity;
+            we.set(l.id, Math.min(l.w, p));
+        }
+        return we;
+    }
+    // DER ANFANG AM BILD: wie viele Läufe der Reihe (`wuchsReihe`) am Detail d stehen — jeder, dessen geschlossenes Gewicht
+    // (der Radius am Fuß) als Durchmesser mindestens WUCHS_BILD.px Bildpunkte trägt. Die Reihe fällt nach Gewicht, so ist das
+    // ein Anfang (verschachtelt: ein größeres d nimmt einen längeren Anfang).
+    function wuchsAnfang(laeufe, d, H) {
+        const px = __proPx(d, H);
+        let n = 0;
+        for (const w of __wuchsGewichte(laeufe).values()) if (2 * w * px >= WUCHS_BILD.px) n++;
+        return n;
+    }
+    // DIE BLÄTTER AM BILD: n Blätter vom Maß `mass` (Vorlagen-Einheiten) am Detail d → { zahl, k } — über dem Pixel alle
+    // (k = 1), darunter der Flächen-Erhalt: u = n·σ² bleiben (σ = das Bild eines Blatts in px), jedes um k = √(n/u) größer.
+    function blattAmBild(n, mass, d, H) {
+        const sigma = mass * __proPx(d, H);
+        if (!(n > 0) || sigma >= WUCHS_BILD.px) return { zahl: n, k: 1 };
+        const zahl = Math.max(1, Math.min(n, Math.round(n * (sigma / WUCHS_BILD.px) ** 2)));
+        return { zahl, k: Math.sqrt(n / zahl) };
     }
     // DIE REIHENFOLGE DER LÄUFE: `laeufe` = [{ id, w, eltern }] in Wuchs-Folge (ein Eltern-Lauf wuchs vor seinen Kindern; `eltern`
     // null = er hängt am Stamm). Das Gewicht eines Laufs ist seine Dicke am Fuß (da Vinci / Pipe-Modell: der Querschnitt trägt den
     // ganzen Teilbaum über ihm); es ist höchstens das seiner Eltern (`min`), so ist jeder Anfang der Reihe geschlossen — kein Ast
     // ohne seinen Träger. Stabil: gleiches Gewicht hält die Wuchs-Folge. → die ids in der Reihe.
     function wuchsReihe(laeufe) {
-        const we = new Map();
-        for (const l of laeufe) {
-            const p = l.eltern != null && we.has(l.eltern) ? we.get(l.eltern) : Infinity;
-            we.set(l.id, Math.min(l.w, p));
-        }
+        const we = __wuchsGewichte(laeufe);
         return laeufe
             .map((l, i) => [l.id, we.get(l.id), i])
             .sort((a, b) => b[1] - a[1] || a[2] - b[2])
@@ -9669,9 +9691,9 @@
         artPhaenotyp: artPhaenotyp, // K24 — der Phänotyp einer Art: Gesetz ⊕ Phänotyp-Zeile (Wirt, Linsen, treeParams)
         treeParams: treeParams, // K24 — DIE EINE Ableitung Dials → P (Studio, Foundry-Worker)
         stufenRezept: stufenRezept, // K24 — das Rezept einer Bau-Stufe (foundry-core emitTree delegiert)
-        WUCHS_BILD: WUCHS_BILD, // wuchs1 — DER WUCHS AM BILD: wuchs(saat, d), das Band (dVoll, Sprung ≤ 1 px)
-        wuchsAnteil: wuchsAnteil, // wuchs1 — der Anteil der vollen Form am Detail d (∝ d², die bedeckte Fläche)
-        wuchsZahl: wuchsZahl, // wuchs1 — die Zahl der Teile am Detail d (der Kanon × Anteil)
+        WUCHS_BILD: WUCHS_BILD, // wuchs1 — DER WUCHS AM BILD: wuchs(saat, d), das Band (1 px Fehler, Sprung ≤ 1 px)
+        wuchsAnfang: wuchsAnfang, // wuchs2 — wie viele Läufe der Reihe am Detail d stehen (Durchmesser ≥ 1 px)
+        blattAmBild: blattAmBild, // wuchs2 — die Blätter am Detail d: alle über dem Pixel, darunter Flächen-Erhalt (Cook 2007)
         wuchsReihe: wuchsReihe, // wuchs1 — die EINE Reihenfolge der Läufe nach Gewicht (geschlossen unter Eltern)
         blattReihe: blattReihe, // wuchs1 — die EINE Reihenfolge der Blätter (van der Corput: jeder Anfang gestreut)
         bahnAmBild: bahnAmBild, // wuchs1 — die Bahn eines Strangs mit 1 px Versatz (Douglas-Peucker)
