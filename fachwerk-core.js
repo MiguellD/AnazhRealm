@@ -6965,7 +6965,165 @@
     // Jahrs ist der Anfang des jüngeren — seine Lose stehen dort, wo sie im jüngeren stehen (Jahresringe, gate:settlement J).
     // Bis K4 rechnete jede Epoche ihren eigenen Plan (dieselbe Saat, 1320 → 1560 → 1860 → 1935: 22–67 % der älteren
     // Grundrisse im jüngeren) und die Ring-Stadt würfelte das Baujahr je Haus (t^0,82, ein Turm von 1455 aus Glas).
+    // ── DAS MASS DER MARKTSTADT (mensch.stadt.groesse S2: „Gassenbreiten und Parzellen im Band realer Marktstädte ±30 %"): das Band
+    // mit seiner Herkunft je Wert — der Median der Quellen, `abw` die erlaubte Abweichung. Leser: `planKennwerte` (das Maß eines
+    // Plans in node, ohne Bild), der Nerv der Sprosse im Spiel.
+    //   losFrontM 8,1 m — Median von: Alnwick 28 ft = 8,5 m (M. R. G. Conzen 1960, Alnwick, Northumberland, nach Alnwick Civic Society
+    //     „Rods, poles and perches" 2020) · Alnwick „each strip about 30ft wide" = 9,1 m (Lane Survey 2024) · Freiburg i. Br. die halbe
+    //     Hofstätte 8,1 m („ein ca. 17 m breites Grundstück geteilt", F. Löbbecke, Parzellenstruktur Freiburg, S. 17) · Danzig
+    //     Tobiasgasse 7,5 m (E. Keyser 1918, Z. Westpreuß. Gesch.-Ver. 58, S. 19) · Bern ⅕ der Hofstatt 5,9 m (`HOFSTATT`)
+    //   losTiefeM 31,2 m — Median von: Bern 60 Fuß = 17,6 m (Badische Heimat 1970/1, Zähringerstädte) · Danzig Langer Markt 30 m (Keyser
+    //     1918, S. 24, nach Bertling) · Freiburg 32,4 m (Löbbecke: 100 Fuß × 32,4 cm, „variiert … zwischen 32 und 40 m") · Alnwick
+    //     ≈ 61 m (die Lane „continues for about 200ft" bis zur Mauer, Lane Survey 2024)
+    //   gasseM 2,1 m — Alnwick, Lane Survey 2024 („The Lane here is 7ft wide")
+    //   gebaeude ≥ 100 — das Wort der Sprosse (10² Gebäude mit Platz, Kirche, Markt, Mauer)
+    var MARKTSTADT_BAND = { losFrontM: 8.1, losTiefeM: 31.2, gasseM: 2.1, abw: 0.3, gebaeude: 100, anschlussM: 6 };
+    // DIE KENNWERTE EINES PLANS (das Werkzeug der Klasse „Maß der Marktstadt"): reine Funktion über einem Export (Plan v1, plan-lokal)
+    // — kein Bild, kein Gelände. Je Haus sein LOS: die Tür (`tuer`, vor slot.phi) am nächsten Rand eines Wegs; ANSCHLUSS hat es, wenn
+    // dieser Rand ≤ `anschlussM` vor der Tür liegt und die Gerade dorthin keinen fremden Grundriss quert. FRONT: der Abstand der
+    // Nachbarn längs desselben Wegs auf derselben Seite (Mitte ↔ Mitte, ≤ 40 m); TIEFE: vom Rand des Wegs durch das Haus, bis ein
+    // fremder Grundriss, ein Weg oder die Mauer beginnt (≤ 80 m). GASSE: die Breite der Wege unter der Fahrbahn
+    // (VERKEHR_GESETZ.breiteM), je Meter gewichtet. → { gebaeude, front {p10, p50, p90, n}, tiefe {…}, gasseP50, fahrP50, marktM2, kirche,
+    // mauer, ohneAnschluss, ohne [{i, rolle, x, z, d}], abw {front, tiefe, gasse} (Abweichung des p50 vom Band, Anteil), imBand }
+    function planKennwerte(plan, band) {
+        var B = band || MARKTSTADT_BAND, sl = (plan && plan.slots) || [], R = [], G = 16, gitter = new Map();
+        ((plan && plan.roads) || []).forEach(function (r) { if (r && r.pts && r.pts.length >= 2) R.push(r); });
+        var zelle = function (x, z) { return Math.floor(x / G) + "," + Math.floor(z / G); };
+        var leg = function (k, v) { (gitter.get(k) || gitter.set(k, []).get(k)).push(v); };
+        var segs = [];
+        R.forEach(function (r, ri) {
+            for (var i = 1, s = 0; i < r.pts.length; i++) {
+                var A = r.pts[i - 1], C = r.pts[i], L = Math.hypot(C.x - A.x, C.z - A.z);
+                segs.push({ ri: ri, A: A, C: C, L: L, s0: s, h: (r.w || 0) / 2 });
+                s += L;
+            }
+        });
+        var amSeg = function (g, x, z) {
+            var dx = g.C.x - g.A.x, dz = g.C.z - g.A.z, t = g.L > 1e-9 ? ((x - g.A.x) * dx + (z - g.A.z) * dz) / (g.L * g.L) : 0;
+            t = Math.max(0, Math.min(1, t));
+            var px = g.A.x + dx * t, pz = g.A.z + dz * t;
+            return { d: Math.hypot(x - px, z - pz) - g.h, h: g.h, x: px, z: pz, s: g.s0 + t * g.L, ri: g.ri, seite: dx * (z - g.A.z) - dz * (x - g.A.x) >= 0 ? 1 : -1 };
+        };
+        var naechst = function (x, z, nur) {
+            var b = null;
+            for (var i = 0; i < segs.length; i++) {
+                if (nur != null && segs[i].ri !== nur) continue;
+                var a = amSeg(segs[i], x, z);
+                if (!b || a.d < b.d) b = a;
+            }
+            return b;
+        };
+        var drin = function (o, x, z) {
+            var c = Math.cos(o.phi), s = Math.sin(o.phi), dx = x - o.cx, dz = z - o.cz;
+            return Math.abs(dx * c - dz * s) <= o.ex && Math.abs(dx * s + dz * c) <= o.ez;
+        };
+        var lose = sl.map(function (s, i) {
+            var t = s.tuer || { x: 0, z: -((s.ov && s.ov.D) || 8) / 2 }, c = Math.cos(s.phi || 0), si = Math.sin(s.phi || 0);
+            var tx = s.x + t.x * c + t.z * si, tz = s.z - t.x * si + t.z * c;
+            var L = { i: i, s: s, o: s.obb, tx: tx, tz: tz, n: naechst(tx, tz) };
+            if (L.o) {
+                var r = Math.hypot(L.o.ex, L.o.ez);
+                for (var gx = Math.floor((L.o.cx - r) / G); gx <= Math.floor((L.o.cx + r) / G); gx++)
+                    for (var gz = Math.floor((L.o.cz - r) / G); gz <= Math.floor((L.o.cz + r) / G); gz++) leg(gx + "," + gz, L);
+            }
+            return L;
+        });
+        var fremd = function (L, x, z) {
+            var a = gitter.get(zelle(x, z)) || [];
+            for (var j = 0; j < a.length; j++) if (a[j] !== L && drin(a[j].o, x, z)) return true;
+            return false;
+        };
+        var M = (plan && plan.mauer && plan.mauer.segs) || [];
+        var hart = function (x, z) {
+            for (var i = 0; i < segs.length; i++) if (amSeg(segs[i], x, z).d < 0) return true;
+            for (var j = 0; j < M.length; j++) {
+                var g = M[j], dx = g.x1 - g.x0, dz = g.z1 - g.z0, l2 = dx * dx + dz * dz || 1e-9;
+                var t = Math.max(0, Math.min(1, ((x - g.x0) * dx + (z - g.z0) * dz) / l2));
+                if (Math.hypot(x - g.x0 - dx * t, z - g.z0 - dz * t) < 1) return true;
+            }
+            return false;
+        };
+        lose.forEach(function (L) {
+            var an = !!L.n && L.n.d <= B.anschlussM, k = an ? Math.ceil(Math.hypot(L.n.x - L.tx, L.n.z - L.tz) / 0.5) : 0;
+            for (var j = 1; j < k && an; j++) if (fremd(L, L.tx + ((L.n.x - L.tx) * j) / k, L.tz + ((L.n.z - L.tz) * j) / k)) an = false;
+            L.an = an;
+        });
+        var reihen = new Map(), front = [], tiefe = [];
+        lose.forEach(function (L) {
+            if (!L.an) return;
+            var kk = L.n.ri + ":" + L.n.seite;
+            L.sm = naechst(L.s.x, L.s.z, L.n.ri).s;
+            (reihen.get(kk) || reihen.set(kk, []).get(kk)).push(L);
+            var dx = L.s.x - L.n.x, dz = L.s.z - L.n.z, l = Math.hypot(dx, dz) || 1, vor = Math.hypot(L.tx - L.n.x, L.tz - L.n.z) + 1, d;
+            for (d = 0.5; d < 80; d += 0.5) {
+                var x = L.n.x + (dx / l) * d, z = L.n.z + (dz / l) * d;
+                if ((d > vor && hart(x, z)) || fremd(L, x, z)) break;
+            }
+            tiefe.push(d - L.n.h); // ab dem Rand des Wegs
+        });
+        reihen.forEach(function (a) {
+            a.sort(function (p, q) { return p.sm - q.sm; });
+            for (var i = 0; i < a.length; i++) {
+                var g = [];
+                if (i > 0 && a[i].sm - a[i - 1].sm < 40) g.push(a[i].sm - a[i - 1].sm);
+                if (i + 1 < a.length && a[i + 1].sm - a[i].sm < 40) g.push(a[i + 1].sm - a[i].sm);
+                if (g.length) front.push(g.length > 1 ? (g[0] + g[1]) / 2 : g[0]);
+            }
+        });
+        var q = function (a, f) {
+            if (!a.length) return null;
+            var b = a.slice().sort(function (x, y) { return x - y; });
+            return Math.round(b[Math.min(b.length - 1, Math.floor(f * b.length))] * 100) / 100;
+        };
+        var verteilung = function (a) { return { p10: q(a, 0.1), p50: q(a, 0.5), p90: q(a, 0.9), n: a.length }; };
+        var wege = function (fahr) {
+            var a = [];
+            R.forEach(function (r) {
+                if ((r.w >= VERKEHR_GESETZ.breiteM) !== fahr) return;
+                for (var i = 1; i < r.pts.length; i++) for (var m = Math.round(Math.hypot(r.pts[i].x - r.pts[i - 1].x, r.pts[i].z - r.pts[i - 1].z)); m > 0; m--) a.push(r.w);
+            });
+            return q(a, 0.5);
+        };
+        var P = plan && plan.platz, F = verteilung(front), T = verteilung(tiefe), gP = wege(false);
+        var abw = function (v, soll) { return v == null ? null : Math.round(((v - soll) / soll) * 1000) / 1000; };
+        var A = { front: abw(F.p50, B.losFrontM), tiefe: abw(T.p50, B.losTiefeM), gasse: abw(gP, B.gasseM) };
+        var ohne = lose.filter(function (L) { return !L.an; });
+        return {
+            gebaeude: sl.length, front: F, tiefe: T, gasseP50: gP, fahrP50: wege(true),
+            marktM2: P ? Math.round(4 * P.ex * P.ez) : 0,
+            kirche: sl.some(function (s) { return s.rolle === "kirche"; }), mauer: M.length > 0,
+            ohneAnschluss: ohne.length,
+            ohne: ohne.map(function (L) { return { i: L.i, rolle: L.s.rolle, x: L.s.x, z: L.s.z, d: L.n ? Math.round(L.n.d * 10) / 10 : null }; }),
+            abw: A,
+            imBand: [A.front, A.tiefe, A.gasse].every(function (v) { return v != null && Math.abs(v) <= B.abw; }),
+        };
+    }
     // die Größen-Klasse einer Häuserzahl (die Wände der Klassen: weiler < 8 ≤ dorf < 17 ≤ markt < 27 ≤ stadt < 49 ≤ grossstadt < 141)
+    // DER SELBSTTEST DES MASSES (ohne Welt, ohne Export, in Millisekunden): eine Gasse von 2,1 m längs x, auf ihrer Nordseite vier
+    // Häuser 8,1 m Mitte ↔ Mitte, die Tür zur Gasse, ein Haus 26 m dahinter ohne Weg, die Mauer 31,2 m hinter dem Rand der Gasse —
+    // das Maß MUSS Front 8,1 · Tiefe 31 (±0,5) · Gasse 2,1 · 1 Los ohne Anschluss nennen; ein Bruch wirft beim Namen. → die Kennwerte
+    function planKennwerteSelbsttest() {
+        var haus = function (x, z, phi) {
+            return { x: x, z: z, phi: phi, rolle: "wohnhaus", tuer: { x: 0, z: -4 }, obb: { cx: x, cz: z, phi: phi, ex: 3, ez: 4 } };
+        };
+        var pts = [];
+        for (var x = -20; x <= 40; x += 3) pts.push({ x: x, z: 0 });
+        // die Tür liegt haus-lokal bei z = −4 (phi 0: zur Gasse), 0,5 m vor ihrem Rand; die Mauer 1 m dick ab 32,25 m
+        var slots = [0, 8.1, 16.2, 24.3].map(function (x) { return haus(x, 5.55, 0); });
+        slots.push(haus(-15, 30, 0));
+        var K = planKennwerte({
+            slots: slots,
+            roads: [{ pts: pts, w: 2.1 }],
+            mauer: { segs: [{ x0: -20, z0: 33.25, x1: 40, z1: 33.25 }] },
+        });
+        var fehl = [];
+        if (K.front.p50 !== 8.1) fehl.push("Front " + K.front.p50 + " statt 8,1");
+        if (!(Math.abs(K.tiefe.p50 - 31.2) <= 0.5)) fehl.push("Tiefe " + K.tiefe.p50 + " statt 31,2");
+        if (K.gasseP50 !== 2.1) fehl.push("Gasse " + K.gasseP50 + " statt 2,1");
+        if (K.ohneAnschluss !== 1) fehl.push(K.ohneAnschluss + " Lose ohne Anschluss statt 1");
+        if (fehl.length) throw new Error("fachwerk planKennwerte: " + fehl.join(" · "));
+        return K;
+    }
     var GROESSE_BAND = [["weiler", 8], ["dorf", 17], ["markt", 27], ["stadt", 49], ["grossstadt", 141], ["metropole", Infinity]];
     function groesseVon(n) {
         for (var k = 0; ; k++) if (n < GROESSE_BAND[k][1]) return GROESSE_BAND[k][0];
@@ -19820,6 +19978,9 @@
         // N5.7 — der Settlement-Export + die Dorf-Quelle (Shell-Aliasse lesen sie)
         exportSettlement: exportSettlement,
         ortPlan: ortPlan, // K10 — der Plan v2 auf der Gelände-Funktion (der Wirt reicht ctx.hoeheAt)
+        planKennwerte: planKennwerte, // mensch.stadt.groesse S2 — das Maß eines Plans v1 gegen das Band der Marktstadt
+        planKennwerteSelbsttest: planKennwerteSelbsttest, // das Maß an einer Gasse bekannter Maße (wirft beim Namen)
+        MARKTSTADT_BAND: MARKTSTADT_BAND, // das Band realer Marktstädte, Herkunft je Wert
         get FLUR_GESETZ() {
             return flurKern().FLUR_GESETZ;
         }, // mensch.nahrung.flur S2 — die Gewannflur: Hufe, Anteil des Ackers, Streifen, Terrasse
