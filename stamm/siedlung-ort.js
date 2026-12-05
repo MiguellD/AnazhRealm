@@ -278,11 +278,14 @@ class AnazhRealm_siedlung_ort {
         // DER HIMMEL IST EIN EINGANG JEDES PLANS (`_himmelDesPlans`): das gehaltene Wort regnet in jeden Auftrag, auch in den des Worts
         const himmel = this._himmelDesPlans();
         if (himmel !== undefined) d.himmel = himmel;
-        // DAS KLIMA IST EIN EINGANG DES PLANS (haus-gestalt, fachwerk `REGION_KLIMA`): der Kanal liest kein Klima selbst — wer ein Dorf
-        // OHNE WORT bestellt, legt das Klima seines Orts in den Auftrag (`_zellEingang`: die Zelle des Dorf-Zugs, ihr Gedächtnis), und
-        // wer den Plan nachrechnet, rechnet mit demselben Eingang denselben Plan (gate:settlement Teil O: der Plan-Hash Studio = Welt).
-        // Der Plan eines Worts (der Satz „dorf 7 300“, sein Gedächtnis „d:…“ und die Kacheln seiner Stadt) trägt keins: er ist eine
-        // Funktion des Worts allein, derselbe an jedem Ort, für jeden, der ihn teilt.
+        // DAS KLIMA IST EIN EINGANG JEDES PLANS (haus-gestalt, fachwerk `REGION_KLIMA`; mensch.nahrung.jenseits S1 „nur in passendem
+        // Klima“): der Kanal legt das EINE Klima der Welt (`_siedlungKlima`, gelaende-core `ortKlima`) in JEDEN Auftrag — die Zelle, ihr
+        // Gedächtnis, der Satz „dorf 7 300“, sein Gedächtnis „d:…“ und die Kacheln seiner Stadt. Ohne es baut fachwerk `exportSettlement`
+        // die Gärtnerei ohne Urteil (`gartenFehlt`); so entsteht kein Plan mehr ohne Klima. Bis flur 23 trug der Plan eines Worts keins
+        // („eine Funktion des Worts allein“ — Höhe und Trassen las er doch am Ort): 11 von 13 Gärtnereien der Meister-Welt (die Orte
+        // „d:…“, Lomami 601109835, Nacova 3291701296) bauten ohne Urteil, und die Mitte seiner Stadt stand in einem anderen Klima als
+        // ihre fernen Massen (`kachelMassen` las es schon). Wer den Plan nachrechnet, legt dasselbe Klima (gate:settlement Teil O).
+        d.klima = this._siedlungKlima();
         // DAS WASSER DES RASTERS (die Stadt-Grammatik liest es, fachwerk `dorfLayout`): der Faden nennt je Zelle im Umkreis des
         // Plans (fachwerk `wasserReich`: der Ring der Stadt samt Vorstadt, 0 für das Dorf), ob dort das Wasser des Gesetzes steht (`nass`, das Urteil der Ort-Wahl) — seine Kacheln
         // liegen, bevor er urteilt (`_ensureHydroTilesAround`, wie die Ort-Wahl)
@@ -3080,23 +3083,21 @@ class AnazhRealm_siedlung_ort {
         const [qx, qz] = [Math.min(t.x + h, Math.max(t.x - h, p.x)), Math.min(t.z + h, Math.max(t.z - h, p.z))];
         return [qx, qz, AnazhRealm.STADT_FERNE.nahM, true];
     }
-    // DER EINGANG EINER ZELLE (haus-gestalt): ihre Zeit (`_zellZeit`), dazu das Klima ihres Orts — auch das Viertel einer Stadt
-    // (`kachel`): es steht im selben Klima wie jedes Dorf (flur12; seine Massen der Ferne lesen dasselbe, `_stadtFerneTakt`). Bis
-    // hier trug die Kachel keins: ihre Gärtnerei baute ohne Klima-Urteil (Bruch „GARTEN … klima fehlt am Ort 601109835“, Daetert),
-    // und ihre Region und Mitte fielen aus dem Würfel statt aus dem Klima (stadt-core `viertelWort`). Leser: der Export der Zelle (`_dorfBereiten`) und ihres Gedächtnisses (`_ortDp`).
+    // DER EINGANG EINER ZELLE (haus-gestalt): ihre Zeit (`_zellZeit`); das Klima ihres Orts legt der Kanal in jeden Plan
+    // (`_foundryRequestSettlement`, flur 23) — auch in das Viertel einer Stadt (`kachel`, flur12; seine Massen der Ferne lesen
+    // dasselbe, `_stadtFerneTakt`). Leser: der Export der Zelle (`_dorfBereiten`) und ihres Gedächtnisses (`_ortDp`).
     // Dazu die MUNDART ihres Orts (Karte 2 mensch.kultur.sprache#4, `_mundartAm`): gelesen an der Mitte der Zelle („cx,cz“, die
     // Zelle von `SIEDLUNG.cellM`) oder am Genesis-Ort („start“) — EIN Punkt je Schlüssel, damit der Export und das Gedächtnis
     // denselben Plan rechnen (der Plan-Hash Studio = Welt); die Stelle des Dorfs liegt im selben Tal.
     _zellEingang(key, seed) {
         const z = this._zellZeit(key, seed);
-        if (z.kachel) return Object.assign(z, { klima: this._siedlungKlima() });
+        if (z.kachel) return z;
         const m = /^(-?\d+),(-?\d+)$/.exec(key);
         const c = AnazhRealm._siedlungGesetz().cellM;
         const o = m ? { x: (+m[1] + 0.5) * c, z: (+m[2] + 0.5) * c } : key === "start" ? this._genesisMitte() : null;
         if (!o) throw new Error(`ORT: die Zelle „${key}" trägt keinen Ort für ihre Mundart (start ohne Genesis-Ort?)`);
-        const klima = this._siedlungKlima();
-        const nachbarn = this._zellNachbarn(key, seed, o, z, klima);
-        return Object.assign(z, { klima, mundart: this._mundartAm(o.x, o.z) }, nachbarn.length ? { nachbarn } : null);
+        const nachbarn = this._zellNachbarn(key, seed, o, z, this._siedlungKlima());
+        return Object.assign(z, { mundart: this._mundartAm(o.x, o.z) }, nachbarn.length ? { nachbarn } : null);
     }
     // DIE NACHBARN FREMDER REGION (mensch.kultur.diffusion S1): je Zelle binnen fachwerk `NACHBAR_M` um den Ort `o` der Zelle `key`,
     // die ein Dorf trägt (`_autoSettlementCellInfo`), die Region, die ihr Plan trüge (fachwerk `regionVon` aus ihrem Eingang:

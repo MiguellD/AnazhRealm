@@ -5077,9 +5077,9 @@ hauptLauf(async () => {
                             res.err = `der Dorf-Zug baut an ${messort.join("/")} kein Dorf der Zelle ${zelle}`;
                             return res;
                         }
-                        // das Dorf ohne Wort plant im Klima seines Orts (`_zellEingang`) — die Linse reicht es als Argument aus dem
-                        // Ort-Gesetz des Geländes (gelaende-core `ortGesetz`, sein Klima `ortKlima`: Temperatur, Spende, Niederschlag,
-                        // Schneefall), nicht aus dem Leser der Welt; der Akt (ein Wort) trägt keins
+                        // jeder Plan plant im Klima seines Orts (der Kanal `_foundryRequestSettlement` legt es, auch für den Akt eines
+                        // Worts) — die Linse reicht es als Argument aus dem Ort-Gesetz des Geländes (gelaende-core `ortGesetz`, sein
+                        // Klima `ortKlima`: Temperatur, Spende, Niederschlag, Schneefall), nicht aus dem Leser der Welt
                         const klima = globalThis.__gelaendeCore.ortKlima(L.ort);
                         // ebenso die MUNDART der Zelle (sprache#4): an ihrer Mitte der Weg des Wassers bis zur Senke (gelaende-core
                         // `talWeg`), dort das Gesetz der Saat (fachwerk `mundartVon`) — aus den Kernen, nie aus `_mundartAm`
