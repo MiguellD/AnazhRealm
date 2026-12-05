@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.nahrung.hand",
+ "sprosse": 3,
+ "sha": "5a2a8c572efd71c97b6c3b9f1bb2cadd1b198d1d",
+ "gelandet": false,
+ "datum": "2026-12-05T04:54:52.992Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "erntetag_foto_pct": null,
+   "flaeche_stunde_abw_pct": 136.82
+  },
+  "soll": [
+   {
+    "wort": "erntetag_foto_pct",
+    "richtung": "≤",
+    "soll": 65,
+    "einheit": "%"
+   },
+   {
+    "wort": "flaeche_stunde_abw_pct",
+    "richtung": "≤",
+    "soll": 30,
+    "einheit": "%"
+   }
+  ],
+  "richter": "0e10d3f05a46",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Erntetag gegen Foto ≤ 65 %"
+  ],
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.nahrung.hand S3: erntetag_foto_pct ohne Zahl (≤ 65) · flaeche_stunde_abw_pct 136.82 (≤ 30) · am Ort 4014218534 · das Soll des Buchs reißt: flaeche_stunde_abw_pct 136.82 % (≤ 30)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 2146 s)",
+  "fenster": {
+   "bild_p95_ms": 20.68,
+   "bild_max_ms": 53.38,
+   "bilder": 3764,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 2146 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 1, spielZeit 2146 s)"
+   ],
+   "vram_mb": 200,
+   "heap_mb": 455.2
+  }
+ }
+}
