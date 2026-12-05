@@ -1,0 +1,71 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "85655ec19d470ac08e3db51d2cd14bb1a70fa98d",
+ "datum": "2026-12-04T22:29:27.080Z",
+ "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 83.78 (≤ 20) · am Ort 570977236 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 83.78 % (≤ 20) · Akt 84 omen",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: spiegel 12, spielZeit 3334 s)",
+    "fenster": {
+     "bild_p95_ms": 499.98,
+     "bild_max_ms": 2126.47,
+     "bilder": 1146,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: spiegel 12, spielZeit 3334 s)",
+     "brach": [
+      "Welt steht nicht (offen: spiegel 12, spielZeit 3334 s)",
+      "Akt 113 omen-b · bild"
+     ],
+     "vram_mb": 142.1,
+     "heap_mb": 1289.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.geist.tag.2.85655ec1-gtx-a0763a25.json"
+  ],
+  "koepfe": [
+   "85655ec19d470ac08e3db51d2cd14bb1a70fa98d"
+  ],
+  "richter": "1280b0e21930",
+  "orte": [
+   "1347497186",
+   "1496180800",
+   "1939795180",
+   "2355216260",
+   "3172719722",
+   "3175448704",
+   "363366173",
+   "3706346969",
+   "3720948303",
+   "4014218534",
+   "570977236",
+   "594043044",
+   "688036890",
+   "7",
+   "822913027",
+   "929425277",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "akte_stunde_atus_profil_pct": {
+    "wert": 249.51,
+    "ort": "822913027"
+   }
+  },
+  "akten": 169,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

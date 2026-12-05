@@ -1,0 +1,130 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "91abb000ef747fac69549ece2d26532ce98646a1",
+ "datum": "2026-12-04T21:51:39.175Z",
+ "soll": "Blindurteil ≤ 65 %; Terrassen über Schwelle ≥ 80 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 79.52 (≥ 80) · am Ort 1948617971 · das Soll des Buchs reißt: terrassen_ueber_schwelle_pct 79.52 % (≥ 80)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: spiegel 11, spielZeit 1327 s)",
+    "fenster": {
+     "bild_p95_ms": 299.96,
+     "bild_max_ms": 2276.06,
+     "bilder": 878,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: spiegel 11, spielZeit 1327 s)",
+     "brach": [
+      "Welt steht nicht (offen: spiegel 11, spielZeit 1327 s)"
+     ],
+     "vram_mb": 185.9,
+     "heap_mb": 717.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.erdbau.3.91abb000-gtx-2e9cf62a.json"
+  ],
+  "koepfe": [
+   "91abb000ef747fac69549ece2d26532ce98646a1"
+  ],
+  "richter": "c64248d60c6f",
+  "orte": [
+   "1126391640",
+   "123428726",
+   "1289892078",
+   "1318460516",
+   "1323447316",
+   "1323922955",
+   "1347497186",
+   "1352015754",
+   "1415214866",
+   "1433515420",
+   "1449982435",
+   "1458094230",
+   "1496180800",
+   "1589865774",
+   "1623421012",
+   "1628797770",
+   "1679557124",
+   "1751349452",
+   "1850082666",
+   "189847654",
+   "1939795180",
+   "1948617971",
+   "2124744580",
+   "2154125056",
+   "2178372821",
+   "2272453100",
+   "2289175164",
+   "2290317484",
+   "2355216260",
+   "2481923152",
+   "2522083790",
+   "255352188",
+   "2574084708",
+   "2681021420",
+   "2767894706",
+   "3044522844",
+   "3078078082",
+   "3172719722",
+   "3175448704",
+   "3308271496",
+   "3394419856",
+   "3402897500",
+   "3407287696",
+   "3574544471",
+   "3630839056",
+   "363366173",
+   "3706346969",
+   "3720948303",
+   "372942616",
+   "3743395432",
+   "3776939100",
+   "3816131951",
+   "3876614159",
+   "3944715290",
+   "4014218534",
+   "4019148856",
+   "4052704094",
+   "4130610288",
+   "4209202968",
+   "427560490",
+   "451823308",
+   "496348792",
+   "551844462",
+   "553569948",
+   "58773224",
+   "594043044",
+   "601109835",
+   "654481652",
+   "688036890",
+   "7",
+   "750168212",
+   "756783804",
+   "790339042",
+   "822913027",
+   "929425277",
+   "968910950",
+   "98432921"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "terrassen_ueber_schwelle_pct": {
+    "wert": 0,
+    "ort": "790339042"
+   }
+  },
+  "akten": 837,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

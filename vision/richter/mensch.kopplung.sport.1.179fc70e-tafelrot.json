@@ -1,0 +1,84 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "179fc70e7dcf1301a0608e35e1224659e746cb82",
+ "datum": "2026-12-04T23:04:02.015Z",
+ "soll": "Anteil im Spiel 5–15 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 4.91 (≥ 5) · anteil_spiel_max_pct 4.91 (≤ 15) · am Ort 1496180800 · das Soll des Buchs reißt: anteil_spiel_min_pct 4.91 % (≥ 5) · Akt 84 omen",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 253 omen-a · eval · Akt 252 omen-a · bild · Akt 251 omen-d · probe · Akt 250 omen-a · eval · Akt 249 omen-a · bild · Akt 248 omen-a · eval · Akt 247 omen-a · bild · Akt 246 omen-a · eval · Akt 245 omen-a · bild · Akt 244 omen-a · eval · Akt 243 c-welt · probe",
+    "fenster": {
+     "bild_p95_ms": 50.16,
+     "bild_max_ms": 16908.02,
+     "bilder": 886,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 253 omen-a · eval",
+      "Akt 252 omen-a · bild",
+      "Akt 251 omen-d · probe",
+      "Akt 250 omen-a · eval",
+      "Akt 249 omen-a · bild",
+      "Akt 248 omen-a · eval",
+      "Akt 247 omen-a · bild",
+      "Akt 246 omen-a · eval",
+      "Akt 245 omen-a · bild",
+      "Akt 244 omen-a · eval",
+      "Akt 243 c-welt · probe"
+     ],
+     "vram_mb": 223.7,
+     "heap_mb": 1531.8
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.sport.1.179fc70e-gtx-8099255c.json"
+  ],
+  "koepfe": [
+   "179fc70e7dcf1301a0608e35e1224659e746cb82"
+  ],
+  "richter": "9635b991bc91",
+  "orte": [
+   "1347497186",
+   "1496180800",
+   "1939795180",
+   "2124744580",
+   "2355216260",
+   "3172719722",
+   "3175448704",
+   "363366173",
+   "3706346969",
+   "3720948303",
+   "4014218534",
+   "570977236",
+   "594043044",
+   "688036890",
+   "7",
+   "822913027",
+   "929425277",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "anteil_spiel_min_pct": {
+    "wert": 1.27,
+    "ort": "3172719722"
+   },
+   "anteil_spiel_max_pct": {
+    "wert": 9.94,
+    "ort": "363366173"
+   }
+  },
+  "akten": 205,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

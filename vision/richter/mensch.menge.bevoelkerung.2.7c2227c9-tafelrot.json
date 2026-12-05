@@ -1,0 +1,94 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "7c2227c973b76bb7327a6c1b48f54470f3e3376a",
+ "datum": "2026-12-05T00:00:42.925Z",
+ "soll": "20 Stichproben-Personen ± 2 m angetroffen",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 399.43 (≤ 2) · am Ort 1496180800 · das Soll des Buchs reißt: stichproben_personen_abw_m 399.43 Erd-m (≤ 2) · Akt 47 folge",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 2, spielZeit 889 s)",
+    "fenster": {
+     "bild_p95_ms": 60.37,
+     "bild_max_ms": 2917.57,
+     "bilder": 1395,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 2, spielZeit 889 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 2, spielZeit 889 s)",
+      "Akt 97 omen-d · eval",
+      "Akt 96 omen-d · bild",
+      "Akt 95 omen-d · eval",
+      "Akt 94 omen-d · eval",
+      "Akt 93 omen-d · bild",
+      "Akt 92 omen-d · eval",
+      "Akt 91 omen-welt · probe"
+     ],
+     "vram_mb": 173.3,
+     "heap_mb": 586.4
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 49.79 (≤ 2) · am Ort 4014218534 · das Soll des Buchs reißt: stichproben_personen_abw_m 49.79 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: felder 30, spielZeit 993 s)",
+    "fenster": {
+     "bild_p95_ms": 36.43,
+     "bild_max_ms": 2442.37,
+     "bilder": 2370,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: felder 30, spielZeit 993 s)",
+     "brach": [
+      "Welt steht nicht (offen: felder 30, spielZeit 993 s)",
+      "Akt 47 meister · bild"
+     ],
+     "vram_mb": 172.1,
+     "heap_mb": 713
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.bevoelkerung.2.7c2227c9-gtx-8099255c.json",
+   "mensch.menge.bevoelkerung.2.7c2227c9-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "7c2227c973b76bb7327a6c1b48f54470f3e3376a"
+  ],
+  "richter": "861e7c12a12c",
+  "orte": [
+   "1496180800",
+   "2355216260",
+   "2496047866",
+   "363366173",
+   "3706346969",
+   "4014218534",
+   "570977236",
+   "594043044",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "stichproben_personen_abw_m": {
+    "wert": 677.26,
+    "ort": "2496047866"
+   }
+  },
+  "akten": 109,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

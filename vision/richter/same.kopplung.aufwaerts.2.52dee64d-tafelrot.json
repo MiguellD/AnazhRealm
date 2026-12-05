@@ -1,0 +1,91 @@
+{
+ "leiter": "same.kopplung.aufwaerts",
+ "sprosse": 2,
+ "sha": "52dee64ddfe6aec21cf39d0bb5d24577d1917c09",
+ "datum": "2026-12-04T19:36:11.625Z",
+ "soll": "Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥ 0,6); Bildpaar aus 10 km ΔE ≥ 5 an der Tat, sonst ≤ 1",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT same.kopplung.aufwaerts S2: rodung_bevoelkerung_r 0.99 (≥ 0.6) · bildpaar_10km_delta_e_tat 4.92 (≥ 5) · bildpaar_10km_delta_e_sonst_max 0 (≤ 1) · am Ort -851,-3696 · das Soll des Buchs reißt: bildpaar_10km_delta_e_tat 4.92 ΔE (≥ 5) · Akt 337 folge",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: chunks 45, spielZeit 2264 s)",
+    "fenster": {
+     "bild_p95_ms": 166.82,
+     "bild_max_ms": 10156.19,
+     "bilder": 694,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 45, spielZeit 2264 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 45, spielZeit 2264 s)",
+      "der Ring trägt nur 54.7 s (der Ring ist voll)",
+      "Akt 388 AnazhRealm-stimme · probe",
+      "Akt 386 AnazhRealm-licht · probe",
+      "Akt 385 AnazhRealm-stimme · probe"
+     ],
+     "vram_mb": 250.6,
+     "heap_mb": 745.3
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.kopplung.aufwaerts.2.52dee64d-radeon-c29e51b6.json"
+  ],
+  "koepfe": [
+   "52dee64ddfe6aec21cf39d0bb5d24577d1917c09"
+  ],
+  "richter": "03e1601e000e",
+  "orte": [
+   "-1120,-600",
+   "-1168,-652",
+   "-1168,-690",
+   "-1168,-720",
+   "-1168,-760",
+   "-125,-309",
+   "-126,2128",
+   "-1290,-1307",
+   "-1436,1410",
+   "-1617,-865",
+   "-1673,1075",
+   "-2062,-2455",
+   "-2484,-2902",
+   "-2897,-2482",
+   "-3251,361",
+   "-3698,-942",
+   "-610,636",
+   "-851,-3696",
+   "1147,-1087",
+   "124,-2446",
+   "2293,-849",
+   "545,-250",
+   "546,-250",
+   "620,178",
+   "690,-110",
+   "921,1475"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "rodung_bevoelkerung_r": {
+    "wert": -0.78,
+    "ort": "-125,-309"
+   },
+   "bildpaar_10km_delta_e_tat": {
+    "wert": 0.08,
+    "ort": "-1120,-600"
+   },
+   "bildpaar_10km_delta_e_sonst_max": {
+    "wert": 0.21,
+    "ort": "-1168,-720"
+   }
+  },
+  "akten": 51,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

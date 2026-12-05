@@ -1,0 +1,66 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "5e7b4e18660631dbd32ad63e7bf552f0cd6ac6a3",
+ "datum": "2026-12-04T19:56:38.713Z",
+ "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 244.82 (≤ 20) · am Ort 822913027 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 244.82 % (≤ 20)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: chunks 4, wald 461, spiegel 19, blende 28, spielZeit 554 s)",
+    "fenster": {
+     "bild_p95_ms": 145.55,
+     "bild_max_ms": 17938.84,
+     "bilder": 638,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 4, wald 461, spiegel 19, blende 28, spielZeit 554 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 4, wald 461, spiegel 19, blende 28, spielZeit 554 s)",
+      "Akt 29 flur · bild",
+      "Akt 28 wetter · eval"
+     ],
+     "vram_mb": 229.2,
+     "heap_mb": 658.5
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.geist.tag.2.5e7b4e18-radeon-de8f207c.json"
+  ],
+  "koepfe": [
+   "5e7b4e18660631dbd32ad63e7bf552f0cd6ac6a3"
+  ],
+  "richter": "1280b0e21930",
+  "orte": [
+   "1347497186",
+   "1939795180",
+   "2355216260",
+   "3172719722",
+   "3175448704",
+   "4014218534",
+   "594043044",
+   "688036890",
+   "7",
+   "822913027",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "akte_stunde_atus_profil_pct": {
+    "wert": 244.82,
+    "ort": "822913027"
+   }
+  },
+  "akten": 84,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

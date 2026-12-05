@@ -1,0 +1,60 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "2c528494d13b5fecd766f71973c520a75f0780d4",
+ "datum": "2026-12-04T22:20:15.028Z",
+ "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 35 (≥ 90) · am Ort 822913027 · das Soll des Buchs reißt: mahl_feld_pct 35 % (≥ 90) · Akt 147 wetter",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: chunks 24, horizont 2, spielZeit 3941 s)",
+    "fenster": {
+     "bild_p95_ms": 50.24,
+     "bild_max_ms": 1338.36,
+     "bilder": 1890,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 24, horizont 2, spielZeit 3941 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 24, horizont 2, spielZeit 3941 s)",
+      "Akt 155 folge · tausch"
+     ],
+     "vram_mb": 132.5,
+     "heap_mb": 398.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.kreislauf.1.2c528494-radeon-de8f207c.json"
+  ],
+  "koepfe": [
+   "2c528494d13b5fecd766f71973c520a75f0780d4"
+  ],
+  "richter": "6ee0a8248098",
+  "orte": [
+   "1496180800",
+   "3720948303",
+   "4014218534",
+   "594043044",
+   "822913027",
+   "929425277"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "mahl_feld_pct": {
+    "wert": 0,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 22,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

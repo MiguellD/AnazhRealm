@@ -1,0 +1,134 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "9d7f41cd45b432e32a65fd0d243b4a5edebc19b1",
+ "datum": "2026-12-04T23:41:58.230Z",
+ "soll": "Feldgrößen-Verteilung gegen reale Flur KS ≤ 0,25, Blindurteil ≤ 65 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.26 (≤ 0.25) · am Ort 822913027 · das Soll des Buchs reißt: verteilung_reale_flur_ks 0.26 zahl (≤ 0.25)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: horizont 3, spielZeit 99 s)",
+    "fenster": {
+     "bild_p95_ms": 250.02,
+     "bild_max_ms": 5666.9,
+     "bilder": 1143,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: horizont 3, spielZeit 99 s)",
+     "brach": [
+      "Welt steht nicht (offen: horizont 3, spielZeit 99 s)",
+      "der Ring trägt nur 55.3 s (der Ring ist voll)",
+      "Akt 10 omen-d · eval",
+      "Akt 5 folge · tausch"
+     ],
+     "vram_mb": 134.2,
+     "heap_mb": 860.8
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.flur.2.9d7f41cd-gtx-de8f207c.json"
+  ],
+  "koepfe": [
+   "9d7f41cd45b432e32a65fd0d243b4a5edebc19b1"
+  ],
+  "richter": "22460bfe14d8",
+  "orte": [
+   "1126391640",
+   "1253150874",
+   "1256336840",
+   "1302354430",
+   "1323922955",
+   "1388763646",
+   "1415214866",
+   "1433515420",
+   "1458094230",
+   "1496180800",
+   "1556758908",
+   "1589865774",
+   "1614873240",
+   "1623421012",
+   "1628797770",
+   "1721241171",
+   "1751349452",
+   "1939795180",
+   "1948617971",
+   "1956662632",
+   "203341088",
+   "207027114",
+   "2082192944",
+   "2102996986",
+   "2124744580",
+   "2142030560",
+   "2272453100",
+   "2290317484",
+   "2316325624",
+   "2343361988",
+   "2397424772",
+   "241269202",
+   "2496047866",
+   "2532191884",
+   "255352188",
+   "2658809018",
+   "2841713854",
+   "2893774378",
+   "3044522844",
+   "3073044012",
+   "3088511402",
+   "309970062",
+   "3175448704",
+   "3245211698",
+   "3359976508",
+   "3402897500",
+   "3407287696",
+   "3423342064",
+   "3429693876",
+   "3461530332",
+   "3574544471",
+   "3630839056",
+   "363366173",
+   "3638110662",
+   "3706346969",
+   "3720948303",
+   "372942616",
+   "3776939100",
+   "3876614159",
+   "3878053186",
+   "4014218534",
+   "4130610288",
+   "4175719230",
+   "4209202968",
+   "427560490",
+   "496348792",
+   "551844462",
+   "553569948",
+   "570977236",
+   "58773224",
+   "594043044",
+   "601109835",
+   "750168212",
+   "822913027",
+   "929425277",
+   "930286066",
+   "968910950",
+   "98432921"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "verteilung_reale_flur_ks": {
+    "wert": 0.34,
+    "ort": "98432921"
+   }
+  },
+  "akten": 1789,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "52dee64ddfe6aec21cf39d0bb5d24577d1917c09",
+ "datum": "2026-12-04T19:36:11.625Z",
+ "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 37.6 (≤ 20) · am Ort 594043044 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 37.6 % (≤ 20)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: chunks 45, spielZeit 2264 s)",
+    "fenster": {
+     "bild_p95_ms": 166.82,
+     "bild_max_ms": 10156.19,
+     "bilder": 694,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 45, spielZeit 2264 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 45, spielZeit 2264 s)",
+      "der Ring trägt nur 54.7 s (der Ring ist voll)",
+      "Akt 388 AnazhRealm-stimme · probe",
+      "Akt 386 AnazhRealm-licht · probe",
+      "Akt 385 AnazhRealm-stimme · probe"
+     ],
+     "vram_mb": 250.6,
+     "heap_mb": 745.3
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.geist.tag.2.52dee64d-radeon-a2884085.json"
+  ],
+  "koepfe": [
+   "52dee64ddfe6aec21cf39d0bb5d24577d1917c09"
+  ],
+  "richter": "1280b0e21930",
+  "orte": [
+   "1347497186",
+   "1939795180",
+   "2355216260",
+   "3172719722",
+   "4014218534",
+   "594043044",
+   "688036890",
+   "7",
+   "822913027",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "akte_stunde_atus_profil_pct": {
+    "wert": 63.11,
+    "ort": "1347497186"
+   }
+  },
+  "akten": 76,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

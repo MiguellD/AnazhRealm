@@ -1,0 +1,127 @@
+{
+ "leiter": "same.kopplung.aufwaerts",
+ "sprosse": 2,
+ "sha": "f00e84c739f2f0f09e95e4ec72b8b015c431aaa4",
+ "datum": "2026-12-04T21:44:19.364Z",
+ "soll": "Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥ 0,6); Bildpaar aus 10 km ΔE ≥ 5 an der Tat, sonst ≤ 1",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.kopplung.aufwaerts S2: rodung_bevoelkerung_r 0.94 (≥ 0.6) · bildpaar_10km_delta_e_tat 4.63 (≥ 5) · bildpaar_10km_delta_e_sonst_max 0 (≤ 1) · am Ort 290,-78 · das Soll des Buchs reißt: bildpaar_10km_delta_e_tat 4.63 ΔE (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: chunks 28, horizont 8, spielZeit 993 s)",
+    "fenster": {
+     "bild_p95_ms": 44.94,
+     "bild_max_ms": 8978.34,
+     "bilder": 1902,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 28, horizont 8, spielZeit 993 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 28, horizont 8, spielZeit 993 s)",
+      "Akt 6 omen · tausch"
+     ],
+     "vram_mb": 163.9,
+     "heap_mb": 583.6
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.kopplung.aufwaerts.2.f00e84c7-gtx-e29777ee.json"
+  ],
+  "koepfe": [
+   "f00e84c739f2f0f09e95e4ec72b8b015c431aaa4"
+  ],
+  "richter": "03e1601e000e",
+  "orte": [
+   "-1024,-343",
+   "-1043,-376",
+   "-1120,-600",
+   "-1168,-652",
+   "-1168,-690",
+   "-1168,-720",
+   "-1168,-760",
+   "-125,-309",
+   "-126,2128",
+   "-1285,-832",
+   "-1290,-1307",
+   "-1436,1410",
+   "-1617,-865",
+   "-1673,1075",
+   "-1725,5002",
+   "-176,-308",
+   "-178,209",
+   "-1866,-881",
+   "-205,29",
+   "-2062,-2455",
+   "-2365,3493",
+   "-2484,-2902",
+   "-2897,-2482",
+   "-29,204",
+   "-3151,4217",
+   "-3208,-558",
+   "-3251,361",
+   "-3254,-855",
+   "-3348,-873",
+   "-3356,-1025",
+   "-3486,-523",
+   "-35,-262",
+   "-3506,2138",
+   "-3680,3252",
+   "-3698,-942",
+   "-4236,416",
+   "-425,-1359",
+   "-4482,-1205",
+   "-4486,1768",
+   "-4752,-1966",
+   "-5203,1111",
+   "-5311,-671",
+   "-54,-182",
+   "-610,636",
+   "-6235,-2141",
+   "-644,2946",
+   "-761,-548",
+   "-775,-656",
+   "-811,-708",
+   "-851,-3696",
+   "-905,-726",
+   "-913,-878",
+   "1147,-1087",
+   "124,-2446",
+   "144,309",
+   "2293,-849",
+   "2423,418",
+   "2424,1954",
+   "290,-78",
+   "545,-250",
+   "546,-250",
+   "620,178",
+   "637,2994",
+   "690,-110",
+   "921,1475"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "rodung_bevoelkerung_r": {
+    "wert": -0.78,
+    "ort": "-125,-309"
+   },
+   "bildpaar_10km_delta_e_tat": {
+    "wert": 0.08,
+    "ort": "-1120,-600"
+   },
+   "bildpaar_10km_delta_e_sonst_max": {
+    "wert": 0.21,
+    "ort": "-1168,-720"
+   }
+  },
+  "akten": 621,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "leiter": "leben.evolution.zivilisation",
+ "sprosse": 2,
+ "sha": "179fc70e7dcf1301a0608e35e1224659e746cb82",
+ "datum": "2026-12-04T23:04:02.015Z",
+ "soll": "Gruppengröße steigt mit Räuberdichte über 100 Saaten",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho 0 (> 0) · gruppe_raeuber_p 1 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho 0 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 1 zahl (≤ 0.05) · Akt 245 omen-a",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 253 omen-a · eval · Akt 252 omen-a · bild · Akt 251 omen-d · probe · Akt 250 omen-a · eval · Akt 249 omen-a · bild · Akt 248 omen-a · eval · Akt 247 omen-a · bild · Akt 246 omen-a · eval · Akt 245 omen-a · bild · Akt 244 omen-a · eval · Akt 243 c-welt · probe",
+    "fenster": {
+     "bild_p95_ms": 50.16,
+     "bild_max_ms": 16908.02,
+     "bilder": 886,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 253 omen-a · eval",
+      "Akt 252 omen-a · bild",
+      "Akt 251 omen-d · probe",
+      "Akt 250 omen-a · eval",
+      "Akt 249 omen-a · bild",
+      "Akt 248 omen-a · eval",
+      "Akt 247 omen-a · bild",
+      "Akt 246 omen-a · eval",
+      "Akt 245 omen-a · bild",
+      "Akt 244 omen-a · eval",
+      "Akt 243 c-welt · probe"
+     ],
+     "vram_mb": 223.7,
+     "heap_mb": 1531.8
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.evolution.zivilisation.2.179fc70e-gtx-4a1c4cee.json"
+  ],
+  "koepfe": [
+   "179fc70e7dcf1301a0608e35e1224659e746cb82"
+  ],
+  "richter": "4fa5a0aebbcf",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "gruppe_raeuber_rho": {
+    "wert": 0,
+    "ort": "anazh-realm-seed"
+   },
+   "gruppe_raeuber_p": {
+    "wert": 1,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 1,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

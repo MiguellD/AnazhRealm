@@ -1,0 +1,70 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "7c2227c973b76bb7327a6c1b48f54470f3e3376a",
+ "datum": "2026-12-05T00:00:08.749Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.01 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort alemannisch · das Soll des Buchs reißt: delta_albedo_30d 0.01 zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 2, spielZeit 889 s)",
+    "fenster": {
+     "bild_p95_ms": 60.37,
+     "bild_max_ms": 2917.57,
+     "bilder": 1395,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 2, spielZeit 889 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 2, spielZeit 889 s)",
+      "Akt 97 omen-d · eval",
+      "Akt 96 omen-d · bild",
+      "Akt 95 omen-d · eval",
+      "Akt 94 omen-d · eval",
+      "Akt 93 omen-d · bild",
+      "Akt 92 omen-d · eval",
+      "Akt 91 omen-welt · probe"
+     ],
+     "vram_mb": 173.3,
+     "heap_mb": 586.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.7c2227c9-gtx-5cac728d.json"
+  ],
+  "koepfe": [
+   "7c2227c973b76bb7327a6c1b48f54470f3e3376a"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "alemannisch",
+   "chinesisch",
+   "mittelalterlich",
+   "norwegisch",
+   "schwarzwald",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "norwegisch"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0.1,
+    "ort": "tudor"
+   }
+  },
+  "akten": 94,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

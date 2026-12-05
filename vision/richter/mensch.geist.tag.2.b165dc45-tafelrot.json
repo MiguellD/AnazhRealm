@@ -1,0 +1,94 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "b165dc45e7bcdb65079392179e0d74aaaeed2853",
+ "datum": "2026-12-04T22:00:32.431Z",
+ "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 229.22 (≤ 20) · am Ort 822913027 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 229.22 % (≤ 20) · Akt 102 folge",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 8, spielZeit 3010 s)",
+    "fenster": {
+     "bild_p95_ms": 126.63,
+     "bild_max_ms": 15722.03,
+     "bilder": 874,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 8, spielZeit 3010 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 8, spielZeit 3010 s)",
+      "Akt 115 tag · bild",
+      "Akt 114 tag · eval"
+     ],
+     "vram_mb": 219.6,
+     "heap_mb": 499.1
+    }
+   }
+  },
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 46.59 (≤ 20) · am Ort 594043044 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 46.59 % (≤ 20) · Akt 32 omen",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: chunks 16, spielZeit 1791 s)",
+    "fenster": {
+     "bild_p95_ms": 45.76,
+     "bild_max_ms": 1873.36,
+     "bilder": 2371,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 16, spielZeit 1791 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 16, spielZeit 1791 s)",
+      "Akt 53 omen · tausch"
+     ],
+     "vram_mb": 160.3,
+     "heap_mb": 689.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.geist.tag.2.b165dc45-radeon-de8f207c.json",
+   "mensch.geist.tag.2.b165dc45-gtx-a2884085.json"
+  ],
+  "koepfe": [
+   "b165dc45e7bcdb65079392179e0d74aaaeed2853"
+  ],
+  "richter": "1280b0e21930",
+  "orte": [
+   "1347497186",
+   "1496180800",
+   "1939795180",
+   "2355216260",
+   "3172719722",
+   "3175448704",
+   "363366173",
+   "3706346969",
+   "4014218534",
+   "594043044",
+   "688036890",
+   "7",
+   "822913027",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "akte_stunde_atus_profil_pct": {
+    "wert": 229.22,
+    "ort": "822913027"
+   }
+  },
+  "akten": 149,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

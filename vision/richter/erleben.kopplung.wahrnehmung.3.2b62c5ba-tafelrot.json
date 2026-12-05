@@ -82,14 +82,14 @@
    },
    "bienenbestaeubte_blueten_saftmal_bienenspektrum": {
     "wert": 1,
-    "ort": "ohne Saat"
+    "ort": "anazh-realm-seed"
    },
    "saaten": {
     "wert": 50,
-    "ort": "ohne Saat"
+    "ort": "anazh-realm-seed"
    }
   },
-  "akten": 174,
+  "akten": 283,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

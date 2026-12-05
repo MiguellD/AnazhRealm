@@ -1,0 +1,72 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "179fc70e7dcf1301a0608e35e1224659e746cb82",
+ "datum": "2026-12-04T23:04:02.015Z",
+ "soll": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.sport.geistspiel S2: elo_min 1261.95 (≥ 800) · elo_max 1498.34 (≤ 2000) · rang_uebung_rho 0.43 (≥ 0.6) · am Ort 1496180800 · das Soll des Buchs reißt: rang_uebung_rho 0.43 zahl (≥ 0.6)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 253 omen-a · eval · Akt 252 omen-a · bild · Akt 251 omen-d · probe · Akt 250 omen-a · eval · Akt 249 omen-a · bild · Akt 248 omen-a · eval · Akt 247 omen-a · bild · Akt 246 omen-a · eval · Akt 245 omen-a · bild · Akt 244 omen-a · eval · Akt 243 c-welt · probe",
+    "fenster": {
+     "bild_p95_ms": 50.16,
+     "bild_max_ms": 16908.02,
+     "bilder": 886,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 253 omen-a · eval",
+      "Akt 252 omen-a · bild",
+      "Akt 251 omen-d · probe",
+      "Akt 250 omen-a · eval",
+      "Akt 249 omen-a · bild",
+      "Akt 248 omen-a · eval",
+      "Akt 247 omen-a · bild",
+      "Akt 246 omen-a · eval",
+      "Akt 245 omen-a · bild",
+      "Akt 244 omen-a · eval",
+      "Akt 243 c-welt · probe"
+     ],
+     "vram_mb": 223.7,
+     "heap_mb": 1531.8
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.sport.geistspiel.2.179fc70e-gtx-8099255c.json"
+  ],
+  "koepfe": [
+   "179fc70e7dcf1301a0608e35e1224659e746cb82"
+  ],
+  "richter": "c4d60e28b721",
+  "orte": [
+   "1496180800",
+   "2124744580"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "elo_min": {
+    "wert": 1261.95,
+    "ort": "1496180800"
+   },
+   "elo_max": {
+    "wert": 1498.34,
+    "ort": "1496180800"
+   },
+   "rang_uebung_rho": {
+    "wert": 0.43,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 9,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

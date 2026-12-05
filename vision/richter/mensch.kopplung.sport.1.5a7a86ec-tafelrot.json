@@ -1,0 +1,107 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "5a7a86ecc05a3f638570adae8b0d6d5b1e9da2f4",
+ "datum": "2026-12-04T23:21:59.225Z",
+ "soll": "Anteil im Spiel 5–15 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 4.86 (≥ 5) · anteil_spiel_max_pct 4.86 (≤ 15) · am Ort 1496180800 · das Soll des Buchs reißt: anteil_spiel_min_pct 4.86 % (≥ 5) · Akt 276 omen-a",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "leute kreist (Welt steht nicht: leute 1)",
+    "fenster": {
+     "bild_p95_ms": 80.72,
+     "bild_max_ms": 7832.75,
+     "bilder": 717,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "leute kreist (Welt steht nicht: leute 1)",
+     "brach": [
+      "leute kreist (Welt steht nicht: leute 1)",
+      "Akt 445 omen-a · eval",
+      "Akt 442 omen · tausch",
+      "Akt 440 omen · eval",
+      "Akt 439 omen-a · eval",
+      "Akt 438 omen-a · bild",
+      "Akt 437 omen-a · eval"
+     ],
+     "vram_mb": 211.6,
+     "heap_mb": 940.2
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 4.64 (≥ 5) · anteil_spiel_max_pct 4.64 (≤ 15) · am Ort 4014218534 · das Soll des Buchs reißt: anteil_spiel_min_pct 4.64 % (≥ 5) · Akt 51 folge",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "leute kreist (Welt steht nicht: leute 3)",
+    "fenster": {
+     "bild_p95_ms": 56.73,
+     "bild_max_ms": 12160.14,
+     "bilder": 1150,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "leute kreist (Welt steht nicht: leute 3)",
+     "brach": [
+      "leute kreist (Welt steht nicht: leute 3)",
+      "Akt 61 flur · bild"
+     ],
+     "vram_mb": 279.1,
+     "heap_mb": 941.1
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.sport.1.5a7a86ec-gtx-8099255c.json",
+   "mensch.kopplung.sport.1.5a7a86ec-radeon-8577169f.json"
+  ],
+  "koepfe": [
+   "5a7a86ecc05a3f638570adae8b0d6d5b1e9da2f4"
+  ],
+  "richter": "9635b991bc91",
+  "orte": [
+   "1347497186",
+   "1496180800",
+   "1721241171",
+   "1939795180",
+   "2124744580",
+   "2355216260",
+   "3172719722",
+   "3175448704",
+   "363366173",
+   "3706346969",
+   "3720948303",
+   "4014218534",
+   "570977236",
+   "594043044",
+   "688036890",
+   "7",
+   "822913027",
+   "929425277",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "anteil_spiel_min_pct": {
+    "wert": 1.27,
+    "ort": "3172719722"
+   },
+   "anteil_spiel_max_pct": {
+    "wert": 9.94,
+    "ort": "363366173"
+   }
+  },
+  "akten": 226,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

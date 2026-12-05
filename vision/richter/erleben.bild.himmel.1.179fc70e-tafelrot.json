@@ -1,0 +1,63 @@
+{
+ "leiter": "erleben.bild.himmel",
+ "sprosse": 1,
+ "sha": "179fc70e7dcf1301a0608e35e1224659e746cb82",
+ "datum": "2026-12-04T23:04:02.015Z",
+ "soll": "Himmels-Leuchtdichte gegen gemessenen Klarhimmel ±0,3 EV",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT erleben.bild.himmel S1: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 0.81 (≤ 0.3) · am Ort -3698,-942 · das Soll des Buchs reißt: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 0.81 EV (≤ 0.3) · Akt 135 omen-a",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 253 omen-a · eval · Akt 252 omen-a · bild · Akt 251 omen-d · probe · Akt 250 omen-a · eval · Akt 249 omen-a · bild · Akt 248 omen-a · eval · Akt 247 omen-a · bild · Akt 246 omen-a · eval · Akt 245 omen-a · bild · Akt 244 omen-a · eval · Akt 243 c-welt · probe",
+    "fenster": {
+     "bild_p95_ms": 50.16,
+     "bild_max_ms": 16908.02,
+     "bilder": 886,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 253 omen-a · eval",
+      "Akt 252 omen-a · bild",
+      "Akt 251 omen-d · probe",
+      "Akt 250 omen-a · eval",
+      "Akt 249 omen-a · bild",
+      "Akt 248 omen-a · eval",
+      "Akt 247 omen-a · bild",
+      "Akt 246 omen-a · eval",
+      "Akt 245 omen-a · bild",
+      "Akt 244 omen-a · eval",
+      "Akt 243 c-welt · probe"
+     ],
+     "vram_mb": 223.7,
+     "heap_mb": 1531.8
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "erleben.bild.himmel.1.179fc70e-gtx-2dc4d66b.json"
+  ],
+  "koepfe": [
+   "179fc70e7dcf1301a0608e35e1224659e746cb82"
+  ],
+  "richter": "22219058ebed",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev": {
+    "wert": 0.81,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 15,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

@@ -1,0 +1,64 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "604e20569445df969cb15d914da74e0679fb9d1a",
+ "datum": "2026-12-04T23:38:16.587Z",
+ "soll": "20 Stichproben-Personen ± 2 m angetroffen",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 677.26 (≤ 2) · am Ort 2496047866 · das Soll des Buchs reißt: stichproben_personen_abw_m 677.26 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: horizont 4, spielZeit 5593 s)",
+    "fenster": {
+     "bild_p95_ms": 69.78,
+     "bild_max_ms": 3641.46,
+     "bilder": 1369,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: horizont 4, spielZeit 5593 s)",
+     "brach": [
+      "Welt steht nicht (offen: horizont 4, spielZeit 5593 s)",
+      "Akt 526 omen-c · bild",
+      "Akt 525 omen-c · bild"
+     ],
+     "vram_mb": 201.7,
+     "heap_mb": 1232.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.bevoelkerung.2.604e2056-gtx-6ee8a073.json"
+  ],
+  "koepfe": [
+   "604e20569445df969cb15d914da74e0679fb9d1a"
+  ],
+  "richter": "861e7c12a12c",
+  "orte": [
+   "1496180800",
+   "2355216260",
+   "2496047866",
+   "363366173",
+   "3706346969",
+   "4014218534",
+   "570977236",
+   "594043044",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "stichproben_personen_abw_m": {
+    "wert": 677.26,
+    "ort": "2496047866"
+   }
+  },
+  "akten": 96,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

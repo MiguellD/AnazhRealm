@@ -1,0 +1,70 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "179fc70e7dcf1301a0608e35e1224659e746cb82",
+ "datum": "2026-12-04T23:04:02.015Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.03 (≥ 0.02) · nord_wetterseite_delta_e_ab 1.35 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 1.35 zahl (≥ 2.3) · Akt 135 omen-a",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 253 omen-a · eval · Akt 252 omen-a · bild · Akt 251 omen-d · probe · Akt 250 omen-a · eval · Akt 249 omen-a · bild · Akt 248 omen-a · eval · Akt 247 omen-a · bild · Akt 246 omen-a · eval · Akt 245 omen-a · bild · Akt 244 omen-a · eval · Akt 243 c-welt · probe",
+    "fenster": {
+     "bild_p95_ms": 50.16,
+     "bild_max_ms": 16908.02,
+     "bilder": 886,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 253 omen-a · eval",
+      "Akt 252 omen-a · bild",
+      "Akt 251 omen-d · probe",
+      "Akt 250 omen-a · eval",
+      "Akt 249 omen-a · bild",
+      "Akt 248 omen-a · eval",
+      "Akt 247 omen-a · bild",
+      "Akt 246 omen-a · eval",
+      "Akt 245 omen-a · bild",
+      "Akt 244 omen-a · eval",
+      "Akt 243 c-welt · probe"
+     ],
+     "vram_mb": 223.7,
+     "heap_mb": 1531.8
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.179fc70e-gtx-acc238cb.json"
+  ],
+  "koepfe": [
+   "179fc70e7dcf1301a0608e35e1224659e746cb82"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "chinesisch",
+   "mittelalterlich",
+   "norwegisch",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "norwegisch"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0.1,
+    "ort": "tudor"
+   }
+  },
+  "akten": 40,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

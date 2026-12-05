@@ -1,0 +1,64 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "9d7f41cd45b432e32a65fd0d243b4a5edebc19b1",
+ "datum": "2026-12-04T23:43:19.306Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.02 (≥ 0.02) · nord_wetterseite_delta_e_ab 1.35 (≥ 2.3) · am Ort chinesisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 1.35 zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: chunks 1, wald 224, karten 4, spiegel 2, stau 1, blende 25, leute 173, spielZeit 177 s)",
+    "fenster": {
+     "bild_p95_ms": 66.68,
+     "bild_max_ms": 2050.01,
+     "bilder": 1804,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 1, wald 224, karten 4, spiegel 2, stau 1, blende 25, leute 173, spielZeit 177 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 1, wald 224, karten 4, spiegel 2, stau 1, blende 25, leute 173, spielZeit 177 s)",
+      "Akt 12 omen-b · probe",
+      "Akt 11 meister · umstellen"
+     ],
+     "vram_mb": 205,
+     "heap_mb": 884.3
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.9d7f41cd-gtx-acc238cb.json"
+  ],
+  "koepfe": [
+   "9d7f41cd45b432e32a65fd0d243b4a5edebc19b1"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "chinesisch",
+   "mittelalterlich",
+   "norwegisch",
+   "schwarzwald",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "mittelalterlich"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0.34,
+    "ort": "tudor"
+   }
+  },
+  "akten": 79,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

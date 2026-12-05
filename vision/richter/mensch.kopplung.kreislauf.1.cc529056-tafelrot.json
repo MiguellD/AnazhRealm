@@ -1,0 +1,55 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "cc5290565519302034e5f4dbb76480fb799bf5eb",
+ "datum": "2026-12-04T20:39:15.742Z",
+ "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 0 (≥ 90) · am Ort 594043044 · das Soll des Buchs reißt: mahl_feld_pct 0 % (≥ 90) · Akt 56 AnazhRealm-leib",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 18, spielZeit 1386 s)",
+    "fenster": {
+     "bild_p95_ms": 54.76,
+     "bild_max_ms": 2447.44,
+     "bilder": 1806,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 18, spielZeit 1386 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 18, spielZeit 1386 s)",
+      "Akt 61 folge · tausch"
+     ],
+     "vram_mb": 224,
+     "heap_mb": 628.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.kreislauf.1.cc529056-radeon-a2884085.json"
+  ],
+  "koepfe": [
+   "cc5290565519302034e5f4dbb76480fb799bf5eb"
+  ],
+  "richter": "6ee0a8248098",
+  "orte": [
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "mahl_feld_pct": {
+    "wert": 0,
+    "ort": "594043044"
+   }
+  },
+  "akten": 2,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

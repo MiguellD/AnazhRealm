@@ -1,0 +1,111 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "62ce18c18c180b44064fb2fe2127127f55cbdac5",
+ "datum": "2026-12-04T23:30:06.092Z",
+ "soll": "Bildpaar ≤ 65 %; nur in passendem Klima",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 0 (≥ 100) · am Ort 570977236 · das Soll des Buchs reißt: anbau_in_ecocrop_klima_pct 0 % (≥ 100)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "leute kreist (Welt steht nicht: leute 3)",
+    "fenster": {
+     "bild_p95_ms": 66.69,
+     "bild_max_ms": 248.15,
+     "bilder": 1950,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "leute kreist (Welt steht nicht: leute 3)",
+     "brach": [
+      "leute kreist (Welt steht nicht: leute 3)",
+      "Akt 70 himmel · eval",
+      "Akt 69 himmel · eval",
+      "Akt 68 himmel · eval",
+      "Akt 67 himmel · eval",
+      "Akt 66 himmel · eval"
+     ],
+     "vram_mb": 138.2,
+     "heap_mb": 889.3
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.jenseits.1.62ce18c1-gtx-a0763a25.json"
+  ],
+  "koepfe": [
+   "62ce18c18c180b44064fb2fe2127127f55cbdac5"
+  ],
+  "richter": "6e67c9c38819",
+  "orte": [
+   "1126391640",
+   "1256336840",
+   "1302354430",
+   "1323922955",
+   "1449982435",
+   "1458094230",
+   "1496180800",
+   "1589865774",
+   "1614873240",
+   "1623421012",
+   "1628797770",
+   "1751349452",
+   "1939795180",
+   "1948617971",
+   "2082192944",
+   "2102996986",
+   "2142030560",
+   "2178372821",
+   "2290317484",
+   "2316325624",
+   "2343361988",
+   "241269202",
+   "2496047866",
+   "255352188",
+   "2658809018",
+   "2841713854",
+   "3073044012",
+   "3088511402",
+   "309970062",
+   "3175448704",
+   "3407287696",
+   "3423342064",
+   "3429693876",
+   "3461530332",
+   "3574544471",
+   "3630839056",
+   "3638110662",
+   "3776939100",
+   "3816131951",
+   "4014218534",
+   "4130610288",
+   "4175719230",
+   "427560490",
+   "496348792",
+   "570977236",
+   "58773224",
+   "601109835",
+   "7",
+   "750168212",
+   "822913027",
+   "929425277",
+   "930286066",
+   "98432921"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "anbau_in_ecocrop_klima_pct": {
+    "wert": 0,
+    "ort": "822913027"
+   }
+  },
+  "akten": 1136,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

@@ -1,0 +1,121 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "739e504243adc262b65acb92bc5320caf628d413",
+ "datum": "2026-12-04T21:57:18.726Z",
+ "soll": "Bildpaar ≤ 65 %; nur in passendem Klima",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 0 (≥ 100) · am Ort 822913027 · das Soll des Buchs reißt: anbau_in_ecocrop_klima_pct 0 % (≥ 100) · Akt 99 folge",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: leiber 2, spielZeit 2808 s)",
+    "fenster": {
+     "bild_p95_ms": 87.94,
+     "bild_max_ms": 211.11,
+     "bilder": 1238,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: leiber 2, spielZeit 2808 s)",
+     "brach": [
+      "Welt steht nicht (offen: leiber 2, spielZeit 2808 s)",
+      "Akt 111 auge · probe"
+     ],
+     "vram_mb": 173.4,
+     "heap_mb": 372.9
+    }
+   }
+  },
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 50 (≥ 100) · am Ort 98432921 · das Soll des Buchs reißt: anbau_in_ecocrop_klima_pct 50 % (≥ 100)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: chunks 8, spielZeit 1603 s)",
+    "fenster": {
+     "bild_p95_ms": 41.44,
+     "bild_max_ms": 836.09,
+     "bilder": 2368,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 8, spielZeit 1603 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 8, spielZeit 1603 s)",
+      "Akt 47 omen · tausch"
+     ],
+     "vram_mb": 166.4,
+     "heap_mb": 504.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.jenseits.1.739e5042-radeon-de8f207c.json",
+   "mensch.nahrung.jenseits.1.739e5042-gtx-598e1d82.json"
+  ],
+  "koepfe": [
+   "739e504243adc262b65acb92bc5320caf628d413"
+  ],
+  "richter": "6e67c9c38819",
+  "orte": [
+   "1126391640",
+   "1256336840",
+   "1323922955",
+   "1449982435",
+   "1458094230",
+   "1496180800",
+   "1589865774",
+   "1614873240",
+   "1623421012",
+   "1628797770",
+   "1751349452",
+   "1939795180",
+   "1948617971",
+   "2082192944",
+   "2142030560",
+   "2178372821",
+   "2290317484",
+   "241269202",
+   "255352188",
+   "2658809018",
+   "3088511402",
+   "309970062",
+   "3175448704",
+   "3407287696",
+   "3461530332",
+   "3574544471",
+   "3630839056",
+   "3638110662",
+   "3776939100",
+   "3816131951",
+   "4014218534",
+   "4130610288",
+   "427560490",
+   "496348792",
+   "58773224",
+   "601109835",
+   "7",
+   "750168212",
+   "822913027",
+   "929425277",
+   "930286066",
+   "98432921"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "anbau_in_ecocrop_klima_pct": {
+    "wert": 0,
+    "ort": "822913027"
+   }
+  },
+  "akten": 485,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

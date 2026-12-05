@@ -1,0 +1,91 @@
+{
+ "leiter": "same.kopplung.aufwaerts",
+ "sprosse": 2,
+ "sha": "523131344bfdfde9fd8cd0a052e9ef67c853db49",
+ "datum": "2026-12-04T19:29:20.020Z",
+ "soll": "Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥ 0,6); Bildpaar aus 10 km ΔE ≥ 5 an der Tat, sonst ≤ 1",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT same.kopplung.aufwaerts S2: rodung_bevoelkerung_r 0.99 (≥ 0.6) · bildpaar_10km_delta_e_tat 4.51 (≥ 5) · bildpaar_10km_delta_e_sonst_max 0 (≤ 1) · am Ort 620,178 · das Soll des Buchs reißt: bildpaar_10km_delta_e_tat 4.51 ΔE (≥ 5) · Akt 337 folge",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: wald 1056, spiegel 23, blende 27, zeichnung 1, spielZeit 1970 s)",
+    "fenster": {
+     "bild_p95_ms": 122.1,
+     "bild_max_ms": 7262.36,
+     "bilder": 479,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 1056, spiegel 23, blende 27, zeichnung 1, spielZeit 1970 s)",
+     "brach": [
+      "Welt steht nicht (offen: wald 1056, spiegel 23, blende 27, zeichnung 1, spielZeit 1970 s)",
+      "Akt 358 wetter · eval",
+      "Akt 357 auge · eval",
+      "Akt 356 flur · eval",
+      "Akt 355 tag · probe",
+      "Akt 354 wetter · probe",
+      "Akt 353 auge · eval",
+      "Akt 352 flur · bild",
+      "Akt 351 flur · methode _ackerKoerperTakt",
+      "Akt 350 wetter · eval",
+      "Akt 349 flur · methode _ackerBlick",
+      "Akt 348 tag · probe"
+     ],
+     "vram_mb": 162.1,
+     "heap_mb": 676.9
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.kopplung.aufwaerts.2.52313134-radeon-e371c9cc.json"
+  ],
+  "koepfe": [
+   "523131344bfdfde9fd8cd0a052e9ef67c853db49"
+  ],
+  "richter": "03e1601e000e",
+  "orte": [
+   "-1120,-600",
+   "-1168,-652",
+   "-1168,-690",
+   "-1168,-720",
+   "-1168,-760",
+   "-125,-309",
+   "-126,2128",
+   "-1290,-1307",
+   "-1436,1410",
+   "-1617,-865",
+   "-1673,1075",
+   "-3251,361",
+   "-610,636",
+   "2293,-849",
+   "545,-250",
+   "546,-250",
+   "620,178",
+   "690,-110",
+   "921,1475"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "rodung_bevoelkerung_r": {
+    "wert": -0.78,
+    "ort": "-125,-309"
+   },
+   "bildpaar_10km_delta_e_tat": {
+    "wert": 0.08,
+    "ort": "-1120,-600"
+   },
+   "bildpaar_10km_delta_e_sonst_max": {
+    "wert": 0.21,
+    "ort": "-1168,-720"
+   }
+  },
+  "akten": 21,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

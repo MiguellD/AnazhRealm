@@ -1,0 +1,55 @@
+{
+ "leiter": "erleben.bild.himmel",
+ "sprosse": 1,
+ "sha": "6f3f605cbd25f34081590c0e50bf571fffbbebde",
+ "datum": "2026-12-04T22:51:01.380Z",
+ "soll": "Himmels-Leuchtdichte gegen gemessenen Klarhimmel ±0,3 EV",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT erleben.bild.himmel S1: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 0.83 (≤ 0.3) · am Ort -54,-182 · das Soll des Buchs reißt: himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev 0.83 EV (≤ 0.3) · Akt 233 fluss",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 2, wald 835, spiegel 3, leib 1, blende 24, spielZeit 5205 s)",
+    "fenster": {
+     "bild_p95_ms": 530.74,
+     "bild_max_ms": 25497.55,
+     "bilder": 97,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 2, wald 835, spiegel 3, leib 1, blende 24, spielZeit 5205 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 2, wald 835, spiegel 3, leib 1, blende 24, spielZeit 5205 s)",
+      "Akt 234 tag · probe"
+     ],
+     "vram_mb": 292.2,
+     "heap_mb": 1447
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "erleben.bild.himmel.1.6f3f605c-radeon-1e329bd7.json"
+  ],
+  "koepfe": [
+   "6f3f605cbd25f34081590c0e50bf571fffbbebde"
+  ],
+  "richter": "22219058ebed",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "himmels_leuchtdichte_gemessenen_klarhimmel_abw_ev": {
+    "wert": 0.83,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 9,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

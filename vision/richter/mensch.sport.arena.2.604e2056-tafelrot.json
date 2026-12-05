@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.sport.arena",
+ "sprosse": 2,
+ "sha": "604e20569445df969cb15d914da74e0679fb9d1a",
+ "datum": "2026-12-04T23:38:16.587Z",
+ "soll": "Lautstärke-Spitze ≤ 0,5 s nach dem Tor",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.sport.arena S2: lautstaerke_spitze_s 0.61 (≤ 0.5) · am Ort 1496180800 · das Soll des Buchs reißt: lautstaerke_spitze_s 0.61 s (≤ 0.5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: horizont 4, spielZeit 5593 s)",
+    "fenster": {
+     "bild_p95_ms": 69.78,
+     "bild_max_ms": 3641.46,
+     "bilder": 1369,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: horizont 4, spielZeit 5593 s)",
+     "brach": [
+      "Welt steht nicht (offen: horizont 4, spielZeit 5593 s)",
+      "Akt 526 omen-c · bild",
+      "Akt 525 omen-c · bild"
+     ],
+     "vram_mb": 201.7,
+     "heap_mb": 1232.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.sport.arena.2.604e2056-gtx-8099255c.json"
+  ],
+  "koepfe": [
+   "604e20569445df969cb15d914da74e0679fb9d1a"
+  ],
+  "richter": "9ed714181ee3",
+  "orte": [
+   "1496180800"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "lautstaerke_spitze_s": {
+    "wert": 0.61,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 19,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
