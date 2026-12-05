@@ -9764,7 +9764,10 @@ function __kugelRaster(r, sc, H, segW, segH, minW, minH) {
 // je Mesh + group.userData.__skelett (Gelenk-Baum + tailSegs + masse) als
 // Beipack. lod0 = gelenkig (Segmente 20/14) · lod≥1 = die gelenkige Grobstufe
 // (Segmente 8/6, ohne Strähnen; S3: jedes Teil an den Knochen der feinen).
-function bakeTierInstance(kern, presetId, seed, lod, ov) {
+// DER BAU DES TIER-BAUMS (der Vorbau des Gusses, EINE Quelle): die Dials des Ofens über dem Buch der Gattung, die Params des Kerns,
+// die Stoffe je Klasse und der bauTier-Baum mit ECHTEN THREE-Fabriken — der Guss (`bakeTierInstance`) gießt ihn, der Bein-Querschnitt
+// des Felds (`__tierBeinQuerFeld`) schneidet ihn; beide lesen denselben Baum, nie einen nachgebauten.
+function __tierBaum(kern, presetId, ov, lod) {
     const dials0 = (kern.GATTUNGEN && kern.GATTUNGEN[presetId]) || {};
     const dials = ov && typeof ov === "object" ? Object.assign({}, dials0, ov) : Object.assign({}, dials0);
     const P = kern.deriveTierParams(dials);
@@ -9866,6 +9869,10 @@ function bakeTierInstance(kern, presetId, seed, lod, ov) {
         fellSchweif: (segG, segR, i) => schweif.push({ node: segG, segR, i }),
     };
     const B = kern.bauTier(F, dials);
+    return { P, art, fein, matFuer, schweif, B };
+}
+function bakeTierInstance(kern, presetId, seed, lod, ov) {
+    const { P, art, fein, matFuer, schweif, B } = __tierBaum(kern, presetId, ov, lod);
     // DAS FELL-GESETZ (V18.460 Zeilen · V18.497 Schalen): kern.fellStreu liefert die Streu-Zeilen (Teil ·
     // Ellipsoid · Legerichtung · Zahl · Länge · Ton); die FELL-SCHALEN auf der Tier-Haut konsumieren sie je
     // Haut-Punkt (__tierFellSchalen). Die einzeln gestreuten Strähnen sind gefallen (205k Dreiecke je Wolf,
@@ -10411,20 +10418,178 @@ function __tierFeld(prims, vox, blend, anker, rahmen) {
                         ex = x - cx;
                     if (Math.sqrt(ex * ex + eyz) - R >= a + bl) continue;
                     const b = K ? __kettenRoehre(K, x, y, z) : __tierAbstand(p, x, y, z);
-                    // polynomiales smin (IQ): die Naht verrundet mit Radius ~blend
-                    const dab = a > b ? a - b : b - a;
-                    if (dab >= bl) {
-                        if (b < a) f[id] = b;
-                        continue;
-                    }
-                    const h = (bl - dab) / bl;
-                    f[id] = (a < b ? a : b) - h * h * bl * 0.25;
+                    f[id] = __tierSmin(a, b, bl);
                 }
             }
         }
         if (p.node) p.node.userData.__nichtGiessen = true; // gegossen wird die Haut, nicht die Kugel (die Röhre des Rocks hat keinen Knoten)
     }
     return { f, nx, ny, nz, lo, hi };
+}
+// Das polynomiale smin (IQ) zweier Abstände a, b mit der Verrundung bl — die Naht der Haut verrundet mit Radius ~bl. Das Feld der
+// Haut (`__tierFeld`) und sein Punkt-Leser (`__tierFeldAn`) rechnen es hier, EINE Formel.
+function __tierSmin(a, b, bl) {
+    const dab = a > b ? a - b : b - a;
+    if (dab >= bl) return b < a ? b : a;
+    const h = (bl - dab) / bl;
+    return (a < b ? a : b) - h * h * bl * 0.25;
+}
+// DER PUNKT DES FELDS: der Wert des glatten Felds der Primitive an (x, y, z), Primitiv für Primitiv in der Folge von `__tierFeld`
+// (groß vor klein, die Kette an ihrem ersten Glied, dieselben Sprünge: jenseits der Kugel ext, die untere Schranke über dem Feld,
+// das TIEFE Innere) — am Nullniveau derselbe Wert wie der Raster-Punkt des Felds, nur ohne Raster.
+function __tierFeldAn(prims, vox, blend, x, y, z) {
+    const TIEF = -3 * vox;
+    let a = 8 * vox;
+    for (const p of prims) {
+        const K = p.kette;
+        if (K && K.glieder[0] !== p) continue;
+        if (a < TIEF) break;
+        const bl = p.blend || blend;
+        const pc = K ? K.c : p.c,
+            pext = K ? K.ext : p.ext;
+        const ex = x - pc[0],
+            ey = y - pc[1],
+            ez = z - pc[2];
+        const d2 = ex * ex + ey * ey + ez * ez;
+        if (d2 > pext * pext) continue;
+        if (Math.sqrt(d2) - (pext - bl - 2 * vox) >= a + bl) continue;
+        a = __tierSmin(a, K ? __kettenRoehre(K, x, y, z) : __tierAbstand(p, x, y, z), bl);
+    }
+    return a;
+}
+// DER BEIN-QUERSCHNITT DES FELDS (leben.evolution.fremde-physik S1 als reine Funktion, DENKWEISE Satz 4: die Reihe, die das Wort
+// der Sprosse verlangt — „50 Saaten je g“ —, läuft im Kern, nie durch den teuren Guss): der bauTier-Baum der Gattung unter den
+// Dials ov (`__tierBaum`, derselbe Vorbau wie der Guss), seine Fell-Primitive wie die nahe Haut sie nimmt (`__tierPrims`, Raster
+// TIER_HAUT.voxNah), und je Unterarm/Schienbein (flL→flP · frL→frP · hlC→hlP · hrC→hrP) das Feld IN der Ebene quer zur Glied-Achse
+// durch ihre Mitte — derselbe Schnitt wie tetrapoda `beinQuerschnitt` an der Haut, nur am Feld, das die Haut zeichnet, statt an
+// ihren Surface-Nets. Die Fläche: die Zelle der Achse und jede über eine Kante mit Innerem verbundene (Raster h = voxNah/5), je
+// Zelle das Marching-Squares-Vieleck. Liefert { A (die Summe der vier; NaN, liegt die Achse eines Glieds außerhalb des Felds),
+// beine, vox }. Der Guss kostet ≈ 10,5 s (Farben 4,7 · Hülle 2,6 · 3-D-Feld 2,5 · Fell 1,8), dieser Schnitt ≈ 0,2 s: der Bau des Baums und vier
+// Ebenen. Er schneidet das GESETZ der Gestalt; die Surface-Nets der Haut zeichnen die Läufe dünner (an der Erde Wolf 12 %, Bär 6 %).
+function __tierBeinQuerFeld(kern, presetId, ov) {
+    // der Baum der Grobstufe (lod 1): seine Kugeln tragen 8×6 statt 20×14 Segmente, ihre Fell-Primitive (Radius, Rahmen, Auflage,
+    // Reichweite, Verrundung) sind Byte für Byte die der nahen Stufe — gemessen an allen sechs Gattungen unter 3 g, der Baum in
+    // 53–126 statt 228–332 ms; `diag-tier-anatomie --fremde-physik` prüft es je Lauf
+    const { P, B } = __tierBaum(kern, presetId, ov, 1);
+    const root = B.teile.wolf;
+    root.updateMatrixWorld(true);
+    const H = (B.masse && B.masse.H) || P.size || 2.4;
+    const vox = TIER_HAUT.voxNah * H,
+        blend = TIER_HAUT.blend * H;
+    const kopf = B.teile.headGroup || null;
+    const unterKopf = (n) => {
+        for (let c = n; c; c = c.parent) if (c === kopf) return true;
+        return false;
+    };
+    const prims = __tierPrims(root, root, (n) => !unterKopf(n), vox, blend, () => "wolf");
+    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    const v = new THREE.Vector3();
+    const lage = (name) => {
+        const n = B.teile[name];
+        if (!n) return null;
+        v.setFromMatrixPosition(n.matrixWorld).applyMatrix4(inv);
+        return [v.x, v.y, v.z];
+    };
+    // das Raster der Ebene: h = vox/5 liegt an Wolf, Bär und Hirsch unter 0,3 · 1 · 3 g höchstens 0,4 % unter h = vox/40 (die Fläche
+    // konvergiert: vox/10 0,1 %, vox/20 0,03 %) bei 210 statt 6 300 ms je Guss
+    const h = vox / 5,
+        MAXZ = 400000;
+    const paare = [["flL", "flP"], ["frL", "frP"], ["hlC", "hlP"], ["hrC", "hrP"]];
+    const beine = [];
+    let A = 0;
+    for (const [oben, unten] of paare) {
+        const po = lage(oben),
+            pu = lage(unten);
+        if (!po || !pu) {
+            A = NaN;
+            break;
+        }
+        const ax = [pu[0] - po[0], pu[1] - po[1], pu[2] - po[2]],
+            la = Math.hypot(ax[0], ax[1], ax[2]);
+        const n = [ax[0] / la, ax[1] / la, ax[2] / la],
+            c = [po[0] + 0.5 * ax[0], po[1] + 0.5 * ax[1], po[2] + 0.5 * ax[2]];
+        const u0 = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+        let w = [n[1] * u0[2] - n[2] * u0[1], n[2] * u0[0] - n[0] * u0[2], n[0] * u0[1] - n[1] * u0[0]];
+        const lw = Math.hypot(w[0], w[1], w[2]);
+        w = [w[0] / lw, w[1] / lw, w[2] / lw];
+        const u = [w[1] * n[2] - w[2] * n[1], w[2] * n[0] - w[0] * n[2], w[0] * n[1] - w[1] * n[0]];
+        // nur die Primitive, deren Kugel ext die Ebene schneidet (in ihrer Folge): jedes andere springt an jedem Punkt der Ebene
+        // über `d2 > ext²` — dieselben Werte, ein Zehntel der Arbeit
+        const ebene = prims.filter((p) => {
+            const K = p.kette,
+                pc = K ? K.c : p.c;
+            return Math.abs((pc[0] - c[0]) * n[0] + (pc[1] - c[1]) * n[1] + (pc[2] - c[2]) * n[2]) <= (K ? K.ext : p.ext);
+        });
+        const ecke = new Map();
+        const fv = (i, j) => {
+            const k = i * 131071 + j;
+            let e = ecke.get(k);
+            if (e === undefined) {
+                const s = i * h,
+                    t = j * h;
+                e = __tierFeldAn(ebene, vox, blend, c[0] + s * u[0] + t * w[0], c[1] + s * u[1] + t * w[1], c[2] + s * u[2] + t * w[2]);
+                ecke.set(k, e);
+            }
+            return e;
+        };
+        if (!(fv(0, 0) < 0)) {
+            beine.push(NaN);
+            A = NaN;
+            continue;
+        }
+        // die Zellen der Achse: die vier um die Ecke (0, 0); eine Nachbar-Zelle zählt, trägt die gemeinsame Kante Inneres
+        const zellen = new Set(),
+            offen = [];
+        const nimm = (i, j) => {
+            const k = i * 131071 + j;
+            if (!zellen.has(k)) zellen.add(k), offen.push(i, j);
+        };
+        nimm(0, 0), nimm(-1, 0), nimm(0, -1), nimm(-1, -1);
+        let flaeche = 0;
+        while (offen.length) {
+            const j = offen.pop(),
+                i = offen.pop();
+            if (zellen.size > MAXZ) {
+                flaeche = NaN;
+                break;
+            }
+            const q = [fv(i, j), fv(i + 1, j), fv(i + 1, j + 1), fv(i, j + 1)],
+                xy = [[0, 0], [1, 0], [1, 1], [0, 1]]; // prettier-ignore
+            const poly = [];
+            for (let k = 0; k < 4; k++) {
+                const a = q[k],
+                    b = q[(k + 1) & 3];
+                if (a < 0) poly.push(xy[k]);
+                if (a < 0 !== b < 0) {
+                    const f = a / (a - b),
+                        p = xy[k],
+                        r = xy[(k + 1) & 3];
+                    poly.push([p[0] + f * (r[0] - p[0]), p[1] + f * (r[1] - p[1])]);
+                }
+            }
+            let a2 = 0;
+            for (let k = 0; k < poly.length; k++) {
+                const p = poly[k],
+                    r = poly[(k + 1) % poly.length];
+                a2 += p[0] * r[1] - r[0] * p[1];
+            }
+            flaeche += (Math.abs(a2) / 2) * h * h;
+            if (q[0] < 0 || q[1] < 0) nimm(i, j - 1);
+            if (q[1] < 0 || q[2] < 0) nimm(i + 1, j);
+            if (q[2] < 0 || q[3] < 0) nimm(i, j + 1);
+            if (q[3] < 0 || q[0] < 0) nimm(i - 1, j);
+        }
+        beine.push(flaeche);
+        A += flaeche;
+    }
+    // der Baum war nur Gestalt: seine Kugeln und Stoffe gehen gleich wieder (in einer Seite hielte sie sonst die GPU-Seite fest)
+    const stoffe = new Set();
+    root.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) stoffe.add(o.material);
+    });
+    for (const m of stoffe) m.dispose();
+    return { A, beine, vox };
 }
 
 // DIE KOPF-HÄUTE (V18.499): der Kopf nah war eine Kugel-Traube (Schädel, Schnauzen-Stücke, Wangen,

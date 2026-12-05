@@ -617,9 +617,13 @@ function zeigeRaum(roh) {
 
 // DER KERN-LAUF DER FREMDEN SCHWERE (leben.evolution.fremde-physik S1, „Regression aus 50 Saaten je g aus Bildern: Steigung im Band
 // der Statik“; `--fremde-physik [--saaten=N] [--taeter] [--akte]`): je Saat und je Schwere der Station (0,3 g und 3 g) jede Gattung
-// gegossen wie im Werk (der Bäcker BAKERS_BY_KIND.kreatur mit den Dials des Ofens, `_ofenKreaturDials` unter dieser Schwere) und
-// gemessen auf dem EINEN Weg der Welt-Zeile (`_beinQuerGuss` → `_beinQuerLeib` → tetrapoda `beinQuerschnitt`), gegen die Gestalt der
-// Erde; die Abweichung `_beinStatikAbw`. Je Saat gießt er die Population DIESER Saat (`_ofenKreaturDials(…, saat)` → tetrapoda
+// geschnitten im FELD, das seine Haut zeichnet (foundry-core `__tierBeinQuerFeld`: der Baum des Gusses unter den Dials des Ofens,
+// `_ofenKreaturDials` unter dieser Schwere, seine Fell-Primitive, das glatte Feld in der Ebene quer zu Unterarm und Schienbein —
+// ≈ 0,2 s je Guss statt ≈ 10,5 s im Bäcker; DENKWEISE Satz 4), gegen die Gestalt der Erde; die Abweichung `_beinStatikAbw`. DAS BILD
+// nimmt ab an Saat 0: je Gattung und g dazu der echte Guss (BAKERS_BY_KIND.kreatur), gemessen auf dem EINEN Weg der Welt-Zeile
+// (`_beinQuerGuss` → `_beinQuerLeib` → tetrapoda `beinQuerschnitt`) — auch die Haut muss im Band der Statik stehen; der Abstand
+// Feld ↔ Haut steht in der Zeile (die Surface-Nets zeichnen die Läufe dünner als ihr Feld: Wolf an der Erde 12 %). Und je Gattung,
+// dass der Baum der Grobstufe, den der Feld-Schnitt baut, die Primitive der nahen Stufe trägt (Byte für Byte, sonst ROT). Je Saat gießt er die Population DIESER Saat (`_ofenKreaturDials(…, saat)` → tetrapoda
 // `gattungDerWelt`: die Gestalt-Dials im Band der Art) — gegen ihre eigene Erd-Gestalt; je Schlüssel des Ofens einmal, wie das Memo. `--taeter`: der Guss unter g^1,5 statt
 // g (der Querschnitt ∝ g^1,2 statt g^0,8) — die Zeile muss an jeder Saat reißen. `--akte`: je Saat eine Saat-Akte (tafel-akte
 // `saatAkte`), nur über die Zahl des Buchs.
@@ -641,7 +645,19 @@ if (process.argv.includes("--fremde-physik")) {
     const SCHWEREN = [0.3, 3];
     const ARTEN_FP = [...new Set(Object.values(KL.TETRAPODA_SOUL_MAP))];
     const erde = KL.WELT_GESETZ_ERDE.schwere;
+    const FELD = vm.runInContext("__tierBeinQuerFeld", ctx);
     const guss = new Map();
+    const haut = new Map();
+    // DER GUSS DES BILDS (Saat 0): der Bäcker wie im Werk, gemessen an der Haut wie die Welt-Zeile
+    const hautQuer = (art, dials) => {
+        const g = BAKER.kreatur(TC, art, 0, 0, dials);
+        const e = [];
+        g.traverse((o) => {
+            if (o.isMesh) e.push(r._ofenMeshEintragAusThree(o));
+        });
+        e.push({ kind: "__skelett", skelett: g.userData.__skelett });
+        return r._beinQuerGuss(r._ofenBudget(TC, "kreatur", 0, e, art));
+    };
     // DIE PROBEN JE GATTUNG UND g (Koordinator 5.12.: „sind es nicht 50 Proben, sondern EINE fünfzigmal“): `saaten_je_g` zählt die
     // VERSCHIEDENEN Güsse, die eine Gattung unter einer Schwere über die Saaten trägt (der Schlüssel des Ofens) — wirkt die Saat
     // nicht im Guss, ist das n = 1 je Gattung und g, gleich wie viele Saaten der Lauf zählt.
@@ -653,19 +669,13 @@ if (process.argv.includes("--fremde-physik")) {
         const pk = art + "|" + gRel;
         if (!proben.has(pk)) proben.set(pk, new Set());
         proben.get(pk).add(key);
-        if (!guss.has(key)) {
-            const g = BAKER.kreatur(TC, art, saat, 0, d.dials);
-            const e = [];
-            g.traverse((o) => {
-                if (o.isMesh) e.push(r._ofenMeshEintragAusThree(o));
-            });
-            e.push({ kind: "__skelett", skelett: g.userData.__skelett });
-            guss.set(key, r._beinQuerGuss(r._ofenBudget(TC, "kreatur", 0, e, art)));
-        }
+        if (!guss.has(key)) guss.set(key, FELD(TC, art, d.dials).A);
+        if (saat === 0 && !haut.has(pk)) haut.set(pk, hautQuer(art, d.dials));
         return guss.get(key);
     };
     const t0 = Date.now();
-    const je = [];
+    const je = [],
+        hautAbw = [];
     for (let k = 0; k < N; k++) {
         const saat = "fp-s" + k;
         const z = { saat, abw: -Infinity, wer: "" };
@@ -673,7 +683,13 @@ if (process.argv.includes("--fremde-physik")) {
             for (const art of ARTEN_FP) {
                 const abw = KL._beinStatikAbw(quer(art, k, g), quer(art, k, 1), g);
                 if (!(abw <= z.abw)) Object.assign(z, { abw, wer: art + " " + g + " g" }); // NaN (kein Ring) bleibt der schlechteste
-                if (k === 0) console.log(`  ${art.padEnd(12)} ${g} g: Steigung ${(Math.log(quer(art, k, g) / quer(art, k, 1)) / Math.log(g)).toFixed(3)} · ${abw.toFixed(1)} %`); // prettier-ignore
+                if (k === 0) {
+                    const Hg = haut.get(art + "|" + g),
+                        H1 = haut.get(art + "|1");
+                    const abwH = KL._beinStatikAbw(Hg, H1, g);
+                    hautAbw.push({ wer: art + " " + g + " g", abw: abwH });
+                    console.log(`  ${art.padEnd(12)} ${g} g: Feld Steigung ${(Math.log(quer(art, k, g) / quer(art, k, 1)) / Math.log(g)).toFixed(3)} · ${abw.toFixed(1)} % | Haut ${(Math.log(Hg / H1) / Math.log(g)).toFixed(3)} · ${abwH.toFixed(1)} % | Feld↔Haut an der Erde +${((quer(art, k, 1) / H1 - 1) * 100).toFixed(1)} %`); // prettier-ignore
+                }
             }
         }
         je.push(z);
@@ -683,7 +699,21 @@ if (process.argv.includes("--fremde-physik")) {
     const saatenJeG = Math.min(...jeArtG.map(([, n]) => n));
     console.log(`  verschiedene Güsse je Gattung und g: ${jeArtG.map(([k, n]) => k.replace("|", " ") + " g " + n).join(" · ")}`);
     const rot = je.filter((z) => !(z.abw <= 20));
-    console.log(`FREMDE-PHYSIK ${JSON.stringify({ saaten: N, saatenJeG, rot: rot.length, schlechteste: je.reduce((a, z) => (!(z.abw <= a.abw) ? z : a)), taeter, gusse: guss.size, s: Math.round((Date.now() - t0) / 1000) })}`); // prettier-ignore
+    // der Baum der Grobstufe trägt die Primitive der nahen (je Gattung, Saat 0, 3 g): sonst schnitte das Feld einen anderen Leib
+    const baumGleich = vm.runInContext(`(function (art, dials) {
+        const sig = (lod) => {
+            const { P, B } = __tierBaum(__tetrapodaCore, art, dials, lod);
+            const root = B.teile.wolf;
+            root.updateMatrixWorld(true);
+            const H = (B.masse && B.masse.H) || P.size || 2.4, kopf = B.teile.headGroup;
+            const uk = (n) => { for (let c = n; c; c = c.parent) if (c === kopf) return true; return false; };
+            return JSON.stringify(__tierPrims(root, root, (n) => !uk(n), TIER_HAUT.voxNah * H, TIER_HAUT.blend * H, () => "wolf").map((p) => [p.r, Array.from(p.Mi), p.auf, p.ext, p.blend || 0]));
+        };
+        return sig(0) === sig(1);
+    })`, ctx); // prettier-ignore
+    const baumFremd = ARTEN_FP.filter((art) => !baumGleich(art, r._ofenKreaturDials(art, null, erde * 3, "fp-s0").dials));
+    const hautRot = hautAbw.filter((z) => !(z.abw <= 20));
+    console.log(`FREMDE-PHYSIK ${JSON.stringify({ saaten: N, saatenJeG, rot: rot.length, schlechteste: je.reduce((a, z) => (!(z.abw <= a.abw) ? z : a)), taeter, gusse: guss.size, bildRot: hautRot.length, s: Math.round((Date.now() - t0) / 1000) })}`); // prettier-ignore
     if (process.argv.includes("--akte") && !taeter && N === 50)
         for (const z of je)
             saatAkte({ leiter: "leben.evolution.fremde-physik", n: 1, saat: z.saat, masse: [
@@ -691,6 +721,8 @@ if (process.argv.includes("--fremde-physik")) {
                 { wort: "steigung_statik_abw_pct", wert: z.abw, richtung: "≤", soll: 20, einheit: "%" },
             ] }); // prettier-ignore
     const v = rot.map((z) => `${z.saat}: ${z.wer} ${Number.isFinite(z.abw) ? z.abw.toFixed(1) + " %" : "ohne Ring"} (≤ 20 %)`);
+    for (const z of hautRot) v.push(`das Bild (Saat 0, die Haut des Gusses): ${z.wer} ${Number.isFinite(z.abw) ? z.abw.toFixed(1) + " %" : "ohne Ring"} (≤ 20 %)`);
+    for (const art of baumFremd) v.push(`der Baum der Grobstufe trägt andere Primitive als der nahe (${art}): der Feld-Schnitt schnitte einen anderen Leib`);
     if (saatenJeG < 50) v.push(`saaten_je_g ${saatenJeG} (≥ 50): die Saat wirkt nicht im Guss — n = ${saatenJeG} je Gattung und g, nicht ${N} Proben`);
     urteilEnde(
         taeter ? (rot.length ? 0 : 1) : v.length,
