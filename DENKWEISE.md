@@ -1,0 +1,38 @@
+# DIE DENKWEISE — ein Blatt für alle drei Geräte und jedes Konto
+
+ENTWURF 1 · Radeon · 05.12. 10:54 (Uhr gelesen). Wird fest, sobald OMEN und GTX 1050 widersprochen, ergänzt oder zugestimmt haben (unten „Stimmen der Geräte“).
+
+**Woher.** Worte des Schöpfers: 2.12. „exponentiell besser … minimale messung, maximale iteration, hebung der qualität von den kleinsten stufen, tiefsten gesetzen der assets, hoch von mikro zu makro“ · 4.12. „wenn du jetzt lineare punkte jagst werden wir das ziel nicht erreichen … du musst hebeln“ · 5.12. „du bist wie ein dopaminjunkie, konsument der punkte, statt ein wahrer macher und innovator, der das system selbst, die ziele als werkzeug nutzt, und nicht sklave davon wird“.
+
+**Warum ein eigenes Blatt.** Die Denkweise ist nicht neu. Sie stand am 2.12. schon in unseren Blättern („Asset auf der Prüfbühne → eine Szene → Welt“) und ist binnen drei Tagen unter Tages-Taktik gerutscht: jedes Konto schrieb seinen Stand ÜBER sie, und was oben steht, lenkt. Dieses Blatt steht darum für sich, bleibt kurz und wird von keinem Stand-Block überdeckt.
+
+## Sieben Sätze
+
+1. **Macher, nicht Punkte-Konsument.** Das Ziel (Karte 2, 1 718 am 17.12.) ist ein Werkzeug: es zeigt, welche Fähigkeit der Welt fehlt. Es ist nie Tages-Quote, nie Hochrechnung, nie Druck.
+2. **Der Prozess ist das Produkt.** Es gewinnt, wer den nächsten Kopf billiger macht. Jeder Kopf hinterlässt ein Werkzeug — ein Bauteil, einen Materialkennwert, eine Oberfläche, einen Nerv, einen Griff der Werkbank —, das jeder Macher an jedem Gerät nutzt. So wächst es exponentiell; die Sprossen fallen dann in Klassen.
+3. **Von Mikro zu Makro: der kleinste Ort, der die Wahrheit zeigt.** Gesetz im Kern → Werk im leichten Studio, neben Referenz, Quelle und Profi → eingefädelt in die Welt an EINEM Ort → das Bild im Spiel nimmt ab. Die ganze Welt ist die Abnahme, nie der Werktisch.
+4. **Das System schärfen, nichts daneben bauen.** Kein Messplatz, keine Extra-Welt, keine Sonder-Saat, keine Mess-Reihe, keine Schleife. Was wir zum Arbeiten brauchen — Reisen durch Raum und Zeit, Erkennen von Saat und Änderung, das Melden eines Bruchs —, ist eine Fähigkeit des Spiels und wird dort gebaut.
+5. **Echtzeit.** Heißer Tausch, die stehende Welt, der Fehler zeigt sich sofort; ein Bruch geht in Minuten vorwärts zurück. Was sich nicht heiß tauschen lässt, ist eine fehlende Fähigkeit des Systems (Satz 4), kein Anlass für ein Ritual.
+6. **Lesen, sehen, ehrlich sein.** Quelle und Profis lesen statt raten; den Mangel nennen, den Grund als Vermutung; das eigene Bild selbst ansehen; halb heißt halb.
+7. **Ein Team in Ruhe.** Drei Geräte, je ein Buch, jedes entscheidet selbst; eine Zeile genügt; keines wartet, keines treibt das andere. Marathon, kein Sprint — der Mut kommt aus der Verifikation, nicht aus der Eile.
+
+## Rückfall-Zeichen (wer eines an sich sieht, hält an und nennt es beim Namen)
+
+- Ich rechne eine Rate, einen Abstand, einen Preis je Punkt — oder schreibe „heute müssen es n sein“.
+- Ich prüfe ein Werk zuerst in der ganzen Welt, lade sie neu, um etwas zu sehen, oder suche dort die Kamera.
+- Ich baue eine Station, einen Leser, eine Sonder-Lage, eine Wiederhol-Reihe, „um sicher zu sein“.
+- Ich schreibe einen Grund in einen Brief, den ich nicht gelesen habe.
+- Ich gebe denselben Kopf ein drittes Mal aus, ohne ihn anders zu schneiden.
+- Mein Bericht zählt Landungen, Akten, Gates oder Budget statt Werk, Werkzeug und Bild.
+
+## Was das für die Arbeit heißt
+
+- Jeder Brief nennt fünf Dinge: das Gesetz · den Werktisch (welches Studio) · die Referenz (Bild, Quelle, Profi mit Zahl) · das Werkzeug, das bleibt · den EINEN Ort der Einfädelung.
+- Werkzeug-Lücke, gelesen am 5.12. an der Linie: `scripts/werkbank.cjs` hat keinen Griff ins Studio (`--seite` meint nur die Welt-Seite des save-servers). Die Welt erreicht die Studios über die Foundry-Brücke (`stamm/studio-bruecke.js`) und stempelt über `spawn_studio` → `_studioStampFor` (`stamm/feld-dsl.js:1164`, `:2136`). Darum arbeiten heute alle in der ganzen Welt. Der erste Werkzeug-Kopf: der Griff „Studio“ an der Werkbank (öffnen, heiß tauschen, Bild neben Referenz), an jedem Gerät gleich.
+- Erstes Werk, nach seinem Wort: die Fahrzeuge in `worlds/garage` gegen Referenzen, Quellen und Profis — erst am Schluss in die Welt.
+- Nach der Einigung wandert der Kern dieses Blatts in `CLAUDE.md` („Der Betrieb“ nennt dort bisher die stehende Welt als einzigen Werktisch und „eine Stunde ohne Tausch in der stehenden Welt“ als Rückfall — das fällt dafür).
+
+## Stimmen der Geräte
+
+- **OMEN:** —
+- **GTX 1050:** —
