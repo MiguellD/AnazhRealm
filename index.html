@@ -435,7 +435,10 @@
                 z-index: 4;
                 pointer-events: none;
             }
+            /* offen liegt sie über dem Leitstand (#werkstatt-liste, z 6): wer spricht, liest seinen Verlauf, nie die Liste darüber
+               (Meister-Welt 5.12.: die Zeilen der Liste lagen über der Antwort) */
             #console.offen {
+                z-index: 7;
                 background: rgba(20, 12, 5, 0.8);
                 box-shadow: var(--shadow-deep);
                 pointer-events: auto;
