@@ -70,6 +70,8 @@ class AnazhRealm_kreatur_fauna {
                 v.gier = b.gier;
                 v.schlag = b.schlag;
                 v.sitzt = !fliegt;
+                // das Kleid des Reviers (VOGEL_GESETZ.leib.weibAnteil): das Weibchen braun, das Männchen schwarz — fest am Wurf der Zelle
+                v.weib = (c.wurf[3] * 997) % 1 < V.leib.weibAnteil;
                 n++;
             }
         voegel.length = n;
@@ -933,6 +935,7 @@ class AnazhRealm_kreatur_fauna {
             A[k + 15] = 1;
             W[4 * i] = art === "fisch" ? v.welle || 0 : v.schlag || 0;
             W[4 * i + 1] = v.sitzt ? 1 : 0;
+            W[4 * i + 2] = v.weib ? 1 : 0;
         }
         P.tier.length = liste.length;
         AnazhRealm._instanzZahl(P.mesh, liste.length);
@@ -950,9 +953,27 @@ class AnazhRealm_kreatur_fauna {
         const T = THREE.TSL;
         const K = AnazhRealm._kleintierArt(art);
         const m = new THREE.MeshStandardNodeMaterial({ color: 0xffffff, roughness: K.G.rau, metalness: 0 });
-        m.colorNode = T.vec4(T.attribute("color", "vec3"), 1);
+        const farbe = T.attribute("color", "vec4");
         const a = AnazhRealm._senkenKnoten().attribut("aKleintier", "vec4");
         const [p, n] = [T.positionGeometry, T.normalGeometry];
+        // DAS KLEID: die Farbe je Ecke; der Vogel trägt das zweite Kleid (colorW, das Weibchen) nach seiner Instanz (aKleintier.z),
+        // die Forelle ihre Tupfen (`_fischTupfenKarte`) über der Farbe der Ecke; die Deckung (a) streut die Hummel-Flügel je
+        // Pixel (alphaHash — derselbe Zeichen-Aufruf, keine Sortierung)
+        let rgb = farbe.rgb;
+        if (art === "vogel") rgb = T.mix(rgb, T.attribute("colorW", "vec3"), a.z);
+        if (art === "fisch") {
+            const L = AnazhRealm._fischGesetz().F.leib.groesse[2];
+            const uv = T.vec2(
+                T.float(0.5).sub(p.z.div(L)),
+                T.atan(p.x, p.y)
+                    .div(2 * Math.PI)
+                    .add(0.5)
+            );
+            const tupf = T.texture(AnazhRealm._fischTupfenKarte(), uv);
+            rgb = T.mix(rgb, tupf.rgb, tupf.a);
+        }
+        m.colorNode = T.vec4(rgb, farbe.a);
+        if (art === "hummel") m.alphaHash = true;
         if (art === "fisch") {
             const F = AnazhRealm._fischGesetz().F;
             const [h0, h1, h2] = F.welle.huelle;
@@ -1568,21 +1589,43 @@ AnazhRealm._kleintierGeo = function (art) {
     const K = AnazhRealm._kleintierArt(art);
     const g = K.kern.kleintierGestalt(K.G, K.einheit, K.farbe, K.fluegel);
     const c = new THREE.Color();
-    const lin = new Float32Array(g.farbe.length);
-    for (let i = 0; i < lin.length; i += 3) {
-        c.setRGB(g.farbe[i], g.farbe[i + 1], g.farbe[i + 2]).convertSRGBToLinear();
-        [lin[i], lin[i + 1], lin[i + 2]] = [c.r, c.g, c.b];
+    // die Farbe je Ecke linear mit ihrer Deckung (a), das zweite Kleid (colorW), wo das Gesetz eines trägt
+    const n = g.farbe.length / 3;
+    const [lin, linW] = [new Float32Array(4 * n), new Float32Array(3 * n)];
+    for (let i = 0; i < n; i++) {
+        c.setRGB(g.farbe[3 * i], g.farbe[3 * i + 1], g.farbe[3 * i + 2]).convertSRGBToLinear();
+        [lin[4 * i], lin[4 * i + 1], lin[4 * i + 2], lin[4 * i + 3]] = [c.r, c.g, c.b, g.deckung[i]];
+        c.setRGB(g.farbeW[3 * i], g.farbeW[3 * i + 1], g.farbeW[3 * i + 2]).convertSRGBToLinear();
+        [linW[3 * i], linW[3 * i + 1], linW[3 * i + 2]] = [c.r, c.g, c.b];
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(g.lage, 3));
     geo.setAttribute("normal", new THREE.BufferAttribute(g.normale, 3));
-    geo.setAttribute("color", new THREE.BufferAttribute(lin, 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(lin, 4));
+    if (g.farbeW.some((x, i) => x !== g.farbe[i])) geo.setAttribute("colorW", new THREE.BufferAttribute(linW, 3));
     geo.setAttribute("aTeil", new THREE.BufferAttribute(g.teil, 1));
     geo.setIndex(new THREE.BufferAttribute(g.index, 1));
     geo.computeBoundingBox();
     geo.computeBoundingSphere();
     geo.userData.kleintierGestalt = art; // die Marke (gate:asset-inventory: ein Kleintier-Pool ohne sie ist „Kleintier als Kiste“)
     return geo;
+};
+// DIE TUPFEN DER FORELLE als Karte (tetrapoda `fischTupfen`, sRGB, a die Deckung): je Ruf eine Textur — der Stoff des Fischs
+// (`_kleintierStoff`, EIN Programm je Art) hält sie und liest sie über u = ½ − z/L und den Winkel um die Achse; ohne Stufen (die
+// Naht des Winkels liegt am Bauch, wo keine Tupfen sind)
+AnazhRealm._fischTupfenKarte = function () {
+    const K = AnazhRealm._kleintierArt("fisch");
+    if (typeof K.kern.fischTupfen !== "function" || !K.kern.FISCH_GESETZ.leib.tupfen)
+        return AnazhRealm._kernPflichtBruch("tetrapoda:fischTupfen");
+    const t = K.kern.fischTupfen(K.kern.FISCH_GESETZ);
+    const tex = new THREE.DataTexture(t.rgba, t.breite, t.hoehe, THREE.RGBAFormat, THREE.UnsignedByteType);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.magFilter = tex.minFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.needsUpdate = true;
+    return tex;
 };
 AnazhRealm._bestaeuberGesetz = function () {
     if (AnazhRealm._bestaeuberGesetzMemo) return AnazhRealm._bestaeuberGesetzMemo;

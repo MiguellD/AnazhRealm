@@ -236,7 +236,8 @@ function gattungMarke(g){gattungAktiv=g||gattungAktiv;document.querySelectorAll(
 // DIE KLEINTIERE DER WELT (leben.tiere.arten S1, 05.12. — Labor = Welt): die Forelle, der Singvogel und die Hummel in DER
 // Gestalt, die der Pool der Welt zeichnet (tetrapoda `kleintierGestalt` mit den Zahlen ihres Gesetzes, wie stamm `_kleintierGeo`),
 // die Forelle in ihrer Körperwelle bei der Phase phi (je Ecke `fischBiege` — dieselbe Formel, die der Stoff der Welt rechnet).
-// Die Bühne: nebeneinander über dem Boden (Forelle x −0,45 m, Vogel 0, Hummel +0,3 m, je 0,15 m hoch), der Leib des Labors
+// Die Bühne: nebeneinander über dem Boden (Forelle x −0,45 m, Amsel-Männchen 0, Hummel +0,3 m, je 0,15 m hoch; das Weibchen
+// 0,5 m dahinter; die Rauheit des Gesetzes wie der Stoff der Welt), der Leib des Labors
 // tritt beiseite (aus = false holt ihn zurück). Liefert das Maß: Fulton K der Forelle, Dreiecke je Art, Spannweite ÷ Länge.
 var kleintiere=null;
 function kleintierBuehne(o){
@@ -245,18 +246,31 @@ function kleintierBuehne(o){
   if(leib)leib.visible=o.aus===false;
   if(o.aus===false)return null;
   var phi=o.phi===undefined?1.2:+o.phi,L=F.leib.groesse[2],bk=[0,0],mass={};
-  function mesh(g,biege){
-    var p=g.lage.slice(),n=g.normale.slice(),c=new Float32Array(g.farbe.length),col=new THREE.Color();
+  // das Kleid wie der Stoff der Welt: die Farbe je Ecke (sRGB → linear), das zweite Kleid (weib: farbeW), die Deckung je Ecke
+  // (die Hummel-Flügel durchscheinend), die Tupfen der Forelle über u = ½ − z/L und dem Winkel um die Achse (fischTupfen)
+  var tupf=null;
+  function tupfKarte(){
+    if(tupf)return tupf;var t=K.fischTupfen(F),d=new Uint8Array(t.rgba.length),cl=new THREE.Color();
+    for(var i=0;i<d.length;i+=4){cl.setRGB(t.rgba[i]/255,t.rgba[i+1]/255,t.rgba[i+2]/255).convertSRGBToLinear();d[i]=cl.r*255;d[i+1]=cl.g*255;d[i+2]=cl.b*255;d[i+3]=t.rgba[i+3];}
+    tupf=new THREE.DataTexture(d,t.breite,t.hoehe,THREE.RGBAFormat);tupf.magFilter=tupf.minFilter=THREE.LinearFilter;tupf.wrapT=THREE.RepeatWrapping;tupf.needsUpdate=true;return tupf;}
+  function mesh(g,rau,biege,weib){
+    var p=g.lage.slice(),n=g.normale.slice(),q=weib?g.farbeW:g.farbe,c=new Float32Array(4*p.length/3),col=new THREE.Color(),durch=false;
     for(var i=0;i<p.length;i+=3){
       if(biege){K.fischBiege(0.5-p[i+2]/L,phi,F,bk);p[i]+=bk[0]*L;var cs=1/Math.sqrt(1+bk[1]*bk[1]),sn=bk[1]*cs,nx=n[i],nz=n[i+2];n[i]=nx*cs+nz*sn;n[i+2]=nz*cs-nx*sn;}
-      col.setRGB(g.farbe[i],g.farbe[i+1],g.farbe[i+2]).convertSRGBToLinear();c[i]=col.r;c[i+1]=col.g;c[i+2]=col.b;}
+      col.setRGB(q[i],q[i+1],q[i+2]).convertSRGBToLinear();var k=4*i/3;c[k]=col.r;c[k+1]=col.g;c[k+2]=col.b;c[k+3]=g.deckung[i/3];durch=durch||g.deckung[i/3]<1;}
     var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p,3));geo.setAttribute('normal',new THREE.BufferAttribute(n,3));
-    geo.setAttribute('color',new THREE.BufferAttribute(c,3));geo.setIndex(new THREE.BufferAttribute(g.index,1));
-    var m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.6,metalness:0}));m.castShadow=true;return m;}
+    geo.setAttribute('color',new THREE.BufferAttribute(c,4));geo.setIndex(new THREE.BufferAttribute(g.index,1));
+    var mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:rau,metalness:0,transparent:durch,depthWrite:true});
+    if(biege){geo.setAttribute('lok',new THREE.BufferAttribute(g.lage,3));var tx=tupfKarte();
+      mat.onBeforeCompile=function(sh){sh.uniforms.tupf={value:tx};
+        sh.vertexShader='attribute vec3 lok;\nvarying vec3 vLok;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLok=lok;');
+        sh.fragmentShader='uniform sampler2D tupf;\nvarying vec3 vLok;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec4 tp=texture2D(tupf,vec2(0.5-vLok.z/'+L.toFixed(4)+',atan(vLok.x,vLok.y)/6.2831853+0.5));diffuseColor.rgb=mix(diffuseColor.rgb,tp.rgb,tp.a);');};}
+    var m=new THREE.Mesh(geo,mat);m.castShadow=true;return m;}
   kleintiere=new THREE.Group();
   var gf=K.kleintierGestalt(F.leib.gestalt,L,F.leib.farbe,null),gv=K.kleintierGestalt(V.gestalt,1,V.gestalt.rumpfe[0].farbe,V.fluegel),gh=K.kleintierGestalt(B.gestalt,B.groesse[2],B.farbe,null);
-  var fisch=mesh(gf,true),vogel=mesh(gv,false),hummel=mesh(gh,false);
-  fisch.position.set(-0.45,0.15,0);fisch.rotation.y=Math.PI/2;vogel.position.set(0,0.15,0);vogel.rotation.y=Math.PI/2;hummel.position.set(0.3,0.15,0);hummel.rotation.y=Math.PI/2;
+  var fisch=mesh(gf,F.leib.gestalt.rau,true),vogel=mesh(gv,V.gestalt.rau,false),weibchen=mesh(gv,V.gestalt.rau,false,true),hummel=mesh(gh,B.gestalt.rau,false);
+  fisch.position.set(-0.45,0.15,0);fisch.rotation.y=Math.PI/2;vogel.position.set(0,0.15,0);vogel.rotation.y=Math.PI/2;weibchen.position.set(0,0.15,-0.5);weibchen.rotation.y=Math.PI/2;hummel.position.set(0.3,0.15,0);hummel.rotation.y=Math.PI/2;
+  kleintiere.add(weibchen);
   kleintiere.add(fisch,vogel,hummel);scene.add(kleintiere);
   // das Volumen der Forelle (Divergenz-Satz über ihre geschlossene Gestalt) × ρ → Fulton K = 100·W/L³ [g, cm]
   var P=gf.lage,I=gf.index,v=0;for(var j=0;j<I.length;j+=3){var a=3*I[j],b=3*I[j+1],d=3*I[j+2];v+=(P[a]*(P[b+1]*P[d+2]-P[b+2]*P[d+1])-P[a+1]*(P[b]*P[d+2]-P[b+2]*P[d])+P[a+2]*(P[b]*P[d+1]-P[b+1]*P[d]))/6;}
