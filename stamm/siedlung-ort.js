@@ -5453,10 +5453,16 @@ class AnazhRealm_siedlung_ort {
         const [S, reich] = [AnazhRealm._siedlungGesetz(), AnazhRealm.Gesetz("stadt:siedlungsReich")];
         const lebt = this._bewohnerSiedlungen || new Map();
         const orte = [];
-        for (const q of lebt.values())
-            if (!(q.gemeldet && !q.schlaeft) && String(q.key).startsWith("d:"))
-                orte.push([q.key, q.ox, q.oz, q.plan.slots.length]);
         const zellen = (this.state.worldMeta && this.state.worldMeta.settlementCells) || {};
+        // DER RANG ZÄHLT HÄUSER (`nH` des Gedächtnisses, wie die Zelle `info.nH`), nie die Slots des Plans: die tragen Scheunen
+        // und Bauten des Orts mit. Bis hier maß der lebende Ort seine Slots — am Dorf Nami (Zelle −15,−4, nH 17) verdrängten
+        // „d:274175355“ (nH 14, 22 Slots, 8 Scheunen) und „d:2170515367“ (nH 17, 18 Slots); `_dorfWiederkehrZelle` strich die
+        // Zelle aus dem Gedächtnis, ihr Erdbau `ort:…` lag nie wieder (der Platz als roher Hang, der Spieler 8 m tief).
+        for (const q of lebt.values())
+            if (!(q.gemeldet && !q.schlaeft) && String(q.key).startsWith("d:")) {
+                const c = zellen[q.key];
+                orte.push([q.key, q.ox, q.oz, c && c.nH > 0 ? c.nH : q.plan.slots.length]);
+            }
         for (const k in zellen) {
             const c = zellen[k];
             if (k.startsWith("d:") && !lebt.has(k) && c && Number.isFinite(c.x) && Number.isFinite(c.z) && c.nH > 0)
