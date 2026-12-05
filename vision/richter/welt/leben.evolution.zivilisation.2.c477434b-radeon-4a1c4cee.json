@@ -1,0 +1,55 @@
+{
+ "leiter": "leben.evolution.zivilisation",
+ "sprosse": 2,
+ "sha": "c477434b97a2e161a816e7449067531ac48137e8",
+ "gelandet": false,
+ "datum": "2026-12-05T05:01:57.574Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "gruppe_raeuber_rho": -0.22,
+   "gruppe_raeuber_p": 0.6
+  },
+  "soll": [
+   {
+    "wort": "gruppe_raeuber_rho",
+    "richtung": ">",
+    "soll": 0,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "gruppe_raeuber_p",
+    "richtung": "≤",
+    "soll": 0.05,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "4fa5a0aebbcf",
+  "wort": "plan/worte.json",
+  "wo": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho -0.22 (> 0) · gruppe_raeuber_p 0.6 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho -0.22 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 0.6 zahl (≤ 0.05)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "bild_p95_ms": 21.06,
+  "bild_max_ms": 44.62,
+  "bilder": 3562,
+  "sekunden": 60,
+  "vram_mb": 188.8,
+  "heap_mb": 716.4,
+  "fenster": {
+   "sauber": true
+  },
+  "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+ }
+}
