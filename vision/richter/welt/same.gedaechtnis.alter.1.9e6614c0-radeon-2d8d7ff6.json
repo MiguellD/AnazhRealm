@@ -1,0 +1,66 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "9e6614c021b8a8b35ae6f9def3b2965827067fa1",
+ "gelandet": false,
+ "datum": "2026-12-05T00:53:19.666Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "tudor",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.09,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "tudor",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 3,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.09 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort tudor · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 251, spiegel 4, blende 31, zeichnung 8, spielZeit 362 s)",
+  "fenster": {
+   "bild_p95_ms": 101.29,
+   "bild_max_ms": 3399.05,
+   "bilder": 1056,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 251, spiegel 4, blende 31, zeichnung 8, spielZeit 362 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 251, spiegel 4, blende 31, zeichnung 8, spielZeit 362 s)",
+    "der Ring trägt nur 57.5 s (der Ring ist voll)",
+    "Akt 55 buch · bild",
+    "Akt 54 AnazhRealm-licht · probe",
+    "Akt 53 AnazhRealm-leib · probe",
+    "Akt 52 auge · bild",
+    "Akt 51 buch · bild",
+    "Akt 47 AnazhRealm-auge-main · probe"
+   ],
+   "vram_mb": 1141.1,
+   "heap_mb": 1502
+  }
+ }
+}
