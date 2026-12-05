@@ -2452,9 +2452,27 @@
     //     (f/2, das Grummeln der ungleichen Zuend-Abstaende). Die Drehzahl folgt
     //     dem Tempo im Gang: gaenge gleich weite Tempo-Baender bis vmax, im ersten
     //     vom Leerlauf, in jedem weiteren von schaltUpm zum Begrenzer; rueckwaerts
-    //     EIN Band bis zum Rueckwaerts-Deckel. Saegezahn (alle Harmonischen) durch
-    //     einen Tiefpass, der mit der Last oeffnet; Pegel aus Leerlauf, Last (Gas)
-    //     und Drehzahl.
+    //     EIN Band bis zum Rueckwaerts-Deckel. Pegel aus Leerlauf, Last (Gas) und
+    //     Drehzahl; ein Tiefpass, der mit der Last oeffnet.
+    //   DER MOTOR DER GATTUNG (omen-klang-1, 5.12.): bis hier klang jeder Wagen
+    //     als derselbe V8 aus einem Saegezahn und einem Sinus auf f/2 — der GT,
+    //     der Kompakte und das SUV gleich, und das Ruderboot im Sattel mit ihm.
+    //     Jetzt traegt die Gattung ihren Motor (`gattung`: Zylinder, Drehzahl-
+    //     Band, Gaenge, Endrohr) und ihr ZUEND-BILD: EIN Arbeitsspiel des
+    //     Viertakters (zwei Kurbel-Umdrehungen) traegt `zylinder` Abgas-Stoesse
+    //     (Anstieg, Abklingen), jeder mit dem Pegel seiner Bank — der V8 mit
+    //     Querebenen-Kurbel (Zuendfolge 1-8-7-2-6-5-4-3, Baenke L R L R R L R L)
+    //     stoesst ungleich und grummelt in den halben Ordnungen, der Reihen-Vierer
+    //     laeuft glatt. Die Welle laeuft mit dem Arbeitsspiel f/zylinder; ihre
+    //     Ordnung `zylinder` ist die Zuend-Folge f (die Tafel eicht sie auf RMS 1).
+    //     Das ENDROHR klingt als feste Resonanz c/(4·L) (Viertelwelle) ueber der
+    //     Drehzahl — der Formant, der einen Motor vom Synthesizer trennt.
+    //     Nach A. Farnell, „Designing Sound“ (MIT Press 2010), Kap. „Engines“:
+    //     Zuend-Stoesse je Zylinder aus EINEM Phasor des Arbeitsspiels, Abgas-
+    //     Rohr als Resonator. Zuend-Folge f = U/min / 60 · zylinder / 2.
+    //     Eine Gattung ohne Motor (`lage.motor` false: Zugtier, Ruderer) schweigt
+    //     im Motor; im Wasser (`lage.medium` "wasser") greift kein Reifen — dort
+    //     rauscht der Rumpf (`wasser`) statt des Abrollens.
     //   ABROLLEN: das Reifen-Fahrbahn-Rauschen — seine Leistung waechst etwa mit
     //     v³–v⁴ (30–40 dB je Dekade; exponent 1,75 = 35 dB/Dekade), sein Band
     //     steigt mit dem Tempo. Das Rauschen ist eine Perioden-Welle (harmonische
@@ -2473,16 +2491,49 @@
     // ═══════════════════════════════════════════════════════════════════════
     // prettier-ignore
     var FAHRT = {
+        // der Motor ohne Gattung (und der GT): V8 mit Querebenen-Kurbel, wie bisher
         zylinder: 8, leerlaufUpm: 800, begrenzerUpm: 6800, schaltUpm: 3600, gaenge: 3,
-        motor: { leerDb: -32, lastDb: -20, upmDb: 6, halbeOrdnungDb: -8, hzBasis: 320, hzLast: 1600, hzObertoene: 3, q: 0.8 },
+        motor: { leerDb: -32, lastDb: -20, upmDb: 6, hzBasis: 320, hzLast: 1600, hzObertoene: 3, q: 0.8,
+                 // der Zuend-Stoss im Takt seines Zylinders (Bruchteile des Zuend-Abstands): Anstieg, Abklingen (τ)
+                 stoss: { an: 0.08, tau: 0.3 }, ordnungen: 64,
+                 // das Endrohr: Viertelwelle c/(4·L), Guete und Hub der Resonanz
+                 rohr: { q: 2.2, db: 3 } },
+        // je Bank der Pegel ihres Stosses in der Zuendfolge (die zweite Bank fern vom Ohr, ihr Rohr laenger: −4,4 dB ≈ 0,6 — die
+        // halben Ordnungen liegen damit 12–14 dB unter der Zuend-Folge, wie bis hier der Sinus f/2 bei −8 dB)
+        zuendung: [1, 0.6, 1, 0.6, 0.6, 1, 0.6, 1], rohrM: 0.9,
+        // DIE GATTUNGEN (vehicle-core PRESETS-Namen; ohne Zeile der Motor oben). Zylinder und Band nach den Bauarten ihrer
+        // Klasse: der Kompakte als Reihen-Vierer (Leerlauf 850, Begrenzer 6500, fuenf Gaenge), das SUV als V6 mit 60° und
+        // gleichen Zuend-Abständen (120°; die Baenke im Wechsel), der GT als V8 (Querebene).
+        gattung: {
+            gt: {},
+            suv: { zylinder: 6, leerlaufUpm: 700, begrenzerUpm: 6000, schaltUpm: 3200, gaenge: 4,
+                   zuendung: [1, 0.7, 1, 0.7, 1, 0.7], rohrM: 1.1 },
+            kompakt_fwd: { zylinder: 4, leerlaufUpm: 850, begrenzerUpm: 6500, schaltUpm: 3800, gaenge: 5,
+                           zuendung: [1, 0.97, 1.02, 0.98], rohrM: 0.6 }
+        },
         abrollen: { refDb: -26, vRef: 15, exponent: 1.75, vMin: 0.3, hzBasis: 260, hzProMs: 45, q: 0.7,
                     grundHz: 1.5, teiltoene: 1024, saat: 131 },
+        // DER RUMPF IM WASSER (statt des Abrollens): das Rauschen der Bugwelle, ab vMin, 40 dB je Dekade, tiefer und breiter
+        // als der Reifen (gewaehlt nach Gehoer; die Messung gegen eine Aufnahme steht aus)
+        wasser: { refDb: -34, vRef: 2, exponent: 2, vMin: 0.15, hzBasis: 380, hzProMs: 110, q: 0.5 },
         rampeSek: 0.06, abklangSek: 0.08,
         schwelle: { cent: 5, oktave: 1 / 24, db: 0.25 }
     };
-    // Die Drehzahl (Upm) zu Tempo v (m/s, rueckwaerts negativ) und den Deckeln vmax/rueckVmax (m/s).
-    function fahrtUpm(v, vmax, rueckVmax) {
-        var F = FAHRT, a = Math.abs(v), spanne = F.begrenzerUpm - F.leerlaufUpm;
+    // Der Motor einer Gattung (Name aus vehicle-core PRESETS): die Zeile ueber den Motor ohne Gattung
+    var fahrtMotoren = {};
+    function fahrtMotor(gattung) {
+        var F = FAHRT, name = typeof gattung === "string" && F.gattung[gattung] ? gattung : "", m = fahrtMotoren[name];
+        if (m) return m;
+        var G = (name && F.gattung[name]) || {};
+        var nimm = function (k) { return G[k] !== undefined ? G[k] : F[k]; };
+        m = { name: name, zylinder: nimm("zylinder"), leerlaufUpm: nimm("leerlaufUpm"), begrenzerUpm: nimm("begrenzerUpm"),
+              schaltUpm: nimm("schaltUpm"), gaenge: nimm("gaenge"), zuendung: nimm("zuendung"), rohrM: nimm("rohrM") };
+        fahrtMotoren[name] = m;
+        return m;
+    }
+    // Die Drehzahl (Upm) zu Tempo v (m/s, rueckwaerts negativ) und den Deckeln vmax/rueckVmax (m/s), im Band der Gattung.
+    function fahrtUpm(v, vmax, rueckVmax, gattung) {
+        var F = fahrtMotor(gattung), a = Math.abs(v), spanne = F.begrenzerUpm - F.leerlaufUpm;
         if (!(vmax > 0)) return F.leerlaufUpm;
         if (v < 0) return F.leerlaufUpm + spanne * Math.min(1, a / Math.max(0.1, rueckVmax || vmax * 0.32));
         var band = vmax / F.gaenge, g = Math.min(F.gaenge, Math.floor(a / band) + 1);
@@ -2490,21 +2541,54 @@
         if (a >= vmax) return F.begrenzerUpm;
         return g === 1 ? F.leerlaufUpm + spanne * u : F.schaltUpm + (F.begrenzerUpm - F.schaltUpm) * u;
     }
-    // lage = { v, vmax, rueckVmax, gas (0..1), luft } → { upm, motorHz, motorDb, motorFilterHz, rollDb, rollHz }
+    // lage = { v, vmax, rueckVmax, gas (0..1), luft, gattung, medium } → { upm, motorHz, motorDb, motorFilterHz, rollDb, rollHz,
+    // gattung, zylinder, rohrHz }
     function fahrtMischung(lage) {
-        var F = FAHRT, M = F.motor, R = F.abrollen, L = lage || {};
+        var F = FAHRT, M = F.motor, L = lage || {}, G = fahrtMotor(L.gattung);
+        var R = L.medium === "wasser" ? F.wasser : F.abrollen;
         var zahl = function (x, d) { return typeof x === "number" && isFinite(x) ? x : d; };
         var v = zahl(L.v, 0), a = Math.abs(v), gas = Math.max(0, Math.min(1, zahl(L.gas, 0)));
-        var upm = fahrtUpm(v, zahl(L.vmax, 0), zahl(L.rueckVmax, 0));
-        var hz = (upm / 60) * (F.zylinder / 2);
-        var anteil = (upm - F.leerlaufUpm) / (F.begrenzerUpm - F.leerlaufUpm);
+        var upm = fahrtUpm(v, zahl(L.vmax, 0), zahl(L.rueckVmax, 0), G.name);
+        var hz = (upm / 60) * (G.zylinder / 2);
+        var anteil = (upm - G.leerlaufUpm) / (G.begrenzerUpm - G.leerlaufUpm);
         var rollDb = L.luft || a < R.vMin ? -Infinity : R.refDb + 20 * R.exponent * Math.log10(a / R.vRef);
         return {
             upm: upm, motorHz: hz,
             motorDb: M.leerDb + (M.lastDb - M.leerDb) * gas + M.upmDb * anteil,
             motorFilterHz: Math.max(M.hzBasis + M.hzLast * gas, hz * M.hzObertoene),
-            rollDb: rollDb, rollHz: R.hzBasis + R.hzProMs * a
+            rollDb: rollDb, rollHz: R.hzBasis + R.hzProMs * a,
+            gattung: G.name, zylinder: G.zylinder, rohrHz: FAHRT_OHR.c / (4 * G.rohrM)
         };
+    }
+    // DAS ZUEND-BILD einer Gattung (rein): EIN Arbeitsspiel, `zylinder` Stoesse (Anstieg `an`, Abklingen τ, je mit dem Pegel
+    // seiner Bank), ohne Gleichanteil, als Fourier-Reihe { re, im } ueber `ordnungen` × zylinder Teiltoene, geeicht auf RMS 1.
+    var zuendTafeln = {};
+    function fahrtZuendWelle(gattung) {
+        var G = fahrtMotor(gattung), w = zuendTafeln[G.name];
+        if (w) return w;
+        var S = FAHRT.motor.stoss, Z = G.zylinder, H = FAHRT.motor.ordnungen * Z, N = 4 * H, x = new Float64Array(N), mittel = 0;
+        for (var n = 0; n < N; n++) {
+            var u = (n / N) * Z, i = Math.floor(u), p = u - i, amp = G.zuendung[i % G.zuendung.length];
+            x[n] = amp * (p < S.an ? p / S.an : Math.exp(-(p - S.an) / S.tau));
+            mittel += x[n] / N;
+        }
+        var cos = new Float64Array(N), re = new Float32Array(H + 1), im = new Float32Array(H + 1), summe = 0;
+        for (var j = 0; j < N; j++) cos[j] = Math.cos((2 * Math.PI * j) / N);
+        for (var k = 1; k <= H; k++) {
+            var a = 0, b = 0;
+            for (var m = 0; m < N; m++) {
+                var y = x[m] - mittel, ix = (k * m) % N;
+                a += y * cos[ix];
+                b += y * cos[(ix + 3 * N / 4) % N]; // sin(θ) = cos(θ − π/2)
+            }
+            re[k] = (2 / N) * a;
+            im[k] = (2 / N) * b;
+            summe += (re[k] * re[k] + im[k] * im[k]) / 2;
+        }
+        var eich = 1 / Math.sqrt(summe);
+        for (var q = 1; q <= H; q++) { re[q] *= eich; im[q] *= eich; }
+        w = zuendTafeln[G.name] = { re: re, im: im, zylinder: Z, gattung: G.name };
+        return w;
     }
     // fahrtStimme(ctx, ausgang) → { anwenden(lage, t), stop(t), zensus(), knoten } — die Stimme EINES Wagens: zwei
     // Motor-Oszillatoren (Saegezahn f, Sinus f/2) → Tiefpass → Gain, das Abrollen (Perioden-Welle) → Bandpass → Gain.
@@ -2517,11 +2601,19 @@
     // Mit ihr backt die Tafel der SAEGE des Motors: der Browser baut die band-begrenzten Tafeln eines Wellen-Typs beim ersten
     // Oszillator dieses Typs im Kontext (0,6–0,8 ms headless) — bis w13-klang-fahrt im Bild des Aufsitzens (die Spitze der
     // Fahrt, Radeon max 1,94 ms, z242: der Bau der Stimme `fahrtStimme`).
-    var wellen = new WeakMap();
+    // Die Zuend-Welle je Gattung und Kontext (fahrtMotorWelle) backt mit ihr: der Bau der Tafel (512 Teiltoene) im Leerlauf.
+    var wellen = new WeakMap(), motorWellen = new WeakMap();
+    function fahrtMotorWelle(ctx, gattung) {
+        var je = motorWellen.get(ctx);
+        if (!je) motorWellen.set(ctx, (je = {}));
+        var T = fahrtZuendWelle(gattung);
+        return je[T.gattung] || (je[T.gattung] = ctx.createPeriodicWave(T.re, T.im, { disableNormalization: true }));
+    }
     function fahrtWelle(ctx) {
         var w = wellen.get(ctx);
         if (w) return w;
-        ctx.createOscillator().type = "sawtooth";
+        fahrtMotorWelle(ctx, "");
+        for (var g in FAHRT.gattung) fahrtMotorWelle(ctx, g);
         var R = FAHRT.abrollen, n = R.teiltoene, re = new Float32Array(n + 1), im = new Float32Array(n + 1), rnd = umweltRng(R.saat), summe = 0;
         for (var k = 1; k <= n; k++) {
             var amp = 1 / Math.sqrt(k), ph = rnd() * 2 * Math.PI;
@@ -2535,33 +2627,40 @@
         wellen.set(ctx, w);
         return w;
     }
+    // DIE STIMME DES MOTORS (omen-klang-1): EIN Oszillator mit der Zuend-Welle der Gattung (`fahrtMotorWelle`), seine Frequenz
+    // das Arbeitsspiel = Drehzahl-Gleichspannung (die Zuend-Folge f) × 1/zylinder → das Endrohr (Resonanz, fest in Hz) → Tiefpass
+    // der Last → Gain. Wechselt die Gattung (`lage.gattung`), tauscht die Stimme Welle, Teiler und Rohr. Bis hier: Saegezahn f
+    // und Sinus f/2 — jeder Wagen derselbe V8.
     function fahrtStimme(ctx, ausgang) {
-        var F = FAHRT, M = F.motor, R = F.abrollen, knoten = new WeakSet(), letzte = null, an = true;
+        var F = FAHRT, M = F.motor, R = F.abrollen, knoten = new WeakSet(), letzte = null, an = true, gattung = null;
         var dbZuGain = function (db, rms) { return db === -Infinity ? 0 : Math.pow(10, db / 20) / rms; };
         var ton = Math.pow(2, F.schwelle.cent / 1200) - 1, farbe = Math.pow(2, F.schwelle.oktave) - 1, pegel = Math.pow(10, F.schwelle.db / 20) - 1;
-        var still = Math.pow(10, UMWELT.hoerschwelleDb / 20), saegeRms = Math.sqrt(1 / 3); // der Boden: die Hoerschwelle am Welt-Bus
+        var still = Math.pow(10, UMWELT.hoerschwelleDb / 20), welleRms = 1; // der Boden: die Hoerschwelle am Welt-Bus
         var t0 = ctx.currentTime;
-        var saege = ctx.createOscillator(), halb = ctx.createOscillator(), halbG = ctx.createGain();
-        var drehzahl = ctx.createConstantSource(), halbe = ctx.createGain();
-        saege.type = "sawtooth";
-        halb.type = "sine";
-        drehzahl.offset.value = saege.frequency.defaultValue; // der Ruhe-Ton eines Oszillators (440 Hz), wie bisher der Start
-        halbe.gain.value = 0.5;
-        drehzahl.connect(saege.frequency);
-        drehzahl.connect(halbe);
-        halbe.connect(halb.frequency);
-        saege.frequency.value = 0; // die Frequenz traegt allein die Drehzahl
-        halb.frequency.value = 0;
-        halbG.gain.value = Math.pow(10, M.halbeOrdnungDb / 20) * (Math.sqrt(1 / 3) / Math.SQRT1_2);
-        var tief = ctx.createBiquadFilter(), motorG = ctx.createGain();
+        var zuend = ctx.createOscillator(), drehzahl = ctx.createConstantSource(), spiel = ctx.createGain();
+        drehzahl.offset.value = zuend.frequency.defaultValue; // der Ruhe-Ton eines Oszillators (440 Hz), wie bisher der Start
+        drehzahl.connect(spiel);
+        spiel.connect(zuend.frequency);
+        zuend.frequency.value = 0; // die Frequenz traegt allein die Drehzahl
+        var rohr = ctx.createBiquadFilter(), tief = ctx.createBiquadFilter(), motorG = ctx.createGain();
+        rohr.type = "peaking";
+        rohr.Q.value = M.rohr.q;
+        rohr.gain.value = M.rohr.db;
         tief.type = "lowpass";
         tief.Q.value = M.q;
         motorG.gain.value = 0;
-        saege.connect(tief);
-        halb.connect(halbG);
-        halbG.connect(tief);
+        zuend.connect(rohr);
+        rohr.connect(tief);
         tief.connect(motorG);
         motorG.connect(ausgang);
+        var gattungSetzen = function (name) {
+            var G = fahrtMotor(name);
+            if (gattung === G.name) return;
+            gattung = G.name;
+            zuend.setPeriodicWave(fahrtMotorWelle(ctx, G.name));
+            spiel.gain.value = 1 / G.zylinder;
+        };
+        gattungSetzen("");
         var welle = fahrtWelle(ctx);
         var roll = ctx.createOscillator(), band = ctx.createBiquadFilter(), rollG = ctx.createGain();
         roll.setPeriodicWave(welle);
@@ -2572,8 +2671,8 @@
         roll.connect(band);
         band.connect(rollG);
         rollG.connect(ausgang);
-        var quellen = [saege, halb, roll, drehzahl];
-        // die sechs Ziele der Stimme, einmal gegriffen (je Griff ein Weg durch die Bindung des Browsers)
+        var quellen = [zuend, roll, drehzahl], medium = "land", erst = true;
+        // die sieben Ziele der Stimme (das Endrohr greift `ziel` am Knoten), einmal gegriffen (je Griff ein Weg durch die Bindung des Browsers)
         var pRoll = roll.frequency, pDreh = drehzahl.offset, pTief = tief.frequency, pMotor = motorG.gain, pBand = band.frequency, pRollG = rollG.gain;
         quellen.forEach(function (q) { knoten.add(q); q.start(t0); });
         return {
@@ -2581,10 +2680,26 @@
             anwenden: function (lage, t) {
                 if (!an) return;
                 var zeit = typeof t === "number" ? t : ctx.currentTime, m = (letzte = fahrtImOhr(lage));
+                gattungSetzen(m.gattung);
+                var md = lage && lage.medium === "wasser" ? "wasser" : "land";
+                if (md !== medium) band.Q.value = (md === "wasser" ? F.wasser : R).q;
+                medium = md;
+                // DER ERSTE TON steht sofort (omen-klang-1): bis hier glitt jede neue Stimme vom Ruhe-Ton des Oszillators (440 Hz
+                // Zuend-Folge, ein V8 bei 6600/min) in ~0,3 s zu ihrer Drehzahl, waehrend der Pegel schon stieg — jedes Aufsitzen und
+                // jeder Wagen, der in die Hoerweite fuhr, heulte kurz ab. Ton und Farbe setzen im ersten Ziel; nur der Pegel blendet.
+                if (erst) {
+                    erst = false;
+                    pRoll.setValueAtTime(R.grundHz * m.doppler, zeit);
+                    pDreh.setValueAtTime(m.motorHz, zeit);
+                    pTief.setValueAtTime(m.motorFilterHz, zeit);
+                    rohr.frequency.setValueAtTime(m.rohrHz, zeit);
+                    pBand.setValueAtTime(m.rollHz, zeit);
+                }
                 ziel(pRoll, R.grundHz * m.doppler, zeit, F.rampeSek, ton);
                 ziel(pDreh, m.motorHz, zeit, F.rampeSek, ton);
                 ziel(pTief, m.motorFilterHz, zeit, F.rampeSek, farbe);
-                ziel(pMotor, dbZuGain(m.motorDb, saegeRms), zeit, F.rampeSek, pegel, still / saegeRms);
+                ziel(rohr.frequency, m.rohrHz, zeit, F.rampeSek, farbe);
+                ziel(pMotor, dbZuGain(m.motorDb, welleRms), zeit, F.rampeSek, pegel, still / welleRms);
                 ziel(pBand, m.rollHz, zeit, F.rampeSek, farbe);
                 ziel(pRollG, dbZuGain(m.rollDb, 1), zeit, F.rampeSek, pegel, still);
             },
@@ -2593,7 +2708,7 @@
                 an = false;
                 var zeit = typeof t === "number" ? t : ctx.currentTime;
                 [motorG, rollG].forEach(function (g) { g.gain.cancelScheduledValues(zeit); g.gain.setTargetAtTime(0, zeit, F.abklangSek); });
-                var alle = [halbG, halbe, tief, motorG, band, rollG];
+                var alle = [spiel, rohr, tief, motorG, band, rollG];
                 quellen.forEach(function (q, i) {
                     q.stop(zeit + 8 * F.abklangSek);
                     if (i === 0) q.onended = function () { alle.concat(quellen).forEach(function (nd) { try { nd.disconnect(); } catch (_e) {} }); };
@@ -2601,7 +2716,7 @@
             },
             zensus: function () {
                 return { name: "fahrt", gesetz: "klang:FAHRT", an: an, quellen: an ? quellen.length : 0,
-                         upm: letzte ? letzte.upm : null, motorHz: letzte ? letzte.motorHz : null,
+                         gattung: gattung, upm: letzte ? letzte.upm : null, motorHz: letzte ? letzte.motorHz : null,
                          motorDb: letzte ? letzte.motorDb : null, rollDb: letzte ? letzte.rollDb : null };
             }
         };
@@ -2639,10 +2754,119 @@
         m.doppler = k;
         m.motorHz *= k;
         m.motorFilterHz *= k;
+        m.rohrHz *= k;
         m.rollHz *= k;
         m.motorDb = L.motor === false ? -Infinity : m.motorDb + dDb;
         m.rollDb += dDb;
         return m;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    //  DER RICHTER AM ABGRIFF (omen-klang-1, erleben.klang.ereignis S2: „Motor r = 1,0, Doppler r ≥ 0,99 am Abgriff“) — die
+    //  Stimme der Fahrt (`fahrtStimme`, derselbe Graph wie in der Welt) offline gerendert, je Probe EIN Kontext, die Lage fest ab 0,
+    //  gemessen von messAbSek bis zum Ende (die Rampen stehen). Das Abrollen schweigt (luft), es klingt nur der Motor.
+    //   (M) DIE DREHZAHL: je Gattung Tempi ueber das Band bei Vollgas — die STAERKSTE Linie in 20–1000 Hz (Goertzel, fein um den
+    //       Gipfel) gegen die Zuend-Folge f = U/min / 60 · zylinder / 2: r und der groesste Fehler.
+    //   (G) DAS GAS: Stufen bei halbem vmax — der Pegel (RMS, dB) gegen motorDb: r.
+    //   (D) DER DOPPLER: eine Vorbeifahrt (vorbei.v m/s, vorbei.quer m neben dem Ohr), Punkte laengs der Bahn — der Faktor der
+    //       gemessenen Linie (gegen die Linie bei Faktor 1) gegen f'/f = c / (c − v·û): r und der groesste Fehler.
+    //   (A) DER ABSTAND: der Pegel gegen −20·log10(d/dMin): r.
+    //  fahrtRichter(Offline) → Promise<{ motor, gas, doppler, abstand }>; Offline der Konstruktor (OfflineAudioContext) der Seite.
+    // ═══════════════════════════════════════════════════════════════════════
+    // prettier-ignore
+    var FAHRT_RICHTER = { sr: 48000, sek: 1, messAbSek: 0.45, tempi: [0, 0.08, 0.2, 0.3, 0.45, 0.6, 0.75, 0.9],
+                          gas: [0, 0.2, 0.4, 0.6, 0.8, 1], vorbei: { v: 25, quer: 10, x: [-40, -25, -12, -5, 0, 5, 12, 25, 40] },
+                          abstand: [4, 8, 16, 32, 64, 128], vmax: 40 };
+    // die Leistung der Linie f im Signal d (Goertzel)
+    function fahrtLinie(d, sr, f) {
+        var c = 2 * Math.cos((2 * Math.PI * f) / sr), a = 0, b = 0;
+        for (var i = 0; i < d.length; i++) { var n = d[i] + c * a - b; b = a; a = n; }
+        return a * a + b * b - c * a * b;
+    }
+    // die staerkste Linie in [von, bis] Hz: grob im Schritt w, dann zweimal fein um den Gipfel — unter einem Hann-Fenster (die
+    // Hauptkeule ±2/T: das grobe Raster faellt nie in eine Nullstelle der Linie; ohne Fenster traf der 2-Hz-Schritt bei 0,55 s die
+    // Null neben f und waehlte 2f)
+    function fahrtGipfel(d, sr, von, bis, w) {
+        var x = von, p = -Infinity, schritt = w || 1, n = d.length, h = new Float32Array(n);
+        for (var i = 0; i < n; i++) h[i] = d[i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1)));
+        d = h;
+        for (var stufe = 0; stufe < 3; stufe++) {
+            for (var f = von; f <= bis; f += schritt) {
+                var q = fahrtLinie(d, sr, f);
+                if (q > p) { p = q; x = f; }
+            }
+            von = x - schritt; bis = x + schritt; schritt /= 8;
+        }
+        return x;
+    }
+    function fahrtPearson(a, b) {
+        var n = a.length, ma = 0, mb = 0, sab = 0, saa = 0, sbb = 0;
+        for (var i = 0; i < n; i++) { ma += a[i] / n; mb += b[i] / n; }
+        for (var j = 0; j < n; j++) { sab += (a[j] - ma) * (b[j] - mb); saa += (a[j] - ma) * (a[j] - ma); sbb += (b[j] - mb) * (b[j] - mb); }
+        return sab / Math.sqrt(saa * sbb);
+    }
+    // kern: ein anderer Stand des Gesetzbuchs (fahrtStimme, fahrtImOhr, fahrtAmOhr) — fuer Vorher ↔ Nachher; ohne ihn dieser
+    function fahrtRichter(Offline, kern) {
+        var Q = FAHRT_RICHTER, ab = Math.round(Q.messAbSek * Q.sr), K = kern || { fahrtStimme: fahrtStimme, fahrtImOhr: fahrtImOhr, fahrtAmOhr: fahrtAmOhr };
+        var render = function (lage) {
+            var ctx = new Offline(1, Q.sr * Q.sek, Q.sr), st = K.fahrtStimme(ctx, ctx.destination);
+            st.anwenden(lage, 0);
+            return ctx.startRendering().then(function (buf) {
+                var d = buf.getChannelData(0).subarray(ab), e = 0;
+                for (var i = 0; i < d.length; i++) e += d[i] * d[i];
+                return { d: d, db: 10 * Math.log10(e / d.length), m: K.fahrtImOhr(lage) };
+            });
+        };
+        var reihe = function (lagen) {
+            var aus = [], p = Promise.resolve();
+            lagen.forEach(function (L) { p = p.then(function () { return render(L).then(function (x) { aus.push(x); }); }); });
+            return p.then(function () { return aus; });
+        };
+        var basis = function (extra) {
+            var L = { v: Q.vmax / 2, vmax: Q.vmax, gas: 1, luft: true, motor: true };
+            for (var k in extra) L[k] = extra[k];
+            return L;
+        };
+        var M = [], namen = [""].concat(Object.keys(FAHRT.gattung).filter(function (g) { return g !== "gt"; }));
+        namen.forEach(function (g) { Q.tempi.forEach(function (u) { M.push(basis({ v: u * Q.vmax, gattung: g })); }); });
+        var V = Q.vorbei, ohr = { x: 0, y: 0, z: V.quer };
+        var D = [basis({})].concat(V.x.map(function (x) {
+            var am = K.fahrtAmOhr({ x: x, y: 0, z: 0, vx: V.v, vy: 0, vz: 0 }, ohr);
+            return basis({ doppler: am.doppler });
+        }));
+        var A = Q.abstand.map(function (d) { return basis({ dDb: K.fahrtAmOhr({ x: 0, y: 0, z: 0 }, { x: d, y: 0, z: 0 }).dDb }); });
+        var G = Q.gas.map(function (g) { return basis({ gas: g }); });
+        var urteil = {};
+        return reihe(M).then(function (rs) {
+            var soll = [], ist = [], fehler = 0;
+            rs.forEach(function (x) {
+                var f = fahrtGipfel(x.d, Q.sr, 20, 1000, 2);
+                soll.push(x.m.motorHz); ist.push(f);
+                fehler = Math.max(fehler, Math.abs(f / x.m.motorHz - 1));
+            });
+            urteil.motor = { r: fahrtPearson(soll, ist), fehlerMax: fehler, n: rs.length,
+                             zeilen: rs.map(function (x, i) { return [x.m.gattung || "-", Math.round(x.m.upm), +soll[i].toFixed(1), +ist[i].toFixed(1)]; }) };
+            return reihe(D);
+        }).then(function (rs) {
+            var f0 = fahrtGipfel(rs[0].d, Q.sr, 20, 1000, 2), soll = [], ist = [], fehler = 0;
+            rs.slice(1).forEach(function (x) {
+                var f = fahrtGipfel(x.d, Q.sr, 0.85 * f0, 1.15 * f0, 0.5) / f0;
+                soll.push(x.m.doppler); ist.push(f);
+                fehler = Math.max(fehler, Math.abs(f - x.m.doppler));
+            });
+            urteil.doppler = { r: fahrtPearson(soll, ist), fehlerMax: fehler, f0: f0,
+                               zeilen: soll.map(function (s, i) { return [V.x[i], +s.toFixed(4), +ist[i].toFixed(4)]; }) };
+            return reihe(A);
+        }).then(function (rs) {
+            urteil.abstand = { r: fahrtPearson(rs.map(function (x, i) { return -20 * Math.log10(Q.abstand[i] / FAHRT_OHR.dMin); }),
+                                               rs.map(function (x) { return x.db; })),
+                               db: rs.map(function (x) { return +x.db.toFixed(2); }) };
+            return reihe(G);
+        }).then(function (rs) {
+            urteil.gas = { r: fahrtPearson(rs.map(function (x) { return x.m.motorDb; }), rs.map(function (x) { return x.db; })),
+                           db: rs.map(function (x) { return +x.db.toFixed(2); }), soll: rs.map(function (x) { return +x.m.motorDb.toFixed(2); }) };
+            return urteil;
+        });
     }
 
     root.__klangCore = {
@@ -2719,6 +2943,14 @@
         FAHRT_OHR: FAHRT_OHR,
         fahrtAmOhr: fahrtAmOhr,
         fahrtImOhr: fahrtImOhr,
+        // omen-klang-1 (rein additiv) — der Motor der Gattung, sein Zuend-Bild, der Richter am Abgriff
+        fahrtMotor: fahrtMotor,
+        fahrtZuendWelle: fahrtZuendWelle,
+        fahrtMotorWelle: fahrtMotorWelle,
+        FAHRT_RICHTER: FAHRT_RICHTER,
+        fahrtLinie: fahrtLinie,
+        fahrtGipfel: fahrtGipfel,
+        fahrtRichter: fahrtRichter,
         STUDIO_VERTRAG: STUDIO_VERTRAG,
         MESHFREI: MESHFREI,
         PRESETS: VERTRAG_PRESETS,

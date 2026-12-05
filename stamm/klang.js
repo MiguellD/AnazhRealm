@@ -33,7 +33,8 @@ class AnazhRealm_klang {
         s.lofi = this._buildLofiLayer(ctx, masterGain);
         // Welle 5 Klang — die Klang-Welt (klang:UMWELT) auf ihrem Bus.
         s.umwelt = this._umweltKlangBauen(ctx, masterGain, UM);
-        // Die Welle des Abrollens und die Tafel der Säge (klang:FAHRT, je Kontext einmal) backen beim Einschalten, und EINE stumme
+        // Die Welle des Abrollens und die Zünd-Wellen der Gattungen (klang:FAHRT, je Kontext einmal; ihre Tafeln rechnet der Kern
+        // einmal je Sitzung, 18 ms in node) backen beim Einschalten, und EINE stumme
         // Stimme geht einmal Bau, Lage und Halt (ihr Code liegt warm) — nie im Bild des Aufsitzens in Fahrt (die Spitze der Fahrt:
         // der erste Bau, headless 2,0–2,3 ms, w13-klang-fahrt).
         UM.kern.fahrtWelle(ctx);
@@ -1306,6 +1307,7 @@ class AnazhRealm_klang {
                       ohr
                   );
             const vmax = e._fahrSatz.vmax;
+            const art = this._fahrtKlangArt(e);
             const lage = {
                 v: fz.vlong,
                 vmax,
@@ -1316,7 +1318,9 @@ class AnazhRealm_klang {
                       ? Math.max(0, W.T.gas)
                       : 0,
                 luft: !!fz.luft,
-                motor: imSattel || !!(W && W.b && W.b.amSteuer),
+                motor: art.motor && (imSattel || !!(W && W.b && W.b.amSteuer)),
+                gattung: art.gattung,
+                medium: art.medium,
                 doppler: am.doppler,
                 dDb: am.dDb,
             };
@@ -1340,6 +1344,21 @@ class AnazhRealm_klang {
             stimme.anwenden(lage, jetzt);
             this._untertitel("fahrt", lage.motor ? "motor" : "rollen", null, 0);
         }
+    }
+
+    // DER MOTOR DER GATTUNG am Wagen (omen-klang-1): vehicle-core `exportDrive.art` sagt, ob die Gattung einen Motor trägt (nicht:
+    // Zugtier, Ruderer) und ob sie schwimmt; ihr Name wählt Zylinder, Drehzahl-Band und Endrohr (klang:FAHRT.gattung). Bis hier
+    // klang im Sattel jedes Wagens derselbe V8, auch im Ruderboot, und auf dem Wasser rollte ein Reifen. Je Fahr-Satz einmal gelesen.
+    _fahrtKlangArt(e) {
+        if (e._fahrtKlangArt && e._fahrtKlangArt.satz === e._fahrSatz) return e._fahrtKlangArt;
+        const g = this._fahrzeugGesetzFor(e);
+        const a = g && g.drive && g.drive.art;
+        return (e._fahrtKlangArt = {
+            satz: e._fahrSatz,
+            gattung: (g && g.gestalt) || null,
+            motor: !(a && a.motor === false),
+            medium: (a && a.medium) || "land",
+        });
     }
 
     // DER VERKEHR IM OHR (w28-verkehr-bild, Leiter mensch.netz.verkehr): die `FAHRT_VERKEHR_K` nächsten Wagen der Städte in Fahrt (`VK.wagen`
