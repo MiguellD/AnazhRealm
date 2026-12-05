@@ -52,6 +52,7 @@
    "-2897,-2482",
    "-3251,361",
    "-3384,-875",
+   "-3388,-736",
    "-3434,-1035",
    "-3492,-1000",
    "-3506,2138",
@@ -87,7 +88,7 @@
     "ort": "-1146,-998"
    },
    "bildpaar_10km_delta_e_tat": {
-    "wert": 12.93,
+    "wert": 13.02,
     "ort": "-5203,1111"
    },
    "bildpaar_10km_delta_e_sonst_max": {
@@ -95,7 +96,7 @@
     "ort": "-1269,-976"
    }
   },
-  "akten": 2428,
+  "akten": 2443,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

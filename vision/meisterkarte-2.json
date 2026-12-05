@@ -5567,10 +5567,10 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 80,
+    "heute": 79,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 13.6,
+    "anteilHeute": 13.5,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -7277,7 +7277,7 @@
        "richter": "1 000 Proben: Lebenslauf konsistent ≥ 0,99; dieselbe Person in t und t + 20 gealtert dieselbe"
       }
      ],
-     "heute": 2,
+     "heute": 1,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "81/81 Häuser bewohnt, Test-Stadt 118 Bewohner (14.11.); Dorfplatz Radeon 26,9 fps ≈ 37 ms — Preis ROT (mensch.K1)",
@@ -20102,7 +20102,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 206,
+  "heute": 205,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
@@ -20117,7 +20117,7 @@
   },
   "gliederLeitern": 9,
   "beide": 87,
-  "nachwache": 119
+  "nachwache": 118
  },
  "zusammengelegt": [
   {
