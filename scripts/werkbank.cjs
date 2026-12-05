@@ -817,6 +817,39 @@ function serieOhneWiederkehr(profil) {
     for (const d of ["Sessions", "Current Session", "Current Tabs", "Last Session", "Last Tabs"]) fs.rmSync(path.join(profil, "Default", d), { recursive: true, force: true }); // prettier-ignore
 }
 
+// DAS PROFIL VOR DEM START — NUR vor einem Browser-START (werk10, 5.12. 18:41: `uebergabe --port 4496` fiel an
+// `serieOhneWiederkehr`, die alte Tür blieb stehen): bei `--uebergabe` startet kein Browser, das Profil gehört dem LEBENDEN
+// (Windows hält seine Dateien, `rmSync` wirft) — kein Anlegen, kein Schreiben, kein Löschen; `serieNeu` kommt aus dem Status der
+// alten Tür (`/uebergabe` → `A.serieNeu`), nie von der Platte. Gibt `serieNeu` zurück (bei der Übergabe null: die alte Tür nennt es)
+function profilVorStart(profil, { uebergabe }) {
+    if (uebergabe || !profil) return uebergabe ? null : true; // ohne --serie: das Scratch-Profil des Starters, jeder Start ist neu
+    const neu = !fs.existsSync(profil);
+    fs.mkdirSync(profil, { recursive: true });
+    serieOhneWiederkehr(profil);
+    return neu;
+}
+// der Selbsttest der Entscheidung an einem Wegwerf-Profil: die Übergabe lässt jedes Byte stehen, der Start räumt die Sitzung
+function profilVorStartSelbsttest() {
+    const os = require("os");
+    const fehler = [];
+    const p = fs.mkdtempSync(path.join(os.tmpdir(), "werk-profil-"));
+    const pref = path.join(p, "Default", "Preferences");
+    fs.mkdirSync(path.join(p, "Default", "Sessions"), { recursive: true });
+    const roh = JSON.stringify({ profile: { exit_type: "Crashed" }, session: { restore_on_startup: 1 } });
+    fs.writeFileSync(pref, roh);
+    try {
+        if (profilVorStart(p, { uebergabe: true }) !== null) fehler.push("Übergabe: serieNeu kam von der Platte");
+        if (fs.readFileSync(pref, "utf8") !== roh) fehler.push("Übergabe: Preferences des lebenden Browsers beschrieben");
+        if (!fs.existsSync(path.join(p, "Default", "Sessions"))) fehler.push("Übergabe: Sessions des lebenden Browsers gelöscht");
+        if (profilVorStart(p, { uebergabe: false }) !== false) fehler.push("Start: ein bestehendes Profil hieß neu");
+        if (JSON.parse(fs.readFileSync(pref, "utf8")).session.restore_on_startup !== 5) fehler.push("Start: die alte Sitzung kehrte wieder"); // prettier-ignore
+        if (fs.existsSync(path.join(p, "Default", "Sessions"))) fehler.push("Start: Sessions blieb");
+    } finally {
+        fs.rmSync(p, { recursive: true, force: true });
+    }
+    return fehler;
+}
+
 // ── Server ──────────────────────────────────────────────────────────────────────────────────────
 async function starte() {
     // DIE WEICHE DER CI (welt-boot `starteBrowser`): die Werkbank zeichnet — eine CPU-Gruppe der CI trägt sie nie, ihre Stelle ist
@@ -846,9 +879,7 @@ async function starte() {
     // Erst-Boot-Zahl („17 von 319 von der Platte"). Benannt (`--serie`) unter der Ablage, sonst das Scratch-Profil des EINEN
     // Starters (welt-boot `startePuppeteer`: es stirbt mit dem Browser, am Prozess-Ende und am Signal, ein toter Lauf wird gefegt).
     const profil = SERIE && ablage("profil-" + SERIE.replace(/[^a-z0-9_-]+/gi, "_"));
-    const serieNeu = !fs.existsSync(profil); // ohne --serie ist profil "" (existsSync: false) — jeder Start ist neu
-    if (SERIE) fs.mkdirSync(profil, { recursive: true });
-    if (SERIE) serieOhneWiederkehr(profil);
+    const serieNeu = profilVorStart(profil, { uebergabe: UEBERGABE });
     const bootArt = () => (boot.serieNeu && boot.ladungen <= 1 ? "erst" : "zweit");
     // die Boot-Zeile jeder Messung: Erst- oder Zweit-Boot, die Serie und die Ladungen der Seite
     const bootZeile = () => ({ art: bootArt(), serie: boot.serie, ladungen: boot.ladungen });
@@ -9510,6 +9541,7 @@ hauptLauf(async () => {
     // DIE STEHENDE WELT DES GERÄTS (Meister 23:38): die Folge schreibt den Port der Welt, der sie folgt, an DIE Stelle, an der der Haken
     // ihn liest (`git config werkbank.welt`, neben core.hooksPath, alle Bäume des Klons) — nie ein fester Port im Haken
     if (cmd === "folge" && !SELBST) gitRuf("config", "werkbank.welt", String(PORT));
+    if (cmd === "start" && SELBST) return selbsttestEnde(profilVorStartSelbsttest(), "die Übergabe fasst das Profil des lebenden Browsers nie an (Preferences byte-gleich, Sessions bleibt, serieNeu aus der alten Tür); der Start räumt die alte Sitzung"); // prettier-ignore
     if (cmd === "start") return starte();
     // der Autor des Akts (die EINE Tür): `--autor`, `WERKBANK_AUTOR`, die Folge heißt sonst „folge“ — kein Ruf ohne Namen
     if (cmd === "folge" && !process.env.WERKBANK_AUTOR) process.env.WERKBANK_AUTOR = "folge";
