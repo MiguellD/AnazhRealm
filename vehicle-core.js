@@ -1547,7 +1547,8 @@
     //              `schulterRund` (Exponent der Krone; 2,6), `schulter` (die Schulter m unter dem Gürtel; 0,04),
     //              `schulterKante` (rad: die Krone steigt schräg aus der Schulter — eine harte Kante; 0 = rund),
     //              `schulterFallH` (so weit fällt die Schulter von der Tür zum Heck; 0), `kroneIn` (Anteil der Breite, um den die
-    //              Krone innen von der Schulter liegt; 0,12), `kotfluegel` (die Kotflügel über der Haube; 0,02)
+    //              Krone innen von der Schulter liegt; 0,12), `kotfluegel` (die Kotflügel über der Haube; 0,02),
+    //              `kotfluegelH` (die Hüfte hinten über dem Deck, am höchsten über dem Hinterrad; 0)
     //   vorn       `haube` (die Haubenkante; Gürtel − 0,12), `haubeBogen` (< 1 fällt die Haube gleich hinter der Scheibe, > 1 erst
     //              vor der Kante; 1), `bugStirn` / `bugSturz` (Oberkante des Stoßfängers, darüber die Neigung m je m), `bugRund`
     //              (Radius der Haubenkante; 0,03 — 0 hart)
@@ -1664,7 +1665,19 @@
                 [xF(0.5), 1],
                 [xF(0.85), 0.55],
             ]);
-        const kroneRoh = (x) => (x >= cowlX ? topF(x) + K * buckel(x) : x <= backX ? topR(x) + 0.005 : yb(-0.02));
+        // hinten die Hüfte (`kotfluegelH`, m über dem Deck; 0): die Krone schwingt über dem Hinterrad hoch, zwischen den Hüften
+        // bleibt das Deck tief (GT40: die Kotflügel hinten über der Motorhaube)
+        const KH = zahl(P.kotfluegelH, 0),
+            buckelH = marken([
+                [tailX, 0.3],
+                [xR(0.5), 0.8],
+                [rAx, 1],
+                [rAx + 0.4, 0.8],
+                [backX, 0.35],
+            ]);
+        // die Hüfte steigt hinter der Tür an (null an ihrer Hinterkante, voll am Fuß der Heckscheibe)
+        const huefte = (x) => (KH > 0 ? KH * buckelH(Math.min(x, backX)) * (x > backX ? 1 - glatt(backX, Math.max(backX + 0.1, o.dBx), x) : 1) : 0);
+        const kroneRoh = (x) => (x >= cowlX ? topF(x) + K * buckel(x) : x <= backX ? topR(x) + 0.005 + huefte(x) : yb(-0.02));
         // die Schulter (der breiteste Punkt): `schulter` unter dem Gürtel, hinter der Tür um `schulterFallH` fallend, an den Enden
         // unter der Krone; über dem Radlauf steht sie immer 5 cm über seinem Scheitel (der Kotflügel wölbt sich über das Rad)
         const sch = zahl(P.schulter, 0.04),
@@ -1679,7 +1692,7 @@
             return y;
         };
         const ySh = (x) => {
-            const y0 = yBelt - sch - (x < o.dBx ? fallH * glatt(o.dBx, tailX, x) : 0),
+            const y0 = yBelt - sch - (x < o.dBx ? fallH * glatt(o.dBx, tailX, x) : 0) + 0 * huefte(x),
                 y = Math.min(y0, kroneRoh(x) - ds - (x >= cowlX ? 0.6 * K * buckel(x) : 0));
             return smax(y, huegel(x) + 0.05, 0.05);
         };
@@ -5290,8 +5303,25 @@
         bohrungMm: 90, hubMm: 120, leerlaufUpm: 320, nennUpm: 1200, begrenzerUpm: 1400, gaenge: 2,
         kruemmerM: [0.3, 0.3], sammlerM: 0.2, rohrM: 0.6, rohrDmm: 40, topfL: 4, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.25,
         schubAbschaltung: false }; // der Vergaser gibt im Schub weiter Gemisch (die Abschaltung kam mit der Einspritzung): er knallt
+    // DIE MOTOREN DER GT-LINIE (Schöpfer 5.12.): 1966 der 427 der FE-Familie im GT40 Mk II — 6 997 cm³ (Wikipedia „Ford GT40“),
+    // Bohrung 4,232 in = 107,49 × Hub 3,785 in = 96,14 mm (Wikipedia „Ford FE engine“), 90°-V mit Kreuzebenen-Kurbel (die Kurbel
+    // jedes V8 der Familie), Zündfolge 1-5-4-2-6-3-7-8 (die Folge der FE-Familie, Wikipedia „Ford FE engine“ beim 361), Bank 1–4 /
+    // 5–8, vier Gänge (Kar-Kraft, Wikipedia „Ford GT40“), ohne Aufladung. Nenn 6 200, Begrenzer 6 500 (GEWÄHLT: Ford nannte keine
+    // Zahl). Die Krümmer lang und gleich (GEWÄHLT 0,9 m, die Rohre des Renners), je Bank ein Strang (doppel) in fast offene Töpfe.
+    // 2005 der 5,4-l-Modular mit Kompressor — Bohrung 90,2 × Hub 105,8 mm, Zündfolge 1-3-7-2-6-5-4-8 (Wikipedia „Ford Modular
+    // engine“), 550 hp bei 6 500/min (ANGABE), sechs Gänge (Ricardo, Wikipedia „Ford GT“)
+    // prettier-ignore
+    const MOTOR_427 = { name: "v8fe427", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 5, 4, 2, 6, 3, 7, 8], bank: [0, 0, 0, 0, 1, 1, 1, 1],
+        bohrungMm: 107.49, hubMm: 96.14, leerlaufUpm: 900, nennUpm: 6200, begrenzerUpm: 6500, gaenge: 4,
+        kruemmerM: [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9], sammlerM: 0.3, rohrM: 0.8, rohrDmm: 76, topfL: 3, anlage: "doppel", muendungAbstandM: 0.7, ansaugM: 0.2,
+        schubAbschaltung: false }; // die Vergaser (Holley) geben im Schub weiter Gemisch
+    // prettier-ignore
+    const MOTOR_MODULAR = { name: "v8mod54", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 3, 7, 2, 6, 5, 4, 8], bank: [0, 0, 0, 0, 1, 1, 1, 1],
+        bohrungMm: 90.2, hubMm: 105.8, leerlaufUpm: 850, nennUpm: 6500, begrenzerUpm: 6800, gaenge: 6, aufladung: "kompressor",
+        kruemmerM: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], sammlerM: 0.4, rohrM: 1.4, rohrDmm: 70, topfL: 12, anlage: "doppel", muendungAbstandM: 0.9, ansaugM: 0.3 };
     function motorBau(P, rezeptId) {
         const E = epocheStufe(P);
+        if (E && E.motor) return E.motor; // der Motor eines Knotens der Linie (der GT40 1966: der 427)
         if (E && E.gestuft && E.gestuft.antrieb === "motor") return MOTOR_FRUEH;
         if (E && E.antrieb) return null; // Zug von Tier oder Mensch, der leise Antrieb der Zukunft: kein Motor dieser Tafel
         return (rezeptId != null && MOTOR_BAU[rezeptId]) || null;
@@ -6730,7 +6760,7 @@
             },
             // die Wahl der Fläche (Wörter, darum in fx): Lampen als Töpfe auf den Kotflügeln, die Stirn trägt nur Einlässe; das
             // Leuchtband quer über die Rundung unter der Abrisskante — GELESEN am 992
-            fx: { sig: "hook", cLight: "l_rund", cGrille: "oval", lampe: "kotfluegel", leuchte: "band", ahn: "renner" },
+            fx: { sig: "hook", cLight: "l_rund", cGrille: "oval", lampe: "kotfluegel", leuchte: "band", ahn: "renner", linie: "gt" },
         },
         supersport: {
             kind: "vehicle",
@@ -7271,6 +7301,18 @@
                 },
             },
         },
+        // DER GT40 MK II 1966 (die GT-Linie, nur das Rezept mit `linie: "gt"`)
+        gt40: {
+            linie: "gt",
+            quelle: "Ford GT40 (Wikipedia): Länge 160 in = 4 064 mm, Höhe 40,5 in = 1 029 mm, Radstand 95 in = 2 413 mm, Breite 70 in",
+            L: 4.064,
+            H: 1.029,
+            WB: 2.413,
+            radD: 0.66,
+            gewaehlt: "Überhang vorn 0,82 m, hinten 0,83 m; das Heck abgeschnitten bis 0,85 m, die Hüfte über dem Hinterrad 0,95 m, die Motorhaube steigt zum Dach (1,0–1,029 m, 1,55–2,15 m ab Heck), Scheibenfuß 0,78 m bei 2,85 m, die Nase fällt flach bis 0,5 m, ihre Spitze 0,3 m; Unterkante 0,12 m; Rad Ø 0,66 m (15-Zoll-Felge)",
+            form: [[[0, 0.12], [0, 0.85], [0.35, 0.93], [0.75, 0.95], [1.15, 0.98], [1.55, 1.02], [2.15, 1.029], [2.5, 0.95], [2.85, 0.78], [3.3, 0.68], [3.75, 0.58], [4.0, 0.45], [4.064, 0.3], [4.064, 0.12]]],
+            raeder: [[0.83, 0.33], [3.243, 0.33]],
+        },
         heute: { grund: "ohne Museums-Quelle (heute)" },
         zukunft: { grund: "ohne Museums-Quelle (2150)" },
     };
@@ -7389,7 +7431,9 @@
             V = pre && huelleVorbild(stufe, (pre.fx && pre.fx.ahn) || (pre.s && pre.s.ahn)),
             e = stufeAchse(stufe);
         let w = null;
-        if (V && e != null && !GATTUNG_STOFF[(pre.fx && pre.fx.topo) || (pre.s && pre.s.topo)]) {
+        const Qs = SILHOUETTE_HUELLE[stufe],
+            fremd = Qs && Qs.linie && (pre.fx || {}).linie !== Qs.linie; // die Hülle einer Linie misst nur ihr Rezept
+        if (V && e != null && !fremd && !GATTUNG_STOFF[(pre.fx && pre.fx.topo) || (pre.s && pre.s.topo)]) {
             const g = buildInstance(id, 0, 1, Object.assign({ epoche: e }, ov));
             if (g) w = silhouetteIoUHuelle(seitenSilhouette(g, 0.02), V);
         }
@@ -7589,6 +7633,37 @@
                 liefer: { radstand: 2.4, spur: 1.37, ueberhangV: 0.72, ueberhangH: 1.03, radR: 0.343, felge: 0.6, fahrhoehe: 0.2, guertel: 1.25, dach: 1.94, kabineMitte: 0.1, kabineLaenge: 2.9, tumblehome: 0.05, windshieldRake: 0.25, haube: 1.2, bugStirn: 1.2, bugSturz: 0.3, heckStirn: 1.5, heckSturz: 0.2, schweller: 0.25, roofArc: 0.03 },
             },
         },
+        // DIE GT-LINIE (Schöpfer 5.12., „der erste Ford GT, mit dem sie das berühmte Rennen gewonnen haben, unvergleichbare Hüfte“):
+        // die Gattung gt ist eine Linie über die Zeit (`linie: "gt"`, nur das Rezept, das sie trägt) — 1966 der Mittelmotor-Renner
+        // GT40 Mk II (Le-Mans-Sieger 1966), 2005 seine Neuauflage, dann der GT von heute. Maße: Wikipedia „Ford GT40“ (L 160 in =
+        // 4 064 mm, B 70 in = 1 778 mm, H 40,5 in = 1 029 mm, Radstand 95 in = 2 413 mm) und „Ford GT“ (2005: L 4 640, B 1 950,
+        // H 1 125, Radstand 2 710 mm); was die Quelle nicht nennt, ist GEWÄHLT: die Hüfte schwingt hoch (`kotfluegelH`, 20 cm über
+        // dem Deck der Motorhaube) und breit (`haunchH`: über dem Hinterrad die Breite 1,78 m, an der Tür schmaler) über die
+        // Hinterräder, die Kanzel schmal (`glasBreite`) und tief, die Heckscheibe kurz, die Front lang und flach, das Heck
+        // abgeschnitten. Der Motor folgt der Linie (`motor`, `motorBau`).
+        {
+            id: "gt40",
+            lab: "GT40 Mk II",
+            zwischen: true,
+            linie: "gt",
+            jahr: 1966,
+            ab: 1960,
+            erbe: 0,
+            motor: MOTOR_427,
+            s: { radstand: 2.413, spur: 1.42, ueberhangV: 0.82, ueberhangH: 0.83, radR: 0.33, felge: 0.58, fahrhoehe: 0.1, guertel: 0.72, dach: 1.03, kabineMitte: -0.25, kabineLaenge: 0.7, tumblehome: 0.3, taille: 0.05, windshieldRake: 2.0, backlightRake: 1.0, deck: 0.04, haube: 0.6, haubeBogen: 0.5, bugStirn: 0.35, bugSturz: 1.6, heckStirn: 0.75, heckSturz: 1.2, schweller: 0.06, kotfluegel: 0.12, kotfluegelH: 0.2, haunch: 0.06, haunchH: 0.22, blechBreite: 0.72, glasBreite: 0.5, kabineEinzug: 0.2, heckRund: 0.02, heckHub: 0.1, coke: 0.3 },
+            gestuft: { heck: "fliess" },
+        },
+        {
+            id: "gt2005",
+            lab: "Ford GT 2005",
+            zwischen: true,
+            linie: "gt",
+            jahr: 2005,
+            erbe: 0,
+            motor: MOTOR_MODULAR,
+            s: { radstand: 2.71, spur: 1.6, ueberhangV: 0.95, ueberhangH: 0.98, radR: 0.35, felge: 0.7, fahrhoehe: 0.1, guertel: 0.8, dach: 1.125, kabineMitte: -0.3, kabineLaenge: 0.85, tumblehome: 0.2, taille: 0.06, windshieldRake: 2.2, backlightRake: 1.2, deck: 0.06, haube: 0.62, haubeBogen: 0.6, bugStirn: 0.38, bugSturz: 1.4, heckStirn: 0.75, heckSturz: 1.1, schweller: 0.07, kotfluegel: 0.11, kotfluegelH: 0.13, haunch: 0.05, haunchH: 0.12, blechBreite: 0.866, glasBreite: 0.62, kabineEinzug: 0.18, heckRund: 0.03, heckHub: 0.15, coke: 0.22 },
+            gestuft: { heck: "fliess" },
+        },
     ];
     function epocheZiel(E, P, k) {
         const A = E.ahn && P.ahn && E.ahn[P.ahn];
@@ -7635,7 +7710,7 @@
         if (t === 0 && !E0.s && !E0.gestuft && !E0.stoffe) return P; // eine Stufe, die nichts trägt (heute), formt nichts
         const Q = Object.assign({}, P);
         delete Q.epoche;
-        const Z = t > 0 && i1 !== i0 ? EPOCHE_ZWISCHEN.filter((K) => K.jahr > E0.jahr && K.jahr < E1.jahr) : [];
+        const Z = t > 0 && i1 !== i0 ? EPOCHE_ZWISCHEN.filter((K) => K.jahr > E0.jahr && K.jahr < E1.jahr && (!K.linie || K.linie === P.linie)) : [];
         if (Z.length) return epocheKnoten(P, Q, E0, E1, Z, t);
         const tf = E1.bahn && i1 !== i0 ? 1 - Math.pow(1 - t, E1.bahn) : t;
         for (const k of EPOCHE_FORM) {
@@ -7666,7 +7741,7 @@
     function epocheKnoten(P, Q, E0, E1, Z, t) {
         const span = E1.jahr - E0.jahr;
         const kn = [{ t: 0, E: E0, w: (k) => epocheZiel(E0, P, k) }];
-        for (const K of Z) kn.push({ t: (K.jahr - E0.jahr) / span, ab: (K.ab - E0.jahr) / span, E: K, w: (k) => knotenWert(K, P, k) });
+        for (const K of Z) kn.push({ t: (K.jahr - E0.jahr) / span, ab: K.ab != null ? (K.ab - E0.jahr) / span : null, E: K, w: (k) => knotenWert(K, P, k) });
         kn.push({ t: 1, E: E1, w: (k) => epocheZiel(E1, P, k) });
         let a = 0;
         while (a < kn.length - 2 && t > kn[a + 1].t) a++;
