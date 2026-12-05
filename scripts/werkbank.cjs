@@ -5913,7 +5913,8 @@ async function folgeSchritt(lebt, von, w = {}) {
         if (folgeOhneAntwort(t)) {
             const traegtNun = folgeTraegt((await rufe("/akt").catch(() => ({}))).tausch, amZiel);
             const buecherVon = (x) => (x.datei ? [x.datei] : (manifestZiel.find((c) => c.id === x.kern) || { scripts: [] }).scripts.filter((d) => dateien.includes(d))); // prettier-ignore
-            const fehlt = zug.filter((x) => !buecherVon(x).every(traegtNun));
+            // ein Kern ohne Bücher im Manifest trägt nichts (fluss 21: bis hier hieß die leere Liste „getragen“ — every über nichts)
+            const fehlt = zug.filter((x) => { const b = buecherVon(x); return !b.length || !b.every(traegtNun); }); // prettier-ignore
             o.tat.push(`die Tür antwortete nicht (${String(t.fehler).slice(0, 120)}) — die Seite trägt ${zug.length - fehlt.length} von ${zug.length} Büchern am Ziel${fehlt.length ? ", der Rest tauscht noch einmal" : ""}`); // prettier-ignore
             t = fehlt.length ? await tausche(fehlt) : { zug: zug.map((x) => ({ kern: x.kern || x.datei })), stehtMs: t.ms || 0 };
         }

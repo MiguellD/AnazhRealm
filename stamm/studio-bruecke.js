@@ -469,8 +469,15 @@ class AnazhRealm_studio_bruecke {
                 for (const n of liest(G.get(offen.pop()))) if (G.has(n) && !h.has(n)) (h.add(n), offen.push(n));
             return [...h].map((n) => G.get(n)).join("\n");
         };
-        for (const Z of AnazhRealm.GEMERKTE_PLAENE || []) {
-            const zeile = (ziel.kerne || []).find((c) => c && c.id === Z.buch);
+        // die Tafel und das Manifest sind Pflicht des Kerns (fluss 21): fehlt eins, urteilte der Tausch „kein Plan betroffen“ und
+        // spielte den alten Plan weiter — er fällt ROT beim Namen
+        const [P, K] = [AnazhRealm.GEMERKTE_PLAENE, ziel.kerne];
+        if (!Array.isArray(P) || !Array.isArray(K))
+            throw new Error(
+                `KERN-TAUSCH ${ziel.id}: ${!Array.isArray(P) ? "die Tafel GEMERKTE_PLAENE" : "das Kern-Manifest (ziel.kerne)"} fehlt — kein Urteil über die gemerkten Pläne, das alte Buch bleibt`
+            );
+        for (const Z of P) {
+            const zeile = K.find((c) => c && c.id === Z.buch);
             const treffer = new Set();
             if (Z.buch === ziel.id)
                 for (const [alt, neu] of paare)
@@ -498,9 +505,8 @@ class AnazhRealm_studio_bruecke {
     // die Grenze der Körper einer Zeile (`KERN_TAUSCH[id].produkte[].grenze`, nur am Leser `_kernWerkeNeu`): die Glieder, deren Erzeugnis er
     // ganz neu baut
     static _kernKoerperGrenze(T) {
-        return new Set(
-            ((T && T.produkte) || []).filter((p) => p.leser === "_kernWerkeNeu" && p.grenze).map((p) => p.grenze)
-        );
+        // `produkte` ist Pflicht jeder Zeile, beide Rufer prüfen die Zeile vorher (fluss 21: bis hier `(T && T.produkte) || []`)
+        return new Set(T.produkte.filter((p) => p.leser === "_kernWerkeNeu" && p.grenze).map((p) => p.grenze));
     }
     // DIE FRAGE DER PROBE (werkbank `/probe`, VOR jedem Griff): das Urteil über DIESE Texte (`texte`: Pfad → Inhalt, sonst die Datei
     // von jetzt) — `ankunft`, wenn ein Bauer der Welt sich ändert und die Zeile die Ankunft am Ort trägt; nichts wird angefasst
@@ -627,8 +633,9 @@ class AnazhRealm_studio_bruecke {
         const quellen = [...document.scripts]
             .map((s) => (s.getAttribute("src") || "").replace(/\?.*$/, ""))
             .filter((d) => d && /\.js$/.test(d) && !ohne.includes(d));
-        const F = AnazhRealm.FADEN_QUELLE;
-        if (F && F.faden && !ohne.includes(F.faden)) quellen.push(F.faden);
+        // der Faden ist Pflicht (`FADEN_QUELLE`, gelaende-chunks): bis fluss 21 fiel er bei fehlender Tafel still aus der Frage
+        const F = AnazhRealm.FADEN_QUELLE.faden;
+        if (!ohne.includes(F)) quellen.push(F);
         for (const d of [...new Set(quellen)]) {
             const r = await fetch(new URL(d + "?v=" + AnazhRealm.VERSION, location.href).href, { cache: "no-cache" });
             if (!r.ok) {
