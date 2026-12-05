@@ -352,15 +352,8 @@ class AnazhRealm_stoff_karte {
             // die Schicht blieb leer. Darum steht die Form ab dem Bau (needsUpdate) und lädt nichts (dataReady false; WebGPU
             // nullt jede neue Textur).
             const mips = (stufen) => stufen.map((s) => ({ data: null, width: s.w, height: s.h }));
-            if (da) {
-                at.map.mipmaps = mips(M.a);
-                at.map.image = { width: M.w, height: M.h, depth: cap };
-                at.nmap.mipmaps = mips(M.n);
-                at.nmap.image = { width: M.nw, height: M.nh, depth: cap };
-                at.lmap.image = { data: null, width: M.lw, height: M.lh, depth: cap };
-                at.tmap.mipmaps = mips(M.t);
-                at.tmap.image = { width: M.nw, height: M.nh, depth: cap };
-            } else {
+            if (da) this._karteFormen(at, cap);
+            else {
                 // Die Namen tragen den Erzeuger (die Band-Linse zählt je Name).
                 at.map = new THREE.CompressedArrayTexture(mips(M.a), M.w, M.h, cap, T.RGBA_S3TC_DXT1_Format);
                 at.map.name = "karte-albedo:atlas";
@@ -441,6 +434,20 @@ class AnazhRealm_stoff_karte {
         const soll = Math.max(px / ic.cellH, (0.51 * px) / ic.cellW);
         const k = 2 ** Math.max(0, Math.ceil(Math.log2(soll)));
         return [ic.cellW * k, ic.cellH * k]; // die EINE Quelle der Zelle: der Bau des Atlas und sein Faden
+    }
+
+    // DIE FORM DER BC-SCHICHTEN (der Bau des Atlas, sein Wachsen und der Faden der Zelle lesen sie): je Textur Stufen und Bild aus dem
+    // Maß der Schicht (`at.masse`) für `cap` Schichten, ohne Daten — die neue GPU-Form legt der EINE Abschied an (`_texturAbschied`)
+    _karteFormen(at, cap) {
+        const M = at.masse;
+        const mips = (stufen) => stufen.map((s) => ({ data: null, width: s.w, height: s.h }));
+        at.map.mipmaps = mips(M.a);
+        at.map.image = { width: M.w, height: M.h, depth: cap };
+        at.nmap.mipmaps = mips(M.n);
+        at.nmap.image = { width: M.nw, height: M.nh, depth: cap };
+        at.lmap.image = { data: null, width: M.lw, height: M.lh, depth: cap };
+        at.tmap.mipmaps = mips(M.t);
+        at.tmap.image = { width: M.nw, height: M.nh, depth: cap };
     }
 
     // DER NERV DER KARTE (wetter 14, 5.12.: „eine Karte, die im Bild steht, trägt Laub“): am Ort, an dem das Gesetz backt und bindet,
@@ -540,14 +547,7 @@ class AnazhRealm_stoff_karte {
             at.offen = null;
             if (at.ringTafel) ringe.ringe.forEach((r, i) => (at.ringTafel.array[i].z = r.y));
             if (at.fmt === "bc") {
-                const mips = (stufen) => stufen.map((s) => ({ data: null, width: s.w, height: s.h }));
-                at.map.mipmaps = mips(M.a);
-                at.map.image = { width: M.w, height: M.h, depth: at.cap };
-                at.nmap.mipmaps = mips(M.n);
-                at.nmap.image = { width: M.nw, height: M.nh, depth: at.cap };
-                at.lmap.image = { data: null, width: M.lw, height: M.lh, depth: at.cap };
-                at.tmap.mipmaps = mips(M.t);
-                at.tmap.image = { width: M.nw, height: M.nh, depth: at.cap };
+                this._karteFormen(at, at.cap);
                 for (const t of this._karteTexturen(at)) {
                     t.needsUpdate = true;
                     if (gpu) rend._textures.updateTexture(t); // die neue Form steht vor der ersten Ablage
