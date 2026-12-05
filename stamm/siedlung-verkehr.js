@@ -61,22 +61,47 @@ class AnazhRealm_siedlung_verkehr {
         VK.kp = N.kreuzungen.map((K) => Object.assign({}, K, { verboten: (K.verboten || []).slice() }));
         for (const [ki, K] of VK.kp.entries())
             if (K.wende) VK.wenden.set(ki, Object.assign({}, K.wende, { frei: K.wende.plaetze.slice() }));
-        // EINE HÖHE JE KNOTEN (Koordinator 5.12.): jede Kante liest den Boden des Gesetzes — die Welt samt ihrem Erdbau (gelaende-core
-        // `hoehe`, dieselbe Fläche, die der Plan legt), nie das Feld der Voxel. Bis hier las die Stufe das Feld (`getTerrainHeightAt`),
+        // EINE HÖHE JE KNOTEN (Koordinator 5.12.): jede Kante liest den Boden des Gesetzes — die Welt samt ihrem Erdbau (dieselbe
+        // Fläche, die der Plan legt), nie das Feld der Voxel. Bis 7cf5e3a1 las die Stufe das Feld (`getTerrainHeightAt`),
         // und das Feld trägt mehr als die Fläche: an Daetert (Radeon) lagen die Enden der Kanten am Markt 0,07–0,42 m unter dem
         // Gesetz (Welt und Plan 91,60) und 0,22–0,24 m gegeneinander versetzt — drei Stufen, keine fahrbare Wende; an Huagbog hebt
         // der Damm des Flusses (gelaende-core `gewaesserForm`, weiches Maximum über der Fläche) die Spur um 0,10 m
-        const [GL, LG] = [globalThis.__gelaendeCore, this._gelaende()];
-        // WAS DIE STUFE NICHT MEHR MELDET, MELDET DER BODEN (Koordinator 5.12., „Feature vor Richter“): an denselben Proben das Feld
-        // (`getTerrainHeightAt`, der Boden der Räder) gegen das Gesetz — die größte Abweichung über `flaecheM` (fachwerk
-        // VERKEHR_GESETZ: so weit darf eine Fläche der Stadt von ihrer Höhe liegen, Ring und Plätze der Wende) ruft unten EINEN Bruch
-        // je Stadt, beim Täter-Kandidaten, nie dem Verkehr zugerechnet; die Stadt fährt trotzdem
-        const feld = { d: 0, x: 0, z: 0, f: 0, g: 0 };
+        // DER BODEN MIT HERKUNFT (relief3, Koordinator 5.12.: „der Bruch nennt den Täter beim Namen“): jede Probe liest
+        // `hoeheMitHerkunft` — `y` ist Gesetz samt Gewässer und Edit, der Boden, auf dem das Rad steht; je Schicht die Höhe danach
+        // (grund, erdbau, gewaesser, edit) und das Feld der Voxel. Bis hier las die Stufe das Gesetz allein und der Bruch verglich
+        // das Feld dagegen: an Daetert (Radeon) nannte er für eine Grube 3,47 m „Fluss-Damm/Kanal“ — es war ein Grabe-Edit
+        // (`carve` r 3,5 bei −42,77/91,62/−184,36). Eine Grube des Edits ist ein echtes Hindernis: die Stufe fängt sie (die Strecke
+        // trägt nicht, die Wende fällt, unten sucht das Ende einen anderen Kreis), kein Bruch des Bodens
+        // WAS DIE STUFE NICHT FÄNGT, MELDET DER BODEN (Koordinator 5.12., „Feature vor Richter“): auf einer Fläche des Erdbaus
+        // (`flaeche`) darf weder das Gewässer (Damm, Kanal, See) noch das Feld (gegen `y`, der Rest jenseits der Schichten) um
+        // mehr als `flaecheM` (fachwerk VERKEHR_GESETZ) von der Fläche liegen — die größte Abweichung ruft unten EINEN Bruch je
+        // Stadt mit dem Namen der Schicht, nie dem Verkehr zugerechnet; die Stadt fährt trotzdem
+        const boden = { d: 0, x: 0, z: 0, ist: 0, soll: 0, schicht: "" };
+        const fehlt = (d, x, z, ist, soll, schicht) => {
+            if (d > boden.d) Object.assign(boden, { d, x, z, ist, soll, schicht });
+        };
+        let hz = null; // (die Herkunft der letzten Probe: die Stufe nennt die Schicht, die springt)
         const h = (x, z) => {
-            const g = GL.hoehe(LG, x, z, true);
-            const f = this.getTerrainHeightAt(x, z);
-            if (Math.abs(f - g) > feld.d) Object.assign(feld, { d: Math.abs(f - g), x, z, f, g });
-            return g;
+            hz = this.hoeheMitHerkunft(x, z);
+            if (hz.flaeche) {
+                const w =
+                    hz.schichten.filter((s) => s === "damm" || s === "kanal" || s === "see").join("+") || "gewaesser";
+                fehlt(Math.abs(hz.gewaesser - hz.erdbau), x, z, hz.gewaesser, hz.erdbau, w);
+                if (typeof hz.feld === "number") fehlt(Math.abs(hz.feld - hz.y), x, z, hz.feld, hz.y, "feld");
+            }
+            return hz.y;
+        };
+        // die Schicht, die zwischen zwei Proben springt: je Schicht ihr Beitrag (Grund, Erdbau über dem Grund, Gewässer über dem
+        // Erdbau, Edit über dem Gewässer), der größte Unterschied der beiden Beiträge ist der Täter
+        const anteil = (H) => ({
+            grund: H.grund,
+            erdbau: H.erdbau - H.grund,
+            gewaesser: H.gewaesser - H.erdbau,
+            edit: H.edit - H.gewaesser,
+        });
+        const taeter = (H0, H1) => {
+            const [a, b] = [anteil(H0), anteil(H1)];
+            return Object.keys(a).reduce((t, k) => (Math.abs(b[k] - a[k]) > Math.abs(b[t] - a[t]) ? k : t), "grund");
         };
         // DIE STUFE: wo der Boden längs einer Spur, eines Abbiegers oder der Bahn einer Wende je halben Meter um mehr als `stufeM`
         // springt (die Kante einer Erdbau-Platte, die Böschung neben der Trasse), steht der Wagen vor einer Wand — die Strecke
@@ -88,6 +113,7 @@ class AnazhRealm_siedlung_verkehr {
             for (let i = 1; i < P.length; i++) {
                 const n = Math.max(1, Math.ceil(Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z) / 0.5));
                 let h0 = h(P[i - 1].x, P[i - 1].z);
+                let H0 = hz;
                 for (let k = 1; k <= n; k++) {
                     const [x, z] = [
                         P[i - 1].x + ((P[i].x - P[i - 1].x) * k) / n,
@@ -95,8 +121,8 @@ class AnazhRealm_siedlung_verkehr {
                     ];
                     const h1 = h(x, z);
                     if (!(Math.abs(h1 - h0) <= V.stufeM))
-                        return { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, h0, h1 };
-                    h0 = h1;
+                        return { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, h0, h1, schicht: taeter(H0, hz) }; // prettier-ignore
+                    [h0, H0] = [h1, hz];
                 }
             }
             return null;
@@ -121,11 +147,20 @@ class AnazhRealm_siedlung_verkehr {
                     VK.zahl.stufen.push(Object.assign(st, { wo: "k" + ki + " " + wort }));
                 }
             }
+        // DIE WENDE SUCHT EINEN ANDEREN KREIS (Koordinator 5.12.: die Grube eines Edits ist eine Sperre): fällt ihre Bahn an einer
+        // Stufe, nimmt das Ende den nächsten Kreis, den die Suche des Plans trug (`K.wenden`, die kürzeste Bahn zuerst), dessen
+        // Bahn keine Stufe trägt — die Edits kennt der Plan nicht (er ist eine Funktion von Saat und Gesetz), die Welt liest sie hier
         for (const [ki, w] of [...VK.wenden.entries()]) {
             const st = stufe(w.bahn);
-            if (st) {
-                VK.wenden.delete(ki);
-                VK.zahl.stufen.push(Object.assign(st, { wo: "w" + ki }));
+            if (!st) continue;
+            VK.wenden.delete(ki);
+            VK.zahl.stufen.push(Object.assign(st, { wo: "w" + ki }));
+            for (const q of (VK.kp[ki].wenden || []).slice(1)) {
+                const st2 = stufe(q.bahn);
+                if (st2) VK.zahl.stufen.push(Object.assign(st2, { wo: "w" + ki + "'" }));
+                if (st2) continue;
+                VK.wenden.set(ki, Object.assign({}, q, { frei: q.plaetze.slice(), ersatz: st.schicht }));
+                break;
             }
         }
         // DAS NETZ IN SEINER RICHTUNG (das Gesetz der Kreuzung, `verboten`): je Strecke zwei Zustände (2·si + dir, dir 0 von a nach
@@ -188,16 +223,16 @@ class AnazhRealm_siedlung_verkehr {
         VK.vor = vorAus(VK.folge);
         for (const s of VK.strecken) if (s.fahrbar) VK.zahl.laengeM += s.laenge;
         for (const ki of [...VK.wenden.keys()]) if (!fahrbarAn(ki).length) VK.wenden.delete(ki);
-        if (feld.d > VG.flaecheM)
+        if (boden.d > VG.flaecheM)
             this._bruchMelden(
-                `BODEN: das Feld weicht an der Spur von „${S.plan.name || S.key}“ vom Gesetz ab, größte ${feld.d.toFixed(2)} m bei ${Math.round(feld.x)}/${Math.round(feld.z)} (Feld ${feld.f.toFixed(2)}, Gesetz ${feld.g.toFixed(2)}), vermutlich Fluss-Damm/Kanal gelaende-core:10041 (gewaesserForm)` // prettier-ignore
+                `BODEN: an der Spur von „${S.plan.name || S.key}“ liegt die Schicht ${boden.schicht} um ${boden.d.toFixed(2)} m neben der Fläche des Erdbaus, bei ${Math.round(boden.x)}/${Math.round(boden.z)} (${boden.schicht} ${boden.ist.toFixed(2)}, Fläche ${boden.soll.toFixed(2)}; hoeheMitHerkunft)` // prettier-ignore
             );
         // (und die Stadt, deren Netz am Ende keine fahrbare Wende trägt — die Stufe des Bodens an Strecke, Abbieger, Wende —, laut)
         if (!VK.wenden.size) {
-            // je Stufe der Sprung am Boden des Gesetzes (h0 → h1), dazu das Feld der Voxel und der Plan allein (`_ortGrundY`) dort —
-            // der Bruch nennt, WAS springt
+            // je Stufe der Sprung am Boden (h0 → h1), die Schicht, die springt (grund, erdbau, gewaesser, edit), und der Plan allein
+            // (`_ortGrundY`) dort — der Bruch nennt, WAS springt
             const gP = this._ortGrundY(S);
-            const was = (q) => ` ${q.h0.toFixed(2)}→${q.h1.toFixed(2)} (Feld ${this.getTerrainHeightAt(q.x, q.z).toFixed(2)}, Plan ${gP(q.x, q.z).toFixed(2)})`; // prettier-ignore
+            const was = (q) => ` ${q.h0.toFixed(2)}→${q.h1.toFixed(2)} ${q.schicht} (Plan ${gP(q.x, q.z).toFixed(2)})`; // prettier-ignore
             this._bruchMelden(
                 `VERKEHR: ${ort} fährt keinen Wagen — keine fahrbare Wende (Wenden im Plan ${N.kreuzungen.filter((K) => K.wende).length}, Stufen ${VK.zahl.stufen.map((q) => q.wo + "@" + Math.round(q.x) + "/" + Math.round(q.z) + was(q)).join(" ") || "keine"})` // prettier-ignore
             );
@@ -889,11 +924,17 @@ class AnazhRealm_siedlung_verkehr {
         if (!e || !e._fahr || !e._fahrSatz) return false;
         const L = this._verkehrLinieLage(W, stunde);
         if (!L) return false;
-        const nM = AnazhRealm.VERKEHR.blickNahM;
-        const sieht = (q) => (q.x - auge.x) ** 2 + (q.z - auge.z) ** 2 < nM * nM || this._verkehrImBlick({ x: q.x, y: e.position.y, z: q.z }, W.hl + 1); // prettier-ignore
-        if (!sieht(L) && !sieht(e.position)) return false;
+        if (!this._verkehrGesehen(W, L, auge) && !this._verkehrGesehen(W, e.position, auge)) return false;
         this._verkehrFernStellen(W, L.x, L.z, L.gier, L.v, L.s);
         return true;
+    }
+    // trägt das Auge den Wagen W an der Lage q (im Nah-Ring `blickNahM` um das Auge oder im Kegel der Kamera, auf der Höhe seines
+    // Bilds)? (q null: nein)
+    _verkehrGesehen(W, q, auge = this._lodAuge() || (this.state.playerMesh && this.state.playerMesh.position)) {
+        if (!q || !W.entry) return false;
+        const nM = AnazhRealm.VERKEHR.blickNahM;
+        if (auge && (q.x - auge.x) ** 2 + (q.z - auge.z) ** 2 < nM * nM) return true;
+        return this._verkehrImBlick({ x: q.x, y: W.entry.position.y, z: q.z }, W.hl + 1);
     }
     // der Wagen ohne Fahrer an eine Lage gestellt (die Ankunft ohne Sim: Fahr-Zustand, Stand auf dem Boden, Bild, Blocker).
     // DER STAND JE `standM` (Gebot 7): die Ebene der vier Räder über Gesetz und Sicht (fahrStand + `_wagenSicht`, 0,46 ms)
@@ -1371,6 +1412,7 @@ class AnazhRealm_siedlung_verkehr {
         const p = this._lodAuge() || pm.position; // das Auge der Stufen: die Nah-Wahl und die Stufe der Fahrer messen von ihm
         const stunde = this._verkehrStunde();
         const tagS = this._kalender().tagS;
+        const bildN = (this._verkehrBildN = (this._verkehrBildN || 0) + 1); // (das Bild, `_verkehrBildWache`)
         for (const S of alle.values()) {
             const VK = S.verkehr;
             if (S.liste) this._bestandBildTakt(S); // die Kisten der nahen Stände folgen dem Verbrauch (auch im Dorf ohne Wagen)
@@ -1453,6 +1495,57 @@ class AnazhRealm_siedlung_verkehr {
                 else if (b.amSteuer && W.zustand === "steht") this._verkehrAussteigen(S, b);
                 if (b.amSteuer) this._verkehrSitz(W, p);
             }
+            this._verkehrBildWache(S, bildN);
+        }
+    }
+
+    // DIE WACHE DER EINEN LAGE (mensch.netz, Koordinator 5.12. „EINE Lage-Quelle auch beim Eintritt“: der Wagen ist EINE Funktion
+    // der Zeit, der Leib liest sie): je Bild je Wagen sein Bild (die gleitende Lage, sonst die des Eintrags) gegen das im Bild
+    // davor — weiter als 1 m samt dem 1,5-fachen seines Wegs ist ein Sprung (`zahl.sprung`); ein ferner Wagen im Bild, dessen
+    // Fahrer zu Fuß gezeichnet steht, trägt zwei Lagen (`zahl.zweiLagen`, je Eintritt einmal). GEZEICHNET IST, WAS DIE KAMERA DES
+    // BILDS SAH: der Takt läuft vor der Kamera (dirigent-takt `_loopWeatherAndGrowth` vor `_loopCamera`) — sein Kegel ist der des
+    // letzten Bilds, also urteilt die Wache hier über die Lage, die das letzte Bild zeichnete (`W.wacheBild`, gemerkt am Ende des
+    // Takts davor), und vergleicht sie mit der davor. Zählt nur, nie greift sie ein; je Wagen ein Kegel-Test. `n`: das Bild.
+    _verkehrBildWache(S, n) {
+        const Z = S.verkehr.zahl;
+        const t = this.state.spielZeit;
+        for (const W of S.verkehr.wagen) {
+            const e = W.entry;
+            if (!e) continue;
+            const a = W.wacheBild && W.wacheBild.n === n - 1 ? W.wacheBild : null; // (das letzte Bild)
+            if (a) {
+                a.gez = this._verkehrImBlick(a, W.hl + 1);
+                const b = a.vor; // (das Bild davor, schon geurteilt)
+                const d = b && a.gez && b.gez ? Math.hypot(a.x - b.x, a.z - b.z) : 0;
+                if (d && d > 1 + 1.5 * Math.max(a.v, b.v) * Math.max(0, a.t - b.t)) {
+                    const Sp = Z.sprung || (Z.sprung = { n: 0, maxM: 0, letzter: null });
+                    [Sp.n, Sp.maxM] = [Sp.n + 1, Math.max(Sp.maxM, d)];
+                    Sp.letzter = { i: S.verkehr.wagen.indexOf(W), m: Math.round(d * 100) / 100, x: Math.round(a.x), z: Math.round(a.z), von: [Math.round(b.x), Math.round(b.z)], fern: a.fern, zustand: a.zustand, t: Math.round(a.t) }; // prettier-ignore
+                }
+                const zwei = a.gez && a.zwei;
+                if (zwei) {
+                    const Zl = Z.zweiLagen || (Z.zweiLagen = { n: 0, bilder: 0 });
+                    Zl.bilder++;
+                    if (!W.zweiLagen) Zl.n++;
+                }
+                W.zweiLagen = zwei;
+                a.vor = null;
+            }
+            const q = W.zustand === "faehrt" && W.gleitJetzt ? W.gleitJetzt : e.position;
+            const g = W.b && W.b.leib;
+            W.wacheBild = {
+                n,
+                x: q.x,
+                y: e.position.y,
+                z: q.z,
+                t,
+                v: e._fahr ? Math.abs(e._fahr.speed) || 0 : 0,
+                fern: !!W.fern,
+                zustand: W.zustand,
+                zwei: !!(W.fern && W.fernBild && g && g.visible && !W.b.amSteuer && !g.userData._drinnen),
+                gez: false,
+                vor: a,
+            };
         }
     }
 
@@ -1541,6 +1634,7 @@ class AnazhRealm_siedlung_verkehr {
         // DER EINTRITT AUS DEM FAHRPLAN (Koordinator 5.12.): die erste Fahrt nach der Ankunft beginnt, wo die Funktion seiner Zeit ihn
         // hat (`_verkehrWo`) — im Zug seiner Linie, mit dem Anlass dieses Stücks, in Lage, Richtung und Tempo
         const fp = W.ankunft ? this._verkehrWo(W) : null;
+        const vor = W.fernBild ? { x: e.position.x, z: e.position.z } : null; // (das Bild, das der Funktion bis hier folgte)
         [W.fern, W.fernBild, W.fernStempel, W.fernStand] = [false, false, null, null]; // (sein Bild folgte der Funktion bis hier; ab jetzt der Fahr-Satz)
         if (fp && fp.faehrt) {
             const m = fp.linie.zuege[fp.zug];
@@ -1548,7 +1642,23 @@ class AnazhRealm_siedlung_verkehr {
             if (W.lieferung && leg.plan) W.lieferung.plan = leg.plan;
             this._verkehrZielNeu(S, W, leg.von);
             W.fahrtAb = W.uhr;
+            // DER EINTRITT IST EINE LAGE (Koordinator 5.12.: EINE Lage-Quelle je Wagen, der Leib liest sie): er steht an der Lage der
+            // Funktion (keine Suche um sie) und folgt ihr im selben Schritt (`_verkehrFolgt`) — der Fahr-Satz trägt nur seine
+            // Linie für die Heimfahrt. Gezählt (`zahl.eintritt`) wird der Weg zwischen dem Bild davor (der Funktion, `vor`) und dem
+            // danach: Soll 0. Bis hier suchte die Ankunft ±30 m um die Lage einen Punkt ohne anderen Wagen und Leib, und der Wagen
+            // fuhr von dort im Fahr-Satz, bis ihn kein Auge sah — an Huagbog sprang W0 danach 25 m in 3,4 s
             this._verkehrLinieAusLage(S, W, fp);
+            this._verkehrFolgt(S, W);
+            const E = S.verkehr.zahl.eintritt || (S.verkehr.zahl.eintritt = { n: 0, maxM: 0, summeM: 0 });
+            const d = Math.hypot(e.position.x - (vor ? vor.x : fp.x), e.position.z - (vor ? vor.z : fp.z));
+            [E.n, E.summeM, E.maxM] = [E.n + 1, E.summeM + d, Math.max(E.maxM, d)];
+            W.eintritt = {
+                x: fp.x,
+                z: fp.z,
+                sprungM: Math.round(d * 100) / 100,
+                v: Math.round(fp.v * 10) / 10,
+                folgt: !!W.folgt,
+            };
         } else {
             this._verkehrZielNeu(S, W, W.ki); // die erste Fahrt: von der Wende seines Platzes zu einer anderen
             W.fahrtAb = W.uhr;
@@ -1599,7 +1709,7 @@ class AnazhRealm_siedlung_verkehr {
                 W.folgt = false;
                 [W.fernStand, W.fernStempel] = [null, null];
                 const Lh = W.fahrplan && VK.fahrplan ? this._verkehrLinieLage(W, this._verkehrStunde()) : null;
-                if (Lh) this._verkehrLinieAusLage(S, W, Object.assign(Lh, { genau: true }));
+                if (Lh) this._verkehrLinieAusLage(S, W, Lh);
             }
             return false;
         }
@@ -1703,8 +1813,18 @@ class AnazhRealm_siedlung_verkehr {
         const G = AnazhRealm.VERKEHR_FAHRPLAN;
         const wahl = VK.wagen.map((o) => (o.fahrplan ? o.fahrplan.li : -1));
         const phi = VK.wagen.map((o) => (o.fahrplan ? o.fahrplan.phi - (o.delta || 0) : 0));
+        // FEST IST, WEN DAS AUGE TRÄGT (mensch.netz, Koordinator 5.12. „EINE Lage-Quelle“): sein Bild, seine Lage zur Stunde oder
+        // sein Leib am Steuer im Blick oder im Nah-Ring (`_verkehrGesehen`, dasselbe Urteil wie das Bild des fernen Wagens) — bis
+        // hier galt nur das Bild im Kegel: der ferne Wagen, dessen Bild außer Blick stand (Süwert: 28 m hinter seiner Lage), dessen
+        // Lage aber im Blick fuhr, erbte das Warten und sprang im Bild (an Huagbog W0 25 m in 3,4 s)
+        const stunde = this._verkehrStunde();
         const fest = VK.wagen.map(
-            (o) => o === W || !!o.warte || (o.entry && this._verkehrImBlick(o.entry.position, o.hl + 1))
+            (o) =>
+                o === W ||
+                !!o.warte ||
+                !!o.folgt ||
+                (o.entry && this._verkehrGesehen(o, o.entry.position)) ||
+                this._verkehrGesehen(o, this._verkehrLinieLage(o, stunde))
         );
         const alt = phi.slice();
         alt[VK.wagen.indexOf(W)] = W.fahrplan.phi - dAlt;
@@ -1795,9 +1915,8 @@ class AnazhRealm_siedlung_verkehr {
     // so weit auf seiner Route, wie sein Same sagt (`ankunft` × die Länge der Route), mindestens `ankunftAbstandM` von jedem
     // anderen Wagen und außerhalb jedes Orts, den einer zur Zeit befährt — sonst `ankunftSchrittM` weiter, und wo keiner
     // trägt, fährt er vom Platz.
-    // AUS DEM FAHRPLAN (`fp`, `_verkehrWo`): der Punkt seiner Linie, der der Lage der Funktion am nächsten liegt, sonst der nächste
-    // davor oder dahinter, der die Regeln unten hält (je Meter, ±`eintrittM`; trägt keiner, dort selbst) — er fährt mit dem Tempo
-    // der Funktion los. Der Sprung zwischen ihrer Lage und seiner zählt (`zahl.eintritt`: Zahl, größter, Summe in m; Soll ≈ 0).
+    // AUS DEM FAHRPLAN (`fp`, `_verkehrWo`): der Punkt seiner Linie, der der Lage der Funktion am nächsten liegt — immer dort, keine
+    // Suche um sie (EINE Lage-Quelle: den Ort hält der Fahrplan frei, `_verkehrVersatz`); er fährt mit dem Tempo der Funktion los.
     // Ein Wagen, der fern fährt (`W.fern`), steht an keinem Ort der Straße (sein Bild ruht am Platz), er zählt nie als anderer.
     _verkehrAnkunft(S, W, fp) {
         const V = AnazhRealm.VERKEHR;
@@ -1816,16 +1935,11 @@ class AnazhRealm_siedlung_verkehr {
             }
             s0 = F.bogen[k] + 1e-3; // (am Punkt k selbst, nicht am Stück davor)
         }
-        const G = AnazhRealm.VERKEHR_FAHRPLAN;
-        // (`genau`: das Ende der Folge, `_verkehrFolgt` — er steht schon dort, wo die Funktion ihn hat, und bleibt dort)
-        const reihe =
-            fp && fp.genau
-                ? [s0]
-                : fp
-                  ? Array.from({ length: 2 * G.eintrittM + 1 }, (_, n) => s0 + (n & 1 ? 1 : -1) * Math.ceil(n / 2)).filter((s) => s >= 0 && s < F.lang - 30).concat(s0) // prettier-ignore
-                  : Array.from({ length: 24 }, (_, n) => s0 + n * V.ankunftSchrittM).filter((s) => s < F.lang - 30);
-        for (const [n, s] of reihe.entries()) {
-            const frei = !fp || n < reihe.length - 1; // (aus dem Fahrplan: trägt keiner, steht er an seiner Lage)
+        const reihe = fp
+            ? [s0]
+            : Array.from({ length: 24 }, (_, n) => s0 + n * V.ankunftSchrittM).filter((s) => s < F.lang - 30);
+        for (const s of reihe) {
+            const frei = !fp; // (aus dem Fahrplan steht er an der Lage der Funktion)
             let i = 0;
             while (i + 1 < F.pts.length - 1 && F.bogen[i + 1] < s) i++;
             const q = F.pts[i];
@@ -1853,14 +1967,8 @@ class AnazhRealm_siedlung_verkehr {
             if (frei && !fp && W.zonen.some((z) => s + W.hl >= z.ein - 2 && s - W.hl <= z.aus + 2)) continue;
             const fahrt = Math.atan2(r.x - q.x, r.z - q.z);
             Object.assign(fz, { x: q.x, z: q.z, yaw: fahrt - Math.PI / 2, ...AnazhRealm.VERKEHR_STEHT, y: NaN });
-            if (fp) {
-                // mit dem Tempo der Funktion (längs, der Fahr-Satz nimmt es auf) — und der Sprung ihrer Lage gezählt
-                [fz.vlong, fz.speed] = [fp.v, fp.v];
-                const E = S.verkehr.zahl.eintritt || (S.verkehr.zahl.eintritt = { n: 0, maxM: 0, summeM: 0 });
-                const d = Math.hypot(q.x - fp.x, q.z - fp.z);
-                [E.n, E.summeM, E.maxM] = [E.n + 1, E.summeM + d, Math.max(E.maxM, d)];
-                W.eintritt = { x: fp.x, z: fp.z, sprungM: Math.round(d * 100) / 100, v: Math.round(fp.v * 10) / 10 };
-            }
+            // mit dem Tempo der Funktion (längs, der Fahr-Satz nimmt es auf); den Sprung des Eintritts zählt `_verkehrEinsteigen`
+            if (fp) [fz.vlong, fz.speed] = [fp.v, fp.v];
             e._rideYaw = fahrt;
             e.position.x = q.x;
             e.position.z = q.z;
@@ -3534,8 +3642,8 @@ AnazhRealm.VERKEHR_STEHT = Object.freeze({ vlong: 0, vlat: 0, yawRate: 0, speed:
 // Abfahrt hält der Versatz den Halt frei (der nächste Wagen holt den Haltenden nie ein) · querMs2 = so viel Querbeschleunigung trägt
 // seine Kurve (der Stil der Stadt, `VERKEHR.stil.quer` des Reibkreises: 3,9 m/s²) · randS = so lange vor und nach einer Enge oder
 // Kreuzung hält der Versatz sie frei · abstandS = so weit folgen zwei Wagen derselben Linie einander höchstens nah (8,3 m/s · 6 s =
-// 50 m) · schrittS = das Raster der Wahl des Versatzes · eintrittM = so weit (m, je Meter) sucht der Eintritt ins Bild um die Lage
-// der Funktion einen freien Punkt (`_verkehrAnkunft`) · schichtH = so oft (Stunden der Uhr) liest der Takt, wer am Wagen Schicht hat ·
+// 50 m) · schrittS = das Raster der Wahl des Versatzes
+// · schichtH = so oft (Stunden der Uhr) liest der Takt, wer am Wagen Schicht hat ·
 // ortM = so dicht trägt die Linie ihre Orte für den Blick auf den Fahrer (`_verkehrLinieOrte`) · standM = so weit (m seiner Linie) steigt
 // das Bild des fernen Wagens auf der Steigung seines letzten Stands, ehe es die Ebene der Räder neu fragt (`_verkehrFernStellen`) · folgeM
 // = so nah (m) muss die Funktion dem gesehenen Wagen am Steuer sein, damit er ihr folgt (`_verkehrFolgt`; ungesehen folgt er sofort)
@@ -3550,7 +3658,6 @@ AnazhRealm.VERKEHR_FAHRPLAN = Object.freeze({
     randS: 2,
     abstandS: 6,
     schrittS: 1,
-    eintrittM: 30,
 });
 
 // DER TAKT EINER LINIE — rein: die Züge eines Rings ([{ pts, halt }], halt der Index des Punkts, an dem sie hält, sonst −1), die Orte,
@@ -3853,6 +3960,11 @@ AnazhRealm._verkehrZahl = (soll) => ({
     arbeit: { folge: 0, paare: 0, kreise: 0, kreis: 0 },
     // DER ANLASS JE GESETZTER FAHRT (`_verkehrAnlass`: laden · abladen · linie); was `ziele.gesetzt` darüber hinaus zählt, fuhr ohne
     anlass: {},
+    // EINE LAGE-QUELLE IM BILD (mensch.netz, `_verkehrBildWache`): der Sprung eines gezeichneten Wagens zwischen zwei Bildern über
+    // 1 m samt seinem Weg (n, der größte, der letzte) und die Bilder, in denen ein ferner Wagen fährt, während sein Fahrer zu Fuß
+    // gezeichnet steht (n Eintritte, Bilder)
+    sprung: { n: 0, maxM: 0, letzter: null },
+    zweiLagen: { n: 0, bilder: 0 },
 });
 
 // DER ANLASS DER NÄCHSTEN FAHRT (mensch.netz.verkehr S2, „Verkehr mit Anlass“) — rein: aus der Wende, an der der Wagen ist (`von`),
@@ -3916,6 +4028,8 @@ AnazhRealm._verkehrSprosse = function (VK, traegt, vorher) {
         faehrt: W.filter((w) => w.zustand === "faehrt" || w.fern).length,
         fern: W.filter((w) => w.fern).length,
         eintritt: Object.assign({ n: 0, maxM: 0, summeM: 0 }, Z.eintritt),
+        sprung: Object.assign({ n: 0, maxM: 0, letzter: null }, Z.sprung),
+        zweiLagen: Object.assign({ n: 0, bilder: 0 }, Z.zweiLagen),
         treffen: VK.fahrplan ? VK.fahrplan.treffen : null,
         imBild: W.filter((w) => w.entry && w.imBlick && (!traegt || traegt(w.entry))).length,
         beruehrung: Z.stoss.wagen + Z.stoss.bau + Z.stoss.leib,
@@ -3936,6 +4050,10 @@ AnazhRealm._verkehrSprosse = function (VK, traegt, vorher) {
     const v = vorher || { beruehrung: 0, stillstand: 0, kriechen: 0, gesetzt: 0, erreicht: 0, anlass: {}, je: [] };
     const nAnlass = (a) => Object.values(a).reduce((s, n) => s + n, 0);
     const fenster = {
+        // (Sprünge im Bild und Eintritte mit zwei Lagen im Fenster; ein `vorher` ohne sie zählt ab 0)
+        sprung: st.sprung.n - ((v.sprung && v.sprung.n) || 0),
+        zweiLagen: st.zweiLagen.n - ((v.zweiLagen && v.zweiLagen.n) || 0),
+        eintritte: st.eintritt.n - ((v.eintritt && v.eintritt.n) || 0),
         beruehrung: st.beruehrung - v.beruehrung,
         stillstand: st.stillstand - v.stillstand,
         kriechen: st.kriechen - (v.kriechen || 0),
