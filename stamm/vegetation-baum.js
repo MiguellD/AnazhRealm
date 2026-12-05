@@ -1095,6 +1095,21 @@ class AnazhRealm_vegetation_baum {
     // Baum als Eintrag steht (`spawnArchitecture`, Radius = die Kronen-Schüchternheit `_kronenRadiusFuer`) — nie schon beim
     // Wurf. Die Scatter-Cell im Lookup REGISTRIEREN (species + variantIndex → der V18.221-Ω-H-Resolver mappt die Cell auf die
     // reale Form) + den „tree"-Zähler ERHÖHEN (Cap-Wand).
+    // DIE PRÄGUNG DES WALD-BAUMS (karte2.leben.pflanzen.lebenslauf): der Jungwuchs seines Orts (`alter` < 1, `_baumAlter`) trägt
+    // sein Alter, der gewachsene Dart die Stufe seines Alters aus der Tafel seiner Art (phyto-core `forestAlterStufe` über seine
+    // Größe `d.s`: jung · die Vorlage · alt) — EINE Hand für den nahen Baum (`_waldDartSetzen`), die Krone des Felds
+    // (`_kronenFeldKarte`) und den Nachwuchs, der den stehenden Baum gegen sie misst. Je Art und Stufe EIN Objekt (der Satz
+    // teilt sich, `_studioOvHash` merkt es einmal); undefined = die Vorlage.
+    _waldPraegung(d, alter) {
+        if (alter < 1) return { alter };
+        const st = globalThis.__phytoCore.forestAlterStufe(d.sp, d.s);
+        if (st === 1) return undefined;
+        const M = this._waldPraegungMemo || (this._waldPraegungMemo = new Map());
+        const k = d.sp + "|" + st;
+        let ov = M.get(k);
+        if (!ov) M.set(k, (ov = Object.freeze({ alter: st })));
+        return ov;
+    }
     _waldDartSetzen(d, alter) {
         const worldSeed = AnazhRealm._saatJe(this);
         const regionSeed = `${worldSeed}|${d.sp}|${Math.floor(d.x / 256)},${Math.floor(d.z / 256)}`;
@@ -1114,7 +1129,7 @@ class AnazhRealm_vegetation_baum {
                     _waldDart: true, // die Herkunft: ein Dart des Wald-Plans (der Bestand folgt ihm, `_waldNachwuchs`)
                 },
                 d.alter < 1 ? { _schicht: d.alter } : null, // die Schicht am Eintrag (`entry._schicht`): die Leser des Unterstands
-                alter < 1 ? { studioOv: { alter } } : null
+                ((ov) => (ov ? { studioOv: ov } : null))(this._waldPraegung(d, alter))
             )
         );
         if (this._scatterRegisterCell) this._scatterRegisterCell(d.x, d.z, "tree", d.sp, variantIndex);
@@ -1221,7 +1236,8 @@ class AnazhRealm_vegetation_baum {
                     if (fd < 1 && d.keep >= fd) continue;
                     const alter = this._baumAlter(d.x, d.z, zelle); // die Prägung des Orts (die Schicht trägt nur die Größe)
                     const ov = e && (e.studioOv || (e.opts && e.opts.studioOv));
-                    if ((e ? (ov && ov.alter) || 1 : 0) === alter) continue;
+                    const soll = alter > 0 ? this._waldPraegung(d, alter) : null;
+                    if ((e ? (ov && ov.alter) || 1 : 0) === (alter > 0 ? (soll && soll.alter) || 1 : 0)) continue;
                     if (e && e.opts) Q.splice(Q.indexOf(e), 1);
                     else if (e) this.removeArchitecture(e, { still: true });
                     if (alter > 0) this._waldDartSetzen(d, alter);

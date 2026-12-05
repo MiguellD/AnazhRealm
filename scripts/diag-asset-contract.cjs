@@ -376,12 +376,22 @@ function rasterMass(quellen) {
 // MÜSSEN an jeder ihrer Arten unter ihrem Namen rot werden, nur unter ihm.
 const LB_ARTEN = ["eiche", "buche", "birke", "kiefer"];
 const LB_JAHRE = [1, 10, 50, 150];
-const LB_BAND = { breite: 1.8, jung: 0.3, buche100: [0.48, 0.59], glatt: 0.6, bucheGlatt: 0.3 };
+// DER STAMM WÄCHST MIT: der Schlankheitsgrad h/d fällt mit dem Alter — h/d ∝ R^−½ (H ∝ BHD^⅔, McMahon 1973; für die vier Arten
+// mit 10 a 2,6–3,9 × dem mit 150 a), der Sämling unter der Ähnlichkeit (breiteMin): mit 10 a ≥ LB_BAND.stamm × mit 150 a; die Eiche
+// im Bestand im Band des geschlossenen Walds (Forestry Commission: BHD 20 cm mit 50 a, 60 cm mit 150 a; die Höhe ihrer Tafel 10,8 m
+// und 23,4 m → h/d 54 und 39, ± 25 %). DER WALD TRÄGT SEINE JAHRE (`waldAlterMass`): mindestens LB_BAND.wald der Darts mit Prägung,
+// je Art höchstens drei Sätze (jung · die Vorlage · alt). Die Mutanten „der Stamm wächst nicht mit“ (der Schirm mit dem Blatt der
+// Jugend, die Konifere ohne Alter) und „der Wald ohne Jahre“ (der Wirt prägt nur den Jungwuchs) fallen unter ihrem Namen.
+const LB_WALD = ["baum_eiche", "baum_buche", "baum_birke", "baum_kiefer", "baum_fichte", "baum_tanne", "baum_erle"];
+const LB_BAND = { breite: 1.8, jung: 0.3, buche100: [0.48, 0.59], glatt: 0.6, bucheGlatt: 0.3, stamm: 1.8, eicheHd: { 50: [40, 68], 150: [29, 49] }, wald: 0.3, saetze: 3 }; // prettier-ignore
+// Name → [[alt, neu] …, die Arten, die rot werden MÜSSEN, die Namen, die als Folge mitfallen DÜRFEN (der Stamm folgt der Krone)]
 const LB_MUTANTEN = {
-    "verkleinerter Altbaum": ["schaft *= lebenslaufForm(segs, leaves, schirmNur, runMeta, baumLebenslauf(P.alter, P.lebensKurve));", "schaft *= 1;", LB_ARTEN],
-    "zeitlose Borke": ["P.borke = baumLebenslauf(alter, P.lebensKurve).borke;", "", ["eiche", "birke", "kiefer"]],
+    "verkleinerter Altbaum": [[["if (lauf) schaft *= lebenslaufForm(segs, leaves, schirmNur, runMeta, lauf);", "if (lauf) schaft *= 1;"]], LB_ARTEN, ["der Stamm wächst nicht mit"]], // prettier-ignore
+    "zeitlose Borke": [[["P.borke = baumLebenslauf(alter, P.lebensKurve).borke;", ""]], ["eiche", "birke", "kiefer"], []],
+    "der Stamm wächst nicht mit": [[["P._ls * (P._jungBlatt || 1)", "P._ls"], [": trunkR * (lauf ? lauf.breite : 1);", ": trunkR;"]], LB_ARTEN, []], // prettier-ignore
+    "der Wald ohne Jahre": [[], ["wald"], []],
 };
-function lebenslaufMass(quellen, mitKosten) {
+function lebenslaufMass(quellen, mitKosten, ohneJahre) {
     const kanal = kanalImVm(quellen);
     const buch = kanal({ type: "get-book" });
     const PCv = kanal.kern("__phytoCore"),
@@ -427,7 +437,9 @@ function lebenslaufMass(quellen, mitKosten) {
             const q = (f) => v[Math.floor(f * (v.length - 1))];
             ((furche += (q(0.9) - q(0.1)) / q(0.5)), n++);
         }
-        const g = { jahre, alter, breite: b / H, ansatz: y0 / H, borke: furche / Math.max(1, n), glatt: P.barkType === "smooth" };
+        // der Schlankheitsgrad h/d: die Höhe ÷ den Durchmesser des Stamms am Fuß (`trunkR` des Skeletts, der Stamm aus der Krone)
+        const hd = H / (2 * s.nodes.trunkR);
+        const g = { jahre, alter, breite: b / H, ansatz: y0 / H, hd, borke: furche / Math.max(1, n), glatt: P.barkType === "smooth" };
         if (mitKosten)
             g.tris = [0, 1].map((lod) => {
                 const a = kanal({ type: "build-asset", presetId: art, seed: 1, lod, ov: { alter } });
@@ -444,7 +456,35 @@ function lebenslaufMass(quellen, mitKosten) {
     return {
         zeile: [zeile[0].tris, zeile[1].tris],
         faelle: LB_ARTEN.map((art) => ({ art, reihe: LB_JAHRE.map((j) => gestalt(art, j)), hundert: art === "buche" ? gestalt(art, 100) : null })),
+        wald: waldAlterMass(PCv, ohneJahre),
     };
+}
+// DER WALD TRÄGT SEINE JAHRE: der Wirt (`_waldDartSetzen` des Stamms, sein Eintrag in die Schlange des Walds) an Darts jeder Art mit
+// Tafel, deren Größe die Phase u ∈ [0, 1] des Flecks trägt (`forestErtragGroesse`, das Mosaik der Bestandsalter) — gezählt die
+// Einträge mit Prägung (`studioOv.alter`, die Stufe des Alters) und die Sätze je Art. `ohneJahre`: die Mutante (der Wirt prägt nur den
+// Jungwuchs, wie bis lebenslauf#2).
+function waldAlterMass(PCv, ohneJahre) {
+    const AR = KLASSE.AnazhRealm,
+        proto = AR.prototype;
+    const fang = [];
+    const wirt = Object.assign(Object.create(proto), {
+        state: { worldMeta: { seed: 1 } },
+        _saat: () => 1,
+        _treeVariantIndexFor: () => 0,
+        _enqueueVegetationSpawn: (sp, pos, opts) => fang.push({ sp, ov: opts.studioOv }),
+    });
+    if (ohneJahre) wirt._waldPraegung = (d, alter) => (alter < 1 ? { alter } : undefined);
+    const vor = globalThis.__phytoCore;
+    globalThis.__phytoCore = PCv;
+    try {
+        for (const sp of LB_WALD)
+            for (let i = 0; i <= 20; i++) proto._waldDartSetzen.call(wirt, { sp, s: PCv.forestErtragGroesse(sp, i / 20), x: i, z: 0, surfaceY: 0, seed: i + 1, rotY: 0 }, 1); // prettier-ignore
+    } finally {
+        globalThis.__phytoCore = vor;
+    }
+    const saetze = {};
+    for (const f of fang) (saetze[f.sp] || (saetze[f.sp] = new Set())).add(f.ov ? f.ov.alter : 1);
+    return { n: fang.length, mitJahren: fang.filter((f) => f.ov && f.ov.alter > 0).length, saetze: Object.fromEntries(Object.entries(saetze).map(([k, v]) => [k, v.size])) }; // prettier-ignore
 }
 function lebenslaufUrteil(M) {
     if (M.fehlt) return [{ name: "kern", art: "-", wort: M.fehlt }];
@@ -468,12 +508,19 @@ function lebenslaufUrteil(M) {
             : jung.borke <= LB_BAND.glatt * alt.borke && (f.art !== "eiche" || zehn.borke <= LB_BAND.glatt * alt.borke);
         if (!borke)
             v.push({ name: "zeitlose Borke", art: f.art, wort: `${f.art}-s1-L0: Furchen-Tiefe der Röhre bei ${LB_JAHRE.join("/")} a ${zahl(r, "borke")} (${alt.glatt ? `glatt ≤ ${LB_BAND.bucheGlatt}` : `jung ≤ ${LB_BAND.glatt} × 150 a`}) — die Borke folgt den Jahren nicht (Täter: P.borke in treeParams, buildTubeGesetz)` }); // prettier-ignore
+        const hdBand = f.art === "eiche" ? [50, 150].filter((j) => { const x = r.find((y) => y.jahre === j); return !(x.hd >= LB_BAND.eicheHd[j][0] && x.hd <= LB_BAND.eicheHd[j][1]); }) : []; // prettier-ignore
+        if (!(zehn.hd >= LB_BAND.stamm * alt.hd) || hdBand.length)
+            v.push({ name: "der Stamm wächst nicht mit", art: f.art, wort: `${f.art}-s1-L0: h/d bei ${LB_JAHRE.join("/")} a ${zahl(r, "hd")} (10 a ≥ ${LB_BAND.stamm} × 150 a${f.art === "eiche" ? `, 50 a in [${LB_BAND.eicheHd[50]}], 150 a in [${LB_BAND.eicheHd[150]}]` : ""}) — der Stamm folgt den Jahren nicht (Täter: stammR in growSkeleton, der Schirm der Jugend / die Konifere)` }); // prettier-ignore
         for (const x of r)
             if (x.tris)
                 x.tris.forEach((t, lod) => {
                     if (t > M.zeile[lod]) v.push({ name: "Kosten", art: f.art, wort: `${f.art}-s1-L${lod} mit ${x.jahre} a: ${t} Dreiecke > ${M.zeile[lod]}` });
                 });
     }
+    const W = M.wald;
+    const zuViele = Object.entries(W.saetze).filter(([, n]) => n > LB_BAND.saetze);
+    if (!(W.mitJahren >= LB_BAND.wald * W.n) || zuViele.length)
+        v.push({ name: "der Wald ohne Jahre", art: "wald", wort: `_waldDartSetzen an ${W.n} Darts (${LB_WALD.length} Arten × die Phase des Flecks): ${W.mitJahren} mit Prägung (≥ ${LB_BAND.wald} verlangt), Sätze je Art ${JSON.stringify(W.saetze)} (≤ ${LB_BAND.saetze}) — die Welt liest das Alter nicht (Täter: _waldPraegung im Stamm, phyto-core forestAlterStufe)` }); // prettier-ignore
     return v;
 }
 // DER EINE LESER DES PHYTO-KERNS (gate:source-probes, Quelltext-Wand): die Mutanten der Wände (R) und (LB) schneiden in denselben Text
@@ -486,15 +533,20 @@ function lebenslaufWand(fails) {
     const M = lebenslaufMass({}, true);
     const rot = lebenslaufUrteil(M);
     fails.push(...rot.map((x) => "Lebenslauf: " + x.wort));
-    const lS = Object.entries(LB_MUTANTEN).map(([name, [alt, neu, arten]]) => {
-        if (kernText.split(alt).length !== 2) return `${name}: die Mutante greift nicht (${kernText.split(alt).length - 1} Stellen)`;
-        const r = lebenslaufUrteil(lebenslaufMass({ "phyto-core.js": kernText.replace(alt, neu) }, false));
-        const ok = r.every((x) => x.name === name) && arten.every((a) => r.some((x) => x.art === a)) && r.length === arten.length;
+    const lS = Object.entries(LB_MUTANTEN).map(([name, [paare, arten, auch]]) => {
+        let text = kernText;
+        for (const [alt, neu] of paare) {
+            if (text.split(alt).length !== 2) return `${name}: die Mutante greift nicht (${text.split(alt).length - 1} Stellen von „${alt}“)`;
+            text = text.replace(alt, neu);
+        }
+        const r = lebenslaufUrteil(lebenslaufMass(paare.length ? { "phyto-core.js": text } : {}, false, name === "der Wald ohne Jahre"));
+        const eigen = r.filter((x) => x.name === name);
+        const ok = r.every((x) => x.name === name || auch.includes(x.name)) && arten.every((a) => eigen.some((x) => x.art === a)) && eigen.length === arten.length; // prettier-ignore
         return ok ? null : `${name}: rot als [${r.map((x) => x.name + "@" + x.art).join(",") || "—"}]`;
     });
     const lOk = lS.every((x) => x === null);
     console.log(
-        `Lebenslauf-Wand (LB): ${(M.faelle || []).map((f) => `${f.art} B/H ${f.reihe.map((x) => x.breite.toFixed(2)).join("/")} Ansatz ${f.reihe.map((x) => x.ansatz.toFixed(2)).join("/")} Borke ${f.reihe.map((x) => x.borke.toFixed(2)).join("/")} L0 ${f.reihe.map((x) => (x.tris ? x.tris[0] : "-")).join("/")}${f.hundert ? ` Ansatz@100 ${f.hundert.ansatz.toFixed(2)}` : ""}`).join(" · ")} bei ${LB_JAHRE.join("/")} a · ` + // prettier-ignore
+        `Lebenslauf-Wand (LB): ${(M.faelle || []).map((f) => `${f.art} B/H ${f.reihe.map((x) => x.breite.toFixed(2)).join("/")} Ansatz ${f.reihe.map((x) => x.ansatz.toFixed(2)).join("/")} Borke ${f.reihe.map((x) => x.borke.toFixed(2)).join("/")} h/d ${f.reihe.map((x) => x.hd.toFixed(0)).join("/")} L0 ${f.reihe.map((x) => (x.tris ? x.tris[0] : "-")).join("/")}${f.hundert ? ` Ansatz@100 ${f.hundert.ansatz.toFixed(2)}` : ""}`).join(" · ")} bei ${LB_JAHRE.join("/")} a · Wald ${M.wald ? `${M.wald.mitJahren}/${M.wald.n} Darts mit Jahren, Sätze ${JSON.stringify(M.wald.saetze)}` : "-"} · ` + // prettier-ignore
             `Selbsttest (${Object.keys(LB_MUTANTEN).join(" · ")}) ${lOk ? "✅" : "❌ " + lS.filter(Boolean).join(" · ")}`
     );
     if (!lOk) fails.push("Selbsttest der Lebenslauf-Wand feuert nicht");

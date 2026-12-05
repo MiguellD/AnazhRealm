@@ -429,14 +429,19 @@
         // Hub und Kegel die Form seines Lebenslaufs an (`lebenslaufForm`, das Gesetz `baumLebenslauf`) — vor dem Stamm aus der Krone:
         // die schmale junge Krone trägt den schlanken Stamm, die breite alte den dicken. Ohne Alter byte-gleich der gewachsene.
         // Der Hub des Schafts (die Sichthöhe des Wirts misst ohne ihn) folgt dem Stamm unter dem Ansatz (× `unten`).
-        if (P.alter > 0 && P.alter !== 1 && P.kind === "tree" && !P.tot)
-            schaft *= lebenslaufForm(segs, leaves, schirmNur, runMeta, baumLebenslauf(P.alter, P.lebensKurve));
+        const lauf =
+            P.alter > 0 && P.alter !== 1 && P.kind === "tree" && !P.tot ? baumLebenslauf(P.alter, P.lebensKurve) : null;
+        if (lauf) schaft *= lebenslaufForm(segs, leaves, schirmNur, runMeta, lauf);
         // DER STAMM AUS DER KRONE: der Radius des Stamms aus dem Schirm, den die Krone nach Wuchs, Hub und Form spannt (vor dem
-        // Blatt-Budget: jede Stufe misst dieselben Anker), jeder Strang reist mit seinem Anteil.
+        // Blatt-Budget: jede Stufe misst dieselben Anker), jeder Strang reist mit seinem Anteil. DER STAMM WÄCHST MIT (lebenslauf):
+        // der Schirm der Jugend zählt ihr Blatt im Maß des gewachsenen (`_jungBlatt`, das größere Blatt der Jugend ist kein
+        // Schirm); die Konifere (ihr Stamm aus h/d der Art, nicht aus der Krone) trägt das Alter in derselben Ähnlichkeit
+        // × `breite` (H ∝ BHD^⅔, McMahon 1973: h/d ∝ R^−½ — dieselbe Zahl, mit der die Krone des Laubbaums ihren Stamm trägt).
         const stammR = kroneTraegt
-            ? stammAusKrone(schirmNur.length ? leaves.concat(schirmNur) : leaves, P._ls) * (P.trunkMul || 1)
-            : trunkR;
-        if (kroneTraegt) {
+            ? stammAusKrone(schirmNur.length ? leaves.concat(schirmNur) : leaves, P._ls * (P._jungBlatt || 1)) *
+              (P.trunkMul || 1)
+            : trunkR * (lauf ? lauf.breite : 1);
+        if (kroneTraegt || lauf) {
             const k = stammR / trunkR;
             for (const s of segs) {
                 s.r0 *= k;
@@ -3069,6 +3074,7 @@
             if (P.crownBase) P.crownBase *= alter;
             if (P.flare) P.flare *= alter;
             P.leafSize *= Math.pow(alter, -0.25);
+            P._jungBlatt = Math.pow(alter, -0.25); // der Schirm des Stamms misst die Krone ohne das größere Blatt der Jugend
             P.maxDepth = Math.max(
                 JUGEND.tiefe,
                 Math.round(P.maxDepth * (JUGEND.tiefeAb + (1 - JUGEND.tiefeAb) * alter))
@@ -4153,6 +4159,24 @@
                 `phyto-core: die Größe der Ertragstafel braucht Art und Phase (${sp}, u ${u}, KERN-PFLICHT)`
             );
         return K.R(K.a0 + u * (K.aEnd - K.a0));
+    }
+    // DAS ALTER DES WALDS (karte2.leben.pflanzen.lebenslauf): der Dart trägt die Größe s = R(A) seiner Tafel; die Tafel invertiert
+    // (`alter`) nennt sein Alter A und τ = A / A(1) (die Reife, wie `baumLebenslauf` sie liest). Die Welt baut je Art × Gestalt EINE
+    // Vorlage und skaliert sie (`d.s`) — das Alter reist darum als eine von DREI Stufen (das Muster des Kalbs: wenige Güsse, je Art
+    // gebunden, nie an die Zahl der Bäume): jung (τ < grenze[0]: die Form bei τ = jung), die Vorlage selbst (1: ohne Prägung, der
+    // gewachsene Baum byte-gleich) und alt (τ > grenze[1]: die Form bei τ = alt, nie über das Ende der Tafel). Nur eine Art mit
+    // eigener Tafel (FOREST_ERTRAG.kurven/art, nie `sonst`: Totholz und Strauch tragen keine) — sonst 1. Zurück: R der Stufe (auf
+    // 1/1000, damit die Prägung je Art EIN Satz bleibt) oder 1.
+    const WALD_ALTERSKLASSEN = Object.freeze({ grenze: Object.freeze([0.75, 1.5]), jung: 0.55, alt: 2 });
+    function forestAlterStufe(sp, s) {
+        const E = FOREST_ERTRAG;
+        if (!(s > 0) || !(E.kurven[sp] || E.art[sp])) return 1;
+        const K = forestErtragKurve(sp);
+        const S = WALD_ALTERSKLASSEN;
+        const A1 = K.alter(1);
+        const tau = K.alter(s) / A1;
+        const t = tau < S.grenze[0] ? S.jung : tau > S.grenze[1] ? S.alt : 1;
+        return t === 1 ? 1 : Math.round(K.R(Math.min(t * A1, K.aEnd)) * 1000) / 1000;
     }
     // DIE PHASE DES FLECKS am Ort (x, z): das Mosaik ist ein Voronoi gezitterter Saat-Punkte im Raster `fleck` (je Raster-Zelle ein
     // Punkt und seine Phase aus dem Welt-Samen, mulberry32), die Phase des nächsten Punkts (3 × 3 Zellen) — rein, ohne rng des Darts.
@@ -9773,6 +9797,8 @@
         FOREST_ERTRAG: FOREST_ERTRAG,
         forestErtragKurve: forestErtragKurve,
         forestErtragGroesse: forestErtragGroesse,
+        WALD_ALTERSKLASSEN: WALD_ALTERSKLASSEN,
+        forestAlterStufe: forestAlterStufe,
         forestFleckPhase: forestFleckPhase,
         forestVorher: forestVorher,
         forestMammutRoll: forestMammutRoll,

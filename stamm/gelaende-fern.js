@@ -1442,7 +1442,7 @@ class AnazhRealm_gelaende_fern {
                       rotationY: Number.isFinite(d.rotY) ? d.rotY : 0,
                       _lodSpecies: d.sp,
                       _waldDart: true,
-                      studioOv: alter < 1 ? { alter } : undefined,
+                      studioOv: this._waldPraegung(d, alter), // die Prägung des nahen Baums (Jungwuchs · Stufe des Alters)
                   };
         const wer = {
             wo: e.position,
