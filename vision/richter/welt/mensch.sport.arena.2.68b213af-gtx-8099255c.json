@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.sport.arena",
+ "sprosse": 2,
+ "sha": "68b213afae8388bd773c0de8428c1f12bbd1a5a4",
+ "gelandet": false,
+ "datum": "2026-12-05T01:17:31.471Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1496180800",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "lautstaerke_spitze_s": 0.32
+  },
+  "soll": [
+   {
+    "wort": "lautstaerke_spitze_s",
+    "richtung": "≤",
+    "soll": 0.5,
+    "einheit": "s"
+   }
+  ],
+  "richter": "9ed714181ee3",
+  "wort": "plan/worte.json",
+  "wo": "1496180800",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.sport.arena S2: lautstaerke_spitze_s 0.32 (≤ 0.5) · am Ort 1496180800",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 1, spielZeit 2867 s)",
+  "fenster": {
+   "bild_p95_ms": 78.24,
+   "bild_max_ms": 2231.8,
+   "bilder": 1274,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 1, spielZeit 2867 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 1, spielZeit 2867 s)",
+    "Akt 147 omen-d · eval",
+    "Akt 141 omen-d · eval",
+    "Akt 139 omen-d · bild",
+    "Akt 137 omen-d · eval"
+   ],
+   "vram_mb": 1155.2,
+   "heap_mb": 1317
+  }
+ }
+}
