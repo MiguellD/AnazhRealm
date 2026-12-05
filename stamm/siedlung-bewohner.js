@@ -4945,6 +4945,13 @@ class AnazhRealm_siedlung_bewohner {
         for (let j = 1; j < K.kette.length && K.kette[j].auf <= h; j++) i = j;
         const Ab = K.kette[i];
         const geht = i > 0 && Number.isFinite(Ab.an) && h < Ab.an;
+        // DER FAHRER AM WAGEN, DER FERN FÄHRT (Leiter mensch.netz.verkehr, Koordinator 5.12.): seine Schicht am Werk ist der Wagen
+        // auf seiner Linie zur Stunde (siedlung-verkehr `_verkehrLinieLage`) — der Blick trägt ihn dort, nie an seinem Platz; geboren,
+        // tritt der Wagen am Punkt der Funktion in die Fahrt (`_verkehrEinsteigen`)
+        if (!geht && b.wagen && b.wagen.fern && stand(Ab.p) === o.werk) {
+            const L = this._verkehrLinieLage(b.wagen, stunde);
+            if (L) return { ort: L, von: null, drinnen: false, wagen: true };
+        }
         return { ort: stand(Ab.p), von: geht ? stand(K.kette[i - 1].p) : null, drinnen: !geht && !!Ab.p.drinnen };
     }
     // KANN DER BLICK IHN TRAGEN? (vor der Kette, `_bewohnerBraucht`): je einer seiner Orte im Kegel oder einer seiner Wege zwischen
@@ -4954,7 +4961,9 @@ class AnazhRealm_siedlung_bewohner {
         const K = this._stadtKegelStand;
         if (!K) return true;
         const sk = K.schluessel || (K.schluessel = `${Math.round(K.x / 8)},${Math.round(K.z / 8)},${Math.round(Math.atan2(K.fx, K.fz) / 0.1)}`); // prettier-ignore
-        if (b.woBlick && b.woBlick.sk === sk && b.woBlick.sp === b.orte.spiel) return b.woBlick.ja;
+        const fern = !!(b.wagen && b.wagen.fern); // (der Fahrer am fernen Wagen: seine Linie, unten)
+        if (b.woBlick && b.woBlick.sk === sk && b.woBlick.sp === b.orte.spiel && b.woBlick.fern === fern)
+            return b.woBlick.ja;
         // (die Auftritte des Abends `orte.spiel` sind eine Liste von Orten: bis hier fiel sie durch — der Spieler, dessen einziger Ort
         // im Kegel das Feld ist, trug der Blick nie, er kam nach dem Sprung der Uhr nicht ans Feld; mit ihr an Daetert 7 von 11 im Feld)
         const P = [];
@@ -4962,10 +4971,13 @@ class AnazhRealm_siedlung_bewohner {
             for (const q of Array.isArray(v) ? v : [v])
                 if (q && Number.isFinite(q.x) && Number.isFinite(q.z)) P.push(q);
         let ja = P.some((q) => this._bewohnerImBlick(q));
+        // DER FAHRER AM FERNEN WAGEN: die Orte seiner Linie (siedlung-verkehr `_verkehrLinieOrte`, je 10 m) — fährt sein Wagen durch den
+        // Kegel, trägt ihn der Blick (dann fragt er die Stunde, `_bewohnerWo`)
+        if (!ja && fern) ja = this._verkehrLinieOrte(b.wagen).some((q) => this._bewohnerImBlick(q));
         for (let i = 0; !ja && i < P.length; i++)
             for (let j = i + 1; !ja && j < P.length; j++)
                 for (let t = 1; !ja && t < 3; t++) ja = this._bewohnerImBlick({ x: P[i].x + ((P[j].x - P[i].x) * t) / 3, z: P[i].z + ((P[j].z - P[i].z) * t) / 3 }); // prettier-ignore
-        b.woBlick = { sk, sp: b.orte.spiel, ja };
+        b.woBlick = { sk, sp: b.orte.spiel, fern, ja };
         return ja;
     }
     // IM BLICK (der Kegel des Schirms, `_stadtKegelStand` — derselbe, an dem die Häuser ihre Stufe bestellen, `_stadtAusserKegel`):

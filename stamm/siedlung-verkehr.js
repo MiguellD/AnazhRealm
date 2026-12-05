@@ -665,7 +665,7 @@ class AnazhRealm_siedlung_verkehr {
     // die Spur, der Weg des Gesetzes durch jede Kreuzung, `_verkehrWegZu`), ihr Takt das Tempo des Fahr-Satzes in geschlossener Form
     // (`_verkehrTakt`: Kurve, Bremsen, ein Halt je Wende), ganze Runden je Tag. Wagen derselben Linie teilen sie; DER VERSATZ
     // (`_verkehrVersatz`) legt jeden so in die Zeit, dass keine zwei zugleich eine Enge oder Kreuzung befahren — eine Eigenschaft
-    // der Funktion, kein Ausweichen zur Laufzeit. Einmal je Stadt und Tag-Länge (Gebot 7: die Kosten an der Änderung, `fahrplan.ms`).
+    // der Funktion, kein Ausweichen zur Laufzeit. Einmal je Stadt und Tag-Länge (Gebot 7: die Kosten an der Änderung).
     // Leser: `_verkehrWo` (die Lage zu jeder Zeit), der Takt (`_tickVerkehr`: der Wagen ohne Leib am Steuer fährt fern, `W.fern`) und der
     // Eintritt ins Bild (`_verkehrEinsteigen`). Bis hier stand jeder Wagen, dessen Fahrer keinen Leib trug, an seinem Platz (die
     // 4851 am 5.12.: Huagbog 209 m vor dem Auge, 2 von 2 „steht“, am Steuer 0).
@@ -673,8 +673,7 @@ class AnazhRealm_siedlung_verkehr {
         const VK = S.verkehr;
         const G = AnazhRealm.VERKEHR_FAHRPLAN;
         const V = AnazhRealm.VERKEHR;
-        const t0 = performance.now();
-        const FP = (VK.fahrplan = { tagS: this._kalender().tagS, linien: [], treffen: 0, ohneLinie: 0, ms: 0 });
+        const FP = (VK.fahrplan = { tagS: this._kalender().tagS, linien: [], treffen: 0, ohneLinie: 0 });
         if (!VK.zahl.eintritt) VK.zahl.eintritt = { n: 0, maxM: 0, summeM: 0 };
         for (const W of VK.wagen) W.fahrplan = null;
         if (!VK.wagen.length || VK.wenden.size < 2 || !VK.folge) return FP;
@@ -775,7 +774,6 @@ class AnazhRealm_siedlung_verkehr {
         for (const [w, W] of VK.wagen.entries())
             if (wahl[w] >= 0) W.fahrplan = { li: wahl[w], phi: vs.phi[w] };
             else FP.ohneLinie++;
-        FP.ms = Math.round((performance.now() - t0) * 100) / 100;
         if (FP.ohneLinie)
             this._bruchMelden(`VERKEHR: „${S.plan.name || "?"}“ (${S.key}) — ${FP.ohneLinie} Wagen ohne Linie im Fahrplan (das Netz trägt die Kette ihrer Anlässe nicht)`); // prettier-ignore
         return FP;
@@ -792,7 +790,8 @@ class AnazhRealm_siedlung_verkehr {
     _verkehrSchicht(b, stunde) {
         const w = this._bewohnerWo(b, stunde);
         if (!w) return b.schichtJetzt === true;
-        return (b.schichtJetzt = !w.drinnen && !w.von && w.ort === b.orte.werk);
+        // (am Wagen, der fern fährt, ist sein Ort der Wagen: `_bewohnerWo` → `wagen`)
+        return (b.schichtJetzt = !w.drinnen && !w.von && (w.wagen || w.ort === b.orte.werk));
     }
 
     // WO DER WAGEN IST — wo(Wagen, t) (Koordinator 5.12.: Lage und Tempo zu jeder Welt-Zeit ohne Leib rechenbar): ist einer seiner
@@ -805,6 +804,15 @@ class AnazhRealm_siedlung_verkehr {
         if (!FP || !wf || FP.tagS !== this._kalender().tagS) return null;
         const f = W.fahrer.find((x) => this._verkehrSchicht(x, stunde));
         if (!f) return { faehrt: false, x: W.park.x, z: W.park.z, gier: W.park.fahrt, v: 0, fahrer: null };
+        return Object.assign(this._verkehrLinieLage(W, stunde), { fahrer: f });
+    }
+
+    // DIE LAGE SEINER LINIE zur Stunde, ohne die Frage nach der Schicht (`_verkehrWo` fragt sie; der Tag des Fahrers am fernen
+    // Wagen, siedlung-bewohner `_bewohnerWo`, weiß sie schon) → { x, z, gier, v, s, i, faehrt, linie, zug } oder null
+    _verkehrLinieLage(W, stunde) {
+        const FP = W.S && W.S.verkehr && W.S.verkehr.fahrplan;
+        const wf = W.fahrplan;
+        if (!FP || !wf) return null;
         const P = FP.linien[wf.li];
         const L = AnazhRealm._verkehrLage(P, stunde * this._bewohnerStundeSek() + wf.phi);
         let [lo, hi] = [0, P.zugAb.length - 1];
@@ -813,7 +821,93 @@ class AnazhRealm_siedlung_verkehr {
             if (P.zugAb[m] <= L.i) lo = m;
             else hi = m - 1;
         }
-        return Object.assign(L, { faehrt: true, fahrer: f, linie: P, zug: lo });
+        return Object.assign(L, { faehrt: true, linie: P, zug: lo });
+    }
+
+    // DIE ORTE SEINER LINIE (je `ortM` ein Punkt, einmal je Linie): der Blick trägt den Fahrer des fernen Wagens, wenn er einen
+    // von ihnen trägt (siedlung-bewohner `_bewohnerOrteImBlick`) — dann fragt er die Lage zur Stunde (`_bewohnerWo`)
+    _verkehrLinieOrte(W) {
+        const FP = W.S && W.S.verkehr && W.S.verkehr.fahrplan;
+        const P = FP && W.fahrplan && FP.linien[W.fahrplan.li];
+        if (!P) return [];
+        if (!P.orte) {
+            P.orte = [];
+            let ab = -Infinity;
+            for (let i = 0; i < P.n; i++)
+                if (P.s[i] - ab >= AnazhRealm.VERKEHR_FAHRPLAN.ortM) {
+                    ab = P.s[i];
+                    P.orte.push({ x: P.x[i], z: P.z[i] });
+                }
+        }
+        return P.orte;
+    }
+
+    // DAS BILD FOLGT DER FUNKTION (Koordinator 5.12. 18:0x): ein Wagen, der fern fährt, steht im Bild, wo seine Linie ihn zur Stunde
+    // hat — mit Richtung, Tempo und Rädern, die mit seinem Weg drehen (`wheelAng` = s / radR, wie der Fahr-Satz abrollt) —, sobald
+    // diese Lage oder sein Bild im Blick der Kamera oder im Nah-Ring (`blickNahM`) liegt; ohne Leib und ohne Fahrer-Leib: ein
+    // Wagen, der von Weitem fährt. Außer dem Blick bewegt sich nichts (Gebot 7: die Kosten je Bild nur für den, den das Auge sieht;
+    // seine Blocker ziehen je `boxFernM` nach). → ob er gestellt wurde
+    _verkehrFernBild(W, stunde, auge) {
+        const e = W.entry;
+        if (!e || !e._fahr || !e._fahrSatz) return false;
+        const L = this._verkehrLinieLage(W, stunde);
+        if (!L) return false;
+        const nM = AnazhRealm.VERKEHR.blickNahM;
+        const sieht = (q) => (q.x - auge.x) ** 2 + (q.z - auge.z) ** 2 < nM * nM || this._verkehrImBlick({ x: q.x, y: e.position.y, z: q.z }, W.hl + 1); // prettier-ignore
+        if (!sieht(L) && !sieht(e.position)) return false;
+        this._verkehrFernStellen(W, L.x, L.z, L.gier, L.v, L.s);
+        return true;
+    }
+    // der Wagen ohne Fahrer an eine Lage gestellt (die Ankunft ohne Sim: Fahr-Zustand, Stand auf dem Boden, Bild, Blocker).
+    // DER STAND JE `standM` (Gebot 7): die Ebene der vier Räder über Gesetz und Sicht (fahrStand + `_wagenSicht`, 0,46 ms)
+    // fragt er, wenn er `standM` seiner Linie weiter ist; dazwischen steigt er auf ihrer Steigung (dy = ds · tan steig, wie
+    // der Fahr-Schritt die Rate des Bodens liest), Gier, Räder und Tempo folgen jedem Bild.
+    _verkehrFernStellen(W, x, z, gier, v, s) {
+        const e = W.entry;
+        const fz = e._fahr;
+        const { vc } = AnazhRealm._fahrSchrittGesetz();
+        Object.assign(fz, { x, z, yaw: gier - Math.PI / 2, vlong: v, vlat: 0, yawRate: 0, speed: v });
+        fz.wheelAng = s / (e._fahrSatz.radR > 0 ? e._fahrSatz.radR : 0.33);
+        [e._rideYaw, e.position.x, e.position.z] = [gier, x, z];
+        const st = W.fernStand;
+        const ds = st ? s - st.s : NaN;
+        if (ds >= 0 && ds < AnazhRealm.VERKEHR_FAHRPLAN.standM) {
+            const dy = ds * Math.tan(fz.steig || 0);
+            fz.y = st.y + dy;
+            e.position.y = e._rideY = st.py + dy;
+            e.rotationY = this._rittGier(e, gier);
+            [e._ridePhase, e._rideSp] = [fz.wheelAng / 1.6, v];
+        } else {
+            fz.y = NaN;
+            vc.fahrStand(fz, e._fahrSatz, this._fahrBoden(e), 0);
+            if (Number.isFinite(fz.y)) this._wagenLage(e, fz);
+            W.fernStand = Number.isFinite(fz.y) ? { s, y: fz.y, py: e.position.y } : null;
+        }
+        if (!W.fernBild) {
+            W.fernBild = true;
+            this._archFahrt(e, true); // seine Stufe folgt seiner Lage wie die des fahrenden
+        }
+        const B = W.fernStempel;
+        if (!B || Math.hypot(B.x - x, B.z - z) >= AnazhRealm.VERKEHR.boxFernM) {
+            W.fernStempel = { x, z };
+            this._blockerBewegt(e, e.blockerAABBs ? 0 : undefined);
+            if (e.blockerAABBs) {
+                this._populateBlockerAABBs(e);
+                e._blockerStampAt = null;
+            }
+        }
+        this._verkehrBild(e);
+    }
+    // die Schicht ist aus (kein Fahrer in ihr): der Wagen, dessen Bild der Funktion folgte, steht wieder an seinem Platz
+    _verkehrFernHeim(W) {
+        W.fern = false;
+        if (!W.fernBild) return;
+        const p = W.park;
+        [W.fernStempel, W.fernStand] = [null, null];
+        this._verkehrFernStellen(W, p.x, p.z, p.fahrt, 0, 0);
+        W.fernStand = null;
+        W.fernBild = false;
+        this._archFahrt(W.entry, false);
     }
 
     // DER WAGEN KOMMT AN (die Wende seines Ziels liegt hinter ihm, `_verkehrZonen`): die Wende ist die älteste geplante
@@ -1258,11 +1352,14 @@ class AnazhRealm_siedlung_verkehr {
                     if (!(Math.abs(stunde - W.schichtH) < AnazhRealm.VERKEHR_FAHRPLAN.schichtH))
                         [W.schichtH, W.schichtF] = [stunde, W.fahrer.find((x) => this._verkehrSchicht(x, stunde)) || null]; // prettier-ignore
                     const f = W.schichtF;
-                    if (f && !f.leib) {
+                    // (fern fährt, wessen Fahrer der Schicht ungeboren ist — und bleibt es, bis der Geborene am Steuer sitzt: sein Bild
+                    // folgt der Funktion bis zum Eintritt, `_verkehrFernBild`; wer schon am Platz steht und geboren ist, steigt dort ein)
+                    if (f && (W.fern || !f.leib)) {
+                        if (!W.fern) W.ankunft = true; // (die nächste Fahrt beginnt, wo die Funktion ihn hat)
                         [W.b, W.fern] = [f, true];
-                        continue;
-                    }
-                    if (W.fern) [W.fern, W.ankunft, W.b] = [false, true, f || W.b];
+                        this._verkehrFernBild(W, stunde, p);
+                        if (!f.leib) continue;
+                    } else if (!f && W.fern) this._verkehrFernHeim(W);
                 } else if (W.fern) W.fern = false;
                 // DIE LADUNG ERBT DIE STUFE (das Komposit): gezeichnet nur, wo der Wagen in einer 3D-Stufe steht
                 const G = W.ladungBild;
@@ -1402,6 +1499,7 @@ class AnazhRealm_siedlung_verkehr {
         // DER EINTRITT AUS DEM FAHRPLAN (Koordinator 5.12.): die erste Fahrt nach der Ankunft beginnt, wo die Funktion seiner Zeit ihn
         // hat (`_verkehrWo`) — im Zug seiner Linie, mit dem Anlass dieses Stücks, in Lage, Richtung und Tempo
         const fp = W.ankunft ? this._verkehrWo(W) : null;
+        [W.fern, W.fernBild, W.fernStempel, W.fernStand] = [false, false, null, null]; // (sein Bild folgte der Funktion bis hier; ab jetzt der Fahr-Satz)
         if (fp && fp.faehrt) {
             const m = fp.linie.zuege[fp.zug];
             const leg = fp.linie.legs[m.leg];
@@ -1638,6 +1736,7 @@ class AnazhRealm_siedlung_verkehr {
         for (const W of S.verkehr.wagen) {
             if (W.b.amSteuer) this._verkehrAussteigen(S, W.b, true);
             const [e, p] = [W.entry, W.park];
+            if (W.fernBild) this._archFahrt(e, false); // (das Bild, das der Funktion folgte, steht wieder am Platz)
             [e._rideYaw, e.position.x, e.position.z] = [p.fahrt, p.x, p.z];
             const fz = (e._fahr = vc.fahrZustand(p.x, p.z, p.fahrt - Math.PI / 2));
             vc.fahrStand(fz, e._fahrSatz, this._fahrBoden(e), 0);
@@ -1649,6 +1748,7 @@ class AnazhRealm_siedlung_verkehr {
                 zielN: 0,
                 anlass: null,
                 zugN: 0,
+                ...{ fern: false, fernBild: false, fernStempel: null, fernStand: null, schichtH: NaN },
             });
             Object.assign(W, { takt: W.nr, denk: 0, folgeH, dtAcc: 0, aufgeschoben: false, kurz: false, heim: false });
             Object.assign(W, {
@@ -3133,9 +3233,13 @@ AnazhRealm.VERKEHR_STEHT = Object.freeze({ vlong: 0, vlat: 0, yawRate: 0, speed:
 // seine Kurve (der Stil der Stadt, `VERKEHR.stil.quer` des Reibkreises: 3,9 m/s²) · randS = so lange vor und nach einer Enge oder
 // Kreuzung hält der Versatz sie frei · abstandS = so weit folgen zwei Wagen derselben Linie einander höchstens nah (8,3 m/s · 6 s =
 // 50 m) · schrittS = das Raster der Wahl des Versatzes · eintrittM = so weit (m, je Meter) sucht der Eintritt ins Bild um die Lage
-// der Funktion einen freien Punkt (`_verkehrAnkunft`) · schichtH = so oft (Stunden der Uhr) liest der Takt, wer am Wagen Schicht hat
+// der Funktion einen freien Punkt (`_verkehrAnkunft`) · schichtH = so oft (Stunden der Uhr) liest der Takt, wer am Wagen Schicht hat ·
+// ortM = so dicht trägt die Linie ihre Orte für den Blick auf den Fahrer (`_verkehrLinieOrte`) · standM = so weit (m seiner Linie) steigt
+// das Bild des fernen Wagens auf der Steigung seines letzten Stands, ehe es die Ebene der Räder neu fragt (`_verkehrFernStellen`)
 AnazhRealm.VERKEHR_FAHRPLAN = Object.freeze({
     schichtH: 0.01,
+    ortM: 10,
+    standM: 1,
     haltS: 8,
     haltRandS: 2,
     querMs2: 3.9,
