@@ -595,7 +595,7 @@ class AnazhRealm_siedlung_verkehr {
         if (VK.wagen.length) this._verkehrBoden(S, VK.wagen[0].entry);
         this._verkehrLieferung(S);
         this._verkehrRundeLegen(S);
-        this._verkehrFahrplanLegen(S);
+        // (der Fahrplan entsteht in Scheiben im Takt, `_verkehrFahrplanSchritt` — bis hier in einem Zug beim Wachwerden der Stadt)
         // (die Gestalt der Flotte nennt ihre Sprosse am Plan jedes Orts, den die Sitzung kennt: `_flotteSprosse`)
         return VK;
     }
@@ -756,14 +756,44 @@ class AnazhRealm_siedlung_verkehr {
     // Leser: `_verkehrWo` (die Lage zu jeder Zeit), der Takt (`_tickVerkehr`: der Wagen ohne Leib am Steuer fährt fern, `W.fern`) und der
     // Eintritt ins Bild (`_verkehrEinsteigen`). Bis hier stand jeder Wagen, dessen Fahrer keinen Leib trug, an seinem Platz (die
     // 4851 am 5.12.: Huagbog 209 m vor dem Auge, 2 von 2 „steht“, am Steuer 0).
+    // Ganz in einem Zug (die Linse, node); die Welt legt ihn in Scheiben über die Bilder (`_verkehrFahrplanSchritt`).
     _verkehrFahrplanLegen(S) {
+        const gang = this._verkehrFahrplanGang(S);
+        for (;;) {
+            const r = gang.next();
+            if (r.done) return r.value;
+        }
+    }
+
+    // DER FAHRPLAN IN SCHEIBEN (Gebot 7, Koordinator 5.12.: „Legen des Fahrplans im Bild ≤ 8 ms je Takt“): der Fahrplan ist eine
+    // reine Funktion der Stadt — `_tickVerkehr` legt ihn Stück für Stück, höchstens `legenJeBild` Scheiben je Bild über alle
+    // Städte (eine Scheibe: der Takt einer Linie oder ein Anlauf des Versatzes), bis er fertig ist. Bis dahin fährt die Stadt nach
+    // dem alten (die neue Tag-Länge) oder steht, wie vor dem Fahrplan (der Wagen ohne `W.fahrplan`, das Wachwerden). Bis hier legte
+    // ihn `_verkehrAnlegen` und `_tickVerkehr` in einem Zug: Daetert mit Engstellen samt Sicht ~250 ms (node) — ein Stau von 15
+    // Bildern beim Wachwerden der Stadt. → der Rest der Scheiben dieses Bilds
+    _verkehrFahrplanSchritt(S, tagS, rest) {
+        const VK = S.verkehr;
+        if (!VK.fahrplanGang || VK.fahrplanGang.tagS !== tagS)
+            VK.fahrplanGang = { tagS, gang: this._verkehrFahrplanGang(S) };
+        for (; rest > 0; rest--)
+            if (VK.fahrplanGang.gang.next().done) {
+                VK.fahrplanGang = null;
+                return rest - 1;
+            }
+        return rest;
+    }
+
+    // (der Fahrplan als Gang: jedes `yield` ist eine Scheibe; erst am Ende gilt er — `VK.fahrplan` und `W.fahrplan` zugleich)
+    *_verkehrFahrplanGang(S) {
         const VK = S.verkehr;
         const G = AnazhRealm.VERKEHR_FAHRPLAN;
         const V = AnazhRealm.VERKEHR;
-        const FP = (VK.fahrplan = { tagS: this._kalender().tagS, linien: [], treffen: 0, kern: 0, ohneLinie: 0 });
+        const FP = { tagS: this._kalender().tagS, linien: [], treffen: 0, kern: 0, ohneLinie: 0 };
         if (!VK.zahl.eintritt) VK.zahl.eintritt = { n: 0, maxM: 0, summeM: 0 };
-        for (const W of VK.wagen) W.fahrplan = null;
-        if (!VK.wagen.length || VK.wenden.size < 2 || !VK.folge) return FP;
+        if (!VK.wagen.length || VK.wenden.size < 2 || !VK.folge) {
+            for (const W of VK.wagen) W.fahrplan = null;
+            return (VK.fahrplan = FP);
+        }
         if (!VK.runde) this._verkehrRundeLegen(S); // (ein Verkehr von vor der Linie, der Tausch am Ort)
         const wenden = [...VK.wenden.keys()];
         const fahrbar = (ki) => VK.kp[ki].strecken.find((x) => VK.strecken[x].fahrbar);
@@ -860,11 +890,13 @@ class AnazhRealm_siedlung_verkehr {
                             bremsMs2: Math.min(a.bremsMs2, b.bremsMs2),
                         })
                     );
-                P = AnazhRealm._verkehrTakt(T, orte, g);
+                yield; // (die Züge der Linie eine Scheibe, ihr Takt die nächsten)
+                P = yield* AnazhRealm._verkehrTaktGang(T, orte, g);
                 if (P) Object.assign(P, { zuege: flach, legs: ring, roh: T, gesetz: g });
             }
             if (P) FP.linien.push(P);
             index.set(key, P ? FP.linien.length - 1 : -1);
+            yield;
         }
         for (let i = 0; i < wahl.length; i++) wahl[i] = index.get(wahl[i]);
         // DER TAKT DER STADT (der integrale Taktfahrplan): jede Linie fährt den Takt der längsten — Linien verschiedener Runde
@@ -879,13 +911,16 @@ class AnazhRealm_siedlung_verkehr {
         const zahl = FP.linien.map(() => 0);
         for (const li of wahl) if (li >= 0) zahl[li]++;
         const roh = FP.linien;
-        const legen = (k, mehr) =>
-            roh.map((P) =>
-                Object.assign(
-                    AnazhRealm._verkehrTakt(P.roh, orte, Object.assign({}, P.gesetz, { T: FP.tagS / k - 1e-6, haltMehrS: mehr })), // prettier-ignore
-                    { zuege: P.zuege, legs: P.legs, gesetz: P.gesetz }
-                )
-            );
+        // (je Linie eine Scheibe)
+        const legen = function* (k, mehr) {
+            const out = [];
+            for (const P of roh) {
+                const Q = yield* AnazhRealm._verkehrTaktGang(P.roh, orte, Object.assign({}, P.gesetz, { T: FP.tagS / k - 1e-6, haltMehrS: mehr })); // prettier-ignore
+                out.push(Object.assign(Q, { zuege: P.zuege, legs: P.legs, gesetz: P.gesetz }));
+                yield;
+            }
+            return out;
+        };
         const last = (linien) => {
             const je = new Map();
             let m = 0;
@@ -900,18 +935,20 @@ class AnazhRealm_siedlung_verkehr {
         const gv = { tagS: FP.tagS, randS: G.randS, abstandS: G.abstandS, schrittS: G.schrittS };
         // (der Takt der Stadt ist tagS / k: ganze Runden je Tag — knapp darunter gefragt, trägt `_verkehrTakt` genau k)
         let k = roh.length ? Math.max(1, Math.floor(FP.tagS / Math.max(...roh.map((P) => P.T0)))) : 1;
-        FP.linien = legen(k, undefined);
-        while (k > 1 && last(FP.linien) > FP.linien[0].T) FP.linien = legen(--k, 0);
-        let vs = AnazhRealm._verkehrVersatz(FP.linien, wahl, gv);
+        FP.linien = yield* legen(k, undefined);
+        while (k > 1 && last(FP.linien) > FP.linien[0].T) FP.linien = yield* legen(--k, 0);
+        let vs = yield* AnazhRealm._verkehrVersatzGang(FP.linien, wahl, gv);
         for (let n = 0; vs.kern && k > 1 && n < G.taktMehrN; n++) {
-            const L = legen(--k, 0);
-            const v2 = AnazhRealm._verkehrVersatz(L, wahl, gv);
+            const L = yield* legen(--k, 0);
+            const v2 = yield* AnazhRealm._verkehrVersatzGang(L, wahl, gv);
             if (v2.summe < vs.summe) [FP.linien, vs] = [L, v2];
         }
         [FP.treffen, FP.kern] = [vs.treffen, vs.kern];
+        // (erst jetzt gilt er: die Stadt und jeder Wagen zugleich)
+        VK.fahrplan = FP;
         for (const [w, W] of VK.wagen.entries())
             if (wahl[w] >= 0) W.fahrplan = { li: wahl[w], phi: vs.phi[w] };
-            else FP.ohneLinie++;
+            else [W.fahrplan, FP.ohneLinie] = [null, FP.ohneLinie + 1];
         if (FP.ohneLinie)
             this._bruchMelden(`VERKEHR: „${S.plan.name || "?"}“ (${S.key}) — ${FP.ohneLinie} Wagen ohne Linie im Fahrplan (das Netz trägt die Kette ihrer Anlässe nicht)`); // prettier-ignore
         return FP;
@@ -1540,13 +1577,14 @@ class AnazhRealm_siedlung_verkehr {
         const stunde = this._verkehrStunde();
         const tagS = this._kalender().tagS;
         const bildN = (this._verkehrBildN = (this._verkehrBildN || 0) + 1); // (das Bild, `_verkehrBildWache`)
+        let legenRest = AnazhRealm.VERKEHR_FAHRPLAN.legenJeBild; // (die Scheiben des Fahrplans in diesem Bild, über alle Städte)
         for (const S of alle.values()) {
             const VK = S.verkehr;
             if (S.liste) this._bestandBildTakt(S); // die Kisten der nahen Stände folgen dem Verbrauch (auch im Dorf ohne Wagen)
             if (!VK || !VK.wagen.length || !S.liste) continue;
             if (VK.boden && VK.boden.offen && VK.boden.offen.length) this._verkehrBodenPumpe(VK.boden);
             // (der Fahrplan entsteht mit dem Verkehr, `_verkehrAnlegen`; hier für den Verkehr von vor ihm und nach einer neuen Tag-Länge)
-            if (!VK.fahrplan || VK.fahrplan.tagS !== tagS) this._verkehrFahrplanLegen(S);
+            if (!VK.fahrplan || VK.fahrplan.tagS !== tagS) legenRest = this._verkehrFahrplanSchritt(S, tagS, legenRest);
             for (const W of VK.wagen) {
                 // DER WAGEN OHNE LEIB AM STEUER FÄHRT FERN (Koordinator 5.12.: der Wagen ist eine Funktion seiner Zeit): steht er in der
                 // Sim und ist der Fahrer seiner Schicht (`_verkehrSchicht`) ungeboren — der Blick trägt ihn nicht, `_bewohnerBraucht` —,
@@ -3788,10 +3826,12 @@ AnazhRealm.VERKEHR_STEHT = Object.freeze({ vlong: 0, vlat: 0, yawRate: 0, speed:
 // = so nah (m) muss die Funktion dem gesehenen Wagen am Steuer sein, damit er ihr folgt (`_verkehrFolgt`; ungesehen folgt er sofort)
 // · reaktionS = die Reaktionszeit der Haltesichtweite (RAL 2012 / RASt 06: 2 s; AASHTO 2,5 s), ab der die Linie eine Engstelle hält
 // (`_verkehrTakt`, `sicht`) · taktMehrN = so viele Runden je Tag weniger versucht der Takt höchstens über die Last hinaus, bis der
-// Versatz ohne Treffen trägt (`_verkehrFahrplanLegen`)
+// Versatz ohne Treffen trägt (`_verkehrFahrplanLegen`) · legenJeBild = so viele Scheiben des Fahrplans legt ein Bild über alle
+// Städte (`_verkehrFahrplanSchritt`; eine Scheibe: der Takt einer Linie oder ein Anlauf des Versatzes)
 AnazhRealm.VERKEHR_FAHRPLAN = Object.freeze({
     reaktionS: 2,
     taktMehrN: 2,
+    legenJeBild: 1,
     schichtH: 0.01,
     ortM: 10,
     standM: 1,
@@ -3815,12 +3855,27 @@ AnazhRealm.VERKEHR_FAHRPLAN = Object.freeze({
 // ihm über den Anfang reicht; `seite` die Seite, von der er in eine Engstelle fährt; der Kern die Zeit IN ihm, ohne Sicht und Rand)
 // } oder null.
 AnazhRealm._verkehrTakt = function (zuege, orte, G) {
+    const gang = AnazhRealm._verkehrTaktGang(zuege, orte, G);
+    for (;;) {
+        const r = gang.next();
+        if (r.done) return r.value;
+    }
+};
+// (der Takt als Gang: die Punkte, die Kurve, der Rest je eine Scheibe — `_verkehrFahrplanGang`; kalt, ehe der Takt der Seite
+// übersetzt ist, kostet eine Linie von 1091 Punkten in einem Zug 7–10 ms)
+AnazhRealm._verkehrTaktGang = function* (zuege, orte, G) {
+    // (näher als r: das Quadrat entscheidet, wo es weit genug von r² liegt — nur knapp daran fragt Math.hypot, dasselbe Urteil wie
+    // immer, ohne seinen Preis je Punkt; Gebot 7)
+    const naeher = (dx, dz, r) => {
+        const [q, r2] = [dx * dx + dz * dz, r * r];
+        return q < r2 * (1 - 1e-9) ? true : q > r2 * (1 + 1e-9) ? false : Math.hypot(dx, dz) < r;
+    };
     const [X, Z, H, zugAb] = [[], [], [], []];
     for (const m of zuege) {
         zugAb.push(X.length);
         m.pts.forEach((q, k) => {
             const n = X.length;
-            if (n && Math.hypot(q.x - X[n - 1], q.z - Z[n - 1]) < 0.05) {
+            if (n && naeher(q.x - X[n - 1], q.z - Z[n - 1], 0.05)) {
                 if (k === m.halt) H[n - 1] = 1;
                 return;
             }
@@ -3829,7 +3884,7 @@ AnazhRealm._verkehrTakt = function (zuege, orte, G) {
             H.push(k === m.halt ? 1 : 0);
         });
     }
-    while (X.length > 2 && Math.hypot(X[X.length - 1] - X[0], Z[Z.length - 1] - Z[0]) < 0.05) {
+    while (X.length > 2 && naeher(X[X.length - 1] - X[0], Z[Z.length - 1] - Z[0], 0.05)) {
         X.pop();
         Z.pop();
         H.pop();
@@ -3841,22 +3896,20 @@ AnazhRealm._verkehrTakt = function (zuege, orte, G) {
     for (let i = 0; i < n; i++) s[i + 1] = s[i] + Math.hypot(X[nx(i)] - X[i], Z[nx(i)] - Z[i]);
     const L = s[n];
     const ds = (i) => s[i + 1] - s[i];
+    yield;
     // die Kurve: der Umkreis der Punkte kurveM vor und hinter jedem
     const v = new Float64Array(n);
     for (let i = 0; i < n; i++) {
         let [a, b] = [(i - 1 + n) % n, nx(i)];
         for (let m = 0; m < n && (s[i] - s[a] + L) % L < G.kurveM; m++) a = (a - 1 + n) % n;
         for (let m = 0; m < n && (s[b] - s[i] + L) % L < G.kurveM; m++) b = nx(b);
-        const [p, q, r] = [
-            [X[a], Z[a]],
-            [X[i], Z[i]],
-            [X[b], Z[b]],
-        ];
-        const [ab, bc, ca] = [Math.hypot(q[0] - p[0], q[1] - p[1]), Math.hypot(r[0] - q[0], r[1] - q[1]), Math.hypot(p[0] - r[0], p[1] - r[1])]; // prettier-ignore
-        const flaeche = Math.abs((q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1])) / 2;
+        const [px, pz, qx, qz, rx, rz] = [X[a], Z[a], X[i], Z[i], X[b], Z[b]];
+        const [ab, bc, ca] = [Math.hypot(qx - px, qz - pz), Math.hypot(rx - qx, rz - qz), Math.hypot(px - rx, pz - rz)];
+        const flaeche = Math.abs((qx - px) * (rz - pz) - (rx - px) * (qz - pz)) / 2;
         const R = flaeche > 1e-9 ? (ab * bc * ca) / (4 * flaeche) : Infinity;
         v[i] = H[i] ? 0 : Math.min(G.tempoMs, Math.max(G.kriechMs, Math.sqrt(G.querMs2 * R)));
     }
+    yield;
     // Anfahren und Bremsen um den Ring (zweimal herum: der Anfang erbt vom Ende)
     // (anfahren mit `anfahrMs2`, der Beschleunigung des Wagens — ohne sie wie gebremst)
     const anfahr = G.anfahrMs2 > 0 ? G.anfahrMs2 : G.bremsMs2;
@@ -3891,7 +3944,7 @@ AnazhRealm._verkehrTakt = function (zuege, orte, G) {
     const belegt = [];
     (orte || []).forEach((O, oi) => {
         if (!O) return;
-        const drin = (i) => Math.hypot(X[i] - O.x, Z[i] - O.z) < O.r;
+        const drin = (i) => naeher(X[i] - O.x, Z[i] - O.z, O.r);
         const laeufe = [];
         for (let i = 0; i < n; i++) {
             if (!drin(i) || (i > 0 && drin(i - 1))) continue;
@@ -4062,6 +4115,14 @@ AnazhRealm._verkehrWarten = function (linien, wahl, phi, a, G, fest = [], phiAlt
 // eines Orts, dann sein Rand). Linien verschiedener Runde vergleichen sich über den Tag (`tagS`, ganze Runden: beide wiederholen sich
 // in ihm). → { phi: [s], treffen (samt Rand), kern (im Kern, samt Wagen in Wagen), summe (gewogen) }.
 AnazhRealm._verkehrVersatz = function (linien, wahl, G) {
+    const gang = AnazhRealm._verkehrVersatzGang(linien, wahl, G);
+    for (;;) {
+        const r = gang.next();
+        if (r.done) return r.value;
+    }
+};
+// (der Versatz als Gang: jeder Anlauf eine Scheibe, `_verkehrFahrplanGang`)
+AnazhRealm._verkehrVersatzGang = function* (linien, wahl, G) {
     const phi = wahl.map(() => 0);
     const gesetzt = [];
     let [treffen, kern, summe] = [0, 0, 0];
@@ -4138,15 +4199,15 @@ AnazhRealm._verkehrVersatz = function (linien, wahl, G) {
                     : (r * A.T) / zahl.get(li) + (lauf * (li + 1) * A.T) / (8 * Math.max(1, zahl.get(li)));
             let [best, bestN] = [basis, Infinity];
             const B = boegen(w);
-            for (let m = 0; m * G.schrittS < A.T && bestN > 0; m++) {
-                const f = um(basis + m * G.schrittS, A.T);
-                let n = 0;
-                // (je Bogen, bis der Versatz nicht mehr besser sein kann als der beste)
-                if (B)
-                    for (let i = 0; i < B.length && n < bestN; i += 3) n += um(f - B[i], A.T) < B[i + 1] ? B[i + 2] : 0;
-                else n = konflikt(w, f);
-                if (n < bestN) [best, bestN] = [f, n];
-            }
+            if (B) {
+                const [F, n] = AnazhRealm._verkehrBogenSumme(B, basis, A.T, G.schrittS);
+                for (let m = 0; m < F.length && bestN > 0; m++) if (n[m] < bestN) [best, bestN] = [F[m], n[m]];
+            } else
+                for (let m = 0; m * G.schrittS < A.T && bestN > 0; m++) {
+                    const f = um(basis + m * G.schrittS, A.T);
+                    const n = konflikt(w, f);
+                    if (n < bestN) [best, bestN] = [f, n];
+                }
             phi[w] = best;
             vorig.set(li, best);
             if (bestN !== Infinity) {
@@ -4157,8 +4218,75 @@ AnazhRealm._verkehrVersatz = function (linien, wahl, G) {
             gesetzt.push(w);
         }
         if (!bestes || summe < bestes.summe) bestes = { phi: phi.slice(), treffen, kern, summe };
+        yield;
     }
     return bestes || { phi, treffen: 0, kern: 0, summe: 0 };
+};
+
+// DIE SUMME DER BÖGEN je Versatz (Gebot 7, Koordinator 5.12.: der Fahrplan im Bild ≤ 8 ms) — rein: die Versätze f_m = um(basis +
+// m · schritt, T) (m · schritt < T) und je f_m die Summe der Gewichte g aller Bögen [c, L, g] aus B (flach je drei), die f_m
+// tragen: um(f_m − c, T) < L. Ein Bogen deckt in m einen (umlaufenden) Bereich: die Grenzen gerechnet, die Summe als
+// Differenzen-Reihe (O(Bögen + Versätze)); an jeder Grenze entscheidet die Bedingung selbst über die zwei Versätze um sie (dort
+// rundet die Rechnung anders) — das Ergebnis gleicht dem Fragen je Versatz und Bogen aufs Bit. Bis hier fragte der Versatz jeden
+// Versatz jeden Bogen (O(Bögen · Versätze)): Daetert mit Engstellen samt Sicht 48 ms je `_verkehrVersatz` (node).
+// → [F (die Versätze), n (die Summen)]
+AnazhRealm._verkehrBogenSumme = function (B, basis, T, schritt) {
+    const um = (x, P) => ((x % P) + P) % P;
+    let M = 0;
+    while (M * schritt < T) M++;
+    const F = new Float64Array(M);
+    for (let m = 0; m < M; m++) F[m] = um(basis + m * schritt, T);
+    const d = new Float64Array(M + 1);
+    const n = new Float64Array(M);
+    const dazu = (lo, hi, g) => {
+        if (lo < 0) lo = 0;
+        if (hi > M) hi = M;
+        if (lo < hi) {
+            d[lo] += g;
+            d[hi] -= g;
+        }
+    };
+    const da = new Int32Array(M); // (je Versatz der Bogen, an dessen Grenze er zuletzt geprüft wurde: einmal je Bogen)
+    const eps = 1e-6 * schritt;
+    // (x auf dem Umlauf: nah an einem Versatz des Rasters, an 0 oder am Takt)
+    const knapp = (x) => {
+        const y = x >= T ? x - T : x;
+        const q = y / schritt;
+        return Math.abs(q - Math.round(q)) < 1e-6 || y < eps || T - y < eps;
+    };
+    const pruefe = (c, L, g, lo1, hi1, hi2, i) => {
+        for (const b of [lo1, hi1, hi2, 0])
+            for (let k = b - 1; k <= b + 1; k++) {
+                const m = ((k % M) + M) % M;
+                if (da[m] === i + 1) continue;
+                da[m] = i + 1;
+                const ist = um(F[m] - c, T) < L;
+                const soll = (m >= lo1 && m < hi1) || m < hi2;
+                if (ist !== soll) n[m] += ist ? g : -g;
+            }
+    };
+    for (let i = 0; i < B.length; i += 3) {
+        const c = B[i];
+        const L = B[i + 1];
+        const g = B[i + 2];
+        if (!(L > 0)) continue; // (um ≥ 0: kein Versatz liegt in einem leeren Bogen)
+        if (L >= T) {
+            dazu(0, M, g); // (um < T: jeder)
+            continue;
+        }
+        const a = um(c - basis, T);
+        const lo1 = Math.ceil(a / schritt);
+        const hi1 = Math.ceil(Math.min(a + L, T) / schritt);
+        const hi2 = a + L > T ? Math.ceil((a + L - T) / schritt) : 0;
+        dazu(lo1, hi1, g);
+        dazu(0, hi2, g);
+        // (die Grenzen: liegt ein Versatz kaum weiter als die Rundung vom Anfang oder Ende des Bogens — auch über den Umlauf des
+        // Takts —, entscheidet die Bedingung selbst über ihn und seine Nachbarn; weiter weg rundet keine Rechnung anders)
+        if (knapp(a)) pruefe(c, L, g, lo1, hi1, hi2, i);
+        else if (knapp(a + L)) pruefe(c, L, g, lo1, hi1, hi2, i);
+    }
+    for (let m = 0, s = 0; m < M; m++) n[m] += s += d[m];
+    return [F, n];
 };
 
 // DIE ZAHLEN DES VERKEHRS einer Siedlung (`S.verkehr.zahl`), EINE Quelle: der Verkehr der Stadt (`_verkehrAnlegen`) und jede Linse,
