@@ -856,7 +856,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         for (const k of ["zug", "urteil", "sek", "text", "baum", "macher"])
             if (felder[k] !== undefined) R[k] = felder[k];
         // das LETZTE BLATT des Zugs (der Bogen, den der Halter schon schrieb, als Daten-URL): die Kachel nimmt es klein, EINMAL je Zug
-        if (felder.blatt) [R.blatt, R.blattNeu, R.blattUm] = [felder.blatt, true, Date.now()];
+        if (felder.blatt) [R.blatt, R.blattNeu] = [felder.blatt, true];
         this._werkstattZeichneLeiste();
         return true;
     }
@@ -865,7 +865,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const W = this._werkstatt;
         if (!W) return [];
         const offen = this.state.uiActiveDrawer === "werkstatt";
-        return [...W.reiter.values()].map((R) => ({ id: R.id, name: R.name, welt: R.welt, baum: R.baum, macher: R.macher, zug: R.zug, urteil: R.urteil, sek: R.sek, text: R.text, lebt: !!R.rahmen, zieht: R.zieht, vorn: offen && W.vorn === R.id, blattSichtbarMs: R.blattSichtbarMs ?? null })); // prettier-ignore
+        return [...W.reiter.values()].map((R) => ({ id: R.id, name: R.name, welt: R.welt, baum: R.baum, macher: R.macher, zug: R.zug, urteil: R.urteil, sek: R.sek, text: R.text, lebt: !!R.rahmen, zieht: R.zieht, vorn: offen && W.vorn === R.id})); // prettier-ignore
     }
 
     // DER STAND DER WERKSTATT (nach jedem Wechsel): welcher Rahmen zeichnet, ob die Welt ruht, die Leiste
@@ -1018,7 +1018,6 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                         K.el.classList.remove("puls");
                         void K.el.offsetWidth;
                         K.el.classList.add("puls");
-                        R.blattSichtbarMs = Date.now() - R.blattUm; // Meldung → Kachel (der Leser: `_werkstattListe`)
                     })
                     .catch((e) =>
                         this.log(`Werkstatt: das Blatt von ${R.name} las die Kachel nicht — ${e.message}`, "WARN")
