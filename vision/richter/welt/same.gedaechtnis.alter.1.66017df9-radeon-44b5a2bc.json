@@ -1,0 +1,64 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "66017df9f4050050d92e89a2ada5f4fe8ec0a194",
+ "gelandet": false,
+ "datum": "2026-12-05T00:41:47.840Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "gotisch",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.02,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "gotisch",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 3,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.02 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort gotisch · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 1, spielZeit 1415 s)",
+  "fenster": {
+   "bild_p95_ms": 69.93,
+   "bild_max_ms": 5365.56,
+   "bilder": 891,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 1, spielZeit 1415 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 1, spielZeit 1415 s)",
+    "Akt 53 buch · bild",
+    "Akt 52 buch · bild",
+    "Akt 51 buch · bild",
+    "Akt 50 buch · bild",
+    "Akt 49 buch · bild"
+   ],
+   "vram_mb": 491.8,
+   "heap_mb": 904.8
+  }
+ }
+}
