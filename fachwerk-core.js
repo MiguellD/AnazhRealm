@@ -3974,6 +3974,19 @@
     // ═══════════════════════════════════════════════════════════════════════
     // prettier-ignore
     const KULLVOL=0.012;
+    // DAS HAUS AM BILD — bau(saat, d) (Schöpfer 5.12. zum LOD: „bedeckte Pixel je TEIL"): `d` sind die Bildpunkte je Meter, die das Haus
+    // am Auge trägt (der Wirt reicht sie im Regler-Kanal als `ov.__d`, `buildInstance` → `p.__d`; ohne sie trägt die Stufe ihr größtes
+    // Bild, d = ∞: die Form, wie sie war). Ein Teil — Balken, Rahmen, Kreuz, Schild — bleibt, solange seine mittlere Ausdehnung
+    // ≥ BILD_PX Bildpunkte trägt (Karis 2021, Nanite: Fehler < 1 px); darunter fällt es, und die Fläche hält das Soll (`tonUebertrag`:
+    // jedes Körper-Teil trägt danach, was die nahe Stufe in seiner Fläche zeigt — Cook, Halstead, Planck & Ryu 2007, Stochastic
+    // Simplification of Aggregate Detail: was unter dem Pixel fällt, geht als Fläche in das Bleibende). Verschachtelt: ein kleineres d
+    // nimmt nur weg, nie dazu — die Form bei d ist ein Anfang der Form bei 2d.
+    const BILD_PX=1;
+    function hausDetail(p){ const d=p&&p.__d; return d>0&&d<Infinity?d:Infinity; }
+    // die mittlere Ausdehnung (m) eines Teils unter seiner Welt-Matrix: die Breite, die ein Balken, ein Brett, ein Rahmen dem Auge zeigt
+    function teilBreite(o){ if(!o.geometry.boundingBox)o.geometry.computeBoundingBox(); const bb=o.geometry.boundingBox, e=o.matrixWorld.elements,
+      s=k=>Math.sqrt(e[k]*e[k]+e[k+1]*e[k+1]+e[k+2]*e[k+2]), x=[(bb.max.x-bb.min.x)*s(0),(bb.max.y-bb.min.y)*s(4),(bb.max.z-bb.min.z)*s(8)].sort((a,b)=>a-b);
+      return x[1]; }
     // DER UMRISS DER FERNEN STUFE (w25-lod-pop-2, lod.K5): Portikus und Veranda stehen in der L2 — ohne sie lag ihr Umriss 3,1 px (georgian)
     // und 4,5 px (viktorianisch) neben der L0 am Haushalt 26 m, mit ihnen 0,58 / 0,39 px; die L2 hält ihre Zeile (höchstens 7 104 Dreiecke am
     // Regler-Rand, L2/L0 ≤ 0,084). Die Terrasse des Pueblo steht fern als Körper mit Brüstung (`terrasse`, `_fT`): voll gebaut riss sie die Zeile (10 778 bei
@@ -4168,11 +4181,12 @@
     // prettier-ignore
     const L1NUR={gelaende:false,innenwaende:false,treppe:false,moebel:false};
     // prettier-ignore
-    function bakeLOD(g,kol,geoms,minVol,alles){                                                  // wie bakeHaus, aber Kleinst-Prims fallen (Destillat). alles=true: Türen/Fenster MITBAKEN (Chunk-Stufen — LÜCKENLOS-GESETZ: kein Live-Mesh darf fern fehlen)
+    function bakeLOD(g,kol,geoms,minVol,alles,dPx){                                              // wie bakeHaus, aber Kleinst-Prims fallen (Destillat). alles=true: Türen/Fenster MITBAKEN (Chunk-Stufen — LÜCKENLOS-GESETZ: kein Live-Mesh darf fern fehlen). dPx: das Detail am Bild (Bildpunkte je Meter, `hausDetail`) — ein Teil unter BILD_PX fällt
   const live=new Set(); if(!alles) g.traverse(o=>{ if(o.userData&&(o.userData.door||o.userData.window)) o.traverse(d=>live.add(d)); });
   g.updateMatrixWorld(true);
-  const kill=[];
+  const kill=[], amBild=dPx>0&&dPx<Infinity;
   g.traverse(o=>{ if(!o.isMesh||live.has(o)||!o.geometry||!o.geometry.attributes||!o.geometry.attributes.position) return;
+    if(amBild&&teilBreite(o)*dPx<BILD_PX){ kill.push(o); return; }                              // DAS HAUS AM BILD: unter einem Bildpunkt fällt das Teil, seine Fläche hält das Soll
     if(minVol>0){ let vol=0; const pr=o.geometry.parameters;
       if(pr&&pr.width!=null) vol=Math.abs(pr.width*pr.height*pr.depth*(o.scale.x*o.scale.y*o.scale.z||1));
       else { if(!o.geometry.boundingBox)o.geometry.computeBoundingBox(); const bb=o.geometry.boundingBox;
@@ -4632,18 +4646,27 @@
     }
     function sollTon(B) {
         if (!B.sichtTon) {
-            var g = B.frag && B.fragStufe === 1 && !turmBau(B) ? B.frag : null;
+            // DAS SOLL KENNT KEIN BILD (`hausDetail`): es ist die ganze Fassade, ein Haus am Bild gleicht nur seine Stufe an sie an —
+            // gemessen am Plan ohne `__d`, darum je Plan und Ort EINMAL (`SOLL_TON`), gleich bei welchem Detail der Bau neu gegossen wird
+            var pB = B.p,
+                pS = sollPlan(pB),
+                g = B.frag && B.fragStufe === 1 && !turmBau(B) && pS === pB ? B.frag : null,
+                sk = JSON.stringify([pS, B.q, B.masse || null, _raumDatum(B)]),
+                da = SOLL_TON.get(sk);
+            // der Wert: der Sicht-Ton und der Raum-Ton, den die Messung am Bau lässt (`B.innenTon`, die Scheibe der Stufe liest ihn)
+            if (da) {
+                if (da.innen !== undefined && B.innenTon === undefined) B.innenTon = da.innen;
+                return (B.sichtTon = da.sicht);
+            }
             if (turmBau(B)) {
                 // DAS SOLL DES TURMS IST EINE ZAHL DES BAUS (hochhaus-dach-speicher): seine Stufe 0 — ein Turm aus Backstein trägt
                 // 2,8 Mio. Ecken (modern, 22 Geschosse) — baut der Faden je Bau EINMAL, nie je Stufe und Auftrag (L1, L2 und der
                 // Wurf L3 desselben Hauses fragten es dreimal, je Messung bis 1 000 MB lebend); der Schlüssel ist, was die Messung
                 // liest (der Plan und der Ort des Baus), der Wert vier Zahlen je Teil der Liste und Klasse
-                var sk = JSON.stringify([B.p, B.q]);
-                if (SOLL_TON.has(sk)) return (B.sichtTon = SOLL_TON.get(sk));
                 // je Teil des Stapels gebacken (stapelBau `backe`), aus dem Bake nur, was die Messung liest (`sollTeil`)
                 var wrap = bauOrtWrap(B),
                     gT = {};
-                var st = stufe0Bau(stufe0Param(Object.assign({}, B.p, { __sehne: undefined })), function (teil) {
+                var st = stufe0Bau(stufe0Param(Object.assign({}, pS, { __sehne: undefined })), function (teil) {
                     if (!teil.parent) wrap.add(teil);
                     wrap.updateMatrixWorld(true);
                     // Ast um Ast in der Folge des Baums (dieselbe, die `bakeLOD` am Ganzen geht): jedes Teil fällt, sobald es
@@ -4673,19 +4696,32 @@
                 });
                 B.sichtTon = sichtTon(g, koerperKarte(B));
                 g = null;
-                if (SOLL_TON.size >= SOLL_TON_PLAETZE) SOLL_TON.delete(SOLL_TON.keys().next().value);
-                SOLL_TON.set(sk, B.sichtTon);
-                return B.sichtTon;
-            } else if (!g) {
-                g = fragFuer(B, 1);
-                B.frag = null;
-                B.fragStufe = undefined;
+            } else {
+                if (!g) {
+                    B.p = pS;
+                    try {
+                        g = fragFuer(B, 1);
+                    } finally {
+                        B.p = pB;
+                    }
+                    B.frag = null;
+                    B.fragStufe = undefined;
+                }
+                // das Soll steht im Licht des Raums (wie das des Turms): die Laibungen und was sonst unter der Decke liegt
+                var gS = Object.assign({}, g, { __decken: deckenZeile(B.masse, _raumDatum(B)), __lage: B.q });
+                B.sichtTon = sichtTon(gS, koerperKarte(B));
             }
-            // das Soll steht im Licht des Raums (wie das des Turms): die Laibungen und was sonst unter der Decke liegt
-            var gS = Object.assign({}, g, { __decken: deckenZeile(B.masse, _raumDatum(B)), __lage: B.q });
-            B.sichtTon = sichtTon(gS, koerperKarte(B));
+            if (SOLL_TON.size >= SOLL_TON_PLAETZE) SOLL_TON.delete(SOLL_TON.keys().next().value);
+            SOLL_TON.set(sk, { sicht: B.sichtTon, innen: B.innenTon });
         }
         return B.sichtTon;
+    }
+    // der Plan des Solls: derselbe ohne das Detail am Bild (ohne `__d` derselbe Gegenstand)
+    function sollPlan(p) {
+        if (!p || p.__d === undefined) return p;
+        var q = Object.assign({}, p);
+        delete q.__d;
+        return q;
     }
     function turmBau(B) {
         return (B.p.storeys || 1) >= 6;
@@ -5058,6 +5094,9 @@
   const innenVon=(o,z,pw,ph,s)=>{ const a=steinAnteil(o,z,pw,ph), D=raumLichtAm(lichtJe, o.cx-(z?0:s*0.5), o.cz-(z?s*0.5:0), o.cy); return innen0.map((c,i)=>(c*(1-a)+steinF[i]*a)*D); };
   const schlafVon=innen=>[0,1,2].map(i=>(da*gd[i]+(1-da)*innen[i]*pu[i])/Math.max(1e-4,pu[i]));   // die Mischung, als Faktor auf den Putz-Ton
   const kappen=_hautKappen(B), grp2=new THREE.Group(), eins=[1,1,1];
+  // DAS FENSTER AM BILD (`hausDetail`): der Rahmen-Ring (0,16 m) und das Kreuz (0,04 m) stehen, solange sie je ≥ BILD_PX tragen;
+  // darunter zieht die Scheibe auf den Außenrahmen, und ihr Ton mischt Rahmen und Kreuz nach Fläche ein (Flächen-Erhalt am Fenster)
+  const dB=hausDetail(B.p), rahmenTon=_colFor(rr,kol).map((c,i)=>c/Math.max(1e-4,pu[i]));
   // Flächen aus Ecken, ohne Drehung (kein sin/cos im Bau — die Plattform-Ratsche v6 zählt jede Drift); die Wicklung folgt der Normale
   const teile=(Qs,mat,f)=>{ const pos=[],nrm=[],col=[],idx=[];
     for(const [Q,n] of Qs){ const v0=pos.length/3; for(const q of Q){ pos.push(q[0],q[1],q[2]); nrm.push(n[0],n[1],n[2]); col.push(f[0],f[1],f[2]); }
@@ -5069,12 +5108,19 @@
     if(typeof schlaf!=='boolean') throw new Error('fachwerk fensterFern: das Fenster '+(o.kind||'?')+' trägt seinen Würfel nicht (schlaf) — die Liste des Baus würfelt ihn');
     const e0=_fernVorn(kappen,o,s), P=(uu,y,d)=>z?[uu,y,e0+s*d]:[e0+s*d,y,uu], aus=z?[0,0,s]:[s,0,0], uR=z?[1,0,0]:[0,0,1];
     const rw=(o.w+0.2)/2, rh=(o.h+0.2)/2, y0=o.cy-rh, y1=o.cy+rh, d0=-0.02, d1=RAHMEN_TIEFE;   // der Kasten greift 2 cm in die Wand: keine Fuge zum Körper (der liegt 1,5 cm innen)
-    teile([[[P(u-rw,y0,d1),P(u+rw,y0,d1),P(u+rw,y1,d1),P(u-rw,y1,d1)],aus],                // Front und die Seiten längs der Wand (Ober- und Unterseite sieht von der Gasse kein Pixel: 0,4 px bei 30 m)
+    if(Math.min(rw,rh)*2*dB<BILD_PX) continue;                                                   // das ganze Fenster unter einem Bildpunkt: die Wand hält sein Soll
+    const pw=Math.max(0.1,o.w/2-SCHEIBE_RAND), ph=Math.max(0.1,o.h/2-SCHEIBE_RAND);
+    const mitRahmen=Math.min(rw-pw,rh-ph)*dB>=BILD_PX, mitKreuz=2*KREUZ*dB>=BILD_PX;
+    if(mitRahmen) teile([[[P(u-rw,y0,d1),P(u+rw,y0,d1),P(u+rw,y1,d1),P(u-rw,y1,d1)],aus],                // Front und die Seiten längs der Wand (Ober- und Unterseite sieht von der Gasse kein Pixel: 0,4 px bei 30 m)
       [[P(u-rw,y0,d0),P(u-rw,y1,d0),P(u-rw,y1,d1),P(u-rw,y0,d1)],uR.map(c=>-c)], [[P(u+rw,y0,d0),P(u+rw,y1,d0),P(u+rw,y1,d1),P(u+rw,y0,d1)],uR]], rahmenM, rahmenF);
-    const pw=Math.max(0.1,o.w/2-SCHEIBE_RAND), ph=Math.max(0.1,o.h/2-SCHEIBE_RAND), scheibe=(d)=>[[P(u-pw,o.cy-ph,d),P(u+pw,o.cy-ph,d),P(u+pw,o.cy+ph,d),P(u-pw,o.cy+ph,d)],aus];
+    const sw=mitRahmen?pw:rw, sh=mitRahmen?ph:rh, scheibe=(d,a,b)=>[[P(u-a,o.cy-b,d),P(u+a,o.cy-b,d),P(u+a,o.cy+b,d),P(u-a,o.cy+b,d)],aus];
+    // die Flächen, die in die Scheibe fallen: der Ring ohne Rahmen, das Kreuz ohne Kreuz (beide im Ton des Rahmens)
+    const aS=4*sw*sh, aRing=mitRahmen?0:4*(rw*rh-pw*ph), aKreuz=mitKreuz?0:4*KREUZ*ph+4*(pw-KREUZ)*KREUZ, wR=(aRing+aKreuz)/aS;
+    const mische=f=>wR>0?f.map((c,i)=>c*(1-wR)+rahmenTon[i]*wR):f;
     const innen=innenVon(o,z,pw,ph,s), schlafF=schlafVon(innen);
-    if(schlaf) teile([scheibe(d1+0.01)], M.putz, schlafF);
-    else { teile([scheibe(d1+0.01)], M.putz, innen); teile([scheibe(d1+0.02)], M.glas, eins); }   // DAS GLAS STEHT IN DER ÖFFNUNG: der Flügel der L0 steht zu (`fensterTeile`)
+    if(schlaf) teile([scheibe(d1+0.01,sw,sh)], M.putz, mische(schlafF));
+    else { teile([scheibe(d1+0.01,sw,sh)], M.putz, mische(innen)); teile([scheibe(d1+0.02,pw,ph)], M.glas, eins); }   // DAS GLAS STEHT IN DER ÖFFNUNG: der Flügel der L0 steht zu (`fensterTeile`)
+    if(!mitKreuz) continue;
     const k=d1+0.03, q=(ua,ub,ya,yb)=>[[P(ua,ya,k),P(ub,ya,k),P(ub,yb,k),P(ua,yb,k)],aus];   // das Kreuz: der Pfosten durchgehend, der Kämpfer links und rechts von ihm
     teile([q(u-KREUZ,u+KREUZ,o.cy-ph,o.cy+ph), q(u-pw,u-KREUZ,o.cy-KREUZ,o.cy+KREUZ), q(u+KREUZ,u+pw,o.cy-KREUZ,o.cy+KREUZ)], rahmenM, rahmenF); }
   const wrap=bauOrtWrap(B); wrap.add(grp2); wrap.updateMatrixWorld(true);
@@ -5985,7 +6031,7 @@
     const wrap=bauOrtWrap(B);
     const st=stapelBau(stufe===1?Object.assign({},B.p,{flaechig:1}):B.p, stufe===1?LOD1S:LOD1F, (stufe===2)?DESTNUR:(turm?TURMNUR:L1NUR),   // Stufe 2 = DESTNUR (6.7x); Turm-Stufe 1 ohne Paneel-Masse; Stufe 1 = FLÄCHEN-STUFE (Gefach-Fläche + Ziegel-Band je Reihe)
       teil=>{ if(!teil.parent) wrap.add(teil); wrap.updateMatrixWorld(true);                 // WELTMATRIX-GESETZ: ohne Update bakt der Wrapper bei (0,0)
-        bakeLOD(teil, B.p.col, geoms, stufe===2?KULLVOL:0, true); });                         // LÜCKENLOS: Türen/Fenster werden Teil des Bakes; der Stapel bäckt je Teil (stapelBau `backe`)
+        bakeLOD(teil, B.p.col, geoms, stufe===2?KULLVOL:0, true, hausDetail(B.p)); });        // LÜCKENLOS: Türen/Fenster werden Teil des Bakes; der Stapel bäckt je Teil (stapelBau `backe`)
     if(stufe===1&&!turm){                                                                      // FENSTER-SCHLAF-GESETZ: die Nacht hat Rhythmus — der Würfel je Fenster lebt im Bau (fensterSchlaeft), jede Stufe gleich
       if(B.innenTon===undefined){ const eY=(B.dims&&B.dims.eaveY)||6;                         // DER RAUM-TON einmalig aus der ECHTEN Fassade messen (AO-freies Fenster 2.6..eY) — VOR dem Innenkörper: der Ton der Fassade, nie der des Raums (K38: er maß den Körper mit, hollaendisch 0,295/0,076/0,042 → 0,353/0,159/0,121); den Ton der Wand von AUSSEN trägt der Stufen-Stoff je Teil (`sollTon`)
         B.innenTon=wandTonAus(geoms, AO_KNIE, Math.max(3.4,eY), wandVonInnen(st.H&&st.H.raum, B.p.col)); }   // dieselben Flächen von INNEN: der Raum hinter dem Glas (`_innenFaktor`)
@@ -10153,7 +10199,7 @@
                 masse0 = masseVon(st);
             geoms.__decken = deckenZeile(masse0, raum0); // die Decken der Körper samt ihrem Raum-Licht (≡ der Mass-Bau der Stufen 1/2, die Hülle trägt sie)
             geoms.__fenster = fensterZeile(raum0, masse0); // die wachen Fenster (≡ jede Stufe, die Hülle trägt sie)
-            bakeLOD(st.g, p.col, geoms, 0, true); // LÜCKENLOS: alles=true (Kopf, Stufen-Wahrheit 0)
+            bakeLOD(st.g, p.col, geoms, 0, true, hausDetail(p)); // LÜCKENLOS: alles=true (Kopf, Stufen-Wahrheit 0); am Bild nur, was ≥ 1 px trägt
             st.g.traverse(function (o) {
                 if (o.geometry) o.geometry.dispose();
             });
