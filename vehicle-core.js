@@ -1842,29 +1842,59 @@
                 const archGap = WC.gap; // Spalt zum Rad = Bremstauchen+Squat+Reserve (aMax, ζ-Ueberschwingen)
                 const archTopV = Math.max(yBelt + 0.015, P.radR + rFrei + archGap),
                     humpRise = archTopV - yBelt; // Bogenscheitel über dem Rad
-                // DIE ZWICKEL (der Radlauf wird ein Bogen, Auge des Schöpfers 5.12.): die Flanke spart das Rad als eckige Kerbe aus
-                // (x ± archHalf, vom Schweller bis zum Gürtel) — zwischen ihrer oberen Ecke und dem Freigang-Kreis um die Radmitte
-                // (Halbmesser = Scheitel der Fahrphysik − Radmitte, „Bogen ist Master“) steht je Ecke ein Fächer-Blech in der Haut
+                // DAS RADLAUF-BLECH (Auge des Schöpfers 5.12.: „der Bereich um die Räder“): die Flanke spart das Rad als eckige Kerbe aus
+                // (x ± archHalf, vom Schweller bis zum Gürtel). EIN Blech je Rad schließt sie bis auf die HÜLLE DES REIFENS: der freie
+                // Reifen mit der Reserve der Fahrphysik (25 mm), um seinen Weg nach oben verschoben (Nicken + Squat, `wheelClearance` —
+                // „Bogen ist Master“). Seitlich bleibt der Spalt die Reserve, am Scheitel der volle Weg; liegt der Scheitel unter dem
+                // Gürtel, steht Blech über dem Rad. Vorher: je Ecke ein Fächer zu einem Kreis durch den Scheitel ÜBER dem Gürtel — an
+                // jedem hohen Wagen eine fast eckige Kerbe (SUV: Halbmesser 0,67 m um einen Reifen von 0,43 m).
                 {
-                    const rA = archTopV - P.radR,
-                        yO = Math.min(yBelt, P.radR + rA) - P.radR,
-                        w1 = Math.asin(Math.min(1, yO / rA)),
-                        w0 = rA > archHalf ? Math.acos(archHalf / rA) : Math.asin(Math.max(-1, Math.min(1, (ySill - P.radR) / rA)));
-                    const nZ = teil(6, 2);
-                    for (const vh of w1 - w0 > 0.08 ? [1, -1] : []) {
-                        const pos = [],
-                            idx = [];
-                        for (const z of [t, -t]) {
-                            const b0 = pos.length / 3;
-                            pos.push(vh * archHalf, yO, z);
-                            if (rA <= archHalf) pos.push(vh * archHalf, rA * Math.sin(w0), z);
-                            for (let i = 0; i <= nZ; i++) {
-                                const w = w0 + ((w1 - w0) * i) / nZ;
-                                pos.push(vh * Math.min(archHalf, rA * Math.cos(w)), Math.min(yO, rA * Math.sin(w)), z);
-                            }
-                            const nP = pos.length / 3 - b0;
-                            for (let i = 1; i + 1 < nP; i++) (z > 0) === (vh * sd > 0) ? idx.push(b0, b0 + i, b0 + i + 1) : idx.push(b0, b0 + i + 1, b0 + i);
+                    const rand = 0.025,
+                        rr = rFrei + rand,
+                        hub = Math.max(0, archGap - rand),
+                        yO = yBelt - P.radR,
+                        w0 = Math.atan2(ySill - P.radR, archHalf),
+                        wE = Math.atan2(yO, archHalf),
+                        wT = Math.atan2(hub, rr),
+                        nW = teil(18, 6);
+                    let ws = [wE, Math.PI - wE, wT, Math.PI - wT];
+                    for (let i = 0; i <= nW; i++) ws.push(w0 + ((Math.PI - 2 * w0) * i) / nW);
+                    ws = ws
+                        .filter((w) => w >= w0 - 1e-6 && w <= Math.PI - w0 + 1e-6)
+                        .sort((a, b) => a - b)
+                        .filter((w, i, a) => !i || w - a[i - 1] > 1e-3);
+                    // je Winkel: der Rand der Kerbe (aussen) und die Hülle des Reifens (innen, nie weiter als der Rand)
+                    const kante = ws.map((w) => {
+                        const c = Math.cos(w),
+                            s = Math.sin(w),
+                            ac = Math.max(1e-6, Math.abs(c)),
+                            d = Math.min(archHalf / ac, s > 1e-6 ? yO / s : Infinity),
+                            rho = s <= 0 ? rr : rr * s <= hub * ac ? rr / ac : hub * s + Math.sqrt(rr * rr - hub * hub * c * c);
+                        return { c, s, d, r: Math.min(rho, d) };
+                    });
+                    const pos = [],
+                        idx = [];
+                    for (const z of [t, -t]) {
+                        const b0 = pos.length / 3;
+                        for (const k of kante) pos.push(k.r * k.c, k.r * k.s, z, k.d * k.c, k.d * k.s, z);
+                        for (let i = 0; i + 1 < kante.length; i++) {
+                            if (kante[i].d - kante[i].r < 1e-4 && kante[i + 1].d - kante[i + 1].r < 1e-4) continue;
+                            const a = b0 + 2 * i;
+                            if (z > 0) idx.push(a, a + 1, a + 3, a, a + 3, a + 2);
+                            else idx.push(a, a + 3, a + 1, a, a + 2, a + 3);
                         }
+                    }
+                    // die Kante des Radlaufs (die Dicke des Blechs, zur Radmitte gewandt) — eigene Ecken, damit sie hart bricht
+                    if (nW > 6) {
+                        const b0 = pos.length / 3;
+                        for (const k of kante) pos.push(k.r * k.c, k.r * k.s, t, k.r * k.c, k.r * k.s, -t);
+                        for (let i = 0; i + 1 < kante.length; i++) {
+                            if (kante[i].d - kante[i].r < 1e-4 && kante[i + 1].d - kante[i + 1].r < 1e-4) continue;
+                            const a = b0 + 2 * i;
+                            idx.push(a, a + 2, a + 3, a, a + 3, a + 1);
+                        }
+                    }
+                    if (idx.length) {
                         const zg = new THREE.BufferGeometry();
                         zg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
                         zg.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
@@ -1880,15 +1910,15 @@
                 {
                     const iwT = yBelt + humpRise + 0.04,
                         cy = (ySill + iwT) / 2,
-                        nx = Math.max(16, Math.round(archHalf * 50));
+                        nx = Math.max(10, Math.round(archHalf * 26)); // die dunkle Schale hinter dem Blech: halbe Teilung (vorher 16 / · 50) zahlt Blech und Keil-Wand
                     const clrIn = hz - clr; // Schalen-Grund-Einzug ab Radmitte (=0.135)
                     const bowReq = WC.inb - clrIn + P.radR * WC.roll + 0.015; // noetiger Zusatz-Schwenk: gelenkter inboard-Rand + Wankversatz + 15 mm
                     const bowMax = Math.min(clr * 0.82, Math.max(Math.min(0.13, P.radR * 0.34), bowReq)); // nie kleiner als bisher, nie ueber die Mitte
-                    const iw = Bsub(x, cy, sd * clr, archHalf, (iwT - ySill) / 2, t, bodyMat, nx, 4);
+                    const iw = Bsub(x, cy, sd * clr, archHalf, (iwT - ySill) / 2, t, M.trim, nx, 4); // das Radhaus ist dunkel (Auskleidung), nicht Lack
                     const pos = iw.geometry.attributes.position;
                     for (let i = 0; i < pos.count; i++) {
                         const lx = pos.getX(i),
-                            tgt = yBelt + humpRise * (1 - Math.pow(lx / archHalf, 2)) + 0.022,
+                            tgt = yBelt + humpRise * (1 - Math.pow(lx / archHalf, 2)) - 0.004, // unter dem Kotflügel-Deckel: die dunkle Schale steht nicht mehr 22 mm über ihm heraus
                             wy = cy + pos.getY(i),
                             f = Math.min(1, Math.max(0, (wy - ySill) / (iwT - ySill)));
                         pos.setY(i, ySill + f * (tgt - ySill) - cy);
@@ -1897,27 +1927,39 @@
                     } // Radmitte max einwaerts (gelenkter Reifen), oben 0 (clr, am Kotfluegel)
                     iw.geometry.computeVertexNormals();
                     g.add(iw);
+                    // DER KEIL Kotflügel-Deckel ↔ Haubenkante: die Haube fällt zur Nase, der Deckel bleibt am Gürtel — den Keil dazwischen
+                    // schloss die Schale selbst, solange sie Lack trug. Jetzt schließt ihn eine Wand in Lack innen vor der dunklen Schale
+                    const stufe = Bsub(x, yBelt, sd * (clr - t - 0.003), archHalf, 0.02, t, bodyMat, 6, 1),
+                        sp = stufe.geometry.attributes.position,
+                        fall = Math.min(0.18, (noseX - cowlX) * 0.22);
+                    for (let i = 0; i < sp.count; i++) {
+                        const lx = sp.getX(i),
+                            u = Math.min(1, Math.max(0, (x + lx - cowlX) / (noseX - cowlX)));
+                        sp.setY(i, sp.getY(i) > 0 ? humpRise * (1 - Math.pow(lx / archHalf, 2)) + 0.022 : isFront ? -u * fall - 0.03 : -0.2);
+                    }
+                    stufe.geometry.computeVertexNormals();
+                    g.add(stufe);
                 }
                 g.add(
                     B(
                         x + archHalf,
-                        (ySill + yBelt + 0.022) / 2,
+                        (ySill + yBelt - 0.004) / 2,
                         (sd * (clr + bw)) / 2,
                         t,
-                        (yBelt + 0.022 - ySill) / 2,
+                        (yBelt - 0.004 - ySill) / 2,
                         (bw - clr) / 2,
-                        bodyMat
+                        M.trim
                     )
                 ); //   Wand vorn
                 g.add(
                     B(
                         x - archHalf,
-                        (ySill + yBelt + 0.022) / 2,
+                        (ySill + yBelt - 0.004) / 2,
                         (sd * (clr + bw)) / 2,
                         t,
-                        (yBelt + 0.022 - ySill) / 2,
+                        (yBelt - 0.004 - ySill) / 2,
                         (bw - clr) / 2,
-                        bodyMat
+                        M.trim
                     )
                 ); //   Wand hinten
                 const tHalf = 0.115,
@@ -6157,8 +6199,8 @@
                 ueberhangH: 0.92,
                 radR: 0.34,
                 fahrhoehe: 0.13,
-                guertel: 0.79,
-                dach: 1.2,
+                guertel: 0.89, // GELESEN (992 Seitenansicht): die Unterkante der Seitenscheibe 0,90 m über der Straße (vorher 0,79)
+                dach: 1.29, // ANGABE des Herstellers (992: 1,298–1,302 m; vorher 1,20)
                 kabineMitte: -0.28,
                 kabineLaenge: 1.2,
                 tumblehome: 0.13,
