@@ -227,12 +227,15 @@ function buildDorf(dp){
   dorfB=[]; dorfChunks={};
   const maxDyn=Math.max(3,Math.min(9,(plan.norm.budget/42000)|0));                          // VOGEL-GESETZ: nichts initial voll — der Budget-Regler ist die Ring-Tiefe
   let prims=0, nVoll=0, nProxy=0;
-  for(const hp of plan.houses){
-    { const Bm=FC.massBau(Object.assign({},hp), true);                                         // DER EINE MASS-BAU (wie exportSettlement `massBauExport`): Hülle, Maße, Massen aus derselben Funktion — der eigene Stapel-Bau
-      prims+=60; nProxy++;                                                                       // des Labors (ohne __nurMass) maß eine Hülle, die der Export nicht kennt (Haus 1: z0 −11,23 gegen −7,70 m) → „Labor-Layout weicht vom Export ab“
-      dorfB.push({p:hp, lod:'chunk', dyn:false, kern:false, ext:Bm.ext, reich:Bm.reich, dims:Bm.dims, wandX:Bm.wandX, fp:Bm.fp, masse:Bm.masse,
-        spawnL:Bm.spawnL, hofGap:plan.norm.gap, meshes:[]}); } }                                 // HOF-GESETZ: Tür-Punkt + Parzellen-Spielraum wandern mit — das Haus-Wissen formt gleich den Hof
-  const ext=dorfB.map(B=>B.ext);                                                              // das Los liest die EINE Hülle des Mass-Baus (oben) — bis los-huelle maß ein voll gebautes Haus seine eigene Box über den ganzen Bau (hier nie erreicht: dorfB trägt bis hierher nur Mass-Bauten)
+  const massB=(hp,Bm)=>({p:hp, lod:'chunk', dyn:false, kern:false, ext:Bm.ext, reich:Bm.reich, dims:Bm.dims, wandX:Bm.wandX, fp:Bm.fp, masse:Bm.masse,
+    spawnL:Bm.spawnL, hofGap:plan.norm.gap, meshes:[]});                                        // HOF-GESETZ: Tür-Punkt + Parzellen-Spielraum wandern mit — das Haus-Wissen formt gleich den Hof
+  const ext=[], voll={};                                                                      // das Los liest die EINE Hülle des Mass-Baus — bis los-huelle maß ein voll gebautes Haus seine eigene Box über den ganzen Bau
+  for(let i=0;i<plan.houses.length;i++){ const hp0=plan.houses[i];
+    const Bm=FC.massBau(Object.assign({},hp0), true);                                          // DER EINE MASS-BAU (wie exportSettlement `massBauExport`): Hülle, Maße, Massen aus derselben Funktion
+    const el=plan.lose[i]? FC.massBau(Object.assign({},plan.lose[i]), true).ext : Bm.ext;       // DIE JAHRESRINGE: das Los ist die Hülle des Baus im Schnitt (wie der Export)
+    const pa=FC.passeImLos(hp0, Bm, el);                                                        // DIE PASSUNG: derselbe Leib wie die Schleife in exportSettlement — die alte Kirche im Los der Gegenwart (bis hier ungepasst: „Labor-Layout weicht vom Export ab (Haus 0)“)
+    if(pa.hp!==hp0 && hp0.rolle==='kirche') voll[i]={hp:hp0, B:Bm, el};
+    plan.houses[i]=pa.hp; prims+=60; nProxy++; ext.push(el); dorfB.push(massB(pa.hp, pa.B)); }
   const hoehe=trasseAufWelt(dp), lay=dorfLayout(plan, ext, plan.seed, FC.hoeheAusRaster(hoehe));
   let ymax=0;
   { const N=plan.norm;                                                                        // REIHEN-SNAP-GESETZ wohnt im Kern (U6c, __fachwerkCore.reihenSnap) — buildDorf UND exportSettlement rufen DIESELBE Funktion; läuft VOR der Platzierung, damit Solids/OBB konsistent fließen
@@ -244,7 +247,9 @@ function buildDorf(dp){
     FC.mastWeicht(lay.pl, lay);                                                                  // DER MAST WEICHT DER GERUECKTEN WAND: nach dem Snap, vor Brunnen und Wandlaterne — dieselbe Funktion wie der Export
     FC.brunnenWeicht(dorfB, lay.pl, lay);                                                       // DER BRUNNEN WEICHT DEM HAUS (S4-N4): nach dem Snap — dieselbe Funktion wie exportSettlement
     FC.wandLaternen(dorfB, lay.pl, lay);
-    FC.platzSaum(lay.pl, lay, plan); }                                                          // DER PLATZ REICHT BIS ZUR BAUFLUCHT: nach dem Snap — dieselbe Funktion wie exportSettlement (die Flaechen malt die Schleife der Zonen unten)                                                     // DIE WANDLATERNE (K66-2): nach dem Snap an der Wand des Kerns — dieselbe Funktion wie exportSettlement
+    FC.platzSaum(lay.pl, lay, plan);                                                            // DER PLATZ REICHT BIS ZUR BAUFLUCHT (Kommentar unten)
+    { const Bs=dorfB.map(B=>B), n=FC.kircheVoll(plan, Bs, lay, voll);                            // DIE KIRCHE NIMMT FREIEN GRUND: nach dem Layout wächst die geschmälerte Kirche wie im Export (`kircheVoll`, das Layout bleibt)
+      if(n) for(const k in voll){ const i=+k; if(Bs[i]!==dorfB[i]) dorfB[i]=Object.assign(massB(plan.houses[i], Bs[i]), {q:dorfB[i].q}); } } }   // DER PLATZ REICHT BIS ZUR BAUFLUCHT: nach dem Snap — dieselbe Funktion wie exportSettlement: nach dem Snap — dieselbe Funktion wie exportSettlement (die Flaechen malt die Schleife der Zonen unten)                                                     // DIE WANDLATERNE (K66-2): nach dem Snap an der Wand des Kerns — dieselbe Funktion wie exportSettlement
   const ORT=ortAufWelt(dp, plan, lay, hoehe);                                                      // DER ORT AUF DEM WELTGRUND (K10): jedes q trägt y
   dorfB.forEach((B,i)=>{ const q=lay.pl[i]; B.q=q; ymax=Math.max(ymax, ext[i].y1||0);
     if(B.lod==='voll'){ const wrap=new THREE.Group();

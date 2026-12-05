@@ -20285,6 +20285,10 @@
         hausParams: hausParams,
         stufe0Param: stufe0Param, // die Parameter der Nahstufe (Türme und Armut sparen Möbel, nie das Gerät an der Tür) — die Linse baut wie die Welt
         massBau: massBau,
+        // DIE PASSUNG IN DAS LOS und DIE KIRCHE NIMMT FREIEN GRUND (siedlung.K4): dieselben Funktionen wie `exportSettlement` —
+        // das Labor (worlds/fachwerk buildDorf) passt jedes Haus vor dem Layout ein und lässt die Kirche danach wachsen wie der Export
+        passeImLos: passeImLos,
+        kircheVoll: kircheVoll,
         koerperHuelle: koerperHuelle, // DIE EINE Hülle des Baukörpers (los-huelle): Leser massBau und das Labor (worlds/fachwerk buildDorf, buildHausLOD)
         grundVon: grundVon, // das Grund-Datum (S4) — die Linse liest es wie die Welt
         raumVon: raumVon,
