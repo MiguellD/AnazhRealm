@@ -8317,7 +8317,10 @@
                 foul: 0.25,
                 reep: Object.freeze({ bisDrei: 0.915, passquote: 0.54 }),
                 pfiff: Object.freeze({ klar: 0.98, sicht: Object.freeze([Object.freeze([15, 0.95]), Object.freeze([20, 0.84]), Object.freeze([Infinity, 0.75])]) }), // prettier-ignore
-                schiri: Object.freeze({ alterJ: 25, seiteM: 0.3, nahM: 13 }),
+                // (der Schiri ab `alterJ`: DFB-Schiedsrichterordnung, „Das Mindestalter für Schiedsrichter beträgt 12 Jahre“ — bis tag 12
+                // 25 J, ANGENOMMEN: an Daetert, wo die Schnitter am Acker stehen und die Erwachsenen am Brett sitzen, fiel die Partie an 14
+                // von 30 Abenden mangels Schiri aus, mit 12 J an 6)
+                schiri: Object.freeze({ alterJ: 12, seiteM: 0.3, nahM: 13 }),
                 jubel: Object.freeze({ antizipS: 0.046, anstiegS: 0.1, abklingS: 1, halt: 0.3, schallMS: 343, fensterS: 3, schrittS: 0.01 }), // prettier-ignore
                 // DIE LAGE DER SPIELER (die Partie im Bild, `spielBallLagen` · `spielLage`): je Aktion der Partie steht jeder Spieler, wo
                 // Ball, Rolle und Seite ihn hinstellen — die Mannschaft rückt mit dem Ball längs um `schubX` seines Wegs und quer um
