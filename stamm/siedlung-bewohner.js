@@ -1284,8 +1284,13 @@ class AnazhRealm_siedlung_bewohner {
             const c = Math.cos(F.phi || 0);
             const s = Math.sin(F.phi || 0);
             for (let v = 0; v < 32; v++) {
-                const lx = (g.axis(`${v}:quer:feld`) * 2 - 1) * F.ex * 0.85;
-                const lz = (g.axis(`${v}:laengs:feld`) * 2 - 1) * F.ez * 0.85;
+                // (im STÜCK, nie im Rechteck: die Gehre ist ein Keil, flur `flurImStueck` — `_flurImStueck` rückt den Wurf hinein)
+                const P = realm._flurImStueck(F, (g.axis(`${v}:quer:feld`) * 2 - 1) * F.ex * 0.85, (g.axis(`${v}:laengs:feld`) * 2 - 1) * F.ez * 0.85, BW.saumM); // prettier-ignore
+                if (!P) {
+                    yield;
+                    continue;
+                }
+                const [lx, lz] = P;
                 const x = S.ox + F.cx + lx * c + lz * s;
                 const z = S.oz + F.cz - lx * s + lz * c;
                 if (yield* frei(x, z)) return nimm({ x, z, blick: g.axis("fdreh") * Math.PI * 2 });
@@ -2955,9 +2960,12 @@ class AnazhRealm_siedlung_bewohner {
                 if (this._bewohnerHaeuserWachsen(S)) continue; // die Häuser wachsen noch
                 if (!S.listeWerk && !this._bewohnerHuellenDa(S)) continue; // die Häuser stehen erst mit ihrer Hülle
                 // das Werk beginnt hier, es rechnet im Takt-Planer (`_bewohnerWerkTakt`); bis es steht, lebt die Siedlung nicht
-                if (!S.listeWerk) S.listeWerk = this._bewohnerListeWerk(S);
+                if (!S.listeWerk) ((S.listeWerk = this._bewohnerListeWerk(S)), this._bewohnerZugWartet(S));
                 continue;
             }
+            // der Zug, der am Spieler wartete, baute seine Lose (`_bewohnerZugWartet`): die Leute der neuen Häuser kommen als Folge
+            if (S.zugWartet && !this._bewohnerZugWartend(S) && !this._bewohnerHaeuserWachsen(S))
+                ((S.zugWartet = null), this._bewohnerUmzug(S));
             if (S.umzug && !S.folge) this._bewohnerFolgeBeginnt(S); // der Plan wuchs: die Liste des neuen rechnet neben der lebenden
             // DIE KÖPFE DES TAKTS (Gebot 7: die Kosten an Schirm und Änderung, nie an der Kopfzahl): der Takt geht über die
             // Wachen (`aktiv`) — wer geht, wer etwas vorhat, wer im Ring um den Spieler steht —, über jeden Ruhenden
@@ -4406,6 +4414,23 @@ class AnazhRealm_siedlung_bewohner {
     // (`_tagesWendenOrt`). Ohne Tat steht jeder am Acker seiner Bindung (`feldWerk`). DER SCHNITT: am Erntetag trägt sein Werk die
     // Bahn seiner Gasse (koerper `flurSchnittBahn`, `orte.werk.schnitt`) — sein Tag führt ihn Stand um Stand längs des Ackers;
     // die Fläche je Stunde misst die Welt, wo er wirklich ging (`_flurSchnittMessen`). → flurArbeit oder null (kein Acker).
+    // DER PUNKT IM STÜCK DES ACKERS (flur27, Koordinator 5.12.): der Acker ist ein Rechteck, die Gehre ein Rechteck mit Keil (`keil`
+    // [ku, kv, kd]: drinnen ku·u + kv·v ≤ kd) — ob ein Stand in ihm liegt, sagt flur `flurImStueck` (die EINE Punkt-Probe). Liegt
+    // (lx, lz) — die Achsen des Stücks — jenseits des Keils, rückt er senkrecht auf dessen Kante und `randM` hinein; trägt auch
+    // das Rechteck ihn dann nicht, null. Bis hier stand jeder im Rechteck: ein Bewohner arbeitete neben dem Keil im Gras.
+    _flurImStueck(F, lx, lz, randM) {
+        const FL = globalThis.__flurCore;
+        if (!FL || typeof FL.flurImStueck !== "function") return AnazhRealm._kernPflichtBruch("flur:flurImStueck");
+        const [c, s] = [Math.cos(F.phi || 0), Math.sin(F.phi || 0)];
+        const drin = (u, v) => FL.flurImStueck(F, F.cx + u * c + v * s, F.cz - u * s + v * c);
+        if (drin(lx, lz)) return [lx, lz];
+        const k = F.keil;
+        const n2 = k ? k[0] * k[0] + k[1] * k[1] : 0;
+        if (!(n2 > 0)) return null;
+        const t = (k[0] * lx + k[1] * lz - k[2]) / n2 + randM / Math.sqrt(n2);
+        const [u, v] = [lx - t * k[0], lz - t * k[1]];
+        return drin(u, v) ? [u, v] : null;
+    }
     _flurTag(S, tage, jahrTage) {
         const [FC, KC, PC] = [window.__fachwerkCore, window.__koerperCore, globalThis.__phytoCore];
         if (!FC || typeof FC.flurArbeit !== "function") return AnazhRealm._kernPflichtBruch("fachwerk:flurArbeit");
@@ -4430,15 +4455,24 @@ class AnazhRealm_siedlung_bewohner {
             for (let h = 0; h < e.personen && k < leute.length; h++, k++) {
                 const [r, q] = [Math.floor(h / jeReihe), h % jeReihe];
                 const nq = Math.min(jeReihe, e.personen - r * jeReihe);
-                const lz = (q - (nq - 1) / 2) * R.abstandM;
-                const lx = Math.min(F.ex - R.randM, -F.ex + R.randM + r * R.reiheM);
-                const [x, z] = [S.ox + F.cx + lx * c + lz * s, S.oz + F.cz - lx * s + lz * c];
+                const lz0 = (q - (nq - 1) / 2) * R.abstandM;
                 const b = leute[k];
+                // (die Reihe im STÜCK: jenseits des Keils der Gehre rückt sein Stand auf ihre Kante, `_flurImStueck`; trägt das Stück
+                // ihn nicht, steht er am Acker seiner Bindung — nie neben dem Keil im Gras)
+                const Q = this._flurImStueck(F, Math.min(F.ex - R.randM, -F.ex + R.randM + r * R.reiheM), lz0, R.randM);
+                if (!Q) {
+                    b.orte.werk = b.feldWerk;
+                    continue;
+                }
+                const [lx, lz] = Q;
+                const [x, z] = [S.ox + F.cx + lx * c + lz * s, S.oz + F.cz - lx * s + lz * c];
                 const w = b.orte.werk;
                 if (w && w.flur === A.tat && w.feld === e.feld && w.h === h && w.p === e.personen) continue;
                 // (die Bahn des Schnitts: je Schritt ein Stand in der Welt, sein Blick längs der Gasse; der alte Tag gibt seine Pfade frei)
                 const welt = (P) => ({ x: S.ox + F.cx + P.lx * c + P.lz * s, z: S.oz + F.cz - P.lx * s + P.lz * c, blick: P.dir > 0 ? Math.atan2(c, -s) : Math.atan2(-c, s), schnitt: true }); // prettier-ignore
-                const B = A.tat === "ernte" ? KC.flurSchnittBahn(F, h, e.personen, ha, R.stundenH).map((P, i) => Object.assign(welt(P), { k: i })) : null; // prettier-ignore
+                const imS = (P) => ((P2) => P2 && Object.assign({}, P, { lx: P2[0], lz: P2[1] }))(this._flurImStueck(F, P.lx, P.lz, R.randM)); // prettier-ignore
+                const B0 = A.tat === "ernte" ? KC.flurSchnittBahn(F, h, e.personen, ha, R.stundenH).map(imS).filter(Boolean).map((P, i) => Object.assign(welt(P), { k: i })) : null; // prettier-ignore
+                const B = B0 && B0.length > 1 ? B0 : null; // (die Bahn im Stück: jeder Stand im Keil, `_flurImStueck`)
                 if (w && w.schnitt && b.pfadM) [...w.schnitt, b.orte.tuer].forEach((q) => b.pfadM.delete(q));
                 // (sein Weg zum Acker in Stunden der Uhr — der Pfad, den die Kette misst, im Tempo seines Gangs; vor der Geburt im
                 // Mittel des Gehens, 1,34 m/s: Bohannon 1997, Erwachsene 1,27–1,46 m/s — der Kern lässt ihn so früh aufbrechen)
@@ -4470,9 +4504,9 @@ class AnazhRealm_siedlung_bewohner {
             const F = w && w.flur === "ernte" ? S.plan.felder[w.feld] : null;
             const g = b.leib;
             const am = F && g && b.akt !== "mittag" && b.ziel && b.ziel.schnitt === true && b.ziel.k >= 2;
-            const [c, sn] = F ? [Math.cos(F.phi || 0), Math.sin(F.phi || 0)] : [1, 0];
-            const [dx, dz] = am ? [g.position.x - S.ox - F.cx, g.position.z - S.oz - F.cz] : [0, 0];
-            const drin = am && !b.drinnen && Math.abs(dx * c - dz * sn) <= F.ex && Math.abs(dx * sn + dz * c) <= F.ez;
+            // (im STÜCK, flur `flurImStueck`: die Gehre ist ein Keil — bis flur27 maß das Rechteck, und wer neben ihm ging, zählte)
+            const drin =
+                am && !b.drinnen && globalThis.__flurCore.flurImStueck(F, g.position.x - S.ox, g.position.z - S.oz);
             const l = M.letzt.get(b);
             if (am) M.kh += dh;
             if (!drin) {
@@ -7634,14 +7668,30 @@ class AnazhRealm_siedlung_bewohner {
         if (S.liste || S.listeWerk) this._bewohnerFort(S);
         S.netz = S.netzGrund = null; // (das Netz des Plans fällt mit ihm; die lebende Liste geht ihre Wege auf dem alten bis zum Umzug)
     }
+    // DIE HÄUSER WACHSEN NOCH: der Zug ihres Orts baut (`_autoSettlementQueue`) oder der Ort wächst (`_ortWachsHaeuser`). Der Zug,
+    // der am Spieler wartet und beiseite trat (`_dorfZugWartet`: JEDES offene Los trägt den Spieler in seinem Grund, alle anderen
+    // hob er schon), hält die Liste NICHT — der Ort, in dem der Spieler steht, ist der Ort, den er sieht. Bis hier hielt er sie:
+    // am Dorf Nami (OMEN 5.12., 13 m vom Spieler) stand kein Bewohner, und kein Feld der Welt nannte es.
     _bewohnerHaeuserWachsen(S) {
         const q = this._autoSettlementQueue;
-        // (auch der Zug, der am Spieler wartet und beiseite trat, `_dorfZugWartet`: sein Ort wächst weiter wie bisher)
+        return !!((q && q.cellKey === S.key) || (this._ortWachsHaeuser && this._ortWachsHaeuser.has(S.key)));
+    }
+    _bewohnerZugWartend(S) {
         const W = this._dorfZugWartend;
-        return !!(
-            (q && q.cellKey === S.key) ||
-            (W && W.has(S.key)) ||
-            (this._ortWachsHaeuser && this._ortWachsHaeuser.has(S.key))
+        return (W && W.welt === this.state && W.get(S.key)) || null;
+    }
+    // DER ZUSTAND „WARTET“ (OFFEN, nie ein Bruch): beginnt die Liste, während der Zug ihres Orts am Spieler wartet, leben die Leute
+    // der stehenden Häuser, und die Siedlung sagt EINMAL, welche Lose warten und warum (`S.zugWartet`, der Takt liest ihn: baute der
+    // Zug sie, kommt ihr Volk als Folge, `_bewohnerUmzug`)
+    _bewohnerZugWartet(S) {
+        const q = this._bewohnerZugWartend(S);
+        if (!q || !q.plan) return void (S.zugWartet = null);
+        const offen = q.plan.slots.length - q.idx;
+        const sl = q.plan.slots[q.reihe[q.idx]] || {};
+        S.zugWartet = `${offen} Los${offen === 1 ? "" : "e"} (${sl.rolle || sl.kultur || "?"} #${sl.seed >>> 0} …) warten, bis der Spieler aus ihrem Grund geht — ihre Leute kommen mit ihnen`; // prettier-ignore
+        this.log(
+            `BEWOHNER: „${(S.plan && S.plan.name) || S.key}“ lebt in den stehenden Häusern; ${S.zugWartet}`,
+            "INFO"
         );
     }
     _bewohnerFolgeBeginnt(S) {
