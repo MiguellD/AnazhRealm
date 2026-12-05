@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "257842afbddbac0199ee1d662f63a20e62d8f73c",
+ "gelandet": false,
+ "datum": "2026-12-05T19:55:28.405Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "3407287696",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.28
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3407287696",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 4,
+  "zeile": "ROT mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.28 (≤ 0.25) · am Ort 3407287696 · das Soll des Buchs reißt: verteilung_reale_flur_ks 0.28 zahl (≤ 0.25)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "leute kreist (Welt steht nicht: leute 804)",
+  "fenster": {
+   "bild_p95_ms": 83.26,
+   "bild_max_ms": 3033.35,
+   "bilder": 1374,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "leute kreist (Welt steht nicht: leute 804)",
+   "brach": [
+    "leute kreist (Welt steht nicht: leute 804)",
+    "der Ring trägt nur 59.0 s (der Ring ist voll)"
+   ],
+   "vram_mb": 166.2,
+   "heap_mb": 705.6
+  }
+ }
+}
