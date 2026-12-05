@@ -6380,8 +6380,9 @@
                 fahrhoehe: 0.14,
                 guertel: 1.0, // GELESEN als Verhältnis (V222: Gürtel 1,035 m bei Dach 1,50 m = 0,69; vorher 0,92)
                 dach: 1.46, // GEWÄHLT im Band (V222 ANGABE 1,496 m; vorher 1,42)
-                kabineMitte: -0.5,
-                kabineLaenge: 1.7,
+                kabineMitte: -0.56, // GELESEN als Anteil am Radstand (V222 Seitenansicht, 380 px/m, ± 0,04 m: Dachvorderkante 0,447 · Radstand hinter der Vorderachse, Dachhinterkante 0,92; vorher −0,5)
+                kabineLaenge: 1.44, // GELESEN (wie oben; vorher stand der Windschutz-Fuß 0,38 m hinter der Achse, am V222 0,231 · Radstand = 0,70 m)
+                bSaeule: -0.33, // GELESEN (B-Säule 0,609 · Radstand hinter der Vorderachse; vorher −0,5: Vordertür 1,56 m, Hintertür 0,56 m)
                 tumblehome: 0.11,
                 taille: 0.07,
                 tueren: 4,
@@ -6396,8 +6397,8 @@
                 pillarProfile: 0.014,
                 haunch: 0.02,
                 hoodArc: 0.016,
-                windshieldRake: 1.73,
-                backlightRake: 1.2,
+                windshieldRake: 1.43, // GELESEN (Fuß 0,231 → Dachkante 0,447 · Radstand über die Glashöhe)
+                backlightRake: 1.35, // der Fuß der Heckscheibe bleibt, wo er stand (gelesen 1,12 · Radstand hinter der Vorderachse)
                 schweller: 0.13, // GELESEN (V222: Unterkante der Tür 0,28 m ± 0,07 über der Straße)
                 bugStirn: 0.43, // GELESEN (V222, tiefen-korrigiert ± 0,04; roh 0,53)
                 bugSturz: 0.5, // GELESEN (± 0,05 m je m, Stirn bis Haubenkante)
@@ -6466,8 +6467,8 @@
                 fahrhoehe: 0.22,
                 guertel: 1.14, // GELESEN als Verhältnis (Range Rover L460: Gürtel 1,28 m bei Dach 1,82 m = 0,70; vorher 1,06)
                 dach: 1.66,
-                kabineMitte: -0.22,
-                kabineLaenge: 1.2,
+                kabineMitte: -0.33, // GELESEN als Anteil am Radstand (L460 Seitenansicht, 367 px/m, ± 0,04 m: B-Säule 0,616 · Radstand hinter der Vorderachse; vorher −0,22)
+                kabineLaenge: 0.86, // GELESEN (Dachvorderkante 0,466 · Radstand hinter der Vorderachse; vorher 1,2)
                 tumblehome: 0.08,
                 taille: 0.04,
                 tueren: 4,
@@ -6482,7 +6483,7 @@
                 pillarProfile: 0.008,
                 haunch: 0.026,
                 hoodArc: 0.012,
-                windshieldRake: 1.54,
+                windshieldRake: 1.31, // GELESEN (Windschutz-Fuß 0,228 · Radstand = 0,65 m hinter der Vorderachse; vorher 0,24 m — die Kabine stand über dem Rad, davor ein Eckfenster)
                 backlightRake: 0.68, // GELESEN (L460: die Heckscheibe fällt 0,68 m je m, Gürtel bis Spoilerkante; vorher 0,40). Die Heckwand darunter steht senkrecht bis zum Gürtel: kein `heckSturz`
                 schweller: 0.19, // GELESEN (L460: lackierte Unterkante der Tür 0,405 m − ANGABE Bodenfreiheit 0,219 m)
                 bugStirn: 0.82, // GELESEN als Verhältnis (L460: Stirn senkrecht bis 0,90 m bei Dach 1,82 m)

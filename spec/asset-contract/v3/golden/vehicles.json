@@ -23,14 +23,14 @@
       "sha256": "64d2cbadc096241cb959f46e4ba8b6863d36ca557aeb1fe03f21dfac28c1bd6e"
     },
     "limousine-s7-L0": {
-      "objects": 350,
-      "vertices": 27806,
-      "sha256": "c3a2c4c0381b21ba821685444fbf3decaab6b5e084b8a3fd6dd891e3722694e1"
+      "objects": 355,
+      "vertices": 28036,
+      "sha256": "3236f6a2e3d9c6d7b83a52839c9024dcd666f817bd72a0f4e07776adbed1ac8b"
     },
     "limousine-s12345-L0": {
-      "objects": 350,
-      "vertices": 27806,
-      "sha256": "ba03ef54e385b866a9c130f1e64a363022676a210b544348a8352983f22b9dbf"
+      "objects": 355,
+      "vertices": 28036,
+      "sha256": "ee06f1ee7be80f4f6a0d2f5160595e043b66b99e6e5563556f7c70f9713d3c8a"
     },
     "kompakt_fwd-s7-L0": {
       "objects": 369,
@@ -43,14 +43,14 @@
       "sha256": "7d6cd6c5fe4345c2e7440b29684838e63d5e573609c76620b3a289494e397bbf"
     },
     "suv-s7-L0": {
-      "objects": 364,
-      "vertices": 29320,
-      "sha256": "d684ac170869053bbdc54b91dc6dd718996adb1914b331249ecec941b12fe4fc"
+      "objects": 363,
+      "vertices": 29396,
+      "sha256": "795ea94de1bb4e04542dc3a6738213ed7c5444e5d437ee3c08a14d9f9bd95f93"
     },
     "suv-s12345-L0": {
-      "objects": 364,
-      "vertices": 29320,
-      "sha256": "47f17df74db751248cb49d9807ae88e6b566d19fec0b7834a0115d30c3945f82"
+      "objects": 363,
+      "vertices": 29396,
+      "sha256": "98023f0e5ea36c6805e9d2ca412b19016f4934eadf7ae7b9b1d8e51e54cca12e"
     },
     "transporter-s7-L0": {
       "objects": 342,
@@ -93,9 +93,9 @@
       "sha256": "0fbadafec55f0d016257242d74222eb7bbb352d29d3cb9e875f85ffe0607e623"
     },
     "limousine-s7-L1": {
-      "objects": 349,
-      "vertices": 13760,
-      "sha256": "ba595c78f1083cd942b204039a2aaf13c5fe0e52543db69d015b8207b1741577"
+      "objects": 354,
+      "vertices": 13890,
+      "sha256": "de62ac5b29007e8243c2d0df6b5fc965e81018e7379fad65d4fa8014b481a2bf"
     },
     "kompakt_fwd-s7-L1": {
       "objects": 368,
@@ -103,9 +103,9 @@
       "sha256": "3a1ca24700b58a7830361a243f63e70354501e29959bae480bebd5971c280d5b"
     },
     "suv-s7-L1": {
-      "objects": 363,
-      "vertices": 14392,
-      "sha256": "b8995ddf924e012eb48c7b91755b37c1d9056a6c955aec9e6e98a3e99bc93100"
+      "objects": 362,
+      "vertices": 14412,
+      "sha256": "746d452edc2fdf271cb857ad1fb5f4a4d1e04ce7d0b4ba0fddc0adc61abc7cce"
     },
     "transporter-s7-L1": {
       "objects": 341,
