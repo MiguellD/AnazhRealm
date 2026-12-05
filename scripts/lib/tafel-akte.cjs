@@ -26,7 +26,7 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 
-const TAFEL = Object.freeze({ zweig: "punkte-maschine", karte: "vision/meisterkarte-2.json", worte: "plan/worte.json", dir: "vision/richter/welt", klassen: ["radeon", "gtx"], tore: ["same.preis"] }); // prettier-ignore
+const TAFEL = Object.freeze({ zweig: "punkte-maschine", karte: "vision/meisterkarte-2.json", worte: "plan/worte.json", dir: "vision/richter/welt", klassen: ["radeon", "gtx"], tore: ["same.preis"], nachwacheSeitS: 300 }); // prettier-ignore
 
 // der Hash des Worts im Buch (12 Zeichen sha256 über den Text des Felds `richter`, UTF-8) — dieselbe Rechnung wie SPROSSE_RICHTER
 const richterHash = (text) => crypto.createHash("sha256").update(String(text), "utf8").digest("hex").slice(0, 12);
@@ -127,6 +127,11 @@ function kandidaten(o) {
         // die nächste Sprosse schreibt jede Akte; eine GEBUCHTE schreibt nur ihr ROT (die Nachwache: das Buch nimmt sie, punkte.cjs tafelBuchUrteil)
         if (n > B.heute + 1) continue;
         const gebucht = n <= B.heute;
+        // DIE NACHWACHE HÖRT NUR EIN ROT, DAS STEHT (Meister 5.12., Fund am Neuladen der Meister-Welt 05:28 + 05:32: zwei Minuten danach
+        // schrieb die Folge gebuchten Sprossen ROT mit Maßen ohne Proben — rho 0 · p 1, „ohne Zahl“): eine gebuchte Sprosse fällt erst,
+        // wenn ihr Riss `nachwacheSeitS` Sekunden der WELT-UHR steht (`seitS` des Stands; ein Neuladen baut die Welt in 150–210 s) und
+        // jedes Maß des Orts eine Zahl trägt — eine Zeile ohne Zahl hat nicht gemessen
+        if (gebucht && !(Number.isFinite(s.seitS) && s.seitS >= TAFEL.nachwacheSeitS)) continue;
         const wort = B.richter[n], W = o.worte && o.worte.get(leiter + " " + n);
         let hash = s.richter;
         // der Übergang zuerst: ein Eintrag in SPROSSE_RICHTER mit dem Hash des Buchs ist von Hand geprüft (die Zeile trägt die Wörter des
@@ -168,7 +173,7 @@ function kandidaten(o) {
             const M1 = M.filter((x) => !A.aus.has(x.wort));
             const gruen = !unanwendbar.length && M.length > 0 && M1.every(haelt) && !buchRot.length;
             const marke = unanwendbar.length ? "UNANWENDBAR" : gruen ? "GRÜN" : "ROT";
-            if (gebucht && marke !== "ROT") continue;
+            if (gebucht && (marke !== "ROT" || M.some((x) => typeof x.wert !== "number"))) continue;
             const wo = String(p.ort == null || p.ort === "" ? o.ort || "" : p.ort);
             const akte = {
                 leiter,
