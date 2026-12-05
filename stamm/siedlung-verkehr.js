@@ -928,7 +928,7 @@ class AnazhRealm_siedlung_verkehr {
         this._verkehrFernStellen(W, L.x, L.z, L.gier, L.v, L.s);
         return true;
     }
-    // DAS FERNE BILD NACH DER KAMERA (dirigent-takt, nach `_loopCamera`; Koordinator 5.12.: „ein Wagen steht im ersten Bild nach
+    // DAS FERNE BILD NACH DER KAMERA (dirigent-takt, direkt vor dem Zeichnen; Koordinator 5.12.: „ein Wagen steht im ersten Bild nach
     // einer Drehung nicht mehr am alten Ort“): der Takt des Verkehrs läuft vor der Kamera, sein Kegel ist der des letzten Bilds —
     // dreht der Blick, zeichnete das erste Bild den fernen Wagen dort, wo sein Bild zuletzt stand (Huagbog 4851: W0 am Platz
     // −3781/−1129, im Bild danach an seiner Lage 48,3 m fort). Hier fragt jeder ferne Wagen, dessen Bild dieser Takt nicht stellte
@@ -954,7 +954,7 @@ class AnazhRealm_siedlung_verkehr {
                 W.fernBildN = n;
                 // (die Wache merkt das Bild, das dieses Bild zeichnet, `_verkehrBildWache`)
                 const a = W.wacheBild;
-                if (a && a.n === n) [a.x, a.z, a.v] = [W.entry.position.x, W.entry.position.z, Math.abs(W.entry._fahr.speed) || 0]; // prettier-ignore
+                if (a && a.n === n) [a.x, a.z, a.v, a.gestellt] = [W.entry.position.x, W.entry.position.z, Math.abs(W.entry._fahr.speed) || 0, "kamera"]; // prettier-ignore
             }
         }
     }
@@ -1550,7 +1550,7 @@ class AnazhRealm_siedlung_verkehr {
                 if (d && d > 1 + 1.5 * Math.max(a.v, b.v) * Math.max(0, a.t - b.t)) {
                     const Sp = Z.sprung || (Z.sprung = { n: 0, maxM: 0, letzter: null });
                     [Sp.n, Sp.maxM] = [Sp.n + 1, Math.max(Sp.maxM, d)];
-                    Sp.letzter = { i: S.verkehr.wagen.indexOf(W), m: Math.round(d * 100) / 100, x: Math.round(a.x), z: Math.round(a.z), von: [Math.round(b.x), Math.round(b.z)], fern: a.fern, zustand: a.zustand, t: Math.round(a.t) }; // prettier-ignore
+                    Sp.letzter = { i: S.verkehr.wagen.indexOf(W), m: Math.round(d * 100) / 100, x: Math.round(a.x), z: Math.round(a.z), von: [Math.round(b.x), Math.round(b.z)], n: a.n, fern: a.fern, zustand: a.zustand, gestellt: a.gestellt, vor: { fern: b.fern, zustand: b.zustand, gestellt: b.gestellt }, t: Math.round(a.t) }; // prettier-ignore
                 }
                 const zwei = a.gez && a.zwei;
                 if (zwei) {
@@ -1572,6 +1572,7 @@ class AnazhRealm_siedlung_verkehr {
                 v: e._fahr ? Math.abs(e._fahr.speed) || 0 : 0,
                 fern: !!W.fern,
                 zustand: W.zustand,
+                gestellt: W.fernBildN === n ? "takt" : null, // (wer das ferne Bild in diesem Bild stellte: der Takt, sonst `_verkehrNachKamera`)
                 zwei: !!(W.fern && W.fernBild && g && g.visible && !W.b.amSteuer && !g.userData._drinnen),
                 gez: false,
                 vor: a,
