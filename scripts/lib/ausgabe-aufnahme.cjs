@@ -366,9 +366,12 @@ async function weltStehtWarten(max) {
     // UND AUF DAS AUGE (meister 5.12., gelesen von auge d6f3adf8: `bild` schoss an der lebenden Welt nach 0 Welt-Takten — an einer Kamera
     // 86 m vom Spieler standen 17 von 17 Streu-Bäumen als Karte): `_weltOffen().auge` zählt, was am zeichnenden Auge noch in der Stufe
     // eines anderen Auges steht; der Schuss taktet, bis es 0 ist oder die Frist endet
+    // UND AUF DIE LEUTE IM BLICK (tag 5.12., `_weltOffen().leute`: wer im Kegel noch ankommt, und der Sprung der Uhr, den die Siedlung
+    // noch nicht nahm — `_bewohnerOffen`): bis hier schoss `bild --uhr 0,755` an Daetert nach 0 Takten, die Partie des Abends ohne
+    // Spieler, Tore und Ball, die Leute an ihren Orten des Mittags
     const angekommen = () => {
         const o = r._weltOffen();
-        return r._weltSteht() || (!o.chunks && !o.foundry && !o.auge);
+        return r._weltSteht() || (!o.chunks && !o.foundry && !o.auge && !o.leute);
     };
     if (!r._weltSteht() && bis) {
         while (!angekommen() && !window.__standUm) (await takt(), n++);

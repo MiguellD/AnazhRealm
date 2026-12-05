@@ -4911,7 +4911,8 @@ class AnazhRealm_siedlung_bewohner {
             C.sek !== sek ||
             C.werk !== o.werk ||
             C.platz !== o.platz ||
-            C.besuch !== o.besuch
+            C.besuch !== o.besuch ||
+            C.spiel !== o.spiel
         ) {
             // DIE FRIST DER KETTEN (Gebot 7): je Takt der Welt höchstens `BEWOHNER.woMs` neue Ketten — wer darüber fällt, ist in
             // diesem Takt unbekannt (null) und kommt im nächsten dran
@@ -4924,7 +4925,7 @@ class AnazhRealm_siedlung_bewohner {
                 const [a, e] = [stand(P0), stand(P1)];
                 return a && e && a !== e && v > 0 ? Math.hypot(e.x - a.x, e.z - a.z) / (v * sek) : 0;
             };
-            C = b.woK = { K: KC.tagesKette(b.same, b.rolle, o, 0, b.krank, geh), tag: o.tag, sek, werk: o.werk, platz: o.platz, besuch: o.besuch }; // prettier-ignore
+            C = b.woK = { K: KC.tagesKette(b.same, b.rolle, o, 0, b.krank, geh), tag: o.tag, sek, werk: o.werk, platz: o.platz, besuch: o.besuch, spiel: o.spiel }; // prettier-ignore
             this._woRest -= performance.now() - t0;
         }
         const K = C.K;
@@ -4942,14 +4943,18 @@ class AnazhRealm_siedlung_bewohner {
         const K = this._stadtKegelStand;
         if (!K) return true;
         const sk = K.schluessel || (K.schluessel = `${Math.round(K.x / 8)},${Math.round(K.z / 8)},${Math.round(Math.atan2(K.fx, K.fz) / 0.1)}`); // prettier-ignore
-        if (b.woBlick && b.woBlick.sk === sk) return b.woBlick.ja;
+        if (b.woBlick && b.woBlick.sk === sk && b.woBlick.sp === b.orte.spiel) return b.woBlick.ja;
+        // (die Auftritte des Abends `orte.spiel` sind eine Liste von Orten: bis hier fiel sie durch — der Spieler, dessen einziger Ort
+        // im Kegel das Feld ist, trug der Blick nie, er kam nach dem Sprung der Uhr nicht ans Feld; mit ihr an Daetert 7 von 11 im Feld)
         const P = [];
-        for (const q of Object.values(b.orte)) if (q && Number.isFinite(q.x) && Number.isFinite(q.z)) P.push(q);
+        for (const v of Object.values(b.orte))
+            for (const q of Array.isArray(v) ? v : [v])
+                if (q && Number.isFinite(q.x) && Number.isFinite(q.z)) P.push(q);
         let ja = P.some((q) => this._bewohnerImBlick(q));
         for (let i = 0; !ja && i < P.length; i++)
             for (let j = i + 1; !ja && j < P.length; j++)
                 for (let t = 1; !ja && t < 3; t++) ja = this._bewohnerImBlick({ x: P[i].x + ((P[j].x - P[i].x) * t) / 3, z: P[i].z + ((P[j].z - P[i].z) * t) / 3 }); // prettier-ignore
-        b.woBlick = { sk, ja };
+        b.woBlick = { sk, sp: b.orte.spiel, ja };
         return ja;
     }
     // IM BLICK (der Kegel des Schirms, `_stadtKegelStand` — derselbe, an dem die Häuser ihre Stufe bestellen, `_stadtAusserKegel`):
@@ -4988,10 +4993,16 @@ class AnazhRealm_siedlung_bewohner {
         return !W.drinnen && this._bewohnerImBlick(W.ort);
     }
     // die Leute der Siedlung S, auf die der Blick wartet: ungeboren oder in der Ankunft, und vom Blick getragen
+    // DER SPRUNG, DEN NOCH KEIN TAKT NAHM (EINE Uhr für Licht und Tag der Siedlung): stellt jemand die Uhr (die Tür `bild --uhr`, der
+    // Schlaf, der Regler) um `sprungH` oder mehr, ist die Siedlung offen, bis ihr Takt den Sprung nahm (`_tickBewohner`: jeder Leib
+    // kommt an, wo sein Tag ihn zu DIESER Stunde hat) — bis hier hieß sie zwischen dem Stellen und ihrem nächsten Takt „steht“: die
+    // Tür schoss Daetert um 18,1 Uhr nach 0 Takten, Licht des Abends, die Leute an ihren Orten des Mittags, keine Partie im Bild.
     _bewohnerOffen(S) {
         if (!S.liste) return 0;
         const st = this.state.timeOfDay;
         const stunde = ((((Number.isFinite(st) ? st : 0.5) % 1) + 1) % 1) * 24;
+        const dU = S.uhrStunde == null || S.gemeldet || (S.listeWerk && !S.lebt) ? 0 : Math.abs(stunde - S.uhrStunde);
+        if (Math.min(dU, 24 - dU) >= AnazhRealm.BEWOHNER.sprungH) return 1;
         let n = 0;
         for (const b of S.liste) if ((b.leib == null || b.ankunft) && this._bewohnerBraucht(b, stunde) !== false) n++;
         return n;
