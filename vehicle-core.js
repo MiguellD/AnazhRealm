@@ -89,12 +89,14 @@
             // DIE SCHEIBE (fahrzeug-gestalt): Körper (die Tönung), Rauheit und Deckkraft — ihren Glanz trägt das Gesetz der
             // Scheibe der Welt (welt-licht `scheibe`, F₀ aus der Zeile glas), dasselbe wie am Fenster des Hauses. Bis hier glich das
             // Glas die Mischung mit eigenen Zahlen aus (Umgebung × 3, ein Klarlack auf dem Glas): ein zweiter Glanz neben dem der Welt.
+            // gestalt4 (OMEN 5.12.: „Scheiben dunkel getönt, das Innere nur als Dunkel zu ahnen“): Deckkraft 0,42 → 0,92 — bei 0,42
+            // stand die Kabine als offener Raum hinter fast unsichtbarem Glas, das Gerippe davor las sich als Käfig (0,8 und 0,88 ließen es im Licht der Bühne noch sehen)
             glass: new THREE.MeshStandardMaterial({
                 color: 0x0a0f18,
                 metalness: 0,
                 roughness: 0.02,
                 transparent: true,
-                opacity: 0.42,
+                opacity: 0.92,
                 side: THREE.DoubleSide,
             }),
             // Die Paletten-Hex sind sRGB-Absichten (DAS FARB-GESETZ unten); die dunklen Stoffe liegen im Band der Natur
@@ -1371,39 +1373,6 @@
             gr.add(B(cx - 0.004, yc, 0, 0.012, hh + 0.008, hw + 0.008, M.housing));
         }
     }
-    function bowedQuad(p0, p1, p2, p3, bow, mat) {
-        const N = teil(6, 2);
-        const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-        const e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]],
-            e2 = [p3[0] - p0[0], p3[1] - p0[1], p3[2] - p0[2]];
-        let nx = e1[1] * e2[2] - e1[2] * e2[1],
-            ny = e1[2] * e2[0] - e1[0] * e2[2],
-            nz = e1[0] * e2[1] - e1[1] * e2[0];
-        const nl = Math.hypot(nx, ny, nz) || 1;
-        nx /= nl;
-        ny /= nl;
-        nz /= nl;
-        const Pt = (u, v) => {
-            const tp = lp(p0, p1, u),
-                bt = lp(p3, p2, u),
-                q = lp(tp, bt, v),
-                b = bow * (1 - Math.pow(2 * u - 1, 2)) * (1 - Math.pow(2 * v - 1, 2));
-            return [q[0] + nx * b, q[1] + ny * b, q[2] + nz * b];
-        };
-        const arr = [];
-        for (let i = 0; i < N; i++)
-            for (let j = 0; j < N; j++) {
-                const a = Pt(i / N, j / N),
-                    b = Pt((i + 1) / N, j / N),
-                    c = Pt(i / N, (j + 1) / N),
-                    d = Pt((i + 1) / N, (j + 1) / N);
-                arr.push(...a, ...c, ...b, ...b, ...c, ...d);
-            }
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
-        geo.computeVertexNormals();
-        return new THREE.Mesh(geo, mat);
-    }
     // BIEGUNG: krümmt EINE Komponente entlang Achse u, versetzt Achse d — überlagerbar mit Wölbung (Deformer-Stack).
     //   fn(t), t∈[-1,1] über die Mesh-Ausdehnung in u. Parabel (1-t²)=weich; (1-t⁴)/Tangenten-Tuck=Tension/progressiver Rand.
     function bend(mesh, u, d, fn) {
@@ -1520,6 +1489,56 @@
             footR: schulterY(S.backX),
         };
     }
+    // DAS GLASHAUS ALS RISS (gestalt4, OMEN 5.12.: „das Glashaus als EINE Fläche wie das Blech“): die Kabine über dem Gürtel als
+    // Funktionen von x — ihre Breite `glasBreite` (m, halb, am Fuß der Scheiben; ohne Feld 5 cm innen vom Blech: die Schulter
+    // steht vor dem Glas), im Grundriss `kabineEinzug` (die Kabine zieht zum Heck ein, von oben ein Tropfen; 0,06), im Schnitt das
+    // Tumblehome; im Seitenriss oben Windschutz, Dach (`roofArc`) und Heckscheibe, gerundet ineinander, und die Oberkante der
+    // Seite (die Linie der Fenster) um die Wölbung des Dachs darunter. Blech (Rand der Fläche), Haut und Gerippe lesen dasselbe.
+    function kabineHalb(S, P) {
+        return P.glasBreite > 0 ? Math.min(P.glasBreite, S.bw - 0.015) : S.bw - 0.05;
+    }
+    function glasRiss(S, P, O) {
+        const { cowlX, backX, roofF, roofR, yBelt, yRoof, bw } = S,
+            klemm = (v, a, b) => Math.min(b, Math.max(a, v)),
+            smin = (a, b, r) => (a + b - Math.sqrt((a - b) * (a - b) + r * r)) / 2,
+            kab = kabineHalb(S, P),
+            tb = P.tumblehome || 0,
+            kE = zahlOder(P.kabineEinzug, 0.06),
+            dB = O.dBx;
+        const zy = (y) => {
+            const f = klemm((y - yBelt) / Math.max(0.02, yRoof - yBelt), 0, 1);
+            return 1 - (tb / bw) * f * f;
+        };
+        const plan = (x) => {
+            const u = klemm((dB - x) / Math.max(0.1, dB - backX), 0, 1),
+                w = klemm((x - dB) / Math.max(0.1, cowlX - dB), 0, 1);
+            return 1 - kE * u * u - 0.03 * w * w;
+        };
+        const z = (x, y) => kab * plan(x) * zy(y);
+        const fussF = O.footF + 0.012,
+            fussR = O.footR + 0.012,
+            arc = P.roofArc != null ? P.roofArc : 0.022,
+            rM = (roofF + roofR) / 2,
+            rH = Math.max(0.05, (roofF - roofR) / 2);
+        const dach = (x) => yRoof + arc * (1 - Math.pow(Math.min(1, Math.abs(x - rM) / rH), 4));
+        const scheibe = (x) => fussF + ((yRoof - fussF) * (cowlX - x)) / Math.max(0.05, cowlX - roofF);
+        const heck = (x) => fussR + ((yRoof - fussR) * (x - backX)) / Math.max(0.05, roofR - backX);
+        // die Mitte oben (Seitenriss) und die Wölbung quer: am Fuß der Scheiben 2,5 cm, auf dem Dach ≈ 8,5 % der halben Breite
+        const oben = (x) => smin(smin(dach(x), scheibe(x), 0.04), heck(x), 0.04);
+        // (die KULTUR-Achsen Kante ↔ Fläche × Spannung: die Kante wölbt flacher, die Spannung voller)
+        const cMul = (1 - zahlOder(P.cEdge, 0.3) * 0.4) * (0.82 + zahlOder(P.cTension, 0.5) * 0.4),
+            cR = Math.min(0.065, z(rM, yRoof) * 0.085) * cMul,
+            c0 = 0.025;
+        const wolbe = (x) =>
+            x > roofF
+                ? c0 + (cR - c0) * klemm((cowlX - x) / Math.max(0.05, cowlX - roofF), 0, 1)
+                : x < roofR
+                  ? c0 + (cR - c0) * klemm((x - backX) / Math.max(0.05, roofR - backX), 0, 1)
+                  : cR;
+        // die Oberkante der Seite über ihrem Fuß yu (am Fuß der Scheiben fällt sie auf ihn: dort endet das Seitenglas spitz)
+        const seite = (x, yu) => Math.max(yu, oben(x) - wolbe(x));
+        return { kab, z, zy, plan, oben, wolbe, seite, gB: yBelt + 0.02, fussF, fussR };
+    }
     // DER RISS: die Landmarken des Wagens als Funktionen von x, der Schnitt je Station (halb, z ≥ 0). Die Felder des Rezepts
     // (m über der Straße, wo nicht anders genannt; ohne Feld gilt der Grund in Klammern):
     //   Grundriss  `coke` (Nase und Heck schmal, Taille an der Tür), `haunch` / `haunchH` (die Hüfte über Vorder-/Hinterachse),
@@ -1555,7 +1574,10 @@
             { ax: rAx, Ra: o.rFrei + zahl(P.radlaufH, 0.025), vorn: false },
         ];
         // DER GRUNDRISS (Anteil von bw): die Marken nach Rang — Enden und Achsen zuerst
-        const coke = Math.max(0, P.coke || 0),
+        // `blechBreite` (m, halb): der Grund des Grundrisses, wo die Spur ihn nicht trägt (992: Karosserie 1,852 m bei Spur 1,557 —
+        // die Hüften stehen um die Räder, nicht um die Spur + 0,13); ohne Feld bw
+        const bB = P.blechBreite > 0 ? P.blechBreite : bw,
+            coke = Math.max(0, P.coke || 0),
             fV = 1.3 * zahl(P.haunch, 0),
             fH = 1.07 * zahl(P.haunchH, zahl(P.haunch, 0)),
             tuerMitte = (o.dBx + o.dFx) / 2;
@@ -1574,7 +1596,7 @@
                 [o.dBx, 1 - 0.22 * coke],
                 [cowlX, 1 + 0.9 * fV],
                 [cowlX - 0.15, 1 + 0.1 * fV],
-            ].map(([x, f]) => [x, f * bw])
+            ].map(([x, f]) => [x, f * bB])
         );
         // die Enden runden im Grundriss (Superellipse über den Pfeil der Schürze): die Ecke weicht zurück, die Mitte bleibt
         const rPF = Math.max(0.12, zahl(P.bugPfeil, 0.1) + 0.06),
@@ -1587,8 +1609,13 @@
             return s > 0 ? superWurzel(s, nE) : 1;
         };
         // das Glashaus (wie es ist): die Unterkante der Scheiben auf dem Gürtel, z = cwK · Schnitt — der Rand der Fläche liegt darunter
-        const zG = (x) => cwK * crossSection(gB, x, S, P);
-        const wRim = (x) => (x > cowlX ? 1 - glatt(cowlX + 0.005, cowlX + 0.12, x) : glatt(backX - 0.12, backX - 0.005, x));
+        // (geschlossen: der Riss des Glashauses `glasRiss` — die Scheibe steht innen von der Schulter; die offene Haut wie bisher)
+        const GR = P.haut === "offen" ? null : glasRiss(S, P, o);
+        const zG = (x) => (GR ? GR.z(x, gB) : cwK * crossSection(gB, x, S, P));
+        // (hinten an der Klappe `steil` endet der Rand am Fuß der Heckscheibe: über 0,12 m hielt er die Seiten auf dem Gürtel, während
+        // die Mitte mit der Klappe fiel — von hinten eine V-Falte in der Klappe, gestalt4)
+        const wlH = P.heck === "steil" ? 0.02 : 0.12;
+        const wRim = (x) => (x > cowlX ? 1 - glatt(cowlX + 0.005, cowlX + 0.12, x) : glatt(backX - wlH, backX - 0.005, x));
         const wTub = (x) => (x > xMid ? 1 - glatt(cowlX - 0.12, cowlX - 0.02, x) : glatt(backX + 0.03, backX + 0.14, x));
         const Wsh = (x) => ende(x) * smax(plan(x), (zG(x) + 0.035) * wRim(x), 0.03);
         // DER SEITENRISS vorn: die Haube fällt vom Fuß der Scheibe zur Haubenkante, darunter die Stirn mit `bugSturz` bis zum
@@ -1612,11 +1639,20 @@
             fussR = o.footR + 0.012,
             yD = steil ? fussR : Math.max(ySill + 0.2, yBelt + zahl(P.deck, 0)),
             hS = klemm(zahl(P.heckStirn, yD), ySill + 0.08, yD),
-            sH = Math.max(0, zahl(P.heckSturz, 0)),
+            // an der Klappe (`steil`) trifft die Wand den Fuß der Heckscheibe: lag ihre Linie vor ihm, stand unter der Scheibe eine
+            // Stufe (Kompakt: 12 cm offen über der Klappe) — die Neigung ist höchstens die, die zwischen Scheibe und Heck Platz hat
+            sH = Math.min(
+                Math.max(0, zahl(P.heckSturz, 0)),
+                steil ? Math.max(0, backX - 0.005 - tailX) / Math.max(0.01, yD - hS) : Infinity
+            ),
             xKH = klemm(tailX + (yD - hS) * sH, tailX, steil ? backX - 0.005 : Math.max(tailX, backX - 0.05)),
             rH = Math.max(0, zahl(P.heckRund, 0.02));
         const deckR = (x) => fussR + (yD - fussR) * glatt(backX, xKH, x);
-        const topR = (x) => (sH > 0 ? smin(deckR(x), hS + (x - tailX) / sH, rH) : deckR(x));
+        const topR0 = (x) => (sH > 0 ? smin(deckR(x), hS + (x - tailX) / sH, rH) : deckR(x));
+        // das Deck beginnt am Fuß der Heckscheibe: die Rundung der Abrisskante (`heckRund`) zog es dort hinab (GT: 5 cm unter dem
+        // Fuß — von schräg hinten eine Mulde zwischen den Hüften); was ihr fehlt, trägt das Deck auf 0,2 m nach hinten aus
+        const dR = fussR - topR0(backX);
+        const topR = (x) => topR0(x) + dR * (1 - glatt(backX, backX - 0.2, x));
         // die Mitte oben: Haube vorn, Deck hinten, dazwischen die Kabine (dort trägt die Wanne)
         const mitte = (x) => (x >= cowlX ? topF(x) : x <= backX ? topR(x) : fussR + ((fussF - fussR) * (x - backX)) / (cowlX - backX));
         // die Krone: über der Haube die Kotflügel (`kotfluegel`, am höchsten über dem Vorderrad), hinten knapp über dem Deck
@@ -1811,8 +1847,15 @@
             const u = Math.min(1, s - 1);
             return [q.Iz * (1 - u), q.Iy + ((q.Cy - q.Iy) * (1 - Math.cos(Math.PI * u))) / 2];
         };
+        // der Rand der Fläche an der Kabine [z, y] (dort steht der Fuß des Glashauses)
+        const rand = (x) => {
+            const q = schnitt(x);
+            return [q.Rz, q.Ry];
+        };
         return {
             halb,
+            rand,
+            GR,
             zAn,
             xAn,
             stirn,
@@ -2030,7 +2073,11 @@
                 return R.seiteZ(x, Math.min(y, ysh), R.Wsh(x), ysh, ylo(x), R.tuck(x));
             };
             for (const sd of [-1, 1]) {
+                // gestalt4 (OMEN 5.12.: „die Radläufe bekommen eine Kante bzw. Lippe und einen dunklen Spalt zwischen Reifen und
+                // Lauf“): die Lippe rollt nur 1,2 cm um die Kante (sie fängt das Licht als Linie), dahinter steht das Radhaus dunkel —
+                // vorher lief der Lack 3,5 cm tief bis an die Wand, und von der Seite stand ein Ring Blech am Reifen
                 const aus = [],
+                    rolle = [],
                     lip = [],
                     tief = [],
                     kranz = [],
@@ -2042,6 +2089,7 @@
                         dyr = oben ? Math.sin(a) : 0,
                         d = Rl - L.Ra;
                     aus.push([x, y, sd * z]);
+                    rolle.push([x + dxr * 0.012, y + dyr * 0.012, sd * (z - 0.016)]);
                     lip.push([x + dxr * d, y + dyr * d, sd * (z - 0.035)]);
                     tief.push([x + dxr * d, y + dyr * d, sd * zIn]);
                     if (dunkel) {
@@ -2052,10 +2100,11 @@
                     }
                 }
                 const zuRad = (p) => new THREE.Vector3(L.ax - p.x, P.radR - p.y, 0);
-                g.add(streifen(aus, lip, dunkel ? M.trim : bodyMat, zuRad));
-                g.add(streifen(lip, tief, M.trim, zuRad));
+                g.add(streifen(aus, rolle, dunkel ? M.trim : bodyMat, zuRad));
+                g.add(streifen(rolle, lip, M.liner, zuRad));
+                g.add(streifen(lip, tief, M.liner, zuRad));
                 const mitte = tief.map(() => [L.ax, P.radR, sd * zIn]);
-                g.add(streifen(tief, mitte, M.trim, () => new THREE.Vector3(0, 0, sd)));
+                g.add(streifen(tief, mitte, M.liner, () => new THREE.Vector3(0, 0, sd)));
                 if (dunkel) g.add(streifen(kranz, kranzAus, M.trim, () => new THREE.Vector3(0, 0, sd)));
             }
         }
@@ -2355,42 +2404,71 @@
         const doors = (ctx && ctx.doors) || [];
         const g = new THREE.Group();
         const S = scal(H, P);
-        const cEdge = P.cEdge != null ? P.cEdge : 0.3,
-            cTen = P.cTension != null ? P.cTension : 0.5,
-            cSta = P.cStance != null ? P.cStance : 0.5; // KULTUR-Achsen
-        const cMul = (1 - cEdge * 0.4) * (0.82 + cTen * 0.4); // Kante↔Fläche × Spannung → Crown-Multiplikator (Kante=flacher, Spannung=voller)
-        const { fAx, rAx, noseX, tailX, cowlX, backX, roofF, roofR, bw, ySill, yBelt, yRoof } = S;
+        const cSta = P.cStance != null ? P.cStance : 0.5; // KULTUR-Achse Haltung
+        const { fAx, rAx, cowlX, backX, roofF, roofR, bw, ySill, yBelt, yRoof } = S;
         // die offene Haut trägt kein Glashaus (Dach, Säulen, Scheiben)
         const offen = P.haut === "offen";
         // die Orte der Fläche am Glashaus (EINE Rechnung mit dem Maß `blechMass`): der Radlauf umschließt den FREIEN Reifen
         // (fahrzeug-gestalt: rFrei = radR + dz, `reifenGestalt`), die Füße der Scheiben stehen über seiner Hüllkurve
         const O = blechOrte(S, P),
-            { archHalf, dFx, dBx } = O,
-            archShoulderY = O.schulterY;
-        const t = 0.025,
-            cwK = bw - 0.015;
-        const Aw = S.Awin,
-            gB = yBelt + 0.02,
-            gT = yRoof - 0.022;
+            { archHalf, dFx, dBx } = O;
+        const t = 0.025;
         const gaps = [
             [fAx - archHalf, fAx + archHalf],
             [rAx - archHalf, rAx + archHalf],
         ];
         // Eckfenster vorn (Vent) nur, wo die Kabine weit vor der Tür steht (SUV, Kasten, Mittelmotor): ein Streifen unter 0,12 m
-        // mit eigener Säule liest sich als Käfig — dort reicht das Türglas bis an die A-Säule
+        // mit eigener Führung liest sich als Käfig — dort reicht das Türglas bis an das Spiegeldreieck
         const ventB = cowlX - 0.02 - dFx,
-            hasVent = ventB > 0.12,
-            glasVor = !hasVent && ventB > 0.05;
-        const tueren = P.tueren || 2; // 2- oder 4-Türer
-        const xAt = (y) => cowlX + ((y - yBelt) / (yRoof - yBelt)) * (roofF - cowlX); // A-Säulen-Linie
-        const xAtC = (y) => backX + ((y - yBelt) / (yRoof - yBelt)) * (roofR - backX); // C-Säulen-Linie
-        const dFxAt = (y) => dFx + ((y - yBelt) / (yRoof - yBelt)) * (roofF - cowlX); // Türvorderkante (parallel A-Säule)
-        const dRx = tueren >= 4 ? Math.max(backX, rAx + archHalf + 0.04) : backX; // Hintertür-Hinterkante: nie ins Hinterrad
-        const hasRearQ = tueren >= 4 && dRx - backX > 0.05; // dann festes hinteres Eckfenster (Sail)
+            hasVent = ventB > 0.12;
+        const tueren = P.tueren || 2, // 2- oder 4-Türer
+            vier = tueren >= 4,
+            kasten = !!P.kasten;
+        const dRx = vier ? Math.max(backX, rAx + archHalf + 0.04) : backX; // Hintertür-Hinterkante: nie ins Hinterrad
+        const hasRearQ = vier && dRx - backX > 0.05; // dann festes hinteres Eckfenster (Sail)
         // DAS BLECH IST EINE FLÄCHE: EIN Netz über Landmarken (`blechRiss` / `blechFlaeche`) trägt den unteren Wagenkörper —
         // Schweller, Flanken, Radläufe, Schürzen, Haube und Deck; das Glashaus steht darüber
         const BR = blechRiss(S, P, O);
         g.add(blechFlaeche(S, P, M, bodyMat, BR));
+        // DIE SEITE DES GLASHAUSES (`glasRiss`): ihr Fuß auf dem Rand der Fläche, oben die Linie der Fenster; die Hinterkante des
+        // letzten Glases (`cSaeule` am Gürtel vor der Heckscheibe, `cBogen` oben weiter vorn — der Bogen des Fensters am Heck)
+        const GR = BR.GR,
+            fest = (m) => ((m.userData.blechFest = true), m),
+            yU = (x) => Math.max(GR.gB, BR.rand(x)[1]) - 0.006,
+            yS = (x) => GR.seite(x, yU(x));
+        const xGl = (v) => backX + (P.cSaeule > 0 ? P.cSaeule : 0.06) + zahlOder(P.cBogen, 0.1) * Math.pow(v, 1.5),
+            qGlas = hasRearQ && xGl(0) < dRx - 0.06,
+            xE = (v) => Math.min(Math.max(xGl(v), backX + 0.01), vier ? (hasRearQ ? dRx - 0.012 : dBx - 0.06) : dBx - 0.04);
+        // EIN FELD der Seite zwischen xa(v) und xb(v), v ∈ [0, 1] vom Fuß zur Linie der Fenster — auf der Fläche des Glashauses;
+        // mit `pv` im Gelenk der Tür (fährt mit)
+        const feld = (xa, xb, mat, sd, n, pv) => {
+            const nv = teil(3, 1),
+                o = pv ? pv.position : { x: 0, y: 0, z: 0 },
+                pos = [],
+                idx = [];
+            for (let i = 0; i <= n; i++)
+                for (let j = 0; j <= nv; j++) {
+                    const v = j / nv,
+                        a = xa(v),
+                        b = Math.max(a, xb(v)),
+                        x = a + ((b - a) * i) / n,
+                        u = yU(x),
+                        y = u + v * (yS(x) - u);
+                    pos.push(x - o.x, y - o.y, sd * GR.z(x, y) - o.z);
+                }
+            for (let i = 0; i < n; i++)
+                for (let j = 0; j < nv; j++) {
+                    const a = i * (nv + 1) + j,
+                        b = a + 1,
+                        c = a + nv + 1,
+                        d = c + 1;
+                    if (sd > 0) idx.push(a, c, b, b, c, d);
+                    else idx.push(a, b, c, b, d, c);
+                }
+            const me = fest(netz(pos, idx, mat));
+            me.name = "glashaus";
+            (pv || g).add(me);
+        };
         // ── KULTUR Haltung: Heckflügel (aggressiv) + Seitenschweller ──
         {
             if ((P.heck || "stufe") !== "steil" && P.cGrille === "hex" && cSta > 0.7) {
@@ -2442,233 +2520,180 @@
                 }
             }
         }
+        // ── G · DAS GLASHAUS IST EINE FLÄCHE (gestalt4, OMEN 5.12.: „ein Käfig aus dünnen Stangen um fast unsichtbares Glas — das
+        // Dach sieht aus wie ein Gitter“): über dem Gürtel EIN Netz wie das Blech (`glasRiss`), je Station ein Schnitt — die Seite
+        // vom Rand der Fläche bis zur Linie der Fenster (Tumblehome), darüber ein Bogen (Superellipse) bis zur Mitte oben. Der Bogen
+        // trägt am Rand die Säulen und Holme (`saeuleA`, m Bogenlänge; die A-Säule ≈ 8,5 cm sichtbar), dann ein schwarzes Band
+        // (der Siebdruck am Rand der Scheibe), in der Mitte Windschutz, Dach und Heckscheibe. Die Seite tragen Felder auf derselben
+        // Fläche: das Türglas (im Gelenk der Tür), die B-Säule schwarz im Glas, das Eckfenster, die C/D-Säule als Lack (`cSaeule` m
+        // vor der Heckscheibe am Gürtel, `cBogen` m weiter vorn oben); um die Fenster ein Rahmen (`dlo: "chrom"` blank, sonst schwarz)
         if (!offen) {
-            const roofZ = cwK + 0.028;
-            const rf = dome(
-                (roofF + roofR) / 2,
-                yRoof,
-                0,
-                (roofF - roofR) / 2,
-                t,
-                roofZ,
-                bodyMat,
-                Math.min(0.06, roofZ * 0.07) * cMul,
-                0,
-                true
-            );
-            bend(rf, "x", "y", (t) => (P.roofArc != null ? P.roofArc : 0.022) * (1 - Math.pow(t, 4)));
-            g.add(rf);
+            const eR = 2.6,
+                wA = zahlOder(P.saeuleA, 0.085),
+                wF = 0.03,
+                nK = teil(3, 2),
+                nT = teil(5, 3);
+            // die Stationen: Windschutz (0), Dach (1), Heckscheibe (2) — die Kanten der Scheiben liegen genau auf einer Station
+            const st = [],
+                zo = [];
+            const zone = (a, b, n, k) => {
+                for (let i = 0; i < n; i++) {
+                    st.push(a + ((b - a) * i) / n);
+                    zo.push(k);
+                }
+            };
+            const eF = Math.min(0.06, (cowlX - roofF) / 3),
+                eD = Math.min(0.06, (roofF - roofR) / 4),
+                eH = Math.min(0.06, (roofR - backX) / 3);
+            zone(cowlX, roofF + eF, teil(6, 3), 0);
+            zone(roofF + eF, roofF, 1, 0);
+            zone(roofF, roofF - eD, 1, 1);
+            zone(roofF - eD, roofR + eD, teil(Math.max(3, Math.round((roofF - roofR) * 5)), 2), 1);
+            zone(roofR + eD, roofR, 1, 1);
+            zone(roofR, roofR - eH, 1, 2);
+            zone(roofR - eH, backX, teil(Math.max(4, Math.round((roofR - backX) * 6)), 3), 2);
+            st.push(backX);
+            zo.push(2);
+            // der Bogen an der Station x: von der Linie der Fenster (Seite) zur Mitte oben; geteilt nach seiner Länge — Säule/Holm,
+            // das schwarze Band, die Mitte
+            const bogenPunkte = (x) => {
+                const ys = yS(x),
+                    yt = Math.max(GR.oben(x), ys + 0.006),
+                    zs = GR.z(x, ys);
+                const pt = (th) =>
+                    th >= Math.PI / 2 - 1e-9
+                        ? [0, yt]
+                        : [zs * Math.pow(Math.cos(th), 2 / eR), ys + (yt - ys) * Math.pow(Math.sin(th), 2 / eR)];
+                const N = 40,
+                    tab = [0];
+                let L = 0,
+                    q = pt(0);
+                for (let k = 1; k <= N; k++) {
+                    const p = pt(((Math.PI / 2) * k) / N);
+                    L += Math.hypot(p[0] - q[0], p[1] - q[1]);
+                    tab.push(L);
+                    q = p;
+                }
+                const thAn = (l) => {
+                    for (let k = 1; k <= N; k++)
+                        if (tab[k] >= l)
+                            return ((Math.PI / 2) * (k - 1 + (l - tab[k - 1]) / Math.max(1e-9, tab[k] - tab[k - 1]))) / N;
+                    return Math.PI / 2;
+                };
+                const tS = thAn(Math.min(wA, L * 0.4)),
+                    tF = thAn(Math.min(wA + wF, L * 0.5)),
+                    aus = [];
+                for (let k = 0; k <= nK; k++) aus.push(pt((tS * k) / nK));
+                for (let k = 0; k <= nT; k++) aus.push(pt(tF + ((Math.PI / 2 - tF) * k) / nT));
+                return aus;
+            };
+            const reihen = st.map(bogenPunkte),
+                nc = reihen[0].length;
+            for (const sd of [-1, 1]) {
+                const pos = [],
+                    E = { k: [], f: [], t: [], h: [] };
+                for (let i = 0; i < st.length; i++) for (const [z, y] of reihen[i]) pos.push(st[i], y, sd * z);
+                for (let i = 0; i + 1 < st.length; i++)
+                    for (let j = 0; j + 1 < nc; j++) {
+                        const a = i * nc + j,
+                            b = a + 1,
+                            c = a + nc,
+                            d = c + 1,
+                            tri = sd > 0 ? [a, b, c, b, d, c] : [a, c, b, b, c, d],
+                            zn = zo[i],
+                            blech = j < nK || zn === 1 || (kasten && zn === 2);
+                        E[blech ? "k" : j === nK ? "f" : "t"].push(...tri);
+                        // DER HIMMEL: unter dem Dach dieselbe Fläche gewendet, dunkel — durch die Scheibe stand sonst der Himmel
+                        if (zn === 1) E.h.push(tri[0], tri[2], tri[1], tri[3], tri[5], tri[4]);
+                    }
+                for (const m of teilNetz(pos, [
+                    [bodyMat, E.k],
+                    [M.trim, E.f],
+                    [M.glass, E.t],
+                    [M.liner, E.h, true],
+                ]))
+                    g.add(m);
+            }
+            // die Seite: vorn das schwarze Spiegeldreieck bzw. das Eckfenster mit seiner Führung, die B-Säule, das Eckfenster hinten,
+            // die C/D-Säule als Lack — das Türglas trägt die Tür (`makeDoor`)
+            for (const sd of [-1, 1]) {
+                const k = (x) => () => x;
+                if (hasVent) {
+                    feld(k(dFx + 0.012), k(cowlX), M.glass, sd, teil(3, 1));
+                    feld(k(dFx - 0.012), k(dFx + 0.012), M.trim, sd, 1);
+                } else feld(k(cowlX - 0.07), k(cowlX), M.trim, sd, 1);
+                if (vier) {
+                    feld(k(dBx - 0.045), k(dBx + 0.045), kasten ? bodyMat : M.trim, sd, 1);
+                    if (hasRearQ) {
+                        feld(k(dRx - 0.012), k(dRx + 0.012), M.trim, sd, 1);
+                        if (qGlas) feld(xE, k(dRx - 0.012), M.glass, sd, teil(3, 1));
+                        feld(k(backX), qGlas ? xE : k(dRx - 0.012), bodyMat, sd, teil(4, 2));
+                    } else feld(k(backX), xE, bodyMat, sd, teil(4, 2));
+                } else {
+                    feld(k(dBx - 0.022), k(dBx + 0.004), kasten ? bodyMat : M.trim, sd, 1);
+                    if (!kasten) feld(xE, k(dBx - 0.022), M.glass, sd, teil(4, 2));
+                    feld(k(backX), kasten ? k(dBx - 0.022) : xE, bodyMat, sd, teil(5, 2));
+                }
+                // DER RAHMEN um die Fenster (DLO): unten der Gürtel, oben die Linie der Fenster, hinten die Kante des letzten Glases
+                const xHi = kasten ? k(dBx - 0.022) : vier && hasRearQ && !qGlas ? k(dRx - 0.012) : xE,
+                    auf = (x, y) => [x, y, sd * (GR.z(x, y) + 0.003)],
+                    weg = [],
+                    nU = teil(8, 3),
+                    nO = teil(12, 4),
+                    nR = teil(4, 2),
+                    x0 = xHi(0),
+                    x1 = xHi(1);
+                for (let i = 0; i <= nU; i++) {
+                    const x = x0 + ((cowlX - x0) * i) / nU;
+                    weg.push(auf(x, yU(x)));
+                }
+                for (let i = 1; i <= nO; i++) {
+                    const x = cowlX + ((x1 - cowlX) * i) / nO;
+                    weg.push(auf(x, yS(x)));
+                }
+                for (let i = 1; i <= nR; i++) {
+                    const v = 1 - i / nR,
+                        x = xHi(v),
+                        u = yU(x);
+                    weg.push(auf(x, u + v * (yS(x) - u)));
+                }
+                g.add(fest(strang(weg, [0, 0, 1], 0.006, 0.016, P.dlo === "chrom" ? M.rimM : M.trim)));
+            }
             // DER DACHSPOILER (`dachSpoiler`, m): das Dach läuft über die Heckscheibe hinaus und fällt leicht, darunter ein dunkler
             // Schlitz — die Klappe liest sich geneigt, nicht als Wand eines Kombis
             if (P.dachSpoiler > 0) {
                 const sL = P.dachSpoiler,
-                    xs = roofR - sL / 2 + 0.015;
-                g.add(B(xs, yRoof - 0.004, 0, sL / 2 + 0.02, 0.014, cwK * 0.97, bodyMat, 0.12));
-                g.add(B(xs - 0.01, yRoof - 0.024, 0, sL / 2, 0.005, cwK * 0.92, M.trim, 0.12));
+                    xs = roofR - sL / 2 + 0.015,
+                    ys = GR.oben(roofR + 0.03),
+                    zs = GR.z(xs, yRoof);
+                g.add(fest(B(xs, ys - 0.004, 0, sL / 2 + 0.02, 0.014, zs * 0.97, bodyMat, 0.12)));
+                g.add(fest(B(xs - 0.01, ys - 0.024, 0, sL / 2, 0.005, zs * 0.92, M.trim, 0.12)));
             }
-            // DER DACHHIMMEL (nur volle Stufe): die Unterseite des Dachs ist Lack und fängt das Grün des Bodens — durch das Glas
-            // gesehen stand eine gelbgrüne Fläche über der Kabine. Eine dunkle Tafel knapp unter den Holmen deckt sie.
-            if (_vd === FAHRZEUG_DETAIL && roofF - roofR > 0.1)
-                g.add(B((roofF + roofR) / 2, yRoof - 0.044, 0, (roofF - roofR) / 2 - 0.01, 0.003, cwK - 0.02, M.trim));
-        } // Dach DOPPELT gekrümmt: z-Crown × x-Bogen, Tension-Profil (1-t⁴, flach mittig, progressiv zum Rand)       // Dach gewölbt (±cwK)
-        // ── G · GREENHOUSE-RAHMEN — Füsse auf der Schulter (Bogen-Hüllkurve), Säule passt sich dem Bogen an ──
-        const footF = archShoulderY(cowlX),
-            footR = archShoulderY(backX); // Schulter vorn/hinten (steigt übers Rad)
-        const angA = Math.atan2(yRoof - footF, roofF - cowlX),
-            lenA = Math.hypot(roofF - cowlX, yRoof - footF); // A-Säule/Windschutz ab Schulter
-        const angC = Math.atan2(yRoof - footR, roofR - backX),
-            lenC = Math.hypot(roofR - backX, yRoof - footR); // C-Säule/Heck ab Schulter
-        const footRpil = footR + 0.028,
-            angCp = Math.atan2(yRoof - footRpil, roofR - backX),
-            lenCp = Math.hypot(roofR - backX, yRoof - footRpil); // C-Säulen-Fuss höher → Unterkante sitzt auf der Bogenlinie, taucht nicht durch
-        const xAtC2 = (y) =>
-            backX + ((y - footR) / (yRoof - footR)) * (roofR - backX) + 0.034 * Math.max(0, 1 - (y - footR) / 0.13); // + HOFMEISTER-KNICK (konkav am C-Säulen-Fuss)                                                   // C-Säulen-Linie ab Schulter (Quarter/Sail)
-        for (const sd of offen ? [] : [-1, 1]) {
-            {
-                const pA = B((cowlX + roofF) / 2, (footF + yRoof) / 2, sd * cwK, lenA / 2, 0.028, 0.028, bodyMat, angA);
-                g.add(pA);
-            } // A-Säule GEBOGEN: zieht zum Dach hin nach innen, progressiv (Tension)                           // A-Säule (Fuss auf Schulter)
-            g.add(B(dBx, (yBelt + yRoof) / 2, sd * cwK, 0.024, (yRoof - yBelt) / 2, 0.022, bodyMat)); // B-Säule oben (Fenster-Teiler, schlank, Aussenkante ≈ Türlinie)
-            {
-                const pC = B(
-                    (backX + roofR) / 2,
-                    (footRpil + yRoof) / 2,
-                    sd * cwK,
-                    lenCp / 2,
-                    0.028,
-                    0.028,
-                    bodyMat,
-                    angCp
-                );
-                g.add(pC);
-            } // C-Säule GEBOGEN                       // C-Säule (Fuss höher → kein Bogen-Durchstoss; passt sich dem Bogen an)
-            {
-                const dh = Bsub(
-                    (roofF + roofR) / 2,
-                    yRoof - 0.02,
-                    sd * (cwK + 0.014),
-                    (roofF - roofR) / 2,
-                    0.02,
-                    0.028,
-                    bodyMat,
-                    Math.max(6, Math.round((roofF - roofR) * 10)),
-                    1
-                );
-                bend(dh, "x", "y", (t) => (P.roofArc != null ? P.roofArc : 0.022) * (1 - Math.pow(t, 4)));
-                g.add(dh);
-            } // Dachholm FOLGT der Dachhaut + Enden ziehen innen (zu den Säulenköpfen)
-            {
-                const qF = tueren >= 4 ? dRx : dBx;
-                if (Math.abs(qF - backX) > 0.03) {
-                    const xa = Math.min(qF, backX),
-                        xb = Math.max(qF, backX),
-                        xc = (xa + xb) / 2,
-                        xh = (xb - xa) / 2,
-                        NR = Math.max(16, Math.round(xh * 70));
-                    const prof = (xx) => Math.max(footR, archShoulderY(xx) + 0.015),
-                        y0 = prof(xc); // Gürtelschiene am Quarter FOLGT dem Radbogen — EIN gebogener Streifen (ersetzt 12 Box-Segmente → keine Treppe), steigt übers Rad, schwebt nicht
-                    const rail = Bsub(xc, y0, sd * cwK, xh, 0.02, 0.03, bodyMat, NR, 1);
-                    bend(rail, "x", "y", (t) => prof(xc + t * xh) - y0);
-                    g.add(rail);
-                }
+            // DIE HUTABLAGE der Klappe: eine dunkle Tafel knapp unter dem Fuß der Heckscheibe deckt den Laderaum
+            if (P.heck === "steil" && !kasten) {
+                const xa = backX + 0.03,
+                    xb = Math.min(backX + 0.62, roofR + 0.25);
+                if (xb - xa > 0.1)
+                    g.add(fest(B((xa + xb) / 2, O.footR - 0.02, 0, (xb - xa) / 2, 0.006, GR.z(xa, GR.gB) - 0.05, M.trim)));
             }
+            // der Wasserkasten vor dem Windschutz (dunkel), das Blech unter den Füßen der Scheiben, wo die Schulter über dem Rad steigt
+            g.add(fest(B(cowlX - 0.012, GR.fussF - 0.002, 0, 0.03, 0.008, GR.z(cowlX, GR.gB) - 0.012, M.trim)));
+            if (O.footF > yBelt + 0.003)
+                g.add(fest(B(cowlX, (yBelt + O.footF) / 2, 0, 0.024, (O.footF - yBelt) / 2, GR.z(cowlX, yBelt), bodyMat)));
+            if (O.footR > yBelt + 0.003)
+                g.add(fest(B(backX, (yBelt + O.footR) / 2, 0, 0.024, (O.footR - yBelt) / 2, GR.z(backX, yBelt), bodyMat)));
         }
         // ── UNTERBODEN-BODENBLECH: schliesst die Kabinen-Unterseite (Package nicht mehr von schräg unten sichtbar). z=±bw → taperBody tuckt es auf die eingezogene Karosseriebreite. ──
         for (const [a, b] of clipSegs(Math.min(backX, cowlX), Math.max(backX, cowlX), gaps))
             g.add(B((a + b) / 2, ySill - 0.004, 0, (b - a) / 2, t, bw, M.trim));
-        g.add(B(cowlX, footF, 0, 0.022, 0.022, cwK, bodyMat)); // Cowl-Querleiste (auf Schulter)
-        g.add(B(backX, footR, 0, 0.022, 0.022, cwK, bodyMat)); // Heck-Querleiste (auf Schulter → über dem Rad, streift es NICHT mehr)
-        if (footF > yBelt + 0.003) g.add(B(cowlX, (yBelt + footF) / 2, 0, 0.024, (footF - yBelt) / 2, cwK, bodyMat)); // Body-Band unter Windschutz (Gürtel→Schulter)
-        if (footR > yBelt + 0.003) g.add(B(backX, (yBelt + footR) / 2, 0, 0.024, (footR - yBelt) / 2, cwK, bodyMat)); // Body-Band unter Heckscheibe
-        if (tueren < 4) {
-            const sh = Math.max(footR, gB);
-            if (sh > yBelt + 0.004)
-                for (const sd of [-1, 1])
-                    // 2-Türer: Schulter-Band hinter der Fahrtür (Gürtel→Schulter, Tür→Heckscheibe) → kein Spalt mehr
-                    g.add(
-                        B(
-                            (dBx + 0.02 + backX) / 2,
-                            (yBelt + sh) / 2,
-                            sd * cwK,
-                            Math.abs(backX - (dBx + 0.02)) / 2,
-                            (sh - yBelt) / 2,
-                            t,
-                            bodyMat
-                        )
-                    );
-        }
-        // ── H · GLAS — gewölbt (folgt der Dachwölbung in z), Fuss auf Schulter (die offene Haut trägt keins) ──
-        if (!offen) {
-            g.add(
-                dome(
-                    (cowlX + roofF) / 2,
-                    (footF + yRoof) / 2,
-                    0,
-                    lenA / 2,
-                    0.005,
-                    cwK,
-                    M.glass,
-                    -Math.min(0.095, cwK * 0.11),
-                    angA,
-                    true
-                )
-            ); // Windschutz gewölbt — NEG: lokal+Y zeigt bei dieser Neigung nach innen, also minus = nach aussen (konvex)
-            g.add(
-                dome(
-                    (backX + roofR) / 2,
-                    (footR + yRoof) / 2,
-                    0,
-                    lenC / 2,
-                    0.005,
-                    cwK,
-                    P.kasten ? bodyMat : M.glass,
-                    Math.min(0.085, cwK * 0.1),
-                    angC,
-                    true
-                )
-            ); // Heckscheibe gewölbt (konvex, dezenter) — der Kasten (`kasten`) trägt dort Blech: die Hecktür des Laderaums
-            // DIE HUTABLAGE der Klappe: eine dunkle Tafel knapp unter dem Fuß der Heckscheibe deckt den Laderaum — durch das Glas
-            // stand die offene Wanne, und die Klappe las sich als Ladefläche
-            if (P.heck === "steil" && !P.kasten) {
-                const xa = backX + 0.03,
-                    xb = Math.min(backX + 0.62, roofR + 0.25);
-                if (xb - xa > 0.1) g.add(B((xa + xb) / 2, footR - 0.02, 0, (xb - xa) / 2, 0.006, cwK - 0.04, M.trim));
-            }
-            if (tueren < 4)
-                for (const sd of [-1, 1]) {
-                    const gBr = Math.max(gB, footR);
-                    g.add(
-                        bowedQuad(
-                            [dBx + 0.02, gBr, sd * cwK],
-                            [xAtC2(gBr), gBr, sd * cwK],
-                            [xAtC2(gT), gT, sd * cwK],
-                            [dBx + 0.02, gT, sd * cwK],
-                            sd * 0.026,
-                            P.kasten ? bodyMat : M.glass
-                        )
-                    );
-                    // der Kasten (`kasten`) trägt dort Blech: die Wand des Laderaums hinter der Fahrertür. Blech zeigt EINE Seite
-                    // (Glas beide) — dieselbe Fläche im Gegen-Umlauf zeigt die Wand auch von der anderen: von aussen an der
-                    // Wagenseite, an der das Feld nach innen blickt, und aus dem Laderaum (durch den Windschutz gesehen)
-                    if (P.kasten)
-                        g.add(
-                            bowedQuad(
-                                [xAtC2(gBr), gBr, sd * cwK],
-                                [dBx + 0.02, gBr, sd * cwK],
-                                [dBx + 0.02, gT, sd * cwK],
-                                [xAtC2(gT), gT, sd * cwK],
-                                -sd * 0.026,
-                                bodyMat
-                            )
-                        );
-                } // Quarter (Basis auf Schulter)
-            if (hasRearQ)
-                for (const sd of [-1, 1]) {
-                    const gBr = Math.max(gB, footR);
-                    // DIE C-SÄULE IST BLECH (`cSaeule`, m): das Glas endet so weit VOR der Linie der Heckscheibe, dahinter steht
-                    // Lack — ohne sie reicht das Eckfenster bis an die Heckscheibe, und der Zweibox liest sich als Kombi
-                    const cS = P.cSaeule > 0 ? P.cSaeule : 0,
-                        xQ = (y) => Math.min(dRx, xAtC2(y) + cS);
-                    if (dRx - xQ(gBr) > 0.04 || !cS)
-                        g.add(
-                            quad4(
-                                [dRx, gBr, sd * cwK],
-                                [xQ(gBr), gBr, sd * cwK],
-                                [xQ(gT), gT, sd * cwK],
-                                [dRx, gT, sd * cwK],
-                                M.glass
-                            )
-                        ); // hinteres Eckfenster (Sail) — Basis auf Schulter
-                    if (cS) {
-                        // Blech zeigt EINE Seite: beide Umläufe, damit die Säule von außen und aus der Kabine steht
-                        const a = [xQ(gBr), gBr, sd * cwK],
-                            b = [xAtC2(gBr), gBr, sd * cwK],
-                            c = [xAtC2(yRoof), yRoof, sd * cwK],
-                            d = [xQ(yRoof), yRoof, sd * cwK];
-                        g.add(quad4(a, b, c, d, bodyMat));
-                        g.add(quad4(b, a, d, c, bodyMat));
-                    }
-                    g.add(B(dRx, (gBr + yRoof) / 2, sd * cwK, 0.024, (yRoof - gBr) / 2, 0.024, bodyMat)); // Säule zwischen Hintertür und Eckfenster
-                }
-        }
-        // ── G2 · TÜREN — Trapez-Glas (Kanten folgen den Säulen); Vorder-+Hintertür bei 4-Türern ──
+        // ── G2 · TÜREN — das Türglas ein Feld der Seite des Glashauses zwischen xa(v) und xb(v), im Gelenk der Tür ──
         const ySillTop = ySill + 0.1,
             pvY = (ySillTop + yBelt) / 2;
-        function makeDoor(xHinge, xLatch, feFn, beFn, mirror) {
+        function makeDoor(xHinge, xLatch, xa, xb, mirror) {
             for (const sd of [-1, 1]) {
-                const doorLen = xHinge - xLatch,
-                    dz = sd * cwK - sd * bw;
                 const pv = new THREE.Group();
                 pv.position.set(xHinge, pvY, sd * bw);
-                const fb = [feFn(gB) - xHinge, gB - pvY, dz],
-                    bb = [beFn(gB) - xHinge, gB - pvY, dz],
-                    bt = [beFn(gT) - xHinge, gT - pvY, dz],
-                    ft = [feFn(gT) - xHinge, gT - pvY, dz];
-                if (!offen) pv.add(bowedQuad(fb, bb, bt, ft, sd * 0.032, M.glass)); // Türglas gewölbt (konvex nach aussen)                                                                             // Türglas (Trapez)
-                const topLen = Math.abs(bt[0] - ft[0]);
-                const fr = box(topLen, 0.028, 0.028, M.pillar);
-                fr.position.set((ft[0] + bt[0]) / 2, gT - pvY, dz);
-                if (!offen) pv.add(fr); // Rahmen oben
+                if (!offen) feld(xa, xb, M.glass, sd, teil(6, 2), pv);
                 // das Türblatt ist ein Stück der Fläche (`tuerBlatt`): im Ton-Modell sein eigener Ton (die Tür liest sich als
                 // Bauteil), im Lack der Lack
                 tuerBlatt(pv, sd, xHinge, xLatch, mirror, bodyMat === M.clay ? M.door : bodyMat);
@@ -2766,7 +2791,7 @@
                     zm = BR.zG(xm),
                     yF = yBelt + 0.012,
                     yK = yBelt + 0.1,
-                    zK = zm + 0.17,
+                    zK = Math.max(zm + 0.17, BR.Wsh(xm) + 0.11), // das Gehäuse steht vor der Schulter (die Scheibe steht innen)
                     rx = 0.055,
                     ry = 0.052,
                     rz = 0.1,
@@ -2801,33 +2826,10 @@
                 auf(glas, xm - 0.037, yK, sd * zK);
             }
         }
-        makeDoor(dFx, dBx, glasVor ? (y) => xAt(y) - 0.02 : dFxAt, (y) => dBx + 0.02, true); // Vordertür (vorn raked A-Säule, hinten an B-Säule)
-        if (tueren >= 4) makeDoor(dBx, dRx, (y) => dBx - 0.02, hasRearQ ? (y) => dRx : xAtC, false); // Hintertür (Hinterkante an dRx = vor dem Hinterrad; sonst an C-Säule)
-        // Eckfenster (Vent) für cab-forward Presets: füllt A-Säule ↔ Türvorderkante, plus Türvorderkante-Säule
-        if (hasVent && !offen)
-            for (const sd of [-1, 1]) {
-                g.add(
-                    quad4(
-                        [xAt(gB), gB, sd * cwK],
-                        [dFxAt(gB), gB, sd * cwK],
-                        [dFxAt(gT), gT, sd * cwK],
-                        [xAt(gT), gT, sd * cwK],
-                        M.glass
-                    )
-                ); // Eckfenster
-                g.add(
-                    B(
-                        dFx + 0.5 * (roofF - cowlX),
-                        (yBelt + yRoof) / 2,
-                        sd * cwK,
-                        Math.hypot(roofF - cowlX, yRoof - yBelt) / 2,
-                        0.014,
-                        0.02,
-                        M.pillar,
-                        Aw
-                    )
-                ); // Türvorderkante: die Führung des Türglases — schmal und dunkel, kein zweiter Holm in Lack
-            }
+        // die Vordertür: ihr Glas von der B-Säule (2-Türer: rahmenlos, eine schwarze Fuge) bis an das Spiegeldreieck bzw. die
+        // Führung des Eckfensters; die Hintertür bis an die Fuge vor dem Eckfenster bzw. bis an die C/D-Säule
+        makeDoor(dFx, dBx, () => dBx + (vier ? 0.045 : 0.004), () => (hasVent ? dFx - 0.012 : cowlX - 0.07), true);
+        if (vier) makeDoor(dBx, dRx, hasRearQ ? () => dRx + 0.012 : xE, () => dBx - 0.045, false);
         return g;
     }
 
@@ -2836,15 +2838,14 @@
         const bodyMat = (ctx && ctx.bodyMat) || materials().clay;
         const g = new THREE.Group();
         const S = scal(H, P);
-        const { fAx, rAx, noseX, tailX, cowlX, backX, roofF, roofR, hz, bw, cw, yFloor, yBatt, ySill, yBelt, yRoof } =
+        const { fAx, rAx, noseX, tailX, cowlX, backX, hz, bw, cw, yFloor, yBatt, ySill, yBelt } =
             S;
         // die Zeit-Achse (EPOCHE_GESETZ): das freie Rad braucht kein Radhaus, das Zugtier keinen Antrieb im Wagen (kein Akku,
         // kein Motor, keine Welle, kein Lenkrad — es zieht an der Deichsel), die offene Haut kein Glashaus-Gerippe
         const radFrei = !!P.radFrei,
             zugtier = P.antrieb === "zugtier",
             offen = P.haut === "offen";
-        const cwK = bw - 0.015,
-            archHalf = radFrei ? 0 : reifenGestalt(P).rFrei * 1.18, // der Radlauf um den freien Reifen (buildSkin)
+        const archHalf = radFrei ? 0 : reifenGestalt(P).rFrei * 1.18, // der Radlauf um den freien Reifen (buildSkin)
             gaps = radFrei
                 ? []
                 : [
@@ -2920,50 +2921,35 @@
             ))
                 g.add(Bsub((a + b) / 2, ySill + 0.075, sd * (bw - 0.17), (b - a) / 2, 0.035, 0.03, M.trim, 6)); // in sechs Feldern: er folgt der Taille (als EIN Feld stach seine Sehne in Türmitte durch die Haut) · Schweller höher+WEIT innen (innerhalb der eingezogenen Tuck-Flanke → ragt nicht raus/unter Tür)
             if (!offen) {
-                {
-                    const pa = B(
-                        (cowlX + roofF) / 2,
-                        (yBelt + yRoof) / 2,
-                        sd * cwK,
-                        Math.hypot(roofF - cowlX, yRoof - yBelt) / 2,
-                        0.022,
-                        0.022,
-                        M.steel,
-                        S.Awin
-                    );
-                    g.add(pa);
-                } // A-Säule GEBOGEN wie Haut
-                g.add(B(P.bSaeule != null ? P.bSaeule : P.kabineMitte, (yBelt + yRoof) / 2, sd * cwK, 0.022, (yRoof - yBelt) / 2, 0.022, M.steel)); // B-Säule
-                {
-                    const pc = B(
-                        (backX + roofR) / 2,
-                        (yBelt + yRoof) / 2,
-                        sd * cwK,
-                        Math.hypot(roofR - backX, yRoof - yBelt) / 2,
-                        0.022,
-                        0.022,
-                        M.steel,
-                        S.Cwin
-                    );
-                    g.add(pc);
-                } // C-Säule GEBOGEN wie Haut
-                {
-                    const dh = Bsub(
-                        (roofF + roofR) / 2,
-                        yRoof - 0.02,
-                        sd * cwK,
-                        (roofF - roofR) / 2,
-                        0.02,
-                        0.022,
-                        M.steel,
-                        Math.max(6, Math.round((roofF - roofR) * 10)),
-                        1
-                    );
-                    bend(dh, "x", "y", (u) => (P.roofArc != null ? P.roofArc : 0.022) * (1 - Math.pow(u, 4)));
-                    g.add(dh);
+                // DAS GERIPPE innen vom Glashaus (`glasRiss`, dieselbe Linie der Fenster): A-Säule, Holm und C-Säule als EIN Strang,
+                // die B-Säule — 5 cm innen von der Haut, unter Säule und Holm (als Kästen auf der alten Breite stachen sie durch die
+                // schmalere Kabine; auf der Linie der Fenster standen sie hinter dem Glas als Käfig)
+                const GR = glasRiss(S, P, blechOrte(S, P)),
+                    yL = (x) => GR.seite(x, GR.gB) + 0.012,
+                    weg = [],
+                    nW = teil(14, 6);
+                for (let i = 0; i <= nW; i++) {
+                    const x = cowlX + ((backX - cowlX) * i) / nW;
+                    weg.push([x, yL(x), sd * (GR.z(x, yL(x)) - 0.05)]);
                 }
+                const sp = strang(weg, [0, 0, 1], 0.035, 0.035, M.steel);
+                sp.userData.blechFest = true;
+                g.add(sp);
+                const xb = P.bSaeule != null ? P.bSaeule : P.kabineMitte,
+                    bs = strang(
+                        [
+                            [xb, GR.gB, sd * (GR.z(xb, GR.gB) - 0.04)],
+                            [xb, yL(xb), sd * (GR.z(xb, yL(xb)) - 0.04)],
+                        ],
+                        [1, 0, 0],
+                        0.035,
+                        0.035,
+                        M.steel
+                    );
+                bs.userData.blechFest = true;
+                g.add(bs);
             }
-        } // Dachholm FOLGT der Haut-Dachkurve
+        } // das Gerippe folgt der Haut
         // Sitze — Reihen an der Kabine verankert (vorn an Cowl, hinten vorm Schott); Lenkrad fix am Brett
         const tueren = P.tueren || 2;
         function seatRow(cx) {
@@ -3084,6 +3070,31 @@
         const me = new THREE.Mesh(geo, m);
         me.castShadow = me.receiveShadow = true;
         return me;
+    }
+    // DAS GETEILTE NETZ: EINE Fläche, ihre Dreiecke nach Stoff in Teile (je ein Mesh) — die Normalen aus der ganzen Fläche, damit
+    // die Grenze zweier Stoffe keine Kante zeigt; ein Teil mit `wende` trägt die gewendeten Normalen (die Innenseite)
+    function teilNetz(pos, teile) {
+        const ganz = new THREE.BufferGeometry();
+        ganz.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+        ganz.setIndex(teile.filter((t) => !t[2]).flatMap((t) => t[1]));
+        ganz.computeVertexNormals();
+        const uv = new THREE.Float32BufferAttribute(new Array((pos.length / 3) * 2).fill(0), 2);
+        return teile
+            .filter((t) => t[1].length)
+            .map(([m, idx, wende]) => {
+                const geo = new THREE.BufferGeometry(),
+                    n = ganz.attributes.normal.clone();
+                if (wende) for (let i = 0; i < n.array.length; i++) n.array[i] = -n.array[i];
+                geo.setAttribute("position", ganz.attributes.position.clone());
+                geo.setAttribute("normal", n);
+                geo.setAttribute("uv", uv.clone());
+                geo.setIndex(idx);
+                const me = new THREE.Mesh(geo, m);
+                me.castShadow = me.receiveShadow = true;
+                me.userData.blechFest = true;
+                me.name = "glashaus";
+                return me;
+            });
     }
     // DER STRANG: ein Rechteck-Profil (b quer, d in der Ebene senkrecht zum Pfad) entlang eines Pfads — Leiste, Feder-Blatt,
     // Kotflügel, Spriegel, Licht-Linie. `quer` steht senkrecht auf dem Pfad; die Enden sind gedeckelt.
@@ -6559,8 +6570,17 @@
                 pillarCurve: 0.045,
                 pillarProfile: 0.024,
                 schweller: 0.08, // GELESEN (992 Seitenansicht): die lackierte Unterkante der Tür 0,21 m über der Straße
-                haunch: 0.035,
-                haunchH: 0.07, // GEWÄHLT nach dem 992: die Hüfte über dem Hinterrad doppelt so weit wie vorn
+                haunch: 0.025, // GEWÄHLT nach ANGABE (992: Karosserie hinten 1,852 m, vorn ≈ 1,80 m — mit `blechBreite` vorn 0,93 m halb)
+                haunchH: 0.07, // GEWÄHLT nach dem 992: die Hüfte über dem Hinterrad deutlich breiter als vorn (0,97 m halb)
+                // DAS GLASHAUS UND DIE HÜFTE (gestalt4) — der Grund des Grundrisses 0,9 m halb statt Spur/2 + 0,13 (bw 0,94): die
+                // Karosserie trägt die Räder, die Kabine steht schmal darin (ANGABE 992: Breite 1,852 m, Spur hinten 1,557 m — die
+                // Spur hier 1,62 m bleibt, sie trägt das Fahren)
+                blechBreite: 0.9,
+                glasBreite: 0.74, // GEWÄHLT nach dem 992: die Scheiben am Gürtel ≈ 1,48 m breit — über dem Hinterrad steht die Schulter
+                kabineEinzug: 0.12, // GEWÄHLT: die Kabine zieht zum Heck ein (der Tropfen von oben, das Fenster endet spitz)
+                kroneIn: 0.22, // GEWÄHLT (OMEN 5.12.): die Kuppe der Kotflügel breiter — das Oval der Lampe verzog sonst zum Tropfen
+                cSaeule: 0.62, // GELESEN (992 Seitenansicht): das Seitenglas endet am Gürtel über der Hinterachse, dahinter Blech
+                cBogen: 0.3, // GELESEN: die Hinterkante des Glases steigt im Bogen nach vorn (die Linie der Fenster des 911)
                 windshieldRake: 1.72, // GELESEN (Windschutz-Fuß 0,36 m HINTER der Vorderachse, Lauf 0,69 m bis zur Dachkante; vorher 2,05 — der Fuß stand 0,09 m hinter der Achse, das Türglas trug eine zweite Säule)
                 backlightRake: 2.75,
                 bugPfeil: 0.2, // GEWÄHLT (kein Grundriss mit Maß gelesen): die Ecke der Schürze 20 cm hinter der Nase
@@ -6638,6 +6658,7 @@
                 heckRund: 0.02, // GEWÄHLT
                 grillH: 0.1, // GEWÄHLT
                 tuerZug: 0.1, // GEWÄHLT
+                cSaeule: 0.45, // GEWÄHLT: hinter dem Seitenglas das Blech über dem Motor (gestalt4)
             },
             // V18.491.151 — first recipe grip≠1 so export gripK = 6*0.85 = 5.1; Lab garage already uses P.grip.
             // GEWÄHLT: der Motor atmet vor dem Hinterrad (`flankeEinlass`)
@@ -6700,7 +6721,8 @@
                 leuchteB: 0.45,
                 tuerZug: 0.03,
             },
-            fx: { sig: "blade" },
+            // gestalt4: der Rahmen der Fenster blank (W222: Chrom rundum, die B-Säule schwarz im Glas) — GELESEN
+            fx: { sig: "blade", dlo: "chrom" },
         },
         kompakt_fwd: {
             kind: "vehicle",
@@ -6735,11 +6757,12 @@
                 backlightRake: 0.78, // GELESEN (Golf 8: Heckscheibe unter dem Spoiler → Fuß 0,8 m je m; vorher 0,62 von der Spoilerkante)
                 dachSpoiler: 0.11, // GELESEN (Golf 8: der Dachspoiler steht 0,11 m über die Scheibe hinaus, ein dunkler Schlitz darunter)
                 heckAbsatz: 0.08, // GEWÄHLT nach dem Bild (vorher 0,15 — der Absatz las sich als Ladefläche eines Kombis; der Scheibenfuß trifft die geneigte Klappe über `heckSturz`; gelesen 0,15 scheinbar, 0,29 tiefen-korrigiert)
-                cSaeule: 0.65, // GELESEN (das Seitenglas endet 0,04 m VOR der Hinterachse, die Heckscheibe fußt 0,6–0,7 m dahinter: die C-Säule ist Blech)
+                cSaeule: 0.95, // GELESEN (Golf 8: hinter der Hintertür ein kleines festes Glas, dann die breite D-Säule über dem Hinterrad bis zur Klappe; vorher 0,65 — das Eckfenster las sich als Kombi)
+                cBogen: 0.15, // GELESEN: die Säule lehnt oben nach vorn
                 schweller: 0.13, // GELESEN (Golf 8: Unterkante der Tür 0,264 m über der Straße)
                 bugStirn: 0.51, // GELESEN (Golf 8, tiefen-korrigiert ± 0,04; roh 0,59)
                 bugSturz: 0.59, // GELESEN (± 0,05 m je m)
-                heckStirn: 0.56, // GELESEN (tiefen-korrigiert ± 0,04; roh 0,63)
+                heckStirn: 0.62, // GELESEN (Golf 8: die Oberkante des Stoßfängers; vorher 0,56 tiefen-korrigiert — gestalt4: das Heck zieht unter den Leuchten ein, die Klappe darüber steht schräg)
                 heckSturz: 0.37, // GELESEN (± 0,05)
                 radlaufV: 0.045, // Spalt Reifen ↔ Scheitel des Radlaufs vorn, m — GELESEN (Golf 8, ± 0,01)
                 radlaufH: 0.056,
