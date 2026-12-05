@@ -46,11 +46,13 @@
    "-1269,-976",
    "-1290,-1307",
    "-1436,1410",
+   "-1542,-4177",
    "-1673,1075",
    "-1866,-881",
    "-2062,-2455",
    "-2484,-2902",
    "-259,-153",
+   "-2689,-3714",
    "-2897,-2482",
    "-3251,361",
    "-3384,-875",
@@ -70,6 +72,7 @@
    "-54,-182",
    "-610,636",
    "-644,2946",
+   "-851,-3696",
    "-980,-1103",
    "-993,-1410",
    "1147,-1087",
@@ -88,7 +91,7 @@
   "schlechtester": {
    "rodung_bevoelkerung_r": {
     "wert": 0.95,
-    "ort": "-1436,1410"
+    "ort": "-610,636"
    },
    "bildpaar_10km_delta_e_tat": {
     "wert": 12.98,
@@ -99,7 +102,7 @@
     "ort": "-259,-153"
    }
   },
-  "akten": 2270,
+  "akten": 2298,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
