@@ -684,230 +684,312 @@
             parzellen = [],
             summe = 0,
             G2 = {};
-        for (var gk = 0; gk < gewanne.length && summe < sollM2; gk++) {
-            var W = gewanne[gk];
-            // DAS GEWANN LIEGT ZWISCHEN WEGEN UND GELÄNDEKANTEN (flur22): der Block des Rasters liest sein Land je Zelle (`zelleM`) —
-            // was den Pflug trägt (Gefälle ≤ ACKER_LAND), was nur die Bank trägt (bis `terrasse.hangMax`), was Allmend bleibt — und
-            // jeden Weg der Gemarkung als Grenze (die Zellen an seiner Achse). Jedes zusammenhängende Stück Pflugland zwischen Wegen
-            // und Kanten, das eine Parzelle des Vorbilds trägt (ihr 5. Perzentil), ist EIN Gewann des Pflugs mit dem Gefälle SEINER
-            // Zellen, eigener Teilung und eigener Richtung: der Kopf seiner Streifen stößt an den Weg, der es am längsten säumt
-            // (Braunton Great Field, Devon: „public rights of way are sited along the medieval headlands of the stripfields“, Devon
-            // County Council, Historic Environment — die Wege liegen auf den Anwanden), oder die Streifen laufen längs an ihm, wo das
-            // Stück so mehr als doppelt so lang ist oder der Hang den Kopf am Weg nicht trägt (NRCS 330, unten). Was nur die Bank
-            // trägt, ist das Gewann der Terrasse des Blocks, mit dem Gefälle seiner Zellen, längs der Höhenlinie.
-            // Bis hier trug der ganze Block EINE Form nach dem Mittel aus fünf Punkten, und ein Weg teilte ihn als Vorzeichen zu
-            // seinem nächsten Stück (flur13, flur17): am Ort Daetert lagen Dorf, Ebene (3–4 %) und Steilhang in einem Block von
-            // 260 × 210 m (Mittel 34 %) — die Ebene vor der Mauer wurde terrassiert, quer über ihre Wege; der Block daneben zerfiel an
-            // 13 Wegen in 33 Vorzeichen-Stücke EINER Richtung, 28 davon ohne Acker (Äcker im Fenster vor der Pose 0, an über der
-            // Hälfte der Weg-Seiten kein Acker binnen 60 m)
-            var nI = Math.max(1, Math.round((W.u1 - W.u0) / F.zelleM)),
-                nJ = Math.max(1, Math.round((W.v1 - W.v0) / F.zelleM)),
-                cu = (W.u1 - W.u0) / nI,
-                cv = (W.v1 - W.v0) / nJ,
-                kl = new Int8Array(nI * nJ), // 0 Pflug · 1 Bank · 2 Allmend
-                wegZ = new Int32Array(nI * nJ), // der Weg an der Zelle (Nr. + 1) und seine Richtung dort
-                wegX = new Float32Array(nI * nJ),
-                wegY = new Float32Array(nI * nJ),
-                st = new Int32Array(nI * nJ), // das Stück der Zelle (Nr. + 1)
-                bank = { n: 0, gm: 0, gx: 0, gz: 0 };
-            for (var zi = 0; zi < nI; zi++)
-                for (var zj = 0; zj < nJ; zj++) {
-                    var zp = welt(W.u0 + (zi + 0.5) * cu, W.v0 + (zj + 0.5) * cv),
-                        zg = Math.hypot(zp.x, zp.z) > rLand ? Infinity : gefaelle(zp.x, zp.z, G2);
-                    kl[zi * nJ + zj] = zg <= hangAcker ? 0 : zg <= T.hangMax ? 1 : 2;
-                    if (zg > hangAcker && zg <= T.hangMax) {
-                        bank.n++;
-                        bank.gm += zg;
-                        bank.gx += G2.gx;
-                        bank.gz += G2.gz;
-                    }
-                }
-            // die Zellen am Weg: je Meter seiner Achse die Zellen, deren Mitte ≤ ¾ Zelle neben ihr liegt (dicht gegen die Flutung)
-            for (var ws = 0; ws < wegStuecke.length; ws += 5) {
-                var a0 = wegStuecke[ws] * cT + wegStuecke[ws + 1] * sT,
-                    b0 = -wegStuecke[ws] * sT + wegStuecke[ws + 1] * cT,
-                    a1 = wegStuecke[ws + 2] * cT + wegStuecke[ws + 3] * sT,
-                    b1 = -wegStuecke[ws + 2] * sT + wegStuecke[ws + 3] * cT;
-                if (Math.max(a0, a1) < W.u0 - cu || Math.min(a0, a1) > W.u1 + cu || Math.max(b0, b1) < W.v0 - cv || Math.min(b0, b1) > W.v1 + cv) continue; // prettier-ignore
-                var wl = Math.hypot(a1 - a0, b1 - b0),
-                    wn = Math.max(1, Math.ceil(wl));
-                for (var wt = 0; wt <= wn; wt++) {
-                    var wu = a0 + ((a1 - a0) * wt) / wn,
-                        wv = b0 + ((b1 - b0) * wt) / wn,
-                        wi0 = Math.floor((wu - W.u0) / cu),
-                        wj0 = Math.floor((wv - W.v0) / cv);
-                    for (var wi = wi0 - 1; wi <= wi0 + 1; wi++)
-                        for (var wj = wj0 - 1; wj <= wj0 + 1; wj++) {
-                            if (wi < 0 || wj < 0 || wi >= nI || wj >= nJ) continue;
-                            if (Math.hypot(W.u0 + (wi + 0.5) * cu - wu, W.v0 + (wj + 0.5) * cv - wv) > 0.75 * F.zelleM) continue;
-                            wegZ[wi * nJ + wj] = wegStuecke[ws + 4] + 1;
-                            wegX[wi * nJ + wj] = (wegStuecke[ws + 2] - wegStuecke[ws]) / wl;
-                            wegY[wi * nJ + wj] = (wegStuecke[ws + 3] - wegStuecke[ws + 1]) / wl;
-                        }
+        // DER WEG IST DIE KANTE DES BLOCKS (flur24): die Flur liest ihr Land auf EINEM Raster der Zellen (`zelleM`, im Rahmen des
+        // Orts gedreht um th) — was den Pflug trägt (Gefälle ≤ ACKER_LAND), was nur die Bank trägt (bis `terrasse.hangMax`), was
+        // Allmend bleibt — und jeden Weg der Gemarkung als Kante (die Zellen an seiner Achse). Jedes zusammenhängende Stück Pflugland
+        // zwischen Wegen und Geländekanten ist EIN Block, und er ist das Gewann des Pflugs: mit dem Gefälle SEINER Zellen, eigener
+        // Teilung und eigener Richtung; seine Streifen stoßen mit dem Kopf an den Weg, der ihn am längsten säumt, oder laufen längs
+        // an ihm (Braunton Great Field, Devon: „public rights of way are sited along the medieval headlands of the stripfields“,
+        // Devon County Council, Historic Environment — die Wege liegen auf den Anwanden; Parish & Müller, Procedural Modeling of
+        // Cities 2001: die Blöcke sind die Flächen, die die Straßen umschließen, jede Parzelle teilt den Block mit Zugang zur
+        // Straße). Wo kein Weg den Block auf die Länge eines Streifens schließt (`laengeMaxM` 400 m), teilt ihn die Anwand quer in
+        // Furlongs (`streifenLegen`); das feste Raster der Gewanne (`Uk`, `Vk`) trägt nur noch die Folge der Nähe zum Hof und das
+        // Gewann der Terrasse (was nur die Bank trägt, längs der Höhenlinie — der Steilhang trägt keinen Weg).
+        // Bis flur24 war das feste Raster der Entscheider jedes Blocks und der Weg nur eine Zellen-Grenze in ihm: der Rand des
+        // Rasters schnitt das Land neben dem Weg in Zwickel unter 1 000 m² (Gras), in Läufe unter 500 m² und in Stücke, deren
+        // Streifen im Nachbar-Stück endeten — an Daetert lag der erste Acker p50 35 m vom Rand des Wegs (Soll: die halbe Anwand 4 m).
+        // DIE KOSTEN FOLGEN DEM SOLL: die Blöcke wachsen aus den Zellen der Gewanne in der Folge ihrer Nähe zum Hof (Thünen, unten),
+        // die Zelle liest ihren Grund erst, wenn eine Flutung sie erreicht; liegt das Soll und ist das nächste Gewann weiter vom Hof
+        // als der letzte Acker des Solls, endet die Suche (der Acker dahinter fiele ohnehin)
+        var Z = F.zelleM,
+            gN = 2 * Math.ceil(rLand / Z) + 2,
+            g0 = -(gN / 2) * Z,
+            nG = gN * gN,
+            kl = new Int8Array(nG).fill(-1), // 0 Pflug · 1 Bank · 2 Allmend, −1 ungelesen
+            gmZ = new Float32Array(nG),
+            gxZ = new Float32Array(nG),
+            gzZ = new Float32Array(nG),
+            wegZ = new Int32Array(nG), // der Weg an der Zelle (Nr. + 1) und seine Richtung dort
+            wegX = new Float32Array(nG),
+            wegY = new Float32Array(nG),
+            zone = new Int32Array(nG), // der Block der Flutung (Nr. + 1)
+            st = new Int32Array(nG); // das Gewann der Zelle (Nr. + 1)
+        var klVon = function (c) {
+            if (kl[c] < 0) {
+                var zp = welt(g0 + (Math.floor(c / gN) + 0.5) * Z, g0 + ((c % gN) + 0.5) * Z),
+                    zg = Math.hypot(zp.x, zp.z) > rLand ? Infinity : gefaelle(zp.x, zp.z, G2);
+                kl[c] = zg <= hangAcker ? 0 : zg <= T.hangMax ? 1 : 2;
+                if (zg < Infinity) {
+                    gmZ[c] = zg;
+                    gxZ[c] = G2.gx;
+                    gzZ[c] = G2.gz;
                 }
             }
-            // die Stücke: die Flutung über die Pflug-Zellen ohne Weg (vier Nachbarn), je Stück sein Gefälle und seine Wege am Saum
-            var stuecke = [];
-            for (var z0 = 0; z0 < nI * nJ; z0++) {
-                if (kl[z0] !== 0 || wegZ[z0] || st[z0]) continue;
-                var Q = { zellen: [z0], gm: 0, gx: 0, gz: 0, saum: {} };
-                st[z0] = -1;
-                for (var zq = 0; zq < Q.zellen.length; zq++) {
-                    var zc = Q.zellen[zq],
-                        ci = Math.floor(zc / nJ),
-                        cj = zc % nJ,
-                        cp = welt(W.u0 + (ci + 0.5) * cu, W.v0 + (cj + 0.5) * cv);
-                    Q.gm += gefaelle(cp.x, cp.z, G2);
-                    Q.gx += G2.gx;
-                    Q.gz += G2.gz;
+            return kl[c];
+        };
+        // die Zellen am Weg: je Meter seiner Achse die Zellen, deren Mitte ≤ ¾ Zelle neben ihr liegt (dicht gegen die Flutung)
+        for (var ws = 0; ws < wegStuecke.length; ws += 5) {
+            var a0 = wegStuecke[ws] * cT + wegStuecke[ws + 1] * sT,
+                b0 = -wegStuecke[ws] * sT + wegStuecke[ws + 1] * cT,
+                a1 = wegStuecke[ws + 2] * cT + wegStuecke[ws + 3] * sT,
+                b1 = -wegStuecke[ws + 2] * sT + wegStuecke[ws + 3] * cT;
+            var wl = Math.hypot(a1 - a0, b1 - b0),
+                wn = Math.max(1, Math.ceil(wl));
+            for (var wt = 0; wt <= wn; wt++) {
+                var wu = a0 + ((a1 - a0) * wt) / wn,
+                    wv = b0 + ((b1 - b0) * wt) / wn,
+                    wi0 = Math.floor((wu - g0) / Z),
+                    wj0 = Math.floor((wv - g0) / Z);
+                for (var wi = wi0 - 1; wi <= wi0 + 1; wi++)
+                    for (var wj = wj0 - 1; wj <= wj0 + 1; wj++) {
+                        if (wi < 0 || wj < 0 || wi >= gN || wj >= gN) continue;
+                        if (Math.hypot(g0 + (wi + 0.5) * Z - wu, g0 + (wj + 0.5) * Z - wv) > 0.75 * Z) continue;
+                        wegZ[wi * gN + wj] = wegStuecke[ws + 4] + 1;
+                        wegX[wi * gN + wj] = (wegStuecke[ws + 2] - wegStuecke[ws]) / wl;
+                        wegY[wi * gN + wj] = (wegStuecke[ws + 3] - wegStuecke[ws + 1]) / wl;
+                    }
+            }
+        }
+        // die Flutung ab z0 über die Pflug-Zellen ohne Weg (vier Nachbarn), deren Marke `mk` 0 ist → die Zellen
+        var fluten = function (z0, mk, nr) {
+            var Q = [z0];
+            mk[z0] = nr;
+            for (var zq = 0; zq < Q.length; zq++) {
+                var ci = Math.floor(Q[zq] / gN),
+                    cj = Q[zq] % gN;
+                for (var zn = 0; zn < 4; zn++) {
+                    var ni = ci + (zn === 0 ? 1 : zn === 1 ? -1 : 0),
+                        nj = cj + (zn === 2 ? 1 : zn === 3 ? -1 : 0),
+                        nz = ni * gN + nj;
+                    if (ni < 0 || nj < 0 || ni >= gN || nj >= gN || mk[nz] || wegZ[nz] || klVon(nz) !== 0) continue;
+                    mk[nz] = nr;
+                    Q.push(nz);
+                }
+            }
+            return Q;
+        };
+        var minStueck = F.parzelleM2 * Math.exp(-1.645 * F.parzelleSigma),
+            stuecke = [],
+            zonen = 0;
+        // DER BLOCK AUS DER ZELLE z0 → sein Gewann (ab der kleinsten Parzelle des Vorbilds, mit Gefälle, Saum und Rahmen)
+        var blockAus = function (z0) {
+            var nz0 = ++zonen,
+                T2 = [fluten(z0, zone, nz0)];
+            T2.forEach(function (L) {
+                if (L.length * Z * Z < minStueck) return;
+                L.sort(function (a, b) {
+                    return a - b;
+                });
+                var G = { zellen: L, zone: nz0, nr: stuecke.length + 1, gm: 0, gx: 0, gz: 0, saum: {}, box: { u0: Infinity, u1: -Infinity, v0: Infinity, v1: -Infinity } }; // prettier-ignore
+                stuecke.push(G);
+                for (var q2 = 0; q2 < L.length; q2++) {
+                    var zc = L[q2],
+                        ci = Math.floor(zc / gN),
+                        cj = zc % gN;
+                    st[zc] = G.nr;
+                    G.gm += gmZ[zc];
+                    G.gx += gxZ[zc];
+                    G.gz += gzZ[zc];
+                    G.box.u0 = Math.min(G.box.u0, g0 + ci * Z);
+                    G.box.u1 = Math.max(G.box.u1, g0 + (ci + 1) * Z);
+                    G.box.v0 = Math.min(G.box.v0, g0 + cj * Z);
+                    G.box.v1 = Math.max(G.box.v1, g0 + (cj + 1) * Z);
                     for (var zn = 0; zn < 4; zn++) {
                         var ni = ci + (zn === 0 ? 1 : zn === 1 ? -1 : 0),
                             nj = cj + (zn === 2 ? 1 : zn === 3 ? -1 : 0),
-                            nz = ni * nJ + nj;
-                        if (ni < 0 || nj < 0 || ni >= nI || nj >= nJ) continue;
-                        if (wegZ[nz]) {
-                            var sm = Q.saum[wegZ[nz]] || (Q.saum[wegZ[nz]] = { n: 0, x: 0, z: 0 }),
-                                sv = sm.x * wegX[nz] + sm.z * wegY[nz] < 0 ? -1 : 1;
-                            sm.n++;
-                            sm.x += sv * wegX[nz];
-                            sm.z += sv * wegY[nz];
-                        } else if (kl[nz] === 0 && !st[nz]) {
-                            st[nz] = -1;
-                            Q.zellen.push(nz);
-                        }
+                            nz = ni * gN + nj;
+                        if (ni < 0 || nj < 0 || ni >= gN || nj >= gN || !wegZ[nz]) continue;
+                        var sm = G.saum[wegZ[nz]] || (G.saum[wegZ[nz]] = { n: 0, x: 0, z: 0 }),
+                            sv2 = sm.x * wegX[nz] + sm.z * wegY[nz] < 0 ? -1 : 1;
+                        sm.n++;
+                        sm.x += sv2 * wegX[nz];
+                        sm.z += sv2 * wegY[nz];
                     }
                 }
-                if (Q.zellen.length * cu * cv >= F.parzelleM2 * Math.exp(-1.645 * F.parzelleSigma)) stuecke.push(Q);
-            }
-            stuecke.sort(function (a, b) {
-                return b.zellen.length - a.zellen.length || a.zellen[0] - b.zellen[0];
+                gewannLegen(G);
             });
-            for (var zs = 0; zs < nI * nJ; zs++) st[zs] = 0;
-            stuecke.forEach(function (Q, k) {
-                Q.nr = k + 1;
-                for (var q = 0; q < Q.zellen.length; q++) st[Q.zellen[q]] = k + 1;
-            });
-            if (bank.n * cu * cv >= F.parzelleM2) stuecke.push(null); // das Gewann der Terrasse, nach dem Pflug
-            if (!stuecke.length) {
-                mass.steileGewanne++;
-                continue; // zu steil für jede Bank: das Land bleibt Allmend
-            }
-            var imGewann = [],
-                pflugImGewann = 0;
-            for (var fo = 0; fo < stuecke.length; fo++) {
-                var stueck = stuecke[fo],
-                    terr = !stueck,
-                    zN = terr ? bank.n : stueck.zellen.length,
-                    gm = (terr ? bank : stueck).gm / zN,
-                    gx = (terr ? bank : stueck).gx / zN,
-                    gz = (terr ? bank : stueck).gz / zN;
-                pflugImGewann = terr ? imGewann.length : 0;
-                var strom = "gewann:" + W.i + ":" + W.j + (fo ? ":" + (terr ? "bank" : fo) : "");
-                // DIE RICHTUNG DES GEWANNS (plan-lokal): ab `konturHang` quer zum Hang, längs der Höhenlinie (die Bank und der Pflug-Acker);
-                // im Flachen trägt jedes Gewann seine eigene Richtung aus seinem Strom (bis hier zwei Richtungen im Schachbrett: die
-                // Dorf-Flur las als Strichcode)
-                var dx, dz;
-                if (terr || gm > F.konturHang) {
-                    var gl = Math.hypot(gx, gz) || 1;
-                    dx = -gz / gl;
-                    dz = gx / gl;
-                    // DER PFLUG-ACKER AM HANG LIEGT IM GEWANN (flur13): liegt eine Achse des Gewanns so nah an der Höhenlinie, dass ihr
-                    // Gefälle längs ≤ der Hälfte des Hangs und ≤ 4 % bleibt (USDA NRCS Conservation Practice Standard 330 „Contour
-                    // Farming“ 2017: „maximum row grade … one-half of the up-and-down-hill slope … maximum 4-percent“), läuft der Streifen
-                    // längs ihr — von Anwand zu Anwand, der Kopf rechtwinklig am Weg; die Bank der Terrasse bleibt auf der Höhenlinie
-                    var au = dx * cT + dz * sT,
-                        av = -dx * sT + dz * cT,
-                        sa = Math.min(Math.abs(au), Math.abs(av));
-                    if (!terr && sa <= 0.5 && gm * sa <= 0.04) {
-                        if (Math.abs(au) >= Math.abs(av)) (dx = cT), (dz = sT);
-                        else (dx = -sT), (dz = cT);
-                    }
-                } else {
-                    // im Flachen läuft der Streifen von Anwand zu Anwand: längs einer Achse des Blocks (aus seinem Strom), sein Kopf stößt
-                    // rechtwinklig an den Weg der Flur (flur13; bis hier lag er in jeder Richtung, der Kopf schräg an der Grenze)
-                    var wR = th + (S("richtung:" + W.i + ":" + W.j + (fo ? ":" + fo : ""))() < 0.5 ? 0 : Math.PI / 2);
-                    dx = Math.cos(wR);
-                    dz = Math.sin(wR);
+        };
+        var kandidaten = [],
+            pflugEimer = new Map();
+        // die Äcker jedes gelegten Gewanns in Eimern: jedes spätere Gewann und die Bank weichen ihnen um den Rain (zwei Gewanne
+        // stoßen nie aneinander, auch wo ihr Pflugland Zelle an Zelle liegt)
+        var eimerLegen = function (p) {
+            var r = Math.hypot(p.ex, p.ez);
+            for (var i = Math.floor((p.cx - r) / F.eimerM); i <= Math.floor((p.cx + r) / F.eimerM); i++)
+                for (var j = Math.floor((p.cz - r) / F.eimerM); j <= Math.floor((p.cz + r) / F.eimerM); j++) {
+                    var L = pflugEimer.get(i * 65536 + j);
+                    if (!L) pflugEimer.set(i * 65536 + j, (L = []));
+                    L.push(p);
                 }
-                // DER WEG IST DIE ANWAND DES GEWANNS (flur13, flur22): säumt ein Weg das Stück auf `laengeMinM`, stoßen seine Streifen
-                // rechtwinklig an den längsten (der Weg ist ihre Anwand) oder laufen längs an ihm (er ist ihr Rain) — am Hang nur, was
-                // die Regel der Höhenlinie trägt (NRCS 330, oben)
-                if (!terr) {
-                    var wBest = null;
-                    for (var sk in stueck.saum) if (!wBest || stueck.saum[sk].n > wBest.n) wBest = stueck.saum[sk];
-                    if (wBest && wBest.n * F.zelleM >= F.laengeMinM) {
-                        var vl = Math.hypot(wBest.x, wBest.z) || 1,
-                            wx = wBest.x / vl,
-                            wz = wBest.z / vl,
-                            gk2 = Math.hypot(gx, gz) || 1,
-                            kx = -gz / gk2,
-                            kz = gx / gk2;
-                        var richtungen = [
-                            [-wz, wx],
-                            [wx, wz],
-                        ].map(function (c) {
-                            // die Länge des Stücks längs der Richtung, und ob der Hang sie trägt
-                            var lo = Infinity,
-                                hi = -Infinity,
-                                cu2 = c[0] * cT + c[1] * sT,
-                                cv2 = -c[0] * sT + c[1] * cT;
-                            for (var q = 0; q < stueck.zellen.length; q++) {
-                                var p = (Math.floor(stueck.zellen[q] / nJ) + 0.5) * cu * cu2 + ((stueck.zellen[q] % nJ) + 0.5) * cv * cv2;
-                                if (p < lo) lo = p;
-                                if (p > hi) hi = p;
-                            }
-                            var sa2 = Math.abs(c[0] * kz - c[1] * kx);
-                            return { c: c, lang: hi - lo, traegt: gm * sa2 <= 0.04 };
-                        });
-                        // DER KOPF AM WEG TRÄGT NUR, WAS EINE PARZELLE TRÄGT (flur23): stößt der Streifen rechtwinklig an den Weg, ist das
-                        // Stück so tief, wie er lang ist — trägt diese Tiefe samt Anwand keine kleinste Parzelle (`parzelleMinM2` bei der
-                        // Breite des Vorbilds, 500 / 9,6 ≈ 52 m), läuft er längs am Weg (der Weg ist sein Rain, der erste Streifen liegt an
-                        // ihm). Bis hier stand das Stück zwischen zwei nahen Wegen quer geteilt und jeder Lauf unter 500 m² blieb Gras:
-                        // an Daetert lagen 141 Seiten fremder Feldwege am Pflugland, die Lücke zum ersten Streifen p50 35 m. Das Vorbild:
-                        // die Streifen eines Furlongs laufen alle in EINER Richtung, sie „abut upon a boundary at right angles“ (Gray,
-                        // English Field Systems 1915: die butts) — der Streifen liegt an der Grenze, 4,6–20 m breit, ≈ 200 m lang
-                        var kurz = richtungen[0].lang < F.parzelleMinM2 / F.breiteM + F.anwandM;
-                        var kopfAmWeg = richtungen[0],
-                            laengs = richtungen[1],
-                            wahl = kopfAmWeg.traegt && !kurz && !(laengs.traegt && laengs.lang > 2 * kopfAmWeg.lang) ? kopfAmWeg : laengs.traegt ? laengs : kopfAmWeg.traegt ? kopfAmWeg : null; // prettier-ignore
-                        if (wahl) {
-                            dx = wahl.c[0];
-                            dz = wahl.c[1];
-                        }
-                    }
+        };
+        var eimerFrei = function (o) {
+            var ro = Math.hypot(o.ex, o.ez) + furcheM * F.rainFurchen[0];
+            for (var ei = Math.floor((o.cx - ro) / F.eimerM); ei <= Math.floor((o.cx + ro) / F.eimerM); ei++)
+                for (var ej = Math.floor((o.cz - ro) / F.eimerM); ej <= Math.floor((o.cz + ro) / F.eimerM); ej++) {
+                    var EL = pflugEimer.get(ei * 65536 + ej) || [];
+                    for (var k = 0; k < EL.length; k++) if (fachwerkKern().obbSep(o, EL[k]) < furcheM * F.rainFurchen[0]) return false;
                 }
-                streifenLegen(W, dx, dz, S(strom), stueck);
+            return true;
+        };
+        // DAS GEWANN DES PFLUGS: Richtung und Streifen eines Blocks
+        var gewannLegen = function (stueck) {
+            var zN = stueck.zellen.length,
+                gm = stueck.gm / zN,
+                gx = stueck.gx / zN,
+                gz = stueck.gz / zN,
+                name = ":" + stueck.zellen[0];
+            // DIE RICHTUNG DES GEWANNS (plan-lokal): ab `konturHang` quer zum Hang, längs der Höhenlinie; im Flachen trägt jedes
+            // Gewann seine eigene Richtung aus seinem Strom (bis hier zwei Richtungen im Schachbrett: die Dorf-Flur las als Strichcode)
+            var dx, dz;
+            if (gm > F.konturHang) {
+                var gl = Math.hypot(gx, gz) || 1;
+                dx = -gz / gl;
+                dz = gx / gl;
+                // DER PFLUG-ACKER AM HANG LIEGT IM GEWANN (flur13): liegt eine Achse des Rasters so nah an der Höhenlinie, dass ihr
+                // Gefälle längs ≤ der Hälfte des Hangs und ≤ 4 % bleibt (USDA NRCS Conservation Practice Standard 330 „Contour
+                // Farming“ 2017: „maximum row grade … one-half of the up-and-down-hill slope … maximum 4-percent“), läuft der Streifen
+                // längs ihr
+                var au = dx * cT + dz * sT,
+                    av = -dx * sT + dz * cT,
+                    sa = Math.min(Math.abs(au), Math.abs(av));
+                if (sa <= 0.5 && gm * sa <= 0.04) {
+                    if (Math.abs(au) >= Math.abs(av)) (dx = cT), (dz = sT);
+                    else (dx = -sT), (dz = cT);
+                }
+            } else {
+                var wR = th + (S("richtung" + name)() < 0.5 ? 0 : Math.PI / 2);
+                dx = Math.cos(wR);
+                dz = Math.sin(wR);
             }
-            var hofNah = new Map();
-            imGewann.forEach(function (p) {
+            // DER WEG IST DIE ANWAND DES GEWANNS (flur13, flur22): säumt ein Weg den Block auf `laengeMinM`, stoßen seine Streifen
+            // rechtwinklig an den längsten (der Weg ist ihre Anwand) oder laufen längs an ihm (er ist ihr Rain) — am Hang nur, was
+            // die Regel der Höhenlinie trägt (NRCS 330, oben)
+            var wBest = null;
+            for (var sk in stueck.saum) if (!wBest || stueck.saum[sk].n > wBest.n) wBest = stueck.saum[sk];
+            if (wBest && wBest.n * Z >= F.laengeMinM) {
+                var vl = Math.hypot(wBest.x, wBest.z) || 1,
+                    wx = wBest.x / vl,
+                    wz2 = wBest.z / vl,
+                    gk2 = Math.hypot(gx, gz) || 1,
+                    kx = -gz / gk2,
+                    kz = gx / gk2;
+                var richtungen = [
+                    [-wz2, wx],
+                    [wx, wz2],
+                ].map(function (c) {
+                    // die Länge des Blocks längs der Richtung, und ob der Hang sie trägt
+                    var lo = Infinity,
+                        hi = -Infinity,
+                        cu2 = c[0] * cT + c[1] * sT,
+                        cv2 = -c[0] * sT + c[1] * cT;
+                    for (var q = 0; q < stueck.zellen.length; q++) {
+                        var p = (Math.floor(stueck.zellen[q] / gN) + 0.5) * Z * cu2 + ((stueck.zellen[q] % gN) + 0.5) * Z * cv2;
+                        if (p < lo) lo = p;
+                        if (p > hi) hi = p;
+                    }
+                    var sa2 = Math.abs(c[0] * kz - c[1] * kx);
+                    return { c: c, lang: hi - lo, traegt: gm * sa2 <= 0.04 };
+                });
+                // DER KOPF AM WEG TRÄGT NUR, WAS EINE PARZELLE TRÄGT (flur23): stößt der Streifen rechtwinklig an den Weg, ist der
+                // Block so tief, wie er lang ist — trägt diese Tiefe samt Anwand keine kleinste Parzelle (`parzelleMinM2` bei der
+                // Breite des Vorbilds, 500 / 9,6 ≈ 52 m), läuft er längs am Weg (der Weg ist sein Rain, der erste Streifen liegt an
+                // ihm). Das Vorbild: die Streifen eines Furlongs laufen alle in EINER Richtung, sie „abut upon a boundary at right
+                // angles“ (Gray, English Field Systems 1915: die butts) — der Streifen liegt an der Grenze, 4,6–20 m breit, ≈ 200 m lang
+                var kurz = richtungen[0].lang < F.parzelleMinM2 / F.breiteM + F.anwandM;
+                var kopfAmWeg = richtungen[0],
+                    laengs = richtungen[1],
+                    wahl = kopfAmWeg.traegt && !kurz && !(laengs.traegt && laengs.lang > 2 * kopfAmWeg.lang) ? kopfAmWeg : laengs.traegt ? laengs : kopfAmWeg.traegt ? kopfAmWeg : null; // prettier-ignore
+                if (wahl) {
+                    dx = wahl.c[0];
+                    dz = wahl.c[1];
+                }
+            }
+            var vor = kandidaten.length;
+            streifenLegen(stueck.box, dx, dz, S("gewann" + name), stueck, gm);
+            for (var kv = vor; kv < kandidaten.length; kv++) eimerLegen(kandidaten[kv]);
+        };
+        // die Weite zum Hof, bis zu der die Äcker das Soll tragen (Infinity, solange es nicht liegt)
+        var sollWeite = function () {
+            var d = kandidaten.map(function (p) {
                 var u = p.cx * cT + p.cz * sT,
                     v = -p.cx * sT + p.cz * cT;
-                hofNah.set(p, hofWeit(u, u, v, v));
+                return [hofWeit(u, u, v, v), 4 * p.ex * p.ez];
             });
-            imGewann.sort(function (a, b) {
-                return hofNah.get(a) - hofNah.get(b) || a.cx - b.cx || a.cz - b.cz;
+            d.sort(function (a, b) {
+                return a[0] - b[0];
             });
-            for (var pk = 0; pk < imGewann.length && summe < sollM2; pk++) {
-                var q = imGewann[pk],
-                    fl = 4 * q.ex * q.ez;
-                parzellen.push(q);
-                summe += fl;
-                if (q.rainM) {
-                    mass.raine++;
-                    mass.rainM2 += q.rainM * 2 * q.ex;
+            for (var k = 0, s = 0; k < d.length; k++) if ((s += d[k][1]) >= sollM2) return d[k][0];
+            return Infinity;
+        };
+        // DIE BLÖCKE DES PFLUGS: aus den Zellen der Gewanne des Rasters, das nächste zuerst
+        for (var gk = 0; gk < gewanne.length; gk++) {
+            var W = gewanne[gk];
+            if (W.d > sollWeite()) break;
+            for (var bi = Math.max(0, Math.ceil((W.u0 - g0) / Z - 0.5)); bi <= Math.min(gN - 1, Math.floor((W.u1 - g0) / Z - 0.5)); bi++)
+                for (var bj = Math.max(0, Math.ceil((W.v0 - g0) / Z - 0.5)); bj <= Math.min(gN - 1, Math.floor((W.v1 - g0) / Z - 0.5)); bj++) {
+                    var bc = bi * gN + bj;
+                    if (!zone[bc] && !wegZ[bc] && klVon(bc) === 0) blockAus(bc);
                 }
-                if (q.terrasse) {
-                    mass.terrassen++;
-                    mass.terrasseM2 += fl;
-                }
-                ecken(q).forEach(function (e) {
-                    mass.randM = Math.max(mass.randM, Math.hypot(e.x, e.z));
-                });
-            }
         }
-        // DIE STREIFEN EINES GEWANNS im Block `W` in der Richtung (dx, dz) aus dem Strom `B` → `imGewann`; `stueck`: das Stück Pflugland
-        // zwischen den Wegen (seine Zellen `st`, kein Schritt liegt in einem anderen Stück), null für das Gewann der Terrasse
-        function streifenLegen(W, dx, dz, B, stueck) {
+        // DAS GEWANN DER TERRASSE (flur22): was im Block des festen Rasters nur die Bank trägt, mit dem Gefälle seiner Zellen, längs
+        // der Höhenlinie — das Raster ist hier der Fall ohne Weg (der Steilhang trägt keinen)
+        for (var tk = 0; tk < gewanne.length; tk++) {
+            var WT = gewanne[tk];
+            if (WT.d > sollWeite()) break;
+            var bank = { n: 0, gm: 0, gx: 0, gz: 0 },
+                pflug = 0;
+            for (var ti = Math.max(0, Math.ceil((WT.u0 - g0) / Z - 0.5)); ti <= Math.min(gN - 1, Math.floor((WT.u1 - g0) / Z - 0.5)); ti++)
+                for (var tj = Math.max(0, Math.ceil((WT.v0 - g0) / Z - 0.5)); tj <= Math.min(gN - 1, Math.floor((WT.v1 - g0) / Z - 0.5)); tj++) {
+                    var tc = ti * gN + tj,
+                        tkl = klVon(tc);
+                    if (tkl === 0) pflug++;
+                    if (tkl !== 1) continue;
+                    bank.n++;
+                    bank.gm += gmZ[tc];
+                    bank.gx += gxZ[tc];
+                    bank.gz += gzZ[tc];
+                }
+            if (bank.n * Z * Z < F.parzelleM2) {
+                if (!pflug) mass.steileGewanne++; // zu steil für jede Bank: das Land bleibt Allmend
+                continue;
+            }
+            var tl = Math.hypot(bank.gx, bank.gz) || 1;
+            streifenLegen(WT, -bank.gz / tl, bank.gx / tl, S("gewann:" + WT.i + ":" + WT.j + ":bank"), null, bank.gm / bank.n);
+        }
+        // DIE NÄHE ZUM HOF (Thünen 1826) wählt die Äcker bis zum Soll: der nächste zuerst, Pflug und Bank in EINER Folge
+        var hofNah = new Map();
+        kandidaten.forEach(function (p) {
+            var u = p.cx * cT + p.cz * sT,
+                v = -p.cx * sT + p.cz * cT;
+            hofNah.set(p, hofWeit(u, u, v, v));
+        });
+        kandidaten.sort(function (a, b) {
+            return hofNah.get(a) - hofNah.get(b) || a.cx - b.cx || a.cz - b.cz;
+        });
+        for (var pk = 0; pk < kandidaten.length && summe < sollM2; pk++) {
+            var q = kandidaten[pk],
+                fl = 4 * q.ex * q.ez;
+            parzellen.push(q);
+            summe += fl;
+            if (q.rainM) {
+                mass.raine++;
+                mass.rainM2 += q.rainM * 2 * q.ex;
+            }
+            if (q.terrasse) {
+                mass.terrassen++;
+                mass.terrasseM2 += fl;
+            }
+            ecken(q).forEach(function (e) {
+                mass.randM = Math.max(mass.randM, Math.hypot(e.x, e.z));
+            });
+        }
+        // DIE STREIFEN EINES GEWANNS im Rahmen `W` {u0, u1, v0, v1} in der Richtung (dx, dz) aus dem Strom `B` beim Gefälle `gm` →
+        // `kandidaten`; `stueck`: der Block Pflugland zwischen den Wegen (seine Zellen `st` im Raster der Flur, kein Schritt liegt in
+        // einem anderen Block; sein Rand ist der Weg, nie der Rahmen), null für das Gewann
+        // der Terrasse im Block des festen Rasters (um die halbe Anwand in ihm)
+        function streifenLegen(W, dx, dz, B, stueck, gm) {
+            var terr = !stueck,
+                rand = terr ? grenzM : -Z;
             // die Richtung im gedrehten Rahmen und ihre Normale; die Streifen quer über das Gewann, je einer seine Breite
             var ru = dx * cT + dz * sT,
                 rv = -dx * sT + dz * cT,
@@ -927,13 +1009,42 @@
                 n1 = Math.max(n1, pn);
             });
             // die Streifen liegen quer über das Stück: von seiner ersten bis zu seiner letzten Zelle, im Block um die halbe Anwand
-            var quer0 = n0 + grenzM,
-                quer1 = n1 - grenzM;
+            // DER FURLONG (flur24): trägt der Block längs der Streifen mehr als den längsten Streifen des Vorbilds (`laengeMaxM`), teilt
+            // ihn die Anwand quer in gleiche Furlongs (je ≈ `laengeM`), an denselben Stellen für jeden Streifen des Gewanns
+            var fT0 = Infinity,
+                fT1 = -Infinity;
+            if (stueck)
+                for (var fz = 0; fz < stueck.zellen.length; fz++) {
+                    var fp = (g0 + (Math.floor(stueck.zellen[fz] / gN) + 0.5) * Z) * ru + (g0 + ((stueck.zellen[fz] % gN) + 0.5) * Z) * rv;
+                    fT0 = Math.min(fT0, fp - Z);
+                    fT1 = Math.max(fT1, fp + Z);
+                }
+            var fN = stueck && fT1 - fT0 > F.laengeMaxM ? Math.round((fT1 - fT0) / F.laengeM) : 1,
+                fL = (fT1 - fT0) / fN;
+            var furlong = function (L, w) {
+                if (fN < 2) return L;
+                var aus = [];
+                L.forEach(function (q) {
+                    var a = q[0];
+                    for (var k = 1; k < fN; k++) {
+                        var c = fT0 + k * fL;
+                        if (c - a < fL / 2 || q[1] - c < fL / 2) continue; // kein Furlong unter seiner halben Länge: der Rest bleibt am Lauf
+                        aus.push([a, c - F.anwandM / 2]);
+                        a = c + F.anwandM / 2;
+                    }
+                    aus.push([a, q[1]]);
+                });
+                return aus.filter(function (q) {
+                    return q[1] - q[0] >= F.laengeMinM && (q[1] - q[0]) * w >= F.parzelleMinM2;
+                });
+            };
+            var quer0 = n0 + rand,
+                quer1 = n1 - rand;
             if (stueck) {
                 var s0 = Infinity,
                     s1 = -Infinity;
                 for (var sz = 0; sz < stueck.zellen.length; sz++) {
-                    var sp = (W.u0 + (Math.floor(stueck.zellen[sz] / nJ) + 0.5) * cu) * nu + (W.v0 + ((stueck.zellen[sz] % nJ) + 0.5) * cv) * nv;
+                    var sp = (g0 + (Math.floor(stueck.zellen[sz] / gN) + 0.5) * Z) * nu + (g0 + ((stueck.zellen[sz] % gN) + 0.5) * Z) * nv;
                     if (sp < s0) s0 = sp;
                     if (sp > s1) s1 = sp;
                 }
@@ -947,8 +1058,8 @@
                     pu = mitte * nu,
                     pv = mitte * nv;
                 [
-                    [ru, pu, W.u0 + grenzM, W.u1 - grenzM],
-                    [rv, pv, W.v0 + grenzM, W.v1 - grenzM],
+                    [ru, pu, W.u0 + rand, W.u1 - rand],
+                    [rv, pv, W.v0 + rand, W.v1 - rand],
                 ].forEach(function (L) {
                     if (Math.abs(L[0]) < 1e-12) {
                         if (L[1] < L[2] || L[1] > L[3]) t1 = -Infinity;
@@ -982,14 +1093,16 @@
                 // ragte sonst mit dem Rand ins Steilere, der Acker mit dem Ende seines Schritts: am Knick 2 % → 30 % der Bühne AH
                 // lagen 3 von 367 Äckern bis 2 m im Steilen)
                 var schritt = function (tm, sl) {
-                    // im eigenen Stück 2, an Weg und Kante 1 — nie im Stück eines anderen Gewanns
+                    // im eigenen Block 2, an Weg und Kante 1 — nie im Block eines anderen Gewanns, nie auf der Anwand eines Schnitts
                     var art = 2;
                     if (stueck) {
-                        var si = Math.floor((pu + tm * ru - W.u0) / cu),
-                            sj = Math.floor((pv + tm * rv - W.v0) / cv);
-                        if (si < 0 || sj < 0 || si >= nI || sj >= nJ) return 0;
-                        if (st[si * nJ + sj] && st[si * nJ + sj] !== stueck.nr) return 0;
-                        art = st[si * nJ + sj] ? 2 : 1;
+                        var si = Math.floor((pu + tm * ru - g0) / Z),
+                            sj = Math.floor((pv + tm * rv - g0) / Z);
+                        if (si < 0 || sj < 0 || si >= gN || sj >= gN) return 0;
+                        var sc = si * gN + sj;
+                        if (st[sc] && st[sc] !== stueck.nr) return 0;
+                        if (!st[sc] && !wegZ[sc] && zone[sc] !== stueck.zone && klVon(sc) === 0) return 0; // das Pflugland eines anderen Blocks
+                        art = st[sc] ? 2 : 1;
                     }
                     var P = welt(pu + tm * ru, pv + tm * rv);
                     var o = { cx: P.x, cz: P.z, phi: phi, ex: sl / 2, ez: w / 2 };
@@ -999,9 +1112,8 @@
                             var e = welt(pu + (tm + (a * sl) / 2) * ru + ((b * w) / 2) * nu, pv + (tm + (a * sl) / 2) * rv + ((b * w) / 2) * nv);
                             if (!(gefaelle(e.x, e.z) <= gMax)) return 0;
                         }
-                    // die Bank weicht dem Pflug-Gewann ihres Blocks um den Rain (die Geländekante trägt Gras)
-                    for (var k = 0; k < pflugImGewann; k++)
-                        if (fachwerkKern().obbSep(o, imGewann[k]) < furcheM * F.rainFurchen[0]) return 0;
+                    // die Bank weicht jedem Acker des Pflugs um den Rain (die Geländekante trägt Gras)
+                    if (!eimerFrei(o)) return 0;
                     return art;
                 };
                 // DER KOPF DES STREIFENS LIEGT AN DER ANWAND (flur22): der Lauf wächst an beiden Enden in Schritten von `kopfM` bis an
@@ -1074,7 +1186,8 @@
                     var flaeche = lognormal(gauss(B), F.parzelleM2, F.parzelleSigma, 0, Infinity);
                     if (off + F.breiteM / 2 > quer1) break;
                     var L0 = lauf(off + F.breiteM / 2, F.breiteM);
-                    w = L0 ? Math.max(F.breiteMinM, Math.min(L0.tb - L0.ta, flaeche / (L0.tb - L0.ta))) : F.breiteM;
+                    var lang0 = L0 ? Math.min(L0.tb - L0.ta, fN > 1 ? fL - F.anwandM : Infinity) : 0; // der Lauf im Furlong
+                    w = L0 ? Math.max(F.breiteMinM, Math.min(lang0, flaeche / lang0)) : F.breiteM;
                     // der Rain zum nächsten Streifen: 2–3 Furchen ungepflügt (am Hang ist die Böschung der Stufe die Grenze)
                     rain = furcheM * (F.rainFurchen[0] + Math.floor(B() * (F.rainFurchen[1] - F.rainFurchen[0] + 1)));
                     // der Streifen liegt ganz im Gewann; trägt das Stück die Breite des Anteils nicht (der Zwickel am Weg, die Gehre), liegt
@@ -1102,7 +1215,7 @@
                 // auch auf der Bank — bis hier nur der längste, wenn kein Weg das Gewann teilte: quert ein fremder Weg, ein Baum, ein
                 // Zaun den Streifen, lag der kürzere Teil als Gras (de.wikipedia „Gewann“: der Streifen reicht „von einem Anwandel zum
                 // andern“; der Weg ist die Anwand, an der er endet)
-                var stuecke = L.alle;
+                var stuecke = furlong(L.alle, w);
                 if (terr) {
                     stuecke = [];
                     for (var la = 0; la < L.alle.length; la++)
@@ -1129,7 +1242,7 @@
                     parz.zelge = Math.min(F.zelgen - 1, Math.floor((wi / (2 * Math.PI)) * F.zelgen));
                     if (rain) parz.rainM = r6(rain);
                     if (terr) parz.terrasse = { bankM: r6(w), stufeM: r6((gB * 100 * w) / (100 - gB * 100 * T.U)), hang: r6(gB) };
-                    imGewann.push(parz);
+                    kandidaten.push(parz);
                 }
             }
         }
