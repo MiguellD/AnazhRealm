@@ -1,0 +1,68 @@
+{
+ "leiter": "leben.evolution.zivilisation",
+ "sprosse": 2,
+ "sha": "1a77fb426de07c89a7d8f6ca3506d5e2d7b59d12",
+ "gelandet": false,
+ "datum": "2026-12-04T23:58:36.885Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "gruppe_raeuber_rho": 0.24,
+   "gruppe_raeuber_p": 0.76
+  },
+  "soll": [
+   {
+    "wort": "gruppe_raeuber_rho",
+    "richtung": ">",
+    "soll": 0,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "gruppe_raeuber_p",
+    "richtung": "≤",
+    "soll": 0.05,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "4fa5a0aebbcf",
+  "wort": "plan/worte.json",
+  "wo": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho 0.24 (> 0) · gruppe_raeuber_p 0.76 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_p 0.76 zahl (≤ 0.05) · Akt 80 omen-d",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "leute kreist (Welt steht nicht: leute 13)",
+  "fenster": {
+   "bild_p95_ms": 79.07,
+   "bild_max_ms": 3006.16,
+   "bilder": 1084,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "leute kreist (Welt steht nicht: leute 13)",
+   "brach": [
+    "leute kreist (Welt steht nicht: leute 13)",
+    "Akt 85 omen-d · bild",
+    "Akt 84 omen-d · eval",
+    "Akt 83 omen-b · bild",
+    "Akt 82 omen-d · bild",
+    "Akt 81 omen-b · bild",
+    "Akt 80 omen-d · eval",
+    "Akt 79 omen-d · eval",
+    "Akt 78 omen-d · eval",
+    "Akt 77 omen-b · probe"
+   ],
+   "vram_mb": 169.9,
+   "heap_mb": 1197.7
+  }
+ }
+}

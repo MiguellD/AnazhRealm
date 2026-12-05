@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "7c2227c973b76bb7327a6c1b48f54470f3e3376a",
+ "gelandet": false,
+ "datum": "2026-12-05T00:00:08.749Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "968910950",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 97.37
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "968910950",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 3,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 97.37 (≥ 80) · am Ort 968910950 · Akt 43 omen-d",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 2, spielZeit 889 s)",
+  "fenster": {
+   "bild_p95_ms": 60.37,
+   "bild_max_ms": 2917.57,
+   "bilder": 1395,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 2, spielZeit 889 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 2, spielZeit 889 s)",
+    "Akt 97 omen-d · eval",
+    "Akt 96 omen-d · bild",
+    "Akt 95 omen-d · eval",
+    "Akt 94 omen-d · eval",
+    "Akt 93 omen-d · bild",
+    "Akt 92 omen-d · eval",
+    "Akt 91 omen-welt · probe"
+   ],
+   "vram_mb": 173.3,
+   "heap_mb": 586.4
+  }
+ }
+}

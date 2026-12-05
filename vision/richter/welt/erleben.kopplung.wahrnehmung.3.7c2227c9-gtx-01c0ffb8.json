@@ -1,0 +1,71 @@
+{
+ "leiter": "erleben.kopplung.wahrnehmung",
+ "sprosse": 3,
+ "sha": "7c2227c973b76bb7327a6c1b48f54470f3e3376a",
+ "gelandet": false,
+ "datum": "2026-12-05T00:00:08.749Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "blumen",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "saftmal_bestaeubung_pct": 34.68,
+   "bienenbestaeubte_blueten_saftmal_bienenspektrum": 1,
+   "saaten": 50
+  },
+  "soll": [
+   {
+    "wort": "saftmal_bestaeubung_pct",
+    "richtung": "≥",
+    "soll": 30
+   },
+   {
+    "wort": "bienenbestaeubte_blueten_saftmal_bienenspektrum",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten",
+    "richtung": "≥",
+    "soll": 50
+   }
+  ],
+  "richter": "b61f152e3f46",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "blumen",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN erleben.kopplung.wahrnehmung S3: saftmal_bestaeubung_pct 34.68 (≥ 30) · bienenbestaeubte_blueten_saftmal_bienenspektrum 1 (≥ 0.6) · saaten 50 (≥ 50) · am Ort blumen",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 2, spielZeit 889 s)",
+  "fenster": {
+   "bild_p95_ms": 60.37,
+   "bild_max_ms": 2917.57,
+   "bilder": 1395,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 2, spielZeit 889 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 2, spielZeit 889 s)",
+    "Akt 97 omen-d · eval",
+    "Akt 96 omen-d · bild",
+    "Akt 95 omen-d · eval",
+    "Akt 94 omen-d · eval",
+    "Akt 93 omen-d · bild",
+    "Akt 92 omen-d · eval",
+    "Akt 91 omen-welt · probe"
+   ],
+   "vram_mb": 173.3,
+   "heap_mb": 586.4
+  }
+ }
+}
