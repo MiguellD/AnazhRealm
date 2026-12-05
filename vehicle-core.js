@@ -5466,10 +5466,17 @@
             a = Math.atan2(Math.sin(alpha), Math.cos(alpha)),
             delta = Math.atan((2 * G.L * Math.sin(a)) / ld),
             soll = m.plan[(o.i + 2) % b.N],
-            rest = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(z.aLat || 0) / (G.maxGrip * G.grip * G.g), 2))); // der Reibkreis neben der Querlast
+            rest = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(z.aLat || 0) / (G.maxGrip * G.grip * G.g), 2))), // der Reibkreis neben der Querlast
+            // DAS GAS, DAS DAS TEMPO HÄLT (G11): der Widerstand des Gesetzes bei v — Rollen, Luft, die Steigung unter dem Wagen —
+            // und das Schleppmoment, das fahrSchritt mit (1 − Gas) abzieht — geteilt durch den Antrieb bei Vollgas (min(aEngine,
+            // aLeist/v)) plus den Schlepp; darüber regelt gasK die
+            // Abweichung. Vorher hob ein fester Sockel 0,15 das Gas: der Wagen stand 0,19 m/s unter dem Soll und verlor auf dem
+            // Kicker (11°) bis an die Kante 0,6 m/s (23,5 verlangt, 22,97 an der Kante)
+            aVoll = Math.min(G.aEngine, G.aLeist / Math.max(0.1, Math.abs(v))),
+            halten = aVoll > 0 ? Math.max(0, (G.reibung + G.dragK * v * v + G.schlepp + G.g * Math.sin(z.steig || 0)) / (aVoll + G.schlepp)) : 0;
         return {
             steer: Math.max(-1, Math.min(1, (delta * (1 + v * G.sfK)) / G.maxSteer)),
-            throttle: v < soll ? Math.min(1, (soll - v) * FAHRER.gasK + 0.15) : 0,
+            throttle: v < soll + 0.3 ? Math.max(0, Math.min(1, halten + (soll - v) * FAHRER.gasK)) : 0,
             brake: v > soll + 0.3 ? Math.min(rest, (v - soll) * FAHRER.bremsK) : 0,
         };
     }
