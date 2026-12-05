@@ -722,10 +722,12 @@ function erstRuhe(frame, opt, wer) {
         const name = (p) =>
             E.namen?.get(p) ||
             `${p.vertexProgram?.name || "(ohne Stoff-Namen)"} [${p.cacheKey}]`;
-        for (;;) {
+        let anFrist = false;
+        for (let k = 0; ; k++) {
             const b0 = E.bauN,
                 v0 = E.verschoben,
                 w0 = E.wartetN;
+            globalThis.__wartet = { name: `${wer || "die Aufnahme"}: die Erst-Zeichnung (offen ${E.offen.size})`, n: k };
             frame();
             // DER GEGENDRUCK DER GPU: der nächste Frame kommt erst, wenn das Gerät diesen abgegeben hat. Eine Pause
             // von 0 ms schob Frames schneller in den GPU-Prozess, als swiftshader sie rastert — die Rückmeldung jedes
@@ -736,6 +738,12 @@ function erstRuhe(frame, opt, wer) {
             // der Blick steht, wenn ein Frame nichts baut, nichts verschiebt, kein Draw auf seine Pipeline wartet
             // und kein Bundle ohne einen Bürger versiegelt ist (der wartende Draw zählt auf jedem Backend)
             if ((!offenZaehlt || E.offen.size === 0) && E.bauN === b0 && E.verschoben === v0 && E.wartetN === w0) break;
+            // DIE FRIST DES SCHUSSES an der lebenden Welt (`__bildBisUm`, die Tür setzt sie je Bild-Akt): der Schuss nimmt das Bild
+            // mit dem, was steht, und nennt das Offene (`anFrist` → `buehne.stroemte`), statt an der Wand der Tür stumm zu sterben
+            if (window.__standFrist && window.__bildBisUm) {
+                anFrist = true;
+                break;
+            }
             const jetzt = performance.now();
             const s = `${E.bauN}|${E.verschoben}|${E.offen.size}|${E.bereitN}`;
             if (s !== stand) {
@@ -758,7 +766,7 @@ function erstRuhe(frame, opt, wer) {
                 );
             }
         }
-        return { offen: E.offen.size, warteMs: Math.round(performance.now() - tE) };
+        return { offen: E.offen.size, warteMs: Math.round(performance.now() - tE), ...(anFrist && { anFrist }) };
     })();
 }
 
@@ -1079,6 +1087,11 @@ async function blickWahl(opt) {
     // beim Namen — die Wahl wandert nie ins Ungebaute
     let ungebaut = 0;
     for (const { k, p } of reihe) {
+        // an der Frist des Schusses (`__bildBisUm`, die lebende Welt) endet die Wahl beim Namen — der Schuss steht an der bestellten Pose
+        if (window.__standFrist && window.__bildBisUm) {
+            posen.push({ k, kamera: p.map((x) => Math.round(x * 10) / 10), rot: [`die Frist des Schusses: die Wahl endet nach ${posen.length} Posen`], ms: 0 }); // prettier-ignore
+            break;
+        }
         const tk = performance.now();
         const g = k ? r._bodenSichtAt(p[0], p[2]) : 0;
         if (k && !(Number.isFinite(g) && p[1] > g)) {
@@ -1236,7 +1249,7 @@ function ausgabeAufnahme(W, H, warm, opt) {
         // die Abnahme vor jedem Speichern, und den Täter (bauSatz 45 m, P06) sah niemand.
         const abnahme = (u8, W2, H2, m) => {
             m.buehne.weltTakte = weltTakte; // so viele Takte wartete der Schuss, bis die Welt stand (A9)
-            const strom = [window.__standRegler, window.__standStroemte].filter(Boolean).join(" · ");
+            const strom = [window.__standRegler, window.__standStroemte, window.__bildKurz].filter(Boolean).join(" · ");
             if (strom) m.buehne.stroemte = strom; // die lebende Welt: was an der Frist noch strömte
             m.bild = window.__bildMasse(u8, W2, H2);
             if (wahl) m.wahl = wahl;
@@ -1314,6 +1327,7 @@ function ausgabeAufnahme(W, H, warm, opt) {
             // Pipeline beim Namen — ein Bild mit einem unsichtbaren Bürger ist kein Beweis.
             // Sie ruht unter den Schatten-Karten DIESES Blicks (der Neubeginn): die Werfer, die erst die frische Box wählt, bauen hier
             neubeginn();
+            const t0Schuss = performance.now();
             const erst = await window.__erstRuhe(frame, opt, "die Aufnahme");
             // DER RÜCKSTRAHL DIESER SZENE (schatten.K4, `_rueckstrahlJetzt`): seine Lesung kommt ein Bild nach der Messung zurück —
             // der Schuss wartet auf sie, sonst trüge er den Boden des vorigen Schusses; sein Schalter steht danach für die Bilder des
@@ -1341,7 +1355,14 @@ function ausgabeAufnahme(W, H, warm, opt) {
             // Armlänge 2 × 33 Bilder, sechs Armlängen)
             if (opt?.tiefe) return frame();
             const nWarm = Math.max(warm ?? 1, st.traaNode ? 32 : 0);
-            for (let k = 0; k < nWarm; k++) frame();
+            // an der Frist des Schusses (`__bildBisUm`, nur an der lebenden Welt) endet die Geschichte, wo sie steht — beim Namen im Bild
+            let gw = 0;
+            for (; gw < nWarm && !(gw && window.__standFrist && window.__bildBisUm); gw++) {
+                globalThis.__wartet = { name: "der Schuss: die Geschichte der zeitlichen Auflösung", n: gw };
+                frame();
+            }
+            const kurz = [erst?.anFrist && `Erst-Zeichnung offen ${erst.offen}`, gw < nWarm && `Geschichte ${gw} von ${nWarm} Bildern`].filter(Boolean);
+            if (kurz.length) window.__bildKurz = `an der Frist des Schusses: ${kurz.join(" · ")} (die Welt rechnet ${Math.round(performance.now() - t0Schuss)} ms für den Schuss)`;
             const t0 = performance.now();
             frame();
             // Die Frame-Last liest die EINE Quelle des Spiels (HUD/Flugschreiber): `_loopRender` setzt

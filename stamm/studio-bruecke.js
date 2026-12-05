@@ -374,7 +374,8 @@ class AnazhRealm_studio_bruecke {
             this._bruchMelden(`KERN-TAUSCH ${id}: ${p.was} ist alt — kein Leser ${p.leser}`);
             return `ROT: ${p.was} ist alt`;
         });
-        // ein Faden, der alt fährt oder nicht bestätigt, hält das alte Buch wie ein Feld am Wirt — beim Namen, nie still
+        // ein Faden, der alt fährt oder beim Laden wirft, hält das alte Buch wie ein Feld am Wirt — beim Namen, nie still; wer noch
+        // rechnet, steht in `wartet` (seine Quittung wartet der nächste Akt ab, `_fadenQuittAbwarten`)
         const halter = [...[...alt.values()].flatMap((a) => (a ? this._kernAltHalter(a) : [])), ...faedenUrteil.alt];
         if (halter.length)
             this._bruchMelden("KERN-TAUSCH " + id + ": am Wirt hält das alte Buch — " + halter.join(", "));
@@ -399,6 +400,7 @@ class AnazhRealm_studio_bruecke {
             faeden,
             fahrtNeu: faedenUrteil.neu,
             alt: halter,
+            ...(faedenUrteil.wartet.length ? { wartet: faedenUrteil.wartet } : {}),
             urteil: urteilZeile,
             namensraum: an.n,
             ...(planLeser.length ? { plaene: planLeser } : {}),
@@ -1204,7 +1206,8 @@ class AnazhRealm_studio_bruecke {
     // der Satz eines Tauschs ohne Ziel (`kernTausch`, die Tür der Werkbank, die Folge): die Folge lädt an ihm NICHT neu
     static TAUSCH_OHNE_ZIEL = "Rufer neuer als die Tür — Werkbank neu starten (der Tausch trägt weder kern noch datei)";
     // so lange wartet `_gesetzFaedenTausch` auf die Bestätigung jedes Fadens: ein Bau in seiner Reihe trägt 50–200 ms (voxel-worker
-    // „DIE NÄHTE GEHEN VOR“), die Frist der Tür 60 s — 5 s sind 25 Bauten, und der Tausch bleibt weit unter der Frist
+    // „DIE NÄHTE GEHEN VOR“), die Frist der Tür 60 s — 5 s sind 25 Bauten; wer dann noch rechnet, steht in `wartet`, und der nächste
+    // Akt wartet seine Quittung ab (`_fadenQuittAbwarten`, fluss 25)
     static FADEN_QUITT_MS = 5000;
     // DIE FÄDEN DER STAMM-BÜCHER: je Bauer (eine Methode, die Gebautes erzeugt oder hält) der Faden, der es aus dem Gesetz von
     // jetzt neu baut — die Umgebung der Stoffe (bild-sicht `_spiegelUmgebung`: der Knoten der Umgebung, sein Faden selbst)
@@ -2031,6 +2034,13 @@ class AnazhRealm_studio_bruecke {
     // `traegt: false` — er lädt das Buch erst später, von der neuen Adresse), und EINE Regel (`_quellenFahren`) urteilt wie am
     // Haupt-Faden. → { n: Fäden, neu: [Name], alt: [„Faden <name>: …“] } — ein Faden, der alt fährt, wirft oder in FADEN_QUITT_MS
     // nicht antwortet, steht beim Namen in `alt` (bis hier: kein Faden antwortete, der Beweis stand nur am Haupt-Faden)
+    // DIE QUITTUNG KOMMT, WENN DER FADEN DRAN IST (fluss 25; Meister 5.12.: 18 Tausche „bestätigt nicht in 5000 ms — er fährt
+    // unbestätigt“ von 18:39 bis 22:47, die Probe von stadt 3 exportierte den Plan danach am alten Buch; Band: webpack HMR — ein
+    // Update gilt erst nach `accept`, `module.hot.status()` steht bis dahin auf „apply“, nie auf „idle“): `kern-neu` steht in der
+    // Reihe des Fadens hinter dem, was er schon hat (ein Ort-Plan von 282 Häusern rechnet länger als 5 s) — der Tausch wartet
+    // FADEN_QUITT_MS und nennt jeden, der dann noch rechnet, in `wartet` (nie „alt“, nie „unbestätigt“); seine Quittung bleibt im
+    // Register `_fadenQuitt` offen, und JEDER Akt, der das neue Buch braucht, wartet sie ab (`_fadenQuittAbwarten`, die Tür vor
+    // eval · bild · schirm · probe) oder fällt laut beim Namen des Fadens. Kommt sie spät und fährt alt, bricht es dann beim Namen.
     async _gesetzFaedenTausch(nsJe, urls, texte, getragen = []) {
         const S = this._quelleStand();
         if (S.faden) {
@@ -2039,60 +2049,115 @@ class AnazhRealm_studio_bruecke {
         }
         const spaet = AnazhRealm.FADEN_QUELLE.spaet;
         const datei = (u) => u.replace(/\?.*$/, "").replace(/^.*\//, "");
-        const je = new Map();
-        const dazu = (w, n) => w && !je.has(w) && je.set(w, n);
-        dazu(this.state.voxelWorker, "voxel");
-        dazu(this._bodenFaden, "boden");
-        for (const [k, n] of this._nebenFaeden || new Map()) dazu(n && n.worker, k);
-        dazu(this._planetFadenStand && this._planetFadenStand.worker, "planet");
-        dazu(this._gauFadenStand && this._gauFadenStand.worker, "gau");
-        const antworten = [];
+        const je = this._gesetzFaedenJe();
+        const Q = this._fadenQuittRegister();
+        const eintraege = [];
         const bestaetigt = new Set();
         const urteilJe = new Map();
         for (let i = 0; i < urls.length; i++) {
             const name = Object.keys(spaet).find((k) => spaet[k] === datei(urls[i])) || null;
             const url = URL.createObjectURL(new Blob([texte[i]], { type: "text/javascript" }));
-            for (const [w, faden] of je) {
+            for (const [w, { faden, pending }] of je) {
                 const kanal = new MessageChannel();
-                const frist = AnazhRealm.FADEN_QUITT_MS;
-                antworten.push(
-                    new Promise((ja) => {
-                        const uhr = setTimeout(() => ja({ still: true }), frist);
-                        kanal.port1.onmessage = (ev) => (clearTimeout(uhr), ja(ev.data || {}));
-                    }).then((a) => {
-                        kanal.port1.close();
-                        const wer = `Faden ${faden} (${nsJe[i]})`;
-                        if (a.still)
-                            return `${wer} bestätigt nicht in ${frist} ms — seine Reihe hält, er fährt unbestätigt`;
-                        if (a.fehler) return `${wer} wirft beim Laden — ${a.fehler}`;
-                        if (!a.quellen) return null; // er trägt das Buch nicht: was er später lädt, liest er von der neuen Adresse
+                const e = { w, faden, ns: nsJe[i], buch: datei(urls[i]), seit: performance.now(), vorN: pending ? pending.size : null }; // prettier-ignore
+                e.zeile = new Promise((ja) => (kanal.port1.onmessage = (ev) => ja(ev.data || {}))).then((a) => {
+                    kanal.port1.close();
+                    e.ms = Math.round(performance.now() - e.seit);
+                    e.vor = Array.isArray(a.vor) ? a.vor : null;
+                    Q.offen.delete(e);
+                    Q.zuletzt.push(e);
+                    if (Q.zuletzt.length > 32) Q.zuletzt.shift();
+                    const wer = `Faden ${faden} (${e.ns})`;
+                    let z = null;
+                    if (a.fehler) z = `${wer} wirft beim Laden — ${a.fehler}`;
+                    else if (a.quellen) {
                         // dieselben Quellen urteilen EINMAL (sieben Fäden tragen meist denselben Text: 1,2 s → einmal ≈ 0,2 s, gelaende-core)
                         const schluessel = i + "\u0000" + a.quellen.map((q) => q[1]).join("\u0000");
-                        const f =
-                            urteilJe.get(schluessel) ||
-                            urteilJe
-                                .set(
-                                    schluessel,
-                                    AnazhRealm._quellenFahren(
-                                        a.quellen,
-                                        texte[i],
-                                        getragen[i] == null ? null : getragen[i]
-                                    )
-                                ) // prettier-ignore
-                                .get(schluessel);
+                        if (!urteilJe.has(schluessel))
+                            urteilJe.set(schluessel, AnazhRealm._quellenFahren(a.quellen, texte[i], getragen[i] == null ? null : getragen[i])); // prettier-ignore
+                        const f = urteilJe.get(schluessel);
                         if (!f.alt.length) bestaetigt.add(faden);
-                        return f.alt.length ? `${wer} fährt ${f.alt.slice(0, 4).join(", ")}${f.alt.length > 4 ? ` … ${f.alt.length}` : ""} alt` : null; // prettier-ignore
-                    })
-                );
+                        else
+                            z = `${wer} fährt ${f.alt.slice(0, 4).join(", ")}${f.alt.length > 4 ? ` … ${f.alt.length}` : ""} alt`;
+                    } // ohne Quellen trägt er das Buch nicht: was er später lädt, liest er von der neuen Adresse
+                    e.alt = z;
+                    // die späte Quittung, die alt fährt, bricht DANN beim Namen (der Tausch hat schon geantwortet)
+                    if (z && e.spaet) this._bruchMelden(`KERN-TAUSCH ${e.buch}: am Wirt hält das alte Buch — ${z} (quittiert nach ${e.ms} ms)`); // prettier-ignore
+                    return z;
+                });
+                Q.offen.add(e);
+                eintraege.push(e);
                 w.postMessage({ type: "kern-neu", ns: nsJe[i], name, url, gesetz: S.gesetz, port: kanal.port2 }, [
                     kanal.port2,
                 ]);
             }
         }
-        const alt = (await Promise.all(antworten)).filter(Boolean);
+        let uhr = null;
+        await Promise.race([
+            Promise.all(eintraege.map((e) => e.zeile)),
+            new Promise((ja) => (uhr = setTimeout(ja, AnazhRealm.FADEN_QUITT_MS))),
+        ]);
+        clearTimeout(uhr);
+        const offen = eintraege.filter((e) => Q.offen.has(e));
+        for (const e of offen) e.spaet = true;
+        const alt = eintraege.filter((e) => !Q.offen.has(e) && e.alt).map((e) => e.alt);
+        const wartet = offen.map((e) => AnazhRealm._fadenQuittZeile(e, performance.now()));
         // „fährt neu“ heißt: er trug das Buch, lud es und sein Namensraum steht am neuen Text; wer es nicht trug, lädt es später
-        const neu = [...bestaetigt].filter((f) => !alt.some((z) => z.startsWith(`Faden ${f} `)));
-        return { n: je.size, neu, spaeter: [...je.values()].filter((f) => !neu.includes(f) && !alt.some((z) => z.startsWith(`Faden ${f} `))), alt }; // prettier-ignore
+        const zaehlt = (f) => !alt.some((z) => z.startsWith(`Faden ${f} `)) && !offen.some((e) => e.faden === f);
+        const neu = [...bestaetigt].filter(zaehlt);
+        const namen = [...je.values()].map((x) => x.faden);
+        return { n: je.size, neu, spaeter: namen.filter((f) => !neu.includes(f) && zaehlt(f)), alt, wartet };
+    }
+    // DIE LEBENDEN FÄDEN DES GESETZES (`_gesetzFaedenTausch`, `_fadenQuittAbwarten`): je Worker sein Name und die Karte seiner
+    // offenen Aufträge (die Zahl vor einem `kern-neu` — was er rechnen muss, bevor er quittiert)
+    _gesetzFaedenJe() {
+        const je = new Map();
+        const dazu = (w, faden, pending) => w && !je.has(w) && je.set(w, { faden, pending: pending || null });
+        dazu(this.state.voxelWorker, "voxel", this.state.voxelWorkerPending);
+        dazu(this._bodenFaden, "boden", null);
+        for (const [k, n] of this._nebenFaeden || new Map()) dazu(n && n.worker, k, n && n.pending);
+        dazu(this._planetFadenStand && this._planetFadenStand.worker, "planet", this._planetFadenStand && this._planetFadenStand.pending); // prettier-ignore
+        dazu(
+            this._gauFadenStand && this._gauFadenStand.worker,
+            "gau",
+            this._gauFadenStand && this._gauFadenStand.pending
+        );
+        return je;
+    }
+    _fadenQuittRegister() {
+        return this._fadenQuitt || (this._fadenQuitt = { offen: new Set(), zuletzt: [] });
+    }
+    // EINE ZEILE JE QUITTUNG (rein): der Faden, das Buch, wie lange er es trägt oder noch nicht trägt, und was vor ihm rechnete —
+    // die Aufträge, die beim Tausch in seiner Reihe standen (`vorN`), nach der Quittung beim Namen mit ihrer Zeit (voxel-worker `vor`)
+    static _fadenQuittZeile(e, jetzt) {
+        const vor = Array.isArray(e.vor) && e.vor.length ? ` hinter ${e.vor.map((v) => `${v.typ}${v.n > 1 ? ` ×${v.n}` : ""} ${v.ms} ms`).join(", ")}` : e.vorN ? ` hinter ${e.vorN} Aufträgen seiner Reihe` : ""; // prettier-ignore
+        if (e.ms != null) return `Faden ${e.faden} trägt ${e.buch} nach ${e.ms} ms${vor}`;
+        return `Faden ${e.faden} (${e.ns}) quittiert ${e.buch}, sobald er dran ist — seit ${((jetzt - e.seit) / 1000).toFixed(1)} s${vor}`; // prettier-ignore
+    }
+    // DER AKT WARTET AUF DAS NEUE BUCH (fluss 25, die Tür vor eval · bild · schirm · probe): jede offene Quittung eines lebenden
+    // Fadens bis `frist` ms — ein Faden, der seit dem Tausch neu geboren wurde oder ging, liest die neue Adresse und fällt aus dem
+    // Register. → null (keine offen) | { ms, je: [Zeile] }; nach der Frist WIRFT es mit dem Namen jedes Fadens und dem, was vor ihm
+    // rechnet — nie misst ein Akt am alten Buch, nie still
+    async _fadenQuittAbwarten(frist = 30000) {
+        const Q = this._fadenQuitt;
+        if (!Q || !Q.offen.size) return null;
+        const lebend = this._gesetzFaedenJe();
+        for (const e of [...Q.offen]) if (!lebend.has(e.w)) Q.offen.delete(e);
+        const offen = [...Q.offen];
+        if (!offen.length) return null;
+        const t0 = performance.now();
+        let uhr = null;
+        await Promise.race([
+            Promise.all(offen.map((e) => e.zeile)),
+            new Promise((ja) => (uhr = setTimeout(ja, frist))),
+        ]);
+        clearTimeout(uhr);
+        const ms = Math.round(performance.now() - t0);
+        const jetzt = performance.now();
+        const noch = offen.filter((e) => Q.offen.has(e));
+        if (noch.length)
+            throw new Error(`FADEN-QUITTUNG: ${noch.map((e) => AnazhRealm._fadenQuittZeile(e, jetzt)).join(" · ")} — der Akt wartete ${ms} ms und fällt, statt am alten Buch zu messen`); // prettier-ignore
+        return { ms, je: offen.map((e) => AnazhRealm._fadenQuittZeile(e, jetzt)) };
     }
     // EIN SKRIPT AUS TEXT im Haupt-Faden (`kernTausch`): als Blob-Skript (die CSP der Seite trägt blob:, kein eval) — sein Wurf beim
     // Laden (Syntax, Laufzeit) kommt als Fehler-Ereignis der Seite mit Datei, Zeile und Spalte; er bricht das Versprechen beim Namen

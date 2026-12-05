@@ -114,9 +114,17 @@ const BODEN_SOFORT = new Set(["boden-ein", "boden-aus", "boden-frei"]);
 const reihe = [];
 let reiheHaelt = false;
 const reiheTakt = new MessageChannel();
+// DIE ZEIT DER REIHE (fluss 25): je gelaufener Auftrag sein Typ, sein Ende und seine Dauer, die letzten 64 — `kern-neu` nennt
+// dem Wirt, was zwischen seiner Ankunft und seinem Zug rechnete (der Halter einer späten Quittung beim Namen, nie geraten)
+const gelaufen = [];
 reiheTakt.port1.onmessage = () => {
     if (reiheHaelt || !reihe.length) return; // die letzte Region stößt sie wieder an (`hydroVom`)
-    nachricht(reihe.shift());
+    const e = reihe.shift();
+    const t0 = performance.now();
+    nachricht(e);
+    const ende = performance.now();
+    gelaufen.push({ typ: (e.data && e.data.type) || "?", ende, ms: ende - t0 });
+    if (gelaufen.length > 64) gelaufen.shift();
     if (reihe.length) reiheTakt.port2.postMessage(0);
 };
 // DIE REGIONEN GEHEN VOR (w26-ankunft-horizont): `hydro-an` liest nur den Stand der Regionen — es tritt hinter die letzte
@@ -126,6 +134,7 @@ reiheTakt.port1.onmessage = () => {
 const REGIONEN_STAND = new Set(["init", "state-set", "state-update", "hydro"]);
 self.onmessage = function (e) {
     if (!reiheHaelt && e.data && BODEN_SOFORT.has(e.data.type)) return void nachricht(e);
+    if (e.data && e.data.type === "kern-neu") e.data.an = performance.now(); // die Ankunft des Tauschs (`gelaufen`)
     if (e.data && e.data.type === "hydro-an") {
         let i = reihe.length;
         while (i > 0 && !REGIONEN_STAND.has(reihe[i - 1].data && reihe[i - 1].data.type)) i--;
@@ -185,7 +194,16 @@ function nachricht(e) {
             if (msg.port) {
                 const ns = self[msg.ns];
                 const quellen = ns ? Object.keys(ns).filter((k) => typeof ns[k] === "function").map((k) => [k, Function.prototype.toString.call(ns[k]), ns[k].name]) : null; // prettier-ignore
-                msg.port.postMessage({ quellen });
+                // was vor ihm rechnete, seit er ankam: je Typ Zahl und Zeit, die längsten drei (`_fadenQuittZeile` des Wirts)
+                const je = new Map();
+                for (const g of gelaufen)
+                    if (g.ende >= msg.an) {
+                        const v = je.get(g.typ) || je.set(g.typ, { typ: g.typ, n: 0, ms: 0 }).get(g.typ);
+                        v.n++;
+                        v.ms += g.ms;
+                    }
+                const vor = [...je.values()].sort((a, b) => b.ms - a.ms).slice(0, 3).map((v) => ({ typ: v.typ, n: v.n, ms: Math.round(v.ms) })); // prettier-ignore
+                msg.port.postMessage({ quellen, vor });
             }
         } else if (msg.type === "hydro-an") {
             // DIE REGIONEN AN EINEN NEBEN-FADEN: ein Faden, der nach einer Bestellung geboren wurde, rechnete sie nicht — dieser

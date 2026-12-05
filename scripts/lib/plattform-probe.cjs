@@ -128,7 +128,21 @@ function installiereDrift(M, funktionen) {
 }
 
 // DER ABLAUF (eine Quelle für Node und Browser): lauf(d, welche, bis, fangen) → Promise<{ r, gerufen, gefangen }>.
-async function probeAblauf({ lauf, drift = [1, -1], einzeln = [], nennen = () => true }) {
+// DER LAUF NENNT SEINEN STAND (fluss 25; Fund der GTX 5.12.: gate:ofen-contract fand dreimal kein Ende — 900 s, 1 500 s, 3 600 s,
+// Exit 124 ohne Wort, niemand wusste, ob es langsam war oder hing): jeder Guss der Probe ist ein ganzer Bau aller Fälle, und ihre Zahl
+// wächst mit dem Urteil — Basis, Selbst-Test, je benannter Funktion zwei Driften, der Rest zweimal; reißt die Ratsche, halbiert
+// sie je Funktion über ihre Aufrufe (≈ 2 · log2(2 · Aufrufe) Güsse, bei 10⁶ Aufrufen ≈ 42). Je Guss EINE Zeile mit Nummer, Zweck
+// und Dauer — ein Deckel-Tod trägt die letzte (`stimme`, im Wirt des Browsers ebenso console.log)
+async function probeAblauf({ lauf: roh, drift = [1, -1], einzeln = [], nennen = () => true, stimme = (z) => console.log(z) }) {
+    const t0 = Date.now();
+    let nr = 0;
+    const lauf = async (d, welche, bis, fangen) => {
+        const t = Date.now();
+        const was = !d ? "Basis" : `${d > 0 ? "+" : ""}${d === ULP_SELBST ? "2^30" : d} ULP auf ${welche && welche.length > 3 ? welche.length + " Funktionen" : (welche || []).join(", ")}${bis != null ? ` (die ersten ${bis} Aufrufe)` : ""}`; // prettier-ignore
+        const o = await roh(d, welche, bis, fangen);
+        stimme(`  · PLATTFORM-PROBE Guss ${++nr}: ${was} — ${((Date.now() - t) / 1000).toFixed(1)} s, seit Beginn ${((Date.now() - t0) / 1000).toFixed(0)} s`); // prettier-ignore
+        return o;
+    };
     const b = await lauf(0, null, null, -1);
     const basis = b.r;
     const gerufen = b.gerufen;
@@ -232,6 +246,30 @@ function ratscheUrteil(satz, PP, R) {
     }
     return { rot, faellt };
 }
+// DAS URTEIL AM TEIL (fluss 25): die Probe backte nur die Klassen `teil`. Führt die Zeile die Klassen-Liste ihrer Kipper
+// (`kipper`: je Funktion die Schlüssel), wird das Ganze exakt neu gezählt: die alten Kipper außerhalb des Teils + die Kipper
+// des Teils jetzt. Ohne Liste urteilt pow hart (0, außer powWirt) und die übrigen Funktionen stehen als Zahl des Teils — offen.
+function ratscheTeilUrteil(satz, PP, R, teil) {
+    const z = (R || ratscheLesen()).saetze[satz];
+    const rot = [];
+    const faellt = [];
+    if (!z) return { rot: [`${satz}: keine Zeile in der Ratsche`], faellt };
+    const namen = new Set([...Object.keys(PP.kipptJe), ...Object.keys(z.kippt || {})]);
+    for (const n of namen) {
+        const grenze = n === "pow" && !z.powWirt ? 0 : z.kippt?.[n] || 0;
+        const jetzt = PP.kipptJe[n] || [];
+        let ganz = null;
+        if (z.kipper?.[n]) ganz = new Set([...z.kipper[n].filter((k) => !teil.has(k)), ...jetzt]).size;
+        else if (n === "pow" && !z.powWirt) ganz = jetzt.length;
+        if (ganz == null) {
+            if (jetzt.length) faellt.push(`${n}: ${jetzt.length} von ${teil.size} Klassen des Teils kippen (ohne Klassen-Liste der Zeile ungezählt am Ganzen)`);
+            continue;
+        }
+        if (ganz > grenze) rot.push(`${satz} ${n} kippt ${ganz} > ${grenze}${PP.taeter?.[n] ? " ← " + PP.taeter[n] : ""}`);
+        else if (ganz < grenze) faellt.push(`${n} ${grenze} → ${ganz}`);
+    }
+    return { rot, faellt };
+}
 // SELBST-TEST der Ratsche: ein kippendes Math.pow und eine Funktion über ihrer Zeile werden rot beim Namen.
 function ratscheSelbsttest(satz) {
     const R = ratscheLesen();
@@ -263,10 +301,24 @@ function ratscheSelbsttest(satz) {
 // Die Wand eines Golden-Gates (check(name, ok, detail) ist die Zeile des Gates): Probe + Ratsche, der Nenner
 // (verschiebbare Aufrufe je Funktion), die grobe Drift und der Selbst-Test der Ratsche. `lauf` (statt laden/bauen)
 // trägt einen fremden Wirt — den Chrome-Worker der Pflanzen.
-async function probeWand(satz, { laden, bauen, lauf, funktionen }, check) {
+// `teil` (eine Menge Klassen-Schlüssel): der Bau backt nur sie — die Klassen, deren Golden-Bytes der Kopf ändert (fluss 25,
+// Gebot 7). Leer → die Probe ist leer und sagt das; sonst urteilt die Ratsche am Teil (ratscheTeilUrteil).
+async function probeWand(satz, { laden, bauen, lauf, funktionen, teil }, check) {
     const R = ratscheLesen();
     const zeile = R.saetze[satz];
     const einzeln = Object.keys(zeile?.kippt || {});
+    if (teil && teil.size === 0) {
+        check(
+            `PLATTFORM-PROBE ${satz}: leer — keine Klasse weicht vom Golden ab, kein Guss (die Ratsche steht: ${
+                Object.entries(zeile?.kippt || {})
+                    .map(([n, g]) => n + " " + g)
+                    .join(" · ") || "plattformgleich"
+            } von ${zeile?.faelle ?? "?"} Klassen)`,
+            !!zeile
+        );
+        check(`SELBST-TEST: die Ratsche ${satz} reißt bei kippendem Math.pow und über ihrer Zeile — beim Namen`, ratscheSelbsttest(satz));
+        return null;
+    }
     // nur die Funktionen, die ihre Zeile reißen, werden halbiert (die Halbierung kostet ~20 Güsse je Funktion)
     const nennen = (kipptJe) =>
         Object.keys(kipptJe).filter((n) => {
@@ -276,7 +328,7 @@ async function probeWand(satz, { laden, bauen, lauf, funktionen }, check) {
     const PP = lauf
         ? await probeAblauf({ lauf, einzeln, nennen })
         : await plattformProbe({ laden, bauen, funktionen, einzeln, nennen });
-    const urteil = ratscheUrteil(satz, PP, R);
+    const urteil = teil ? ratscheTeilUrteil(satz, PP, R, teil) : ratscheUrteil(satz, PP, R);
     const nenner = Object.entries(PP.gerufen)
         .map(([n, z]) => n + " " + z)
         .join(" · ");
@@ -302,7 +354,9 @@ async function probeWand(satz, { laden, bauen, lauf, funktionen }, check) {
         urteil.rot.join(" · ")
     );
     if (urteil.faellt.length)
-        console.log(`  ↓ RATSCHE ${satz} kann fallen (spec/asset-contract/plattform-ratsche.json): ${urteil.faellt.join(" · ")}`);
+        console.log(
+            `  ↓ RATSCHE ${satz} ${teil ? `am Teil (${PP.faelle} von ${zeile?.faelle} Klassen)` : "kann fallen"} (spec/asset-contract/plattform-ratsche.json): ${urteil.faellt.join(" · ")}`
+        );
     check(`SELBST-TEST: eine grobe Drift (2^30 ULP) kippt die Bytes — die Plattform-Probe erreicht den Bau`, PP.selbst);
     check(`SELBST-TEST: die Ratsche ${satz} reißt bei kippendem Math.pow und über ihrer Zeile — beim Namen`, ratscheSelbsttest(satz));
     return PP;
@@ -455,6 +509,7 @@ async function kernProbe(satz, datei, name, faelle, check, o = {}) {
 }
 
 module.exports = {
+    ratscheTeilUrteil,
     kernProbe,
     vertragIst,
     goldenWand,

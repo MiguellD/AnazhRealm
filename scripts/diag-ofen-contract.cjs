@@ -105,14 +105,44 @@ function fingerabdruck(g, fall) {
 const fallName = (c) => `${c.art}-L${c.lod}`;
 const backe = (sb, c, same) => sb.BAKERS_BY_KIND[c.kind](c.kern, c.art, same, c.lod, null);
 
-function allesBacken(sb, same, eingriff) {
+// nur: die Menge der Fall-Namen, die gebacken werden (die Plattform-Probe backt nur, was der Kopf ändert) — fehlt sie, backt er alle.
+function allesBacken(sb, same, eingriff, nur) {
     const ist = {};
     for (const c of faelle(sb)) {
+        if (nur && !nur.has(fallName(c))) continue;
         const g = backe(sb, c, same);
         if (eingriff) eingriff(sb, c, g);
         Object.assign(ist, fingerabdruck(g, fallName(c)));
     }
     return ist;
+}
+
+// DIE FÄLLE, DEREN BYTES DER KOPF ÄNDERT (fluss 25): jede Klasse, die gegen das Golden der Datei oder das Golden am Stand
+// OFEN_BASIS (Vorgabe HEAD — ein schon geschriebener, ungelandeter Re-Mint zählt so mit) abweicht, fehlt oder neu ist → ihr Fall.
+function geaenderteFaelle(ist) {
+    const faelle = new Set();
+    const gruende = [];
+    const golden = [];
+    if (fs.existsSync(GOLDEN)) golden.push(["Datei", jsonLesen(GOLDEN).klassen]);
+    const basis = process.env.OFEN_BASIS || "HEAD";
+    try {
+        const rel = path.relative(ROOT, GOLDEN).split(path.sep).join("/");
+        const t = require("child_process").execFileSync("git", ["show", `${basis}:${rel}`], {
+            cwd: ROOT,
+            encoding: "utf8",
+            maxBuffer: 1 << 28,
+            stdio: ["ignore", "pipe", "ignore"],
+        });
+        golden.push([basis, JSON.parse(t).klassen]);
+    } catch {
+        gruende.push(`kein Golden am Stand ${basis}`);
+    }
+    for (const [wo, g] of golden) {
+        const vor = faelle.size;
+        for (const z of vergleiche(g, ist)) faelle.add(z.split("|")[0].split(":")[0]);
+        gruende.push(`gegen das Golden ${wo === "Datei" ? "der Datei" : "am Stand " + wo}: ${faelle.size - vor} Fälle neu anders`);
+    }
+    return { faelle, grund: gruende.join(" · ") + (faelle.size ? ` (${[...faelle].join(", ")})` : "") };
 }
 
 // Vergleich → Abweichungen beim Namen (auch der Selbst-Test ruft ihn).
@@ -316,7 +346,10 @@ function taeterRinde(sb) {
     );
     // 3b) JEDER HAAR-STIL GIESST — gewandert in gate:mensch-anatomie (w7-gesicht, `kopfJe`): dort gießt jeder Stil der
     // Kappen-Tafel ganz (L0 samt jeder Zeile von haarStreu) und hält das Gesicht an beiden Rändern seines Genoms.
-    // 4) Das Golden: einfrieren beim ersten Lauf, danach byte-exakt.
+    // 4) Das Golden: einfrieren beim ersten Lauf, danach byte-exakt. Die Fälle, deren Bytes der Kopf ändert, merkt sich der
+    // Schritt VOR dem Mint (gegen das Golden der Datei und das Golden am Stand OFEN_BASIS, Vorgabe HEAD) — sie allein gehen
+    // in die Plattform-Probe (6).
+    const geaendert = geaenderteFaelle(ist);
     if (!fs.existsSync(GOLDEN) || process.env.MINT_FORCE === "1") {
         fs.mkdirSync(GOLDEN_DIR, { recursive: true });
         jsonSchreiben(GOLDEN, {
@@ -347,14 +380,25 @@ function taeterRinde(sb) {
         start.sha ? start.sha.slice(0, 16) : "kein Bild"
     );
 
-    // 6) PLATTFORM-PROBE (scripts/lib/plattform-probe.cjs): jeder Guss noch einmal mit ±1 ULP auf jeder Transzendenten.
+    // 6) PLATTFORM-PROBE (scripts/lib/plattform-probe.cjs): jeder Guss noch einmal mit ±1 ULP auf jeder Transzendenten —
+    // NUR die Fälle, deren Golden-Bytes der Kopf ändert (Gebot 7: die Kosten hängen an der Änderung, nie an der Weltgröße).
+    // Vorher backte jeder Guss alle Fälle (2 + 2 × einzeln + 2 Güsse und die Halbierung je Täter, an der GTX in 3 600 s ohne
+    // Ende); ohne geänderten Fall ist die Probe leer und sagt das. OFEN_PROBE_VOLL=1 backt alle (der Nenner der Ratsche).
+    const nur = process.env.OFEN_PROBE_VOLL === "1" ? null : geaendert.faelle;
+    const teilKlassen = nur ? new Set(Object.keys(ist).filter((k) => nur.has(k.split("|")[0]))) : null;
+    console.log(
+        nur
+            ? `      ↳ die Probe folgt der Änderung: ${nur.size} von ${F.length} Fällen (${teilKlassen.size} von ${Object.keys(ist).length} Klassen) — ${geaendert.grund}`
+            : `      ↳ die Probe backt alle ${F.length} Fälle (OFEN_PROBE_VOLL=1)`
+    );
     await probeWand(
         "ofen",
         {
+            teil: teilKlassen,
             laden: ladeOfen,
             bauen: (s) => {
                 const r = {};
-                const k = allesBacken(s, SAME);
+                const k = allesBacken(s, SAME, null, nur);
                 for (const x in k) r[x] = k[x].sha256;
                 return r;
             },
