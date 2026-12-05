@@ -2517,8 +2517,68 @@
         // als der Reifen (gewaehlt nach Gehoer; die Messung gegen eine Aufnahme steht aus)
         wasser: { refDb: -34, vRef: 2, exponent: 2, vMin: 0.15, hzBasis: 380, hzProMs: 110, q: 0.5 },
         rampeSek: 0.06, abklangSek: 0.08,
+        // DAS SCHALTEN am Koerper: das Getriebe nimmt fuer `sek` Last weg (`last`: Zuend-Rueckzug beim Hochschalten einer Automatik,
+        // kein Schub), die Drehzahl faellt mit tau (Zugkraft-Unterbrechung eines Handschalters 0,2–0,5 s, eine Automatik kuerzer)
+        schalten: { sek: 0.22, tauSek: 0.07, last: 0.2 },
         schwelle: { cent: 5, oktave: 1 / 24, db: 0.25 }
     };
+    // ═══════════════════════════════════════════════════════════════════════
+    //  DER MOTOR ALS KOERPER (omen-klang-2) — der Prozessor "omen-motor" (klang-motor.worklet.js) rechnet den Motor Probe fuer
+    //  Probe aus seiner FORM (vehicle-core MOTOR_BAU, ueber `fahrtMotorLernen`): hier wird nur abgeleitet, nichts gewaehlt.
+    //   ZUENDWINKEL: die Kurbeln der Rezepte zuenden gleichmaessig — der k-te Zylinder der Zuendfolge bei k · 720°/z.
+    //   BANK und KRUEMMER je Zylinder aus seiner Nummer (die Zaehlung des Herstellers); die Ungleichheit je Bank (der V8 mit
+    //     Querebene: eine Bank zuendet 90-180-270-180°) folgt aus Zuendfolge und Bank, nicht aus einem Pegel.
+    //   STRAENGE: "doppel" je Bank ein Rohr (Sammler + Rohr) bis zur Muendung; "einzel" die Baenke laufen im Topf zusammen (der
+    //     Weg jeder Bank bis dorthin liegt im Kruemmer). Das Ohr hoert beide Muendungen gleich weit (im Wagen, dahinter); die Lage
+    //     seitlich (ISO 362, 7,5 m: Weg-Unterschied bis `muendungAbstandM`) traegt der Prozessor (`wegM`), der Wirt reicht sie noch nicht.
+    //   STOSS aus dem Hubraum je Zylinder (π/4 · Bohrung² · Hub, auf 0,5 l bezogen).
+    //   SCHALLDAEMPFER: Topf (Volumen V) und Innenrohr (Querschnitt S, Laenge l): Ecke f = c/(2π) · √(S/(V·l)) (Munjal, „Acoustics
+    //     of Ducts and Mufflers“, Helmholtz-Tiefpass); der absorbierende Topf der Serie faellt darueber mit 6 dB/Oktave (erster
+    //     Ordnung — zweite Ordnung liess die halben Ordnungen des V8 28 dB ueber die Zuend-Ordnung steigen); er haelt hoechstens
+    //     `FAHRT.koerper.topfTlDb` (die Durchgangs-Daempfung eines Topfs: Mantel, Stroemung).
+    //   Fehlt die Form (kein Rezept), laeuft ein gleichmaessiger Motor der Zylinderzahl mit einer Bank (0,4 m Kruemmer).
+    // ═══════════════════════════════════════════════════════════════════════
+    // prettier-ignore
+    var KOERPER = { cAbgas: 500, ohrM: 7.5, topfRohrM: 0.2, topfTlDb: 25, bezugL: 0.5, eich: 2.5 };
+    function fahrtMotorBau(gattung) {
+        var G = fahrtMotor(gattung), Z = G.zylinder, KO = KOERPER, zuend = [], i;
+        var zf = Array.isArray(G.zuendfolge) && G.zuendfolge.length === Z ? G.zuendfolge : null;
+        var bank = function (nr) { return G.bank && G.bank[nr - 1] === 1 ? 1 : 0; };
+        var doppel = G.anlage === "doppel" && zf && zf.some(function (nr) { return bank(nr) === 1; });
+        var kr = function (nr) { var k = G.kruemmerM; return (Array.isArray(k) ? k[nr - 1] : k) || 0.4; };
+        for (i = 0; i < Z; i++) {
+            var nr = zf ? zf[i] : i + 1;
+            zuend.push({ grad: (720 * i) / Z, bank: doppel ? bank(nr) : 0, kruemmerM: kr(nr) + (doppel || !zf ? 0 : G.sammlerM || 0) });
+        }
+        var c = KO.cAbgas, d = (G.rohrDmm || 55) / 1000, S = (Math.PI / 4) * d * d, V = (G.topfL || 15) / 1000;
+        var topfHz = (c / (2 * Math.PI)) * Math.sqrt(S / (V * KO.topfRohrM));
+        var rohr = (doppel ? G.sammlerM || 0 : 0) + (G.rohrM || 1);
+        var baenke = [{ rohrM: rohr, daempferHz: topfHz, pegel: 1, wegM: 0 }];
+        if (doppel) baenke.push({ rohrM: rohr, daempferHz: topfHz, pegel: 1, wegM: 0 });
+        var hub = G.bohrungMm && G.hubMm ? (Math.PI / 4) * Math.pow(G.bohrungMm / 100, 2) * (G.hubMm / 100) : KO.bezugL; // Liter
+        return { name: G.name, zylinder: Z, zuend: zuend, baenke: baenke, ansaugM: G.ansaugM || 0.35, leerlaufUpm: G.leerlaufUpm,
+                 begrenzerUpm: G.begrenzerUpm, diesel: !!G.diesel, turbo: G.aufladung === "turbo", knall: G.schubAbschaltung === false, stoss: hub / KO.bezugL,
+                 durch: Math.pow(10, -KO.topfTlDb / 20), cAbgas: c, eich: KO.eich };
+    }
+    // DAS LADEN des Prozessors je Kontext (einmal): der Wirt ruft es beim Einschalten, der Studio-Reiter vor dem Rendern. Bis er
+    // steht (und wo kein AudioWorklet ist), klingt die Fourier-Stimme (`fahrtMotorWelle`). url: ohne sie neben dem Kern.
+    var KERN_SRC = typeof document !== "undefined" && document.currentScript && document.currentScript.src ? document.currentScript.src : "";
+    var motorBereit = new WeakSet(), motorLaeuft = new WeakMap();
+    function fahrtMotorLaden(ctx, url) {
+        if (!ctx || !ctx.audioWorklet || typeof AudioWorkletNode !== "function") return Promise.resolve(false);
+        var p = motorLaeuft.get(ctx);
+        if (p) return p;
+        // neben dem Kern, mit seinem Stand (?v= des Kerns: ein neuer Kern laedt keinen alten Prozessor aus dem Zwischenspeicher)
+        var u = url;
+        if (!u && KERN_SRC && !/^(blob|data):/.test(KERN_SRC)) {
+            var k = new URL(KERN_SRC);
+            u = new URL("klang-motor.worklet.js" + k.search, k).href;
+        }
+        u = u || "klang-motor.worklet.js";
+        p = ctx.audioWorklet.addModule(u).then(function () { motorBereit.add(ctx); return true; }, function () { return false; });
+        motorLaeuft.set(ctx, p);
+        return p;
+    }
     // Der Motor einer Gattung (Name aus vehicle-core PRESETS): die Zeile ueber den Motor ohne Gattung
     var fahrtMotoren = {};
     function fahrtMotor(gattung) {
@@ -2528,6 +2588,10 @@
         var nimm = function (k) { return G[k] !== undefined ? G[k] : F[k]; };
         m = { name: name, zylinder: nimm("zylinder"), leerlaufUpm: nimm("leerlaufUpm"), begrenzerUpm: nimm("begrenzerUpm"),
               schaltUpm: nimm("schaltUpm"), gaenge: nimm("gaenge"), zuendung: nimm("zuendung"), rohrM: nimm("rohrM") };
+        // die Form (vehicle-core MOTOR_BAU) traegt keine Pegel-Tafel: die Tafel (ohne Prozessor) zuendet gleich stark
+        if (G.zuendfolge && !G.zuendung) m.zuendung = G.zuendfolge.map(function () { return 1; });
+        ["schubAbschaltung", "zuendfolge", "bank", "bohrungMm", "hubMm", "diesel", "aufladung", "kruemmerM", "sammlerM", "rohrDmm", "topfL", "anlage",
+         "muendungAbstandM", "ansaugM"].forEach(function (k) { if (G[k] !== undefined) m[k] = G[k]; });
         fahrtMotoren[name] = m;
         return m;
     }
@@ -2538,7 +2602,8 @@
         if (!bau || typeof bau.name !== "string" || !bau.name) return "";
         if (!FAHRT.gattung[bau.name]) {
             var z = {};
-            ["zylinder", "leerlaufUpm", "begrenzerUpm", "schaltUpm", "gaenge", "zuendung", "rohrM"].forEach(function (k) {
+            ["zylinder", "leerlaufUpm", "begrenzerUpm", "schaltUpm", "gaenge", "zuendung", "rohrM", "schubAbschaltung", "zuendfolge", "bank", "bohrungMm", "hubMm",
+              "diesel", "aufladung", "kruemmerM", "sammlerM", "rohrDmm", "topfL", "anlage", "muendungAbstandM", "ansaugM"].forEach(function (k) {
                 if (bau[k] !== undefined) z[k] = bau[k];
             });
             FAHRT.gattung[bau.name] = z;
@@ -2571,7 +2636,9 @@
             motorDb: M.leerDb + (M.lastDb - M.leerDb) * gas + M.upmDb * anteil,
             motorFilterHz: Math.max(M.hzBasis + M.hzLast * gas, hz * M.hzObertoene),
             rollDb: rollDb, rollHz: R.hzBasis + R.hzProMs * a,
-            gattung: G.name, zylinder: G.zylinder, rohrHz: FAHRT_OHR.c / (4 * G.rohrM)
+            gattung: G.name, zylinder: G.zylinder, rohrHz: FAHRT_OHR.c / (4 * G.rohrM),
+            // DIE LAST des Koerpers: Gas → Volllast-Anteil; ohne Gas ueber dem Leerlauf der Schub (−1), im Leerlauf haelt er sich
+            last: gas > 0.03 ? gas : upm > 1.2 * G.leerlaufUpm ? -1 : 0.12
         };
     }
     // DAS ZUEND-BILD einer Gattung (rein): EIN Arbeitsspiel, `zylinder` Stoesse (Anstieg `an`, Abklingen τ, je mit dem Pegel
@@ -2651,6 +2718,18 @@
         var ton = Math.pow(2, F.schwelle.cent / 1200) - 1, farbe = Math.pow(2, F.schwelle.oktave) - 1, pegel = Math.pow(10, F.schwelle.db / 20) - 1;
         var still = Math.pow(10, UMWELT.hoerschwelleDb / 20), welleRms = 1; // der Boden: die Hoerschwelle am Welt-Bus
         var t0 = ctx.currentTime;
+        // DER KOERPER (omen-klang-2): steht der Prozessor im Kontext (`fahrtMotorLaden`), rechnet er den Motor; sonst die Tafel
+        // — gebaut im ersten Ziel, mit dem Bau der Gattung dieser Lage (eine Nachricht vor dem ersten Takt kaeme zu spaet)
+        var mitKoerper = motorBereit.has(ctx), koerper = null, kUpm = null, kLast = null, kDop = null;
+        var koerperBauen = function (name) {
+            koerper = new AudioWorkletNode(ctx, "omen-motor", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1],
+                processorOptions: { bau: fahrtMotorBau(name), saat: 1 + Math.floor(Math.random() * 1e6) } });
+            kUpm = koerper.parameters.get("upm");
+            kLast = koerper.parameters.get("last");
+            kDop = koerper.parameters.get("doppler");
+            koerper.connect(motorG);
+        };
+        var schaltBis = -1, upmAlt = 0;
         var zuend = ctx.createOscillator(), drehzahl = ctx.createConstantSource(), spiel = ctx.createGain();
         drehzahl.offset.value = zuend.frequency.defaultValue; // der Ruhe-Ton eines Oszillators (440 Hz), wie bisher der Start
         drehzahl.connect(spiel);
@@ -2665,16 +2744,19 @@
         motorG.gain.value = 0;
         zuend.connect(rohr);
         rohr.connect(tief);
-        tief.connect(motorG);
+        if (!mitKoerper) tief.connect(motorG);
         motorG.connect(ausgang);
         var gattungSetzen = function (name) {
             var G = fahrtMotor(name);
             if (gattung === G.name) return;
+            var neu = gattung !== null;
             gattung = G.name;
+            if (koerper && neu) koerper.port.postMessage({ bau: fahrtMotorBau(G.name) });
+            if (koerper || mitKoerper) return;
             zuend.setPeriodicWave(fahrtMotorWelle(ctx, G.name));
             spiel.gain.value = 1 / G.zylinder;
         };
-        gattungSetzen("");
+        if (!mitKoerper) gattungSetzen("");
         var welle = fahrtWelle(ctx);
         var roll = ctx.createOscillator(), band = ctx.createBiquadFilter(), rollG = ctx.createGain();
         roll.setPeriodicWave(welle);
@@ -2685,7 +2767,7 @@
         roll.connect(band);
         band.connect(rollG);
         rollG.connect(ausgang);
-        var quellen = [zuend, roll, drehzahl], medium = "land", erst = true;
+        var quellen = mitKoerper ? [roll] : [zuend, roll, drehzahl], medium = "land", erst = true;
         // die sieben Ziele der Stimme (das Endrohr greift `ziel` am Knoten), einmal gegriffen (je Griff ein Weg durch die Bindung des Browsers)
         var pRoll = roll.frequency, pDreh = drehzahl.offset, pTief = tief.frequency, pMotor = motorG.gain, pBand = band.frequency, pRollG = rollG.gain;
         quellen.forEach(function (q) { knoten.add(q); q.start(t0); });
@@ -2694,6 +2776,9 @@
             anwenden: function (lage, t) {
                 if (!an) return;
                 var zeit = typeof t === "number" ? t : ctx.currentTime, m = (letzte = fahrtImOhr(lage));
+                // der Koerper erst, wenn ein Motor klingt (das Ruderboot rechnet keinen)
+                var kNeu = mitKoerper && !koerper && m.motorDb > -Infinity;
+                if (kNeu) koerperBauen(m.gattung);
                 gattungSetzen(m.gattung);
                 var md = lage && lage.medium === "wasser" ? "wasser" : "land";
                 if (md !== medium) band.Q.value = (md === "wasser" ? F.wasser : R).q;
@@ -2701,6 +2786,26 @@
                 // DER ERSTE TON steht sofort (omen-klang-1): bis hier glitt jede neue Stimme vom Ruhe-Ton des Oszillators (440 Hz
                 // Zuend-Folge, ein V8 bei 6600/min) in ~0,3 s zu ihrer Drehzahl, waehrend der Pegel schon stieg — jedes Aufsitzen und
                 // jeder Wagen, der in die Hoerweite fuhr, heulte kurz ab. Ton und Farbe setzen im ersten Ziel; nur der Pegel blendet.
+                // DER KOERPER: Drehzahl ohne Doppler (er traegt ihn selbst als Zeit), die Last, der Doppler. BEIM SCHALTEN bricht die
+                // Drehzahl ein statt zu springen: faellt das Ziel um mehr als 12 % unter Gas, nimmt das Getriebe fuer schalten.sek Last weg
+                // (Schub), die Drehzahl faellt mit der Rampe des Schaltens
+                if (mitKoerper) {
+                    if (koerper) {
+                        if (!kNeu && m.upm < 0.88 * upmAlt && m.last > 0) schaltBis = zeit + F.schalten.sek;
+                        upmAlt = m.upm;
+                        var imSchalten = zeit < schaltBis;
+                        if (kNeu) { kUpm.setValueAtTime(m.upm, zeit); kDop.setValueAtTime(m.doppler, zeit); kLast.setValueAtTime(m.last, zeit); }
+                        ziel(kUpm, m.upm, zeit, imSchalten ? F.schalten.tauSek : F.rampeSek, ton);
+                        ziel(kDop, m.doppler, zeit, F.rampeSek, ton);
+                        ziel(kLast, imSchalten ? F.schalten.last : m.last, zeit, F.rampeSek / 2, 0.02);
+                    }
+                    if (erst) { erst = false; pRoll.setValueAtTime(R.grundHz * m.doppler, zeit); pBand.setValueAtTime(m.rollHz, zeit); }
+                    ziel(pRoll, R.grundHz * m.doppler, zeit, F.rampeSek, ton);
+                    ziel(pMotor, dbZuGain(m.motorDb, 1), zeit, F.rampeSek, pegel, still);
+                    ziel(pBand, m.rollHz, zeit, F.rampeSek, farbe);
+                    ziel(pRollG, dbZuGain(m.rollDb, 1), zeit, F.rampeSek, pegel, still);
+                    return;
+                }
                 if (erst) {
                     erst = false;
                     pRoll.setValueAtTime(R.grundHz * m.doppler, zeit);
@@ -2722,6 +2827,10 @@
                 an = false;
                 var zeit = typeof t === "number" ? t : ctx.currentTime;
                 [motorG, rollG].forEach(function (g) { g.gain.cancelScheduledValues(zeit); g.gain.setTargetAtTime(0, zeit, F.abklangSek); });
+                if (koerper) {
+                    var k = koerper;
+                    setTimeout(function () { k.port.postMessage({ aus: true }); try { k.disconnect(); } catch (_e) {} }, 1000 * 8 * F.abklangSek + 50);
+                }
                 var alle = [spiel, rohr, tief, motorG, band, rollG];
                 quellen.forEach(function (q, i) {
                     q.stop(zeit + 8 * F.abklangSek);
@@ -2729,7 +2838,7 @@
                 });
             },
             zensus: function () {
-                return { name: "fahrt", gesetz: "klang:FAHRT", an: an, quellen: an ? quellen.length : 0,
+                return { name: "fahrt", gesetz: "klang:FAHRT", an: an, quellen: an ? quellen.length + (koerper ? 1 : 0) : 0, koerper: !!koerper,
                          gattung: gattung, upm: letzte ? letzte.upm : null, motorHz: letzte ? letzte.motorHz : null,
                          motorDb: letzte ? letzte.motorDb : null, rollDb: letzte ? letzte.rollDb : null };
             }
@@ -2960,6 +3069,10 @@
         // omen-klang-1 (rein additiv) — der Motor der Gattung, sein Zuend-Bild, der Richter am Abgriff
         fahrtMotor: fahrtMotor,
         fahrtMotorLernen: fahrtMotorLernen,
+        // omen-klang-2 (rein additiv) — der Motor als Koerper: die Kurbel je Bauart, der Bau fuer den Prozessor, sein Laden
+        KOERPER: KOERPER,
+        fahrtMotorBau: fahrtMotorBau,
+        fahrtMotorLaden: fahrtMotorLaden,
         fahrtZuendWelle: fahrtZuendWelle,
         fahrtMotorWelle: fahrtMotorWelle,
         FAHRT_RICHTER: FAHRT_RICHTER,

@@ -1,0 +1,284 @@
+// klang-motor.worklet.js — DER MOTOR ALS KÖRPER (omen-klang-2, erleben.klang.ereignis S2): ein Verbrennungsmotor, Probe für Probe
+// gerechnet, als AudioWorklet (Prozessor "omen-motor") und in node (globalThis.__klangMotor.MotorModell, dieselbe Rechnung).
+// Bis hier klang der Motor aus EINER Fourier-Tafel je Gattung: saubere, stehende Harmonische — eine Orgel. Ein Motor ist ein
+// Rohr-System, in das Zylinder Druckstöße werfen, und kein Stoß gleicht dem vorigen:
+//   (1) DER STOSS je Zylinder beim Öffnen des Auslasses (Blowdown, ≈ 90° Kurbel): Anstieg und Abklingen, Stärke aus der Last,
+//       je Arbeitsspiel um einige % anders in Zeit und Stärke (Zyklus-Schwankung: Heywood, „Internal Combustion Engine
+//       Fundamentals“, Kap. 9: COV des indizierten Mitteldrucks ~1–3 % im Lauf, bis ~10 % im Leerlauf), dazu Verbrennungs-
+//       Rauschen im Stoß. Im Schub (kein Kraftstoff) nur der Pump-Stoß, selten ein Nachbrennen (Knall); am Begrenzer fallen
+//       Zündungen aus (Kraftstoff-Abschaltung).
+//   (2) DER KRÜMMER je Zylinder: ein Wellenleiter (Verzögerungsleitung) seiner Länge, am Ventil geschlossen (Reflexion +), am
+//       Sammler offen auf den größeren Querschnitt (Reflexion −) — je Zylinder und Bank verschieden lang: daher das Grummeln.
+//   (3) DER SAMMLER je Bank → das Rohr mit Schalldämpfer → das OFFENE ENDE: Reflexion mit Vorzeichen-Umkehr und Tiefpass (hohe
+//       Frequenzen strahlen ab), abgestrahlt wird die Ableitung des Flusses (Kugelstrahler).
+//   (4) DAS ANSAUGEN: Rauschen im Takt der Ansaug-Hübe durch die Resonanz des Ansaugrohrs, mit der Drossel offen lauter.
+//   (5) DIE MECHANIK: der Ventiltrieb klickt je Zylinder und Spiel; der Diesel nagelt (Verbrennungs-Stoß durch den Block).
+// Nach: A. Yaghi, engine-sim (quelloffen; Abgas je Zylinder als Wellenleiter → Sammler → Schalldämpfer → offenes Ende);
+// S. Baldan, H. Lachambre, S. Delle Monache, P. Boussard, „Physically informed car engine sound synthesis for virtual and
+// augmented environments“, IEEE SIVE 2015; A. Farnell, „Designing Sound“ (MIT Press 2010), Kap. Engines.
+// Parameter je Probe-Block (k-rate): upm (Kurbel-Drehzahl), last (−1 Schub … 0 … 1 Volllast), doppler (die Zeit der Quelle am
+// Ohr: der ganze Körper läuft um diesen Faktor schneller — Takt und Rohr-Resonanzen gleich).
+/* global registerProcessor, AudioWorkletProcessor, sampleRate */
+(function (root) {
+    "use strict";
+    var C_ABGAS = 500; // m/s: Schall im heißen Abgas (c = 20,05·√T: ≈ 350 °C … 500 °C)
+    var C_LUFT = 343;
+    function Zufall(saat) {
+        var s = saat >>> 0 || 0x9e3779b9;
+        this.z = function () {
+            s ^= s << 13;
+            s >>>= 0;
+            s ^= s >>> 17;
+            s ^= s << 5;
+            s >>>= 0;
+            return s / 4294967296;
+        };
+    }
+    function Ring(n) {
+        var m = 1;
+        while (m < n) m <<= 1;
+        this.b = new Float32Array(m);
+        this.m = m - 1;
+    }
+    // lineare Lesung d Proben zurück (d gebrochen) vom Schreib-Index w
+    function lies(r, w, d) {
+        var x = w - d,
+            i = Math.floor(x),
+            f = x - i;
+        return r.b[i & r.m] * (1 - f) + r.b[(i + 1) & r.m] * f;
+    }
+    // zweipoliger Resonator (Bandpass, Spitze 1) — Zustand im Objekt
+    function Band(hz, q, sr) {
+        this.setze = function (f) {
+            var w = (2 * Math.PI * Math.min(f, 0.45 * sr)) / sr,
+                al = Math.sin(w) / (2 * q),
+                a0 = 1 + al;
+            this.b0 = al / a0;
+            this.a1 = (-2 * Math.cos(w)) / a0;
+            this.a2 = (1 - al) / a0;
+        };
+        this.x1 = this.x2 = this.y1 = this.y2 = 0;
+        this.setze(hz);
+    }
+    Band.prototype.tick = function (x) {
+        var y = this.b0 * (x - this.x2) - this.a1 * this.y1 - this.a2 * this.y2;
+        this.x2 = this.x1;
+        this.x1 = x;
+        this.y2 = this.y1;
+        this.y1 = y;
+        return y;
+    };
+    // bau: { zylinder, zuend: [{ grad, bank, kruemmerM }], baenke: [{ rohrM, daempferHz }], ansaugM, begrenzerUpm, leerlaufUpm,
+    //        diesel, schwankung: { grad, lauf, leer }, rauh, eich }
+    function MotorModell(bau, sr, saat) {
+        var B = bau || {};
+        this.sr = sr;
+        this.z = new Zufall(saat || 1).z;
+        this.zuend = (B.zuend || [{ grad: 0, bank: 0, kruemmerM: 0.4 }]).map(function (c) {
+            return { grad: c.grad, bank: c.bank | 0, L: c.kruemmerM || 0.4 };
+        });
+        this.baenke = (B.baenke || [{ rohrM: 0.9, daempferHz: 1600 }]).map(function (b) {
+            return { L: b.rohrM || 0.9, dHz: b.daempferHz || 1600, pegel: b.pegel != null ? b.pegel : 1, weg: b.wegM || 0, lp: 0, mu: 0, mu2: 0, hp: 0, ab: 0 };
+        });
+        this.begrenzer = B.begrenzerUpm || 6500;
+        this.leerlauf = B.leerlaufUpm || 800;
+        this.diesel = !!B.diesel;
+        var S = B.schwankung || {};
+        this.sGrad = S.grad != null ? S.grad : 2; // σ des Zünd-Zeitpunkts (° Kurbel)
+        this.sLauf = S.lauf != null ? S.lauf : 0.02; // σ der Stoß-Stärke unter Last (Heywood: COV_imep 1–3 %)
+        this.sLeer = S.leer != null ? S.leer : 0.06; // … im Leerlauf (bis ~10 %)
+        this.rauh = B.rauh != null ? B.rauh : this.diesel ? 0.4 : 0.12;
+        this.eich = B.eich || 1;
+        this.stossMass = B.stoss || 1; // Hubraum je Zylinder / 0,5 l
+        this.turbo = !!B.turbo;
+        this.knall = !!B.knall; // ohne Schub-Abschaltung des Kraftstoffs kann im Schub Gemisch im heißen Rohr nachbrennen
+        this.durch = B.durch != null ? B.durch : 0.056; // was der Topf über seiner Ecke höchstens durchlässt
+        this.cAbgas = B.cAbgas || C_ABGAS;
+        // die zweite Mündung: ihr Weg in der Luft bis zum Ohr
+        this.ringL = new Ring(Math.ceil((2 * sr) / C_LUFT) + 8);
+        this.ringL2 = new Ring(Math.ceil((2 * sr) / C_LUFT) + 8);
+        var maxL = 0,
+            maxR = 0,
+            i;
+        for (i = 0; i < this.zuend.length; i++) maxL = Math.max(maxL, this.zuend[i].L);
+        for (i = 0; i < this.baenke.length; i++) maxR = Math.max(maxR, this.baenke[i].L);
+        var proM = sr / (B.cAbgas || C_ABGAS);
+        this.ringK = this.zuend.map(function () {
+            return new Ring(Math.ceil(2.4 * maxL * proM) + 8);
+        });
+        this.ringR = this.baenke.map(function () {
+            return new Ring(Math.ceil(2.4 * maxR * proM) + 8);
+        });
+        this.w = 0;
+        this.kurbel = 0; // die Kurbel in ° seit dem Start (ungefaltet: je Zylinder wartet das nächste Spiel, nie dasselbe zweimal)
+        // je Zylinder: der Stoß (t s seit Beginn, dauer, amp, rauh) und der nächste Zünd-Winkel mit Schwankung
+        this.stoss = this.zuend.map(function (c) {
+            return { t: -1, dauer: 0.004, amp: 0, rauh: 0, basis: c.grad, ziel: c.grad, ans: -1e9, ansAmp: 0, klick: -1e9 };
+        });
+        this.ansaug = new Band(C_LUFT / (4 * (B.ansaugM || 0.35)), 3.5, sr);
+        this.block = new Band(this.diesel ? 1700 : 1100, 1.2, sr);
+        this.g1 = 0;
+        this.hatG = false;
+    }
+    MotorModell.prototype.gauss = function () {
+        if (this.hatG) {
+            this.hatG = false;
+            return this.g1;
+        }
+        var u = Math.max(1e-9, this.z()),
+            v = this.z(),
+            r = Math.sqrt(-2 * Math.log(u));
+        this.g1 = r * Math.sin(2 * Math.PI * v);
+        this.hatG = true;
+        return r * Math.cos(2 * Math.PI * v);
+    };
+    // ein Stoß beginnt: Art aus Last, Begrenzer und Zufall
+    MotorModell.prototype.zuende = function (k, upm, last) {
+        var s = this.stoss[k],
+            anteil = Math.max(0, Math.min(1, (upm - this.leerlauf) / Math.max(1, this.begrenzer - this.leerlauf)));
+        // der Auslass-Hub: Vorauslass und Ausschieben, ≈ 160° Kurbel; die Turbine glättet den Stoß (sie nimmt ihm Energie: breiter,
+        // schwächer)
+        var blow = ((this.turbo ? 220 : 160) / Math.max(60, upm * 6)) * 1;
+        s.t = 0;
+        s.dauer = Math.max(0.0015, blow);
+        var schwank = this.sLeer + (this.sLauf - this.sLeer) * Math.min(1, anteil * 3 + Math.max(0, last) * 0.5);
+        var brennt = last > 0 && !(upm >= 0.999 * this.begrenzer && this.z() < 0.6);
+        if (brennt) {
+            s.amp = this.stossMass * (this.turbo ? 0.7 : 1) * (0.6 + 0.4 * last) * Math.max(0.2, 1 + schwank * this.gauss());
+            s.rauh = this.rauh * (0.5 + 0.5 * last);
+        } else if (this.knall && last <= -0.9 && anteil > 0.25 && this.z() < 0.004) {
+            // Nachbrennen im Schub (nur ohne Schub-Abschaltung: der Vergaser gibt weiter Gemisch): ein kurzer, harter Knall
+            s.amp = 1.6 * this.stossMass;
+            s.rauh = 1.2;
+            s.dauer *= 0.5;
+        } else {
+            s.amp = 0.16 * this.stossMass * (1 + 0.1 * this.gauss()); // Pump-Stoß ohne Verbrennung
+            s.rauh = 0.15;
+        }
+        // der Ansaug-Hub dieses Zylinders folgt 360° später (Drossel: Last), der Ventiltrieb klickt beim Schließen
+        s.ans = -360;
+        s.ansAmp = brennt ? 0.25 + 0.75 * last : 0.12;
+        s.klick = -180;
+        // der nächste Zünd-Winkel dieses Zylinders: σ des Zeitpunkts
+        s.basis += 720;
+        s.ziel = s.basis + this.sGrad * this.gauss() * (brennt ? 1 : 0.5);
+    };
+    // n Proben in aus (Float32Array) ab dem Index 0
+    MotorModell.prototype.rechne = function (aus, n, upm, last, doppler) {
+        var sr = this.sr,
+            dop = doppler > 0 ? doppler : 1,
+            dt = dop / sr,
+            dg = ((upm > 0 ? upm : 0) * 6 * dop) / sr, // ° Kurbel je Probe
+            Z = this.zuend.length,
+            proM = sr / (this.cAbgas * dop),
+            anteil = Math.max(0, Math.min(1, upm / this.begrenzer)),
+            ansPegel = 0.012 + 0.025 * anteil, // Ansaugen und Mechanik 10–15 dB unter dem Abgas am Heck
+            klickPegel = (this.diesel ? 0.012 : 0.006) * (0.3 + anteil),
+            blockPegel = this.diesel ? 0.06 : 0.012;
+        var k, b, i;
+        for (i = 0; i < n; i++) {
+            var neu = (this.kurbel += dg);
+            var sammler0 = 0,
+                sammler1 = 0,
+                ansaug = 0,
+                klick = 0,
+                brand = 0;
+            for (k = 0; k < Z; k++) {
+                var s = this.stoss[k];
+                if (neu >= s.ziel) this.zuende(k, upm, last);
+                var x = 0;
+                if (s.t >= 0) {
+                    var ta = 0.22 * s.dauer,
+                        u = s.t / ta;
+                    var p = u * Math.exp(1 - u);
+                    var r = this.z() * 2 - 1;
+                    x = s.amp * p * (1 + s.rauh * r);
+                    brand += s.rauh * s.amp * p * r;
+                    s.t += dt;
+                    if (s.t > 5 * s.dauer) s.t = -1;
+                }
+                // die Hübe danach: Ansaugen (Rauschen durch das Rohr) und Klick des Ventiltriebs, in ° gezählt
+                if (s.ans > -1e8) {
+                    s.ans += dg;
+                    if (s.ans >= 0 && s.ans < 160) ansaug += s.ansAmp * Math.sin((Math.PI * s.ans) / 160) * (this.z() * 2 - 1);
+                    if (s.ans >= 160) s.ans = -1e9;
+                }
+                if (s.klick > -1e8) {
+                    s.klick += dg;
+                    if (s.klick >= 0) {
+                        klick += Math.exp(-s.klick / (dg * sr * 0.0004 + 1e-9)) * (this.z() * 2 - 1);
+                        if (s.klick > 60) s.klick = -1e9;
+                    }
+                }
+                // der Krümmer: w = x + (r_Ventil · r_Sammler) · w[n − 2D]; in den Sammler (1 + r_Sammler) · w[n − D]
+                var rk = this.ringK[k],
+                    D = this.zuend[k].L * proM,
+                    wv = x - 0.4 * lies(rk, this.w, 2 * D);
+                rk.b[this.w & rk.m] = wv;
+                var zuS = 0.55 * lies(rk, this.w, D);
+                if (this.zuend[k].bank) sammler1 += zuS;
+                else sammler0 += zuS;
+            }
+            var ton = 0;
+            for (b = 0; b < this.baenke.length; b++) {
+                var B = this.baenke[b],
+                    rr = this.ringR[b],
+                    Dp = B.L * proM,
+                    rueck = lies(rr, this.w, 2 * Dp);
+                // das offene Ende reflektiert mit Vorzeichen-Umkehr, die Höhen gehen hinaus (Tiefpass im Rückweg)
+                B.lp += 0.35 * (rueck - B.lp);
+                var uv = (b ? sammler1 : sammler0) - 0.42 * B.lp;
+                rr.b[this.w & rr.m] = uv;
+                var raus = lies(rr, this.w, Dp);
+                // der Schalldämpfer (zwei Tiefpässe seiner Ecke: −12 dB/Oktave darüber) und die Mündung (Hochpass 40 Hz: kein
+                // Gleichfluss); die Bank mit ihrem Pegel am Ohr (das ferne Rohr leiser)
+                var a = 1 - Math.exp((-2 * Math.PI * B.dHz * dop) / sr);
+                B.mu += a * (raus - B.mu);
+                var topf = B.mu + this.durch * raus;
+                B.hp = 0.9948 * (B.hp + topf - B.ab);
+                B.ab = topf;
+                if (b === 0) ton += B.pegel * B.hp;
+                else {
+                    // die zweite Mündung: ihr Weg in der Luft (Proben bei c_Luft, die Quelle läuft mit dop)
+                    var rl = this.ringL;
+                    rl.b[this.w & rl.m] = B.hp;
+                    ton += B.pegel * lies(rl, this.w, (B.weg * sr) / (C_LUFT * dop));
+                }
+            }
+            aus[i] =
+                this.eich *
+                (ton * 6 + ansPegel * this.ansaug.tick(ansaug) + klickPegel * klick + blockPegel * this.block.tick(brand));
+            this.w++;
+        }
+    };
+    var api = { MotorModell: MotorModell, C_ABGAS: C_ABGAS };
+    root.__klangMotor = api;
+    if (typeof registerProcessor === "function" && typeof AudioWorkletProcessor === "function") {
+        class Prozessor extends AudioWorkletProcessor {
+            static get parameterDescriptors() {
+                return [
+                    { name: "upm", defaultValue: 800, minValue: 0, maxValue: 20000, automationRate: "k-rate" },
+                    { name: "last", defaultValue: 0.1, minValue: -1, maxValue: 1, automationRate: "k-rate" },
+                    { name: "doppler", defaultValue: 1, minValue: 0.25, maxValue: 4, automationRate: "k-rate" },
+                ];
+            }
+            constructor(opt) {
+                super();
+                const o = (opt && opt.processorOptions) || {};
+                this.modell = new MotorModell(o.bau, sampleRate, o.saat || 1);
+                this.an = true;
+                this.port.onmessage = (e) => {
+                    const d = e.data || {};
+                    if (d.aus) this.an = false;
+                    if (d.bau) this.modell = new MotorModell(d.bau, sampleRate, o.saat || 1);
+                };
+            }
+            process(eing, ausg, p) {
+                const o = ausg[0] && ausg[0][0];
+                if (o) this.modell.rechne(o, o.length, p.upm[0], p.last[0], p.doppler[0]);
+                return this.an;
+            }
+        }
+        registerProcessor("omen-motor", Prozessor);
+    }
+})(typeof globalThis !== "undefined" ? globalThis : this);

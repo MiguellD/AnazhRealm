@@ -5093,31 +5093,66 @@
         }
         return null;
     }
-    // DER MOTOR DER GATTUNG (omen-d, Wunsch des Klangs): Zylinder, Drehzahl-Band, Gänge, das Zünd-Bild je Bank und die Länge des
-    // Endrohrs — gelesen an der Serie, die das Rezept liest (ANGABE). Der Klang lernt ihn über `exportDrive.art.bauart`
-    // (klang `fahrtMotorLernen`); bis hier lag eine Tabelle von drei Gattungen im Klang, der GT klang als V8, obwohl sein Blech am
-    // 992 (Boxer-Sechs) gelesen ist, Limousine, Supersport und Transporter klangen als der V8 ohne Gattung. `zuendung`: der Pegel
-    // jedes Stoßes in der Zündfolge (die ferne Bank leiser); ein Boxer und ein V8 mit flacher Kurbel wechseln die Bank bei jedem
-    // Stoß (ein gleichmäßiges Kreischen), der V8 mit Querebene zündet zweimal hintereinander auf einer Bank (sein Grummeln).
+    // DER MOTOR DER GATTUNG — SEINE FORM (Besitzer: omen-klang-2; Wort des Schöpfers 5.12.: „aus Form folgt Funktion"). Der Klang
+    // (klang-core `fahrtMotorLernen`, `fahrtMotorBau`, Prozessor klang-motor.worklet.js) leitet ALLES daraus ab: die Zündabstände
+    // je Bank aus Zündfolge und Bank jedes Zylinders, die Ankunft jedes Stoßes am Sammler aus seinem Krümmer, die Stoß-Stärke aus
+    // dem Hubraum je Zylinder, die Rohr-Resonanzen aus den Längen, die Ecke des Schalldämpfers aus Topf und Rohr. Keine Klang-Pegel
+    // hier. Felder: bauart (reihe/v/boxer), bankwinkel (°), kurbel (reihe/flach/quer/boxer — alle hier zünden gleichmäßig: der
+    // Zündabstand ist 720°/zylinder), zuendfolge (Zylinder-Nummern), bank (je Zylinder-Nummer 0/1, die Zählung des Herstellers),
+    // bohrungMm, hubMm, leerlaufUpm, nennUpm (Leistung), begrenzerUpm, gaenge, schaltUpm (Fahr-Modell des Klangs), diesel,
+    // aufladung, schubAbschaltung (false: im Schub fließt weiter Kraftstoff — ohne Angabe schneidet die Einspritzung ihn ab), und
+    // die ABGASANLAGE: kruemmerM je Zylinder-Nummer (Port → Sammler), sammlerM (Sammler → Zusammenführung bzw. Topf),
+    // rohrM (Topf → Mündung, je Strang), rohrDmm, topfL (Volumen der Schalldämpfer je Strang), anlage ("einzel": die Bänke laufen
+    // vor dem Topf zusammen; "doppel": je Bank ein Strang bis zur Mündung), muendungAbstandM (Abstand der Mündungen quer), ansaugM.
+    // ANGABE = Herstellerdaten / öffentliche Datenblätter (Quelle in der Zeile); GEWÄHLT = aus der Bauart begründet (Krümmer, Rohre,
+    // Töpfe: Größenordnung der Klasse — kein Hersteller nennt sie).
     // prettier-ignore
     const MOTOR_BAU = {
-        // 992 Carrera: Boxer-Sechs 3,0 l, Leerlauf ≈ 850, Begrenzer 7 500, PDK (acht Gänge, der achte ein Schongang)
-        gt: { name: "boxer6", zylinder: 6, leerlaufUpm: 850, begrenzerUpm: 7500, schaltUpm: 5000, gaenge: 7, zuendung: [1, 0.72, 1, 0.72, 1, 0.72], rohrM: 0.7 },
-        // Mittelmotor-Sportwagen der Gegenwart: V8 mit flacher Kurbel bis 8 000/min, sieben Gänge
-        supersport: { name: "v8flach", zylinder: 8, leerlaufUpm: 1000, begrenzerUpm: 8000, schaltUpm: 5800, gaenge: 7, zuendung: [1, 0.62, 1, 0.62, 1, 0.62, 1, 0.62], rohrM: 0.55 },
-        // W222 S 500: V8 mit Querebene, tief und ruhig (Leerlauf 650, neun Gänge — sechs tragen das Band), das lange Rohr
-        limousine: { name: "v8quer", zylinder: 8, leerlaufUpm: 650, begrenzerUpm: 6300, schaltUpm: 2800, gaenge: 6, zuendung: [1, 0.6, 1, 0.6, 0.6, 1, 0.6, 1], rohrM: 1.4 },
-        // Golf 8: Reihen-Vier 1,5 l, fünf Gänge im Band
-        kompakt_fwd: { name: "r4", zylinder: 4, leerlaufUpm: 850, begrenzerUpm: 6500, schaltUpm: 3800, gaenge: 5, zuendung: [1, 0.97, 1.02, 0.98], rohrM: 0.6 },
-        // L460: Reihen-Sechs 3,0 l (P400), glatt wie der Vierer, tiefer; acht Gänge — sechs im Band
-        suv: { name: "r6", zylinder: 6, leerlaufUpm: 700, begrenzerUpm: 6500, schaltUpm: 3200, gaenge: 6, zuendung: [1, 0.97, 1.01, 0.98, 1, 0.97], rohrM: 1.1 },
-        // Vivaro: Reihen-Vier Diesel, niedriges Band (Begrenzer 4 500), sechs Gänge
-        transporter: { name: "r4diesel", zylinder: 4, leerlaufUpm: 800, begrenzerUpm: 4500, schaltUpm: 2200, gaenge: 6, zuendung: [1, 0.93, 1.06, 0.96], rohrM: 0.8 },
+        // 992 Carrera (Porsche 9A2 evo, Boxer-Sechs 3,0 l biturbo): Bohrung 91,0 × Hub 76,4 mm (ANGABE, Porsche: gleich 991.2 — Wikipedia
+        // „Porsche flat-six engine"), Nenn 6 500, Begrenzer 7 500 (ANGABE Porsche), Zündfolge 1-6-2-4-3-5 (ANGABE, Porsche-Boxer-Sechs,
+        // Werkstatt-Handbuch 997), Bank 1–3 / 4–6. Je Bank ein Turbo (kurze, gleich lange Krümmer, GEWÄHLT 0,34 m: die Stöße kommen gleichmäßig am Turbo an), beide Stränge in EINEN
+        // Endschalldämpfer quer am Heck (anlage einzel), PDK sieben Gänge im Band
+        gt: { name: "boxer6", bauart: "boxer", bankwinkel: 180, kurbel: "boxer", zylinder: 6, zuendfolge: [1, 6, 2, 4, 3, 5], bank: [0, 0, 0, 1, 1, 1],
+              bohrungMm: 91, hubMm: 76.4, leerlaufUpm: 850, nennUpm: 6500, begrenzerUpm: 7500, schaltUpm: 5000, gaenge: 7, aufladung: "turbo",
+              kruemmerM: [0.34, 0.34, 0.34, 0.34, 0.34, 0.34], sammlerM: 0.5, rohrM: 1.2, rohrDmm: 60, topfL: 22, anlage: "einzel", muendungAbstandM: 1.0, ansaugM: 0.3 },
+        // Mittelmotor-V8 mit flacher Kurbel: Ferrari F136 F (458 Italia) 4 497 cm³, Bohrung 94 × Hub 81 mm, Nenn 9 000 (ANGABE,
+        // Wikipedia „Ferrari F136 engine"; der Begrenzer des Fahr-Modells bleibt 8 000), flache Kurbel 180°, 90°-V; Zündfolge
+        // 1-5-3-7-4-8-2-6 mit Bank 1–4 / 5–8 (GEWÄHLT aus der Kurbel: die flache Kurbel zündet die Bänke im Wechsel). Gleich lange
+        // 4-2-1-Fächer je Bank (GEWÄHLT 0,45 m), je Bank ein Strang (doppel), offene Sport-Töpfe
+        supersport: { name: "v8flach", bauart: "v", bankwinkel: 90, kurbel: "flach", zylinder: 8, zuendfolge: [1, 5, 3, 7, 4, 8, 2, 6], bank: [0, 0, 0, 0, 1, 1, 1, 1],
+              bohrungMm: 94, hubMm: 81, leerlaufUpm: 1000, nennUpm: 9000, begrenzerUpm: 8000, schaltUpm: 5800, gaenge: 7,
+              kruemmerM: [0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45], sammlerM: 0.35, rohrM: 1.0, rohrDmm: 63, topfL: 12, anlage: "doppel", muendungAbstandM: 0.9, ansaugM: 0.22 },
+        // W222 S 500 (Mercedes M278 DE 46 LA, V8 biturbo): 4 663 cm³, Bohrung 92,9 × Hub 86 mm, Zündfolge 1-5-4-2-6-3-7-8 (ANGABE,
+        // Wikipedia „Mercedes-Benz M278", motorreviewer M278), Querebene, 90°-V, Bank 1–4 / 5–8; Nenn 5 250–5 500. Je Bank ein Turbo am
+        // Guss-Krümmer (GEWÄHLT, ungleich: 0,22–0,40 m), zwei Stränge bis zu den Mündungen links und rechts (doppel), große Töpfe
+        limousine: { name: "v8quer", bauart: "v", bankwinkel: 90, kurbel: "quer", zylinder: 8, zuendfolge: [1, 5, 4, 2, 6, 3, 7, 8], bank: [0, 0, 0, 0, 1, 1, 1, 1],
+              bohrungMm: 92.9, hubMm: 86, leerlaufUpm: 650, nennUpm: 5500, begrenzerUpm: 6300, schaltUpm: 2800, gaenge: 6, aufladung: "turbo",
+              kruemmerM: [0.22, 0.3, 0.36, 0.4, 0.4, 0.36, 0.3, 0.22], sammlerM: 0.6, rohrM: 3.4, rohrDmm: 65, topfL: 30, anlage: "doppel", muendungAbstandM: 1.3, ansaugM: 0.4 },
+        // Golf 8 1.5 TSI (VW EA211 evo): 1 498 cm³, Bohrung 74,5 × Hub 85,9 mm, Zündfolge 1-3-4-2 (ANGABE, Wikipedia „VW EA211"),
+        // Turbo, ein Strang; Nenn 5 000–6 000
+        kompakt_fwd: { name: "r4", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 4, zuendfolge: [1, 3, 4, 2], bank: [0, 0, 0, 0],
+              bohrungMm: 74.5, hubMm: 85.9, leerlaufUpm: 850, nennUpm: 5500, begrenzerUpm: 6500, schaltUpm: 3800, gaenge: 5, aufladung: "turbo",
+              kruemmerM: [0.24, 0.2, 0.2, 0.24], sammlerM: 0.4, rohrM: 3.0, rohrDmm: 50, topfL: 14, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.35 },
+        // L460 P400 (JLR Ingenium AJ300, Reihen-Sechs 3,0 l): 2 996 cm³, Bohrung 83 × Hub 92,29 mm, Zündfolge 1-5-3-6-2-4 (ANGABE,
+        // Wikipedia „Jaguar Land Rover Ingenium engine"; die Folge jedes Reihen-Sechsers), Twin-Scroll-Turbo: zwei Sammler zu je drei
+        // (1–3, 4–6), ein Strang
+        suv: { name: "r6", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 6, zuendfolge: [1, 5, 3, 6, 2, 4], bank: [0, 0, 0, 1, 1, 1],
+              bohrungMm: 83, hubMm: 92.29, leerlaufUpm: 700, nennUpm: 5500, begrenzerUpm: 6500, schaltUpm: 3200, gaenge: 6, aufladung: "turbo",
+              kruemmerM: [0.3, 0.26, 0.22, 0.22, 0.26, 0.3], sammlerM: 0.5, rohrM: 3.6, rohrDmm: 60, topfL: 28, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.38 },
+        // Vivaro 2.0 Diesel (PSA/Stellantis DW10, 2,0 BlueHDi): 1 997 cm³, Bohrung 85 × Hub 88 mm, Zündfolge 1-3-4-2 (ANGABE, Wikipedia
+        // „PSA DW engine"), Diesel mit Turbo; Nenn 3 750, Begrenzer ≈ 4 500
+        transporter: { name: "r4diesel", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 4, zuendfolge: [1, 3, 4, 2], bank: [0, 0, 0, 0],
+              bohrungMm: 85, hubMm: 88, leerlaufUpm: 800, nennUpm: 3750, begrenzerUpm: 4500, schaltUpm: 2200, gaenge: 6, diesel: true, aufladung: "turbo",
+              kruemmerM: [0.2, 0.17, 0.17, 0.2], sammlerM: 0.4, rohrM: 3.8, rohrDmm: 55, topfL: 16, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.45 },
     };
-    // der frühe Motorwagen (um 1900): ein stehender Zweizylinder, 300–1 400/min, zwei Gänge — das Tuckern der Zeit, gleich welche
-    // Gattung (die Zeit baut ihren eigenen Körper, `bauMotorwagen`)
+    // der frühe Motorwagen (um 1900): ein stehender Zweizylinder, die Kurbel mit beiden Zapfen gleich (360°: gleiche Abstände), 1,5 l
+    // (GEWÄHLT, die Größe der Daimler-Phoenix-Zeit: Bohrung 90 × Hub 120 mm), 300–1 400/min, zwei Gänge, ein kurzes offenes Rohr mit
+    // kleinem Topf — das Tuckern der Zeit, gleich welche Gattung (die Zeit baut ihren eigenen Körper, `bauMotorwagen`)
     // prettier-ignore
-    const MOTOR_FRUEH = { name: "zwei1900", zylinder: 2, leerlaufUpm: 320, begrenzerUpm: 1400, schaltUpm: 800, gaenge: 2, zuendung: [1, 0.85], rohrM: 0.45 };
+    const MOTOR_FRUEH = { name: "zwei1900", bauart: "reihe", bankwinkel: 0, kurbel: "reihe", zylinder: 2, zuendfolge: [1, 2], bank: [0, 0],
+        bohrungMm: 90, hubMm: 120, leerlaufUpm: 320, nennUpm: 1200, begrenzerUpm: 1400, schaltUpm: 800, gaenge: 2,
+        kruemmerM: [0.3, 0.3], sammlerM: 0.2, rohrM: 0.6, rohrDmm: 40, topfL: 4, anlage: "einzel", muendungAbstandM: 0, ansaugM: 0.25,
+        schubAbschaltung: false }; // der Vergaser gibt im Schub weiter Gemisch (die Abschaltung kam mit der Einspritzung): er knallt
     function motorBau(P, rezeptId) {
         const E = epocheStufe(P);
         if (E && E.gestuft && E.gestuft.antrieb === "motor") return MOTOR_FRUEH;

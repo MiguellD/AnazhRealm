@@ -37,6 +37,9 @@ class AnazhRealm_klang {
         // einmal je Sitzung, 18 ms in node) backen beim Einschalten, und EINE stumme
         // Stimme geht einmal Bau, Lage und Halt (ihr Code liegt warm) — nie im Bild des Aufsitzens in Fahrt (die Spitze der Fahrt:
         // der erste Bau, headless 2,0–2,3 ms, w13-klang-fahrt).
+        // DER MOTOR ALS KÖRPER (omen-klang-2): der Prozessor "omen-motor" (klang-motor.worklet.js, neben dem Kern) lädt einmal je
+        // Kontext; bis er steht, klingt die Tafel. Jede Stimme danach rechnet den Motor Probe für Probe im Audio-Faden.
+        if (UM.kern.fahrtMotorLaden) UM.kern.fahrtMotorLaden(ctx);
         UM.kern.fahrtWelle(ctx);
         const warm = UM.kern.fahrtStimme(ctx, ctx.createGain());
         warm.anwenden({ v: 0, vmax: 1, motor: true, ...UM.kern.fahrtAmOhr({}, {}) }, ctx.currentTime);
