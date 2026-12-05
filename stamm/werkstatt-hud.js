@@ -1381,8 +1381,9 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         for (const G of B.geraete) {
             const neu = this._werkstattWeltKopf(G);
             const alt = kopfJe.get(G.name);
-            const zeichen = neu.className + "|" + neu.title + "|" + neu.innerHTML;
+            const zeichen = this._werkstattKopfZeichen(neu);
             if (!alt || alt.zeichen !== zeichen) kopfJe.set(G.name, { el: neu, zeichen });
+            else this._werkstattKopfPreis(alt.el, neu);
             teile.push(kopfJe.get(G.name).el);
             for (const A of G.arbeiter) {
                 if (!A.bild) continue;
@@ -1468,10 +1469,24 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const LB = AnazhRealm.LEITSTAND_BAND;
         const ls = L && L.leitstand_ms != null ? L.leitstand_ms : null;
         const lsRot = ls != null && (ls > LB.ms || L.leitstand_spitze_ms >= LB.griffMs);
-        d.append(s("b", G.name), s("", ` · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister-kurz" : "ui.werkstatt-slave-kurz")}${G.kopf ? ` · ${G.kopf.slice(0, 8)}` : ""}`), ...(p95 != null ? [s("", " · "), s(p95 > 33 ? "rot" : "", `p95 ${p95} ms`)] : []), ...(ls != null ? [s("", " · "), s(lsRot ? "rot" : "", this._t("ui.werkstatt-leitstand-ms", { ms: ls.toFixed(2).replace(".", ",") }))] : []), s("", " · "), s(folgeRot ? "rot" : "", this._t("ui.werkstatt-folge-n", { urteil: this._werkstattUrteilWort(w.folge) })), s("", ` · ${this._t("ui.werkstatt-arbeiter-n", { n: G.arbeiter.length })}`), ...(rot ? [s("rot", ` · ${this._t("ui.werkstatt-rot-n", { n: rot })}`)] : [])); // prettier-ignore
+        d.append(s("b", G.name), s("", ` · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister-kurz" : "ui.werkstatt-slave-kurz")}${G.kopf ? ` · ${G.kopf.slice(0, 8)}` : ""}`), ...(p95 != null ? [s("", " · "), s(p95 > 33 ? "rot" : "", `p95 ${p95} ms`)] : []), ...(ls != null ? [s(lsRot ? "ls rot" : "ls", " · " + this._t("ui.werkstatt-leitstand-ms", { ms: ls.toFixed(2).replace(".", ",") }))] : []), s("", " · "), s(folgeRot ? "rot" : "", this._t("ui.werkstatt-folge-n", { urteil: this._werkstattUrteilWort(w.folge) })), s("", ` · ${this._t("ui.werkstatt-arbeiter-n", { n: G.arbeiter.length })}`), ...(rot ? [s("rot", ` · ${this._t("ui.werkstatt-rot-n", { n: rot })}`)] : [])); // prettier-ignore
         // das Alter des Stands nur, wenn das Gerät schweigt (ISA-101: das Normale schweigt) — so bleibt der Kopf derselbe Knoten
         d.title = `${G.name} · ${this._t("ui.werkstatt-tuer-n", { n: G.tuer ?? "–" })}${G.alt ? ` · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}` : ""}`; // prettier-ignore
         return d;
+    }
+
+    // DER PREIS IM KOPF (`.ls`, `leitstand_ms`) ändert sich fast in jedem Puls: das Zeichen eines Kopfs sieht ihn nicht (sonst schriebe
+    // der Preis des Leitstands den Leitstand neu — gemessen 5.12.: 50 Neubauten der Spalten in 20 s); er setzt nur seinen eigenen Text
+    _werkstattKopfZeichen(el) {
+        return el.className + "|" + el.title + "|" + el.innerHTML.replace(/<span class="ls[^"]*">[^<]*<\/span>/, "");
+    }
+
+    _werkstattKopfPreis(alt, neu) {
+        const a = alt && alt.querySelector(".ls");
+        const n = neu && neu.querySelector(".ls");
+        if (!a || !n) return;
+        if (a.textContent !== n.textContent) a.textContent = n.textContent;
+        if (a.className !== n.className) a.className = n.className;
     }
 
     // „FOLGEN“ (Ebene 3, Figma: ein Klick auf eine Anwesenheit): die Kachel des Arbeiters wird groß, als jüngste
@@ -1527,7 +1542,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const rang = (A) => (A.konflikt || (A.lebt && A.reiter && A.reiter.urteil === "ROT") ? 0 : A.aktivS != null && A.aktivS <= 300 ? 1 : 2); // prettier-ignore
         for (const G of B.geraete) {
             const kopf = this._werkstattWeltKopf(G);
-            zeilen.push({ kopf, zeichen: kopf.className + "|" + kopf.title + "|" + kopf.innerHTML });
+            zeilen.push({ kopf, zeichen: this._werkstattKopfZeichen(kopf) });
             for (const A of [...G.arbeiter].sort(
                 (x, y) => rang(x) - rang(y) || (x.aktivS ?? 1e9) - (y.aktivS ?? 1e9)
             )) {
@@ -1539,7 +1554,10 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             }
         }
         const sig = JSON.stringify(zeilen.map((z) => (z.kopf ? z.zeichen : z)));
-        if (sig === W.listeSig) return;
+        if (sig === W.listeSig) {
+            for (const z of zeilen) if (z.kopf) this._werkstattKopfPreis([...W.liste.children].find((k) => k.classList.contains("werkstatt-welt-kopf") && k.firstChild && k.firstChild.textContent === z.kopf.firstChild.textContent), z.kopf); // prettier-ignore
+            return;
+        }
         W.listeSig = sig;
         const span = (klasse, text) =>
             Object.assign(document.createElement("span"), { className: klasse, textContent: text });
