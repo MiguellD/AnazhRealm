@@ -814,7 +814,7 @@ class AnazhRealm_werkstatt_hud {
 
     // DAS STIL-BLATT DER WERKSTATT (Daten, EINE Quelle für Leiste, Rahmen und Kacheln): ein getauschtes Buch setzt es neu (`_werkstattKacheln`)
     _werkstattStil() {
-        return `#status-fps.rot{color:#f77}.werkstatt-kachel .leise,.werkstatt-liste-zeile .leise{opacity:.6}
+        return `#statusbar #status-fps.rot{color:#f77}.werkstatt-kachel .leise,.werkstatt-liste-zeile .leise{opacity:.6}
 #werkstatt-reiter{position:fixed;top:70px;left:12px;right:12px;bottom:14px;z-index:7;display:flex;flex-direction:column;pointer-events:none}
 #werkstatt-leiste{visibility:hidden;pointer-events:auto;display:flex;gap:4px;align-items:center;height:30px;flex:0 0 30px;padding:0 6px;background:rgba(28,18,8,.94);border-radius:10px 10px 0 0;font:12px/1.2 system-ui,sans-serif;color:#eee;overflow-x:auto;white-space:nowrap}
 body.werkstatt-offen #werkstatt-leiste{visibility:visible}

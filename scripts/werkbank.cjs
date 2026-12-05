@@ -9666,8 +9666,8 @@ function wundenZeilen(blatt, baum, nerv, folge, jetzt) {
         }
     // (d) der Rückbau, BEVOR er entsteht: ein Stand, der eine Landung zurückdreht, und jede fremde Landung seit dem eigenen Stand
     for (const o of offen) {
-        if (o.zurueck) z.push(`RÜCKBAU ${o.d}: dein Stand würde Landung ${o.zurueck} zurückdrehen (Index oder Baum vor ihr)`);
-        if (o.vor) z.push(`FREMD ${o.d}: Landung ${o.vor.h} (${o.vor.wer}) seit deinem Stand — erst \`git pull --rebase origin welt\``); // prettier-ignore
+        if (o.zurueck) z.push(`RÜCKBAU ${o.d}: dein Stand würde Landung ${o.zurueck.slice(0, 11)} zurückdrehen (Index oder Baum vor ihr)`); // prettier-ignore
+        if (o.vor) z.push(`FREMD ${o.d}: Landung ${o.vor.h.slice(0, 11)} (${o.vor.wer}) seit deinem Stand — erst \`git pull --rebase origin welt\``); // prettier-ignore
     }
     // das Blatt selbst schweigt: der Wächter des Geräts steht nicht (dann sieht die Hand nichts — das ist selbst eine Wunde)
     if (!blatt) z.push("WÄCHTER: kein Wunden-Blatt am Gerät — `node scripts/werkbank.cjs buch` startet den Wächter");
