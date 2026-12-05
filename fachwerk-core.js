@@ -18640,22 +18640,28 @@
 
 
     // ── BEGEHUNG (.166) — Lab Ego-Begehung (Fachwerk walk) als DATEN.
-    //    G=20 is Lab arcade walk gravity — NOT ARENA.g 9.81 / FAHR.G 9.8 / Host state.gravity
-    //    (named dual — do not Fake-align).
+    // DIE SCHWERE DES GEHERS (E5) liest der Planet (planet-core `PLANET_ERDE.g`) mal BEGEH_SCHWERE_FAKTOR — keine eigene Zahl.
+    // Warum ein Faktor: Bis E5 stand hier g 20, die Arcade-Schwere aus dem Labor des Schöpfers (Feel-Entscheid .171). Mit
+    // jumpVy 6 trägt sie den Sprung auf vy²/2g ≈ 0,9 m in 2vy/g ≈ 0,6 s — ein Hüpfer über Stufe und Schwelle, der schnell
+    // landet. Mit der reinen Erd-Schwere hinge derselbe Sprung 1,83 m hoch 1,22 s in der Luft (schwebt, über Kopfhöhe).
+    // Das Spielgefühl ist die doppelte Schwere: g = 2 × 9,81 = 19,62 (Gipfel 0,92 m, Flug 0,61 s).
     // V18.491.166
+    var BEGEH_SCHWERE_FAKTOR = 2;
     var BEGEH_GESETZ = {
         radius: 0.3,
         playerH: 1.7,
         eyeY: 1.62,
         step: 0.46,
-        g: 20,
+        get g() {
+            var P = globalThis.__planetCore;
+            if (!P || !P.PLANET_ERDE || !(P.PLANET_ERDE.g > 0)) throw new Error("fachwerk-core: der Planet fehlt (planet-core.js `PLANET_ERDE.g`) — die Schwere des Gehers");
+            return BEGEH_SCHWERE_FAKTOR * P.PLANET_ERDE.g;
+        },
         jumpVy: 6.0,
     };
 
-    // BEGEH_VIS — intentional Lab walk g dual (Feel-Entscheid .171). Do NOT Fake-align.
-    // lab:"g-20" = BEGEH_GESETZ.g arcade Ego-Begehung. Not ARENA.g 9.81 / FAHR.G 9.8 / Host state.gravity.
-    // Like FLUG_VIS .169 / G_VIS .150: naming the Feel, not Fake-zu.
-    var BEGEH_VIS = { lab: "g-20", host: "world-g-dual" };
+    // BEGEH_VIS — die Schwere des Gehers ist das Spielgefühl als Faktor auf die des Planeten (E5; vorher „g-20“, .171).
+    var BEGEH_VIS = { lab: "planet-g×2", host: "planet-g" };
 
     // ── TAGESZEITEN (.228) — Lab Fachwerk dayparts als DATEN.
     // V18.491.228 Lab Fachwerk Tageszeiten; Host none (ZEIT_VIS).

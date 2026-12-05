@@ -19,7 +19,7 @@
         "scripts": ["vehicle-core.js"],
         "vertrag": "vehicle-core.js",
         "ns": "__vehicleCore",
-        "liest": ["schmiede"]
+        "liest": ["planet", "schmiede"]
     },
     {
         "id": "porta",
@@ -60,7 +60,7 @@
         "scripts": ["fachwerk-core.js"],
         "vertrag": "fachwerk-core.js",
         "ns": "__fachwerkCore",
-        "liest": ["stadt", "flur", "wehr", "schmiede", "phyto"]
+        "liest": ["planet", "stadt", "flur", "wehr", "schmiede", "phyto"]
     },
     {
         "id": "klang",

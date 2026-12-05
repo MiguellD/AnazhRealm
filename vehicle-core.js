@@ -4802,7 +4802,14 @@
         brakeDecel: 14,
         rollDecel: 1.0,
         handDecel: 9,
-        G: 9.8, // V18.491.150 G_VIS — leave 9.8
+        // DIE SCHWERE DER FAHRT liest der Planet (E5, planet-core `PLANET_ERDE.g`, 9,81 m/s²): KERN-PFLICHT, ohne planet-core bricht
+        // der Ruf beim Namen (cores.manifest.json `liest`). Bis E5 hielt der Kern 9,8 selbst (G_VIS .150 „approx“ — eine Rundung,
+        // kein Spielgefühl): 0–100 und 100–0 jeder Gattung ändern sich nur um 9,8 gegen 9,81.
+        get G() {
+            const P = root.__planetCore;
+            if (!P || !P.PLANET_ERDE || !(P.PLANET_ERDE.g > 0)) throw new Error("vehicle-core: der Planet fehlt (planet-core.js `PLANET_ERDE.g`) — die Schwere der Fahrt");
+            return P.PLANET_ERDE.g;
+        },
         CA_F: 5.0,
         CA_R: 5.6,
         maxGrip: 1.0,
@@ -5054,13 +5061,12 @@
         compound: "hub-yaw",
         instance: "entry-yaw",
     };
-    // G_VIS — intentional FAHR.G approx (Feel-Entscheid .150). Do NOT "fix" to 9.81.
-    // fahr:"g-9.8" = FAHR.G 9.8 (Lab garage + exportDrive).
-    // schmiede/host GRAVITY_VIS .149 = ARENA.g +9.81 / state.gravity −9.81 — other domain.
-    // Like STEER_VIS .124 / GRAVITY_VIS .149: naming the Feel, not Fake-zu.
+    // G_VIS — die Schwere der Fahrt ist die des Planeten (E5): FAHR.G liest planet-core `PLANET_ERDE.g` (9,81).
+    // Bis E5 stand hier „g-9.8“ (Feel-Entscheid .150) — das war eine Rundung, kein Spielgefühl; kein zweiter Wert mehr.
+    // schmiede/host GRAVITY_VIS .149 = ARENA.g +9.81 / state.gravity −9.81 — dieselbe Quelle, andere Domäne.
     const G_VIS = {
-        fahr: "g-9.8",
-        note: "approx; not ARENA.g 9.81",
+        fahr: "planet-g",
+        note: "FAHR.G = __planetCore.PLANET_ERDE.g",
     };
     // GRIP_VIS — naming Feel + first non-1 recipe (Feel-Entscheid .151).
     // preset:"supersport-0.85" = PRESETS.supersport.fx.grip 0.85 → export gripK 5.1.
@@ -5414,7 +5420,7 @@
                 CA_F: FAHR.CA_F,
                 CA_R: FAHR.CA_R,
                 maxGrip: FAHR.maxGrip,
-                G: FAHR.G, // V18.491.150 G_VIS.fahr=g-9.8 — leave 9.8; not ARENA.g
+                G: FAHR.G, // E5: Schwere des Planeten (planet-core PLANET_ERDE.g)
                 // w11-fahrzeug — das Antriebs-Gesetz (carPhys): Leistung je Masse, Luft, Reibung und Schleppmoment reisen mit
                 aLeist: ph.aLeist,
                 dragK: ph.dragK,

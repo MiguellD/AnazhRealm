@@ -971,14 +971,14 @@ const cv=renderer.domElement;
 // ── Begehung (Ego) ──
 const player={pos:new THREE.Vector3(0,0,0),vy:0,onGround:false,groundY:0};
 let yaw=Math.PI, pitch=0; const keys={};
-// V18.491.166 — Lab Ego-Begehung ← BEGEH_GESETZ fail-soft (G=20 Lab arcade named dual vs ARENA.g/FAHR.G)
-// V18.491.171 — BEGEH_VIS.lab=g-20 — math untouched.
+// V18.491.166 — Lab Ego-Begehung ← BEGEH_GESETZ
+// E5 — die Schwere liest der Kern (Planet × BEGEH_SCHWERE_FAKTOR); ohne Kern oder Planet bricht die Begehung beim Namen, keine eigene Zahl.
 const _BG=(window.__fachwerkCore&&window.__fachwerkCore.BEGEH_GESETZ)||null;
 const R=(_BG&&Number.isFinite(_BG.radius))?_BG.radius:0.3;
 const PH=(_BG&&Number.isFinite(_BG.playerH))?_BG.playerH:1.7;
 const EYE=(_BG&&Number.isFinite(_BG.eyeY))?_BG.eyeY:1.62;
 const STEP=(_BG&&Number.isFinite(_BG.step))?_BG.step:0.46;
-const G=(_BG&&Number.isFinite(_BG.g))?_BG.g:20;
+const G=(()=>{ if(!_BG) throw new Error('fachwerk: die Begehung liest ihre Schwere aus fachwerk-core (BEGEH_GESETZ.g) — der Kern ist nicht geladen'); return _BG.g; })();
 const JUMP_VY=(_BG&&Number.isFinite(_BG.jumpVy))?_BG.jumpVy:6.0;
 const raycaster=new THREE.Raycaster();
 function toggleDoor(d){ d.open=!d.open;
