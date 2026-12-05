@@ -10259,6 +10259,44 @@ function __gesichtFlaecheAn(F, x, y, z) {
     const m = F.Mg;
     return F.ab(F.D, m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]) * F.s;
 }
+// DAS NETZ DES GESICHTS IN DIE HAUT DES KOPFS (tag 22, koerper `gesichtNetz`): die Dreiecke des Felds, die das Netz zeichnet, fallen
+// (ihre Mitte im Raum der Gruppe, `schnitt`); die Ecken des Netzes hängen hinten an (Kopf-Raum), dazu ihre Lage im Raum des Felds
+// (zeichen-lokal, für die Verdeckung). Rückgabe { n0 (die erste Ecke des Netzes), iAlt (die Indizes der Haut davor), ton, posZ }.
+function __gesichtNetzEin(kern, kopf, geo, zuKopf) {
+    if (typeof kern.gesichtNetz !== "function") throw new Error("GESICHT-NETZ: koerper-core ohne gesichtNetz (fail-closed)");
+    let GZ = null;
+    kopf.traverse((n) => n.userData.__gesichtFlaeche && (GZ = n.parent));
+    if (!GZ) throw new Error("GESICHT-NETZ: der Kopf trägt keine Gruppe des Gesichts (fail-closed)");
+    const N = kern.gesichtNetz(GZ);
+    const G = new THREE.Matrix4().copy(kopf.matrixWorld).invert().multiply(GZ.matrixWorld),
+        Gi = G.clone().invert(),
+        v = new THREE.Vector3();
+    const pa = geo.attributes.position,
+        I = geo.index.array,
+        n0 = pa.count,
+        bleib = [];
+    for (let i = 0; i < I.length; i += 3) {
+        v.set(0, 0, 0);
+        for (let k = 0; k < 3; k++) v.x += pa.getX(I[i + k]) / 3, v.y += pa.getY(I[i + k]) / 3, v.z += pa.getZ(I[i + k]) / 3; // prettier-ignore
+        v.applyMatrix4(Gi);
+        if (!N.schnitt(v.x, v.y, v.z)) bleib.push(I[i], I[i + 1], I[i + 2]);
+    }
+    const nN = N.pos.length / 3,
+        pos = new Float32Array((n0 + nN) * 3),
+        posZ = new Float32Array((n0 + nN) * 3),
+        zuZ = zuKopf.clone().invert();
+    pos.set(pa.array.subarray(0, n0 * 3));
+    for (let i = 0; i < n0; i++) posZ.set(v.fromBufferAttribute(pa, i).applyMatrix4(zuZ).toArray(), i * 3);
+    for (let i = 0; i < nN; i++) {
+        v.fromArray(N.pos, i * 3).applyMatrix4(G);
+        pos.set([v.x, v.y, v.z], (n0 + i) * 3);
+        posZ.set(v.applyMatrix4(zuZ).toArray(), (n0 + i) * 3);
+    }
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(bleib.concat(Array.from(N.idx, (k) => k + n0))), 1));
+
+    return { n0, iAlt: bleib.length, ton: N.ton, posZ };
+}
 function __gesichtFlaecheTonAn(F, x, y, z) {
     const m = F.Mg;
     return F.ton(F.D, m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]);
@@ -12067,6 +12105,10 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
         const geo = new THREE.BufferGeometry();
         geo.setAttribute("position", new THREE.BufferAttribute(Float32Array.from(LK.pos), 3).applyMatrix4(zuKopf));
         geo.setIndex(new THREE.BufferAttribute(LK.idx, 1));
+        // DAS GESICHT IST EIN NETZ MIT SCHLEIFEN (tag 22, koerper `gesichtNetz`): an der nahen Stufe fällt die Haut des Felds im
+        // Gesicht, das Netz tritt an ihre Stelle (seine Ecken hinten an die der Haut gehängt, sie färbt dieselbe Regel); nach dem
+        // Färben wird es ein eigener Körper (fest: der Kollaps der Kopf-Haut berührt seine Ringe nie)
+        const netz = fein ? null : __gesichtNetzEin(kern, kopf, geo, zuKopf);
         geo.computeVertexNormals();
         // je Vertex die Farbe des nächsten Primitivs (normierter Abstand |Mi·p|/r − 1), linear wie das Material
         const farbeVon = new Map();
@@ -12168,16 +12210,21 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
                 return qz > 0 && Math.hypot(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13]) < p.r;
             });
         // DER TON DER HAUT AN EINEM ORT (Kopf-Raum) → [Farbe, Ton]: die EINE Regel für die Kopf-Haut und die Lider
-        const hautTonAn = (x, y, z) => {
-            let [best] = naechstes(prims, x, y, z);
+        // (die Ecke des Netzes IST die Haut des Gesichts: ihr Stoff ist der der Fläche, nie der einer Kugel dahinter — die Höhle,
+        // in der der Lidrand liegt, färbte sonst die ganze Augen-Schleife)
+        const flaecheP = prims.find((p) => p.flaeche);
+        const hautTonAn = (x, y, z, imNetz) => {
+            let [best] = imNetz && flaecheP ? [flaecheP] : naechstes(prims, x, y, z);
             // DIE FLÄCHE DES GESICHTS TRÄGT IHRE TÖNE (koerper `gesichtFlaecheTon`): das Lippenrot bis an seine Grenze (der Amorbogen), das Nasenloch
-            if (best.flaeche) {
+            // (die Ecke des Netzes trägt ihren Ton selbst: `netzTon`)
+            if (best.flaeche && !imNetz) {
                 const tf = __gesichtFlaecheTonAn(best.flaeche, x, y, z);
                 if (tf === "lips") best = lippe;
                 else if (tf === "socket") best = naechstes(hoehlen, x, y, z)[0];
             }
             const [hoehle, hd] = naechstes(hoehlen, x, y, z);
-            if ((hd < KH.hoehleSaum || inOrbita(x, y, z)) && best.node.material.userData.__klasse !== "lips" && !imBrau(x, y, z, KH.brauBogen)) best = hoehle;
+            // (das Netz formt die Höhle selbst — Lidfurche, Deckfalte, Verdeckung —, sein Ton bleibt Haut: `imNetz`)
+            if (!imNetz && (hd < KH.hoehleSaum || inOrbita(x, y, z)) && best.node.material.userData.__klasse !== "lips" && !imBrau(x, y, z, KH.brauBogen)) best = hoehle;
             const kl = best.node.material.userData.__klasse;
             if (kl !== "lips" && kl !== "haarKappe" && imBrau(x, y, z, 0)) return [brauLin, kern.menschTon("braue")];
             // die Mund-Linie: auf der Lippe, in der Höhe zwischen den Lippen-Mitten — die dunkle rote Innenlippe (koerper
@@ -12186,8 +12233,20 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
             const spalt = kl === "lips" && Math.abs(y - mundY) < KH.mundSpalt * mundH;
             return [spalt ? fb.map((x, c) => x * ML[c]) : fb, kern.menschTon(kl)];
         };
+        // DER TON DER ECKE DES NETZES (koerper `gesichtNetz` ton): 1 das Lippenrot, 4 der Spalt der Lippen, 2 das Nasenloch, 3 der Lidrand
+        // (die Haut am Ort, dunkler), 0 die Haut am Ort
+        const netzTon = (i, x, y, z) => {
+            const k = netz.ton[i - netz.n0];
+            if (k === 1 || k === 4) return [k === 4 ? farbeVon.get(lippe).map((v, c) => v * ML[c]) : farbeVon.get(lippe), kern.menschTon("lips")];
+            if (k === 2) {
+                const h = naechstes(hoehlen, x, y, z)[0];
+                return [farbeVon.get(h), kern.menschTon("socket")];
+            }
+            const r = hautTonAn(x, y, z, true);
+            return k === 3 ? [r[0].map((v) => v * KH.lidRandTon), r[1]] : r;
+        };
         for (let i = 0; i < pa.count; i++) {
-            const [c, t] = hautTonAn(pa.getX(i), pa.getY(i), pa.getZ(i));
+            const [c, t] = netz && i >= netz.n0 ? netzTon(i, pa.getX(i), pa.getY(i), pa.getZ(i)) : hautTonAn(pa.getX(i), pa.getY(i), pa.getZ(i));
             col.set(c, i * 3);
             ton[i] = t;
         }
@@ -12209,7 +12268,11 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
         // das Feld des Gusses liegt zeichen-lokal (w21-leib-bau): je Ecke ihre Lage dort, der Schritt in Leib-Einheiten (die Kopf-Skala)
         const VDl = Object.assign({}, VD, { schritt: VD.schritt * (LK.vox / KH.vox) });
         for (let i = 0; i < pa.count; i++) {
-            const ao = __feldVerdeckung(LK.feld, LK.vox, LK.pos[i * 3], LK.pos[i * 3 + 1], LK.pos[i * 3 + 2], VDl);
+            const lp = netz ? netz.posZ : LK.pos;
+            // (eine Ecke des Netzes IM Feld — der Lidrand, die Lidfurche, der Spalt: das Netz liegt dort hinter der Fläche des Rasters —
+            // tastet kein Feld: ihre Verdeckung ist ihre Form im Licht)
+            if (netz && i >= netz.n0 && __feldWert(LK.feld, LK.vox, lp[i * 3], lp[i * 3 + 1], lp[i * 3 + 2]) < 0) continue;
+            const ao = __feldVerdeckung(LK.feld, LK.vox, lp[i * 3], lp[i * 3 + 1], lp[i * 3 + 2], VDl);
             for (let c = 0; c < 3; c++) if (ao[c] < VD.frei) col[i * 3 + c] *= ao[c];
         }
         geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
@@ -12232,7 +12295,7 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
                     lt = new Float32Array(lp.count);
                 for (let i = 0; i < lp.count; i++) {
                     w.fromBufferAttribute(lp, i).applyMatrix4(M);
-                    const [c, t] = hautTonAn(w.x, w.y, w.z);
+                    const [c, t] = hautTonAn(w.x, w.y, w.z, !!netz);
                     const hoehle = t === tonHoehle;
                     const cc = hoehle ? c : hautLin;
                     q.copy(w).applyMatrix4(vonKopf);
@@ -12243,6 +12306,25 @@ function bakeMenschInstance(kern, presetId, seed, lod, ov) {
                 l.geometry.setAttribute("color", new THREE.BufferAttribute(lc, 3));
                 l.geometry.setAttribute("aTon", new THREE.BufferAttribute(lt, 1));
             }
+        }
+        if (netz) {
+            // das Netz wird ein eigener Körper: seine Ecken und Dreiecke liegen hinter denen der Haut
+            const ix = geo.index.array,
+                netzGeo = new THREE.BufferGeometry();
+            for (const k of ["position", "color", "aTon"]) {
+                const a = geo.attributes[k];
+                netzGeo.setAttribute(k, new THREE.BufferAttribute(a.array.slice(netz.n0 * a.itemSize), a.itemSize));
+            }
+            netzGeo.setIndex(new THREE.BufferAttribute(Uint32Array.from(ix.subarray(netz.iAlt), (v) => v - netz.n0), 1));
+            netzGeo.computeVertexNormals();
+            for (const k of Object.keys(geo.attributes)) {
+                const a = geo.attributes[k];
+                geo.setAttribute(k, new THREE.BufferAttribute(a.array.slice(0, netz.n0 * a.itemSize), a.itemSize));
+            }
+            geo.setIndex(new THREE.BufferAttribute(ix.slice(0, netz.iAlt), 1));
+            const netzKoerper = new THREE.Mesh(netzGeo, matFuer("haut"));
+            netzKoerper.userData.__gesichtNetz = true;
+            kopf.add(netzKoerper);
         }
         const kopfHaut = new THREE.Mesh(geo, matFuer("haut")); // Kopf-lokal gebacken (Identität)
         kopfHaut.userData.__huelle = true;

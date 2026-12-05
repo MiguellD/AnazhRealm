@@ -1433,7 +1433,9 @@
         ]) }),
         kopf: Object.freeze({ mass: 0.7, breite: 0.86 }),
         auge: Object.freeze({ mass: 0.5, abstand: 0.8, pupille: 0.55, hoehle: 1.15, zurueck: 0.03, lid: Object.freeze({ oben: 0.042, unten: 0.05, winkel: 0.112, hinten: 0.042, woelbung: 0.013 }),
-            iris: Object.freeze({ hoch: 0.832, vor: 0.1, flach: 0.343, pupilleVor: 0.1169, pupilleFlach: 0.39 }), schatten: Object.freeze({ saum: 0.015, tief: 0.15 }),
+            // iris.breit (tag 22): die sichtbare Iris quer — 0,8 trug 10,4 mm am Augapfel von 23 mm; Band 11,3–12,1 mm (HVID 11,7 —
+            // Annahme, ungelesen); 0,9 trägt 11,7
+            iris: Object.freeze({ breit: 0.9, hoch: 0.832, vor: 0.1, flach: 0.343, pupilleVor: 0.1169, pupilleFlach: 0.39 }), schatten: Object.freeze({ saum: 0.015, tief: 0.15 }),
             lidRand: Object.freeze({ saum: 0.02, tief: 0.25 }) }),
         schaedel: Object.freeze({ hoch: 0.08, breit: 1.165, hinten: 0.072, lang: 1.257, schlaefe: 0.955 }),
         ohr: Object.freeze({ mass: 0.794, tiefer: 0.03, ab: 0.0, neig: 0.18, dreh: 0.7, z: -0.03 }),
@@ -1488,7 +1490,7 @@
         kopfHaut: Object.freeze({ vox: 0.026, voxGrob: 1.25, blend: 0.055, mundSpalt: 0.15, hoehleSaum: 0.4, brauSaum: Object.freeze([0.05, 0.008]),
             brauBogen: 0.04, verdeckung: Object.freeze({ schritt: 0.05, stufen: 4, staerke: 1.0, frei: 0.97, oben: 1,
                 kanal: Object.freeze([0.373, 1, 1]) }), rund: Object.freeze({ anteil: 0.8, max: 0.12, vor: 0.1, auge: 0.17 }),
-                haarVor: 0.1 }),
+                haarVor: 0.1, lidRandTon: 0.72 }),
         handHaut: Object.freeze({ vox: 0.015, blend: 0.02 }),
         fussHaut: Object.freeze({ vox: 0.03, blend: 0.035 }),
         // DER HAUSHALT DER NAHEN STUFE (w28-leib-kanon; Leser: der Ofen, die Zeile der Stufe): der höchste Anteil der Zeile für
@@ -2858,7 +2860,7 @@
         const marke=(name,n)=>{n.userData.__haut=false;n.userData.__nichtGiessen=true;n.userData.__marke=name;return n;};
         const AU=MENSCH_GESTALT.auge,aD=eyeDist*AU.abstand,aS=AU.mass*AU.hoehle,eZ=0.32+0.12*(1-AU.mass)*0.85-AU.zurueck;
         [-1,1].forEach(sd=>{const sock=s(0.145*aS,matSocket,[1.0/HEAD_B,0.88,0.50]);sock.position.set(sd*aD/2,eyeY,0.3+0.145*0.5*(1-aS)-AU.zurueck);GZ.add(sock);});
-        [-1,1].forEach(sd=>{const e=F.gruppe();e.add(s(0.12,matEye,[1,1.1,1]));const iris=s(0.07,matIris,[0.8,AU.iris.hoch,AU.iris.flach]);iris.position.z=AU.iris.vor;e.add(iris);const pupil=s(0.04*AU.pupille,matPupil,[1,1,AU.iris.pupilleFlach]);pupil.position.z=AU.iris.pupilleVor;e.add(pupil);e.add(s(0.13,matCornea,[1,1.1,1]));const lkT=_lidSchale(AU.lid.oben),lkB=_lidSchale(AU.lid.unten);const lidT=s(lkT.r,matSkin,[1,1.1,1]);lidT.position.set(0,lidLage(0)[0],lidLage(0)[1]);e.add(lidT);const lidB=s(lkB.r,matSkin,[1,1.1,1]);lidB.position.set(0,-1.1*lkB.c,-AU.lid.hinten);e.add(lidB);e.scale.set(AU.mass/HEAD_B,AU.mass,AU.mass);e.position.set(sd*aD/2,eyeY,0.32+0.12*(1-AU.mass)*0.85-AU.zurueck);GZ.add(e);if(sd<0){eyeL=reg('eyeL',e);irisL=reg('irisL',iris);lidTL=reg('lidTL',lidT);lidBL=reg('lidBL',lidB);}else{eyeR=reg('eyeR',e);irisR=reg('irisR',iris);lidTR=reg('lidTR',lidT);lidBR=reg('lidBR',lidB);}});
+        [-1,1].forEach(sd=>{const e=F.gruppe();e.add(s(0.12,matEye,[1,1.1,1]));const iris=s(0.07,matIris,[AU.iris.breit,AU.iris.hoch,AU.iris.flach]);iris.position.z=AU.iris.vor;e.add(iris);const pupil=s(0.04*AU.pupille,matPupil,[1,1,AU.iris.pupilleFlach]);pupil.position.z=AU.iris.pupilleVor;e.add(pupil);e.add(s(0.13,matCornea,[1,1.1,1]));const lkT=_lidSchale(AU.lid.oben),lkB=_lidSchale(AU.lid.unten);const lidT=s(lkT.r,matSkin,[1,1.1,1]);lidT.position.set(0,lidLage(0)[0],lidLage(0)[1]);e.add(lidT);const lidB=s(lkB.r,matSkin,[1,1.1,1]);lidB.position.set(0,-1.1*lkB.c,-AU.lid.hinten);e.add(lidB);e.scale.set(AU.mass/HEAD_B,AU.mass,AU.mass);e.position.set(sd*aD/2,eyeY,0.32+0.12*(1-AU.mass)*0.85-AU.zurueck);GZ.add(e);(GZ.userData.__augen=GZ.userData.__augen||[]).push(e);if(sd<0){eyeL=reg('eyeL',e);irisL=reg('irisL',iris);lidTL=reg('lidTL',lidT);lidBL=reg('lidBL',lidB);}else{eyeR=reg('eyeR',e);irisR=reg('irisR',iris);lidTR=reg('lidTR',lidT);lidBR=reg('lidBR',lidB);}});
         [-1,1].forEach(sd=>{const g=F.gruppe();const bone=marke('cheekbone',reg('cheekbone'+(sd===1?'1':'-1'),s(0.13,matSkin,[1.15,0.52,0.72])));bone.position.set(sd*0.22,eyeY-0.04,0.27);g.add(bone);GZ.add(g);});
         [MENSCH_GESTALT.gesicht.wange,MENSCH_GESTALT.gesicht.wangeKuppe].forEach((w,i)=>[-1,1].forEach(sd=>{const b=marke('wange',reg((i?'malar':'buccal')+(sd===1?'1':'-1'),s(w.r,matSkin,w.mass)));b.position.set(sd*w.lage[0],jawY+w.lage[1]*(cheekY-jawY),w.lage[2]);GZ.add(b);}));
         const GS=MENSCH_GESTALT.gesicht;
@@ -5702,10 +5704,15 @@
         var nT = Math.ceil((GF.ende + 0.05) / GF.dT) + 1, nY = Math.ceil((y1 - y0) / GF.dY) + 1, R = new Float32Array(nT * nY); // prettier-ignore
         var augeY = function (y) { return (y - auY) / GF.auge.weit[1]; }; // prettier-ignore
         var aBoden = rho(auX, auZ + GF.auge.boden * auR); // prettier-ignore
-        for (var j = 0; j < nY; j++) {
-            var y = y0 + j * GF.dY, t1 = cT1(y), t2 = Math.max(t1 + 0.02, cT2(y)), tp = Math.min(GF.spalten[0] - 0.05, Math.max(t2 + 0.03, thPu)); // prettier-ignore
+        // die Zeile der Fläche auf der Höhe y: die Kurve über θ (gespiegelt: die Mitte ist flach), am Ende in den Schädel — der EINE
+        // Quell-Ausdruck für das Volumen (das Raster unten) und für die Ecken des Netzes (`gesichtNetz`, exakt an ihrem Ort)
+        var zeile = function (y) {
+            var t1 = cT1(y), t2 = Math.max(t1 + 0.02, cT2(y)), tp = Math.min(GF.spalten[0] - 0.05, Math.max(t2 + 0.03, thPu)); // prettier-ignore
             var sE = schaedel(GF.ende, y), rEnd = sE > 0 ? Math.min(sE - 0.03, cZy(y) - 0.02) : cZy(y) - 0.06; // (unter dem Schädel: der Ast des Kiefers zum Ohr)
-            var reihe = _pchip([-t1, 0, t1, t2, tp, GF.spalten[0], GF.spalten[1], GF.ende], [cR1(y), cM(y), cR1(y), cR2(y), cPu(y), cL(y), cZy(y), rEnd]);
+            return _pchip([-t1, 0, t1, t2, tp, GF.spalten[0], GF.spalten[1], GF.ende], [cR1(y), cM(y), cR1(y), cR2(y), cPu(y), cL(y), cZy(y), rEnd]);
+        };
+        for (var j = 0; j < nY; j++) {
+            var y = y0 + j * GF.dY, reihe = zeile(y); // prettier-ignore
             var ay = augeY(y);
             for (var i = 0; i < nT; i++) {
                 var t = i * GF.dT, r = reihe(Math.min(t, GF.ende)); // prettier-ignore
@@ -5718,6 +5725,8 @@
         // das Lippenrot: über θ die Grenze oben (mit dem Amorbogen) und unten, bis zum Mundwinkel
         var L = GF.lippe;
         var def = { schluessel: schluessel, achse: zA, y0: y0, y1: y1, nT: nT, nY: nY, R: R, ende: GF.ende, thCh: thCh, sto: P.sto, oben: Math.max(L.oben, P.Ls[0] - P.sto + 0.008), unten: L.unten, bogen: L.bogen, saeule: xT(L.saeule, rM(P.Ls)), loch: [xT(0.034, rSn), P.Sn[0] + 0.011, xT(0.016, rSn), 0.008], tief: [[0, P.me, rMe + zA], [gon[0], gon[1] - 0.06, gon[2]], [-gon[0], gon[1] - 0.06, gon[2]]] }; // prettier-ignore
+        def.rAn = function (t, y) { return zeile(y)(Math.min(Math.abs(t), GF.ende)); }; // prettier-ignore
+        def.quelle = { P: P, rSn: rSn, rLs: rM(P.Ls), thAl: thAl, al: al, prn: prn, seY: seY, rMe: rMe }; // prettier-ignore
         if (_gfMerk) _gfMerk.set(GZ, def);
         return def;
     }
@@ -5752,6 +5761,227 @@
         var L = D.loch;
         if (Math.pow((t - L[0]) / L[2], 2) + Math.pow((y - L[1]) / L[3], 2) < 1) return "socket";
         return null;
+    }
+
+    // DAS GESICHT IST EIN NETZ MIT SCHLEIFEN (mensch.leib.gesicht, tag 22; Leser: der Ofen L0 — die gezeichnete Haut des Gesichts,
+    // foundry `__gesichtNetzEin` — und `gesichtLandmarken` — die Maße an den benannten Ecken DIESES Netzes). Feste Topologie aus
+    // 3D-Punkten, geführt wie das Profi-Kopfnetz (UW CSE 458 „Head Modeling“: Augen-Schleife, Mund-Schleife, Nasolabial-Linie):
+    // acht Ringe um jede Lidspalte (der Lidrand liegt AUF dem Augapfel, die Deckfalte hängt über die Lidfurche — der Überhang, den
+    // ein Raster nie trug), Zeilen der Lippe bis in den Spalt, der Lippenrot-Rand mit Amorbogen, die Philtrum-Säulen, Nasenloch und
+    // Flügelfurche; dazwischen füllt Delaunay mit wachsender Weite (dicht am Zug, weit an Wange und Stirn). Die Ecken sitzen an den
+    // Landmarken (die Zeile der Fläche `D.rAn`: Regler und Saat schieben die Marken, das Netz folgt). Hart (eigene Normalen) sind
+    // der vordere Lidrand, der Lippenrot-Rand und der Rand des Nasenlochs. Bis hier zeichnete Surface-Nets die Fläche auf 5,5 mm.
+    var GESICHT_NETZ = Object.freeze({
+        // der Rand: |θ| ≤ theta, Höhe von Me + unten bis Braue + oben (Kopf-Einheiten); rRef: Bogen → Länge für die Dichte
+        theta: 0.72, unten: 0.012, oben: 0.2, rRef: 0.45,
+        // mm: die Weite [am Zug, Zuwachs je mm Abstand, fern]; der Saum, über den das Netz am Rand unter die Haut des Kopfs taucht
+        // [Breite, Tiefe]; der Schnitt: so weit innerhalb des Rands fallen die Dreiecke des Felds
+        weite: Object.freeze([2.4, 0.5, 9.5]), saum: Object.freeze([6, 1.2]), schnitt: 4,
+        // DIE LIDSPALTE (mm; das Maß ist der Augapfel, Radius 12 mm): Höhe = MRD1 oben + MRD2 unten = 8,9 — Band 8,5–9,0 (Int
+        // Ophthalmol 2023, 760 Augen Erwachsener: Höhe 8,7, Mann 9,0, Frau 8,5); Länge 29 — Annahme, Band 28–31 (gelesen nur höher:
+        // 31,1 Frau / 32,6 Mann, philippinische Erwachsene 2024); kippe: der äußere Winkel höher als der innere (Annahme); mitte: die
+        // Spalte steht seitlich der Pupille. Die Ringe: [Abstand vom Rand der Spalte, Höhe über dem Augapfel oben, unten, Senkung
+        // der Deckfalte (der Überhang), Weite, Anteil der Fläche] — 0 Lidrand hinten (auf dem Augapfel), 1 Lidrand vorn, 2 Tarsus,
+        // 3 Tarsus oben / Unterlid, 4 die Lidfurche / Lid-Wangen-Grenze, 5 die Deckfalte (über die Furche), 6–7 in die Fläche
+        auge: Object.freeze({ laenge: 31, oben: 4.0, unten: 4.9, mitte: 0.7, kippe: 2.0,
+            ringe: Object.freeze([[0, 0.25, 0.25, 0, 1.4, 0], [0.6, 1.7, 1.5, 0, 1.5, 0], [2.2, 1.9, 1.8, 0, 1.9, 0], [5.5, 1.5, 2.2, 0, 2.3, 0], [7.5, 0.4, 1.2, 0, 2.5, 0], [8.6, 3.0, 1.6, 2.4, 2.7, 0], [11.5, 2.4, 1.5, 0, 3.2, 0.5], [15, 2.4, 1.5, 0, 4, 1]]) }), // prettier-ignore
+        // DER MUND (mm): spalt = die Tiefe des Lippenspalts (der Spalt ist eine Kante, keine Farbe), rand = der weiße Saum am
+        // Lippenrot, zeilen = die Zeilen des Rots (Anteil seiner Höhe), haut = die Ringe der Haut um ihn, weite; das Rot selbst
+        // (Höhe oben 8 / unten 11 mm) steht in GESICHT_FLAECHE.lippe — Annahme (Farkas 1994 aus der Erinnerung, ungelesen)
+        mund: Object.freeze({ spalt: 2.5, rand: 0.35, zeilen: Object.freeze([0.35, 0.7]), haut: Object.freeze([3, 7]), weite: 1.6, saeule: 0.6, rinne: 0.5 }),
+        // DIE NASE (mm): das Nasenloch (GESICHT_FLAECHE: D.loch) sinkt in die Nase [hoch, zurück], die Flügelfurche um den Flügel
+        // [Radius quer, hoch, Tiefe], der Flügel tritt vor; die Nasolabial-Linie [Tiefe, die Wange daneben]
+        nase: Object.freeze({ loch: Object.freeze([2.0, 1.5]), furche: Object.freeze([5, 6, 1.0]), fluegel: 0.6, nasolabial: Object.freeze([0.6, 0.5]) }),
+    }); // prettier-ignore
+    // Bowyer-Watson über (X, Y): die Dreiecke als Index-Tripel (gegen den Uhrzeigersinn)
+    function _delaunay(X, Y) {
+        var n = X.length, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, i, k; // prettier-ignore
+        for (i = 0; i < n; i++) { x0 = Math.min(x0, X[i]); x1 = Math.max(x1, X[i]); y0 = Math.min(y0, Y[i]); y1 = Math.max(y1, Y[i]); } // prettier-ignore
+        var dm = Math.max(x1 - x0, y1 - y0) * 20, mx = (x0 + x1) / 2, my = (y0 + y1) / 2; // prettier-ignore
+        var PX = X.concat([mx - dm, mx, mx + dm]), PY = Y.concat([my - dm, my + dm, my - dm]); // prettier-ignore
+        var dr = function (a, b, c) {
+            var ax = PX[a], ay = PY[a], bx = PX[b] - ax, by = PY[b] - ay, cx = PX[c] - ax, cy = PY[c] - ay, d = 2 * (bx * cy - by * cx); // prettier-ignore
+            var ux = (cy * (bx * bx + by * by) - by * (cx * cx + cy * cy)) / d, uy = (bx * (cx * cx + cy * cy) - cx * (bx * bx + by * by)) / d; // prettier-ignore
+            return d > 0 ? [a, b, c, ax + ux, ay + uy, ux * ux + uy * uy] : [a, c, b, ax + ux, ay + uy, ux * ux + uy * uy];
+        };
+        var T = [dr(n, n + 1, n + 2)];
+        for (i = 0; i < n; i++) {
+            var px = PX[i], py = PY[i], bleib = [], kanten = {}; // prettier-ignore
+            for (k = 0; k < T.length; k++) {
+                var t = T[k], ex = px - t[3], ey = py - t[4]; // prettier-ignore
+                if (ex * ex + ey * ey < t[5]) {
+                    [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]].forEach(function (e) { var s = e[0] < e[1] ? e[0] + "," + e[1] : e[1] + "," + e[0]; kanten[s] = kanten[s] ? null : e; }); // prettier-ignore
+                } else bleib.push(t);
+            }
+            for (var s in kanten) if (kanten[s]) bleib.push(dr(kanten[s][0], kanten[s][1], i));
+            T = bleib;
+        }
+        return T.filter(function (t) { return t[0] < n && t[1] < n && t[2] < n; }); // prettier-ignore
+    }
+    function _imPoly(poly, x, y) {
+        var innen = false;
+        for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) if (poly[i][1] > y !== poly[j][1] > y && x < ((poly[j][0] - poly[i][0]) * (y - poly[i][1])) / (poly[j][1] - poly[i][1]) + poly[i][0]) innen = !innen; // prettier-ignore
+        return innen;
+    }
+    var _gnMerk = typeof WeakMap === "function" ? new WeakMap() : null;
+    // → { pos (Raum der Gruppe, je Ecke 3), idx, ton (0 Haut — der Ofen wählt den Ton am Ort —, 1 Lippenrot, 2 Nasenloch, 3 Lidrand,
+    // 4 Lippenspalt), marken { g, se, prn, sn, al, ch } (Raum der Gruppe), spalte (die Ecken des hinteren Lidrands, rechts),
+    // schnitt(x, y, z) (die Haut des Felds fällt hier: das Netz zeichnet sie), mm (Kopf-Einheiten je mm am Augapfel) }
+    function gesichtNetz(GZ) {
+        var D = gesichtFlaeche(GZ), Q = D.quelle, P = Q.P, GN = GESICHT_NETZ, zA = D.achse; // prettier-ignore
+        var eye = (GZ.userData.__augen || []).filter(function (e) { return e.position.x > 0; })[0]; // prettier-ignore
+        if (!eye) throw new Error("GESICHT-NETZ: die Gruppe des Gesichts trägt kein rechtes Auge (fail-closed)");
+        var ec = [eye.position.x, eye.position.y, eye.position.z], es = [eye.scale.x, eye.scale.y, eye.scale.z]; // prettier-ignore
+        var schluessel = D.schluessel + "|" + ec.join(",") + "," + es.join(",");
+        var alt = _gnMerk && _gnMerk.get(GZ);
+        if (alt && alt.schluessel === schluessel) return alt;
+        var Rz = 0.12 * es[2], mm = Rz / 12, HBe = es[2] / es[0], rRef = GN.rRef; // prettier-ignore
+        var surf = function (t, y, dr) { var r = D.rAn(t, y) + (dr || 0); return [r * Math.sin(t), y, zA + r * Math.cos(t)]; }; // prettier-ignore
+        var radial = function (p, dr, dy) { var t = Math.atan2(p[0], p[2] - zA), r = Math.hypot(p[0], p[2] - zA) + dr; return [r * Math.sin(t), p[1] + (dy || 0), zA + r * Math.cos(t)]; }; // prettier-ignore
+        var parT = function (p) { return Math.atan2(p[0], p[2] - zA); }; // prettier-ignore
+        var yB = P.me + GN.unten, yT = P.bY + GN.oben, Th = GN.theta; // prettier-ignore
+        // der untere Rand steigt zur Seite bis über den Kieferwinkel (darunter läuft die Naht zum Hals)
+        var yBf = function (t) { return yB + (D.tief[1][1] + 0.02 - yB) * Math.pow(Math.abs(t) / Th, 2); }; // prettier-ignore
+        // die Punkte: Lage (Raum der Gruppe), Parameter (θ, y), Ton, Weite (mm)
+        var pts = [], hash = {}, H = 4 * mm; // prettier-ignore
+        var zelle = function (t, y) { return Math.floor((t * rRef) / H) + "," + Math.floor(y / H); }; // prettier-ignore
+        var add = function (t, y, p, ton, w) {
+            var q = { t: t, y: y, p: p, ton: ton || 0, w: w, i: pts.length }, z = zelle(t, y); // prettier-ignore
+            pts.push(q);
+            (hash[z] || (hash[z] = [])).push(q);
+            return q;
+        };
+        var nahe = function (t, y, rad) {
+            var best = Infinity, gi = Math.floor((t * rRef) / H), gj = Math.floor(y / H), n = Math.ceil(rad / H); // prettier-ignore
+            for (var a = -n; a <= n; a++) for (var b = -n; b <= n; b++) (hash[gi + a + "," + (gj + b)] || []).forEach(function (q) { best = Math.min(best, Math.hypot((q.t - t) * rRef, q.y - y)); }); // prettier-ignore
+            return best;
+        };
+        var harte = []; // { pts, innen(t, y), ton }
+        var marken = {};
+        // (1) DIE AUGEN-SCHLEIFE (rechts; links gespiegelt): die Spalte im Augen-Raum (mm, X seitlich, Y hoch), je Ring auf dem Augapfel
+        var A = GN.auge, augeP = function (X, Y, h) {
+            var xn = X / 12, yn = Y / 13.2, d = Math.hypot(xn, yn); // prettier-ignore
+            var zn = d < 0.97 ? Math.sqrt(1 - d * d) : Math.sqrt(1 - 0.9409) - (d - 0.97) * 0.5; // (jenseits des Rands: flach nach hinten — die Schale des Lidschlags bleibt unter dem Netz)
+            var nx = xn / 12, ny = yn / 13.2, nz = Math.max(0.05, zn) / 12, nl = Math.hypot(nx, ny, nz); // prettier-ignore
+            return [ec[0] + ((X + (nx / nl) * h) * mm) / HBe, ec[1] + (Y + (ny / nl) * h) * mm, ec[2] + (zn * 12 + (nz / nl) * h) * mm];
+        };
+        var spalte = function (phi, o) {
+            var xi = Math.cos(phi), s = Math.sin(phi), b = Math.min(1, o / 7), ob = s >= 0; // prettier-ignore
+            var Xa = A.mitte + xi * (A.laenge / 2 + o), Ya = (A.kippe / 2) * xi + (ob ? (A.oben + o) * Math.pow(1 - xi * xi, 0.75) * (1 - 0.12 * xi) : -(A.unten + o) * Math.pow(1 - xi * xi, 0.85) * (1 + 0.1 * xi)); // prettier-ignore
+            var Ye = (A.kippe / 2) * xi + s * ((ob ? A.oben : A.unten) + o); // prettier-ignore
+            return [Xa, Ya + b * (Ye - Ya)];
+        };
+        var augRinge = A.ringe.map(function (R, k) {
+            var o = R[0], umf = Math.PI * (A.laenge / 2 + o + (A.oben + A.unten) / 2 + o), n = Math.max(16, Math.round(umf / R[4])); // prettier-ignore
+            var ring = { pts: [], poly: [] };
+            for (var i = 0; i < n; i++) {
+                var phi = (2 * Math.PI * i) / n, s = Math.sin(phi), XY = spalte(phi, o), ob = s >= 0; // prettier-ignore
+                var h = ob ? R[1] : R[2], senk = ob ? R[3] * s : 0; // prettier-ignore
+                var p0 = augeP(XY[0], XY[1], h), t = parT(augeP(XY[0], XY[1], 0)); // prettier-ignore
+                var p = senk ? augeP(XY[0], XY[1] - senk, h) : p0;
+                if (R[5] > 0) { var f = surf(parT(p), p[1]); p = [p[0] + R[5] * (f[0] - p[0]), p[1] + R[5] * (f[1] - p[1]), p[2] + R[5] * (f[2] - p[2])]; } // prettier-ignore
+                ring.pts.push(add(t, XY[1] * mm + ec[1], p, k < 2 ? 3 : 0, R[4]));
+                ring.poly.push([t, XY[1] * mm + ec[1]]);
+            }
+            return ring;
+        });
+        var spaltPoly = augRinge[0].poly, randPoly = augRinge[1].poly; // prettier-ignore
+        harte.push({ pts: augRinge[1].pts, innen: function (t, y) { return _imPoly(randPoly, Math.abs(t), y); }, ton: 3 }); // prettier-ignore
+        // (2) DER MUND (die Mitte und rechts): der Rand des Rots oben (Amorbogen zwischen den Säulen) und unten, die Zeilen bis in den Spalt
+        var thCh = D.thCh, sto = D.sto, M = GN.mund; // prettier-ignore
+        var randO = function (t) { var u = Math.min(1, Math.abs(t) / thCh); return sto + D.oben * Math.pow(1 - Math.pow(u, 2.2), 0.55) - D.bogen * Math.exp(-Math.pow(t / D.saeule, 2) * 2.5) + D.bogen * 0.4 * Math.exp(-Math.pow((Math.abs(t) - D.saeule) / (0.5 * D.saeule), 2)); }; // prettier-ignore
+        var randU = function (t) { var u = Math.min(1, Math.abs(t) / thCh); return sto - D.unten * Math.pow(1 - u * u, 0.6); }; // prettier-ignore
+        var nM = Math.max(8, Math.round((thCh * Q.rLs) / mm / M.weite)), rotPts = []; // prettier-ignore
+        for (var i = 0; i < nM; i++) {
+            var t = (thCh * i) / nM, u = i / nM, tief = -M.spalt * mm * Math.sqrt(1 - u * u); // prettier-ignore
+            add(t, sto + 0.15 * mm, surf(t, sto, tief), 4, M.weite);
+            add(t, sto - 0.15 * mm, surf(t, sto, tief), 4, M.weite);
+            M.zeilen.forEach(function (f) { add(t, sto + f * (randO(t) - sto), surf(t, sto + f * (randO(t) - sto)), 1, M.weite); add(t, sto + f * (randU(t) - sto), surf(t, sto + f * (randU(t) - sto)), 1, M.weite); }); // prettier-ignore
+            rotPts.push(add(t, randO(t), surf(t, randO(t), M.rand * mm), 0, M.weite), add(t, randU(t), surf(t, randU(t), M.rand * mm), 0, M.weite));
+            M.haut.forEach(function (o) { add(t, randO(t) + o * mm, surf(t, randO(t) + o * mm), 0, M.weite + o * 0.4); add(t, randU(t) - o * mm, surf(t, randU(t) - o * mm), 0, M.weite + o * 0.4); }); // prettier-ignore
+        }
+        marken.ch = add(thCh, sto, surf(thCh, sto), 0, M.weite).p;
+        rotPts.push(pts[pts.length - 1]);
+        M.haut.forEach(function (o) {
+            for (var a = -2; a <= 2; a++) { var al2 = (a * Math.PI) / 6, t2 = thCh + (o * mm * Math.cos(al2)) / Q.rLs, y2 = sto + o * mm * Math.sin(al2); add(t2, y2, surf(t2, y2), 0, M.weite + o * 0.4); } // prettier-ignore
+        });
+        harte.push({ pts: rotPts, innen: function (t, y) { return Math.abs(t) < thCh && y < randO(t) && y > randU(t); }, ton: 1 }); // prettier-ignore
+        // die Säulen des Philtrums (vor) und seine Rinne (zurück), vom Amorbogen bis unter die Columella
+        for (var py = randO(D.saeule) + 2 * mm; py < P.Sn[0] - 2 * mm; py += 2 * mm) {
+            add(D.saeule, py, surf(D.saeule, py, M.saeule * mm), 0, 2);
+            if (py > randO(0) + 2 * mm) add(0, py, surf(0, py, -M.rinne * mm), 0, 2);
+        }
+        // (3) DIE NASE: das Nasenloch (sein Rand hart, innen sinkt es in die Nase — der Überhang), der Flügel, seine Furche
+        var NS = GN.nase, L = D.loch, lochPts = []; // prettier-ignore
+        [[0.5, 12], [1, 18], [1.7, 20]].forEach(function (R, k) {
+            for (var i = 0; i < R[1]; i++) {
+                var a = (2 * Math.PI * i) / R[1], t = L[0] + R[0] * L[2] * Math.cos(a), y = L[1] + R[0] * L[3] * Math.sin(a); // prettier-ignore
+                var q = add(t, y, k === 0 ? radial(surf(t, y), -NS.loch[1] * mm, NS.loch[0] * mm) : surf(t, y, k === 2 ? 0.3 * mm : 0), k === 0 ? 2 : 0, 1.6); // prettier-ignore
+                if (k === 1) lochPts.push(q);
+            }
+        });
+        add(L[0], L[1], radial(surf(L[0], L[1]), -NS.loch[1] * 1.4 * mm, NS.loch[0] * 1.3 * mm), 2, 1.6);
+        harte.push({ pts: lochPts, innen: function (t, y) { return Math.pow((Math.abs(t) - L[0]) / L[2], 2) + Math.pow((y - L[1]) / L[3], 2) < 1; }, ton: 2 }); // prettier-ignore
+        var rAl = Math.hypot(Q.al[0], Q.al[2] - zA), trA = (NS.furche[0] * mm) / rAl, tA = Q.thAl - 0.6 * trA, yA = Q.al[1] + mm; // prettier-ignore
+        for (var a = -80; a <= 140; a += 12) {
+            var c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); // prettier-ignore
+            add(tA + trA * c, yA + NS.furche[1] * mm * s, surf(tA + trA * c, yA + NS.furche[1] * mm * s, -NS.furche[2] * mm), 0, 1.8);
+            var q = add(tA + 0.6 * trA * c, yA + 0.6 * NS.furche[1] * mm * s, surf(tA + 0.6 * trA * c, yA + 0.6 * NS.furche[1] * mm * s, NS.fluegel * mm), 0, 1.8); // prettier-ignore
+            if (a === 4) marken.al = q.p;
+        }
+        // die Nasolabial-Linie: vom Fuß des Flügels zum Mundwinkel, seitlich die Wange
+        for (var k = 0; k <= 8; k++) {
+            var f = k / 8, t = Q.thAl + (3 * mm) / rAl + f * (thCh + (5 * mm) / Q.rLs - Q.thAl - (3 * mm) / rAl), y = P.Sn[0] + mm + f * (sto - 5 * mm - P.Sn[0] - mm); // prettier-ignore
+            add(t, y, surf(t, y, -NS.nasolabial[0] * mm), 0, 3.5);
+            add(t + (3 * mm) / rRef, y, surf(t + (3 * mm) / rRef, y, NS.nasolabial[1] * mm), 0, 3.5);
+        }
+        // (4) DIE MITTELLINIE: die benannten Ecken des Profils
+        [["g", P.bY], ["se", Q.seY], ["prn", Q.prn[0]], ["sn", P.Sn[0]]].forEach(function (m) { marken[m[0]] = add(0, m[1], surf(0, m[1]), 0, 2).p; }); // prettier-ignore
+        // (5) DER RAND (fest, jede Weite) und die Fläche dazwischen, die Weite wächst mit dem Abstand zum nächsten Zug
+        var zuege = pts.length, wd = GN.weite; // prettier-ignore
+        for (var yy = yBf(Th); yy <= yT + 1e-9; yy += (yT - yBf(Th)) / Math.round((yT - yBf(Th)) / (6 * mm))) add(Th, yy, surf(Th, yy), 0, 6); // prettier-ignore
+        for (var tt = (6 * mm) / rRef; tt < Th - (3 * mm) / rRef; tt += (6 * mm) / rRef) { add(tt, yBf(tt), surf(tt, yBf(tt)), 0, 6); add(tt, yT, surf(tt, yT), 0, 6); } // prettier-ignore
+        var kand = [], st = 1.8 * mm; // prettier-ignore
+        for (var cy = yB + st; cy < yT - st * 0.5; cy += st)
+            for (var ct = 0; ct < Th - (st * 0.5) / rRef; ct += st / rRef) {
+                if (cy < yBf(ct) + st * 0.5 || _imPoly(spaltPoly, ct, cy) || Math.pow((ct - L[0]) / L[2], 2) + Math.pow((cy - L[1]) / L[3], 2) < 1 || (ct < thCh && cy < randO(ct) && cy > randU(ct))) continue; // prettier-ignore
+                var dz = Infinity;
+                for (var z = 0; z < zuege; z++) dz = Math.min(dz, Math.hypot((pts[z].t - ct) * rRef, pts[z].y - cy));
+                kand.push([dz / mm, ct, cy]);
+            }
+        kand.sort(function (a, b) { return a[0] - b[0]; }); // prettier-ignore
+        kand.forEach(function (k) {
+            var w = Math.min(wd[2], wd[0] + wd[1] * k[0]);
+            if (nahe(k[1], k[2], 0.9 * w * mm) / mm >= 0.9 * w) add(k[1], k[2], surf(k[1], k[2]), 0, w);
+        });
+        // (6) der Saum: am Rand taucht das Netz unter die Haut des Kopfs; gespiegelt; die Dreiecke im Parameter-Raum
+        var rand = function (t, y) { return Math.min((Th - Math.abs(t)) * rRef, y - yBf(t), yT - y) / mm; }; // prettier-ignore
+        pts.forEach(function (q) { var e = rand(q.t, q.y); if (e < GN.saum[0]) q.p = radial(q.p, -GN.saum[1] * mm * Math.pow(1 - e / GN.saum[0], 2)); }); // prettier-ignore
+        var n0 = pts.length, spiegel = []; // prettier-ignore
+        for (var m = 0; m < n0; m++) spiegel[m] = pts[m].t > 1e-7 ? add(-pts[m].t, pts[m].y, [-pts[m].p[0], pts[m].p[1], pts[m].p[2]], pts[m].ton, pts[m].w).i : m; // prettier-ignore
+        harte = harte.concat(harte.map(function (h) { return { pts: h.pts.map(function (q) { return pts[spiegel[q.i]]; }), innen: h.innen, ton: h.ton }; })); // prettier-ignore
+        var tri = _delaunay(pts.map(function (q) { return q.t * rRef + 1e-7 * Math.sin(q.i * 12.9898); }), pts.map(function (q) { return q.y + 1e-7 * Math.sin(q.i * 78.233); })).filter(function (T) { // prettier-ignore
+            var ct = (pts[T[0]].t + pts[T[1]].t + pts[T[2]].t) / 3, cy = (pts[T[0]].y + pts[T[1]].y + pts[T[2]].y) / 3; // prettier-ignore
+            return cy > yBf(ct) - 0.002 && !_imPoly(spaltPoly, Math.abs(ct), cy);
+        });
+        // (7) die harten Ränder: die Dreiecke innen tragen eigene Ecken (eigene Normalen, eigener Ton)
+        var pos = pts.map(function (q) { return q.p; }), ton = pts.map(function (q) { return q.ton; }), par = pts.map(function (q) { return [q.t, q.y]; }); // prettier-ignore
+        harte.forEach(function (h) {
+            var auf = {}, dup = {};
+            h.pts.forEach(function (q) { auf[q.i] = true; }); // prettier-ignore
+            tri.forEach(function (T) {
+                var ct = (par[T[0]][0] + par[T[1]][0] + par[T[2]][0]) / 3, cy = (par[T[0]][1] + par[T[1]][1] + par[T[2]][1]) / 3; // prettier-ignore
+                if (!h.innen(ct, cy)) return;
+                for (var v = 0; v < 3; v++) if (auf[T[v]]) { if (dup[T[v]] == null) { dup[T[v]] = pos.length; pos.push(pos[T[v]].slice()); ton.push(h.ton); par.push(par[T[v]]); } T[v] = dup[T[v]]; } // prettier-ignore
+            });
+        });
+        var out = { schluessel: schluessel, pos: new Float32Array(pos.length * 3), idx: new Uint32Array(tri.length * 3), ton: Uint8Array.from(ton), marken: marken, mm: mm, spalte: augRinge[0].pts.map(function (q) { return q.p; }) }; // prettier-ignore
+        pos.forEach(function (p, i) { out.pos.set(p, i * 3); }); // prettier-ignore
+        tri.forEach(function (T, i) { out.idx.set([T[0], T[1], T[2]], i * 3); }); // prettier-ignore
+        var sT = Th - (GN.schnitt * mm) / rRef, sY1 = yT - GN.schnitt * mm; // prettier-ignore
+        out.schnitt = function (x, y, z) { var t = Math.atan2(x, z - zA); return Math.abs(t) < sT && y > yBf(t) + GN.schnitt * mm && y < sY1 && Math.hypot(x, z - zA) > D.rAn(t, y) - 0.2; }; // prettier-ignore (bis in den Boden der Augen-Schale des Felds: ihre Wände standen vor den Ringen der Lider)
+        if (_gnMerk) _gnMerk.set(GZ, out);
+        return out;
     }
 
     // die Achsen am Baum (idempotent: jede Größe gegen ihre Basis, gemerkt beim ersten Ruf — die Regler des Labors rufen oft)
@@ -5858,11 +6088,12 @@
         for (k in START_PARAMS) d[k] = START_PARAMS[k];
         for (k in dials || {}) d[k] = dials[k];
         morphAuf(B, d);
-        var kopf = B.parts.head, A = B.augen, KH = MENSCH_GESTALT.kopfHaut, RK = KH.rund, prims = [], lage = new Map(), augM = []; // prettier-ignore
+        var kopf = B.parts.head, A = B.augen, KH = MENSCH_GESTALT.kopfHaut, RK = KH.rund, prims = [], lage = new Map(), augM = [], gz = null; // prettier-ignore
         (function geh(n, M, ohr, auge) {
             n.children.forEach(function (c) {
                 var Mc = _gmMul(M, _gmMat(c)), f = c.form, au = auge || c === A.eyeL || c === A.eyeR, oh = ohr || !!c.userData.__ohr; // prettier-ignore
                 lage.set(c, Mc);
+                if (c.userData.__profil) gz = c;
                 if (c === A.eyeL || c === A.eyeR) augM.push([Mc[9], Mc[10], Mc[11]]);
                 // (tag 21: die Fläche des Gesichts misst im Raum ihrer Gruppe, die Marken gießen nie)
                 if (c.userData.__gesichtFlaeche) {
@@ -5960,14 +6191,20 @@
         var op = null;
         for (y = auY - 0.1; y <= auY + 0.4; y += 0.02) { var zz = strahl(2, [0, y, 0], -0.95, 0); if (isFinite(zz) && (!op || zz < op[2])) op = [0, y, zz]; } // prettier-ignore
         marken.op = op;
-        var aussen = function (n) { var M = lage.get(n), f = n.form, r = f.r; return Math.abs(M[9]) + r * Math.hypot(M[0], M[1], M[2]); }; // prettier-ignore
-        marken.al = [aussen(B.parts.noseA1), lage.get(B.parts.noseA1)[10], lage.get(B.parts.noseA1)[11]];
-        marken.ch = [aussen(A.upperLipRef), lage.get(A.upperLipRef)[10], lage.get(A.upperLipRef)[11]];
+        // DAS GEZEICHNETE GESICHT (tag 22): Glabella, Sellion, Pronasale, Subnasale, Alare und Cheilion sind benannte Ecken des Netzes
+        // (`gesichtNetz`, das der Ofen L0 zeichnet) — bis hier las der Strahl das Feld darunter und Alare, Cheilion die Marken
+        if (!gz) throw new Error("GESICHT-MASS: der Kopf trägt keine Gruppe des Gesichts (fail-closed)");
+        var NZ = gesichtNetz(gz), Mz = lage.get(gz), zuKopf = function (q) { return [Mz[0] * q[0] + Mz[1] * q[1] + Mz[2] * q[2] + Mz[9], Mz[3] * q[0] + Mz[4] * q[1] + Mz[5] * q[2] + Mz[10], Mz[6] * q[0] + Mz[7] * q[1] + Mz[8] * q[2] + Mz[11]]; }; // prettier-ignore
+        ["g", "se", "prn", "sn", "al", "ch"].forEach(function (k) { marken[k] = zuKopf(NZ.marken[k]); }); // prettier-ignore
+        var spalte = NZ.spalte.map(zuKopf);
         marken.pu = [Math.abs(lage.get(A.irisL)[9] - lage.get(A.irisR)[9]) / 2, lage.get(A.irisL)[10], lage.get(A.irisL)[11]];
         // Kopf-Raum → mm: die Skala des Kopfs im Leib × die des Leibs × der Maßstab der Welt
         var e = leibMassstab() * 1000, S = [B.character.scale.x * kopf.scale.x * e, B.character.scale.y * kopf.scale.y * e, B.character.scale.z * kopf.scale.z * e]; // prettier-ignore
         var strecke = function (a, b) { return a && b ? Math.hypot((a[0] - b[0]) * S[0], (a[1] - b[1]) * S[1], (a[2] - b[2]) * S[2]) : NaN; }; // prettier-ignore
         var quer = function (a) { return a ? 2 * a[0] * S[0] : NaN; }; // prettier-ignore
+        var spann = function (a) { var w = spalte.map(function (q) { return q[a]; }); return (Math.max.apply(null, w) - Math.min.apply(null, w)) * S[a]; }; // prettier-ignore
+        var Me = lage.get(A.eyeR), Mi = lage.get(A.irisR); // prettier-ignore
+        var auge = { lidspalteLaenge: spann(0), lidspalteHoehe: spann(1), iris: 2 * 0.07 * Math.hypot(Mi[0], Mi[3], Mi[6]) * S[0], augapfel: 2 * 0.12 * Math.hypot(Me[0], Me[3], Me[6]) * S[0] }; // prettier-ignore
         var mm = { gesichtBreite: quer(marken.zy), gesichtLaenge: strecke(marken.se, marken.me), nasenBreite: quer(marken.al), nasenVorsprung: strecke(marken.prn, marken.sn), nasenLaenge: strecke(marken.se, marken.sn), mundBreite: quer(marken.ch), pupillenAbstand: quer(marken.pu), kopfBreite: quer(marken.eu), kopfLaenge: marken.g && op ? (marken.g[2] - op[2]) * S[2] : NaN, kieferBreite: quer(marken.go) }; // prettier-ignore
         var frau = d.gender < 0.5, zs = {}, imBand = 0, von = 0; // prettier-ignore
         for (k in GESICHT_BAND) {
@@ -5976,7 +6213,7 @@
             von++;
             if (Math.abs(zs[k]) <= GESICHT_BAND_SPANNE) imBand++;
         }
-        return { mm: mm, marken: marken, z: zs, imBand: imBand, von: von, skala: S };
+        return { mm: mm, marken: marken, z: zs, imBand: imBand, von: von, skala: S, auge: auge };
     }
 
     // DIE REIHE DER SOLL-TAFEL mensch-kopf (Karte 2 mensch.leib.gesicht S1 „an 10 Samen“): `n` Saaten je Geschlecht, jede mit ihrem
@@ -5992,7 +6229,7 @@
                 var r = gesichtLandmarken(d);
                 o.imBand += r.imBand;
                 o.von += r.von;
-                o.zeilen.push({ saat: s + 1, gender: g, mm: r.mm });
+                o.zeilen.push({ saat: s + 1, gender: g, mm: r.mm, auge: r.auge });
                 for (var k in r.z) if (!(Math.abs(r.z[k]) <= GESICHT_BAND_SPANNE)) o.aussen.push([s + 1, g ? "Mann" : "Frau", k, +r.mm[k].toFixed(1), +r.z[k].toFixed(2)]);
             }
         });
@@ -15969,6 +16206,8 @@
         gesichtFlaeche: gesichtFlaeche,
         gesichtFlaecheAbstand: gesichtFlaecheAbstand,
         gesichtFlaecheTon: gesichtFlaecheTon,
+        gesichtNetz: gesichtNetz,
+        GESICHT_NETZ: GESICHT_NETZ,
         GESICHT_FLAECHE: GESICHT_FLAECHE,
         haarKappe: haarKappe,
         HAAR_VOLUMEN: HAAR_VOLUMEN,
