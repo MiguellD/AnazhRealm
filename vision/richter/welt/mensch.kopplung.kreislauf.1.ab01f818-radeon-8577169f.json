@@ -1,0 +1,53 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "ab01f81820087139a5c0e48162313819186b7a7a",
+ "gelandet": false,
+ "datum": "2026-12-05T11:14:33.474Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "mahl_feld_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "mahl_feld_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6ee0a8248098",
+  "wort": "plan/worte.json",
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 2,
+  "zeile": "GRÜN mensch.kopplung.kreislauf S1: mahl_feld_pct 100 (≥ 90) · am Ort 4014218534",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 170, blende 27, spielZeit 24805 s)",
+  "fenster": {
+   "bild_p95_ms": 72.78,
+   "bild_max_ms": 962.59,
+   "bilder": 1183,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 170, blende 27, spielZeit 24805 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 170, blende 27, spielZeit 24805 s)",
+    "Akt 37 folge · tausch"
+   ],
+   "vram_mb": 222.3,
+   "heap_mb": 853.7
+  }
+ }
+}
