@@ -1018,6 +1018,9 @@
     //   Beides aus denselben Hardpoints. Greenhouse sitzt auf dem Gürtel
     //   (kein Schweben), Räder an den Ecken, alles koaxial.
     // ════════════════════════════════════════════════════════════════════
+    // DER SCHWELLER (die Unterkante der Flanke über dem Boden des Wagens): 0,18 m für den Wagen mit Sitzkiste; der flache Wagen
+    // nennt seinen Hub im Rezept (`schweller`) — am GT stand die Flanke sonst 0,31 m über der Straße, auf Höhe der Radmitte
+    const schwellerHub = (P) => (P.schweller != null ? P.schweller : 0.18);
     function scal(H, P) {
         return {
             fAx: H.A_F[0],
@@ -1036,7 +1039,7 @@
             cw: P.spur / 2 - 0.06,
             yFloor: P.fahrhoehe,
             yBatt: P.fahrhoehe + 0.12,
-            ySill: P.fahrhoehe + 0.18,
+            ySill: P.fahrhoehe + schwellerHub(P),
             yBelt: P.guertel,
             yRoof: P.dach,
             Awin: Math.atan2(P.dach - P.guertel, H.HDR_F[0] - H.COWL[0]),
@@ -1107,7 +1110,10 @@
                 const haunchAmp = P.haunch != null ? P.haunch : 0; // optionale Hüfte über den Achsen (default 0 → kein Stance-Verlust)
                 const sig = half * 0.42,
                     bl = Math.exp(-Math.pow((x - fAx) / sig, 2)) + Math.exp(-Math.pow((x - rAx) / sig, 2));
-                zx = 1 + haunchAmp * bl - waistAmp * Math.max(0, 1 - Math.pow(x / half, 2));
+                // die Taille endet am Radlauf (wie der Einzug zy oben: NUR an der Tür) — bis zur Achse gezogen stand die Flanke am
+                // Rand des Radlaufs 5 cm innen vom Reifen, das Rad klebte außen am Wagen (GT: Haut 0,87 m, Reifen 0,92 m)
+                const tuer = Math.max(0.05, half - rFrei - 0.05);
+                zx = 1 + haunchAmp * bl - waistAmp * Math.max(0, 1 - Math.pow(x / tuer, 2));
             }
         } // Taille mittig maximal, voll an den Achsen
         return zy * zx;
@@ -2617,7 +2623,7 @@
                 (cowlX + backX) / 2 + ((fAx - rAx) / 2 - 0.1),
                 gaps
             ))
-                g.add(B((a + b) / 2, ySill + 0.075, sd * (bw - 0.17), (b - a) / 2, 0.035, 0.03, M.trim)); // Schweller höher+WEIT innen (innerhalb der eingezogenen Tuck-Flanke → ragt nicht raus/unter Tür)
+                g.add(Bsub((a + b) / 2, ySill + 0.075, sd * (bw - 0.17), (b - a) / 2, 0.035, 0.03, M.trim, 6)); // in sechs Feldern: er folgt der Taille (als EIN Feld stach seine Sehne in Türmitte durch die Haut) · Schweller höher+WEIT innen (innerhalb der eingezogenen Tuck-Flanke → ragt nicht raus/unter Tür)
             if (!offen) {
                 {
                     const pa = B(
@@ -4766,7 +4772,7 @@
                 bw: P.spur / 2 + 0.13,
                 cw: P.spur / 2 - 0.06,
                 yFloor: P.fahrhoehe,
-                ySill: P.fahrhoehe + 0.18,
+                ySill: P.fahrhoehe + schwellerHub(P),
                 yBelt: P.guertel,
                 yRoof: P.dach,
                 radR: P.radR,
@@ -6115,6 +6121,7 @@
                 roofArc: 0.03,
                 pillarCurve: 0.045,
                 pillarProfile: 0.024,
+                schweller: 0.08, // GELESEN (992 Seitenansicht): die lackierte Unterkante der Tür 0,21 m über der Straße
                 haunch: 0.035,
                 hoodArc: 0.028,
                 windshieldRake: 2.05,
