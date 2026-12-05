@@ -108,6 +108,10 @@
             "zweck": "Struktur: die Orte der Meshes der Hülle (je `new THREE.Mesh(` seine Funktion) — die Arena der Schmiede baut kein Gerät in der Hülle (w4-arena-welt A4)",
             "datei": 1
         },
+        "scripts/diag-season-meadow.cjs": {
+            "zweck": "Mess: die Misch-Zahlen a, s, b des Blatt-Bäckers (foundry-core `_blattTint`) — die Linse rechnet das gebackene Blatt je Art nach (leben.pflanzen.jahreslauf#2)",
+            "datei": 1
+        },
         "scripts/diag-settlement.cjs": {
             "zweck": "Messung: führt fachwerk-core mit drei Öffnungs-Mutanten aus (Teil A, los-huelle: Flügel zu · Rahmen vierfach · Läden an) und im Selbsttest mit der Hülle vor dem Schnitt — die Hülle liest keine Öffnung, das Los je Same wie am Golden",
             "datei": 1
