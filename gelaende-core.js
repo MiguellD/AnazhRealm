@@ -4359,7 +4359,8 @@
         if (!(ed.r > 0)) return n; // ein Edit ohne Maß (Alt-Daten) ändert nichts
         const k = EDIT_FORM.rundM;
         const c = Math.min(EDIT_FORM.kanteM, ed.r * 0.5);
-        const qx = Math.sqrt(dx * dx + dz * dz) - ed.r + c;
+        // das Ebnen deckt die Kehle eines Grabens desselben Maßes (rundM jenseits von r) ganz und läuft dahinter über rundM aus
+        const qx = Math.sqrt(dx * dx + dz * dz) - (ed.mode === "ebne" ? ed.r + k : ed.r) + c;
         const qy = Math.abs(dy) - editHalbHoch(ed) + c;
         const s = c - Math.min(Math.max(qx, qy), 0) - Math.sqrt(Math.max(qx, 0) ** 2 + Math.max(qy, 0) ** 2);
         if (ed.mode === "ebne") {
@@ -4373,7 +4374,7 @@
     // so weit ändert ein Edit die Dichte: jenseits liegt seine Säule (die Ecke im Abstand r·√2) um mehr als tiefeM unter der
     // gekappten Dichte (die Kehle wirkt nur näher als rundM < tiefeM)
     function editReich(ed) {
-        if (ed.mode === "ebne" && ed.r > 0) return Math.hypot(ed.r + EDIT_FORM.rundM, editHalbHoch(ed) + EDIT_FORM.rundM);
+        if (ed.mode === "ebne" && ed.r > 0) return Math.hypot(ed.r + 2 * EDIT_FORM.rundM, editHalbHoch(ed) + EDIT_FORM.rundM);
         return (Number.isFinite(ed.r) ? Math.max(ed.r, 1) : 1) * Math.SQRT2 + EDIT_FORM.tiefeM;
     }
     function editKappe(basis) {
@@ -4403,7 +4404,8 @@
         const h0 = h;
         for (let i = 0; edits && i < edits.length; i++) {
             const e = edits[i];
-            if (!e || !(e.r > 0) || (x - e.x) ** 2 + (z - e.z) ** 2 > e.r * e.r) continue;
+            const re = e && e.mode === "ebne" ? e.r + EDIT_FORM.rundM : e && e.r;
+            if (!e || !(e.r > 0) || (x - e.x) ** 2 + (z - e.z) ** 2 > re * re) continue;
             if (e.mode === "ebne") {
                 if (Math.abs(h0 - e.y) <= editHalbHoch(e)) h = h0;
             } else if (e.mode === "fill") h = Math.max(h, e.y + e.r);
