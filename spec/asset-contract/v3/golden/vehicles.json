@@ -3,64 +3,64 @@
   "minted": "buildInstance(rezeptId, seed, lod, ov?) — sha256 je Fall",
   "cases": {
     "gt-s7-L0": {
-      "objects": 195,
-      "vertices": 19291,
-      "sha256": "deb40c76e9f15a9275e366231bc4a240a79c616217f087cdc21907474682d92b"
+      "objects": 196,
+      "vertices": 23690,
+      "sha256": "556991989298ce85e3d878de7257cdd3b76a9b56abbd1b65feeec595f1a8659e"
     },
     "gt-s12345-L0": {
-      "objects": 195,
-      "vertices": 19291,
-      "sha256": "5324ca69b3dcf9ae7d78866b7febdc606c0db4bed5f00788d14bc699c31ee08b"
+      "objects": 196,
+      "vertices": 23690,
+      "sha256": "89fc0de3daf08225f7f7939cd24664e07d8ff547a137a99af46613da4d2ec76d"
     },
     "supersport-s7-L0": {
-      "objects": 204,
-      "vertices": 19035,
-      "sha256": "ad90f133d020ca68fe9230928e34e1cf7093f2f48781a022291e5c1781602f94"
+      "objects": 205,
+      "vertices": 23381,
+      "sha256": "2864bd9d3eb1cae0f4d679c309d851fb79ca32dc8e00d32b4a3f23f4d7eefc40"
     },
     "supersport-s12345-L0": {
-      "objects": 204,
-      "vertices": 19035,
-      "sha256": "ec8c67c7b6b16e30ef88af43bf55f2bbe3046f967f6c20a29b5d8540c489b403"
+      "objects": 205,
+      "vertices": 23381,
+      "sha256": "b5a15467533c54a1cae135787bb05c224f5df8dc4883ddc504055930c88f20b9"
     },
     "limousine-s7-L0": {
-      "objects": 220,
-      "vertices": 20037,
-      "sha256": "b1a1314a124bd1bfc59ac0356fb4d48d6d78cd1ac87d254b9a122e8df5cedb48"
+      "objects": 221,
+      "vertices": 24437,
+      "sha256": "cc9a650b11d3d34576925b1e64e7be70ed6fe8c44a9d9244c444f7a9bdc2d8a5"
     },
     "limousine-s12345-L0": {
-      "objects": 220,
-      "vertices": 20037,
-      "sha256": "1949434d847a807a856aff41e1c60321da3dbec91307076af2be9d2a039ddb91"
+      "objects": 221,
+      "vertices": 24437,
+      "sha256": "4c798a4f8389c38d387d278be04ad769329816cd27e06655e738aadcd6f2ee23"
     },
     "kompakt_fwd-s7-L0": {
-      "objects": 220,
-      "vertices": 20223,
-      "sha256": "e604355e2a5e9d2bf78d7cc31cb9f32b5c4fd867864d4b2eea72aa3b93e7607a"
+      "objects": 221,
+      "vertices": 24623,
+      "sha256": "4b2b6afcf54f05c3a8ba937b2c68570ba774cc11f6cb28a8012fbeccbdb37360"
     },
     "kompakt_fwd-s12345-L0": {
-      "objects": 220,
-      "vertices": 20223,
-      "sha256": "68c292bba637149f4be4dfced03616656a581186fe2b99b4cd380d7674539b7d"
+      "objects": 221,
+      "vertices": 24623,
+      "sha256": "cc7b0b7688f885f690bd4b30277e2a296061e33871eddb5e4400afc7265ac8c4"
     },
     "suv-s7-L0": {
-      "objects": 222,
-      "vertices": 20062,
-      "sha256": "0815191cd6897c9f7f99e05910873037179fa5ff970e05c15df1719b85e3e230"
+      "objects": 223,
+      "vertices": 24077,
+      "sha256": "f907818adaa8fb32973b46fcb85c02b966c3e6c6781480b7843dff89b783279a"
     },
     "suv-s12345-L0": {
-      "objects": 222,
-      "vertices": 20062,
-      "sha256": "9b4344bbe7f1ebf7a88a89df87b240055cdee600fab20df8db413797bea56e7a"
+      "objects": 223,
+      "vertices": 24077,
+      "sha256": "d532f51e07b0a2abb7313389d799c42c3cd79c31b7b0ad38f3d2aab3c69daef1"
     },
     "transporter-s7-L0": {
-      "objects": 200,
-      "vertices": 19398,
-      "sha256": "6bfb996221b3abcfeeeb148cdf44322dbd263b82eea1190046e849b8c4b8afa8"
+      "objects": 201,
+      "vertices": 23479,
+      "sha256": "7d68f1c6a47cb61321cd06f7a069dc81d1ef2c1a39c5538a561512018e0f99b3"
     },
     "transporter-s12345-L0": {
-      "objects": 200,
-      "vertices": 19398,
-      "sha256": "c3abd25fa020b4add6ad4e80ecc8b266a338a81d554cc875c136496bf759d6f4"
+      "objects": 201,
+      "vertices": 23479,
+      "sha256": "ddd035258073849aa800b7d98a55c0476cf0733bf208cf764a2701e245490eb3"
     },
     "boot-s7-L0": {
       "objects": 5,
@@ -83,34 +83,34 @@
       "sha256": "1bf4741c0d67e87dad0a05460e24e165793a873ac1e36dd715afef60e89030a0"
     },
     "gt-s7-L1": {
-      "objects": 171,
-      "vertices": 6664,
-      "sha256": "b4641bed2df5e72080dc33c6d8a423d113740d60cb880c63fc63c227f68d3702"
+      "objects": 172,
+      "vertices": 7798,
+      "sha256": "591d67af66f14e521fcb3724dc93790da6750dbca20cfb2d8f590f1462c2813b"
     },
     "supersport-s7-L1": {
-      "objects": 180,
-      "vertices": 6652,
-      "sha256": "81f5d85cc61c9aa471dc7ee749d9c9a45f1d968601f462929274348db7f4ba35"
+      "objects": 181,
+      "vertices": 7786,
+      "sha256": "ef9cd8048101540cccc02262c9b5723bc2df3a1627b310a7e4d5fb2bf440139d"
     },
     "limousine-s7-L1": {
-      "objects": 196,
-      "vertices": 7209,
-      "sha256": "e7ec6e989b0100bc66eeae2ed4397496a06c4174eed7fd0e5441a694d471251e"
+      "objects": 197,
+      "vertices": 8398,
+      "sha256": "7c4e007264c2491277d555519799ffa7c172a660a043f157476fa6e56f8d8cb6"
     },
     "kompakt_fwd-s7-L1": {
-      "objects": 196,
-      "vertices": 7311,
-      "sha256": "4936d244bcd106ce28dd7254938f6f24ec6f242b288e98ab0c3f23d0e45f3a9c"
+      "objects": 197,
+      "vertices": 8500,
+      "sha256": "3553b3e0e85ef78743f3dd9ca24888f0404a1251ff47e0bcd02a62a5f5dd7ddd"
     },
     "suv-s7-L1": {
-      "objects": 198,
-      "vertices": 7227,
-      "sha256": "8803d93939be712e72aac448911c9e0aa66de08ffe1e4c78b8c1d0a1bbc7a070"
+      "objects": 199,
+      "vertices": 8300,
+      "sha256": "e1665b372952e86d8776c51a446f3f556405b4419d289a108365a57e83a759cc"
     },
     "transporter-s7-L1": {
-      "objects": 176,
-      "vertices": 6772,
-      "sha256": "339677d40c321b66bbeab48eeb745ec0d3fcb39c16aaeb648a93e73638251ab2"
+      "objects": 177,
+      "vertices": 7798,
+      "sha256": "053c77980062eeff54fac87bc2cd243728d3aafa42cd1e74700fc48874719f19"
     },
     "boot-s7-L1": {
       "objects": 5,
@@ -123,14 +123,14 @@
       "sha256": "38617ce3475a5bbdd5aeef79b514b9c978103c9356c87338db7440f508fb8c6b"
     },
     "gt-s7-L0-ov_toro": {
-      "objects": 217,
-      "vertices": 19515,
-      "sha256": "30cdfa244e13e61829bdecd04cd88509f20098c4c52a23f7176e0d491ab1b90c"
+      "objects": 218,
+      "vertices": 23914,
+      "sha256": "4ed10e0956fd50142f7f50461337e8425be53f76a4204fd5f43eedfe1b70c910"
     },
     "supersport-s7-L0-ov_cavallo": {
-      "objects": 212,
-      "vertices": 19707,
-      "sha256": "c98405c31fa42340fa2c7929a84230b331c80282059e0a0704be39b0d1084b7f"
+      "objects": 213,
+      "vertices": 24053,
+      "sha256": "a327a6d7b4bf25bc948ac2f08f7176f2c4f75a8c004f9a31cd639f549e3b1dbf"
     },
     "boot-s7-L0-welle0.5": {
       "objects": 6,

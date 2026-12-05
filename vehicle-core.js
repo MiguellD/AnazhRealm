@@ -1876,6 +1876,9 @@
             nB,
             nSd,
             nA,
+            nBB,
+            nC,
+            wanne: wTub,
             kante: th0 > 0,
             // die Kanten quer (Haubenkante, Abrisskante): ihr Ort, die Höhen der Stirn, und ob sie hart brechen
             xHK,
@@ -2042,15 +2045,33 @@
             nv = row.length;
             for (const p of row) pos.push(...p);
         }
-        for (let i = 0; i + 1 < st.length; i++)
+        // DIE WANNE DER KABINE dunkel (gestalt4-Rest, OMEN 5.12.): die Mitte des Schnitts vom Rand der Krone über die Wanne
+        // (die letzten nBB + nC + 1 Punkte je Hälfte), wo die Station in der Kabine liegt (`wanne` > ½) — das Innere scheint so
+        // nicht mehr als Lack durch das Glas; Haube und Deck bleiben Lack
+        const kT = (nv + 1) / 2 - 1 - R.nBB - R.nC,
+            kE = nv - 1 - kT,
+            innen = [];
+        for (let i = 0; i + 1 < st.length; i++) {
+            const tief = Math.max(R.wanne(st[i].x), R.wanne(st[i + 1].x)) > 0.5;
             for (let j = 0; j + 1 < nv; j++) {
                 const a = i * nv + j,
                     b = a + 1,
                     c = a + nv,
                     d = c + 1;
-                idx.push(a, b, c, b, d, c);
+                (tief && j >= kT && j < kE ? innen : idx).push(a, b, c, b, d, c);
             }
-        g.add(netz(pos, idx, bodyMat));
+        }
+        // die Normalen aus der ganzen Fläche (die Grenze von Lack und Wanne zeigt keine Kante), dann je Stoff sein Teil
+        const voll = netz(pos, idx.concat(innen), bodyMat);
+        g.add(voll);
+        if (innen.length) {
+            const geo = voll.geometry.clone();
+            geo.setIndex(innen);
+            voll.geometry.setIndex(idx);
+            const w = new THREE.Mesh(geo, M.liner);
+            w.castShadow = w.receiveShadow = true;
+            g.add(w);
+        }
         // DER RADLAUF-RING: die Lippe (nach innen gerollt; `radlaufLippe: "dunkel"` — Kunststoff, mit einem Kranz auf der Fläche)
         // und das Radhaus (dunkel) bis an die innere Wand, die den Blick in den Wagen schließt — je Rad und Seite ein Ring
         const dunkel = P.radlaufLippe === "dunkel";
@@ -2984,6 +3005,7 @@
         const M = (ctx && ctx.M) || materials();
         const g = new THREE.Group();
         const S = scal(H, P);
+        g.userData.gespann = true; // die Silhouette der Epoche misst den Wagen ohne sie (die Quellen nennen den Wagen, nie das Gespann)
         const y0 = Math.max(0.3, P.radR * 0.85),
             x0 = S.fAx - 0.1,
             lang = S.noseX - x0 + 2.4,
@@ -3185,7 +3207,11 @@
                 f = u - i;
             const at = (k) => {
                 const o = k / (n - 1);
-                return [-1.5 + 0.09 * k + (th0 + (thf - th0) * o + 1.5 - 0.09 * k) * zu, L0 + (Lf - L0) * o * zu];
+                // zu liegt der Scheitel jedes Spriegels auf der Linie des Dachs (yTop: das Leder spannt flach von der Scheibe bis
+                // über die Rückbank, Ford Model T 1914) — vorher wuchs die Länge mit dem Winkel, und die mittleren standen als Kuppel
+                // bis 0,3 m über dem Dach
+                const th = th0 + (thf - th0) * o;
+                return [-1.5 + 0.09 * k + (th + 1.5 - 0.09 * k) * zu, L0 + ((yTop - py) / Math.cos(th) - L0) * zu];
             };
             const [a, b] = [at(i), at(i + 1)];
             return [a[0] + (b[0] - a[0]) * f, (a[1] + (b[1] - a[1]) * f) * (1 - 0.05 * Math.sin(Math.PI * f) * zu)];
@@ -3247,8 +3273,11 @@
         return baugruppe("verdeck", teile);
     }
 
-    // ── DIE KUTSCHE (Stufe 2): der Kasten hängt über Blattfedern zwischen großen Hinter- und kleineren Vorderrädern, vorn der
-    // Bock des Kutschers mit Fußbrett, Spritzleder und Laternen, im Kasten zwei Bänke gegeneinander, hinten das Faltdach.
+    // ── DIE KUTSCHE (Stufe 2) — DIE BERLINE (omen-d zeit1; Vorbild KHM Wien Wagenburg W 7, Rokoko-Berline um 1740, L. 600 cm,
+    // H. 270 cm): der geschlossene Kasten mit Fenstern in Tür und Seiten hängt zwischen dem hohen Hinterrad und dem kleinen
+    // Vorderrad über dem Langbaum, auf dem Dach der Aufsatz mit der Krone; vorn über der Vorderachse der Bock mit Behang und dem
+    // langen Fußbrett samt Spritzleder, hinten das Brett der Bedienten über dem Koffer und den C-Federn. Offen (Verdeck < 0,5)
+    // trägt der Kasten das Faltdach wie zuvor.
     function bauKutsche(H, P, ctx) {
         const S = scal(H, P),
             Q = epocheStoff,
@@ -3264,7 +3293,10 @@
             yK = S.ySill,
             yF = yK + 0.17,
             yG = S.yBelt,
-            fl = 0.08;
+            fl = 0.08,
+            zu = P.verdeck != null ? Math.max(0, Math.min(1, P.verdeck)) : 1,
+            berline = zu >= 0.5,
+            yD = Math.max(S.yRoof, yG + 0.5);
         const nb = teil(14, 6),
             bauch = Array.from({ length: nb + 1 }, (_, i) => {
                 const t = i / nb;
@@ -3281,21 +3313,48 @@
         wand.lineTo(x1, yF);
         wand.lineTo(x1 + fl * 0.5, yG);
         wand.lineTo(x0 - fl, yG);
+        const xd = P.kabineMitte,
+            dw = Math.min(0.34, (x1 - x0) * 0.22),
+            yTop = berline ? yD - 0.05 : yG - 0.05;
+        // DIE OBERE WAND DER BERLINE: von der Gürtelleiste bis unter das Dach, je Seite drei Fenster (die Tür und die zwei
+        // Seitenfenster), die Stirn vorn und der Rücken voll
+        const fenster = [
+            [xd - dw + 0.06, xd + dw - 0.06],
+            [x0 + 0.1, xd - dw - 0.08],
+            [xd + dw + 0.08, x1 - 0.08],
+        ].filter(([a, b]) => b - a > 0.12);
+        const oben = new THREE.Shape();
+        oben.moveTo(x0 - fl, yG);
+        oben.lineTo(x1 + fl * 0.5, yG);
+        oben.lineTo(x1 + fl * 0.3, yD);
+        oben.lineTo(x0 - fl * 0.6, yD);
+        for (const [a, b] of fenster) {
+            const loch = new THREE.Path();
+            loch.moveTo(a, yG + 0.1);
+            loch.lineTo(b, yG + 0.1);
+            loch.lineTo(b, yD - 0.1);
+            loch.lineTo(a, yD - 0.1);
+            oben.holes.push(loch);
+        }
         const kasten = [unten];
         for (const sd of [-1, 1]) {
             const w = new THREE.Mesh(new THREE.ExtrudeGeometry(wand, { depth: 0.04, bevelEnabled: false }), lack);
             w.position.z = sd > 0 ? kb - 0.04 : -kb;
             kasten.push(w);
-            const zO = sd * (kb + 0.006),
-                xd = P.kabineMitte,
-                dw = Math.min(0.34, (x1 - x0) * 0.22);
+            if (berline) {
+                const o = new THREE.Mesh(new THREE.ExtrudeGeometry(oben, { depth: 0.04, bevelEnabled: false }), lack);
+                o.position.z = sd > 0 ? kb - 0.04 : -kb;
+                kasten.push(o);
+                for (const [a, b] of fenster) kasten.push(B((a + b) / 2, (yG + yD) / 2, sd * (kb - 0.02), (b - a) / 2, (yD - yG) / 2 - 0.1, 0.004, ctx.M.glass));
+            }
+            const zO = sd * (kb + 0.006);
             kasten.push(strang(bauch.map(([x, y]) => [x, y + 0.05, zO]), [0, 0, sd], 0.012, 0.035, M.holzDunkel)); // die Leiste des Bauchs
             kasten.push(
                 strang(
                     [
                         [xd - dw, yK + 0.07, zO],
-                        [xd - dw, yG - 0.05, zO],
-                        [xd + dw, yG - 0.05, zO],
+                        [xd - dw, yTop, zO],
+                        [xd + dw, yTop, zO],
                         [xd + dw, yK + 0.07, zO],
                     ],
                     [0, 0, sd],
@@ -3308,7 +3367,7 @@
             for (const y of [yK + 0.2, yG - 0.15]) kasten.push(B(xd - dw + 0.06, y, sd * (kb + 0.012), 0.08, 0.012, 0.006, M.messing)); // die Bänder
             kasten.push(B((x0 + x1) / 2 - fl * 0.25, yG, sd * (kb - 0.02), (x1 - x0) / 2 + fl * 0.75, 0.014, 0.03, M.messing)); // die Gürtelleiste
             for (const x of [x0 - fl, x1 + fl * 0.5]) kasten.push(B(x, yG, sd * kb, 0.03, 0.03, 0.03, M.messing)); // die Eckbeschläge
-            kasten.push(strang([[xd, yK + 0.04, sd * kb], [xd, yK - 0.16, sd * (kb + 0.1)]], [1, 0, 0], 0.03, 0.02, M.eisen));
+            kasten.push(strang([[xd, yK + 0.04, sd * kb], [xd, yK - 0.16, sd * (kb + 0.1)]], [0, 0, 1], 0.03, 0.02, M.eisen));
             kasten.push(B(xd, yK - 0.17, sd * (kb + 0.12), 0.1, 0.012, 0.07, M.eisen)); // der Tritt
         }
         for (const [xa, xb] of [
@@ -3316,46 +3375,74 @@
             [x0, x0 - fl],
         ])
             kasten.push(B((xa + xb) / 2, (yF + yG) / 2, 0, 0.02, Math.hypot(xb - xa, yG - yF) / 2, kb, lack, Math.atan2(xa - xb, yG - yF)));
-        // der Bock: Kasten, Polster, Lehne, Fußbrett, Spritzleder, die Stützen zum Kasten und zur Vorderachse
-        const yS = yG + 0.22,
-            xB = x1 + 0.38,
+        // die Stirn und der Rücken oben, das Dach mit Gesims, der Aufsatz mit der Krone
+        const dach = [];
+        if (berline) {
+            kasten.push(B(x1 + fl * 0.4, (yG + yD) / 2, 0, 0.02, (yD - yG) / 2, kb - 0.02, lack));
+            kasten.push(B(x0 - fl * 0.8, (yG + yD) / 2, 0, 0.02, (yD - yG) / 2, kb - 0.02, lack));
+            const xm = (x0 + x1) / 2 - fl * 0.2,
+                hl = (x1 - x0) / 2 + fl;
+            dach.push(B(xm, yD + 0.025, 0, hl + 0.04, 0.025, kb + 0.05, lack));
+            dach.push(dome(xm, yD + 0.05, 0, hl, 0.06, kb, lack, 0.04));
+            dach.push(B(xm, yD + 0.05, 0, hl + 0.045, 0.012, kb + 0.055, M.messing)); // das Gesims
+            dach.push(B(xm, yD + 0.15, 0, Math.min(0.42, hl * 0.4), 0.05, kb * 0.6, lack)); // der Aufsatz
+            dach.push(C(xm, yD + 0.24, 0, "y", 0.2, 0.08, M.messing, teil(14, 8))); // der Reif der Krone
+            for (let i = 0; i < 5; i++) {
+                const a = (Math.PI * 2 * i) / 5;
+                dach.push(dot([xm + 0.18 * Math.cos(a), yD + 0.31, 0.18 * Math.sin(a)], M.messing, 0.035));
+            }
+            dach.push(dot([xm, yD + 0.36, 0], M.messing, 0.05));
+        }
+        // der Bock über der Vorderachse: der Kasten mit dem Behang, Polster, Lehne, das lange Fußbrett mit dem Spritzleder,
+        // die Stützen zum Langbaum
+        const yS = yG + 0.3,
+            xBa = x1 + fl,
+            xBe = fAx + 0.4,
+            xB = (xBa + xBe) / 2,
+            yBh = Math.max(rF + 0.35, yS - 0.62),
             bb = kb * 0.82;
         const bock = [
-            B(xB, yS - 0.2, 0, 0.2, 0.18, bb, lack),
-            B(xB, yS + 0.03, 0, 0.21, 0.05, bb + 0.02, M.leder),
-            B(xB - 0.2, yS + 0.18, 0, 0.03, 0.12, bb, M.leder, -0.18),
+            B(xB, (yBh + yS) / 2, 0, (xBe - xBa) / 2, (yS - yBh) / 2, bb, lack), // der Kasten unter dem Behang
+            B(xB, yBh + 0.02, 0, (xBe - xBa) / 2 + 0.01, 0.02, bb + 0.01, M.messing), // die Fransen
+            B(xB + 0.05, yS + 0.03, 0, (xBe - xBa) / 2 - 0.05, 0.05, bb + 0.02, M.leder),
+            B(xBa + 0.06, yS + 0.2, 0, 0.03, 0.16, bb, M.leder, -0.18),
             strang(
                 [
-                    [xB + 0.2, yS - 0.36, 0],
-                    [xB + 0.5, yS - 0.36, 0],
-                    [xB + 0.62, yS - 0.05, 0],
-                    [xB + 0.66, yS + 0.14, 0],
+                    [xBe - 0.05, yBh + 0.08, 0],
+                    [xBe + 0.7, yBh + 0.12, 0],
+                    [xBe + 0.92, yBh + 0.3, 0],
+                    [xBe + 0.97, yBh + 0.5, 0],
                 ],
                 [0, 0, 1],
                 bb * 2,
-                0.025,
+                0.03,
                 M.leder
             ),
-            B(xB + 0.36, yS - 0.33, 0, 0.16, 0.012, bb * 0.95, M.holzDunkel),
+            B(xBe + 0.4, yBh + 0.11, 0, 0.36, 0.012, bb * 0.95, M.holzDunkel),
         ];
         for (const sd of [-1, 1]) {
             const z = sd * bb * 0.8;
-            bock.push(strang([[x1 + fl * 0.3, yF + 0.05, z], [x1 + 0.12, yS - 0.5, z], [xB - 0.1, yS - 0.38, z]], [0, 0, 1], 0.04, 0.035, M.eisen));
-            bock.push(strang([[xB + 0.15, yS - 0.38, z], [fAx + 0.05, (yS + rF) / 2, z], [fAx - 0.02, rF + 0.2, z]], [0, 0, 1], 0.04, 0.035, M.eisen));
+            bock.push(strang([[x1 + fl * 0.3, yF + 0.05, z], [xBa + 0.1, yBh, z]], [0, 0, 1], 0.04, 0.035, M.eisen));
+            bock.push(strang([[xBe - 0.1, yBh, z], [fAx + 0.05, (yBh + rF) / 2, z], [fAx - 0.02, rF + 0.2, z]], [0, 0, 1], 0.04, 0.035, M.eisen));
+            bock.push(strang([[xBe, yBh + 0.05, z], [xBe + 0.55, yBh + 0.1, z]], [0, 0, 1], 0.03, 0.03, M.eisen)); // der Träger des Fußbretts
         }
         // die Laternen am Bock: Messing-Gehäuse, Glut-Scheibe, Dach und Arm
         const laternen = [-1, 1].map((sd) => {
             const z = sd * (bb + 0.12),
-                y = yS + 0.12;
+                y = yS - 0.05;
             return baugruppe("laterne", [
-                B(xB + 0.12, y, z, 0.055, 0.09, 0.055, M.messing),
-                B(xB + 0.17, y, z, 0.008, 0.07, 0.04, Q("laterne")),
-                C(xB + 0.12, y + 0.12, z, "y", 0.045, 0.05, M.messing, 10),
-                B(xB + 0.06, y - 0.05, sd * (bb + 0.04), 0.012, 0.012, 0.08, M.eisen),
+                B(xBe + 0.02, y, z, 0.055, 0.09, 0.055, M.messing),
+                B(xBe + 0.07, y, z, 0.008, 0.07, 0.04, Q("laterne")),
+                C(xBe + 0.02, y + 0.12, z, "y", 0.045, 0.05, M.messing, 10),
+                B(xBe - 0.04, y - 0.05, sd * (bb + 0.04), 0.012, 0.012, 0.08, M.eisen),
             ]);
         });
-        // der Unterwagen: Achsen, Blattfedern, der Langbaum, der Drehschemel vorn, der Federträger hinten
+        // der Unterwagen: Achsen, Blattfedern, der Langbaum tief zwischen den Rädern, der Drehschemel vorn, hinten die C-Federn,
+        // der Koffer und das Brett der Bedienten
         const hF = 0.08,
+            yL = Math.max(0.62, rF + 0.18),
+            xH = rAx - Math.max(0.6, rR * 1.15),
+            yBr = yF + 0.32,
             unter = [
                 C(rAx, rR, 0, "z", 0.035, 2 * hzR - 0.1, M.eisen, 10),
                 C(fAx, rF, 0, "z", 0.035, 2 * hzR - 0.1, M.eisen, 10),
@@ -3363,23 +3450,30 @@
                 new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.02, teil(6, 3), teil(24, 10)), M.eisen),
                 strang(
                     [
-                        [rAx, rR + 0.03 + 2 * hF, 0],
-                        [x0 + 0.2, yK - 0.05, 0],
-                        [x1 - 0.2, yK - 0.05, 0],
-                        [fAx, rF + 0.03 + 2 * hF, 0],
+                        [xH + 0.1, rR + 0.02, 0],
+                        [rAx + 0.2, rR - 0.02, 0],
+                        [x0 + 0.3, yL, 0],
+                        [x1 - 0.2, yL, 0],
+                        [fAx + 0.3, rF + 0.2, 0],
                     ],
                     [0, 0, 1],
                     0.08,
-                    0.07,
+                    0.09,
                     M.holzDunkel
                 ),
+                B((xH + x0) / 2, yBr - 0.13, 0, (x0 - xH) / 2 - 0.04, 0.12, kb * 0.85, M.holzDunkel), // der Koffer
+                B((xH + x0) / 2, yBr, 0, (x0 - xH) / 2, 0.025, kb * 0.9, M.holz), // das Brett der Bedienten
             ];
         unter[3].rotation.x = Math.PI / 2;
         unter[3].position.set(fAx, rF + 0.03 + 2 * hF + 0.02, 0);
         for (const sd of [-1, 1]) {
-            unter.push(...blattfeder(rAx, rR + 0.03, sd * kb * 0.8, 0.8, hF, false, M.eisen));
+            const z = sd * kb * 0.8;
+            unter.push(...blattfeder(rAx, rR + 0.03, z, 0.8, hF, false, M.eisen));
             unter.push(...blattfeder(fAx, rF + 0.03, sd * kb * 0.7, 0.7, hF, false, M.eisen));
-            unter.push(B((rAx + x0) / 2, (rR + 0.03 + 2 * hF + yF) / 2, sd * kb * 0.8, (x0 - rAx) / 2 + 0.05, 0.03, 0.03, M.holzDunkel));
+            // die C-Feder: vom Langbaum hinter der Achse hoch und nach vorn, ein Riemen trägt den Kasten
+            unter.push(strang([[rAx - 0.15, rR + 0.05, z], [xH + 0.15, rR + 0.15, z], [xH + 0.05, yBr + 0.05, z], [xH + 0.25, yBr + 0.3, z], [x0 - 0.15, yBr + 0.28, z]], [0, 0, 1], 0.05, 0.05, M.eisen)); // prettier-ignore
+            unter.push(strang([[x0 - 0.15, yBr + 0.28, z], [x0 + 0.1, yF + 0.05, z]], [0, 0, 1], 0.06, 0.012, M.leder)); // der Riemen
+            unter.push(B(xH + 0.06, yBr + 0.25, z, 0.02, 0.25, 0.02, M.messing)); // der Griff der Bedienten
         }
         const innen = new THREE.Group();
         // die Bänke im Kasten, gegeneinander (vis-à-vis): Sockel, Polster, Lehne an der Wand
@@ -3395,13 +3489,13 @@
                 ])
             );
         innen.add(baugruppe("boden", [B((x0 + x1) / 2, yF + 0.005, 0, (x1 - x0) / 2, 0.005, kb - 0.04, M.holzDunkel)]));
-        const zu = P.verdeck != null ? Math.max(0, Math.min(1, P.verdeck)) : 1;
         const aussen = new THREE.Group();
         aussen.add(baugruppe("kasten", kasten));
         aussen.add(baugruppe("bock", bock));
         for (const l of laternen) aussen.add(l);
         aussen.add(baugruppe("unterwagen", unter));
-        aussen.add(faltdach(x0 + 0.2, yG - 0.1, kb + 0.03, S.yRoof, P.kabineMitte + 0.1, zu, M));
+        // das Verdeck: die Berline trägt ihr festes Dach mit dem Aufsatz, die offene Kutsche das Faltdach
+        aussen.add(berline ? baugruppe("verdeck", dach) : faltdach(x0 + 0.2, yG - 0.1, kb + 0.03, S.yRoof, P.kabineMitte + 0.1, zu, M));
         return { innen, aussen };
     }
 
@@ -3427,7 +3521,7 @@
             hwH = Math.max(0.22, kb * 0.38),
             xK = fAx - 0.02,
             hwK = hwH + 0.03,
-            yK = yG + 0.1;
+            yK = yG + (P.ahn === "renner" ? 0.03 : 0.1); // der Kühler des Renners steht nur knapp über seiner niedrigen Haube
         // DER AHN (`ahn`, im Rezept; die Zeit trägt ihn unverändert): der Sportwagen stammt vom RENNER ab (Mercer Raceabout
         // 1911, Stutz Bearcat 1912: „no doors, no windshield, a monocle glass, two bucket seats and a round fuel tank behind
         // them“) — die anderen Gattungen vom Tourenwagen mit Wanne
@@ -3474,22 +3568,28 @@
             ring.position.set(xS + 0.1, yG + 0.12, zFahrer);
             return [C(xS + 0.1, yG + 0.12, zFahrer, "x", 0.125, 0.006, T.glass, teil(20, 8)), ring, B(xS + 0.1, yG - 0.01, zFahrer, 0.012, 0.07, 0.012, M.messing)];
         };
+        // die Scheibe: unter dem geschlossenen Verdeck reicht ihr Rahmen bis an das Dach (das Leder ist an ihm festgeschnallt)
+        const zu = P.verdeck != null ? Math.max(0, Math.min(1, P.verdeck)) : 0,
+            hS = zu >= 0.5 && !renner && !liefer ? Math.max(0.6, S.yRoof - yG - 0.012) : 0.6;
         const ws = renner ? monokel() : [
-            B(xS + 0.012, yG + 0.3, 0, 0.004, 0.27, kb - 0.08, T.glass),
-            B(xS + 0.012, yG + 0.6, 0, 0.014, 0.014, kb - 0.06, M.messing),
-            B(xS + 0.012, yG + 0.3, 0, 0.012, 0.01, kb - 0.06, M.messing),
+            B(xS + 0.012, yG + hS / 2, 0, 0.004, hS / 2 - 0.03, kb - 0.08, T.glass),
+            B(xS + 0.012, yG + hS, 0, 0.014, 0.014, kb - 0.06, M.messing),
+            B(xS + 0.012, yG + hS / 2, 0, 0.012, 0.01, kb - 0.06, M.messing),
         ];
-        for (const sd of [-1, 1]) if (!renner) ws.push(B(xS + 0.012, yG + 0.3, sd * (kb - 0.06), 0.014, 0.31, 0.014, M.messing));
+        for (const sd of [-1, 1]) if (!renner) ws.push(B(xS + 0.012, yG + hS / 2, sd * (kb - 0.06), 0.014, hS / 2 + 0.01, 0.014, M.messing));
         // der Renner: der Boden auf dem Rahmen, die Spritzwand bis zur Haube, der runde Tank quer hinter den Sitzen (Messing-
         // Bänder, der Deckel oben), das Reserverad stehend am Ende des Rahmens
-        const yTank = yR + 0.26,
-            rTank = 0.19,
-            xTank = Math.max(tailX + rR * 0.9 + rTank + 0.06, xT + 0.1);
+        // (omen-d zeit1) der Tank dicht hinter den Lehnen, das Reserverad stehend in der Länge dahinter auf dem Ende des Rahmens —
+        // in der Seitenansicht der Kreis hinter dem Tank (Stutz Bearcat, Mercer Raceabout); vorher stand es quer
+        const rTank = 0.22,
+            yTank = yR + 0.3,
+            xTank = xS - 0.87 - rTank,
+            rRes = Math.min(rR, 0.42), // das Reserverad trägt das Maß des Renners, nie das des Kutschenrads (Zwischen-Epoche 2,5)
+            xRes = xTank - rTank - 0.03 - rRes;
         const reserve = () => {
-            const t = new THREE.Mesh(new THREE.TorusGeometry(rR - 0.05, 0.05, teil(8, 4), teil(24, 10)), T.tire);
-            t.rotation.y = Math.PI / 2;
-            t.position.set(xTank - rTank - 0.08, yR + rR - 0.02, 0);
-            return t;
+            const t = new THREE.Mesh(new THREE.TorusGeometry(rRes - 0.05, 0.05, teil(8, 4), teil(24, 10)), T.tire);
+            t.position.set(xRes, yR + rRes - 0.06, 0);
+            return [t, B((xRes + xTank) / 2, yR + 0.07, 0, (xTank - xRes) / 2 + 0.05, 0.03, 0.06, M.eisen), C(xRes, yR + rRes - 0.06, 0, "z", 0.06, 0.14, M.messing, 10)];
         };
         const wanne = renner
             ? [
@@ -3499,7 +3599,7 @@
                   C(xTank, yTank, kb * 0.5, "z", rTank + 0.008, 0.03, M.messing, teil(18, 8)),
                   C(xTank, yTank, -kb * 0.5, "z", rTank + 0.008, 0.03, M.messing, teil(18, 8)),
                   C(xTank, yTank + rTank + 0.02, kb * 0.3, "y", 0.045, 0.05, M.messing, 10),
-                  reserve(),
+                  ...reserve(),
               ]
             : [
             B(xS, (yR + yG) / 2 + 0.03, 0, 0.02, (yG - yR) / 2 + 0.03, kb, M.holz),
@@ -3525,7 +3625,7 @@
                 ];
             for (const sd of [-1, 1]) {
                 teile.push(B((xS + xK0) / 2, (yR + yFl) / 2 + 0.1, sd * (kb - 0.02), (xS - xK0) / 2, (yFl - yR) / 2 + 0.1, 0.02, lack));
-                teile.push(B(xS - 0.06, (yG + yK1) / 2, sd * (kb + 0.02), 0.02, (yK1 - yG) / 2, 0.02, M.holzDunkel));
+                teile.push(B(xS - 0.02, (yG + yK1) / 2, sd * (kb + 0.02), 0.025, (yK1 - yG) / 2 + 0.01, 0.02, M.holzDunkel)); // der Pfosten auf der Spritzwand
                 for (const h of [0.3, 0.62]) teile.push(B((xK0 + xK1) / 2, yK0 + (yK1 - yK0) * h, sd * (kb + 0.025), (xK0 - xK1) / 2 - 0.03, 0.012, 0.006, M.holzDunkel));
             }
             wanne.splice(0, wanne.length, ...teile);
@@ -3621,8 +3721,7 @@
         for (const f of fluegel) aussen.add(f);
         aussen.add(tritt);
         for (const l of lampen) aussen.add(l);
-        const zu = P.verdeck != null ? Math.max(0, Math.min(1, P.verdeck)) : 0;
-        if (!renner && !liefer) aussen.add(faltdach(xT + 0.14, yG - 0.04, kb + 0.03, S.yRoof, xS - 0.04, zu, M));
+        if (!renner && !liefer) aussen.add(faltdach(xT + 0.14, yG - 0.04, kb + 0.03, S.yRoof, xS + 0.01, zu, M));
         return { innen, aussen };
     }
 
@@ -6547,7 +6646,7 @@
             lab: "GT",
             s: {
                 radstand: 2.45, // ANGABE des Herstellers (992: Radstand 2,450 m, Länge 4,519 m; vorher 2,90 — der Keil der Nase hatte 0,26 m Platz vor dem Radlauf)
-                spur: 1.62,
+                spur: 1.557, // ANGABE (992, Koordinator 5.12.: 1,557 m; vorher 1,62 — der Reifen stand außen vor der Hüfte, die Hüfte deckt ihn jetzt)
                 ueberhangV: 0.99, // GEWÄHLT: die Überhänge zusammen 2,07 m (ANGABE Länge − Radstand), vorn kürzer als hinten (Heckmotor)
                 ueberhangH: 1.08,
                 radR: 0.34,
@@ -6997,10 +7096,15 @@
         return { vorbild: B.vorbild, mass, aus, liest, erkannt: liest.length === 1 && liest[0] === B.vorbild };
     }
     // DIE SILHOUETTE JE EPOCHE (mensch.fahrzeug.gestalt S2, Buch: „Silhouette gegen Museumsfoto IoU ≥ 0,7“) — HALB GELESEN: ohne
-    // Foto (Koordinator 5.12., Weg b: keine Downloads) ist das Vorbild eine MASS-HÜLLE aus den Maßen, die ein Museum zu seinem Objekt
-    // nennt; was das Museum nicht nennt, ist GEWÄHLT und steht beim Namen (`gewaehlt`). Eine Stufe ohne Museums-Objekt trägt keinen
-    // Wert (`grund`). Gemessen wird die gebaute Seiten-Silhouette (der Bau der Stufe, Vorlage längs x, Boden y 0, Raster `zelle`)
-    // gegen die Hülle, beide auf die Mitte ihrer Länge gelegt: IoU = Schnitt ÷ Vereinigung der Zellen.
+    // Foto (Koordinator 5.12., Weg b: keine Downloads) ist das Vorbild eine MASS-HÜLLE aus den Maßen, die ein Museum oder ein
+    // Katalog zu seinem Objekt nennt; was die Quelle nicht nennt, ist GEWÄHLT und steht beim Namen (`gewaehlt`). Eine Stufe ohne
+    // Objekt trägt keinen Wert (`grund`). Die Hülle ist der UMRISS des Vorbilds (omen-d zeit1; vorher das Rechteck L × H bzw.
+    // samt Rad-Scheiben — ein Umriss, den kein Wagen der Zeit füllt: die Kutsche läse gegen ihr eigenes Rechteck 0,4): `form`
+    // die Vielecke (x von hinten 0 bis vorn L, Boden y 0), `raeder` die Scheiben [x der Achse, Radius]. Je Stufe EIN Vorbild,
+    // der AHN des Rezepts (`ahn`: der Renner, der Lieferwagen) trägt sein eigenes. Gemessen wird die gebaute Seiten-Silhouette
+    // (Vorlage längs x, Boden y 0, Raster `zelle`; ohne die Deichsel — die Quellen messen den Wagen, nie das Gespann) mit
+    // gefüllten Löchern (der Umriss: die Speichen füllen ihr Rad, das Faltdach seine Seite) gegen die Hülle, beide auf die Mitte
+    // ihrer Länge gelegt: IoU = Schnitt ÷ Vereinigung der Zellen.
     const SILHOUETTE_HUELLE = {
         schlitten: { grund: "ohne Museums-Quelle (Kuokkanen 2000 nennt nur Kufen-Längen)" },
         ochsenkarren: { grund: "ohne Museums-Quelle (Laibacher Moor: nur Rad Ø 72 cm und Achse 125 cm, kein Wagen)" },
@@ -7008,7 +7112,19 @@
             quelle: "KHM Wien, Wagenburg W 7, Rokoko-Berline um 1740: L. 600 cm, H. 270 cm",
             L: 6.0,
             H: 2.7,
-            gewaehlt: "die Hülle ist das Rechteck L × H (das Museum nennt weder Räder noch Radstand: keine Innenlinie)",
+            // die Teile der Berline (die Risse der Zeit, Kreisel / Ginzrot): das hohe Hinterrad unter dem Kasten, das kleine
+            // Vorderrad unter dem Bock, der Kasten in Riemen zwischen den Achsen, die Krone auf dem Dach, der Bock mit Behang,
+            // hinten das Brett der Bedienten über den Federn, unten der Langbaum über die ganze Länge
+            gewaehlt: "Hinterrad Ø 1,6 m, Vorderrad Ø 1,06 m, Achsen 3,65 m; Kasten 2,2 × 1,5 m ab 0,95 m, Krone bis H; Bock über der Vorderachse bis 2,05 m, das Fußbrett bis L; Bedientenbrett über dem Koffer; Langbaum 0,66–0,84 m",
+            form: [
+                [[1.5, 0.95], [1.45, 2.45], [3.75, 2.45], [3.7, 0.95]],
+                [[2.3, 2.45], [2.3, 2.7], [2.9, 2.7], [2.9, 2.45]],
+                [[3.75, 1.45], [3.8, 2.05], [5.0, 2.05], [5.05, 1.45]],
+                [[5.0, 1.4], [6.0, 1.72], [6.0, 1.6], [5.05, 1.3]],
+                [[0.05, 1.05], [0.05, 1.42], [1.5, 1.42], [1.5, 1.05]],
+                [[0.3, 0.66], [0.3, 0.84], [4.9, 0.84], [4.9, 0.66]],
+            ],
+            raeder: [[0.95, 0.8], [4.6, 0.53]],
         },
         motorwagen: {
             quelle: "The Henry Ford 71.82.1, Ford Model T Touring 1914: overall length 134.5 in, height 76 in, wheelbase 100 in",
@@ -7016,21 +7132,57 @@
             H: 1.93,
             WB: 2.54,
             radD: 0.762, // Reifen 30 × 3½ in (Ford-Katalog 1915, nicht das Museum)
-            gewaehlt: "Rad Ø aus dem Katalog; Überhänge vorn = hinten; Unterkante des Aufbaus auf Achshöhe",
+            // die Höhe 76 in ist die des geschlossenen Verdecks: das Dach reicht von der Scheibe bis über die Rückbank
+            gewaehlt: "Rad Ø aus dem Katalog; vorn 0,30 m, hinten 0,58 m Überhang; Haube 1,17 m, Scheibe 1,2 m hinter der Vorderachse, Verdeck zu; Trittbrett 0,45 m",
+            form: [[[0, 0.45], [0, 1.15], [0.5, 1.93], [2.05, 1.93], [2.12, 1.15], [3.18, 1.18], [3.22, 0.8], [3.416, 0.72], [3.416, 0.45]]],
+            raeder: [[0.58, 0.381], [3.12, 0.381]],
+            ahn: {
+                renner: {
+                    quelle: "Mercer Raceabout Typ 35 (1911–1914): Radstand 108 in, Reifen 32 × 4 in (Angaben der Literatur, nicht am Objekt gelesen)",
+                    L: 3.62,
+                    H: 1.32,
+                    WB: 2.743,
+                    radD: 0.813,
+                    gewaehlt: "Überhang vorn 0,33 m, hinten 0,55 m (Tank und Reserverad); Haube 1,05 m, Sitze 1,15 m, Lenkrad und Monokel 1,32 m; Rahmen über der Achse ab 0,5 m",
+                    form: [
+                        [[0.05, 0.5], [0.05, 1.12], [1.0, 1.15], [1.6, 1.15], [1.9, 1.32], [2.0, 1.32], [2.05, 1.02], [3.2, 1.05], [3.25, 0.5]],
+                        [[3.2, 0.85], [3.62, 0.75], [3.62, 0.6], [3.2, 0.5]],
+                    ],
+                    raeder: [[0.55, 0.406], [3.293, 0.406]],
+                },
+                liefer: {
+                    quelle: "Ford Model T Delivery 1912 (das Fahrgestell des Model T: Radstand 100 in, Reifen 30 in)",
+                    L: 3.416,
+                    H: 2.05,
+                    WB: 2.54,
+                    radD: 0.762,
+                    gewaehlt: "der Kasten 2,1 m lang bis 2,05 m hoch, sein Dach über dem Fahrer bis zur Spritzwand; Haube und Überhänge wie der Touring",
+                    form: [[[0, 0.45], [0, 2.05], [2.1, 2.05], [2.12, 1.15], [3.18, 1.18], [3.22, 0.8], [3.416, 0.72], [3.416, 0.45]]],
+                    raeder: [[0.58, 0.381], [3.12, 0.381]],
+                },
+            },
         },
         heute: { grund: "ohne Museums-Quelle (heute)" },
         zukunft: { grund: "ohne Museums-Quelle (2150)" },
     };
-    function huellePolygon(stufe) {
+    // das Vorbild einer Gattung auf einer Stufe: das ihres Ahns, sonst das der Stufe; null ohne Hülle
+    function huelleVorbild(stufe, ahn) {
         const Q = SILHOUETTE_HUELLE[stufe];
         if (!Q || !Q.L) return null;
-        if (!Q.WB) return [[0, 0], [Q.L, 0], [Q.L, Q.H], [0, Q.H]];
-        const r = Q.radD / 2,
-            xh = (Q.L - Q.WB) / 2;
-        // die untere Hälfte je Rad (24 Punkte je Kreis): das Rechteck [0, L] × [r, H] vereinigt mit den zwei Scheiben
-        const unten = (cx) =>
-            Array.from({ length: 13 }, (_, i) => [cx - r * Math.cos((Math.PI * i) / 12), r - r * Math.sin((Math.PI * i) / 12)]);
-        return [[0, r], ...unten(xh), ...unten(xh + Q.WB), [Q.L, r], [Q.L, Q.H], [0, Q.H]];
+        return (Q.ahn && Q.ahn[ahn]) || Q;
+    }
+    function huelleInnen(V, x, y) {
+        for (const [cx, r] of V.raeder) if ((x - cx) * (x - cx) + (y - r) * (y - r) <= r * r) return true;
+        for (const poly of V.form) {
+            let c = false;
+            for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+                const [xi, yi] = poly[i],
+                    [xj, yj] = poly[j];
+                if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+            }
+            if (c) return true;
+        }
+        return false;
     }
     function seitenSilhouette(g, Z) {
         g.updateMatrixWorld(true);
@@ -7040,8 +7192,12 @@
             x1 = -Infinity,
             y0 = Infinity,
             y1 = -Infinity;
+        const ohne = new Set();
         g.traverse((o) => {
-            if (!o.isMesh || !o.geometry || o.visible === false) return;
+            if (o.name === "deichsel" || (o.userData && o.userData.gespann)) o.traverse((k) => ohne.add(k));
+        });
+        g.traverse((o) => {
+            if (!o.isMesh || !o.geometry || o.visible === false || ohne.has(o)) return;
             const p = o.geometry.attributes.position,
                 ix = o.geometry.index,
                 P = [];
@@ -7054,44 +7210,52 @@
             for (let i = 0; i + 2 < n; i += 3)
                 tri.push([P[ix ? ix.getX(i) : i], P[ix ? ix.getX(i + 1) : i + 1], P[ix ? ix.getX(i + 2) : i + 2]]);
         });
-        const yb = Math.min(0, y0),
-            W = Math.ceil((x1 - x0) / Z) + 1,
-            H = Math.ceil((y1 - yb) / Z) + 1,
+        // ein Rand von einer Zelle rundum: die Flut der Löcher beginnt außen
+        const xa = x0 - Z,
+            yb = Math.min(0, y0) - Z,
+            W = Math.ceil((x1 - xa) / Z) + 2,
+            H = Math.ceil((y1 - yb) / Z) + 2,
             R = new Uint8Array(W * H);
         for (const [a, b, c] of tri) {
             const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
             if (Math.abs(d) < 1e-12) continue;
-            const i0 = Math.max(0, Math.floor((Math.min(a[0], b[0], c[0]) - x0) / Z)),
-                i1 = Math.min(W - 1, Math.ceil((Math.max(a[0], b[0], c[0]) - x0) / Z)),
+            const i0 = Math.max(0, Math.floor((Math.min(a[0], b[0], c[0]) - xa) / Z)),
+                i1 = Math.min(W - 1, Math.ceil((Math.max(a[0], b[0], c[0]) - xa) / Z)),
                 j0 = Math.max(0, Math.floor((Math.min(a[1], b[1], c[1]) - yb) / Z)),
                 j1 = Math.min(H - 1, Math.ceil((Math.max(a[1], b[1], c[1]) - yb) / Z));
             for (let j = j0; j <= j1; j++)
                 for (let i = i0; i <= i1; i++) {
-                    const px = x0 + (i + 0.5) * Z - c[0],
+                    const px = xa + (i + 0.5) * Z - c[0],
                         py = yb + (j + 0.5) * Z - c[1],
                         l1 = ((b[1] - c[1]) * px + (c[0] - b[0]) * py) / d,
                         l2 = ((c[1] - a[1]) * px + (a[0] - c[0]) * py) / d;
                     if (l1 >= 0 && l2 >= 0 && l1 + l2 <= 1) R[j * W + i] = 1;
                 }
         }
-        return { R, W, H, x0, yb, Z, L: x1 - x0 };
+        // DER UMRISS: was die Flut von außen nicht erreicht, ist innen (das Rad zwischen seinen Speichen, die Seite unter dem Verdeck)
+        const aus = new Uint8Array(W * H),
+            st = [];
+        for (let i = 0; i < W; i++) st.push(i, (H - 1) * W + i);
+        for (let j = 0; j < H; j++) st.push(j * W, j * W + W - 1);
+        while (st.length) {
+            const k = st.pop();
+            if (aus[k] || R[k]) continue;
+            aus[k] = 1;
+            const i = k % W;
+            if (i > 0) st.push(k - 1);
+            if (i < W - 1) st.push(k + 1);
+            if (k >= W) st.push(k - W);
+            if (k < W * (H - 1)) st.push(k + W);
+        }
+        for (let k = 0; k < W * H; k++) R[k] = aus[k] ? 0 : 1;
+        return { R, W, H, x0: xa, yb, Z, L: x1 - x0, xm: (x0 + x1) / 2 };
     }
-    function silhouetteIoUPoly(S, poly) {
-        const innen = (x, y) => {
-            let c = false;
-            for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-                const [xi, yi] = poly[i],
-                    [xj, yj] = poly[j];
-                if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
-            }
-            return c;
-        };
-        const px = poly.map((p) => p[0]),
-            dx = (Math.min(...px) + Math.max(...px)) / 2 - (S.x0 + S.L / 2),
+    function silhouetteIoUHuelle(S, V) {
+        const dx = V.L / 2 - S.xm,
             Z = S.Z,
-            xa = Math.min(S.x0, Math.min(...px) - dx),
-            xb = Math.max(S.x0 + S.L, Math.max(...px) - dx),
-            yt = Math.max(S.yb + S.H * Z, ...poly.map((p) => p[1]));
+            xa = Math.min(S.x0, -dx),
+            xb = Math.max(S.x0 + S.W * Z, V.L - dx),
+            yt = Math.max(S.yb + S.H * Z, V.H + Z);
         let und = 0,
             oder = 0;
         for (let y = S.yb + Z / 2; y < yt; y += Z)
@@ -7099,25 +7263,25 @@
                 const i = Math.floor((x - S.x0) / Z),
                     j = Math.floor((y - S.yb) / Z),
                     a = i >= 0 && i < S.W && j >= 0 && j < S.H && S.R[j * S.W + i] === 1,
-                    b = innen(x + dx, y);
+                    b = huelleInnen(V, x + dx, y);
                 if (a && b) und++;
                 if (a || b) oder++;
             }
         return oder ? und / oder : 0;
     }
-    // die IoU einer Gattung auf einer Stufe (Stufe 1 des Baus, Raster 2 cm; gegen Stufe 0 0,452 ↔ 0,448 an der Limousine 1900, ein
-    // Fünftel der Zeit) — die Geometrie ist samen-frei (buildInstance), die Zahl gilt je (Gattung, Stufe) und bleibt gemerkt
+    // die IoU einer Gattung auf einer Stufe (Stufe 1 des Baus, Raster 2 cm) — die Geometrie ist samen-frei (buildInstance), die
+    // Zahl gilt je (Gattung, Stufe) und bleibt gemerkt
     const _silhouetteMerk = new Map();
     function silhouetteIoU(id, stufe) {
         const k = id + "|" + stufe;
         if (_silhouetteMerk.has(k)) return _silhouetteMerk.get(k);
-        const poly = huellePolygon(stufe),
-            e = EPOCHE_GESETZ.findIndex((E) => E.id === stufe),
-            pre = PRESETS[id];
+        const pre = PRESETS[id],
+            V = pre && huelleVorbild(stufe, (pre.fx && pre.fx.ahn) || (pre.s && pre.s.ahn)),
+            e = EPOCHE_GESETZ.findIndex((E) => E.id === stufe);
         let w = null;
-        if (poly && e >= 0 && pre && !GATTUNG_STOFF[(pre.fx && pre.fx.topo) || (pre.s && pre.s.topo)]) {
+        if (V && e >= 0 && !GATTUNG_STOFF[(pre.fx && pre.fx.topo) || (pre.s && pre.s.topo)]) {
             const g = buildInstance(id, 0, 1, { epoche: e });
-            if (g) w = silhouetteIoUPoly(seitenSilhouette(g, 0.02), poly);
+            if (g) w = silhouetteIoUHuelle(seitenSilhouette(g, 0.02), V);
         }
         _silhouetteMerk.set(k, w);
         return w;
@@ -7141,7 +7305,8 @@
                 }
                 const je = ids.map((t) => [t, silhouetteIoU(t, stufe)]).filter(([, w]) => Number.isFinite(w));
                 for (const [, w] of je) wert = Math.min(wert, w);
-                bau[stufe] = Q.quelle + " · GEWÄHLT " + Q.gewaehlt + " · " + je.map(([t, w]) => t + " " + w.toFixed(2)).join(" ");
+                const ahnen = Object.values(Q.ahn || {}).map((A) => " · " + A.quelle + " · GEWÄHLT " + A.gewaehlt).join("");
+                bau[stufe] = Q.quelle + " · GEWÄHLT " + Q.gewaehlt + ahnen + " · " + je.map(([t, w]) => t + " " + w.toFixed(2)).join(" ");
             }
             if (Number.isFinite(wert)) fertig({ wert, bau });
         };
@@ -7235,7 +7400,9 @@
             jahr: 1700,
             erbe: 0.4,
             koerper: "lackholz",
-            s: { radstand: 2.5, spur: 1.36, ueberhangV: 0.3, ueberhangH: 0.66, taille: 0, radR: 0.66, radVorn: 0.72, fahrhoehe: 0.55, guertel: 1.55, dach: 2.3, kabineMitte: -0.25, kabineLaenge: 1.5, tumblehome: 0, windshieldRake: 0.08, verdeck: 1 },
+            // DIE BERLINE (omen-d zeit1, Hülle KHM W 7): Achsen 3,65 m, das Hinterrad Ø 1,6 m, das Vorderrad zwei Drittel davon, der
+            // Kasten 2,2 m lang hinter der Mitte der Achsen, sein Dach auf 2,35 m
+            s: { radstand: 3.65, spur: 1.36, ueberhangV: 0.3, ueberhangH: 0.66, taille: 0, radR: 0.8, radVorn: 0.66, fahrhoehe: 0.55, guertel: 1.55, dach: 2.35, kabineMitte: -0.175, kabineLaenge: 2.2, tumblehome: 0, windshieldRake: 0.08, verdeck: 1 },
             gestuft: { rad: "speiche", radFrei: true, antrieb: "zugtier", topo: "kutsche" },
             // vier Pferde im Trab und Galopp (7 m/s), das Speichenrad mit Eisenreif (0,035)
             antrieb: { zug: { tiere: 4, zieher: "pferd", kraftN: 800, leistungW: 1100, vGang: 7 }, cw: 0.95, reibung: 0.035 },
@@ -7248,14 +7415,24 @@
             jahr: 1900,
             erbe: 0.5,
             koerper: "wagengruen",
-            s: { radstand: 2.55, spur: 1.42, ueberhangV: 0.35, ueberhangH: 0.55, taille: 0, radR: 0.41, radVorn: 1, fahrhoehe: 0.34, guertel: 1.12, dach: 1.95, kabineMitte: -0.6, kabineLaenge: 1.7, tumblehome: 0, windshieldRake: 0.05, verdeck: 0 },
+            // DAS VORBILD (omen-d zeit1): der Tourenwagen Ford Model T 1914 mit geschlossenem Verdeck (Radstand 100 in, Reifen 30 in,
+            // Höhe 76 in — die Hülle der Stufe); der AHN des Rezepts trägt sein eigenes Fahrzeug als feste Form (`ahn`, ohne Erbe: der
+            // Renner ist der Mercer Raceabout, Radstand 108 in, Reifen 32 × 4 in; der Lieferwagen das Model T Delivery 1912)
+            s: { radstand: 2.5, spur: 1.42, ueberhangV: 0.3, ueberhangH: 0.5, taille: 0, radR: 0.38, radVorn: 1, fahrhoehe: 0.34, guertel: 1.02, dach: 1.82, kabineMitte: -0.6, kabineLaenge: 1.7, tumblehome: 0, windshieldRake: 0.05, verdeck: 1 },
+            ahn: {
+                renner: { radstand: 2.74, radR: 0.406, ueberhangV: 0.33, ueberhangH: 0.4, fahrhoehe: 0.3, guertel: 1.04, kabineMitte: -0.45, kabineLaenge: 1.3 },
+                liefer: { radstand: 2.54, radR: 0.381, ueberhangV: 0.3, ueberhangH: 0.58, guertel: 1.15, dach: 2.03 },
+            },
             gestuft: { rad: "speiche", radFrei: true, antrieb: "motor", topo: "motorwagen" },
             // der frühe Motor: 0,15 der Leistung von heute je Tonne, das aufrechte Blech (cw 0,8), Vollgummi (0,02)
             antrieb: { leistung: 0.15, cw: 0.8, reibung: 0.02 },
             gestalt: ["kuehler", "haube", "kotfluegel", "trittbrett", "scheinwerfer", "windschutz", "lenkrad", "rahmen"],
             stoffe: { rimM: "felge", rimD: "messing", speiche: "speiche" },
         },
-        { id: "heute", lab: "heute", jahr: 2025 },
+        // DER WEG NACH HEUTE (omen-d zeit1, `bahn`): die Form läuft nicht linear über die 125 Jahre, sie holt früh auf — das Dach,
+        // das Rad, die Bodenfreiheit und die Überhänge hatten um 1960 schon drei Viertel des Wegs hinter sich (Zwischen-Epoche
+        // 3,5 = 1962: der Bruchteil 1 − (1 − t)² = 0,75; vorher 0,5 — ein Kasten auf hohen Rädern statt einer Limousine der Zeit)
+        { id: "heute", lab: "heute", jahr: 2025, bahn: 2 },
         {
             id: "zukunft",
             lab: "Zukunft",
@@ -7271,6 +7448,8 @@
     ];
     const EPOCHE_FORM = ["radstand", "spur", "ueberhangV", "ueberhangH", "taille", "radR", "fahrhoehe", "guertel", "dach", "kabineMitte", "kabineLaenge", "tumblehome", "windshieldRake", "radVorn", "verdeck"];
     function epocheZiel(E, P, k) {
+        const A = E.ahn && P.ahn && E.ahn[P.ahn];
+        if (A && A[k] != null) return A[k];
         if (!E.s || E.s[k] == null) return P[k];
         const ref = DEFAULT_P[k] != null ? DEFAULT_P[k] : BASE_P[k];
         if (ref == null) return P[k] != null ? P[k] : E.s[k]; // ein Maß nur der Zeit (Vorderrad, Verdeck): das Wort des Rezepts gilt
@@ -7313,11 +7492,14 @@
         if (t === 0 && !E0.s && !E0.gestuft && !E0.stoffe) return P; // eine Stufe, die nichts trägt (heute), formt nichts
         const Q = Object.assign({}, P);
         delete Q.epoche;
+        const tf = E1.bahn && i1 !== i0 ? 1 - Math.pow(1 - t, E1.bahn) : t;
         for (const k of EPOCHE_FORM) {
             const a = epocheZiel(E0, P, k),
                 b = epocheZiel(E1, P, k);
-            if (a == null || b == null) continue;
-            Q[k] = a + (b - a) * t;
+            // ein Maß nur der Zeit (Verdeck, Vorderrad), das die nächste Stufe nicht trägt, hält seinen Wert (vorher fiel es
+            // auch auf der Stufe selbst: der Motorwagen 1900 fuhr ohne sein Verdeck)
+            if (a == null && b == null) continue;
+            Q[k] = a == null ? b : b == null ? a : a + (b - a) * tf;
         }
         if (Es.gestuft) Object.assign(Q, Es.gestuft);
         Q.epocheStufe = Es.id;
