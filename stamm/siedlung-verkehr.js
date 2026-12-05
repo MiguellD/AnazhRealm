@@ -79,7 +79,7 @@ class AnazhRealm_siedlung_verkehr {
                     ];
                     const h1 = h(x, z);
                     if (!(Math.abs(h1 - h0) <= V.stufeM))
-                        return { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 };
+                        return { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, h0, h1 };
                     h0 = h1;
                 }
             }
@@ -174,8 +174,13 @@ class AnazhRealm_siedlung_verkehr {
         for (const ki of [...VK.wenden.keys()]) if (!fahrbarAn(ki).length) VK.wenden.delete(ki);
         // (und die Stadt, deren Netz am Ende keine fahrbare Wende trägt — die Stufe des Bodens an Strecke, Abbieger, Wende —, laut)
         if (!VK.wenden.size) {
+            // je Stufe der Sprung am Boden der Welt (h0 → h1) und der Boden des Gesetzes dort: die Welt samt ihrem Erdbau (gelaende-core
+            // `hoehe`) und der Plan allein (`_ortGrundY`) — der Bruch nennt, WAS springt (Daetert an der Radeon 5.12.: drei Stufen,
+            // die der Plan am Ort nicht trägt, 0 im Nachbau)
+            const [GC, gP] = [globalThis.__gelaendeCore, this._ortGrundY(S)];
+            const was = (q) => ` ${q.h0.toFixed(2)}→${q.h1.toFixed(2)} (Welt ${GC.hoehe(this._gelaende(), q.x, q.z, true).toFixed(2)}, Plan ${gP(q.x, q.z).toFixed(2)})`; // prettier-ignore
             this._bruchMelden(
-                `VERKEHR: ${ort} fährt keinen Wagen — keine fahrbare Wende (Wenden im Plan ${N.kreuzungen.filter((K) => K.wende).length}, Stufen ${VK.zahl.stufen.map((q) => q.wo + "@" + Math.round(q.x) + "/" + Math.round(q.z)).join(" ") || "keine"})` // prettier-ignore
+                `VERKEHR: ${ort} fährt keinen Wagen — keine fahrbare Wende (Wenden im Plan ${N.kreuzungen.filter((K) => K.wende).length}, Stufen ${VK.zahl.stufen.map((q) => q.wo + "@" + Math.round(q.x) + "/" + Math.round(q.z) + was(q)).join(" ") || "keine"})` // prettier-ignore
             );
             return VK;
         }

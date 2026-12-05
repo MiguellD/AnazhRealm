@@ -8570,8 +8570,8 @@
       // und heraus kreuzten sich — einer zur Zeit (stadt-voll: 35 Ziele in 10 min, 8 Wagen ohne Ziel, die längste Fahrt 734 s).
       // Die Plätze: tangential am Ring um den Kreis (er fährt vorwärts aus ihnen heraus), frei von Grundriss, Tritt, der Mitte jedes
       // Wegs, der Bahn und zwei halben Wagen um jede Spur.
-      kreuzungen.forEach((K,ki)=>{ if(ohneWende||!K.ende||!K.strecken.length) return;
-        if(plan.kachel&&Math.max(Math.abs(K.x-ox),Math.abs(K.z-oz))>plan.kachel.m/2-2){ K.tor=true; return; }   /*EIN TOR IST KEIN ENDE (w28-stadt-netz): die Strasse der Kachel einer Stadt endet an ihrer Kante im Tor — sie laeuft im Nachbarn weiter, dort wendet kein Wagen (bis hier suchte jedes der vier Tore der Hauptstrassen acht Wenden: 32 je Kachel, Plan v2 1041 KB)*/ const s=strecken[K.strecken[0]];
+      const endeWende=(K,ki,torAuch)=>{ if(ohneWende||!K.ende||!K.strecken.length) return;
+        if(!torAuch&&plan.kachel&&Math.max(Math.abs(K.x-ox),Math.abs(K.z-oz))>plan.kachel.m/2-2){ K.tor=true; return; }   /*EIN TOR IST KEIN ENDE (w28-stadt-netz): die Strasse der Kachel einer Stadt endet an ihrer Kante im Tor — sie laeuft im Nachbarn weiter, dort wendet kein Wagen (bis hier suchte jedes der vier Tore der Hauptstrassen acht Wenden: 32 je Kachel, Plan v2 1041 KB)*/ const s=strecken[K.strecken[0]];
         const rein=s.b===ki?s.spur[0]:s.spur[1], raus=s.b===ki?s.spur[1]:s.spur[0], M=s.b===ki?s.mitte:s.mitte.slice().reverse();
         if(rein.length<2||raus.length<2) return;
         const nR=rein.length, nA=raus.length, cR=new Float64Array(nR), cA=new Float64Array(nA), g2=2*V.halbM, R=V.wendeM;
@@ -8596,6 +8596,7 @@
           if(K.wenden.some(w=>Math.hypot(w.x-cx,w.z-cz)<3)) return;
           // der Kreis frei: keine Sperre näher als Rf an seiner Mitte (der Abstand zur gedrehten Box)
           const Rf=R+V.halbM+V.wendeRandM; if(zu(cx,cz,Rf)) return;
+          if(torAuch&&Math.max(Math.abs(cx-ox),Math.abs(cz-oz))>plan.kachel.m/2-Rf) return;   /*die Wende am Tor liegt ganz in ihrer Kachel: jenseits der Kante plant der Nachbar*/
           if(boden&&!boden.kreis(cx,cz,R)) return;                                           /*DIE HOEHE URTEILT IN DER SUCHE (`boden`, der Plan v2 `verkehrsBoden`): ein Kreis, dessen Grund die Wende nicht traegt (Wasser, Hang — das billige Urteil vor der Bahn), und unten eine Wende, deren Ring und Baender keine Flaeche der Stadt tragen, zaehlen nicht zu den `wendeN`. Bis hier nahm die Suche die ersten acht freien Kreise in 2D, die Hoehe urteilte danach nur unter ihnen: am Ende West von stadt-voll (668,5/439,4) lagen alle acht 7–21 m vom Ende am Torplatz und fielen (fuenf mit dem Ring auf dem Kern der fallenden Trasse 0,33–0,41 m tiefer, drei am Band heraus) — Wenden 3 an 4 Enden*/
           const C={x:cx,z:cz}, nR0=nahe([C],R+g2), loRing=nR0[0], hiRing=nR0[3];
           const bogenVon=(P)=>P.map((p,i)=>{ const a=P[i-1], c=P[i+1]; if(!a||!c) return null; const t1=Math.atan2(p.z-a.z,p.x-a.x); let d=Math.atan2(c.z-p.z,c.x-p.x)-t1; d-=Math.round(d/(2*Math.PI))*2*Math.PI;
@@ -8678,7 +8679,7 @@
         /*DIE WENDE DES TORPLATZES ZUERST (STADT_DICHTE.torplatz): das Geviert, das die Stadt am Ende der Trasse frei haelt, ist fuer den Kreis um seine Mitte gebaut — sein Ring und der Kranz der Plaetze liegen ganz in ihm. Er ist der erste Kreis der Suche und, wo er traegt, die Wende des Endes vor jeder kuerzeren Bahn: die kuerzeste lag an stadt-voll 6–7 m neben der Mitte, ihr Kranz reichte in die Lose (5 · 5 · 4 · 5 Plaetze fuer 21 Wagen, zwei ohne Platz)*/
         for(const q of plan.zonen||[]) if(q&&q.name==='torplatz'&&Math.abs(Math.hypot(ox+q.cx-e.x,oz+q.cz-e.z)-STADT_DICHTE.torplatz.abM)<0.5) versuch(ox+q.cx,oz+q.cz,true);
         if(!(boden&&K.wenden.length))                                                         /*traegt der Kreis des Torplatzes (das Urteil der Hoehe), steht die Wende des Endes fest: die Suche endet — der Plan zahlt je Ende EINEN Kreis statt acht samt ihrer Bahnen*/
-        for(let k=V.wendeAbM[0];k<=V.wendeAbM[1]&&K.wenden.length<V.wendeN;k++) for(const a of [0,0.5,-0.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5]){ if(K.wenden.length>=V.wendeN) break;
+        for(let k=V.wendeAbM[0], nW=torAuch?1:V.wendeN;k<=V.wendeAbM[1]&&K.wenden.length<nW;k++) for(const a of [0,0.5,-0.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5]){ if(K.wenden.length>=nW) break;   /*das Tor sucht EINEN Kreis: der Plan zahlt je Tor einen*/
           versuch(e.x+(ux*Math.cos(a)-uz*Math.sin(a))*k, e.z+(uz*Math.cos(a)+ux*Math.sin(a))*k); }
         /*DIE WENDE AM WEG DER STRECKE (Leiter mensch.netz.verkehr S2, das Gesetz des Netzes: JEDES Ende eines Netzes, das Wagen traegt, hat seine Wende): traegt kein Kreis um das Ende (der Hang, die Grundrisse am Ende, ein Kern einer Gasse auf anderer Hoehe unter dem Ring), fuehrt die Strecke den Wagen zurueck bis an die naechste tragende Flaeche — die Abzweige reichen ueber die ganze Strecke (bis `wendeAbM`[1], vor einer Kreuzung bis an ihren Rand, zwischen zwei Enden bis zur Haelfte), die Kreise liegen neben ihr (beidseits, so weit, dass der Ring samt Rand die Spur und den halben Wagen darauf freilaesst), je `abzweigZulaufM`/3 vom Ende fort, die erste tragende gilt (hoechstens `WENDE_WEG_N` Kreise). Erst die Suche, die auch hier nichts findet, laesst das Ende ohne Wende — und das nennt der Plan (`ohneWende`, verkehrsBoden; der Wirt meldet den Bruch). Bis hier endete die Suche um das Ende: an Nami (4851, −3697/−942, nH 23, 2 Wagen laut Gesetz) trug keines der zwei Enden eine Wende, die Stadt fuhr still 0 Wagen*/
         if(boden&&!K.wenden.length){ const so=kreuzungen[s.a===ki?s.b:s.a], zwei=!!(so&&so.ende), ab2=Math.min(V.wendeAbM[1],zwei?cR[0]/2:cR[0]-V.abzweigM,zwei?cA[nA-1]/2:cA[nA-1]-V.abzweigM);
@@ -8691,7 +8692,10 @@
               kR.splice(0,kR.length,...fuss(cR,nR,d-fenster,Math.min(ab2,d+fenster))); kA.splice(0,kA.length,...fuss(cA,nA,d-fenster,Math.min(ab2,d+fenster)));
               for(const off of [quer,quer+4]) for(const sg of [1,-1]){ if(K.wenden.length||n>=WENDE_WEG_N) break; n++; versuch(b.x-tz*sg*off, b.z+tx*sg*off); } }
             d+=Math.hypot(M[i].x-M[i-1].x,M[i].z-M[i-1].z); } }
-        K.wenden.sort((p,q)=>(q.tor?1:0)-(p.tor?1:0)||p.L-q.L); });
+        K.wenden.sort((p,q)=>(q.tor?1:0)-(p.tor?1:0)||p.L-q.L); };
+      kreuzungen.forEach((K,ki)=>endeWende(K,ki,false));
+      /*DAS TOR WENDET, WO DIE KACHEL SONST NICHT FAEHRT (mensch.netz, Koordinator 5.12.: „jede Stadt mit Wagen laut Gesetz faehrt sie“): der Wagen faehrt im Netz SEINER Kachel (`_verkehrAnlegen`), und dort traegt nur ein Kreis aus Strecken und Wenden eine Fahrt — tragen weniger als zwei ihrer Enden eine Wende, sucht auch jedes Tor die seine (wie jedes Ende, binnen der Kachel). Bis hier war das Tor nie ein Ende: Freingraus (8,17), drei Tore und EINE Wende, fuhr keinen seiner drei Wagen*/
+      if(!ohneWende&&plan.kachel&&kreuzungen.filter(K=>K.wenden.length).length<2) kreuzungen.forEach((K,ki)=>{ if(K.tor) endeWende(K,ki,true); });
       let laenge=0; for(const s of strecken) if(s.frei) laenge+=s.laenge;
       return {kreuzungen, strecken, laenge}; }
     // DIE WENDE IST BODEN DER STADT (Leiter mensch.netz.verkehr, der Plan v2 `ortPlan`): je Ende des Netzes (`verkehrsNetz`) die erste Wende
