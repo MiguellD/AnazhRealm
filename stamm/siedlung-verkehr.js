@@ -154,6 +154,11 @@ class AnazhRealm_siedlung_verkehr {
         for (let z = 0; z < nZ; z++) {
             if (gesehen[z] || !VK.folge[z].length) continue;
             const [hin, her] = [reich(z, VK.folge), reich(z, vor0)];
+            // DER TEIL TRÄGT EINEN KREIS (Nami an der 4851, 5.12.): ein Zustand ist nur dann in ihm, wenn einer seiner Folger
+            // zurück zu ihm führt — bis hier zählte auch der Zustand ohne Weg weiter als Teil (er erreicht sich selbst in null
+            // Schritten): an Nami fuhr die eine Strecke von der Wende in die Kreuzung, deren Abbieger die Stufe nahm, und beide
+            // Wagen standen dort Bug an Bug, 4 078 Irrwege, gemeldeter Stillstand 0
+            if (!VK.folge[z].some((y) => hin[y] && her[y])) continue;
             let L = 0;
             for (let y = 0; y < nZ; y++)
                 if (hin[y] && her[y]) {
@@ -477,6 +482,8 @@ class AnazhRealm_siedlung_verkehr {
                 grund: null,
                 warteS: 0,
                 stehtS: 0,
+                kriechS: 0,
+                kriechOrt: null,
                 weg: 0,
                 ankunft: true,
                 sitzt: false,
@@ -862,7 +869,8 @@ class AnazhRealm_siedlung_verkehr {
     // DER STAND JE `standM` (Gebot 7): die Ebene der vier Räder über Gesetz und Sicht (fahrStand + `_wagenSicht`, 0,46 ms)
     // fragt er, wenn er `standM` seiner Linie weiter ist; dazwischen steigt er auf ihrer Steigung (dy = ds · tan steig, wie
     // der Fahr-Schritt die Rate des Bodens liest), Gier, Räder und Tempo folgen jedem Bild.
-    _verkehrFernStellen(W, x, z, gier, v, s) {
+    // (`folgt`: der Wagen am Steuer, `_verkehrFolgt` — gezeichnet nur, wenn `bild`; seine Blocker ziehen je `boxM` nach)
+    _verkehrFernStellen(W, x, z, gier, v, s, folgt = null) {
         const e = W.entry;
         const fz = e._fahr;
         const { vc } = AnazhRealm._fahrSchrittGesetz();
@@ -883,12 +891,12 @@ class AnazhRealm_siedlung_verkehr {
             if (Number.isFinite(fz.y)) this._wagenLage(e, fz);
             W.fernStand = Number.isFinite(fz.y) ? { s, y: fz.y, py: e.position.y } : null;
         }
-        if (!W.fernBild) {
+        if (!W.fernBild && !folgt) {
             W.fernBild = true;
             this._archFahrt(e, true); // seine Stufe folgt seiner Lage wie die des fahrenden
         }
         const B = W.fernStempel;
-        if (!B || Math.hypot(B.x - x, B.z - z) >= AnazhRealm.VERKEHR.boxFernM) {
+        if (!B || Math.hypot(B.x - x, B.z - z) >= (folgt ? folgt.boxM : AnazhRealm.VERKEHR.boxFernM)) {
             W.fernStempel = { x, z };
             this._blockerBewegt(e, e.blockerAABBs ? 0 : undefined);
             if (e.blockerAABBs) {
@@ -896,7 +904,7 @@ class AnazhRealm_siedlung_verkehr {
                 e._blockerStampAt = null;
             }
         }
-        this._verkehrBild(e);
+        if (!folgt || folgt.bild) this._verkehrBild(e);
     }
     // die Schicht ist aus (kein Fahrer in ihr): der Wagen, dessen Bild der Funktion folgte, steht wieder an seinem Platz
     _verkehrFernHeim(W) {
@@ -1369,7 +1377,11 @@ class AnazhRealm_siedlung_verkehr {
                 // schreibt das Bild, nicht der Schritt — bis w13-verkehr-heil schrieb sie jeder Sim-Schritt (stadt-voll 10 Uhr 0,25 von
                 // 1,53 ms je Schritt, `_archInstanceUpdate`). DAS BILD GLEITET (`_verkehrGleit`): zwischen zwei Schritten zeichnet
                 // jedes Bild die Lage seiner Zeit, sobald sie sich bewegt — der Leib am Steuer sitzt an derselben
-                const sicht = W.entry && W.zustand === "faehrt" && (W.d2 < V.blickNahM * V.blickNahM || W.bildSieht);
+                // (wer der Funktion folgt und gesehen wird, steht je Bild, wo sie ihn hat — die Lage ist geschlossen, kein Gleiten)
+                if (W.folgt && W.zustand === "faehrt" && (W.bildSieht || W.d2 < V.blickNahM * V.blickNahM))
+                    this._verkehrFolgt(S, W);
+                const sicht =
+                    W.entry && W.zustand === "faehrt" && !W.folgt && (W.d2 < V.blickNahM * V.blickNahM || W.bildSieht); // (wer der Funktion folgt, zeichnet sein Schritt, `_verkehrFolgt`)
                 const q = (W.gleitJetzt = sicht && !(this.state.player && this.state.player.mountedArch === W.entry.id) ? this._verkehrGleit(W) : null); // prettier-ignore
                 const o = W.bildOrt;
                 if (sicht && (W.bildAlt || (q && (!o || q.x !== o.x || q.y !== o.y || q.z !== o.z)))) {
@@ -1447,12 +1459,12 @@ class AnazhRealm_siedlung_verkehr {
         const [x, y, z] = [q.x, q.y - 0.5 + sitzH + (e._rideHeave || 0) + (e._sichtHub || 0), q.z]; // (im gezeichneten Wagen, `_wagenSicht`)
         const gier = W.gleitJetzt ? W.gleitJetzt.g : Number.isFinite(e._rideYaw) ? e._rideYaw : g.rotation.y;
         const L = W.leibLage || (W.leibLage = { x: NaN, y: NaN, z: NaN, gier: NaN });
-        if (W.sitzt && W.fern === fern && L.x === x && L.y === y && L.z === z && L.gier === gier) return;
+        if (W.sitzt && W.sitzFern === fern && L.x === x && L.y === y && L.z === z && L.gier === gier) return;
         g.position.set(x, y, z);
         g.rotation.set(0, gier, 0);
-        if (!W.sitzt || W.fern !== fern) {
+        if (!W.sitzt || W.sitzFern !== fern) {
             this._applySeatPose(g, 0, e);
-            [W.sitzt, W.fern] = [true, fern];
+            [W.sitzt, W.sitzFern] = [true, fern]; // (die Gelenk-Stufe des Sitzenden; `W.fern` ist der Wagen ohne Leib, `_tickVerkehr`)
         }
         this._leibMatrix(g);
         Object.assign(L, { x, y, z, gier });
@@ -1506,15 +1518,7 @@ class AnazhRealm_siedlung_verkehr {
             if (W.lieferung && leg.plan) W.lieferung.plan = leg.plan;
             this._verkehrZielNeu(S, W, leg.von);
             W.fahrtAb = W.uhr;
-            const m0 = Object.assign({}, m, { ziel: false });
-            m0.pts = this._verkehrZugPunkte(S, W, m0);
-            m0.zonen = this._verkehrZugZonen(S, m0);
-            fp.bisM = 20; // (die Lage der Funktion liegt auf seinem ersten Zug: so weit sucht die Ankunft sie)
-            for (let i = 1; i < m0.pts.length; i++) fp.bisM += Math.hypot(m0.pts[i].x - m0.pts[i - 1].x, m0.pts[i].z - m0.pts[i - 1].z); // prettier-ignore
-            W.letzter = m0;
-            [e.position.x, e.position.z, e._rideYaw] = [fp.x, fp.z, fp.gier];
-            this._verkehrLinie(S, W, [m0, ...this._verkehrZuege(S, W)], true);
-            this._verkehrAnkunft(S, W, fp);
+            this._verkehrLinieAusLage(S, W, fp);
         } else {
             this._verkehrZielNeu(S, W, W.ki); // die erste Fahrt: von der Wende seines Platzes zu einer anderen
             W.fahrtAb = W.uhr;
@@ -1522,6 +1526,84 @@ class AnazhRealm_siedlung_verkehr {
             if (W.ankunft) this._verkehrAnkunft(S, W);
         }
         W.ankunft = false;
+    }
+
+    // DIE LINIE DES FAHR-SATZES AUS DER LAGE DER FUNKTION (`fp`, `_verkehrLinieLage`: Zug, Lage, Richtung, Tempo): der Zug, in dem die
+    // Funktion ihn hat, und die Züge danach — er steht am Punkt dieser Linie, der ihrer Lage am nächsten liegt (`_verkehrAnkunft`).
+    // Leser: der Eintritt (`_verkehrEinsteigen`) und das Ende der Folge (`_verkehrFolgt`, heim fährt der Fahr-Satz)
+    _verkehrLinieAusLage(S, W, fp) {
+        const e = W.entry;
+        const m0 = Object.assign({}, fp.linie.zuege[fp.zug], { ziel: false });
+        m0.pts = this._verkehrZugPunkte(S, W, m0);
+        m0.zonen = this._verkehrZugZonen(S, m0);
+        fp.bisM = 20; // (die Lage der Funktion liegt auf seinem ersten Zug: so weit sucht die Ankunft sie)
+        for (let i = 1; i < m0.pts.length; i++) fp.bisM += Math.hypot(m0.pts[i].x - m0.pts[i - 1].x, m0.pts[i].z - m0.pts[i - 1].z); // prettier-ignore
+        W.letzter = m0;
+        [e.position.x, e.position.z, e._rideYaw] = [fp.x, fp.z, fp.gier];
+        this._verkehrLinie(S, W, [m0, ...this._verkehrZuege(S, W)], true);
+        this._verkehrAnkunft(S, W, fp);
+    }
+
+    // DER LEIB LIEST DIE FUNKTION (Koordinator 5.12. 18:28: EINE Lage-Quelle je Wagen, die Funktion seiner Zeit — der Leib liest
+    // sie, nie umgekehrt): wer am Steuer sitzt und eine Linie im Fahrplan hat, steht in jedem seiner Schritte, wo sie ihn zur
+    // Stunde hat (`_verkehrLinieLage`, Lage, Richtung, Tempo, Räder: `_verkehrFernStellen`) — ohne Kräfte, ohne Folge, ohne
+    // Orte, die er belegt: der Fahrplan hält sie frei (`_verkehrVersatz`, Treffen 0), also kann kein Wagen mit Leib anders stehen
+    // als seine Funktion. Seine Fahrten zählt der Zug der Linie: beginnt ein neues Stück (`leg`), ist er angekommen
+    // (`_verkehrAngekommen`, `_verkehrLieferAn`) und fährt den nächsten Anlass (`_verkehrZielNeu`). Er tritt in die Folge, wenn
+    // ihn kein Auge sieht (der Sprung bleibt ungesehen) oder seine Funktion ihm binnen `folgeM` nahe ist; heim fährt der Fahr-Satz
+    // (sein Fahrer ging aus der Schicht, `_verkehrHeim`) — die Linie beginnt dort, wo die Funktion ihn ließ. Bis hier fuhr der Leib
+    // im Fahr-Satz und die Funktion daneben: an Huagbog standen beide Wagen vor einem Bewohner in der Bahn und hinter ihm, 264 s
+    // lang 0 Fahrten. → ob er in diesem Schritt der Funktion folgte
+    _verkehrFolgt(S, W) {
+        const VK = S.verkehr;
+        const V = AnazhRealm.VERKEHR;
+        const e = W.entry;
+        const fz = e._fahr;
+        const L =
+            !W.heim && W.fahrplan && VK.fahrplan && e._fahrSatz
+                ? this._verkehrLinieLage(W, this._verkehrStunde())
+                : null;
+        if (!L) {
+            if (W.folgt) {
+                W.folgt = false;
+                [W.fernStand, W.fernStempel] = [null, null];
+                const Lh = W.fahrplan && VK.fahrplan ? this._verkehrLinieLage(W, this._verkehrStunde()) : null;
+                if (Lh) this._verkehrLinieAusLage(S, W, Object.assign(Lh, { genau: true }));
+            }
+            return false;
+        }
+        const nah = W.d2 < V.blickNahM * V.blickNahM;
+        if (!W.folgt) {
+            if (!(Math.hypot(L.x - fz.x, L.z - fz.z) < AnazhRealm.VERKEHR_FAHRPLAN.folgeM || (!W.bildSieht && !nah)))
+                return false;
+            for (const Z of VK.zonen) {
+                AnazhRealm._verkehrLos(Z, W);
+                AnazhRealm._verkehrReihe(Z, W, false);
+            }
+            W.zonen = [];
+            Object.assign(W, { folgt: true, folgtLeg: undefined, fernStand: null, fernStempel: null, grund: null, wer: null, umfahr: null, vorne: null, vorder: null }); // prettier-ignore
+            Object.assign(W, { stehtS: 0, festOrt: null, kriechS: 0, kriechOrt: null });
+            if (W.spur) W.spur.length = 0;
+        }
+        const [x0, z0] = [fz.x, fz.z];
+        this._verkehrFernStellen(W, L.x, L.z, L.gier, L.v, L.s, { bild: W.bildSieht || nah, boxM: W.d2 < V.huelleM * V.huelleM ? 0.5 : V.boxFernM }); // prettier-ignore
+        const dw = Math.hypot(fz.x - x0, fz.z - z0);
+        if (dw < V.trasseM) {
+            W.weg += dw;
+            VK.zahl.km += dw / 1000;
+        }
+        const leg = L.linie.zuege[L.zug].leg;
+        if (W.folgtLeg !== undefined && leg !== W.folgtLeg) {
+            this._verkehrAngekommen(S, W);
+            this._verkehrLieferAn(S, W);
+        }
+        if (leg !== W.folgtLeg && (W.folgtLeg !== undefined || !W.zielFolge.length)) {
+            W.zielFolge.length = 0;
+            this._verkehrZielNeu(S, W, L.linie.legs[leg].von);
+            if (W.folgtLeg === undefined) W.fahrtAb = W.uhr;
+        }
+        W.folgtLeg = leg;
+        return true;
     }
 
     // DIE ERSTE FAHRT (die Ankunft: der Tag ist f(Same, t), auch für den, den keiner sah): der Wagen steht nicht am Platz, sondern
@@ -1550,9 +1632,13 @@ class AnazhRealm_siedlung_verkehr {
             s0 = F.bogen[k] + 1e-3; // (am Punkt k selbst, nicht am Stück davor)
         }
         const G = AnazhRealm.VERKEHR_FAHRPLAN;
-        const reihe = fp
-            ? Array.from({ length: 2 * G.eintrittM + 1 }, (_, n) => s0 + (n & 1 ? 1 : -1) * Math.ceil(n / 2)).filter((s) => s >= 0 && s < F.lang - 30).concat(s0) // prettier-ignore
-            : Array.from({ length: 24 }, (_, n) => s0 + n * V.ankunftSchrittM).filter((s) => s < F.lang - 30);
+        // (`genau`: das Ende der Folge, `_verkehrFolgt` — er steht schon dort, wo die Funktion ihn hat, und bleibt dort)
+        const reihe =
+            fp && fp.genau
+                ? [s0]
+                : fp
+                  ? Array.from({ length: 2 * G.eintrittM + 1 }, (_, n) => s0 + (n & 1 ? 1 : -1) * Math.ceil(n / 2)).filter((s) => s >= 0 && s < F.lang - 30).concat(s0) // prettier-ignore
+                  : Array.from({ length: 24 }, (_, n) => s0 + n * V.ankunftSchrittM).filter((s) => s < F.lang - 30);
         for (const [n, s] of reihe.entries()) {
             const frei = !fp || n < reihe.length - 1; // (aus dem Fahrplan: trägt keiner, steht er an seiner Lage)
             let i = 0;
@@ -1714,6 +1800,7 @@ class AnazhRealm_siedlung_verkehr {
         W.zonen = [];
         W.letzter = null;
         W.F = null;
+        [W.folgt, W.folgtLeg] = [false, undefined];
         e._verkehrFaehrt = false;
         this._archFahrt(e, false);
         this._blockerBewegt(e, e.blockerAABBs ? 0 : undefined); // er steht: sein Platz ohne Rand, kein Beweger
@@ -1748,7 +1835,15 @@ class AnazhRealm_siedlung_verkehr {
                 zielN: 0,
                 anlass: null,
                 zugN: 0,
-                ...{ fern: false, fernBild: false, fernStempel: null, fernStand: null, schichtH: NaN },
+                ...{
+                    fern: false,
+                    fernBild: false,
+                    fernStempel: null,
+                    fernStand: null,
+                    schichtH: NaN,
+                    folgt: false,
+                    folgtLeg: undefined,
+                },
             });
             Object.assign(W, { takt: W.nr, denk: 0, folgeH, dtAcc: 0, aufgeschoben: false, kurz: false, heim: false });
             Object.assign(W, {
@@ -1756,6 +1851,8 @@ class AnazhRealm_siedlung_verkehr {
                 warteS: 0,
                 stehtS: 0,
                 festOrt: null,
+                kriechS: 0,
+                kriechOrt: null,
                 umfahr: null,
                 weicht: null,
                 gesperrt: false,
@@ -2316,6 +2413,7 @@ class AnazhRealm_siedlung_verkehr {
                 const h = W.dtAcc;
                 W.dtAcc = 0;
                 W.uhr += h; // die Uhr des Wagens: die Dauer jeder Fahrt (`_verkehrAngekommen`)
+                if (this._verkehrFolgt(S, W)) continue; // (wer der Funktion folgt, schreitet nicht im Fahr-Satz)
                 let F = W.F;
                 // DER FAHRER SIEHT (Folge, Orte) je `folgeTakt` Sim-Schritte seiner Zeit (nah und fern: wer fern seltener schreitet,
                 // sieht in seinem Schritt, sobald die Zeit voll ist — bis hier sah der Wagen zwischen 40 und 100 m öfter als der nahe)
@@ -2396,6 +2494,21 @@ class AnazhRealm_siedlung_verkehr {
                         );
                     }
                 } else [W.stehtS, W.festOrt] = [0, null];
+                // WER KRIECHT (Koordinator 5.12. 18:28, Nami und Huagbog: am Steuer, „faehrt“, 0,49 m/s Bug an Bug, gemeldeter
+                // Stillstand 0 — wer wartet, trägt einen Grund, und das Stecken zählte nur ohne ihn): fährt er langsamer als
+                // `kriechAnteil` seines Soll-Tempos (`tempoMs`; die Kehre trägt `stil.kriechMs` darüber) länger als `kriechS`, aus
+                // welchem Grund auch immer — nur nicht am Ende seiner Route (der Platz) und nicht in der Ankunft der Stadt —, ist es
+                // ein Fall (`zahl.kriechen`, einmal je Fall, mit Ort, Grund und dem, der ihn hält). Er zählt zum Stillstand.
+                if (fz.speed < V.kriechAnteil * V.tempoMs && !F.ende && W.grund !== "ankunft") {
+                    if ((W.kriechS = (W.kriechS || 0) + h) > V.kriechS && !W.kriechOrt) {
+                        const wer = W.wer && W.wer._verkehrWagen ? "Wagen " + VK.wagen.indexOf(W.wer._verkehrWagen) : VK.wagen.includes(W.wer) ? "Wagen " + VK.wagen.indexOf(W.wer) : W.wer && W.wer.name ? W.wer.name : null; // prettier-ignore
+                        W.kriechOrt = { x: Math.round(fz.x * 10) / 10, z: Math.round(fz.z * 10) / 10, s: Math.round(F.s), grund: W.grund, wer }; // prettier-ignore
+                        VK.zahl.kriechen = (VK.zahl.kriechen || 0) + 1; // (ein Verkehr von vor dem Kriechen trägt den Zähler nicht)
+                        this._bruchMelden(
+                            `VERKEHR: Wagen ${VK.wagen.indexOf(W)} in „${(S.plan && S.plan.name) || "?"}“ kriecht bei ${Math.round(fz.x)}/${Math.round(fz.z)} — ${Math.round(W.kriechS)} s unter ${V.kriechAnteil * V.tempoMs} m/s, Grund ${W.grund || "keiner"}${wer ? " (" + wer + ")" : ""}, ${Math.round(F.s)} von ${Math.round(F.lang)} m seiner Linie`
+                        );
+                    }
+                } else [W.kriechS, W.kriechOrt] = [0, null];
                 // die Route voraus: trägt die Linie keine `vorausM` / 2 mehr oder nicht die ganze Kette vor ihm (`kurz`,
                 // `_verkehrZonen`), hängen die nächsten Züge an
                 if (W.letzter && W.letzter.art !== "ein" && (W.kurz || F.lang - F.s < V.vorausM / 2)) {
@@ -3145,7 +3258,8 @@ AnazhRealm._verkehrEcken = Object.freeze([
 // Blocker erst nach so vielen Metern nach (dort fragt sie keiner) · eckeStueck = so viele Punkte der Linie (je Meter) um den
 // Fußpunkt seiner Mitte sucht er die Ecken eines anderen · vorausM = so weit reicht seine Route voraus ·
 // platzBogenM = der Bogen zwischen Platz und Kreis · leuteRandM = so weit über Bremsweg und Abstand hinaus sieht er Leiber · parkMs = darunter steht er (am Platz parkt er) · festS = so lange
-// steht er ohne Grund, dann steckt er (gezählt, `zahl.fest`) · ankunftAbstandM /
+// steht er ohne Grund, dann steckt er (gezählt, `zahl.fest`) · kriechAnteil / kriechS = langsamer als dieser Teil von `tempoMs`,
+// länger als so lange: er kriecht, mit welchem Grund auch immer (gezählt, `zahl.kriechen`) · ankunftAbstandM /
 // ankunftSchrittM = die Ankunft auf der Route: Abstand zum nächsten Wagen, Schritt der Suche · leiter = [Abstand m,
 // Schritt-Teiler]: so selten fährt ein ferner Wagen · genauM = so nah zieht er seine Boxen je Schritt nach (sonst ab 0,5 m) ·
 // huelleM = so nah fährt er mit der Probe seiner Hülle (Bau, Leib, Spieler; fern trägt die freie Spur des Gesetzes) · kappe = so
@@ -3210,6 +3324,8 @@ AnazhRealm.VERKEHR = Object.freeze({
     leuteRandM: 4,
     parkMs: 0.3,
     festS: 10,
+    kriechAnteil: 0.25,
+    kriechS: 15,
     ankunftAbstandM: 14,
     ankunftSchrittM: 15,
     leiter: Object.freeze([
@@ -3235,11 +3351,13 @@ AnazhRealm.VERKEHR_STEHT = Object.freeze({ vlong: 0, vlat: 0, yawRate: 0, speed:
 // 50 m) · schrittS = das Raster der Wahl des Versatzes · eintrittM = so weit (m, je Meter) sucht der Eintritt ins Bild um die Lage
 // der Funktion einen freien Punkt (`_verkehrAnkunft`) · schichtH = so oft (Stunden der Uhr) liest der Takt, wer am Wagen Schicht hat ·
 // ortM = so dicht trägt die Linie ihre Orte für den Blick auf den Fahrer (`_verkehrLinieOrte`) · standM = so weit (m seiner Linie) steigt
-// das Bild des fernen Wagens auf der Steigung seines letzten Stands, ehe es die Ebene der Räder neu fragt (`_verkehrFernStellen`)
+// das Bild des fernen Wagens auf der Steigung seines letzten Stands, ehe es die Ebene der Räder neu fragt (`_verkehrFernStellen`) · folgeM
+// = so nah (m) muss die Funktion dem gesehenen Wagen am Steuer sein, damit er ihr folgt (`_verkehrFolgt`; ungesehen folgt er sofort)
 AnazhRealm.VERKEHR_FAHRPLAN = Object.freeze({
     schichtH: 0.01,
     ortM: 10,
     standM: 1,
+    folgeM: 3,
     haltS: 8,
     haltRandS: 2,
     querMs2: 3.9,
@@ -3456,6 +3574,7 @@ AnazhRealm._verkehrZahl = (soll) => ({
     laengeM: 0,
     km: 0,
     fest: 0,
+    kriechen: 0,
     irrweg: 0,
     stoss: { wagen: 0, bau: 0, leib: 0 },
     ziele: { gesetzt: 0, erreicht: 0, laengsteS: 0 },
@@ -3532,17 +3651,21 @@ AnazhRealm._verkehrSprosse = function (VK, traegt, vorher) {
         treffen: VK.fahrplan ? VK.fahrplan.treffen : null,
         imBild: W.filter((w) => w.entry && w.imBlick && (!traegt || traegt(w.entry))).length,
         beruehrung: Z.stoss.wagen + Z.stoss.bau + Z.stoss.leib,
-        stillstand: Z.fest,
+        // (der Stillstand fasst das Stecken ohne Grund und das Kriechen mit Grund; `kriecht` die Wagen, die es jetzt tun)
+        stillstand: Z.fest + (Z.kriechen || 0),
+        kriechen: Z.kriechen || 0,
+        kriecht: W.filter((w) => w.kriechOrt).length,
         gesetzt: Z.ziele.gesetzt,
         erreicht: Z.ziele.erreicht,
         anlass: Object.assign({}, Z.anlass),
         je: W.map((w) => [w.zielN, w.ziele]),
     };
-    const v = vorher || { beruehrung: 0, stillstand: 0, gesetzt: 0, erreicht: 0, anlass: {}, je: [] };
+    const v = vorher || { beruehrung: 0, stillstand: 0, kriechen: 0, gesetzt: 0, erreicht: 0, anlass: {}, je: [] };
     const nAnlass = (a) => Object.values(a).reduce((s, n) => s + n, 0);
     const fenster = {
         beruehrung: st.beruehrung - v.beruehrung,
         stillstand: st.stillstand - v.stillstand,
+        kriechen: st.kriechen - (v.kriechen || 0),
         fahrten: st.gesetzt - v.gesetzt,
         ohneAnlass: st.gesetzt - v.gesetzt - (nAnlass(st.anlass) - nAnlass(v.anlass)),
         // je Wagen: setzte er im Fenster eine Fahrt (oder fuhr er schon), und kam er an?
