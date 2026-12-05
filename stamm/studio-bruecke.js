@@ -1680,9 +1680,40 @@ class AnazhRealm_studio_bruecke {
     async _kernWeltAmOrt(id) {
         const w = this.state.worldMeta && this.state.worldMeta.worldId;
         if (!w) throw new Error((/ /.test(id) ? id : "KERN-TAUSCH " + id) + ": die Welt trägt keine worldId — sie kommt nicht am Ort neu an"); // prettier-ignore
+        // DER STAND REIST GANZ (fluss17): dieselbe Welt kommt an — was ihr Stand an Bauten trug (`_standBauten`), trägt er danach.
+        // Gemerkt je Bau Art und Ort, VOR dem Abschied; geurteilt im ersten ruhigen Takt der neuen Ankunft (`_ankunftUrteil`,
+        // `_weltStandTakt`) — ein Verlust ist ein Bruch beim Namen. Das Feld entsteht nach dem Abschied (er nimmt jedes Feld am Wirt).
+        const soll = this._standBauten().map((e) => AnazhRealm._standBauWort(e));
         this.saveState();
         await this._weltWechsel(w);
+        this._ankunftSoll = { id, soll };
         return w;
+    }
+    // Art und Ort eines Baus des Stands (auf den Dezimeter: die Kennung wechselt mit jedem Laden, der Ort nie)
+    static _standBauWort(e) {
+        return `${e.type} an ${Math.round(e.position.x * 10) / 10}/${Math.round(e.position.z * 10) / 10}`;
+    }
+    // DAS URTEIL DER ANKUNFT AM ORT (`_kernWeltAmOrt`): jeder Bau, den der Stand vor ihr trug und jetzt nicht mehr trägt, ist ein
+    // Bruch beim Namen (Art, Ort) — gerufen im ersten ruhigen Takt nach ihr (`_weltStandTakt`), einmal je Ankunft.
+    _ankunftUrteil() {
+        const A = this._ankunftSoll;
+        this._ankunftSoll = null;
+        if (!A) return 0;
+        const ist = new Map();
+        for (const e of this._standBauten()) {
+            const k = AnazhRealm._standBauWort(e);
+            ist.set(k, (ist.get(k) | 0) + 1);
+        }
+        let n = 0;
+        for (const k of A.soll) {
+            const da = ist.get(k) | 0;
+            if (da > 0) ist.set(k, da - 1);
+            else if (++n)
+                this._bruchMelden(
+                    `STAND: die Ankunft am Ort (${A.id}) kostete den Stand „${k.replace(" an ", '" an ')} — ${A.soll.length} Bauten trug er davor`
+                );
+        }
+        return n;
     }
     // DER LEIB DES SPIELERS ENTSTEHT NEU (`kernTausch`): seine Vorlagen bestellt der Faden neu (`_ofenSpielerVorlagen`), der Loop
     // gießt ihn, sobald sie im Memo liegen — derselbe Weg wie beim Boot (`_deferredAvatarSoul` → `applyPlayerSoul`)

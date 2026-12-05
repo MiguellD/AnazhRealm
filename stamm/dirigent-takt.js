@@ -553,7 +553,10 @@ class AnazhRealm_dirigent_takt {
             W.karte = karte;
             W.grund = grund;
             W.ruhe = 0;
-        } else W.ruhe++;
+        } else {
+            W.ruhe++;
+            if (this._ankunftSoll) this._ankunftUrteil(); // der erste ruhige Takt nach der Ankunft am Ort: trägt der Stand, was er trug?
+        }
     }
     // das erste Haus ohne Hülle, auf das eine Liste wartet, beim Namen (Art, Same, Abstand zum Auge)
     _haeuserZeuge() {

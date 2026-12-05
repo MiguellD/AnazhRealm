@@ -2127,7 +2127,15 @@ class AnazhRealm_siedlung_ort {
         const lebt = this._dorfTaktLebt();
         const [q, H] = [lebt && this._autoSettlementQueue, lebt && this._ortWachsHaeuser];
         const zug = q && q.plan && Array.isArray(q.plan.slots) ? this._dorfZugBaut(q) + !!q.gang : 0;
+        // DER ORT AUS DEM GEDÄCHTNIS IST OFFEN, BIS ER WIEDERKAM (fluss17; dasselbe Urteil wie der Term „dorf" des ersten Weltbilds,
+        // `_weltbildLuecken`): sein Export ist unterwegs (`_stlWegePending`), oder er ist fällig (`_dorfWiederkehrZelle`) — bis
+        // dahin trägt der Stand weder seinen Erdbau noch seine Flächen. Bis hier zählte ihn kein Feld: nach der Ankunft am Ort
+        // nannte die Welt nur Leib und Wesen offen, der Boden am Markt von Daetert lag 0,72 m unter seinem Erdbau (91,62 → 90,90).
+        const p = lebt && this.state.playerMesh && this.state.playerMesh.position;
+        const kehrt =
+            p && (this._stlWegePending || (this._autoSettlementChannelLive() && this._dorfWiederkehrZelle(p)));
         return (
+            (kehrt ? 1 : 0) +
             (this._dorfImFlug | 0) +
             zug +
             (this._autoSettlementPendingKey ? 1 : 0) +

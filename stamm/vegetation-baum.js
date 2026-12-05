@@ -2352,6 +2352,7 @@ class AnazhRealm_vegetation_baum {
         const weit = mitKrone ? RM : 0; // eine Krone reicht nie über eine Streu-Region
         this._grundrissFaellt(hx - r - weit, hz - r - weit, hx + r + weit, hz + r + weit);
         const weg = [];
+        let ausStand = null; // je Eintrag, den der Stand trägt (`_standBauten`), wem er weicht
         // DER WURF MIT BOXEN WEICHT MIT SEINEM LEIB (w22-dorf-reload): ein Wurf des Felds, der nicht Natur ist (der Akt des Nexus —
         // Wasserfall, Tempel, Fraktal —, die Feuerstelle), fällt, sobald seine Boxen den neuen Bau `ausser` treffen — dieselbe Wand,
         // die sie dem Bau sonst stellten (`_bauFrei` gegen ihn allein); bis hier fiel er nur mit seiner Mitte im Grundriss
@@ -2375,12 +2376,33 @@ class AnazhRealm_vegetation_baum {
             if (!this._weichtDemBau(e)) continue;
             const k = mitKrone ? this._naturKrone(e.type, e) : 0;
             // ein Wurf mit eigenem Grund (die Feuerstelle: ihr Grundriss, ihre Trittfläche) liegt nie in sich selbst
-            if (!this._imGrundriss(e.position.x, e.position.z, 0.8, k, e) && !trifft(e)) continue;
+            const wem = this._imGrundriss(e.position.x, e.position.z, 0.8, k, e) || (trifft(e) ? "bau" : false);
+            if (!wem) continue;
             weg.push(e);
+            if (e._ausGesetz !== true) (ausStand || (ausStand = new Map())).set(e, wem);
         }
         // die Natur weicht still (speicher.K3): kein Verlust im Tagebuch, kein Abschied — bis hier füllten die Räumungen der Orte
         // am Weg das Tagebuch (5 km: 170 von 200 Einträgen „Struktur wurde abgebaut", die Genesis fiel aus dem Deckel)
         for (const e of weg) this.removeArchitecture(e, { still: true });
+        // DER BAU DES STANDS WEICHT NIE OHNE EIN WORT (fluss17): was das Gesetz wirft (`_ausGesetz`), wächst mit der Saat wieder — was
+        // der Stand trägt (`_standBauten`: der Akt des Felds — Wasserfall, Tempel, Haus —, der gepflanzte Baum des Nexus), kehrt nie
+        // wieder. Er weicht dem Ort wie zuvor (K10-6, `_weichtDemBau`), doch beim Namen: Art, Ort und wem, der Bau dazu im Tagebuch.
+        // Bis hier fiel er still: an der Meister-Welt (Daetert, 5.12.) nahm jede Wiederkehr der Flächen eines Orts dem Stand einen
+        // Bau (in 25 min 2 von 7 Wasserfällen, 2 von 5 Häusern; die Probe: ein Wurf des Felds auf dem Markt, Stand-Bauten
+        // 11 → 10 in 1,5 s nach der Ankunft, 0 Zeilen, 0 Einträge im Tagebuch). Das Werk (`werk`) weicht nie — sein Wagen stand
+        // auf derselben Fläche weiter. Der Profi (Wube, Factorio-Wiki „Desynchronization“, heavy mode): das Spiel sichert
+        // und lädt in JEDEM Takt und meldet jede Abweichung zwischen gesichertem und geladenem Zustand — Band: Verlust des Stands
+        // über Sichern ↔ Laden 0, jeder beim Namen (`_ankunftUrteil`).
+        if (ausStand)
+            for (const [e, wem] of ausStand) {
+                const WEM = { weg: "einer Fläche des Orts", haus: "dem Grundriss eines Hauses", bau: "einem Bau" };
+                this.log(
+                    `STAND: „${e.type}" des Felds an ${Math.round(e.position.x)}/${Math.round(e.position.z)} weicht ${WEM[wem] || "dem Genesis-Ort"} — er verlässt den Stand`,
+                    "WARN"
+                );
+                if (!this._istNatur(e) && typeof this.journalAppend === "function")
+                    this.journalAppend("loss", ["journal.abgebaut", { art: e.type }], { type: e.type, id: e.id, wem });
+            }
         // DAS TIER IM BAU: ein Wurf des Felds, geboren vor dem Bau, steht nie in ihm (`_weichtDemBau`) — vorher umschloss das
         // Haus die Herde, der Erdbau des Kellers nahm ihr den Boden (gate:haus-welt W10: 3 Hirsche im Keller des
         // haus_provenzalisch, einer auf der Diele, der Gang schob sie vor sich her und riss). Auf dem Weg geht ein Tier weiter.
