@@ -2736,11 +2736,14 @@
     }
     // DIE BAHN AM BILD: Douglas-Peucker auf Mitte und Radius einer Punkt-Folge {x, y, z, r}; ein Punkt fällt, wenn er höchstens
     // `tol` von der Strecke seiner bleibenden Nachbarn liegt (Erst- und Letzt-Punkt bleiben). tol 0 = die Folge selbst.
-    function bahnAmBild(P, tol) {
+    // `fest(i)` (wuchs3): Punkte, die immer bleiben (der Fuß eines Stamms, die Zeile der Birke, der Stamm unter der Krone) —
+    // sie teilen die Bahn wie Erst und Letzt. Bis wuchs3 rechnete foundry-core dasselbe Gesetz als Zwilling (`__ringBahn`).
+    function bahnAmBild(P, tol, fest) {
         const n = P.length;
         if (!(tol > 0) || n <= 2) return P;
         const keep = new Uint8Array(n);
         keep[0] = keep[n - 1] = 1;
+        if (fest) for (let i = 1; i < n - 1; i++) if (fest(i)) keep[i] = 1;
         const st = [0, n - 1];
         while (st.length) {
             const b = st.pop(),
@@ -2760,10 +2763,12 @@
                     L2 > 0
                         ? Math.max(0, Math.min(1, ((q.x - A.x) * dx + (q.y - A.y) * dy + (q.z - A.z) * dz) / L2))
                         : 0;
-                const e = Math.max(
-                    Math.hypot(A.x + dx * t - q.x, A.y + dy * t - q.y, A.z + dz * t - q.z),
-                    Math.abs(A.r + (B.r - A.r) * t - q.r)
-                );
+                const e = keep[i] // ein fester Punkt teilt die Bahn
+                    ? Infinity
+                    : Math.max(
+                          Math.hypot(A.x + dx * t - q.x, A.y + dy * t - q.y, A.z + dz * t - q.z),
+                          Math.abs(A.r + (B.r - A.r) * t - q.r)
+                      );
                 if (e > be) [be, best] = [e, i];
             }
             if (be > tol) {
@@ -3007,7 +3012,9 @@
             flare: ph.flare,
             // Das Totholz trägt seine L1 mit den Wurzeln seiner L0 (w28-nadel-stufe, lod.K5): ohne Krone ist der Fuß die halbe
             // Silhouette — vier dickere Wurzeln statt fünf standen am Haushalt 12 m über einen Bildpunkt neben der L0.
-            roots: ph.roots * (rezept === 0 || (ph.tot && rezept === 1) ? 1 : rezept === 1 ? 0.8 : 0.6),
+            // DER FUSS IST EINER (wuchs3): die Wurzel-Zahl ist die des Kanons in jedem Rezept — sie trägt die Strebepfeiler des
+            // Stamms (seine Flöten): mit 0,8 je Rezept 1 sprang der Stammfuß der Eiche am Wechsel bis 4 px (Foundry-Gitter, 704 px).
+            roots: ph.roots,
             basalStems: ph.basalStems,
             // Keine Tiefen-Reduktion je Stufe: das Skelett wächst immer voll (gleicher Same, gleicher Stamm).
             maxDepth: ph.kind === "shrub" && rezept === 2 ? 3 : Math.max(4, ph.maxDepth),

@@ -512,18 +512,15 @@ const PORTAL_RENDER_CONFIG = {
         // Gestalt der Welt — und nennt den Taeter), gate:studio-vertrag B2c (Vollstaendigkeit, Monotonie: tris faellt
         // je Stufe streng, draws steigt nie). Die Kosten-Regler der Kronen wohnen in ihrer Zeile: blattKarte (Kante der
         // Laub-Karte in Blatt-Groessen; nur tree[0] — w10-lod: die Laub-Krone der L1 IST die der L0, ihre Karte kostet 2
-        // Dreiecke; Wedel und Straehne tragen die Kosten ihrer Art und bleiben je Stufe), lagen · quote · geruest · wedel (S3, docs/studio-vertrag.md B2c „Die Kronen-Kosten";
+        // Dreiecke; Wedel und Straehne tragen die Kosten ihrer Art und bleiben je Stufe), lagen · geruest · wedel (S3, docs/studio-vertrag.md B2c „Die Kronen-Kosten";
         // wedel.holz und straehne.holz: der Holz-Anteil an der Farbe von Wedel und Straehne, geeicht an der Kronenfarbe der
         // Karten von V18.536; wedel.spalte: die groesste Breite einer Wedel-Karte in Stueck-Laengen, L2 15.10.), straehne (Trauer L0 und L1: Kartenbreite in Blattlaengen, Stuecke je Peitsche —
         // 05.10.: die schlanke Trauer-Klinge der L1 ist gefallen, sie las als Papier-Streifen), rinde (L0: ast/reisig in
-        // trunkR — darunter jeder 2./3. Ring, ohne Traeger faellt der Strang), vorhang (tree[1], w10-lod: das Geruest der
-        // Trauer-L1 in trunkR — es steht hinter dem Straehnen-Vorhang der L0), boden (tree[0], die Trauer-L1 liest
-        // dieselbe Zahl: tiefstes Laub in Baumhoehen), deckung (tree[1]: das Band, in dem die gebaute L1-Krone die
+        // trunkR — ohne Traeger faellt der Strang), boden (tree[0], jede Stufe liest dieselbe Zahl: tiefstes Laub in
+        // Baumhoehen), deckung (tree[1]: das Band, in dem die gebaute L1-Krone die
         // L0-Krone desselben Baums bedeckt; gate:asset-contract misst es als BILD-Deckung an gebauten L0/L1-Paaren — 24
         // gerasterte Ansichten, kronen-linse —; dazu haelt jede Stufe und ihre Karte je Blick-Hebung das Bild von V18.536,
         // Wand D gegen spec/asset-contract/v1/bild-tafel.json),
-        // ringToleranz (tree[1], W6 05.10.: die Bahn der L1-Aeste — ein Ring faellt, wenn Mitte und Radius hoechstens so
-        // viele Baumhoehen von der Strecke seiner Nachbarn abweichen; 0,001 = 0,7 px an der L1-Nahkante, __ringBahn),
         // wurf (tree[1], W6 05.10.: der Wurf-Teil — Rinden-Straenge ab durchmesserM Welt-Durchmesser werfen, feinere,
         // Totast-Stummel und Wurzeln nur im Bild; 0,17 m = der Kaskaden-Texel k0 der Welt, AnazhRealm.SCHATTEN_KASKADE.texelM[0],
         // gate:foundry-crossfade haelt beide Zahlen gleich).
@@ -556,16 +553,9 @@ const PORTAL_RENDER_CONFIG = {
                     },
                     draws: 2,
                     schatten: 1,
-                    quote: 0.35,
-                    geruest: 0.25,
-                    vorhang: 0.6,
-                    // wedel.teile (laub-kante): die L1 trägt je Strähne nie mehr Stücke als die L0 (tree[0].wedel.teile 1) — der Kegel
-                    // (phyto-core `koniferenKegel`) gibt der Fichte mehr kurze Nadel-Äste, jeder stand mit dem Mindest-Maß 2 Stücke:
-                    // Fichte s7 L1-Wedel 2320 → 3152 Dreiecke, Quote fichte-s2 0,38 > 0,35. Das Nadel-Maß (`nadel`) teilt die langen.
-                    wedel: { ab: 0, teile: 1, breite: 2.03, nadel: 0.045, rand: 0.3, winkel: 40, spalte: 1.5, holz: 0.15 },
-                    straehne: { teile: 1, breite: 0.95, holz: 0.06 },
+                    // DIE L1 IST DER WUCHS AM BILD (wuchs3): Quote 0,35, Gerüst 0,25, Vorhang 0,6, eigener Wedel und eigene Strähne
+                    // und ringToleranz 0,001 fielen — die L1 trägt den Kanon (tree[0]) am Detail ihres größten Bilds (782 px).
                     deckung: [0.8, 1.15],
-                    ringToleranz: 0.001,
                     wurf: { durchmesserM: 0.17, teil: "schatten", lagen: 12, tris: 1200 },
                 },
                 2: { tris: 2, draws: 1, schatten: 2, karte: true },
@@ -587,9 +577,13 @@ const PORTAL_RENDER_CONFIG = {
             // hinter der Blatt-Masse), jeder Strang ausser dem Stamm-Kern (rute 0,99) Vierkant auf jedem 3. Ring: Samen 1
             // 8 612 → 1 020 Dreiecke, Samen 7 7 096 → 1 040. Beide werfen die Mittel-Stufe (schatten 1: die Nah-Stufe wirft
             // ihren Zwilling wie der L0-Baum); das Dither-Band zwischen ihnen tauscht nur das Holz.
+            // DER HAUSHALT DES STRAUCHS (wuchs3): der Strauch wechselt an den Masken des Baums (`_stufenSchirm`, Zeile tree), seine
+            // Dreiecks-Zeile ist dieselbe Funktion des Bilds (`LOD_AUGE.haushalt`) — bis wuchs3 fest 12 000 / 1 100.
             shrub: {
                 0: {
-                    tris: 12000,
+                    get tris() {
+                        return __baumHaushalt(0);
+                    },
                     draws: 2,
                     schatten: 1,
                     blattKarte: 3.0,
@@ -597,7 +591,15 @@ const PORTAL_RENDER_CONFIG = {
                     schnitt: 0.05,
                     rute: 0.15,
                 },
-                1: { tris: 1100, draws: 2, schatten: 1, schnitt: 0.35, rute: 0.99 },
+                1: {
+                    get tris() {
+                        return __baumHaushalt(1);
+                    },
+                    draws: 2,
+                    schatten: 1,
+                    schnitt: 0.35,
+                    rute: 0.99,
+                },
                 2: { tris: 2, draws: 1, schatten: 2, karte: true },
                 fernform: "karte",
             },
@@ -1891,8 +1893,13 @@ function growRoot(strands, pos, dir, radius, len, depth, P, rt) {
     }
 }
 
-function emitRoots(P) {
+// DIE WURZEL AM BILD (wuchs3): `d` das Detail des Baus (`__baumBild`, Bildpunkte je Baumhöhe; Infinity = der Kanon). Die
+// Verzweigung der Wurzel (Tiefe > 0) liegt im Boden — der Baum und der Strauch bauen sie nie (bis wuchs3 nur L0 und L1: die
+// L2 trug sie); die Bahn jedes Strangs trägt die Ringe mit mehr als 1 px Versatz (`__ringBahn`, Toleranz H ÷ d — bis wuchs3
+// jeder 2. Ring in L1 und Baum-L0, alle in der L2), die Radial-Teilung folgt dem Bild des Strangs (`__roehreAmBild`).
+function emitRoots(P, d) {
     if (!P.roots || !P._trunkR) return;
+    if (!(d > 0)) throw new Error("[phyto] emitRoots: das Detail d fehlt (__baumBild)");
     const strands = [];
     // arttypische Wurzelarchitektur: ang=Anlaufwinkel, spread=Reichweite, dive=Abtauchtiefe, nb=Verzweigung, wob=Maeander
     const RT = {
@@ -1915,16 +1922,16 @@ function emitRoots(P) {
     const geos = [];
     const colA = new THREE.Color(P.barkA).multiplyScalar(0.72),
         colB = new THREE.Color(P.barkB).multiplyScalar(0.58);
+    const baum = P.kind === "tree",
+        tol = P.height / d; // ein Bildpunkt in Vorlagen-Einheiten
     for (const st of strands) {
-        // L1 traegt nur die PRIMAER-Straenge (H4): gewachsen wird das ganze Wurzelwerk (derselbe rnd()-Strom wie L0,
-        // FIX v35), gebaut nur die Tiefe 0 — die Verzweigungen liegen ab 12 m unter dem Pixel und im Boden. Die
-        // Baum-L0 ebenso (W5): die Primaer-Straenge mit allen Ringen, die Verzweigungen liegen im Boden.
-        const L0Baum = __lod === 0 && P.kind === "tree";
-        if ((__lod === 1 || L0Baum) && st.tiefe > 0) continue;
-        // H1 auch hier (L1 und Baum-L0): jeder 2. Ring, Erst- und Letzt-Ring bleiben.
+        // Gewachsen wird das ganze Wurzelwerk (derselbe rnd()-Strom, FIX v35), gebaut nur die Primär-Stränge (H4, W5): die
+        // Verzweigungen liegen im Boden.
+        // Verzweigungen liegen im Boden. Ein Stumpf (Totholz) zeigt sie, solange ihr Durchmesser am Fuß ≥ 1 px trägt.
+        if (st.tiefe > 0 && (baum || P.kind === "shrub" || 2 * st.ringe[0].r < tol)) continue;
         const R = st.ringe;
-        let ringe =
-            (__lod === 1 || L0Baum) && R.length > 3 ? R.filter((_, i) => i % 2 === 0 || i === R.length - 1) : R;
+        let ringe = __ringBahn(R, tol);
+        const L0Baum = baum;
         // Die Baum-L0 (S7): ohne ihre Verzweigungen endete der Primaerstrang stumpf ueber dem Boden (eine
         // Schnittflaeche von halbem Wurzel-Radius) — er laeuft in seiner Richtung weiter und taucht ab: zwei Ringe je eine
         // Segmentlaenge weiter, erst auf ein Drittel seiner Hoehe, dann ganz unter den Boden. Nie steigt sie dabei (K20,
@@ -1940,13 +1947,12 @@ function emitRoots(P) {
                 { c: [b.c[0] + 2 * d[0], Math.min(-1.2 * b.r, b.c[1] - 1.2 * b.r), b.c[2] + 2 * d[2]], r: b.r * 0.5, sway: 0, depth: 1 },
             ]);
         }
-        // Die Baum-L1 (S3): die Primaer-Wurzel in der Radial-Teilung der L2 — ab 12 m liegt ihr Bild im Boden und in der
-        // Wiese (Radius 6–9 px an der L1-Nahkante), ihre Furchen traegt der Stamm (Mammut-L1: 696 Dreiecke Wurzel).
-        buildTube(geos, ringe, P, colA, colB, P._trunkR, undefined, undefined, __lod === 1 && P.kind === "tree" ? 2 : undefined); // Wurzel tritt aus dem Strebepfeiler-Wulst aus -> fliessender Uebergang, keine Fuge noetig
+        // die Radial-Teilung am Bild des Strangs (bis wuchs3 die Baum-L1 fest in der Teilung der L2)
+        buildTube(geos, ringe, P, colA, colB, P._trunkR, undefined, undefined, __roehreAmBild(ringe[0].r, d, P.height)); // Wurzel tritt aus dem Strebepfeiler-Wulst aus -> fliessender Uebergang, keine Fuge noetig
     }
-    // Die Birken-Wurzel traegt den Birken-Rinden-Stoff (S3, 09.10.): in der Baum-L0/-L1 war sie die dritte Sippe der
-    // Birke (barkMat neben barkMatBirch: ein Befehl mehr je Gestalt und Pass). Die L2 bleibt, wie sie war (die Karte).
-    return addMerged(geos, P.barkType === "birch" && P.kind === "tree" && __lod <= 1 ? barkMatBirch : barkMat);
+    // Die Birken-Wurzel traegt den Birken-Rinden-Stoff (S3, 09.10.): sonst waere sie die dritte Sippe der Birke (barkMat neben
+    // barkMatBirch: ein Befehl mehr je Gestalt und Pass) — in jedem Detail (bis wuchs3 die L2 im fremden Stoff).
+    return addMerged(geos, P.barkType === "birch" && P.kind === "tree" ? barkMatBirch : barkMat);
 }
 
 // U2b (V18.467) — DAS RINDEN-GESETZ WOHNT IM PFLANZEN-GESETZBUCH: vn2/fbm2
@@ -1983,6 +1989,22 @@ function buildTube(geos, rings, P, barkBase, barkTip, trunkR, noFlute, barkThick
         lodRoehre !== undefined ? lodRoehre : typeof __lod !== "undefined" ? __lod : undefined
     );
 }
+// DIE TEILUNG AM BILD (wuchs3): die Radial-Teilung (`lodRoehre` des Rinden-Gesetzes) eines Strangs vom Radius r (Vorlagen-
+// Einheiten) am Detail d (Bildpunkte je Baumhöhe H): die Vierkant-Teilung (2: ≥ 4 Seiten), solange ihre Sehne am Bild höchstens
+// ½ px vom Kreis abweicht (r·(1 − cos 45°) ≤ ½ px, r ≤ 1,7 px — Luebke et al. 2003, das Pixel-Gesetz der Röhre in phyto-core
+// rechnet dieselbe ½ px), sonst die volle mit Furche und Zeile. Gemessen (Foundry-Gitter, Silhouette am Wechsel 704 px): die
+// Teilung der Stufe 1 trägt die Furchen und Birken-Zeilen anders (Birke 4 px, Eiche 2 px), die Vierkant-Teilung bis 3,4 px
+// Radius 2 px an der Kiefer — bei ½ px Sehne bleibt jeder Baum ≤ 1 px.
+function __roehreAmBild(r, d, H) {
+    return (r * d * (1 - Math.SQRT1_2)) / H <= 0.5 ? 2 : 0;
+}
+// DIE EINE NAHT VON DER STUFE ZUM BILD (wuchs3, Schöpfer 5.12.: „wer näher herangeht, muss mehr Detail sehen“): der Bau einer
+// Stufe des Baums (und des Strauchs, der an den Masken des Baums wechselt) ist der Wuchs am Detail d = LOD_AUGE.detail — die
+// Bildhöhe, die er in dieser Stufe höchstens trägt (L1 782 px, L2 361 px am Schirm 1080; die erste Stufe Infinity, der Kanon).
+// Jede Form-Regel in emitTree/emitRoots liest d, keine die Stufe: ein Teil fällt, wenn sein Bild unter 1 px liegt.
+function __baumBild(stufe) {
+    return LOD_AUGE.detail(LOD_AUGE.tafel(), "tree", stufe);
+}
 // DIE BAHN DER L1 (W6, 05.10.): ein Ast der Mittelfeld-Stufe traegt nur die Ringe, die seine Bahn im Bild zeigen. Ein
 // Ring faellt, wenn Mitte UND Radius hoechstens `tol` (Vorlagen-Einheiten) von der Strecke zwischen seinen bleibenden
 // Nachbarn abweichen (Douglas-Peucker auf Mitte und Radius; Erst- und Letzt-Ring, Fuss- und Zeilen-Ringe bleiben).
@@ -1992,48 +2014,14 @@ function buildTube(geos, rings, P, barkBase, barkTip, trunkR, noFlute, barkThick
 // L1. Kein rnd()-Zug: der Wuchs und jeder Strom bleiben die von L0 (FIX v35).
 // `festUnter` (K20, Höhe in Vorlagen-Einheiten): Ringe darunter bleiben alle — der Stamm unter dem Kronenraum trägt sein
 // Rinden-Bild, im Kronenraum nur seine Bahn.
+// DER BAHN AM BILD (wuchs3): das Gesetz ist phyto-core `bahnAmBild` (Douglas-Peucker auf Mitte und Radius, `tol` = ein Bildpunkt
+// in Vorlagen-Einheiten, Baumhöhe ÷ d); bis wuchs3 stand es hier als Zwilling. Fest bleiben Fuß-, Zeilen-Ringe und — unter
+// `festUnter` — der Stamm unter der Krone (sein Rinden-Bild).
 function __ringBahn(R, tol, festUnter) {
-    const n = R.length;
-    if (!(tol > 0) || n <= 2) return R;
-    const keep = new Uint8Array(n);
-    keep[0] = keep[n - 1] = 1;
-    for (let i = 0; i < n; i++)
-        if (R[i].fuss || R[i].zeile !== undefined || (festUnter !== undefined && R[i].c[1] < festUnter)) keep[i] = 1;
-    const stapel = [0, n - 1];
-    while (stapel.length) {
-        const b = stapel.pop(),
-            a = stapel.pop();
-        if (b - a < 2) continue;
-        const A = R[a].c,
-            B = R[b].c;
-        const dx = B[0] - A[0],
-            dy = B[1] - A[1],
-            dz = B[2] - A[2];
-        const L2 = dx * dx + dy * dy + dz * dz;
-        let best = -1,
-            be = -1;
-        for (let k = a + 1; k < b; k++) {
-            const C = R[k].c;
-            let t = L2 > 0 ? ((C[0] - A[0]) * dx + (C[1] - A[1]) * dy + (C[2] - A[2]) * dz) / L2 : 0;
-            t = t < 0 ? 0 : t > 1 ? 1 : t;
-            const qx = A[0] + dx * t - C[0],
-                qy = A[1] + dy * t - C[1],
-                qz = A[2] + dz * t - C[2];
-            const e = Math.max(Math.sqrt(qx * qx + qy * qy + qz * qz), Math.abs(R[a].r + (R[b].r - R[a].r) * t - R[k].r));
-            const ek = keep[k] ? Infinity : e;
-            if (ek > be) {
-                be = ek;
-                best = k;
-            }
-        }
-        if (best >= 0 && be > tol) {
-            keep[best] = 1;
-            stapel.push(a, best, best, b);
-        }
-    }
-    const aus = [];
-    for (let i = 0; i < n; i++) if (keep[i]) aus.push(R[i]);
-    return aus;
+    if (!(tol > 0) || R.length <= 2) return R;
+    const pts = R.map((q, i) => ({ x: q.c[0], y: q.c[1], z: q.c[2], r: q.r, i }));
+    const fest = (i) => R[i].fuss || R[i].zeile !== undefined || (festUnter !== undefined && R[i].c[1] < festUnter);
+    return self.__phytoCore.bahnAmBild(pts, tol, fest).map((p) => R[p.i]);
 }
 // DIE LAGEN-WAHL (S3, 09.10.): die Blattstellen einer Baum-Krone, deren Karten (Kante `kante` Blatt-Groessen) die Zeile
 // `lagen` halten — phyto-core `kronenLagen` schaetzt die Lagen der vollen Krone (gerastert, 8 Ansichten, 64 px), die
@@ -2205,33 +2193,47 @@ function emitTreeRezept(P, stufe) {
     // DIE STRAUCH-KETTE (Welle 6): beide Gitter-Stufen fahren das Rezept 1 (`stufenRezept`), die Holz-Zeile ist die Stufe
     // (0 = die Nah-Stufe, 1 = die Mittel-Stufe — im Labor wie in der Welt); die Krone (Kante und Dichte der Karten) liest
     // jede aus shrub[0]: dieselben Karten in beiden.
-    const _strauchRute = P.kind === "shrub" && __lod === 1;
-    const _bS = _strauchRute ? PORTAL_RENDER_CONFIG.lod.budget.shrub[stufe] : null,
-        _bSK = _strauchRute ? PORTAL_RENDER_CONFIG.lod.budget.shrub[0] : null;
+    // DER WUCHS AM BILD (wuchs3): der Bau ist EINE Funktion des Details d (`__baumBild`: die Bildhöhe des Baums in dieser
+    // Stufe, Infinity = der Kanon) — `_pxR` die Bildpunkte je Vorlagen-Einheit. Jede Regel unten liest d: ein Strang bleibt,
+    // solange sein Durchmesser am Fuß ≥ 1 px trägt (phyto-core `wuchsAnfang` über der EINEN Reihe `wuchsReihe`) oder ein
+    // Blatt an ihm hängt, seine Bahn trägt die Ringe mit mehr als 1 px Versatz (`bahnAmBild`), seine Röhre die Teilung mit
+    // ≤ 1 px Sehne (`__roehreAmBild`), die Krone jedes Blatt über dem Pixel (`blattAmBild`). Was die KARTE trägt (der belaubte
+    // Zweig ihres Atlas-Bilds unter `geruest`·trunkR, beim Strauch `schnitt`), baut keine Röhre — in jedem d dieselbe Zahl, so
+    // ist der Bau bei kleinem d ein Anfang des Baus bei großem (verschachtelt, Hoppe 1996). Bis wuchs3 lasen 29 Stellen hier
+    // die Stufe (`__lod`): die L1 schnitt jeden Ast unter 0,25·trunkR (6–14 px an ihrer Nahkante), dünnte jeden 2. Ring, trug
+    // eigene Wedel, die L2 eigene Nadeln und Klingen — jeder Wechsel tauschte Teile, die das Bild noch trug.
+    const PC = self.__phytoCore;
+    const d = __baumBild(stufe),
+        // die Höhe, die das Bild trägt: der höchste Punkt des gewachsenen Gerüsts (der gebrochene Totbaum ist kürzer als sein Wuchs)
+        _H = nodes.segs.reduce((m, s) => Math.max(m, s.p0[1], s.p1[1]), 0) || nodes.height,
+        _tol = _H / d; // ein Bildpunkt in Vorlagen-Einheiten (0 im Kanon)
+    const _zeile = (PORTAL_RENDER_CONFIG.lod.budget[P.kind] || {})[stufe] || {};
+    // das Blatt im Maß des Kanons: phyto-core `treeParams` misst das Blatt je Stufe (`_ls`, die alte Aggregation) — der Baum
+    // rechnet es zurück, seine Krone (Karte, Wedel, Strähne) ist in jedem d dieselbe (w10-lod: bis wuchs3 nur die Laub-L1)
+    // (die Nadel wächst ohne `_ls` — ihr Maß ist in jeder Stufe das des Kanons: Kiefer L0 und L1 Σ 3 343)
+    if (P.kind === "tree" && P._ls > 0 && P._ls !== 1)
+        nodes.leaves = nodes.leaves.map((l) => (l.needle ? l : Object.assign({}, l, { scale: l.scale / P._ls })));
+    const _strauchRute = P.kind === "shrub";
+    const _bSK = _strauchRute ? PORTAL_RENDER_CONFIG.lod.budget.shrub[0] : null;
     if (
         _strauchRute &&
         !(
-            _bS &&
-            _bS.schnitt > 0 &&
-            _bS.rute > _bS.schnitt &&
-            _bS.rute < 1 &&
             _bSK &&
+            _bSK.schnitt > 0 &&
             _bSK.blattKarte > 0 &&
             _bSK.dichte &&
             _bSK.dichte.laub > 0 &&
             _bSK.dichte.laub <= 1
         )
     )
-        throw new Error(
-            "[phyto] lod.budget.shrub[" + stufe + "].schnitt/rute oder shrub[0].blattKarte/dichte fehlt (1 > rute > schnitt > 0)"
-        );
-    // DIE TRAUER-L1 (05.10.): ihre Peitschen sind Straehnen wie in der L0 — die Bahn jeder belaubten Peitsche wird VOR
-    // dem Radius-Schnitt festgehalten (die Peitsche ist duenner als 0,08·trunkR und faellt aus der Rinde; ihre Straehne
-    // haengt an der Bahn). Befund (Blick-Tour V18.530, Bild 01; Raycast `f:weide|1|1:2`): die L1 trug schlanke Klingen
-    // (4 Segmente) — auf 12–26 m ein Haufen breiter Papier-Streifen.
-    const _trauerL1 = __lod === 1 && P.kind === "tree" && (P.trop || 0) >= 0.55;
+        throw new Error("[phyto] lod.budget.shrub[0].schnitt/blattKarte/dichte fehlt (schnitt > 0)");
+    // DIE TRAUER-KRONE (05.10., w10-lod): ihre Peitschen sind Straehnen — die Bahn jeder belaubten Peitsche wird VOR dem
+    // Strang-Schnitt festgehalten (die Peitsche ist duenner als der Schnitt und faellt aus der Rinde; ihre Straehne haengt an
+    // der Bahn). Befund (Blick-Tour V18.530, Bild 01): schlanke Klingen lasen auf 12–26 m als Papier-Streifen.
+    const _trauer = (P.trop || 0) >= 0.55;
+    const _trauerBaum = P.kind === "tree" && _trauer;
     const _bahnL1 = new Map();
-    if (_trauerL1) {
+    if (_trauerBaum) {
         const belaubt = new Set(nodes.leaves.map((l) => l.run));
         // dazu der Zweig, an dessen Spitze die Peitsche waechst (S3: er ist Teil ihrer Straehne)
         for (const r of Array.from(belaubt)) if (nodes.runMeta[r] && nodes.runMeta[r].parentRun >= 0) belaubt.add(nodes.runMeta[r].parentRun);
@@ -2241,14 +2243,14 @@ function emitTreeRezept(P, stufe) {
                 _bahnL1.get(s.runId).push(s);
             }
     }
-    // DIE ZEILEN DER BAUM-STUFEN (S3, 09.10.): die Nah-Stufe tree[0] und die Mittel-Stufe tree[1] — Gerüst, Lagen,
-    // Karten-Kante, Wedel und Wurf liest jede Baum-Stufe aus IHRER Zeile; fehlt ein Feld, bricht der Bau laut.
-    const _baumStufe = P.kind === "tree" && (__lod === 0 || __lod === 1);
-    const _b0 = PORTAL_RENDER_CONFIG.lod.budget.tree[0],
-        _b1 = PORTAL_RENDER_CONFIG.lod.budget.tree[1];
-    const _bz0 = _baumStufe ? (__lod === 0 ? _b0 : _b1) : null;
-    if (_baumStufe && !(_bz0.geruest > 0 && _bz0.geruest < 1 && _b0.lagen > 0 && (__lod === 0 || (_b1.vorhang > 0 && _b1.vorhang < 1))))
-        throw new Error("[phyto] lod.budget.tree[" + __lod + "].geruest / tree[0].lagen fehlt (0 < geruest < 1, lagen > 0)");
+    // DIE ZEILE DER KRONE (S3, 09.10.; wuchs3: EINE für jedes d) — Gerüst, Lagen, Karten-Kante, Wedel, Strähne und Rinde
+    // stehen in tree[0]; die Stufe trägt nur, was der Wirt von ihr liefert (der Wurf-Teil, tree[1].wurf). Fehlt ein Feld,
+    // bricht der Bau laut.
+    const _baumStufe = P.kind === "tree";
+    const _b0 = PORTAL_RENDER_CONFIG.lod.budget.tree[0];
+    const _bz0 = _baumStufe ? _b0 : null;
+    if (_baumStufe && !(_b0.geruest > 0 && _b0.geruest < 1 && _b0.lagen > 0))
+        throw new Error("[phyto] lod.budget.tree[0].geruest / lagen fehlt (0 < geruest < 1, lagen > 0)");
     // DIE NADEL-ÄSTE ALS WEDEL (S3 S2, 09.10., tree[Stufe].wedel): ein Nadel-Ast der Konifere — jeder Seitenast des Stamm-
     // Leittriebs (Quirl) — IST sein Wedel. Befund (Späher S3, Kern 78d66a63): die Koniferen-L0 trug 78–80 % Rinde — jeder
     // Nadel-Ast eine Röhre, an jedem seiner Zweiglein eine Röhre (Tanne 413 Zweiglein × 12 Dreiecke) unter einer
@@ -2277,7 +2279,7 @@ function emitTreeRezept(P, stufe) {
             _wedel.holz < 1
         )
     )
-        throw new Error("[phyto] lod.budget.tree[" + __lod + "].wedel fehlt ({ab, teile, breite, nadel, rand, 0 < winkel < 45, spalte > 0, 0 <= holz < 1})");
+        throw new Error("[phyto] lod.budget.tree[0].wedel fehlt ({ab, teile, breite, nadel, rand, 0 < winkel < 45, spalte > 0, 0 <= holz < 1})");
     const _skWedel = __weltSkalaArt(CURRENT); // die Welt-Skala der Art (wie der Wald pflanzt) — das Nadel-Mass des Wedels
     const _aeste = new Map(), // Kopf-Lauf des Nadel-Asts → { kette: [Läufe der Haupt-Bahn], blaetter: [], pfad: [Punkte] }
         _astVon = new Map(); // jeder Lauf eines Nadel-Asts → sein Kopf
@@ -2336,28 +2338,28 @@ function emitTreeRezept(P, stufe) {
         }
         for (const [k, A] of _aeste) if (A.pfad.length < 2 || !A.blaetter.length) _aeste.delete(k);
     }
-    if (__lod > 0 && !(P.kind === "shrub" && __lod === 2)) {
-        // DAS GERÜST DER L1 (S3 S3, tree[1].geruest): die Mittel-Stufe trägt als Röhre nur Stamm und Starkäste ab
-        // geruest·trunkR — jeder feinere Strang ist seine Karte (das Atlas-Bild trägt Zweig und Blatt) bzw. Strähne.
-        // Ein Baum OHNE Krone (Totholz) hat keine Karte, die den feineren Strang trüge: seine L1 trägt jeden Strang, der an
-        // der Nahkante der Stufe mindestens ein Bild-Pixel dick ist (phyto-core STUFEN_BILD_PX). Befund (Gegenprüfung R1,
-        // Bild-Tafel): mit dem Gerüst ab 0,25·trunkR verlor das Totholz-L1 bis 16 % seiner Ansicht von V18.536.
-        const kCut =
-            __lod === 2
-                ? 0.13
-                : P.kind === "shrub"
-                  ? _bS.schnitt
-                  : _baumStufe
-                    ? P.tot
-                        ? P.height / (2 * self.__phytoCore.STUFEN_BILD_PX[1]) / (P._trunkR || 0.1)
-                        : (P.trop || 0) >= 0.55
-                          ? _b1.vorhang // die Trauer-L1: ihr Gerüst steht hinter dem Strähnen-Vorhang der L0 (w10-lod)
-                          : _b1.geruest
-                    : P.conifer || (P.trop || 0) >= 0.55
-                      ? 0.08
-                      : 0.05;
-        const rCut = (P._trunkR || 0.1) * kCut;
-        nodes.segs = nodes.segs.filter((s) => Math.max(s.r0, s.r1) >= rCut);
+    // DIE RÖHRE DES NADEL-ASTS AM BILD (wuchs3): bis `wedel.ab` seiner Bahn trägt ein Nadel-Ast seine Röhre, solange sein
+    // Durchmesser am Fuß ≥ 1 px trägt — darunter ist er ganz Wedel (bis wuchs3 die Stufe: L0 `ab` 0,35, L1 0).
+    const _wedelAb = (k) => {
+        const A = _aeste.get(k);
+        return A && A.segs.length && (2 * A.segs[0].r0 * d) / _H >= 1 ? _wedel.ab : 0;
+    };
+    // DER STRANG AM BILD (wuchs3, phyto-core `wuchsReihe` · `wuchsAnfang`): die Läufe in der EINEN Reihe nach ihrem Radius am
+    // Fuß (geschlossen unter den Eltern — kein Ast ohne Träger), am Detail d steht ihr Anfang: jeder Lauf, dessen Durchmesser am
+    // Fuß ≥ 1 px trägt; in ihm fällt das Stück, das ganz unter dem Pixel liegt (die Spitze). Bis wuchs3 die Stufe: die L1 ab
+    // 0,25·trunkR (die Trauer 0,6, das Totholz der Pixel an 704 px), die L2 ab 0,13, die L0 alles — gemessen am Bild: die L1
+    // schnitt Äste von 6–14 px Durchmesser an ihrer Nahkante.
+    if (d < Infinity) {
+        const fussR = new Map();
+        for (const s of nodes.segs) if (!fussR.has(s.runId)) fussR.set(s.runId, s.r0);
+        const laeufe = Array.from(fussR.keys())
+            .sort((a, b) => a - b)
+            .map((id) => {
+                const m = nodes.runMeta[id];
+                return { id, w: fussR.get(id), eltern: m && m.parentRun >= 0 && fussR.has(m.parentRun) ? m.parentRun : null };
+            });
+        const bleibt = new Set(PC.wuchsReihe(laeufe).slice(0, PC.wuchsAnfang(laeufe, d, _H)));
+        nodes.segs = nodes.segs.filter((s) => bleibt.has(s.runId)); // der Lauf bleibt ganz: seine Spitze verjüngt sich im Bild
     }
     // DIE NAHKRONE L0 (W5 04.10., S7 05.10.) und DIE MITTEL-KRONE L1 (S3 09.10.) — Studio-Budget tree[0]/tree[1], NACH dem
     // Wuchs: kein rnd()-Zug, FIX v35. Nur Baeume (P.kind === "tree"; der Strauch faehrt das Rezept 1 — `stufenRezept` —,
@@ -2381,11 +2383,11 @@ function emitTreeRezept(P, stufe) {
     //  - die Rinde (L0): unter `rinde.ast`·trunkR jeder 2. Ring, unter `rinde.reisig`·trunkR jeder 3. (mindestens Erst und
     //    Letzt), beide in der Radial-Teilung der L1; Stamm und Starkaeste bleiben ganz (Fuss, Gabel-Kugeln); die
     //    Wurzel-Primaerstraenge tauchen ab (emitRoots).
-    const _L0 = __lod === 0 && P.kind === "tree";
-    const _trauer = (P.trop || 0) >= 0.55;
+    // (wuchs3: jede dieser Regeln gilt in JEDEM d — sie sind Gesetz der Karte, nicht der Stufe; die Ring-Dünnung der Rinde
+    // ist die Bahn am Bild, unten.)
     const _laubKrone = _baumStufe && !P.conifer && !_trauer;
     let _rz = null;
-    if (_L0) {
+    if (_baumStufe) {
         _rz = _b0.rinde;
         if (!_rz || !(_rz.ast > 0) || !(_rz.reisig > 0) || !(_rz.reisig < _rz.ast))
             throw new Error("[phyto] lod.budget.tree[0].rinde fehlt (ast > reisig > 0)");
@@ -2399,14 +2401,10 @@ function emitTreeRezept(P, stufe) {
         )
             throw new Error("[phyto] lod.budget.tree[0].boden/straehne fehlt");
     }
-    // DIE TRAUER-KRONE IST EINE (w10-lod): die L1 trägt die Strähnen der L0 (tree[0].straehne, die Peitschen-Wahl nach tree[0].lagen,
-    // die Breite im Blatt-Maß der L0) — bis hier eine eigene Zeile, die schmale Strähne der L1 auf eigener Wahl: lod.K5 Weide L1 3,64 px.
-    if (_trauerL1 && (!(_b0.boden > 0) || !_b0.straehne || !(_b0.straehne.breite > 0) || !(_b0.straehne.teile >= 1)))
-        throw new Error("[phyto] lod.budget.tree[0].straehne / tree[0].boden fehlt");
-    // Die Trauer-L0 und -L1 bauen keine Einzel-Klinge: jede Peitsche (der Lauf, an dem growSkeleton ihre Blaetter
+    // Die Trauer-Krone baut keine Einzel-Klinge: jede Peitsche (der Lauf, an dem growSkeleton ihre Blaetter
     // haengt — `run`) wird EINE Straehne entlang ihrer gewachsenen Bahn. Die Straehnen-Wahl ist die Peitschen-Wahl.
     const _peitschen = new Map();
-    if ((_L0 || _trauerL1) && _trauer) {
+    if (_trauerBaum) {
         for (const l of nodes.leaves) {
             if (!_peitschen.has(l.run)) _peitschen.set(l.run, []);
             _peitschen.get(l.run).push(l);
@@ -2419,15 +2417,14 @@ function emitTreeRezept(P, stufe) {
     // lod.K5 headless (Bau-Fehler, 12 m, 1920 × 1080) Eiche 1,94 → 0,03 px, Birke, Buche ≤ 0,04, Karst 0,17.
     if (_laubKrone) {
         if (!(_b0.blattKarte > 0)) throw new Error("[phyto] lod.budget.tree[0].blattKarte fehlt");
-        const L0Mass = __lod === 1 ? nodes.leaves.map((l) => Object.assign({}, l, { scale: l.scale / P._ls })) : nodes.leaves;
-        nodes.leaves = __lagenWahl(L0Mass, _b0.blattKarte, _b0.lagen);
+        nodes.leaves = __lagenWahl(nodes.leaves, _b0.blattKarte, _b0.lagen); // das Maß des Kanons (oben)
     } else if (_wedel) nodes.leaves = []; // die Nadeln reisen im Wedel (Farbe und Wind der Strähne)
     else {
         // Der Strauch traegt in seinen Gitter-Stufen nur den Anteil shrub[0].dichte.laub der Blattstellen als Karte
         // (05.10.: die Karte misst blattKarte Blatt-Groessen — das Blatt des Atlas ist halb so lang wie gestern, die Karte
         // waechst, ihre Zahl faellt bei gleicher Bild-Deckung; Welle 6: die Kronen-Zeile shrub[0] fuer Nah- und Mittel-Stufe).
         const lfP = P._lf != null ? P._lf : 1;
-        const lfL = _L0 ? 1 : _strauchRute ? lfP * _bSK.dichte.laub : lfP;
+        const lfL = _baumStufe ? 1 : _strauchRute ? lfP * _bSK.dichte.laub : lfP;
         if (lfL < 1 && nodes.leaves.length > 3) {
             const L = nodes.leaves,
                 keep = Math.max(3, Math.round(L.length * lfL)),
@@ -2447,27 +2444,19 @@ function emitTreeRezept(P, stufe) {
     const _peitschenBahn = new Map(),
         _peitschenEltern = new Set(),
         _wurfPeitschen = new Set();
-    if ((_L0 || _trauerL1) && _trauer) {
-        const segVonP = new Map(),
-            eltern = new Map();
+    if (_trauerBaum) {
+        const eltern = new Map();
         for (const w of _peitschen.keys()) {
             const p = nodes.runMeta[w] ? nodes.runMeta[w].parentRun : -1;
             if (p >= 0) eltern.set(w, p);
         }
-        const brauch = new Set(Array.from(_peitschen.keys()).concat(Array.from(eltern.values())));
-        if (_L0)
-            for (const s of nodes.segs)
-                if (brauch.has(s.runId)) {
-                    if (!segVonP.has(s.runId)) segVonP.set(s.runId, []);
-                    segVonP.get(s.runId).push(s);
-                }
-        const bahn = (r) => (_L0 ? segVonP.get(r) : _bahnL1.get(r)) || [];
+        const bahn = (r) => _bahnL1.get(r) || []; // die Bahn von vor dem Strang-Schnitt (in jedem d dieselbe)
         for (const [w, Lw] of _peitschen) {
             const sg = bahn(eltern.has(w) ? eltern.get(w) : -1).concat(bahn(w));
             if (!sg.length || !Lw.length) continue;
             let Lm = 0;
             for (const l of Lw) Lm += l.scale;
-            _peitschenBahn.set(w, { pts: [sg[0].p0].concat(sg.map((x) => x.p1)), Lm: Lm / Lw.length / P._ls }); // das Blatt-Maß der L0
+            _peitschenBahn.set(w, { pts: [sg[0].p0].concat(sg.map((x) => x.p1)), Lm: Lm / Lw.length }); // das Blatt-Maß des Kanons (oben)
         }
         if (_peitschenBahn.size > 3) {
             const _st = _b0.straehne,
@@ -2494,16 +2483,16 @@ function emitTreeRezept(P, stufe) {
         for (const w of _peitschen.keys()) if (eltern.has(w)) _peitschenEltern.add(eltern.get(w));
         // der Wurf der Trauer-L1 hält wurf.lagen wie die Karten der Laub-Krone (`_wurfBlatt`): der Anteil wurf.lagen/lagen der
         // Peitschen mit der Reserve der Lagen-Wahl, im Index-Stride
-        if (_trauerL1) {
+        if (_zeile.wurf) {
             const W = Array.from(_peitschen.keys()),
-                n = Math.max(3, Math.round((W.length * LAGEN_RESERVE * _b1.wurf.lagen) / _b0.lagen));
+                n = Math.max(3, Math.round((W.length * LAGEN_RESERVE * _zeile.wurf.lagen) / _b0.lagen));
             for (let t = 0; t < n && t < W.length; t++) _wurfPeitschen.add(W[Math.floor((t * W.length) / n)]);
         }
     }
     // DER TRAEGER (S7): jede gehaltene Karte bzw. Straehne haengt an ihrem Lauf — er und jeder Vorfahr bis zum Stamm
     // werden gebaut; ein duenner Strang ohne Traeger-Lauf faellt ganz (kein kahler Stock, keine schwebende Karte).
     const _traeger = new Set();
-    if (_L0) {
+    if (_baumStufe) {
         const mark = (r) => {
             while (r != null && r >= 0 && !_traeger.has(r)) {
                 _traeger.add(r);
@@ -2523,13 +2512,11 @@ function emitTreeRezept(P, stufe) {
     // Befund (Mess-Wiese, werkbank band V18.536): die Baum-Werfer trugen k0 125 490 / k1 18 616 Dreiecke in 22 Befehlen —
     // je Gestalt der Vorsatz der L1-Rinde (Eiche 2 894–4 096, Tanne 4 062–4 640) UND die ganze Krone (Lagen 24–47) in je
     // zwei Stoffen; der drawRange-Vorsatz (`__wurf`) ist gefallen.
-    const _wurf1 = __lod === 1 && P.kind === "tree" ? _b1.wurf : null;
-    if (
-        __lod === 1 &&
-        P.kind === "tree" &&
-        !(_wurf1 && _wurf1.durchmesserM > 0 && _wurf1.teil === "schatten" && _wurf1.lagen > 0)
-    )
-        throw new Error("[phyto] lod.budget.tree[1].wurf fehlt ({durchmesserM, teil: \"schatten\", lagen})");
+    // (wuchs3) Der Wurf-Teil ist eine LIEFERUNG der Stufe, nicht ihre Form: die Zeile der Stufe trägt ihn (tree[1].wurf, die
+    // Stufe, die der Wirt werfen lässt) — sein Gesetz (Kaskaden-Texel, Lagen) ist in jedem d dasselbe.
+    const _wurf1 = P.kind === "tree" && _zeile.wurf ? _zeile.wurf : null;
+    if (_wurf1 && !(_wurf1.durchmesserM > 0 && _wurf1.teil === "schatten" && _wurf1.lagen > 0))
+        throw new Error("[phyto] lod.budget.tree[" + stufe + "].wurf fehlt ({durchmesserM, teil: \"schatten\", lagen})");
     const _skW = _wurf1 ? __weltSkalaArt(CURRENT) : 0; // die Welt-Skala der Art (wie der Wald pflanzt)
     if (_wurf1 && !(_skW > 0)) throw new Error("[phyto] placement.scale." + CURRENT + " fehlt (Schatten-Teil der L1)");
     const _wurfR = _wurf1 ? _wurf1.durchmesserM / (2 * _skW) : 0; // der Radius-Schnitt in Vorlagen-Einheiten
@@ -2588,66 +2575,33 @@ function emitTreeRezept(P, stufe) {
             rid = leadChild[rid];
             if (_peitschenEltern.has(rid)) break; // der Endzweig der Peitsche ist ihre Straehne
         }
-        // L1 traegt jeden ZWEITEN Ring (H1, nach dem Wuchs — das Skelett und der rnd()-Strom bleiben die von L0,
-        // FIX v35): Erst- und Letzt-Ring bleiben, der Stammfuss wird danach vorangestellt und bleibt ganz.
-        // Die L0 duennt nur die Aeste (tree[0].rinde): unter `reisig`·trunkR jeden 3. Ring, unter `ast`·trunkR jeden 2.
-        // Das Strauch-Reisig (Rezept 1 unter shrub[Stufe].rute·trunkR) duennt wie das Reisig der Baum-L0: jeder 3. Ring.
-        if (
-            ((_L0 && rings[0].r < nodes.trunkR * _rz.reisig) ||
-                (_strauchRute && rings[0].r < nodes.trunkR * _bS.rute)) &&
-            rings.length > 2
-        )
-            rings = rings.filter((_, i) => i % 3 === 0 || i === rings.length - 1);
-        else if ((__lod === 1 || (_L0 && rings[0].r < nodes.trunkR * _rz.ast)) && rings.length > 3)
-            rings = rings.filter((_, i) => i % 2 === 0 || i === rings.length - 1);
+        // (wuchs3) Die Ringe dünnt die Bahn am Bild (unten, `__ringBahn` mit 1 px) — bis wuchs3 die Stufe: die L1 jeden 2.
+        // Ring, die L0 unter `rinde.ast`·trunkR jeden 2., unter `reisig` jeden 3., das Strauch-Reisig jeden 3.
         return rings;
     }
-    // Die Bahn-Toleranz der Baum-L1 (tree[1].ringToleranz in Baumhoehen, __ringBahn): sie gilt den Aesten — der Stamm
-    // (thick > 0,6 im Rinden-Gesetz) bleibt SCHARF, seine Ringe tragen das Rinden-Bild (Platten, Moos am Fuss, Narben).
-    const _ringTol1 = __lod === 1 && P.kind === "tree" ? _b1.ringToleranz : 0;
-    if (__lod === 1 && P.kind === "tree" && !(_ringTol1 > 0 && _ringTol1 < 0.01))
-        throw new Error("[phyto] lod.budget.tree[1].ringToleranz fehlt (0 < ringToleranz < 0,01 Baumhoehen)");
-    // DER KRONENRAUM DER L1 (K20, 13.10.): ab dem tiefsten Ast-Ansatz steht der Stamm in der Krone — dort trägt er nur seine
-    // Bahn (dieselbe Toleranz), darunter sein ganzes Rinden-Bild. Befund: der Mammut-Stamm trug 21 Ringe zu 28 Seiten,
-    // 46 % der L1 (L1/L0 0,371 über der Quote 0,35).
-    // Der Ast-Ansatz ist der erste Ring eines Seiten-Laufs oder, bei der Konifere, der erste Punkt der Bahn eines Nadel-Asts
-    // (`_aeste`; seine Läufe reisen als Wedel und fehlen den Röhren).
-    let _kronenRaumY;
-    const _ansatz = (y0) => {
-        if (_kronenRaumY === undefined || y0 < _kronenRaumY) _kronenRaumY = y0;
-    };
-    if (_ringTol1 > 0) {
-        for (const rid of runs.keys()) {
-            const mm = meta[rid];
-            if (mm && !mm.isLead && mm.parentRun >= 0) _ansatz(runs.get(rid)[0].p0[1]);
-        }
-        for (const [k, A] of _aeste) if (k >= 0 && A.pfad && A.pfad.length) _ansatz(A.pfad[0][1]);
-    }
+    // DIE BAHN AM BILD (W6 05.10., wuchs3): ein Ring eines Asts fällt, wenn Mitte und Radius höchstens einen Bildpunkt
+    // (Baumhöhe ÷ d) von der Strecke seiner Nachbarn abweichen (bis wuchs3 die Zeile tree[1].ringToleranz 0,001 Baumhöhen,
+    // nur in der L1, die L0 jeden 2./3. Ring dünner Äste). Der STAMM (thick > 0,6 im Rinden-Gesetz) behält jeden Ring: seine
+    // Ringe tragen das Rinden-Bild (Platten, Furchen, Moos, Narben — das Gitter-Gesetz blendet die Furche mit dem Ring-Abstand
+    // in ihr Mittel); gemessen trug die Bahn im Kronenraum (K20) den Umriss der Weide 4 px neben ihre L0. Im Kanon (d = ∞)
+    // bleibt jeder Ring.
+    const _ringTol1 = _tol;
     for (const rid of runs.keys()) {
         const mm = meta[rid];
         if (mm && mm.isLead) continue;
-        if ((_L0 || _trauerL1) && _trauer && (_peitschen.has(rid) || _peitschenEltern.has(rid))) continue; // die Peitsche (und ihr Endzweig) ist ihre Straehne (unten)
-        // der Nadel-Ast: was an ihm waechst, ist sein Wedel; er selbst ist in der L0 bis `ab` Roehre, in der L1 ganz Wedel
-        if (_wedel && _astVon.has(rid) && !(_aeste.has(rid) && _wedel.ab > 0)) continue;
-        if (_L0 && !P.conifer && runs.get(rid)[0].r0 < nodes.trunkR * _rz.ast && !_traeger.has(rid)) continue;
-        // DAS TOTHOLZ TRÄGT SEINE L1 WIE SEINE L0 (w28-nadel-stufe, lod.K5): ohne Krone trägt keine Karte den feinen Strang —
-        // die L1 wirft dieselben Läufe ab wie die L0 (unter `rinde.ast`), stand bis hier mit Ästen, die der L0 fehlen.
-        if (P.tot && __lod === 1 && runs.get(rid)[0].r0 < nodes.trunkR * _b0.rinde.ast) continue;
-        if (_L0 && _laubKrone && runs.get(rid)[0].r0 < nodes.trunkR * _b0.geruest) continue;
+        if (_trauerBaum && (_peitschen.has(rid) || _peitschenEltern.has(rid))) continue; // die Peitsche (und ihr Endzweig) ist ihre Straehne (unten)
+        // der Nadel-Ast: was an ihm waechst, ist sein Wedel; er selbst ist bis `ab` Roehre, solange sein Fuß am Bild trägt
+        if (_wedel && _astVon.has(rid) && !(_aeste.has(rid) && _wedelAb(rid) > 0)) continue;
+        // DER TRÄGER (S7) — auch das Totholz (w28-nadel-stufe: ohne Krone trägt keine Karte den feinen Strang, er fällt unter
+        // `rinde.ast` in jedem d gleich)
+        if (_baumStufe && !P.conifer && runs.get(rid)[0].r0 < nodes.trunkR * _rz.ast && !_traeger.has(rid)) continue;
+        if (_laubKrone && runs.get(rid)[0].r0 < nodes.trunkR * _b0.geruest) continue; // die Karte trägt ihn (ihr Atlas-Zweig)
         let rings = strandRings(rid);
-        if (_ringTol1 > 0 && rings[0].r - nodes.trunkR * 0.12 <= nodes.trunkR * 0.88 * 0.6)
-            rings = __ringBahn(rings, _ringTol1 * nodes.height);
-        else if (_ringTol1 > 0 && _kronenRaumY !== undefined)
-            rings = __ringBahn(rings, _ringTol1 * nodes.height, _kronenRaumY);
-        if (_wedel && _aeste.has(rid)) rings = __bahnBis(rings, _wedel.ab);
+        if (_ringTol1 > 0 && rings[0].r - nodes.trunkR * 0.12 <= nodes.trunkR * 0.88 * 0.6) rings = __ringBahn(rings, _ringTol1);
+        if (_wedel && _aeste.has(rid)) rings = __bahnBis(rings, _wedelAb(rid));
         if (rings.length < 2) continue;
         const baseRing = rings[0];
-        const _roehre =
-            _L0 && baseRing.r < nodes.trunkR * _rz.ast
-                ? 1
-                : _strauchRute && baseRing.r < nodes.trunkR * _bS.rute
-                  ? 2
-                  : undefined;
+        const _roehre = __roehreAmBild(baseRing.r, d, _H); // die Teilung am Bild des Strangs
         if (rings.length > 1 && baseRing.c[1] < nodes.height * 0.04 && baseRing.r > nodes.trunkR * 0.6) {
             // Stammfuss: Buttress in den Boden fuehren (absenken, verjuengen, schliessen) — die Ringe tragen `fuss`, das Rinden-Gesetz liest den Strang-Radius darueber
             const R0 = baseRing.r,
@@ -2660,8 +2614,7 @@ function emitTreeRezept(P, stufe) {
                 { c: [cx, -bd * 0.18, cz], r: R0 * 0.84, sway: 0, depth: baseRing.depth, fuss: true },
             ].concat(rings);
         }
-        // die Totholz-L1 in der Radial-Teilung ihrer L0: der Umriss des kahlen Stamms ist ihr ganzes Bild
-        buildTube(barkGeos, rings, P, barkBase, barkTip, nodes.trunkR, undefined, undefined, P.tot && __lod === 1 ? 0 : _roehre);
+        buildTube(barkGeos, rings, P, barkBase, barkTip, nodes.trunkR, undefined, undefined, _roehre);
         if (_wurfR > 0 && baseRing.r >= _wurfR) _wurfRinge.push(rings);
         const s0 = runs.get(rid)[0];
         const rMutter = s0.depth > 0 ? __mutterRing(s0) : 0;
@@ -2713,7 +2666,7 @@ function emitTreeRezept(P, stufe) {
                     depth: 1,
                 });
             }
-            buildTube(barkGeos, stubRings, P, deadA, deadB, nodes.trunkR, true, 0.85); // STAMM-Oberflaeche, keine Floete, schliesst im Punkt
+            buildTube(barkGeos, stubRings, P, deadA, deadB, nodes.trunkR, true, 0.85, __roehreAmBild(baseR, d, _H)); // STAMM-Oberflaeche, keine Floete, schliesst im Punkt — die Teilung am Bild (wuchs3)
         }
     }
     const lc = vegFarbe(seasonTint),
@@ -2724,20 +2677,21 @@ function emitTreeRezept(P, stufe) {
     // Rezept 1 traegt Nah- und Mittel-Stufe (`stufenRezept`) — es trug Klingen, die L1-Aggregation (Blatt ×2,05, 21 % der
     // Stellen) machte daraus breite Papier-Streifen (Blick-Tour 01). Jetzt traegt er Karten aus dem EINEN Atlas wie jede
     // Laub-Krone, Kante shrub[0].blattKarte (gemessen an der Bild-Deckung der Klingen).
-    const _strauchKarte = __lod === 1 && P.kind === "shrub";
+    const _strauchKarte = _strauchRute;
     const useTexL = _laubKrone || _strauchKarte;
     // Die Karten-GEOMETRIE liest nur den Steckbrief des Kerns (Zellen, Kern), nie das Atlas-BILD: sie wird immer gebaut.
     // Das Bild braucht nur, wer zeichnet — das Labor (Haupt-Thread) hier, der Foundry-Worker erst, wenn er eine Karte
     // baeckt (__replyBakeImpostor). Fehlt der Maler, wirft bakeLeafAtlas laut (kein Rueckfall auf Klingen: die L0 hatte
     // dort halbkahle Kronen aus der Karten-Ausduennung).
-    if ((useTexL || _wedel || ((_L0 || _trauerL1) && _trauer)) && !_leafAtlas && globalThis.__PHYTO_FOUNDRY !== true)
-        bakeLeafAtlas();
+    if ((useTexL || _wedel || _trauerBaum) && !_leafAtlas && globalThis.__PHYTO_FOUNDRY !== true) bakeLeafAtlas();
     // DIE LEISE KONSOLE (08.07.): die per-Bau-INFO-Zeile flutete den Boot (~112 Zeilen)
     // und ertraenkte echte Signale — nur noch hinter dem Debug-Flag (__phytoDebug).
-    if (__lod === 1 && globalThis.__phytoDebug)
+    if (globalThis.__phytoDebug)
         console.log(
-            "[phyto] L1-Bau: " +
-                (useTexL ? "Multi-Blatt-KARTEN" : _wedel ? "Nadel-WEDEL" : _trauerL1 ? "Trauerwuchs-STRAEHNEN" : "GEOMETRIE")
+            "[phyto] Bau am Bild d=" +
+                d +
+                ": " +
+                (useTexL ? "Multi-Blatt-KARTEN" : _wedel ? "Nadel-WEDEL" : _trauerBaum ? "Trauerwuchs-STRAEHNEN" : "GEOMETRIE")
         );
     const folGeosTex = [];
     const wurfKarten = []; // die Karten des Schatten-Teils (L1, S4)
@@ -2762,15 +2716,19 @@ function emitTreeRezept(P, stufe) {
     // Laub-Geometrie traegt die Partie ihres Blatts (phyto-core kronenPartien) in die Normale der Krone (unten).
     const _partieVon = P.kind === "tree" && !P.conifer && !_trauer ? _atl.kronenPartien(nodes.runMeta) : null;
     const _partie = new Map();
-    // Die Trauer-L0 und -L1 tragen keine Klinge: ihre Blaetter reisen in den Straehnen (unten).
-    for (const l of (_L0 || _trauerL1) && _trauer ? [] : nodes.leaves) {
+    // Die Trauer-Krone trägt keine Klinge: ihre Blaetter reisen in den Straehnen (unten).
+    // DIE NADEL AM BILD (wuchs3, phyto-core `blattAmBild`; der Baum trägt Wedel, die Nadel bleibt dem Kraut ohne Krone): über
+    // dem Pixel jede Nadel in ihrem Maß, darunter der Flächen-Erhalt (Cook & Halstead 2007) — bis wuchs3 die L2 fest × 2,6.
+    let _nadelN = 0,
+        _nadelM = 0;
+    for (const l of nodes.leaves) if (l.needle) (_nadelN++, (_nadelM += l.scale));
+    const _nadelK = _nadelN ? PC.blattAmBild(_nadelN, _nadelM / _nadelN, d, _H).k : 1;
+    for (const l of _trauerBaum ? [] : nodes.leaves) {
         const _g0 = folGeos.length,
             _t0 = folGeosTex.length;
         if (l.needle) {
-            // Die Nadel der L2 (die Baum-L0/-L1 tragen Wedel): FIX v38 — Deckung ~ n*len^2, die gehaltenen Nadeln der L2
-            // sind laenger, die Krone bleibt dicht.
             const col = vegFarbe(0x2e5526).lerp(lc, 0.2);
-            pushNeedle(folGeos, l.pos, l.dir, l.scale * (__lod === 2 ? 2.6 : 1), col, l.sway, l.phase, l.omega);
+            pushNeedle(folGeos, l.pos, l.dir, l.scale * _nadelK, col, l.sway, l.phase, l.omega);
         } else {
             const tint = _blattTint(l);
             if (useTexL) {
@@ -2828,7 +2786,7 @@ function emitTreeRezept(P, stufe) {
     // waren um ΔE 2,4–5,2 heller und grüner.
     const _rm = [0, 0, 0];
     let _rn = 0;
-    if (_wedel || ((_L0 || _trauerL1) && _trauer))
+    if (_wedel || _trauerBaum)
         for (const g of barkGeos) {
             const c = g.attributes.color;
             if (!c) continue;
@@ -2840,7 +2798,7 @@ function emitTreeRezept(P, stufe) {
             _rn += c.count;
         }
     const _rindeMittel = _rn ? new THREE.Color(_rm[0] / _rn, _rm[1] / _rn, _rm[2] / _rn) : null;
-    if ((_L0 || _trauerL1) && _trauer) {
+    if (_trauerBaum) {
         const _bodenY = nodes.height * _b0.boden;
         const _st = _b0.straehne;
         for (const [w, Lw] of _peitschen) {
@@ -2880,14 +2838,18 @@ function emitTreeRezept(P, stufe) {
         const nadelFarbe = vegFarbe(0x2e5526).lerp(lc, 0.2);
         const fWedel = _rindeMittel ? nadelFarbe.clone().lerp(_rindeMittel, _wedel.holz) : nadelFarbe;
         // DAS NADEL-MASS DES WEDELS: jedes Stück trägt die ganze Wedel-Zelle — so viele Stücke, dass ihre Nadel
-        // (WEDEL_ZWEIG.nadel px der Zelle) in der Welt höchstens `wedel.nadel` m misst (die Natur: 1,5–3 cm).
+        // (WEDEL_ZWEIG.nadel px der Zelle) in der Welt höchstens `wedel.nadel` m misst (die Natur: 1,5–3 cm). DER WEDEL IST EINER
+        // (wuchs3, wie die Laub-Krone seit w10-lod): ein Stück misst 0,91 m (Zelle 512 px, Nadel 9 px), seine Breite folgt der
+        // Nadel-Wolke mit Steigung 1 — ein Stück anderer Länge versetzt den Umriss um die halbe Stück-Länge (an der Nahkante der
+        // L1 bis 28 px). Bis wuchs3 trug die L1 eigene Stücke (Nadel 4,5 cm, Breite 2,03, Rand 0,3): Sprung Kiefer 10,7 px.
         const stueckM = (_wedel.nadel * _atl.BLATT_ATLAS_ZELLE) / (_atl.WEDEL_ZWEIG.nadel * _atl.BLATT_ATLAS_WEDEL.kern);
-        for (const [, A] of _aeste) {
+        for (const [k, A] of _aeste) {
             const leit = A === _aeste.get(-1);
             const pts = leit ? __leitBahn(A.pfad, A.blaetter) : A.pfad;
             let bahnL = 0;
             for (let i = 1; i < pts.length; i++) bahnL += vlen(vsub(pts[i], pts[i - 1]));
             const teile = Math.max(_wedel.teile, Math.ceil((bahnL * _skWedel) / stueckM));
+            // die Kette des Wedels beginnt in jedem d am Röhren-Ende des Kanons (`wedel.ab`): der Wedel ist einer
             const h = __wedelBreiten(pts, A.blaetter, teile, _wedel.rand, leit ? null : _wedel.ab).map((x) => x * _wedel.breite);
             // Der Wedel des Leittriebs wächst aus dem Stamm: ein Stück, das nicht über die Röhre reicht, läge in ihr (die
             // Mammut-Spitze ist 0,68 dick, ihre Nadeln sitzen in ihr).
@@ -2946,17 +2908,20 @@ function emitTreeRezept(P, stufe) {
     // und Mittel-Stufe. Jeder Wurf (Wahl des Triebs, Streuung, Länge) kommt aus dem EIGENEN Samen-Strom des Baums (Lehre 7,
     // das Muster des Totholz-Stroms oben): der Haupt-Strom bleibt unberührt, jeder andere Teil byte-gleich, und kein Wurf hängt
     // an der Lage des Triebs (ein Sinus-Hash der Lage hob die Drift seines Wuchses um 10^7 — PLATTFORM-PROBE v1, pow 2 → 5,
-    // cos 1 → 5). Die Streuung ist ein Rechteck aus zwei Würfen, keine Transzendente.
+    // cos 1 → 5). Die Streuung ist ein Rechteck aus zwei Würfen, keine Transzendente. DAS KÄTZCHEN AM BILD (wuchs3): es hängt,
+    // solange seine Länge einen Bildpunkt deckt (Detail d), an dem Anteil des Kanons (`teil[0]`); der Fächer eines Triebs (`je`)
+    // steht, solange seine Streuung einen Bildpunkt trägt — bis wuchs3 las es die Stufe (L1 15 % der Triebe, L2 keins).
     {
-        const z = !P.tot && stufe <= 1 ? self.__phytoCore.kaetzchenArt(CURRENT) : null;
+        const z = !P.tot ? self.__phytoCore.kaetzchenArt(CURRENT) : null;
         if (z) {
             const K = self.__phytoCore.KAETZCHEN_GESETZ;
             const sk = __weltSkalaArt(CURRENT);
             const len = z.laenge / sk,
                 r0 = (z.dicke * 0.5) / sk;
-            const col = vegFarbe(z.farbe),
-                teil = z.teil[stufe],
-                je = stufe === 0 ? z.je : 1;
+            const lenPx = (len * d) / _H,
+                col = vegFarbe(z.farbe),
+                teil = lenPx >= 1 ? z.teil[0] : 0,
+                je = lenPx * K.streuung >= 1 ? z.je : 1;
             const kz = mulberry32(((Math.floor(SEED) ^ 0x6b47) + 5) >>> 0);
             for (const l of nodes.leaves) {
                 if (!(kz() < teil)) continue;
@@ -2980,7 +2945,7 @@ function emitTreeRezept(P, stufe) {
         }
     }
     addMerged(barkGeos, P.barkType === "birch" ? barkMatBirch : barkMat); // KEIN Weld -> eigene Normalen, kein verschmierter Blob am Fuss
-    emitRoots(P); // Wurzeln zurueck (hochgeladene Version: emitRoots, Farbe barkA*0.72/barkB*0.58, aus dem Flarefuss)
+    emitRoots(P, d); // Wurzeln zurueck (hochgeladene Version: emitRoots, Farbe barkA*0.72/barkB*0.58, aus dem Flarefuss)
     // DIE NORMALE DER KRONE (K68): Klingen, Nadeln, Karten und Wedel der Krone lichten mit dem Kronen-Ellipsoid (phyto-core
     // kronenNormalen) — EINE Krone ueber alle Laub-Teile, damit L0 (Klinge), L1 (Karte) und die gebackene Karte (L2, aus der
     // L1) dieselbe Licht- und Schattenseite tragen; die Laubkrone je Ast-Partie (T2, `_partie`), jede Partie ihr Ellipsoid.
@@ -4152,17 +4117,18 @@ function emitGestruepp(P) {
 // DAS TOTHOLZ (liegender Stamm · Stumpf): das Rinden-Gesetz (buildTube) trägt die Borke, die Zersetzung
 // schreibt sich in die Farbe — vergraute Borke, abgeplatzte Flecken mit blankem Holz, Moos auf der Oberseite —,
 // die Enden sind gebrochen (Splitter) oder gesägt (Jahresringe), Aststummel ragen aus dem Stamm, Baumschwämme
-// sitzen an der Flanke. L1: dasselbe Holz grob (das Rinden-Gesetz auf Fernstufen-Auflösung), Splitter flach.
+// sitzen an der Flanke. Fern: dasselbe Holz, so fein, wie das Bild es trägt (Detail d aus LOD_AUGE, wuchs3).
 function __holzEnde(geos, c, d, r, P, rnd12, gesaegt, colInnen, colRand) {
     // Ein Stamm-Ende: gesägt = flache Scheibe mit Jahresringen, sonst ein Splitterkranz (rnd12: 12 vorab gewürfelte
     // Splitter-Längen ∈ [0,1], dieselben auf jeder Stufe).
     const S = __bandSammler(),
         u = perp(d),
-        v = vnorm(vcross(d, u)),
-        L0 = __lod === 0;
-    const N = L0 ? 12 : 6,
+        v = vnorm(vcross(d, u));
+    // der Splitterkranz ist Umriss (12 Splitter in jedem Detail: bis wuchs3 trug die L1 6 — der gebrochene Totbaum sprang
+    // an seiner Krone 7 px), die Jahresringe sind vier Scheiben (48 Dreiecke)
+    const N = 12,
         mitte = __bandVert(S, vadd(c, vscl(d, gesaegt ? 0 : r * 0.25 * rnd12[0])), colInnen, 0.5, 0.5, 0, c, 0);
-    const ringe = gesaegt && L0 ? 4 : 1;
+    const ringe = gesaegt ? 4 : 1;
     let vor = null;
     for (let k = 1; k <= ringe; k++) {
         const fr = k / ringe,
@@ -4264,8 +4230,12 @@ function emitTotholz(P) {
         bB = new THREE.Color(P.barkB),
         innen = vegFarbe(0x6e604c),
         rand = vegFarbe(0x9a8a70);
-    const L0 = __lod === 0,
-        tubeLod = L0 ? 0 : 2;
+    // DAS TOTHOLZ AM BILD (wuchs3): EIN Detail d aus dem Auge (LOD_AUGE, wie der Baum); der Stamm trägt im Kanon alle Ringe, die
+    // Bahn am Bild (Fehler ≤ 1 Bildpunkt = Größe ÷ d) dünnt sie, die Röhre teilt sich, solange ihre Sehne über ½ px liegt, und
+    // ein Stummel oder Schwamm bleibt, solange er einen Bildpunkt deckt (Karis 2021: Fehler < 1 px; vorher L0 10/7 Ringe,
+    // L1 4/3 und ein Stummel: Sprung 4/7 px).
+    const d = __baumBild(__lod);
+    const amBild = (w, gr) => (w * d) / gr >= 1;
     const vok = { perp, vcross, vlen, vnorm, vsub, clamp, lerp, THREE };
     const rnd12 = (n) => {
         const a = [];
@@ -4276,33 +4246,36 @@ function emitTotholz(P) {
         // Der Stumpf: Wurzelanlauf mit Brettwurzel-Furchen (das Rinden-Gesetz, `_bphase`), Kappe gesägt oder gebrochen
         const h = P.hoehe,
             r = P.radius,
-            Pt = Object.assign({}, P, { height: Math.max(h, 0.6), maxDepth: 1 });
+            Pt = Object.assign({}, P, { height: Math.max(h, 0.6), maxDepth: 1 }),
+            gr = Math.max(h, 2 * r);
         const kopf = rnd12(12),
             schwamm = [];
         for (let i = 0; i < P.pilze; i++) schwamm.push([rnd() * 6.2831853, rrange(0.25, 0.8), rrange(0.6, 1.1)]);
-        const M = L0 ? 7 : 3,
-            rings = [];
+        const M = 7;
+        let rings = [];
         rings.push({ c: [0, -r * 0.5, 0], r: r * 0.55, sway: 0, depth: 0, fuss: true });
         for (let i = 0; i <= M; i++) {
             const f = i / M,
                 y = h * f;
             rings.push({ c: [0, y, 0], r: r * (1 + P.flare * 0.85 * Math.exp(-y / (h * 0.45 + 0.05))), sway: 0, depth: 0 });
         }
-        __rindenGesetz().buildTubeGesetz(vok, geos, rings, Pt, bA, bB, r, false, undefined, tubeLod);
+        rings = __ringBahn(rings, gr / d);
+        __rindenGesetz().buildTubeGesetz(vok, geos, rings, Pt, bA, bB, r, false, undefined, __roehreAmBild(r, d, gr));
         __holzEnde(geos, [0, h, 0], [0, 1, 0], r * 0.98, P, kopf, P.saege, innen, rand);
-        if (L0) for (const s of schwamm) __schwamm(geos, [Math.cos(s[0]) * r * 1.02, h * s[1], Math.sin(s[0]) * r * 1.02], [Math.cos(s[0]), 0, Math.sin(s[0])], r * 0.45 * s[2]);
+        for (const s of schwamm) if (amBild(r * 0.9 * s[2], gr)) __schwamm(geos, [Math.cos(s[0]) * r * 1.02, h * s[1], Math.sin(s[0]) * r * 1.02], [Math.cos(s[0]), 0, Math.sin(s[0])], r * 0.45 * s[2]);
         for (const g of geos) __holzZerfall(g, P, P._bphase);
         addMerged(geos, barkMat);
         // Die Wurzeln laufen aus dem Fuß in den Boden — das Wurzel-Gesetz des Baums (emitRoots), gemessen an der
         // Höhe des Baums, der hier stand.
         const Pw = Object.assign({}, P, { height: r * 10, _trunkR: r, roots: P.roots, barkA: P.barkA, barkB: P.barkB });
-        emitRoots(Pw);
+        emitRoots(Pw, d);
         return { height: h };
     }
     // Der liegende Stamm: leicht gebogen, zur Hälfte eingesunken, verjüngt; Wurzelende mit Anlauf
     const Lg = P.laenge,
         r = P.radius,
-        Pt = Object.assign({}, P, { height: Lg, maxDepth: 1 });
+        Pt = Object.assign({}, P, { height: Lg, maxDepth: 1 }),
+        gr = Math.max(Lg, 2 * r);
     const bogen = rrange(-0.35, 0.35),
         senke = rrange(0.15, 0.32),
         kopfA = rnd12(12),
@@ -4311,39 +4284,40 @@ function emitTotholz(P) {
         schwamm = [];
     for (let i = 0; i < P.stummel; i++) st.push([rrange(0.2, 0.85), rrange(-1.2, 1.2), rrange(0.25, 0.7), rrange(0.18, 0.32)]);
     for (let i = 0; i < P.pilze; i++) schwamm.push([rrange(0.15, 0.85), rnd() < 0.5 ? -1 : 1, rrange(0.6, 1.1)]);
-    const M = L0 ? 10 : 4,
-        rings = [];
+    const M = 10;
+    let rings = [];
     const axis = (f) => [(f - 0.5) * Lg, r * (1 - senke) - Math.sin(Math.PI * f) * r * 0.12, Math.sin(Math.PI * f) * bogen * Lg * 0.08];
     for (let i = 0; i <= M; i++) {
         const f = i / M;
         rings.push({ c: axis(f), r: r * lerp(1.18, 0.74, f) * (f < 0.08 ? 1.12 : 1), sway: 0, depth: 0 });
     }
-    __rindenGesetz().buildTubeGesetz(vok, geos, rings, Pt, bA, bB, r, true, 1, tubeLod);
+    rings = __ringBahn(rings, gr / d);
+    __rindenGesetz().buildTubeGesetz(vok, geos, rings, Pt, bA, bB, r, true, 1, __roehreAmBild(r, d, gr));
     const dA = vnorm(vsub(axis(0), axis(0.05))),
         dB = vnorm(vsub(axis(1), axis(0.95)));
     __holzEnde(geos, axis(0), dA, r * 1.3, P, kopfA, false, innen, rand);
     __holzEnde(geos, axis(1), dB, r * 0.73, P, kopfB, false, innen, rand);
-    // Aststummel (L1: nur der kräftigste)
+    // Aststummel: jeder, der einen Bildpunkt deckt
     for (let k = 0; k < st.length; k++) {
-        if (!L0 && k > 0) break;
         const s = st[k],
             c = axis(s[0]),
             rr = r * lerp(1.18, 0.74, s[0]),
             out = vnorm([0, Math.cos(s[1]), Math.sin(s[1])]),
             len = r * 2.2 * s[2] + 0.1,
             sr = rr * s[3];
+        if (!amBild(2 * sr, gr)) continue;
         const sRings = [];
         for (let i = 0; i <= 3; i++) {
             const f = i / 3;
             sRings.push({ c: vadd(c, vscl(out, rr * 0.7 + len * f)), r: sr * (1 - f * 0.55), sway: 0, depth: 1 });
         }
-        __rindenGesetz().buildTubeGesetz(vok, geos, sRings, Pt, bA, bB, r, true, 0.85, tubeLod);
+        __rindenGesetz().buildTubeGesetz(vok, geos, sRings, Pt, bA, bB, r, true, 0.85, __roehreAmBild(sr, d, gr));
         __holzEnde(geos, sRings[3].c, out, sr * 0.45, P, kopfA, false, innen, rand);
     }
-    if (L0)
-        for (const s of schwamm) {
+    for (const s of schwamm) {
             const c = axis(s[0]),
                 rr = r * lerp(1.18, 0.74, s[0]);
+            if (!amBild(rr * s[2], gr)) continue;
             __schwamm(geos, vadd(c, [0, -rr * 0.15, s[1] * rr * 0.98]), [0, 0, s[1]], rr * 0.5 * s[2]);
         }
     for (const g of geos) __holzZerfall(g, P, P._bphase);

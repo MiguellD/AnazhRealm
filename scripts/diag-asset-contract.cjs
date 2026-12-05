@@ -328,8 +328,9 @@ function deckungsUrteil(paare, band, atlas) {
 // DIE KRONEN-KOSTEN (S3 pflanzen) — die Zeile war nur gegen die sättigende BINÄRE Deckung geeicht; jede Stufe
 // trug Geometrie ohne Bild. Drei Wände je Baum-Art × Gestalt (Goldens und jede Gestalt der Welt, Sommer):
 //  (L) LAGEN — Quad-Lagen je Kronen-Pixel (kronen-linse bildLagen, 24 Ansichten) ≤ lod.budget.tree[Stufe].lagen;
-//  (Q) QUOTE — Dreiecke L1 / L0 desselben Baums ≤ lod.budget.tree[1].quote (die L1 ist das Gerüst + Karten, nie die
-//      ausgedünnte L0);
+//  (Q) QUOTE — gefallen (wuchs3, 5.12.): die L1 ist der Wuchs des Baums am Detail ihres größten Bilds (phyto-core
+//      `wuchsAnfang`, verschachtelt in der L0, Hoppe 1996), ihre Kosten hält der Haushalt am Bild (`LOD_AUGE.haushalt`,
+//      tree[1].tris) — die Quote 0,35 hielt die L1 als „Gerüst + Karten“ und schnitt Äste, die das Bild trug (6–14 px Sprung);
 //  (D0) die L0 DECKT ihr Bild der Tafel: Bild-Deckung (Krone und Rinde) nachher/vorher ∈ [0,92; 1,08] gegen die Tafel.
 // (L) und (Q) gelten Zeilen, die ihr Feld tragen (Pflicht ab dem Vertrags-Akt); (D0) gilt immer.
 // DIE KRONE HAT EIN LAGEN-MASS (w10-lod): jede Stufe misst an tree[0].lagen — die Laub-L1 trägt die Krone der L0, Trauer und
@@ -527,19 +528,6 @@ function lagenUrteil(mess, budget) {
         const z = budget && budget.tree && budget.tree[0];
         if (!z || z.lagen == null) continue;
         if (m.quad > z.lagen) v.push(`tree[${m.lod}] ${m.fall}: ${m.quad.toFixed(1)} Lagen > ${z.lagen}`);
-    }
-    return v;
-}
-function quoteUrteil(paare, budget) {
-    const v = [];
-    const z = budget && budget.tree && budget.tree[1];
-    if (!z || z.quote == null) return v;
-    for (const [k, p] of Object.entries(paare)) {
-        // die Quote gilt der Krone (die L1 ist Gerüst + Karten); ein Baum ohne Krone (Totholz) trägt in der L1 jeden Strang
-        // über dem Pixel der Nahkante — er ist nie Gerüst + Karte
-        if (!(p.l0 > 0) || !(p.l1 > 0) || p.krone === false) continue;
-        const q = p.l1 / p.l0;
-        if (q > z.quote) v.push(`${k}: L1/L0 ${p.l1}/${p.l0} = ${q.toFixed(2)} > ${z.quote}`);
     }
     return v;
 }
@@ -1104,7 +1092,6 @@ hauptLauf(async () => {
             fails.push(...deckungsUrteil(paare, band, alpha).map((x) => "Deckung: " + x));
             fails.push(...sehUrteil(sehProben).map((x) => "Seh: " + x));
             fails.push(...lagenUrteil(lagenMess, budget).map((x) => "Lagen: " + x));
-            fails.push(...quoteUrteil(quotePaare, budget).map((x) => "Quote: " + x));
             fails.push(...wurfUrteil(wurfMess, budget).map((x) => "Wurf: " + x));
             // DIE FERN-WAND (S3 haus, N5): jede Art mit NUR-WURF-Stufe gebaut, jede mit __fern in der Form; Selbsttest: ohne
             // __fern und mit einem Keil ohne gültige First-Kante MUSS sie rot werden
@@ -1481,8 +1468,6 @@ hauptLauf(async () => {
             console.log(`Gestalten außer ihrem Band: ${ausBand.length} von ${Object.keys(bildMess).length} (${ausBand.join(", ")})`);
         let sL = false,
             sL2 = false,
-            sQ = false,
-            sQ2 = false,
             sD = false;
         if (kronenProbe) {
             const q3 = bildLagen(kartenVervielfacht(kronenProbe.krone, 3), wand.alpha, kronenProbe.H / LAGEN_TEILER).quad;
@@ -1499,7 +1484,6 @@ hauptLauf(async () => {
                 sD = gruen && kHalb && Object.keys(bildMess).length >= Object.keys(tafel.faelle).length;
             }
         }
-        sQ = quoteUrteil({ "birke-L1": { l0: 1000, l1: 630 } }, { tree: { 1: { quote: 0.35 } } }).length === 1;
         // (W) ein fehlender Schatten-Teil, einer über der Zeile und einer mit 7 Lagen feuern je; die Wand liest die gebauten
         const wB = { tree: { 1: { wurf: { tris: 1200, lagen: 6 } } } };
         const sW =
@@ -1507,15 +1491,11 @@ hauptLauf(async () => {
             wurfUrteil([{ fall: "schwer", teile: 1, tris: 1201, lagen: 3 }], wB).length === 1 &&
             wurfUrteil([{ fall: "dicht", teile: 1, tris: 600, lagen: 7 }], wB).length === 1 &&
             wurfMess.filter((m) => !m.fehlt).length >= 16;
-        const qs = Object.values(quotePaare)
-            .filter((p) => p.l0 > 0 && p.l1 > 0)
-            .map((p) => p.l1 / p.l0);
-        sQ2 = qs.length && quoteUrteil(quotePaare, { tree: { 1: { quote: Math.min(...qs) - 0.01 } } }).length >= 1;
         console.log(
             `Selbsttest Kronen-Kosten: verdreifachte Karten > 16 Lagen ${sL ? "✅" : "❌"} · die Wand liest ${lagenMess.length} Kronen ${sL2 ? "✅" : "❌"} · ` +
-                `Birke-L1 0,63 > 0,35 ${sQ ? "✅" : "❌"} · die Wand liest ${qs.length} Paare ${sQ2 ? "✅" : "❌"} · Schatten-Teil fehlt/schwer/dicht wird rot (${wurfMess.length} gelesen) ${sW ? "✅" : "❌"} · halbierte Krone, Karte 0,8 und Kronenfarbe +12 % Grün fallen aus der Bild-Tafel (${Object.keys(bildMess).length} Bäume) ${sD ? "✅" : "❌"}`
+                `Schatten-Teil fehlt/schwer/dicht wird rot (${wurfMess.length} gelesen) ${sW ? "✅" : "❌"} · halbierte Krone, Karte 0,8 und Kronenfarbe +12 % Grün fallen aus der Bild-Tafel (${Object.keys(bildMess).length} Bäume) ${sD ? "✅" : "❌"}`
         );
-        if (!sL || !sL2 || !sQ || !sQ2 || !sW || !sD) fails.push("Selbsttest der Kronen-Kosten feuert nicht");
+        if (!sL || !sL2 || !sW || !sD) fails.push("Selbsttest der Kronen-Kosten feuert nicht");
         const wMax = wurfMess.reduce((m, x) => (x.tris > m.tris ? x : m), { tris: 0, fall: "—" });
         const wMittel = wurfMess.length ? wurfMess.reduce((s, x) => s + (x.tris || 0), 0) / wurfMess.length : 0;
         console.log(

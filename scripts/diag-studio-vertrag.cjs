@@ -619,14 +619,16 @@ function validateManifest(m, kern) {
                 const z = B.tree[st];
                 if (!z) continue;
                 // je Feld: Pflicht (1) oder gefallen (0) — Lagen und Laub-Kante der Krone stehen nur in tree[0] (w10-lod: die Laub-Krone
-                // der L1 ist die der L0, die Krone hat EIN Lagen-Maß), die Nadel-Karte fiel mit dem Wedel (S3)
-                const soll = { lagen: !st, geruest: 1, blattKarte: !st, wedel: 1, nadelKarte: 0 };
+                // der L1 ist die der L0, die Krone hat EIN Lagen-Maß), die Nadel-Karte fiel mit dem Wedel (S3); Gerüst und Wedel
+                // stehen nur in tree[0] (wuchs3: die L1 ist der Wuchs am Detail ihres Bilds, ihre Krone die des Kanons)
+                const soll = { lagen: !st, geruest: !st, blattKarte: !st, wedel: !st, nadelKarte: 0 };
                 for (const f in soll)
                     if (f in z !== !!soll[f]) v.push(`B2c: lod.budget.tree[${st}].${f} ${f in z ? "ist gefallen" : "fehlt"} (S3)`);
                 if (z.dichte && ("laub" in z.dichte || "nadel" in z.dichte))
                     v.push(`B2c: lod.budget.tree[${st}].dichte.laub/nadel ist gefallen (S3: die Lagen-Wahl)`);
             }
-            if (B.tree[1] && !("quote" in B.tree[1])) v.push("B2c: lod.budget.tree[1].quote fehlt (S3-Pflicht)");
+            // die Quote fiel (wuchs3): die Kosten der L1 hält der Haushalt am Bild (`LOD_AUGE.haushalt`, tree[1].tris)
+            if (B.tree[1] && "quote" in B.tree[1]) v.push("B2c: lod.budget.tree[1].quote ist gefallen (wuchs3: der Haushalt am Bild)");
             if (B.tree[1] && !(B.tree[1].wurf && B.tree[1].wurf.teil === "schatten"))
                 v.push('B2c: lod.budget.tree[1].wurf.teil "schatten" fehlt (S3-Pflicht: der Schatten-Teil)');
         }
@@ -1443,7 +1445,7 @@ function validateManifest(m, kern) {
                     budget: {
                         tree: {
                             0: { tris: 100, draws: 1, schatten: 1, nadelKarte: 2, dichte: { laub: 0.4 } },
-                            1: { tris: 50, draws: 1, schatten: 1, wurf: { durchmesserM: 0.17 }, lagen: 2 },
+                            1: { tris: 50, draws: 1, schatten: 1, wurf: { durchmesserM: 0.17 }, lagen: 2, quote: 0.35 },
                             fernform: "gesetz",
                         },
                         rock: {
@@ -1466,7 +1468,7 @@ function validateManifest(m, kern) {
             t.replace('seh: Object.freeze(["stoff",', 'seh: Object.freeze(["laub", "stoff",')
         );
         check(
-            "SELBST-TEST: die S3-Wand feuert (Baum-Zeile ohne lagen/geruest/blattKarte/wedel/quote/wurf.teil, mit nadelKarte und dichte.laub · Fels zweistufig · Pflanzen-Falten · Seh-Klasse laub)",
+            "SELBST-TEST: die S3-Wand feuert (Baum-Zeile ohne lagen/geruest/blattKarte/wedel/wurf.teil, mit quote, mit nadelKarte und dichte.laub · Fels zweistufig · Pflanzen-Falten · Seh-Klasse laub)",
             [
                 "tree[0].lagen fehlt",
                 "tree[0].geruest fehlt",
@@ -1475,7 +1477,7 @@ function validateManifest(m, kern) {
                 "tree[0].nadelKarte ist gefallen",
                 "tree[1].lagen ist gefallen",
                 "dichte.laub/nadel ist gefallen",
-                "tree[1].quote fehlt",
+                "tree[1].quote ist gefallen",
                 'wurf.teil "schatten" fehlt',
                 "rock ist [0]",
             ].every((t) => pflicht.some((s) => s.includes(t))) &&
