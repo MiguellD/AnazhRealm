@@ -1,0 +1,64 @@
+{
+ "leiter": "mensch.menge.rhythmus",
+ "sprosse": 3,
+ "sha": "b715370ac801e0b168b51123f1b0cf5be7ca11e2",
+ "gelandet": false,
+ "datum": "2026-12-05T04:01:37.380Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "-54,-182",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "pendeldistanz_zensus_ks": null,
+   "saaten_ks_gehalten_anteil": null
+  },
+  "soll": [
+   {
+    "wort": "pendeldistanz_zensus_ks",
+    "richtung": "≤",
+    "soll": 0.15,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten_ks_gehalten_anteil",
+    "richtung": "≥",
+    "soll": 0.8,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "755b3cb8b9f6",
+  "wort": "plan/worte.json",
+  "wo": "-54,-182",
+  "saat": "anazh-realm-seed",
+  "urteil": "UNANWENDBAR",
+  "unanwendbar": [
+   "pendeldistanz_zensus_ks"
+  ],
+  "raum": "welt",
+  "orte": 0,
+  "zeile": "UNANWENDBAR mensch.menge.rhythmus S3: das Maß ist an dieser Saat nicht anwendbar (pendeldistanz_zensus_ks) · pendeldistanz_zensus_ks ohne Zahl (≤ 0.15) · saaten_ks_gehalten_anteil ohne Zahl (≥ 0.8) · am Ort -54,-182",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 3, wald 836, felder 567, horizont 19, zeichnung 9, wesen 11, spielZeit 5637 s)",
+  "fenster": {
+   "bild_p95_ms": 460.38,
+   "bild_max_ms": 460.38,
+   "bilder": 7,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 3, wald 836, felder 567, horizont 19, zeichnung 9, wesen 11, spielZeit 5637 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 3, wald 836, felder 567, horizont 19, zeichnung 9, wesen 11, spielZeit 5637 s)",
+    "Neu-Laden vor 1.8 s",
+    "Akt 29 meister · reload"
+   ],
+   "vram_mb": 90.9,
+   "heap_mb": 804.5
+  }
+ }
+}
