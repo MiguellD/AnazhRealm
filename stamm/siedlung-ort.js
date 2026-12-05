@@ -1405,17 +1405,26 @@ class AnazhRealm_siedlung_ort {
     // (± Halbmesser quer zur Welle) liegen im Strom (`_hydroRiverAt`), und der Spiegel an der Mitte steht über der Unterkante des
     // Rads (die Schaufeln tauchen). → die Tiefe des Wassers an der Mitte des Rads (m), 0 wo es nicht im Lauf steht. Leser:
     // `_muehlenSetzen` (die Wahl des Platzes: das tiefste Wasser je Richtung zuerst) und die Messung der Mühlen.
+    // DAS RAD STEHT AM RUHE-SPIEGEL (flur15, Bruch „MÜHLE ohne Platz: Ort start“): der Lauf zählt mit seinem Spiegel ohne den Pegel
+    // des Tags (`surfaceY − hub`, gelaende-core `flussAm`), die überflutete Aue (`aue`) nie — die Mühle steht am Bach, wie er
+    // gewöhnlich fließt, und ihr Teich trägt das Niedrigwasser (`_muehlTeichAn`). Bis hier fragte sie den Pegel des Augenblicks: an
+    // Daetert trug der Bach im Regen 16 Stellen für das Rad, deren Fuß im selben Hochwasser stand (keiner frei, der Melder sprach),
+    // bei Sonne (Pegel −0,01 m, der Bach 1,4–4,4 m breit 201 m vor dem Ort) keine — der Platz der Mühle hing am Wetter.
     _muehleRadImLauf(bp, x, y, z, ry) {
         const R = this._muehleRad(bp);
         if (!R) return 0;
         const [c, s] = [Math.cos(ry), Math.sin(ry)];
         const [wx, wz] = [x + R.x * c, z - R.x * s];
-        const mitte = this._hydroRiverAt(wx, wz);
-        if (!mitte || !(mitte.surfaceY > y + R.y - R.r)) return 0;
-        if (!this._hydroRiverAt(wx + R.r * s, wz + R.r * c) || !this._hydroRiverAt(wx - R.r * s, wz - R.r * c))
-            return 0;
+        const lauf = (u, v) => {
+            const f = this._hydroRiverAt(u, v);
+            return f && !f.aue ? f : null;
+        };
+        const mitte = lauf(wx, wz);
+        const spiegel = mitte ? mitte.surfaceY - (Number.isFinite(mitte.hub) ? mitte.hub : 0) : NaN;
+        if (!(spiegel > y + R.y - R.r)) return 0;
+        if (!lauf(wx + R.r * s, wz + R.r * c) || !lauf(wx - R.r * s, wz - R.r * c)) return 0;
         const boden = this._bodenSichtAt(wx, wz);
-        const tief = mitte.surfaceY - (boden === null ? this.getTerrainHeightAt(wx, wz) : boden);
+        const tief = spiegel - (boden === null ? this.getTerrainHeightAt(wx, wz) : boden);
         return tief > 0 ? tief : 0;
     }
     // DER KERN DES ORTS für die Mühle (plan-lokal, um seinen Ursprung): der Ring seiner Mauer (`plan.mauer.R`), ohne Mauer der
