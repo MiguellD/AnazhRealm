@@ -3770,11 +3770,18 @@ class AnazhRealm_siedlung_ort {
                 return {
                     key: "start",
                     seed: h >>> 0 || 1,
-                    nH: AnazhRealm.Gesetz("stadt:siedlungsGroesse")(S, h, 0),
+                    nH: this._startOrtGroesse(S, h),
                     x: o.x,
                     z: o.z,
                 };
         return null;
+    }
+    // DER START-ORT IST EIN MARKT (stadt 3, Karte 2 mensch.stadt.groesse): seine Größe ist die der ersten Ordnung über dem Dorf
+    // (Stufe 1 des Rang-Gesetzes, `SIEDLUNG.rang[0]`: Christaller M, 1 000 Einwohner = 211 … 420 Häuser) — reine Funktion seines
+    // Samens. Bis hier Stufe 0 (8–17 Häuser): der Markt, an dem jeder Spieler ankommt, war ein Dorf mit Mauer. Leser: das
+    // Start-Viertel (`_autoSettlementStartInfo`) und seine Wiederkehr (`_dorfWiederkehrZelle`: das Gedächtnis hält die Zahl des Gesetzes)
+    _startOrtGroesse(S, h) {
+        return AnazhRealm.Gesetz("stadt:siedlungsGroesse")(S, h, 1);
     }
     // Auto-Dörfer laufen NUR, wenn das LIVE-Buch ein Rezept trägt, dessen Place-Auflösung über
     // `_placeDispatch` auf "settlement" fällt. Gecacht auf Buch-Identität (wie _forestExtraSpecies).
@@ -5479,6 +5486,18 @@ class AnazhRealm_siedlung_ort {
                 if (this._autoSettlementRejected) this._autoSettlementRejected.add(k);
                 this._bruchMelden(
                     `ORT: die Zelle ${k} (Same ${c.seed}, ${c.nH} Häuser) lag im Reich einer Stadt des Worts bei ${Math.round(c.x)}/${Math.round(c.z)} — sie fällt aus dem Gedächtnis`
+                );
+                continue;
+            }
+            // DER START-ORT KEHRT IN DER GRÖSSE SEINES GESETZES WIEDER (stadt 3): seine Zahl ist reine Funktion seines Samens
+            // (`_startOrtGroesse`), das Gedächtnis hält sie nur — trägt es eine andere (ein Stand von vor dem Markt), fällt er aus dem
+            // Gedächtnis und wird neu gegründet (`_startDorfBestellen`), beim Namen im Log; nie kehrt ein Dorf zurück, wo der Markt steht
+            const SG0 = k === "start" ? AnazhRealm._siedlungGesetz() : null;
+            if (SG0 && c.nH !== this._startOrtGroesse(SG0, c.seed)) {
+                delete cells[k];
+                this.log(
+                    `ORT: das Start-Dorf (Same ${c.seed}) kehrte mit ${c.nH} Häusern wieder, sein Gesetz trägt ${this._startOrtGroesse(SG0, c.seed)} — es fällt aus dem Gedächtnis und wird neu gegründet`,
+                    "WARN"
                 );
                 continue;
             }

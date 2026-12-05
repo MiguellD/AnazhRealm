@@ -3946,8 +3946,8 @@
     gmax=(!dicht&&N===BAU_NUTZUNG.wohnhaus)?Math.max(gmin, sO>kultSt?sO:0, Math.min(gmaxZ, Math.max(kultSt, LAND_GESCHOSSE))):gmaxZ;
   const fuss=(eg,s)=>(s>1?Math.max(eg+A.alle/s, A.og/(s-1)+A.alle/s):eg+A.og+A.alle)/nutz;
   let gr='I', armF=0, capH=capK, Wh=0, Dh=11;
-  if(hofT){ const egH=A.eg+A.fluegel+A.anbau, tiefH=HOFSTATT.fussM*HOFSTATT.tief; Wh=pz.W; Dh=hofT;
-    if(fuss(egH,gmax)>Wh*Dh) Dh=tiefH; if(fuss(egH,gmax)>Wh*Dh){ Wh=Math.min(2*pz.W, HOFSTATT.fussM*HOFSTATT.fuss/2); Dh=hofT; } capH=Wh*Dh; }   /*DIE HOFSTATT TRAEGT DAS HAUS ALS EINEN KOERPER: Fluegel und Anbau liegen in ihm (der Hof ist das Los dahinter), nie seitab an der Gasse; erst steigt er bis zu seinen Geschossen in der Tiefe des Blocks, dann reicht er nach hinten bis an die Tiefe der Hofstatt (60 Fuss), und erst was auch sie nicht traegt, nimmt den Teil des Nachbarn dazu (zwei Teile, hoechstens die halbe Hofstatt)*/
+  if(hofT){ const egH=A.eg+A.fluegel+A.anbau, tiefH=HOFSTATT.fussM*HOFSTATT.tief; Wh=pz.W; Dh=tiefH;
+    if(fuss(egH,gmax)>Wh*Dh){ Wh=Math.min(2*pz.W, HOFSTATT.fussM*HOFSTATT.fuss/2); Dh=tiefH; } capH=Wh*Dh; }   /*DIE TIEFE VOR DER HOEHE (stadt 3): der Koerper reicht zuerst in die Tiefe der Hofstatt (60 Fuss, Bern: Hofstaetten 100 x 60 Fuss, Goldene Handfeste), erst was sie nicht traegt, steigt — bis hier stieg er zuerst auf seine Geschosse in 11 m Tiefe (Geschosse p50 4, die schmalen Haeuser standen wie Tuerme)*/  /*DIE HOFSTATT TRAEGT DAS HAUS ALS EINEN KOERPER: Fluegel und Anbau liegen in ihm (der Hof ist das Los dahinter), nie seitab an der Gasse; erst steigt er bis zu seinen Geschossen in der Tiefe des Blocks, dann reicht er nach hinten bis an die Tiefe der Hofstatt (60 Fuss), und erst was auch sie nicht traegt, nimmt den Teil des Nachbarn dazu (zwei Teile, hoechstens die halbe Hofstatt)*/
   if(!hofT) for(const g of N.grundriss){
     if(g==='hof'&&A.offen>=20){ armF=Math.min(A.fluegel,42); if(fuss(A.eg+A.fluegel-armF,gmax)+A.offen<=capL){ gr='hof'; break; } armF=0; continue; }
     if((g==='U'||g==='T')&&A.fluegel>=24){ armF=Math.min(A.fluegel,30); if(fuss(A.eg+A.fluegel-armF,gmax)+armF/nutz<=capL){ gr=g; break; } armF=0; continue; }
@@ -6983,7 +6983,8 @@
     //     ≈ 61 m (die Lane „continues for about 200ft" bis zur Mauer, Lane Survey 2024)
     //   gasseM 2,1 m — Alnwick, Lane Survey 2024 („The Lane here is 7ft wide")
     //   gebaeude ≥ 100 — das Wort der Sprosse (10² Gebäude mit Platz, Kirche, Markt, Mauer)
-    var MARKTSTADT_BAND = { losFrontM: 8.1, losTiefeM: 31.2, gasseM: 2.1, abw: 0.3, gebaeude: 100, anschlussM: 6 };
+    //   lueckeM 0,5 m — über ihr ist die Luft zwischen zwei Häusern der Reihe eine Lücke (die Zeile steht Wand an Wand, HOFSTATT)
+    var MARKTSTADT_BAND = { losFrontM: 8.1, losTiefeM: 31.2, gasseM: 2.1, abw: 0.3, gebaeude: 100, anschlussM: 6, lueckeM: 0.5 };
     // DIE HOFSTATT (Bern): die Lose sind einfache Teile von 100 Fuß — Gerechtigkeitsgasse 56 Fünftel, 18 Sechstel, 15 Achtel, 5 Viertel
     // (Badische Heimat 1970/1, S. 42f.), Berner Fuß 0,2933 m (SAGW Bulletin 3/2019); zwei Achtel (3,7 m < W 5 m) sind ein Viertel
     // Das Haus der Hofstatt steht Wand an Wand und wächst in Tiefe und Höhe, nie in die Breite: seine Front IST das Los (`bauProgramm`,
@@ -7022,7 +7023,7 @@
             var dx = g.C.x - g.A.x, dz = g.C.z - g.A.z, t = g.L > 1e-9 ? ((x - g.A.x) * dx + (z - g.A.z) * dz) / (g.L * g.L) : 0;
             t = Math.max(0, Math.min(1, t));
             var px = g.A.x + dx * t, pz = g.A.z + dz * t;
-            return { d: Math.hypot(x - px, z - pz) - g.h, h: g.h, x: px, z: pz, s: g.s0 + t * g.L, ri: g.ri, seite: dx * (z - g.A.z) - dz * (x - g.A.x) >= 0 ? 1 : -1 };
+            return { d: Math.hypot(x - px, z - pz) - g.h, h: g.h, x: px, z: pz, s: g.s0 + t * g.L, ri: g.ri, seite: dx * (z - g.A.z) - dz * (x - g.A.x) >= 0 ? 1 : -1, ux: g.L > 1e-9 ? dx / g.L : 1, uz: g.L > 1e-9 ? dz / g.L : 0 };
         };
         var naechst = function (x, z, nur) {
             var b = null;
@@ -7088,6 +7089,24 @@
             }
             tiefe.push(d - L.n.h); // ab dem Rand des Wegs
         });
+        // DIE ZEILE (stadt 3): je Los das Stück der Gasse, das sein Grundriss deckt (die Ecken seines Rechtecks längs des Wegs); zwischen
+        // zwei Nachbarn derselben Reihe (≤ 40 m) die LUFT — eine LÜCKE, wo sie über `lueckeM` reicht und keine Gasse in ihr mündet
+        var zeile = { paare: 0, luecken: 0, luftM: 0, laengeM: 0, je: [] };
+        var spanne = function (L) {
+            var o = L.o, c = Math.cos(o.phi), s = Math.sin(o.phi), m = naechst(o.cx, o.cz, L.n.ri), lo = Infinity, hi = -Infinity;
+            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) {
+                var u = e[0] * o.ex, v = e[1] * o.ez, p = (u * c + v * s) * m.ux + (-u * s + v * c) * m.uz;
+                lo = Math.min(lo, m.s + p), hi = Math.max(hi, m.s + p);
+            });
+            return { lo: lo, hi: hi, m: m, i: L.i };
+        };
+        var muendet = function (A, Bq) {
+            // die Mitte der Luft, 1,5 m hinter dem Rand des Wegs: liegt sie auf einem anderen Weg, mündet dort eine Gasse
+            var s = (A.hi + Bq.lo) / 2, m = A.m, t = (s - A.m.s) / 1, x = m.x + m.ux * t, z = m.z + m.uz * t, n = m.seite;
+            x += -m.uz * n * (m.h + 1.5), z += m.ux * n * (m.h + 1.5);
+            for (var i = 0; i < segs.length; i++) if (segs[i].ri !== m.ri && amSeg(segs[i], x, z).d < 0.5) return true;
+            return false;
+        };
         reihen.forEach(function (a) {
             a.sort(function (p, q) { return p.sm - q.sm; });
             for (var i = 0; i < a.length; i++) {
@@ -7095,6 +7114,14 @@
                 if (i > 0 && a[i].sm - a[i - 1].sm < 40) g.push(a[i].sm - a[i - 1].sm);
                 if (i + 1 < a.length && a[i + 1].sm - a[i].sm < 40) g.push(a[i + 1].sm - a[i].sm);
                 if (g.length) front.push(g.length > 1 ? (g[0] + g[1]) / 2 : g[0]);
+            }
+            var sp = a.filter(function (L) { return L.o; }).map(spanne).sort(function (p, q) { return p.lo - q.lo; });
+            for (var k = 1; k < sp.length; k++) {
+                var luft = sp[k].lo - sp[k - 1].hi;
+                if (luft > 40) continue;
+                zeile.paare++;
+                zeile.laengeM += sp[k].hi - sp[k - 1].lo;
+                if (luft > B.lueckeM && !muendet(sp[k - 1], sp[k])) (zeile.luecken++, (zeile.luftM += luft), zeile.je.push({ a: sp[k - 1].i, b: sp[k].i, luftM: Math.round(luft * 100) / 100 }));
             }
         });
         var q = function (a, f) {
@@ -7123,6 +7150,8 @@
             ohne: ohne.map(function (L) { return { i: L.i, rolle: L.s.rolle, x: L.s.x, z: L.s.z, d: L.n ? Math.round(L.n.d * 10) / 10 : null }; }),
             abw: A,
             imBand: [A.front, A.tiefe, A.gasse].every(function (v) { return v != null && Math.abs(v) <= B.abw; }),
+            // die geschlossene Zeile: Paare der Reihen, Lücken über `lueckeM` (ohne Mündung), ihr Anteil an der Länge der Paare
+            zeile: { paare: zeile.paare, luecken: zeile.luecken, luftM: Math.round(zeile.luftM * 10) / 10, anteil: zeile.laengeM ? Math.round((zeile.luftM / zeile.laengeM) * 1000) / 1000 : 0, je: zeile.je },
         };
     }
     // die Größen-Klasse einer Häuserzahl (die Wände der Klassen: weiler < 8 ≤ dorf < 17 ≤ markt < 27 ≤ stadt < 49 ≤ grossstadt < 141)
@@ -7153,7 +7182,19 @@
         if (fehl.length) throw new Error("fachwerk planKennwerte: " + fehl.join(" · "));
         return K;
     }
-    var GROESSE_BAND = [["weiler", 8], ["dorf", 17], ["markt", 27], ["stadt", 49], ["grossstadt", 141], ["metropole", Infinity]];
+    // DIE KLASSEN NACH DEM RANG (stadt 3, Karte 2 mensch.stadt.groesse): die Wände sind die Orte der Ordnungen Christallers in Häusern
+    // (`SIEDLUNG.rang` ÷ haushalt 4,75) — P. Hall 2003, ICS WP3 Table 1 nach Christaller 1933: M 1 000 → 211 (der Markt), A 2 000
+    // → 421 (die Stadt), B 10 000 → 2 105 (die Großstadt beginnt bei 100 000 Einwohnern, P → 21 053; Statistik-Konferenz 1887).
+    // Bis hier 17/27/49/141: ein Ort mit 17 Häusern trug Mauer und Markt, 141 Häuser hießen Metropole.
+    var GROESSE_BAND = [["weiler", 8], ["dorf", 211], ["markt", 421], ["stadt", 2105], ["grossstadt", 21053], ["metropole", Infinity]];
+    // DIE STUFE DES NETZES (stadt 3): wie viele Häuser das Gerippe eines Plans trägt — das Netz wächst mit der ZAHL seiner Lose, die
+    // Klasse (GROESSE_BAND) nennt den Rang. Die Wände sind die der Klassen bis stadt 3 (17/27/49/141): an ihnen sind Arme, Schritte,
+    // Kanten, Quergassen und Vorstadt von `strassengraph` geeicht — mit den Wänden Christallers trug das Netz „markt“ (24 Kanten) nur
+    // 282 von 420 Häusern. Leser: `strassengraph` und die Quergassen (plan.netzKlasse), der Neubau eines Viertels (`neubau.netz`)
+    var NETZ_STUFE = [["weiler", 8], ["dorf", 17], ["markt", 27], ["stadt", 49], ["grossstadt", 141], ["metropole", Infinity]];
+    function netzStufe(n) {
+        for (var k = 0; ; k++) if (n < NETZ_STUFE[k][1]) return NETZ_STUFE[k][0];
+    }
     function groesseVon(n) {
         for (var k = 0; ; k++) if (n < GROESSE_BAND[k][1]) return GROESSE_BAND[k][0];
     }
@@ -7520,11 +7561,13 @@
   const nZiel=Math.max(4,Math.min(stadtKern().STADT_FUNKTION.voll,DP.nH||(leg&&stadtKern().GROESSE_N[leg.groesse])||18));         // ZIEL-GESETZ: der Regler IST die Stadt; ohne Regler die Klasse der Epoche (EPOCHEN.groesse, siedlung.K2), sonst 18 (bis K2 der Export-Zwilling 18 neben 24 hier)
   const staedtischVon=g=>(g==='markt'||g==='stadt'||g==='grossstadt'||g==='metropole'), kr=rnd(), vor=achse.filter(k=>leg&&EPOCHEN[k].jahr<leg.jahr);
   const NB=DP.neubau||null;   /*DER NEUBAU EINES VIERTELS (der Wiederaufbau, `viertelNeu`): jedes Los steht im Jahr des Neubaus (kein Jahresring), in der Klasse seiner Stadt (`NB.groesse`), ohne Herrn; die Kirche nur, wo eine fiel (`NB.kirche`)*/
-  const ringe=!NB&&((staedtischVon(groesseVon(nZiel))&&jahr>1700)||chronik);                                /*JAHRESRING-GESETZ: die Stadt ist geronnene ZEIT — der Radius wird zur Zeitachse. Kern=Gruendung (Altstadt), Rand=Gegenwart; Kultur+Baujahr je PARZELLE aus ihrem Ring; die Regions-HISTORIE (poolAt) liefert die Architektur jener Zeit*/
+  const gStadt=DP.erbe&&DP.erbe.stadt>0?groesseVon(DP.erbe.stadt):null;   /*DIE KACHEL TRAEGT DIE KLASSE IHRER STADT (stadt 3, `viertelWort` erbe.stadt): ein Viertel von 190 Haeusern einer Stadt von 9 310 ist Grossstadt, nie Dorf — die Klasse zaehlt die Stadt, nie die Kachel*/
+  const ringe=!NB&&((staedtischVon(gStadt||groesseVon(nZiel))&&jahr>1700)||chronik);                               /*JAHRESRING-GESETZ: die Stadt ist geronnene ZEIT — der Radius wird zur Zeitachse. Kern=Gruendung (Altstadt), Rand=Gegenwart; Kultur+Baujahr je PARZELLE aus ihrem Ring; die Regions-HISTORIE (poolAt) liefert die Architektur jener Zeit*/
   const gr0=ringe? Math.min(jahr-150, 1150+((rnd()*260)|0)) : jahr; globalThis.__ring={gr0:gr0, ringe:ringe};   /*Zeitachse global — DORF wuerfelt, dorfLayout liest (getrennte Funktionen)*/
   /*DIE ZAHL STEHT IM JAHR IHRER EPOCHE (siedlung.K4): mit Chronik traegt der Schnitt der verlangten Epoche die Zahl, die Gestalt ist die kleinste Gegenwart, deren Schnitt sie traegt (`gestaltFuer`) — die Zelle des Rang-Gesetzes zeigt ihre Groesse, „dorf 7 18 gruenderzeit" steht mit 18 Haeusern*/
   const n=chronik&&DP.nH&&leg0!==leg?gestaltFuer(nZiel, vor, d, gr0, jahr+spanne, leg.groesse, leg0.jahr+d+leg0.spanne):nZiel;
-  const groesse=NB&&NB.groesse||groesseVon(n);
+  const groesse=NB&&NB.groesse||gStadt||groesseVon(n);
+  const netzKlasse=NB&&NB.netz||netzStufe(n);   /*DAS NETZ TRAEGT SEINE ZAHL (NETZ_STUFE), die Klasse nennt den Rang*/
   const staedtisch=staedtischVon(groesse);
   const kernel= staedtisch?'markt':(kr<.45?'brunnen':(kr<.78?'anger':'kreuzung'));
   const poolAt=(y,hist)=>{ if(!hist&&leg&&leg.pool)return leg.pool; const H=REGION_HIST[region]; let P=H[0][1]; for(const q of H){ if(y>=q[0])P=q[1]; } return P; };   /*hist=true: die HISTORIE gewinnt ueber die Legende — Jahresringe brauchen die Architektur ihrer Zeit*/
@@ -7635,11 +7678,11 @@
   alle.forEach((b,ai)=>{ b.col=stoffAlter(b,T); for(const f of za[ai].fr) f.v.col=stoffAlter(f.v,T); });
   // DER GEHALTENE HIMMEL HEBT DAS DACH (`himmelNeigung`): nach dem Ort der Himmel, den der Spieler hält — jeder Bau und jede Fassung
   if(DP.himmel!=null){ const hebe=b=>{ b.pitchDeg=himmelNeigung(b, b.pitchDeg, DP.himmel); }; alle.forEach((b,ai)=>{ hebe(b); for(const f of za[ai].fr) hebe(f.v); }); }
-  return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
+  return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, netzKlasse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
           schnitt:{jahr:j0, spanne:chronik?T-j0:spanne, groesse:gS, staedtisch:staedtischVon(gS)},
           kleidung:{top:tracht.top, ...(tracht.frau?{frau:tracht.frau}:{}), ...(tracht.warm?{warm:tracht.warm}:{}), bottom:tracht.bottom, shoes:tracht.shoes, farben:tracht.farben.slice(), ...(tracht.anteil?{anteil:tracht.anteil.slice()}:{}), ...(tracht.schuhe?{schuhe:tracht.schuhe.slice()}:{})},
           technik:{stand:stand.slice(), fehlt:Object.keys(TS.fehlt), vorkommen:Object.assign({},TS.vorkommen), epoche:traegt(stand,EPOCHEN[eT].technik,TS.jahre,EPOCHEN[eT].jahr)?eT:null, jahre:Object.assign({},TS.jahre), rueckfall:E0?technikRueckfall(DP.epoche,epocheDerSaat(DP.epoche,TS0.stand,TS0.jahre),TS0):null},   /*der Stand der Saat (TECHNIK; Leser: der Export, die Station, gate:settlement T)*/
-          norm:Object.assign({},DORF_NORM,{budget:Math.max(80000,Math.min(400000,DP.budget||DORF_NORM.budget)), gap:(groesse==='stadt'||groesse==='grossstadt'||groesse==='metropole')?0.06:(staedtisch?0.6:DORF_NORM.gap)})};
+          norm:Object.assign({},DORF_NORM,{budget:Math.max(80000,Math.min(400000,DP.budget||DORF_NORM.budget)), gap:staedtisch?0.06:DORF_NORM.gap})};   /*DIE MARKTSTADT STEHT IN GESCHLOSSENER ZEILE (stadt 3, HOFSTATT): jede staedtische Klasse baut Wand an Wand (die Brandmauer, `reihenSnap` dockt an 0,06 m) — bis hier trug der Markt 0,6 m Luft zwischen je zwei Haeusern, nur Stadt und Metropole standen geschlossen*/
 }
     // prettier-ignore
     function rotAABB(bb,k){ let b={x0:bb.x0,x1:bb.x1,z0:bb.z0,z1:bb.z1};
@@ -8784,6 +8827,10 @@
           const rein=a.b===ki?a.spur[0]:a.spur[1], raus=b.a===ki?b.spur[0]:b.spur[1]; if(!rein.length||!raus.length) continue;
           const A=aufFlaechen([rein[rein.length-1], ...K.wege[wort], raus[0]],null,null); if(A) lege(A,2*V.halbM); } }
       return {netz:N, erdbau}; }
+    // DAS GROSSE DORF (stadt 3): ein Dorf trägt bis 210 Häuser (GROESSE_BAND, Christaller M = 211) — sein Netz wächst mit der Zahl über
+    // den 17 Häusern, die die alte Wand des Dorfs trug (darunter byte-gleich): je `jeArm` Häuser ein Arm mehr, je `jeKante` eine Kante.
+    // Bis hier endete jedes Dorf bei 2 Armen und 8 Kanten (17–41 Lose samt Scheunen): „dorf 7 120" stand mit 27 von 120 Häusern
+    var DORF_NETZ = { traegt: 17, jeArm: 25, jeKante: 2 };
     function strassengraph(rnd, plan, sW, lw, Rw, H){
   const staedt=plan.staedtisch, jahr=plan.jahr, DS=3;
   const kruemm= staedt?0.006:(jahr<1500?0.016:jahr<1800?0.010:0.003);
@@ -8799,11 +8846,12 @@
       if(Rw&&Math.hypot(x,z)>Rw-8){ break; }
       dev+=(rnd()-0.5)*2*kruemm*DS - dev*0.028*DS; x+=Math.cos(th0+dev)*DS; z+=Math.sin(th0+dev)*DS; }
     return pts; }
-  const nT= staedt? ((plan.groesse==='grossstadt'||plan.groesse==='metropole')?4:(rnd()<0.5?4:3)) : 2;
+  const nDorf=staedt?0:Math.max(0,plan.houses.filter(h=>h.rolle!=='scheune').length-DORF_NETZ.traegt);  /*DAS DORF WAECHST MIT SEINER ZAHL (stadt 3, DORF_NETZ)*/
+  const nT= staedt? ((plan.netzKlasse==='grossstadt'||plan.netzKlasse==='metropole')?4:(rnd()<0.5?4:3)) : 2+Math.ceil(nDorf/DORF_NETZ.jeArm);
   const tips=[];
   for(let a2=0;a2<nT;a2++){ const th= grid? a2*Math.PI*2/nT : (a2*2*Math.PI/nT+(rnd()-0.5)*0.5);
-    tips.push({node:0, th, gen:0, steps: staedt?(plan.groesse==='metropole'?16: plan.groesse==='grossstadt'?7:4)+((rnd()*2)|0) : 6+((rnd()*3)|0)}); }
-  const maxE= staedt? (plan.groesse==='metropole'?Math.min(150,40+(((plan.nGestalt||plan.houses.length)*0.36)|0)): plan.groesse==='grossstadt'?54:24) : 8, gates=[];
+    tips.push({node:0, th, gen:0, steps: staedt?(plan.netzKlasse==='metropole'?16: plan.netzKlasse==='grossstadt'?7:4)+((rnd()*2)|0) : 6+((rnd()*3)|0)}); }
+  const maxE= staedt? (plan.netzKlasse==='metropole'?Math.min(150,40+(((plan.nGestalt||plan.houses.length)*0.36)|0)): plan.netzKlasse==='grossstadt'?54:24) : 8+Math.ceil(nDorf/DORF_NETZ.jeKante), gates=[];
   while(tips.length&&edges.length<maxE){
     const t=tips.shift(); if(t.steps<=0) continue;
     const nd=nodes[t.node];
@@ -8822,12 +8870,12 @@
     edges.push({a:t.node,b:endNode,pts,w:(t.gen===0)?sW:(t.gen===1)?sW*0.78:lw,gen:t.gen});
     if(!dead){
       tips.push({node:endNode, th:ex.th+(grid?0:(rnd()-0.5)*0.18), gen:t.gen, steps:t.steps-1});
-      if(rnd()<(staedt?(plan.groesse==='metropole'?0.72:0.6):0.28)&&t.gen<2&&edges.length>1){ const sg=(rnd()<0.5)?1:-1;
+      if(rnd()<(staedt?(plan.netzKlasse==='metropole'?0.72:0.6):0.28)&&t.gen<2&&edges.length>1){ const sg=(rnd()<0.5)?1:-1;
         tips.push({node:endNode, th:ex.th+sg*Math.PI/2+(grid?0:(rnd()-0.5)*0.3), gen:t.gen+1, steps:(t.gen===0)?2+((rnd()*3)|0):1+((rnd()*2)|0)}); } }
   }
   if(staedt){                                                                              // VERBINDUNGS-PASS: Sackgassen schließen → garantierte Blöcke
     const degF=k=>{ let d=0; for(const e of edges){ if(e.a===k||e.b===k)d++; } return d; };
-    const maxAdd= plan.groesse==='metropole'?8: plan.groesse==='grossstadt'?4: plan.groesse==='stadt'?3:1; let added=0;
+    const maxAdd= plan.netzKlasse==='metropole'?8: plan.netzKlasse==='grossstadt'?4: plan.netzKlasse==='stadt'?3:1; let added=0;
     const zyk=()=>Math.max(0,edges.length-(nodes.length-1));
     for(const RUNDE of [{dm:55,fr:8,dg:2},{dm:80,fr:5,dg:3}]){ if(RUNDE.fr<8&&zyk()>0)break;
     for(let i2=1;i2<nodes.length&&added<maxAdd;i2++){ if(degF(i2)>RUNDE.dg)continue;
@@ -9110,7 +9158,7 @@
   const punktAuf=(rd,x,z)=>{ let bd=1e9,bx=0,bz=0,bth=0; for(let k2=0;k2+1<rd.pts.length;k2++){ const A2=rd.pts[k2],B2=rd.pts[k2+1];   /*der naechste Punkt eines Wegs (Leser: Quergasse und Gasse der Dichte)*/
       const dx=B2.x-A2.x,dz=B2.z-A2.z,L2=dx*dx+dz*dz||1; let t2=((x-A2.x)*dx+(z-A2.z)*dz)/L2; t2=Math.max(0,Math.min(1,t2));
       const px=A2.x+dx*t2, pz=A2.z+dz*t2, dd=Math.hypot(x-px,z-pz); if(dd<bd){bd=dd;bx=px;bz=pz;bth=A2.th;} } return {d:bd,x:bx,z:bz,th:bth}; };
-  { const qMax=(plan.groesse==='metropole')?8:(plan.groesse==='grossstadt')?6:(plan.groesse==='stadt')?4:2;   /*QUERGASSEN-GESETZ: aus dem Strassen-BAUM wird GEWEBE — kernnahe Aeste (edepth≤3) werden quer verbunden, es entstehen GESCHLOSSENE BLOECKE (Zyklen = Block-Beweis)*/
+  { const qMax=(plan.netzKlasse==='metropole')?8:(plan.netzKlasse==='grossstadt')?6:(plan.netzKlasse==='stadt')?4:2;   /*QUERGASSEN-GESETZ: aus dem Strassen-BAUM wird GEWEBE — kernnahe Aeste (edepth≤3) werden quer verbunden, es entstehen GESCHLOSSENE BLOECKE (Zyklen = Block-Beweis)*/
     let qN=0; const paar=new Set(); const qMax2=qMax+2;
     for(let i=0;i<roads.length&&qN<qMax;i++){ if(roads[i].gen>1||edepth[i]>3) continue;
       const li=(roads[i].pts.length-1)*DS;
@@ -9154,13 +9202,13 @@
     const seen=[];
     for(const g2 of gts){ if(seen.some(a2=>Math.abs(Math.atan2(Math.sin(a2-g2.th),Math.cos(a2-g2.th)))<0.5))continue; seen.push(g2.th);
       const gx=Math.cos(g2.th)*Rw, gz=Math.sin(g2.th)*Rw; gatePts.push({x:gx,z:gz,th:g2.th});
-      const flen=(plan.groesse==='metropole')?230:(plan.groesse==='grossstadt')?110:70;
+      const flen=(plan.netzKlasse==='metropole')?230:(plan.netzKlasse==='grossstadt')?110:70;
       const fp=[]; if(H){ let x=gx+Math.cos(g2.th), z=gz+Math.sin(g2.th), th=g2.th;          /*DIE TRASSE (K3): die Ausfallstrasse lenkt wie jede Gasse*/
         for(let u=0;u<=flen;u+=DS){ th=trasseLenk(H,x,z,th,DS); fp.push({x,z,th}); x+=Math.cos(th)*DS; z+=Math.sin(th)*DS; } }
       else for(let u=0;u<=flen;u+=DS){ fp.push({x:gx+Math.cos(g2.th)*(u+1), z:gz+Math.sin(g2.th)*(u+1), th:g2.th}); }
       roads.push({a:-1,b:-1,pts:fp,w:sW*0.6,gen:2,vor:true}); edepth.push(7);
-      if(plan.groesse==='metropole'||plan.groesse==='grossstadt'){                            // FAUBOURG-GESETZ: die Vorstadt ist selbst ein Netz
-        const nq=(plan.groesse==='metropole')?5:2;
+      if(plan.netzKlasse==='metropole'||plan.netzKlasse==='grossstadt'){                            // FAUBOURG-GESETZ: die Vorstadt ist selbst ein Netz
+        const nq=(plan.netzKlasse==='metropole')?5:2;
         for(let qk=0;qk<nq;qk++){ const uq=26+qk*(flen-40)/Math.max(1,nq-1)+rnd()*10, sg=(rnd()<0.5?1:-1);
           const an=(H&&plan.kernel==='markt'&&plan.grammatik)?fp[Math.min(fp.length-1,Math.round(uq/DS))]:null;   /*DER ABZWEIG BEGINNT AN SEINER STRASSE (die Stadt der Grammatik): die Ausfallstrasse lenkt (K3), ihr Abzweig begann weiter auf der Geraden vom Tor — an stadt-voll im Westen bis 44 m neben ihr; solange jeder Zeiger die Strasse bis an ihr Ende trug, schloss die Naht des Wege-Netzes die Luecke an ihrem Ende*/
           const qx=an?an.x:gx+Math.cos(g2.th)*uq, qz=an?an.z:gz+Math.sin(g2.th)*uq, qth=(an?an.th:g2.th)+sg*Math.PI/2+(rnd()-0.5)*0.25;
@@ -9345,7 +9393,7 @@
         for(const k in zug){ const F=zug[k]; if(F&&offen[k]>0&&Math.hypot(q.x-F.x,q.z-F.z)<F.r) m+=SD.zugFremd; } }
       return m; };
     let best=null,bs=1e9;
-    for(const cu of curs){ const m=curMetric(cu)+wurf()*2-(roads[cu.rd].quer&&!roads[cu.rd].gasse?12:0); if(m<bs){bs=m;best=cu;} }   /*die Gasse der Dichte traegt keinen Bonus: erst schliesst die Strasse ihre Reihe, dann fuellt sich der Block (die Kleinstadt von 20 Haeusern stand sonst verstreut an ihren Gassen, keine Wand an der anderen)*/   /*QUER-BONUS (#1): die Metrik (edepth·4) liess Binnengassen NIE gewinnen — jetzt bauen sie zuerst ihre Haeuser*/
+    for(const cu of curs){ const m=curMetric(cu)+wurf()*2-(roads[cu.rd].quer&&!roads[cu.rd].gasse?12:0); if(m<bs){bs=m;best=cu;} }
     if(g.viertel) offen[g.viertel]--;
     let placedP=tryPlace(i,best,-1);
     if(!placedP){ const so=curs.slice().sort((a,b2)=>curMetric(a)-curMetric(b2));
@@ -16492,7 +16540,7 @@
                 seed: 1 + ((((s0 * 31 + Math.round(A.x * 10)) * 31 + Math.round(A.z * 10)) * 31 + A.jahr) >>> 0) % 999983,
                 nH: n,
                 erbe: { region: plan.region, jahr: A.jahr, spanne: 0, samen: e0 && isFinite(e0.samen) ? e0.samen : s0, hoch: e0 ? e0.hoch : undefined },
-                neubau: { groesse: plan.schnitt.groesse, kirche: kirche },
+                neubau: { groesse: plan.schnitt.groesse, netz: plan.netzKlasse, kirche: kirche },
                 klima: dp.klima,
                 himmel: dp.himmel,
                 mundart: kw ? undefined : dp.mundart,

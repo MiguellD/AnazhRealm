@@ -100,7 +100,8 @@
     // Seite). Städte (Stufe ≥ 1) stehen im Raster ihres Rangs.
     SIEDLUNG.trasse = { zugM: 1000, randM: 4 };
     // je Größen-Klasse des DORF die Häuserzahl, die eine Epoche ohne Zahl verlangt (jede liegt in ihrer Klasse, gate:settlement Z)
-    var GROESSE_N = { weiler: 6, dorf: 12, markt: 21, stadt: 36, grossstadt: 90, metropole: 220 };
+    // (die untere Wand jeder Klasse über dem Dorf: fachwerk GROESSE_BAND, die Orte Christallers — M 211 · A 421 · B 2 105 · P 21 053)
+    var GROESSE_N = { weiler: 6, dorf: 12, markt: 211, stadt: 421, grossstadt: 2105, metropole: 21053 };
     // die Wand des Ziel-Gesetzes: so viele Häuser verlangt eine Stadt höchstens (DORF nZiel, die oberste Rang-Stufe)
     var GROESSE_WAND = 500;
 
@@ -837,14 +838,16 @@
         if (!(nH > STADT_FUNKTION.voll)) return !i && !k ? { seed: samen, nH: nH, epoche: epoche, ring: 0 } : null;
         var n = stadtKachelZahl(samen, nH, i, k);
         if (n < STADT_FUNKTION.rest) return null;
-        if (!i && !k) return { seed: samen, nH: n, epoche: epoche, erbe: stadtFormAm(samen, nH, 0, 0), ring: 0 };
+        // DIE KLASSE DER STADT reist im Erbe (`stadt`: ihre Häuser, stadt 3) — die Kachel trägt die Klasse ihrer Stadt (fachwerk DORF
+        // `gStadt`), nie die ihrer eigenen Zahl: mit den Wänden Christallers (GROESSE_BAND) wäre ein Viertel von 190 Häusern ein Dorf
+        if (!i && !k) return { seed: samen, nH: n, epoche: epoche, erbe: Object.assign({ stadt: nH }, stadtFormAm(samen, nH, 0, 0)), ring: 0 };
         var kern = fachwerkKern().DORF({ seed: samen, nH: 4, epoche: epoche, klima: klima }); // die Mitte im Klima des Orts (REGION_KLIMA)
         return {
             seed: 1 + (netzHash(samen, 31, i, k) % 1000000),
             nH: n,
             epoche: epoche,
             // der Same der Stadt reist im Erbe: jedes Viertel trägt den Technik-Stand ihrer Mitte (TECHNIK, DORF)
-            erbe: Object.assign({ region: kern.region, jahr: kern.jahr, spanne: kern.spanne, samen: samen }, stadtFormAm(samen, nH, i, k)),
+            erbe: Object.assign({ region: kern.region, jahr: kern.jahr, spanne: kern.spanne, samen: samen, stadt: nH }, stadtFormAm(samen, nH, i, k)),
             ring: Math.max(Math.abs(i), Math.abs(k)),
         };
     }
