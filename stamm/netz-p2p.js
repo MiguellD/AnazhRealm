@@ -3588,7 +3588,7 @@ class AnazhRealm_netz_p2p {
     }
 
     // DER KONFLIKT STEHT DA, BEVOR ER EINER WIRD: hält mehr als ein Arbeiter (an welchem Gerät auch immer) dasselbe Buch offen, steht es
-    // rot in `konflikte` und EINMAL im Bruch-Buch der Welt (`_bruchMelden`); löst er sich, fällt der Eintrag. Hier altert auch der
+    // rot in `konflikte`; löst er sich, fällt der Eintrag. Hier altert auch der
     // Stand eines schweigenden Geräts (WERK_RAUM.altMs) und fällt (fallMs)
     _werkKonflikte() {
         const B = this._werkBuch();
@@ -3617,21 +3617,10 @@ class AnazhRealm_netz_p2p {
         B.konflikte = [...halter]
             .filter(([, L]) => L.length > 1 || L.some((w) => w.zurueck))
             .map(([buch, wer]) => ({ buch, wer: wer.sort(reihe) }));
-        const gemeldet = this._werkKonfliktGemeldet || (this._werkKonfliktGemeldet = new Set());
-        const jetztKeys = new Set();
-        for (const k of B.konflikte) {
-            const wer = k.wer.map((w) => `${w.name} @ ${w.geraet}${w.zurueck ? ` würde ${w.zurueck} zurückdrehen` : ""}`).join(" · "); // prettier-ignore
-            const key = `${k.buch}|${wer}`;
-            jetztKeys.add(key);
-            if (!gemeldet.has(key))
-                this._bruchMelden(
-                    k.wer.length > 1
-                        ? `werkstatt: das Buch ${k.buch} ist ${k.wer.length}× offen — ${wer}`
-                        : `werkstatt: ${k.buch} — ${wer}`
-                );
-        }
-        for (const key of gemeldet) if (!jetztKeys.has(key)) gemeldet.delete(key);
-        for (const key of jetztKeys) gemeldet.add(key);
+        // KEIN BRUCH DER WELT (werk10, Bild werk9-vorschau.png 19:08: „FOLGE ROT · 1b3e23a7 … Bruch-Buch: werkstatt: das Buch
+        // scripts/werkbank.cjs ist 2× offen — offen @ LAPTOP · fluss21 @ MiguellD [Akt 74 · folge · tausch]“): ein offenes Buch zweier
+        // Arbeiter ist kein Bruch der Welt — im Bruch-Buch las die Folge es als Rot des Kopfs, der gerade landete. Der Konflikt steht im
+        // Leitstand (oben, rot) und in der Hand der beiden Halter (werkbank.cjs `wundenKopf`, Zeile BUCH/RÜCKBAU)
         return B.konflikte;
     }
 
