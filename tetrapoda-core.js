@@ -121,6 +121,18 @@
     // leben-core reifeS ÷ jahrS). Ab `bis` Jahren die Gestalt des Alttiers (der
     // Sprung dort < 0,5 %). `stufen`: die Alter, in denen die Welt den Leib gießt (je Stufe EINE Vorlage, `jungStufe`). `soll`: das
     // Band der Natur je Alter (Lauf ÷ Rumpf und Kopf ÷ Rumpf, je ÷ das Alttier; gate:tier-anatomie, die Kalb-Linse).
+    // DIE NESTHOCKER (Wolf, Fuchs, Bär): das Junge wird winzig und unfertig geboren — großer Kopf auf kurzen Läufen, die Schnauze
+    // kurz (`schnauze` = X_schnauze ÷ X_kopf: die Länge des Fangs relativ zum Kopf, das Alttier 1). Welpen tragen mit 1–2 Monaten
+    // „unverhältnismäßig große Pfoten und Kopf“ und sind in weniger als einem Jahr erwachsen groß (Wolf Conservation Center 2023);
+    // der Fang des Alttiers trägt ~40 % der Schädellänge (mesocephale Caniden), der des Welpen ist kürzer. Der Rumpf bei Geburt
+    // ~ (m0 ÷ M)^⅓: Wolf 0,45 ÷ 40 kg → 0,22, Fuchs 0,1 ÷ 6 kg → 0,26, Bär 0,34–0,68 ÷ ~200 kg → 0,13 (Pasitschniak-Arts 1993,
+    // Mammalian Species 439); der Bär ist mit 4–6 Jahren ausgewachsen, das Junge folgt der Mutter 1,5–2,5 Jahre. Die Bänder
+    // `soll` der Nesthocker sind gesetzt (Richtung belegt: Lauf < 1, Kopf > 1, Fang < 1), die Stufen dort, wo das Junge sichtbar
+    // ist (der Welpe vor dem Bau ab ~3 Wochen, das Bärenjunge ab der Höhle mit 3–4 Monaten).
+    // DAS FLECKENKLEID (`kleid`, nur der Hirsch): ~300 weiße Flecken auf Rücken und Flanken, je 6–13 mm, zwei Reihen längs des
+    // Rückgrats, die übrigen gestreut über die Flanken; die Zahl bleibt, die Flecken verblassen mit dem ersten Haarwechsel im
+    // Alter von 3–4 Monaten, im Oktober ist das Kitz fleckenlos (Weißwedel; Northern Woodlands „Fawns' Spots“). `blass`: das
+    // Alter in Jahren, ab dem das Kleid verblasst und an dem es fort ist. Der Ton ist der hellste der Art (`muster.spiegel`).
     // prettier-ignore
     var JUNG_GESTALT = Object.freeze({
         deer: Object.freeze({
@@ -133,19 +145,59 @@
                 0.5: Object.freeze({ bein: [1.15, 1.4], kopf: [1.05, 1.25] }),
                 1: Object.freeze({ bein: [1.05, 1.2], kopf: [1.0, 1.12] }),
             }),
+            kleid: Object.freeze({ zahl: 300, reihen: 2, durchM: 0.0095, band: Object.freeze([0.006, 0.013]), blass: Object.freeze([0.25, 0.42]) }),
+        }),
+        wolf: Object.freeze({
+            bis: 1.5,
+            stufen: Object.freeze([0.15, 0.5]),
+            geburt: Object.freeze({ bein: 0.2, kopf: 0.4, rumpf: 0.25, schnauze: 0.24 }),
+            tau: Object.freeze({ bein: 0.3, kopf: 0.12, rumpf: 0.25, schnauze: 0.3 }),
+            soll: Object.freeze({
+                0.15: Object.freeze({ bein: [0.75, 0.95], kopf: [1.25, 1.6], schnauze: [0.5, 0.8] }),
+                0.5: Object.freeze({ bein: [0.88, 1.0], kopf: [1.03, 1.2], schnauze: [0.78, 0.95] }),
+            }),
+        }),
+        fox: Object.freeze({
+            bis: 1,
+            stufen: Object.freeze([0.1, 0.35]),
+            geburt: Object.freeze({ bein: 0.21, kopf: 0.42, rumpf: 0.26, schnauze: 0.24 }),
+            tau: Object.freeze({ bein: 0.2, kopf: 0.08, rumpf: 0.17, schnauze: 0.2 }),
+            soll: Object.freeze({
+                0.1: Object.freeze({ bein: [0.75, 0.95], kopf: [1.25, 1.6], schnauze: [0.5, 0.8] }),
+                0.35: Object.freeze({ bein: [0.88, 1.0], kopf: [1.03, 1.2], schnauze: [0.78, 0.95] }),
+            }),
+        }),
+        bear: Object.freeze({
+            bis: 6,
+            stufen: Object.freeze([0.4, 1.4]),
+            geburt: Object.freeze({ bein: 0.12, kopf: 0.22, rumpf: 0.14, schnauze: 0.12 }),
+            tau: Object.freeze({ bein: 1.4, kopf: 0.6, rumpf: 1.2, schnauze: 1.2 }),
+            soll: Object.freeze({
+                0.4: Object.freeze({ bein: [0.75, 0.95], kopf: [1.3, 1.8], schnauze: [0.5, 0.8] }),
+                1.4: Object.freeze({ bein: [0.85, 1.0], kopf: [1.1, 1.4], schnauze: [0.7, 0.92] }),
+            }),
         }),
     });
-    // Die Gestalt des Jungtiers der Art `art` (ART_GESTALT-Schlüssel) im Alter a (Jahre): { bein, kopf, rumpf } — bein und kopf je
-    // ÷ den Rumpf, rumpf der Anteil des Rumpfs am Alttier. Ohne Zeile der Art, ohne Alter oder ab `bis`: das Alttier (1, 1, 1).
+    // Die Gestalt des Jungtiers der Art `art` (ART_GESTALT-Schlüssel) im Alter a (Jahre): { bein, kopf, rumpf, schnauze } — bein
+    // und kopf je ÷ den Rumpf, rumpf der Anteil des Rumpfs am Alttier, schnauze der Fang ÷ den Kopf (ohne Zeile `schnauze` 1).
+    // Ohne Zeile der Art, ohne Alter oder ab `bis`: das Alttier (1, 1, 1, 1).
     function jungGestalt(art, alter) {
         var J = JUNG_GESTALT[art];
-        if (!J || typeof alter !== "number" || !isFinite(alter) || alter >= J.bis) return { bein: 1, kopf: 1, rumpf: 1 };
+        if (!J || typeof alter !== "number" || !isFinite(alter) || alter >= J.bis) return { bein: 1, kopf: 1, rumpf: 1, schnauze: 1 };
         var a = Math.max(0, alter);
         var X = function (teil) {
             return 1 - (1 - J.geburt[teil]) * Math.exp(-a / J.tau[teil]);
         };
-        var r = X("rumpf");
-        return { bein: X("bein") / r, kopf: X("kopf") / r, rumpf: r };
+        var r = X("rumpf"),
+            k = X("kopf");
+        return { bein: X("bein") / r, kopf: k / r, rumpf: r, schnauze: typeof J.geburt.schnauze === "number" ? X("schnauze") / k : 1 };
+    }
+    // Das Kleid des Jungtiers im Alter a (Jahre): 1 das volle Fleckenkleid, 0 fort (smoothstep über `kleid.blass`); ohne Zeile 0.
+    function jungKleid(art, alter) {
+        var J = JUNG_GESTALT[art];
+        if (!J || !J.kleid || typeof alter !== "number" || !isFinite(alter)) return 0;
+        var q = Math.max(0, Math.min(1, (alter - J.kleid.blass[0]) / (J.kleid.blass[1] - J.kleid.blass[0])));
+        return 1 - q * q * (3 - 2 * q);
     }
     // Die Guss-Stufe eines Tiers im Alter a (Jahre): die nächste der `stufen` der Art — null ab der Mitte über der letzten (das
     // Alttier des Buchs) und für Arten ohne Zeile. Die Welt gießt je Stufe EINE Vorlage (stamm `_jungGuss`).
@@ -1066,6 +1118,9 @@
             legLen: legLen,
             legArt: legArt,
             jungKopf: jung.kopf,
+            jungSchnauze: jung.schnauze,
+            jungRumpf: jung.rumpf,
+            jungKleid: jungKleid(artG.art, typeof d.alter === "number" ? d.alter : NaN),
             legMuscle: legMuscle,
             beinQuer: beinQuer,
             beinHaltung: beinHaltung,
@@ -5526,6 +5581,90 @@
     // GESETZ rechnet der Ofen). Reine Mathe (MESHFREI §8): Lab und Welt lesen dieselbe Farbe.
     var BEIN_UNTEN = Object.freeze({ flL: 1, flP: 1, frL: 1, frP: 1, hlC: 1, hlP: 1, hrC: 1, hrP: 1 });
     var BEIN_OBEN = Object.freeze({ flU: 1, frU: 1, hlT: 1, hrT: 1, legFL: 1, legFR: 1, legHL: 1, legHR: 1 });
+    // DIE FLECKEN DES KLEIDS (JUNG_GESTALT `kleid`): ihre Lage auf dem Rumpf des Gusses — je Seite ein Feld (z längs, q der Abstand
+    // vom Rückgrat im Querschnitt, hypot(x, oben − y)) bis ¾ der Rumpf-Höhe hinab; der Fleck misst `durchM` in Metern beim Maßstab
+    // des Alters (MASSSTAB × P.jungRumpf: die Welt trägt das Kalb in der Größe seines Rumpfs), der Abstand a so, dass `zahl` Flecken
+    // das Feld beider Seiten decken. `reihen` Reihen je Seite längs des Rückgrats (q = (1,2 + k) a), die übrigen gestreut über die
+    // Flanke (Halton 2 · 3, die Seite Halton 5 — ohne Zufall: dieselben Flecken in Lab und Welt). Gemerkt je Rumpf (M), sortiert je Seite nach z.
+    var KLEID_MERK = typeof WeakMap === "function" ? new WeakMap() : null;
+    function kitzFlecken(P, M) {
+        var K = JUNG_GESTALT.deer.kleid,
+            R = M.rumpf;
+        var schon = KLEID_MERK && KLEID_MERK.get(M);
+        if (schon && schon.rumpf === P.jungRumpf) return schon;
+        var n = R.oben.length - 1,
+            L = R.zFront - R.zRear,
+            u0 = 0.04,
+            u1 = 0.98;
+        var hoch = function (u) {
+            var i = Math.min(n - 1, Math.floor(u * n)),
+                f = u * n - i;
+            return R.oben[i] + (R.oben[i + 1] - R.oben[i]) * f - (R.unten[i] + (R.unten[i + 1] - R.unten[i]) * f);
+        };
+        var qMax = function (u) {
+            return 0.75 * hoch(u);
+        };
+        var A = 0;
+        for (var s = 0; s < 64; s++) A += 2 * qMax(u0 + ((s + 0.5) / 64) * (u1 - u0)) * (L * (u1 - u0)) / 64;
+        var a = Math.sqrt(A / K.zahl),
+            r = K.durchM / 2 / (MASSSTAB.meterJeEinheit * (P.jungRumpf > 0 ? P.jungRumpf : 1));
+        var seiten = [[], []],
+            nR = Math.max(1, Math.round((L * (u1 - u0)) / a)),
+            zahl = 0;
+        for (var sd = 0; sd < 2; sd++)
+            for (var k = 0; k < K.reihen; k++)
+                for (var i = 0; i < nR; i++, zahl++)
+                    seiten[sd].push({ z: R.zRear + L * u0 + ((i + 0.5 + (k % 2) * 0.5) / nR) * L * (u1 - u0), q: (1.2 + k) * a });
+        var halton = function (j, b) {
+            var f = 1,
+                h = 0;
+            for (; j > 0; j = Math.floor(j / b)) (f /= b), (h += f * (j % b));
+            return h;
+        };
+        var qAb = (1.2 + K.reihen - 0.2) * a;
+        for (var j = 1; zahl < K.zahl && j < 8 * K.zahl; j++) {
+            var u = u0 + halton(j, 2) * (u1 - u0),
+                qm = qMax(u);
+            if (qm <= qAb) continue;
+            zahl++;
+            seiten[halton(j, 5) < 0.5 ? 0 : 1].push({ z: R.zRear + u * L, q: qAb + halton(j, 3) * (qm - qAb) });
+        }
+        for (var t = 0; t < 2; t++)
+            seiten[t].sort(function (p, o) {
+                return p.z - o.z;
+            });
+        var aus = { rumpf: P.jungRumpf, a: a, r: r, seiten: seiten, zahl: seiten[0].length + seiten[1].length, reihe: nR };
+        if (KLEID_MERK) KLEID_MERK.set(M, aus);
+        return aus;
+    }
+    // Das Gewicht des Flecks an einem Punkt des Rumpfs (0 … 1): der nächste Fleck seiner Seite, weich am Rand (0,6 r … 1,4 r).
+    function kleidFleck(P, M, x, y, z) {
+        var F = kitzFlecken(P, M),
+            R = M.rumpf;
+        var n = R.oben.length - 1,
+            u = Math.max(0, Math.min(1, (z - R.zRear) / (R.zFront - R.zRear))),
+            i = Math.min(n - 1, Math.floor(u * n)),
+            f = u * n - i;
+        var q = Math.hypot(x, R.oben[i] + (R.oben[i + 1] - R.oben[i]) * f - y),
+            S = F.seiten[x >= 0 ? 0 : 1],
+            rand = 1.4 * F.r;
+        var lo = 0,
+            hi = S.length;
+        while (lo < hi) {
+            var m = (lo + hi) >> 1;
+            if (S[m].z < z - rand) lo = m + 1;
+            else hi = m;
+        }
+        var w = 0;
+        for (var k = lo; k < S.length && S[k].z <= z + rand; k++) {
+            var d = Math.hypot(S[k].z - z, S[k].q - q);
+            if (d < rand) {
+                var t = Math.max(0, Math.min(1, (d - 0.6 * F.r) / (0.8 * F.r)));
+                w = Math.max(w, 1 - t * t * (3 - 2 * t));
+            }
+        }
+        return w;
+    }
     function fellFarbe(P, M, x, y, z, gelenk) {
         var mu = artGestalt(P).muster,
             H = M.H,
@@ -5579,8 +5718,10 @@
         var bauch = 1 - ss(0.1, 0.42, v);
         var kehle = hals * (1 - ss(0.35, 0.75, (y - un) / Math.max(1e-6, ob - un + hals * 0.15 * H)));
         c = mix(c, mix(mu.bauch, mu.kehle, kehle / Math.max(1e-9, bauch + kehle)), Math.max(bauch, kehle));
-        // die Mähne (der Hirsch): der Hals dunkelt über Kamm und Kehle
-        c = mix(c, mu.maehne, hals * mu.maehne[3]);
+        // die Mähne (der Hirsch): der Hals dunkelt über Kamm und Kehle — das Kalb im Fleckenkleid trägt sie nicht
+        c = mix(c, mu.maehne, hals * mu.maehne[3] * (1 - (P.jungKleid > 0 ? P.jungKleid : 0)));
+        // das Fleckenkleid des Kalbs (JUNG_GESTALT `kleid`, P.jungKleid): der hellste Ton der Art auf Rücken und Flanken
+        if (P.jungKleid > 0) c = mix(c, mu.spiegel, P.jungKleid * kleidFleck(P, M, x, y, z));
         // der Spiegel: der helle Keulen-Fleck hinten über dem Sitzbein (Hirsch; die Raubtiere tragen dort ihre Basis)
         c = mix(c, mu.spiegel, (1 - ss(0.04, 0.16, u)) * ss(0.25, 0.5, v) * (1 - ss(0.72, 0.92, v)));
         return c;
@@ -6341,7 +6482,9 @@
         headGroup.add(buildJowl(1));
         var maxG = F.gruppe();
         maxG.position.set(0, -0.012 * H, 0.028 * H);
-        maxG.scale.set(A.kopf.schnauzeB, A.kopf.schnauzeH, A.kopf.schnauzeL);
+        // der Fang des Jungtiers (JUNG_GESTALT `schnauze`, P.jungSchnauze: der Welpe trägt eine kurze Schnauze; das Alttier 1)
+        var jS = P.jungSchnauze > 0 ? P.jungSchnauze : 1;
+        maxG.scale.set(A.kopf.schnauzeB, A.kopf.schnauzeH, A.kopf.schnauzeL * jS);
         var fangF = Math.max(0, Math.min(1, (P.diet - 0.25) / 0.4));
         var muzzle = s(0.044 * H, "fell", [P.snoutX, 0.78, P.snoutZ]);
         muzzle.position.set(0, -0.006 * H, 0.06 * H);
@@ -6394,7 +6537,7 @@
         headGroup.add(maxG);
         jawGroup = F.gruppe();
         jawGroup.position.set(0, -0.04 * H, -0.018 * H);
-        jawGroup.scale.set(A.kopf.schnauzeB, A.kopf.schnauzeH, A.kopf.schnauzeL);
+        jawGroup.scale.set(A.kopf.schnauzeB, A.kopf.schnauzeH, A.kopf.schnauzeL * jS);
         var jawLen = P.diet > 0.7 ? 1.6 : P.diet > 0.3 ? 1.5 : 1.65;
         var jawBody = s(0.027 * H, "fell", [0.74, 0.62, jawLen]);
         jawBody.position.set(0, -0.006 * H, 0.062 * H);
@@ -7110,6 +7253,9 @@
         geweihNachAlter: geweihNachAlter,
         geweihImJahr: geweihImJahr,
         JUNG_GESTALT: JUNG_GESTALT,
+        jungKleid: jungKleid,
+        kitzFlecken: kitzFlecken,
+        kleidFleck: kleidFleck,
         jungGestalt: jungGestalt,
         jungStufe: jungStufe,
         MOTION: MOTION,

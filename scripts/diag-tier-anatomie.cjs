@@ -12,8 +12,11 @@
 //   geschoben → kopfFrei rot · (S6) die Läufe ohne ihre Fell-Zeilen → beinUnten kahl · (S7) die Wurzel ohne
 //   Deck-Mantel und Rumpf-Zeilen → rumpf kahl · (S8) der Kopf ohne Schalen → Kopf-Fell rot · (S9) die äußerste Schale
 //   kehrt zurück → äußerste rot · (S10) das Kopf-Fell unter der Wolle-Schwelle → Kopf-Fell kahl · (S17) jedes Tier im Alter des
-//   Buchs gegossen → das Kalb ist das verkleinerte Alttier mit Geweih. Die Linse feuert, sonst ist sie vakuös.
-// DIE KALB-LINSE (`--kalb` allein, ~1 min): der Hirsch je Guss-Stufe des Alters (tetrapoda JUNG_GESTALT) gegen das Band der Natur.
+//   Buchs gegossen → das Kalb ist das verkleinerte Alttier mit Geweih · (S18) der Guss überhört das Alter →
+//   der Welpe ist der verkleinerte Wolf mit dem Fang des Alttiers · (S19) der Ofen liest das Muster ohne das Kleid des Alters →
+//   Fleckenkleid fehlt. Die Linse feuert, sonst ist sie vakuös.
+// DIE JUNG-LINSE (`--kalb` allein, ~1,5 min): je Art mit Jung-Zeile (tetrapoda JUNG_GESTALT) das Junge der ersten Guss-Stufe am
+// Ofen, die späteren am Gesetz, gegen das Band der Natur; das Fleckenkleid des Kalbs an der Ecken-Farbe der Schalen.
 // Dazu kopfFrei (Anteil der Kopf-Länge vor der Leib-Haut) und halsBreite (die Leib-Haut auf 60 % Schulter → Kopf).
 // DIE KAHL-LINSE: je Region (rumpf · hals · beinOben · beinUnten · rute — nach dem dominanten Bone
 // der Schale) der Anteil der innersten Fell-Schale, deren Dichte unter der Wolle-Schwelle des Welt-Materials liegt
@@ -566,62 +569,156 @@ function zeige(ergebnis) {
     }
 }
 
-// DAS KALB (Karte 2 leben.tiere.lebenszyklus#2, tetrapoda JUNG_GESTALT): der Hirsch gegossen im Alter jeder Guss-Stufe und als
-// Alttier des Buchs, durch denselben Bäcker; gemessen Lauf (Schulter-Gelenk über der Sohle), Kopf (Länge der Kopf-Häute) und Rumpf
-// (Schulter- bis Hüft-Gelenk) — Lauf ÷ Rumpf und Kopf ÷ Rumpf je ÷ dieselben am Alttier, gegen das Band der Natur (`soll`) je Alter;
-// das Kalb unter zwei Jahren trägt kein Geweih. Rot nennt den Täter: `deer Kalb 0 J: Lauf/Rumpf 1.000 < 1.3 — das Kalb ist das
-// verkleinerte Alttier`. Dazu die Dreiecke beider Stufen je Alter (das Kalb ohne Geweih trägt weniger).
-function jungMessen(sb, g) {
+// DAS JUNGTIER (Karte 2 leben.tiere.lebenszyklus#2, tetrapoda JUNG_GESTALT): je Art mit Jung-Zeile das Junge der ersten Guss-Stufe
+// und das Alttier des Buchs durch denselben Bäcker; gemessen Lauf (Schulter-Gelenk über der Sohle), Kopf (Höhe der Kopf-Häute — der Fang streckt sie nicht) und
+// Rumpf (Schulter- bis Hüft-Gelenk), der Fang (Nase vor dem Auge ÷ die Kopf-Höhe) — je ÷ dasselbe am Alttier, gegen das Band der
+// Natur (`soll`). Die späteren Stufen liest die Linse am Gesetz (`jungGestalt`, dieselbe Zahl, die der Guss trägt: am Guss der ersten
+// Stufe gemessen 1,488 gegen das Gesetz 1,500). Das Junge unter zwei Jahren trägt kein Geweih. DAS FLECKENKLEID (der Hirsch): die
+// Flecken des Gesetzes (`kitzFlecken`, Soll `kleid.zahl` ± 5 %) im Ton der Schalen — je Fleck eine Wurzel der Schale in seinem Kern
+// (getroffen) und das Licht der Schale im Fleck ÷ daneben im selben Fach (Seite · Länge · Tiefe unter dem Rücken) ≥ 1,25 (der Konsum: die Ecken-Farbe des Gusses, nie die Formel); ab
+// `kleid.blass[1]` fort. Rot nennt den Täter: `deer Kalb 0 J: Lauf/Rumpf 1.000 < 1.3 — das Junge ist das verkleinerte Alttier`,
+// `deer Kalb 0 J: Fleckenkleid fehlt — Licht im Fleck 1.00 < 1.25`. Die Güsse merkt der Lauf (`gussMerk`): das Alttier aus dem
+// Arten-Lauf, je Stufe EIN Guss.
+const JUNG_NAME = { deer: "Kalb", wolf: "Welpe", fox: "Welpe", bear: "Junges" };
+const KLEID = { zahlTol: 0.05, licht: 1.25 };
+function jungMessen(sb, g, art, dials) {
+    const TC = sb.__tetrapodaCore;
     const { teile, sk, lage } = teileDerRuhe(sb, g);
     let minY = Infinity,
         z0 = Infinity,
-        z1 = -Infinity;
+        z1 = -Infinity,
+        nase = -Infinity,
+        aug = [0, 0];
     for (const t of teile) if (t.kl !== "fellSchale") for (let i = 1; i < t.P.length; i += 3) minY = Math.min(minY, t.P[i]);
-    for (const t of teile)
+    for (const t of teile) {
         if ((t.joint === "headGroup" || t.joint === "jawGroup") && t.kl === "fell")
-            for (let i = 2; i < t.P.length; i += 3) (z0 = Math.min(z0, t.P[i])), (z1 = Math.max(z1, t.P[i]));
+            for (let i = 1; i < t.P.length; i += 3) (z0 = Math.min(z0, t.P[i])), (z1 = Math.max(z1, t.P[i]));
+        if (t.kl === "nase") for (let i = 2; i < t.P.length; i += 3) nase = Math.max(nase, t.P[i]);
+        if (t.kl === "tierauge") for (let i = 2; i < t.P.length; i += 3) (aug[0] += t.P[i]), aug[1]++;
+    }
     const rumpf = lage("legFL").z - lage("legHL").z;
     let tris = 0;
     g.traverse((o) => {
         if (o.isMesh) tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3;
     });
-    return { bein: (lage("legFL").y - minY) / rumpf, kopf: (z1 - z0) / rumpf, geweih: sk.joints.some((j) => j.name === "geweih"), tris };
+    const m = { bein: (lage("legFL").y - minY) / rumpf, kopf: (z1 - z0) / rumpf, schnauze: (nase - aug[0] / aug[1]) / (z1 - z0), geweih: sk.joints.some((j) => j.name === "geweih"), tris };
+    // das Kleid am Guss: die Wurzeln der Schalen (je Ort einmal) mit ihrer Ecken-Farbe gegen die Flecken des Gesetzes
+    const P = TC.deriveTierParams(Object.assign({}, TC.GATTUNGEN[art], dials || {}));
+    if (art === "deer" && P.jungKleid > 0) {
+        const F = TC.kitzFlecken(P, sk.masse);
+        const R = sk.masse.rumpf,
+            n = R.oben.length - 1;
+        const wurzeln = new Map();
+        g.traverse((o) => {
+            if (!o.isMesh || o.material.userData.__klasse !== "fellSchale") return;
+            const W = o.geometry.attributes.aWurzel,
+                C = o.geometry.attributes.color;
+            for (let i = 0; i < W.count; i++) {
+                const k = W.getX(i).toFixed(4) + "," + W.getY(i).toFixed(4) + "," + W.getZ(i).toFixed(4);
+                if (!wurzeln.has(k)) wurzeln.set(k, [W.getX(i), W.getY(i), W.getZ(i), 0.2126 * C.getX(i) + 0.7152 * C.getY(i) + 0.0722 * C.getZ(i)]);
+            }
+        });
+        const profil = (Z, z) => {
+            const u = Math.max(0, Math.min(1, (z - R.zRear) / (R.zFront - R.zRear))),
+                i = Math.min(n - 1, Math.floor(u * n)),
+                f = u * n - i;
+            return Z[i] + (Z[i + 1] - Z[i]) * f;
+        };
+        const fz = (z) => profil(R.oben, z);
+        // je Fach (Seite · Länge a · Tiefe a/2 unter dem Rücken) Fleck gegen Grund: Sattel, Spiegel und Bauch des Alttiers sind kein Fleck
+        const fach = new Map(),
+            punkte = [[], []];
+        for (const [x, y, z, l] of wurzeln.values()) {
+            if (z < R.zRear || z > R.zFront || y < fz(z) - 0.75 * (fz(z) - profil(R.unten, z))) continue;
+            const w = TC.kleidFleck(P, sk.masse, x, y, z),
+                q = Math.hypot(x, fz(z) - y),
+                k = (x >= 0) + "|" + Math.floor(z / F.a) + "|" + Math.floor((2 * q) / F.a);
+            if (!fach.has(k)) fach.set(k, [[], []]);
+            if (w >= 0.5) fach.get(k)[0].push(l);
+            else if (w === 0) fach.get(k)[1].push(l);
+            punkte[x >= 0 ? 0 : 1].push([z, q]);
+        }
+        let getroffen = 0;
+        for (let s = 0; s < 2; s++)
+            for (const f of F.seiten[s]) if (punkte[s].some(([z, q]) => Math.hypot(z - f.z, q - f.q) <= F.r)) getroffen++;
+        const mit = (v) => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
+        const quot = [...fach.values()].filter(([i, n]) => i.length && n.length).map(([i, n]) => mit(i) / mit(n));
+        m.kleid = { zahl: F.zahl, getroffen, licht: mit(quot), faecher: quot.length, r: F.r, a: F.a };
+    }
+    return m;
 }
-function jungUrteil(sb, art = "deer") {
+function gussMerk(sb) {
+    const TC = sb.__tetrapodaCore,
+        M = new Map();
+    return (art, ov, lod) => {
+        const k = art + "|" + lod + "|" + JSON.stringify(ov || null);
+        if (!M.has(k)) M.set(k, sb.BAKERS_BY_KIND.kreatur(TC, art, 0, lod, ov || null));
+        return M.get(k);
+    };
+}
+function jungUrteil(sb, art = "deer", guss = gussMerk(sb)) {
     const TC = sb.__tetrapodaCore;
     const J = TC.JUNG_GESTALT && TC.JUNG_GESTALT[art];
+    const nm = JUNG_NAME[art] || "Junges";
     const v = [],
         roh = {};
-    if (!J) return { v: [`${art}: JUNG_GESTALT trägt keine Zeile — das Kalb ist das verkleinerte Alttier`], roh };
-    const guss = (ov, lod) => sb.BAKERS_BY_KIND.kreatur(TC, art, 0, lod, ov);
-    const alt = jungMessen(sb, guss(null, 0));
-    roh.alt = Object.assign(alt, { trisL1: jungMessen(sb, guss(null, 1)).tris });
+    if (!J) return { v: [`${art}: JUNG_GESTALT trägt keine Zeile — das Junge ist das verkleinerte Alttier`], roh };
     const r3 = (x) => x.toFixed(3);
-    for (const a of J.stufen) {
-        const m = jungMessen(sb, guss({ alter: a }, 0));
-        const q = { bein: m.bein / alt.bein, kopf: m.kopf / alt.kopf };
-        roh[a] = { bein: q.bein, kopf: q.kopf, geweih: m.geweih, tris: m.tris, trisL1: jungMessen(sb, guss({ alter: a }, 1)).tris };
+    const tris = (g) => {
+        let t = 0;
+        g.traverse((o) => {
+            if (o.isMesh) t += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3;
+        });
+        return t;
+    };
+    const alt = jungMessen(sb, guss(art, null, 0), art, null);
+    roh.alt = Object.assign(alt, { trisL1: tris(guss(art, null, 1)) });
+    const B = TC.PORTAL_RENDER_CONFIG.lod.budget.kreatur;
+    J.stufen.forEach((a, si) => {
+        let q, m;
+        if (si === 0) {
+            m = jungMessen(sb, guss(art, { alter: a }, 0), art, { alter: a });
+            q = { bein: m.bein / alt.bein, kopf: m.kopf / alt.kopf, schnauze: m.schnauze / alt.schnauze };
+            roh[a] = Object.assign({ guss: true, geweih: m.geweih, tris: m.tris, trisL1: tris(guss(art, { alter: a }, 1)), kleid: m.kleid }, q);
+            if (a < 2 && m.geweih) v.push(`${art} ${nm} ${a} J trägt ein Geweih`);
+            if (m.tris > B[0].tris) v.push(`${art} ${nm} ${a} J L0 ${m.tris} Dreiecke > ${B[0].tris}`);
+            if (roh[a].trisL1 > B[1].tris) v.push(`${art} ${nm} ${a} J L1 ${roh[a].trisL1} Dreiecke > ${B[1].tris}`);
+        } else {
+            const j = TC.jungGestalt(art, a);
+            q = { bein: j.bein, kopf: j.kopf, schnauze: j.schnauze };
+            roh[a] = Object.assign({ guss: false }, q);
+        }
         const S = J.soll[a];
-        if (!S) v.push(`${art} Kalb ${a} J: kein Band der Natur (JUNG_GESTALT.soll)`);
-        for (const [k, nm] of [["bein", "Lauf/Rumpf"], ["kopf", "Kopf/Rumpf"]]) {
-            if (!S) break;
+        if (!S) return v.push(`${art} ${nm} ${a} J: kein Band der Natur (JUNG_GESTALT.soll)`);
+        for (const [k, wort] of [["bein", "Lauf/Rumpf"], ["kopf", "Kopf/Rumpf"], ["schnauze", "Fang/Kopf"]]) {
+            if (!S[k]) continue;
             const zuKlein = !(q[k] >= S[k][0]);
             if (zuKlein || !(q[k] <= S[k][1]))
-                v.push(`${art} Kalb ${a} J: ${nm} ${r3(q[k])} ${zuKlein ? "< " + S[k][0] : "> " + S[k][1]}${Math.abs(q[k] - 1) < 0.01 ? " — das Kalb ist das verkleinerte Alttier" : ""}`); // prettier-ignore
+                v.push(`${art} ${nm} ${a} J: ${wort} ${r3(q[k])} ${zuKlein ? "< " + S[k][0] : "> " + S[k][1]}${Math.abs(q[k] - 1) < 0.01 ? " — das Junge ist das verkleinerte Alttier" : ""}`); // prettier-ignore
         }
-        if (a < 2 && m.geweih) v.push(`${art} Kalb ${a} J trägt ein Geweih`);
-        const B = TC.PORTAL_RENDER_CONFIG.lod.budget.kreatur;
-        if (m.tris > B[0].tris) v.push(`${art} Kalb ${a} J L0 ${m.tris} Dreiecke > ${B[0].tris}`);
-        if (roh[a].trisL1 > B[1].tris) v.push(`${art} Kalb ${a} J L1 ${roh[a].trisL1} Dreiecke > ${B[1].tris}`);
-    }
+        if (J.kleid) {
+            const w = TC.jungKleid(art, a);
+            if (a >= J.kleid.blass[1] && w > 0) v.push(`${art} ${nm} ${a} J trägt das Fleckenkleid über ${J.kleid.blass[1]} J hinaus`);
+            if (si === 0) {
+                const K = m.kleid;
+                if (!K || !(K.licht >= KLEID.licht)) v.push(`${art} ${nm} ${a} J: Fleckenkleid fehlt — Licht im Fleck ${K ? K.licht.toFixed(2) : "–"} < ${KLEID.licht}`);
+                else if (!(Math.abs(K.zahl - J.kleid.zahl) <= KLEID.zahlTol * J.kleid.zahl)) v.push(`${art} ${nm} ${a} J: ${K.zahl} Flecken ∉ ${J.kleid.zahl} ± ${100 * KLEID.zahlTol} %`);
+            }
+        }
+    });
     return { v, roh };
 }
-function zeigeJung(roh) {
+function zeigeJung(art, roh) {
+    const f = (x) => (Number.isFinite(x) ? x.toFixed(3) : "–");
     const z = Object.keys(roh)
         .filter((k) => k !== "alt")
         .sort((a, b) => a - b)
-        .map((a) => `${a} J Lauf ${roh[a].bein.toFixed(3)} Kopf ${roh[a].kopf.toFixed(3)}${roh[a].geweih ? " Geweih" : ""} L0 ${roh[a].tris} / L1 ${roh[a].trisL1}`);
-    if (roh.alt) console.log(`  Kalb (÷ Alttier, L0 ${roh.alt.tris} / L1 ${roh.alt.trisL1}): ${z.join(" · ")}`);
+        .map((a) => {
+            const r = roh[a],
+                K = r.kleid;
+            return `${a} J${r.guss ? "" : " (Gesetz)"} Lauf ${f(r.bein)} Kopf ${f(r.kopf)} Fang ${f(r.schnauze)}${r.geweih ? " Geweih" : ""}${r.guss ? ` L0 ${r.tris} / L1 ${r.trisL1}` : ""}${K ? ` · Kleid ${K.zahl} Flecken, getroffen ${K.getroffen}, Licht ${K.licht.toFixed(2)}` : ""}`;
+        });
+    if (roh.alt) console.log(`  ${(JUNG_NAME[art] || "Junges").padEnd(6)} ${art} (÷ Alttier, L0 ${roh.alt.tris} / L1 ${roh.alt.trisL1}): ${z.join(" · ")}`);
 }
 
 // DER LEIB-RAUM DES TIERS (w28-raum-ofen; der Spike Leib-Raum im Zweig `koordination`): eine Gestalt ist ein PUNKT auf
@@ -682,8 +779,8 @@ function raumUrteil(sb, nurKalb) {
         return { p95: rang(a, 0.95), max: a[a.length - 1], neben: neben / d.length, gelenk: gmax };
     };
     const f1 = (x) => x.toFixed(1);
-    // F1 — das Individuum Wolf an ±2σ
-    if (!nurKalb) {
+    // F1 — das Individuum Wolf an ±2σ (`nurKalb` "f1": nur F1 — der Teil des Laufs, der den Wolf trägt)
+    if (!nurKalb || nurKalb === "f1") {
         const g = TC.GATTUNGEN.wolf;
         const sig = { neck: RAUM.sigma * g.neck, leg: RAUM.sigma * g.leg, build: RAUM.sigma, size: RAUM.sigma * g.size };
         const achsen = Object.entries(sig).map(([k, s]) => ({ achse: k, knoten: [g[k] - 2 * s, g[k], g[k] + 2 * s] }));
@@ -700,7 +797,7 @@ function raumUrteil(sb, nurKalb) {
         }
     }
     // F3 — das Kalb auf der Alters-Achse des Hirschs
-    {
+    if (nurKalb !== "f1") {
         const g = TC.GATTUNGEN.deer;
         // die Achse ist der Weg der Gestalt vom Kalb (u 0, `jungGestalt` im Alter 0) zum Alttier (u 1) — die Kurve über die Jahre
         // geht nicht linear (der Lauf reift zuerst); sie liest der Guss je Stufe, der Raum trägt den Weg dazwischen
@@ -725,13 +822,13 @@ function raumUrteil(sb, nurKalb) {
 // seinen Partner und kein fremdes kommt hinzu: an 22 Knoten 0. Urteilte die Schwelle minVox je Art (an der Rasterweite des Knotens),
 // fehlten 6 Partner und kämen 3 fremde (Fuchs nah ±2σ und Kalb, Hirsch grob Kalb, Bär grob −2σ). Rot: `__tierPrims: Partner fehlt 2 ·
 // fremd 0 — fox lod 0 Kalb`.
-function satzUrteil(sb) {
+function satzUrteil(sb, arten = ["wolf", "fox", "bear", "deer"]) {
     const TC = sb.__tetrapodaCore;
     const kalb = TC.jungGestalt("deer", 0);
     const v = [],
         roh = { knoten: 0, fehlt: 0, extra: 0 };
     const t0 = Date.now();
-    for (const art of ["wolf", "fox", "bear", "deer"])
+    for (const art of arten)
         for (const lod of [0, 1]) {
             const V = sb.__tierRaumVorlage(TC, art, null, lod);
             const g = V.dials;
@@ -1183,32 +1280,114 @@ if (SELBSTTEST) {
         const r = jungUrteil(sb);
         TC.bauTier = alt;
         pruefe("S17 das verkleinerte Alttier als Kalb wird erkannt", r.v, /deer Kalb 0 J: Lauf\/Rumpf 1\.000 < .* verkleinerte Alttier/);
-        pruefe("S17b das Kalb mit Geweih wird erkannt", r.v, /deer Kalb 0 J trägt ein Geweih/);
+        pruefe("S17b das Kalb mit Geweih wird erkannt", r.v, /deer Kalb 0 J trägt ein Geweih/);    }
+    {
+        // S18 der Welpe als verkleinerter Wolf: der Guss überhört das Alter (die Welt vor der Jung-Zeile der Nesthocker)
+        const sb = ladeWelt();
+        const TC = sb.__tetrapodaCore;
+        const alt = TC.bauTier;
+        TC.bauTier = (F, d) => alt(F, Object.assign({}, d, { alter: undefined }));
+        const r = jungUrteil(sb, "wolf");
+        TC.bauTier = alt;
+        pruefe("S18 der Welpe als verkleinerter Wolf wird erkannt", r.v, /wolf Welpe 0\.15 J: Lauf\/Rumpf 1\.000 > .* verkleinerte Alttier/);
+        pruefe("S18b der Welpe mit dem Fang des Alttiers wird erkannt", r.v, /wolf Welpe 0\.15 J: Fang\/Kopf 1\.000 >/);
+    }
+    {
+        // S19 das Kleid fällt aus dem Muster: der Ofen liest fellFarbe ohne das Kleid des Alters (P.jungKleid 0)
+        const sb = ladeWelt();
+        const TC = sb.__tetrapodaCore;
+        const alt = TC.fellFarbe;
+        TC.fellFarbe = (P, ...rest) => alt(Object.assign({}, P, { jungKleid: 0 }), ...rest);
+        const r = jungUrteil(sb);
+        TC.fellFarbe = alt;
+        pruefe("S19 das Kalb, dessen Ofen das Kleid überhört, wird erkannt", r.v, /deer Kalb 0 J: Fleckenkleid fehlt — Licht im Fleck (0\.9|1\.0)/);
     }
     urteilEnde(rot, `\n❌ SELBST-TEST ROT — ${rot} Linse(n) vakuös.`, "\n✅ SELBST-TEST GRÜN.");
 }
 
 // `--kalb`: nur das Kalb (der Hand-Lauf der Alters-Gestalt, Sekunden)
 if (process.argv.includes("--kalb")) {
-    const r = jungUrteil(ladeWelt());
-    zeigeJung(r.roh);
-    urteilEnde(r.v.length, `\n❌ ROT — ${r.v.length} Abweichung(en):\n  ` + r.v.join("\n  "), "\n✅ GRÜN — das Kalb trägt die Gestalt seines Alters.");
+    const sb = ladeWelt(),
+        v = [];
+    for (const art of Object.keys(sb.__tetrapodaCore.JUNG_GESTALT)) {
+        const r = jungUrteil(sb, art);
+        zeigeJung(art, r.roh);
+        v.push(...r.v);
+    }
+    urteilEnde(v.length, `\n❌ ROT — ${v.length} Abweichung(en):\n  ` + v.join("\n  "), "\n✅ GRÜN — jedes Junge trägt die Gestalt seines Alters.");
+}
+// DER HAUPT-LAUF IN ZWEI FÄDEN (worker_threads, EIN Prozess): je Faden zwei Arten — ihr Guss, ihre Jungen und ihr Satz der
+// Vorlage — und ein Teil des Leib-Raums (F1 trägt den Wolf, F3 und die Kettenröhre den Hirsch). Je Faden merkt der Lauf seine Güsse:
+// jeder Guss (Art, Saat, Stufe, Dials) und jede Vorlage des Leib-Raums ohne Dials einmal — der Arten-Lauf, die Vorlagen
+// (`__tierRaumVorlage` gießt für die Namen der Gelenke) und die Jungtiere lesen dieselben. Bis 6.12. lief alles nacheinander und je
+// Abschnitt neu gegossen: 4 min 50 s. Der Selbsttest gießt frisch, seine Mutanten verändern den Guss.
+const FAEDEN = [
+    { arten: ["wolf", "fox"], raum: "f1", kette: false },
+    { arten: ["bear", "deer"], raum: true, kette: true },
+];
+function fadenLauf(T) {
+    const sb = ladeWelt();
+    const merk = new Map(),
+        vMerk = new Map(),
+        bake = sb.bakeTierInstance,
+        vorlage = sb.__tierRaumVorlage;
+    sb.bakeTierInstance = (kern, art, seed, lod, ov) => {
+        const k = art + "|" + seed + "|" + lod + "|" + JSON.stringify(ov || null);
+        if (!merk.has(k)) merk.set(k, bake(kern, art, seed, lod, ov));
+        return merk.get(k);
+    };
+    sb.BAKERS_BY_KIND.kreatur = sb.bakeTierInstance;
+    sb.__tierRaumVorlage = (kern, art, ov, lod) => {
+        if (ov) return vorlage(kern, art, ov, lod);
+        const k = art + "|" + lod;
+        if (!vMerk.has(k)) vMerk.set(k, vorlage(kern, art, ov, lod));
+        return vMerk.get(k);
+    };
+    const t0 = Date.now();
+    const { ergebnis, fehler } = lauf(sb, { arten: T.arten });
+    const raum = raumUrteil(sb, T.raum);
+    fehler.push(...raum.v);
+    const jung = {};
+    for (const art of T.arten)
+        if (sb.__tetrapodaCore.JUNG_GESTALT[art]) {
+            const r = jungUrteil(sb, art);
+            jung[art] = r.roh;
+            fehler.push(...r.v);
+        }
+    const satz = satzUrteil(sb, T.arten);
+    fehler.push(...satz.v);
+    const kette = T.kette ? ketteUrteil(sb) : null;
+    if (kette) fehler.push(...kette.v);
+    return { ergebnis, fehler, raum: raum.roh, jung, satz: satz.roh, kette: kette && kette.roh, s: (Date.now() - t0) / 1000 };
+}
+const WT = require("worker_threads");
+if (!WT.isMainThread) {
+    WT.parentPort.postMessage(fadenLauf(WT.workerData));
+    return;
 }
 console.log("=== DIE ANATOMIE-LINSE: die gebackene Gestalt gegen das Soll der Art (tetrapoda ANATOMIE_SOLL) ===");
-const sb = ladeWelt();
-const { ergebnis, fehler } = lauf(sb);
-zeige(ergebnis);
-const raum = raumUrteil(sb);
-zeigeRaum(raum.roh);
-fehler.push(...raum.v);
-const jung = jungUrteil(sb);
-zeigeJung(jung.roh);
-fehler.push(...jung.v);
-const satz = satzUrteil(sb);
-console.log(`  Satz der Vorlage (E7): ${satz.roh.knoten} Knoten an 4 Land-Wurzeln · Partner fehlt ${satz.roh.fehlt} · fremd ${satz.roh.extra} · ${satz.roh.s.toFixed(1)} s`);
-fehler.push(...satz.v);
-const kette = ketteUrteil(sb);
-zeigeKette(kette.roh);
-fehler.push(...kette.v);
-if (process.argv.includes("--json")) console.log(JSON.stringify(ergebnis, null, 1));
-urteilEnde(fehler.length, `\n❌ ROT — ${fehler.length} Abweichung(en):\n  ` + fehler.join("\n  "), "\n✅ GRÜN — jede Art steht in ihren Natur-Bändern (Gestalt + Fell-Muster) und hält ihr Budget.");
+const t0 = Date.now();
+Promise.all(
+    FAEDEN.map(
+        (T) =>
+            new Promise((ja, nein) => {
+                const w = new WT.Worker(__filename, { workerData: T, argv: process.argv.slice(2) });
+                w.once("message", ja);
+                w.once("error", nein);
+                w.once("exit", (c) => c && nein(new Error("Faden " + T.arten.join("+") + " endet mit " + c)));
+            })
+    )
+).then((teile) => {
+    const ergebnis = Object.assign({}, ...teile.map((t) => t.ergebnis));
+    const fehler = [].concat(...teile.map((t) => t.fehler));
+    zeige(Object.fromEntries(["wolf", "fox", "bear", "deer"].filter((a) => ergebnis[a]).map((a) => [a, ergebnis[a]])));
+    const [A, B] = teile;
+    zeigeRaum(Object.assign({}, B.raum, { f1: A.raum.f1, s: Math.max(A.raum.s, B.raum.s) }));
+    for (const t of teile) for (const [art, roh] of Object.entries(t.jung)) zeigeJung(art, roh);
+    const satz = teile.reduce((a, t) => ({ knoten: a.knoten + t.satz.knoten, fehlt: a.fehlt + t.satz.fehlt, extra: a.extra + t.satz.extra, s: Math.max(a.s, t.satz.s) }), { knoten: 0, fehlt: 0, extra: 0, s: 0 }); // prettier-ignore
+    console.log(`  Satz der Vorlage (E7): ${satz.knoten} Knoten an 4 Land-Wurzeln · Partner fehlt ${satz.fehlt} · fremd ${satz.extra} · ${satz.s.toFixed(1)} s`);
+    zeigeKette(B.kette);
+    console.log(`  Zeit: Faden ${teile.map((t) => t.s.toFixed(1) + " s").join(" · ")} · gesamt ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    if (process.argv.includes("--json")) console.log(JSON.stringify(ergebnis, null, 1));
+    urteilEnde(fehler.length, `\n❌ ROT — ${fehler.length} Abweichung(en):\n  ` + fehler.join("\n  "), "\n✅ GRÜN — jede Art steht in ihren Natur-Bändern (Gestalt + Fell-Muster) und hält ihr Budget.");
+});

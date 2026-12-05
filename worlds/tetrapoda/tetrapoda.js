@@ -9,8 +9,9 @@ function gattungHier(id){return __tetrapodaCore.gattungDerWelt(id,welt.saat);}
 // die Dials des Gusses: die Regler über den übrigen Dials der Population (Geweih, Alter — kein Regler, das Buch der Gattung)
 // DAS ALTER DES TIERS (tetrapoda JUNG_GESTALT, lebenszyklus#2): unter `bis` Jahren trägt der Leib die Gestalt seines Alters (Lauf und Kopf
 // relativ zum Rumpf, das Geweih der Jahre) — dasselbe Gesetz wie der Guss der Welt (`_jungGuss`); ab `bis` das Alttier des Buchs.
-var alterWerte={alter:__tetrapodaCore.JUNG_GESTALT.deer.bis},alterRegler=null;
-function dialsJetzt(){var d=Object.assign({},gattungHier(gattungAktiv),{size:T.size,neck:T.neck,leg:T.leg,diet:T.diet,build:T.build});if(welt.schwere!==1)d.schwere=welt.schwere;if(alterWerte.alter<__tetrapodaCore.JUNG_GESTALT.deer.bis)d.alter=alterWerte.alter;return d;}
+var ALTER_BIS=Math.max.apply(null,Object.keys(__tetrapodaCore.JUNG_GESTALT).map(function(k){return __tetrapodaCore.JUNG_GESTALT[k].bis;}));
+var alterWerte={alter:ALTER_BIS},alterRegler=null;
+function dialsJetzt(){var d=Object.assign({},gattungHier(gattungAktiv),{size:T.size,neck:T.neck,leg:T.leg,diet:T.diet,build:T.build});if(welt.schwere!==1)d.schwere=welt.schwere;if(alterWerte.alter<ALTER_BIS)d.alter=alterWerte.alter;return d;}
 // DIE WELT KOMMT AN (das enter des Tors; der Studio-Griff spricht denselben Weg): jeder Regler, der auf der Population der alten Welt
 // steht, folgt der der neuen; ein bewegter Regler ist das Wort des Spielers und bleibt — dieselbe Lesart wie das Werk der Brücke.
 // Fail-closed: eine Saat, die kein Wort und keine Zahl ist, oder eine Schwere ≤ 0 wirft beim Namen.
@@ -188,6 +189,9 @@ function deriveParams(){/* ULTRAGUSS U4: die Allometrie wohnt im Gesetzbuch (__t
 function buildAnimal(){
   disposeAnimal();P=deriveParams();
   var dials=dialsJetzt(),cache={};
+  // DIE GRÖSSE DES ALTERS (tetrapoda JUNG_GESTALT, Labor = Welt: die Welt trägt das Jungtier in der Größe seines Rumpfs) — Kalb und
+  // Alttier stehen im selben Maßstab
+  var MJa=MJ*(__tetrapodaCore.deriveTierParams(dials).jungRumpf||1);
   var s0=stufeAnlegen(STUFEN[0],dials,null,cache),s1=stufeAnlegen(STUFEN[1],dials,s0.baum,{}),teile=s0.baum.teile,m=s0.sk.masse||{};
   wolf=teile[s0.sk.root];
   H=m.H;sY=m.sY;hY=m.hY;sZ=m.sZ;hZ=m.hZ;lv=m.lv;by=m.by;tv=m.tv;bt=m.bt;
@@ -196,11 +200,11 @@ function buildAnimal(){
   var minY=Number.isFinite(sohle.min.y)?sohle.min.y:0;
   // DER BAUM DES LEIBS wie in der Welt (stamm `_tetrapodaSoulParts` → userData._tierBaum): die Bein-Maße des Kerns
   // (`tierBeinMass`, in der Ruhe der Vorlage vermessen), die Hüft-Höhe in Metern, der Schwanz
-  var bein=__tetrapodaCore.tierBeinMass(THREE,{teile:teile,root:s0.baum.root,minY:minY},MJ);
-  tierBaum={teile:teile,tailSegs:(s0.sk.tailSegs||[]).map(function(nm){return teile[nm];}).filter(Boolean),f:MJ,
-    beinL:(new THREE.Vector3().setFromMatrixPosition(teile.legHL.matrixWorld).y-minY)*MJ,bein:bein};
+  var bein=__tetrapodaCore.tierBeinMass(THREE,{teile:teile,root:s0.baum.root,minY:minY},MJa);
+  tierBaum={teile:teile,tailSegs:(s0.sk.tailSegs||[]).map(function(nm){return teile[nm];}).filter(Boolean),f:MJa,
+    beinL:(new THREE.Vector3().setFromMatrixPosition(teile.legHL.matrixWorld).y-minY)*MJa,bein:bein};
   // DIE HÜLLE DES LEIBS (die Welt: `_leibHuelle`): die Gestalt × meterJeEinheit, die Sohle auf dem Boden
-  var huelle=new THREE.Group();huelle.scale.setScalar(MJ);huelle.position.y=-minY*MJ;huelle.add(s0.baum.root);
+  var huelle=new THREE.Group();huelle.scale.setScalar(MJa);huelle.position.y=-minY*MJa;huelle.add(s0.baum.root);
   leib=new THREE.Group();leib.add(huelle);leib.userData._tierBaum=tierBaum;laborUhr=0;aktionTakt=0;
   // der Wurf: L0 wirft nach `schatten` der Zeile (1 = die Grobstufe ist ihr Zwilling), L1 mit ihrem Teil `wurf.seh`
   var z1=BZ[STUFEN[1]],seh=z1.wurf&&Array.isArray(z1.wurf.seh)?z1.wurf.seh:null;
@@ -209,9 +213,9 @@ function buildAnimal(){
   gestalt={root:leib,l0:s0.liste,l1:s1.liste,m1:s1.liste.map(function(n){return n.material;}).filter(function(mt,i,a){return a.indexOf(mt)===i;}),istFern:null};
   if(kosten){kosten.messen({traverse:function(f){s0.liste.forEach(f);}},STUFEN[0]);kosten.messen({traverse:function(f){s1.liste.forEach(f);}},STUFEN[1]);}
   scene.add(leib);leib.updateMatrixWorld(true);stufeSchalten();
-  if(contactShadow){contactShadow.scale.setScalar(H*0.55*MJ);contactShadow.position.set(0,0.002,0);}
+  if(contactShadow){contactShadow.scale.setScalar(H*0.55*MJa);contactShadow.position.set(0,0.002,0);}
   folgen(0,0);
-  var aug=camera.position.clone().sub(controls.target);controls.target.set(0,sY*0.38*MJ,0);camera.position.copy(controls.target).add(aug);controls.update();emo.set(emoMode);gangTakt(0);document.getElementById('loading').style.display='none';
+  var aug=camera.position.clone().sub(controls.target);controls.target.set(0,sY*0.38*MJa,0);camera.position.copy(controls.target).add(aug);controls.update();emo.set(emoMode);gangTakt(0);document.getElementById('loading').style.display='none';
 }
 function init(){
   // DIE HÜLLE (K41): Sitzung (Undo/Redo über T samt Gattung) + der EINE Generator + die Kosten-Leiste der Labor-Gestalt.
@@ -236,7 +240,7 @@ function init(){
   document.querySelectorAll('#stufen button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#stufen button').forEach(function(b2){b2.classList.toggle('active',b2===b);});stufeWahl=b.dataset.s;stufeSchalten();});});
   document.querySelectorAll('#emotions button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#emotions button').forEach(function(b2){b2.classList.remove('active');});b.classList.add('active');emoMode=b.dataset.e;emo.set(emoMode);});});
   gangRegler=AnazhHuelle.regler(document.getElementById("gang"),[{id:"tempo",lab:"Tempo v̂ (Froude-Wurzel)",min:0,max:4,step:0.05,def:0}],{werte:gangWerte,gruppen:false,ruheMs:0});
-  alterRegler=AnazhHuelle.regler(document.getElementById("alter"),[{id:"alter",lab:"Alter (Jahre) — ab "+alterWerte.alter+" das Alttier",min:0,max:alterWerte.alter,step:0.25,def:alterWerte.alter}],{werte:alterWerte,gruppen:false,ruheMs:200,nachRuhe:function(){buildAnimal();}});
+  alterRegler=AnazhHuelle.regler(document.getElementById("alter"),[{id:"alter",lab:"Alter (Jahre) — ab "+alterWerte.alter+" das Alttier",min:0,max:alterWerte.alter,step:0.05,def:alterWerte.alter}],{werte:alterWerte,gruppen:false,ruheMs:200,nachRuhe:function(){buildAnimal();}});
   // DAS FENSTER IN DEN KERN (die EINE Matrix-Tafel der Hülle, dieselbe im Körper-Studio): die Phasen des Leibs, die Pfoten,
   // das Lot der Rumpf-Wurzel über der Stützfläche der stehenden Pfoten
   matrixTafel=AnazhHuelle.matrix({ziel:document.body,quelle:'tetrapoda tierPose — der Leib der Welt',lesen:function(){
