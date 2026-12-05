@@ -115,17 +115,36 @@ function demoteB(bi){ const B=dorfB[bi]; if(!B||!B.dyn) return;                 
   for(let k=dorfRauch.quellen.length-1;k>=0;k--) if(dorfRauch.quellen[k].bi===bi) dorfRauch.quellen.splice(k,1);
   if(B.huelle) solids.push(B.huelle);                                                        // HAUS-LEBENSZYKLUS: fern trägt wieder die Hülle — kein Geister-Haus (vorher 0 Solids nach der Demotion)
   B.lod='chunk'; B.dyn=false; B.H=null; rebakeChunk(B.chunk); }
+// DER RING AM AUGE (E3, EIN Wert an EINER Stelle): Ein- und Austritt der Promotion sind die Grenze der Stufe 1 jedes Hauses am
+// Schirm der Bühne — das Gesetz der Welt (studio-bruecke `_archStufenGrenzen`: foundry-core LOD_AUGE.grenzen an der Tafel des
+// Wirts LOD_SCHIRM, der Fehler der Vorlage = die Kultur, innen = der Umkreis des Grundrisses / (1 − h)); hinein bei (1 − h)·ab,
+// hinaus bei (1 + h)·ab wie LOD_AUGE.stufe. Bis hier galten 38/60 m in jedem Haus und an jedem Schirm. lodPlan bleibt rein: es
+// liest den Abstand in Einheiten von ab. Neu gerechnet, wenn das Dorf, die Zeilen der Leinwand oder das Sichtfeld wechseln.
+let ringMemo=null;
+function ringAmAuge(){
+  const zeilen=renderer.domElement.height, key=zeilen+'|'+camera.fov;
+  if(ringMemo&&ringMemo.key===key&&ringMemo.dorfB===dorfB) return ringMemo;
+  const W=STUDIO.buehne.wirt&&STUDIO.buehne.wirt.constructor, KS=window.__terrainCore&&window.__terrainCore.LOD_AUGE;
+  if(!KS) throw new Error('fachwerk: der Ring am Auge fehlt (foundry-core LOD_AUGE)');
+  if(!W||!W.LOD_SCHIRM) return null;                                                             // der Wirt der Bühne steht noch nicht: bis dahin wird kein Haus befördert
+  const TS=W.LOD_SCHIRM, L=W._studioRenderConfig.lod, f=KS.brennweite(TS, zeilen, camera.fov);
+  let h=TS.hyst;
+  const ab=dorfB.map(B=>{ const G=KS.grenzen(TS, L.kindStages.haus, L.budget&&L.budget.haus, false, hh=>Math.hypot(B.q.obb.ex,B.q.obb.ez)/(1-hh),
+      s=>KS.wechsel(TS, 'haus', s, 1, f, W.KAM_FOV_GRAD, B.p.kultur, L.budget));
+    h=G.h; return G.grenzen[0].ab; });
+  return ringMemo={key, dorfB, ab, h, rin:1-h, rout:1+h}; }
 function lodTick(now){ if(!dorf||!dorfB) return; if(now-lastLOD<240) return; lastLOD=now;     // DREI-RING-STREAMING, ZEITGESCHNITTEN: Bau und Einbau in getrennten Ticks — der schwerste Frame halbiert
   const T0=performance.now();
   const px=camera.position.x, pz=camera.position.z;
   const fw=new THREE.Vector3(); camera.getWorldDirection(fw); const fl=Math.hypot(fw.x,fw.z)||1, fx=fw.x/fl, fz=fw.z/fl;   // BLICK-GESETZ: was der Spieler ANSIEHT, lädt zuerst — Rücken wartet
   const vprio=(dx,dz,d)=>{ if(d<0.001)return 0; return d*(1.12-0.5*((dx*fx+dz*fz)/d)); };    // vorn ≈ 0.62·d, hinten ≈ 1.62·d — nur Reihenfolge, nie Ring-Grenzen
+  const RG=ringAmAuge(); if(!RG) return;
   const list=dorfB.map((B,i)=>{ const dx=B.q.obb.cx-px, dz=B.q.obb.cz-pz, d=Math.hypot(dx,dz);
-    return {i, dist:d, pr:vprio(dx,dz,d), lod:(B.lod==='voll'?'voll':'proxy'), dyn:B.dyn, kern:B.kern}; });
-  const act=lodPlan(list, (dorf&&dorf.maxDyn)||5, 38, 60);
+    return {i, dist:d/RG.ab[i], pr:vprio(dx,dz,d), lod:(B.lod==='voll'?'voll':'proxy'), dyn:B.dyn, kern:B.kern}; });   // dist in Einheiten der Grenze des Hauses, pr in Metern
+  const act=lodPlan(list, (dorf&&dorf.maxDyn)||5, RG.rin, RG.rout);
   for(const i of act.demote) demoteB(i);
   if(promoPend){ const B=dorfB[promoPend.bi];                                                 // PHASE 2: fertigen Bau einbauen — oder verwerfen, wenn der Spieler weiterzog
-    const weg=!B||B.lod!=='chunk'||Math.hypot(px-B.q.obb.cx, pz-B.q.obb.cz)>60;
+    const weg=!B||B.lod!=='chunk'||Math.hypot(px-B.q.obb.cx, pz-B.q.obb.cz)>RG.ab[promoPend.bi]*RG.rout;
     if(weg){ promoPend.st.g.traverse(o=>{ if(o.geometry)o.geometry.dispose(); }); } else promoteFertig(promoPend);
     promoPend=null; }
   else if(act.promote.length) promoPend=promoteBauen(act.promote[0]);                         // PHASE 1: nur bauen — Einbau folgt im nächsten Tick
@@ -909,8 +928,9 @@ $('pTest').onclick=()=>{ const R=[];
           ortOk=Math.hypot(mx2-C.cx,mz2-C.cz)<70 && Math.hypot(mx2,mz2)>0.001===Math.hypot(C.cx,C.cz)>0.001; }
         ok('Orts-Sonde: Stufe-1-Rebake am Chunk-Zentrum', ortOk&&C.meshes.length>0);
         C.stufe=alt; rebakeChunk(ck); } }
-    let lp=0; for(let tr2=0;tr2<10;tr2++){ const L2=[]; for(let i2=0;i2<40;i2++)L2.push({i:i2,dist:Math.random()*120,lod:Math.random()<0.6?'proxy':'voll',dyn:Math.random()<0.2,kern:Math.random()<0.2});
-      const a2=lodPlan(L2,5,38,60); for(const i2 of a2.promote){ const b2=L2.find(x=>x.i===i2); if(b2.lod!=='proxy'||b2.kern||b2.dist>=38)lp++; } }
+    const RG=ringAmAuge(); ok('LOD-Ring am Auge (der Wirt der Bühne steht)', !!RG);
+    let lp=0; if(RG) for(let tr2=0;tr2<10;tr2++){ const L2=[]; for(let i2=0;i2<40;i2++){ const d2=Math.random()*3; L2.push({i:i2,dist:d2,pr:d2*40,lod:Math.random()<0.6?'proxy':'voll',dyn:Math.random()<0.2,kern:Math.random()<0.2}); }
+      const a2=lodPlan(L2,5,RG.rin,RG.rout); for(const i2 of a2.promote){ const b2=L2.find(x=>x.i===i2); if(b2.lod!=='proxy'||b2.kern||b2.dist>=RG.rin)lp++; } }
     ok('LOD-Ring-Invarianten', lp===0);
   }catch(e){ R.push('✗ AUSNAHME: '+e.message); }
   const fails=R.filter(r2=>r2[0]==='✗').length;
