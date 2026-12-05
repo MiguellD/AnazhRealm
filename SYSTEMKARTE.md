@@ -451,3 +451,79 @@ EINE Engine: 1 von 12 trusted Studios (~8 %); Hüllen-UI 12/12; Foundry-Worker a
 - Gelesen wurde integ-probe 419efefc, nicht main f45ee994; Zeilenangaben verschieben sich mit jedem Merge.
 - Der Prüf-Apparat (143 diag-*) ist gezählt, nicht einzeln gelesen; die Zahlen 72 Null-Renderer / 25 Pixel / 7 Frame-Zeit stammen aus einem Grep-Zensus.
 - Kosten der Schnitte gegen E (VRAM je Hebung, Befehle einer Stadt, Ofen-Budget der Bewohner) sind benannt, nicht gemessen.
+
+---
+
+## 7 EINHEIT — Quer-Systeme × Studios (einheit 1, 5.12., gelesen an welt 133e02e4)
+
+**Zwillinge je Quer-System:** LOD 4 · Stoff 6 · Alter 5 · Physik 11 (g ×8, Wind ×1, Reibung ×2) · Zeit 7 · Saat 10 · Klima 3 · Licht 7 —
+**Studios ohne gemeinsame Bühne: 8 von 14** (16 Verzeichnisse in `worlds/` ohne `huelle`; `skeleton` ist ein Handschlag ohne Bild,
+`neuntes-buch` eine Fixture). Gelesen per Grep und Ausschnitt, `Datei:Zeile` gilt für welt 133e02e4; „ungelesen“ heißt ungelesen.
+
+**Die Wurzel:** die Quer-Gesetze wohnen im WIRT statt im Kern — der Schirm der Stufe (`stamm/vegetation-streu.js:3622`), der Stoff
+(`stamm/stoff-material.js:1200`), der Wind (`stoff-material.js:398`), Flechte und Feuchte (`stamm/gelaende-boden.js:3852/:3867`), die
+Sonnenbahn (`welt-licht.js:1240`, lädt nur auf der Seite, nie im `voxel-worker`). Ein Faden oder ein Studio kann sie nicht lesen, also
+schreibt jeder seine Kopie: der Worker spiegelt LICHEN und FEUCHTE hart (`voxel-worker.js:4451/:3186`), gelaende-core rechnet die
+Deklination selbst, das Terrain-Labor seinen Wind, jeder Kern seine Stoff-Zahlen. Chokepoint: ein Gesetz, das zwei Orte lesen, ist eine
+reine Funktion in einem Kern des Manifests — der Wirt und die Bühne lesen sie, keiner hält eine Zahl davon.
+
+| Studio · Kern | 1 Stufe am Auge | 2 Stoff | 3 Alter/Patina | 4 Physik | 5 Zeit/Epoche | 6 Saat | 7 Klima/Feuchte | 8 Licht/Sonne | 9 Bühne |
+|---|---|---|---|---|---|---|---|---|---|
+| Wirt (Stamm · welt-licht) | ✓ Quelle `_wechselGesetz` vegetation-streu.js:3622 + `LOD_SCHIRM` :3422 (im Stamm) | ✓ Quelle `_substanceCharacter` stoff-material.js:1200 (im Stamm) | ✗ `LICHEN` gelaende-boden.js:3852 ⇄ Spiegel voxel-worker.js:4451 | ✗ g daten.js:82 · koerper-bewegung.js:95 · koerper-frei.js:631 (fail-soft −9,81); Wind ✓ `_windAt` stoff-material.js:398 | ✓ ein Schreiber `timeOfDay` bild-himmel.js:4001 | ✓ 11 Stamm-Dateien lesen `__samenCore` | ✗ `FEUCHTE` gelaende-boden.js:3867 ⇄ voxel-worker.js:3186; Wetter ✓ `_wetterFeldAm` bild-himmel.js:4167 | ✓ `sonnenBahn` welt-licht.js:1240 | — |
+| gelaende (Welt-Modus) | ungelesen (`_voxelChunkLodFor`) | ungelesen (Boden-Palette) | ✗ `moosKlima`/`moosDeckung` gelaende-core.js:5893/:5978 | ✗ g 9,80665 :1451 | ✗ Deklination auf dem Kreis :1466/:1615 | ✗ `saatHash` :545 (byte-gleich `samenHash`) · `zufall` :553 | ✗ `ortKlima` :8217 · `temperatur` :2260, liest planet-core 0× | ✗ :1466/:1615 | ✓ Welt-Engine |
+| wolken (Welt-Modus) | — | — | — | — | ✗ Bühne `buehnenTag` dekl 0 wolken-core.js:226 (Welt ✓ bild-himmel.js:4141) | — | ✓ Welt · Bühne aus Reglern | ✓ Welt | ✓ Welt-Engine |
+| planet (kein Studio) | — | — | — | ✗ g 9,81 `PLANET_ERDE` planet-core.js:275 (Kandidat der Quelle) | — | ✗ `planetHash` :159 · `planetZufall` :165 | ✓ Kandidat `planetKlima` :2975 | — | — |
+| terrain (phyto · foundry) | ✗ `updateTreeLOD` phytogenesis.js:2731 (Meter d0 12 / d1 26, foundry-core.js:449) | ungelesen | — | ✗ Wind foundry-core.js:62 · phytogenesis.js:3847 | ungelesen | ✓ phyto-core.js:24 · foundry-core.js:11 | ✓ Quelle Wetter `wetterAt` phyto-core.js:5795 | ✗ eigene Lichter + Ton (7) | ✗ WebGL r128 phytogenesis.js:531 |
+| fachwerk (+ stadt · flur · wehr) | ✗ `lodPlan` fachwerk-core.js:7515 (Ring 38/60 m, fachwerk.js:125) | ✗ eigene Stoffe :3477 (holz r 0,88) | ✗ `STOFF_ALTER` :400 · `GEFUEGE_GESETZ` :3084 | ungelesen | ✗ `ZEIT_GESETZ` :18475 (4 Tageszeiten, 0 Leser) · Epochen :6078/:7006 | ✓ `ausZufall` :10617 · ✗ `dorfWuerfel` :7323 · `_noise01` :4028 · `netzHash` stadt-core.js:590 | ✗ `klimaAbstand` :7263 | ✓ Bühne, ohne Welt-Himmel | ✓ `studio()` |
+| schmiede | — Regler | ✗ eigene PBR :82 · `STOFF_GESETZ` :2885 | ✗ Patina `hnoise` :478 | ✗ g 9,81 :2276 | — Uhr aus `?uhr` | ✓ `arenaStrom` · ✗ `hnoise` :478 | — | ✓ + Welt-Himmel schmiede.js:1273 | ✓ `buehne()` |
+| garage (vehicle) | — Regler | ✗ `EPOCHE_STOFF_ART` vehicle-core.js:341 (bronze r 0,38 :357) | — | ✗ G 9,8 :4676 · Reibung :4123 | ✗ `EPOCHE_GESETZ` :7171 | ungelesen | — | ✓ + Welt-Himmel garage.js:791 | ✓ `buehne()` |
+| portale (porta) | — Regler (Buch-`ab` 9,5/12 m :87) | ✗ porta-core.js:1216 (knochen r 0,72) | — | — | — Uhr aus `?uhr` | ✓ :213 | — | ✓ Bühne, ohne Welt-Himmel | ✓ `studio()` |
+| koerperstudio (koerper) | ✗ Buch-`ab` 40 m koerper-core.js:49 (die Welt liest `LOD_SCHIRM.koerper`) | ✗ `MATERIAL_KLASSEN` :873 | — | g ✓ Parameter :11992 · Reibung eigen `VERB_GESETZ` | ✗ Jahres-Achse `ALTER_GESETZ` :1923 (1300 → 2000) | ungelesen | — | ✗ eigene Lichter koerperstudio.js:83 | ✗ WebGL r128 :83 |
+| tetrapoda | ✗ Buch-`ab` 35 m tetrapoda-core.js:46 | ✗ `TIER_MATERIAL_KLASSEN` :4535 | — | ✗ g 9,81 :1417 | — | ✗ `verhaltenHash` :3726 | — | ✗ tetrapoda.js:214 | ✗ WebGL r128 :214 |
+| klang | — | — (`SUBSTANZ` :2114 eigene Namen) | — | ✓ Wind als Parameter klang-core.js:884 | — | ✓ `umweltRng` :546 · ✗ `Math.random` :2413/:2431/:2726 | — | — | ✗ 2D + Audio; Motor ohne Worklet spielt still die Tafel :2723 |
+| fluid · translated | ungelesen | ungelesen | ungelesen | ungelesen | ungelesen | ungelesen | ungelesen | ✗ eigene Lichter translated.js | ✗ WebGL r134 fluid.js:34 · translated.js:98 |
+| begegnung · schwarm | — | — | — | — | — | ungelesen | — | — | ✗ 2D-Canvas |
+
+Je Quer-System die kanonische Quelle heute — oder wo sie hingehört (Kriterium der Gruppe `same.*`, Kern):
+1. **Stufe am Auge** — die Quelle steht, aber im Wirt: `_wechselGesetz` am `LOD_SCHIRM` (Bildpunkt-Fehler, Hysterese); sie gehört als reine
+   Funktion neben `PORTAL_RENDER_CONFIG.lod` in **foundry-core** (`same.entfaltung.schirm`), dann wählt auch `studio()` die Stufe am Auge statt am Regler.
+2. **Stoff** — keine Kern-Quelle, sechs Kerne halten eigene Farbe/Rauheit/Metall; sie gehört in **schmiede-core `STOFF_GESETZ`** (`same.physik.stoffe`),
+   weil fachwerk und vehicle laut `cores.manifest.json` schmiede schon lesen.
+3. **Alter/Patina** — fehlt ganz; vier Gesetze ohne gemeinsamen Eingang (Holz/Reet, Moos am Fels, Flechte, Stahl-Patina). Sie gehört als
+   Funktion Alter × Feuchte × Stoff an die Stoff-Tafel in **schmiede-core** (`same.gedaechtnis.alter`).
+4. **Physik** — g fehlt als Quelle (8 Stellen, 9,8 · 9,80665 · 9,81, eine fail-soft); sie gehört an den Planeten der Saat, **planet-core**
+   `PLANET_ERDE` (`same.physik.koerper`, `same.massstab.physik`); der Wind ist `_windAt` im Wirt und gehört zu `WIND_FELD` in **phyto-core** (`same.physik.flug`).
+5. **Zeit** — der Tag steht (ein Schreiber, `sonnenBahn`); die Epoche fehlt: drei Jahres-Achsen (fachwerk, vehicle, koerper); sie gehört in
+   **stadt-core** (Funktions-Kern, `siedlungsEpoche`), `same.kopplung.zeitreise`.
+6. **Saat** — **samen-core** ist die Quelle (22 Leser); ihr fehlt der Orts-Hash (k, a, b, c → [0, 1)), darum bauen sieben Kerne ihren eigenen (`same.entfaltung.gleichheit`).
+7. **Klima** — zwei Gesetze ohne Kopplung: `planetKlima` und gelaende `ortKlima`; die Quelle gehört nach **planet-core** (`same.kopplung.erdsaat`),
+   gelaende liest sie, die Feuchte des Bodens wird eine Kern-Funktion statt Wirt-Tafel mit Worker-Spiegel.
+8. **Licht** — **welt-licht.js** `sonnenBahn`/`buehne` ist die Quelle; die Bahn ist reine Rechnung und gehört in einen Kern, den der Faden lädt
+   (**planet-core**, er trägt `neigungRad`), sonst bleibt gelaende-core:1466/:1615 der Zwilling.
+9. **Bühne** — **huelle.js** `buehne` :2281 → `__weltLicht.buehne` :1774, `studio()` :2917 ist die Quelle; von der Welt nimmt sie nur Avatar,
+   DSL, Panorama-Bitte und (garage, schmiede) den Himmel — nie die Saat der Welt, die Stufe am Auge, die Welt-Uhr, das Klima (`same.entfaltung.reise`).
+
+### Die ersten fünf Schnitte (nach Hebel: Kerne × Studios, die billiger werden)
+
+| # | Schnitt | Wurzel (Datei:Funktion) | Klasse, die fällt | Zahl vorher → Ziel | Buch |
+|---|---|---|---|---|---|
+| E1 | Der Orts-Hash in den Samen-Kern | `samen-core.js` neu `samenOrt(k,a,b,c)`; die Leser `gelaende-core.js:545/:553`, `planet-core.js:159/:165`, `fachwerk-core.js:4028/:7323`, `stadt-core.js:590`, `tetrapoda-core.js:3726`, `schmiede-core.js:478`, `klang-core.js:2413/:2431/:2726` | eigener Zufall im Kern | Zufalls-Zwillinge 10 → 0, Kerne mit eigenem Hash 7 → 0 (erst byte-gleich umziehen, dann vereinen; nur `saatHash` ist heute schon byte-gleich) | EINHEIT (Radeon) |
+| E2 | Die Bühne nimmt die Welt | `worlds/huelle/huelle.js:studio()` :2917 nimmt beim `enter` Himmel, Uhr und Saat der Welt (wie `garage.js:791`); koerperstudio, tetrapoda, terrain, translated, fluid auf `studio()` | eigener Renderer, eigenes Licht, Uhr aus der Adresse | Studios ohne gemeinsame Bühne 8 → 3 (die 2D-Seiten klang · begegnung · schwarm benannt), Bühnen ohne Welt-Himmel 2 → 0 | OMEN · A/B (Hülle); tetrapoda mit GTX 1050 |
+| E3 | Die Stufe am Auge in den Kern | `stamm/vegetation-streu.js:_wechselGesetz` :3622 + `LOD_SCHIRM` :3422 → foundry-core, `studio()` liest sie | Stufen-Wahl in Metern | LOD-Zwillinge 4 → 0 (`lodPlan`, `updateTreeLOD`, `ab` koerper/tetrapoda) | EINHEIT (Radeon) |
+| E4 | EINE Stoff-Tafel, das Alter an ihr | `schmiede-core.js:STOFF_GESETZ` :2885 trägt Farbe · Rauheit · Metall · Alter(Feuchte); fachwerk :3477, vehicle :341, porta :1216, koerper :873, tetrapoda :4535 lesen; `LICHEN` + Worker-Spiegel fallen | Stoff-Zahlen und Alter je Kern | Stoff-Tafeln 6 → 1, Alters-Gesetze 5 → 1 | EINHEIT, mit OMEN · D (vehicle) |
+| E5 | Der Planet ist die Quelle des Orts | `planet-core.js` gibt g, `planetKlima` und die Sonnenbahn (aus `welt-licht.js:sonnenBahn` :1240 als reine Funktion); gelaende `ortKlima` :8217 und :1466/:1615 lesen sie | Konstanten des Orts je Kern | g-Stellen 8 → 1 (fail-soft koerper-frei.js:631 fällt), Deklinations-Zwillinge 2 → 0, Klima-Gesetze ohne Kopplung 2 → 1 | EINHEIT, mit dem Buch planet |
+
+### Dateien zum Teilen (Köpfe seit 1.12. an welt ohne Versions-Stufen; „Präfixe“ = verschiedene Betreff-Präfixe als Maß der Bücher)
+
+Die Nähte sind nach Abschnitt und Methoden-Gruppe gelesen; ob die Gruppen einander rufen, ist UNGELESEN (kein Aufruf-Graph gezogen).
+
+| Datei | Zeilen | Köpfe · Präfixe | Naht |
+|---|---|---|---|
+| Versions-Stufe (12 × `index.html`, `package.json`, `CLAUDE.md`, `stamm/dirigent-kern.js` …) | — | 272 Stufen seit 1.12., je 18 Dateien / 189 Zeilen | kein Teilen, das Gegenteil: `?v=` in EINE Datei — heute trägt jede Landung 18 Dateien in jeden fremden Baum (Buch fluss) |
+| `scripts/werkbank.cjs` | 10 585 | 120 · 20 (fluss 50, omen-c 22) | Welt-Tür + Akte (1–4 500, `starte`) · Folge/Abdruck/Urteil/Nerv (4 500–7 000) · Reflex/Karte/Einfluss (7 000–7 500) · Blick (7 500–7 700) · Studio (7 700–8 900) · Werk/Buch (9 000–9 340) · Verteiler (9 348–) |
+| `fachwerk-core.js` | 20 167 | 107 · 32 | Haus-Gestalt (1–6 000) · Siedlung/Chronik/Epoche/Grammatik (6 000–9 400, :6960/:7069/:7156 → stadt-core) · Haus-Plan + Stufen-Quelle (9 477–10 600) · Ausstattung (11 016–13 200) · Markt/Ort am Gelände (15 297–18 400) · Labor-Daten (18 416–, `ZEIT_GESETZ` tot) |
+| `koerper-core.js` | 16 488 | 60 · 13 (tag 23, leib 10) | Leib-Gestalt (1–6 300) · Verhalten/Tag/Wirtschaft (6 339–11 800) · Geräte-Physik (11 799–12 557) · Gang (12 557–14 900) · Gitter (14 900–) |
+| `stamm/siedlung-bewohner.js` | 8 008 | 91 · 25 (tag 38) | Rauch + Seuche (1–2 000) · Bestand/Scheune/Stoffstrom (2 000–3 000) · Takt (3 000–4 000) · Spiel/Ball/Elo (4 000–5 000) · Stand/Dichte/Wahl/Netz (5 000–) |
+| `stamm/siedlung-ort.js` | 6 934 | 67 · 18 | Ort/Haus/Mühle (1–2 000) · Dorf-Zug (2 000–5 000) · Wachstum/Stadt (5 000–6 000) · Wegenetz/Grenze (6 000–, → siedlung-wege.js, Buch flur) |
+| `stamm/studio-bruecke.js` | 5 538 | 47 · 13 (fluss 18) | Tausch/Faden (1–2 000, Buch fluss) · Foundry-Dienst/Rang/Pumpe (2 000–5 000) · Arch-Ziegel (5 000–) |
+| `stamm/daten.js` | 3 409 | 31 · 13 | Wetter/Tag (13–184, → phyto `WX`) · Kreatur (258–412) · Wasser (416–); g :82 → planet-core (E5) |
