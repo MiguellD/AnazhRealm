@@ -1979,6 +1979,9 @@ function flurUrteil(FC, Gb) {
     for (let a = 0; a < pflug.length; a++)
         for (let b = a + 1; b < pflug.length; b++) {
             const [p, q] = [pflug[a], pflug[b]];
+            // die Gehre ist EIN Besitz mit ihrem Streifen (flur-core `flurMass`, flur26): ihre Bänder stoßen ohne Rain aneinander
+            const besitz = (x) => (x.gehre ? `${x.gehre.cx},${x.gehre.cz}` : `${x.cx},${x.cz}`);
+            if (besitz(p) === besitz(q)) continue;
             if (Math.abs(Math.sin(p.phi - q.phi)) > 1e-6) continue;
             const [c, s] = [Math.cos(p.phi), Math.sin(p.phi)];
             const [dx, dz] = [q.cx - p.cx, q.cz - p.cz];

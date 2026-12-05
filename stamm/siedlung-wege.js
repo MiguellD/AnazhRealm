@@ -3659,12 +3659,13 @@ class AnazhRealm_siedlung_wege {
             );
         }
         // Die ÄCKER (felder-Schicht): je Parzelle der Flur (fachwerk `flurPlan`, Plan v2 `felder`) ein gedrehtes Acker-Rechteck
-        // (Kanal G) — die Flur lebt im Boden, wo der Wirt sie liegen lässt (`_ackerLiegt`, dasselbe Urteil liest die Orte der Bewohner).
+        // (Kanal G) — die Flur lebt im Boden, wo der Wirt sie liegen lässt (`_ackerLiegt`, dasselbe Urteil liest die Orte der Bewohner);
+        // die Gehre am Weg (flur-core `gehre`, flur26) liegt, wo ihr Streifen liegt — ein Besitz, ein Urteil, keine Gehre ohne Streifen
         for (const fd of plan.felder || []) {
             if (!fd || !Number.isFinite(fd.cx) || !Number.isFinite(fd.ex)) continue;
             const wx = origin.x + fd.cx;
             const wz = origin.z + fd.cz;
-            if (!this._ackerLiegt(wx, wz)) continue;
+            if (!this._ackerLiegt(origin.x + (fd.gehre || fd).cx, origin.z + (fd.gehre || fd).cz)) continue;
             form({
                 typ: "kasten",
                 kanal: 1,
@@ -3871,7 +3872,9 @@ class AnazhRealm_siedlung_wege {
     // der Anteil des Ackers am Land des Orts — fachwerk `flurPlan`).
     _flurSprosse(plan, origin, key, box) {
         const FC = globalThis.__fachwerkCore;
-        const liegt = (plan.felder || []).filter((fd) => this._ackerLiegt(origin.x + fd.cx, origin.z + fd.cz));
+        const liegt = (plan.felder || []).filter((fd) =>
+            this._ackerLiegt(origin.x + (fd.gehre || fd).cx, origin.z + (fd.gehre || fd).cz)
+        ); // die Gehre mit ihrem Streifen
         const m2 = liegt.reduce((s, fd) => s + 4 * fd.ex * fd.ez, 0);
         const ks = FC.flurMass(liegt).ks; // die Form der Flur an ihrem Band: die Gewannflur am Vorbild, die Hang-Flur an ihren Böschungen
         const F = plan.flur;
