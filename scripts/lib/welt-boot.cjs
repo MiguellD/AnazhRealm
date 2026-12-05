@@ -1405,6 +1405,7 @@ function profileFegen(tmp = os.tmpdir()) {
         try {
             // EIN Versuch ohne Geduld: der Chrome eines toten Laufs ist seit 10 min tot — was dann noch hält (Virenscanner, ein
             // fremder Griff), hielt mit Geduld JEDEN Start 5 s je Profil an und steht hier beim Namen im Log
+            if (m && waiseFegen(d)) continue; // der Waise eines abgelösten Browsers: sein Profil fegt ein späterer Start
             if (m && !lebt(+m[1]) && Date.now() - fs.statSync(d).mtimeMs > 6e5 && !haelt(d)) loesche(d, 0);
         } catch {
             // ein Profil, das ein zweiter Starter im selben Augenblick fegt, oder eine Datei, die der Virenscanner hält: der nächste Start
@@ -1626,7 +1627,100 @@ function todesWache(browser, profil) {
     // der Tab-Tod, `taskkill` / SIGKILL am Prozess), nennt ihn vorher gewollt — sonst rief die Wache je Tod „ABSTURZ der Seite: die
     // Verbindung zum Browser riss“, und die Urteils-Wache las 12 rote Zeilen bei Exit 0
     browser.todGewollt = () => void (gewollt = true);
+    // das Lösen der Verbindung (`browserAbgeben`, die Übergabe der Tür) ist gewollt: der Browser lebt beim neuen Halter weiter
+    const los = browser.disconnect.bind(browser);
+    browser.disconnect = (...a) => ((gewollt = true), los(...a));
     return browser;
+}
+// DIE ÜBERGABE DES BROWSERS (werk 7 5.12., Schöpfer 15:33: „sofern etwas ändert, das durch die Pipeline fließt … müsste es auch ohne
+// Neustart gehen“): der Prozess einer Werkbank hielt seinen Browser als Kind — neuer Tür-Code lebte erst nach einem Neustart samt 2 min
+// Welt-Laden. Der neue Prozess B hängt sich an den LEBENDEN Browser (`DevToolsActivePort` seines Profils, `puppeteer.connect`,
+// dieselbe Todes-Wache), der alte A gibt ihn ab (`browserAbgeben`): er nimmt alle Hörer seines Prozess-Endes ab — Puppeteers
+// `#onDriverProcessExit` (tötete den Browser), das Löschen des Scratch-Profils (`weg`), die Fehler-Wache — und löst die Verbindung.
+// B trägt danach dasselbe Ende wie ein Starter (`anhaengen`). Das trägt nur ein ABGELÖSTER Browser (`starteAbgeloest`): der erste
+// Beweis an der Wegwerf-Tür (5.12.) zeigte, dass Windows den Browser mit A tötet — libuv hängt jedes nicht abgelöste Kind an den Job
+// seines Prozesses (KILL_ON_JOB_CLOSE), und Puppeteer startet Chrome auf Windows nie abgelöst (@puppeteer/browsers launch.js:162
+// `detached ??= platform !== "win32"`, der BrowserLauncher reicht die Option nicht durch). → der Browser
+const devPort = (profil) => {
+    try {
+        const dt = fs.readFileSync(path.join(profil, "DevToolsActivePort"), "utf8").split(/\r?\n/);
+        return dt[1] ? `ws://127.0.0.1:${dt[0]}${dt[1]}` : null;
+    } catch {
+        return null;
+    }
+};
+// DER BESITZER DES BROWSERS (`<profil>/anazh-besitzer`: node-PID · Chrome-PID): ein abgelöster Browser überlebt einen harten Kill
+// seines Besitzers — der nächste Start (`profileFegen`, `starteAbgeloest` am eigenen Profil) beendet den Waisen, wenn der Besitzer tot
+// ist und ein Chrome das Profil hält (`haelt`; nie eine Welt ohne Tür neben einer neuen)
+const BESITZER = "anazh-besitzer";
+const waiseFegen = (d) => {
+    try {
+        const b = JSON.parse(fs.readFileSync(path.join(d, BESITZER), "utf8"));
+        if (lebt(b.node) || !lebt(b.chrome) || !haelt(d)) return false;
+        process.kill(b.chrome);
+        console.log(`[welt-boot] Waise beendet: Chrome ${b.chrome} an ${d} (sein Besitzer ${b.node} ist tot)`);
+        return true;
+    } catch {
+        return false;
+    }
+};
+async function anhaengen(profil, ws, pid, o = {}) {
+    const browser = await require("puppeteer").connect({ browserWSEndpoint: ws, defaultViewport: o.defaultViewport ?? null, protocolTimeout: o.protocolTimeout }); // prettier-ignore
+    if (!pid) {
+        const cdp = await browser.target().createCDPSession();
+        const info = await cdp.send("SystemInfo.getProcessInfo").catch(() => null);
+        await cdp.detach().catch(() => {});
+        pid = info && (info.processInfo.find((p) => p.type === "browser") || {}).id;
+    }
+    fs.writeFileSync(path.join(profil, BESITZER), JSON.stringify({ node: process.pid, chrome: pid }));
+    const ende = () => {
+        if (pid) {
+            try {
+                process.kill(pid);
+            } catch {}
+        }
+        if (o.loeschen) loesche(profil);
+    };
+    process.on("exit", ende);
+    for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.off(sig, signalEnde).on(sig, signalEnde);
+    const zu = browser.close.bind(browser);
+    browser.close = (...a) => zu(...a).then((x) => (process.off("exit", ende), o.loeschen && loesche(profil), x));
+    Object.assign(browser, { profil, abgeloest: { pid, profil } });
+    return browser;
+}
+async function browserUebernehmen(profil, o = {}) {
+    const ws = devPort(profil);
+    if (!ws) throw new Error(`welt-boot: das Profil ${profil} trägt keinen DevTools-Port — kein Browser zum Übernehmen`);
+    return todesWache(await anhaengen(profil, ws, null, { ...o, loeschen: /[\\/]anazh-\d+-/.test(profil) }), profil);
+}
+// DER ABGELÖSTE START (`startePuppeteer({ abgeloest: true })`, die Werkbank): Chrome mit Puppeteers eigenen Schaltern (`defaultArgs`,
+// dieselbe Liste wie `launch`), abgelöst und ohne Röhren gestartet, angehängt über `DevToolsActivePort` — er überlebt seinen Starter
+async function starteAbgeloest(opt) {
+    const pp = require("puppeteer");
+    const ign = opt.ignoreDefaultArgs;
+    const args = ign === true ? [...(opt.args || []), `--user-data-dir=${opt.userDataDir}`] : pp.defaultArgs(opt).filter((x) => !(Array.isArray(ign) && ign.includes(x))); // prettier-ignore
+    args.push("--remote-debugging-port=0");
+    waiseFegen(opt.userDataDir);
+    fs.rmSync(path.join(opt.userDataDir, "DevToolsActivePort"), { force: true });
+    const kind = require("child_process").spawn(opt.executablePath || pp.executablePath(), args, { detached: true, stdio: "ignore", env: opt.env }); // prettier-ignore
+    kind.unref();
+    const frist = Date.now() + (opt.timeout ?? START_FRIST_MS);
+    let ws;
+    while (!(ws = devPort(opt.userDataDir))) {
+        if (kind.exitCode != null) throw new Error(`Chrome endete beim abgelösten Start mit Code ${kind.exitCode}`);
+        if (Date.now() > frist) {
+            try {
+                process.kill(kind.pid);
+            } catch {}
+            throw new Error(`kein DevToolsActivePort binnen ${(opt.timeout ?? START_FRIST_MS) / 1000} s`);
+        }
+        await new Promise((r) => setTimeout(r, 50));
+    }
+    return anhaengen(opt.userDataDir, ws, kind.pid, opt);
+}
+function browserAbgeben(browser) {
+    process.removeAllListeners("exit");
+    return browser.disconnect();
 }
 // DER START TRÄGT SEIN REZEPT (z396, 12.11.: drei neue Fälle des Selbsttests starteten `{ headless: true }` ohne Rezept — lokal GRÜN, auf dem
 // Linux-Läufer fehlte --no-sandbox und der Start starb ohne Namen, „Failed to launch the browser process: Code: null", 2/2): jede
@@ -1647,7 +1741,7 @@ const startTaeter = (e, rezept, ms, frist, eigen) => {
 async function startePuppeteer(rezeptOpt) {
     if (!rezeptOpt || !REZEPTE[rezeptOpt.__rezept])
         throw new Error(`welt-boot: ein Browser ohne Rezept — jeder Start über browserOptionen({ art }) (${Object.keys(REZEPTE).join(" · ")}); ohne Rezept fehlen die Schalter der Plattform (--no-sandbox auf dem Linux-Läufer)`); // prettier-ignore
-    const { __rezept, ...o } = rezeptOpt;
+    const { __rezept, abgeloest, ...o } = rezeptOpt;
     o.headless &&= process.env.LINSE_SICHTBAR !== "1";
     profileFegen();
     // DAS ABBILD AUF JEDER PLATTFORM (w28-seiten-tod, CI 43356443158): die Wache liest den Tod eines Seiten-Prozesses aus seinem
@@ -1668,8 +1762,7 @@ async function startePuppeteer(rezeptOpt) {
     };
     const starte = (opt, eigen) => {
         const [t0, frist] = [Date.now(), opt.timeout ?? START_FRIST_MS];
-        return require("puppeteer")
-            .launch({ ...opt, timeout: frist })
+        return (abgeloest ? starteAbgeloest({ ...opt, timeout: frist }) : require("puppeteer").launch({ ...opt, timeout: frist }))
             .catch((e) => Promise.reject(startTaeter(e, __rezept, Date.now() - t0, frist, eigen)));
     };
     if (o.userDataDir) return todesWache(await starte(mitAbbild(o.userDataDir), false), o.userDataDir);
@@ -2468,6 +2561,8 @@ module.exports = {
     ortZug,
     starteBrowser,
     startePuppeteer,
+    browserUebernehmen,
+    browserAbgeben,
     tempNeu,
     lebt,
     loesche,

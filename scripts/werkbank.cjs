@@ -120,7 +120,7 @@
 // Zeit-Urteile (band, gpu-bank) zählen nur mit `--echt` unter dem GPU-Schloss. `bild` nimmt py/ly mit `+` über dem Boden.
 "use strict";
 require("./lib/kein-fenster.cjs"); // KEIN FENSTER: kein Kind dieses Werkzeugs öffnet eine Konsole (Schöpfer 4.12.: „du basht 100 fenster“)
-const { fehlerText, statikServer, startePuppeteer, werkbankRuf, werkbankTor, seitenAbbruch, ROOT: root, selbsttestEnde, sleep, hauptLauf, argOpt: opt, pngDatei, WARTEN_SEITE, ausDatei, path, fs, stammLib, jsonLesen, jsonSchreiben, ortZug, halteBis } = require("./lib/welt-boot.cjs");
+const { fehlerText, statikServer, startePuppeteer, browserUebernehmen, browserAbgeben, werkbankRuf, werkbankTor, seitenAbbruch, ROOT: root, selbsttestEnde, sleep, hauptLauf, argOpt: opt, pngDatei, WARTEN_SEITE, ausDatei, path, fs, stammLib, jsonLesen, jsonSchreiben, ortZug, halteBis } = require("./lib/welt-boot.cjs");
 const http = require("http");
 const AA = require("./lib/ausgabe-aufnahme.cjs");
 const { AUSGABE_INSTALL, wetterUrteil, buehneSelbsttest, nahFolgtSelbsttest, schussSelbsttest } = AA;
@@ -235,6 +235,13 @@ const GPU_FEHLER = hat("gpu-fehler");
 // `umstellen --ort` stellt den Ort, wie er im Haushalt steht — der Dorf-Ort schaltet den Zug dort wieder an.
 const START_ORT = argv[0] === "start" ? opt("--ort", null) : null;
 // DAS FENSTER DER SITZUNG (`start --fenster <B>x<H>`, w28-probe-schirm): die Welt lebt ab dem Boot in dieser Größe; ohne Wort 640 × 360
+// DIE ÜBERGABE DER TÜR (`start --uebergabe --port P`, werk 7 5.12.): der neue Prozess übernimmt den LEBENDEN Browser der Werkbank an
+// Port P und ihre Ports, statt Browser und Welt neu zu gebären — neuer Tür-Code lebt ohne Neu-Laden der Seite (unten `starte`)
+const UEBERGABE = argv[0] === "start" && hat("uebergabe");
+// DIE SEITE OHNE WELT (`start --ohne-welt`): die Tür über einer leeren Seite mit einem Zähler (`__seitenId`, `__ticks`) — der Beweis
+// der Übergabe an einer Wegwerf-Tür, ohne eine zweite Welt zu laden (7,8 GB); jedes Laden geht dorthin, nie zu `index.html`
+const OHNE_WELT = argv[0] === "start" && hat("ohne-welt");
+const LEER_SEITE = "data:text/html,<title>werkbank-ohne-welt</title><script>window.__seitenId=Math.random().toString(36).slice(2);window.__ticks=0;window.r=null;window.THREE=null;setInterval(()=>window.__ticks++,100)</script>"; // prettier-ignore
 const START_FENSTER = (() => {
     const m = /^(\d+)x(\d+)$/.exec(String(opt("--fenster", process.env.WERKBANK_FENSTER || "640x360")));
     if (!m) throw new Error("--fenster erwartet <Breite>x<Höhe>, z. B. 1920x1080");
@@ -824,7 +831,17 @@ async function starte() {
             http.get(ECHT_SEITE + "/", (res) => (res.resume(), r(res.statusCode === 200))).on("error", () => r(false))
         );
         if (!da) throw new Error(`--echt braucht den save-server auf ${ECHT_SEITE} (npm start)`);
-    } else await seiten.lausche(SEITEN_PORT);
+    } else if (!UEBERGABE) await seiten.lausche(SEITEN_PORT); // die Übergabe lauscht erst, wenn die alte Tür ging (unten)
+    // DIE ÜBERGABE: das Profil des lebenden Browsers nennt die alte Tür (`/status` · `boot.profil`) — die erste Geburt übernimmt ihn
+    let uebernimm = null;
+    if (UEBERGABE) {
+        const alt = await werkbankRuf(PORT, "/status").catch((e) => ({ fehler: e.message }));
+        if (!alt.boot || !alt.boot.profil) throw new Error(`start --uebergabe: die Tür :${PORT} nennt kein Profil — ${String(alt.fehler || JSON.stringify(alt)).slice(0, 300)}`); // prettier-ignore
+        // ein Browser, den die alte Tür als Kind startete (ihr Code vor der Übergabe), stürbe mit ihrem Ende (der Job des Prozesses unter
+        // Windows) — die Welt fiele: dann KEINE Übergabe, sondern das Wort, was zuerst geschehen muss
+        if (!alt.boot.abgeloest) throw new Error(`start --uebergabe: der Browser der Tür :${PORT} ist ihr Kind, nicht abgelöst — er stürbe mit ihr. Die Tür EINMAL mit diesem Code neu starten, danach übergibt sie sich ohne Laden`); // prettier-ignore
+        uebernimm = { profil: alt.boot.profil, serie: alt.boot.serie || null };
+    }
     // DAS PROFIL DER MESS-SERIE: ohne eigenes Profil legte puppeteer je Start ein namenloses an — jede Zahl war eine
     // Erst-Boot-Zahl („17 von 319 von der Platte"). Benannt (`--serie`) unter der Ablage, sonst das Scratch-Profil des EINEN
     // Starters (welt-boot `startePuppeteer`: es stirbt mit dem Browser, am Prozess-Ende und am Signal, ein toter Lauf wird gefegt).
@@ -877,10 +894,15 @@ async function starte() {
     };
     // DER ZUSTAND DER HEILUNG (`heilen`): `an` trägt Grund und Beginn, solange die Welt neu entsteht; `ende` setzt `/stop` (ein gewollter Tod heilt nie)
     const heil = { an: null, n: 0, ende: false };
-    const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0 };
+    // `aufruf`: Baum und Schalter dieser Tür — die Übergabe (`tuerUebergeben`) startet den Nachfolger genau so
+    const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0, aufruf: { datei: __filename, argv: process.argv.slice(2) } };
     const geburt = async () => {
-    browser = await startePuppeteer({
+    const ueber = uebernimm;
+    uebernimm = null; // nur die erste Geburt übernimmt — die Heilung gebiert neu
+    if (ueber) browser = await browserUebernehmen(ueber.profil, { protocolTimeout: 10800000 });
+    else browser = await startePuppeteer({
         __rezept: ECHT ? "echt" : "linse", // der Start nennt sein Rezept (welt-boot startePuppeteer, z396)
+        abgeloest: true, // der Browser überlebt seinen Prozess — die Tür kann sich übergeben (welt-boot starteAbgeloest)
         headless: !ECHT,
         userDataDir: profil,
         protocolTimeout: 10800000,
@@ -893,8 +915,12 @@ async function starte() {
     // den Browser der Sitzung — die Serie ihr benanntes, sonst das Scratch-Profil des Starters (`browser.profil`). Bis hier nannte
     // /status ohne --serie keins (z216, w11-profil-leck): neun Stationen der Sitzung blieben an jedem Kopf UNGEMESSEN.
     boot.profil = profil || browser.profil;
+    boot.abgeloest = !!browser.abgeloest; // /status nennt es: nur ein abgelöster Browser überlebt die Übergabe
     await adapterZeile(browser);
-    page = await browser.newPage();
+    // übernommen: die Seite der Werkbank SUCHEN (die Welt oder die Seite ohne Welt), nie laden, nie eine fremde schließen
+    page = ueber ? (await browser.pages()).find((p) => istWeltSeite(p.url()) || p.url().startsWith(LEER_SEITE.slice(0, 40))) : await browser.newPage(); // prettier-ignore
+    if (!page) throw new Error(`start --uebergabe: der Browser von ${ueber.profil} trägt keine Seite der Werkbank (${(await browser.pages()).map((p) => p.url().slice(0, 60)).join(" | ")})`); // prettier-ignore
+    if (!ueber)
     // DER BROWSER TRÄGT GENAU DIE EINE SEITE DER WERKBANK (4.12., `start --serie meister3`: Chrome stellte aus dem gehaltenen Profil die
     // Sitzung des alten Laufs wieder her — eine zweite Welt-Seite neben der neuen, zwei Welten auf EINER GPU): die Wurzel ist das
     // Profil (`serieOhneWiederkehr` vor dem Start: sauber beendet, Start ohne Wiederherstellung); was dennoch neben der Seite der
@@ -1020,6 +1046,7 @@ async function starte() {
     const seite = (name, k) => page.evaluate((n, k) => window[n](k), name, k);
     const lade = async (nav) => {
         boot.ladungen++;
+        if (OHNE_WELT) return void (await page.goto(LEER_SEITE));
         const basis = ECHT ? ECHT_SEITE : `http://127.0.0.1:${SEITEN_PORT}`;
         await (nav ||
             page.goto(`${basis}/index.html${HOLZ ? `?holz=${HOLZ}` : ""}`, {
@@ -1029,6 +1056,10 @@ async function starte() {
         // DIE WELT LIEGT VORN (koordinator 4.12.: nach dem Schließen einer Geister-Seite lag ein leerer Tab vorn — die Welt bekam 8 min
         // kein Bild, `requestAnimationFrame` steht in einem verdeckten Tab, ein Tausch der Folge hielt die Tür 484 s): jede Ladung holt sie
         await page.bringToFront();
+        await einrichten();
+    };
+    // DIE WERKZEUGE DER SEITE (nach jedem Laden; die Übergabe richtet sie in der LEBENDEN Seite neu ein — der neue Tür-Code lebt ohne Laden)
+    const einrichten = async () => {
         // DIE SEITE IST BEREIT, WENN IHR MOTOR STEHT (Koordinator 5.12.: die GTX 4490 stand nach `/reload` tot, jede eval warf „THREE
         // is not defined“): das Modul `vendor/three-bootstrap.js` setzt `window.THREE` vor jedem defer-Buch (WHATWG: Module vor defer,
         // beide vor DOMContentLoaded) — fehlt THREE hier, lud es nicht und kein Buch des Stamms lebt. Die Ladung bricht beim Namen
@@ -1076,8 +1107,13 @@ async function starte() {
         await page.evaluate(() => __weltDa(() => st.postProcessing || st.postProcessingFailed || st._deviceLost));
         if (GPU_FEHLER) await page.evaluate(GPU_FEHLER_OBJEKT);
     };
-    await lade();
-    await loopAus();
+    if (!UEBERGABE) {
+        await lade();
+        if (!OHNE_WELT) await loopAus();
+    } else if (!OHNE_WELT) {
+        welt.lebt = await page.evaluate(() => !!window.__weltLebt); // ihr Wort gilt weiter (die Folge sagte es der alten Tür)
+        await einrichten();
+    }
 
     // DER ORT (spec/profiband/haushalt.json `messorte`): mit `--ort` steht der Spieler am Ort und blickt in seine Richtung,
     // der Dorf-Zug folgt dem Ort, und der Ort-Takt läuft in JEDEM Takt der Werkbank (`__ortSchritt`). Ohne `--ort` bleiben
@@ -3106,7 +3142,7 @@ async function starte() {
                     );
                 }
                 if (req.url === "/status") {
-                    const s = await page.evaluate(() => {
+                    const s = OHNE_WELT ? { ohneWelt: await page.evaluate(() => ({ id: window.__seitenId, ticks: window.__ticks })) } : await page.evaluate(() => {
                         const st = anazhRealm.state;
                         const p = st.playerMesh.position;
                         return {
@@ -4558,6 +4594,27 @@ async function starte() {
                     await loopAus();
                     return send({ neu: true });
                 }
+                // DIE TÜR ÜBERGIBT SICH (`start --uebergabe`, werk 7): ein Akt der Tür — was vor ihm in der Reihe stand, fuhr zu Ende; was
+                // hinter ihm wartet, fällt LAUT mit der Nummer des neuen Prozesses (nie still). Die alte Tür gibt ihren Stand ab (der Kopf der
+                // Welt, was sie trägt, die Tausche seit dem Laden, das Gedächtnis je Autor, die Heilungen, die Ladungen), schließt Tür und
+                // Seiten-Server, nimmt die Hörer ihres Endes ab, löst den Browser und endet 0 — der neue lauscht im selben Augenblick
+                if (req.url === "/uebergabe") {
+                    heil.ende = true; // die Heilung gehört jetzt dem neuen Prozess
+                    const ab = tuer.reihe.splice(0);
+                    for (const a of ab) {
+                        a.laut(`DIE TÜR ÜBERGIBT SICH an den Prozess ${b.pid} (Akt ${akt.nr}) — dein Akt ${a.nr} lief nicht; ruf erneut, die neue Tür antwortet am selben Port`); // prettier-ignore
+                        a.los(false);
+                    }
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: { nr: tuer.nr, je: [...tuer.je] }, heilN: heil.n, ladungen: boot.ladungen, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
+                    res.on("finish", () => {
+                        seiten.close();
+                        steuer.close();
+                        steuer.closeAllConnections();
+                        tod(`ÜBERGABE an den Prozess ${b.pid}: Tür und Seiten-Server zu, der Browser lebt bei ihm weiter`);
+                        browserAbgeben(browser).finally(() => process.exit(0));
+                    });
+                    return send({ uebergabe: stand });
+                }
                 if (req.url === "/stop") {
                     heil.ende = true; // ein gewollter Tod heilt nie
                     send({ stop: true });
@@ -4610,7 +4667,36 @@ async function starte() {
             }
         });
     });
-    await new Promise((r) => steuer.listen(PORT, "127.0.0.1", r));
+    // DIE ÜBERGABE (werk 7): erst jetzt, da alles bereit steht, gibt die alte Tür ab — die Lücke ist ihr Schließen bis zu diesem Lauschen
+    // (EADDRINUSE heißt: sie schließt noch, der Versuch kommt nach 5 ms wieder, höchstens 5 s)
+    const lauscheBis = (srv, port) =>
+        new Promise((ja, nein) => {
+            const t0 = Date.now();
+            const versuch = () => {
+                srv.once("error", (e) => (e.code === "EADDRINUSE" && Date.now() - t0 < 5000 ? setTimeout(versuch, 5) : nein(e)));
+                srv.listen(port, "127.0.0.1", () => (srv.removeAllListeners("error"), ja()));
+            };
+            versuch();
+        });
+    if (UEBERGABE) {
+        const u = await werkbankRuf(PORT, "/uebergabe", { pid: process.pid });
+        const tAb = Date.now();
+        if (!u.uebergabe) throw new Error(`start --uebergabe: die alte Tür gab nicht ab — ${String(u.fehler || JSON.stringify(u)).slice(0, 300)}`); // prettier-ignore
+        if (!ECHT) await lauscheBis(seiten, SEITEN_PORT);
+        await lauscheBis(steuer, PORT);
+        const lueckeMs = Date.now() - tAb;
+        const A = u.uebergabe;
+        Object.assign(welt, A.welt);
+        for (const [k, v] of A.weltTraegt) weltTraegt.set(k, v);
+        tauschSeitLaden.splice(0, tauschSeitLaden.length, ...A.tauschSeitLaden);
+        tuer.nr = Math.max(tuer.nr, A.tuer.nr);
+        for (const [k, v] of A.tuer.je) tuer.je.set(k, v);
+        heil.n = A.heilN;
+        [boot.ladungen, boot.serieNeu] = [A.ladungen, A.serieNeu];
+        // der Akt der Übergabe endet in der Seite (die alte Tür ging vor seinem Ende), die lebende Welt läuft weiter
+        await page.evaluate((l) => { window.__werkAkt = null; try { sessionStorage.removeItem("werkAkt"); } catch {} if (l && window.__loop) (window.__buehneAus && __buehneAus(), __loop(true)); }, !!welt.lebt).catch(() => {}); // prettier-ignore
+        console.log(`WERKBANK ÜBERNAHM die Tür :${PORT} vom Prozess ${A.pid} — Lücke ${lueckeMs} ms, Seiten-Ladungen ${boot.ladungen} (unverändert), abgewiesen ${A.abgewiesen.length ? A.abgewiesen.join(", ") : "keiner"}`); // prettier-ignore
+    } else await new Promise((r) => steuer.listen(PORT, "127.0.0.1", r));
     console.log(`WERKBANK bereit: Steuer 127.0.0.1:${PORT} · Seite :${SEITEN_PORT}`);
 }
 
@@ -6868,9 +6954,38 @@ async function folgeBefehl() {
         const neu = eigen && eigen();
         if (neu && neu.length) {
             console.log(`FOLGE ${uhr()}: ihr eigenes Werkzeug kam mit der Landung (${neu.join(", ")}) — sie startet mit dem neuen Code neu`); // prettier-ignore
+            // der Code der TÜR kam mit (werkbank.cjs, scripts/lib): die Tür übergibt sich an ihren Nachfolger, die Welt lädt nicht neu
+            if (neu.some((f) => /^scripts\/(werkbank\.cjs|lib\/)/.test(f)))
+                await tuerUebergeben().then(
+                    (z) => console.log(`FOLGE ${uhr()}: die Tür lebt mit dem neuen Code — ${z}`),
+                    (e) => console.log(`FOLGE ${uhr()}: die Tür übergab sich NICHT — ${e.message}`)
+                );
             process.exit(FOLGE_NEU);
         }
         await sleep(takt);
+    }
+}
+// DIE ÜBERGABE DER TÜR (werk 7 5.12.; `uebergabe --port P` und die Folge, wenn eine Landung den Code der Tür nachzog): der Nachfolger
+// startet mit dem Aufruf der Tür (`/status` · `boot.aufruf`: ihr Baum, ihre Schalter) und `--uebergabe`, abgelöst, sein Log ist
+// `artifacts/werkbank/tuer-<Port>.log`; gewartet wird auf seine Zeile „ÜBERNAHM“ oder seinen Tod — dann der Grund aus seinem Log
+async function tuerUebergeben() {
+    const s = await rufe("/status").catch((e) => ({ fehler: e.message }));
+    const auf = s.boot && s.boot.aufruf;
+    if (!auf || !s.boot.abgeloest) throw new Error(`die Tür :${PORT} ${auf ? "trägt ihren Browser als Kind (er stürbe mit ihr)" : `nennt keinen Aufruf (${String(s.fehler || "ihr Code ist älter als die Übergabe").slice(0, 160)})`} — sie übernimmt neuen Code erst nach EINEM Neustart mit diesem`); // prettier-ignore
+    const log = ablage(`tuer-${PORT}.log`);
+    fs.mkdirSync(path.dirname(log), { recursive: true });
+    const ab = fs.existsSync(log) ? fs.statSync(log).size : 0;
+    const fd = fs.openSync(log, "a");
+    const kind = require("child_process").spawn(process.execPath, [auf.datei, ...auf.argv.filter((x) => x !== "--uebergabe"), "--uebergabe"], { cwd: path.resolve(path.dirname(auf.datei), ".."), detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: "uebergabe" } }); // prettier-ignore
+    fs.closeSync(fd);
+    let tot = null;
+    kind.on("exit", (c) => (tot = c));
+    kind.unref();
+    for (const t0 = Date.now(); ; await sleep(250)) {
+        const neu = fs.readFileSync(log).subarray(ab).toString("utf8");
+        const z = /^WERKBANK ÜBERNAHM.*$/m.exec(neu);
+        if (z) return `${z[0]} (Prozess ${kind.pid}, Log ${path.relative(root, log)})`;
+        if (tot != null || Date.now() - t0 > 180000) throw new Error(`die Übergabe der Tür :${PORT} fiel (${tot != null ? `Ausgang ${tot}` : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)}`); // prettier-ignore
     }
 }
 // DER HÜTER DER FOLGE (Koordinator 4.12. 17:03: die Folge endete nach < 60 s ohne Fehlerzeile mit Ausgang 127, während sie 16 Köpfe
@@ -9190,6 +9305,8 @@ hauptLauf(async () => {
     if (cmd === "abdruck") return abdruckBefehl();
     // DIE OFFENE WELT FOLGT DEM MAIN (welt-folgt-main-1): die Schleife neben der laufenden Werkbank
     if (cmd === "folge") return folgeBefehl();
+    // DIE TÜR ÜBERGIBT SICH (`uebergabe --port P`): ihr Nachfolger mit dem neuen Code übernimmt den lebenden Browser, die Welt lädt nicht
+    if (cmd === "uebergabe") return console.log(await tuerUebergeben());
     // DAS URTEIL DER WELT JE KOPF (`urteilBefehl`): was die Folge beim Tausch dieses Kopfs spürte, zurück an den Autor
     if (cmd === "urteil") return urteilBefehl(a[0]);
     // DER NERV: `nerv [a,b|lerne]` feuert die berührten Glieder der Statik und spricht ihr Rot in die offene Welt
