@@ -813,20 +813,23 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 #werkstatt-buehne{position:relative;flex:1;pointer-events:none}
 .werkstatt-rahmen{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#111;border-radius:0 0 10px 10px}
 .werkstatt-rahmen.vorn{display:block;pointer-events:auto}.werkstatt-rahmen.zieht{display:block;opacity:0;pointer-events:none}
-#werkstatt-kacheln{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;gap:6px;width:176px;max-height:calc(100vh - 160px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto;font:11px/1.25 system-ui,sans-serif;color:#eee}
-#werkstatt-kacheln>.werkstatt-kachel{flex:0 0 auto}.werkstatt-kachel.stumm,.werkstatt-tab.stumm{opacity:.45;filter:grayscale(1)}
+#werkstatt-kacheln{position:fixed;right:12px;top:112px;z-index:6;display:flex;flex-direction:column;gap:4px;width:404px;max-width:22vw;max-height:calc(100vh - 230px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto;font:11px/1.3 system-ui,sans-serif;color:#eee}
 #werkstatt-kacheln[hidden],body.werkstatt-offen #werkstatt-kacheln{display:none}
-.werkstatt-kachel{display:block;width:100%;padding:4px;border:0;border-radius:8px;background:rgba(28,18,8,.86);color:inherit;font:inherit;text-align:left;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
-.werkstatt-kachel:hover{box-shadow:0 0 0 1px #c89a4a}.werkstatt-kachel canvas{display:block;width:168px;height:76px;border-radius:5px;background:#111}
-.werkstatt-kachel .kopf{display:flex;justify-content:space-between;gap:4px;margin-top:3px}.werkstatt-kachel .baum{opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-.werkstatt-kachel .gruen{color:#8f8}.werkstatt-kachel .rot{color:#f77}
-.werkstatt-kachel .buecher{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}.werkstatt-kachel.konflikt{box-shadow:0 0 0 1px #f77}
+#topbar,#statusbar,#werkstatt-reiter,#werkstatt-kacheln,.drawer{translate:0 var(--kern-banner-h,0px)}
+#werkstatt-kacheln .griff{align-self:flex-end;flex:0 0 auto;border:0;border-radius:6px;padding:2px 8px;background:rgba(28,18,8,.86);color:#e8c890;font:inherit;cursor:pointer}
+#werkstatt-kacheln.zu{width:auto}#werkstatt-kacheln.zu .werkstatt-kachel{display:none}
+.werkstatt-kachel{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:6px;align-items:stretch;width:100%;padding:3px;border:0;border-radius:8px;background:rgba(28,18,8,.86);color:inherit;font:inherit;text-align:left;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.werkstatt-kachel:hover{box-shadow:0 0 0 1px #c89a4a}.werkstatt-kachel.konflikt{box-shadow:0 0 0 1px #f77}.werkstatt-kachel.stumm,.werkstatt-tab.stumm{opacity:.45;filter:grayscale(1)}
+.werkstatt-kachel .text{min-width:0;padding:1px 2px}.werkstatt-kachel .vorschau{display:flex;align-items:center;justify-content:center;border-radius:5px;min-height:18px;opacity:.55;font-size:10px;text-align:center}
+.werkstatt-kachel .vorschau.bild{height:76px;opacity:1;background:#111}.werkstatt-kachel .vorschau img{display:block;width:168px;height:76px;object-fit:cover;object-position:top;border-radius:5px}
+.werkstatt-kachel .kopf{display:flex;justify-content:space-between;gap:4px}.werkstatt-kachel .baum{opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.werkstatt-kachel .gruen{color:#8f8}.werkstatt-kachel .rot{color:#f77}.werkstatt-kachel .buecher{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
 .werkstatt-buch{position:absolute;inset:0;display:none;overflow:auto;padding:10px 14px;background:rgba(20,13,6,.97);border-radius:0 0 10px 10px;font:12px/1.35 system-ui,sans-serif;color:#eee}
 .werkstatt-buch.vorn{display:block;pointer-events:auto}.werkstatt-buch h3{margin:10px 0 4px;font:600 13px/1.3 system-ui,sans-serif;color:#e8c890}.werkstatt-buch h3.alt{opacity:.5}
 .werkstatt-buch table{width:100%;border-collapse:collapse;margin-bottom:6px}.werkstatt-buch th{text-align:left;font-weight:600;opacity:.7;padding:3px 8px;border-bottom:1px solid rgba(255,255,255,.18)}
 .werkstatt-buch td{padding:3px 8px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}.werkstatt-buch tr.konflikt td{background:rgba(255,80,80,.10)}.werkstatt-buch tr.alt td{opacity:.5}
 .werkstatt-buch .rot{color:#f77}.werkstatt-buch .gruen{color:#8f8}.werkstatt-buch .leise{opacity:.6}
-.werkstatt-kachel.puls{animation:werkstatt-puls 1.2s ease-out}@keyframes werkstatt-puls{0%{box-shadow:0 0 0 3px #ffd27a}100%{box-shadow:0 0 0 1px rgba(255,255,255,.12)}}`;
+`;
     }
 
     // einen Reiter öffnen (idempotent je `id`): { id, name, welt (worlds/… oder __baum/<baum>/worlds/…), baum, macher, neutral, vorn }
@@ -864,6 +867,10 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             frei.rahmen = null;
             leben.splice(leben.indexOf(frei), 1);
         }
+        // EIN RAHMEN JE TÜR (OMEN 5.12.: zwei Rahmen `werkstatt-tuer-4471`, der Halter hing am verwaisten, der sichtbare blieb 0×0): ein
+        // Rahmen desselben Namens, den kein Reiter mehr hält, fällt, bevor der neue steht — der Halter findet seinen Rahmen am Namen
+        for (const alt of document.querySelectorAll("iframe.werkstatt-rahmen"))
+            if (alt.name === `werkstatt-${R.id}`) alt.remove();
         const f = this._weltRahmen({ label: R.name, trust: "trusted" }, "werkstatt-rahmen");
         f.name = `werkstatt-${R.id}`;
         f.addEventListener("load", () => {
@@ -932,15 +939,13 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         return true;
     }
 
-    // DAS BLATT DES HALTERS (Gesetz 3): Zug, Urteil und Sekunden stehen im Hauptbuch (`_werkstattBuch`) — der Halter reicht hier nur
-    // die BYTES seines letzten Blatts (das Buch trägt nur seinen Namen; Blätter reisen nicht übers Netz). Jedes andere Feld der
-    // Meldung fällt: kein Zwilling neben dem Buch
-    _werkstattMelde(id, felder) {
+    // DIE MELDUNG DES HALTERS (Gesetz 3): Zug, Urteil, Sekunden und der Name des Blatts stehen im Hauptbuch (`_werkstattBuch`), das
+    // Blatt selbst liegt im Baum (`_werkstattKacheln` lädt es über den Halter) — die Meldung sagt nur noch: ich lebe, zeichne neu.
+    // Jedes Feld der Meldung (auch die Bytes des Blatts) fällt: kein Zwilling neben dem Buch
+    _werkstattMelde(id, _felder) {
         const R = this._werkstattTafel().reiter.get(id);
         if (!R) return false;
         R.stumm = 0; // wer meldet, lebt (`_werkstattPuls`)
-        // das LETZTE BLATT des Zugs (der Bogen, den der Halter schon schrieb, als Daten-URL): die Kachel nimmt es klein, EINMAL je Zug
-        if (felder.blatt) R.blatt = felder.blatt;
         this._werkstattZeichneLeiste();
         return true;
     }
@@ -1191,13 +1196,13 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     }
 
     // DIE ARBEIT IST SICHTBAR, WÄHREND DIE WELT VORN IST (Schöpfer 5.12. 16:44: „sehe noch nicht das die geräte nun aktiv in dem fenster
-    // arbeiten“): am rechten Rand der Welt je ARBEITER des Hauptbuchs eine Kachel (`_werkstattBuch`; eine Kachel gibt es nur für einen
-    // Arbeiter, den das Buch nennt — ein Gerät, das schweigt, altert dort und fällt, nie ein Geist): Name · Gerät · Zug · Urteil mit
-    // Sekunden · seine ausgecheckten Bücher, ein Buch im Konflikt rot. Steht sein Reiter in DIESER Werkstatt, trägt die Kachel das letzte
-    // Blatt des Zugs klein (die Bytes reicht der Halter, `_werkstattMelde`; über das Netz reist nur der Name) — ein neues Blatt pulst.
-    // Kein Studio zeichnet dafür (Gesetz 1); die Kosten stehen an der Änderung (EIN Verkleinern je Blatt, abseits des Takts in
-    // `createImageBitmap`). Klick → die Werkstatt vorn auf seinem Reiter, sonst auf „Bücher“. Ist die Werkstatt offen, ist die Leiste
-    // oben die Übersicht und die Kacheln ruhen (CSS).
+    // arbeiten“; 18:20: „zwei spalten ganz rechts alle vorschau und links davon die textblöcke“): am rechten Rand der Welt je ARBEITER
+    // des Hauptbuchs EINE Zeile (`_werkstattBuch`; nur wer sich regt oder ein Buch offen hat), links der Textblock — Name · Urteil mit
+    // Sekunden · Studio · Zug · Gerät · seine Bücher, ein Buch im Konflikt rot —, rechts auf derselben Höhe die Vorschau: das letzte
+    // Blatt seines Zugs. Das Blatt liegt als Datei im Baum (`artifacts/werkbank/<blatt>`, der Name steht im Buch) und kommt über den
+    // Halter, der den Baum ohnehin ausliefert (`__baum/<baum>/…`) — nur am EIGENEN Gerät (dem, dessen Arbeiter einen Reiter dieser
+    // Werkstatt halten); ein fremdes Gerät sagt „Blatt nur am Gerät“. Beide Spalten ≤ 22 % der Breite, ein Griff klappt sie ein, mehr
+    // Arbeiter als Höhe rollen. Kein Studio zeichnet dafür (Gesetz 1). Klick → die Werkstatt vorn auf seinem Reiter, sonst „Bücher“.
     _werkstattKacheln(W, B) {
         if (typeof document === "undefined") return;
         const stil = this._werkstattStil();
@@ -1210,24 +1215,32 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const je = W.kachelJe || (W.kachelJe = new Map());
         const span = (klasse, text) =>
             Object.assign(document.createElement("span"), { className: klasse, textContent: text });
-        const alle = [];
-        const da = new Set();
         // eine Kachel nur für einen Arbeiter, der sich REGT (ein Akt an der Tür, eine Änderung in seinem Baum in den letzten 5 min) ODER
         // ein Buch offen hat — ein beendeter Arbeiter ohne Buch und ein Baum ohne Buch stehen nur in „Sitzungen“ (Koordinator 5.12. 18:05)
         const regt = (A) => A.buecher.length > 0 || !!(A.akt && A.akt.was) || (A.aktivS != null && A.aktivS <= 300);
+        const reiterVon = new Map();
+        for (const R of W.reiter.values()) {
+            const A = B && B.amReiter(R);
+            if (A) reiterVon.set(A, R);
+        }
+        const eigen = new Set([...reiterVon.keys()].map((A) => A.geraet)); // das Gerät dieser Werkstatt
+        const alle = [];
+        const da = new Set();
         for (const A of B ? B.arbeiter.filter(regt) : []) {
             const schluessel = `${A.geraet}/${A.name}`;
             da.add(schluessel);
             let K = je.get(schluessel);
-            if (!K) {
-                K = { el: document.createElement("button"), bild: document.createElement("canvas"), zeile: document.createElement("div"), blatt: null }; // prettier-ignore
-                [K.bild.width, K.bild.height] = [336, 152];
+            if (!K || !K.text) {
+                // eine Kachel der Fassung vor den zwei Spalten (heißer Tausch) entsteht neu
+                K = { el: document.createElement("button"), text: document.createElement("div"), vorschau: document.createElement("div"), quelle: undefined }; // prettier-ignore
                 K.el.type = "button";
                 K.el.className = "werkstatt-kachel";
+                K.text.className = "text";
+                K.el.append(K.text, K.vorschau);
                 je.set(schluessel, K);
             }
             const r = A.reiter;
-            const R = r ? [...W.reiter.values()].find((x) => B.amReiter(x) === A) || null : null; // sein Reiter in DIESER Werkstatt (nur dann reisen die Bytes des Blatts)
+            const R = reiterVon.get(A) || null;
             K.el.onclick = () => this._werkstattVorne(R ? R.id : "buecher");
             const kopf = Object.assign(document.createElement("div"), { className: "kopf" });
             kopf.append(span(A.konflikt ? "rot" : "", A.name), ...(this._werkstattUrteil(r).length ? this._werkstattUrteil(r) : [span("baum", A.geraet)])); // prettier-ignore
@@ -1240,41 +1253,38 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
                 if (A.buecher.length > 4) b.append(span("baum", ` +${A.buecher.length - 4}`));
                 teile.push(b);
             }
-            K.zeile.replaceChildren(...teile);
+            K.text.replaceChildren(...teile);
             K.el.classList.toggle("konflikt", A.konflikt);
-            // ein Gerät, das schweigt (`alt` im Buch), oder ein Halter, der nicht mehr antwortet (`_werkstattPuls`): die Kachel altert
+            // ein Gerät, das schweigt (`alt` im Buch), oder ein Halter, der nicht mehr antwortet (`_werkstattPuls`): die Zeile altert
             K.el.classList.toggle("stumm", A.alt || !!(R && R.stumm > 0));
             K.el.title = `${A.name} · ${A.geraet} · ${A.baum || ""}${A.zweig ? " " + A.zweig : ""}\n${A.buecher.map((x) => x.buch).join("\n")}`; // prettier-ignore
-            const blatt = R && R.blatt;
-            K.el.replaceChildren(...(blatt ? [K.bild, K.zeile] : [K.zeile]));
-            if (blatt && K.blatt !== blatt) {
-                K.blatt = blatt;
-                // aus den Bytes, nie über fetch: die Seite lässt keine Daten-URL in ihren Abruf (gemessen: „Failed to fetch“)
-                const t = atob(blatt.slice(blatt.indexOf(",") + 1));
-                const u = new Uint8Array(t.length);
-                for (let k = 0; k < t.length; k++) u[k] = t.charCodeAt(k);
-                window
-                    .createImageBitmap(new Blob([u], { type: blatt.slice(5, blatt.indexOf(";")) }))
-                    .then((i) => {
-                        if (K.blatt !== blatt) return i.close();
-                        // das Blatt füllt die Kachel in seiner Breite (oben die Bilder des Zugs; die Zeilen darunter schneidet sie ab)
-                        const c = K.bild.getContext("2d");
-                        c.fillStyle = "#111";
-                        c.fillRect(0, 0, K.bild.width, K.bild.height);
-                        c.drawImage(i, 0, 0, K.bild.width, (i.height * K.bild.width) / i.width);
-                        i.close();
-                        K.el.classList.remove("puls");
-                        void K.el.offsetWidth;
-                        K.el.classList.add("puls");
-                    })
-                    .catch((e) =>
-                        this.log(`Werkstatt: das Blatt von ${A.name} las die Kachel nicht — ${e.message}`, "WARN")
-                    );
+            // DIE VORSCHAU: das Blatt am eigenen Gerät (neu je Zug: der Zug steht in der Adresse), sonst ein flaches Feld mit dem Grund
+            const quelle = r && r.blatt && A.baum && eigen.has(A.geraet) ? `__baum/${A.baum}/artifacts/werkbank/${r.blatt}?zug=${r.zug ?? ""}` : null; // prettier-ignore
+            const grund = !r ? "" : !r.blatt ? this._t("ui.werkstatt-ohne-blatt") : quelle ? "" : this._t("ui.werkstatt-blatt-geraet"); // prettier-ignore
+            if (K.quelle !== quelle || K.grund !== grund) {
+                [K.quelle, K.grund] = [quelle, grund];
+                K.vorschau.className = "vorschau" + (quelle ? " bild" : "");
+                if (quelle) {
+                    const img = Object.assign(document.createElement("img"), { alt: A.name, decoding: "async", src: quelle }); // prettier-ignore
+                    img.addEventListener("error", () => {
+                        if (K.quelle !== quelle) return;
+                        K.vorschau.className = "vorschau";
+                        K.vorschau.textContent = this._t("ui.werkstatt-blatt-fehlt");
+                    });
+                    K.vorschau.replaceChildren(img);
+                } else K.vorschau.textContent = grund;
             }
             alle.push(K.el);
         }
         for (const k of [...je.keys()]) if (!da.has(k)) je.delete(k);
-        W.kacheln.replaceChildren(...alle);
+        // DER GRIFF: beide Spalten ein- und ausklappen (die Wahl hält die Werkstatt, `W.zu`)
+        if (!W.griffKnopf) {
+            W.griffKnopf = Object.assign(document.createElement("button"), { type: "button", className: "griff" });
+            W.griffKnopf.addEventListener("click", () => ((W.zu = !W.zu), this._werkstattZeichneLeiste()));
+        }
+        W.griffKnopf.textContent = W.zu ? `◀ ${alle.length}` : "▶";
+        W.kacheln.classList.toggle("zu", !!W.zu);
+        W.kacheln.replaceChildren(W.griffKnopf, ...alle);
         W.kacheln.hidden = !alle.length;
     }
 
@@ -1940,12 +1950,21 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         if (!this._statusRefs) return;
         if (currentTime - this._statusRefs.lastTick < 0.4) return;
         this._statusRefs.lastTick = currentTime;
-        // DIE WERKSTATT WACHT MIT DEM HAUPTBUCH (Gesetz 5): steht `state.werkstatt.buch`, stehen die Werkstatt und ihr Puls — auch ohne
-        // Reiter, nach dem Boot und nach einem Tausch dieses Buchs (die Kacheln nennen die Arbeiter, bevor einer ein Studio öffnet)
+        // DIE WERKSTATT WACHT (Gesetz 5): die Werkstatt und ihr Puls stehen — auch ohne Reiter, nach dem Boot und nach einem Tausch
+        // dieses Buchs (die Kacheln nennen die Arbeiter des Hauptbuchs, bevor einer ein Studio öffnet; ihr Blatt hält die Kopfzeile frei)
         const WS = this._werkstatt;
-        if (this.state.werkstatt && this.state.werkstatt.buch && !(WS && WS.puls))
+        if (!(WS && WS.puls))
             if (WS && WS.el) this._werkstattZeichneLeiste();
             else this._werkstattTafel();
+        // DIE KOPFZEILE BLEIBT FREI (Schöpfer 5.12.: das rote Band der Folge lag über Kopfzeile und Leiste): die Säule der roten Bänder
+        // (`_kernBanner`, oben) ist eine eigene Zeile ÜBER der Kopfzeile — ihre Höhe schiebt Kopfzeile, Leiste, Tafeln und Spalten nach
+        // unten (`--kern-banner-h`, gelesen im Stil-Blatt der Werkstatt); geschrieben nur bei einer Änderung
+        const saeule = document.getElementById("kern-banner-saeule");
+        const bandH = saeule ? saeule.offsetHeight : 0;
+        if (bandH !== this._bandH) {
+            this._bandH = bandH;
+            document.documentElement.style.setProperty("--kern-banner-h", bandH + "px");
+        }
         const r = this._statusRefs;
         // das Wetter als Wort der Sprach-Tafel (`wetter.<wort>`, `_wetterZeile`) — nie das Wort des Gesetzes am Schirm; der Name
         // der Welt ist ein Datum (`#status-slug` trägt translate="no")
