@@ -5,10 +5,10 @@
  "zahl": {
   "leitern": 253,
   "mitListe": 253,
-  "mitWorten": 139,
-  "offen": 114,
-  "hoeher": 873,
-  "gebucht": 134
+  "mitWorten": 138,
+  "offen": 115,
+  "hoeher": 872,
+  "gebucht": 135
  },
  "sprossen": [
   {
@@ -25859,8 +25859,9 @@
   {
    "leiter": "same.kopplung.aufwaerts",
    "n": 2,
-   "heute": 1,
-   "naechste": true,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
    "hash": "03e1601e000e",
    "richter": "Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥ 0,6); Bildpaar aus 10 km ΔE ≥ 5 an der Tat, sonst ≤ 1",
    "woerter": [
@@ -25890,8 +25891,8 @@
   {
    "leiter": "same.kopplung.aufwaerts",
    "n": 3,
-   "heute": 1,
-   "naechste": false,
+   "heute": 2,
+   "naechste": true,
    "hash": "ea578cbfe7de",
    "richter": "Sediment im Hafen ≥ 2× der Wald-Saat; Temperatur Stadt ↔ Umland gegen gemessene Wärmeinseln",
    "woerter": [],
@@ -25909,7 +25910,7 @@
   {
    "leiter": "same.kopplung.aufwaerts",
    "n": 4,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "e80d1ab0b71d",
    "richter": "Bildpaar Delta vor ↔ nach 10 Jahren; Fläche der Änderung Orbit ↔ Boden ±10 %",
@@ -25928,7 +25929,7 @@
   {
    "leiter": "same.kopplung.aufwaerts",
    "n": 5,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "cf1ea162cf29",
    "richter": "Hochwasser-Spitze ≥ 1,5× nach Versiegelung; Senkung cm/a im Faktor 3 von Jakarta",
@@ -25947,7 +25948,7 @@
   {
    "leiter": "same.kopplung.aufwaerts",
    "n": 6,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "aff668aab97b",
    "richter": "Abkühlung gegen Pinatubo (~0,5 K) ±50 %; Bodenlicht unter der Wolke ±15 %",
@@ -25971,7 +25972,7 @@
   {
    "leiter": "same.kopplung.aufwaerts",
    "n": 7,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "8cf7f007a4dd",
    "richter": "Orbitbild vor ↔ nach 300 Jahren an 100 Saaten plausibel ≥ 90 %; Erwärmung je CO₂-Verdopplung 2–5 K",
@@ -25998,7 +25999,7 @@
   {
    "leiter": "same.kopplung.aufwaerts",
    "n": 8,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "ffad929daa3b",
    "richter": "Anteil der Planeten, die sich vom Zustand ohne Zivilisation messbar unterscheiden ≥ 80 % (Bildpaar Orbit)",
