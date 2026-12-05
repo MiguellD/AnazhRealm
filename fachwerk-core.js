@@ -1005,7 +1005,13 @@
   function wallSpec(){const S=[];
     const isAxis=c=>Math.abs(Math.abs(c)-fw)<0.28||Math.abs(c)<0.28;        // ±fw und Mitte: Ständer/Treppe → dort kein Fenster
     const takt=(rnd(),1);                                                              // Fenstertakt: JEDES geeignete Feld (haus-huelle-1; der Wurf bleibt im Strom) — bis hier trug jedes zweite alte Haus nur jedes zweite Feld: EIN Fenster in 7 m Wand
-    const ogPlaster=rnd()<0.6;                                             // OG-Material pro Gebäude (konsistent)
+    const ogPlaster=rnd()<0.6;                                             // OG-Material pro Gebäude (konsistent; der Wurf bleibt im Strom)
+    // DIE AUSFACHUNG IST EIN FELD DES STILS (KULTUR.ausfachung, fachwerk_fern_kontrast): das Fachwerk (`alt`) füllt sein Feld, wie seine
+    // Landschaft es füllt — `lehm` (Staken/Flechtwerk, Lehm, Kalkputz: hell) oder `backstein` (Sichtmauerwerk). Bis hier galt EINE Regel
+    // für alle Stile (das Erdgeschoss Backstein, das Obergeschoss zu 40 % Backstein): das alemannische Haus stand mit roten Ziegel-Feldern
+    // gegen Eiche — derselbe Ton, um 19 Uhr Orange auf Orange. Die anderen Stile malen das Feld in ihren Wand-Stoff (STILMODE.RM) und
+    // behalten die Regel nach Geschoss und Putz-Wurf.
+    const AUSF=P.stil==='alt'?ausfachungVon(P):null;
     const patternFor=(ax,wantDoor)=>{ const n=ax.length-1, flds=[];        // symmetrisches Rollen-Muster nach Feldindex (gilt für ALLE Geschosse → Fenster fluchten)
       for(let i=0;i<n;i++){const lo=ax[i]+ps,hi=ax[i+1]-ps; flds.push({i,lo,hi,c:(lo+hi)/2,wdt:hi-lo});}
       const role=new Array(n).fill('pier'); if(n>=2){role[0]='corner';role[n-1]='corner';}
@@ -1017,7 +1023,7 @@
       {h:false,f:-(W/2)+0.02,ax:bz,door:false},     {h:false,f:(W/2)-0.02,ax:bz,door:false} ].forEach(F=>{
       const {flds,role}=patternFor(F.ax,F.door); const ne=flds.length-1;
       levels.forEach((L,k)=>{ const ground=k===0, yLo=L.y+(ground?P.sill:P.raehm), yHi=L.top-P.raehm, wp=ground?winEG:winOG;
-        const brick=ground?true:!ogPlaster, sillY=yLo+wp.off-wp.ch/2, lintelY=yLo+wp.off+wp.ch/2;
+        const brick=AUSF?AUSF==='backstein':ground?true:!ogPlaster, sillY=yLo+wp.off-wp.ch/2, lintelY=yLo+wp.off+wp.ch/2;
         flds.forEach(f=>{ if(f.wdt<0.12)return; let t=role[f.i]; if(t==='door'&&!ground)t='pier';
           const corner = (t==='corner') ? (f.i===0?'lo':'hi') : null;       // an welcher Seite der Eckständer steht
           let win=null; if(t==='window'){ const wd=Math.min(FENSTER_ART.wd,f.wdt-FASSADE_GESETZ.randFeld); win={cy:yLo+wp.off,ch:wp.ch,wd}; }
@@ -3528,10 +3534,10 @@
     const DEFCOL={holz:'eiche:umbra', gefach:0xd9d0c1, ziegel:0x9c4a35, ziegel2:0x803a28, putz:0xe7e3da, dachmod:0x3b3e44, stamm:'fichte:geoelt', glas:0x2a363f, glasfern:0x4a5056, metall:0x6b6b73, backstein:0x8c5746, lehm:0xbfb09a, stein:0x8d857a, stroh:0xcaa44e, kupfer:0x5a917c}; // alle kultur-tragenden Materialien
     // prettier-ignore
     const KULTUR={
-  alemannisch:     { label:'Alemannisch · steil, hell',   pitch:55, W:8,  D:9,  st:2, brace:'andreas', stil:'alt',    col:{holz:'eiche:geoelt', gefach:0xe9e3d6, ziegel:0x9c4a35, ziegel2:0x7e3826} },
-  fraenkisch:      { label:'Fränkisch · Zierfachwerk',     pitch:50, W:10, D:7,  st:2, brace:'wild',    stil:'alt',    col:{holz:'eiche:geoelt', gefach:0xd6b885, ziegel:0xb05a30, ziegel2:0x8f4424} },
-  niedersaechsisch:{ label:'Niedersächsisch · breit',      pitch:45, W:13, D:7,  st:2, brace:'k',       stil:'alt',    col:{holz:'eiche:umbra', gefach:0x9c5440, ziegel:0x86402c, ziegel2:0x6e3420} },
-  mittelalterlich: { label:'Mittelalterlich · ganz alt',   pitch:58, W:7,  D:6,  st:2, brace:'mann',    stil:'alt',    col:{holz:'eiche:umbra', gefach:0xcabfa4, ziegel:0x7a4a38, ziegel2:0x5f3526} },   // dunkel, steil, eng, kleine Fenster
+  alemannisch:     { label:'Alemannisch · steil, hell',   pitch:55, W:8,  D:9,  st:2, brace:'andreas', stil:'alt', ausfachung:'lehm',    col:{holz:'eiche:geoelt', gefach:0xe9e3d6, ziegel:0x9c4a35, ziegel2:0x7e3826} },
+  fraenkisch:      { label:'Fränkisch · Zierfachwerk',     pitch:50, W:10, D:7,  st:2, brace:'wild',    stil:'alt', ausfachung:'lehm',    col:{holz:'eiche:geoelt', gefach:0xd6b885, ziegel:0xb05a30, ziegel2:0x8f4424} },
+  niedersaechsisch:{ label:'Niedersächsisch · breit',      pitch:45, W:13, D:7,  st:2, brace:'k',       stil:'alt', ausfachung:'backstein',    col:{holz:'eiche:umbra', gefach:0x9c5440, ziegel:0x86402c, ziegel2:0x6e3420} },
+  mittelalterlich: { label:'Mittelalterlich · ganz alt',   pitch:58, W:7,  D:6,  st:2, brace:'mann',    stil:'alt', ausfachung:'lehm',    col:{holz:'eiche:umbra', gefach:0xcabfa4, ziegel:0x7a4a38, ziegel2:0x5f3526} },   // dunkel, steil, eng, kleine Fenster
   holzhuette:      { label:'Holzhütte · Block',            pitch:48, W:6,  D:5,  st:1, brace:'k',       stil:'huette', col:{holz:'kiefer:geoelt', stamm:'fichte:geoelt', ziegel:0x664a2e} },                       // klein, Blockholz, 1 Geschoss
   franzoesisch:    { label:'Französisch · Schiefer, hoch', pitch:57, W:8,  D:8,  st:2, brace:'none',    stil:'stein',  col:{putz:0xeae3d4, ziegel:0x59555f, ziegel2:0x47434c} },                       // hell verputzt, hoch+steil, grauer Schiefer
   italienisch:     { label:'Italienisch · Terrakotta',     pitch:23, W:11, D:8,  st:2, brace:'none',    stil:'stein',  col:{putz:0xe9d4ab, ziegel:0xc06a3a, ziegel2:0x9c5430} },                       // warm verputzt, flach+breit, Terrakotta
@@ -3539,7 +3545,7 @@
   volle_moderne:   { label:'Volle Moderne · Glas',         pitch:11, W:11, D:9,  st:3, brace:'none',    stil:'glas',   col:{glas:0x9fb8c4, metall:0x8a8a92, dachmod:0x2f3238} },                       // Glasfassade, flach, höher
   hochhaus:        { label:'Hochhaus · Glasturm',          pitch:8,  W:9,  D:9,  st:7, brace:'none',    stil:'glas',   col:{glas:0x80a1b6, metall:0x96969e, dachmod:0x2f3238} },                       // Glas-Turm, viele Geschosse (Metall 0x9a9aa2 → 0x96969e: seine Stufe 1 steht seit haus-stoff-1 im Licht der Stufe 0, × 1,066 — die Fassade bleibt im Band ≤ 0,45)
   roemisch:        { label:'Römisch · Domus',              pitch:17, W:13, D:10, st:1, brace:'none',    stil:'stein',  col:{putz:0xe3d3b0, ziegel:0xb5623a, ziegel2:0x8e4a2c} },                       // flach+breit, Stuck, Terrakotta-Ziegel (Antike)
-  tudor:           { label:'Tudor · Sichtfachwerk',        pitch:60, W:7,  D:6,  st:2, brace:'mann',    stil:'alt',    col:{holz:'eiche:geteert', gefach:0xeae3d2, ziegel:0x6e4636, ziegel2:0x553326} },        // sehr steil, dunkles Holz, weiße Füllung
+  tudor:           { label:'Tudor · Sichtfachwerk',        pitch:60, W:7,  D:6,  st:2, brace:'mann',    stil:'alt', ausfachung:'lehm',    col:{holz:'eiche:geteert', gefach:0xeae3d2, ziegel:0x6e4636, ziegel2:0x553326} },        // sehr steil, dunkles Holz, weiße Füllung
   alpenchalet:     { label:'Alpenchalet · Holz, breit',    pitch:32, W:11, D:8,  st:2, brace:'k',       stil:'huette', col:{holz:'laerche:roh', stamm:'laerche:geoelt', ziegel:0x6e5030} },                       // breit, flacher, weite Dachüberstände, warmes Holz
   japanisch:       { label:'Japanisch · Minka, geschwungen',pitch:34, W:12, D:8,  st:1, brace:'k',       stil:'huette',  hip:0.7,  curve:0.5,  col:{holz:'kiefer:geoelt', stamm:'fichte:verwittert'} },
   chinesisch:      { label:'Chinesisch · Schwungdach',       pitch:30, W:12, D:9,  st:1, brace:'none',    stil:'stein',   hip:0.85, curve:0.95, col:{putz:0xe8dcc8, ziegel:0x4a5560, ziegel2:0x3a444e} },
@@ -3561,6 +3567,22 @@
   barock:          { label:'Barock · Stuck',            pitch:28, W:12, D:10, st:2, brace:'none', stil:'stein', kuppel:1, col:{putz:0xede2cc, ziegel:0xb5673c, ziegel2:0x8c4a2a} },
   renaissance:     { label:'Renaissance · symm.',       pitch:26, W:11, D:9,  st:2, brace:'none', stil:'stein', bogenTyp:'rund', col:{putz:0xe6dcc6, ziegel:0xa9694a, ziegel2:0x824c2c} },
 };
+    // DIE AUSFACHUNG DER LANDSCHAFT (KULTUR.ausfachung, je Fachwerk-Stil): Quelle — Johannes Cramer, Farbigkeit im Fachwerkbau.
+    // Befunde aus dem süddeutschen Raum (Deutscher Kunstverlag, München 1990, 219 S., ISBN 3-422-06056-1; gelesen über Wikipedia
+    // „Ausfachung“, de, 12/2026): in Norddeutschland
+    // steht der Backstein im Gefach als Sichtmauerwerk, in Süddeutschland trägt das Gefach (auch ein gemauertes) Kalkputz oder Schlämme;
+    // das ältere Gefach ist Lehm auf Staken oder Flechtwerk. Darum alemannisch, fränkisch, mittelalterlich: `lehm` (hell verputzt);
+    // niedersächsisch: `backstein` (sein Gefach-Ton 0x9c5440); Tudor: `lehm` (wattle and daub, Wikipedia „Timber framing“ (en): „the
+    // most common infill“). Leser: das Feld der Wand (`wallSpec`), über den Stil des Hauses (P.kultur; im Labor der Rezept-Passagier).
+    // Das Fachwerk ohne Landschaft (die B4-Vorgaben, kein Stil genannt) trägt das Gefach des Gesetzes (DEFCOL.gefach, hell): `lehm`.
+    // Ein Fachwerk-Stil OHNE Feld bricht laut.
+    function ausfachungVon(P){
+      const k=KULTUR[P.kultur];
+      if(k&&k.stil==='alt'&&!k.ausfachung) throw new Error('fachwerk: der Fachwerk-Stil „'+P.kultur+'“ trägt keine Ausfachung (KULTUR.ausfachung)');
+      const a=k&&k.stil==='alt'?k.ausfachung:P.ausfachung!=null?P.ausfachung:'lehm';
+      if(a!=='lehm'&&a!=='backstein') throw new Error('fachwerk: die Ausfachung „'+a+'“ ist weder lehm noch backstein');
+      return a;
+    }
     // prettier-ignore
     const KULTNAMES=['alemannisch','fraenkisch','niedersaechsisch','mittelalterlich','holzhuette','franzoesisch','italienisch','modern','volle_moderne','hochhaus','roemisch','tudor','alpenchalet','hollaendisch','hanseatisch','georgian','viktorianisch','griechisch','spanisch','andalusisch','provenzalisch','pueblo','marokkanisch','skandinavisch','norwegisch','russisch','schwarzwald','japanisch','gotisch','barock','renaissance','chinesisch'];
     // tintM — byte-treu Lab Z.1629; EINE dokumentierte Naht: materials() vorweg (M ist im Kern lazy). Zweite Naht
@@ -9183,6 +9205,7 @@
                 bogenTyp: kp.bogenTyp,
                 grundriss: kp.grundriss,
             };
+            if (KULTUR[name].ausfachung) fx.ausfachung = KULTUR[name].ausfachung; // der Passagier des Labors (`ausfachungVon`)
             if (kp.col) fx.col = Object.assign({}, kp.col);
             out[name] = { kind: "haus", lab: KULTUR[name].label, s: s, fx: fx };
         }

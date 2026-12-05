@@ -1191,8 +1191,9 @@ function raumLinse() {
         // SELBSTTEST ohne Quelltext: ein Fachwerk-Haus, das sich als Putz-Stil ausgibt (sein Gerüst-Stoff heißt wie sein Wand-Stoff) —
         // die Linse nennt Gerüst und Verband beim Namen, in der L0 und in der Flächen-Stufe
         const luege = Object.assign({}, FC, { HAUS: (...a) => { const H = FC.HAUS(...a); H.raum = H.rahmen; return H; } }); // prettier-ignore
-        const rot = wandBefund(luege, ["alemannisch"]).bruch.join(" ‖ ");
-        check("DIE WAND DES STILS SELBST-TEST: ein Fachwerk-Haus, das sich als Putz-Stil ausgibt, ist ROT beim Namen (Gerüst und Verband, L0 und L1)", /alemannisch L0: Gerüst \[riegel,streben,zimmermann\] · Verband true.*alemannisch L1: Gerüst \[riegel,streben,zimmermann,geruest\] · Verband true/.test(rot), rot.slice(0, 300)); // prettier-ignore
+        // (das Haus mit Backstein im Gefach: niedersächsisch — KULTUR.ausfachung nach Cramer 1990; das alemannische trägt Lehm, hell)
+        const rot = wandBefund(luege, ["niedersaechsisch"]).bruch.join(" ‖ ");
+        check("DIE WAND DES STILS SELBST-TEST: ein Fachwerk-Haus, das sich als Putz-Stil ausgibt, ist ROT beim Namen (Gerüst und Verband, L0 und L1)", /niedersaechsisch L0: Gerüst \[riegel,streben,zimmermann\] · Verband true.*niedersaechsisch L1: Gerüst \[riegel,streben,zimmermann,geruest\] · Verband true/.test(rot), rot.slice(0, 300)); // prettier-ignore
     }
 
     // 7c) DIE STUFE AM TEIL (w28-putz-wand, die Quote pipeline.K3 an ihrer Wurzel): kein Teilsystem trägt in der Flächen-Stufe
