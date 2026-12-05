@@ -3227,6 +3227,14 @@ class AnazhRealm_gelaende_boden {
         const S = this.state.saeulenVorlaeufig;
         if (S && S.size)
             for (const s of S.values()) if ((x - s.x) ** 2 + (z - s.z) ** 2 < s.rr && !(y > s.krone)) return 0;
+        // DER BELAG ZUERST (Kopf Grün der Kachel, Nami 5.12.): das Grün ist max(Wache, Rasen) × (1 − Pflaster), die Wache ≤ 1 —
+        // deckt das Pflaster ganz, ist es 0, grünt der Rasen ganz, ist es der Rasen; die Farbe und der Fels-Stoff am Punkt (74 µs
+        // je Zelle, `felsStoffPunkt` davon 46) fragt nur, wer zwischen beiden liegt. In Nami 58 % der Zellen Rasen, 17 % Pflaster:
+        // 16 Kacheln der Ferne im Ort 704 → 150 ms, die längste 162 → 21 ms, dieselben Büschel Bit für Bit
+        const B = this._bodenBelagAus || (this._bodenBelagAus = {});
+        this._wegeBelagAt(x, z, B);
+        if (B.pflaster >= 1) return 0;
+        if (B.rasen >= 1) return B.rasen * (1 - B.pflaster);
         const c = this._bodenGruenFarbe || (this._bodenGruenFarbe = [0, 0, 0]);
         this._bodenFarbeAt(x, y, z, c);
         const boden = (px, pz) => {
@@ -3252,8 +3260,6 @@ class AnazhRealm_gelaende_boden {
             fe
         );
         const t = Math.max(0, Math.min(1, (c[1] - 0.5 * (c[0] + c[2])) / AnazhRealm.TERRAIN_GEOLOGY.gruenSchwelle));
-        const B = this._bodenBelagAus || (this._bodenBelagAus = {});
-        this._wegeBelagAt(x, z, B);
         const g = t * t * (3 - 2 * t);
         return (g > B.rasen ? g : B.rasen) * (1 - B.pflaster);
     }
