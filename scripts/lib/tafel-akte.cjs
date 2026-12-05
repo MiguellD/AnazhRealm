@@ -124,7 +124,9 @@ function kandidaten(o) {
             nicht.push({ id: s.id, grund: "die Leiter steht nicht im Buch (" + TAFEL.karte + ")" });
             continue;
         }
-        if (n !== B.heute + 1) continue;
+        // die nächste Sprosse schreibt jede Akte; eine GEBUCHTE schreibt nur ihr ROT (die Nachwache: das Buch nimmt sie, punkte.cjs tafelBuchUrteil)
+        if (n > B.heute + 1) continue;
+        const gebucht = n <= B.heute;
         const wort = B.richter[n], W = o.worte && o.worte.get(leiter + " " + n);
         let hash = s.richter;
         // der Übergang zuerst: ein Eintrag in SPROSSE_RICHTER mit dem Hash des Buchs ist von Hand geprüft (die Zeile trägt die Wörter des
@@ -166,6 +168,7 @@ function kandidaten(o) {
             const M1 = M.filter((x) => !A.aus.has(x.wort));
             const gruen = !unanwendbar.length && M.length > 0 && M1.every(haelt) && !buchRot.length;
             const marke = unanwendbar.length ? "UNANWENDBAR" : gruen ? "GRÜN" : "ROT";
+            if (gebucht && marke !== "ROT") continue;
             const wo = String(p.ort == null || p.ort === "" ? o.ort || "" : p.ort);
             const akte = {
                 leiter,
@@ -311,7 +314,7 @@ function saatAktenAus(L, buch, worte, kopfBaum, gelandet) {
     for (const p of L) {
         const kopf = p.kopf || kopfBaum;
         const B = buch.get(p.leiter);
-        if (B && p.n !== B.heute + 1) {
+        if (B && p.n > B.heute + 1) {
             nicht.push({ id: p.leiter + " S" + p.n, saat: p.saat, grund: "nicht die nächste Sprosse (im Buch heute " + B.heute + ")" });
             continue;
         }
