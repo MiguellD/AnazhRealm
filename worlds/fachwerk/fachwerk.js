@@ -209,13 +209,10 @@ function buildDorf(dp){
   const maxDyn=Math.max(3,Math.min(9,(plan.norm.budget/42000)|0));                          // VOGEL-GESETZ: nichts initial voll — der Budget-Regler ist die Ring-Tiefe
   let prims=0, nVoll=0, nProxy=0;
   for(const hp of plan.houses){
-    { const st=stapelBau(Object.assign({},hp,{nur:MASSNUR}), LOD1F);                          // MASS-BUILD: Systemmaß in ~½ Zeit, Δext=0 bewiesen
-      const bx=FC.koerperHuelle(st.g);                                                           // DIE EINE Hülle (los-huelle): der Körper ohne die Teile der Öffnungen — dieselbe Box wie massBau, das Los der Welt
-      const eB={x0:bx.min.x,x1:bx.max.x,z0:bx.min.z,z1:bx.max.z,y1:bx.max.y};
-      st.g.traverse(o=>{ if(o.geometry)o.geometry.dispose(); });
-      let c=0; st.g.traverse(o=>{if(o.isMesh)c++;}); prims+=Math.max(60,(c*0.3)|0); nProxy++;
-      dorfB.push({p:hp, lod:'chunk', dyn:false, kern:false, ext:eB, reich:bx.reich, dims:st.H.dims, wandX:FC.wandXVon(st.H.solids), fp:fpVon(st.H), masse:masseVon(st),
-        spawnL:{x:st.H.spawn.x, z:st.H.spawn.z}, hofGap:plan.norm.gap, meshes:[]}); } }       // HOF-GESETZ: Tür-Punkt + Parzellen-Spielraum wandern mit — das Haus-Wissen formt gleich den Hof
+    { const Bm=FC.massBau(Object.assign({},hp), true);                                         // DER EINE MASS-BAU (wie exportSettlement `massBauExport`): Hülle, Maße, Massen aus derselben Funktion — der eigene Stapel-Bau
+      prims+=60; nProxy++;                                                                       // des Labors (ohne __nurMass) maß eine Hülle, die der Export nicht kennt (Haus 1: z0 −11,23 gegen −7,70 m) → „Labor-Layout weicht vom Export ab“
+      dorfB.push({p:hp, lod:'chunk', dyn:false, kern:false, ext:Bm.ext, reich:Bm.reich, dims:Bm.dims, wandX:Bm.wandX, fp:Bm.fp, masse:Bm.masse,
+        spawnL:Bm.spawnL, hofGap:plan.norm.gap, meshes:[]}); } }                                 // HOF-GESETZ: Tür-Punkt + Parzellen-Spielraum wandern mit — das Haus-Wissen formt gleich den Hof
   const ext=dorfB.map(B=>B.ext);                                                              // das Los liest die EINE Hülle des Mass-Baus (oben) — bis los-huelle maß ein voll gebautes Haus seine eigene Box über den ganzen Bau (hier nie erreicht: dorfB trägt bis hierher nur Mass-Bauten)
   const hoehe=trasseAufWelt(dp), lay=dorfLayout(plan, ext, plan.seed, FC.hoeheAusRaster(hoehe));
   let ymax=0;
