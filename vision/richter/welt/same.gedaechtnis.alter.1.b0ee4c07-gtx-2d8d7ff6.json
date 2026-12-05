@@ -1,0 +1,59 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "b0ee4c07b3bcac1ed2b7eb7e90d0b8b567cdecea",
+ "gelandet": false,
+ "datum": "2026-12-05T04:31:43.355Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "tudor",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.02,
+   "nord_wetterseite_delta_e_ab": 0.34
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "tudor",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 3,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.02 (≥ 0.02) · nord_wetterseite_delta_e_ab 0.34 (≥ 2.3) · am Ort tudor · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab 0.34 zahl (≥ 2.3) · Akt 124 himmel",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 1, spielZeit 9345 s)",
+  "fenster": {
+   "bild_p95_ms": 69.36,
+   "bild_max_ms": 244.98,
+   "bilder": 1309,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 1, spielZeit 9345 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 1, spielZeit 9345 s)"
+   ],
+   "vram_mb": 197.4,
+   "heap_mb": 501.4
+  }
+ }
+}
