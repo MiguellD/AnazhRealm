@@ -2803,6 +2803,9 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         // beim Bau — fielen sie, trug er nach dem Abschied am Ort das Auge der alten Welt (Nami 5.12.: 120 m, Band 34 cm statt 2 cm)
         "_halmFerneAuge",
         "_halmFernePixel",
+        // DIE KLASSE (`_halmFerneAuge`): ein Uniform, das träge am Wirt entsteht und das ein Stoff der Seite bindet (Stoff-Cache,
+        // `satzStoffe`, `_foundryMats`) — fiel es am Abschied, baute die neue Welt ein zweites, und der Schreiber erreichte nur dieses
+        "_wasserOptikU", // die Optik des Wassers (`_wasserOptikLeser`, wasser-hydro): `_wasserOptikWirkt` schreibt nur sie
         "_instanzMitteKnoten",
         "_baumWindKnoten",
         "_karteWindU",
