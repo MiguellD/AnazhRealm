@@ -103,6 +103,9 @@
 //                                                           `bild --sicht <Knopf>` eine Sicht der Seite ([data-ansicht], die Garage: Perspektive · Isometrie · Seite)
 //                                                           nach JEDEM Laden (öffnen, tausch) die Zeile LAST von selbst: Dreiecke je Stufe gegen die Budget-Zeile
 //                                                           des Kerns, Mesh-Zahl und Bau-ms gegen das Laden davor (`STUDIO_LAST`, der passive Nerv der Werkstatt)
+//   node scripts/werkbank.cjs kopf <kern>                    DER VERTRAGS-AKT EINES KERNS in EINEM Griff (`kopfBefehl`): prägt die Goldens seines Vertrags
+//                                                           (diag-<kern>-contract, MINT_FORCE) und den Umschlag (mint-asset-goldens, MINT_NUR_DATEN) neu und
+//                                                           nennt in EINER Zeile die Fälle, die gegen HEAD anders sind — das Signal ist diese Zeile, nicht das Rot
 //   node scripts/werkbank.cjs blick [--gier <rad>] [--nick <rad>] [--datei f.jpg] | blick --selbsttest
 //                                                           DER BLICK DES SPIELERS (`blickBefehl`): der Frame der ersten Person nach dem letzten
 //                                                           Pass, mit Pose, Alter und `_weltOffen()` — verweigert, solange die Welt baut
@@ -7721,6 +7724,55 @@ async function studioNeben(browser, png, neben, zeileStudio) {
         await p.close().catch(() => {});
     }
 }
+// DER KOPF EINES KERNS (`kopf <kern>`, Schöpfer 5.12.: versteckte Prüfschleifen benennen und abbauen): ein Kopf an einem Kern mit
+// Goldens brauchte drei Griffe von Hand (Vertrag rot → MINT_FORCE → Umschlag rot → MINT_NUR_DATEN → beide noch einmal, ≈ 2 min am
+// vehicle-core). Ein Rot, das immer nur neu geprägt wird, ist ein Ritual: der Griff prägt beides in EINEM Lauf und nennt, WELCHE
+// Fälle gegen HEAD anders sind — der Macher liest, ob genau die Fälle seines Kopfs darin stehen. Für jeden Kern: trägt er einen
+// eigenen Vertrag mit Goldens (`scripts/diag-<kern>-contract.cjs`), prägt der ihn; der Umschlag (Rezepte · Welt-Parameter ·
+// Render-Konfig aller Kerne) folgt immer
+function kopfAnders(alt, neu) {
+    if (alt === neu) return null;
+    let A, N;
+    try {
+        A = alt ? JSON.parse(alt) : {};
+        N = JSON.parse(neu);
+    } catch {
+        return { von: null, namen: [] };
+    }
+    const feld = (j) => (j && j.cases && typeof j.cases === "object" ? j.cases : j && j.files && typeof j.files === "object" ? j.files : j || {});
+    const a = feld(A), n = feld(N); // prettier-ignore
+    return { von: Object.keys(n).length, namen: [...new Set([...Object.keys(a), ...Object.keys(n)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(n[k])) };
+}
+function kopfBefehl(a) {
+    const kern = String(a[0] || "").replace(/-core(\.js)?$/, "");
+    const kerne = fs.readdirSync(root).filter((d) => /-core\.js$/.test(d)).map((d) => d.replace(/-core\.js$/, "")); // prettier-ignore
+    if (!kerne.includes(kern)) throw new Error(`kopf: „${a[0] || ""}“ ist kein Kern dieses Baums — ${kerne.join(" · ")}`);
+    const t0 = Date.now();
+    const lauf = (datei, env) => {
+        const t = Date.now();
+        const r = require("child_process").spawnSync(process.execPath, [path.join("scripts", datei)], { cwd: root, env: { ...process.env, ...env }, encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true }); // prettier-ignore
+        return { datei, exit: r.status, s: ((Date.now() - t) / 1000).toFixed(1), ende: ((r.stdout || "") + (r.stderr || "")).trim().split("\n").slice(-4) };
+    };
+    const vertrag = `diag-${kern}-contract.cjs`;
+    const eigen = fs.existsSync(path.join(root, "scripts", vertrag)) && /MINT_FORCE|goldenWand/.test(ausDatei(path.join(root, "scripts", vertrag)));
+    const laeufe = [];
+    if (eigen) laeufe.push(lauf(vertrag, { MINT_FORCE: "1" }));
+    laeufe.push(lauf("mint-asset-goldens.cjs", { MINT_NUR_DATEN: "1" }));
+    const anders = gitText("status", "--porcelain", "--untracked-files=all", "--", "spec")
+        .split("\n")
+        .map((z) => z.trim().replace(/^\S+\s+/, ""))
+        .filter((d) => /golden\/.*\.json$/.test(d))
+        .map((d) => ({ d, x: kopfAnders(gitRuf("show", `HEAD:${d}`).stdout || "", ausDatei(path.join(root, d))) }))
+        .filter((e) => e.x);
+    const teile = anders.map(({ d, x }) => {
+        const n = x.namen;
+        return `${path.basename(d)} ${n.length}${x.von != null ? " von " + x.von : ""} (${n.slice(0, 8).join(", ")}${n.length > 8 ? ", … +" + (n.length - 8) : ""})`;
+    });
+    const rot = laeufe.filter((l) => l.exit !== 0);
+    console.log(`KOPF ${kern} · ${teile.length ? "anders gegen HEAD: " + teile.join(" · ") : "kein Fall anders gegen HEAD — der Kopf ändert keinen Vertrag"} · ${laeufe.map((l) => `${l.datei.replace(/\.cjs$/, "")} ${l.exit === 0 ? "GRÜN" : "ROT"} ${l.s} s`).join(" · ")}${eigen ? "" : " · kein eigener Vertrag mit Goldens, nur der Umschlag"} · ${((Date.now() - t0) / 1000).toFixed(1)} s`); // prettier-ignore
+    for (const l of rot) console.log(`  ROT ${l.datei} (Exit ${l.exit}):\n    ${l.ende.join("\n    ")}`);
+    process.exitCode = rot.length ? 1 : 0;
+}
 // DER RUFER (`studio <name> [verb] …`): weckt den Halter, wenn die Tür nicht antwortet, und spricht EINEN Akt
 async function studioBefehl(a) {
     const [name, verb = "oeffne"] = a;
@@ -7845,6 +7897,8 @@ hauptLauf(async () => {
     // DER STUDIO-GRIFF (`studioBefehl`): die leichte Seite eines Studios ohne Welt — der Werktisch; die Welt ist die Abnahme
     if (cmd === "studio" && SELBST) return selbsttestEnde(studioSelbsttest(), "der Studio-Griff nimmt nur Namen unter worlds/ mit index.html (kein Pfad hinaus, kein leerer) und lädt neu an der geänderten und der verschwundenen Datei, nie an der gleichen"); // prettier-ignore
     if (cmd === "studio") return hat("halter") ? studioHalter() : studioBefehl(a);
+    // DER VERTRAGS-AKT EINES KERNS in einem Griff (`kopfBefehl`): Goldens und Umschlag prägen, die geänderten Fälle beim Namen
+    if (cmd === "kopf") return kopfBefehl(a);
     // DER ABDRUCK (w28-funktion-welt): ohne laufende Werkbank — er bootet seine eigene Null-Welt
     if (cmd === "abdruck") return abdruckBefehl();
     // DIE OFFENE WELT FOLGT DEM MAIN (welt-folgt-main-1): die Schleife neben der laufenden Werkbank
