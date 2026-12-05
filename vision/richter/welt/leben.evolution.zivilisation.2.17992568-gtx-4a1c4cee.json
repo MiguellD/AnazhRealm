@@ -1,0 +1,61 @@
+{
+ "leiter": "leben.evolution.zivilisation",
+ "sprosse": 2,
+ "sha": "179925685c68ff75f35502328803f4bb28effed2",
+ "gelandet": false,
+ "datum": "2026-12-05T01:37:58.972Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "gruppe_raeuber_rho": -0.5,
+   "gruppe_raeuber_p": 0.67
+  },
+  "soll": [
+   {
+    "wort": "gruppe_raeuber_rho",
+    "richtung": ">",
+    "soll": 0,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "gruppe_raeuber_p",
+    "richtung": "≤",
+    "soll": 0.05,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "4fa5a0aebbcf",
+  "wort": "plan/worte.json",
+  "wo": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho -0.5 (> 0) · gruppe_raeuber_p 0.67 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho -0.5 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 0.67 zahl (≤ 0.05)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: spiegel 8, spielZeit 575 s)",
+  "fenster": {
+   "bild_p95_ms": 65.06,
+   "bild_max_ms": 3628.97,
+   "bilder": 1300,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: spiegel 8, spielZeit 575 s)",
+   "brach": [
+    "Welt steht nicht (offen: spiegel 8, spielZeit 575 s)",
+    "Akt 31 omen-b · eval",
+    "Akt 30 omen-b · bild"
+   ],
+   "vram_mb": 193.6,
+   "heap_mb": 548.9
+  }
+ }
+}
