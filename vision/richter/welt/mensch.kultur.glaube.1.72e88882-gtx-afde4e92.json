@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.kultur.glaube",
+ "sprosse": 1,
+ "sha": "72e8888270404b064ccfe47cd6f004074653d811",
+ "gelandet": false,
+ "datum": "2026-12-05T03:49:05.807Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "2124744580",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "glaeubigen_kultbau_pct": 62.5,
+   "festtag_x": 125
+  },
+  "soll": [
+   {
+    "wort": "glaeubigen_kultbau_pct",
+    "richtung": "≥",
+    "soll": 30,
+    "einheit": "%"
+   },
+   {
+    "wort": "festtag_x",
+    "richtung": "≥",
+    "soll": 3,
+    "einheit": "×"
+   }
+  ],
+  "richter": "46d881101c6a",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "2124744580",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.kultur.glaube S1: glaeubigen_kultbau_pct 62.5 (≥ 30) · festtag_x 125 (≥ 3) · am Ort 2124744580",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 13, horizont 5, spielZeit 7003 s)",
+  "fenster": {
+   "bild_p95_ms": 91.76,
+   "bild_max_ms": 399.14,
+   "bilder": 1056,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 13, horizont 5, spielZeit 7003 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 13, horizont 5, spielZeit 7003 s)"
+   ],
+   "vram_mb": 181.7,
+   "heap_mb": 447.6
+  }
+ }
+}

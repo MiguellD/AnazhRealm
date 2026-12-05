@@ -1,0 +1,52 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "72e8888270404b064ccfe47cd6f004074653d811",
+ "gelandet": false,
+ "datum": "2026-12-05T03:49:05.807Z",
+ "welt": {
+  "stehend": true,
+  "port": 4490,
+  "geraet": "gtx",
+  "ort": "2124744580",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 18.42
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "2124744580",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "GRÜN mensch.geist.tag S2: akte_stunde_atus_profil_pct 18.42 (≤ 20) · am Ort 2124744580",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 13, horizont 5, spielZeit 7003 s)",
+  "fenster": {
+   "bild_p95_ms": 91.76,
+   "bild_max_ms": 399.14,
+   "bilder": 1056,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 13, horizont 5, spielZeit 7003 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 13, horizont 5, spielZeit 7003 s)"
+   ],
+   "vram_mb": 181.7,
+   "heap_mb": 447.6
+  }
+ }
+}
