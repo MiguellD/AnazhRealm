@@ -582,7 +582,10 @@ function lebenslaufWand(fails) {
 // Band der Quellen (Klasse 1 frisch, 2–3,5 nach 10 a, 4,5–5 nach 40 a — Herrmann et al. 2015 λ 0,054/a, Müller-Using & Bartsch
 // 2009 Klasse 5 nach ~35 a) und monoton im Alter; die Moos-Ecken wachsen, der Rücken des liegenden Stamms sinkt, die Sämlinge
 // (die Ecken in der Nadel-Farbe) fehlen frisch und stehen nach 40 a. Die Mutante „zeitloser Zerfall“ (die Klasse ohne die Jahre,
-// der Stand vor zerfall#3) MUSS an jedem Fall unter ihrem Namen rot werden.
+// der Stand vor zerfall#3) MUSS an jedem Fall unter ihrem Namen rot werden. DAS MOOS DER WURZEL folgt der Lage: auf den freien
+// Wurzeln des Stumpfs (weiter als 0,6 m von der Achse — jenseits des Stumpfs —, an der Flanke ny < 0,3 oder fern der Oberfläche des
+// Grunds |y| > 0,2 m) liegt nach 40 a kein Moos (≤ 2 % der Ecken); die Mutante „Wurzel-Moos ohne Lage“ (die Wurzel färbt wie der Stamm)
+// MUSS am Stumpf unter ihrem Namen rot werden, nur dort.
 const ZERFALL_FAELLE = [
     ["totstamm", 1],
     ["totstamm", 7],
@@ -590,7 +593,12 @@ const ZERFALL_FAELLE = [
 ];
 const ZERFALL_JAHRE = [0, 10, 40];
 const ZERFALL_BAND = { 0: [1, 1], 10: [2, 3.5], 40: [4.5, 5] };
-const ZERFALL_MUTANTEN = { "zeitloser Zerfall": ["zerfallZeichen(zerfallStufe(P.jahre, P.klimaT))", "zerfallZeichen(zerfallStufe(12, P.klimaT))"] };
+const ZERFALL_WURZEL_FLANKE = 0.02;
+// je Mutante: [alt, neu, wie viele Fälle rot werden]
+const ZERFALL_MUTANTEN = {
+    "zeitloser Zerfall": ["zerfallZeichen(zerfallStufe(P.jahre, P.klimaT))", "zerfallZeichen(zerfallStufe(12, P.klimaT))", ZERFALL_FAELLE.length],
+    "Wurzel-Moos ohne Lage": ["__holzZerfall(wurzeln.geometry, Z, P._bphase, true)", "__holzZerfall(wurzeln.geometry, Z, P._bphase)", 1],
+};
 function zerfallMass(quellen) {
     const kanal = kanalImVm(quellen);
     kanal({ type: "get-book" });
@@ -606,11 +614,14 @@ function zerfallMass(quellen) {
             let ecken = 0,
                 moos = 0,
                 saem = 0,
-                ruecken = -Infinity;
+                ruecken = -Infinity,
+                flanken = 0,
+                flankenMoos = 0;
             for (const m of (a && a.meshes) || []) {
                 if (!m.position || !m.color) continue;
                 const p = m.position.array,
                     c = m.color.array,
+                    nor = m.normal ? m.normal.array : null,
                     n = p.length / 3;
                 for (let i = 0; i < n; i++) {
                     const r = c[i * 3],
@@ -619,11 +630,17 @@ function zerfallMass(quellen) {
                     if (gleich(nadel, r, g, b)) saem++;
                     if (gleich(nadel, r, g, b) || saemFarben.some((q) => gleich(q, r, g, b))) continue;
                     ecken++;
-                    if (g > r * 1.05 && g > b * 1.25) moos++;
+                    const istMoos = g > r * 1.05 && g > b * 1.25;
+                    if (istMoos) moos++;
                     if (p[i * 3 + 1] > ruecken) ruecken = p[i * 3 + 1];
+                    const fern = presetId === "stumpf" && Math.hypot(p[i * 3], p[i * 3 + 2]) > 0.6;
+                    if (fern && nor && (nor[i * 3 + 1] < 0.3 || Math.abs(p[i * 3 + 1]) > 0.2)) {
+                        flanken++;
+                        if (istMoos) flankenMoos++;
+                    }
                 }
             }
-            return { jahre, moos: ecken ? moos / ecken : 0, saem, ruecken };
+            return { jahre, moos: ecken ? moos / ecken : 0, saem, ruecken, wurzelFlanke: flanken ? flankenMoos / flanken : 0 };
         });
         return { fall: `${presetId}-s${seed}-L0`, preset: presetId, reihe };
     });
@@ -647,6 +664,12 @@ function zerfallUrteil(M) {
                 name: "zeitloser Zerfall",
                 wort: `${f.fall}: bei ${ZERFALL_JAHRE.join("/")} a Moos ${zahl("moos")}${f.preset === "totstamm" ? `, Rücken ${zahl("ruecken")} m` : ""}, Sämlings-Ecken ${zahl("saem", 0)} — die Gestalt folgt den Jahren nicht (Täter: die Stufe in emitTotholz, foundry-core ZERFALL_GESETZ)`, // prettier-ignore
             });
+        const wf = r[r.length - 1].wurzelFlanke;
+        if (wf > ZERFALL_WURZEL_FLANKE)
+            v.push({
+                name: "Wurzel-Moos ohne Lage",
+                wort: `${f.fall}: nach ${ZERFALL_JAHRE[ZERFALL_JAHRE.length - 1]} a tragen ${(wf * 100).toFixed(0)} % der freien Wurzel-Flanken Moos (≤ ${ZERFALL_WURZEL_FLANKE * 100} %) — das Moos der Wurzel folgt der Lage, nie der Klasse allein (Täter: __holzZerfall ohne wurzel in emitTotholz, foundry-core)`, // prettier-ignore
+            });
     }
     return v;
 }
@@ -655,16 +678,16 @@ function zerfallWand(fails) {
     const M = zerfallMass();
     const rot = zerfallUrteil(M);
     fails.push(...rot.map((x) => "Zerfall: " + x.wort));
-    const zS = Object.entries(ZERFALL_MUTANTEN).map(([name, [alt, neu]]) => {
+    const zS = Object.entries(ZERFALL_MUTANTEN).map(([name, [alt, neu, soll]]) => {
         if (kernText.split(alt).length !== 2) return `${name}: die Mutante greift nicht (${kernText.split(alt).length - 1} Stellen)`;
         const r = zerfallUrteil(zerfallMass({ "foundry-core.js": kernText.replace(alt, neu) }));
-        return r.length === ZERFALL_FAELLE.length && r.every((x) => x.name === name) ? null : `${name}: rot als [${r.map((x) => x.name).join(",") || "—"}]`; // prettier-ignore
+        return r.length === soll && r.every((x) => x.name === name) ? null : `${name}: rot als [${r.map((x) => x.name).join(",") || "—"}]`; // prettier-ignore
     });
     const zOk = zS.every((x) => x === null);
     console.log(
         `Zerfall-Wand (Z): Stufe nach ${ZERFALL_JAHRE.join("/")} a ${(M.stufen || []).map((s) => s.toFixed(2)).join(" · ")} · ` +
-            (M.faelle || []).map((f) => `${f.fall} Moos ${f.reihe.map((x) => x.moos.toFixed(2)).join("/")} Rücken ${f.reihe.map((x) => x.ruecken.toFixed(2)).join("/")} m Sämlings-Ecken ${f.reihe.map((x) => x.saem).join("/")}`).join(" · ") + // prettier-ignore
-            ` · Selbsttest (zeitloser Zerfall) ${zOk ? "✅" : "❌ " + zS.filter(Boolean).join(" · ")}`
+            (M.faelle || []).map((f) => `${f.fall} Moos ${f.reihe.map((x) => x.moos.toFixed(2)).join("/")} Rücken ${f.reihe.map((x) => x.ruecken.toFixed(2)).join("/")} m Sämlings-Ecken ${f.reihe.map((x) => x.saem).join("/")} Wurzel-Flanken-Moos ${f.reihe[f.reihe.length - 1].wurzelFlanke.toFixed(2)}`).join(" · ") + // prettier-ignore
+            ` · Selbsttest (${Object.keys(ZERFALL_MUTANTEN).join(" · ")}) ${zOk ? "✅" : "❌ " + zS.filter(Boolean).join(" · ")}`
     );
     if (!zOk) fails.push("Selbsttest der Zerfall-Wand feuert nicht");
 }

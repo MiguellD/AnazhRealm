@@ -4219,19 +4219,25 @@ function zerfallZeichen(k) {
     };
 }
 // Die Zersetzung als Farbe (die Zeichen `Z` der Stufe): vergraut, blankes Holz, wo die Borke fiel (morsch-braun, wenn weich),
-// Moos dort, wo die Fläche nach oben schaut — mit der Klasse bis an die Flanken.
-function __holzZerfall(g, Z, seed) {
+// Moos dort, wo die Fläche nach oben schaut — am Stamm mit der Klasse bis an die Flanken. Der Ton des Mooses ist der EINE der
+// Welt: das Fels-Gesetz (gelaende-core `FELS.moos`, linear, Y 0,095 — derselbe am Sims, auf der Erde und am Feldstein). Die
+// WURZEL (`wurzel`) trägt Moos nach ihrer Lage, nie nach der Klasse allein: nur auf der Oberseite (die Flanke bleibt) und nur an
+// der Oberfläche des Grunds (ganz bis ±0,05 m, keins jenseits ±0,2 m — darüber trocknet sie, darunter ist kein Licht); ihre freien
+// Flanken werden morsch.
+function __holzZerfall(g, Z, seed, wurzel) {
     const pos = g.attributes.position,
         col = g.attributes.color;
     if (!pos || !col) return;
+    const GK = typeof self !== "undefined" ? self.__gelaendeCore : null;
+    if (!GK || !GK.FELS || !GK.FELS.moos) throw new Error("foundry-core: gelaende-core FELS.moos fehlt (der Ton des Mooses, Kern-Pflicht)");
     g.computeVertexNormals();
     const nor = g.attributes.normal,
         grau = new THREE.Color(0x4e4a42),
         lGrau = 0.3 * grau.r + 0.59 * grau.g + 0.11 * grau.b,
         holz = vegFarbe(0x9a8a72).lerp(vegFarbe(0x5c4230), Z.weich),
-        moos = vegFarbe(0x5a7a30),
+        moos = new THREE.Color(GK.FELS.moos[0], GK.FELS.moos[1], GK.FELS.moos[2]),
         schwelle = 0.75 - 1.4 * (1 - Z.rinde),
-        nyAb = 0.25 - 0.5 * Z.moos;
+        nyAb = wurzel ? 0.3 : 0.25 - 0.5 * Z.moos;
     for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i),
             y = pos.getY(i),
@@ -4243,8 +4249,9 @@ function __holzZerfall(g, Z, seed) {
         if (fleck > schwelle) c.lerp(holz, clamp((fleck - schwelle) * 3, 0, 0.85));
         const ny = nor.getY(i);
         if (ny > nyAb) {
-            const mf = simplex3(x * 1.7 + 11, y * 1.7 + seed, z * 1.7) * 0.5 + 0.5;
-            c.lerp(moos, clamp((ny - nyAb) * (1.6 + 2 * Z.moos), 0, 1) * clamp(mf * 1.4 - 0.2 + 0.5 * Z.moos, 0, 1) * 0.95 * Z.moos);
+            const mf = simplex3(x * 1.7 + 11, y * 1.7 + seed, z * 1.7) * 0.5 + 0.5,
+                lage = wurzel ? 1 - clamp((Math.abs(y) - 0.05) / 0.15, 0, 1) : 1;
+            c.lerp(moos, clamp((ny - nyAb) * (1.6 + 2 * Z.moos), 0, 1) * clamp(mf * 1.4 - 0.2 + 0.5 * Z.moos, 0, 1) * 0.95 * Z.moos * lage);
         }
         col.setXYZ(i, c.r, c.g, c.b);
     }
@@ -4384,7 +4391,7 @@ function emitTotholz(P) {
         // Höhe des Baums, der hier stand.
         const Pw = Object.assign({}, P, { height: r * 10, _trunkR: r, roots: P.roots, barkA: P.barkA, barkB: P.barkB });
         const wurzeln = emitRoots(Pw, d);
-        if (wurzeln && wurzeln.geometry) __holzZerfall(wurzeln.geometry, Z, P._bphase); // die Wurzeln zerfallen mit dem Stumpf
+        if (wurzeln && wurzeln.geometry) __holzZerfall(wurzeln.geometry, Z, P._bphase, true); // die Wurzeln zerfallen mit dem Stumpf, ihr Moos folgt der Lage
         return { height: h };
     }
     // Der liegende Stamm: leicht gebogen, verjüngt, Wurzelende mit Anlauf; frisch liegt er auf seinen Stummeln (Klasse 1), mit
