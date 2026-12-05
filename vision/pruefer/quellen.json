@@ -62198,7 +62198,14 @@
     "flur-luft-2"
    ],
    "bereitBisAufDenFaecher": true,
-   "fehlt": "nur der Lauf: Fächer am Messort schießen, Blatt bauen, Prüfer (b steht am 29.11.: 50 gesichtete Fotos — Luftbilder und Drohnenfotos realer Fluren (flur-luft-1 Feldmosaike weltweit 18, flur-luft-2 Drohnenfotos deutscher Felder, Raine und Hecken 32))"
+   "fehlt": "der Lauf ab dem Fächer: Blatt bauen (paare.cjs --spiel <ablage>/bild — bild.cjs braucht den Canvas im headless-Browser), 5 Prüfer-Kontexte zu ≤ 12 Aufgaben — 41 Paare + 10 Fang (Haiku·low, pruefer-auftrag.md), urteil (b steht am 29.11.: 50 gesichtete Fotos — flur-luft-1 Feldmosaike weltweit 18, flur-luft-2 Drohnenfotos deutscher Felder, Raine und Hecken 32)",
+   "faecher": {
+    "sha": "68b213afae8",
+    "geraet": "amd rdna-3",
+    "bilder": 41,
+    "ablage": "AnazhRealm-korpus/faecher/tuer-daetert/mensch.nahrung.flur.2 (bild/NNN.png + akte/NNN.json: Kopf, Pose, Abnahme je Bild)",
+    "urteil": "liegt: 41 von 40 an der Pose (Abnahme GRÜN, Blick-Wahl 1) aus 82 Bild-Akten an der Tür 4496 am 5.12. 01:39–02:18 — Luftbild 150 m, 80 m vor dem Ziel (luft()), Daetert −54/−182, Kamera im geladenen Ring um den unbewegten Spieler; die Welt folgte der Linie über 11 Köpfe (c17260cc … 68b213af, flur-core und fachwerk-core unberührt); Bild-Fehler ab dem Neustart meister11 01:44: Kronen-Impostoren von oben als dunkelblaue Platten (001–012 ohne, ab 016 mit)"
+   }
   },
   {
    "id": "mensch.nahrung.frucht#1",
