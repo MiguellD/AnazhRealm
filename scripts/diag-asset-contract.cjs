@@ -576,6 +576,98 @@ function lebenslaufWand(fails) {
     );
     if (!lOk) fails.push("Selbsttest der Lebenslauf-Wand feuert nicht");
 }
+// (Z) DER ZERFALL DES TOTHOLZES (leben.oeko.zerfall#3, rein im vm — `--zerfall` fährt sie allein): die Gestalt des toten Holzes
+// ist eine Funktion seiner Jahre (foundry-core ZERFALL_GESETZ). Die Wand baut über den EINEN Kanal (`kanalImVm`) jeden Fall bei
+// 0 · 10 · 40 Jahren (ov `jahre`, derselbe Same = derselbe Stamm) und liest das Gebaute: die Stufe des Gesetzes am Bezugs-Klima im
+// Band der Quellen (Klasse 1 frisch, 2–3,5 nach 10 a, 4,5–5 nach 40 a — Herrmann et al. 2015 λ 0,054/a, Müller-Using & Bartsch
+// 2009 Klasse 5 nach ~35 a) und monoton im Alter; die Moos-Ecken wachsen, der Rücken des liegenden Stamms sinkt, die Sämlinge
+// (die Ecken in der Nadel-Farbe) fehlen frisch und stehen nach 40 a. Die Mutante „zeitloser Zerfall“ (die Klasse ohne die Jahre,
+// der Stand vor zerfall#3) MUSS an jedem Fall unter ihrem Namen rot werden.
+const ZERFALL_FAELLE = [
+    ["totstamm", 1],
+    ["totstamm", 7],
+    ["stumpf", 1],
+];
+const ZERFALL_JAHRE = [0, 10, 40];
+const ZERFALL_BAND = { 0: [1, 1], 10: [2, 3.5], 40: [4.5, 5] };
+const ZERFALL_MUTANTEN = { "zeitloser Zerfall": ["zerfallZeichen(zerfallStufe(P.jahre, P.klimaT))", "zerfallZeichen(zerfallStufe(12, P.klimaT))"] };
+function zerfallMass(quellen) {
+    const kanal = kanalImVm(quellen);
+    kanal({ type: "get-book" });
+    const stufe = kanal.kern("zerfallStufe"),
+        farbe = kanal.kern("vegFarbe");
+    if (typeof stufe !== "function" || typeof farbe !== "function") return { fehlt: "zerfallStufe/vegFarbe im Kern" };
+    // die Farben des Sämlings (foundry-core `__saemling`: Nadel · Spitze · Stiel) — gezählt wird die Nadel, keine zählt als Holz
+    const [nadel, ...saemFarben] = [0x3e6a2a, 0x5a8a34, 0x6a5038].map((h) => farbe(h));
+    const gleich = (q, r, g, b) => Math.abs(r - q.r) + Math.abs(g - q.g) + Math.abs(b - q.b) < 1e-3;
+    const faelle = ZERFALL_FAELLE.map(([presetId, seed]) => {
+        const reihe = ZERFALL_JAHRE.map((jahre) => {
+            const a = kanal({ type: "build-asset", presetId, seed, lod: 0, ov: { jahre } });
+            let ecken = 0,
+                moos = 0,
+                saem = 0,
+                ruecken = -Infinity;
+            for (const m of (a && a.meshes) || []) {
+                if (!m.position || !m.color) continue;
+                const p = m.position.array,
+                    c = m.color.array,
+                    n = p.length / 3;
+                for (let i = 0; i < n; i++) {
+                    const r = c[i * 3],
+                        g = c[i * 3 + 1],
+                        b = c[i * 3 + 2];
+                    if (gleich(nadel, r, g, b)) saem++;
+                    if (gleich(nadel, r, g, b) || saemFarben.some((q) => gleich(q, r, g, b))) continue;
+                    ecken++;
+                    if (g > r * 1.05 && g > b * 1.25) moos++;
+                    if (p[i * 3 + 1] > ruecken) ruecken = p[i * 3 + 1];
+                }
+            }
+            return { jahre, moos: ecken ? moos / ecken : 0, saem, ruecken };
+        });
+        return { fall: `${presetId}-s${seed}-L0`, preset: presetId, reihe };
+    });
+    return { stufen: ZERFALL_JAHRE.map((j) => stufe(j)), faelle };
+}
+function zerfallUrteil(M) {
+    if (M.fehlt) return [{ name: "kern", wort: M.fehlt }];
+    const v = [];
+    ZERFALL_JAHRE.forEach((j, i) => {
+        const [a, b] = ZERFALL_BAND[j];
+        if (!(M.stufen[i] >= a - 1e-9 && M.stufen[i] <= b + 1e-9)) v.push({ name: "band", wort: `die Stufe nach ${j} a ist ${M.stufen[i].toFixed(2)}, Band [${a}, ${b}]` }); // prettier-ignore
+    });
+    for (const f of M.faelle) {
+        const r = f.reihe,
+            zahl = (k, d = 2) => r.map((x) => x[k].toFixed(d)).join(" · ");
+        const moosWaechst = r.every((x, i) => i === 0 || x.moos > r[i - 1].moos);
+        const sinkt = f.preset !== "totstamm" || r.every((x, i) => i === 0 || x.ruecken < r[i - 1].ruecken);
+        const saemlinge = r[0].saem === 0 && r[r.length - 1].saem > 0;
+        if (!moosWaechst || !sinkt || !saemlinge)
+            v.push({
+                name: "zeitloser Zerfall",
+                wort: `${f.fall}: bei ${ZERFALL_JAHRE.join("/")} a Moos ${zahl("moos")}${f.preset === "totstamm" ? `, Rücken ${zahl("ruecken")} m` : ""}, Sämlings-Ecken ${zahl("saem", 0)} — die Gestalt folgt den Jahren nicht (Täter: die Stufe in emitTotholz, foundry-core ZERFALL_GESETZ)`, // prettier-ignore
+            });
+    }
+    return v;
+}
+function zerfallWand(fails) {
+    const kernText = ausDatei(path.join(__dirname, "..", "foundry-core.js"));
+    const M = zerfallMass();
+    const rot = zerfallUrteil(M);
+    fails.push(...rot.map((x) => "Zerfall: " + x.wort));
+    const zS = Object.entries(ZERFALL_MUTANTEN).map(([name, [alt, neu]]) => {
+        if (kernText.split(alt).length !== 2) return `${name}: die Mutante greift nicht (${kernText.split(alt).length - 1} Stellen)`;
+        const r = zerfallUrteil(zerfallMass({ "foundry-core.js": kernText.replace(alt, neu) }));
+        return r.length === ZERFALL_FAELLE.length && r.every((x) => x.name === name) ? null : `${name}: rot als [${r.map((x) => x.name).join(",") || "—"}]`; // prettier-ignore
+    });
+    const zOk = zS.every((x) => x === null);
+    console.log(
+        `Zerfall-Wand (Z): Stufe nach ${ZERFALL_JAHRE.join("/")} a ${(M.stufen || []).map((s) => s.toFixed(2)).join(" · ")} · ` +
+            (M.faelle || []).map((f) => `${f.fall} Moos ${f.reihe.map((x) => x.moos.toFixed(2)).join("/")} Rücken ${f.reihe.map((x) => x.ruecken.toFixed(2)).join("/")} m Sämlings-Ecken ${f.reihe.map((x) => x.saem).join("/")}`).join(" · ") + // prettier-ignore
+            ` · Selbsttest (zeitloser Zerfall) ${zOk ? "✅" : "❌ " + zS.filter(Boolean).join(" · ")}`
+    );
+    if (!zOk) fails.push("Selbsttest der Zerfall-Wand feuert nicht");
+}
 function rasterUrteil(mess) {
     const v = [];
     for (const m of mess) {
@@ -816,6 +908,11 @@ hauptLauf(async () => {
         const lf = [];
         lebenslaufWand(lf);
         return wandEnde(lf, "die Gestalt des Baums folgt seinem Alter (Lebenslauf-Wand LB, rein im vm).");
+    }
+    if (process.argv.includes("--zerfall")) {
+        const zf = [];
+        zerfallWand(zf);
+        return wandEnde(zf, "die Gestalt des Totholzes folgt seinen Jahren (Zerfall-Wand Z, rein im vm).");
     }
     if (!fs.existsSync(DIR)) {
         console.error(
@@ -1601,6 +1698,8 @@ hauptLauf(async () => {
         if (!rOk) fails.push("Selbsttest der Raster-Wand feuert nicht");
         // (LB) der Lebenslauf des Baums und sein Selbsttest (rein im vm)
         lebenslaufWand(fails);
+        // (Z) der Zerfall des Totholzes und sein Selbsttest (rein im vm)
+        zerfallWand(fails);
     }
 
     // DIE GESTALTEN-WAND — die Zeile und ihr Selbsttest: (14) das Selbsttest-Rezept mit V 2 MUSS als Lüge rot werden;

@@ -4172,8 +4172,55 @@ function __holzEnde(geos, c, d, r, P, rnd12, gesaegt, colInnen, colRand) {
     g.setAttribute("uv", new THREE.Float32BufferAttribute(S.uv, 2));
     geos.push(g);
 }
-// Die Zersetzung als Farbe: vergraut, blankes Holz in Flecken, Moos dort, wo die Fläche nach oben schaut.
-function __holzZerfall(g, P, seed) {
+// DAS GESETZ DES ZERFALLS (leben.oeko.zerfall#3): die Gestalt des toten Holzes ist eine FUNKTION seiner Jahre seit dem Fall und
+// seines Klimas — EINE Quelle; Rinde, Moos, Schwamm, Stummel, Einsinken und Ammenstamm lesen die Stufe k ∈ [1, 5] (`zerfallZeichen`).
+// Die Masse schwindet exponentiell, m(t) = e^(−λt): λ = 0,054/a am Buchen-Stamm (Herrmann, Kahl & Bauhus 2015, Forest Ecosyst.
+// 2:27); der Stamm über 10 cm ist nach ~35 a zerfallen (Müller-Using & Bartsch 2009, Eur. J. For. Res. 128:287) — m(35 a) = 0,15
+// ist der Eintritt in die Klasse 5; das Klima über Q10 = 2,4 je 10 °C (Chambers et al. 2000, Oecologia 122:380, 20 Studien) um
+// das Jahresmittel der Messung (8 °C). Die Klassen nach Maser et al. 1979 / Hunter 1990: 1 Rinde ganz, Zweige · 2 Rinde lose, hart ·
+// 3 Rinde in Resten, auf dem Grund · 4 ohne Rinde, weich, oval · 5 Mulm, eingesunken; das Moos deckt mit der Klasse, die Konsole
+// des Zunderschwamms fruchtet am harten Holz der Klassen 2–3, Sämlinge keimen auf dem Ammenstamm der Klassen 4–5.
+const ZERFALL_GESETZ = Object.freeze({
+    lambda: 0.054, // 1/a, die Masse-Konstante des Buchen-Stamms am Bezugs-Klima (Herrmann et al. 2015)
+    jahreVoll: 35, // a bis zur Klasse 5 am Bezugs-Klima (Müller-Using & Bartsch 2009)
+    tBezug: 8, // °C, das Jahresmittel der Messung
+    q10: 2.4, // je 10 °C (Chambers et al. 2000)
+    stehendJahre: 22, // a vom Tod zum Fall im Mittel (Storaunet & Rolstad 2002) — die Jahre des stehenden Stamms
+});
+// λ am Klima (Jahresmittel °C; ohne Zahl das Bezugs-Klima)
+function zerfallLambda(klimaT) {
+    const Z = ZERFALL_GESETZ;
+    return Z.lambda * Math.pow(Z.q10, ((klimaT == null ? Z.tBezug : klimaT) - Z.tBezug) / 10);
+}
+// die Jahre bis zur Klasse 5 am Klima (dieselbe Rest-Masse wie am Bezug)
+function zerfallJahreVoll(klimaT) {
+    return (ZERFALL_GESETZ.jahreVoll * ZERFALL_GESETZ.lambda) / zerfallLambda(klimaT);
+}
+// die Stufe k ∈ [1, 5]: der Masse-Verlust gegen den Verlust beim Eintritt in die Klasse 5
+function zerfallStufe(jahre, klimaT) {
+    const Z = ZERFALL_GESETZ,
+        mEnde = Math.exp(-Z.lambda * Z.jahreVoll),
+        m = Math.exp(-zerfallLambda(klimaT) * Math.max(0, jahre || 0));
+    return 1 + 4 * clamp((1 - m) / (1 - mEnde), 0, 1);
+}
+// DIE ZEICHEN DER STUFE (je in [0, 1]) — was der Bau liest; die Schwellen sind die Grenzen der Klassen oben
+function zerfallZeichen(k) {
+    const s = clamp((k - 1) / 4, 0, 1);
+    return {
+        k,
+        grau: 0.05 + 0.33 * s, // die Borke vergraut
+        rinde: clamp((3.6 - k) / 2.6, 0, 1), // der Anteil der Borke: ganz (1) → Reste (3) → keine (4)
+        moos: clamp((k - 1.6) / 2.4, 0, 1), // die Deckung des Mooses, ab Klasse 4 bis an die Flanken
+        weich: clamp((k - 3) / 2, 0, 1), // die Braunfäule: das Holz dunkelt, sackt (oval) und bröckelt
+        schwamm: clamp(1 - Math.abs(k - 2.8) / 1.1, 0, 1), // die Konsolen fruchten an hartem, rindenlosem Holz
+        stummel: clamp((3.1 - k) / 1.4, 0, 1), // die Aststummel brechen ab
+        senke: s, // der Stamm sinkt in den Grund
+        saemling: clamp((k - 3.6) / 1.4, 0, 1), // der Ammenstamm trägt Sämlinge
+    };
+}
+// Die Zersetzung als Farbe (die Zeichen `Z` der Stufe): vergraut, blankes Holz, wo die Borke fiel (morsch-braun, wenn weich),
+// Moos dort, wo die Fläche nach oben schaut — mit der Klasse bis an die Flanken.
+function __holzZerfall(g, Z, seed) {
     const pos = g.attributes.position,
         col = g.attributes.color;
     if (!pos || !col) return;
@@ -4181,25 +4228,65 @@ function __holzZerfall(g, P, seed) {
     const nor = g.attributes.normal,
         grau = new THREE.Color(0x4e4a42),
         lGrau = 0.3 * grau.r + 0.59 * grau.g + 0.11 * grau.b,
-        blank = vegFarbe(0x9a8a72),
-        moos = vegFarbe(0x5a7a30);
+        holz = vegFarbe(0x9a8a72).lerp(vegFarbe(0x5c4230), Z.weich),
+        moos = vegFarbe(0x5a7a30),
+        schwelle = 0.75 - 1.4 * (1 - Z.rinde),
+        nyAb = 0.25 - 0.5 * Z.moos;
     for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i),
             y = pos.getY(i),
             z = pos.getZ(i);
         const c = new THREE.Color(col.getX(i), col.getY(i), col.getZ(i));
         const l = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
-        c.lerp(grau.clone().multiplyScalar(l / lGrau), 0.35 * P.zerfall);
+        c.lerp(grau.clone().multiplyScalar(l / lGrau), Z.grau);
         const fleck = simplex3(x * 3.1 + seed, y * 3.1, z * 3.1);
-        if (fleck > 0.42 - 0.25 * P.zerfall) c.lerp(blank, clamp((fleck - 0.3) * 2.2, 0, 0.6));
+        if (fleck > schwelle) c.lerp(holz, clamp((fleck - schwelle) * 3, 0, 0.85));
         const ny = nor.getY(i);
-        if (ny > 0.25) {
+        if (ny > nyAb) {
             const mf = simplex3(x * 1.7 + 11, y * 1.7 + seed, z * 1.7) * 0.5 + 0.5;
-            c.lerp(moos, clamp((ny - 0.25) * 1.6, 0, 1) * clamp(mf * 1.4 - 0.2, 0, 1) * (0.35 + 0.55 * P.zerfall));
+            c.lerp(moos, clamp((ny - nyAb) * (1.6 + 2 * Z.moos), 0, 1) * clamp(mf * 1.4 - 0.2 + 0.5 * Z.moos, 0, 1) * 0.95 * Z.moos);
         }
         col.setXYZ(i, c.r, c.g, c.b);
     }
     col.needsUpdate = true;
+}
+// Ein Sämling auf dem Ammenstamm: ein Stämmchen und `etagen` hängende Nadel-Sterne, Höhe `h` über dem Fuß `c`.
+function __saemling(geos, c, h, etagen, drehung) {
+    const S = __bandSammler(),
+        stiel = vegFarbe(0x6a5038),
+        nadel = vegFarbe(0x3e6a2a),
+        spitze = vegFarbe(0x5a8a34),
+        rs = 0.006 + h * 0.02;
+    const fuss = [],
+        kopf = [];
+    for (let j = 0; j < 3; j++) {
+        const a = drehung + (j / 3) * 6.2831853;
+        fuss.push(__bandVert(S, vadd(c, [Math.cos(a) * rs, 0, Math.sin(a) * rs]), stiel, j / 3, 0, 0, c, 0));
+        kopf.push(__bandVert(S, vadd(c, [Math.cos(a) * rs * 0.3, h, Math.sin(a) * rs * 0.3]), stiel, j / 3, 1, 0, c, 0));
+    }
+    for (let j = 0; j < 3; j++) S.i.push(fuss[j], kopf[j], kopf[(j + 1) % 3], fuss[j], kopf[(j + 1) % 3], fuss[(j + 1) % 3]);
+    for (let e = 0; e < etagen; e++) {
+        const f = etagen === 1 ? 0.55 : 0.3 + (0.65 * e) / (etagen - 1),
+            y = h * f,
+            r = h * 0.42 * (1.15 - f),
+            m = __bandVert(S, vadd(c, [0, y + r * 0.12, 0]), spitze, 0.5, f, 0, c, 0),
+            o = [];
+        for (let j = 0; j < 5; j++) {
+            const a = drehung + e * 0.6 + (j / 5) * 6.2831853;
+            o.push(__bandVert(S, vadd(c, [Math.cos(a) * r, y - r * 0.25, Math.sin(a) * r]), nadel, j / 5, f, 0, c, 0));
+        }
+        for (let j = 0; j < 5; j++) S.i.push(m, o[(j + 1) % 5], o[j]);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(S.p, 3));
+    g.setIndex(S.i);
+    g.computeVertexNormals();
+    g.setAttribute("aWind", new THREE.Float32BufferAttribute(S.w, 3));
+    g.setAttribute("aCenter", new THREE.Float32BufferAttribute(S.ct, 3));
+    g.setAttribute("aType", new THREE.Float32BufferAttribute(S.t, 1));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(S.c, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(S.uv, 2));
+    geos.push(g);
 }
 // Ein Baumschwamm: ein halbrunder Konsolen-Fächer an der Flanke (Ober- und Unterseite).
 function __schwamm(geos, c, out, r) {
@@ -4253,15 +4340,24 @@ function emitTotholz(P) {
         for (let i = 0; i < n; i++) a.push(rnd());
         return a;
     };
+    // DIE STUFE DES ZERFALLS aus den Jahren seit dem Fall und dem Klima (ZERFALL_GESETZ) — jede Zeile unten liest ihre Zeichen;
+    // der rnd()-Strom zieht in jeder Stufe dieselben Zahlen (alle Stummel, alle Konsolen): derselbe Stamm altert, nie ein anderer.
+    // Die Sämlinge ziehen aus ihrem eigenen Salz-Strom (samen-core `salzStrom`), der Strom des Stamms bleibt unberührt.
+    const Z = zerfallZeichen(zerfallStufe(P.jahre, P.klimaT)),
+        sR = self.__samenCore.salzStrom(Math.floor(SEED), 0x7a5e),
+        nSaem = Math.round(5 * Z.saemling);
+    const zeige = (n, a) => Math.round(n * a - 1e-9);
     if (P.form === "stumpf") {
-        // Der Stumpf: Wurzelanlauf mit Brettwurzel-Furchen (das Rinden-Gesetz, `_bphase`), Kappe gesägt oder gebrochen
-        const h = P.hoehe,
+        // Der Stumpf: Wurzelanlauf mit Brettwurzel-Furchen (das Rinden-Gesetz, `_bphase`), Kappe gesägt oder gebrochen; weich
+        // bröckelt die Kappe (die Höhe sinkt mit der Braunfäule)
+        const h = P.hoehe * (1 - 0.4 * Z.weich),
             r = P.radius,
             Pt = Object.assign({}, P, { height: Math.max(h, 0.6), maxDepth: 1 }),
             gr = Math.max(h, 2 * r);
         const kopf = rnd12(12),
             schwamm = [];
         for (let i = 0; i < P.pilze; i++) schwamm.push([rnd() * 6.2831853, rrange(0.25, 0.8), rrange(0.6, 1.1)]);
+        schwamm.length = zeige(schwamm.length, Z.schwamm);
         const M = 7;
         let rings = [];
         rings.push({ c: [0, -r * 0.5, 0], r: r * 0.55, sway: 0, depth: 0, fuss: true });
@@ -4274,27 +4370,39 @@ function emitTotholz(P) {
         __rindenGesetz().buildTubeGesetz(vok, geos, rings, Pt, bA, bB, r, false, undefined, __roehreAmBild(r, d, gr));
         __holzEnde(geos, [0, h, 0], [0, 1, 0], r * 0.98, P, kopf, P.saege, innen, rand);
         for (const s of schwamm) if (amBild(r * 0.9 * s[2], gr)) __schwamm(geos, [Math.cos(s[0]) * r * 1.02, h * s[1], Math.sin(s[0]) * r * 1.02], [Math.cos(s[0]), 0, Math.sin(s[0])], r * 0.45 * s[2]);
-        for (const g of geos) __holzZerfall(g, P, P._bphase);
+        for (const g of geos) __holzZerfall(g, Z, P._bphase);
+        // der Ammen-Stubben: die Sämlinge auf der Kappe (je Stufe dieselben Orte, ihre Zahl aus der Klasse; am Bild jeder, der einen Bildpunkt deckt, drei Etagen, solange ihr Abstand ihn deckt)
+        for (let i = 0; i < 5; i++) {
+            const a = sR() * 6.2831853,
+                ds = Math.sqrt(sR()) * r * 0.7,
+                hs = (0.12 + 0.35 * sR()) * (0.4 + 0.6 * Z.saemling),
+                dr = sR() * 6.2831853;
+            if (i < nSaem && amBild(hs, gr)) __saemling(geos, [Math.cos(a) * ds, h, Math.sin(a) * ds], hs, amBild(0.3 * hs, gr) ? 3 : 1, dr);
+        }
         addMerged(geos, barkMat);
         // Die Wurzeln laufen aus dem Fuß in den Boden — das Wurzel-Gesetz des Baums (emitRoots), gemessen an der
         // Höhe des Baums, der hier stand.
         const Pw = Object.assign({}, P, { height: r * 10, _trunkR: r, roots: P.roots, barkA: P.barkA, barkB: P.barkB });
-        emitRoots(Pw, d);
+        const wurzeln = emitRoots(Pw, d);
+        if (wurzeln && wurzeln.geometry) __holzZerfall(wurzeln.geometry, Z, P._bphase); // die Wurzeln zerfallen mit dem Stumpf
         return { height: h };
     }
-    // Der liegende Stamm: leicht gebogen, zur Hälfte eingesunken, verjüngt; Wurzelende mit Anlauf
+    // Der liegende Stamm: leicht gebogen, verjüngt, Wurzelende mit Anlauf; frisch liegt er auf seinen Stummeln (Klasse 1), mit
+    // der Klasse sinkt er in den Grund (das Individuum trägt seine Senke `senke`, die Klasse 5 sinkt um 0,15 r tiefer)
     const Lg = P.laenge,
         r = P.radius,
         Pt = Object.assign({}, P, { height: Lg, maxDepth: 1 }),
         gr = Math.max(Lg, 2 * r);
     const bogen = rrange(-0.35, 0.35),
-        senke = rrange(0.15, 0.32),
+        senke = rrange(0.15, 0.32) * (0.35 + 0.65 * Z.senke) + 0.15 * Z.senke,
         kopfA = rnd12(12),
         kopfB = rnd12(12),
         st = [],
         schwamm = [];
     for (let i = 0; i < P.stummel; i++) st.push([rrange(0.2, 0.85), rrange(-1.2, 1.2), rrange(0.25, 0.7), rrange(0.18, 0.32)]);
     for (let i = 0; i < P.pilze; i++) schwamm.push([rrange(0.15, 0.85), rnd() < 0.5 ? -1 : 1, rrange(0.6, 1.1)]);
+    st.length = zeige(st.length, Z.stummel);
+    schwamm.length = zeige(schwamm.length, Z.schwamm);
     const M = 10;
     let rings = [];
     const axis = (f) => [(f - 0.5) * Lg, r * (1 - senke) - Math.sin(Math.PI * f) * r * 0.12, Math.sin(Math.PI * f) * bogen * Lg * 0.08];
@@ -4326,12 +4434,31 @@ function emitTotholz(P) {
         __holzEnde(geos, sRings[3].c, out, sr * 0.45, P, kopfA, false, innen, rand);
     }
     for (const s of schwamm) {
-            const c = axis(s[0]),
-                rr = r * lerp(1.18, 0.74, s[0]);
-            if (!amBild(rr * s[2], gr)) continue;
-            __schwamm(geos, vadd(c, [0, -rr * 0.15, s[1] * rr * 0.98]), [0, 0, s[1]], rr * 0.5 * s[2]);
+        const c = axis(s[0]),
+            rr = r * lerp(1.18, 0.74, s[0]);
+        if (!amBild(rr * s[2], gr)) continue;
+        __schwamm(geos, vadd(c, [0, -rr * 0.15, s[1] * rr * 0.98]), [0, 0, s[1]], rr * 0.5 * s[2]);
+    }
+    for (const g of geos) __holzZerfall(g, Z, P._bphase);
+    // weich sackt der Stamm (Klasse 4–5 „oval“): die Höhe über dem Grund schrumpft bis auf 0,78
+    const oval = 1 - 0.22 * Z.weich;
+    if (oval < 1)
+        for (const g of geos) {
+            const p = g.attributes.position;
+            for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * oval);
+            g.computeVertexNormals();
         }
-    for (const g of geos) __holzZerfall(g, P, P._bphase);
+    // der Ammenstamm: die Sämlinge auf dem Rücken (je Stufe dieselben Orte, ihre Zahl aus der Klasse; am Bild jeder, der einen Bildpunkt deckt, drei Etagen, solange ihr Abstand ihn deckt)
+    for (let i = 0; i < 5; i++) {
+        const f = 0.15 + 0.7 * sR(),
+            q = (sR() - 0.5) * 0.8,
+            hs = (0.12 + 0.35 * sR()) * (0.4 + 0.6 * Z.saemling),
+            dr = sR() * 6.2831853;
+        if (i >= nSaem || !amBild(hs, gr)) continue;
+        const c = axis(f),
+            rr = r * lerp(1.18, 0.74, f);
+        __saemling(geos, [c[0], (c[1] + rr * Math.sqrt(1 - q * q)) * oval, c[2] + q * rr], hs, amBild(0.3 * hs, gr) ? 3 : 1, dr);
+    }
     addMerged(geos, barkMat);
     return { height: r * 2 };
 }
@@ -4681,8 +4808,10 @@ function __totholzSchnitt(nodes, P, seed) {
 // Die Borke des Totholzes: vergraut, in Platten abgeblättert (blankes Holz darunter), dazu einzelne lose
 // Rinden-Schuppen, die vom Stamm abstehen (eigener Hash-Strom — der rnd()-Strom bleibt der des Baums).
 function __totholzRinde(barkGeos, nodes, P) {
-    const PZ = Object.assign({}, P, { zerfall: 0.75 });
-    for (const g of barkGeos) __holzZerfall(g, PZ, P._bphase || 0);
+    // der stehende Stamm altert nach demselben Gesetz (ZERFALL_GESETZ): seine Jahre seit dem Tod gleichverteilt bis zum Mittel
+    // seines Falls (Storaunet & Rolstad 2002: 22 a), aus dem eigenen Salz-Strom — der Strom des Baums bleibt unberührt
+    const Z = zerfallZeichen(zerfallStufe(self.__samenCore.salzStrom(Math.floor(SEED), 0x7a5f)() * ZERFALL_GESETZ.stehendJahre, P.klimaT));
+    for (const g of barkGeos) __holzZerfall(g, Z, P._bphase || 0);
     // die Schuppen der Borke trägt auch die L1 (w28-nadel-stufe): sie stehen vom Stamm ab und sind ein Teil seines Umrisses
     if (__lod > 1) return;
     const hr = mulberry32(((Math.floor(SEED) ^ 0x7a11) + 3) >>> 0),
@@ -5774,17 +5903,21 @@ function deriveParamsWaldboden(pre, d, IR, J, O) {
             windGain: 0,
         };
     }
-    // deadwood: liegender Stamm oder Stumpf (fx.form), Zersetzung aus trop (Feuchte-Zeiger) + Individuum
+    // deadwood: liegender Stamm oder Stumpf (fx.form); sein Zerfall ist das Gesetz seiner Jahre seit dem Fall am Klima
+    // (ZERFALL_GESETZ, gelesen in emitTotholz) — das Individuum trägt seine Jahre gleichverteilt über die Liegezeit bis zur
+    // Klasse 5 (ein Bestand mit stetem Eintrag hält jedes Alter gleich oft), die Werkstatt setzt sie als Regler `jahre`
+    const klimaT = ZERFALL_GESETZ.tBezug;
     return {
         kind: "deadwood",
         form: fx.form === "stumpf" ? "stumpf" : "liegend",
         laenge: lerp(2.4, 6.0, d.slim) * J(0.15),
         hoehe: lerp(0.28, 0.85, d.slim) * J(0.15),
         radius: lerp(0.12, 0.34, d.leaf) * J(0.15),
-        zerfall: clamp(0.35 + d.trop * 0.5 + O(0.25), 0, 1),
+        jahre: IR() * zerfallJahreVoll(klimaT),
+        klimaT,
         saege: IR() < 0.5, // Stumpf: gesägt (Jahresringe) oder gebrochen (Splitter)
         stummel: 2 + Math.floor(IR() * 3),
-        pilze: Math.floor(IR() * 4),
+        pilze: 2 + Math.floor(IR() * 3), // die Konsolen, die das Holz trägt (je Klasse fruchtet ihr Anteil)
         barkA: fx.barkA,
         barkB: fx.barkB,
         barkType: "oak",
@@ -5990,6 +6123,12 @@ var PARAMS_BY_KIND = {
         { id: "bladeW", lab: "Halm-Breite", min: 0.02, max: 0.14, step: 0.002, def: 0.07, grp: "Halm" },
         { id: "density", lab: "Dichte", min: 0.06, max: 1, step: 0.01, def: 0.7, grp: "Halm" },
         { id: "droop", lab: "Neigung", min: 0.04, max: 1.35, step: 0.01, def: 0.5, grp: "Halm" },
+    ],
+    // DAS TOTHOLZ (leben.oeko.zerfall#3): die Jahre seit dem Fall und das Klima sind die Eingänge des ZERFALL_GESETZ —
+    // Rinde, Moos, Konsolen, Stummel, Einsinken und Sämlinge folgen der Klasse, die beide ergeben
+    deadwood: [
+        { id: "jahre", lab: "Jahre seit dem Fall", min: 0, max: 60, step: 1, def: 10, law: "m = e^(−λt), λ 0,054/a (Buche, Herrmann et al. 2015) — Klasse 5 nach 35 a (Müller-Using & Bartsch 2009)", grp: "Zerfall" },
+        { id: "klimaT", lab: "Jahresmittel °C", min: -2, max: 26, step: 0.5, def: 8, law: "λ × 2,4^((T − 8 °C)/10) — Q10 2,4 (Chambers et al. 2000)", grp: "Zerfall" },
     ],
     // DER BAUM (studios.K1, „EINE Regler-Tafel für alle Studios"): die Gesetz-Felder des Skeletts, wie die Ableitung `treeParams`
     // (phyto-core) sie aus Reglern, Saat und Phänotyp der Art setzt — der Wert ersetzt das Feld NACH der Ableitung (der ov-Kanal von
