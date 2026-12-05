@@ -61,7 +61,13 @@ class AnazhRealm_siedlung_verkehr {
         VK.kp = N.kreuzungen.map((K) => Object.assign({}, K, { verboten: (K.verboten || []).slice() }));
         for (const [ki, K] of VK.kp.entries())
             if (K.wende) VK.wenden.set(ki, Object.assign({}, K.wende, { frei: K.wende.plaetze.slice() }));
-        const h = (x, z) => this.getTerrainHeightAt(x, z);
+        // EINE HÖHE JE KNOTEN (Koordinator 5.12.): jede Kante liest den Boden des Gesetzes — die Welt samt ihrem Erdbau (gelaende-core
+        // `hoehe`, dieselbe Fläche, die der Plan legt), nie das Feld der Voxel. Bis hier las die Stufe das Feld (`getTerrainHeightAt`),
+        // und das Feld trägt mehr als die Fläche: an Daetert (Radeon) lagen die Enden der Kanten am Markt 0,07–0,42 m unter dem
+        // Gesetz (Welt und Plan 91,60) und 0,22–0,24 m gegeneinander versetzt — drei Stufen, keine fahrbare Wende; an Huagbog hebt
+        // der Damm des Flusses (gelaende-core `gewaesserForm`, weiches Maximum über der Fläche) die Spur um 0,10 m
+        const [GL, LG] = [globalThis.__gelaendeCore, this._gelaende()];
+        const h = (x, z) => GL.hoehe(LG, x, z, true);
         // DIE STUFE: wo der Boden längs einer Spur, eines Abbiegers oder der Bahn einer Wende je halben Meter um mehr als `stufeM`
         // springt (die Kante einer Erdbau-Platte, die Böschung neben der Trasse), steht der Wagen vor einer Wand — die Strecke
         // trägt ihn nicht, der Abbieger ist verboten, die Wende fällt (die Stellen zählt `zahl.stufen`, je Stelle `wo`: Strecke,
@@ -174,11 +180,10 @@ class AnazhRealm_siedlung_verkehr {
         for (const ki of [...VK.wenden.keys()]) if (!fahrbarAn(ki).length) VK.wenden.delete(ki);
         // (und die Stadt, deren Netz am Ende keine fahrbare Wende trägt — die Stufe des Bodens an Strecke, Abbieger, Wende —, laut)
         if (!VK.wenden.size) {
-            // je Stufe der Sprung am Boden der Welt (h0 → h1) und der Boden des Gesetzes dort: die Welt samt ihrem Erdbau (gelaende-core
-            // `hoehe`) und der Plan allein (`_ortGrundY`) — der Bruch nennt, WAS springt (Daetert an der Radeon 5.12.: drei Stufen,
-            // die der Plan am Ort nicht trägt, 0 im Nachbau)
-            const [GC, gP] = [globalThis.__gelaendeCore, this._ortGrundY(S)];
-            const was = (q) => ` ${q.h0.toFixed(2)}→${q.h1.toFixed(2)} (Welt ${GC.hoehe(this._gelaende(), q.x, q.z, true).toFixed(2)}, Plan ${gP(q.x, q.z).toFixed(2)})`; // prettier-ignore
+            // je Stufe der Sprung am Boden des Gesetzes (h0 → h1), dazu das Feld der Voxel und der Plan allein (`_ortGrundY`) dort —
+            // der Bruch nennt, WAS springt
+            const gP = this._ortGrundY(S);
+            const was = (q) => ` ${q.h0.toFixed(2)}→${q.h1.toFixed(2)} (Feld ${this.getTerrainHeightAt(q.x, q.z).toFixed(2)}, Plan ${gP(q.x, q.z).toFixed(2)})`; // prettier-ignore
             this._bruchMelden(
                 `VERKEHR: ${ort} fährt keinen Wagen — keine fahrbare Wende (Wenden im Plan ${N.kreuzungen.filter((K) => K.wende).length}, Stufen ${VK.zahl.stufen.map((q) => q.wo + "@" + Math.round(q.x) + "/" + Math.round(q.z) + was(q)).join(" ") || "keine"})` // prettier-ignore
             );
