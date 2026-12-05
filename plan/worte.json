@@ -5,8 +5,8 @@
  "zahl": {
   "leitern": 253,
   "mitListe": 253,
-  "mitWorten": 139,
-  "offen": 114,
+  "mitWorten": 138,
+  "offen": 115,
   "hoeher": 873,
   "gebucht": 134
  },
@@ -8545,7 +8545,7 @@
   {
    "leiter": "mensch.sport.geistspiel",
    "n": 1,
-   "heute": 2,
+   "heute": 1,
    "naechste": false,
    "gebucht": true,
    "hash": "5e8fdc8becc6",
@@ -8563,9 +8563,8 @@
   {
    "leiter": "mensch.sport.geistspiel",
    "n": 2,
-   "heute": 2,
-   "naechste": false,
-   "gebucht": true,
+   "heute": 1,
+   "naechste": true,
    "hash": "c4d60e28b721",
    "richter": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
    "woerter": [
@@ -8595,8 +8594,8 @@
   {
    "leiter": "mensch.sport.geistspiel",
    "n": 3,
-   "heute": 2,
-   "naechste": true,
+   "heute": 1,
+   "naechste": false,
    "hash": "94036b2ebaf1",
    "richter": "100 Zufallsspiele eines Archivs: ≥ 90 % reproduziert",
    "woerter": [
@@ -8612,7 +8611,7 @@
   {
    "leiter": "mensch.sport.geistspiel",
    "n": 4,
-   "heute": 2,
+   "heute": 1,
    "naechste": false,
    "hash": "4b4d54f7b128",
    "richter": "N = 100: ≥ 70 % bestehen Qualitätsmaße (Siegquote 40–60 %)",
@@ -8643,7 +8642,7 @@
   {
    "leiter": "mensch.sport.geistspiel",
    "n": 5,
-   "heute": 2,
+   "heute": 1,
    "naechste": false,
    "hash": "a7ffefe9776c",
    "richter": "Verwandtschaft ↔ Handelskontakt ρ ≥ 0,5",
@@ -8660,7 +8659,7 @@
   {
    "leiter": "mensch.sport.geistspiel",
    "n": 6,
-   "heute": 2,
+   "heute": 1,
    "naechste": false,
    "hash": "b7051c52e983",
    "richter": "N = 100 Saaten: ≥ 70 % bestehen Qualitätsmaße, paarweise unterscheidbar ≥ 90 %",
@@ -14668,9 +14667,8 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 1,
-   "heute": 1,
-   "naechste": false,
-   "gebucht": true,
+   "heute": 0,
+   "naechste": true,
    "hash": "46d881101c6a",
    "richter": "≥ 30 % der Gläubigen im Kultbau; Festtag ≥ 3× Werktag",
    "woerter": [
@@ -14693,8 +14691,8 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 2,
-   "heute": 1,
-   "naechste": true,
+   "heute": 0,
+   "naechste": false,
    "hash": "b0128710667b",
    "richter": "Ausrichtung ≤ 5° von der Regel; blind getrennt ≥ 80 %",
    "woerter": [
@@ -14713,7 +14711,7 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 3,
-   "heute": 1,
+   "heute": 0,
    "naechste": false,
    "hash": "a410fb2cf68f",
    "richter": "Gräberzahl ± 20 %; Schichtung 1320/1860",
@@ -14732,7 +14730,7 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 4,
-   "heute": 1,
+   "heute": 0,
    "naechste": false,
    "hash": "0c681d77467e",
    "richter": "≥ 70 % an Extremen; Pilgerstrom vom Hügel",
@@ -14751,7 +14749,7 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 5,
-   "heute": 1,
+   "heute": 0,
    "naechste": false,
    "hash": "140ae25ace5e",
    "richter": "Stammbaum RF ≤ 0,3; Mischriten an Grenzorten ≥ 30 %",
@@ -14775,7 +14773,7 @@
   {
    "leiter": "mensch.kultur.glaube",
    "n": 6,
-   "heute": 1,
+   "heute": 0,
    "naechste": false,
    "hash": "cf4d1e082f68",
    "richter": "Hauptgötter ↔ reales Phänomen der Saat ≥ 80 %",
@@ -25282,7 +25280,7 @@
   {
    "leiter": "erleben.kopplung.wahrnehmung",
    "n": 2,
-   "heute": 2,
+   "heute": 3,
    "naechste": false,
    "gebucht": true,
    "hash": "201a3a41a609",
@@ -25300,8 +25298,9 @@
   {
    "leiter": "erleben.kopplung.wahrnehmung",
    "n": 3,
-   "heute": 2,
-   "naechste": true,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
    "hash": "b61f152e3f46",
    "richter": "Saftmal aus → Bestäubung −≥ 30 %; N = 50 Saaten: bienenbestäubte Blüten mit Saftmal im Bienenspektrum ≥ 0,6",
    "woerter": [
@@ -25324,8 +25323,8 @@
   {
    "leiter": "erleben.kopplung.wahrnehmung",
    "n": 4,
-   "heute": 2,
-   "naechste": false,
+   "heute": 3,
+   "naechste": true,
    "hash": "e3f39f61fe9b",
    "richter": "Motten mit Gehör: Fangquote −≥ 30 %",
    "woerter": [
@@ -25341,7 +25340,7 @@
   {
    "leiter": "erleben.kopplung.wahrnehmung",
    "n": 5,
-   "heute": 2,
+   "heute": 3,
    "naechste": false,
    "hash": "00dff6c557f5",
    "richter": "Insektendichte an Laternen ≥ 3× gegen dunkle Straße; Gesangsfrequenz in lauter Straße höher als im Park",
@@ -25360,7 +25359,7 @@
   {
    "leiter": "erleben.kopplung.wahrnehmung",
    "n": 6,
-   "heute": 2,
+   "heute": 3,
    "naechste": false,
    "hash": "493b0772ea6d",
    "richter": "Bildpaar zweier Planeten (roter/heller Stern): Vegetationsfarbe und Augenspektren unterscheiden sich gesetzmäßig, N = 20 Paare ≥ 0,8",
@@ -25859,8 +25858,9 @@
   {
    "leiter": "same.kopplung.aufwaerts",
    "n": 2,
-   "heute": 1,
-   "naechste": true,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
    "hash": "03e1601e000e",
    "richter": "Waldanteil im Umkreis 5 km fällt mit der Bevölkerung (r ≥ 0,6); Bildpaar aus 10 km ΔE ≥ 5 an der Tat, sonst ≤ 1",
    "woerter": [
@@ -25890,8 +25890,8 @@
   {
    "leiter": "same.kopplung.aufwaerts",
    "n": 3,
-   "heute": 1,
-   "naechste": false,
+   "heute": 2,
+   "naechste": true,
    "hash": "ea578cbfe7de",
    "richter": "Sediment im Hafen ≥ 2× der Wald-Saat; Temperatur Stadt ↔ Umland gegen gemessene Wärmeinseln",
    "woerter": [],
@@ -25909,7 +25909,7 @@
   {
    "leiter": "same.kopplung.aufwaerts",
    "n": 4,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "e80d1ab0b71d",
    "richter": "Bildpaar Delta vor ↔ nach 10 Jahren; Fläche der Änderung Orbit ↔ Boden ±10 %",
@@ -25928,7 +25928,7 @@
   {
    "leiter": "same.kopplung.aufwaerts",
    "n": 5,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "cf1ea162cf29",
    "richter": "Hochwasser-Spitze ≥ 1,5× nach Versiegelung; Senkung cm/a im Faktor 3 von Jakarta",
@@ -25947,7 +25947,7 @@
   {
    "leiter": "same.kopplung.aufwaerts",
    "n": 6,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "aff668aab97b",
    "richter": "Abkühlung gegen Pinatubo (~0,5 K) ±50 %; Bodenlicht unter der Wolke ±15 %",
@@ -25971,7 +25971,7 @@
   {
    "leiter": "same.kopplung.aufwaerts",
    "n": 7,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "8cf7f007a4dd",
    "richter": "Orbitbild vor ↔ nach 300 Jahren an 100 Saaten plausibel ≥ 90 %; Erwärmung je CO₂-Verdopplung 2–5 K",
@@ -25998,7 +25998,7 @@
   {
    "leiter": "same.kopplung.aufwaerts",
    "n": 8,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "ffad929daa3b",
    "richter": "Anteil der Planeten, die sich vom Zustand ohne Zivilisation messbar unterscheiden ≥ 80 % (Bildpaar Orbit)",
