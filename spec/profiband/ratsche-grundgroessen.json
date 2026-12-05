@@ -21,7 +21,6 @@
             "stamm/feld-leben.js": ["Math.random"],
             "stamm/speicher-welten.js": ["Math.random ×4"],
             "phyto-core.js": ["1664525 ×7"],
-            "foundry-core.js": ["1103515245"],
             "koerper-core.js": ["1664525"],
             "worlds/begegnung/index.html": ["Math.random ×4"],
             "worlds/fachwerk/fachwerk.js": ["Math.random ×10", "1103515245"],

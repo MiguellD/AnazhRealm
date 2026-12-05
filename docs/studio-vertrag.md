@@ -1327,9 +1327,11 @@ Waldes), der EINE Text-Hash `samenHash` (FNV-1a über die UTF-16-Einheiten: Bau-
 Strom eines Samens `samenStrom` (das LCG der Welt: die Würfe eines Akts im Stamm `_samenStrom`, der Bestand des Gaus über den
 Wirt im Gau-Faden; `samenStromRoh` derselbe Strom ab fertigem Start ohne Null-Wächter: der Würfel des Dorfs, des Hauses, der Bauweise, der
 Mauer; `samenStromSchritt` sein Schritt auf einem Zustand des Wirts: das Doppelhaus setzt Einheit B auf den Schnappschuss),
-der Xorshift-Strom `xorshiftStrom` (Marsaglia 13 · 17 · 5, 16 bit: die Textur-Samen und der Hof des Hauses), die zwei Mischer
+der Xorshift-Strom `xorshiftStrom` (Marsaglia 13 · 17 · 5, 16 bit: die Textur-Samen und der Hof des Hauses), der Strom der
+Strähnen `haarStrom` (Alt-Formel, das ANSI-C-LCG × 1 103 515 245 + 12 345: die Lage jeder Strähne des Haars), die zwei Mischer
 `mischeMurmur` (fmix32: der Rang-Schlüssel der Stadt) und `mischeLowbias` (lowbias32: die Saat des Planeten, der Wurf je Los), der Zufall am Ort
-`samenOrt` (E1: sechs Arten byte-gleich aus ihren Kernen — gitter · planet · netz · paar · sinus · sinusRaster —, je Art ein
+`samenOrt` (E1: elf Arten byte-gleich aus ihren Kernen — gitter · planet · netz · paar · sinus · sinusRaster · totholz · locke ·
+haarTon · stummel · blatt —, je Art ein
 fester Vektor `ORT_VEKTOR`, die Ganzzahl-Arten geprüft beim Laden, alle in `samenOrtProbe`), die Alt-Formeln `samenAlt`
 (EINE Quelle, nicht EINE Formel: die eigenen Mischer des Fachwerks byte-gleich, je Art benannt nach dem, was sie würfelt —
 knuth · imul · hausSeite · alter · fenster · holzTon · raster · grenze · vormischung · genesis —, gleiche Formeln mit anderen
