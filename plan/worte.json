@@ -5,11 +5,74 @@
  "zahl": {
   "leitern": 253,
   "mitListe": 253,
-  "mitWorten": 141,
-  "offen": 112,
-  "hoeher": 880
+  "mitWorten": 139,
+  "offen": 114,
+  "hoeher": 873,
+  "gebucht": 134
  },
  "sprossen": [
+  {
+   "leiter": "planet.geologie.platten",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "2bae77900243",
+   "richter": "30 Saaten: Gebirgsfläche > 2 km liegt in Gürteln mit Achsen ≥ 4:1 in ≥ 70 %; Blindpaar Schummerung gegen reale Region (2AFC ≤ 85 %)",
+   "woerter": [],
+   "grund": "„≥ 70 %“ ohne Namen davor",
+   "teil": [
+    {
+     "wort": "gebirgsflaeche_km",
+     "richtung": ">",
+     "soll": 2,
+     "einheit": "Erd-km",
+     "aus": "> 2 km"
+    },
+    {
+     "wort": "liegt_guerteln_achsen",
+     "richtung": "≥",
+     "soll": 4,
+     "einheit": "zahl",
+     "aus": "≥ 4"
+    }
+   ],
+   "blind": [
+    "Blindpaar Schummerung gegen reale Region (2AFC ≤ 85 %)"
+   ]
+  },
+  {
+   "leiter": "planet.geologie.platten",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "ff7935c38aef",
+   "richter": "100 Saaten: Höhenhistogramm mit zwei Gipfeln im Abstand 3–6 km in ≥ 90 %",
+   "woerter": [
+    {
+     "wort": "hoehenhistogramm_zwei_gipfeln_abstand_pct",
+     "richtung": "≥",
+     "soll": 90,
+     "einheit": "%",
+     "aus": "≥ 90 %"
+    },
+    {
+     "wort": "hoehenhistogramm_zwei_gipfeln_abstand_min_km",
+     "richtung": "≥",
+     "soll": 3,
+     "einheit": "Erd-km",
+     "aus": "3–6"
+    },
+    {
+     "wort": "hoehenhistogramm_zwei_gipfeln_abstand_max_km",
+     "richtung": "≤",
+     "soll": 6,
+     "einheit": "Erd-km",
+     "aus": "3–6"
+    }
+   ]
+  },
   {
    "leiter": "planet.geologie.platten",
    "n": 3,
@@ -1516,6 +1579,44 @@
   },
   {
    "leiter": "planet.wasser.gezeiten",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "b0659298c60b",
+   "richter": "Watt fällt sichtbar trocken: benetzte Fläche Ebbe gegen Flut im Bild, Periode ±2 %",
+   "woerter": [],
+   "grund": "„Watt fällt sichtbar trocken: benetzte Fläche Ebbe gegen Flut im Bild“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "periode_abw_pct",
+     "richtung": "≤",
+     "soll": 2,
+     "einheit": "%",
+     "aus": "±2 %"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.wasser.gezeiten",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "dc0161634291",
+   "richter": "Pegel über 30 Tage: Spring-Nipp-Takt 14,8 d ±2 %",
+   "woerter": [
+    {
+     "wort": "spring_nipp_takt_abw_pct",
+     "richtung": "≤",
+     "soll": 2,
+     "einheit": "%",
+     "aus": "±2 %"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.wasser.gezeiten",
    "n": 3,
    "heute": 2,
    "naechste": true,
@@ -1619,6 +1720,26 @@
      "soll": 0.7,
      "einheit": "zahl",
      "aus": "≥ 0,7"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.wasser.stroemung",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "f6c39115afaf",
+   "richter": "Treibgut-Probe an 4 Fluss-Orten > 0,5 m in 90 Takten, im Spiel mit Bild",
+   "woerter": [],
+   "grund": "„im Spiel mit Bild“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "treibgut_probe_fluss_orten_m",
+     "richtung": ">",
+     "soll": 0.5,
+     "einheit": "Erd-m",
+     "aus": "> 0,5 m"
     }
    ]
   },
@@ -1732,6 +1853,51 @@
   },
   {
    "leiter": "planet.wasser.eis",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "b6ac3a2d8731",
+   "richter": "Schneegrenze gegen Nullgrad-Höhe ±150 m an 10 Posen × 4 Jahreszeiten; Fuß sinkt ≥ 5 cm",
+   "woerter": [
+    {
+     "wort": "schneegrenze_nullgrad_hoehe_abw_m",
+     "richtung": "≤",
+     "soll": 150,
+     "einheit": "Erd-m",
+     "aus": "±150 m"
+    },
+    {
+     "wort": "fuss_sinkt_cm",
+     "richtung": "≥",
+     "soll": 5,
+     "einheit": "Erd-cm",
+     "aus": "≥ 5 cm"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.wasser.eis",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "7085b79bdeb5",
+   "richter": "Spieler geht bei Frost auf dem See, bricht bei Tauwetter ein; Einsetzen gegen Frostgrad-Summe ±20 %",
+   "woerter": [],
+   "grund": "„Spieler geht bei Frost auf dem See“ nennt kein Maß · „bricht bei Tauwetter ein“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "einsetzen_frostgrad_summe_abw_pct",
+     "richtung": "≤",
+     "soll": 20,
+     "einheit": "%",
+     "aus": "±20 %"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.wasser.eis",
    "n": 3,
    "heute": 2,
    "naechste": true,
@@ -1819,6 +1985,26 @@
   },
   {
    "leiter": "planet.wasser.kreislauf",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "3e4f181878d4",
+   "richter": "Pegel nach Sturm im Bild; Scheitel-Verzug gegen Einzugsgebiet im Erd-Band; Regen × Fläche ↔ ΔVolumen ±10 %",
+   "woerter": [],
+   "grund": "„Pegel nach Sturm im Bild“ nennt kein Maß · „Scheitel-Verzug gegen Einzugsgebiet im Erd-Band“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "regen_flaeche_delta_volumen_abw_pct",
+     "richtung": "≤",
+     "soll": 10,
+     "einheit": "%",
+     "aus": "±10 %"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.wasser.kreislauf",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -1895,6 +2081,31 @@
      "soll": 1,
      "einheit": "%",
      "aus": "±1 %"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.wasser.tiefsee",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "63a72b6e81de",
+   "richter": "Rot-Anteil fällt bis 5 m auf ≤ 30 %; Sicht gegen Secchi-Referenz ±30 %",
+   "woerter": [
+    {
+     "wort": "rot_anteil_faellt_pct",
+     "richtung": "≤",
+     "soll": 30,
+     "einheit": "%",
+     "aus": "≤ 30 %"
+    },
+    {
+     "wort": "sicht_secchi_referenz_abw_pct",
+     "richtung": "≤",
+     "soll": 30,
+     "einheit": "%",
+     "aus": "±30 %"
     }
    ]
   },
@@ -1992,6 +2203,51 @@
      "soll": 20,
      "einheit": "%",
      "aus": "±20 %"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.wetter.lagen",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "78eab0cd2200",
+   "richter": "Regen an A bei trockenem B ≥ 20 % der Zeit, Lag ±20 %",
+   "woerter": [
+    {
+     "wort": "regen_a_trockenem_b_pct",
+     "richtung": "≥",
+     "soll": 20,
+     "einheit": "%",
+     "aus": "≥ 20 %"
+    },
+    {
+     "wort": "lag_abw_pct",
+     "richtung": "≤",
+     "soll": 20,
+     "einheit": "%",
+     "aus": "±20 %"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.wetter.lagen",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "10b85ebf946d",
+   "richter": "50 Frontpassagen aus 50 Saaten: Abfolge Cirrus → Nimbostratus → Schauer, Druckfall, Winddrehung stimmt ≥ 80 %",
+   "woerter": [],
+   "grund": "„50 Frontpassagen aus 50 Saaten: Abfolge Cirrus → Nimbostratus → Schauer“ nennt keinen Vergleich (≤ ≥ ± a–b) · „Druckfall“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "winddrehung_stimmt_pct",
+     "richtung": "≥",
+     "soll": 80,
+     "einheit": "%",
+     "aus": "≥ 80 %"
     }
    ]
   },
@@ -2344,9 +2600,28 @@
   },
   {
    "leiter": "planet.wetter.extreme",
+   "n": 2,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "e33cfd6ec76f",
+   "richter": "Dauer und Amplitude gegen Erd-Statistik gleichen Klimas ±50 %",
+   "woerter": [
+    {
+     "wort": "erd_statistik_gleichen_klimas_abw_pct",
+     "richtung": "≤",
+     "soll": 50,
+     "einheit": "%",
+     "aus": "±50 %"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.wetter.extreme",
    "n": 4,
-   "heute": 3,
-   "naechste": true,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
    "hash": "5d158da9e8db",
    "richter": "Index ↔ Regen 5 000 km entfernt |r| ≥ 0,3 über 100 Saaten",
    "woerter": [
@@ -2362,8 +2637,8 @@
   {
    "leiter": "planet.wetter.extreme",
    "n": 5,
-   "heute": 3,
-   "naechste": false,
+   "heute": 4,
+   "naechste": true,
    "hash": "80a05414e0c7",
    "richter": "Sicht im Sandsturm < 100 m; Blindtest gegen Sturmfotos ≤ 60 %",
    "woerter": [
@@ -2382,7 +2657,7 @@
   {
    "leiter": "planet.wetter.extreme",
    "n": 6,
-   "heute": 3,
+   "heute": 4,
    "naechste": false,
    "hash": "c9c28c95bc08",
    "richter": "p95 ≤ 33 ms über die Durchfahrt; Blindtest ≤ 60 %",
@@ -2397,6 +2672,24 @@
    ],
    "blind": [
     "Blindtest ≤ 60 %"
+   ]
+  },
+  {
+   "leiter": "planet.wetter.vorhersage",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "7db19a2c0942",
+   "richter": "100 Regenbeginne: Bedeckung stieg in den 60 min davor aus der Windrichtung in ≥ 70 %",
+   "woerter": [
+    {
+     "wort": "bedeckung_stieg_davor_windrichtung_pct",
+     "richtung": "≥",
+     "soll": 70,
+     "einheit": "%",
+     "aus": "≥ 70 %"
+    }
    ]
   },
   {
@@ -2817,6 +3110,31 @@
      "soll": 100,
      "einheit": "×",
      "aus": "≥ 100×"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.zeit.archiv",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "fde32c7d5448",
+   "richter": "Kliff 60–85° und Schutthang im Bild an Tafelland-Saaten",
+   "woerter": [
+    {
+     "wort": "kliff_min_grad",
+     "richtung": "≥",
+     "soll": 60,
+     "einheit": "°",
+     "aus": "60–85"
+    },
+    {
+     "wort": "kliff_max_grad",
+     "richtung": "≤",
+     "soll": 85,
+     "einheit": "°",
+     "aus": "60–85"
     }
    ]
   },
@@ -3460,6 +3778,44 @@
      "soll": 20,
      "einheit": "%",
      "aus": "±20 %"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.kosmos.systeme",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "27f201e05549",
+   "richter": "Bahn am Himmel beobachtet: Planet und Mond stehen über ein Spieljahr gegen die Ephemeride der eigenen Bahn ≤ 0,5°; Mondphase je Woche im Bildpaar",
+   "woerter": [],
+   "grund": "„Mondphase je Woche im Bildpaar“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "spieljahr_ephemeride_eigenen_bahn_grad",
+     "richtung": "≤",
+     "soll": 0.5,
+     "einheit": "°",
+     "aus": "≤ 0,5°"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.kosmos.systeme",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "9867c441be75",
+   "richter": "1 000 Saaten: über 10⁹ a dieselben Planeten am Himmel in ≥ 95 %",
+   "woerter": [
+    {
+     "wort": "a_dieselben_planeten_himmel_pct",
+     "richtung": "≥",
+     "soll": 95,
+     "einheit": "%",
+     "aus": "≥ 95 %"
     }
    ]
   },
@@ -4388,6 +4744,69 @@
   },
   {
    "leiter": "leben.pflanzen.biome",
+   "n": 1,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "ca317e2bb779",
+   "richter": "Bild am Gipfel baumfrei; Stichprobe: Uferarten am Wasser ≥ 90 %, Wärme-Arten außerhalb der Wärme 0",
+   "woerter": [],
+   "grund": "„Bild am Gipfel baumfrei“ nennt kein Maß · „Wärme-Arten außerhalb der Wärme 0“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "uferarten_wasser_pct",
+     "richtung": "≥",
+     "soll": 90,
+     "einheit": "%",
+     "aus": "≥ 90 %"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.pflanzen.biome",
+   "n": 2,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "f35c58c26049",
+   "richter": "50 Hänge: Stufenfolge richtig ≥ 90 %; scharfe Biom-Kanten im Luftbild ≤ 10 %",
+   "woerter": [
+    {
+     "wort": "stufenfolge_richtig_pct",
+     "richtung": "≥",
+     "soll": 90,
+     "einheit": "%",
+     "aus": "≥ 90 %"
+    },
+    {
+     "wort": "scharfe_biom_kanten_luftbild_pct",
+     "richtung": "≤",
+     "soll": 10,
+     "einheit": "%",
+     "aus": "≤ 10 %"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.pflanzen.biome",
+   "n": 3,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "739e6c8940e7",
+   "richter": "Kappa ≥ 0,6 zwischen Biom-Bild und Klima-Zuordnung (Whittaker/Köppen)",
+   "woerter": [
+    {
+     "wort": "kappa",
+     "richtung": "≥",
+     "soll": 0.6,
+     "einheit": "zahl",
+     "aus": "≥ 0,6"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.pflanzen.biome",
    "n": 4,
    "heute": 3,
    "naechste": true,
@@ -4495,6 +4914,24 @@
      "soll": 90,
      "einheit": "%",
      "aus": "≥ 90 %"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.pflanzen.jahreslauf",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "7ec58b397cfc",
+   "richter": "Kalender des Spiels gegen Beobachtungsreihe: Rangkorrelation ≥ 0,8",
+   "woerter": [
+    {
+     "wort": "rangkorrelation",
+     "richtung": "≥",
+     "soll": 0.8,
+     "einheit": "zahl",
+     "aus": "≥ 0,8"
     }
    ]
   },
@@ -4628,6 +5065,24 @@
      "soll": 0.7,
      "einheit": "zahl",
      "aus": "≥ 0,7"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.pflanzen.kraft",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "6436a3067367",
+   "richter": "Kreuzkorrelation Gras ↔ Krone mit Laufzeit ±20 %",
+   "woerter": [
+    {
+     "wort": "kreuzkorrelation_gras_krone_laufzeit_abw_pct",
+     "richtung": "≤",
+     "soll": 20,
+     "einheit": "%",
+     "aus": "±20 %"
     }
    ]
   },
@@ -5509,6 +5964,60 @@
   },
   {
    "leiter": "leben.wasser.netz",
+   "n": 2,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "fa05b0115547",
+   "richter": "Chlorophyll-Feld über ein Spieljahr gegen Ozeanfarben-Zeitreihe: Phase der Blüte ±1 Monat",
+   "woerter": [
+    {
+     "wort": "phase_bluete_abw",
+     "richtung": "≤",
+     "soll": 1,
+     "einheit": "zahl",
+     "aus": "±1"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.wasser.netz",
+   "n": 3,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "68429fe23052",
+   "richter": "räumliche Korrelation Fischbiomasse ↔ Plankton r ≥ 0,6 an 50 Orten",
+   "woerter": [
+    {
+     "wort": "korrelation_fischbiomasse_plankton_r",
+     "richtung": "≥",
+     "soll": 0.6,
+     "einheit": "zahl",
+     "aus": "≥ 0,6"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.wasser.netz",
+   "n": 4,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "0e53af18c43e",
+   "richter": "normalisiertes Biomasse-Spektrum log-log: Steigung −1 ±0,2",
+   "woerter": [
+    {
+     "wort": "steigung_abw",
+     "richtung": "≤",
+     "soll": 0.2,
+     "einheit": "zahl",
+     "aus": "±0,2"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.wasser.netz",
    "n": 5,
    "heute": 4,
    "naechste": true,
@@ -5547,6 +6056,80 @@
      "soll": 0.3,
      "einheit": "zahl",
      "aus": "±0,3"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.wasser.rhythmen",
+   "n": 1,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "57c22173f391",
+   "richter": "Heimkehr ≥ 60 % im Fenster",
+   "woerter": [
+    {
+     "wort": "heimkehr_pct",
+     "richtung": "≥",
+     "soll": 60,
+     "einheit": "%",
+     "aus": "≥ 60 %"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.wasser.rhythmen",
+   "n": 2,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "cfe978dcd81f",
+   "richter": "Tiefe der Streuschicht Mittag gegen Mitternacht, Hub ≥ 200 m",
+   "woerter": [],
+   "grund": "„Tiefe der Streuschicht Mittag gegen Mitternacht“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "hub_m",
+     "richtung": "≥",
+     "soll": 200,
+     "einheit": "Erd-m",
+     "aus": "≥ 200 m"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.wasser.rhythmen",
+   "n": 3,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "12bedc6c8760",
+   "richter": "Ankunft der Züge in ihrem Monat ±1",
+   "woerter": [
+    {
+     "wort": "ankunft_zuege_ihrem_monat_abw",
+     "richtung": "≤",
+     "soll": 1,
+     "einheit": "zahl",
+     "aus": "±1"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.wasser.rhythmen",
+   "n": 4,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "44f9a763542a",
+   "richter": "Korallendeckung über die Zeit gegen Feld-Zeitreihen ±50 %",
+   "woerter": [
+    {
+     "wort": "ueber_zeit_feld_zeitreihen_abw_pct",
+     "richtung": "≤",
+     "soll": 50,
+     "einheit": "%",
+     "aus": "±50 %"
     }
    ]
   },
@@ -5764,6 +6347,26 @@
     "roh": "≥ 80 % der Saaten",
     "woerter": []
    }
+  },
+  {
+   "leiter": "leben.oeko.dynamik",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "45de7d5302db",
+   "richter": "Kaskaden-Richtungen mit Intervall, das 0 nicht schneidet",
+   "woerter": [],
+   "grund": "„Kaskaden-Richtungen mit Intervall“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "nicht",
+     "richtung": "≤",
+     "soll": 0,
+     "einheit": "zahl",
+     "aus": "0 nicht"
+    }
+   ]
   },
   {
    "leiter": "leben.oeko.dynamik",
@@ -6346,6 +6949,33 @@
   },
   {
    "leiter": "leben.evolution.erbe",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "5d5f2bdd88f2",
+   "richter": "Morphometrie aus Third-Bildern: Eltern-Kind-Regression 0,2–0,8; Mutante „Erbe aus“ → ≈ 0",
+   "woerter": [],
+   "grund": "„Mutante „Erbe aus“ → ≈ 0“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "eltern_kind_regression_min",
+     "richtung": "≥",
+     "soll": 0.2,
+     "einheit": "zahl",
+     "aus": "0,2–0,8"
+    },
+    {
+     "wort": "eltern_kind_regression_max",
+     "richtung": "≤",
+     "soll": 0.8,
+     "einheit": "zahl",
+     "aus": "0,2–0,8"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.evolution.erbe",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -6546,8 +7176,9 @@
   {
    "leiter": "leben.evolution.fremde-physik",
    "n": 1,
-   "heute": 0,
-   "naechste": true,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
    "hash": "ae26081e1326",
    "richter": "Regression aus 50 Saaten je g aus Bildern: Steigung im Band der Statik",
    "woerter": [
@@ -6569,8 +7200,19 @@
   },
   {
    "leiter": "leben.evolution.fremde-physik",
+   "n": 2,
+   "heute": 1,
+   "naechste": true,
+   "hash": "a173172b3add",
+   "richter": "Anteil fliegender Arten über 20 Saaten, Kurve monoton",
+   "woerter": [],
+   "grund": "„Anteil fliegender Arten über 20 Saaten“ nennt keinen Vergleich (≤ ≥ ± a–b) · „Kurve monoton“ nennt kein Maß",
+   "teil": []
+  },
+  {
+   "leiter": "leben.evolution.fremde-physik",
    "n": 5,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "b8d5a16cfdc7",
    "richter": "Prüfliste aus Sprossen 1–4 auf 1 000 Saaten ≥ 95 %",
@@ -7022,6 +7664,24 @@
   },
   {
    "leiter": "mensch.leib.stoff",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "24e580c46926",
+   "richter": "16 Posen × 10 Samen: 0 Durchstiche",
+   "woerter": [
+    {
+     "wort": "durchstiche",
+     "richtung": "≤",
+     "soll": 0,
+     "einheit": "zahl",
+     "aus": "0 Durchstiche"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.leib.stoff",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -7171,9 +7831,35 @@
   },
   {
    "leiter": "mensch.sport.regeln",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "75a726eb63ec",
+   "richter": "20 Läufe: Rangfolge gegen Leib-Leistung ρ 0,6–0,9",
+   "woerter": [
+    {
+     "wort": "rangfolge_leib_leistung_rho_min",
+     "richtung": "≥",
+     "soll": 0.6,
+     "einheit": "zahl",
+     "aus": "0,6–0,9"
+    },
+    {
+     "wort": "rangfolge_leib_leistung_rho_max",
+     "richtung": "≤",
+     "soll": 0.9,
+     "einheit": "zahl",
+     "aus": "0,6–0,9"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.sport.regeln",
    "n": 2,
-   "heute": 1,
-   "naechste": true,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
    "hash": "24ad5371b36b",
    "richter": "20 Partien: richtige Pfiffe ≥ 90 %",
    "woerter": [
@@ -7189,8 +7875,8 @@
   {
    "leiter": "mensch.sport.regeln",
    "n": 3,
-   "heute": 1,
-   "naechste": false,
+   "heute": 2,
+   "naechste": true,
    "hash": "7e2a38b9ecb8",
    "richter": "30-s-Clip je Art: ≥ 8 von 10 von Fremden benannt",
    "woerter": [
@@ -7206,7 +7892,7 @@
   {
    "leiter": "mensch.sport.regeln",
    "n": 4,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "111c82922e67",
    "richter": "N = 200 Saaten: Regelwerk im Blindpaar gegen reale Regelwerke (2AFC ≤ 75 %); ein Spiel läuft bis zum Sieger ≥ 80 %",
@@ -7226,7 +7912,7 @@
   {
    "leiter": "mensch.sport.regeln",
    "n": 5,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "e34c4269c2ed",
    "richter": "N = 100: keine Strategie > 70 % Sieg, Start-Seite 40–60 %, Partielänge < Faktor 3",
@@ -7259,7 +7945,7 @@
   {
    "leiter": "mensch.sport.regeln",
    "n": 6,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "afb70a8ac434",
    "richter": "100 Zufallseinträge eines ethnographischen Inventars: ≥ 90 % als „dieses Spiel“ erkannt",
@@ -7276,7 +7962,7 @@
   {
    "leiter": "mensch.sport.regeln",
    "n": 7,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "e3c90f44ea3e",
    "richter": "N = 1 000 Saaten: ≥ 80 % spielbar bis zum Sieger; Kennzahlen des Spiels (Dauer, Punktefolge, Führungswechsel) im Band realer Sportarten",
@@ -7295,7 +7981,7 @@
   {
    "leiter": "mensch.sport.regeln",
    "n": 8,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "93a7f1af05ab",
    "richter": "N = 1 000: Regel-Abstand zwischen Kulturen > innerhalb; Fremdwelt-Probe (R10): Sportart aus Körper und Schwere der Spieler vorhergesagt Rang ≥ 0,7",
@@ -7308,6 +7994,24 @@
      "soll": 0.7,
      "einheit": "zahl",
      "aus": "≥ 0,7"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.sport.koerper",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "8def873930f7",
+   "richter": "Tempo und Sprunghöhe im Spiel gegen Eichwert ± 10 %",
+   "woerter": [
+    {
+     "wort": "tempo_sprunghoehe_spiel_eichwert_abw_pct",
+     "richtung": "≤",
+     "soll": 10,
+     "einheit": "%",
+     "aus": "± 10 %"
     }
    ]
   },
@@ -7394,6 +8098,51 @@
   },
   {
    "leiter": "mensch.sport.koennen",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "b92e798c80ea",
+   "richter": "Variationskoeffizient der 100-m-Zeit 10–20 %, Altersgang gegen Normtafeln",
+   "woerter": [],
+   "grund": "„Altersgang gegen Normtafeln“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "variationskoeffizient_m_zeit_min_pct",
+     "richtung": "≥",
+     "soll": 10,
+     "einheit": "%",
+     "aus": "10–20"
+    },
+    {
+     "wort": "variationskoeffizient_m_zeit_max_pct",
+     "richtung": "≤",
+     "soll": 20,
+     "einheit": "%",
+     "aus": "10–20"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.sport.koennen",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "28e6a58880c3",
+   "richter": "Güte über 100 h gegen Potenzgesetz R² ≥ 0,8",
+   "woerter": [
+    {
+     "wort": "guete_ueber_potenzgesetz_r",
+     "richtung": "≥",
+     "soll": 0.8,
+     "einheit": "zahl",
+     "aus": "≥ 0,8"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.sport.koennen",
    "n": 3,
    "heute": 2,
    "naechste": true,
@@ -7461,9 +8210,37 @@
   },
   {
    "leiter": "mensch.sport.mannschaft",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "bb8341a24a51",
+   "richter": "Siegquote des Stärkeren 60–80 %, nie 100 %",
+   "woerter": [],
+   "grund": "„nie 100 %“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "siegquote_staerkeren_min_pct",
+     "richtung": "≥",
+     "soll": 60,
+     "einheit": "%",
+     "aus": "60–80"
+    },
+    {
+     "wort": "siegquote_staerkeren_max_pct",
+     "richtung": "≤",
+     "soll": 80,
+     "einheit": "%",
+     "aus": "60–80"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.sport.mannschaft",
    "n": 2,
-   "heute": 1,
-   "naechste": true,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
    "hash": "3dc1abb47cbc",
    "richter": "Passquote und Ballbesitzkette gegen Amateur-Statistik ± 20 %",
    "woerter": [
@@ -7479,8 +8256,8 @@
   {
    "leiter": "mensch.sport.mannschaft",
    "n": 3,
-   "heute": 1,
-   "naechste": false,
+   "heute": 2,
+   "naechste": true,
    "hash": "780557dba3ed",
    "richter": "Tore je Spiel 2–3,5, Pässe 700–1 100",
    "woerter": [
@@ -7517,7 +8294,7 @@
   {
    "leiter": "mensch.sport.mannschaft",
    "n": 4,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "1893d511d2b5",
    "richter": "Clustering der Passnetze trennt ≥ 4 Stile",
@@ -7534,7 +8311,7 @@
   {
    "leiter": "mensch.sport.mannschaft",
    "n": 5,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "a46a2d8d5555",
    "richter": "Dichte-Tempo-Kurve des Marathons ± 15 %",
@@ -7551,7 +8328,7 @@
   {
    "leiter": "mensch.sport.mannschaft",
    "n": 6,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "bdc2d3a7183a",
    "richter": "Formation je Jahrzehnt (2-3-5 → 4-4-2 → 4-3-3) im Fachurteil ≥ 80 %",
@@ -7567,9 +8344,28 @@
   },
   {
    "leiter": "mensch.sport.arena",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "4800e05a2585",
+   "richter": "Blickrichtungen folgen dem Geschehen ≥ 80 %",
+   "woerter": [
+    {
+     "wort": "blickrichtungen_folgen_geschehen_pct",
+     "richtung": "≥",
+     "soll": 80,
+     "einheit": "%",
+     "aus": "≥ 80 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.sport.arena",
    "n": 2,
-   "heute": 1,
-   "naechste": true,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
    "hash": "9ed714181ee3",
    "richter": "Lautstärke-Spitze ≤ 0,5 s nach dem Tor",
    "woerter": [
@@ -7585,8 +8381,8 @@
   {
    "leiter": "mensch.sport.arena",
    "n": 3,
-   "heute": 1,
-   "naechste": false,
+   "heute": 2,
+   "naechste": true,
    "hash": "7c2264924ec5",
    "richter": "Bildvergleich gegen Fotos des Typs; ≥ 1 000 Zuschauer nah sichtbar bewegt",
    "woerter": [
@@ -7605,7 +8401,7 @@
   {
    "leiter": "mensch.sport.arena",
    "n": 4,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "d78db15a899f",
    "richter": "Punkteverteilung gegen reale Ligen KS p ≥ 0,05",
@@ -7622,7 +8418,7 @@
   {
    "leiter": "mensch.sport.arena",
    "n": 5,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "f53cab4eb265",
    "richter": "Welle 10–15 m/s; Bild im Preis",
@@ -7648,7 +8444,7 @@
   {
    "leiter": "mensch.sport.arena",
    "n": 7,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "d1018953e081",
    "richter": "Partie in Sichtweite in ≥ 30 % der Stadt-Stichproben am Nachmittag",
@@ -7748,9 +8544,28 @@
   },
   {
    "leiter": "mensch.sport.geistspiel",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "5e8fdc8becc6",
+   "richter": "100 Partien, 0 regelwidrige Züge",
+   "woerter": [
+    {
+     "wort": "regelwidrige",
+     "richtung": "≤",
+     "soll": 0,
+     "einheit": "zahl",
+     "aus": "0 regelwidrige"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.sport.geistspiel",
    "n": 2,
-   "heute": 1,
-   "naechste": true,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
    "hash": "c4d60e28b721",
    "richter": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
    "woerter": [
@@ -7780,8 +8595,8 @@
   {
    "leiter": "mensch.sport.geistspiel",
    "n": 3,
-   "heute": 1,
-   "naechste": false,
+   "heute": 2,
+   "naechste": true,
    "hash": "94036b2ebaf1",
    "richter": "100 Zufallsspiele eines Archivs: ≥ 90 % reproduziert",
    "woerter": [
@@ -7797,7 +8612,7 @@
   {
    "leiter": "mensch.sport.geistspiel",
    "n": 4,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "4b4d54f7b128",
    "richter": "N = 100: ≥ 70 % bestehen Qualitätsmaße (Siegquote 40–60 %)",
@@ -7828,7 +8643,7 @@
   {
    "leiter": "mensch.sport.geistspiel",
    "n": 5,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "a7ffefe9776c",
    "richter": "Verwandtschaft ↔ Handelskontakt ρ ≥ 0,5",
@@ -7845,7 +8660,7 @@
   {
    "leiter": "mensch.sport.geistspiel",
    "n": 6,
-   "heute": 1,
+   "heute": 2,
    "naechste": false,
    "hash": "b7051c52e983",
    "richter": "N = 100 Saaten: ≥ 70 % bestehen Qualitätsmaße, paarweise unterscheidbar ≥ 90 %",
@@ -7970,6 +8785,26 @@
      "soll": 0.7,
      "einheit": "zahl",
      "aus": "≥ 0,7"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.geist.tag",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "1fe81eff1340",
+   "richter": "Zeitraffer 24 h: Soll-Orte ≥ 0,9; Schmiede 10 Uhr besetzt / 2 Uhr leer",
+   "woerter": [],
+   "grund": "„Schmiede 10 Uhr besetzt / 2 Uhr leer“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "soll_orte",
+     "richtung": "≥",
+     "soll": 0.9,
+     "einheit": "zahl",
+     "aus": "≥ 0,9"
     }
    ]
   },
@@ -8136,6 +8971,26 @@
   },
   {
    "leiter": "mensch.geist.gespraech",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "ced57323d82b",
+   "richter": "Zuwendung ≤ 0,5 s, Berührung 0",
+   "woerter": [],
+   "grund": "„Berührung 0“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "zuwendung_s",
+     "richtung": "≤",
+     "soll": 0.5,
+     "einheit": "s",
+     "aus": "≤ 0,5 s"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.geist.gespraech",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -8240,6 +9095,24 @@
   },
   {
    "leiter": "mensch.geist.netz",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "8ef6292dedfd",
+   "richter": "Besuche zu Verwandten/Freunden ≥ 0,6",
+   "woerter": [
+    {
+     "wort": "besuche_verwandten_freunden",
+     "richtung": "≥",
+     "soll": 0.6,
+     "einheit": "zahl",
+     "aus": "≥ 0,6"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.geist.netz",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -8326,6 +9199,24 @@
      "soll": 0.7,
      "einheit": "zahl",
      "aus": "≥ 0,7"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.geist.generationen",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "c81a6820b488",
+   "richter": "Altersanteile im Band der Epoche (Mittelalter ≥ 35 % Kinder)",
+   "woerter": [
+    {
+     "wort": "mittelalter_pct",
+     "richtung": "≥",
+     "soll": 35,
+     "einheit": "%",
+     "aus": "≥ 35 %"
     }
    ]
   },
@@ -8430,6 +9321,42 @@
      "soll": 0.8,
      "einheit": "zahl",
      "aus": "≥ 0,8"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.geist.absicht",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "32401b9f5d73",
+   "richter": "20 Personen nach 1 Spieltag ihrem Zug zugeordnet ≥ 0,6",
+   "woerter": [
+    {
+     "wort": "spieltag_ihrem_zug_zugeordnet",
+     "richtung": "≥",
+     "soll": 0.6,
+     "einheit": "zahl",
+     "aus": "≥ 0,6"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.geist.absicht",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "b06fe30a5cdd",
+   "richter": "100 Befragte, 1 Spieljahr später: Fortschritt sichtbar ≥ 0,5",
+   "woerter": [
+    {
+     "wort": "fortschritt_sichtbar",
+     "richtung": "≥",
+     "soll": 0.5,
+     "einheit": "zahl",
+     "aus": "≥ 0,5"
     }
    ]
   },
@@ -8574,6 +9501,26 @@
      "soll": 0.7,
      "einheit": "zahl",
      "aus": "≥ 0,7"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.menge.bevoelkerung",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "233def329158",
+   "richter": "Zählung im Bild an 20 Stichproben (Ort × Uhr): Körper am Ort gegen den Soll-Plan ±10 %; niemand fehlt, niemand steht doppelt",
+   "woerter": [],
+   "grund": "„niemand fehlt“ nennt kein Maß · „niemand steht doppelt“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "koerper_ort_soll_plan_abw_pct",
+     "richtung": "≤",
+     "soll": 10,
+     "einheit": "%",
+     "aus": "±10 %"
     }
    ]
   },
@@ -8778,6 +9725,31 @@
   },
   {
    "leiter": "mensch.menge.bild",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "0ec9d2068d49",
+   "richter": "≥ 10 Menschen, ≥ 3 gehend",
+   "woerter": [
+    {
+     "wort": "menschen",
+     "richtung": "≥",
+     "soll": 10,
+     "einheit": "zahl",
+     "aus": "≥ 10"
+    },
+    {
+     "wort": "gehend",
+     "richtung": "≥",
+     "soll": 3,
+     "einheit": "zahl",
+     "aus": "≥ 3"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.menge.bild",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -8917,6 +9889,31 @@
   },
   {
    "leiter": "mensch.menge.dichte",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "a9d314fd6a32",
+   "richter": "Spuren in ≤ 30 s, Ordnungsparameter ≥ 0,7",
+   "woerter": [
+    {
+     "wort": "spuren_s",
+     "richtung": "≤",
+     "soll": 30,
+     "einheit": "s",
+     "aus": "≤ 30 s"
+    },
+    {
+     "wort": "ordnungsparameter",
+     "richtung": "≥",
+     "soll": 0.7,
+     "einheit": "zahl",
+     "aus": "≥ 0,7"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.menge.dichte",
    "n": 3,
    "heute": 2,
    "naechste": true,
@@ -9020,6 +10017,58 @@
      "soll": 0.9,
      "einheit": "zahl",
      "aus": "≥ 0,9"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.menge.rhythmus",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "79d3d88ddde6",
+   "richter": "4–10 Wege je Tag, Wiederkehr ≤ 2 m",
+   "woerter": [
+    {
+     "wort": "wege_tag_min",
+     "richtung": "≥",
+     "soll": 4,
+     "einheit": "zahl",
+     "aus": "4–10"
+    },
+    {
+     "wort": "wege_tag_max",
+     "richtung": "≤",
+     "soll": 10,
+     "einheit": "zahl",
+     "aus": "4–10"
+    },
+    {
+     "wort": "wiederkehr_m",
+     "richtung": "≤",
+     "soll": 2,
+     "einheit": "Erd-m",
+     "aus": "≤ 2 m"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.menge.rhythmus",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "e95788220ba2",
+   "richter": "zwei Spitzen, Spitze/Tal ≥ 3",
+   "woerter": [],
+   "grund": "„zwei Spitzen“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "spitze_tal",
+     "richtung": "≥",
+     "soll": 3,
+     "einheit": "zahl",
+     "aus": "≥ 3"
     }
    ]
   },
@@ -9166,6 +10215,70 @@
   },
   {
    "leiter": "mensch.menge.kollektiv",
+   "n": 2,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "65beacbdefd2",
+   "richter": "Schreck-Front 3–8 m/s, Flucht weg ≥ 0,9",
+   "woerter": [
+    {
+     "wort": "schreck_front_min_mps",
+     "richtung": "≥",
+     "soll": 3,
+     "einheit": "Erd-m/s",
+     "aus": "3–8"
+    },
+    {
+     "wort": "schreck_front_max_mps",
+     "richtung": "≤",
+     "soll": 8,
+     "einheit": "Erd-m/s",
+     "aus": "3–8"
+    },
+    {
+     "wort": "flucht_weg",
+     "richtung": "≥",
+     "soll": 0.9,
+     "einheit": "zahl",
+     "aus": "≥ 0,9"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.menge.kollektiv",
+   "n": 3,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "136744281541",
+   "richter": "Kopf 0,5–1 m/s, Länge × Dichte = Teilnehmer ± 10 %",
+   "woerter": [
+    {
+     "wort": "kopf_min_mps",
+     "richtung": "≥",
+     "soll": 0.5,
+     "einheit": "Erd-m/s",
+     "aus": "0,5–1"
+    },
+    {
+     "wort": "kopf_max_mps",
+     "richtung": "≤",
+     "soll": 1,
+     "einheit": "Erd-m/s",
+     "aus": "0,5–1"
+    },
+    {
+     "wort": "laenge_dichte_abw_pct",
+     "richtung": "≤",
+     "soll": 10,
+     "einheit": "%",
+     "aus": "± 10 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.menge.kollektiv",
    "n": 4,
    "heute": 3,
    "naechste": true,
@@ -9253,6 +10366,29 @@
      "einheit": "zahl",
      "aus": "≤ 0,3"
     }
+   ]
+  },
+  {
+   "leiter": "mensch.stadt.groesse",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "b112c5d6d37b",
+   "richter": "im Bild gezählt ≥ 10 Häuser; Straßenbild gegen Foto eines Weilers: Panel-2AFC ≤ 90 %; Zwillinge im Bild 0",
+   "woerter": [],
+   "grund": "„Zwillinge im Bild 0“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "bild_gezaehlt",
+     "richtung": "≥",
+     "soll": 10,
+     "einheit": "zahl",
+     "aus": "≥ 10"
+    }
+   ],
+   "blind": [
+    "Straßenbild gegen Foto eines Weilers: Panel-2AFC ≤ 90 %"
    ]
   },
   {
@@ -9426,6 +10562,24 @@
   },
   {
    "leiter": "mensch.stadt.form",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "120a392bd0d2",
+   "richter": "geschlossene Wand Kern ↔ Rand ≥ 2:1",
+   "woerter": [
+    {
+     "wort": "geschlossene_wand_kern_rand",
+     "richtung": "≥",
+     "soll": 2,
+     "einheit": "zahl",
+     "aus": "≥ 2"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.stadt.form",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -9510,6 +10664,26 @@
      "soll": 70,
      "einheit": "%",
      "aus": "≥ 70 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.stadt.vertikal",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "9f3af50804f4",
+   "richter": "höchstes Gebäude ≥ 100 m, Silhouette aus 5 km erkennbar",
+   "woerter": [],
+   "grund": "„Silhouette aus 5 km erkennbar“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "hoechstes_gebaeude_m",
+     "richtung": "≥",
+     "soll": 100,
+     "einheit": "Erd-m",
+     "aus": "≥ 100 m"
     }
    ]
   },
@@ -9705,6 +10879,26 @@
   },
   {
    "leiter": "mensch.stadt.siedlungsnetz",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "3f79798ede5f",
+   "richter": "Stadt binnen 2 km in ≥ 6/8 Spawns; Zipf ζ ∈ [0,8; 1,2]",
+   "woerter": [],
+   "grund": "„Zipf ζ ∈ [0,8“ nennt keinen Vergleich (≤ ≥ ± a–b) · „1,2]“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "stadt_binnen",
+     "richtung": "≥",
+     "soll": 6,
+     "einheit": "zahl",
+     "aus": "≥ 6"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.stadt.siedlungsnetz",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -9850,6 +11044,26 @@
   },
   {
    "leiter": "mensch.netz.gestalt",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "e8c8cd70f12a",
+   "richter": "Gefälle p95 ≤ 9,5 % über 8 Saaten UND jede Klasse ohne Wand oder Klemmen befahren",
+   "woerter": [],
+   "grund": "„jede Klasse ohne Wand oder Klemmen befahren“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "gefaelle_p_pct",
+     "richtung": "≤",
+     "soll": 9.5,
+     "einheit": "%",
+     "aus": "≤ 9,5 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.netz.gestalt",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -9950,6 +11164,31 @@
      "soll": 20,
      "einheit": "%",
      "aus": "± 20 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.netz.verkehr",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "8a0d8242607f",
+   "richter": "2-km-Route 0 Steckenbleiber, Bild p95 ≤ 33 ms während der Fahrt",
+   "woerter": [
+    {
+     "wort": "steckenbleiber",
+     "richtung": "≤",
+     "soll": 0,
+     "einheit": "zahl",
+     "aus": "0 Steckenbleiber"
+    },
+    {
+     "wort": "bild_p_ms",
+     "richtung": "≤",
+     "soll": 33,
+     "einheit": "ms",
+     "aus": "≤ 33 ms"
     }
    ]
   },
@@ -10478,6 +11717,24 @@
   },
   {
    "leiter": "mensch.bau.innen",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "7f8536b56d77",
+   "richter": "Gang ohne Sprung > 0,3 m",
+   "woerter": [
+    {
+     "wort": "gang_sprung_m",
+     "richtung": ">",
+     "soll": 0.3,
+     "einheit": "Erd-m",
+     "aus": "> 0,3 m"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.bau.innen",
    "n": 3,
    "heute": 2,
    "naechste": true,
@@ -10643,6 +11900,72 @@
   },
   {
    "leiter": "mensch.fahrzeug.medium",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "b73269d51dda",
+   "richter": "Bremsweg Gras/Weg ≥ 1,5×, nass ≥ 1,3×, Bild ≤ 33 ms während der Fahrt",
+   "woerter": [
+    {
+     "wort": "bremsweg_gras_weg_x",
+     "richtung": "≥",
+     "soll": 1.5,
+     "einheit": "×",
+     "aus": "≥ 1,5×"
+    },
+    {
+     "wort": "nass_x",
+     "richtung": "≥",
+     "soll": 1.3,
+     "einheit": "×",
+     "aus": "≥ 1,3×"
+    },
+    {
+     "wort": "bild_ms",
+     "richtung": "≤",
+     "soll": 33,
+     "einheit": "ms",
+     "aus": "≤ 33 ms"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.fahrzeug.medium",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "a6c18833bc6a",
+   "richter": "20 Saaten: Bremsweg 100 → 0 in 30–50 m ∝ v²/μ; Spurrinne nach 10 Durchfahrten sichtbar",
+   "woerter": [],
+   "grund": "„Spurrinne nach 10 Durchfahrten sichtbar“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "bremsweg_min_m",
+     "richtung": "≥",
+     "soll": 30,
+     "einheit": "Erd-m",
+     "aus": "30–50"
+    },
+    {
+     "wort": "bremsweg_max_m",
+     "richtung": "≤",
+     "soll": 50,
+     "einheit": "Erd-m",
+     "aus": "30–50"
+    },
+    {
+     "wort": "",
+     "richtung": "≤",
+     "soll": 0,
+     "einheit": "zahl",
+     "aus": "0 in"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.fahrzeug.medium",
    "n": 3,
    "heute": 2,
    "naechste": true,
@@ -10751,6 +12074,62 @@
   },
   {
    "leiter": "mensch.fahrzeug.form",
+   "n": 2,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "fc600c963f40",
+   "richter": "Kippgrenze ± 15 % gegen statische Formel",
+   "woerter": [
+    {
+     "wort": "kippgrenze_abw_pct",
+     "richtung": "≤",
+     "soll": 15,
+     "einheit": "%",
+     "aus": "± 15 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.fahrzeug.form",
+   "n": 3,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "09916c2491d2",
+   "richter": "Floß sinkt/schwimmt, Gleiter fällt/fliegt an der Formel-Grenze ± 15 %",
+   "woerter": [],
+   "grund": "„Floß sinkt/schwimmt“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "faellt_fliegt_formel_grenze_abw_pct",
+     "richtung": "≤",
+     "soll": 15,
+     "einheit": "%",
+     "aus": "± 15 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.fahrzeug.form",
+   "n": 4,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "8fafef53dce2",
+   "richter": "≥ 90 % erfüllen die Aufgabe im Spiel",
+   "woerter": [
+    {
+     "wort": "erfuellen_aufgabe_spiel_pct",
+     "richtung": "≥",
+     "soll": 90,
+     "einheit": "%",
+     "aus": "≥ 90 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.fahrzeug.form",
    "n": 5,
    "heute": 4,
    "naechste": true,
@@ -10784,6 +12163,24 @@
      "soll": 70,
      "einheit": "%",
      "aus": "≥ 70 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.fahrzeug.gestalt",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "64c1339e6342",
+   "richter": "≥ 90 % erkannt",
+   "woerter": [
+    {
+     "wort": "erkannt_pct",
+     "richtung": "≥",
+     "soll": 90,
+     "einheit": "%",
+     "aus": "≥ 90 %"
     }
    ]
   },
@@ -11072,6 +12469,24 @@
   },
   {
    "leiter": "mensch.nahrung.flur",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "d7fb6bee2838",
+   "richter": "≥ 1 Acker als Fläche im Bild am Dorfrand",
+   "woerter": [
+    {
+     "wort": "acker_flaeche_bild_dorfrand",
+     "richtung": "≥",
+     "soll": 1,
+     "einheit": "zahl",
+     "aus": "≥ 1"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.nahrung.flur",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -11256,6 +12671,24 @@
   },
   {
    "leiter": "mensch.nahrung.tier",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "ba4fec639310",
+   "richter": "Abstand p95 ≤ 5 m über Hang",
+   "woerter": [
+    {
+     "wort": "abstand_p_m",
+     "richtung": "≤",
+     "soll": 5,
+     "einheit": "Erd-m",
+     "aus": "≤ 5 m"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.nahrung.tier",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -11364,6 +12797,24 @@
      "soll": 70,
      "einheit": "%",
      "aus": "≥ 70 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.nahrung.erdbau",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "bdf2673e576f",
+   "richter": "Graben gefüllt ≤ 2 s",
+   "woerter": [
+    {
+     "wort": "graben_gefuellt_s",
+     "richtung": "≤",
+     "soll": 2,
+     "einheit": "s",
+     "aus": "≤ 2 s"
     }
    ]
   },
@@ -12015,6 +13466,45 @@
   },
   {
    "leiter": "mensch.wirtschaft.technik",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "806df838c588",
+   "richter": "20 Saaten: 0 Techniken ohne Voraussetzung im Bild",
+   "woerter": [
+    {
+     "wort": "techniken",
+     "richtung": "≤",
+     "soll": 0,
+     "einheit": "zahl",
+     "aus": "0 Techniken"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.wirtschaft.technik",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "b25588732caa",
+   "richter": "50 Saaten: ≥ 5 plausible Pfadfolgen; Erfindungsjahre streuen ≥ 10 %",
+   "woerter": [
+    {
+     "wort": "erfindungsjahre_streuen_pct",
+     "richtung": "≥",
+     "soll": 10,
+     "einheit": "%",
+     "aus": "≥ 10 %"
+    }
+   ],
+   "blind": [
+    "50 Saaten: ≥ 5 plausible Pfadfolgen"
+   ]
+  },
+  {
+   "leiter": "mensch.wirtschaft.technik",
    "n": 3,
    "heute": 2,
    "naechste": true,
@@ -12193,6 +13683,40 @@
   },
   {
    "leiter": "mensch.macht.grenze",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "1c3d03560522",
+   "richter": "Fluss/Kamm verlegt → Grenze folgt ≥ 70 % von 32 Saaten; ≥ 1 Grenzzeichen",
+   "woerter": [
+    {
+     "wort": "kamm_verlegt_grenze_folgt_pct",
+     "richtung": "≥",
+     "soll": 70,
+     "einheit": "%",
+     "aus": "≥ 70 %"
+    },
+    {
+     "wort": "grenzzeichen",
+     "richtung": "≥",
+     "soll": 1,
+     "einheit": "zahl",
+     "aus": "≥ 1"
+    }
+   ],
+   "anteil": {
+    "richtung": "≥",
+    "x": 0.7,
+    "n": 32,
+    "roh": "≥ 70 % von 32 Saaten",
+    "woerter": [
+     "kamm_verlegt_grenze_folgt_pct"
+    ]
+   }
+  },
+  {
+   "leiter": "mensch.macht.grenze",
    "n": 3,
    "heute": 2,
    "naechste": true,
@@ -12280,6 +13804,42 @@
      "soll": 1,
      "einheit": "×",
      "aus": "≥ 1×"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.macht.wehrbau",
+   "n": 2,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "bffb2f18d4fb",
+   "richter": "900/1350/1650/1900: Jahrhundert ≥ 70 %",
+   "woerter": [
+    {
+     "wort": "jahrhundert_pct",
+     "richtung": "≥",
+     "soll": 70,
+     "einheit": "%",
+     "aus": "≥ 70 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.macht.wehrbau",
+   "n": 3,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "f0948e436f41",
+   "richter": "32 Saaten: Ring als Straße ≥ 0,7",
+   "woerter": [
+    {
+     "wort": "ring_strasse",
+     "richtung": "≥",
+     "soll": 0.7,
+     "einheit": "zahl",
+     "aus": "≥ 0,7"
     }
    ]
   },
@@ -12860,6 +14420,87 @@
   },
   {
    "leiter": "mensch.kultur.sprache",
+   "n": 1,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "071d6a72fc70",
+   "richter": "100 Namen aus 2 Saaten richtig zugeordnet ≥ 90 %",
+   "woerter": [
+    {
+     "wort": "namen_saaten_richtig_zugeordnet_pct",
+     "richtung": "≥",
+     "soll": 90,
+     "einheit": "%",
+     "aus": "≥ 90 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.kultur.sprache",
+   "n": 2,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "e507dda12ebb",
+   "richter": "Sprachen an 20 Sätzen getrennt ≥ 85 %",
+   "woerter": [
+    {
+     "wort": "sprachen_saetzen_getrennt_pct",
+     "richtung": "≥",
+     "soll": 85,
+     "einheit": "%",
+     "aus": "≥ 85 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.kultur.sprache",
+   "n": 3,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "728c72f08182",
+   "richter": "Stammbaum aus gelesenen Wortlisten, Robinson-Foulds ≤ 0,3 in ≥ 70 %",
+   "woerter": [],
+   "grund": "„Stammbaum aus gelesenen Wortlisten“ nennt kein Maß · „≥ 70 %“ ohne Namen davor",
+   "teil": [
+    {
+     "wort": "robinson_foulds",
+     "richtung": "≤",
+     "soll": 0.3,
+     "einheit": "zahl",
+     "aus": "≤ 0,3"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.kultur.sprache",
+   "n": 4,
+   "heute": 4,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "e0f845c7ae14",
+   "richter": "KL ≤ 0,2; Isoglossen auf Barrieren ≥ 70 %",
+   "woerter": [
+    {
+     "wort": "kl",
+     "richtung": "≤",
+     "soll": 0.2,
+     "einheit": "zahl",
+     "aus": "≤ 0,2"
+    },
+    {
+     "wort": "isoglossen_barrieren_pct",
+     "richtung": "≥",
+     "soll": 70,
+     "einheit": "%",
+     "aus": "≥ 70 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.kultur.sprache",
    "n": 5,
    "heute": 4,
    "naechste": true,
@@ -12945,6 +14586,26 @@
   },
   {
    "leiter": "mensch.kultur.schrift",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "f3340b9e95ef",
+   "richter": "Sonderbauten mit lesbarem, passendem Schild ≥ 90 %",
+   "woerter": [],
+   "grund": "„Sonderbauten mit lesbarem“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "passendem_schild_pct",
+     "richtung": "≥",
+     "soll": 90,
+     "einheit": "%",
+     "aus": "≥ 90 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.kultur.schrift",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -13001,6 +14662,31 @@
      "soll": 50,
      "einheit": "%",
      "aus": "≥ 50 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.kultur.glaube",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "46d881101c6a",
+   "richter": "≥ 30 % der Gläubigen im Kultbau; Festtag ≥ 3× Werktag",
+   "woerter": [
+    {
+     "wort": "glaeubigen_kultbau_pct",
+     "richtung": "≥",
+     "soll": 30,
+     "einheit": "%",
+     "aus": "≥ 30 %"
+    },
+    {
+     "wort": "festtag_x",
+     "richtung": "≥",
+     "soll": 3,
+     "einheit": "×",
+     "aus": "≥ 3×"
     }
    ]
   },
@@ -13317,6 +15003,24 @@
   },
   {
    "leiter": "mensch.kultur.wissen",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "189d9af52a2b",
+   "richter": "Stand ↔ Bevölkerung × Vernetzung r ≥ 0,5",
+   "woerter": [
+    {
+     "wort": "stand_bevoelkerung_vernetzung_r",
+     "richtung": "≥",
+     "soll": 0.5,
+     "einheit": "zahl",
+     "aus": "≥ 0,5"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.kultur.wissen",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -13489,6 +15193,26 @@
      "soll": 10,
      "einheit": "zahl",
      "aus": "≥ 10"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.kultur.bildkunst",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "affbc5aa29e3",
+   "richter": "10 Werke: Motiv in der Welt gefunden (das Tier lebt dort, das Ereignis geschah) ≥ 80 %; keine zwei gleich",
+   "woerter": [],
+   "grund": "„keine zwei gleich“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "lebt_dort_ereignis_geschah_pct",
+     "richtung": "≥",
+     "soll": 80,
+     "einheit": "%",
+     "aus": "≥ 80 %"
     }
    ]
   },
@@ -13837,6 +15561,26 @@
   },
   {
    "leiter": "mensch.zeit.palimpsest",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "d866f11777ea",
+   "richter": "Häuserzahl über 1 500 s steigt, alte ≥ 0,9 erhalten",
+   "woerter": [],
+   "grund": "„Häuserzahl über 1 500 s steigt“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "alte",
+     "richtung": "≥",
+     "soll": 0.9,
+     "einheit": "zahl",
+     "aus": "≥ 0,9"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.zeit.palimpsest",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -13990,6 +15734,26 @@
      "soll": 60,
      "einheit": "%",
      "aus": "≥ 60 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.zeit.kausal",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "4ac6908becfa",
+   "richter": "Varianz der Epoche über Saaten > 0; Ordnungsbrüche 0",
+   "woerter": [],
+   "grund": "„Ordnungsbrüche 0“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "varianz_epoche_ueber_saaten",
+     "richtung": ">",
+     "soll": 0,
+     "einheit": "zahl",
+     "aus": "> 0"
     }
    ]
   },
@@ -14778,6 +16542,26 @@
   },
   {
    "leiter": "erleben.spieler.rolle",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "6e8f96ce33cb",
+   "richter": "15 min je Verb-Gruppe: ≥ 1 sichtbare Weltänderung (Werk steht, Tier flieht, Fahrzeug fährt), Bildpaar vorher/nachher",
+   "woerter": [],
+   "grund": "„Bildpaar vorher/nachher“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "sichtbare_weltaenderung",
+     "richtung": "≥",
+     "soll": 1,
+     "einheit": "zahl",
+     "aus": "≥ 1"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.spieler.rolle",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -15088,6 +16872,26 @@
      "soll": 10,
      "einheit": "%",
      "aus": "≤ 10 %"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.spieler.zeit",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "79e12356920b",
+   "richter": "Sonnenbahn gegen Ephemeride der Breite ≤ 1°; Saison-Wort ändert Laub und Licht im Bildpaar",
+   "woerter": [],
+   "grund": "„Saison-Wort ändert Laub und Licht im Bildpaar“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "sonnenbahn_ephemeride_breite_grad",
+     "richtung": "≤",
+     "soll": 1,
+     "einheit": "°",
+     "aus": "≤ 1°"
     }
    ]
   },
@@ -16093,6 +17897,26 @@
   },
   {
    "leiter": "erleben.sinn.ziele",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "d0bdb5d6e6b4",
+   "richter": "dieselbe Tat 10×: Antwort am Ort (dB, Licht) fällt von Tat 1 auf Tat 10 auf ≤ 30 %, Nachbarzelle 0",
+   "woerter": [],
+   "grund": "„Nachbarzelle 0“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "licht_faellt_tat_tat_pct",
+     "richtung": "≤",
+     "soll": 30,
+     "einheit": "%",
+     "aus": "≤ 30 %"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.sinn.ziele",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -16405,6 +18229,24 @@
    "woerter": [
     {
      "wort": "funde_stunde_faellt_um_pct",
+     "richtung": "≤",
+     "soll": 50,
+     "einheit": "%",
+     "aus": "≤ 50 %"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.sinn.takt",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "06d47213006d",
+   "richter": "Anteil toter Minuten ≤ 50 %",
+   "woerter": [
+    {
+     "wort": "anteil_toter_minuten_pct",
      "richtung": "≤",
      "soll": 50,
      "einheit": "%",
@@ -17026,6 +18868,26 @@
   },
   {
    "leiter": "erleben.sinne.geruch",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "6859f1305be9",
+   "richter": "Gegenlauf im Bild: Wolf findet Beute über Witterung; Witterung aus oder Wind gedreht → Suchzeit ≥ 3×",
+   "woerter": [],
+   "grund": "„Gegenlauf im Bild: Wolf findet Beute über Witterung“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "witterung_wind_gedreht_suchzeit_x",
+     "richtung": "≥",
+     "soll": 3,
+     "einheit": "×",
+     "aus": "≥ 3×"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.sinne.geruch",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -17121,6 +18983,38 @@
      "soll": 0.9,
      "einheit": "zahl",
      "aus": "≥ 0,9"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.sinne.feld",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "dfd4df46dba8",
+   "richter": "Polarlicht um den MAGNETISCHEN Pol (60–75° geomagnetisch auf erdähnlichen Saaten); Kompass weist zum selben Pol",
+   "woerter": [
+    {
+     "wort": "polarlicht_um_magnetischen_pol_min_grad",
+     "richtung": "≥",
+     "soll": 60,
+     "einheit": "°",
+     "aus": "60–75"
+    },
+    {
+     "wort": "polarlicht_um_magnetischen_pol_max_grad",
+     "richtung": "≤",
+     "soll": 75,
+     "einheit": "°",
+     "aus": "60–75"
+    },
+    {
+     "wort": "kompass_abw_magnetpol_grad",
+     "richtung": "≤",
+     "soll": 5,
+     "einheit": "°",
+     "aus": "Kompass weist zum selben Pol"
     }
    ]
   },
@@ -17298,6 +19192,26 @@
   },
   {
    "leiter": "erleben.sinne.signale",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "d42d630e23a1",
+   "richter": "Fluchtbeginn vor eigener Wahrnehmung ≥ 0,7; Ruf aus → Verluste steigen",
+   "woerter": [],
+   "grund": "„Ruf aus → Verluste steigen“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "fluchtbeginn_eigener_wahrnehmung",
+     "richtung": "≥",
+     "soll": 0.7,
+     "einheit": "zahl",
+     "aus": "≥ 0,7"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.sinne.signale",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -17367,6 +19281,64 @@
      "soll": 0.8,
      "einheit": "zahl",
      "aus": "≥ 0,8"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.sinne.gesehen",
+   "n": 1,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "89ffe68fd648",
+   "richter": "Entdeckungsdistanz bei Spieler in Orange ≈ Grün (±15 %), in Weiß auf Schnee messbar anders",
+   "woerter": [],
+   "grund": "„in Weiß auf Schnee messbar anders“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "entdeckungsdistanz_spieler_orange_gruen_abw_pct",
+     "richtung": "≤",
+     "soll": 15,
+     "einheit": "%",
+     "aus": "±15 %"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.sinne.gesehen",
+   "n": 2,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "3b9b96d7d7fd",
+   "richter": "getarnte Beute: Entdeckungsdistanz −≥ 30 %",
+   "woerter": [
+    {
+     "wort": "entdeckungsdistanz_pct",
+     "richtung": "≥",
+     "soll": 30,
+     "einheit": "%",
+     "aus": "≥ 30 %"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.sinne.gesehen",
+   "n": 3,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "6f771468ee43",
+   "richter": "Bildpaar zweier Jäger-Augen an derselben Beute; Entdeckungsdistanzen verschieden ≥ 30 %",
+   "woerter": [],
+   "grund": "„Bildpaar zweier Jäger-Augen an derselben Beute“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "entdeckungsdistanzen_verschieden_pct",
+     "richtung": "≥",
+     "soll": 30,
+     "einheit": "%",
+     "aus": "≥ 30 %"
     }
    ]
   },
@@ -17655,6 +19627,31 @@
      "soll": 0.1,
      "einheit": "°",
      "aus": "±0,1°"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.bild.nacht",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "763dcf509c26",
+   "richter": "Schatten-Kontrast ≥ 3:1 an einem Pfosten 2 m vom Feuer; Gasse in der Kelvin-Farbe ±200 K",
+   "woerter": [
+    {
+     "wort": "schatten_kontrast",
+     "richtung": "≥",
+     "soll": 3,
+     "einheit": "zahl",
+     "aus": "≥ 3"
+    },
+    {
+     "wort": "gasse_kelvin_farbe_abw",
+     "richtung": "≤",
+     "soll": 200,
+     "einheit": "zahl",
+     "aus": "±200"
     }
    ]
   },
@@ -18087,8 +20084,9 @@
   {
    "leiter": "erleben.bild.himmel",
    "n": 1,
-   "heute": 0,
-   "naechste": true,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
    "hash": "22219058ebed",
    "richter": "Himmels-Leuchtdichte gegen gemessenen Klarhimmel ±0,3 EV",
    "woerter": [
@@ -18104,8 +20102,8 @@
   {
    "leiter": "erleben.bild.himmel",
    "n": 2,
-   "heute": 0,
-   "naechste": false,
+   "heute": 1,
+   "naechste": true,
    "hash": "ca5577ef24d9",
    "richter": "Belichtungskurve über 24 h gegen Referenzkurve, max. Abweichung ≤ 0,3 EV",
    "woerter": [],
@@ -18123,7 +20121,7 @@
   {
    "leiter": "erleben.bild.himmel",
    "n": 3,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "7a1147c4a892",
    "richter": "Sichtweite im Bild ±15 % zur gesetzten; kein Bildsprung beim Wetterwechsel",
@@ -18142,7 +20140,7 @@
   {
    "leiter": "erleben.bild.himmel",
    "n": 4,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "22191c013ead",
    "richter": "Zufalls-(Breite, Tag, Uhr): All-Sky-Bild ±0,3 EV gegen Himmelsfoto-Datensätze, Anteil ≥ 0,9",
@@ -18166,7 +20164,7 @@
   {
    "leiter": "erleben.bild.himmel",
    "n": 5,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "d01b0ce48df8",
    "richter": "Regenbogen 42° ±1°, Halo 22° ±1°; Abendrot nach Ausbruch ΔE ≤ 10 gegen Beobachtung",
@@ -18197,7 +20195,7 @@
   {
    "leiter": "erleben.bild.himmel",
    "n": 6,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "4f29603aa94a",
    "richter": "Himmelsfarbe ±0,3 EV gegen Strahlungstransport-Referenz, Anteil von 100 Zeitpunkten ≥ 0,9",
@@ -18221,7 +20219,7 @@
   {
    "leiter": "erleben.bild.himmel",
    "n": 7,
-   "heute": 0,
+   "heute": 1,
    "naechste": false,
    "hash": "7101f15a4584",
    "richter": "Mars-Abend gegen Rover-Fotos ±0,3 EV je Kanal; Zufalls-Planeten gegen Referenz ±0,3 EV ≥ 0,9",
@@ -18620,6 +20618,58 @@
   },
   {
    "leiter": "erleben.klang.ereignis",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "144767415393",
+   "richter": "Spektralschwerpunkt je Stoff ≥ 300 Hz getrennt, ≥ 5 Schritte je Stoff",
+   "woerter": [
+    {
+     "wort": "spektralschwerpunkt_stoff_hz",
+     "richtung": "≥",
+     "soll": 300,
+     "einheit": "Hz",
+     "aus": "≥ 300 Hz"
+    },
+    {
+     "wort": "schritte_stoff",
+     "richtung": "≥",
+     "soll": 5,
+     "einheit": "zahl",
+     "aus": "≥ 5"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.klang.ereignis",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "c8a37441f07c",
+   "richter": "Motor r = 1,0, Landung r ≥ 0,99, Doppler r ≥ 0,99 am Abgriff",
+   "woerter": [],
+   "grund": "„Motor r = 1,0“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "landung_r",
+     "richtung": "≥",
+     "soll": 0.99,
+     "einheit": "zahl",
+     "aus": "≥ 0,99"
+    },
+    {
+     "wort": "doppler_r",
+     "richtung": "≥",
+     "soll": 0.99,
+     "einheit": "zahl",
+     "aus": "≥ 0,99"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.klang.ereignis",
    "n": 3,
    "heute": 2,
    "naechste": true,
@@ -18694,6 +20744,26 @@
      "soll": 6,
      "einheit": "dB",
      "aus": "±6 dB"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.klang.landschaft",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "5b05188ce258",
+   "richter": "Klang-Zensus Pegel je Ort im Soll; Wind Bild ↔ Ohr r ≥ 0,6",
+   "woerter": [],
+   "grund": "„Klang-Zensus Pegel je Ort im Soll“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "wind_bild_ohr_r",
+     "richtung": "≥",
+     "soll": 0.6,
+     "einheit": "zahl",
+     "aus": "≥ 0,6"
     }
    ]
   },
@@ -19224,6 +21294,7 @@
    "n": 1,
    "heute": 1,
    "naechste": false,
+   "gebucht": true,
    "hash": "e5cb195654fa",
    "richter": "Fass fällt vom Dach: Ruhe ≤ 2 s, Zittern ≤ 1 cm, Spalt zum Boden im Bild ≤ 5 cm",
    "woerter": [
@@ -19369,6 +21440,26 @@
      "soll": 99,
      "einheit": "%",
      "aus": "≥ 99 %"
+    }
+   ]
+  },
+  {
+   "leiter": "same.physik.tragen",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "001441dd1525",
+   "richter": "Säule realer Schlankheit unter wachsender Last: Versagens-Last gegen Euler ±20 %; halbes E knickt früher",
+   "woerter": [],
+   "grund": "„halbes E knickt früher“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "versagens_last_euler_abw_pct",
+     "richtung": "≤",
+     "soll": 20,
+     "einheit": "%",
+     "aus": "±20 %"
     }
    ]
   },
@@ -19631,6 +21722,26 @@
   },
   {
    "leiter": "same.physik.feuer",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "b1852747671b",
+   "richter": "Fackel an trockenes / nasses Gras: zündet / zündet nicht; Eis trägt den Spieler, y am Spiegel ±5 cm",
+   "woerter": [],
+   "grund": "„Fackel an trockenes / nasses Gras: zündet / zündet nicht“ nennt kein Maß · „Eis trägt den Spieler“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "y_spiegel_abw_cm",
+     "richtung": "≤",
+     "soll": 5,
+     "einheit": "Erd-cm",
+     "aus": "±5 cm"
+    }
+   ]
+  },
+  {
+   "leiter": "same.physik.feuer",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -19776,6 +21887,26 @@
   },
   {
    "leiter": "same.physik.verformung",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "74de403cac1d",
+   "richter": "Flegel schwingt am Leib des Spielers, Seillänge im Bild ±2 %, beide Geräte",
+   "woerter": [],
+   "grund": "„Flegel schwingt am Leib des Spielers“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "seillaenge_bild_abw_pct",
+     "richtung": "≤",
+     "soll": 2,
+     "einheit": "%",
+     "aus": "±2 %"
+    }
+   ]
+  },
+  {
+   "leiter": "same.physik.verformung",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -19888,6 +22019,44 @@
   },
   {
    "leiter": "same.physik.reaktion",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "e6cad9dcccbc",
+   "richter": "Asche + Rauch-Masse = Holz ±10 %, Rauchmenge sichtbar proportional",
+   "woerter": [],
+   "grund": "„Rauchmenge sichtbar proportional“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "asche_rauch_masse_abw_pct",
+     "richtung": "≤",
+     "soll": 10,
+     "einheit": "%",
+     "aus": "±10 %"
+    }
+   ]
+  },
+  {
+   "leiter": "same.physik.reaktion",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "b419cb7bd19a",
+   "richter": "Schadensradius ∝ W^(1/3) ±25 % bei drei Ladungen",
+   "woerter": [
+    {
+     "wort": "schadensradius_w_abw_pct",
+     "richtung": "≤",
+     "soll": 25,
+     "einheit": "%",
+     "aus": "±25 %"
+    }
+   ]
+  },
+  {
+   "leiter": "same.physik.reaktion",
    "n": 3,
    "heute": 2,
    "naechste": true,
@@ -19934,6 +22103,71 @@
      "soll": 0,
      "einheit": "zahl",
      "aus": "0 Verstöße"
+    }
+   ]
+  },
+  {
+   "leiter": "same.physik.flug",
+   "n": 1,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "f30913687237",
+   "richter": "Stein und Feder: Wurfweiten gegen Rechnung ±10 %, Feder fällt sichtbar langsamer",
+   "woerter": [],
+   "grund": "„Feder fällt sichtbar langsamer“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "wurfweiten_rechnung_abw_pct",
+     "richtung": "≤",
+     "soll": 10,
+     "einheit": "%",
+     "aus": "±10 %"
+    }
+   ]
+  },
+  {
+   "leiter": "same.physik.flug",
+   "n": 2,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "60f59df6edac",
+   "richter": "Freistoß mit Drall: Ablenkung im Band realer Messungen ±25 %; Abprall Rasen/Beton nach Stoßzahl ±10 %",
+   "woerter": [
+    {
+     "wort": "ablenkung_band_realer_messungen_abw_pct",
+     "richtung": "≤",
+     "soll": 25,
+     "einheit": "%",
+     "aus": "±25 %"
+    },
+    {
+     "wort": "abprall_rasen_beton_stosszahl_abw_pct",
+     "richtung": "≤",
+     "soll": 10,
+     "einheit": "%",
+     "aus": "±10 %"
+    }
+   ]
+  },
+  {
+   "leiter": "same.physik.flug",
+   "n": 3,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "3d23c3030a7c",
+   "richter": "Tauchtiefe = Dichteverhältnis ±5 %; Segelboot fährt am Wind, nicht gegen ihn (Polar-Form)",
+   "woerter": [],
+   "grund": "„Segelboot fährt am Wind“ nennt kein Maß · „nicht gegen ihn (Polar-Form)“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "tauchtiefe_abw_pct",
+     "richtung": "≤",
+     "soll": 5,
+     "einheit": "%",
+     "aus": "±5 %"
     }
    ]
   },
@@ -20611,6 +22845,24 @@
   },
   {
    "leiter": "same.entfaltung.akte",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "153452341844",
+   "richter": "Bildpaar vor ↔ nach Reload ≤ 1 % Diff mit Pflicht-Inhalt, beide Geräte",
+   "woerter": [
+    {
+     "wort": "bildpaar_reload_pct",
+     "richtung": "≤",
+     "soll": 1,
+     "einheit": "%",
+     "aus": "≤ 1 %"
+    }
+   ]
+  },
+  {
+   "leiter": "same.entfaltung.akte",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -20901,6 +23153,31 @@
   },
   {
    "leiter": "same.massstab.physik",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "95119018831a",
+   "richter": "Fallzeit aus 10 m gegen √(2h/g) ±5 %; Bremsweg gegen μ ±10 %",
+   "woerter": [
+    {
+     "wort": "fallzeit_wurzel_g_abw_pct",
+     "richtung": "≤",
+     "soll": 5,
+     "einheit": "%",
+     "aus": "±5 %"
+    },
+    {
+     "wort": "bremsweg_mu_abw_pct",
+     "richtung": "≤",
+     "soll": 10,
+     "einheit": "%",
+     "aus": "±10 %"
+    }
+   ]
+  },
+  {
+   "leiter": "same.massstab.physik",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -21182,6 +23459,26 @@
      "soll": 95,
      "einheit": "%",
      "aus": "≥ 95 %"
+    }
+   ]
+  },
+  {
+   "leiter": "same.preis.ankunft",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "f6076acd96e5",
+   "richter": "t(Kontrolle) von außen, ≥ 4 Kalt-Boots je Gerät",
+   "woerter": [],
+   "grund": "„t(Kontrolle) von außen“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "kalt_boots_geraet",
+     "richtung": "≥",
+     "soll": 4,
+     "einheit": "zahl",
+     "aus": "≥ 4"
     }
    ]
   },
@@ -21542,6 +23839,44 @@
   },
   {
    "leiter": "planet.kopplung.land-meer-luft",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "a35de8cd023e",
+   "richter": "Niederschlag Luv/Lee ≥ 2:1 an 30 Saaten; im Bild grün/braun an der Kammlinie getrennt",
+   "woerter": [],
+   "grund": "„im Bild grün/braun an der Kammlinie getrennt“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "niederschlag_luv_lee",
+     "richtung": "≥",
+     "soll": 2,
+     "einheit": "zahl",
+     "aus": "≥ 2"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.kopplung.land-meer-luft",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "c6e0aaa53e8d",
+   "richter": "Wüstenanteil gegen Meeresabstand und Schatten Rang ≥ 0,7 an 10 Saaten",
+   "woerter": [
+    {
+     "wort": "wuestenanteil_meeresabstand_schatten_rang",
+     "richtung": "≥",
+     "soll": 0.7,
+     "einheit": "zahl",
+     "aus": "≥ 0,7"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.kopplung.land-meer-luft",
    "n": 3,
    "heute": 2,
    "naechste": true,
@@ -21602,6 +23937,51 @@
      "soll": 95,
      "einheit": "%",
      "aus": "≥ 95 %"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.kopplung.bahn-klima",
+   "n": 2,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "d5915494be2a",
+   "richter": "0° Neigung: Jahresamplitude ≤ 10 % der Erd-Saat; 45°: ≥ 2× — Schneelinie und Laub im Bild",
+   "woerter": [
+    {
+     "wort": "jahresamplitude_pct",
+     "richtung": "≤",
+     "soll": 10,
+     "einheit": "%",
+     "aus": "≤ 10 %"
+    },
+    {
+     "wort": "schneelinie_laub_bild_x",
+     "richtung": "≥",
+     "soll": 2,
+     "einheit": "×",
+     "aus": "≥ 2×"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.kopplung.bahn-klima",
+   "n": 3,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "968ed1d83d12",
+   "richter": "Eisrand und Küste folgen der Juni-Insolation 65° N verzögert, r ≥ 0,7 gegen Laskar",
+   "woerter": [],
+   "grund": "„Eisrand und Küste folgen der Juni-Insolation 65° N verzögert“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "r",
+     "richtung": "≥",
+     "soll": 0.7,
+     "einheit": "zahl",
+     "aus": "≥ 0,7"
     }
    ]
   },
@@ -21679,6 +24059,58 @@
   },
   {
    "leiter": "planet.kopplung.wetter-welt",
+   "n": 2,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "cf8bebe63a98",
+   "richter": "ein Sturmbild: Gras, Bäume, Wolken, Rauch, Wasser zeigen dieselbe Richtung ±20°, Lee < frei < Düse",
+   "woerter": [],
+   "grund": "„ein Sturmbild: Gras“ nennt kein Maß · „Bäume“ nennt kein Maß · „Wolken“ nennt kein Maß · „Rauch“ nennt kein Maß · „Lee < frei < Düse“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "wasser_zeigen_dieselbe_richtung_abw_grad",
+     "richtung": "≤",
+     "soll": 20,
+     "einheit": "°",
+     "aus": "±20°"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.kopplung.wetter-welt",
+   "n": 3,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "55d6959d05f2",
+   "richter": "Luma porös nass/trocken 0,5–0,8; Pfützen in Senken r ≥ 0,5",
+   "woerter": [
+    {
+     "wort": "luma_poroes_nass_trocken_min",
+     "richtung": "≥",
+     "soll": 0.5,
+     "einheit": "zahl",
+     "aus": "0,5–0,8"
+    },
+    {
+     "wort": "luma_poroes_nass_trocken_max",
+     "richtung": "≤",
+     "soll": 0.8,
+     "einheit": "zahl",
+     "aus": "0,5–0,8"
+    },
+    {
+     "wort": "pfuetzen_senken_r",
+     "richtung": "≥",
+     "soll": 0.5,
+     "einheit": "zahl",
+     "aus": "≥ 0,5"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.kopplung.wetter-welt",
    "n": 4,
    "heute": 3,
    "naechste": true,
@@ -21717,6 +24149,26 @@
      "soll": 3,
      "einheit": "×",
      "aus": "≥ 3×"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.kopplung.stadtklima",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "c6407401e43d",
+   "richter": "Wind folgt der Gasse ±20°; Pfütze trocknet im Schatten später",
+   "woerter": [],
+   "grund": "„Pfütze trocknet im Schatten später“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "wind_folgt_gasse_abw_grad",
+     "richtung": "≤",
+     "soll": 20,
+     "einheit": "°",
+     "aus": "±20°"
     }
    ]
   },
@@ -22020,6 +24472,31 @@
   },
   {
    "leiter": "planet.kopplung.gegenwart",
+   "n": 2,
+   "heute": 3,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "670954f65341",
+   "richter": "100 Saaten: Gipfel > 2 km an einer jemals konvergenten Grenze ≥ 95 %",
+   "woerter": [
+    {
+     "wort": "gipfel_km",
+     "richtung": ">",
+     "soll": 2,
+     "einheit": "Erd-km",
+     "aus": "> 2 km"
+    },
+    {
+     "wort": "jemals_konvergenten_grenze_pct",
+     "richtung": "≥",
+     "soll": 95,
+     "einheit": "%",
+     "aus": "≥ 95 %"
+    }
+   ]
+  },
+  {
+   "leiter": "planet.kopplung.gegenwart",
    "n": 4,
    "heute": 3,
    "naechste": true,
@@ -22039,6 +24516,24 @@
      "soll": 10,
      "einheit": "Erd-m",
      "aus": "±10 m"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.kopplung.leben-formt-planet",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "fcb98d3ca8fe",
+   "richter": "Gras-Dichte auf dem Weg −≥ 60 % gegen daneben im Bildpaar",
+   "woerter": [
+    {
+     "wort": "gras_dichte_weg_pct",
+     "richtung": "≥",
+     "soll": 60,
+     "einheit": "%",
+     "aus": "≥ 60 %"
     }
    ]
   },
@@ -22096,6 +24591,24 @@
      "soll": 0.5,
      "einheit": "zahl",
      "aus": "≥ 0,5"
+    }
+   ]
+  },
+  {
+   "leiter": "leben.kopplung.stadt-im-netz",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "1f7c975fccdd",
+   "richter": "Halm- und Büschel-Pixel 0 in jeder Haus-Box (Klassen-Maske)",
+   "woerter": [
+    {
+     "wort": "",
+     "richtung": "≤",
+     "soll": 0,
+     "einheit": "zahl",
+     "aus": "0 in"
     }
    ]
   },
@@ -22177,6 +24690,24 @@
      "soll": 1,
      "einheit": "%",
      "aus": "≤ 1 %"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.kopplung.leib",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "29aa4cf068ca",
+   "richter": "200 Saaten: Hautton ↔ Breite r ≥ 0,7",
+   "woerter": [
+    {
+     "wort": "hautton_breite_r",
+     "richtung": "≥",
+     "soll": 0.7,
+     "einheit": "zahl",
+     "aus": "≥ 0,7"
     }
    ]
   },
@@ -22282,6 +24813,24 @@
   },
   {
    "leiter": "mensch.kopplung.leben",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "afba46559261",
+   "richter": "Anteil draußen sinkt ≥ 0,3",
+   "woerter": [
+    {
+     "wort": "anteil_draussen_sinkt",
+     "richtung": "≥",
+     "soll": 0.3,
+     "einheit": "zahl",
+     "aus": "≥ 0,3"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.kopplung.leben",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -22375,6 +24924,24 @@
   },
   {
    "leiter": "mensch.kopplung.antwort",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "89d8c8e14117",
+   "richter": "Dichte im 200-m-Gürtel ≥ 2× gegen Kontroll-Saat",
+   "woerter": [
+    {
+     "wort": "dichte_m_guertel_x",
+     "richtung": "≥",
+     "soll": 2,
+     "einheit": "×",
+     "aus": "≥ 2×"
+    }
+   ]
+  },
+  {
+   "leiter": "mensch.kopplung.antwort",
    "n": 3,
    "heute": 2,
    "naechste": true,
@@ -22435,6 +25002,27 @@
      "einheit": "%",
      "aus": "≥ 90 %"
     }
+   ]
+  },
+  {
+   "leiter": "mensch.kopplung.kultur",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "773e30f17513",
+   "richter": "32 Saaten: passender Baustoff ≥ 85 %; Region aus Hausbild ≥ 70 %",
+   "woerter": [
+    {
+     "wort": "passender_baustoff_pct",
+     "richtung": "≥",
+     "soll": 85,
+     "einheit": "%",
+     "aus": "≥ 85 %"
+    }
+   ],
+   "blind": [
+    "Region aus Hausbild ≥ 70 %"
    ]
   },
   {
@@ -22688,6 +25276,24 @@
      "soll": 10,
      "einheit": "zahl",
      "aus": "≥ 10"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.kopplung.wahrnehmung",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "201a3a41a609",
+   "richter": "Gegenlauf: Beute mit Wind-Wahl überlebt ≥ 1,5×",
+   "woerter": [
+    {
+     "wort": "beute_wind_wahl_ueberlebt_x",
+     "richtung": "≥",
+     "soll": 1.5,
+     "einheit": "×",
+     "aus": "≥ 1,5×"
     }
    ]
   },
@@ -22995,6 +25601,31 @@
      "soll": 50,
      "einheit": "%",
      "aus": "≥ 50 %"
+    }
+   ]
+  },
+  {
+   "leiter": "erleben.kopplung.ein-ereignis",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "6ea9e2345a11",
+   "richter": "20 Feuer: Versatz Bild ↔ Abgriff ≤ 50 ms, Quellort am Abgriff ±10° zur Glut, 100 %",
+   "woerter": [
+    {
+     "wort": "versatz_bild_abgriff_ms",
+     "richtung": "≤",
+     "soll": 50,
+     "einheit": "ms",
+     "aus": "≤ 50 ms"
+    },
+    {
+     "wort": "quellort_abgriff_abw_grad",
+     "richtung": "≤",
+     "soll": 10,
+     "einheit": "°",
+     "aus": "±10°"
     }
    ]
   },
@@ -23504,6 +26135,24 @@
   },
   {
    "leiter": "same.kopplung.kohaerenz",
+   "n": 1,
+   "heute": 1,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "fb4a8e232ef5",
+   "richter": "100 Saaten × 50 Punkte: Wasserläufe bergab in Senke oder Meer ≥ 95 %",
+   "woerter": [
+    {
+     "wort": "wasserlaeufe_bergab_senke_meer_pct",
+     "richtung": "≥",
+     "soll": 95,
+     "einheit": "%",
+     "aus": "≥ 95 %"
+    }
+   ]
+  },
+  {
+   "leiter": "same.kopplung.kohaerenz",
    "n": 2,
    "heute": 1,
    "naechste": true,
@@ -23638,6 +26287,26 @@
      "soll": 0.7,
      "einheit": "zahl",
      "aus": "≥ 0,7"
+    }
+   ]
+  },
+  {
+   "leiter": "same.kopplung.stoerung",
+   "n": 2,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "3fc5d67f586a",
+   "richter": "Zeitsprung 1 Spieljahr: Nachwuchs auf Asche, r(Tempo, Feuchte × Licht) ≥ 0,5",
+   "woerter": [],
+   "grund": "„Zeitsprung 1 Spieljahr: Nachwuchs auf Asche“ nennt keinen Vergleich (≤ ≥ ± a–b)",
+   "teil": [
+    {
+     "wort": "r_tempo_feuchte_licht",
+     "richtung": "≥",
+     "soll": 0.5,
+     "einheit": "zahl",
+     "aus": "≥ 0,5"
     }
    ]
   },
@@ -23826,6 +26495,26 @@
      "soll": 20,
      "einheit": "%",
      "aus": "±20 %"
+    }
+   ]
+  },
+  {
+   "leiter": "same.kopplung.zeitreise",
+   "n": 1,
+   "heute": 2,
+   "naechste": false,
+   "gebucht": true,
+   "hash": "9841a3439040",
+   "richter": "Baum-Anteil ≤ 30 %, Stümpfe sichtbar, beide Geräte",
+   "woerter": [],
+   "grund": "„Stümpfe sichtbar“ nennt kein Maß",
+   "teil": [
+    {
+     "wort": "baum_anteil_pct",
+     "richtung": "≤",
+     "soll": 30,
+     "einheit": "%",
+     "aus": "≤ 30 %"
     }
    ]
   },

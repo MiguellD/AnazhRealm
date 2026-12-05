@@ -5565,7 +5565,10 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
             aus.push({ leiter, n, kein: ["die Sprosse steht nicht im Buch"] });
             continue;
         }
-        if (B.heute >= n) continue; // schon gebucht: still
+        // DIE GEBUCHTE SPROSSE HÖRT DIE NACHWACHE (buch 5 5.12., leben.evolution.fremde-physik S1: gebucht auf 50 Saaten, die EIN Guss
+        // waren — der ehrliche Kern-Lauf am jüngeren Kopf feuert ROT, und hier stand `continue`: die Karte log). Eine gebuchte Sprosse
+        // urteilt wie jede; feuert sie ROT, steht die ROT-Akte am Täter-Kopf und buche-2 nimmt sie; GRÜN oder „kein“ bleibt still
+        const gebucht = B.heute >= n;
         if (o.erkannt && o.erkannt(leiter, n) && !(o.blind && o.blind(leiter, n))) kein.push("erkannt: die Sprosse bucht erst mit der Akte des Blind-Richters (vision/pruefer/akten)");
         const h = richterHash12(S.richter);
         // die Wortliste (o.worte(leiter, n) → Eintrag aus plan/worte.json): ein Blind-Teil wartet auf den Blind-Richter, eine Liste
@@ -5583,13 +5586,20 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
         // verschiedene Orte (derselbe Ort an zwei Geräten ist EINER), mindestens orteMindest (3 oder die Zahl des Buchs); eine Welt-Zeile
         // (`tafel.raum` „welt“) urteilt an einem Ort. Der Preis: zwei Klassen mit einer GRÜNEN Akte an verwandten Köpfen, gleiches Soll
         // DER ANTEIL (Koordinator 4.12.): eine Welt-Zeile mit „≥ x von N Saaten“ urteilt GRÜNE Saaten ÷ gesehene Saaten; die Anteil-Wörter
-        // (`anteil.woerter` der Liste) muss keine Saat-Akte tragen, eine Akte „UNANWENDBAR“ (das Maß ist an der Saat nicht anwendbar,
-        // NaN oder kein Wort) zählt im Nenner und ist nicht grün; eine ROTE Saat sperrt dann nicht, sie zählt nicht grün
-        const raum0 = (L[0] && L[0].akte.tafel.raum) || "ort";
+        // (`anteil.woerter` der Liste) muss keine Saat-Akte tragen; eine ROTE Saat sperrt dann nicht, sie zählt nicht grün.
+        // DIE ANWENDBARE SAAT (buch 5 5.12., erleben.kopplung.wahrnehmung S3: das Wort „bienenbestäubte Blüten mit Saftmal“ ist an einer
+        // Vogelblume 0/0): eine Akte „UNANWENDBAR“ (das Maß hat an der Saat keinen Gegenstand: NaN, kein Wort) und eine Zeile ohne Zahl
+        // sind weder GRÜN noch ROT — sie halten nicht, sperren nicht und zählen nicht, an JEDER Zeile (Anteil oder nicht): N und der
+        // Nenner des Anteils zählen ANWENDBARE Saaten. Eine Akte ohne Saat ist an einer Zeile mit „N Saaten“ keine Einheit
+        // Hurlbert 1984 (Ecol. Monogr. 54:187): n zählt unabhängige Einheiten, nie Proben aus einer — Pseudoreplikation in 48 % der 176 Studien mit Statistik
+        // der Raum der Zeile: „welt“, sobald EINE ihrer Akten ihn trägt (die Saat-Akte des Kerns immer; eine Akte alter Form ohne
+        // `raum` macht eine Welt-Zeile nie zur Ort-Zeile)
+        const raum0 = L.some((a) => a.akte.tafel.raum === "welt") ? "welt" : "ort";
         const anteil = raum0 === "welt" ? anteilImBuch(S.richter) : null;
         const ohneAnteil = new Set(anteil && mitListe && W.anteil ? W.anteil.woerter || [] : []);
         const WL = mitListe && ohneAnteil.size ? { ...W, woerter: W.woerter.filter((w) => !ohneAnteil.has(w.wort)) } : W;
-        const unanwendbar = (T) => !!anteil && T.urteil === "UNANWENDBAR";
+        const unanwendbar = (T) => T.urteil === "UNANWENDBAR";
+        const saatN0 = saatenImBuch(S.richter);
         const gueltig = [], still = [];
         for (const a of L) {
             const A = a.akte, T = A.tafel, wer = a.datei;
@@ -5597,22 +5607,24 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
             if (T.richter !== h) kein.push(wer + ": das Buch änderte sich (Akte " + T.richter + ", Buch " + h + " „" + S.richter + "“)");
             else if (!unanwendbar(T) && mitListe && W.hash === h && T.wort === "plan/worte.json" && listeReisst(T, W).some((x) => !/^das Soll des Buchs reißt/.test(x))) kein.push(wer + ": " + listeReisst(T, W).join(" · ")); // prettier-ignore
             else if (!(kopf.inLinie ? kopf.inLinie(A.sha) : kopf.inMain(A.sha))) kein.push(wer + ": der Kopf " + String(A.sha).slice(0, 8) + " liegt weder auf origin/welt noch im origin/main"); // prettier-ignore
+            // die UNANWENDBARE Akte löst je Saat die ältere ab (am heutigen Code hat das Maß dort keinen Gegenstand), zählt aber nie
+            else if (unanwendbar(T)) gueltig.push({ a, wo: T.wo != null ? String(T.wo) : A.welt && A.welt.ort != null ? String(A.welt.ort) : null, rot: false, aus: true, grund: ["nicht anwendbar (" + (T.unanwendbar || []).join(", ") + ")"] }); // prettier-ignore
+            else if (raum0 === "welt" && saatN0 > 0 && (T.saat ?? (A.welt && A.welt.saat)) == null) still.push({ datei: wer, grund: "ohne Saat — keine der " + saatN0 + " Saaten" }); // prettier-ignore
             else {
                 const T1 = ohneAnteil.size ? { ...T, soll: (T.soll || []).filter((s) => !ohneAnteil.has(s.wort)) } : T;
                 // DIE ZEILE OHNE ZAHL (Koordinator 4.12.: „eine Zeile mit null statt Zahl ist kein Urteil“): reißt die Akte nur an Wörtern
                 // mit wert null und hält jede Zahl (die eigenen und die der Liste), ist sie STILL mit dem Grund — sie nimmt keine Sprosse,
-                // heilt keinen Ort und zählt keinen; an einer Anteil-Zeile ist sie UNANWENDBAR im Nenner (wie NaN)
+                // heilt keinen Ort und zählt keinen, auch an einer Anteil-Zeile (nicht anwendbar, oben)
                 const M0 = T.masse || {}, nullW = (T1.soll || []).filter((s) => M0[s.wort] === null).map((s) => s.wort);
                 const zahlReisst = tafelReisst(T1).filter((w) => !nullW.includes(w));
                 const listeZahl = mitListe && W.hash === h && T.wort === "plan/worte.json" ? (W.woerter || []).filter((w) => M0[w.wort] !== null && typeof M0[w.wort] === "number" && !richtungHaelt(w.richtung, M0[w.wort], w.soll)) : []; // prettier-ignore
-                const ohneZahl = !unanwendbar(T) && T.urteil !== "GRÜN" && nullW.length > 0 && !zahlReisst.length && !listeZahl.length;
-                if (ohneZahl && !anteil) {
+                if (T.urteil !== "GRÜN" && nullW.length > 0 && !zahlReisst.length && !listeZahl.length) {
                     still.push({ datei: wer, grund: "Zeile ohne Zahl (" + nullW.join(", ") + ")" });
                     continue;
                 }
-                const grund = ohneZahl ? ["Zeile ohne Zahl (" + nullW.join(", ") + ") — nicht anwendbar, im Nenner"] : unanwendbar(T) ? ["das Maß ist an dieser Saat nicht anwendbar (" + (T.unanwendbar || []).join(", ") + ")"] : [...tafelReisst(T1).map((w) => "das Soll reißt an den eigenen Zahlen (" + w + ")"), ...(mitListe && W.hash === h && T.wort === "plan/worte.json" ? listeReisst(T, W) : [])]; // prettier-ignore
-                const rot = T.urteil === "ROT" || unanwendbar(T) || !/^GRÜN /.test(String(T.zeile || "")) || grund.length > 0;
-                gueltig.push({ a, wo: T.wo != null ? String(T.wo) : A.welt && A.welt.ort != null ? String(A.welt.ort) : null, rot, ohneZahl, grund: grund.length ? grund : rot ? ["die Zeile ist ROT"] : [] }); // prettier-ignore
+                const grund = [...tafelReisst(T1).map((w) => "das Soll reißt an den eigenen Zahlen (" + w + ")"), ...(mitListe && W.hash === h && T.wort === "plan/worte.json" ? listeReisst(T, W) : [])]; // prettier-ignore
+                const rot = T.urteil === "ROT" || !/^GRÜN /.test(String(T.zeile || "")) || grund.length > 0;
+                gueltig.push({ a, wo: T.wo != null ? String(T.wo) : A.welt && A.welt.ort != null ? String(A.welt.ort) : null, rot, grund: grund.length ? grund : rot ? ["die Zeile ist ROT"] : [] }); // prettier-ignore
             }
         }
         // je Ort die Akten des jüngsten Kopfs (keine andere Akte desselben Orts stammt von ihm ab)
@@ -5620,7 +5632,7 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
         // DIE SAATEN EINER WELT-ZEILE (Koordinator 4.12., „Buch-Zahl gilt, nie weniger“): eine Welt-Zeile urteilt je Saat — ihr Ort ist
         // die Welt. Nennt der Wortlaut N Saaten, zählt tafel-buch N VERSCHIEDENE Saaten (`tafel.saat`, sonst `welt.saat`; eine Akte
         // ohne Saat ist EINE unbenannte), je Saat der jüngste Kopf; darunter schweigt die Zeile („n von N Saaten“); ohne Zahl ≥ 1
-        const raum = (gueltig[0] && gueltig[0].a.akte.tafel.raum) || "ort";
+        const raum = raum0;
         const saatN = raum === "welt" ? saatenImBuch(S.richter) : 0;
         const schluessel = (g) => (raum !== "welt" ? g.wo : (g.a.akte.tafel.saat ?? (g.a.akte.welt && g.a.akte.welt.saat) ?? "ohne Saat") + "");
         // DER ORT IST SEINE IDENTITÄT, DIE VERWAISTE AKTE IST GESCHICHTE (fluss 5, 4.12.: welt 0fdf340b stellte flur S2, erdbau S3 und
@@ -5650,22 +5662,24 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
         const nebenbei = { ...(still.length ? { still } : {}), ...(verwaist.length ? { verwaist: verwaist.map((g) => ({ datei: g.a.datei, wo: g.wo0 || g.wo, rot: g.rot })) } : {}), ...(fort.length ? { verschwunden: fort.map((g) => ({ datei: g.a.datei, wo: g.wo0 || g.wo, rot: g.rot, welt: g.a.akte.welt.geraet + ":" + g.a.akte.welt.port })) } : {}) }; // prettier-ignore
         const jeOrt = new Map();
         for (const g of gueltig) { const k = schluessel(g); if (k != null) (jeOrt.get(k) || jeOrt.set(k, []).get(k)).push(g); } // prettier-ignore
-        const orte = [];
+        const orte = [], nichtAnwendbar = [];
         for (const [wo, G] of jeOrt) {
-            const jung = G.filter((g) => !G.some((x) => vorfahr(g.a.akte.sha, x.a.akte.sha)));
-            orte.push({ wo, jung, rot: jung.some((g) => g.rot) });
+            const jung0 = G.filter((g) => !G.some((x) => vorfahr(g.a.akte.sha, x.a.akte.sha)));
+            // je Saat der jüngste Kopf; ist er dort nur UNANWENDBAR, fällt die Saat aus N (nicht grün, nicht rot)
+            const jung = jung0.filter((g) => !g.aus);
+            if (!jung.length) nichtAnwendbar.push(wo);
+            else orte.push({ wo, jung, rot: jung.some((g) => g.rot) });
         }
+        if (nichtAnwendbar.length) nebenbei.nichtAnwendbar = nichtAnwendbar.sort();
         const mindest = raum === "welt" ? Math.max(1, saatN) : orteMindest(S.richter);
         const wo = raum === "welt" ? "an der Saat " : "am Ort ";
+        const nA = nichtAnwendbar.length ? " · nicht anwendbar an " + nichtAnwendbar.length + " (zählen nicht)" : "";
         if (!anteil) for (const o2 of orte.filter((x) => x.rot)) for (const g of o2.jung.filter((x) => x.rot)) kein.push("ROT " + wo + o2.wo + " (" + g.a.datei + "): " + g.grund.join(", ")); // prettier-ignore
         const gruenN = orte.filter((x) => !x.rot).length;
         // der Anteil in ganzen Saaten (kein Rundungs-Rest: 16 von 20 hält „≥ 0,8“, 16 von 20 reißt „> 0,8“)
         const anteilHaelt = !anteil || (anteil.richtung === ">" ? gruenN > anteil.x * orte.length + 1e-9 : gruenN >= anteil.x * orte.length - 1e-9);
-        if (anteil && orte.length && !anteilHaelt) {
-            const nA = orte.filter((x) => x.jung.some((g) => unanwendbar(g.a.akte.tafel) || g.ohneZahl)).length;
-            kein.push("Anteil: " + gruenN + " von " + orte.length + " Saaten GRÜN (" + (Math.round((gruenN / orte.length) * 1000) / 1000) + ") — das Buch verlangt " + anteil.roh + (nA ? " · nicht anwendbar an " + nA + " Saaten (im Nenner)" : "")); // prettier-ignore
-        }
-        if (orte.length < mindest) kein.push(raum === "welt" ? orte.length + " von " + mindest + " Saaten gesehen (je Saat die Akte des jüngsten Kopfs; dieselbe Saat an zwei Geräten ist eine)" : orte.length + " von " + mindest + " Orten gesehen (je Ort die Akte des jüngsten Kopfs; derselbe Ort an zwei Geräten ist einer)"); // prettier-ignore
+        if (anteil && orte.length && !anteilHaelt) kein.push("Anteil: " + gruenN + " von " + orte.length + " anwendbaren Saaten GRÜN (" + (Math.round((gruenN / orte.length) * 1000) / 1000) + ") — das Buch verlangt " + anteil.roh + nA); // prettier-ignore
+        if (orte.length < mindest) kein.push(raum === "welt" ? orte.length + " von " + mindest + " anwendbaren Saaten gesehen (je Saat die Akte des jüngsten Kopfs; dieselbe Saat an zwei Geräten ist eine)" + nA : orte.length + " von " + mindest + " Orten gesehen (je Ort die Akte des jüngsten Kopfs; derselbe Ort an zwei Geräten ist einer)" + nA); // prettier-ignore
         // der schlechteste Wert je Wort über die Orte (der jüngste Kopf je Ort)
         const schlecht = {};
         for (const o2 of orte)
@@ -5690,7 +5704,7 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
             for (const a of L.filter((x) => x.akte.sha === sha).sort((x, y) => String(x.akte.datum).localeCompare(String(y.akte.datum)))) je.set(geraetName(a), a); // prettier-ignore
             return { sha, akten: [...je.values()] };
         };
-        const rotAkten = anteil ? (orte.length >= mindest && !anteilHaelt ? gueltig.map((g) => g.a) : []) : orte.filter((x) => x.rot).flatMap((x) => x.jung.filter((g) => g.rot).map((g) => g.a)); // prettier-ignore
+        const rotAkten = anteil ? (orte.length >= mindest && !anteilHaelt ? gueltig.filter((g) => !g.aus).map((g) => g.a) : []) : orte.filter((x) => x.rot).flatMap((x) => x.jung.filter((g) => g.rot).map((g) => g.a)); // prettier-ignore
         const nervVon = (L, art) => ({ tafeln: L.map((a) => a.datei), koepfe: [...new Set(L.map((a) => a.akte.sha))], richter: h, orte: orte.map((x) => x.wo).sort(), raum, schlechtester: schlecht, ...(anteil ? { anteil: { gruen: gruenN, saaten: orte.length, x: anteil.x, richtung: anteil.richtung } } : {}), akten: gueltig.length, art, quelle: "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf" }); // prettier-ignore
         if (rotAkten.length) {
             // DIE NACHWACHE: die Zeile feuert ROT — die Akte am Täter-Kopf (dem jüngsten roten), je Gerät ihr Wert
@@ -5698,12 +5712,13 @@ function tafelBuchUrteil(akten, buch, kopf, o = {}) {
             const wert = (a) => (anteil ? kein.filter((x) => /^Anteil: /.test(x)).join(" · ") : String(a.akte.tafel.zeile || "")) || "ROT"; // prettier-ignore
             const akte = { leiter, sprosse: n, sha: J.sha, datum: J.akten.map((a) => a.akte.datum).sort().pop(), soll: S.richter,
                 geraete: J.akten.map((a) => ({ geraet: geraetName(a), richter: { wert: wert(a), urteil: "ROT" }, preis: a.akte.preis || { fehlt: "die Tafel-Akte trägt keinen Preis" } })), nerv: nervVon(J.akten, "ROT") }; // prettier-ignore
-            aus.push({ leiter, n, kein, rot: true, ...nebenbei, buch: { datei: leiter + "." + n + "." + String(J.sha).slice(0, 8) + "-tafelrot.json", akte } });
+            aus.push({ leiter, n, kein, rot: true, ...(gebucht ? { gebucht } : {}), ...nebenbei, buch: { datei: leiter + "." + n + "." + String(J.sha).slice(0, 8) + "-tafelrot.json", akte } }); // prettier-ignore
             continue;
         }
+        if (gebucht) continue; // gebucht und kein ROT: still
         // grün: die Welt-Akten der Geräte; eine Saat-Zeile ohne Welt-Akte bucht mit ihren Saat-Akten (Kern)
-        const gruenWelt = gueltig.filter((g) => !g.rot && !(g.a.akte.welt && g.a.akte.welt.kern)).map((g) => g.a);
-        const gruenKern = gueltig.filter((g) => !g.rot && g.a.akte.welt && g.a.akte.welt.kern).map((g) => g.a);
+        const gruenWelt = gueltig.filter((g) => !g.rot && !g.aus && !(g.a.akte.welt && g.a.akte.welt.kern)).map((g) => g.a);
+        const gruenKern = gueltig.filter((g) => !g.rot && !g.aus && g.a.akte.welt && g.a.akte.welt.kern).map((g) => g.a);
         const gut = gruenWelt.length ? gruenWelt : raum === "welt" ? gruenKern : [];
         if (!gut.length) kein.push("keine GRÜNE Akte an einem Kopf der Linie");
         if (kein.length) {
@@ -5791,7 +5806,7 @@ function tafelBuchCli(o) {
             }
         }
         if (u.kein && !u.buch) {
-            console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + ": kein Buch — " + u.kein.join(" · ") + (u.still ? " · STILL: " + u.still.length + " Akte(n) ohne Zahl" : "")); // prettier-ignore
+            console.log("  TAFEL-BUCH " + u.leiter + " S" + u.n + ": kein Buch — " + u.kein.join(" · ") + (u.still ? " · STILL: " + u.still.length + " Akte(n) ohne Zahl oder ohne Saat" : "") + (u.nichtAnwendbar ? " · nicht anwendbar: " + u.nichtAnwendbar.slice(0, 8).join(", ") : "")); // prettier-ignore
             continue;
         }
         const ziel = path.join(buchDir, u.buch.datei), text = JSON.stringify(u.buch.akte, null, 1) + "\n";
@@ -5920,7 +5935,7 @@ Object.assign(LESE_KORREKTUR, {
     // KLASSE 2 · BAND REALER WERTE (Wort des Koordinators 4.12.): `dazu` die Band-Wörter, `teile` die Teile des Satzes, die sie lesen
     // (ihr „nennt kein Maß“ fällt — ein anderer offener Teil hält die Sprosse weiter offen), `schweigt` die Bänder ohne gedruckte
     // Kante oder mit gewähltem ± (Quellen bei Grok bestellt; liegt die Tafel, fällt das Schweigen in derselben Stunde), `faellt` die
-    // Haut (Zirkel). Kamera S1 („auge“) mit den Wörtern ihres Gesetzes; `nachtrag`: eine gebuchte Sprosse steht trotzdem in der Liste
+    // Haut (Zirkel). Kamera S1 („auge“) mit den Wörtern ihres Gesetzes (jede gebuchte Sprosse steht in der Liste, `nachtrag` fiel 5.12.)
     "planet.geologie.unterwelt 1": {"hash":"b3485765f69a","teile":["Mündungen je km² an 3 Saaten im Band"],"dazu":[{"wort":"muendungen_je_km2_min","richtung":"≥","soll":0.02,"einheit":"zahl/km²","aus":"Mündungen je km² an 3 Saaten im Band"},{"wort":"muendungen_je_km2_max","richtung":"≤","soll":0.86,"einheit":"zahl/km²","aus":"Mündungen je km² an 3 Saaten im Band"}]}, // prettier-ignore
     "leben.tiere.bewegung 2": {"hash":"9ed944c44843","teile":["Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild"],"dazu":[{"wort":"strouhal_min","richtung":"≥","soll":0.2,"einheit":"zahl","aus":"Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild"},{"wort":"strouhal_max","richtung":"≤","soll":0.4,"einheit":"zahl","aus":"Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild"},{"wort":"fussfall_tastgrad_gehen_min","richtung":"≥","soll":0.5,"einheit":"zahl","aus":"Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild"}]}, // prettier-ignore
     "leben.tiere.masse 2": {"hash":"7c737d48bfbf","teile":["Φ und Kohäsion aus den gezeichneten Leibern"],"dazu":[{"wort":"phi_polarisation_min","richtung":"≥","soll":0.93,"einheit":"zahl","aus":"Φ und Kohäsion aus den gezeichneten Leibern"},{"wort":"kohaesion_hauptschwarm_pct","richtung":"≥","soll":95,"einheit":"%","aus":"Φ und Kohäsion aus den gezeichneten Leibern"}],"schweigt":{"kohaesion_hauptschwarm_pct":"das Band hat keine gedruckte Kante oder ein gewähltes ± — es schweigt, bis die Tafel mit Herkunft je Wert liegt (Koordinator 4.12., Quellen bei Grok bestellt) — aus dem Gesetz gewählt, keine gedruckte Zahl"}}, // prettier-ignore
@@ -5946,7 +5961,6 @@ Object.assign(LESE_KORREKTUR, {
     "same.preis.speicher 1": {"hash":"c7de6e4c4db6","teile":["Heap- und VRAM-Kurve über 5 min Spielgang"],"dazu":[{"wort":"heap_max_mb","richtung":"≤","soll":400,"einheit":"MB","aus":"Heap- und VRAM-Kurve über 5 min Spielgang"},{"wort":"vram_max_mb","richtung":"≤","soll":118,"einheit":"MB","aus":"Heap- und VRAM-Kurve über 5 min Spielgang"},{"wort":"heap_steigung_nach_60s_mb_je_min","richtung":"≤","soll":5,"einheit":"MB/min","aus":"Heap- und VRAM-Kurve über 5 min Spielgang"}]}, // prettier-ignore
     "same.kopplung.gewalt 1": {"hash":"15258b16655a","teile":["100 Spieljahre Zeitraffer: Brände je km² und Jahr im Faktor 3 der Real-Rate"],"dazu":[{"wort":"braende_rate_verhaeltnis_min","richtung":"≥","soll":0.334,"einheit":"×","aus":"100 Spieljahre Zeitraffer: Brände je km² und Jahr im Faktor 3 der Real-Rate"},{"wort":"braende_rate_verhaeltnis_max","richtung":"≤","soll":3,"einheit":"×","aus":"100 Spieljahre Zeitraffer: Brände je km² und Jahr im Faktor 3 der Real-Rate"}]}, // prettier-ignore
     "erleben.bild.kamera 1": {"hash":"07faede0ea84","teile":["Schärfe und Licht wie im Spiel"],"woerter":[{"wort":"luecke menschen %","richtung":"≤","soll":2,"aus":"Bild ganz (Lücke ≤ 2 %) je Klasse"},{"wort":"luecke wagen %","richtung":"≤","soll":2,"aus":"Bild ganz (Lücke ≤ 2 %) je Klasse"},{"wort":"luecke haeuser %","richtung":"≤","soll":2,"aus":"Bild ganz (Lücke ≤ 2 %) je Klasse"},{"wort":"luecke baeume %","richtung":"≤","soll":2,"aus":"Bild ganz (Lücke ≤ 2 %) je Klasse"},{"wort":"luecke wasser %","richtung":"≤","soll":2,"aus":"Bild ganz (Lücke ≤ 2 %) je Klasse"},{"wort":"luecke ware %","richtung":"≤","soll":2,"aus":"Bild ganz (Lücke ≤ 2 %) je Klasse"},{"wort":"standbilder","richtung":"≥","soll":20,"aus":"20 Standbilder aus freier Lage"},{"wort":"standbilder mit anderem licht","richtung":"≤","soll":0,"aus":"Licht wie im Spiel (≤ 0,1 EV je Standbild)"},{"wort":"unscharfe standbilder","richtung":"≤","soll":0,"aus":"Schärfe wie im Spiel"}]}, // prettier-ignore
-    "same.physik.koerper 1": {"hash":"e5cb195654fa","nachtrag":"gebucht (heute 1): die Liste trägt die Wörter für die Folge, tafel-buch schweigt dort"}, // prettier-ignore
 });
 Object.assign(LESE_KORREKTUR, {
     // KLASSE 3 · WORTLAUT OHNE MASS (Koordinator 4.12.): die Richtung des Satzes als Wort in der strengsten Lesung — „steigt/sinkt/
@@ -5988,8 +6002,9 @@ function worteAus(karte, zensus) {
         for (const L of g.kriterien || []) {
             leitern++;
             for (const s of L.sprossen || []) {
-                const LN = LESE_KORREKTUR[L.id + " " + s.nr];
-                if (s.nr <= (Number(L.heute) || 0) && !(LN && LN.nachtrag && LN.hash === richterHash12(String(s.richter || "")))) continue;
+                // DIE GEBUCHTE SPROSSE BEHÄLT IHR WORT (buch 5 5.12.): die Nachwache — der Kern-Lauf, die Folge — schreibt ihre ROT-Akte nur
+                // gegen die Wörter der Liste; fehlte die gebuchte Sprosse hier, schwieg jedes ROT nach der Buchung (fremde-physik S1)
+                const gebucht = s.nr <= (Number(L.heute) || 0);
                 // die Teile: „;“, „, “ und „ UND “ außerhalb von Klammern
                 const teile = [];
                 let tiefe = 0, a = 0;
@@ -6020,12 +6035,12 @@ function worteAus(karte, zensus) {
                 if (!unklar.length && !woerter.length) unklar.push(blind.length ? "nur der Blind-Richter urteilt — kein Wort des Gesetzes" : "der Text nennt kein Maß mit Zahl");
                 const an = anteilImBuch(text);
                 const anteil = an ? { richtung: an.richtung, x: an.x, n: an.n, roh: an.roh, woerter: anteilWoerter(an, woerter) } : null;
-                sprossen.push({ leiter: L.id, n: s.nr, heute: Number(L.heute) || 0, naechste, hash: richterHash12(text), richter: text,
+                sprossen.push({ leiter: L.id, n: s.nr, heute: Number(L.heute) || 0, naechste, ...(gebucht ? { gebucht } : {}), hash: richterHash12(text), richter: text,
                     woerter: unklar.length ? [] : woerter, ...(unklar.length ? { grund: unklar.join(" · "), teil: woerter } : {}), ...(blind.length ? { blind } : {}), ...(schweigt ? { schweigt } : {}), ...(anteil ? { anteil } : {}) }); // prettier-ignore
             }
         }
     const naechste = sprossen.filter((s) => s.naechste);
-    return { sprossen, zahl: { leitern, mitListe: naechste.length, mitWorten: naechste.filter((s) => s.woerter.length).length, offen: naechste.filter((s) => !s.woerter.length).length, hoeher: sprossen.length - naechste.length } }; // prettier-ignore
+    return { sprossen, zahl: { leitern, mitListe: naechste.length, mitWorten: naechste.filter((s) => s.woerter.length).length, offen: naechste.filter((s) => !s.woerter.length).length, hoeher: sprossen.filter((s) => !s.naechste && !s.gebucht).length, gebucht: sprossen.filter((s) => s.gebucht).length } }; // prettier-ignore
 }
 function worteCli(o) {
     const kq = String(o.karte || path.join(KOORD, "vision", "meisterkarte-2.json"));
@@ -11821,10 +11836,25 @@ async function selbsttest(o = {}) {
             const saat = (s, wert = 0.4, geraet = "node", sha = "m1") => { const x = ak(geraet, sha, { raum: "welt", richter: richterHash12(w100) }); const T = x.akte.tafel; return { datei: "a.fern.1." + sha + "-kern-" + s + ".json", akte: { ...x.akte, leiter: "a.fern", welt: { stehend: false, kern: true, geraet, saat: s }, tafel: { ...T, saat: s, masse: { "luecke %": wert }, soll: [{ wort: "luecke %", richtung: "≤", soll: 2 }], zeile: (wert <= 2 ? "GRÜN" : "ROT") + " a.fern S1: …", urteil: wert <= 2 ? "GRÜN" : "ROT" } } }; }; // prettier-ignore
             const welt = (g, sha) => { const x = ak(g, sha, { raum: "welt", richter: richterHash12(w100) }); return { datei: "a.fern.1." + sha + "-" + g + ".json", akte: { ...x.akte, leiter: "a.fern", welt: { ...x.akte.welt, saat: "s0" }, tafel: { ...x.akte.tafel, saat: "s0" } } }; }; // prettier-ignore
             const N = (k, rot) => Array.from({ length: k }, (_, i) => saat("s" + i, i === rot ? 3 : 0.4));
-            faelle.push(["Saaten: 2 von 100 schweigt", kein(u([...N(2), welt("radeon", "m1"), welt("gtx", "m2")])), /^2 von 100 Saaten gesehen/]);
+            faelle.push(["Saaten: 2 von 100 schweigt", kein(u([...N(2), welt("radeon", "m1"), welt("gtx", "m2")])), /^2 von 100 anwendbaren Saaten gesehen/]);
             faelle.push(["Saaten: 100 mit einer ROT", kein(u([...N(100, 7), welt("radeon", "m1"), welt("gtx", "m2")])), /ROT an der Saat s7 /]);
             faelle.push(["Saaten: 100 GRÜN und beide Klassen", kein(u([...N(100), welt("radeon", "m1"), welt("gtx", "m2")])), /^BUCH$/]);
             faelle.push(["Saaten: 100 GRÜN ohne Welt-Akten bucht mit den Saat-Akten (Kern)", kein(u(N(100))), /^BUCH$/]);
+            // DIE ANWENDBARE SAAT (buch 5 5.12.): eine Akte UNANWENDBAR sperrt nicht und zählt nicht, eine Akte ohne Saat zählt nicht, die
+            // UNANWENDBARE Akte am jüngeren Kopf nimmt ihre Saat aus N
+            const nan = (s, sha = "m1") => { const x = saat(s, 0.4, "node", sha); return { datei: x.datei, akte: { ...x.akte, tafel: { ...x.akte.tafel, masse: {}, soll: [], urteil: "UNANWENDBAR", unanwendbar: ["luecke %"], zeile: "UNANWENDBAR a.fern S1: das Maß ist an dieser Saat nicht anwendbar (luecke %)" } } }; }; // prettier-ignore
+            const ohneSaat = (() => { const x = welt("radeon", "m1"); const { saat: _s, ...T } = x.akte.tafel; const { saat: _w, ...We } = x.akte.welt; return { datei: "a.fern.1.m1-radeon-ohne.json", akte: { ...x.akte, welt: We, tafel: T } }; })(); // prettier-ignore
+            faelle.push(["anwendbar: 100 GRÜN + 1 UNANWENDBAR ⇒ bucht (sperrt nicht)", kein(u([...N(100), nan("s100")])), /^BUCH$/]);
+            faelle.push(["anwendbar: 99 GRÜN + 1 UNANWENDBAR ⇒ 99 von 100, zählt nicht", kein(u([...N(99), nan("s99")])), /^99 von 100 anwendbaren Saaten gesehen .* · nicht anwendbar an 1 \(zählen nicht\)$/]); // prettier-ignore
+            faelle.push(["anwendbar: 99 GRÜN + eine Akte ohne Saat ⇒ 99 von 100", (() => { const x = u([...N(99), ohneSaat]); return kein(x) + " | still " + ((x && x.still) || []).map((s) => s.grund).join(); })(), /^99 von 100 anwendbaren Saaten gesehen .* \| still ohne Saat — keine der 100 Saaten$/]); // prettier-ignore
+            faelle.push(["anwendbar: s7 GRÜN am m1, UNANWENDBAR am m2 ⇒ s7 fällt aus N", kein(u([...N(100), nan("s7", "m2")])), /^99 von 100 anwendbaren Saaten gesehen .* · nicht anwendbar an 1 \(zählen nicht\)$/]); // prettier-ignore
+            // DIE GEBUCHTE SPROSSE HÖRT DIE NACHWACHE (buch 5 5.12., fremde-physik S1): gebucht + ROT am jüngeren Kopf ⇒ die ROT-Akte am
+            // Täter-Kopf; gebucht + GRÜN ⇒ still
+            buch.set("a.fern2", { heute: 1, sprossen: { 1: { nr: 1, richter: w100 } } });
+            const f2 = (x) => ({ datei: x.datei.replace("a.fern.", "a.fern2."), akte: { ...x.akte, leiter: "a.fern2" } });
+            const g2 = tafelBuchUrteil([...N(100), saat("s7", 3, "node", "m2")].map(f2), buch, kopf)[0] || null;
+            faelle.push(["gebucht: ROT am jüngeren Kopf ⇒ die ROT-Akte nimmt", g2 && g2.rot && g2.buch ? [g2.buch.datei, g2.buch.akte.geraete.map((g) => g.geraet + " " + g.richter.urteil).join(), g2.gebucht].join(" | ") : kein(g2), /^a\.fern2\.1\.m2-tafelrot\.json \| Kern \(node\) ROT \| true$/]); // prettier-ignore
+            faelle.push(["gebucht: alle GRÜN ⇒ still", String(tafelBuchUrteil(N(100).map(f2), buch, kopf).length), /^0$/]);
         }
         // DER ANTEIL (Koordinator 4.12.): „≥ 0,8 von 20 Saaten“ — 16 GRÜN von 20 bucht, 15 nicht; eine ROTE Saat sperrt nicht; eine
         // Saat „UNANWENDBAR“ (NaN) zählt im Nenner und nicht grün; „> 0,8“ reißt bei genau 16 von 20 (die Kante); „eine rote Saat
@@ -11845,15 +11875,16 @@ async function selbsttest(o = {}) {
                 return [...Array.from({ length: 19 }, (_, i) => saat("s" + (i + 1), i + 1 < gruen ? 0.4 : art)), welt("radeon", "m1"), welt("gtx", "m2")];
             };
             faelle.push(["Anteil ≥ 0,8: 16 von 20 GRÜN, 4 ROT ⇒ bucht (keine Sperre)", ge(mache("≥", 16, 3)), /^BUCH$/]);
-            faelle.push(["Anteil ≥ 0,8: 15 von 20 GRÜN ⇒ nicht", ge(mache("≥", 15, 3)), /^Anteil: 15 von 20 Saaten GRÜN \(0\.75\) — das Buch verlangt ≥ 0,8 von 20 Saaten$/]); // prettier-ignore
-            faelle.push(["Anteil ≥ 0,8: 15 GRÜN + 5 NaN ⇒ NaN im Nenner", ge(mache("≥", 15, null)), /^Anteil: 15 von 20 Saaten GRÜN \(0\.75\) .* · nicht anwendbar an 5 Saaten \(im Nenner\)$/]); // prettier-ignore
-            faelle.push(["Anteil ≥ 0,8: 16 GRÜN + 4 NaN ⇒ bucht", ge(mache("≥", 16, null)), /^BUCH$/]);
-            // die Zeile ohne Zahl an einer Anteil-Zeile: UNANWENDBAR im Nenner (15 GRÜN + 5 null ⇒ 0,75, nicht)
+            faelle.push(["Anteil ≥ 0,8: 15 von 20 GRÜN ⇒ nicht", ge(mache("≥", 15, 3)), /^Anteil: 15 von 20 anwendbaren Saaten GRÜN \(0\.75\) — das Buch verlangt ≥ 0,8 von 20 Saaten$/]); // prettier-ignore
+            // DIE ANWENDBARE SAAT (buch 5 5.12.): NaN und null zählen weder im Zähler noch im Nenner noch in N — 15 GRÜN + 5 NaN sind 15
+            // von 20 anwendbaren Saaten (die Buch-Zahl schweigt), 16 + 4 ebenso
+            faelle.push(["Anteil ≥ 0,8: 15 GRÜN + 5 NaN ⇒ 15 von 20 anwendbaren", ge(mache("≥", 15, null)), /^15 von 20 anwendbaren Saaten gesehen .* · nicht anwendbar an 5 \(zählen nicht\)$/]); // prettier-ignore
+            faelle.push(["Anteil ≥ 0,8: 16 GRÜN + 4 NaN ⇒ 16 von 20 anwendbaren", ge(mache("≥", 16, null)), /^16 von 20 anwendbaren Saaten gesehen .* · nicht anwendbar an 4 \(zählen nicht\)/]); // prettier-ignore
             const mitNull = (k) => mache("≥", 15, 3).map((a, i) => (i < 14 || i > 18 ? a : { ...a, akte: { ...a.akte, tafel: { ...a.akte.tafel, masse: { ...a.akte.tafel.masse, "luecke %": null }, urteil: "ROT", zeile: "ROT …" } } })).slice(0, k); // prettier-ignore
-            faelle.push(["Anteil: 15 GRÜN + 5 null ⇒ null im Nenner", ge(mitNull(20)), /^Anteil: 15 von 20 Saaten GRÜN \(0\.75\) .* · nicht anwendbar an 5 Saaten \(im Nenner\)$/]); // prettier-ignore
-            faelle.push(["Anteil > 0,8: genau 16 von 20 ⇒ die Kante reißt", gt(mache(">", 16, 3)), /^Anteil: 16 von 20 Saaten GRÜN \(0\.8\) — das Buch verlangt > 0,8 von 20 Saaten$/]); // prettier-ignore
+            faelle.push(["Anteil: 15 GRÜN + 5 null ⇒ still, 15 von 20", ge(mitNull(20)), /^15 von 20 anwendbaren Saaten gesehen /]); // prettier-ignore
+            faelle.push(["Anteil > 0,8: genau 16 von 20 ⇒ die Kante reißt", gt(mache(">", 16, 3)), /^Anteil: 16 von 20 anwendbaren Saaten GRÜN \(0\.8\) — das Buch verlangt > 0,8 von 20 Saaten$/]); // prettier-ignore
             faelle.push(["Anteil > 0,8: 17 von 20 ⇒ bucht", gt(mache(">", 17, 3)), /^BUCH$/]);
-            faelle.push(["Anteil: 12 Saaten gesehen ⇒ die Buch-Zahl 20 schweigt", ge(mache("≥", 16, 3).slice(8)), / 12 von 20 Saaten gesehen /]);
+            faelle.push(["Anteil: 12 Saaten gesehen ⇒ die Buch-Zahl 20 schweigt", ge(mache("≥", 16, 3).slice(8)), / 12 von 20 anwendbaren Saaten gesehen /]);
             const L = [anteilImBuch("KS ≤ 0,15 in ≥ 0,8 von 20 Saaten"), anteilImBuch("r ≥ 0,8 in ≥ 80 % von 16 Saaten"), anteilImBuch("Ausbruch in ≥ 1 von 8 Saaten je 50 Spieljahre"), anteilImBuch("Streifen in ≥ 90 % der Saaten"), anteilImBuch("in ≥ 30 % der fähigen Saaten"), anteilImBuch("Index |r| ≥ 0,3 über 100 Saaten"), anteilImBuch("in 100 Saaten tauchen ≥ 80 % der Klassen auf"), anteilImBuch("N = 20 Saaten: Anteil, in dem jedes Glied im Bild eintritt ≥ 90 %"), anteilImBuch("N = 50 Saaten: Anteil Spawn-Orte mit ≥ 1 Landmarke in 1–3 km im Bild, Kontrast ≥ 0,1, ≥ 0,9"), anteilImBuch("N = 20 Saaten: Abstand fällt ≥ 50 %")]; // prettier-ignore
             faelle.push(["anteilImBuch", JSON.stringify(L.map((a) => (a ? [a.richtung, a.x, a.n] : null))), /^\[\["≥",0\.8,20\],\["≥",0\.8,16\],\["≥",0\.125,8\],\["≥",0\.9,0\],\["≥",0\.3,0\],null,null,\["≥",0\.9,20\],\["≥",0\.9,50\],null\]$/]); // prettier-ignore
             const aw = [anteilWoerter(anteilImBuch("r ≥ 0,8 in ≥ 80 % von 16 Saaten"), [{ wort: "r", richtung: "≥", soll: 0.8, einheit: "zahl" }, { wort: "saaten_pct", richtung: "≥", soll: 80, einheit: "%" }]), anteilWoerter(anteilImBuch("≥ 80 % der Saaten tragen"), [{ wort: "saaten_pct", richtung: "≥", soll: 80, einheit: "%" }])]; // prettier-ignore
@@ -11935,14 +11966,16 @@ async function selbsttest(o = {}) {
             ["kein Sprung > 5 % Luma", "sprung_pct ≤ 5 %"],
         ].map(([t, soll]) => [t, kurz(t), soll]);
         const L = worteAus({ gruppen: [{ kriterien: [{ id: "a.b", heute: 0, sprossen: [{ nr: 1, richter: "Bild ganz (Lücke ≤ 2 %), Ego und Third; Blindpaar Scholle (2AFC ≤ 75 %)" }, { nr: 2, richter: "schön" }, { nr: 3, richter: "Zeit ≤ 5 s" }] },
-            { id: "a.c", heute: 1, sprossen: [{ nr: 2, richter: "Rest brennt, Licht ≥ 0,5" }] }] }] }, { sprossen: [{ id: "a.b#1", art: "2afc", teil: "Blindpaar Scholle (2AFC ≤ 75 %)" }] }); // prettier-ignore
+            { id: "a.c", heute: 1, sprossen: [{ nr: 1, richter: "Lücke ≤ 1 %" }, { nr: 2, richter: "Rest brennt, Licht ≥ 0,5" }] }] }] }, { sprossen: [{ id: "a.b#1", art: "2afc", teil: "Blindpaar Scholle (2AFC ≤ 75 %)" }] }); // prettier-ignore
         // der gepflanzte Täter: dieselbe Messung ohne Eintrag, mit Prüfer-Eintrag, mit Art band; zwei Prüfer-Teile über `teile`
         const taeter = (z) => { const s = worteAus({ gruppen: [{ kriterien: [{ id: "a.t", heute: 0, sprossen: [{ nr: 1, richter: "Rost-Verhältnis ±30 %; Bildpaar ≤ 1 %" }] }] }] }, { sprossen: z }).sprossen[0]; return s.woerter.map((w) => w.wort).join() + "|" + (s.blind || []).join(); }; // prettier-ignore
         const taeterGut = taeter([]) === "rost_verhaeltnis_abw_pct,bildpaar_pct|" && taeter([{ id: "a.t#1", art: "2afc", teil: "Bildpaar ≤ 1 %" }]) === "rost_verhaeltnis_abw_pct|Bildpaar ≤ 1 %" &&
             taeter([{ id: "a.t#1", art: "band", teil: "Bildpaar ≤ 1 %" }]) === "rost_verhaeltnis_abw_pct,bildpaar_pct|" && taeter([{ id: "a.t#1", art: "ordnen", teil: "Rost-Verhältnis ±30 %", teile: ["Rost-Verhältnis ±30 %", "Bildpaar ≤ 1 %"] }]) === "|Rost-Verhältnis ±30 %,Bildpaar ≤ 1 %"; // prettier-ignore
-        const [s1, s3, c2] = L.sprossen;
-        const listeGut = taeterGut && L.sprossen.length === 3 && s1.n === 1 && s1.woerter.length === 1 && s1.blind.length === 1 && s1.hash === richterHash12(s1.richter) && s3.n === 3 && !s3.naechste &&
-            c2.woerter.length === 0 && /Rest brennt/.test(c2.grund) && c2.teil[0].wort === "licht" && JSON.stringify(L.zahl) === '{"leitern":2,"mitListe":2,"mitWorten":1,"offen":1,"hoeher":1}' && // prettier-ignore
+        // die gebuchte Sprosse a.c S1 behält ihr Wort (buch 5 5.12.: die Nachwache schreibt ihre ROT-Akte gegen die Liste)
+        const [s1, s3, c1, c2] = L.sprossen;
+        const listeGut = taeterGut && L.sprossen.length === 4 && s1.n === 1 && s1.woerter.length === 1 && s1.blind.length === 1 && s1.hash === richterHash12(s1.richter) && s3.n === 3 && !s3.naechste &&
+            c1.gebucht === true && !c1.naechste && c1.woerter.map((w) => w.wort).join() === "luecke_pct" &&
+            c2.woerter.length === 0 && /Rest brennt/.test(c2.grund) && c2.teil[0].wort === "licht" && JSON.stringify(L.zahl) === '{"leitern":2,"mitListe":2,"mitWorten":1,"offen":1,"hoeher":1,"gebucht":1}' && // prettier-ignore
             // DIE LESE-KORREKTUR gilt am Hash ihres Wortlauts: „an keinem Stufenwechsel > 5 %“ liest ≤ 5; ein geänderter Satz liest neu
             (() => {
                 const k = (t) => worteAus({ gruppen: [{ kriterien: [{ id: "erleben.kopplung.bild", heute: 0, sprossen: [{ nr: 1, richter: t }] }] }] }).sprossen[0].woerter.map((w) => w.wort + " " + w.richtung + " " + w.soll).join(); // prettier-ignore
