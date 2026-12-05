@@ -3406,254 +3406,51 @@ AnazhRealm.LOD_DISTANCES = (() => {
     };
 })();
 
-// DER SCHIRM DES WECHSELS (lod.K5, `_wechselAbstand`): `fehler` je Art (rec.kind) und VORLAGE (der Schlüssel des Rezepts im Buch)
-// der Kanten-Versatz jeder gezeigten Stufe zur L0, gemessen am Bau (w25-lod-pop: die Messung der Station am Gesetzbuch in Node,
-// `kantenVersatz` — L0 und Stufe je Peilung in den Bildpunkten des Haushalts gerastert, Chamfer der Kanten; die Tor-Flügel der L0
-// in der Fern-Pose, die Haus-Türen zu) — der Fehler ist der Abstand, an dem er 1 px trägt, mal der Pixelgröße des Schirms, in
-// Metern bei Welt-Skala 1: trägt die Stufe das Soll am alten Haushalt (12/26 m), ihr Versatz dort × Abstand / Brennweite (am
-// Schirm skaliert er mit 1 / d); sonst der GEMESSENE Abstand, an dem ihr Versatz × 1,1 einen Bildpunkt trägt. Die Linse misst jede
-// Zeile an der Grenze des Gesetzes nach (gate:haus-fern P: Haus, Ausstattung, Tor), ein Täter nennt seine Zeile. Die Zeile `*` gilt
-// der Art ohne Vorlage: der Leib (`_gelenkGrenzen`), das Feld (`tier` Stufe 3, `_feldGrenzen`) und die Masken des Baums
-// (`_stufenSchirm`, je Sichthöhe; der Wagen und der Strauch wechseln an ihnen). `px` = die Bildpunkte, die ein
-// Wechsel tragen darf (das Soll, Nanite: < 1 Pixel). `zeilen` = der Schirm des Solls (1920 × 1080). `hyst` = die Hysterese der gebauten Arten ohne eigene im Buch
-// (`_stufeNachGrenzen`: hinein ab (1 + h)·d, zurück unter (1 − h)·d; das Feld der Leiber, `_feldGrenzen`). `bewegungMS` = das Tempo, bei dem die
-// Bedeutung eines Leibs sich verdoppelt (`_bedeutung`: der Gang des Menschen, 1,4 m/s). `ausserBild` = das Gewicht eines Leibs
-// außer dem Bild (`_bedeutung`: er folgt jedem im Bild — ein Leib im Bild auf nahM (8 m) wiegt das 31-Fache eines außer Bild auf 0,5 m im Gang).
-AnazhRealm.LOD_SCHIRM = Object.freeze({
-    px: 1,
-    zeilen: 1080,
-    hyst: 0.1,
-    bewegungMS: 1.4,
-    ausserBild: 1e-3,
-    fehler: (() => {
-        const je = (t) =>
-            Object.freeze(
-                Object.fromEntries(Object.entries(t).map(([v, z]) => [v, Object.freeze({ 1: z[0], 2: z[1] })]))
-            );
-        return Object.freeze({
-            // DER BAUM (die Masken je Art, Anteil der Sichthöhe): eine KOSTEN-Zeile, ungemessen — sie hält die alten 12/26 m für einen
-            // Baum der Referenz-Höhe am Schirm 1080 (12 / (703,7 · 12), 26 / (703,7 · 12)). Gemessen wäre die L1 der Fichte 0,0053
-            // (45 m), die Karte (L2) trägt ihren Umriss im Bild, nicht im Netz (der Kanten-Versatz der Linse misst das Viereck): der
-            // Wald trägt keinen stetigen Guss, der Pixel-Term allein trüge die L0 bis 45 m
-            tree: je({ "*": [0.001421, 0.003079] }),
-            // DER LEIB (`_gelenkGrenzen`, Stufe 1 = die Grobstufe der Gelenk-Gestalt): der Mensch jenseits ruht in seiner Ruhe
-            // (`_gelenkStufe`) — sein Fehler ist der Fuß im Gang, nicht das Netz: die halbe Schrittlänge 0,335 m (Schritt 0,67 m bei
-            // 1,32 m/s, Kinematik-Studien des Gangs; das Netz L1 gegen L0 allein 0,0712 E × 0,2833 = 0,020 m) — er geht bis 236 m am
-            // Schirm 1080 (bis 3.12. der Haushalt 40 m, koerper `ab`). Das Tier geht auch jenseits (`_kreaturLaeuft`): sein Fehler ist
-            // das Netz L1 gegen L0, das schlechteste der Arten (Bär 0,1311 E × 1/3 m je E; Wolf 0,025, Hirsch 0,025, Fuchs 0,0185 m)
-            // → 31 m (bis 3.12. 35 m, tetrapoda `ab`). `satz` = der Leib der Menge (`_bewohnerSatzStufen`): jenseits zeigt der Satz die
-            // Stufe 3 (360 statt 1 700 Dreiecke) — ihr Versatz gegen die Stufe 2 an den Vorlagen von stadt-voll (Mann, Frau; je Ecke
-            // der einen der Abstand zur Fläche der anderen, beidseitig, das 95. Perzentil 1,34 % der Größe) an 1,77 m → 16,7 m
-            koerper: je({ satz: [0.0237], "*": [0.335] }),
-            kreatur: je({ "*": [0.0437] }),
-            // DAS FELD (`_feldGrenzen`, Stufe 3: die Glieder-Kapseln im Welt-March): ungemessen — die Zeile hält das Wort vom 30.09.
-            // („AAA nah, nicht Kapseln“: diesseits 64 m das Studio-Tier) am Schirm 1080 mit der Hysterese des Schirms (64 / 0,9 / 703,7)
-            tier: Object.freeze({ "*": Object.freeze({ 3: 0.1011 }) }),
-            // DIE PFLANZEN DES BODENS (phyto, die Stufen ihres Gusses jenseits der ersten, `_foundryKindStages`: Gras [1, 2], Blume
-            // [0, 2], Farn, Schilf, Gestrüpp, Totholz [0, 1]): gemessen wie Haus und Tor (kronen-linse `wechselProbe`, der Kanten-
-            // Versatz gegen die L0 an der Grenze der Zeile ≤ 1 px, Nanite: < 1 Pixel). Bis 3.12. trugen sie keine Zeile und keinen
-            // Wechsel (die L0 bis zum Horizont); seit der Pixel-Term allein entscheidet, brach ihre Wahl als Kern-Pflicht
-            grass: Object.freeze({ gras: Object.freeze({ 2: 0.11 }) }),
-            flower: Object.freeze({ blume: Object.freeze({ 2: 0.0155 }) }),
-            fern: je({ farn: [0.0152] }),
-            reed: je({ schilf: [0.0153] }),
-            brush: je({ gestruepp: [0.2083] }),
-            deadwood: je({ totstamm: [0.0114], stumpf: [0.007] }),
-            // DER SPIELPLATZ UND DIE ARENA (fachwerk, schmiede): gemessen wie Haus und Tor (der Kanten-Versatz der Linse am Bau,
-            // kronen-linse `wechselProbe`, am alten Haushalt 12 m; die hängenden Teile 2,5 m über dem Boden gemessen)
-            bank: je({ sitzbank: [0.0031] }),
-            leiter: je({ podestleiter: [0.0095] }),
-            bruecke: je({ jochfeld: [0.0801] }),
-            steg: je({ stegfeld: [0.0423] }),
-            graben: je({ trockengraben: [0] }),
-            schaukel: je({ doppelschaukel: [0.002] }),
-            rutsche: je({ turmrutsche: [0.009] }),
-            klettergeruest: je({ sprossengeruest: [0.0019] }),
-            wippe: je({ balkenwippe: [0.0005] }),
-            reck: je({ turnreck: [0.0032] }),
-            balken: je({ schwebebalken: [0.0005] }),
-            wand: je({ kletterwand: [0.0547] }),
-            hangelleiter: je({ hangelbahn: [0.0089] }),
-            arena: je({
-                dojo: [0.0089],
-                waffentisch: [0.0034],
-                torii: [0.0067],
-                pell: [0.0034],
-                stechringe: [0.0706],
-                quintane: [0.0032],
-                pendelkugel: [0.0195],
-                drehbaum: [0.0031],
-                federpfahl: [0.002],
-                trefferfolge: [0.0077],
-                streitpuppe: [0.0279],
-                pendelgasse: [0.0043],
-                bambus: [0.0024],
-                schnittgasse: [0.0017],
-                tatami: [0.0031],
-                harnisch: [0.0039],
-                ritter: [0.0073],
-                kaempfer: [0.0041],
-                zielscheibe: [0.0029],
-                kirmes: [0.0022],
-                papagei: [0.0067],
-                weidenrute: [0.0175],
-                clout: [0],
-                wurfscheibe: [0.0019],
-                pendelziel: [0.0419],
-                stechring: [0.0024],
-                quintanenarm: [0.0027],
-                pendelball: [0.0024],
-                drehkreuz: [0.0027],
-                federstange: [0.0044],
-                gassenball: [0.0026],
-                bambusrohr: [0.001],
-                tatamirolle: [0.0017],
-                ritterarm: [0.0009],
-                kaempferarm: [0.0009],
-                kampfbanner: [0.0702],
-                kirmesente: [0.0145],
-                papageivogel: [0.0034],
-                cloutfahne: [0.0294],
-                wurfarm: [0.0408],
-                tontaube: [0],
-                pendelscheibe: [0.1611],
-            }),
-            // die Zeilen der Tore (w25-lod-pop; L2 Geisttor 8,28 · Lyra 8,30 · Ruine 3,51 · Vitruv 2,76 px am Haushalt 12 m: das Anteil-
-            // Gesetz der Quote pipeline.K3 legt ihr Filigran unter den Pixel — die L1 hält bis zum Pixel-Term)
-            gate: je({
-                drachentor: [0.0071, 0.014],
-                kathedrale: [0.005, 0.0096],
-                maschine: [0.0081, 0.0129],
-                geisttor: [0.0029, 0.1902],
-                verkalkt: [0.0052, 0.0106],
-                ruine: [0.0055, 0.0659],
-                maurentor: [0.0043, 0.0082],
-                lyra: [0.0027, 0.1557],
-                vitruv: [0.0079, 0.0575],
-                tiertor: [0.0073, 0.0271],
-            }),
-            // DIE LINSE PRÄGT DIE TAFEL (gate:haus-fern P, 4.12.): seit kein Haushalt 12/26 m die Grenze stützt, misst die Linse am
-            // Messort 12 m und rechnet auf die Grenze — 18 Stufen an 13 Zeilen trugen dort 1,0–1,8 px, vier Zeilen 0 einen Versatz
-            // (grabstein, schild, markstein, denkmal); sie stehen auf der Zeile der Linse
-            // die Zeilen der Häuser (w25-lod-pop; Stufen-Defekte am Haushalt: Pueblo L2 12,8 → 1,1 px — die Terrasse steht fern als
-            // Körper mit Brüstung und jedem sechsten Stab, w25-lod-pop-2; es fehlen die Vigas —, Marokkanisch 2,2, Japanisch 1,3, Chinesisch
-            // 1,5; seit die L2 im Ständer-Ring der L0 steht und ihre Fenster den offenen Flügel tragen, w25-lod-pop-3, die übrigen 0,2–0,9
-            // statt 0,4–1,3 px; Hochhaus L1 9,7 → 0,7 · L2 5,1 → 1,2 px, sein Turm baut nah die Innenwände)
-            haus: je({
-                alemannisch: [0.0042, 0.0216],
-                fraenkisch: [0.0046, 0.0236],
-                niedersaechsisch: [0.0196, 0.035],
-                mittelalterlich: [0.0055, 0.0171],
-                holzhuette: [0.0081, 0.0216],
-                franzoesisch: [0.0151, 0.0265],
-                italienisch: [0.0034, 0.0187],
-                modern: [0.0038, 0.0074],
-                volle_moderne: [0.0032, 0.0114],
-                hochhaus: [0.0137, 0.0468],
-                roemisch: [0.0109, 0.0265],
-                tudor: [0.0051, 0.02],
-                alpenchalet: [0.0034, 0.0183],
-                hollaendisch: [0.0045, 0.0179],
-                hanseatisch: [0.003, 0.0131],
-                georgian: [0.0024, 0.0202],
-                viktorianisch: [0.0021, 0.0078],
-                griechisch: [0.0036, 0.0163],
-                spanisch: [0.0036, 0.0163],
-                andalusisch: [0.0019, 0.0147],
-                provenzalisch: [0.004, 0.0163],
-                pueblo: [0.0236, 0.0475], // haus-rot-1: L1 1,26 px @ 12 m (gate:haus-fern --zeilen, die Zeile 0,0166 trug den Körper von w25-lod-pop) → 0,0236
-                marokkanisch: [0.0023, 0.0895],
-                skandinavisch: [0.0025, 0.0199],
-                norwegisch: [0.0038, 0.0167],
-                russisch: [0.0047, 0.0159],
-                schwarzwald: [0.0002, 0.0151],
-                japanisch: [0.0122, 0.0518],
-                gotisch: [0.0044, 0.0135],
-                barock: [0, 0.0043],
-                renaissance: [0.0034, 0.0159],
-                chinesisch: [0.0012, 0.0618],
-            }),
-            // DIE LEUCHTE JE SORTE (leuchten-sorte) ist die Geometrie ihrer Form mit dem Glas ihrer Sorte: ihr Fehler ist die Zeile der
-            // Form (fachwerk `LEUCHTE_FORM`), nie eine eigene. Bis hier fehlte ihre Zeile — `_wechselGesetz` brach je Takt in der Wahl der
-            // Stufen, und die Ankunft im Dorf (Talglicht) wartete ohne Ende auf 28 Bäume ohne Stufe.
-            ausstattung: je(
-                ((t) => {
-                    const F = globalThis.__fachwerkCore && globalThis.__fachwerkCore.LEUCHTE_FORM;
-                    if (!F) return AnazhRealm._kernPflichtBruch("fachwerk:LEUCHTE_FORM");
-                    for (const id in F) t[id] = t[F[id]];
-                    return t;
-                })({
-                    feuerstelle: [0.0035],
-                    marktstand: [0.0047],
-                    brunnen: [0.0105],
-                    laterne: [0.0076],
-                    wandlaterne: [0.0093],
-                    pfahllaterne: [0.0083], // haus-technik-1: L1 0,48 px @ 12 m (gate:haus-fern --zeilen), die Pfahllaterne und die Sorten ihrer Form
-                    grabstein: [0.0018],
-                    schild: [0.0028],
-                    markstein: [0.0043],
-                    relief: [0],
-                    denkmal: [0.0007],
-                })
-            ),
-        });
-    })(),
+// DIE STUFE AM AUGE WOHNT IM KERN (E3, Buch EINHEIT): die Tafel des Schirms (`fehler` je Art × Vorlage, `px`, `zeilen`, `hyst`,
+// `bewegungMS`, `ausserBild`), das Gesetz des Wechsels, die Grenze und die Größe am Schirm und die Brennweite sind reine Funktionen
+// in foundry-core (`__terrainCore.LOD_AUGE`, Luebke et al. 2003 · Karis 2021: der Wechsel unter 1 Pixel Fehler) — Seite, Studio-
+// Bühne und node lesen dieselbe. Der Wirt hält keine Zahl davon: die Tafel ist eine Kern-Kopie (der heiße Tausch des Kerns liest
+// sie neu), jede Funktion ruft je Ruf den Kern mit dem Zustand des Wirts (Zeilen des Zeichenpuffers, Sichtfeld, Buch). Bis hier
+// standen Tafel und Gesetz im Wirt, kein Studio und kein Faden konnte sie lesen — vier Zwillinge in Metern fuhren daneben.
+AnazhRealm._stufeKern = function () {
+    const T = globalThis.__terrainCore;
+    return (T && T.LOD_AUGE) || AnazhRealm._kernPflichtBruch("terrain:LOD_AUGE");
+};
+AnazhRealm.LOD_SCHIRM = AnazhRealm._kernKopie("terrain", "LOD_SCHIRM", (T) => {
+    const F = globalThis.__fachwerkCore && globalThis.__fachwerkCore.LEUCHTE_FORM;
+    if (!F) return AnazhRealm._kernPflichtBruch("fachwerk:LEUCHTE_FORM");
+    if (!T || !T.LOD_AUGE) return AnazhRealm._kernPflichtBruch("terrain:LOD_AUGE");
+    return T.LOD_AUGE.tafel(F);
 });
-// DAS GESETZ DES WECHSELS als reine Funktion (der Wirt ruft es über `_wechselAbstand` mit der Höhe des EINEN Schirms) — die EINE
-// Ableitung der Ferne im System (Schöpfer 3.12.: „einheitliche analoge lod ableitung für alle systeme … wie genau man hinschaut“):
-// eine Stufe zeigt sich ab dem Abstand, an dem der Fehler IHRER VORLAGE (LOD_SCHIRM.fehler, Meter bei Welt-Skala 1) am Schirm
-// LOD_SCHIRM.px Bildpunkte trägt (`_schirmPx`: Fehler × Brennweite / Abstand), × `groesse` — Nanite (Karis, SIGGRAPH 2021): der
-// Wechsel unter einem Pixel Fehler. Kein Haushalt, kein Meter-Boden: bis 3.12. hielt jede Stufe zudem den Haushalt des Buchs
-// (`_wechselHaushalt`: die Grenze `ab` der Budget-Zeile, sonst d0/d1 = 12/26 m des Labors) als untere Grenze — der Leib stand bis
-// 40 m (koerper `ab`), das Tier bis 35 m (tetrapoda `ab`), das Tor bis 9,5/12 m, Haus, Ausstattung und Spielplatz bis 12/26 m in
-// der feineren Stufe, gleich wie klein sie am Schirm stand. Wer die Nähe braucht, sagt es als Fehler-Zeile. `vorlage` = der Schlüssel
-// des Rezepts im Buch (`_archStufenGrenzen`), ohne sie die Zeile der Art (`*`: der Leib, das Tier, das Feld, die Masken des
-// Baums). Eine fehlende Zeile ist ein KERN-PFLICHT-Bruch (nie still eine Zahl). `zeilen` 0 = noch kein Zeichenpuffer: der Schirm
-// des Solls.
-// DIE ART, DIE DER WIRT NICHT KENNT, SPRICHT IHR BUCH (studios.K5, gate:nervensystem E: „ohne eine Zeile im Wirt“): trägt die Tafel
-// keine Zeile der Art, gilt die Grenze, die ihr Buch nennt (B2c `lod.budget[kind][stufe].ab`, Meter × Größe — „die Grenzen `ab`
-// und die Hysterese stehen im Buch, nie im Wirt“), bis das Buch eine Fehler-Zeile trägt. Bis hier verlangte das Gesetz für jedes
-// neue Buch eine Zeile im Wirt (fcefe972): das neunte Buch brach als KERN-PFLICHT „LOD_SCHIRM.fehler.<art>.<vorlage>.1“, kein
-// Bau stand (Werkstatt, KI-Satz, Foundry, P2P). Kennt der Wirt die Art, aber nicht ihre Vorlage, bleibt es der Bruch.
-// AUCH SIE RECHNET AM SCHIRM (erleben.bild.kamera S1, Schöpfer 3.12.: „einheitliche analoge lod ableitung“): das `ab` des Buchs ist
-// die Grenze am Schirm des SOLLS (LOD_SCHIRM.zeilen im Ruhe-Sichtfeld KAM_FOV_GRAD) und folgt wie jede dem Schirm, der zeichnet —
-// `ab` × Größe × Brennweite ÷ Brennweite des Solls (am Schirm des Solls byte-gleich `ab` × Größe). Bis hier galt `ab` × Größe in
-// rohen Metern, gleich an welchem Schirm und unter welchem Fernglas: die zweite Ableitung der Ferne neben dieser.
+// DAS GESETZ DES WECHSELS (`LOD_AUGE.wechsel`) am Schirm des Wirts: `zeilen` die Höhe des Zeichenpuffers (0 = der Schirm des
+// Solls), das Sichtfeld der Haupt-Kamera, das Buch der Welt (`_studioRenderConfig.lod.budget`); eine fehlende Zeile ist ein
+// KERN-PFLICHT-Bruch.
 AnazhRealm._wechselGesetz = function (kind, stufe, groesse, zeilen, vorlage) {
-    const T = AnazhRealm.LOD_SCHIRM.fehler[kind];
-    const ab = T ? undefined : AnazhRealm._studioRenderConfig?.lod?.budget?.[kind]?.[stufe]?.ab;
-    if (ab > 0) {
-        const soll = AnazhRealm.LOD_SCHIRM.zeilen / (2 * Math.tan((AnazhRealm.KAM_FOV_GRAD * Math.PI) / 360));
-        return ab * groesse * (AnazhRealm._brennweite(zeilen) / soll);
-    }
-    const z = T && T[vorlage != null ? vorlage : "*"];
-    const e = z ? z[stufe] : undefined;
-    if (!(e >= 0))
-        return AnazhRealm._kernPflichtBruch(
-            "LOD_SCHIRM.fehler." + kind + "." + (vorlage != null ? vorlage : "*") + "." + stufe
-        );
-    return AnazhRealm._schirmGrenze(e * groesse, zeilen);
+    return AnazhRealm._stufeKern().wechsel(
+        AnazhRealm.LOD_SCHIRM,
+        kind,
+        stufe,
+        groesse,
+        AnazhRealm._brennweite(zeilen),
+        AnazhRealm.KAM_FOV_GRAD,
+        vorlage,
+        AnazhRealm._studioRenderConfig?.lod?.budget,
+        AnazhRealm._kernPflichtBruch
+    );
 };
-// DIE GRENZE AM SCHIRM (m) — die EINE Ableitung der Ferne: der Abstand, an dem `m` Meter eines Dings (der Fehler einer Stufe, die
-// Höhe einer Karte) LOD_SCHIRM.px Bildpunkte tragen, an der EINEN Brennweite (Karis 2021, Nanite, SIGGRAPH: Fehler ≤ 1 px am
-// Schirm). Leser: jede Stufen-Grenze (`_wechselGesetz`) und der Horizont der Karte (`_archKartenHorizont`).
+// DIE GRENZE AM SCHIRM (m, `LOD_AUGE.grenze`): Leser jede Stufen-Grenze und der Horizont der Karte (`_archKartenHorizont`).
 AnazhRealm._schirmGrenze = function (m, zeilen) {
-    return (m * AnazhRealm._brennweite(zeilen)) / AnazhRealm.LOD_SCHIRM.px;
+    return AnazhRealm._stufeKern().grenze(AnazhRealm.LOD_SCHIRM, m, AnazhRealm._brennweite(zeilen));
 };
-// DIE GRÖSSE AM SCHIRM in Bildpunkten: `m` Meter in `d` Metern Abstand am Schirm `zeilen` (die EINE Brennweite) — das Gesetz des
-// Wechsels fragt sie für den Fehler einer Stufe, die Bedeutung eines Leibs (`_bedeutung`) für seine Größe
+// DIE GRÖSSE AM SCHIRM in Bildpunkten (`LOD_AUGE.px`): die Bedeutung eines Leibs (`_bedeutung`) fragt sie.
 AnazhRealm._schirmPx = function (m, d, zeilen) {
-    return (m * AnazhRealm._brennweite(zeilen)) / d;
+    return AnazhRealm._stufeKern().px(m, d, AnazhRealm._brennweite(zeilen));
 };
-// DIE BRENNWEITE DES SCHIRMS in Bildpunkten (je Meter Größe in 1 m Abstand) — die EINE Quelle (stufe-ein-auge): die Höhe des
-// Zeichenpuffers `zeilen` im Sichtfeld, mit dem das Bild GEZEICHNET wird (`_sichtfeldGrad`: das Sichtfeld der Haupt-Kamera,
-// gemessen am Schirm `_schirmMessen`, dem EINEN Schreiber; vor der ersten Messung KAM_FOV_GRAD), ohne Zeichenpuffer (0) der
-// Schirm des Solls. Jede Grenze des Stufen-Gesetzes und der Schirm selbst (`_schirm().pxJeM`) lesen sie. Bis stufe-ein-auge
-// rechnete das Stufen-Gesetz im Ruhe-Sichtfeld 75°, der Schirm im lebenden: das Fernglas (ZOOM_FOV_DEG) zeigte die Stufe der
-// Ruhe vergrößert, ein Sichtfeld des Spielers (`zugang.fov` 60–100°) wählte die Stufen eines anderen Bilds.
+// DIE BRENNWEITE DES SCHIRMS (`LOD_AUGE.brennweite`): die Zeilen des Zeichenpuffers im Sichtfeld der Haupt-Kamera
+// (`_sichtfeldGrad`, gemessen am Schirm `_schirmMessen`; vor der ersten Messung KAM_FOV_GRAD).
 AnazhRealm._brennweite = function (zeilen) {
     const fov = AnazhRealm._sichtfeldGrad > 0 ? AnazhRealm._sichtfeldGrad : AnazhRealm.KAM_FOV_GRAD;
-    return (zeilen > 0 ? zeilen : AnazhRealm.LOD_SCHIRM.zeilen) / (2 * Math.tan((fov * Math.PI) / 360));
+    return AnazhRealm._stufeKern().brennweite(AnazhRealm.LOD_SCHIRM, zeilen, fov);
 };
 
 // STREU_NADEL — das Nadelholz unter den Arten, die die Baum-Schicht der Streu wählt (`_scatterSpeciesForCell`): es trägt den

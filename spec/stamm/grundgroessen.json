@@ -270,11 +270,10 @@
         "sicht": {
             "name": "Sicht/Stufe",
             "welle": "SICHT",
-            "schreiber": "stamm/stoff-material.js `_lodAuge` · stamm/vegetation-streu.js `LOD_SCHIRM` · stamm/dirigent-takt.js `_frustumVon` (der Takt hält sein Frustum in `_frustumCache`)",
+            "schreiber": "stamm/stoff-material.js `_lodAuge` · foundry-core.js `LOD_AUGE` (die Tafel und das Gesetz der Stufe am Auge, E3; der Wirt hält `LOD_SCHIRM` als Kern-Kopie) · stamm/dirigent-takt.js `_frustumVon` (der Takt hält sein Frustum in `_frustumCache`)",
             "leser": "_lodAuge\\(|\\bLOD_SCHIRM\\b|\\bLOD_DISTANCES\\b",
             "kanon": {
                 "stamm/vegetation-streu.js": [
-                    "LOD_SCHIRM = Object.freeze",
                     "LOD_DISTANCES = ("
                 ],
                 "stamm/dirigent-takt.js": [

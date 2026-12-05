@@ -4417,24 +4417,26 @@ class AnazhRealm_studio_bruecke {
         const L = AnazhRealm._studioRenderConfig && AnazhRealm._studioRenderConfig.lod;
         const art = L && L.budget ? L.budget[rec.kind] : null;
         const st = this._foundryKindStages(preset) || [];
-        const grenzen = [];
         const karte = AnazhRealm.KIND_POLICY[rec.kind];
-        const h = art && Number.isFinite(art.hyst) ? art.hyst : AnazhRealm.LOD_SCHIRM.hyst;
         // der Umkreis des Grundrisses vom Anker, in den Metern der Grenzen (Größe 1; die Wahl nimmt sie × die Größe des Eintrags)
         const fp = rec.kind === "haus" && entry.position ? this._grundrissVon(entry) : null;
         const innen = fp
-            ? Math.hypot(Math.abs(fp.ox) + fp.ex, Math.abs(fp.oz) + fp.ez) /
-              (Number.isFinite(entry.scale) && entry.scale > 0 ? entry.scale : 1) /
-              (1 - h)
+            ? (h) =>
+                  Math.hypot(Math.abs(fp.ox) + fp.ex, Math.abs(fp.oz) + fp.ez) /
+                  (Number.isFinite(entry.scale) && entry.scale > 0 ? entry.scale : 1) /
+                  (1 - h)
             : 0;
-        for (const s of karte && karte.impostor === true ? [] : st.slice(1)) {
-            if (art && art[s] && art[s].nurWurf === true) continue;
-            const ab = this._wechselAbstand(rec.kind, s, 1, preset);
-            if (ab != null) grenzen.push({ stufe: s, ab: ab + innen });
-        }
         entry._stufenGrenzenZeilen = wahl;
         entry._stufenGrenzenHuelle = entry._hausHuelle;
-        entry._stufenGrenzen = grenzen.length ? { erste: st[0], grenzen, h } : null;
+        // die Grenzen fragt der Kern (`LOD_AUGE.grenzen`, E3 — dieselben fragt die Studio-Bühne), den Abstand je Stufe der Wirt
+        entry._stufenGrenzen = AnazhRealm._stufeKern().grenzen(
+            AnazhRealm.LOD_SCHIRM,
+            st,
+            art,
+            !!(karte && karte.impostor === true),
+            innen,
+            (s) => this._wechselAbstand(rec.kind, s, 1, preset)
+        );
         return entry._stufenGrenzen;
     }
     // Ist die Stufe der Zwilling einer anderen Stufe ihrer Art (B2c `schatten`: Baum L0 → L1)? Dann wirft sie über die

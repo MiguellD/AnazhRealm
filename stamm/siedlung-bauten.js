@@ -3400,18 +3400,9 @@ class AnazhRealm_siedlung_bauten {
         s.schreiben[k] = (s.schreiben[k] || 0) + 4 * n;
     }
     // DIE EINE WAHL DER STUFE (das Stufen-Gesetz, lod.K5 — jede Familie wählt hier: Bau, Tor, Baum, Streu, Wagen, Mensch, Tier):
-    // wer eine Stufe trägt, hält sie bis (1 − h)·ab, wer davor steht, kommt ab (1 + h)·ab hinein; ohne Zustand (Spawn) die Grenze
-    // selbst. `G` = die Grenzen des Gesetzes (`_wechselGesetz`: der Fehler der Stufe am Schirm, höchstens ihr Haushalt), je Grenze
-    // ihre Hysterese `h` (sonst die der Art, G.h); `s` = die Größe des Eintrags (die Grenzen stehen bei Größe 1).
+    // die Wahl mit Hysterese ist `LOD_AUGE.stufe` im Kern (foundry-core, E3) — dieselbe, die die Studio-Bühne fragt.
     static _stufeNachGrenzen(d, cur, G, s) {
-        let st = G.erste;
-        for (const g of G.grenzen) {
-            const ab = g.ab * s;
-            const h = g.h > 0 ? g.h : G.h;
-            const schwelle = !Number.isFinite(cur) ? ab : cur >= g.stufe ? ab * (1 - h) : ab * (1 + h);
-            if (d > schwelle) st = g.stufe;
-        }
-        return st;
+        return AnazhRealm._stufeKern().stufe(d, cur, G, s);
     }
     // DIE GEMERKTE WAHL (Lehre 25: der Takt kostet, was ihn betrifft) — die EINE Wahl (`_stufeNachGrenzen`) mit dem Gedächtnis
     // `m` ihres Eintrags (`_wahlGedaechtnis`): sie rechnet nur neu, wenn die Grenzen eine neue Epoche tragen (ein anderes `G`:

@@ -1664,7 +1664,8 @@
             var m = new T.Matrix4().multiplyMatrices(f.welt, fA);
             zu.set(f.mesh, f.tuer.basis ? m.multiply(f.tuer.basis) : m);
         });
-        // gemessen im Rahmen der Wurzel (w28-studio-seiten): der Teller der Bühne dreht das Werk ins Streiflicht, seine Maße nicht
+        // gemessen im Rahmen der Wurzel (w28-studio-seiten), das Werk der Welt in der Stufe, die die Bühne zeigt (die Stufe am Auge,
+        // `S.stufeAmAuge`): der Teller der Bühne dreht das Werk ins Streiflicht, seine Maße nicht
         var mass = function (o, sicht) {
             var b = new T.Box3(),
                 m = new T.Box3(),
@@ -1685,7 +1686,7 @@
                 return +v.toFixed(2);
             });
         };
-        return { werk: w.kind + " " + w.preset, buehne: mass(g, true), welt: mass(K.buildInstance(w.preset, w.seed, 0, w.ov), false) };
+        return { werk: w.kind + " " + w.preset, buehne: mass(g, true), welt: mass(K.buildInstance(w.preset, w.seed, (g.userData.werk && g.userData.werk.lod) | 0, w.ov), false) };
     }
     // das Urteil (die Leiste und gate:studio-huelle H9 lesen dasselbe): eine Achse über 2 % des Halbmessers des Werks der Welt
     function werkUrteil(m) {
@@ -2905,7 +2906,7 @@
     // zeichnet GENAU dieses Werk, wie die Welt es zeichnet (`B.werk`: ihr Faden, ihr Ofen, ihr Stoff, ihr Licht an der Uhr),
     // stellt es auf den Boden der Atmosphäre und hält Kamera, Kugel, Takt und Kopfzeile. Kein Studio trägt mehr Renderer,
     // Licht, Stoff oder Nachbearbeitung.
-    //   studio(o) → S   o: { welt (id), werk(), lod() Stufe (Vorgabe 0), schau (Azimut der Schauseite im Rahmen des Werks, rad um y
+    //   studio(o) → S   o: { welt (id), werk(), lod() Stufe (Vorgabe: die Stufe am Auge, `S.stufeAmAuge`), schau (Azimut der Schauseite im Rahmen des Werks, rad um y
     //                        ab +z, Vorgabe 0), fov, nachBau(g, S), takt(dt, S) → true hält das Bild wach, ziel, kopf (false = ohne) }
     //     S.bau()          baut das Werk neu und tauscht es ein; die Zusage hält, wenn das Bild es zeigt (der Gang misst sie)
     //     S.wurzel         das Werk (g.userData.werk: Art, Flügel, Räder, Leib, Dreiecke) · S.steht  das erste Werk im Bild
@@ -2926,7 +2927,7 @@
         const K = (S.kamera = new T.PerspectiveCamera(o.fov || 35, wurzel.innerWidth / wurzel.innerHeight, 0.05, 600));
         const orbit = (S.kugel = kugel(K, R.domElement));
         orbit.enableDamping = true;
-        let [wach, poseAlt, t0] = [3, "", 0];
+        let [wach, poseAlt, t0, fertig] = [3, "", 0, null];
         S.wecke = () => (wach = 3);
         if (o.kopf !== false) S.kopf = kopf({ studio: o.welt, buehne: B, beiWechsel: () => S.wecke() });
         wurzel.addEventListener("resize", () => {
@@ -2952,9 +2953,32 @@
         // EIN ÜBERHOLTER BAU REICHT DIE ZUSAGE DES FÜHRENDEN WEITER: hält ein neuerer Griff die Bühne, löst seine Zusage erst, wenn
         // das Bild das Werk des neuesten Baus zeigt (die Kette läuft auf die neueste Nummer) — nie mit dem alten Werk
         let [bauNr, fuehrend] = [0, null];
+        // DIE STUFE AM AUGE (E3, Buch EINHEIT): ohne Regler der Seite (`o.lod`) zeigt die Bühne die Stufe, die die Welt an diesem
+        // Auge wählt — dasselbe Gesetz (foundry-core `LOD_AUGE`: die Grenzen der Art aus dem Fehler ihrer Vorlage am Schirm, die
+        // Wahl mit Hysterese) an der Tafel des Wirts (`LOD_SCHIRM`), am Schirm der Bühne (Zeilen der Leinwand, Sichtfeld der
+        // Kamera), im Abstand der Kamera zum Anker des Werks. Bis hier zeigte jedes Studio ohne Regler die L0 in jedem Abstand.
+        S.stufe = 0;
+        S.stufeAmAuge = () => {
+            const KS = wurzel.__terrainCore && wurzel.__terrainCore.LOD_AUGE;
+            if (!KS) throw new Error("DIE BÜHNE: die Stufe am Auge fehlt (foundry-core LOD_AUGE)");
+            const W = B.wirt && B.wirt.constructor;
+            const werk = S.wurzel && S.wurzel.userData.werk;
+            const L = W && W._studioRenderConfig && W._studioRenderConfig.lod;
+            const st = werk && L && L.kindStages ? L.kindStages[werk.art] : null;
+            if (!st) return S.stufe;
+            const TS = W.LOD_SCHIRM;
+            const art = L.budget ? L.budget[werk.art] : null;
+            const f = KS.brennweite(TS, R.domElement.height, K.fov);
+            const karte = W.KIND_POLICY && W.KIND_POLICY[werk.art];
+            const G = KS.grenzen(TS, st, art, !!(karte && karte.impostor === true), 0, (s) =>
+                KS.wechsel(TS, werk.art, s, 1, f, W.KAM_FOV_GRAD, werk.rezept, L.budget)
+            );
+            if (!G) return st[0];
+            return KS.stufe(K.position.distanceTo(S.wurzel.getWorldPosition(new T.Vector3())), S.stufe, G, 1);
+        };
         S.bau = () => {
             const [nr, tBau, w] = [++bauNr, jetzt(), o.werk()];
-            return (fuehrend = B.werk({ preset: w.preset, seed: w.seed, lod: o.lod ? o.lod() : 0, ov: w.ov }).then(async (g) => {
+            return (fuehrend = B.werk({ preset: w.preset, seed: w.seed, lod: o.lod ? o.lod() : S.stufe, ov: w.ov }).then(async (g) => {
                 if (nr !== bauNr) return B.werkFort(g), fuehrend;
                 const alt = S.wurzel;
                 if (alt) teller.remove(alt);
@@ -2974,6 +2998,8 @@
                 });
                 if (nr !== bauNr) return fuehrend;
                 S.ms = jetzt() - tBau;
+                // das Werk steht: der nächste Takt fragt die Stufe am Auge (die Kamera stand womöglich schon, als es kam)
+                [fertig, poseAlt] = [g, ""];
                 const zeile = ((B.wirt.constructor._studioRenderConfig.lod.budget || {})[g.userData.werk.art] || {})[g.userData.werk.lod];
                 if (S.kopf) S.kopf.zahlen({ tris: g.userData.werk.tris, budget: zeile ? zeile.tris : 0, frei: g.userData.werk.frei, ms: S.ms });
                 return g;
@@ -2988,7 +3014,17 @@
             if (o.takt && o.takt(dt, S)) wach = Math.max(wach, 1);
             const p = K.matrixWorld.elements;
             const pose = p[12].toFixed(4) + p[13].toFixed(4) + p[14].toFixed(4) + p[0].toFixed(5) + p[5].toFixed(5) + p[10].toFixed(5);
-            if (pose !== poseAlt) [poseAlt, wach] = [pose, 3];
+            if (pose !== poseAlt) {
+                [poseAlt, wach] = [pose, 3];
+                // die Stufe folgt dem Auge: wechselt sie, baut die Bühne das Werk in der neuen Stufe (die alte hält das Bild bis dahin)
+                if (!o.lod && S.wurzel && S.wurzel === fertig) {
+                    const neu = S.stufeAmAuge();
+                    if (neu !== S.stufe) {
+                        [S.stufe, fertig] = [neu, null];
+                        S.bau();
+                    }
+                }
+            }
             if (wach > 0 && S.wurzel && B.welt && B.bild(K)) wach--;
         };
         S.steht = B.steht.then(() => {
