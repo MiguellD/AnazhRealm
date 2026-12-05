@@ -1,4 +1,32 @@
-var presets=__tetrapodaCore.GATTUNGEN;   // GESTALT-DIALS — leben seit W-A6 im Kern ../../tetrapoda-core.js (EINE Quelle, sha256-Beleg im Wellen-Bericht)
+// DIE GATTUNG DER WELT (der Saat-Eingang): die Gestalt-Dials einer Gattung sind die der Population DIESER Welt — das Gesetz des
+// Kerns (`gattungDerWelt`, cv 0,05 um das Buch) an der Saat, die die Welt am Tor reicht (enter `welt`, stamm `_portalSendEnter`);
+// ohne Tor das Buch. Die Schwere der Welt (g/g_Erde) reist als Dial `schwere` nur, wo sie von der Erde abweicht — wie der Guss
+// der Welt (stamm `_ofenKreaturDials`). Leser: die Vorlage-Knöpfe, das Zurücksetzen, der Guss, das Werk der Brücke.
+var welt={saat:null,schwere:1};
+function gattungHier(id){return __tetrapodaCore.gattungDerWelt(id,welt.saat);}
+function dialsJetzt(){var d={size:T.size,neck:T.neck,leg:T.leg,diet:T.diet,build:T.build};if(welt.schwere!==1)d.schwere=welt.schwere;return d;}
+// DIE WELT KOMMT AN (das enter des Tors; der Studio-Griff spricht denselben Weg): jeder Regler, der auf der Population der alten Welt
+// steht, folgt der der neuen; ein bewegter Regler ist das Wort des Spielers und bleibt — dieselbe Lesart wie das Werk der Brücke.
+// Fail-closed: eine Saat, die kein Wort und keine Zahl ist, oder eine Schwere ≤ 0 wirft beim Namen.
+function weltSetzen(w){
+  w=w||{};var saat=w.saat===undefined||w.saat===null?null:w.saat,schwere=w.schwere===undefined?1:w.schwere;
+  if(saat!==null&&typeof saat!=='string'&&!(typeof saat==='number'&&isFinite(saat)))throw new Error('Tetrapoda: die Saat der Welt ist kein Wort und keine Zahl ('+typeof saat+')');
+  if(typeof schwere!=='number'||!isFinite(schwere)||schwere<=0)throw new Error('Tetrapoda: die Schwere der Welt ist keine Zahl über 0 ('+schwere+')');
+  var alt=gattungHier(gattungAktiv),folgt={},k;
+  welt={saat:saat,schwere:schwere};
+  var neu=gattungHier(gattungAktiv);for(k in neu)if(T[k]===alt[k])folgt[k]=neu[k];
+  regler.setzen(folgt,true);
+  weltZeile();buildAnimal();
+}
+// DIE ZEILE DER WELT: welche Population die Bühne zeigt — die Saat, die Schwere, die Gattung gegen ihr Buch
+function weltZeile(){
+  var el=document.getElementById('weltZeile');if(!el)return;
+  if(welt.saat===null&&welt.schwere===1){el.textContent='';el.hidden=true;return;}
+  var p=gattungHier(gattungAktiv),b=__tetrapodaCore.GATTUNGEN[gattungAktiv],de=function(v,n){return (+v).toFixed(n).replace('.',',');};
+  el.hidden=false;
+  el.textContent=(welt.saat===null?'Das Buch':'Population der Welt „'+welt.saat+'“')+(welt.schwere!==1?' · Schwere '+de(welt.schwere,2)+' g':'')+
+    ' — Größe '+de(p.size,3)+' (Buch '+de(b.size,2)+') · Hals '+de(p.neck,3)+' ('+de(b.neck,3)+') · Lauf '+de(p.leg,3)+' ('+de(b.leg,2)+') · Bau '+de(p.build,3)+' ('+de(b.build,2)+')';
+}
 var emoMode='idle';
 var scene,camera,renderer,composer,fxaa,cinePass,controls,clock;
 var wolf;
@@ -143,10 +171,10 @@ function stufeSchalten(){if(!gestalt)return;var fern;
 function laborStufe(){return gestalt?(gestalt.istFern?1:0):null;}
 /* DIE HÜLLE (K41): die fünf allometrischen Dials leben in T (geschrieben vom EINEN Generator aus PARAMS_BY_KIND.kreatur), nie im DOM. */
 var T={},regler=null,sitz=null,kosten=null,gattungAktiv='wolf';
-function deriveParams(){/* ULTRAGUSS U4: die Allometrie wohnt im Gesetzbuch (__tetrapodaCore.deriveTierParams) — die Shell reicht die Dials, ruft das EINE Gesetz. */return __tetrapodaCore.deriveTierParams({size:T.size,neckLen:T.neck,legLen:T.leg,diet:T.diet,build:T.build});}
+function deriveParams(){/* ULTRAGUSS U4: die Allometrie wohnt im Gesetzbuch (__tetrapodaCore.deriveTierParams) — die Shell reicht die Dials (samt der Schwere der Welt), ruft das EINE Gesetz. */return __tetrapodaCore.deriveTierParams(dialsJetzt());}
 function buildAnimal(){
   disposeAnimal();P=deriveParams();
-  var dials={size:T.size,neck:T.neck,leg:T.leg,diet:T.diet,build:T.build},cache={};
+  var dials=dialsJetzt(),cache={};
   var s0=stufeAnlegen(STUFEN[0],dials,null,cache),s1=stufeAnlegen(STUFEN[1],dials,s0.baum,{}),teile=s0.baum.teile,m=s0.sk.masse||{};
   wolf=teile[s0.sk.root];
   H=m.H;sY=m.sY;hY=m.hY;sZ=m.sZ;hZ=m.hZ;lv=m.lv;by=m.by;tv=m.tv;bt=m.bt;
@@ -177,7 +205,7 @@ function init(){
   sitz=AnazhHuelle.sitzung({werte:T,zustand:function(){return {gattung:gattungAktiv,markiert:!!document.querySelector("#presets button.active")};},zustandSetzen:function(z){gattungAktiv=z.gattung;gattungMarke(z.markiert?z.gattung:null);},anwenden:function(){buildAnimal();}});
   sitz.leiste(document.getElementById("sitzung"),{seed:false});
   regler=AnazhHuelle.regler(document.getElementById("sliders"),__tetrapodaCore.PARAMS_BY_KIND.kreatur,{werte:T,sitzung:sitz,gruppen:false,ruheMs:200,
-    basis:function(){return presets[gattungAktiv]||null;},
+    basis:function(){return gattungHier(gattungAktiv);},
     format:function(z,v){return z.id==="diet"?(v>0.7?"Carn":v>0.3?"Omni":"Herb"):z.id==="size"?(+v).toFixed(1):(+v).toFixed(2);},
     bei:function(){gattungMarke(null);},nachRuhe:function(){buildAnimal();}});
   kosten=AnazhHuelle.kosten(document.getElementById("kosten"),{budget:BZ,stufen:STUFEN,renderer:function(){return renderer;},
@@ -191,7 +219,7 @@ function init(){
   composer=new THREE.EffectComposer(renderer);composer.addPass(new THREE.RenderPass(scene,camera));composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.35,0.4,0.85));fxaa=new THREE.ShaderPass(THREE.FXAAShader);fxaa.uniforms['resolution'].value.set(1/innerWidth,1/innerHeight);composer.addPass(fxaa);
   var cine={uniforms:{tDiffuse:{value:null},time:{value:0}},vertexShader:['varying vec2 vUv;','void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}'].join('\n'),fragmentShader:['uniform sampler2D tDiffuse;','uniform float time;','varying vec2 vUv;','float random(vec2 st){return fract(sin(dot(st.xy,vec2(12.9898,78.233)))*43758.5453123);}','float getLum(vec2 uv){return dot(texture2D(tDiffuse,uv).rgb,vec3(0.299,0.587,0.114));}','void main(){vec2 uv=vUv;vec2 dir=uv-0.5;float dist=length(dir);vec2 offset=dir*dist*0.008;float r=texture2D(tDiffuse,uv+offset).r;float g=texture2D(tDiffuse,uv).g;float b=texture2D(tDiffuse,uv-offset).b;vec3 color=vec3(r,g,b);float lum=getLum(uv);float lL=getLum(uv-vec2(0.001,0.0));float lR=getLum(uv+vec2(0.001,0.0));float lU=getLum(uv-vec2(0.0,0.001));float lD=getLum(uv+vec2(0.0,0.001));float edge=abs(lL-lum)+abs(lR-lum)+abs(lU-lum)+abs(lD-lum);color*=(1.0+edge*2.0);color*=smoothstep(1.2,0.1,dist*1.3);color+=random(uv+time)*0.03-0.015;gl_FragColor=vec4(color,1.0);}'].join('\n')};cinePass=new THREE.ShaderPass(cine);cinePass.renderToScreen=true;composer.addPass(cinePass);
   controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=3*MJ;controls.maxDistance=80*MJ;controls.autoRotateSpeed=0.8;clock=new THREE.Clock();buildAnimal();
-  document.querySelectorAll('#presets button').forEach(function(b){b.addEventListener('click',function(){sitz.schritt(function(){gattungMarke(b.dataset.p);var p=presets[b.dataset.p];regler.setzen({size:p.size,neck:p.neck,leg:p.leg,diet:p.diet,build:p.build},true);buildAnimal();});});});
+  document.querySelectorAll('#presets button').forEach(function(b){b.addEventListener('click',function(){sitz.schritt(function(){gattungMarke(b.dataset.p);var p=gattungHier(b.dataset.p);weltZeile();regler.setzen({size:p.size,neck:p.neck,leg:p.leg,diet:p.diet,build:p.build},true);buildAnimal();});});});
   document.querySelectorAll('#stufen button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#stufen button').forEach(function(b2){b2.classList.toggle('active',b2===b);});stufeWahl=b.dataset.s;stufeSchalten();});});
   document.querySelectorAll('#emotions button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#emotions button').forEach(function(b2){b2.classList.remove('active');});b.classList.add('active');emoMode=b.dataset.e;emo.set(emoMode);});});
   gangRegler=AnazhHuelle.regler(document.getElementById("gang"),[{id:"tempo",lab:"Tempo v̂ (Froude-Wurzel)",min:0,max:4,step:0.05,def:0}],{werte:gangWerte,gruppen:false,ruheMs:0});
@@ -247,15 +275,35 @@ init();
             if (GATTUNG[w]) clickBtn('#presets button[data-p="' + GATTUNG[w] + '"]');
             else if (EMOTION[w]) clickBtn('#emotions button[data-e="' + EMOTION[w] + '"]');
         },
+        // DIE WELT AM TOR: ihre Saat und ihre Schwere (enter `welt`) — die Bühne gießt die Population dieser Welt
+        enter: function (_a, m) {
+            if (m && m.welt) weltSetzen(m.welt);
+        },
         /* DAS WERK DER BÜHNE (der EINE Übergabe-Kanal der Hülle): die zuletzt gewählte Gattung (Regler-Feintuning löscht die
-           active-Klasse, die Wahl bleibt gemerkt) mit den Dials ihrer Regler-Zeilen aus T (Saat 0 wie der Guss) — künftige
-           Spawns der Gattung tragen sie; der Knopf steht nur im Portal. */
+           active-Klasse, die Wahl bleibt gemerkt) mit dem WORT DES SPIELERS — den Reglern, die von der Population dieser Welt
+           abweichen. Die Prägung gilt in der Welt über ihrer Population (stamm `_tetrapodaStudioDials`): reichte die Bühne alle
+           fünf Dials, würde die Streuung der Saat (oder das Buch) still zur Prägung, und die Welt verlöre ihre Population. Ein
+           unberührtes Werk reicht keine Zeile: die Prägung der Gattung fällt, die Welt gießt ihre Population. Künftige Spawns
+           der Gattung tragen es; der Knopf steht nur im Portal. */
         werk: function () {
-            var ov = {};
+            var ov = {},
+                pop = gattungHier(gattungAktiv);
             __tetrapodaCore.PARAMS_BY_KIND.kreatur.forEach(function (z) {
-                ov[z.id] = T[z.id];
+                if (T[z.id] !== pop[z.id]) ov[z.id] = T[z.id];
             });
             return { kind: "kreatur", preset: gattungAktiv, seed: 0, ov: ov };
+        },
+        // DER RÜCKWEG: das reisende Werk (die Prägung der Welt, das zuletzt gereichte der Sitzung) stellt die Gattung und legt das
+        // Wort des Spielers über die Population dieser Welt — dieselbe Reihenfolge wie der Guss der Welt
+        reise: function (w) {
+            sitz.schritt(function () {
+                var bewegt = Object.keys(w.ov || {}).length > 0;
+                gattungAktiv = w.preset;
+                gattungMarke(bewegt ? null : w.preset);
+                regler.setzen(Object.assign({}, gattungHier(w.preset), w.ov), true);
+                weltZeile();
+                buildAnimal();
+            });
         },
         werkOrt: document.getElementById("werkOrt"),
     });

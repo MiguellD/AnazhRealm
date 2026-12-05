@@ -63,7 +63,7 @@ const WELTEN = [
     { id: "fachwerk", wort: "tudor", ui: { sel: "#pK", feld: "value", soll: "tudor" } },
     { id: "klang", wort: "trap", ui: { sel: "#presets .presetBtn.active", feld: "text", soll: "Trap" } },
     { id: "koerperstudio", wort: "wut", ui: { sel: "#emotions button.active", feld: "text", soll: "Wut" } },
-    { id: "tetrapoda", wort: "hirsch", ui: { sel: "#presets button.active", feld: "text", soll: "Hirsch" } },
+    { id: "tetrapoda", wort: "hirsch", ui: { sel: "#presets button.active", feld: "text", soll: "Hirsch" }, population: true },
     { id: "schwarm", wort: "schwaermen" },
     { id: "begegnung", wort: null },
     { id: "translated", wort: "sturm" },
@@ -183,6 +183,27 @@ async function sonneDerBuehne(page, fr) {
     };
 }
 
+// K7 — DIE POPULATION DER BÜHNE IST DIE DER WELT (der Saat-Eingang, `population` in WELTEN: das Tetrapoda-Studio): die Heimat reicht
+// beim Betreten ihre Saat und ihre Schwere (`_portalSendEnter` → `msg.welt`), die Bühne gießt die Gattung dieser Welt (tetrapoda
+// `gattungDerWelt`) — ihre Dials (`dialsJetzt`) sind Zahl für Zahl die des Gusses der Welt (`_ofenKreaturDials`). Bis zum
+// Saat-Eingang goss die Bühne das Buch (Wolf Größe 2,4), die Welt ihre Population (2,247): das Tier im Studio war nicht das am Markt.
+// Nie vakuös: gießt die Welt selbst das Buch (eine Saat ohne Streuung), ist die Probe rot beim Namen.
+async function populationDerBuehne(page, fr) {
+    const b = await fr.evaluate(() =>
+        typeof dialsJetzt === "function" ? { art: gattungAktiv, d: dialsJetzt(), buch: Object.assign({}, __tetrapodaCore.GATTUNGEN[gattungAktiv]) } : null
+    );
+    if (!b) return { ok: false, notiz: ["die Bühne nennt ihre Dials nicht (dialsJetzt) — die Population ist ungeprüft"] };
+    const w = await page.evaluate((art) => r._ofenKreaturDials(art).dials, b.art);
+    const kanon = (o) => JSON.stringify(Object.entries(o).sort());
+    const z = (o) => `Größe ${o.size} · Hals ${o.neck} · Lauf ${o.leg} · Bau ${o.build}${o.schwere === undefined ? "" : " · Schwere " + o.schwere}`;
+    if (kanon(w) === kanon(b.buch)) return { ok: false, notiz: [`die Welt gießt ${b.art} als das Buch (${z(w)}) — die Population ist vakuös geprüft`] };
+    if (kanon(w) === kanon(b.d)) return { ok: true, notiz: [] };
+    return {
+        ok: false,
+        notiz: [`die Population der Bühne ist nicht die der Welt: die Bühne gießt ${b.art} mit ${z(b.d)}, die Welt mit ${z(w)} — die Saat der Welt reist nicht im enter (msg.welt)`],
+    };
+}
+
 // K8 — was der Spieler trägt: die Teile des Abdrucks, die Zeile, mit der die Hülle den Reisenden hält (die Fundstelle des
 // Täters), und der ABDRUCK (in Heimat und Welt derselbe Text): je Teil FNV-1a über das kanonische JSON (Schlüssel sortiert) —
 // `heim` liest den Zustand der Heimat (nie den Bauer der Übergabe), sonst was die Hülle der Welt hält.
@@ -285,6 +306,13 @@ const BAHN_REIST = ["                bahn: { ...this._sonnenBahn() },\n", ""];
 {
     const d = stammLib.dateiMit(ROOT, BAHN_REIST[0]) || stammLib.dateien(ROOT)[0];
     (TAETER[d] = TAETER[d] || []).push(BAHN_REIST);
+}
+// der Saat-Eingang vor dem Schnitt: die Heimat reicht ihre Saat nicht am Tor — die Bühne des Tetrapoda-Studios gießt das Buch
+// (K7 rot, die Dials beim Namen)
+const SAAT_REIST = ['        if (po.trust !== "sandboxed")\n            msg.welt = {', "        if (false)\n            msg.welt = {"];
+{
+    const d = stammLib.dateiMit(ROOT, SAAT_REIST[0]) || stammLib.dateien(ROOT)[0];
+    (TAETER[d] = TAETER[d] || []).push(SAAT_REIST);
 }
 // Die Soll-Welten verlieren ihr Manifest: der Server antwortet 404 → K1 rot, die Welt beim Namen.
 const TAETER_WEG = ["worlds/skeleton/manifest.json", "worlds/terrain/manifest.json"];
@@ -679,6 +707,11 @@ async function pruefeWelt(page, welt, lies) {
         aus.sonneGrad = k7.grad;
         aus.notiz.push(...k7.notiz);
     }
+    if (welt.population) {
+        const k7 = await populationDerBuehne(page, hinFrame);
+        aus.k.K7 = aus.k.K7 !== false && k7.ok;
+        aus.notiz.push(...k7.notiz);
+    }
     const endlich = ruhig && z.enters <= 3;
     aus.k.K2 = endlich && still;
     if (!still) aus.notiz.push("die Welt spricht aus ihrem ersten Bild, nicht als Antwort");
@@ -850,7 +883,7 @@ function drucke(e) {
 }
 
 async function selbsttest() {
-    const welten = WELTEN.filter((w) => ["begegnung", "garage", "skeleton", "fluid", "terrain", "klang"].includes(w.id));
+    const welten = WELTEN.filter((w) => ["begegnung", "garage", "skeleton", "fluid", "terrain", "klang", "tetrapoda"].includes(w.id));
     const { ergebnisse, fehlend, weg } = await lauf(welten, true);
     ergebnisse.forEach(drucke);
     const by = Object.fromEntries(ergebnisse.map((e) => [e.id, e]));
@@ -884,6 +917,11 @@ async function selbsttest() {
             "K7 rot: der Himmel des Betretens trägt die Bahn der Sonne nicht — die Bühne der garage steht nicht unter der Sonne der Welt",
             by.garage && by.garage.k.K7 === false && by.garage.notiz.some((n) => /Sonne der Bühne steht/.test(n)),
             by.garage ? by.garage.notiz.filter((n) => /Sonne der Bühne/.test(n)).join("") : "",
+        ],
+        [
+            "K7 rot: die Heimat reicht ihre Saat nicht am Tor — die Bühne von tetrapoda gießt das Buch statt der Population der Welt",
+            by.tetrapoda && by.tetrapoda.k.K7 === false && by.tetrapoda.notiz.some((n) => /Population der Bühne ist nicht die der Welt/.test(n)),
+            by.tetrapoda ? by.tetrapoda.notiz.filter((n) => /Population/.test(n)).join("") : "",
         ],
         ["K1 rot: garage trägt ein manifest.json ohne Soll-Zeile", by.garage && by.garage.k.K1 === false && by.garage.notiz.some((n) => /ohne Soll-Zeile/.test(n)), by.garage ? by.garage.notiz.filter((n) => /Soll-Zeile/.test(n)).join("") : ""],
         ["Soll-Wand rot: ein Manifest im Baum, dessen Welt WELTEN nicht kennt (fluid ohne Zeile)", manifestOhneZeile(WELTEN.filter((w) => w.id !== "fluid")).join() === "fluid", ""],

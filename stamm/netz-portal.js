@@ -500,6 +500,15 @@ class AnazhRealm_netz_portal {
                 deckung: hu.cloudCover.value,
                 bahn: { ...this._sonnenBahn() },
             };
+        // DIE WELT REIST MIT (der Saat-Eingang der Studios): ihre Saat und ihre Schwere als g/g_Erde — ein Studio gießt drüben die
+        // Population DIESER Welt (tetrapoda `gattungDerWelt`: der Wolf im Studio ist der Wolf am Markt) unter ihrer Schwere, dieselben
+        // Zahlen wie der Guss der Welt (`_ofenKreaturDials`). Sie ist Kontext der Welt wie der Himmel, nie Gepäck des Spielers (K8
+        // vergleicht, was er TRÄGT). Eine sandgesicherte Welt bekommt sie nicht: aus der Saat leitet sich die ganze Welt ab.
+        if (po.trust !== "sandboxed")
+            msg.welt = {
+                saat: AnazhRealm._saatJe(this),
+                schwere: this.state.gravity / AnazhRealm.WELT_GESETZ_ERDE.schwere,
+            };
         // Eine übersetzte Welt trägt ihre deklarative Szene (sanitiert in customWorlds); der Renderer in
         // worlds/translated/ baut sie auf. Die Szene ist DATEN — gerendert, nie ausgeführt.
         if (po.translatedWorldId) {
