@@ -1,0 +1,57 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "b715370ac801e0b168b51123f1b0cf5be7ca11e2",
+ "gelandet": false,
+ "datum": "2026-12-05T04:05:45.767Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "2124744580",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 93.28
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "2124744580",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 4,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 93.28 (≥ 80) · am Ort 2124744580",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 194, spiegel 23, blende 32, zeichnung 1, leute 21, spielZeit 5857 s)",
+  "fenster": {
+   "bild_p95_ms": 76.26,
+   "bild_max_ms": 2697.05,
+   "bilder": 1569,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 194, spiegel 23, blende 32, zeichnung 1, leute 21, spielZeit 5857 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 194, spiegel 23, blende 32, zeichnung 1, leute 21, spielZeit 5857 s)",
+    "Akt 31 meister · umstellen",
+    "Akt 30 meister · bild"
+   ],
+   "vram_mb": 205.4,
+   "heap_mb": 775
+  }
+ }
+}
