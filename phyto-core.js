@@ -409,19 +409,11 @@
         // Der Solitär und der Baum am Trauf (FREISTAND.fuss): die Krone streckt sich lotrecht bis zum Wipfel seiner gewachsenen
         // Höhe h0, ihr tiefster Blatt-Anker steht bei fuss · h0 — der Stamm bleibt kurz (das Seitenlicht hält die unteren Äste).
         // Der Bestand (T2) hebt Stamm UND Krone: die Krone reicht über BESTAND.krone der Höhe (kein Ballen auf dem Stiel).
-        const hVor = schirmNur.length ? segs.reduce((h, q) => Math.max(h, q.p0[1], q.p1[1]), 0) : 0;
-        const schaft = !weltMass
+        let schaft = !weltMass
             ? 0
             : frei
-              ? schaftHub(segs, leaves, runMeta, null, 0, P.alter > 0, FREISTAND.fuss[P.conifer ? "nadel" : "laub"])
-              : schaftHub(
-                    segs,
-                    leaves,
-                    runMeta,
-                    P.hoeheM / P.weltSkala,
-                    bestand || P.conifer ? P.kroneBestand : 0,
-                    P.alter > 0
-                );
+              ? schaftHub(segs, leaves, runMeta, null, 0, FREISTAND.fuss[P.conifer ? "nadel" : "laub"])
+              : schaftHub(segs, leaves, runMeta, P.hoeheM / P.weltSkala, bestand || P.conifer ? P.kroneBestand : 0);
         // (die Konifere im Bestand trägt ihre Krone über BESTAND.krone der Höhe wie der Laubbaum — der Kronen-Ansatz folgt dem
         // Stand: frei und am Trauf ab FREISTAND.fuss, im Bestand über BESTAND.krone; laub-kante)
         if (P.conifer)
@@ -433,14 +425,14 @@
                 P.whorlSpacing * P.height,
                 P.kronenForm
             );
-        // DER STAMM AUS DER KRONE: der Radius des Stamms aus dem Schirm, den die Krone nach Wuchs und Hub spannt (vor dem
+        // DIE GESTALT DES ALTERS (karte2.leben.pflanzen.lebenslauf#2): der Baum mit Alter (`alter` ≠ 1, treeParams) nimmt nach Wuchs,
+        // Hub und Kegel die Form seines Lebenslaufs an (`lebenslaufForm`, das Gesetz `baumLebenslauf`) — vor dem Stamm aus der Krone:
+        // die schmale junge Krone trägt den schlanken Stamm, die breite alte den dicken. Ohne Alter byte-gleich der gewachsene.
+        // Der Hub des Schafts (die Sichthöhe des Wirts misst ohne ihn) folgt dem Stamm unter dem Ansatz (× `unten`).
+        if (P.alter > 0 && P.alter !== 1 && P.kind === "tree" && !P.tot)
+            schaft *= lebenslaufForm(segs, leaves, schirmNur, runMeta, baumLebenslauf(P.alter, P.lebensKurve));
+        // DER STAMM AUS DER KRONE: der Radius des Stamms aus dem Schirm, den die Krone nach Wuchs, Hub und Form spannt (vor dem
         // Blatt-Budget: jede Stufe misst dieselben Anker), jeder Strang reist mit seinem Anteil.
-        // (die Anker über der Kappe wuchsen ohne den Hub: lotrecht ändert er den Schirm nicht, die Jugend wächst um den Fuß —
-        // ihr Maßstab ist die Höhe nach ÷ vor dem Hub)
-        if (schirmNur.length && P.alter > 0 && hVor > 0) {
-            const k = segs.reduce((h, q) => Math.max(h, q.p0[1], q.p1[1]), 0) / hVor;
-            for (const l of schirmNur) l.pos = [l.pos[0] * k, l.pos[1] * k, l.pos[2] * k];
-        }
         const stammR = kroneTraegt
             ? stammAusKrone(schirmNur.length ? leaves.concat(schirmNur) : leaves, P._ls) * (P.trunkMul || 1)
             : trunkR;
@@ -509,21 +501,7 @@
         // die Spitze des Kegels steht einen Jahrestrieb (`trieb`, der Quirl-Abstand) über der Nadel-Masse: der oberste Quirl trägt
         // seine kurzen Äste (ein Kegel, der an der Nadel-Spitze endet, nahm ihnen jedes Maß — kahle Stange)
         const Hk = H + (trieb > 0 ? trieb : 0);
-        const stamm = new Map();
-        const istStamm = (r) => {
-            if (r < 0) return true;
-            let v = stamm.get(r);
-            if (v === undefined) {
-                const m = runMeta[r];
-                v = !m || m.parentRun < 0 || (m.isLead && istStamm(m.parentRun));
-                stamm.set(r, v);
-            }
-            return v;
-        };
-        const astVon = (r) => {
-            while (r >= 0 && runMeta[r] && !istStamm(runMeta[r].parentRun)) r = runMeta[r].parentRun;
-            return r;
-        };
+        const { istStamm, astVon } = stammUndAst(runMeta);
         const aeste = new Map(); // Ast → { a: Ansatz, pkt: Set der Punkte (Arrays, je eines nur einmal) }
         const ast = (r) => {
             const w = astVon(r);
@@ -584,6 +562,96 @@
             }
             if (lo < 1) for (const l of A.nadeln) l.scale *= lo; // (gestreckt behält die Nadel ihr Maß, wie der Ast seine Stärke)
         }
+    }
+    // DER STAMM UND SEINE ÄSTE (die Teilung des Wuchses, gelesen vom Kegel der Konifere und von der Form des Lebenslaufs): der Stamm ist
+    // die Kette der Leit-Läufe von der Wurzel (Lauf 0 und jedes Leit-Kind eines Stamm-Laufs), ein Ast der Lauf, der am Stamm ansetzt,
+    // samt allem, was aus ihm wächst (`astVon`: der Ast eines Laufs; ein Lauf < 0 — über der Kappe — zählt zum Stamm).
+    function stammUndAst(runMeta) {
+        const stamm = new Map();
+        const istStamm = (r) => {
+            if (r < 0) return true;
+            let v = stamm.get(r);
+            if (v === undefined) {
+                const m = runMeta[r];
+                v = !m || m.parentRun < 0 || (m.isLead && istStamm(m.parentRun));
+                stamm.set(r, v);
+            }
+            return v;
+        };
+        const astVon = (r) => {
+            while (r >= 0 && runMeta[r] && !istStamm(runMeta[r].parentRun)) r = runMeta[r].parentRun;
+            return r;
+        };
+        return { istStamm, astVon };
+    }
+    // DIE FORM DES LEBENSLAUFS (karte2.leben.pflanzen.lebenslauf#2, `L` = baumLebenslauf): der gewachsene Baum (Wuchs, Hub, Kegel —
+    // byte-gleich der Baum ohne Alter) nimmt die Gestalt seines Alters an, die Höhe bleibt die der Vorlage (die Welt pflanzt ihn in
+    // `alter` × seiner Größe: die Höhe folgt der Ertragstafel). (1) DER KRONENANSATZ: der tiefste Ast-Ansatz am Stamm kb rückt auf
+    // kb · L.ansatz — der Stamm darunter und die Krone darüber strecken sich lotrecht (der Jungwuchs trägt die Krone bis zum Grund, der
+    // Altbaum astet sich höher). (2) DIE BREITE: jeder Ast streckt sich quer um seinen Ansatz am Stamm (`stammUndAst`; der Stamm bleibt
+    // die Achse) mit L.breite · (1 − L.kegel · u) · (1 + L.kuppel · u²), u die Höhe in der Krone (0 am Ansatz, 1 am Wipfel): jung
+    // schmal und spitz (der Kegel um den Wipfeltrieb), alt breit mit flacher Kuppel. (3) DIE TOTÄSTE: im Altbaum stirbt der untere
+    // Kranz — das Laub unter u < L.tot fällt, seine Äste stehen kahl (die Selbstastung im Gang). `blaetter` = Laub und die Anker über
+    // der Kappe (sie messen den Schirm, aus dem der Stamm folgt); der Ast trägt Laub und Anker an seinen Punkten mit. Rückgabe: der
+    // Faktor des Stamms unter dem Ansatz (`unten`), mit dem der Hub des Schafts reist.
+    function lebenslaufForm(segs, laub, schirm, runMeta, L) {
+        let H = 0,
+            kb = Infinity;
+        const erst = new Set();
+        for (const s of segs) {
+            H = Math.max(H, s.p0[1], s.p1[1]);
+            if (erst.has(s.runId)) continue;
+            erst.add(s.runId);
+            const m = runMeta[s.runId];
+            if (m && m.parentRun === 0) kb = Math.min(kb, s.p0[1]);
+        }
+        for (const l of laub) H = Math.max(H, l.pos[1]);
+        if (!(kb > 1e-6) || !(H > kb))
+            throw new Error(
+                "[phyto] die Form des Lebenslaufs: der Baum trägt keinen Ast am Stamm (Kronenansatz, KERN-PFLICHT)"
+            );
+        const kb2 = Math.min(kb * L.ansatz, H * LEBENSLAUF.ansatzMax);
+        const [unten, oben] = [kb2 / kb, (H - kb2) / (H - kb)];
+        const { istStamm, astVon } = stammUndAst(runMeta);
+        // der Ansatz jedes Asts am Stamm (vor der Form): der erste Punkt seines Laufs
+        const ansatz = new Map();
+        for (const s of segs)
+            if (!ansatz.has(s.runId) && s.runId === astVon(s.runId)) ansatz.set(s.runId, s.p0.slice());
+        const lot = (y) => (y >= kb ? kb2 + (y - kb) * oben : y > 0 ? y * unten : y);
+        const quer = (y2) => {
+            const u = Math.min(1, Math.max(0, (y2 - kb2) / (H - kb2)));
+            return L.breite * (1 - L.kegel * u) * (1 + L.kuppel * u * u);
+        };
+        const gesehen = new Set();
+        const forme = (q, run) => {
+            if (gesehen.has(q)) return;
+            gesehen.add(q);
+            const y2 = lot(q[1]);
+            const w = run == null || istStamm(run) ? -1 : astVon(run);
+            const a = w >= 0 ? ansatz.get(w) : null;
+            if (a) {
+                const k = quer(y2);
+                q[0] = a[0] + (q[0] - a[0]) * k;
+                q[2] = a[2] + (q[2] - a[2]) * k;
+            }
+            q[1] = y2;
+        };
+        for (const s of segs) {
+            forme(s.p0, s.runId);
+            forme(s.p1, s.runId);
+        }
+        for (const l of laub) forme(l.pos, l.run);
+        for (const l of schirm) forme(l.pos, l.run);
+        // der untere Kranz: gemessen über die Länge der belaubten Krone (vom tiefsten Blatt zum Wipfel)
+        let yL = H;
+        for (const l of laub) yL = Math.min(yL, l.pos[1]);
+        if (L.tot > 0 && H > yL)
+            for (const liste of [laub, schirm]) {
+                const lebt = liste.filter((l) => (l.pos[1] - yL) / (H - yL) >= L.tot);
+                liste.length = 0;
+                for (const l of lebt) liste.push(l);
+            }
+        return unten;
     }
     function stammAusKrone(leaves, blattMass) {
         const N = STAMM_KRONE.azimute,
@@ -2424,15 +2492,12 @@
     // ist der Hub DES SCHAFTS nur, was der Stamm unter der Krone wuchs (kb − yb): die gestreckte Krone ist Krone, und die
     // Sichthöhe (Höhe ohne Hub, der Wirt `_foundryGruppenHoehe`) misst sie mit — sonst las die Stufenwahl die Bestands-
     // Buche mit 8–9 statt 16–18 m und die Eiche unter der Referenz-Höhe (T2-Nachbesserung, gate:foundry-crossfade).
-    // DIE JUGEND TRÄGT KEINEN SCHAFT (`jung`, stoffe.K5#2, JUGEND in `treeParams`): den Schaft schuf der Schatten des
-    // Bestands, der die unteren Äste nahm — der Jungwuchs steht im Licht, seine Krone reicht zum Grund. Er wächst in seiner
-    // Form auf dieselbe Höhe h0 + dh (das Maß der Art, die Welt pflanzt ihn in `alter` × seiner Größe, gekappt auf das Maß seiner
-    // Kohorte: `SUKZESSION.kappe` im Stamm, w13-jung-gestalt): jeder Punkt × (h0 +
-    // dh) / h0 um den Fuß, die Radien bleiben die des Welt-Maßes (der Stamm aus der Krone, die Konifere H/D = hd); kein Hub (Rückgabe 0, die Sichthöhe misst die
-    // ganze Gestalt). Bis w12-riesenhalm hob der Hub das junge Skelett — weniger Ordnungen, die halbe Form-Höhe — auf die
-    // Höhe des gewachsenen: je jünger, desto länger der kahle Schaft unter einer kleinen Krone (Kronen-Fuß der Tanne @0,06
-    // bei 0,51 H, gewachsen 0,34 H; die Fichte 0,40 gegen 0,26) — aus dem Jungwuchs der Narbe ragten Riesenhalme.
-    function schaftHub(segs, leaves, runMeta, ziel, krone, jung, fuss) {
+    // DIE JUGEND trägt den Hub ihres Stands wie der gewachsene Baum — ihre Krone bis zum Grund gibt ihr danach die Form des
+    // Lebenslaufs (`lebenslaufForm`: der Kronenansatz × alter, lebenslauf#2). Bis lebenslauf#2 wuchs der Jungwuchs ohne Hub,
+    // jeder Punkt × (h0 + dh) / h0 um den Fuß: der junge Baum war der verkleinerte Altbaum (Eiche 1 · 10 · 50 a dasselbe Skelett,
+    // Kronenbreite ÷ Höhe 0,61, breiter als der gewachsene 0,38). Den Riesenhalm (w12: der Hub hob die kleine Krone auf einen
+    // kahlen Schaft, Tanne @0,06 Kronen-Fuß 0,51 H) hält die Form fern — der Ansatz fällt mit dem Alter.
+    function schaftHub(segs, leaves, runMeta, ziel, krone, fuss) {
         let h0 = 0,
             yb = Infinity;
         const erst = new Set();
@@ -2447,13 +2512,6 @@
         const dh = ziel === null ? 0 : ziel - h0;
         const frei = ziel === null && fuss > 0 && fuss < 1;
         if (!(dh > 0) && !frei) return 0;
-        if (jung) {
-            const [k, gewachsen] = [(h0 + dh) / h0, new Set()];
-            const wachse = (q) => gewachsen.has(q) || (gewachsen.add(q), (q[0] *= k), (q[1] *= k), (q[2] *= k));
-            for (const q of segs) (wachse(q.p0), wachse(q.p1));
-            for (const l of leaves) wachse(l.pos);
-            return 0;
-        }
         const streck = (yb + dh) / yb;
         let kb = krone > 0 ? (1 - krone) * (h0 + dh) : 0;
         if (frei) {
@@ -2992,8 +3050,15 @@
         // Sämling trägt wenige, große Blätter). Den Schaft des Bestands trägt die Jugend nie (`schaftHub` mit `jung`). Unter
         // fünf Ordnungen trägt ein Sämling sein Laub nur am Wipfel: der Karst @0,06 mit vier stand mit dem Kronen-Fuß bei
         // 0,34–0,47 H, gewachsen 0,12–0,25 H (gate:phyto-core „Jugend", w12-riesenhalm) — bis dahin hielt JUGEND.tiefe 3.
-        if (alter > 0 && alter < 1 && ph.kind === "tree" && !ph.tot) {
+        // DAS ALTER IST EIN GESETZ (lebenslauf#2): `alter` ≠ 1 trägt jeder lebende Baum — jung (< 1) und alt (> 1, die Größe über
+        // der Größe 1 der Ertragstafel); seine Tafel (`lebensKurve`) nennt die Jahre, aus denen die Form und die Borke folgen
+        // (`baumLebenslauf`). Die Jugend wächst dazu in weniger Ordnungen (unten).
+        if (alter > 0 && alter !== 1 && ph.kind === "tree" && !ph.tot) {
             P.alter = alter;
+            P.lebensKurve = lebensKurveDerArt(ph);
+            P.borke = baumLebenslauf(alter, P.lebensKurve).borke;
+        }
+        if (alter > 0 && alter < 1 && ph.kind === "tree" && !ph.tot) {
             if (P.crownBase) P.crownBase *= alter;
             if (P.flare) P.flare *= alter;
             P.leafSize *= Math.pow(alter, -0.25);
@@ -3007,6 +3072,62 @@
         return P;
     }
     const JUGEND = Object.freeze({ tiefe: 5, tiefeAb: 0.5 });
+    // DER LEBENSLAUF DES BAUMS (karte2.leben.pflanzen.lebenslauf#2): die Gestalt folgt dem Alter, nie der Größe allein — der junge
+    // Baum ist kein verkleinerter Altbaum. Eingang: `alter` = R, die Höhe in Größen 1 der Art (die Welt pflanzt ihn in R × seiner
+    // Größe; R(A) die Ertragstafel FOREST_ERTRAG der Art), und ihre Tafel (`lebensKurve`); τ = A / A₁ das Alter in Reife-Altern
+    // (A₁ das Alter der Größe 1: Eiche 75, Buche 72, Birke 39, Kiefer 123 a; ohne Tafel — der Mammut — τ = R). Bei R = 1 ist jede
+    // Zahl 1 bzw. 0: der gewachsene Baum, byte-gleich.
+    //   breite   die Krone quer: Kronenbreite ÷ Höhe ∝ H^½ — Kronen-⌀ ∝ BHD (Demchik et al. 2017, GTR NRS-P-167: Kronenfläche
+    //            = 3,253 · BHD^2,004, 45 freistehende Eichen, BHD 9–92 cm, r² 0,93; Hemery et al. 2005 Kronen-⌀ ÷ BHD 17–26) und
+    //            H ∝ BHD^⅔ (McMahon 1973, die elastische Ähnlichkeit) → Kronen-⌀ ∝ H^1,5. Der Keimling nie unter `breiteMin`
+    //            (die Ähnlichkeit trägt erst den verholzten Baum; UNGEPRÜFT).
+    //   kegel    der junge Kegel um den Wipfeltrieb: die Krone verjüngt sich zum Wipfel auf 1 − kegel·(1 − R)
+    //   kuppel   die flache Kuppel des Altbaums: die Krone am Wipfel × 1 + kuppel·(1 − 1/R) — der Leittrieb verliert sich (UNGEPRÜFT)
+    //   ansatz   der Kronenansatz: jung × R (die Krone reicht zum Grund, JUGEND), alt × R^ansatzAlt (die Selbstastung geht
+    //            weiter: astfreier Schaft im Alter 100 Buche 16 m, Eiche 11 m bei 27 m Oberhöhe — waldwissen.net, Wertholz-
+    //            produktion im Laubholz: Ansatz ÷ Höhe 0,48–0,53 und 0,37–0,45), nie über `ansatzMax` der Höhe
+    //   tot      der untere Kranz der alten Krone stirbt: das Laub unter tot·(1 − 1/R) der Kronenlänge fällt (die Totäste)
+    //   borke    die Furchen der Rinde: 0 die glatte Rinde der Jugend (Spiegelrinde), 1 die Borke der Art; sie reißt im Fenster
+    //            `borkeAuf` der Reife auf — die Stieleiche zwischen 15 und 30 a (Universität Göttingen, Forstbotanik, Steckbrief
+    //            Stieleiche; τ 0,2–0,4 der Eichen-Tafel; die übrigen Arten im selben Anteil ihrer Reife, UNGEPRÜFT) — und furcht
+    //            sich danach tiefer, × τ^borkeAlt (Leser: buildTubeGesetz, die Furchen-Tiefe; die Fuß-Borke der Birke)
+    const LEBENSLAUF = Object.freeze({
+        breite: 0.5,
+        breiteMin: 0.5,
+        kegel: 0.85,
+        kuppel: 0.6,
+        ansatzAlt: 0.25,
+        ansatzMax: 0.75,
+        tot: 0.3,
+        borkeAuf: Object.freeze([0.2, 0.4]),
+        borkeAlt: 0.5,
+    });
+    // die Ertragstafel einer Art aus ihrem Phänotyp (die Höhe der Größe 1 `hoeheM`: gate:phyto-core hält Tafel und PRESETS gleich)
+    // — der Name der Kurve, null ohne Tafel
+    function lebensKurveDerArt(ph) {
+        const K = FOREST_ERTRAG.kurven;
+        for (const n of Object.keys(K)) if (K[n].hoeheM === ph.hoeheM) return n;
+        return null;
+    }
+    function baumLebenslauf(alter, kurve) {
+        const L = LEBENSLAUF,
+            R = alter;
+        if (!(R > 0)) throw new Error(`[phyto] der Lebenslauf braucht ein Alter (alter ${alter}, KERN-PFLICHT)`);
+        const K = kurve ? forestErtragKurve(kurve) : null;
+        const tau = K ? K.alter(R) / K.alter(1) : R;
+        const auf = Math.min(1, Math.max(0, (tau - L.borkeAuf[0]) / (L.borkeAuf[1] - L.borkeAuf[0])));
+        return Object.freeze({
+            R,
+            tau,
+            jahre: K ? K.alter(R) : null,
+            breite: Math.max(L.breiteMin, Math.pow(R, L.breite)),
+            kegel: R < 1 ? L.kegel * (1 - R) : 0,
+            kuppel: R > 1 ? L.kuppel * (1 - 1 / R) : 0,
+            ansatz: R < 1 ? R : Math.pow(R, L.ansatzAlt),
+            tot: R > 1 ? L.tot * (1 - 1 / R) : 0,
+            borke: auf * auf * (3 - 2 * auf) * Math.pow(tau, L.borkeAlt),
+        });
+    }
 
     // DER EINE IMPOSTOR-RAHMEN (Studio v36, phytogenesis bakeImpostorAtlas — „Drähte statt
     // Kopien", 08.07.): Bake-Kamera UND Billboard-Quad ALLER Leser (AnazhRealm-Main ·
@@ -5269,7 +5390,11 @@
             // senkt foundry-core buildInstance das Detail, und jede Röhre gibt Seiten ab — die Seiten-Zahl folgt dem Budget.
             if (P._roehreDetail > 0 && P._roehreDetail < 1) R = Math.max(5, Math.floor(R * P._roehreDetail));
         }
-        const depth = prof.depth * lerp(0.28, 1, bthick),
+        // DIE BORKE IM LEBENSLAUF (`P.borke`, baumLebenslauf): die Furchen-Tiefe der Art wächst aus der glatten Rinde der Jugend
+        // (die Tiefe der Art `smooth`, nie tiefer als die Art selbst) — 0 glatt, 1 die Borke der Art, darüber tiefer; ohne Alter 1.
+        const glatt = Math.min(prof.depth, barkProfile({ barkType: "smooth" }).depth),
+            artTiefe = P.borke == null ? prof.depth : glatt + (prof.depth - glatt) * P.borke;
+        const depth = artTiefe * lerp(0.28, 1, bthick),
             lichenA = prof.lichen * 0.6; // __lichen existierte in keinem Regime — der alte Guard fiel IMMER auf 0.6
         const lichenCol = new THREE.Color(0x8a946a),
             mossCol = new THREE.Color(0x556a3a);
@@ -5384,8 +5509,11 @@
                         const an = clamp((st - sw) / 0.05, 0, 1) * wz;
                         for (let k = 0; k < 3; k++) pap[k] = lerp(pap[k], BR.dunkel[k], an);
                     }
-                    const kante = BR.borke * P.height * (1 + BR.borkeZacke * (2 * fbm2(a * 4.3 + seed, 2.1) - 1));
-                    const fB = clamp((kante - c[1]) / (BR.fussRaster * 1.5) + 0.5, 0, 1);
+                    // die Fuß-Borke steigt mit dem Alter (`P.borke`, baumLebenslauf): die junge Birke trägt keine, die alte höher
+                    const fussB = P.borke == null ? 1 : P.borke;
+                    const kante =
+                        BR.borke * fussB * P.height * (1 + BR.borkeZacke * (2 * fbm2(a * 4.3 + seed, 2.1) - 1));
+                    const fB = fussB > 0 ? clamp((kante - c[1]) / (BR.fussRaster * 1.5) + 0.5, 0, 1) : 0;
                     if (fB > 0) {
                         const tr = tri(a * BR.borkeRisse + fbm2(a * 1.6 + seed, c[1] * 2.2) * 1.4);
                         const platte = clamp((tr - 0.3) / 0.4, 0, 1); // 0 = Riss, 1 = graue Platte
@@ -9693,6 +9821,9 @@
         treePhenotype: treePhenotype,
         artPhaenotyp: artPhaenotyp, // K24 — der Phänotyp einer Art: Gesetz ⊕ Phänotyp-Zeile (Wirt, Linsen, treeParams)
         treeParams: treeParams, // K24 — DIE EINE Ableitung Dials → P (Studio, Foundry-Worker)
+        LEBENSLAUF: LEBENSLAUF, // lebenslauf#2 — die Gestalt des Alters (Krone, Ansatz, Totäste, Borke)
+        baumLebenslauf: baumLebenslauf,
+        lebensKurveDerArt: lebensKurveDerArt,
         stufenRezept: stufenRezept, // K24 — das Rezept einer Bau-Stufe (foundry-core emitTree delegiert)
         WUCHS_BILD: WUCHS_BILD, // wuchs1 — DER WUCHS AM BILD: wuchs(saat, d), das Band (1 px Fehler, Sprung ≤ 1 px)
         wuchsAnfang: wuchsAnfang, // wuchs2 — wie viele Läufe der Reihe am Detail d stehen (Durchmesser ≥ 1 px)

@@ -361,6 +361,138 @@ function rasterMass(quellen) {
         return Object.assign({ fall: `${presetId}-s${seed}-L1`, teile: a && a.meshes ? a.meshes.length : 0 }, PCv.lagenZaehler(true));
     });
 }
+// (LB) DER LEBENSLAUF DES BAUMS (karte2.leben.pflanzen.lebenslauf#2, rein im vm — `--lebenslauf` fährt sie allein): die Gestalt
+// folgt dem Alter (phyto-core `baumLebenslauf` · `lebenslaufForm` · die Borke in buildTubeGesetz). Je Art derselbe Same bei
+// 1 · 10 · 50 · 150 Jahren (ov `alter` = R(A) ihrer Ertragstafel, `forestErtragKurve`), gelesen am Gewachsenen: das Skelett
+// (`skelettDerGestalt`: Kronenbreite ÷ Höhe über acht Azimute der Blatt-Anker, Kronenansatz = tiefstes Blatt ÷ Höhe), die Borke an
+// der echten Röhre (foundry `buildTube` am geraden Stamm-Stück mit dem P des Baums: je Ring (p90 − p10) ÷ p50 des Radius) und die
+// Dreiecke der L0 und L1 gegen ihre Zeile. Die Bänder: BREITE ÷ Höhe wächst mit dem Alter, 150 a ≥ LB_BAND.breite × 10 a (Kronen-⌀
+// ∝ BHD, Demchik et al. 2017; H ∝ BHD^⅔, McMahon 1973 → B/H ∝ √R, für die vier Arten 2,1–2,5); der ANSATZ der Jugend ≤
+// LB_BAND.jung der Höhe (die Krone reicht zum Grund), steigt mit dem Alter, die Buche im Alter 100 im Band der astfreien
+// Schaftlänge 16 m bei 27–33 m (waldwissen.net); die BORKE des Keimlings (und der Eiche mit 10 a: sie reißt erst mit 15–30 a auf,
+// Universität Göttingen) ≤ LB_BAND.glatt der Borke mit 150 a, die Buche bleibt glatt. Die Mutanten „verkleinerter Altbaum“ (die
+// Form des Lebenslaufs fällt: der junge Baum ist der gewachsene im kleineren Maß) und „zeitlose Borke“ (die Borke ohne die Jahre)
+// MÜSSEN an jeder ihrer Arten unter ihrem Namen rot werden, nur unter ihm.
+const LB_ARTEN = ["eiche", "buche", "birke", "kiefer"];
+const LB_JAHRE = [1, 10, 50, 150];
+const LB_BAND = { breite: 1.8, jung: 0.3, buche100: [0.48, 0.59], glatt: 0.6, bucheGlatt: 0.3 };
+const LB_MUTANTEN = {
+    "verkleinerter Altbaum": ["schaft *= lebenslaufForm(segs, leaves, schirmNur, runMeta, baumLebenslauf(P.alter, P.lebensKurve));", "schaft *= 1;", LB_ARTEN],
+    "zeitlose Borke": ["P.borke = baumLebenslauf(alter, P.lebensKurve).borke;", "", ["eiche", "birke", "kiefer"]],
+};
+function lebenslaufMass(quellen, mitKosten) {
+    const kanal = kanalImVm(quellen);
+    const buch = kanal({ type: "get-book" });
+    const PCv = kanal.kern("__phytoCore"),
+        skel = kanal.kern("skelettDerGestalt"),
+        roehre = kanal.kern("buildTube"),
+        T = kanal.kern("THREE");
+    if (!PCv || typeof PCv.forestErtragKurve !== "function" || typeof skel !== "function" || typeof roehre !== "function")
+        return { fehlt: "forestErtragKurve / skelettDerGestalt / buildTube im Faden" };
+    const zeile = buch.renderConfig.lod.budget.tree;
+    const gestalt = (art, jahre) => {
+        const alter = PCv.forestErtragKurve(art).R(jahre);
+        const s = skel(art, 1, 0, { alter });
+        const L = s.nodes.leaves;
+        let H = 0;
+        for (const q of s.nodes.segs) H = Math.max(H, q.p0[1], q.p1[1]);
+        for (const l of L) H = Math.max(H, l.pos[1]);
+        let b = 0,
+            y0 = H;
+        for (let k = 0; k < 8; k++) {
+            const [c, si] = [Math.cos((k / 8) * Math.PI), Math.sin((k / 8) * Math.PI)];
+            let [lo, hi] = [Infinity, -Infinity];
+            for (const l of L) ((lo = Math.min(lo, l.pos[0] * c + l.pos[2] * si)), (hi = Math.max(hi, l.pos[0] * c + l.pos[2] * si)));
+            b += (hi - lo) / 8;
+        }
+        for (const l of L) y0 = Math.min(y0, l.pos[1]);
+        // die Borke an der echten Röhre: ein gerades Stamm-Stück (12 Ringe, Radius 5 % der Höhe) mit dem P dieses Baums
+        const P = s.P,
+            r0 = 0.05 * P.height,
+            geos = [];
+        const ringe = Array.from({ length: 12 }, (_, i) => ({ c: [0, P.height * (0.05 + 0.02 * i), 0], r: r0, sway: 0, depth: 0 }));
+        roehre(geos, ringe, P, new T.Color(P.barkA), new T.Color(P.barkB), r0, true, undefined, 0);
+        const p = geos[0].attributes.position.array,
+            je = new Map();
+        for (let i = 0; i < p.length; i += 3) {
+            const k = Math.round(p[i + 1] * 1e4);
+            if (!je.has(k)) je.set(k, []);
+            je.get(k).push(Math.hypot(p[i], p[i + 2]));
+        }
+        let [furche, n] = [0, 0];
+        for (const v of je.values()) {
+            if (v.length < 6) continue;
+            v.sort((x, y) => x - y);
+            const q = (f) => v[Math.floor(f * (v.length - 1))];
+            ((furche += (q(0.9) - q(0.1)) / q(0.5)), n++);
+        }
+        const g = { jahre, alter, breite: b / H, ansatz: y0 / H, borke: furche / Math.max(1, n), glatt: P.barkType === "smooth" };
+        if (mitKosten)
+            g.tris = [0, 1].map((lod) => {
+                const a = kanal({ type: "build-asset", presetId: art, seed: 1, lod, ov: { alter } });
+                let t = 0;
+                for (const m of (a && a.meshes) || []) {
+                    if (!m.position) continue;
+                    const ix = m.index && (m.index.array || m.index);
+                    t += ix ? ix.length / 3 : (m.position.array || m.position).length / 9;
+                }
+                return Math.round(t);
+            });
+        return g;
+    };
+    return {
+        zeile: [zeile[0].tris, zeile[1].tris],
+        faelle: LB_ARTEN.map((art) => ({ art, reihe: LB_JAHRE.map((j) => gestalt(art, j)), hundert: art === "buche" ? gestalt(art, 100) : null })),
+    };
+}
+function lebenslaufUrteil(M) {
+    if (M.fehlt) return [{ name: "kern", art: "-", wort: M.fehlt }];
+    const v = [];
+    const zahl = (r, k) => r.map((x) => x[k].toFixed(3)).join(" · ");
+    for (const f of M.faelle) {
+        const r = f.reihe,
+            [jung, zehn, , alt] = r,
+            steigt = (k) => r.every((x, i) => i === 0 || x[k] >= r[i - 1][k] - 0.005);
+        const krone = [];
+        if (!(alt.breite >= LB_BAND.breite * zehn.breite) || !steigt("breite"))
+            krone.push(`Kronenbreite ÷ Höhe bei ${LB_JAHRE.join("/")} a ${zahl(r, "breite")} (150 a ≥ ${LB_BAND.breite} × 10 a, steigend)`);
+        if (!(zehn.ansatz <= LB_BAND.jung) || !steigt("ansatz"))
+            krone.push(`Kronenansatz ÷ Höhe ${zahl(r, "ansatz")} (10 a ≤ ${LB_BAND.jung}, steigend)`);
+        if (f.hundert && !(f.hundert.ansatz >= LB_BAND.buche100[0] && f.hundert.ansatz <= LB_BAND.buche100[1]))
+            krone.push(`Kronenansatz mit 100 a ${f.hundert.ansatz.toFixed(3)}, Band [${LB_BAND.buche100.join(", ")}] (waldwissen: 16 m astfrei bei 27–33 m)`);
+        if (krone.length)
+            v.push({ name: "verkleinerter Altbaum", art: f.art, wort: `${f.art}-s1-L0: ${krone.join("; ")} — die Gestalt folgt dem Alter nicht (Täter: lebenslaufForm in growSkeleton, phyto-core baumLebenslauf)` }); // prettier-ignore
+        const borke = alt.glatt
+            ? alt.borke <= LB_BAND.bucheGlatt
+            : jung.borke <= LB_BAND.glatt * alt.borke && (f.art !== "eiche" || zehn.borke <= LB_BAND.glatt * alt.borke);
+        if (!borke)
+            v.push({ name: "zeitlose Borke", art: f.art, wort: `${f.art}-s1-L0: Furchen-Tiefe der Röhre bei ${LB_JAHRE.join("/")} a ${zahl(r, "borke")} (${alt.glatt ? `glatt ≤ ${LB_BAND.bucheGlatt}` : `jung ≤ ${LB_BAND.glatt} × 150 a`}) — die Borke folgt den Jahren nicht (Täter: P.borke in treeParams, buildTubeGesetz)` }); // prettier-ignore
+        for (const x of r)
+            if (x.tris)
+                x.tris.forEach((t, lod) => {
+                    if (t > M.zeile[lod]) v.push({ name: "Kosten", art: f.art, wort: `${f.art}-s1-L${lod} mit ${x.jahre} a: ${t} Dreiecke > ${M.zeile[lod]}` });
+                });
+    }
+    return v;
+}
+function lebenslaufWand(fails) {
+    const kernText = ausDatei(path.join(__dirname, "..", "phyto-core.js"));
+    const M = lebenslaufMass({}, true);
+    const rot = lebenslaufUrteil(M);
+    fails.push(...rot.map((x) => "Lebenslauf: " + x.wort));
+    const lS = Object.entries(LB_MUTANTEN).map(([name, [alt, neu, arten]]) => {
+        if (kernText.split(alt).length !== 2) return `${name}: die Mutante greift nicht (${kernText.split(alt).length - 1} Stellen)`;
+        const r = lebenslaufUrteil(lebenslaufMass({ "phyto-core.js": kernText.replace(alt, neu) }, false));
+        const ok = r.every((x) => x.name === name) && arten.every((a) => r.some((x) => x.art === a)) && r.length === arten.length;
+        return ok ? null : `${name}: rot als [${r.map((x) => x.name + "@" + x.art).join(",") || "—"}]`;
+    });
+    const lOk = lS.every((x) => x === null);
+    console.log(
+        `Lebenslauf-Wand (LB): ${(M.faelle || []).map((f) => `${f.art} B/H ${f.reihe.map((x) => x.breite.toFixed(2)).join("/")} Ansatz ${f.reihe.map((x) => x.ansatz.toFixed(2)).join("/")} Borke ${f.reihe.map((x) => x.borke.toFixed(2)).join("/")} L0 ${f.reihe.map((x) => (x.tris ? x.tris[0] : "-")).join("/")}${f.hundert ? ` Ansatz@100 ${f.hundert.ansatz.toFixed(2)}` : ""}`).join(" · ")} bei ${LB_JAHRE.join("/")} a · ` + // prettier-ignore
+            `Selbsttest (${Object.keys(LB_MUTANTEN).join(" · ")}) ${lOk ? "✅" : "❌ " + lS.filter(Boolean).join(" · ")}`
+    );
+    if (!lOk) fails.push("Selbsttest der Lebenslauf-Wand feuert nicht");
+}
 function rasterUrteil(mess) {
     const v = [];
     for (const m of mess) {
@@ -610,6 +742,11 @@ function bildUrteil(mess, tafel) {
 }
 
 hauptLauf(async () => {
+    if (process.argv.includes("--lebenslauf")) {
+        const lf = [];
+        lebenslaufWand(lf);
+        return wandEnde(lf, "die Gestalt des Baums folgt seinem Alter (Lebenslauf-Wand LB, rein im vm).");
+    }
     if (!fs.existsSync(DIR)) {
         console.error(
             `❌ Keine Goldens in ${path.relative(process.cwd(), DIR)} — erst 'node scripts/mint-asset-goldens.cjs'.`
@@ -1400,6 +1537,8 @@ hauptLauf(async () => {
                 `Selbsttest (Rechteck · Inneres je Pixel) ${rOk ? "✅" : "❌ " + rS.filter(Boolean).join(" · ")}`
         );
         if (!rOk) fails.push("Selbsttest der Raster-Wand feuert nicht");
+        // (LB) der Lebenslauf des Baums und sein Selbsttest (rein im vm)
+        lebenslaufWand(fails);
     }
 
     // DIE GESTALTEN-WAND — die Zeile und ihr Selbsttest: (14) das Selbsttest-Rezept mit V 2 MUSS als Lüge rot werden;
