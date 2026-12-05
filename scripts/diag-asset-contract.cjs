@@ -475,8 +475,13 @@ function lebenslaufUrteil(M) {
     }
     return v;
 }
+// DER EINE LESER DES PHYTO-KERNS (gate:source-probes, Quelltext-Wand): die Mutanten der Wände (R) und (LB) schneiden in denselben Text
+let _phytoKernText = null;
+function phytoKernText() {
+    return _phytoKernText || (_phytoKernText = ausDatei(path.join(__dirname, "..", "phyto-core.js")));
+}
 function lebenslaufWand(fails) {
-    const kernText = ausDatei(path.join(__dirname, "..", "phyto-core.js"));
+    const kernText = phytoKernText();
     const M = lebenslaufMass({}, true);
     const rot = lebenslaufUrteil(M);
     fails.push(...rot.map((x) => "Lebenslauf: " + x.wort));
@@ -1522,7 +1527,7 @@ hauptLauf(async () => {
     // (R) DIE ARBEIT DES LAGEN-RASTERS und ihr Selbsttest: jede Mutante des Kerns (das ganze Rechteck gefragt · das Innere je
     // Pixel gezählt) MUSS an jedem Fall unter IHREM Namen rot werden, und nur unter ihm
     if (!tafelSchreiben) {
-        const kernText = ausDatei(path.join(__dirname, "..", "phyto-core.js"));
+        const kernText = phytoKernText();
         const rMess = rasterMass();
         const rRot = rasterUrteil(rMess);
         fails.push(...rRot.map((x) => "Raster: " + x.wort));
