@@ -336,6 +336,14 @@
     function fein(m) {
         return _detail.feinM > 0 && m <= _detail.feinM;
     }
+    // DAS FEINE DES UMRISSES (eine Stufe verliert nur Feines, nie den Umriss): ein Teil, das die Hülle des Tors trägt (die Rose an der
+    // Spitze des offenen Flügels, der Kreis Vitruvs), fällt nur unter dem Pixel-Gesetz seiner Stufe (`feinM` der Stufe), nie unter dem
+    // Hebel der Kosten (`vergroebert` lässt das Feine um den Überschuss wachsen: die Rose 3,2 cm fiel ab dem ersten Schritt, der Kreis
+    // 13 cm ab f ≈ 4,5 — die L2 stand 11,5 cm flacher bzw. 50 cm schmaler als die L0). Gröber wird es wie jedes Teil.
+    function feinUmriss(m) {
+        var g = _detail.feinStufeM != null ? _detail.feinStufeM : _detail.feinM;
+        return g > 0 && m <= g;
+    }
     function umfangMit(D, r, hoechst) {
         var n = Math.ceil(Math.PI / Math.acos(Math.max(-1, 1 - D.sehneM / r)));
         return Math.max(D.umfangMin, Math.min(hoechst, n));
@@ -384,6 +392,39 @@
         if (schl) _abtast.set(schl, A);
         return A;
     }
+    // DER UMRISS DER RÖHRE (eine Stufe verliert nur Feines, nie den Umriss): die gröbere Stufe legt ihre n Segmente nach dem Sehnen-
+    // Gesetz — die Ecken fielen dazwischen, und die Röhre schnitt ihre äußersten Punkte ab (der Scheitel, die Volute der Leier: die L2
+    // stand bis 7 cm schmaler). Hier rückt je Achse (x, y, z) der Knoten, der dem Minimum und dem Maximum der Kurve am nächsten liegt,
+    // genau auf sie (nur nach innen zwischen seine Nachbarn, je Knoten höchstens eine Ecke): dieselbe Zahl Segmente, kein Dreieck mehr,
+    // der Umriss der Achse liegt auf der Kurve. Die Stufe 0 (TOR_DETAIL) legt ihre Knoten wie bisher.
+    function umrissKnoten(kurve, N, n, bogen) {
+        if (n < 3) return bogen;
+        var t = [], i, j, P = [];
+        for (i = 0; i <= n; i++) t.push(bogen(i / n));
+        for (i = 0; i <= N; i++) P.push(kurve.getPointAt(i / N, new THREE.Vector3()).toArray());
+        var fest = new Uint8Array(n + 1);
+        fest[0] = fest[n] = 1;
+        for (var ax = 0; ax < 3; ax++) {
+            var lo = 0, hi = 0;
+            for (i = 1; i <= N; i++) {
+                if (P[i][ax] < P[lo][ax]) lo = i;
+                if (P[i][ax] > P[hi][ax]) hi = i;
+            }
+            if (P[hi][ax] - P[lo][ax] < 1e-6) continue;
+            [lo, hi].forEach(function (e) {
+                var te = e / N, best = -1;
+                for (j = 1; j < n; j++) if (!fest[j] && t[j - 1] < te && te < t[j + 1] && (best < 0 || Math.abs(t[j] - te) < Math.abs(t[best] - te))) best = j;
+                if (best > 0) {
+                    t[best] = te;
+                    fest[best] = 1;
+                }
+            });
+        }
+        return function (u) {
+            var x = u * n, k = Math.min(n - 1, Math.floor(x));
+            return t[k] + (t[k + 1] - t[k]) * (x - k);
+        };
+    }
     // D: das Gesetz der Teilung (Standard: das laufende); D0: ein zweites, im SELBEN Abtasten gezählt (`n0` — das Kosten-Buch zählt die L0 mit).
     function sehnenKurve(kurve, hoechst, D, D0) {
         D = D || _detail;
@@ -408,6 +449,7 @@
             var d = dichte[hi] - dichte[lo];
             return Math.min(1, (lo + (d > 0 ? (z - dichte[lo]) / d : 0)) / N);
         };
+        if (D !== TOR_DETAIL) bogen = umrissKnoten(kurve, N, n, bogen);
         var c = new THREE.Curve();
         c.getPoint = function (u, ziel) { return kurve.getPointAt(bogen(u), ziel); };
         c.getPointAt = c.getPoint;
@@ -416,9 +458,13 @@
         return { kurve: c, n: n, n0: D0 ? Math.max(2, Math.min(hoechst, Math.ceil(summe0) + 1)) : 0 };
     }
     // Ein Ring: der Kreis R trägt die Krümmung 1 / R (∫ = 2π √(R / 8ε)), mindestens `ringMin` Seiten (die Rosette bleibt rund).
-    function ringGeometrie(R, r, umfangHoechst, laengsHoechst) {
+    // Ein Ring des Umrisses (`umriss`) trägt in jeder gröberen Stufe eine Ecke in jeder der vier Achsen (die Teilung auf ein Vielfaches
+    // von 4 gerundet): sein Umfang darf zur Sehne werden, seine Ausdehnung nie (der Kreis Vitruvs stand in der L2 27 cm schmaler).
+    function ringGeometrie(R, r, umfangHoechst, laengsHoechst, umriss) {
         var laengs = Math.ceil(2 * Math.PI * Math.sqrt(R / (8 * _detail.sehneM))), n = umfangTeilung(r, umfangHoechst);
-        return new THREE.TorusGeometry(R, breiteTreu(r, umfangMit(TOR_DETAIL, r, umfangHoechst), n), n, Math.max(_detail.ringMin, Math.min(laengsHoechst, laengs)));
+        var L = Math.max(_detail.ringMin, Math.min(laengsHoechst, laengs));
+        if (umriss && _detail !== TOR_DETAIL) L = Math.ceil(L / 4) * 4;
+        return new THREE.TorusGeometry(R, breiteTreu(r, umfangMit(TOR_DETAIL, r, umfangHoechst), n), n, L);
     }
     // Die Scheibe des Leucht-Rings: die L0 trägt 40 Seiten, jede Stufe die Teilung ihres Sehnen-Fehlers (π / acos(1 − ε / R)).
     function kreisTeilung(R) {
@@ -801,9 +847,9 @@
     }
     // ═══ Geometrie-Hilfen (byte-treu, Z.46–51; Röhren und Ringe teilen nach dem Detail-Gesetz) ═══
     // prettier-ignore
-    function tubeMesh(pts,r,m,seg,rad,r0){var kv=new THREE.CatmullRomCurve3(pts,false,'centripetal');if(fein(2*r))return buche(_buch?roehreL0(kv,r0||r,seg||140,rad||8):0,new THREE.Group());var sk=sehnenKurve(kv,seg||140,null,_buch?TOR_DETAIL:null),n=umfangTeilung(r,rad||8);return buche(_buch?2*sk.n0*umfangMit(TOR_DETAIL,r0||r,rad||8):0,new THREE.Mesh(new THREE.TubeGeometry(sk.kurve,sk.n,breiteTreu(r,umfangMit(TOR_DETAIL,r,rad||8),n),n,false),m));}
+    function tubeMesh(pts,r,m,seg,rad,r0,umriss){var kv=new THREE.CatmullRomCurve3(pts,false,'centripetal');if(umriss?feinUmriss(2*r):fein(2*r))return buche(_buch?roehreL0(kv,r0||r,seg||140,rad||8):0,new THREE.Group());var sk=sehnenKurve(kv,seg||140,null,_buch?TOR_DETAIL:null),n=umfangTeilung(r,rad||8);return buche(_buch?2*sk.n0*umfangMit(TOR_DETAIL,r0||r,rad||8):0,new THREE.Mesh(new THREE.TubeGeometry(sk.kurve,sk.n,breiteTreu(r,umfangMit(TOR_DETAIL,r,rad||8),n),n,false),m));}
     // prettier-ignore
-    function torusMesh(R,r,m,x,y,z){var l0=_buch?ringL0(R,r,8,20):0;if(fein(2*r))return buche(l0,new THREE.Group());var me=buche(l0,new THREE.Mesh(ringGeometrie(R,r,8,20),m));me.position.set(x,y,z);return me;}
+    function torusMesh(R,r,m,x,y,z,umriss){var l0=_buch?ringL0(R,r,8,20):0;if(umriss?feinUmriss(2*r):fein(2*r))return buche(l0,new THREE.Group());var me=buche(l0,new THREE.Mesh(ringGeometrie(R,r,8,20,umriss),m));me.position.set(x,y,z);return me;}
     // prettier-ignore
     function barBetween(x0,y0,x1,y1,m,z,th){if(fein(th||0.04))return buche(12,new THREE.Group());var dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy)||0.01;var b=new THREE.Mesh(new THREE.BoxGeometry(len,th||0.04,0.1),m);b.position.set((x0+x1)/2,(y0+y1)/2,z);b.rotation.z=Math.atan2(dy,dx);return buche(12,b);}
     // ── DIE LAGE IM VERBAND (STEIN_GESETZ, w4-genesis-tore) ──
@@ -955,7 +1001,7 @@
     }
     // Der große Ring (der Kreis Vitruvs): die Teilung des Ring-Gesetzes ohne die Kappe der kleinen Pässe (längs höchstens 64).
     function ringMesh(R, r, m, x, y, z) {
-        var me = buche(_buch ? ringL0(R, r, 8, 64) : 0, fein(2 * r) ? new THREE.Group() : new THREE.Mesh(ringGeometrie(R, r, 8, 64), m));
+        var me = buche(_buch ? ringL0(R, r, 8, 64) : 0, feinUmriss(2 * r) ? new THREE.Group() : new THREE.Mesh(ringGeometrie(R, r, 8, 64, true), m)); // der Kreis Vitruvs trägt den Umriss
         me.position.set(x, y, z);
         me.castShadow = true;
         if (me.geometry) ohneFuge(me.geometry, STEIN_NR.motiv);
@@ -1389,7 +1435,7 @@
             var strands=function(cnt,rh,hd,ph0,mat){for(var c=0;c<cnt;c++){var ph=ph0+c*(Math.PI*2/cnt)+rng()*0.1;var faellt=c%(_detail.straehnen||1);if(faellt&&!_buch)continue;var pts=[];for(var q=0;q<Fb.length;q++){var s=q/(Fb.length-1),er=Math.min(s,1-s),ramp=Math.max(0,1-er/0.12),rE=rh*(1+0.7*ramp),ang=ph+hd*turns*2*Math.PI*s;var off=Math.cos(ang)*rE,zz=Math.sin(ang)*rE;pts.push(new THREE.Vector3(Fb[q].x+fn[q][0]*off,Fb[q].y+fn[q][1]*off-ramp*0.18,zoBr+zz));}if(faellt){buche(roehreL0(new THREE.CatmullRomCurve3(pts,false,'centripetal'),fib,240,6));continue;}var t=tubeMesh(pts,fib*(_detail.straehnen||1),mat,240,6,fib);t.castShadow=true;gate.add(t);}};
             var ns=Math.round(6*dens);strands(ns,rho*1.05,1,0,bmatG);strands(ns,rho*0.8,-1,Math.PI/6,bmatB);if(HU){var bSt=4,bK=[];for(var bj=0;bj<2*bSt+1;bj++)bK.push([]);for(var bq=0;bq<Fb.length;bq++){var bs=bq/(Fb.length-1),ber=Math.min(bs,1-bs),bramp=Math.max(0,1-ber/0.12),bp=new THREE.Vector3(Fb[bq].x,Fb[bq].y-bramp*0.18,0);for(var bj=0;bj<2*bSt+1;bj++){var b0=bj<bSt?bj*0.12/bSt:bj===bSt?0.12:0.88+(bj-bSt-1)*0.12/bSt,b1=bj<bSt?(bj+1)*0.12/bSt:bj===bSt?0.88:0.88+(bj-bSt)*0.12/bSt;if(bs>=b0-1e-9&&bs<=b1+1e-9)bK[bj].push(bp);}}for(var bj=0;bj<2*bSt+1;bj++){var bE0=bj<bSt?bj*0.12/bSt:bj===bSt?0.12:1-(0.88+(bj-bSt)*0.12/bSt);hKette(HU,bK[bj],rho*1.05*(1+0.7*Math.max(0,1-bE0/0.12))+fib,bmatG,zoBr);}}
           }
-          if(p.wMono>0.03){var oc2=offsetFull(outOff+jambW*0.5),mt=tubeMesh(oc2,jambW*0.5*p.wMono+0.01,fmat,170,12);if(mt.geometry)ohneFuge(mt.geometry,STEIN_NR.mono+o*2+zi);mt.position.z=zO;hKette(HU,oc2,jambW*0.5*p.wMono+0.01,fmat,zO,mt.geometry);mt.castShadow=true;gate.add(mt);}
+          if(p.wMono>0.03){var oc2=offsetFull(outOff+jambW*0.5),mt=tubeMesh(oc2,jambW*0.5*p.wMono+0.01,fmat,170,12,0,o===orders-1);if(mt.geometry)ohneFuge(mt.geometry,STEIN_NR.mono+o*2+zi);mt.position.z=zO;hKette(HU,oc2,jambW*0.5*p.wMono+0.01,fmat,zO,mt.geometry);mt.castShadow=true;gate.add(mt);}   // der Strang der äußersten Ordnung trägt den Umriss (feinUmriss)
           if(o===0&&p.wMason>0.03){var rad2=jambW*p.wMason,ay=springY+D.rise;                       // Schlussstein zentral (von beiden Seiten sichtbar)
             var kbw=Math.max(0.12,M*0.28),kb=new THREE.Mesh(kastenUV(new THREE.BoxGeometry(kbw,rad2*1.25,dep*1.15),STEIN_NR.schluss,kbw,-kbw/2),fmat);kb.position.set(0,ay+rad2*0.12,0);kb.castShadow=true;gate.add(kb);hUm(HU,kb,fmat);
             var jw=buche(8,fein(rad2*0.68)?new THREE.Group():new THREE.Mesh(new THREE.OctahedronGeometry(rad2*0.34,0),amat));jw.position.set(0,ay+rad2*0.12,0);gate.add(jw);}
@@ -1433,7 +1479,7 @@
             var zw=segTopY(am)-topF;if(zw>0.09)grp.add(torusMesh(Math.min(ww*0.17,zw*0.42),0.013,laceMat,am,topF+zw*0.5,0));
           }
           var oRos=Math.min(0.15,Math.abs(apexX-hingeX)*0.16);                     // Halb-Rose am Scheitel (zwei Flügel → volle Rose) — Math.abs: auch rechter Flügel
-          if(oRos>0.05){var oy=apY-oRos*1.7;grp.add(torusMesh(oRos,0.016,laceMat,apexX,oy,0));var nf=5;for(var fi=0;fi<nf;fi++){var fa=fi/nf*6.2831;grp.add(torusMesh(oRos*0.33,0.011,laceMat,apexX+Math.cos(fa)*oRos*0.62,oy+Math.sin(fa)*oRos*0.62,0));}}
+          if(oRos>0.05){var oy=apY-oRos*1.7;grp.add(torusMesh(oRos,0.016,laceMat,apexX,oy,0,true));var nf=5;for(var fi=0;fi<nf;fi++){var fa=fi/nf*6.2831;grp.add(torusMesh(oRos*0.33,0.011,laceMat,apexX+Math.cos(fa)*oRos*0.62,oy+Math.sin(fa)*oRos*0.62,0));}}
           // (kein mittiger Griff — E/R öffnet; nichts soll vor dem Sheet stehen)
           grp.children.forEach(function(c){c.position.x-=hingeX;});grp.position.set(hingeX,0,zf);if(!_detail.tuerFest)grp.userData.side=side;return grp;
         };
@@ -1541,6 +1587,7 @@
         V.sehneM = D.sehneM * f;
         V.laengsM = D.laengsM * f;
         V.feinM = D.feinM * f;
+        V.feinStufeM = D.feinM; // das Feine des Umrisses bleibt beim Pixel der Stufe (`feinUmriss`)
         V.ringMin = Math.max(3, Math.round(D.ringMin / f));
         V.zylinder = Math.max(3, Math.round(D.zylinder / f));
         if (D.straehnen) V.straehnen = Math.round(D.straehnen * f);
