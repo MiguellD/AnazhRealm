@@ -178,6 +178,13 @@ class AnazhRealm_dirigent_regler {
                     const buch = modul.toLowerCase().replace("/", "-");
                     for (const n of namen) if (!n.startsWith("AnazhRealm.")) K.set(n, buch);
                 }
+                // DIE KARTE HEILT WIE IM ATLAS (`ordne`, scripts/lib/stamm.cjs): ein Name ohne Karte folgt seinem Vorgänger, in der
+                // Ordnung, in der die Bücher ihre Glieder an die Klasse hängten. Bis hier buchte die Uhr ihn als dirigent-takt
+                // (Meister-Welt 6.12.: `_verkehrNachKamera`, einer der Namen, die der Atlas „heilt beim nächsten --nach-karte“ nennt)
+                let vor = null;
+                for (const n of Object.getOwnPropertyNames(AnazhRealm.prototype))
+                    if (K.has(n)) vor = K.get(n);
+                    else if (vor) K.set(n, vor);
                 this._buchKarte = K;
                 if (this._buchJe) this._buchJe.clear();
             })
