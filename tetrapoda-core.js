@@ -3448,7 +3448,7 @@
     }
     // Die Welle bei dem Tempo U (m/s) des Leibs durch das Wasser: { hz, A (Schwanz-Ausschlag Spitze–Spitze, m), lambdaM, cMs, st }
     // (st null ohne Tempo — der stehende Fisch schlägt nicht). s = das Maß des Leibs gegen den des Gesetzes (f.mass, der Lachs 2):
-    // Welle und Ausschlag wachsen mit dem GEZEICHNETEN Leib (fischLeib zeichnet L × mass) — mit dem Leib des Gesetzes lief die
+    // Welle und Ausschlag wachsen mit dem GEZEICHNETEN Leib (`fischBiege` biegt L × mass) — mit dem Leib des Gesetzes lief die
     // Welle des Lachses doppelt so schnell, wie sein Leib sie trug, St am Bild 0,57 statt 0,286 (leben.tiere.bewegung S2).
     function fischWelle(U, F, s) {
         var W = F.welle,
@@ -3767,34 +3767,6 @@
             index: new Uint16Array(I),
             tris: I.length / 3,
         };
-    }
-    // Die Glieder des Leibs: f = der Fisch {x, y, z, gier, welle (φ, rad)}; schreibt out[3i … 3i+2] = x, z, Gier des Glieds i
-    // (0 am Kopf), die Mitte des Glieds auf der Welle (Blick +z, rechts = (cos Gier, −sin Gier)), seine Gier in der Tangente. Das
-    // Glied ist ueberlapp/n des Leibs lang; die Mitten liegen so, dass die Spitze des ersten den Kopf, die des letzten den
-    // Schwanz trifft (der gezeichnete Leib ist L lang).
-    function fischLeib(f, F, out) {
-        var W = F.welle,
-            h = W.huelle,
-            L = F.leib.groesse[2] * (f.mass > 0 ? f.mass : 1),
-            n = F.leib.glieder.length,
-            r = Math.min(0.5, F.leib.ueberlapp / (2 * n)),
-            k = 6.283185307179586 / W.wellenL,
-            sg = Math.sin(f.gier),
-            cg = Math.cos(f.gier),
-            phi = f.welle || 0;
-        for (var i = 0; i < n; i++) {
-            var x = n > 1 ? r + (i * (1 - 2 * r)) / (n - 1) : 0.5,
-                a = h[0] + h[1] * x + h[2] * x * x,
-                da = h[1] + 2 * h[2] * x,
-                q = phi - k * x,
-                y = L * a * Math.sin(q),
-                dydx = L * (da * Math.sin(q) - a * k * Math.cos(q)),
-                s = (0.5 - x) * L;
-            out[3 * i] = f.x + sg * s + cg * y;
-            out[3 * i + 1] = f.z + cg * s - sg * y;
-            out[3 * i + 2] = f.gier + Math.atan(-dydx / L);
-        }
-        return n;
     }
     // proben = je Wurf der Zelle die Strömung dort (m/s) oder null (trocken, ohne Lauf). Liefert den Index des Stands (der Kolk:
     // die langsamste Stelle im haltbaren Band) oder −1.
@@ -6868,7 +6840,6 @@
         beinQuerschnitt: beinQuerschnitt,
         fischBiege: fischBiege,
         kleintierGestalt: kleintierGestalt,
-        fischLeib: fischLeib,
         fischTupfen: fischTupfen,
         BESTAEUBER_GESETZ: BESTAEUBER_GESETZ,
         bestaeuberAktiv: bestaeuberAktiv,
