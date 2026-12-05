@@ -1,0 +1,73 @@
+{
+ "leiter": "erleben.kopplung.wahrnehmung",
+ "sprosse": 3,
+ "sha": "a30a981155774fc6485f80f2db415860f3d34c44",
+ "gelandet": false,
+ "datum": "2026-12-05T01:12:42.315Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "blumen",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "saftmal_bestaeubung_pct": 34.68,
+   "bienenbestaeubte_blueten_saftmal_bienenspektrum": 1,
+   "saaten": 50
+  },
+  "soll": [
+   {
+    "wort": "saftmal_bestaeubung_pct",
+    "richtung": "≥",
+    "soll": 30
+   },
+   {
+    "wort": "bienenbestaeubte_blueten_saftmal_bienenspektrum",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "saaten",
+    "richtung": "≥",
+    "soll": 50
+   }
+  ],
+  "richter": "b61f152e3f46",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "blumen",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "orte": 1,
+  "zeile": "GRÜN erleben.kopplung.wahrnehmung S3: saftmal_bestaeubung_pct 34.68 (≥ 30) · bienenbestaeubte_blueten_saftmal_bienenspektrum 1 (≥ 0.6) · saaten 50 (≥ 50) · am Ort blumen · Akt 7 meister",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 1, spielZeit 2619 s)",
+  "fenster": {
+   "bild_p95_ms": 83.29,
+   "bild_max_ms": 7094.46,
+   "bilder": 965,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 1, spielZeit 2619 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 1, spielZeit 2619 s)",
+    "Akt 127 omen-d · eval",
+    "Akt 126 omen-c · eval",
+    "Akt 125 omen-b · bild",
+    "Akt 118 omen-c · eval",
+    "Akt 116 omen-b · eval",
+    "Akt 115 omen-d · eval",
+    "Akt 112 folge · tausch",
+    "Akt 111 omen-d · eval",
+    "Akt 109 omen-b · bild"
+   ],
+   "vram_mb": 204.8,
+   "heap_mb": 1206.2
+  }
+ }
+}

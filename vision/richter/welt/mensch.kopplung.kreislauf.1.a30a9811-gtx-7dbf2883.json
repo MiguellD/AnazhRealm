@@ -1,0 +1,61 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "a30a981155774fc6485f80f2db415860f3d34c44",
+ "gelandet": false,
+ "datum": "2026-12-05T01:12:42.315Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "3706346969",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "mahl_feld_pct": 0
+  },
+  "soll": [
+   {
+    "wort": "mahl_feld_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6ee0a8248098",
+  "wort": "plan/worte.json",
+  "wo": "3706346969",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 3,
+  "zeile": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 0 (≥ 90) · am Ort 3706346969 · das Soll des Buchs reißt: mahl_feld_pct 0 % (≥ 90)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 1, spielZeit 2619 s)",
+  "fenster": {
+   "bild_p95_ms": 83.29,
+   "bild_max_ms": 7094.46,
+   "bilder": 965,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 1, spielZeit 2619 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 1, spielZeit 2619 s)",
+    "Akt 127 omen-d · eval",
+    "Akt 126 omen-c · eval",
+    "Akt 125 omen-b · bild",
+    "Akt 118 omen-c · eval",
+    "Akt 116 omen-b · eval",
+    "Akt 115 omen-d · eval",
+    "Akt 112 folge · tausch",
+    "Akt 111 omen-d · eval",
+    "Akt 109 omen-b · bild"
+   ],
+   "vram_mb": 204.8,
+   "heap_mb": 1206.2
+  }
+ }
+}
