@@ -14,7 +14,9 @@
 //
 // DER VERTRAG DES ZUFALLS AM ORT (E1, 5.12.): wer Zufall aus Saat + Ort braucht, liest `__samenCore.samenOrt.<art>(…)` je Ruf am
 // globalen Namen und schreibt keine eigene Mischung; ein Kern ohne Samen-Kern bricht beim Namen (nie ein `|| eigenerHash`).
-// Eine neue Art kommt nur mit festem Vektor in `ORT_VEKTOR` hierher — heute elf Arten (gitter · planet · netz · paar · sinus · sinusRaster · totholz · locke · haarTon · stummel · blatt).
+// Eine neue Art kommt nur mit festem Vektor in `ORT_VEKTOR` hierher — heute 22 Arten an EINEM Tisch (gitter · planet · netz · paar ·
+// sinus · sinusRaster · totholz · locke · haarTon · stummel · blatt; die Alt-Formeln knuth · imul · hausSeite · alter · fenster ·
+// holzTon · raster · grenze · vormischung · genesis; der Wurf des Setzers je Ort `los`).
 //
 // GESETZ-KERN (studio-vertrag §9): STUDIO_VERTRAG = 1 und FUNKTION = 1 — keine Rezepte, keine Gestalt, kein Welt-Zustand außer den
 // Strömen, die er aus der Saat ableitet. Ganzzahl-Arithmetik (Math.imul, >>>): auf jeder Plattform dieselben Bits — außer den vier
@@ -187,8 +189,7 @@
     // totholz: foundry `__totholzSchnitt` — Lauf k, Glied n, die Saat s (ganzzahlig) → [0, 1): ob und wo ein Lauf bricht
     function ortTotholz(s, k, n) {
         let h = Math.imul((k + 1) ^ 0x2c1b3c6d, 0x297a2d39) ^ Math.imul(n + 7, 0x5bd1e995) ^ s;
-        h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-        return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+        return altHalb(h, 0x85ebca6b) / 4294967296; // der gemeinsame Schwanz (15 · ×k · 13), wie `alter`
     }
     // locke: foundry `__streuGeo` — die Saat s und die Nummer i der Locke → [0, 1): der Ton der Locke
     function ortLocke(s, i) {
@@ -209,6 +210,12 @@
         const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
         return s - Math.floor(s);
     }
+    // los: fachwerk `dorfLayout` (der Setzer, `amOrt`) — der Wurf je Ort eines Loses: die Basis des Loses, der Weg und die Seite
+    // des Zeigers, die Stelle k im Raster der Versuche, das Salz des Wurfs (Versatz 0, Fuge 0x5bd1e995) → [0, 1)
+    function ortLos(basis, weg, seite, k, salz) {
+        const h = basis ^ Math.imul(weg + 1, 0x9e3779b1) ^ Math.imul(seite > 0 ? 0x85ebca6b : 0xc2b2ae35, 1) ^ Math.imul(k + 1, 0x27d4eb2f) ^ salz;
+        return mischeLowbias(h) / 4294967296;
+    }
     const samenOrt = Object.freeze({
         gitter: ortGitter,
         planet: ortPlanet,
@@ -221,6 +228,18 @@
         haarTon: ortHaarTon,
         stummel: ortStummel,
         blatt: ortBlatt,
+        // die Alt-Formeln (unten: was sie würfeln, wer sie liest)
+        knuth: altKnuth,
+        imul: altImul,
+        hausSeite: altHausSeite,
+        alter: altAlter,
+        fenster: altFenster,
+        holzTon: altHolzTon,
+        raster: altRaster,
+        grenze: altGrenze,
+        vormischung: altVormischung,
+        genesis: altGenesis,
+        los: ortLos,
     });
 
     // DER FESTE VEKTOR JE ART (Selbsttest beim Laden): 1 000 Aufrufe an festen Orten, die Prüfsumme (FNV-1a über die 32-bit-Bilder
@@ -238,25 +257,51 @@
         haarTon: 602409941,
         stummel: 771060136,
         blatt: 1771003779,
+        knuth: 3765684523,
+        imul: 2421499973,
+        hausSeite: 3578392939,
+        alter: 2558585573,
+        fenster: 1982655205,
+        holzTon: 280632512,
+        raster: 183400329,
+        grenze: 261799271,
+        vormischung: 2828982194,
+        genesis: 3243397269,
+        los: 622944504,
+    });
+    // der Ruf je Art im Vektor (an 1 000 festen Orten: die Saat s, drei Zahlen a b c, die Nummer n — Gleitkomma, null-Saat und
+    // negative Zahlen, wo die Formel sie nimmt)
+    const gleit = (f, s, a, b, c) => f(a * 0.37, b * 0.11, c * 1.3);
+    const ORT_RUF = Object.freeze({
+        gitter: (f, s, a, b, c) => f(s, a, b, c),
+        planet: (f, s, a, b, c) => f(s, a, b, c),
+        netz: (f, s, a, b, c, n) => f(s, a, b, c, n),
+        paar: (f, s, a) => f(s, a),
+        sinus: gleit,
+        sinusRaster: gleit,
+        totholz: (f, s, a, b) => f(s, a, b),
+        locke: (f, s, a) => f(s, a),
+        haarTon: (f, s) => f(s),
+        stummel: gleit,
+        blatt: gleit,
+        knuth: (f, s, a, b, c, n) => (n % 3 === 0 ? f(s) : n % 3 === 1 ? f(a * 0.37) : f(b, 2246822519, 13)),
+        imul: (f, s, a, b, c, n) => (n % 2 ? f(a) : f(s, 0x5bd1e995, 0x9e3779b1)),
+        hausSeite: (f, s, a, b, c, n) => f(n % 2 ? s : a * 0.37),
+        alter: (f, s, a, b, c, n) => f(n % 5 === 0 ? null : n % 2 ? s : a, n & 2),
+        fenster: (f, s, a, b, c, n) => f(n % 5 === 0 ? null : s, n % 2 ? "x" : "z", a, b * 0.1, c * 0.37),
+        holzTon: gleit,
+        raster: (f, s, a, b, c) => f(a, b, c),
+        grenze: (f, s, a, b, c, n) => f(s, "R" + c + String.fromCharCode(200 + (n % 50))),
+        vormischung: (f, s, a, b, c, n) => f(s, n % 2 ? 0x2c1b3c6d : 0x5eed7ec4, n % 17, n % 2 ? 0x9e3779b9 : 0x85ebca6b),
+        genesis: (f, s, a, b, c, n) => f(s, c, n % 23),
+        los: (f, s, a, b, c, n) => f(s, a, n % 2 ? 1 : -1, c, n % 3 ? 0x5bd1e995 : 0),
     });
     function ortVektor(art) {
-        const f = samenOrt[art];
+        const f = samenOrt[art], ruf = ORT_RUF[art];
         let p = 2166136261;
         for (let n = 0; n < 1000; n++) {
-            const a = n * 7 - 300,
-                b = n * 13 - 500,
-                c = n % 11,
-                s = Math.imul(n + 1, 0x9e3779b1) >>> 0;
-            let v;
-            if (art === "gitter") v = f(s, a, b, c);
-            else if (art === "planet") v = f(s, a, b, c);
-            else if (art === "netz") v = f(s, a, b, c, n);
-            else if (art === "paar" || art === "locke") v = f(s, a);
-            else if (art === "totholz") v = f(s, a, b);
-            else if (art === "haarTon") v = f(s);
-            else v = f(a * 0.37, b * 0.11, c * 1.3);
-            const u = v < 1 ? Math.floor(v * 4294967296) >>> 0 : v >>> 0;
-            p = Math.imul(p ^ u, 16777619);
+            const v = ruf(f, Math.imul(n + 1, 0x9e3779b1) >>> 0, n * 7 - 300, n * 13 - 500, n % 11, n);
+            p = Math.imul(p ^ (v < 1 ? Math.floor(v * 4294967296) >>> 0 : v >>> 0), 16777619);
         }
         return p >>> 0;
     }
@@ -268,7 +313,8 @@
         }
         return r;
     }
-    for (const art of ["gitter", "planet", "netz", "paar", "totholz", "locke", "haarTon"]) {
+    // die Ganzzahl-Arten und die Alt-Formeln (Gleitkomma nur im Produkt) brechen beim Laden beim Namen
+    for (const art of ["gitter", "planet", "netz", "paar", "totholz", "locke", "haarTon", "knuth", "imul", "hausSeite", "alter", "fenster", "holzTon", "raster", "grenze", "vormischung", "genesis", "los"]) {
         const ist = ortVektor(art);
         if (ist !== ORT_VEKTOR[art])
             throw new Error("samen-core: der Orts-Zufall `" + art + "` weicht vom festen Vektor ab (" + ist + " ≠ " + ORT_VEKTOR[art] + ")");
@@ -278,7 +324,8 @@
     // hier selbst schrieb, byte-gleich hierher gezogen und nach dem benannt, was er würfelt. Alt-Formel, hält die Welt: das
     // Vereinen mit einer Art oben änderte die Welt jeder Saat. Gleiche Formeln mit anderen Konstanten sind EINE Art mit
     // Parameter. Gleitkomma steht nur im Produkt (IEEE-754 rundet es auf jeder Plattform gleich, kein Math.sin), darum prüft der
-    // Kern jede Art beim Laden an ihrem festen Vektor `ALT_VEKTOR` (gerechnet an den alten Kopien in fachwerk-core vor dem Umzug).
+    // Kern jede Art beim Laden an ihrem festen Vektor in `ORT_VEKTOR` (gerechnet an den alten Kopien in fachwerk-core vor dem Umzug).
+    // Sie stehen am EINEN Tisch `samenOrt` (5.12.: bis hier ein eigener Tisch der Alt-Formeln mit eigenem Vektor und eigener Prüfung).
     // knuth: das Knuth-Produkt im Gleitkomma, (x · k + c) mod 2^32 → uint32 (k = 2654435761, c = 0, wenn nicht genannt).
     // Leser: fachwerk das Seiten-Bit der Esse und der Fassade, der Deck-Ton je Reet-Lage, `kulturFromSeed`, der Versatz der Treppe.
     function altKnuth(x, k, c) {
@@ -344,56 +391,6 @@
         h = (h ^ (h >>> 15)) >>> 0;
         return Math.imul(h, 0x2c1b3c6d) >>> 0 || 1;
     }
-    const samenAlt = Object.freeze({
-        knuth: altKnuth,
-        imul: altImul,
-        hausSeite: altHausSeite,
-        alter: altAlter,
-        fenster: altFenster,
-        holzTon: altHolzTon,
-        raster: altRaster,
-        grenze: altGrenze,
-        vormischung: altVormischung,
-        genesis: altGenesis,
-    });
-    // der Ruf je Art im Vektor (dieselben Orte wie `ortVektor`; Gleitkomma, null-Saat und negative Zahlen, wo die Formel sie nimmt)
-    const ALT_RUF = Object.freeze({
-        knuth: (f, s, a, b, c, n) => (n % 3 === 0 ? f(s) : n % 3 === 1 ? f(a * 0.37) : f(b, 2246822519, 13)),
-        imul: (f, s, a, b, c, n) => (n % 2 ? f(a) : f(s, 0x5bd1e995, 0x9e3779b1)),
-        hausSeite: (f, s, a, b, c, n) => f(n % 2 ? s : a * 0.37),
-        alter: (f, s, a, b, c, n) => f(n % 5 === 0 ? null : n % 2 ? s : a, n & 2),
-        fenster: (f, s, a, b, c, n) => f(n % 5 === 0 ? null : s, n % 2 ? "x" : "z", a, b * 0.1, c * 0.37),
-        holzTon: (f, s, a, b, c) => f(a * 0.37, b * 0.11, c * 1.3),
-        raster: (f, s, a, b, c) => f(a, b, c),
-        grenze: (f, s, a, b, c, n) => f(s, "R" + c + String.fromCharCode(200 + (n % 50))),
-        vormischung: (f, s, a, b, c, n) => f(s, n % 2 ? 0x2c1b3c6d : 0x5eed7ec4, n % 17, n % 2 ? 0x9e3779b9 : 0x85ebca6b),
-        genesis: (f, s, a, b, c, n) => f(s, c, n % 23),
-    });
-    const ALT_VEKTOR = Object.freeze({
-        knuth: 3765684523,
-        imul: 2421499973,
-        hausSeite: 3578392939,
-        alter: 2558585573,
-        fenster: 1982655205,
-        holzTon: 280632512,
-        raster: 183400329,
-        grenze: 261799271,
-        vormischung: 2828982194,
-        genesis: 3243397269,
-    });
-    function altVektor(art) {
-        let p = 2166136261;
-        for (let n = 0; n < 1000; n++) {
-            const v = ALT_RUF[art](samenAlt[art],Math.imul(n + 1, 0x9e3779b1) >>> 0, n * 7 - 300, n * 13 - 500, n % 11, n);
-            p = Math.imul(p ^ (v < 1 ? Math.floor(v * 4294967296) >>> 0 : v >>> 0), 16777619);
-        }
-        return p >>> 0;
-    }
-    for (const art of Object.keys(ALT_VEKTOR)) {
-        const ist = altVektor(art);
-        if (ist !== ALT_VEKTOR[art])
-            throw new Error("samen-core: die Alt-Formel `" + art + "` weicht vom festen Vektor ab (" + ist + " ≠ " + ALT_VEKTOR[art] + ")");
-    }
 
     // DIE SAAT EINES PFADS: der Hash von „<wurzel>:<pfad>" — ein Pfad ist ein NAME, nie eine Stelle in einer Zieh-Reihenfolge.
     function samenSaat(wurzel, pfad) {
@@ -439,8 +436,6 @@
         samenOrt: samenOrt,
         ORT_VEKTOR: ORT_VEKTOR,
         samenOrtProbe: samenOrtProbe,
-        samenAlt: samenAlt,
-        ALT_VEKTOR: ALT_VEKTOR,
         VERSION: VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt
