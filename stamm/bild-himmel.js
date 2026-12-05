@@ -934,12 +934,155 @@ class AnazhRealm_bild_himmel {
             L[8]
         );
         sf.quaternion.setFromRotationMatrix((this._bandM4 || (this._bandM4 = new THREE.Matrix4())).setFromMatrix3(R));
+        this._meteore(sf, L);
         const U = this.state.skyboxUniforms && this.state.skyboxUniforms.band;
         if (!U || !U.kosmos) return;
         const E = U.kosmos.K.heim.system.ebene;
         // M = Eᵀ · Rᵀ = (R · E)ᵀ
         const RE = U.lage.value.set(E[0], E[1], E[2], E[3], E[4], E[5], E[6], E[7], E[8]).premultiply(R);
         RE.transpose();
+    }
+
+    // DIE STERNSCHNUPPEN (Karte 2 planet.kosmos.ereignisse#1, welt-licht.js `meteorStunde`): die Welt-Uhr läuft über die Zeit eines
+    // Meteors der Saat (seine Stunde, sein Anteil `t`) — ist er heller als die Grenzgröße der Tag-Achse (`starFieldUniforms.grenze`,
+    // dieselbe, an der jeder Stern steht), fällt er: in ECHTEN Sekunden (`dauerS`, sein Flug in der Luft ist kein Zeitraffer) zieht
+    // der Kopf von `beginn` nach `ende`, hinter ihm die Spur der Nachwirkung (`METEOR.nachS`). Jeder seiner Punkte ist ein Punkt im
+    // STOFF DES EINEN Sternfelds (`_meteorPunkte`: eine Instanz-Menge am Stoff des Felds, an seinem Ort und in seiner Drehung): Licht,
+    // Streu-Scheibe, Schwelle des Auges und die Wolke sind die der Sterne — kein zweiter Stoff. Die Lichtkurve über die Bahn x ∈ [0, 1]:
+    // 4x(1 − x) im Licht (gesetzt, symmetrisch); die Spur fällt im Quadrat zum Ende der Nachwirkung. Springt die Uhr (Reise, Wort,
+    // Laden: mehr als eine Stunde), fällt nichts nach.
+    // DIE ZÄHLUNG (die Sprosse): in dunkler Nacht (Sonne ≤ −18°, Himmel offen) zählt die Welt die Stunden und die Meteore, die sie
+    // zeigt, samt ihrer Spur in km — ab 6 dunklen Stunden und 30 Meteoren nennt sie Rate und Spur gegen das Band (je neue Stunde).
+    _meteore(sf, L) {
+        const st = this.state,
+            wm = st.worldMeta,
+            ME = __weltLicht.METEOR,
+            MH = AnazhRealm.HIMMEL.meteor;
+        const k = this._kosmosJetzt();
+        const tau = ((wm ? wm.tag || 0 : 0) + (typeof st.timeOfDay === "number" ? st.timeOfDay : 0.5)) * 24;
+        const u = st.starFieldUniforms;
+        const G = u && u.grenze ? u.grenze.value : -10;
+        const jetzt = performance.now() / 1000;
+        const S =
+            this._meteorStand && this._meteorStand.K === k.K
+                ? this._meteorStand
+                : (this._meteorStand = { K: k.K, tau, aktiv: [], stunde: null, liste: null, zeigt: false, dunkelH: 0, n: 0, spur: [], gesagt: -1 }); // prettier-ignore
+        const dt = tau - S.tau;
+        if (dt > 0 && dt <= 1) {
+            const dunkel = !!u && u.opacity.value > 0 && this._sonnenRichtung().y <= -Math.sin((18 * Math.PI) / 180);
+            if (dunkel) S.dunkelH += dt;
+            for (let h = Math.floor(S.tau); h <= Math.floor(tau); h++) {
+                if (S.stunde !== h) {
+                    S.stunde = h;
+                    S.liste = __weltLicht.meteorStunde(k.K, h);
+                }
+                for (const m of S.liste) {
+                    const t0 = h + m.t;
+                    if (!(t0 > S.tau && t0 <= tau) || m.m > G) continue;
+                    if (S.aktiv.length < MH.plaetze) S.aktiv.push({ m, ab: jetzt });
+                    if (dunkel) {
+                        S.n++;
+                        S.spur.push(m.spurKm);
+                    }
+                }
+            }
+            // DIE SPROSSE je neue Stunde (die Wörter wörtlich aus plan/worte.json, ereignisse#1)
+            const hNeu = Math.floor(tau);
+            if (hNeu !== S.gesagt && S.dunkelH >= 6 && S.n >= 30) {
+                S.gesagt = hNeu;
+                const sp = S.spur.slice().sort((a, b) => a - b);
+                const med = sp[Math.floor((sp.length - 1) / 2)];
+                const rate = S.n / S.dunkelH;
+                const abw = (100 * Math.abs(med - ME.spurKm)) / ME.spurKm;
+                this._sprosse(
+                    "planet.kosmos.ereignisse",
+                    1,
+                    [
+                        { wort: "stunde_dunklen_himmel_min", wert: rate, richtung: "≥", soll: 5, einheit: "zahl" },
+                        { wort: "stunde_dunklen_himmel_max", wert: rate, richtung: "≤", soll: 10, einheit: "zahl" },
+                        { wort: "spurlaengen_meteor_kamera_netze_abw_pct", wert: abw, richtung: "≤", soll: 30, einheit: "%" }, // prettier-ignore
+                    ],
+                    "",
+                    { meteore: S.n, dunkelStunden: Math.round(S.dunkelH * 100) / 100, spurMedianKm: Math.round(med * 100) / 100, spurSollKm: ME.spurKm, grenze: G }, // prettier-ignore
+                    "welt"
+                );
+            }
+        }
+        S.tau = tau;
+        if (!S.aktiv.length && !S.zeigt) return;
+        // DAS BILD: je Platz der Kopf und seine Spur, in den Rahmen des Felds gedreht (Welt = R · Feld → Feld = Rᵀ · Welt)
+        const mf = this._meteorPunkte(sf);
+        mf.position.copy(sf.position);
+        mf.quaternion.copy(sf.quaternion);
+        const R = sf.userData.radius,
+            mags = mf.userData.mags;
+        S.aktiv = S.aktiv.filter((a) => jetzt - a.ab <= a.m.dauerS + ME.nachS);
+        const N = MH.punkte;
+        for (let p = 0; p < MH.plaetze; p++) {
+            const a = S.aktiv[p];
+            for (let j = 0; j < N; j++) {
+                const i = p * N + j;
+                let m = AnazhRealm.METEOR_AUS,
+                    x = 0;
+                if (a) {
+                    const M = a.m,
+                        alter = jetzt - a.ab;
+                    const kopf = Math.min(1, alter / M.dauerS);
+                    const nach = (ME.nachS * M.v) / M.spurKm; // die Spur der Nachwirkung als Anteil der Bahn
+                    x = kopf - (j / (N - 1)) * nach;
+                    const aus = alter > M.dauerS ? 1 - (alter - M.dauerS) / ME.nachS : 1;
+                    const f = (1 - j / N) ** 2;
+                    const I = 4 * x * (1 - x) * f * aus;
+                    if (x > 0 && I > 1e-4) m = M.m - 2.5 * Math.log10(I);
+                }
+                mags[i] = m;
+                this._sternPunkt(mf, i, ME.kelvin, m);
+                if (m === AnazhRealm.METEOR_AUS) continue;
+                const B = a.m.beginn,
+                    E = a.m.ende;
+                const w0 = B[0] + x * (E[0] - B[0]),
+                    w1 = B[1] + x * (E[1] - B[1]),
+                    w2 = B[2] + x * (E[2] - B[2]);
+                const n = R / Math.hypot(w0, w1, w2);
+                AnazhRealm._sternMatrix(mf, i, (L[0] * w0 + L[3] * w1 + L[6] * w2) * n, (L[1] * w0 + L[4] * w1 + L[7] * w2) * n, (L[2] * w0 + L[5] * w1 + L[8] * w2) * n); // prettier-ignore
+            }
+        }
+        S.zeigt = S.aktiv.length > 0;
+        mf.visible = S.zeigt && sf.visible;
+        mf.instanceMatrix.needsUpdate = true;
+        if (mf.instanceColor) mf.instanceColor.needsUpdate = true;
+        mf.userData.kante.needsUpdate = true;
+    }
+    // DIE PUNKTE DER STERNSCHNUPPEN (`_meteore`): `HIMMEL.meteor` Plätze × Punkte als Instanz-Menge am STOFF des Sternfelds (dieselben
+    // Knoten: Streu-Scheibe, Auge, Schwelle vor dem Himmel — die Kante je Punkt `aKante`, das Licht die Instanz-Farbe), dunkel
+    // (`METEOR_AUS`), bis einer fällt. Ein neues Feld (Welt-Wechsel) trägt einen neuen Stoff: die Menge folgt ihm, die alte geht.
+    _meteorPunkte(sf) {
+        const alt = this._meteorFeld;
+        if (alt && alt.material === sf.material && alt.parent) return alt;
+        if (alt) {
+            if (alt.parent) alt.parent.remove(alt);
+            this._instanzAbschied(alt);
+            alt.geometry.dispose();
+        }
+        const MH = AnazhRealm.HIMMEL.meteor,
+            n = MH.plaetze * MH.punkte;
+        const geo = new THREE.PlaneGeometry(1, 1);
+        const kante = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
+        geo.setAttribute("aKante", kante);
+        const mf = AnazhRealm._instanzMesh(geo, sf.material, n);
+        mf.name = mf.userData.inventar = "himmel-meteore";
+        mf.userData.kante = kante;
+        mf.userData.mags = new Float32Array(n).fill(AnazhRealm.METEOR_AUS);
+        for (let i = 0; i < n; i++) {
+            AnazhRealm._sternMatrix(mf, i, 0, sf.userData.radius, 0);
+            this._sternPunkt(mf, i, __weltLicht.METEOR.kelvin, AnazhRealm.METEOR_AUS);
+        }
+        mf.frustumCulled = false;
+        mf.castShadow = mf.receiveShadow = false;
+        mf.visible = false;
+        this.state.scene.add(mf);
+        this._meteorFeld = mf;
+        return mf;
     }
 
     // DER TAG DES FELDS: die Stufe des Tags hat sich bewegt (`_kosmosJetzt`) — die Veränderlichen tragen ihre Größe am neuen Tag,
@@ -4637,6 +4780,9 @@ AnazhRealm._schirmDreieck = __weltLicht.schirmDreieck; // der Baustein der Engin
 AnazhRealm.HIMMEL = Object.freeze({
     grenzgroesse: __weltLicht.GRENZGROESSE, // die Anker der EINEN Tag-Achse (welt-licht.js `tagAchse`)
     kosmosSchrittTage: 1 / 96,
+    // DIE STERNSCHNUPPEN IM FELD (`_meteore`, welt-licht.js `meteorStunde`): Plätze für so viele Meteore zugleich, je einer aus so
+    // vielen Punkten (der Kopf und die Spur der Nachwirkung des Auges, `METEOR.nachS`) — Punkte des EINEN Sternfelds, gesehen wie jeder Stern
+    meteor: Object.freeze({ plaetze: 2, punkte: 48 }),
     // DIE STREU-FUNKTION DES AUGES (stern-bild, `_buildStarField`; Spencer u. a. 1995): f(θ) = 2,61·10⁶ e^(−(θ/a)²) + 20,91/(θ + a)³
     // + 72,37/(θ + a)² (θ in Grad, a 0,02°) — die Anteile bis 10° (`gebiet`) Kern 3 280 · nah 3 284 · fern 2 365 von 8 929; jeder
     // Saum ist auf diesem Gebiet normiert. Das Licht eines Punkts trägt `aKante` (`_sternKante`, `theta0` 0,03° = 1,5 a an der
@@ -4704,6 +4850,8 @@ AnazhRealm._sternAuge = (G, _pixel, _radius) => {
 // DIE FEHLERFUNKTION (stern-uhr): Abramowitz–Stegun 7.1.26, Fehler ≤ 1,5·10⁻⁷ — [p, a1 … a5], die Tafel der Funktion `erf`
 // im Stern-Knoten (`_buildStarField`)
 AnazhRealm.ERF_AS = Object.freeze([0.3275911, 0.254829592, -0.284496736, 1.421413741, -1.453152027, 1.061405429]);
+// die Größe eines dunklen Platzes im Feld (die Sternschnuppe, die nicht fällt, `_meteore`): kein Licht, kein Stern der Linsen
+AnazhRealm.METEOR_AUS = 99;
 AnazhRealm._sternKante = (m) => {
     const S = AnazhRealm.HIMMEL.sternBild;
     return S.theta0 * Math.pow(10, 0.2 * (__weltLicht.KOSMOS.feldGrenze - m));

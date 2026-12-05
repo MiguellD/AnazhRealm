@@ -2608,6 +2608,116 @@ var __weltLicht = (function () {
         const rh = KM.hypot(rH[0], rH[1], rH[2]);
         return { t, wechselMag, planeten, hellste, mond, sonne: [-rH[0] / rh, -rH[1] / rh, -rH[2] / rh] };
     }
+    // DIE STERNSCHNUPPEN DER NACHT (Karte 2 planet.kosmos.ereignisse#1): der sporadische Staub der Bahn trifft die Luft der Heimat —
+    // EIN Gesetz für Zahl, Helligkeit, Höhe und Spur. Bis hier fiel kein Meteor: der Himmel der Nacht stand still.
+    // DIE ZAHL: die Stundenrate an der Grenzgröße 6,5 (die ZHR des Hintergrunds) `zhr` ≈ 10 (Ortiz u. a. 2000, ApJ 545:L89; IMO), im
+    // Gang des Apex — die Morgenseite der Heimat (6 Uhr) fegt doppelt so viel Staub wie die Abendseite: 10·(1 + ⅓·cos(2π(h − 6)/24)),
+    // 6,7 um 18 Uhr · 13,3 um 6 Uhr. Die Helligkeit folgt dem Populationsindex r: je Klasse heller r-mal weniger, N(≤ m) ∝ r^m, r = 3,2
+    // (GMN, sporadisch 1.–6.11.2026, n = 13 682: N(≤ −1) ÷ N(≤ −2) = 3,2; Ortiz u. a. 3,4) — an der Grenzgröße G sieht das Auge
+    // zhr · r^(G − 6,5) je Stunde (die dunkle Nacht der Tag-Achse, G = 6: × 0,56).
+    // DIE SPUR (Global Meteor Network, Vida u. a. 2021, MNRAS 506:5046 — die Bahnen der Daten CC BY 4.0, gezählt, nie kopiert): die Mitte
+    // der leuchtenden Bahn steht 75,2 + 0,435·v km hoch (v die Eintritts-Geschwindigkeit, km/s; GMN 18 km/s 83,0 · 65 km/s 103,4), ihr
+    // Höhen-Hub Δh = (9,0 + 0,045·v) · e^(0,435·z) km (Median 11,0, p10 6,0, p90 18,3), v aus den vier Bändern der Daten (11–25 · 25–40 ·
+    // 40–55 · 55–72 km/s zu 24 · 23 · 12 · 41 %), die Höhe des Radianten sin²e gleichverteilt (der Fluss durch die Fläche ∝ sin e:
+    // Median 45°, GMN 46,5°) → die Spur L = Δh ÷ sin e (GMN Median 16,08 km, p25 12,2, p75 22,2 — das Band `spurKm`), die Dauer L ÷ v
+    // (GMN Median 0,41 s). Die Mitte der Spur steht im Raumwinkel über 10° gleichverteilt. Die Farbe: das Hauptspektrum der Meteore,
+    // 4 000–5 000 K (Borovička 1994) → `kelvin`.
+    // `meteorStunde(K, stunde)` → die Meteore der Welt-Stunde `stunde` (ganze Stunden der Welt-Uhr seit ihrem Anfang; dieselbe Stunde
+    // derselben Saat trägt dieselben Meteore auf jedem Gerät): je einer { t (Anteil der Stunde), m (die Größe im Maximum, am Auge),
+    // v (km/s), beginn, ende (km, Achsen der Welt: x Osten, y oben, −z Norden, vom Auge), spurKm, dauerS }. Unabhängig vom Ort am
+    // Boden: der Staub fällt überall gleich (die Breite trägt erst der Radiant der Ströme, ereignisse#2).
+    const METEOR = Object.freeze({
+        zhr: 10,
+        gang: 1 / 3,
+        gipfelStunde: 6,
+        r: 3.2,
+        grenze0: 6.5,
+        hellste: -10,
+        vBaender: Object.freeze([
+            Object.freeze([11, 25, 0.24]),
+            Object.freeze([25, 40, 0.23]),
+            Object.freeze([40, 55, 0.12]),
+            Object.freeze([55, 72, 0.41]),
+        ]),
+        mitteKm: Object.freeze([75.2, 0.435]),
+        hubKm: Object.freeze([9.0, 0.045]),
+        hubStreuung: 0.435,
+        sinMitteMin: KM.sin((10 * KM.PI) / 180),
+        // das Band der Spur (GMN, sporadisch, n = 13 682): der Median der Bahn-Länge in km, ±30 % (Karte 2 ereignisse#1)
+        spurKm: 16.08,
+        kelvin: 4500,
+        // die Nachwirkung des Auges (Bloch-Gesetz, kritische Dauer ≈ 0,1 s): so lang zieht der Kopf seine Spur im Bild nach
+        nachS: 0.1,
+    });
+    // die Stundenrate an der Grenzgröße G zur Stunde h des Tags (0–24)
+    function meteorRate(h, G) {
+        const M = METEOR;
+        const zhr = M.zhr * (1 + M.gang * KM.cos((2 * KM.PI * (h - M.gipfelStunde)) / 24));
+        return zhr * KM.pow(M.r, G - M.grenze0);
+    }
+    function meteorStunde(K, stunde) {
+        if (!K || !Number.isFinite(K.s) || !Number.isInteger(stunde))
+            throw new Error("meteorStunde: der Kosmos (`kosmos`) und die ganze Stunde der Welt-Uhr, nie " + stunde);
+        const M = METEOR,
+            RE = KOSMOS_ERDRADIUS_KM;
+        const lo = stunde >>> 0,
+            hi = KM.floor(stunde / 4294967296) >>> 0;
+        let z = 0;
+        const w = () => kU((K.s ^ 0x3e7e0a2b) >>> 0, z++, lo, hi);
+        // die Zahl der Stunde: Poisson um die Rate an der Grenze 6,5 (die schwächeren zählt das Auge nicht; die Grenze der Nacht liest der Zeichner)
+        const h = (((stunde % 24) + 24) % 24) + 0.5;
+        const lam = meteorRate(h, M.grenze0);
+        let n = 0,
+            p = KM.exp(-lam),
+            F = p;
+        const u0 = w();
+        while (u0 > F && n < 200) {
+            n++;
+            p *= lam / n;
+            F += p;
+        }
+        const aus = [];
+        for (let i = 0; i < n; i++) {
+            const t = w();
+            const m = KM.max(M.hellste, M.grenze0 + KM.log(w()) / KM.log(M.r));
+            let b = w(),
+                v = 0;
+            for (const [a0, a1, anteil] of M.vBaender) {
+                if (b < anteil) {
+                    v = a0 + ((a1 - a0) * b) / anteil;
+                    break;
+                }
+                b -= anteil;
+            }
+            if (!(v > 0)) v = M.vBaender[M.vBaender.length - 1][1];
+            // der Hub: lognormal um sein Mittel (Box–Muller aus zwei Würfen)
+            const zN = KM.sqrt(-2 * KM.log(w())) * KM.cos(2 * KM.PI * w());
+            const dh = (M.hubKm[0] + M.hubKm[1] * v) * KM.exp(M.hubStreuung * zN);
+            const hM = M.mitteKm[0] + M.mitteKm[1] * v;
+            // die Mitte am Himmel: im Raumwinkel über 10° gleichverteilt, ihr Abstand aus der Höhe über der Kugel der Heimat
+            const se = M.sinMitteMin + (1 - M.sinMitteMin) * w(),
+                ce = KM.sqrt(1 - se * se),
+                A = 2 * KM.PI * w();
+            const s = -RE * se + KM.sqrt(RE * RE * se * se + hM * hM + 2 * RE * hM);
+            const P = [s * ce * KM.sin(A), s * se, -s * ce * KM.cos(A)];
+            // der Radiant: sin²e gleichverteilt, das Azimut frei — die Bahn kommt AUS ihm
+            const sr = KM.sqrt(w()),
+                cr = KM.sqrt(1 - sr * sr),
+                Ar = 2 * KM.PI * w();
+            const d = [cr * KM.sin(Ar), sr, -cr * KM.cos(Ar)];
+            const L = dh / sr;
+            aus.push({
+                t,
+                m,
+                v,
+                beginn: [P[0] + (d[0] * L) / 2, P[1] + (d[1] * L) / 2, P[2] + (d[2] * L) / 2],
+                ende: [P[0] - (d[0] * L) / 2, P[1] - (d[1] * L) / 2, P[2] - (d[2] * L) / 2],
+                spurKm: L,
+                dauerS: L / v,
+            });
+        }
+        return aus.sort((a, b) => a.t - b.t);
+    }
     // DAS BAND DER GALAXIE (stern-bild): das ungelöste Licht der Scheibe — die Sterne der Funktion, die schwächer als `feldGrenze`
     // stehen (10¹¹ gegen die 9 000 Punkte des Felds), als Flächen-Helligkeit je Richtung. KEINE Textur: das Integral derselben
     // Dichte, die den Baum der Sterne teilt (je Klasse n · heimDichte · e^(−(R−R0)/hR) · e^(−|z|/hz)), über den Sehstrahl, gedämpft
@@ -2769,6 +2879,9 @@ var __weltLicht = (function () {
         kosmosSystem,
         kosmosHimmel,
         kosmosZeit,
+        METEOR,
+        meteorRate,
+        meteorStunde,
         kosmosBand,
         kosmosBandLicht,
         kosmosBandUniformen,
