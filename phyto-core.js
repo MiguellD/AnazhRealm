@@ -2596,6 +2596,198 @@
     function stufenRezept(kind, stufe) {
         return kind === "shrub" && stufe === 0 ? 1 : stufe;
     }
+    // ─── DER WUCHS AM BILD: wuchs(saat, d) (wuchs1, 5.12.) ───
+    // Die Form eines Baums ist EINE Funktion seiner Saat und des Details d — der Höhe, die er am Schirm in Bildpunkten trägt
+    // (foundry-core `LOD_AUGE.detail`: das größte Bild seiner Stufe; Infinity = die volle Form). Keine Kiste je Stufe:
+    //  (a) VERSCHACHTELT — der Wuchs bei kleinem d ist ein ANFANG des Wuchses bei großem d: EIN Wuchs (der Kanon, die Saat, der
+    //      Strom), EINE Reihenfolge (`wuchsReihe`: die Läufe nach Gewicht, das Blatt nach `blattReihe`), nur früher abgeschnitten.
+    //      Ein Wechsel nimmt Äste und Blätter weg oder fügt sie hinzu, er würfelt nie neu (Hoppe 1996, Progressive Meshes: jede
+    //      Stufe der Folge ist ein Anfang der nächsten; Weber & Penn 1995, Degradation at Range: dieselbe Saat, die Teile fallen
+    //      einzeln — „removal or modification of each facet one at a time“, keine „resolution waves“).
+    //  (b) HAUSHALT AM BILD — die Zahl der Teile folgt der bedeckten Fläche (∝ d²; Karis 2021, Nanite: die Kosten folgen den
+    //      Pixeln, Cluster ≈ 128 Dreiecke, Wechsel unter 1 px Fehler), nie einer Konstante je Stufe: `wuchsZahl(nVoll, d)`.
+    //      `dVoll` = die Bildhöhe, ab der die volle Form steht: das Band ist die Dichte der vollen Form je bedecktem Pixel —
+    //      geeicht an der alten Mittelstufe (600 von 3 600 Strängen am größten Bild der L1, 782 px: (782/1916)² = 1/6); die alten
+    //      Kisten lagen auf dem Gesetz (Laub-Bälle 35 → 4/1, das Gesetz 6/1; Astteile 44 → 8/2, das Gesetz 7/2).
+    //  (c) die Bahn eines Strangs trägt am Bild nur die Punkte, die mehr als 1 px Versatz tragen (`bahnAmBild`, Toleranz =
+    //      Baumhöhe ÷ d — Douglas-Peucker auf Mitte und Radius; Karis 2021: Fehler < 1 px).
+    // Kennwerte (reine Funktionen, keine Reihe): `verschachtelung` (Anteil der Äste und Blätter des kleineren Wuchses, die im
+    // größeren an derselben Stelle stehen; Soll 100 %) und `sprungPx` (der Versatz der Silhouette am Wechsel in px; Band ≤ 1 px
+    // Nanite, das 95. Perzentil der Kanten). Das Muster für Leib und Bau: EIN Kanon, EINE Reihenfolge nach Gewicht, die Zahl aus
+    // `wuchsZahl(nVoll, d)` — der Kopf nah am Auge trägt mehr als die feste Zeile, weil d groß ist, nicht weil eine Stufe es sagt.
+    const WUCHS_BILD = Object.freeze({ dVoll: 1916, sprungPx: 1, perzentil: 0.95 });
+    // der Anteil der vollen Form am Detail d (1 = der Kanon)
+    function wuchsAnteil(d) {
+        if (!(d > 0)) throw new Error("[phyto] wuchsAnteil: das Detail d fehlt (LOD_AUGE.detail)");
+        return d >= WUCHS_BILD.dVoll ? 1 : (d / WUCHS_BILD.dVoll) * (d / WUCHS_BILD.dVoll);
+    }
+    // die Zahl der Teile am Detail d: der Kanon `nVoll` mal dem Anteil, nie unter `min` (die volle Form trägt genau nVoll)
+    function wuchsZahl(nVoll, d, min) {
+        const q = wuchsAnteil(d);
+        return q >= 1 ? nVoll : Math.max(min || 0, Math.min(nVoll, Math.round(nVoll * q)));
+    }
+    // DIE REIHENFOLGE DER LÄUFE: `laeufe` = [{ id, w, eltern }] in Wuchs-Folge (ein Eltern-Lauf wuchs vor seinen Kindern; `eltern`
+    // null = er hängt am Stamm). Das Gewicht eines Laufs ist seine Dicke am Fuß (da Vinci / Pipe-Modell: der Querschnitt trägt den
+    // ganzen Teilbaum über ihm); es ist höchstens das seiner Eltern (`min`), so ist jeder Anfang der Reihe geschlossen — kein Ast
+    // ohne seinen Träger. Stabil: gleiches Gewicht hält die Wuchs-Folge. → die ids in der Reihe.
+    function wuchsReihe(laeufe) {
+        const we = new Map();
+        for (const l of laeufe) {
+            const p = l.eltern != null && we.has(l.eltern) ? we.get(l.eltern) : Infinity;
+            we.set(l.id, Math.min(l.w, p));
+        }
+        return laeufe
+            .map((l, i) => [l.id, we.get(l.id), i])
+            .sort((a, b) => b[1] - a[1] || a[2] - b[2])
+            .map((x) => x[0]);
+    }
+    // DIE REIHENFOLGE DER BLÄTTER: die Indizes 0..n−1 in der Folge der umgekehrten Bits (van der Corput) — jeder Anfang ist über
+    // die ganze Krone gestreut, jeder größere Anfang enthält ihn.
+    function blattReihe(n) {
+        let b = 0;
+        while (1 << b < n) b++;
+        const R = [];
+        for (let t = 0; t < 1 << b; t++) {
+            let v = 0;
+            for (let k = 0; k < b; k++) if (t & (1 << k)) v |= 1 << (b - 1 - k);
+            if (v < n) R.push(v);
+        }
+        return R;
+    }
+    // DIE BAHN AM BILD: Douglas-Peucker auf Mitte und Radius einer Punkt-Folge {x, y, z, r}; ein Punkt fällt, wenn er höchstens
+    // `tol` von der Strecke seiner bleibenden Nachbarn liegt (Erst- und Letzt-Punkt bleiben). tol 0 = die Folge selbst.
+    function bahnAmBild(P, tol) {
+        const n = P.length;
+        if (!(tol > 0) || n <= 2) return P;
+        const keep = new Uint8Array(n);
+        keep[0] = keep[n - 1] = 1;
+        const st = [0, n - 1];
+        while (st.length) {
+            const b = st.pop(),
+                a = st.pop();
+            if (b - a < 2) continue;
+            const A = P[a],
+                B = P[b];
+            const dx = B.x - A.x,
+                dy = B.y - A.y,
+                dz = B.z - A.z,
+                L2 = dx * dx + dy * dy + dz * dz;
+            let best = -1,
+                be = -1;
+            for (let i = a + 1; i < b; i++) {
+                const q = P[i];
+                const t =
+                    L2 > 0
+                        ? Math.max(0, Math.min(1, ((q.x - A.x) * dx + (q.y - A.y) * dy + (q.z - A.z) * dz) / L2))
+                        : 0;
+                const e = Math.max(
+                    Math.hypot(A.x + dx * t - q.x, A.y + dy * t - q.y, A.z + dz * t - q.z),
+                    Math.abs(A.r + (B.r - A.r) * t - q.r)
+                );
+                if (e > be) [be, best] = [e, i];
+            }
+            if (be > tol) {
+                keep[best] = 1;
+                st.push(a, best, best, b);
+            }
+        }
+        return P.filter((_, i) => keep[i]);
+    }
+    // VERSCHACHTELUNG (Kennwert): der Anteil der Äste (Nicht-Stamm-Läufe) und der Blatt-Anker des Skeletts `klein`, die im Skelett
+    // `gross` an derselben Stelle stehen (Fuß und Spitze des Asts, Ort des Ankers). → { aeste, blaetter } je in [0, 1].
+    function verschachtelung(klein, gross) {
+        const k3 = (p) => p.x.toFixed(6) + "," + p.y.toFixed(6) + "," + p.z.toFixed(6);
+        const ast = (b) => k3(b.points[0]) + "|" + k3(b.points[b.points.length - 1]);
+        const G = new Set(gross.branches.filter((b) => !b.isTrunk).map(ast));
+        const A = klein.branches.filter((b) => !b.isTrunk);
+        const GA = new Set((gross.anchors || []).map(k3));
+        const KA = klein.anchors || [];
+        return {
+            aeste: A.length ? A.filter((b) => G.has(ast(b))).length / A.length : 1,
+            blaetter: KA.length ? KA.filter((a) => GA.has(k3(a))).length / KA.length : 1,
+        };
+    }
+    // DIE SILHOUETTE eines Skeletts am Detail d: die Seiten-Ansicht (x | y) als Raster, eine Zelle = 1 px (Baumhöhe ÷ d); Äste als
+    // Kapseln ihres Radius, Blätter als Scheiben ihres Maßes (`phytoLeaves` scale, sonst die Anker mit `blattR`).
+    function __silhouette(S, d, H, x0, w, h) {
+        const g = new Uint8Array(w * h),
+            px = d / H;
+        const scheibe = (x, y, r) => {
+            const cx = (x - x0) * px,
+                cy = y * px,
+                R = Math.max(0.5, r * px);
+            for (let j = Math.max(0, Math.floor(cy - R)); j <= Math.min(h - 1, Math.ceil(cy + R)); j++)
+                for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(w - 1, Math.ceil(cx + R)); i++)
+                    if ((i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2 <= R * R) g[j * w + i] = 1;
+        };
+        for (const b of S.branches)
+            for (let k = 1; k < b.points.length; k++) {
+                const A = b.points[k - 1],
+                    B = b.points[k];
+                const n = Math.max(1, Math.ceil(Math.hypot(B.x - A.x, B.y - A.y) * px * 2));
+                for (let t = 0; t <= n; t++)
+                    scheibe(A.x + ((B.x - A.x) * t) / n, A.y + ((B.y - A.y) * t) / n, A.r + ((B.r - A.r) * t) / n);
+            }
+        for (const l of S.phytoLeaves || []) scheibe(l.pos[0], l.pos[1], l.scale * 0.5);
+        return g;
+    }
+    // der Abstand jeder Zelle zur nächsten gesetzten (Chamfer 3-4, in px)
+    function __abstandFeld(g, w, h) {
+        const D = new Float32Array(w * h);
+        for (let i = 0; i < D.length; i++) D[i] = g[i] ? 0 : 1e9;
+        for (let j = 0; j < h; j++)
+            for (let i = 0; i < w; i++) {
+                const k = j * w + i;
+                if (i > 0) D[k] = Math.min(D[k], D[k - 1] + 3);
+                if (j > 0) {
+                    D[k] = Math.min(D[k], D[k - w] + 3);
+                    if (i > 0) D[k] = Math.min(D[k], D[k - w - 1] + 4);
+                    if (i < w - 1) D[k] = Math.min(D[k], D[k - w + 1] + 4);
+                }
+            }
+        for (let j = h - 1; j >= 0; j--)
+            for (let i = w - 1; i >= 0; i--) {
+                const k = j * w + i;
+                if (i < w - 1) D[k] = Math.min(D[k], D[k + 1] + 3);
+                if (j < h - 1) {
+                    D[k] = Math.min(D[k], D[k + w] + 3);
+                    if (i < w - 1) D[k] = Math.min(D[k], D[k + w + 1] + 4);
+                    if (i > 0) D[k] = Math.min(D[k], D[k + w - 1] + 4);
+                }
+            }
+        for (let i = 0; i < D.length; i++) D[i] /= 3;
+        return D;
+    }
+    // SPRUNG (Kennwert): der Versatz der Silhouette am Wechsel von `gross` zu `klein`, gesehen am Detail d (die Bildhöhe des Baums
+    // am Wechsel) — je Zelle, die nur eine der beiden deckt, ihr Abstand zur Silhouette der anderen; das Perzentil
+    // WUCHS_BILD.perzentil (und das Größte) in px. `H` die Baumhöhe (Vorlagen-Einheiten). → { px, max, zellen }
+    function sprungPx(klein, gross, d, H) {
+        let x0 = Infinity,
+            x1 = -Infinity;
+        for (const S of [klein, gross]) {
+            for (const b of S.branches)
+                for (const p of b.points) [x0, x1] = [Math.min(x0, p.x - p.r), Math.max(x1, p.x + p.r)];
+            for (const l of S.phytoLeaves || [])
+                [x0, x1] = [Math.min(x0, l.pos[0] - l.scale), Math.max(x1, l.pos[0] + l.scale)];
+        }
+        const px = d / H,
+            w = Math.ceil((x1 - x0) * px) + 4,
+            h = Math.ceil(d * 1.3) + 4;
+        x0 -= 2 / px;
+        const A = __silhouette(klein, d, H, x0, w, h),
+            B = __silhouette(gross, d, H, x0, w, h);
+        const DA = __abstandFeld(A, w, h),
+            DB = __abstandFeld(B, w, h);
+        const v = [];
+        for (let i = 0; i < A.length; i++) if (A[i] !== B[i]) v.push(A[i] ? DB[i] : DA[i]);
+        if (!v.length) return { px: 0, max: 0, zellen: 0 };
+        v.sort((a, b) => a - b);
+        return {
+            px: +v[Math.min(v.length - 1, Math.floor(v.length * WUCHS_BILD.perzentil))].toFixed(2),
+            max: +v[v.length - 1].toFixed(2),
+            zellen: v.length,
+        };
+    }
     // Der Farb-Wurf eines Paletten-Hex im HSL-Raum — die Arithmetik von three r128 `Color.setHex · offsetHSL · getHex`
     // (der Foundry-Worker rechnete sie über THREE): rein, renderer-frei, byte-gleich.
     function hexOffsetHSL(hex, dh, ds, dl) {
@@ -9430,6 +9622,14 @@
         artPhaenotyp: artPhaenotyp, // K24 — der Phänotyp einer Art: Gesetz ⊕ Phänotyp-Zeile (Wirt, Linsen, treeParams)
         treeParams: treeParams, // K24 — DIE EINE Ableitung Dials → P (Studio, Foundry-Worker)
         stufenRezept: stufenRezept, // K24 — das Rezept einer Bau-Stufe (foundry-core emitTree delegiert)
+        WUCHS_BILD: WUCHS_BILD, // wuchs1 — DER WUCHS AM BILD: wuchs(saat, d), das Band (dVoll, Sprung ≤ 1 px)
+        wuchsAnteil: wuchsAnteil, // wuchs1 — der Anteil der vollen Form am Detail d (∝ d², die bedeckte Fläche)
+        wuchsZahl: wuchsZahl, // wuchs1 — die Zahl der Teile am Detail d (der Kanon × Anteil)
+        wuchsReihe: wuchsReihe, // wuchs1 — die EINE Reihenfolge der Läufe nach Gewicht (geschlossen unter Eltern)
+        blattReihe: blattReihe, // wuchs1 — die EINE Reihenfolge der Blätter (van der Corput: jeder Anfang gestreut)
+        bahnAmBild: bahnAmBild, // wuchs1 — die Bahn eines Strangs mit 1 px Versatz (Douglas-Peucker)
+        verschachtelung: verschachtelung, // wuchs1 — Kennwert: Anteil des kleinen Wuchses im großen an derselben Stelle
+        sprungPx: sprungPx, // wuchs1 — Kennwert: der Versatz der Silhouette am Wechsel in px
         hexOffsetHSL: hexOffsetHSL, // K24 — der Farb-Wurf im HSL-Raum (r128-Arithmetik, renderer-frei)
         bakeLeafAtlasCanvas: bakeLeafAtlasCanvas,
         bakeLeafAtlasBild: bakeLeafAtlasBild, // das Textur-Bild des EINEN Atlas: blutend, Zell-Mittel gleich, deckungstreue Mips, `wert`

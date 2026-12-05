@@ -13300,7 +13300,25 @@ var LOD_AUGE = (function () {
         }
         return st;
     }
-    return Object.freeze({ tafel, brennweite, grenze, px, wechsel, grenzen, stufe });
+    // DAS DETAIL AM BILD (wuchs1, Schöpfer 5.12.: „gehe ich nah heran, müsste es detaillierter werden“): das EINE stetige Maß, aus
+    // dem ein Werk seine Form wächst (`wuchs(saat, d)`, phyto-core `wuchsAmBild`) — die Höhe, die es am Schirm in Bildpunkten
+    // höchstens trägt, solange es in der Stufe `stufe` steht. Eine Stufe zeigt sich ab der Grenze, an der der Fehler ihrer Vorlage
+    // T.px trägt (`wechsel`), und wer in ihr steht, hält sie bis (1 − h) dieser Grenze (`stufe`): ihr größtes Bild ist T.px ÷ (e ·
+    // (1 − h)) Bildpunkte je Größe der Zeile — unabhängig vom Schirm (Fehler und Größe skalieren mit derselben Brennweite). Die
+    // erste Stufe hat kein größtes Bild (Infinity: die volle Form, der Kanon). Der Baum (Zeile `tree`, Anteil der Sichthöhe):
+    // L1 782 px, L2 361 px am Schirm 1080 (Weber & Penn 1995, „Degradation at Range“: dieselbe Saat, die Teile fallen nach dem
+    // Maß r2 ∝ 1 ÷ Bildhöhe des Baums; Karis 2021: der Wechsel unter 1 px Fehler). Das Detail eines einzelnen Werks im Bild ist
+    // `px(höhe, abstand, f)`. `hyst` die Hysterese der Art (sonst T.hyst).
+    function detail(T, kind, stufe, vorlage, hyst) {
+        if (!(stufe > 0)) return Infinity;
+        const Z = T.fehler[kind];
+        const z = Z && Z[vorlage != null ? vorlage : "*"];
+        const e = z ? z[stufe] : undefined;
+        if (!(e > 0)) return wirf("LOD_SCHIRM.fehler." + kind + "." + (vorlage != null ? vorlage : "*") + "." + stufe);
+        const h = Number.isFinite(hyst) ? hyst : T.hyst;
+        return T.px / (e * (1 - h));
+    }
+    return Object.freeze({ tafel, brennweite, grenze, px, wechsel, grenzen, stufe, detail });
 })();
 // DIE STUFE AM AUGE reist im Terrain-Namensraum zu jedem Leser (Wirt, Studio-Bühne, node): EINE Quelle (E3).
 __terrainCore.LOD_AUGE = LOD_AUGE;

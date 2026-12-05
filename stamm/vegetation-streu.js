@@ -2771,15 +2771,17 @@ class AnazhRealm_vegetation_streu {
 
     // DER PLAN EINES WUCHSES (w4-b-pflanzen): Stufe, Schlüssel, Saat-Hash, Art, Gestalt und Phänotyp eines gewachsenen Bauplans —
     // die EINE Ableitung, aus der der Bauplan (`_growTreeBlueprintRich`) und die Bestellung beim Wald-Faden (`_wuchsBestellen`)
-    // lesen. LOD-Stufen aus EINEM Gesetz: `opts.lod` ist die Bau-Stufe von treeParams (Blatt-Stride, Blatt-Maß, Wurzeln) und
-    // beschneidet die Part-Tiefe, nie die Form — lod 0 = Hero · lod 1 = nur L1 · lod 2 = Stamm + 1 Kronen-Anker. Der seed ist
-    // über alle Stufen identisch; die Kronen-Mitte (Skeleton-Anchors) wandert nicht → kein LOD-Pop.
+    // lesen. DER WUCHS AM BILD (wuchs1, phyto-core `wuchsAmBild`): der Plan wächst immer den KANON (die volle Form, Stufe 0 von
+    // treeParams und Gestalt, EIN Wuchs je Saat) und trägt das Detail `detail` — die Bildhöhe in px, die der Baum am Schirm
+    // höchstens trägt (`opts.detail`, sonst das größte Bild der Stufe `opts.lod`: foundry-core `LOD_AUGE.detail`); der Bauplan
+    // schneidet daraus den Anfang (`_growTreeBlueprintRich`). `lodLevel` bleibt nur der Name des Fachs und die EINE Naht, an der
+    // die Stufe wirklich anders zeichnet (die Karte, `_buildTreeSkeletonLeaves`).
     // ─── DIE ART UND IHR GESETZ (K24) ───
     // Regler, Phänotyp und Bau-Stufe fließen durch die EINE Ableitung `__phytoCore.treeParams` — mit der Phänotyp-Zeile der Art
     // (die Buche ihre glatte graue Rinde, der Karst-Baum seinen Wurzelanlauf), wie der gesehene Baum im Worker. Instanz-Varianz =
     // der Saat-Wurf des Gesetzes (±16 % Höhe, ±0,1 Regler, der Farb-Wurf). opts.recipeDials überschreibt die Regler (Werkstatt →
     // Live-Vorschau). Keine Genom-Krone, keine Neigung, kein Herbst-Ton: der gefühlte Baum trägt nur, was das Gesetz trägt.
-    // → { lodLevel, sKey, hash, art, gewachsen, P0, P } · null (keine Pflanze mit Regler-Zeile, eine Gestalt ohne Skelett).
+    // → { lodLevel, detail, sKey, hash, art, gewachsen, P0, P } · null (keine Pflanze mit Regler-Zeile, eine Gestalt ohne Skelett).
     _wuchsPlan(speciesKey, seed, opts) {
         const lodLevel = opts && Number.isFinite(opts.lod) ? Math.max(0, Math.min(2, opts.lod | 0)) : 0;
         const sKey = String(speciesKey || "baum_eiche") + "|" + String(seed || "g8-default") + "|v5";
@@ -2799,25 +2801,27 @@ class AnazhRealm_vegetation_streu {
             const tc = globalThis.__terrainCore;
             if (!tc || typeof tc.skelettDerGestalt !== "function")
                 return AnazhRealm._kernPflichtBruch("terrain:skelettDerGestalt");
-            gewachsen = tc.skelettDerGestalt(art.id, gestalt.g, lodLevel, gestalt.ov || null);
+            gewachsen = tc.skelettDerGestalt(art.id, gestalt.g, 0, gestalt.ov || null);
             if (!gewachsen) return null;
         }
         // DAS WELT-MASS (K20): der gefühlte Baum wächst mit der Welt-Skala seiner Art, wie der Wald den gesehenen pflanzt
         // (die EINE Template→Welt-Quelle `_foundryWorldScaleMatrix`, dieselbe Zahl wie der Kern `__weltSkalaArt`) — der
         // Stamm, den die Kollision liest, misst das Gesetz des gezeichneten (der Laubbaum den Schirm seiner Krone, die Konifere H/hd).
         const welt = gewachsen ? null : this._foundryWorldScaleMatrix(art.id).elements[0];
-        const P0 = gewachsen ? gewachsen.P : pc.treeParams(dials, hash >>> 0, lodLevel, art.rec, welt);
-        // Hier reiten nur die Render-Budgets auf P (countCap/leafBudget schneiden DETAIL nach dem Wuchs, nie den
-        // Zufalls-Strom; trunkMul=1). leafBudget 480 bei L0 füllt die Krone wie die Vorlage.
-        const P = Object.assign({}, P0, {
-            trunkMul: 1,
-            countCap: lodLevel === 0 ? 3600 : lodLevel === 1 ? 600 : 90,
-            leafBudget: lodLevel === 0 ? 480 : lodLevel === 1 ? 90 : 8,
-        });
+        const P0 = gewachsen ? gewachsen.P : pc.treeParams(dials, hash >>> 0, 0, art.rec, welt);
+        // Der Kanon des gefühlten Baums (countCap 3 600 Stränge, 480 Blätter füllen die Krone wie die Vorlage; trunkMul=1) — EIN
+        // Paar für jedes Detail: die kleinere Form ist sein Anfang, nie ein eigener Wuchs (bis wuchs1 je Stufe 3 600/600/90 und
+        // 480/90/8, die Kappe schnitt den Wuchs tiefen-zuerst: die Kiefer-L1 trug 0 % der Äste ihrer L0).
+        const P = Object.assign({}, P0, { trunkMul: 1, countCap: 3600, leafBudget: 480 });
+        const detail =
+            opts && opts.detail > 0
+                ? opts.detail
+                : AnazhRealm._stufeKern().detail(AnazhRealm.LOD_SCHIRM, "tree", lodLevel);
         // `frei`: der Plan des Samens (keine Gestalt, keine Werkstatt-Regler) — nur er wächst im Wald-Faden; sein Schlüssel im
-        // Vorrat (`vorrat`) trägt Stufe und Welt-Maß (vor dem Buch liest das Maß die Tafel des Kerns)
+        // Vorrat (`vorrat`) trägt das Welt-Maß (vor dem Buch liest das Maß die Tafel des Kerns) — keine Stufe: jedes Detail liest
+        // denselben Kanon
         const frei = !gestalt && !(opts && opts.recipeDials);
-        return { lodLevel, sKey, hash, art, gewachsen, P0, P, frei, vorrat: sKey + "|" + lodLevel + "|" + welt };
+        return { lodLevel, detail, sKey, hash, art, gewachsen, P0, P, frei, vorrat: sKey + "|" + welt };
     }
 
     // DAS SKELETT EINES PLANS (w4-b-pflanzen, Lehre 14 + 24): der Wuchs aus dem Vorrat des Wald-Fadens (`_wuchsVorrat`, gepackt,
@@ -2931,7 +2935,12 @@ class AnazhRealm_vegetation_streu {
         // der Plan (Stufe, Schlüssel, Hash, Art, Gestalt, Phänotyp) aus der EINEN Ableitung (`_wuchsPlan`)
         const plan = this._wuchsPlan(speciesKey, seed, opts);
         if (!plan) return null;
-        const { lodLevel, hash, art, gewachsen, P0 } = plan;
+        const { lodLevel, detail, hash, art, gewachsen, P0 } = plan;
+        // DER WUCHS AM BILD (phyto-core `wuchsZahl` · `wuchsReihe` · `blattReihe` · `bahnAmBild`): jede Zahl der Teile ist die
+        // des Kanons am Detail `detail`, jede Auswahl ein Anfang der EINEN Reihenfolge — die Form bei kleinem d ist ein Anfang
+        // der Form bei großem d (dieselben Äste an derselben Stelle), der Kanon (d = Infinity) Byte für Byte die alte L0.
+        const PC = globalThis.__phytoCore;
+        if (!PC || typeof PC.wuchsZahl !== "function") return AnazhRealm._kernPflichtBruch("phyto:wuchsZahl");
         let step = 0;
         const r01 = () => {
             step++;
@@ -2966,9 +2975,10 @@ class AnazhRealm_vegetation_streu {
             flareLobes: AnazhRealm.STAMM_RIPPEN,
             // die Blatt-Form der Art (Superformel des Phänotyps) — die Klingen der Werkstatt lesen sie wie das Studio
             leafShape: P0.leafShape,
-            // V18.218 — die LOD-Stufe reist in den Skeleton; die Tube-/Cards-
-            // Geometrie-Builder können sie lesen (z.B. radialSegs reduzieren).
+            // das Fach der Stufe reist in den Skeleton — seine EINE Naht: die Karte (`_buildTreeSkeletonLeaves`); das Detail,
+            // aus dem der Bauplan wuchs, daneben (px Bildhöhe, Infinity = der Kanon)
             lodLevel: lodLevel,
+            detail: detail,
         };
         // emitCylinderBetween: die EINE Stelle, die eine Segment-Kante zu einem holz-Zylinder-
         // Part macht (Trunk/Äste/Buttress teilen sie). Tag-neutral (material "holz").
@@ -3052,13 +3062,12 @@ class AnazhRealm_vegetation_streu {
             trunkPts.length = 0;
             trunkPts.push({ x: 0, y: 0, z: 0, r: trunkBaseR }, { x: 0, y: totalH, z: 0, r: trunkBaseR * 0.2 });
         }
-        // LOD-Dezimierung der Stamm-Polylinie (ein Zylinder-Part je Kante; LOD1 ≤20 · LOD2 ≤10 Parts):
-        // erster + letzter Punkt bleiben (Höhe/Verjüngung), dazwischen jeden n-ten.
-        if (lodLevel > 0 && trunkPts.length > 3) {
-            const stride = lodLevel === 1 ? 3 : Math.max(2, Math.ceil((trunkPts.length - 1) / 3));
-            const dec = [trunkPts[0]];
-            for (let i = stride; i < trunkPts.length - 1; i += stride) dec.push(trunkPts[i]);
-            dec.push(trunkPts[trunkPts.length - 1]);
+        // DIE BAHN DES STAMMS AM BILD (ein Zylinder-Part je Kante): es bleibt jeder Punkt, der mehr als 1 px Versatz trägt
+        // (`bahnAmBild`, Toleranz = Baumhöhe ÷ Detail; der Kanon trägt alle) — bis wuchs1 je Stufe jeder 3. Punkt (L1) und
+        // drei Kanten (L2), gleich wie groß der Baum im Bild stand.
+        if (detail < Infinity && trunkPts.length > 2) {
+            const hBild = trunkPts.reduce((h, p) => Math.max(h, p.y), totalH);
+            const dec = PC.bahnAmBild(trunkPts, hBild / detail);
             trunkPts.length = 0;
             for (const pt of dec) trunkPts.push(pt);
         }
@@ -3118,19 +3127,26 @@ class AnazhRealm_vegetation_streu {
         // Die alte collectTips/growBranch/crownEnvelope-Rekursion ist der Phyto-Kern (K0)
         // geworden; hier wird sein Ergebnis in die zwei kanonischen Ausgänge konvertiert.
         const sizeCapBoost = sizeClass === "gigant" ? 1.5 : sizeClass === "gross" ? 1.2 : 1;
-        const MAX_BRANCH_PARTS = Math.round((lodLevel === 0 ? 44 : lodLevel === 1 ? 8 : 2) * sizeCapBoost);
-        // Bark-Tubes (teuer, gemergt) nach DICKE cappen: Stamm + Haupt-Limbs bleiben, haardünne Terminal-
-        // Zweige unterm Laub fallen; die Foliage-Cards tragen die Krone. Skalen-gerecht (sizeCapBoost).
-        const MAX_SKELETON_BRANCHES = Math.round((lodLevel === 0 ? 72 : lodLevel === 1 ? 22 : 0) * sizeCapBoost);
+        // Der Haushalt des Kanons (skalen-gerecht, sizeCapBoost) am Detail: die Astteile (Zylinder) und die Rinden-Röhren
+        // (teuer, gemergt) — Stamm und Haupt-Limbs bleiben, haardünne Terminal-Zweige unterm Laub fallen, die Foliage-Cards
+        // tragen die Krone. Bis wuchs1 je Stufe 44/8/2 und 72/22/0 (die L2 trug keinen Ast, die L1 nur Tiefe ≤ 2).
+        const MAX_BRANCH_PARTS = PC.wuchsZahl(Math.round(44 * sizeCapBoost), detail, 1);
+        const MAX_SKELETON_BRANCHES = PC.wuchsZahl(Math.round(72 * sizeCapBoost), detail, 0);
         const foliageAnchors = [];
-        // LOD-Pruning der Seiten-Äste: lod0 alle · lod1 flachere (depth ≤ 2) · lod2 nur Stamm.
-        const maxBranchDepth = lodLevel === 0 ? 99 : lodLevel === 1 ? 2 : 0;
-        // Seiten-Äste nach START-DICKE sortiert (die dicksten = die tragende Struktur zuerst),
-        // dann bis MAX_SKELETON_BRANCHES cappen.
-        const nonTrunk = Object.keys(runPolys)
-            .filter((rid) => !isTrunkRun[rid] && runPolys[rid].depth <= maxBranchDepth)
-            .map((rid) => runPolys[rid])
-            .sort((a, b) => (b.points[0] ? b.points[0].r : 0) - (a.points[0] ? a.points[0].r : 0));
+        // Die Seiten-Äste in der EINEN Reihenfolge (`wuchsReihe`): nach START-DICKE (der Querschnitt trägt den Teilbaum, die
+        // tragende Struktur zuerst), nie dicker als ihr Träger — jeder Anfang ist geschlossen, jeder größere enthält ihn.
+        const nonTrunk = PC.wuchsReihe(
+            Object.keys(runPolys)
+                .filter((rid) => !isTrunkRun[rid])
+                .map((rid) => {
+                    const pr = runMeta[rid].parentRun;
+                    return {
+                        id: rid,
+                        w: runPolys[rid].points[0] ? runPolys[rid].points[0].r : 0,
+                        eltern: pr < 0 || isTrunkRun[pr] ? null : String(pr),
+                    };
+                })
+        ).map((rid) => runPolys[rid]);
         for (let bi = 0; bi < nonTrunk.length && bi < MAX_SKELETON_BRANCHES; bi++) {
             const poly = nonTrunk[bi];
             // Skeleton-Branch (Tube-Builder liest die volle Polylinie; die Tubes mergen zu
@@ -3148,31 +3164,39 @@ class AnazhRealm_vegetation_streu {
         }
         // Foliage-Anker aus den PHYTO-BLÄTTERN — ihre Positionen (aus der gesetz-wahren
         // Verzweigung) treiben die Cards; das IST der K1-Gewinn (Laub sitzt, wo das Gesetz es
-        // wachsen ließ, nicht auf geratenen Ankern). lod2: ein zentraler Krone-Anker.
+        // wachsen ließ, nicht auf geratenen Ankern). Am Detail trägt der Baum den Anfang der EINEN Blatt-Reihe (`blattReihe`:
+        // über die ganze Krone gestreut, jeder größere Anfang enthält ihn), jedes Blatt um √(Kanon ÷ Zahl) größer — die Fläche
+        // der Krone bleibt (Weber & Penn 1995: weniger Teile, dasselbe Bild). Bis wuchs1 trug die L1 90 eigene Blätter der
+        // Kappe (14–21 % an der Stelle der L0, die Nadel 0 %), die L2 einen Anker am Wipfel.
+        const blattN = phyto.leaves.length;
+        const blattZahl = blattN ? PC.wuchsZahl(blattN, detail, 1) : 0;
+        const blattK = blattZahl < blattN ? Math.sqrt(blattN / blattZahl) : 1;
         if (laub.kind !== "none") {
-            if (lodLevel === 2) {
+            // Die Phyto-Blätter tragen (pos/dir/up/scale/needle/phase — phase dreht die Karte) — daraus baut
+            // `__phytoCore.buildFoliageQuads` die Krone.
+            const wahl =
+                blattZahl < blattN
+                    ? PC.blattReihe(blattN)
+                          .slice(0, blattZahl)
+                          .sort((a, b) => a - b)
+                    : null;
+            const phytoLeaves = [];
+            for (let i = 0; i < (wahl ? wahl.length : blattN); i++) {
+                const l = phyto.leaves[wahl ? wahl[i] : i];
+                foliageAnchors.push({ x: l.pos[0], y: l.pos[1], z: l.pos[2] });
+                phytoLeaves.push({
+                    pos: [l.pos[0], l.pos[1], l.pos[2]],
+                    dir: [l.dir[0], l.dir[1], l.dir[2]],
+                    up: l.up ? [l.up[0], l.up[1], l.up[2]] : [0, 1, 0],
+                    scale: wahl ? l.scale * blattK : l.scale,
+                    needle: !!l.needle,
+                    phase: l.phase,
+                });
+            }
+            skeleton.phytoLeaves = phytoLeaves;
+            if (!foliageAnchors.length) {
                 const top = trunkPts[trunkPts.length - 1];
                 foliageAnchors.push({ x: top.x, y: totalH * 0.85, z: top.z });
-            } else {
-                // Die VOLLEN Phyto-Blätter tragen (pos/dir/up/scale/needle/phase — phase dreht die Karte) — daraus
-                // baut `__phytoCore.buildFoliageQuads` die Krone.
-                const phytoLeaves = [];
-                for (const l of phyto.leaves) {
-                    foliageAnchors.push({ x: l.pos[0], y: l.pos[1], z: l.pos[2] });
-                    phytoLeaves.push({
-                        pos: [l.pos[0], l.pos[1], l.pos[2]],
-                        dir: [l.dir[0], l.dir[1], l.dir[2]],
-                        up: l.up ? [l.up[0], l.up[1], l.up[2]] : [0, 1, 0],
-                        scale: l.scale,
-                        needle: !!l.needle,
-                        phase: l.phase,
-                    });
-                }
-                skeleton.phytoLeaves = phytoLeaves;
-                if (!foliageAnchors.length) {
-                    const top = trunkPts[trunkPts.length - 1];
-                    foliageAnchors.push({ x: top.x, y: totalH * 0.85, z: top.z });
-                }
             }
         }
         // ─── LAUB AN DEN ANKERN (§3.4) ───
@@ -3181,15 +3205,15 @@ class AnazhRealm_vegetation_streu {
         skeleton.barkA = P0.barkA;
         skeleton.barkB = P0.barkB;
         const laubColor = P0.leafCol;
-        // Laub-Cap je LOD (35 / 4 / 1 × sizeCapBoost): EIN Laub-Ball je Anker-Probe, mehr Anker als das Limit →
-        // gleichmäßig jedes step-te samplen (kein Sektor-Bias).
-        const MAX_FOLIAGE_PARTS = Math.round((lodLevel === 0 ? 35 : lodLevel === 1 ? 4 : 1) * sizeCapBoost);
+        // Die Laub-Bälle am Detail (der Kanon 35 × sizeCapBoost, bis wuchs1 je Stufe 35/4/1): EIN Laub-Ball je Anker-Probe, mehr
+        // Anker als das Limit → gleichmäßig jedes step-te samplen (kein Sektor-Bias); jeder Ball im Maß seiner Blätter (blattK).
+        const MAX_FOLIAGE_PARTS = PC.wuchsZahl(Math.round(35 * sizeCapBoost), detail, 1);
         const anchorStep = Math.max(1, Math.floor(foliageAnchors.length / Math.max(1, MAX_FOLIAGE_PARTS)));
         let foliageEmitted = 0;
         if (laub.kind !== "none") {
             for (let ai = 0; ai < foliageAnchors.length && foliageEmitted < MAX_FOLIAGE_PARTS; ai += anchorStep) {
                 const a = foliageAnchors[ai];
-                const lR = laub.size * lerp(0.75, 1.1, r01());
+                const lR = laub.size * blattK * lerp(0.75, 1.1, r01());
                 // Nadel: y-gestreckte sphere (Nadel-Optik) · Blatt: kompakter Laub-Knäul — kein neuer Shape-Typ, die
                 // Tags bleiben neutral.
                 const nadel = laub.kind === "needleSpray";
