@@ -685,18 +685,23 @@ class AnazhRealm_werkstatt_hud {
     // (2) ein Studio im Hintergrund zeichnet nur auf einen Zug (`_werkstattZug`: sichtbar ohne Deckkraft, danach wieder aus).
     // (3) die Leiste IST die Übersicht, lebend (`_werkstattMelde`); `_werkstattListe` liest dieselbe Liste für die Werkbank.
     // (4) höchstens vier Rahmen leben; der älteste verdeckte gibt seinen frei, sein Reiter bleibt.
+    // (5) DIE WERKSTATT GEHÖRT DER SEITE, NICHT DER WELT (werk 8; Meister-Welt 5.12. 17:23: drei Leisten, drei Stil-Blätter, drei
+    //     Rahmen im Dokument, je Leiste EINE Kachel, übereinander am rechten Rand): als Feld am Wirt fiel `_werkstatt` an jeder Ankunft
+    //     am Ort (`_weltAbschied`: was die Welt am Wirt anlegte, fällt), ihre Elemente blieben stehen, und der nächste Ruf baute eine
+    //     zweite Werkstatt daneben. Sie trägt sich in die Grenze ein (`_wirtSammler`): EIN Zustand je Seite, über jede Ankunft und
+    //     jeden Tausch. Jedes Element im Dokument hat genau EINEN Besitzer (`_werkstattEigen`), ein verstummter Halter nimmt seinen
+    //     Reiter mit (`_werkstattPuls`).
     _werkstattTafel() {
-        if (this._werkstatt) return this._werkstatt;
         // `hoechstens`: so viele Rahmen leben zugleich (Gesetz 4; Wieder-Öffnen eines freigegebenen ≈ 1 s, Probe 15:27)
-        const W = (this._werkstatt = {
+        const W = this._wirtSammler("_werkstatt", () => ({
             reiter: new Map(),
             vorn: "werkbank",
             ruhe: null,
             katalog: null,
             hoechstens: 4,
             griff: 0,
-        });
-        if (typeof document === "undefined") return W;
+        }));
+        if (W.el || typeof document === "undefined") return W;
         // das Stil-Blatt der Leiste und der Rahmen (Daten, heiß getauscht mit dem Buch: ein angenommenes Blatt, kein Block in index.html)
         W.blatt = new window.CSSStyleSheet();
         W.stil = this._werkstattStil();
@@ -725,6 +730,75 @@ class AnazhRealm_werkstatt_hud {
         return W;
     }
 
+    // EIN BESITZER JE ELEMENT (Gesetz 5): was die Werkstatt ins Dokument stellt — Reiter-Fläche (Leiste, Bühne), Kacheln, Rahmen,
+    // Stil-Blatt — steht dort genau EINMAL, und es ist das von `W`. Was eine verlorene Werkstatt zurückließ (vor Gesetz 5 je Ankunft
+    // am Ort eine), fällt beim nächsten Zeichnen: eine fremde Fläche samt ihren Rahmen, ein Rahmen, den kein Reiter hält, ein zweites
+    // Blatt. Ihr Hörer (`message`) bleibt ohne Rahmen stumm — er antwortet nur einem Rahmen seiner Werkstatt. → wie viele fielen
+    _werkstattEigen(W) {
+        this._wirtSammler("_werkstatt", () => W);
+        const fremd = [];
+        for (const [kennung, mein] of [
+            ["#werkstatt-reiter", W.el],
+            ["#werkstatt-kacheln", W.kacheln],
+        ])
+            for (const e of document.querySelectorAll(kennung)) if (e !== mein) fremd.push(e);
+        const gehalten = new Set([...W.reiter.values()].map((R) => R.rahmen).filter(Boolean));
+        for (const f of document.querySelectorAll("iframe.werkstatt-rahmen"))
+            if (!gehalten.has(f) && !fremd.some((e) => e.contains(f))) fremd.push(f);
+        for (const e of fremd) e.remove();
+        const blaetter = document.adoptedStyleSheets;
+        const unser = (s) => s.cssRules.length > 0 && s.cssRules[0].selectorText === "#werkstatt-reiter";
+        const bleiben = blaetter.filter((s) => s === W.blatt || !unser(s));
+        const blattFremd = blaetter.length - bleiben.length;
+        if (!bleiben.includes(W.blatt)) bleiben.push(W.blatt);
+        if (bleiben.length !== blaetter.length || blattFremd) document.adoptedStyleSheets = bleiben;
+        const n = fremd.length + blattFremd;
+        if (n)
+            this.log(
+                `Werkstatt: ${n} Element(e) einer verlorenen Werkstatt fielen (Fläche, Kacheln, Rahmen, Blatt)`,
+                "INFO"
+            );
+        return n;
+    }
+
+    // DER HALTER LEBT, SOLANGE ER SEINEN BAUM AUSLIEFERT (Gesetz 5): der Reiter eines Machers lädt alles unter `__baum/<baum>/` über
+    // seinen Halter (werkbank.cjs `studio`: `Fetch` an der Welt-Seite) — antwortet die Adresse seines Studios nicht mehr aus dem Baum
+    // (ohne Halter weist der Server der Seite sie ab, gemessen 405), ist er fort. Je Puls (`W.puls`, 15 s, nur solange ein Reiter eines
+    // Baums steht) EINE Frage je solchem Reiter; eine Frage ohne Antwort bis zum nächsten Puls zählt wie ein Nein. Ein Nein: die Kachel
+    // altert sichtbar (`stumm`); zwei in Folge: der Reiter schließt. Die Uhr ist der Puls selbst, keine Gerätezeit.
+    _werkstattPuls() {
+        const W = this._werkstatt;
+        const halter = W ? [...W.reiter.values()].filter((R) => R.baum) : [];
+        if (!halter.length) {
+            if (W && W.puls) clearInterval(W.puls);
+            if (W) W.puls = null;
+            return;
+        }
+        const fort = (R) => {
+            if (R.stumm < 2 || W.reiter.get(R.id) !== R) return false;
+            this.log(`Werkstatt: der Halter von ${R.name} (${R.baum}) verstummte — sein Reiter schließt`, "INFO");
+            this._werkstattSchliesse(R.id);
+            return true;
+        };
+        let gealtert = false;
+        for (const R of halter) {
+            if (R.frage) [R.stumm, gealtert] = [(R.stumm | 0) + 1, true]; // die Frage des letzten Pulses blieb ohne Antwort
+            if (fort(R)) continue;
+            const frage = (R.frage = fetch(R.welt, { method: "HEAD", cache: "no-store" }).then(
+                (a) => a.ok,
+                () => false
+            ));
+            frage.then((lebt) => {
+                if (R.frage !== frage) return;
+                const vor = R.stumm | 0;
+                R.frage = null;
+                R.stumm = lebt ? 0 : vor + 1;
+                if (!fort(R) && R.stumm !== vor) this._werkstattZeichneLeiste(); // gezeichnet wird nur eine Änderung
+            });
+        }
+        if (gealtert) this._werkstattZeichneLeiste();
+    }
+
     // DAS STIL-BLATT DER WERKSTATT (Daten, EINE Quelle für Leiste, Rahmen und Kacheln): ein getauschtes Buch setzt es neu (`_werkstattKacheln`)
     _werkstattStil() {
         return `#werkstatt-reiter{position:fixed;top:70px;left:12px;right:12px;bottom:14px;z-index:7;display:flex;flex-direction:column;pointer-events:none}
@@ -737,7 +811,8 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
 #werkstatt-buehne{position:relative;flex:1;pointer-events:none}
 .werkstatt-rahmen{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#111;border-radius:0 0 10px 10px}
 .werkstatt-rahmen.vorn{display:block;pointer-events:auto}.werkstatt-rahmen.zieht{display:block;opacity:0;pointer-events:none}
-#werkstatt-kacheln{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;gap:6px;width:176px;pointer-events:auto;font:11px/1.25 system-ui,sans-serif;color:#eee}
+#werkstatt-kacheln{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;gap:6px;width:176px;max-height:calc(100vh - 160px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto;font:11px/1.25 system-ui,sans-serif;color:#eee}
+#werkstatt-kacheln>.werkstatt-kachel{flex:0 0 auto}.werkstatt-kachel.stumm,.werkstatt-tab.stumm{opacity:.45;filter:grayscale(1)}
 #werkstatt-kacheln[hidden],body.werkstatt-offen #werkstatt-kacheln{display:none}
 .werkstatt-kachel{display:block;width:100%;padding:4px;border:0;border-radius:8px;background:rgba(28,18,8,.86);color:inherit;font:inherit;text-align:left;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
 .werkstatt-kachel:hover{box-shadow:0 0 0 1px #c89a4a}.werkstatt-kachel canvas{display:block;width:168px;height:76px;border-radius:5px;background:#111}
@@ -760,7 +835,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         if (!R) {
             R = { id, name: String(o.name || id), welt: meta.world, baum: o.baum || null, macher: o.macher || null, neutral: !!o.neutral, zug: null, urteil: null, sek: null, text: "", rahmen: null, zieht: false, genutzt: ++W.griff }; // prettier-ignore
             W.reiter.set(id, R);
-        } else Object.assign(R, { welt: meta.world, baum: o.baum || R.baum, macher: o.macher || R.macher, neutral: o.neutral ?? R.neutral }); // prettier-ignore
+        } else Object.assign(R, { welt: meta.world, baum: o.baum || R.baum, macher: o.macher || R.macher, neutral: o.neutral ?? R.neutral, stumm: 0 }); // prettier-ignore
         if (o.zieht !== undefined) R.zieht = !!o.zieht; // ein Halter öffnet mitten in seinem Zug: der Rahmen zeichnet ab dem Laden
         const neu = !R.rahmen;
         if (neu) this._werkstattRahmen(R, o.src !== false);
@@ -855,6 +930,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         if (!R) return false;
         for (const k of ["zug", "urteil", "sek", "text", "baum", "macher"])
             if (felder[k] !== undefined) R[k] = felder[k];
+        R.stumm = 0; // wer meldet, lebt (`_werkstattPuls`)
         // das LETZTE BLATT des Zugs (der Bogen, den der Halter schon schrieb, als Daten-URL): die Kachel nimmt es klein, EINMAL je Zug
         if (felder.blatt) [R.blatt, R.blattNeu] = [felder.blatt, true];
         this._werkstattZeichneLeiste();
@@ -865,7 +941,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const W = this._werkstatt;
         if (!W) return [];
         const offen = this.state.uiActiveDrawer === "werkstatt";
-        return [...W.reiter.values()].map((R) => ({ id: R.id, name: R.name, welt: R.welt, baum: R.baum, macher: R.macher, zug: R.zug, urteil: R.urteil, sek: R.sek, text: R.text, lebt: !!R.rahmen, zieht: R.zieht, vorn: offen && W.vorn === R.id})); // prettier-ignore
+        return [...W.reiter.values()].map((R) => ({ id: R.id, name: R.name, welt: R.welt, baum: R.baum, macher: R.macher, zug: R.zug, urteil: R.urteil, sek: R.sek, text: R.text, lebt: !!R.rahmen, stumm: R.stumm | 0, zieht: R.zieht, vorn: offen && W.vorn === R.id})); // prettier-ignore
     }
 
     // DER STAND DER WERKSTATT (nach jedem Wechsel): welcher Rahmen zeichnet, ob die Welt ruht, die Leiste
@@ -916,6 +992,15 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
     _werkstattZeichneLeiste() {
         const W = this._werkstatt;
         if (!W || !W.leiste) return;
+        this._werkstattEigen(W);
+        // der Puls der Halter (Gesetz 5): ruft die Methode beim Namen (ein Tausch des Buchs gilt beim nächsten Puls); fällt sie mit
+        // einem Rücktausch, endet er — das Buch, das sie wieder trägt, stellt ihn neu
+        if (!W.puls && [...W.reiter.values()].some((R) => R.baum))
+            W.puls = setInterval(() => {
+                if (typeof this._werkstattPuls === "function") return this._werkstattPuls();
+                clearInterval(W.puls);
+                W.puls = null;
+            }, 15000);
         const offen = this.state.uiActiveDrawer === "werkstatt";
         const knopf = (vorn, inhalt, klick) => {
             const b = document.createElement("button");
@@ -941,6 +1026,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             const urteil = R.urteil ? span(R.urteil === "ROT" ? "rot" : "gruen", `${R.urteil}${R.sek != null ? ` ${String(R.sek).replace(".", ",")} s` : ""}`) : null; // prettier-ignore
             const b = knopf(offen && W.vorn === R.id, [span("", R.name), span("baum", R.baum ? `${R.macher ? R.macher + " · " : ""}${R.baum}` : this._t("ui.werkstatt-welt")), ...(R.zug != null ? [span("", `Zug ${R.zug}`)] : []), ...(urteil ? [urteil] : []), ...(R.rahmen ? [] : [span("ruht", this._t("ui.werkstatt-ruht"))]), zu], () => this._werkstattVorne(R.id)); // prettier-ignore
             if (R.text) b.title = R.text;
+            if (R.stumm > 0) b.classList.add("stumm");
             teile.push(b);
         }
         // „+“: ein Studio der Welt öffnen (die Studios mit Tor, `worlds/tor-ziele.json` — die Datei, die das Tor schon liest)
@@ -997,6 +1083,9 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             const zug = R.zug != null ? span("baum", ` · Zug ${R.zug}`) : null;
             if (zug) name.append(zug);
             K.zeile.replaceChildren(kopf, span("baum", R.baum ? `${R.macher ? R.macher + " · " : ""}${R.baum}` : this._t("ui.werkstatt-welt"))); // prettier-ignore
+            // ein Halter, der nicht mehr antwortet (`_werkstattPuls`): die Kachel altert sichtbar, beim zweiten Schweigen fällt sie
+            K.el.classList.toggle("stumm", R.stumm > 0);
+            if (R.stumm > 0) K.zeile.append(span("rot", this._t("ui.werkstatt-stumm")));
             K.el.title = R.text || R.name;
             if (R.blattNeu) {
                 R.blattNeu = false;

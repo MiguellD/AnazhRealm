@@ -2312,6 +2312,7 @@ class AnazhRealm_daten {
             "ui.werkstatt-werkbank": ["Werkbank", "Workbench"],
             "ui.werkstatt-welt": ["Welt", "World"],
             "ui.werkstatt-ruht": ["ruht", "resting"],
+            "ui.werkstatt-stumm": ["Halter schweigt", "holder silent"],
             "ui.werkstatt-studio-oeffnen": ["Ein Studio öffnen", "Open a studio"],
             "ui.werkstatt-zahlen-ein-ausblenden-fps": ["Werkstatt-Zahlen ein-/ausblenden (FPS · Kreaturen · Aufträge · Seele · Bauten · Position)", "Show/hide workshop stats (FPS · Creatures · Quests · Soul · Builds · Position)"],
             "ui.werkzeug-palette": ["Werkzeug-Palette", "Tool palette"],
