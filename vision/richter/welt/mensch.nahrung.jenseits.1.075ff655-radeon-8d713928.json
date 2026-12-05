@@ -1,0 +1,58 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "075ff65596551aad6fcf1d64007c979afea4e5b2",
+ "gelandet": false,
+ "datum": "2026-12-05T01:46:34.054Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "930286066",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "930286066",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "orte": 10,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 930286066 · Akt 1 meister",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 12, wald 24, haeuser 8, horizont 1, zeichnung 5, wesen 4, spielZeit 1218 s)",
+  "fenster": {
+   "bild_p95_ms": 100.99,
+   "bild_max_ms": 8059.85,
+   "bilder": 798,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 12, wald 24, haeuser 8, horizont 1, zeichnung 5, wesen 4, spielZeit 1218 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 12, wald 24, haeuser 8, horizont 1, zeichnung 5, wesen 4, spielZeit 1218 s)",
+    "Akt 42 AnazhRealm-acker · probe",
+    "Akt 41 AnazhRealm-licht · probe",
+    "Akt 40 auge · bild"
+   ],
+   "vram_mb": 204.7,
+   "heap_mb": 794.1
+  }
+ }
+}
