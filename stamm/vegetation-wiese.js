@@ -1195,6 +1195,8 @@ class AnazhRealm_vegetation_wiese {
             true
         );
         if (!ab) return g;
+        // der Schritt endet je 128 Büschel oder je 256 Punkte, die die Weite der Büschel neu fragte (das Gitter fragt erst dort)
+        let p0 = ab.proben();
         for (let n = 0; n < bueschel.length; n++) {
             const b = bueschel[n];
             const d = ab(b.x, b.z, reich * b.s * frei);
@@ -1202,7 +1204,10 @@ class AnazhRealm_vegetation_wiese {
             // Ufer reicht seine Waagrechte bis an die Linie — bis hier ragte jeder mindestens Skala 1 (0,84 m × s) ins Bett, der Bach
             // unter 2 m wuchs von beiden Ufern zu (omen-b 4.12., der Bach ist Gras)
             g[n] = d <= 0 ? 0 : Math.min(frei, d / (reich * b.s));
-            if ((n & 127) === 127) yield;
+            if ((n & 127) === 127 || ab.proben() - p0 >= 256) {
+                yield;
+                p0 = ab.proben();
+            }
         }
         return g;
     }
@@ -1214,8 +1219,8 @@ class AnazhRealm_vegetation_wiese {
     // vier Zellen um jeden nassen Knoten mit trockenem Nachbarn) tastet ein Viertel-Gitter die Linie ab, und die Weite ist die zum
     // nächsten nassen Tastpunkt weniger seiner halben Diagonale — nie überschätzt, auch nicht jenseits des Gitters (dort endet sie
     // an seinem Rand). Bis hier maß die Ferne über die Fasen-Distanz des groben Gitters allein (Rosenfeld & Pfaltz 1966): am Bach
-    // der Mühle von Fresnid reichten 222 Büschel bis 0,6 m über die Linie. In Raten (ein Generator in den Läufen der Kacheln): das
-    // grobe Gitter je Zeile, die Linie je 8 Zellen — bis hier am Stück, an der Ferne am Wasser bis 900 Proben in einem Schritt.
+    // der Mühle von Fresnid reichten 222 Büschel bis 0,6 m über die Linie. In Raten (ein Generator in den Läufen der Kacheln): die
+    // Knoten bis zum ersten nassen je Zeile, den Rest fragt die Weite eines Büschels in seinem Schritt — bis hier am Stück.
     // `weg` (die Ferne, `_wieseUferGrenze`): auch der getretene Grund der Wege-Karte (`_wegeFeldAt` ≥ ½) gilt als Grenze.
     *_wieseNassAbstand(x0, z0, x1, z1, rand, weg = false) {
         const W = this._wasserKennungen(x0 - rand, z0 - rand, x1 + rand, z1 + rand);
@@ -1225,47 +1230,62 @@ class AnazhRealm_vegetation_wiese {
         const [gx, gz] = [x0 - rand, z0 - rand];
         const nx = Math.ceil(x1 - x0 + 2 * rand) + 1;
         const nz = Math.ceil(z1 - z0 + 2 * rand) + 1;
+        let proben = 0; // die gefragten Punkte (der Leser teilt seine Schritte nach ihnen, `_wieseUferGrenze`)
         const nassAm = (x, z) => {
+            proben++;
             if (weg && this._wegeFeldAt(x, z) >= 0.5) return true;
             if (!netz) return false;
             const y = this._bodenSichtAt(x, z);
             return y !== null && this._nassAt(x, z, 0, y);
         };
-        const G = new Uint8Array(nx * nz);
-        let nass = 0;
-        for (let j = 0; j < nz; j++) {
-            for (let i = 0; i < nx; i++) if (nassAm(gx + i, gz + j)) ((G[i + j * nx] = 1), nass++);
+        // DAS GITTER FRAGT NUR, WO EIN BÜSCHEL MISST (Kopf Kalt-Kosten der Ferne, Nami 5.12.): dasselbe grobe Gitter, dieselben
+        // Zellen der Linie und dieselben Tastpunkte, doch jeder Knoten und jede Zelle erst, wenn die Suche eines Büschels sie
+        // erreicht. Bis hier tastete die Ferne ihr ganzes Rechteck ab (12 m samt Streuung bis 10 m je Seite, am Pflaster jede
+        // Kante der Gassen): 12 Kacheln der Bau-Liste in Nami 356 ms, davon 266 im Gitter, 40 065 Rufe `_nassAt` für 762 Zellen.
+        // Ob überhaupt ein Knoten nass ist (sonst null wie bisher), sagt der erste nasse Knoten in der Folge der Zeilen.
+        const G = new Uint8Array(nx * nz); // 0 ungefragt · 1 nass · 2 trocken
+        const nassG = (i, j) => {
+            const k = i + j * nx;
+            if (!G[k]) G[k] = nassAm(gx + i, gz + j) ? 1 : 2;
+            return G[k] === 1;
+        };
+        let nass = false;
+        for (let j = 0; j < nz && !nass; j++) {
+            for (let i = 0; i < nx; i++)
+                if (nassG(i, j)) {
+                    nass = true;
+                    break;
+                }
             yield;
         }
         if (!nass) return null;
-        // die Linie: die Zellen um jeden nassen Knoten mit trockenem Nachbarn, je Zelle 4 × 4 Tastpunkte (das Viertel-Gitter)
+        // die Linie: eine Zelle liegt an ihr, wenn eine ihrer Ecken ein nasser Knoten mit trockenem Nachbarn ist; je Zelle der
+        // Linie 4 × 4 Tastpunkte (das Viertel-Gitter), die nassen je 1-m-Zelle ihres Orts gelistet (die Suche wächst Ring um Ring)
         const T = 4;
         const h = 1 / T;
-        const zelle = new Set();
-        const trocken = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && !G[i + j * nx];
-        for (let j = 0; j < nz; j++)
-            for (let i = 0; i < nx; i++)
-                if (G[i + j * nx] && (trocken(i - 1, j) || trocken(i + 1, j) || trocken(i, j - 1) || trocken(i, j + 1)))
-                    for (const [a, b] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) if (a >= 0 && b >= 0 && a < nx - 1 && b < nz - 1) zelle.add(a + b * nx); // prettier-ignore
-        // die nassen Tastpunkte, je 1-m-Zelle ihres Orts gelistet (die Suche wächst Ring um Ring)
+        const trocken = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && !nassG(i, j);
+        const amRand = (i, j) =>
+            nassG(i, j) && (trocken(i - 1, j) || trocken(i + 1, j) || trocken(i, j - 1) || trocken(i, j + 1));
         const punkte = new Map();
-        let zn = 0;
-        for (const c of zelle) {
-            if ((++zn & 7) === 0) yield;
-            const [ci, cj] = [c % nx, Math.floor(c / nx)];
-            for (let v = 0; v <= T; v++)
-                for (let u = 0; u <= T; u++) {
-                    const [x, z] = [gx + ci + u * h, gz + cj + v * h];
-                    const knoten = (u === 0 || u === T) && (v === 0 || v === T);
-                    if (!(knoten ? G[ci + (u ? 1 : 0) + (cj + (v ? 1 : 0)) * nx] : nassAm(x, z))) continue;
-                    const k = ci + cj * nx;
-                    const l = punkte.get(k);
-                    if (l) l.push(x, z);
-                    else punkte.set(k, [x, z]);
-                }
-        }
+        const punkteIn = (ci, cj) => {
+            if (ci < 0 || cj < 0 || ci >= nx - 1 || cj >= nz - 1) return null;
+            const k = ci + cj * nx;
+            if (punkte.has(k)) return punkte.get(k);
+            let l = null;
+            if (amRand(ci, cj) || amRand(ci + 1, cj) || amRand(ci, cj + 1) || amRand(ci + 1, cj + 1))
+                for (let v = 0; v <= T; v++)
+                    for (let u = 0; u <= T; u++) {
+                        const [x, z] = [gx + ci + u * h, gz + cj + v * h];
+                        const knoten = (u === 0 || u === T) && (v === 0 || v === T);
+                        if (!(knoten ? nassG(ci + (u ? 1 : 0), cj + (v ? 1 : 0)) : nassAm(x, z))) continue;
+                        if (l) l.push(x, z);
+                        else l = [x, z];
+                    }
+            punkte.set(k, l);
+            return l;
+        };
         const halb = h * Math.SQRT1_2;
-        return (x, z, bis) => {
+        const ab = (x, z, bis) => {
             // jenseits des Gitters kennt es kein Wasser: die Weite ist höchstens die bis an seinen Rand
             let best = Math.min(bis, x - gx, gx + nx - 1 - x, z - gz, gz + nz - 1 - z) + halb;
             const [ci, cj] = [Math.floor(x - gx), Math.floor(z - gz)];
@@ -1273,8 +1293,8 @@ class AnazhRealm_vegetation_wiese {
                 for (let b = cj - ring; b <= cj + ring; b++)
                     for (let a = ci - ring; a <= ci + ring; a++) {
                         if (Math.max(Math.abs(a - ci), Math.abs(b - cj)) !== ring) continue;
-                        const l = punkte.get(a + b * nx);
-                        if (!l || a < 0 || a >= nx) continue;
+                        const l = punkteIn(a, b);
+                        if (!l) continue;
                         for (let q = 0; q < l.length; q += 2) {
                             const d = Math.hypot(l[q] - x, l[q + 1] - z);
                             if (d < best) best = d;
@@ -1283,6 +1303,8 @@ class AnazhRealm_vegetation_wiese {
             }
             return best - halb;
         };
+        ab.proben = () => proben;
+        return ab;
     }
 
     // DIE KARTEN EINES FELDS (`_bodenKartenStehen` prüft sie): ohne `dazu` ein leeres Feld über `rechteck`, sonst trägt `ziel`
