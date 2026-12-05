@@ -1,0 +1,69 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "0b272963457d9e1257dffbce4f069642f6077d79",
+ "gelandet": false,
+ "datum": "2026-12-05T00:48:20.062Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1496180800",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "v_rho_abw_pct": null,
+   "v_rho_weidmann_kurve_min": null,
+   "v_rho_weidmann_kurve_max": null
+  },
+  "soll": [
+   {
+    "wort": "v_rho_abw_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_max",
+    "richtung": "≤",
+    "soll": 4,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "349aa96cf422",
+  "wort": "plan/worte.json",
+  "wo": "1496180800",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 0,
+  "zeile": "ROT mensch.menge.dichte S3: v_rho_abw_pct ohne Zahl (≤ 15) · v_rho_weidmann_kurve_min ohne Zahl (≥ 0.5) · v_rho_weidmann_kurve_max ohne Zahl (≤ 4) · am Ort 1496180800 · das Soll des Buchs reißt: v_rho_abw_pct null % (≤ 15) · das Soll des Buchs reißt: v_rho_weidmann_kurve_min null zahl (≥ 0.5) · das Soll des Buchs reißt: v_rho_weidmann_kurve_max null zahl (≤ 4)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 8, spiegel 23, spielZeit 1409 s)",
+  "fenster": {
+   "bild_p95_ms": 61.97,
+   "bild_max_ms": 5365.79,
+   "bilder": 1293,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 8, spiegel 23, spielZeit 1409 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 8, spiegel 23, spielZeit 1409 s)",
+    "Akt 50 omen-c · eval",
+    "Akt 49 omen-d · probe",
+    "Akt 48 omen-c · bild"
+   ],
+   "vram_mb": 208,
+   "heap_mb": 523
+  }
+ }
+}

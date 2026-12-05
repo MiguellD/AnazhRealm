@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.kultur.verstaendigung",
+ "sprosse": 1,
+ "sha": "0b272963457d9e1257dffbce4f069642f6077d79",
+ "gelandet": false,
+ "datum": "2026-12-05T00:48:20.062Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1496180800",
+  "saat": "anazh-realm-seed"
+ },
+ "tafel": {
+  "masse": {
+   "antworten_pct": 100,
+   "gruss_form_trennbar_pct": null
+  },
+  "soll": [
+   {
+    "wort": "antworten_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   },
+   {
+    "wort": "gruss_form_trennbar_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "670ae5e4eb56",
+  "wort": "plan/worte.json",
+  "wo": "1496180800",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "orte": 1,
+  "zeile": "ROT mensch.kultur.verstaendigung S1: antworten_pct 100 (≥ 90) · gruss_form_trennbar_pct ohne Zahl (≥ 80) · am Ort 1496180800 · das Soll des Buchs reißt: gruss_form_trennbar_pct null % (≥ 80)",
+  "quelle": "werkbank folge --tafel (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 8, spiegel 23, spielZeit 1409 s)",
+  "fenster": {
+   "bild_p95_ms": 61.97,
+   "bild_max_ms": 5365.79,
+   "bilder": 1293,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 8, spiegel 23, spielZeit 1409 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 8, spiegel 23, spielZeit 1409 s)",
+    "Akt 50 omen-c · eval",
+    "Akt 49 omen-d · probe",
+    "Akt 48 omen-c · bild"
+   ],
+   "vram_mb": 208,
+   "heap_mb": 523
+  }
+ }
+}
