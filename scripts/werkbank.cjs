@@ -4938,11 +4938,18 @@ const nervGlied = (cmd) => {
 };
 // die Schmerz-Zeilen eines Nerv-Urteils (rein): je rotem Glied EINE, mit dem Namen des Glieds und seinem letzten roten Wort
 // DAS GLIED, DAS AN DER GRENZE FIEL, IST EINE WUNDE (fluss 23; diag-wetter-wache --quelle erreichte die 50 s nie, und die Wunde kam nie
-// beim Macher an — der Läufer schrieb `ende`, die Zeilen lasen nur `rot`): je Glied in `grenze` EINE Zeile beim Namen
-const nervZeilen = (u) => [
-    ...u.rot.map((x) => `NERV ${nervGlied(x.cmd)}: ${(x.worte[x.worte.length - 1] || "Ausgang " + x.ausgang).slice(0, 300)}`),
-    ...(u.grenze || []).map((c) => `NERV ${nervGlied(c)}: fiel an der ${u.ende || "Lebensgrenze"} ungeurteilt — es feuert im nächsten Impuls vorn (sofort: der Griff \`nerv ganz\`)`), // prettier-ignore
-];
+// beim Macher an — der Läufer schrieb `ende`, die Zeilen lasen nur `rot`): EINE Zeile für alle Grenz-Glieder, die ersten vier beim Namen
+// (am Meister fielen 41 auf einmal — je Glied eine Zeile war eine Flut; `node --check x.js` heißt x.js, nicht --check)
+const grenzName = (c) => (/^node -(-check|c) /.test(c) ? c.split(" ").pop() : nervGlied(c));
+const nervZeilen = (u) => {
+    const g = u.grenze || [];
+    const zahl = g.length > 1 ? `en ${g.length} Glieder` : " 1 Glied";
+    const namen = g.slice(0, 4).map(grenzName).join(", ") + (g.length > 4 ? " …" : "");
+    return [
+        ...u.rot.map((x) => `NERV ${nervGlied(x.cmd)}: ${(x.worte[x.worte.length - 1] || "Ausgang " + x.ausgang).slice(0, 300)}`),
+        ...(g.length ? [`NERV an der ${u.ende || "Lebensgrenze"} fiel${zahl} ungeurteilt (${namen}) — sie feuern im nächsten Impuls vorn (sofort: der Griff \`nerv ganz\`)`] : []), // prettier-ignore
+    ];
+};
 // WER DER NERV IST (rein): der Autor des Rufers und sein Baum — der Text für Zeile und Streifen, der Name seines Streifens
 const nervWo = (autor, kopf, wip) => {
     const a = String(autor || "ohne Autor");
@@ -5431,7 +5438,20 @@ const kernVon = (d, manifest) => manifest.find((c) => c.scripts.includes(d));
 // DIE STUDIO-SEITEN DER WELT (fluss 21): was die Welt-Seite `index.html` unter worlds/ als Skript oder Blatt lädt (heute die Hülle,
 // das Gelände- und das Wolken-Studio) — jede andere Seite unter worlds/ gehört dem REITER ihres Studios, der seinem Baum von selbst folgt
 const weltStudioSeiten = (html) => [...String(html).matchAll(/(?:src|href)="(worlds\/[^"?]+)/g)].map((m) => m[1]);
-const REITER_SEITE = /^worlds\/.+\.(js|html|css)$/;
+// die Daten eines Studios (`worlds/<studio>/*.json`) liest nur seine eigene Seite — flur.js `daetert.json`, gelaende/studio.js
+// `bedienung.json` erst hinter `?studio=gelaende` (Meister-Folge 5.12. 21:00: „neu geladen (worlds/flur/daetert.json)“ bei laufenden Machern)
+const REITER_SEITE = /^worlds\/(.+\.(js|html|css)|[\w-]+\/.+\.json)$/;
+// DIE FORM, IN DER DIE SEITE DAS MANIFEST LIEST (rein; fluss 23, Meister-Folge 5.12. 21:02: drei `liest`-Zeilen luden die Welt neu):
+// beim Laden id · scripts · ns · vertrag je Zeile in ihrer Reihe, beim Tausch holt `kernTausch` die Zeile frisch — `liest` und jedes
+// andere Feld lesen nur Werkzeuge in node (welt-boot, glieder-lauf, diag-studio-vertrag). Die Antwort: die Zeilen, deren Form wechselte
+const manifestForm = (m) => (Array.isArray(m) ? m : []).map((c) => JSON.stringify([c && c.id, c && c.scripts, c && c.ns, c && c.vertrag])); // prettier-ignore
+function manifestFormWechsel(alt, neu) {
+    const [a, n] = [manifestForm(alt), manifestForm(neu)];
+    if (a.length === n.length && a.every((z, i) => z === n[i])) return [];
+    const ids = new Set();
+    for (const z of [...a.filter((x) => !n.includes(x)), ...n.filter((x) => !a.includes(x))]) ids.add(JSON.parse(z)[0]);
+    return ids.size ? [...ids] : ["die Reihe der Kerne"];
+}
 function folgePlan(dateien, manifest, wurzel = [], kalt = [], seite = [], teil = []) {
     const kerne = [];
     const laden = [];
@@ -5453,8 +5473,8 @@ function folgePlan(dateien, manifest, wurzel = [], kalt = [], seite = [], teil =
 }
 // DER GRUND STEHT VOR DEM LADEN (fluss 21; Meister 5.12. 18:50:13: die Folge lud, der Grund stand erst 66 s später im Log): je Datei
 // die Regel, die sie kalt macht, und der Kopf — gesagt, BEVOR die Seite lädt (rein)
-const folgeLadeGrund = (laden, kalt, ziel) =>
-    `${laden.map((d) => `${d} (${kalt.includes(d) ? "die Naht des Tauschs selbst" : "kein heißer Weg: weder Kern, Stamm, Wurzel noch Faden"})`).join(", ")} · Kopf ${String(ziel).slice(0, 8)}`; // prettier-ignore
+const folgeLadeGrund = (laden, kalt, ziel, form = null) =>
+    `${laden.map((d) => `${d} (${kalt.includes(d) ? "die Naht des Tauschs selbst" : d === "cores.manifest.json" && form && form.length ? `die Ladeform der Seite wechselt: ${form.join(", ")}` : "kein heißer Weg: weder Kern, Stamm, Wurzel noch Faden"})`).join(", ")} · Kopf ${String(ziel).slice(0, 8)}`; // prettier-ignore
 const gitRuf = (...arg) => require("child_process").spawnSync("git", arg, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
 const gitZeile = (g) => String(g.stderr || g.stdout || "").trim().split("\n")[0];
 // die git-Prüfsumme eines Inhalts unter dem Pfad `d` (dieselben Filter wie der Baum: eol=lf) — der Vergleich mit dem Blob des Kopfs
@@ -6157,6 +6177,12 @@ async function folgeSchritt(lebt, von, w = {}) {
     const kaltZiel = kaltBuecher(ziel, nahtZiel);
     const plan = folgePlan(dateien, manifestZiel, [...wurzelBuecher(htmlZiel, manifestZiel), ...faeden], kaltZiel, weltStudioSeiten(htmlZiel), seitenTeile(ziel, nahtZiel)); // prettier-ignore
     if (plan.reiter.length) o.tat.push(`${plan.reiter.join(", ")} gehört dem Reiter des Studios — die Welt lädt es nicht`);
+    // das Manifest trägt, solange die Form der Seite bleibt (`manifestFormWechsel`): eine neue `liest`-Zeile lädt nie neu
+    const formWechsel = plan.laden.includes("cores.manifest.json") ? manifestFormWechsel(JSON.parse(gitText("show", `${welt}:cores.manifest.json`)), manifestZiel) : null; // prettier-ignore
+    if (formWechsel && !formWechsel.length) {
+        plan.laden = plan.laden.filter((d) => d !== "cores.manifest.json");
+        o.tat.push("cores.manifest.json wechselt nur Felder, die die Seite nie liest (id · scripts · ns · vertrag gleich) — kein Neu-Laden");
+    }
     // DER EIGENE KOPF AM HASH (K1): ein Buch, dessen Fassung am Ziel die Welt schon trägt (der `tausch` seines Autors ließ
     // sie GRÜN in der Welt, `/akt` tausch[].blob), tauscht die Folge nicht noch einmal — ein Kern nur, wenn alle seine bewegten Bücher
     // die Bücher der Seite, die dieser Schritt in die Welt trägt (der Stoff des Zurück, `folgeZurueck`)
@@ -6195,7 +6221,7 @@ async function folgeSchritt(lebt, von, w = {}) {
         return o;
     }
     if (plan.laden.length) {
-        console.log(`FOLGE ${new Date().toTimeString().slice(0, 5)} LÄDT NEU: ${folgeLadeGrund(plan.laden, kaltZiel, ziel)}`);
+        console.log(`FOLGE ${new Date().toTimeString().slice(0, 5)} LÄDT NEU: ${folgeLadeGrund(plan.laden, kaltZiel, ziel, formWechsel)}`);
         await rufe("/reload");
         o.tat.push(`neu geladen (${plan.laden.slice(0, 4).join(", ")}${plan.laden.length > 4 ? ` … ${plan.laden.length}` : ""})`);
     } else {
@@ -6814,6 +6840,20 @@ async function folgeBefehl() {
                 const hol = [[1, "A", "B"], [1, null, "B"], [1, "A", "A"], [1, "A", null], [1, "B", "A"], [0, "A", null]].map((x) => folgeHolHaelt(x[0], x[1], x[2], vorn)).join(); // prettier-ignore
                 if (hol !== "false,false,true,true,true,false") f.push(`folgeHolHaelt: ${hol}, Soll false,false,true,true,true,false`);
             }
+            // die Daten eines Studios gehören dem Reiter, das Manifest trägt ohne Form-Wechsel (Meister-Folge 5.12. 21:00 und 21:02)
+            {
+                const pj = folgePlan(["worlds/flur/daetert.json", "worlds/gelaende/bedienung.json", "worlds/tor-ziele.json"], [], [], [], [], []);
+                if (pj.reiter.join() !== "worlds/flur/daetert.json,worlds/gelaende/bedienung.json" || pj.laden.join() !== "worlds/tor-ziele.json") f.push(`folgePlan Studio-Daten: ${JSON.stringify(pj)}`); // prettier-ignore
+                const m0 = [{ id: "a", scripts: ["a.js"], ns: "__a", vertrag: "a.js" }, { id: "b", scripts: ["b.js"], ns: "__b" }];
+                const mLiest = [{ ...m0[0], liest: ["b"] }, { ...m0[1], liest: ["a"], spur: "x" }];
+                const mNeu = [m0[0], { ...m0[1], scripts: ["b.js", "b2.js"] }, { id: "c", scripts: ["c.js"], ns: "__c" }];
+                const fw = [manifestFormWechsel(m0, mLiest), manifestFormWechsel(m0, mNeu), manifestFormWechsel(m0, [m0[1], m0[0]])].map((x) => x.join("/")).join(" | "); // prettier-ignore
+                if (fw !== " | b/c | die Reihe der Kerne") f.push(`manifestFormWechsel: „${fw}“, Soll „ | b/c | die Reihe der Kerne“`);
+                const gm = folgeLadeGrund(["cores.manifest.json"], [], "b26deffbb3", ["c"]);
+                if (gm !== "cores.manifest.json (die Ladeform der Seite wechselt: c) · Kopf b26deffb") f.push(`folgeLadeGrund Manifest: ${gm}`);
+                const echt = JSON.parse(fs.readFileSync(path.join(root, "cores.manifest.json"), "utf8"));
+                if (manifestFormWechsel(echt, echt.map((c) => ({ ...c, liest: [...(c.liest || []), "planet"] }))).length) f.push("manifestFormWechsel: eine neue liest-Zeile am echten Manifest wechselt die Form"); // prettier-ignore
+            }
             // die Studio-Seite gehört dem Reiter: worlds/tetrapoda/* lädt die Welt nie neu; die Hülle (index.html lädt sie) und der
             // Prozessor des Klangs tauschen heiß (`seitenTeile` aus der Naht dieses Baums, fluss 23), ein Blatt der Seite lädt neu
             {
@@ -7001,9 +7041,12 @@ async function folgeBefehl() {
         if (nervZeilen({ rot: [] }).length) f.push("nervZeilen: ein grüner Nerv spricht");
         // das Glied, das an der Grenze fiel, spricht beim Namen (fluss 23) — auch im Wunden-Kopf des Machers
         const grz = nervZeilen({ rot: [], ende: "Lebensgrenze 50 s", grenze: ["node scripts/diag-wetter-wache.cjs --quelle"] }).join(" | ");
-        if (grz !== "NERV diag-wetter-wache --quelle: fiel an der Lebensgrenze 50 s ungeurteilt — es feuert im nächsten Impuls vorn (sofort: der Griff `nerv ganz`)") f.push(`nervZeilen an der Grenze: ${grz}`); // prettier-ignore
+        if (grz !== "NERV an der Lebensgrenze 50 s fiel 1 Glied ungeurteilt (diag-wetter-wache --quelle) — sie feuern im nächsten Impuls vorn (sofort: der Griff `nerv ganz`)") f.push(`nervZeilen an der Grenze: ${grz}`); // prettier-ignore
         const grw = wundenZeilen(null, "/b", { u: { rot: [], laeuft: 0, ende: "Lebensgrenze 50 s", grenze: ["node scripts/diag-wetter-wache.cjs --quelle"] }, um: Date.now() }, null, Date.now()); // prettier-ignore
-        if (!grw.some((z) => z.startsWith("NERV diag-wetter-wache --quelle: fiel an der Lebensgrenze"))) f.push(`wundenZeilen an der Grenze: ${JSON.stringify(grw)}`); // prettier-ignore
+        if (!grw.some((z) => z.startsWith("NERV an der Lebensgrenze 50 s fiel 1 Glied ungeurteilt (diag-wetter-wache --quelle)"))) f.push(`wundenZeilen an der Grenze: ${JSON.stringify(grw)}`); // prettier-ignore
+        // die Flut fällt: 41 Grenz-Glieder sind EINE Zeile, `node --check x.js` heißt x.js (Meister 5.12.)
+        const grf = nervZeilen({ rot: [], ende: "Lebensgrenze 50 s", grenze: ["node --check a.js", "node --check b.js", "node scripts/c.cjs --x", "npm run d", "node --check e.js"] }); // prettier-ignore
+        if (grf.length !== 1 || !grf[0].includes("fielen 5 Glieder ungeurteilt (a.js, b.js, c --x, d …)")) f.push(`nervZeilen Flut: ${JSON.stringify(grf)}`); // prettier-ignore
         // DIE WELT OHNE STAND: neu gebrochen ROT beim Namen, weiter gebrochen ROT, geheilt eine Tat, beide stehen → das Urteil fährt
         const fs0 = folgeOhneStand(new Error("folge: die offene Welt gibt keinen Stand — Zeit um")).fehlt;
         const sw = [folgeSteht(null, fs0), folgeSteht(fs0, fs0), folgeSteht(fs0, null), folgeSteht(null, null)].map((x) => (x ? x.rot || x.tat : "null")).join(" | ");
