@@ -3429,11 +3429,14 @@ class AnazhRealm_siedlung_bewohner {
             const R = S.lebt ? nah * AnazhRealm.BEWOHNER.fernFaktor : nah; // ein Werk der Wache, so weit die Leute leben
             const d2 = (S.ox - p.x) ** 2 + (S.oz - p.z) ** 2;
             if (S.folge && S.folge.listeWerk && !(q && q.cellKey === S.key) && d2 <= R * R)
-                werke.push([d2 || 0, S.folge]);
+                werke.push([d2 || 0, S.folge, 1]);
             if (!S.listeWerk || (q && q.cellKey === S.key) || d2 > R * R) continue;
-            werke.push([d2 || 0, S]);
+            werke.push([d2 || 0, S, S.lebt ? 2 : 0]);
         }
-        werke.sort((a, c) => a[0] - c[0]);
+        // DIE UNGEBORENE ZUERST: eine Siedlung im Nah-Ring ohne Leute geht jeder Folge (die Leute des alten Plans leben ja) und jedem
+        // Werk der Wache vor, erst dann der Abstand — nah zuerst allein ließ die Folge von Nami (12 m) die ganze Frist jedes Takts
+        // nehmen, Turnga und Paschmarmon (238 m) bekamen 0 Schritte
+        werke.sort((a, c) => a[2] - c[2] || a[0] - c[0]);
         for (const [, S] of werke) {
             let [w, frei] = [null, true];
             do [w, frei] = [S.listeWerk.next(), performance.now() < bis];

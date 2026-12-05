@@ -514,8 +514,12 @@ class AnazhRealm_gelaende_kollision {
         // zieht die Siedlung um, wenn die neue steht (`_bewohnerUmzug`: die Leute bleiben, bis hier gingen sie mit jedem Tausch).
         // Bis w28-trasse-boden fiel nur ihr Netz, die Stellen blieben aus dem alten Plan („BEWOHNER: kein Weg im Dorf-Plan“
         // Ebestert, Pelhenert).
-        for (const S of (this._bewohnerSiedlungen || new Map()).values()) if (S.plan === alt) this._bewohnerUmzug(S);
+        // DERSELBE PLAN ZIEHT NICHT UM (Meister-Welt 5.12.: nach jedem Tausch rechnete jeder Ort seinen Plan neu, fand ihn gleich —
+        // und jede lebende Siedlung begann trotzdem ihre Folge-Liste von vorn: Nami 6 144 Schritte in 33 s, die vier anderen 0, und
+        // zwei Siedlungen im Nah-Ring blieben ungeboren; `leute` stand bei 1–2, `blick` verweigerte über 30 min). Die Liste ist eine
+        // Funktion des Plans: ist er gleich, ist sie es auch.
         if (gleich) return !!wuchs;
+        for (const S of (this._bewohnerSiedlungen || new Map()).values()) if (S.plan === alt) this._bewohnerUmzug(S);
         this._ortAbleiten(key, alt, wirkt);
         return true;
     }
